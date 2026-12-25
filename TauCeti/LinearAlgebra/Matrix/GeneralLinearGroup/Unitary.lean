@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+import TauCeti.LinearAlgebra.Matrix.Symmetric
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # The unitary subgroup of the general linear group
@@ -26,6 +28,8 @@ subgroup is the orthogonal group: these are the matrices whose transpose is a tw
   membership of the underlying matrix in `Matrix.unitaryGroup`.
 * `TauCeti.coe_inv_eq_star_of_mem_unitarySubgroup`: a unitary invertible matrix is inverted by its
   star.
+* `Matrix.GeneralLinearGroup.map_mem_unitarySubgroup_iff`: change of scalars along an injective
+  homomorphism of star rings preserves and reflects unitarity.
 * `TauCeti.toGL_mem_unitarySubgroup_iff`: a determinant-one matrix is unitary exactly when it is
   special unitary, so the unitary subgroup cuts out `SO(n)` in `SL n ℝ`.
 * `TauCeti.mem_unitarySubgroup_GL_iff`: over a ring with trivial star, `g` is unitary exactly when
@@ -39,6 +43,8 @@ subgroup is the orthogonal group: these are the matrices whose transpose is a tw
   `TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup`: over a ring with trivial star,
   conjugation by a unitary `g` is `A ↦ g * A * gᵀ`, which fixes `A` exactly when `g` commutes
   with `A`.
+* `TauCeti.isSymm_toConjAct_smul_iff_of_mem_unitarySubgroup`: over a ring with trivial star,
+  conjugation by a unitary `g` preserves and reflects symmetry.
 * `Equiv.star_reindexGL`, `Equiv.map_reindexGL_unitarySubgroup`: reindexing rows and columns
   commutes with the star and maps the unitary subgroup onto the unitary subgroup.
 * `Equiv.star_reindexGL_mul_reindex_mul_reindexGL`: congruence commutes with reindexing.
@@ -122,7 +128,26 @@ theorem mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup
   rw [← coe_inv_eq_transpose_of_mem_unitarySubgroup hg, Units.mul_inv_eq_iff_eq_mul,
     commute_iff_eq]
 
+/-- Over a ring with trivial star, conjugation by an element of the unitary subgroup of `GL n R`
+preserves and reflects symmetry. -/
+theorem isSymm_toConjAct_smul_iff_of_mem_unitarySubgroup (hg : g ∈ unitarySubgroup (GL n R))
+    {A : Matrix n n R} : (ConjAct.toConjAct g • A).IsSymm ↔ A.IsSymm := by
+  have key {h : GL n R} (hh : h ∈ unitarySubgroup (GL n R)) {B : Matrix n n R} (hB : B.IsSymm) :
+      (ConjAct.toConjAct h • B).IsSymm :=
+    toConjAct_smul_eq_mul_mul_transpose_of_mem_unitarySubgroup hh B ▸ hB.mul_mul_transpose _
+  exact ⟨fun h ↦ by simpa [ConjAct.toConjAct_inv] using key (inv_mem hg) h, key hg⟩
+
 end TauCeti
+
+/-- An injective map `f` commuting with the involutions sends an invertible matrix to a unitary one
+exactly when the matrix is unitary. -/
+theorem Matrix.GeneralLinearGroup.map_mem_unitarySubgroup_iff {n R S : Type*} [Fintype n]
+    [DecidableEq n] [CommRing R] [StarRing R] [CommRing S] [StarRing S] {f : R →+* S}
+    (hf_inj : Function.Injective f) (hf : ∀ x, f (star x) = star (f x)) {g : GL n R} :
+    map f g ∈ unitarySubgroup (GL n S) ↔ g ∈ unitarySubgroup (GL n R) := by
+  rw [TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup,
+    TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup, val_map_apply]
+  exact Matrix.map_mem_unitary_iff hf_inj hf
 
 namespace Equiv
 

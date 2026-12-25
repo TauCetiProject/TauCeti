@@ -9,8 +9,10 @@ public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 public import Mathlib.LinearAlgebra.Eigenspace.Zero
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
+import TauCeti.LinearAlgebra.BilinearMap.Splitting
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Range
+import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 
 /-!
 # Generalized eigenspaces under a pairing with a multiplier
@@ -40,16 +42,22 @@ characteristic polynomials is assumed either.
   have the same dimension (`LinearMap.finrank_maxGenEigenspace_eq_of_compl₁₂_eq_smul`).
   Consequently the eigenvalues of `F'` with algebraic multiplicity are the `c / α` for the
   eigenvalues `α` of `F` (`LinearMap.roots_charpoly_eq_map_div_of_compl₁₂_eq_smul`); over an
-  algebraically closed field these are all the eigenvalues. For `M = M'` and `F = F'`, the
+  algebraically closed field these are all the eigenvalues. Extending scalars, the same holds for
+  the characteristic roots in any field over `K`
+  (`LinearMap.aroots_charpoly_eq_map_div_of_compl₁₂_eq_smul`). For `M = M'` and `F = F'`, the
   eigenvalue multiset of `F` is stable under `α ↦ c / α`. A pairing of `F` with a different map
   does not give this: `F = 2` and `F' = 3` on `ℚ`, paired by multiplication, have `c = 6`, and the
   spectrum `{2}` of `F` is not stable under `α ↦ 6 / α`.
 * The eigenvalue `0` is ruled out by the two-space determinant identity
   `det F * det F' = c ^ finrank M` (`LinearMap.det_mul_det_eq_of_compl₁₂_eq_smul`, in
   `TauCeti.LinearAlgebra.Determinant.Basic`): over a field, if `B` is perfect and `c ≠ 0`, then
-  `det F * det F' ≠ 0` (`LinearMap.det_mul_det_ne_zero_of_compl₁₂_eq_smul`), so `0` is not a root
-  of the characteristic polynomial of `F`
-  (`LinearMap.zero_notMem_roots_charpoly_of_compl₁₂_eq_smul`).
+  `det F * det F' ≠ 0` (`LinearMap.det_mul_det_ne_zero_of_compl₁₂_eq_smul`), so `F` is invertible
+  (`LinearMap.isUnit_of_compl₁₂_eq_smul`) and `0` is not a root of the characteristic polynomial
+  of `F` (`LinearMap.zero_notMem_roots_charpoly_of_compl₁₂_eq_smul`).
+
+Swapping the two sides of `B` exchanges the roles of `F` and `F'`
+(`LinearMap.flip_compl₁₂_eq_smul`, in `TauCeti.LinearAlgebra.BilinearMap.Splitting`), so each
+statement also holds with `F` and `F'` exchanged.
 
 The analogous statements for an adjoint pair, `B (f x) y = B x (g y)`, where the eigenvalues of `f`
 and `g` match additively rather than multiplicatively, are in
@@ -180,9 +188,7 @@ theorem isPerfPair_domRestrict₁₂_maxGenEigenspace_of_compl₁₂_eq_smul (h 
   have : IsReflexive K V := .of_isPerfPair B
   have : IsReflexive K V' := .of_isPerfPair B.flip
   have hB : B.IsPerfPair := inferInstance
-  have hflip : B.flip.compl₁₂ F' F = c • B.flip := by
-    ext y x
-    simpa using congr($h x y)
+  have hflip := flip_compl₁₂_eq_smul h
   refine .of_injective ((injective_iff_map_eq_zero _).2 fun x hx ↦ ?_)
     ((injective_iff_map_eq_zero _).2 fun y hy ↦ ?_)
   · exact Subtype.ext <| B.eq_zero_of_mem_maxGenEigenspace_of_compl₁₂_eq_smul hB.separatingLeft
@@ -211,6 +217,12 @@ theorem det_mul_det_ne_zero_of_compl₁₂_eq_smul [FiniteDimensional K V]
     (h : B.compl₁₂ F F' = c • B) (hc : c ≠ 0) : LinearMap.det F * LinearMap.det F' ≠ 0 :=
   B.det_mul_det_eq_of_compl₁₂_eq_smul (IsPerfPair.bijective_right B) h ▸ pow_ne_zero _ hc
 
+/-- If `B` is perfect and `B (F x) (F' y) = c • B x y` with `c ≠ 0`, then `F` is invertible. -/
+theorem isUnit_of_compl₁₂_eq_smul (h : B.compl₁₂ F F' = c • B) (hc : c ≠ 0) : IsUnit F := by
+  have : IsReflexive K V := .of_isPerfPair B
+  exact (isUnit_iff_isUnit_det F).mpr <| isUnit_iff_ne_zero.mpr <|
+    left_ne_zero_of_mul (B.det_mul_det_ne_zero_of_compl₁₂_eq_smul h hc)
+
 /-- **`0` is not an eigenvalue of a map scaling a perfect pairing by a nonzero multiplier.** If
 `B` is perfect and `B (F x) (F' y) = c • B x y` with `c ≠ 0`, then `0` is not a root of the
 characteristic polynomial of `F`. -/
@@ -238,6 +250,22 @@ theorem roots_charpoly_eq_map_div_of_compl₁₂_eq_smul [FiniteDimensional K V]
     rw [div_zero, rootMultiplicity_eq_zero hne.1.2, rootMultiplicity_eq_zero hne.2.2]
   · rw [← finrank_maxGenEigenspace_eq, ← finrank_maxGenEigenspace_eq]
     exact B.finrank_maxGenEigenspace_eq_of_compl₁₂_eq_smul h hc (div_mul_cancel₀ c hβ)
+
+/-- **Eigenvalues under a perfect pairing with a multiplier, in an extension field.** If `B` is
+perfect and `B (F x) (F' y) = c • B x y` with `c ≠ 0`, then for every field `L` over `K` the
+characteristic roots of `F'` in `L`, counted with multiplicity, are the `c / α` for the
+characteristic roots `α` of `F` in `L`. Taking `L` algebraically closed, this describes all the
+eigenvalues of `F'` in terms of those of `F`. -/
+theorem aroots_charpoly_eq_map_div_of_compl₁₂_eq_smul [FiniteDimensional K V]
+    [FiniteDimensional K V'] (L : Type*) [Field L] [Algebra K L] (h : B.compl₁₂ F F' = c • B)
+    (hc : c ≠ 0) :
+    F'.charpoly.aroots L = (F.charpoly.aroots L).map (algebraMap K L c / ·) := by
+  have hL : (B.baseChangePairing L).compl₁₂ (F.baseChange L) (F'.baseChange L) =
+      algebraMap K L c • B.baseChangePairing L := by
+    rw [← baseChangePairing_compl₁₂, h, baseChangePairing_smul]
+  have := (B.baseChangePairing L).roots_charpoly_eq_map_div_of_compl₁₂_eq_smul hL
+    ((FaithfulSMul.algebraMap_eq_zero_iff K L).not.mpr hc)
+  rwa [charpoly_baseChange, charpoly_baseChange, ← aroots_def, ← aroots_def] at this
 
 end Field
 

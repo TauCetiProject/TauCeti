@@ -315,12 +315,12 @@ section Closed
 variable [CompactSpace M]
 
 /-- **Small energy on an annulus bounds the scaled energy density in its middle.** Under the
-hypotheses of `IsNondegenerate.exists_pos_forall_floerEnergyDensity_lt_of_setIntegral_lt`, for
-every `η > 0` there is `δ > 0` with the following property. Let `u` be `C¹` and `J₀`-holomorphic
-on an open set `U ⊆ ℝ × ℝ` containing the annulus `a / 4 ≤ |w - w₀| ≤ 2b`, read in the complex
-coordinate `w`. If the energy of the annulus is less than `δ`, then `|w - w₀|² ρ(w) < η` on the
-annulus `a / 2 ≤ |w - w₀| ≤ 3b / 2`: the disc of radius `|w - w₀| / 8` about `w`, in the sup norm
-of `ℝ × ℝ`, lies in the larger annulus. -/
+hypotheses of `IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt` on
+`ω`, `J₀` and `e`, for every `η > 0` there is `δ > 0` with the following property. Let `u` be `C¹`
+and `J₀`-holomorphic on an open set `U ⊆ ℝ × ℝ` containing the annulus `a / 4 ≤ |w - w₀| ≤ 2b`, read
+in the complex coordinate `w`. If the energy of the annulus is less than `δ`, then
+`|w - w₀|² ρ(w) < η` on the annulus `a / 2 ≤ |w - w₀| ≤ 3b / 2`: the disc of radius `|w - w₀| / 8`
+about `w`, in the sup norm of `ℝ × ℝ`, lies in the larger annulus. -/
 private theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_annulus
     (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
     (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
@@ -376,12 +376,12 @@ private theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_a
 
 
 /-- **The neck estimates along a sequence.** Under the hypotheses of
-`IsNondegenerate.exists_pos_forall_floerEnergyDensity_lt_of_setIntegral_lt`, let `uₙ` be `C¹` and
-`J₀`-holomorphic on open sets `Uₙ` containing the annuli `aₙ / 4 ≤ |w - w₀ₙ| ≤ 2bₙ`,
-`0 < aₙ ≤ 3bₙ`, read in the complex coordinate, whose energies tend to `0`. Then along a
-subsequence the images of the annuli `aₙ / 2 ≤ |w - w₀ₙ| ≤ 3bₙ / 2` have diameters through `e`
-tending to `0`, and there is a constant `K` such that eventually, if `aₙ ≤ bₙ`, the energy of the
-neck `aₙ ≤ |w - w₀ₙ| ≤ bₙ` is at most `K` times the sum of the energies of its collars
+`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt` on `ω`, `J₀` and
+`e`, let `uₙ` be `C¹` and `J₀`-holomorphic on open sets `Uₙ` containing the annuli
+`aₙ / 4 ≤ |w - w₀ₙ| ≤ 2bₙ`, `0 < aₙ ≤ 3bₙ`, read in the complex coordinate, whose energies tend to
+`0`. Then along a subsequence the images of the annuli `aₙ / 2 ≤ |w - w₀ₙ| ≤ 3bₙ / 2` have diameters
+through `e` tending to `0`, and there is a constant `K` such that eventually, if `aₙ ≤ bₙ`, the
+energy of the neck `aₙ ≤ |w - w₀ₙ| ≤ bₙ` is at most `K` times the sum of the energies of its collars
 `aₙ / 2 ≤ |w - w₀ₙ| ≤ 3aₙ / 2` and `bₙ / 2 ≤ |w - w₀ₙ| ≤ 3bₙ / 2`.
 
 The subsequence is chosen so that the images of the points `pₙ = w₀ₙ + aₙ / 2` converge to a point

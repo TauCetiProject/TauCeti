@@ -67,15 +67,8 @@ private theorem norm_mfderiv_diffeomorphWithMetric_le_mul {C : ℝ≥0}
     ‖mfderiv I I (diffeomorphWithMetric g g' 1) z v‖ ≤ C * ‖v‖ := by
   apply (pow_le_pow_iff_left₀ (norm_nonneg _)
     (mul_nonneg C.coe_nonneg (norm_nonneg _)) two_ne_zero).1
-  have htarget : ‖mfderiv I I (diffeomorphWithMetric g g' 1) z v‖ ^ 2 =
-      g'.inner z.ofWithMetric v v := by
-    rw [← real_inner_self_eq_norm_sq, inner_def, mfderiv_ofWithMetric_apply]
-    have hd : mfderiv I I (diffeomorphWithMetric g g' 1) z v = v :=
-      DFunLike.congr_fun (mfderiv_diffeomorphWithMetric g' 1 z) v
-    rw [hd, diffeomorphWithMetric_apply, ofWithMetric_toWithMetric]
-  have hsource : ‖v‖ ^ 2 = g.inner z.ofWithMetric v v := by
-    rw [← real_inner_self_eq_norm_sq, inner_def, mfderiv_ofWithMetric_apply]
-  rw [mul_pow, htarget, hsource]
+  rw [mul_pow, norm_sq_mfderiv_diffeomorphWithMetric g' one_ne_zero, norm_sq_eq_inner,
+    mfderiv_ofWithMetric_apply]
   exact h
 
 /-- A pointwise quadratic-form comparison bounds intrinsic distances between the copies

@@ -8,13 +8,19 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
+import TauCeti.AlgebraicTopology.SimplicialSet.GraphFactorization
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Pullback
 
 /-!
 # Homotopy equivalences over a base and their restrictions to fibres
 
 An `SSet.IsHomotopyEquivalenceOver` has an inverse over the same base with both
-inverse laws witnessed by homotopies constant over the base. Restricting them by
-`SSet.Homotopy.fiberMap` gives equivalences on fibres without fibrancy assumptions.
+inverse laws witnessed by homotopies constant over the base. It is stable under base change
+(`SSet.IsHomotopyEquivalenceOver.of_isPullback`), so it gives equivalences on fibres without
+fibrancy assumptions. A weak homotopy equivalence over the base between Kan complexes which are
+Kan fibrations over it is such an equivalence
+(`SSet.isHomotopyEquivalenceOver_of_isWeakHomotopyEquivalence`), and therefore stays a weak
+homotopy equivalence after any base change.
 
 The section criterion `SSet.isHomotopyEquivalenceOver_of_section`, transfer of fibrewise
 weak equivalences along a section, and the pullback-hom criterion
@@ -50,36 +56,38 @@ structure IsHomotopyEquivalenceOver (p : X ⟶ S) (q : Y ⟶ S) (f : X ⟶ Y) : 
   exists_inverse : ∃ (g : Y ⟶ X) (H : Homotopy (f ≫ g) (𝟙 X)) (K : Homotopy (g ≫ f) (𝟙 Y)),
     g ≫ p = q ∧ H.h ≫ p = fst X Δ[1] ≫ p ∧ K.h ≫ q = fst Y Δ[1] ≫ q
 
-/-- A homotopy over the base restricts to the fibres. -/
-noncomputable def Homotopy.fiberMap {g : X ⟶ Y} (H : Homotopy f g)
-    (hf : f ≫ q = p) (hg : g ≫ q = p) (hH : H.h ≫ q = fst X Δ[1] ≫ p)
-    (s : S _⦋0⦌) : Homotopy (fiber.map f hf s) (fiber.map g hg s) :=
-  .mk' (fiber.lift ((fiber p s).ι ▷ Δ[1] ≫ H.h) q s
-      (by rw [Category.assoc, hH, whiskerRight_fst_assoc, fiber.ι_comp, comp_const]))
-    (by rw [← cancel_mono (fiber q s).ι]; simp)
-    (by rw [← cancel_mono (fiber q s).ι]; simp)
+/-- A simplicial homotopy equivalence over `S` is a weak homotopy equivalence. -/
+theorem IsHomotopyEquivalenceOver.isWeakHomotopyEquivalence
+    (h : IsHomotopyEquivalenceOver p q f) : IsWeakHomotopyEquivalence f := by
+  obtain ⟨-, g, H, K, -⟩ := h
+  exact .of_homotopy f H K
 
-/-- Including the restricted homotopy into the total space recovers the original homotopy
-on the cylinder over the fibre. -/
-@[reassoc (attr := simp)]
-lemma Homotopy.fiberMap_h_ι {g : X ⟶ Y} (H : Homotopy f g)
-    (hf : f ≫ q = p) (hg : g ≫ q = p) (hH : H.h ≫ q = fst X Δ[1] ≫ p)
-    (s : S _⦋0⦌) :
-    (H.fiberMap hf hg hH s).h ≫ (fiber q s).ι = (fiber p s).ι ▷ Δ[1] ≫ H.h := by
-  rw [Homotopy.fiberMap, Homotopy.mk'_h, fiber.lift_ι]
+/-- Homotopy equivalences over a base are stable under base change: if `f : X ⟶ Y` is a homotopy
+equivalence over `S`, then so is its base change `f' : X' ⟶ Y'` along any map `u : S' ⟶ S`. -/
+theorem IsHomotopyEquivalenceOver.of_isPullback (h : IsHomotopyEquivalenceOver p q f)
+    {X' Y' S' : SSet.{u}} {u : S' ⟶ S} {a : X' ⟶ X} {p' : X' ⟶ S'} {b : Y' ⟶ Y} {q' : Y' ⟶ S'}
+    (sqX : IsPullback a p' p u) (sqY : IsPullback b q' q u) {f' : X' ⟶ Y'}
+    (hf : f' ≫ b = a ≫ f) (hf' : f' ≫ q' = p') : IsHomotopyEquivalenceOver p' q' f' := by
+  obtain ⟨-, g, H, K, hg, hH, hK⟩ := h
+  let g' : Y' ⟶ X' := sqX.lift (b ≫ g) q' (by rw [Category.assoc, hg, sqY.w])
+  have hga : g' ≫ a = b ≫ g := sqX.lift_fst _ _ _
+  have hgp : g' ≫ p' = q' := sqX.lift_snd _ _ _
+  -- The two homotopies are the base changes of `H` and `K`, constant over `S'`.
+  let H' : Homotopy (f' ≫ g') (𝟙 X') := .ofIsPullback sqX
+    (.mk' (a ▷ Δ[1] ≫ H.h) (by simp [ι₀_comp_assoc, hga, reassoc_of% hf]) (by simp [ι₁_comp_assoc]))
+    (.mk' (fst X' Δ[1] ≫ p') (by simp [hgp, hf']) (by simp)) (by simp [hH, sqX.w])
+  let K' : Homotopy (g' ≫ f') (𝟙 Y') := .ofIsPullback sqY
+    (.mk' (b ▷ Δ[1] ≫ K.h) (by simp [ι₀_comp_assoc, hf, reassoc_of% hga]) (by simp [ι₁_comp_assoc]))
+    (.mk' (fst Y' Δ[1] ≫ q') (by simp [hgp, hf']) (by simp)) (by simp [hK, sqY.w])
+  exact ⟨hf', g', H', K', hgp, by simp [H'], by simp [K']⟩
 
 /-- A simplicial homotopy equivalence over `S` induces a weak homotopy equivalence
 on each fibre, even without any fibrancy assumptions. -/
 theorem IsHomotopyEquivalenceOver.isWeakHomotopyEquivalence_fiber_map
     (h : IsHomotopyEquivalenceOver p q f) (s : S _⦋0⦌) :
-    IsWeakHomotopyEquivalence (fiber.map f h.w s) := by
-  obtain ⟨hf, g, H, K, hg, hH, hK⟩ := h
-  refine IsWeakHomotopyEquivalence.of_homotopy (fiber.map f hf s)
-    (g := fiber.map g hg s) ?_ ?_
-  · rw [← fiber.map_comp, ← fiber.map_id]
-    exact H.fiberMap _ _ hH s
-  · rw [← fiber.map_comp, ← fiber.map_id]
-    exact K.fiberMap _ _ hK s
+    IsWeakHomotopyEquivalence (fiber.map f h.w s) :=
+  (h.of_isPullback (fiber.isPullback p s) (fiber.isPullback q s) (fiber.map_ι f h.w s)
+    (stdSimplex.isTerminalObj₀.hom_ext _ _)).isWeakHomotopyEquivalence
 
 /-- A map recovered from a section of one leg of a span of trivial fibrations
 over `S` is a homotopy equivalence over `S`. -/
@@ -105,6 +113,23 @@ theorem isHomotopyEquivalenceOver_of_section {T : SSet.{u}} (i : X ⟶ T) (a : T
     simp [reassoc_of% hj, hf]
   · rw [Homotopy.mk'_h, Category.assoc, w, reassoc_of% hK]
     simp [reassoc_of% hia, ← Category.assoc, hg]
+
+open modelCategoryQuillen in
+/-- A weak homotopy equivalence over `S` between Kan complexes whose maps to `S` are Kan fibrations
+is a homotopy equivalence over `S`. -/
+theorem isHomotopyEquivalenceOver_of_isWeakHomotopyEquivalence [KanComplex X] [KanComplex Y]
+    [Fibration p] [Fibration q] [IsWeakHomotopyEquivalence f] (hf : f ≫ q = p) :
+    IsHomotopyEquivalenceOver p q f := by
+  -- Factor the graph of `f` as an anodyne extension followed by a Kan fibration, as in
+  -- `RightFibration/Whitehead.lean`. Both projections are trivial fibrations.
+  obtain ⟨T, i, a, b, hia, hib, w, ha, hi, hb⟩ := hasGraphFactorization_iff.1
+    (hasGraphFactorization_of_hasFactorization anodyneExtensions (fibrations SSet.{u})
+      (mem_fibrations p) (mem_fibrations q) hf fun a ha i hi hia ↦ by
+        have : Fibration a := ⟨ha⟩
+        exact rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp hi.isWeakHomotopyEquivalence hia)
+  have : Fibration b := ⟨hb⟩
+  exact isHomotopyEquivalenceOver_of_section i a b hia hib w ha
+    (rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp hi.isWeakHomotopyEquivalence hib)
 
 /-- For a common replacement whose first leg is trivial, weak equivalence on
 the fibres of `f` passes to the other leg. -/

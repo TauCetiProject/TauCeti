@@ -50,6 +50,11 @@ such sums.
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.frame_sum_fst_inv_mul_fromRows`,
+  `TauCeti.FramedHermitianSpace.frame_sum_snd_inv_mul_fromRows`: the coordinates of the first block
+  of columns of `V ⊕ V′` in its frame.
+* `TauCeti.infiniteAdelicUnitaryGroup.reindexGL_mem_iff`: reindexing an invertible matrix along
+  `e` with `s ∘ e.symm = t` carries `G_∞(s)` onto `G_∞(t)`.
 * `TauCeti.adelicUnitaryGroup.mem_sumElim_iff`: the components of the elements of `G(Sum.elim s s′)`
   are the unitary matrices of the block-diagonal forms.
 * `TauCeti.adelicUnitaryGroup.fromBlocksGL_mem_iff`: `(diag(g_∞, g′_∞), diag(g_f, g′_f))` lies in
@@ -93,6 +98,21 @@ open IsDedekindDomain Matrix NumberField NumberField.IsCMField
 open scoped NumberField.AdeleRing
 
 namespace TauCeti
+
+/-- **Reindexed elements of `G_∞(t)`.** Reindexing an invertible matrix along `e : ι ≃ κ` gives a
+point of `G_∞(t)` exactly when the matrix lies in `G_∞(s)`, for signs with `s ∘ e.symm = t`. -/
+theorem infiniteAdelicUnitaryGroup.reindexGL_mem_iff {E : Type*} [Field E] [CharZero E]
+    [Algebra.IsIntegral ℚ E] [IsCMField E] {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
+    [DecidableEq κ] (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ → ℤˣ} (h : s ∘ e.symm = t)
+    {g : GL ι (InfiniteAdeleRing E)} :
+    e.reindexGL _ g ∈ infiniteAdelicUnitaryGroup E t ↔ g ∈ infiniteAdelicUnitaryGroup E s := by
+  subst h
+  -- the sign matrix of `s ∘ e.symm` is the reindexed sign matrix of `s`
+  have hs : (diagonal fun i ↦ (((s ∘ e.symm) i : ℤ) : InfiniteAdeleRing E)) =
+      reindex e e (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) := by
+    simp only [reindex_apply, submatrix_diagonal_equiv, Function.comp_def]
+  rw [infiniteAdelicUnitaryGroup, infiniteAdelicUnitaryGroup, hs,
+    Equiv.reindexGL_mem_unitaryGroupOf_iff]
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
   [DecidableEq ι] [Fintype κ] [DecidableEq κ]
@@ -173,12 +193,8 @@ theorem continuous_sumHom : Continuous (sumHom E s s') := by
 theorem reindexGL_mem_iff (e : ι ≃ κ) {g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]} :
     (e.reindexGL _ g.1, e.reindexGL _ g.2) ∈ adelicUnitaryGroup E (s ∘ e.symm) ↔
       g ∈ adelicUnitaryGroup E s := by
-  -- the sign matrix of `s ∘ e.symm` is the reindexed sign matrix of `s`
-  have hs : (diagonal fun i ↦ (((s ∘ e.symm) i : ℤ) : InfiniteAdeleRing E)) =
-      reindex e e (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) := by
-    simp only [reindex_apply, submatrix_diagonal_equiv, Function.comp_def]
-  rw [Subgroup.mem_prod, Subgroup.mem_prod, infiniteAdelicUnitaryGroup, hs,
-    Equiv.reindexGL_mem_unitaryGroupOf_iff, finiteAdelicUnitaryGroup,
+  rw [Subgroup.mem_prod, Subgroup.mem_prod, infiniteAdelicUnitaryGroup.reindexGL_mem_iff e rfl,
+    finiteAdelicUnitaryGroup,
     ← Equiv.map_reindexGL_unitarySubgroup e, Equiv.mem_map_reindexGL_iff,
     Equiv.reindexGL_symm_apply_reindexGL]
 
@@ -254,6 +270,24 @@ theorem frame_sum :
     (V.sum V').frame =
       (fromBlocksGL (V.frame.1, V'.frame.1), fromBlocksGL (V.frame.2, V'.frame.2)) :=
   (rfl)
+
+/-- The coordinates of the first block of columns of `V ⊕ V′` in its frame, at the infinite
+places: `diag(x, x′)⁻¹ (1; 0) = (x⁻¹; 0)`. -/
+theorem frame_sum_fst_inv_mul_fromRows :
+    (((V.sum V').frame.1⁻¹ : GL (ι ⊕ κ) (InfiniteAdeleRing E)) :
+        Matrix (ι ⊕ κ) (ι ⊕ κ) (InfiniteAdeleRing E)) *
+        (fromRows (1 : Matrix ι ι E) (0 : Matrix κ ι E)).map (algebraMap E _) =
+      fromRows (((V.frame.1⁻¹ : GL ι (InfiniteAdeleRing E)) : Matrix ι ι _)) 0 := by
+  simp [frame_sum, ← map_inv, coe_fromBlocksGL, fromBlocks_mul_fromRows, fromRows_map]
+
+/-- The coordinates of the first block of columns of `V ⊕ V′` in its frame, at the finite
+places: `diag(x, x′)⁻¹ (1; 0) = (x⁻¹; 0)`. -/
+theorem frame_sum_snd_inv_mul_fromRows :
+    (((V.sum V').frame.2⁻¹ : GL (ι ⊕ κ) (FiniteAdeleRing (𝓞 E) E)) :
+        Matrix (ι ⊕ κ) (ι ⊕ κ) (FiniteAdeleRing (𝓞 E) E)) *
+        (fromRows (1 : Matrix ι ι E) (0 : Matrix κ ι E)).map (algebraMap E _) =
+      fromRows (((V.frame.2⁻¹ : GL ι (FiniteAdeleRing (𝓞 E) E)) : Matrix ι ι _)) 0 := by
+  simp [frame_sum, ← map_inv, coe_fromBlocksGL, fromBlocks_mul_fromRows, fromRows_map]
 
 /-- **Moving an orthogonal sum blockwise**: `(V ⊕ V′) · diag(g, g′) = V · g ⊕ V′ · g′`. -/
 theorem sum_smul (g : adelicUnitaryGroup E s) (g' : adelicUnitaryGroup E s') :

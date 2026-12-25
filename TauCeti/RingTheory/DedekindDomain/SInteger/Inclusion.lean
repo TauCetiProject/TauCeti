@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.DedekindDomain.SInteger.IntegralClosure
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Spectrum
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Unit
 public import TauCeti.RingTheory.Localization.Tower
+import Mathlib.RingTheory.IntegralClosure.IntegralRestrict
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Enlarging the set of inverted primes
@@ -45,7 +47,9 @@ compose in towers `S ⊆ S' ⊆ S''`, by Mathlib's `Subalgebra.inclusion_self` a
 * **Extensions.** For an integral extension `R ⊆ B` of Dedekind domains with fraction fields
   `K ⊆ L`, the passage from `𝒪_{K,S}` to its integral closure `𝒪_{L,T}`, for `T` the primes of
   `B` above `S`, commutes with enlarging `S`
-  (`IsDedekindDomain.algebraMap_integer_primesAbove_comp_inclusion`).
+  (`IsDedekindDomain.algebraMap_integer_primesAbove_comp_inclusion`), and `𝒪_{L,T'}` is the base
+  change of `𝒪_{L,T}` along `𝒪_{K,S} → 𝒪_{K,S'}`
+  (`IsDedekindDomain.isPushout_integer_primesAbove`).
 
 Without a torsion hypothesis `𝒪_{S'}` need not be a localization of `R` at all (see the module
 docstring of `TauCeti/RingTheory/DedekindDomain/SInteger/Localization.lean`), but the statements
@@ -61,7 +65,7 @@ public section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum
 
-open scoped nonZeroDivisors
+open scoped nonZeroDivisors TensorProduct
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] (K : Type*) [Field K] [Algebra R K]
   [IsFractionRing R K]
@@ -233,6 +237,64 @@ theorem algebraMap_integer_primesAbove_comp_inclusion (h : S ⊆ S') :
         (primesAbove R B S).integer L →+* (primesAbove R B S').integer L).comp
         (algebraMap (S.integer K) ((primesAbove R B S).integer L)) :=
   RingHom.ext fun _ ↦ Subtype.ext <| by simp
+
+/-- **Enlarging `S` is a base change on the `S`-integers of an extension.** For sets `S`, `S'` of
+height-one primes of `R` with `T`, `T'` the primes of `B` above them and `𝒪_{K,S} → 𝒪_{K,S'}` the
+inclusion, a commutative square formed by the integral-closure maps and a map `𝒪_{L,T} → 𝒪_{L,T'}`
+is a pushout: `𝒪_{L,T'} = 𝒪_{K,S'} ⊗ 𝒪_{L,T}` over `𝒪_{K,S}`. The map `𝒪_{L,T} → 𝒪_{L,T'}` need not
+be the inclusion: it is the restriction of some automorphism of `L` over `K`. -/
+theorem isPushout_integer_primesAbove [Algebra (S.integer K) (S'.integer K)]
+    [IsScalarTower R (S.integer K) (S'.integer K)]
+    [Algebra ((primesAbove R B S).integer L) ((primesAbove R B S').integer L)]
+    [Algebra (S.integer K) ((primesAbove R B S').integer L)]
+    [IsScalarTower (S.integer K) (S'.integer K) ((primesAbove R B S').integer L)]
+    [IsScalarTower (S.integer K) ((primesAbove R B S).integer L)
+      ((primesAbove R B S').integer L)] :
+    Algebra.IsPushout (S.integer K) (S'.integer K) ((primesAbove R B S).integer L)
+      ((primesAbove R B S').integer L) := by
+  have : Algebra.IsAlgebraic K L := isAlgebraic_of_isFractionRing R B K L
+  have := TauCeti.IsIntegralClosure.flat (S.integer K) L ((primesAbove R B S).integer L)
+  have := IsIntegralClosure.isLocalization (S.integer K) K L ((primesAbove R B S).integer L)
+  have : IsScalarTower (S.integer K) (S'.integer K) K :=
+    .of_algebraMap_eq fun x ↦ (coe_algebraMap_integer K x).symm
+  have : IsScalarTower (S.integer K) ((primesAbove R B S').integer L) L :=
+    .of_algebraMap_eq fun x ↦ by
+      simp [IsScalarTower.algebraMap_apply (S.integer K) (S'.integer K)
+        ((primesAbove R B S').integer L), IsScalarTower.algebraMap_apply (S.integer K) K L]
+  have hL : Algebra.IsPushout (S.integer K) K ((primesAbove R B S).integer L) L :=
+    (Algebra.isPushout_of_isLocalization (S.integer K)⁰ K _ L).symm
+  -- `𝒪_{L,T} → 𝒪_{L,T'}` extends to an automorphism `σ` of `L` over `K`
+  let i := IsScalarTower.toAlgHom (S.integer K) ((primesAbove R B S).integer L)
+    ((primesAbove R B S').integer L)
+  let σ : L →ₐ[K] L := galLift K L L i
+  have hσ (b : (primesAbove R B S).integer L) : σ b = i b := galLift_algebraMap_apply K L L i b
+  have hbij : Function.Bijective σ := Algebra.IsAlgebraic.algHom_bijective σ
+  let φ := i.toLinearMap.liftBaseChange (S'.integer K)
+  refine ⟨IsBaseChange.iff_liftBaseChange_bijective.mpr ⟨?_, fun y ↦ ?_⟩⟩
+  · -- in `L`, the map is the injection of `𝒪_{K,S'} ⊗ 𝒪_{L,T}` in `K ⊗ 𝒪_{L,T} ≃ L` followed by `σ`
+    have h (x) : (φ x : L) = σ (hL.out.equiv ((IsScalarTower.toAlgHom (S.integer K)
+        (S'.integer K) K).toLinearMap.rTensor ((primesAbove R B S).integer L) x)) := by
+      induction x with
+      | add x y hx hy => simp [hx, hy]
+      | tmul a b => simp [φ, IsBaseChange.equiv_tmul, Algebra.smul_def, hσ]
+    refine Function.Injective.of_comp (f := Subtype.val) ?_
+    rw [funext h (f := Subtype.val ∘ φ)]
+    exact hbij.injective.comp <| hL.out.equiv.injective.comp
+      (Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective)
+  · -- `𝒪_{L,T'}` is spanned over `𝒪_{K,S'}` by `B`, which lies in `𝒪_{L,T}`, hence also by `σ B`
+    obtain ⟨z, hz⟩ := hbij.surjective y
+    have hz' : IsIntegral (S'.integer K) z :=
+      (isIntegral_algHom_iff (σ.restrictScalars (S'.integer K)) hbij.injective).mp
+        (hz ▸ (mem_integer_primesAbove_iff (K := K) L S').mp y.property)
+    let ψ := (IsScalarTower.toAlgHom (S'.integer K) ((primesAbove R B S').integer L) L).toLinearMap
+    have h : Submodule.span (S'.integer K) (Set.range (algebraMap B L)) ≤
+        (ψ ∘ₗ φ).range.comap (σ.restrictScalars (S'.integer K)).toLinearMap := by
+      rw [Submodule.span_le]
+      rintro _ ⟨b, rfl⟩
+      exact ⟨1 ⊗ₜ algebraMap B _ b, by simpa [φ, ψ] using (hσ (algebraMap B _ b)).symm⟩
+    obtain ⟨x, hx⟩ := h (mem_span_of_mem_integer_primesAbove L S'
+      ((mem_integer_primesAbove_iff L S').mpr hz'))
+    exact ⟨x, Subtype.ext (hx.trans hz)⟩
 
 end Extension
 

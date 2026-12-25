@@ -39,6 +39,8 @@ wedge of the time forms of the two factors, integrates to `p q`
 * `AddCircle.integralTopForm_timeForm`: `∫ dt_p = p`.
 * `AddCircle.pathIntegral_coe_add_period_eq_integralTopForm`: the line integral of a `1`-form
   along the quotient map over a period is its integral over `AddCircle p`.
+* `AddCircle.pathIntegral_coe_mul_eq_integralTopForm`: the line integral of a smooth `1`-form
+  along the circuit `t ↦ [p t]` over `[0, 1]` is its integral over `AddCircle p`.
 * `AddCircle.pathIntegral_coe_add_eq_of_coe_eq`: the line integral along the quotient map over
   `[y + a, y + b]` depends only on the class of `y`.
 * `AddCircle.integralTopForm_prod_eq_setIntegral`: the integral of a two-form over
@@ -124,6 +126,21 @@ theorem pathIntegral_coe_add_eq_of_coe_eq {F : Type*} [NormedAddCommGroup F] [No
     show y + n • p + a = y + a + n • p by ring, show y + n • p + b = y + b + n • p by ring,
     ← intervalIntegral.integral_comp_add_right]
   exact intervalIntegral.integral_congr fun s _ ↦ ((hper.zsmul n) s).symm
+
+/-- **Integration over a circle along the circuit.** The line integral of a smooth `1`-form along
+the circuit `t ↦ [p t]` over `[0, 1]` is its integral over `AddCircle p` with its positive
+orientation. -/
+theorem pathIntegral_coe_mul_eq_integralTopForm (β : SmoothForm 𝓘(ℝ) (AddCircle p) ℝ 1) :
+    pathIntegral β.val (fun t : ℝ ↦ ((p * t : ℝ) : AddCircle p)) 0 1 =
+      integralTopForm (AddCircle.orientation p) β.val := by
+  have hc : IsCompact (_root_.tsupport (α := ℝ [⋀^Fin 1]→L[ℝ] ℝ) β.val) :=
+    isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (subset_univ _)
+  have h := pathIntegral_comp_of_contDiff (β.isSmoothForm.of_le (by simp))
+    (AddCircle.contMDiff_coe p _) (σ := fun t ↦ p * t)
+    (contDiff_const.mul contDiff_id) 0 1
+  rw [← pathIntegral_coe_add_period_eq_integralTopForm p
+    (β.isSmoothForm.integrableTopForm hc (Module.Basis.singleton (Fin 1) ℝ)) 0, zero_add]
+  simpa [Function.comp_def] using h
 
 variable (q : ℝ) [Fact (0 < q)]
 

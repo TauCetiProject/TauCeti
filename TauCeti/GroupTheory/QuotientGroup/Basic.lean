@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.GroupAction.Quotient
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import TauCeti.Algebra.BigOperators.Group.List
@@ -438,3 +439,20 @@ theorem mk'_eq_mk'_add_of_coe_sub_eq {p q c a b e : G} (h : ((p - q : G) : G ⧸
   exact neg_mem (eq_iff_sub_mem.mp h)
 
 end QuotientAddGroup
+
+namespace QuotientGroup
+
+/-- Two elements of the same left coset of a finite cyclic subgroup differ by
+right multiplication by a power with exponent below the generator's order. -/
+@[to_additive
+  /-- Two elements of the same left coset of a finite cyclic subgroup differ by
+  right translation by a multiple below the generator's order. -/]
+theorem exists_fin_mul_pow_eq {G : Type*} [Group G] {t : G} (ht : IsOfFinOrder t) (i j : G)
+    (hij : (i : G ⧸ Subgroup.zpowers t) = j) :
+    ∃ m : Fin (orderOf t), i * t ^ m.val = j := by
+  classical
+  obtain ⟨m, hm, he⟩ := Finset.mem_image.mp
+    (ht.mem_zpowers_iff_mem_range_orderOf.mp (QuotientGroup.eq.mp hij))
+  exact ⟨⟨m, Finset.mem_range.mp hm⟩, by simp only [he, mul_inv_cancel_left]⟩
+
+end QuotientGroup

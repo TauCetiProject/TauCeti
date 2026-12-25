@@ -33,6 +33,8 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.twistedNorm_mem`: twisted norms of elements of a `τ`-stable submonoid lie in it.
 * `MonoidHom.iterate_smul_apply_eq_twistedNorm_smul`: the iterates of `c • φ`, for a function `φ`
   that is equivariant along `τ`.
+* `MonoidHom.iterate_apply_eq_twistedNorm_smul`: if moreover `M` is commutative and `φ v = c • v`,
+  then `φ^[n] v = twistedNorm τ n c • v`.
 * `MonoidHom.iterate_mul_map_eq_twistedNorm_mul`: the iterates of `x ↦ c * τ x` are
   `v ↦ twistedNorm τ i c * τ^[i] v`.
 * `MonoidHom.map_twistedNorm`: a monoid homomorphism intertwining `τ` and `τ'` carries
@@ -44,9 +46,12 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.twistedNorm_add`: `N_{m+n}(δ) = N_m(δ) * τ^m (N_n(δ))`.
 * `MonoidHom.twistedNorm_mul`: `N_{m * n}` for `τ` is `N_n` for `τ ^ m` after `N_m` for `τ`.
 * `MonoidHom.iterate_twistedNorm`: the iterates of `τ` commute with its twisted norms.
-* `MonoidHom.twistedNorm_mul_eq_pow`: `N_{m * r}(δ) = N_m(δ) ^ r` when `τ^m` fixes `δ`.
+* `MonoidHom.twistedNorm_mul_eq_pow_of_iterate_twistedNorm_eq`: `N_{m * r}(δ) = N_m(δ) ^ r` when
+  `τ^m` fixes `N_m(δ)`, in particular (`MonoidHom.twistedNorm_mul_eq_pow`) when `τ^m` fixes `δ`.
 * `MonoidHom.semiconjBy_twistedNorm`: if `τ^n` fixes `δ`, then `δ` conjugates `τ (N_n δ)` to
   `N_n δ`.
+* `MonoidHom.twistedNorm_mul_iterate_of_mul_apply_eq`: if `δ' * τ y = y * δ`, then
+  `N_n(δ') * τ^n y = y * N_n(δ)`.
 * `MonoidHom.twistedNorm_mul_mul_inv_apply`: covariance under twisted conjugation.
 * `MonoidHom.twistedNorm_mul_mul_inv_of_apply_eq_self`: conjugation by an element fixed by `τ`
   commutes with the twisted norm.
@@ -118,6 +123,17 @@ theorem iterate_smul_apply_eq_twistedNorm_smul {V : Type*} [MulAction M V]
   | succ n ih =>
     simp only [Function.iterate_succ_apply', ih, Pi.smul_apply, hφ, smul_smul,
       twistedNorm_succ]
+
+/-- Let `φ` be a function on a set with an action of a commutative monoid `M`, with
+`φ (a • v) = τ a • φ v` for an endomorphism `τ` of `M`. If `φ` acts on `v` as the scalar `c`, then
+`φ^[n]` acts on `v` as the twisted norm `c * τ c * ⋯ * τ^(n - 1) c`. -/
+theorem iterate_apply_eq_twistedNorm_smul {C V : Type*} [CommMonoid C] [MulAction C V]
+    (τ : C →* C) {φ : V → V} (hφ : ∀ (a : C) (v : V), φ (a • v) = τ a • φ v) {c : C} {v : V}
+    (hv : φ v = c • v) (n : ℕ) : φ^[n] v = τ.twistedNorm n c • v := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Function.iterate_succ_apply', ih, hφ, hv, smul_smul, twistedNorm_succ,
+      mul_comm c]
 
 /-- The iterates of the twisted multiplication `x ↦ c * τ x` are given by the twisted norms of
 `c`: `(x ↦ c * τ x)^[i] v = twistedNorm τ i c * τ^[i] v`. -/
@@ -200,14 +216,21 @@ theorem iterate_twistedNorm (τ : M →* M) (m n : ℕ) (δ : M) :
     rw [Function.iterate_succ_apply', ih, map_twistedNorm τ fun _ ↦ rfl,
       Function.iterate_succ_apply']
 
-/-- If `τ^m` fixes `δ`, the twisted norm of `δ` of length `m * r` is the `r`-th power of its
-twisted norm of length `m`. -/
-theorem twistedNorm_mul_eq_pow (τ : M →* M) {m : ℕ} {δ : M} (hδ : (⇑τ)^[m] δ = δ) (r : ℕ) :
+/-- If `τ^m` fixes the twisted norm of `δ` of length `m`, the twisted norm of `δ` of length `m * r`
+is the `r`-th power of the one of length `m`. -/
+theorem twistedNorm_mul_eq_pow_of_iterate_twistedNorm_eq (τ : M →* M) {m : ℕ} {δ : M}
+    (hδ : (⇑τ)^[m] (τ.twistedNorm m δ) = τ.twistedNorm m δ) (r : ℕ) :
     τ.twistedNorm (m * r) δ = τ.twistedNorm m δ ^ r := by
   induction r with
   | zero => simp
   | succ r ih =>
-    rw [Nat.mul_succ, add_comm, twistedNorm_add, iterate_twistedNorm, hδ, ih, pow_succ']
+    rw [Nat.mul_succ, add_comm, twistedNorm_add, ih, iterate_map_pow, hδ, pow_succ']
+
+/-- If `τ^m` fixes `δ`, the twisted norm of `δ` of length `m * r` is the `r`-th power of its
+twisted norm of length `m`. -/
+theorem twistedNorm_mul_eq_pow (τ : M →* M) {m : ℕ} {δ : M} (hδ : (⇑τ)^[m] δ = δ) (r : ℕ) :
+    τ.twistedNorm (m * r) δ = τ.twistedNorm m δ ^ r :=
+  τ.twistedNorm_mul_eq_pow_of_iterate_twistedNorm_eq (by rw [iterate_twistedNorm, hδ]) r
 
 /-- If `τ^n` fixes `δ`, then `δ` conjugates `τ (N_n δ)` to `N_n δ`, for the twisted norm `N_n` of
 length `n`. -/
@@ -215,14 +238,20 @@ theorem semiconjBy_twistedNorm (τ : M →* M) {n : ℕ} {δ : M} (hδ : (⇑τ)
     SemiconjBy δ (τ (τ.twistedNorm n δ)) (τ.twistedNorm n δ) := by
   rw [SemiconjBy, ← twistedNorm_succ, twistedNorm_succ', hδ]
 
-/-- The norm carries a twist by `y` for `τ` to a twist by `y` for the `n`-th iterate of `τ`. -/
-theorem twistedNorm_mul_mul_inv_apply {G : Type*} [Group G] (τ : G →* G) (n : ℕ) (y δ : G) :
-    τ.twistedNorm n (y * δ * (τ y)⁻¹) = y * τ.twistedNorm n δ * ((⇑τ)^[n] y)⁻¹ := by
+/-- If `y` intertwines `δ` and `δ'` up to the twist by `τ`, that is `δ' * τ y = y * δ`, then `y`
+intertwines their twisted norms of length `n` up to the twist by `τ^n`. -/
+theorem twistedNorm_mul_iterate_of_mul_apply_eq (τ : M →* M) {y δ δ' : M} (h : δ' * τ y = y * δ)
+    (n : ℕ) : τ.twistedNorm n δ' * (⇑τ)^[n] y = y * τ.twistedNorm n δ := by
   induction n with
   | zero => simp
   | succ n ih =>
-    simp only [twistedNorm_succ, ih, Function.iterate_succ_apply', map_mul, map_inv]
-    simp [mul_assoc]
+    rw [twistedNorm_succ, twistedNorm_succ, Function.iterate_succ_apply', mul_assoc, ← map_mul, ih,
+      map_mul, ← mul_assoc, h, mul_assoc]
+
+/-- The norm carries a twist by `y` for `τ` to a twist by `y` for the `n`-th iterate of `τ`. -/
+theorem twistedNorm_mul_mul_inv_apply {G : Type*} [Group G] (τ : G →* G) (n : ℕ) (y δ : G) :
+    τ.twistedNorm n (y * δ * (τ y)⁻¹) = y * τ.twistedNorm n δ * ((⇑τ)^[n] y)⁻¹ :=
+  eq_mul_inv_of_mul_eq (τ.twistedNorm_mul_iterate_of_mul_apply_eq (inv_mul_cancel_right _ _) n)
 
 /-- Conjugation by an element fixed by `τ` commutes with the twisted norm for `τ`. -/
 theorem twistedNorm_mul_mul_inv_of_apply_eq_self {G : Type*} [Group G] (τ : G →* G) {y : G}
@@ -248,7 +277,7 @@ theorem twistedNorm_inv_mul_mul_apply_of_iterate_eq {G : Type*} [Group G] (τ : 
 its iterates conjugated by the twisted norms of `c`:
 `(v ↦ c * τ v * c⁻¹)^[n] v = N_n(c) * τ^n v * N_n(c)⁻¹`. -/
 theorem iterate_conj_comp_apply {G : Type*} [Group G] (τ : G →* G) (c : G) (n : ℕ) (v : G) :
-    (⇑((MulAut.conj c).toMonoidHom.comp τ))^[n] v =
+    (⇑((MulAut.conj c : G →* G).comp τ))^[n] v =
       τ.twistedNorm n c * (⇑τ)^[n] v * (τ.twistedNorm n c)⁻¹ := by
   induction n with
   | zero => simp
@@ -260,7 +289,7 @@ theorem iterate_conj_comp_apply {G : Type*} [Group G] (τ : G →* G) (c : G) (n
 `v ↦ c * τ v * c⁻¹` of `τ` has the same `m * r`-th iterate as `τ`. -/
 theorem iterate_conj_comp_eq_iterate {G : Type*} [Group G] (τ : G →* G) {c : G} {m r : ℕ}
     (hc : (⇑τ)^[m] c = c) (hr : τ.twistedNorm m c ^ r = 1) :
-    (⇑((MulAut.conj c).toMonoidHom.comp τ))^[m * r] = (⇑τ)^[m * r] :=
+    (⇑((MulAut.conj c : G →* G).comp τ))^[m * r] = (⇑τ)^[m * r] :=
   funext fun v ↦ by
     rw [iterate_conj_comp_apply, twistedNorm_mul_eq_pow τ hc, hr, one_mul, inv_one, mul_one]
 

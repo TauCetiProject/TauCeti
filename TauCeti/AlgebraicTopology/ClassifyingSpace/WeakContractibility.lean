@@ -45,11 +45,7 @@ instance instSimplyConnectedSpaceUniversalGSpace (G : Type u) [Nonempty G] :
 theorem subsingleton_homotopyGroup_universalGSpace (G : Type u)
     (n : ℕ) (x : universalGSpace G) :
     Subsingleton (π_ (n + 1) (universalGSpace G) x) := by
-  have : Nonempty G := by
-    by_contra hG
-    let : IsEmpty G := not_nonempty_iff.mp hG
-    have hsum := AbstractSimplicialComplex.Realization.sum_eq_one _ x
-    simp [Subsingleton.elim x.val 0] at hsum
+  have : Nonempty G := (isEmpty_or_nonempty G).resolve_left fun _ => isEmptyElim x
   exact
     subsingleton_homotopyGroup_realization_indexedJoin
       (Set.infinite_univ.mono fun _ _ => ‹Nonempty G›) (Fin (n + 1)) x

@@ -24,7 +24,9 @@ points of the integral closed subschemes of dimension `k`:
 * `Chow.cyclesOfDimensionEquivFinsupp X k`: the identification of `Z_k(X)` with the finitely
   supported functions on the points of dimension `k`, reading off the coefficients;
 * `Chow.cyclesOfDimensionBasis X k`: the basis of `Z_k(X)` given by the cycles `[x]` of the points
-  `x` of dimension `k`.
+  `x` of dimension `k`;
+* `Chow.mem_of_forall_single_mem`: a subgroup of `Z_k(X)` containing `[x]` for every point `x` of
+  the support of a cycle contains the cycle.
 
 Now let `X` be a locally Noetherian scheme of dimension at most `n`. It has no integral closed
 subschemes of dimension `n + 1`, so no nonzero `n`-cycle is rationally equivalent to zero and the
@@ -160,6 +162,20 @@ lemma coe_cyclesOfDimensionBasis [DecidableEq X] (x : pointsOfDimension X k) :
   · have hne : y ≠ x.val := fun h ↦ hy (h ▸ x.property)
     simp only [hne, ite_false]
     exact apply_eq_zero_of_notMem_pointsOfDimension (cyclesOfDimensionBasis X k x).property hy
+
+variable {X k} in
+/-- On a quasi-compact scheme, a subgroup of the `k`-cycles which contains the cycles `[x]` of the
+points `x` of the support of `α` contains `α`. -/
+lemma mem_of_forall_single_mem [DecidableEq X] (T : AddSubgroup (cyclesOfDimension X k))
+    (α : cyclesOfDimension X k)
+    (h : ∀ x (hx : x ∈ pointsOfDimension X k), (α : AlgebraicCycle X ℤ) x ≠ 0 →
+      ⟨Function.locallyFinsuppWithin.single x 1, single_mem_cyclesOfDimension hx 1⟩ ∈ T) :
+    α ∈ T := by
+  rw [← (cyclesOfDimensionBasis X k).linearCombination_repr α, Finsupp.linearCombination_apply]
+  refine sum_mem fun x hx ↦ zsmul_mem ?_ _
+  rw [Finsupp.mem_support_iff, cyclesOfDimensionBasis_repr_apply] at hx
+  convert h x.val x.property hx
+  exact coe_cyclesOfDimensionBasis _ _ x
 
 end Compact
 

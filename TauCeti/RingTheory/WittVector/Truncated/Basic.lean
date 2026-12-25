@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Quotient
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.WittVector.Compare
 public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 
+import TauCeti.RingTheory.Jacobson.Associated
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Units
 
@@ -28,11 +30,18 @@ to their `p ^ m`-th powers acts on it as the iterated Frobenius
 (`TruncatedWittVector.map_mk_eq_map_iterateFrobenius`).
 
 For `n ≠ 0` the zeroth coordinate is a ring homomorphism `W_n(A) →+* A`. When `A` has
-characteristic `p`, the ring `W_n(A)` has characteristic `p ^ n`, and when moreover `A` is perfect,
+characteristic `p`, a truncated Witt vector is a unit exactly when its zeroth coordinate is
+(`TruncatedWittVector.isUnit_iff_isUnit_coeff_zero`), the ring `W_n(A)` has characteristic `p ^ n`,
+and when moreover `A` is perfect,
 the kernel of the zeroth coordinate is the ideal `(p)`, so that `W_n(A) ⧸ (p) ≃+* A`. These are the
 truncated analogues of `WittVector.ker_constantCoeff` and `WittVector.quotientPEquiv`. For such `A`
 the kernel of the truncation `W(A) →+* W_n(A)` is `(p ^ n)` (`WittVector.ker_truncate`), so
-`W(A) ⧸ (p ^ n) ≃+* W_n(A)` (`WittVector.quotientPPowEquiv`).
+`W(A) ⧸ (p ^ n) ≃+* W_n(A)` (`WittVector.quotientPPowEquiv`), and an element of `W_h(A)` is `p ^ n`
+times a unit, for `n < h`, exactly when its coordinates below `n` vanish and its `n`-th coordinate
+is a unit (`TruncatedWittVector.associated_p_pow_iff`).
+
+The truncation makes `W_n(A)` an algebra over `W(A)`, by the scoped instance
+`TruncatedWittVector.truncateAlgebra`.
 
 The length-two Witt ring has ghost components `x₀` and `x₀ ^ p + p * x₁`. The second coordinate
 of a sum is the sum of the two second coordinates plus the integral δ-ring correction polynomial
@@ -87,10 +96,51 @@ namespace TruncatedWittVector
 variable {p : ℕ} [hp : Fact p.Prime]
 variable {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
 
+/-- There is only one truncated Witt vector of length `0`. -/
+instance subsingleton_zero : Subsingleton (TruncatedWittVector p 0 A) :=
+  ⟨fun _ _ ↦ ext fun i ↦ i.elim0⟩
+
 /-- The coordinates of the lift `x.out` beyond the truncation length vanish. -/
 theorem coeff_out_eq_zero_of_le {n : ℕ} (x : TruncatedWittVector p n A) {i : ℕ} (hi : n ≤ i) :
     x.out.coeff i = 0 := by
   rw [out, WittVector.coeff_mk, dite_eq_right (Nat.not_lt.mpr hi)]
+
+/-- Truncating the lift `x.out` gives back `x`. -/
+@[simp]
+theorem wittVector_truncate_out {n : ℕ} (x : TruncatedWittVector p n A) :
+    WittVector.truncate n x.out = x := by
+  ext i
+  simp
+
+/-- The truncated Witt vectors `W_n(A)` as an algebra over `W(A)`, through the truncation map. -/
+scoped instance truncateAlgebra (n : ℕ) : Algebra (WittVector p A) (TruncatedWittVector p n A) :=
+  (WittVector.truncate n).toAlgebra
+
+/-- The structure map of `W_n(A)` as an algebra over `W(A)` is the truncation. -/
+@[simp]
+theorem algebraMap_eq_truncate (n : ℕ) :
+    algebraMap (WittVector p A) (TruncatedWittVector p n A) = WittVector.truncate n :=
+  rfl
+
+variable (p) in
+/-- A truncated Witt vector of length `n` is the same as the tuple of its `n` coordinates. -/
+def coeffEquiv (n : ℕ) (A : Type*) [CommRing A] : TruncatedWittVector p n A ≃ (Fin n → A) where
+  toFun x i := x.coeff i
+  invFun := mk p
+  left_inv := mk_coeff
+  right_inv x := _root_.funext (coeff_mk x)
+
+/-- The tuple of a truncated Witt vector consists of its coordinates. -/
+@[simp]
+theorem coeffEquiv_apply {n : ℕ} (x : TruncatedWittVector p n A) (i : Fin n) :
+    coeffEquiv p n A x i = x.coeff i :=
+  (rfl)
+
+/-- The truncated Witt vector of a tuple has the entries of the tuple as coordinates. -/
+@[simp]
+theorem coeff_coeffEquiv_symm {n : ℕ} (x : Fin n → A) (i : Fin n) :
+    ((coeffEquiv p n A).symm x).coeff i = x i :=
+  coeff_mk x i
 
 /-- Change the coefficient ring of a truncated Witt vector. -/
 def map (n : ℕ) (f : A →+* B) :
@@ -109,12 +159,36 @@ theorem map_wittVector_truncate (n : ℕ) (f : A →+* B) (x : WittVector p A) :
     map n f (WittVector.truncate n x) = WittVector.truncate n (WittVector.map f x) :=
   RingHom.liftOfRightInverse_comp_apply _ _ _ _ _
 
+/-- Coefficient change commutes with the structure maps of `W_n(A)` as an algebra over `W(A)`. -/
+theorem map_comp_algebraMap (n : ℕ) (f : A →+* B) :
+    (map n f).comp (algebraMap (WittVector p A) (TruncatedWittVector p n A)) =
+      (algebraMap (WittVector p B) (TruncatedWittVector p n B)).comp (WittVector.map f) :=
+  RingHom.ext fun x ↦ by simp
+
 /-- Coefficient change applies the coefficient homomorphism in every coordinate. -/
 @[simp]
 theorem map_coeff (n : ℕ) (f : A →+* B) (x : TruncatedWittVector p n A) (i : Fin n) :
     (map n f x).coeff i = f (x.coeff i) := by
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective (p := p) n A x
   simp only [map_wittVector_truncate, WittVector.coeff_truncate, WittVector.map_coeff]
+
+/-- The Witt coordinates of the determinant of the image of a matrix under coefficient change are
+the images of those of its determinant. -/
+@[simp]
+theorem coeff_det_map {ι : Type*} [Fintype ι] [DecidableEq ι] (n : ℕ) (f : A →+* B)
+    (M : Matrix ι ι (TruncatedWittVector p n A)) (i : Fin n) :
+    (M.map (map n f)).det.coeff i = f (M.det.coeff i) := by
+  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, map_coeff]
+
+/-- The lift `x ↦ x.out` of truncated Witt vectors is natural in the coefficient ring. -/
+@[simp]
+theorem out_map (n : ℕ) (f : A →+* B) (x : TruncatedWittVector p n A) :
+    (map n f x).out = WittVector.map f x.out := by
+  ext i
+  rcases lt_or_ge i n with hi | hi
+  · lift i to Fin n using hi
+    rw [WittVector.map_coeff, coeff_out, coeff_out, map_coeff]
+  · rw [WittVector.map_coeff, coeff_out_eq_zero_of_le _ hi, coeff_out_eq_zero_of_le _ hi, map_zero]
 
 /-- Changing the coefficient ring applies the coefficient homomorphism to each ghost component. -/
 @[simp]
@@ -255,6 +329,15 @@ theorem constantCoeff_apply (x : TruncatedWittVector p n A) :
 theorem constantCoeff_map (f : A →+* B) (x : TruncatedWittVector p n A) :
     constantCoeff (map n f x) = f (constantCoeff x) := by
   simp [constantCoeff_apply]
+
+/-- Over a ring of characteristic `p`, a truncated Witt vector of nonzero length is a unit exactly
+when its zeroth Witt coordinate is a unit. -/
+theorem isUnit_iff_isUnit_coeff_zero [CharP A p] {x : TruncatedWittVector p n A} :
+    IsUnit x ↔ IsUnit (x.coeff 0) := by
+  refine ⟨fun h ↦ constantCoeff_apply x ▸ h.map constantCoeff, fun h ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n A x
+  rw [WittVector.coeff_truncate, Fin.val_zero, ← WittVector.isUnit_iff_isUnit_coeff_zero] at h
+  exact h.map _
 
 theorem constantCoeff_surjective :
     Function.Surjective (constantCoeff : TruncatedWittVector p n A → A) := fun r ↦ by
@@ -423,5 +506,18 @@ def quotientPPowEquiv (n : ℕ) :
 theorem quotientPPowEquiv_mk (n : ℕ) (x : WittVector p A) :
     quotientPPowEquiv n (Ideal.Quotient.mk _ x) = truncate n x := by
   simp [quotientPPowEquiv, Ideal.quotEquivOfEq_mk, RingHom.quotientKerEquivOfSurjective_apply_mk]
+
+/-- Over a perfect ring `A` of characteristic `p` and for `n < h`, a truncated Witt vector in
+`W_h(A)` is `p ^ n` times a unit exactly when its first `n` Witt coordinates vanish and its `n`-th
+Witt coordinate is a unit. -/
+theorem _root_.TruncatedWittVector.associated_p_pow_iff {n h : ℕ} (hnh : n < h)
+    {x : TruncatedWittVector p h A} : Associated ((p : TruncatedWittVector p h A) ^ n) x ↔
+      (∀ m : Fin h, (m : ℕ) < n → x.coeff m = 0) ∧ IsUnit (x.coeff ⟨n, hnh⟩) := by
+  obtain ⟨x, rfl⟩ := truncate_surjective p h A x
+  rw [← map_natCast (truncate (p := p) h), TauCeti.associated_map_pow_iff
+    (truncate_surjective p h A) (ker_truncate h).le p_mem_jacobson hnh,
+    WittVector.associated_p_pow_iff]
+  simp only [coeff_truncate]
+  exact and_congr_left fun _ ↦ ⟨fun hx m ↦ hx m, fun hx m hm ↦ hx ⟨m, hm.trans hnh⟩ hm⟩
 
 end WittVector

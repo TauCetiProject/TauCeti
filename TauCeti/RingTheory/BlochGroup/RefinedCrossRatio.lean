@@ -65,7 +65,7 @@ public section
 
 namespace TauCeti
 
-open Function Matrix Projectivization
+open Function Matrix _root_.Projectivization
 open scoped LinearAlgebra.Projectivization Ring
 
 variable {F : Type*} [Field F]

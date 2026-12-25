@@ -21,7 +21,8 @@ be checked in the source of the monomorphism. This gives a relative lifting crit
 for families of boundaries with prescribed fillers on a subfamily.
 
 Lifting problems against a restriction map `Fun(A, C) ⟶ Fun(S, C)` are translated into extension
-problems for union products by `SSet.exists_lift_pre_of_exists_extension_unionProd`.
+problems for union products by `SSet.exists_lift_pre_of_exists_extension_unionProd` for a
+subcomplex, and by `SSet.exists_lift_pre_of_exists_extension_unionProd_range` for a monomorphism.
 -/
 
 public section
@@ -180,6 +181,31 @@ lemma exists_lift_pre_of_exists_extension_unionProd (S : A.Subcomplex) (T : B.Su
   obtain ⟨l, h₁, h₂⟩ := internalHomAdjunction₂.liftStructEquiv Q P _ ⟨g, hg, terminal.hom_ext _ _⟩
   rw [E.apply_symm_apply] at h₁ h₂
   exact ⟨l, h₁, h₂⟩
+
+/-- A lifting problem of a subcomplex inclusion `T ⟶ B` against the restriction
+`Fun(A, C) ⟶ Fun(A', C)` along a monomorphism `i : A' ⟶ A` has a solution as soon as the adjoint
+map `i(A') × B ∪ A × T ⟶ C` extends to `A × B`. This is
+`SSet.exists_lift_pre_of_exists_extension_unionProd` for the image of `i`. -/
+lemma exists_lift_pre_of_exists_extension_unionProd_range {A' : SSet.{u}} (i : A' ⟶ A) [Mono i]
+    (T : B.Subcomplex) (t : (T : SSet) ⟶ (ihom A).obj C) (b : B ⟶ (ihom A').obj C)
+    (w : t ≫ (pre i).app C = T.ι ≫ b)
+    (h : ∀ f : (unionProd (range i) T : SSet) ⟶ C, unionProd.ι₁ (range i) T ≫ f = uncurry t →
+      toRange i ▷ B ≫ unionProd.ι₂ (range i) T ≫ f = uncurry b →
+        ∃ g : A ⊗ B ⟶ C, (unionProd (range i) T).ι ≫ g = f) :
+    ∃ l : B ⟶ (ihom A).obj C, T.ι ≫ l = t ∧ l ≫ (pre i).app C = b := by
+  have hpre : (pre i).app C = (pre (range i).ι).app C ≫ (pre (toRange i)).app C := by
+    rw [← NatTrans.comp_app, ← pre_map, toRange_ι]
+  -- Restriction along the isomorphism `toRange i` from `A'` to the image of `i` is invertible.
+  have h₁₂ : (pre (toRange i)).app C ≫ (pre (inv (toRange i))).app C = 𝟙 _ := by
+    simp [← NatTrans.comp_app, ← pre_map]
+  have h₂₁ : (pre (inv (toRange i))).app C ≫ (pre (toRange i)).app C = 𝟙 _ := by
+    simp [← NatTrans.comp_app, ← pre_map]
+  obtain ⟨l, h₁, h₂⟩ := exists_lift_pre_of_exists_extension_unionProd (range i) T t
+    (b ≫ (pre (inv (toRange i))).app C)
+    (by rw [← reassoc_of% w, hpre, Category.assoc, h₁₂, Category.comp_id])
+    fun f hf₁ hf₂ ↦ h f hf₁ (by
+      rw [hf₂, ← uncurry_pre_app, Category.assoc, h₂₁, Category.comp_id])
+  exact ⟨l, h₁, by rw [hpre, reassoc_of% h₂, h₂₁, Category.comp_id]⟩
 
 /-- Relative lifting for families of boundaries with the marked vertex property. -/
 lemma exists_lift_pre_boundary_of_subcomplex {n : ℕ} (S : K.Subcomplex)

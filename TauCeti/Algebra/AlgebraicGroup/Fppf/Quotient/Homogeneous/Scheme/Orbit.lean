@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Eq
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Stabilizer
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Transitive
 public import TauCeti.AlgebraicGeometry.Over
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
 /-!
 # Homogeneous varieties are quotients by stabilizers
@@ -33,8 +33,10 @@ The isomorphism is constructed from the universal property of the quotient, not 
 bijection on rational points.
 
 Conversely, on a scheme representing `G/P` with its quotient action, over any commutative base
-ring, the stabilizer of a closed section represented by `g` is `gPg⁻¹`. Over an algebraically
-closed field, the stabilizer of every rational point is therefore a conjugate of `P`.
+ring, the section represented by `g` is the translate of the identity coset by `g`, and, if this
+section is closed, its stabilizer is `gPg⁻¹`. Over an algebraically closed field every rational
+point is such a translate, so `G(k)` acts transitively on the rational points of `G/P`, and the
+stabilizer of every rational point is a conjugate of `P`.
 
 Neither `G` nor `N` need be reduced: no smoothness hypothesis on the stabilizer is needed.
 Smoothness of `X`, as for a homogeneous variety, in particular supplies its reducedness.
@@ -54,6 +56,9 @@ Smoothness of `X`, as for a homogeneous variety, in particular supplies its redu
   `G/P`, the stabilizer of the image of `g` is `gPg⁻¹`.
 * `CommHopfAlgCat.exists_conjugate_eq_stabilizerHopfIdeal`: over an algebraically closed field,
   every rational point of a represented quotient `G/P` has a stabilizer conjugate to `P`.
+* `CommHopfAlgCat.exists_smul_representedQuotientProjection_one_eq`: over an algebraically
+  closed field, every rational point of a represented quotient `G/P` is a translate of the
+  identity coset, so the quotient action is transitive on rational points.
 
 ## References
 
@@ -201,6 +206,25 @@ theorem stabilizerHopfIdeal_representedQuotientProjection_one
     mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection, mul_one, eq_comm,
     mapMulEquiv_comp_representedQuotientProjection_eq_iff, inv_one, one_mul]
 
+/-- **Rational cosets are translates of the identity coset.** In a represented quotient `G/P`
+with its quotient action, over any commutative base ring, the section represented by a
+point `g` of `G` is the translate by `g` of the identity coset. -/
+theorem smul_representedQuotientProjection_one_eq
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R))
+    (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X)
+    (hx : Spec.mapMulEquiv g ≫ representedQuotientProjection H I eI = toUnit _ ≫ x) :
+    (specSectionsMulEquiv R _).symm (Spec.mapMulEquiv g) •
+      (η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))] ≫
+        representedQuotientProjection H I eI) = x := by
+  let u := toUnit ((Spec (CommRingCat.of R)).asOver (Spec (CommRingCat.of R)))
+  have : IsIso u := by
+    rw [toUnit_unique u (eqToHom (Scheme.Spec_asOver_self_eq_tensorUnit R))]
+    infer_instance
+  rw [← cancel_epi u, ModObj.comp_smul, toUnit_comp_specSectionsMulEquiv_symm, ← hx,
+    ← Category.assoc, ← Hom.one_def, ← map_one Spec.mapMulEquiv]
+  simpa only [mul_one] using
+    mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection eI g 1
+
 /-- The stabilizer of the image `x` of `g` in a represented quotient `G/P` is `gPg⁻¹`,
 over any commutative base ring, provided this section is closed. -/
 theorem stabilizerHopfIdeal_representedQuotientProjection
@@ -211,15 +235,7 @@ theorem stabilizerHopfIdeal_representedQuotientProjection
   let p := (specSectionsMulEquiv R _).symm (Spec.mapMulEquiv g)
   let x₀ := η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))] ≫
     representedQuotientProjection H I eI
-  have hpx : p • x₀ = x := by
-    let u := toUnit ((Spec (CommRingCat.of R)).asOver (Spec (CommRingCat.of R)))
-    have : IsIso u := by
-      rw [toUnit_unique u (eqToHom (Scheme.Spec_asOver_self_eq_tensorUnit R))]
-      infer_instance
-    rw [← cancel_epi u, ModObj.comp_smul, toUnit_comp_specSectionsMulEquiv_symm, ← hx,
-      ← Category.assoc, ← Hom.one_def, ← map_one Spec.mapMulEquiv]
-    simpa only [mul_one] using
-      mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection eI g 1
+  have hpx : p • x₀ = x := smul_representedQuotientProjection_one_eq eI g x hx
   have : IsClosedImmersion x₀.left := by
     have hx₀ : p⁻¹ • x = x₀ := by rw [← hpx, inv_smul_smul]
     rw [← hx₀]
@@ -252,6 +268,20 @@ theorem exists_conjugate_eq_stabilizerHopfIdeal (x : 𝟙_ (Over (Spec (CommRing
   obtain ⟨p, hp⟩ :=
     exists_mapMulEquiv_comp_representedQuotientProjection_eq H I eI (toUnit _ ≫ x)
   exact ⟨p, (stabilizerHopfIdeal_representedQuotientProjection eI p x hp).symm⟩
+
+include eI in
+/-- **Represented quotients are homogeneous.** Over an algebraically closed field, on a scheme
+representing `G/P` with its quotient action, every rational point is a translate of the identity
+coset by a rational point of `G`. So `G(k)` acts transitively on the rational points. -/
+theorem exists_smul_representedQuotientProjection_one_eq
+    (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X) :
+    ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
+        (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k)),
+      g • (η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))] ≫
+        representedQuotientProjection H I eI) = x := by
+  obtain ⟨p, hp⟩ :=
+    exists_mapMulEquiv_comp_representedQuotientProjection_eq H I eI (toUnit _ ≫ x)
+  exact ⟨_, smul_representedQuotientProjection_one_eq eI p x hp⟩
 
 end AlgClosed
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Smooth.Category
+public import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 
 /-!
@@ -23,6 +24,7 @@ as an object of the smooth category.
 
 ## Main results
 
+* `Representation.isOpen_ker_ofLinearCharacter`: if the kernel of `χ` is open, so is that of `A(χ)`.
 * `TauCeti.isSmooth_ofLinearCharacter_iff`: `A(χ)` is smooth exactly when `χ` is.
 * `TauCeti.IsSmoothCharacter.isSmooth_charTwist`,
   `TauCeti.IsSmoothCharacter.isSmooth_charTwist_iff`: the twist of a representation by a smooth
@@ -38,6 +40,13 @@ as an object of the smooth category.
 public section
 
 open Representation
+
+/-- The one-dimensional representation of a character with open kernel has open kernel. -/
+theorem Representation.isOpen_ker_ofLinearCharacter {A G : Type*} [CommSemiring A] [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] (χ : TauCeti.openKerHom G Aˣ) :
+    IsOpen ((ofLinearCharacter χ.val).ker : Set G) := by
+  rw [ker_ofLinearCharacter]
+  exact TauCeti.mem_openKerHom.mp χ.property
 
 namespace TauCeti
 

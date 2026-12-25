@@ -95,14 +95,9 @@ theorem germ_sub_germ_app_mem_maximalIdeal (x : Points (R := K) f) {U : X.Opens}
     X.presheaf.germ U _ hU t - X.presheaf.germ (f ⁻¹ᵁ ⊤) _ trivial
       (f.app ⊤ ((Scheme.ΓSpecIso (.of K)).inv (x.val.sectionValue t))) ∈
         maximalIdeal (X.presheaf.stalk (x.val (closedPoint K))) := by
-  refine (mem_maximalIdeal _).mpr fun hu ↦ (hu.map (Scheme.stalkClosedPointTo x.val).hom).ne_zero ?_
-  -- evaluation at `x` sends both germs to `t(x)`
-  have ht := (Scheme.Hom.sectionValue_of_apply_closedPoint_mem x.val hU t).symm
-  have hc := (Scheme.Hom.sectionValue_of_apply_closedPoint_mem x.val (U := f ⁻¹ᵁ ⊤) trivial
-    (f.app ⊤ ((Scheme.ΓSpecIso (.of K)).inv (x.val.sectionValue t)))).symm
-  rw [CommRingCat.comp_apply] at ht hc
-  rw [map_sub, ht, hc, Points.sectionValue_app_top_ΓSpecIso_inv, Algebra.algebraMap_self_apply,
-    sub_self]
+  rw [mem_maximalIdeal, mem_nonunits_iff, x.isUnit_germ_sub_germ_app_iff rfl,
+    Algebra.algebraMap_self_apply, sub_self]
+  exact not_isUnit_zero
 
 end IsLocalRing
 

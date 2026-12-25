@@ -80,6 +80,9 @@ regular case.
 * `QuadraticMap.polarBilin_restrict`: polarization commutes with restriction to a submodule.
 * `QuadraticMap.Nondegenerate.isCompl_orthogonal`: a finite-dimensional subspace on which the
   form restricts nondegenerately is complementary to its polar orthogonal complement.
+* `QuadraticMap.Nondegenerate.nondegenerate_restrict_orthogonal_of_sup_eq_top`: in every
+  characteristic, if a submodule and its polar orthogonal complement span the module of a
+  nondegenerate form, the form is nondegenerate on the complement.
 * `QuadraticMap.Nondegenerate.nondegenerate_restrict_orthogonal`: in a regular quadratic space,
   the orthogonal complement of a finite-dimensional regular subspace is regular.
 * `QuadraticMap.Nondegenerate.prod`: nondegeneracy passes to an orthogonal product.
@@ -776,6 +779,35 @@ theorem exists_isUnit {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
     [Nontrivial V] {Q : QuadraticForm K V} (hQ : Q.Nondegenerate) :
     ∃ v, IsUnit (Q v) := QuadraticMap.exists_isUnit_of_ne_zero hQ.ne_zero
 
+/-- If a submodule and its polar orthogonal complement span the ambient module of a nondegenerate
+quadratic form, the restriction to the orthogonal complement is nondegenerate, in every
+characteristic. -/
+theorem nondegenerate_restrict_orthogonal_of_sup_eq_top {Q : QuadraticForm R M}
+    (hQ : Q.Nondegenerate) {S : Submodule R M}
+    (hS : S ⊔ LinearMap.BilinForm.orthogonal Q.polarBilin S = ⊤) :
+    (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin S)).Nondegenerate := by
+  set W := LinearMap.BilinForm.orthogonal Q.polarBilin S
+  -- The polar form of the restriction to `W` has its kernel in that of `Q`: the kernel is
+  -- `W ⊓ W^⊥`, and a vector orthogonal to both `S` and `W` is orthogonal to the whole module.
+  have hker : (Q.restrict W).polarBilin.ker.map W.subtype ≤ Q.polarBilin.ker := by
+    -- `LinearMap.BilinForm.restrict` is by definition `domRestrict₁₂` on the same submodule twice.
+    have hres : (Q.restrict W).polarBilin = LinearMap.BilinForm.restrict Q.polarBilin W :=
+      polarBilin_restrict Q W
+    rw [hres, LinearMap.BilinForm.map_subtype_ker_restrict_eq_inf_orthogonal Q.isRefl_polarBilin W]
+    have hflip : Q.polarBilin.flip = Q.polarBilin :=
+      LinearMap.ext₂ fun x y ↦ polar_comm Q y x
+    have h := Submodule.orthogonalBilin_sup (B := Q.polarBilin) S W
+    rw [hS, Submodule.orthogonalBilin_top_eq_ker, hflip] at h
+    simpa only [W, LinearMap.BilinForm.orthogonal] using h.ge
+  refine ⟨eq_bot_iff.mpr fun v hv ↦ ?_, ?_⟩
+  · have hv' := mem_radical_iff.mp hv
+    have hrad : (v : M) ∈ Q.radical := mem_radical_iff.mpr
+      ⟨by simpa only [restrict_apply] using hv'.1, LinearMap.mem_ker.mp <|
+        hker (Submodule.mem_map_of_mem (LinearMap.mem_ker.mpr hv'.2))⟩
+    simpa [hQ.radical_eq_bot] using hrad
+  · rw [(Submodule.equivMapOfInjective _ W.subtype_injective _).rank_eq]
+    exact (Submodule.rank_mono hker).trans hQ.rank_rad_polar_le
+
 section Orthogonal
 
 variable {K : Type*} [Field K] [Invertible (2 : K)] {V : Type*} [AddCommGroup V] [Module K V]
@@ -797,12 +829,8 @@ theorem isCompl_orthogonal (hW : (Q.restrict W).Nondegenerate) :
 subspace is regular, even when the ambient space is infinite-dimensional. -/
 theorem nondegenerate_restrict_orthogonal (hQ : Q.Nondegenerate)
     (hW : (Q.restrict W).Nondegenerate) :
-    (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin W)).Nondegenerate := by
-  have hB : Q.polarBilin.Nondegenerate := QuadraticMap.nondegenerate_polar_iff.mpr hQ
-  apply QuadraticMap.nondegenerate_polar_iff.mp
-  rw [QuadraticMap.polarBilin_restrict]
-  exact LinearMap.BilinForm.nondegenerate_restrict_orthogonal_of_sup_eq_top
-    Q.isSymm_polarBilin.isRefl hB.2 hW.isCompl_orthogonal.sup_eq_top
+    (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin W)).Nondegenerate :=
+  hQ.nondegenerate_restrict_orthogonal_of_sup_eq_top hW.isCompl_orthogonal.sup_eq_top
 
 end Orthogonal
 

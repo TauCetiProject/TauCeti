@@ -104,13 +104,13 @@ example : uniformMeasure 0 1 = volume.restrict (Icc (0 : ℝ) 1) := by
 `(e^{it} - 1)/(it)`. -/
 example {t : ℝ} (ht : t ≠ 0) :
     charFun (uniformMeasure 0 1) t = (cexp (t * I) - 1) / (t * I) := by
-  rw [charFun_uniformMeasure zero_lt_one ht]
+  rw [charFun_uniformMeasure zero_le_one ht]
   simp [mul_comm]
 
 /-- For Lebesgue measure on `[0, 1]` and `t ≠ 0`, `|φ_σ(t)|² = (2 - 2 cos t)/t²`. -/
 private theorem norm_charFun_uniformMeasure_sq {t : ℝ} (ht : t ≠ 0) :
     ‖charFun (uniformMeasure 0 1) t‖ ^ 2 = (2 - 2 * Real.cos t) / t ^ 2 := by
-  rw [charFun_uniformMeasure zero_lt_one ht, ← Complex.normSq_eq_norm_sq]
+  rw [charFun_uniformMeasure zero_le_one ht, ← Complex.normSq_eq_norm_sq]
   simp [normSq_apply, ← mul_comm (t : ℂ) I, exp_ofReal_mul_I_re, exp_ofReal_mul_I_im, sq]
   linear_combination Real.sin_sq_add_cos_sq t / (t * t)
 

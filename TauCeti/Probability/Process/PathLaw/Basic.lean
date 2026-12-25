@@ -230,6 +230,12 @@ theorem prefixProj_apply (n : ℕ) (x : ℕ → α) (i : Fin n) :
     prefixProj α n x i = x i.val :=
   rfl
 
+/-- The paths whose first `n` coordinates form the word `w` are the paths beginning with `w`. -/
+theorem preimage_prefixProj_singleton (n : ℕ) (w : Fin n → α) :
+    prefixProj α n ⁻¹' {w} = {x | ∀ i : Fin n, x i = w i} := by
+  ext x
+  simp [funext_iff]
+
 /-- The left shift on one-sided path space. -/
 @[expose]
 def shift (α : Type*) (x : ℕ → α) : ℕ → α :=

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.CartanInvolution.Basic
+public import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Basic
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
 public import Mathlib.Algebra.DirectSum.Module
@@ -44,10 +44,14 @@ sum of the `𝔤_λ` with `λ(H) = c`.
   abelian subspace of `𝔭` span `𝔤₀`;
   `LieEquiv.IsCartanInvolution.iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP` is the form
   for a maximal abelian subspace.
-* `LieEquiv.IsCartanInvolution.isNilpotent_ad_of_mem_restrictedRootSpace`: consequently `ad x`
-  is nilpotent for `x` in the restricted root space of a nonzero functional.
-* `LieEquiv.IsCartanInvolution.isInternal_restrictedRootSpace`: `𝔤₀` is their internal direct sum.
-* `LieEquiv.IsCartanInvolution.restrictedRootSpace_zero_sup_iSup_restrictedRoots_eq_top`:
+* `LieEquiv.IsReductiveCartanInvolution.iSup_restrictedRootSpace_eq_top`: the same for a reductive
+  Cartan involution of a finite-dimensional Lie algebra. The next results are stated for these, and
+  apply to a Cartan involution `hθ : θ.IsCartanInvolution` through `hθ.isReductiveCartanInvolution`.
+* `LieEquiv.IsReductiveCartanInvolution.isNilpotent_ad_of_mem_restrictedRootSpace`: consequently
+  `ad x` is nilpotent for `x` in the restricted root space of a nonzero functional.
+* `LieEquiv.IsReductiveCartanInvolution.isInternal_restrictedRootSpace`: `𝔤₀` is their internal
+  direct sum.
+* `LieEquiv.IsReductiveCartanInvolution.restrictedRootSpace_zero_sup_iSup_restrictedRoots_eq_top`:
   `𝔤₀ = 𝔤_0 + ∑_{λ ∈ Σ} 𝔤_λ`.
 
 ## References
@@ -129,6 +133,55 @@ theorem Submodule.iSup_restrictedRootSpace_eq_top_of_iSup_eigenspace_eq_top {K L
   obtain ⟨μ, rfl⟩ := Submodule.exists_dual_eq_of_iInf_eigenspace_ne_bot hχ
   exact le_iSup_of_le μ Submodule.restrictedRootSpace_eq_iInf.ge
 
+namespace LieEquiv.IsReductiveCartanInvolution
+
+open Submodule
+
+variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] [FiniteDimensional ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L}
+  {𝔞 : Submodule ℝ L}
+
+/-- **The restricted root spaces span**, for a reductive Cartan involution `θ` of a
+finite-dimensional real Lie algebra and an abelian subspace `𝔞` of `𝔭`. The centre is contained in
+`𝔤_0`. -/
+theorem iSup_restrictedRootSpace_eq_top (hθ : θ.IsReductiveCartanInvolution)
+    (h𝔞 : 𝔞 ≤ θ.cartanP) (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) :
+    ⨆ μ : Dual ℝ 𝔞, 𝔞.restrictedRootSpace μ = ⊤ :=
+  Submodule.iSup_restrictedRootSpace_eq_top_of_iSup_eigenspace_eq_top hab fun H hH ↦
+    hθ.iSup_eigenspace_ad_eq_top <| by
+      rw [mem_cartanP.mp (h𝔞 hH), neg_add_cancel]
+      exact zero_mem _
+
+/-- **`𝔤₀ = 𝔤_0 + ∑_{λ ∈ Σ} 𝔤_λ`**, for a reductive Cartan involution `θ` of a finite-dimensional
+real Lie algebra and an abelian subspace `𝔞` of `𝔭`. -/
+theorem restrictedRootSpace_zero_sup_iSup_restrictedRoots_eq_top
+    (hθ : θ.IsReductiveCartanInvolution) (h𝔞 : 𝔞 ≤ θ.cartanP)
+    (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) :
+    𝔞.restrictedRootSpace 0 ⊔ ⨆ μ ∈ 𝔞.restrictedRoots, 𝔞.restrictedRootSpace μ = ⊤ := by
+  refine eq_top_iff.mpr ((hθ.iSup_restrictedRootSpace_eq_top h𝔞 hab).symm.le.trans ?_)
+  refine (iSup_mono fun μ ↦ le_iSup (fun _ : True ↦ 𝔞.restrictedRootSpace μ) trivial).trans ?_
+  exact iSup₂_restrictedRootSpace_le (fun _ ↦ le_sup_left)
+    fun μ hμ _ ↦ le_sup_of_le_right (le_iSup₂_of_le μ hμ le_rfl)
+
+/-- For a reductive Cartan involution `θ` of a finite-dimensional real Lie algebra and an abelian
+subspace `𝔞` of `𝔭`, `ad x` is nilpotent for `x` in the restricted root space of a nonzero
+functional. -/
+theorem isNilpotent_ad_of_mem_restrictedRootSpace (hθ : θ.IsReductiveCartanInvolution)
+    (h𝔞 : 𝔞 ≤ θ.cartanP) (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) {μ : Dual ℝ 𝔞} (hμ : μ ≠ 0)
+    {x : L} (hx : x ∈ 𝔞.restrictedRootSpace μ) : IsNilpotent (ad ℝ L x) :=
+  Submodule.isNilpotent_ad_of_mem_restrictedRootSpace (hθ.iSup_restrictedRootSpace_eq_top h𝔞 hab)
+    hμ hx
+
+open scoped Classical in
+/-- **The restricted root space decomposition.** For a reductive Cartan involution `θ` of a
+finite-dimensional real Lie algebra and an abelian subspace `𝔞` of `𝔭`, the Lie algebra is the
+internal direct sum of the restricted root spaces `𝔤_λ`, `λ ∈ 𝔞*`. -/
+theorem isInternal_restrictedRootSpace (hθ : θ.IsReductiveCartanInvolution) (h𝔞 : 𝔞 ≤ θ.cartanP)
+    (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) : DirectSum.IsInternal 𝔞.restrictedRootSpace :=
+  DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top iSupIndep_restrictedRootSpace
+    (hθ.iSup_restrictedRootSpace_eq_top h𝔞 hab)
+
+end LieEquiv.IsReductiveCartanInvolution
+
 namespace LieEquiv.IsCartanInvolution
 
 open Submodule
@@ -140,42 +193,12 @@ abelian subspace `𝔞` of `𝔭`, the restricted root spaces `𝔤_λ`, `λ ∈
 algebra. -/
 theorem iSup_restrictedRootSpace_eq_top (hθ : θ.IsCartanInvolution) (h𝔞 : 𝔞 ≤ θ.cartanP)
     (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) : ⨆ μ : Dual ℝ 𝔞, 𝔞.restrictedRootSpace μ = ⊤ :=
-  have : FiniteDimensional ℝ L := hθ.finiteDimensional
-  Submodule.iSup_restrictedRootSpace_eq_top_of_iSup_eigenspace_eq_top hab
-    fun _ hH ↦ hθ.iSup_eigenspace_ad_eq_top (h𝔞 hH)
+  have := hθ.finiteDimensional
+  hθ.isReductiveCartanInvolution.iSup_restrictedRootSpace_eq_top h𝔞 hab
 
 /-- The restricted root spaces of a maximal abelian subspace `𝔞` of `𝔭` span the Lie algebra. -/
 theorem iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP (hθ : θ.IsCartanInvolution)
     (h𝔞 : θ.IsMaximalAbelianInP 𝔞) : ⨆ μ : Dual ℝ 𝔞, 𝔞.restrictedRootSpace μ = ⊤ :=
   hθ.iSup_restrictedRootSpace_eq_top h𝔞.le_cartanP fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy
-
-/-- For a Cartan involution `θ` of a real Lie algebra and an abelian subspace `𝔞` of `𝔭`, `ad x`
-is nilpotent for `x` in the restricted root space of a nonzero functional. -/
-theorem isNilpotent_ad_of_mem_restrictedRootSpace (hθ : θ.IsCartanInvolution)
-    (h𝔞 : 𝔞 ≤ θ.cartanP) (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) {μ : Dual ℝ 𝔞} (hμ : μ ≠ 0)
-    {x : L} (hx : x ∈ 𝔞.restrictedRootSpace μ) : IsNilpotent (ad ℝ L x) :=
-  have := hθ.finiteDimensional
-  Submodule.isNilpotent_ad_of_mem_restrictedRootSpace (hθ.iSup_restrictedRootSpace_eq_top h𝔞 hab)
-    hμ hx
-
-open scoped Classical in
-/-- **The restricted root space decomposition.** For a Cartan involution `θ` of a real Lie algebra
-and an abelian subspace `𝔞` of `𝔭`, the Lie algebra is the internal direct sum of the restricted
-root spaces `𝔤_λ`, `λ ∈ 𝔞*`. -/
-theorem isInternal_restrictedRootSpace (hθ : θ.IsCartanInvolution) (h𝔞 : 𝔞 ≤ θ.cartanP)
-    (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) : DirectSum.IsInternal 𝔞.restrictedRootSpace :=
-  DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top iSupIndep_restrictedRootSpace
-    (hθ.iSup_restrictedRootSpace_eq_top h𝔞 hab)
-
-/-- **`𝔤₀ = 𝔤_0 + ∑_{λ ∈ Σ} 𝔤_λ`.** For a Cartan involution `θ` of a real Lie algebra and an
-abelian subspace `𝔞` of `𝔭`, the Lie algebra is spanned by the centralizer `𝔤_0` of `𝔞` and the
-restricted root spaces of the restricted roots. -/
-theorem restrictedRootSpace_zero_sup_iSup_restrictedRoots_eq_top (hθ : θ.IsCartanInvolution)
-    (h𝔞 : 𝔞 ≤ θ.cartanP) (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) :
-    𝔞.restrictedRootSpace 0 ⊔ ⨆ μ ∈ 𝔞.restrictedRoots, 𝔞.restrictedRootSpace μ = ⊤ := by
-  refine eq_top_iff.mpr ((hθ.iSup_restrictedRootSpace_eq_top h𝔞 hab).symm.le.trans ?_)
-  refine (iSup_mono fun μ ↦ le_iSup (fun _ : True ↦ 𝔞.restrictedRootSpace μ) trivial).trans ?_
-  exact iSup₂_restrictedRootSpace_le (fun _ ↦ le_sup_left)
-    fun μ hμ _ ↦ le_sup_of_le_right (le_iSup₂_of_le μ hμ le_rfl)
 
 end LieEquiv.IsCartanInvolution

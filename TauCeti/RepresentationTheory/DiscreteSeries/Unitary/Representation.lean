@@ -10,7 +10,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Complex.Order
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
+public import TauCeti.Analysis.Matrix.Exponential.Unitary.GroupOf
 public import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -81,6 +81,11 @@ to show that a representation vanishes when its coefficients are orthogonal to t
 * `TauCeti.DiscreteSeries.map_pointwiseIntegral_of_norm_le`: under the same hypotheses, a bounded
   linear map `T` takes `π(f) x` to `∫ f(g) • T (π g x) dμ`;
   `TauCeti.DiscreteSeries.IsUnitaryRep.map_pointwiseIntegral` is the unitary case.
+* `TauCeti.DiscreteSeries.IsUnitaryRep.pointwiseIntegral_apply_eq_self`: on a Banach space,
+  `π(f) x = x` if the diagonal coefficient `φ g = B x (π g x)` satisfies
+  `∫ f(y) φ(g y) dμ(y) = φ(g)` for all `g`;
+  `IsUnitaryRep.pointwiseIntegral_apply_eq_self_of_coeff_eq_mul` is the case of a coefficient
+  `B x x * ψ` with `ψ` satisfying the same identity.
 
 ## Provenance
 
@@ -88,8 +93,9 @@ Adapted from `New.IsUnitaryRep`, `New.IsDerivedAction` and `New.GlModule.IsCoeff
 `src/Lib/DiscreteSeries/Rigidity/RepresentationsAndCasimirs.lean`,
 `New.IsDerivedAction.isCoeffMap`, `New.IsUnitaryRep.form_apply_eq_form_inv_apply`,
 `New.IsDerivedAction.form_E_eq_sign_mul` and `New.IsUnitaryRep.exists_innerProductSpace` in
-`src/Lib/DiscreteSeries/Rigidity/HighestVectorsAndFiltration.lean`, and `New.integrable_smul_rep`
-and `New.map_integratedRep` in `src/Lib/DiscreteSeries/Rigidity/KernelFixes.lean`, of the
+`src/Lib/DiscreteSeries/Rigidity/HighestVectorsAndFiltration.lean`, and `New.integrable_smul_rep`,
+`New.map_integratedRep` and the proof of `New.integratedRep_fix_of_isKHighest` in
+`src/Lib/DiscreteSeries/Rigidity/KernelFixes.lean`, of the
 community Riemann hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
 Copyright 2026 Anthropic, PBC,
@@ -521,6 +527,53 @@ theorem IsUnitaryRep.map_pointwiseIntegral [CompleteSpace X] [CompleteSpace Y]
       ∫ g, f g • T (π g x) ∂μ := by
   obtain ⟨C, hC⟩ := hπ.growth
   exact map_pointwiseIntegral_of_norm_le hπ.continuous hC hf T x
+
+section FixedVector
+
+variable [CompleteSpace X]
+
+/-- Let `π` be a unitary representation of exponent `A` on a Banach space, `g ↦ f g * ‖g‖ ^ A`
+integrable, and `x` a vector whose diagonal coefficient `φ g = B x (π g x)` satisfies
+`∫ f(y) φ(g y) dμ(y) = φ(g)` for all `g`. Then
+`π(f) x = ∫ f(g) • π g x dμ(g)` equals `x`. -/
+theorem IsUnitaryRep.pointwiseIntegral_apply_eq_self (hπ : IsUnitaryRep A π B)
+    (hf : Integrable (fun g ↦ f g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ) {x : X}
+    (hx : ∀ g, ∫ y, f y * B x (π (g * y) x) ∂μ = B x (π g x)) :
+    ContinuousLinearMap.pointwiseIntegral μ (fun g ↦ f g • π g) x = x := by
+  set Tx := ContinuousLinearMap.pointwiseIntegral μ (fun g ↦ f g • π g) x
+  -- `d = π(f) x - x` is `B`-orthogonal to the orbit of `x`, hence to `π(f) x` and `x`
+  set d := Tx - x
+  have h_int (z : X) : B z Tx = ∫ y, f y * B z (π y x) ∂μ := by
+    simpa [smul_eq_mul] using hπ.map_pointwiseIntegral hf (B z) x
+  have h_orth (g : Matrix.unitaryGroupOf J) : B (π g x) d = 0 := by
+    have h_coeff (y : Matrix.unitaryGroupOf J) : B (π g x) (π y x) = B x (π (g⁻¹ * y) x) := by
+      rw [map_mul, mul_apply_eq_comp, hπ.apply_apply_eq_inv g⁻¹, inv_inv]
+    have h_x : B (π g x) x = B x (π g⁻¹ x) := by
+      rw [hπ.apply_apply_eq_inv g⁻¹, inv_inv]
+    rw [map_sub, h_int, h_x, ← hx g⁻¹, sub_eq_zero]
+    exact integral_congr_ae (.of_forall fun y ↦ by simp only [h_coeff])
+  have h_orth' (g : Matrix.unitaryGroupOf J) : B d (π g x) = 0 := by
+    rw [← hπ.conj_symm, h_orth, map_zero]
+  have h_zero : B d d = 0 := by
+    have h_one : B d x = 0 := by simpa using h_orth' 1
+    rw [show d = Tx - x from rfl, map_sub (B d), h_int, h_one, sub_zero]
+    simp [h_orth']
+  by_contra h_ne
+  simpa [h_zero] using hπ.pos d (sub_ne_zero.2 h_ne)
+
+/-- Let `π` be a unitary representation of exponent `A` on a Banach space, `g ↦ f g * ‖g‖ ^ A`
+integrable, and `x` a vector whose diagonal coefficient is a multiple of a function `ψ`,
+`B x (π g x) = B x x * ψ g`, where `ψ` satisfies `∫ f(y) ψ(g y) dμ(y) = ψ(g)` for all `g`.
+Then `π(f) x = x`. -/
+theorem IsUnitaryRep.pointwiseIntegral_apply_eq_self_of_coeff_eq_mul (hπ : IsUnitaryRep A π B)
+    (hf : Integrable (fun g ↦ f g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ) {x : X}
+    {ψ : Matrix.unitaryGroupOf J → ℂ} (hψ : ∀ g, B x (π g x) = B x x * ψ g)
+    (hfψ : ∀ g, ∫ y, f y * ψ (g * y) ∂μ = ψ g) :
+    ContinuousLinearMap.pointwiseIntegral μ (fun g ↦ f g • π g) x = x :=
+  hπ.pointwiseIntegral_apply_eq_self hf fun g ↦ by
+    simp_rw [hψ, mul_left_comm (f _), integral_const_mul, hfψ]
+
+end FixedVector
 
 end Integrated
 

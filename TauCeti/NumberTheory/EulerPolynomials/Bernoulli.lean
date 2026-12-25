@@ -31,6 +31,7 @@ midpoint value of the Bernoulli polynomials, gives `Eₙ(0)` through the Bernoul
 * `Polynomial.euler_eq_bernoulli`:
   `Eₙ = 2^{n+1}/(n+1) (B_{n+1}((X+1)/2) - B_{n+1}(X/2))` (DLMF 24.4.23, with `n + 1` in place
   of `n`).
+* `Polynomial.aeval_euler_eq_bernoulli`: the same identity evaluated at a point of a `ℚ`-algebra.
 * `Polynomial.euler_eval_zero`: `Eₙ(0) = -2 (2^{n+1} - 1) B_{n+1}/(n+1)` (DLMF 24.4.26).
 
 ## References
@@ -87,6 +88,17 @@ theorem euler_eq_bernoulli (n : ℕ) :
   simp only [neg_comp, C_comp, mul_comp, one_comp, comp_assoc, add_comp, X_comp, Nat.cast_zero,
     zero_div, C_0, add_zero, Nat.cast_one, mul_add, mul_one, one_div, pow_zero, pow_succ']
   ring
+
+/-- **Euler polynomials through Bernoulli polynomials**, evaluated at a point `x` of a `ℚ`-algebra:
+`Eₙ(x) = 2^{n+1}/(n+1) (B_{n+1}((x+1)/2) - B_{n+1}(x/2))`, with the rational factors acting as
+scalars. -/
+theorem aeval_euler_eq_bernoulli {A : Type*} [Ring A] [Algebra ℚ A] (n : ℕ) (x : A) :
+    aeval x (euler n) = ((2 : ℚ) ^ (n + 1) / (n + 1)) •
+      (aeval ((2⁻¹ : ℚ) • (x + 1)) (bernoulli (n + 1)) -
+        aeval ((2⁻¹ : ℚ) • x) (bernoulli (n + 1))) := by
+  rw [euler_eq_bernoulli]
+  simp only [map_mul, map_sub, aeval_C, aeval_comp, map_add, aeval_X, map_one,
+    ← Algebra.smul_def]
 
 /-- **Values of the Euler polynomials at `0`**: `Eₙ(0) = -2 (2^{n+1} - 1) B_{n+1}/(n+1)`, with
 Mathlib's convention `B₁ = -1/2` (DLMF 24.4.26). -/

@@ -223,7 +223,7 @@ theorem norm_le_iff_mean_zero_of_periodicHilbert
     have hzero : AddCircle.fourierCoeff
         (∑ n ∈ s, TauCeti.fourierModeLp p n (c n) :
           Lp X p (AddCircle.haarAddCircle (T := (1 : ℝ)))) 0 = 0 := by
-      rw [AddCircle.fourierCoeff_congr_ae (TauCeti.coeFn_sum_fourierModeLp s c),
+      rw [AddCircle.fourierCoeff_congr_ae (TauCeti.coeFn_sum_fourierModeLp s (fun n ↦ n) c),
         TauCeti.fourierCoeff_sum_fourier_smul]
       simp [hs]
     have hmode (n : ℤ) (x : X) : H (TauCeti.fourierModeLp p n x) =
@@ -238,8 +238,8 @@ theorem norm_le_iff_mean_zero_of_periodicHilbert
       simp only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe]
       exact_mod_cast hbound
     rw [Lp.eNorm_def, Lp.eNorm_def,
-      eLpNorm_congr_ae (TauCeti.coeFn_sum_fourierModeLp s _),
-      eLpNorm_congr_ae (TauCeti.coeFn_sum_fourierModeLp s _)] at henorm
+      eLpNorm_congr_ae (TauCeti.coeFn_sum_fourierModeLp s (fun n ↦ n) _),
+      eLpNorm_congr_ae (TauCeti.coeFn_sum_fourierModeLp s (fun n ↦ n) _)] at henorm
     simpa only [Finset.periodicHilbertSum_def] using henorm
 
 end ContinuousLinearMap

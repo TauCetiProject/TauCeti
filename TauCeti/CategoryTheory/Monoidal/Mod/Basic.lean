@@ -39,6 +39,9 @@ jointly monic family `p : ∀ j, X' ⟶ X j` given a compatible morphism `v : M 
 additive versions (`TauCeti.CategoryTheory.AddModObj.ofJointlyMono`,
 `TauCeti.CategoryTheory.AddModObj.ofMono`, and their equivariance lemmas) apply to actions of
 additive monoid objects.
+
+The trivial monoid object `𝟙_ C` has exactly one action on every object
+(`TauCeti.CategoryTheory.ModObj.uniqueUnit`).
 -/
 
 public section
@@ -269,5 +272,14 @@ theorem ModObj.isModHom_ofMono (i : X' ⟶ X) [Mono i] (v : M ⊙ₗ X' ⟶ X')
     IsModHom M i :=
   letI := ModObj.ofMono i v hv
   ⟨hv⟩
+
+/-- The trivial monoid object has exactly one action on every object. -/
+instance ModObj.uniqueUnit (X : C) : Unique (ModObj (𝟙_ C) X) where
+  default := inferInstance
+  uniq h := by
+    refine ModObj.ext _ _ ?_
+    -- The unit of the trivial monoid object is the identity.
+    have h₁ : 𝟙 (𝟙_ C) ▷ X ≫ h.smul = (λ_ X).hom := h.one_smul
+    rwa [id_whiskerRight, Category.id_comp] at h₁
 
 end TauCeti.CategoryTheory

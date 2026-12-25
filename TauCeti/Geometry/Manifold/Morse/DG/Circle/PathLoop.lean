@@ -35,8 +35,8 @@ computation of the DG Morse homology of the circle in this setting, `Y = S¹` an
   trajectories opposite coefficients `r` and `-r`, the image of the cocycle in
   `R[π₁(S¹, 0)] = R[t, t⁻¹]` is `(1 - t) r`
   (`..._circleCos_eq_single_sub_single` below), the twisted Morse differential `d = 1 - t` of the
-  circle. With coefficients `1` in characteristic two it is `1 + t`
-  (`..._circleCos_eq_single_add_single_of_charTwo`).
+  circle. With both coefficients `1`, as happens modulo two, it is `1 + t`
+  (`..._circleCos_eq_single_add_single_of_eq_one`).
 * **The path-loop fibration has the homology of a point.** Take as coefficients the chains
   `C_*(Ω₀ S¹; R)` on the Moore loops of the circle, a right DG module over themselves: the DG
   local system of the path fibration `P₀ S¹ → S¹`, whose total space is contractible. The circle
@@ -74,7 +74,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   collapse of the upper half-circle, the degree-zero entry of the Barraud–Cornea cocycle of the
   cosine is `r₊ + t r₋`, for the coefficients `r₊` and `r₋` of the two trajectories.
 * `loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_sub_single`: it is `(1 - t) r`
-  for opposite coefficients; `..._eq_single_add_single_of_charTwo` is its form `1 + t` modulo two.
+  for opposite coefficients; `..._eq_single_add_single_of_eq_one` is its form `1 + t` for
+  coefficients `1`.
 * `exists_twistedDifferential_eq_circleCos_of_homotopicRel`: the DG Morse complex of the circle
   with coefficients in the chains on its Moore loops has the homology of a point;
   `..._of_charTwo` is its form modulo two.
@@ -251,22 +252,23 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_sub_s
 
 include hθ' in
 /-- **Through a collapse of the upper half-circle, the Barraud–Cornea cocycle of the cosine is
-`1 + t` modulo two.** Over a ring of characteristic two, when `S` gives both trajectories from the
-maximum to the minimum the coefficient `1`, as the fundamental chains of the two-point trajectory
-space do, the image in `R[π₁(S¹, 0)]` of the entry of the Barraud–Cornea cocycle at `(0, π)` is
-`1 + t`, for every self-map `θ` homotopic to the identity relative to `0` and sending the upper
-half-circle to `0`, with `t` the class of the loop once around the circle. -/
-theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_add_single_of_charTwo
-    [CharP R 2] (harc : ∀ φ ∈ Icc 0 π, θ (φ : AddCircle (2 * π)) = 0)
-    (hS : ∀ w, NormalizedCubicalChain.zeroEquiv _ R (S.chain circleCosMaxCrit circleCosMinCrit 0) w
-      = 1) :
+`1 + t` for coefficients `1`.** When `S` gives both trajectories from the maximum to the minimum
+the coefficient `1`, as the fundamental chains of the two-point trajectory space do modulo two, the
+image in `R[π₁(S¹, 0)]` of the entry of the Barraud–Cornea cocycle at `(0, π)` is `1 + t`, for every
+self-map `θ` homotopic to the identity relative to `0` and sending the upper half-circle to `0`,
+with `t` the class of the loop once around the circle. -/
+theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_add_single_of_eq_one
+    (harc : ∀ φ ∈ Icc 0 π, θ (φ : AddCircle (2 * π)) = 0)
+    (hS₁ : NormalizedCubicalChain.zeroEquiv _ R (S.chain circleCosMaxCrit circleCosMinCrit 0)
+      (hX.circleCosTrajectory c 1) = 1)
+    (hS₂ : NormalizedCubicalChain.zeroEquiv _ R (S.chain circleCosMaxCrit circleCosMinCrit 0)
+      (hX.circleCosTrajectory c (-1)) = 1) :
     loopChainToGroupAlgebra (AddCircle (2 * π)) 0 R
         ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).m circleCosMaxCrit
           circleCosMinCrit) =
       single 1 1 + single (MooreLoopSpace.fundamentalGroupHom 0 circleCosLoop) 1 := by
-  rw [hX.loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_sub_single hdense hθ hc
-      S hθ' harc (hS _) ((hS _).trans CharTwo.neg_one_eq_one.symm), sub_eq_add_neg, ← single_neg,
-    CharTwo.neg_eq]
+  rw [hX.loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_one_add_single hdense hθ
+    hc S hθ' harc, hS₁, hS₂]
 
 /-! ### The homology of the path-loop fibration -/
 

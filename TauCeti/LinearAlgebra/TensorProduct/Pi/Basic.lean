@@ -62,6 +62,8 @@ equivalence and is compatible with identities, composition and inverses.
 * `TensorProduct.piScalarRightHom_bijective`: for `N` finite and free, `N ⊗[R] (ι → R) → (ι → N)`
   is bijective for every index type `ι`, with inverse given by splitting coordinates along a basis
   (`TensorProduct.piScalarRightHom_sum_tmul_compLeft_coord`).
+* `TensorProduct.piScalarRightHom_bijective_of_finitePresentation`: the same for `N` finitely
+  presented over a commutative ring.
 * `LinearEquiv.extendScalarsPi_apply_algebraMap_comp`: the scalar extension of `e` carries
   `algebraMap R A ∘ v` to `algebraMap R A ∘ e v`.
 * `LinearEquiv.extendScalarsPi_refl`, `LinearEquiv.extendScalarsPi_trans`,
@@ -433,6 +435,23 @@ theorem piRightHom_bijective_of_finitePresentation (S : Type*) [CommSemiring S] 
     (Function.Surjective.piMap fun i ↦ LinearMap.rTensor_surjective (M i) hf)
 
 end CommRing
+
+/-- **Tensoring with a finitely presented module commutes with arbitrary powers of the scalars**:
+for `N` finitely presented over `R`, `N ⊗[R] (ι → R) → (ι → N)` is bijective for every index type
+`ι`, finite or not. -/
+theorem piScalarRightHom_bijective_of_finitePresentation (R S N ι : Type*) [CommRing R]
+    [CommSemiring S] [Algebra R S] [AddCommGroup N] [Module R N] [Module S N] [IsScalarTower R S N]
+    [Module.FinitePresentation R N] :
+    Function.Bijective (piScalarRightHom R S N ι) := by
+  have h : ⇑(piScalarRightHom R S N ι) =
+      ⇑(LinearEquiv.piCongrRight fun _ : ι ↦ TensorProduct.rid R N) ∘
+        ⇑(piRightHom R R N fun _ : ι ↦ R) := by
+    funext t
+    induction t using TensorProduct.inductionOn with
+    | tmul n f => ext; simp
+    | add x y hx hy => simp only [Function.comp_apply, map_add] at hx hy ⊢; rw [hx, hy]
+  rw [h]
+  exact (LinearEquiv.bijective _).comp (piRightHom_bijective_of_finitePresentation R)
 
 end TensorProduct
 

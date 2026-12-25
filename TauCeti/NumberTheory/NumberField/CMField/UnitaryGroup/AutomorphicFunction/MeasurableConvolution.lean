@@ -44,6 +44,11 @@ kernel is locally finite (`TauCeti.IsIdempotentKernel.isLocallyFiniteMeasure`).
   `R(k)F` over the measurable `F` of level `K` with a given bound.
 * `TauCeti.adelicUnitaryGroup.continuous_infiniteConv_of_measurable`: `R(k)F` is continuous for
   bounded measurable `F` of level `K`.
+* `TauCeti.adelicUnitaryGroup.norm_infiniteConv_mul_ofInfinite_sub_le_of_ne`: the oscillation of
+  `R(k)F` under right translation by `u` is at most `∫ ‖k(u⁻¹ x) - k(x)‖ dμ(x)` times a bound of
+  `F` where `k(u⁻¹ x) ≠ k(x)`.
+* `TauCeti.adelicUnitaryGroup.infiniteConv_infiniteConv_of_integral_mul_eq`: if `α ∗ k = k`, then
+  `R(α)R(k)F = R(k)F` for bounded measurable `F`.
 * `TauCeti.adelicUnitaryGroup.infiniteConv_infiniteConv_of_measurable`: for an idempotent kernel
   `e` and bounded measurable `F`, `R(e)R(e)F = R(e)F`.
 * `TauCeti.FramedHermitianSpace.infiniteConvOfMeasurable_mem_boundedAutomorphicFunctionsOfLevel`:
@@ -125,11 +130,13 @@ theorem hasSum_infiniteConv {J : Type*} [Countable J] {W : J → adelicUnitaryGr
 variable [BorelSpace (infiniteAdelicUnitaryGroup E s)] [μ.IsMulLeftInvariant]
 
 /-- The oscillation of `R(k)F` under right translation by `u ∈ G_∞(s)` is at most the `L¹`
-distance from `k` to its left translate by `u`, times the bound of `F`. -/
-theorem norm_infiniteConv_mul_ofInfinite_sub_le (hk : Integrable k μ) (hF : Measurable F)
-    (hC : ∀ g, ‖F g‖ ≤ C) (g : adelicUnitaryGroup E s) (u : infiniteAdelicUnitaryGroup E s) :
+distance from `k` to its left translate by `u`, times a bound `D` of `F` at the points `g x` where
+`k(u⁻¹ x) ≠ k(x)`. -/
+theorem norm_infiniteConv_mul_ofInfinite_sub_le_of_ne (hk : Integrable k μ) (hF : Measurable F)
+    (hC : ∀ g, ‖F g‖ ≤ C) (g : adelicUnitaryGroup E s) (u : infiniteAdelicUnitaryGroup E s)
+    {D : ℝ} (hD : ∀ x, k (u⁻¹ * x) ≠ k x → ‖F (g * ofInfinite E s x)‖ ≤ D) :
     ‖infiniteConv μ k F (g * ofInfinite E s u) - infiniteConv μ k F g‖ ≤
-      (∫ x, ‖k (u⁻¹ * x) - k x‖ ∂μ) * C := by
+      (∫ x, ‖k (u⁻¹ * x) - k x‖ ∂μ) * D := by
   have hI {k' : infiniteAdelicUnitaryGroup E s → ℂ} (h : Integrable k' μ) :=
     integrable_mul_comp_mul_ofInfinite_of_measurable h hF hC g
   have hshift : infiniteConv μ k F (g * ofInfinite E s u) =
@@ -138,10 +145,20 @@ theorem norm_infiniteConv_mul_ofInfinite_sub_le (hk : Integrable k μ) (hF : Mea
     simp [infiniteConv_apply, mul_assoc]
   rw [hshift, infiniteConv_apply, ← integral_sub (hI (hk.comp_mul_left u⁻¹)) (hI hk),
     ← integral_mul_const]
-  refine norm_integral_le_of_norm_le (((hk.comp_mul_left u⁻¹).sub hk).norm.mul_const C)
+  refine norm_integral_le_of_norm_le (((hk.comp_mul_left u⁻¹).sub hk).norm.mul_const D)
     (.of_forall fun x ↦ ?_)
   rw [← sub_mul]
-  exact norm_mul_le_of_le le_rfl (hC _)
+  by_cases hx : k (u⁻¹ * x) = k x
+  · simp [hx]
+  · exact norm_mul_le_of_le le_rfl (hD x hx)
+
+/-- The oscillation of `R(k)F` under right translation by `u ∈ G_∞(s)` is at most the `L¹`
+distance from `k` to its left translate by `u`, times the bound of `F`. -/
+theorem norm_infiniteConv_mul_ofInfinite_sub_le (hk : Integrable k μ) (hF : Measurable F)
+    (hC : ∀ g, ‖F g‖ ≤ C) (g : adelicUnitaryGroup E s) (u : infiniteAdelicUnitaryGroup E s) :
+    ‖infiniteConv μ k F (g * ofInfinite E s u) - infiniteConv μ k F g‖ ≤
+      (∫ x, ‖k (u⁻¹ * x) - k x‖ ∂μ) * C :=
+  norm_infiniteConv_mul_ofInfinite_sub_le_of_ne hk hF hC g u fun _ _ ↦ hC _
 
 /-- **Uniform equicontinuity of right convolution over the real points.** For integrable `k`, an
 open subgroup `K` of `G_f` and `ε > 0`, for all `z` close enough to `1`, every measurable `F` of
@@ -176,18 +193,28 @@ theorem continuous_infiniteConv_of_measurable [IsLocallyFiniteMeasure μ]
   rw [Function.comp_apply, dist_eq_norm]
   exact (hz F C hF hC hK g).trans_lt (by rwa [mul_comm])
 
+/-- If `α ∗ k = k`, that is `∫ α(x) k(x⁻¹ y) dμ(x) = k(y)` for all `y`, then `R(α)R(k)F = R(k)F`
+for bounded measurable `F`. -/
+theorem infiniteConv_infiniteConv_of_integral_mul_eq [SFinite μ]
+    {α : infiniteAdelicUnitaryGroup E s → ℂ} (hα : Integrable α μ) (hk : Integrable k μ)
+    (hαk : ∀ y, ∫ x, α x * k (x⁻¹ * y) ∂μ = k y) (hF : Measurable F) (hC : ∀ g, ‖F g‖ ≤ C)
+    (g : adelicUnitaryGroup E s) :
+    infiniteConv μ α (infiniteConv μ k F) g = infiniteConv μ k F g := by
+  have h := integral_mul_integral_mul_apply_mul hα hk
+    (f := fun z ↦ F (g * ofInfinite E s z))
+    (hF.comp (continuous_const.mul (continuous_ofInfinite s)).measurable).aestronglyMeasurable
+    (.of_forall fun _ ↦ hC _)
+  simp only [map_mul, ← mul_assoc] at h
+  simp_rw [infiniteConv_apply, h, hαk]
+
 /-- For an idempotent kernel `e` and bounded measurable `F`, `R(e)R(e)F = R(e)F`. -/
 theorem infiniteConv_infiniteConv_of_measurable [SFinite μ]
     {e : infiniteAdelicUnitaryGroup E s → ℂ}
     (he : IsIdempotentKernel e μ) (hF : Measurable F) (hC : ∀ g, ‖F g‖ ≤ C)
     (g : adelicUnitaryGroup E s) :
-    infiniteConv μ e (infiniteConv μ e F) g = infiniteConv μ e F g := by
-  have h := integral_mul_integral_mul_apply_mul he.integrable he.integrable
-    (f := fun z ↦ F (g * ofInfinite E s z))
-    (hF.comp (continuous_const.mul (continuous_ofInfinite s)).measurable).aestronglyMeasurable
-    (.of_forall fun _ ↦ hC _)
-  simp only [map_mul, ← mul_assoc] at h
-  simp_rw [infiniteConv_apply, h, he.integral_mul_inv_mul]
+    infiniteConv μ e (infiniteConv μ e F) g = infiniteConv μ e F g :=
+  infiniteConv_infiniteConv_of_integral_mul_eq he.integrable he.integrable he.integral_mul_inv_mul
+    hF hC g
 
 end adelicUnitaryGroup
 

@@ -132,6 +132,15 @@ theorem grading_eq_eigenspace_L_zero (d : ℤ) :
     (fun j v hv ↦ Module.End.mem_eigenspace_iff.mpr (A.L_zero_apply hv))
     A.isInternal_grading.submodule_iSup_eq_top Int.cast_injective d).symm
 
+/-- A linear map sends every state into a submodule `p` once it sends every homogeneous state
+into `p`. -/
+theorem apply_mem_of_forall_mem_grading {W : Type*} [AddCommMonoid W] [Module K W]
+    {p : Submodule K W} (f : V →ₗ[K] W)
+    (h : ∀ d u, u ∈ A.grading d → f u ∈ p) (u : V) : f u ∈ p := by
+  have hle : (⨆ d, A.grading d) ≤ p.comap f := iSup_le fun d u hu ↦ h d u hu
+  rw [A.isInternal_grading.submodule_iSup_eq_top] at hle
+  exact hle Submodule.mem_top
+
 /-- The Virasoro mode `L(-1)` equals the translation operator. -/
 @[simp]
 theorem L_neg_one_eq_translation : A.L (-1) = A.translation := by

@@ -169,8 +169,8 @@ theorem exists_sum_smul_msymm_eq_normalizedDifference_msymm (q : R) (t : Rˣ) (l
   · by_cases h : μ = lam
     · exact h ▸ lam.dominates_refl
     · exact hc μ fun h0 ↦ hμ (by simp [h0, h])
-  · simp only [ite_true, hclam, Multiset.esymm_one, sum_map_val, mul_sum, invGeomSum,
-      ← Fin.sum_univ_eq_sum_range, ← sum_sub_distrib]
+  · simp only [ite_true, hclam, eigenvalue_def, Multiset.esymm_one, sum_map_val, mul_sum,
+      invGeomSum, ← Fin.sum_univ_eq_sum_range, ← sum_sub_distrib]
     refine sum_congr rfl fun i _ ↦ ?_
     -- `t^{-N} t^{N-1-i} = t^{-(i+1)}`.
     have ht := congrArg Units.val (inv_pow_sub t (show N - 1 - (i : ℕ) ≤ N by omega))

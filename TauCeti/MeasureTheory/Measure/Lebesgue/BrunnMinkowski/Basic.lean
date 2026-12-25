@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 public import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.Algebra.Group.Pointwise
 
@@ -56,35 +57,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-/-- The multiplicative Brunn–Minkowski inequality for two Lebesgue-measurable sets, deduced from
-Prékopa–Leindler applied to indicators. -/
-private theorem volume_rpow_mul_volume_rpow_le_of_nullMeasurableSet {A B : Set E}
-    (hA : NullMeasurableSet A volume) (hB : NullMeasurableSet B volume)
-    {θ : ℝ} (hθ₀ : 0 < θ) (hθ₁ : θ < 1) :
-    volume A ^ (1 - θ) * volume B ^ θ ≤ volume ((1 - θ) • A + θ • B) := by
-  obtain ⟨K, hKA, hK, hKv⟩ := hA.exists_measurable_subset_ae_eq
-  obtain ⟨L, hLB, hL, hLv⟩ := hB.exists_measurable_subset_ae_eq
-  let S := toMeasurable volume ((1 - θ) • A + θ • B)
-  have hS : MeasurableSet S := measurableSet_toMeasurable _ _
-  have hPL := hasPrekopaLeindler_volume E hθ₀.le hθ₁.le
-  rw [Measure.hasPrekopaLeindler_def] at hPL
-  have key := hPL (f := K.indicator (fun _ ↦ (1 : ℝ≥0∞)))
-    (g := L.indicator (fun _ ↦ (1 : ℝ≥0∞))) (h := S.indicator (fun _ ↦ (1 : ℝ≥0∞)))
-    (measurable_const.indicator hK) (measurable_const.indicator hL)
-    (measurable_const.indicator hS)
-    (fun x y ↦ by
-      by_cases hx : x ∈ K
-      · by_cases hy : y ∈ L
-        · have hz : (1 - θ) • x + θ • y ∈ S :=
-            subset_toMeasurable volume _ (add_mem_add (smul_mem_smul_set (hKA hx))
-              (smul_mem_smul_set (hLB hy)))
-          simp [hx, hy, hz]
-        · simp [hy, ENNReal.zero_rpow_of_pos hθ₀]
-      · simp [hx, ENNReal.zero_rpow_of_pos (sub_pos.2 hθ₁)])
-  simpa only [lintegral_indicator_const hK, lintegral_indicator_const hL,
-    lintegral_indicator_const hS, one_mul, measure_congr hKv, measure_congr hLv,
-    S, measure_toMeasurable] using key
-
 /-- The multiplicative Brunn–Minkowski inequality for an arbitrary set `A` and a
 Lebesgue-measurable set `B`, with outer volume for `A` and for the weighted sum. The weight is
 strictly between zero and one; input volumes may be zero or infinite. -/
@@ -95,6 +67,10 @@ theorem volume_rpow_mul_volume_rpow_le {A B : Set E} (hB : NullMeasurableSet B v
   -- `(1 - θ) • V + θ • K` for an open set `V ⊇ A`.
   have hcpt {K : Set E} (hK : IsCompact K) :
       volume A ^ (1 - θ) * volume K ^ θ ≤ volume ((1 - θ) • A + θ • K) := by
+    rcases A.eq_empty_or_nonempty with hA | hAne
+    · simp [hA, ENNReal.zero_rpow_of_pos (sub_pos.2 hθ₁)]
+    rcases K.eq_empty_or_nonempty with hK0 | hKne
+    · simp [hK0, ENNReal.zero_rpow_of_pos hθ₀]
     refine le_of_forall_gt_imp_ge_of_dense fun r hr ↦ ?_
     obtain ⟨U, hAKU, hU, hUr⟩ := ((1 - θ) • A + θ • K).exists_isOpen_lt_of_lt r hr
     obtain ⟨W, hW, hAW, hWKU⟩ := (hK.smul θ).exists_isOpen_superset_add_subset hU hAKU
@@ -106,8 +82,9 @@ theorem volume_rpow_mul_volume_rpow_le {A B : Set E} (hB : NullMeasurableSet B v
       (add_subset_add_right (smul_set_subset_iff.2 fun _ hv ↦ hv)).trans hWKU
     calc volume A ^ (1 - θ) * volume K ^ θ ≤ volume V ^ (1 - θ) * volume K ^ θ := by gcongr
       _ ≤ volume ((1 - θ) • V + θ • K) :=
-          volume_rpow_mul_volume_rpow_le_of_nullMeasurableSet hV.measurableSet.nullMeasurableSet
-            hK.measurableSet.nullMeasurableSet hθ₀ hθ₁
+          (hasPrekopaLeindler_volume E hθ₀.le hθ₁.le).measure_rpow_mul_measure_rpow_le hθ₀.le
+            hθ₁.le hV.measurableSet.nullMeasurableSet hK.measurableSet.nullMeasurableSet
+            (hAne.mono hAV) hKne
       _ ≤ r := (measure_mono hVKU).trans hUr.le
   -- Inner regularity of a measurable representative of `B` reduces to the compact case.
   obtain ⟨L, hLB, hLm, hL⟩ := hB.exists_measurable_subset_ae_eq
@@ -167,16 +144,11 @@ theorem mul_volume_rpow_add_mul_volume_rpow_le {A B : Set E}
         volume (C + D) ^ ((Module.finrank ℝ E : ℝ)⁻¹) by
     simpa only [C, D, volume_smul_rpow hn, abs_of_nonneg hc, abs_of_nonneg hd] using h
   have hp : 0 < (Module.finrank ℝ E : ℝ)⁻¹ := by positivity
-  have hAle : volume C ≤ volume (C + D) := by
-    obtain ⟨b, hb⟩ := (hBn.smul_set : D.Nonempty)
-    calc
-      volume C = volume (C + {b}) := by simp
-      _ ≤ volume (C + D) := measure_mono (add_subset_add Subset.rfl (by simpa using hb))
-  have hBle : volume D ≤ volume (C + D) := by
-    obtain ⟨a, ha⟩ := (hAn.smul_set : C.Nonempty)
-    calc
-      volume D = volume ({a} + D) := by simp
-      _ ≤ volume (C + D) := measure_mono (add_subset_add (by simpa using ha) Subset.rfl)
+  have hAle : volume C ≤ volume (C + D) :=
+    (Measure.measure_le_measure_add_of_nonempty (A := C) (hBn.smul_set : D.Nonempty)).trans_eq
+      (by rw [add_comm])
+  have hBle : volume D ≤ volume (C + D) :=
+    Measure.measure_le_measure_add_of_nonempty (hAn.smul_set : C.Nonempty)
   -- Translation bounds settle infinite and zero volumes.
   by_cases hAfin : volume C = ∞
   · have hsum : volume (C + D) = ∞ := top_unique (hAfin ▸ hAle)

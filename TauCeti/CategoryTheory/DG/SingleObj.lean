@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Algebra.Defs
-public import TauCeti.Algebra.Homology.GradedCochainComplex
+public import TauCeti.Algebra.Homology.DG.Algebra.CochainComplex
 public import TauCeti.CategoryTheory.DG.HomComplexData
 
 /-!
@@ -86,18 +85,12 @@ instance : Unique (DGSingleObj h) where
 
 /-! ### The Hom complex -/
 
-/-- The underlying cochain complex of `A`: the degree-`n` term is `𝒜 n` and the differential is
-the restriction of `d`. -/
-private abbrev homComplex : CochainComplex (ModuleCat.{u} R) ℤ :=
-  gradedCochainComplex 𝒜 d (LinearMap.isHomogeneous_def.mpr fun _ _ ha ↦ h.map_mem ha)
-    fun _ x ↦ h.sq_zero x
-
 /-- The degree-`n` term of the underlying complex is `𝒜 n`. -/
-private noncomputable def homComplexXEquiv (n : ℤ) : (homComplex h).X n ≃ₗ[R] 𝒜 n :=
+private noncomputable def homComplexXEquiv (n : ℤ) : h.nativeCochainComplex.X n ≃ₗ[R] 𝒜 n :=
   (eqToIso (gradedCochainComplex_X n)).toLinearEquiv
 
-private theorem homComplexXEquiv_d (n : ℤ) (x : (homComplex h).X n) :
-    (homComplexXEquiv h (n + 1) (((homComplex h).d n (n + 1)).hom x) : A) =
+private theorem homComplexXEquiv_d (n : ℤ) (x : h.nativeCochainComplex.X n) :
+    (homComplexXEquiv h (n + 1) ((h.nativeCochainComplex.d n (n + 1)).hom x) : A) =
       d (homComplexXEquiv h n x) := by
   have key := gradedCochainComplex_d_apply
     (hdeg := LinearMap.isHomogeneous_def.mpr fun _ _ ha ↦ h.map_mem ha)
@@ -109,19 +102,20 @@ private theorem homComplexXEquiv_d (n : ℤ) (x : (homComplex h).X n) :
 
 /-- Keller-ordered composition on the underlying complex: multiplication. -/
 private noncomputable def kellerComp (q p n : ℤ) (hn : q + p = n) :
-    (homComplex h).X q →ₗ[R] (homComplex h).X p →ₗ[R] (homComplex h).X n :=
+    h.nativeCochainComplex.X q →ₗ[R] h.nativeCochainComplex.X p →ₗ[R]
+      h.nativeCochainComplex.X n :=
   ((DirectSum.gMulLHom R (fun i ↦ 𝒜 i)).compl₁₂ (homComplexXEquiv h q).toLinearMap
     (homComplexXEquiv h p).toLinearMap).compr₂
       ((LinearEquiv.ofEq _ _ (congrArg 𝒜 hn)).trans (homComplexXEquiv h n).symm).toLinearMap
 
 private theorem homComplexXEquiv_kellerComp (q p n : ℤ) (hn : q + p = n)
-    (g : (homComplex h).X q) (f : (homComplex h).X p) :
+    (g : h.nativeCochainComplex.X q) (f : h.nativeCochainComplex.X p) :
     (homComplexXEquiv h n (kellerComp h q p n hn g f) : A) =
       homComplexXEquiv h q g * homComplexXEquiv h p f := by
   simp [kellerComp]
 
 /-- The identity: the unit `1` in degree zero. -/
-private noncomputable def one : (homComplex h).X 0 :=
+private noncomputable def one : h.nativeCochainComplex.X 0 :=
   (homComplexXEquiv h 0).symm ⟨1, SetLike.one_mem_graded 𝒜⟩
 
 private theorem homComplexXEquiv_one : (homComplexXEquiv h 0 (one h) : A) = 1 := by
@@ -130,7 +124,8 @@ private theorem homComplexXEquiv_one : (homComplexXEquiv h 0 (one h) : A) = 1 :=
 /-- The explicit Hom-complex data of the one-object differential graded category, from
 Keller-ordered composition given by multiplication. -/
 noncomputable def homComplexData : DGCategoryData R (DGSingleObj h) :=
-  DGCategoryData.ofKeller (fun _ _ ↦ homComplex h) (fun q p n hn ↦ kellerComp h q p n hn)
+  DGCategoryData.ofKeller (fun _ _ ↦ h.nativeCochainComplex)
+    (fun q p n hn ↦ kellerComp h q p n hn)
     (fun _ ↦ one h)
     (fun {_ _ _ q p n} hn g f ↦ (homComplexXEquiv h (n + 1)).injective <| Subtype.ext <| by
       simpa only [map_add, Units.smul_def, map_zsmul, Submodule.coe_add,
@@ -153,11 +148,9 @@ noncomputable instance : DGCategory R (DGSingleObj h) :=
 variable {h}
 
 /-- The Hom complex of the one-object differential graded category is the underlying cochain
-complex of the algebra. -/
+complex `TauCeti.IsDGAlgebra.nativeCochainComplex` of the algebra. -/
 theorem dgHomComplex_eq (X Y : DGSingleObj h) :
-    dgHomComplex R X Y =
-      gradedCochainComplex 𝒜 d (LinearMap.isHomogeneous_def.mpr fun _ _ ha ↦ h.map_mem ha)
-        fun _ x ↦ h.sq_zero x :=
+    dgHomComplex R X Y = h.nativeCochainComplex :=
   (rfl)
 
 /-- The degree-`n` morphisms of the one-object differential graded category are the degree-`n`

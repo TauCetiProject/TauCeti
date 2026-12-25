@@ -216,15 +216,8 @@ public theorem exists_isLevyProcessInLaw (T : LevyTriplet) :
     intro n t ht
     let I := univ.image t
     obtain ⟨Ω, m, P, X, h, _, hind, _⟩ := hgrid I
-    let k (i) : I := ⟨t i, mem_image_of_mem t (mem_univ _)⟩
-    let D (i : Fin n) (f : I → ℝ) := f (k i.succ) - f (k i.castSucc)
-    have hm (i) : Measurable (D i) := (measurable_pi_apply _).sub (measurable_pi_apply _)
-    have hd := h.comp (Measurable.of_eval hm)
-    have hi (i) := h.comp (hm i)
-    refine (iIndepFun_iff_map_fun_eq_pi_map (fun i ↦ (hi i).aemeasurable_snd)).mpr ?_
-    refine hd.map_eq.symm.trans (((hind n t ht).map_fun_eq_pi_map
-      (fun i ↦ (hi i).aemeasurable_fst)).trans ?_)
-    exact congrArg Measure.pi (funext fun i ↦ (hi i).map_eq)
+    exact (hind.comp_monotone (Subtype.val_monotone (· ∈ I))).of_identDistrib h n
+      (fun i ↦ ⟨t i, mem_image_of_mem t (mem_univ _)⟩) ht
   · intro s t
     have h := hsub s (s + t) le_self_add
     rw [add_tsub_cancel_left] at h
