@@ -19,6 +19,9 @@ import TauCeti.RingTheory.WittVector.Frobenius.Basic
 The additive Verschiebung inserts a zero at the start of the coordinate list,
 taking length `n` to length `n + 1`. Repeated Verschiebung identifies the kernel
 of restriction with the additive group of the discarded Witt coordinates.
+Products and powers of Verschiebungen satisfy `V x * V y = p V (x y)` and
+`(V x) ^ (k + 1) = p ^ k V (x ^ (k + 1))`, the identities behind the canonical divided powers
+on the Verschiebung ideal.
 
 If `p = 0` in `R`, powers of a Verschiebung image are divisible by powers of `p`, so for `n ≠ 0` the
 kernel of the zeroth coordinate `W_n(R) → R` consists of nilpotent elements and `W_n(R) → R` induces
@@ -124,6 +127,22 @@ theorem frobenius_verschiebung (n : ℕ) (x : TruncatedWittVector p n R) :
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
   simp only [verschiebung_wittVector_truncate, frobenius_wittVector_truncate,
     WittVector.frobenius_verschiebung, map_mul, map_natCast]
+
+/-- The product of two finite Verschiebungen satisfies `V(x) * V(y) = p * V(x * y)`. -/
+theorem verschiebung_mul_verschiebung (n : ℕ) (x y : TruncatedWittVector p n R) :
+    verschiebung n x * verschiebung n y = p * verschiebung n (x * y) := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  obtain ⟨y, rfl⟩ := WittVector.truncate_surjective p n R y
+  simp only [← map_mul, verschiebung_wittVector_truncate,
+    WittVector.verschiebung_mul_verschiebung, map_mul _ (p : WittVector p R), map_natCast]
+
+/-- Powers of a finite Verschiebung satisfy `V(x)^(k + 1) = p^k * V(x^(k + 1))`. -/
+theorem verschiebung_pow_succ (n : ℕ) (x : TruncatedWittVector p n R) (k : ℕ) :
+    verschiebung n x ^ (k + 1) = p ^ k * verschiebung n (x ^ (k + 1)) := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  rw [verschiebung_wittVector_truncate, ← map_pow (WittVector.truncate (n + 1)),
+    WittVector.verschiebung_pow_succ, map_mul, map_pow, map_natCast,
+    ← map_pow (WittVector.truncate n), verschiebung_wittVector_truncate]
 
 /-- The composite of Frobenius followed by Verschiebung is multiplication by `V(1)`. -/
 theorem verschiebung_frobenius_eq_verschiebung_one_mul (n : ℕ)
