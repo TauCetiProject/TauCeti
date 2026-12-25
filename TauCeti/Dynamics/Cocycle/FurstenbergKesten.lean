@@ -135,6 +135,17 @@ theorem tendsto_lyapunovSum [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ
     rw [hgx]
   · rwa [integral_congr_ae hg_eq]
 
+/-- Under the Furstenberg–Kesten hypotheses, each Lyapunov exponent is integrable,
+in particular almost everywhere measurable. -/
+theorem integrable_lyapunovExponent [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
+    (hA : AEStronglyMeasurable A μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
+    (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
+    (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) (i : ℕ) :
+    Integrable (lyapunovExponent A T i) μ := by
+  have h k := (hT.tendsto_lyapunovSum hA hinv hA₁ hA₂ k).2.1
+  rw [funext (lyapunovExponent_def A T i)]
+  exact (h (i + 1)).sub (h i)
+
 /-- **The extremal Lyapunov exponents.** Under the hypotheses of the Furstenberg–Kesten theorem,
 almost everywhere the operator norm `‖A_n‖` grows at the exponential rate of the exponent of index
 `0`, and the conorm `‖A_n⁻¹‖⁻¹` at that of the exponent of index `dim E - 1`. For `E = 0` both
