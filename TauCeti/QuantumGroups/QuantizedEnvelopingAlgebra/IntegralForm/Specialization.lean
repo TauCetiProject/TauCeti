@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
+import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # The specialized integral form
@@ -28,6 +29,7 @@ before they are specialized.
   of `U_A`, characterized by the `_def` lemmas, with `specializedK_zero`,
   `specializedK_mul_specializedK` and the `_zero` lemmas for the binomials and divided powers.
 * `TauCeti.QuantizedEnvelopingAlgebra.toSpecialized D R`: the homomorphism `U_A → U_R`, `x ↦ 1 ⊗ x`.
+* `specializedBaseChangeEquiv D R S`: the isomorphism `S ⊗_R U_R ≃ U_S` for an `R`-algebra `S`.
 
 ## Main results
 
@@ -336,6 +338,75 @@ every `n` when `q` is not a root of unity. -/
       (quantumDividedPower_f_mem_integralForm i) hn).symm
 
 end Field
+
+/-! ### Change of the coefficient ring -/
+
+section Map
+
+variable (S : Type*) [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Algebra R S] [IsScalarTower ℤ[T;T⁻¹] R S]
+
+/-- The homomorphism `U_R → U_S`, `r ⊗ x ↦ r ⊗ x`, for an `R`-algebra `S`. -/
+noncomputable def specializedMap : IntegralFormBaseChange D R →ₐ[R] IntegralFormBaseChange D S :=
+  Algebra.TensorProduct.map (Algebra.ofId R S) (AlgHom.id ℤ[T;T⁻¹] _)
+
+variable {D R}
+
+@[simp]
+theorem specializedMap_tmul (r : R) (x : integralForm D (FractionRing ℤ[T;T⁻¹])) :
+    specializedMap D R S (r ⊗ₜ x) = algebraMap R S r ⊗ₜ x := by
+  simp [specializedMap, Algebra.ofId_apply]
+
+@[simp]
+theorem specializedMap_specializedK (y : Y) :
+    specializedMap D R S (specializedK D R y) = specializedK D S y := by
+  simp [specializedK_def]
+
+@[simp]
+theorem specializedMap_specializedToralBinomial (y : Y) (c : ℤ) (n : ℕ) :
+    specializedMap D R S (specializedToralBinomial D R y c n) =
+      specializedToralBinomial D S y c n := by
+  simp [specializedToralBinomial_def]
+
+@[simp]
+theorem specializedMap_specializedSimpleToralBinomial (i : ι) (n : ℕ) :
+    specializedMap D R S (specializedSimpleToralBinomial D R i n) =
+      specializedSimpleToralBinomial D S i n := by
+  simp [specializedSimpleToralBinomial_def]
+
+@[simp]
+theorem specializedMap_specializedDividedE (i : ι) (n : ℕ) :
+    specializedMap D R S (specializedDividedE D R i n) = specializedDividedE D S i n := by
+  simp [specializedDividedE_def]
+
+@[simp]
+theorem specializedMap_specializedDividedF (i : ι) (n : ℕ) :
+    specializedMap D R S (specializedDividedF D R i n) = specializedDividedF D S i n := by
+  simp [specializedDividedF_def]
+
+variable (D R) in
+/-- The specializations are compatible with extension of scalars: `S ⊗_R U_R ≃ U_S`,
+`s ⊗ u ↦ s u`, for an `R`-algebra `S`. -/
+noncomputable def specializedBaseChangeEquiv :
+    S ⊗[R] IntegralFormBaseChange D R ≃ₐ[S] IntegralFormBaseChange D S :=
+  TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv ℤ[T;T⁻¹] R
+    (integralForm D (FractionRing ℤ[T;T⁻¹])) S
+
+@[simp]
+theorem specializedBaseChangeEquiv_tmul (s : S) (u : IntegralFormBaseChange D R) :
+    specializedBaseChangeEquiv D R S (s ⊗ₜ u) = s • specializedMap D R S u := by
+  induction u using TensorProduct.inductionOn with
+  | tmul r x =>
+    rw [specializedMap_tmul, smul_tmul', smul_eq_mul, mul_comm, ← Algebra.smul_def]
+    exact TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv_tmul ..
+  | add u u' h h' => rw [tmul_add, map_add, h, h', map_add, smul_add]
+
+/-- The inverse of `S ⊗_R U_R ≃ U_S` sends the image of `u ∈ U_R` in `U_S` to `1 ⊗ u`. -/
+@[simp]
+theorem specializedBaseChangeEquiv_symm_specializedMap (u : IntegralFormBaseChange D R) :
+    (specializedBaseChangeEquiv D R S).symm (specializedMap D R S u) = 1 ⊗ₜ u := by
+  rw [AlgEquiv.symm_apply_eq, specializedBaseChangeEquiv_tmul, one_smul]
+
+end Map
 
 end QuantizedEnvelopingAlgebra
 
