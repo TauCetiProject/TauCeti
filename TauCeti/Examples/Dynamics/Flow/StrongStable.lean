@@ -13,12 +13,12 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 # Examples of global stable sets of flows
 
 * The flow `x ↦ x + t • v` of a constant velocity `v`: distances are preserved, so the strong stable
-  set of `x` is `{x}`, while its weak stable set is the whole orbit of `x`, the line through `x` in
-  the direction `v`. The set `Flow.stableSet` of the points converging to `x` is empty when
-  `v ≠ 0`.
+  set of `x` is `{x}`, while its weak stable set is the whole orbit of `x`. When `v ≠ 0`, this orbit
+  is the line through `x` in the direction `v`, and the set `Flow.stableSet` of the points
+  converging to `x` is empty.
 * The contracting flow `x ↦ exp (-t) • x` of a normed space: every strong stable set is the whole
-  space, and the orbits approach each other at the exact rate `-1`: `W^s_{<c}(x)` is the whole space
-  for `-1 < c` and `{x}` for `c ≤ -1`.
+  space, and the orbits of distinct points approach each other at the exact rate `-1`:
+  `W^s_{<c}(x)` is the whole space for `-1 < c` and `{x}` for `c ≤ -1`.
 -/
 
 public section
@@ -77,7 +77,8 @@ theorem strongStableSetRateLT_contractingFlow {c : ℝ} (hc : -1 < c) (x : E) :
     ⟨-1, hc, dist y x, .of_forall fun t ↦ by
       rw [dist_contractingFlow, neg_one_mul, mul_comm]⟩
 
-/-- The orbits of the contracting flow approach each other at best at the rate `-1`. -/
+/-- The orbits of distinct points under the contracting flow approach each other at best at the rate
+`-1`. -/
 theorem strongStableSetRateLT_contractingFlow_of_le {c : ℝ} (hc : c ≤ -1) (x : E) :
     (contractingFlow E).strongStableSetRateLT c x = {x} := by
   refine Subset.antisymm (fun y hy ↦ ?_)
