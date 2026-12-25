@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import Mathlib.Algebra.Group.TransferInstance
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Units
 
 /-!
 # An abelian group with an automorphism, as a Laurent module
@@ -146,9 +147,7 @@ noncomputable def lift (f : G →+ N) (hf : ∀ x, f (σ x) = (T 1 : LaurentPoly
         ((genericUnit ℤ : (LaurentPolynomial ℤ)ˣ) : LaurentPolynomial ℤ) • g y := fun y => by
       obtain ⟨z, rfl⟩ := (of σ).surjective y
       simpa [g, genericUnit_val] using hf z
-    have hid : laurentEval (genericUnit ℤ) = AlgHom.id ℤ (LaurentPolynomial ℤ) :=
-      (laurentEval_unique _ _ (by simp [genericUnit_val])).symm
-    simpa [g, hid] using map_smul_eq_laurentEval_smul (genericUnit ℤ) g hg p x
+    simpa [g] using map_smul_eq_laurentEval_smul (genericUnit ℤ) g hg p x
 
 @[simp]
 lemma lift_of (f : G →+ N) (hf : ∀ x, f (σ x) = (T 1 : LaurentPolynomial ℤ) • f x) (x : G) :
