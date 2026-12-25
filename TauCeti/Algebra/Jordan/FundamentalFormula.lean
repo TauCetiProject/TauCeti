@@ -14,13 +14,25 @@ import Mathlib.Tactic.LinearCombination
 # The fundamental formula for the quadratic representation
 
 For a commutative Jordan ring in which doubling is injective, the quadratic operator
-of `quadratic R x y` is the composite of the operators of `x`, `y` and `x`, in that order.
+`Q(x) = quadratic R x` satisfies the fundamental formula `Q(Q(x) y) = Q(x) ∘ Q(y) ∘ Q(x)`
+(`TauCeti.Jordan.fundamentalFormula`). No unit, spectral resolution, or finite-dimensionality
+is required.
 
-Write `T(x,y,z) = x * (y * z) + (x * y) * z - y * (x * z)` and `Q(x)y = T(x,y,x)`.
-We prove `T(x,y,Q(x)z) = Q(x)T(y,x,z)` directly from the Jordan identity and its
-linearization to avoid cancelling three.
-Polarizing this step and setting the fourth argument to `Q(x)y` gives the formula.
-No unit, spectral resolution or finite-dimensionality is required.
+In the structure theory of Jordan algebras, this identity is the main bridge between the
+quadratic representation and invertibility: in a unital Jordan algebra, `Q(x) y` is invertible
+precisely when `x` and `y` are, with `(Q(x) y)⁻¹ = Q(x⁻¹) y⁻¹`, and over `ℝ` it shows that
+`Q(x)` preserves the cone of invertible squares (the symmetric cone of a Euclidean Jordan
+algebra).
+
+## References
+
+* J. Faraut and A. Korányi, *Analysis on Symmetric Cones*, §II.3, for the quadratic
+  representation and the fundamental formula.
+* The proof follows the classical algebraic Jordan-triple-product route (cf. O. Loos,
+  *Jordan Pairs*, identities JP1-JP3; K. McCrimmon, *A Taste of Jordan Algebras*);
+  the explicit `linear_combination` certificates deriving the degree-five triple identities
+  from `IsJordan.lmul_lmul_comm_lmul` and `mul_mul_mul_sub_add_add_eq_zero` without
+  cancelling `3` were found independently.
 -/
 
 public section
@@ -46,7 +58,14 @@ variable [IsCommJordan J] (h₂ : IsSMulRegular J (2 : ℕ))
 
 include h₂
 
--- The last two terms use commutation of left multiplication by x and by x * x.
+-- Proof plan via the triple product `T(x, y, z) = x * (y * z) + x * y * z - y * (x * z)`
+-- with `T(x, y, x) = Q(x) y`:
+-- 1. `triple_quadratic`: `T(x, y, Q(x) z) = Q(x) T(y, x, z)`
+-- 2. `triple_quadratic_left`: `T(Q(x) y, y, z) = T(x, Q(y) x, z)`
+-- 3. `two_triple_triple`: polarizing (1) in `x` and simplifying with (2) gives the four-variable
+--    identity `2 T(x, y, T(x, z, w)) = T(Q(x) y, z, w) + Q(x) T(y, w, z)`.
+-- Setting `w = Q(x) y` in (3) and applying (1) and (2) gives `fundamentalFormula`.
+-- The last two terms below use commutation of left multiplication by x and by x * x.
 private theorem triple_quadratic (x y z : J) :
     triple x y (quadratic R x z) = quadratic R x (triple y x z) := by
   have L := mul_mul_mul_sub_add_add_eq_zero h₂
