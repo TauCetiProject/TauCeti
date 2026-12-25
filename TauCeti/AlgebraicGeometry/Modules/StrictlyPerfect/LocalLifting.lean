@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
-public import TauCeti.Algebra.Homology.DerivedCategory.HomologyEpiIsoAbove
+public import TauCeti.Algebra.Homology.DerivedCategory.Homology.EpiIsoAbove
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Lifting
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
