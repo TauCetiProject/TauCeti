@@ -88,7 +88,8 @@ analytic radius. -/
 theorem hasFPowerSeriesAt_residueQuotientGerm [CompleteSpace V] (v : ℕ → V) (m a : ℕ)
     (r : NNReal) (hr : 0 < r)
     (hs : Summable fun q : ℕ ↦ ‖residueCoefficients v m a q‖ * (r : ℝ) ^ q) :
-    HasFPowerSeriesAt (residueQuotientGerm (𝕜 := 𝕜) v m a) (residueQuotientPowerSeries v m a) 0 := by
+    HasFPowerSeriesAt (residueQuotientGerm (𝕜 := 𝕜) v m a)
+      (residueQuotientPowerSeries v m a) 0 := by
   let p := residueQuotientPowerSeries (𝕜 := 𝕜) v m a
   have hs' : Summable fun q : ℕ ↦ ‖p q‖ * (r : ℝ) ^ q := by
     simpa [p, residueQuotientPowerSeries, norm_mkPiRingSeries] using hs
@@ -192,8 +193,8 @@ private theorem fourier_sum_rotated_residue_terms {ξ : ℂ} {m : ℕ} [NeZero m
       if b = a then w a else 0 := by
     by_cases hba : b = a
     · subst b; rw [ite_eq_left rfl]
-      exact ContinuousLinearMap.cyclicEigenProj_apply_of_apply_eq_smul (NeZero.pos m) (hξ.ne_zero (NeZero.ne m))
-        (by simp [L])
+      exact ContinuousLinearMap.cyclicEigenProj_apply_of_apply_eq_smul (NeZero.pos m)
+        (hξ.ne_zero (NeZero.ne m)) (by simp [L])
     · rw [ite_eq_right hba]
       exact ContinuousLinearMap.cyclicEigenProj_apply_eq_zero_of_apply_eq_smul_of_ne hξ
         (ZMod.val_lt a) (ZMod.val_lt b) (fun h ↦ hba ((ZMod.val_injective m) h.symm)) (by simp [L])
@@ -270,7 +271,8 @@ theorem exists_residueNormalForm_of_hasFPowerSeriesOnBall [CompleteSpace V]
     have hs := (mkPiRingSeries 𝕜 v).summable_norm_mul_pow (hrR.trans_le hH.r_le)
     simpa [norm_mkPiRingSeries, mul_comm] using hs
   refine ⟨r, hrNN, hrR, hv, fun a ↦
-    analyticAt_residueQuotientGerm_of_summable_norm (𝕜 := 𝕜) v r (by exact_mod_cast hrNN) hm a.val hv, ?_⟩
+    analyticAt_residueQuotientGerm_of_summable_norm (𝕜 := 𝕜) v r (by exact_mod_cast hrNN) hm a.val
+      hv, ?_⟩
   intro z hz
   have hzR : z ∈ Metric.eball (0 : 𝕜) R := by
     apply mem_eball_zero_iff.mpr

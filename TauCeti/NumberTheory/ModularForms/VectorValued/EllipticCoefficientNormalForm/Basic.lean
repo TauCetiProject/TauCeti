@@ -18,7 +18,8 @@ public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 Equivariance under rotation forces each Taylor coefficient into its prescribed eigenspace.
 Combined with the power-series decomposition in `PowerSeries/ResidueClass.lean`, it gives
 analytic residue quotients with values in those eigenspaces. The continuous cyclic projectors
-are defined in `CyclicEigenProj.lean` and the weight gauge in `UpperHalfPlane/Elliptic/WeightGauge.lean`.
+are defined in `CyclicEigenProj.lean` and the weight gauge in
+`UpperHalfPlane/Elliptic/WeightGauge.lean`.
 
 ## References
 
@@ -104,7 +105,8 @@ theorem exists_coefficientRelation_and_hasFPowerSeriesOnBall_of_analyticAt_autom
         Summable fun n : ℕ ↦ ‖z ^ n • taylorCoeffZero (ellipticWeightGauge τ₀ k F) n‖ := by
   let H := ellipticWeightGauge τ₀ k F
   have hHa : AnalyticAt ℂ H 0 :=
-    analyticAt_ellipticWeightGauge τ₀ (by simp) (by simpa only [discCoordinateInv_zero] using hAnalytic)
+    analyticAt_ellipticWeightGauge τ₀ (by simp)
+      (by simpa only [discCoordinateInv_zero] using hAnalytic)
   have hHeq : ∀ᶠ t in 𝓝 0,
       H ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2 * t) =
         (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k • ρ (H t) :=
@@ -128,7 +130,8 @@ theorem exists_coefficientRelation_and_hasFPowerSeriesOnBall_of_analyticAt_autom
   exact coefficientRelation_and_hasFPowerSeriesOnBall
     ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k • ρ)
     ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2) H r hr hHd hEqOn
-/-- Every coefficient forced by an order-`m` multiplier belongs to the subspace fixed by the `m`th power of `A`. -/
+/-- Every coefficient forced by an order-`m` multiplier belongs to the subspace fixed by the `m`th
+power of `A`. -/
 theorem coefficient_mem_kerPowSubOne {A : V →L[ℂ] V} {ξ : ℂ} {m : ℕ}
     {v : ℕ → V} (hξ : ξ ^ m = 1) (hv : CoefficientRelation A ξ v) (n : ℕ) :
     v n ∈ A.kerPowSubOne m :=
@@ -157,15 +160,16 @@ theorem coefficient_eq_zero_of_apply_eq_smul_of_mod_ne {A : V →L[ℂ] V} {ξ :
   have hs : (ξ ^ n - ξ ^ a) • v n = 0 := by
     rw [sub_smul, ← hv n, ← hva, sub_self]
   exact (smul_eq_zero.mp hs).resolve_left (sub_ne_zero.mpr hpne)
-/-- Every value of a convergent equivariant germ lies in the subspace fixed by the `m`th power of `A`, even when the
-ambient operator does not have finite order. -/
+/-- Every value of a convergent equivariant germ lies in the subspace fixed by the `m`th power of
+`A`, even when the ambient operator does not have finite order. -/
 theorem tsum_mem_kerPowSubOne {A : V →L[ℂ] V} {ξ z : ℂ}
     {m : ℕ} {v : ℕ → V} (hξ : ξ ^ m = 1) (hv : CoefficientRelation A ξ v)
     (hs : Summable fun n : ℕ ↦ z ^ n • v n) :
     ∑' n : ℕ, z ^ n • v n ∈ A.kerPowSubOne m := by
   rw [ContinuousLinearMap.mem_kerPowSubOne_iff, (A ^ m).map_tsum hs]
   exact tsum_congr fun n ↦ by
-    rw [map_smul, ContinuousLinearMap.mem_kerPowSubOne_iff.mp (coefficient_mem_kerPowSubOne hξ hv n)]
+    rw [map_smul,
+      ContinuousLinearMap.mem_kerPowSubOne_iff.mp (coefficient_mem_kerPowSubOne hξ hv n)]
 /-- At a point of summability, rotation of the Taylor sum applies the operator `A`. -/
 theorem tsum_equivariant_of_coefficientRelation (A : V →L[ℂ] V) (ξ z : ℂ)
     (v : ℕ → V) (hv : CoefficientRelation A ξ v)
@@ -226,7 +230,8 @@ theorem exists_residueNormalForm_of_equivariantOnBall [CompleteSpace V]
           A (residueQuotientGerm (taylorCoeffZero H) m a.val w) =
             ξ ^ a.val • residueQuotientGerm (taylorCoeffZero H) m a.val w) ∧
       ∀ {z : ℂ}, ‖z‖ < r →
-        H z = ∑ a : ZMod m, z ^ a.val • residueQuotientGerm (taylorCoeffZero H) m a.val (z ^ m) := by
+        H z = ∑ a : ZMod m,
+          z ^ a.val • residueQuotientGerm (taylorCoeffZero H) m a.val (z ^ m) := by
   obtain ⟨hc, hp, _⟩ := coefficientRelation_and_hasFPowerSeriesOnBall A ξ H R hR hH he
   obtain ⟨r, hr, hrR, hs, ha, hsum⟩ :=
     exists_residueNormalForm_of_hasFPowerSeriesOnBall H (taylorCoeffZero H) m (ENNReal.ofReal R) hp
