@@ -38,11 +38,12 @@ monotone bijections `P ≃ Fin (card P)` (`TauCeti.iUnion_sortingCell_subtype_mo
 volume is the number `e(P)` of linear extensions divided by `(card P)!`
 (`TauCeti.volume_Icc_inter_setOf_monotone`).
 
-On the sorting cell of a linear extension `e`, Stanley's transfer map
+On the sorting cell of any listing `e` of a finite partial order, Stanley's transfer map
 (`TauCeti.transfer`) agrees with a linear map of determinant one: at each `x` it subtracts the value
 at the last element below `x` in the listing `e`
 (`TauCeti.exists_det_eq_one_eqOn_transfer_sortingCell`). So transfer is piecewise linear and
-unimodular on the cells covering the order polytope. Since transfer is injective and maps the order
+unimodular on the cells covering the unit cube, in particular on those covering the order
+polytope. Since transfer is injective and maps the order
 polytope onto the chain polytope, the images of the cells overlap only in null sets and the chain
 polytope has the same volume as the order polytope (`TauCeti.volume_chainPolytope`).
 
@@ -164,16 +165,19 @@ theorem volume_sortingCell [Fintype ι] (e : ι ≃ Fin n) :
     Fintype.card_equiv (Fintype.equivFin ι)] at hcube
   exact ENNReal.eq_inv_of_mul_eq_one_left (by rwa [mul_comm])
 
-/-- **Transfer is linear and unimodular on a sorting cell.** On the sorting cell of a linear
-extension `e` of `P`, Stanley's transfer map agrees with a linear map of determinant one. At each
-`x` this map subtracts the value at the last element below `x` in the listing `e`, and nothing at a
-minimal element; its matrix is unitriangular in the order of `e`. -/
-theorem exists_det_eq_one_eqOn_transfer_sortingCell {P : Type*} [Preorder P] {e : P ≃ Fin n}
-    (he : Monotone e) :
+/-- **Transfer is linear and unimodular on a sorting cell.** On the sorting cell of any listing
+`e` of a finite partial order `P`, Stanley's transfer map agrees with a linear map of determinant
+one. At each `x` this map subtracts the value at the last element below `x` in the listing `e`, and
+nothing at a minimal element; its matrix is unitriangular in the order of any linear extension of
+`P`. -/
+theorem exists_det_eq_one_eqOn_transfer_sortingCell {P : Type*} [PartialOrder P] (e : P ≃ Fin n) :
     ∃ L : (P → ℝ) →ₗ[ℝ] P → ℝ, LinearMap.det L = 1 ∧ EqOn transfer L (sortingCell e) := by
   classical
   let : Fintype P := .ofEquiv _ e.symm
-  have hse : StrictMono e := he.strictMono_of_injective e.injective
+  -- A linear extension `e₀` of `P`, in whose order the matrix will be triangular.
+  obtain ⟨e₀, he₀, -⟩ :=
+    (monotone_const (c := (0 : ℕ)) (α := P)).exists_monotone_equiv_fin_monotone_comp_symm
+  have hse : StrictMono e₀ := he₀.strictMono_of_injective e₀.injective
   -- `q x` is the last element below `x` in the listing `e`, if there is one.
   have hq (x : P) : ∃ q : Option P, (∀ y ∈ q, y < x ∧ ∀ z < x, e z ≤ e y) ∧
       (q = none → ∀ z, ¬z < x) := by
@@ -187,16 +191,16 @@ theorem exists_det_eq_one_eqOn_transfer_sortingCell {P : Type*} [Preorder P] {e 
   choose q hq hq_none using hq
   let N : Matrix P P ℝ := .of fun x y ↦ if q x = some y then 1 else 0
   refine ⟨(1 - N).mulVecLin, ?_, fun f hf ↦ funext fun x ↦ ?_⟩
-  · -- Listed in the order of `e`, the matrix `1 - N` is unitriangular.
-    rw [Matrix.det_mulVecLin, ← Matrix.det_reindex_self e,
+  · -- Listed in the order of `e₀`, the matrix `1 - N` is unitriangular.
+    rw [Matrix.det_mulVecLin, ← Matrix.det_reindex_self e₀,
       Matrix.det_of_isLowerTriangular _ fun i j hij ↦ ?_]
     · refine Finset.prod_eq_one fun i _ ↦ ?_
-      have : q (e.symm i) ≠ some (e.symm i) := fun h ↦ (hq _ _ h).1.false
+      have : q (e₀.symm i) ≠ some (e₀.symm i) := fun h ↦ (hq _ _ h).1.false
       simp [N, Matrix.sub_apply, this]
     · have hji : j ≠ i := (OrderDual.toDual_lt_toDual.1 hij).ne'
-      have : q (e.symm i) ≠ some (e.symm j) := fun h ↦
+      have : q (e₀.symm i) ≠ some (e₀.symm j) := fun h ↦
         (hse (hq _ _ h).1).not_gt (by simpa using hij)
-      simp [N, Matrix.sub_apply, e.symm.injective.ne hji.symm, this]
+      simp [N, Matrix.sub_apply, e₀.symm.injective.ne hji.symm, this]
   · rw [Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.one_mulVec, Pi.sub_apply, transfer_apply,
       Matrix.mulVec, dotProduct]
     congr 1
@@ -244,7 +248,7 @@ theorem volume_Icc_inter_setOf_monotone :
 theorem volume_chainPolytope : volume (chainPolytope P) = volume (orderPolytope P) := by
   classical
   choose L hdet hL using fun e : {e : P ≃ Fin (Fintype.card P) // Monotone e} ↦
-    exists_det_eq_one_eqOn_transfer_sortingCell e.property
+    exists_det_eq_one_eqOn_transfer_sortingCell e.val
   have hvol (e) (s : Set (P → ℝ)) : volume (L e '' s) = volume s := by
     rw [Measure.addHaar_image_linearMap, hdet, abs_one, ENNReal.ofReal_one, one_mul]
   -- Transfer maps the cell of each linear extension `e` linearly onto a piece of the chain
