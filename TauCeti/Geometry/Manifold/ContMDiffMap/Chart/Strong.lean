@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CoordinateChange
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Topology.Compactness.SigmaCompact
 import TauCeti.Topology.LocallyFinite.Basic
 
 /-!
@@ -479,13 +480,8 @@ private theorem exists_strongCkControl_forall_const_notMem_ball [SigmaCompactSpa
       ContMDiffMap.const v ∉ c.ball (0 : C^n⟮I, M; 𝓘(𝕜, F), F⟯) := by
   let K := CompactExhaustion.choice M
   choose x hx using fun j ↦ (ne_univ_iff_exists_notMem _).mp (K.isCompact j).ne_univ
-  -- Only the points `x j` with `j < N` lie in `K N`, a neighbourhood of any given point.
-  have hfin : LocallyFinite fun j : ULift.{u} ℕ ↦ ({x j.down} : Set M) := by
-    intro y
-    obtain ⟨N, hN⟩ := K.exists_mem_nhds y
-    refine ⟨K N, hN, ((finite_Iio N).preimage ULift.down_injective.injOn).subset ?_⟩
-    rintro j ⟨_, rfl, hj⟩
-    exact lt_of_not_ge fun hNj ↦ hx j.down (K.subset hNj hj)
+  have hfin : LocallyFinite fun j : ULift.{u} ℕ ↦ ({x j.down} : Set M) :=
+    (K.locallyFinite_singleton hx).comp_injective ULift.down_injective
   refine ⟨.ofPoints (fun j : ULift.{u} ℕ ↦ x j.down) hfin (fun j ↦ 1 / (j.down + 1))
     fun _ ↦ Nat.one_div_pos_of_nat, fun v hv hmem ↦ ?_⟩
   obtain ⟨j, hj⟩ := exists_nat_one_div_lt (norm_pos_iff.mpr hv)
