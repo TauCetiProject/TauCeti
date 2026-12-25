@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.InnerProductSpace.SubspaceIteration.Basic
 public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.QRIteration
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Flag
 import TauCeti.LinearAlgebra.Basis.Flag
 import TauCeti.LinearAlgebra.Basis.Triangular
 
@@ -59,13 +60,6 @@ open Matrix Module
 
 variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
 
-/-- The span of the first `j` coordinate vectors is the `j`-th member of the standard flag. -/
-private theorem span_single_castLE_eq_flag {j : ℕ} (hj : j ≤ n) :
-    Submodule.span 𝕜 (Set.range fun i : Fin j ↦
-        (EuclideanSpace.single (Fin.castLE hj i) (1 : 𝕜))) =
-      (EuclideanSpace.basisFun (Fin n) 𝕜).toBasis.flag ⟨j, Nat.lt_succ_of_le hj⟩ := by
-  simp [Basis.flag_eq_span_range_castLE _ hj]
-
 /-- **Column flags of the QR algorithm.** If `A ^ k` is injective on the span of the first `j`
 coordinate vectors, the first `j` columns of the accumulated unitary factor
 `P k = Q 0 * ⋯ * Q (k - 1)` of a QR iteration started at `A` span the image under `A ^ k` of the
@@ -80,7 +74,7 @@ theorem IsQRIteration.span_accumulatedQ_cols_of_disjoint_ker {A : Matrix (Fin n)
       (Submodule.span 𝕜 (Set.range fun i : Fin j ↦
         (EuclideanSpace.single (Fin.castLE hj i) (1 : 𝕜)))).map (A ^ k).toEuclideanLin := by
   set b := (EuclideanSpace.basisFun (Fin n) 𝕜).toBasis
-  have hV := span_single_castLE_eq_flag (𝕜 := 𝕜) hj
+  have hV := (EuclideanSpace.basisFun_flag_eq_span_single_castLE (𝕜 := 𝕜) hj).symm
   have hP : (A ^ k).toEuclideanLin =
       (toLin b b (accumulatedQ Q k)).comp (toLin b b (accumulatedR R k)) := by
     rw [toEuclideanLin_eq_toLin_orthonormal, h.pow_eq_accumulatedQ_mul_accumulatedR,
@@ -129,7 +123,7 @@ theorem IsQRIteration.exists_projectionGap_span_accumulatedQ_cols_dominantSubspa
   set W := Submodule.span ℂ (Set.range fun i : Fin j ↦
     (EuclideanSpace.single (Fin.castLE hj i) (1 : ℂ)))
   have hdim : finrank ℂ W = finrank ℂ (T.dominantSubspace α) := by
-    have hV : W = _ := span_single_castLE_eq_flag hj
+    have hV : W = _ := (EuclideanSpace.basisFun_flag_eq_span_single_castLE hj).symm
     rw [hV, Basis.finrank_flag, T.finrank_dominantSubspace, hchar, hcard]
   obtain ⟨C, hC, hgap⟩ := T.exists_projectionGap_map_pow_dominantSubspace_le hα
     (fun μ hμ ↦ hr μ <| by
