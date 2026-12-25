@@ -147,14 +147,20 @@ theorem IsBipartite.vertexOf_α_ne (hM : M.IsBipartite) (d : D) :
 theorem IsBipartite.isBipartite_graph (hM : M.IsBipartite) : M.graph.IsBipartite :=
   (M.isBipartite_iff_forall_vertexOf_α_ne_and_isBipartite_graph.1 hM).2
 
+/-- If a colouring of the darts is constant around each vertex and changes along every edge, then
+the face permutation changes the colour. -/
+theorem color_facePerm (M : CombinatorialMap D) {c : D → Bool}
+    (hσ : ∀ d, c (M.σ d) = c d) (hα : ∀ d, c (M.α d) ≠ c d) (d : D) :
+    c (M.facePerm d) = !c d := by
+  rw [facePerm_apply, hσ, Bool.eq_not]
+  exact hα d
+
 /-- **The faces of a bipartite map have even degree.** The map need not be planar or finite; an
 infinite face has degree `0`. -/
 theorem IsBipartite.even_faceDegree (hM : M.IsBipartite) (d : D) : Even (M.faceDegree d) := by
   -- The colour changes at every step of the boundary walk of a face.
   obtain ⟨c, hσ, hα⟩ := hM
-  have hc : Semiconj c M.facePerm Bool.not := fun d ↦ by
-    rw [facePerm_apply, hσ, Bool.eq_not]
-    exact hα d
+  have hc : Semiconj c M.facePerm Bool.not := color_facePerm M hσ hα
   rw [even_iff_two_dvd, faceDegree_def, ← Bool.minimalPeriod_not (c d)]
   exact hc.minimalPeriod_dvd d
 
