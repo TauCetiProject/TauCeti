@@ -51,10 +51,10 @@ Matrix multiplication on arrays of entries is a continuous bilinear map
 derivatives entrywise is again smooth with bounded derivatives entrywise
 (`TauCeti.matrix_mul_mem_smoothBoundedDerivatives`).
 
-The entries of the slices `y ↦ P (t, y)` of a `C^n` matrix-valued map on a product are `C^n`
-(`ContDiff.matrix_apply_prodMk`), with iterated derivatives bounded by the joint ones
-(`ContDiffAt.norm_iteratedFDeriv_matrix_apply_prodMk_le`); this is how bounds on the derivatives of
-the coefficients of an evolution equation pass to its time slices.
+The entries of the slices `y ↦ P (t, y)` of a `C^n` map on a product, with values in matrices
+over a normed space, are `C^n` (`ContDiff.matrix_apply_prodMk`), with iterated derivatives
+bounded by the joint ones (`ContDiffAt.norm_iteratedFDeriv_matrix_apply_prodMk_le`); this is how
+bounds on the derivatives of the coefficients of an evolution equation pass to its time slices.
 -/
 
 public section
@@ -223,24 +223,25 @@ theorem AnalyticAt.matrix_apply {F m o : Type*} [NormedAddCommGroup F] [NormedSp
 
 section Slice
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {l m : Type*} [Fintype l]
-  [Fintype m] {P : E × F → Matrix l m 𝕜}
+variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G]
+  [NormedSpace 𝕜 G] {l m : Type*} [Fintype l] [Fintype m] {P : E × F → Matrix l m G}
 
-/-- The entries of the slices `y ↦ P (t, y)` of a `C^n` matrix-valued map `P` are `C^n`. -/
+/-- The entries of the slices `y ↦ P (t, y)` of a `C^n` map `P` with values in matrices over a
+normed space are `C^n`. -/
 theorem ContDiff.matrix_apply_prodMk (hP : ContDiff 𝕜 n fun p ↦ Matrix.of.symm (P p)) (t : E)
     (i : l) (j : m) : ContDiff 𝕜 n fun y ↦ P (t, y) i j := by
   have h := (contDiff_pi.1 (contDiff_pi.1 hP i) j).comp (contDiff_const (c := t).prodMk contDiff_id)
   simpa only [Function.comp_def, Matrix.of_symm_apply, id] using h
 
 /-- The iterated derivatives of order `k ≤ n` at `y` of an entry of a slice `y ↦ P (t, y)` of a
-matrix-valued map `P` that is `C^n` at `(t, y)` are bounded by the joint iterated derivatives of
-`P` there. -/
+map `P` with values in matrices over a normed space that is `C^n` at `(t, y)` are bounded by the
+joint iterated derivatives of `P` there. -/
 theorem ContDiffAt.norm_iteratedFDeriv_matrix_apply_prodMk_le {t : E} {y : F}
     (hP : ContDiffAt 𝕜 n (fun p ↦ Matrix.of.symm (P p)) (t, y)) (k : ℕ) (hk : k ≤ n) (i : l)
     (j : m) : ‖iteratedFDeriv 𝕜 k (fun y ↦ P (t, y) i j) y‖ ≤
       ‖iteratedFDeriv 𝕜 k (fun p ↦ Matrix.of.symm (P p)) (t, y)‖ := by
-  set L : (l → m → 𝕜) →L[𝕜] 𝕜 := (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : m ↦ 𝕜) j).comp
-    (ContinuousLinearMap.proj (φ := fun _ : l ↦ m → 𝕜) i)
+  set L : (l → m → G) →L[𝕜] G := (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : m ↦ G) j).comp
+    (ContinuousLinearMap.proj (φ := fun _ : l ↦ m → G) i)
   have hL : ‖L‖ ≤ 1 := L.opNorm_le_bound zero_le_one fun v ↦ by
     simpa [L] using (norm_le_pi_norm (v i) j).trans (norm_le_pi_norm v i)
   have hs : ContDiffAt 𝕜 n (fun y ↦ Matrix.of.symm (P (t, y))) y :=
