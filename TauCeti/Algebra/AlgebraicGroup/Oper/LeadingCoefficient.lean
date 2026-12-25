@@ -29,8 +29,11 @@ reduction of a connection `d/dt + t ^ (-s) A` with a pole of order `s ≥ 1` and
 simple root (`IsSl2Triple.exists_mem_congruenceSubgroup_hasOperSymbol_pointGauge`). For `s = 0`
 there is no pole, the connection can be carried to `d/dt + f`, and the same statement holds.
 
-When the Lie algebra of `G` has nondegenerate Killing form, `k` is algebraically closed and `f` is
-regular, the leading coefficient can be any regular nilpotent element
+With positive loops instead of points of `K_1`, the leading coefficient can be any element `x` of
+the `G(k)`-orbit of `f` in the Lie algebra `𝔤` of `G`, regarded as the constant element `1 ⊗ x` of
+`𝔤 ⊗ R` (`IsSl2Triple.exists_hasOperSymbol_pointGauge_of_mk_eq_mk`). When `𝔤` has nondegenerate
+Killing form, `k` is algebraically closed and `f` is regular, every regular nilpotent element of `𝔤`
+lies in this orbit, so `x` can be any of them
 (`IsSl2Triple.exists_hasOperSymbol_pointGauge_of_isCentralizerRegular`). For a split semisimple
 group `G` with its maximal torus and root datum, `f` is the nilnegative element of a principal `sl₂`
 triple, which is regular. The regularity of `f` is a hypothesis here, because `π` and `P` are
@@ -43,9 +46,13 @@ arbitrary, and `P` can be the root datum of a smaller group than `G`: for the fi
   opers.
 * `IsSl2Triple.exists_mem_congruenceSubgroup_hasOperSymbol_pointGauge`: a connection with leading
   coefficient `f` becomes an oper after a gauge transformation in the congruence subgroup `K_1`.
+* `IsSl2Triple.exists_hasOperSymbol_pointGauge_of_mk_eq_mk` and
+  `IsSl2Triple.exists_isOper_pointGauge_of_mk_eq_mk`: a connection with leading coefficient `1 ⊗ x`,
+  for `x` in the `G(k)`-orbit of `f`, becomes an oper after a gauge transformation by a positive
+  loop.
 * `IsSl2Triple.exists_hasOperSymbol_pointGauge_of_isCentralizerRegular` and
-  `IsSl2Triple.exists_isOper_pointGauge_of_isCentralizerRegular`: a connection with regular
-  nilpotent leading coefficient becomes an oper after a gauge transformation by a positive loop.
+  `IsSl2Triple.exists_isOper_pointGauge_of_isCentralizerRegular`: the same for a leading coefficient
+  `1 ⊗ x` with `x` in `𝔤` regular nilpotent.
 
 ## References
 
@@ -123,22 +130,20 @@ theorem _root_.IsSl2Triple.hasOperSymbol_one_of_sub_mem_ker_ad_e
 
 omit [CharZero k] in
 /-- Let `g` be a positive loop. If the gauge transform of `A` by `g` for the derivation `X ^ s d/dX`
-of `R⟦X⟧` has symbol `1`, then the gauge transform of `d/dX + X ^ (-s) A` by `g` on the punctured
-disc has symbol `X ^ (-s)` at every simple root. -/
+of `R⟦X⟧` has symbol `ψ`, then the gauge transform of `d/dX + X ^ (-s) A` by `g` on the punctured
+disc has symbol `X ^ (-s) ψ`. -/
 theorem HasOperSymbol.relativeLaurentSeriesDerivation_pointGauge {s : ℕ}
-    {g : WithConv (H →ₐ[k] R⟦X⟧)}
+    {g : WithConv (H →ₐ[k] R⟦X⟧)} {ψ : b.support → R⟦X⟧}
     (h : HasOperSymbol e (((X : R⟦X⟧) ^ s • d⁄dX.restrictScalars k :
-      Derivation k R⟦X⟧ R⟦X⟧).pointGauge g A) 1) :
+      Derivation k R⟦X⟧ R⟦X⟧).pointGauge g A) ψ) :
     HasOperSymbol e ((relativeLaurentSeriesDerivation k R).pointGauge
       (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g)
       (HahnSeries.single (-s : ℤ) (1 : R) •
         Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A))
-      fun _ ↦ HahnSeries.single (-s : ℤ) (1 : R) := by
+      fun i ↦ HahnSeries.single (-s : ℤ) (1 : R) * HahnSeries.ofPowerSeriesAlg ℤ k (ψ i) := by
   rw [relativeLaurentSeriesDerivation_pointGauge_single_smul_mapValue]
-  convert (h.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)).smul (HahnSeries.single (-s : ℤ) (1 : R))
-    using 1
-  ext1 i
-  simp
+  simpa only [Pi.smul_def, smul_eq_mul, Function.comp_apply] using
+    (h.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)).smul (HahnSeries.single (-s : ℤ) (1 : R))
 
 /-- **Leading coefficient `f`.** Let `(2ρ^∨, e₀, f)` be an `sl₂` triple in the Lie algebra of `G`,
 where `f = ∑ᵢ fᵢ`. A connection `d/dX + X ^ (-s) A` on the punctured disc with leading
@@ -159,12 +164,66 @@ theorem _root_.IsSl2Triple.exists_mem_congruenceSubgroup_hasOperSymbol_pointGaug
   rcases eq_or_ne s 0 with rfl | hs
   · obtain ⟨g, hg, h⟩ :=
       exists_mem_congruenceSubgroup_hasOperSymbol_pointGauge_zero (e := e) (A := A)
-    exact ⟨g, hg, h.relativeLaurentSeriesDerivation_pointGauge⟩
+    exact ⟨g, hg, by simpa only [Pi.one_apply, map_one, mul_one] using
+      h.relativeLaurentSeriesDerivation_pointGauge⟩
   obtain ⟨g, hg, h⟩ := t.exists_mem_congruenceSubgroup_pointGauge_sub_mem_ker_ad_e (A := A)
     (X_dvd_X_pow_smul_derivative_X hs)
     (by rw [hA, negSimpleTangent_apply, tmul_sum]; simp only [Pi.one_apply])
   have h' := t.hasOperSymbol_one_of_sub_mem_ker_ad_e h
-  exact ⟨g, hg, h'.relativeLaurentSeriesDerivation_pointGauge⟩
+  exact ⟨g, hg, by simpa only [Pi.one_apply, map_one, mul_one] using
+    h'.relativeLaurentSeriesDerivation_pointGauge⟩
+
+/-- **Leading coefficients conjugate to `f`.** Let `(2ρ^∨, e₀, f)` be an `sl₂` triple in the Lie
+algebra `𝔤` of `G`, where `f = ∑ᵢ fᵢ`. If the leading coefficient of a connection
+`d/dX + X ^ (-s) A` on the punctured disc is `A(0) = 1 ⊗ x` with `x` in the `G(k)`-orbit of `f`,
+then some positive loop `g` carries the connection to an oper whose symbol is `X ^ (-s)` at every
+simple root. The order `s` of the pole is arbitrary. -/
+theorem _root_.IsSl2Triple.exists_hasOperSymbol_pointGauge_of_mk_eq_mk {e₀ : 𝔤}
+    (t : IsSl2Triple ((cotangentDualLieEquiv (R := k) (H := H)).symm
+      (derivationComp (B := k) (π.cocharacter (P.twoWeylCocharacter b))
+        ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)))
+      e₀ (∑ i, (e i 1 : 𝔤)))
+    {x : 𝔤} (hx : (Comodule.VectorOrbit.mk x : Comodule.VectorOrbit k H 𝔤) =
+      Comodule.VectorOrbit.mk (∑ i, (e i 1 : 𝔤))) (s : ℕ)
+    (hA : mapValue (constantCoeffAlgHom k) A = tangentScalarExtensionEquiv ((1 : R) ⊗ₜ[k] x)) :
+    ∃ g : WithConv (H →ₐ[k] R⟦X⟧),
+      HasOperSymbol e ((relativeLaurentSeriesDerivation k R).pointGauge
+        (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g)
+        (HahnSeries.single (-s : ℤ) (1 : R) • mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A))
+        fun _ ↦ HahnSeries.single (-s : ℤ) (1 : R) := by
+  let : Algebra ℚ R := ((algebraMap k R).comp (algebraMap ℚ k)).toAlgebra
+  obtain ⟨g, h⟩ : ∃ g : WithConv (H →ₐ[k] R⟦X⟧),
+      HasOperSymbol e (((X : R⟦X⟧) ^ s • d⁄dX.restrictScalars k :
+        Derivation k R⟦X⟧ R⟦X⟧).pointGauge g A) 1 := by
+    rcases eq_or_ne s 0 with rfl | hs
+    · obtain ⟨g, -, h⟩ :=
+        exists_mem_congruenceSubgroup_hasOperSymbol_pointGauge_zero (e := e) (A := A)
+      exact ⟨g, h⟩
+    · obtain ⟨g, h⟩ := t.exists_pointGauge_sub_mem_ker_ad_e_of_mk_eq_mk
+        (X_dvd_X_pow_smul_derivative_X hs) hx hA
+      exact ⟨g, t.hasOperSymbol_one_of_sub_mem_ker_ad_e h⟩
+  exact ⟨g, by simpa only [Pi.one_apply, map_one, mul_one] using
+    h.relativeLaurentSeriesDerivation_pointGauge⟩
+
+/-- **Connections with leading coefficient conjugate to `f` are opers.** In the situation of
+`IsSl2Triple.exists_hasOperSymbol_pointGauge_of_mk_eq_mk`, a connection `d/dX + X ^ (-s) A` with
+leading coefficient `A(0) = 1 ⊗ x`, for `x` in the `G(k)`-orbit of `f`, is carried to an oper by
+some positive loop `g`. -/
+theorem _root_.IsSl2Triple.exists_isOper_pointGauge_of_mk_eq_mk {e₀ : 𝔤}
+    (t : IsSl2Triple ((cotangentDualLieEquiv (R := k) (H := H)).symm
+      (derivationComp (B := k) (π.cocharacter (P.twoWeylCocharacter b))
+        ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)))
+      e₀ (∑ i, (e i 1 : 𝔤)))
+    {x : 𝔤} (hx : (Comodule.VectorOrbit.mk x : Comodule.VectorOrbit k H 𝔤) =
+      Comodule.VectorOrbit.mk (∑ i, (e i 1 : 𝔤))) (s : ℕ)
+    (hA : mapValue (constantCoeffAlgHom k) A = tangentScalarExtensionEquiv ((1 : R) ⊗ₜ[k] x)) :
+    ∃ g : WithConv (H →ₐ[k] R⟦X⟧),
+      IsOper e ((relativeLaurentSeriesDerivation k R).pointGauge
+        (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g)
+        (HahnSeries.single (-s : ℤ) (1 : R) • mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A)) := by
+  obtain ⟨g, h⟩ := t.exists_hasOperSymbol_pointGauge_of_mk_eq_mk hx s hA
+  refine ⟨g, h.isOper_iff.2 fun _ ↦ IsUnit.of_mul_eq_one (HahnSeries.single (s : ℤ) (1 : R)) ?_⟩
+  simp
 
 end Finite
 
@@ -175,10 +234,10 @@ variable [IsAlgClosed k] [Algebra.FiniteType k H]
 
 /-- **Regular nilpotent leading coefficient.** Let the Lie algebra of `G` have nondegenerate Killing
 form over an algebraically closed field of characteristic zero, and let `(2ρ^∨, e₀, f)` be an `sl₂`
-triple in it, where `f = ∑ᵢ fᵢ` is regular. If the leading coefficient `x = A(0)` of a connection
-`d/dX + X ^ (-s) A` on the punctured disc is regular nilpotent, then some positive loop `g` carries
-the connection to an oper whose symbol is `X ^ (-s)` at every simple root. The order `s` of the pole
-is arbitrary. -/
+triple in it, where `f = ∑ᵢ fᵢ` is regular. If the leading coefficient of a connection
+`d/dX + X ^ (-s) A` on the punctured disc is `A(0) = 1 ⊗ x` with `x` in the Lie algebra of `G`
+regular nilpotent, then some positive loop `g` carries the connection to an oper whose symbol is
+`X ^ (-s)` at every simple root. The order `s` of the pole is arbitrary. -/
 theorem _root_.IsSl2Triple.exists_hasOperSymbol_pointGauge_of_isCentralizerRegular {e₀ : 𝔤}
     (t : IsSl2Triple ((cotangentDualLieEquiv (R := k) (H := H)).symm
       (derivationComp (B := k) (π.cocharacter (P.twoWeylCocharacter b))
@@ -192,20 +251,15 @@ theorem _root_.IsSl2Triple.exists_hasOperSymbol_pointGauge_of_isCentralizerRegul
         (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g)
         (HahnSeries.single (-s : ℤ) (1 : R) • mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A))
         fun _ ↦ HahnSeries.single (-s : ℤ) (1 : R) := by
-  let : Algebra ℚ R := ((algebraMap k R).comp (algebraMap ℚ k)).toAlgebra
-  rcases eq_or_ne s 0 with rfl | hs
-  · obtain ⟨g, -, h⟩ :=
-      exists_mem_congruenceSubgroup_hasOperSymbol_pointGauge_zero (e := e) (A := A)
-    exact ⟨g, h.relativeLaurentSeriesDerivation_pointGauge⟩
-  · obtain ⟨g, h⟩ := t.exists_pointGauge_sub_mem_ker_ad_e_of_isCentralizerRegular hf (A := A)
-      (X_dvd_X_pow_smul_derivative_X hs) hx hxr hA
-    have h' := t.hasOperSymbol_one_of_sub_mem_ker_ad_e h
-    exact ⟨g, h'.relativeLaurentSeriesDerivation_pointGauge⟩
+  -- `ad` is by definition the action of `𝔤` on itself.
+  have hfn : IsNilpotent (ad k 𝔤 (∑ i, (e i 1 : 𝔤))) := t.isNilpotent_toEnd_f (M := 𝔤)
+  exact t.exists_hasOperSymbol_pointGauge_of_mk_eq_mk
+    (Comodule.VectorOrbit.mk_eq_mk_of_isCentralizerRegular hx hfn hxr hf) s hA
 
 /-- **Connections with regular nilpotent leading coefficient are opers.** In the situation of
 `IsSl2Triple.exists_hasOperSymbol_pointGauge_of_isCentralizerRegular`, a connection
-`d/dX + X ^ (-s) A` with regular nilpotent leading coefficient `x = A(0)` is carried to an oper by
-some positive loop `g`. -/
+`d/dX + X ^ (-s) A` with leading coefficient `A(0) = 1 ⊗ x`, for a regular nilpotent element `x` of
+the Lie algebra of `G`, is carried to an oper by some positive loop `g`. -/
 theorem _root_.IsSl2Triple.exists_isOper_pointGauge_of_isCentralizerRegular {e₀ : 𝔤}
     (t : IsSl2Triple ((cotangentDualLieEquiv (R := k) (H := H)).symm
       (derivationComp (B := k) (π.cocharacter (P.twoWeylCocharacter b))
@@ -218,8 +272,9 @@ theorem _root_.IsSl2Triple.exists_isOper_pointGauge_of_isCentralizerRegular {e�
       IsOper e ((relativeLaurentSeriesDerivation k R).pointGauge
         (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g)
         (HahnSeries.single (-s : ℤ) (1 : R) • mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A)) := by
-  obtain ⟨g, h⟩ := t.exists_hasOperSymbol_pointGauge_of_isCentralizerRegular hf hx hxr s hA
-  refine ⟨g, h.isOper_iff.2 fun _ ↦ IsUnit.of_mul_eq_one (HahnSeries.single (s : ℤ) (1 : R)) ?_⟩
-  simp
+  -- `ad` is by definition the action of `𝔤` on itself.
+  have hfn : IsNilpotent (ad k 𝔤 (∑ i, (e i 1 : 𝔤))) := t.isNilpotent_toEnd_f (M := 𝔤)
+  exact t.exists_isOper_pointGauge_of_mk_eq_mk
+    (Comodule.VectorOrbit.mk_eq_mk_of_isCentralizerRegular hx hfn hxr hf) s hA
 
 end Derivation

@@ -49,12 +49,18 @@ centralizer of `e`. In this case there is no resonance, because `ad f` lowers th
 and the reduction holds for every `s ≥ 1`
 (`IsSl2Triple.exists_mem_congruenceSubgroup_pointGauge_sub_mem_ker_ad_e`).
 
+A constant loop `g₀` in `G(k)` acts on the leading coefficient by the adjoint action. So a leading
+coefficient `1 ⊗ x`, with `x` in the `G(k)`-orbit of `f`, can first be conjugated to `1 ⊗ f`, and
+the reduction to the slice holds for it as well, now with a positive loop instead of a point of
+`K_1` (`IsSl2Triple.exists_pointGauge_sub_mem_ker_ad_e_of_mk_eq_mk`).
+
 If `G` is of finite type over an algebraically closed field of characteristic zero and `𝔤` has
-nondegenerate Killing form, then all regular nilpotent elements of `𝔤` are conjugate under `G`.
-Hence every connection with a pole of order `s ≥ 1` and a regular nilpotent leading coefficient can
-be gauged by a positive loop into `f + 𝔟 ⊗ R⟦t⟧`, where `f` belongs to a principal triple and `𝔟` is
-the Borel subalgebra
-(`IsSl2Triple.exists_pointGauge_sub_mem_borelSubalgebra_of_isCentralizerRegular`).
+nondegenerate Killing form, then all regular nilpotent elements of `𝔤` are conjugate under `G(k)`.
+Hence every connection with a pole of order `s ≥ 1`, whose leading coefficient is `1 ⊗ x` for a
+regular nilpotent element `x` of `𝔤`, can be gauged by a positive loop into `f + 𝔟 ⊗ R⟦t⟧`, where
+`f` belongs to a principal triple and `𝔟` is the Borel subalgebra
+(`IsSl2Triple.exists_pointGauge_sub_mem_borelSubalgebra_of_isCentralizerRegular`). Here the leading
+coefficient is constant over `R`: general elements of `𝔤 ⊗ R` are not covered.
 
 The statements about `sl₂` triples hold for all derivations `D` of `R⟦t⟧` over `k` with `D t` in
 `(t)`, for instance for the sum of `t ^ s d/dt` with `s ≥ 1` and a derivation of the coefficients.
@@ -67,9 +73,12 @@ The statements about `sl₂` triples hold for all derivations `D` of `R⟦t⟧` 
   transverse to the orbit of the leading coefficient.
 * `IsSl2Triple.exists_mem_congruenceSubgroup_pointGauge_sub_mem_ker_ad_e`: reduction to the slice
   `f + ker (ad e)` of an `sl₂` triple.
+* `IsSl2Triple.exists_pointGauge_sub_mem_ker_ad_e_of_mk_eq_mk` and
+  `IsSl2Triple.exists_pointGauge_sub_mem_borelSubalgebra_of_mk_eq_mk`: the case of a leading
+  coefficient `1 ⊗ x` with `x` in the `G(k)`-orbit of `f`.
 * `IsSl2Triple.exists_pointGauge_sub_mem_ker_ad_e_of_isCentralizerRegular` and
-  `IsSl2Triple.exists_pointGauge_sub_mem_borelSubalgebra_of_isCentralizerRegular`: the case of an
-  arbitrary regular nilpotent leading coefficient.
+  `IsSl2Triple.exists_pointGauge_sub_mem_borelSubalgebra_of_isCentralizerRegular`: the case of a
+  leading coefficient `1 ⊗ x` with `x` in `𝔤` regular nilpotent.
 
 ## References
 
@@ -289,6 +298,8 @@ theorem exists_mem_congruenceSubgroup_pointGauge_sub_mem_baseChange [Algebra ℚ
 
 end General
 
+attribute [local instance] adjointComodule
+
 section Field
 
 variable {k H R : Type*} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
@@ -314,6 +325,58 @@ theorem _root_.IsSl2Triple.exists_mem_congruenceSubgroup_pointGauge_sub_mem_ker_
   obtain ⟨x, hx⟩ := t.exists_add_lie_sub_sub_mem_ker_ad_e D (n * u) y
   exact ⟨x, 0, by rwa [smul_zero, sub_zero]⟩
 
+/-- **Leading coefficients conjugate to `f`.** Let `(h, e, f)` be an `sl₂` triple in the Lie algebra
+`𝔤` of `G`, over a field of characteristic zero. If the leading coefficient of `A` is `1 ⊗ x` with
+`x` in the `G(k)`-orbit of `f`, then some positive loop `g` carries `D + A` into
+`D + f + ker (ad e) ⊗ R⟦X⟧`. -/
+theorem _root_.IsSl2Triple.exists_pointGauge_sub_mem_ker_ad_e_of_mk_eq_mk
+    [Module.Finite k (Bialgebra.CotangentSpace k H)] {h e f : 𝔤} (t : IsSl2Triple h e f)
+    (hX : X ∣ D X) {x : 𝔤}
+    (hx : (Comodule.VectorOrbit.mk x : Comodule.VectorOrbit k H 𝔤) = Comodule.VectorOrbit.mk f)
+    {A : 𝔏}
+    (hA : mapValue (constantCoeffAlgHom k) A = tangentScalarExtensionEquiv ((1 : R) ⊗ₜ[k] x)) :
+    ∃ g : WithConv (H →ₐ[k] R⟦X⟧),
+      tangentScalarExtensionEquiv.symm (D.pointGauge g A) - 1 ⊗ₜ f ∈
+        (ad k 𝔤 e).ker.baseChange R⟦X⟧ := by
+  obtain ⟨g₀, hg₀⟩ := Comodule.VectorOrbit.mk_eq_mk_iff.1 hx
+  let c : WithConv (H →ₐ[k] R⟦X⟧) := AlgHom.mapValue (Algebra.ofId k R⟦X⟧) g₀
+  have hc : mapValue (constantCoeffAlgHom k) (D.pointGauge c A) =
+      tangentScalarExtensionEquiv ((1 : R) ⊗ₜ[k] f) := by
+    -- The loop `c` is constant, so it acts by the adjoint action.
+    have hcA : D.pointGauge c A = (0 : Derivation k R⟦X⟧ R⟦X⟧).pointGauge c A := by
+      rw [pointGauge_def, pointGauge_def, pointRightLogDeriv_mapValue_ofId,
+        pointRightLogDeriv_mapValue_ofId]
+    have hc₀ : AlgHom.mapValue (constantCoeffAlgHom k) c =
+        AlgHom.mapValue (Algebra.ofId k R) g₀ := by
+      rw [← MonoidHom.comp_apply, ← AlgHom.mapValue_comp, Subsingleton.elim (AlgHom.comp _ _)]
+    rw [hcA, mapValue_pointGauge 0 _ 0 fun _ ↦ by simp, zero_pointGauge, hA, hc₀,
+      adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv,
+      Comodule.endOfPoint_mapValue_algebraOfId_tmul, hg₀]
+  obtain ⟨g, -, hg⟩ := t.exists_mem_congruenceSubgroup_pointGauge_sub_mem_ker_ad_e hX hc
+  exact ⟨g * c, by rwa [D.pointGauge_mul]⟩
+
+/-- **The Borel subalgebra.** Let the Lie algebra `𝔤` of `G` have nondegenerate Killing form over a
+field of characteristic zero, and let `(2ρ^∨, e, f)` be a principal `sl₂` triple for a splitting
+Cartan subalgebra `𝔥` and a base `b`. If the leading coefficient of `A` is `1 ⊗ x` with `x` in the
+`G(k)`-orbit of `f`, then some positive loop `g` carries `D + A` into `D + f + 𝔟 ⊗ R⟦X⟧`, where `𝔟`
+is the Borel subalgebra of `b`. -/
+theorem _root_.IsSl2Triple.exists_pointGauge_sub_mem_borelSubalgebra_of_mk_eq_mk
+    [Module.Finite k (Bialgebra.CotangentSpace k H)]
+    [IsKilling k (Module.Dual k (Bialgebra.CotangentSpace k H))]
+    {𝔥 : LieSubalgebra k 𝔤} [𝔥.IsCartanSubalgebra] [LieModule.IsTriangularizable k 𝔥 𝔤]
+    {b : (IsKilling.rootSystem 𝔥).Base} {e f : 𝔤}
+    (t : IsSl2Triple ((twoWeylVector (IsKilling.rootSystem 𝔥).flip b.flip : 𝔥) : 𝔤) e f)
+    (hX : X ∣ D X) {x : 𝔤}
+    (hx : (Comodule.VectorOrbit.mk x : Comodule.VectorOrbit k H 𝔤) = Comodule.VectorOrbit.mk f)
+    {A : 𝔏}
+    (hA : mapValue (constantCoeffAlgHom k) A = tangentScalarExtensionEquiv ((1 : R) ⊗ₜ[k] x)) :
+    ∃ g : WithConv (H →ₐ[k] R⟦X⟧),
+      tangentScalarExtensionEquiv.symm (D.pointGauge g A) - 1 ⊗ₜ f ∈
+        (borelSubalgebra 𝔥 b).toSubmodule.baseChange R⟦X⟧ := by
+  obtain ⟨g, hg⟩ := t.exists_pointGauge_sub_mem_ker_ad_e_of_mk_eq_mk hX hx hA
+  refine ⟨g, Submodule.baseChange_mono _ (t.ker_ad_e_le_layer_zero.trans ?_) hg⟩
+  exact (ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra b).le
+
 end Field
 
 section IsAlgClosed
@@ -332,8 +395,9 @@ variable [IsAlgClosed k] [Algebra.FiniteType k H]
 
 /-- **Regular nilpotent leading coefficients.** Let the Lie algebra of `G` have nondegenerate
 Killing form over an algebraically closed field of characteristic zero, and let `(h, e, f)` be an
-`sl₂` triple with `f` regular. If the leading coefficient `x` of `A` is regular nilpotent, then some
-positive loop `g` carries `D + A` into `D + f + ker (ad e) ⊗ R⟦X⟧`. -/
+`sl₂` triple with `f` regular. If the leading coefficient of `A` is `1 ⊗ x` with `x` in the Lie
+algebra of `G` regular nilpotent, then some positive loop `g` carries `D + A` into
+`D + f + ker (ad e) ⊗ R⟦X⟧`. -/
 theorem _root_.IsSl2Triple.exists_pointGauge_sub_mem_ker_ad_e_of_isCentralizerRegular
     {h e f : 𝔤} (t : IsSl2Triple h e f) (hf : IsCentralizerRegular k f)
     (hX : X ∣ D X) {x : 𝔤} (hx : IsNilpotent (ad k 𝔤 x))
@@ -342,32 +406,17 @@ theorem _root_.IsSl2Triple.exists_pointGauge_sub_mem_ker_ad_e_of_isCentralizerRe
     ∃ g : WithConv (H →ₐ[k] R⟦X⟧),
       tangentScalarExtensionEquiv.symm (D.pointGauge g A) - 1 ⊗ₜ f ∈
         (ad k 𝔤 e).ker.baseChange R⟦X⟧ := by
-  let := adjointComodule (R := k) (H := H)
   -- `ad` is by definition the action of `𝔤` on itself.
   have hfn : IsNilpotent (ad k 𝔤 f) := t.isNilpotent_toEnd_f (M := 𝔤)
-  obtain ⟨g₀, hg₀⟩ := Comodule.VectorOrbit.mk_eq_mk_iff.1
-    (Comodule.VectorOrbit.mk_eq_mk_of_isCentralizerRegular (H := H) hx hfn hxr hf)
-  let c : WithConv (H →ₐ[k] R⟦X⟧) := AlgHom.mapValue (Algebra.ofId k R⟦X⟧) g₀
-  have hc : mapValue (constantCoeffAlgHom k) (D.pointGauge c A) =
-      tangentScalarExtensionEquiv ((1 : R) ⊗ₜ[k] f) := by
-    -- The loop `c` is constant, so it acts by the adjoint action.
-    have hcA : D.pointGauge c A = (0 : Derivation k R⟦X⟧ R⟦X⟧).pointGauge c A := by
-      rw [pointGauge_def, pointGauge_def, pointRightLogDeriv_mapValue_ofId,
-        pointRightLogDeriv_mapValue_ofId]
-    have hc₀ : AlgHom.mapValue (constantCoeffAlgHom k) c =
-        AlgHom.mapValue (Algebra.ofId k R) g₀ := by
-      rw [← MonoidHom.comp_apply, ← AlgHom.mapValue_comp, Subsingleton.elim (AlgHom.comp _ _)]
-    rw [hcA, mapValue_pointGauge 0 _ 0 fun _ ↦ by simp, zero_pointGauge, hA, hc₀,
-      adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv,
-      Comodule.endOfPoint_mapValue_algebraOfId_tmul, hg₀]
-  obtain ⟨g, -, hg⟩ := t.exists_mem_congruenceSubgroup_pointGauge_sub_mem_ker_ad_e hX hc
-  exact ⟨g * c, by rwa [D.pointGauge_mul]⟩
+  exact t.exists_pointGauge_sub_mem_ker_ad_e_of_mk_eq_mk hX
+    (Comodule.VectorOrbit.mk_eq_mk_of_isCentralizerRegular hx hfn hxr hf) hA
 
 /-- **Regular nilpotent leading coefficients and the Borel subalgebra.** Let the Lie algebra of `G`
 have nondegenerate Killing form over an algebraically closed field of characteristic zero, and let
 `(2ρ^∨, e, f)` be a principal `sl₂` triple for a Cartan subalgebra `𝔥` and a base `b`. If the
-leading coefficient `x` of `A` is regular nilpotent, then some positive loop `g` carries `D + A`
-into `D + f + 𝔟 ⊗ R⟦X⟧`, where `𝔟` is the Borel subalgebra of `b`. -/
+leading coefficient of `A` is `1 ⊗ x` with `x` in the Lie algebra of `G` regular nilpotent, then
+some positive loop `g` carries `D + A` into `D + f + 𝔟 ⊗ R⟦X⟧`, where `𝔟` is the Borel subalgebra
+of `b`. -/
 theorem _root_.IsSl2Triple.exists_pointGauge_sub_mem_borelSubalgebra_of_isCentralizerRegular
     {𝔥 : LieSubalgebra k 𝔤} [𝔥.IsCartanSubalgebra] {b : (IsKilling.rootSystem 𝔥).Base} {e f : 𝔤}
     (t : IsSl2Triple ((twoWeylVector (IsKilling.rootSystem 𝔥).flip b.flip : 𝔥) : 𝔤) e f)
@@ -377,10 +426,10 @@ theorem _root_.IsSl2Triple.exists_pointGauge_sub_mem_borelSubalgebra_of_isCentra
     ∃ g : WithConv (H →ₐ[k] R⟦X⟧),
       tangentScalarExtensionEquiv.symm (D.pointGauge g A) - 1 ⊗ₜ f ∈
         (borelSubalgebra 𝔥 b).toSubmodule.baseChange R⟦X⟧ := by
-  obtain ⟨g, hg⟩ := t.exists_pointGauge_sub_mem_ker_ad_e_of_isCentralizerRegular
-    t.isCentralizerRegular_f hX hx hxr hA
-  refine ⟨g, Submodule.baseChange_mono _ (t.ker_ad_e_le_layer_zero.trans ?_) hg⟩
-  exact (ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra b).le
+  -- `ad` is by definition the action of `𝔤` on itself.
+  have hfn : IsNilpotent (ad k 𝔤 f) := t.isNilpotent_toEnd_f (M := 𝔤)
+  exact t.exists_pointGauge_sub_mem_borelSubalgebra_of_mk_eq_mk hX
+    (Comodule.VectorOrbit.mk_eq_mk_of_isCentralizerRegular hx hfn hxr t.isCentralizerRegular_f) hA
 
 end IsAlgClosed
 
