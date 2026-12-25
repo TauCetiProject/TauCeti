@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Chamber
+public import TauCeti.LinearAlgebra.RootSystem.DualAction.BaseChange
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.Smooth
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 public import TauCeti.RepresentationTheory.Coinvariants.Restriction
@@ -52,6 +53,8 @@ datum, that is, the action for the quasi-split inner form.
 ## Main definitions
 
 * `RootPairing.hodgeSharp P μ`: the integral invariant `x ↦ x^♯`, a linear map.
+* `RootPairing.fundamentalGroupCoinvariantsRepresentation P μ I`: the action of `Γ` on the
+  coinvariants `(π₁)_I`, for a normal subgroup `I`.
 * `RootPairing.Base.hodgeDiamond b μ`: the rational invariant `x ↦ x^◇`.
 
 ## Main results
@@ -66,11 +69,15 @@ datum, that is, the action for the quasi-split inner form.
 * `RootPairing.Base.hodgeDiamond_mem_invariants`,
   `RootPairing.Base.hodgeDiamond_mem_dominantChamber`: the rational invariant is fixed by `Γ` and
   dominant.
+* `RootPairing.Base.baseChangeHom_autFlip_smul_hodgeDiamond_eq_self`: the same invariance for the
+  automorphisms of the extended dual root pairing.
 * `RootPairing.Base.baseChange_mkQ_hodgeDiamond`: `δ (x^◇)` is the average of `x^♯`, and
   `RootPairing.Base.isOfFinAddOrder_hodgeSharp_iff`: `x^♯` is torsion exactly when `δ (x^◇) = 0`.
 * `RootPairing.compMap_hodgeSharp_comp`,
   `RootPairing.Base.smoothAverage_hodgeDiamond_comp_subtype`: the behaviour of the two invariants
   under restriction of `Γ`.
+* `RootPairing.fundamentalGroupCoinvariantsRepresentation_hodgeSharp`: the integral invariant for a
+  normal subgroup `I` of `Γ`, with values in `(π₁)_I`, is equivariant for `Γ`.
 * `RootPairing.Base.hodgeDiamond_neg`: `(-x)^◇ = -w₀ (x^◇)`.
 
 ## References
@@ -161,6 +168,30 @@ theorem hodgeSharp_dominantRepresentative [Finite ι] [P.flip.IsReduced] (b : P.
   rw [← hw, hodgeSharp_weylGroup_smul]
 
 end Sharp
+
+/-! ### The action on the coinvariants of a normal subgroup -/
+
+section Normal
+
+variable [Group Γ] (P : RootPairing ι ℤ M N) (μ : Γ →* P.Aut) (I : Subgroup Γ) [I.Normal]
+
+/-- **The action of `Γ` on the coinvariants `(π₁)_I`** of the algebraic fundamental group under a
+normal subgroup `I`. For the inertia subgroup `I` of a Galois group, this includes the action of
+Frobenius. -/
+noncomputable abbrev fundamentalGroupCoinvariantsRepresentation :
+    Representation ℤ Γ (Coinvariants (P.fundamentalGroupRepresentation (μ.comp I.subtype))) :=
+  (P.fundamentalGroupRepresentation μ).toCoinvariantsOfEq I
+    (P.fundamentalGroupRepresentation_comp μ I.subtype)
+
+/-- The class `x_I` of a cocharacter `x` in `(π₁)_I` is equivariant in `x`. -/
+@[simp]
+theorem fundamentalGroupCoinvariantsRepresentation_hodgeSharp (γ : Γ) (x : N) :
+    P.fundamentalGroupCoinvariantsRepresentation μ I γ (P.hodgeSharp (μ.comp I.subtype) x) =
+      P.hodgeSharp (μ.comp I.subtype) (P.dualGaloisRepresentation μ γ x) := by
+  rw [hodgeSharp_apply, hodgeSharp_apply, ← fundamentalGroupRepresentation_mk]
+  exact toCoinvariantsOfEq_mk _ I _ γ _
+
+end Normal
 
 /-! ### The rational invariant `μ^◇` -/
 
@@ -253,6 +284,17 @@ theorem hodgeDiamond_mem_invariants (x : N) :
     b.hodgeDiamond μ x ∈ ((P.dualGaloisRepresentation μ).baseChange ℚ).invariants := by
   rw [hodgeDiamond]
   exact smoothAverage_apply_mem_invariants _ _ _
+
+/-- The rational Hodge invariant is fixed by the automorphism of `ℚ ⊗ N` attached to an element of
+`Γ`. This is `RootPairing.Base.hodgeDiamond_mem_invariants` for the action of the automorphism group
+of the extended dual root pairing. -/
+@[simp]
+theorem baseChangeHom_autFlip_smul_hodgeDiamond_eq_self [Module.Free ℤ M] [Module.Finite ℤ M]
+    (γ : Γ) (x : N) :
+    Equiv.baseChangeHom P.flip ℚ (Equiv.autFlip P (μ γ)) • b.hodgeDiamond μ x =
+      b.hodgeDiamond μ x := by
+  rw [← dualGaloisAction_apply, baseChangeHom_dualGaloisAction_smul]
+  exact (mem_invariants _ _).mp (b.hodgeDiamond_mem_invariants μ x) γ
 
 /-- If the dominant representative is fixed by `Γ`, it is the rational Hodge invariant. -/
 theorem hodgeDiamond_of_dominantRepresentative_mem_invariants {x : N}

@@ -55,6 +55,8 @@ defined through `Ext`, with an explicit map on inhomogeneous cochains.
   `TauCeti.Rep.standardResolution_π_f_zero_single`, and
   `TauCeti.Rep.barResolution_π_f_zero_single`: the augmentations of the standard and bar
   resolutions and their values on basis elements.
+* `TauCeti.Rep.barComplex.d_one_zero_single`: the boundary `d [h] = h • [] - []` in the bar
+  resolution.
 * `TauCeti.Rep.barComplex.resChainMap_f_zero_comp_π`: the chain map lies over the identity of `k`.
 * `MonoidHom.barComplex_isoStandardComplex_hom_naturality` and
   `MonoidHom.barComplex_isoStandardComplex_inv_naturality`: Mathlib's isomorphism between the bar
@@ -165,6 +167,15 @@ theorem barResolution_π_f_zero_single (x : Fin 0 → G) (g : G) (r : k) :
 namespace barComplex
 
 open _root_.Rep.barComplex
+
+/-- In the bar resolution `d [h] = h • [] - []`. -/
+theorem d_one_zero_single (h : G) :
+    ((barComplex k G).d 1 0).hom
+        (single (fun _ : Fin 1 ↦ h) (MonoidAlgebra.single 1 1) : (barComplex k G).X 1) =
+      ((barComplex k G).X 0).ρ h (single (default : Fin 0 → G) (MonoidAlgebra.single 1 1)) -
+        single (default : Fin 0 → G) (MonoidAlgebra.single 1 1) := by
+  rw [d_def, d_single]
+  simp [Subsingleton.elim _ (default : Fin 0 → G), sub_eq_add_neg]
 
 /-- The degree-`n` component of the map from the bar resolution of `H` to the restriction along
 `f : H →* G` of the bar resolution of `G`: it sends the basis element `(h₁, …, hₙ)` to

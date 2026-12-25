@@ -39,7 +39,7 @@ orthogonal complement of `u` carries a vector `v` with `q = v* K v ≠ 0`, the b
 norm at every finite place `v` of `E⁺`
 (`TauCeti.GlobalNumberFields.isFiniteLocalNorm_of_finiteAdeleNorm_apply_eq`), and local norms at
 `v` are values `a² - θ² b²` over `E⁺_v`
-(`TauCeti.Algebra.mem_range_normUnits_baseChange_iff_exists_sq_sub_mul_sq`). The
+(`TauCeti.mem_normGroup_baseChange_iff_exists_sq_sub_mul_sq`). The
 local-global principle for the norm form `⟨1, -θ²⟩` over `E⁺`
 (`QuadraticForm.represents_weightedSumSquares_one_neg_iff_locallyRepresentsScalar`) then makes `p`
 a norm `z₀ conj z₀` from `E`, and `z₀⁻¹ u` has value `1`.
@@ -178,7 +178,7 @@ private theorem exists_eq_sq_sub_mul_sq_adicCompletion {θ : E} (hθ : complexCo
     (congrArg (fun x : 𝔸ᶠ[E⁺] ↦ x v) hN)
   -- Local norms at `v` are the values of `x² - θ² y²` over `E⁺_v`; the value of
   -- `Units.map f (Units.mk0 p hp0)` is `f p` by definition.
-  exact (TauCeti.Algebra.mem_range_normUnits_baseChange_iff_exists_sq_sub_mul_sq
+  exact (TauCeti.mem_normGroup_baseChange_iff_exists_sq_sub_mul_sq
     (v.adicCompletion E⁺) hθ' (by rw [Algebra.algebraMap_ofSubsemiring_apply, hd]) _).1
     ((isFiniteLocalNorm_def v _).1 hloc)
 

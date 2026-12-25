@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Equiv
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.HopfAlgebra.Antipode
+import TauCeti.RingTheory.Finite.FiberPoints
 
 /-!
 # Functoriality in the coordinate Hopf algebra
@@ -28,6 +30,8 @@ For a commutative Hopf algebra `H`, this is the contravariant functoriality of
   convolution monoids.
 * `BialgHom.mapDomain_injective_of_surjective`: a surjective bialgebra morphism induces an
   injective map on points.
+* `BialgHom.finite_ker_mapDomain`: a finite homomorphism has finite kernel on points with values in
+  a domain.
 * `BialgHom.mapDomain_id` and `BialgHom.mapDomain_comp`: identity and composition laws.
 * `BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom`: the trivial morphism induces the trivial
   map on points.
@@ -235,6 +239,22 @@ lemma _root_.BialgHom.mapDomain_inv_apply (φ : H₁ →ₐc[R] H₂) (f : WithC
   exact algHom_inv_apply f (φ h)
 
 end Hopf
+
+section FiniteKernel
+
+variable {k K : Type*} [CommRing k] [CommRing H₁] [_root_.Bialgebra k H₁] [CommRing H₂]
+  [_root_.HopfAlgebra k H₂] [CommRing K] [IsDomain K] [Algebra k K] {φ : H₁ →ₐc[k] H₂}
+
+/-- A finite homomorphism from a commutative bialgebra to a commutative Hopf algebra induces a
+homomorphism with finite kernel on points with values in a domain. -/
+theorem _root_.BialgHom.finite_ker_mapDomain (hφ : φ.toAlgHom.Finite) :
+    Finite (mapDomain (A := K) φ).ker := by
+  refine Set.Finite.to_subtype (((hφ.finite_setOf_comp_eq
+    ((Algebra.ofId k K).comp (Bialgebra.counitAlgHom k H₁))).preimage
+      ofConv_injective.injOn).subset fun x hx ↦ ?_)
+  simpa [mapDomain_apply, AlgHom.convOne_def] using congrArg ofConv (MonoidHom.mem_ker.1 hx)
+
+end FiniteKernel
 
 section Antipode
 

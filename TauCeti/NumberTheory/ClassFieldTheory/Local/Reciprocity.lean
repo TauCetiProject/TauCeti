@@ -230,9 +230,8 @@ theorem comap_normUnits_normGroup :
   have := IsAbelianGalois.tower_bot K F E
   have := IsAbelianGalois.tower_top K F E
   -- `⊇` is the transitivity of the norm, and both sides have index `[E : F]`.
-  have hle : normGroup F E ≤ (normGroup K E).comap (Algebra.normUnits K) := fun x hx ↦ by
-    obtain ⟨y, rfl⟩ := mem_normGroup_iff_exists_normUnits.1 hx
-    exact mem_normGroup_iff_exists_normUnits.2 ⟨y, Units.ext (by simp [Algebra.norm_norm])⟩
+  have hle : normGroup F E ≤ (normGroup K E).comap (Algebra.normUnits K) :=
+    Subgroup.map_le_iff_le_comap.1 (map_normUnits_normGroup K).le
   have hrange : (Algebra.normUnits K : Fˣ →* Kˣ).range = normGroup K F :=
     Subgroup.ext fun _ ↦ mem_normGroup_iff_exists_normUnits.symm
   -- `[Fˣ : N_{F/K}⁻¹(N_{E/K}(Eˣ))] = [N_{F/K}(Fˣ) : N_{E/K}(Eˣ)] = [E : F]`.

@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Basic
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 
 /-!
 # Changing the base ring of a conjugacy class of cocharacters
@@ -21,6 +20,7 @@ class of an infinitesimal weight to the Hodge–Tate coefficient field.
 public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 namespace TauCeti.CocharacterClass
 
@@ -29,23 +29,6 @@ universe u
 variable {R : Type u} [CommRing R] {G : CommHopfAlgCat.{u} R}
 
 local notation "L" => CommHopfAlgCat.of R (LaurentPolynomial R)
-
-/-- On coordinate maps, the action on cocharacters is conjugation by the same point. -/
-theorem hom_smul (g : HopfAlgebra.points (R := R) (H := G) (CommAlgCat.of R R)) (μ : G ⟶ L) :
-    (g • μ).hom = μ.hom.conjCocharacter g := by
-  rw [CommHopfAlgCat.smul_hom_def, CommHopfAlgCat.hom_comp,
-    CommHopfAlgCat.innerConjugationIso_hom_hom]
-  ext z : 1
-  rw [BialgHom.comp_apply, BialgHom.conjCocharacter_apply]
-  exact congrArg μ.hom (DFunLike.congr_fun (HopfAlgebra.pointConjugationBialgEquiv_toAlgHom g) z)
-
-/-- Coordinate rings give the same conjugacy test on representatives. -/
-theorem ofHom_eq_ofHom_iff_exists_conjCocharacter {μ ν : G ⟶ L} :
-    ofHom μ = ofHom ν ↔ ∃ g : WithConv (G →ₐ[R] R), μ.hom.conjCocharacter g = ν.hom := by
-  rw [ofHom_eq_ofHom_iff]
-  refine exists_congr fun g ↦ ?_
-  rw [← hom_smul]
-  exact ⟨congrArg CommHopfAlgCat.Hom.hom, CommHopfAlgCat.hom_ext⟩
 
 variable (S : Type u) [CommRing S] [Algebra R S]
 
@@ -56,15 +39,50 @@ noncomputable def baseChange (C : CocharacterClass G) :
     ofHom (CommHopfAlgCat.ofHom (μ.hom.baseChangeCocharacter S))) (by
       intro μ ν h
       obtain ⟨g, rfl⟩ := MulAction.orbitRel_apply.mp h
-      rw [hom_smul, BialgHom.baseChangeCocharacter_conjCocharacter, eq_comm]
-      refine ofHom_eq_ofHom_iff_exists_conjCocharacter.mpr
-        ⟨AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue (Algebra.ofId R S) g), ?_⟩
-      rw [CommHopfAlgCat.hom_ofHom, CommHopfAlgCat.hom_ofHom]) C
+      have he := CommHopfAlgCat.baseChangeMap_smul (S := S) g (𝟙 G)
+      rw [CommHopfAlgCat.smul_hom_def, Category.comp_id,
+        ← CommHopfAlgCat.baseChangeFunctor_map (𝟙 G), CategoryTheory.Functor.map_id,
+        Category.comp_id] at he
+      dsimp only
+      rw [CommHopfAlgCat.smul_hom_def g ν, CommHopfAlgCat.hom_comp,
+        BialgHom.baseChangeCocharacter_comp,
+        ← CommHopfAlgCat.hom_baseChangeMap, he, CommHopfAlgCat.ofHom_comp,
+        CommHopfAlgCat.ofHom_hom, ofHom_innerConjugation]) C
 
+/-- The scalar extension of the class of `μ` is represented by the scalar extension of `μ`. -/
 @[simp]
 theorem baseChange_ofHom (μ : G ⟶ L) :
     baseChange S (ofHom μ) = ofHom (G := TauCeti.CommHopfAlgCat.baseChange (K := S) G)
       (CommHopfAlgCat.ofHom (μ.hom.baseChangeCocharacter S)) := by
   rw [ofHom_eq_mk, baseChange, Quotient.lift_mk]
+
+/-- Taking the image class under a group homomorphism commutes with scalar extension. -/
+theorem baseChange_map {H : CommHopfAlgCat.{u} R} (f : H ⟶ G) (C : CocharacterClass G) :
+    baseChange S (map f C) = map (CommHopfAlgCat.baseChangeMap (K := S) f) (baseChange S C) := by
+  refine induction_on C fun μ ↦ ?_
+  rw [map_ofHom, baseChange_ofHom, baseChange_ofHom, map_ofHom, CommHopfAlgCat.hom_comp,
+    BialgHom.baseChangeCocharacter_comp]
+  rfl
+
+/-- Extending a class through `S` agrees with extending it directly to `K` after identifying
+the two base changes of the group by the canonical isomorphism. -/
+@[simp]
+theorem map_baseChangeTowerIso_inv_baseChange (K : Type u) [CommRing K] [Algebra S K]
+    [Algebra R K] [IsScalarTower R S K] (C : CocharacterClass G) :
+    map (CommHopfAlgCat.baseChangeTowerIso (E := S) R K G).inv
+      (baseChange K (baseChange S C)) = baseChange K C := by
+  refine induction_on C fun μ ↦ ?_
+  rw [baseChange_ofHom, baseChange_ofHom, baseChange_ofHom, map_ofHom]
+  apply congrArg ofHom
+  apply CommHopfAlgCat.hom_ext
+  rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom, CommHopfAlgCat.hom_ofHom,
+    CommHopfAlgCat.hom_ofHom]
+  refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
+  change (μ.hom.baseChangeCocharacter S).baseChangeCocharacter K
+    ((CommHopfAlgCat.baseChangeTowerIso (E := S) R K G).inv.hom (1 ⊗ₜ[R] x)) =
+      μ.hom.baseChangeCocharacter K (1 ⊗ₜ[R] x)
+  rw [CommHopfAlgCat.baseChangeTowerIso_inv_apply]
+  ext n
+  simp [IsScalarTower.algebraMap_apply R S K]
 
 end TauCeti.CocharacterClass
