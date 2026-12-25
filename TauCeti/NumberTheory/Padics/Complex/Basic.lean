@@ -45,6 +45,8 @@ nilpotence of `ζ - 1` for `p`-th roots of unity, and packages the ring of integ
 * `PadicComplexInt.mem_iff_norm_le_one`: `𝓞_ℂ_[p]` is the closed unit ball of the norm.
 * `PadicComplexInt.integers_normedFieldValuation`: `𝓞_ℂ_[p]` is the ring of integers of `ℂ_[p]`
   for the norm-induced valuation `NormedField.valuation`.
+* `PadicComplexInt.isUnit_iff_norm_coe_eq_one`, `PadicComplexInt.dvd_iff_norm_coe_le`: units and
+  divisibility in `𝓞_ℂ_[p]` read off from the norm.
 * `PadicComplexInt.integerEquiv`: hence the identity ring isomorphism from `𝓞_ℂ_[p]` to the
   valuation ring `𝒪[ℂ_[p]]` of `NormedField.valuation`.
 * `PadicComplexInt.isAdicComplete_span_p`, `PadicComplexInt.instIsIntegrallyClosed`,
@@ -104,6 +106,21 @@ theorem _root_.PadicComplexInt.integers_normedFieldValuation :
   { hom_inj := Subtype.val_injective
     map_le_one x := (hmem x).1 x.property
     exists_of_le_one {x} hx := ⟨⟨x, (hmem x).2 hx⟩, rfl⟩ }
+
+variable {p} in
+/-- An element of `𝓞_ℂ_[p]` is a unit exactly when its norm is `1`. -/
+theorem _root_.PadicComplexInt.isUnit_iff_norm_coe_eq_one {x : 𝓞_ℂ_[p]} :
+    IsUnit x ↔ ‖(x : ℂ_[p])‖ = 1 := by
+  rw [(PadicComplexInt.integers_normedFieldValuation p).isUnit_iff_valuation_eq_one,
+    ValuationSubring.algebraMap_apply, NormedField.valuation_apply, ← NNReal.coe_eq_one,
+    coe_nnNorm]
+
+variable {p} in
+/-- In `𝓞_ℂ_[p]`, `x` divides `y` exactly when `‖y‖ ≤ ‖x‖`. -/
+theorem _root_.PadicComplexInt.dvd_iff_norm_coe_le {x y : 𝓞_ℂ_[p]} :
+    x ∣ y ↔ ‖(y : ℂ_[p])‖ ≤ ‖(x : ℂ_[p])‖ := by
+  rw [(PadicComplexInt.integers_normedFieldValuation p).dvd_iff_le, ← NNReal.coe_le_coe]
+  simp only [ValuationSubring.algebraMap_apply, NormedField.valuation_apply, coe_nnNorm]
 
 section NormValuation
 

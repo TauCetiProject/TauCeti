@@ -42,13 +42,15 @@ unit of a monoidal category commute.
   the pentagon (imported from `TauCeti.CategoryTheory.Monoidal.FSymbols.Pre`).
 * `TauCeti.FSymbols R N`: matrices `F^{abc}_d` with two-sided inverses `(F^{abc}_d)⁻¹`,
   satisfying the pentagon and triangle equations.
-* `TauCeti.RSymbols P`: for F-symbols `P`, matrices `R^{ab}_c` with two-sided inverses, satisfying
-  the two hexagon equations.
+* `TauCeti.PreRSymbols P`: for F-symbols `P`, matrices `R^{ab}_c` with two-sided inverses, before
+  imposing the hexagons, with the predicates `TauCeti.PreRSymbols.HexagonForwardAt` and
+  `TauCeti.PreRSymbols.HexagonReverseAt` stating the two hexagons at three fixed outer indices.
+* `TauCeti.RSymbols P`: pre-R-symbols satisfying the two hexagon equations.
 
 ## Main results
 
-* `TauCeti.FSymbols.ext` and `TauCeti.RSymbols.ext`: since a matrix has at most one two-sided
-  inverse, F-symbols are determined by `F`, and R-symbols by `R`.
+* `TauCeti.FSymbols.ext`, `TauCeti.PreRSymbols.ext` and `TauCeti.RSymbols.ext`: since a matrix has
+  at most one two-sided inverse, F-symbols are determined by `F`, and R-symbols by `R`.
 * `TauCeti.RSymbols.cast_eq_of_R_eq`: over equal F-symbols, equal R-matrices give equal
   R-symbols after transporting along the F-symbol equality.
 
@@ -112,10 +114,11 @@ theorem ext {P Q : FSymbols R N} (h : P.F = Q.F) : P = Q :=
 
 end FSymbols
 
-/-- **R-symbols** for F-symbols `P`: matrices `R^{ab}_c`, with rows `Fin N_{ab}^c` and columns
-`Fin N_{ba}^c`, and two-sided inverses, satisfying the two hexagon equations relating them to the
-F-matrices `F^{abc}_d` and their inverses. -/
-structure RSymbols {K : Type v} [CommSemiring K] {N : FusionRules ι} (P : FSymbols K N) where
+/-- **Pre-R-symbols** for F-symbols `P`: matrices `R^{ab}_c`, with rows `Fin N_{ab}^c` and columns
+`Fin N_{ba}^c`, and two-sided inverses, before imposing the hexagon equations. The inverse is part
+of the data because rows and columns are indexed by different types; it is determined by `R`
+(`TauCeti.PreRSymbols.ext`). -/
+structure PreRSymbols {K : Type v} [CommSemiring K] {N : FusionRules ι} (P : FSymbols K N) where
   /-- The R-matrix `R^{ab}_c`, in the same direction as the F-matrices. -/
   R : ∀ a b c : ι, Matrix (Fin (N.N a b c)) (Fin (N.N b a c)) K
   /-- The inverse of `R^{ab}_c`. -/
@@ -124,44 +127,99 @@ structure RSymbols {K : Type v} [CommSemiring K] {N : FusionRules ι} (P : FSymb
   R_mul_Rinv : ∀ a b c, R a b c * Rinv a b c = 1
   /-- `Rinv a b c` is a left inverse of `R a b c`. -/
   Rinv_mul_R : ∀ a b c, Rinv a b c * R a b c = 1
-  /-- The forward hexagon equation (Kitaev, eq. (207)), for `(e,i,j) : Left a b c d`,
-  `n : Fin N_{ca}^g` and `o : Fin N_{bg}^d`. -/
-  hexagon_forward : ∀ (a b c d e g : ι) (i : Fin (N.N a b e)) (j : Fin (N.N e c d))
+
+namespace PreRSymbols
+
+variable {K : Type v} [CommSemiring K] {N : FusionRules ι} {P : FSymbols K N}
+
+/-- The forward hexagon equation (Kitaev, eq. (207)) at three fixed outer indices, for all totals
+`d`, all `(e,i,j) : Left a b c d`, and all `n : Fin N_{ca}^g` and `o : Fin N_{bg}^d`. It is the
+hexagon that braids `a` past `b ⊗ c`. -/
+def HexagonForwardAt (X : PreRSymbols P) (a b c : ι) : Prop :=
+  ∀ (d e g : ι) (i : Fin (N.N a b e)) (j : Fin (N.N e c d))
     (n : Fin (N.N c a g)) (o : Fin (N.N b g d)),
     ∑ f : ι, ∑ k : Fin (N.N b c f), ∑ l : Fin (N.N a f d), ∑ m : Fin (N.N f a d),
-        P.F a b c d ⟨e, i, j⟩ ⟨f, k, l⟩ * R a f d l m * P.F b c a d ⟨f, k, m⟩ ⟨g, n, o⟩ =
+        P.F a b c d ⟨e, i, j⟩ ⟨f, k, l⟩ * X.R a f d l m * P.F b c a d ⟨f, k, m⟩ ⟨g, n, o⟩ =
       ∑ p : Fin (N.N b a e), ∑ q : Fin (N.N a c g),
-        R a b e i p * P.F b a c d ⟨e, p, j⟩ ⟨g, q, o⟩ * R a c g q n
-  /-- The reverse hexagon equation (Kitaev, Fig. 20), for `(f,k,l) : Right a b c d`,
-  `n : Fin N_{ca}^g` and `o : Fin N_{gb}^d`. -/
-  hexagon_reverse : ∀ (a b c d f g : ι) (k : Fin (N.N b c f)) (l : Fin (N.N a f d))
+        X.R a b e i p * P.F b a c d ⟨e, p, j⟩ ⟨g, q, o⟩ * X.R a c g q n
+
+/-- The reverse hexagon equation (Kitaev, Fig. 20) at three fixed outer indices, for all totals
+`d`, all `(f,k,l) : Right a b c d`, and all `n : Fin N_{ca}^g` and `o : Fin N_{gb}^d`. It is the
+hexagon that braids `a ⊗ b` past `c`. -/
+def HexagonReverseAt (X : PreRSymbols P) (a b c : ι) : Prop :=
+  ∀ (d f g : ι) (k : Fin (N.N b c f)) (l : Fin (N.N a f d))
     (n : Fin (N.N c a g)) (o : Fin (N.N g b d)),
     ∑ e : ι, ∑ i : Fin (N.N a b e), ∑ j : Fin (N.N e c d), ∑ m : Fin (N.N c e d),
-        P.Finv a b c d ⟨f, k, l⟩ ⟨e, i, j⟩ * R e c d j m * P.Finv c a b d ⟨e, i, m⟩ ⟨g, n, o⟩ =
+        P.Finv a b c d ⟨f, k, l⟩ ⟨e, i, j⟩ * X.R e c d j m * P.Finv c a b d ⟨e, i, m⟩ ⟨g, n, o⟩ =
       ∑ p : Fin (N.N c b f), ∑ q : Fin (N.N a c g),
-        R b c f k p * P.Finv a c b d ⟨f, p, l⟩ ⟨g, q, o⟩ * R a c g q n
+        X.R b c f k p * P.Finv a c b d ⟨f, p, l⟩ ⟨g, q, o⟩ * X.R a c g q n
+
+/-- The entrywise equation characterizing the forward hexagon at fixed outer indices. -/
+theorem hexagonForwardAt_iff (X : PreRSymbols P) (a b c : ι) :
+    X.HexagonForwardAt a b c ↔
+      ∀ (d e g : ι) (i : Fin (N.N a b e)) (j : Fin (N.N e c d))
+        (n : Fin (N.N c a g)) (o : Fin (N.N b g d)),
+        ∑ f : ι, ∑ k : Fin (N.N b c f), ∑ l : Fin (N.N a f d), ∑ m : Fin (N.N f a d),
+            P.F a b c d ⟨e, i, j⟩ ⟨f, k, l⟩ * X.R a f d l m * P.F b c a d ⟨f, k, m⟩ ⟨g, n, o⟩ =
+          ∑ p : Fin (N.N b a e), ∑ q : Fin (N.N a c g),
+            X.R a b e i p * P.F b a c d ⟨e, p, j⟩ ⟨g, q, o⟩ * X.R a c g q n := Iff.rfl
+
+/-- The entrywise equation characterizing the reverse hexagon at fixed outer indices. -/
+theorem hexagonReverseAt_iff (X : PreRSymbols P) (a b c : ι) :
+    X.HexagonReverseAt a b c ↔
+      ∀ (d f g : ι) (k : Fin (N.N b c f)) (l : Fin (N.N a f d))
+        (n : Fin (N.N c a g)) (o : Fin (N.N g b d)),
+        ∑ e : ι, ∑ i : Fin (N.N a b e), ∑ j : Fin (N.N e c d), ∑ m : Fin (N.N c e d),
+            P.Finv a b c d ⟨f, k, l⟩ ⟨e, i, j⟩ * X.R e c d j m *
+              P.Finv c a b d ⟨e, i, m⟩ ⟨g, n, o⟩ =
+          ∑ p : Fin (N.N c b f), ∑ q : Fin (N.N a c g),
+            X.R b c f k p * P.Finv a c b d ⟨f, p, l⟩ ⟨g, q, o⟩ * X.R a c g q n := Iff.rfl
+
+/-- The inverse R-matrix is the only left inverse of the R-matrix. -/
+theorem Rinv_eq_of_mul_eq_one (X : PreRSymbols P) {a b c : ι}
+    {M : Matrix (Fin (N.N b a c)) (Fin (N.N a b c)) K} (h : M * X.R a b c = 1) :
+    X.Rinv a b c = M := by
+  rw [← Matrix.one_mul (X.Rinv a b c), ← h, Matrix.mul_assoc, X.R_mul_Rinv, Matrix.mul_one]
+
+/-- Pre-R-symbols are determined by their R-matrices. -/
+@[ext]
+theorem ext {X Y : PreRSymbols P} (h : X.R = Y.R) : X = Y := by
+  have hinv : Y.Rinv = X.Rinv := by
+    funext a b c
+    exact Y.Rinv_eq_of_mul_eq_one (by rw [← h, X.Rinv_mul_R])
+  cases X
+  cases Y
+  cases h
+  cases hinv
+  rfl
+
+end PreRSymbols
+
+/-- **R-symbols** for F-symbols `P`: matrices `R^{ab}_c`, with rows `Fin N_{ab}^c` and columns
+`Fin N_{ba}^c`, and two-sided inverses, satisfying the two hexagon equations relating them to the
+F-matrices `F^{abc}_d` and their inverses. -/
+structure RSymbols {K : Type v} [CommSemiring K] {N : FusionRules ι} (P : FSymbols K N)
+    extends PreRSymbols P where
+  /-- The forward hexagon equation (Kitaev, eq. (207)) at every three outer indices. -/
+  hexagon_forward : ∀ a b c, toPreRSymbols.HexagonForwardAt a b c
+  /-- The reverse hexagon equation (Kitaev, Fig. 20) at every three outer indices. -/
+  hexagon_reverse : ∀ a b c, toPreRSymbols.HexagonReverseAt a b c
 
 namespace RSymbols
 
 variable {K : Type v} [CommSemiring K] {N : FusionRules ι} {P : FSymbols K N}
 
-/-- The inverse R-matrix is the only left inverse of the R-matrix. -/
-theorem Rinv_eq_of_mul_eq_one (Q : RSymbols P) {a b c : ι}
-    {M : Matrix (Fin (N.N b a c)) (Fin (N.N a b c)) K} (h : M * Q.R a b c = 1) :
-    Q.Rinv a b c = M := by
-  rw [← Matrix.one_mul (Q.Rinv a b c), ← h, Matrix.mul_assoc, Q.R_mul_Rinv, Matrix.mul_one]
+/-- Forgetting the hexagon equations is injective. -/
+theorem toPreRSymbols_injective :
+    Function.Injective (toPreRSymbols : RSymbols P → PreRSymbols P) := by
+  rintro ⟨X, hX, hX'⟩ ⟨Y, hY, hY'⟩ h
+  cases h
+  rfl
 
 /-- R-symbols are determined by their R-matrices. -/
 @[ext]
-theorem ext {Q Q' : RSymbols P} (h : Q.R = Q'.R) : Q = Q' := by
-  have hinv : Q'.Rinv = Q.Rinv := by
-    funext a b c
-    exact Q'.Rinv_eq_of_mul_eq_one (by rw [← h, Q.Rinv_mul_R])
-  cases Q
-  cases Q'
-  cases h
-  cases hinv
-  rfl
+theorem ext {Q Q' : RSymbols P} (h : Q.R = Q'.R) : Q = Q' :=
+  toPreRSymbols_injective (PreRSymbols.ext h)
 
 /-- Over equal F-symbols, equality of the `R` matrices implies equality after transport. -/
 theorem cast_eq_of_R_eq (Q : RSymbols P) {P' : FSymbols K N} {Q' : RSymbols P'}

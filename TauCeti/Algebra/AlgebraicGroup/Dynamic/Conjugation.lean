@@ -70,7 +70,8 @@ over a commutative base ring.
   `BialgHom.stabilizer_leviDefiningHopfIdeal_inf_parabolic`: the normalizer of `Z(λ)` in
   `P(λ)` is `Z(λ)`, on rational points.
 * `BialgHom.exists_subset_levi_conjCocharacter_iff`: a set of rational points of `P(λ)` lies in some
-  `Z(pλp⁻¹)` exactly when the limit map agrees on it with conjugation by a point of `P(λ)`.
+  `Z(pλp⁻¹)` exactly when the limit map agrees on it with conjugation by a point of `P(λ)`. By
+  `BialgHom.exists_subset_levi_conjCocharacter_tfae`, a point of `U(λ)` is enough.
 * `BialgHom.injOn_conjugate_leviDefiningHopfIdeal`: rational points of `U(λ)` act freely by
   conjugation on the Levi factors of `P(λ)` conjugate to `Z(λ)`.
 
@@ -382,27 +383,41 @@ theorem mem_levi_conjCocharacter_iff_inv_mul_mul_mem {l : H →ₐc[R] LaurentPo
     x ∈ levi R (l.conjCocharacter g) ↔ g⁻¹ * x * g ∈ levi R l := by
   rw [mem_levi_conjCocharacter_iff, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply]
 
-/-- A set of rational points of `P(λ)` lies in a Levi subgroup `Z(pλp⁻¹)`, for a rational point `p`
-of `P(λ)`, exactly when the limit map of `P(λ)` agrees on it with conjugation by a rational point of
+/-- For a set `S` of rational points of `P(λ)`, the following are equivalent: `S` lies in a Levi
+subgroup `Z(pλp⁻¹)`, for a rational point `p` of `P(λ)`; the limit map of `P(λ)` agrees on `S` with
+conjugation by a rational point of `U(λ)`; it agrees on `S` with conjugation by a rational point of
 `P(λ)`. -/
-theorem exists_subset_levi_conjCocharacter_iff {l : H →ₐc[R] LaurentPolynomial R}
+theorem exists_subset_levi_conjCocharacter_tfae {l : H →ₐc[R] LaurentPolynomial R}
     {S : Set (WithConv (H →ₐ[R] R))} (hS : S ⊆ parabolic R l) :
-    (∃ p ∈ parabolic R l, S ⊆ levi R (l.conjCocharacter p)) ↔
-      ∃ q ∈ parabolic R l, ∀ x (hx : x ∈ S), limit R l ⟨x, hS hx⟩ = q * x * q⁻¹ := by
-  constructor
-  · rintro ⟨p, hp, hle⟩
-    refine ⟨limit R l ⟨p, hp⟩ * p⁻¹,
-      mul_mem (levi_le_parabolic (limit_mem_levi _)) (inv_mem hp), fun x hx ↦ ?_⟩
+    [∃ p ∈ parabolic R l, S ⊆ levi R (l.conjCocharacter p),
+      ∃ u ∈ unipotent R l, ∀ x (hx : x ∈ S), limit R l ⟨x, hS hx⟩ = u * x * u⁻¹,
+      ∃ q ∈ parabolic R l, ∀ x (hx : x ∈ S), limit R l ⟨x, hS hx⟩ = q * x * q⁻¹].TFAE := by
+  tfae_have 1 → 2 := by
+    rintro ⟨p, hp, hle⟩
+    refine ⟨limit R l ⟨p, hp⟩ * p⁻¹, by simpa using inv_mem (mul_limit_inv_mem_unipotent hp),
+      fun x hx ↦ ?_⟩
     have hy := mem_levi_conjCocharacter_iff_inv_mul_mul_mem.mp (hle hx)
     have hxy : (⟨x, hS hx⟩ : parabolic R l) =
         ⟨p, hp⟩ * ⟨p⁻¹ * x * p, levi_le_parabolic hy⟩ * ⟨p, hp⟩⁻¹ :=
       Subtype.ext (by simp [mul_assoc])
     rw [hxy, map_mul, map_mul, map_inv, limit_of_mem_levi hy]
     group
-  · rintro ⟨q, hq, h⟩
+  tfae_have 2 → 3 := fun ⟨u, hu, h⟩ ↦ ⟨u, unipotent_le_parabolic hu, h⟩
+  tfae_have 3 → 1 := by
+    rintro ⟨q, hq, h⟩
     refine ⟨q⁻¹, inv_mem hq, fun x hx ↦ ?_⟩
     rw [SetLike.mem_coe, mem_levi_conjCocharacter_iff_inv_mul_mul_mem, inv_inv, ← h x hx]
     exact limit_mem_levi _
+  tfae_finish
+
+/-- A set of rational points of `P(λ)` lies in a Levi subgroup `Z(pλp⁻¹)`, for a rational point `p`
+of `P(λ)`, exactly when the limit map of `P(λ)` agrees on it with conjugation by a rational point of
+`P(λ)`. -/
+theorem exists_subset_levi_conjCocharacter_iff {l : H →ₐc[R] LaurentPolynomial R}
+    {S : Set (WithConv (H →ₐ[R] R))} (hS : S ⊆ parabolic R l) :
+    (∃ p ∈ parabolic R l, S ⊆ levi R (l.conjCocharacter p)) ↔
+      ∃ q ∈ parabolic R l, ∀ x (hx : x ∈ S), limit R l ⟨x, hS hx⟩ = q * x * q⁻¹ :=
+  (exists_subset_levi_conjCocharacter_tfae hS).out 1 3
 
 end Points
 

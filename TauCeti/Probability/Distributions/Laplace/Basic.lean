@@ -709,6 +709,16 @@ theorem charFun_laplaceMeasure (hb : 0 < b) (μ t : ℝ) :
   push_cast
   ring_nf
 
+-- The centered Laplace law at scale 1/c gives the values 1 at zero and 1/2 at c.
+example {c : ℝ} (hc : 0 < c) :
+    charFun (laplaceMeasure 0 c⁻¹) 0 = 1 := by
+  simp [charFun_laplaceMeasure (inv_pos.mpr hc)]
+
+example {c : ℝ} (hc : 0 < c) :
+    charFun (laplaceMeasure 0 c⁻¹) c = 1 / 2 := by
+  rw [charFun_laplaceMeasure (inv_pos.mpr hc)]
+  simp [hc.ne', one_add_one_eq_two]
+
 /-! ### Measurability in the parameters -/
 
 /-- The Laplace density is measurable jointly in its location, its scale and the point. -/

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.Algebra.Ring.Units
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
@@ -272,7 +273,7 @@ theorem transpose_mul_mul_eq_smul_of_mul_mul_transpose_eq_smul [DecidableEq n]
     Mᵀ * J * M = (r : R) • J := by
   have hinv : J⁻¹ = -J := Matrix.inv_eq_right_inv (by rw [Matrix.mul_neg, hJ, neg_neg])
   have hdet : IsUnit J.det :=
-    (Matrix.isUnit_iff_isUnit_det J).mp (.of_mul_eq_one (-J) (by rw [Matrix.mul_neg, hJ, neg_neg]))
+    (Matrix.isUnit_iff_isUnit_det J).mp (TauCeti.isUnit_of_mul_self_eq_neg_one hJ)
   have h' := (mul_mul_transpose_eq_smul_iff hdet M r).mp h
   rwa [hinv, Matrix.mul_neg, Matrix.neg_mul, smul_neg, neg_inj] at h'
 

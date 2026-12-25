@@ -25,13 +25,13 @@ such as `TauCeti.drinfeldIso`.
 The per-object dual instances use the caller's dual of the underlying object `X.as`, so they
 need a dual only on the corresponding side, not rigidity of the whole source category.
 
-The right-dual comparison of the quotient functor is the identity.
+The left- and right-dual comparisons of the quotient functor are the identity.
 The right-dual tensor comparison descends whenever the two objects and their tensor product
 have chosen right duals. For a right rigid source, the unit dual identification descends, as do
 the tensor and unit comparisons of the double-right-dual functor (`μ`, `δ`, `ε`, `η`). These
 equations supply the comparison data for descent of pivotal structures. The bidual
 comparison of the quotient functor is the identity, and factoring a strong monoidal functor
-through the quotient retains its dual and bidual comparisons.
+through the quotient retains its left-dual, right-dual and bidual comparisons.
 
 In particular, this gives the rigid structure used in semisimplification of diagram categories
 by tensor ideals. For the Temperley–Lieb setting, see F. M. Goodman and H. Wenzl, *Ideals in the
@@ -202,6 +202,27 @@ theorem rightAdjointMate_map {X Y : C} [HasRightDual X] [HasRightDual Y] (f : X 
   -- The descended dual and whiskering are definitionally the source images, allowing `map`
   -- to identify the entire characteristic composite without transporting its evaluation.
   exact congrArg (functor r).map (rightAdjointMate_comp_evaluation f).symm
+
+/-- The left-dual comparison for the quotient functor is the identity: its chosen left duals
+are exactly the images of the source left duals. -/
+theorem functor_mapLeftDualIso (X : C) [HasLeftDual X] :
+    (functor r).mapLeftDualIso X = Iso.refl _ := by
+  apply Iso.ext
+  apply ExactPairing.leftDualHom_ext (Y := (functor r).obj X)
+  simpa [evaluation_leftDual_obj] using
+    Functor.whiskerLeft_mapLeftDualIso_hom_evaluation (F := functor r) X
+
+/-- The forward left-dual comparison is the identity on the image of the source left dual. -/
+@[simp]
+theorem functor_mapLeftDualIso_hom (X : C) [HasLeftDual X] :
+    ((functor r).mapLeftDualIso X).hom = 𝟙 ((functor r).obj (ᘁX)) := by
+  rw [functor_mapLeftDualIso, Iso.refl_hom]
+
+/-- The inverse left-dual comparison is the identity on the descended left dual. -/
+@[simp]
+theorem functor_mapLeftDualIso_inv (X : C) [HasLeftDual X] :
+    ((functor r).mapLeftDualIso X).inv = 𝟙 (ᘁ((functor r).obj X)) :=
+  congrArg Iso.inv (functor_mapLeftDualIso (r := r) X)
 
 /-- The dual comparison for the quotient functor is the identity: its chosen duals are
 exactly the images of the source duals. -/
@@ -389,6 +410,29 @@ theorem lift_mapRightDualIso_obj (X : C) [HasRightDual X]
     (lift r F H).mapRightDualIso ((functor r).obj X) = F.mapRightDualIso X (_hFX := hFX) := by
   let : HasRightDual ((lift r F H).obj (Quotient.mk X : Quotient r)) := hFX
   exact lift_mapRightDualIso F H (Quotient.mk X)
+
+/-- The left-dual comparison of a factored functor is its original comparison. -/
+@[simp]
+theorem lift_mapLeftDualIso (X : Quotient r) [HasLeftDual X.as]
+    [hFX : HasLeftDual ((lift r F H).obj X)] :
+    (lift r F H).mapLeftDualIso X = F.mapLeftDualIso X.as (_hFY := hFX) := by
+  -- As for right duals, keep the same target dual at both presentations of the lift's object.
+  let : HasLeftDual (F.obj X.as) := hFX
+  apply Iso.ext
+  apply ExactPairing.leftDualHom_ext (Y := (lift r F H).obj X)
+  have h := Functor.whiskerLeft_mapLeftDualIso_hom_evaluation (F := lift r F H) X
+  simp only [evaluation_leftDual, lift_η] at h
+  -- The lift's tensorator at X.as, ᘁX.as is definitionally μ F X.as ᘁX.as;
+  -- its map on a class (functor r).map f is definitionally F.map f.
+  exact h.trans (Functor.whiskerLeft_mapLeftDualIso_hom_evaluation (F := F) X.as).symm
+
+/-- On an image object, the factored functor retains the source left-dual comparison. -/
+@[simp↓]
+theorem lift_mapLeftDualIso_obj (X : C) [HasLeftDual X]
+    [hFX : HasLeftDual ((lift r F H).obj ((functor r).obj X))] :
+    (lift r F H).mapLeftDualIso ((functor r).obj X) = F.mapLeftDualIso X (_hFY := hFX) := by
+  let : HasLeftDual ((lift r F H).obj (Quotient.mk X : Quotient r)) := hFX
+  exact lift_mapLeftDualIso F H (Quotient.mk X)
 
 variable [RightRigidCategory C] [RightRigidCategory D]
 

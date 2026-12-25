@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Edge
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.OfEdge
 
 /-!
 # CoCartesian edges and coCartesian fibrations
@@ -354,12 +355,11 @@ noncomputable def ofIsIso (p : X ⟶ S) [IsIso p] {s t : S _⦋0⦌} (e : Edge s
   ι₀_homotopy := by
     rw [← cancel_mono p]
     simp only [Category.assoc, IsIso.inv_hom_id, Category.comp_id]
-    rw [ι₀_snd_assoc, const_comp, Edge.yonedaEquiv_symm_edge_app_zero, fiber.ι_comp]
+    rw [e.ι₀_snd_yonedaEquiv_symm_edge, fiber.ι_comp]
   ι₁_homotopy := by
     rw [← cancel_mono p]
     simp only [Category.assoc, IsIso.inv_hom_id, Category.comp_id]
-    rw [ι₁_snd_assoc, const_comp, Edge.yonedaEquiv_symm_edge_app_one, fiber.ι_comp,
-      comp_const]
+    rw [e.ι₁_snd_yonedaEquiv_symm_edge, fiber.ι_comp, comp_const]
   homotopy_comp := by simp
   isCoCartesian _ := Edge.isCoCartesian_of_isIso _ _
 

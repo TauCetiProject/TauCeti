@@ -117,7 +117,7 @@ theorem AnalyticAt.exists_eventuallyEq_prod_sub_pow_smul [CompleteSpace F]
   have hc' (s : ℝ≥0) (hsr : s < r) :
       Summable fun α : ι → ℕ ↦
         ‖TauCeti.mvTaylorCoeff f x α‖ * (s : ℝ) ^ (∑ j, α j) :=
-    TauCeti.summable_mul_pow_of_le (fun _ ↦ norm_nonneg _) hsr.le hc
+    TauCeti.summable_mul_pow_of_le hsr.le hc
   have hsum' (y : ι → 𝕜) (hy : y ∈ Metric.eball 0 (r : ℝ≥0∞)) :=
     hsum y (by simpa only [Metric.eball_coe, mem_ball_zero_iff] using hy)
   obtain ⟨g, hg, hfg⟩ := TauCeti.exists_analyticOnNhd_eq_prod_pow_smul

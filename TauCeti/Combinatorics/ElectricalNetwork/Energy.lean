@@ -48,7 +48,9 @@ monotonicity in the conductances follows.
 * `TauCeti.ElectricalNetwork.posDef_groundedLaplacian_iff`: the grounded Laplacian is positive
   definite exactly when the network is connected.
 * `TauCeti.ElectricalNetwork.dirichletEnergy_eq_zero_iff`: a potential has zero energy exactly
-  when it is constant along every edge.
+  when it is constant along every edge, and
+  `TauCeti.ElectricalNetwork.apply_eq_of_dirichletEnergy_eq_zero`: it is then constant on every
+  connected component.
 * `TauCeti.ElectricalNetwork.dirichletEnergy_le_of_cond_le`: the energy of a potential does not
   decrease when the conductances increase.
 * `TauCeti.ElectricalNetwork.reachable_of_forall_dirichletEnergy_eq_zero`: if the potentials of
@@ -143,15 +145,21 @@ theorem dirichletEnergy_eq_zero_iff :
   · exact .inl hc.symm
   · exact .inr (h x y (N.graph_adj.2 ⟨hxy, hc⟩))
 
-/-- On a preconnected network, a potential has zero energy exactly when it is constant. -/
-theorem dirichletEnergy_eq_zero_iff_of_preconnected (hN : N.graph.Preconnected) :
-    N.dirichletEnergy f = 0 ↔ ∀ x y, f x = f y := by
-  rw [dirichletEnergy_eq_zero_iff]
-  refine ⟨fun h x y => ?_, fun h x y _ => h x y⟩
-  obtain ⟨p⟩ := hN x y
+variable {N} in
+/-- A potential of zero energy takes the same value at any two vertices joined by a walk in the
+graph of the network. -/
+theorem apply_eq_of_dirichletEnergy_eq_zero (hf : N.dirichletEnergy f = 0) {x y : V}
+    (hxy : N.graph.Reachable x y) : f x = f y := by
+  obtain ⟨p⟩ := hxy
   induction p with
   | nil => rfl
-  | cons hxy _ ih => exact (h _ _ hxy).trans ih
+  | cons hadj _ ih => exact (N.dirichletEnergy_eq_zero_iff.1 hf _ _ hadj).trans ih
+
+/-- On a preconnected network, a potential has zero energy exactly when it is constant. -/
+theorem dirichletEnergy_eq_zero_iff_of_preconnected (hN : N.graph.Preconnected) :
+    N.dirichletEnergy f = 0 ↔ ∀ x y, f x = f y :=
+  ⟨fun h x y => apply_eq_of_dirichletEnergy_eq_zero h (hN x y),
+    fun h => N.dirichletEnergy_eq_zero_iff.2 fun x y _ => h x y⟩
 
 /-- If every potential of zero energy in `N` has zero energy in `N'`, then two vertices joined by
 a walk in the graph of `N'` are joined by a walk in the graph of `N`. -/
