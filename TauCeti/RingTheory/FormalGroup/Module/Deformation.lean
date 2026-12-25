@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.RingTheory.FormalGroup.Deformation.Marked
 public import TauCeti.RingTheory.FormalGroup.Module.Law
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 
 /-!
 # Marked deformations of formal modules
@@ -113,8 +114,9 @@ def ofHom (L : FormalModuleLaw O A)
     (e : FormalModule.Hom (L.map π).formalModule L₀.formalModule)
     (he : IsUnit (PowerSeries.coeff 1 e.toPowerSeries)) : MarkedFormalModuleLift π L₀ where
   law := L
-  marking := ⟨e.toPowerSeries, e.zero_constantCoeff, he⟩
-  smul_map_eq := FormalModuleLaw.smul_eq_iff_exists_hom.mpr ⟨e, rfl⟩
+  marking := (e.toFormalGroupHom.toIso he).toFormalCoordinate
+  smul_map_eq := FormalModuleLaw.smul_eq_iff_exists_hom.mpr
+    ⟨e, by rw [FormalGroupIso.toFormalCoordinate_toPowerSeries, FormalGroupHom.toIso_toHom]⟩
 
 @[simp]
 theorem law_ofHom (L : FormalModuleLaw O A)
@@ -125,7 +127,23 @@ theorem law_ofHom (L : FormalModuleLaw O A)
 theorem marking_ofHom_toPowerSeries (L : FormalModuleLaw O A)
     (e : FormalModule.Hom (L.map π).formalModule L₀.formalModule)
     (he : IsUnit (PowerSeries.coeff 1 e.toPowerSeries)) :
-    (ofHom L e he).marking.toPowerSeries = e.toPowerSeries := (rfl)
+    (ofHom L e he).marking.toPowerSeries = e.toPowerSeries := by
+  simp [ofHom]
+
+/-- The marking of the lift built from `e` is `e`. -/
+@[simp]
+theorem markingHom_ofHom (L : FormalModuleLaw O A)
+    (e : FormalModule.Hom (L.map π).formalModule L₀.formalModule)
+    (he : IsUnit (PowerSeries.coeff 1 e.toPowerSeries)) :
+    (ofHom L e he).markingHom = (law_ofHom L e he).symm ▸ e := by
+  apply FormalModule.Hom.ext
+  exact (markingHom_toPowerSeries _).trans (marking_ofHom_toPowerSeries L e he)
+
+/-- A marked lift is recovered from its law and its marking as a homomorphism. -/
+@[simp]
+theorem ofHom_markingHom (L : MarkedFormalModuleLift π L₀) :
+    ofHom L.law L.markingHom (by simpa using L.marking.isUnit_coeff_one) = L :=
+  MarkedFormalModuleLift.ext (law_ofHom _ _ _) (FormalCoordinate.ext (by simp))
 
 /-! ### Changes of coordinate -/
 
@@ -289,7 +307,7 @@ theorem mk_eq_mk_iff (L L' : MarkedFormalModuleLift π L₀) :
     (⟦L⟧ : MarkedFormalModuleDeformation π L₀) = ⟦L'⟧ ↔
       ∃ φ : FormalCoordinate A, φ • L.law = L'.law ∧
         L'.marking * FormalCoordinate.map (π : A →+* k) φ = L.marking := by
-  rw [eq_comm, Quotient.eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
+  rw [TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
   constructor
   · rintro ⟨φ, hφ⟩
     refine ⟨φ, congrArg MarkedFormalModuleLift.law hφ, ?_⟩
@@ -312,45 +330,46 @@ theorem mk_eq_mk_iff_exists_hom (L L' : MarkedFormalModuleLift π L₀) :
 /-- Base change of marked deformations along `f : A →ₐ[O] B` compatible with the maps to `k`. -/
 def map (f : A →ₐ[O] B) (hf : ρ.comp f = π) :
     MarkedFormalModuleDeformation π L₀ → MarkedFormalModuleDeformation ρ L₀ :=
-  Quotient.map (fun L ↦ L.map f hf) fun L L' h ↦ by
-    obtain ⟨φ, rfl⟩ := MulAction.mem_orbit_iff.mp h
-    exact MulAction.mem_orbit_iff.mpr ⟨_, (MarkedFormalModuleLift.map_smul φ L' f hf).symm⟩
+  MulActionHom.orbitRelQuotientMap (σ := FormalCoordinate.map (f : A →+* B))
+    ⟨fun L ↦ L.map f hf, fun φ L ↦ L.map_smul φ f hf⟩
 
 @[simp]
 theorem map_mk (f : A →ₐ[O] B) (hf : ρ.comp f = π) (L : MarkedFormalModuleLift π L₀) :
-    map f hf ⟦L⟧ = ⟦L.map f hf⟧ := (rfl)
+    map f hf ⟦L⟧ = ⟦L.map f hf⟧ :=
+  MulActionHom.orbitRelQuotientMap_mk _ L
 
 @[simp]
 theorem map_id (h : π.comp (AlgHom.id O A) = π) (x : MarkedFormalModuleDeformation π L₀) :
     map (AlgHom.id O A) h x = x :=
-  Quotient.inductionOn x fun L ↦ congrArg Quotient.mk'' (L.map_id h)
+  Quotient.inductionOn x fun L ↦ by rw [map_mk, L.map_id h]
 
 @[simp]
 theorem map_comp (f : A →ₐ[O] B) (hf : ρ.comp f = π) (g : B →ₐ[O] C) (hg : τ.comp g = ρ)
     (x : MarkedFormalModuleDeformation π L₀) :
     map g hg (map f hf x) = map (g.comp f) (by rw [← AlgHom.comp_assoc, hg, hf]) x :=
-  Quotient.inductionOn x fun L ↦ congrArg Quotient.mk'' (L.map_comp f hf g hg)
+  Quotient.inductionOn x fun L ↦ by rw [map_mk, map_mk, map_mk, L.map_comp f hf g hg]
 
 /-- Base change commutes with the action of the automorphisms of `L₀` on deformations. -/
 @[simp]
 theorem map_smul (f : A →ₐ[O] B) (hf : ρ.comp f = π)
     (ψ : MulAction.stabilizer (FormalCoordinate k) L₀) (x : MarkedFormalModuleDeformation π L₀) :
     map f hf (ψ • x) = ψ • map f hf x :=
-  Quotient.inductionOn x fun L ↦ congrArg Quotient.mk'' (L.map_stabilizer_smul ψ f hf)
+  Quotient.inductionOn x fun L ↦
+    (map_mk f hf (ψ • L)).trans (congrArg (ψ • ·) (map_mk f hf L).symm)
 
 /-- Forget the action: the underlying marked deformation of the formal group law of `L₀`. -/
 def toMarkedFormalGroupDeformation :
     MarkedFormalModuleDeformation π L₀ →
       MarkedFormalGroupDeformation (π : A →+* k) L₀.formalGroup :=
-  Quotient.map MarkedFormalModuleLift.toMarkedFormalGroupLift fun L L' h ↦ by
-    obtain ⟨φ, rfl⟩ := MulAction.mem_orbit_iff.mp h
-    exact MulAction.mem_orbit_iff.mpr
-      ⟨φ, (MarkedFormalModuleLift.toMarkedFormalGroupLift_smul φ L').symm⟩
+  MulActionHom.orbitRelQuotientMap (σ := id)
+    ⟨MarkedFormalModuleLift.toMarkedFormalGroupLift,
+      MarkedFormalModuleLift.toMarkedFormalGroupLift_smul⟩
 
 @[simp]
 theorem toMarkedFormalGroupDeformation_mk (L : MarkedFormalModuleLift π L₀) :
     toMarkedFormalGroupDeformation (⟦L⟧ : MarkedFormalModuleDeformation π L₀) =
-      ⟦L.toMarkedFormalGroupLift⟧ := (rfl)
+      ⟦L.toMarkedFormalGroupLift⟧ :=
+  MulActionHom.orbitRelQuotientMap_mk _ L
 
 /-- Forgetting the action is natural under base change. -/
 theorem toMarkedFormalGroupDeformation_map (f : A →ₐ[O] B) (hf : ρ.comp f = π)

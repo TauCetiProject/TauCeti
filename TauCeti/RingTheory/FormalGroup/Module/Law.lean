@@ -169,15 +169,16 @@ series of `φ` underlies a homomorphism of formal `A`-modules from `L` to `L'`. 
 theorem smul_eq_iff_exists_hom {φ : FormalCoordinate R} {L L' : FormalModuleLaw A R} :
     φ • L = L' ↔
       ∃ e : FormalModule.Hom L.formalModule L'.formalModule, e.toPowerSeries = φ.toPowerSeries := by
-  refine ⟨fun h ↦ ⟨homOfSMulEq h, homOfSMulEq_toPowerSeries h⟩, fun ⟨e, he⟩ ↦
-    ext (e.toFormalGroupHom.smul_eq he) fun a ↦ ?_⟩
-  -- substitute `φ⁻¹` into `φ([a](X)) = [a]'(φ(X))`
-  have hcomm := e.comp_act_toPowerSeries a
-  rw [he] at hcomm
-  rw [act_smul_toPowerSeries, ← subst_comp_subst_apply (L.formalModule.act a).hasSubst
-    φ⁻¹.hasSubst, hcomm, subst_comp_subst_apply φ.hasSubst φ⁻¹.hasSubst,
-    ← FormalCoordinate.toPowerSeries_mul, mul_inv_cancel, FormalCoordinate.toPowerSeries_one,
-    X_subst]
+  refine ⟨fun h ↦ ⟨homOfSMulEq h, homOfSMulEq_toPowerSeries h⟩, fun ⟨e, he⟩ ↦ ?_⟩
+  obtain ⟨F, ρ⟩ := L
+  obtain ⟨F', ρ'⟩ := L'
+  obtain rfl : φ • F = F' := e.toFormalGroupHom.smul_eq he
+  have hφ : (FormalGroup.smulIso φ F).toHom = e.toFormalGroupHom :=
+    FormalGroupHom.ext (by simp [he])
+  -- the transported structure is the only one with which `φ` commutes
+  obtain rfl : ρ' = ρ.conj (FormalGroup.smulIso φ F) :=
+    (ρ.eq_conj_iff _ ρ').mpr fun a ↦ by rw [hφ]; exact e.comp_act a
+  exact smul_def φ _
 
 /-- Formal coordinates act on formal module laws by change of coordinate. -/
 instance instMulActionFormalCoordinate : MulAction (FormalCoordinate R) (FormalModuleLaw A R) where
