@@ -14,6 +14,7 @@ import TauCeti.Algebra.Order.Field.Power
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.NormalEstimate
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
+import TauCeti.NumericalAnalysis.BoundaryElement.BoundaryOperators
 
 /-!
 # The normal derivative of the single-layer potential near the boundary
@@ -345,42 +346,20 @@ private theorem integrable_doubleLayerKernel_of_mem_frontier (hΩ : Ω.IsC2Domai
     (hc : IsCompact (frontier Ω)) {x : WithLp 2 (ℝ × E)} (hx : x ∈ frontier Ω) :
     Integrable (fun y ↦ doubleLayerKernel Ω.outerUnitNormal y x) (boundaryMeasure Ω) ∧
       Integrable (doubleLayerKernel Ω.outerUnitNormal x) (boundaryMeasure Ω) := by
-  obtain ⟨L, hL⟩ := hΩ.exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier hc
+  obtain ⟨M, hM⟩ := hΩ.exists_abs_doubleLayerKernel_outerUnitNormal_le hc
   obtain ⟨A, -, hA⟩ := exists_lintegral_rpow_one_sub_le hΩ hc
-  have hdim : finrank ℝ (WithLp 2 (ℝ × E)) = finrank ℝ E + 1 := by simp [Nat.add_comm]
-  have hω := roundSphereVolume_pos (finrank ℝ (WithLp 2 (ℝ × E)) - 1)
-  set ω := roundSphereVolume (finrank ℝ (WithLp 2 (ℝ × E)) - 1)
-  have hint : Integrable (fun y ↦ ω⁻¹ * |L| * ‖x - y‖ ^ (1 - finrank ℝ E : ℝ))
-      (boundaryMeasure Ω) := by
+  have hint : Integrable (fun y ↦ M * ‖x - y‖ ^ (1 - finrank ℝ E : ℝ)) (boundaryMeasure Ω) := by
     refine Integrable.const_mul ⟨Measurable.aestronglyMeasurable (by fun_prop), ?_⟩ _
     rw [hasFiniteIntegral_iff_ofReal (.of_forall fun y ↦ by positivity)]
     exact (hA x hx).2.trans_lt ENNReal.ofReal_lt_top
-  have hbound {y : WithLp 2 (ℝ × E)} {a : ℝ} (ha : |a| ≤ L * ‖x - y‖ ^ 2) :
-      ‖a / (ω * ‖x - y‖ ^ finrank ℝ (WithLp 2 (ℝ × E)))‖ ≤
-        ω⁻¹ * |L| * ‖x - y‖ ^ (1 - finrank ℝ E : ℝ) := by
-    rcases eq_or_ne x y with rfl | hxy
-    · have ha0 : a = 0 := by simpa using ha
-      rw [ha0, zero_div, norm_zero]
-      positivity
-    rw [← sq_mul_inv_pow_succ _ (norm_pos_iff.2 (sub_ne_zero.2 hxy)), hdim, Real.norm_eq_abs,
-      abs_div, abs_of_nonneg (by positivity : 0 ≤ ω * _), div_eq_mul_inv, mul_inv]
-    calc _ ≤ |L| * ‖x - y‖ ^ 2 * (ω⁻¹ * (‖x - y‖ ^ (finrank ℝ E + 1))⁻¹) := by
-          gcongr
-          exact ha.trans (by gcongr; exact le_abs_self L)
-      _ = _ := by ring
   constructor
   · refine hint.mono' (measurable_doubleLayerKernel_left _ x).aestronglyMeasurable ?_
     filter_upwards [ae_mem_frontier_boundaryMeasure Ω] with y hy
-    rw [doubleLayerKernel_eq_inner_div, norm_sub_rev]
-    refine hbound ?_
-    rw [← neg_sub, inner_neg_right, abs_neg]
-    exact (hL x hx y hy).1
+    rw [norm_sub_rev]
+    exact hM y hy x hx
   · refine hint.mono' (aestronglyMeasurable_doubleLayerKernel hΩ x) ?_
     filter_upwards [ae_mem_frontier_boundaryMeasure Ω] with y hy
-    rw [doubleLayerKernel_eq_inner_div]
-    refine hbound ?_
-    rw [← neg_sub, inner_neg_right, abs_neg, norm_neg]
-    exact (hL y hy x hx).1
+    exact hM x hx y hy
 
 /-- At a point `z` with positive distance from the boundary both kernels are bounded, hence
 integrable. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Martingale.Basic
+public import TauCeti.Probability.Martingale.SquareIntegrable.Basic
 public import TauCeti.Probability.Process.SimpleProcess.ElementaryPredictableSet
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Normed.Operator.Mul
@@ -29,6 +29,8 @@ deterministic time.
 * `TauCeti.SimpleProcess.martingale_integral`: the elementary integral of a simple process against
   a Banach-valued martingale, for any continuous bilinear pairing with values in a Banach space, is
   a martingale.
+* `TauCeti.SimpleProcess.isSquareIntegrable_integral`: the elementary integral of a simple process
+  against a square-integrable martingale is a square-integrable martingale.
 * `TauCeti.SimpleProcess.submartingale_integral`: the elementary integral of a real simple process
   with nonnegative heights against a real submartingale is a submartingale.
 * `TauCeti.SimpleProcess.integral_integral_eq_zero_of_martingale`: the elementary integral of a
@@ -121,6 +123,24 @@ theorem martingale_integral [CompleteSpace G] {B : E →L[ℝ] F →L[ℝ] G} (V
   · exact hX.integral_bilin_sub_eq_zero B (max_le_max_left s (min_le_min_right t hp12))
       (V.stronglyMeasurable_indicator_value hA h).aestronglyMeasurable
   · simp [min_eq_right h, min_eq_right (h.trans hp12)]
+
+/-- **The elementary integral of a square-integrable martingale is square integrable**, for values
+in Banach spaces. -/
+theorem isSquareIntegrable_integral [CompleteSpace G] [TopologicalSpace ι] [OrderClosedTopology ι]
+    {B : E →L[ℝ] F →L[ℝ] G} {M : ι → Ω → F} (V : SimpleProcess E 𝓕)
+    (hM : IsSquareIntegrable M 𝓕 P) : IsSquareIntegrable (V ●[B] M) 𝓕 P := by
+  -- The elementary integral is constant after the last end point `T` of the intervals of `V`.
+  set T := V.value.support.sup Prod.snd
+  have hT : (V ●[B] M) = fun t ↦ (V ●[B] M) (min T t) := by
+    ext t ω
+    simp only [integral_apply]
+    refine Finset.sum_congr rfl fun p hp ↦ ?_
+    have hp₂ : p.2 ≤ T := Finset.le_sup (f := Prod.snd) hp
+    rw [← min_assoc, ← min_assoc, min_eq_left hp₂,
+      min_eq_left ((V.le_of_mem_support_value p hp).trans hp₂)]
+  rw [hT]
+  exact (V.martingale_integral hM.martingale).isSquareIntegrable_const_min
+    (fun ω ↦ V.isCadlag_integral (hM.isCadlag ω)) (V.memLp_integral_apply fun u _ ↦ hM.memLp_two u)
 
 /-- **The elementary integral of a nonnegative simple process against a submartingale is a
 submartingale**: if the heights of the real simple process `V` are almost surely nonnegative and

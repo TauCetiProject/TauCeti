@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Basic
+public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Acyclic
 public import TauCeti.CategoryTheory.Abelian.AcyclicResolution
 public import TauCeti.Topology.Sheaves.Flasque.Locality
 public import TauCeti.Topology.Sheaves.Flasque.Module
@@ -48,6 +48,8 @@ existence of the derived categories are kept as instance arguments.
 
 * `CategoryTheory.Sheaf.isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque`:
   a bounded below complex of flasque abelian sheaves computes derived global sections.
+* `CategoryTheory.Sheaf.isRightAcyclic_Γ_addCommGrpCat_of_isFlasque`: flasque abelian sheaves are
+  right acyclic for global sections.
 * `CategoryTheory.Sheaf.quasiIso_map_Γ_addCommGrpCat_of_boundedBelow_isFlasque`:
   global sections preserve quasi-isomorphisms between bounded below flasque abelian complexes.
 * `CategoryTheory.Sheaf.quasiIso_map_Γ_of_boundedBelow_isFlasque`: the corresponding
@@ -213,6 +215,21 @@ theorem isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque
       TopCat.Sheaf.IsFlasque.epi_of_shortExact hS
     exact hS.map_Γ_of_epi_sections isTerminalTop
   · exact isFlasque_iff.mpr (TauCeti.Topology.isFlasque_of_injective A)
+
+/-- A flasque sheaf of abelian groups is right acyclic for global sections. -/
+theorem isRightAcyclic_Γ_addCommGrpCat_of_isFlasque
+    (F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})
+    [TopCat.Presheaf.IsFlasque F.obj] :
+    (Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}).IsRightAcyclic F := by
+  refine (Functor.isRightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app_single _ F).2
+    (isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque _ fun n ↦ ?_)
+  -- the terms of `F` placed in degree `0` are `F` and zero sheaves, which are injective
+  by_cases hn : n = 0
+  · subst hn
+    exact isFlasque_iff.1 (ObjectProperty.prop_of_iso _
+      (HomologicalComplex.singleObjXSelf _ 0 F).symm (isFlasque_iff.2 ‹_›))
+  · have := (HomologicalComplex.isZero_single_obj_X (.up ℤ) 0 F n hn).injective
+    exact TauCeti.Topology.isFlasque_of_injective _
 
 omit [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
   [HasDerivedCategory AddCommGrpCat.{u}] in

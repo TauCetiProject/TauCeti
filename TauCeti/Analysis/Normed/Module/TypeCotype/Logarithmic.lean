@@ -6,21 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Realification
+public import TauCeti.Analysis.Normed.Module.TypeCotype.Interpolation
+import TauCeti.Analysis.Normed.Module.TypeCotype.Transport
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Supremum
 public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
 import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Analysis.Normed.Module.RademacherSum.Hypercontractive
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.Analysis.RCLike.Pi
 
 /-!
-# Logarithmic upper bounds for type two of finite supremum products
+# Logarithmic upper bounds for type of finite supremum products
 
 The type-two constant of a supremum product of `N` copies of a space of type two with
 constant `C` is at most `C * √(max 2 (2 * exp 1 * log N))`. Real signs over real normed
 spaces and complex phases over complex normed spaces are covered; scalars and inner product
 spaces have type two with constant one. The auxiliary estimate at any moment `s ≥ 2` has
 multiplier `C * √(s - 1) * N ^ (1 / s)`, allowing the moment to be chosen for the dimension.
-These bounds supply the type-two endpoint for interpolation with the type-one estimate.
+Interpolating the type-two and type-one bounds gives, for scalar supremum spaces over either
+field, the type-`p` bound `max 2 (2 * exp 1 * log N) ^ (1 / p')` for `1 ≤ p ≤ 2`.
+This estimate holds at every random moment at most `p'`; for complex type-two fibres, the
+interpolated product estimate retains the fibre constant to the power `2 / p'`.
 
 ## References
 
@@ -147,6 +153,71 @@ theorem tau_pi_phaseLaw_two_le_sqrt_log (hE : HasType E 2 C) :
       ENNReal.ofReal
         (C * Real.sqrt (max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ)))) :=
   tau_phaseLaw_le_rademacherMeasure.trans (tau_pi_rademacherMeasure_two_le_sqrt_log hE)
+
+/-- Interpolation gives the logarithmic type bound for a finite supremum product of complex
+spaces of type two. It also bounds every random moment up to the conjugate exponent. -/
+theorem tau_pi_rademacherMeasure_le_log_rpow (hE : HasType E 2 C)
+    {p q s : ℝ≥0∞} [p.HolderConjugate q] (hq : 2 ≤ q) (hs : s ≤ q) :
+    tau (κ → E) Probability.rademacherMeasure p s ≤
+      ENNReal.ofReal (C * Real.sqrt
+        (max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ)))) ^ (2 * (q⁻¹).toReal) := by
+  let D : ℝ≥0 := ⟨C * Real.sqrt
+    (max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ))), by positivity⟩
+  have hD : tau (κ → E) Probability.rademacherMeasure 2 2 ≤ D := by
+    rw [ENNReal.coe_nnreal_eq]
+    exact tau_pi_rademacherMeasure_two_le_sqrt_log (κ := κ) hE
+  have h := tau_le_rpow_of_tau_two_le (p := p)
+    (isUnitLaw_rademacherMeasure.ae_norm_eq_one.mono fun _ hz ↦ hz.le) hq hs hD
+  rw [ENNReal.coe_nnreal_eq] at h
+  exact h
+
+/-- The phase type-`p` constant of a finite supremum product of complex type-two spaces
+satisfies the same interpolated logarithmic bound as its real-sign constant, at every moment
+up to the conjugate exponent. -/
+theorem tau_pi_phaseLaw_le_log_rpow (hE : HasType E 2 C)
+    {p q s : ℝ≥0∞} [p.HolderConjugate q] (hq : 2 ≤ q) (hs : s ≤ q) :
+    tau (κ → E) phaseLaw p s ≤
+      ENNReal.ofReal (C * Real.sqrt
+        (max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ)))) ^ (2 * (q⁻¹).toReal) :=
+  tau_phaseLaw_le_rademacherMeasure.trans (tau_pi_rademacherMeasure_le_log_rpow hE hq hs)
+
+omit [NormedAddCommGroup E] [NormedSpace ℂ E] in
+/-- For `1 ≤ p ≤ 2`, the real-sign type-`p` constant of complex scalar `ℓ∞` with `N`
+coordinates is at most `max(2, 2 * exp 1 * log N) ^ (1 / p')`. The bound holds at every
+moment at most `p'`, including the matched moment `p`. -/
+theorem tau_complex_pi_rademacherMeasure_le_log_rpow {p q s : ℝ≥0∞}
+    [p.HolderConjugate q] (hq : 2 ≤ q) (hs : s ≤ q) :
+    tau (κ → ℂ) Probability.rademacherMeasure p s ≤
+      ENNReal.ofReal ((max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ))) ^
+        (q⁻¹).toReal) := by
+  have h := tau_pi_rademacherMeasure_le_log_rpow (κ := κ) (p := p)
+    (hasType_two_of_innerProductSpace ℂ ℂ) hq hs
+  simp only [NNReal.coe_one, one_mul] at h
+  refine h.trans_eq ?_
+  rw [ENNReal.ofReal_rpow_of_nonneg (Real.sqrt_nonneg _) (by positivity),
+    ← Real.rpow_div_two_eq_sqrt _ (by positivity)]
+  congr 2
+  ring
+
+omit [NormedAddCommGroup E] [NormedSpace ℂ E] in
+/-- The phase type-`p` constant of complex scalar `ℓ∞` with `N` coordinates is at most
+`max(2, 2 * exp 1 * log N) ^ (1 / p')`, at every moment at most `p'`. -/
+theorem tau_complex_pi_phaseLaw_le_log_rpow {p q s : ℝ≥0∞}
+    [p.HolderConjugate q] (hq : 2 ≤ q) (hs : s ≤ q) :
+    tau (κ → ℂ) phaseLaw p s ≤
+      ENNReal.ofReal ((max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ))) ^
+        (q⁻¹).toReal) :=
+  tau_phaseLaw_le_rademacherMeasure.trans (tau_complex_pi_rademacherMeasure_le_log_rpow hq hs)
+
+omit [NormedAddCommGroup E] [NormedSpace ℂ E] in
+/-- The real-sign type-`p` constant of real scalar `ℓ∞` with `N` coordinates is at most
+`max(2, 2 * exp 1 * log N) ^ (1 / p')`, at every moment at most `p'`. -/
+theorem tau_real_pi_rademacherMeasure_le_log_rpow {p q s : ℝ≥0∞}
+    [p.HolderConjugate q] (hq : 2 ≤ q) (hs : s ≤ q) :
+    tau (κ → ℝ) Probability.rademacherMeasure p s ≤
+      ENNReal.ofReal ((max 2 (2 * Real.exp 1 * Real.log (Fintype.card κ))) ^
+        (q⁻¹).toReal) := by
+  exact (piOfRealLI ℂ κ).tau_le.trans (tau_complex_pi_rademacherMeasure_le_log_rpow hq hs)
 
 end TypeCotype
 
