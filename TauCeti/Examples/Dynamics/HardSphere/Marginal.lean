@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.HardSphere.Marginal
 public import TauCeti.Dynamics.HardSphere.PositionSpace.UnitTorus
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+public import TauCeti.Examples.Dynamics.HardSphere.Scattering
 import TauCeti.Dynamics.HardSphere.Configurations.Contact.Invariants
 import TauCeti.Dynamics.HardSphere.PositionSpace.Measure
 
@@ -108,9 +108,8 @@ theorem finMarginal_one_velocityDensity (hε : ε < 1 / 2) (hg : Measurable g)
     by_cases hy : y.1 ∈ (ball (Z 0).1 ε)ᶜ
     · rw [velocityDensity_of_mem (hiff.2 hy), Set.indicator_of_mem hy, Fin.prod_univ_two, h0, h1]
     · rw [velocityDensity_of_notMem (mt hiff.1 hy), Set.indicator_of_notMem hy, zero_mul]
-  rw [finMarginal_eq_lintegral_finMarginal_succ hW one_lt_two]
-  change ∫⁻ y, finMarginal volume le_rfl (velocityDensity (N := 2) ε g) (Fin.snoc Z y) = _
-  simp only [finMarginal_self, hsnoc]
+  rw [finMarginal_eq_lintegral_finMarginal_succ hW one_lt_two,
+    lintegral_congr fun y ↦ (finMarginal_self (Fin.snoc Z y)).trans (hsnoc y)]
   rw [Measure.volume_eq_prod, lintegral_prod_mul
     (measurable_const.indicator measurableSet_ball.compl).aemeasurable hg.aemeasurable,
     lintegral_indicator_const measurableSet_ball.compl, hball]
@@ -170,34 +169,24 @@ theorem finMarginal_gaussian_contactScatter {N s : ℕ} (hs : s ≤ N) (Z : Fin 
 
 /-- Two spheres of diameter `1` at contact, at `(1, 0)` and `0`, with velocities `(0, 9/10)` and
 `(9/10, 0)`. -/
-def fastPair : Fin 2 → E × E := ![(!₂[1, 0], !₂[0, 9 / 10]), (0, !₂[9 / 10, 0])]
+def fastPair : Fin 2 → E × E := ![(e₀, witnessV), (0, witnessW)]
 
-theorem fastPair_mem_hardCoreSet : fastPair ∈ hardCoreSet 1 2 := by
-  rw [mem_hardCoreSet_iff_norm]
-  intro i j hij
-  fin_cases i <;> fin_cases j <;> simp_all [fastPair, EuclideanSpace.norm_eq]
+theorem fastPair_fst (i : Fin 2) : (fastPair i).1 = (touching 0 i).1 := by
+  fin_cases i <;> simp [fastPair, touching_def]
+
+theorem fastPair_mem_hardCoreSet : fastPair ∈ hardCoreSet 1 2 :=
+  (mem_hardCoreSet_congr fastPair_fst).2 (touching_mem_hardCoreSet 0)
 
 /-- The scattered velocities are `(9/10, 9/10)` and `0`. -/
 theorem contactScatter_fastPair :
-    (contactScatter 2 1 fastPair 0).2 = !₂[9 / 10, 9 / 10] ∧
-      (contactScatter 2 1 fastPair 1).2 = 0 := by
-  have hmem : s(0, 1) ∈ contactPairs 1 fastPair := by
-    rw [mk_mem_contactPairs]
-    exact ⟨by decide, by simp [fastPair, dist_eq_norm, EuclideanSpace.norm_eq]⟩
-  have hM : IsContactMatching 1 fastPair := by
-    have h : ∀ p ∈ contactPairs (1 : ℝ) fastPair, p = s(0, 1) := by
-      intro p hp
-      induction p using Sym2.ind with
-      | mk i j =>
-        have hij := (mk_mem_contactPairs.1 hp).1
-        fin_cases i <;> fin_cases j <;> simp_all [Sym2.eq_swap]
-    exact isContactMatching_of_subsingleton fun p hp q hq ↦ (h p hp).trans (h q hq).symm
-  have hn : contactNormal 2 1 (fastPair 0).1 (fastPair 1).1 = (!₂[1, 0] : E) := by
-    simp [fastPair]
-  have h := contactScatter_pair (d := 2) hM hmem
-  rw [hn, scatter_apply, Prod.mk.injEq] at h
-  rw [h.1, h.2]
-  constructor <;> ext i <;> fin_cases i <;> simp [fastPair, PiLp.inner_apply]
+    ((contactScatter 2 1 fastPair 0).2, (contactScatter 2 1 fastPair 1).2) =
+      ((9 / 10 : ℝ) • (e₀ + ey), 0) := by
+  have h : contactPairs 1 fastPair = {s(0, 1)} :=
+    (contactPairs_congr fastPair_fst).trans (contactPairs_touching 0)
+  have hn : contactNormal 2 1 (fastPair 0).1 (fastPair 1).1 = e₀ := by simp [fastPair]
+  rw [contactScatter_pair (isContactMatching_of_subsingleton (h ▸ Set.subsingleton_singleton))
+    (h ▸ Set.mem_singleton _), hn]
+  exact scatter_witness
 
 /-- **Non-example: symmetry, positivity and support do not give the specular condition.** The
 second marginal of the density with the Gaussian cut off at speed `1` is `exp(−81/50)` at the
@@ -205,17 +194,15 @@ contact state `fastPair`. -/
 theorem finMarginal_cutGaussian_fastPair :
     finMarginal volume le_rfl (velocityDensity 1 cutGaussian) fastPair =
       ENNReal.ofReal (Real.exp (-(81 / 50))) := by
-  have h0 : ‖(!₂[0, 9 / 10] : E)‖ ^ 2 = 81 / 100 := by
-    norm_num [EuclideanSpace.norm_sq_eq]
-  have h1 : ‖(!₂[9 / 10, 0] : E)‖ ^ 2 = 81 / 100 := by
-    norm_num [EuclideanSpace.norm_sq_eq]
+  have h0 : ‖witnessV‖ ^ 2 = 81 / 100 := by norm_num [norm_smul]
+  have h1 : ‖witnessW‖ ^ 2 = 81 / 100 := by norm_num [norm_smul]
   have hg {v : E} (hv : ‖v‖ ^ 2 = 81 / 100) :
       cutGaussian v = ENNReal.ofReal (Real.exp (-(81 / 100))) := by
     rw [cutGaussian, Set.indicator_of_mem, gaussian, hv]
     rw [mem_closedBall_zero_iff]
     nlinarith [norm_nonneg v]
   rw [finMarginal_self, velocityDensity_of_mem fastPair_mem_hardCoreSet, Fin.prod_univ_two]
-  change cutGaussian !₂[0, 9 / 10] * cutGaussian !₂[9 / 10, 0] = _
+  simp only [fastPair, Matrix.cons_val_zero, Matrix.cons_val_one]
   rw [hg h0, hg h1, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
   norm_num
 
@@ -223,13 +210,12 @@ theorem finMarginal_cutGaussian_fastPair :
 theorem finMarginal_cutGaussian_contactScatter_fastPair :
     finMarginal volume le_rfl (velocityDensity 1 cutGaussian) (contactScatter 2 1 fastPair) =
       0 := by
-  have h : ‖(!₂[9 / 10, 9 / 10] : E)‖ ^ 2 = 81 / 50 := by
-    norm_num [EuclideanSpace.norm_sq_eq]
   rw [finMarginal_self, velocityDensity_of_mem
     ((mem_hardCoreSet_congr (contactScatter_fst 1 fastPair)).2 fastPair_mem_hardCoreSet),
-    Fin.prod_univ_two, contactScatter_fastPair.1, cutGaussian, Set.indicator_of_notMem, zero_mul]
+    Fin.prod_univ_two, (Prod.mk.inj contactScatter_fastPair).1, cutGaussian,
+    Set.indicator_of_notMem, zero_mul]
   rw [mem_closedBall_zero_iff]
-  nlinarith [norm_nonneg (!₂[9 / 10, 9 / 10] : E)]
+  nlinarith [norm_sq_witness_out, norm_nonneg ((9 / 10 : ℝ) • (e₀ + ey))]
 
 end Specular
 

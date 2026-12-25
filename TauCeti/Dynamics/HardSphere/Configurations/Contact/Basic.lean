@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Sym.Sym2
 public import TauCeti.Data.Sym.Sym2
 public import TauCeti.Dynamics.HardSphere.Configurations
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Contact pairs in hard-sphere phase space
@@ -15,6 +16,10 @@ public import TauCeti.Dynamics.HardSphere.Configurations
 Contact pairs record the distinct particle labels whose positions are exactly one diameter apart.
 A contact matching has no two different contact pairs sharing a particle. The definitions apply
 to arbitrary pseudometric positions and arbitrary velocity labels.
+
+Particles added without contacts (`Fin.append Z Z'`) change neither the contact pairs nor whether
+these form a matching (`TauCeti.HardSphere.contactPairs_append`,
+`TauCeti.HardSphere.isContactMatching_append_iff`).
 
 The contact partner of a particle `i` (`TauCeti.HardSphere.contactPartner`) is a particle at
 contact with `i`, or `i` itself when there is none. For a contact matching it is the unique
@@ -115,6 +120,55 @@ theorem IsContactMatching.comp {ε : ℝ} {Z : Fin N → X × V} (hM : IsContact
   obtain ⟨c, hc, hcb⟩ := Sym2.mem_map.1 haq
   rw [e.symm.injective hcb] at hc
   exact (isContactMatching_iff ε Z).1 hM hp hq hne b hb hc
+
+/-- A pair of particles from the first block contains no particle of the second block. -/
+theorem natAdd_notMem_of_mem_image {s m : ℕ} {S : Set (Sym2 (Fin s))} {p : Sym2 (Fin (s + m))}
+    (hp : p ∈ Sym2.map (Fin.castAdd m) '' S) {k : Fin m} : Fin.natAdd s k ∉ p := by
+  obtain ⟨q, -, rfl⟩ := hp
+  rw [Sym2.mem_map]
+  rintro ⟨i, -, hi⟩
+  exact Fin.castAdd_ne_natAdd i k hi
+
+/-- Two given particles are at contact in a larger configuration exactly when they are at contact
+among the given ones. -/
+theorem mk_castAdd_mem_contactPairs_append {ε : ℝ} {s m : ℕ} {Z : Fin s → X × V}
+    {Z' : Fin m → X × V} {i j : Fin s} :
+    s(Fin.castAdd m i, Fin.castAdd m j) ∈ contactPairs ε (Fin.append Z Z') ↔
+      s(i, j) ∈ contactPairs ε Z := by
+  simp
+
+/-- When no added particle is at contact with another particle, the contact pairs are those of the
+given particles. -/
+theorem contactPairs_append {ε : ℝ} {s m : ℕ} {Z : Fin s → X × V} {Z' : Fin m → X × V}
+    (h : ∀ i k, dist (Z i).1 (Z' k).1 ≠ ε) (h' : ∀ k l, k ≠ l → dist (Z' k).1 (Z' l).1 ≠ ε) :
+    contactPairs ε (Fin.append Z Z') = Sym2.map (Fin.castAdd m) '' contactPairs ε Z := by
+  ext p
+  induction p using Sym2.ind with
+  | mk a b =>
+    refine Fin.addCases (fun i ↦ ?_) (fun k ↦ ?_) a <;>
+      refine Fin.addCases (fun j ↦ ?_) (fun l ↦ ?_) b
+    · rw [mk_castAdd_mem_contactPairs_append, ← Sym2.map_mk,
+        (Sym2.map.injective (Fin.castAdd_injective s m)).mem_set_image]
+    · exact iff_of_false (by simpa using h i l)
+        fun hq ↦ natAdd_notMem_of_mem_image hq (Sym2.mem_mk_right _ _)
+    · exact iff_of_false (by simpa [dist_comm] using h j k)
+        fun hq ↦ natAdd_notMem_of_mem_image hq (Sym2.mem_mk_left _ _)
+    · exact iff_of_false (by simpa using fun hkl ↦ h' k l hkl)
+        fun hq ↦ natAdd_notMem_of_mem_image hq (Sym2.mem_mk_left _ _)
+
+/-- If the contact pairs are those of the given particles, then they form a matching exactly when
+those of the given particles do. -/
+theorem isContactMatching_append_iff {ε : ℝ} {s m : ℕ} {Z : Fin s → X × V} {Z' : Fin m → X × V}
+    (h : contactPairs ε (Fin.append Z Z') = Sym2.map (Fin.castAdd m) '' contactPairs ε Z) :
+    IsContactMatching ε (Fin.append Z Z') ↔ IsContactMatching ε Z := by
+  have hinj := Fin.castAdd_injective s m
+  rw [isContactMatching_iff, isContactMatching_iff, h,
+    (Sym2.map.injective hinj).injOn.pairwise_image]
+  refine ⟨fun H p hp q hq hpq i hi hi' ↦ ?_, fun H p hp q hq hpq a ha ha' ↦ ?_⟩
+  · exact H hp hq hpq _ (Sym2.mem_map.2 ⟨i, hi, rfl⟩) (Sym2.mem_map.2 ⟨i, hi', rfl⟩)
+  · obtain ⟨i, hi, rfl⟩ := Sym2.mem_map.1 ha
+    obtain ⟨j, hj, hij⟩ := Sym2.mem_map.1 ha'
+    exact H hp hq hpq i hi (hinj hij ▸ hj)
 
 /-- A common translation of the positions keeps the contact pairs. -/
 @[simp]

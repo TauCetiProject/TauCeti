@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Scatter
 public import TauCeti.MeasureTheory.Integral.FinMarginal
-import TauCeti.Dynamics.HardSphere.Configurations.CollisionNull
-import TauCeti.Dynamics.HardSphere.PositionSpace.Measure
+import TauCeti.Dynamics.HardSphere.Configurations.Contact.Measure
 
 /-!
 # Marginals of hard-sphere densities
@@ -19,18 +18,18 @@ off the closed hard-core set of `s` particles, because particles that overlap st
 further particles are added.
 
 The marginals also inherit the specular boundary condition `W(X, V) = W(X, σ_M V)`, where `σ_M` is
-the contact scattering `TauCeti.HardSphere.contactScatter`. Fix `s` particles. The states of the
-added particles for which one of them is at contact with another particle form a null set. Off this
-set the contacts of all `N` particles are those of the `s` given ones, so that the contact
-scattering of the full configuration moves only the first `s` velocities, and the boundary condition
-passes under the integral.
+the contact scattering `TauCeti.HardSphere.contactScatter`. Fix `s` particles. For `0 < ε` below
+the injectivity radius, the states of the added particles for which one of them is at contact with
+another particle form a null set (`TauCeti.HardSphere.ae_contactPairs_append`). Off this set the
+contacts of all `N` particles are those of the `s` given ones, so that the contact scattering of the
+full configuration moves only the first `s` velocities
+(`TauCeti.HardSphere.contactScatter_append`), and the boundary condition passes under the integral.
+For `ε ≤ 0`, and for `ε` at least the injectivity radius, the contact scattering is the identity
+(`TauCeti.HardSphere.contactScatter_of_nonpos`, `TauCeti.HardSphere.contactScatter_of_radius_le`),
+so there the inheritance is trivial.
 
 ## Main results
 
-* `TauCeti.HardSphere.contactScatter_append`: added particles without contacts do not change the
-  contact scattering.
-* `TauCeti.HardSphere.ae_contactPairs_append`: almost every choice of added particles adds no
-  contact.
 * `TauCeti.HardSphere.finMarginal_eq_zero_of_notMem_hardCoreSet`: the marginals vanish off the
   closed hard-core set.
 * `TauCeti.HardSphere.finMarginal_contactScatter` and
@@ -52,7 +51,7 @@ namespace TauCeti.HardSphere
 
 open _root_.HardSphere FlatPositionSpace
 
-variable {N s m : ℕ} {ε : ℝ}
+variable {N s : ℕ} {ε : ℝ}
 
 section Metric
 
@@ -67,126 +66,12 @@ theorem finMarginal_eq_zero_of_notMem_hardCoreSet [MeasurableSpace X] [Measurabl
   rw [← h]
   exact comp_mem_hardCoreSet hZ' (Fin.castLEEmb hs)
 
-/-- Two given particles are at contact in a larger configuration exactly when they are at contact
-among the given ones. -/
-theorem mk_castAdd_mem_contactPairs_append {Z : Fin s → X × V} {Z' : Fin m → X × V} {i j : Fin s} :
-    s(Fin.castAdd m i, Fin.castAdd m j) ∈ contactPairs ε (Fin.append Z Z') ↔
-      s(i, j) ∈ contactPairs ε Z := by
-  simp
-
-/-- When no added particle is at contact with another particle, the contact pairs are those of the
-given particles. -/
-theorem contactPairs_append {Z : Fin s → X × V} {Z' : Fin m → X × V}
-    (h : ∀ i k, dist (Z i).1 (Z' k).1 ≠ ε) (h' : ∀ k l, k ≠ l → dist (Z' k).1 (Z' l).1 ≠ ε) :
-    contactPairs ε (Fin.append Z Z') = Sym2.map (Fin.castAdd m) '' contactPairs ε Z := by
-  ext p
-  induction p using Sym2.ind with
-  | mk a b =>
-    refine Fin.addCases (fun i ↦ ?_) (fun k ↦ ?_) a <;>
-      refine Fin.addCases (fun j ↦ ?_) (fun l ↦ ?_) b
-    · rw [mk_castAdd_mem_contactPairs_append, ← Sym2.map_mk,
-        (Sym2.map.injective (Fin.castAdd_injective s m)).mem_set_image]
-    · refine iff_of_false (by simpa using fun _ ↦ h i l) ?_
-      rintro ⟨q, -, hq⟩
-      have := hq ▸ Sym2.mem_mk_right (Fin.castAdd m i) (Fin.natAdd s l)
-      obtain ⟨j, -, hj⟩ := Sym2.mem_map.1 this
-      exact absurd (congrArg Fin.val hj) (by simp; omega)
-    · refine iff_of_false (by simpa [dist_comm] using fun _ ↦ h j k) ?_
-      rintro ⟨q, -, hq⟩
-      have := hq ▸ Sym2.mem_mk_left (Fin.natAdd s k) (Fin.castAdd m j)
-      obtain ⟨i, -, hi⟩ := Sym2.mem_map.1 this
-      exact absurd (congrArg Fin.val hi) (by simp; omega)
-    · refine iff_of_false (by simpa using fun hkl ↦ h' k l hkl) ?_
-      rintro ⟨q, -, hq⟩
-      have := hq ▸ Sym2.mem_mk_left (Fin.natAdd s k) (Fin.natAdd s l)
-      obtain ⟨i, -, hi⟩ := Sym2.mem_map.1 this
-      exact absurd (congrArg Fin.val hi) (by simp; omega)
-
-/-- If the contact pairs are those of the given particles, then they form a matching exactly when
-those of the given particles do. -/
-theorem isContactMatching_append_iff {Z : Fin s → X × V} {Z' : Fin m → X × V}
-    (h : contactPairs ε (Fin.append Z Z') = Sym2.map (Fin.castAdd m) '' contactPairs ε Z) :
-    IsContactMatching ε (Fin.append Z Z') ↔ IsContactMatching ε Z := by
-  have hinj := Fin.castAdd_injective s m
-  rw [isContactMatching_iff, isContactMatching_iff, h,
-    (Sym2.map.injective hinj).injOn.pairwise_image]
-  refine ⟨fun H p hp q hq hpq i hi hi' ↦ ?_, fun H p hp q hq hpq a ha ha' ↦ ?_⟩
-  · exact H hp hq hpq _ (Sym2.mem_map.2 ⟨i, hi, rfl⟩) (Sym2.mem_map.2 ⟨i, hi', rfl⟩)
-  · obtain ⟨i, hi, rfl⟩ := Sym2.mem_map.1 ha
-    obtain ⟨j, hj, hij⟩ := Sym2.mem_map.1 ha'
-    exact H hp hq hpq i hi (hinj hij ▸ hj)
-
 end Metric
 
 section Scatter
 
 variable {d : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X] [BorelSpace X]
   [FlatPositionSpace d X]
-
-/-- **Added particles without contacts do not change the contact scattering**: if the contact pairs
-are those of the given particles, it scatters these as before and keeps the added ones. -/
-theorem contactScatter_append {Z : Fin s → X × EuclideanSpace ℝ (Fin d)}
-    {Z' : Fin m → X × EuclideanSpace ℝ (Fin d)}
-    (h : contactPairs ε (Fin.append Z Z') = Sym2.map (Fin.castAdd m) '' contactPairs ε Z) :
-    contactScatter d ε (Fin.append Z Z') = Fin.append (contactScatter d ε Z) Z' := by
-  by_cases hM : IsContactMatching ε Z
-  · have hM' := (isContactMatching_append_iff h).2 hM
-    have hp (i : Fin s) : contactPartner ε (Fin.append Z Z') (Fin.castAdd m i) =
-        Fin.castAdd m (contactPartner ε Z i) := by
-      by_cases hi : ∃ j, s(i, j) ∈ contactPairs ε Z
-      · exact contactPartner_eq_of_mem hM' (mk_castAdd_mem_contactPairs_append.2
-          (mk_contactPartner_mem_contactPairs hi))
-      · rw [contactPartner_of_not_exists hi, contactPartner_of_not_exists]
-        rintro ⟨a, ha⟩
-        rw [h] at ha
-        obtain ⟨q, hq, hqa⟩ := ha
-        induction q using Sym2.ind with
-        | mk k l =>
-          have hinj := Fin.castAdd_injective s m
-          rw [Sym2.map_mk, Sym2.eq_iff] at hqa
-          rcases hqa with ⟨hk, -⟩ | ⟨-, hl⟩
-          · exact hi ⟨l, hinj hk ▸ hq⟩
-          · exact hi ⟨k, Sym2.eq_swap ▸ hinj hl ▸ hq⟩
-    have hq (k : Fin m) : contactPartner ε (Fin.append Z Z') (Fin.natAdd s k) =
-        Fin.natAdd s k := by
-      refine contactPartner_of_not_exists ?_
-      rintro ⟨a, ha⟩
-      rw [h] at ha
-      obtain ⟨q, -, hqa⟩ := ha
-      obtain ⟨i, -, hi⟩ := Sym2.mem_map.1 (hqa ▸ Sym2.mem_mk_left (Fin.natAdd s k) a)
-      exact absurd (congrArg Fin.val hi) (by simp; omega)
-    funext a
-    rw [contactScatter_of_isContactMatching hM', contactScatter_of_isContactMatching hM]
-    refine Fin.addCases (fun i ↦ ?_) (fun k ↦ ?_) a
-    · simp [contactVelocity_def, matchingVelocityScatter_apply, partnerNormal_def, hp]
-    · simp [contactVelocity_def, matchingVelocityScatter_apply_of_fixed _ _ _ (hq k)]
-  · rw [contactScatter_of_not_isContactMatching hM,
-      contactScatter_of_not_isContactMatching fun h' ↦ hM ((isContactMatching_append_iff h).1 h')]
-
-/-- **Almost every choice of added particles adds no contact**, for a diameter `ε ≠ 0` below
-the injectivity radius. -/
-theorem ae_contactPairs_append (hε : ε ≠ 0) (hρ : ENNReal.ofReal ε < radius d X)
-    (Z : Fin s → X × EuclideanSpace ℝ (Fin d)) (m : ℕ) :
-    ∀ᵐ Z' : Fin m → X × EuclideanSpace ℝ (Fin d) ∂Measure.pi fun _ ↦ volume,
-      contactPairs ε (Fin.append Z Z') = Sym2.map (Fin.castAdd m) '' contactPairs ε Z := by
-  have := secondCountableTopology_of_cover (d := d) (X := X)
-  have := sigmaFinite_volume (d := d) (X := X)
-  have hSphere (x : X) : volume (sphere x ε) = 0 := by
-    rcases hε.lt_or_gt with hε | hε
-    · rw [sphere_eq_empty_of_neg hε, measure_empty]
-    · exact volume_sphere_eq_zero x hε hρ
-  have h1 : ∀ᵐ Z' : Fin m → X × EuclideanSpace ℝ (Fin d) ∂Measure.pi fun _ ↦ volume,
-      ∀ i k, dist (Z i).1 (Z' k).1 ≠ ε := by
-    refine ae_all_iff.2 fun i ↦ ae_all_iff.2 fun k ↦ ?_
-    have h0 : (volume : Measure (X × EuclideanSpace ℝ (Fin d)))
-        (sphere (Z i).1 ε ×ˢ Set.univ) = 0 := by
-      rw [Measure.volume_eq_prod, Measure.prod_prod, hSphere, zero_mul]
-    refine measure_mono_null (fun Z' hZ' ↦ ?_) (Measure.pi_eval_preimage_null _ (i := k) h0)
-    exact ⟨mem_sphere_comm.1 (not_not.1 hZ'), Set.mem_univ _⟩
-  have h2 := measure_eq_zero_iff_ae_notMem.1
-    (Measure.pi_anyContact_eq_zero volume (volume : Measure (EuclideanSpace ℝ (Fin d))) hSphere m)
-  filter_upwards [h1, h2] with Z' h1 h2
-  exact contactPairs_append h1 fun k l hkl h ↦ h2 ⟨k, l, hkl, h⟩
 
 /-- **Specular inheritance**: the marginals of a density that is invariant under the contact
 scattering are invariant under the contact scattering. -/
@@ -199,10 +84,9 @@ theorem finMarginal_contactScatter {W : (Fin N → X × EuclideanSpace ℝ (Fin 
   rcases le_or_gt (radius d X) (ENNReal.ofReal ε) with hρ | hρ
   · rw [contactScatter_of_radius_le hρ]
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hs
-  simp only [finMarginal_eq_lintegral volume hs W rfl]
+  simp only [finMarginal_eq_lintegral_append]
   refine lintegral_congr_ae ?_
   filter_upwards [ae_contactPairs_append hε.ne' hρ Z m] with Z' h
-  change W (Fin.append (contactScatter d ε Z) Z') = W (Fin.append Z Z')
   rw [← contactScatter_append h, hW]
 
 /-- **Specular inheritance for hard-sphere densities.** Let `W` vanish off the closed hard-core set

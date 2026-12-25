@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.GroupTheory.Perm.SumCongr
 import TauCeti.MeasureTheory.Constructions.Pi.Append
 import TauCeti.MeasureTheory.Integral.Pi
 
@@ -29,6 +30,7 @@ of the first `s` variables (`TauCeti.finMarginal`). It differs from Mathlib's ma
 
 ## Main results
 
+* `TauCeti.finMarginal_mono`, `TauCeti.finMarginal_const_mul`: monotonicity and constant factors.
 * `TauCeti.finMarginal_self`, `TauCeti.finMarginal_zero`: the marginal of order `N` is `W`, and
   the marginal of order `0` is `∫ W`.
 * `TauCeti.finMarginal_eq_lintegral_finMarginal_succ`: the marginal of order `s < N` is the integral
@@ -70,7 +72,34 @@ theorem finMarginal_eq_lintegral (μ : Measure α) (hs : s ≤ N) (W : (Fin N �
   obtain rfl : m = N - s := by omega
   rw [finMarginal]
 
-variable {μ : Measure α} {W : (Fin N → α) → ℝ≥0∞}
+/-- For `N = s + m` the marginal of order `s` is the integral of `W(x_1, …, x_s, y_1, …, y_m)` over
+`y_1, …, y_m`. -/
+theorem finMarginal_eq_lintegral_append (μ : Measure α) (hs : s ≤ s + m)
+    (W : (Fin (s + m) → α) → ℝ≥0∞) (x : Fin s → α) :
+    finMarginal μ hs W x = ∫⁻ y : Fin m → α, W (Fin.append x y) ∂Measure.pi fun _ ↦ μ := by
+  simp only [finMarginal_eq_lintegral μ hs W rfl, Fin.cast_refl, Function.comp_id]
+
+variable {μ : Measure α} {W W' : (Fin N → α) → ℝ≥0∞}
+
+/-- The marginals are monotone in the density. -/
+@[gcongr]
+theorem finMarginal_mono {hs : s ≤ N} (h : W ≤ W') : finMarginal μ hs W ≤ finMarginal μ hs W' :=
+  fun _ ↦ lintegral_mono fun _ ↦ h _
+
+/-- A constant factor of a measurable density is a factor of its marginals. -/
+theorem finMarginal_const_mul (c : ℝ≥0∞) (hW : Measurable W) (hs : s ≤ N) (x : Fin s → α) :
+    finMarginal μ hs (fun z ↦ c * W z) x = c * finMarginal μ hs W x :=
+  lintegral_const_mul c (hW.comp (.of_eval fun i ↦ by
+    simp only [Function.comp_apply]
+    generalize Fin.cast (Nat.add_sub_of_le hs).symm i = k
+    refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) k
+    · simp
+    · simpa using measurable_pi_apply j))
+
+/-- A finite constant factor of a density is a factor of its marginals. -/
+theorem finMarginal_const_mul' {c : ℝ≥0∞} (hc : c ≠ ∞) (hs : s ≤ N) (x : Fin s → α) :
+    finMarginal μ hs (fun z ↦ c * W z) x = c * finMarginal μ hs W x :=
+  lintegral_const_mul' c _ hc
 
 /-- The marginal of order `N` is the density itself. -/
 @[simp]
@@ -106,7 +135,7 @@ variable [SigmaFinite μ]
 theorem measurable_finMarginal (hW : Measurable W) (hs : s ≤ N) :
     Measurable (finMarginal μ hs W) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hs
-  simp only [funext (finMarginal_eq_lintegral μ hs W rfl)]
+  simp only [funext (finMarginal_eq_lintegral_append μ hs W)]
   have he := (measurePreserving_finAppend fun _ : Fin (s + m) ↦ μ).measurable
   exact (hW.comp he).lintegral_prod_right'
 
@@ -122,9 +151,8 @@ theorem finMarginal_eq_lintegral_finMarginal_succ (hW : Measurable W) (hs : s < 
     (hW.comp (measurePreserving_finAppend fun _ : Fin (s + (m + 1)) ↦ μ).measurable).comp
       measurable_prodMk_left
   have he := (measurePreserving_piFinSuccAbove (fun _ : Fin (m + 1) ↦ μ) 0).symm
-  rw [finMarginal_eq_lintegral μ hs.le W rfl]
+  rw [finMarginal_eq_lintegral_append μ hs.le W]
   simp only [finMarginal_eq_lintegral μ (Nat.succ_le_of_lt hs) W h]
-  change ∫⁻ y, W (Fin.append x y) ∂_ = _
   refine (he.lintegral_comp hF).symm.trans
     ((lintegral_prod _ (hF.comp he.measurable).aemeasurable).trans ?_)
   refine lintegral_congr fun y ↦ lintegral_congr fun z ↦ congrArg W ?_
@@ -143,12 +171,10 @@ theorem lintegral_finMarginal_mul (hW : Measurable W) (hs : s ≤ N) {h : (Fin s
     (he.lintegral_comp hF))
   refine lintegral_congr fun x ↦ ?_
   have hx (y : Fin m → α) : Fin.append x y ∘ Fin.castLE hs = x := funext (Fin.append_left x y)
-  change _ = ∫⁻ y, W (Fin.append x y) * h (Fin.append x y ∘ Fin.castLE hs) ∂_
-  simp only [hx]
+  simp only [Function.comp_apply, hx]
   have hWx : Measurable fun y : Fin m → α ↦ W (Fin.append x y) :=
     (hW.comp he.measurable).comp measurable_prodMk_left
-  rw [lintegral_mul_const _ hWx, finMarginal_eq_lintegral μ hs W rfl]
-  rfl
+  rw [lintegral_mul_const _ hWx, finMarginal_eq_lintegral_append]
 
 /-- Every marginal has the same integral as the density. -/
 theorem lintegral_finMarginal (hW : Measurable W) (hs : s ≤ N) :
@@ -160,40 +186,22 @@ factor `∫ g` for each integrated variable. -/
 theorem finMarginal_prod {g : α → ℝ≥0∞} (hg : Measurable g) (hs : s ≤ N) (x : Fin s → α) :
     finMarginal μ hs (fun z ↦ ∏ i, g (z i)) x = (∏ i, g (x i)) * (∫⁻ y, g y ∂μ) ^ (N - s) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hs
-  rw [finMarginal_eq_lintegral μ hs _ rfl, Nat.add_sub_cancel_left]
-  simp only [Function.comp_apply, Fin.cast_refl, id, Fin.prod_univ_add, Fin.append_left,
+  rw [finMarginal_eq_lintegral_append, Nat.add_sub_cancel_left]
+  simp only [Fin.prod_univ_add, Fin.append_left,
     Fin.append_right]
   rw [lintegral_const_mul _ (by fun_prop), lintegral_fintype_prod_eq_prod _ fun _ ↦ hg,
     Finset.prod_const, Finset.card_univ, Fintype.card_fin]
 
 end SigmaFinite
 
-/-- **Marginals commute with relabelling the first `s` variables**: if the permutation `τ` of the
-`N` labels acts on the first `s` labels as `σ` and fixes the others, then the marginal of `W ∘ τ`
-is the marginal of `W` relabelled by `σ`. -/
-theorem finMarginal_comp_of_perm (hs : s ≤ N) (σ : Equiv.Perm (Fin s)) (τ : Equiv.Perm (Fin N))
-    (hτ : ∀ i, τ (Fin.castLE hs i) = Fin.castLE hs (σ i)) (hτ' : ∀ i : Fin N, s ≤ i → τ i = i)
-    (x : Fin s → α) :
-    finMarginal μ hs (fun z ↦ W (z ∘ τ)) x = finMarginal μ hs W (x ∘ σ) := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hs
-  simp only [finMarginal_eq_lintegral μ hs _ rfl]
-  refine lintegral_congr fun y ↦ congrArg W (funext fun i ↦ ?_)
-  refine Fin.addCases (fun i ↦ ?_) (fun i ↦ ?_) i
-  · have h : τ (Fin.castAdd m i) = Fin.castAdd m (σ i) := hτ i
-    simp [h]
-  · have h : τ (Fin.natAdd s i) = Fin.natAdd s i := hτ' _ (by simp)
-    simp [h]
-
 /-- **The marginals of a symmetric density are symmetric.** -/
 theorem finMarginal_comp_perm (hW : ∀ (τ : Equiv.Perm (Fin N)) (z : Fin N → α), W (z ∘ τ) = W z)
     (hs : s ≤ N) (σ : Equiv.Perm (Fin s)) (x : Fin s → α) :
     finMarginal μ hs W (x ∘ σ) = finMarginal μ hs W x := by
-  have hinj : Function.Injective (Fin.castLE hs) := Fin.castLE_injective hs
-  rw [← finMarginal_comp_of_perm hs σ (σ.viaFintypeEmbedding ⟨_, hinj⟩)
-    (fun i ↦ σ.viaFintypeEmbedding_apply_image ⟨_, hinj⟩ i) (fun i hi ↦ ?_)]
-  · simp only [hW]
-  · refine σ.viaFintypeEmbedding_apply_notMem_range ⟨_, hinj⟩ ?_
-    rintro ⟨j, rfl⟩
-    exact absurd hi (by simp)
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hs
+  simp only [finMarginal_eq_lintegral_append]
+  refine lintegral_congr fun y ↦ ?_
+  rw [← hW (Equiv.Perm.finSumPerm σ 1) (Fin.append x y), Fin.append_comp_finSumPerm,
+    Equiv.Perm.coe_one, Function.comp_id]
 
 end TauCeti

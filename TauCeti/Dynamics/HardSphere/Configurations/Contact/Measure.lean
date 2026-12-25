@@ -45,6 +45,8 @@ what the image-measure statements need.
   `TauCeti.HardSphere.map_reversal_volume_eq_self`,
   `TauCeti.HardSphere.map_reversal_volume_restrict_hardCoreSet_eq_self`: the same for the phase
   volume of a flat position space, `0 < ε` below the injectivity radius.
+* `TauCeti.HardSphere.ae_contactPairs_append`: for `ε ≠ 0` below the injectivity radius, almost
+  every choice of further particles adds no contact to given particles.
 
 ## References
 
@@ -199,6 +201,31 @@ theorem map_reversal_volume_restrict_hardCoreSet_eq_self (hε : 0 < ε)
   have := sigmaFinite_volume (d := d) (X := X)
   rw [volume_pi_prod_eq_pi]
   exact map_reversal_restrict_hardCoreSet_eq_self fun x ↦ volume_sphere_eq_zero x hε hρ
+
+/-- **Almost every choice of added particles adds no contact**, for a diameter `ε ≠ 0` below
+the injectivity radius. -/
+theorem ae_contactPairs_append {s : ℕ} (hε : ε ≠ 0) (hρ : ENNReal.ofReal ε < radius d X)
+    (Z : Fin s → X × EuclideanSpace ℝ (Fin d)) (m : ℕ) :
+    ∀ᵐ Z' : Fin m → X × EuclideanSpace ℝ (Fin d) ∂Measure.pi fun _ ↦ volume,
+      contactPairs ε (Fin.append Z Z') = Sym2.map (Fin.castAdd m) '' contactPairs ε Z := by
+  have := secondCountableTopology_of_cover (d := d) (X := X)
+  have := sigmaFinite_volume (d := d) (X := X)
+  have hSphere (x : X) : volume (sphere x ε) = 0 := by
+    rcases hε.lt_or_gt with hε | hε
+    · rw [sphere_eq_empty_of_neg hε, measure_empty]
+    · exact volume_sphere_eq_zero x hε hρ
+  have h1 : ∀ᵐ Z' : Fin m → X × EuclideanSpace ℝ (Fin d) ∂Measure.pi fun _ ↦ volume,
+      ∀ i k, dist (Z i).1 (Z' k).1 ≠ ε := by
+    refine ae_all_iff.2 fun i ↦ ae_all_iff.2 fun k ↦ ?_
+    have h0 : (volume : Measure (X × EuclideanSpace ℝ (Fin d)))
+        (sphere (Z i).1 ε ×ˢ Set.univ) = 0 := by
+      rw [Measure.volume_eq_prod, Measure.prod_prod, hSphere, zero_mul]
+    refine measure_mono_null (fun Z' hZ' ↦ ?_) (Measure.pi_eval_preimage_null _ (i := k) h0)
+    exact ⟨mem_sphere_comm.1 (not_not.1 hZ'), Set.mem_univ _⟩
+  have h2 := measure_eq_zero_iff_ae_notMem.1
+    (Measure.pi_anyContact_eq_zero volume (volume : Measure (EuclideanSpace ℝ (Fin d))) hSphere m)
+  filter_upwards [h1, h2] with Z' h1 h2
+  exact contactPairs_append h1 fun k l hkl h ↦ h2 ⟨k, l, hkl, h⟩
 
 end Volume
 
