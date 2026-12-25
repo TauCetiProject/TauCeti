@@ -73,6 +73,9 @@ series of a profinite group.
 * `Subgroup.isClosed_center`: the center of a Hausdorff group with separately continuous
   multiplication is closed.
 * `Subgroup.isClosed_subgroupOf`: a closed subgroup read inside another subgroup is closed there.
+* `Subgroup.mem_topologicalClosure_iff_forall_mem_map_of_hasBasis_ker`: when kernels form a
+  basis at one, membership in the closure can be tested in the corresponding images.
+  This criterion is from Tau Ceti PR #65190.
 * `IsClosed.subgroup_topologicalClosure_eq`: a closed subgroup is its own topological closure.
 * `Subgroup.dense_preimage_val_iff_le_topologicalClosure`: a subgroup `H ≤ K` is dense in `K`
   exactly when `K` lies in the topological closure of `H`.
@@ -345,6 +348,17 @@ instance instIsClosedTopologicalClosure (s : Subgroup G) :
     IsClosed (s.topologicalClosure : Set G) :=
   s.isClosed_topologicalClosure
 
+open scoped Pointwise Topology in
+/-- If the kernels form a basis at one, their maps detect membership in the closure. -/
+@[to_additive /-- If the kernels form a basis at zero, their maps detect membership in the
+closure of an additive subgroup. -/]
+theorem mem_topologicalClosure_iff_forall_mem_map_of_hasBasis_ker
+    {ι : Type*} {p : ι → Prop} {B : ι → Type*} [∀ i, Group (B i)] {f : ∀ i, G →* B i}
+    (H : Subgroup G) (h : (𝓝 (1 : G)).HasBasis p fun i ↦ (f i).ker)
+    {x : G} : x ∈ H.topologicalClosure ↔ ∀ i, p i → f i x ∈ H.map (f i) := by
+  rw [← SetLike.mem_coe, topologicalClosure_coe, ← h.iInter_mul_right_eq_closure]
+  simp only [Set.mem_iInter, ← mul_normal, ← comap_map_eq, SetLike.mem_coe, mem_comap]
+
 /-- A closed subgroup is its own topological closure. -/
 @[to_additive /-- A closed additive subgroup is its own topological closure. -/]
 theorem _root_.IsClosed.subgroup_topologicalClosure_eq {s : Subgroup G}
@@ -380,6 +394,15 @@ theorem isCompact_sup_of_le_normalizer [ContinuousMul G] {H N : Subgroup G}
     IsCompact ((H ⊔ N : Subgroup G) : Set G) := by
   rw [coe_mul_of_left_le_normalizer_right _ _ hHN]
   exact hH.mul hN
+
+omit [IsTopologicalGroup G] in
+/-- A compact subgroup normalizing a maximal compact subgroup lies in it. -/
+@[to_additive /-- A compact additive subgroup normalizing a maximal compact additive subgroup
+lies in it. -/]
+theorem le_of_maximal_isCompact_of_le_normalizer [ContinuousMul G] {C K : Subgroup G}
+    (hK : Maximal (fun U : Subgroup G ↦ IsCompact (U : Set G)) K) (hC : IsCompact (C : Set G))
+    (hCK : C ≤ normalizer (K : Set G)) : C ≤ K :=
+  le_sup_left.trans (hK.2 (isCompact_sup_of_le_normalizer hC hK.1 hCK) le_sup_right)
 
 /-- The join of a closed subgroup and a compact subgroup that normalizes it is closed. -/
 @[to_additive /-- The join of a closed additive subgroup and a compact additive subgroup

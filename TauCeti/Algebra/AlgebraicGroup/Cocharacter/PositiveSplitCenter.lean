@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Ring.Basic
+public import Mathlib.Algebra.Order.Group.Unbundled.Basic
 public import Mathlib.Data.ZMod.QuotientGroup
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -17,9 +17,9 @@ public import TauCeti.Topology.Algebra.Group.Subgroup
 A cocharacter factors through the centre if its universal Laurent polynomial
 point is central after arbitrary changes of value algebra. Over the reals
 the values of these cocharacters on positive units generate the connected
-split centre. The values on negative units differ from these by central
-signs. This separates the subgroup used for square integrability from the
-signs used to test the radical character.
+split centre. The sign of a cocharacter `a` is its value `a(-1)`. The discrete
+series condition uses square integrability modulo the positive split centre,
+while the signs of central cocharacters detect the radical character.
 -/
 
 public noncomputable section
@@ -35,20 +35,51 @@ variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
 def IsCentral (a : H →ₐc[R] LaurentPolynomial R) : Prop :=
   HopfAlgebra.IsCentralPoint (toConv a.toAlgHom)
 
+theorem isCentral_iff : IsCentral a ↔ HopfAlgebra.IsCentralPoint (toConv a.toAlgHom) :=
+  Iff.rfl
+
+/-- Every cocharacter of a commutative group scheme is central. -/
+theorem isCentral_of_isCocomm [Coalgebra.IsCocomm R H] : IsCentral a :=
+  isCentral_iff.mpr (HopfAlgebra.isCentralPoint_of_isCocomm _)
+
+private theorem commute_pointsHom_of_leviDefiningHopfIdeal_eq_bot
+    (h : leviDefiningHopfIdeal a = ⊥) {A : Type*} [CommRing A] [Algebra R A]
+    (g : WithConv (H →ₐ[R] A)) (u : Aˣ) : Commute g (pointsHom A a u) := by
+  apply a.commute_pointsHom_of_mem_levi
+  rw [← quotientPointsSubgroup_leviDefiningHopfIdeal a (.of R A), h,
+    CommHopfAlgCat.quotientPointsSubgroup_bot]
+  exact Subgroup.mem_top g
+
+/-- A cocharacter is central exactly when its dynamic Levi is the whole group scheme. -/
+theorem isCentral_iff_leviDefiningHopfIdeal_eq_bot :
+    IsCentral a ↔ leviDefiningHopfIdeal a = ⊥ := by
+  rw [isCentral_iff, ← a.genericPoint_self]
+  constructor
+  · intro ha
+    -- The universal point of the group belongs to the Levi.
+    have h := ha.commute_mapValue (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R H))
+      (constPoint H (toConv (AlgHom.id R H)))
+    rw [mapValue_genericPoint] at h
+    have hmem : toConv (AlgHom.id R H) ∈ levi H a := by
+      rw [mem_levi_iff, conjugate_apply, h.eq, mul_inv_cancel_right]
+    rw [← quotientPointsSubgroup_leviDefiningHopfIdeal a (.of R H),
+      CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hmem
+    exact bot_unique fun x hx ↦ hmem x hx
+  · intro h
+    rw [HopfAlgebra.isCentralPoint_def]
+    intro B _ _ φ g
+    rw [genericPoint_eq_pointsHom, mapValue_pointsHom]
+    exact (commute_pointsHom_of_leviDefiningHopfIdeal_eq_bot h g _).symm
+
 /-- A central cocharacter takes central values over every value algebra. -/
 theorem IsCentral.pointsHom_mem_center (ha : IsCentral a) {A : Type*} [CommRing A] [Algebra R A]
-    (u : Aˣ) : pointsHom A a u ∈ Subgroup.center (WithConv (H →ₐ[R] A)) := by
-  have he : pointsHom A a u = AlgHom.mapValue (laurentEval u) (toConv a.toAlgHom) := by
-    rw [pointsHom_apply]
-    ext x
-    simp [BialgHom.mapDomain_apply, AlgHom.mapValue_apply]
-  rw [he]
-  exact Subgroup.mem_center_iff.mpr fun h ↦
-    (HopfAlgebra.IsCentralPoint.commute_mapValue ha (laurentEval u) h).symm
+    (u : Aˣ) : pointsHom A a u ∈ Subgroup.center (WithConv (H →ₐ[R] A)) :=
+  Subgroup.mem_center_iff.mpr fun g ↦
+    commute_pointsHom_of_leviDefiningHopfIdeal_eq_bot
+      (isCentral_iff_leviDefiningHopfIdeal_eq_bot.mp ha) g u
 
-/-- The sign of a central cocharacter belongs to every maximal compact
-subgroup. It is important here to use the full subgroup, which may be
-disconnected. -/
+/-- The value of a central cocharacter at `-1` belongs to every maximal
+compact subgroup, including those with more than one connected component. -/
 theorem IsCentral.pointsHom_neg_one_mem_of_maximal_isCompact
     (ha : IsCentral a) {A : Type*} [CommRing A] [Algebra R A]
     [TopologicalSpace (WithConv (H →ₐ[R] A))] [ContinuousMul (WithConv (H →ₐ[R] A))]
@@ -64,13 +95,12 @@ theorem IsCentral.pointsHom_neg_one_mem_of_maximal_isCompact
   have := hx.finite_zpowers
   have hle : Subgroup.zpowers x ≤ Subgroup.normalizer (K : Set (WithConv (H →ₐ[R] A))) :=
     (Subgroup.zpowers_le.mpr (ha.pointsHom_mem_center _)).trans (Subgroup.center_le_normalizer _)
-  have hc := Subgroup.isCompact_sup_of_le_normalizer
-    (Set.toFinite (Subgroup.zpowers x : Set (WithConv (H →ₐ[R] A)))).isCompact hK.1 hle
-  exact Subgroup.zpowers_le.mp (le_sup_left.trans (hK.2 hc le_sup_right))
+  exact Subgroup.zpowers_le.mp (Subgroup.le_of_maximal_isCompact_of_le_normalizer hK
+    (Set.toFinite (Subgroup.zpowers x : Set (WithConv (H →ₐ[R] A)))).isCompact hle)
 
 section Ordered
 
-variable (R H) [PartialOrder R]
+variable (R H) [LT R]
 
 /-- The subgroup generated by the positive values of central cocharacters.
 For a real reductive group this is the identity component of the real
@@ -79,25 +109,40 @@ def positiveSplitCenter : Subgroup (WithConv (H →ₐ[R] R)) :=
   Subgroup.closure {g | ∃ a : H →ₐc[R] LaurentPolynomial R, IsCentral a ∧
     ∃ u : Rˣ, 0 < (u : R) ∧ pointsHom R a u = g}
 
+theorem positiveSplitCenter_def :
+    positiveSplitCenter R H =
+      Subgroup.closure {g | ∃ a : H →ₐc[R] LaurentPolynomial R, IsCentral a ∧
+        ∃ u : Rˣ, 0 < (u : R) ∧ pointsHom R a u = g} :=
+  (rfl)
+
 variable {R H}
 
 theorem IsCentral.pointsHom_mem_positiveSplitCenter (ha : IsCentral a)
     {u : Rˣ} (hu : 0 < (u : R)) : pointsHom R a u ∈ positiveSplitCenter R H :=
   Subgroup.subset_closure ⟨a, ha, u, hu, rfl⟩
 
+/-- Containment in a subgroup can be tested on positive cocharacter values. -/
+theorem positiveSplitCenter_le_iff {S : Subgroup (WithConv (H →ₐ[R] R))} :
+    positiveSplitCenter R H ≤ S ↔ ∀ a : H →ₐc[R] LaurentPolynomial R, IsCentral a →
+      ∀ u : Rˣ, 0 < (u : R) → pointsHom R a u ∈ S := by
+  refine ⟨fun h _ ha _ hu ↦ h (ha.pointsHom_mem_positiveSplitCenter hu), fun h ↦ ?_⟩
+  rw [positiveSplitCenter_def, Subgroup.closure_le]
+  rintro _ ⟨a, ha, u, hu, rfl⟩
+  exact h a ha u hu
+
 theorem positiveSplitCenter_le_center :
-    positiveSplitCenter R H ≤ Subgroup.center (WithConv (H →ₐ[R] R)) := by
-  rw [positiveSplitCenter, Subgroup.closure_le]
-  rintro g ⟨a, ha, u, _, rfl⟩
-  exact ha.pointsHom_mem_center u
+    positiveSplitCenter R H ≤ Subgroup.center (WithConv (H →ₐ[R] R)) :=
+  positiveSplitCenter_le_iff.mpr fun _ ha u _ ↦ ha.pointsHom_mem_center u
 
 instance : (positiveSplitCenter R H).Normal :=
   Subgroup.normal_of_le_center positiveSplitCenter_le_center
 
 end Ordered
 
-/-- A value on a negative unit has the same coset as the sign. -/
-theorem IsCentral.sign_inv_mul_mem_positiveSplitCenter [PartialOrder R] [IsOrderedRing R]
+/-- For a central cocharacter `a` and a negative unit `u`, the ratio of `a(u)` to
+`a(-1)` belongs to the positive split centre. -/
+theorem IsCentral.inv_pointsHom_neg_one_mul_pointsHom_mem_positiveSplitCenter
+    [LT R] [AddLeftStrictMono R]
     (ha : IsCentral a) {u : Rˣ} (hu : (u : R) < 0) :
     (pointsHom R a (-1))⁻¹ * pointsHom R a u ∈ positiveSplitCenter R H := by
   rw [← map_inv, ← map_mul]
