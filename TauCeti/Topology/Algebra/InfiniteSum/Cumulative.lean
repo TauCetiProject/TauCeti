@@ -69,7 +69,7 @@ section Increments
 
 /-- The product over `Iio t` times the factor at `t` is the product over `Iic t`. -/
 @[to_additive /-- The sum over `Iio t` plus the term at `t` is the sum over `Iic t`. -/]
-theorem Multipliable.tprod_Iio_mul {ι M : Type*} [PartialOrder ι] [CommMonoid M]
+theorem Multipliable.tprod_Iio_mul_eq_tprod_Iic {ι M : Type*} [PartialOrder ι] [CommMonoid M]
     [TopologicalSpace M] [ContinuousMul M] [T2Space M] {φ : ι → M} {t : ι}
     (h : Multipliable fun s : Iio t ↦ φ s) :
     (∏' s : Iio t, φ s) * φ t = ∏' s : Iic t, φ s := by
@@ -172,7 +172,8 @@ left. -/]
 theorem Multipliable.tprod_Iic_div_leftLim [OrderTopology ι] [(𝓝[<] t).NeBot]
     (hφ : Multipliable fun s : Iio t ↦ φ s) :
     (∏' s : Iic t, φ s) / Function.leftLim (fun u ↦ ∏' s : Iic u, φ s) t = φ t := by
-  rw [leftLim_eq_of_tendsto hφ.tendsto_tprod_Iic_nhdsLT, ← hφ.tprod_Iio_mul, mul_div_cancel_left]
+  rw [leftLim_eq_of_tendsto hφ.tendsto_tprod_Iic_nhdsLT, ← hφ.tprod_Iio_mul_eq_tprod_Iic,
+    mul_div_cancel_left]
 
 end Group
 
@@ -293,7 +294,7 @@ private theorem sum_enorm_le_eVariationOn_tsum_Iic (F : Finset ι) :
       have hlim := hφm'.tendsto_tsum_Iic_nhdsLT.edist
         (tendsto_const_nhds (x := ∑' s : Iic m, φ s))
       have hjump : edist (∑' s : Iio m, φ s) (∑' s : Iic m, φ s) = ‖φ m‖ₑ := by
-        rw [← hφm'.tsum_Iio_add, edist_comm, eDist_eq_eNorm_sub, add_sub_cancel_left]
+        rw [← hφm'.tsum_Iio_add_eq_tsum_Iic, edist_comm, eDist_eq_eNorm_sub, add_sub_cancel_left]
       rw [hjump] at hlim
       refine le_of_tendsto (hlim.const_add _) ?_
       filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds ham),
