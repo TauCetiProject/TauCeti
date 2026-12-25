@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Order.Interval.Set.Basic
 import Mathlib.Algebra.Order.Archimedean.Basic
+import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.Ring.Periodic
 
 /-!
@@ -27,16 +28,20 @@ A function `f` into a normed division ring with a multiplier under translation,
 `f (x + c) = ρ f x`, is bounded when `‖ρ‖ = 1`, provided it is continuous on `ℝ` and `c ≠ 0`
 (`Function.isBounded_range_of_forall_add_eq_mul`), and unbounded when `‖ρ‖ ≠ 1`, unless it
 vanishes (`Function.not_isBounded_range_of_forall_add_eq_mul`). These are the two behaviours
-of the Floquet solutions of a linear differential equation with periodic coefficients. A function
-`f` into `ℝ` or `ℂ` with `f (x + c) = s f x + a P x`, where `P (x + c) = s P x`, `‖s‖ = 1`, `a ≠ 0`
-and `P ≠ 0`, grows linearly and is unbounded
+of the Floquet solutions of a linear differential equation with periodic coefficients. Along the
+positive direction, such a function tends to zero when `‖ρ‖ < 1` and `c ≥ 0`
+(`Function.tendsto_atTop_nhds_zero_of_forall_add_eq_mul`), and is unbounded at `+∞` when
+`‖ρ‖ > 1`, `c ≥ 0` and `f ≠ 0` (`Function.not_isBoundedUnder_atTop_of_forall_add_eq_mul`).
+A function `f` into `ℝ` or `ℂ` with `f (x + c) = s f x + a P x`, where `P (x + c) = s P x`,
+`‖s‖ = 1`, `a ≠ 0` and `P ≠ 0`, grows linearly and is unbounded
 (`Function.not_isBounded_range_of_forall_add_eq_mul_add`); this is the behaviour of the
 non-Floquet solutions when the multiplier is repeated.
 -/
 
 public section
 
-open Set
+open Filter Set
+open scoped Topology
 
 namespace Function
 
@@ -99,6 +104,61 @@ theorem not_isBounded_range_of_forall_add_eq_mul {A 𝕜 : Type*} [AddGroup A]
   rw [apply_add_nsmul_eq_pow_mul hσ, norm_mul, norm_pow] at hle
   rw [div_lt_iff₀ (norm_pos_iff.2 hx₀)] at hn
   exact hle.not_gt hn
+
+/-- A continuous function `f : ℝ → 𝕜` with a multiplier of norm less than one under a nonnegative
+translation, `f (x + c) = ρ f x` with `‖ρ‖ < 1` and `c ≥ 0`, tends to zero at `+∞`: for `c > 0`,
+on `[n c, (n + 1) c]` it is bounded by `‖ρ‖ⁿ` times a bound of `f` on `[0, c]`, and for `c = 0` it
+vanishes. -/
+theorem tendsto_atTop_nhds_zero_of_forall_add_eq_mul {𝕜 : Type*} [NormedDivisionRing 𝕜]
+    {f : ℝ → 𝕜} {c : ℝ} {ρ : 𝕜} (h : ∀ x, f (x + c) = ρ * f x) (hρ : ‖ρ‖ < 1) (hc : 0 ≤ c)
+    (hf : Continuous f) : Tendsto f atTop (𝓝 0) := by
+  rcases hc.eq_or_lt with rfl | hc
+  · -- for `c = 0`, `‖f x‖ = ‖ρ‖ ‖f x‖` forces `f x = 0`
+    have hf0 : f = 0 := funext fun x ↦ norm_eq_zero.1 <| by
+      have hx := congrArg norm (h x)
+      rw [add_zero, norm_mul] at hx
+      nlinarith [norm_nonneg (f x)]
+    rw [hf0]
+    exact tendsto_const_nhds
+  obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := c)).exists_bound_of_continuousOn
+    hf.continuousOn
+  have hle : ∀ x, 0 ≤ x → ‖f x‖ ≤ ‖ρ‖ ^ ⌊x / c⌋₊ * B := fun x hx ↦ by
+    -- `x = t + n c` with `n = ⌊x / c⌋₊` and `t ∈ [0, c]`
+    have h₁ : (⌊x / c⌋₊ : ℝ) * c ≤ x := (le_div_iff₀ hc).1 (Nat.floor_le (div_nonneg hx hc.le))
+    have h₂ : x < (⌊x / c⌋₊ + 1) * c := (div_lt_iff₀ hc).1 (Nat.lt_floor_add_one (x / c))
+    have hx' := apply_add_nsmul_eq_pow_mul h ⌊x / c⌋₊ (x - ⌊x / c⌋₊ * c)
+    rw [nsmul_eq_mul, sub_add_cancel] at hx'
+    rw [hx', norm_mul, norm_pow]
+    exact mul_le_mul_of_nonneg_left (hB _ ⟨by linarith, by linarith⟩) (by positivity)
+  have ht : Tendsto (fun x : ℝ ↦ ‖ρ‖ ^ ⌊x / c⌋₊ * B) atTop (𝓝 0) := by
+    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg ρ) hρ).comp
+      (tendsto_nat_floor_atTop.comp (tendsto_id.atTop_div_const hc))).mul_const B
+  exact squeeze_zero_norm' (eventually_atTop.2 ⟨0, hle⟩) ht
+
+/-- A function `f : ℝ → 𝕜` with a multiplier of norm greater than one under a nonnegative
+translation, `f (x + c) = ρ f x` with `‖ρ‖ > 1` and `c ≥ 0`, is unbounded at `+∞` unless it
+vanishes: `‖f (x + n c)‖ = ‖ρ‖ⁿ ‖f x‖`, and for `c = 0` it vanishes. -/
+theorem not_isBoundedUnder_atTop_of_forall_add_eq_mul {𝕜 : Type*} [NormedDivisionRing 𝕜]
+    {f : ℝ → 𝕜} {c : ℝ} {ρ : 𝕜} (h : ∀ x, f (x + c) = ρ * f x) (hρ : 1 < ‖ρ‖) (hc : 0 ≤ c)
+    (hf : f ≠ 0) : ¬ IsBoundedUnder (· ≤ ·) atTop fun x ↦ ‖f x‖ := by
+  rcases hc.eq_or_lt with rfl | hc
+  · -- for `c = 0`, `‖f x‖ = ‖ρ‖ ‖f x‖` forces `f x = 0`
+    refine absurd (funext fun x ↦ norm_eq_zero.1 ?_) hf
+    have hx := congrArg norm (h x)
+    rw [add_zero, norm_mul] at hx
+    nlinarith [norm_nonneg (f x)]
+  rintro ⟨C, hC⟩
+  obtain ⟨X, hX⟩ := eventually_atTop.1 (eventually_map.1 hC)
+  obtain ⟨x₀, hx₀⟩ := Function.ne_iff.1 hf
+  have h₁ : Tendsto (fun n : ℕ ↦ x₀ + n • c) atTop atTop := by
+    simpa only [nsmul_eq_mul] using
+      tendsto_atTop_add_const_left _ x₀ (tendsto_natCast_atTop_atTop.atTop_mul_const hc)
+  have h₂ : Tendsto (fun n : ℕ ↦ ‖ρ‖ ^ n * ‖f x₀‖) atTop atTop :=
+    (tendsto_pow_atTop_atTop_of_one_lt hρ).atTop_mul_const (norm_pos_iff.2 hx₀)
+  obtain ⟨n, hn₁, hn₂⟩ := ((h₁.eventually_ge_atTop X).and (h₂.eventually_gt_atTop C)).exists
+  have hle := hX _ hn₁
+  rw [apply_add_nsmul_eq_pow_mul h, norm_mul, norm_pow] at hle
+  exact hle.not_gt hn₂
 
 /-- A function `f` into `ℝ` or `ℂ` with `f (x + c) = s f x + a P x`, where `P (x + c) = s P x`,
 `‖s‖ = 1`, `a ≠ 0` and `P ≠ 0`, is unbounded: `f (x + (n + 1) c) - sⁿ⁺¹ f x = (n + 1) sⁿ a P x`

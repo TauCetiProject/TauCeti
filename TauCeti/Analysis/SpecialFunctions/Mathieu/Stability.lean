@@ -8,45 +8,170 @@ module
 public import TauCeti.Analysis.ODE.Hill.Floquet
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Floquet.Basic
 import TauCeti.Analysis.Calculus.FDeriv.OfReal
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.ODE.Hill.Stability
 import TauCeti.Analysis.SpecialFunctions.Mathieu.Ince
+import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
-# Stability of Mathieu's equation with real parameters
+# Stability of Mathieu's equation
 
-For real `a` and `q`, the pair `(a, q)` is *stable* if every solution of Mathieu's equation
-`w'' + (a - 2q cos 2z) w = 0` is bounded on `ℝ`. This file proves that `(a, q)` is stable if and
-only if `|w_I(π; a, q)| < 1`, or `q = 0` and `a > 0`.
+The pair `(a, q)` is *stable* if every solution of Mathieu's equation
+`w'' + (a - 2q cos 2z) w = 0` is bounded on `ℝ`. Whether it is depends on the characteristic
+exponents `ν`, the solutions of `cos πν = w_I(π; a, q)`, through the multipliers `e^{±iπν}` of the
+Floquet solutions. For complex `a` and `q`: if some characteristic exponent is real and not an
+integer, `(a, q)` is stable; if some characteristic exponent has `Im ν ≠ 0`, every nontrivial
+solution is unbounded on `ℝ`, and of the Floquet solutions with respect to `ν` and `-ν`, the one
+whose multiplier has modulus less than one tends to zero at `+∞` and the other is unbounded there.
+For real `a` and `q`, `(a, q)` is stable if and only if `|w_I(π; a, q)| < 1`, or `q = 0` and
+`a > 0`.
 
 ## Main results
 
+* `TauCeti.IsMathieuSolution.isBounded_range_of_cos_pi_mul_eq`: if `cos πν = w_I(π; a, q)` for a
+  real `ν ∉ ℤ`, every solution is bounded on `ℝ`.
+* `TauCeti.IsMathieuSolution.not_isBounded_range_of_cos_pi_mul_eq`: if `cos πν = w_I(π; a, q)`
+  with `Im ν ≠ 0`, every nontrivial solution is unbounded on `ℝ`.
+* `TauCeti.IsMathieuSolution.tendsto_atTop_nhds_zero_of_forall_add_pi_eq_mul`,
+  `TauCeti.IsMathieuSolution.not_isBoundedUnder_atTop_of_forall_add_pi_eq_mul`: a Floquet solution
+  with `w(z + π) = e^{iπν} w(z)` tends to zero at `+∞` if `Im ν > 0`, and is unbounded at `+∞`
+  if `Im ν < 0` and `w ≠ 0`.
 * `TauCeti.IsMathieuSolution.isHillSolution`: for real `q`, the restriction to `ℝ` of a solution of
   Mathieu's equation solves Hill's equation with the potential `-2q cos 2x`.
 * `TauCeti.hillWI_mathieu`, `TauCeti.hillWII_mathieu`, `TauCeti.hillMonodromy_mathieu`,
   `TauCeti.hillDiscriminant_mathieu`: the basic solutions, the monodromy matrix and the
   discriminant of that equation are those of Mathieu's equation, with `Δ = 2 w_I(π)`.
-* `TauCeti.forall_mathieuSolution_isBounded_range_iff`: the stability criterion.
+* `TauCeti.forall_mathieuSolution_isBounded_range_iff`: the stability criterion for real `a`, `q`.
 
 ## Implementation notes
 
-By the stability theorem for Hill's equation, `(a, q)` is stable iff `|w_I(π)| < 1` or the
-monodromy matrix is `I` or `-I`. For `q ≠ 0` the second case is excluded by the uniqueness of
-Floquet solutions behind Ince's theorem (`TauCeti.mathieuMonodromy_ne_smul_one`). For `q = 0`
-the equation is `w'' + a w = 0` (`TauCeti.forall_hillSolution_zero_isBounded_range_iff`).
+For a characteristic exponent `ν` and a solution `w`, the solution `w(z + π) - e^{iπν} w(z)` has
+the multiplier `e^{-iπν}` (`TauCeti.IsMathieuSolution.floquet_add_pi_sub_mul`). For `ν ∉ ℤ` this
+writes every solution as a sum of Floquet solutions with respect to `ν` and `-ν`
+(`TauCeti.IsMathieuSolution.exists_eq_add_floquet`), whose restrictions to `ℝ` are bounded when
+`ν` is real. When `Im ν ≠ 0` the multipliers have modulus other than one, and a solution bounded
+on `ℝ` must vanish on `ℝ`, hence everywhere (`Differentiable.eq_of_ofReal_eq`).
+
+By the stability theorem for Hill's equation, for real `a` and `q` the pair `(a, q)` is stable iff
+`|w_I(π)| < 1` or the monodromy matrix is `I` or `-I`. For `q ≠ 0` the second case is excluded by
+the uniqueness of Floquet solutions behind Ince's theorem (`TauCeti.mathieuMonodromy_ne_smul_one`).
+For `q = 0` the equation is `w'' + a w = 0`
+(`TauCeti.forall_hillSolution_zero_isBounded_range_iff`).
 
 ## References
 
 * J. K. Hale and H. Koçak, *Dynamics and Bifurcations*, Springer, 1991, §8.6, Lemma 8.22, p. 258,
   and Theorem 8.25, p. 259.
+* E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, 4th ed., Cambridge University
+  Press, 1927, §19.4, pp. 412–413.
 * NIST *Digital Library of Mathematical Functions*, §28.17, <https://dlmf.nist.gov/28.17>.
 -/
 
 public section
 
-open Bornology Complex Set
-open scoped Real
+open Bornology Complex Filter Set
+open scoped Real Topology
 
 namespace TauCeti
+
+/-! ### Stability in terms of the characteristic exponents -/
+
+section Exponents
+
+variable {a q : ℂ} {w : ℂ → ℂ}
+
+/-- The multiplier `e^{iπν}` of a Floquet solution has modulus `e^{-π Im ν}`. -/
+private theorem norm_cexp_pi_mul_I_mul (ν : ℂ) :
+    ‖cexp (π * I * ν)‖ = Real.exp (-(π * ν.im)) := by
+  rw [Complex.norm_exp]
+  simp
+
+/-- The restriction to `ℝ` of a solution of Mathieu's equation with `w(z + π) = ρ w(z)` satisfies
+`w(x + π) = ρ w(x)`. -/
+private theorem forall_ofReal_add_pi_eq_mul {ρ : ℂ} (hm : ∀ z, w (z + π) = ρ * w z) (x : ℝ) :
+    w ↑(x + π) = ρ * w x := by
+  push_cast
+  exact hm x
+
+/-- A nontrivial solution of Mathieu's equation does not vanish on `ℝ`. -/
+private theorem IsMathieuSolution.comp_ofReal_ne_zero (hw : IsMathieuSolution a q w)
+    (hw0 : w ≠ 0) : (fun x : ℝ ↦ w x) ≠ 0 := fun h ↦
+  hw0 <| hw.differentiable.eq_of_ofReal_eq (differentiable_const 0) fun t ↦ congrFun h t
+
+/-- **Real exponents give stability** (DLMF §28.17; Whittaker–Watson §19.4). If
+`cos πν = w_I(π; a, q)` for a real `ν` that is not an integer, every solution of Mathieu's
+equation is bounded on `ℝ`: it is the sum of two Floquet solutions, with the multipliers `e^{±iπν}`
+of modulus one. -/
+theorem IsMathieuSolution.isBounded_range_of_cos_pi_mul_eq {ν : ℝ} (hν : ∀ n : ℤ, ν ≠ n)
+    (hc : Complex.cos (π * ν) = mathieuWI a q π) (hw : IsMathieuSolution a q w) :
+    IsBounded (range fun x : ℝ ↦ w x) := by
+  obtain ⟨u, v, hu, hv, hum, hvm, rfl⟩ :=
+    hw.exists_eq_add_floquet (fun n h ↦ hν n (by exact_mod_cast h)) hc
+  have hb {f : ℂ → ℂ} {μ : ℝ} (hf : IsMathieuSolution a q f)
+      (hm : ∀ z, f (z + π) = cexp (π * I * μ) * f z) : IsBounded (range fun x : ℝ ↦ f x) :=
+    Function.isBounded_range_of_forall_add_eq_mul (forall_ofReal_add_pi_eq_mul hm)
+      (by simp [norm_cexp_pi_mul_I_mul]) Real.pi_ne_zero
+      (hf.differentiable.continuous.comp continuous_ofReal)
+  obtain ⟨C₁, h₁⟩ := isBounded_iff_forall_norm_le.1 (hb hu hum)
+  obtain ⟨C₂, h₂⟩ := isBounded_iff_forall_norm_le.1 (hb hv (μ := -ν) (by exact_mod_cast hvm))
+  refine isBounded_iff_forall_norm_le.2 ⟨C₁ + C₂, ?_⟩
+  rintro _ ⟨x, rfl⟩
+  exact (norm_add_le _ _).trans (add_le_add (h₁ _ ⟨x, rfl⟩) (h₂ _ ⟨x, rfl⟩))
+
+/-- **Nonreal exponents give instability** (DLMF §28.17; Whittaker–Watson §19.4). If
+`cos πν = w_I(π; a, q)` with `Im ν ≠ 0`, every nontrivial solution of Mathieu's equation is
+unbounded on `ℝ`. -/
+theorem IsMathieuSolution.not_isBounded_range_of_cos_pi_mul_eq {ν : ℂ} (hν : ν.im ≠ 0)
+    (hc : Complex.cos (π * ν) = mathieuWI a q π) (hw : IsMathieuSolution a q w) (hw0 : w ≠ 0) :
+    ¬ IsBounded (range fun x : ℝ ↦ w x) := by
+  have hρ : ‖cexp (π * I * ν)‖ ≠ 1 := by
+    rw [norm_cexp_pi_mul_I_mul]
+    simp [Real.pi_ne_zero, hν]
+  have hσ : ‖cexp (π * I * -ν)‖ ≠ 1 := by
+    rw [norm_cexp_pi_mul_I_mul]
+    simp [Real.pi_ne_zero, hν]
+  intro hb
+  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hb
+  -- `u(x) = w(x + π) - e^{iπν} w(x)` has the multiplier `e^{-iπν}` and is bounded on `ℝ`, so it
+  -- vanishes there
+  have hub : IsBounded (range fun x : ℝ ↦ w (x + π) - cexp (π * I * ν) * w x) := by
+    refine isBounded_iff_forall_norm_le.2 ⟨C + ‖cexp (π * I * ν)‖ * C, ?_⟩
+    rintro _ ⟨x, rfl⟩
+    refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
+    · exact_mod_cast hC _ ⟨x + π, rfl⟩
+    · rw [norm_mul]
+      exact mul_le_mul_of_nonneg_left (hC _ ⟨x, rfl⟩) (norm_nonneg _)
+  have hu0 : (fun x : ℝ ↦ w (x + π) - cexp (π * I * ν) * w x) = 0 := by
+    by_contra h
+    refine Function.not_isBounded_range_of_forall_add_eq_mul (c := π) (fun x ↦ ?_) hσ h hub
+    push_cast
+    exact hw.floquet_add_pi_sub_mul hc x
+  -- so the restriction of `w` to `ℝ` has the multiplier `e^{iπν}`, is bounded, and vanishes
+  refine Function.not_isBounded_range_of_forall_add_eq_mul (c := π) (fun x ↦ ?_) hρ
+    (hw.comp_ofReal_ne_zero hw0) hb
+  push_cast
+  exact sub_eq_zero.1 (congrFun hu0 x)
+
+/-- **Decaying Floquet solutions** (DLMF §28.17). A solution of Mathieu's equation with
+`w(z + π) = e^{iπν} w(z)` and `Im ν > 0` tends to zero at `+∞` along `ℝ`. -/
+theorem IsMathieuSolution.tendsto_atTop_nhds_zero_of_forall_add_pi_eq_mul {ν : ℂ}
+    (hν : 0 < ν.im) (hw : IsMathieuSolution a q w) (hm : ∀ z, w (z + π) = cexp (π * I * ν) * w z) :
+    Tendsto (fun x : ℝ ↦ w x) atTop (𝓝 0) :=
+  Function.tendsto_atTop_nhds_zero_of_forall_add_eq_mul (forall_ofReal_add_pi_eq_mul hm)
+    (by simpa [norm_cexp_pi_mul_I_mul] using mul_pos Real.pi_pos hν) Real.pi_pos.le
+    (hw.differentiable.continuous.comp continuous_ofReal)
+
+/-- **Growing Floquet solutions** (DLMF §28.17). A nontrivial solution of Mathieu's equation with
+`w(z + π) = e^{iπν} w(z)` and `Im ν < 0` is unbounded at `+∞` along `ℝ`. -/
+theorem IsMathieuSolution.not_isBoundedUnder_atTop_of_forall_add_pi_eq_mul {ν : ℂ}
+    (hν : ν.im < 0) (hw : IsMathieuSolution a q w)
+    (hm : ∀ z, w (z + π) = cexp (π * I * ν) * w z) (hw0 : w ≠ 0) :
+    ¬ IsBoundedUnder (· ≤ ·) atTop fun x : ℝ ↦ ‖w x‖ :=
+  Function.not_isBoundedUnder_atTop_of_forall_add_eq_mul (forall_ofReal_add_pi_eq_mul hm)
+    (by simpa [norm_cexp_pi_mul_I_mul] using mul_neg_of_pos_of_neg Real.pi_pos hν) Real.pi_pos.le
+    (hw.comp_ofReal_ne_zero hw0)
+
+end Exponents
 
 /-! ### Mathieu's equation on the real line as a Hill equation -/
 
