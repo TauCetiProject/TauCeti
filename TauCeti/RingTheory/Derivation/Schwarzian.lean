@@ -93,7 +93,7 @@ theorem schwarzian_map_mul {σ : B →+* C} {v : Cˣ} (hσ : ∀ b, D' (σ b) = 
   have hv : D' v = v * D'.logDeriv (.ofMul v) := by
     simp
   simp only [schwarzian_def, ofMul_mul, map_add, hu, leibniz, hσ, smul_eq_mul, map_sub, map_pow,
-    map_mul, TauCeti.map_invOf_two, hv]
+    map_mul, TauCeti.map_invOf_ofNat, hv]
   linear_combination (-(v : C) * σ (D.logDeriv (.ofMul u)) * D'.logDeriv (.ofMul v)) *
     invOf_mul_self (2 : C)
 

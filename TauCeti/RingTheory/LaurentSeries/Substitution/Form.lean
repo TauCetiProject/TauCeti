@@ -112,10 +112,16 @@ theorem derivativeUnit_one : (1 : FormalCoordinate R).derivativeUnit = 1 :=
 /-- The derivative of the coordinate `a X` is the constant `a`. -/
 @[simp]
 theorem derivativeUnit_homothety (a : Rˣ) :
-    (homothety a).derivativeUnit = Units.map (HahnSeries.C : R →+* R⸨X⸩).toMonoidHom a :=
+    (homothety a).derivativeUnit = Units.map (HahnSeries.C : R →+* R⸨X⸩) a :=
   Units.ext <| by
     rw [val_derivativeUnit, ← PowerSeries.coe_derivative, toPowerSeries_homothety]
     simp [← HahnSeries.C_mul_eq_smul]
+
+/-- The derivative of the coordinate `a X` as a Laurent series. This is not a `simp` lemma: the
+`simp` lemma `TauCeti.FormalCoordinate.val_derivativeUnit` rewrites its left side. -/
+theorem val_derivativeUnit_homothety (a : Rˣ) :
+    ((homothety a).derivativeUnit : R⸨X⸩) = HahnSeries.C (a : R) := by
+  rw [derivativeUnit_homothety, Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- **The chain rule for formal coordinates.** The derivative of `φ ∘ ψ = φ * ψ` is
 `φ' (ψ) ψ'`. -/

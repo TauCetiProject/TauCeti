@@ -45,7 +45,7 @@ contracting action on a Slodowy slice (`TauCeti.Algebra.Lie.Sl2.SlodowySlice.Bas
 * `LieHom.map_gradingAut`: a Lie algebra homomorphism `φ` with `φ h = h'` intertwines the
   grading automorphisms of `h` and of `h'`. In particular Lie endomorphisms fixing `h` commute
   with the grading automorphisms.
-* `TauCeti.isInternal_eigenspace_ad_one_tmul`: over a flat extension of scalars the integer
+* `TauCeti.isInternal_eigenspace_ad_one_tmul_intCast`: over a flat extension of scalars the integer
   eigenspaces of `1 ⊗ h` again form an internal direct sum, so `1 ⊗ h` has grading automorphisms at
   all units of the extended coefficients. They are computed on pure tensors by
   `TauCeti.gradingAut_tmul_of_mem`.
@@ -206,7 +206,7 @@ variable {R L A : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [CommRing A] 
 
 /-- If `x` is an eigenvector of `ad h` with integer eigenvalue `j`, then so is `a ⊗ x` for
 `ad (1 ⊗ h)`. -/
-theorem tmul_mem_eigenspace_ad_one_tmul {j : ℤ} {x : L}
+theorem tmul_mem_eigenspace_ad_one_tmul_intCast {j : ℤ} {x : L}
     (hx : x ∈ (ad R L h).eigenspace (j : R)) (a : A) :
     a ⊗ₜ x ∈ (ad A (A ⊗[R] L) (1 ⊗ₜ h)).eigenspace (j : A) := by
   rw [ad_eq_toEnd, LieModule.toEnd_baseChange, ← map_intCast (algebraMap R A), ← ad_eq_toEnd]
@@ -215,7 +215,7 @@ theorem tmul_mem_eigenspace_ad_one_tmul {j : ℤ} {x : L}
 variable (A) in
 /-- **The integer eigenspaces after extension of scalars.** If the integer eigenspaces of `ad h`
 decompose `L`, then those of `ad (1 ⊗ h)` decompose `A ⊗ L`, for every flat `R`-algebra `A`. -/
-theorem isInternal_eigenspace_ad_one_tmul [Module.Flat R A]
+theorem isInternal_eigenspace_ad_one_tmul_intCast [Module.Flat R A]
     (hh : DirectSum.IsInternal fun j : ℤ ↦ (ad R L h).eigenspace (j : R)) :
     DirectSum.IsInternal fun j : ℤ ↦ (ad A (A ⊗[R] L) (1 ⊗ₜ h)).eigenspace (j : A) := by
   simpa only [ad_eq_toEnd, LieModule.toEnd_baseChange, map_intCast] using
@@ -226,9 +226,9 @@ variable [Module.Flat R A] (hh : DirectSum.IsInternal fun j : ℤ ↦ (ad R L h)
 /-- The grading automorphism of `1 ⊗ h` at a unit `s` of `A` sends `a ⊗ x` to `s ^ j a ⊗ x`, for
 `x` in the `j`-eigenspace of `ad h`. -/
 theorem gradingAut_tmul_of_mem (s : Aˣ) {j : ℤ} {x : L} (hx : x ∈ (ad R L h).eigenspace (j : R))
-    (a : A) : gradingAut (isInternal_eigenspace_ad_one_tmul A hh) s (a ⊗ₜ x) =
+    (a : A) : gradingAut (isInternal_eigenspace_ad_one_tmul_intCast A hh) s (a ⊗ₜ x) =
       (((s ^ j : Aˣ) : A) * a) ⊗ₜ x := by
-  rw [gradingAut_apply_of_mem _ s (tmul_mem_eigenspace_ad_one_tmul hx a),
+  rw [gradingAut_apply_of_mem _ s (tmul_mem_eigenspace_ad_one_tmul_intCast hx a),
     TensorProduct.smul_tmul', smul_eq_mul]
 
 /-- **Naturality of the grading automorphisms in the coefficients.** A homomorphism `g : A → B` of
@@ -236,8 +236,8 @@ flat `R`-algebras carries the grading automorphism of `1 ⊗ h` at `s` to the on
 theorem _root_.LieAlgebra.ExtendScalars.map_gradingAut {B : Type*} [CommRing B] [Algebra R B]
     [Module.Flat R B] (g : A →ₐ[R] B) (s : Aˣ) (z : A ⊗[R] L) :
     ExtendScalars.map g LieHom.id
-        (gradingAut (isInternal_eigenspace_ad_one_tmul A hh) s z) =
-      gradingAut (isInternal_eigenspace_ad_one_tmul B hh) (Units.map (g : A →* B) s)
+        (gradingAut (isInternal_eigenspace_ad_one_tmul_intCast A hh) s z) =
+      gradingAut (isInternal_eigenspace_ad_one_tmul_intCast B hh) (Units.map (g : A →* B) s)
         (ExtendScalars.map g LieHom.id z) := by
   induction z using TensorProduct.inductionOn_iSup hh.submodule_iSup_eq_top with
   | zero => simp only [map_zero]

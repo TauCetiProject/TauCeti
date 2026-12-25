@@ -14,7 +14,7 @@ public import Mathlib.RingTheory.AlgebraTower
 
 The algebra map transports the inverse of two from the complex scalars. Open
 `scoped TauCeti.ComplexAlgebra` for the resulting `Invertible (2 : A)` instance.
-For any choice of that instance, `⅟(2 : A)` is the image of `2⁻¹`, by `TauCeti.map_inv_two`.
+For any choice of that instance, `⅟(2 : A)` is the image of `2⁻¹`, by `TauCeti.map_inv_ofNat`.
 -/
 
 public section

@@ -119,7 +119,7 @@ theorem mapRingHom_operCoordChange {S : Type*} [CommRing S] [Invertible (2 : S)]
       operCoordChange (FormalCoordinate.map σ φ) (mapRingHom σ q) := by
   rw [operCoordChange_apply, operCoordChange_apply, map_sub, map_mul,
     LaurentSeries.mapRingHom_substFormEquiv, FormalCoordinate.mapRingHom_schwarzian,
-    mapRingHom_apply _ (HahnSeries.C _), HahnSeries.map_C, map_invOf_two]
+    mapRingHom_apply _ (HahnSeries.C _), HahnSeries.map_C, map_invOf_ofNat]
 
 /-- For the coordinate `a X` the Schwarzian vanishes, and `q^φ = a² q(a X)`. -/
 @[simp]
@@ -128,8 +128,7 @@ theorem operCoordChange_homothety_apply (a : Rˣ) (q : R⸨X⸩) :
       HahnSeries.C ((a : R) ^ 2) * LaurentSeries.rescale a q := by
   rw [operCoordChange_apply, FormalCoordinate.schwarzian_homothety, mul_zero, sub_zero,
     LaurentSeries.substFormEquiv_apply, LaurentSeries.substAlgEquiv_homothety, zpow_ofNat,
-    Units.val_pow_eq_pow_val, FormalCoordinate.derivativeUnit_homothety, Units.coe_map,
-    RingHom.coe_toMonoidHom, map_pow, mul_comm]
+    Units.val_pow_eq_pow_val, FormalCoordinate.val_derivativeUnit_homothety, map_pow, mul_comm]
 
 private theorem operCoordChange_mem_range (φ : FormalCoordinate R) {q : R⸨X⸩}
     (hq : q ∈ (ofPowerSeries ℤ R).range) : operCoordChange φ q ∈ (ofPowerSeries ℤ R).range := by

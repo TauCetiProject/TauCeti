@@ -180,7 +180,7 @@ theorem map_dualMap_gradingAut_apply {p : _root_.SymmetricAlgebra K (Dual K L)}
       refine algHom_ext (LinearMap.ext fun φ ↦ ?_)
       simp [Subsingleton.elim _ φ]
     simp [hid]
-  have : CharZero K := Module.End.charZero_of_isInternal_eigenspace hh
+  have : CharZero K := Module.End.charZero_of_isInternal_eigenspace_intCast hh
   -- A functional of weight `j` for the coadjoint action of `h` vanishes outside `L(-j)`, so the
   -- transpose of the grading automorphism at `s` scales it by `s⁻¹ ^ j`.
   have hg (j : ℤ) (φ : Dual K L)

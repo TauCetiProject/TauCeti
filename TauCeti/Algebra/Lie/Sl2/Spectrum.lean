@@ -72,9 +72,9 @@ itself need not generate the ambient `L`.
 * `TauCeti.iSup_eigenspace_toEnd_intCast_eq_top` and
   `TauCeti.isInternal_eigenspace_toEnd_intCast`: the two halves combined — such a module is the
   internal direct sum of the eigenspaces at the *integers*.
-* `IsSl2Triple.isInternal_eigenspace_toEnd_inv_two_smul`: if `h` has no odd eigenvalues, the module
+* `IsSl2Triple.isInternal_eigenspace_toEnd_inv_two_smul_intCast`: if `h` has no odd eigenvalues, the module
   is also the internal direct sum of the eigenspaces of `h / 2` at the integers.
-* `IsSl2Triple.charZero_of_isInternal_eigenspace_ad_inv_two_smul`: such a grading of the Lie algebra
+* `IsSl2Triple.charZero_of_isInternal_eigenspace_ad_inv_two_smul_intCast`: such a grading of the Lie algebra
   itself forces characteristic zero. The elements `e` and `f` have degrees `1` and `-1`
   (`IsSl2Triple.e_mem_eigenspace_ad_inv_two_smul`,
   `IsSl2Triple.f_mem_eigenspace_ad_inv_two_smul`).
@@ -374,11 +374,11 @@ section HalfGrading
 variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] {h e f : L}
 
 /-- The grading by the eigenvalues of `ad (h / 2)` forces `K` to have characteristic zero. -/
-theorem charZero_of_isInternal_eigenspace_ad_inv_two_smul (t : IsSl2Triple h e f)
+theorem charZero_of_isInternal_eigenspace_ad_inv_two_smul_intCast (t : IsSl2Triple h e f)
     (hρ : DirectSum.IsInternal fun j : ℤ ↦ (ad K L ((2 : K)⁻¹ • h)).eigenspace (j : K)) :
     CharZero K :=
   have : Nontrivial L := ⟨h, 0, t.h_ne_zero⟩
-  Module.End.charZero_of_isInternal_eigenspace hρ
+  Module.End.charZero_of_isInternal_eigenspace_intCast hρ
 
 /-- The nilpositive element is an eigenvector of `ad (h / 2)` with eigenvalue `1`. -/
 theorem e_mem_eigenspace_ad_inv_two_smul [NeZero (2 : K)] (t : IsSl2Triple h e f) :
@@ -393,7 +393,7 @@ theorem f_mem_eigenspace_ad_inv_two_smul [NeZero (2 : K)] (t : IsSl2Triple h e f
 /-- **The half grading of an even module.** If the Cartan element `h` has no odd eigenvalues on a
 finite-dimensional module, then the module is the internal direct sum of the eigenspaces of `h / 2`
 at the integers. -/
-theorem isInternal_eigenspace_toEnd_inv_two_smul [CharZero K] {M : Type*} [AddCommGroup M]
+theorem isInternal_eigenspace_toEnd_inv_two_smul_intCast [CharZero K] {M : Type*} [AddCommGroup M]
     [Module K M] [LieRingModule L M] [LieModule K L M] [FiniteDimensional K M]
     (t : IsSl2Triple h e f)
     (heven : ∀ n : ℤ, Odd n → (toEnd K L M h).eigenspace (n : K) = ⊥) :

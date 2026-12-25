@@ -22,7 +22,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Tower
 Let `(h, e, f)` be an `sl₂` triple in a Lie algebra `𝔤` over a field `K`, and suppose that `𝔤` is
 the direct sum of the eigenspaces of `ad ρ`, for `ρ = h / 2`, at the integers. This forces `K` to
 have characteristic zero. For the principal triple of a split semisimple Lie algebra the hypothesis
-holds, with `ρ = ρ^∨` (`TauCeti.isInternal_eigenspace_ad_inv_two_smul_twoWeylVector_flip`). For
+holds, with `ρ = ρ^∨` (`TauCeti.isInternal_eigenspace_ad_inv_two_smul_twoWeylVector_flip_intCast`). For
 the comparison with normal forms `𝔤` is assumed to be finite-dimensional. Over a commutative
 differential `K`-algebra `(B, δ)`, the connections `δ + f + q` with `q ∈ B ⊗ ker (ad e)` are the
 Drinfeld–Sokolov normal forms (`IsSl2Triple.normalForm`); for the principal triple they are the
@@ -92,14 +92,14 @@ include t
 /-- The graded pullback multiplies `1 ⊗ e` by `v`. -/
 theorem gradedPullback_one_tmul_e (σ : B →ₐ[K] B') (v : B'ˣ) :
     gradedPullback hρ σ v (1 ⊗ₜ e) = (v : B') • 1 ⊗ₜ e := by
-  have := t.charZero_of_isInternal_eigenspace_ad_inv_two_smul hρ
+  have := t.charZero_of_isInternal_eigenspace_ad_inv_two_smul_intCast hρ
   simp [gradedPullback_tmul_of_mem hρ σ v t.e_mem_eigenspace_ad_inv_two_smul,
     TensorProduct.smul_tmul']
 
 /-- The graded pullback divides `1 ⊗ f` by `v`. -/
 theorem gradedPullback_one_tmul_f (σ : B →ₐ[K] B') (v : B'ˣ) :
     gradedPullback hρ σ v (1 ⊗ₜ f) = ((v⁻¹ : B'ˣ) : B') • 1 ⊗ₜ f := by
-  have := t.charZero_of_isInternal_eigenspace_ad_inv_two_smul hρ
+  have := t.charZero_of_isInternal_eigenspace_ad_inv_two_smul_intCast hρ
   simp [gradedPullback_tmul_of_mem hρ σ v t.f_mem_eigenspace_ad_inv_two_smul,
     TensorProduct.smul_tmul']
 
@@ -107,7 +107,7 @@ theorem gradedPullback_one_tmul_f (σ : B →ₐ[K] B') (v : B'ˣ) :
 theorem gradedPullback_mem_ker_ad_e (σ : B →ₐ[K] B') (v : B'ˣ) {q : B ⊗[K] 𝔤}
     (hq : q ∈ (ad K 𝔤 e).ker.baseChange B) :
     gradedPullback hρ σ v q ∈ (ad K 𝔤 e).ker.baseChange B' := by
-  have := t.charZero_of_isInternal_eigenspace_ad_inv_two_smul hρ
+  have := t.charZero_of_isInternal_eigenspace_ad_inv_two_smul_intCast hρ
   rw [ad_eq_toEnd] at hq ⊢
   refine gradedPullback_mem_baseChange hρ σ v (fun x hx ↦ ?_) hq
   rw [smul_lie]
@@ -161,7 +161,7 @@ theorem operPullback_operPullback {δ' : Derivation K B' B'} {δ'' : Derivation 
       δ'.schwarzian_map_mul δ'' (σ := (τ : B' →+* B''))
         (by simpa only [RingHom.coe_coe] using hτ) v
   simp only [operPullback_def, map_sub, gradedPullback_smul, gradedPullback_gradedPullback,
-    t.gradedPullback_one_tmul_e, hS, map_mul, map_invOf_two, Units.val_mul, Units.coe_map,
+    t.gradedPullback_one_tmul_e, hS, map_mul, map_invOf_ofNat, Units.val_mul, Units.coe_map,
     MonoidHom.coe_ofClass]
   module
 
@@ -179,7 +179,7 @@ theorem map_operPullback {C C' : Type*} [CommRing C] [Algebra K C] [CommRing C']
     simpa only [AlgHom.toRingHom_toMonoidHom, RingHom.coe_coe] using
       δ'.map_schwarzian ε (σ := (g' : B' →+* C')) (fun b ↦ by simp only [RingHom.coe_coe, hg']) v
   simp only [operPullback_def, map_sub, ExtendScalars.map_smulₛₗ, map_gradedPullback hρ hg,
-    ExtendScalars.map_apply_tmul, map_mul, map_invOf_two, hS, map_one, LieHom.id_apply,
+    ExtendScalars.map_apply_tmul, map_mul, map_invOf_ofNat, hS, map_one, LieHom.id_apply,
     Units.coe_map, MonoidHom.coe_ofClass]
 
 omit [Invertible (2 : B')] in
@@ -209,9 +209,9 @@ theorem expGauge_connectionPullback_one_tmul_f_add (σ : B →ₐ[K] B') (v : B'
   have hmem := Submodule.smul_mem _ (v : B') (t.gradedPullback_mem_ker_ad_e hρ σ v hq)
   have hhalf : δ'.logDeriv (.ofMul v) • (1 : B') ⊗ₜ[K] ((2 : K)⁻¹ • h) =
       (⅟(2 : B') * δ'.logDeriv (.ofMul v)) • 1 ⊗ₜ h := by
-    rw [TensorProduct.tmul_inv_two_smul, smul_smul, mul_comm]
+    rw [TensorProduct.tmul_inv_ofNat_smul, smul_smul, mul_comm]
   have h2 : δ' ⅟(2 : B') = 0 := by
-    rw [← map_inv_two (algebraMap K B'), Derivation.map_algebraMap]
+    rw [← map_inv_ofNat (algebraMap K B') 2, Derivation.map_algebraMap]
   rw [t.connectionPullback_one_tmul_f_add, hhalf, t.expGauge_smul_one_tmul_e δ' _ hmem,
     operPullback_def, Derivation.schwarzian_def, Derivation.leibniz, h2, smul_zero, add_zero,
     smul_eq_mul]
@@ -310,11 +310,11 @@ theorem operLieDeriv_commutator (a b : B) (q : B ⊗[K] 𝔤) :
       (b • Lie.Derivation.ofDerivation 𝔤 δ (t.operLieDeriv δ a q) + δ b • (t.operLieDeriv δ a q +
         ⁅(1 : B) ⊗ₜ[K] ((2 : K)⁻¹ • h), t.operLieDeriv δ a q⁆)) =
       t.operLieDeriv δ (a * δ b - b * δ a) q := by
-  have h2 : δ ⅟(2 : B) = 0 := by rw [← map_inv_two (algebraMap K B), Derivation.map_algebraMap]
+  have h2 : δ ⅟(2 : B) = 0 := by rw [← map_inv_ofNat (algebraMap K B) 2, Derivation.map_algebraMap]
   have hconst (x : 𝔤) : Lie.Derivation.ofDerivation 𝔤 δ ((1 : B) ⊗ₜ[K] x) = 0 := by simp
   have he : ⁅(1 : B) ⊗ₜ[K] ((2 : K)⁻¹ • h), (1 : B) ⊗ₜ[K] e⁆ = 1 ⊗ₜ e := by
     rw [ExtendScalars.bracket_tmul, one_mul, smul_lie, t.lie_h_e_nsmul,
-      TensorProduct.tmul_inv_two_smul, two_nsmul, TensorProduct.tmul_add, ← two_smul B,
+      TensorProduct.tmul_inv_ofNat_smul, two_nsmul, TensorProduct.tmul_add, ← two_smul B,
       invOf_smul_smul]
   simp only [operLieDeriv_def, map_sub, map_add, Lie.Derivation.ofDerivation_leibniz,
     LieDerivation.apply_lie_eq_add, hconst, zero_lie, add_zero, smul_zero, lie_sub, lie_add,

@@ -80,8 +80,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 * `TensorProduct.inv_natCast_mul_tmul_nsmul`, `TensorProduct.inv_natCast_tmul_nsmul`: a natural
   number `n` invertible in a division semiring `A` cancels across the tensor sign of `A ⊗[R] M`,
   as in `n⁻¹ ⊗ n • x = 1 ⊗ x`.
-* `TensorProduct.tmul_inv_two_smul`: `b ⊗ 2⁻¹ • x = ⅟2 • (b ⊗ x)` in `B ⊗[K] V`, for an algebra `B`
-  over a semifield `K`.
+* `TensorProduct.tmul_inv_ofNat_smul`: `b ⊗ n⁻¹ • x = ⅟n • (b ⊗ x)` in `B ⊗[K] V`, for an algebra
+  `B` over a semifield `K` and a numeral `n` invertible in `B`.
 * `Submodule.one_tmul_mem_baseChange_of_smul_mem`: if `a • x ∈ N` and `a` becomes a unit in `A`,
   then `1 ⊗ₜ x` lies in the base change of `N` to `A`.
 * `Submodule.map_baseChange_self`, `Submodule.map_baseChange_baseChange`: the base change of a
@@ -435,12 +435,12 @@ theorem inv_natCast_tmul_nsmul {n : ℕ} (hn : (n : A) ≠ 0) (x : T) :
 
 end DivisionSemiring
 
-/-- **Halving moves across a pure tensor**: `b ⊗ₜ 2⁻¹x = ⅟2 • (b ⊗ₜ x)` in `B ⊗[K] V`, for an
-algebra `B` over a semifield `K` in which `2` is invertible. -/
-theorem tmul_inv_two_smul {K B V : Type*} [Semifield K] [Semiring B] [Algebra K B]
-    [Invertible (2 : B)] [AddCommMonoid V] [Module K V] (b : B) (x : V) :
-    b ⊗ₜ[K] ((2 : K)⁻¹ • x) = ⅟(2 : B) • b ⊗ₜ[K] x := by
-  rw [tmul_smul, ← algebraMap_smul B (2 : K)⁻¹, TauCeti.map_inv_two]
+/-- **Division by a numeral moves across a pure tensor**: `b ⊗ₜ n⁻¹x = ⅟n • (b ⊗ₜ x)` in
+`B ⊗[K] V`, for an algebra `B` over a semifield `K` in which `n` is invertible. -/
+theorem tmul_inv_ofNat_smul {K B V : Type*} [Semifield K] [Semiring B] [Algebra K B] (n : ℕ)
+    [n.AtLeastTwo] [Invertible (ofNat(n) : B)] [AddCommMonoid V] [Module K V] (b : B) (x : V) :
+    b ⊗ₜ[K] ((ofNat(n) : K)⁻¹ • x) = ⅟(ofNat(n) : B) • b ⊗ₜ[K] x := by
+  rw [tmul_smul, ← algebraMap_smul B (ofNat(n) : K)⁻¹, TauCeti.map_inv_ofNat]
 
 end TensorProduct
 

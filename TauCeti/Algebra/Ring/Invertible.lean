@@ -13,12 +13,13 @@ import Mathlib.Algebra.GroupWithZero.Commute
 import Mathlib.Algebra.GroupWithZero.Invertible
 import Mathlib.Algebra.Ring.Commute
 import Mathlib.Data.Nat.Cast.Basic
+import Mathlib.GroupTheory.GroupAction.Ring
 
 /-!
 # Invertible elements and `Ring.inverse`
 
 This file collects elementary lemmas on units in semirings, `Ring.inverse` in monoids with zero
-and distributive negation, and the image of `⅟2` under ring homomorphisms:
+and distributive negation, and the images of inverses of numerals under ring homomorphisms:
 
 * `IsUnit.eq_zero_of_add_self_eq_zero`: if `2` is a unit in a semiring, zero is the only element
   that doubles to zero.
@@ -26,8 +27,9 @@ and distributive negation, and the image of `⅟2` under ring homomorphisms:
 * `TauCeti.ringInverse_neg_one_pow_mul`: multiplying on the left by `(-1) ^ k` commutes with
   `Ring.inverse`.
 * `TauCeti.two_mul_map_invOf_two`: a ring homomorphism sends `⅟2` to a half of `1`.
-* `TauCeti.map_invOf_two`: a ring homomorphism sends `⅟2` to `⅟2`.
-* `TauCeti.map_inv_two`: a ring homomorphism from a division semiring sends `2⁻¹` to `⅟2`.
+* `TauCeti.map_invOf_ofNat`: a ring homomorphism sends `⅟n` to `⅟n`, for a numeral `n`.
+* `TauCeti.map_inv_ofNat`: a ring homomorphism from a division semiring sends `n⁻¹` to `⅟n`, for a
+  numeral `n`.
 * `TauCeti.smul_invOf_natCast`: a ring action fixes the inverse of an invertible natural number.
 * `Commute.ringInverse_right`: an element commuting with `b` commutes with `Ring.inverse b`.
 * `Ring.inverse_one_sub_eq`: the resolvent identity
@@ -71,22 +73,28 @@ theorem two_mul_map_invOf_two {R S F : Type*} [NonAssocSemiring R] [NonAssocSemi
     [Invertible (2 : R)] [FunLike F R S] [RingHomClass F R S] (f : F) : 2 * f ⅟2 = 1 := by
   rw [← map_ofNat f 2, ← map_mul, mul_invOf_self, map_one]
 
-/-- A ring homomorphism sends `⅟2` to `⅟2`. This is not a `simp` lemma: for the homomorphism
-`HahnSeries.C` it would loop with the `simp` lemma `HahnSeries.invOf_ofNat`. -/
-theorem map_invOf_two {R S F : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
-    [Invertible (2 : R)] [Invertible (2 : S)] [FunLike F R S] [RingHomClass F R S] (f : F) :
-    f ⅟2 = ⅟2 :=
-  calc f ⅟2 = f ⅟2 * (2 * ⅟2) := by rw [mul_invOf_self, mul_one]
-    _ = 2 * f ⅟2 * ⅟2 := by rw [two_mul, two_mul, mul_add, add_mul]
-    _ = ⅟2 := by rw [two_mul_map_invOf_two, one_mul]
+/-- A ring homomorphism sends the inverse `⅟n` of a numeral `n` to `⅟n`. This is not a `simp` lemma:
+for the homomorphism `HahnSeries.C` it would loop with the `simp` lemma `HahnSeries.invOf_ofNat`. -/
+theorem map_invOf_ofNat {R S F : Type*} [NonAssocSemiring R] [NonAssocSemiring S] [FunLike F R S]
+    [RingHomClass F R S] (f : F) (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : R)]
+    [Invertible (ofNat(n) : S)] : f ⅟(ofNat(n) : R) = ⅟(ofNat(n) : S) := by
+  -- A numeral is a multiple of `1`, so it moves across products without associativity.
+  have hn (x y : S) : x * (ofNat(n) * y) = ofNat(n) * x * y := by
+    rw [← Nat.cast_ofNat, ← nsmul_eq_mul, ← nsmul_eq_mul, mul_smul_comm, smul_mul_assoc]
+  calc f ⅟ofNat(n) = f ⅟ofNat(n) * (ofNat(n) * ⅟ofNat(n)) := by rw [mul_invOf_self, mul_one]
+    _ = f (ofNat(n) * ⅟ofNat(n)) * ⅟ofNat(n) := by rw [hn, map_mul, map_ofNat]
+    _ = ⅟ofNat(n) := by rw [mul_invOf_self, map_one, one_mul]
 
-/-- A ring homomorphism from a division semiring sends `2⁻¹` to `⅟2`. -/
-theorem map_inv_two {K S F : Type*} [DivisionSemiring K] [NonAssocSemiring S]
-    [Invertible (2 : S)] [FunLike F K S] [RingHomClass F K S] (f : F) : f 2⁻¹ = ⅟2 := by
+/-- A ring homomorphism from a division semiring sends the inverse `n⁻¹` of a numeral `n` to `⅟n`,
+if `n` is invertible in the target. -/
+theorem map_inv_ofNat {K S F : Type*} [DivisionSemiring K] [NonAssocSemiring S] [FunLike F K S]
+    [RingHomClass F K S] (f : F) (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : S)] :
+    f (ofNat(n))⁻¹ = ⅟(ofNat(n) : S) := by
   nontriviality S
-  have h2 : (2 : K) ≠ 0 := fun h ↦ Invertible.ne_zero (2 : S) (by rw [← map_ofNat f 2, h, map_zero])
-  let := invertibleOfNonzero h2
-  rw [← invOf_eq_inv, map_invOf_two]
+  have hn : (ofNat(n) : K) ≠ 0 := fun h ↦
+    Invertible.ne_zero (ofNat(n) : S) (by rw [← map_ofNat f n, h, map_zero])
+  let := invertibleOfNonzero hn
+  rw [← invOf_eq_inv, map_invOf_ofNat]
 
 /-- An action of a monoid on a semiring by ring homomorphisms fixes the inverse of every natural
 number that is invertible in the semiring. -/

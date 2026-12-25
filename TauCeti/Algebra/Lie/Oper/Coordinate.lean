@@ -11,12 +11,13 @@ public import TauCeti.RingTheory.LaurentSeries.Substitution.Schwarzian
 /-!
 # Changes of coordinate for opers
 
-Let `(h, e, f)` be an `sl₂` triple in a finite-dimensional Lie algebra `𝔤` over a field `K` of
-characteristic zero, and suppose that `𝔤` is the direct sum of the eigenspaces of `ad ρ`, for
-`ρ = h / 2`, at the integers. For the principal triple of a split semisimple Lie algebra, where `ρ`
-is the half sum `ρ^∨` of the positive coroots, this is
-`TauCeti.isInternal_eigenspace_ad_inv_two_smul_twoWeylVector_flip`. Let `R` be a commutative
-`K`-algebra. This file concerns the connections in Drinfeld–Sokolov normal form
+Let `(h, e, f)` be an `sl₂` triple in a Lie algebra `𝔤` over a field `K`, and suppose that `𝔤` is
+the direct sum of the eigenspaces of `ad ρ`, for `ρ = h / 2`, at the integers. This forces `K` to
+have characteristic zero. For the principal triple of a split semisimple Lie algebra, where `ρ` is
+the half sum `ρ^∨` of the positive coroots, the hypothesis holds by
+`TauCeti.isInternal_eigenspace_ad_inv_two_smul_twoWeylVector_flip_intCast`. Only the comparison with
+normal forms assumes that `𝔤` is finite-dimensional. Let `R` be a commutative `K`-algebra. This file
+concerns the connections in Drinfeld–Sokolov normal form
 
 `d/dX + f + q`, with `q ∈ R((X)) ⊗ ker (ad e)`,
 
@@ -192,7 +193,7 @@ theorem operCoordChange_homothety_sum_tmul (r : Rˣ) {ι : Type*} (s : Finset ι
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [LaurentSeries.substFormEquiv_apply, LaurentSeries.substAlgEquiv_homothety,
     FormalCoordinate.derivativeUnit_homothety, ← map_zpow, mul_comm, Units.coe_map,
-    RingHom.coe_toMonoidHom]
+    MonoidHom.coe_ofClass]
 
 /-- **Naturality of the change of coordinate in the coefficient ring.** -/
 theorem map_operCoordChange {S : Type*} [CommRing S] [Algebra K S] [Invertible (2 : S)]

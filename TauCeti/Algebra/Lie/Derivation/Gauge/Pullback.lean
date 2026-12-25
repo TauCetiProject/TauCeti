@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.Derivation.Gauge.Basic
 public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
 public import TauCeti.RingTheory.Derivation.LogDeriv
 import TauCeti.Algebra.Lie.BaseChange.Basic
+import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.RestrictScalars
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
@@ -81,11 +82,11 @@ variable {K 𝔤 B B' B'' : Type*} [CommRing K] [LieRing 𝔤] [LieAlgebra K �
 this is the homomorphism of Lie algebras `B ⊗ 𝔤 → B' ⊗ 𝔤` that sends `b ⊗ x` to `v ^ j σ(b) ⊗ x`
 for `x` in the `j`-eigenspace of `ad ρ` (`TauCeti.gradedPullback_tmul_of_mem`). -/
 noncomputable def gradedPullback (σ : B →ₐ[K] B') (v : B'ˣ) : B ⊗[K] 𝔤 →ₗ⁅K⁆ B' ⊗[K] 𝔤 :=
-  ((gradingAut (isInternal_eigenspace_ad_one_tmul B' hρ) v).toLieHom.restrictScalars K).comp
+  ((gradingAut (isInternal_eigenspace_ad_one_tmul_intCast B' hρ) v).toLieHom.restrictScalars K).comp
     (ExtendScalars.map σ LieHom.id)
 
 theorem gradedPullback_apply (σ : B →ₐ[K] B') (v : B'ˣ) (z : B ⊗[K] 𝔤) :
-    gradedPullback hρ σ v z = gradingAut (isInternal_eigenspace_ad_one_tmul B' hρ) v
+    gradedPullback hρ σ v z = gradingAut (isInternal_eigenspace_ad_one_tmul_intCast B' hρ) v
       (ExtendScalars.map σ LieHom.id z) := by
   rw [gradedPullback, LieHom.comp_apply, LieHom.restrictScalars_apply, LieEquiv.coe_toLieHom]
 
@@ -146,21 +147,12 @@ theorem gradedPullback_mem_baseChange [Algebra ℚ K] (σ : B →ₐ[K] B') (v :
     -- The eigenvalues lie in the field `ℚ`.
     simpa only [map_intCast, hρ.submodule_iSup_eq_top, inf_top_eq] using
       p.inf_iSup_eigenspace_algebraMap (f := ad K 𝔤 ρ) hp fun j : ℤ ↦ (j : ℚ)
-  rw [Submodule.baseChange_eq_span] at hz
-  induction hz using Submodule.span_induction with
-  | zero => simp only [map_zero, zero_mem]
-  | add y z _ _ hy hz => simpa only [map_add] using add_mem hy hz
-  | smul b z _ hz => simpa only [gradedPullback_smul] using Submodule.smul_mem _ _ hz
-  | mem z hz =>
-    obtain ⟨x, hx, rfl⟩ := hz
-    rw [SetLike.mem_coe, hgraded] at hx
-    induction hx using Submodule.iSup_induction' with
-    | zero => simp
-    | add x y _ _ hx hy =>
-      simpa only [TensorProduct.mk_apply, TensorProduct.tmul_add, map_add] using add_mem hx hy
-    | mem j x hx =>
-      rw [TensorProduct.mk_apply, gradedPullback_tmul_of_mem hρ σ v hx.2]
-      exact Submodule.tmul_mem_baseChange_of_mem _ hx.1
+  rw [gradedPullback_apply]
+  refine (Submodule.baseChange_le_iff_le_comap (q := (p.baseChange B').comap
+    ((gradingAut (isInternal_eigenspace_ad_one_tmul_intCast B' hρ) v).toLinearEquiv :
+      B' ⊗[K] 𝔤 →ₗ[B'] B' ⊗[K] 𝔤))).2 (hgraded.le.trans (iSup_le fun j x hx ↦ ?_))
+    (ExtendScalars.map_mem_baseChange σ (f := LieHom.id) (fun _ h ↦ h) hz)
+  simpa [gradingAut_tmul_of_mem hρ v hx.2] using Submodule.tmul_mem_baseChange_of_mem _ hx.1
 
 /-- For `ρ = h / 2`, the graded pullback preserves the filtration by the eigenvalues of `ad h`. -/
 theorem gradedPullback_mem_baseChange_layer {K 𝔤 B B' : Type*} [Field K] [LieRing 𝔤]
@@ -173,7 +165,7 @@ theorem gradedPullback_mem_baseChange_layer {K 𝔤 B B' : Type*} [Field K] [Lie
   obtain _ | _ := subsingleton_or_nontrivial 𝔤
   · rw [Subsingleton.elim z 0, map_zero]
     exact zero_mem _
-  have := Module.End.charZero_of_isInternal_eigenspace hρ
+  have := Module.End.charZero_of_isInternal_eigenspace_intCast hρ
   refine gradedPullback_mem_baseChange hρ σ v (fun x hx ↦ ?_) hz
   have hh : h ∈ (LieFiltration.ofEigenspaceAd K h).layer 0 :=
     LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h le_rfl (by simp)

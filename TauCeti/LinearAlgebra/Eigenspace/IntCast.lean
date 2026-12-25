@@ -29,8 +29,8 @@ eigenspaces at `j` and `j + q` coincide.
 * `Module.End.iSupIndep_eigenspace_intCast`: the eigenspaces at the integers are independent.
 * `Module.End.finite_ne_bot_eigenspace_intCast`: on a Noetherian module, only finitely many of
   them are nonzero.
-* `Module.End.subsingleton_of_isInternal_eigenspace_of_charP_pos` and
-  `Module.End.charZero_of_isInternal_eigenspace`: a nontrivial module that is the internal direct
+* `Module.End.subsingleton_of_isInternal_eigenspace_intCast_of_charP_pos` and
+  `Module.End.charZero_of_isInternal_eigenspace_intCast`: a nontrivial module that is the internal direct
   sum of the eigenspaces at the integers forces characteristic zero.
 -/
 
@@ -44,7 +44,7 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 characteristic `q > 0`, the eigenspaces of `f` at the integers `j` and `j + q` coincide for every
 `j`. If the eigenspaces at the integers decompose `M`, then independence makes them all trivial, and
 `M` is trivial. -/
-theorem subsingleton_of_isInternal_eigenspace_of_charP_pos {f : Module.End R M}
+theorem subsingleton_of_isInternal_eigenspace_intCast_of_charP_pos {f : Module.End R M}
     (hf : DirectSum.IsInternal fun j : ℤ ↦ f.eigenspace (j : R)) {q : ℕ} [CharP R q] (hq : 0 < q) :
     Subsingleton M := by
   -- The eigenspaces at the integers `j` and `j + q` coincide, so independence kills them all.
@@ -63,12 +63,12 @@ theorem subsingleton_of_isInternal_eigenspace_of_charP_pos {f : Module.End R M}
 /-- **A decomposition into eigenspaces at the integers forces characteristic zero.** If a nontrivial
 module over `R` is the internal direct sum of the eigenspaces of an endomorphism at the integers,
 then `R` has characteristic zero. -/
-theorem charZero_of_isInternal_eigenspace [Nontrivial M] {f : Module.End R M}
+theorem charZero_of_isInternal_eigenspace_intCast [Nontrivial M] {f : Module.End R M}
     (hf : DirectSum.IsInternal fun j : ℤ ↦ f.eigenspace (j : R)) : CharZero R := by
   obtain ⟨q, hq⟩ := CharP.exists R
   obtain rfl | hq0 := q.eq_zero_or_pos
   · exact CharP.charP_to_charZero R
-  · exact absurd (subsingleton_of_isInternal_eigenspace_of_charP_pos hf hq0)
+  · exact absurd (subsingleton_of_isInternal_eigenspace_intCast_of_charP_pos hf hq0)
       (not_subsingleton M)
 
 variable [HasUniqueDiv M]
