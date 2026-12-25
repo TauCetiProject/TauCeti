@@ -19,7 +19,8 @@ and its truncations `G_T z = ∫ t in 0..T, f t * exp (-z t)`:
 
 * each truncation is entire, also for `f` with values in a complex normed space
   (`differentiable_intervalIntegral_cexp_neg_mul_smul`,
-  `differentiable_intervalIntegral_mul_cexp_neg_mul`), with a bound by the integral of `‖f‖`
+  `differentiable_intervalIntegral_mul_cexp_neg_mul`), with the bound
+  `‖G_T z‖ ≤ exp (T * max 0 (-re z)) * ∫ t in 0..T, ‖f t‖` for `0 ≤ T`
   (`norm_intervalIntegral_cexp_neg_mul_smul_le`), and, for `f` bounded on `[0, ∞)`, the full
   transform is holomorphic on `0 < re z` (`differentiableOn_integral_mul_cexp_neg_mul`);
 * if `‖f‖ ≤ M` on `[0, ∞)`, the tail bound `‖G z - G_T z‖ ≤ M exp (-T re z) / re z` holds for

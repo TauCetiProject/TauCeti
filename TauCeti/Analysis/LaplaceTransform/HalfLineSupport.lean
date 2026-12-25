@@ -117,7 +117,8 @@ private theorem cexp_smul_sub_eq_smul_integral {B : ℝ} {z : ℂ} {F : E} (hh :
   have hshift (u : ℝ → E) (T : ℝ) : ∫ t in (0 : ℝ)..T, u (h + t) = ∫ t in h..h + T, u t := by
     rw [intervalIntegral.integral_comp_add_left, add_zero]
   simp only [← hshift f] at hB ⊢
-  refine tendsto_nhds_unique ?_ (tendsto_intervalIntegral_cexp_neg_mul_smul (fun T hT ↦ ?_) hB hz)
+  refine tendsto_nhds_unique ?_ (tendsto_intervalIntegral_cexp_neg_mul_smul (σ := 0) (M := B)
+    (fun T hT ↦ ?_) (by simpa using hB) hz)
   · refine (((hF.comp (tendsto_atTop_add_const_left atTop h tendsto_id)).sub_const _).const_smul
       (cexp (z * h))).congr' ((eventually_ge_atTop 0).mono fun T hT ↦ ?_)
     simp only [Function.comp_apply, id]

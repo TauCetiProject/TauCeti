@@ -57,9 +57,10 @@ the integral to `z`.
   Taylor term of the transform at `b - t` as the real integral of
   `u ↦ (t * u) ^ n / n ! * (exp (-b * u) * f u)`.
 * Transform of a derivative: `intervalIntegral_cexp_neg_mul_smul_of_eq_add_intervalIntegral`
-  establishes the finite-cutoff identity on `[0, T]`; `tendsto_intervalIntegral_cexp_neg_mul_smul`
-  lets `T → ∞` when `∫₀ᵀ g(u) du` is bounded in `T`, where the integral `∫₀^∞ exp (-s t) • g t dt`
-  need only converge conditionally; `TauCeti.hasLaplace_deriv_of_primitive` proves
+  establishes the finite-cutoff identity on `[0, T]`; for `σ < Re s`,
+  `tendsto_intervalIntegral_cexp_neg_mul_smul` lets `T → ∞` when `‖∫₀ᵀ g(u) du‖ ≤ M exp (σ T)` for
+  `T ≥ 0`, where the integral `∫₀^∞ exp (-s t) • g t dt` need only converge conditionally;
+  `TauCeti.hasLaplace_deriv_of_primitive` proves
   `HasLaplace g s (s • z - f 0)` for a primitive `f(t) = f(0) + ∫₀ᵗ g(u) du` on `[0, ∞)` assuming
   only `HasLaplace f s z` and integrability of `exp (-s * t) • g t` on `(0, ∞)`, with no growth
   bound and no sign condition on `Re s`; `TauCeti.hasLaplace_deriv` deduces the rule for functions
@@ -757,13 +758,13 @@ theorem intervalIntegral_cexp_neg_mul_smul_of_eq_add_intervalIntegral {f g : ℝ
   abel
 
 omit [CompleteSpace E] in
-/-- **Laplace integrals of a function with bounded primitive.** If `g` is integrable on `[0, T]` and
-`‖∫₀ᵀ g(u) du‖ ≤ B` for every `T ≥ 0`, then for `Re s > 0` the truncated Laplace integrals
-`∫₀ᵀ exp (-s t) • g t dt` converge, as `T → ∞`, to `s` times the Laplace transform of the primitive
-`t ↦ ∫₀ᵗ g(u) du`. -/
-theorem tendsto_intervalIntegral_cexp_neg_mul_smul {g : ℝ → E} {B : ℝ} {s : ℂ}
+/-- **Laplace integrals of a function with primitive of exponential growth.** If `g` is integrable
+on `[0, T]` and `‖∫₀ᵀ g(u) du‖ ≤ M exp (σ T)` for every `T ≥ 0`, then for `Re s > σ` the truncated
+Laplace integrals `∫₀ᵀ exp (-s t) • g t dt` converge, as `T → ∞`, to `s` times the Laplace transform
+of the primitive `t ↦ ∫₀ᵗ g(u) du`. The case `σ = 0` is that of a bounded primitive. -/
+theorem tendsto_intervalIntegral_cexp_neg_mul_smul {g : ℝ → E} {σ M : ℝ} {s : ℂ}
     (hg : ∀ T, 0 ≤ T → IntervalIntegrable g volume 0 T)
-    (hB : ∀ T, 0 ≤ T → ‖∫ u in (0 : ℝ)..T, g u‖ ≤ B) (hs : 0 < s.re) :
+    (hB : ∀ T, 0 ≤ T → ‖∫ u in (0 : ℝ)..T, g u‖ ≤ M * Real.exp (σ * T)) (hs : σ < s.re) :
     Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, Complex.exp (-s * t) • g t) atTop
       (𝓝 (s • ∫ t in Ioi (0 : ℝ), Complex.exp (-s * t) • ∫ u in (0 : ℝ)..t, g u)) := by
   by_cases hE : CompleteSpace E
@@ -777,16 +778,14 @@ theorem tendsto_intervalIntegral_cexp_neg_mul_smul {g : ℝ → E} {B : ℝ} {s 
     rw [uIcc_of_le (by linarith)] at h
     exact (h.continuousAt (Icc_mem_nhds ht (by linarith))).continuousWithinAt
   have hint : IntegrableOn (fun t : ℝ ↦ Complex.exp (-s * t) • G t) (Ioi 0) :=
-    integrable_cexp_neg_mul_smul_of_norm_le_mul_exp (σ := 0) (M := B)
-      (hGc.aestronglyMeasurable measurableSet_Ioi)
-      ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ by simpa using hB t (le_of_lt ht)) hs
+    integrable_cexp_neg_mul_smul_of_norm_le_mul_exp (hGc.aestronglyMeasurable measurableSet_Ioi)
+      ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ hB t (le_of_lt ht)) hs
   have hbd : Tendsto (fun T : ℝ ↦ Complex.exp (-s * T) • G T) atTop (𝓝 0) := by
-    refine squeeze_zero_norm' (a := fun T ↦ B * Real.exp (-(s.re * T)))
-      ((eventually_ge_atTop 0).mono fun T hT ↦ ?_) ?_
-    · simpa using norm_cexp_neg_mul_smul_le_mul_exp (s := s) (σ := 0) (M := B) (f := G) (t := T)
-        (by simpa using hB T hT)
-    · simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-        (tendsto_id.const_mul_atTop hs)).const_mul B
+    refine squeeze_zero_norm' ((eventually_ge_atTop 0).mono fun T hT ↦
+      norm_cexp_neg_mul_smul_le_mul_exp (hB T hT)) ?_
+    simpa only [Function.comp_def, id, neg_mul, mul_zero] using
+      (Real.tendsto_exp_neg_atTop_nhds_zero.comp
+        (tendsto_id.const_mul_atTop (sub_pos.2 hs))).const_mul M
   have hlim := hbd.add
     ((intervalIntegral_tendsto_integral_Ioi 0 hint tendsto_id).const_smul s)
   rw [zero_add] at hlim
