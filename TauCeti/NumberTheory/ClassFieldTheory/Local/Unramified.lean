@@ -127,10 +127,9 @@ private def layerFrobenius (ι : L →ₐ[K] SeparableClosure K) :
 private theorem mem_zpowers_layerFrobenius (ι : L →ₐ[K] SeparableClosure K)
     (σ : (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).Gal) :
     σ ∈ Subgroup.zpowers (layerFrobenius K L ι) := by
-  obtain ⟨n, hn⟩ := mem_zpowers_frobeniusAlgEquiv K L (layerGalEquiv ι σ)
-  refine ⟨n, ?_⟩
-  apply (layerGalEquiv ι).injective
-  simpa [layerFrobenius] using hn
+  rw [layerFrobenius]
+  exact Subgroup.mem_zpowers_apply_of_surjective (layerGalEquiv ι).symm.surjective
+    (mem_zpowers_frobeniusAlgEquiv K L) σ
 
 /-- The order of Frobenius in the normal layer is the degree of the extension. -/
 private theorem orderOf_layerFrobenius (ι : L →ₐ[K] SeparableClosure K) :

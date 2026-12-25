@@ -83,21 +83,14 @@ theorem brauerGroupEquivBr_crossedProductClass (c : TwoCocycle K L) :
       relBrInfl K L σ c.cohomologyClass := by
   have : FiniteDimensional K σ.fieldRange := σ.equivFieldRange.toLinearEquiv.finiteDimensional
   have : IsGalois K σ.fieldRange := IsGalois.of_algEquiv σ.equivFieldRange
-  have hf (g : σ.fieldRange ≃ₐ[K] σ.fieldRange) (x : L) :
-      σ.equivFieldRange.toAlgHom (σ.equivFieldRange.autCongr.symm.toMonoidHom g x) =
-        g (σ.equivFieldRange.toAlgHom x) := by
-    simp [AlgEquiv.autCongr_apply]
+  let ι : L →ₐ[K] σ.fieldRange := σ.equivFieldRange.toAlgHom
+  have hι : σ.fieldRange.val.comp ι = σ := AlgHom.ext σ.equivFieldRange_apply_coe
   have hres (g : AbsoluteGaloisGroup K) :
-      σ.equivFieldRange.autCongr.symm.toMonoidHom (AlgEquiv.restrictNormalHom σ.fieldRange g) =
-        σ.restrictNormalHom g :=
-    (σ.restrictNormalHom_eq_iff.2 fun x ↦ by
-      have h := congrArg Subtype.val (hf (AlgEquiv.restrictNormalHom σ.fieldRange g) x)
-      rw [AlgEquiv.restrictNormalHom_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.toAlgHom_apply,
-        AlgHom.equivFieldRange_apply_coe, AlgHom.equivFieldRange_apply_coe] at h
-      exact h.symm).symm
+      ι.restrictNormalHom (AlgEquiv.restrictNormalHom σ.fieldRange g) = σ.restrictNormalHom g := by
+    rw [← IntermediateField.restrictNormalHom_val, AlgHom.restrictNormalHom_restrictNormalHom, hι]
   -- Read `c` on the image of `L` in the separable closure, and compare the inflated cocycles.
-  rw [← BrauerGroup.crossedProductClass_comap σ.equivFieldRange.autCongr.symm.toMonoidHom
-      σ.equivFieldRange.toAlgHom hf c,
+  rw [← BrauerGroup.crossedProductClass_comap ι.restrictNormalHom ι
+      ι.restrictNormalHom_commutes c,
     brauerGroupEquivBr_apply, brauerExplicitH2Equiv_crossedProductClass, TwoCocycle.inflateH2_def,
     TwoCocycle.cohomologyClass_def, relBrInfl_H2π]
   refine congrArg (unitsRepH2Equiv K) (congrArg (H2pi _ _) (Subtype.ext (funext ?_)))
