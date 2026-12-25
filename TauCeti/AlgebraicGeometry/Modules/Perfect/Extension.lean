@@ -88,12 +88,9 @@ private abbrev vanishingOn : ObjectProperty (DQCoh X).FullSubcategory :=
   ObjectProperty.inverseImage (IsZero (C := DerivedCategory W.toScheme.Modules))
     ((DQCoh X).ι ⋙ W.ι.derivedRestrict)
 
-private instance (J : Type u) : (vanishingOn W).IsClosedUnderColimitsOfShape (Discrete J) where
-  colimitsOfShape_le := by
-    have := W.ι.derivedRestrictAdjunction.leftAdjoint_preservesColimits
-    rintro _ ⟨c⟩
-    exact (isColimitOfPreserves ((DQCoh X).ι ⋙ W.ι.derivedRestrict) c.isColimit).isZero_pt
-      (Functor.isZero _ fun j ↦ c.prop_diag_obj j)
+private instance (J : Type u) : (vanishingOn W).IsClosedUnderColimitsOfShape (Discrete J) :=
+  have := W.ι.derivedRestrictAdjunction.leftAdjoint_preservesColimits
+  inferInstance
 
 variable [CompactSpace X] [QuasiSeparatedSpace X] {K : DerivedCategory X.Modules}
   (hK : isPerfect X K) (hKW : IsZero (W.ι.derivedRestrict.obj K))
@@ -108,7 +105,7 @@ private theorem localizingClosure_singleton_of_isZero {N : (DQCoh X).FullSubcate
     (ObjectProperty.singleton (⟨K, DQCoh.of_isPerfect hK⟩ :
       (DQCoh X).FullSubcategory)).localizingClosure N := by
   set P := ObjectProperty.singleton (⟨K, DQCoh.of_isPerfect hK⟩ : (DQCoh X).FullSubcategory)
-  have : ObjectProperty.EssentiallySmall.{u} P := ObjectProperty.instEssentiallySmallOfSmall _
+  have : ObjectProperty.EssentiallySmall.{u} P := ⟨P, inferInstance, P.le_isoClosure⟩
   have hP : P ≤ IsCompactForCoproducts := by
     rw [ObjectProperty.singleton_le_iff]
     exact isCompactForCoproducts_of_isPerfect hK
@@ -246,7 +243,7 @@ theorem exists_isPerfect_nonempty_retract_derivedRestrict
   let G' : (DQCoh W).FullSubcategory :=
     ⟨W.ι.derivedRestrict.obj G, DQCoh.of_isPerfect (isPerfect_derivedRestrict W.ι hG)⟩
   let P := ObjectProperty.singleton G'
-  have : ObjectProperty.EssentiallySmall.{u} P := ObjectProperty.instEssentiallySmallOfSmall _
+  have : ObjectProperty.EssentiallySmall.{u} P := ⟨P, inferInstance, P.le_isoClosure⟩
   have hP : P ≤ IsCompactForCoproducts := by
     rw [ObjectProperty.singleton_le_iff]
     exact isCompactForCoproducts_of_isPerfect (isPerfect_derivedRestrict W.ι hG)
