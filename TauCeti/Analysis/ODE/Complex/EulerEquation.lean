@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.ODE.Complex.Wronskian
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.Deriv
 
 /-!
 # The Euler equation: second-order Fuchsian equations with two singular points
@@ -19,12 +18,14 @@ The equation `w'' + (1 - ρ - ρ') w' / (z - c) + ρ ρ' w / (z - c)² = 0` has 
 and `∞`, with exponents `ρ`, `ρ'` at `c` and `-ρ`, `-ρ'` at `∞`. On a preconnected open set on
 which `z - c` lies in the slit plane, so that the principal powers and the principal logarithm of
 `z - c` are holomorphic, its solutions are the combinations of `(z - c)^ρ` and `(z - c)^ρ'` when
-`ρ ≠ ρ'`, and those of `(z - c)^ρ` and `(z - c)^ρ log (z - c)` when `ρ = ρ'`.
+`ρ ≠ ρ'`, and those of `(z - c)^ρ` and `(z - c)^ρ log (z - c)` when `ρ = ρ'`. In both cases the
+two basis solutions have a Wronskian without zeros, so the span criterion for second-order
+equations (`IsOpen.exists_eq_mul_add_mul_of_secondOrderLinearEquation`) applies.
 
 ## Main results
 
-* `TauCeti.eulerEquation_iff_of_ne`: the solutions for `ρ ≠ ρ'`.
-* `TauCeti.eulerEquation_iff_of_eq`: the solutions for `ρ = ρ'`.
+* `IsOpen.eulerEquation_iff_of_ne`: the solutions for `ρ ≠ ρ'`.
+* `IsOpen.eulerEquation_iff_of_eq`: the solutions for `ρ = ρ'`.
 
 ## References
 
@@ -38,50 +39,7 @@ open Complex Filter Topology
 
 namespace TauCeti
 
-variable {U : Set ℂ} {c ρ ρ' z : ℂ} {w : ℂ → ℂ}
-
-/-- The derivative of `(z - c)^ρ`, written with the same power. -/
-private theorem hasDerivAt_sub_cpow (hz : z - c ∈ slitPlane) (ρ : ℂ) :
-    HasDerivAt (fun z => (z - c) ^ ρ) (ρ * (z - c) ^ ρ / (z - c)) z := by
-  have h := ((hasDerivAt_id z).sub_const c).cpow_const (c := ρ) hz
-  refine h.congr_deriv ?_
-  rw [id_eq, cpow_sub _ _ (slitPlane_ne_zero hz), cpow_one, mul_one, mul_div_assoc]
-
-/-- The second derivative of `(z - c)^ρ`, written with the same power. -/
-private theorem hasDerivAt_mul_sub_cpow_div (hz : z - c ∈ slitPlane) (ρ : ℂ) :
-    HasDerivAt (fun z => ρ * (z - c) ^ ρ / (z - c)) (ρ * (ρ - 1) * (z - c) ^ ρ / (z - c) ^ 2)
-      z := by
-  have hz₀ := slitPlane_ne_zero hz
-  refine (((hasDerivAt_sub_cpow hz ρ).const_mul ρ).div ((hasDerivAt_id z).sub_const c)
-    hz₀).congr_deriv ?_
-  simp only [id_eq]
-  field_simp
-
-/-- A solution of the Euler equation satisfies a first-order equation: `(z - c) w' - ρ' w` is a
-constant multiple of `(z - c)^ρ`. -/
-private theorem exists_sub_mul_deriv_sub_mul_eq (hU : IsOpen U) (hUc : IsPreconnected U)
-    (hs : ∀ z ∈ U, z - c ∈ slitPlane) (hw : DifferentiableOn ℂ w U)
-    (h : ∀ z ∈ U, deriv (deriv w) z + (1 - ρ - ρ') / (z - c) * deriv w z +
-      ρ * ρ' / (z - c) ^ 2 * w z = 0) :
-    ∃ K, ∀ z ∈ U, (z - c) * deriv w z - ρ' * w z = K * (z - c) ^ ρ := by
-  have hG (z) (hz : z ∈ U) : HasDerivAt
-      (fun z => (z - c) ^ (-ρ) * ((z - c) * deriv w z - ρ' * w z)) 0 z := by
-    have h₁ := (hw.differentiableAt (hU.mem_nhds hz)).hasDerivAt
-    have h₂ := ((hw.deriv hU).differentiableAt (hU.mem_nhds hz)).hasDerivAt
-    have hz₀ := slitPlane_ne_zero (hs z hz)
-    refine ((hasDerivAt_sub_cpow (hs z hz) (-ρ)).mul
-      ((((hasDerivAt_id z).sub_const c).mul h₂).sub (h₁.const_mul ρ'))).congr_deriv ?_
-    have := h z hz
-    field_simp at this
-    simp only [id_eq, Pi.mul_apply, Pi.sub_apply]
-    field_simp
-    linear_combination (z - c) ^ (-ρ) * this
-  obtain ⟨K, hK⟩ := hU.exists_is_const_of_deriv_eq_zero hUc
-    (fun z hz => (hG z hz).differentiableAt.differentiableWithinAt) fun z hz => (hG z hz).deriv
-  refine ⟨K, fun z hz => ?_⟩
-  have hp : (z - c) ^ ρ ≠ 0 := by simp [cpow_eq_zero_iff, slitPlane_ne_zero (hs z hz)]
-  rw [← hK z hz, cpow_neg]
-  field_simp
+variable {U : Set ℂ} {c ρ ρ' : ℂ} {w : ℂ → ℂ}
 
 /-- A function with first and second derivatives of the given form solves the equation. -/
 private theorem eulerEquation_of_hasDerivAt (hU : IsOpen U) {w₁ w₂ : ℂ → ℂ}
@@ -94,25 +52,47 @@ private theorem eulerEquation_of_hasDerivAt (hU : IsOpen U) {w₁ w₂ : ℂ →
     filter_upwards [hU.mem_nhds hz] with x hx using (h₁ x hx).deriv
   rw [he.deriv_eq, (h₂ z hz).deriv, he.eq_of_nhds, h z hz]
 
+/-- The span criterion for `w'' + a w' + b w = 0` on a preconnected open set, in the form used
+here: two solutions whose Wronskian has no zero on `U` span all solutions on `U`. -/
+private theorem exists_eq_mul_add_mul_of_solutions (hU : IsOpen U) (hUc : IsPreconnected U)
+    {a b f₁ f₂ : ℂ → ℂ}
+    (hf₁ : DifferentiableOn ℂ f₁ U ∧ ∀ z ∈ U, deriv (deriv f₁) z + a z * deriv f₁ z +
+      b z * f₁ z = 0)
+    (hf₂ : DifferentiableOn ℂ f₂ U ∧ ∀ z ∈ U, deriv (deriv f₂) z + a z * deriv f₂ z +
+      b z * f₂ z = 0)
+    (hW : ∀ z ∈ U, f₁ z * deriv f₂ z - deriv f₁ z * f₂ z ≠ 0)
+    (hw : DifferentiableOn ℂ w U ∧ ∀ z ∈ U, deriv (deriv w) z + a z * deriv w z +
+      b z * w z = 0) :
+    ∃ K L, ∀ z ∈ U, w z = K * f₁ z + L * f₂ z := by
+  rcases U.eq_empty_or_nonempty with rfl | ⟨z₀, hz₀⟩
+  · exact ⟨0, 0, fun z hz => hz.elim⟩
+  have hsol {v : ℂ → ℂ}
+      (hv : ∀ z ∈ U, deriv (deriv v) z + a z * deriv v z + b z * v z = 0) :
+      ∀ z ∈ U ∩ Set.univ, 1 * deriv (deriv v) z + a z * deriv v z + b z * v z = 0 :=
+    fun z hz => by rw [one_mul]; exact hv z hz.1
+  exact hU.exists_eq_mul_add_mul_of_secondOrderLinearEquation hUc dense_univ (P := fun _ => 1)
+    (fun _ _ => one_ne_zero) hf₁.1 hf₂.1 hw.1 (hsol hf₁.2) (hsol hf₂.2) (hsol hw.2) hz₀
+    (hW z₀ hz₀)
+
+end TauCeti
+
+open TauCeti
+
+variable {U : Set ℂ} {c ρ ρ' : ℂ} {w : ℂ → ℂ}
+
 /-- **Two singular points, distinct exponents.** On a preconnected open set `U` on which `z - c`
 lies in the slit plane, and for `ρ ≠ ρ'`, the solutions of
 `w'' + (1 - ρ - ρ') w' / (z - c) + ρ ρ' w / (z - c)² = 0` are the functions
 `K (z - c)^ρ + L (z - c)^ρ'`. -/
-theorem eulerEquation_iff_of_ne (hU : IsOpen U) (hUc : IsPreconnected U)
+theorem IsOpen.eulerEquation_iff_of_ne (hU : IsOpen U) (hUc : IsPreconnected U)
     (hs : ∀ z ∈ U, z - c ∈ slitPlane) (hρ : ρ ≠ ρ') :
     (DifferentiableOn ℂ w U ∧ ∀ z ∈ U, deriv (deriv w) z + (1 - ρ - ρ') / (z - c) * deriv w z +
       ρ * ρ' / (z - c) ^ 2 * w z = 0) ↔
       ∃ K L, ∀ z ∈ U, w z = K * (z - c) ^ ρ + L * (z - c) ^ ρ' := by
-  constructor
-  · rintro ⟨hw, h⟩
-    obtain ⟨K, hK⟩ := exists_sub_mul_deriv_sub_mul_eq hU hUc hs hw h
-    obtain ⟨L, hL⟩ := exists_sub_mul_deriv_sub_mul_eq (ρ := ρ') (ρ' := ρ) hU hUc hs hw
-      fun z hz => by linear_combination h z hz
-    refine ⟨K / (ρ - ρ'), -L / (ρ - ρ'), fun z hz => ?_⟩
-    have hd : ρ - ρ' ≠ 0 := sub_ne_zero.2 hρ
-    field_simp
-    linear_combination hK z hz - hL z hz
-  · rintro ⟨K, L, h⟩
+  -- Every combination of the two powers is a solution.
+  have hsol (K L : ℂ) {v : ℂ → ℂ} (h : ∀ z ∈ U, v z = K * (z - c) ^ ρ + L * (z - c) ^ ρ') :
+      DifferentiableOn ℂ v U ∧ ∀ z ∈ U, deriv (deriv v) z + (1 - ρ - ρ') / (z - c) * deriv v z +
+        ρ * ρ' / (z - c) ^ 2 * v z = 0 := by
     refine eulerEquation_of_hasDerivAt hU
       (w₁ := fun z => K * (ρ * (z - c) ^ ρ / (z - c)) + L * (ρ' * (z - c) ^ ρ' / (z - c)))
       (w₂ := fun z => K * (ρ * (ρ - 1) * (z - c) ^ ρ / (z - c) ^ 2) +
@@ -127,11 +107,22 @@ theorem eulerEquation_iff_of_ne (hU : IsOpen U) (hUc : IsPreconnected U)
       simp only [h z hz]
       field_simp
       ring
+  refine ⟨fun hw => ?_, fun ⟨K, L, h⟩ => hsol K L h⟩
+  -- The Wronskian of the two powers is `(ρ' - ρ) (z - c)^ρ (z - c)^ρ' / (z - c)`.
+  refine exists_eq_mul_add_mul_of_solutions hU hUc (hsol 1 0 (v := fun z => (z - c) ^ ρ)
+    fun z _ => by ring) (hsol 0 1 (v := fun z => (z - c) ^ ρ') fun z _ => by ring)
+    (fun z hz => ?_) hw
+  have hz₀ := slitPlane_ne_zero (hs z hz)
+  have hp (r : ℂ) : (z - c) ^ r ≠ 0 := by simp [cpow_eq_zero_iff, hz₀]
+  rw [(hasDerivAt_sub_cpow (hs z hz) ρ).deriv, (hasDerivAt_sub_cpow (hs z hz) ρ').deriv,
+    show (z - c) ^ ρ * (ρ' * (z - c) ^ ρ' / (z - c)) - ρ * (z - c) ^ ρ / (z - c) * (z - c) ^ ρ' =
+      (ρ' - ρ) * (z - c) ^ ρ * (z - c) ^ ρ' / (z - c) by ring]
+  exact div_ne_zero (mul_ne_zero (mul_ne_zero (sub_ne_zero.2 hρ.symm) (hp ρ)) (hp ρ')) hz₀
 
 /-- **Two singular points, equal exponents.** On a preconnected open set `U` on which `z - c`
 lies in the slit plane, the solutions of `w'' + (1 - 2ρ) w' / (z - c) + ρ² w / (z - c)² = 0` are the
 functions `K (z - c)^ρ + L (z - c)^ρ log (z - c)`. -/
-theorem eulerEquation_iff_of_eq (hU : IsOpen U) (hUc : IsPreconnected U)
+theorem IsOpen.eulerEquation_iff_of_eq (hU : IsOpen U) (hUc : IsPreconnected U)
     (hs : ∀ z ∈ U, z - c ∈ slitPlane) :
     (DifferentiableOn ℂ w U ∧ ∀ z ∈ U, deriv (deriv w) z + (1 - 2 * ρ) / (z - c) * deriv w z +
       ρ ^ 2 / (z - c) ^ 2 * w z = 0) ↔
@@ -139,30 +130,11 @@ theorem eulerEquation_iff_of_eq (hU : IsOpen U) (hUc : IsPreconnected U)
   rw [show 1 - 2 * ρ = 1 - ρ - ρ by ring, pow_two ρ]
   have hlog (z) (hz : z ∈ U) : HasDerivAt (fun z => log (z - c)) (1 / (z - c)) z :=
     HasDerivAt.clog ((hasDerivAt_id z).sub_const c) (hs z hz)
-  constructor
-  · rintro ⟨hw, h⟩
-    obtain ⟨L, hL⟩ := exists_sub_mul_deriv_sub_mul_eq hU hUc hs hw h
-    have hp (z) (hz : z ∈ U) : (z - c) ^ ρ ≠ 0 := by
-      simp [cpow_eq_zero_iff, slitPlane_ne_zero (hs z hz)]
-    -- Hence `(z - c)^(-ρ) w - L log (z - c)` is constant.
-    have hG (z) (hz : z ∈ U) :
-        HasDerivAt (fun z => (z - c) ^ (-ρ) * w z - L * log (z - c)) 0 z := by
-      have hz₀ := slitPlane_ne_zero (hs z hz)
-      refine (((hasDerivAt_sub_cpow (hs z hz) (-ρ)).mul
-        (hw.differentiableAt (hU.mem_nhds hz)).hasDerivAt).sub
-          ((hlog z hz).const_mul L)).congr_deriv ?_
-      have := hp z hz
-      rw [cpow_neg]
-      field_simp
-      linear_combination hL z hz
-    obtain ⟨K, hK⟩ := hU.exists_is_const_of_deriv_eq_zero hUc
-      (fun z hz => (hG z hz).differentiableAt.differentiableWithinAt) fun z hz => (hG z hz).deriv
-    refine ⟨K, L, fun z hz => ?_⟩
-    have := hp z hz
-    rw [← hK z hz, cpow_neg]
-    field_simp
-    ring
-  · rintro ⟨K, L, h⟩
+  -- Every combination of `(z - c)^ρ` and `(z - c)^ρ log (z - c)` is a solution.
+  have hsol (K L : ℂ) {v : ℂ → ℂ}
+      (h : ∀ z ∈ U, v z = K * (z - c) ^ ρ + L * ((z - c) ^ ρ * log (z - c))) :
+      DifferentiableOn ℂ v U ∧ ∀ z ∈ U, deriv (deriv v) z + (1 - ρ - ρ) / (z - c) * deriv v z +
+        ρ * ρ / (z - c) ^ 2 * v z = 0 := by
     refine eulerEquation_of_hasDerivAt hU
       (w₁ := fun z => K * (ρ * (z - c) ^ ρ / (z - c)) +
         L * (ρ * (z - c) ^ ρ / (z - c) * log (z - c) + (z - c) ^ ρ * (1 / (z - c))))
@@ -185,5 +157,16 @@ theorem eulerEquation_iff_of_eq (hU : IsOpen U) (hUc : IsPreconnected U)
       simp only [h z hz]
       field_simp
       ring
-
-end TauCeti
+  refine ⟨fun hw => ?_, fun ⟨K, L, h⟩ => hsol K L h⟩
+  -- The Wronskian of the two basis solutions is `(z - c)^ρ (z - c)^ρ / (z - c)`.
+  refine exists_eq_mul_add_mul_of_solutions hU hUc (hsol 1 0 (v := fun z => (z - c) ^ ρ)
+    fun z _ => by ring) (hsol 0 1 (v := fun z => (z - c) ^ ρ * log (z - c)) fun z _ => by ring)
+    (fun z hz => ?_) hw
+  have hz₀ := slitPlane_ne_zero (hs z hz)
+  have hp : (z - c) ^ ρ ≠ 0 := by simp [cpow_eq_zero_iff, hz₀]
+  rw [(hasDerivAt_sub_cpow (hs z hz) ρ).deriv,
+    ((hasDerivAt_sub_cpow (hs z hz) ρ).fun_mul (hlog z hz)).deriv,
+    show (z - c) ^ ρ * (ρ * (z - c) ^ ρ / (z - c) * log (z - c) + (z - c) ^ ρ * (1 / (z - c))) -
+      ρ * (z - c) ^ ρ / (z - c) * ((z - c) ^ ρ * log (z - c)) =
+        (z - c) ^ ρ * (z - c) ^ ρ / (z - c) by ring]
+  exact div_ne_zero (mul_ne_zero hp hp) hz₀

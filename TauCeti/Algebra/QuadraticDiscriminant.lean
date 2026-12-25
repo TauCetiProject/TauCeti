@@ -72,6 +72,10 @@ and `nonneg_of_discrim_le_zero` then propagates the conclusion to every `(x, y)`
   distinct roots of a not necessarily monic quadratic.
 * `TauCeti.exists_add_eq_and_mul_eq_of_isSquare_discrim`: in characteristic not `2`, a pair
   `(s, p)` whose discriminant `s² - 4 p` is a square is the sum and product of two elements.
+* `TauCeti.eq_neg_add_and_eq_mul_of_forall_sub_mul_sub_eq`: Vieta's formulas for a monic
+  quadratic given as `(X - r)(X - r')`;
+  `TauCeti.exists_forall_sub_mul_sub_eq_of_isSquare_discrim`: a monic quadratic with square
+  discriminant factors in this form.
 * `Int.exists_dvd_sq_add_mul_sub_iff`: the monic quadratic `x² + b x − c` has a root modulo `n`
   exactly when its discriminant `b² + 4 c` is a square modulo `4 n`.
 * `TauCeti.not_dvd_two_mul_mul_add_of_not_dvd_discrim`: a root modulo `p` of a quadratic whose
@@ -477,6 +481,22 @@ theorem exists_add_eq_and_mul_eq_of_isSquare_discrim {K : Type*} [Field K] [NeZe
   obtain ⟨x, hx⟩ := exists_quadratic_eq_zero one_ne_zero h
   obtain ⟨y, -, h⟩ := vieta_formula_quadratic (b := s) (c := p) (x := x) (by linear_combination hx)
   exact ⟨x, y, h⟩
+
+/-- **Vieta's formulas for a monic quadratic**: if `(X - r)(X - r') = X² + b X + c` for every
+`X`, then `b = -(r + r')` and `c = r r'`. -/
+theorem eq_neg_add_and_eq_mul_of_forall_sub_mul_sub_eq {r r' b c : R}
+    (h : ∀ X, (X - r) * (X - r') = X ^ 2 + b * X + c) : b = -(r + r') ∧ c = r * r' :=
+  ⟨by linear_combination h 0 - h 1, by linear_combination -h 0⟩
+
+/-- Over a field of characteristic not `2`, a monic quadratic `X² + b X + c` whose discriminant
+`discrim 1 b c = b² - 4 c` is a square factors as `(X - r)(X - r')`. Over an algebraically closed
+field `IsAlgClosed.isSquare` supplies the hypothesis. -/
+theorem exists_forall_sub_mul_sub_eq_of_isSquare_discrim {K : Type*} [Field K] [NeZero (2 : K)]
+    {b c : K} (h : IsSquare (discrim 1 b c)) :
+    ∃ r r' : K, ∀ X, (X - r) * (X - r') = X ^ 2 + b * X + c := by
+  obtain ⟨r, r', hs, hp⟩ := exists_add_eq_and_mul_eq_of_isSquare_discrim (s := -b) (p := c)
+    (by rwa [neg_neg])
+  exact ⟨r, r', fun X => by linear_combination -X * hs + hp⟩
 
 /-- A root modulo `p` of a quadratic whose discriminant is not divisible by `p` is simple: the
 derivative `2 a x + b` is not divisible by `p`, since

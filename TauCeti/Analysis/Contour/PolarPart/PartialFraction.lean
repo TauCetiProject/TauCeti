@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Contour.PolarPart.SimplePole
 public import TauCeti.Analysis.Contour.Residue.SimplePole
 import Mathlib.Analysis.Complex.Liouville
+import TauCeti.Analysis.Normed.Field.AtInfinity
 import Mathlib.Topology.DiscreteSubset
 
 /-!
@@ -43,6 +44,9 @@ characterization identifies it with the Schwarz--Christoffel expression
 * `Finset.differentiableOn_sum_div_sub`, `Finset.tendsto_sum_div_sub_cobounded`
   and `TauCeti.Contour.tendsto_sub_mul_sum_div_sub` -- the sum `z ↦ ∑ s ∈ S, c s / (z - s)` is
   holomorphic off `S`, tends to `0` at infinity and has the limit `c s` of `(z - s) * _` at `s`.
+* `TauCeti.sum_eq_zero_of_tendsto_pow_three_mul` -- if `z³` times a partial-fraction sum with at
+  most double poles and residues summing to `0` tends to `0` at infinity, the next two
+  coefficients of its expansion in `1/z` vanish.
 * `TauCeti.Contour.eqOn_meromorphicPolarPartTotal` -- a function with finitely many poles that
   tends to `0` at infinity is the sum of its canonical polar parts.
 * `TauCeti.Contour.eqOn_sum_residue_div_sub` -- a function with finitely many at most simple poles
@@ -108,6 +112,51 @@ theorem tendsto_mul_sum_div_sub_cobounded {ι : Type*} {S : Finset ι} (a c : ι
   have hz0 : z ≠ 0 := norm_pos_iff.mp ((norm_nonneg _).trans_lt hz)
   have hza : z - a i ≠ 0 := sub_ne_zero.mpr fun h => by simp [h] at hz
   field_simp
+
+/-- **Decay of a partial-fraction sum with double poles.** If
+`z³ ∑ (B(c)/(z - c)² + C(c)/(z - c)) → 0` as `z → ∞`, then the coefficients of `1/z²` and `1/z³`
+in its expansion vanish: `∑ (B(c) + c C(c)) = 0` and `∑ (2 c B(c) + c² C(c)) = 0`. (So does the
+coefficient `∑ C(c)` of `1/z`.) -/
+theorem sum_eq_zero_of_tendsto_pow_three_mul {A : Finset ℂ} {B C : ℂ → ℂ} {g : ℂ → ℂ}
+    (h : ∀ z ∉ A, g z = ∑ c ∈ A, (B c / (z - c) ^ 2 + C c / (z - c)))
+    (hg : Tendsto (fun z => z ^ 3 * g z) (cobounded ℂ) (𝓝 0)) :
+    ∑ c ∈ A, (B c + c * C c) = 0 ∧ ∑ c ∈ A, (2 * c * B c + c ^ 2 * C c) = 0 := by
+  have hi (c : ℂ) : Tendsto (fun z : ℂ => (z - c)⁻¹) (cobounded ℂ) (𝓝 0) :=
+    tendsto_inv₀_cobounded.comp (tendsto_sub_const_cobounded c)
+  let E (c z : ℂ) : ℂ :=
+    (1 + c * (z - c)⁻¹) * ((2 * c + c ^ 2 * (z - c)⁻¹) * B c + c ^ 2 * C c)
+  have hE : Tendsto (fun z => ∑ c ∈ A, E c z) (cobounded ℂ)
+      (𝓝 (∑ c ∈ A, (2 * c * B c + c ^ 2 * C c))) := by
+    refine tendsto_finsetSum A fun c _ => ?_
+    have := (((hi c).const_mul c).const_add 1).mul
+      (((((hi c).const_mul (c ^ 2)).const_add (2 * c)).mul_const (B c)).add_const (c ^ 2 * C c))
+    simpa only [mul_zero, add_zero, one_mul] using this
+  set S₀ := ∑ c ∈ A, C c
+  set S₁ := ∑ c ∈ A, (B c + c * C c)
+  -- The expansion `z³ g(z) = z (z S₀ + S₁) + ∑ E(c, z)`.
+  have hexp : ∀ᶠ z in cobounded ℂ, z ^ 3 * g z = z * (z * S₀ + S₁) + ∑ c ∈ A, E c z := by
+    filter_upwards [isBounded_def.mp A.finite_toSet.isBounded] with z hz
+    rw [mul_add, ← mul_assoc, ← sq, h z hz, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum,
+      ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun c hc => ?_
+    have : z - c ≠ 0 := sub_ne_zero.2 fun e => hz (e ▸ hc)
+    simp only [E]
+    field_simp
+    ring
+  -- `z (z S₀ + S₁)` has a finite limit at infinity, so `z S₀ + S₁ → 0`, hence `S₀ = S₁ = 0`.
+  have h₂ : Tendsto (fun z => z * (z * S₀ + S₁)) (cobounded ℂ)
+      (𝓝 (0 - ∑ c ∈ A, (2 * c * B c + c ^ 2 * C c))) :=
+    (hg.sub hE).congr' (hexp.mono fun z he => by rw [he]; ring)
+  have h₃ : Tendsto (fun z => z * S₀) (cobounded ℂ) (𝓝 (0 - S₁)) :=
+    ((tendsto_zero_of_tendsto_mul_cobounded le_rfl h₂).sub_const S₁).congr fun z => by ring
+  have h₀ : S₀ = 0 := tendsto_nhds_unique tendsto_const_nhds
+    (tendsto_zero_of_tendsto_mul_cobounded le_rfl h₃)
+  have h₁ : S₁ = 0 := by
+    have h₄ := tendsto_nhds_unique tendsto_const_nhds (h₃.congr fun z => by rw [h₀, mul_zero])
+    linear_combination h₄
+  refine ⟨h₁, tendsto_nhds_unique hE (hg.congr' ?_)⟩
+  filter_upwards [hexp] with z he
+  rw [he, h₀, h₁, mul_zero, zero_add, mul_zero, zero_add]
 
 end TauCeti
 
