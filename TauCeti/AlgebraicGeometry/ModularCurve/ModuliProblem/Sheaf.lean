@@ -118,7 +118,10 @@ theorem isSheafFor_ofArrows (J : GrothendieckTopology Scheme.{u}) [J.Subcanonica
   have hs (i : ι) (a : P.obj (op X)) :
       P.map (f i).op a = x i ↔ (f i).base ≫ (D.structureEquiv (𝟙 X) a).left = (f i).base ≫ v := by
     rw [← (D.structureEquiv (f i)).injective.eq_iff,
-      D.structureEquiv_map (f i) (Category.comp_id _), Over.OverMorphism.ext_iff, hv]
+      D.structureEquiv_map (f i) (Category.comp_id _), Over.OverMorphism.ext_iff, hv,
+      Over.comp_left]
+    -- `(Over.homMk (f i).base _).left` is `(f i).base` by definition, but `rw` does not match it
+    -- with `Over.homMk_left`
     rfl
   refine ⟨(D.structureEquiv (𝟙 X)).symm (Over.homMk v hv'), fun i ↦ (hs i _).2 (by simp),
     fun a ha ↦ (D.structureEquiv (𝟙 X)).injective (Over.OverMorphism.ext (hext fun i ↦ ?_))⟩

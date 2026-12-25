@@ -23,8 +23,6 @@ coproduct reduces descent along the covering to descent along the single morphis
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofIsOpenImmersion`: a chart of the restriction
-  of a pointed scheme to an open subscheme of the base, as a chart of the pointed scheme.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.sigma`: the coproduct of a family of elliptic
   curves.
 -/
@@ -36,21 +34,6 @@ open CategoryTheory Limits AlgebraicGeometry
 universe u
 
 namespace TauCeti.AlgebraicGeometry
-
-/-- Let `π' : X' ⟶ S'` be the restriction of `π : X ⟶ S` along an open immersion `j : S' ⟶ S`, and
-let `zero'` be the restriction of `zero`. A pointed Weierstrass chart of `π'` is a pointed
-Weierstrass chart of `π`, with the same base, included in `S` through `j`. -/
-@[expose, simps]
-def PointedWeierstrassChart.ofIsOpenImmersion {S S' X X' : Scheme.{u}} {π : X ⟶ S} {zero : S ⟶ X}
-    {π' : X' ⟶ S'} {zero' : S' ⟶ X'} {g : X' ⟶ X} {j : S' ⟶ S} [IsOpenImmersion j]
-    (h : IsPullback g π' π j) (hz : zero' ≫ g = j ≫ zero) (c : PointedWeierstrassChart π' zero') :
-    PointedWeierstrassChart π zero where
-  __ := c
-  baseMap := c.baseMap ≫ j
-  baseMap_open := inferInstance
-  toTotal := c.toTotal ≫ g
-  isPullback := c.isPullback.paste_horiz h
-  pulledZero_toTotal := by simp [hz]
 
 namespace EllipticCurveGeom
 

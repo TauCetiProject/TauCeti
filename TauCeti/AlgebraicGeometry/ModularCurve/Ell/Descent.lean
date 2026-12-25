@@ -136,6 +136,21 @@ private theorem equivalence_of_trans (X : EllObj B) : Equivalence (@r X) := by
   obtain ⟨f'', hf, hb⟩ := (hex f' f.base).1 ((hex f _).2 ⟨f', h, rfl⟩).symm
   rwa [← huniq (htrans _ _ _ h hf) hb.symm] at hf
 
+include hex in
+/-- **Moving a point to another fibre.** Let `x` be a point of the total space of `V` and `s` a
+point of the base with the same image in `M`. Then `x` is the image, under an arrow `f : Y ⟶ V`, of
+a section `y` of an elliptic curve over the source of `x`, and some arrow `f'` related to `f` lies
+over `s`. The point `f' y` is the point `x` moved to the fibre over `s`. -/
+private theorem exists_related_section {T : Scheme.{u}} (s : T ⟶ V.base) (x : T ⟶ V.curve.carrier)
+    (h : s ≫ p = x ≫ V.curve.structureMap ≫ p) :
+    ∃ (Y : EllObj B) (e : T ≅ Y.base) (f f' : Y ⟶ V) (y : T ⟶ Y.curve.carrier), r f f' ∧
+      y ≫ f.total = x ∧ y ≫ Y.curve.structureMap = e.hom ∧ e.hom ≫ f'.base = s := by
+  obtain ⟨Y, e, f, y, hy, hye⟩ := exists_section_total_eq x
+  obtain ⟨f', hf, hf'⟩ := (hex f (e.inv ≫ s)).1 (by
+    rw [← cancel_epi e.hom, ← reassoc_of% hye, ← f.total_structureMap_assoc, reassoc_of% hy,
+      Category.assoc, e.hom_inv_id_assoc, h])
+  exact ⟨Y, e, f, f', y, hf, hy, hye, by rw [hf', e.hom_inv_id_assoc]⟩
+
 include htrans hcomp hex huniq
 
 /-- The action on the total space of `V` attached to the relation `r`: the point `s` of the base
@@ -147,13 +162,10 @@ private theorem exists_act : ∃ act : pullback p (V.curve.structureMap ≫ p) �
         k ≫ pullback.snd _ _ = y ≫ f.total → k ≫ act = y ≫ f'.total := by
   have hr := equivalence_of_trans htrans hex huniq
   -- the universal point of the total space of `V`, as a section `x` of the object `X`
-  obtain ⟨X, e, g, x, hx, hxe⟩ :=
-    exists_section_total_eq (V := V) (pullback.snd p (V.curve.structureMap ≫ p))
+  obtain ⟨X, e, g, g', x, hg, hx, hxe, hg'⟩ := exists_related_section hex _ _
+    (pullback.condition (f := p) (g := V.curve.structureMap ≫ p))
   have hge : e.hom ≫ g.base = pullback.snd p _ ≫ V.curve.structureMap := by
     rw [← hx, Category.assoc, g.total_structureMap, reassoc_of% hxe]
-  obtain ⟨g', hg, hg'⟩ := (hex g (e.inv ≫ pullback.fst _ _)).1 (by
-    rw [← cancel_epi e.hom, reassoc_of% hge, Category.assoc, e.hom_inv_id_assoc,
-      pullback.condition])
   refine ⟨x ≫ g'.total, fun {T Y} y f f' hf k hk₁ hk₂ ↦ ?_⟩
   -- pull everything back to the source `T` of `y`, where `y` becomes a section `z` of `W`
   obtain ⟨W, i, w, z, hz, hzi⟩ := exists_section_total_eq (V := Y) y
@@ -166,8 +178,8 @@ private theorem exists_act : ∃ act : pullback p (V.curve.structureMap ≫ p) �
   have hmb : m.base = i.inv ≫ k ≫ e.hom := Hom.lift_base _ _ _ _
   have hm' : m ≫ g' = w ≫ f' := huniq
     ((hr W).trans ((hr W).symm (hcomp m hg)) (hm ▸ hcomp w hf)) (by
-      rw [← cancel_epi i.hom, comp_base, comp_base, reassoc_of% hwi, ← hk₁, hmb, hg']
-      simp)
+      rw [← cancel_epi i.hom, comp_base, comp_base, reassoc_of% hwi, ← hk₁, hmb]
+      simp [hg'])
   have hkx : k ≫ x = z ≫ m.total := g.isPullback.hom_ext
     (by rw [Category.assoc, hx, hk₂, Category.assoc, ← comp_total, hm, comp_total, reassoc_of% hz])
     (by rw [Category.assoc, hxe, Category.assoc, m.total_structureMap, reassoc_of% hzi, hmb]; simp)
@@ -185,16 +197,12 @@ private theorem exists_descentDatum : ∃ D : DescentDatum p (Over.mk V.curve.st
     act_hom := ?_
     lift_act := ?_
     act_assoc := ?_ }, fun y f f' hf s x h hs hx ↦ ?_⟩
-  · obtain ⟨Y, e, f, y, hy, hye⟩ :=
-      exists_section_total_eq (V := V) (pullback.snd p (V.curve.structureMap ≫ p))
-    obtain ⟨f', hf, hf'⟩ := (hex f (e.inv ≫ pullback.fst _ _)).1 (by
-      rw [← cancel_epi e.hom, ← reassoc_of% hye, ← f.total_structureMap_assoc, reassoc_of% hy]
-      simp [pullback.condition])
-    have h := hact y hf (𝟙 _) (by rw [reassoc_of% hye, hf']; simp) (by simp [hy])
+  · obtain ⟨Y, e, f, f', y, hf, hy, hye, hf'⟩ := exists_related_section hex _ _
+      (pullback.condition (f := p) (g := V.curve.structureMap ≫ p))
+    have h := hact y hf (𝟙 _) (by rw [reassoc_of% hye, hf', Category.id_comp]) (by simp [hy])
     rw [Category.id_comp] at h
     have h' : act ≫ V.curve.structureMap = pullback.fst _ _ := by
       rw [h, Category.assoc, f'.total_structureMap, reassoc_of% hye, hf']
-      simp
     exact h'
   · have hr := equivalence_of_trans htrans hex huniq V
     refine (hact (𝟙 _) (hr.refl (𝟙 V)) _ ?_ ?_).trans ?_ <;> simp
@@ -203,16 +211,14 @@ private theorem exists_descentDatum : ∃ D : DescentDatum p (Over.mk V.curve.st
     let s₁ : q ⟶ V.base := pullback.fst _ _
     let s₂ : q ⟶ V.base := pullback.snd _ _ ≫ pullback.fst _ _
     have h₁₂ : s₁ ≫ p = s₂ ≫ p := by simp [s₁, s₂, pullback.condition]
-    obtain ⟨Y, e, f, y, hy, hye⟩ :=
-      exists_section_total_eq (V := V) (pullback.snd _ _ ≫ pullback.snd _ _ : q ⟶ _)
-    obtain ⟨f₂, hf₂, hfb₂⟩ := (hex f (e.inv ≫ s₂)).1 (by
-      rw [← cancel_epi e.hom, ← reassoc_of% hye, ← f.total_structureMap_assoc, reassoc_of% hy]
-      simp [s₂, pullback.condition])
+    obtain ⟨Y, e, f, f₂, y, hf₂, hy, hye, hfb₂⟩ := exists_related_section hex s₂
+      (pullback.snd _ _ ≫ pullback.snd _ _) (by simp [s₂, pullback.condition])
     obtain ⟨f₁, hf₁, hfb₁⟩ := (hex f₂ (e.inv ≫ s₁)).1 (by
-      simpa only [hfb₂, Category.assoc] using e.inv ≫= h₁₂.symm)
+      rw [(Iso.eq_inv_comp e).2 hfb₂]
+      simpa only [Category.assoc] using e.inv ≫= h₁₂.symm)
     have h₂ : pullback.snd p (pullback.fst p (V.curve.structureMap ≫ p) ≫ p) ≫ act =
         y ≫ f₂.total :=
-      hact y hf₂ _ (by rw [reassoc_of% hye, hfb₂]; simp [s₂]) hy.symm
+      hact y hf₂ _ (by rw [reassoc_of% hye, hfb₂]) hy.symm
     refine (hact y hf₁ _ ?_ ?_).trans (hact y (htrans _ _ _ hf₂ hf₁) _ ?_ ?_).symm
     · rw [reassoc_of% hye, hfb₁]; simp [s₁]
     · exact (pullback.lift_snd _ _ _).trans h₂

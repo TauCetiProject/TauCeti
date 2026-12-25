@@ -36,6 +36,9 @@ structure to the other. This file proves two facts about a *rigid* problem.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.ModuliProblem.isoClass_eq_iff`: two structures on elliptic curves over
+  the same `B`-scheme `T` have the same class exactly when an isomorphism over `T` carries one to
+  the other.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isoClasses_map_isoClass_eq_iff`: the class of `β` on
   `(E/S)` pulls back along `k : T ⟶ S` to the class of `α` exactly when some arrow of `Ell/B` over
   `k` pulls `β` back to `α`.
@@ -131,7 +134,8 @@ noncomputable def isoClasses : (Over B)ᵒᵖ ⥤ Type (u + 1) where
     obtain ⟨⟨E, a⟩, rfl⟩ := Quotient.exists_rep a
     have h := isoClassesSetoid_map_map (toPullback (k ≫ l).unop E)
       (toPullback l.unop (E.baseChange k.unop.left) ≫ toPullback k.unop E)
-      (by rw [EllObj.comp_base, toPullback_base, toPullback_base, toPullback_base]; rfl) a
+      (by rw [EllObj.comp_base, toPullback_base, toPullback_base, toPullback_base, unop_comp,
+        Over.comp_left]) a
     rw [op_comp, Functor.map_comp_apply] at h
     exact Quotient.sound h
 
@@ -141,6 +145,16 @@ variable {P} {X Y : EllObj B}
 the pair `(E, a)` over the `B`-scheme `S`. -/
 def isoClass (a : P.obj (op X)) : P.isoClasses.obj (op ((EllObj.forget B).obj X)) :=
   Quotient.mk _ ⟨X.curve, a⟩
+
+/-- **Equality of isomorphism classes.** Structures `a` on `(E/T)` and `b` on `(E'/T)` have the same
+class if and only if some arrow of `Ell/B` over the identity of `T`, that is, an isomorphism of
+elliptic curves over `T`, pulls `b` back to `a`. -/
+theorem isoClass_eq_iff {T : Over B} {E E' : EllipticCurveGeom T.left}
+    (a : P.obj (op ⟨T.left, T.hom, E⟩)) (b : P.obj (op ⟨T.left, T.hom, E'⟩)) :
+    isoClass a = isoClass b ↔
+      ∃ σ : (⟨T.left, T.hom, E⟩ : EllObj B) ⟶ ⟨T.left, T.hom, E'⟩,
+        σ.base = 𝟙 T.left ∧ P.map σ.op b = a :=
+  Quotient.eq (r := P.isoClassesSetoid T)
 
 /-- Every element of `𝒫.isoClasses(T)` is the class of a structure on an elliptic curve over `T`. -/
 theorem exists_isoClass_eq {T : Over B} (x : P.isoClasses.obj (op T)) :
@@ -198,10 +212,19 @@ section Restrict
 
 variable (P) {B' : Scheme.{u}} (p : B' ⟶ B)
 
+/-- Pairs over a `B'`-scheme `T` are isomorphic for the restriction of `𝒫` to `Ell/B'` if and only
+if they are isomorphic for `𝒫`, over `T` regarded as a `B`-scheme. -/
 private theorem isoClassesSetoid_restrict_iff (T : Over B')
     (a b : Σ E : EllipticCurveGeom T.left, (P.restrict p).obj (op ⟨T.left, T.hom, E⟩)) :
     (P.restrict p).isoClassesSetoid T a b ↔ P.isoClassesSetoid ((Over.map p).obj T) a b := by
+  -- The two sides are compared through identifications which hold by definition:
+  -- * `(EllObj.map p).obj ⟨T.left, T.hom, E⟩` is `⟨T.left, T.hom ≫ p, E⟩`, the object of `Ell/B`
+  --   given by `E` over `(Over.map p).obj T`, and `(EllObj.map p).map σ` has the same `base` as
+  --   `σ`;
+  -- * `(P.restrict p).obj (op X)` is `P.obj (op ((EllObj.map p).obj X))`, and
+  --   `(P.restrict p).map σ.op` is `P.map ((EllObj.map p).map σ).op`.
   refine ⟨fun ⟨σ, hσ, h⟩ ↦ ⟨(EllObj.map p).map σ, hσ, h⟩, fun ⟨σ, hσ, h⟩ ↦ ?_⟩
+  -- `σ` as an arrow between objects in the image of `EllObj.map p`, so that `homOfMap` applies
   let σ' : (EllObj.map p).obj ⟨T.left, T.hom, a.1⟩ ⟶ (EllObj.map p).obj ⟨T.left, T.hom, b.1⟩ := σ
   have hσ' : σ'.base = 𝟙 T.left := hσ
   have hb : σ'.base ≫ T.hom = T.hom := by rw [hσ']; exact Category.id_comp T.hom
@@ -210,23 +233,44 @@ private theorem isoClassesSetoid_restrict_iff (T : Over B')
     exact h
   exact ⟨EllObj.homOfMap σ' hb, (EllObj.homOfMap_base _ _).trans hσ', h'⟩
 
+/-- The components of `isoClassesRestrictIso`: a pair over `T` for the restriction of `𝒫` is a pair
+for `𝒫` over `T`, regarded as a `B`-scheme. -/
+private def isoClassesRestrictEquiv (T : Over B') :
+    (P.restrict p).isoClasses.obj (op T) ≃ P.isoClasses.obj (op ((Over.map p).obj T)) :=
+  Quotient.congr (Equiv.refl _) (P.isoClassesSetoid_restrict_iff p T)
+
+/-- The comparison sends the class of a structure to the class of the same structure over `B`. -/
+private theorem isoClassesRestrictEquiv_isoClass {X : EllObj B'}
+    (a : (P.restrict p).obj (op X)) :
+    P.isoClassesRestrictEquiv p ((EllObj.forget B').obj X) (isoClass a) =
+      isoClass (P := P) (X := (EllObj.map p).obj X) a :=
+  -- `Quotient.congr` computes on classes, and `isoClass a` is the class of the pair `(X.curve, a)`
+  rfl
+
+/-- The comparison is natural. -/
+private theorem isoClassesRestrictEquiv_map {T T' : Over B'} (k : T' ⟶ T)
+    (x : (P.restrict p).isoClasses.obj (op T)) :
+    P.isoClassesRestrictEquiv p T' ((P.restrict p).isoClasses.map k.op x) =
+      P.isoClasses.map ((Over.map p).map k).op (P.isoClassesRestrictEquiv p T x) := by
+  induction x using isoClasses_induction with | isoClass X a
+  rw [isoClassesRestrictEquiv_isoClass]
+  -- `T'` is the image under `EllObj.forget B'` of `X.baseChange k` by definition
+  refine (congrArg (P.isoClassesRestrictEquiv p T')
+    (isoClasses_map_isoClass_baseChange k a)).trans
+      ((P.isoClassesRestrictEquiv_isoClass p (X := X.baseChange k) _).trans ?_)
+  -- both sides are the pull-back of `a` along `X.baseChangeHom k`, regarded as an arrow of `Ell/B`
+  exact ((isoClasses_map_isoClass_eq_iff (P := P) (X := (EllObj.map p).obj (X.baseChange k))
+    (Y := (EllObj.map p).obj X) _ a ((Over.map p).map k)).2
+      ⟨(EllObj.map p).map (X.baseChangeHom k), EllObj.baseChangeHom_base _ _, rfl⟩).symm
+
 /-- **Isomorphism classes and change of the base scheme.** The isomorphism classes of the
 restriction of `𝒫` to `Ell/B'` over a `B'`-scheme `T` are those of `𝒫` over `T`, regarded as a
 `B`-scheme. -/
 noncomputable def isoClassesRestrictIso :
     (P.restrict p).isoClasses ≅ (Over.map p).op ⋙ P.isoClasses :=
-  NatIso.ofComponents
-    (fun T ↦ (Quotient.congr (Equiv.refl _) (P.isoClassesSetoid_restrict_iff p T.unop)).toIso)
-    fun {T T'} k ↦ by
-      ext x
-      obtain ⟨T⟩ := T
-      induction x using isoClasses_induction with | isoClass X a
-      refine Eq.trans (congrArg (Quotient.congr (Equiv.refl _) _)
-        (isoClasses_map_isoClass_baseChange k.unop a)) ?_
-      exact ((isoClasses_map_isoClass_eq_iff (P := P)
-        (X := (EllObj.map p).obj (X.baseChange k.unop)) (Y := (EllObj.map p).obj X)
-        _ a ((Over.map p).map k.unop)).2
-          ⟨(EllObj.map p).map (X.baseChangeHom k.unop), EllObj.baseChangeHom_base _ _, rfl⟩).symm
+  NatIso.ofComponents (fun T ↦ (P.isoClassesRestrictEquiv p T.unop).toIso) fun k ↦ by
+    ext x
+    exact P.isoClassesRestrictEquiv_map p k.unop x
 
 /-- The comparison `isoClassesRestrictIso` sends the class of a structure of the restriction to the
 class of the same structure over `B`. -/
@@ -234,7 +278,7 @@ class of the same structure over `B`. -/
 theorem isoClassesRestrictIso_hom_app_isoClass {X : EllObj B'} (a : (P.restrict p).obj (op X)) :
     (P.isoClassesRestrictIso p).hom.app (op ((EllObj.forget B').obj X)) (isoClass a) =
       isoClass (P := P) (X := (EllObj.map p).obj X) a :=
-  (rfl)
+  P.isoClassesRestrictEquiv_isoClass p a
 
 end Restrict
 
@@ -460,7 +504,8 @@ private theorem isSheafFor_isoClasses_ofArrows {ι : Type u} {T : ι → Over B}
     isoClasses_ext_of_openCover hP D ((sigmaOpenCover fun i ↦ (T i).left).pullback₁ g.left)
       fun (k : ι) ↦ h k (Over.mk (pullback.fst g.left (j k).left ≫ Z.hom))
         (Over.homMk (pullback.fst _ _)) (Over.homMk (pullback.snd _ _) (by
-          rw [← Over.w (j k), ← pullback.condition_assoc, Over.w g]; rfl))
+          rw [← Over.w (j k), ← pullback.condition_assoc, Over.w g]
+          exact (Over.mk_hom _).symm))
         (Over.OverMorphism.ext pullback.condition)
   -- the pull-back of `z` along `g` is computed by every `T i` through which `g` factors over `M`
   have key {Z : Over B} (g : Z ⟶ S) (i : ι) (h : Z ⟶ T i) (hg : h ≫ c i = g ≫ d) :

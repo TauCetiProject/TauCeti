@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.IsoClasses
 public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Quotient
 import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 import TauCeti.AlgebraicGeometry.Sites.Big.Representability
 
 /-!
@@ -42,9 +43,9 @@ of two rigidifications does not need a group acting on the rigidifier.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.nonempty_representableBy_doubleQuotient`:
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.exists_isRepresentedBy_doubleQuotient`:
   for a rigid problem `𝒫` and a rigidifier `δ`, the quotient `𝕄(𝒫, δ) / 𝕄(𝒫, δ, δ)` represents the
-  isomorphism classes of `𝒫`-structures.
+  isomorphism classes of `𝒫`-structures, with classifying morphisms `toDoubleQuotient`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.IsRigid.exists_isAffineHom_representableBy`: a rigid,
   relatively representable, affine moduli problem is represented by an elliptic curve over a scheme
   affine over the base.
@@ -157,10 +158,11 @@ private theorem eq_overToDoubleQuotient
     (hk : P.isoClasses.map k.op m = isoClass a) : k = D.overToDoubleQuotient R hf hl hs hP a := by
   -- compare the two sides over the base change `Z` of `V.base` along `k`
   let c := D.overDoubleQuotientπ R hP
-  let Z : Over B := Over.mk (pullback.fst k.left c.left ≫ X.structureMap)
+  let Z : Over B := Over.mk (pullback.fst k.left c.left ≫ ((EllObj.forget B).obj X).hom)
   let u : Z ⟶ (EllObj.forget B).obj X := Over.homMk (pullback.fst k.left c.left)
   let v : Z ⟶ (EllObj.forget B).obj V := Over.homMk (pullback.snd k.left c.left) (by
-    rw [← Over.w c, ← pullback.condition_assoc, Over.w k]; rfl)
+    rw [← Over.w c, ← pullback.condition_assoc, Over.w k]
+    exact (Over.mk_hom _).symm)
   have huv : u ≫ k = v ≫ c := Over.OverMorphism.ext pullback.condition
   have : P.isoClasses.map v.op (isoClass (R.homEquiv (𝟙 V)).1) =
       isoClass (X := X.baseChange u) (P.map (X.baseChangeHom u).op a) := by
@@ -181,20 +183,36 @@ structures.** Let `𝒫` be rigid and relatively representable, let `δ` be rela
 flat, locally of finite presentation and surjective over `Ell/B`, and suppose that `(𝒫, δ)` is
 represented by an object `V` of `Ell/B` with affine base `𝕄(𝒫, δ)`, and that the scheme `𝕄(𝒫, δ, δ)`
 of two rigidifications is finite over it. Then the quotient `𝕄(𝒫, δ) / 𝕄(𝒫, δ, δ)` represents the
-presheaf of isomorphism classes of elliptic curves with a `𝒫`-structure. -/
-theorem nonempty_representableBy_doubleQuotient (hf : D.HasProperty @Flat)
+presheaf of isomorphism classes of elliptic curves with a `𝒫`-structure. More precisely, there is a
+universal class `m` over the quotient such that
+
+* the pull-back of `m` along the projection `𝕄(𝒫, δ) ⟶ 𝕄(𝒫, δ) / 𝕄(𝒫, δ, δ)` is the class of the
+  universal `𝒫`-structure on `V`;
+* the morphism along which `m` pulls back to the class of a `𝒫`-structure `a` is the classifying
+  morphism `toDoubleQuotient` of `a`. -/
+theorem exists_isRepresentedBy_doubleQuotient (hf : D.HasProperty @Flat)
     (hl : D.HasProperty @LocallyOfFinitePresentation) (hs : D.HasProperty @Surjective)
     (DP : P.RelRepData) (hP : P.IsRigid) :
-    Nonempty (P.isoClasses.RepresentableBy (Over.mk (D.doubleQuotientStructureMap R hP))) := by
+    ∃ m : P.isoClasses.obj (op (Over.mk (D.doubleQuotientStructureMap R hP))),
+      P.isoClasses.IsRepresentedBy m ∧
+      P.isoClasses.map (Over.homMk (D.doubleQuotientπ R)
+        (D.doubleQuotientπ_doubleQuotientStructureMap R hP) :
+          (EllObj.forget B).obj V ⟶ Over.mk (D.doubleQuotientStructureMap R hP)).op m =
+        isoClass (R.homEquiv (𝟙 V)).1 ∧
+      ∀ {X : EllObj B} (a : P.obj (op X))
+        (k : (EllObj.forget B).obj X ⟶ Over.mk (D.doubleQuotientStructureMap R hP)),
+        P.isoClasses.map k.op m = isoClass a ↔
+          k = Over.homMk (D.toDoubleQuotient R hf hl hs a)
+            (D.toDoubleQuotient_doubleQuotientStructureMap R hf hl hs hP a) := by
   obtain ⟨m, hm⟩ := D.exists_map_overDoubleQuotientπ_eq R DP hP
-  have key {T : Over B} (x : P.isoClasses.obj (op T)) :
-      ∃! k : T ⟶ Over.mk (D.doubleQuotientStructureMap R hP), P.isoClasses.map k.op m = x := by
-    induction x using isoClasses_induction with | isoClass X a
-    exact ⟨D.overToDoubleQuotient R hf hl hs hP a,
-      D.map_overToDoubleQuotient R hf hl hs DP hP hm a,
-      fun k hk ↦ D.eq_overToDoubleQuotient R hf hl hs hP hm hk⟩
-  have h : P.isoClasses.IsRepresentedBy m := ⟨(Function.bijective_iff_existsUnique _).2 key⟩
-  exact ⟨h.representableBy⟩
+  have key {X : EllObj B} (a : P.obj (op X))
+      (k : (EllObj.forget B).obj X ⟶ Over.mk (D.doubleQuotientStructureMap R hP)) :
+      P.isoClasses.map k.op m = isoClass a ↔ k = D.overToDoubleQuotient R hf hl hs hP a :=
+    ⟨D.eq_overToDoubleQuotient R hf hl hs hP hm,
+      fun h ↦ h ▸ D.map_overToDoubleQuotient R hf hl hs DP hP hm a⟩
+  refine ⟨m, ⟨(Function.bijective_iff_existsUnique _).2 fun x ↦ ?_⟩, hm, key⟩
+  induction x using isoClasses_induction with | isoClass X a
+  exact ⟨_, (key a _).2 rfl, fun k ↦ (key a k).1⟩
 
 end Quotient
 
@@ -217,9 +235,11 @@ theorem IsRigid.exists_isAffine_isoClasses_representableBy (hP : P.IsRigid) (DP 
   have := D.hasProperty_iff.1 hfin V
   have := D.hasProperty_iff.1 hf V
   have := D.hasProperty_iff.1 hl V
+  obtain ⟨m, hm, -⟩ := D.exists_isRepresentedBy_doubleQuotient (DP.tensorRepresentableBy R)
+    hf hl hs DP hP
   exact ⟨Over.mk (D.doubleQuotientStructureMap (DP.tensorRepresentableBy R) hP),
     inferInstanceAs (IsAffine (D.doubleQuotient (DP.tensorRepresentableBy R))),
-    D.nonempty_representableBy_doubleQuotient _ hf hl hs DP hP⟩
+    ⟨hm.representableBy⟩⟩
 
 /-- Let `𝒫` be relatively representable, affine over `Ell/B` and rigid, over an affine scheme `B`
 on which some integer `N ≥ 4` is invertible. Then the isomorphism classes of elliptic curves with a
@@ -270,8 +290,6 @@ theorem IsRigid.exists_isAffineHom_representableBy (hP : P.IsRigid) (D : P.RelRe
     exact ⟨M, inferInstance, ⟨e.ofIso (P.isoClassesRestrictIso (W b).ι)⟩⟩
   choose M hM e using hrep
   -- and these schemes glue, since the isomorphism classes form a sheaf
-  have : IsZariskiLocalAtTarget @IsAffineHom.{u} :=
-    @HasAffineProperty.instIsZariskiLocalAtTarget _ _ instHasAffinePropertyIsAffineHomIsAffine
   obtain ⟨M₀, hM₀, ⟨e₀⟩⟩ := Scheme.OpenCover.exists_hom_mem_nonempty_representableBy
     (B.openCoverOfIsOpenCover W
       (top_le_iff.1 fun b _ ↦ TopologicalSpace.Opens.mem_iSup.2 ⟨b, hb b⟩))
