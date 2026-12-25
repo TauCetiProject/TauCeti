@@ -215,10 +215,11 @@ theorem coeffPullIndAdjunction_unit_app_comp_coeffIndPullAdjunction_counit_app
       (f * Module.finrank L L') • 𝟙 D := by
   rw [coeffPullIndAdjunction, coeffIndPullAdjunction, Adjunction.comp_unit_app,
     Adjunction.comp_counit_app, Category.assoc, ← Functor.map_comp_assoc,
-    extendRestrictScalarsAdj_unit_app_comp_restrictExtendScalarsTraceAdj_counit_app,
-    Functor.map_nsmul, CategoryTheory.Functor.map_id, Preadditive.nsmul_comp, Category.id_comp,
-    Preadditive.comp_nsmul, pullIndAdjunction_unit_app_comp_indPullAdjunction_counit_app, smul_smul,
-    mul_comm]
+    extendRestrictScalarsAdj_unit_app_comp_restrictExtendScalarsTraceAdj_counit_app]
+  -- The scalar `[L' : L]` comes out of the induction and of the composition.
+  rw [Functor.map_nsmul, CategoryTheory.Functor.map_id, Preadditive.nsmul_comp, Category.id_comp,
+    Preadditive.comp_nsmul]
+  rw [pullIndAdjunction_unit_app_comp_indPullAdjunction_counit_app, smul_smul, mul_comm]
 
 end Functor
 
@@ -230,7 +231,7 @@ variable {E : Type*} {L : Type v} [CommRing E] [Field L] [Algebra E L] (σ : L �
 
 private theorem lid_coeffPull_frobenius (D : FiniteIsocrystal.{w} σ) (x : L ⊗[L] D) :
     TensorProduct.lid L D (((coeffPull (σ := σ) (σ' := σ) (f := 1)
-      (fun _ => by rw [pow_one]; rfl)).obj D).frobenius x) =
+      (fun _ => by simp)).obj D).frobenius x) =
         D.frobenius (TensorProduct.lid L D x) := by
   induction x with
   | tmul a x =>
@@ -241,18 +242,55 @@ private theorem lid_coeffPull_frobenius (D : FiniteIsocrystal.{w} σ) (x : L ⊗
 /-- Coefficient pull along the trivial extension is isomorphic to the identity functor, through
 `a ⊗ x ↦ a • x`. -/
 def coeffPullId :
-    coeffPull.{v, max v w} (σ := σ) (σ' := σ) (f := 1) (fun _ => by rw [pow_one]; rfl) ≅
+    coeffPull.{v, max v w} (σ := σ) (σ' := σ) (f := 1) (fun _ => by simp) ≅
       𝟭 (FiniteIsocrystal.{max v w} σ) :=
   NatIso.ofComponents
     (fun D => isoMk (TensorProduct.lid L D) (lid_coeffPull_frobenius σ D))
     fun φ => hom_ext (TensorProduct.AlgebraTensorModule.ext fun a x => by simp)
 
-/-- Coefficient induction along the trivial extension is isomorphic to the identity functor. -/
+@[simp]
+theorem coeffPullId_hom_app_hom (D : FiniteIsocrystal.{max v w} σ) :
+    ((coeffPullId.{v, w} σ).hom.app D).hom = (TensorProduct.lid L D).toLinearMap := by
+  simp [coeffPullId]
+
+@[simp]
+theorem coeffPullId_inv_app_hom (D : FiniteIsocrystal.{max v w} σ) :
+    ((coeffPullId.{v, w} σ).inv.app D).hom = (TensorProduct.lid L D).symm.toLinearMap := by
+  simp [coeffPullId]
+
+/-- Coefficient induction along the trivial extension is isomorphic to the identity functor, through
+the copy of index `0`. -/
 def coeffIndId :
-    coeffInd.{max v w} (σ := σ) (σ' := σ) (f := 1) (fun _ => by rw [pow_one]; rfl) ≅
+    coeffInd.{max v w} (σ := σ) (σ' := σ) (f := 1) (fun _ => by simp) ≅
       𝟭 (FiniteIsocrystal.{max v w} σ) :=
   ((coeffPullIndAdjunction.{v, w} _).ofNatIsoLeft (coeffPullId.{v, w} σ)).rightAdjointUniq
     Adjunction.id
+
+/-- The isomorphism from the coefficient induction along the trivial extension sends `y` to its copy
+of index `0`. -/
+theorem coeffIndId_hom_app_hom_apply (D : FiniteIsocrystal.{max v w} σ) (y : IndSpace σ 1 D) :
+    ((coeffIndId.{v, w} σ).hom.app D).hom y = y 0 := by
+  -- The isomorphism is the counit of the adjunction it is constructed from.
+  have h : (coeffIndId.{v, w} σ).hom.app D = (coeffPullId.{v, w} σ).inv.app _ ≫
+      ((coeffPullIndAdjunction.{v, w} _).homEquiv _ D).symm (𝟙 _) := by
+    rw [← Adjunction.homEquiv_ofNatIsoLeft_symm_apply, Adjunction.homEquiv_symm_id, coeffIndId,
+      ← Adjunction.homEquiv_symm_rightAdjointUniq_hom_app _ Adjunction.id,
+      Adjunction.homEquiv_counit]
+    -- The counit of `Adjunction.id` is the identity, by definition.
+    exact (Category.comp_id _).symm
+  rw [h, hom_comp, coeffPullId_inv_app_hom]
+  -- By definition, `(TensorProduct.lid L _).symm y` is `1 ⊗ y`, see `TensorProduct.lid_symm_apply`.
+  exact (coeffPullIndAdjunction_homEquiv_symm_apply_hom_tmul _ (𝟙 _) 1 y).trans (one_smul L _)
+
+/-- The inverse isomorphism sends `x` to `x` in the copy of index `0`. -/
+theorem coeffIndId_inv_app_hom_apply (D : FiniteIsocrystal.{max v w} σ) (x : D) :
+    ((coeffIndId.{v, w} σ).inv.app D).hom x = IndSpace.single 0 x := by
+  have h : ((coeffIndId.{v, w} σ).hom.app D).hom (((coeffIndId.{v, w} σ).inv.app D).hom x) = x := by
+    rw [← LinearMap.comp_apply, ← hom_comp, Iso.inv_hom_id_app, hom_id, LinearMap.id_apply]
+  have hx : (IndSpace.single 0 x : IndSpace σ 1 D) 0 = x := by simp
+  refine IndSpace.ext fun i => ?_
+  rw [Subsingleton.elim i 0]
+  exact (coeffIndId_hom_app_hom_apply σ D _).symm.trans (h.trans hx.symm)
 
 end Id
 

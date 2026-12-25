@@ -742,6 +742,15 @@ theorem indPullAdjunction_homEquiv_symm_apply {D' : FiniteIsocrystal.{u} σ'}
       ∑ i : Fin f, D.frobenius^[i] (g.hom (y i)) :=
   (rfl)
 
+/-- The copy of index `i` of the unit `D ⟶ ind (pull D)` is `Φ⁻ⁱ`. -/
+@[simp]
+theorem pullIndAdjunction_unit_app_hom_apply (D : FiniteIsocrystal.{u} σ) (x : D) (i : Fin f) :
+    DFunLike.coe (F := D →ₗ[L] IndSpace σ f D) ((pullIndAdjunction hσ).unit.app D).hom x i =
+      D.frobeniusEquiv.symm^[i] x := by
+  rw [← Adjunction.homEquiv_id]
+  refine (pullIndAdjunction_homEquiv_apply hσ _ x i).trans ?_
+  rw [hom_id, LinearMap.id_apply]
+
 /-- The counit `ind (pull D) ⟶ D` sends `y` to the sum over `i` of `Φ ^ i` applied to the copy of
 index `i` of `y`. -/
 theorem indPullAdjunction_counit_app_hom_apply (D : FiniteIsocrystal.{u} σ)
@@ -750,8 +759,10 @@ theorem indPullAdjunction_counit_app_hom_apply (D : FiniteIsocrystal.{u} σ)
   (rfl)
 
 /-- The counit `ind (pull D) ⟶ D` is `Φ ^ i` on the copy of index `i`. -/
+@[simp]
 theorem indPullAdjunction_counit_app_hom_single (D : FiniteIsocrystal.{u} σ) (i : Fin f) (x : D) :
-    ((indPullAdjunction hσ).counit.app D).hom (IndSpace.single i x) = D.frobenius^[i] x := by
+    DFunLike.coe (F := IndSpace σ f D →ₗ[L] D) ((indPullAdjunction hσ).counit.app D).hom
+      (IndSpace.single i x) = D.frobenius^[i] x := by
   refine (indPullAdjunction_counit_app_hom_apply hσ D _).trans ?_
   rw [Finset.sum_eq_single i (fun j _ hj => by simp [hj, iterate_map_zero]) (by simp)]
   simp
@@ -761,11 +772,9 @@ by `f`. -/
 theorem pullIndAdjunction_unit_app_comp_indPullAdjunction_counit_app (D : FiniteIsocrystal.{u} σ) :
     (pullIndAdjunction hσ).unit.app D ≫ (indPullAdjunction hσ).counit.app D = f • 𝟙 D := by
   refine hom_ext <| LinearMap.ext fun x => ?_
-  have h (i : Fin f) : D.frobenius^[i] (D.frobeniusEquiv.symm^[i] x) = x :=
-    RightInverse.iterate (fun y => D.frobenius_frobeniusEquiv_symm y) i x
-  -- The copy of index `i` of the unit at `x` is `Φ⁻ⁱ x`.
-  calc _ = ∑ i : Fin f, D.frobenius^[i] (D.frobeniusEquiv.symm^[i] x) := rfl
-    _ = f • x := by simp only [h, Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+  rw [hom_comp, LinearMap.comp_apply, hom_nsmul, hom_id, LinearMap.smul_apply, LinearMap.id_apply]
+  refine (indPullAdjunction_counit_app_hom_apply hσ D _).trans ?_
+  simp
 
 end Adjunction
 

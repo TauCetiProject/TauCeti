@@ -131,9 +131,12 @@ theorem restrictScalars_obj_frobenius_apply (D : FiniteIsocrystal.{u} σ')
     (x : (restrictScalars hσ).obj D) :
     ((restrictScalars hσ).obj D).frobenius x = D.frobenius x := (rfl)
 
-/-- Restriction of scalars does not change the map underlying a morphism. -/
-theorem restrictScalars_map_hom_apply {D₁ D₂ : FiniteIsocrystal.{u} σ'} (φ : D₁ ⟶ D₂)
-    (x : (restrictScalars hσ).obj D₁) : ((restrictScalars hσ).map φ).hom x = φ.hom x := (rfl)
+/-- The linear map underlying the restriction of scalars of a morphism is the restriction of scalars
+of its linear map. -/
+@[simp]
+theorem restrictScalars_map_hom {D₁ D₂ : FiniteIsocrystal.{u} σ'} (φ : D₁ ⟶ D₂) :
+    ((restrictScalars hσ).map φ).hom =
+      ((ModuleCat.restrictScalars (algebraMap L L')).map (ModuleCat.ofHom φ.hom)).hom := (rfl)
 
 instance : (restrictScalars hσ : FiniteIsocrystal.{u} σ' ⥤ FiniteIsocrystal.{u} σ).Additive where
   map_add := (rfl)
@@ -266,10 +269,14 @@ theorem extendRestrictScalarsAdj_homEquiv_symm_apply_hom_tmul {D : FiniteIsocrys
   fromExtend_tmul hσ h a x
 
 /-- The unit `D ⟶ L' ⊗[L] D` of the adjunction is `x ↦ 1 ⊗ x`. -/
+@[simp]
 theorem extendRestrictScalarsAdj_unit_app_hom_apply (D : FiniteIsocrystal.{max v w} σ) (x : D) :
-    ((extendRestrictScalarsAdj hσ).unit.app D).hom x = (1 : L') ⊗ₜ[L] x := by
-  rw [← Adjunction.homEquiv_id, extendRestrictScalarsAdj_homEquiv_apply_hom_apply]
-  rfl
+    DFunLike.coe (F := D →ₗ[L] (ModuleCat.restrictScalars (algebraMap L L')).obj
+      (ModuleCat.of L' (L' ⊗[L] D))) ((extendRestrictScalarsAdj hσ).unit.app D).hom x =
+        (1 : L') ⊗ₜ[L] x := by
+  rw [← Adjunction.homEquiv_id]
+  refine (extendRestrictScalarsAdj_homEquiv_apply_hom_apply hσ _ x).trans ?_
+  rw [hom_id, LinearMap.id_apply]
 
 /-- The counit `L' ⊗[L] D' ⟶ D'` of the adjunction is `a ⊗ x ↦ a • x`. -/
 theorem extendRestrictScalarsAdj_counit_app_hom_tmul (D' : FiniteIsocrystal.{max v w} σ') (a : L')
@@ -284,67 +291,44 @@ section RestrictExtend
 
 variable {D : FiniteIsocrystal.{max v w} σ} {D' : FiniteIsocrystal.{max v w} σ'}
 
-variable (L L') in
-/-- The contraction `L' ⊗[L] V → V`, `a ⊗ x ↦ Tr a • x`. -/
-private def traceContraction (V : Type*) [AddCommGroup V] [Module L V] : L' ⊗[L] V →ₗ[L] V :=
-  TensorProduct.lift ((LinearMap.lsmul L V).comp (Algebra.trace L L'))
-
-omit [FiniteDimensional L L'] in
-private theorem traceContraction_tmul {V : Type*} [AddCommGroup V] [Module L V] (a : L') (x : V) :
-    traceContraction L L' V (a ⊗ₜ x) = Algebra.trace L L' a • x := (rfl)
-
-omit [FiniteDimensional L L'] in
-/-- The contraction is natural in the space over `L`. -/
-private theorem traceContraction_baseChange {V W : Type*} [AddCommGroup V] [Module L V]
-    [AddCommGroup W] [Module L W] (g : V →ₗ[L] W) (z : L' ⊗[L] V) :
-    traceContraction L L' W (g.baseChange L' z) = g (traceContraction L L' V z) := by
-  induction z with
-  | tmul a x => simp only [LinearMap.baseChange_tmul, traceContraction_tmul, map_smul]
-  | add x y hx hy => simp only [map_add, hx, hy]
-
 omit [FiniteDimensional L L'] in
 include hσ in
-/-- The trace commutes with the automorphisms, so the contraction commutes with the Frobenii. -/
-private theorem traceContraction_frobenius (z : L' ⊗[L] D) :
-    traceContraction L L' D (extendScalarsFrobenius hσ D z) =
-      D.frobenius (traceContraction L L' D z) := by
-  induction z with
-  | tmul a x =>
-    have h := Algebra.trace_apply_of_equiv_equiv σ.toRingEquiv σ'.toRingEquiv
-      (RingHom.ext fun a => (hσ a).symm) a
-    rw [extendScalarsFrobenius_tmul, traceContraction_tmul, traceContraction_tmul, map_smulₛₗ]
-    exact congrArg (· • D.frobenius x) h
-  | add x y hx hy => simp only [map_add, hx, hy]
+/-- The trace commutes with the automorphisms, so the contraction `a ⊗ x ↦ Tr a • x` commutes with
+the Frobenii. -/
+private theorem contraction_frobenius (z : L' ⊗[L] D) :
+    TensorProduct.lift ((LinearMap.lsmul L D).comp (Algebra.trace L L'))
+        (extendScalarsFrobenius hσ D z) =
+      D.frobenius (TensorProduct.lift ((LinearMap.lsmul L D).comp (Algebra.trace L L')) z) :=
+  LinearMap.lift_lsmul_comp_apply_of_apply_tmul _ _
+    (Algebra.trace_apply_of_equiv_equiv σ.toRingEquiv σ'.toRingEquiv
+      (RingHom.ext fun a => (hσ a).symm))
+    D.frobenius _ (extendScalarsFrobenius_tmul hσ D) z
 
 variable [Algebra.IsSeparable L L']
 
-variable (L L') in
-private theorem bijective_smulPairing_traceContraction (V : Type*) [AddCommGroup V] [Module L V] :
-    Bijective ((traceContraction L L' V).smulPairing L') :=
-  (Algebra.trace L L').bijective_smulPairing_lift_lsmul_comp
-    (Algebra.trace L L').bijective_smulPairing_of_isPerfPair
-
 variable (D D') in
 /-- `L'`-linear maps `D' → L' ⊗[L] D` are the same as `L`-linear maps `D' → D`, by composition with
-the contraction. -/
+the contraction `a ⊗ x ↦ Tr a • x`. -/
 private def traceEquiv : (D' →ₗ[L'] L' ⊗[L] D) ≃ ((restrictScalars hσ).obj D' →ₗ[L] D) :=
-  ((traceContraction L L' D).homTransferEquiv
+  ((TensorProduct.lift ((LinearMap.lsmul L D).comp (Algebra.trace L L'))).homTransferEquiv
     (M := (ModuleCat.restrictScalars (algebraMap L L')).obj D'.toModuleCat)
-    (bijective_smulPairing_traceContraction L L' D)).toEquiv
+    ((Algebra.trace L L').bijective_smulPairing_lift_lsmul_comp
+      (Algebra.trace L L').bijective_smulPairing_of_isPerfPair)).toEquiv
 
 private theorem traceEquiv_apply (h : D' →ₗ[L'] L' ⊗[L] D) (y : D') :
-    traceEquiv hσ D D' h y = traceContraction L L' D (h y) :=
-  (traceContraction L L' D).homTransferEquiv_apply
-    (bijective_smulPairing_traceContraction L L' D)
+    traceEquiv hσ D D' h y =
+      TensorProduct.lift ((LinearMap.lsmul L D).comp (Algebra.trace L L')) (h y) :=
+  LinearMap.homTransferEquiv_apply _ _
+    -- The restricted space with its original `L'`-action is `D'`, by definition.
     (show (ModuleCat.restrictScalars (algebraMap L L')).obj D'.toModuleCat →ₗ[L'] L' ⊗[L] D
       from h) y
 
-private theorem traceContraction_smul_traceEquiv_symm (g : (restrictScalars hσ).obj D' →ₗ[L] D)
+private theorem contraction_smul_traceEquiv_symm (g : (restrictScalars hσ).obj D' →ₗ[L] D)
     (a : L') (y : D') :
-    traceContraction L L' D (a • (traceEquiv hσ D D').symm g y) = g (a • y) :=
-  (traceContraction L L' D).apply_smul_homTransferEquiv_symm_apply
-    (M := (ModuleCat.restrictScalars (algebraMap L L')).obj D'.toModuleCat)
-    (bijective_smulPairing_traceContraction L L' D) g y a
+    TensorProduct.lift ((LinearMap.lsmul L D).comp (Algebra.trace L L'))
+      (a • (traceEquiv hσ D D').symm g y) = g (a • y) :=
+  LinearMap.apply_smul_homTransferEquiv_symm_apply
+    (M := (ModuleCat.restrictScalars (algebraMap L L')).obj D'.toModuleCat) _ _ g y a
 
 private theorem traceEquiv_symm_apply (g : (restrictScalars hσ).obj D' →ₗ[L] D) {ι : Type*}
     [Fintype ι] [DecidableEq ι] (b : Module.Basis ι L L') (y : D') :
@@ -357,19 +341,20 @@ private theorem traceEquiv_symm_apply (g : (restrictScalars hσ).obj D' →ₗ[L
 private theorem traceEquiv_frobenius (h : D' ⟶ (extendScalars hσ).obj D) (y : D') :
     traceEquiv hσ D D' h.hom (D'.frobenius y) = D.frobenius (traceEquiv hσ D D' h.hom y) := by
   rw [traceEquiv_apply, traceEquiv_apply, h.hom_frobenius]
-  exact traceContraction_frobenius hσ _
+  exact contraction_frobenius hσ _
 
 private theorem traceEquiv_symm_frobenius (g : (restrictScalars hσ).obj D' ⟶ D) (y : D') :
     (traceEquiv hσ D D').symm g.hom (D'.frobenius y) =
       extendScalarsFrobenius hσ D ((traceEquiv hσ D D').symm g.hom y) := by
   -- Both sides have the same contractions after multiplication by any `σ' a`.
-  refine (bijective_smulPairing_traceContraction L L' D).injective (LinearMap.ext fun a => ?_)
+  refine ((Algebra.trace L L').bijective_smulPairing_lift_lsmul_comp
+    (Algebra.trace L L').bijective_smulPairing_of_isPerfPair).injective (LinearMap.ext fun a => ?_)
   obtain ⟨a, rfl⟩ := σ'.surjective a
   have hs (z : L' ⊗[L] D) :
       σ' a • extendScalarsFrobenius hσ D z = extendScalarsFrobenius hσ D (a • z) :=
     (map_smulₛₗ (extendScalarsFrobenius hσ D) a z).symm
-  rw [LinearMap.smulPairing_apply, LinearMap.smulPairing_apply, hs, traceContraction_frobenius,
-    traceContraction_smul_traceEquiv_symm, traceContraction_smul_traceEquiv_symm]
+  rw [LinearMap.smulPairing_apply, LinearMap.smulPairing_apply, hs, contraction_frobenius,
+    contraction_smul_traceEquiv_symm, contraction_smul_traceEquiv_symm]
   exact (congrArg g.hom (map_smulₛₗ D'.frobenius a y).symm).trans (g.hom_frobenius _)
 
 end RestrictExtend
@@ -394,7 +379,9 @@ def restrictExtendScalarsTraceAdj :
           refine (LinearMap.congr_fun
             ((traceEquiv hσ D₂ D').apply_symm_apply (f ≫ g).hom) y).trans ?_
           refine Eq.trans ?_ (traceEquiv_apply hσ _ y).symm
-          refine Eq.trans ?_ (traceContraction_baseChange g.hom _).symm
+          refine Eq.trans ?_ ((Algebra.trace L L').lift_lsmul_comp_apply_of_apply_tmul
+            (Algebra.trace L L') (τ := id) (fun _ => rfl) g.hom (g.hom.baseChange L')
+            (LinearMap.baseChange_tmul g.hom) _).symm
           exact congrArg g.hom ((LinearMap.congr_fun
             ((traceEquiv hσ D₁ D').apply_symm_apply f.hom) y).symm.trans
               (traceEquiv_apply hσ _ y)) }
@@ -405,7 +392,9 @@ theorem restrictExtendScalarsTraceAdj_counit_app_hom_tmul (D : FiniteIsocrystal.
     ((restrictExtendScalarsTraceAdj hσ).counit.app D).hom (a ⊗ₜ[L] x : L' ⊗[L] D) =
       Algebra.trace L L' a • x := by
   rw [← Adjunction.homEquiv_symm_id]
-  exact (traceEquiv_apply hσ _ _).trans (traceContraction_tmul a x)
+  refine (traceEquiv_apply hσ _ _).trans ?_
+  rw [hom_id, LinearMap.id_apply, TensorProduct.lift.tmul, LinearMap.comp_apply,
+    LinearMap.lsmul_apply]
 
 /-- The morphism `D' ⟶ L' ⊗[L] D` that corresponds to `g : D' ⟶ D` sends `y` to
 `∑ i, b' i ⊗ g (b i • y)`, for any basis `b` of `L'/L` with trace-dual basis `b'`. -/
@@ -436,8 +425,7 @@ theorem extendRestrictScalarsAdj_unit_app_comp_restrictExtendScalarsTraceAdj_cou
     (extendRestrictScalarsAdj_unit_app_hom_apply hσ D x)).trans ?_
   refine (restrictExtendScalarsTraceAdj_counit_app_hom_tmul hσ D 1 x).trans ?_
   rw [← map_one (algebraMap L L'), Algebra.trace_algebraMap, nsmul_eq_mul, mul_one,
-    Nat.cast_smul_eq_nsmul]
-  rfl
+    Nat.cast_smul_eq_nsmul, hom_nsmul, hom_id, LinearMap.smul_apply, LinearMap.id_apply]
 
 end Adjunction
 
