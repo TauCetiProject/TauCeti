@@ -43,7 +43,9 @@ The conjugates of `T ^ (2 N)` cannot be replaced by `T ^ (2 N)` alone: `Γ₀(3)
   on the intersection of their subgroups, so `R₂N` is closed under multiplication
   (`TauCeti.ModularForm.mul_mem_boundedDenominatorSpan`) and contains `ℚ(λ)`
   (`TauCeti.ModularForm.coe_mem_boundedDenominatorSpan`).
-* `TauCeti.ModularForm.IsBoundedDenominatorGenerator.add`: sums of generators are generators.
+* `TauCeti.ModularForm.IsBoundedDenominatorGenerator.add`,
+  `TauCeti.ModularForm.IsBoundedDenominatorGenerator.aeval`: sums of generators, and polynomials
+  with rational coefficients in a generator, are generators.
 * `TauCeti.ModularForm.IsBoundedDenominatorGenerator.exists_forall_isWeakForm`: finitely many
   generators are weak forms on one finite-index subgroup.
 * `TauCeti.ModularForm.IsBoundedDenominatorGenerator.eq_of_laurentQExpansion_eq`: a generator is
@@ -53,6 +55,9 @@ The conjugates of `T ^ (2 N)` cannot be replaced by `T ^ (2 N)` alone: `Γ₀(3)
 * `TauCeti.ModularForm.isBoundedDenominatorGenerator_modularLambda`: `λ` is a generator.
 * `TauCeti.ModularForm.IsBoundedDenominatorGenerator.laurentQExpansion_aeval_modularLambda_mul`:
   the expansion of a polynomial in `λ` times a generator.
+* `TauCeti.ModularForm.exists_isBoundedDenominatorGenerator_laurentQExpansion_eq_aeval_mul`:
+  finitely many elements of `R₂N` become expansions of generators after multiplication with one
+  nonzero polynomial in `λ` over `ℚ`.
 * `TauCeti.ModularForm.IsBoundedDenominatorGenerator.exists_modularLambda_pow_mul`: multiplying
   a generator by a power of `λ` gives a generator without pole at `i∞`, spanning the same line
   (`TauCeti.ModularForm.IsBoundedDenominatorGenerator.span_singleton_modularLambda_pow_mul`).
@@ -118,21 +123,25 @@ theorem boundedDenominatorSpan_le_iff {N : ℕ} {p : Submodule (lambdaField N) (
   rw [boundedDenominatorSpan, Submodule.span_le, Set.image_subset_iff]
   simp only [Set.subset_def, Set.mem_ofPred_eq, Set.mem_preimage, SetLike.mem_coe]
 
+/-- The rational constant functions are generators of `R₂N`, on `SL₂(ℤ)`. -/
+theorem isBoundedDenominatorGenerator_const (N : ℕ) {c : ℂ} (hc : c ∈ (⊥ : Subfield ℂ)) :
+    IsBoundedDenominatorGenerator N fun _ ↦ c :=
+  ⟨⊤, inferInstance, Subgroup.mem_top _, by rw [Subgroup.geometricLevel_top]; exact one_dvd _,
+    isWeakForm_const c, by
+    rw [TauCeti.UpperHalfPlane.laurentQExpansion_const, HahnSeries.C_apply]
+    exact HahnSeries.hasBoundedDenominators_single_of_mem_bot 0 hc⟩
+
 /-- The constant function `1` is a generator of `R₂N`, on `SL₂(ℤ)`. -/
 @[simp]
-theorem isBoundedDenominatorGenerator_one (N : ℕ) : IsBoundedDenominatorGenerator N 1 :=
-  ⟨⊤, inferInstance, Subgroup.mem_top _, by rw [Subgroup.geometricLevel_top]; exact one_dvd _,
-    isWeakForm_const 1, by
-    rw [TauCeti.UpperHalfPlane.laurentQExpansion_one]
-    exact HahnSeries.hasBoundedDenominators_one⟩
+theorem isBoundedDenominatorGenerator_one (N : ℕ) : IsBoundedDenominatorGenerator N 1 := by
+  rw [Pi.one_def]
+  exact isBoundedDenominatorGenerator_const N (one_mem _)
 
 /-- The zero function is a generator of `R₂N`, on `SL₂(ℤ)`. -/
 @[simp]
-theorem isBoundedDenominatorGenerator_zero (N : ℕ) : IsBoundedDenominatorGenerator N 0 :=
-  ⟨⊤, inferInstance, Subgroup.mem_top _, by rw [Subgroup.geometricLevel_top]; exact one_dvd _,
-    isWeakForm_zero, by
-    rw [TauCeti.UpperHalfPlane.laurentQExpansion_zero]
-    exact HahnSeries.hasBoundedDenominators_zero⟩
+theorem isBoundedDenominatorGenerator_zero (N : ℕ) : IsBoundedDenominatorGenerator N 0 := by
+  rw [Pi.zero_def]
+  exact isBoundedDenominatorGenerator_const N (zero_mem _)
 
 namespace IsBoundedDenominatorGenerator
 
@@ -156,11 +165,7 @@ theorem meromorphicAt_cuspFunction (hf : IsBoundedDenominatorGenerator N f) :
 theorem laurentQExpansion_mem_coeffSubfield_bot (hf : IsBoundedDenominatorGenerator N f) :
     TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f ∈ TauCeti.LaurentSeries.coeffSubfield ⊥ := by
   obtain ⟨-, -, -, -, -, hfd⟩ := hf
-  obtain ⟨D, hD, h⟩ := HahnSeries.hasBoundedDenominators_int_iff.mp hfd
-  refine TauCeti.LaurentSeries.mem_coeffSubfield.mpr fun n ↦ ?_
-  obtain ⟨a, ha⟩ := h n
-  rw [eq_div_of_mul_eq (Nat.cast_ne_zero.mpr hD.ne') ((mul_comm _ _).trans ha)]
-  exact div_mem (intCast_mem _ a) (natCast_mem _ D)
+  exact TauCeti.LaurentSeries.mem_coeffSubfield.mpr hfd.coeff_mem_bot
 
 /-- **A generator of `R₂N` is determined by its expansion.** -/
 theorem eq_of_laurentQExpansion_eq {N : ℕ+} (hf : IsBoundedDenominatorGenerator N f)
@@ -220,6 +225,15 @@ theorem pow (hf : IsBoundedDenominatorGenerator N f) (m : ℕ) :
   induction m with
   | zero => exact pow_zero f ▸ isBoundedDenominatorGenerator_one N
   | succ m ih => exact pow_succ f m ▸ ih.mul hf
+
+/-- Polynomials with rational coefficients in a generator of `R₂N` are generators. -/
+protected theorem aeval (hf : IsBoundedDenominatorGenerator N f) (p : ℚ[X]) :
+    IsBoundedDenominatorGenerator N (aeval f p) := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => exact map_add (aeval f) p q ▸ hp.add hq
+  | monomial n a =>
+    rw [aeval_monomial, Pi.algebraMap_def]
+    exact (isBoundedDenominatorGenerator_const N (by simp)).mul (hf.pow n)
 
 /-- **Finitely many generators of `R₂N` are weak forms on one subgroup**, which has finite index,
 contains `-I` and has geometric level dividing `2 N`: the intersection of their subgroups. -/
@@ -402,5 +416,27 @@ theorem exists_modularLambda_pow_mul (hf : IsBoundedDenominatorGenerator N f) :
   nlinarith [Int.self_le_toNat (-F.order), Int.natCast_nonneg (-F.order).toNat]
 
 end IsBoundedDenominatorGenerator
+
+/-- **Clearing denominators in `R₂N`.** Finitely many elements of `R₂N` become expansions of
+generators after multiplication with one nonzero polynomial in `λ` with rational coefficients. -/
+theorem exists_isBoundedDenominatorGenerator_laurentQExpansion_eq_aeval_mul {N : ℕ+} {ι : Type*}
+    (s : Finset ι) {x : ι → LaurentSeries ℂ} (hx : ∀ i ∈ s, x i ∈ boundedDenominatorSpan N) :
+    ∃ q : ℚ[X], q ≠ 0 ∧ ∀ i ∈ s, ∃ g, IsBoundedDenominatorGenerator N g ∧
+      TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) g =
+        aeval (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ))
+          fun τ ↦ modularLambda τ) q * x i := by
+  refine exists_aeval_mul_mem_of_mem_span_lambdaField N
+    (S := TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) ''
+      {g | IsBoundedDenominatorGenerator N g})
+    ⟨0, isBoundedDenominatorGenerator_zero N, TauCeti.UpperHalfPlane.laurentQExpansion_zero _⟩
+    ?_ ?_ s fun i hi ↦ boundedDenominatorSpan_def N ▸ hx i hi
+  · rintro _ ⟨f, hf, rfl⟩ _ ⟨g, hg, rfl⟩
+    exact ⟨f + g, IsBoundedDenominatorGenerator.add hf hg,
+      TauCeti.UpperHalfPlane.laurentQExpansion_add
+        (IsBoundedDenominatorGenerator.meromorphicAt_cuspFunction hf)
+        (IsBoundedDenominatorGenerator.meromorphicAt_cuspFunction hg)⟩
+  · rintro p _ ⟨f, hf, rfl⟩
+    exact ⟨_, ((isBoundedDenominatorGenerator_modularLambda N).aeval p).mul hf,
+      IsBoundedDenominatorGenerator.laurentQExpansion_aeval_modularLambda_mul hf p⟩
 
 end TauCeti.ModularForm

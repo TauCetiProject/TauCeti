@@ -233,7 +233,8 @@ theorem exists_aeval_mul_mem_of_mem_span_lambdaField (N : ℕ) {S : Set (Laurent
       have hc : (c : LaurentSeries ℂ) ∈ ℚ⟮L⟯ := by
         simpa only [lambdaField_eq_toSubfield_adjoin, IntermediateField.mem_toSubfield] using
           c.property
-      exact Submodule.smul_mem _ (⟨c, hc⟩ : ℚ⟮L⟯) hy
+      have h := Submodule.smul_mem _ (⟨c, hc⟩ : ℚ⟮L⟯) hy
+      rwa [IntermediateField.smul_def, ← Subfield.smul_def] at h
   obtain ⟨q, hq, hqx⟩ :=
     TauCeti.IntermediateField.exists_aeval_mul_mem_of_mem_span_adjoin_simple h0 hadd hmul s
       fun i hi ↦ hspan _ (hx i hi)

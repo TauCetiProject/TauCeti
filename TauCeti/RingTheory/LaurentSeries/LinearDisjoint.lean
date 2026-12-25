@@ -111,13 +111,20 @@ theorem linearIndependent_adjoin_of_mem_coeffSubfield
     refine .of_comp (IsScalarTower.toAlgHom C' _ L⸨X⸩).toLinearMap
       (hli.map_of_injective_injectiveₛ c (.id _) (fun x y h ↦ ?_) Function.injective_id
         fun x F ↦ ?_)
-    · exact Subtype.ext (Subtype.ext ((hc x).symm.trans ((congrArg _ h).trans (hc y))))
+    · exact Subtype.ext ((algebraMap (coeffIntermediateField K) L⸨X⸩).injective
+        ((hc x).symm.trans ((congrArg _ h).trans (hc y))))
     · simp [Algebra.smul_def, hc,
         IsScalarTower.algebraMap_apply C' (coeffIntermediateField K) L⸨X⸩]
   have hrange : Set.range (algebraMap C' L⸨X⸩) = Set.range (algebraMap C L⸨X⸩) := by
     ext x
-    refine ⟨fun ⟨y, hy⟩ ↦ hy ▸ hC'.mp y.property, fun ⟨c, hc⟩ ↦ ?_⟩
-    exact ⟨⟨⟨x, mem_coeffIntermediateField.mpr (hc ▸ hC c)⟩, hC'.mpr ⟨c, hc⟩⟩, rfl⟩
+    have hC'x (y : C') : algebraMap C' L⸨X⸩ y = algebraMap (coeffIntermediateField K) L⸨X⸩ y := by
+      rw [IsScalarTower.algebraMap_apply C' (coeffIntermediateField K) L⸨X⸩,
+        IntermediateField.algebraMap_apply C' y]
+    refine ⟨fun ⟨y, hy⟩ ↦ hy ▸ hC'x y ▸ hC'.mp y.property, fun ⟨c, hc⟩ ↦ ?_⟩
+    let y : coeffIntermediateField K := ⟨x, mem_coeffIntermediateField.mpr (hc ▸ hC c)⟩
+    have hy : algebraMap (coeffIntermediateField K) L⸨X⸩ y = x :=
+      IntermediateField.algebraMap_apply _ y
+    exact ⟨⟨y, hC'.mpr ⟨c, hc.trans hy.symm⟩⟩, (hC'x _).trans hy⟩
   have h := (linearDisjoint_fieldRange_coeffIntermediateField
     K).linearIndependent_adjoin_algebraMap_comp _ hv'
   rw [hrange] at h

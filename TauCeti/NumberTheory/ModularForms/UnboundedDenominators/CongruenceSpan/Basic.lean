@@ -60,10 +60,9 @@ rests on the equality of the two spans.
   `TauCeti.ModularForm.map_expand_congruenceField_le`: the substitution `t ↦ t ^ d` maps `M₂N` into
   `M₂dN`.
 * `TauCeti.ModularForm.congruenceSpan_le_boundedDenominatorSpan`: `M₂N ⊆ R₂N`.
-* `TauCeti.ModularForm.exists_isCongruenceGenerator_laurentQExpansion_eq_aeval_mul`,
-  `TauCeti.ModularForm.exists_isBoundedDenominatorGenerator_laurentQExpansion_eq_aeval_mul`:
-  finitely many elements of `M₂N`, respectively `R₂N`, become expansions of generators after
-  multiplication with one nonzero polynomial in `λ` over `ℚ`.
+* `TauCeti.ModularForm.exists_isCongruenceGenerator_laurentQExpansion_eq_aeval_mul`: finitely many
+  elements of `M₂N` become expansions of generators after multiplication with one nonzero polynomial
+  in `λ` over `ℚ`.
 
 ## References
 
@@ -288,29 +287,6 @@ theorem exists_isCongruenceGenerator_laurentQExpansion_eq_aeval_mul {N : ℕ+} {
     have hΛ := isCongruenceGenerator_modularLambda N
     exact ⟨_, (hΛ.aeval p).mul hf,
       hf.isBoundedDenominatorGenerator.laurentQExpansion_aeval_modularLambda_mul p⟩
-
-/-- **Clearing denominators in `R₂N`.** Finitely many elements of `R₂N` become expansions of
-generators after multiplication with one nonzero polynomial in `λ` with rational coefficients. -/
-theorem exists_isBoundedDenominatorGenerator_laurentQExpansion_eq_aeval_mul {N : ℕ+} {ι : Type*}
-    (s : Finset ι) {x : ι → LaurentSeries ℂ} (hx : ∀ i ∈ s, x i ∈ boundedDenominatorSpan N) :
-    ∃ q : ℚ[X], q ≠ 0 ∧ ∀ i ∈ s, ∃ g, IsBoundedDenominatorGenerator N g ∧
-      TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) g =
-        Polynomial.aeval (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ))
-          fun τ ↦ modularLambda τ) q * x i := by
-  refine exists_aeval_mul_mem_of_mem_span_lambdaField N
-    (S := TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) ''
-      {g | IsBoundedDenominatorGenerator N g})
-    ⟨0, isBoundedDenominatorGenerator_zero N, TauCeti.UpperHalfPlane.laurentQExpansion_zero _⟩
-    ?_ ?_ s fun i hi ↦ boundedDenominatorSpan_def N ▸ hx i hi
-  · rintro _ ⟨f, hf, rfl⟩ _ ⟨g, hg, rfl⟩
-    exact ⟨f + g, IsBoundedDenominatorGenerator.add hf hg,
-      TauCeti.UpperHalfPlane.laurentQExpansion_add
-        (IsBoundedDenominatorGenerator.meromorphicAt_cuspFunction hf)
-        (IsBoundedDenominatorGenerator.meromorphicAt_cuspFunction hg)⟩
-  · rintro p _ ⟨f, hf, rfl⟩
-    have hp := ((isCongruenceGenerator_modularLambda N).aeval p).isBoundedDenominatorGenerator
-    exact ⟨_, hp.mul hf,
-      IsBoundedDenominatorGenerator.laurentQExpansion_aeval_modularLambda_mul hf p⟩
 
 /-! ### `M₂N` as a function field -/
 

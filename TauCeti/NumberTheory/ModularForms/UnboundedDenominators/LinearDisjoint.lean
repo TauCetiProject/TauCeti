@@ -119,7 +119,8 @@ private theorem eq_zero_of_sum_mul_eq_zero {ι : Type*} {s : Finset ι} {u f : �
   have hli' := TauCeti.LaurentSeries.linearIndependent_adjoin_of_mem_coeffSubfield (K := ⊥)
     (fun c ↦ mem_coeffSubfield_bot_of_mem_boundedDenominatorSpan
       (congruenceSpan_le_boundedDenominatorSpan _ ((mem_congruenceField _).mp c.property)))
-    (fun k hk ↦ ⟨algebraMap (lambdaField N) _ ⟨_, C_mem_lambdaField_of_mem_bot N hk⟩, rfl⟩)
+    (fun k hk ↦ ⟨algebraMap (lambdaField N) _ ⟨_, C_mem_lambdaField_of_mem_bot N hk⟩,
+      (IsScalarTower.algebraMap_apply _ _ _ _).symm⟩)
     (fun j : s ↦ (hf j j.property).laurentQExpansion_mem_coeffSubfield_bot) hli
   have hexp := congrArg (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ))) h
   rw [TauCeti.UpperHalfPlane.laurentQExpansion_sum_mul
@@ -127,7 +128,8 @@ private theorem eq_zero_of_sum_mul_eq_zero {ι : Type*} {s : Finset ι} {u f : �
       fun j hj ↦ (hf j hj).meromorphicAt_cuspFunction,
     TauCeti.UpperHalfPlane.laurentQExpansion_zero, ← Finset.sum_coe_sort] at hexp
   have hzero := linearIndependent_iff'.mp hli' Finset.univ
-    (fun j ↦ ⟨_, laurentQExpansion_mem_adjoin (hu j j.property)⟩) hexp ⟨i, hi⟩ (Finset.mem_univ _)
+    (fun j ↦ ⟨_, laurentQExpansion_mem_adjoin (hu j j.property)⟩)
+    (by simpa only [IntermediateField.smul_def, smul_eq_mul] using hexp) ⟨i, hi⟩ (Finset.mem_univ _)
   refine (hu i hi).eq_of_laurentQExpansion_eq (l := 0) isWeakForm_zero ?_
   simpa using congrArg Subtype.val hzero
 
@@ -223,9 +225,12 @@ private theorem linearIndependent_congruenceField_expand_laurentQExpansion (d : 
     refine ((linearIndepOn_insert (s := (s : Set ι)) (by simpa using hi)).mp
       (hli.linearIndepOn (s := _))).2 ((Submodule.smul_mem_iff _ w.ne_zero).mp ?_)
     rw [IntermediateField.smul_def, smul_eq_mul, hrelN]
-    exact sum_mem fun j hj ↦ Submodule.smul_mem _ (⟨_, (mem_congruenceField N).mpr
+    refine sum_mem fun j hj ↦ ?_
+    have h := Submodule.smul_mem _ (⟨_, (mem_congruenceField N).mpr
       (laurentQExpansion_mem_congruenceSpan (hgN j hj))⟩ : congruenceField N)
-        (Submodule.subset_span ⟨j, hj, rfl⟩)
+        (Submodule.subset_span (Set.mem_image_of_mem
+          (fun i ↦ TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) (f i)) hj))
+    rwa [IntermediateField.smul_def, smul_eq_mul] at h
 
 /-- **`R₂N` and `M₂dN` are linearly disjoint over `M₂N`**, in terms of linear independence: elements
 of `R₂N` that are linearly independent over `M₂N` stay linearly independent over `M₂dN` after the

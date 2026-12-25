@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
 import Mathlib.FieldTheory.PrimeField
+import TauCeti.NumberTheory.ModularForms.DirectSum
 import TauCeti.NumberTheory.ModularForms.Integral.BoundedDenominators
 import TauCeti.NumberTheory.ModularForms.Integral.Span
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
@@ -147,9 +148,8 @@ theorem IsWeakForm.mem_span_setOf_laurentQExpansion_mem_coeffSubfield_bot
     (isWeakForm_discriminant_zpow _).mono le_top
   -- multiplication by `Δ⁻ᵐ` maps the modular forms of weight `k + 12 m` to weak forms of weight `k`
   let φ : _root_.ModularForm Γ(N) (k + 12 * m) →ₗ[ℂ] ℍ → ℂ :=
-    { toFun := fun G ↦ ⇑G * fun τ ↦ discriminant τ ^ (-m : ℤ)
-      map_add' := fun G G' ↦ by rw [FunLike.coe_add, add_mul]
-      map_smul' := fun c G ↦ by simp }
+    LinearMap.mulRight ℂ (fun τ : ℍ ↦ discriminant τ ^ (-m : ℤ)) ∘ₗ
+      _root_.ModularForm.coeLinearMap Γ(N) (k + 12 * m)
   have hφF : φ F = f := funext fun τ ↦ by simp [φ, hF, discriminant_ne_zero τ]
   have hle : (⊤ : Submodule ℂ (_root_.ModularForm Γ(N) (k + 12 * m))).map φ ≤
       Submodule.span ℂ {g : ℍ → ℂ | IsWeakForm (Gamma N) k g ∧
@@ -159,7 +159,8 @@ theorem IsWeakForm.mem_span_setOf_laurentQExpansion_mem_coeffSubfield_bot
     · simpa [φ] using (ModularFormClass.isWeakForm (Γ := Gamma N) G).mul hΔ
     · have hGan : AnalyticAt ℂ (cuspFunction N G) 0 := by
         simpa using ModularFormClass.analyticAt_cuspFunction_slash (Γ := Gamma N) G 1
-      rw [LinearMap.coe_mk, AddHom.coe_mk, UpperHalfPlane.laurentQExpansion_mul hGan.meromorphicAt
+      rw [LinearMap.comp_apply, LinearMap.mulRight_apply, _root_.ModularForm.coeLinearMap_apply,
+        UpperHalfPlane.laurentQExpansion_mul hGan.meromorphicAt
         hΔ.meromorphicAt_cuspFunction_level, UpperHalfPlane.laurentQExpansion_of_analyticAt hGan]
       refine mul_mem (LaurentSeries.coe_mem_coeffSubfield.mpr fun n ↦ ?_)
         (LaurentSeries.mem_coeffSubfield_iff_mem_coeffSubring.mpr
