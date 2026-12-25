@@ -67,7 +67,7 @@ theorem _root_.ContinuousMonoidHom.characterValuation_apply_eq_one_of_compactSpa
   exact (g.comp f).normalizedValuation_apply_eq_one_of_compactSpace x
 
 /-- Every element of a compact subgroup has valuation zero against every character. -/
-theorem characterValuation_eq_one_of_isCompact {U : Subgroup (WithConv (H →ₐ[k] L))}
+theorem _root_.IsCompact.characterValuation_eq_one {U : Subgroup (WithConv (H →ₐ[k] L))}
     (hU : IsCompact (U : Set (WithConv (H →ₐ[k] L)))) {x : WithConv (H →ₐ[k] L)}
     (hx : x ∈ U) : characterValuation k H L x = 1 := by
   have : CompactSpace U := isCompact_iff_compactSpace.mp hU
@@ -75,7 +75,7 @@ theorem characterValuation_eq_one_of_isCompact {U : Subgroup (WithConv (H →ₐ
     ⟨x, hx⟩
 
 /-- A homomorphism of groups acts on the functional by pullback of characters. -/
-theorem characterValuation_mapDomain {H' : Type*} [Semiring H'] [HopfAlgebra k H']
+theorem _root_.BialgHom.characterValuation_mapDomain {H' : Type*} [Semiring H'] [HopfAlgebra k H']
     (φ : H' →ₐc[k] H) (x : WithConv (H →ₐ[k] L)) :
     characterValuation k H' L (φ.mapDomain x) =
       (characterValuation k H L x).comp φ.mapGroupLike := by

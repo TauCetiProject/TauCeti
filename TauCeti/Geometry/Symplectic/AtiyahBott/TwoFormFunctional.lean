@@ -18,12 +18,12 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Paral
 
 Let `P → Σ` be a smooth principal `G`-bundle over a closed oriented surface, `κ` a symmetric
 nondegenerate bilinear form on the Lie algebra `𝔤` invariant under the adjoint action, and `A` a
-connection form whose curvature `F_A` takes values fixed by the adjoint action of `G`: a flat
-connection, or a connection of constant central curvature `F_A = X ⊗ vol_Σ` with `X` fixed by the
-adjoint action. Integration by parts gives `∫_Σ κ(d_A b, ξ) = -Ω(d_A ξ, b)` for a section `ξ` of
-`ad P` and a tensorial one-form `b`, where `Ω(a, b) = ∫_Σ κ(a ∧ b)` is the Atiyah–Bott form. So the
-functional `λ(c) = ∫_Σ κ(c, ξ)` on the tensorial two-forms has `λ(d_A b) = -Ω(a, b)` with
-`a = d_A ξ`. This file proves the converse
+connection form whose curvature `F_A` takes values in the centre of `𝔤`: a flat connection, a
+connection of constant central curvature `F_A = X ⊗ vol_Σ`, or, for a disconnected `G`, one whose
+central curvature is not fixed by the adjoint action. Integration by parts gives
+`∫_Σ κ(d_A b, ξ) = -Ω(d_A ξ, b)` for a section `ξ` of `ad P` and a tensorial one-form `b`, where
+`Ω(a, b) = ∫_Σ κ(a ∧ b)` is the Atiyah–Bott form. So the functional `λ(c) = ∫_Σ κ(c, ξ)` on the
+tensorial two-forms has `λ(d_A b) = -Ω(a, b)` with `a = d_A ξ`. This file proves the converse
 (`TauCeti.PrincipalBundle.exists_adCovariantDeriv_eq_forall_apply_eq`): if `d_A a = 0`, then every
 linear functional `λ` with `λ(d_A b) = -Ω(a, b)` for all `b` is `c ↦ ∫_Σ κ(c, ξ)` for a section `ξ`
 with `d_A ξ = a`.
@@ -38,7 +38,7 @@ The proof is local, and uses neither elliptic theory nor continuity of `λ`.
   (`TauCeti.PrincipalBundle.exists_eventually_adCovariantDeriv_val_eq`, in
   `TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Exact`), and `ad P`
   has a local parallel frame `v ↦ ζ_v`
-  (`TauCeti.PrincipalBundle.IsConnectionForm.exists_parallelFrame_of_forall_adjoint`).
+  (`TauCeti.PrincipalBundle.IsConnectionForm.exists_parallelFrame_of_apply_gaugeCurvature_eq_zero`).
 * **Local form of the functional.** Over a disc where `a = d_A η`, the functional
   `λ(c) - ∫_Σ κ(c, η)` kills `(π^* f) ζ_v` for every real two-form `f` supported in the disc with
   `∫_Σ f = 0`, since `f = db` with `b` supported in the disc
@@ -97,14 +97,13 @@ variable {B G : Type*}
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
 /-- **The local form of a functional with a prescribed boundary term.** Let the curvature of `A`
-take values fixed by the adjoint action, `a` be a tensorial one-form with `d_A a = 0`, and `λ` a
-linear functional on the tensorial two-forms with `λ(d_A b) = -Ω(a, b)`. Every point of the base has
-an open neighbourhood `U` with a frame `v ↦ ζ_v` of `ad P` and a section `ξ` of `ad P` such that
+take central values, `a` be a tensorial one-form with `d_A a = 0`, and `λ` a linear functional on
+the tensorial two-forms with `λ(d_A b) = -Ω(a, b)`. Every point of the base has an open
+neighbourhood `U` with a frame `v ↦ ζ_v` of `ad P` and a section `ξ` of `ad P` such that
 `λ((π^* f) ζ_v) = ∫_Σ κ((π^* f) ζ_v, ξ)` for all two-forms `f` supported in `U`. -/
 private theorem exists_frame_forall_apply_baseFormSMul_eq (hκs : ∀ u v, κ u v = κ v u)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
-    (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
-      ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v)
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0)
     {a : adTensorialForms G P IB IG 1} (ha : a ∈ LinearMap.ker (adCovariantExtDeriv hβ hA))
     (l : Module.Dual ℝ (adTensorialForms G P IB IG 2))
     (hl : ∀ b, l (adCovariantExtDeriv hβ hA b) = -atiyahBottForm hκ o a b) (b₀ : B) :
@@ -118,7 +117,8 @@ private theorem exists_frame_forall_apply_baseFormSMul_eq (hκs : ∀ u v, κ u 
             SmoothForm.integralTopFormₗ o (adPairing κ hκ (baseFormSMul f (Z v)) ξ) := by
   -- A local primitive `η` of `a`, and a parallel frame over a disc where it is one.
   obtain ⟨η, hη⟩ := exists_eventually_adCovariantDeriv_val_eq hκ hβ hκs hκ' hA hF ha b₀
-  obtain ⟨V, hV, hbV, hVη, Z, hframe, hpar⟩ := hA.exists_parallelFrame_of_forall_adjoint hβ hF hη
+  obtain ⟨V, hV, hbV, hVη, Z, hframe, hpar⟩ :=
+    hA.exists_parallelFrame_of_apply_gaugeCurvature_eq_zero hβ hF hη
   obtain ⟨W, hbW, hWV, ⟨Ψ⟩⟩ := exists_opens_subset_diffeomorph_euclideanSpace (n := ⊤)
     (BoundarylessManifold.isInteriorPoint (I := IB) (x := b₀)) (hV.mem_nhds hbV)
   let Φ : EB ≃ₘ⟮𝓘(ℝ, EB), IB⟯ W := (toEuclidean (E := EB)).toDiffeomorph.trans Ψ.symm
@@ -160,15 +160,14 @@ private theorem exists_frame_forall_apply_baseFormSMul_eq (hκs : ∀ u v, κ u 
 
 /-- **Functionals on two-forms with a prescribed boundary term.** Let `P → Σ` be a principal bundle
 over a closed oriented surface, `κ` a symmetric nondegenerate invariant bilinear form on the Lie
-algebra and `A` a connection form whose curvature takes values fixed by the adjoint action, for
-instance a flat connection. Let `a` be a tensorial one-form with `d_A a = 0` and `λ` a linear
-functional on the tensorial two-forms with `λ(d_A b) = -Ω(a, b)` for every tensorial one-form `b`.
-Then `a = d_A ξ` for a section `ξ` of `ad P` with `λ(c) = ∫_Σ κ(c, ξ)` for every tensorial two-form
-`c`. No continuity of `λ` is assumed. -/
+algebra and `A` a connection form whose curvature takes central values, for instance a flat
+connection. Let `a` be a tensorial one-form with `d_A a = 0` and `λ` a linear functional on the
+tensorial two-forms with `λ(d_A b) = -Ω(a, b)` for every tensorial one-form `b`. Then `a = d_A ξ`
+for a section `ξ` of `ad P` with `λ(c) = ∫_Σ κ(c, ξ)` for every tensorial two-form `c`. No
+continuity of `λ` is assumed. -/
 theorem exists_adCovariantDeriv_eq_forall_apply_eq (hκs : ∀ u v, κ u v = κ v u)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
-    (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
-      ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v)
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0)
     {a : adTensorialForms G P IB IG 1} (ha : a ∈ LinearMap.ker (adCovariantExtDeriv hβ hA))
     (l : Module.Dual ℝ (adTensorialForms G P IB IG 2))
     (hl : ∀ b, l (adCovariantExtDeriv hβ hA b) = -atiyahBottForm hκ o a b) :
