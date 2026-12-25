@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Hom
+import Mathlib.Algebra.Category.Ring.FilteredColimits
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -46,6 +47,9 @@ centres to centres, and the centres of `(x, A)` with respect to `f` are exactly 
 ## Main results
 
 * `TauCeti.PreAdicSpace.ValuationRing.continuous_pt`: the projection `X_v → X` is continuous.
+* `TauCeti.PreAdicSpace.ValuationRing.basicOpen_eq_iUnion`: `D(U, h)` is the union of the sets
+  `D(W i, h|_{W i})` for a cover of `U` by opens `W i`.
+* `X_v` is a T0 space when `X` is one.
 * `TauCeti.PreAdicSpace.ValuationRing.continuous_map`: `f_v` is continuous.
 * `TauCeti.PreAdicSpace.ValuationRing.IsCentre.specializes`: a centre of `(x, A)` with respect to
   `f` is a specialization of `f(x)`.
@@ -167,6 +171,16 @@ theorem basicOpen_res {U V : Opens X} (i : V ⟶ U)
   exact ⟨fun ⟨hx, hr⟩ ↦ ⟨⟨i.le hx, hgerm hx ▸ hr⟩, hx⟩,
     fun ⟨⟨_, hr⟩, hx⟩ ↦ ⟨hx, (hgerm hx).symm ▸ hr⟩⟩
 
+/-- If opens `W i ≤ U` cover `U`, then `D(U, h)` is the union of the sets `D(W i, h|_{W i})`. -/
+theorem basicOpen_eq_iUnion {ι : Sort*} {U : Opens X} {W : ι → Opens X} (hW : ∀ i, W i ≤ U)
+    (hU : (U : Set X) ⊆ ⋃ i, W i) (h : X.toRingPresheafedSpace.presheaf.obj (op U)) :
+    basicOpen U h =
+      ⋃ i, basicOpen (W i) (X.toRingPresheafedSpace.presheaf.map (homOfLE (hW i)).op h) := by
+  simp only [basicOpen_res, ← Set.inter_iUnion, ← Set.preimage_iUnion]
+  have hsub : basicOpen U h ⊆ pt ⁻¹' ⋃ i, (W i : Set X) :=
+    fun r hr ↦ hU (mem_basicOpen.mp hr).1
+  exact (Set.inter_eq_left.mpr hsub).symm
+
 /-- The subbasic sets are closed under products of sections: `D(U, h) ∩ D(U, h') ⊆ D(U, h h')`. -/
 theorem basicOpen_inter_subset_basicOpen_mul (U : Opens X)
     (h h' : X.toRingPresheafedSpace.presheaf.obj (op U)) :
@@ -175,6 +189,15 @@ theorem basicOpen_inter_subset_basicOpen_mul (U : Opens X)
   refine ⟨hx, ?_⟩
   rw [map_mul, map_mul]
   exact mul_mem hr hr'
+
+/-- The subbasic sets are closed under sums of sections: `D(U, h) ∩ D(U, h') ⊆ D(U, h + h')`. -/
+theorem basicOpen_inter_subset_basicOpen_add (U : Opens X)
+    (h h' : X.toRingPresheafedSpace.presheaf.obj (op U)) :
+    basicOpen U h ∩ basicOpen U h' ⊆ basicOpen U (h + h') := by
+  rintro r ⟨⟨hx, hr⟩, ⟨_, hr'⟩⟩
+  refine ⟨hx, ?_⟩
+  rw [map_add, map_add]
+  exact add_mem hr hr'
 
 /-- On a subbasic set `D(U, h)` the section `h` has valuation at most one: the refining ring is
 contained in the valuation subring of `v_x`. -/
@@ -203,6 +226,20 @@ theorem basicOpen_eq_empty_of_forall_one_lt {U : Opens X}
 theorem continuous_pt : Continuous (pt : ValuationRing X → X) :=
   continuous_def.mpr fun U hU ↦ by
     simpa using isOpen_basicOpen (X := X) ⟨U, hU⟩ 1
+
+/-- **The space `X_v` is T0 when `X` is**: the open sets determine the point `x`, and the sets
+`D(U, h)` then determine the valuation subring of `k(x)`. -/
+instance [T0Space X] : T0Space (ValuationRing X) where
+  t0 := by
+    rintro ⟨x, A, hA⟩ ⟨y, B, hB⟩ hrs
+    obtain rfl : x = y := (hrs.map continuous_pt).eq
+    congr 1
+    ext a
+    obtain ⟨g, rfl⟩ := IsLocalRing.residue_surjective a
+    obtain ⟨U, hx, h, rfl⟩ := X.toRingPresheafedSpace.presheaf.exists_germ_eq g
+    have hiff := hrs.mem_open_iff (isOpen_basicOpen U h)
+    exact ⟨fun ha ↦ (mem_basicOpen.mp (hiff.mp (mem_basicOpen.mpr ⟨hx, ha⟩))).2,
+      fun hb ↦ (mem_basicOpen.mp (hiff.mpr (mem_basicOpen.mpr ⟨hx, hb⟩))).2⟩
 
 /-! ### The trivial refinement -/
 
