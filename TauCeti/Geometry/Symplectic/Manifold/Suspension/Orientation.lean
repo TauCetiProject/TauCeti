@@ -35,7 +35,7 @@ factor `v` differentiable at `c` is pseudoholomorphic there for the standard str
 (`TauCeti.SmoothMappingTorus.isPseudoholomorphicAt_addCircleProd_of_orbitTorus_comp_eq`). A
 pseudoholomorphic map between almost complex surfaces preserves orientation where its differential
 is nonzero (`TauCeti.IsPseudoholomorphicAt.isOrientationPreservingAt`). Hence, if `C` is oriented so
-that every frame `(e, j e)` is positive and `dv` is invertible at `c`, then `v` is orientation
+that every frame `(e, j e)` is positive and `dv` is nonzero at `c`, then `v` is orientation
 preserving at `c`
 (`TauCeti.SmoothMappingTorus.isOrientationPreservingAt_of_orbitTorus_comp_eq`).
 
@@ -87,7 +87,7 @@ the covering map `ℝ / (k d)ℤ → ℝ / dℤ` of the time circles, the factor
 ## Main results
 
 * `isOrientationPreservingAt_of_orbitTorus_comp_eq`: a factor through the orbit torus of a
-  pseudoholomorphic map preserves orientation wherever its differential is invertible.
+  pseudoholomorphic map preserves orientation wherever its differential is nonzero.
 * `exists_isLocalDiffeomorph_orbitTorus_comp_eq_of_integralTopForm_eq_zero`:
   a compact connected immersed pseudoholomorphic curve of zero vertical area factors through the
   orbit torus by a surjective orientation-preserving local diffeomorphism.
@@ -153,7 +153,7 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H' : Type*}
 variable [FiniteDimensional ℝ E'] {o : Manifold.Orientation I' C (Fin 2)}
 
 /-- **The factor through the orbit torus preserves orientation.** Let `u = τ ∘ v` be a
-pseudoholomorphic map at `c` that factors through the orbit torus `τ` by a map `v` with invertible
+pseudoholomorphic map at `c` that factors through the orbit torus `τ` by a map `v` with nonzero
 differential at `c`, let `J` have block form `J ∂_s = T` at `u c`, and orient `C` so that the
 frames `(e, j e)` at `c` are positive. Then `v` preserves orientation at `c`, for the product of
 the positive orientations of the two circles of the torus. -/
@@ -161,18 +161,17 @@ theorem isOrientationPreservingAt_of_orbitTorus_comp_eq
     (hτv : orbitTorus φ h ∘ v = u) (hhol : IsPseudoholomorphicAt j J u c)
     (hS : J (u c) ((Manifold.tangentSpaceProdEquiv (u c)).symm ((1 : ℝ), 0)) =
       (Manifold.tangentSpaceProdEquiv (u c)).symm ((0 : ℝ), timeVectorField φ (u c).2))
-    (hinv : (mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c).IsInvertible)
+    (hne : mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c ≠ 0)
     (ho : ∀ b : Module.Basis (Fin 2) ℝ (TangentSpace I' c), b 1 = j c (b 0) →
       b.orientation = o.orientationAt c) :
     Manifold.Orientation.IsOrientationPreservingAt o
       ((AddCircle.orientation (1 : ℝ)).prod (AddCircle.orientation (d : ℝ))) v c := by
-  have hv := mdifferentiableAt_of_isInvertible_mfderiv hinv
-  have : Nontrivial E' := Module.nontrivial_of_finrank_pos (R := ℝ) (M := E')
-    (zero_lt_two.trans_eq (o.finrank_tangentSpace_eq c).symm)
+  have hv : MDifferentiableAt I' (𝓘(ℝ).prod 𝓘(ℝ)) v c :=
+    by_contra fun hv ↦ hne (mfderiv_zero_of_not_mdifferentiableAt hv)
   exact (isPseudoholomorphicAt_addCircleProd_of_orbitTorus_comp_eq h hv hτv hhol
     hS).isOrientationPreservingAt ho
     (SmoothAlmostComplexStructure.orientation_eq_orientationAt_of_apply_one_eq_addCircleProd 1 d
-      (v c)) (mfderiv_ne_zero_of_injective hinv.injective)
+      (v c)) hne
 
 variable {σ : SmoothTwoForm I M} {hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ}
 
@@ -288,8 +287,11 @@ theorem exists_isLocalDiffeomorph_orbitTorus_comp_eq_of_integralTopForm_eq_zero
       (by rw [← o.card_eq, Fintype.card_fin]) hu
       ((integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_iff hu ho hhol hS hV htame).1 h0)
       hc h hd hinj
+  have : Nontrivial E' :=
+    Module.nontrivial_of_finrank_eq_succ (n := 1) (by simpa using o.card_eq.symm)
   exact ⟨v, hloc, hsurj, hτv, fun c' ↦ isOrientationPreservingAt_of_orbitTorus_comp_eq h hτv
-    (hhol c') (hS c') (hloc.isInvertible_mfderiv (by simp) c') (ho c')⟩
+    (hhol c') (hS c')
+    (mfderiv_ne_zero_of_injective (hloc.isInvertible_mfderiv (by simp) c').injective) (ho c')⟩
 
 /-- **Oriented parametrization of an embedded curve of zero vertical area.** Under the hypotheses
 of `exists_isLocalDiffeomorph_orbitTorus_comp_eq_of_integralTopForm_eq_zero`, if `u` is moreover
