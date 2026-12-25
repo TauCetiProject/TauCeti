@@ -86,7 +86,7 @@ theorem dualEquiv_pivotalIsoApp_trivialPivotalCategory_hom_apply (M : FiniteHopf
 
 /-- For `trivialPivotalCategory`, the canonical pivotal identification `leftDualIsoRightDual M :
 ᘁM ≅ Mᘁ` between the `S⁻¹`- and `S`-contragredients is `leftDualIsoDual`. -/
-@[simp]
+@[simp high]
 theorem leftDualIsoRightDual_trivialPivotalCategory (M : FiniteHopfModuleCat k H) :
     letI := cocommRigidCategory k H
     letI := trivialPivotalCategory k H
