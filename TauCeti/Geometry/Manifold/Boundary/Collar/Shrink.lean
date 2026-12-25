@@ -5,7 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Extend
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Parametric
+import TauCeti.Geometry.Manifold.Boundary.Collar.DepthMotion
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
@@ -22,6 +28,17 @@ The depth rescaling is the restriction of the scaling diffeomorphism
 `TauCeti.EuclideanHalfSpace.smulDiffeomorph` of the half-space model, and the shrunk collar is
 the reparametrization `TauCeti.SmoothCollar.reparam` along it.
 
+Shrinking does not change a collar up to diffeotopy relative to the boundary: when the boundary
+is compact, there is a diffeotopy of `M` fixing the boundary, supported in the part of the collar
+of depth at most `3 / 4`, whose final diffeomorphism carries `c` to its shrinking on the part of
+depth less than `1 / 2`. In the collar coordinates `∂M × [0, 1)` the motion only changes the
+depth: at time `τ` it replaces the depth `t` by `(1 - w) t + w ψ(t)`, where
+`w = (1 - ε) σ(τ)` for the smooth transition `σ`, and `ψ` is a smooth monotone ramp vanishing up
+to depth `1 / 2` and equal to the identity from depth `3 / 4` on. Each slice is an increasing
+bijection of `ℝ` with derivative at least `ε`, so its inverse is jointly smooth in time and depth
+by the parametric inverse function theorem. This is the step of the uniqueness of collars that
+allows replacing a collar by a thinner one.
+
 ## Main definitions
 
 * `TauCeti.EuclideanHalfSpace.normalIioOpensScale`: multiplication by `ε ∈ (0, 1]`, as a self-map
@@ -36,6 +53,14 @@ the reparametrization `TauCeti.SmoothCollar.reparam` along it.
 * `TauCeti.SmoothCollar.range_shrink`: the image of the shrunk collar is the image of `∂M × [0, ε)`.
 * `TauCeti.SmoothCollar.shrink_one`: shrinking by `1` does nothing.
 * `TauCeti.SmoothCollar.shrink_shrink`: shrinking by `ε` and then by `δ` is shrinking by `ε δ`.
+* `TauCeti.EuclideanHalfSpace.exists_diffeotopy_final_apply_eq_normalIioOpensScale`: a diffeotopy
+  of `B × [0, 1)` along the depth segments whose final map multiplies the depth by `ε` up to
+  depth `1 / 2`, fixing the zero slice and the depths from `3 / 4` on.
+* `TauCeti.SmoothCollar.exists_diffeotopy_extend`: for a Hausdorff manifold `M` with compact
+  boundary, a diffeotopy of `∂M × [0, 1)` fixing the zero slice and the points of depth at least
+  some `a < 1` extends along a collar to a diffeotopy of `M` fixing the boundary.
+* `TauCeti.SmoothCollar.exists_diffeotopy_final_apply_eq_shrink`: a collar and its shrinking are
+  diffeotopic relative to the boundary.
 
 ## References
 
@@ -75,6 +100,18 @@ theorem coe_normalIioOpensScale_apply (t : normalIioOpens 1) :
     ((normalIioOpensScale hε hε1 t : EuclideanHalfSpace 1).val : EuclideanSpace ℝ (Fin 1)) =
       ε • (t : EuclideanHalfSpace 1).val :=
   coe_smulDiffeomorph_apply (k := ⊤) hε _
+
+/-- The depth rescaling multiplies the normal coordinate by `ε`. -/
+theorem normalCoord_normalIioOpensScale (t : normalIioOpens 1) :
+    (normalIioOpensScale hε hε1 t : EuclideanHalfSpace 1).val 0 =
+      ε * (t : EuclideanHalfSpace 1).val 0 := by
+  rw [coe_normalIioOpensScale_apply, PiLp.smul_apply, smul_eq_mul]
+
+/-- The rescaled depth is less than `ε`. -/
+theorem normalCoord_normalIioOpensScale_lt (t : normalIioOpens 1) :
+    (normalIioOpensScale hε hε1 t : EuclideanHalfSpace 1).val 0 < ε := by
+  rw [normalCoord_normalIioOpensScale]
+  exact mul_lt_of_lt_one_right hε (mem_normalIioOpens.1 t.property)
 
 variable (k) in
 /-- Read in the ambient half-space, the depth rescaling is the `C^k` scaling diffeomorphism, for
@@ -117,8 +154,7 @@ theorem range_normalIioOpensScale :
   ext t
   refine ⟨?_, fun ht ↦ ?_⟩
   · rintro ⟨s, rfl⟩
-    rw [mem_ofPred_eq, coe_normalIioOpensScale_apply, PiLp.smul_apply, smul_eq_mul]
-    exact mul_lt_of_lt_one_right hε (mem_normalIioOpens.1 s.property)
+    exact normalCoord_normalIioOpensScale_lt hε hε1 s
   · let s := (smulDiffeomorph 1 ⊤ hε).symm t
     have hs : s ∈ normalIioOpens 1 := by
       rw [mem_normalIioOpens, coe_smulDiffeomorph_symm_apply, PiLp.smul_apply, smul_eq_mul,
@@ -186,6 +222,252 @@ theorem shrink_shrink {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
   ext fun p ↦ by
     simp only [shrink_apply]
     rw [← normalIioOpensScale_comp hε hε1 hδ hδ1, comp_apply]
+
+end SmoothCollar
+
+/-! ### Shrinking is realized by a diffeotopy -/
+
+namespace EuclideanHalfSpace
+
+section ShrinkFamily
+
+variable {ε : ℝ}
+
+/-- The ramp `t ↦ t σ(4 t - 2)`, for the smooth transition `σ`: zero up to `1 / 2`, the identity
+from `3 / 4` on, and monotone. -/
+private def shrinkRamp (t : ℝ) : ℝ := t * Real.smoothTransition (4 * t - 2)
+
+private theorem contDiff_shrinkRamp : ContDiff ℝ ∞ shrinkRamp := by
+  unfold shrinkRamp
+  fun_prop (disch := exact Real.smoothTransition.contDiff)
+
+private theorem shrinkRamp_of_le {t : ℝ} (ht : t ≤ 1 / 2) : shrinkRamp t = 0 := by
+  rw [shrinkRamp, Real.smoothTransition.zero_of_nonpos (by linarith), mul_zero]
+
+private theorem shrinkRamp_of_ge {t : ℝ} (ht : 3 / 4 ≤ t) : shrinkRamp t = t := by
+  rw [shrinkRamp, Real.smoothTransition.one_of_one_le (by linarith), mul_one]
+
+private theorem monotone_shrinkRamp : Monotone shrinkRamp := by
+  intro a b hab
+  rcases le_or_gt a (1 / 2) with ha | ha
+  · rw [shrinkRamp_of_le ha]
+    rcases le_or_gt b (1 / 2) with hb | hb
+    · rw [shrinkRamp_of_le hb]
+    · exact mul_nonneg (by linarith) (Real.smoothTransition.nonneg _)
+  · exact mul_le_mul hab (Real.smoothTransition.monotone (by linarith))
+      (Real.smoothTransition.nonneg _) (by linarith)
+
+/-- The depth profile of the shrinking motion at time `s`: with the weight
+`w = (1 - ε) σ(s) ∈ [0, 1 - ε]`, it is `t ↦ (1 - w) t + w · shrinkRamp t`. It is the identity for
+`s ≤ 0` and from depth `3 / 4` on, and multiplication by `ε` up to depth `1 / 2` for `s ≥ 1`. -/
+private def shrinkFamily (ε : ℝ) (q : ℝ × ℝ) : ℝ :=
+  (1 - (1 - ε) * Real.smoothTransition q.1) * q.2 +
+    (1 - ε) * Real.smoothTransition q.1 * shrinkRamp q.2
+
+private theorem contDiff_shrinkFamily : ContDiff ℝ ∞ (shrinkFamily ε) := by
+  have hσ : ContDiff ℝ ∞ fun q : ℝ × ℝ ↦ Real.smoothTransition q.1 :=
+    Real.smoothTransition.contDiff.comp contDiff_fst
+  exact ((contDiff_const.sub (contDiff_const.mul hσ)).mul contDiff_snd).add
+    ((contDiff_const.mul hσ).mul (contDiff_shrinkRamp.comp contDiff_snd))
+
+private theorem shrinkFamily_of_ge (s : ℝ) {t : ℝ} (ht : 3 / 4 ≤ t) :
+    shrinkFamily ε (s, t) = t := by
+  rw [shrinkFamily, shrinkRamp_of_ge ht]
+  ring
+
+private theorem shrinkFamily_of_le (s : ℝ) {t : ℝ} (ht : t ≤ 1 / 2) :
+    shrinkFamily ε (s, t) = (1 - (1 - ε) * Real.smoothTransition s) * t := by
+  rw [shrinkFamily, shrinkRamp_of_le ht, mul_zero, add_zero]
+
+private theorem shrinkFamily_zero_right (s : ℝ) : shrinkFamily ε (s, 0) = 0 := by
+  rw [shrinkFamily_of_le s (by norm_num), mul_zero]
+
+private theorem shrinkFamily_of_nonpos {s : ℝ} (hs : s ≤ 0) (t : ℝ) :
+    shrinkFamily ε (s, t) = t := by
+  rw [shrinkFamily, Real.smoothTransition.zero_of_nonpos hs]
+  ring
+
+private theorem shrinkFamily_of_one_le {s : ℝ} (hs : 1 ≤ s) {t : ℝ} (ht : t ≤ 1 / 2) :
+    shrinkFamily ε (s, t) = ε * t := by
+  rw [shrinkFamily_of_le s ht, Real.smoothTransition.one_of_one_le hs]
+  ring
+
+variable (hε : 0 < ε) (hε1 : ε ≤ 1)
+include hε hε1
+
+/-- Each slice of the shrinking profile has positive derivative. -/
+private theorem deriv_shrinkFamily_pos (s t : ℝ) :
+    0 < deriv (fun t ↦ shrinkFamily ε (s, t)) t := by
+  set w := (1 - ε) * Real.smoothTransition s
+  have hw0 : 0 ≤ w := mul_nonneg (by linarith) (Real.smoothTransition.nonneg s)
+  have hw1 : w ≤ 1 - ε :=
+    mul_le_of_le_one_right (by linarith) (Real.smoothTransition.le_one s)
+  have hd : HasDerivAt (fun t ↦ shrinkFamily ε (s, t)) ((1 - w) * 1 + w * deriv shrinkRamp t) t :=
+    ((hasDerivAt_id t).const_mul (1 - w)).add
+      ((contDiff_shrinkRamp.differentiable (by simp) t).hasDerivAt.const_mul w)
+  rw [hd.deriv]
+  nlinarith [monotone_shrinkRamp.deriv_nonneg (x := t)]
+
+private theorem strictMono_shrinkFamily (s : ℝ) : StrictMono fun t ↦ shrinkFamily ε (s, t) :=
+  strictMono_of_deriv_pos (deriv_shrinkFamily_pos hε hε1 s)
+
+private theorem surjective_shrinkFamily (s : ℝ) : Surjective fun t ↦ shrinkFamily ε (s, t) := by
+  have hpos : 0 < 1 - (1 - ε) * Real.smoothTransition s := by
+    nlinarith [Real.smoothTransition.le_one s, Real.smoothTransition.nonneg s]
+  refine Continuous.surjective
+    (contDiff_shrinkFamily.continuous.comp (continuous_const.prodMk continuous_id)) ?_ ?_
+  · exact Filter.tendsto_id.congr' ((Filter.eventually_ge_atTop (3 / 4)).mono
+      fun t ht ↦ (shrinkFamily_of_ge s ht).symm)
+  · exact (Filter.tendsto_id.const_mul_atBot hpos).congr'
+      ((Filter.eventually_le_atBot (1 / 2)).mono fun t ht ↦ (shrinkFamily_of_le s ht).symm)
+
+/-- Each slice of the shrinking profile maps `[0, 1)` into itself. -/
+private theorem shrinkFamily_mem {s t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
+    0 ≤ shrinkFamily ε (s, t) ∧ shrinkFamily ε (s, t) < 1 := by
+  have hm := strictMono_shrinkFamily hε hε1 s
+  refine ⟨(shrinkFamily_zero_right (ε := ε) s).symm.trans_le (hm.monotone ht0), ?_⟩
+  rcases le_or_gt (3 / 4) t with h | h
+  · rw [shrinkFamily_of_ge s h]
+    exact ht1
+  · refine (hm h).trans_le ?_
+    simp only [shrinkFamily_of_ge s le_rfl]
+    norm_num
+
+omit hε hε1 in
+/-- The inverses of the slices of the shrinking profile. -/
+private def shrinkFamilyInv (ε : ℝ) (q : ℝ × ℝ) : ℝ :=
+  invFun (fun t ↦ shrinkFamily ε (q.1, t)) q.2
+
+private theorem shrinkFamily_shrinkFamilyInv (s y : ℝ) :
+    shrinkFamily ε (s, shrinkFamilyInv ε (s, y)) = y :=
+  rightInverse_invFun (surjective_shrinkFamily hε hε1 s) y
+
+private theorem shrinkFamilyInv_shrinkFamily (s t : ℝ) :
+    shrinkFamilyInv ε (s, shrinkFamily ε (s, t)) = t :=
+  leftInverse_invFun (strictMono_shrinkFamily hε hε1 s).injective t
+
+/-- The inverses of the slices are jointly smooth. -/
+private theorem contDiff_shrinkFamilyInv : ContDiff ℝ ∞ (shrinkFamilyInv ε) := by
+  have h := (contDiff_shrinkFamily (ε := ε)).contDiffOn
+    (s := univ ×ˢ univ) |>.parametric_invFun_of_injective_fderiv isOpen_univ
+      (by simp) (fun s _ ↦ ⟨(strictMono_shrinkFamily hε hε1 s).injective,
+        surjective_shrinkFamily hε hε1 s⟩)
+      (fun s _ t u v huv ↦ by
+        have hpos := deriv_shrinkFamily_pos hε hε1 s t
+        have hd := (differentiableAt_of_deriv_ne_zero hpos.ne').hasDerivAt
+        rw [hd.hasFDerivAt.fderiv] at huv
+        simpa [hpos.ne'] using huv) rfl
+  rwa [univ_prod_univ, contDiffOn_univ] at h
+
+/-- The inverse slices map `[0, 1)` into itself. -/
+private theorem shrinkFamilyInv_mem {s y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
+    0 ≤ shrinkFamilyInv ε (s, y) ∧ shrinkFamilyInv ε (s, y) < 1 := by
+  have hm := strictMono_shrinkFamily hε hε1 s
+  have hy := shrinkFamily_shrinkFamilyInv hε hε1 s y
+  constructor
+  · by_contra h
+    have := hm (not_le.1 h)
+    simp only [hy, shrinkFamily_zero_right] at this
+    linarith
+  · by_contra h
+    have := hm.monotone (not_lt.1 h)
+    simp only [hy, shrinkFamily_of_ge s (show (3 / 4 : ℝ) ≤ 1 by norm_num)] at this
+    linarith
+
+end ShrinkFamily
+
+section ShrinkDiffeotopy
+
+variable {E H B : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace B] [ChartedSpace H B] {k : WithTop ℕ∞}
+
+variable {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
+
+/-- **Shrinking the depth by a diffeotopy.** For `0 < ε ≤ 1` there is a diffeotopy of
+`B × [0, 1)` which moves each point along its depth segment, fixes the zero slice and every point
+of depth at least `3 / 4`, and whose final map multiplies the depth by `ε` up to depth `1 / 2`. -/
+theorem exists_diffeotopy_final_apply_eq_normalIioOpensScale (hk : k ≤ ∞) :
+    ∃ Λ : Diffeotopy (I.prod (𝓡∂ 1)) k (B × normalIioOpens 1),
+      (∀ t p, (Λ (t, p)).1 = p.1) ∧
+      (∀ t x, Λ (t, (x, normalIioOpensZero one_pos)) = (x, normalIioOpensZero one_pos)) ∧
+      (∀ t p, 3 / 4 ≤ (p.2 : EuclideanHalfSpace 1).val 0 → Λ (t, p) = p) ∧
+      ∀ p, (p.2 : EuclideanHalfSpace 1).val 0 < 1 / 2 →
+        Λ.final p = (p.1, normalIioOpensScale hε hε1 p.2) := by
+  obtain ⟨Λ, hΛ⟩ := exists_diffeotopy_depth (B := B) (I := I) (k := k)
+    (f := fun q ↦ shrinkFamily ε (q.1.1, q.2)) (g := fun q ↦ shrinkFamilyInv ε (q.1.1, q.2))
+    ((contDiff_shrinkFamily.of_le hk).contMDiff.comp
+      (contMDiff_fst.fst.prodMk_space contMDiff_snd))
+    (((contDiff_shrinkFamilyInv hε hε1).of_le hk).contMDiff.comp
+      (contMDiff_fst.fst.prodMk_space contMDiff_snd))
+    (fun _ _ _ ht ↦ shrinkFamily_mem hε hε1 ht.1 ht.2)
+    (fun _ _ _ ht ↦ shrinkFamilyInv_mem hε hε1 ht.1 ht.2)
+    (fun s _ ↦ ⟨fun t _ ↦ shrinkFamilyInv_shrinkFamily hε hε1 s t,
+      fun t _ ↦ shrinkFamily_shrinkFamilyInv hε hε1 s t⟩)
+    (fun _ t _ ↦ shrinkFamily_of_nonpos le_rfl t)
+  refine ⟨Λ, fun t p ↦ (hΛ t p).1, fun t x ↦ Prod.ext (hΛ t _).1 (normalIioOpens_ext ?_),
+    fun t p hp ↦ Prod.ext (hΛ t p).1 (normalIioOpens_ext ?_),
+    fun p hp ↦ Prod.ext ((congrArg Prod.fst (Λ.final_apply p)).trans (hΛ 1 p).1)
+      (normalIioOpens_ext ?_)⟩
+  · rw [(hΛ t _).2]
+    simp [shrinkFamily_zero_right]
+  · rw [(hΛ t p).2, shrinkFamily_of_ge _ hp]
+  · rw [Diffeotopy.final_apply, (hΛ 1 p).2, Set.Icc.coe_one, shrinkFamily_of_one_le le_rfl hp.le,
+      normalCoord_normalIioOpensScale]
+
+end ShrinkDiffeotopy
+
+end EuclideanHalfSpace
+
+namespace SmoothCollar
+
+variable {n : ℕ} {k : WithTop ℕ∞} {M : Type*} [TopologicalSpace M]
+  [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
+  (c : SmoothCollar n k M) {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
+
+/-- **Extending a motion of the cylinder along a collar.** Let `M` be a Hausdorff manifold with
+compact boundary. A diffeotopy of `∂M × [0, 1)` which fixes the zero slice and the points of depth
+at least some `a < 1` extends along a collar to a diffeotopy of `M` fixing the boundary and every
+point outside the part of the collar of depth at most `a`. -/
+theorem exists_diffeotopy_extend [T2Space M] [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)]
+    (Λ : Diffeotopy ((𝓡 n).prod (𝓡∂ 1)) k (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1))
+    (hΛ₀ : ∀ t x, Λ (t, (x, normalIioOpensZero one_pos)) = (x, normalIioOpensZero one_pos))
+    {a : ℝ} (ha : a < 1)
+    (hΛ : ∀ t p, a ≤ (p.2 : EuclideanHalfSpace 1).val 0 → Λ (t, p) = p) :
+    ∃ Φ : Diffeotopy (𝓡∂ (n + 1)) k M, (∀ t p, Φ (t, c p) = c (Λ (t, p))) ∧
+      (∀ t, ∀ x ∈ (𝓡∂ (n + 1)).boundary M, Φ (t, x) = x) ∧
+      ∀ t, ∀ y ∉ c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ a}, Φ (t, y) = y := by
+  have hK : IsCompact {p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 |
+      (p.2 : EuclideanHalfSpace 1).val 0 ≤ a} := by
+    convert (isCompact_univ (X := ↥((𝓡∂ (n + 1)).boundary M))).prod
+      (isCompact_setOf_normalCoord_le ha) using 1
+    ext p
+    simp
+  obtain ⟨Φ, hΦc, hΦK⟩ := Diffeotopy.exists_extend_of_isCompact c.isLocalDiffeomorph
+    c.isOpenEmbedding Λ hK fun t p hp ↦ hΛ t p (not_le.1 hp).le
+  refine ⟨Φ, hΦc, fun t x hx ↦ ?_, hΦK⟩
+  simpa only [hΛ₀, c.apply_zero] using hΦc t (⟨x, hx⟩, normalIioOpensZero one_pos)
+
+/-- **A collar and its shrinking are diffeotopic relative to the boundary.** Let `c` be a `C^k`
+collar, `k ≤ ∞`, of a Hausdorff manifold with compact boundary, and `0 < ε ≤ 1`. There is a `C^k`
+diffeotopy of `M` which moves each point of the collar along its collar segment, fixes the
+boundary pointwise and every point outside the part `c (∂M × [0, 3 / 4])` of the collar at all
+times, and whose final diffeomorphism carries `c` to the shrunk collar `c.shrink hε hε1` on
+`∂M × [0, 1 / 2)`. -/
+theorem exists_diffeotopy_final_apply_eq_shrink [T2Space M]
+    [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)] (hk : k ≤ ∞) :
+    ∃ Φ : Diffeotopy (𝓡∂ (n + 1)) k M,
+      (∀ t p, ∃ s, Φ (t, c p) = c (p.1, s)) ∧
+      (∀ t, ∀ x ∈ (𝓡∂ (n + 1)).boundary M, Φ (t, x) = x) ∧
+      (∀ t, ∀ y ∉ c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ 3 / 4}, Φ (t, y) = y) ∧
+      ∀ p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1,
+        (p.2 : EuclideanHalfSpace 1).val 0 < 1 / 2 → Φ.final (c p) = c.shrink hε hε1 p := by
+  obtain ⟨Λ, hΛ₁, hΛ₀, hΛfix, hΛfinal⟩ :=
+    exists_diffeotopy_final_apply_eq_normalIioOpensScale (B := ↥((𝓡∂ (n + 1)).boundary M))
+      (I := 𝓡 n) hε hε1 hk
+  obtain ⟨Φ, hΦc, hΦb, hΦK⟩ := c.exists_diffeotopy_extend Λ hΛ₀ (by norm_num) hΛfix
+  refine ⟨Φ, fun t p ↦ ⟨(Λ (t, p)).2, ?_⟩, hΦb, hΦK, fun p hp ↦ ?_⟩
+  · rw [hΦc, ← hΛ₁ t p]
+  · rw [Diffeotopy.final_apply, hΦc, ← Diffeotopy.final_apply, hΛfinal p hp, shrink_apply]
 
 end SmoothCollar
 

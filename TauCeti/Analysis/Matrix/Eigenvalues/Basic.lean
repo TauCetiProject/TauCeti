@@ -60,14 +60,17 @@ eigenvalues `(a, b)` from the factorisation `(X - a)(X - b)`, and
 The sorted eigenvalues sum to the real part of the trace
 (`Matrix.IsHermitian.sum_eigenvalues₀_eq_re_trace`), their `m`-th powers sum to the real part of
 `tr(Aᵐ)` (`Matrix.IsHermitian.sum_eigenvalues₀_pow_eq_re_trace_pow`), their product is the
-determinant (`Matrix.IsHermitian.det_eq_prod_eigenvalues₀`), and shifting `A` by `t • 1` shifts
+determinant (`Matrix.IsHermitian.det_eq_prod_eigenvalues₀`), for a real symmetric matrix
+the number of them at least `a` is the number of roots of the characteristic polynomial at least
+`a` (`Matrix.IsHermitian.countP_roots_charpoly_eq_card`), and shifting `A` by `t • 1` shifts
 each of them by `t` (`Matrix.IsHermitian.eigenvalues₀_add_smul_one`). In general the eigenvalue
 list of a real diagonal matrix is its diagonal sorted decreasingly
 (`Matrix.IsHermitian.eigenvalues₀_diagonal_eq_comp_sortDesc`). An orthonormal eigenbasis can be
 ordered as the sorted eigenvalues
 (`Matrix.IsHermitian.exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul`).
 These sorted eigenvalues are by definition those of the Euclidean operator of the matrix
-(`Matrix.IsHermitian.eigenvalues₀_eq_eigenvalues`).
+(`Matrix.IsHermitian.eigenvalues₀_eq_eigenvalues`), and those of a difference `A - B` are those of
+the difference of the operators (`Matrix.IsHermitian.eigenvalues₀_sub_eq_eigenvalues`).
 On the real vector space `selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)` of Hermitian matrices, the
 sorted eigenvalues of a real combination `a • A + b • B` are those of the same combination of the
 Euclidean operators (`Matrix.eigenvalues₀_smul_add_smul`), so operator statements on
@@ -83,7 +86,9 @@ sorted eigenvalues are positive (nonnegative), and the shift `c • 1 - A` is po
 (semidefinite) exactly when every eigenvalue of `A` is below (at most) `c`
 (`Matrix.IsHermitian.posDef_smul_one_sub_iff`, `Matrix.IsHermitian.posSemidef_smul_one_sub_iff`),
 since its sorted eigenvalues are `c - λ` in reverse order
-(`Matrix.IsHermitian.eigenvalues₀_neg_add_smul_one`).
+(`Matrix.IsHermitian.eigenvalues₀_neg_add_smul_one`). Likewise `A - c • 1` is positive
+semidefinite exactly when every eigenvalue of `A` is at least `c`
+(`Matrix.IsHermitian.posSemidef_sub_smul_one_iff`).
 Arbitrary finite index types, including empty ones, are allowed.
 
 The perturbation estimate combines the operator Weyl inequality in
@@ -139,6 +144,15 @@ theorem IsHermitian.eigenvalues₀_eq_eigenvalues (hA : A.IsHermitian) :
     hA.eigenvalues₀ =
       (isSymmetric_toEuclideanLin_iff.mpr hA).eigenvalues finrank_euclideanSpace :=
   rfl
+
+/-- The sorted eigenvalues of a difference `A - B` of Hermitian matrices are those of the
+difference of their Euclidean operators. This transfers the operator statements on the eigenvalues
+of `S - T` to matrices. -/
+theorem IsHermitian.eigenvalues₀_sub_eq_eigenvalues (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    (hA.sub hB).eigenvalues₀ = ((isSymmetric_toEuclideanLin_iff.mpr hA).sub
+      (isSymmetric_toEuclideanLin_iff.mpr hB)).eigenvalues finrank_euclideanSpace := by
+  rw [IsHermitian.eigenvalues₀_eq_eigenvalues]
+  exact LinearMap.IsSymmetric.eigenvalues_congr (map_sub _ _ _) _ _ _
 
 /-- All sorted eigenvalues of a Hermitian matrix vanish exactly when the matrix is zero. -/
 @[simp]
@@ -351,14 +365,38 @@ theorem IsHermitian.charpoly_eq_prod_eigenvalues₀ (hA : A.IsHermitian) :
   rw [hA.charpoly_eq]
   exact hA.prod_comp_eigenvalues fun x ↦ X - C (x : 𝕜)
 
+/-- For a real symmetric matrix, the number of roots of the characteristic polynomial at least
+`a`, counted with multiplicity, is the number of sorted eigenvalues at least `a`. -/
+theorem IsHermitian.countP_roots_charpoly_eq_card {S : Matrix ι ι ℝ} (hS : S.IsHermitian)
+    (a : ℝ) :
+    S.charpoly.roots.countP (a ≤ ·) = (Finset.univ.filter (a ≤ hS.eigenvalues₀ ·)).card := by
+  rw [hS.roots_charpoly_eq_eigenvalues₀, Multiset.countP_map, Finset.card_def, Finset.filter_val]
+  simp
+
 open Polynomial in
-/-- A real symmetric matrix `S` has the same sorted eigenvalues as its image over `𝕜`: the
-characteristic polynomial of `S.map (algebraMap ℝ 𝕜)` is that of `S` mapped to `𝕜`. -/
+/-- A Hermitian matrix `A` over `𝕜` has the same sorted eigenvalues as its image under a real
+star-algebra homomorphism `f : 𝕜 →⋆ₐ[ℝ] 𝕜'`: the characteristic polynomial of `A.map f` is that of
+`A` mapped by `f`, and `f` fixes the real numbers. -/
+theorem IsHermitian.eigenvalues₀_map_starAlgHom {𝕜' : Type*} [RCLike 𝕜'] (hA : A.IsHermitian)
+    (f : 𝕜 →⋆ₐ[ℝ] 𝕜') (hA' : (A.map f).IsHermitian) : hA'.eigenvalues₀ = hA.eigenvalues₀ := by
+  refine hA'.eigenvalues₀_eq_of_charpoly_eq hA.eigenvalues₀_antitone ?_
+  have hf (r : ℝ) : (f : 𝕜 →+* 𝕜') (r : 𝕜) = r := f.toAlgHom.commutes r
+  refine (A.charpoly_map (f : 𝕜 →+* 𝕜')).trans ?_
+  rw [hA.charpoly_eq_prod_eigenvalues₀, Polynomial.map_prod]
+  simp only [Polynomial.map_sub, map_X, map_C, hf]
+
+/-- A Hermitian matrix `A` over `𝕜` has the same eigenvalues as its image under a real star-algebra
+homomorphism `f : 𝕜 →⋆ₐ[ℝ] 𝕜'`. -/
+theorem IsHermitian.eigenvalues_map_starAlgHom {𝕜' : Type*} [RCLike 𝕜'] (hA : A.IsHermitian)
+    (f : 𝕜 →⋆ₐ[ℝ] 𝕜') (hA' : (A.map f).IsHermitian) : hA'.eigenvalues = hA.eigenvalues := by
+  funext i
+  rw [← hA'.eigenvalues₀_equivOfCardEq_symm, hA.eigenvalues₀_map_starAlgHom f hA',
+    hA.eigenvalues₀_equivOfCardEq_symm]
+
+/-- A real symmetric matrix `S` has the same sorted eigenvalues as its image over `𝕜`. -/
 theorem IsHermitian.eigenvalues₀_map_algebraMap {S : Matrix ι ι ℝ} (hS : S.IsHermitian)
-    (hS' : (S.map (algebraMap ℝ 𝕜)).IsHermitian) : hS'.eigenvalues₀ = hS.eigenvalues₀ := by
-  refine hS'.eigenvalues₀_eq_of_charpoly_eq hS.eigenvalues₀_antitone ?_
-  rw [charpoly_map, hS.charpoly_eq_prod_eigenvalues₀, Polynomial.map_prod]
-  simp [RCLike.algebraMap_eq_ofReal]
+    (hS' : (S.map (algebraMap ℝ 𝕜)).IsHermitian) : hS'.eigenvalues₀ = hS.eigenvalues₀ :=
+  hS.eigenvalues₀_map_starAlgHom (RCLike.ofRealStarAlgHom 𝕜) hS'
 
 /-- Every Hermitian matrix on `Fin N` is unitarily conjugate to the diagonal matrix of its
 sorted eigenvalues `hA.eigenvalues₀`. -/
@@ -649,6 +687,17 @@ theorem IsHermitian.posSemidef_smul_one_sub_iff (hA : A.IsHermitian) (c : ℝ) :
   rw [← neg_add_eq_sub, hB.posSemidef_iff_eigenvalues₀_nonneg]
   simp only [hA.eigenvalues₀_neg_add_smul_one c hB, sub_nonneg]
   exact (Fin.rev_surjective.forall (p := fun i ↦ hA.eigenvalues₀ i ≤ c)).symm
+
+/-- **Shifted positive semidefiniteness from below.** For a Hermitian matrix `A` and a real `c`,
+the matrix `A - c • 1` is positive semidefinite, that is `c • 1 ≤ A` in the Loewner order, exactly
+when every eigenvalue of `A` is at least `c`. -/
+theorem IsHermitian.posSemidef_sub_smul_one_iff (hA : A.IsHermitian) (c : ℝ) :
+    (A - c • (1 : Matrix ι ι 𝕜)).PosSemidef ↔ ∀ i, c ≤ hA.eigenvalues₀ i := by
+  have hB : (A + (-c) • (1 : Matrix ι ι 𝕜)).IsHermitian :=
+    hA.add (isHermitian_one.smul (IsSelfAdjoint.all _))
+  rw [sub_eq_add_neg, ← neg_smul, hB.posSemidef_iff_eigenvalues₀_nonneg,
+    hA.eigenvalues₀_add_smul_one (-c) hB]
+  simp only [Pi.add_apply, ← sub_eq_add_neg, sub_nonneg]
 
 open scoped InnerProductSpace in
 /-- **The second smallest eigenvalue bounds the quadratic form below off a kernel vector.** For a

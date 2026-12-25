@@ -10,7 +10,7 @@ public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.FieldTheory.Relrank
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
-import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.FieldTheory.Galois.Restriction
@@ -76,6 +76,8 @@ arithmetic of the layers are stated.
 
 * `TauCeti.ZpExtension p K L`: a Galois extension `L / K` with a topological group isomorphism
   `Gal(L/K) ≃ₜ* Multiplicative ℤ_[p]`.
+* `TauCeti.ZpExtension.ofAlgEquiv E e`: the `ℤ_p`-extension structure transported along an
+  isomorphism `e : L ≃ₐ[K] L'`.
 * `TauCeti.ZpExtension.layerSubgroup E n`: the open normal subgroup `Γ ^ (pⁿ)` of `Gal(L/K)`.
 * `TauCeti.ZpExtension.layer E n`: the `n`-th layer `Kₙ`, the fixed field of `Γ ^ (pⁿ)`.
 * `TauCeti.ZpExtension.layerGaloisEquiv E n`: the isomorphism `Gal(Kₙ/K) ≃* ℤ / pⁿ ℤ`.
@@ -176,6 +178,21 @@ include E in
 theorem isAbelianGalois : IsAbelianGalois K L :=
   have := E.isGalois
   { is_comm.comm σ τ := E.galEquiv.injective (by simp [mul_comm]) }
+
+/-- A `ℤ_p`-extension structure transported along an isomorphism `e : L ≃ₐ[K] L'` of extensions of
+`K`: an automorphism of `L'` is identified with the `p`-adic integer of its conjugate
+`e⁻¹ ∘ σ ∘ e` (`TauCeti.ZpExtension.galEquiv_ofAlgEquiv_apply`). -/
+noncomputable def ofAlgEquiv {L' : Type*} [Field L'] [Algebra K L'] (e : L ≃ₐ[K] L') :
+    ZpExtension p K L' where
+  isGalois := have := E.isGalois; .of_algEquiv e
+  galEquiv := e.symm.autCongrContinuousMulEquiv.trans E.galEquiv
+
+/-- The `p`-adic integer of an automorphism `σ` of `L'` for the transported structure is that of
+its conjugate `e⁻¹ ∘ σ ∘ e` for the original one. -/
+@[simp]
+theorem galEquiv_ofAlgEquiv_apply {L' : Type*} [Field L'] [Algebra K L'] (e : L ≃ₐ[K] L')
+    (σ : Gal(L'/K)) : (E.ofAlgEquiv e).galEquiv σ = E.galEquiv (e.symm.autCongr σ) := by
+  rw [ofAlgEquiv, ContinuousMulEquiv.trans_apply, AlgEquiv.autCongrContinuousMulEquiv_apply]
 
 /-! ### The subgroups `Γ ^ (pⁿ)` -/
 
@@ -793,10 +810,10 @@ variable {M : Type*} [CommMonoid M]
 theorem layerSubgroup_le_ker_iff_pow_eq_one (χ : Gal(L/K) →* M) (n : ℕ) :
     (E.layerSubgroup n).toSubgroup ≤ χ.ker ↔ χ ^ p ^ n = 1 := by
   refine ⟨fun h ↦ MonoidHom.ext fun σ ↦ ?_, fun h σ hσ ↦ ?_⟩
-  · rw [MonoidHom.pow_apply, ← map_pow, MonoidHom.one_apply]
+  · rw [pow_apply, ← map_pow, one_apply]
     exact h (E.mem_layerSubgroup_iff_exists_pow_eq.mpr ⟨σ, rfl⟩)
   · obtain ⟨τ, rfl⟩ := E.mem_layerSubgroup_iff_exists_pow_eq.mp hσ
-    rw [MonoidHom.mem_ker, map_pow, ← MonoidHom.pow_apply, h, MonoidHom.one_apply]
+    rw [MonoidHom.mem_ker, map_pow, ← pow_apply, h, one_apply]
 
 /-- **A character to a commutative monoid factors through some layer, that is, is trivial on
 some `Γ ^ (pⁿ)`, exactly when it has finite order.** -/
@@ -811,8 +828,8 @@ theorem exists_layerSubgroup_le_ker_iff_isOfFinOrder (χ : Gal(L/K) →* M) :
   -- Since every integer prime to `p` is a unit of `ℤ_p`, `σ` is an `m`-th power, so a character
   -- killed by `pᵃ m` is killed by `pᵃ`.
   obtain ⟨τ, rfl⟩ := E.exists_pow_eq_of_not_dvd hpm σ
-  rw [map_pow, ← MonoidHom.pow_apply, ← pow_mul, ← hk, pow_orderOf_eq_one, MonoidHom.one_apply,
-    MonoidHom.one_apply]
+  rw [map_pow, ← pow_apply, ← pow_mul, ← hk, pow_orderOf_eq_one, one_apply,
+    one_apply]
 
 include E in
 /-- **A character of finite order of the Galois group of a `ℤ_p`-extension has order a power

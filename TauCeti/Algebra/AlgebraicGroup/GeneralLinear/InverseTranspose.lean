@@ -31,6 +31,8 @@ orthogonal group, and its twisted real form is the unitary group.
 
 * `TauCeti.GeneralLinear.pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso`: precomposing a
   point with it applies inverse transpose to the corresponding invertible matrix.
+* `TauCeti.GeneralLinear.map_genericMatrix_comp_inverseTransposeCoordinateIso`: the same statement
+  for the image of the generic matrix.
 * `TauCeti.GeneralLinear.inverseTransposeCoordinateIso_hom_comp_self`: it is an involution.
 * `TauCeti.GeneralLinear.toConv_comp_inverseTransposeCoordinateIso_eq_self_iff`: its fixed
   points are the orthogonal matrices.
@@ -154,6 +156,20 @@ theorem pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso (A : Type v)
     pointsMulEquiv_apply]
   exact Matrix.GeneralLinearGroup.map_inverseTranspose (n := Fin n)
     (f.ofConv : coordinateHopfAlgebra R n →+* A) _
+
+/-- **Inverse transpose on the generic matrix.** An algebra map `φ` out of `O(GLₙ)`, precomposed
+with the inverse-transpose coordinate automorphism, sends the generic matrix to the inverse
+transpose of its image under `φ`. -/
+theorem map_genericMatrix_comp_inverseTransposeCoordinateIso {A : Type v} [CommRing A]
+    [Algebra R A] (φ : coordinateHopfAlgebra R n →ₐ[R] A) :
+    (genericMatrix R n).map (φ.comp ((inverseTransposeCoordinateIso R n).hom.hom :
+        coordinateHopfAlgebra R n →ₐ[R] coordinateHopfAlgebra R n)) =
+      ((genericMatrix R n).map φ)⁻¹.transpose := by
+  have h := congrArg Units.val
+    (pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso A (toConv φ))
+  rwa [pointsMulEquiv_apply, pointsMulEquiv_apply, Matrix.GeneralLinearGroup.coe_inverseTranspose,
+    Matrix.coe_units_inv, ← map_genericMatrix_eq_coe_pointToGeneralLinear,
+    ← map_genericMatrix_eq_coe_pointToGeneralLinear] at h
 
 /-- Inverse transpose on the functor of points of `GLₙ` is an involution. -/
 private theorem inverseTransposePointsNatIso_hom_comp_self :

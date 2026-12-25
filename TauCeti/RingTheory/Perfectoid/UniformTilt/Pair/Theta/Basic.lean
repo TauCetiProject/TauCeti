@@ -35,6 +35,7 @@ so results about `fontaineTheta` transport to `θ`.
   `B⁺ ⧸ p`.
 * `TauCeti.Huber.Pair.Hom.tiltTheta_map`: naturality, `θ_C ∘ W(f♭) = f ∘ θ_B` for a morphism
   `f : (B, B⁺) → (C, C⁺)` of Huber pairs.
+* `TauCeti.Huber.Pair.Hom.ker_tiltTheta_le_comap`: `W(f♭)` carries `ker θ_B` into `ker θ_C`.
 * `TauCeti.Huber.Pair.Hom.tilt_injective`: a morphism of Huber pairs is determined by its tilt
   when Frobenius is surjective on `B⁺ ⧸ p`.
 
@@ -161,6 +162,17 @@ theorem Hom.tiltTheta_map (f : Hom P Q) (w : WittVector p (P.tilt (p := p)).plus
     WittVector.ext fun n ↦ Subtype.ext <| by simp [WittVector.map_coeff]
   rw [tiltTheta_def, tiltTheta_def, RingHom.comp_apply, RingHom.comp_apply, hw]
   exact uniformTilt.theta_map _ _ _ _ f.map_mem_plus _
+
+/-- For a morphism `f : (B, B⁺) → (C, C⁺)` of Huber pairs, `W(f♭)` carries the kernel of `θ_B`
+into the kernel of `θ_C`. -/
+theorem Hom.ker_tiltTheta_le_comap (f : Hom P Q) :
+    RingHom.ker (P.tiltTheta p) ≤ (RingHom.ker (Q.tiltTheta p)).comap
+      (WittVector.map ((f.tilt (p := p)).toRingHom.restrict _ _ (f.tilt (p := p)).map_mem_plus)) :=
+  fun w hw ↦ by
+    rw [Ideal.mem_comap, RingHom.mem_ker]
+    exact Subtype.ext <| by
+      rw [f.tiltTheta_map w, RingHom.mem_ker.mp hw, ZeroMemClass.coe_zero, map_zero,
+        ZeroMemClass.coe_zero]
 
 omit [Nontrivial B] [Nontrivial C] in
 /-- **A morphism of Huber pairs is determined by its tilt** when Frobenius is surjective on

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Archimedean.Basic
+public import Mathlib.Order.CompleteLattice.Basic
+import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 
@@ -70,6 +72,8 @@ lines, and that the inverse of a positive twist lift twists negatively.
   integers `p` and `q`, then `c * b = d * a`.
 * `TauCeti.exists_lt_zsmul`: in an Archimedean linearly ordered additive group, the integer
   multiples of a nonzero element are unbounded above.
+* `Antitone.iSup_pos_eq_iSup_one_div`: for an antitone family on an Archimedean field, the
+  supremum over the positive parameters is the supremum over the parameters `1 / (m + 1)`.
 -/
 
 public section
@@ -301,5 +305,14 @@ theorem exists_lt_zsmul {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedA
     exact ⟨-n, by rwa [neg_zsmul, natCast_zsmul, ← neg_nsmul]⟩
   · obtain ⟨n, hn⟩ := exists_lt_nsmul h r
     exact ⟨n, by rwa [natCast_zsmul]⟩
+
+/-- For an antitone family on an Archimedean field, the supremum over the positive parameters
+`ε > 0` is the supremum over the parameters `1 / (m + 1)`. -/
+theorem _root_.Antitone.iSup_pos_eq_iSup_one_div {α : Type*} [CompleteLattice α] {f : K → α}
+    (hf : Antitone f) : ⨆ (ε : K) (_ : 0 < ε), f ε = ⨆ m : ℕ, f (1 / (m + 1)) := by
+  refine le_antisymm (iSup₂_le fun ε hε ↦ ?_)
+    (iSup_le fun m ↦ le_iSup₂_of_le (1 / (m + 1)) Nat.one_div_pos_of_nat le_rfl)
+  obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
+  exact le_iSup_of_le m (hf hm.le)
 
 end TauCeti

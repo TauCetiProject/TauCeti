@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAver
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Positivity
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Positivity
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Approximation
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Section.IsometricAction
 import TauCeti.MeasureTheory.Measure.Haar.Basic
 
 /-!
@@ -23,11 +23,27 @@ operator `P : Γ(E) → Γ(F)` (`TauCeti.sectionChartSobolevEquivariantIndex`) i
 jointly smooth homotopies of principal symbols
 (`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_contDiffOn_homotopy`). This file shows that it
 is invariant along homotopies `p ↦ H p` of invariant elliptic symbols that are merely continuous
-(`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy`). Only the ends `H 0` and
-`H 1` need to be principal symbols. Straight lines through symbols that are only continuous, such
-as the homotopy from the uncut external product of two symbols to its cut-off version, are
-homotopies of this kind. This is the equivariant form of
+(`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy`). For that theorem only the
+ends `H 0` and `H 1` need to be principal symbols. Straight lines through symbols that are only
+continuous, such as the homotopy from the uncut external product of two symbols to its cut-off
+version, are homotopies of this kind. This is the equivariant form of
 `TauCeti.index_sectionChartSobolevExtension_eq_of_continuous_homotopy`.
+
+The ends need not even be principal symbols: it suffices that the principal symbols of the two
+operators are *positive relative to* `H 0` and `H 1` in the sense below
+(`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy_of_re_inner_pos`). A
+principal symbol `σ` is positive relative to `H 0` when `0 < re ⟪H 0 (x, ξ) v, σ(x, ξ) v⟫` for every
+nonzero covector `ξ` and every `v ≠ 0`. This holds in particular when `σ` is closer to `H 0` than
+`H 0` is to `0`, `‖σ(x, ξ) v - H 0 (x, ξ) v‖ < ‖H 0 (x, ξ) v‖` for `v ≠ 0`
+(`TauCeti.re_inner_pos_of_norm_sub_lt`). So `H 0` may be a continuous symbol that is not smooth,
+such as the uncut external product `A` of two symbols, and the operator at that end may be any
+equivariant operator whose principal symbol is that close to it. Positivity relative to an invariant
+family survives Haar averaging, so the operator at that end may also be the Haar average of an
+operator that is not equivariant
+(`TauCeti.exists_sectionChartSobolevEquivariantIndex_eq_of_forall_apply_eq_integral`). This is how
+an equivariant elliptic operator is compared with the averages of non-equivariant approximations
+whose principal symbols approach a continuous invariant symbol: the straight line from the averaged
+principal symbol to `H 0`, followed by the homotopy `H`, consists of elliptic symbols.
 
 ## The argument
 
@@ -72,6 +88,12 @@ and `R` to `Q 1`.
 
 * `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy`: the equivariant index
   is invariant along continuous homotopies of invariant elliptic principal symbols.
+* `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy_of_re_inner_pos`: two
+  equivariant operators whose principal symbols are positive relative to the ends of such a
+  homotopy have the same equivariant index.
+* `TauCeti.exists_sectionChartSobolevEquivariantIndex_eq_of_forall_apply_eq_integral`:
+  the same holds for the Haar average of an operator whose principal symbol is positive relative to
+  the start of the homotopy.
 
 ## References
 
@@ -174,12 +196,7 @@ private theorem exists_forall_re_inner_sectionClassicalPrincipalSymbol_pos
       ∀ p₀ p : Icc (0 : ℝ) 1, |(p : ℝ) - p₀| < η →
         ∀ x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 → ∀ v : E x, v ≠ 0 →
           0 < RCLike.re ⟪H p₀ x ξ v, sectionClassicalPrincipalSymbol m (Q p) x ξ v⟫_ℂ := by
-  -- The fibre maps `κF g x` are the isometries `Ψ g x`.
-  have hκFn (g : G) (x : M) (f : F ((α g).symm x)) : ‖κF g x f‖ = ‖f‖ := by
-    obtain ⟨s, hs, hsf⟩ := FiberBundle.exists_contMDiff_section_eq 𝓘(ℝ, CoordinateSpace n) W ∞ f
-    have h := hκFΨ g ⟨s, hs⟩ x
-    simp only [ContMDiffSection.coeFn_mk] at h
-    rw [← hsf, h, LinearIsometry.norm_map, hαG]
+  have hκFn := Ψ.norm_apply_eq_of_forall_apply_eq hαG hκFΨ
   -- Charts with cutoffs summing to `1`, each over the base sets of trivializations of `E`, `F`.
   obtain ⟨N, x₀, θ, hθU, hθ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one_of_mem_nhds
     (E := CoordinateSpace n) (M := M)
@@ -269,8 +286,64 @@ variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpa
   (Φ : IsometricBundleAction ℂ V E G) (Ψ : IsometricBundleAction ℂ W F G)
   (hμG : ∀ g : G, MeasurePreserving (g • ·) μ μ)
 
-/-- **Homotopy invariance of the equivariant index along continuous homotopies of invariant
-principal symbols** (Atiyah–Singer, (6.2), for a compact group). Let a compact Lie group `G` act on
+section Homotopy
+
+variable
+  {α : G →* (M ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n), 𝓘(ℝ, CoordinateSpace n)⟯ M)}
+  (hα : ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
+    fun p : G × M ↦ (α p.1).symm p.2)
+  (hαG : ∀ g x, (α g).symm x = g⁻¹ • x)
+  {κF : ∀ (g : G) (x : M), F ((α g).symm x) →L[ℂ] F x}
+  (hκF : ∀ (t : Trivialization W (π W F)) [MemTrivializationAtlas t]
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (w : W),
+      ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+        (fun p : G × M ↦ t'.continuousLinearMapAt ℂ p.2
+          (κF p.1 p.2 (t.symmL ℂ ((α p.1).symm p.2) w)))
+        {p | p.2 ∈ t'.baseSet ∧ (α p.1).symm p.2 ∈ t.baseSet})
+  {κE : ∀ (g : G) (y : M), E y →L[ℂ] E ((α g).symm y)}
+  (hκE : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+    (t' : Trivialization V (π V E)) [MemTrivializationAtlas t'] (v : V),
+      ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, V) ∞
+        (fun p : G × M ↦ t'.continuousLinearMapAt ℂ ((α p.1).symm p.2)
+          (κE p.1 p.2 (t.symmL ℂ p.2 v)))
+        {p | p.2 ∈ t.baseSet ∧ (α p.1).symm p.2 ∈ t'.baseSet})
+  (σ : G → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+  (hσ : ∀ g s y, σ g s ((α g).symm y) = κE g y (s y))
+  (hκFΨ : ∀ g (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) x,
+    κF g x (s ((α g).symm x)) = Ψ g x (s (g⁻¹ • x)))
+  (hσΦ : ∀ g s y, σ g s y = Φ g⁻¹ y (s (g⁻¹⁻¹ • y)))
+  (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+    ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+  (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
+  (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f)
+  {H : ℝ → (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
+  (hH : ∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+    (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
+    (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
+    (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport χ₀ ⊆ t₀'.baseSet)
+    (ℓ : W →L[ℂ] ℂ) (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
+    (_ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M),
+    ContinuousOn (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
+      chartCotangentSymbol (fun x ξ ↦ ((χ₀ x * ψ₀ x : ℝ) : ℂ) * ℓ (t₀'.continuousLinearMapAt ℂ x
+        (H q.1 x ξ (t₀.symm x v)))) e₀ q.2)
+      (Icc 0 1 ×ˢ (e₀.target ×ˢ {η | η ≠ 0})))
+  (hHh : ∀ p ∈ Icc (0 : ℝ) 1, ∀ x ξ (r : ℝ), 0 < r →
+    H p x (r • ξ) = ((r ^ m : ℝ) : ℂ) • H p x ξ)
+  (hHb : ∀ p ∈ Icc (0 : ℝ) 1, ∀ x ξ, ξ ≠ 0 → Function.Bijective (H p x ξ))
+  (hHG : ∀ p ∈ Icc (0 : ℝ) 1, ∀ g x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ)
+    (w : E x), κF g x (H p ((α g).symm x)
+      (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (α g) ((α g).symm x)))
+      (κE g x w)) = H p x ξ w)
+  {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  (hR : R ∈ sectionClassicalPseudodifferentialOperators m)
+  (hRe : IsSectionClassicalElliptic m R)
+  (hRG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+    (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, R v y = Ψ g y (R u (g⁻¹ • y)))
+
+include hα hαG hκF hκE hσ hκFΨ hσΦ hH hHh hHb hHG
+
+/-- **The equivariant index of operators positive relative to the ends of a continuous homotopy of
+invariant symbols** (Atiyah–Singer, (6.2), for a compact group). Let a compact Lie group `G` act on
 a compact manifold `M` of positive dimension, preserving `μ`, through diffeomorphisms `α g` with
 `(α g)⁻¹ x = g⁻¹ • x`, and on the Hermitian bundles `E`, `F` by fibrewise linear isometries `Φ`,
 `Ψ`, with strongly continuous representations on `L²(E, μ)` and `L²(F, μ)`. Read the actions
@@ -285,66 +358,24 @@ readings in all trivializations, read in every chart of the maximal atlas, depen
 the parameter, the position and the nonzero frequency, and which are invariant:
 `κF g x ∘ H p ((α g)⁻¹ x, ξ ∘ dα_g) ∘ κE g x = H p (x, ξ)`. No smoothness is assumed. If
 equivariant elliptic classical pseudodifferential operators `P, R : Γ(E) → Γ(F)` of order `m ≥ 0`
-have principal symbols `H 0` and `H 1` at nonzero covectors, then they have the same equivariant
-index. This is the equivariant form of
-`TauCeti.index_sectionChartSobolevExtension_eq_of_continuous_homotopy`. -/
-theorem sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy
-    {α : G →* (M ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n), 𝓘(ℝ, CoordinateSpace n)⟯ M)}
-    (hα : ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
-      fun p : G × M ↦ (α p.1).symm p.2)
-    (hαG : ∀ g x, (α g).symm x = g⁻¹ • x)
-    {κF : ∀ (g : G) (x : M), F ((α g).symm x) →L[ℂ] F x}
-    (hκF : ∀ (t : Trivialization W (π W F)) [MemTrivializationAtlas t]
-      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (w : W),
-        ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
-          (fun p : G × M ↦ t'.continuousLinearMapAt ℂ p.2
-            (κF p.1 p.2 (t.symmL ℂ ((α p.1).symm p.2) w)))
-          {p | p.2 ∈ t'.baseSet ∧ (α p.1).symm p.2 ∈ t.baseSet})
-    {κE : ∀ (g : G) (y : M), E y →L[ℂ] E ((α g).symm y)}
-    (hκE : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
-      (t' : Trivialization V (π V E)) [MemTrivializationAtlas t'] (v : V),
-        ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, V) ∞
-          (fun p : G × M ↦ t'.continuousLinearMapAt ℂ ((α p.1).symm p.2)
-            (κE p.1 p.2 (t.symmL ℂ p.2 v)))
-          {p | p.2 ∈ t.baseSet ∧ (α p.1).symm p.2 ∈ t'.baseSet})
-    (σ : G → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-    (hσ : ∀ g s y, σ g s ((α g).symm y) = κE g y (s y))
-    (hκFΨ : ∀ g (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) x,
-      κF g x (s ((α g).symm x)) = Ψ g x (s (g⁻¹ • x)))
-    (hσΦ : ∀ g s y, σ g s y = Φ g⁻¹ y (s (g⁻¹⁻¹ • y)))
-    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
-    (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
-    (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f)
-    {H : ℝ → (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
-    (hH : ∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
-      (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
-      (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
-      (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport χ₀ ⊆ t₀'.baseSet)
-      (ℓ : W →L[ℂ] ℂ) (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
-      (_ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M),
-      ContinuousOn (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
-        chartCotangentSymbol (fun x ξ ↦ ((χ₀ x * ψ₀ x : ℝ) : ℂ) * ℓ (t₀'.continuousLinearMapAt ℂ x
-          (H q.1 x ξ (t₀.symm x v)))) e₀ q.2)
-        (Icc 0 1 ×ˢ (e₀.target ×ˢ {η | η ≠ 0})))
-    (hHh : ∀ p ∈ Icc (0 : ℝ) 1, ∀ x ξ (r : ℝ), 0 < r →
-      H p x (r • ξ) = ((r ^ m : ℝ) : ℂ) • H p x ξ)
-    (hHb : ∀ p ∈ Icc (0 : ℝ) 1, ∀ x ξ, ξ ≠ 0 → Function.Bijective (H p x ξ))
-    (hHG : ∀ p ∈ Icc (0 : ℝ) 1, ∀ g x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ)
-      (w : E x), κF g x (H p ((α g).symm x)
-        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (α g) ((α g).symm x)))
-        (κE g x w)) = H p x ξ w)
-    {P R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+have principal symbols positive relative to `H 0` and `H 1`,
+
+`0 < re ⟪H 0 (x, ξ) v, σ_m(P)(x, ξ) v⟫` and `0 < re ⟪H 1 (x, ξ) v, σ_m(R)(x, ξ) v⟫`
+
+for every nonzero covector `ξ` and every `v ≠ 0`, then they have the same equivariant index. The
+ends `H 0` and `H 1` need not be principal symbols. A principal symbol closer to `H 0` than `H 0`
+is to `0`, `‖σ_m(P)(x, ξ) v - H 0 (x, ξ) v‖ < ‖H 0 (x, ξ) v‖` for `v ≠ 0`, is positive relative to
+it (`TauCeti.re_inner_pos_of_norm_sub_lt`), and so is `H 0` itself. -/
+theorem sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy_of_re_inner_pos
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P)
     (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
       (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
-    (hR : R ∈ sectionClassicalPseudodifferentialOperators m)
-    (hRe : IsSectionClassicalElliptic m R)
-    (hRG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, R v y = Ψ g y (R u (g⁻¹ • y)))
-    (hPH : ∀ x ξ, ξ ≠ 0 → sectionClassicalPrincipalSymbol m P x ξ = H 0 x ξ)
-    (hRH : ∀ x ξ, ξ ≠ 0 → sectionClassicalPrincipalSymbol m R x ξ = H 1 x ξ) :
+    (hPH : ∀ x ξ, ξ ≠ 0 → ∀ v : E x, v ≠ 0 →
+      0 < RCLike.re ⟪H 0 x ξ v, sectionClassicalPrincipalSymbol m P x ξ v⟫_ℂ)
+    (hRH : ∀ x ξ, ξ ≠ 0 → ∀ v : E x, v ≠ 0 →
+      0 < RCLike.re ⟪H 1 x ξ v, sectionClassicalPrincipalSymbol m R x ξ v⟫_ℂ) :
     sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
       hμG hP hPe hΦ hPG hcE hcF =
       sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
@@ -364,8 +395,7 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy
     bijective_smul_add_smul_of_forall_re_inner_pos (hHb p₀ p₀.property) h₀ h₁ hτ x hξ
   have hself (p : Icc (0 : ℝ) 1) : |(p : ℝ) - p| < η := by simpa using hη
   have hQe (p : Icc (0 : ℝ) 1) : IsSectionClassicalElliptic m (Q p) :=
-    isSectionClassicalElliptic_iff.2 fun x ↦ isSectionClassicalEllipticAt_iff.2 fun ξ hξ ↦ by
-      simpa using hseg p (hpos p p (hself p)) (hpos p p (hself p)) 0 ⟨le_rfl, zero_le_one⟩ x ξ hξ
+    isSectionClassicalElliptic_of_re_inner_pos (hHb p p.property) (hpos p p (hself p))
   -- The equivariant index of `Q p` is locally constant, hence constant, on `[0, 1]`.
   set f : Icc (0 : ℝ) 1 → contRepRing ℂ G := fun p ↦
     sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG
@@ -380,20 +410,100 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy
   -- The ends: `P` and `Q 0`, and `R` and `Q 1`, are joined by straight lines of bijections.
   set p₀ : Icc (0 : ℝ) 1 := ⟨0, left_mem_Icc.2 zero_le_one⟩
   set p₁ : Icc (0 : ℝ) 1 := ⟨1, right_mem_Icc.2 zero_le_one⟩
-  have hHpos (p : Icc (0 : ℝ) 1) (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ)
-      (hξ : ξ ≠ 0) (v : E x) (hv : v ≠ 0) : 0 < RCLike.re ⟪H p x ξ v, H p x ξ v⟫_ℂ :=
-    re_inner_self_pos.2 fun h ↦ hv ((hHb p p.property x ξ hξ).1 (h.trans (map_zero _).symm))
   have hP₀ := sectionChartSobolevEquivariantIndex_eq_of_segment hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ
     hχ b' hφ hχφ hm Φ Ψ hμG hP hPe (hQ p₀) (hQe p₀) hΦ hPG (hQG p₀) hcE hcF
-    (hseg p₀ (fun x ξ hξ v hv ↦ by rw [hPH x ξ hξ]; exact hHpos p₀ x ξ hξ v hv)
-      (hpos p₀ p₀ (hself p₀)))
+    (hseg p₀ hPH (hpos p₀ p₀ (hself p₀)))
   have hR₁ := sectionChartSobolevEquivariantIndex_eq_of_segment hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ
     hχ b' hφ hχφ hm Φ Ψ hμG hR hRe (hQ p₁) (hQe p₁) hΦ hRG (hQG p₁) hcE hcF
-    (hseg p₁ (fun x ξ hξ v hv ↦ by rw [hRH x ξ hξ]; exact hHpos p₁ x ξ hξ v hv)
-      (hpos p₁ p₁ (hself p₁)))
+    (hseg p₁ hRH (hpos p₁ p₁ (hself p₁)))
   have : PreconnectedSpace (Icc (0 : ℝ) 1) :=
     isPreconnected_iff_preconnectedSpace.1 isPreconnected_Icc
   exact hP₀.trans ((hf.apply_eq_of_preconnectedSpace p₀ p₁).trans hR₁.symm)
+
+/-- **Homotopy invariance of the equivariant index along continuous homotopies of invariant
+principal symbols** (Atiyah–Singer, (6.2), for a compact group). In the setting of
+`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy_of_re_inner_pos`, let
+`p ↦ H p`, `p ∈ [0, 1]`, be a continuous homotopy of invariant families of linear maps
+`H p (x, ξ) : E_x → F_x`, positively homogeneous of degree `m` and bijective at every nonzero
+covector; no smoothness is assumed. If equivariant elliptic classical pseudodifferential operators
+`P, R : Γ(E) → Γ(F)` of order `m ≥ 0` have principal symbols `H 0` and `H 1` at nonzero
+covectors, then they have the same equivariant index. This is the equivariant form of
+`TauCeti.index_sectionChartSobolevExtension_eq_of_continuous_homotopy`. -/
+theorem sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P)
+    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
+    (hPH : ∀ x ξ, ξ ≠ 0 → sectionClassicalPrincipalSymbol m P x ξ = H 0 x ξ)
+    (hRH : ∀ x ξ, ξ ≠ 0 → sectionClassicalPrincipalSymbol m R x ξ = H 1 x ξ) :
+    sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+      hμG hP hPe hΦ hPG hcE hcF =
+      sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+        hμG hR hRe hΦ hRG hcE hcF := by
+  -- A bijection is positive relative to itself.
+  have hHpos (p : ℝ) (hp : p ∈ Icc (0 : ℝ) 1) (x : M)
+      (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (hξ : ξ ≠ 0) (v : E x) (hv : v ≠ 0) :
+      0 < RCLike.re ⟪H p x ξ v, H p x ξ v⟫_ℂ :=
+    re_inner_self_pos.2 fun h ↦ hv ((hHb p hp x ξ hξ).1 (h.trans (map_zero _).symm))
+  exact sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy_of_re_inner_pos hμ he ψ t ρ hρ
+    b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hα hαG hκF hκE σ hσ hκFΨ hσΦ hΦ hcE hcF hH hHh hHb
+    hHG hR hRe hRG hP hPe hPG
+    (fun x ξ hξ v hv ↦ by rw [hPH x ξ hξ]; exact hHpos 0 (left_mem_Icc.2 zero_le_one) x ξ hξ v hv)
+    (fun x ξ hξ v hv ↦ by rw [hRH x ξ hξ]; exact hHpos 1 (right_mem_Icc.2 zero_le_one) x ξ hξ v hv)
+
+/-- **The Haar average of an operator positive relative to the start of a continuous homotopy of
+invariant symbols.** In the setting of
+`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy_of_re_inner_pos`, let
+`p ↦ H p`, `p ∈ [0, 1]`, be a continuous homotopy of invariant families of linear maps
+`H p (x, ξ) : E_x → F_x`, positively homogeneous of degree `m` and bijective at every nonzero
+covector. Let `P : Γ(E) → Γ(F)` be a classical pseudodifferential operator of order `m ≥ 0`, not
+necessarily equivariant, whose principal symbol is positive relative to `H 0`:
+`0 < re ⟪H 0 (x, ξ) v, σ_m(P)(x, ξ) v⟫` for every nonzero covector `ξ` and every `v ≠ 0`. Let `Q`
+be an equivariant classical pseudodifferential operator of order `m` which is an average of `P` for
+a probability measure `ν` on `G`,
+
+`φ (Q s x) = ∫ φ (Ψ g x (P (σ g s) (g⁻¹ • x))) dν(g)`
+
+for every smooth section `s` and every continuous linear functional `φ` on `F_x`, such as the Haar
+average of `P`
+(`exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral_and_apply_eq` in
+`TauCeti`). If an equivariant elliptic classical operator `R` of order `m` has principal symbol
+positive relative to `H 1`, then `Q` is elliptic and has the equivariant index of `R`. -/
+theorem exists_sectionChartSobolevEquivariantIndex_eq_of_forall_apply_eq_integral
+    [MeasurableSpace G] [OpensMeasurableSpace G] (ν : Measure G) [IsProbabilityMeasure ν]
+    {P Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPH : ∀ x ξ, ξ ≠ 0 → ∀ v : E x, v ≠ 0 →
+      0 < RCLike.re ⟪H 0 x ξ v, sectionClassicalPrincipalSymbol m P x ξ v⟫_ℂ)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQP : ∀ s x (φ : F x →L[ℂ] ℂ), φ (Q s x) = ∫ g, φ (Ψ g x (P (σ g s) (g⁻¹ • x))) ∂ν)
+    (hQG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, Q v y = Ψ g y (Q u (g⁻¹ • y)))
+    (hRH : ∀ x ξ, ξ ≠ 0 → ∀ v : E x, v ≠ 0 →
+      0 < RCLike.re ⟪H 1 x ξ v, sectionClassicalPrincipalSymbol m R x ξ v⟫_ℂ) :
+    ∃ hQe : IsSectionClassicalElliptic m Q,
+      sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+        hμG hQ hQe hΦ hQG hcE hcF =
+        sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+          hμG hR hRe hΦ hRG hcE hcF := by
+  -- Averaging keeps positivity relative to the invariant bijections `H 0`.
+  have hQH (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (hξ : ξ ≠ 0) (v : E x)
+      (hv : v ≠ 0) :
+      0 < RCLike.re ⟪H 0 x ξ v, sectionClassicalPrincipalSymbol m Q x ξ v⟫_ℂ := by
+    have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
+    refine re_inner_sectionClassicalPrincipalSymbol_pos_of_forall_apply_eq_integral ν hα hκF hκE
+      hσ hP (fun s x φ ↦ ?_) (Ψ.norm_apply_eq_of_forall_apply_eq hαG hκFΨ) (hHG 0 h0)
+      (fun x ξ hξ ↦ (hHb 0 h0 x ξ hξ).1) hPH x hξ hv
+    simp only [hκFΨ]
+    exact hQP s x φ
+  have hQe := isSectionClassicalElliptic_of_re_inner_pos
+    (hHb 0 (left_mem_Icc.2 zero_le_one)) hQH
+  exact ⟨hQe, sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy_of_re_inner_pos hμ he ψ
+    t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hα hαG hκF hκE σ hσ hκFΨ hσΦ hΦ hcE hcF hH
+    hHh hHb hHG hR hRe hRG hQ hQe hQG hQH hRH⟩
+
+end Homotopy
 
 end Invariance
 

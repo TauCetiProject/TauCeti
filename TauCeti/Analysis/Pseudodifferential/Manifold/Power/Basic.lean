@@ -123,7 +123,10 @@ bounded uniformly in `z`, and the `G z` are continuous in `z` as operators into 
 Ehrling's inequality (`TauCeti.continuousOn_chartSobolevInclusion_comp_of_sub_smul_eq_add`). On a
 set of spectral parameters containing the negative real axis, `A^{-σ}` is then Balakrishnan's
 integral of the `G(-t)` up to an operator `L²(M, μ) → H^{s m}(M)`
-(`TauCeti.IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add`). If the
+(`TauCeti.IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add`), whose integrand
+is integrable in operator norm when `r' > 0`
+(`TauCeti.integrableOn_rpow_smul_of_sub_smul_eq_add`), so that bounded
+operators may be moved through the integral. If the
 parametrices are given only at `-t` with `t > T ≥ 0`, as for symbols that are
 elliptic with parameter only for large parameters, the integral runs over `t > T` and the integer
 powers `A^{-(k + 1)}`, `k < K`, with `K ≥ s`, make up for the missing part
@@ -175,6 +178,8 @@ positive and self-adjoint with compact resolvent.
 * `TauCeti.IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add`: the same for
   right parametrices `(P - z) G z = 1 + V z` under the regularity and continuity hypotheses above,
   with `G(-t)` read in `L²(M, μ)`.
+* `TauCeti.integrableOn_rpow_smul_of_sub_smul_eq_add`: the integrand
+  `t ^ (-σ) G(-t)` of that integral is integrable on `(0, ∞)` in operator norm.
 * `TauCeti.IsClassicalElliptic.exists_negPow_eq_integral_Ioi_add_sum_sub_of_sub_smul_eq_add`: the
   same for parametrices given only at the spectral parameters `-t`, `t > T`, with a combination of
   integer powers `A^{-(k + 1)}` added.
@@ -781,7 +786,7 @@ section Invertibility
 
 variable (hc ψ hψ) (hPe : IsClassicalElliptic m P)
 
-omit [MeasurableSpace M] [BorelSpace M] in
+omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 include hψ hPe in
 /-- **Powers of an invertible elliptic operator are invertible on the Sobolev scale.** On a compact
 manifold, let `P` be an elliptic classical pseudodifferential operator of order `m` whose extension
@@ -792,6 +797,7 @@ extensions of `P` to `H^{t - j m}(M) → H^{t - (j + 1) m}(M)` for `j < k`, each
 theorem IsClassicalElliptic.chartSobolevExtension_pow_bijective_of_bijective {s : ℝ}
     (hPb : Function.Bijective (chartSobolevExtension hc ψ hc ψ P s (s - m))) (k : ℕ) (t : ℝ) :
     Function.Bijective (chartSobolevExtension hc ψ hc ψ (P ^ k) t (t - k * m)) := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one hc ψ hψ
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   -- The target order is a variable so that it can be matched after each step.
   suffices key : ∀ (k : ℕ) (t r : ℝ), r = t - k * m →
@@ -813,7 +819,7 @@ theorem IsClassicalElliptic.chartSobolevExtension_pow_bijective_of_bijective {s 
       (pow_mem_classicalPseudodifferentialOperators hP k) hP hψ hψ le_rfl
       (by rw [hr]; push_cast; linarith)]
     exact (ih (t - m) r (by rw [hr]; push_cast; ring)).comp
-      (hPe.chartSobolevExtension_bijective_of_bijective hP hψ hψ hPb t)
+      (hPe.chartSobolevExtension_bijective_of_bijective hψ hψ hPb t)
 
 variable (hμ) (hm : 0 ≤ m)
   (hA : IsSelfAdjoint (chartSobolevRealization hμ hc ψ hψ P hm))
@@ -1211,6 +1217,60 @@ theorem IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add
   congr 2
   exact add_eq_left.2 (LinearPMap.sum_range_zero_rpow_smul_negPow_eq_zero ⌈s⌉₊
     (NNReal.coe_lt_one.2 hσ1))
+
+omit hPe in
+include hA h in
+/-- **Balakrishnan's integrand of parametrices is integrable.** Let `P` be classical of order
+`m ≥ 0` with strictly positive self-adjoint realization `A` in `L²(M, μ)` and compact resolvent.
+Let `G z : H⁰(M) → H^{s'}(M)` with `s' ≥ m` be right parametrices of `P - z` with remainders
+`V z : H⁰(M) → H^{r'}(M)`, `r' > 0`, for `z ∈ Λ`, where `Λ` contains every `-t` with `t > 0`.
+Assume the remainders are uniformly bounded and the parametrices continuous in `z` as operators
+into some `H^ρ(M)`, `ρ ≤ s'`. Then for `0 < σ < 1` the integrand `t ↦ t ^ (-σ) G(-t)`, read in
+`L²(M, μ)`, is integrable on `(0, ∞)` in operator norm, like `t ↦ t ^ (-σ) (A + t)⁻¹`. This is the
+integrand of `TauCeti.IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add`. -/
+theorem integrableOn_rpow_smul_of_sub_smul_eq_add
+    (hP : P ∈ classicalPseudodifferentialOperators m) {σ : ℝ} (hσ : 0 < σ) (hσ1 : σ < 1)
+    {s' r' ρ : ℝ} (hms' : m ≤ s') (hρs' : ρ ≤ s') (hr' : 0 < r') {Λ : Set ℂ}
+    (hΛ : ∀ t : ℝ, 0 < t → -(t : ℂ) ∈ Λ)
+    {G : ℂ → chartSobolevSpace hc ψ 0 →L[ℂ] chartSobolevSpace hc ψ s'}
+    {V : ℂ → chartSobolevSpace hc ψ 0 →L[ℂ] chartSobolevSpace hc ψ r'}
+    (hGV : ∀ z ∈ Λ, chartSobolevExtension hc ψ hc ψ P s' 0 ∘L G z -
+        z • (chartSobolevInclusion hc ψ (hm.trans hms') ∘L G z) =
+      1 + chartSobolevInclusion hc ψ hr'.le ∘L V z)
+    {C : ℝ} (hV : ∀ z ∈ Λ, ‖V z‖ ≤ C)
+    (hG : ContinuousOn (fun z ↦ chartSobolevInclusion hc ψ hρs' ∘L G z) Λ) :
+    IntegrableOn (fun t : ℝ ↦ t ^ (-σ) • (chartSobolevToLp μ hc ψ hμ hψ (hm.trans hms') ∘L
+      G (-t) ∘L ((chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ).symm : Lp ℂ 2 μ →L[ℂ] _)))
+      (Ioi 0) := by
+  set e₀ := chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ
+  -- The remainders `R t`, read in `L²(M, μ)`, depend continuously on `t > 0`.
+  set R : ℝ → Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ := fun t ↦
+    chartSobolevToLp μ hc ψ hμ hψ hr'.le ∘L V (-t) ∘L (e₀.symm : Lp ℂ 2 μ →L[ℂ] _)
+  have hRc : ContinuousOn R (Ioi 0) := by
+    have hV' := continuousOn_chartSobolevInclusion_comp_of_sub_smul_eq_add hψ hm hP hms' hr'.le
+      hρs' hr' hGV hV hG
+    refine ((continuousOn_const (c := (e₀ : chartSobolevSpace hc ψ 0 →L[ℂ] Lp ℂ 2 μ))).clm_comp
+      ((hV'.comp (by fun_prop : Continuous fun t : ℝ ↦ -(t : ℂ)).continuousOn
+        fun t ht ↦ hΛ t ht).clm_comp (continuousOn_const
+          (c := (e₀.symm : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ 0))))).congr fun t _ ↦
+        ContinuousLinearMap.ext fun f ↦ ?_
+    simp only [R, e₀, ContinuousLinearMap.comp_apply, Function.comp_apply, chartSobolevToLp_apply,
+      ContinuousLinearEquiv.coe_coe]
+  refine LinearPMap.integrableOn_rpow_neg_smul_of_apply_add_smul_eq hA h hpos hker hσ hσ1
+    (R := R) (fun t ht f ↦ ?_) (hRc.aestronglyMeasurable measurableSet_Ioi)
+    (C := ‖chartSobolevToLp μ hc ψ hμ hψ hr'.le‖ *
+      (C * ‖(e₀.symm : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ 0)‖))
+    (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ ?_)
+  · -- `G(-t)` is a right parametrix of `A + t` in `L²(M, μ)` with remainder `R t`.
+    obtain ⟨hf, hBf⟩ := exists_mem_domain_chartSobolevRealization_sub_smul_eq_add hμ hψ hm hP hms'
+      hr'.le (hGV (-t) (hΛ t ht)) f
+    rw [neg_smul, sub_neg_eq_add] at hBf
+    exact ⟨hf, hBf⟩
+  · calc ‖R t‖ ≤ ‖chartSobolevToLp μ hc ψ hμ hψ hr'.le‖ *
+          (‖V (-t)‖ * ‖(e₀.symm : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ 0)‖) :=
+          (ContinuousLinearMap.opNorm_comp_le _ _).trans
+            (by gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)
+      _ ≤ _ := by gcongr; exact hV _ (hΛ t ht)
 
 end ApproximateResolvent
 

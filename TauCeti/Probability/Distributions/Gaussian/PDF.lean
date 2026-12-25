@@ -51,6 +51,14 @@ theorem log_gaussianPDFReal (m : ℝ) (w : ℝ≥0) (y : ℝ) :
   rw [gaussianPDFReal_def, Real.log_mul (by positivity) (Real.exp_pos _).ne', Real.log_inv,
     Real.log_sqrt (by positivity), Real.log_exp]
   ring
+/-- Derivative of the Gaussian log density in the location parameter. -/
+theorem hasDerivAt_log_gaussianPDFReal (m : ℝ) (v : ℝ≥0) (x : ℝ) :
+    HasDerivAt (fun t ↦ Real.log (gaussianPDFReal t v x)) ((x - m) / v) m := by
+  simp_rw [log_gaussianPDFReal]
+  have h := ((((hasDerivAt_id' m).const_sub x).pow 2).div_const (2 * (v : ℝ))).const_sub
+    (-Real.log (2 * Real.pi * v) / 2)
+  apply h.congr_deriv
+  ring
 /-- For a nonzero variance, the real mass of a set `s` under `gaussianReal m v` is the integral
 of the Gaussian density over `s`. -/
 theorem measureReal_gaussianReal_eq_setIntegral (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) (s : Set ℝ) :

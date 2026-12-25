@@ -10,6 +10,9 @@ import Mathlib.Data.List.GetD
 import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Algebra.Polynomial.RealClosed.Sign
 import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Measure.Support
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # The zeros of the monic orthogonal polynomials
@@ -39,9 +42,13 @@ have degree less than `n`, and `monic μ n` has at least `n` such zeros.
 * `IsOrthogonalityMeasure.neg_one_pow_mul_eval_derivative_monic_zeros_pos`: the derivative of
   `monic μ n` alternates in sign at its zeros, `(-1)^{n-1-j} p_n'(x_j) > 0`.
 * `IsOrthogonalityMeasure.zeros_mem_Ioo`: if `μ` is concentrated on `[a, b]`, every zero lies in
-  `(a, b)`.
+  `(a, b)`; `IsOrthogonalityMeasure.lt_zeros` is the one-sided form for `[a, ∞)`.
+* `eval_monic_ne_zero_of_ae_le`: if `μ` has finite moments, its support has strictly more than
+  `n` points, and `μ` is concentrated on one side of `y`, then `(monic μ n).eval y ≠ 0`.
 * `IsOrthogonal.eval_ne_zero_of_ae_le`: if `μ` is concentrated on one side of `y`, no member of
   an orthogonal system vanishes at `y`.
+* `IsOrthogonal.roots_eq_map_zeros`: the roots of each member `p n` of an orthogonal system are
+  the indexed zeros `zeros μ n i`.
 * `zeros_one`: the zero of `monic μ 1` is the mean `∫ x dμ / μ(ℝ)`.
 
 The argument for the reality and simplicity of the zeros follows B. Braams, `lean-DLMF`
@@ -121,14 +128,10 @@ private theorem le_card_roots_separating {S : Set ℝ} (hS : ∀ᵐ x ∂μ, x �
       refine hxs (Finset.mem_filter.2 ⟨Multiset.mem_toFinset.2 ((mem_roots (monic_ne_zero μ n)).2
         ((rootMultiplicity_pos (monic_ne_zero μ n)).1 hx.pos)), hx, hsep.1, hsep.2⟩)
   -- hence `P * q` vanishes `μ`-almost everywhere, against positive definiteness
-  have hint := hμ.integrable_eval (P * q)
-  have hzero : ∫ t, (P * q).eval t ∂μ = 0 := by simpa [pairing_def] using horth
-  have hae : (fun t => (P * q).eval t) =ᵐ[μ] 0 := by
-    rcases hsign with hs | hs
-    · exact (integral_eq_zero_iff_of_nonneg_ae (hS.mono fun t ht => hs t ht) hint).1 hzero
-    · have h := (integral_eq_zero_iff_of_nonneg_ae (hS.mono fun t ht => neg_nonneg.2 (hs t ht))
-        hint.neg).1 (by rw [integral_neg, hzero, neg_zero])
-      exact h.mono fun t ht => neg_eq_zero.1 ht
+  have hae : (fun t => (P * q).eval t) =ᵐ[μ] 0 :=
+    ae_eq_zero_of_integral_eq_zero_of_ae_nonneg_or_nonpos (hμ.integrable_eval (P * q))
+      (by simpa [pairing_def] using horth)
+      (hsign.imp (fun hs => hS.mono hs) (fun hs => hS.mono hs))
   refine (hμ.pairing_self_pos hPq).ne' ?_
   rw [pairing_def]
   exact integral_eq_zero_of_ae (hae.mono fun t ht => by simp [ht])
@@ -234,7 +237,48 @@ theorem zeros_mem_Ioo {a b : ℝ} (hab : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) (n :
     hμ.exists_lt_and_exists_gt_of_mem_roots_monic hab (hμ.zeros_mem_roots n i)
   exact ⟨ht.1.trans_lt hlt, hgt.trans_le ht'.2⟩
 
+/-- If an orthogonality measure `μ` is concentrated on `[a, ∞)`, every zero of `monic μ n` is
+greater than `a`. -/
+theorem lt_zeros {a : ℝ} (ha : ∀ᵐ x ∂μ, a ≤ x) (n : ℕ) (i : Fin n) : a < zeros μ n i := by
+  obtain ⟨⟨t, ht, hlt⟩, -⟩ :=
+    hμ.exists_lt_and_exists_gt_of_mem_roots_monic (S := Set.Ici a) ha (hμ.zeros_mem_roots n i)
+  exact (Set.mem_Ici.1 ht).trans_lt hlt
+
 end IsOrthogonalityMeasure
+
+/-- If `μ` has finite moments, its support has strictly more than `n` points, and `μ` is
+concentrated on one side of `y`, then `monic μ n` does not vanish at `y`. -/
+theorem eval_monic_ne_zero_of_ae_le (hint : ∀ k : ℕ, Integrable (fun x : ℝ => x ^ k) μ)
+    {n : ℕ} (hn : (n : ℕ∞) < μ.support.encard) {y : ℝ}
+    (hy : (∀ᵐ x ∂μ, x ≤ y) ∨ ∀ᵐ x ∂μ, y ≤ x) : (monic μ n).eval y ≠ 0 := by
+  intro hroot
+  obtain ⟨q, hq⟩ := dvd_iff_isRoot.2 hroot
+  have hq0 : q ≠ 0 := right_ne_zero_of_mul (hq ▸ monic_ne_zero μ n)
+  have hX : (X - C y : ℝ[X]).Monic := monic_X_sub_C y
+  have hqdeg : q.natDegree + 1 = n := by
+    have := congrArg natDegree hq
+    rw [natDegree_monic, natDegree_mul hX.ne_zero hq0, natDegree_X_sub_C, add_comm] at this
+    exact this.symm
+  have horth : pairing μ (monic μ n) q = 0 := pairing_monic_eq_zero hint (by omega)
+  have hint_prod : Integrable (fun x : ℝ => (x - y) * (q.eval x) ^ 2) μ := by
+    have := integrable_eval_mul_eval hint (monic μ n) q
+    simpa [hq, eval_mul, eval_sub, eval_X, eval_C, sq, mul_assoc] using this
+  have hzero : ∫ x, (x - y) * (q.eval x) ^ 2 ∂μ = 0 := by
+    simpa [pairing_def, hq, eval_mul, eval_sub, eval_X, eval_C, sq, mul_assoc] using horth
+  have hae : (fun x : ℝ => (x - y) * (q.eval x) ^ 2) =ᵐ[μ] 0 :=
+    ae_eq_zero_of_integral_eq_zero_of_ae_nonneg_or_nonpos hint_prod hzero <|
+      hy.symm.imp
+        (fun h => h.mono fun x hx => mul_nonneg (sub_nonneg.2 hx) (sq_nonneg _))
+        (fun h => h.mono fun x hx => mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hx) (sq_nonneg _))
+  have heqOn := (Measure.ae_eq_iff_eqOn_support μ
+    (f := fun x : ℝ => (x - y) * (q.eval x) ^ 2) (by fun_prop) continuous_zero).1 hae
+  refine (pairing_monic_self_pos hint hn).ne' <|
+    pairing_eq_zero_of_forall_mem_support (fun x hx => ?_) _
+  have h0 : (x - y) * (q.eval x) ^ 2 = 0 := heqOn hx
+  rw [hq, eval_mul, eval_sub, eval_X, eval_C]
+  rcases mul_eq_zero.1 h0 with hxy | hqx
+  · rw [hxy, zero_mul]
+  · rw [sq_eq_zero_iff.1 hqx, mul_zero]
 
 /-- If an orthogonality measure is concentrated on one side of `y`, then no member of an orthogonal
 system vanishes at `y`. -/
@@ -243,14 +287,14 @@ theorem IsOrthogonal.eval_ne_zero_of_ae_le {p : ℕ → ℝ[X]} (hp : IsOrthogon
     (p n).eval y ≠ 0 := by
   obtain ⟨c, hc, hpc⟩ := (isOrthogonal_iff hμ p).1 hp n
   rw [hpc, eval_mul, eval_C]
-  refine mul_ne_zero hc fun h ↦ ?_
-  have hroot : y ∈ (monic μ n).roots := (mem_roots (monic_ne_zero μ n)).2 h
-  rcases hy with hy | hy
-  · obtain ⟨-, t, ht, hlt⟩ :=
-      hμ.exists_lt_and_exists_gt_of_mem_roots_monic (S := Set.Iic y) hy hroot
-    exact hlt.not_ge ht
-  · obtain ⟨⟨t, ht, hlt⟩, -⟩ :=
-      hμ.exists_lt_and_exists_gt_of_mem_roots_monic (S := Set.Ici y) hy hroot
-    exact hlt.not_ge ht
+  exact mul_ne_zero hc
+    (eval_monic_ne_zero_of_ae_le hμ.integrable_pow (by simp [hμ.support_infinite.encard_eq]) hy)
+
+/-- The roots of a member `p n` of an orthogonal system for an orthogonality measure, with
+multiplicity, are the indexed zeros `zeros μ n i` of `monic μ n`. -/
+theorem IsOrthogonal.roots_eq_map_zeros {p : ℕ → ℝ[X]} (hp : IsOrthogonal μ p)
+    (hμ : IsOrthogonalityMeasure μ) (n : ℕ) : (p n).roots = Finset.univ.val.map (zeros μ n) := by
+  obtain ⟨c, hc, hpc⟩ := (isOrthogonal_iff hμ p).1 hp n
+  rw [hpc, hμ.monic_eq_prod_zeros, roots_C_mul_prod_X_sub_C _ _ hc]
 
 end TauCeti.OrthogonalPolynomials

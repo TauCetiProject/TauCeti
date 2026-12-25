@@ -10,9 +10,11 @@ public import TauCeti.RingTheory.PowerSeries.HasFPowerSeriesOnBall
 public import TauCeti.RingTheory.PowerSeries.OpenDisc.Radius
 public import TauCeti.Topology.MetricSpace.Ultra.EBall
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.RingTheory.PowerSeries.OpenDisc.Eval
+import TauCeti.RingTheory.PowerSeries.OpenDisc.Primitive
 
 /-!
 # Analytic functions on an open disc
@@ -37,6 +39,12 @@ function analytic on the disc that vanishes near one point vanishes everywhere. 
 normed field and for `0 < r`, membership is exactly Mathlib's `HasFPowerSeriesOnBall` on the ball
 and the series is unique; derivatives of functions analytic on the disc are again analytic on the
 disc.
+
+Over a complete field of characteristic zero, a function with a power series on the whole disc and
+derivative zero there is constant on the disc, even though an ultrametric disc is totally
+disconnected. Since termwise integration does not shrink the radius of convergence, every function
+analytic on the disc therefore has a primitive analytic on the disc with any prescribed value at a
+chosen base point, and that primitive is unique.
 
 ## Main definitions
 
@@ -68,6 +76,11 @@ disc.
 * `TauCeti.domRestrict_deriv_mem_discAnalytic`: the derivative of a function analytic on the disc
   is analytic on the disc; `TauCeti.discAnalytic.series_deriv`: for `0 < r`, its series is the
   formal derivative of the series.
+* `HasFPowerSeriesOnBall.is_const_of_deriv_eq_zero` and `HasFPowerSeriesOnBall.eqOn_of_deriv_eq`:
+  in characteristic zero, a function with a power series on a ball and derivative zero there is
+  constant on the ball, so two such functions with equal derivatives that agree at one point agree.
+* `HasFPowerSeriesOnBall.existsUnique_primitive`: the unique primitive on the disc with a chosen
+  value at a base point.
 
 ## References
 
@@ -386,5 +399,93 @@ theorem discAnalytic.eq_of_eqOn {a : K} {r : ℝ≥0∞} {f g : eball a r → K}
   simp [h hz]
 
 end NontriviallyNormedField
+
+section Primitive
+
+variable {K : Type*} [NontriviallyNormedField K] [CompleteSpace K] [CharZero K]
+
+/-- **Zero derivative on a disc of convergence.** Over a complete nontrivially normed field of
+characteristic zero, a function with a power series on an open ball whose derivative vanishes on
+the ball is constant on the ball. Over an ultrametric field the ball is totally disconnected, so
+this uses that `f` is one power series on the whole ball, not only local analyticity. -/
+theorem _root_.HasFPowerSeriesOnBall.is_const_of_deriv_eq_zero {f : K → K}
+    {P : FormalMultilinearSeries K K K} {a : K} {r : ℝ≥0∞} (hf : HasFPowerSeriesOnBall f P a r)
+    (hf' : (eball a r).EqOn (deriv f) 0) {x y : K} (hx : x ∈ eball a r) (hy : y ∈ eball a r) :
+    f x = f y := by
+  set g : K⟦X⟧ := mk P.coeff
+  have hg : r ≤ g.radius := hf.le_radius_mk_coeff
+  -- On the ball, `deriv f` is the value of the formal derivative of the series of `f`.
+  have hderiv (z : eball a r) : deriv f z = (d⁄dX g).evalAt ((z : K) - a) := by
+    have hz := mem_eball_iff_eNorm.mp z.property
+    refine (((hasDerivAt_evalAt (hz.trans_le hg)).comp_sub_const _ a).congr_of_eventuallyEq
+      ?_).deriv
+    filter_upwards [isOpen_eball.mem_nhds z.property] with w hw
+    exact (hf.evalAt_mk_coeff_sub hw).symm
+  -- So the formal derivative of the series vanishes, and the series is a constant.
+  have hd : d⁄dX g = 0 :=
+    eq_of_forall_evalAt_sub_eq (pos_of_gt hx) (hg.trans_eq (radius_derivative g).symm)
+      (by simp) fun z ↦ by rw [← hderiv, hf' z.property, evalAt_zero, Pi.zero_apply]
+  obtain ⟨k, hk⟩ : ∃ k, mk P.coeff = C k :=
+    ⟨constantCoeff g, by simpa using eq_C_add_primitive_iff.mpr ⟨hd, rfl⟩⟩
+  rw [← hf.evalAt_mk_coeff_sub hx, ← hf.evalAt_mk_coeff_sub hy, hk, evalAt_C, evalAt_C]
+
+/-- **Uniqueness of primitives on a disc of convergence.** Over a complete nontrivially normed
+field of characteristic zero, two functions with power series on the same open ball whose
+derivatives agree on the ball and whose values agree at one point of the ball agree on the whole
+ball. This is the analogue of `IsOpen.eqOn_of_deriv_eq` without a connectedness hypothesis. -/
+theorem _root_.HasFPowerSeriesOnBall.eqOn_of_deriv_eq {f g : K → K}
+    {P Q : FormalMultilinearSeries K K K} {a : K} {r : ℝ≥0∞} (hf : HasFPowerSeriesOnBall f P a r)
+    (hg : HasFPowerSeriesOnBall g Q a r) (hfg' : (eball a r).EqOn (deriv f) (deriv g)) {x : K}
+    (hx : x ∈ eball a r) (hfgx : f x = g x) : (eball a r).EqOn f g := by
+  intro y hy
+  have hdiff {h : K → K} {R : FormalMultilinearSeries K K K} (hh : HasFPowerSeriesOnBall h R a r)
+      {z : K} (hz : z ∈ eball a r) : DifferentiableAt K h z :=
+    hh.differentiableOn.differentiableAt (isOpen_eball.mem_nhds hz)
+  have h := (hf.sub hg).is_const_of_deriv_eq_zero (fun z hz ↦ ?_) hy hx
+  · rwa [Pi.sub_apply, Pi.sub_apply, hfgx, sub_self, sub_eq_zero] at h
+  · rw [Pi.zero_apply, deriv_sub (hdiff hf hz) (hdiff hg hz), hfg' hz, sub_self]
+
+/-- **The primitive on an open disc with a chosen base value.** Over a complete nontrivially
+normed field of characteristic zero, let `f` have a power series on the open disc `D⁻(a, r)`, let
+`b` be a point of the disc and `c ∈ K`. Then `f` has a primitive `F` on the disc that is again given
+by one power series on the whole disc and takes the value `c` at `b`, and any other such primitive
+agrees with `F` on the disc. Explicitly `F z = k + ∑ fₙ (z - a) ^ (n + 1) / (n + 1)`, where
+`f z = ∑ fₙ (z - a) ^ n` and the constant `k` is fixed by `F b = c`: termwise integration does not
+shrink the disc of convergence (`PowerSeries.radius_primitive`).
+
+Over an ultrametric field the uniqueness genuinely needs one power series on the whole disc: the
+indicator function of a smaller disc is locally analytic with derivative zero but not constant. -/
+theorem _root_.HasFPowerSeriesOnBall.existsUnique_primitive {a : K} {r : ℝ≥0∞} {f : K → K}
+    {P : FormalMultilinearSeries K K K} (hf : HasFPowerSeriesOnBall f P a r) {b : K}
+    (hb : b ∈ eball a r) (c : K) :
+    ∃ F : K → K, (∃ Q : FormalMultilinearSeries K K K, HasFPowerSeriesOnBall F Q a r) ∧
+      (∀ z ∈ eball a r, HasDerivAt F (f z) z) ∧ F b = c ∧
+      ∀ G : K → K, (∃ Q : FormalMultilinearSeries K K K, HasFPowerSeriesOnBall G Q a r) →
+        (∀ z ∈ eball a r, HasDerivAt G (f z) z) → G b = c → (eball a r).EqOn G F := by
+  have hr : 0 < r := pos_of_gt hb
+  -- The series `g` of `f` about `a`, and the series `G = k + ∫ g dX` with `G (b - a) = c`.
+  set g : K⟦X⟧ := mk P.coeff
+  have hg : r ≤ g.radius := hf.le_radius_mk_coeff
+  have hg' : r ≤ (primitive g).radius := by rwa [radius_primitive]
+  have hC (k : K) : r ≤ (C k).radius := by simp [radius_eq_top_iff.mpr (isEntire_C k)]
+  set G : K⟦X⟧ := C (c - (primitive g).evalAt (b - a)) + primitive g
+  have hG : r ≤ G.radius := (le_min (hC _) hg').trans (min_radius_le_radius_add _ _)
+  have hF : HasFPowerSeriesOnBall (fun z ↦ G.evalAt (z - a))
+      (FormalMultilinearSeries.ofScalars K fun n ↦ coeff n G) a r :=
+    hasFPowerSeriesOnBall_of_forall_eq_evalAt_sub hr hG fun _ ↦ rfl
+  -- `G` is a primitive of `g`.
+  have hdG : d⁄dX G = g := (eq_C_add_primitive_iff.mp rfl).1
+  have hderiv (z : K) (hz : z ∈ eball a r) : HasDerivAt (fun z ↦ G.evalAt (z - a)) (f z) z := by
+    have hz' : ‖z - a‖ₑ < G.radius := (mem_eball_iff_eNorm.mp hz).trans_le hG
+    have h := (hasDerivAt_evalAt hz').comp_sub_const z a
+    rwa [hdG, hf.evalAt_mk_coeff_sub hz] at h
+  have hFb : G.evalAt (b - a) = c := by
+    rw [evalAt_add_of_le_radius (hC _) hg' (mem_eball_iff_eNorm.mp hb), evalAt_C,
+      Algebra.algebraMap_self_apply, sub_add_cancel]
+  refine ⟨_, ⟨_, hF⟩, hderiv, hFb, fun F' ⟨Q', hF'⟩ hF'deriv hF'b ↦ ?_⟩
+  refine hF'.eqOn_of_deriv_eq hF (fun z hz ↦ ?_) hb (hF'b.trans hFb.symm)
+  rw [(hF'deriv z hz).deriv, (hderiv z hz).deriv]
+
+end Primitive
 
 end TauCeti

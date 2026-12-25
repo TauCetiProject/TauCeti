@@ -85,8 +85,13 @@ identity from which the second derivative of an isometry between two metrics is 
   inner product space, `‖ι ·‖ ^ 2 / 2` has derivative `⟪ι u, ι ·⟫` at `u`.
 * `LinearMap.IsSymmetric.hasGradientAt_inner_apply_self`: the gradient `2 A x` of `x ↦ ⟪A x, x⟫`
   for a symmetric `A`.
+* `LinearMap.IsSymmetric.hasGradientAt_inner_apply_self_div_two`,
+  `LinearMap.IsSymmetric.gradient_inner_apply_self_div_two`: the gradient `A x` of
+  `x ↦ ⟪A x, x⟫ / 2` for a symmetric `A`.
 * `TauCeti.hasFDerivAt_one_sub_norm_sq`: the derivative of `1 - ‖·‖²` at `x` is
   `v ↦ -2 ⟪x, v⟫`.
+* `TauCeti.hasFDerivAt_div_two_mul_norm_sq`: the derivative of `c / 2 * ‖·‖²` at `x` is
+  `c • ⟪x, ·⟫`.
 * `TauCeti.fderiv_fderiv_one_sub_norm_sq_apply`: the second derivative of `1 - ‖·‖²` sends
   `(u, v)` to `-2 ⟪u, v⟫`.
 * `TauCeti.hasFDerivAt_inner_snd_div_fst`: the derivative of the similarity variable
@@ -186,6 +191,14 @@ theorem TauCeti.hasFDerivAt_one_sub_norm_sq (x : E) :
     HasFDerivAt (fun y : E ↦ 1 - ‖y‖ ^ 2) (-(2 • innerSL ℝ x)) x :=
   (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_sub 1
 
+/-- The derivative of the scaled squared norm `y ↦ c / 2 * ‖y‖ ^ 2` at `x` is `c • ⟪x, ·⟫`. -/
+theorem TauCeti.hasFDerivAt_div_two_mul_norm_sq (c : ℝ) (x : E) :
+    HasFDerivAt (fun y : E ↦ c / 2 * ‖y‖ ^ 2) (c • innerSL ℝ x) x := by
+  convert (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_mul (c / 2) using 1
+  ext
+  simp only [smul_apply, innerSL_apply_apply, smul_eq_mul]
+  ring
+
 /-- The second derivative of `1 - ‖·‖²` is minus twice the inner product, evaluated:
 `D²(1 - ‖·‖²)(y)(u, v) = -2 ⟪u, v⟫`. -/
 theorem TauCeti.fderiv_fderiv_one_sub_norm_sq_apply (y u v : E) :
@@ -250,6 +263,22 @@ theorem LinearMap.IsSymmetric.hasGradientAt_inner_apply_self [CompleteSpace E] {
     simp [ContinuousLinearMap.reApplyInnerSelf_apply]
   · ext v
     simp [two_smul]
+
+/-- For a symmetric `A`, the halved quadratic form `x ↦ ⟪A x, x⟫ / 2` has gradient `A x`. -/
+theorem LinearMap.IsSymmetric.hasGradientAt_inner_apply_self_div_two [CompleteSpace E]
+    {A : E →L[ℝ] E} (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (x : E) :
+    HasGradientAt (fun y : E ↦ ⟪A y, y⟫ / 2) (A x) x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  convert (hA.hasGradientAt_inner_apply_self x).hasFDerivAt.mul_const (2⁻¹ : ℝ) using 1
+  · simp only [div_eq_mul_inv]
+  · rw [map_smul, inv_smul_smul₀ two_ne_zero]
+
+/-- For a symmetric `A`, the gradient of the halved quadratic form `x ↦ ⟪A x, x⟫ / 2` at `x` is
+`A x`. -/
+theorem LinearMap.IsSymmetric.gradient_inner_apply_self_div_two [CompleteSpace E]
+    {A : E →L[ℝ] E} (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (x : E) :
+    gradient (fun y : E ↦ ⟪A y, y⟫ / 2) x = A x :=
+  (hA.hasGradientAt_inner_apply_self_div_two x).gradient
 
 section UnitBall
 

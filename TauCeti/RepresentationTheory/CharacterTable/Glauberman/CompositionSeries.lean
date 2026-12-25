@@ -91,6 +91,25 @@ theorem glaubermanStep_apply_of_notMem (U T : Subgroup S) [(U.subgroupOf T).Norm
     {x : Γ} (hx : x ∉ FixedPoints.subgroup (U.subgroupOf T) Γ) : glaubermanStep U T μ x = 0 :=
   Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
 
+/-- A step depends only on the restriction of the function to `C_Γ(T)`. -/
+theorem glaubermanStep_congr {U T : Subgroup S} [(U.subgroupOf T).Normal] {μ ν : Γ → k}
+    (h : Set.EqOn μ ν (FixedPoints.subgroup T Γ)) :
+    glaubermanStep U T μ = glaubermanStep U T ν := by
+  funext x
+  by_cases hx : x ∈ FixedPoints.subgroup (U.subgroupOf T) Γ
+  · rw [glaubermanStep_apply_coe U T μ ⟨x, hx⟩, glaubermanStep_apply_coe U T ν ⟨x, hx⟩]
+    congr 1
+    funext t
+    exact h (FixedPoints.mem_subgroup_quotient_iff.1 t.property)
+  · rw [glaubermanStep_apply_of_notMem U T μ hx, glaubermanStep_apply_of_notMem U T ν hx]
+
+/-- A step depends only on the two subgroups, not on the proof of normality. -/
+theorem glaubermanStep_congr_subgroup {U T U' T' : Subgroup S}
+    {_ : (U.subgroupOf T).Normal} [(U'.subgroupOf T').Normal] (hU : U = U') (hT : T = T')
+    (μ : Γ → k) : glaubermanStep U T μ = glaubermanStep U' T' μ := by
+  subst hU hT
+  rfl
+
 /-- For `U ≤ T`, on `C_Γ(U)` the step is the inverse cyclic correspondent of the restriction
 of `μ`. -/
 theorem glaubermanStep_apply_of_mem_fixedPoints {U T : Subgroup S} [(U.subgroupOf T).Normal]
@@ -107,9 +126,10 @@ theorem glaubermanStep_apply_of_notMem_fixedPoints {U T : Subgroup S} [(U.subgro
     glaubermanStep U T μ x = 0 :=
   glaubermanStep_apply_of_notMem U T μ (by rwa [FixedPoints.subgroup_subgroupOf hUT])
 
-/-- The restriction to `C_Γ(T)` of `μ`, read on the fixed points of `T ⧸ U` in `C_Γ(U)`, is an
-irreducible character there when it is one of `C_Γ(T)`. -/
-private theorem restrict_quotientFixedPoints_mem_irreducibleCharacters (U T : Subgroup S)
+/-- The restriction to `C_Γ(T)` of `μ`, read on the fixed points of `T ⧸ U.subgroupOf T`
+in the fixed subgroup of `U`, viewed as a subgroup of `T` (this is `C_Γ(U)` when `U ≤ T`),
+is an irreducible character there when it is one of `C_Γ(T)`. -/
+theorem _root_.Subgroup.restrict_quotientFixedPoints_mem_irreducibleCharacters (U T : Subgroup S)
     [(U.subgroupOf T).Normal] {μ : Γ → k}
     (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
       irreducibleCharacters k (FixedPoints.subgroup T Γ)) :
@@ -224,7 +244,7 @@ theorem glaubermanStep_mem_irreducibleCharacters {U T : Subgroup S} [Finite T]
   exact (mem_invariantIrreducibleCharacters_iff.1
     (cyclicCorrespondentInv_mem_invariantIrreducibleCharacters
       (FixedPoints.coprime_natCard_quotient hcop)
-      (restrict_quotientFixedPoints_mem_irreducibleCharacters U T hμ))).1
+      (Subgroup.restrict_quotientFixedPoints_mem_irreducibleCharacters U T hμ))).1
 
 /-- **One step is injective.** Two functions whose restrictions to `C_Γ(T)` are irreducible
 characters, and whose steps agree on `C_Γ(U)`, agree on `C_Γ(T)`. -/
@@ -239,12 +259,12 @@ theorem eqOn_of_eqOn_glaubermanStep {U T : Subgroup S} [Finite T] [(U.subgroupOf
     Set.EqOn μ ν (FixedPoints.subgroup T Γ) := by
   have hcop' := FixedPoints.coprime_natCard_quotient (α := Γ) (H := U.subgroupOf T) hcop
   have heq := (cyclicCorrespondentInv_bijOn hcop').injOn
-    (restrict_quotientFixedPoints_mem_irreducibleCharacters U T hμ)
-    (restrict_quotientFixedPoints_mem_irreducibleCharacters U T hν) <| funext fun x ↦ by
+    (Subgroup.restrict_quotientFixedPoints_mem_irreducibleCharacters U T hμ)
+    (Subgroup.restrict_quotientFixedPoints_mem_irreducibleCharacters U T hν) <| funext fun x ↦ by
       rw [← glaubermanStep_apply_coe, ← glaubermanStep_apply_coe]
       exact h (by rw [← FixedPoints.subgroup_subgroupOf hUT]; exact x.property)
   intro x hx
-  simpa only [← FixedPoints.coe_subgroupQuotientEquiv, MulEquiv.apply_symm_apply] using
+  simpa only [FixedPoints.coe_coe_subgroupQuotientEquiv_symm] using
     congrFun heq ((FixedPoints.subgroupQuotientEquiv (H := U.subgroupOf T) (α := Γ)).symm ⟨x, hx⟩)
 
 namespace GroupCompositionSeries

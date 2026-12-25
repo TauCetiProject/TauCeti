@@ -6,19 +6,39 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.Standard
+public import TauCeti.RepresentationTheory.Charpoly
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.GraphAutomorphism
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.LinearAlgebra.Matrix.Dual
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 
 /-!
 # The standard representation restricted to the special linear group
 
 This file restricts the standard representation of `GL n k` along the canonical inclusion of
-`SL n k`. It records the action and character formulas in the special-linear presentation.
+`SL n k`. It records the action, determinant and character formulas in the special-linear
+presentation.
+
+The contragredient of the standard representation is the standard representation twisted by the
+pinned graph automorphism `θ(g) = Q (gᵀ)⁻¹ Q⁻¹` of `SL_{r+1}`
+(`TauCeti.stdSLRepCompTypeAGraphAutomorphismEquiv`). Over an algebraically closed field, two
+homomorphisms into `SL n k` have equivalent standard representations exactly when they are
+conjugate by one element of `SL n k` (`TauCeti.nonempty_equiv_comp_stdSLRep_iff`): an intertwiner
+is an invertible matrix, and dividing it by an `n`-th root of its determinant puts it in `SL n k`.
 
 ## Main definitions
 
 * `TauCeti.stdSLRep` is the standard representation of `SL n k`.
 * `TauCeti.stdSLFDRep` is its finite-dimensional bundled form.
 * `TauCeti.stdSLDualRep` is its contragredient.
+* `TauCeti.stdSLRepCompTypeAGraphAutomorphismEquiv`: the standard representation twisted by the
+  graph automorphism is the contragredient.
+
+## Main results
+
+* `TauCeti.detChar_stdSLRep`: the standard representation of `SL n k` has trivial determinant.
+* `TauCeti.nonempty_equiv_comp_stdSLRep_iff`: over an algebraically closed field, homomorphisms
+  into `SL n k` with equivalent standard representations are conjugate.
 -/
 
 public section
@@ -76,9 +96,54 @@ theorem stdSLDualRep_apply (g : Matrix.SpecialLinearGroup (Fin n) k) :
           ((g⁻¹ : Matrix.SpecialLinearGroup (Fin n) k) : Matrix (Fin n) (Fin n) k)) := by
   rw [stdSLDualRep, Representation.dual_apply, stdSLRep_apply]
 
+/-- The dual standard representation of `SL n k` is the dual of the standard representation. -/
+theorem stdSLDualRep_eq_dual : stdSLDualRep k n = (stdSLRep k n).dual :=
+  (rfl)
+
 /-- The dual standard representation of `SL n k`, bundled as an object of `FDRep`. -/
 noncomputable abbrev stdSLDualFDRep : FDRep k (Matrix.SpecialLinearGroup (Fin n) k) :=
   FDRep.of (stdSLDualRep k n)
+
+/-- The standard representation of `SL n k` has trivial determinant character. -/
+@[simp]
+theorem detChar_stdSLRep : (stdSLRep k n).detChar = 1 :=
+  MonoidHom.ext fun g => Units.ext <| by
+    rw [Representation.coe_detChar_apply, stdSLRep_apply, Matrix.det_mulVecLin, g.prop,
+      one_apply, Units.val_one]
+
+/-- **The contragredient of the standard representation is its twist by the graph automorphism.**
+The graph automorphism `θ(g) = Q (gᵀ)⁻¹ Q⁻¹` of `SL_{r+1}`, for the signed reversal matrix `Q`, acts
+on `k^{r+1}` like the contragredient: `v ↦ (Qᵀ v ⬝ᵥ ·)` intertwines the two. -/
+noncomputable def stdSLRepCompTypeAGraphAutomorphismEquiv (r : ℕ) :
+    Representation.Equiv
+      ((stdSLRep k (r + 1)).comp
+        (Matrix.SpecialLinearGroup.typeAGraphAutomorphism r k).toMonoidHom)
+      (stdSLDualRep k (r + 1)) :=
+  let Q : Matrix (Fin (r + 1)) (Fin (r + 1)) k := typeAGraphConjugator r k
+  have hQ : Qᵀ * Q = 1 := by
+    rw [← typeAGraphConjugator_inv_eq_transpose, ← Matrix.coe_units_inv, Units.inv_mul]
+  let L : (Fin (r + 1) → k) ≃ₗ[k] Fin (r + 1) → k :=
+    .ofLinearMap Qᵀ.mulVecLin Q.mulVecLin
+      (by rw [← Matrix.mulVecLin_mul, hQ, Matrix.mulVecLin_one])
+      (by rw [← Matrix.mulVecLin_mul, mul_eq_one_comm.1 hQ, Matrix.mulVecLin_one])
+  .mk (L.trans (dotProductEquiv k (Fin (r + 1)))) fun g => by
+    -- The matrix identity behind equivariance.
+    have hg : Qᵀ * (Matrix.SpecialLinearGroup.typeAGraphAutomorphism r k g :
+        Matrix (Fin (r + 1)) (Fin (r + 1)) k) =
+        (g : Matrix (Fin (r + 1)) (Fin (r + 1)) k).adjugateᵀ * Qᵀ := by
+      rw [Matrix.SpecialLinearGroup.coe_typeAGraphAutomorphism, Matrix.mul_assoc,
+        ← Matrix.mul_assoc, hQ, Matrix.one_mul]
+    refine LinearMap.ext fun v => LinearMap.ext fun u => ?_
+    simp [L, stdSLDualRep_apply, Module.Dual.transpose_apply, Matrix.mulVec_mulVec, hg,
+      Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose]
+
+/-- The equivalence `TauCeti.stdSLRepCompTypeAGraphAutomorphismEquiv` sends `v` to the linear form
+`u ↦ Qᵀ v ⬝ᵥ u`, for the signed reversal matrix `Q`. -/
+@[simp]
+theorem stdSLRepCompTypeAGraphAutomorphismEquiv_apply (r : ℕ) (v u : Fin (r + 1) → k) :
+    stdSLRepCompTypeAGraphAutomorphismEquiv k r v u =
+      ((typeAGraphConjugator r k : Matrix (Fin (r + 1)) (Fin (r + 1)) k)ᵀ *ᵥ v) ⬝ᵥ u :=
+  (rfl)
 
 end CommRing
 
@@ -113,6 +178,45 @@ theorem char_stdSLDualFDRep (g : Matrix.SpecialLinearGroup (Fin n) k) :
     (stdSLDualFDRep k n).character g =
       Matrix.trace ((g⁻¹ : Matrix.SpecialLinearGroup (Fin n) k) : Matrix (Fin n) (Fin n) k) := by
   simpa only [FDRep.character, FDRep.of_ρ', Representation.character] using char_stdSLDualRep k n g
+
+variable {k n} in
+/-- **Homomorphisms into `SL n k` with equivalent standard representations are conjugate**, over an
+algebraically closed field: an intertwiner is an invertible matrix `M`, and `c⁻¹ M` has
+determinant one for an `n`-th root `c` of `det M`. -/
+theorem nonempty_equiv_comp_stdSLRep_iff [IsAlgClosed k] {Γ : Type*} [Monoid Γ]
+    {σ σ' : Γ →* Matrix.SpecialLinearGroup (Fin n) k} :
+    Nonempty (Representation.Equiv ((stdSLRep k n).comp σ) ((stdSLRep k n).comp σ')) ↔
+      ∃ A : Matrix.SpecialLinearGroup (Fin n) k, ∀ γ, MulAut.conj A (σ γ) = σ' γ := by
+  constructor
+  · rintro ⟨φ⟩
+    rcases eq_or_ne n 0 with rfl | hn
+    · exact ⟨1, fun γ => Subtype.ext (Subsingleton.elim _ _)⟩
+    set M := LinearMap.toMatrix' φ.toLinearMap
+    -- `M` intertwines the two families of matrices.
+    have hM (γ : Γ) : M * (σ γ : Matrix (Fin n) (Fin n) k) = σ' γ * M := by
+      have := congrArg LinearMap.toMatrix' (φ.toIntertwiningMap.isIntertwining' γ)
+      simpa [M, LinearMap.toMatrix'_comp, Matrix.toMatrix'_mulVecLin] using this
+    have hdet : M.det ≠ 0 := by
+      rw [LinearMap.det_toMatrix']
+      exact (LinearEquiv.isUnit_det' φ.toLinearEquiv).ne_zero
+    obtain ⟨c, hc⟩ := IsAlgClosed.exists_pow_nat_eq M.det (Nat.pos_of_ne_zero hn)
+    let A : Matrix.SpecialLinearGroup (Fin n) k := ⟨c⁻¹ • M, by
+      rw [Matrix.det_smul, Fintype.card_fin, inv_pow, hc, inv_mul_cancel₀ hdet]⟩
+    have hA : (A : Matrix (Fin n) (Fin n) k) = c⁻¹ • M := rfl
+    refine ⟨A, fun γ => ?_⟩
+    rw [MulAut.conj_apply, mul_inv_eq_iff_eq_mul]
+    refine Subtype.ext ?_
+    rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_mul, hA, Matrix.smul_mul,
+      Matrix.mul_smul, hM]
+  · rintro ⟨A, hA⟩
+    refine ⟨.mk (Matrix.SpecialLinearGroup.toLin' A) fun γ => LinearMap.ext fun v => ?_⟩
+    have hA' : (A : Matrix (Fin n) (Fin n) k) * (σ γ : Matrix (Fin n) (Fin n) k) =
+        (σ' γ : Matrix (Fin n) (Fin n) k) * A := by
+      have h := hA γ
+      rw [MulAut.conj_apply] at h
+      rw [← Matrix.SpecialLinearGroup.coe_mul, ← Matrix.SpecialLinearGroup.coe_mul,
+        ← mul_inv_eq_iff_eq_mul.mp h]
+    simp [Matrix.SpecialLinearGroup.toLin'_apply, Matrix.mulVec_mulVec, hA']
 
 end Field
 

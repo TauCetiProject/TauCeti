@@ -32,11 +32,13 @@ It maps each weight space `U_β` onto `U_(sᵢβ)`.
 * `braidOperator`: the automorphism `Tᵢ`; `exists_braidOperator`.
 * `braidOperator_e_self`, `braidOperator_f_self`, `braidOperator_k`, `braidOperator_e_of_ne`,
   `braidOperator_f_of_ne`: the values on the generators.
-* `braidOperator_symm_apply`: `Tᵢ⁻¹` is `Tᵢ` conjugated by the anti-involution `reverseOpEquiv`;
+* `braidOperator_symm_apply`: `Tᵢ⁻¹` is `Tᵢ` conjugated by the anti-involution `reverse`;
   `braidOperator_symm_e_self`, `braidOperator_symm_f_self`, `braidOperator_symm_k`,
   `braidOperator_symm_e_of_ne`, `braidOperator_symm_f_of_ne`: its values on the generators.
 * `map_braidOperator_gradedPiece`: `Tᵢ(U_β) = U_(sᵢβ)`, for the simple reflection
   `CartanDatum.rootLatticeReflection` of the root lattice.
+* `list_prod_map_braidOperator_mem_gradedPiece`: a word in the `Tᵢ` maps `U_β` into the weight space
+  of the reflected degree.
 
 ## Implementation notes
 
@@ -100,15 +102,14 @@ private theorem braidHom_k (i : ι) (y : Y) :
   simpa using braidHom_generator hgen i (.k y)
 
 /-- The candidate inverse `x ↦ σ(Tᵢ(σ(x)))`, conjugating `Tᵢ` by the anti-involution `σ` fixing
-the `Eⱼ`, `Fⱼ` and inverting the torus (`reverseOpEquiv`). -/
+the `Eⱼ`, `Fⱼ` and inverting the torus (`reverse`). -/
 private noncomputable def braidHomInv (i : ι) : U →ₐ[K] U :=
   ((reverseOpEquiv D q).symm : Uᵐᵒᵖ →ₐ[K] U).comp
     ((AlgHom.op (braidHom hgen i)).comp (reverseOpEquiv D q : U →ₐ[K] Uᵐᵒᵖ))
 
 private theorem braidHomInv_apply (i : ι) (x : U) :
-    braidHomInv hgen i x = unop (reverseOpEquiv D q (braidHom hgen i
-      (unop (reverseOpEquiv D q x)))) := by
-  simp [braidHomInv]
+    braidHomInv hgen i x = reverse D q (braidHom hgen i (reverse D q x)) := by
+  simp [braidHomInv, reverse_apply]
 
 omit [DecidableEq ι] in
 /-- `aᵢⱼ + n - 1 = -1` for `n = -aᵢⱼ` and `i ≠ j`: the exponent in the reversed strings. -/
@@ -120,14 +121,14 @@ private theorem cartan_add_toNat_neg_cartan_sub_one {i j : ι} (hij : i ≠ j) :
 private theorem braidHomInv_e_eq_unop {i j : ι} (hij : i ≠ j) :
     braidHomInv hgen i (e D q j) = unop (qCommString (q ^ D.symmetrizer i) (D.cartan i j)
       (op (e D q i)) (op (e D q j)) (-D.cartan i j).toNat) := by
-  simp [braidHomInv_apply, braidHom_e, braidImage_e_of_ne D q hij, adStringE_def]
+  simp [braidHomInv_apply, reverse_apply, braidHom_e, braidImage_e_of_ne D q hij, adStringE_def]
 
 /-- `σTᵢσ(Fⱼ)`, for `j ≠ i`, is `(-qᵢ)ⁿ` times the lowering string read backwards. -/
 private theorem braidHomInv_f_eq_unop {i j : ι} (hij : i ≠ j) :
     braidHomInv hgen i (f D q j) = (-q ^ D.symmetrizer i) ^ (-D.cartan i j).toNat •
       unop (qCommString (q ^ D.symmetrizer i) (D.cartan i j) (op (f D q i)) (op (f D q j))
         (-D.cartan i j).toNat) := by
-  simp [braidHomInv_apply, braidHom_f, braidImage_f_of_ne D q hij, adStringF_def]
+  simp [braidHomInv_apply, reverse_apply, braidHom_f, braidImage_f_of_ne D q hij, adStringF_def]
 
 private theorem braidHomInv_e_of_ne {i j : ι} (hij : i ≠ j) :
     braidHomInv hgen i (e D q j) =
@@ -173,10 +174,9 @@ private theorem braidHom_comp_braidHomInv (i : ι) :
 private theorem braidHomInv_comp_braidHom (i : ι) :
     (braidHomInv hgen i).comp (braidHom hgen i) = AlgHom.id K U := by
   refine AlgHom.ext fun x => ?_
-  have h := AlgHom.congr_fun (braidHom_comp_braidHomInv hgen i) (unop (reverseOpEquiv D q x))
-  simp only [AlgHom.comp_apply, braidHomInv_apply, reverseOpEquiv_unop_reverseOpEquiv, unop_op,
-    AlgHom.id_apply] at h ⊢
-  rw [h, reverseOpEquiv_unop_reverseOpEquiv, unop_op]
+  have h := AlgHom.congr_fun (braidHom_comp_braidHomInv hgen i) (reverse D q x)
+  simp only [AlgHom.comp_apply, braidHomInv_apply, reverse_reverse, AlgHom.id_apply] at h ⊢
+  rw [h, reverse_reverse]
 
 /-- **Lusztig's braid automorphism** `Tᵢ = T''ᵢ,₁` of `U` for generic `q`: the algebra automorphism
 with `Tᵢ(Eᵢ) = -FᵢKᵢ`, `Tᵢ(Fᵢ) = -Kᵢ⁻¹Eᵢ`, `Tᵢ(K_y) = K_(sᵢy)`, and for `j ≠ i` with
@@ -233,10 +233,9 @@ private theorem braidOperator_symm_eq (i : ι) (x : U) :
     (braidOperator hgen i).symm x = braidHomInv hgen i x :=
   rfl
 
-/-- `Tᵢ⁻¹ = σ ∘ Tᵢ ∘ σ`, where `σ` is the anti-involution of `reverseOpEquiv`. -/
+/-- `Tᵢ⁻¹ = σ ∘ Tᵢ ∘ σ`, where `σ = reverse D q` is the anti-involution fixing the `Eⱼ`, `Fⱼ`. -/
 theorem braidOperator_symm_apply (i : ι) (x : U) :
-    (braidOperator hgen i).symm x =
-      unop (reverseOpEquiv D q (braidOperator hgen i (unop (reverseOpEquiv D q x)))) := by
+    (braidOperator hgen i).symm x = reverse D q (braidOperator hgen i (reverse D q x)) := by
   rw [braidOperator_symm_eq, braidHomInv_apply, braidOperator_apply]
 
 @[simp] theorem braidOperator_symm_e_self (i : ι) :
@@ -284,13 +283,21 @@ theorem braidOperator_mem_gradedPiece (i : ι) {c : ι →₀ ℤ} {x : U}
   · simpa using braidImage_f_mem_gradedPiece (D := D) (q := q) i j
   · simpa using k_mem_gradedPiece (D := D) (q := q) _
 
+/-- A word in the braid automorphisms maps `U_β` into the weight space of the reflected degree. -/
+theorem list_prod_map_braidOperator_mem_gradedPiece (w : List ι) {c : ι →₀ ℤ} {x : U}
+    (hx : x ∈ gradedPiece D q c) :
+    (w.map (braidOperator hgen)).prod x ∈
+      gradedPiece D q ((w.map D.rootLatticeReflection).prod c) := by
+  induction w with
+  | nil => simpa using hx
+  | cons i w ih => exact braidOperator_mem_gradedPiece hgen i ih
+
 /-- `Tᵢ⁻¹` maps the weight space `U_β` into `U_(sᵢβ)`. -/
 theorem braidOperator_symm_mem_gradedPiece (i : ι) {c : ι →₀ ℤ} {x : U}
     (hx : x ∈ gradedPiece D q c) :
     (braidOperator hgen i).symm x ∈ gradedPiece D q (D.rootLatticeReflection i c) := by
   rw [braidOperator_symm_apply]
-  exact unop_reverseOpEquiv_mem_gradedPiece
-    (braidOperator_mem_gradedPiece hgen i (unop_reverseOpEquiv_mem_gradedPiece hx))
+  exact reverse_mem_gradedPiece (braidOperator_mem_gradedPiece hgen i (reverse_mem_gradedPiece hx))
 
 /-- `Tᵢ(U_β) = U_(sᵢβ)`. -/
 theorem map_braidOperator_gradedPiece (i : ι) (c : ι →₀ ℤ) :

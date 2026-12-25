@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Pretransitive
+public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Finite
@@ -32,7 +34,13 @@ preconnected graph whose degrees are at most `k`, a nonempty finite set missing 
 contains a vertex with fewer than `k` neighbours in it: the greedy step of colouring arguments.
 
 The *conjugate degree sequence* is `d*ᵢ = #{x | i ≤ d(x)}`, the conjugate partition of the degree
-sequence. Its sum over `i = 1, …, n` is twice the number of edges of a graph on `n` vertices.
+sequence. Its partial sums are `d*₁ + ⋯ + d*ₜ = ∑ₓ min(t, d(x))`, and its sum over
+`i = 1, …, n` is twice the number of edges of a graph on `n` vertices.
+
+For any vertex `v` of a finite graph, splitting the degree sum `∑ u, d(u) = 2m` along the
+closed neighbourhood of `v` yields the identity
+`∑ u ∈ G.neighborFinset v, d(u) + ∑ u ∈ (insert v (G.neighborFinset v))ᶜ, (d(u) - 1) = 2m - n + 1`
+over any commutative ring (`SimpleGraph.sum_neighborFinset_degree_add_sum_compl`).
 
 ## Main definitions
 
@@ -41,6 +49,9 @@ sequence. Its sum over `i = 1, …, n` is twice the number of edges of a graph o
 ## Main results
 
 * `SimpleGraph.sum_conjDegree`: the conjugate degrees sum to twice the number of edges.
+* `SimpleGraph.sum_conjDegree_eq_sum_min`: `d*₁ + ⋯ + d*ₜ = ∑ₓ min(t, d(x))`.
+* `SimpleGraph.conjDegree_eq_card`: `d*_q = #K` when exactly the vertices of `K` have degree at
+  least `q`.
 * `SimpleGraph.conjDegree_compl_add`: `d*ᵢ(Gᶜ) + d*ⱼ(G) = n` whenever `i + j = n`.
 * `SimpleGraph.conjDegree_induce_compl_singleton_of_isIsolated`: deleting an isolated vertex
   does not change the conjugate degrees `d*ᵢ` for `i ≥ 1`.
@@ -109,7 +120,7 @@ theorem exists_injective_adj_ne_of_lt_degree {V : Type*} {G : SimpleGraph V} {v 
     ∃ c : Fin k → V, Function.Injective c ∧ (∀ i, G.Adj v (c i)) ∧ ∀ i, c i ≠ x := by
   classical
   have hk : k ≤ ((G.neighborFinset v).erase x).card := by
-    have := Finset.pred_card_le_card_erase (s := G.neighborFinset v) (a := x)
+    have := Finset.card_sub_one_le_card_erase (s := G.neighborFinset v) (a := x)
     rw [card_neighborFinset_eq_degree] at this
     omega
   obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le
@@ -325,14 +336,34 @@ theorem conjDegree_antitone : Antitone G.conjDegree := fun _ _ hij ↦
 theorem conjDegree_le_card (i : ℕ) : G.conjDegree i ≤ Fintype.card V :=
   card_le_univ _
 
+/-- If the vertices of `K` have degree at least `q` and the other vertices degree less than `q`,
+then the conjugate degree `d*_q` is `#K`. -/
+theorem conjDegree_eq_card {K : Finset V} {q : ℕ} (hin : ∀ v ∈ K, q ≤ G.degree v)
+    (hout : ∀ v ∉ K, G.degree v < q) : G.conjDegree q = #K := by
+  rw [conjDegree_def]
+  congr 1
+  ext v
+  simp only [mem_filter, mem_univ, true_and]
+  exact ⟨fun hv ↦ by_contra fun hvK ↦ (hout v hvK).not_ge hv, hin v⟩
+
+/-- The sum `d*₁ + ⋯ + d*ₜ` of the first `t` conjugate degrees is `∑ₓ min(t, d(x))`. -/
+theorem sum_conjDegree_eq_sum_min (t : ℕ) :
+    ∑ i ∈ range t, G.conjDegree (i + 1) = ∑ x, min t (G.degree x) := by
+  simpa only [conjDegree_def, ← Nat.lt_iff_add_one_le] using
+    (sum_min_eq_sum_range_card_filter_lt univ (fun x ↦ G.degree x) t).symm
+
+/-- The sum of the first `t` conjugate degrees is twice the number of edges once `t` is at least
+`n - 1`, for a graph on `n` vertices: then `d*ᵢ = 0` for `i > t`. -/
+theorem sum_conjDegree_of_card_le_add_one {t : ℕ} (ht : Fintype.card V ≤ t + 1) :
+    ∑ i ∈ range t, G.conjDegree (i + 1) = 2 * #G.edgeFinset := by
+  rw [← G.sum_degrees_eq_twice_card_edges, sum_conjDegree_eq_sum_min]
+  exact sum_congr rfl fun x _ ↦ min_eq_right (by have := G.degree_lt_card_verts x; omega)
+
 /-- **The conjugate degrees sum to twice the number of edges**: `∑_{i = 1}^n d*ᵢ = 2m` for a
 graph with `n` vertices and `m` edges. -/
 theorem sum_conjDegree :
-    ∑ i ∈ range (Fintype.card V), G.conjDegree (i + 1) = 2 * #G.edgeFinset := by
-  rw [← G.sum_degrees_eq_twice_card_edges]
-  simpa only [conjDegree_def, ← Nat.lt_iff_add_one_le,
-    min_eq_right (G.degree_lt_card_verts _).le] using
-    (sum_min_eq_sum_range_card_filter_lt univ (fun x ↦ G.degree x) (Fintype.card V)).symm
+    ∑ i ∈ range (Fintype.card V), G.conjDegree (i + 1) = 2 * #G.edgeFinset :=
+  G.sum_conjDegree_of_card_le_add_one (Nat.le_succ _)
 
 variable [DecidableEq V] in
 /-- Deleting an isolated vertex `x` does not change the conjugate degrees `d*ᵢ` for `i ≥ 1`. -/
@@ -362,5 +393,25 @@ theorem conjDegree_compl_add {i j : ℕ} (h : i + j = Fintype.card V) :
   rw [conjDegree_def, conjDegree_def, hf, add_comm, card_filter_add_card_filter_not, card_univ]
 
 end ConjDegree
+
+
+open Finset in
+/-- The degrees of the neighbours of `v` add up to `2m - n + 1` minus the sum of `d(u) - 1`
+over the vertices `u` outside the closed neighbourhood of `v`. -/
+theorem sum_neighborFinset_degree_add_sum_compl {V R : Type*} [CommRing R] [Fintype V]
+    [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) :
+    ∑ u ∈ G.neighborFinset v, (G.degree u : R) +
+        ∑ u ∈ (insert v (G.neighborFinset v))ᶜ, ((G.degree u : R) - 1) =
+      2 * #G.edgeFinset - Fintype.card V + 1 := by
+  have hsum : ∑ u, (G.degree u : R) = 2 * #G.edgeFinset := by
+    simpa [Nat.cast_sum] using congrArg ((↑) : ℕ → R) G.sum_degrees_eq_twice_card_edges
+  have hcard : (#(insert v (G.neighborFinset v))ᶜ : R) = Fintype.card V - (G.degree v + 1) := by
+    rw [Finset.card_compl, Nat.cast_sub (Finset.card_le_univ _),
+      Finset.card_insert_of_notMem (G.notMem_neighborFinset_self v), card_neighborFinset_eq_degree,
+      Nat.cast_succ]
+  rw [← Finset.sum_add_sum_compl (insert v (G.neighborFinset v)),
+    Finset.sum_insert (G.notMem_neighborFinset_self v)] at hsum
+  rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_one, hcard, ← hsum]
+  ring
 
 end SimpleGraph

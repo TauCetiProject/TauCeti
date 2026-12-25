@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
+public import TauCeti.LinearAlgebra.RootSystem.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Rescale
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
+import TauCeti.Data.Nat.GCD
 import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
+import TauCeti.LinearAlgebra.RootSystem.Positive
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # The level-`ℓ` pairing of a root system
@@ -52,8 +56,13 @@ irreducible root system with lacing number `m ∈ {1, 2, 3}` and `d_β ∈ {1, m
 ## Main results
 
 * `RootPairing.pairing_levelPairing`: `⟨ℓⱼ αⱼ, αᵢ^∨/ℓᵢ⟩ = (ℓⱼ/ℓᵢ) ⟨αⱼ, αᵢ^∨⟩`.
-* `RootPairing.instLevelPairingIsCrystallographic`, `RootPairing.instLevelPairingIsReduced`: the
-  level-`ℓ` pairing is crystallographic and reduced.
+* `RootPairing.instLevelPairingIsCrystallographic`, `RootPairing.instLevelPairingIsReduced`,
+  `RootPairing.instLevelPairingIsIrreducible`: the level-`ℓ` pairing is crystallographic and
+  reduced, and irreducible when `P` is.
+* `RootPairing.corootSpan_levelPairing_of_coprime`, `RootPairing.corootSpan_levelPairing_of_dvd`
+  and `RootPairing.corootSpan_levelPairing_eq_map_of_dvd`: the lattice `M_ℓ` spanned by the
+  coroots `ℓ_β β` is `ℓ ℤΦ` when every `d_β` is prime to `ℓ`, and `ℓ ℤΦ^∨` through the form when
+  every `d_β` divides `ℓ` (Sawin, Lemma 1).
 
 ## References
 
@@ -63,7 +72,7 @@ irreducible root system with lacing number `m ∈ {1, 2, 3}` and `d_β ∈ {1, m
 
 public section
 
-open Function Module Submodule
+open Set Function Module Submodule
 
 namespace TauCeti
 
@@ -97,6 +106,12 @@ theorem rootLevel_mul_of_dvd {i : ι} (h : d i ∣ ℓ) : rootLevel d ℓ i * d 
   rw [← Nat.gcd_eq_right h]
   exact rootLevel_mul_gcd i
 
+/-- **The multiples of the level of a root**: `ℓ_β ∣ n` exactly when `ℓ ∣ d_β n`. -/
+theorem natCast_rootLevel_dvd_iff [NeZero ℓ] (i : ι) (n : ℤ) :
+    (rootLevel d ℓ i : ℤ) ∣ n ↔ (ℓ : ℤ) ∣ d i * n := by
+  simp only [← Int.natAbs_dvd_natAbs, Int.natAbs_mul, Int.natAbs_natCast, rootLevel_def]
+  exact (Nat.dvd_mul_left_iff_div_gcd_dvd (NeZero.ne ℓ)).symm
+
 end TauCeti
 
 namespace RootPairing
@@ -109,6 +124,21 @@ theorem IsSymmetrizer.rootLevel_reflectionPerm {ι R M N : Type*} [CommRing R] [
     [P.IsCrystallographic] {d : ι → ℕ} (hd : P.IsSymmetrizer d) (ℓ : ℕ) (i j : ι) :
     rootLevel d ℓ (P.reflectionPerm i j) = rootLevel d ℓ j := by
   rw [rootLevel_def, rootLevel_def, hd.apply_reflectionPerm]
+
+/-- **The level of a root is invariant under the Weyl group**: `ℓ_(w β) = ℓ_β`, when the levels are
+invariant under the reflections. They are for a symmetrizer `d`
+(`RootPairing.IsSymmetrizer.rootLevel_reflectionPerm`), for a constant `d`, and when every `d_β` is
+prime to `ℓ`. -/
+theorem rootLevel_weylGroupToPerm {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} {d : ι → ℕ} {ℓ : ℕ}
+    (hl : ∀ i j, rootLevel d ℓ (P.reflectionPerm i j) = rootLevel d ℓ j) (w : P.weylGroup)
+    (j : ι) : rootLevel d ℓ (P.weylGroupToPerm w j) = rootLevel d ℓ j := by
+  have key {g : Equiv.Perm ι} (hg : g ∈ P.weylGroupToPerm.range) :
+      rootLevel d ℓ (g j) = rootLevel d ℓ j := by
+    induction hg using range_weylGroupToPerm_induction with
+    | one => rfl
+    | mul_left i g _ ih => rw [Equiv.Perm.mul_apply, hl, ih]
+  exact key ⟨w, rfl⟩
 
 variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
   [AddCommGroup N] [Module K N] [Finite ι] (P : RootPairing ι K M N) [P.IsCrystallographic]
@@ -230,6 +260,10 @@ instance instLevelPairingIsCrystallographic : (P.levelPairing hd ℓ).IsCrystall
 instance instLevelPairingIsReduced : (P.levelPairing hd ℓ).IsReduced := by
   exact P.flip.instRescaleIsReduced _ _ _
 
+/-- **The level-`ℓ` pairing of an irreducible pairing is irreducible.** -/
+instance instLevelPairingIsIrreducible [P.IsIrreducible] : (P.levelPairing hd ℓ).IsIrreducible :=
+  P.flip.instRescaleIsIrreducible _ _ _
+
 /-- `⟨ℓⱼ αⱼ, αᵢ^∨/ℓᵢ⟩ gcd(ℓ, dⱼ) = gcd(ℓ, dᵢ) ⟨αⱼ, αᵢ^∨⟩`, as integers. -/
 theorem pairingIn_levelPairing_mul_gcd (i j : ι) :
     (P.levelPairing hd ℓ).pairingIn ℤ i j * ℓ.gcd (d j) = ℓ.gcd (d i) * P.pairingIn ℤ j i := by
@@ -257,6 +291,62 @@ theorem levelPairing_root_of_dvd {i : ι} (h : d i ∣ ℓ) :
   have h' : (rootLevel d ℓ i : K) * d i = ℓ := by exact_mod_cast rootLevel_mul_of_dvd h
   have hd0 : (d i : K) ≠ 0 := by exact_mod_cast (hd.pos i).ne'
   rw [levelPairing_root, ← h', div_mul_cancel_right₀ hd0]
+
+/-- The roots of the level-`ℓ` pairing as functionals on `M`: `x ↦ ⟨x, β^∨⟩/ℓ_β`. -/
+@[simp]
+theorem root'_levelPairing (i : ι) (x : M) :
+    (P.levelPairing hd ℓ).root' i x = (rootLevel d ℓ i : K)⁻¹ * P.coroot' i x := by
+  simp [root', coroot', levelPairing_toLinearMap, levelPairing_root]
+
+/-- The value of a root of the level-`ℓ` pairing is the value of the coroot divided by the level:
+`⟨x, β^∨⟩ / ℓ_β`. -/
+theorem root'_levelPairing_eq_div (i : ι) (x : M) :
+    (P.levelPairing hd ℓ).root' i x = P.coroot' i x / rootLevel d ℓ i := by
+  rw [root'_levelPairing, inv_mul_eq_div]
+
+/-- The lattice `M_ℓ` of the level-`ℓ` pairing is spanned by the `ℓ_β β`. -/
+theorem corootSpan_levelPairing_int :
+    (P.levelPairing hd ℓ).corootSpan ℤ =
+      span ℤ (range fun i ↦ (rootLevel d ℓ i : K) • P.root i) := by
+  rw [corootSpan]
+  congr 2
+  ext i
+  exact P.levelPairing_coroot hd ℓ i
+
+/-- When every `d_β` is prime to `ℓ`, the lattice `M_ℓ` is `ℓ ℤΦ`. -/
+theorem corootSpan_levelPairing_of_coprime (h : ∀ i, ℓ.Coprime (d i)) :
+    (P.levelPairing hd ℓ).corootSpan ℤ = span ℤ (range fun i ↦ (ℓ : K) • P.root i) := by
+  simp only [corootSpan_levelPairing_int, rootLevel_of_coprime (h _)]
+
+/-- When every `d_β` divides `ℓ`, the lattice `M_ℓ` is spanned by the `(ℓ/d_β) β`. -/
+theorem corootSpan_levelPairing_of_dvd (h : ∀ i, d i ∣ ℓ) :
+    (P.levelPairing hd ℓ).corootSpan ℤ =
+      span ℤ (range fun i ↦ ((ℓ : K) / d i) • P.root i) := by
+  rw [corootSpan_levelPairing_int]
+  congr! with i
+  have hdi : (d i : K) ≠ 0 := by exact_mod_cast (hd.pos i).ne'
+  rw [eq_div_iff hdi]
+  exact_mod_cast rootLevel_mul_of_dvd (h i)
+
+/-- When every `d_β` divides `ℓ`, the lattice `M_ℓ` is `ℓ ℤΦ^∨` through any linear map
+`φ : N → M` with `d_β φ(β^∨) = β`, such as the inverse of the map `β ↦ d_β β^∨` given by an
+invariant form. -/
+theorem corootSpan_levelPairing_eq_map_of_dvd (h : ∀ i, d i ∣ ℓ) {φ : N →ₗ[K] M}
+    (hφ : ∀ i, (d i : K) • φ (P.coroot i) = P.root i) :
+    (P.levelPairing hd ℓ).corootSpan ℤ =
+      (span ℤ (range fun i ↦ (ℓ : K) • P.coroot i)).map (φ.restrictScalars ℤ) := by
+  rw [corootSpan_levelPairing_of_dvd P hd ℓ h, map_span, ← range_comp]
+  congr! with i
+  have hdi : (d i : K) ≠ 0 := by exact_mod_cast (hd.pos i).ne'
+  simp only [comp_apply, LinearMap.coe_restrictScalars, map_smul]
+  rw [← hφ i, smul_smul, div_mul_cancel₀ _ hdi]
+
+/-- The roots of the level-`ℓ` pairing vanish on a weight exactly when the coroots of `P` do: the
+central kernel of the flip of `P_ℓ` is that of `P`. -/
+@[simp]
+theorem corootKer_flip_levelPairing : (P.levelPairing hd ℓ).flip.corootKer = P.corootKer := by
+  ext x
+  simp [mem_corootKer, rootLevel_cast_ne_zero (K := K) (ℓ := ℓ) (d := d)]
 
 namespace Base
 
@@ -290,6 +380,33 @@ noncomputable def levelPairing (b : P.Base) : (P.levelPairing hd ℓ).Base :=
 theorem levelPairing_support (b : P.Base) : (b.levelPairing hd ℓ).support = b.support :=
   Base.mkOfPairwiseLEZero_support ..
 
+/-- **A root is positive for the base of the level-`ℓ` pairing exactly when it is positive for
+`b`.** -/
+@[simp]
+theorem isPos_levelPairing_iff (b : P.Base) (i : ι) : (b.levelPairing hd ℓ).IsPos i ↔ b.IsPos i :=
+  b.isPos_iff_of_reflectionPerm_eq (b.levelPairing hd ℓ) (levelPairing_support hd ℓ b)
+    (fun i j ↦ by rw [levelPairing_reflectionPerm]) i
+
 end Base
+
+/-- A root of the level-`ℓ` pairing takes the integer value `n` at `x` exactly when `x` lies on the
+wall `⟨x, β^∨⟩ = n ℓ_β`. -/
+theorem root'_levelPairing_eq_intCast_iff {i : ι} {x : M} {n : ℤ} :
+    (P.levelPairing hd ℓ).root' i x = n ↔ P.coroot' i x = n * rootLevel d ℓ i := by
+  rw [root'_levelPairing_eq_div, div_eq_iff (rootLevel_cast_ne_zero i)]
+
+/-- If a coroot takes an integer value at `x`, then the corresponding root of the level-`ℓ` pairing
+is bounded below by an integer at `x`. This is trivial over an archimedean field. -/
+theorem exists_intCast_lt_root'_levelPairing {K M N : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+    {P : RootPairing ι K M N} [P.IsCrystallographic] [P.IsReduced] (hd : P.IsSymmetrizer d)
+    {i : ι} {x : M} (hx : ∃ n : ℤ, P.coroot' i x = n) :
+    ∃ n : ℤ, (n : K) < (P.levelPairing hd ℓ).root' i x := by
+  obtain ⟨m, hm⟩ := hx
+  have hl : (1 : K) ≤ rootLevel d ℓ i := by exact_mod_cast rootLevel_pos i
+  refine ⟨-(|m| + 1), ?_⟩
+  rw [root'_levelPairing_eq_div, hm, lt_div_iff₀ (by linarith)]
+  push_cast
+  nlinarith [abs_nonneg (m : K), neg_abs_le (m : K)]
 
 end RootPairing

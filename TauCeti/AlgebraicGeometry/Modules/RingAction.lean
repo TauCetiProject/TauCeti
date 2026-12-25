@@ -1,0 +1,145 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.TensorProduct.Basic
+public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+public import TauCeti.CategoryTheory.Preadditive.Endomorphism
+
+/-!
+# Sheaves of modules with an action of a ring
+
+Let `M` be a sheaf of modules on a scheme `S` with an action of a ring `R`, given as a ring
+homomorphism `act : R →+* End M`. For example, `R` may be the ring of integers of a number field, or
+the endomorphism ring of an abelian scheme acting on its Lie algebra.
+
+The endomorphisms `act r` are `𝒪_S`-linear, so they commute with multiplication by global functions,
+and the two actions combine to one of `Γ(S, ⊤) ⊗ R`. An idempotent of this ring then cuts out a
+direct summand of `M`. The action of `R` pulls back along every morphism of schemes.
+
+## Main definitions
+
+* `AlgebraicGeometry.Scheme.Modules.tensorToEnd act`: the action of `Γ(S, ⊤) ⊗[ℤ] R` on `M`.
+* `AlgebraicGeometry.Scheme.Modules.pullbackAction act f`: the action of `R` on `f^* M`.
+* `AlgebraicGeometry.Scheme.Modules.ActsThrough act χ f`: on the image of `f : N ⟶ M`, the ring `R`
+  acts through the ring homomorphism `χ : R →+* Γ(S, ⊤)`.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Modules.ActsThrough.comp_tensorToEnd`: where `R` acts through `χ`, the
+  ring `Γ(S, ⊤) ⊗[ℤ] R` acts through `s ⊗ r ↦ s χ(r)`.
+* `AlgebraicGeometry.Scheme.Modules.ActsThrough.pullback`: the condition is stable under pullback.
+-/
+
+public section
+
+open CategoryTheory
+open scoped TensorProduct
+
+universe u
+
+noncomputable section
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+variable {S T : Scheme.{u}} {M : S.Modules} {R : Type*}
+
+/-- The action of `Γ(S, ⊤) ⊗ R` on an `𝒪_S`-module carrying an action of `R`: a global function
+acts by multiplication, and `R` acts through `act`. -/
+def tensorToEnd [Ring R] (act : R →+* End M) : Γ(S, ⊤) ⊗[ℤ] R →+* End M :=
+  letI : Algebra ℤ (End M) := Ring.toIntAlgebra _
+  (Algebra.TensorProduct.lift (globalSectionsAction M).toIntAlgHom act.toIntAlgHom
+    fun s r ↦ End.ext <| by
+      simpa using (globalSectionsSmul_naturality (act r).asHom s).symm).toRingHom
+
+/-- The pure tensor `s ⊗ r` acts as `r` followed by multiplication by `s`. -/
+@[simp]
+theorem tensorToEnd_tmul_asHom [Ring R] (act : R →+* End M) (s : Γ(S, ⊤)) (r : R) :
+    (tensorToEnd act (s ⊗ₜ r)).asHom = (act r).asHom ≫ M.globalSectionsSmul s := by
+  let : Algebra ℤ (End M) := Ring.toIntAlgebra _
+  refine (congrArg End.asHom (Algebra.TensorProduct.lift_tmul _ _ _ s r)).trans ?_
+  simp
+
+/-- The action of `R` on the pullback of `M`, by the pullbacks of the endomorphisms `act r`. -/
+def pullbackAction [Semiring R] (act : R →+* End M) (f : T ⟶ S) :
+    R →+* End ((pullback f).obj M) :=
+  ((pullback f).mapEndRingHom M).comp act
+
+/-- An element `r` acts on the pullback of `M` by the pullback of its action on `M`. -/
+@[simp]
+theorem pullbackAction_asHom [Semiring R] (act : R →+* End M) (f : T ⟶ S) (r : R) :
+    (pullbackAction act f r).asHom = (pullback f).map (act r).asHom := by
+  simp [pullbackAction]
+
+/-! ### Actions through a ring homomorphism to the global functions -/
+
+section ActsThrough
+
+variable {N P : S.Modules}
+
+/-- The ring `R` acts through the ring homomorphism `χ : R →+* Γ(S, ⊤)` on the image of a morphism
+`f : N ⟶ M`: composing `f` with the action of `r` is multiplication by the global function
+`χ r`. -/
+def ActsThrough [Semiring R] (act : R →+* End M) (χ : R →+* Γ(S, ⊤)) (f : N ⟶ M) : Prop :=
+  ∀ r : R, f ≫ (act r).asHom = N.globalSectionsSmul (χ r) ≫ f
+
+theorem actsThrough_iff [Semiring R] {act : R →+* End M} {χ : R →+* Γ(S, ⊤)} {f : N ⟶ M} :
+    ActsThrough act χ f ↔ ∀ r : R, f ≫ (act r).asHom = N.globalSectionsSmul (χ r) ≫ f :=
+  Iff.rfl
+
+/-- Precomposition preserves the condition that `R` acts through `χ`. -/
+theorem ActsThrough.comp [Semiring R] {act : R →+* End M} {χ : R →+* Γ(S, ⊤)} {f : N ⟶ M}
+    (hf : ActsThrough act χ f) (g : P ⟶ N) : ActsThrough act χ (g ≫ f) := fun r ↦ by
+  rw [Category.assoc, hf r, ← globalSectionsSmul_naturality_assoc]
+
+/-- An equivariant morphism carries morphisms on which `R` acts through `χ` to such morphisms. -/
+theorem ActsThrough.comp_of_comm [Semiring R] {act : R →+* End M} {χ : R →+* Γ(S, ⊤)}
+    {f : P ⟶ M} (hf : ActsThrough act χ f) {φ : M ⟶ N} {actN : R →+* End N}
+    (hφ : ∀ r, (act r).asHom ≫ φ = φ ≫ (actN r).asHom) : ActsThrough actN χ (f ≫ φ) := fun r ↦ by
+  rw [Category.assoc, ← hφ, reassoc_of% (hf r)]
+
+/-- If `R` acts through `χ` on a morphism, it acts on the pullback of that morphism through `χ`
+followed by the map on global functions. -/
+theorem ActsThrough.pullback [Semiring R] {act : R →+* End M} {χ : R →+* Γ(S, ⊤)} {g : N ⟶ M}
+    (hg : ActsThrough act χ g) (f : T ⟶ S) :
+    ActsThrough (pullbackAction act f) (f.appTop.hom.comp χ) ((pullback f).map g) := fun r ↦ by
+  rw [pullbackAction_asHom, ← Functor.map_comp, hg r, Functor.map_comp,
+    pullback_map_globalSectionsSmul, RingHom.comp_apply]
+
+/-- If `R` acts through `χ` on `f : N ⟶ M`, then `t : Γ(S, ⊤) ⊗ R` acts on `f` as the scalar `e t`,
+where `e` is the ring homomorphism `s ⊗ r ↦ s χ(r)`. -/
+theorem ActsThrough.comp_tensorToEnd [Ring R] {act : R →+* End M} {χ : R →+* Γ(S, ⊤)} {f : N ⟶ M}
+    (hf : ActsThrough act χ f) {e : Γ(S, ⊤) ⊗[ℤ] R →+* Γ(S, ⊤)}
+    (he : ∀ s r, e (s ⊗ₜ r) = s * χ r) (t : Γ(S, ⊤) ⊗[ℤ] R) :
+    f ≫ (tensorToEnd act t).asHom = N.globalSectionsSmul (e t) ≫ f := by
+  induction t using TensorProduct.inductionOn with
+  | tmul s r =>
+    rw [tensorToEnd_tmul_asHom, he, globalSectionsSmul_mul, Category.assoc, reassoc_of% (hf r),
+      ← globalSectionsSmul_naturality]
+  | add s t hs ht =>
+    rw [map_add, map_add, End.add_asHom, Preadditive.comp_add, hs, ht, globalSectionsSmul_add,
+      Preadditive.add_comp]
+
+/-- On a section `m` on which `R` acts through `χ`, the action of `t : Γ(S, ⊤) ⊗ R` is
+multiplication by the scalar `e t`, where `e` is the ring homomorphism `s ⊗ r ↦ s χ(r)`. -/
+theorem tensorToEnd_app_apply_of_forall_app_eq_smul [Ring R] {act : R →+* End M}
+    {χ : R →+* Γ(S, ⊤)} {U : S.Opens} {m : Γ(M, U)}
+    (hm : ∀ r : R, (act r).asHom.app U m = S.presheaf.map U.leTop.op (χ r) • m)
+    {e : Γ(S, ⊤) ⊗[ℤ] R →+* Γ(S, ⊤)} (he : ∀ s r, e (s ⊗ₜ r) = s * χ r)
+    (t : Γ(S, ⊤) ⊗[ℤ] R) :
+    (tensorToEnd act t).asHom.app U m = S.presheaf.map U.leTop.op (e t) • m := by
+  induction t using TensorProduct.inductionOn with
+  | tmul s r =>
+    rw [tensorToEnd_tmul_asHom, he, Hom.comp_app, ConcreteCategory.comp_apply, hm,
+      globalSectionsSmul_app, map_mul, mul_smul]
+    exact M.smul_apply _ _
+  | add s t hs ht =>
+    rw [map_add, map_add, map_add, End.add_asHom, add_smul, ← hs, ← ht, Hom.add_app,
+      AddCommGrpCat.hom_add_apply]
+
+end ActsThrough
+
+end AlgebraicGeometry.Scheme.Modules

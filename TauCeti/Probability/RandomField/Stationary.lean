@@ -46,6 +46,8 @@ Let `Z : G → Ω → ℝ` be a real random field on an additive commutative gro
   common end point has mean `E (Z s - Z t) (Z s - Z u) = γ(s - t) + γ(s - u) - γ(u - t)`.
 * `TauCeti.IsSecondOrderStationary.isIntrinsicallyStationary`: a second-order stationary field
   over a finite measure is intrinsically stationary, with `γ(h) = C(0) - C(h)`.
+* `TauCeti.IsSecondOrderStationary.integral_sq_sub`: over a finite measure, the increments have
+  mean square `E (Z x - Z y)² = 2 (C(0) - C(x - y))`.
 * `TauCeti.IsSecondOrderStationary.stationaryCov_properties`: `C(0) ≥ 0`, `C(-h) = C(h)`,
   `|C(h)| ≤ C(0)`, and `C` is positive definite, over any measure
   (`TauCeti.IsSecondOrderStationary.posSemidef_covariance`).
@@ -351,6 +353,18 @@ theorem variance_sub [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) (s h
   simp only [sub_self, add_sub_cancel_left]
   ring
 
+/-- Over a finite measure, the covariance of two increments of a second-order stationary field
+with the same step `h` is a second difference of the stationary covariance:
+`cov(Z (s + h) - Z s, Z (t + h) - Z t) = 2 C(s - t) - C(s - t + h) - C(s - t - h)`. -/
+theorem covariance_sub_sub [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) (s t h : G) :
+    cov[fun ω ↦ Z (s + h) ω - Z s ω, fun ω ↦ Z (t + h) ω - Z t ω; P] =
+      2 * stationaryCov Z P (s - t) - stationaryCov Z P (s - t + h) -
+        stationaryCov Z P (s - t - h) := by
+  have hL := hZ.isSecondOrderField.memLp
+  simp only [covariance_fun_sub_fun_sub (hL _) (hL _) (hL _) (hL _), hZ.covariance_eq,
+    sub_add_eq_sub_sub, add_sub_right_comm s h t, add_sub_cancel_right]
+  ring
+
 /-- **Stationary implies intrinsic**: over a finite measure, a second-order stationary field is
 intrinsically stationary, with semivariogram `γ(h) = C(0) - C(h)`. Gaetan–Guyon, (1.5). -/
 theorem isIntrinsicallyStationary [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) :
@@ -365,6 +379,12 @@ theorem isIntrinsicallyStationary [IsFiniteMeasure P] (hZ : IsSecondOrderStation
     simp only [zero_add] at this
     rw [semivariogram_def, this]
     ring
+
+/-- Over a finite measure, the mean square of an increment of a second-order stationary field is
+`E (Z x - Z y)² = 2 (C(0) - C(x - y))`. -/
+theorem integral_sq_sub [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) (x y : G) :
+    ∫ ω, (Z x ω - Z y ω) ^ 2 ∂P = 2 * (stationaryCov Z P 0 - stationaryCov Z P (x - y)) := by
+  rw [hZ.isIntrinsicallyStationary.1.integral_sq_sub, hZ.isIntrinsicallyStationary.2]
 
 end IsSecondOrderStationary
 

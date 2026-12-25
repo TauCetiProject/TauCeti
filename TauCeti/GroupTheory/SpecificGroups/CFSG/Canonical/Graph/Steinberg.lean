@@ -195,7 +195,7 @@ theorem scSteinberg_weightTorus (s : Fin d.val.rank → Aˣ) :
   funext j
   simp only [datumSteinberg_weightMap, datumGraphAut_def, LinearMap.comp_smul,
     LinearMap.comp_id, DynkinType.diagramAut_inv_weightMap, torusPointMap_nsmul,
-    torusPointMap_funCongrLeft, MonoidHom.pow_apply, Pi.pow_apply, Equiv.Perm.inv_def]
+    torusPointMap_funCongrLeft, pow_apply, Pi.pow_apply, Equiv.Perm.inv_def]
 
 /-- The native twist-order power of the indexed Steinberg map is `q^r`-Frobenius.
 The Frobenius iteration index is the product of the field exponent and the twist order. -/

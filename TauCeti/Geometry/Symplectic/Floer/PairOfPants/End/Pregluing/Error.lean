@@ -81,6 +81,9 @@ from the linear gluing theorems at the end.
 * `exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart`, in
   the namespace `TauCeti.Floer`: the `t`-derivative of the pre-glued map in the metric is bounded
   uniformly in `R`.
+* `floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero_of_le`, in the namespace
+  `TauCeti.SymplecticForm`: far out on the moved end, a solution on `U` read in the end chart solves
+  the cylindrical Floer equation of the end data.
 
 The target is a symplectic vector space.
 
@@ -250,16 +253,6 @@ private noncomputable def movedEndError (ω : SymplecticForm V) (q : Puncture) (
     (Je : ℝ → V → V →L[ℝ] V) (He : ℝ → V → ℝ) (W : ℝ × ℝ → V) (ζ : ℝ × ℝ) : V :=
   ‖a‖⁻¹ • (a.re • scaledEndError ω q Je He W ζ +
     a.im • Je ζ.2 (W ζ) (scaledEndError ω q Je He W ζ))
-
-/-- The derivative of the moved chart `A ∘ φ'_q` along `(1, 0)` is `a` times that of `φ'_q`, read as
-complex numbers. -/
-private theorem fderiv_realChart_add_mul_comp_positiveEndChart_one_zero (q : Puncture) (c a : ℂ)
-    (ζ : ℝ × ℝ) :
-    fderiv ℝ (realChart (fun w ↦ c + a * w) ∘ positiveEndChart q) ζ (1, 0) =
-      Complex.equivRealProdCLM
-        (a * Complex.equivRealProdCLM.symm (fderiv ℝ (positiveEndChart q) ζ (1, 0))) := by
-  rw [fderiv_realChart_add_mul_comp_positiveEndChart, ContinuousLinearMap.comp_apply,
-    fderiv_realChart_apply ((hasDerivAt_const_mul a).const_add c)]
 
 /-- **The Floer operator at a point of a moved end, from its reading in the chart.** At a point
 `ζ` beyond the height `T₀` of the end `q` moved by `A(w) = c + a w`, where the structures are
@@ -446,11 +439,14 @@ private theorem floerOperator_preglueAffineEnd_ae_eq_inv_smul_indicator_of_bandC
   rw [hz] at key
   rw [key, hΦs]
 
-/-- **The domain solution read in the moved end.** Under the hypotheses of
-`floerOperator_preglueAffineEnd_eq_inv_smul_indicator_of_affine` on `u`, at a point `ζ` beyond the
-height `T₀` whose image `A(φ'_q ζ)` under the moved chart lies in `U`, the map `u ∘ A` read in the
-chart `φ'_q` solves the cylindrical Floer equation of `(J_q, H'_q)`. -/
-private theorem floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero_of_le
+/-- **The domain solution read in the moved end.** Let `A(w) = c + a w`, `a ≠ 0`, and let the
+datum `w ↦ K(A w) ∘ (a ·)` be `H_q(t) dt` beyond the height `T₀` on the end `q`, for a period-one
+Hamiltonian `H_q` of class `C²`, and the structures `J` read in the moved chart `A ∘ φ'_q` be a
+family `J_q(t)` there. If `u` is `C¹` on an open set `U` and solves the Floer equation of `K` there,
+then at a point `ζ` beyond the height `T₀` whose image `A(φ'_q ζ)` under the moved chart lies in
+`U`, the map `u ∘ A` read in the chart `φ'_q` solves the cylindrical Floer equation of
+`(J_q, H'_q)`. -/
+theorem floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero_of_le
     (ω : SymplecticForm V) {U : Set (ℝ × ℝ)} (hU : IsOpen U) {q : Puncture} {c a : ℂ}
     (ha : a ≠ 0) {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
     (hKH : ∀ w y, T₀ ≤ q.endSign * (q.endCoord w).re →

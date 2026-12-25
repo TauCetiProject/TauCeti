@@ -24,12 +24,16 @@ at zero.
 
 The squared radius has the corresponding chi-squared law, also in dimension zero, so the second
 moment of a standard Gaussian vector is the dimension; in lower Lebesgue integral form,
-`lintegral_ofReal_add_mul_norm_sq_stdGaussian` averages `C + K * ‖x‖ ^ 2` for `C, K ≥ 0`.
+`lintegral_ofReal_add_mul_norm_sq_stdGaussian` averages `C + K * ‖x‖ ^ 2` for `C, K ≥ 0`. The mean
+radius of a standard Gaussian vector is at most the square root of the dimension.
 
 The mean norm is the chi mean, which in dimension `k ≥ 1` lies strictly between
 `√(k - 1)` and `√k` (`TauCeti.Probability.integral_norm_stdGaussian_mem_Ioo`). In every
 dimension, including `0`, it is at least `√k - 1`
-(`TauCeti.Probability.sqrt_sub_one_le_integral_norm_stdGaussian`).
+(`TauCeti.Probability.sqrt_sub_one_le_integral_norm_stdGaussian`). The gap between `√k` and the
+mean norm does not increase with the dimension `k ≥ 1`, so for dimensions `1 ≤ dim F ≤ dim E` the
+mean norms differ by at least `√(dim E) - √(dim F)`
+(`TauCeti.Probability.sqrt_finrank_sub_sqrt_finrank_le_integral_norm_stdGaussian_sub`).
 
 For independent centered real Gaussians with common positive variance, the Euclidean norm has
 scale equal to the square root of that variance. Dimensions one, two, and three give the
@@ -134,6 +138,13 @@ theorem integral_norm_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerProdu
     ∫ x, ‖x‖ ∂stdGaussian E = ∫ x, x ∂chiMeasure (Module.finrank ℝ E) 1 := by
   rw [← stdGaussian_map_norm E, integral_map (by fun_prop) (by fun_prop)]
 
+/-- The mean radius of a standard Gaussian vector is at most the square root of the dimension. -/
+theorem integral_norm_stdGaussian_le (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    ∫ x, ‖x‖ ∂stdGaussian E ≤ √(Module.finrank ℝ E) := by
+  rw [integral_norm_stdGaussian]
+  simpa using integral_id_chiMeasure_le (k := Module.finrank ℝ E) zero_le_one
+
 /-- **Chi means.** The mean norm `a(k)` of a standard Gaussian vector in dimension `k ≥ 1` lies
 strictly between `√(k - 1)` and `√k`. -/
 theorem integral_norm_stdGaussian_mem_Ioo {E : Type*} [NormedAddCommGroup E]
@@ -153,6 +164,22 @@ theorem sqrt_sub_one_le_integral_norm_stdGaussian (E : Type*) [NormedAddCommGrou
     √(Module.finrank ℝ E : ℝ) - 1 ≤ ∫ x, ‖x‖ ∂stdGaussian E := by
   rw [integral_norm_stdGaussian]
   simpa using mul_sqrt_sub_le_integral_id_chiMeasure (k := Module.finrank ℝ E) zero_le_one
+
+/-- For dimensions `1 ≤ dim F ≤ dim E`, the mean norms of standard Gaussian vectors in `E` and `F`
+differ by at least `√(dim E) - √(dim F)`: the gap `√k - a(k)` between the square root of the
+dimension and the mean norm `a(k)` does not increase with `k ≥ 1`. -/
+theorem sqrt_finrank_sub_sqrt_finrank_le_integral_norm_stdGaussian_sub {E F : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    [MeasurableSpace F] [BorelSpace F] (hF : 1 ≤ Module.finrank ℝ F)
+    (hFE : Module.finrank ℝ F ≤ Module.finrank ℝ E) :
+    √(Module.finrank ℝ E : ℝ) - √(Module.finrank ℝ F : ℝ) ≤
+      ∫ x, ‖x‖ ∂stdGaussian E - ∫ y, ‖y‖ ∂stdGaussian F := by
+  have h := monotoneOn_integral_id_chiMeasure_sub_mul_sqrt 1 (a := Module.finrank ℝ F)
+    (b := Module.finrank ℝ E) hF (hF.trans hFE) hFE
+  simp only [one_mul] at h
+  rw [integral_norm_stdGaussian, integral_norm_stdGaussian]
+  linarith
 
 /-- The second moment of a standard Gaussian vector is the dimension, as a lower integral. -/
 @[simp]

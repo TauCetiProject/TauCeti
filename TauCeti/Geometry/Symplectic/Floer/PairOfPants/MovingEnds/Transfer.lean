@@ -47,6 +47,10 @@ supplies these transfers, at the output end and at every input end.
   `TauCeti.Floer.movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight_le`). These are the
   bounds under which the estimates at a moved end of a domain with a band chart apply to the
   output end.
+  Far out, writing `w = φ'_∞(ζ)`, the factor is `2π √(|w|² ρ(w))`, and
+  `|w|² ρ(w) = ∑ i |w|² / |w - c i|² + |w|² / (1 + |w|²)` tends to `|ι| + 1`, so the factor tends
+  to `2π √(|ι| + 1)`
+  (`TauCeti.Floer.tendsto_movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight`).
 * **The cutoffs.** At the output end the cutoff is the end cutoff `endCutoff ∞ T` of the pair of
   pants; at the input end `i` it is the end cutoff `endCutoff 0 T` read at `(w - c i) / a i`
   (`TauCeti.Floer.movingEndsInputCutoff`). Each vanishes below the height `T - 1` of its end. If
@@ -118,9 +122,9 @@ public section
 
 noncomputable section
 
-open Set Function MeasureTheory Real TauCeti.ThricePuncturedSphere
+open Set Function Filter MeasureTheory Real TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
-open scoped ENNReal
+open scoped ENNReal Topology
 open TauCeti.Complex (realChart realChart_apply)
 
 namespace TauCeti.Floer
@@ -219,6 +223,35 @@ theorem movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight_le (hc : ∀ i
   rw [hK]
   nlinarith [mul_le_mul_of_nonneg_left hρ (sq_nonneg (2 * π))]
 
+/-! ### The conformal factor far out on the output end -/
+
+/-- Along the output end, `|w|² ρ(w)` tends to `|ι| + 1` for `w = φ'_∞(ζ)` and the cylindrical
+weight `ρ` of a sphere with moving input ends. -/
+private theorem tendsto_norm_sq_mul_movingEndsWeight_positiveEndChart (c : ι → ℂ) :
+    Tendsto (fun ζ ↦ ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)‖ ^ 2 *
+      movingEndsWeight c (positiveEndChart inf ζ)) (comap Prod.fst atTop)
+        (𝓝 (Fintype.card ι + 1)) := by
+  have hw : Tendsto (fun ζ ↦ Complex.equivRealProdCLM.symm (positiveEndChart inf ζ))
+      (comap Prod.fst atTop) (Bornology.cobounded ℂ) :=
+    tendsto_norm_atTop_iff_cobounded.1 tendsto_norm_equivRealProdCLM_symm_positiveEndChart_inf
+  simpa only [Function.comp_def, ContinuousLinearEquiv.apply_symm_apply] using
+    (tendsto_norm_sq_mul_movingEndsWeight_cobounded c).comp hw
+
+/-- **The conformal factor of a sphere with moving input ends at its output end.** Read along the
+output end chart `φ'_∞`, the conformal factor `r √ρ` of the cylindrical metric of a sphere with
+moving input ends tends to `2π √(|ι| + 1)` as the height `s → ∞`: it is `2π √(|w|² ρ(w))` at
+`w = φ'_∞(ζ)`, and `|w|² ρ(w) = ∑ i |w|² / |w - c i|² + |w|² / (1 + |w|²)` tends to `|ι| + 1`. -/
+theorem tendsto_movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight (c : ι → ℂ) :
+    Tendsto (fun ζ ↦ (movingEndsOutputBandChart c).scale ζ *
+      √(movingEndsWeight c ((movingEndsOutputBandChart c).chart ζ))) (comap Prod.fst atTop)
+        (𝓝 (2 * π * √(Fintype.card ι + 1))) := by
+  refine (((tendsto_norm_sq_mul_movingEndsWeight_positiveEndChart c).sqrt).const_mul
+    (2 * π)).congr fun ζ ↦ ?_
+  rw [movingEndsOutputBandChart_scale, movingEndsOutputBandChart_chart,
+    positiveEndChartScale_apply, endCenter_inf, sub_zero, Real.sqrt_mul (sq_nonneg _),
+    Real.sqrt_sq (norm_nonneg _)]
+  ring
+
 /-! ### The end cutoffs of the output end -/
 
 omit [Fintype ι] in
@@ -290,6 +323,14 @@ section Transfer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
+/-- The jet coefficient of the transfer along the output end of a sphere with moving input ends is
+that along the output end of the pair of pants: it does not depend on the domain. -/
+@[simp]
+theorem transferCoeff_movingEndsOutputBandChart (c : ι → ℂ) (ρ β : ℝ × ℝ → ℝ) :
+    (movingEndsOutputBandChart c).transferCoeff (V := V) ρ β =
+      (positiveEndBandChart inf).transferCoeff ρ β := by
+  rw [movingEndsOutputBandChart, ConformalBandChart.transferCoeff_ofAeMem]
+
 /-- **The jet coefficients of the transfers along the output end are bounded uniformly in the
 height.** If every center satisfies `|c i| ≤ 2 exp (2π)`, the jet coefficients of the transfers
 along the output end of the sphere with moving input ends, for its cylindrical weight, with the end
@@ -302,7 +343,7 @@ theorem exists_forall_norm_transferCoeff_movingEndsOutputBandChart_endCutoff_le
   obtain ⟨B, hB0, hB⟩ := exists_endCutoff_bound inf
   set B' := max B √(4 * Fintype.card ι + 1)
   refine ⟨2 * π * B' + 2 * π * B' + 2 * B', by positivity, fun T hT ζ ↦ ?_⟩
-  rw [movingEndsOutputBandChart, ConformalBandChart.transferCoeff_ofAeMem]
+  rw [transferCoeff_movingEndsOutputBandChart]
   refine norm_transferCoeff_positiveEndBandChart_le_of_bound inf (fun z hz ↦ ?_) ζ
   obtain ⟨h₁, -, h₃⟩ := hB T (by linarith) z hz
   refine ⟨h₁.trans (le_max_left _ _), ?_, h₃.trans (le_max_left _ _)⟩
@@ -475,11 +516,8 @@ theorem movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight_le (ha : ∀ j,
         √(movingEndsWeight c ((movingEndsInputBandChart c a i (ha i)).chart ζ)) ≤
       2 * π * √((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4) := by
   refine (movingEndsInputBandChart c a i (ha i)).scale_mul_sqrt_le_of_mul_sq_le (by positivity) ?_
-  have hzc : Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) ≠ c i :=
-    (ne_movingEndsInputBandChart_center_iff (ha i)).1 (by
-      rw [← movingEndsInputBandChart_chart (ha i)]
-      exact (movingEndsInputBandChart c a i (ha i)).chart_ne_center ζ)
-  have h := movingEndsWeight_mul_norm_sub_sq_le ha hsep hzc
+  have h := movingEndsWeight_mul_norm_sub_sq_le ha hsep (i := i)
+    (z := movingEndChart c a (some i) ζ)
     (norm_equivRealProdCLM_symm_movingEndChart_some_sub_le hζ)
   have hK : (2 * π * √((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4)) ^ 2 =
       (2 * π) ^ 2 * ((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4) := by
@@ -607,7 +645,7 @@ theorem norm_sub_mul_sqrt_movingEndsWeight_mul_movingEndsInputCutoff_le (ha : �
       √((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4) :=
   -- On the support of the cutoff, `ρ |z - c i|² ≤ K`.
   norm_sub_mul_sqrt_mul_le (abs_movingEndsInputCutoff_le_one c a i T)
-    (fun _ hy hyc ↦ movingEndsWeight_mul_norm_sub_sq_le ha hsep hyc
+    (fun _ hy hyc ↦ movingEndsWeight_mul_norm_sub_sq_le ha hsep
       (norm_sub_lt_of_mem_tsupport_movingEndsInputCutoff (ha i) hT (subset_tsupport _ hy) hyc).le)
     z
 

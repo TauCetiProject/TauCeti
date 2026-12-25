@@ -18,11 +18,16 @@ The sine of `x * π / l` is positive for real `0 < x < l` (in particular `sin (�
 real `x > 2`; for `x > 6` it exceeds `cos (π / 6) = √3 / 2`
 (`TauCeti.sqrt_three_div_two_lt_cos_pi_div`).
 The sine of `π * x` is nonzero for nonzero `x ∈ (-1, 1)`, a criterion used to detect nonflat
-Schwarz–Christoffel turns. The sine exceeds `1/2` on `(π/6, 5π/6)`, and the cosine is at least
+Schwarz–Christoffel turns, and for every `x` that is not an integer
+(`TauCeti.sin_pi_mul_ne_zero_of_forall_ne_intCast`).
+The sine exceeds `1/2` on `(π/6, 5π/6)`, and the cosine is at least
 `1/2` on `[-π/3, π/3]` (`TauCeti.two_inv_le_cos_of_abs_le`). The sine is nonpositive
 on `[π, 2π]` and negative on `(π, 2π)`. For real `a < 1` the quantity `1 - a sin² θ` is
 positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` for `|θ| ≤ φ`, and
-`1 - k² ≤ 1 - k² sin² θ ≤ 1` for every real `k`. Jordan's inequality gives `θ ≤ π / 2 * sin θ` on
+`1 - k² ≤ 1 - k² sin² θ ≤ 1` for every real `k`. Where `sin a ≠ 0`, `|cos a| < 1`
+(`TauCeti.abs_cos_lt_one_of_sin_ne_zero`). Where `cos a < 1`, `cos a < cosh x` for every real
+`x` (`TauCeti.cos_lt_cosh_of_cos_lt_one`), in particular where `sin a ≠ 0`
+(`TauCeti.cos_lt_cosh_of_sin_ne_zero`). Jordan's inequality gives `θ ≤ π / 2 * sin θ` on
 `[0, π / 2]`, and `sin (π t) ^ 2 ≤ 4 t (1 - t)` on `[0, 1]`
 (`TauCeti.sin_pi_mul_sq_le_four_mul_mul_one_sub`). Mathlib's form `1 - (2 / π) |y| ≤ cos y` of
 Jordan's inequality (`Real.one_sub_mul_le_cos`) gives `L / 2 ≤ ∑ k < L, cos (k x)` for
@@ -31,6 +36,8 @@ angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`)
 `(-π / 2, π / 2)` the square of the sine is less than `1`, so `sin (x / 2) ^ 2 < 1` for `|x| < π`.
 Every open interval of length greater than `π` contains a zero of cosine
 (`TauCeti.exists_cos_eq_zero_of_pi_lt_sub`).
+A combination `a cos t + b sin t` is bounded by `|a| + |b|`
+(`Real.abs_mul_cos_add_mul_sin_le`).
 If `cos (2πr) < cos (2πx)` with `r ≥ 0`, then `x` lies within `r` of an integer
 (`TauCeti.exists_abs_sub_int_lt_of_cos_lt`). For `1 ≤ x ≤ N - 1`, in particular for the discrete
 frequencies `x = 1, …, N - 1`, the sine of `π x / (2N)` lies between `sin (π / (2N))` and
@@ -48,7 +55,9 @@ A circle of positive perimeter `2πR` has positive radius `R`
 For `|x| ≤ 1` the Taylor polynomials of degree `6` of the cosine and of degree `7` of the sine
 approximate them within `|x| ^ 8 / 35840` and `|x| ^ 9 / 326592` (`TauCeti.cos_bound_six`,
 `TauCeti.sin_bound_seven`); these refine Mathlib's `Real.cos_bound` and `Real.sin_bound` enough to
-locate the roots of trigonometric equations to three decimal places.
+locate the roots of trigonometric equations to three decimal places. On the same interval `|u| ≤ 1`,
+the singular parts of `1 / sin u` and `1 / u` cancel with error at most `|u| / 5`
+(`TauCeti.abs_one_div_sin_sub_one_div_le`).
 
 For complex arguments, `(Complex.sin z).re = Real.sin z.re * Real.cosh z.im` (`Complex.sin_re`),
 which yields the vertical-line lower bound `|Real.sin z.re| * Real.cosh z.im ≤ ‖Complex.sin z‖`
@@ -57,7 +66,8 @@ which yields the vertical-line lower bound `|Real.sin z.re| * Real.cosh z.im ≤
 This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.sin z.re|`
 (`Complex.norm_cot_le_two_div_abs_sin_re`). For `n : ℕ`, `‖sin (n z)‖ ≤ e^{n |Im z|}`
 (`Complex.norm_sin_natCast_mul_le`). The squared norm of the complex cosine is
-`Real.cos z.re ^ 2 + Real.sinh z.im ^ 2` (`Complex.sq_norm_cos`), so
+`Real.cos z.re ^ 2 + Real.sinh z.im ^ 2` (`Complex.sq_norm_cos`) and that of the complex sine is
+`Real.sin z.re ^ 2 + Real.sinh z.im ^ 2` (`Complex.sq_norm_sin`), so
 `|Real.sinh z.im| ≤ ‖Complex.cos z‖` (`Complex.abs_sinh_im_le_norm_cos`) and
 `|Real.sinh z.im| ≤ ‖Complex.sin z‖` (`Complex.abs_sinh_im_le_norm_sin`), and
 `‖Complex.cos z‖ ^ 2 + ‖Complex.sin z‖ ^ 2 = Real.cosh (2 * z.im)`
@@ -126,6 +136,13 @@ theorem abs_neg_sin_mul_add_cos_mul_le (t x y : ℝ) :
       · exact abs_cos_le_one t
     _ = |x| + |y| := by ring
 
+/-- A combination `a cos t + b sin t` is bounded by `|a| + |b|`. This is the rotated form of
+`TauCeti.abs_neg_sin_mul_add_cos_mul_le`. -/
+theorem _root_.Real.abs_mul_cos_add_mul_sin_le (a b t : ℝ) : |a * cos t + b * sin t| ≤ |a| + |b| :=
+  calc |a * cos t + b * sin t| = |-sin t * -b + cos t * a| := by congr 1; ring
+    _ ≤ |-b| + |a| := abs_neg_sin_mul_add_cos_mul_le t (-b) a
+    _ = |a| + |b| := by rw [abs_neg, add_comm]
+
 /-- The Taylor polynomial of degree `6` approximates the cosine within `|x| ^ 8 / 35840` for
 `|x| ≤ 1`. -/
 theorem cos_bound_six {x : ℝ} (hx : |x| ≤ 1) :
@@ -157,6 +174,25 @@ theorem sin_bound_seven {x : ℝ} (hx : |x| ≤ 1) :
   simp only [Complex.norm_mul, Complex.norm_real, Complex.norm_I, mul_one, Real.norm_eq_abs]
   norm_num [Nat.factorial]
   ring
+
+/-- For `|u| ≤ 1`, the singular parts of `1 / sin u` and `1 / u` cancel with error at most
+`|u| / 5`: `|1 / sin u - 1 / u| ≤ |u| / 5`. -/
+theorem abs_one_div_sin_sub_one_div_le {u : ℝ} (hu : |u| ≤ 1) :
+    |1 / sin u - 1 / u| ≤ |u| / 5 := by
+  -- the left side is even in `u`, so it suffices to treat `v = |u|`
+  have heven : |1 / sin u - 1 / u| = |1 / sin (|u|) - 1 / (|u|)| := by
+    rcases abs_choice u with h | h <;> rw [h]
+    rw [sin_neg, one_div_neg_eq_neg_one_div, one_div_neg_eq_neg_one_div, neg_sub_neg, abs_sub_comm]
+  rw [heven]
+  rcases (abs_nonneg u).eq_or_lt with h0 | hv0
+  · simp [← h0]
+  set v := |u|
+  have hgt : v - v ^ 3 / 6 < sin v := sin_gt_sub_cube hv0
+  have hv3 : v ^ 3 ≤ v := by nlinarith [sq_nonneg v]
+  have hsin0 : 0 < sin v := by linarith
+  rw [abs_of_pos (sub_pos.mpr ((one_div_lt_one_div hv0 hsin0).mpr (sin_lt hv0))),
+    div_sub_div _ _ hsin0.ne' hv0.ne', div_le_iff₀ (mul_pos hsin0 hv0)]
+  nlinarith [sq_nonneg v]
 
 /-- The point `(a + b) / 2 + (b - a) / 2 · sin θ` of the substitution lies in `[a, b]`. -/
 theorem mem_Icc_add_mul_sin {a b : ℝ} (hab : a ≤ b) (θ : ℝ) :
@@ -263,9 +299,28 @@ theorem sin_pi_mul_ne_zero_of_mem_Ioo_of_ne_zero {x : ℝ}
   rw [Ne, sin_eq_zero_iff_of_lt_of_lt (by nlinarith [hx.1, pi_pos]) (by nlinarith [hx.2, pi_pos])]
   exact mul_ne_zero pi_ne_zero hx0
 
+/-- If `x` is not an integer, then `sin (π * x)` is nonzero. -/
+theorem sin_pi_mul_ne_zero_of_forall_ne_intCast {x : ℝ} (hx : ∀ m : ℤ, x ≠ m) :
+    sin (π * x) ≠ 0 :=
+  sin_ne_zero_iff.2 fun m hm ↦ hx m (mul_left_cancel₀ pi_ne_zero (hm.symm.trans (mul_comm _ _)))
+
 /-- For `0 < x < 1`, the sine of `π * x` is positive. -/
 theorem sin_pi_mul_pos_of_pos_of_lt_one {x : ℝ} (h₀ : 0 < x) (h₁ : x < 1) : 0 < sin (π * x) :=
   sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith [pi_pos])
+
+/-- Where `sin a` does not vanish, `|cos a| < 1`. -/
+theorem abs_cos_lt_one_of_sin_ne_zero {a : ℝ} (ha : sin a ≠ 0) : |cos a| < 1 :=
+  (abs_cos_le_one a).lt_of_ne fun h ↦ ha <| sin_eq_zero_iff_cos_eq.2 <| by
+    rcases abs_eq (zero_le_one' ℝ) |>.1 h with h | h
+    exacts [.inl h, .inr h]
+
+/-- Where `cos a < 1`, `cos a < 1 ≤ cosh x`, so `cos a < cosh x` for every real `x`. -/
+theorem cos_lt_cosh_of_cos_lt_one {a : ℝ} (ha : cos a < 1) (x : ℝ) : cos a < cosh x :=
+  ha.trans_le (one_le_cosh x)
+
+/-- Where `sin a` does not vanish, `cos a < 1`, so `cos a < cosh x` for every real `x`. -/
+theorem cos_lt_cosh_of_sin_ne_zero {a : ℝ} (ha : sin a ≠ 0) (x : ℝ) : cos a < cosh x :=
+  cos_lt_cosh_of_cos_lt_one ((le_abs_self _).trans_lt (abs_cos_lt_one_of_sin_ne_zero ha)) x
 
 /-- For `0 < x < l`, the sine of `x * π / l` is positive. -/
 theorem sin_mul_pi_div_pos {x l : ℝ} (h0 : 0 < x) (hx : x < l) : 0 < sin (x * π / l) := by
@@ -462,14 +517,17 @@ theorem sq_norm_cos (z : ℂ) : ‖cos z‖ ^ 2 = Real.cos z.re ^ 2 + Real.sinh 
     ← ofReal_sinh, ofReal_re, ofReal_im, I_re, I_im]
   nlinarith [Real.cosh_sq z.im, Real.sin_sq_add_cos_sq z.re]
 
+/-- The squared norm of the complex sine is `Real.sin z.re ^ 2 + Real.sinh z.im ^ 2`. -/
+theorem sq_norm_sin (z : ℂ) : ‖sin z‖ ^ 2 = Real.sin z.re ^ 2 + Real.sinh z.im ^ 2 := by
+  have h := sq_norm_cos (π / 2 - z)
+  rw [cos_pi_div_two_sub] at h
+  simpa [Real.cos_pi_div_two_sub] using h
+
 /-- The squared norms of the complex cosine and sine add up to `Real.cosh (2 * z.im)`. -/
 theorem sq_norm_cos_add_sq_norm_sin (z : ℂ) :
     ‖cos z‖ ^ 2 + ‖sin z‖ ^ 2 = Real.cosh (2 * z.im) := by
-  rw [sq_norm_cos, Complex.sq_norm, sin_eq, normSq_apply, Real.cosh_two_mul]
-  simp only [add_re, mul_re, add_im, mul_im, ← ofReal_cos, ← ofReal_cosh, ← ofReal_sin,
-    ← ofReal_sinh, ofReal_re, ofReal_im, I_re, I_im]
-  linear_combination (1 + Real.sinh z.im ^ 2) * Real.sin_sq_add_cos_sq z.re +
-    (Real.sin z.re ^ 2 - 1) * Real.cosh_sq z.im
+  rw [sq_norm_cos, sq_norm_sin, Real.cosh_two_mul]
+  linear_combination Real.sin_sq_add_cos_sq z.re - Real.cosh_sq z.im
 
 /-- The norm of the complex cosine is at least `|Real.sinh z.im|`. -/
 theorem abs_sinh_im_le_norm_cos (z : ℂ) : |Real.sinh z.im| ≤ ‖cos z‖ := by

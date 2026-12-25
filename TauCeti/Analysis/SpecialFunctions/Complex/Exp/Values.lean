@@ -11,7 +11,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 # Values and powers of the complex exponential at rational multiples of `π i`
 
 The values of the complex exponential at `±π i / 6`, `±π i / 3` and `±2 π i / 3` in Cartesian
-form, through `√3`, and the fact that `ω = exp (2 π i / 3)` and `ω⁻¹` are cube roots of unity.
+form, through `√3`, and at `±π i / 4`, through `√2`; and the fact that `ω = exp (2 π i / 3)` and
+`ω⁻¹` are cube roots of unity.
 The normalized values `exp (±π i / 4) / √2` are `(1 ± i)/2`, and the complex cosine and sine
 at `π / 4` are `√2 / 2`.
 The squares and fourth powers of `exp (±π i / 4)` give the coefficients in rotations between
@@ -20,6 +21,8 @@ Weber's equation and its oscillatory form.
 ## Main results
 
 * `Complex.cos_pi_div_four`, `Complex.sin_pi_div_four`: `cos (π / 4) = sin (π / 4) = √2 / 2`;
+* `Complex.exp_pi_mul_I_div_four`, `Complex.exp_neg_pi_mul_I_div_four`:
+  `exp (±π i / 4) = √2/2 ± (√2/2) i`;
 * `Complex.exp_pi_mul_I_div_four_sq`, `Complex.exp_neg_pi_mul_I_div_four_sq`:
   `exp (±π i / 4) ^ 2 = ±i`;
 * `Complex.exp_pi_mul_I_div_four_pow_four`, `Complex.exp_neg_pi_mul_I_div_four_pow_four`:
@@ -30,6 +33,7 @@ Weber's equation and its oscillatory form.
   `exp (±π i / 3) = 1/2 ± (√3/2) i`;
 * `Complex.exp_pi_mul_I_div_six`, `Complex.exp_neg_pi_mul_I_div_six`:
   `exp (±π i / 6) = √3/2 ± i/2`;
+* `Complex.exp_pi_mul_I_div_six_pow_four`: `exp (π i / 6) ^ 4 = exp (2 π i / 3)`;
 * `Complex.exp_pi_mul_I_div_six_eq_I_mul_exp_neg_pi_mul_I_div_three`:
   `exp (π i / 6) = i exp (-π i / 3)`;
 * `Complex.neg_exp_two_pi_mul_I_div_three`, `Complex.neg_exp_neg_two_pi_mul_I_div_three`:
@@ -67,15 +71,23 @@ theorem cos_pi_div_four : Complex.cos (π / 4) = √2 / 2 := by
 theorem sin_pi_div_four : Complex.sin (π / 4) = √2 / 2 := by
   exact_mod_cast Real.sin_pi_div_four
 
+/-- `e^{πi/4} = √2/2 + (√2/2) i`. -/
+theorem exp_pi_mul_I_div_four : cexp (π * I / 4) = √2 / 2 + √2 / 2 * I := by
+  have h := exp_ofReal_mul_I (π / 4)
+  rw [Real.cos_pi_div_four, Real.sin_pi_div_four] at h
+  convert h using 2 <;> push_cast <;> ring
+
+/-- `e^{−πi/4} = √2/2 − (√2/2) i`. -/
+theorem exp_neg_pi_mul_I_div_four : cexp (-(π * I / 4)) = √2 / 2 - √2 / 2 * I := by
+  have h := exp_ofReal_mul_I (-(π / 4))
+  rw [Real.cos_neg, Real.sin_neg, Real.cos_pi_div_four, Real.sin_pi_div_four] at h
+  convert h using 2 <;> push_cast <;> ring
+
 /-- The normalized positive quarter-phase in Cartesian form: `e^{πi/4}/√2 = (1 + i)/2`. -/
 theorem exp_pi_mul_I_div_four_div_sqrt_two :
     cexp (π * I / 4) / (Real.sqrt 2 : ℂ) = (1 + I) / 2 := by
-  have h := exp_ofReal_mul_I (π / 4)
-  rw [Real.cos_pi_div_four, Real.sin_pi_div_four] at h
   have h2 : (Real.sqrt 2 : ℂ) ≠ 0 := ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr two_pos)
-  have harg : (π : ℂ) * I / 4 = ((π / 4 : ℝ) : ℂ) * I := by push_cast; ring
-  rw [harg, h]
-  push_cast
+  rw [exp_pi_mul_I_div_four]
   field_simp
 
 /-- The normalized negative quarter-phase in Cartesian form: `e^{−πi/4}/√2 = (1 - i)/2`. -/
@@ -141,6 +153,13 @@ theorem exp_neg_pi_mul_I_div_six : cexp (-(π * I / 6)) = √3 / 2 - 1 / 2 * I :
   have h := exp_ofReal_mul_I (-(π / 6))
   rw [Real.cos_neg, Real.sin_neg, Real.cos_pi_div_six, Real.sin_pi_div_six] at h
   convert h using 2 <;> push_cast <;> ring
+
+/-- `(e^{πi/6})⁴ = e^{2πi/3}`. -/
+theorem exp_pi_mul_I_div_six_pow_four : cexp (π * I / 6) ^ 4 = cexp (2 * π * I / 3) := by
+  rw [← exp_natCast_mul]
+  congr 1
+  push_cast
+  ring
 
 /-- `e^{πi/6} = i e^{−πi/3}`. -/
 theorem exp_pi_mul_I_div_six_eq_I_mul_exp_neg_pi_mul_I_div_three :

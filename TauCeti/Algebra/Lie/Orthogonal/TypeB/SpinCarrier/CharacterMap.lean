@@ -38,6 +38,6 @@ theorem isCharacterMap_frobenius (n p k : ℕ) (A : Type v) [CommRing A] [ExpCha
   apply isCharacterMap_iff.mpr
   intro s
   rw [frobenius_weightTorusPoints, torusPointMap_nsmul, torusPointMap_one,
-    MonoidHom.pow_apply, MonoidHom.id_apply]
+    pow_apply, MonoidHom.id_apply]
 
 end TauCeti.TypeBSpinCarrier

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+public import Mathlib.AlgebraicGeometry.Morphisms.SurjectiveOnStalks
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
@@ -32,6 +33,9 @@ factorization is surjective on points.
   image of `f` by `g` has the same kernel as `f ≫ g`.
 * `AlgebraicGeometry.Scheme.Hom.isIntegral_of_isSchemeTheoreticallyDominant`: the target of a
   scheme-theoretically dominant morphism from an integral scheme is integral.
+* `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_toImage`: a morphism surjective on stalks, for
+  instance a preimmersion, from an integral scheme induces isomorphisms of local rings onto its
+  scheme-theoretic image.
 
 ## References
 
@@ -44,7 +48,7 @@ open CategoryTheory Opposite
 
 namespace TauCeti
 
-open AlgebraicGeometry
+open _root_.AlgebraicGeometry
 
 universe u
 
@@ -137,6 +141,16 @@ instance isDominant_toImage_of_isReduced [IsReduced X] : IsDominant f.toImage wh
       ← Set.univ_subset_iff, ← Set.image_subset_iff, Set.image_univ,
       f.range_imageι_of_isReduced, ← Set.range_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base,
       f.toImage_imageι]
+
+/-- A morphism surjective on stalks (for instance a preimmersion) from an integral scheme induces
+isomorphisms of local rings onto its scheme-theoretic image. -/
+instance isIso_stalkMap_toImage [SurjectiveOnStalks f] [IsIntegral X] (x : X) :
+    IsIso (f.toImage.stalkMap x) := by
+  have : SurjectiveOnStalks (f.toImage ≫ f.imageι) := by
+    rw [toImage_imageι]
+    infer_instance
+  have : SurjectiveOnStalks f.toImage := .of_comp _ f.imageι
+  exact f.toImage.isIso_stalkMap_of_isDominant x
 
 variable [QuasiCompact f]
 

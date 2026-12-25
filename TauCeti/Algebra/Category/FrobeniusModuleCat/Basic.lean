@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.LinearAlgebra.Span.Range
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
@@ -222,12 +224,8 @@ theorem induction_on_smul_frobenius {motive : M.carrier → Prop} (m : M.carrier
     exact (congrArg motive (map_add M.linearization.hom.hom x y)).mpr (add _ _ hx hy)
 
 /-- The Frobenius of a linearized Frobenius module vanishes only on the zero module. -/
-theorem frobenius_eq_zero_iff : M.frobenius = 0 ↔ Subsingleton M.carrier := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ LinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
-  have hbot : Submodule.span S (Set.range M.frobenius) = ⊥ :=
-    Submodule.span_eq_bot.mpr fun _ ⟨m, hm⟩ ↦ hm ▸ congrArg (· m) h
-  exact (Submodule.subsingleton_iff S).mp
-    (subsingleton_iff_bot_eq_top.mp (hbot.symm.trans M.span_range_frobenius))
+theorem frobenius_eq_zero_iff : M.frobenius = 0 ↔ Subsingleton M.carrier :=
+  M.frobenius.eq_zero_iff_subsingleton_of_span_range_eq_top M.span_range_frobenius
 
 /-- A module map intertwines the linearizations exactly when it intertwines the Frobenii. -/
 theorem map_comp_linearization_hom_iff {M N : FrobeniusModuleCat σ}
@@ -251,6 +249,30 @@ noncomputable def homMkOfFrobenius {M N : FrobeniusModuleCat σ} (f : M.carrier 
 
 @[simp] theorem homMkOfFrobenius_hom_f {M N : FrobeniusModuleCat σ} (f : M.carrier ⟶ N.carrier)
     (h) : (homMkOfFrobenius f h).hom.f = f := (rfl)
+
+section HomSubmodule
+
+variable (k : Type*) [CommSemiring k] [Algebra k S]
+  (hσ : ∀ a : k, σ (algebraMap k S a) = algebraMap k S a)
+
+/-- The `k`-submodule of `S`-linear maps `M →ₗ[S] N` intertwining the Frobenius operators. -/
+def homSubmodule (M N : FrobeniusModuleCat σ)
+    [Module k N.carrier] [IsScalarTower k S N.carrier] :
+    Submodule k (M.carrier →ₗ[S] N.carrier) where
+  carrier := {f | ∀ m, f (M.frobenius m) = N.frobenius (f m)}
+  zero_mem' m := by simp
+  add_mem' {f g} hf hg m := by simp [hf m, hg m]
+  smul_mem' a f hf m := by
+    simp only [LinearMap.smul_apply]
+    rw [hf m, N.frobenius.map_smul_of_tower_of_map_algebraMap hσ]
+
+@[simp]
+theorem mem_homSubmodule_iff (M N : FrobeniusModuleCat σ)
+    [Module k N.carrier] [IsScalarTower k S N.carrier] {f : M.carrier →ₗ[S] N.carrier} :
+    f ∈ homSubmodule k hσ M N ↔ ∀ m, f (M.frobenius m) = N.frobenius (f m) :=
+  Iff.rfl
+
+end HomSubmodule
 
 /-- An isomorphism of linearized Frobenius modules from a module isomorphism intertwining the
 Frobenii. -/
@@ -489,6 +511,16 @@ theorem tensor_frobenius_tmul (M N : FrobeniusModuleCat σ) (m : M.carrier) (n :
     (congrArg (M.linearization.hom ⊗ₘ N.linearization.hom)
       (ModuleCat.extendScalars_δ_tmul σ M.carrier N.carrier m n))
 
+/-- A linear map out of a tensor product commutes with Frobenius if it does on pure tensors. -/
+theorem map_tensor_frobenius {M N P : FrobeniusModuleCat σ}
+    (f : (M ⊗ N).carrier ⟶ P.carrier)
+    (h : ∀ (m : M.carrier) (n : N.carrier),
+      f ((M ⊗ N).frobenius (m ⊗ₜ n)) = P.frobenius (f (m ⊗ₜ n))) :
+    ∀ x, f ((M ⊗ N).frobenius x) = P.frobenius (f x) := by
+  have heq : f.hom.comp (M ⊗ N).frobenius = P.frobenius.comp f.hom :=
+    TensorProduct.ext' h
+  exact LinearMap.congr_fun heq
+
 /-- The Frobenius of a tensor product is the semilinear tensor product `F ⊗ F` of the Frobenii. -/
 theorem tensor_frobenius (M N : FrobeniusModuleCat σ) :
     (M ⊗ N).frobenius = TensorProduct.map M.frobenius N.frobenius :=
@@ -551,6 +583,12 @@ tensor products of horizontal maps on `M.carrier ⊗[S] N.carrier`, so that late
 rewrite with ordinary tensor product lemmas. -/
 
 variable {S : Type u} [CommRing S] {ρ : S →+* S}
+
+instance instModuleFiniteTensorUnit : Module.Finite S (𝟙_ (FrobeniusModuleCat ρ)).carrier :=
+  inferInstanceAs (Module.Finite S S)
+
+instance instModuleProjectiveTensorUnit : Module.Projective S (𝟙_ (FrobeniusModuleCat ρ)).carrier :=
+  inferInstanceAs (Module.Projective S S)
 
 /-- The operator of a tensor product, applied on the tensor product of the carriers. -/
 theorem tensor_frobenius_apply_map (M N : FrobeniusModuleCat ρ)

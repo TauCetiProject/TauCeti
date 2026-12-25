@@ -56,9 +56,15 @@ generization of `x` (`map_ideal_vanishingIdeal_closure_singleton_of_specializes`
 ideal when `η = x` (`map_ideal_vanishingIdeal_closure_singleton_eq_maximalIdeal`), and the unit
 ideal otherwise (`map_ideal_vanishingIdeal_closure_singleton_of_not_specializes`).
 
+For a quasi-compact morphism `s`, the ideal of sections of `s.ker` is the kernel of the
+map on sections to the inverse image open (`ker_ideal_eq_ker_appLE`), and it is the unit ideal
+on affine opens disjoint from the support (`ker_ideal_eq_top_of_disjoint_support`).
+
 Combining affine pullback with localization at maximal ideals shows that containment and vanishing
 of ideal sheaves are detected on morphisms from spectra of local rings
-(`le_of_comap_Spec_isLocalRing`, `eq_bot_of_le_ker_Spec_isLocalRing`).
+(`le_of_comap_Spec_isLocalRing`, `eq_bot_of_le_ker_Spec_isLocalRing`). Hence the kernel of a
+morphism is determined by the morphisms from spectra of local rings that lift along it
+(`ker_eq_of_forall_le_ker_iff_exists_lift`).
 -/
 
 public section
@@ -413,4 +419,52 @@ theorem eq_bot_of_le_ker_Spec_isLocalRing {I : X.IdealSheafData}
     rw [comap_bot, ← le_map_iff_comap_le, map_bot]
     exact h R φ
 
+/-- **The kernel of a morphism from its local points.** If the morphisms `a : Spec B ⟶ Y` from
+spectra of local rings that factor through the closed subscheme of an ideal sheaf `I` are exactly
+those that lift along `f : X ⟶ Y`, then `I` is the kernel of `f`, that is, the scheme-theoretic
+image of `f` is the closed subscheme of `I`. -/
+theorem ker_eq_of_forall_le_ker_iff_exists_lift {Y : Scheme.{u}} {f : X ⟶ Y} {I : Y.IdealSheafData}
+    (h : ∀ (B : Type u) [CommRing B] [IsLocalRing B] (a : Spec (.of B) ⟶ Y),
+      I ≤ a.ker ↔ ∃ g : Spec (.of B) ⟶ X, g ≫ f = a) :
+    f.ker = I := by
+  apply le_antisymm
+  · rw [← ker_subschemeι I, ← map_bot I.subschemeι, le_map_iff_comap_le, le_bot_iff]
+    refine eq_bot_of_le_ker_Spec_isLocalRing fun A _ _ φ ↦ ?_
+    obtain ⟨g, hg⟩ := (h A (φ ≫ I.subschemeι)).1
+      ((ker_subschemeι I).ge.trans (Scheme.Hom.le_ker_comp _ _))
+    rw [← le_map_iff_comap_le, map_ker, ← hg]
+    exact Scheme.Hom.le_ker_comp _ _
+  · rw [← map_bot f, le_map_iff_comap_le, le_bot_iff]
+    refine eq_bot_of_le_ker_Spec_isLocalRing fun A _ _ φ ↦ ?_
+    rw [← le_map_iff_comap_le, map_ker]
+    exact (h A _).2 ⟨φ, rfl⟩
+
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable {X S : Scheme.{u}}
+
+/-- If `W` is the inverse image of an affine open `V` under `s`, then the kernel ideal of `s`
+on `V` is the kernel of the map on sections from `V` to `W`. -/
+theorem ker_ideal_eq_ker_appLE (s : S ⟶ X) [QuasiCompact s] {W : S.Opens} {V : X.Opens}
+    (hV : IsAffineOpen V) (hsV : s ⁻¹ᵁ V = W) :
+    s.ker.ideal ⟨V, hV⟩ = RingHom.ker (s.appLE V W hsV.ge).hom := by
+  rw [Scheme.Hom.ker_apply]
+  have hres : Function.Injective (S.presheaf.map (homOfLE hsV.ge).op) := by
+    rw [Subsingleton.elim (homOfLE hsV.ge) (eqToHom hsV.symm)]
+    exact (ConcreteCategory.bijective_of_isIso _).1
+  exact (RingHom.ker_comp_of_injective (s.app V).hom hres).symm
+
+/-- On an affine open disjoint from the support of the kernel ideal sheaf, the kernel ideal
+of sections is the unit ideal. -/
+theorem ker_ideal_eq_top_of_disjoint_support (s : S ⟶ X) [QuasiCompact s] {U : X.Opens}
+    (hU : IsAffineOpen U) (hUs : Disjoint (U : Set X) (s.ker.support : Set X)) :
+    s.ker.ideal ⟨U, hU⟩ = ⊤ := by
+  have hbot : s ⁻¹ᵁ U = ⊥ := by
+    ext z; refine ⟨fun hz ↦ hUs.le_bot ⟨hz, ?_⟩, False.elim⟩
+    rw [Scheme.Hom.support_ker]; exact subset_closure ⟨z, rfl⟩
+  have : Subsingleton Γ(S, s ⁻¹ᵁ U) := hbot ▸ inferInstance
+  rw [Scheme.Hom.ker_apply, RingHom.ker_eq_top_of_subsingleton]
+
+end AlgebraicGeometry.Scheme.Hom

@@ -38,10 +38,17 @@ The local derived categories `D(𝒪_U)` are Mathlib's standard model
 * `IsPseudoCoherentComplex.restrict`: pseudo-coherence is preserved by derived restriction along
   open immersions, and `isPseudoCoherentComplex_iff_of_isOpenCover`: it is local on `X`. It may
   be tested on open immersions into `X` (`isPseudoCoherentComplex_iff_exists_isOpenImmersion`).
+* `AlgebraicGeometry.Scheme.Hom.exists_iso_derivedRestrict_of_iso_derivedRestrict`: if the
+  restriction of `K` along an open immersion is represented by a bounded above complex of free
+  modules of finite rank, then so is its restriction along any open immersion factoring through it.
+* `IsPseudoCoherentComplex.exists_isAffineOpen`: the open neighbourhoods on which `K` is
+  represented by a bounded above complex of free modules of finite rank may be taken affine.
 * `IsPseudoCoherentComplex.shift`: pseudo-coherence is preserved by shifts.
 * `isPseudoCoherentComplex_singleFunctor_obj`: a pseudo-coherent module sheaf `F` placed in any
   degree `n` is a pseudo-coherent complex: its local finite free resolutions represent `F[-n]`.
   For instance `𝒪_X^m[-n]` is pseudo-coherent.
+  The converse, `isPseudoCoherentComplex_singleFunctor_obj_iff`, is in
+  `TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Single`.
 * `TauCeti.AlgebraicGeometry.Coherent.DQCoh.of_isPseudoCoherentComplex`: a pseudo-coherent
   complex lies in `D_QCoh(𝒪_X)`, that is, all its cohomology sheaves are quasi-coherent.
 
@@ -90,12 +97,12 @@ theorem isPseudoCoherentComplex_iff : IsPseudoCoherentComplex K ↔
       Nonempty (U.ι.derivedRestrict.obj K ≅ Q.obj P) :=
   Iff.rfl
 
-namespace IsPseudoCoherentComplex
-
-/-- A bounded above complex `P` of free modules of finite rank on `V` that represents the derived
-restriction of `K` along an open immersion `g : V ⟶ X` restricts, along an open immersion
-`φ : W ⟶ V`, to such a complex on `W` representing the restriction of `K` along `φ ≫ g`. -/
-private theorem exists_iso_derivedRestrict_restrict {V W : Scheme.{u}}
+/-- If the derived restriction of `K` along an open immersion `g : V ⟶ X` is represented by a
+bounded above complex of free modules of finite rank on `V`, then for every open immersion
+`φ : W ⟶ V` the derived restriction of `K` along `k = φ ≫ g` is represented by a bounded above
+complex of free modules of finite rank on `W`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_iso_derivedRestrict_of_iso_derivedRestrict
+    {V W : Scheme.{u}}
     [HasDerivedCategory.{w'} V.Modules] [HasDerivedCategory.{w''} W.Modules] (g : V ⟶ X)
     [IsOpenImmersion g] (φ : W ⟶ V) [IsOpenImmersion φ] (k : W ⟶ X) [IsOpenImmersion k]
     (hk : φ ≫ g = k) {P : CochainComplex V.Modules ℤ} (hP : ∃ n : ℤ, P.IsStrictlyLE n)
@@ -115,8 +122,6 @@ private theorem exists_iso_derivedRestrict_restrict {V W : Scheme.{u}}
     exact ⟨ι, hι, ⟨G.mapIso e' ≪≫ restrictFreeIso _ ι⟩⟩
   · exact (Scheme.Hom.restrictIsoDerivedRestrict g φ k hk e.symm).symm
 
-end IsPseudoCoherentComplex
-
 /-- The pseudo-coherence of `K` may be tested on open immersions into `X`: every point lies in the
 image of an open immersion `g : V ⟶ X` along which the derived restriction of `K` is represented
 by a bounded above complex of free modules of finite rank. -/
@@ -134,11 +139,22 @@ theorem isPseudoCoherentComplex_iff_exists_isOpenImmersion : IsPseudoCoherentCom
     let := HasDerivedCategory.standard V.Modules
     let := HasDerivedCategory.standard g.opensRange.toScheme.Modules
     -- Transport the complex along the isomorphism of `V` with the open image of `g`.
-    obtain ⟨P', hP', hfree', he'⟩ := IsPseudoCoherentComplex.exists_iso_derivedRestrict_restrict
-      g g.isoOpensRange.inv _ g.isoOpensRange_inv_comp hP hfree e
+    obtain ⟨P', hP', hfree', he'⟩ := g.exists_iso_derivedRestrict_of_iso_derivedRestrict
+      g.isoOpensRange.inv _ g.isoOpensRange_inv_comp hP hfree e
     exact ⟨g.opensRange, hx, P', hP', hfree', he'⟩
 
 namespace IsPseudoCoherentComplex
+
+/-- A bounded above complex of globally free modules of finite rank represents a
+pseudo-coherent derived object. -/
+theorem _root_.CochainComplex.isPseudoCoherentComplex_Q_obj_of_finite_free
+    (P : CochainComplex X.Modules ℤ) (b : ℤ) [P.IsStrictlyLE b]
+    (hfree : ∀ i, ∃ ι : Type u, Finite ι ∧
+      Nonempty (P.X i ≅ SheafOfModules.free (R := X.ringCatSheaf) ι)) :
+    IsPseudoCoherentComplex (Q.obj P) := by
+  refine isPseudoCoherentComplex_iff_exists_isOpenImmersion.2 fun x ↦ ?_
+  refine ⟨X, 𝟙 X, inferInstance, ⟨x, rfl⟩, P, ⟨b, inferInstance⟩, hfree, ⟨?_⟩⟩
+  exact X.derivedRestrictIdObjQObjIsoStandard P
 
 /-- Pseudo-coherence is invariant under isomorphism in `D(𝒪_X)`. -/
 theorem of_iso (e : K ≅ L) (h : IsPseudoCoherentComplex K) : IsPseudoCoherentComplex L := by
@@ -165,10 +181,30 @@ theorem restrict [HasDerivedCategory.{w'} Y.Modules] (h : IsPseudoCoherentComple
   let := HasDerivedCategory.standard U.toScheme.Modules
   let := HasDerivedCategory.standard (f ⁻¹ᵁ U).toScheme.Modules
   -- Both restrictions of `K` to `f ⁻¹ᵁ U` factor through `U`, along `f ∣_ U`.
-  obtain ⟨P', hP', hfree', ⟨e'⟩⟩ := exists_iso_derivedRestrict_restrict U.ι (f ∣_ U) _
-    (morphismRestrict_ι f U) hP hfree e
+  obtain ⟨P', hP', hfree', ⟨e'⟩⟩ := U.ι.exists_iso_derivedRestrict_of_iso_derivedRestrict
+    (f ∣_ U) _ (morphismRestrict_ι f U) hP hfree e
   exact ⟨f ⁻¹ᵁ U, hy, P', hP', hfree',
     ⟨(Scheme.Hom.derivedRestrictComp (f ⁻¹ᵁ U).ι f _ rfl).app K ≪≫ e'⟩⟩
+
+/-- The open neighbourhoods in the definition of pseudo-coherence may be taken affine: every point
+has an affine open neighbourhood `U` such that `K|_U` is isomorphic in `D(𝒪_U)` to a bounded above
+complex of free `𝒪_U`-modules of finite rank. -/
+theorem exists_isAffineOpen (h : IsPseudoCoherentComplex K) (x : X) :
+    ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U ∧ ∃ (P : CochainComplex U.toScheme.Modules ℤ),
+      (∃ n : ℤ, P.IsStrictlyLE n) ∧
+      (∀ i, ∃ ι : Type u, Finite ι ∧
+        Nonempty (P.X i ≅ SheafOfModules.free (R := U.toScheme.ringCatSheaf) ι)) ∧
+      letI := HasDerivedCategory.standard U.toScheme.Modules
+      Nonempty (U.ι.derivedRestrict.obj K ≅ Q.obj P) := by
+  obtain ⟨U, hx, P, hP, hfree, ⟨e⟩⟩ := h x
+  obtain ⟨V, hV, hxV, hVU⟩ : ∃ V : X.Opens, IsAffineOpen V ∧ x ∈ V ∧ V ≤ U :=
+    TopologicalSpace.Opens.isBasis_iff_nbhd.1 X.isBasis_affineOpens hx
+  let := HasDerivedCategory.standard U.toScheme.Modules
+  let := HasDerivedCategory.standard V.toScheme.Modules
+  -- Restrict the complex representing `K|_U` to the affine open `V ⊆ U`.
+  obtain ⟨P', hP', hfree', he'⟩ := U.ι.exists_iso_derivedRestrict_of_iso_derivedRestrict
+    (X.homOfLE hVU) V.ι (X.homOfLE_ι hVU) hP hfree e
+  exact ⟨V, hV, hxV, P', hP', hfree', he'⟩
 
 /-- Pseudo-coherence is preserved by shifts. -/
 theorem shift (h : IsPseudoCoherentComplex K) (a : ℤ) : IsPseudoCoherentComplex (K⟦a⟧) := by

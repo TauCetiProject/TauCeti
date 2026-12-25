@@ -441,6 +441,11 @@ protected theorem _root_.Matrix.IsSkewSymmetrizer.matrixMutation (h : B.IsSkewSy
       (B k j)⁻ * h.mul_negPart i k + (B k i)⁻ * h.mul_posPart k j -
       (B k i)⁺ * h.mul_negPart k j
 
+/-- A single matrix mutation preserves skew-symmetrizability. -/
+protected theorem _root_.Matrix.IsSkewSymmetrizable.matrixMutation (h : B.IsSkewSymmetrizable)
+    (k : K) : (matrixMutation (Function.Embedding.refl K) B k).IsSkewSymmetrizable :=
+  ((isSkewSymmetrizable_iff.mp h).choose_spec.matrixMutation k).isSkewSymmetrizable
+
 end skewSymmetrizer
 
 /-- Matrix mutation preserves skew-symmetry of the principal block of a rectangular matrix. -/

@@ -11,8 +11,10 @@ public import TauCeti.CategoryTheory.Monoidal.FSymbols.Tensor
 # Coefficients of the F-symbol model associator
 
 For arbitrary pre-F-symbols, the model associator has transposed inverse-F entries,
-with grade and spectator deltas. These formulas compute the short pentagon path
-without assuming the pentagon and supply the full model-pentagon proof.
+and its inverse has transposed F entries, with grade and spectator deltas. These formulas compute
+the short pentagon path without assuming the pentagon and are used by the model pentagon proof in
+`TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Pentagon`; the inverse entries compute the
+F-symbols of the model in its standard fusion basis.
 -/
 public section
 
@@ -43,6 +45,19 @@ public theorem associator_hom_entry (X Y Z : Model P) (a b c d e f : ι)
         ⟨a, f, x', ⟨b, c, y', z', k⟩, l⟩ =
       if x = x' ∧ y = y' ∧ z = z' then P.Finv a b c d ⟨f, k, l⟩ ⟨e, i, j⟩ else 0 := by
   rw [associator_hom_apply, submatrix_apply, leftEquiv_apply, rightEquiv_apply,
+    Matrix.blockDiagonal'_apply_eq, kroneckerMap_apply, Matrix.one_apply, transpose_apply]
+  by_cases hx : x = x' <;> by_cases hy : y = y' <;> by_cases hz : z = z' <;> simp [*]
+
+/-- An inverse associator entry in a fixed block is its F-symbol coefficient times the
+Kronecker delta on the three unchanged basis vectors. -/
+public theorem associator_inv_entry (X Y Z : Model P) (a b c d e f : ι)
+    (x x' : X.basis a) (y y' : Y.basis b) (z z' : Z.basis c)
+    (i : Fin (N.N a b e)) (j : Fin (N.N e c d))
+    (k : Fin (N.N b c f)) (l : Fin (N.N a f d)) :
+    (α_ X Y Z).inv d ⟨a, f, x, ⟨b, c, y, z, k⟩, l⟩
+        ⟨e, c, ⟨a, b, x', y', i⟩, z', j⟩ =
+      if x = x' ∧ y = y' ∧ z = z' then P.F a b c d ⟨e, i, j⟩ ⟨f, k, l⟩ else 0 := by
+  rw [associator_inv_apply, submatrix_apply, leftEquiv_apply, rightEquiv_apply,
     Matrix.blockDiagonal'_apply_eq, kroneckerMap_apply, Matrix.one_apply, transpose_apply]
   by_cases hx : x = x' <;> by_cases hy : y = y' <;> by_cases hz : z = z' <;> simp [*]
 

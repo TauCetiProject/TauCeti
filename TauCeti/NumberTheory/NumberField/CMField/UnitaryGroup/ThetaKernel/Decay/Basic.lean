@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Integral
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.ShortPair
 import TauCeti.LinearAlgebra.Matrix.MapLeftInverse
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.Basis
@@ -158,12 +158,9 @@ theorem isTargetBounded_realIntegrated_schrodingerOp_of_onto
   -- Rapid decay with the exponent `N = 0` of the height of `h`.
   obtain ⟨B, M, C, h_decay⟩ :=
     W.exists_norm_pairTheta_mul_height_pow_le_of_onto h₄ h₇ a b hθ φ hc hΨ h_onto hf₀ 0
-  rw [FramedHermitianSpace.ThetaKernel.isTargetBounded_iff]
-  refine ⟨fun g ↦ C * (Fock.moment M v).toReal * S.height g ^ B,
-    S.hasModerateGrowth_iff.2 ⟨|C * (Fock.moment M v).toReal|, B, fun g ↦ ?_⟩, fun g h ↦ ?_⟩
-  · rw [norm_mul, norm_pow, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (S.height_pos g)]
-  · simpa only [pairThetaKernel_omega, pairThetaKernel_theta, pairTheta_apply, pow_zero, mul_one]
-      using h_decay v g h (hv.moment_ne_top M)
+  refine .of_norm_le_mul_height_pow (c := C * (Fock.moment M v).toReal) (B := B) fun g h ↦ ?_
+  simpa only [pairThetaKernel_omega, pairThetaKernel_theta, pairTheta_apply, pow_zero, mul_one]
+    using h_decay v g h (hv.moment_ne_top M)
 
 /-- **Rapid decay in `g` for data on maps `y` with `φ(y)` left invertible.** Let `θ` be a bounded
 form invariant under the rational vectors of `Hom(S, T)`, `φ : 𝔸_f → R` a ring homomorphism to a

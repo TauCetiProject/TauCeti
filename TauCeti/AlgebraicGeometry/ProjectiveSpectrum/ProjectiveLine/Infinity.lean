@@ -21,17 +21,29 @@ on that chart, and to the ideal `(X ^ k)` on the opposite chart `D₊(X₁)` for
 `X` being the coordinate `x₀ / x₁` that vanishes at infinity. Hence, over a nontrivial ring, the
 powers of `I∞` strictly decrease: `I∞ ^ a ≤ I∞ ^ b` exactly when `b ≤ a`.
 
+The affine-line chart is dense, so the point at infinity has empty interior. Over a nontrivial ring
+the point at infinity is nonempty, hence not open.
+
 The coordinate power `[x₀ : x₁] ↦ [x₀ ^ n : x₁ ^ n]` pulls `I∞` back to `I∞ ^ n`: on `D₊(X₁)` it
 is `X ↦ X ^ n`, which sends the ideal `(X)` to `(X ^ n)`.
+
+Over a local ring, the infinity section is a closed embedding, so it sends the closed point of
+`Spec R` to a closed point of `ℙ¹_R`, the point at infinity of the special fibre.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.projectiveLine.compl_support_ker_infinitySection`: the complement of
   the point at infinity is the affine line.
+* `TauCeti.AlgebraicGeometry.projectiveLine.interior_support_ker_infinitySection`: the point at
+  infinity has empty interior.
+* `TauCeti.AlgebraicGeometry.projectiveLine.not_isOpen_support_ker_infinitySection`: over a
+  nontrivial ring, the point at infinity is not open.
 * `TauCeti.AlgebraicGeometry.projectiveLine.ker_infinitySection_pow_le_pow_iff`: the powers of
   `I∞` strictly decrease.
 * `TauCeti.AlgebraicGeometry.projectiveLine.comap_coordinatePower_ker_infinitySection`: the
   coordinate power of exponent `n` pulls `I∞` back to `I∞ ^ n`.
+* `TauCeti.AlgebraicGeometry.projectiveLine.isClosed_singleton_infinitySection_closedPoint`: over a
+  local ring, the point at infinity of the special fibre is a closed point of `ℙ¹_R`.
 -/
 
 public section
@@ -54,6 +66,24 @@ theorem compl_support_ker_infinitySection :
   -- The infinity section is a closed immersion onto the complement of the chart.
   simpa [Scheme.Hom.support_ker, (infinitySection R).isClosedEmbedding.isClosed_range.closure_eq]
     using congrArg compl (range_infinitySection R)
+
+/-- **The point at infinity has empty interior** in `ℙ¹_R`: its complement, the affine-line chart,
+is dense. -/
+@[simp]
+theorem interior_support_ker_infinitySection :
+    interior ((infinitySection R).ker.support : Set (projectiveLine R)) = ∅ := by
+  rw [interior_eq_empty_iff_dense_compl, ← TopologicalSpace.Closeds.coe_compl,
+    compl_support_ker_infinitySection, Scheme.Hom.coe_opensRange]
+  -- The chart is dominant, being scheme-theoretically dominant and quasi-compact.
+  exact (polynomialChartι R 0).denseRange
+
+/-- **The point at infinity is not open** in `ℙ¹_R` over a nontrivial ring: it is nonempty, with
+empty interior. -/
+theorem not_isOpen_support_ker_infinitySection [Nontrivial R] :
+    ¬ IsOpen ((infinitySection R).ker.support : Set (projectiveLine R)) := fun h ↦
+  -- Over a nontrivial ring the infinity section has a point.
+  ((Set.range_nonempty _).mono (infinitySection R).range_subset_ker_support).ne_empty
+    (h.interior_eq.symm.trans (interior_support_ker_infinitySection R))
 
 /-- The ideal sheaf of the point at infinity is the unit ideal on the affine-line chart. -/
 @[simp]
@@ -110,5 +140,13 @@ theorem comap_coordinatePower_ker_infinitySection (n : ℕ) :
     rw [comap_polynomialChartι_one_ker_infinitySection, comap_ofIdealSpec,
       comap_polynomialChartι_one_ker_infinitySection_pow, Ideal.map_span, Set.image_singleton]
     simp
+
+/-- The point at infinity of the special fibre, the image of the closed point under the infinity
+section, is a closed point of `ℙ¹_R`. -/
+theorem isClosed_singleton_infinitySection_closedPoint [IsLocalRing R] :
+    IsClosed {infinitySection R (IsLocalRing.closedPoint R)} := by
+  convert (infinitySection R).isClosedEmbedding.isClosedMap _
+    (IsLocalRing.isClosed_singleton_closedPoint R)
+  exact Set.image_singleton.symm
 
 end TauCeti.AlgebraicGeometry.projectiveLine

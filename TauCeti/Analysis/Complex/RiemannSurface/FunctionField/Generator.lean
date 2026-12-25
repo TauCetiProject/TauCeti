@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Degree
 public import TauCeti.FieldTheory.IntermediateField.Adjoin.PrimitiveElement
+import Mathlib.FieldTheory.RatFunc.IntermediateField
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Separation
 
 /-!
@@ -22,6 +23,10 @@ nothing.
 Consequently, pairwise separation of the points of one unbranched fibre suffices for the
 field-degree identity `[M(X) : ℂ(t)] = degree β`. The point-separation hypothesis is explicit:
 this file does not establish the existence of pairwise separators on arbitrary compact surfaces.
+
+It also suffices for generation over `ℂ`: a subfield of `M(X)` containing `ℂ` and `β`, whose
+elements separate the points of one unbranched fibre of `β`, is all of `M(X)`
+(`TauCeti.RiemannSurface.MeromorphicFunction.eq_top_of_pairwise_separated_fiber`).
 
 ## References
 
@@ -87,5 +92,29 @@ theorem finrank_ratFunc_eq_degree_of_pairwise_separated_fiber
     .of_finrank_pos (by rw [← IntermediateField.finrank_top']; exact Module.finrank_pos)
   rw [← (Field.primitive_element_iff_minpoly_natDegree_eq (RatFunc ℂ) f).mp hgen]
   exact natDegree_minpoly_ratFunc_eq_degree β f h hy₀ hf hinj
+
+omit h [Algebra (RatFunc ℂ) (MeromorphicFunction X)] in
+/-- **A subfield separating one unbranched fibre is the whole function field.** Let `A` be a field
+of meromorphic functions on `X` containing the constants and `β`. If the points of one unbranched
+fibre of `β` are pairwise separated by functions in `A`, then `A` contains every meromorphic
+function on `X`. -/
+theorem eq_top_of_pairwise_separated_fiber (A : IntermediateField ℂ (MeromorphicFunction X))
+    (hβ : comap β β.holomorphic β.nonconstant coordinate ∈ A)
+    {y₀ : OnePoint ℂ} (hy₀ : y₀ ∉ β.branchValues)
+    (hsep : (β ⁻¹' {y₀}).Pairwise fun x x' ↦ ∃ g ∈ A, g x ≠ g x') : A = ⊤ := by
+  obtain ⟨f, hfA, hf, hinj⟩ := A.exists_mem_forall_ne_infty_and_injOn (β.finite_fiber y₀) hsep
+  let φ := (comap β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom
+  let : Algebra (RatFunc ℂ) (MeromorphicFunction X) := φ.toRingHom.toAlgebra
+  -- The rational functions of `β` lie in `A`, since `β` does.
+  have hφ : φ.fieldRange ≤ A := by
+    rw [AlgHom.fieldRange_eq_map, ← RatFunc.adjoin_X, IntermediateField.adjoin_map,
+      Set.image_singleton, IntermediateField.adjoin_simple_le_iff]
+    simpa [φ] using hβ
+  have hle : (IntermediateField.adjoin (RatFunc ℂ) {f}).toSubfield ≤ A.toSubfield :=
+    IntermediateField.adjoin_le_subfield _ _ (Set.range_subset_iff.2 fun r ↦ hφ ⟨r, rfl⟩)
+      (Set.singleton_subset_iff.2 hfA)
+  rw [adjoin_simple_eq_top_of_injOn_fiber β rfl f hy₀ hf hinj,
+    IntermediateField.top_toSubfield] at hle
+  exact eq_top_iff.mpr fun _ _ ↦ hle (Subfield.mem_top _)
 
 end TauCeti.RiemannSurface.MeromorphicFunction

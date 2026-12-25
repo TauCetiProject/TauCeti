@@ -9,13 +9,14 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.AlgebraicGeometry.ResidueDegree
 public import TauCeti.RingTheory.Length
-public import TauCeti.RingTheory.Flat.Rank
+public import TauCeti.RingTheory.Flat.Rank.Basic
 public import TauCeti.RingTheory.RingHom.FiniteLocallyFree
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Fiber
 import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 import TauCeti.RingTheory.Spectrum.Prime.Finite
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteScheme
 
 /-!
 # The rank of finite flat morphisms
@@ -338,36 +339,24 @@ theorem Scheme.Hom.finrank_eq_finsum_residueDegree_mul_length {K : Type u} [Fiel
     {X : Scheme.{u}} (f : X ⟶ Spec (.of K)) [IsFinite f] (s : Spec (.of K)) :
     f.finrank s = ∑ᶠ x : X,
       f.residueDegree x * (Module.length (X.presheaf.stalk x) (X.presheaf.stalk x)).toNat := by
-  let : Algebra K Γ(X, ⊤) := ((Scheme.ΓSpecIso (.of K)).inv ≫ f.appTop).hom.toAlgebra
-  have : IsAffine X := isAffine_of_isAffineHom f
-  have : Module.Finite K Γ(X, ⊤) := f.moduleFinite_appTop rfl
-  have : IsArtinianRing Γ(X, ⊤) := IsArtinianRing.of_finite K Γ(X, ⊤)
-  have := Fintype.ofFinite (PrimeSpectrum Γ(X, ⊤))
-  have hU := isAffineOpen_top X
-  rw [f.finrank_eq_finrank_of_field rfl s, IsArtinianRing.finrank_eq_sum_primeSpectrum,
-    ← finsum_eq_sum_of_fintype]
-  -- The points of the affine scheme `X` are the primes of `Γ(X, ⊤)`.
-  let e : X ≃ PrimeSpectrum Γ(X, ⊤) :=
-    { toFun := fun x ↦ hU.primeIdealOf ⟨x, trivial⟩
-      invFun := hU.fromSpec
-      left_inv := fun x ↦ hU.fromSpec_primeIdealOf ⟨x, trivial⟩
-      right_inv := fun p ↦ hU.fromSpec.isOpenEmbedding.injective
-        (hU.fromSpec_primeIdealOf ⟨hU.fromSpec p, trivial⟩) }
-  rw [← finsum_comp_equiv e]
+  -- With this `Over` instance, the structure morphism `X ↘ Spec K` is definitionally `f`.
+  let : X.Over (Spec (.of K)) := ⟨f⟩
+  have : IsFinite (X ↘ Spec (.of K)) := ‹IsFinite f›
+  let : Algebra K Γ(X, ⊤) := ((X.baseRingToStructurePresheaf K).app (.op ⊤)).hom.toAlgebra
+  have hf : algebraMap K Γ(X, ⊤) = ((Scheme.ΓSpecIso (.of K)).inv ≫ f.appTop).hom := by
+    rw [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
+      CommRingCat.hom_ofHom]
+    exact RingHom.ext fun c ↦ Scheme.Modules.baseRingToGlobalSections_apply K X c
+  let G := Scheme.Modules.unit X
+  have : G.IsFinitePresentation := (SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_unit
+  let e : Γ(G, ⊤) ≃ₗ[K] Γ(X, ⊤) := Scheme.Modules.structureSheafSectionsBaseLinearEquiv K X
+  rw [f.finrank_eq_finrank_of_field hf s, ← e.finrank_eq,
+    Scheme.Modules.finrank_globalSections_eq_finsum_of_isFinite K G]
   refine finsum_congr fun x ↦ ?_
-  -- The local ring `𝒪_{X,x}` is the localization of `Γ(X, ⊤)` at the prime of `x`.
-  let := X.presheaf.algebra_section_stalk (⟨x, trivial⟩ : (⊤ : X.Opens))
-  have := hU.isLocalization_stalk ⟨x, trivial⟩
-  let : Algebra K (X.presheaf.stalk x) :=
-    ((X.presheaf.germ ⊤ x trivial).hom.comp (algebraMap K Γ(X, ⊤))).toAlgebra
-  have : IsScalarTower K Γ(X, ⊤) (X.presheaf.stalk x) := IsScalarTower.of_algebraMap_eq' rfl
-  let φ := IsLocalization.algEquiv (hU.primeIdealOf ⟨x, trivial⟩).asIdeal.primeCompl
-    (Localization.AtPrime (hU.primeIdealOf ⟨x, trivial⟩).asIdeal) (X.presheaf.stalk x)
-  have h := TauCeti.finrank_eq_length_mul_finrank_residueField K
-    (X.presheaf.stalk x) (X.presheaf.stalk x)
-  have he : e x = hU.primeIdealOf ⟨x, trivial⟩ := rfl
-  rw [mul_comm, he, (φ.restrictScalars K).toLinearEquiv.finrank_eq, h,
-    f.finrank_residueField_stalk x rfl]
+  let ε : X.presheaf.stalk x ≃ₗ[X.presheaf.stalk x] G.presheaf.stalk x :=
+    Scheme.Modules.unitStalkLinearEquiv x
+  rw [← ε.length_eq]
+  rfl
 
 /-- A finite scheme over a field has at most as many points as its rank. -/
 lemma Scheme.Hom.natCard_le_finrank_of_field {K : Type u} [Field K] {X : Scheme.{u}}

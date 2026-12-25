@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
+import TauCeti.Algebra.Coalgebra.Comodule.Corestrict.Full
 
 /-!
 # Corestriction of finitely generated comodules
@@ -181,9 +184,9 @@ with identity linear maps as components. -/
 def corestrictCompIso (f : C →ₗc[R] D) (g : D →ₗc[R] E) :
     corestrict.{u, v, _, x} (g.comp f) ≅ corestrict f ⋙ corestrict g :=
   NatIso.ofComponents (fun M ↦ isoOfLinearEquiv (LinearEquiv.refl R M) (by
-    -- Both corestrictions have carrier M, so the linear comparison is the identity.
-    erw [LinearEquiv.refl_toLinearMap, TensorProduct.map_id, LinearMap.id_comp, LinearMap.comp_id]
-    exact Comodule.corestrictCoact_comp f g)) fun i ↦ by
+    -- Both corestrictions have carrier `M` by definition.
+    exact TensorProduct.map_refl_id_comp_of_eq (R₀ := R) (C₀ := E) (M := M)
+      (Comodule.corestrictCoact_comp f g))) fun i ↦ by
       -- On underlying linear maps both composites are i composed with an identity.
       exact hom_ext_toLinearMap ((LinearMap.id_comp i.hom.toLinearMap).trans
         (LinearMap.comp_id i.hom.toLinearMap).symm)
@@ -206,14 +209,8 @@ theorem corestrictCompIso_inv_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗ
 `f`. -/
 theorem matrixCoefficient_corestrict_mem_range (f : C →ₗc[R] D) (Y : FGComoduleCat.{u, v, x} R C)
     (φ : (FGComoduleCat.corestrict f).obj Y →ₗ[R] R) (y : (FGComoduleCat.corestrict f).obj Y) :
-    Comodule.matrixCoefficient (C := D) φ y ∈ LinearMap.range (f : C →ₗ[R] D) := by
-  -- The coefficient over `D` is the image under `f` of the coefficient over `C`, read with the
-  -- corestricted comodule structure on the carrier of `Y`.
-  have key (ψ : Y →ₗ[R] R) (z : Y) :
-      (letI : Comodule R D Y := Comodule.Corestrict f;
-        Comodule.matrixCoefficient (C := D) ψ z) ∈ LinearMap.range (f : C →ₗ[R] D) :=
-    ⟨_, (CoalgHom.matrixCoefficient_corestrict f ψ z).symm⟩
-  exact key φ y
+    Comodule.matrixCoefficient (C := D) φ y ∈ LinearMap.range (f : C →ₗ[R] D) :=
+  ComoduleCat.matrixCoefficient_corestrict_mem_range f Y.obj φ y
 
 variable {k : Type u} [Field k] {C : Type v} {D : Type w}
 variable [AddCommMonoid C] [Module k C] [Coalgebra k C]
@@ -221,20 +218,15 @@ variable [AddCommMonoid C] [Module k C] [Coalgebra k C]
 
 /-- Corestriction along a coalgebra inclusion over a field is full. -/
 theorem full_corestrict_of_injective (f : C →ₗc[k] D) (hf : Function.Injective f) :
-    (corestrict.{u, v, w, x} f).Full where
-  map_surjective {M N} g := by
-    let l : M →ₗ[k] N := g.hom.toLinearMap
-    have hl : TensorProduct.map l LinearMap.id ∘ₗ Comodule.coact (R := k) (C := C) =
-        Comodule.coact (R := k) (C := C) ∘ₗ l := by
-      ext m
-      apply Module.Flat.lTensor_preserves_injective_linearMap (M := N) f.toLinearMap hf
-      -- Read colinearity on the original carriers so the tensor maps compose.
-      have h : TensorProduct.map l LinearMap.id (Comodule.corestrictCoact f m) =
-          Comodule.corestrictCoact f (l m) := g.hom.map_coact_apply m
-      simp only [Comodule.corestrictCoact_apply, LinearMap.comp_apply, LinearMap.lTensor_def,
-        TensorProduct.map_map, LinearMap.id_comp, LinearMap.comp_id] at h ⊢
-      exact h
-    let g' : Comodule.Hom k C M N := ⟨l, hl⟩
-    exact ⟨ObjectProperty.homMk g', hom_ext_toLinearMap (corestrict_map_toLinearMap f _)⟩
+    (corestrict.{u, v, w, x} f).Full := by
+  -- Linear retractions of injective maps are available for additive groups.
+  let := Module.addCommMonoidToAddCommGroup k (M := C)
+  let := Module.addCommMonoidToAddCommGroup k (M := D)
+  obtain ⟨r, hr⟩ := f.toLinearMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hf)
+  have := ComoduleCat.full_corestrict_of_leftInverse.{u, v, w, x} (f := f) (LinearMap.congr_fun hr)
+  -- `corestrict f` is a lift of `incl ⋙ ComoduleCat.corestrict f` to the full subcategory.
+  have : (corestrict.{u, v, w, x} f ⋙ incl).Full :=
+    inferInstanceAs (incl ⋙ ComoduleCat.corestrict f).Full
+  exact .of_comp_faithful (corestrict f) incl
 
 end CoalgHom

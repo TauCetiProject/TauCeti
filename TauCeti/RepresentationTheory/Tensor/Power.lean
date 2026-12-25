@@ -6,19 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.PiTensorProduct.Finite
-public import Mathlib.RepresentationTheory.Character
-public import TauCeti.LinearAlgebra.PiTensorProduct.Map
 public import TauCeti.LinearAlgebra.TensorPower.Basic
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Trace
+import TauCeti.LinearAlgebra.TensorSquare
 
 /-!
 # Tensor powers of representations
 
 This file equips the tensor power of a representation with its diagonal action. The action on a
 pure tensor applies the original action in every factor. Concatenation of tensor factors is an
-equivalence of representations, so the character of a tensor power is the corresponding power of
-the character.
+equivalence of representations.
 
 For an abelian group `M` on which a monoid `G` acts by additive maps, the type synonym
 `TauCeti.DiagonalTensorPower G M h` of `⨂[ℤ]^h M` carries this diagonal action as a scalar action,
@@ -41,16 +40,20 @@ the coefficient pairings along which cup products into tensor powers are taken.
 * `TauCeti.DiagonalTensorPower.mulPairing`: concatenation `M^{⊗i} × M^{⊗j} → M^{⊗(i + j)}`.
 * `TauCeti.DiagonalTensorPower.snocPairing`: appending a factor, `M^{⊗h} × M → M^{⊗(h + 1)}`.
 * `TauCeti.DiagonalTensorPower.tmulPairing`: the pairing `M × M → M^{⊗2}`, `(x, y) ↦ x ⊗ y`.
+* `TauCeti.DiagonalTensorPower.tmulLift`: the additive map `M^{⊗2} → N` attached to a biadditive
+  map `M × M → N`.
 
 ## Main results
 
-* `Representation.char_tensorPower`: the character of the `d`-th tensor power is the `d`-th
-  power of the character.
+* `Representation.char_tensorPower`: for a free module of any rank over a commutative ring,
+  the character of the `d`-th tensor power is the `d`-th power of the character.
 * `TauCeti.DiagonalTensorPower.smul_tprod`: the action on `M^{⊗h}` is diagonal on pure tensors.
 * `TauCeti.DiagonalTensorPower.addMonoidHom_ext`: additive maps out of `M^{⊗h}` are determined by
   their values on pure tensors.
 * `TauCeti.DiagonalTensorPower.smul_mulPairing`, `TauCeti.DiagonalTensorPower.smul_snocPairing`,
   `TauCeti.DiagonalTensorPower.smul_tmulPairing`: the pairings are equivariant.
+* `TauCeti.DiagonalTensorPower.eq_tmulLift`, `TauCeti.DiagonalTensorPower.tmulLift_smul`: the lift
+  of a biadditive map to `M^{⊗2}` is unique, and it is equivariant when the map is.
 * `TauCeti.DiagonalTensorPower.mulPairing_oneEquiv`: concatenation with a tensor of length one is
   appending a factor.
 * `TauCeti.DiagonalTensorPower.snocPairing_snocPairing`: appending `x` and then `y` is
@@ -106,28 +109,18 @@ noncomputable def tensorPowerAddEquiv (ρ : Representation R G M) (d e : ℕ) :
 
 end CommSemiring
 
-section Field
+section CommRing
 
-variable [Field R] [Monoid G] [AddCommGroup M] [Module R M] [FiniteDimensional R M]
+variable [CommRing R] [Monoid G] [AddCommGroup M] [Module R M] [Module.Free R M]
 
-/-- The character of a tensor-power representation is the corresponding power of the character. -/
+/-- The character of the diagonal action on the `d`-fold tensor power is the `d`-th power of
+the character. In infinite rank this is zero for `d > 0` and `1` for `d = 0`. -/
 @[simp]
 theorem char_tensorPower (ρ : Representation R G M) (d : ℕ) (g : G) :
     (ρ.tensorPower d).character g = (ρ.character g) ^ d := by
-  induction d with
-  | zero =>
-    rw [character, tensorPower_zero_apply, LinearMap.trace_id,
-      (PiTensorProduct.isEmptyEquiv (Fin 0)).finrank_eq, Module.finrank_self, Nat.cast_one,
-      pow_zero]
-  | succ d ih =>
-    have h_one : (ρ.tensorPower 1).character g = ρ.character g := by
-      rw [character, character, ← LinearMap.trace_conj' _ (TauCeti.TensorPower.oneEquiv R M)]
-      congr 1
-      ext x
-      simp [LinearEquiv.conj_apply]
-    rw [← char_iso (ρ.tensorPowerAddEquiv d 1), char_tensor, Pi.mul_apply, ih, h_one, pow_succ]
+  simp [character, LinearMap.trace_piTensorProduct_map]
 
-end Field
+end CommRing
 
 end Representation
 
@@ -335,6 +328,42 @@ theorem tmulPairing_apply (x y : M) : tmulPairing G M x y = tprod ![x, y] := by
 theorem smul_tmulPairing (g : G) (x y : M) :
     tmulPairing G M (g • x) (g • y) = g • tmulPairing G M x y := by
   rw [tmulPairing_apply, tmulPairing_apply, smul_tprod, Matrix.smul_vec2]
+
+section Lift
+
+variable {N : Type*} [AddCommGroup N]
+
+/-- **The lift of a biadditive map to the tensor square**: the additive map `M^{⊗2} → N`,
+`x ⊗ y ↦ f x y`, attached to a biadditive map `f : M × M → N`. -/
+noncomputable def tmulLift (f : M →+ M →+ N) : DiagonalTensorPower G M 2 →+ N :=
+  (TensorProduct.liftAddHom f fun r x y ↦ by simp).comp
+    ((equiv G M 2).symm.trans
+      (tensorProductEquivTensorSquare ℤ M).symm.toAddEquiv).toAddMonoidHom
+
+@[simp]
+theorem tmulLift_tprod (f : M →+ M →+ N) (x : Fin 2 → M) :
+    tmulLift f (tprod x : DiagonalTensorPower G M 2) = f (x 0) (x 1) := by
+  simp [tmulLift]
+
+/-- **Uniqueness of the lift**: an additive map on `M^{⊗2}` sending every `x ⊗ y` to `f x y` is
+`tmulLift f`. -/
+theorem eq_tmulLift {f : M →+ M →+ N} {φ : DiagonalTensorPower G M 2 →+ N}
+    (hφ : ∀ x y, φ (tprod ![x, y]) = f x y) : φ = tmulLift f := by
+  ext x
+  rw [tmulLift_tprod, ← hφ]
+  exact congrArg (φ <| tprod ·) (FinVec.etaExpand_eq x).symm
+
+/-- **The lift of an equivariant biadditive map is equivariant** for the diagonal action. -/
+theorem tmulLift_smul [DistribMulAction G N] {f : M →+ M →+ N}
+    (hf : ∀ (g : G) (x y : M), f (g • x) (g • y) = g • f x y) (g : G)
+    (t : DiagonalTensorPower G M 2) : tmulLift f (g • t) = g • tmulLift f t := by
+  have h : (tmulLift f).comp (DistribSMul.toAddMonoidHom (DiagonalTensorPower G M 2) g) =
+      (DistribSMul.toAddMonoidHom N g).comp (tmulLift f) := by
+    ext x
+    simp [hf]
+  exact DFunLike.congr_fun h t
+
+end Lift
 
 /-- **Appending two factors one at a time is concatenation with their tensor product**:
 `(t ⊗ x) ⊗ y = t ⊗ (x ⊗ y)` in `M^{⊗(h + 2)}`. This is the coefficient identity behind the
