@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Chebotarev.PrimeCounting.VonMangoldt
-public import TauCeti.NumberTheory.Chebotarev.PrimesCongruent
+public import TauCeti.NumberTheory.Chebotarev.Primes.Congruent
 import TauCeti.NumberTheory.Chebotarev.CyclotomicRamification
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 

@@ -7,9 +7,11 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
+public import TauCeti.NumberTheory.PrimeFactors.PolynomialValues
 import TauCeti.FieldTheory.GaloisGroups.Orbits
 import TauCeti.GroupTheory.FrobeniusKernel
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import TauCeti.RingTheory.Polynomial.ScaleRoots
@@ -19,13 +21,15 @@ import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 Let `K` be a number field and let `f ∈ 𝓞_K[x]`, of degree at least two, be irreducible over `K`.
 Then `f` has no root modulo infinitely many primes `𝔭` of `𝓞_K`: no `w ∈ 𝓞_K` has `f(w) ∈ 𝔭`
-(`TauCeti.infinite_setOf_forall_eval_notMem`).
+(`TauCeti.infinite_setOf_forall_eval_notMem`). For `K = ℚ`, infinitely many rational primes are
+not prime divisors of the polynomial (`Polynomial.infinite_setOf_notMem_primeDivisors`).
 
 For monic `f`, let `L` be the splitting field of `f` over `K`. By Jordan's lemma
 (`TauCeti.exists_forall_smul_ne`) the Galois group of `L / K`, acting transitively on the roots,
-contains an element `σ` fixing no root; by the Chebotarev density theorem
-(`NumberField.Chebotarev.infinite_frobeniusPrimeSet`) `σ` is a Frobenius element at a prime `𝔔`
-of `𝓞_L` above infinitely many primes `𝔭`. If `f(w) ∈ 𝔭`, then `w ≡ α (mod 𝔔)` for a root `α`,
+contains an element `σ` fixing no root. By the Chebotarev density theorem
+(`NumberField.Chebotarev.infinite_frobeniusPrimeSet`), for infinitely many primes `𝔭` of `𝓞_K`
+there is a prime `𝔔` of `𝓞_L` above `𝔭` at which `σ` is a Frobenius element.
+If `f(w) ∈ 𝔭`, then `w ≡ α (mod 𝔔)` for a root `α`,
 hence `w ≡ σ α (mod 𝔔)`, and `α − σ α ∈ 𝔔`; this happens only for the finitely many `𝔭`
 containing the discriminant of `f`. A polynomial `f` with
 leading coefficient `a` is reduced to the monic case through its integral normalization `g`, for
@@ -49,6 +53,18 @@ open scoped NumberField
 namespace TauCeti
 
 variable {K : Type*} [Field K] [NumberField K]
+
+omit [NumberField K] in
+/-- An algebraic integer congruent to a base integer is congruent to its Frobenius image. -/
+private theorem sub_smul_mem_of_isArithFrobAt {L : Type*} [Field L]
+    [Algebra K L] {σ : Gal(L/K)} {Q : Ideal (𝓞 L)} (hFrob : IsArithFrobAt (𝓞 K) σ Q)
+    {w : 𝓞 K} {b : 𝓞 L} (hw : algebraMap (𝓞 K) (𝓞 L) w - b ∈ Q) :
+    b - σ • b ∈ Q := by
+  have hσ : algebraMap (𝓞 K) (𝓞 L) w - σ • b ∈ Q := by
+    have h : MulSemiringAction.toAlgHom (𝓞 K) (𝓞 L) σ
+        (algebraMap (𝓞 K) (𝓞 L) w - b) ∈ Q := hFrob.le_comap hw
+    rwa [map_sub, AlgHom.commutes, MulSemiringAction.toAlgHom_apply] at h
+  simpa only [sub_sub_sub_cancel_left] using Q.sub_mem hσ hw
 
 /-- The monic case of `TauCeti.infinite_setOf_forall_eval_notMem`. -/
 private theorem infinite_setOf_forall_eval_notMem_of_monic {f : (𝓞 K)[X]} (hf : f.Monic)
@@ -75,7 +91,7 @@ private theorem infinite_setOf_forall_eval_notMem_of_monic {f : (𝓞 K)[X]} (hf
     ((hf.map _).isRootEnumeration_algebraMap_comp_iff (by rw [hf.natDegree_map, hcard])
       NumberField.RingOfIntegers.coe_injective).1 <| (isRootEnumeration_map _ _).2 <|
         (isRootEnumeration_map (S := K) f _).1 <| isRootEnumeration_of_injective
-          Subtype.val_injective (fun x ↦ Multiset.mem_toFinset.1 (Finset.mem_coe.1 x.property))
+          Subtype.val_injective (fun x ↦ mem_aroots'.2 (mem_rootSet'.1 x.property))
           (by rw [natDegree_map, card_rootSet_eq_natDegree hsep (SplittingField.splits g)])
   have he : f.discr ≠ 0 := (hf.discr_ne_zero_iff_separable_map K).2 hsep
   refine Set.Infinite.mono ?_ ((NumberField.Chebotarev.infinite_frobeniusPrimeSet K L
@@ -87,16 +103,13 @@ private theorem infinite_setOf_forall_eval_notMem_of_monic {f : (𝓞 K)[X]} (hf
   have hwQ := (Ideal.mem_of_liesOver Q 𝔭.asIdeal _).mp hw
   rw [← eval₂_at_apply, ← eval_map, hprod, eval_prod] at hwQ
   obtain ⟨x, -, hx⟩ := (Ideal.IsPrime.prod_mem_iff (hp := hQ)).1 hwQ
-  have hσQ : algebraMap (𝓞 K) (𝓞 L) w - ι (σ • x) ∈ Q := by
-    have h := hFrob (algebraMap (𝓞 K) (𝓞 L) w - ι x)
-    have hι : (σ : Gal(L/K)) • ι x = ι (σ • x) := NumberField.RingOfIntegers.coe_injective <|
-      (NumberField.RingOfIntegers.coe_smul' (σ : Gal(L/K)) (ι x)).trans <|
-        (Gal.smul_eq_apply σ x).trans (Gal.coe_smul σ x).symm
-    erw [Q.sub_mem_iff_left (Ideal.pow_mem_of_mem Q (by simpa using hx) _ hFrob.card_pos),
-      map_sub, AlgHom.commutes, MulSemiringAction.toAlgHom_apply, hι] at h
-    exact h
-  have hdiff : ι x - ι (σ • x) ∈ Q :=
-    sub_sub_sub_cancel_left (ι (σ • x)) (ι x) _ ▸ Q.sub_mem hσQ (by simpa using hx)
+  have hwx : algebraMap (𝓞 K) (𝓞 L) w - ι x ∈ Q := by simpa using hx
+  have hι : (σ : Gal(L/K)) • ι x = ι (σ • x) := NumberField.RingOfIntegers.coe_injective <|
+    (NumberField.RingOfIntegers.coe_smul' (σ : Gal(L/K)) (ι x)).trans <|
+      (Gal.smul_eq_apply σ x).trans (Gal.coe_smul σ x).symm
+  have hdiff : ι x - ι (σ • x) ∈ Q := by
+    rw [← hι]
+    exact sub_smul_mem_of_isArithFrobAt hFrob hwx
   have hprodQ : (∏ y, ∏ z ∈ Finset.univ.erase y, (ι y - ι z)) ∈ Q := by
     refine (Ideal.IsPrime.prod_mem_iff (hp := hQ)).2 ⟨x, Finset.mem_univ _, ?_⟩
     exact (Ideal.IsPrime.prod_mem_iff (hp := hQ)).2
@@ -130,3 +143,29 @@ theorem infinite_setOf_forall_eval_notMem {f : (𝓞 K)[X]}
   exact Ideal.mul_mem_left _ _ hw
 
 end TauCeti
+
+namespace Polynomial
+
+/-- **Primes that are not prime divisors** (Pólya–Szegő, Part VIII, Problem 100, for degree two,
+and the remark in its solution for every degree): an integer polynomial of degree at least two
+that is irreducible over `ℚ` has infinitely many primes that are not prime divisors. -/
+theorem infinite_setOf_notMem_primeDivisors {f : ℤ[X]}
+    (hirr : Irreducible (f.map (Int.castRingHom ℚ))) (hdeg : 2 ≤ f.natDegree) :
+    {p : ℕ | p.Prime ∧ p ∉ primeDivisors (f.map (Int.castRingHom ℚ))}.Infinite := by
+  set g := f.map (Int.castRingHom (𝓞 ℚ))
+  have hg : g.map (algebraMap (𝓞 ℚ) ℚ) = f.map (Int.castRingHom ℚ) := by
+    rw [Polynomial.map_map]
+    exact congrArg f.map (RingHom.ext_int _ _)
+  have hS := TauCeti.infinite_setOf_forall_eval_notMem (f := g) (hg ▸ hirr) (by
+    rw [natDegree_map_eq_of_injective Int.cast_injective]
+    omega)
+  -- A height-one prime `𝔭` of `𝓞 ℚ` is generated by its rational prime, which is injective in `𝔭`.
+  refine Set.infinite_of_injOn_mapsTo (Rat.HeightOneSpectrum.natGenerator_injective
+    (R := 𝓞 ℚ)).injOn (fun 𝔭 h𝔭 ↦ ⟨Rat.HeightOneSpectrum.prime_natGenerator 𝔭, fun hdiv ↦ ?_⟩) hS
+  obtain ⟨n, -, k, hk⟩ := (mem_primeDivisors_map_iff_exists_eval.1 hdiv).2
+  refine h𝔭 n ?_
+  rw [Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator, Ideal.mem_span_singleton,
+    eval_intCast_map]
+  simp [hk]
+
+end Polynomial

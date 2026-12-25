@@ -236,8 +236,7 @@ theorem mem_frobeniusKernel_stabilizer_iff_of_isPretransitive {α : Type*} [MulA
 
 open MulAction in
 /-- **Jordan's lemma**: a group acting transitively on a finite set with more than one element
-has an element without fixed points. The point stabilizer has finite index even when the group
-is infinite, so Jordan's covering lemma applies. -/
+has an element without fixed points. The group `G` need not be finite. -/
 theorem exists_forall_smul_ne {G α : Type*} [Group G] [MulAction G α] [IsPretransitive G α]
     (hα : 1 < Nat.card α) : ∃ g : G, ∀ a : α, g • a ≠ a := by
   obtain ⟨a⟩ := Nat.card_pos_iff.mp (show 0 < Nat.card α by omega) |>.1
