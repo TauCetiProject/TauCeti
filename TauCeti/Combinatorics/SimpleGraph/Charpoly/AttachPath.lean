@@ -55,7 +55,8 @@ a path is transformed, with decreasing index, into the path on the same number o
 
 * D. Cvetković, P. Rowlinson and S. Simić, *An Introduction to the Theory of Graph Spectra*,
   LMS Student Texts 75, Cambridge University Press (2010), Theorem 8.1.20, pp. 238–239.
-* D. Stevanović, *Spectral Radius of Graphs*, Academic Press (2015), Lemma 1.29(i), p. 20.
+* Z. Stanić, *Inequalities for Graph Eigenvalues*, LMS Lecture Note Series 423, Cambridge
+  University Press (2015), Lemma 1.29(i), p. 20.
 * Q. Li and K. Feng, On the largest eigenvalue of a graph, *Acta Math. Appl. Sinica* 2 (1979),
   167–175.
 -/
@@ -98,9 +99,8 @@ theorem charpoly_adjMatrix_attachPath (R : Type*) [CommRing R] (k : ℕ) :
     · ext (a | i)
       · simp [f]
       · simp [f, Fin.fin_one_eq_zero i]
-    · ext (a | i)
-      · simp
-      · simp [Fin.fin_one_eq_zero i]
+    · rw [Embedding.range_attachPathCastLE]
+      ext (a | i) <;> simp [Fin.fin_one_eq_zero]
   | more k ih₀ ih₁ =>
     -- The far end `inr (k + 1)` is a leaf hanging from `inr k`.
     have hadj : (G.attachPath w (k + 2)).Adj (.inr ⟨k, by omega⟩) (.inr (Fin.last (k + 1))) := by
@@ -118,18 +118,12 @@ theorem charpoly_adjMatrix_attachPath (R : Type*) [CommRing R] (k : ℕ) :
         show (k : ℤ) - 1 + 1 = k by ring]
       ring
     all_goals
+      rw [Embedding.range_attachPathCastLE]
       ext (a | i)
       · simp
       · have := i.isLt
-        simp only [Set.mem_range, Embedding.coe_attachPathCastLE, Sum.exists, Sum.map_inl,
-          reduceCtorEq, exists_false, Sum.map_inr, Sum.inr.injEq, false_or, Set.mem_compl_iff,
-          Set.mem_insert_iff, Set.mem_singleton_iff, Fin.ext_iff, Fin.val_castLE, Fin.val_last]
-        constructor
-        · rintro ⟨j, hj⟩
-          have := j.isLt
-          omega
-        · intro h
-          exact ⟨⟨i, by omega⟩, rfl⟩
+        simp [Sum.inr_injective.mem_set_image, Fin.ext_iff]
+        omega
 
 /-- Deleting the attachment vertex `w` from `G` with a pendant path of `k` vertices at `w` leaves
 the disjoint union of `G - w` and the path on `k` vertices, so over any commutative ring its
@@ -183,17 +177,6 @@ theorem charpoly_adjMatrix_attachPath_attachPath_sub (R : Type*) [CommRing R] (k
   linear_combination -(G.adjMatrix R).charpoly * hc +
     ((G.induce ({w}ᶜ : Set V)).adjMatrix R).charpoly * (hd₁ + hd₂ + hS)
 
-/-- The rescaled Chebyshev polynomial `Sⱼ`, the characteristic polynomial of the path on `j`
-vertices, is positive from the index of the path on `j + 1` vertices on. -/
-private theorem eval_S_pos {j : ℕ} {x : ℝ} (hx : (pathGraph (j + 1)).largestEigenvalue ≤ x) :
-    0 < (Chebyshev.S ℝ j).eval x := by
-  rcases j with _ | j
-  · simp
-  have hlt := ((Embedding.pathGraph (j + 1) (j + 2) (by omega)).toCopy.largestEigenvalue_le).2
-    (connected_pathGraph_add_one (j + 1)) (Or.inl (by simp))
-  rw [← charpoly_adjMatrix_pathGraph]
-  exact eval_charpoly_adjMatrix_pos _ (hlt.trans_le hx)
-
 /-- **Grafting pendant paths.** Let `G` be connected with at least two vertices, and let
 `G(k, l)` be obtained by attaching pendant paths of `k` and `l` vertices at the same vertex `w`.
 If `l < k`, moving a vertex from the second path of `G(k, l + 1)` to the first strictly lowers
@@ -219,7 +202,8 @@ theorem Connected.largestEigenvalue_attachPath_attachPath_lt [Nontrivial V] (hG 
     have hsub := congrArg (eval x) (charpoly_adjMatrix_attachPath_attachPath_sub (G := G) w ℝ k l)
     rw [show (k : ℤ) - l - 1 = ((k - l - 1 : ℕ) : ℤ) by omega] at hsub
     simp only [eval_sub, eval_mul, eval_X] at hsub
-    have h₁ := eval_S_pos (hPθ.trans hx)
+    have h₁ := eval_charpoly_adjMatrix_pathGraph_pos (hPθ.trans hx)
+    rw [charpoly_adjMatrix_pathGraph] at h₁
     have h₂ := hG.eval_charpoly_adjMatrix_lt_mul_eval_charpoly_adjMatrix_induce w (hGθ.trans hx)
     have h₃ := eval_charpoly_adjMatrix_nonneg ((G.attachPath w k).attachPath (.inl w) (l + 1)) hx
     nlinarith

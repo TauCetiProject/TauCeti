@@ -9,7 +9,9 @@ public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.Polynomial.Chebyshev
+public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Charpoly
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Copy
 import TauCeti.Combinatorics.SimpleGraph.Charpoly.Sum
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 
@@ -30,6 +32,8 @@ the characteristic polynomials of graphs carrying pendant paths.
 
 * `SimpleGraph.charpoly_adjMatrix_pathGraph`: the characteristic polynomial of the adjacency
   matrix of `pathGraph n` is `Polynomial.Chebyshev.S R n`.
+* `SimpleGraph.eval_charpoly_adjMatrix_pathGraph_pos`: the characteristic polynomial of the path
+  on `j` vertices is positive from the index of the path on `j + 1` vertices on.
 
 ## References
 
@@ -42,12 +46,6 @@ public section
 open Matrix Polynomial
 
 namespace SimpleGraph
-
-/-- The last vertex of the path on `n + 2` vertices has degree `1`. -/
-private theorem degree_pathGraph_last (n : ℕ) :
-    (pathGraph (n + 2)).degree (Fin.last (n + 1)) = 1 := by
-  rw [degree_pathGraph]
-  simp
 
 /-- **The characteristic polynomial of a path.** Over any commutative ring, the characteristic
 polynomial of the adjacency matrix of the path on `n` vertices is the rescaled Chebyshev
@@ -75,5 +73,17 @@ theorem charpoly_adjMatrix_pathGraph (R : Type*) [CommRing R] (n : ℕ) :
       have := i.isLt
       simp [Fin.range_castLE, Fin.ext_iff]
       omega
+
+/-- The characteristic polynomial `Sⱼ` of the path on `j` vertices is positive from the index of
+the path on `j + 1` vertices on: that index lies strictly above the index of the path on `j`
+vertices, and a characteristic polynomial is positive beyond the index. -/
+theorem eval_charpoly_adjMatrix_pathGraph_pos {j : ℕ} {x : ℝ}
+    (hx : (pathGraph (j + 1)).largestEigenvalue ≤ x) :
+    0 < ((pathGraph j).adjMatrix ℝ).charpoly.eval x := by
+  rcases j with _ | j
+  · simp
+  have hlt := ((Embedding.pathGraph (j + 1) (j + 2) (by omega)).toCopy.largestEigenvalue_le).2
+    (connected_pathGraph_add_one (j + 1)) (Or.inl (by simp))
+  exact eval_charpoly_adjMatrix_pos _ (hlt.trans_le hx)
 
 end SimpleGraph

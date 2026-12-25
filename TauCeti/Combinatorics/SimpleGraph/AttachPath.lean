@@ -32,6 +32,8 @@ other and compares the largest adjacency eigenvalues of the results.
 
 ## Main results
 
+* `SimpleGraph.Embedding.range_attachPathCastLE`: the range of `attachPathCastLE` is `G` together
+  with the first `j` vertices of the pendant path.
 * `SimpleGraph.degree_attachPath_inr_last`: the far end of a nonempty pendant path has degree
   `1`.
 -/
@@ -122,6 +124,15 @@ theorem Embedding.coe_attachPathInr : ⇑(Embedding.attachPathInr G w k) = Sum.i
 theorem Embedding.coe_attachPathCastLE {j : ℕ} (h : j ≤ k) :
     ⇑(Embedding.attachPathCastLE G w k h) = Sum.map id (Fin.castLE h) :=
   (rfl)
+
+/-- The range of `Embedding.attachPathCastLE` consists of the vertices of `G` and the first `j`
+vertices of the pendant path. -/
+theorem Embedding.range_attachPathCastLE {j : ℕ} (h : j ≤ k) :
+    Set.range (Embedding.attachPathCastLE G w k h) =
+      Set.range Sum.inl ∪ Sum.inr '' {i : Fin k | (i : ℕ) < j} := by
+  ext (a | i)
+  · simp
+  · simp [Fin.ext_iff, Fin.exists_iff]
 
 /-- The far end of a nonempty pendant path is a vertex of degree `1`: its only neighbour is the
 previous vertex of the path, or `w` if the path has a single vertex. -/
