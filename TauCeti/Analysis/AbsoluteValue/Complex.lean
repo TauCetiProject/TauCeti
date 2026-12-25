@@ -20,17 +20,17 @@ agreeing with `|·|` on `ℝ` is the complex norm (`AbsoluteValue.eq_norm_of_app
 most one absolute value on `ℂ` restricts to `|·|` on `ℝ`
 (`AbsoluteValue.eq_of_apply_ofReal_eq_abs`).
 
-Dually, a ring homomorphism into `ℂ` is determined by its absolute values up to complex
-conjugation: two ring homomorphisms `f g : R →+* ℂ` satisfy `‖f r‖ = ‖g r‖` for every `r` exactly
-when `g = f` or `g = conj ∘ f` (`RingHom.forall_norm_apply_eq_iff`). No hypothesis on `R` is
-needed: the norms of `f r`, `f r - 1` and `f (r + s)` already determine the real parts of the
-`f r` and the products of their imaginary parts.
-
 Because `Complex.I` has multiplicative order `4`, every absolute value on `ℂ` takes the value `1`
 at `Complex.I` (`AbsoluteValue.map_I`). Writing `w = w.re + w.im * I` then bounds `v w` by
 `2 * ‖w‖ ^ t`; applying this bound to all powers `w ^ n` eliminates the factor `2` and yields
 `v w ≤ ‖w‖ ^ t`. Finally, `z * conj z = ‖z‖ ^ 2` lies in `ℝ`, so
 `v z * v (conj z) = (‖z‖ ^ t) ^ 2`, forcing `v z = ‖z‖ ^ t`.
+
+Dually, a ring homomorphism into `ℂ` is determined by its absolute values up to complex
+conjugation: two ring homomorphisms `f g : R →+* ℂ` satisfy `‖f r‖ = ‖g r‖` for every `r` exactly
+when `g = f` or `g = conj ∘ f` (`RingHom.forall_norm_apply_eq_iff`). No commutativity or field
+hypothesis on `R` is needed: the norms of `f r`, `f (r + 1)` and `f (r + s)` already determine the
+real parts of the `f r` and the products of their imaginary parts.
 
 ## References
 
@@ -108,7 +108,7 @@ open scoped ComplexConjugate
 
 /-- Two ring homomorphisms into `ℂ` have the same absolute values exactly when they agree up to
 complex conjugation. -/
-theorem forall_norm_apply_eq_iff {R : Type*} [NonAssocRing R] {f g : R →+* ℂ} :
+theorem forall_norm_apply_eq_iff {R : Type*} [NonAssocSemiring R] {f g : R →+* ℂ} :
     (∀ r, ‖f r‖ = ‖g r‖) ↔ g = f ∨ g = (starRingEnd ℂ).comp f := by
   refine ⟨fun h ↦ ?_, by rintro (rfl | rfl) r <;> simp⟩
   have hsq (r : R) : Complex.normSq (f r) = Complex.normSq (g r) := by

@@ -9,6 +9,7 @@ public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.Analytification
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 
+import Mathlib.Topology.Maps.Strict.Basic
 import TauCeti.Analysis.AbsoluteValue.Complex
 import TauCeti.Analysis.Normed.Field.Archimedean
 
@@ -160,47 +161,29 @@ theorem isProperMap_ofComplexPoint : IsProperMap (ofComplexPoint (A := A)) := by
   exact ⟨φ, tendsto_nhds_unique ((continuous_ofComplexPoint.tendsto φ).mono_left hU) h, hU⟩
 
 /-- The equivalence relation on the complex points of `Spec A` identifying a point `φ` with its
-complex conjugate `conj ∘ φ`. -/
-def conjSetoid (A : Type*) [CommRing A] : Setoid (A →ₐ[ℤ] ℂ) where
-  r φ ψ := ψ = φ ∨ ψ = (Complex.conjAe.toAlgHom.restrictScalars ℤ).comp φ
-  iseqv := by
-    have h (φ ψ : A →ₐ[ℤ] ℂ) := (ofComplexPoint_eq_ofComplexPoint_iff (φ := φ) (ψ := ψ)).symm
-    exact ⟨fun φ ↦ (h φ φ).2 rfl, fun hφψ ↦ (h _ _).2 ((h _ _).1 hφψ).symm,
-      fun hφψ hψχ ↦ (h _ _).2 (((h _ _).1 hφψ).trans ((h _ _).1 hψχ))⟩
+complex conjugate `conj ∘ φ` (`TauCeti.AffineAnalytification.conjSetoid_apply`). It is the kernel of
+`TauCeti.AffineAnalytification.ofComplexPoint`. -/
+noncomputable def conjSetoid (A : Type*) [CommRing A] : Setoid (A →ₐ[ℤ] ℂ) :=
+  Setoid.ker ofComplexPoint
 
 /-- Two complex points are related by `TauCeti.AffineAnalytification.conjSetoid` exactly when they
 are equal or complex conjugate. -/
-theorem conjSetoid_r_iff {φ ψ : A →ₐ[ℤ] ℂ} :
-    (conjSetoid A).r φ ψ ↔ ψ = φ ∨ ψ = (Complex.conjAe.toAlgHom.restrictScalars ℤ).comp φ :=
-  Iff.rfl
-
-/-- The map from the complex points modulo conjugation to the fibre over `|·|_∞`. -/
-private noncomputable def archimedeanFiberMap : Quotient (conjSetoid A) →
-    {x : AffineAnalytification ℤ A // toSpectrum x = Spectrum.normPoint} :=
-  Quotient.lift (fun φ ↦ ⟨ofComplexPoint φ, toSpectrum_ofComplexPoint φ⟩) fun _ _ hφψ ↦
-    Subtype.ext (ofComplexPoint_eq_ofComplexPoint_iff.2 hφψ)
-
-private theorem isHomeomorph_archimedeanFiberMap : IsHomeomorph (archimedeanFiberMap (A := A)) := by
-  let g : (A →ₐ[ℤ] ℂ) → {x : AffineAnalytification ℤ A // toSpectrum x = Spectrum.normPoint} :=
-    fun φ ↦ ⟨ofComplexPoint φ, toSpectrum_ofComplexPoint φ⟩
-  -- The corestriction `g` of the proper map `ofComplexPoint` to the fibre is a quotient map.
-  have hg : IsQuotientMap g :=
-    (isProperMap_ofComplexPoint.isClosedMap.codRestrict
-      (s := {x | toSpectrum x = Spectrum.normPoint}) toSpectrum_ofComplexPoint).isQuotientMap
-      (continuous_ofComplexPoint.subtype_mk _)
-      (fun x ↦ (exists_ofComplexPoint_eq x.property).imp fun _ h ↦ Subtype.ext h)
-  refine isHomeomorph_iff_isQuotientMap_injective.2
-    ⟨IsQuotientMap.of_comp_isQuotientMap isQuotientMap_quotient_mk' hg, ?_⟩
-  rintro ⟨φ⟩ ⟨ψ⟩ h
-  exact Quotient.sound (ofComplexPoint_eq_ofComplexPoint_iff.1 (congrArg Subtype.val h))
+@[simp]
+theorem conjSetoid_apply {φ ψ : A →ₐ[ℤ] ℂ} :
+    conjSetoid A φ ψ ↔ ψ = φ ∨ ψ = (Complex.conjAe.toAlgHom.restrictScalars ℤ).comp φ :=
+  Setoid.ker_def.trans ofComplexPoint_eq_ofComplexPoint_iff
 
 /-- **The archimedean fibre.** The fibre of the structure map `(Spec A / ℤ)^an → M(ℤ)` over the
 usual absolute value `|·|_∞` of `ℤ` is homeomorphic to the complex points of `Spec A` modulo complex
-conjugation, the class of `φ` going to `a ↦ ‖φ a‖`. -/
+conjugation, the class of `φ` going to `a ↦ ‖φ a‖`. It is the first isomorphism theorem
+`Homeomorph.quotientKerEquivRange` for the map `TauCeti.AffineAnalytification.ofComplexPoint`,
+which is strict because it is proper, hence closed. -/
 noncomputable def archimedeanFiberHomeomorph :
     Quotient (conjSetoid A) ≃ₜ
       {x : AffineAnalytification ℤ A // toSpectrum x = Spectrum.normPoint} :=
-  isHomeomorph_archimedeanFiberMap.homeomorph
+  (Homeomorph.quotientKerEquivRange
+    (isProperMap_ofComplexPoint.isClosedMap.isStrictMap continuous_ofComplexPoint)).trans
+    ((Homeomorph.refl _).subtype fun x ↦ (Set.ext_iff.1 range_ofComplexPoint x).trans Iff.rfl)
 
 /-- `TauCeti.AffineAnalytification.archimedeanFiberHomeomorph` sends the class of a complex point
 `φ` to `a ↦ ‖φ a‖`. -/
@@ -208,7 +191,9 @@ noncomputable def archimedeanFiberHomeomorph :
 theorem coe_archimedeanFiberHomeomorph_mk (φ : A →ₐ[ℤ] ℂ) :
     (archimedeanFiberHomeomorph (Quotient.mk _ φ) : AffineAnalytification ℤ A) =
       ofComplexPoint φ := by
-  simp [archimedeanFiberHomeomorph, archimedeanFiberMap]
+  -- Both factors send `φ` to `ofComplexPoint φ` by construction. `rw` and `simp` cannot unfold
+  -- the composite, which is typed by `Setoid.ker ofComplexPoint` rather than `conjSetoid A`.
+  rfl
 
 /-- The inverse of `TauCeti.AffineAnalytification.archimedeanFiberHomeomorph` sends `a ↦ ‖φ a‖`
 to the class of `φ`. -/
