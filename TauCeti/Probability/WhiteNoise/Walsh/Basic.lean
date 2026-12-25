@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.WhiteNoise.Walsh.Elementary
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
@@ -356,13 +357,11 @@ theorem indicator_mul [SFinite ν] {u v : ℝ≥0}
     IsWalshIntegral ℱ t₀ W P T (fun s y ω ↦ (Ioc u v).indicator 1 s * F ω * g s y ω)
       (F * (I - J)) := by
   have := hW.isProbabilityMeasure
-  let F' (n : ℕ) : Ω → ℝ := {ω | |F ω| ≤ n}.indicator F
-  have hF' (n : ℕ) : Measurable[ℱ u] (F' n) :=
-    Measurable.indicator hF (hF (measurableSet_le continuous_abs.measurable measurable_const))
-  have hcut (n : ℕ) := hI.indicator_mul_of_bdd hJ hW huv hv (hF' n) (C := n) fun ω ↦ by
-    by_cases h : |F ω| ≤ n <;> simp [F', h]
+  let F' (n : ℕ) : Ω → ℝ := {ω | ‖F ω‖ ≤ n}.indicator F
+  have hcut (n : ℕ) := hI.indicator_mul_of_bdd (F := F' n) hJ hW huv hv
+    (hF.indicator_setOf_norm_le n) (norm_indicator_setOf_norm_le_le F n.cast_nonneg)
   have hev (ω : Ω) : ∀ᶠ n : ℕ in atTop, F' n ω = F ω := by
-    filter_upwards [eventually_ge_atTop ⌈|F ω|⌉₊] with n hn
+    filter_upwards [eventually_ge_atTop ⌈‖F ω‖⌉₊] with n hn
     exact indicator_of_mem (Nat.ceil_le.1 hn) F
   have hg := (IsPredictableField.of_isStronglyPredictable
     (isStronglyPredictable_indicator_Ioc_mul hF.stronglyMeasurable v)).mul hI.isPredictableField
