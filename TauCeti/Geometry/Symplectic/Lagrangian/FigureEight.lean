@@ -33,7 +33,7 @@ not a Lagrangian embedding (`TauCeti.not_isLagrangianEmbedding_figureEight`).
 The self-intersection is part of the data that diffeomorphisms preserve: if `ψ` is a
 diffeomorphism of the plane, then `ψ ∘ γ` is again a Lagrangian immersion, whether or not `ψ`
 preserves the symplectic form
-(`TauCeti.isLagrangianImmersion_comp_figureEight`), and its double points are those of `γ`
+(`Diffeomorph.isLagrangianImmersion_comp_figureEight`), and its double points are those of `γ`
 (`TauCeti.comp_figureEight_eq_comp_figureEight_iff`). A version of these statements that replaced
 `γ` by its image, the figure-eight subset of the plane, would lose this: that subset is not a
 submanifold at the origin.
@@ -48,7 +48,7 @@ submanifold at the origin.
 * `TauCeti.isLagrangianImmersion_figureEight`: it is a Lagrangian immersion.
 * `TauCeti.figureEight_eq_figureEight_iff`: its only double point is the pair `{0, π}`.
 * `TauCeti.not_isLagrangianEmbedding_figureEight`: it is not a Lagrangian embedding.
-* `TauCeti.isLagrangianImmersion_comp_figureEight`,
+* `Diffeomorph.isLagrangianImmersion_comp_figureEight`,
   `TauCeti.comp_figureEight_eq_comp_figureEight_iff`: its image under a diffeomorphism is a
   Lagrangian immersion with the same double point.
 
@@ -198,7 +198,7 @@ variable (ψ) in
 /-- **Diffeomorphisms carry the figure-eight to a Lagrangian immersion.** For a diffeomorphism `ψ`
 of the plane, `ψ ∘ γ` is a Lagrangian immersion. It need not preserve the symplectic form: every
 immersed curve in a surface is a Lagrangian immersion. -/
-theorem isLagrangianImmersion_comp_figureEight :
+theorem _root_.Diffeomorph.isLagrangianImmersion_comp_figureEight :
     (SymplecticForm.isNondegenerate_constSmooth
       (stdSymplecticForm (V := ℝ))).IsLagrangianImmersion 𝓘(ℝ) (ψ ∘ figureEight) :=
   SmoothTwoForm.IsNondegenerate.isLagrangianImmersion_of_finrank_eq_one
