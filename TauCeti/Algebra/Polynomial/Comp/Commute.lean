@@ -13,15 +13,15 @@ import TauCeti.Algebra.Polynomial.Degree.Comp
 # Polynomials commuting under composition
 
 Two polynomials `f` and `g` commute under composition if `g ∘ f = f ∘ g`. Over a domain, if `f` has
-degree `n ≥ 2` and `n` is nonzero in the domain, a polynomial `g` commuting with `f` is determined
-by its degree and its leading coefficient (`Polynomial.eq_of_comp_comm`), and the leading
+degree `n ≥ 2` and `n` is nonzero in the domain, a nonconstant polynomial `g` commuting with `f` is
+determined by its degree and its leading coefficient (`Polynomial.eq_of_comp_comm`), and the leading
 coefficients satisfy `lc(g) ^ (n - 1) = lc(f) ^ (deg g - 1)`
 (`Polynomial.leadingCoeff_pow_eq_of_comp_comm`). So at most `n - 1` polynomials of each positive
 degree commute with `f`, and at most one if `n = 2`. The powers `ε X ^ k` with `ε ^ (n - 1) = 1` are
 the nonconstant polynomials commuting with `X ^ n`.
 
-The uniqueness compares degrees. If `g` and `g'` commute with `f` and have the same degree `k` and
-the same leading coefficient, then `(g' - g) ∘ f = f ∘ g' - f ∘ g`. For `g ≠ g'` and
+The uniqueness compares degrees. If `g` and `g'` commute with `f` and have the same degree `k ≥ 1`
+and the same leading coefficient, then `(g' - g) ∘ f = f ∘ g' - f ∘ g`. For `g ≠ g'` and
 `d = deg (g' - g)`, the left side has degree `d n` and the right side has degree `(n - 1) k + d`, so
 `d = k`, although the leading terms of `g` and `g'` cancel. The same comparison applies when `g`
 intertwines `f` with a polynomial `h`, that is `g ∘ f = h ∘ g`, and `g'` intertwines `f` with a
@@ -34,15 +34,15 @@ The hypothesis on `n` is needed: over a field with `p` elements every polynomial
 ## Main results
 
 * `Polynomial.eq_and_eq_of_comp_eq_comp`: the uniqueness of solutions `(g, h)` of
-  `g ∘ f = h ∘ g` with given degree and leading coefficient of `g` and given two highest
-  coefficients of `h`.
-* `Polynomial.eq_of_comp_comm`: a polynomial commuting with `f` is determined by its degree and
-  leading coefficient.
+  `g ∘ f = h ∘ g` with given positive degree and given leading coefficient of `g` and given two
+  highest coefficients of `h`.
+* `Polynomial.eq_of_comp_comm`: a nonconstant polynomial commuting with `f` is determined by its
+  degree and leading coefficient.
 * `Polynomial.eq_of_comp_eq_comp_of_natDegree_eq_two`: for a quadratic polynomial `s`, at most one
   polynomial `p` of each positive degree satisfies `p ∘ s = t ∘ p`.
 * `Polynomial.eq_of_comp_comm_of_natDegree_eq_two`: at most one polynomial of each positive degree
   commutes with a given quadratic polynomial.
-* `Polynomial.comp_X_pow_eq_iff`: the polynomials commuting with `X ^ n`.
+* `Polynomial.comp_X_pow_eq_iff`: the nonconstant polynomials commuting with `X ^ n`.
 
 ## References
 

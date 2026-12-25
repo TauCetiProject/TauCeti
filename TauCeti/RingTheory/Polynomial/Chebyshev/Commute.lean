@@ -32,11 +32,11 @@ The Chebyshev polynomials of the first kind commute under composition, since
   with it into powers of `X`, or all of them into Chebyshev polynomials
   (`Polynomial.exists_comp_eq_X_pow_comp_or_chebyshev_T_comp`).
 
-For the first result, let `g` commute with `T n` and let `ζ` be the quotient of the leading
-coefficients of `g` and `T k`; it satisfies `ζ ^ (n - 1) = 1`. Then `ζ⁻¹ g` intertwines `T n` with
-`ζ⁻¹ T n (ζ X)`, which has the same coefficients as `T n` in degrees `n` and `n - 1`. By
-`Polynomial.eq_and_eq_of_comp_eq_comp`, `ζ⁻¹ g = T k` and `ζ⁻¹ T n (ζ X) = T n`. The coefficient of
-`X ^ (n - 2)` in `T n` is not zero, so `ζ ^ 2 = 1`.
+For the first result, let `g` have degree `k ≥ 1` and commute with `T n`, and let `ζ` be the
+quotient of the leading coefficients of `g` and `T k`; it satisfies `ζ ^ (n - 1) = 1`. Then
+`ζ⁻¹ g` intertwines `T n` with `ζ⁻¹ T n (ζ X)`, which has the same coefficients as `T n` in degrees
+`n` and `n - 1`. By `Polynomial.eq_and_eq_of_comp_eq_comp`, `ζ⁻¹ g = T k` and
+`ζ⁻¹ T n (ζ X) = T n`. The coefficient of `X ^ (n - 2)` in `T n` is not zero, so `ζ ^ 2 = 1`.
 
 For the second result, a linear change of variable turns the quadratic polynomial `s` into
 `X ^ 2 + c`. A cubic polynomial commutes with `X ^ 2 + c` only for `c = 0` and `c = -2`, and
@@ -45,9 +45,9 @@ with a given quadratic polynomial, `s` determines all nonconstant polynomials co
 
 ## Main results
 
-* `Polynomial.comp_chebyshev_T_eq_iff`: the polynomials commuting with `T n`.
-* `Polynomial.exists_comp_eq_X_pow_comp_or_chebyshev_T_comp`: the polynomials commuting with a
-  quadratic polynomial that commutes with some cubic polynomial.
+* `Polynomial.comp_chebyshev_T_eq_iff`: the nonconstant polynomials commuting with `T n`.
+* `Polynomial.exists_comp_eq_X_pow_comp_or_chebyshev_T_comp`: the nonconstant polynomials
+  commuting with a quadratic polynomial that commutes with some cubic polynomial.
 * `Polynomial.exists_chain_eq`: the classification of chains of commuting polynomials.
 
 ## References
