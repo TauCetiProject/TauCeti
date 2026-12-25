@@ -8,6 +8,8 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CompleteReducibility
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Reynolds
+import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
+import TauCeti.Algebra.MonoidAlgebra.Supported
 import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
@@ -27,9 +29,13 @@ whose order is invertible in `k`, this is the average over `M`.
 Let `ρ` take values in `P(λ)`, let `μ` be the limit of `ρ`, and let `U` be the kernel of the limit
 map. Filter `U` by the subgroups `Uₙ` of the points `u` for which `λ(t) u λ(t)⁻¹` is congruent to
 `1` modulo `tⁿ`. The coefficient of `tⁿ` embeds `Uₙ / Uₙ₊₁` in the dual of the coordinate ring,
-and its image is a finite-dimensional subspace, because `λ(t)` acts on it by `tⁿ`. If `ρ μ⁻¹`
-takes values in `Uₙ`, then its class is a cocycle with values in this subspace. The mean of the
-cocycle is the class of some `u` in `Uₙ`, and conjugation of `ρ` by `u` moves `ρ μ⁻¹` into `Uₙ₊₁`.
+and its image is a subspace, because `λ(s)` acts on it by `sⁿ` and `k` is algebraically closed. This
+subspace is finite-dimensional, because it consists of derivations at the identity, which are
+determined by their values on finitely many generators of the coordinate ring.
+
+If `ρ μ⁻¹` takes values in `Uₙ`, then its class is a cocycle with values in this subspace. The mean
+of the cocycle is the class of some `u` in `Uₙ`, and conjugation of `ρ` by `u` moves `ρ μ⁻¹` into
+`Uₙ₊₁`.
 For large `n` the group `Uₙ` is trivial.
 
 ## Main results
@@ -38,7 +44,8 @@ For large `n` the group `Uₙ` is trivial.
   functions with an invariant mean.
 * `Subgroup.isGCompletelyReducible_range_of_finite`: the case of a finite group whose order is
   invertible in `k`.
-* `Subgroup.isGCompletelyReducible_range_mapDomain`: the case of a linearly reductive group.
+* `Subgroup.isGCompletelyReducible_range_mapDomain_of_isLinearlyReductive`: the case of a
+  linearly reductive group.
 
 ## References
 
@@ -48,39 +55,12 @@ For large `n` the group `Uₙ` is trivial.
 
 public section
 
+open AddMonoidAlgebra (supported mem_supported' supported_mono mul_mem_supported_of_add_subset)
 open WithConv BialgHom TauCeti TauCeti.Cocharacter LaurentPolynomial
 
 namespace TauCeti.Cocharacter
 
 variable {k H : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
-
-/-- The Laurent polynomials without terms of degree less than `n`. -/
-private noncomputable def orderGE (k : Type*) [Field k] (n : ℤ) :
-    Submodule k (LaurentPolynomial k) where
-  carrier := {p | ∀ i < n, p.coeff i = 0}
-  zero_mem' _ _ := by simp
-  add_mem' hp hq i hi := by simp [hp i hi, hq i hi]
-  smul_mem' c p hp i hi := by simp [hp i hi]
-
-private theorem mem_orderGE {n : ℤ} {p : LaurentPolynomial k} :
-    p ∈ orderGE k n ↔ ∀ i < n, p.coeff i = 0 :=
-  Iff.rfl
-
-private theorem mul_mem_orderGE {m n : ℤ} {p q : LaurentPolynomial k}
-    (hp : p ∈ orderGE k m) (hq : q ∈ orderGE k n) : p * q ∈ orderGE k (m + n) := by
-  classical
-  intro i hi
-  rw [AddMonoidAlgebra.coeff_mul]
-  refine Finset.sum_eq_zero fun a _ ↦ Finset.sum_eq_zero fun b _ ↦ ?_
-  dsimp only
-  split_ifs with hab
-  · obtain ha | hb : a < m ∨ b < n := by omega
-    · simp [hp a ha]
-    · simp [hq b hb]
-  · rfl
-
-private theorem orderGE_antitone : Antitone (orderGE k) :=
-  fun _ _ hmn _ hp i hi ↦ hp i (hi.trans_le hmn)
 
 /-- The family `t ↦ λ(t) u λ(t)⁻¹ - 1`, as a linear map on the coordinate ring. -/
 private noncomputable def deviation (l : H →ₐc[k] LaurentPolynomial k)
@@ -91,8 +71,8 @@ variable (l : H →ₐc[k] LaurentPolynomial k)
 
 private theorem deviation_apply (u : WithConv (H →ₐ[k] k)) (h : H) :
     (deviation l u).ofConv h =
-      (conjugate k l u).ofConv h - algebraMap k (LaurentPolynomial k) (Coalgebra.counit h) :=
-  rfl
+      (conjugate k l u).ofConv h - algebraMap k (LaurentPolynomial k) (Coalgebra.counit h) := by
+  simp [-conjugate_apply, deviation, LinearMap.convOne_def]
 
 private theorem coeff_deviation (u : WithConv (H →ₐ[k] k)) (h : H) {n : ℤ} (hn : n ≠ 0) :
     ((deviation l u).ofConv h).coeff n = u.ofConv (conjugationCoeff l n h) := by
@@ -108,21 +88,22 @@ private theorem deviation_mul (u v : WithConv (H →ₐ[k] k)) :
   simp only [deviation, map_mul, AlgHom.toLinearMap_convMul, sub_mul, mul_sub, mul_one, one_mul]
   abel
 
-private theorem mul_apply_mem_orderGE {f g : WithConv (H →ₗ[k] LaurentPolynomial k)} {m n : ℤ}
-    (hf : ∀ h, f.ofConv h ∈ orderGE k m) (hg : ∀ h, g.ofConv h ∈ orderGE k n) (h : H) :
-    (f * g).ofConv h ∈ orderGE k (m + n) := by
-  have := (Coalgebra.Repr.arbitrary k h).convMul_apply f g
-  rw [show (f * g).ofConv h = _ from this]
-  exact sum_mem fun i _ ↦ mul_mem_orderGE (hf _) (hg _)
+private theorem mul_apply_mem_supported {f g : WithConv (H →ₗ[k] LaurentPolynomial k)} {m n : ℤ}
+    (hf : ∀ h, f.ofConv h ∈ supported k k (Set.Ici m))
+    (hg : ∀ h, g.ofConv h ∈ supported k k (Set.Ici n)) (h : H) :
+    (f * g).ofConv h ∈ supported k k (Set.Ici (m + n)) :=
+  Submodule.mul_le.mpr
+    (fun _ hp _ hq ↦ mul_mem_supported_of_add_subset (Set.Ici_add_Ici_subset ..) hp hq)
+    (LinearMap.convMul_apply_mem_mul hf hg h)
 
 /-- The points `u` for which `λ(t) u λ(t)⁻¹` is congruent to `1` modulo `tⁿ`. -/
 private noncomputable def congruence (n : ℕ) : Subgroup (WithConv (H →ₐ[k] k)) where
-  carrier := {u | ∀ h, (deviation l u).ofConv h ∈ orderGE k n}
+  carrier := {u | ∀ h, (deviation l u).ofConv h ∈ supported k k (Set.Ici (n : ℤ))}
   one_mem' h := by simp [deviation_one]
   mul_mem' {u v} hu hv h := by
     rw [deviation_mul]
     exact add_mem (add_mem (hu h) (hv h))
-      (orderGE_antitone (by omega) (mul_apply_mem_orderGE hu hv h))
+      (supported_mono (Set.Ici_subset_Ici.mpr (by omega)) (mul_apply_mem_supported hu hv h))
   inv_mem' {u} hu h := by
     have h' := hu (HopfAlgebra.antipode k h)
     rw [deviation_apply, HopfAlgebra.counit_antipode] at h'
@@ -132,11 +113,16 @@ private noncomputable def congruence (n : ℕ) : Subgroup (WithConv (H →ₐ[k]
 variable {l}
 
 private theorem mem_congruence {n : ℕ} {u : WithConv (H →ₐ[k] k)} :
-    u ∈ congruence l n ↔ ∀ h, (deviation l u).ofConv h ∈ orderGE k n :=
+    u ∈ congruence l n ↔ ∀ h, (deviation l u).ofConv h ∈ supported k k (Set.Ici (n : ℤ)) :=
   Iff.rfl
+
+private theorem mem_congruence_iff_coeff {n : ℕ} {u : WithConv (H →ₐ[k] k)} :
+    u ∈ congruence l n ↔ ∀ h, ∀ i < (n : ℤ), ((deviation l u).ofConv h).coeff i = 0 := by
+  simp only [mem_congruence, mem_supported', Set.mem_Ici, not_le]
 
 private theorem mem_congruence_succ {n : ℕ} {u : WithConv (H →ₐ[k] k)} (hu : u ∈ congruence l n)
     (h : ∀ x, ((deviation l u).ofConv x).coeff n = 0) : u ∈ congruence l (n + 1) := by
+  rw [mem_congruence_iff_coeff] at hu ⊢
   intro x i hi
   obtain hi | rfl : i < (n : ℤ) ∨ i = n := by omega
   exacts [hu x i hi, h x]
@@ -146,7 +132,7 @@ private theorem coeff_deviation_mul {n : ℕ} (hn : 0 < n) {u v : WithConv (H �
     (hu : u ∈ congruence l n) (hv : v ∈ congruence l n) (h : H) :
     ((deviation l (u * v)).ofConv h).coeff n =
       ((deviation l u).ofConv h).coeff n + ((deviation l v).ofConv h).coeff n := by
-  have h0 := mul_apply_mem_orderGE hu hv h n (by omega)
+  have h0 := mem_supported'.mp (mul_apply_mem_supported hu hv h) n (by rw [Set.mem_Ici]; omega)
   rw [deviation_mul]
   simpa using h0
 
@@ -165,13 +151,15 @@ private theorem mem_congruence_one_iff {u : WithConv (H →ₐ[k] k)} :
   rw [mem_unipotent_iff]
   constructor
   · intro hu
-    have h (x : H) (i : ℤ) (hi : i < 1) := hu x i (by exact_mod_cast hi)
+    have h (x : H) (i : ℤ) (hi : i < 1) :=
+      mem_congruence_iff_coeff.mp hu x i (by exact_mod_cast hi)
     simp only [deviation_apply, AddMonoidAlgebra.coeff_sub, sub_apply, sub_eq_zero, hc] at h
     refine ⟨mem_parabolic_iff_forall_coeff_conjugate_eq_zero.mpr fun x i hi ↦ ?_,
       limit_eq_one_iff_coeff_conjugate.mpr fun x ↦ ?_⟩
     · rw [h x i (by omega), ite_eq_right hi.ne]
     · simpa using h x 0 one_pos
-  · rintro ⟨hP, hlim⟩ x i hi
+  · rintro ⟨hP, hlim⟩
+    refine mem_congruence_iff_coeff.mpr fun x i hi ↦ ?_
     rw [deviation_apply, AddMonoidAlgebra.coeff_sub, sub_apply, hc, sub_eq_zero]
     obtain hi | rfl : i < 0 ∨ i = 0 := by omega
     · rw [mem_parabolic_iff_forall_coeff_conjugate_eq_zero.mp hP x i hi, ite_eq_right hi.ne]
@@ -194,9 +182,15 @@ private theorem deviation_conj {g : WithConv (H →ₐ[k] k)} (hg : g ∈ levi k
   exact congrArg _ h1.symm
 
 private theorem conj_mem_congruence {n : ℕ} {g u : WithConv (H →ₐ[k] k)} (hg : g ∈ levi k l)
-    (hu : u ∈ congruence l n) : g * u * g⁻¹ ∈ congruence l n := fun h ↦ by
-  rw [deviation_conj hg]
-  exact hu _
+    (hu : u ∈ congruence l n) : g * u * g⁻¹ ∈ congruence l n :=
+  mem_congruence.mpr fun h ↦ by
+    rw [deviation_conj hg]
+    exact mem_congruence.mp hu _
+
+private theorem laurentEval_C_mul_T (s : kˣ) (a : k) (n : ℤ) :
+    laurentEval (R := k) s (C a * T n) = ((s ^ n : kˣ) : k) * a := by
+  rw [map_mul, laurentEval_T, LaurentPolynomial.C_eq_algebraMap, AlgHom.commutes, mul_comm]
+  simp
 
 /-- Conjugation by `λ(s)` multiplies the coefficient of degree `n` by `sⁿ`. -/
 private theorem coeff_deviation_pointsHom_conj (s : kˣ) (u : WithConv (H →ₐ[k] k)) (h : H) {n : ℤ}
@@ -204,13 +198,13 @@ private theorem coeff_deviation_pointsHom_conj (s : kˣ) (u : WithConv (H →ₐ
     ((deviation l (pointsHom k l s * u * (pointsHom k l s)⁻¹)).ofConv h).coeff n =
       ((s ^ n : kˣ) : k) * ((deviation l u).ofConv h).coeff n := by
   rw [coeff_deviation l _ h hn, coeff_deviation l _ h hn, ← mapValue_laurentEval_conjugate,
-    AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, conjugationCoeff_apply,
-    conjugate_ofConv_coeff_conjugationAlgHom, AlgHom.restrictScalars_apply, map_mul,
-    laurentEval_T, LaurentPolynomial.C_eq_algebraMap, AlgHom.commutes]
-  exact mul_comm _ _
+    conjugationCoeff_apply]
+  simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+    conjugate_ofConv_coeff_conjugationAlgHom, laurentEval_C_mul_T]
 
 private theorem congruence_antitone : Antitone (congruence l) :=
-  fun _ _ hmn _ hu h ↦ orderGE_antitone (by exact_mod_cast hmn) (hu h)
+  fun _ _ hmn _ hu ↦ mem_congruence.mpr fun h ↦
+    supported_mono (Set.Ici_subset_Ici.mpr (by exact_mod_cast hmn)) (mem_congruence.mp hu h)
 
 /-- The coefficients of degree `n` of the points of `Uₙ` form a subspace of the dual of the
 coordinate ring. -/
@@ -238,7 +232,8 @@ private theorem coeff_deviation_algebra_mul {n : ℕ} (hn : 0 < n) {u : WithConv
     ((deviation l u).ofConv (x * y)).coeff n =
       Coalgebra.counit (R := k) x * ((deviation l u).ofConv y).coeff n +
         Coalgebra.counit (R := k) y * ((deviation l u).ofConv x).coeff n := by
-  have h0 := mul_mem_orderGE (hu x) (hu y) n (by omega)
+  have h0 := mem_supported'.mp (mul_mem_supported_of_add_subset (Set.Ici_add_Ici_subset ..)
+    (mem_congruence.mp hu x) (mem_congruence.mp hu y)) n (by rw [Set.mem_Ici]; omega)
   have key : (deviation l u).ofConv (x * y) =
       Coalgebra.counit (R := k) x • (deviation l u).ofConv y +
         Coalgebra.counit (R := k) y • (deviation l u).ofConv x +
@@ -256,10 +251,10 @@ private theorem finite_leadingSubmodule [IsAlgClosed k] [Algebra.FiniteType k H]
   refine Module.Finite.of_injective r ?_
   rintro ⟨φ, u, hu, hφ⟩ ⟨ψ, v, hv, hψ⟩ hr
   refine Subtype.ext (LinearMap.ext fun h ↦ ?_)
-  change φ h = ψ h
+  dsimp only
   induction (hS ▸ Algebra.mem_top : h ∈ Algebra.adjoin k (S : Set H)) using
     Algebra.adjoin_induction with
-  | mem x hx => exact congrFun hr ⟨x, Finset.mem_coe.mp hx⟩
+  | mem x hx => simpa [r] using congrFun hr ⟨x, Finset.mem_coe.mp hx⟩
   | algebraMap c =>
     rw [hφ, hψ, deviation_apply, deviation_apply, AlgHom.commutes, AlgHom.commutes]
   | add x y _ _ hx hy => rw [map_add, map_add, hx, hy]
@@ -274,18 +269,22 @@ private theorem exists_congruence_eq_bot [Algebra.FiniteType k H]
   obtain ⟨S, hS⟩ := Algebra.FiniteType.out (R := k) (A := H)
   obtain ⟨b, hb⟩ := (S.biUnion fun h ↦ (conjugationAlgHom l h).coeff.support).exists_le
   refine ⟨b.toNat + 1, (Subgroup.eq_bot_iff_forall _).mpr fun u hu ↦ ?_⟩
-  have hconj : conjugate k l u = 1 := by
-    refine WithConv.ext (AlgHom.ext_of_adjoin_eq_top hS fun h hh ↦ sub_eq_zero.mp ?_)
-    change (deviation l u).ofConv h = 0
+  have hdev (h : H) (hh : h ∈ S) : (deviation l u).ofConv h = 0 := by
     refine AddMonoidAlgebra.coeff_injective (Finsupp.ext fun i ↦ ?_)
     obtain hi | hi := lt_or_ge i (b.toNat + 1 : ℕ)
-    · exact hu h i hi
+    · exact mem_congruence_iff_coeff.mp hu h i hi
     · have h0 : (conjugationAlgHom l h).coeff i = 0 := by
         by_contra hne
         have := hb i (Finset.mem_biUnion.mpr ⟨h, hh, Finsupp.mem_support_iff.mpr hne⟩)
         omega
       rw [coeff_deviation l u h (by omega), conjugationCoeff_apply, h0, map_zero]
       simp
+  have hconj : conjugate k l u = 1 := by
+    refine WithConv.ext (AlgHom.ext_of_adjoin_eq_top hS fun h hh ↦ ?_)
+    have h1 := hdev h hh
+    rw [deviation_apply, sub_eq_zero] at h1
+    refine h1.trans ?_
+    simp [AlgHom.convOne_def, Algebra.ofId_apply]
   rw [← mapValue_laurentEval_one_conjugate (l := l) u, hconj, map_one]
 
 section Mean
@@ -451,8 +450,8 @@ theorem isGCompletelyReducible_range_of_finite {M : Type*} [Group M] [Finite M]
   refine isGCompletelyReducible_range_of_invariant_mean (C := M → k) (AlgHom.id k _)
     ((Fintype.card M : k)⁻¹ • ∑ m, LinearMap.proj (R := k) (φ := fun _ : M ↦ k) m)
     (fun a b r z h ↦ ?_) ρ
-    (LinearMap.pi fun m ↦ (ρ m).ofConv.toLinearMap) fun _ _ ↦ rfl
-  have h' (s : M) : a (r * s) = z + b s := h s
+    (LinearMap.pi fun m ↦ (ρ m).ofConv.toLinearMap) fun _ _ ↦ by simp
+  have h' (s : M) : a (r * s) = z + b s := by simpa using h s
   simp only [LinearMap.smul_apply, LinearMap.sum_apply, LinearMap.proj_apply, smul_eq_mul]
   rw [← Equiv.sum_comp (Equiv.mulLeft r) a]
   simp only [Equiv.coe_mulLeft, h', Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
@@ -469,40 +468,50 @@ variable {k : Type u} {H : Type*} {C : Type v} [Field k] [IsAlgClosed k] [CommRi
   [HopfAlgebra k H] [Algebra.FiniteType k H] [CommRing C] [HopfAlgebra k C]
   [Algebra.FiniteType k C] [IsReduced C]
 
+omit [IsAlgClosed k] [Algebra.FiniteType k C] [IsReduced C] in
+/-- A left invariant integral is invariant under left translation by a point. -/
+private theorem apply_leftTranslationAlgEquiv {I : C →ₗ[k] k} (hI : I.IsLeftInvariantIntegral)
+    (r : WithConv (C →ₐ[k] k)) (a : C) : I (HopfAlgebra.leftTranslationAlgEquiv r a) = I a := by
+  have hinv := congrArg r.ofConv (LinearMap.isLeftInvariantIntegral_iff.mp hI a)
+  rw [map_smul, map_one, smul_eq_mul, mul_one] at hinv
+  rw [← hinv, HopfAlgebra.leftTranslationAlgEquiv_apply]
+  induction Coalgebra.comul (R := k) a using TensorProduct.inductionOn with
+  | tmul x y => simp [mul_comm]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- If the left translate of `a` by `r` is `z + b` on points, with `z` constant, then a normalized
+left invariant integral `I` satisfies `I a = z + I b`. -/
+private theorem apply_eq_add_of_forall_mul_apply_eq {I : C →ₗ[k] k}
+    (hI : I.IsLeftInvariantIntegral) (hone : I 1 = 1) {a b : C} {r : WithConv (C →ₐ[k] k)} {z : k}
+    (h : ∀ s : C →ₐ[k] k, (r * toConv s).ofConv a = z + s b) : I a = z + I b := by
+  -- Points separate the elements of the reduced algebra `C`.
+  have hab : HopfAlgebra.leftTranslationAlgEquiv r a = algebraMap k C z + b := by
+    refine eq_of_forall_algHom_apply_eq (k := k) (K := k) fun s ↦ ?_
+    have hr : AlgHom.mapValue (Algebra.ofId k k) r = r := by
+      ext x
+      simp
+    have hs := HopfAlgebra.toConv_comp_leftTranslationAlgEquiv r (toConv s)
+    rw [hr] at hs
+    have hsa := congr(($hs).ofConv a)
+    rw [h] at hsa
+    simpa using hsa
+  rw [← apply_leftTranslationAlgEquiv hI r a, hab, map_add, Algebra.algebraMap_eq_smul_one,
+    map_smul, hone, smul_eq_mul, mul_one]
+
 /-- **The image of a linearly reductive group is completely reducible.** Let `f` be the
 comorphism of a homomorphism `R → G` of affine groups of finite type over an algebraically closed
 field `k`, with `R` reduced and linearly reductive. Then the image of `R(k)` in `G(k)` is
 `G`-completely reducible. -/
-theorem isGCompletelyReducible_range_mapDomain
+theorem isGCompletelyReducible_range_mapDomain_of_isLinearlyReductive
     (hC : Coalgebra.IsLinearlyReductive.{u, v, u} k C) (f : H →ₐc[k] C) :
     IsGCompletelyReducible (BialgHom.mapDomain (A := k) f).range := by
   let e : C →ₐ[k] (WithConv (C →ₐ[k] k) → k) := AlgHom.pi fun s ↦ s.ofConv
   let I := sweedlerIntegral hC.sSup_simpleCoefficientSubmodules_eq_top
-  have hmean (a b : C) (r : WithConv (C →ₐ[k] k)) (z : k)
-      (h : ∀ s, e a (r * s) = z + e b s) : I a = z + I b := by
-    let R := Coalgebra.Repr.arbitrary k a
-    -- The left translate of `a` by `r` is `z + b`, because points separate the elements of `C`.
-    have hab : ∑ i ∈ R.index, r.ofConv (R.left i) • R.right i = algebraMap k C z + b := by
-      refine eq_of_forall_algHom_apply_eq (k := k) (K := k) fun s ↦ ?_
-      have hs := R.convMul_apply (toConv r.ofConv.toLinearMap)
-        (toConv (toConv s).ofConv.toLinearMap)
-      rw [← AlgHom.toLinearMap_convMul] at hs
-      have hz : (r * toConv s).ofConv a = z + s b := h (toConv s)
-      refine Eq.trans ?_ ((hs.symm.trans hz).trans ?_)
-      · simp [map_sum]
-      · simp
-    have hI : I.IsLeftInvariantIntegral := isLeftInvariantIntegral_sweedlerIntegral _
-    have hinv := congrArg r.ofConv (hI.sum_smul R)
-    have hone : I 1 = 1 := sweedlerIntegral_one _
-    have hz := congrArg I hab
-    rw [map_add, Algebra.algebraMap_eq_smul_one, map_smul, hone, smul_eq_mul, mul_one] at hz
-    rw [← hz]
-    simp only [map_sum, map_smul, smul_eq_mul, map_one, mul_one] at hinv ⊢
-    rw [← hinv]
-    exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-  refine isGCompletelyReducible_range_of_invariant_mean e I hmean _
-    (f : H →ₐ[k] C).toLinearMap fun s x ↦ ?_
-  rw [BialgHom.mapDomain_apply]
-  rfl
+  have hI : I.IsLeftInvariantIntegral := isLeftInvariantIntegral_sweedlerIntegral _
+  have hone : I 1 = 1 := sweedlerIntegral_one _
+  refine isGCompletelyReducible_range_of_invariant_mean e I
+    (fun a b r z h ↦ apply_eq_add_of_forall_mul_apply_eq hI hone fun s ↦ by
+      simpa [e] using h (toConv s)) _ (f : H →ₐ[k] C).toLinearMap fun s x ↦ ?_
+  simp [e, BialgHom.mapDomain_apply]
 
 end Subgroup
