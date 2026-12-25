@@ -149,8 +149,8 @@ theorem exists_nsmul_eq_symbol_of_normResidueSymbol_eq_one {a b : Kˣ}
   obtain ⟨α, hα⟩ :=
     IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) a) (NeZero.pos n)
   -- `b` is a norm from `K(α)`, with `αⁿ = a`
-  obtain ⟨u, rfl⟩ :=
-    (normResidueSymbol_eq_one_iff_mem_range_normUnits_adjoin_of_pow_eq_left a b hα).1 h
+  obtain ⟨u, rfl⟩ := mem_normGroup_iff_exists_normUnits.1
+    ((normResidueSymbol_eq_one_iff_mem_normGroup_adjoin_of_pow_eq_left a b hα).1 h)
   rw [show Algebra.normUnits K u = Units.map (Algebra.norm K : K⟮α⟯ →* K) u from
     Units.ext (by simp)]
   exact MilnorK.exists_nsmul_eq_symbol_norm (AdjoinSimple.gen_pow_eq_algebraMap_iff.2 hα) u
