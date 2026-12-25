@@ -59,7 +59,8 @@ theorem mono_loopGrassmannianMap_conjugationMap_iff [NeZero n] {k : Type u} [Com
     Mono (conjugationMap n k).loopGrassmannianMap ↔ IsUnit (n : k) := by
   refine ⟨fun h ↦ ?_, fun hn ↦
     (conjugationMap n k).mono_loopGrassmannianMap_of_formallyUnramified_kernel
-      (finite_conjugationMap n k) (formallyUnramified_quotient_kernelHopfIdeal_conjugationMap hn)⟩
+      (finite_conjugationMap n k)
+      (algebraFormallyUnramified_quotient_kernelHopfIdeal_conjugationMap hn)⟩
   -- Over the dual numbers of `S = k / n`, the scalar matrix `1 + ε t⁻¹` is a loop of `SLₙ` with
   -- trivial image, so it is a positive loop.
   let S := k ⧸ Ideal.span {(n : k)}

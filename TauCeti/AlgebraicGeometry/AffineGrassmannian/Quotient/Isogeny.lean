@@ -85,7 +85,8 @@ theorem mono_loopGrassmannianMap_of_formallyUnramified_kernel (hfin : φ.hom.toA
     (hker : Algebra.FormallyUnramified k (K ⧸ (TauCeti.CommHopfAlgCat.kernelHopfIdeal φ).toIdeal)) :
     Mono (loopGrassmannianMap φ) :=
   φ.mono_loopGrassmannianMap_of_formallyUnramified hfin
-    ((CommHopfAlgCat.formallyUnramified_iff_formallyUnramified_quotient_kernelHopfIdeal φ).2 hker)
+    ((CommHopfAlgCat.formallyUnramified_iff_algebraFormallyUnramified_quotient_kernelHopfIdeal φ).2
+      hker)
 
 end CommHopfAlgCat.Hom
 

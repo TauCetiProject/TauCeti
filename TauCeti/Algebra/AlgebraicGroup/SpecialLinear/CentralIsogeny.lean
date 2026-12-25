@@ -37,8 +37,8 @@ faithful flatness follows from injectivity and geometric reducedness of `PGLₙ`
   finite.
 * `TauCeti.SpecialLinear.isCentral_kernelHopfIdeal_conjugationMap`: the kernel of `SLₙ → PGLₙ`
   is central.
-* `TauCeti.SpecialLinear.formallyUnramified_quotient_kernelHopfIdeal_conjugationMap`: the kernel
-  of `SLₙ → PGLₙ` is formally unramified if `n` is invertible in the base ring.
+* `TauCeti.SpecialLinear.algebraFormallyUnramified_quotient_kernelHopfIdeal_conjugationMap`: the
+  kernel of `SLₙ → PGLₙ` is formally unramified if `n` is invertible in the base ring.
 * `TauCeti.SpecialLinear.exists_lift_conjugationMap`: points of `PGLₙ` lift to `SLₙ`
   fppf-locally.
 * `TauCeti.SpecialLinear.isIso_kernelFppfQuotientHom_conjugationMap`: `PGLₙ` is the fppf quotient
@@ -131,7 +131,7 @@ end Ring
 
 /-- **The kernel of `SLₙ → PGLₙ` is formally unramified** if `n` is invertible in the base ring: it
 is killed by `n`, because the `n`-th power of a scalar matrix of determinant one is trivial. -/
-theorem formallyUnramified_quotient_kernelHopfIdeal_conjugationMap {n : ℕ} {R : Type u}
+theorem algebraFormallyUnramified_quotient_kernelHopfIdeal_conjugationMap {n : ℕ} {R : Type u}
     [CommRing R] (hn : IsUnit (n : R)) :
     Algebra.FormallyUnramified R (coordinateHopfAlgebra R n ⧸
       (CommHopfAlgCat.kernelHopfIdeal (conjugationMap n R)).toIdeal) := by
