@@ -64,8 +64,8 @@ the leading coefficient, or when the leading coefficient is a unit and the targe
 it commutes with reversal (`Polynomial.reverse_map_of_natDegree_eq`,
 `Polynomial.reverse_map_of_leadingCoeff_ne_zero`); reversal also commutes with any coefficient map
 when `p.leadingCoeff` is a unit (`Polynomial.reverse_map_of_isUnit_leadingCoeff`). The reverse of
-`(X - C a) ^ n` is `(1 - C a * X) ^ n`, and over a nontrivial ring its factor `1 - X` (for `a = 1`)
-is nonzero.
+`(X - C a) ^ n`, and its reflection at `n`, is `(1 - C a * X) ^ n`, and over a nontrivial ring its
+factor `1 - X` (for `a = 1`) is nonzero.
 
 A monic polynomial over a ring without zero divisors is reciprocal up to sign, `p.reverse = ±p`,
 exactly when `p.reverse = C (p.coeff 0) * p` (`Polynomial.Monic.reverse_eq_C_coeff_zero_mul_iff`);
@@ -568,21 +568,30 @@ theorem reverse_prod_of_domain [CommSemiring R] [NoZeroDivisors R] {ι : Type*} 
   | empty => exact reverse_one
   | cons i s hi ih => rw [Finset.prod_cons, Finset.prod_cons, reverse_mul_of_domain, ih]
 
+/-- The reflection of `(X - C a) ^ n` at `n` is `(1 - C a * X) ^ n`. -/
+@[simp]
+theorem reflect_X_sub_C_pow [Ring R] (a : R) (n : ℕ) :
+    ((X - C a) ^ n).reflect n = (1 - C a * X) ^ n := by
+  simpa [reflect_sub, reflect_C] using reflect_pow (X - C a) (natDegree_X_sub_C_le a) n
+
+/-- The reflection of `(X - 1) ^ n` at `n` is `(1 - X) ^ n`. This is the form `reflect_X_sub_C_pow`
+takes after `C 1` simplifies to `1`. -/
+@[simp]
+theorem reflect_X_sub_one_pow [Ring R] (n : ℕ) :
+    ((X - 1 : R[X]) ^ n).reflect n = (1 - X) ^ n := by
+  simpa using reflect_X_sub_C_pow (1 : R) n
+
 /-- The reverse of `(X - C a) ^ n` is `(1 - C a * X) ^ n`. -/
 @[simp]
-theorem reverse_X_sub_C_pow [CommRing R] (a : R) (n : ℕ) :
+theorem reverse_X_sub_C_pow [Ring R] (a : R) (n : ℕ) :
     ((X - C a) ^ n).reverse = (1 - C a * X) ^ n := by
   nontriviality R
-  have h := reverse_X_pow_sub_C 1 a
-  rw [pow_one] at h
-  have h' := reverse_multiset_prod_of_monic (s := Multiset.replicate n (X - C a))
-    fun p hp ↦ Multiset.eq_of_mem_replicate hp ▸ monic_X_sub_C a
-  rwa [Multiset.prod_replicate, Multiset.map_replicate, h, Multiset.prod_replicate] at h'
+  rw [reverse, (monic_X_sub_C a).natDegree_pow, natDegree_X_sub_C, mul_one, reflect_X_sub_C_pow]
 
 /-- The reverse of `(X - 1) ^ n` is `(1 - X) ^ n`. This is the form `reverse_X_sub_C_pow` takes
 after `C 1` simplifies to `1`, as in `LinearMap.charpoly_one`. -/
 @[simp]
-theorem reverse_X_sub_one_pow [CommRing R] (n : ℕ) :
+theorem reverse_X_sub_one_pow [Ring R] (n : ℕ) :
     ((X - 1 : R[X]) ^ n).reverse = (1 - X) ^ n := by
   simpa using reverse_X_sub_C_pow (1 : R) n
 

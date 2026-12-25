@@ -49,6 +49,10 @@ maxima as an upper bound for this rank.
   rises by one along covers.
 * `Finset.exists_mem_grade_eq_of_covBy`: along a saturated finite set in an `ℕ`-graded order, the
   grade takes every value between the grades of two comparable elements.
+* `StrictMono.grade_le_grade_of_Iic`: a strictly monotone map on a principal order ideal does not
+  decrease the grade, if the grading of its domain sends minimal elements to zero.
+* `OrderIso.grade_apply_of_Iic`: an order isomorphism between the principal order ideals of two
+  orders preserves the grade, if both gradings send minimal elements to zero.
 * `Pi.gradeOrder`, `Pi.gradeMinOrder`: the coordinate-sum grading of a finite product.
 * `Prod.gradeOrder`: the grading of a product of two graded orders by the sum of the grades.
 * `TauCeti.grade_piFin_le`: the grade of a product of finite chains is at most the sum of the
@@ -159,6 +163,45 @@ theorem exists_mem_grade_eq_of_covBy {α : Type*} [PartialOrder α] [GradeOrder 
   omega
 
 end Finset
+
+/-- A strictly monotone map on a principal order ideal does not decrease the grade, if the grading
+of its domain sends minimal elements to zero. -/
+theorem StrictMono.grade_le_grade_of_Iic {α β : Type*} [Preorder α] [GradeMinOrder ℕ α]
+    [Preorder β] [GradeOrder ℕ β] {a : α} {f : Set.Iic a → β} (hf : StrictMono f)
+    (x : Set.Iic a) : grade ℕ (x : α) ≤ grade ℕ (f x) := by
+  induction hn : grade ℕ (x : α) generalizing x with
+  | zero => exact Nat.zero_le _
+  | succ n ih =>
+    have hx : ¬IsMin (x : α) := fun h ↦ by
+      have := (h.grade ℕ).eq_bot
+      simp [hn] at this
+    obtain ⟨y, hyx⟩ := not_isMin_iff.1 hx
+    -- An element below `x` of the largest possible grade is covered by `x`.
+    obtain ⟨z, hzx, hz⟩ := exists_minimalFor_of_wellFoundedLT (· < (x : α))
+      (fun y ↦ grade ℕ (x : α) - grade ℕ y) ⟨y, hyx⟩
+    have hcov : z ⋖ (x : α) := ⟨hzx, fun w hzw hwx ↦ by
+      have h1 : grade ℕ z < grade ℕ w := grade_strictMono hzw
+      have h2 : grade ℕ w < grade ℕ (x : α) := grade_strictMono hwx
+      have := hz hwx (by dsimp only; omega)
+      dsimp only at this
+      omega⟩
+    have hzn : grade ℕ z = n := by
+      have := hcov.grade_eq_add_one
+      omega
+    exact (ih ⟨z, hzx.le.trans x.property⟩ hzn).trans_lt
+      (grade_strictMono (hf (Subtype.coe_lt_coe.1 hzx)))
+
+/-- An order isomorphism between two principal order ideals preserves the grade, if both gradings
+send minimal elements to zero. In particular, such a grading is unique. -/
+theorem OrderIso.grade_apply_of_Iic {α β : Type*} [Preorder α] [GradeMinOrder ℕ α]
+    [Preorder β] [GradeMinOrder ℕ β] {a : α} {b : β} (e : Set.Iic a ≃o Set.Iic b)
+    (x : Set.Iic a) : grade ℕ (e x : β) = grade ℕ (x : α) := by
+  have h1 : StrictMono fun y ↦ (e y : β) := fun _ _ h ↦
+    Subtype.coe_lt_coe.2 (e.strictMono h)
+  have h2 : StrictMono fun y ↦ (e.symm y : α) := fun _ _ h ↦
+    Subtype.coe_lt_coe.2 (e.symm.strictMono h)
+  refine le_antisymm ?_ (h1.grade_le_grade_of_Iic x)
+  simpa using h2.grade_le_grade_of_Iic (e x)
 
 open scoped BigOperators
 

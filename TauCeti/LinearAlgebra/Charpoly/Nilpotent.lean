@@ -210,14 +210,7 @@ theorem projectiveCharpolyRev_eq_pow_of_isNilpotent_sub_smul (f : Module.End R M
     f.projectiveCharpolyRev = (1 - C μ * X) ^ finrank R M := by
   nontriviality R
   rw [projectiveCharpolyRev_eq_reverse_charpoly, Polynomial.reverse, charpoly_natDegree,
-    charpoly_eq_pow_of_isNilpotent_sub_smul f μ hf]
-  have hlinear : (X - C μ : R[X]).reflect 1 = 1 - C μ * X := by
-    rw [reflect_sub, reflect_one_X, reflect_C, pow_one]
-  calc
-    _ = (X - C μ : R[X]).reflect 1 ^ finrank R M := by
-      simpa only [Nat.mul_one] using
-        reflect_pow (X - C μ) (N := 1) (by simp) (finrank R M)
-    _ = _ := congrArg (fun p : R[X] ↦ p ^ finrank R M) hlinear
+    charpoly_eq_pow_of_isNilpotent_sub_smul f μ hf, reflect_X_sub_C_pow]
 
 /-- Over a reduced commutative ring, adding a commuting nilpotent endomorphism of a finite free
 module does not change the characteristic polynomial. -/
