@@ -69,17 +69,6 @@ variable {A : Type u} {B : Type v} {D : Type w} [CStarAlgebra A] [CStarAlgebra B
 
 section StateSpace
 
-/-- Product functionals are weak-* continuous in the first variable. -/
-private theorem continuous_dualDistrib_toStrongDual
-    (ψ : Module.Dual ℂ B) (y : A ⊗[ℂ] B) :
-    Continuous fun φ : WeakDual ℂ A ↦
-      dualDistrib ℂ A B ((toStrongDual φ : A →ₗ[ℂ] ℂ) ⊗ₜ ψ) y := by
-  induction y using TensorProduct.inductionOn with
-  | tmul a b => simpa using (WeakDual.continuous_eval continuous_id a).mul_const (ψ b)
-  | add x z hx hz =>
-    simp only [map_add]
-    exact hx.add hz
-
 /-- A bound for product functionals in the first variable passes from the pure states to all
 states. -/
 private theorem norm_dualDistrib_le_of_forall_mem_extremePoints [PartialOrder A]
@@ -104,7 +93,7 @@ private theorem norm_dualDistrib_le_of_forall_mem_extremePoints [PartialOrder A]
     ext φ
     simp [hS]
   have hclosed : IsClosed S :=
-    isClosed_le (continuous_dualDistrib_toStrongDual ψ y).norm continuous_const
+    isClosed_le (continuous_dualDistrib_toStrongDual_tmul ψ y).norm continuous_const
   -- by the Krein–Milman theorem, `S` contains all states
   have hsub : (stateSpace A).extremePoints ℝ ⊆ S := h
   have hle : stateSpace A ⊆ S := by
