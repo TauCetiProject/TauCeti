@@ -13,6 +13,8 @@ import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import Mathlib.Topology.Algebra.InfiniteSum.Ring
+import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # Measures on `ℕ` that are new better than used
@@ -21,7 +23,9 @@ A measure `μ` on `ℕ` is *new better than used* when its tails satisfy
 `μ(ℕ) μ{n ≥ i + j} ≤ μ{n ≥ i} μ{n ≥ j}` for all `i, j`. For a probability measure this says
 `P(X ≥ i + j) ≤ P(X ≥ i) P(X ≥ j)`: a lifetime that has survived to `i` is stochastically at most
 a new one. This holds when the tails are log-concave, the discrete form of an increasing failure
-rate.
+rate. Log-concave masses, `μ{a} μ{a + d + e} ≤ μ{a + d} μ{a + e}`, make the tails log-concave, so
+the part of such a measure above a threshold `n`, shifted to start at `0`, and the part below `n`,
+reflected to start at `0`, are both new better than used.
 
 The second moment of such a measure is controlled by the first: with `Y = X + 1/2`,
 `E[Y²] ≤ 2 E[Y]²`, written below as `μ(ℕ) ∫ (2n + 1)² ≤ 2 (∫ (2n + 1))²` so that it makes sense
@@ -38,6 +42,9 @@ by the square of the first through the Cauchy product.
 
 * `TauCeti.Reliability.measure_univ_mul_measure_Ici_add_le`: log-concave tails make a finite
   measure on `ℕ` new better than used.
+* `TauCeti.Reliability.measure_Ici_mul_measure_Ici_add_le`,
+  `TauCeti.Reliability.measure_Iio_mul_measure_Iio_sub_le`: for a finite measure on `ℕ` with
+  log-concave masses, the parts above and below a threshold are new better than used.
 * `TauCeti.Reliability.measure_univ_mul_lintegral_two_mul_add_one_sq_le`: the moment bound
   `μ(ℕ) ∫ (2n + 1)² ≤ 2 (∫ (2n + 1))²` for a measure that is new better than used.
 
@@ -54,41 +61,106 @@ open scoped ENNReal
 
 namespace TauCeti.Reliability
 
+/-- The induction behind `measure_univ_mul_measure_Ici_add_le`, for an antitone sequence `A` of
+finite values whose ratios `A (i + 1) / A i` decrease: `A 0 A (i + j) ≤ A i A j`. -/
+private theorem mul_le_mul_of_ratio_antitone {A : ℕ → ℝ≥0∞} (hA : Antitone A)
+    (hfin : ∀ i, A i ≠ ∞) (h : ∀ i k, A (i + k + 1) * A i ≤ A (i + 1) * A (i + k)) (i j : ℕ) :
+    A 0 * A (i + j) ≤ A i * A j := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    rcases eq_or_ne (A i) 0 with h0 | h0
+    · have : A (i + 1 + j) = 0 := le_antisymm (h0 ▸ hA (by omega)) bot_le
+      simp [this]
+    refine (ENNReal.mul_le_mul_iff_right h0 (hfin i)).1 ?_
+    calc A i * (A 0 * A (i + 1 + j))
+        = A 0 * (A (i + j + 1) * A i) := by
+          rw [show i + 1 + j = i + j + 1 by omega]; ring
+      _ ≤ A 0 * (A (i + 1) * A (i + j)) := mul_le_mul' le_rfl (h i j)
+      _ = A (i + 1) * (A 0 * A (i + j)) := by ring
+      _ ≤ A (i + 1) * (A i * A j) := by gcongr
+      _ = A i * (A (i + 1) * A j) := by ring
+
 /-- **Log-concave tails are new better than used.** If the tails `A k = μ{n ≥ k}` of a finite
 measure on `ℕ` satisfy `A (i + k + 1) A i ≤ A (i + 1) A (i + k)`, so that the ratio
 `A (i + 1) / A i` decreases, then `μ(ℕ) A (i + j) ≤ A i A j`. -/
 theorem measure_univ_mul_measure_Ici_add_le {μ : Measure ℕ} [IsFiniteMeasure μ]
     (h : ∀ i k, μ (Ici (i + k + 1)) * μ (Ici i) ≤ μ (Ici (i + 1)) * μ (Ici (i + k)))
     (i j : ℕ) : μ univ * μ (Ici (i + j)) ≤ μ (Ici i) * μ (Ici j) := by
-  induction i with
-  | zero => simp
-  | succ i ih =>
-    rcases eq_or_ne (μ (Ici i)) 0 with h0 | h0
-    · have : μ (Ici (i + 1 + j)) = 0 :=
-        measure_mono_null (Ici_subset_Ici.2 (by omega)) h0
-      simp [this]
-    refine (ENNReal.mul_le_mul_iff_right h0 (measure_ne_top μ _)).1 ?_
-    calc μ (Ici i) * (μ univ * μ (Ici (i + 1 + j)))
-        = μ univ * (μ (Ici (i + j + 1)) * μ (Ici i)) := by
-          rw [show i + 1 + j = i + j + 1 by omega]; ring
-      _ ≤ μ univ * (μ (Ici (i + 1)) * μ (Ici (i + j))) := mul_le_mul' le_rfl (h i j)
-      _ = μ (Ici (i + 1)) * (μ univ * μ (Ici (i + j))) := by ring
-      _ ≤ μ (Ici (i + 1)) * (μ (Ici i) * μ (Ici j)) := by gcongr
-      _ = μ (Ici i) * (μ (Ici (i + 1)) * μ (Ici j)) := by ring
+  simpa using mul_le_mul_of_ratio_antitone (A := fun k ↦ μ (Ici k))
+    (fun _ _ hab ↦ measure_mono (Set.Ici_subset_Ici.2 hab)) (fun _ ↦ measure_ne_top μ _) h i j
 
-/-- A sum over the tails of a measure on `ℕ` against weights `c k` is the sum over the points of
-the masses against the partial sums `∑_{k < n} c k`. -/
-private theorem tsum_mul_measure_Ici_add_one (μ : Measure ℕ) (c : ℕ → ℝ≥0∞) :
-    ∑' k, c k * μ (Ici (k + 1)) = ∑' n, (∑ k ∈ range n, c k) * μ {n} := by
-  have hA : ∀ k, μ (Ici (k + 1)) = ∑' n, (Ici (k + 1)).indicator (fun n ↦ μ {n}) n := fun k ↦
-    (Measure.tsum_indicator_apply_singleton μ _ measurableSet_Ici).symm
-  simp_rw [hA, ← ENNReal.tsum_mul_left]
-  rw [tsum_comm]
-  refine tsum_congr fun n ↦ ?_
-  rw [Finset.sum_mul, tsum_eq_sum (s := range n) fun k hk ↦ ?_]
-  · refine Finset.sum_congr rfl fun k hk ↦ ?_
-    rw [indicator_of_mem (Set.mem_Ici.2 (by simpa using hk))]
-  · rw [indicator_of_notMem (by simpa using hk), mul_zero]
+/-- The exchange inequality behind the log-concavity of the upper tails of a measure with
+log-concave masses: `μ{t} μ{x ≥ t + k + 1} ≤ μ{t + k} μ{x ≥ t + 1}`. -/
+private theorem measure_singleton_mul_measure_Ici_le {μ : Measure ℕ}
+    (hμ : ∀ a d e, μ {a} * μ {a + d + e} ≤ μ {a + d} * μ {a + e}) (t k : ℕ) :
+    μ {t} * μ (Ici (t + k + 1)) ≤ μ {t + k} * μ (Ici (t + 1)) := by
+  rw [Measure.measure_Ici_eq_tsum, Measure.measure_Ici_eq_tsum, ← ENNReal.tsum_mul_left,
+    ← ENNReal.tsum_mul_left]
+  refine tsum_le_tsum fun e ↦ ?_
+  have h := hμ t k (e + 1)
+  rwa [show t + k + (e + 1) = t + k + 1 + e by ring, show t + (e + 1) = t + 1 + e by ring] at h
+
+/-- The exchange inequality behind the log-concavity of the lower tails of a measure with
+log-concave masses: `μ{x < s} μ{s + c} ≤ μ{x < s + c} μ{s}`. -/
+private theorem measure_Iio_mul_measure_singleton_le {μ : Measure ℕ}
+    (hμ : ∀ a d e, μ {a} * μ {a + d + e} ≤ μ {a + d} * μ {a + e}) (s c : ℕ) :
+    μ (Set.Iio s) * μ {s + c} ≤ μ (Set.Iio (s + c)) * μ {s} := by
+  rw [← Finset.coe_range, ← Finset.coe_range, ← sum_measure_singleton, ← sum_measure_singleton,
+    Finset.sum_mul, Finset.sum_mul, add_comm s c, Finset.sum_range_add]
+  refine (Finset.sum_le_sum fun u hu ↦ ?_).trans le_add_self
+  have hu : u < s := Finset.mem_range.1 hu
+  have h := hμ u (s - u) c
+  rwa [show u + (s - u) + c = c + s by omega, show u + (s - u) = s by omega, add_comm u c,
+    mul_comm (μ {s})] at h
+
+/-- **Log-concave masses make the part above a threshold new better than used.** If the masses
+of a finite measure on `ℕ` are log-concave, `μ{a} μ{a + d + e} ≤ μ{a + d} μ{a + e}`, then
+`μ{x ≥ n} μ{x ≥ n + (i + j)} ≤ μ{x ≥ n + i} μ{x ≥ n + j}`: the part of `μ` from `n` on, shifted
+to start at `0`, is new better than used. -/
+theorem measure_Ici_mul_measure_Ici_add_le {μ : Measure ℕ} [IsFiniteMeasure μ]
+    (hμ : ∀ a d e, μ {a} * μ {a + d + e} ≤ μ {a + d} * μ {a + e}) (n i j : ℕ) :
+    μ (Ici n) * μ (Ici (n + (i + j))) ≤ μ (Ici (n + i)) * μ (Ici (n + j)) := by
+  have hstep (i k : ℕ) : μ (Ici (n + (i + k + 1))) * μ (Ici (n + i)) ≤
+      μ (Ici (n + (i + 1))) * μ (Ici (n + (i + k))) := by
+    rw [Measure.measure_Ici_eq_measure_singleton_add _ (n + i),
+      Measure.measure_Ici_eq_measure_singleton_add _ (n + (i + k))]
+    have h := measure_singleton_mul_measure_Ici_le hμ (n + i) k
+    rw [show n + (i + k + 1) = n + i + k + 1 by ring, show n + (i + k) = n + i + k by ring,
+      show n + (i + 1) = n + i + 1 by ring]
+    calc μ (Ici (n + i + k + 1)) * (μ {n + i} + μ (Ici (n + i + 1)))
+        = μ {n + i} * μ (Ici (n + i + k + 1)) +
+            μ (Ici (n + i + 1)) * μ (Ici (n + i + k + 1)) := by ring
+      _ ≤ μ {n + i + k} * μ (Ici (n + i + 1)) +
+            μ (Ici (n + i + 1)) * μ (Ici (n + i + k + 1)) := by gcongr
+      _ = μ (Ici (n + i + 1)) * (μ {n + i + k} + μ (Ici (n + i + k + 1))) := by ring
+  simpa using mul_le_mul_of_ratio_antitone (A := fun k ↦ μ (Ici (n + k)))
+    (fun _ _ hab ↦ measure_mono (Set.Ici_subset_Ici.2 (by omega))) (fun _ ↦ measure_ne_top μ _)
+    hstep i j
+
+/-- **Log-concave masses make the part below a threshold new better than used.** If the masses
+of a finite measure on `ℕ` are log-concave, `μ{a} μ{a + d + e} ≤ μ{a + d} μ{a + e}`, then
+`μ{x < n} μ{x < n - (i + j)} ≤ μ{x < n - i} μ{x < n - j}`: the part of `μ` below `n`, reflected
+by `x ↦ n - 1 - x`, is new better than used. -/
+theorem measure_Iio_mul_measure_Iio_sub_le {μ : Measure ℕ} [IsFiniteMeasure μ]
+    (hμ : ∀ a d e, μ {a} * μ {a + d + e} ≤ μ {a + d} * μ {a + e}) (n i j : ℕ) :
+    μ (Set.Iio n) * μ (Set.Iio (n - (i + j))) ≤ μ (Set.Iio (n - i)) * μ (Set.Iio (n - j)) := by
+  have hstep (i k : ℕ) : μ (Set.Iio (n - (i + k + 1))) * μ (Set.Iio (n - i)) ≤
+      μ (Set.Iio (n - (i + 1))) * μ (Set.Iio (n - (i + k))) := by
+    rcases le_or_gt (n - i) k with hk | hk
+    · simp [show n - (i + k) = 0 by omega, show n - (i + k + 1) = 0 by omega]
+    obtain ⟨s, hs⟩ : ∃ s, n - (i + k + 1) = s := ⟨_, rfl⟩
+    rw [hs, show n - i = s + k + 1 by omega, show n - (i + 1) = s + k by omega,
+      show n - (i + k) = s + 1 by omega, Measure.measure_Iio_add_one _ (s + k),
+      Measure.measure_Iio_add_one _ s]
+    have h := measure_Iio_mul_measure_singleton_le hμ s k
+    calc μ (Set.Iio s) * (μ (Set.Iio (s + k)) + μ {s + k})
+        = μ (Set.Iio s) * μ (Set.Iio (s + k)) + μ (Set.Iio s) * μ {s + k} := by ring
+      _ ≤ μ (Set.Iio s) * μ (Set.Iio (s + k)) + μ (Set.Iio (s + k)) * μ {s} := by gcongr
+      _ = μ (Set.Iio (s + k)) * (μ (Set.Iio s) + μ {s}) := by ring
+  simpa using mul_le_mul_of_ratio_antitone (A := fun k ↦ μ (Set.Iio (n - k)))
+    (fun _ _ hab ↦ measure_mono (Set.Iio_subset_Iio (by omega))) (fun _ ↦ measure_ne_top μ _)
+    hstep i j
 
 /-- The Cauchy product and the new better than used inequality: with `A k = μ{n ≥ k}`,
 `A 0 ∑_k k A (k + 1) ≤ (∑_k A (k + 1))²`. -/
@@ -129,14 +201,13 @@ theorem measure_univ_mul_lintegral_two_mul_add_one_sq_le {μ : Measure ℕ}
   set T := ∑' k : ℕ, A (k + 1)
   set E := ∑' k : ℕ, (k : ℝ≥0∞) * A (k + 1) with hEdef
   have hT : T = ∑' n : ℕ, (n : ℝ≥0∞) * μ {n} := by
-    simpa using tsum_mul_measure_Ici_add_one μ fun _ ↦ 1
+    simpa using Measure.tsum_mul_measure_Ici_add_one μ fun _ ↦ 1
   have hE : 2 * E = ∑' n, ((n * (n - 1) : ℕ) : ℝ≥0∞) * μ {n} := by
-    rw [hEdef, tsum_mul_measure_Ici_add_one μ fun k ↦ k, ← ENNReal.tsum_mul_left]
+    rw [hEdef, Measure.tsum_mul_measure_Ici_add_one μ fun k ↦ k, ← ENNReal.tsum_mul_left]
     refine tsum_congr fun n ↦ ?_
     rw [← mul_assoc, ← sum_range_id_mul_two, Nat.cast_mul, Nat.cast_sum, mul_comm (2 : ℝ≥0∞)]
     norm_num
-  have huniv : μ univ = ∑' n : ℕ, μ {n} := by
-    simpa using lintegral_countable' (μ := μ) fun _ ↦ 1
+  have huniv : μ univ = ∑' n : ℕ, μ {n} := (Measure.tsum_apply_singleton μ).symm
   have hpair : μ univ * E ≤ T ^ 2 := measure_univ_mul_tsum_le_sq h
   -- The two moments in terms of `A 0 = μ(ℕ)`, `T` and `E`.
   have hfirst : ∫⁻ n, (2 * (n : ℝ≥0∞) + 1) ∂μ = μ univ + 2 * T := by

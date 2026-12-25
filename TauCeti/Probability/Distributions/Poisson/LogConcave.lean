@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Probability.Distributions.Poisson.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.Probability.Moments.Variance
 import TauCeti.Data.Nat.Factorial.Basic
-import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.Poisson.SizeBias
 import TauCeti.Probability.Reliability.NewBetterThanUsed
@@ -19,9 +17,11 @@ import TauCeti.Probability.Reliability.NewBetterThanUsed
 # Log-concavity of the Poisson law and the product of its two tails
 
 The masses `π k = Po(r){k}` of a Poisson law are log-concave:
-`π a π (a + d + e) ≤ π (a + d) π (a + e)`. So are its upper tails `Po(r){x ≥ k}` and its lower
-tails `Po(r){x < k}`, in the form used by the moment bound of measures that are new better than
-used, `TauCeti.Reliability.measure_univ_mul_lintegral_two_mul_add_one_sq_le`.
+`π a π (a + d + e) ≤ π (a + d) π (a + e)`. By
+`TauCeti.Reliability.measure_Ici_mul_measure_Ici_add_le` and
+`TauCeti.Reliability.measure_Iio_mul_measure_Iio_sub_le`, the parts of the law above and below a
+threshold are then new better than used, the hypothesis of the moment bound
+`TauCeti.Reliability.measure_univ_mul_lintegral_two_mul_add_one_sq_le`.
 
 The main results compare the product of the two tails at a threshold `n` with the mass at `n`:
 
@@ -31,8 +31,9 @@ With `p = Po(r){x ≥ n}` and `q = 1 - p`, both read `E[X | X ≥ n] - E[X | X <
 the identity `E[X; X ≥ n] = r Po(r){x ≥ n - 1}` of the Poisson law gives
 `E[X | X ≥ n] - E[X | X < n] = n π n / (p q)`. The first bound holds because the two conditional
 means are separated by the threshold. For the second, write `Y = X - n + 1/2`. Conditioned on
-`X ≥ n`, `Y` is at least `1/2` and its law is new better than used, so its variance is at most the
-square of its mean; the same holds for `-Y` conditioned on `X < n`. The decomposition of
+`X ≥ n`, the count `X - n` is new better than used, so `Y = (X - n) + 1/2` has variance at most
+the square of its mean; likewise, conditioned on `X < n`, the count `n - 1 - X` is new better than
+used, so the same holds for `-Y = (n - 1 - X) + 1/2`. The decomposition of
 `Var X = r` into the variance within and between the two halves then bounds `r` by the square of
 the gap between the conditional means. No Stirling estimate is needed.
 
@@ -60,7 +61,7 @@ open scoped NNReal ENNReal Nat
 
 namespace TauCeti.Probability
 
-/-! ### Log-concavity of the masses and of the tails -/
+/-! ### Log-concavity of the masses and the two parts of the law -/
 
 /-- **The Poisson masses are log-concave**: `π a π (a + d + e) ≤ π (a + d) π (a + e)`. -/
 theorem poissonMeasure_singleton_mul_le (r : ℝ≥0) (a d e : ℕ) :
@@ -83,30 +84,6 @@ theorem poissonMeasure_singleton_mul_le (r : ℝ≥0) (a d e : ℕ) :
         (Real.exp (-(r : ℝ)) * (r : ℝ) ^ (a + e) / (a + e)!) := by
         field_simp
         ring
-
-/-- The exchange inequality behind the log-concavity of the upper tails:
-`π t Po{x ≥ t + k + 1} ≤ π (t + k) Po{x ≥ t + 1}`. -/
-private theorem poissonMeasure_singleton_mul_Ici_le (r : ℝ≥0) (t k : ℕ) :
-    poissonMeasure r {t} * poissonMeasure r (Ici (t + k + 1)) ≤
-      poissonMeasure r {t + k} * poissonMeasure r (Ici (t + 1)) := by
-  rw [Measure.measure_Ici_eq_tsum, Measure.measure_Ici_eq_tsum, ← ENNReal.tsum_mul_left,
-    ← ENNReal.tsum_mul_left]
-  refine tsum_le_tsum fun e ↦ ?_
-  have h := poissonMeasure_singleton_mul_le r t k (e + 1)
-  rwa [show t + k + (e + 1) = t + k + 1 + e by ring, show t + (e + 1) = t + 1 + e by ring] at h
-
-/-- The exchange inequality behind the log-concavity of the lower tails:
-`Po{x < s} π (s + c) ≤ Po{x < s + c} π s`. -/
-private theorem poissonMeasure_Iio_mul_singleton_le (r : ℝ≥0) (s c : ℕ) :
-    poissonMeasure r (Iio s) * poissonMeasure r {s + c} ≤
-      poissonMeasure r (Iio (s + c)) * poissonMeasure r {s} := by
-  rw [← Finset.coe_range, ← Finset.coe_range, ← sum_measure_singleton, ← sum_measure_singleton,
-    Finset.sum_mul, Finset.sum_mul, add_comm s c, Finset.sum_range_add]
-  refine (Finset.sum_le_sum fun u hu ↦ ?_).trans le_add_self
-  have hu : u < s := Finset.mem_range.1 hu
-  have h := poissonMeasure_singleton_mul_le r u (s - u) c
-  rwa [show u + (s - u) + c = c + s by omega, show u + (s - u) = s by omega, add_comm u c,
-    mul_comm (poissonMeasure r {s})] at h
 
 /-- The upper part `X - n` given `X ≥ n` of a Poisson count, as an unnormalized measure. -/
 private noncomputable def upperPart (r : ℝ≥0) (n : ℕ) : Measure ℕ :=
@@ -134,53 +111,27 @@ private theorem lowerPart_Ici (r : ℝ≥0) (n k : ℕ) :
   simp only [mem_inter_iff, mem_preimage, mem_Ici, mem_Iio]
   omega
 
-private instance (r : ℝ≥0) (n : ℕ) : IsFiniteMeasure (upperPart r n) := by
-  rw [upperPart]; infer_instance
+private theorem upperPart_univ (r : ℝ≥0) (n : ℕ) :
+    upperPart r n univ = poissonMeasure r (Ici n) := by
+  simpa using upperPart_Ici r n 0
 
-private instance (r : ℝ≥0) (n : ℕ) : IsFiniteMeasure (lowerPart r n) := by
-  rw [lowerPart]; infer_instance
+private theorem lowerPart_univ (r : ℝ≥0) (n : ℕ) :
+    lowerPart r n univ = poissonMeasure r (Iio n) := by
+  simpa using lowerPart_Ici r n 0
 
 /-- The upper part of a Poisson count is new better than used. -/
 private theorem upperPart_newBetterThanUsed (r : ℝ≥0) (n i j : ℕ) :
     upperPart r n univ * upperPart r n (Ici (i + j)) ≤
       upperPart r n (Ici i) * upperPart r n (Ici j) := by
-  refine Reliability.measure_univ_mul_measure_Ici_add_le (fun i k ↦ ?_) i j
-  simp only [upperPart_Ici]
-  rw [Measure.measure_Ici_eq_measure_singleton_add _ (n + i),
-    Measure.measure_Ici_eq_measure_singleton_add _ (n + (i + k))]
-  have h := poissonMeasure_singleton_mul_Ici_le r (n + i) k
-  rw [show n + (i + k + 1) = n + i + k + 1 by ring, show n + (i + k) = n + i + k by ring,
-    show n + (i + 1) = n + i + 1 by ring]
-  calc poissonMeasure r (Ici (n + i + k + 1)) *
-        (poissonMeasure r {n + i} + poissonMeasure r (Ici (n + i + 1)))
-      = poissonMeasure r {n + i} * poissonMeasure r (Ici (n + i + k + 1)) +
-          poissonMeasure r (Ici (n + i + 1)) * poissonMeasure r (Ici (n + i + k + 1)) := by ring
-    _ ≤ poissonMeasure r {n + i + k} * poissonMeasure r (Ici (n + i + 1)) +
-          poissonMeasure r (Ici (n + i + 1)) * poissonMeasure r (Ici (n + i + k + 1)) := by
-        gcongr
-    _ = poissonMeasure r (Ici (n + i + 1)) *
-          (poissonMeasure r {n + i + k} + poissonMeasure r (Ici (n + i + k + 1))) := by ring
+  simpa only [upperPart_univ, upperPart_Ici] using
+    Reliability.measure_Ici_mul_measure_Ici_add_le (poissonMeasure_singleton_mul_le r) n i j
 
 /-- The lower part of a Poisson count is new better than used. -/
 private theorem lowerPart_newBetterThanUsed (r : ℝ≥0) (n i j : ℕ) :
     lowerPart r n univ * lowerPart r n (Ici (i + j)) ≤
       lowerPart r n (Ici i) * lowerPart r n (Ici j) := by
-  refine Reliability.measure_univ_mul_measure_Ici_add_le (fun i k ↦ ?_) i j
-  simp only [lowerPart_Ici]
-  rcases le_or_gt (n - i) k with hk | hk
-  · simp [show n - (i + k) = 0 by omega, show n - (i + k + 1) = 0 by omega]
-  obtain ⟨s, hs⟩ : ∃ s, n - (i + k + 1) = s := ⟨_, rfl⟩
-  rw [hs, show n - i = s + k + 1 by omega, show n - (i + 1) = s + k by omega,
-    show n - (i + k) = s + 1 by omega, Measure.measure_Iio_add_one _ (s + k),
-    Measure.measure_Iio_add_one _ s]
-  have h := poissonMeasure_Iio_mul_singleton_le r s k
-  calc poissonMeasure r (Iio s) * (poissonMeasure r (Iio (s + k)) + poissonMeasure r {s + k})
-      = poissonMeasure r (Iio s) * poissonMeasure r (Iio (s + k)) +
-          poissonMeasure r (Iio s) * poissonMeasure r {s + k} := by ring
-    _ ≤ poissonMeasure r (Iio s) * poissonMeasure r (Iio (s + k)) +
-          poissonMeasure r (Iio (s + k)) * poissonMeasure r {s} := by gcongr
-    _ = poissonMeasure r (Iio (s + k)) * (poissonMeasure r (Iio s) + poissonMeasure r {s}) := by
-        ring
+  simpa only [lowerPart_univ, lowerPart_Ici] using
+    Reliability.measure_Iio_mul_measure_Iio_sub_le (poissonMeasure_singleton_mul_le r) n i j
 
 /-! ### The product of the two tails -/
 
@@ -235,7 +186,7 @@ private theorem upper_moment_le (r : ℝ≥0) (n : ℕ) :
     (fun x ↦ by unfold upperWeight; split_ifs <;> omega)
     (by rw [lintegral_upperPart]; congr 1; funext x; by_cases hx : n ≤ x <;> simp [upperWeight, hx])
     (by rw [lintegral_upperPart]; congr 1; funext x; by_cases hx : n ≤ x <;> simp [upperWeight, hx])
-  rwa [show upperPart r n univ = poissonMeasure r (Ici n) by simpa using upperPart_Ici r n 0] at h
+  rwa [upperPart_univ] at h
 
 /-- The moment bound of measures that are new better than used, for the lower part. -/
 private theorem lower_moment_le (r : ℝ≥0) (n : ℕ) :
@@ -245,7 +196,7 @@ private theorem lower_moment_le (r : ℝ≥0) (n : ℕ) :
     (fun x ↦ by unfold lowerWeight; split_ifs <;> omega)
     (by rw [lintegral_lowerPart]; congr 1; funext x; by_cases hx : x < n <;> simp [lowerWeight, hx])
     (by rw [lintegral_lowerPart]; congr 1; funext x; by_cases hx : x < n <;> simp [lowerWeight, hx])
-  rwa [show lowerPart r n univ = poissonMeasure r (Iio n) by simpa using lowerPart_Ici r n 0] at h
+  rwa [lowerPart_univ] at h
 
 private theorem upperWeight_sub_lowerWeight (n x : ℕ) :
     ((upperWeight n x : ℕ) : ℝ) - lowerWeight n x = 2 * x - 2 * n + 1 := by
@@ -268,23 +219,6 @@ private theorem upperWeight_sq_add_lowerWeight_sq (n x : ℕ) :
     ring
   · simp only [hx, show x < n by omega, ↓reduceIte]
     push_cast [Nat.sub_sub, Nat.cast_sub (show 1 + x ≤ n by omega)]
-    ring
-
-/-- The size-bias identity on an upper half-line: `E[X; X ≥ n] = r Po{x ≥ n} + n π n`. -/
-private theorem setIntegral_Ici_natCast_poissonMeasure (r : ℝ≥0) (n : ℕ) :
-    ∫ x in Ici n, (x : ℝ) ∂poissonMeasure r =
-      r * (poissonMeasure r).real (Ici n) + n * (poissonMeasure r).real {n} := by
-  have h := setLIntegral_natCast_poissonMeasure r (Ici n)
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ Nat.cast_nonneg _)
-    (measurable_of_countable _).aestronglyMeasurable]
-  simp only [ENNReal.ofReal_natCast, h, ENNReal.toReal_mul, ENNReal.coe_toReal]
-  rcases n with _ | m
-  · simp
-  · rw [show Nat.succ ⁻¹' Ici (m + 1) = Ici m by ext; simp,
-      Measure.measure_Ici_eq_measure_singleton_add,
-      ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _), ← measureReal_def,
-      ← measureReal_def, mul_add, ← add_one_mul_poissonMeasure_real_singleton_add_one]
-    push_cast
     ring
 
 /-- The algebra closing the argument. Here `p` and `q` are the masses of the two halves, `U` and
@@ -317,14 +251,6 @@ private theorem tail_product_algebra {p q U V P Q c D r : ℝ} (hp : 0 ≤ p) (h
     ring
   have h2D : ((1 - p) * U + p * V) ^ 2 = 4 * D ^ 2 := by rw [hD]; ring
   linarith
-
-private theorem integrable_natCast_poissonMeasure (r : ℝ≥0) :
-    Integrable (fun x : ℕ ↦ (x : ℝ)) (poissonMeasure r) := by
-  simpa using integrable_natCast_rpow_poissonMeasure r 1
-
-private theorem integrable_natCast_sq_poissonMeasure (r : ℝ≥0) :
-    Integrable (fun x : ℕ ↦ (x : ℝ) ^ 2) (poissonMeasure r) := by
-  simpa using integrable_natCast_rpow_poissonMeasure r 2
 
 private theorem upperWeight_le (n x : ℕ) : upperWeight n x ≤ 2 * x + 1 := by
   unfold upperWeight
@@ -386,11 +312,9 @@ private theorem integral_upperWeight_sq_add_integral_lowerWeight_sq (r : ℝ≥0
   have hX2 := integrable_natCast_sq_poissonMeasure r
   have hmean := integral_natCast_poissonMeasure r
   have hsq : ∫ x, (x : ℝ) ^ 2 ∂poissonMeasure r = r + r ^ 2 := by
-    have h := variance_natCast_poissonMeasure r
-    rw [variance_eq_sub ((memLp_two_iff_integrable_sq
-      (measurable_of_countable _).aestronglyMeasurable).2 hX2)] at h
-    simp only [Pi.pow_apply, hmean] at h
-    linarith
+    have h := integral_sq_map_cast_poissonMeasure r
+    rw [integral_map (by fun_prop) (by fun_prop)] at h
+    rw [h, add_comm]
   rw [← integral_add (integrable_upperWeight_sq r n) (integrable_lowerWeight_sq r n)]
   simp only [upperWeight_sq_add_lowerWeight_sq]
   have hexp : ∀ x : ℕ, (2 * (x : ℝ) - 2 * n + 1) ^ 2 =
@@ -450,8 +374,8 @@ private theorem tail_product_le (r : ℝ≥0) (n : ℕ) :
     simp only [lowerWeight, Set.indicator, mem_Iio, Pi.one_apply]
     split_ifs <;> simp
   have hpq : (poissonMeasure r).real (Ici n) + (poissonMeasure r).real (Iio n) = 1 := by
-    rw [← compl_Ici, probReal_compl_eq_one_sub measurableSet_Ici]
-    ring
+    rw [← compl_Ici]
+    exact probReal_add_probReal_compl measurableSet_Ici
   exact tail_product_algebra measureReal_nonneg measureReal_nonneg hpq
     (integral_upperWeight_sub_integral_lowerWeight r n) (integral_upperWeight r n)
     (integral_upperWeight_sq_add_integral_lowerWeight_sq r n) (upper_moment_le r n)

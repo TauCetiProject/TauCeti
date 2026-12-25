@@ -318,8 +318,8 @@ private theorem abs_poissonSteinSolution_le_div (r : ℝ≥0) (A : Set ℕ) {k :
     measureReal_eq_add (fun n ↦ by simp only [mem_inter_iff, mem_Iio, mem_Ici]; grind)
       (fun n hn hn' ↦ by simp only [mem_inter_iff, mem_Iio, mem_Ici] at hn hn'; omega)
   have htot : Po(r).real (Iio k) + Po(r).real (Ici k) = 1 := by
-    rw [← compl_Ici, probReal_compl_eq_one_sub measurableSet_Ici]
-    ring
+    rw [← compl_Iio]
+    exact probReal_add_probReal_compl measurableSet_Iio
   have ha : Po(r).real (A ∩ Iio k) ≤ Po(r).real (Iio k) := measureReal_mono inter_subset_right
   have hb : Po(r).real (A ∩ Ici k) ≤ Po(r).real (Ici k) := measureReal_mono inter_subset_right
   have ha0 : 0 ≤ Po(r).real (A ∩ Iio k) := measureReal_nonneg

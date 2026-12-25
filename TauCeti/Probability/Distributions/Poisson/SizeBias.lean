@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.MeasureTheory.Measure.Weighted
+import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Distributions.Poisson.Basic
 
 /-!
@@ -25,7 +27,8 @@ masses. This recurrence characterizes the Poisson law among probability measures
 Evaluated on a set `s`, the identity reads `∫_s n dPo(r) = r Po(r)(s - 1)`; comparing the count with
 a constant on `s` gives `r Po(r)(s - 1) ≤ k Po(r)(s)` when `s` lies below `k` and
 `k Po(r)(s) ≤ r Po(r)(s - 1)` when it lies above. These inequalities fix the signs in the
-increment bound for the solution of the Poisson Stein equation.
+increment bound for the solution of the Poisson Stein equation. On an upper half-line the identity
+gives the truncated mean `E[X; X ≥ n] = r Po(r){x ≥ n} + n Po(r){n}`.
 
 ## References
 
@@ -143,6 +146,23 @@ theorem natCast_mul_poissonMeasure_real_Ioi_le (r : ℝ≥0) (k : ℕ) :
   rw [show Nat.succ ⁻¹' Ioi k = Ici k by
     ext n; simp only [mem_preimage, mem_Ioi, mem_Ici]; omega] at h
   simpa [ENNReal.toReal_mul, measureReal_def] using ENNReal.toReal_mono (by finiteness) h
+
+/-- The size-bias identity on an upper half-line, the truncated mean of a Poisson count:
+`E[X; X ≥ n] = r Po(r){x ≥ n} + n Po(r){n}`. -/
+theorem setIntegral_Ici_natCast_poissonMeasure (r : ℝ≥0) (n : ℕ) :
+    ∫ x in Ici n, (x : ℝ) ∂poissonMeasure r = r * Po(r).real (Ici n) + n * Po(r).real {n} := by
+  have h := setLIntegral_natCast_poissonMeasure r (Ici n)
+  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ Nat.cast_nonneg _)
+    (measurable_of_countable _).aestronglyMeasurable]
+  simp only [ENNReal.ofReal_natCast, h, ENNReal.toReal_mul, ENNReal.coe_toReal]
+  rcases n with _ | m
+  · simp
+  · rw [show Nat.succ ⁻¹' Ici (m + 1) = Ici m by ext; simp,
+      Measure.measure_Ici_eq_measure_singleton_add,
+      ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _), ← measureReal_def,
+      ← measureReal_def, mul_add, ← add_one_mul_poissonMeasure_real_singleton_add_one]
+    push_cast
+    ring
 
 /-- At positive rate the size-biased Poisson law is the law of one plus a Poisson count.
 At rate zero its total count weight vanishes and the normalized weighted law is zero. -/

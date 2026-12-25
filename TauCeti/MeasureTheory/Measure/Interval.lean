@@ -68,11 +68,14 @@ longer windows linearly in their length, and so makes the measure locally finite
   whose unit windows `[a, a + 1]` have mass at most `C` gives `[a, a + n]` mass at most
   `(n + 1) * C`, and is locally finite.
 * `MeasureTheory.Measure.measureReal_inter_Iio_add_one`,
-  `MeasureTheory.Measure.measureReal_Iio_add_one`, `MeasureTheory.Measure.measure_Iio_add_one`:
-  for a measure on `ℕ`, moving the cut from `k` to `k + 1` adds the mass at `k`;
-  `MeasureTheory.Measure.measure_Ici_eq_measure_singleton_add` and
-  `MeasureTheory.Measure.measure_Ici_eq_tsum` split an upper half-line `{n ≥ k}` of `ℕ` into its
-  first point and the rest, and into all of its points.
+  `MeasureTheory.Measure.measureReal_Iio_add_one` (finite measures) and
+  `MeasureTheory.Measure.measure_Iio_add_one` (any measure): on `ℕ`, moving the cut from `k` to
+  `k + 1` adds the mass at `k`.
+* `MeasureTheory.Measure.measure_Ici_eq_measure_singleton_add`,
+  `MeasureTheory.Measure.measure_Ici_eq_tsum`: for a measure on `ℕ`, these split an upper
+  half-line `{n ≥ k}` into its first point and the rest, and into all of its points.
+* `MeasureTheory.Measure.tsum_mul_measure_Ici_add_one`: for a measure on `ℕ`, a weighted sum
+  `∑_k c k μ{n ≥ k + 1}` of the tails is the sum `∑_n (∑_{k < n} c k) μ{n}` over the points.
 -/
 
 public section
@@ -459,11 +462,8 @@ theorem measureReal_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (k : ℕ
 
 /-- For a measure on `ℕ`, moving the cut from `k` to `k + 1` adds the mass of `{k}`. -/
 theorem measure_Iio_add_one (μ : Measure ℕ) (k : ℕ) : μ (Iio (k + 1)) = μ (Iio k) + μ {k} := by
-  rw [← measure_union (disjoint_singleton_right.2 (by simp)) (measurableSet_singleton k)]
-  congr 1
-  ext n
-  simp only [mem_Iio, mem_union, mem_singleton_iff]
-  omega
+  rw [show Iio (k + 1) = insert k (Iio k) from Order.Iio_succ_eq_insert k, ← union_singleton,
+    measure_union (disjoint_singleton_right.2 (by simp)) (measurableSet_singleton k)]
 
 /-- For a measure on `ℕ`, the upper half-line `{n ≥ k}` splits off its first point. -/
 theorem measure_Ici_eq_measure_singleton_add (μ : Measure ℕ) (k : ℕ) :
@@ -479,6 +479,20 @@ its points. -/
 theorem measure_Ici_eq_tsum (μ : Measure ℕ) (k : ℕ) : μ (Ici k) = ∑' e, μ {k + e} := by
   rw [show Ici k = ⋃ e, {k + e} by ext n; simpa using ⟨fun h ↦ ⟨n - k, by omega⟩, by omega⟩,
     measure_iUnion (fun i j hij ↦ by simpa using hij) fun _ ↦ measurableSet_singleton _]
+
+/-- For a measure on `ℕ`, a sum over the tails `μ{n ≥ k + 1}` against weights `c k` is the sum over
+the points of the masses against the partial sums `∑_{k < n} c k`. -/
+theorem tsum_mul_measure_Ici_add_one (μ : Measure ℕ) (c : ℕ → ℝ≥0∞) :
+    ∑' k, c k * μ (Ici (k + 1)) = ∑' n, (∑ k ∈ Finset.range n, c k) * μ {n} := by
+  have hA : ∀ k, μ (Ici (k + 1)) = ∑' n, (Ici (k + 1)).indicator (fun n ↦ μ {n}) n := fun k ↦
+    (tsum_indicator_apply_singleton μ _ measurableSet_Ici).symm
+  simp_rw [hA, ← ENNReal.tsum_mul_left]
+  rw [tsum_comm]
+  refine tsum_congr fun n ↦ ?_
+  rw [Finset.sum_mul, tsum_eq_sum (s := Finset.range n) fun k hk ↦ ?_]
+  · refine Finset.sum_congr rfl fun k hk ↦ ?_
+    rw [indicator_of_mem (Set.mem_Ici.2 (by simpa using hk))]
+  · rw [indicator_of_notMem (by simpa using hk), mul_zero]
 
 end Measure
 

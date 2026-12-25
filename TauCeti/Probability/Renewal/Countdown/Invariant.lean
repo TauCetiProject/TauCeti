@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Renewal.Countdown.Basic
 public import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 public import Mathlib.Probability.Kernel.Invariance
+import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
 # The invariant tail measure of a countdown chain
@@ -106,11 +107,7 @@ theorem invariant_countdownInvariantMeasure :
   rw [hinflow]
   have hzero : μ (Ici 0) = 1 := by simp
   rw [hzero, mul_one]
-  have hs : ({j} : Set ℕ) ∪ Ici (j + 1) = Ici j := by
-    ext k
-    simp only [mem_union, mem_singleton_iff, mem_Ici]
-    omega
-  rw [← hs, measure_union (by simp) (measurableSet_Ici)]
+  exact (μ.measure_Ici_eq_measure_singleton_add j).symm
 
 omit [IsProbabilityMeasure μ] in
 /-- Finite mean is exactly finiteness of the total invariant tail mass. -/
