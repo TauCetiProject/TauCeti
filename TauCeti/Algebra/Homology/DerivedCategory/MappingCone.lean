@@ -8,13 +8,20 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 
 /-!
-# Mapping cones of squares of quasi-isomorphisms
+# Mapping cones and distinguished triangles in the derived category
 
 A square of quasi-isomorphisms of cochain complexes in an abelian category, commuting up to a
 homotopy, induces a quasi-isomorphism of mapping cones
 (`CochainComplex.mappingCone.quasiIso_mapOfHomotopy`); in particular so does a commutative square
 (`CochainComplex.mappingCone.quasiIso_map`). This is the five lemma for the morphism of
 distinguished triangles in the derived category induced by the square.
+
+A functor from a derived category to a pretriangulated category that commutes with shifts is
+triangulated if it sends mapping cone triangles to distinguished triangles
+(`CategoryTheory.Functor.isTriangulated_of_map_mappingCone_triangle_distinguished`). Between
+derived categories, it is enough that a shift-commuting functor on complexes computes it,
+preserves mapping cone triangles up to isomorphism and has a shift-compatible comparison
+(`CategoryTheory.Functor.isTriangulated_of_mapTriangle_mappingCone_triangle`).
 -/
 
 public section
@@ -55,3 +62,39 @@ instance quasiIso_map {K₁ L₁ K₂ L₂ : CochainComplex C ℤ} (φ₁ : K₁
   map_eq_mapOfHomotopy φ₁ φ₂ a b comm ▸ inferInstance
 
 end CochainComplex.mappingCone
+
+open CochainComplex DerivedCategory
+
+namespace CategoryTheory.Functor
+
+variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory C]
+
+/-- A shift-commuting functor `G` from the derived category of an abelian category to a
+pretriangulated category is triangulated if it sends the cone triangle of every map of cochain
+complexes to a distinguished triangle. -/
+theorem isTriangulated_of_map_mappingCone_triangle_distinguished
+    {T : Type*} [Category* T] [Preadditive T] [Limits.HasZeroObject T] [HasShift T ℤ]
+    [∀ n : ℤ, (shiftFunctor T n).Additive] [Pretriangulated T]
+    (G : DerivedCategory C ⥤ T) [G.CommShift ℤ]
+    (h : ∀ {K L : CochainComplex C ℤ} (f : K ⟶ L),
+      G.mapTriangle.obj (Q.mapTriangle.obj (mappingCone.triangle f)) ∈ distTriang T) :
+    G.IsTriangulated where
+  map_distinguished A hA := by
+    obtain ⟨K, L, f, ⟨e⟩⟩ := (mem_distTriang_iff A).mp hA
+    exact isomorphic_distinguished _ (h f) _ (G.mapTriangle.mapIso e)
+
+/-- Let `G` on derived categories and `F` on complexes commute with shifts, with a
+shift-compatible isomorphism `Q ⋙ G ≅ F ⋙ Q`. If `F` takes the cone triangle of every
+map `f` to a triangle isomorphic to the cone triangle of `F.map f`, then `G` is triangulated. -/
+theorem isTriangulated_of_mapTriangle_mappingCone_triangle
+    {D : Type*} [Category* D] [Abelian D] [HasDerivedCategory D]
+    (G : DerivedCategory C ⥤ DerivedCategory D) (F : CochainComplex C ℤ ⥤ CochainComplex D ℤ)
+    [G.CommShift ℤ] [F.CommShift ℤ] (i : Q ⋙ G ≅ F ⋙ Q) [NatTrans.CommShift i.hom ℤ]
+    (cone : ∀ {K L} (f : K ⟶ L), F.mapTriangle.obj (mappingCone.triangle f) ≅
+      mappingCone.triangle (F.map f)) : G.IsTriangulated :=
+  G.isTriangulated_of_map_mappingCone_triangle_distinguished fun f ↦
+    isomorphic_distinguished _ (mappingCone_triangle_distinguished (F.map f)) _
+      ((mapTriangleCompIso Q G).symm.app _ ≪≫ (mapTriangleIso i).app _ ≪≫
+        (mapTriangleCompIso F Q).app _ ≪≫ Q.mapTriangle.mapIso (cone f))
+
+end CategoryTheory.Functor

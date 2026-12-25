@@ -201,9 +201,8 @@ theorem IsNormalDomain.eqOn_riemannianExp_smul_of_isGeodesicSegment (h : IsNorma
     EqOn γ (fun t ↦ riemannianExp I M p (t • w)) (Icc 0 1) := by
   intro t ht
   have hpw : dist p (riemannianExp I M p w) = ‖w‖ := h.dist_riemannianExp_eq_of_mem_ball hU hw
-  have hsum : dist p (γ t) + dist (γ t) (riemannianExp I M p w) = ‖w‖ := by
-    rw [hγ.dist_source_apply ht, hγ.dist_apply_target ht, hpw]
-    ring
+  have hsum : dist p (γ t) + dist (γ t) (riemannianExp I M p w) = ‖w‖ :=
+    (hγ.dist_add_dist_eq ht).trans hpw
   rw [h.eq_riemannianExp_smul_of_dist_add_dist_le hU hw hsum.le, hγ.dist_source_apply ht, hpw]
   rcases eq_or_ne w 0 with rfl | hw0
   · simp

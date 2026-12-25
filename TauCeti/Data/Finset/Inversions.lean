@@ -40,6 +40,9 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
   `f b < f a`.
 * `Finset.prod_univ_inversions`: a product over the inversions of `f` on a whole finite type is the
   double product over all pairs `(i, j)` of the factors at the inversions, and `1` elsewhere.
+* `Finset.card_inversions_comp_strictAnti_add_card_inversions`: for an injective `f` and a strictly
+  decreasing `g`, the numbers of inversions of `g ∘ f` and of `f` on `s` add up to the number of
+  pairs of elements of `s`.
 * `Finset.inversions_comp_swap`: swapping adjacent entries that are in order adds their inversion
   and relabels the others.
 * `Finset.mk_notMem_map_inversions_swap`: the exchanged increasing pair is absent from the
@@ -74,6 +77,13 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
 * `Finset.card_univ_inversions_rev`: the reversal of `Fin n` has `n.choose 2` inversions.
 * `Finset.card_univ_inversions_single`: for `c > 0`, the indicator `Pi.single l c` on `Fin n` has
   `n - 1 - l` inversions.
+* `Finset.card_univ_inversions_comp_comp_rev`: reading a word backwards, with the order of the
+  letters reversed, preserves the number of inversions.
+* `Finset.card_univ_inversions_comp_rev_add_card_univ_inversions`: the numbers of inversions of a
+  word of length `n` with distinct letters and of its reversal add up to `n.choose 2`.
+* `Finset.card_univ_inversions_toDual_comp`, `Finset.card_univ_inversions_comp_rev`: the complement
+  `OrderDual.toDual ∘ w` and the reversal `w ∘ Fin.rev` of a word `w` of length `n` with distinct
+  letters each have `n.choose 2` minus the number of inversions of `w`.
 * `Finset.neg_one_pow_card_univ_inversions_comp_rev`: reversing an injective tuple of length `n`
   multiplies its inversion sign by `(-1) ^ n.choose 2`.
 * `Equiv.Perm.inversions_swap_mul_of_lt`: swapping adjacent target values in increasing
@@ -137,6 +147,15 @@ theorem inversions_comp_strictAnti {f : α → β} (hf : Injective f) {g : β �
   · rintro ⟨⟨⟨hi, hj⟩, hij⟩, h⟩
     exact ⟨hi, hj, hij, lt_of_le_of_ne (le_of_not_gt fun h' => h ⟨hi, hj, hij, h'⟩)
       (hf.ne hij.ne)⟩
+
+/-- Postcomposing an injective map `f` with a strictly decreasing map `g` exchanges inversions and
+noninversions, so the numbers of inversions of `g ∘ f` and of `f` on `s` add up to the number
+`(#s).choose 2` of pairs `a < b` of elements of `s`. -/
+theorem card_inversions_comp_strictAnti_add_card_inversions {f : α → β} (hf : Injective f)
+    {g : β → γ} (hg : StrictAnti g) (s : Finset α) :
+    #(s.inversions (g ∘ f)) + #(s.inversions f) = (#s).choose 2 := by
+  rw [inversions_comp_strictAnti hf hg, card_sdiff_add_card_eq_card
+    (inversions_subset_filter_lt s f), card_product_filter_lt]
 
 @[simp]
 theorem inversions_empty (f : α → β) : (∅ : Finset α).inversions f = ∅ := by
@@ -488,6 +507,38 @@ theorem card_univ_inversions_single {M : Type*} [Zero M] [LinearOrder M] {c : M}
     exact Prod.ext (hp.2.1.trans hq.2.1.symm) hpq
   · exact ⟨(l, b), by simpa using mem_Ioi.mp hb, rfl⟩
 
+/-- **Reading a word backwards, with the order of the letters reversed, preserves the number of
+inversions.** The order of the letters is reversed by a strictly decreasing map `g`, for instance
+`OrderDual.toDual`, and the letters of the word may repeat. -/
+theorem card_univ_inversions_comp_comp_rev {g : β → γ} (hg : StrictAnti g) (w : Fin n → β) :
+    #(univ.inversions (g ∘ w ∘ Fin.rev)) = #(univ.inversions w) :=
+  card_equiv ((Equiv.prodComm _ _).trans (Fin.revPerm.prodCongr Fin.revPerm)) fun p ↦ by
+    simp [hg.lt_iff_gt]
+
+/-- The **complement** of a word `w` of length `n` with distinct letters, that is, the word `w`
+compared in the reversed order of the letters, has `n.choose 2 - inv(w)` inversions, where `inv(w)`
+is the number of inversions of `w`. -/
+theorem card_univ_inversions_toDual_comp {w : Fin n → β} (hw : Injective w) :
+    #(univ.inversions (OrderDual.toDual ∘ w)) = n.choose 2 - #(univ.inversions w) := by
+  have h := card_inversions_comp_strictAnti_add_card_inversions hw
+    (g := OrderDual.toDual) strictMono_id.dual_right univ
+  rw [card_fin] at h
+  exact Nat.eq_sub_of_add_eq h
+
+/-- The numbers of inversions of a word of length `n` with distinct letters and of its reversal
+`w ∘ Fin.rev` add up to `n.choose 2`. -/
+theorem card_univ_inversions_comp_rev_add_card_univ_inversions {w : Fin n → β} (hw : Injective w) :
+    #(univ.inversions (w ∘ Fin.rev)) + #(univ.inversions w) = n.choose 2 := by
+  have hg : StrictAnti (OrderDual.toDual : β → βᵒᵈ) := strictMono_id.dual_right
+  have h := card_inversions_comp_strictAnti_add_card_inversions (hw.comp Fin.rev_injective) hg univ
+  rwa [card_univ_inversions_comp_comp_rev hg, card_fin, add_comm] at h
+
+/-- The **reversal** of a word `w` of length `n` with distinct letters has `n.choose 2 - inv(w)`
+inversions, where `inv(w)` is the number of inversions of `w`. -/
+theorem card_univ_inversions_comp_rev {w : Fin n → β} (hw : Injective w) :
+    #(univ.inversions (w ∘ Fin.rev)) = n.choose 2 - #(univ.inversions w) :=
+  Nat.eq_sub_of_add_eq (card_univ_inversions_comp_rev_add_card_univ_inversions hw)
+
 /-- **Reversing a tuple multiplies its inversion sign by the sign of the reversal.** For an
 injective tuple `k` of length `n`, the inversion sign of `k ∘ Fin.rev` is that of `k` times
 `(-1) ^ n.choose 2`. -/
@@ -495,12 +546,8 @@ theorem neg_one_pow_card_univ_inversions_comp_rev {R : Type*} [Monoid R] [HasDis
     {k : Fin n → β} (hk : Injective k) :
     (-1 : R) ^ n.choose 2 * (-1) ^ #(univ.inversions (k ∘ Fin.rev)) =
       (-1) ^ #(univ.inversions k) := by
-  have h := neg_one_pow_card_inversions_comp (R := R) Fin.revPerm.toEmbedding hk univ
-  rw [map_univ_equiv] at h
-  -- the embedding `Fin.revPerm.toEmbedding` is the function `Fin.rev`
-  change (-1 : R) ^ #(univ.inversions (k ∘ Fin.rev)) =
-    (-1) ^ #(univ.inversions (Fin.rev : Fin n → Fin n)) * _ at h
-  rw [h, card_univ_inversions_rev, ← mul_assoc, ← pow_add, Even.neg_one_pow ⟨_, rfl⟩, one_mul]
+  rw [← card_univ_inversions_comp_rev_add_card_univ_inversions hk, ← pow_add, add_right_comm,
+    pow_add, Even.neg_one_pow ⟨_, rfl⟩, one_mul]
 
 end Tuple
 

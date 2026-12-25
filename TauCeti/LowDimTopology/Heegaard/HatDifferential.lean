@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Set.Card
 public import Mathlib.Data.ZMod.Basic
+public import TauCeti.Algebra.Order.Pi
 public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.LinearAlgebra.Finsupp.Supported
 public import TauCeti.LowDimTopology.Heegaard.Admissibility
@@ -166,6 +167,49 @@ theorem WeaklyAdmissible.hatDomains_self (hW : H.WeaklyAdmissible) (χ : Region 
   refine Set.eq_empty_of_forall_notMem fun D ⟨hD, hz, hD0, hμ⟩ => ?_
   obtain rfl := weaklyAdmissible_iff.mp hW D (isDomainBetween_self_iff.mp ⟨hD, hz⟩) hD0
   simp at hμ
+
+/-- In a diagram weakly admissible at `y`, a domain counted by the hat differential from `x` to `y`
+which is at least another one is equal to it: their difference is a nonnegative periodic domain of
+Maslov index zero. -/
+theorem WeaklyAdmissibleAt.eq_of_mem_hatDomains_of_le (hW : H.WeaklyAdmissibleAt χ y)
+    {E : Region → ℤ} (hD : D ∈ H.hatDomains χ x y) (hE : E ∈ H.hatDomains χ x y) (hle : E ≤ D) :
+    D = E := by
+  obtain ⟨hD, hDz, -, hDμ⟩ := mem_hatDomains_iff.mp hD
+  obtain ⟨hE, hEz, -, hEμ⟩ := mem_hatDomains_iff.mp hE
+  have h := hE.sub_mem_periodicDomains_inf_ker_maslovIndex hD (fun z => by rw [hDz z, hEz z])
+    (hDμ.trans hEμ.symm)
+  exact sub_eq_zero.mp (weaklyAdmissibleAt_iff.mp hW _ h.1 h.2 (sub_nonneg.mpr hle))
+
+/-- In a nice diagram, two comparable domains counted by the hat differential from the same
+generator end at the same generator: their difference is a nonnegative domain of Maslov index
+zero. -/
+theorem IsNice.right_eq_of_mem_hatDomains_of_le (h : H.IsNice χ) {z : H.Generator}
+    {E : Region → ℤ} (hD : D ∈ H.hatDomains χ x y) (hE : E ∈ H.hatDomains χ x z) (hle : E ≤ D) :
+    z = y := by
+  obtain ⟨hD, hDz, -, hDμ⟩ := mem_hatDomains_iff.mp hD
+  obtain ⟨hE, hEz, -, hEμ⟩ := mem_hatDomains_iff.mp hE
+  have hμ := hE.neg.maslovIndex_add χ hD
+  rw [maslovIndex_neg, hEμ, hDμ, neg_add_cancel] at hμ
+  exact h.eq_of_maslovIndex_nonpos (hE.neg.add hD) (fun r => by simpa using hle r)
+    (fun b => by simp [hDz b, hEz b]) hμ.le
+
+/-- In a nice diagram, two comparable domains counted by the hat differential to the same generator
+start at the same generator: their difference is a nonnegative domain of Maslov index zero. -/
+theorem IsNice.left_eq_of_mem_hatDomains_of_le (h : H.IsNice χ) {x' : H.Generator}
+    {E : Region → ℤ} (hD : D ∈ H.hatDomains χ x y) (hE : E ∈ H.hatDomains χ x' y) (hle : E ≤ D) :
+    x = x' := by
+  obtain ⟨hD, hDz, -, hDμ⟩ := mem_hatDomains_iff.mp hD
+  obtain ⟨hE, hEz, -, hEμ⟩ := mem_hatDomains_iff.mp hE
+  have hμ := hD.maslovIndex_add χ hE.neg
+  rw [maslovIndex_neg, hEμ, hDμ, add_neg_cancel] at hμ
+  exact h.eq_of_maslovIndex_nonpos (hD.add hE.neg) (fun r => by simpa using hle r)
+    (fun b => by simp [hDz b, hEz b]) hμ.le
+
+/-- A domain counted by the hat differential which covers the region `r` is at least `r`. -/
+theorem single_le_of_mem_hatDomains {r : Region} (hD : D ∈ H.hatDomains χ x y) (hr : D r ≠ 0) :
+    Pi.single r 1 ≤ D :=
+  have hD0 := (mem_hatDomains_iff.mp hD).2.2.1
+  (Pi.single_le_iff_of_nonneg hD0).mpr ((hD0 r).lt_of_ne' hr)
 
 /-- In a diagram without nonzero periodic domains at most one domain is counted by the hat
 differential between two generators: two of them differ by a periodic domain. -/
@@ -330,6 +374,19 @@ theorem hatDifferential_single_apply (x y : H.Generator) (a : ZMod 2) :
 theorem hatDifferential_apply (c : H.Generator →₀ ZMod 2) (y : H.Generator) :
     H.hatDifferential χ c y = c.sum fun x a => a * H.hatCoefficient χ x y :=
   Finsupp.linearCombination_equivFunOnFinite_symm_apply _ c y
+
+/-- A bijection between the generators of two diagrams which preserves the coefficients of the hat
+differentials intertwines the hat differentials. -/
+theorem _root_.Equiv.domLCongr_comp_hatDifferential {n' : ℕ} {Point' Region' Basepoint' : Type*}
+    [Fintype Point'] [DecidableEq Region'] [Fintype Region']
+    {H' : HeegaardRegionSystem n' Point' Region' Basepoint'} {χ' : Region' → ℤ}
+    (E : H.Generator ≃ H'.Generator)
+    (hE : ∀ x y, H'.hatCoefficient χ' (E x) (E y) = H.hatCoefficient χ x y) :
+    (Finsupp.domLCongr E).toLinearMap ∘ₗ H.hatDifferential χ =
+      H'.hatDifferential χ' ∘ₗ (Finsupp.domLCongr (R := ZMod 2) (M := ZMod 2) E).toLinearMap := by
+  ext x g
+  obtain ⟨y, rfl⟩ := E.surjective g
+  simp [Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply, hE]
 
 /-- The hat differential vanishes exactly when all of its coefficients vanish. -/
 theorem hatDifferential_eq_zero_iff :

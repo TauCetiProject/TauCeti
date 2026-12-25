@@ -20,7 +20,7 @@ public import TauCeti.RingTheory.Valuation.Discrete.DiscreteLog
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Kummer
-import TauCeti.NumberTheory.NumberField.CMField.SplitPlaceAvoidance
+import TauCeti.NumberTheory.NumberField.CMField.Split.PlaceAvoidance
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.DedekindDomain.SInteger.Rank
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Malliavin.Chaos
+public import TauCeti.Probability.Malliavin.Chaos.Basic
 public import TauCeti.Probability.Malliavin.Exponential
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
@@ -33,7 +33,8 @@ orthogonality of the chaoses.
 * `TauCeti.IsIsonormal.closure_iSup_wienerChaos`: **the Wiener–Itô decomposition**, the chaoses
   span a dense subspace of `gaussianL2 W P`.
 * `TauCeti.IsIsonormal.hasSum_chaosProj`: every `F ∈ gaussianL2 W P` is the sum of its chaos
-  components, `F = ∑ₙ Jₙ F` in `L²(P)`.
+  components, `F = ∑ₙ Jₙ F` in `L²(P)`; `TauCeti.IsIsonormal.hasSum_norm_sq_chaosProj` is
+  Parseval's identity `‖F‖² = ∑ₙ ‖Jₙ F‖²`.
 * `TauCeti.IsIsonormal.summable_smul_chaosProj_iff`: a diagonal series `∑ₙ aₙ Jₙ F` converges in
   `L²(P)` exactly when `∑ₙ aₙ² ‖Jₙ F‖² < ∞`, and `TauCeti.IsIsonormal.chaosProj_tsum_smul`: its
   sum has the chaos components `aₘ Jₘ F`; `TauCeti.IsIsonormal.norm_tsum_smul_chaosProj_le`
@@ -148,6 +149,12 @@ theorem summable_norm_sq_chaosProj (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
     Summable fun n ↦ ‖chaosProj W P n F‖ ^ 2 :=
   (hW.orthogonalFamily_wienerChaos.summable_norm_sq_starProjection F).congr fun n ↦ by
     rw [chaosProj_def]
+
+/-- **Parseval's identity for the chaos expansion.** For a functional `F` of `W`,
+`‖F‖² = ∑ₙ ‖Jₙ F‖²`. -/
+theorem hasSum_norm_sq_chaosProj (hW : IsIsonormal W P) {F : Lp ℝ 2 P} (hF : F ∈ gaussianL2 W P) :
+    HasSum (fun n ↦ ‖chaosProj W P n F‖ ^ 2) (‖F‖ ^ 2) :=
+  hasSum_norm_sq_of_pairwise_inner_eq_zero (hW.pairwise_inner_chaosProj F) (hW.hasSum_chaosProj hF)
 
 /-- A series `∑ₙ aₙ Jₙ F` converges in `L²(P)` exactly when `∑ₙ aₙ² ‖Jₙ F‖² < ∞`. -/
 theorem summable_smul_chaosProj_iff (hW : IsIsonormal W P) {a : ℕ → ℝ} {F : Lp ℝ 2 P} :

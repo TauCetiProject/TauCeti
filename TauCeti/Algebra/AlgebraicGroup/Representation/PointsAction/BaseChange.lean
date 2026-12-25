@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.Module.Equiv.Basic
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+public import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Point actions after base change
@@ -36,6 +39,12 @@ with `endOfPoint M`.
   point action minus the identity is invariant under base change of points.
 * `TauCeti.Comodule.basePointsRepresentation_baseChangePointsMulEquiv`: for `R = K`, the
   base-valued action on `K ⊗[k] M` agrees with `endOfPoint M`.
+* `TauCeti.Comodule.smul_endOfPoint`: automorphisms of `K` over `k` act compatibly on points and
+  on `K ⊗[k] M`.
+* `TauCeti.Comodule.iterate_endOfPoint_smul`: the iterates of the semilinear map `x ↦ b (σ x)` of
+  `K ⊗[k] M`, for a `K`-valued point `b`, are computed by the twisted norms of `b`.
+* `TauCeti.HopfAlgebra.rightTranslationAlgHom_baseChangePointsMulEquiv`: on the regular comodule,
+  the scalar-extended action of a point is right translation by the lifted point.
 -/
 
 public section
@@ -155,6 +164,34 @@ theorem isNilpotent_endOfPoint_baseChangePointsMulEquiv_sub_one_iff
       IsNilpotent (endOfPoint M g.ofConv - 1) := by
   rw [AlgHom.baseChangePointsMulEquiv_apply_ofConv, isNilpotent_endOfPoint_liftEquiv_sub_one_iff]
 
+/-- Acting by a point `g` and then by an automorphism `σ` of the value algebra is acting by `σ` and
+then by the point `σ g`. -/
+theorem smul_endOfPoint (σ : K ≃ₐ[k] K) (g : WithConv (H →ₐ[k] K)) (x : K ⊗[k] M) :
+    σ • endOfPoint M g.ofConv x =
+      endOfPoint M (AlgHom.mapValue (σ : K →ₐ[k] K) g).ofConv (σ • x) := by
+  have h := LinearMap.congr_fun (rTensor_comp_endOfPoint M (σ : K →ₐ[k] K) g.ofConv) x
+  have hσ (y : K ⊗[k] M) : (σ : K →ₐ[k] K).toLinearMap.rTensor M y = σ • y := by
+    rw [AlgEquiv.toAlgHom_toLinearMap, LinearMap.rTensor_def, ScalarAut.tensorProductMap_eq_smul]
+  simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, hσ,
+    AlgHom.mapValue_apply, ofConv_toConv] using h
+
+/-- **Iterates of a twisted Frobenius.** The `n`-th iterate of the `σ`-semilinear map `x ↦ b (σ x)`
+of `K ⊗[k] M` is `x ↦ N_n(b) (σ ^ n x)`, where `N_n(b) = b σ(b) ⋯ σ^(n-1)(b)` is the twisted norm of
+the point `b`. -/
+theorem iterate_endOfPoint_smul (σ : K ≃ₐ[k] K) (b : WithConv (H →ₐ[k] K)) (n : ℕ)
+    (x : K ⊗[k] M) :
+    (fun y ↦ endOfPoint M b.ofConv (σ • y))^[n] x = endOfPoint M
+      ((AlgHom.mapValue (σ : K →ₐ[k] K)).twistedNorm n b).ofConv ((σ ^ n) • x) := by
+  let _ : MulAction (WithConv (H →ₐ[k] K)) (K ⊗[k] M) :=
+    MulAction.compHom _ (pointsRepresentation M)
+  have hact (g : WithConv (H →ₐ[k] K)) (y : K ⊗[k] M) : g • y = endOfPoint M g.ofConv y := by
+    rw [MulAction.compHom_smul_def, Module.End.smul_def, pointsRepresentation_apply]
+  have h := (AlgHom.mapValue (σ : K →ₐ[k] K)).iterate_smul_apply_eq_twistedNorm_smul
+    (φ := (σ • · : K ⊗[k] M → K ⊗[k] M))
+    (fun g y ↦ by simpa only [hact] using smul_endOfPoint σ g y) b n x
+  have hσ : (σ • · : K ⊗[k] M → K ⊗[k] M)^[n] x = σ ^ n • x := smul_iterate_apply σ n x
+  simpa only [Pi.smul_def, hact, hσ] using h
+
 end Bialgebra
 
 section HopfAlgebra
@@ -181,5 +218,23 @@ theorem basePointsRepresentation_baseChangePointsMulEquiv
   | tmul n h => simp [TensorProduct.smul_tmul', smul_eq_mul, mul_comm]
 
 end HopfAlgebra
+
+section Regular
+
+variable {k : Type u} {H : Type v} {K : Type x}
+variable [CommSemiring k] [CommSemiring H] [HopfAlgebra k H] [CommSemiring K] [Algebra k K]
+
+/-- **The scalar-extended regular action is right translation.** A `K`-valued point `g` of `H` acts
+on `K ⊗[k] H`, through the regular coaction of `H`, as right translation by the corresponding
+rational point of `K ⊗[k] H`. For `K = k` this is `TauCeti.Comodule.lid_endOfPoint_regular`. -/
+theorem _root_.TauCeti.HopfAlgebra.rightTranslationAlgHom_baseChangePointsMulEquiv
+    (g : WithConv (H →ₐ[k] K)) (x : K ⊗[k] H) :
+    HopfAlgebra.rightTranslationAlgHom (AlgHom.baseChangePointsMulEquiv (K := K) g) x =
+      endOfPoint H g.ofConv x := by
+  have h := basePointsRepresentation_baseChangePointsMulEquiv (M := H) g
+  rw [baseChange_self] at h
+  rw [← lid_endOfPoint_regular, ← basePointsRepresentation_apply, h]
+
+end Regular
 
 end TauCeti.Comodule

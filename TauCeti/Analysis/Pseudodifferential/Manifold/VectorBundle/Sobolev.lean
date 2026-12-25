@@ -127,8 +127,8 @@ bounded `H^{s,p} → H^{s - m,p}` for every uniform symbol `a` of order `m`
   `q < s - m`.
 * `sectionChartSobolevExtension_comp_of_mem`: extensions compose.
 * `sectionChartSobolevExtension_add_of_mem`, `sectionChartSobolevExtension_sub_of_mem`,
-  `sectionChartSobolevExtension_smul_of_mem` and `sectionChartSobolevExtension_sum_of_mem`: the
-  extension is linear in the operator.
+  `sectionChartSobolevExtension_smul_of_mem`, `sectionChartSobolevExtension_neg_of_mem` and
+  `sectionChartSobolevExtension_sum_of_mem`: the extension is linear in the operator.
 * `sum_mem_and_continuous_sectionChartSobolevExtension`: finite sums of families of operators of
   order `m` whose extensions depend continuously on the parameter are again such families.
 * `continuous_sectionChartSobolevExtension_sum_smul` and
@@ -730,6 +730,19 @@ theorem sectionChartSobolevExtension_sub_of_mem
         sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' R s q :=
   LinearMap.rangeClosureExtension_sub (exists_norm_sectionChartReading_apply_le hP hψ hρψ hq)
     (exists_norm_sectionChartReading_apply_le hR hψ hρψ hq')
+
+/-- **Extensions of negatives.** The extension to `H^s(M; E) → H^q(M; F)` of the negative of a
+classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`, with `q ≤ s - m`, is the
+negative of its extension. -/
+theorem sectionChartSobolevExtension_neg_of_mem
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (hq : q ≤ s - m) :
+    sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (-P) s q =
+      -sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q := by
+  rw [← zero_sub P, ← sub_self P,
+    sectionChartSobolevExtension_sub_of_mem (sub_mem hP hP) hP hψ hρψ hq hq,
+    sectionChartSobolevExtension_sub_of_mem hP hP hψ hρψ hq hq, sub_self, zero_sub]
 
 /-- **The extension of a sum agrees with it on smooth sections.** For classical pseudodifferential
 operators `P, R : Γ(E) → Γ(F)` of orders `m` and `m'`, with `q ≤ s - m` and `q ≤ s - m'`, the
