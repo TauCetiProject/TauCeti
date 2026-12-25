@@ -18,6 +18,7 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.LinearAlgebra.Isomorphisms
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Test functions as elements of `Lp`
@@ -78,10 +79,8 @@ over the whole space, since the test function vanishes outside `Omega`. -/
 theorem _root_.MeasureTheory.Lp.inner_testFunctionLp (g : Lp ℝ 2 (mu.restrict Omega))
     (phi : 𝓓(Omega, ℝ)) :
     ⟪g, testFunctionLp 2 phi⟫_ℝ = ∫ x, phi x • g x ∂mu := by
-  rw [L2.inner_def, ← setIntegral_smul_eq_integral_smul (w := ⇑g) phi]
-  refine integral_congr_ae ?_
-  filter_upwards [testFunctionLp_apply_ae (mu := mu) 2 phi] with x hx
-  simp [hx]
+  rw [testFunctionLp, L2.inner_toLp, ← setIntegral_smul_eq_integral_smul (w := ⇑g) phi]
+  simp
 
 /-- The norm of a test function's `Lᵖ` class is its `eLpNorm`, converted to `ℝ`. -/
 theorem norm_testFunctionLp (q : ENNReal) (phi : 𝓓(Omega, ℝ)) :
@@ -372,6 +371,14 @@ def gradientTestFunctionLp (q : ENNReal) (phi : 𝓓(Omega, ℝ)) : Lp E q (mu.r
 theorem gradientTestFunctionLp_apply_ae (q : ENNReal) (phi : 𝓓(Omega, ℝ)) :
     ∀ᵐ x ∂mu.restrict Omega, gradientTestFunctionLp (mu := mu) q phi x = ∇ (phi : E → ℝ) x :=
   (memLp_gradient_testFunction (mu := mu) q phi).coeFn_toLp
+
+/-- Pairing an `L²(Omega, E)` field with a test gradient gives the integral of their pointwise
+inner product over the whole space, since the gradient vanishes outside `Omega`. -/
+theorem _root_.MeasureTheory.Lp.inner_gradientTestFunctionLp (v : Lp E 2 (mu.restrict Omega))
+    (phi : 𝓓(Omega, ℝ)) :
+    ⟪v, gradientTestFunctionLp 2 phi⟫_ℝ = ∫ x, ⟪v x, ∇ (phi : E → ℝ) x⟫_ℝ ∂mu := by
+  rw [gradientTestFunctionLp, L2.inner_toLp]
+  exact phi.setIntegral_inner_gradient_eq_integral_inner_gradient v phi.tsupport_subset
 
 /-- The norm of a test function gradient's `Lᵖ` class is its `eLpNorm`, converted to `ℝ`. -/
 theorem norm_gradientTestFunctionLp (q : ENNReal) (phi : 𝓓(Omega, ℝ)) :

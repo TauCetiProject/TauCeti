@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
--- Unfold d1p0Submodule to use the closure of the linear map's range directly.
-import all TauCeti.Analysis.Sobolev.D1p0.Basic
 import TauCeti.Analysis.InnerProductSpace.WeakSolution
 import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -40,7 +38,7 @@ public section
 namespace TauCeti
 
 open MeasureTheory TopologicalSpace
-open scoped Distributions ENNReal Gradient InnerProductSpace
+open scoped Distributions ENNReal InnerProductSpace
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {μ : Measure E} {Ω : Opens E}
@@ -54,14 +52,7 @@ theorem hasWeakDivergenceOn_iff_inner_gradientTestFunctionLp [CompleteSpace E]
       ⟪v, gradientTestFunctionLp 2 φ⟫_ℝ = -⟪q, testFunctionLp 2 φ⟫_ℝ := by
   rw [hasWeakDivergenceOn_iff, and_iff_right (Lp.locallyIntegrableOn v (by norm_num)),
     and_iff_right (Lp.locallyIntegrableOn q (by norm_num))]
-  refine forall_congr' fun φ ↦ ?_
-  have hv : ⟪v, gradientTestFunctionLp 2 φ⟫_ℝ = ∫ x, ⟪v x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ := by
-    rw [L2.inner_def]
-    refine (integral_congr_ae ?_).trans
-      (φ.setIntegral_inner_gradient_eq_integral_inner_gradient v φ.tsupport_subset)
-    filter_upwards [gradientTestFunctionLp_apply_ae (mu := μ) 2 φ] with x hx
-    rw [hx]
-  simp only [hv, Lp.inner_testFunctionLp, smul_eq_mul]
+  simp only [Lp.inner_gradientTestFunctionLp, Lp.inner_testFunctionLp, smul_eq_mul]
 
 variable [FiniteDimensional ℝ E] [BorelSpace E]
 
@@ -78,7 +69,7 @@ theorem exists_hasWeakDivergenceOn_of_mul_norm_le [IsFiniteMeasureOnCompacts μ]
   refine ⟨R, hR, fun q ↦ ⟨hasWeakDivergenceOn_iff_inner_gradientTestFunctionLp.2
     (fun φ ↦ ?_), ?_⟩⟩
   · simpa using hpair q φ
-  · rw [d1p0Submodule, Submodule.mem_closure_iff, ← Submodule.orthogonal_orthogonal_eq_closure]
+  · rw [mem_d1p0Submodule_iff, ← Submodule.orthogonal_orthogonal_eq_closure]
     exact hrange q
 
 variable [μ.IsAddHaarMeasure] [Nontrivial E]

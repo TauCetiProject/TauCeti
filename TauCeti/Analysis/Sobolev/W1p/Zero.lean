@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -136,11 +137,8 @@ theorem _root_.MeasureTheory.MemLp.inner_toLp_value_ofTestFunctionₗ {f : E →
     (hf : MemLp f 2 (mu.restrict Omega)) (phi : 𝓓(Omega, ℝ)) :
     ⟪hf.toLp, W1p.value (W1p.ofTestFunctionₗ mu Omega 2 phi)⟫_ℝ =
       ∫ x in Omega, f x * phi x ∂mu := by
-  rw [W1p.value_ofTestFunctionₗ, Lp.inner_testFunctionLp,
-    ← setIntegral_smul_eq_integral_smul (w := ⇑hf.toLp) phi]
-  refine integral_congr_ae ?_
-  filter_upwards [hf.coeFn_toLp] with x hx
-  rw [hx, smul_eq_mul, mul_comm]
+  rw [L2.toLp_inner_of_ae_eq hf (W1p.value_ofTestFunctionₗ_ae phi)]
+  simp [mul_comm]
 
 @[simp]
 theorem W1p.gradient_ofTestFunctionₗ (phi : 𝓓(Omega, ℝ)) :
