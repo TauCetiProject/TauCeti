@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import TauCeti.Data.Real.Truncation
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral
+import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Basic
 
 /-!
 # The compensated sine integral
