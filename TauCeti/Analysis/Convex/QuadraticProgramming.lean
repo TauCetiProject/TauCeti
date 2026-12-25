@@ -14,6 +14,7 @@ import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelRockafellar
 import TauCeti.Analysis.Convex.SupportFunction
 import TauCeti.Geometry.Convex.Cone.Farkas
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.QuadraticForm
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
@@ -214,17 +215,6 @@ private lemma sumElim_dotProduct_fromBlocks_mulVec {κ : Type*} [Fintype κ] (Q 
       z ⬝ᵥ Q *ᵥ z := by
   simp [fromBlocks_mulVec]
 
-omit [Fintype ι] in
-/-- Bordering a positive semidefinite matrix by zeros gives a positive semidefinite matrix. -/
-private lemma fromBlocks_zero [Finite ι] {κ : Type*} [Finite κ] (hQ : Q.PosSemidef) :
-    (fromBlocks Q 0 0 0 : Matrix (ι ⊕ κ) (ι ⊕ κ) ℝ).PosSemidef := by
-  cases nonempty_fintype ι
-  cases nonempty_fintype κ
-  refine .of_dotProduct_mulVec_nonneg
-    (hQ.isHermitian.fromBlocks conjTranspose_zero isHermitian_zero) fun p ↦ ?_
-  rw [star_trivial, ← Sum.elim_comp_inl_inr p, sumElim_dotProduct_fromBlocks_mulVec]
-  exact hQ.dotProduct_mulVec_nonneg _
-
 /-- The dual of a convex quadratic program, as a convex quadratic program in the block vector
 `(z, y, w)`: a lower bound `L` for its objective has multipliers `s` and `u`. -/
 private lemma exists_multipliers_of_dual_lower_bound (hQ : Q.PosSemidef) {L : ℝ}
@@ -247,8 +237,8 @@ private lemma exists_multipliers_of_dual_lower_bound (hQ : Q.PosSemidef) {L : �
     rw [show Q *ᵥ z + (y ᵥ* A + w ᵥ* E) + c = Q *ᵥ z + c + y ᵥ* A + w ᵥ* E by abel]
   obtain ⟨z₀, y₀, w₀, hy₀, h₀⟩ := hfeas
   obtain ⟨p, s, u, hs, hstat, hval⟩ :=
-    hQ.fromBlocks_zero.exists_quadraticProgram_dual_of_primal_lower_bound (A := A') (b := 0)
-      (E := E') (d := -c) (c := Sum.elim 0 (Sum.elim b d)) (L := L)
+    (hQ.fromBlocks_zero_zero .zero).exists_quadraticProgram_dual_of_primal_lower_bound (A := A')
+      (b := 0) (E := E') (d := -c) (c := Sum.elim 0 (Sum.elim b d)) (L := L)
       ⟨Sum.elim z₀ (Sum.elim y₀ w₀), by simpa [hA'] using hy₀, (hE' _ _ _).2 h₀⟩ fun p hpA hpE ↦ by
         obtain ⟨z, y, w, rfl⟩ := hsplit p
         rw [sumElim_dotProduct_fromBlocks_mulVec, sumElim_dotProduct_sumElim,
