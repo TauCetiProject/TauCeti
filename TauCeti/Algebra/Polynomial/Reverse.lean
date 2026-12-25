@@ -66,7 +66,8 @@ it commutes with reversal (`Polynomial.reverse_map_of_natDegree_eq`,
 `Polynomial.reverse_map_of_leadingCoeff_ne_zero`); reversal also commutes with any coefficient map
 when `p.leadingCoeff` is a unit (`Polynomial.reverse_map_of_isUnit_leadingCoeff`). The reverse of
 `(X - C a) ^ n` is `(1 - C a * X) ^ n`, and over a nontrivial ring its factor `1 - X` (for `a = 1`)
-is nonzero.
+is nonzero. Conversely the reflection of `(1 - C a * X) ^ n` at the degree bound `n` is
+`(X - C a) ^ n` (`Polynomial.reflect_one_sub_C_mul_X_pow`).
 
 A monic polynomial over a ring without zero divisors is reciprocal up to sign, `p.reverse = ±p`,
 exactly when `p.reverse = C (p.coeff 0) * p` (`Polynomial.Monic.reverse_eq_C_coeff_zero_mul_iff`);
@@ -97,8 +98,8 @@ of `p` under inversion (`Polynomial.roots_reverse`).
 
 If `f` splits over a field, `f.coeff 0 ≠ 0` and the roots of `f` are stable under `α ↦ q / α`, then
 `f(0) * reverse f (X) = lc(f) * f(q X)`, where `lc(f)` is the leading coefficient
-(`Polynomial.Splits.C_coeff_zero_mul_reverse_of_roots_map_div`). For a polynomial over `ℤ` it is
-enough that this holds in a field of characteristic zero
+(`Polynomial.Splits.C_coeff_zero_mul_reverse_of_roots_map_div`). For a polynomial over a ring `R`
+it is enough that this holds in a field in which `R` embeds
 (`Polynomial.C_coeff_zero_mul_reverse_of_aroots_map_div`).
 
 Over a field, reversal and reflection at a bound on the degree preserve splitting
@@ -586,6 +587,15 @@ theorem reverse_X_sub_C_pow [CommRing R] (a : R) (n : ℕ) :
     fun p hp ↦ Multiset.eq_of_mem_replicate hp ▸ monic_X_sub_C a
   rwa [Multiset.prod_replicate, Multiset.map_replicate, h, Multiset.prod_replicate] at h'
 
+/-- The reflection of `(1 - C a * X) ^ n` at the degree bound `n` is `(X - C a) ^ n`. -/
+@[simp]
+theorem reflect_one_sub_C_mul_X_pow [Ring R] (a : R) (n : ℕ) :
+    ((1 - C a * X) ^ n).reflect n = (X - C a) ^ n := by
+  have h : (1 - C a * X).natDegree ≤ 1 :=
+    natDegree_sub_le_of_le (natDegree_one.trans_le zero_le_one)
+      ((natDegree_C_mul_le a X).trans natDegree_X_le)
+  simpa [reflect_one] using reflect_pow _ h n
+
 /-- The reverse of `(X - 1) ^ n` is `(1 - X) ^ n`. This is the form `reverse_X_sub_C_pow` takes
 after `C 1` simplifies to `1`, as in `LinearMap.charpoly_one`. -/
 @[simp]
@@ -778,23 +788,23 @@ theorem Splits.C_coeff_zero_mul_reverse_of_roots_map_div {K : Type*} [Field K] {
   rw [hcomp]
   ring
 
-/-- **The functional equation from the stability of the roots.** Let `P` split over a field `K` of
-characteristic zero. If `P(0) ≠ 0` and the roots of `P` in `K` are stable under `α ↦ q / α`,
+/-- **The functional equation from the stability of the roots.** Let `P` be a polynomial over `R`
+that splits over a field `K` in which `R` embeds. If `P(0) ≠ 0` and the roots of `P` in `K` are
+stable under `α ↦ q / α`,
 then `P(0) * reverse P (X) = lc(P) * P(q X)`, where `lc(P)` is the leading coefficient. -/
-theorem C_coeff_zero_mul_reverse_of_aroots_map_div {K : Type*} [Field K] [CharZero K]
-    {q : ℕ} {P : ℤ[X]} (hs : (P.map (algebraMap ℤ K)).Splits) (hP0 : P.coeff 0 ≠ 0)
-    (hP : (P.aroots K).map ((q : K) / ·) = P.aroots K) :
-    C (P.coeff 0) * P.reverse = C P.leadingCoeff * P.comp ((q : ℤ[X]) * X) := by
+theorem C_coeff_zero_mul_reverse_of_aroots_map_div {R K : Type*} [CommRing R] [Field K]
+    [Algebra R K] [FaithfulSMul R K] {q : R} {P : R[X]} (hs : (P.map (algebraMap R K)).Splits)
+    (hP0 : P.coeff 0 ≠ 0) (hP : (P.aroots K).map (algebraMap R K q / ·) = P.aroots K) :
+    C (P.coeff 0) * P.reverse = C P.leadingCoeff * P.comp (C q * X) := by
   have hne : P ≠ 0 := by
     rintro rfl
     simp at hP0
-  have hinj := RingHom.injective_int (algebraMap ℤ K)
-  apply map_injective (algebraMap ℤ K) hinj
-  have h := hs.C_coeff_zero_mul_reverse_of_roots_map_div (q := (q : K))
+  have hinj := FaithfulSMul.algebraMap_injective R K
+  apply map_injective (algebraMap R K) hinj
+  have h := hs.C_coeff_zero_mul_reverse_of_roots_map_div (q := algebraMap R K q)
     (by rwa [coeff_map, map_ne_zero_iff _ hinj]) (by simpa only [aroots_def] using hP)
   rw [coeff_map, leadingCoeff_map_of_injective hinj, reverse_map_of_leadingCoeff_ne_zero _
     ((map_ne_zero_iff _ hinj).2 (leadingCoeff_ne_zero.2 hne))] at h
-  simpa only [Polynomial.map_mul, map_C, map_comp, Polynomial.map_natCast, map_X, map_natCast]
-    using h
+  simpa only [Polynomial.map_mul, map_C, map_comp, map_X] using h
 
 end Polynomial

@@ -50,14 +50,16 @@ namespace TauCeti
 
 open Polynomial
 
-/-- **Symmetry of the slopes from the stability of the roots.** Let `P` split over a field `K`
-of characteristic zero, let its roots in `K` be stable under `α ↦ q / α`, and let `v q = c`
+/-- **Symmetry of the slopes from the stability of the roots.** Let `P` be a polynomial over `R`
+that splits over a field `K` in which `R` embeds, let its roots in `K` be stable under
+`α ↦ q / α`, and let `v q = c`
 and `v (P.coeff 0)` be finite. Then the Newton slopes of `reverse P` are stable under
 `s ↦ c - s`, with multiplicities. -/
-theorem map_sub_newtonSlopes_reverse_of_aroots_map_div {K : Type*} [Field K] [CharZero K]
-    {q : ℕ} {P : ℤ[X]} {v : AddValuation ℤ (WithTop ℝ)} {c : ℝ}
-    (hs : (P.map (algebraMap ℤ K)).Splits)
-    (hP : (P.aroots K).map ((q : K) / ·) = P.aroots K) (h0 : v (P.coeff 0) ≠ ⊤) (hc : v q = c) :
+theorem map_sub_newtonSlopes_reverse_of_aroots_map_div {R K : Type*} [CommRing R] [Field K]
+    [Algebra R K] [FaithfulSMul R K] {q : R} {P : R[X]} {v : AddValuation R (WithTop ℝ)} {c : ℝ}
+    (hs : (P.map (algebraMap R K)).Splits)
+    (hP : (P.aroots K).map (algebraMap R K q / ·) = P.aroots K) (h0 : v (P.coeff 0) ≠ ⊤)
+    (hc : v q = c) :
     (P.reverse.newtonSlopes v).map (c - ·) = P.reverse.newtonSlopes v := by
   have hP0 : P.coeff 0 ≠ 0 := by
     intro h
@@ -66,15 +68,14 @@ theorem map_sub_newtonSlopes_reverse_of_aroots_map_div {K : Type*} [Field K] [Ch
   have hl : v P.leadingCoeff ≠ ⊤ := by
     intro h
     have heq := C_coeff_zero_mul_reverse_of_aroots_map_div hs hP0 hP
-    rw [← map_natCast (C : ℤ →+* ℤ[X])] at heq
-    have htop := congrArg (fun f : ℤ[X] => v (f.coeff P.natDegree)) heq
+    have htop := congrArg (fun f : R[X] => v (f.coeff P.natDegree)) heq
     simp only [coeff_C_mul, comp_C_mul_X_coeff, coeff_reverse, revAt_le (le_refl P.natDegree),
       Nat.sub_self,
       coeff_natDegree, v.map_mul, h, top_add] at htop
     exact WithTop.add_ne_top.2 ⟨h0, h0⟩ htop
   have h : P.reverse.newtonSlopes v = (P.newtonSlopes v).map (· + c) := by
     have h := congrArg (·.newtonSlopes v) (C_coeff_zero_mul_reverse_of_aroots_map_div hs hP0 hP)
-    rw [newtonSlopes_C_mul _ v h0, newtonSlopes_C_mul _ v hl, ← map_natCast (C : ℤ →+* ℤ[X]),
+    rw [newtonSlopes_C_mul _ v h0, newtonSlopes_C_mul _ v hl,
       newtonSlopes_comp_C_mul_X _ v (by simp [hc])] at h
     simpa [hc] using h
   conv_rhs => rw [h]
@@ -140,7 +141,8 @@ theorem card_newtonSlopes_reverse (hP : IsWeilPolynomial q P) (hq : v q ≠ ⊤)
 `q`-polynomial are stable under `s ↦ c - s`, with multiplicities. -/
 theorem map_sub_newtonSlopes_reverse (hP : IsWeilPolynomial q P) (hc : v q = c) :
     (P.reverse.newtonSlopes v).map (c - ·) = P.reverse.newtonSlopes v :=
-  map_sub_newtonSlopes_reverse_of_aroots_map_div (IsAlgClosed.splits _) hP.aroots_map_div
+  map_sub_newtonSlopes_reverse_of_aroots_map_div (q := (q : ℤ))
+    (IsAlgClosed.splits (P.map (algebraMap ℤ ℂ))) (by simpa using hP.aroots_map_div)
     (by simp [hP.addValuation_coeff_zero hc]) hc
 
 /-- If `v q = c` is finite, every Newton slope of a Weil `q`-polynomial lies in `[0, c]`. -/

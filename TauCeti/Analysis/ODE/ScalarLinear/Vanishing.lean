@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.ODE.ScalarLinear
 
 /-!
@@ -26,6 +28,10 @@ decay alternatives that decide the kernels of the operators `d/ds - μ(s)` on ha
   on `(s₀, ∞)` vanishes (`TauCeti.eq_zero_of_hasDerivAt_of_integrableOn_Ioi`);
 * if `μ ≤ -δ < 0` on `(-∞, s₀]`, then `‖b‖` grows like `e^{δ (s₀ - s)}` going left, so a solution
   bounded on `(-∞, s₀]` vanishes (`TauCeti.eq_zero_of_hasDerivAt_of_bounded_Iic`).
+
+In particular a square integrable solution on `ℝ` vanishes when `μ ≥ 0` near `∞`
+(`TauCeti.eq_zero_of_hasDerivAt_of_memLp_of_eventually_nonneg_atTop`) or `μ ≤ 0` near `-∞`
+(`TauCeti.eq_zero_of_hasDerivAt_of_memLp_of_eventually_nonpos_atBot`).
 
 These are the one-dimensional statements behind the vanishing of the Fourier modes of solutions of
 `∂s f + i ∂t f = ν(s) f` on the cylinder, in
@@ -99,5 +105,26 @@ theorem eq_zero_of_hasDerivAt_of_bounded_Iic (hμ : Continuous μ)
     exact ge_of_tendsto hlim (eventually_atBot.2 ⟨s₀, hle⟩)
   exact eq_zero_of_hasDerivAt_of_eq_zero hμ hb (norm_le_zero_iff.1 hb₀)
 
+/-- A square integrable solution of `b' = μ b` on `ℝ` vanishes if `μ ≥ 0` near `∞`. -/
+theorem eq_zero_of_hasDerivAt_of_memLp_of_eventually_nonneg_atTop (hμ : Continuous μ)
+    (hb : ∀ s, HasDerivAt b (μ s • b s) s) (hb2 : MemLp b 2) (hμ₀ : ∀ᶠ s in atTop, 0 ≤ μ s) :
+    b = 0 := by
+  obtain ⟨T, hT⟩ := eventually_atTop.1 hμ₀
+  exact eq_zero_of_hasDerivAt_of_integrableOn_Ioi hμ hb hT
+    (hb2.integrable_norm_pow two_ne_zero).integrableOn
+
+/-- A square integrable solution of `b' = μ b` on `ℝ` vanishes if `μ ≤ 0` near `-∞`. -/
+theorem eq_zero_of_hasDerivAt_of_memLp_of_eventually_nonpos_atBot (hμ : Continuous μ)
+    (hb : ∀ s, HasDerivAt b (μ s • b s) s) (hb2 : MemLp b 2) (hμ₀ : ∀ᶠ s in atBot, μ s ≤ 0) :
+    b = 0 := by
+  -- Reflect time: `s ↦ b (-s)` solves the equation with coefficient `-μ (-s)`.
+  have h : (fun s ↦ b (-s)) = 0 :=
+    eq_zero_of_hasDerivAt_of_memLp_of_eventually_nonneg_atTop (μ := fun s ↦ -μ (-s))
+      (by fun_prop)
+      (fun s ↦ by simpa [Function.comp_def] using (hb (-s)).scomp s (hasDerivAt_neg s))
+      (hb2.comp_measurePreserving (Measure.measurePreserving_neg _))
+      ((tendsto_neg_atTop_atBot.eventually hμ₀).mono fun _ hs ↦ neg_nonneg.2 hs)
+  funext s
+  simpa using congrFun h (-s)
 
 end TauCeti

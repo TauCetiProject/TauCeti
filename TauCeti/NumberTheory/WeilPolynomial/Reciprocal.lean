@@ -70,8 +70,9 @@ theorem IsWeilPolynomial.C_coeff_zero_mul_reverse (hP : IsWeilPolynomial q P) :
   rcases Nat.eq_zero_or_pos q with rfl | hq
   · obtain ⟨n, rfl⟩ := isWeilPolynomial_zero_iff_exists_eq_X_pow.1 hP
     rcases n with - | n <;> simp [coeff_X_pow]
-  rw [C_coeff_zero_mul_reverse_of_aroots_map_div (IsAlgClosed.splits _)
-    (hP.coeff_zero_ne_zero hq.ne') hP.aroots_map_div, hP.monic.leadingCoeff, C_1, one_mul]
+  rw [C_coeff_zero_mul_reverse_of_aroots_map_div (q := (q : ℤ))
+    (IsAlgClosed.splits (P.map (algebraMap ℤ ℂ))) (hP.coeff_zero_ne_zero hq.ne')
+    (by simpa using hP.aroots_map_div), hP.monic.leadingCoeff, C_1, one_mul, map_natCast]
 
 /-- **The functional equation as a reflection.** For `P` symmetric of genus `g`, the reflection
 `(P(q T)).reflect (2 g)` is `q ^ g * P(T)`, that is, `T ^ (2 g) * P(q / T) = q ^ g * P(T)`. Unlike
