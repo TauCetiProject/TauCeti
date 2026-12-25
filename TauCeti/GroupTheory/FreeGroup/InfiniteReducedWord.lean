@@ -285,8 +285,9 @@ theorem mk_smul_apply_of_ne {w : List (α × Bool)} (hw : IsReduced w) {η : Inf
       refine ih hw' (by simpa using hj) ?_ (Nat.le_of_succ_le_succ hi)
       simpa [Nat.sub_sub, Nat.add_comm 1] using hη
 
-/-- After the first place `k` where `ξ` and `η` differ, the element that deletes the first `n`
-letters of `ξ` puts the inverses of the letters `ξ (n - 1), …, ξ k` in front of `η`. -/
+/-- If `η` and `ξ` differ in the place `k`, then for `i + k < n` the `i`-th letter of the product of
+`(ξ.initial n)⁻¹` and `η` is the inverse of `ξ (n - 1 - i)`. So for `k < n` the product starts with
+the inverses of the letters `ξ (n - 1), …, ξ k`. -/
 theorem initial_inv_smul_apply_of_ne {ξ η : InfiniteReducedWord α} {k n i : ℕ} (hk : η k ≠ ξ k)
     (hi : i + k < n) :
     ((ξ.initial n)⁻¹ • η) i = ((ξ (n - 1 - i)).1, !(ξ (n - 1 - i)).2) := by

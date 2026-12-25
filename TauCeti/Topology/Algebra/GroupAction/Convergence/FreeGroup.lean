@@ -19,9 +19,9 @@ free group with finitely many, but at least two, generators acts on it by a geom
 convergence action, all of whose points are conical.
 
 If an infinite reduced word starts with the letters `x₀, x₁, …`, then multiplication by the inverse
-of `x₀ ⋯ xₙ₋₁` deletes the first `n` letters, and turns every other infinite reduced word into one
-that starts with `xₙ₋₁⁻¹, xₙ₋₂⁻¹, …`, up to a bounded number of letters. The two words then have
-different first letters, because `xₙ` is not the inverse of `xₙ₋₁`.
+of `x₀ ⋯ xₙ₋₁` deletes the first `n` letters. An infinite reduced word that differs from the first
+one in the place `k < n` is turned into one that starts with `xₙ₋₁⁻¹, xₙ₋₂⁻¹, …, xₖ⁻¹`. The two
+products have different first letters, because `xₙ` is not the inverse of `xₙ₋₁`.
 
 ## Main declarations
 
