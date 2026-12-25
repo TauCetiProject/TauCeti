@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Lp.ProdLp.FinTwo
 import TauCeti.Analysis.Normed.Lp.ProdLp.QiuProjection.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Process.Filtration.TruncTop
 
 /-!
 # Stein constants of the coordinates of iterated mixed norms
@@ -64,15 +65,8 @@ variable {𝕜 : Type*} [RCLike 𝕜]
 private abbrev twoPoint : Measure (Fin 2) := ProbabilityTheory.uniformOn Set.univ
 
 /-- The filtration of the first-block test: trivial at times `0` and `1`, discrete afterwards. -/
-private def twoPointFiltration : Filtration ℕ (inferInstance : MeasurableSpace (Fin 2)) where
-  seq k := if k < 2 then ⊥ else inferInstance
-  mono' i j hij := by
-    beta_reduce
-    split_ifs <;> first | exact le_rfl | exact bot_le | omega
-  le' k := by
-    split_ifs
-    · exact bot_le
-    · exact le_rfl
+private abbrev twoPointFiltration : Filtration ℕ (inferInstance : MeasurableSpace (Fin 2)) :=
+  (⊥ : Filtration ℕ (inferInstance : MeasurableSpace (Fin 2))).truncTop 2
 
 /-- The order in which the first-block test visits the four coordinates: the first column,
 then the second, each from the top row down. -/
@@ -88,7 +82,9 @@ private def firstBlockOrder : Fin 4 ≃ Index 1 where
 private theorem twoPointFiltration_firstBlockOrder (j : Fin 4) :
     twoPointFiltration j.val =
       if (firstBlockOrder j).2.1 = 0 then ⊥ else (inferInstance : MeasurableSpace (Fin 2)) := by
-  fin_cases j <;> rfl
+  fin_cases j
+  exacts [Filtration.truncTop_of_lt (by decide), Filtration.truncTop_of_lt (by decide),
+    Filtration.truncTop_of_le (by decide), Filtration.truncTop_of_le (by decide)]
 
 /-- The norm of a first-block vector, as a binary mixed norm of its two rows. -/
 private theorem norm_leafEquiv_one (y : Index 1 → 𝕜) :

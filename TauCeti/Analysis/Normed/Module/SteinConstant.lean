@@ -25,7 +25,8 @@ nonzero vector: opposite coefficients cancel before conditioning but not after.
 
 Stein's inequality bounds the Stein constant of a 1-unconditional family by the upper randomized
 UMD constant of the ambient space (`TauCeti.UMD.steinConstant_le_betaRandom`). Explicit tests
-bound it from below; for Qiu's iterated mixed norms this detects the growth of UMD constants.
+bound it from below; on the first block of Qiu's iterated mixed norms this shows that the upper
+randomized UMD constant exceeds one when `p ≠ q`.
 
 Sample spaces range over `Type`. This includes every finite probability model.
 
