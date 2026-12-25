@@ -40,12 +40,14 @@ theorem MultiIndex.monomial_apply (j : MultiIndex m d) (t : EuclideanSpace ℝ (
     j.monomial t = ∏ k, t k ^ (j.val k : ℕ) := (rfl)
 
 /-- Monomials are smooth. -/
+@[fun_prop]
 theorem MultiIndex.contDiff_monomial (j : MultiIndex m d) {n : WithTop ℕ∞} :
     ContDiff ℝ n j.monomial := by
   unfold MultiIndex.monomial
   fun_prop
 
 /-- Monomials are differentiable. -/
+@[fun_prop]
 theorem MultiIndex.differentiable_monomial (j : MultiIndex m d) :
     Differentiable ℝ j.monomial :=
   (j.contDiff_monomial (n := 1)).differentiable one_ne_zero
