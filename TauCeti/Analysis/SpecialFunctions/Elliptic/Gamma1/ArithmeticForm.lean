@@ -301,9 +301,8 @@ private theorem exists_map_eval_eq (γ : SL(2, ℤ)) :
         ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
           ⟨_, mk_weierstrassPoint_denom_div_mem_exactOrder γ z⟩ := by
   obtain rfl | hN := eq_or_ne N 1
-  · obtain ⟨X, hX⟩ := exists_curve_eq (familyCurve 1)
-    refine ⟨X, fun z ↦ eq_of_curve_eq ?_⟩
-    rw [map_curve, hX, ofPoint_curve]
+  · refine ⟨ofCurve (familyCurve 1), fun z ↦ eq_of_curve_eq ?_⟩
+    rw [map_curve, ofCurve_curve, ofPoint_curve]
     exact familyCurve_map z
   have hζ := (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
   have hP := isOfExactOrder_family hN γ

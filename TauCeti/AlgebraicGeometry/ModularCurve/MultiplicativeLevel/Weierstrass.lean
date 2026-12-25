@@ -30,7 +30,8 @@ Over a base with a primitive section `ζ` of `μ_N`, a marking is the same as a 
 `MuMarkedWeierstrassCurve.exists_eq_ofSection`). Over a field this identifies the marked curves with
 the pointed curves of exact order `N`, compatibly with changes of variables
 (`MuMarkedWeierstrassCurve.ofPoint`, `MuMarkedWeierstrassCurve.ofPoint_bijective`). At level one the
-marking is no datum (`MuMarkedWeierstrassCurve.eq_of_curve_eq`).
+marking is no datum: every elliptic Weierstrass curve has exactly one
+(`MuMarkedWeierstrassCurve.ofCurve`, `MuMarkedWeierstrassCurve.eq_of_curve_eq`).
 
 ## References
 
@@ -454,11 +455,28 @@ theorem eq_of_curve_eq {X Y : MuMarkedWeierstrassCurve A 1} (h : X.curve = Y.cur
   exact ofSection_congr _ rfl <| (EllipticCurveGeom.isOfExactOrder_one_iff.mp hP).trans
     (EllipticCurveGeom.isOfExactOrder_one_iff.mp hQ).symm
 
-/-- Every elliptic Weierstrass curve has a marking of level one. -/
-theorem exists_curve_eq (W : WeierstrassCurve A) [W.IsElliptic] :
-    ∃ X : MuMarkedWeierstrassCurve A 1, X.curve = W :=
-  ⟨ofSection (isPrimitiveSection_mu_one 1) W 1 (EllipticCurveGeom.isOfExactOrder_one_iff.mpr rfl),
-    ofSection_curve ..⟩
+/-- **The marked curve of level one** with underlying curve `W`. Its marking `μ₁ ↪ W[1]` is the only
+one. -/
+noncomputable def ofCurve (W : WeierstrassCurve A) [W.IsElliptic] : MuMarkedWeierstrassCurve A 1 :=
+  ofSection (isPrimitiveSection_mu_one 1) W 1 (EllipticCurveGeom.isOfExactOrder_one_iff.mpr rfl)
+
+@[simp]
+theorem ofCurve_curve (W : WeierstrassCurve A) [W.IsElliptic] : (ofCurve W).curve = W := (rfl)
+
+/-- Every marked curve of level one is the one given by its underlying curve. -/
+@[simp]
+theorem ofCurve_curve_eq_self (X : MuMarkedWeierstrassCurve A 1) : ofCurve X.curve = X :=
+  eq_of_curve_eq (ofCurve_curve _)
+
+/-- Changes of variables act on marked curves of level one through the underlying curves. -/
+theorem smul_ofCurve (C : VariableChange A) (W : WeierstrassCurve A) [W.IsElliptic] :
+    C • ofCurve W = ofCurve (C • W) :=
+  eq_of_curve_eq (by simp)
+
+/-- Base change of marked curves of level one is base change of the underlying curves. -/
+theorem map_ofCurve (φ : A →+* B) (W : WeierstrassCurve A) [W.IsElliptic] :
+    (ofCurve W).map φ = ofCurve (W.map φ) :=
+  eq_of_curve_eq (by simp)
 
 end MuMarkedWeierstrassCurve
 

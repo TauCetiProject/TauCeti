@@ -71,7 +71,7 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
   `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_nat_mul_level`: on `Γ(N)`, the cusp function at
   every period `d N` is meromorphic at `0`.
 * `TauCeti.IsWeakForm.mem_periodicCuspMeromorphicSubalgebra`: a weak form of period `h` lies in the
-  algebra of holomorphic functions of period `h` that are meromorphic at `i∞`;
+  algebra of holomorphic functions of period `h` whose cusp function is meromorphic at `0`;
   `TauCeti.IsWeakForm.mem_periodicCuspMeromorphicSubalgebra_level`: on `Γ(N)` this holds at period
   `N`.
 * `TauCeti.IsWeakForm.eq_of_laurentQExpansion_eq`: a weak form on `Γ(N)`, `N ≠ 0`, is determined by
@@ -318,14 +318,14 @@ theorem meromorphicAt_cuspFunction_level {N : ℕ}
   hf.meromorphicAt_cuspFunction hf.periodic_level
 
 /-- A weak form of period `h`, of any weight, lies in the algebra of holomorphic functions of period
-`h` that are meromorphic at `i∞`. -/
+`h` whose cusp function at period `h` is meromorphic at `0`. -/
 theorem mem_periodicCuspMeromorphicSubalgebra (hf : IsWeakForm Γ k f) {h : ℝ}
     (hper : Periodic (f ∘ ofComplex) h) : f ∈ UpperHalfPlane.periodicCuspMeromorphicSubalgebra h :=
   UpperHalfPlane.mem_periodicCuspMeromorphicSubalgebra.mpr
     ⟨hf.mdifferentiable, hper, hf.meromorphicAt_cuspFunction hper⟩
 
 /-- A weak form on `Γ(N)`, of any weight, lies in the algebra of holomorphic functions of period `N`
-that are meromorphic at `i∞`. -/
+whose cusp function at period `N` is meromorphic at `0`. -/
 theorem mem_periodicCuspMeromorphicSubalgebra_level {N : ℕ}
     (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k f) :
     f ∈ UpperHalfPlane.periodicCuspMeromorphicSubalgebra N :=

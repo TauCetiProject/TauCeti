@@ -8,13 +8,17 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
-# The algebra of periodic holomorphic functions meromorphic at the cusp
+# The algebra of periodic holomorphic functions with meromorphic cusp function
 
 For a real number `h`, the holomorphic functions on the upper half-plane which have period `h` and
 whose cusp function in `exp (2 π i τ / h)` is meromorphic at `0` form a `ℂ`-algebra
-`TauCeti.UpperHalfPlane.periodicCuspMeromorphicSubalgebra h`. Its units are the functions without
-zeros on `ℍ` (`periodicCuspMeromorphicSubalgebra.isUnit_iff`): inverting such a function creates no
-pole in `ℍ`, and the inverse of a meromorphic germ is meromorphic. So an algebraic object given by
+`TauCeti.UpperHalfPlane.periodicCuspMeromorphicSubalgebra h`. For `h > 0` the last condition says
+that the function is meromorphic at `i∞`; for `h ≤ 0` it holds automatically, since the cusp function
+is then constant near `0`, away from `0` itself.
+
+The units of this algebra are the functions without zeros on `ℍ`
+(`periodicCuspMeromorphicSubalgebra.isUnit_iff`): inverting such a function creates no pole in `ℍ`,
+and the inverse of a meromorphic germ is meromorphic. So an algebraic object given by
 equations and inequations between such functions, for instance an elliptic curve, is an object over
 this algebra as soon as it is one at every point of `ℍ`.
 
@@ -29,8 +33,9 @@ open scoped Manifold
 
 namespace TauCeti.UpperHalfPlane
 
-/-- **The algebra of holomorphic functions on `ℍ` of period `h` that are meromorphic at `i∞`**,
-as a subalgebra of all functions on `ℍ`. -/
+/-- **The algebra of holomorphic functions on `ℍ` of period `h` whose cusp function at period `h` is
+meromorphic at `0`**, as a subalgebra of all functions on `ℍ`. For `h > 0` this means that they are
+meromorphic at `i∞`; for `h ≤ 0` the condition on the cusp function holds automatically. -/
 def periodicCuspMeromorphicSubalgebra (h : ℝ) : Subalgebra ℂ (ℍ → ℂ) where
   carrier := {f | MDiff f ∧ Periodic (f ∘ ofComplex) h ∧ MeromorphicAt (cuspFunction h f) 0}
   algebraMap_mem' c := ⟨mdifferentiable_const, fun _ ↦ rfl,
