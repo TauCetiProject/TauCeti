@@ -27,11 +27,11 @@ with an explicit basis. For a basis indexed by `Fin (n + 1)` and the line spanne
 vector, the images of the other vectors form a basis indexed by `Fin n`
 (`Module.Basis.exists_basis_apply_eq_apply_succ`).
 
-For an ideal `I` of a commutative ring `R`, the classes of a family in `M ⧸ I M` are linearly
+For a two-sided ideal `I` of a ring `R`, the classes of a family in `M ⧸ I M` are linearly
 independent over `R ⧸ I` if and only if every combination of the family that lies in `I M` has all
 its coefficients in `I` (`Module.linearIndependent_mk_smul_top_iff`). For a family in a submodule
 `L` of `M` this condition can be stated in `M`, with `I • L` in place of `I M`
-(`Submodule.linearIndependent_mk_of_forall`).
+(`Submodule.linearIndependent_mk_smul_top_iff`).
 
 ## Main results
 
@@ -41,7 +41,7 @@ its coefficients in `I` (`Module.linearIndependent_mk_smul_top_iff`). For a fami
   the images of the other vectors form a basis.
 * `Module.linearIndependent_mk_smul_top_iff`: independence modulo an ideal, in terms of
   coefficients.
-* `Submodule.linearIndependent_mk_of_forall`: the criterion for a family in a submodule.
+* `Submodule.linearIndependent_mk_smul_top_iff`: the criterion for a family in a submodule.
 -/
 
 public section
@@ -107,10 +107,12 @@ theorem Module.Basis.exists_basis_apply_eq_apply_succ {R M M' : Type*} [Ring R] 
 
 section Ideal
 
-variable {R M ι : Type*} [CommRing R] {I : Ideal R} [AddCommGroup M] [Module R M] {v : ι → M}
+variable {R M ι : Type*} [Ring R] {I : Ideal R} [I.IsTwoSided] [AddCommGroup M] [Module R M]
+  {v : ι → M}
 
-/-- The classes of the `v i` modulo `I • ⊤` are linearly independent over `R ⧸ I` if and only if
-every combination of the `v i` that lies in `I • ⊤` has all its coefficients in `I`. -/
+/-- Let `I` be a two-sided ideal. The classes of the `v i` modulo `I • ⊤` are linearly independent
+over `R ⧸ I` if and only if every combination of the `v i` that lies in `I • ⊤` has all its
+coefficients in `I`. -/
 theorem Module.linearIndependent_mk_smul_top_iff :
     LinearIndependent (R ⧸ I) (fun i =>
       (Submodule.Quotient.mk (v i) : M ⧸ (I • ⊤ : Submodule R M))) ↔
@@ -128,16 +130,15 @@ theorem Module.linearIndependent_mk_smul_top_iff :
     ext i
     simpa [Ideal.Quotient.eq_zero_iff_mem] using h c ((key c).mp hl) i
 
-/-- Let `L` be a submodule of `M`, and let `x i ∈ L`. If every combination of the `x i` that lies in
-`I • L` has all its coefficients in `I`, then the classes of the `x i` in `L ⧸ I L` are linearly
-independent over `R ⧸ I`. -/
-theorem Submodule.linearIndependent_mk_of_forall {L : Submodule R M} {x : ι → M}
-    (hx : ∀ i, x i ∈ L)
-    (h : ∀ c : ι →₀ R, (c.sum fun i a => a • x i) ∈ I • L → ∀ i, c i ∈ I) :
-    LinearIndependent (R ⧸ I) fun i =>
-      (Quotient.mk (⟨x i, hx i⟩ : L) : L ⧸ (I • ⊤ : Submodule R L)) := by
-  refine Module.linearIndependent_mk_smul_top_iff.mpr fun c hc => h c ?_
-  rw [mem_smul_top_iff, ← L.subtype_apply, map_finsuppSum] at hc
-  simpa only [map_smul, subtype_apply] using hc
+/-- Let `I` be a two-sided ideal, `L` a submodule of `M`, and `v i ∈ L`. The classes of the `v i` in
+`L ⧸ I L` are linearly independent over `R ⧸ I` if and only if every combination of the `v i` that
+lies in `I • L` has all its coefficients in `I`. -/
+theorem Submodule.linearIndependent_mk_smul_top_iff {L : Submodule R M} (hv : ∀ i, v i ∈ L) :
+    LinearIndependent (R ⧸ I)
+        (fun i => (Quotient.mk (⟨v i, hv i⟩ : L) : L ⧸ (I • ⊤ : Submodule R L))) ↔
+      ∀ c : ι →₀ R, (c.sum fun i a => a • v i) ∈ I • L → ∀ i, c i ∈ I := by
+  refine Module.linearIndependent_mk_smul_top_iff.trans (forall_congr' fun c => ?_)
+  rw [mem_smul_top_iff, ← L.subtype_apply, map_finsuppSum]
+  simp only [map_smul, subtype_apply]
 
 end Ideal

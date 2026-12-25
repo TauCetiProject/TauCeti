@@ -146,7 +146,7 @@ theorem mem_of_sum_smul_tmul_mem_smul [Module.Flat R L] [Module.Flat K W]
     simp only [map_smul, tensorProductMap_tmul]
   have hJ : J.mkQ ∘ₗ inclusion (le_top : I • L' ≤ ⊤) = 0 :=
     LinearMap.ext fun a => (Quotient.mk_eq_zero _).2 (mem_submoduleOf.2 a.property)
-  refine (linearIndependent_mk_of_forall hx hxI).mem_of_sum_smul_tmul_eq_zero
+  refine ((linearIndependent_mk_smul_top_iff hx).mpr hxI).mem_of_sum_smul_tmul_eq_zero
     (w := fun j => J.mkQ ⟨y j, mem_top⟩) (fun d hd => hyI d ?_) c ?_ p
   · simp only [← map_smul, ← map_finsuppSum] at hd
     rw [mkQ_apply, Quotient.mk_eq_zero, mem_submoduleOf, ← subtype_apply, map_finsuppSum] at hd
