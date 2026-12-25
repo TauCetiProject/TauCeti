@@ -387,19 +387,15 @@ variable (p : ℕ) [hp : Fact p.Prime] {R S T : Type*} [CommRing R] [CommRing S]
 /-- **Naturality of the inverse Cartier operator.** For every `R`-algebra homomorphism
 `f : S →ₐ[R] T`, the induced cohomology map intertwines the inverse Cartier operators. -/
 theorem cohomologyMap_comp_inverseCartier (f : S →ₐ[R] T) :
-    (map f).cohomologyMap.toAlgHom.toRingHom.comp (inverseCartier p R S) =
-      (inverseCartier p R T).comp (map f).toAlgHom.toRingHom := by
+    ((map f).cohomologyMap : _ →+* _).comp (inverseCartier p R S) =
+      (inverseCartier p R T).comp (map f : _ →+* _) := by
   refine ringHom_ext (fun a ↦ ?_) (fun b ↦ ?_)
-  · change (map f).cohomologyMap (inverseCartier p R S (algebraMap S _ a)) =
-      inverseCartier p R T (map f (algebraMap S _ a))
-    rw [inverseCartier_algebraMap, DGAlgHom.cohomologyMap_mk, map_algebraMap,
-      inverseCartier_algebraMap]
+  · simp only [RingHom.comp_apply, RingHom.coe_coe, inverseCartier_algebraMap,
+      DGAlgHom.cohomologyMap_mk, map_algebraMap]
     refine congrArg _ (Subtype.ext ?_)
     rw [DGAlgHom.cyclesMap_apply_coe, map_algebraMap, map_pow]
-  · change (map f).cohomologyMap (inverseCartier p R S (ExteriorAlgebra.ι S (D R S b))) =
-      inverseCartier p R T (map f (ExteriorAlgebra.ι S (D R S b)))
-    rw [inverseCartier_ι_D, DGAlgHom.cohomologyMap_mk, map_ι, KaehlerDifferential.mapSemilinear_D,
-      inverseCartier_ι_D]
+  · simp only [RingHom.comp_apply, RingHom.coe_coe, inverseCartier_ι_D,
+      DGAlgHom.cohomologyMap_mk, map_ι, KaehlerDifferential.mapSemilinear_D]
     refine congrArg _ (Subtype.ext ?_)
     rw [DGAlgHom.cyclesMap_apply_coe, map_smul, map_pow, map_ι,
       KaehlerDifferential.mapSemilinear_D]
@@ -407,8 +403,9 @@ theorem cohomologyMap_comp_inverseCartier (f : S →ₐ[R] T) :
 /-- Pointwise naturality of the inverse Cartier operator. -/
 @[simp]
 theorem cohomologyMap_inverseCartier (f : S →ₐ[R] T) (ω : ExteriorAlgebra S Ω[S⁄R]) :
-    (map f).cohomologyMap (inverseCartier p R S ω) = inverseCartier p R T (map f ω) :=
-  RingHom.congr_fun (cohomologyMap_comp_inverseCartier p f) ω
+    (map f).cohomologyMap (inverseCartier p R S ω) = inverseCartier p R T (map f ω) := by
+  simpa only [RingHom.comp_apply, RingHom.coe_coe] using
+    RingHom.congr_fun (cohomologyMap_comp_inverseCartier p f) ω
 
 /-- `KaehlerDeRham.map f` carries logarithmic `n`-forms of `S` into logarithmic `n`-forms of `T`. -/
 theorem map_mem_logarithmicForms (f : S →ₐ[R] T) {n : ℕ} {ω : ExteriorAlgebra S Ω[S⁄R]}
