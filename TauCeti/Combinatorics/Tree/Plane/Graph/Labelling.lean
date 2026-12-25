@@ -60,6 +60,14 @@ private abbrev Child (r : V) (p : V → V) (v : V) : Type _ := {u : V // u ≠ r
 private abbrev ChildOrder (r : V) (p : V → V) : Type _ :=
   ∀ v, Fin (Nat.card (Child r p v)) ≃ Child r p v
 
+/-- Equal vertices have the same child with a given number. The type `Fin _` of the numbers depends
+on the vertex, so the two numbers are compared by their values. -/
+private theorem childOrder_val_congr {o : ChildOrder r p} {v v' : V} (h : v = v')
+    {i : Fin (Nat.card (Child r p v))} {i' : Fin (Nat.card (Child r p v'))}
+    (hi : i.val = i'.val) : (o v i).val = (o v' i').val := by
+  subst h
+  rw [Fin.ext hi]
+
 /-- The order of the children read from a labelled plane tree. -/
 private noncomputable def childOrder {t : PlaneTree α} (φ : TreeVertex t ≃ V) (hr : φ default = r)
     (hp : φ.conj t.parent = p) : ChildOrder r p := fun v ↦
@@ -170,7 +178,7 @@ private theorem apply_eq_descend {t : PlaneTree α} (φ : TreeVertex t ≃ V) (h
     rw [← val_childOrder φ hr hp (u := ⟨u, hu'⟩) ⟨j, hj'⟩ rfl]
     have key := ih hu'
     rw [descend_append_succ (by rw [← key]; exact hj')]
-    congr!
+    exact childOrder_val_congr key rfl
 
 /-- A labelled plane tree is recovered from its order of the children: the tree. -/
 private theorem toLocallyFinite_eq_prune {t : PlaneTree Unit} (φ : TreeVertex t ≃ V)
@@ -217,7 +225,7 @@ private theorem exists_labelling [Finite V] (h : IsArborescence r p)
   rw [val_childOrder φ hr hp (w := ⟨_, hw⟩) j rfl]
   have hj : j.val < Nat.card (Child r p (descend r o u.val)) := hφ u ▸ j.is_lt
   rw [hφ, descend_append_succ hj]
-  congr!
+  exact childOrder_val_congr (hφ u).symm rfl
 
 /-! ### The number of labelled plane trees -/
 
@@ -248,11 +256,6 @@ theorem _root_.TauCeti.IsArborescence.natCard_planeTree_labelling [Fintype V]
   refine Finset.prod_congr rfl fun v _ ↦ ?_
   have := Fintype.ofFinite (Child r p v)
   rw [Nat.card_eq_fintype_card, Fintype.card_equiv (Finite.equivFin _).symm, Fintype.card_fin]
-
-/-- The graph of a labelled plane tree, given by the relabelled parent map. -/
-theorem map_graph (t : PlaneTree α) (φ : TreeVertex t ≃ V) :
-    t.graph.map φ = parentGraph (φ default) (φ.conj t.parent) := by
-  rw [graph_def, map_parentGraph]
 
 /-- **Labelled plane trees over a rooted tree.** A tree `G` on a finite type `V`, rooted at `r`,
 comes from `∏ v, (k v)!` labelled plane trees, where `k v` is the number of children of `v`. -/

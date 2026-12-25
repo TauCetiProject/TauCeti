@@ -27,6 +27,8 @@ trees, whose children are ordered, to trees as graphs.
 ## Main results
 
 * `TauCeti.PlaneTree.isArborescence_parent`: following parents leads to the root.
+* `TauCeti.PlaneTree.map_graph`: relabelling the vertices of the graph amounts to relabelling the
+  root and the parent map.
 * `TauCeti.PlaneTree.isTree_graph`: the graph of a plane tree is a tree.
 * `TauCeti.PlaneTree.dist_graph_default`: the distance from the root to a vertex is the length of
   its address.
@@ -43,7 +45,7 @@ public section
 
 namespace TauCeti.PlaneTree
 
-variable {α : Type*}
+variable {α V : Type*}
 
 /-- The parent of a vertex of a plane tree, which drops the last letter of its address. The root is
 its own parent. -/
@@ -110,6 +112,11 @@ def graph (t : PlaneTree α) : SimpleGraph (TreeVertex t) := parentGraph default
 
 /-- The defining formula of `TauCeti.PlaneTree.graph`. -/
 theorem graph_def (t : PlaneTree α) : t.graph = parentGraph default t.parent := (rfl)
+
+/-- The graph of a labelled plane tree, given by the relabelled parent map. -/
+theorem map_graph (t : PlaneTree α) (φ : TreeVertex t ≃ V) :
+    t.graph.map φ = parentGraph (φ default) (φ.conj t.parent) := by
+  rw [graph_def, map_parentGraph]
 
 /-- Two vertices of a plane tree are adjacent when one is a child of the other. -/
 @[simp] theorem graph_adj {t : PlaneTree α} {u w : TreeVertex t} :
