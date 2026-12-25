@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.KalmanFilter.GaussianModel
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.Probability.KalmanFilter.AffineEstimator
 import all TauCeti.Probability.KalmanFilter.Recursion
 
@@ -38,6 +39,14 @@ covariance `P(k|N)`. No distributional assumption is made.
 
 * `TauCeti.StateSpaceModel.smoothCov_of_lt` and `TauCeti.StateSpaceModel.smoothMean_of_lt`: the
   backward recursion.
+* `TauCeti.StateSpaceModel.smootherGain_mul_predCov` and
+  `TauCeti.StateSpaceModel.smootherGain_of_not_isUnit`: the smoother gain `J` satisfies
+  `J P(k+1|k) = P(k|k) A(k)ᵀ` if `P(k+1|k)` is invertible, and is `0` otherwise.
+* `TauCeti.StateSpaceModel.posSemidef_smoothCov`: the smoothed covariances over the horizon `N` are
+  positive semidefinite if `P₀`, the `Q j`, `j < N`, and the `R j`, `j ≤ N`, are.
+* `TauCeti.StateSpaceModel.exists_horizon_isUnit_predCov`: for `k ≤ N`, the smoothed mean and
+  covariance at time `k` over the horizon `N` are those over a horizon `n`, `k ≤ n ≤ N`, for which
+  the predicted covariances `P(j+1|j)`, `k ≤ j < n`, are invertible.
 * `TauCeti.StateSpaceModel.exists_affineMap_smoothMean` and
   `TauCeti.StateSpaceModel.smoothMean_congr`: the smoothed mean is an affine function of the
   observations up to time `N`, and depends on no others.
@@ -96,6 +105,12 @@ theorem smootherGain_mul_predCov {k : ℕ} (h : IsUnit (M.predCov (k + 1))) :
   rw [predCov_succ_eq_timeUpdate, timeUpdate_def, ← innovationCov_def] at h ⊢
   exact kalmanGain_mul_innovationCov h
 
+/-- The smoother gain at time `k` is `0` when `P(k+1|k)` is singular. -/
+theorem smootherGain_of_not_isUnit {k : ℕ} (h : ¬IsUnit (M.predCov (k + 1))) :
+    M.smootherGain k = 0 := by
+  rw [predCov_succ_eq_timeUpdate, timeUpdate_def, ← innovationCov_def] at h
+  exact kalmanGain_of_not_isUnit h
+
 /-- The smoothed covariances over the horizon `N`, by the number of steps back from `N`: the
 filtered covariance `P(N|N)` at `0`, and `P(k|k) + J (P(k+1|N) - P(k+1|k)) Jᵀ` at `j + 1`, where
 `k = N - (j + 1)` and `J` is the smoother gain at time `k`. -/
@@ -143,6 +158,35 @@ theorem smoothCov_of_lt {N k : ℕ} (hk : k < N) :
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hk
   simp [smoothCov, Nat.add_assoc, Nat.add_sub_add_left, -predCov_succ]
 
+variable {M} in
+/-- If `P₀`, the `Q j` for `j < N` and the `R j` for `j ≤ N` are positive semidefinite, so is the
+smoothed covariance `P(k|N)`. The predicted covariances may be singular. -/
+theorem posSemidef_smoothCov {N k : ℕ} (hP₀ : M.P₀.PosSemidef)
+    (hQ : ∀ j < N, (M.Q j).PosSemidef) (hR : ∀ j ≤ N, (M.R j).PosSemidef) :
+    (M.smoothCov N k).PosSemidef := by
+  have hN := posSemidef_filtCov hP₀ hQ hR
+  rcases le_total N k with hk | hk
+  · rwa [smoothCov_def, Nat.sub_eq_zero_of_le hk, smoothCovBack_zero]
+  induction hk using Nat.decreasingInduction with
+  | self => rwa [smoothCov_self]
+  | of_succ k hk ih =>
+    have hF : (M.filtCov k).PosSemidef :=
+      posSemidef_filtCov hP₀ (fun j hj ↦ hQ j (by omega)) fun j hj ↦ hR j (by omega)
+    rw [M.smoothCov_of_lt hk]
+    by_cases hP : IsUnit (M.predCov (k + 1))
+    · -- `P(k|N)` is the measurement update `P(k|k) - J A(k) P(k|k)` plus `J P(k+1|N) Jᵀ`.
+      have hU := hF.measurementUpdate (hQ k hk) (M.A k)
+      rw [measurementUpdate_def, ← smootherGain] at hU
+      have hS : (M.predCov (k + 1)).PosSemidef :=
+        posSemidef_predCov hP₀ (fun j hj ↦ hQ j (by omega)) fun j hj ↦ hR j (by omega)
+      have hJ := congrArg transpose (M.smootherGain_mul_predCov hP)
+      rw [transpose_mul, transpose_mul, transpose_transpose, hS.isHermitian.isSymm.eq,
+        hF.isHermitian.isSymm.eq] at hJ
+      convert hU.add (ih.mul_mul_transpose_same (M.smootherGain k)) using 1
+      rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc _ (M.predCov _), hJ, ← Matrix.mul_assoc]
+      abel
+    · rwa [M.smootherGain_of_not_isUnit hP, Matrix.zero_mul, Matrix.zero_mul, add_zero]
+
 variable (ys : ℕ → EuclideanSpace ℝ κ)
 
 @[simp]
@@ -167,6 +211,29 @@ theorem smoothMean_of_lt {N k : ℕ} (hk : k < N) :
       (M.smootherGain k).toEuclideanLin (M.smoothMean ys N (k + 1) - M.predMean ys (k + 1)) := by
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hk
   simp [smoothMean, Nat.add_assoc, Nat.add_sub_add_left, -predMean_succ]
+
+/-- For `k ≤ N` there is a horizon `n`, `k ≤ n ≤ N`, such that the predicted covariances `P(j+1|j)`,
+`k ≤ j < n`, are invertible and the smoothed mean and covariance at time `k` over the horizon `N`
+are those over the horizon `n`. -/
+theorem exists_horizon_isUnit_predCov {N k : ℕ} (hk : k ≤ N) :
+    ∃ n, k ≤ n ∧ n ≤ N ∧ (∀ j, k ≤ j → j < n → IsUnit (M.predCov (j + 1))) ∧
+      (∀ ys, M.smoothMean ys N k = M.smoothMean ys n k) ∧ M.smoothCov N k = M.smoothCov n k := by
+  induction hk using Nat.decreasingInduction with
+  | self => exact ⟨N, le_rfl, le_rfl, fun j hj hjN ↦ absurd hjN hj.not_gt, fun _ ↦ rfl, rfl⟩
+  | of_succ k hk ih =>
+    by_cases hP : IsUnit (M.predCov (k + 1))
+    · obtain ⟨n, hkn, hnN, hPn, hmean, hcov⟩ := ih
+      refine ⟨n, by omega, hnN, fun j hj hjn ↦ ?_, fun ys ↦ ?_, ?_⟩
+      · rcases hj.eq_or_lt with rfl | hj
+        · exact hP
+        · exact hPn j hj hjn
+      · rw [smoothMean_of_lt _ _ hk, smoothMean_of_lt _ _ hkn, hmean]
+      · rw [smoothCov_of_lt _ hk, smoothCov_of_lt _ hkn, hcov]
+    · -- If `P(k+1|k)` is singular, the smoother gain at time `k` is `0` and the horizon is `k`.
+      have hJ := M.smootherGain_of_not_isUnit hP
+      refine ⟨k, le_rfl, hk.le, fun j hj hjk ↦ absurd hjk hj.not_gt, fun ys ↦ ?_, ?_⟩
+      · rw [smoothMean_of_lt _ _ hk, smoothMean_self, hJ, map_zero, LinearMap.zero_apply, add_zero]
+      · rw [smoothCov_of_lt _ hk, smoothCov_self, hJ, Matrix.zero_mul, Matrix.zero_mul, add_zero]
 
 omit ys in
 /-- The smoothed mean `x̂(k|N)` is an affine function of the observations `ys j`, `j ≤ N`. -/
