@@ -27,6 +27,8 @@ isomorphisms of group schemes.
 
 ## Main declarations
 
+* `CommHopfAlgCat.tensorProduct`: the tensor product `H ⊗[R] K` as an object of
+  `CommHopfAlgCat R`.
 * `CommHopfAlgCat.tensorProductDesc` and `CommHopfAlgCat.tensorProduct_hom_ext`: a map out of
   the tensor product is uniquely determined by the maps on its two factors.
 
@@ -76,6 +78,14 @@ theorem swapEnd_comp_mulBialgHom :
 section Coproduct
 
 variable {H K L : CommHopfAlgCat.{v} R}
+
+/-- The tensor product of two commutative Hopf algebras, bundled as a commutative Hopf algebra:
+the coordinate Hopf algebra of the product of the two represented affine groups. It is the object
+`of R (H ⊗[R] K)`, with the Hopf algebra structures of the two factors taken from the bundled
+objects, so it also applies to objects such as Hopf subalgebras whose carrier does not carry
+these structures as instances. -/
+noncomputable abbrev tensorProduct (H K : CommHopfAlgCat.{v} R) : CommHopfAlgCat.{v} R :=
+  of R (H ⊗[R] K)
 
 /-- The left coproduct injection of commutative Hopf algebras. -/
 noncomputable abbrev includeLeft (H K : CommHopfAlgCat.{v} R) :
