@@ -17,14 +17,14 @@ import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 /-!
 # Irreducible components of the zero locus of a global function
 
-Let `X` be an integral locally Noetherian scheme and `a` a nonzero global function on `X`. This
-file identifies the irreducible components of the closed subset `V(a)` where `a` vanishes: their
-generic points, which are the points of `V(a)` maximal for the specialization order among the
-points of `V(a)`, are exactly the codimension-one points of `X` lying in `V(a)`. This is Krull's
-principal ideal theorem read on the scheme: at a generic point `x` of a component of `V(a)`, the
-maximal ideal of the local ring `𝒪_{X, x}` is a minimal prime over the germ of `a`, so it has
-height at most one, and it has height at least one because `a` is a unit at the generic point of
-`X`, which therefore does not lie in `V(a)`.
+Let `X` be an irreducible locally Noetherian scheme and `a` a global function on `X` which does not
+vanish at the generic point, for instance a nonzero function when `X` is integral. This file
+identifies the irreducible components of the closed subset `V(a)` where `a` vanishes: their generic
+points, which are the points of `V(a)` maximal for the specialization order among the points of
+`V(a)`, are exactly the codimension-one points of `X` lying in `V(a)`. This is Krull's principal
+ideal theorem read on the scheme: at a generic point `x` of a component of `V(a)`, the maximal ideal
+of the local ring `𝒪_{X, x}` is a minimal prime over the germ of `a`, so it has height at most one,
+and `x` has codimension at least one because it is not the generic point of `X`.
 
 Pointwise, a point lies in the zero locus of a section exactly when the section vanishes in the
 residue field there, which for the function `n` means that `n` is zero in the residue field.
@@ -62,8 +62,9 @@ points of the total space at which the uniformizer vanishes.
 * `TauCeti.AlgebraicGeometry.Scheme.coheight_le_one_of_maximal_mem_zeroLocus`: on a locally
   Noetherian scheme, a maximal point of the zero locus of a global function has coheight at most
   one;
-* `TauCeti.AlgebraicGeometry.Scheme.coheight_eq_one_of_maximal_mem_zeroLocus`: a maximal point
-  of the zero locus of a nonzero global function has coheight one;
+* `TauCeti.AlgebraicGeometry.Scheme.coheight_eq_one_of_maximal_mem_zeroLocus`: on an
+  irreducible locally Noetherian scheme, a maximal point of the zero locus of a global function not
+  vanishing at the generic point has coheight one;
 * `TauCeti.AlgebraicGeometry.Scheme.maximal_mem_zeroLocus_iff`: the maximal points of that zero
   locus are exactly its codimension-one points;
 * `TauCeti.AlgebraicGeometry.Scheme.exists_maximal_mem_zeroLocus_specializes`: every point of
@@ -223,35 +224,28 @@ theorem coheight_le_one_of_maximal_mem_zeroLocus {a : Γ(X, ⊤)} {x : X}
   rw [IsLocalRing.maximalIdeal_height_eq_ringKrullDim, ringKrullDim_stalk_eq_coheight] at h₁'
   exact_mod_cast h₁'
 
-variable [IsIntegral X]
+variable [IrreducibleSpace X]
 
-/-- A maximal point of the zero locus of a nonzero global function on an integral locally
-Noetherian scheme, that is, the generic point of an irreducible component of that zero locus, has
-coheight one. -/
-theorem coheight_eq_one_of_maximal_mem_zeroLocus {a : Γ(X, ⊤)} (ha : a ≠ 0) {x : X}
-    (hx : Maximal (· ∈ X.zeroLocus {a}) x) : coheight x = 1 := by
-  -- The generic point of `X` is not in the zero locus, so `x` is not the generic point.
-  have hmax : ¬ IsMax x := fun h ↦
-    genericPoint_notMem_zeroLocus ha (eq_genericPoint_of_isMax h ▸ hx.prop)
-  exact le_antisymm (coheight_le_one_of_maximal_mem_zeroLocus hx)
-    (Order.one_le_iff_pos.mpr (coheight_pos.mpr hmax))
+/-- A maximal point of the zero locus of a global function on an irreducible locally Noetherian
+scheme, that is, the generic point of an irreducible component of that zero locus, has coheight one
+if the function does not vanish at the generic point of the scheme. For a nonzero function on an
+integral scheme this holds by `TauCeti.AlgebraicGeometry.Scheme.genericPoint_notMem_zeroLocus`. -/
+theorem coheight_eq_one_of_maximal_mem_zeroLocus {a : Γ(X, ⊤)}
+    (ha : genericPoint X ∉ X.zeroLocus {a}) {x : X} (hx : Maximal (· ∈ X.zeroLocus {a}) x) :
+    coheight x = 1 :=
+  le_antisymm (coheight_le_one_of_maximal_mem_zeroLocus hx) (Order.one_le_iff_pos.mpr
+    (coheight_pos.mpr fun h ↦ ha (eq_genericPoint_of_isMax h ▸ hx.prop)))
 
-/-- The maximal points of the zero locus of a nonzero global function on an integral locally
-Noetherian scheme are exactly the codimension-one points of the scheme lying in it. -/
-theorem maximal_mem_zeroLocus_iff {a : Γ(X, ⊤)} (ha : a ≠ 0) {x : X} :
+/-- The maximal points of the zero locus of a global function on an irreducible locally Noetherian
+scheme, not vanishing at the generic point, are exactly the codimension-one points of the scheme
+lying in it. -/
+theorem maximal_mem_zeroLocus_iff {a : Γ(X, ⊤)} (ha : genericPoint X ∉ X.zeroLocus {a}) {x : X} :
     Maximal (· ∈ X.zeroLocus {a}) x ↔ x ∈ X.zeroLocus {a} ∧ coheight x = 1 := by
   refine ⟨fun hx ↦ ⟨hx.prop, coheight_eq_one_of_maximal_mem_zeroLocus ha hx⟩, fun ⟨hxZ, hx⟩ ↦
     ⟨hxZ, fun y hyZ hyx ↦ ?_⟩⟩
-  -- A strict generization of a codimension-one point has coheight zero, so it is the generic
-  -- point, which is outside the zero locus.
-  by_contra hxy
-  have hlt : x < y := ⟨hyx, hxy⟩
-  have h := coheight_add_one_le hlt
-  rw [hx] at h
-  have hy : coheight y = 0 :=
-    Order.lt_one_iff.mp ((ENat.add_one_le_iff (coheight_lt_top y).ne).mp h)
-  exact genericPoint_notMem_zeroLocus ha
-    (eq_genericPoint_of_isMax (coheight_eq_zero.mp hy) ▸ hyZ)
+  -- A generization of `x` outside the nonempty open where `a` is invertible is `x` itself.
+  rw [Scheme.zeroLocus_singleton, Set.mem_compl_iff, SetLike.mem_coe] at ha hyZ
+  exact (eq_of_specializes_of_notMem ⟨_, not_not.mp ha⟩ hx hyx hyZ).le
 
 end Scheme
 

@@ -282,12 +282,10 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.maximal_base_eq_closedPoint_iff
     (hη : toBase (genericPoint X) ≠ closedPoint R) {x : X} :
     Maximal (fun y ↦ toBase y = closedPoint R) x ↔
       toBase x = closedPoint R ∧ coheight x = 1 := by
-  refine ⟨fun h ↦ ⟨h.prop, le_antisymm ?_ (one_le_iff_pos.mpr (coheight_pos.mpr fun hmax ↦
-    hη (Scheme.eq_genericPoint_of_isMax hmax ▸ h.prop)))⟩,
-    fun h ↦ toBase.maximal_base_eq_closedPoint_of_coheight_eq_one hη h.1 h.2⟩
   obtain ⟨a, ha⟩ := exists_base_eq_closedPoint_iff_mem_zeroLocus toBase
-  simp only [ha] at h
-  exact Scheme.coheight_le_one_of_maximal_mem_zeroLocus h
+  have hη' := (ha _).not.mp hη
+  simp only [ha]
+  exact Scheme.maximal_mem_zeroLocus_iff hη'
 
 /-- **The special fibre is the union of its irreducible components.** For an irreducible locally
 Noetherian scheme over a local ring of dimension at most one, whose generic point does not lie in
@@ -322,7 +320,7 @@ section DimensionLEOne
 
 variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.DimensionLEOne R]
 
-/-- In a local ring of Krull dimension at most one, a nonzero element of the maximal ideal lies
+/-- In a local ring whose nonzero primes are maximal, a nonzero element of the maximal ideal lies
 in a prime ideal exactly when that prime is the maximal ideal. -/
 theorem _root_.PrimeSpectrum.mem_asIdeal_iff_eq_closedPoint (p : PrimeSpectrum R) {π : R}
     (hπ : π ∈ maximalIdeal R) (hπ0 : π ≠ 0) : π ∈ p.asIdeal ↔ p = closedPoint R := by
@@ -332,8 +330,8 @@ theorem _root_.PrimeSpectrum.mem_asIdeal_iff_eq_closedPoint (p : PrimeSpectrum R
 
 variable {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R))
 
-/-- A point of a scheme over a local ring of dimension at most one lies over the closed point
-exactly when the pullback of a nonzero element `π` of the maximal ideal vanishes at it. -/
+/-- A point of a scheme over a local ring whose nonzero primes are maximal lies over the closed
+point exactly when the pullback of a nonzero element `π` of the maximal ideal vanishes at it. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.base_eq_closedPoint_iff_mem_zeroLocus {π : R}
     (hπ : π ∈ maximalIdeal R) (hπ0 : π ≠ 0) (x : X) :
     toBase x = closedPoint R ↔
@@ -341,8 +339,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.base_eq_closedPoint_iff_mem_zeroLocu
   ((toBase x).mem_asIdeal_iff_eq_closedPoint hπ hπ0).symm.trans
     toBase.mem_zeroLocus_appTop_iff.symm
 
-/-- The special fibre of a scheme over a local ring of dimension at most one is the zero locus of
-the pullback of a nonzero element of the maximal ideal. -/
+/-- The special fibre of a scheme over a local ring whose nonzero primes are maximal is the zero
+locus of the pullback of a nonzero element of the maximal ideal. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.preimage_closedPoint_eq_zeroLocus {π : R}
     (hπ : π ∈ maximalIdeal R) (hπ0 : π ≠ 0) :
     toBase ⁻¹' {closedPoint R} =
@@ -363,9 +361,9 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.base_genericPoint_ne_closedPoint [Is
   have h' : (⊥ : Ideal R) = maximalIdeal R := congrArg PrimeSpectrum.asIdeal h
   exact hR h'.symm
 
-/-- If the generic point of an irreducible scheme over a one-dimensional local ring does not lie
-in the special fibre, the pullback of a nonzero element of the maximal ideal is a nonzero global
-function. -/
+/-- If the generic point of an irreducible scheme over a local ring whose nonzero primes are maximal
+does not lie in the special fibre, the pullback of a nonzero element of the maximal ideal is a
+nonzero global function. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.appTop_ΓSpecIso_inv_ne_zero
     (hη : toBase (genericPoint X) ≠ closedPoint R) {π : R} (hπ : π ∈ maximalIdeal R) (hπ0 : π ≠ 0) :
     toBase.appTop ((Scheme.ΓSpecIso (.of R)).inv π) ≠ 0 := by
@@ -379,7 +377,8 @@ end Irreducible
 
 variable [IsIntegral X]
 
-/-- The pullback of a nonzero element of the maximal ideal is a nonzero rational function. -/
+/-- If the generic point of `X` does not lie in the special fibre, the pullback of a nonzero element
+of the maximal ideal is a nonzero rational function. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.germToFunctionField_appTop_ne_zero
     (hη : toBase (genericPoint X) ≠ closedPoint R) {π : R} (hπ : π ∈ maximalIdeal R) (hπ0 : π ≠ 0) :
     X.germToFunctionField ⊤ (toBase.appTop ((Scheme.ΓSpecIso (.of R)).inv π)) ≠ 0 :=
@@ -388,8 +387,9 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.germToFunctionField_appTop_ne_zero
 
 variable [IsLocallyNoetherian X]
 
-/-- At a codimension-one point of `X`, the order of vanishing of the pullback of a nonzero
-element `π` of the maximal ideal is positive exactly when the point lies in the special fibre.
+/-- If the generic point of `X` does not lie in the special fibre, the order of vanishing of the
+pullback of a nonzero element `π` of the maximal ideal at a codimension-one point of `X` is positive
+exactly when the point lies in the special fibre.
 This order is the coefficient of the corresponding component of the special fibre in the divisor
 of the pullback of `π`; when `R` is a discrete valuation ring and `π` is a uniformizer, it is the
 multiplicity of that component in the special fibre. -/
@@ -408,9 +408,10 @@ section Noetherian
 variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.DimensionLEOne R]
   {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [IsIntegral X] [IsNoetherian X]
 
-/-- The special fibre of a Noetherian integral scheme over a local ring of dimension at most one
-which is not a field, whose generic point does not lie in the special fibre, has finitely many
-irreducible components: only finitely many codimension-one points of `X` lie in it. -/
+/-- Let `X` be a Noetherian integral scheme over a local ring which is not a field and whose nonzero
+primes are maximal, and let the generic point of `X` not lie in the special fibre. Then the special
+fibre has finitely many irreducible components: only finitely many codimension-one points of `X` lie
+in it. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.finite_setOf_base_eq_closedPoint
     (hR : maximalIdeal R ≠ ⊥) (hη : toBase (genericPoint X) ≠ closedPoint R) :
     {x : CodimensionOnePoint X | toBase x = closedPoint R}.Finite := by
@@ -418,9 +419,10 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.finite_setOf_base_eq_closedPoint
   simp only [toBase.base_eq_closedPoint_iff_mem_zeroLocus hπ hπ0]
   exact SchemeWeilDivisor.finite_setOf_mem_zeroLocus (toBase.appTop_ΓSpecIso_inv_ne_zero hη hπ hπ0)
 
-/-- **The divisor of a uniformizer is supported on the special fibre.** The principal divisor of
-the pullback of a nonzero element `π` of the maximal ideal is supported exactly on the
-codimension-one points of the special fibre, the generic points of its irreducible components.
+/-- **The divisor of a uniformizer is supported on the special fibre.** If the generic point of `X`
+does not lie in the special fibre, the principal divisor of the pullback of a nonzero element `π` of
+the maximal ideal is supported exactly on the codimension-one points of the special fibre, the
+generic points of its irreducible components.
 Together with `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.principalDivisor_ofMul_mk0_nonneg`
 this is the decomposition `div_X(π) = ∑ᵢ mᵢ [Cᵢ]` with positive coefficients `mᵢ`; when `R` is a
 discrete valuation ring and `π` is a uniformizer, these are the multiplicities of the components
