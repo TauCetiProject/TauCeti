@@ -80,6 +80,7 @@ theorem gaussInverseWord_cons (a : ℕ) (w : List ℕ) (y : ℝ) :
   rw [gaussInverseWord, List.foldr_cons, ← gaussInverseWord]
 
 /-- The inverse word of a concatenation is the composite of the inverse words, in word order. -/
+@[simp]
 theorem gaussInverseWord_append (u w : List ℕ) :
     gaussInverseWord (u ++ w) = gaussInverseWord u ∘ gaussInverseWord w := by
   induction u with
@@ -150,6 +151,7 @@ theorem gaussWordMatrix_cons (a : ℕ) (w : List ℕ) :
   rw [gaussWordMatrix, List.map_cons, List.prod_cons, ← gaussWordMatrix]
 
 /-- The word matrix of a concatenation is the product of the word matrices. -/
+@[simp]
 theorem gaussWordMatrix_append (u w : List ℕ) :
     gaussWordMatrix (u ++ w) = gaussWordMatrix u * gaussWordMatrix w := by
   rw [gaussWordMatrix, List.map_append, List.prod_append, ← gaussWordMatrix, ← gaussWordMatrix]
@@ -186,6 +188,7 @@ theorem gaussWordMatrix_cons_apply_one_one (a : ℕ) (w : List ℕ) :
   rw [gaussWordMatrix_cons_eq]; rfl
 
 /-- The determinant of the word matrix of `w` is `(-1) ^ w.length`. -/
+@[simp]
 theorem det_gaussWordMatrix (w : List ℕ) : (gaussWordMatrix w).det = (-1) ^ w.length := by
   induction w with
   | nil => simp
