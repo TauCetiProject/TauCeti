@@ -29,10 +29,10 @@ This kernel is the sum of the maximal generalized eigenspaces of `F` at the eige
 itself as characteristic polynomial, and its dimension is the number of characteristic roots
 satisfying `P`. It is the largest `F`-stable subspace on which the characteristic polynomial of
 `F` splits with all roots satisfying `P`, and a linear map intertwining `F` with an endomorphism
-`G` carries it into the corresponding kernel for `G`. For a family of pairwise disjoint
-predicates the kernels are independent, and when the characteristic polynomial of `F` splits and
-each of its roots satisfies exactly one predicate of a finite family, they span `V`. No
-semisimplicity is assumed.
+`G` carries it into the corresponding kernel for `G`. For a family of predicates pairwise
+disjoint on the characteristic roots the kernels are independent, and when the characteristic
+polynomial of `F` splits and each of its roots satisfies some predicate of the family, they span
+`V`. No semisimplicity is assumed.
 
 ## Main results
 
@@ -41,8 +41,8 @@ semisimplicity is assumed.
 * `Module.End.charpoly_restrict_ker_aeval_rootsFactor`,
   `Module.End.finrank_ker_aeval_rootsFactor`: the restriction of `F` to the kernel.
 * `Module.End.iSupIndep_ker_aeval_rootsFactor`, `Module.End.iSup_ker_aeval_rootsFactor_eq_top`:
-  independence for disjoint predicates, and spanning for predicates partitioning the roots of a
-  split characteristic polynomial.
+  independence for predicates disjoint on the characteristic roots, and spanning for predicates
+  covering the roots of a split characteristic polynomial.
 * `LinearMap.map_ker_aeval_rootsFactor_le`: equivariant maps preserve the kernels.
 * `Module.End.le_ker_aeval_rootsFactor`: the kernel contains every `F`-stable subspace on which
   the characteristic polynomial of `F` splits and all its roots satisfy `P`.
@@ -127,27 +127,25 @@ theorem ker_aeval_rootsFactor_eq_iSup_maxGenEigenspace :
       (((isCoprime_X_sub_C_iff_isUnit_eval _).2 (isUnit_iff_ne_zero.2
         (eval_ne_zero_of_eq_rootsFactor_mul F.charpoly_monic.ne_zero hB hα))).pow_left)
 
-/-- For a family of pairwise disjoint predicates `P i`, the kernels of the factors
-`rootsFactor (P i) F.charpoly` at `F` are independent. -/
+/-- For a family of predicates `P i` that are pairwise disjoint on the characteristic roots of
+`F`, the kernels of the factors `rootsFactor (P i) F.charpoly` at `F` are independent. -/
 theorem iSupIndep_ker_aeval_rootsFactor {ι : Type*} {P : ι → K → Prop}
-    [∀ i, DecidablePred (P i)] (h : Pairwise fun i j ↦ ∀ a, P i a → ¬P j a) :
+    [∀ i, DecidablePred (P i)] (h : Pairwise fun i j ↦ ∀ a ∈ F.charpoly.roots, P i a → ¬P j a) :
     iSupIndep fun i ↦ LinearMap.ker (aeval F (rootsFactor (P i) F.charpoly)) :=
-  iSupIndep_ker_aeval F fun _ _ hij ↦ isCoprime_rootsFactor_of_disjoint fun a _ _ ↦ h hij a
+  iSupIndep_ker_aeval F fun _ _ hij ↦ isCoprime_rootsFactor_of_disjoint fun a ha _ ↦ h hij a ha
 
-/-- If the characteristic polynomial of `F` splits and each of its roots satisfies `P i` for
-exactly one `i` in a finite set `S`, the kernels of the factors `rootsFactor (P i) F.charpoly` at
-`F` over `i ∈ S` span the whole space. -/
-theorem iSup_ker_aeval_rootsFactor_eq_top {ι : Type*} {S : Finset ι} {P : ι → K → Prop}
+/-- If the characteristic polynomial of `F` splits and each of its roots satisfies some `P i`, the
+kernels of the factors `rootsFactor (P i) F.charpoly` at `F` span the whole space. -/
+theorem iSup_ker_aeval_rootsFactor_eq_top {ι : Sort*} {P : ι → K → Prop}
     [∀ i, DecidablePred (P i)] (hs : F.charpoly.Splits)
-    (h : ∀ a ∈ F.charpoly.roots, ∃! i, i ∈ S ∧ P i a) :
-    ⨆ i ∈ S, LinearMap.ker (aeval F (rootsFactor (P i) F.charpoly)) = ⊤ := by
-  -- Two factors indexed by distinct elements of `S` share no root, so they are coprime.
-  have hc : (S : Set ι).Pairwise fun i j ↦
-      IsCoprime (rootsFactor (P i) F.charpoly) (rootsFactor (P j) F.charpoly) :=
-    fun i hi j hj hij ↦ isCoprime_rootsFactor_of_disjoint fun a ha _ hia hja ↦
-      hij ((h a ha).unique ⟨hi, hia⟩ ⟨hj, hja⟩)
-  rw [iSup_ker_aeval_eq_ker_aeval_prod F hc, prod_rootsFactor F.charpoly_monic hs h,
-    LinearMap.aeval_self_charpoly, LinearMap.ker_zero]
+    (h : ∀ a ∈ F.charpoly.roots, ∃ i, P i a) :
+    ⨆ i, LinearMap.ker (aeval F (rootsFactor (P i) F.charpoly)) = ⊤ := by
+  classical
+  -- Every root satisfies `∃ i, P i a`, so the kernel for that predicate is the whole space; both
+  -- sides are sums of the same maximal generalized eigenspaces.
+  rw [← (ker_aeval_rootsFactor_eq_top_iff (P := fun a ↦ ∃ i, P i a) hs).2 h]
+  simp only [ker_aeval_rootsFactor_eq_iSup_maxGenEigenspace, iSup_exists]
+  exact iSup_comm
 
 /-- **Functoriality.** A linear map `u` intertwining `F` and `G` carries the kernel of
 `rootsFactor P F.charpoly` at `F` into the kernel of `rootsFactor P G.charpoly` at `G`. -/

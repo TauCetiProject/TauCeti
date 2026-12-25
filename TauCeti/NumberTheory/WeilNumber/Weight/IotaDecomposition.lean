@@ -160,7 +160,7 @@ theorem iotaWeightPart_eq_iSup_maxGenEigenspace :
 /-- The `ι`-weight parts of an endomorphism are independent. -/
 theorem iSupIndep_iotaWeightPart : iSupIndep fun β ↦ iotaWeightPart ι q β F := by
   classical
-  exact Module.End.iSupIndep_ker_aeval_rootsFactor fun _ _ h _ hβ hγ ↦ h (hβ.unique hγ)
+  exact Module.End.iSupIndep_ker_aeval_rootsFactor fun _ _ h _ _ hβ hγ ↦ h (hβ.unique hγ)
 
 /-- Each nonzero root of `p` is `ι`-pure of exactly one of the `ι`-weights of the roots of `p`. -/
 private theorem existsUnique_isIotaPure {p : Ω[X]} (h0 : (0 : Ω) ∉ p.roots) :
@@ -193,10 +193,10 @@ span the whole space. -/
 theorem iSup_iotaWeightPart_eq_top (hF : IsUnit F) (hs : F.charpoly.Splits) :
     ⨆ β, iotaWeightPart ι q β F = ⊤ := by
   classical
-  refine eq_top_iff.2 (le_trans ?_ (iSup₂_le_iSup (fun β ↦ β ∈
-    (F.charpoly.roots.map (iotaWeight ι q)).toFinset) fun β ↦ iotaWeightPart ι q β F))
-  exact (Module.End.iSup_ker_aeval_rootsFactor_eq_top hs
-    (existsUnique_isIotaPure (by simpa using LinearMap.zero_notMem_aroots_charpoly hF Ω))).ge
+  have h0 : (0 : Ω) ∉ F.charpoly.roots := by
+    simpa using LinearMap.zero_notMem_aroots_charpoly hF Ω
+  exact Module.End.iSup_ker_aeval_rootsFactor_eq_top hs fun α hα ↦
+    ⟨iotaWeight ι q α, isIotaPure_iotaWeight fun h ↦ h0 (h ▸ hα)⟩
 
 /-- **Decomposition by `ι`-weights.** If `F` is invertible and its characteristic polynomial
 splits, `V` is the internal direct sum of the `ι`-weight parts of `F`. Each part is `F`-stable
