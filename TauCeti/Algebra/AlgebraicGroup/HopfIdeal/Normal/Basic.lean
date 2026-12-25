@@ -34,6 +34,7 @@ cut out by `J`, namely its normal closure.
 
 * `TauCeti.HopfIdeal.IsNormal`: stability under the coordinate conjugation action.
 * `TauCeti.HopfIdeal.isNormal_bot`: the zero Hopf ideal is normal.
+* `TauCeti.HopfIdeal.IsNormal.sup`: the supremum of two normal Hopf ideals is normal.
 * `TauCeti.HopfIdeal.isNormal_iSup`: arbitrary suprema of normal Hopf ideals are normal.
 * `TauCeti.HopfIdeal.normalCore`: the largest normal Hopf ideal below a given Hopf ideal.
 * `TauCeti.HopfIdeal.IsNormal.map`: normality is preserved by the image of a Hopf ideal.
@@ -131,6 +132,13 @@ theorem isNormal_iSup {i : Sort*} {I : i → HopfIdeal R H} (hI : ∀ j, (I j).I
     (⨆ j, I j).IsNormal := by
   rw [isNormal_def, iSup_toIdeal, Ideal.map_iSup, Ideal.rightTensorIdeal_iSup]
   exact iSup_le fun j ↦ le_iSup_of_le j (hI j)
+
+/-- The supremum of two normal Hopf ideals is normal: the intersection of two normal closed
+subgroups is normal. -/
+theorem IsNormal.sup {I J : HopfIdeal R H} (hI : I.IsNormal) (hJ : J.IsNormal) :
+    (I ⊔ J).IsNormal := by
+  rw [isNormal_def, sup_toIdeal, Ideal.map_sup, Ideal.rightTensorIdeal_sup]
+  exact sup_le_sup hI hJ
 
 /-- The supremum of a set of normal Hopf ideals is normal. -/
 theorem isNormal_sSup {s : Set (HopfIdeal R H)} (hs : ∀ I ∈ s, I.IsNormal) :

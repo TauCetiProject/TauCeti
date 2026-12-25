@@ -20,6 +20,8 @@ to the identity exactly when both factors do, which is the input for transportin
 tensor products.
 For a commutative bialgebra multiplication retracts each of the two inclusions, and the same
 identities identify the restrictions of the product of two maps.
+An element of a tensor product of bialgebras is recovered from its comultiplication by projecting
+one tensor factor to the left and the other to the right, in either order.
 
 Scalar extension also commutes with tensor products of bialgebras. The resulting bialgebra
 equivalence upgrades `TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv` and records its
@@ -145,6 +147,52 @@ theorem projectLeft_comul {A : Type*} [Semiring A] [_root_.Bialgebra R A] (a : A
 theorem projectRight_comul {A : Type*} [Semiring A] [_root_.Bialgebra R A] (a : A) :
     projectRight (R := R) (H₁ := A) (H₂ := A) (Coalgebra.comul a) = a := by
   simpa using LinearMap.congr_fun projectRight_toLinearMap (Coalgebra.comul (R := R) a)
+
+/-- Applying the left projection to the first tensor factor and the right projection to the
+second recovers an element of a tensor product of bialgebras from its comultiplication:
+`(π₁ ⊗ π₂) (Δ z) = z`. For coordinate rings of affine groups this is
+`(g, g') = (g, 1) * (1, g')`. -/
+theorem _root_.TensorProduct.map_projectLeft_projectRight_comul (z : H₁ ⊗[R] H₂) :
+    _root_.TensorProduct.map (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toLinearMap
+        (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).toLinearMap (Coalgebra.comul z) = z := by
+  -- On `(a ⊗ b) ⊗ (c ⊗ d)` both sides are `ε(b) ε(c) • a ⊗ d`.
+  have hcomm : _root_.TensorProduct.map (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toLinearMap
+        (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).toLinearMap ∘ₗ
+        (_root_.TensorProduct.AlgebraTensorModule.tensorTensorTensorComm R R R R
+          H₁ H₁ H₂ H₂).toLinearMap =
+      _root_.TensorProduct.map (projectLeft (R := R) (H₁ := H₁) (H₂ := H₁)).toLinearMap
+        (projectRight (R := R) (H₁ := H₂) (H₂ := H₂)).toLinearMap := by
+    ext a b c d
+    simp [TensorProduct.smul_tmul', smul_comm (Coalgebra.counit (R := R) c)]
+  induction z with
+  | tmul h k =>
+    simpa [_root_.TensorProduct.comul_tmul] using
+      LinearMap.congr_fun hcomm (Coalgebra.comul h ⊗ₜ[R] Coalgebra.comul k)
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+/-- Applying the left projection to the second tensor factor and the right projection to the
+first also recovers an element of a tensor product of bialgebras from its comultiplication:
+`(π₁ ⊗ π₂) (τ (Δ z)) = z`, where `τ` exchanges the two tensor factors. For coordinate rings of
+affine groups this is `(g, g') = (1, g') * (g, 1)`. -/
+theorem _root_.TensorProduct.map_projectLeft_projectRight_comm_comul (z : H₁ ⊗[R] H₂) :
+    _root_.TensorProduct.map (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toLinearMap
+        (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).toLinearMap
+        (_root_.TensorProduct.comm R (H₁ ⊗[R] H₂) (H₁ ⊗[R] H₂) (Coalgebra.comul z)) = z := by
+  -- On `(a ⊗ b) ⊗ (c ⊗ d)` both sides are `ε(a) ε(d) • b ⊗ c`.
+  have hcomm : _root_.TensorProduct.map (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toLinearMap
+        (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).toLinearMap ∘ₗ
+        (_root_.TensorProduct.comm R (H₁ ⊗[R] H₂) (H₁ ⊗[R] H₂)).toLinearMap ∘ₗ
+        (_root_.TensorProduct.AlgebraTensorModule.tensorTensorTensorComm R R R R
+          H₁ H₁ H₂ H₂).toLinearMap =
+      _root_.TensorProduct.map (projectRight (R := R) (H₁ := H₁) (H₂ := H₁)).toLinearMap
+        (projectLeft (R := R) (H₁ := H₂) (H₂ := H₂)).toLinearMap := by
+    ext a b c d
+    simp [TensorProduct.smul_tmul', smul_comm (Coalgebra.counit (R := R) d)]
+  induction z with
+  | tmul h k =>
+    simpa [_root_.TensorProduct.comul_tmul] using
+      LinearMap.congr_fun hcomm (Coalgebra.comul h ⊗ₜ[R] Coalgebra.comul k)
+  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
 
 section Comp
 
