@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Euclidean.Volume.Simplex
 import TauCeti.Analysis.Calculus.BumpFunction.AEEq
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.W1p.Locality
+import TauCeti.MeasureTheory.Function.Lp.OfMeasureLE
 
 /-!
 # Sobolev traces on simplex facets
@@ -196,15 +197,17 @@ private theorem facetTrace_restrictL_top_ae_eq (K K' : Simplex ℝ F (n + 1))
   set σ := (μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior
   have hσ' : σ ≤ (μHE[n] : Measure F).restrict (K'.faceOpposite i').closedInterior := by
     rw [← hS]
-  have hσ := hσ'.trans_eq (one_smul ℝ≥0∞ _).symm
   -- Compare the two traces in the same `Lᵖ` space.
   let T : W1p μ ⊤ p →L[ℝ] Lp ℝ p σ :=
     (K.facetTrace hF hp i).comp (W1p.restrictL (le_top : K.cellOpen ≤ ⊤))
   let T' : W1p μ ⊤ p →L[ℝ] Lp ℝ p σ :=
-    ((Lp.LpToLpOfMeasureLeSMul ENNReal.one_ne_top hσ).comp (K'.facetTrace hF hp i')).comp
+    ((Lp.ofMeasureLE hσ').comp (K'.facetTrace hF hp i')).comp
       (W1p.restrictL (le_top : K'.cellOpen ≤ ⊤))
-  have hT' (v : W1p μ ⊤ p) : T' v =ᵐ[σ] K'.facetTrace hF hp i' (W1p.restrictL le_top v) :=
-    Lp.coeFn_LpToLpOfMeasureLeSMul _ _ _
+  have hT (v : W1p μ ⊤ p) : T v = K.facetTrace hF hp i (W1p.restrictL le_top v) :=
+    ContinuousLinearMap.comp_apply _ _ _
+  have hT' (v : W1p μ ⊤ p) : T' v =ᵐ[σ] K'.facetTrace hF hp i' (W1p.restrictL le_top v) := by
+    simp only [T', ContinuousLinearMap.comp_apply]
+    exact Lp.coeFn_ofMeasureLE hσ' _
   -- Both traces of a test function are the test function itself.
   have hTT' : T = T' := by
     refine DFunLike.coe_injective <| (W1p.denseRange_ofTestFunctionₗ_top hp).equalizer
@@ -213,9 +216,10 @@ private theorem facetTrace_restrictL_top_ae_eq (K K' : Simplex ℝ F (n + 1))
       (W1p.value_restrictL_ofTestFunctionₗ_ae (mu := μ) (p := p) (le_top : K.cellOpen ≤ ⊤) φ)
     have h' := K'.facetTrace_ae_eq_of_continuousOn hF hp i' φ.continuous.continuousOn
       (W1p.value_restrictL_ofTestFunctionₗ_ae (mu := μ) (p := p) (le_top : K'.cellOpen ≤ ⊤) φ)
+    simp only [Function.comp_apply, hT]
     exact h.trans ((hT' _).trans (ae_mono hσ' h')).symm
-  exact (Filter.EventuallyEq.of_eq (congrArg (fun f : Lp ℝ p σ => (f : F → ℝ))
-    (DFunLike.congr_fun hTT' w))).trans (hT' w)
+  rw [← hT, hTT']
+  exact hT' w
 
 /-- **Traces from the two sides of a common facet agree.** Let `K` and `K'` be full-dimensional
 simplices whose open cells lie in an open set `Ω`, and whose closed facets opposite `i` and `i'`
