@@ -223,8 +223,8 @@ namespace idealAlgebraicK1
 
 variable {I : Ideal A}
 
-/-- The class in `K₁(A, I)` of a lower triangular matrix `[[1, 0], [t, u]]` of `GL₂(A, I)` is the
-class of the unit `u`. -/
+/-- The class in `K₁(A, I)` of a matrix of `GL₂(A, I)` with first row `(1, 0)` is the class of a
+unit. -/
 private theorem mkGL_mem_range_ofUnits_of_mem_stabilizerGL
     {k : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker}
     (hk : k ∈ MennickePair.stabilizerGL I) :

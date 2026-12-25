@@ -96,11 +96,11 @@ private theorem exists_mk_of_eq_of_row_eq {n : ℕ} {g : GL (Fin n ⊕ Fin 1) R}
   have h₂₁ : (g : Matrix (Fin n ⊕ Fin 1) (Fin n ⊕ Fin 1) R).toBlocks₂₁ = 0 := by
     ext i j
     rw [Subsingleton.elim i 0]
-    exact congrFun hrow (.inl j)
+    simpa [toBlocks₂₁] using congrFun hrow (.inl j)
   have h₂₂ : (g : Matrix (Fin n ⊕ Fin 1) (Fin n ⊕ Fin 1) R).toBlocks₂₂ = 1 := by
     ext i j
     rw [Subsingleton.elim i 0, Subsingleton.elim j 0]
-    exact congrFun hrow (.inr 0)
+    simpa [toBlocks₂₂] using congrFun hrow (.inr 0)
   -- `g = (h ⊕ 1) U(h⁻¹ Y)`, where `Y` is the upper right block.
   have hfac := g.eq_fromBlocksGL_mul_upperBlockGL h₂₁ h₂₂
   have hh : of R n (g.toBlocks₁₁GL h₂₁ h₂₂) ∈ congruenceSubgroup I :=
@@ -121,7 +121,7 @@ private theorem exists_mk_of_eq_of_row_eq {n : ℕ} {g : GL (Fin n ⊕ Fin 1) R}
   rwa [hof, ← map_inv, ← map_mul, hfac]
 
 /-- **Row reduction modulo `I`.** A unimodular row `(a, d)` congruent to `(e₀, 0)` modulo `I` is
-taken to `(0, 1)` by an elementary matrix `E`, and `(e₀, 0)` by an elementary matrix `W` such that
+taken to `(0, 1)` by an invertible matrix `E`, and `(e₀, 0)` by an invertible matrix `W` such that
 `W⁻¹ E` lies in `E_∞(R, I)`. -/
 private theorem exists_vecMul_eq_of_sub_mem {n s : ℕ} [NeZero n] (hR : HasStableRangeLE R s)
     (hs : s ≤ n) {a : Fin n → R} {d : R}

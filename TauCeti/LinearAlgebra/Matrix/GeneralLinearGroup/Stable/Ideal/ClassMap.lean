@@ -36,6 +36,8 @@ this is surjective stability for relative `K₁`
 ## Main results
 
 * `TauCeti.idealAlgebraicK1.coe_det_mkGL`: the relative determinant of the class of a matrix.
+* `TauCeti.idealAlgebraicK1.mkGL_eq_one_iff`, `TauCeti.specialIdealAlgebraicK1.mkSL_eq_one_iff`:
+  a class is trivial exactly when the matrix is stably relative elementary.
 * `TauCeti.specialIdealAlgebraicK1.mkSL_conjNormal`,
   `TauCeti.specialIdealAlgebraicK1.mkSL_extendSLKer_castLEEmb`,
   `TauCeti.specialIdealAlgebraicK1.mkSL_transvectionKer`: the class map on `SLₙ(A, I)` is
@@ -63,14 +65,6 @@ namespace TauCeti
 open StableGeneralLinearGroup
 
 variable {A B : Type*} [CommRing A] [CommRing B]
-
-/-- An invertible matrix lies in `GL_∞(A, I)` exactly when it lies in `GLₙ(A, I)`, the kernel of
-reduction modulo `I`. -/
-theorem StableGeneralLinearGroup.of_mem_congruenceSubgroup_toTwoSided_iff {I : Ideal A} {n : ℕ}
-    {g : GL (Fin n) A} : of A n g ∈ congruenceSubgroup I.toTwoSided ↔
-      g ∈ (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker := by
-  rw [of_mem_congruenceSubgroup_iff, GeneralLinearGroup.mem_ker_map_quotientMk_iff]
-  simp
 
 /-! ### The class map on `GLₙ(A, I)` -/
 
@@ -135,9 +129,7 @@ theorem map_mkGL_of_coe_eq_map {J : Ideal B} (f : A →+* B)
     map f h (mkGL n I x) = mkGL n J y := by
   rw [mkGL_apply, mkGL_apply, map_mk]
   refine congrArg _ (Subtype.ext ?_)
-  simp only [hxy, map_of]
-  -- `GeneralLinearGroup.map f` is by definition `Units.map` of the entrywise map.
-  rfl
+  simp only [hxy, map_of, GeneralLinearGroup.map_eq_unitsMap, RingHom.toMonoidHom_eq_coe]
 
 /-- **Surjective stability**: if `A` has Bass stable range at most `s` and `s ≤ n`, the class map
 `GLₙ(A, I) →* K₁(A, I)` is surjective. -/
@@ -171,6 +163,13 @@ theorem coe_mkSL (g : (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)
       idealAlgebraicK1.mkGL n I (SpecialLinearGroup.kerMapToGL _ g) :=
   (rfl)
 
+/-- A matrix of `SLₙ(A, I)` has trivial class exactly when it is stably relative elementary. -/
+theorem mkSL_eq_one_iff {g : (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker} :
+    mkSL n I g = 1 ↔ of A n (SpecialLinearGroup.toGL (g : SpecialLinearGroup (Fin n) A)) ∈
+      relativeElementarySubgroup I.toTwoSided := by
+  rw [← OneMemClass.coe_eq_one, coe_mkSL, idealAlgebraicK1.mkGL_eq_one_iff,
+    SpecialLinearGroup.coe_kerMapToGL]
+
 /-- Conjugation by a matrix of `SLₙ(A)` does not change the class of a matrix of `SLₙ(A, I)`. -/
 @[simp]
 theorem mkSL_conjNormal (x : SpecialLinearGroup (Fin n) A)
@@ -196,9 +195,7 @@ theorem mkSL_extendSLKer_castLEEmb {m n : ℕ} (hmn : m ≤ n)
 @[simp]
 theorem mkSL_transvectionKer {i j : Fin n} (hij : i ≠ j) {t : A} (ht : t ∈ I) :
     mkSL n I (SpecialLinearGroup.transvectionKer hij ht) = 1 := by
-  refine Subtype.ext ?_
-  rw [coe_mkSL, OneMemClass.coe_one, idealAlgebraicK1.mkGL_eq_one_iff,
-    SpecialLinearGroup.coe_kerMapToGL, SpecialLinearGroup.coe_transvectionKer,
+  rw [mkSL_eq_one_iff, SpecialLinearGroup.coe_transvectionKer,
     toGL_transvection_eq_transvectionUnit]
   exact of_transvectionUnit_mem_relativeElementarySubgroup hij (Ideal.mem_toTwoSided.2 ht)
 
