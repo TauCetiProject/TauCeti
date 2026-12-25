@@ -6,18 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Wirtinger.Weak
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import TauCeti.Analysis.Calculus.BumpFunction.OffBall
 import Mathlib.MeasureTheory.Integral.CircleIntegral
-import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Complex.Wirtinger.Green
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Weak `\bar∂` of functions glued across a circle
 
-A function on the plane that is `C¹` on a closed disc and `C¹` off it, with the two pieces
-agreeing on the boundary circle, is continuous but in general not differentiable on the circle.
+A function on the plane that is `C¹` on a closed disc and `C¹` on the closure of its complement
+(off the open disc), with the two pieces agreeing on the boundary circle, is continuous but in
+general not differentiable on the circle.
 Its distributional `\bar∂`-derivative is nevertheless the piecewise classical one: the jump of a
 function across a curve is what produces a measure on the curve in the distributional derivative,
 and a continuous function has no jump. This is how explicit piecewise solutions of `\bar∂u = ν`
@@ -29,8 +28,9 @@ The proof is Green's formula on the disc,
 (`TauCeti.integral_ball_conjWirtingerDeriv_eq_circleIntegral`), applied to a test function `φ`.
 For a piece `h` vanishing on the circle the boundary term is zero, which gives the extension of `h`
 by zero (`TauCeti.hasWeakConjWirtingerDerivOn_indicator_closedBall`). The general case reduces to
-this one: a bump function turns the outer piece into a function `G` that is `C¹` on the whole
-plane, and the glued function is `G` plus the extension by zero of the inner piece minus `G`.
+this one: a bump function fills in the outer piece across the open disc
+(`TauCeti.exists_contDiffAt_closedBall_eventuallyEq`), giving a function `G` that is `C¹` on the
+whole plane, and the glued function is `G` plus the extension by zero of the inner piece minus `G`.
 
 ## Main results
 
@@ -120,15 +120,15 @@ theorem hasWeakConjWirtingerDerivOn_piecewise_closedBall {g₁ g₂ : ℂ → E}
     HasWeakConjWirtingerDerivOn volume Ω ((closedBall c r).piecewise g₁ g₂)
       ((closedBall c r).piecewise (fun z ↦ conjWirtingerDeriv g₁ z 1)
         fun z ↦ conjWirtingerDeriv g₂ z 1) := by
-  -- the points where `g₂` is not `C¹` form a closed subset of the open disc, so they lie in a
-  -- smaller open disc
-  have hclosed : IsClosed {z | ¬ContDiffAt ℝ 1 g₂ z} :=
-    isOpen_compl_iff.1 <| isOpen_iff_mem_nhds.2 fun z hz ↦
-      ((not_not.1 hz).eventually (by simp)).mono fun y hy ↦ not_not.2 hy
-  obtain ⟨r', hr', hr'B⟩ := exists_lt_subset_ball hclosed fun z hz ↦ by_contra fun h ↦ hz (h₂ z h)
-  -- `G` is `C¹` on the whole plane and equal to `g₂` off the open disc of radius `r`
-  obtain ⟨G, hG, hGg₂⟩ := exists_contDiff_eqOn_compl_ball (n := 1) hr' fun z hz ↦
-    not_not.1 fun h ↦ hz (ball_subset_closedBall (hr'B h))
+  -- filling in `g₂` across the open disc gives `G`, `C¹` on the whole plane and equal to `g₂`
+  -- near every point off the open disc
+  obtain ⟨G, hGB, hGg₂'⟩ := exists_contDiffAt_closedBall_eventuallyEq (n := 1) (f := g₂)
+    (c := c) (r := r) fun z hz ↦ h₂ z (by rw [mem_ball, not_lt, mem_sphere.1 hz])
+  have hG : ContDiff ℝ 1 G := contDiff_iff_contDiffAt.2 fun z ↦
+    if hz : z ∈ closedBall c r then hGB z hz
+    else (h₂ z fun h ↦ hz (ball_subset_closedBall h)).congr_of_eventuallyEq
+      (hGg₂' z fun h ↦ hz (ball_subset_closedBall h))
+  have hGg₂ : EqOn G g₂ (ball c r)ᶜ := fun z hz ↦ (hGg₂' z hz).eq_of_nhds
   -- the glued function is `G` plus the extension by zero of `g₁ - G`
   have hsplit : (closedBall c r).piecewise g₁ g₂ = G + (closedBall c r).indicator (g₁ - G) := by
     funext z
@@ -152,9 +152,6 @@ theorem hasWeakConjWirtingerDerivOn_piecewise_closedBall {g₁ g₂ : ℂ → E}
     simp
   · rw [Pi.add_apply, indicator_of_notMem hz, add_zero, piecewise_eq_of_notMem _ _ _ hz]
     -- off the closed disc, `G` agrees with `g₂` near `z`
-    have hev : G =ᶠ[nhds z] g₂ := by
-      filter_upwards [isClosed_closedBall.isOpen_compl.mem_nhds hz] with y hy
-      exact hGg₂ fun h ↦ hy (ball_subset_closedBall h)
-    rw [hev.conjWirtingerDeriv_eq]
+    rw [(hGg₂' z fun h ↦ hz (ball_subset_closedBall h)).conjWirtingerDeriv_eq]
 
 end TauCeti

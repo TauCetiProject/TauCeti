@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.Weak
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
+import TauCeti.Analysis.Complex.Wirtinger.ConstantForcing
 import TauCeti.Analysis.Complex.Wirtinger.Weak.ClosedBall
 import TauCeti.Analysis.Complex.Wirtinger.Weyl
 import TauCeti.Analysis.Polynomial.Order
@@ -43,10 +44,14 @@ The proof subtracts `u = ∑ c_k u_k`: by Weyl's lemma `w = v - u` is holomorphi
 `n`, so `(z - a)^(n+1) w + q` is holomorphic on `U`, continuous on its closure and zero on its
 boundary, where `v = 0`. By the maximum principle it vanishes on `U`, so `q` vanishes to order
 `n + 1` at `a`, hence `q = 0` and `c = 0`. No Riemann map, reflection, connectedness of `U` or
-regularity of its boundary is used.
+regularity of its boundary is used. The Lean formalization of Li and Luo proves the recognition
+lemma by the same maximum-principle comparison on the frontier
+(`seed_vanish_of_sphereField_vanish_on_frontier` there); the proof here was written independently
+of that code.
 
 The coefficients `ν_k` are linearly independent almost everywhere
-(`TauCeti.eq_zero_of_indicator_closedBall_ae_eq_zero`), the case `v = 0` of the recognition.
+(`TauCeti.eq_zero_of_indicator_closedBall_sum_conj_sub_pow_ae_eq_zero`), the case `v = 0` of the
+recognition.
 
 ## Main definitions
 
@@ -59,8 +64,8 @@ The coefficients `ν_k` are linearly independent almost everywhere
   to `0` at infinity.
 * `TauCeti.hasWeakConjWirtingerDerivOn_conjPowSolution`: `\bar∂u_k = ν_k` weakly.
 * `TauCeti.eq_zero_of_hasWeakConjWirtingerDerivOn`: the recognition of triviality.
-* `TauCeti.eq_zero_of_indicator_closedBall_ae_eq_zero`: the `ν_k` are linearly independent in
-  `L^∞`.
+* `TauCeti.eq_zero_of_indicator_closedBall_sum_conj_sub_pow_ae_eq_zero`: the `ν_k` are linearly
+  independent in `L^∞`.
 
 ## References
 
@@ -69,6 +74,9 @@ The coefficients `ν_k` are linearly independent almost everywhere
   Theorem 5.30.
 * S. Zakeri, *Sullivan's proof of Fatou's no wandering domain conjecture*, notes, 2002, §4,
   Lemma.
+* Z. Li and Y. Luo, *Formalization of Sullivan's No Wandering Domains Theorem in Lean*,
+  arXiv:2609.16027, with code at github.com/will1491/no-wandering-domains: the recognition
+  lemma by the maximum principle, `seed_vanish_of_sphereField_vanish_on_frontier`.
 -/
 
 public section
@@ -88,11 +96,13 @@ noncomputable def conjPowSolution (a : ℂ) (ρ : ℝ) (k : ℕ) : ℂ → ℂ :
   (closedBall a ρ).piecewise (fun z ↦ conj (z - a) ^ (k + 1))
     fun z ↦ (ρ : ℂ) ^ (2 * k + 2) / (z - a) ^ (k + 1)
 
+@[simp]
 theorem conjPowSolution_of_mem (hz : z ∈ closedBall a ρ) :
     conjPowSolution a ρ k z = conj (z - a) ^ (k + 1) := by
   classical
   exact piecewise_eq_of_mem _ _ _ hz
 
+@[simp]
 theorem conjPowSolution_of_notMem (hz : z ∉ closedBall a ρ) :
     conjPowSolution a ρ k z = (ρ : ℂ) ^ (2 * k + 2) / (z - a) ^ (k + 1) := by
   classical
@@ -113,21 +123,6 @@ private theorem conj_sub_pow_eq_of_mem_sphere (hz : z ∈ sphere a ρ) :
   rw [hconj, div_pow, ← pow_mul]
   ring_nf
 
-/-- The conjugate Wirtinger derivative of `\bar{(z - a)}^(k+1)` is `(k + 1) \bar{(z - a)}^k`. -/
-private theorem conjWirtingerDeriv_conj_sub_pow (z : ℂ) :
-    conjWirtingerDeriv (fun z ↦ conj (z - a) ^ (k + 1)) z 1 =
-      ((k : ℂ) + 1) * conj (z - a) ^ k := by
-  have hd : DifferentiableAt ℝ (fun z : ℂ ↦ conj (z - a)) z :=
-    (conjCLE.differentiable.comp (differentiable_id.sub_const a)).differentiableAt
-  have hda : DifferentiableAt ℂ (fun z : ℂ ↦ z - a) z := differentiableAt_id.sub_const a
-  have hw : wirtingerDeriv (fun z : ℂ ↦ z - a) z 1 = 1 := by
-    rw [hda.wirtingerDeriv_eq_fderiv]
-    simp
-  rw [conjWirtingerDeriv_fun_pow hd]
-  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
-  rw [conjWirtingerDeriv_conj_comp_apply, hw]
-  simp
-
 private theorem contDiff_conj_sub_pow : ContDiff ℝ 1 fun z : ℂ ↦ conj (z - a) ^ (k + 1) :=
   (conjCLE.contDiff.comp (contDiff_id.sub contDiff_const)).pow _
 
@@ -143,18 +138,21 @@ private theorem contDiffAt_div_sub_pow (hz : z ≠ a) :
   exact ((hd.contDiffOn isClosed_singleton.isOpen_compl).contDiffAt
     (isClosed_singleton.isOpen_compl.mem_nhds hz)).restrict_scalars ℝ
 
+/-- On the degenerate disc of radius `0`, `u_k` vanishes identically. -/
+private theorem conjPowSolution_zero_radius : conjPowSolution a 0 k = 0 := by
+  funext z
+  by_cases hz : z ∈ closedBall a 0
+  · rw [conjPowSolution_of_mem hz, show z = a by simpa using hz]
+    simp
+  · rw [conjPowSolution_of_notMem hz]
+    simp
+
 /-- `u_k` is continuous, for `ρ ≥ 0`. -/
 theorem continuous_conjPowSolution (hρ : 0 ≤ ρ) : Continuous (conjPowSolution a ρ k) := by
   classical
   rcases hρ.eq_or_lt with rfl | hρ
-  · -- the degenerate disc: both pieces vanish wherever they are used
-    convert continuous_const (y := (0 : ℂ)) using 1
-    funext z
-    by_cases hz : z ∈ closedBall a 0
-    · rw [conjPowSolution_of_mem hz, show z = a by simpa using hz]
-      simp
-    · rw [conjPowSolution_of_notMem hz]
-      simp
+  · rw [conjPowSolution_zero_radius]
+    exact continuous_const
   refine continuous_piecewise (fun z hz ↦ conj_sub_pow_eq_of_mem_sphere
     (frontier_closedBall_subset_sphere hz)) contDiff_conj_sub_pow.continuous.continuousOn ?_
   refine fun z hz ↦ (differentiableAt_div_sub_pow (a := a) (ρ := ρ) (k := k)
@@ -193,14 +191,7 @@ theorem hasWeakConjWirtingerDerivOn_conjPowSolution (hρ : 0 ≤ ρ) (k : ℕ) (
   classical
   rcases hρ.eq_or_lt with rfl | hρ
   · -- the degenerate disc is a null set, on which the coefficient is concentrated
-    have hu : conjPowSolution a 0 k = 0 := by
-      funext z
-      by_cases hz : z ∈ closedBall a 0
-      · rw [conjPowSolution_of_mem hz, show z = a by simpa using hz]
-        simp
-      · rw [conjPowSolution_of_notMem hz]
-        simp
-    rw [hu]
+    rw [conjPowSolution_zero_radius]
     refine hasWeakConjWirtingerDerivOn_zero.congr_ae_deriv (ae_restrict_of_ae ?_)
     have hnull : volume (closedBall a 0) = 0 := by simp
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 hnull] with z hz
@@ -211,7 +202,8 @@ theorem hasWeakConjWirtingerDerivOn_conjPowSolution (hρ : 0 ≤ ρ) (k : ℕ) (
     (fun z hz ↦ conj_sub_pow_eq_of_mem_sphere hz) Ω
   refine h.congr_ae_deriv (Eventually.of_forall fun z ↦ ?_)
   by_cases hz : z ∈ closedBall a ρ
-  · rw [piecewise_eq_of_mem _ _ _ hz, indicator_of_mem hz, conjWirtingerDeriv_conj_sub_pow]
+  · rw [piecewise_eq_of_mem _ _ _ hz, indicator_of_mem hz,
+      conjWirtingerDeriv_conj_sub_pow_apply_one]
   · rw [piecewise_eq_of_notMem _ _ _ hz, indicator_of_notMem hz,
       (differentiableAt_div_sub_pow (a := a) (ρ := ρ) (k := k) fun hza ↦
         hz (hza ▸ mem_closedBall_self hρ.le)).conjWirtingerDeriv_eq_zero]
@@ -225,16 +217,9 @@ theorem hasWeakConjWirtingerDerivOn_sum_conjPowSolution (hρ : 0 ≤ ρ) {n : �
     HasWeakConjWirtingerDerivOn volume Ω (fun z ↦ ∑ k : Fin (n + 1), c k * conjPowSolution a ρ k z)
       ((closedBall a ρ).indicator fun z ↦
         ∑ k : Fin (n + 1), c k * ((k : ℂ) + 1) * conj (z - a) ^ (k : ℕ)) := by
-  have hsum (s : Finset (Fin (n + 1))) : HasWeakConjWirtingerDerivOn volume Ω
-      (∑ k ∈ s, c k • conjPowSolution a ρ k)
-      (∑ k ∈ s, c k • (closedBall a ρ).indicator fun z ↦ (((k : ℕ) : ℂ) + 1) *
-        conj (z - a) ^ (k : ℕ)) := by
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert k s hk ih =>
-      rw [Finset.sum_insert hk, Finset.sum_insert hk]
-      exact ((hasWeakConjWirtingerDerivOn_conjPowSolution hρ k Ω).const_smul (c k)).add ih
-  refine ((hsum Finset.univ).congr_ae (Eventually.of_forall fun z ↦ ?_)).congr_ae_deriv
+  have hsum := HasWeakConjWirtingerDerivOn.sum (Finset.univ : Finset (Fin (n + 1))) fun k _ ↦
+    (hasWeakConjWirtingerDerivOn_conjPowSolution (a := a) hρ k Ω).const_smul (c k)
+  refine (hsum.congr_ae (Eventually.of_forall fun z ↦ ?_)).congr_ae_deriv
     (Eventually.of_forall fun z ↦ ?_)
   · simp [Finset.sum_apply]
   · by_cases hz : z ∈ closedBall a ρ
@@ -269,17 +254,13 @@ private theorem eq_zero_of_eventually_sum_eq_pow_mul {n : ℕ} {b : Fin (n + 1) 
   -- `P` vanishes to order `n + 1` at `0` but has degree at most `n`
   have hdeg : P.natDegree ≤ n := Polynomial.natDegree_sum_le_of_forall_le _ _ fun k _ ↦
     (Polynomial.natDegree_C_mul_X_pow_le _ _).trans (Nat.sub_le _ _)
-  have horder : ((n + 1 : ℕ) : ℕ∞) ≤ P.trailingDegree := by
-    rw [← Polynomial.analyticOrderAt_eval_zero]
+  have horder : ((n + 1 : ℕ) : ℕ∞) ≤ analyticOrderAt (fun t ↦ P.eval t) 0 := by
     refine (natCast_le_analyticOrderAt ((AnalyticOnNhd.eval_polynomial P) 0 (mem_univ _))).2
       ⟨g, hg, ?_⟩
     filter_upwards [h] with y hy
     rw [hP, hy, sub_zero, smul_eq_mul]
-  have hP0 : P = 0 := by
-    by_contra hP0
-    rw [Polynomial.trailingDegree_eq_natTrailingDegree hP0, Nat.cast_le] at horder
-    have := P.natTrailingDegree_le_natDegree
-    omega
+  have hP0 : P = 0 := Polynomial.eq_zero_of_natDegree_lt_analyticOrderAt_eval
+    ((Nat.cast_lt.2 (Nat.lt_succ_of_le hdeg)).trans_le horder)
   -- the coefficient of `X^(n-j)` in `P` is `b_j`
   funext j
   have hc := congrArg (fun p : Polynomial ℂ ↦ p.coeff (n - j)) hP0
@@ -344,7 +325,8 @@ theorem eq_zero_of_hasWeakConjWirtingerDerivOn {U : Opens ℂ}
 /-- **Linear independence of the coefficients in `L^∞`.** For `ρ > 0`, if
 `∑_{k ≤ n} c_k (k + 1) \bar{(z - a)}^k`, extended by zero off the closed disc `|z - a| ≤ ρ`,
 vanishes almost everywhere, then every `c_k` is `0`. -/
-theorem eq_zero_of_indicator_closedBall_ae_eq_zero (hρ : 0 < ρ) {n : ℕ} (c : Fin (n + 1) → ℂ)
+theorem eq_zero_of_indicator_closedBall_sum_conj_sub_pow_ae_eq_zero (hρ : 0 < ρ) {n : ℕ}
+    (c : Fin (n + 1) → ℂ)
     (h : (closedBall a ρ).indicator (fun z ↦
       ∑ k : Fin (n + 1), c k * ((k : ℂ) + 1) * conj (z - a) ^ (k : ℕ)) =ᵐ[volume] 0) :
     c = 0 :=
