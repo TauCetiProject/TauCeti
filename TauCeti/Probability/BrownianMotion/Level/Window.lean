@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.BrownianMotion.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Probability.BrownianMotion.Reflection
 import TauCeti.Probability.Distributions.Gaussian.Cauchy
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -31,10 +30,10 @@ level sets of Brownian motion the dimension at most `1 / 2`.
 
 * `ProbabilityTheory.IsBrownianReal.measure_exists_mem_Icc_eq`: the probability of hitting `c` in
   `[a, a + ε]`, as a Gaussian probability in the plane.
-* `ProbabilityTheory.IsBrownianReal.measure_exists_mem_Icc_eq_zero_eq`: the probability of a zero in
-  `[a, a + ε]` is `(2 / π) arctan √(ε / a)`.
-* `ProbabilityTheory.IsBrownianReal.measure_exists_mem_Icc_eq_le`: the probability of hitting `c` in
-  `[a, a + ε]` is at most `(2 / π) √(ε / a)`.
+* `ProbabilityTheory.IsBrownianReal.measure_exists_mem_Icc_eq_zero_eq`: for `a ≠ 0`, the probability
+  of a zero in `[a, a + ε]` is `(2 / π) arctan √(ε / a)`.
+* `ProbabilityTheory.IsBrownianReal.measure_exists_mem_Icc_eq_le`: for `a ≠ 0`, the probability of
+  hitting `c` in `[a, a + ε]` is at most `(2 / π) √(ε / a)`.
 
 ## References
 
@@ -126,10 +125,8 @@ theorem measure_exists_mem_Icc_eq_le (hB : IsBrownianReal B P) (c : ℝ) {a : �
         · exact ((memLp_id_gaussianReal 1).integrable le_rfl).abs.const_mul _
         · exact .of_forall fun z ↦ by positivity
     _ = ENNReal.ofReal (2 / π * √(ε / a)) := by
-        rw [← sqrt_mul (by positivity)]
-        congr 1
-        rw [show 2 / (π * (a : ℝ)) * (2 * ε / π) = (2 / π) ^ 2 * (ε / a) by
-          have : (a : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 ha
-          field_simp, sqrt_mul (sq_nonneg _), sqrt_sq (by positivity)]
+        have ha' : (a : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 ha
+        have hsq : 2 / (π * (a : ℝ)) * (2 * ε / π) = (2 / π) ^ 2 * (ε / a) := by field_simp
+        rw [← sqrt_mul (by positivity), hsq, sqrt_mul (sq_nonneg _), sqrt_sq (by positivity)]
 
 end ProbabilityTheory.IsBrownianReal

@@ -32,9 +32,10 @@ window. The exceptional null set may depend on the level `c`.
 ## Main results
 
 * `ProbabilityTheory.IsBrownianReal.sum_measure_exists_mem_Icc_eq_le`: the mean number of the first
-  `M` intervals of length `δ` that meet the level set is at most `3 √M`.
-* `ProbabilityTheory.IsBrownianReal.ae_upperBoxDim_levelSet_le`: almost surely, the level set has
-  upper box-counting dimension at most `1 / 2` on every bounded set of times.
+  `M` consecutive intervals of length `δ ≠ 0` that meet the level set is at most `3 √M`.
+* `ProbabilityTheory.IsBrownianReal.ae_forall_isBounded_upperBoxDim_levelSet_inter_le`:
+  almost surely, the intersection of the level set with every bounded set of times has upper
+  box-counting dimension at most `1 / 2`.
 * `ProbabilityTheory.IsBrownianReal.ae_dimH_levelSet_le`: almost surely, the level set has Hausdorff
   dimension at most `1 / 2`.
 
@@ -141,9 +142,9 @@ private theorem ae_upperBoxDim_levelSet_inter_Iio_le (hB : IsBrownianReal B P) (
     (.of_forall fun ω ↦ .of_forall (hcov ω)) ENNReal.ofReal_ne_top (.of_forall hmean)
 
 /-- **Level sets of Brownian motion, box-counting dimension.** For every level `c`, almost surely
-the level set `{t | B t = c}` of a real Brownian motion has upper box-counting dimension at most
-`1 / 2` on every bounded set of times. -/
-theorem ae_upperBoxDim_levelSet_le (hB : IsBrownianReal B P) (c : ℝ) :
+the intersection of the level set `{t | B t = c}` of a real Brownian motion with every bounded set
+of times has upper box-counting dimension at most `1 / 2`. -/
+theorem ae_forall_isBounded_upperBoxDim_levelSet_inter_le (hB : IsBrownianReal B P) (c : ℝ) :
     ∀ᵐ ω ∂P, ∀ I : Set ℝ≥0, Bornology.IsBounded I → upperBoxDim ({t | B t ω = c} ∩ I) ≤ 2⁻¹ := by
   filter_upwards [ae_all_iff.2 fun n : ℕ ↦ hB.ae_upperBoxDim_levelSet_inter_Iio_le c
     (T := n + 1) (by positivity)] with ω hω I hI
@@ -156,7 +157,7 @@ theorem ae_upperBoxDim_levelSet_le (hB : IsBrownianReal B P) (c : ℝ) :
 level set `{t | B t = c}` of a real Brownian motion has Hausdorff dimension at most `1 / 2`. -/
 theorem ae_dimH_levelSet_le (hB : IsBrownianReal B P) (c : ℝ) :
     ∀ᵐ ω ∂P, dimH {t | B t ω = c} ≤ 2⁻¹ := by
-  filter_upwards [hB.ae_upperBoxDim_levelSet_le c] with ω hω
+  filter_upwards [hB.ae_forall_isBounded_upperBoxDim_levelSet_inter_le c] with ω hω
   have hcover : {t | B t ω = c} = ⋃ n : ℕ, {t | B t ω = c} ∩ Iic (n : ℝ≥0) := by
     rw [← inter_iUnion, iUnion_eq_univ_iff.2 fun t ↦ exists_nat_ge t, inter_univ]
   rw [hcover, dimH_iUnion]

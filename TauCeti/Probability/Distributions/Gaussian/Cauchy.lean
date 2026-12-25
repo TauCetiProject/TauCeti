@@ -26,7 +26,7 @@ Gaussians as Cauchy.
 
 * `TauCeti.Probability.map_div_prod_gaussianReal` -- mapping the product of two standard Gaussian
   measures under division gives the standard Cauchy measure;
-* `TauCeti.Probability.hasLaw_ratio_gaussian_cauchy` -- the corresponding random-variable theorem.
+* `TauCeti.Probability.hasLaw_ratio_gaussian_cauchy` -- the corresponding random-variable theorem;
 * `TauCeti.Probability.prod_gaussianReal_abs_le_abs` -- for independent centred Gaussian variables
   `X`, `Y` of variances `v ≠ 0` and `w`, the event `|X| ≤ |Y|` has probability
   `(2 / π) arctan √(w / v)`.
@@ -89,6 +89,10 @@ theorem prod_gaussianReal_abs_le_abs {v : ℝ≥0} (hv : v ≠ 0) (w : ℝ≥0) 
   have hv' : 0 < √(v : ℝ) := sqrt_pos.2 (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv))
   have hS : MeasurableSet {p : ℝ × ℝ | |p.1| ≤ |p.2|} :=
     measurableSet_le (by fun_prop) (by fun_prop)
+  have hquot {x y : ℝ} (hy : y ≠ 0) :
+      |√(v : ℝ) * x| ≤ |√(w : ℝ) * y| ↔ |x / y| ≤ √(w / v) := by
+    simp only [abs_mul, abs_div, abs_of_nonneg (sqrt_nonneg _), sqrt_div w.coe_nonneg]
+    rw [div_le_div_iff₀ (abs_pos.2 hy) hv', mul_comm √(v : ℝ)]
   -- Off the null set `p.2 = 0`, the scaled event says that the quotient lies in an interval.
   have hae : (Prod.map (√(v : ℝ) * ·) (√(w : ℝ) * ·) ⁻¹' {p : ℝ × ℝ | |p.1| ≤ |p.2|} : Set (ℝ × ℝ))
       =ᵐ[(gaussianReal 0 1).prod (gaussianReal 0 1)]
@@ -96,14 +100,20 @@ theorem prod_gaussianReal_abs_le_abs {v : ℝ≥0} (hv : v ≠ 0) (w : ℝ≥0) 
     have := nullSingletonClass_gaussianReal (μ := 0) one_ne_zero
     filter_upwards [Measure.quasiMeasurePreserving_snd.ae
       (Measure.ae_ne (gaussianReal 0 1) 0)] with p hp
-    rw [Set.mem_preimage, Set.mem_preimage, Set.mem_ofPred_eq, Prod.map_fst, Prod.map_snd,
-      mem_closedBall_zero_iff, norm_eq_abs, abs_div, div_le_iff₀ (abs_pos.2 hp),
-      sqrt_div w.coe_nonneg, div_mul_eq_mul_div, le_div_iff₀ hv', abs_mul, abs_mul, abs_of_pos hv',
-      abs_of_nonneg (sqrt_nonneg _), mul_comm |p.1|]
-  rw [← hscale v, ← hscale w, Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
-    Measure.map_apply (by fun_prop) hS, measure_congr hae,
-    ← Measure.map_apply (by fun_prop) Metric.isClosed_closedBall.measurableSet,
-    map_div_prod_gaussianReal, cauchyMeasure_closedBall 0 one_ne_zero, NNReal.coe_one, div_one]
+    simpa only [Set.mem_preimage, Set.mem_ofPred_eq, Prod.map_fst, Prod.map_snd,
+      mem_closedBall_zero_iff, norm_eq_abs] using hquot hp
+  calc ((gaussianReal 0 v).prod (gaussianReal 0 w)) {p | |p.1| ≤ |p.2|}
+      = ((gaussianReal 0 1).prod (gaussianReal 0 1))
+          (Prod.map (√(v : ℝ) * ·) (√(w : ℝ) * ·) ⁻¹' {p : ℝ × ℝ | |p.1| ≤ |p.2|}) := by
+        rw [← hscale v, ← hscale w, Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
+          Measure.map_apply (by fun_prop) hS]
+    _ = ((gaussianReal 0 1).prod (gaussianReal 0 1))
+          ((fun p : ℝ × ℝ ↦ p.1 / p.2) ⁻¹' Metric.closedBall 0 √(w / v)) := measure_congr hae
+    _ = cauchyMeasure 0 1 (Metric.closedBall 0 √(w / v)) := by
+        rw [← map_div_prod_gaussianReal,
+          Measure.map_apply (by fun_prop) Metric.isClosed_closedBall.measurableSet]
+    _ = ENNReal.ofReal (2 / π * arctan √(w / v)) := by
+        rw [cauchyMeasure_closedBall 0 one_ne_zero, NNReal.coe_one, div_one]
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X Y : Ω → ℝ}
 

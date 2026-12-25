@@ -39,11 +39,12 @@ Hausdorff dimension from above: a cover of `A` by `N(ε, A)` closed balls of rad
   frequently) at most `ε ^ (-d)`.
 * `TauCeti.upperBoxDim_le_of_eventually_le_mul`: a bound `N(ε, A) ≤ C ε ^ (-d)` for all small
   `ε > 0`, with a finite constant `C`, gives `upperBoxDim A ≤ d`.
-* `TauCeti.upperBoxDim_le_of_eventually_geometric_le_mul`: it is enough to have this bound along a
-  geometric sequence of radii `ε = c * r ^ m`.
-* `TauCeti.ae_upperBoxDim_le_of_lintegral_le_mul`: the first-moment method for random sets. If the
-  covering numbers of `A ω` at all but finitely many of the radii `ε = c * r ^ m` have mean at most
-  `C ε ^ (-d)`, then `upperBoxDim (A ω) ≤ d` almost surely.
+* `TauCeti.upperBoxDim_le_of_eventually_geometric_le_mul`: it is enough to have this bound at all
+  but finitely many radii `ε = c * r ^ m` of a geometric sequence, with `0 < c` and `0 < r < 1`.
+* `TauCeti.ae_upperBoxDim_le_of_lintegral_le_mul`: the first-moment method for random sets. Let
+  `N m` be a.e.-measurable functions of `ω` that almost surely dominate the covering numbers of
+  `A ω` at all but finitely many of these radii. If, for all but finitely many `m`, the mean of
+  `N m` is at most `C ε ^ (-d)` with `ε = c * r ^ m`, then `upperBoxDim (A ω) ≤ d` almost surely.
 * `TauCeti.lowerBoxDim_le_upperBoxDim`.
 * `Set.Finite.upperBoxDim_eq_zero` and `Set.Finite.lowerBoxDim_eq_zero`: finite sets have both
   dimensions zero, although for two points at positive distance the exponent `0` itself does not
@@ -175,9 +176,9 @@ theorem upperBoxDim_le_of_eventually_geometric_le_mul {c r : ℝ≥0} (hc : 0 < 
   rw [lt_div_iff₀' hc] at hm₁
   rw [div_le_iff₀' hc] at hm₂
   have hMm : M ≤ m + 1 := by
-    by_contra! hlt
-    exact (hε.trans (mul_lt_mul_of_pos_left
-      (pow_lt_pow_right_of_lt_one₀ hr₀ hr₁ (by lia : m + 1 < M + 1)) hc)).not_gt hm₁
+    have hlt := (pow_lt_pow_iff_right_of_lt_one₀ hr₀ hr₁).1
+      (lt_of_mul_lt_mul_left (hm₁.trans hε) hc.le)
+    lia
   have hinv : ((c * r ^ (m + 1) : ℝ≥0) : ℝ≥0∞)⁻¹ ≤ (r : ℝ≥0∞)⁻¹ * (ε : ℝ≥0∞)⁻¹ := by
     rw [← ENNReal.mul_inv (.inr ENNReal.coe_ne_top) (.inl ENNReal.coe_ne_top), ← ENNReal.coe_mul]
     refine ENNReal.inv_le_inv.2 (ENNReal.coe_le_coe.2 ?_)
@@ -380,10 +381,12 @@ private theorem ae_upperBoxDim_le_of_lintegral_le_mul_of_lt {Ω : Type*} {mΩ : 
   · rwa [mul_comm]
 
 /-- **First-moment bound for the box dimension of a random set.** Let `A ω` be a family of sets, and
-let `N m` be random variables that dominate the covering numbers of `A ω` at the radii
-`ε = c * r ^ m`, where `0 < c` and `0 < r < 1`. If the mean of `N m` is at most `C * ε ^ (-d)` for
-all but finitely many `m`, with a finite constant `C`, then almost surely the upper box-counting
-dimension of `A ω` is at most `d`. -/
+let `N m` be a.e.-measurable functions with values in `[0, ∞]` such that, for almost every `ω` and
+all but finitely many `m` (depending on `ω`), `N m ω` is at least the covering number of `A ω` at
+the radius `ε = c * r ^ m`, where `0 < c` and `0 < r < 1`. If the mean of `N m` is at most
+`C * ε ^ (-d)` for all but finitely many `m`, with a finite constant `C`, then almost surely the
+upper box-counting dimension of `A ω` is at most `d`. The covering numbers themselves need not be
+measurable in `ω`. -/
 theorem ae_upperBoxDim_le_of_lintegral_le_mul {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
     {A : Ω → Set X} {c r : ℝ≥0} (hc : 0 < c) (hr₀ : 0 < r) (hr₁ : r < 1) {N : ℕ → Ω → ℝ≥0∞}
     (hN : ∀ m, AEMeasurable (N m) μ)
