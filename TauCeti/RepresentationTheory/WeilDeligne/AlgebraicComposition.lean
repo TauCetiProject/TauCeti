@@ -48,6 +48,8 @@ only up to isomorphism.
 
 ## Main results
 
+* `TauCeti.GroupWeilDeligneParameter.ofLinear_eq_conj_of_iso`: isomorphic linear parameters, in any
+  bases, give conjugate parameters with values in `GLₙ`.
 * `TauCeti.GroupWeilDeligneParameter.ofLinear_algebraicComp_r`, `.ofLinear_algebraicComp_N`: the
   Weil action and the monodromy of the composite in terms of matrices.
 * `TauCeti.GroupWeilDeligneParameter.exp_smul_ofLinear_algebraicComp_N`:
@@ -135,6 +137,28 @@ theorem ofLinear_N (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin
     (ofLinear D b).N =
       (tangentLieEquivMatrix (R := E) (B := E) n).symm (LinearMap.toMatrix b b D.N) :=
   (rfl)
+
+/-- **Isomorphic linear parameters give conjugate parameters with values in `GLₙ`**, in any bases of
+the two spaces: the conjugating point is the matrix of the isomorphism. For the identity of one
+parameter and two bases, this is the effect of a change of basis. -/
+theorem ofLinear_eq_conj_of_iso {D : WeilDeligneParameter E W V deg q}
+    {D' : WeilDeligneParameter E W V' deg q} (f : WeilDeligneParameter.Iso D D')
+    (b : Module.Basis (Fin n) E V) (b' : Module.Basis (Fin n) E V') :
+    ofLinear D' b' = (ofLinear D b).conj
+      (generalLinearToPoint n (LinearEquiv.toMatrixGL b b' f.toLinearEquiv)) := by
+  refine GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) ?_
+  · rw [ofLinear_φ, conj_φ, ofLinear_φ, ← generalLinearToPoint_inv, ← generalLinearToPoint_mul,
+      ← generalLinearToPoint_mul]
+    refine congrArg _ (eq_mul_inv_of_mul_eq (Units.ext ?_))
+    rw [Units.val_mul, Units.val_mul, WeilDeligneParameter.coe_matrixHom,
+      WeilDeligneParameter.coe_matrixHom,
+      LinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq b b' (f.comp_r w)]
+  · apply (tangentLinearEquivMatrix (R := E) (B := E) n).injective
+    rw [tangentLinearEquivMatrix_apply, tangentLinearEquivMatrix_apply, conj_N,
+      tangentMatrix_adDerivation, counitPointsMulEquiv_pointsMulEquiv_symm,
+      ← pointsMulEquiv_symm_apply, MulEquiv.apply_symm_apply, ofLinear_N, ofLinear_N,
+      tangentMatrix_tangentLieEquivMatrix_symm, tangentMatrix_tangentLieEquivMatrix_symm,
+      LinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq b b' f.comp_N, Units.mul_inv_cancel_right]
 
 end OfLinear
 
