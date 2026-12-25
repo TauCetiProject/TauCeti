@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 import TauCeti.Analysis.InnerProductSpace.Isometry
 
@@ -32,6 +32,8 @@ the standard conventions require.
   sum of the inner products pulled back from the two factors.
 * `TauCeti.stdSymplecticForm_smul`: acting on both factors by the same isometry of `V` fixing
   the origin, such as a rotation of a complex inner product space, preserves `ω₀`.
+* `TauCeti.stdSymplecticForm_shear_snd`, `TauCeti.stdSymplecticForm_shear_fst`: the shears
+  `(x, y) ↦ (x, y + κ x)` and `(x, y) ↦ (x + κ y, y)` by a symmetric `κ` preserve `ω₀`.
 
 The conventions follow McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*,
 Section 2.1, where `(ℝ^{2n}, ω₀, J₀)` is the standard compatible model.
@@ -139,5 +141,19 @@ theorem stdSymplecticForm_smul {M : Type*} [SMulZeroClass M V] [IsIsometricSMul 
     real_inner_map_map_of_dist_map_eq (s := Set.univ) (g := (g • ·)) trivial (smul_zero g)
       (fun z _ w _ ↦ dist_smul g z w) trivial trivial
   simp only [stdSymplecticForm_apply, Prod.smul_fst, Prod.smul_snd, h]
+
+/-- **Shears of the second factor are symplectic.** For a symmetric operator `κ` of `V`, the shear
+`(x, y) ↦ (x, y + κ x)` preserves the standard symplectic form. -/
+theorem stdSymplecticForm_shear_snd {κ : V →ₗ[ℝ] V} (hκ : κ.IsSymmetric) (u w : V × V) :
+    stdSymplecticForm (u.1, u.2 + κ u.1) (w.1, w.2 + κ w.1) = stdSymplecticForm u w := by
+  simp only [stdSymplecticForm_apply, inner_add_left, inner_add_right, hκ u.1 w.1]
+  ring
+
+/-- **Shears of the first factor are symplectic.** For a symmetric operator `κ` of `V`, the shear
+`(x, y) ↦ (x + κ y, y)` preserves the standard symplectic form. -/
+theorem stdSymplecticForm_shear_fst {κ : V →ₗ[ℝ] V} (hκ : κ.IsSymmetric) (u w : V × V) :
+    stdSymplecticForm (u.1 + κ u.2, u.2) (w.1 + κ w.2, w.2) = stdSymplecticForm u w := by
+  simp only [stdSymplecticForm_apply, inner_add_left, inner_add_right, hκ u.2 w.2]
+  ring
 
 end TauCeti
