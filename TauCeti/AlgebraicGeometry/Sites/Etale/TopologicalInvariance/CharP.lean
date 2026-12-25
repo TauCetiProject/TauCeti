@@ -103,10 +103,7 @@ private theorem exists_etale_isPullback_of_isAffine {X Y V : Scheme.{u}} [IsAffi
     ∃ (U : Scheme.{u}) (u : U ⟶ Y) (g : V ⟶ U), Etale u ∧ IsPullback g v u f := by
   have hf : X.isoSpec.hom ≫ Spec.map f.appTop = f ≫ Y.isoSpec.hom :=
     Scheme.isoSpec_hom_naturality f
-  have : IsUniversalHomeomorphism (Spec.map f.appTop) := by
-    rw [← MorphismProperty.cancel_left_of_respectsIso @IsUniversalHomeomorphism X.isoSpec.hom, hf]
-    infer_instance
-  have := IsUniversalHomeomorphism.isPRadical p f.appTop hY
+  have := IsUniversalHomeomorphism.isPRadical_appTop p f hY
   obtain ⟨U, u, g, hu, h⟩ := exists_etale_isPullback_specMap p f.appTop.hom hY
     (v ≫ X.isoSpec.hom)
   refine ⟨U, u ≫ Y.isoSpec.inv, g, inferInstance, ?_⟩
