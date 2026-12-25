@@ -5,8 +5,8 @@ Authors: The Tau Ceti Authors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Basic
-import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
@@ -38,6 +38,11 @@ spectra, the continuity of `μ` and the identity `μ ∘ λ = id` are not treate
   nonarchimedean.
 * `TauCeti.RamifiedWittVector.le_gaussNorm_teichmullerSeminorm`: `b x ≤ supₙ cⁿ f(xₙ) ^ (1 / qⁿ)`
   for `f = teichmullerSeminorm b` and `b π ≤ c ≤ 1`.
+* `TauCeti.RamifiedWittVector.coe_teichmullerMulRingSeminorm`: for multiplicative `b`, the two
+  seminorms are the same function.
+* `TauCeti.RamifiedWittVector.isNonarchimedean_teichmullerMulRingSeminorm` and
+  `TauCeti.RamifiedWittVector.le_gaussNorm_teichmullerMulRingSeminorm`: for multiplicative `b`,
+  the last two results for `teichmullerMulRingSeminorm b`.
 
 ## References
 
@@ -157,10 +162,8 @@ theorem le_gaussNorm_teichmullerSeminorm {c : ℝ} (hc : b (algebraMap O (W A) �
       simpa [gaussTerm_def, hf] using (hfin x).gaussTerm_le 0
     -- The remaining coordinates have at most the Gauss norm of `x`.
     have htail : c * gaussNorm f c 1 z ≤ gaussNorm f c 1 x := by
-      rcases hc0.eq_or_lt with rfl | hcpos
-      · simpa using hnonneg x
       rw [← gaussNorm_algebraMap_self_mul (isPowMul_teichmullerSeminorm b hb hpow hb1 hbπ hπ hA)
-        hπ hcpos one_pos, ← hz]
+        hπ hc0 one_pos, ← hz]
       refine gaussNorm_le fun m ↦ ?_
       rcases m with _ | m
       · simpa [gaussTerm_def] using hnonneg x
@@ -204,5 +207,40 @@ theorem teichmullerMulRingSeminorm_apply (b : MulRingSeminorm (W A)) (hb : IsNon
     teichmullerMulRingSeminorm b hb hb1 hbπ hπ hA a = b (teichmuller a) :=
   -- the left side is `b.toRingSeminorm [a]` by definition
   by exact congrFun (MulRingSeminorm.coe_toRingSeminorm b) (teichmuller a)
+
+/-- For a multiplicative seminorm `b`, `teichmullerMulRingSeminorm b` is the same function as
+`teichmullerSeminorm b.toRingSeminorm`. -/
+theorem coe_teichmullerMulRingSeminorm (b : MulRingSeminorm (W A)) (hb : IsNonarchimedean b)
+    (hb1 : ∀ x, b x ≤ 1) (hbπ : b (algebraMap O (W A) π) < 1) (hπ : algebraMap O A π = 0)
+    (hA : Function.Surjective fun a : A ↦ a ^ q) :
+    ⇑(teichmullerMulRingSeminorm b hb hb1 hbπ hπ hA) =
+      teichmullerSeminorm b.toRingSeminorm (by rwa [MulRingSeminorm.coe_toRingSeminorm])
+        (by simpa only [MulRingSeminorm.coe_toRingSeminorm] using b.isPowMul)
+        (by rwa [MulRingSeminorm.coe_toRingSeminorm])
+        (by rwa [MulRingSeminorm.coe_toRingSeminorm]) hπ hA :=
+  funext fun a ↦ by
+    simp only [teichmullerMulRingSeminorm_apply, teichmullerSeminorm_apply,
+      MulRingSeminorm.coe_toRingSeminorm]
+
+/-- The multiplicative Teichmüller restriction `a ↦ b [a]` is nonarchimedean:
+`b [x + y] ≤ max (b [x]) (b [y])`. -/
+theorem isNonarchimedean_teichmullerMulRingSeminorm (b : MulRingSeminorm (W A))
+    (hb : IsNonarchimedean b) (hb1 : ∀ x, b x ≤ 1) (hbπ : b (algebraMap O (W A) π) < 1)
+    (hπ : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q) :
+    IsNonarchimedean (teichmullerMulRingSeminorm b hb hb1 hbπ hπ hA) := by
+  rw [coe_teichmullerMulRingSeminorm]
+  exact isNonarchimedean_teichmullerSeminorm _ _ _ _ _ _ _
+
+/-- A multiplicative seminorm `b` on the ramified Witt vectors is at most the Gauss norm built
+from its Teichmüller restriction: `b x ≤ supₙ cⁿ b [xₙ] ^ (1 / qⁿ)` whenever `b π ≤ c ≤ 1`. -/
+theorem le_gaussNorm_teichmullerMulRingSeminorm (b : MulRingSeminorm (W A))
+    (hb : IsNonarchimedean b) (hb1 : ∀ x, b x ≤ 1) (hbπ : b (algebraMap O (W A) π) < 1)
+    (hπ : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q) {c : ℝ}
+    (hc : b (algebraMap O (W A) π) ≤ c) (hc1 : c ≤ 1) (x : W A) :
+    b x ≤ gaussNorm (teichmullerMulRingSeminorm b hb hb1 hbπ hπ hA) c 1 x := by
+  rw [coe_teichmullerMulRingSeminorm]
+  exact (congrFun b.coe_toRingSeminorm x).symm.trans_le
+    (le_gaussNorm_teichmullerSeminorm _ _ _ _ _ _ _
+      (by rwa [MulRingSeminorm.coe_toRingSeminorm]) hc1 x)
 
 end TauCeti.RamifiedWittVector

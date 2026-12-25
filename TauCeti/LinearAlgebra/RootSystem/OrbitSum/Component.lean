@@ -54,13 +54,12 @@ theorem componentCycleProj_root (u : (P.componentPairing C).foldedIndices (σ.co
   · exact congrArg (σ.componentCycleProj C) (Subtype.ext (by simp))
   · exact Subtype.ext (by simp)
 
-/-- A folded root belongs to the cycle of `C` precisely when its projection to `C` is nonzero. -/
-theorem mem_range_componentCycleIndex_iff [NeZero (2 : K)] {v : P.foldedIndices σ} :
+/-- If no orbit sum is zero, a folded root belongs to the cycle of `C` precisely when its projection
+to `C` is nonzero. -/
+theorem mem_range_componentCycleIndex_iff (h0 : 0 ∉ P.foldedIndices σ) {v : P.foldedIndices σ} :
     v ∈ Set.range (σ.componentCycleIndex C) ↔ σ.componentCycleProj C (F.pairing.root v) ≠ 0 := by
-  have hv := F.pairing.ne_zero v
-  rw [Ne, ← Submodule.coe_eq_zero, coe_root] at hv
   rw [Ne, ← Submodule.coe_eq_zero, Equiv.coe_componentCycleProj_apply, coe_root]
-  exact σ.mem_range_componentCycleIndex_iff hv
+  exact σ.mem_range_componentCycleIndex_iff fun hv ↦ h0 (hv ▸ v.prop)
 
 /-- The coroot of a root transported around the cycle acts on the whole fixed space by
 projection followed by the corresponding coroot in the return-map fold. -/
@@ -79,7 +78,8 @@ theorem coroot'_componentCycleIndex [CharZero K]
     refine ⟨σ.componentCycleIndex C (G.pairing.reflectionPerm u w), ?_⟩
     rw [F.componentCycleProj_root G, ← F.componentCycleMap_root G, root_reflectionPerm]
     simp only [reflection_apply, map_sub, map_smul, F.componentCycleMap_root G]
-  · have hz := not_ne_iff.mp (mt F.mem_range_componentCycleIndex_iff.mpr hv)
+  · have hz := not_ne_iff.mp
+      (mt (F.mem_range_componentCycleIndex_iff F.zero_notMem_foldedIndices).mpr hv)
     simp [hz]
 
 /-- The root-row, coroot-column integral pairing is preserved on the cycle summand. -/
