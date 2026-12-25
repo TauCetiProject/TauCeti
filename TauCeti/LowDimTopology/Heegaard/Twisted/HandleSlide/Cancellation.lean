@@ -165,7 +165,7 @@ theorem WeaklyAdmissible.isTwistedCancellation_handleSlide (hW : H.WeaklyAdmissi
     rw [handleSlideDomainTransport_generator,
       compl_handleSlideSourceGenerators_union_handleSlideTargetGenerators]
   bijective_pivot := hW.bijective_blockEliminationPivot_twisted_handleSlide h χ
-  coefficient_eq_zero := .inr fun x _ hg => by
+  coefficient_eq_zero_or_coefficient_eq_zero := .inr fun x _ hg => by
     rw [handleSlideDomainTransport_generator]
     exact twistedHatCoefficient_handleSlideGenerator_eq_zero h hR _ x
       (notMem_range_handleSlideGenerator_of_mem_handleSlideTargetGenerators hg)
@@ -233,18 +233,6 @@ theorem WeaklyAdmissible.bijective_blockEliminationPivot_twisted_oppositeHandleS
     (hatDomains_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv h (Sum.elim χ 1))
     (handleSlideSwapEquiv h) (hW'.exists_hatDomains_handleSlideSwapEquiv_eq_singleton χ) (hs _)
 
-omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
-/-- The old generators of the new diagram are the images of the old generators of the handle slide
-of the diagram with `α₂` reversed. -/
-private theorem range_oppositeHandleSlideGenerator :
-    Set.range (H.oppositeHandleSlideGenerator h) =
-      H.oppositeHandleSlideGeneratorEquiv h '' Set.range (handleSlideGenerator h) := by
-  rw [← Set.range_comp,
-    ← (H.reverseAlphaGeneratorEquiv {H.alpha c}).symm.surjective.range_comp
-      (H.oppositeHandleSlideGenerator h)]
-  exact congrArg _
-    (funext fun x => (H.oppositeHandleSlideGeneratorEquiv_handleSlideGenerator h x).symm)
-
 /-- When `R` contains a basepoint, the twisted coefficients from old generators to new ones vanish
 after a handle slide over an oppositely oriented curve. -/
 theorem twistedHatCoefficient_oppositeHandleSlideGenerator_eq_zero
@@ -284,17 +272,6 @@ theorem twistedHatDifferential_oppositeHandleSlide_twistedChainMap
     (by simpa only [oppositeHandleSlideDomainTransport_generator] using
       fun x _ hg => twistedHatCoefficient_oppositeHandleSlideGenerator_eq_zero h hR _ x hg) ξ
 
-omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
-/-- A generator of the target family of a handle slide over an oppositely oriented curve is not an
-old one. -/
-private theorem notMem_range_oppositeHandleSlideGenerator {g : (H.oppositeHandleSlide h).Generator}
-    (hg : g ∈ H.oppositeHandleSlideGeneratorEquiv h '' handleSlideTargetGenerators h) :
-    g ∉ Set.range (H.oppositeHandleSlideGenerator h) := by
-  obtain ⟨g, hg, rfl⟩ := hg
-  rw [range_oppositeHandleSlideGenerator,
-    (H.oppositeHandleSlideGeneratorEquiv h).injective.mem_set_image]
-  exact notMem_range_handleSlideGenerator_of_mem_handleSlideTargetGenerators hg
-
 /-- **Cancelling the new generators of a handle slide over an oppositely oriented curve, through a
 basepoint region, leaves the twisted hat complex of the original diagram.** -/
 theorem WeaklyAdmissible.isTwistedCancellation_oppositeHandleSlide (hW : H.WeaklyAdmissible)
@@ -314,10 +291,10 @@ theorem WeaklyAdmissible.isTwistedCancellation_oppositeHandleSlide (hW : H.Weakl
       compl_handleSlideSourceGenerators_union_handleSlideTargetGenerators,
       range_oppositeHandleSlideGenerator]
   bijective_pivot := hW.bijective_blockEliminationPivot_twisted_oppositeHandleSlide h χ
-  coefficient_eq_zero := .inr fun x _ hg => by
+  coefficient_eq_zero_or_coefficient_eq_zero := .inr fun x _ hg => by
     rw [oppositeHandleSlideDomainTransport_generator]
     exact twistedHatCoefficient_oppositeHandleSlideGenerator_eq_zero h hR _ x
-      (notMem_range_oppositeHandleSlideGenerator h hg)
+      (notMem_range_oppositeHandleSlideGenerator_of_mem_image_handleSlideTargetGenerators hg)
   coefficient_generator x y := by
     rw [oppositeHandleSlideDomainTransport_generator]
     exact twistedHatCoefficient_oppositeHandleSlide_of_mem_range_basepoint h hr hR x y
@@ -354,7 +331,7 @@ theorem WeaklyAdmissible.oppositeHandleSlideTwistedHomologyEquiv_mk
     hR).twistedHomologyEquiv_mk_eq_mk_of_eq_twistedChainMap hd' (fun x _ hg => ?_) rfl
   rw [oppositeHandleSlideDomainTransport_generator]
   exact twistedHatCoefficient_oppositeHandleSlideGenerator_eq_zero h hR _ x
-    (notMem_range_oppositeHandleSlideGenerator h hg)
+    (notMem_range_oppositeHandleSlideGenerator_of_mem_image_handleSlideTargetGenerators hg)
 
 end Opposite
 

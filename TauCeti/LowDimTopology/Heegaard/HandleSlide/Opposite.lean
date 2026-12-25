@@ -477,6 +477,17 @@ theorem oppositeHandleSlideGeneratorEquiv_handleSlideGenerator
       H.oppositeHandleSlideGenerator h ((H.reverseAlphaGeneratorEquiv {H.alpha c}).symm x) := by
   rw [oppositeHandleSlideGenerator, Equiv.apply_symm_apply]
 
+/-- The old generators of the new diagram are the images of the old generators of the handle slide
+of the diagram with `α₂` reversed. -/
+theorem range_oppositeHandleSlideGenerator :
+    Set.range (H.oppositeHandleSlideGenerator h) =
+      H.oppositeHandleSlideGeneratorEquiv h '' Set.range (handleSlideGenerator h) := by
+  rw [← Set.range_comp,
+    ← (H.reverseAlphaGeneratorEquiv {H.alpha c}).symm.surjective.range_comp
+      (H.oppositeHandleSlideGenerator h)]
+  exact congrArg _
+    (funext fun x => (H.oppositeHandleSlideGeneratorEquiv_handleSlideGenerator h x).symm)
+
 @[simp]
 theorem oppositeHandleSlideGenerator_fst (x : H.Generator) :
     (H.oppositeHandleSlideGenerator h x).1 = x.1 := by

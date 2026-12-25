@@ -137,8 +137,6 @@ theorem bijective_blockEliminationPivot_twistedHatDifferential_image [Fintype Po
     (hs : ∀ k k' : K, k ≠ k' → (H.hatDomains χ k (J k')).Nonempty → s k k') :
     Bijective ((H₂.twistedHatDifferential r₂ χ₂).blockEliminationPivot (φ '' K) (φ '' L)) := by
   let e := φ.image K
-  have : IsStrictOrder _ (e.symm ⁻¹'o s) :=
-    (RelIso.preimage e.symm s).toRelEmbedding.isStrictOrder
   have hdom (k k' : K) : H₂.hatDomains χ₂ (e k) (((e.symm.trans J).trans (φ.image L)) (e k')) =
       H.hatDomains χ k (J k') := by
     rw [Equiv.trans_apply, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.image_apply_coe,
@@ -182,7 +180,7 @@ structure IsTwistedCancellation (r : H.ReferenceDomains) (χ : Region → ℤ)
     Bijective ((H'.twistedHatDifferential r' χ').blockEliminationPivot K L)
   /-- The twisted coefficients from `K` to old generators vanish, or those from old generators to
   `L` do. -/
-  coefficient_eq_zero :
+  coefficient_eq_zero_or_coefficient_eq_zero :
     (∀ g ∈ K, ∀ y, H'.twistedHatCoefficient r' χ' g (T.generator y) = 0) ∨
       ∀ x, ∀ g ∈ L, H'.twistedHatCoefficient r' χ' (T.generator x) g = 0
   /-- The twisted coefficients between old generators are the images of the old ones. -/
@@ -252,7 +250,7 @@ private theorem blockElimination_apply_eq
     (g : ((K ∪ L)ᶜ : Set H'.Generator)) :
     LinearMap.blockElimination h.bijective_pivot w g =
       H'.twistedHatDifferential r' χ' (w.mapDomain (↑)) g := by
-  rcases h.coefficient_eq_zero with hK | hL
+  rcases h.coefficient_eq_zero_or_coefficient_eq_zero with hK | hL
   · exact LinearMap.blockElimination_apply_of_forall_eq_zero _
       (h.coefficient_eq_zero_of_mem_left hK) w g
   · exact LinearMap.blockElimination_apply_of_forall_right_eq_zero _

@@ -143,7 +143,7 @@ theorem WeaklyAdmissible.isTwistedCancellation_fingerMove (hW : H.WeaklyAdmissib
   compl_union_eq_range := by
     rw [fingerMoveDomainTransport_generator, compl_union_fingerMoveTipGenerators]
   bijective_pivot := hW.bijective_blockEliminationPivot_twisted_fingerMove hP χ e
-  coefficient_eq_zero := .inl fun _ hg y => by
+  coefficient_eq_zero_or_coefficient_eq_zero := .inl fun _ hg y => by
     rw [fingerMoveDomainTransport_generator]
     exact twistedHatCoefficient_fingerMoveGenerator_eq_zero hP χ e hR hg y
   coefficient_generator x y := by
@@ -248,7 +248,7 @@ theorem WeaklyAdmissible.isTwistedCancellation_leftFingerMove (hW : H.WeaklyAdmi
       ← H.reverseBetaGeneratorEquiv.symm.surjective.range_comp (H.leftFingerMoveGenerator hP)]
     exact congrArg _ (funext (H.leftFingerMoveGeneratorEquiv_fingerMoveGenerator hP))
   bijective_pivot := hW.bijective_blockEliminationPivot_twisted_leftFingerMove hP χ e
-  coefficient_eq_zero := .inl fun _ hg y => by
+  coefficient_eq_zero_or_coefficient_eq_zero := .inl fun _ hg y => by
     rw [leftFingerMoveDomainTransport_generator]
     exact twistedHatCoefficient_leftFingerMoveGenerator_eq_zero hP χ e hR hg y
   coefficient_generator x y := by

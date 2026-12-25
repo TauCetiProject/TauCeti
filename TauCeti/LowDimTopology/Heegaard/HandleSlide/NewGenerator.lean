@@ -427,6 +427,18 @@ theorem notMem_range_handleSlideGenerator_of_mem_handleSlideTargetGenerators
   rw [← compl_handleSlideSourceGenerators_union_handleSlideTargetGenerators, Set.notMem_compl_iff]
   exact Or.inr hg
 
+/-- A generator of the target family of a handle slide over an oppositely oriented curve is not an
+old one. -/
+theorem notMem_range_oppositeHandleSlideGenerator_of_mem_image_handleSlideTargetGenerators
+    {h : (H.reverseAlpha {H.alpha c}).IsHandleSlideArc a c}
+    {g : (H.oppositeHandleSlide h).Generator}
+    (hg : g ∈ H.oppositeHandleSlideGeneratorEquiv h '' handleSlideTargetGenerators h) :
+    g ∉ Set.range (H.oppositeHandleSlideGenerator h) := by
+  obtain ⟨g, hg, rfl⟩ := hg
+  rw [range_oppositeHandleSlideGenerator,
+    (H.oppositeHandleSlideGeneratorEquiv h).injective.mem_set_image]
+  exact notMem_range_handleSlideGenerator_of_mem_handleSlideTargetGenerators hg
+
 variable (h) in
 /-- The old generators, as the generators of the diagram after the handle slide using no copy. -/
 noncomputable def handleSlideGeneratorComplEquiv :
