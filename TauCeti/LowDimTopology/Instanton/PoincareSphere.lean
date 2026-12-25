@@ -45,8 +45,8 @@ are about the algebraic model with Frøyshov's values.
 * `TauCeti.Instanton.reducedBoundaries_twoGeneratorReducibleMaps_four`: `B(I)` is everything in
   degree `4`, so `Î₄ = 0`
   (`TauCeti.Instanton.subsingleton_reducedHomology_twoGeneratorReducibleMaps_four`).
-* `TauCeti.Instanton.subsingleton_reducedHomology_twoGeneratorReducibleMaps`: `Î` vanishes
-  outside degrees `0` and `4`.
+* `TauCeti.Instanton.subsingleton_reducedHomology_twoGeneratorReducibleMaps_of_ne`: `Î`
+  vanishes outside degrees `0` and `4`.
 * `TauCeti.Instanton.twoGeneratorReducedHomologyZeroEquiv`: `Î₀ ≅ R ⧸ R a`.
 * `TauCeti.Instanton.twoGeneratorReducedHomologyZeroEquivZMod`: over `ℤ`, `Î₀ ≅ ZMod |a|`; for
   `a = ±8` this is `ZMod 8` (`TauCeti.Instanton.poincareSphereReducedHomologyZeroEquiv`). Both
@@ -54,10 +54,11 @@ are about the algebraic model with Frøyshov's values.
   (`TauCeti.Instanton.twoGeneratorReducedHomologyZeroEquivZMod_mk`,
   `TauCeti.Instanton.poincareSphereReducedHomologyZeroEquiv_mk`).
 * `TauCeti.Instanton.subsingleton_reducedHomology_twoGeneratorReducibleMaps_of_isUnit`: when
-  `a` is a unit, `Î = 0` in every degree. This applies to `a = ±8` once `2` is invertible
-  (`TauCeti.Instanton.subsingleton_reducedHomology_twoGeneratorReducibleMaps_of_isUnit_two`),
-  also for the normalization `v = ν / 2`
-  (`TauCeti.Instanton.subsingleton_reducedHomology_half_twoGeneratorReducibleMaps`).
+  `a` is a unit, `Î = 0` in every degree. For `a = ±8` this gives
+  `subsingleton_reducedHomology_twoGeneratorReducibleMaps_of_eq_eight_or_eq_neg_eight_of_isUnit_two`
+  once `2` is invertible, and
+  `subsingleton_reducedHomology_half_twoGeneratorReducibleMaps_of_eq_eight_or_eq_neg_eight`
+  for the normalization `v = ν / 2`.
 
 ## References
 
@@ -216,8 +217,8 @@ theorem subsingleton_reducedHomology_twoGeneratorReducibleMaps_four :
     rw [reducedBoundaries_twoGeneratorReducibleMaps_four, Submodule.comap_top]
 
 /-- **`Î` vanishes outside degrees `0` and `4`**, where the model complex is zero. -/
-theorem subsingleton_reducedHomology_twoGeneratorReducibleMaps {i : ZMod 8} (h0 : i ≠ 0)
-    (h4 : i ≠ 4) :
+theorem subsingleton_reducedHomology_twoGeneratorReducibleMaps_of_ne {i : ZMod 8}
+    (h0 : i ≠ 0) (h4 : i ≠ 4) :
     Subsingleton ((twoGeneratorReducibleMaps a b).reducedHomology i) := by
   have : Subsingleton (twoGeneratorSubmodule R i) :=
     Submodule.subsingleton_iff_eq_bot.2 (twoGeneratorSubmodule_eq_bot R h0 h4)
@@ -344,11 +345,12 @@ theorem subsingleton_reducedHomology_twoGeneratorReducibleMaps_of_isUnit (ha : I
     have : Subsingleton (R ⧸ Ideal.span {a}) := Submodule.Quotient.subsingleton_iff.2 <|
       (Ideal.eq_top_iff_one _).2 (Ideal.mem_span_singleton'.2 ⟨_, ha.unit.inv_mul⟩)
     exact (twoGeneratorReducedHomologyZeroEquiv a b).toEquiv.subsingleton
-  · exact subsingleton_reducedHomology_twoGeneratorReducibleMaps a b h0 h4
+  · exact subsingleton_reducedHomology_twoGeneratorReducibleMaps_of_ne a b h0 h4
 
 /-- **The two-generator model with Frøyshov's value `a = ±8`, after inverting `2`**: for `a = ±8`
 and `2` a unit, `Î = 0` in every degree. -/
-theorem subsingleton_reducedHomology_twoGeneratorReducibleMaps_of_isUnit_two
+theorem
+    subsingleton_reducedHomology_twoGeneratorReducibleMaps_of_eq_eight_or_eq_neg_eight_of_isUnit_two
     (ha : a = 8 ∨ a = -8) (h2 : IsUnit (2 : R)) (i : ZMod 8) :
     Subsingleton ((twoGeneratorReducibleMaps a b).reducedHomology i) := by
   have h8 : IsUnit (8 : R) := by simpa [show (2 : R) ^ 3 = 8 by norm_num] using h2.pow 3
@@ -362,11 +364,12 @@ end Ring
 /-- **The two-generator model with Frøyshov's value `a = ±8`, with Scaduto's normalization**: for
 `a = ±8` over a commutative ring in which `2` is invertible, the subquotient defined by the
 iterates of `v = ν / 2`, which is `±4` from degree `4` to degree `0`, vanishes in every degree. -/
-theorem subsingleton_reducedHomology_half_twoGeneratorReducibleMaps {R : Type*} [CommRing R]
-    [Invertible (2 : R)] (a b : R) (ha : a = 8 ∨ a = -8) (i : ZMod 8) :
+theorem subsingleton_reducedHomology_half_twoGeneratorReducibleMaps_of_eq_eight_or_eq_neg_eight
+    {R : Type*} [CommRing R] [Invertible (2 : R)] (a b : R) (ha : a = 8 ∨ a = -8) (i : ZMod 8) :
     Subsingleton ((twoGeneratorReducibleMaps a b).half.reducedHomology i) :=
-  have := subsingleton_reducedHomology_twoGeneratorReducibleMaps_of_isUnit_two a b ha
-    (isUnit_of_invertible 2) i
+  have :=
+    subsingleton_reducedHomology_twoGeneratorReducibleMaps_of_eq_eight_or_eq_neg_eight_of_isUnit_two
+      a b ha (isUnit_of_invertible 2) i
   ((twoGeneratorReducibleMaps a b).reducedHomologyHalfEquiv i).symm.toEquiv.subsingleton
 
 /-! ### Integral coefficients -/
