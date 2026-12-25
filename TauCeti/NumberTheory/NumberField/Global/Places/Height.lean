@@ -33,6 +33,11 @@ statement holds for `x = 0` as well, where all the terms vanish.
 The multiplicative height of a tuple `x` is likewise the product over all places of its largest
 normalized absolute value, `mulHeight x = ∏ᶠ v, max_i ‖x_i‖_v`.
 
+In the degree normalization `|x|_v = ‖x‖_v ^ (1 / [K : ℚ])`, the logarithms `log |x|_v` are the
+`ℓ_v(x)` divided by `[K : ℚ]`, so they also sum to zero. For an algebraic integer they are at most
+`0` at every finite place, so their sum over any finite set of finite places is at least minus
+their sum over the infinite places.
+
 ## Main results
 
 * `TauCeti.GlobalNumberFields.mulHeight_eq_finprod_iSup_normalizedAbsValue`:
@@ -55,6 +60,12 @@ normalized absolute value, `mulHeight x = ∏ᶠ v, max_i ‖x_i‖_v`.
 * `TauCeti.GlobalNumberFields.finsum_comp_log_normalizedAbsValue_eq_sum`: for `f` with `f 0 = 0`
   and `x` a unit outside a finite set `S` of finite places, `∑ᶠ v, f (log ‖x‖_v)` is a finite sum
   over `S` and the infinite places.
+* `TauCeti.GlobalNumberFields.finsum_log_normAbs`: the product formula for the degree-normalized
+  absolute values, `∑ᶠ v, log |x|_v = 0`, where `log |x|_v = log ‖x‖_v / [K : ℚ]`
+  (`TauCeti.GlobalNumberFields.log_normAbs`).
+* `TauCeti.GlobalNumberFields.neg_sum_log_normAbs_inr_le_sum_log_normAbs_inl`: for an algebraic
+  integer `x` and a finite set `S` of finite places,
+  `-∑_{w | ∞} log |x|_w ≤ ∑_{v ∈ S} log |x|_v`.
 * `TauCeti.GlobalNumberFields.sum_log_adicAbv_add_sum_mult_mul_log_eq_zero` and
   `TauCeti.GlobalNumberFields.two_mul_logHeight₁_eq_sum_abs_log_adicAbv_add_sum_mult_mul_abs_log`:
   the same identities as finite sums over the infinite places and a finite set `S` of finite
@@ -229,6 +240,49 @@ theorem two_mul_logHeight₁_eq_sum_abs_log_adicAbv_add_sum_mult_mul_abs_log
   simp [abs_mul]
 
 end Finset
+
+/-! ### Degree-normalized logarithms -/
+
+/-- The logarithm of the degree-normalized absolute value `|x|_v` is the logarithm of the
+normalized absolute value `‖x‖_v` divided by `[K : ℚ]`. -/
+theorem log_normAbs (v : Place K) (x : K) :
+    log (normAbs v x) = log (normalizedAbsValue v x) / Module.finrank ℚ K := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · rw [normAbs_apply, log_rpow (normalizedAbsValue_pos v hx), one_div_mul_eq_div]
+
+/-- At an infinite place `w`, the logarithm of the degree-normalized absolute value is the
+logarithm of `w x` with the weight `mult w / [K : ℚ]`. -/
+theorem log_normAbs_inr (w : InfinitePlace K) (x : K) :
+    log (normAbs (.inr w) x) = w.mult / Module.finrank ℚ K * log (w x) := by
+  rw [log_normAbs, normalizedAbsValue_inr, log_pow, mul_div_right_comm]
+
+/-- **The product formula** in degree-normalized logarithmic form: the logarithms `log |x|_v` of
+the degree-normalized absolute values of an element of a number field sum to zero over all
+places. -/
+@[simp]
+theorem finsum_log_normAbs (x : K) : ∑ᶠ v : Place K, log (normAbs v x) = 0 := by
+  simp_rw [log_normAbs, div_eq_mul_inv]
+  rw [← finsum_mul, finsum_log_normalizedAbsValue, zero_mul]
+
+/-- For an algebraic integer `x` and a finite set `S` of finite places, the logarithms
+`log |x|_v` of its degree-normalized absolute values at the places of `S` sum to at least minus
+their sum over the infinite places. Indeed these logarithms sum to zero over all places, and are
+at most zero at every finite place. For `S = ∅` this says that the sum over the infinite places is
+nonnegative. -/
+theorem neg_sum_log_normAbs_inr_le_sum_log_normAbs_inl (x : 𝓞 K)
+    (S : Finset (HeightOneSpectrum (𝓞 K))) :
+    -∑ w : InfinitePlace K, log (normAbs (.inr w) (algebraMap (𝓞 K) K x)) ≤
+      ∑ v ∈ S, log (normAbs (.inl v) (algebraMap (𝓞 K) K x)) := by
+  rcases eq_or_ne (algebraMap (𝓞 K) K x) 0 with hx | hx
+  · simp only [hx, map_zero, log_zero, Finset.sum_const_zero, neg_zero, le_refl]
+  have hS := log_le_log (by simpa [Algebra.norm_eq_zero_iff] using hx)
+    (inv_abs_norm_le_prod_normalizedAbsValue_inl x S)
+  rw [Rat.cast_inv, log_inv, ← prod_normalizedAbsValue_inr,
+    log_prod fun w _ ↦ (normalizedAbsValue_pos _ hx).ne',
+    log_prod fun v _ ↦ (normalizedAbsValue_pos _ hx).ne'] at hS
+  simp_rw [log_normAbs, ← Finset.sum_div, ← neg_div]
+  gcongr
 
 end TauCeti.GlobalNumberFields
 
