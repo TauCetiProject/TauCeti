@@ -167,7 +167,7 @@ theorem eval_waldschmidtGroupTranslate (u : Fin (n + 1) → R) (a : R)
       aeval (fun i ↦ i.elim (a * x none) fun j ↦ x (some j) + u j) := by
     ext i : 1
     cases i <;> simp
-  exact AlgHom.congr_fun h F
+  simpa only [AlgHom.comp_apply, aeval_eq_eval] using AlgHom.congr_fun h F
 
 /-- On the coefficient of `Yᵏ`, translation by `(u, a)` is the additive Taylor shift by `u`
 multiplied by the scalar `aᵏ`. In particular it does not mix torus exponents. -/
@@ -262,7 +262,7 @@ theorem eval_waldschmidtTranslate (α : Fin (n + 1) → Rˣ)
   congr 2
   funext i
   cases i with
-  | none => rw [Finset.prod_zpow_add, Units.val_mul]; rfl
+  | none => simp only [Option.elim_none, Finset.prod_zpow_add, Units.val_mul]
   | some j => simp [waldschmidtPoint_add, add_comm]
 
 /-- On the coefficient of `Yᵏ`, group translation is the additive Taylor shift
