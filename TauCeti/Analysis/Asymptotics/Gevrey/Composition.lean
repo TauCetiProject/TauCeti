@@ -130,7 +130,8 @@ private theorem norm_coeff_pow_mul_pow_mul_choose_mul_le (hs : 0 ≤ s) (h0 : co
     single_le_sum (f := fun j ↦ ‖ε ^ j‖) (fun _ _ ↦ norm_nonneg _) (mem_range.2 hN)
   calc ‖coeff n (h ^ m) * (ε ^ (k - m) * (k.choose m : S))‖ * (k ! : ℝ) ^ s
       ≤ ‖coeff n (h ^ m)‖ * (2 ^ k * E) * ((2 ^ s) ^ k * (m ! : ℝ) ^ s * (N ! : ℝ) ^ s) := by
-        have hfac := Real.factorial_rpow_le hs hN.le
+        have hfac :=
+          Real.factorial_rpow_le_two_rpow_pow_mul_factorial_rpow_mul_factorial_rpow hs hN.le
         gcongr
         refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
         rw [mul_comm, ← nsmul_eq_mul]
@@ -180,6 +181,7 @@ private theorem exists_norm_coeff_pow_mul_le (hs : 0 ≤ s) {g : S⟦X⟧}
     ∃ (D P Q : ℝ) (N : ℕ), 0 ≤ D ∧ 1 ≤ P ∧ 0 ≤ Q ∧
       (∀ k n, ‖coeff n (g ^ k)‖ * (k ! : ℝ) ^ s ≤ D * P ^ k * Q ^ n * (n ! : ℝ) ^ s) ∧
       ∀ k n, n + N ≤ k → coeff n (g ^ k) = 0 := by
+  -- PowerSeries S is MvPowerSeries Unit S, so HasSubst uses the same constantCoeff.
   obtain ⟨N, hN⟩ : IsNilpotent (constantCoeff g) := hg0
   -- Split off the nilpotent constant coefficient.
   obtain ⟨h, hgh⟩ : ∃ h, g = h + C (constantCoeff g) := ⟨_, (sub_add_cancel g _).symm⟩
@@ -203,7 +205,8 @@ private theorem exists_norm_coeff_pow_mul_le (hs : 0 ≤ s) {g : S⟦X⟧}
     nlinarith [Real.one_le_rpow one_le_two hs]
   · conv_lhs => rw [hgh]
     exact norm_coeff_add_C_pow_mul_le hs h0 (by simp) hh' hN k n
-  · exact MvPowerSeries.coeff_eq_zero_of_constantCoeff_nilpotent hN
+  · -- The univariate coeff n unfolds to the multivariate coefficient at single () n.
+    exact MvPowerSeries.coeff_eq_zero_of_constantCoeff_nilpotent hN
       (by rw [Finsupp.degree_single, add_comm]; exact hk)
 
 end Power

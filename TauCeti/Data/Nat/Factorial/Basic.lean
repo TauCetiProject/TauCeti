@@ -139,6 +139,29 @@ theorem factorial_add_le_two_pow_mul_factorial_mul_factorial (k n : ℕ) :
   rw [← add_choose_mul_factorial_mul_factorial k n]
   exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (choose_le_two_pow _ _))
 
+/-- For `k ≤ i < n`, we have `(k + 1)! * i ! * (n - i)! ≤ k ! * n !`. -/
+theorem succ_factorial_mul_factorial_mul_factorial_le {k i n : ℕ} (hki : k ≤ i) (hin : i < n) :
+    (k + 1)! * i ! * (n - i)! ≤ k ! * n ! := by
+  have hc : k + 1 ≤ n.choose i :=
+    (Nat.succ_le_succ hki).trans ((Nat.choose_succ_self_right i).symm.trans_le
+      (Nat.choose_le_choose i hin))
+  calc (k + 1)! * i ! * (n - i)! = k ! * ((k + 1) * i ! * (n - i)!) := by
+        rw [Nat.factorial_succ]; ring
+    _ ≤ k ! * (n.choose i * i ! * (n - i)!) := by gcongr
+    _ = k ! * n ! := by rw [Nat.choose_mul_factorial_mul_factorial hin.le]
+
+/-- For `k - m ≤ N`, we have `k ! ≤ 2 ^ k * m ! * N !`. -/
+theorem factorial_le_two_pow_mul_factorial_mul_factorial {m k N : ℕ} (hN : k - m ≤ N) :
+    k ! ≤ 2 ^ k * m ! * N ! := by
+  rcases le_total m k with hmk | hkm
+  · have hsplit := Nat.factorial_add_le_two_pow_mul_factorial_mul_factorial m (k - m)
+    rw [Nat.add_sub_of_le hmk] at hsplit
+    exact hsplit.trans (Nat.mul_le_mul_left _ (Nat.factorial_le hN))
+  · calc k ! ≤ 1 * m ! * 1 := by simpa using Nat.factorial_le hkm
+      _ ≤ 2 ^ k * m ! * N ! := by
+        gcongr
+        exacts [Nat.one_le_two_pow, N.factorial_pos]
+
 /-- A rising factorial of even length is at most the power of its middle:
 `n (n + 1) ⋯ (n + 2k - 1) ≤ (n + k) ^ (2k)`, an instance of the inequality of arithmetic and
 geometric means. -/
