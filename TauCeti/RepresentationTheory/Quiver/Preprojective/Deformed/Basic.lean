@@ -420,8 +420,7 @@ noncomputable def deformedPreprojectiveAlgebraEquivRescale (l : Q → k)
       map_sum, smul_sub, Finset.smul_sum]
     congr 1
     refine Finset.sum_congr rfl fun v _ => ?_
-    rw [map_smul, doubledVertexIdempotent_def, rescale_vertexIdempotent, Pi.smul_apply, smul_eq_mul,
-      mul_smul]
+    rw [map_smul, rescale_doubledVertexIdempotent, Pi.smul_apply, smul_eq_mul, mul_smul]
 
 /-- The rescaling isomorphism applies the arrow rescaling to a quotient representative. -/
 @[simp]
@@ -468,6 +467,19 @@ theorem deformedPreprojectiveAlgebraEquivRescaleArrows_deformedPreprojectiveMk (
   simp_rw [deformedPreprojectiveAlgebraEquivRescaleArrows,
     deformedPreprojectiveAlgebraEquivRescale_deformedPreprojectiveMk, val_doubledLabelling]
 
+/-- The inverse of rescaling the arrows of `Q` applies the gauge rescaling by `c⁻¹` to a quotient
+representative. -/
+@[simp]
+theorem deformedPreprojectiveAlgebraEquivRescaleArrows_symm_deformedPreprojectiveMk (l : Q → k)
+    (c : kˣ) (x : pathAlgebra k (Symmetrify Q)) :
+    (deformedPreprojectiveAlgebraEquivRescaleArrows k l c).symm (deformedPreprojectiveMk k Q l x) =
+      deformedPreprojectiveMk k Q ((c : k) • l)
+        (rescale (doubledLabelling k fun _ _ _ => ((c⁻¹ : kˣ) : k)) x) := by
+  rw [AlgEquiv.symm_apply_eq,
+    deformedPreprojectiveAlgebraEquivRescaleArrows_deformedPreprojectiveMk,
+    rescale_rescale_of_mul_eq_one _ _ fun _ _ b => by
+      rw [← doubledLabelling_mul, Units.mul_inv, doubledLabelling_one]]
+
 /-- **Rescaling every doubled arrow**: multiplying every arrow of the doubled quiver by a unit `c`
 induces `Π^(c²λ)(Q) ≃ Π^λ(Q)`. -/
 noncomputable def deformedPreprojectiveAlgebraEquivRescaleSq (l : Q → k) (c : kˣ) :
@@ -488,6 +500,17 @@ theorem deformedPreprojectiveAlgebraEquivRescaleSq_deformedPreprojectiveMk (l : 
   rw [deformedPreprojectiveAlgebraEquivRescaleSq, AlgEquiv.trans_apply,
     deformedPreprojectiveAlgebraEquivOfAlgEquiv_deformedPreprojectiveMk, AlgEquiv.coe_refl, id_eq,
     deformedPreprojectiveAlgebraEquivRescale_deformedPreprojectiveMk]
+
+/-- The inverse of rescaling every doubled arrow applies the rescaling by `c⁻¹` to a quotient
+representative. -/
+@[simp]
+theorem deformedPreprojectiveAlgebraEquivRescaleSq_symm_deformedPreprojectiveMk (l : Q → k)
+    (c : kˣ) (x : pathAlgebra k (Symmetrify Q)) :
+    (deformedPreprojectiveAlgebraEquivRescaleSq k l c).symm (deformedPreprojectiveMk k Q l x) =
+      deformedPreprojectiveMk k Q ((c : k) ^ 2 • l)
+        (rescale (fun _ _ _ => ((c⁻¹ : kˣ) : k)) x) := by
+  rw [AlgEquiv.symm_apply_eq, deformedPreprojectiveAlgebraEquivRescaleSq_deformedPreprojectiveMk,
+    rescale_rescale_of_mul_eq_one _ _ fun _ _ _ => Units.mul_inv c]
 
 end Rescale
 

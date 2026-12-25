@@ -181,6 +181,12 @@ section RescaleBacktracks
 
 variable [CommSemiring k] [Finite Q]
 
+/-- Rescaling the doubled arrows fixes every doubled vertex idempotent. -/
+@[simp]
+theorem rescale_doubledVertexIdempotent (u : ∀ ⦃x y : Symmetrify Q⦄, (x ⟶ y) → k) (v : Q) :
+    rescale u (doubledVertexIdempotent k v) = doubledVertexIdempotent k v := by
+  rw [doubledVertexIdempotent_def, rescale_vertexIdempotent]
+
 /-- Rescaling the doubled arrows by `u` multiplies the head backtrack `a a*` of `a` by the product
 of the labels of `a` and `a*`. -/
 theorem rescale_headBacktrackElem (u : ∀ ⦃x y : Symmetrify Q⦄, (x ⟶ y) → k) {i j : Q}

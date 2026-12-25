@@ -115,7 +115,7 @@ noncomputable def reorientDeformedPreprojectiveAlgebraEquiv (l : Reorient Q σ �
       gaugedPreprojectiveRelator_one]
     congr 1
     refine Finset.sum_congr rfl fun v _ => ?_
-    rw [map_smul, doubledVertexIdempotent_def, rescale_vertexIdempotent]
+    rw [map_smul, rescale_doubledVertexIdempotent]
 
 /-- **The orientation-independence isomorphism, computed on a quotient representative**: it
 identifies the two doubled path algebras and then rescales, by `-1`, exactly the arrows `σ` turns
@@ -155,8 +155,7 @@ theorem reorientDeformedPreprojectiveAlgebraEquiv_deformedPreprojectiveMk_double
       deformedPreprojectiveMk k Q (fun v => l (reorientVertex σ v))
         (doubledVertexIdempotent k v) := by
   rw [reorientDeformedPreprojectiveAlgebraEquiv_deformedPreprojectiveMk,
-    reorientDoubledEquiv_doubledVertexIdempotent, doubledVertexIdempotent_def,
-    rescale_vertexIdempotent]
+    reorientDoubledEquiv_doubledVertexIdempotent, rescale_doubledVertexIdempotent]
 
 /-! The four equations below compute the isomorphism on the generators of the reoriented algebra,
 which are the arrows of `Symmetrify (Reorient Q σ)`. As in the undeformed case

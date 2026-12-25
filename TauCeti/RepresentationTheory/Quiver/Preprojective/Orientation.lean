@@ -471,8 +471,7 @@ theorem reorientPreprojectiveAlgebraEquiv_preprojectiveMk_doubledVertexIdempoten
         (doubledVertexIdempotent k (reorientVertex σ v)))
       = preprojectiveMk k Q (doubledVertexIdempotent k v) := by
   rw [reorientPreprojectiveAlgebraEquiv_preprojectiveMk,
-    reorientDoubledEquiv_doubledVertexIdempotent, doubledVertexIdempotent_def,
-    rescale_vertexIdempotent]
+    reorientDoubledEquiv_doubledVertexIdempotent, rescale_doubledVertexIdempotent]
 
 /-! The four equations below compute the isomorphism on the generators of the reoriented algebra,
 which are the arrows of `Symmetrify (Reorient Q σ)`. They are deliberately not `simp` lemmas,
