@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 public import Mathlib.Analysis.Convex.Cone.Extension
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
+import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
+import Mathlib.Basic.Real.Pointwise
 
 /-!
 # Hahn–Banach for sublinear functions and a sandwich theorem for positive relations
@@ -23,6 +26,11 @@ linear functionals bounded above by `N₁` and by `N₂`. This is `exists_extens
 on `E × E`, for the sublinear function `(u, w) ↦ N₁ u + N₂ w` and the functional `(u, u) ↦ g u`
 on the diagonal. In terms of support functions, it says that the set of linear minorants of
 `N₁ + N₂` is the sum of the sets of linear minorants of `N₁` and of `N₂`.
+
+For a subspace `A` of an ordered real vector space `E` such that every vector lies below a vector
+of `A`, a positive linear functional `ℓ` on `A` extends to a positive linear functional on `E` whose
+value at a given vector `v` is `inf {ℓ a | a ∈ A, v ≤ a}`. This is the first result for the
+sublinear function `u ↦ inf {ℓ a | a ∈ A, u ≤ a}`.
 
 For a linear map `A : E →ₗ[ℝ] F` and a sublinear function `N : F → ℝ`, a linear functional
 bounded above by `N ∘ A` is `h ∘ A` for a linear functional `h` on `F` bounded above by `N`. This
@@ -44,6 +52,8 @@ equality `∑ aᵢ xᵢ = ∑ bⱼ yⱼ` with nonnegative coefficients respects 
   when `N` is bounded above near `0`.
 * `TauCeti.exists_linearMap_le_sublinear_add_eq`: a linear functional `g ≤ N₁ + N₂` splits as
   `g₁ + g₂` with `g₁ ≤ N₁` and `g₂ ≤ N₂`.
+* `TauCeti.exists_positiveLinearMap_extension_apply_eq_sInf`: a positive linear extension whose
+  value at `v` is the infimum of the values above `v`.
 * `TauCeti.exists_linearMap_le_sublinear_comp_eq`: a linear functional `g ≤ N ∘ A` factors as
   `h ∘ A` with `h ≤ N`.
 * `TauCeti.exists_linearMap_sandwich_iff`: a linear functional between prescribed lower values on
@@ -155,6 +165,45 @@ theorem exists_linearMap_le_sublinear_add_eq (N₁ N₂ : E → ℝ)
   · simpa [N₁_0] using hL_le (0, w)
   · ext u
     simpa [← map_add] using hL_eq ⟨(u, u), (hD _).2 rfl⟩
+
+/-- **Positive Hahn–Banach extension with a prescribed value at one vector.** Let `A` be a subspace
+of an ordered real vector space `E` such that every vector of `E` lies below a vector of `A`. A
+positive linear functional `ℓ` on `A` has a positive linear extension to `E` whose value at a given
+vector `v` is the infimum of `ℓ a` over the `a ∈ A` above `v`. -/
+theorem exists_positiveLinearMap_extension_apply_eq_sInf [PartialOrder E] [IsOrderedAddMonoid E]
+    [PosSMulMono ℝ E] {A : Submodule ℝ E} (hA : ∀ u : E, ∃ a : A, u ≤ a) (ℓ : A →ₚ[ℝ] ℝ) (v : E) :
+    ∃ L : E →ₚ[ℝ] ℝ, (∀ a : A, L a = ℓ a) ∧ L v = sInf (ℓ '' {a : A | v ≤ a}) := by
+  have hne (u : E) : (ℓ '' {a : A | u ≤ a}).Nonempty := Set.Nonempty.image ℓ (hA u)
+  have hbdd (u : E) : BddBelow (ℓ '' {a : A | u ≤ a}) := by
+    obtain ⟨b, hb⟩ := hA (-u)
+    refine ⟨ℓ (-b), ?_⟩
+    rintro _ ⟨a, ha, rfl⟩
+    exact OrderHomClass.mono ℓ (Subtype.coe_le_coe.1 ((neg_le.1 hb).trans ha))
+  have hom (c : ℝ) (hc : 0 < c) (u : E) :
+      sInf (ℓ '' {a : A | c • u ≤ a}) = c * sInf (ℓ '' {a : A | u ≤ a}) := by
+    rw [← smul_eq_mul, ← Real.sInf_smul_of_nonneg hc.le]
+    congr 1
+    ext r
+    simp only [Set.mem_smul_set, Set.mem_image, Set.mem_ofPred_eq, exists_exists_and_eq_and]
+    constructor
+    · rintro ⟨a, ha, rfl⟩
+      exact ⟨c⁻¹ • a, (le_inv_smul_iff_of_pos hc).2 ha, by simp [hc.ne']⟩
+    · rintro ⟨a, ha, rfl⟩
+      exact ⟨c • a, smul_le_smul_of_nonneg_left ha hc.le, map_smul ℓ c a⟩
+  have add (u w : E) : sInf (ℓ '' {a : A | u + w ≤ a}) ≤
+      sInf (ℓ '' {a : A | u ≤ a}) + sInf (ℓ '' {a : A | w ≤ a}) := by
+    rw [← csInf_add (hne u) (hbdd u) (hne w) (hbdd w)]
+    refine csInf_le_csInf (hbdd (u + w)) ((hne u).add (hne w)) ?_
+    rintro _ ⟨_, ⟨a, ha, rfl⟩, _, ⟨b, hb, rfl⟩, rfl⟩
+    exact ⟨a + b, add_le_add ha hb, map_add ℓ a b⟩
+  obtain ⟨g, hg_le, hg_eq⟩ := exists_linearMap_le_sublinear_apply_eq
+    (fun u : E ↦ sInf (ℓ '' {a : A | u ≤ a})) hom add v
+  have hle (a : A) : g a ≤ ℓ a := (hg_le a).trans (csInf_le (hbdd a) ⟨a, le_rfl, rfl⟩)
+  refine ⟨.mk₀ g fun u hu ↦ ?_, fun a ↦ (hle a).antisymm ?_, hg_eq⟩
+  · have h : g (-u) ≤ 0 :=
+      (hg_le (-u)).trans (csInf_le (hbdd _) ⟨0, by simpa using hu, map_zero ℓ⟩)
+    simpa using h
+  · simpa using hle (-a)
 
 /-- **Factoring through a linear map below a sublinear function.** For a linear map
 `A : E →ₗ[ℝ] F` and a positively homogeneous subadditive `N : F → ℝ`, every linear functional on
