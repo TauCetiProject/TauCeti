@@ -27,9 +27,11 @@ theorem of the cube for all line bundles, rigidified or not: on `G ×ₛ G ×ₛ
 indexed by `I` and `e ∘ π` is the constant map through the unit section.
 
 Every consequence of a trivial cube class proved for an arbitrary monoid or group object of
-`Over S` therefore holds unconditionally for such `G`. These are the theorem of the square and the
-multiplicativity of the pairing (`TauCeti.AlgebraicGeometry.LineBundleClass.pairingHom`) and, for a
-group object such as an abelian scheme, the formula
+`Over S` therefore holds for such `G` without assuming `cubeClass c = 1`. Among them are the
+theorem of the square
+(`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_mul_mul_mul_pullback_of_cubeClass_eq_one`),
+the multiplicativity of the pairing (`TauCeti.AlgebraicGeometry.LineBundleClass.pairingHom`) and,
+for a group object such as an abelian scheme, the formula
 `[n]^*c = c ^ (n(n+1)/2) · ([−1]^*c) ^ (n(n−1)/2)` for a class trivial along the unit section
 (`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_zpow_id_left_of_cubeClass_eq_one`) and the
 torsion bounds for the restriction of such a class to the scheme-theoretic `n`-torsion
