@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Orthogonality
-import TauCeti.Algebra.Module.ProjectiveCover.SupportDetection
+import TauCeti.Algebra.Module.ProjectiveCover.HomDetection
 import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Hom
 
 /-!
