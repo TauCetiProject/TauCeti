@@ -50,9 +50,8 @@ the structure sheaf vanishes as well.
   cohomology `H¹(ℙ¹, 𝒪)` vanishes.
 * `TauCeti.RiemannSurface.isZero_cechCohomology_one_holomorphicStructureSheafModules_sphere`: the
   degree one Čech cohomology of the structure sheaf of `ℙ¹` vanishes.
-* `TauCeti.holomorphicStructureSheaf.instUniqueGlobalSectionsAlgHomOnePoint` and
-  `TauCeti.holomorphicStructureSheaf.not_injective_evalTopAlgHom_onePoint`: the character space
-  of global sections is a singleton, so point evaluations at distinct points coincide.
+* `TauCeti.holomorphicStructureSheaf.not_injective_evalTopAlgHom_onePoint`: point evaluation into
+  the characters of the global sections is not injective, since there is only one character.
 
 ## References
 
@@ -249,18 +248,10 @@ end TauCeti.RiemannSurface
 
 namespace TauCeti.holomorphicStructureSheaf
 
-open scoped ContDiff
-
-/-- The character space `𝒪_{ℙ¹}(⊤) →ₐ[ℂ] ℂ` of the Riemann sphere `OnePoint ℂ` is a singleton. -/
-instance instUniqueGlobalSectionsAlgHomOnePoint :
-    Unique ((holomorphicStructureSheaf 𝓘(ℂ) (OnePoint ℂ)).obj.obj (op ⊤) →ₐ[ℂ] ℂ) :=
-  let : IsManifold 𝓘(ℂ) 1 (OnePoint ℂ) := IsManifold.of_le (n := ω) le_top
-  inferInstance
-
-/-- Point evaluation on the Riemann sphere is not injective. -/
+/-- Point evaluation on the Riemann sphere is not injective: by `instUniqueGlobalSectionsAlgHom`,
+the character space `𝒪_{ℙ¹}(⊤) →ₐ[ℂ] ℂ` is a singleton. -/
 theorem not_injective_evalTopAlgHom_onePoint :
     ¬ Function.Injective (evalTopAlgHom 𝓘(ℂ) (OnePoint ℂ)) :=
-  let : IsManifold 𝓘(ℂ) 1 (OnePoint ℂ) := IsManifold.of_le (n := ω) le_top
   not_injective_evalTopAlgHom 𝓘(ℂ) (OnePoint ℂ)
 
 end TauCeti.holomorphicStructureSheaf

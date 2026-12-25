@@ -1097,11 +1097,8 @@ theorem finrank_globalSections :
 /-- On a nonempty compact connected boundaryless complex manifold, the only character of
 `𝒪_X(⊤)` is point evaluation, at any point. -/
 instance instUniqueGlobalSectionsAlgHom :
-    Unique ((holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) where
-  default := evalTopAlgHom I X (Classical.arbitrary X)
-  uniq φ := AlgHom.ext fun f ↦ by
-    obtain ⟨c, rfl⟩ := (globalSectionsEquiv I X).surjective f
-    simp
+    Unique ((holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) :=
+  uniqueAlgHomOfCompactSpace I X ℂ
 
 end Nonempty
 
