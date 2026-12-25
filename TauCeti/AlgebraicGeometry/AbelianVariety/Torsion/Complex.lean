@@ -10,11 +10,8 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
-import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
-import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Rank
 import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Count
-import TauCeti.GroupTheory.FiniteAbelian.InvariantFactors
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme
 
 /-!
@@ -29,23 +26,24 @@ killed by a nonzero integer `n` are `(1/n)Λ / Λ ≅ (ℤ/n)^{2g}`
 (`TauCeti.SchemePointTopology.IsUniformization.natCard_torsionBy`). Hence `A(ℂ)[n]` has `|n|^{2g}`
 elements.
 
-In characteristic zero multiplication by a nonzero `n` is étale, so the number of its geometric
-kernel points is its degree (`AbelianVariety.natCard_torsionBy_geometricPoints`). Since the degree
-does not change under extension of the ground field, this gives the multiplication formula
+In characteristic zero multiplication by a nonzero `n` is étale, so the number of its kernel points
+over the separably closed field `ℂ` is its degree
+(`AbelianVariety.natCard_torsionBy_geometricPoints`). This gives the multiplication formula
 `deg [n] = |n|^{2g}` over `K`, with `0⁰ = 1` in dimension zero. Its consequences are the
-classical structure of the torsion: `A(K^sep)[n] ≅ (ℤ/n)^{2g}` and `A(ℂ)[n] ≅ (ℤ/n)^{2g}` for
-`n ≠ 0`, and the Tate module `T_ℓ A` has rank `2g` at every prime `ℓ`.
+classical structure of the torsion: `A(Ω)[n] ≅ (ℤ/n)^{2g}` for `n ≠ 0` and every separably closed
+extension `Ω` of `K`, such as `K^sep` or `ℂ`, and the Tate module `T_ℓ A` has rank `2g` at every
+prime `ℓ`.
 
-Over fields that do not embed in `ℂ`, in particular in positive characteristic, the same formula
-needs the Riemann–Roch theorem for abelian varieties instead of the transcendental uniformisation.
+The formula holds over every field; the proof here is transcendental and covers only fields
+embedding in `ℂ`. In dimension one with an ample class, see
+`AbelianVariety.deg_mulBy_of_dim_eq_one_of_isAmple`, valid in every characteristic.
 
 ## Main results
 
 * `AbelianVariety.natCard_torsionBy_points_complex`: `#A(ℂ)[n] = |n|^{2g}`.
 * `AbelianVariety.deg_mulBy_of_dim_eq`: `deg [n] = |n|^{2g}`.
-* `AbelianVariety.nonempty_torsionBy_geometricPoints_addEquiv_pi_zmod`,
-  `AbelianVariety.nonempty_torsionBy_points_complex_addEquiv_pi_zmod`: `A(K^sep)[n]` and `A(ℂ)[n]`
-  are isomorphic to `(ℤ/n)^{2g}` for `n ≠ 0`.
+* `AbelianVariety.nonempty_torsionBy_geometricPoints_addEquiv_pi_zmod`: `A(Ω)[n]` is isomorphic to
+  `(ℤ/n)^{2g}` for `n ≠ 0` and every separably closed extension `Ω` of `K`.
 * `AbelianVariety.finrank_tateModule`: the Tate module `T_ℓ A` has rank `2g`.
 
 ## References
@@ -89,7 +87,10 @@ theorem natCard_torsionBy_points_complex (hg : A.dim = g) (n : ℤ) :
   have h := he.natCard_torsionBy n
   rw [finrank_fin_fun] at h
   rw [← h]
-  -- The complex points of `A` are those of its base change, which are the points of `B`.
+  -- The complex points of `A` are those of its base change, which are the points of `B`. The
+  -- composite typechecks because the exposed adapter `AbelianScheme.ofAbelianVariety` keeps
+  -- `toOver` and `grpObj` of `A.baseChange ℂ` definitionally, so the morphisms to
+  -- `(A.baseChange ℂ).toOver` with their group law are those to `B.toOver`.
   let φ : A.Points ℂ ≃+ Additive (SchemePointTopology.Points (R := ℂ) B.toOver.hom) :=
     (Points.baseChangeEquiv A ℂ ℂ).symm.trans
       (SchemePointTopology.overHomMulEquiv ℂ B.toOver).toAdditive
@@ -101,41 +102,24 @@ theorem deg_mulBy_of_dim_eq (hg : A.dim = g) (n : ℤ) :
     deg (mulBy A n) = n.natAbs ^ (2 * g) := by
   have : CharZero K := (algebraMap K ℂ).charZero
   rcases eq_or_ne n 0 with rfl | hn
-  · rcases eq_or_ne g 0 with rfl | hg₀
-    · exact deg_eq_one_of_dim_eq_zero _ hg
-    · have h : ¬ IsIsogeny (mulBy A 0) := fun h ↦ hg₀ <| by
-        exact_mod_cast hg.symm.trans ((isIsogeny_mulBy_zero_iff A).1 h)
-      rw [(deg_eq_zero_iff _).2 h, Int.natAbs_zero, zero_pow (by omega)]
-  -- The degree is that of `[n]` on `A_ℂ`, which counts the `n`-torsion of `A_ℂ` over the
-  -- separable closure of `ℂ`, that is, over `ℂ` itself.
-  let e : SeparableClosure ℂ ≃ₐ[ℂ] ℂ := IsSepClosure.equiv ℂ (SeparableClosure ℂ) ℂ
-  rw [← deg_baseChange _ ℂ, baseChange_mulBy,
-    ← natCard_torsionBy_geometricPoints _ (by exact_mod_cast hn),
-    ← A.natCard_torsionBy_points_complex hg n]
-  exact Nat.card_congr
-    ((((Points.mapEquiv _ e).trans (Points.baseChangeEquiv A ℂ ℂ)).torsionByCongr n).toEquiv)
+  · rw [mulBy_zero, deg_one, hg, Int.natAbs_zero]
+    rcases eq_or_ne g 0 with rfl | hg₀
+    · simp
+    · simp [hg₀]
+  -- The degree counts the `n`-torsion over the separably closed field `ℂ`.
+  rw [← A.natCard_torsionBy_geometricPoints ℂ (by exact_mod_cast hn),
+    A.natCard_torsionBy_points_complex hg n]
 
 /-- **The geometric torsion of an abelian variety over a subfield of `ℂ`.** If `A` has dimension
-`g`, then for every nonzero natural number `n` the group `A(K^sep)[n]` is isomorphic to
-`(ℤ/n)^{2g}`. -/
-theorem nonempty_torsionBy_geometricPoints_addEquiv_pi_zmod (hg : A.dim = g) {n : ℕ}
-    (hn : n ≠ 0) :
-    Nonempty (AddSubgroup.torsionBy (A.Points (SeparableClosure K)) (n : ℤ) ≃+
-      (Fin (2 * g) → ZMod n)) := by
+`g`, then for every separably closed extension `Ω` of `K`, such as `K^sep` or `ℂ`, and every
+nonzero natural number `n`, the group `A(Ω)[n]` is isomorphic to `(ℤ/n)^{2g}`. -/
+theorem nonempty_torsionBy_geometricPoints_addEquiv_pi_zmod (Ω : Type) [Field Ω] [Algebra K Ω]
+    [IsSepClosed Ω] (hg : A.dim = g) {n : ℕ} (hn : n ≠ 0) :
+    Nonempty (AddSubgroup.torsionBy (A.Points Ω) (n : ℤ) ≃+ (Fin (2 * g) → ZMod n)) := by
   have : CharZero K := (algebraMap K ℂ).charZero
-  rw [A.nonempty_torsionBy_addEquiv_iff_deg_mulBy (by exact_mod_cast hn)]
+  rw [A.nonempty_torsionBy_addEquiv_iff_deg_mulBy Ω (by exact_mod_cast hn)]
   intro d _
   rw [A.deg_mulBy_of_dim_eq hg, Int.natAbs_natCast]
-
-/-- **The complex torsion of an abelian variety over a subfield of `ℂ`.** If `A` has dimension
-`g`, then for every nonzero natural number `n` the group `A(ℂ)[n]` is isomorphic to
-`(ℤ/n)^{2g}`. -/
-theorem nonempty_torsionBy_points_complex_addEquiv_pi_zmod (hg : A.dim = g) {n : ℕ}
-    (hn : n ≠ 0) :
-    Nonempty (AddSubgroup.torsionBy (A.Points ℂ) (n : ℤ) ≃+ (Fin (2 * g) → ZMod n)) := by
-  rw [TauCeti.AddCommGroup.nonempty_torsionBy_addEquiv_pi_zmod_iff hn]
-  intro d _
-  rw [A.natCard_torsionBy_points_complex hg, Int.natAbs_natCast]
 
 /-- **The rank of the Tate module.** At every prime `ℓ`, the `ℓ`-adic Tate module of an abelian
 variety of dimension `g` over a subfield of `ℂ` has rank `2g` over `ℤ_ℓ`. -/
