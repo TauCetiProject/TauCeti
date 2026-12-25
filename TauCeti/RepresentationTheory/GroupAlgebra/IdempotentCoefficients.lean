@@ -9,12 +9,12 @@ public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.RepresentationTheory.Character
 public import TauCeti.Algebra.MonoidAlgebra.Center
 
-import Mathlib.Algebra.CharP.Invertible
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.WittVector.Complete
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
+import TauCeti.Algebra.CharZero.NatCast
 import TauCeti.Algebra.MonoidAlgebra.Projective.Trace
 import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basis
 import TauCeti.RepresentationTheory.CharacterTable.Values
@@ -192,12 +192,7 @@ theorem coeff_eq_zero_of_dvd_orderOf {R : Type*} [CommRing R] [IsDomain R]
       (hb.map (centerMapRingHom G (algebraMap R K))) hg
     rwa [coe_centerMapRingHom, coeff_mapRingHom, map_eq_zero_iff _ hinj] at h
   · -- otherwise `R` has characteristic zero: localize at a maximal ideal containing `p`
-    have : CharZero R := by
-      obtain ⟨q, hq⟩ := CharP.exists R
-      rcases CharP.char_is_prime_or_zero R q with hq' | rfl
-      · refine absurd ((CharP.isUnit_natCast_iff (R := R) hq').2 fun hqp ↦ h0 ?_) hp
-        rw [← (Nat.prime_dvd_prime_iff_eq hq' Fact.out).1 hqp, CharP.cast_eq_zero]
-      · exact CharP.charP_to_charZero R
+    have : CharZero R := TauCeti.charZero_of_natCast_ne_zero_of_not_isUnit h0 hp
     obtain ⟨M, hM, hpM⟩ := exists_max_ideal_of_mem_nonunits hp
     let S := Localization.AtPrime M
     have hinj : Function.Injective (algebraMap R S) :=

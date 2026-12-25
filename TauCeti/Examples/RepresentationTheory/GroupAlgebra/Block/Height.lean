@@ -8,6 +8,7 @@ module
 public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.DefectZero.Ordinary
 public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.DefectZero.Splitting
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Height
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.NumberTheory.LocalField.Padic
 
 /-!
@@ -91,14 +92,7 @@ theorem even_finrank_of_asAlgebraHom_smul_two_sub_r_sub_r_sq_eq_one (hu : 3 * u 
   have hg : (2 * f + 1) * (2 * f + 1) = (-3 : ℚ_[2]) • (1 : End ℚ_[2] V) := by
     rw [neg_smul, ofNat_smul_eq_nsmul ℚ_[2] 3]
     linear_combination (norm := noncomm_ring) (-4 : ℤ) • h3
-  have hdet := congrArg LinearMap.det hg
-  rw [map_mul, LinearMap.det_smul, map_one, mul_one] at hdet
-  by_contra hodd
-  obtain ⟨m, hm⟩ := Nat.not_even_iff_odd.1 hodd
-  refine Padic.not_isSquare_neg_three_padicTwo ⟨LinearMap.det (2 * f + 1) / (-3) ^ m, ?_⟩
-  rw [div_mul_div_comm, hdet, hm]
-  field_simp
-  ring
+  exact End.even_finrank_of_mul_self_eq_smul_one Padic.not_isSquare_neg_three_padicTwo hg
 
 /-- **Check: the splitting hypothesis in Brauer's theorem on heights is needed.** The block
 `(2 - r - r²)/3` of `ℤ₂[C₃]` (`isBlockIdempotent_smul_two_sub_r_sub_r_sq`, here `u = 1/3`) has no
