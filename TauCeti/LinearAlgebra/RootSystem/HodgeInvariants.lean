@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Chamber
+public import TauCeti.LinearAlgebra.RootSystem.DualAction.BaseChange
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.Smooth
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 public import TauCeti.RepresentationTheory.Coinvariants.Restriction
@@ -66,6 +67,8 @@ datum, that is, the action for the quasi-split inner form.
 * `RootPairing.Base.hodgeDiamond_mem_invariants`,
   `RootPairing.Base.hodgeDiamond_mem_dominantChamber`: the rational invariant is fixed by `Γ` and
   dominant.
+* `RootPairing.Base.baseChangeHom_autFlip_smul_hodgeDiamond_eq_self`: the same invariance for the
+  automorphisms of the extended dual root pairing.
 * `RootPairing.Base.baseChange_mkQ_hodgeDiamond`: `δ (x^◇)` is the average of `x^♯`, and
   `RootPairing.Base.isOfFinAddOrder_hodgeSharp_iff`: `x^♯` is torsion exactly when `δ (x^◇) = 0`.
 * `RootPairing.compMap_hodgeSharp_comp`,
@@ -253,6 +256,17 @@ theorem hodgeDiamond_mem_invariants (x : N) :
     b.hodgeDiamond μ x ∈ ((P.dualGaloisRepresentation μ).baseChange ℚ).invariants := by
   rw [hodgeDiamond]
   exact smoothAverage_apply_mem_invariants _ _ _
+
+/-- The rational Hodge invariant is fixed by the automorphism of `ℚ ⊗ N` attached to an element of
+`Γ`. This is `RootPairing.Base.hodgeDiamond_mem_invariants` for the action of the automorphism group
+of the extended dual root pairing. -/
+@[simp]
+theorem baseChangeHom_autFlip_smul_hodgeDiamond_eq_self [Module.Free ℤ M] [Module.Finite ℤ M]
+    (γ : Γ) (x : N) :
+    Equiv.baseChangeHom P.flip ℚ (Equiv.autFlip P (μ γ)) • b.hodgeDiamond μ x =
+      b.hodgeDiamond μ x := by
+  rw [← dualGaloisAction_apply, baseChangeHom_dualGaloisAction_smul]
+  exact (mem_invariants _ _).mp (b.hodgeDiamond_mem_invariants μ x) γ
 
 /-- If the dominant representative is fixed by `Γ`, it is the rational Hodge invariant. -/
 theorem hodgeDiamond_of_dominantRepresentative_mem_invariants {x : N}
