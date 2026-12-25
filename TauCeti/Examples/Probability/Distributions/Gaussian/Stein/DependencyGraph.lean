@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.Stein.DependencyGraph
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import Mathlib.Probability.Independence.Integration
+import TauCeti.Analysis.Real.Sqrt.DecimalBounds
 import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
@@ -209,16 +210,12 @@ theorem not_isDependencyGraph_signPair (hlaw : ∀ k, HasLaw (ξ k) rademacherMe
     simp only [mem_pairNeighbourhood]
     rintro x rfl y rfl
     exact Ne.symm hac
-  have hind : IndepFun (fun ω ↦ signPair ξ (a, false) ω * signPair ξ (a, true) ω)
-      (fun ω ↦ signPair ξ (c, false) ω * signPair ξ (c, true) ω) P :=
-    (hN.indepFun _ _ hAB).comp
-      (φ := fun z : pairNeighbourhood (a, false) → ℝ ↦ z ⟨_, hfa⟩ * z ⟨_, hta⟩)
-      (ψ := fun z : pairNeighbourhood (c, false) → ℝ ↦ z ⟨_, hfc⟩ * z ⟨_, htc⟩)
-      (by fun_prop) (by fun_prop)
-  have hmeas (d : κ) : AEStronglyMeasurable
-      (fun ω ↦ signPair ξ (d, false) ω * signPair ξ (d, true) ω) P :=
-    ((aemeasurable_signPair hm _).mul (aemeasurable_signPair hm _)).aestronglyMeasurable
-  have h := hind.integral_fun_mul_eq_mul_integral (hmeas a) (hmeas c)
+  have hX (A : Finset (κ × Bool)) : AEMeasurable (fun ω (j : A) ↦ signPair ξ j ω) P :=
+    .of_eval fun j ↦ aemeasurable_signPair hm _
+  have h := (hN.indepFun _ _ hAB).integral_fun_comp_mul_comp (hX _) (hX _)
+    (f := fun z : pairNeighbourhood (a, false) → ℝ ↦ z ⟨_, hfa⟩ * z ⟨_, hta⟩)
+    (g := fun z : pairNeighbourhood (c, false) → ℝ ↦ z ⟨_, hfc⟩ * z ⟨_, htc⟩)
+    (by fun_prop) (by fun_prop)
   simp only [signPair_false, signPair_true] at h
   have hsq (k : Option κ) := (hlaw k).ae_sq_eq_one_of_rademacherMeasure
   -- each pair has product `ζ` of mean `0`, while the four members multiply to `1`
@@ -248,13 +245,8 @@ theorem integral_signPair (hξ : iIndepFun ξ P)
     (hlaw : ∀ k, HasLaw (ξ k) rademacherMeasure P) (i : κ × Bool) : ∫ ω, signPair ξ i ω ∂P = 0 := by
   obtain ⟨a, _ | _⟩ := i
   · simpa using (hlaw (some a)).integral_rademacherMeasure
-  · have hind : IndepFun (ξ none) (ξ (some a)) P :=
-      (hξ.indepFun_none_some fun k ↦ (hlaw k).aemeasurable).comp measurable_id
-        (measurable_pi_apply a)
-    simp only [signPair_true]
-    rw [hind.integral_fun_mul_eq_mul_integral (hlaw none).aemeasurable.aestronglyMeasurable
-      (hlaw (some a)).aemeasurable.aestronglyMeasurable, (hlaw none).integral_rademacherMeasure,
-      zero_mul]
+  · classical
+    simpa using (HasKWiseIndepSigns.of_iIndepFun hξ hlaw 2).integral_mul le_rfl none (some a)
 
 /-- Each member of a pair has a finite fourth moment. -/
 theorem memLp_signPair (hlaw : ∀ k, HasLaw (ξ k) rademacherMeasure P) (i : κ × Bool) :
@@ -301,9 +293,8 @@ theorem variance_sum_signPair [Fintype κ] (hξ : iIndepFun ξ P)
     exact Finset.sum_eq_zero fun i _ ↦ integral_signPair hξ hlaw i
   rw [variance_of_integral_eq_zero hSm hmean, sq_sqrt (by positivity)]
   simp_rw [sum_signPair, mul_pow]
-  have h2 : IndepFun (fun ω ↦ (1 + ξ none ω) ^ 2) (fun ω ↦ (∑ a, ξ (some a) ω) ^ 2) P :=
-    hZT.comp (φ := fun x ↦ (1 + x) ^ 2) (ψ := fun x ↦ x ^ 2) (by fun_prop) (by fun_prop)
-  rw [h2.integral_fun_mul_eq_mul_integral (by fun_prop) (by fun_prop), hT2,
+  rw [hZT.integral_fun_comp_mul_comp (f := fun x ↦ (1 + x) ^ 2) (g := fun x ↦ x ^ 2) (hm none)
+      (by fun_prop) (by fun_prop) (by fun_prop), hT2,
     (hlaw none).integral_comp_rademacherMeasure fun x ↦ (1 + x) ^ 2]
   norm_num
 
@@ -320,9 +311,8 @@ private theorem integral_abs_sum_signPair_le [Fintype κ] (hξ : iIndepFun ξ P)
   have hTvar : variance (fun ω ↦ ∑ a, ξ (some a) ω) P = Fintype.card κ := by
     rw [variance_of_integral_eq_zero (by fun_prop) hT, hT2]
   simp_rw [sum_signPair, abs_mul]
-  have h1 : IndepFun (fun ω ↦ |1 + ξ none ω|) (fun ω ↦ |∑ a, ξ (some a) ω|) P :=
-    hZT.comp (φ := fun x ↦ |1 + x|) (ψ := fun x ↦ |x|) (by fun_prop) (by fun_prop)
-  rw [h1.integral_fun_mul_eq_mul_integral (by fun_prop) (by fun_prop),
+  rw [hZT.integral_fun_comp_mul_comp (f := fun x ↦ |1 + x|) (g := fun x ↦ |x|) (hm none)
+      (by fun_prop) (by fun_prop) (by fun_prop),
     (hlaw none).integral_comp_rademacherMeasure fun x ↦ |1 + x|]
   have := integral_abs_sub_integral_le_sqrt_variance hTL
   simp only [hT, sub_zero, hTvar] at this
@@ -408,14 +398,13 @@ theorem not_wassersteinEDist_le_signPair (hξ : iIndepFun ξ P)
     rw [rpow_three_div_two_eq_mul_sqrt, ← hs_def, ← hs2, sqrt_div zero_le_two]
     field_simp
     ring
-  -- numerics: `s ≥ √13084 > 114.3853`, `√(2/π) ∈ (0.797884, 0.797885)`, `√2 > 1.41421356`
+  -- numerics: `s ≥ √13084 > 114.3853`, `√(2/π) ∈ (0.797884, 0.797885)`, `√2 > 1.414213`
   have hs' : 114.3853 < s := lt_sqrt_of_sq_lt (by nlinarith)
   have ht := sqrt_two_div_pi_gt_d6
   have ht' := sqrt_two_div_pi_lt_d6
-  have h2 : 1 / √2 < 0.70710681 := by
-    have : 1.41421356 < √2 := lt_sqrt_of_sq_lt (by norm_num)
+  have h2 : 1 / √2 < 0.7071071 := by
     rw [div_lt_iff₀ (sqrt_pos.2 two_pos)]
-    linarith
+    linarith [sqrt_two_gt_d6]
   rw [h3, h4, hrhs, not_le]
   refine lt_of_lt_of_le (ENNReal.ofReal_lt_ofReal_iff'.2 ⟨?_, by linarith⟩)
     (ofReal_sub_le_wassersteinEDist_signPair hξ hlaw)
