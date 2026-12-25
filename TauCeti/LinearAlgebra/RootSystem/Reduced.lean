@@ -27,6 +27,8 @@ symmetric form of a simply-laced Cartan matrix.
 ## Main results
 
 * `RootPairing.isReduced_of_pairing_comm`: a root pairing with symmetric pairings is reduced.
+* `RootPairing.root_eq_zero_of_root_eq_zero`: if a root of a reduced root pairing is zero, every
+  root is zero.
 * `RootPairing.flip_isReduced`: in characteristic zero, a reduced root pairing on a finite index
   type has reduced coroots.
 * `RootPairing.ne_neg_of_root_eq_add_nsmul`: in a reduced root pairing in characteristic zero,
@@ -65,6 +67,15 @@ theorem isReduced_of_pairing_comm
   · exact .inl (smul_right_injective M two_ne_zero (htwo ▸ hi))
   · rw [hnegTwo, neg_smul, neg_eq_iff_eq_neg, ← smul_neg] at hi
     exact .inr (smul_right_injective M two_ne_zero hi)
+
+omit [IsDomain R] [NeZero (2 : R)] in
+/-- If a root of a reduced root pairing is zero, every root is zero. -/
+lemma root_eq_zero_of_root_eq_zero [P.IsReduced] {i : ι} (hi : P.root i = 0) (j : ι) :
+    P.root j = 0 := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact (Module.subsingleton R M).elim _ _
+  simpa only [hi, neg_zero, or_self] using
+    IsReduced.eq_or_eq_neg (P := P) j i fun hl ↦ hl.ne_zero 1 hi
 
 omit [IsDomain R] [NeZero (2 : R)] in
 /-- In a reduced root pairing in characteristic zero, a root `k = j + n • s` with `n` a natural

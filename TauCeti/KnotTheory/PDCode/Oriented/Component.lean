@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.PDCode.Components
-public import TauCeti.Data.Fintype.Fiber
+public import TauCeti.Data.Fintype.Fiber.Basic
 public import TauCeti.GroupTheory.Perm.Basic
 
 /-! # Labelled components of oriented PD-codes
@@ -33,7 +33,8 @@ component bijections of operations that agree only up to such an equality.
 `CrossinglessLabeling` decorates the crossing-free labels by the prescribed orientation
 multiset. Such labellings exist and any two differ by a permutation, so choosing labels does
 not lose multiplicities or distinguish circles with equal orientation artificially.
-`CrossinglessLabeling.reverse` reverses every label, which labels the circles of the reversal.
+`CrossinglessLabeling.reverse` flips the orientation at each crossing-free circle while keeping
+its numerical label.
 
 The component traversal follows M. Mastin, *Links and Planar Diagram Codes*, Definitions 2–3.
 No planarity hypothesis is needed for these component constructions.
@@ -492,13 +493,28 @@ def cast {D : OrientedPDCode n} {E : OrientedPDCode m} (o : D.CrossinglessLabeli
     ((congrArg Multiset.card h).trans D.card_crossinglessComponents))), by
     rw [← Multiset.map_map, Multiset.map_univ_val_equiv, o.property, h]⟩
 
-/-- A crossing-free circle keeps its orientation at the corresponding numerical label. -/
+/-- At any target numerical label, equality transport retains the original circle orientation. -/
 @[simp] theorem cast_apply {D : OrientedPDCode n} {E : OrientedPDCode m}
     (o : D.CrossinglessLabeling) (h : E.crossinglessComponents = D.crossinglessComponents)
-    (i : Fin D.crossinglessComponentCount) :
-    (o.cast h).val (Fin.cast (D.card_crossinglessComponents.symm.trans
-      ((congrArg Multiset.card h.symm).trans E.card_crossinglessComponents)) i) = o.val i := by
-  simp [cast]
+    (j : Fin E.crossinglessComponentCount) :
+    (o.cast h).val j = o.val (Fin.cast (E.card_crossinglessComponents.symm.trans
+      ((congrArg Multiset.card h).trans D.card_crossinglessComponents)) j) := (rfl)
+
+/-- Transport by the reflexive equality keeps every circle orientation and numerical label. -/
+@[simp] theorem cast_rfl {D : OrientedPDCode n} (o : D.CrossinglessLabeling) :
+    o.cast rfl = o := by
+  apply Subtype.ext
+  rfl
+
+/-- Successive equality transports compose without changing the numerical circle labels. -/
+theorem cast_trans {D : OrientedPDCode n} {E : OrientedPDCode m} {F : OrientedPDCode r}
+    (o : D.CrossinglessLabeling) (h : E.crossinglessComponents = D.crossinglessComponents)
+    (k : F.crossinglessComponents = E.crossinglessComponents) :
+    (o.cast h).cast k = o.cast (k.trans h) := by
+  apply Subtype.ext
+  funext j
+  simp only [cast_apply]
+  rfl
 
 /-- Reindex the crossing-free labels, keeping their orientation multiset unchanged. -/
 def reindex {D : OrientedPDCode n} (o : D.CrossinglessLabeling)
@@ -537,8 +553,8 @@ theorem exists_reindex_eq {D : OrientedPDCode n} (o p : D.CrossinglessLabeling) 
   obtain ⟨e, he⟩ := Function.exists_perm_of_map_univ_eq (o.property.trans p.property.symm)
   exact ⟨e, Subtype.ext he⟩
 
-/-- Reversing every label of the crossing-free circles labels the circles of the reversal,
-keeping the label of each circle. -/
+/-- Flip the orientation of every crossing-free circle in the reversal, keeping its numerical
+label. -/
 def reverse {D : OrientedPDCode n} (o : D.CrossinglessLabeling) :
     D.reverse.CrossinglessLabeling :=
   ⟨fun i ↦ !o.val (Fin.cast (by simp) i), by
@@ -552,10 +568,28 @@ def reverse {D : OrientedPDCode n} (o : D.CrossinglessLabeling) :
       _ = D.reverse.crossinglessComponents := by
           rw [o.property, reverse_crossinglessComponents]⟩
 
-/-- The reversed label of a crossing-free circle is the opposite of its label. -/
+/-- At each numerical label, the reversal has the opposite of the original circle orientation. -/
 @[simp] theorem reverse_apply {D : OrientedPDCode n} (o : D.CrossinglessLabeling)
     (i : Fin D.reverse.crossinglessComponentCount) :
     o.reverse.val i = !o.val (Fin.cast (by simp) i) := (rfl)
+
+/-- Reversing twice restores the circle orientations at the same numerical labels. -/
+@[simp] theorem reverse_reverse {D : OrientedPDCode n} (o : D.CrossinglessLabeling) :
+    o.reverse.reverse = o.cast (congrArg crossinglessComponents D.reverse_reverse) := by
+  apply Subtype.ext
+  funext j
+  simp only [reverse_apply, cast_apply, Bool.not_not]
+  rfl
+
+/-- Equality transport commutes with flipping the circle orientations under reversal. -/
+theorem reverse_cast {D : OrientedPDCode n} {E : OrientedPDCode m}
+    (o : D.CrossinglessLabeling) (h : E.crossinglessComponents = D.crossinglessComponents) :
+    (o.cast h).reverse = o.reverse.cast
+      (by simpa only [reverse_crossinglessComponents] using congrArg (Multiset.map (!·)) h) := by
+  apply Subtype.ext
+  funext j
+  simp only [reverse_apply, cast_apply]
+  rfl
 
 end CrossinglessLabeling
 

@@ -9,6 +9,8 @@ public import Mathlib.CategoryTheory.IsomorphismClasses
 public import Mathlib.Combinatorics.Quiver.Subquiver
 public import Mathlib.Topology.Compactness.Paracompact
 
+import TauCeti.Topology.Compactness.LocallyCompact
+
 /-!
 # The coarse topology of a groupoid
 
@@ -23,6 +25,8 @@ Second countability and local compactness descend along the open quotient by
 `Topology.IsOpenQuotientMap.locallyCompactSpace`. Together with Hausdorffness, these give
 paracompactness when the object space is locally compact and second countable. This is the
 topology needed for partitions of unity and locally finite covers on an orbifold coarse space.
+If the objects are weakly locally compact and the coarse space is compact, some compact set of
+objects meets every isomorphism class.
 The hypotheses concern actual total arrows; ineffective isotropy is not removed.
 
 ## References
@@ -125,6 +129,19 @@ theorem paracompactSpace_isomorphismClasses [LocallyCompactSpace C] [SecondCount
   let := hq.secondCountableTopology
   let := t2Space_isomorphismClasses hs ht hc
   infer_instance
+
+/-- **A compact coarse space has a compact set of representatives.** With continuous source, open
+target and weakly locally compact objects, if the coarse space is compact then there is a compact
+set `K` of objects such that every object is the target of an arrow with source in `K`. -/
+theorem exists_isCompact_image_right_preimage_left_eq_univ [WeaklyLocallyCompactSpace C]
+    [CompactSpace (Quotient (isIsomorphicSetoid C))]
+    (hs : Continuous (Quiver.Total.left : Quiver.Total C → C))
+    (ht : IsOpenMap (Quiver.Total.right : Quiver.Total C → C)) :
+    ∃ K : Set C, IsCompact K ∧ Quiver.Total.right '' (Quiver.Total.left ⁻¹' K) = univ := by
+  obtain ⟨K, hK, hKu⟩ := (isOpenQuotientMap_isomorphismClassesMk hs ht).isOpenMap
+    |>.exists_isCompact_subset_image isCompact_univ Quotient.mk_surjective.range_eq.ge
+  refine ⟨K, hK, ?_⟩
+  rw [← isomorphismClasses_preimage_image_eq, eq_univ_of_univ_subset hKu, preimage_univ]
 
 /-- **Open subsets give open pieces of the coarse space.** Let `r` be a relation on an open set
 `U` of objects that relates any two objects joined by an arrow. With continuous source and

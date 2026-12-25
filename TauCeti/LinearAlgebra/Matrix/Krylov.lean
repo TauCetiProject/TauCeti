@@ -35,6 +35,7 @@ that is exact on its search space terminates after at most `g` steps.
 
 * `Matrix.krylov A r k`: the Krylov space `K_k(A, r)`.
 * `Matrix.krylovMatrix A x`: the matrix with columns `x, A x, …, A ^ (n - 1) x`.
+* `Matrix.aevalMulVecLin R A r`: the linear map `p ↦ p(A) r` on the polynomials over `R`.
 
 ## Main results
 
@@ -66,6 +67,31 @@ open Module Polynomial Submodule
 namespace Matrix
 
 variable {ι R K : Type*} [Fintype ι] [DecidableEq ι]
+
+section AevalMulVec
+
+variable {S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+
+/-- A constant factor of a polynomial comes out of `p ↦ p(A) r` as a scalar. -/
+theorem aeval_C_mul_mulVec (A : Matrix ι ι S) (r : ι → S) (c : R) (p : R[X]) :
+    aeval A (C c * p) *ᵥ r = c • (aeval A p *ᵥ r) := by
+  rw [← smul_eq_C_mul, map_smul, smul_mulVec]
+
+variable (R) in
+/-- The linear map `p ↦ p(A) r` from the polynomials over `R` to the vectors, for a square matrix
+`A` and a vector `r` over an `R`-algebra. It maps `X ^ i` to the Krylov vector `A ^ i r`. -/
+noncomputable def aevalMulVecLin (A : Matrix ι ι S) (r : ι → S) : R[X] →ₗ[R] ι → S where
+  toFun p := aeval A p *ᵥ r
+  map_add' p q := by rw [map_add, add_mulVec]
+  map_smul' c p := by rw [map_smul, smul_mulVec, RingHom.id_apply]
+
+/-- The defining formula of `Matrix.aevalMulVecLin`. -/
+@[simp]
+theorem aevalMulVecLin_apply (A : Matrix ι ι S) (r : ι → S) (p : R[X]) :
+    aevalMulVecLin R A r p = aeval A p *ᵥ r :=
+  (rfl)
+
+end AevalMulVec
 
 section CommRing
 
