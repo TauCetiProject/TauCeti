@@ -98,8 +98,10 @@ theorem bruhatLE_three_iff (u v : Perm (Fin 3)) :
     obtain ⟨i, rfl⟩ := TauCeti.bijective_symmetricThreeVertex.surjective u
     obtain ⟨j, rfl⟩ := TauCeti.bijective_symmetricThreeVertex.surjective v
     rw [← TauCeti.wordProd_word j,
-      (TauCeti.permCoxeterSystem 3).bruhatLE_wordProd_iff_mem (TauCeti.isReduced_word j)]
-    exact List.mem_map.mpr (TauCeti.exists_subword i j (by
-      simpa only [← TauCeti.wordProd_word, (TauCeti.isReduced_word _).eq] using h))
+      (TauCeti.permCoxeterSystem 3).bruhatLE_iff_exists_sublist_wordProd_eq
+        (TauCeti.isReduced_word j)]
+    obtain ⟨σ, hσ, he⟩ := TauCeti.exists_subword i j (by
+      simpa only [← TauCeti.wordProd_word, (TauCeti.isReduced_word _).eq] using h)
+    exact ⟨σ, List.mem_sublists.mp hσ, he⟩
 
 end Equiv.Perm

@@ -299,8 +299,9 @@ theorem bruhatLE_iff_bruhatStep_of_length_eq_add_one {u w : W} (h : ℓ w = ℓ 
   rcases ((cs.bruhatLE_iff_reflTransGen).mp huw).cases_tail with rfl | ⟨v, huv, hvw⟩
   · omega
   obtain rfl : u = v := by
-    apply ((cs.bruhatLE_iff_reflTransGen).mpr huv).eq_of_length_le
-    have := hvw.length_lt
+    by_contra hne
+    have h₁ := ((cs.bruhatLE_iff_reflTransGen).mpr huv).length_lt_of_ne hne
+    have h₂ := hvw.length_lt
     omega
   exact hvw
 

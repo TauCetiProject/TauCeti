@@ -148,10 +148,12 @@ theorem coloredWordDegree_reverse_finRange (f : I → I → ℤ) {n : ℕ}
     (i : Fin (n + 1) → I) :
     coloredWordDegree f (List.finRange (n + 1 - 1)).reverse i =
       ∑ r : Fin n, f (i 0) (i r.succ) := by
+  have hs (r : Fin n) : strandSucc (n := n + 1) (Fin.cast (by omega) r) = r.succ := by
+    apply Fin.ext
+    simp only [val_strandSucc, Fin.val_cast, Fin.val_succ]
   have hlen : (List.finRange (n + 1 - 1)).length ≤ n := by simp
   simpa only [List.take_of_length_le hlen,
-    ← List.ofFn_eq_map, List.sum_ofFn, Nat.add_sub_cancel, Fin.cast_eq_self,
-    strandSucc_eq_succ] using
+    ← List.ofFn_eq_map, List.sum_ofFn, Nat.add_sub_cancel, hs] using
     coloredWordDegree_reverse_take_finRange f n i
 
 /-- The ascending Coxeter cycle moves the last colour past all preceding colours. -/

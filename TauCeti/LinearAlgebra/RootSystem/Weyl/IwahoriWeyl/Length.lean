@@ -525,8 +525,9 @@ theorem IwahoriWeylBruhatLE.eq_of_length_le {b : P.Base} {f g : P.extendedAffine
     f = g := by
   obtain ⟨hr, hle⟩ := (b.iwahoriWeylBruhatLE_def f g).mp h
   rw [iwahoriWeylLength_def, iwahoriWeylLength_def] at hl
-  exact (P.componentAlcoveStabilizerMulEquiv b).symm.injective
-    (SemidirectProduct.ext (hle.eq_of_length_le hl) hr)
+  by_contra hne
+  refine hl.not_gt (hle.length_lt_of_ne fun h ↦ hne ?_)
+  exact (P.componentAlcoveStabilizerMulEquiv b).symm.injective (SemidirectProduct.ext h hr)
 
 /-- Every element of `N ⋊ W` lies above an element of length zero, its factor in `Ω`. -/
 theorem exists_length_eq_zero_and_iwahoriWeylBruhatLE (f : P.extendedAffineWeylGroup) :

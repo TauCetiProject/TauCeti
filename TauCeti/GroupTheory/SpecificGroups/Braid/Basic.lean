@@ -387,8 +387,12 @@ theorem strandSucc_eq_succ {m : ℕ} (i : Fin m) :
 
 /-- The transposition underlying an elementary braid is Mathlib's adjacent-swap generator. -/
 theorem transposition_eq_swap_castSucc_succ {m : ℕ} (i : Fin m) :
-    transposition (n := m + 1) i = Equiv.swap i.castSucc i.succ := by
-  rw [transposition_eq_swap, strand_eq_castSucc, strandSucc_eq_succ]
+    transposition (n := m + 1) i = Equiv.swap i.castSucc i.succ :=
+  by
+    rw [transposition_eq_swap]
+    have hstrand : strand (n := m + 1) i = i.castSucc := Fin.ext (by simp)
+    have hstrandSucc : strandSucc (n := m + 1) i = i.succ := Fin.ext (by simp)
+    rw [hstrand, hstrandSucc]
 
 /-- The adjacent transpositions underlying disjoint elementary braids commute. -/
 theorem transposition_mul_transposition_comm {i j : Fin (n - 1)}

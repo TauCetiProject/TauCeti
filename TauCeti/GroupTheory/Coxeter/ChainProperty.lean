@@ -226,7 +226,7 @@ theorem minimalCosetRepCovBy_empty_simple_mul_of_isLeftDescent {x : W} {i : B}
 theorem MinimalCosetRepCovBy.isLeftDescent_of_ne {z x : W} (h : cs.MinimalCosetRepCovBy J z x)
     {i : B} (hi : cs.IsLeftDescent x i) (hne : z ≠ s i * x) : cs.IsLeftDescent z i := by
   by_contra hz
-  apply hne ((h.bruhatLE.bruhatLE_simple_mul hz).eq_of_length_le ?_)
+  have hlt := (h.bruhatLE.bruhatLE_simple_mul hz).length_lt_of_ne hne
   have := cs.isLeftDescent_iff.mp hi
   have := h.length_add_one_eq
   omega
