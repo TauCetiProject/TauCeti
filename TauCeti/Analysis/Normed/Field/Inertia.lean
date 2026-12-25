@@ -13,11 +13,11 @@ public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 
 import Mathlib.Algebra.Polynomial.GroupRingAction
 import Mathlib.Analysis.Normed.Algebra.Ultra
-import Mathlib.Algebra.Polynomial.Lifts
 import TauCeti.Analysis.AbsoluteValue.Frobenius
+import TauCeti.Analysis.AbsoluteValue.Inertia.SimpleRoot
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
-import TauCeti.RingTheory.Jacobson.Polynomial
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.Topology.Algebra.GroupAction.AbsoluteValue
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
@@ -30,12 +30,13 @@ its inertia group `(NormedField.toAbsoluteValue L).inertia G` is a normal subgro
 (`NormedField.normal_inertia_toAbsoluteValue`). When `L` is nonarchimedean, this inertia group
 consists of the `σ` with `‖σ • x - x‖ < 1` whenever `‖x‖ ≤ 1`
 (`NormedField.mem_inertia_toAbsoluteValue_iff`): the elements acting trivially on the residue
-field of the closed unit ball. It is closed when the stabilizers of the points of `L` are open,
-as they are for the Krull topology on the automorphisms of an algebraic extension.
+field of the closed unit ball.
 
 The main case is that of an algebraic extension `L` of a complete nonarchimedean field `K`, where
 every `K`-automorphism of `L` is an isometry (`AlgHom.isometry`). There the inertia group of the
-norm is the group of residue-trivial automorphisms, and for the closed unit ball `A` of `L` it is
+norm is the group of residue-trivial automorphisms
+(`NormedField.mem_inertia_toAbsoluteValue_algEquiv_iff`), closed for the Krull topology, and for the
+closed unit ball `A` of `L` it is
 Mathlib's inertia subgroup `ValuationSubring.inertiaSubgroup K A`, the kernel of the action of the
 decomposition subgroup on the residue field of `A`; that decomposition subgroup is everything
 (`NormedField.decompositionSubgroup_eq_top`). It is also the zeroth lower ramification group
@@ -46,10 +47,10 @@ Tate–Sen character criterion, for `L` an algebraic closure of a `p`-adic field
 Inertia fixes the unramified elements: if `x` is a root, in the closed unit ball, of a polynomial
 with coefficients of norm at most `1` fixed by `σ`, and the derivative has norm `1` at `x`, then
 `σ` fixes `x` (`NormedField.smul_eq_self_of_mem_inertia_toAbsoluteValue`). No isometry is needed
-for this. In particular inertia fixes the roots of unity of order prime to the residue
-characteristic, and every element of `Gal(L/K)` in the inertia group of the norm fixes the roots of
-integral polynomials over `K` that are simple modulo the maximal ideal, such as the generators of
-the rings of integers of finite unramified subextensions.
+for this: it is the case of the norm of `AbsoluteValue.smul_eq_self_of_mem_inertia`. In particular
+every element of `Gal(L/K)` in the inertia group of the norm fixes the roots of integral polynomials
+over `K` that are simple modulo the maximal ideal, such as the generators of the rings of integers
+of finite unramified subextensions.
 
 ## Main results
 
@@ -57,17 +58,17 @@ the rings of integers of finite unramified subextensions.
   isometric action fixes the norm, and its inertia group is normal.
 * `NormedField.mem_inertia_toAbsoluteValue_iff`: the inertia group consists of the elements
   acting trivially modulo `{x | ‖x‖ < 1}` on `{x | ‖x‖ ≤ 1}`.
-* `NormedField.isClosed_inertia_toAbsoluteValue`,
-  `NormedField.isClosed_inertia_toAbsoluteValue_algEquiv`: closedness, in particular for the Krull
-  topology.
+* `NormedField.mem_inertia_toAbsoluteValue_algEquiv_iff`: over a complete nonarchimedean `K`, the
+  inertia group of the norm in `Gal(L/K)` consists of the `σ` with `‖σ x - x‖ < 1` whenever
+  `‖x‖ ≤ 1`.
+* `NormedField.isClosed_inertia_toAbsoluteValue_algEquiv`: it is closed for the Krull topology.
 * `NormedField.inertia_toAbsoluteValue_eq_inertiaGroup`: the inertia group of the norm is that of
   the closed unit ball as a valuation subring.
 * `NormedField.inertia_toAbsoluteValue_eq_map_inertiaSubgroup` and
   `NormedField.inertia_toAbsoluteValue_eq_map_ramificationGroup_zero`: over a complete
   nonarchimedean `K`, it is the kernel of the action on the residue field of the unit ball, and
   the zeroth ramification group of the action on the unit ball.
-* `NormedField.smul_eq_self_of_mem_inertia_toAbsoluteValue`,
-  `NormedField.smul_eq_self_of_mem_inertia_toAbsoluteValue_of_pow_eq_one` and
+* `NormedField.smul_eq_self_of_mem_inertia_toAbsoluteValue` and
   `NormedField.algEquiv_apply_eq_self_of_mem_inertia_toAbsoluteValue`: inertia fixes the simple
   roots, modulo the maximal ideal, of integral polynomials it fixes.
 
@@ -109,28 +110,6 @@ field, the inertia group of the norm consists of the elements `σ` with `‖σ �
 theorem mem_inertia_toAbsoluteValue_iff [IsUltrametricDist L] {σ : G} :
     σ ∈ (toAbsoluteValue L).inertia G ↔ ∀ x : L, ‖x‖ ≤ 1 → ‖σ • x - x‖ < 1 := by
   simp [AbsoluteValue.mem_inertia_iff_of_isNonarchimedean (isNonarchimedean_toAbsoluteValue L)]
-
-/-- The inertia group of the norm is closed when the stabilizers of the points are open, for
-instance for the Krull topology (`NormedField.isClosed_inertia_toAbsoluteValue_algEquiv`). -/
-theorem isClosed_inertia_toAbsoluteValue [TopologicalSpace G] [ContinuousMul G]
-    (hG : ∀ x : L, IsOpen (stabilizer G x : Set G)) :
-    IsClosed ((toAbsoluteValue L).inertia G : Set G) := by
-  by_cases hna : IsNonarchimedean (toAbsoluteValue L)
-  · have : IsUltrametricDist L :=
-      .isUltrametricDist_of_isNonarchimedean_norm fun x y ↦ by simpa using hna x y
-    have h : ((toAbsoluteValue L).inertia G : Set G) =
-        ⋂ x ∈ {x : L | ‖x‖ ≤ 1}, {σ : G | ‖σ • x - x‖ < 1} := by
-      ext σ
-      simp [mem_inertia_toAbsoluteValue_iff]
-    rw [h]
-    refine isClosed_biInter fun x _ ↦ ?_
-    rw [← isOpen_compl_iff, isOpen_iff_forall_mem_open]
-    -- the complement is a union of left cosets of the stabilizer of `x`
-    refine fun σ hσ ↦ ⟨σ • (stabilizer G x : Set G), ?_, (hG x).smul σ, 1, one_mem _, mul_one σ⟩
-    rintro _ ⟨τ, hτ, rfl⟩
-    simpa [mul_smul, mem_stabilizer_iff.mp hτ] using hσ
-  · rw [AbsoluteValue.inertia_eq_stabilizer hna, stabilizer_toAbsoluteValue]
-    exact isClosed_univ
 
 section ValuationSubring
 
@@ -175,62 +154,45 @@ the norm, and let `f` be a polynomial fixed by `σ` whose coefficients have norm
 theorem smul_eq_self_of_mem_inertia_toAbsoluteValue {σ : G}
     (hσ : σ ∈ (toAbsoluteValue L).inertia G) {f : L[X]} (hfσ : σ • f = f)
     (hf : ∀ n, ‖f.coeff n‖ ≤ 1) {x : L} (hx : ‖x‖ ≤ 1) (hfx : f.eval x = 0)
-    (hdf : ‖f.derivative.eval x‖ = 1) : σ • x = x := by
-  let A := (toAbsoluteValue L).valuationSubring (isNonarchimedean_toAbsoluteValue L)
-  obtain ⟨fA, rfl⟩ := (mem_lifts f).mp <| (lifts_iff_coeff_lifts (f := A.subtype) f).mpr
-    fun n ↦ ⟨⟨f.coeff n, by simpa [A] using hf n⟩, rfl⟩
-  -- evaluation commutes with the inclusion of the closed unit ball
-  have heval (q : A[X]) (c : A) : ((q.eval c : A) : L) = (q.map A.subtype).eval (c : L) :=
-    (eval_map_apply (p := q) (f := A.subtype) c).symm
-  have hσx : ‖σ • x - x‖ < 1 := by
-    simpa using ((AbsoluteValue.mem_inertia_iff_of_isNonarchimedean
-      (isNonarchimedean_toAbsoluteValue L)).mp hσ).2 x (by simpa using hx)
-  let a : A := ⟨x, by simpa [A] using hx⟩
-  let b : A := ⟨σ • x, by
-    simpa [A] using (IsUltrametricDist.norm_add_le_max (σ • x - x) x).trans (max_le hσx.le hx)⟩
-  have hba : b - a ∈ Ring.jacobson A := by
-    rw [IsLocalRing.ringJacobson_eq_maximalIdeal,
-      AbsoluteValue.mem_maximalIdeal_valuationSubring_iff]
-    simpa [a, b] using hσx
-  have hu : IsUnit (fA.derivative.eval a) := by
-    rw [AbsoluteValue.isUnit_valuationSubring_iff]
-    simpa [heval, derivative_map, a] using hdf
-  have hfb : (fA.map A.subtype).eval (σ • x) = 0 := by
-    rw [← hfσ, smul_eval_smul, hfx, smul_zero]
-  have hb := (fA.eval_sub_eval_mem_iff_sub_mem (K := ⊥) hba hu).mp <| by
-    rw [Ideal.mem_bot, sub_eq_zero]
-    exact Subtype.ext <| by simp only [heval, a, b, hfb, hfx]
-  simpa [a, b, sub_eq_zero] using congrArg Subtype.val (Ideal.mem_bot.mp hb)
-
-omit [IsIsometricSMul G L] in
-/-- **Inertia fixes roots of unity of order prime to the residue characteristic.** If `‖N‖ = 1`
-in `L`, every element of the inertia group of the norm fixes every `N`-th root of unity. -/
-theorem smul_eq_self_of_mem_inertia_toAbsoluteValue_of_pow_eq_one {σ : G}
-    (hσ : σ ∈ (toAbsoluteValue L).inertia G) {N : ℕ} (hN : ‖(N : L)‖ = 1) {ζ : L}
-    (hζ : ζ ^ N = 1) : σ • ζ = ζ := by
-  have hN0 : N ≠ 0 := by rintro rfl; simp at hN
-  have hζ1 : ‖ζ‖ = 1 := by
-    rw [← pow_eq_one_iff_of_nonneg (norm_nonneg ζ) hN0, ← norm_pow, hζ, norm_one]
-  refine smul_eq_self_of_mem_inertia_toAbsoluteValue hσ (f := X ^ N - 1) ?_ (fun n ↦ ?_) hζ1.le
-    (by simp [hζ]) (by simp [derivative_X_pow, hN, hζ1])
-  · rw [smul_sub, smul_pow', smul_X, smul_one]
-  · rw [coeff_sub, coeff_X_pow, coeff_one]
-    split_ifs <;> simp
+    (hdf : ‖f.derivative.eval x‖ = 1) : σ • x = x :=
+  AbsoluteValue.smul_eq_self_of_mem_inertia (isNonarchimedean_toAbsoluteValue L) hσ hfσ
+    (by simpa using hf) (by simpa using hx) hfx (by simpa using hdf)
 
 end SimpleRoot
 
 end Group
+
+section Krull
+
+variable (K : Type*) {L : Type*} [Field K] [NormedField L] [Algebra K L] [Algebra.IsAlgebraic K L]
+
+/-- For an algebraic extension `L` of a field `K`, the inertia group of the norm in
+`Gal(L/K)` is closed for the Krull topology. -/
+theorem isClosed_inertia_toAbsoluteValue_algEquiv :
+    IsClosed ((toAbsoluteValue L).inertia (L ≃ₐ[K] L) : Set (L ≃ₐ[K] L)) := by
+  -- the statement does not involve the topology of `L`: give `L` the discrete topology, for which
+  -- the action of the Krull topology is continuous because the stabilizers of points are open
+  let : TopologicalSpace L := ⊥
+  have : DiscreteTopology L := ⟨rfl⟩
+  have : ContinuousSMul (L ≃ₐ[K] L) L :=
+    continuousSMul_iff_stabilizer_isOpen.mpr stabilizer_isOpen_of_isIntegral
+  exact AbsoluteValue.isClosed_inertia _
+
+end Krull
 
 section AlgEquiv
 
 variable (K : Type*) {L : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
   [NormedField L] [NormedAlgebra K L] [Algebra.IsAlgebraic K L]
 
-/-- For an algebraic extension `L` of a complete nonarchimedean field `K`, the inertia group of
-the norm in `Gal(L/K)` is closed for the Krull topology. -/
-theorem isClosed_inertia_toAbsoluteValue_algEquiv :
-    IsClosed ((toAbsoluteValue L).inertia (L ≃ₐ[K] L) : Set (L ≃ₐ[K] L)) :=
-  isClosed_inertia_toAbsoluteValue stabilizer_isOpen_of_isIntegral
+/-- **Inertia as residue-trivial automorphisms.** For an algebraic extension `L` of a complete
+nonarchimedean field `K`, the inertia group of the norm in `Gal(L/K)` consists of the `σ` with
+`‖σ x - x‖ < 1` whenever `‖x‖ ≤ 1`. -/
+@[simp]
+theorem mem_inertia_toAbsoluteValue_algEquiv_iff {σ : L ≃ₐ[K] L} :
+    σ ∈ (toAbsoluteValue L).inertia (L ≃ₐ[K] L) ↔ ∀ x : L, ‖x‖ ≤ 1 → ‖σ x - x‖ < 1 := by
+  have : IsUltrametricDist L := .of_normedAlgebra K
+  simp [mem_inertia_toAbsoluteValue_iff, AlgEquiv.smul_def]
 
 variable {A : ValuationSubring L}
 
@@ -276,13 +238,14 @@ theorem algEquiv_apply_eq_self_of_mem_inertia_toAbsoluteValue {σ : L ≃ₐ[K] 
     {x : L} (hx : ‖x‖ ≤ 1) (hfx : aeval x f = 0) (hdf : ‖aeval x (derivative f)‖ = 1) :
     σ x = x := by
   have : IsUltrametricDist L := .of_normedAlgebra K
+  rw [← AlgEquiv.smul_def]
   refine smul_eq_self_of_mem_inertia_toAbsoluteValue hσ (f := f.map (algebraMap K L)) ?_
     (fun n ↦ by simpa using hf n) hx (by simpa [eval_map_algebraMap] using hfx)
     (by simpa [derivative_map, eval_map_algebraMap] using hdf)
   rw [smul_eq_map, map_map]
   congr 1
   ext c
-  exact σ.commutes c
+  rw [RingHom.comp_apply, MulSemiringAction.toRingHom_apply, smul_algebraMap]
 
 end AlgEquiv
 
