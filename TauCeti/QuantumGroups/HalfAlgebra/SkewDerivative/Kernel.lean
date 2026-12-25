@@ -8,10 +8,9 @@ module
 public import Mathlib.RingTheory.LinearDisjoint
 public import TauCeti.QuantumGroups.HalfAlgebra.Reversal
 
-import Mathlib.Algebra.Polynomial.Basis
-import Mathlib.RingTheory.Adjoin.Polynomial.Transcendental
 import TauCeti.Algebra.Algebra.Subalgebra.MulAdjoin
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
+import TauCeti.RingTheory.Adjoin.Polynomial.Transcendental
 
 /-!
 # Kernels of the skew derivatives of the half algebra
@@ -218,10 +217,7 @@ theorem linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator
     (halfRemoveRightKer χ hχ i).LinearDisjoint (Algebra.adjoin R {θ i}) := by
   have ht : Transcendental R (θ i) := transcendental_iff_injective.2
     (aeval_halfGenerator_injective χ hχ i h)
-  let b := (basisMonomials R).map (algEquivOfTranscendental R (θ i) ht).toLinearEquiv
-  have hb : ∀ n, ((b n : Algebra.adjoin R {θ i}) : Half χ hχ) = θ i ^ n := by
-    intro n; simp [b]
-  refine Submodule.LinearDisjoint.of_basis_right' _ _ b ?_
+  refine Submodule.LinearDisjoint.of_basis_right' _ _ ht.basisAdjoin ?_
   rw [injective_iff_map_eq_zero]
   intro a ha
   ext n
@@ -232,7 +228,7 @@ theorem linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator
       (Nat.lt_succ_of_le (Finset.le_sup (f := id) hn))
     rw [← ha, Submodule.mulRightMap_apply, Finsupp.sum_of_support_subset _
       (Finset.subset_range_sup_succ _) _ (by simp)]
-    exact Finset.sum_congr rfl fun n _ => by rw [← hb n]
+    exact Finset.sum_congr rfl fun n _ => by rw [← ht.coe_basisAdjoin n]
   · simp [Finsupp.notMem_support_iff.1 hn]
 
 /-- The reversal of a submodule, as a submodule of the opposite algebra. -/

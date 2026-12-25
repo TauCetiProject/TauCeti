@@ -289,7 +289,7 @@ def positiveSimpleRootEquiv (i : ι) :
       (positiveHalf_injective (hgen i).of_pow.ne_zero)).mulMapRange
     (range_positiveHalf_inf_map_braidOperator hgen i)
     (adjoin_singleton_eq_map (positiveHalf_generator D q i))
-    (halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ hχ i)
+    rfl (halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ hχ i)
 
 @[simp]
 theorem coe_positiveSimpleRootEquiv_tmul (i : ι)
@@ -311,7 +311,7 @@ def positiveSimpleRootEquivLeft (i : ι) :
       (positiveHalf_injective (hgen i).of_pow.ne_zero)).mulMapRange
     (adjoin_singleton_eq_map (positiveHalf_generator D q i))
     (range_positiveHalf_inf_map_braidOperator_symm hgen i)
-    (adjoin_halfGenerator_mul_halfRemoveKer_eq_top χ hχ i)
+    rfl (adjoin_halfGenerator_mul_halfRemoveKer_eq_top χ hχ i)
 
 @[simp]
 theorem coe_positiveSimpleRootEquivLeft_tmul (i : ι) (y : Algebra.adjoin K {e D q i})
@@ -331,7 +331,7 @@ def negativeSimpleRootEquiv (i : ι) :
       (negativeHalf_injective (hgen i).of_pow.ne_zero)).mulMapRange
     (range_negativeHalf_inf_map_braidOperator hgen i)
     (adjoin_singleton_eq_map (negativeHalf_generator D q i))
-    (halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ hχ i)
+    rfl (halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ hχ i)
 
 @[simp]
 theorem coe_negativeSimpleRootEquiv_tmul (i : ι)
@@ -353,7 +353,7 @@ def negativeSimpleRootEquivLeft (i : ι) :
       (negativeHalf_injective (hgen i).of_pow.ne_zero)).mulMapRange
     (adjoin_singleton_eq_map (negativeHalf_generator D q i))
     (range_negativeHalf_inf_map_braidOperator_symm hgen i)
-    (adjoin_halfGenerator_mul_halfRemoveKer_eq_top χ hχ i)
+    rfl (adjoin_halfGenerator_mul_halfRemoveKer_eq_top χ hχ i)
 
 @[simp]
 theorem coe_negativeSimpleRootEquivLeft_tmul (i : ι) (y : Algebra.adjoin K {f D q i})

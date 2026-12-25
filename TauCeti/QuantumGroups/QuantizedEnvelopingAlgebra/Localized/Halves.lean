@@ -203,25 +203,25 @@ theorem k_mul_localizedPositiveHalf_mul_k_neg (y : Y) (x : H₀) :
     halfScale_map_of_generator (halfSpecialize_generator D K)
       fun j => (map_units_zpow (algebraMap 𝓡 K) _ _).symm]
 
+private theorem reverse_mem_iff_of_forall {P : Subalgebra 𝓡 U}
+    (h : ∀ u ∈ P, reverse D v u ∈ P) {u : U} : reverse D v u ∈ P ↔ u ∈ P :=
+  ⟨fun hu => by simpa using h _ hu, h u⟩
+
 /-- The anti-involution `reverse` preserves `U_R⁺`. -/
 @[simp]
 theorem reverse_mem_localizedFormPositive_iff {u : U} :
-    reverse D v u ∈ localizedFormPositive D K ↔ u ∈ localizedFormPositive D K := by
-  have h (u : U) (hu : u ∈ localizedFormPositive D K) :
-      reverse D v u ∈ localizedFormPositive D K := by
+    reverse D v u ∈ localizedFormPositive D K ↔ u ∈ localizedFormPositive D K :=
+  reverse_mem_iff_of_forall fun _ hu => by
     obtain ⟨x, rfl⟩ := mem_localizedFormPositive_iff.1 hu
     simp
-  exact ⟨fun hu => by simpa using h _ hu, h u⟩
 
 /-- The anti-involution `reverse` preserves `U_R⁻`. -/
 @[simp]
 theorem reverse_mem_localizedFormNegative_iff {u : U} :
-    reverse D v u ∈ localizedFormNegative D K ↔ u ∈ localizedFormNegative D K := by
-  have h (u : U) (hu : u ∈ localizedFormNegative D K) :
-      reverse D v u ∈ localizedFormNegative D K := by
+    reverse D v u ∈ localizedFormNegative D K ↔ u ∈ localizedFormNegative D K :=
+  reverse_mem_iff_of_forall fun _ hu => by
     obtain ⟨x, rfl⟩ := mem_localizedFormNegative_iff.1 hu
     simp
-  exact ⟨fun hu => by simpa using h _ hu, h u⟩
 
 /-- The Chevalley involution carries `u` into `U_R⁻` if and only if `u ∈ U_R⁺`. -/
 @[simp]

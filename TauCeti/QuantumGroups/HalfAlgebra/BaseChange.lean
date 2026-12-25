@@ -520,15 +520,10 @@ omit hχχ' in
 /-- An algebra map of half algebras which preserves the generators commutes with the reversal. -/
 theorem halfReverse_map_of_generator (x : Half χ hχ) :
     halfReverse χ' hχ' (ρ x) = ρ (halfReverse χ hχ x) := by
-  have hx : x ∈ Algebra.adjoin R (Set.range (halfGenerator χ hχ)) := by
-    rw [adjoin_range_halfGenerator]; trivial
-  induction hx using Algebra.adjoin_induction with
-  | mem x hx => obtain ⟨j, rfl⟩ := hx; simp [hρ]
-  | algebraMap c =>
-    have h : ρ (c • 1) = algebraMap R S c • 1 := by rw [map_smul, map_one, algebraMap_smul]
-    rw [Algebra.algebraMap_eq_smul_one, h, map_smul, map_smul, halfReverse_one, halfReverse_one, h]
-  | add x y _ _ hx hy => simp [hx, hy]
-  | mul x y _ _ hx hy => simp [hx, hy]
+  have h : ((halfReverseOpHom χ' hχ').restrictScalars R).comp ρ =
+      (AlgHom.op ρ).comp (halfReverseOpHom χ hχ) :=
+    half_algHom_ext_generators χ hχ fun j => by simp [hρ]
+  simpa using congrArg MulOpposite.unop (DFunLike.congr_fun h x)
 
 end MapOfGenerator
 

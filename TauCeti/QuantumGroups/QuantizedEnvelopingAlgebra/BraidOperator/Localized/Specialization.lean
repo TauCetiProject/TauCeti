@@ -82,6 +82,24 @@ private theorem range_comp_val {R H B : Type*} [CommRing R] [Ring H] [Algebra R 
     (φ.comp A.val).range = S := by
   rw [AlgHom.range_comp, Subalgebra.range_val, hS]
 
+variable {D K k} in
+/-- Let `g` be a map on `P` which sends `ψ x` to `φ (ρ x)`, where `ρ` is the specialization of the
+half algebra, and let `Q ⊆ P` be the image under `ψ` of a subalgebra `A`. Then `g` agrees on `Q`
+with the map induced by the restriction `κ` of `ρ` to `A`. -/
+private theorem coe_mapOfRangeEq_eq_of_le {A : Subalgebra 𝓡 (Half (braiding D) (braiding_symm D))}
+    {A' : Subalgebra k (Half (cartanBraiding D q) (cartanBraiding_symm D q))} {κ : A →ₐ[𝓡] A'}
+    (hκ : ∀ a, (κ a : Half (cartanBraiding D q) (cartanBraiding_symm D q)) = halfSpecialize D k a)
+    {ψ : Half (braiding D) (braiding_symm D) →ₐ[𝓡] U}
+    {φ : Half (cartanBraiding D q) (cartanBraiding_symm D q) →ₐ[k] U'} {P Q : Subalgebra 𝓡 U}
+    {Q' : Subalgebra k U'} {g : P →ₐ[𝓡] φ.range}
+    (hg : ∀ x (hx : ψ x ∈ P), (g ⟨ψ x, hx⟩ : U') = φ (halfSpecialize D k x))
+    (hinj : Function.Injective (ψ.comp A.val)) (hQ : (ψ.comp A.val).range = Q)
+    (hQ' : (φ.comp A'.val).range = Q') (hQP : Q ≤ P) (y : Q) :
+    (κ.mapOfRangeEq hinj hQ hQ' y : U') = g ⟨y, hQP y.property⟩ := by
+  refine AlgHom.coe_mapOfRangeEq_eq (g := fun y => (g ⟨y, hQP y.property⟩ : U')) _ _ _
+    (fun a ha => ?_) y
+  simp only [AlgHom.comp_apply, Subalgebra.val_apply, hκ, hg]
+
 /-- The restriction of the specialization `U_R⁺ → U_k⁺` to a map from `U_R⁺ ∩ Tᵢ(U_R⁺)` to
 `U_k⁺ ∩ Tᵢ(U_k⁺)`. -/
 def localizedFormPositiveInfMapBraidOperatorSpecialize (i : ι) :
@@ -101,13 +119,8 @@ theorem coe_localizedFormPositiveInfMapBraidOperatorSpecialize (i : ι)
     (localizedFormPositiveInfMapBraidOperatorSpecialize D K k i x : U') =
       localizedFormPositiveSpecialize D K k ⟨x, (Algebra.mem_inf.1 x.property).1⟩ := by
   rw [localizedFormPositiveInfMapBraidOperatorSpecialize]
-  refine AlgHom.coe_mapOfRangeEq_eq (S := k)
-    (κ := halfRemoveRightKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i) _ _ _
-    (g := fun y =>
-      (localizedFormPositiveSpecialize D K k ⟨y, (Algebra.mem_inf.1 y.property).1⟩ : U'))
-    (fun a ha => ?_) x
-  simp only [AlgHom.comp_apply, Subalgebra.val_apply,
-    localizedFormPositiveSpecialize_localizedPositiveHalf, coe_halfRemoveRightKerMap]
+  exact coe_mapOfRangeEq_eq_of_le (coe_halfRemoveRightKerMap _ _ i)
+    (localizedFormPositiveSpecialize_localizedPositiveHalf D K k) _ _ _ inf_le_left x
 
 /-- **Specialization of the simple root factor of `U_R⁺`**: `U_k⁺ ∩ Tᵢ(U_k⁺)` is the scalar
 extension of `U_R⁺ ∩ Tᵢ(U_R⁺)` along `R → k`. -/
@@ -136,13 +149,8 @@ theorem coe_localizedFormPositiveInfMapBraidOperatorSymmSpecialize (i : ι)
     (localizedFormPositiveInfMapBraidOperatorSymmSpecialize D K k i x : U') =
       localizedFormPositiveSpecialize D K k ⟨x, (Algebra.mem_inf.1 x.property).1⟩ := by
   rw [localizedFormPositiveInfMapBraidOperatorSymmSpecialize]
-  refine AlgHom.coe_mapOfRangeEq_eq (S := k)
-    (κ := halfRemoveKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i) _ _ _
-    (g := fun y =>
-      (localizedFormPositiveSpecialize D K k ⟨y, (Algebra.mem_inf.1 y.property).1⟩ : U'))
-    (fun a ha => ?_) x
-  simp only [AlgHom.comp_apply, Subalgebra.val_apply,
-    localizedFormPositiveSpecialize_localizedPositiveHalf, coe_halfRemoveKerMap]
+  exact coe_mapOfRangeEq_eq_of_le (coe_halfRemoveKerMap _ _ i)
+    (localizedFormPositiveSpecialize_localizedPositiveHalf D K k) _ _ _ inf_le_left x
 
 /-- **Specialization of the simple root factor of `U_R⁺`**: `U_k⁺ ∩ Tᵢ⁻¹(U_k⁺)` is the scalar
 extension of `U_R⁺ ∩ Tᵢ⁻¹(U_R⁺)` along `R → k`. -/
@@ -171,13 +179,8 @@ theorem coe_localizedFormNegativeInfMapBraidOperatorSpecialize (i : ι)
     (localizedFormNegativeInfMapBraidOperatorSpecialize D K k i x : U') =
       localizedFormNegativeSpecialize D K k ⟨x, (Algebra.mem_inf.1 x.property).1⟩ := by
   rw [localizedFormNegativeInfMapBraidOperatorSpecialize]
-  refine AlgHom.coe_mapOfRangeEq_eq (S := k)
-    (κ := halfRemoveRightKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i) _ _ _
-    (g := fun y =>
-      (localizedFormNegativeSpecialize D K k ⟨y, (Algebra.mem_inf.1 y.property).1⟩ : U'))
-    (fun a ha => ?_) x
-  simp only [AlgHom.comp_apply, Subalgebra.val_apply,
-    localizedFormNegativeSpecialize_localizedNegativeHalf, coe_halfRemoveRightKerMap]
+  exact coe_mapOfRangeEq_eq_of_le (coe_halfRemoveRightKerMap _ _ i)
+    (localizedFormNegativeSpecialize_localizedNegativeHalf D K k) _ _ _ inf_le_left x
 
 /-- **Specialization of the simple root factor of `U_R⁻`**: `U_k⁻ ∩ Tᵢ(U_k⁻)` is the scalar
 extension of `U_R⁻ ∩ Tᵢ(U_R⁻)` along `R → k`. -/
@@ -206,13 +209,8 @@ theorem coe_localizedFormNegativeInfMapBraidOperatorSymmSpecialize (i : ι)
     (localizedFormNegativeInfMapBraidOperatorSymmSpecialize D K k i x : U') =
       localizedFormNegativeSpecialize D K k ⟨x, (Algebra.mem_inf.1 x.property).1⟩ := by
   rw [localizedFormNegativeInfMapBraidOperatorSymmSpecialize]
-  refine AlgHom.coe_mapOfRangeEq_eq (S := k)
-    (κ := halfRemoveKerMap (cartanBraiding_eq D k) (halfSpecialize_generator D k) i) _ _ _
-    (g := fun y =>
-      (localizedFormNegativeSpecialize D K k ⟨y, (Algebra.mem_inf.1 y.property).1⟩ : U'))
-    (fun a ha => ?_) x
-  simp only [AlgHom.comp_apply, Subalgebra.val_apply,
-    localizedFormNegativeSpecialize_localizedNegativeHalf, coe_halfRemoveKerMap]
+  exact coe_mapOfRangeEq_eq_of_le (coe_halfRemoveKerMap _ _ i)
+    (localizedFormNegativeSpecialize_localizedNegativeHalf D K k) _ _ _ inf_le_left x
 
 /-- **Specialization of the simple root factor of `U_R⁻`**: `U_k⁻ ∩ Tᵢ⁻¹(U_k⁻)` is the scalar
 extension of `U_R⁻ ∩ Tᵢ⁻¹(U_R⁻)` along `R → k`. -/

@@ -248,17 +248,15 @@ private theorem braidOperator_symm_localizedNegativeHalf_mem_localizedFormNegati
 
 /-! ### The intersections -/
 
-private theorem mem_range_positiveHalf {u : U} (hu : u ∈ localizedFormPositive D K) :
-    u ∈ (positiveHalf D v).range := by
-  obtain ⟨x, rfl⟩ := mem_localizedFormPositive_iff.1 hu
-  rw [localizedPositiveHalf_apply]
-  exact (positiveHalf D v).mem_range_self _
+variable {φ : Half (cartanBraiding D v) (cartanBraiding_symm D v) →ₐ[K] U} {ψ : H₀ →ₐ[𝓡] U}
 
-private theorem mem_range_negativeHalf {u : U} (hu : u ∈ localizedFormNegative D K) :
-    u ∈ (negativeHalf D v).range := by
-  obtain ⟨x, rfl⟩ := mem_localizedFormNegative_iff.1 hu
-  rw [localizedNegativeHalf_apply]
-  exact (negativeHalf D v).mem_range_self _
+/-- If `ψ` is the restriction of `φ` to the half algebra over `R`, its range is contained in the
+range of `φ`. -/
+private theorem mem_range_of_mem_range (hψ : ∀ x, ψ x = φ (σ x)) {P : Subalgebra 𝓡 U}
+    (hP : ψ.range = P) {u : U} (hu : u ∈ P) : u ∈ φ.range := by
+  obtain ⟨x, rfl⟩ := ψ.mem_range.1 (hP.ge hu)
+  rw [hψ]
+  exact φ.mem_range_self _
 
 /-- If `Rᵢ` vanishes on the image of `x` over `K`, then `x` has the same image as an element of the
 kernel of `Rᵢ` over `R`. -/
@@ -281,30 +279,39 @@ private theorem exists_mem_halfRemoveKer {x : H₀}
 private theorem exists_mem_of_braidOperator_symm_localizedPositiveHalf_mem {x : H₀}
     (h : (T i).symm (localizedPositiveHalf D K x) ∈ localizedFormPositive D K) :
     ∃ y ∈ halfRemoveRightKer χ₀ h₀ i, σ y = σ x := by
-  have h' := mem_range_positiveHalf h
-  rw [localizedPositiveHalf_apply, braidOperator_symm_positiveHalf_mem_range_positiveHalf_iff] at h'
-  exact exists_mem_halfRemoveRightKer h'
+  refine exists_mem_halfRemoveRightKer
+    ((braidOperator_symm_positiveHalf_mem_range_positiveHalf_iff _).1 ?_)
+  rw [← localizedPositiveHalf_apply]
+  exact mem_range_of_mem_range (localizedPositiveHalf_apply D K) (range_localizedPositiveHalf D K) h
 
 private theorem exists_mem_of_braidOperator_localizedPositiveHalf_mem {x : H₀}
     (h : T i (localizedPositiveHalf D K x) ∈ localizedFormPositive D K) :
     ∃ y ∈ halfRemoveKer χ₀ h₀ i, σ y = σ x := by
-  have h' := mem_range_positiveHalf h
-  rw [localizedPositiveHalf_apply, braidOperator_positiveHalf_mem_range_positiveHalf_iff] at h'
-  exact exists_mem_halfRemoveKer h'
+  refine exists_mem_halfRemoveKer ((braidOperator_positiveHalf_mem_range_positiveHalf_iff _).1 ?_)
+  rw [← localizedPositiveHalf_apply]
+  exact mem_range_of_mem_range (localizedPositiveHalf_apply D K) (range_localizedPositiveHalf D K) h
 
 private theorem exists_mem_of_braidOperator_symm_localizedNegativeHalf_mem {x : H₀}
     (h : (T i).symm (localizedNegativeHalf D K x) ∈ localizedFormNegative D K) :
     ∃ y ∈ halfRemoveRightKer χ₀ h₀ i, σ y = σ x := by
-  have h' := mem_range_negativeHalf h
-  rw [localizedNegativeHalf_apply, braidOperator_symm_negativeHalf_mem_range_negativeHalf_iff] at h'
-  exact exists_mem_halfRemoveRightKer h'
+  refine exists_mem_halfRemoveRightKer
+    ((braidOperator_symm_negativeHalf_mem_range_negativeHalf_iff _).1 ?_)
+  rw [← localizedNegativeHalf_apply]
+  exact mem_range_of_mem_range (localizedNegativeHalf_apply D K) (range_localizedNegativeHalf D K) h
 
 private theorem exists_mem_of_braidOperator_localizedNegativeHalf_mem {x : H₀}
     (h : T i (localizedNegativeHalf D K x) ∈ localizedFormNegative D K) :
     ∃ y ∈ halfRemoveKer χ₀ h₀ i, σ y = σ x := by
-  have h' := mem_range_negativeHalf h
-  rw [localizedNegativeHalf_apply, braidOperator_negativeHalf_mem_range_negativeHalf_iff] at h'
-  exact exists_mem_halfRemoveKer h'
+  refine exists_mem_halfRemoveKer ((braidOperator_negativeHalf_mem_range_negativeHalf_iff _).1 ?_)
+  rw [← localizedNegativeHalf_apply]
+  exact mem_range_of_mem_range (localizedNegativeHalf_apply D K) (range_localizedNegativeHalf D K) h
+
+/-- If `R` embeds in `K`, an element of the half algebra over `R` which has the same image over `K`
+as an element of a subalgebra `S` lies in `S`. -/
+private theorem mem_of_halfSpecialize_eq [FaithfulSMul 𝓡 K] {S : Subalgebra 𝓡 H₀} {x : H₀}
+    (h : ∃ y ∈ S, σ y = σ x) : x ∈ S := by
+  obtain ⟨y, hy, hyx⟩ := h
+  exact halfSpecialize_injective D K hyx ▸ hy
 
 /-- **The part of `U_R⁺` in `Tᵢ(U_R⁺)`.** If `R` embeds in `K`, then for `x` in the half algebra
 over `R`, `Tᵢ⁻¹` sends the image of `x` in `U_R⁺` into `U_R⁺` exactly when the right skew
@@ -312,10 +319,10 @@ derivative `Rᵢ(x)` vanishes. -/
 theorem braidOperator_symm_localizedPositiveHalf_mem_localizedFormPositive_iff [FaithfulSMul 𝓡 K]
     {x : H₀} :
     (T i).symm (localizedPositiveHalf D K x) ∈ localizedFormPositive D K ↔
-      x ∈ halfRemoveRightKer χ₀ h₀ i := by
-  refine ⟨fun h => ?_, braidOperator_symm_localizedPositiveHalf_mem_localizedFormPositive⟩
-  obtain ⟨y, hy, hyx⟩ := exists_mem_of_braidOperator_symm_localizedPositiveHalf_mem h
-  exact halfSpecialize_injective D K hyx ▸ hy
+      x ∈ halfRemoveRightKer χ₀ h₀ i :=
+  ⟨fun h => mem_of_halfSpecialize_eq <|
+      exists_mem_of_braidOperator_symm_localizedPositiveHalf_mem h,
+    braidOperator_symm_localizedPositiveHalf_mem_localizedFormPositive⟩
 
 /-- **The part of `U_R⁺` in `Tᵢ⁻¹(U_R⁺)`.** If `R` embeds in `K`, then for `x` in the half algebra
 over `R`, `Tᵢ` sends the image of `x` in `U_R⁺` into `U_R⁺` exactly when the left skew
@@ -323,10 +330,10 @@ derivative `Lᵢ(x)` vanishes. -/
 theorem braidOperator_localizedPositiveHalf_mem_localizedFormPositive_iff [FaithfulSMul 𝓡 K]
     {x : H₀} :
     T i (localizedPositiveHalf D K x) ∈ localizedFormPositive D K ↔
-      x ∈ halfRemoveKer χ₀ h₀ i := by
-  refine ⟨fun h => ?_, braidOperator_localizedPositiveHalf_mem_localizedFormPositive⟩
-  obtain ⟨y, hy, hyx⟩ := exists_mem_of_braidOperator_localizedPositiveHalf_mem h
-  exact halfSpecialize_injective D K hyx ▸ hy
+      x ∈ halfRemoveKer χ₀ h₀ i :=
+  ⟨fun h => mem_of_halfSpecialize_eq <|
+      exists_mem_of_braidOperator_localizedPositiveHalf_mem h,
+    braidOperator_localizedPositiveHalf_mem_localizedFormPositive⟩
 
 /-- **The part of `U_R⁻` in `Tᵢ(U_R⁻)`.** If `R` embeds in `K`, then for `x` in the half algebra
 over `R`, `Tᵢ⁻¹` sends the image of `x` in `U_R⁻` into `U_R⁻` exactly when the right skew
@@ -334,10 +341,10 @@ derivative `Rᵢ(x)` vanishes. -/
 theorem braidOperator_symm_localizedNegativeHalf_mem_localizedFormNegative_iff [FaithfulSMul 𝓡 K]
     {x : H₀} :
     (T i).symm (localizedNegativeHalf D K x) ∈ localizedFormNegative D K ↔
-      x ∈ halfRemoveRightKer χ₀ h₀ i := by
-  refine ⟨fun h => ?_, braidOperator_symm_localizedNegativeHalf_mem_localizedFormNegative⟩
-  obtain ⟨y, hy, hyx⟩ := exists_mem_of_braidOperator_symm_localizedNegativeHalf_mem h
-  exact halfSpecialize_injective D K hyx ▸ hy
+      x ∈ halfRemoveRightKer χ₀ h₀ i :=
+  ⟨fun h => mem_of_halfSpecialize_eq <|
+      exists_mem_of_braidOperator_symm_localizedNegativeHalf_mem h,
+    braidOperator_symm_localizedNegativeHalf_mem_localizedFormNegative⟩
 
 /-- **The part of `U_R⁻` in `Tᵢ⁻¹(U_R⁻)`.** If `R` embeds in `K`, then for `x` in the half algebra
 over `R`, `Tᵢ` sends the image of `x` in `U_R⁻` into `U_R⁻` exactly when the left skew
@@ -345,10 +352,26 @@ derivative `Lᵢ(x)` vanishes. -/
 theorem braidOperator_localizedNegativeHalf_mem_localizedFormNegative_iff [FaithfulSMul 𝓡 K]
     {x : H₀} :
     T i (localizedNegativeHalf D K x) ∈ localizedFormNegative D K ↔
-      x ∈ halfRemoveKer χ₀ h₀ i := by
-  refine ⟨fun h => ?_, braidOperator_localizedNegativeHalf_mem_localizedFormNegative⟩
-  obtain ⟨y, hy, hyx⟩ := exists_mem_of_braidOperator_localizedNegativeHalf_mem h
-  exact halfSpecialize_injective D K hyx ▸ hy
+      x ∈ halfRemoveKer χ₀ h₀ i :=
+  ⟨fun h => mem_of_halfSpecialize_eq <|
+      exists_mem_of_braidOperator_localizedNegativeHalf_mem h,
+    braidOperator_localizedNegativeHalf_mem_localizedFormNegative⟩
+
+/-- Let `ψ` be the restriction of `φ` to the half algebra over `R`, with range `P`, and let `e` be
+an automorphism of `U`. If `e⁻¹(ψ x) ∈ P` for `x ∈ S`, and every `x` with `e⁻¹(ψ x) ∈ P` has the
+same image over `K` as an element of `S`, then `P ∩ e(P) = ψ(S)`. -/
+private theorem inf_map_eq_map (hψ : ∀ x, ψ x = φ (σ x)) {P : Subalgebra 𝓡 U} (hP : ψ.range = P)
+    {e : U ≃ₐ[K] U} {S : Subalgebra 𝓡 H₀} (h : ∀ x, e.symm (ψ x) ∈ P → ∃ y ∈ S, σ y = σ x)
+    (h' : ∀ x ∈ S, e.symm (ψ x) ∈ P) :
+    P ⊓ P.map ((e : U →ₐ[K] U).restrictScalars 𝓡) = S.map ψ := by
+  subst hP
+  rw [← AlgEquiv.toAlgHom_restrictScalars]
+  refine AlgHom.range_inf_map_range_of_forall_exists (fun x hx => ?_) fun x hx => ?_
+  · rw [AlgEquiv.symm_restrictScalars, AlgEquiv.restrictScalars_apply] at hx
+    obtain ⟨y, hy, hyx⟩ := h x hx
+    exact ⟨y, hy, by rw [hψ, hψ, hyx]⟩
+  · rw [AlgEquiv.symm_restrictScalars, AlgEquiv.restrictScalars_apply]
+    exact h' x hx
 
 variable (D K)
 
@@ -356,65 +379,41 @@ variable (D K)
 theorem localizedFormPositive_inf_map_braidOperator (i : ι) :
     localizedFormPositive D K ⊓ (localizedFormPositive D K).map
         ((T i : U →ₐ[K] U).restrictScalars 𝓡) =
-      (halfRemoveRightKer χ₀ h₀ i).map (localizedPositiveHalf D K) := by
-  rw [← range_localizedPositiveHalf, ← AlgEquiv.toAlgHom_restrictScalars]
-  refine AlgHom.range_inf_map_range_of_forall_exists (fun x hx => ?_) fun x hx => ?_
-  · rw [AlgEquiv.symm_restrictScalars, AlgEquiv.restrictScalars_apply,
-      range_localizedPositiveHalf] at hx
-    simpa only [localizedPositiveHalf_apply, ((positiveHalf_injective
-      (algebraMap_parameter_ne_zero K)).eq_iff)] using
-        exists_mem_of_braidOperator_symm_localizedPositiveHalf_mem hx
-  · rw [AlgEquiv.symm_restrictScalars, AlgEquiv.restrictScalars_apply,
-      range_localizedPositiveHalf]
-    exact braidOperator_symm_localizedPositiveHalf_mem_localizedFormPositive hx
+      (halfRemoveRightKer χ₀ h₀ i).map (localizedPositiveHalf D K) :=
+  inf_map_eq_map (localizedPositiveHalf_apply D K) (range_localizedPositiveHalf D K)
+    (fun _ => exists_mem_of_braidOperator_symm_localizedPositiveHalf_mem)
+    fun _ => braidOperator_symm_localizedPositiveHalf_mem_localizedFormPositive
 
 /-- `U_R⁺ ∩ Tᵢ⁻¹(U_R⁺)` is the image of the kernel of the left skew derivative over `R`. -/
 theorem localizedFormPositive_inf_map_braidOperator_symm (i : ι) :
     localizedFormPositive D K ⊓ (localizedFormPositive D K).map
         (((T i).symm : U →ₐ[K] U).restrictScalars 𝓡) =
-      (halfRemoveKer χ₀ h₀ i).map (localizedPositiveHalf D K) := by
-  rw [← range_localizedPositiveHalf, ← AlgEquiv.toAlgHom_restrictScalars]
-  refine AlgHom.range_inf_map_range_of_forall_exists (fun x hx => ?_) fun x hx => ?_
-  · rw [AlgEquiv.symm_restrictScalars, AlgEquiv.symm_symm, AlgEquiv.restrictScalars_apply,
-      range_localizedPositiveHalf] at hx
-    simpa only [localizedPositiveHalf_apply, ((positiveHalf_injective
-      (algebraMap_parameter_ne_zero K)).eq_iff)] using
-        exists_mem_of_braidOperator_localizedPositiveHalf_mem hx
-  · rw [AlgEquiv.symm_restrictScalars, AlgEquiv.symm_symm, AlgEquiv.restrictScalars_apply,
-      range_localizedPositiveHalf]
-    exact braidOperator_localizedPositiveHalf_mem_localizedFormPositive hx
+      (halfRemoveKer χ₀ h₀ i).map (localizedPositiveHalf D K) :=
+  inf_map_eq_map (localizedPositiveHalf_apply D K) (range_localizedPositiveHalf D K)
+    (by simpa only [AlgEquiv.symm_symm] using
+      fun _ => exists_mem_of_braidOperator_localizedPositiveHalf_mem)
+    (by simpa only [AlgEquiv.symm_symm] using
+      fun _ => braidOperator_localizedPositiveHalf_mem_localizedFormPositive)
 
 /-- `U_R⁻ ∩ Tᵢ(U_R⁻)` is the image of the kernel of the right skew derivative over `R`. -/
 theorem localizedFormNegative_inf_map_braidOperator (i : ι) :
     localizedFormNegative D K ⊓ (localizedFormNegative D K).map
         ((T i : U →ₐ[K] U).restrictScalars 𝓡) =
-      (halfRemoveRightKer χ₀ h₀ i).map (localizedNegativeHalf D K) := by
-  rw [← range_localizedNegativeHalf, ← AlgEquiv.toAlgHom_restrictScalars]
-  refine AlgHom.range_inf_map_range_of_forall_exists (fun x hx => ?_) fun x hx => ?_
-  · rw [AlgEquiv.symm_restrictScalars, AlgEquiv.restrictScalars_apply,
-      range_localizedNegativeHalf] at hx
-    simpa only [localizedNegativeHalf_apply, ((negativeHalf_injective
-      (algebraMap_parameter_ne_zero K)).eq_iff)] using
-        exists_mem_of_braidOperator_symm_localizedNegativeHalf_mem hx
-  · rw [AlgEquiv.symm_restrictScalars, AlgEquiv.restrictScalars_apply,
-      range_localizedNegativeHalf]
-    exact braidOperator_symm_localizedNegativeHalf_mem_localizedFormNegative hx
+      (halfRemoveRightKer χ₀ h₀ i).map (localizedNegativeHalf D K) :=
+  inf_map_eq_map (localizedNegativeHalf_apply D K) (range_localizedNegativeHalf D K)
+    (fun _ => exists_mem_of_braidOperator_symm_localizedNegativeHalf_mem)
+    fun _ => braidOperator_symm_localizedNegativeHalf_mem_localizedFormNegative
 
 /-- `U_R⁻ ∩ Tᵢ⁻¹(U_R⁻)` is the image of the kernel of the left skew derivative over `R`. -/
 theorem localizedFormNegative_inf_map_braidOperator_symm (i : ι) :
     localizedFormNegative D K ⊓ (localizedFormNegative D K).map
         (((T i).symm : U →ₐ[K] U).restrictScalars 𝓡) =
-      (halfRemoveKer χ₀ h₀ i).map (localizedNegativeHalf D K) := by
-  rw [← range_localizedNegativeHalf, ← AlgEquiv.toAlgHom_restrictScalars]
-  refine AlgHom.range_inf_map_range_of_forall_exists (fun x hx => ?_) fun x hx => ?_
-  · rw [AlgEquiv.symm_restrictScalars, AlgEquiv.symm_symm, AlgEquiv.restrictScalars_apply,
-      range_localizedNegativeHalf] at hx
-    simpa only [localizedNegativeHalf_apply, ((negativeHalf_injective
-      (algebraMap_parameter_ne_zero K)).eq_iff)] using
-        exists_mem_of_braidOperator_localizedNegativeHalf_mem hx
-  · rw [AlgEquiv.symm_restrictScalars, AlgEquiv.symm_symm, AlgEquiv.restrictScalars_apply,
-      range_localizedNegativeHalf]
-    exact braidOperator_localizedNegativeHalf_mem_localizedFormNegative hx
+      (halfRemoveKer χ₀ h₀ i).map (localizedNegativeHalf D K) :=
+  inf_map_eq_map (localizedNegativeHalf_apply D K) (range_localizedNegativeHalf D K)
+    (by simpa only [AlgEquiv.symm_symm] using
+      fun _ => exists_mem_of_braidOperator_localizedNegativeHalf_mem)
+    (by simpa only [AlgEquiv.symm_symm] using
+      fun _ => braidOperator_localizedNegativeHalf_mem_localizedFormNegative)
 
 /-! ### The factorizations -/
 
@@ -426,45 +425,46 @@ private theorem isLeftRegular_freePairing (i : ι) (n : ℕ) :
   (IsRegular.of_ne_zero (freePairing_ι_pow_ι_pow_ne_zero D
     (isGenericQuantumParameter_algebraMap_parameter_pow_symmetrizer D K i) n)).left
 
-private theorem transcendental_map_halfGenerator
-    {φ : Half (cartanBraiding D v) (cartanBraiding_symm D v) →ₐ[K] U} (hφ : Function.Injective φ)
-    (i : ι) : Transcendental K (φ (halfGenerator _ _ i)) := by
+private theorem transcendental_map_halfGenerator (hφ : Function.Injective φ) (i : ι) :
+    Transcendental K (φ (halfGenerator _ _ i)) := by
   rw [transcendental_iff_injective, Polynomial.aeval_algHom, AlgHom.coe_comp]
   exact hφ.comp (aeval_halfGenerator_injective _ _ i (isLeftRegular_freePairing i))
+
+/-- If a subalgebra `S` over `R` maps into a subalgebra `S'` over `K`, then `ψ(S) ⊆ φ(S')`. -/
+private theorem map_le_restrictScalars_map (hψ : ∀ x, ψ x = φ (σ x)) {S : Subalgebra 𝓡 H₀}
+    {S' : Subalgebra K (Half (cartanBraiding D v) (cartanBraiding_symm D v))}
+    (h : ∀ x ∈ S, σ x ∈ S') :
+    S.map ψ ≤ (S'.map φ).restrictScalars 𝓡 := by
+  rintro _ ⟨x, hx, rfl⟩
+  exact ⟨σ x, h x hx, (hψ x).symm⟩
 
 /-- An embedding of the half algebra over `K` in `U` sends the images of the kernel of `Rᵢ` and of
 `R[θᵢ]` over `R` to linearly disjoint subalgebras. -/
 private theorem linearDisjoint_map_halfRemoveRightKer
-    {φ : Half (cartanBraiding D v) (cartanBraiding_symm D v) →ₐ[K] U} (hφ : Function.Injective φ)
-    {ψ : H₀ →ₐ[𝓡] U} (hψ : ∀ x, ψ x = φ (σ x)) (i : ι) :
+    (hφ : Function.Injective φ) (hψ : ∀ x, ψ x = φ (σ x)) (i : ι) :
     ((halfRemoveRightKer χ₀ h₀ i).map ψ).LinearDisjoint
       ((Algebra.adjoin 𝓡 {halfGenerator χ₀ h₀ i}).map ψ) := by
   have h := (linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator (hχ := cartanBraiding_symm D v)
     (isLeftRegular_freePairing i)).map φ hφ
   rw [AlgHom.map_adjoin_singleton] at h ⊢
   rw [hψ, halfSpecialize_generator]
-  refine h.adjoin_singleton_right (transcendental_map_halfGenerator hφ i) ?_
-  rintro _ ⟨x, hx, rfl⟩
-  refine ⟨σ x, mem_halfRemoveRightKer.2 ?_, (hψ x).symm⟩
-  rw [halfRemoveRight_map_of_generator (fun i j => (map_braiding D _ i j).symm)
-    (halfSpecialize_generator D K), mem_halfRemoveRightKer.1 hx, map_zero]
+  exact h.adjoin_singleton_right (transcendental_map_halfGenerator hφ i) <|
+    map_le_restrictScalars_map hψ fun _ => map_mem_halfRemoveRightKer
+      (fun i j => (map_braiding D _ i j).symm) (halfSpecialize_generator D K)
 
 /-- An embedding of the half algebra over `K` in `U` sends the images of `R[θᵢ]` and of the kernel
 of `Lᵢ` over `R` to linearly disjoint subalgebras. -/
 private theorem linearDisjoint_map_halfRemoveKer
-    {φ : Half (cartanBraiding D v) (cartanBraiding_symm D v) →ₐ[K] U} (hφ : Function.Injective φ)
-    {ψ : H₀ →ₐ[𝓡] U} (hψ : ∀ x, ψ x = φ (σ x)) (i : ι) :
+    (hφ : Function.Injective φ) (hψ : ∀ x, ψ x = φ (σ x)) (i : ι) :
     ((Algebra.adjoin 𝓡 {halfGenerator χ₀ h₀ i}).map ψ).LinearDisjoint
       ((halfRemoveKer χ₀ h₀ i).map ψ) := by
   have h := (linearDisjoint_adjoin_halfGenerator_halfRemoveKer (hχ := cartanBraiding_symm D v)
     (isLeftRegular_freePairing i)).map φ hφ
   rw [AlgHom.map_adjoin_singleton] at h ⊢
   rw [hψ, halfSpecialize_generator]
-  refine h.adjoin_singleton_left (transcendental_map_halfGenerator hφ i) ?_
-  rintro _ ⟨x, hx, rfl⟩
-  refine ⟨σ x, mem_halfRemoveKer.2 ?_, (hψ x).symm⟩
-  rw [halfRemove_map_of_generator (fun i j => (map_braiding D _ i j).symm)
-    (halfSpecialize_generator D K), mem_halfRemoveKer.1 hx, map_zero]
+  exact h.adjoin_singleton_left (transcendental_map_halfGenerator hφ i) <|
+    map_le_restrictScalars_map hψ fun _ => map_mem_halfRemoveKer
+      (fun i j => (map_braiding D _ i j).symm) (halfSpecialize_generator D K)
 
 variable (D K)
 
@@ -474,20 +474,19 @@ def localizedFormPositiveSimpleRootEquiv (i : ι) :
     ↥(localizedFormPositive D K ⊓ (localizedFormPositive D K).map
         ((T i : U →ₐ[K] U).restrictScalars 𝓡)) ⊗[𝓡]
       Algebra.adjoin 𝓡 {e D v i} ≃ₗ[𝓡] localizedFormPositive D K :=
-  ((linearDisjoint_map_halfRemoveRightKer (positiveHalf_injective (algebraMap_parameter_ne_zero K))
+  (linearDisjoint_map_halfRemoveRightKer (positiveHalf_injective (algebraMap_parameter_ne_zero K))
     (localizedPositiveHalf_apply D K) i).mulMapRange
     (localizedFormPositive_inf_map_braidOperator D K i)
     (by rw [AlgHom.map_adjoin_singleton, localizedPositiveHalf_generator])
-    (halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ₀ h₀ i)).trans
-      (Subalgebra.equivOfEq _ _ (range_localizedPositiveHalf D K)).toLinearEquiv
+    (range_localizedPositiveHalf D K) (halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ₀ h₀ i)
 
 @[simp]
 theorem coe_localizedFormPositiveSimpleRootEquiv_tmul (i : ι)
     (x : ↥(localizedFormPositive D K ⊓ (localizedFormPositive D K).map
       ((T i : U →ₐ[K] U).restrictScalars 𝓡)))
     (y : Algebra.adjoin 𝓡 {e D v i}) :
-    (localizedFormPositiveSimpleRootEquiv D K i (x ⊗ₜ y) : U) = x * y :=
-  Subalgebra.LinearDisjoint.coe_mulMapRange_tmul ..
+    (localizedFormPositiveSimpleRootEquiv D K i (x ⊗ₜ y) : U) = x * y := by
+  rw [localizedFormPositiveSimpleRootEquiv, Subalgebra.LinearDisjoint.coe_mulMapRange_tmul]
 
 /-- **Factorization of `U_R⁺` at a simple root, left form**: multiplication is an isomorphism
 `R[Eᵢ] ⊗ (U_R⁺ ∩ Tᵢ⁻¹ U_R⁺) ≃ U_R⁺`. -/
@@ -496,19 +495,18 @@ def localizedFormPositiveSimpleRootEquivLeft (i : ι) :
       ↥(localizedFormPositive D K ⊓ (localizedFormPositive D K).map
         (((T i).symm : U →ₐ[K] U).restrictScalars 𝓡)) ≃ₗ[𝓡]
       localizedFormPositive D K :=
-  ((linearDisjoint_map_halfRemoveKer (positiveHalf_injective (algebraMap_parameter_ne_zero K))
+  (linearDisjoint_map_halfRemoveKer (positiveHalf_injective (algebraMap_parameter_ne_zero K))
     (localizedPositiveHalf_apply D K) i).mulMapRange
     (by rw [AlgHom.map_adjoin_singleton, localizedPositiveHalf_generator])
     (localizedFormPositive_inf_map_braidOperator_symm D K i)
-    (adjoin_halfGenerator_mul_halfRemoveKer_eq_top χ₀ h₀ i)).trans
-      (Subalgebra.equivOfEq _ _ (range_localizedPositiveHalf D K)).toLinearEquiv
+    (range_localizedPositiveHalf D K) (adjoin_halfGenerator_mul_halfRemoveKer_eq_top χ₀ h₀ i)
 
 @[simp]
 theorem coe_localizedFormPositiveSimpleRootEquivLeft_tmul (i : ι) (y : Algebra.adjoin 𝓡 {e D v i})
     (x : ↥(localizedFormPositive D K ⊓ (localizedFormPositive D K).map
       (((T i).symm : U →ₐ[K] U).restrictScalars 𝓡))) :
-    (localizedFormPositiveSimpleRootEquivLeft D K i (y ⊗ₜ x) : U) = y * x :=
-  Subalgebra.LinearDisjoint.coe_mulMapRange_tmul ..
+    (localizedFormPositiveSimpleRootEquivLeft D K i (y ⊗ₜ x) : U) = y * x := by
+  rw [localizedFormPositiveSimpleRootEquivLeft, Subalgebra.LinearDisjoint.coe_mulMapRange_tmul]
 
 /-- **Factorization of `U_R⁻` at a simple root, right form**: multiplication is an isomorphism
 `(U_R⁻ ∩ Tᵢ U_R⁻) ⊗ R[Fᵢ] ≃ U_R⁻`. -/
@@ -516,20 +514,19 @@ def localizedFormNegativeSimpleRootEquiv (i : ι) :
     ↥(localizedFormNegative D K ⊓ (localizedFormNegative D K).map
         ((T i : U →ₐ[K] U).restrictScalars 𝓡)) ⊗[𝓡]
       Algebra.adjoin 𝓡 {f D v i} ≃ₗ[𝓡] localizedFormNegative D K :=
-  ((linearDisjoint_map_halfRemoveRightKer (negativeHalf_injective (algebraMap_parameter_ne_zero K))
+  (linearDisjoint_map_halfRemoveRightKer (negativeHalf_injective (algebraMap_parameter_ne_zero K))
     (localizedNegativeHalf_apply D K) i).mulMapRange
     (localizedFormNegative_inf_map_braidOperator D K i)
     (by rw [AlgHom.map_adjoin_singleton, localizedNegativeHalf_generator])
-    (halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ₀ h₀ i)).trans
-      (Subalgebra.equivOfEq _ _ (range_localizedNegativeHalf D K)).toLinearEquiv
+    (range_localizedNegativeHalf D K) (halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ₀ h₀ i)
 
 @[simp]
 theorem coe_localizedFormNegativeSimpleRootEquiv_tmul (i : ι)
     (x : ↥(localizedFormNegative D K ⊓ (localizedFormNegative D K).map
       ((T i : U →ₐ[K] U).restrictScalars 𝓡)))
     (y : Algebra.adjoin 𝓡 {f D v i}) :
-    (localizedFormNegativeSimpleRootEquiv D K i (x ⊗ₜ y) : U) = x * y :=
-  Subalgebra.LinearDisjoint.coe_mulMapRange_tmul ..
+    (localizedFormNegativeSimpleRootEquiv D K i (x ⊗ₜ y) : U) = x * y := by
+  rw [localizedFormNegativeSimpleRootEquiv, Subalgebra.LinearDisjoint.coe_mulMapRange_tmul]
 
 /-- **Factorization of `U_R⁻` at a simple root, left form**: multiplication is an isomorphism
 `R[Fᵢ] ⊗ (U_R⁻ ∩ Tᵢ⁻¹ U_R⁻) ≃ U_R⁻`. -/
@@ -538,18 +535,17 @@ def localizedFormNegativeSimpleRootEquivLeft (i : ι) :
       ↥(localizedFormNegative D K ⊓ (localizedFormNegative D K).map
         (((T i).symm : U →ₐ[K] U).restrictScalars 𝓡)) ≃ₗ[𝓡]
       localizedFormNegative D K :=
-  ((linearDisjoint_map_halfRemoveKer (negativeHalf_injective (algebraMap_parameter_ne_zero K))
+  (linearDisjoint_map_halfRemoveKer (negativeHalf_injective (algebraMap_parameter_ne_zero K))
     (localizedNegativeHalf_apply D K) i).mulMapRange
     (by rw [AlgHom.map_adjoin_singleton, localizedNegativeHalf_generator])
     (localizedFormNegative_inf_map_braidOperator_symm D K i)
-    (adjoin_halfGenerator_mul_halfRemoveKer_eq_top χ₀ h₀ i)).trans
-      (Subalgebra.equivOfEq _ _ (range_localizedNegativeHalf D K)).toLinearEquiv
+    (range_localizedNegativeHalf D K) (adjoin_halfGenerator_mul_halfRemoveKer_eq_top χ₀ h₀ i)
 
 @[simp]
 theorem coe_localizedFormNegativeSimpleRootEquivLeft_tmul (i : ι) (y : Algebra.adjoin 𝓡 {f D v i})
     (x : ↥(localizedFormNegative D K ⊓ (localizedFormNegative D K).map
       (((T i).symm : U →ₐ[K] U).restrictScalars 𝓡))) :
-    (localizedFormNegativeSimpleRootEquivLeft D K i (y ⊗ₜ x) : U) = y * x :=
-  Subalgebra.LinearDisjoint.coe_mulMapRange_tmul ..
+    (localizedFormNegativeSimpleRootEquivLeft D K i (y ⊗ₜ x) : U) = y * x := by
+  rw [localizedFormNegativeSimpleRootEquivLeft, Subalgebra.LinearDisjoint.coe_mulMapRange_tmul]
 
 end TauCeti.QuantizedEnvelopingAlgebra
