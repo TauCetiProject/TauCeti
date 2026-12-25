@@ -190,9 +190,8 @@ private theorem finrank_range_shuffleRep_seminormalCentralIdempotent_zero
   by_cases hΛ : Λ = Nat.Partition.indiscrete k
   · rw [hχ.trans (ite_eq_left hΛ), map_one, ite_eq_left hΛ]
     subst Λ
-    have hν : (ofPartition ν).colLen 0 ≤ 1 := by
-      rw [colLen_zero_ofPartition, (Nat.Partition.parts_eq_zero_iff ν).2 rfl]
-      simp
+    have hν : (ofPartition ν).colLen 0 ≤ 1 :=
+      Subsingleton.elim (Nat.Partition.indiscrete 0) ν ▸ colLen_ofPartition_indiscrete_le_one 0
     rw [LinearMap.range_eq_top.mpr Function.surjective_id, finrank_top,
       Module.finrank_pi_fintype]
     simp [← standardCount_def, standardCount_eq_one_of_colLen_le_one hν,
