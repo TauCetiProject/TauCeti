@@ -16,8 +16,8 @@ public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 public import TauCeti.CategoryTheory.Topos.Quasicompact
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Types
+import Mathlib.CategoryTheory.Limits.MonoCoprod
 import Mathlib.CategoryTheory.Preadditive.LiftToFinset
-import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Sites.Limits
 
 /-!
@@ -62,29 +62,27 @@ theorem isCompactForCoproducts_composeAndSheafify_free_obj (U : Sheaf J (Type v)
     hasColimitsOfShape_discrete _ _
   let incl (s : Finset (Discrete I)) : (∐ fun x : s ↦ X x.val.as) ⟶ ∐ X :=
     Sigma.desc fun x ↦ Sigma.ι X x.val.as
-  have hι (s : Finset (Discrete I)) (j : s) :
-      Sigma.ι (fun x : s ↦ X x.val.as) j ≫ incl s = Sigma.ι X j.val.as := Sigma.ι_comp_desc _ _
-  -- The inclusion of a finite subsum is a split monomorphism.
+  -- The legs of the cocone of finite subsums are by definition the inclusions `incl s`.
+  have hincl (s : Finset (Discrete I)) :
+      (CoproductsFromFiniteFiltered.finiteSubcoproductsCocone X).ι.app s = incl s := rfl
   have (s : Finset (Discrete I)) : Mono (incl s) := by
-    have hinj : Function.Injective fun x : s ↦ x.val.as :=
+    have : HasColimitsOfShape (Discrete ((Set.range fun x : s ↦ x.val.as)ᶜ : Set I))
+        (Sheaf J AddCommGrpCat.{v}) := Sheaf.instHasColimitsOfShape
+    exact MonoCoprod.mono_of_injective' X (fun x : s ↦ x.val.as)
       fun x y h ↦ Subtype.ext (Discrete.ext h)
-    have := isSplitMono_sigmaMap' X _ hinj
-    have h : incl s = Sigma.map' (fun x : s ↦ x.val.as) fun x ↦ 𝟙 (X x.val.as) :=
-      Sigma.hom_ext _ _ fun j ↦ by rw [hι, Sigma.ι_comp_map', Category.id_comp]
-    rw [h]
-    infer_instance
   have := Functor.preservesMonomorphisms_of_adjunction adj
   have (s : Finset (Discrete I)) : Mono (((sheafCompose J (forget AddCommGrpCat.{v})).mapCocone
-      (CoproductsFromFiniteFiltered.finiteSubcoproductsCocone X)).ι.app s) :=
-    inferInstanceAs (Mono ((sheafCompose J (forget AddCommGrpCat.{v})).map (incl s)))
+      (CoproductsFromFiniteFiltered.finiteSubcoproductsCocone X)).ι.app s) := by
+    rw [Functor.mapCocone_ι_app, hincl]
+    exact (sheafCompose J (forget AddCommGrpCat.{v})).map_mono (incl s)
   obtain ⟨s, g, hg⟩ := hU.exists_comp_ι_app_eq hc (adj.homEquiv U (∐ X) f)
   obtain ⟨g', hg'⟩ := (adj.homEquiv U (∐ fun x : s ↦ X x.val.as)).surjective g
   have hf : g' ≫ incl s = f := by
     apply (adj.homEquiv U (∐ X)).injective
     rw [adj.homEquiv_naturality_right, hg']
-    exact hg
+    rwa [Functor.mapCocone_ι_app, hincl] at hg
   have hid : ∑ i : s, Sigma.π (fun x : s ↦ X x.val.as) i ≫ Sigma.ι X i.val.as = incl s := by
-    rw [Finset.univ_eq_attach]
+    rw [← hincl, Finset.univ_eq_attach]
     exact (CoproductsFromFiniteFiltered.finiteSubcoproductsCocone_ι_app_eq_sum X s).symm
   refine ⟨∑ i : s, DirectSum.of (fun j ↦ _ ⟶ X j) i.val.as (g' ≫ Sigma.π _ i), ?_⟩
   rw [map_sum, ← hf, ← hid, Preadditive.comp_sum]
