@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Card
 public import Mathlib.Order.Comparable
 public import Mathlib.Order.Fin.Basic
+import Mathlib.Data.Finset.Sort
+import Mathlib.Order.Extension.Linear
 
 /-!
 # Linear extensions of a finite poset as words
@@ -21,6 +24,10 @@ The definition makes sense for a preorder `P`, where only the strict order has t
 ## Main definitions
 
 * `TauCeti.LinExt P n`: the linear extensions of `P`, as bijections `Fin n ≃ P`.
+
+## Main results
+
+* `TauCeti.LinExt.nonempty`: a finite partial order has a linear extension.
 
 ## References
 
@@ -55,6 +62,17 @@ theorem incompRel_iff_not_lt [PartialOrder P] (w : LinExt P n) {a b : Fin n} (ha
   have hnle : ¬ w.val b ≤ w.val a := fun hle =>
     hab.not_gt (w.lt_of_apply_lt (hle.lt_of_ne (w.val.injective.ne hab.ne')))
   exact ⟨IncompRel.not_lt, (not_le_iff_lt_or_incompRel.1 hnle).resolve_left⟩
+
+/-- **A finite partial order has a linear extension.** -/
+theorem nonempty [PartialOrder P] [Fintype P] (hn : Fintype.card P = n) :
+    Nonempty (LinExt P n) := by
+  -- list the elements in the order of Mathlib's linear order `LinearExtension P` on `P`
+  let e : P ≃ LinearExtension P := Equiv.refl P
+  let : Fintype (LinearExtension P) := Fintype.ofEquiv P e
+  let o : Fin n ≃o LinearExtension P :=
+    Fintype.orderIsoFinOfCardEq _ ((Fintype.card_congr e).symm.trans hn)
+  exact ⟨⟨o.toEquiv.trans e.symm, fun s t hst => o.symm.strictMono
+    (toLinearExtension.monotone.strictMono_of_injective e.injective hst)⟩⟩
 
 end LinExt
 

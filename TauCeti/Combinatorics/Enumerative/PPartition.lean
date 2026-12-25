@@ -39,7 +39,7 @@ union, over the linear extensions `w`, of the partitions of the chain of `w`
 This is the combinatorial core of the expansion of the P-partition enumerator in fundamental
 quasisymmetric functions.
 
-Two further facts:
+Three further facts:
 
 * on a locally finite poset, the strictness conditions need only be imposed on covering pairs
   `s ⋖ t`, so the `(P, γ)`-partitions depend on `γ` only through the covering pairs it labels
@@ -48,6 +48,9 @@ Two further facts:
   partitions of the chain `Fin n` labelled by a word `u` are the monotone maps that increase
   strictly from `i` to `i + 1` at each descent `i` of `u`, a position with `u (i + 1) < u i`
   (`TauCeti.descentSet`, `TauCeti.isPPartition_fin_iff_monotone_descentSet`);
+* for an order-preserving labelling, such as a *natural* labelling, the `(P, γ)`-partitions are the
+  monotone maps (`Monotone.isPPartition_iff_monotone`), and for a strictly order-reversing
+  labelling they are the strictly monotone maps (`StrictAnti.isPPartition_iff_strictMono`);
 * on a disjoint union of posets, with no relations between the two parts, a function is a
   partition exactly when its two restrictions are (`TauCeti.isPPartition_sumElim_iff`).
 
@@ -161,6 +164,24 @@ theorem isPPartition_sumElim_iff {Q : Type*} [PartialOrder Q] {δ : Q → L} {f 
     · exact hr.lt (Sum.inr_lt_inr_iff.mp hst) hγ
 
 end Basic
+
+section Natural
+
+variable {γ : P → L} {f : P → σ}
+
+/-- **P-partitions for a natural labelling**: if the labelling is monotone, the `(P, γ)`-partitions
+are the monotone maps. -/
+theorem _root_.Monotone.isPPartition_iff_monotone [Preorder L] [Preorder σ] (hγ : Monotone γ) :
+    IsPPartition γ f ↔ Monotone f :=
+  ⟨IsPPartition.monotone, fun hf => ⟨hf, fun _ _ hst h => absurd h (hγ hst.le).not_gt⟩⟩
+
+/-- **P-partitions for a dual natural labelling**: if the labelling is strictly antitone, the
+`(P, γ)`-partitions are the strictly monotone maps. -/
+theorem _root_.StrictAnti.isPPartition_iff_strictMono [Preorder L] [Preorder σ]
+    (hγ : StrictAnti γ) : IsPPartition γ f ↔ StrictMono f :=
+  ⟨fun hf _ _ hst => hf.lt hst (hγ hst), fun hf => ⟨hf.monotone, fun _ _ hst _ => hf hst⟩⟩
+
+end Natural
 
 section Covering
 
