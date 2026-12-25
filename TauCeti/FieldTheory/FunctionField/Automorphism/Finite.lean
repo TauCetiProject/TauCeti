@@ -7,6 +7,8 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Automorphism.Rigidity
 public import Mathlib.Data.Fintype.Perm
+import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
+import TauCeti.FieldTheory.FunctionField.Place.Existence
 
 /-!
 # Finite automorphism groups from invariant places
@@ -18,10 +20,27 @@ group-theoretic step in the Weierstrass-point argument for finiteness of the aut
 group in genus at least two. The finite invariant set is an explicit input; for the Weierstrass
 points it is supplied in `TauCeti.finite_algEquiv_of_not_isHyperellipticFunctionField`.
 
+Over a finite constant field there is a substitute made of places of any degree. The places of
+degree at most `r` form a finite invariant set, and their residue fields are finite. So the
+automorphisms fixing each of these places and acting trivially on its residue field form a
+subgroup of finite index, and rigidity at places of any degree
+(`TauCeti.eq_one_of_degree_lt_sum_degree`) shows that this subgroup is trivial once `r` is large.
+Hence **a function field over a finite field has finitely many automorphisms, in every genus and
+every characteristic** (`TauCeti.finite_algEquiv_of_finite`). In genus at least two this is the
+finite-field case of the finiteness theorem over perfect fields.
+
+## Main results
+
+* `TauCeti.finite_algEquiv_of_invariant_rational_places`: an invariant set of at least `2g + 3`
+  rational places makes `Aut(F / k)` finite.
+* `TauCeti.finite_algEquiv_of_finite`: over a finite constant field `Aut(F / k)` is finite.
+
 ## References
 
 * G. D. Villa Salvador, *Topics in the Theory of Algebraic Function Fields*, Birkhäuser,
   2006, Chapter 9.
+* H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
+  Exercise 3.17 for rigidity, and Section 5.1 for the finiteness of places of bounded degree.
 -/
 
 public section
@@ -117,5 +136,57 @@ theorem card_algEquiv_le_factorial_of_invariant_rational_places (hF : IsFunction
     (placePermHomOfInvariant (MonoidHom.id (F ≃ₐ[k] F)) hS)
     (placePermHomOfInvariant_injective hF hex S hS hrat hcard)
   simpa only [Nat.card_perm, Nat.card_eq_fintype_card, Fintype.card_coe] using hle
+
+/-! ### Finite constant fields -/
+
+/-- **Over a finite constant field a function field has only finitely many automorphisms**: if
+`k` is finite and exact in `F`, then `Aut(F / k)` is finite, in every genus and every
+characteristic. The automorphisms fixing each place of degree at most `r` and acting trivially
+on its finite residue field have finite index, and are trivial for `r` large by
+`TauCeti.eq_one_of_smul_eq_of_mul_degree_lt_sum_degree`. -/
+theorem finite_algEquiv_of_finite [Finite k] (hF : IsFunctionField k F)
+    (hex : IsIntegrallyClosedIn k F) : Finite (F ≃ₐ[k] F) := by
+  classical
+  have := Place.infinite hF
+  obtain ⟨P₀⟩ : Nonempty (Place k F) := inferInstance
+  set N := (2 * genus k F + 1) * P₀.degree + 1
+  -- `S` is the set of places of degree at most `r`; it contains `P₀` and the `N + 1` places of `s`.
+  obtain ⟨s, hs⟩ := Infinite.exists_subset_card_eq (Place k F) (N + 1)
+  set r := max P₀.degree (s.sup Place.degree)
+  set S := (Place.finite_setOf_degree_le hF r).toFinset
+  have hmem {P : Place k F} : P ∈ S ↔ P.degree ≤ r := by simp [S]
+  have hP₀ : P₀ ∈ S := hmem.mpr (le_max_left _ _)
+  have hsS : s ⊆ S := fun P hP ↦ hmem.mpr ((Finset.le_sup hP).trans (le_max_right _ _))
+  -- The automorphisms fixing each place of `S` and its residues form a subgroup of finite index.
+  set H := ⨅ P ∈ S, (P.integers.inertiaSubgroup k).map (P.integers.decompositionSubgroup k).subtype
+  have hH : H.FiniteIndex := by
+    refine Subgroup.finiteIndex_iInf' _ fun P hP ↦ ?_
+    have := P.finiteDimensional_residueField hF
+    have : Finite P.ResidueField := Module.finite_of_finite k
+    refine P.finiteIndex_map_inertiaSubgroup ((Place.finite_setOf_degree_le hF r).subset ?_)
+    rintro _ ⟨σ, rfl⟩
+    simpa [Place.degree_smul] using hmem.mp hP
+  -- By rigidity at `P₀` it is trivial.
+  have hbot : H = ⊥ := by
+    refine (Subgroup.eq_bot_iff_forall _).mpr fun σ hσ ↦ ?_
+    have hσ' (P) (hP : P ∈ S) := Subgroup.mem_iInf.mp (Subgroup.mem_iInf.mp hσ P) hP
+    have hσP₀ : σ • P₀ = P₀ := by
+      obtain ⟨g, -, hg⟩ := hσ' P₀ hP₀
+      rw [← MulAction.mem_stabilizer_iff, Place.stabilizer_eq_decompositionSubgroup, ← hg]
+      exact g.property
+    refine eq_one_of_smul_eq_of_mul_degree_lt_sum_degree hF hex hσP₀ (T := S.erase P₀)
+      (fun Q hQ ↦ ⟨Finset.ne_of_mem_erase hQ, fun z hz ↦
+        Q.valuation_apply_sub_lt_one_of_mem_map_inertiaSubgroup
+          (hσ' Q (Finset.mem_of_mem_erase hQ)) hz⟩) ?_
+    have hcard : N ≤ (S.erase P₀).card := by
+      have := Finset.card_le_card (Finset.erase_subset_erase P₀ hsS)
+      have := Finset.card_sub_one_le_card_erase (s := s) (a := P₀)
+      omega
+    calc (((2 * genus k F + 1) * P₀.degree : ℕ) : ℤ) < (S.erase P₀).card := by omega
+      _ = ∑ _Q ∈ S.erase P₀, (1 : ℤ) := by simp
+      _ ≤ ∑ Q ∈ S.erase P₀, (Q.degree : ℤ) := Finset.sum_le_sum fun Q _ ↦ by
+          exact_mod_cast Q.one_le_degree_of_isFunctionField hF
+  rw [hbot] at hH
+  exact Subgroup.finiteIndex_bot_iff.mp hH
 
 end TauCeti

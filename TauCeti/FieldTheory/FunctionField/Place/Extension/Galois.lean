@@ -54,6 +54,10 @@ decomposition group, and is identified with Mathlib's `ValuationSubring.decompos
   `F' / F` act on the places of `F' / k` through the action of the automorphisms over `F`.
 * `TauCeti.Place.valuation_apply_sub_lt_one_of_smul_eq_of_degree_eq_one`: an automorphism fixing
   a rational place has the same residue on every regular function at that place.
+* `TauCeti.Place.valuation_apply_sub_lt_one_of_mem_map_inertiaSubgroup`: an automorphism in the
+  inertia group of a place has the same residue on every regular function at that place.
+* `TauCeti.Place.finiteIndex_map_inertiaSubgroup`: the inertia group of a place with finite orbit
+  and finite residue field has finite index in the automorphism group.
 * `TauCeti.Place.degree_smul`: the action preserves the degree of a place over the constants.
 * `TauCeti.Place.restrict_smul`, `TauCeti.Place.ramificationIdx_smul` and
   `TauCeti.Place.relativeDegree_smul`: the action preserves the fibres of
@@ -237,6 +241,34 @@ theorem mem_integers_decompositionSubgroup_apply {x : F'} :
   simp only [mem_integers_iff, valuation_decompositionSubgroup_apply]
 
 end Transport
+
+omit [Algebra k F] [IsScalarTower k F F'] in
+/-- **An automorphism in the inertia group of a place acts trivially on residues**: it moves every
+function regular at `P` by an element of the maximal ideal, `v_P(τ z - z) < 1`. -/
+theorem valuation_apply_sub_lt_one_of_mem_map_inertiaSubgroup {τ : F' ≃ₐ[F] F'}
+    (hτ : τ ∈ (P.integers.inertiaSubgroup F).map (P.integers.decompositionSubgroup F).subtype)
+    {z : F'} (hz : z ∈ P.integers) : P.valuation (τ z - z) < 1 := by
+  obtain ⟨g, hg, rfl⟩ := hτ
+  have h := (ValuationSubring.mem_inertiaSubgroup_iff_sub_mem_maximalIdeal _ g).mp hg ⟨z, hz⟩
+  rw [mem_maximalIdeal_iff_valuation_lt_one] at h
+  simpa using h
+
+/-- **The inertia group of a place with finite orbit and finite residue field has finite index**
+in `Aut(F' / F)`: the stabilizer of `P` has index the size of its orbit, and the inertia group is
+the kernel of the action of the stabilizer on the finite residue field. -/
+theorem finiteIndex_map_inertiaSubgroup (horb : (MulAction.orbit (F' ≃ₐ[F] F') P).Finite)
+    [Finite P.ResidueField] :
+    ((P.integers.inertiaSubgroup F).map
+      (P.integers.decompositionSubgroup F).subtype).FiniteIndex := by
+  have hD : (P.integers.decompositionSubgroup F).index ≠ 0 := by
+    rw [← stabilizer_eq_decompositionSubgroup, MulAction.index_stabilizer]
+    exact ((Set.ncard_pos horb).mpr ⟨P, MulAction.mem_orbit_self P⟩).ne'
+  have hI : (P.integers.inertiaSubgroup F).FiniteIndex := by
+    have : Finite (P.ResidueField ≃+* P.ResidueField) :=
+      Finite.of_injective (fun e ↦ (e : P.ResidueField → P.ResidueField)) DFunLike.coe_injective
+    rw [ValuationSubring.inertiaSubgroup]
+    infer_instance
+  exact ⟨by rw [Subgroup.index_map_subtype]; exact mul_ne_zero hI.index_ne_zero hD⟩
 
 /-- Two equal places have the same valuation ring; the isomorphism between the two carriers is
 the identity on representatives. -/

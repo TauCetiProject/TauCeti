@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Consequences.HighDegree
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Automorphism
+public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
+import TauCeti.FieldTheory.FunctionField.Consequences.LinearSystem.Generation
 
 /-!
 # Rigidity of automorphisms of a function field
@@ -17,8 +18,21 @@ rigidity statement behind the finiteness of `Aut(F / k)` in genus at least two: 
 group acting on a finite set of at least `2g + 3` rational places embeds into the permutations
 of that set.
 
+The places need not be rational. If `σ` fixes a divisor `D` of degree at least `2g + 1` and acts
+trivially on the residue fields at places outside its support of total degree larger than
+`deg D`, then `σ` fixes the sections of `L(D)`, which generate `F`, so `σ` is the identity. At a
+rational place every automorphism fixing the place acts trivially on its residue field `k`, which
+gives the rational statement with `D = (2g + 1) P`. Over a finite constant field the residue
+fields are finite, which is how the general form proves finiteness of `Aut(F / k)` in every genus
+(`TauCeti.finite_algEquiv_of_finite`).
+
 ## Main results
 
+* `TauCeti.eq_one_of_degree_lt_sum_degree`: an automorphism fixing a divisor `D` with
+  `deg D ≥ 2g + 1` and acting trivially on the residues at places of total degree larger than
+  `deg D` is the identity.
+* `TauCeti.eq_one_of_smul_eq_of_mul_degree_lt_sum_degree`: the case `D = (2g + 1) P` for a place
+  `P` fixed by the automorphism.
 * `TauCeti.eq_one_of_two_mul_genus_add_three_le_card`: an automorphism of `F / k` fixing at
   least `2g + 3` rational places is the identity.
 * `TauCeti.eq_of_forall_smul_eq_of_two_mul_genus_add_three_le_card`: two automorphisms agreeing
@@ -44,33 +58,49 @@ section Aut
 
 variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
-/-- If `σ ∈ Aut(F / k)` fixes a function `z` whose pole divisor is `n P` for a rational place `P`
-and `n ≥ 1`, then the degree of `F` over the fixed field of `σ` divides `n = [F : k(z)]`. -/
-private theorem finrank_fixedField_dvd_of_poles_eq (hF : IsFunctionField k F) {σ : F ≃ₐ[k] F}
-    {P : Place k F} (hP : P.degree = 1) {n : ℕ} (hn : 0 < n) {z : Fˣ}
-    (hz : Divisor.poles hF z = (n : ℤ) • WeilDivisor.ofPoint P) (hσz : σ z = z) :
-    Module.finrank (IntermediateField.fixedField (Subgroup.zpowers σ)) F ∣ n := by
-  have hPz : P.ord (z : F) = -(n : ℤ) := by
-    have h := congrArg (fun D : Divisor k F ↦ D.coeff P) hz
-    simp only [Divisor.coeff_poles, WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_self,
-      mul_one] at h
-    omega
-  have htrans : ¬IsAlgebraic k (z : F) := fun halg ↦ by
-    rw [P.ord_eq_zero_of_isAlgebraic halg] at hPz
-    omega
-  have hfinrank : Module.finrank k⟮(z : F)⟯ F = n := by
-    have h := Divisor.degree_poles hF z htrans
-    rw [hz, Divisor.degree_zsmul, Divisor.degree_ofPoint, hP] at h
-    omega
-  have hmem : (z : F) ∈ IntermediateField.fixedField (Subgroup.zpowers σ) := by
-    rw [IntermediateField.mem_fixedField_iff]
+/-- **Rigidity of automorphisms at places of any degree**: over an exact constant field, let
+`σ ∈ Aut(F / k)` fix a divisor `D` of degree at least `2g + 1` and act trivially on the residues at
+a finite set `T` of places outside the support of `D`, that is, `v_Q(σ z - z) < 1` for `Q ∈ T` and
+every `z` integral at `Q`. If the places of `T` have total degree larger than `deg D`, then `σ` is
+the identity. -/
+theorem eq_one_of_degree_lt_sum_degree (hF : IsFunctionField k F)
+    (hex : IsIntegrallyClosedIn k F) {σ : F ≃ₐ[k] F} {D : Divisor k F} (hD : σ • D = D)
+    (hgD : 2 * (genus k F : ℤ) + 1 ≤ Divisor.degree D) {T : Finset (Place k F)}
+    (hT : ∀ Q ∈ T, (∀ z ∈ Q.integers, Q.valuation (σ z - z) < 1) ∧ D.coeff Q = 0)
+    (hdeg : Divisor.degree D < ∑ Q ∈ T, (Q.degree : ℤ)) : σ = 1 := by
+  -- `σ` fixes `L(D)` pointwise, and `L(D)` generates `F` over `k`.
+  have hle : IntermediateField.adjoin k (riemannRochSpace D : Set F) ≤
+      IntermediateField.fixedField (Subgroup.zpowers σ) := by
+    refine IntermediateField.adjoin_le_iff.mpr fun z hz ↦ ?_
+    have hσz : σ z = z := apply_eq_self_of_mem_riemannRochSpace_of_degree_lt_sum hF hD hT hdeg hz
+    rw [SetLike.mem_coe, IntermediateField.mem_fixedField_iff]
     intro τ hτ
-    have hle : Subgroup.zpowers σ ≤ MulAction.stabilizer (F ≃ₐ[k] F) (z : F) :=
+    have hst : Subgroup.zpowers σ ≤ MulAction.stabilizer (F ≃ₐ[k] F) z :=
       Subgroup.zpowers_le.mpr (by rwa [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def])
-    simpa only [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def] using hle hτ
-  rw [← hfinrank]
-  exact IntermediateField.finrank_dvd_of_le_left
-    (IntermediateField.adjoin_simple_le_iff.mpr hmem)
+    simpa only [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def] using hst hτ
+  rw [Divisor.adjoin_riemannRochSpace_eq_top hF hex hgD, top_le_iff] at hle
+  ext z
+  have hz : z ∈ IntermediateField.fixedField (Subgroup.zpowers σ) := hle ▸ trivial
+  exact (IntermediateField.mem_fixedField_iff _ z).mp hz σ (Subgroup.mem_zpowers σ)
+
+/-- **Rigidity at a fixed place**: over an exact constant field, an automorphism `σ` of `F / k`
+fixing a place `P` and acting trivially on the residues at a finite set `T` of other places is
+the identity, once the places of `T` have total degree larger than `(2g + 1) deg P`. This is
+`TauCeti.eq_one_of_degree_lt_sum_degree` for `D = (2g + 1) P`. -/
+theorem eq_one_of_smul_eq_of_mul_degree_lt_sum_degree (hF : IsFunctionField k F)
+    (hex : IsIntegrallyClosedIn k F) {σ : F ≃ₐ[k] F} {P : Place k F} (hP : σ • P = P)
+    {T : Finset (Place k F)}
+    (hT : ∀ Q ∈ T, Q ≠ P ∧ ∀ z ∈ Q.integers, Q.valuation (σ z - z) < 1)
+    (hdeg : ((2 * genus k F + 1) * P.degree : ℕ) < ∑ Q ∈ T, (Q.degree : ℤ)) : σ = 1 := by
+  refine eq_one_of_degree_lt_sum_degree hF hex
+    (D := ((2 * genus k F + 1 : ℕ) : ℤ) • WeilDivisor.ofPoint P) (T := T) ?_ ?_
+    (fun Q hQ ↦ ⟨(hT Q hQ).2, by simp [WeilDivisor.coeff_ofPoint_of_ne (hT Q hQ).1]⟩) ?_
+  · rw [smul_comm, WeilDivisor.smul_ofPoint, hP]
+  · rw [Divisor.degree_zsmul, Divisor.degree_ofPoint]
+    have := P.one_le_degree_of_isFunctionField hF
+    push_cast
+    nlinarith
+  · rwa [Divisor.degree_zsmul, Divisor.degree_ofPoint, ← Nat.cast_mul]
 
 /-- **Rigidity of automorphisms of a function field** (Stichtenoth, Exercise 3.17): over an exact
 constant field, an automorphism of `F / k` fixing at least `2g + 3` distinct rational places is
@@ -81,51 +111,16 @@ theorem eq_one_of_two_mul_genus_add_three_le_card (hF : IsFunctionField k F)
     σ = 1 := by
   classical
   obtain ⟨P, hPS⟩ : S.Nonempty := Finset.card_pos.mp (by omega)
-  obtain ⟨hPdeg, hPσ⟩ := hS P hPS
-  -- `σ` fixes `L((2g + 1)P)` pointwise, using the `2g + 2` other places of `S`.
-  have hfix : ∀ z ∈ riemannRochSpace (((2 * genus k F + 1 : ℕ) : ℤ) • WeilDivisor.ofPoint P),
-      σ z = z := by
-    refine fun z hz ↦ apply_eq_self_of_mem_riemannRochSpace_of_degree_lt_card hF
-      (T := S.erase P) ?_ (fun Q hQ ↦ ?_) ?_ hz
-    · rw [smul_comm, WeilDivisor.smul_ofPoint, hPσ]
-    · obtain ⟨hQP, hQS⟩ := Finset.mem_erase.mp hQ
-      exact ⟨(hS Q hQS).1, (hS Q hQS).2, by simp [WeilDivisor.coeff_ofPoint_of_ne hQP]⟩
-    · rw [Finset.card_erase_of_mem hPS, Divisor.degree_zsmul, Divisor.degree_ofPoint, hPdeg]
-      push_cast
-      omega
-  -- A function whose only pole is at `P`, of order at most `2g + 1`, is fixed by `σ`.
-  have hfix_poles : ∀ {n : ℕ}, 0 < n → n ≤ 2 * genus k F + 1 → ∀ z : Fˣ,
-      Divisor.poles hF z = (n : ℤ) • WeilDivisor.ofPoint P →
-      Module.finrank (IntermediateField.fixedField (Subgroup.zpowers σ)) F ∣ n := by
-    intro n hn hle z hz
-    refine finrank_fixedField_dvd_of_poles_eq hF hPdeg hn hz (hfix _ ?_)
-    refine (mem_riemannRochSpace_iff_neg_le_ord (Units.ne_zero z)).mpr fun Q ↦ ?_
-    have h := congrArg (fun D : Divisor k F ↦ D.coeff Q) hz
-    rcases eq_or_ne Q P with rfl | hQP
-    · simp only [Divisor.coeff_poles, WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_self,
-        mul_one] at h ⊢
-      omega
-    · simp only [Divisor.coeff_poles, WeilDivisor.coeff_zsmul,
-        WeilDivisor.coeff_ofPoint_of_ne hQP, mul_zero] at h ⊢
-      omega
-  -- Functions with a single pole at `P` of orders `2g + 1` and `2g` exist; their degrees are
-  -- coprime, so the fixed field of `σ` is all of `F`.
-  obtain ⟨x, hx⟩ := P.exists_poles_eq_natCast_zsmul_ofPoint hF hex
-    (n := 2 * genus k F + 1) (by omega)
-  have hdvd_x := hfix_poles (by omega) le_rfl x hx
-  have hdvd_one :
-      Module.finrank (IntermediateField.fixedField (Subgroup.zpowers σ)) F ∣ 1 := by
-    rcases Nat.eq_zero_or_pos (genus k F) with hg | hg
-    · simpa [hg] using hdvd_x
-    · obtain ⟨y, hy⟩ := P.exists_poles_eq_natCast_zsmul_ofPoint hF hex
-        (n := 2 * genus k F) le_rfl
-      have hdvd_y := hfix_poles (by omega) (by omega) y hy
-      simpa using Nat.dvd_sub hdvd_x hdvd_y
-  have htop : IntermediateField.fixedField (Subgroup.zpowers σ) = ⊤ :=
-    IntermediateField.finrank_eq_one_iff_eq_top.mp (Nat.dvd_one.mp hdvd_one)
-  ext z
-  have hz : z ∈ IntermediateField.fixedField (Subgroup.zpowers σ) := htop ▸ trivial
-  exact (IntermediateField.mem_fixedField_iff _ z).mp hz σ (Subgroup.mem_zpowers σ)
+  -- Fix `P ∈ S` and use the `2g + 2` other places of `S`.
+  refine eq_one_of_smul_eq_of_mul_degree_lt_sum_degree hF hex (hS P hPS).2 (T := S.erase P)
+    (fun Q hQ ↦ ?_) ?_
+  · obtain ⟨hQP, hQS⟩ := Finset.mem_erase.mp hQ
+    exact ⟨hQP, fun z hz ↦ Place.valuation_apply_sub_lt_one_of_smul_eq_of_degree_eq_one σ Q
+      (hS Q hQS).2 (hS Q hQS).1 hz⟩
+  · rw [Finset.sum_congr rfl fun Q hQ ↦ by rw [(hS Q (Finset.mem_of_mem_erase hQ)).1,
+      Nat.cast_one], Finset.sum_const, nsmul_one, Finset.card_erase_of_mem hPS, (hS P hPS).1]
+    push_cast
+    omega
 
 /-- **Automorphisms are determined by their action on `2g + 3` rational places**: over an exact
 constant field, two automorphisms of `F / k` that move each place of a set of at least `2g + 3`
