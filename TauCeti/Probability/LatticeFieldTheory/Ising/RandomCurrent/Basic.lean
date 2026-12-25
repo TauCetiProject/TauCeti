@@ -10,7 +10,6 @@ public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Algebra.Order.Pi
 public import Mathlib.Algebra.Order.Sub.Prod
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.Data.Pi.Interval
 public import Mathlib.Data.Sym.Card
 public import Mathlib.Order.Interval.Finset.Nat
@@ -21,7 +20,7 @@ import Mathlib.Data.Int.Order.Units
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
-import TauCeti.Algebra.BigOperators.Ring.SignVector
+import TauCeti.Analysis.Fourier.BooleanCube.Walsh
 
 /-!
 # Currents on a finite set of sites
@@ -44,7 +43,7 @@ finite combinatorics of currents that this expansion and the switching lemma use
   current `m ≤ n` with sources `B`.
 * `prod_sources`: for signs `s x = ±1` on the sites, the product of `s` over the sources of `n` is
   `∏_{{x,y}} (s x * s y) ^ n_{xy}`.
-* `sum_choose_sources_eq`: if `N` admits a current `m ≤ N` with sources `B`, the binomial
+* `sum_multiIndexChoose_sources_eq`: if `N` admits a current `m ≤ N` with sources `B`, the binomial
   coefficients `multiIndexChoose N m = ∏ e, (N e).choose (m e)` of the currents `m ≤ N` with sources
   `B` have the same sum as those of the currents `m ≤ N` without sources. This is the combinatorial
   content of the switching lemma.
@@ -242,41 +241,29 @@ theorem mem_subcurrentEvent_sources (n : Current V) : n ∈ subcurrentEvent (sou
 theorem isUpperSet_subcurrentEvent (B : Finset V) : IsUpperSet (subcurrentEvent B) :=
   fun _ _ h ⟨m, hm, hB⟩ ↦ ⟨m, hm.trans h, hB⟩
 
-/-- The binomial theorem over the currents `m ≤ N`. -/
-private theorem sum_Iic_prod_choose_mul_pow {R : Type*} [CommSemiring R] (N : Current V)
-    (a : Edge V → R) :
-    ∑ m ∈ Iic N, ∏ e, a e ^ m e * ((N e).choose (m e) : R) = ∏ e, (a e + 1) ^ N e := by
-  have hset : Iic N = Fintype.piFinset fun e ↦ range (N e + 1) := by
-    ext m
-    simp [Pi.le_def]
-  simp only [add_pow, one_pow, mul_one]
-  rw [prod_univ_sum, hset]
-
 /-- The binomial weights of the currents `m ≤ N` with sources `B` as an average over signs on the
 sites. -/
-private theorem two_pow_mul_sum_choose_sources (N : Current V) (B : Finset V) :
-    2 ^ Fintype.card V * ∑ m ∈ Iic N with sources m = B, (multiIndexChoose N m : ℤ) =
-      ∑ s : V → ℤˣ, (∏ x ∈ B, (s x : ℤ)) *
-        ∏ e : Edge V, (((e.val.map s).mul : ℤˣ) + 1 : ℤ) ^ N e := by
+private theorem two_pow_mul_sum_multiIndexChoose_sources (N : Current V) (B : Finset V) :
+    2 ^ Fintype.card V * ∑ m ∈ Iic N with sources m = B, (multiIndexChoose N m : ℝ) =
+      ∑ s : V → ℤˣ, (∏ x ∈ B, ((s x : ℤ) : ℝ)) *
+        ∏ e : Edge V, ((((e.val.map s).mul : ℤˣ) : ℤ) + 1 : ℝ) ^ N e := by
   symm
-  calc ∑ s : V → ℤˣ, (∏ x ∈ B, (s x : ℤ)) *
-        ∏ e : Edge V, (((e.val.map s).mul : ℤˣ) + 1 : ℤ) ^ N e
-      = ∑ s : V → ℤˣ, ∑ m ∈ Iic N, (multiIndexChoose N m : ℤ) *
-          ((∏ x ∈ B, (s x : ℤ)) * ∏ x ∈ sources m, (s x : ℤ)) := by
+  calc ∑ s : V → ℤˣ, (∏ x ∈ B, ((s x : ℤ) : ℝ)) *
+        ∏ e : Edge V, ((((e.val.map s).mul : ℤˣ) : ℤ) + 1 : ℝ) ^ N e
+      = ∑ s : V → ℤˣ, ∑ m ∈ Iic N, (multiIndexChoose N m : ℝ) *
+          ((∏ x ∈ B, ((s x : ℤ) : ℝ)) * ∏ x ∈ sources m, ((s x : ℤ) : ℝ)) := by
         refine sum_congr rfl fun s _ ↦ ?_
-        rw [← sum_Iic_prod_choose_mul_pow, mul_sum]
+        rw [← sum_Iic_multiIndexChoose_mul_prod_pow, mul_sum]
         refine sum_congr rfl fun m _ ↦ ?_
-        have h : ∏ x ∈ sources m, (s x : ℤ) = ∏ e : Edge V, ((e.val.map s).mul : ℤ) ^ m e := by
-          simp_rw [← Units.coe_prod, prod_sources, Units.coe_prod, Units.val_pow_eq_pow_val]
-        rw [h, prod_mul_distrib, multiIndexChoose_def, Nat.cast_prod]
+        have h : ∏ x ∈ sources m, ((s x : ℤ) : ℝ) =
+            ∏ e : Edge V, (((e.val.map s).mul : ℤ) : ℝ) ^ m e :=
+          mod_cast congrArg (fun u : ℤˣ ↦ ((u : ℤ) : ℝ)) (prod_sources s m)
+        simp only [h, one_pow, prod_const_one, mul_one]
         ring
-    _ = ∑ m ∈ Iic N, (multiIndexChoose N m : ℤ) *
+    _ = ∑ m ∈ Iic N, (multiIndexChoose N m : ℝ) *
           if B = sources m then 2 ^ Fintype.card V else 0 := by
         rw [sum_comm]
-        refine sum_congr rfl fun m _ ↦ ?_
-        have h := sum_prod_units_mul_prod_units (R := ℤ) B (sources m)
-        simp only [Int.cast_id] at h
-        rw [← mul_sum, h]
+        exact sum_congr rfl fun m _ ↦ by rw [← mul_sum, sum_prod_units_mul_prod_units]
     _ = _ := by
         rw [mul_sum, sum_filter]
         refine sum_congr rfl fun m _ ↦ ?_
@@ -286,14 +273,15 @@ private theorem two_pow_mul_sum_choose_sources (N : Current V) (B : Finset V) :
 /-- **The combinatorial switching identity.** If a current `N` admits a current `m ≤ N` with sources
 `B`, then the binomial coefficients `multiIndexChoose N m` of the currents `m ≤ N` with sources `B`
 and those of the currents `m ≤ N` without sources have the same sum. -/
-theorem sum_choose_sources_eq {N : Current V} {B : Finset V} (hN : N ∈ subcurrentEvent B) :
+theorem sum_multiIndexChoose_sources_eq {N : Current V} {B : Finset V}
+    (hN : N ∈ subcurrentEvent B) :
     ∑ m ∈ Iic N with sources m = B, multiIndexChoose N m =
       ∑ m ∈ Iic N with sources m = ∅, multiIndexChoose N m := by
   obtain ⟨M, hMN, rfl⟩ := hN
-  have key : (2 : ℤ) ^ Fintype.card V *
-        ∑ m ∈ Iic N with sources m = sources M, (multiIndexChoose N m : ℤ) =
-      2 ^ Fintype.card V * ∑ m ∈ Iic N with sources m = ∅, (multiIndexChoose N m : ℤ) := by
-    rw [two_pow_mul_sum_choose_sources, two_pow_mul_sum_choose_sources]
+  have key : (2 : ℝ) ^ Fintype.card V *
+        ∑ m ∈ Iic N with sources m = sources M, (multiIndexChoose N m : ℝ) =
+      2 ^ Fintype.card V * ∑ m ∈ Iic N with sources m = ∅, (multiIndexChoose N m : ℝ) := by
+    rw [two_pow_mul_sum_multiIndexChoose_sources, two_pow_mul_sum_multiIndexChoose_sources]
     refine sum_congr rfl fun s _ ↦ ?_
     rw [prod_empty, one_mul]
     -- either the signs disagree along an edge carrying current, and both terms vanish, or the
@@ -301,12 +289,12 @@ theorem sum_choose_sources_eq {N : Current V} {B : Finset V} (hN : N ∈ subcurr
     by_cases h : ∀ x y (hxy : ¬ s(x, y).IsDiag), N ⟨s(x, y), hxy⟩ ≠ 0 → s x = s y
     · have h₁ : ∏ x ∈ sources M, s x = 1 := prod_sources_eq_one fun x y hxy hM ↦
         h x y hxy fun h₀ ↦ hM (Nat.le_zero.1 ((hMN _).trans_eq h₀))
-      have h₂ : ∏ x ∈ sources M, (s x : ℤ) = 1 := by
-        rw [← Units.coe_prod, h₁, Units.val_one]
+      have h₂ : ∏ x ∈ sources M, ((s x : ℤ) : ℝ) = 1 := by
+        rw [← Int.cast_prod, ← Units.coe_prod, h₁, Units.val_one, Int.cast_one]
       rw [h₂, one_mul]
     · push Not at h
       obtain ⟨x, y, hxy, hN, hs⟩ := h
-      have h₀ : ∏ e : Edge V, (((e.val.map s).mul : ℤˣ) + 1 : ℤ) ^ N e = 0 := by
+      have h₀ : ∏ e : Edge V, ((((e.val.map s).mul : ℤˣ) : ℤ) + 1 : ℝ) ^ N e = 0 := by
         refine prod_eq_zero (mem_univ ⟨s(x, y), hxy⟩) ?_
         rw [Sym2.map_mk, Sym2.mul_mk, Int.units_ne_iff_eq_neg.1 hs, neg_mul, Int.units_mul_self]
         simpa using hN

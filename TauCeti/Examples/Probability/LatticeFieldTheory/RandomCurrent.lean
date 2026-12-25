@@ -17,7 +17,8 @@ On two sites with coupling `J` there is one edge, and a current is a natural num
 `J ^ k / k!`. It has both sites as sources if `k` is odd and no sources if `k` is even. So the sum
 over the currents without sources is `cosh J`, the Ising partition function, and the sum over the
 currents with both sites as sources is `sinh J`. For `J = 0` the latter is `0`, and there is no law
-of a random current with these sources. A single site is never the set of sources of a current.
+of a random current with these sources. A single site is never the set of sources of a current, see
+`sourcePartitionFunction_singleton`.
 Without the factorials the weights would not be summable for `J ≥ 1`.
 
 The switching lemma with `A = B` the set of both sites and `J ≥ 0` says that two independent random
@@ -109,15 +110,9 @@ theorem not_summable_prod_pow (J : Sym2 (Fin 2) → ℝ) (hJ : 1 ≤ J s(0, 1)) 
   intro h
   have h' : Summable fun k : ℕ ↦ J s(0, 1) ^ k := by
     refine ((Equiv.funUnique (Edge (Fin 2)) ℕ).summable_iff).1 (h.congr fun n ↦ ?_)
-    rw [Fintype.prod_unique, default_edge_val]
-    rfl
+    rw [Fintype.prod_unique, default_edge_val, Function.comp_apply, Equiv.funUnique_apply]
   rw [summable_geometric_iff_norm_lt_one, Real.norm_eq_abs] at h'
   exact h'.not_ge (hJ.trans (le_abs_self _))
-
-/-- A single site is not the set of sources of a current. -/
-theorem sourcePartitionFunction_singleton {V : Type*} [Fintype V] [DecidableEq V] (J : Sym2 V → ℝ)
-    (x : V) : sourcePartitionFunction J {x} = 0 :=
-  sourcePartitionFunction_eq_zero_of_odd (by simp)
 
 /-- The two-point function of two Ising spins, from the random current representation. -/
 theorem integral_mul_eq_tanh (J : Sym2 (Fin 2) → ℝ) :
@@ -143,13 +138,13 @@ theorem mem_subcurrentEvent_univ_fin_two {n : Current (Fin 2)} :
 
 /-- The switching lemma on two sites with `J ≥ 0`: two independent random currents without sources
 are not both zero with probability `tanh J ^ 2`. -/
-theorem currentLaw_prod_real_ne_zero (J : Sym2 (Fin 2) → ℝ) (hJ : 0 ≤ J s(0, 1)) :
+theorem measureReal_prod_currentLaw_add_ne_zero_eq_tanh_sq (J : Sym2 (Fin 2) → ℝ)
+    (hJ : 0 ≤ J s(0, 1)) :
     ((currentLaw J ∅).prod (currentLaw J ∅)).real {p | p.1 + p.2 ≠ 0} =
       Real.tanh (J s(0, 1)) ^ 2 := by
   have hJ' (e : Edge (Fin 2)) : 0 ≤ J e := by rwa [Unique.eq_default e, default_edge_val]
   have hself : (univ : Finset (Fin 2)) ∆ univ = ∅ := symmDiff_self _
-  have h := integral_prod_mul_integral_prod_eq_mul_currentLaw hJ' (A := univ) (B := univ)
-    (hself ▸ sourcePartitionFunction_empty_pos J)
+  have h := integral_prod_mul_integral_prod_eq_mul_currentLaw hJ' univ univ
   have : IsProbabilityMeasure (gibbsMeasure J rademacherMeasure) :=
     isProbabilityMeasure_gibbsMeasure_rademacherMeasure J
   simp only [hself, Fin.prod_univ_two, integral_mul_eq_tanh, prod_empty, integral_const,

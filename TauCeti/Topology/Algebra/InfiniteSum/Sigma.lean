@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Order.Antidiag.Prod
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.Order
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import TauCeti.Algebra.Order.Antidiag.Prod
 import TauCeti.Data.Nat.DiffMin
 import TauCeti.Order.Filter.AtTopBot.Finset
 
@@ -26,6 +28,8 @@ In particular a series over `A × A` can be regrouped along the antidiagonals `i
   when grouped by `b`.
 * `HasSum.sum_antidiagonal`: a series over `A × A` sums to the same value when grouped along the
   antidiagonals.
+* `tsum_tsum_eq_tsum_sum_Iic`: a double sum in a complete lattice such as `[0, ∞]` is the sum over
+  the totals `N` of the sums over the pairs `(N - m, m)` with `m ≤ N`.
 * `HasSum.sum_fiberwise_of_finite`: regroup along the finite fibres of a map.
 * `HasSum.sum_fiberwise_nat_pair_gap`: regroup a double series by the gap and smaller index.
 * `HasProd.pow_natCard_fiber`: a product of factors `F (g c)` depending only on `g c`, for a map
@@ -56,6 +60,20 @@ theorem HasProd.prod_antidiagonal {α A : Type*} [CommMonoid α] [TopologicalSpa
     HasProd (fun n ↦ ∏ q ∈ antidiagonal n, f q) a := by
   simpa [prod_attach] using
     (HasAntidiagonal.sigmaAntidiagonalEquivProd.hasProd_iff.2 ha).sigma_of_finite
+
+/-- **Regrouping by the total.** In a complete lattice such as `[0, ∞]`, where every sum exists, a
+double sum over a canonically ordered `A` with ordered subtraction is the sum over the totals `N` of
+the finite sums over the pairs `(N - m, m)` with `m ≤ N`. This applies to `A = ι → ℕ`, which has no
+`Finset.HasAntidiagonal` instance. -/
+theorem tsum_tsum_eq_tsum_sum_Iic {α A : Type*} [AddCommMonoid α] [CompleteLattice α]
+    [CanonicallyOrderedAdd α] [TopologicalSpace α] [SupConvergenceClass α] [ContinuousAdd α]
+    [T3Space α] [AddCommSemigroup A] [PartialOrder A] [CanonicallyOrderedAdd A] [Sub A]
+    [OrderedSub A] [AddLeftReflectLE A] [LocallyFiniteOrderBot A] (f : A → A → α) :
+    ∑' (a : A) (b : A), f a b = ∑' N : A, ∑ m ∈ Iic N, f (N - m) m := by
+  rw [tsum_comm, ← tsum_prod (f := fun m n ↦ f n m), ← sigmaIicEquivProd.tsum_eq, tsum_sigma']
+  refine tsum_congr fun N ↦ ?_
+  simp only [sigmaIicEquivProd_apply]
+  exact Finset.tsum_subtype (Iic N) fun m ↦ f (N - m) m
 
 /-- Regroup a convergent product along the finite fibres of a map, without separation or
 continuity assumptions on multiplication. -/

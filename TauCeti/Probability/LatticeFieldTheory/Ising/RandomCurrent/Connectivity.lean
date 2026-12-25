@@ -23,7 +23,9 @@ currents with sources `D` is positive, that is, when the correlation `⟨σ_D⟩
 
 * `TauCeti.LatticeFieldTheory.currentGraph n`: the graph of the edges that carry current.
 * `even_card_filter_sources`, `exists_sources_eq_of_even`: the two implications for a graph `G`.
-* `even_card_sources`: a current has an even number of sources.
+* `even_card_sources`: a current has an even number of sources. So `Z_D = 0` if `D` has an odd
+  number of points (`sourcePartitionFunction_eq_zero_of_odd`), and in particular if `D` is a single
+  site (`sourcePartitionFunction_singleton`).
 * `exists_mem_sources_reachable`: a current connects each of its sources to another one.
 * `sourcePartitionFunction_pos_iff`: `0 < Z_D` exactly when `D` has an even number of points in
   every connected component of the graph of the positive couplings.
@@ -58,6 +60,19 @@ private theorem prod_componentSign_eq_one_iff [DecidableEq G.ConnectedComponent]
   simp only [componentSign, prod_ite, prod_const, one_pow, mul_one]
   exact neg_one_pow_eq_one_iff_even (by decide)
 
+/-- A finite set with an even number of points in the connected component of one of its points `x`
+has another point in this component. -/
+private theorem exists_mem_ne_reachable [DecidableEq G.ConnectedComponent] {D : Finset V} {x : V}
+    (hx : x ∈ D) (hD : Even #{y ∈ D | G.connectedComponentMk y = G.connectedComponentMk x}) :
+    ∃ y ∈ D, y ≠ x ∧ G.Reachable x y := by
+  have hpos : 0 < #{y ∈ D | G.connectedComponentMk y = G.connectedComponentMk x} :=
+    card_pos.2 ⟨x, mem_filter.2 ⟨hx, rfl⟩⟩
+  have hcard : 1 < #{y ∈ D | G.connectedComponentMk y = G.connectedComponentMk x} := by
+    grind
+  obtain ⟨y, hy, hyx⟩ := exists_mem_ne hcard x
+  rw [mem_filter] at hy
+  exact ⟨y, hy.1, hyx, (SimpleGraph.ConnectedComponent.exact hy.2).symm⟩
+
 /-- The graph of the edges that carry current. -/
 def currentGraph (n : Current V) : SimpleGraph V :=
   SimpleGraph.fromEdgeSet {e | ∃ he : ¬ e.IsDiag, n ⟨e, he⟩ ≠ 0}
@@ -67,6 +82,15 @@ theorem mem_edgeSet_currentGraph {n : Current V} (e : Edge V) :
     e.val ∈ (currentGraph n).edgeSet ↔ n e ≠ 0 := by
   rw [currentGraph, SimpleGraph.edgeSet_fromEdgeSet]
   simp [e.property]
+
+/-- Two sites are adjacent in `currentGraph n` exactly when they are distinct and `n` is nonzero on
+the edge between them. -/
+@[simp]
+theorem currentGraph_adj {n : Current V} {x y : V} :
+    (currentGraph n).Adj x y ↔ ∃ h : ¬ s(x, y).IsDiag, n ⟨s(x, y), h⟩ ≠ 0 := by
+  rw [← SimpleGraph.mem_edgeSet]
+  exact ⟨fun h ↦ ⟨(currentGraph n).not_isDiag_of_mem_edgeSet h,
+    (mem_edgeSet_currentGraph ⟨_, _⟩).1 h⟩, fun ⟨h, hn⟩ ↦ (mem_edgeSet_currentGraph ⟨_, h⟩).2 hn⟩
 
 variable [Fintype V] [DecidableEq V]
 
@@ -89,17 +113,8 @@ theorem even_card_sources (n : Current V) : Even #(sources n) := by
 theorem exists_mem_sources_reachable {n : Current V} {x : V} (hx : x ∈ sources n) :
     ∃ y ∈ sources n, y ≠ x ∧ (currentGraph n).Reachable x y := by
   classical
-  have h := even_card_filter_sources (n := n) (fun e ↦ (mem_edgeSet_currentGraph e).2)
-    ((currentGraph n).connectedComponentMk x)
-  have hmem : x ∈ {y ∈ sources n | (currentGraph n).connectedComponentMk y =
-      (currentGraph n).connectedComponentMk x} := mem_filter.2 ⟨hx, rfl⟩
-  have hcard : 1 < #{y ∈ sources n | (currentGraph n).connectedComponentMk y =
-      (currentGraph n).connectedComponentMk x} := by
-    have := card_pos.2 ⟨x, hmem⟩
-    grind
-  obtain ⟨y, hy, hyx⟩ := exists_mem_ne hcard x
-  rw [mem_filter] at hy
-  exact ⟨y, hy.1, hyx, (SimpleGraph.ConnectedComponent.exact hy.2).symm⟩
+  exact exists_mem_ne_reachable hx
+    (even_card_filter_sources (fun e ↦ (mem_edgeSet_currentGraph e).2) _)
 
 /-- Two points joined by a walk of a graph are the sources of a current carried by its edges. -/
 private theorem exists_sources_eq_of_walk {x y : V} (w : G.Walk x y) :
@@ -130,21 +145,12 @@ theorem exists_sources_eq_of_even [DecidableEq G.ConnectedComponent] (D : Finset
     rcases D.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
     · exact ⟨0, by simp, by simp⟩
     -- pair `x` with another point `y` of `D` in its component, and join them by a walk
-    have hcard : 1 < #{y ∈ D | G.connectedComponentMk y = G.connectedComponentMk x} := by
-      have hmem : x ∈ {y ∈ D | G.connectedComponentMk y = G.connectedComponentMk x} :=
-        mem_filter.2 ⟨hx, rfl⟩
-      have := card_pos.2 ⟨x, hmem⟩
-      have := hD (G.connectedComponentMk x)
-      grind
-    obtain ⟨y, hy, hyx⟩ := exists_mem_ne hcard x
-    rw [mem_filter] at hy
-    obtain ⟨p⟩ := (SimpleGraph.ConnectedComponent.exact hy.2).symm
+    obtain ⟨y, hy, hyx, ⟨p⟩⟩ := exists_mem_ne_reachable hx (hD _)
     obtain ⟨m, hm, hmG⟩ := exists_sources_eq_of_walk p
     have hlt : D ∆ sources m ⊂ D := by
       rw [hm, ssubset_iff_of_subset]
       · exact ⟨x, hx, by simp [mem_symmDiff, hx, hyx.symm]⟩
       · intro a ha
-        have := hy.1
         grind [mem_symmDiff]
     obtain ⟨n, hn, hnG⟩ := ih _ hlt fun K ↦ by
       rw [← prod_componentSign_eq_one_iff, prod_symmDiff _ fun _ _ ↦ Int.units_sq _,
@@ -180,5 +186,11 @@ theorem sourcePartitionFunction_eq_zero_of_odd {J : Sym2 V → ℝ} {D : Finset 
   refine (tsum_congr fun n ↦ ite_eq_right ?_).trans tsum_zero
   rintro rfl
   exact Nat.not_even_iff_odd.2 hD (even_card_sources n)
+
+/-- A single site is not the set of sources of a current, so `Z_{x} = 0`. -/
+@[simp]
+theorem sourcePartitionFunction_singleton (J : Sym2 V → ℝ) (x : V) :
+    sourcePartitionFunction J {x} = 0 :=
+  sourcePartitionFunction_eq_zero_of_odd (by simp)
 
 end TauCeti.LatticeFieldTheory

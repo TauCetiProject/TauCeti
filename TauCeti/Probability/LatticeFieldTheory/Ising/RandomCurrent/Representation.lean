@@ -9,7 +9,7 @@ public import TauCeti.Probability.LatticeFieldTheory.Ising.Basic
 public import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Exponential
-import TauCeti.Algebra.BigOperators.Ring.SignVector
+import TauCeti.Analysis.Fourier.BooleanCube.Walsh
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Probability.Distributions.Rademacher.Int
 
@@ -117,9 +117,8 @@ theorem randomCurrent_representation (J : Sym2 V → ℝ) (A : Finset V) :
       ((2 : ℝ) ^ Fintype.card V)⁻¹
   convert h using 1
   ext n
-  have horth := sum_prod_units_mul_prod_units (R := ℝ) A (sources n)
   simp only [mul_left_comm _ (currentWeight J n)]
-  rw [← mul_sum, horth]
+  rw [← mul_sum, sum_prod_units_mul_prod_units]
   simp only [eq_comm (a := A)]
   split_ifs
   · field_simp

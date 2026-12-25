@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.Probability.LatticeFieldTheory.Ising.RandomCurrent.Representation
 
-import TauCeti.Algebra.Order.Antidiag.Prod
+import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # The switching lemma for random currents
@@ -22,7 +22,7 @@ and gives Griffiths' second inequality.
 
 Both sides are sums over the total current `N = n₁ + n₂`. For given `N`, the weight `w(n₁) w(n₂)` is
 `w(N)` times a product of binomial coefficients, and the sums of these over `n₂ ≤ N` with
-`∂n₂ = B` and with `∂n₂ = ∅` agree by `sum_choose_sources_eq`.
+`∂n₂ = B` and with `∂n₂ = ∅` agree by `sum_multiIndexChoose_sources_eq`.
 
 ## Main declarations
 
@@ -31,7 +31,7 @@ Both sides are sums over the total current `N = n₁ + n₂`. For given `N`, the
   with mass `w_J(n) / Z_D` at each `n` with `∂n = D`. It is a probability measure when `0 < Z_D`
   (`isProbabilityMeasure_currentLaw`).
 * `integral_prod_mul_integral_prod_eq_mul_currentLaw`: the probability form
-  `⟨σ_A⟩ ⟨σ_B⟩ = ⟨σ_{A ∆ B}⟩ P^{A ∆ B, ∅}(n₁ + n₂ ∈ 𝓕_B)` when `0 < Z_{A ∆ B}`.
+  `⟨σ_A⟩ ⟨σ_B⟩ = ⟨σ_{A ∆ B}⟩ P^{A ∆ B, ∅}(n₁ + n₂ ∈ 𝓕_B)`.
 * `integral_prod_mul_integral_prod_le`: Griffiths' second inequality for Ising spins,
   `⟨σ_A⟩ ⟨σ_B⟩ ≤ ⟨σ_{A ∆ B}⟩`.
 
@@ -53,16 +53,6 @@ namespace TauCeti.LatticeFieldTheory
 variable {V : Type*} [Fintype V] [DecidableEq V] {J : Sym2 V → ℝ}
 
 /-! ### The switching lemma -/
-
-/-- A sum over pairs of currents as a sum over their total current. -/
-private theorem tsum_tsum_eq_tsum_sum_Iic (G : Current V → Current V → ℝ≥0∞) :
-    ∑' (n₁ : Current V) (n₂ : Current V), G n₁ n₂ =
-      ∑' N : Current V, ∑ m ∈ Iic N, G (N - m) m := by
-  rw [tsum_comm, ← tsum_prod (f := fun m n ↦ G n m),
-    ← Finset.sigmaIicEquivProd.tsum_eq, tsum_sigma']
-  refine tsum_congr fun N ↦ ?_
-  simp only [Finset.sigmaIicEquivProd_apply]
-  exact Finset.tsum_subtype (Iic N) fun m ↦ G (N - m) m
 
 /-- The part of a sum over pairs of currents with a given total current `N`, in terms of binomial
 coefficients. -/
@@ -108,7 +98,7 @@ theorem switching_lemma (hJ : ∀ e : Edge V, 0 ≤ J e) (A B : Finset V) (F : C
   rw [← bot_eq_empty, symmDiff_bot, bot_eq_empty] at hR
   rw [sum_congr rfl fun m hm ↦ by rw [hN m hm], hL]
   by_cases hB : N ∈ subcurrentEvent B
-  · rw [sum_choose_sources_eq hB, ← hR]
+  · rw [sum_multiIndexChoose_sources_eq hB, ← hR]
     exact sum_congr rfl fun m hm ↦ by simp only [hN m hm, hB, and_true]
   · -- without a current `m ≤ N` with sources `B`, both sides vanish
     have hempty : ({m ∈ Iic N | sources m = B} : Finset (Current V)) = ∅ :=
@@ -119,7 +109,7 @@ theorem switching_lemma (hJ : ∀ e : Edge V, 0 ≤ J e) (A B : Finset V) (F : C
 /-! ### The law of a random current -/
 
 /-- For a ferromagnetic coupling, the sum `Z_D` over currents in `[0, ∞]`. -/
-theorem tsum_ofReal_currentWeight (hJ : ∀ e : Edge V, 0 ≤ J e) (D : Finset V) :
+theorem tsum_ite_sources_ofReal_currentWeight (hJ : ∀ e : Edge V, 0 ≤ J e) (D : Finset V) :
     ∑' n : Current V, (if sources n = D then ENNReal.ofReal (currentWeight J n) else 0) =
       ENNReal.ofReal (sourcePartitionFunction J D) := by
   rw [sourcePartitionFunction_def, ENNReal.ofReal_tsum_of_nonneg
@@ -128,10 +118,15 @@ theorem tsum_ofReal_currentWeight (hJ : ∀ e : Edge V, 0 ≤ J e) (D : Finset V
 
 /-- The law `P^D` of a random current with sources `D`: for a ferromagnetic coupling with
 `0 < Z_D`, the probability measure with mass `w_J(n) / Z_D` at each current `n` with sources `D`.
-It is the zero measure when `Z_D = 0`. -/
+For a ferromagnetic coupling with `Z_D = 0` it is the zero measure (`currentLaw_eq_zero`). For other
+couplings the negative weights are replaced by `0`, and the measure has no probabilistic meaning. -/
 def currentLaw (J : Sym2 V → ℝ) (D : Finset V) : Measure (Current V) :=
   (ENNReal.ofReal (sourcePartitionFunction J D))⁻¹ • Measure.sum fun n ↦
     (if sources n = D then ENNReal.ofReal (currentWeight J n) else 0) • Measure.dirac n
+
+instance (J : Sym2 V → ℝ) (D : Finset V) : SFinite (currentLaw J D) := by
+  rw [currentLaw]
+  infer_instance
 
 /-- Integration against the law of a random current. -/
 theorem lintegral_currentLaw (J : Sym2 V → ℝ) (D : Finset V) (f : Current V → ℝ≥0∞) :
@@ -156,14 +151,14 @@ theorem isProbabilityMeasure_currentLaw (hJ : ∀ e : Edge V, 0 ≤ J e) {D : Fi
     (hD : 0 < sourcePartitionFunction J D) : IsProbabilityMeasure (currentLaw J D) := by
   refine ⟨?_⟩
   have h := lintegral_currentLaw J D fun _ ↦ 1
-  simp only [mul_one, tsum_ofReal_currentWeight hJ D, lintegral_one] at h
+  simp only [mul_one, tsum_ite_sources_ofReal_currentWeight hJ D, lintegral_one] at h
   rw [h, ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.2 hD).ne' ENNReal.ofReal_ne_top]
 
-/-- When `Z_D` is zero, the law `P^D` is the zero measure. -/
+/-- For a ferromagnetic coupling with `Z_D = 0`, the law `P^D` is the zero measure. -/
 theorem currentLaw_eq_zero (hJ : ∀ e : Edge V, 0 ≤ J e) {D : Finset V}
     (hD : sourcePartitionFunction J D = 0) : currentLaw J D = 0 := by
   rw [← Measure.measure_univ_eq_zero, ← lintegral_one, lintegral_currentLaw]
-  simp only [mul_one, tsum_ofReal_currentWeight hJ D, hD, ENNReal.ofReal_zero, mul_zero]
+  simp only [mul_one, tsum_ite_sources_ofReal_currentWeight hJ D, hD, ENNReal.ofReal_zero, mul_zero]
 
 /-! ### Products of Ising correlations -/
 
@@ -175,9 +170,6 @@ private theorem lintegral_prod_currentLaw (A B : Finset V) (f : Current V × Cur
           ∑' (n₁ : Current V) (n₂ : Current V), if sources n₁ = A ∧ sources n₂ = B then
             f (n₁, n₂) * ENNReal.ofReal (currentWeight J n₁) *
               ENNReal.ofReal (currentWeight J n₂) else 0 := by
-  have : SFinite (currentLaw J B) := by
-    rw [currentLaw]
-    infer_instance
   rw [lintegral_prod _ (Measurable.of_discrete).aemeasurable, lintegral_currentLaw, mul_assoc]
   congr 1
   rw [← ENNReal.tsum_mul_left]
@@ -187,6 +179,16 @@ private theorem lintegral_prod_currentLaw (A B : Finset V) (f : Current V × Cur
   rw [← ENNReal.tsum_mul_left]
   refine tsum_congr fun n₂ ↦ ?_
   split_ifs <;> simp_all [mul_comm, mul_left_comm]
+
+/-- For a ferromagnetic coupling, the product `Z_A Z_B` in `[0, ∞]` is the sum of `w(n₁) w(n₂)` over
+the pairs of currents with `∂n₁ = A` and `∂n₂ = B`. -/
+private theorem ofReal_mul_ofReal_eq_tsum_tsum (hJ : ∀ e : Edge V, 0 ≤ J e) (A B : Finset V) :
+    ENNReal.ofReal (sourcePartitionFunction J A) * ENNReal.ofReal (sourcePartitionFunction J B) =
+      ∑' (n₁ : Current V) (n₂ : Current V), if sources n₁ = A ∧ sources n₂ = B then
+        ENNReal.ofReal (currentWeight J n₁) * ENNReal.ofReal (currentWeight J n₂) else 0 := by
+  rw [← tsum_ite_sources_ofReal_currentWeight hJ A, ← tsum_ite_sources_ofReal_currentWeight hJ B,
+    ← ENNReal.tsum_mul_right]
+  simp only [← ENNReal.tsum_mul_left, ite_zero_mul_ite_zero]
 
 /-- The product `Z_A Z_B` as a sum over pairs of currents, after switching: for a ferromagnetic
 coupling, `Z_A Z_B` is the sum of `w(n₁) w(n₂)` over the pairs of currents with `∂n₁ = A ∆ B`,
@@ -199,33 +201,45 @@ private theorem ofReal_mul_eq_tsum (hJ : ∀ e : Edge V, 0 ≤ J e) (A B : Finse
   classical
   have h := switching_lemma hJ A B 1
   simp only [Pi.one_apply, one_mul] at h
-  calc _ = ∑' (n₁ : Current V) (n₂ : Current V), if sources n₁ = A ∧ sources n₂ = B then
-          ENNReal.ofReal (currentWeight J n₁) * ENNReal.ofReal (currentWeight J n₂) else 0 := by
-        rw [← tsum_ofReal_currentWeight hJ A, ← tsum_ofReal_currentWeight hJ B,
-          ← ENNReal.tsum_mul_right]
-        refine tsum_congr fun n₁ ↦ ?_
-        rw [← ENNReal.tsum_mul_left]
-        refine tsum_congr fun n₂ ↦ ?_
-        split_ifs <;> simp_all
-    _ = _ := by
-        rw [h]
-        refine tsum_congr fun n₁ ↦ tsum_congr fun n₂ ↦ ?_
-        by_cases hB : n₁ + n₂ ∈ subcurrentEvent B
-        · simp only [hB, and_true, Set.indicator_of_mem hB, Pi.one_apply, one_mul]
-        · simp only [hB, and_false, ite_false, Set.indicator_of_notMem hB, zero_mul, ite_self]
+  rw [ofReal_mul_ofReal_eq_tsum_tsum hJ, h]
+  refine tsum_congr fun n₁ ↦ tsum_congr fun n₂ ↦ ?_
+  by_cases hB : n₁ + n₂ ∈ subcurrentEvent B
+  · simp only [hB, and_true, Set.indicator_of_mem hB, Pi.one_apply, one_mul]
+  · simp only [hB, and_false, ite_false, Set.indicator_of_notMem hB, zero_mul, ite_self]
 
-/-- **The switching lemma in probabilistic form.** For a ferromagnetic coupling with
-`0 < Z_{A ∆ B}`, the product `⟨σ_A⟩ ⟨σ_B⟩` of Ising correlations is `⟨σ_{A ∆ B}⟩` times the
-probability that `n₁ + n₂` admits a current `m ≤ n₁ + n₂` with sources `B`, for independent random
-currents `n₁` with sources `A ∆ B` and `n₂` without sources. -/
+/-- For a ferromagnetic coupling, `Z_A Z_B ≤ Z_{A ∆ B} Z_∅`. -/
+theorem sourcePartitionFunction_mul_le (hJ : ∀ e : Edge V, 0 ≤ J e) (A B : Finset V) :
+    sourcePartitionFunction J A * sourcePartitionFunction J B ≤
+      sourcePartitionFunction J (A ∆ B) * sourcePartitionFunction J ∅ := by
+  have hnn := sourcePartitionFunction_nonneg hJ
+  rw [← ENNReal.ofReal_le_ofReal_iff (mul_nonneg (hnn _) (hnn _)), ENNReal.ofReal_mul (hnn _),
+    ENNReal.ofReal_mul (hnn _), ofReal_mul_eq_tsum hJ A B, ofReal_mul_ofReal_eq_tsum_tsum hJ]
+  refine tsum_le_tsum fun n₁ ↦ tsum_le_tsum fun n₂ ↦ ?_
+  split_ifs
+  · exact mul_le_mul_left (mul_le_of_le_one_left'
+      (Set.indicator_le_self (subcurrentEvent B) (1 : Current V → ℝ≥0∞) _)) _
+  · exact le_rfl
+
+/-- **The switching lemma in probabilistic form.** For a ferromagnetic coupling, the
+product `⟨σ_A⟩ ⟨σ_B⟩` of Ising correlations is `⟨σ_{A ∆ B}⟩` times the probability that `n₁ + n₂`
+admits a current `m ≤ n₁ + n₂` with sources `B`, for independent random currents `n₁` with sources
+`A ∆ B` and `n₂` without sources. If `Z_{A ∆ B} = 0`, then `currentLaw J (A ∆ B)` is the zero
+measure, and both sides are `0`. -/
 theorem integral_prod_mul_integral_prod_eq_mul_currentLaw (hJ : ∀ e : Edge V, 0 ≤ J e)
-    {A B : Finset V} (hAB : 0 < sourcePartitionFunction J (A ∆ B)) :
+    (A B : Finset V) :
     (∫ σ, ∏ x ∈ A, σ x ∂gibbsMeasure J rademacherMeasure) *
         ∫ σ, ∏ x ∈ B, σ x ∂gibbsMeasure J rademacherMeasure =
       (∫ σ, ∏ x ∈ A ∆ B, σ x ∂gibbsMeasure J rademacherMeasure) *
         ((currentLaw J (A ∆ B)).prod (currentLaw J ∅)).real
           {p | p.1 + p.2 ∈ subcurrentEvent B} := by
   have h₀ := sourcePartitionFunction_empty_pos J
+  rcases (sourcePartitionFunction_nonneg hJ (A ∆ B)).eq_or_lt with hAB | hAB
+  · have hle := sourcePartitionFunction_mul_le hJ A B
+    rw [← hAB, zero_mul] at hle
+    have hz := hle.antisymm (mul_nonneg (sourcePartitionFunction_nonneg hJ A)
+      (sourcePartitionFunction_nonneg hJ B))
+    simp only [integral_prod_gibbsMeasure_rademacherMeasure]
+    rw [div_mul_div_comm, hz, ← hAB, zero_div, zero_div, zero_mul]
   have hind (n₁ n₂ : Current V) :
       {p : Current V × Current V | p.1 + p.2 ∈ subcurrentEvent B}.indicator
         (1 : Current V × Current V → ℝ≥0∞) (n₁, n₂) =
@@ -245,24 +259,6 @@ theorem integral_prod_mul_integral_prod_eq_mul_currentLaw (hJ : ∀ e : Edge V, 
   simp only [integral_prod_gibbsMeasure_rademacherMeasure, ENNReal.toReal_mul, ENNReal.toReal_inv,
     ENNReal.toReal_ofReal (sourcePartitionFunction_nonneg hJ _)]
   field_simp
-
-/-- For a ferromagnetic coupling, `Z_A Z_B ≤ Z_{A ∆ B} Z_∅`. -/
-theorem sourcePartitionFunction_mul_le (hJ : ∀ e : Edge V, 0 ≤ J e) (A B : Finset V) :
-    sourcePartitionFunction J A * sourcePartitionFunction J B ≤
-      sourcePartitionFunction J (A ∆ B) * sourcePartitionFunction J ∅ := by
-  have hnn := sourcePartitionFunction_nonneg hJ
-  rw [← ENNReal.ofReal_le_ofReal_iff (mul_nonneg (hnn _) (hnn _)), ENNReal.ofReal_mul (hnn _),
-    ENNReal.ofReal_mul (hnn _), ofReal_mul_eq_tsum hJ A B, ← tsum_ofReal_currentWeight hJ (A ∆ B),
-    ← tsum_ofReal_currentWeight hJ ∅, ← ENNReal.tsum_mul_right]
-  refine tsum_le_tsum fun n₁ ↦ ?_
-  rw [← ENNReal.tsum_mul_left]
-  refine tsum_le_tsum fun n₂ ↦ ?_
-  by_cases h : sources n₁ = A ∆ B ∧ sources n₂ = ∅
-  · rw [ite_eq_left h, ite_eq_left h.1, ite_eq_left h.2]
-    exact mul_le_mul_left (mul_le_of_le_one_left'
-      (Set.indicator_le_self (subcurrentEvent B) (1 : Current V → ℝ≥0∞) _)) _
-  · rw [ite_eq_right h]
-    exact zero_le
 
 /-- **Griffiths' second inequality for Ising spins.** For a ferromagnetic coupling,
 `⟨σ_A⟩ ⟨σ_B⟩ ≤ ⟨σ_{A ∆ B}⟩`, where `σ_{A ∆ B} = σ_A σ_B` for spins `±1`. -/
