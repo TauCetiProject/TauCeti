@@ -8,6 +8,9 @@ module
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SelfSimilarMeasure
 public import Mathlib.MeasureTheory.Measure.Support
 
+import TauCeti.MeasureTheory.Integral.Bochner.SMulMeasure
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.OpenSetCondition
+
 /-!
 # Mass of word images and support of self-similar measures
 
@@ -74,26 +77,6 @@ variable [IsProbabilityMeasure μ] {K : Set X}
 theorem prod_le_measure_wordMap_image (hK : F.IsAttractor K) (hμ : F.IsSelfSimilarMeasure p μ)
     (w : List ι) : (w.map p).prod ≤ μ (F.wordMap w '' K) := by
   simpa only [hK.measure_eq_one hμ, mul_one] using hμ.prod_mul_le_measure_wordMap_image w K
-
-/-- If the first-level images are pairwise disjoint and each map is injective on the attractor,
-the mass of every word image is exactly the product of its letter weights. -/
-theorem measure_wordMap_image_of_disjoint (hK : F.IsAttractor K) (hμ : F.IsSelfSimilarMeasure p μ)
-    (hd : Pairwise (Disjoint on fun i ↦ F i '' K)) (hinj : ∀ i, InjOn (F i) K) (w : List ι) :
-    μ (F.wordMap w '' K) = (w.map p).prod := by
-  induction w with
-  | nil => simp [hK.measure_eq_one hμ]
-  | cons i w ih =>
-    have hsub := hK.wordMap_image_subset w
-    have hc := hK.isCompact.image (F.lipschitzWith_wordMap w).continuous
-    have ha := (mem_ae_iff_prob_eq_one hK.isCompact.isClosed.measurableSet).2 (hK.measure_eq_one hμ)
-    rw [wordMap_cons, image_comp, List.map_cons, List.prod_cons]
-    rw [hK.measure_eq_mul_map_apply hμ (i := i) (fun j hj ↦ hd hj.symm)
-      (inter_subset_left.trans (image_mono hsub))]
-    congr 1
-    -- Only preimages in `K` contribute, and there the first letter cancels.
-    rw [Measure.map_apply (F.continuous i).measurable
-      (hc.image (F.continuous i)).isClosed.measurableSet]
-    rw [← Measure.measure_inter_eq_of_ae ha, inter_comm K, (hinj i).preimage_image_inter hsub, ih]
 
 /-- With positive weights the support of a self-similar probability measure is the attractor,
 even when the images of the attractor overlap. -/
@@ -245,20 +228,27 @@ theorem measure_wordMap_image_of_aedisjoint (hK : F.IsAttractor K)
       (measure_mono (subset_preimage_image _ _))), mul_one]
     conv_rhs => rw [← List.ofFn_get w]
     simp
-  -- Another piece meets the piece of `w` in a null set `N`, and its share of `N` is null.
+  -- Another piece meets the piece of `w` in a null set, and its share of that set is null.
   intro v hv
   have hne : List.ofFn v ≠ w := fun h ↦ hv (List.ofFn_injective (h.trans (List.ofFn_get w).symm))
-  set N := F.wordMap (List.ofFn v) '' K ∩ F.wordMap w '' K
-  have hN : μ N = 0 := hd _ (List.length_ofFn ..) hne
-  have hpull : (∏ k, p (v k)) * μ (F.wordMap (List.ofFn v) ⁻¹' N) = 0 := by
-    refine nonpos_iff_eq_zero.1 (le_of_le_of_eq ?_ hN)
-    rw [hμ.measure_eq_sum_wordMap w.length ((hc _).inter (hc w)).measurableSet]
-    exact Finset.single_le_sum (f := fun u : Fin w.length → ι ↦
-      (∏ k, p (u k)) * μ (F.wordMap (List.ofFn u) ⁻¹' N)) (fun _ _ ↦ zero_le) (Finset.mem_univ v)
-  refine nonpos_iff_eq_zero.1 (hpull ▸ ?_)
+  have hN : μ (F.wordMap (List.ofFn v) '' K ∩ F.wordMap w '' K) = 0 :=
+    hd _ (List.length_ofFn ..) hne
+  have hpull := hμ.prod_mul_le_measure_wordMap_image (List.ofFn v)
+    (F.wordMap (List.ofFn v) ⁻¹' (F.wordMap w '' K) ∩ K)
+  simp only [List.map_ofFn, List.prod_ofFn] at hpull
   rw [← measure_inter_conull hKc]
-  gcongr
-  exact fun x hx ↦ ⟨mem_image_of_mem _ hx.2, hx.1⟩
+  refine nonpos_iff_eq_zero.1 (hpull.trans ((measure_mono ?_).trans_eq hN))
+  exact subset_inter (image_mono inter_subset_right)
+    ((image_mono inter_subset_left).trans (image_preimage_subset _ _))
+
+/-- If the first-level images are pairwise disjoint and each map is injective on the attractor,
+the mass of every word image is exactly the product of its letter weights. -/
+theorem measure_wordMap_image_of_disjoint (hK : F.IsAttractor K) (hμ : F.IsSelfSimilarMeasure p μ)
+    (hd : Pairwise (Disjoint on fun i ↦ F i '' K)) (hinj : ∀ i, InjOn (F i) K) (w : List ι) :
+    μ (F.wordMap w '' K) = (w.map p).prod :=
+  hK.measure_wordMap_image_of_aedisjoint hμ fun _ hlen hne ↦
+    (disjoint_wordMap_image hinj hK.mapsTo hd (fun h ↦ hne (h.eq_of_length hlen))
+      (fun h ↦ hne (h.eq_of_length hlen.symm).symm)).aedisjoint
 
 end IsAttractor
 

@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.ProbabilityMassFunction.Constructions
+import TauCeti.MeasureTheory.Integral.Bochner.SMulMeasure
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Ext
 import TauCeti.Probability.ProbabilityMassFunction.Finite
 import TauCeti.Probability.ProductMeasure
@@ -67,27 +68,6 @@ public section
 
 open Filter Function Metric MeasureTheory Set Topology
 open scoped NNReal ENNReal
-
-namespace TauCeti
-
-/-- The integral against a finite weighted sum of image measures `∑ k, q k • μ.map (f k)` is the
-weighted sum of the integrals of the compositions `g ∘ f k` against `μ`. -/
-theorem integral_sum_smul_map {κ X E : Type*} [Fintype κ] [MeasurableSpace X]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure X} {q : κ → ℝ≥0∞} {f : κ → X → X}
-    (hf : ∀ k, AEMeasurable (f k) μ) {g : X → E} (hg : Integrable g (∑ k, q k • μ.map (f k))) :
-    ∫ x, g x ∂(∑ k, q k • μ.map (f k)) = ∑ k, (q k).toReal • ∫ x, g (f k x) ∂μ := by
-  have hint := integrable_finsetSum_measure.1 hg
-  rw [integral_finsetSum_measure hint]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  rw [integral_smul_measure]
-  -- A vanishing or infinite weight kills both sides; otherwise the image measure is integrable.
-  by_cases h0 : q k = 0
-  · simp [h0]
-  by_cases htop : q k = ⊤
-  · simp [htop]
-  rw [integral_map (hf k) ((integrable_smul_measure h0 htop).1 (hint k hk)).aestronglyMeasurable]
-
-end TauCeti
 
 namespace TauCeti.IFS
 
