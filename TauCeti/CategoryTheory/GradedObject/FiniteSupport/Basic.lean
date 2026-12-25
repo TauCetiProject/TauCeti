@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Basic.Finite.Prod
 public import Mathlib.CategoryTheory.GradedObject.Monoidal
+public import Mathlib.CategoryTheory.Limits.Preserves.Finite
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import TauCeti.CategoryTheory.GradedObject
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
+import TauCeti.CategoryTheory.Limits.Preserves.Finite
 
 /-!
 # Finitely supported graded objects
@@ -20,7 +22,11 @@ The support of a graded object consists of its nonzero components, where zero me
 `Limits.IsZero`, so that support is invariant under isomorphism. Finite support is preserved
 by reindexing via coproducts and by convolution tensor products. In a category with finite
 coproducts, these coproducts exist for finitely supported objects even when the grading type
-and the fibres of its addition map are infinite.
+and the fibres of its addition map are infinite. If the tensor product also preserves finite
+coproducts, then finitely supported objects satisfy the conditions under which Mathlib constructs
+the associator (`HasFiniteSupport.hasGoodTensor₁₂Tensor`,
+`HasFiniteSupport.hasGoodTensorTensor₂₃`) and proves the pentagon
+(`HasFiniteSupport.hasTensor₄ObjExt`).
 
 These results allow convolution of finitely supported graded modules with finite (projective)
 components without requiring infinite coproducts in the category of such modules.
@@ -86,6 +92,18 @@ lemma HasFiniteSupport.of_injective {X : GradedObject I C} {Z : GradedObject J C
     (hX : X.HasFiniteSupport) {f : J → I} (hf : Function.Injective f)
     (h : ∀ j, IsZero (X (f j)) → IsZero (Z j)) : Z.HasFiniteSupport :=
   (hX.preimage hf.injOn).subset fun j hj hXj ↦ hj (h j hXj)
+
+/-- Along an injective map `e`, only finitely many components `X (e j)` of a finitely supported
+graded object are nonzero. -/
+lemma HasFiniteSupport.finite_setOf_not_isZero_comp {X : GradedObject I C}
+    (hX : X.HasFiniteSupport) {e : J → I} (he : Function.Injective e) :
+    {j | ¬ IsZero (X (e j))}.Finite :=
+  hX.of_injective (Z := fun j ↦ X (e j)) he fun _ ↦ id
+
+variable (I C) in
+/-- The category of finitely supported `I`-graded objects of `C`. -/
+abbrev FinitelySupported :=
+  ObjectProperty.FullSubcategory (C := GradedObject I C) HasFiniteSupport
 
 /-- An object concentrated in one degree has support contained in that singleton. -/
 lemma support_single_subset [DecidableEq I] [HasInitial C] [HasZeroMorphisms C]
@@ -192,6 +210,37 @@ no finiteness of the fibres of addition is required. -/
 lemma HasFiniteSupport.hasTensor [HasFiniteCoproducts C] {X Y : GradedObject I C}
     (hX : X.HasFiniteSupport) (hY : Y.HasFiniteSupport) : HasTensor X Y :=
   (hX.mapBifunctor (curriedTensor C) hY).hasMap _
+
+/-! Mathlib's conditions on the associator and the pentagon. The factor that is tensored with a
+coproduct need not be finitely supported. -/
+
+/-- If `X` and `Y` are finitely supported and tensoring on the right with each `Z k` preserves
+finite coproducts, then it preserves the coproducts of the objects `X i ⊗ Y j` over the fibres of
+addition. -/
+lemma HasFiniteSupport.hasGoodTensor₁₂Tensor {X Y : GradedObject I C} (hX : X.HasFiniteSupport)
+    (hY : Y.HasFiniteSupport) (Z : GradedObject I C)
+    [∀ k, PreservesFiniteCoproducts (tensorRight (Z k))] : HasGoodTensor₁₂Tensor X Y Z :=
+  fun _ _ ↦ preservesColimit_of_finite_setOf_not_isZero _ _
+    ((hX.mapBifunctor (curriedTensor C) hY).finite_setOf_not_isZero_comp Subtype.val_injective)
+
+/-- If `Y` and `Z` are finitely supported and tensoring on the left with each `X i` preserves finite
+coproducts, then it preserves the coproducts of the objects `Y j ⊗ Z k` over the fibres of
+addition. -/
+lemma HasFiniteSupport.hasGoodTensorTensor₂₃ {Y Z : GradedObject I C} (hY : Y.HasFiniteSupport)
+    (hZ : Z.HasFiniteSupport) (X : GradedObject I C)
+    [∀ i, PreservesFiniteCoproducts (tensorLeft (X i))] : HasGoodTensorTensor₂₃ X Y Z :=
+  fun _ _ ↦ preservesColimit_of_finite_setOf_not_isZero _ _
+    ((hY.mapBifunctor (curriedTensor C) hZ).finite_setOf_not_isZero_comp Subtype.val_injective)
+
+/-- If `X`, `Y` and `Z` are finitely supported and tensoring on the left with each `W i` preserves
+finite coproducts, then it preserves the coproducts of the objects `X j ⊗ (Y k ⊗ Z l)` over the
+fibres of the threefold addition. -/
+lemma HasFiniteSupport.hasTensor₄ObjExt {X Y Z : GradedObject I C} (hX : X.HasFiniteSupport)
+    (hY : Y.HasFiniteSupport) (hZ : Z.HasFiniteSupport) (W : GradedObject I C)
+    [∀ i, PreservesFiniteCoproducts (tensorLeft (W i))] : HasTensor₄ObjExt W X Y Z :=
+  fun _ _ ↦ preservesColimit_of_finite_setOf_not_isZero _ _
+    ((hX.mapBifunctor (curriedTensor C)
+      (hY.mapBifunctor (curriedTensor C) hZ)).finite_setOf_not_isZero_comp Subtype.val_injective)
 
 end Tensor
 
