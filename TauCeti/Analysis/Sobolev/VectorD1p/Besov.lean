@@ -217,13 +217,9 @@ private theorem toDistr_coordProductL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank
       (B.holder m (valueL volume V₁ q 2 u) g : 𝓢'(E, F)) := by
   set b := Module.finBasis ℝ V₁
   set f := valueL volume V₁ q 2 u
-  have hq1 := one_lt_of_inv_add_inv_eq_inv one_le_two hexp
-  have hp₂' : 1 < p₂ := by
-    -- `1/p₂ < 1/q + 1/p₂ = 1/m ≤ 1`.
-    refine ENNReal.inv_lt_one.1 (lt_of_lt_of_le ?_ (ENNReal.inv_le_one.2 (Fact.out : 1 ≤ m)))
-    rw [← ENNReal.HolderTriple.inv_add_inv_eq_inv q p₂ m, add_comm]
-    exact ENNReal.lt_add_right (ENNReal.inv_ne_top.2 (zero_lt_one.trans_le Fact.out).ne')
-      (ENNReal.inv_ne_zero.2 hq)
+  have hq1 := one_lt_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) one_le_two hexp
+  have hp₂' : 1 < p₂ := one_lt_of_inv_add_inv_eq_inv hq (Fact.out : 1 ≤ m)
+    ((add_comm _ _).trans (ENNReal.HolderTriple.inv_add_inv_eq_inv q p₂ m))
   have hsum : B.holder m f g = ∑ i, ((((Complex.ofRealCLM.comp
       (b.coord i).toContinuousLinearMap).compLp f) • ((B (b i)).compLp g)) :
         Lp F m (volume : Measure E)) :=
@@ -310,21 +306,18 @@ theorem productBesovL_apply {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ V
   have hcoord (k : Fin (finrank ℝ V₁)) : (e.coord k).toContinuousLinearMap =
       ∑ i, e.coord k (b i) • (b.coord i).toContinuousLinearMap := by
     ext x
-    calc e.coord k x = e.coord k (∑ i, b.repr x i • b i) := by rw [b.sum_repr]
-      _ = _ := by
-        simp only [map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul,
-          LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply, mul_comm]
+    simpa using (e.sum_repr_mul_repr b x k).symm
   have hb (i : ι) : ∑ k, e.coord k (b i) • e k = b i := by simp
-  calc productBesovL φ hq hexp hs h₂ h₀ r B u v
-      = ∑ k, S (A (e.coord k).toContinuousLinearMap) (D (e k)) :=
-        coordProductL_apply φ hq hexp hs h₂ h₀ r _ u v
-    _ = ∑ i, S (A (b.coord i).toContinuousLinearMap) (D (b i)) := by
-        simp_rw [hcoord, map_sum, map_smul, sum_apply, smul_apply]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        conv_rhs => rw [← hb i]
-        simp only [map_sum, map_smul]
-    _ = _ := rfl
+  have key : ∑ k, S (A (e.coord k).toContinuousLinearMap) (D (e k)) =
+      ∑ i, S (A (b.coord i).toContinuousLinearMap) (D (b i)) := by
+    simp_rw [hcoord, map_sum, map_smul, sum_apply, smul_apply]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    conv_rhs => rw [← hb i]
+    simp only [map_sum, map_smul]
+  rw [productBesovL, coordProductL_apply]
+  simpa only [S, A, D, LinearMap.coe_mk, AddHom.coe_mk, ContinuousLinearMap.coe_restrictScalars',
+    ContinuousLinearMap.bilinearRestrictScalars_apply] using key
 
 /-- **The product with a function is the pointwise product**: if the distribution of `v` is the
 function `g ∈ L^{p₂}`, `p₂ < ∞`, and `1/m = 1/q + 1/p₂ ≤ 1`, then `productBesovL B u v` is the

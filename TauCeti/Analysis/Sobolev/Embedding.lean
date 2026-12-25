@@ -384,14 +384,15 @@ theorem one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two {n : ℕ} {pstar : ENNR
   linarith
 
 variable {p pstar : ENNReal} in
-/-- The Sobolev conjugate `p⋆` of an exponent `p ≥ 1` is greater than one. -/
-theorem one_lt_of_inv_add_inv_eq_inv {n : ℕ} (hp : 1 ≤ p)
-    (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) : 1 < pstar := by
+/-- An exponent `p⋆` with `1/p⋆ + 1/a = 1/p`, `p ≥ 1` and `a < ∞`, is greater than one. For `a = n`
+this is the Sobolev conjugate of `p` in dimension `n`. -/
+theorem one_lt_of_inv_add_inv_eq_inv {a : ℝ≥0∞} (ha : a ≠ ∞) (hp : 1 ≤ p)
+    (hexp : pstar⁻¹ + a⁻¹ = p⁻¹) : 1 < pstar := by
   refine hp.trans_lt (ENNReal.inv_lt_inv.1 ?_)
   rw [← hexp]
   exact ENNReal.lt_add_right (ne_top_of_le_ne_top
     (ENNReal.inv_ne_top.2 (zero_lt_one.trans_le hp).ne') (hexp ▸ le_self_add))
-    (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top n))
+    (ENNReal.inv_ne_zero.2 ha)
 
 variable {p : ENNReal} [Fact (1 ≤ p)] {pstar : ENNReal} in
 /-- A finite Sobolev exponent `p⋆` with `1/p⋆ + 1/n = 1/p` and `p ≥ 1` exists only in dimension
