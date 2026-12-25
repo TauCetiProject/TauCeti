@@ -341,10 +341,8 @@ lemma genericFiberMapOfHom_genericFiberIso_hom_left {M N : Model R K C toK} (f :
 
 /-- **A morphism of total spaces over a morphism of models is a morphism of models.** For
 morphisms of models `e : W ⟶ M` and `f : P ⟶ M`, a morphism `h` of total spaces with
-`h ≫ e.hom = f.hom` is a morphism of models `P ⟶ W`. It lies over the base, and it carries the
-generic fibre of `P` to that of `W`: as a morphism over the base, it maps the generic fibre of `P`
-into the generic fibre of `W` through an endomorphism of `C`, which is the identity since its
-composite with the monomorphism `M.genericι` is `M.genericι`. -/
+`h ≫ e.hom = f.hom` is a morphism of models `P ⟶ W`: it lies over the base and respects the chosen
+generic fibres. -/
 theorem exists_hom_eq_of_comp_hom_eq {P W M : Model R K C toK} (e : W ⟶ M) (f : P ⟶ M)
     (h : P.total ⟶ W.total) (hh : h ≫ e.hom = f.hom) : ∃ k : P ⟶ W, k.hom = h := by
   have hbase : h ≫ W.toBase = P.toBase := by
@@ -352,7 +350,9 @@ theorem exists_hom_eq_of_comp_hom_eq {P W M : Model R K C toK} (e : W ⟶ M) (f 
     exact (reassoc_of% hh) M.toBase
   have hw : (P.genericι ≫ h) ≫ W.toBase = toK ≫ Spec.map (CommRingCat.ofHom (algebraMap R K)) := by
     rw [Category.assoc, hbase, P.isPullback_genericι.w]
-  -- The generic fibre of `P` maps to that of `W` through the identity of `C`.
+  -- As a morphism over the base, `h` maps the generic fibre of `P` into that of `W` through an
+  -- endomorphism of `C`. It is the identity, since its composite with the monomorphism
+  -- `M.genericι` is `M.genericι`.
   have := M.isOpenImmersion_genericι
   have hc : W.isPullback_genericι.lift _ _ hw = 𝟙 C := by
     rw [← cancel_mono M.genericι, Category.id_comp, ← genericι_hom e, ← Category.assoc,

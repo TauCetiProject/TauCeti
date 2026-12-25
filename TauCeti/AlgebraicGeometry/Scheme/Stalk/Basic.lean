@@ -34,8 +34,9 @@ the ideal of the fibre through `x` is computed in two steps (`map_maximalIdeal_s
 
 A morphism from the spectrum of a local ring factors through `Spec 𝒪_{X,x} ⟶ X` at the image `x` of
 the closed point, also when `x` is only propositionally that image
-(`AlgebraicGeometry.Scheme.exists_eq_SpecMap_comp_fromSpecStalk`). For such morphisms `t` and
-`g`, the local homomorphism defined by `t ≫ g` factors through the stalk map of `g`
+(`AlgebraicGeometry.Scheme.exists_eq_SpecMap_comp_fromSpecStalk`). For such a morphism
+`t : Spec V ⟶ Y` and any morphism `g : Y ⟶ X`, the local homomorphism defined by `t ≫ g` factors
+through the stalk map of `g`
 (`AlgebraicGeometry.Scheme.stalkClosedPointTo_comp_apply`), so ratios of its values pass down to
 `t` (`AlgebraicGeometry.Scheme.stalkClosedPointTo_stalkMap_eq_mul_and_ne_zero`).
 -/

@@ -20,11 +20,10 @@ Along a dominant morphism `p : Y ⟶ X` inducing an isomorphism on generic stalk
 `stalkSubringOver`. The map is injective for a domain stalk. The image subrings compare under
 composition and under lifts from the spectrum of a local subring of the function field.
 For integral `X`, every element of `K(X)` is a fraction of elements in the stalk image. If `Y`
-is also integral, stalk elements of `Y` are ratios of images from the stalk of `X` below.
+is also integral, stalk elements of `Y` are ratios of images from the stalk of `X` below. If some
+element of `κ(η)` is transcendental over `κ(p η)`, then some ratio of images from the stalk of `X`
+below has transcendental residue (`AlgebraicGeometry.Scheme.Hom.exists_ratio_of_transcendental`).
 Transporting sections gives finite generation bounds for locally finite type morphisms.
-Consequently, at a point `η` of `Y`, an element of `κ(η)` transcendental over `κ(p η)` is the
-residue of a ratio of images from the stalk of `X` below
-(`AlgebraicGeometry.Scheme.Hom.exists_ratio_of_transcendental`).
 These subrings let us compare successive center stalks in a blowup tower inside one field.
 -/
 
@@ -387,7 +386,7 @@ private theorem exists_ratio_of_stalkClosedPointTo_eq (s : Spec V ⟶ X) {x : X}
   obtain ⟨a, b, hab, hb⟩ := hfrac u
   exact ⟨a, b, u, hab, hb, hw⟩
 
-/-- **A transcendental residue is a ratio of images.** Let `f : Y ⟶ X` be a dominant morphism of
+/-- **Some ratio of images has transcendental residue.** Let `f : Y ⟶ X` be a dominant morphism of
 integral schemes inducing an isomorphism of function fields, and `η` a point of `Y` with some
 residue transcendental over `κ(f η)`. Then, for the local homomorphism defined by the canonical
 morphism `Spec 𝒪_{Y,η} ⟶ Y ⟶ X`, some ratio `u` of images of elements of the local ring at `f η`

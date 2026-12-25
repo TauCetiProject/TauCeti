@@ -33,9 +33,9 @@ import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
 Let `R` be a discrete valuation ring with fraction field `K`, `C` a smooth curve over `K`, and `M`
 a proper model of `C` over `R` whose total space `X` is normal and integral. Every modification
-`p : W ⟶ X` from a normal scheme of dimension at most two is dominated by a finite sequence of
-normalized blowups of `M` in closed points of special fibres: there are a sequence of normalized
-blowups `f : N ⟶ M` and a morphism `g` from the total space of `N` to `W` with `g ≫ p = f`
+`p : W ⟶ X` from a reduced scheme is dominated by a finite sequence of normalized blowups of `M`
+in closed points of special fibres: there are a sequence of normalized blowups `f : N ⟶ M` and a
+morphism `g` from the total space of `N` to `W` with `g ≫ p = f`
 (`TauCeti.Model.exists_isNormalizedBlowupSequence_comp_eq`). In particular every proper model of
 `C` receives a morphism of models from the end of such a sequence
 (`TauCeti.Model.exists_isNormalizedBlowupSequence_nonempty_hom`).
@@ -68,9 +68,10 @@ Finitely many such valuations are separated by one sequence
 (`TauCeti.Model.exists_isNormalizedBlowupSequence_forall_lift_not_isClosed`): separate them one at
 a time, lifting those already separated along each new sequence; their centres stay non-closed,
 since a normalized blowup is a closed map
-(`TauCeti.AlgebraicGeometry.exists_forall_lift_not_isClosed`). For the domination, apply this to
-the generic points `η` of the finitely many curves contracted by `p`, each with a discrete
-valuation ring as local ring since `W` is normal; a sequence separating them factors through `p`
+(`TauCeti.AlgebraicGeometry.exists_forall_lift_not_isClosed`). For the domination, replace `W` by
+its normalization, the total space of a normal proper model, and apply this to the generic points
+`η` of the finitely many curves contracted by `p`, each with a discrete valuation ring as local
+ring since `W` is now normal; a sequence separating them factors through `p`
 (`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_forall_lift_not_isClosed`).
 
 ## Main definitions and results
@@ -80,7 +81,7 @@ valuation ring as local ring since `W` is normal; a sequence separating them fac
 * `TauCeti.Model.exists_isNormalizedBlowupSequence_forall_lift_not_isClosed`: one sequence of
   normalized blowups makes the centres of finitely many divisorial valuations non-closed.
 * `TauCeti.Model.exists_isNormalizedBlowupSequence_comp_eq`: a modification of the total space of
-  a normal proper model by a normal surface is dominated by a sequence of normalized blowups.
+  a normal proper model from a reduced scheme is dominated by a sequence of normalized blowups.
 * `TauCeti.Model.exists_isNormalizedBlowupSequence_nonempty_hom`: every proper model is dominated
   by a sequence of normalized blowups of a normal proper model.
 
@@ -267,18 +268,18 @@ theorem exists_isNormalizedBlowupSequence_forall_lift_not_isClosed [M.IsProper] 
       exact ⟨IsModification.lift _ (fun _ ↦ inferInstance) t₀, IsModification.lift_fac _ _ _⟩
   exact ⟨N, f, hf, hlift⟩
 
-/-- **Modifications of a normal model are dominated by normalized blowups** (Zariski, Lipman).
-Let `M` be a proper model of a smooth curve whose total space `X` is normal and integral, and
-`p : W ⟶ X` a modification from a normal scheme of dimension at most two. Then there are a
-sequence of normalized blowups `f : N ⟶ M` in closed points of special fibres and a morphism `g`
-from the total space of `N` to `W` with `g ≫ p = f`. -/
-theorem exists_isNormalizedBlowupSequence_comp_eq [M.IsProper] [IsIntegral M.total]
-    [IsNormalScheme M.total] {W : Scheme.{u}} [IsNormalScheme W] (hW : topologicalKrullDim W ≤ 2)
+/-- The domination `TauCeti.Model.exists_isNormalizedBlowupSequence_comp_eq` for a modification
+`p : W ⟶ X` from a normal scheme. -/
+private theorem exists_isNormalizedBlowupSequence_comp_eq_of_isNormalScheme [M.IsProper]
+    [IsIntegral M.total] [IsNormalScheme M.total] {W : Scheme.{u}} [IsNormalScheme W]
     (p : W ⟶ M.total) [IsModification p] :
     ∃ (N : Model R K C toK) (f : N ⟶ M) (g : N.total ⟶ W),
       IsNormalizedBlowupSequence f ∧ g ≫ p = f.hom := by
   have := M.isNoetherian_total
   have hX := M.topologicalKrullDim_total_le (d := 1)
+  -- `W` is the total space of a model, hence a surface.
+  have hW : topologicalKrullDim W ≤ 2 :=
+    (M.ofModification p (M.range_genericι_subset_isoLocus p)).topologicalKrullDim_total_le (d := 1)
   have := (IsModification.birational p).irreducibleSpace
   have : IsIntegral W := isIntegral_of_irreducibleSpace_of_isReduced W
   have : IsNoetherian W := isNoetherian_of_finiteType p
@@ -307,6 +308,28 @@ theorem exists_isNormalizedBlowupSequence_comp_eq [M.IsProper] [IsIntegral M.tot
     fun η hη h1 hcl ↦ hlift ⟨η, hη, h1, hcl⟩
   exact ⟨N, f, g, hf, hg⟩
 
+/-- **Modifications of a normal model are dominated by normalized blowups** (Zariski, Lipman).
+Let `M` be a proper model of a smooth curve whose total space `X` is normal and integral, and
+`p : W ⟶ X` a modification from a reduced scheme. Then there are a sequence of normalized blowups
+`f : N ⟶ M` in closed points of special fibres and a morphism `g` from the total space of `N` to
+`W` with `g ≫ p = f`. -/
+theorem exists_isNormalizedBlowupSequence_comp_eq [M.IsProper] [IsIntegral M.total]
+    [IsNormalScheme M.total] {W : Scheme.{u}} [IsReduced W] (p : W ⟶ M.total)
+    [IsModification p] :
+    ∃ (N : Model R K C toK) (f : N ⟶ M) (g : N.total ⟶ W),
+      IsNormalizedBlowupSequence f ∧ g ≫ p = f.hom := by
+  -- Dominate the normalization of the model `P` with total space `W` instead.
+  have hg := M.range_genericι_subset_isoLocus p
+  let P := M.ofModification p hg
+  have := P.isProper_normalization
+  have := SmoothOfRelativeDimension.smooth 1 toK
+  have : IsNormalScheme P.normalization.total := P.isNormalScheme_normalization_of_smooth
+  have := isModification_hom (P.normalizationHom ≫ M.ofModificationHom p hg)
+  obtain ⟨N, f, g, hf, hgf⟩ := M.exists_isNormalizedBlowupSequence_comp_eq_of_isNormalScheme
+    (P.normalizationHom ≫ M.ofModificationHom p hg).hom
+  rw [comp_hom, ofModificationHom_hom] at hgf
+  exact ⟨N, f, g ≫ P.normalizationHom.hom, hf, (Category.assoc _ _ _).trans hgf⟩
+
 /-- **Every proper model is dominated by normalized blowups of a normal one.** Let `M` be a
 proper model of a smooth curve `C` whose total space is normal and integral, and `N` any proper
 model of `C`. Then there is a sequence of normalized blowups `f : P ⟶ M` in closed points of
@@ -317,8 +340,7 @@ theorem exists_isNormalizedBlowupSequence_nonempty_hom [M.IsProper] [IsIntegral 
   -- A normal proper model `W` maps to `M` and `N`.
   obtain ⟨W, hW, hWn, ⟨e⟩, ⟨b⟩⟩ := exists_isProper_isNormalScheme_nonempty_hom M N
   have := isModification_hom e
-  obtain ⟨P, f, h, hf, hh⟩ := M.exists_isNormalizedBlowupSequence_comp_eq
-    (W.topologicalKrullDim_total_le (d := 1)) e.hom
+  obtain ⟨P, f, h, hf, hh⟩ := M.exists_isNormalizedBlowupSequence_comp_eq e.hom
   -- The morphism `h` of total spaces is a morphism of models.
   obtain ⟨k, -⟩ := exists_hom_eq_of_comp_hom_eq e f h hh
   exact ⟨P, f, hf, ⟨k ≫ b⟩⟩

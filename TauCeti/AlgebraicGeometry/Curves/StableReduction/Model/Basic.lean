@@ -79,11 +79,12 @@ theorem isNoetherian_total (M : Model R K C toK) : AlgebraicGeometry.IsNoetheria
 abbrev IsProper (M : Model R K C toK) : Prop :=
   AlgebraicGeometry.IsProper M.toBase
 
-/-- **Closed points of a proper model lie in its special fibre.** The structure morphism of a
-proper model is a closed map, and the only closed point of the spectrum of a discrete valuation
-ring is its closed point. -/
+/-- **Closed points of a proper model lie in its special fibre.** A closed point `x` of the total
+space of a proper model maps to the closed point of `Spec R`. -/
 theorem toBase_eq_closedPoint_of_isClosed (M : Model R K C toK) [M.IsProper] {x : M.total}
     (hx : IsClosed {x}) : M.toBase x = IsLocalRing.closedPoint R := by
+  -- The structure morphism is a closed map, and the only closed point of the spectrum of a
+  -- discrete valuation ring is its closed point.
   have h := M.toBase.isClosedMap {x} hx
   rw [Set.image_singleton] at h
   exact ((IsLocalRing.specializes_closedPoint _).mem_closed h rfl).symm

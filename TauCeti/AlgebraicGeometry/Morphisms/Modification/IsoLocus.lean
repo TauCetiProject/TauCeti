@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Birational.Irreducible
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
+import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Normalization.Normal
 import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
@@ -230,17 +231,16 @@ theorem finite_centre [IsNoetherian Y] (hY : topologicalKrullDim Y ≤ 2) : f.ce
   f.isClosed_centre.finite_of_subset_closedPoints (f.centre_subset_closedPoints hY)
 
 /-- **A point over the centre of a modification of a normal surface specializes within its
-fibre.** For a modification with reduced quasi-compact source onto a normal, locally Noetherian,
-integral scheme of dimension at most two, a point `x` over the centre which is not closed
-specializes to a different point `x'` over the same point: a closed point of the closure of `x`,
-which lies over `f x` since the centre consists of closed points. Such `x` is, for instance, the
-generic point of a curve contracted by `f`. -/
-theorem exists_specializes_ne_of_mem_preimage_centre [CompactSpace X] [IsLocallyNoetherian Y]
+fibre.** For a modification with reduced source onto a normal, locally Noetherian, integral
+scheme of dimension at most two, a point `x` over the centre which is not closed specializes to a
+different point `x'` over the same point: a closed point of the closure of `x`, which lies over
+`f x` since the centre consists of closed points. Such `x` is, for instance, the generic point of a
+curve contracted by `f`. -/
+theorem exists_specializes_ne_of_mem_preimage_centre [IsLocallyNoetherian Y]
     (hY : topologicalKrullDim Y ≤ 2) {x : X} (hx : x ∈ f ⁻¹' f.centre)
     (hcl : ¬ IsClosed ({x} : Set X)) : ∃ x', x ⤳ x' ∧ x ≠ x' ∧ f x' = f x := by
-  obtain ⟨x', hx', hx'cl⟩ := isClosed_closure.exists_closed_singleton
-    ⟨x, subset_closure (Set.mem_singleton x)⟩
-  have h := specializes_iff_mem_closure.mpr hx'
+  have := LocallyOfFiniteType.isLocallyNoetherian f
+  obtain ⟨x', h, hx'cl⟩ := Scheme.exists_specializes_closedPoint x
   exact ⟨x', h, fun he ↦ hcl (he ▸ hx'cl),
     (h.map f.continuous).mem_closed (f.centre_subset_closedPoints hY hx) rfl⟩
 
