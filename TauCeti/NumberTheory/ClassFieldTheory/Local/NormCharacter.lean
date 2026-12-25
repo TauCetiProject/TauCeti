@@ -61,24 +61,23 @@ theorem index_normGroup_eq_two : (normGroup K L).index = 2 := by
 
 /-- The norm character of a separable quadratic extension is `1` exactly on the norms. -/
 theorem normCharacter_eq_one_iff_mem_normGroup {a : Kˣ} :
-    normCharacter K L a = 1 ↔ a ∈ normGroup K L := by
-  rw [normCharacter_eq_one_iff (by rw [← normGroup_def, index_normGroup_eq_two]), normGroup_def]
+    normCharacter K L a = 1 ↔ a ∈ normGroup K L :=
+  normCharacter_eq_one_iff (index_normGroup_eq_two K L).dvd
 
 /-- The norm character of a separable quadratic extension is `-1` exactly off the norms. -/
 theorem normCharacter_eq_neg_one_iff_notMem_normGroup {a : Kˣ} :
-    normCharacter K L a = -1 ↔ a ∉ normGroup K L := by
-  rw [normCharacter_eq_neg_one_iff (by rw [← normGroup_def, index_normGroup_eq_two]),
-    normGroup_def]
+    normCharacter K L a = -1 ↔ a ∉ normGroup K L :=
+  normCharacter_eq_neg_one_iff (index_normGroup_eq_two K L).dvd
 
 /-- **The kernel of the norm character of a separable quadratic extension is its norm group.** -/
 @[simp]
-theorem ker_normCharacter_eq_normGroup : (normCharacter K L).ker = normGroup K L := by
-  rw [ker_normCharacter (by rw [← normGroup_def, index_normGroup_eq_two]), normGroup_def]
+theorem ker_normCharacter_eq_normGroup : (normCharacter K L).ker = normGroup K L :=
+  ker_normCharacter (index_normGroup_eq_two K L).dvd
 
 /-- **The norm character of a separable quadratic extension is onto**: some element of `Kˣ` is
 not a norm. -/
 theorem normCharacter_surjective : Function.Surjective (normCharacter K L) :=
-  normCharacter_surjective_of_index_eq_two (by rw [← normGroup_def, index_normGroup_eq_two])
+  normCharacter_surjective_of_index_eq_two (index_normGroup_eq_two K L)
 
 /-- The norm character of a separable quadratic extension is nontrivial. -/
 theorem normCharacter_ne_one : normCharacter K L ≠ 1 := fun h ↦ by
@@ -170,8 +169,8 @@ theorem normCharacter_ne_one_iff_isField (L : Type*) [CommRing L] [Algebra K L]
       (Module.Free.bijective_algebraMap_of_finrank_eq_one hone)).symm
     let f : L →ₐ[K] K := (q : A i →ₐ[K] K).comp ((Pi.evalAlgHom K A i).comp e.toAlgHom)
     have : IsReduced L := Algebra.FormallyUnramified.isReduced_of_field K L
-    refine iff_of_false (not_not.2 (normCharacter_eq_one_of_range_eq_top
-      (MonoidHom.range_eq_top.2 f.normUnits_surjective))) fun hL ↦ ?_
+    refine iff_of_false (not_not.2 (normCharacter_eq_one_of_normGroup_eq_top
+      (normGroup_eq_top_iff.mpr f.normUnits_surjective))) fun hL ↦ ?_
     obtain ⟨y, hy⟩ := (e.toMulEquiv.symm.isField hL).mul_inv_cancel
       (a := Pi.single i (1 : A i)) (by simp)
     simpa [Pi.single_apply, hij.symm] using congrFun hy j

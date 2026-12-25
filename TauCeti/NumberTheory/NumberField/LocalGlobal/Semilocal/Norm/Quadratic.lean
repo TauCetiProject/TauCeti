@@ -51,7 +51,7 @@ theorem exists_sq_sub_mul_sq_of_isUnramifiedAt {L : Type*} [Field L] [NumberFiel
   -- `a` is a product of norms from the completions of `L` above `v`, hence a norm from
   -- `K_v ⊗[K] L`, whose norm form is `x² - d y²`
   obtain ⟨u, hu, -⟩ := exists_unit_preimages_of_isUnramifiedAt K L v (Units.mk0 a ha0) ha hU
-  have hmem := (mem_range_normUnits_adicCompletion_iff K L v (Units.mk0 a ha0)).2 ⟨u, hu⟩
-  exact (Algebra.mem_range_normUnits_baseChange_iff_exists_sq_sub_mul_sq _ hθ hθ2 _).1 hmem
+  have hmem := (mem_normGroup_adicCompletion_iff K L v (Units.mk0 a ha0)).2 ⟨u, hu⟩
+  exact (mem_normGroup_baseChange_iff_exists_sq_sub_mul_sq _ hθ hθ2 _).1 hmem
 
 end TauCeti

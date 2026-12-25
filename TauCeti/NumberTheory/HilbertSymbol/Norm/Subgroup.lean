@@ -23,7 +23,7 @@ For `a : R` over a commutative ring `R`, this file packages the unit norms from 
 algebra `R[√a] = QuadraticAlgebra R a 0` as a subgroup of `Rˣ`. Over a field the norm-equation
 Hilbert symbol is exactly the sign indicator of this subgroup. The subgroup is the range of the
 algebra norm on units, `TauCeti.Algebra.normUnits`, of `R[√a]`
-(`TauCeti.range_normUnits_quadraticAlgebra`), since that norm is the elementary norm `x² - a y²`.
+(`TauCeti.normGroup_quadraticAlgebra`), since that norm is the elementary norm `x² - a y²`.
 
 This separates the ring-generic group theory from the arithmetic input used over a
 nonarchimedean local field. Once the quadratic norm subgroup is known to have index two, its
@@ -106,11 +106,10 @@ theorem mem_quadraticNormSubgroup_iff_exists_norm_eq (a : R) (b : Rˣ) :
 
 /-- **The norm group of `R[√a]` is the quadratic norm subgroup**: the norm of the quadratic algebra
 is its elementary norm `x² - a y²`. -/
-theorem range_normUnits_quadraticAlgebra (a : R) :
-    (Algebra.normUnits R : (QuadraticAlgebra R a 0)ˣ →* Rˣ).range = quadraticNormSubgroup a := by
+theorem normGroup_quadraticAlgebra (a : R) :
+    normGroup R (QuadraticAlgebra R a 0) = quadraticNormSubgroup a := by
   ext b
-  simp only [MonoidHom.mem_range, mem_quadraticNormSubgroup_iff, Units.ext_iff,
-    Algebra.coe_normUnits, Algebra.norm_quadraticAlgebra_apply]
+  simp only [mem_normGroup_iff, mem_quadraticNormSubgroup_iff, Algebra.norm_quadraticAlgebra_apply]
 
 /-- Every square is a norm from a quadratic algebra. -/
 theorem square_le_quadraticNormSubgroup (a : R) :

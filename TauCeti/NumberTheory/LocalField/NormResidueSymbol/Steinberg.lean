@@ -11,6 +11,7 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.FieldTheory.Kummer.Degree
+import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.FieldTheory.Kummer.Steinberg
 
 /-!
@@ -73,13 +74,13 @@ variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K]
 
 /-! ### The norm criterion in the Artin argument -/
 
-/-- **The norm criterion in the Artin argument.** Let `L = K(s)` be a finite radical extension
+/-- **The norm criterion in the Artin argument.** Let `L = K(s)` be a radical extension
 generated over `K` by an element `s ∈ L` with `sⁿ = b`. Then `(a, b) = 1` if and only if `a` lies
 in the norm subgroup `N_{L/K}(Lˣ)`. -/
 theorem normResidueSymbol_eq_one_iff_mem_normGroup {L : Type*} [Field L] [Algebra K L]
-    [FiniteDimensional K L] (a b : Kˣ) {s : L} (hs : s ^ n = algebraMap K L b)
-    (hgen : K⟮s⟯ = ⊤) :
+    (a b : Kˣ) {s : L} (hs : s ^ n = algebraMap K L b) (hgen : K⟮s⟯ = ⊤) :
     normResidueSymbol K n a b = 1 ↔ a ∈ normGroup K L := by
+  have := finiteDimensional_of_pow_eq_of_adjoin_eq_top (NeZero.ne n) hs hgen
   -- A representative of `Art_K(a)` fixes `s` precisely when its restriction to the cyclic
   -- extension `L/K` is `1`, which by local reciprocity is equivalent to `a ∈ N_{L/K}(Lˣ)`.
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
@@ -98,14 +99,11 @@ theorem normResidueSymbol_eq_one_iff_mem_normGroup {L : Type*} [Field L] [Algebr
 
 /-- In any field extension `E/K` containing an `n`-th root `β` of `b`, `(a, b) = 1` holds if and
 only if `a` is a unit norm from `K⟮β⟯`. -/
-theorem normResidueSymbol_eq_one_iff_mem_range_normUnits_adjoin {E : Type*} [Field E]
+theorem normResidueSymbol_eq_one_iff_mem_normGroup_adjoin {E : Type*} [Field E]
     [Algebra K E] (a b : Kˣ) {β : E} (hβ : β ^ n = algebraMap K E b) :
-    normResidueSymbol K n a b = 1 ↔ a ∈ (Algebra.normUnits K : K⟮β⟯ˣ →* Kˣ).range := by
-  have : FiniteDimensional K K⟮β⟯ :=
-    adjoin.finiteDimensional (.of_pow (NeZero.pos n) (hβ ▸ isIntegral_algebraMap))
+    normResidueSymbol K n a b = 1 ↔ a ∈ normGroup K K⟮β⟯ := by
   have ht : AdjoinSimple.gen K β ^ n = algebraMap K K⟮β⟯ b := Subtype.ext (by simpa using hβ)
-  exact (normResidueSymbol_eq_one_iff_mem_normGroup a b ht (adjoin_adjoinSimple_gen_eq_top β)).trans
-    (mem_normGroup_iff_exists_normUnits.trans MonoidHom.mem_range.symm)
+  exact normResidueSymbol_eq_one_iff_mem_normGroup a b ht (adjoin_adjoinSimple_gen_eq_top β)
 
 /-! ### The Steinberg relation and skew symmetry -/
 
@@ -115,7 +113,6 @@ theorem normResidueSymbol_eq_one_of_eq_pow_sub_left {x : K} {u b : Kˣ} (hu : (u
     normResidueSymbol K n u b = 1 := by
   obtain ⟨β, hβ⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) b)
     (NeZero.pos n)
-  have : FiniteDimensional K K⟮β⟯ := adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral β)
   have ht : AdjoinSimple.gen K β ^ n = algebraMap K K⟮β⟯ b := Subtype.ext (by simpa using hβ)
   have hgen := adjoin_adjoinSimple_gen_eq_top (F := K) β
   exact (normResidueSymbol_eq_one_iff_mem_normGroup u b ht hgen).2
@@ -172,22 +169,22 @@ theorem normResidueSymbol_eq_one_comm (a b : Kˣ) :
     normResidueSymbol K n a b = 1 ↔ normResidueSymbol K n b a = 1 := by
   rw [normResidueSymbol_swap, inv_eq_one]
 
-/-- **The norm criterion in the radical argument.** Let `L = K(s)` be a finite radical extension
+/-- **The norm criterion in the radical argument.** Let `L = K(s)` be a radical extension
 generated over `K` by an element `s ∈ L` with `sⁿ = a`. Then `(a, b) = 1` if and only if
 `b ∈ N_{L/K}(Lˣ)`. -/
 theorem normResidueSymbol_eq_one_iff_mem_normGroup_of_pow_eq_left {L : Type*} [Field L]
-    [Algebra K L] [FiniteDimensional K L] (a b : Kˣ) {s : L} (hs : s ^ n = algebraMap K L a)
+    [Algebra K L] (a b : Kˣ) {s : L} (hs : s ^ n = algebraMap K L a)
     (hgen : K⟮s⟯ = ⊤) :
     normResidueSymbol K n a b = 1 ↔ b ∈ normGroup K L :=
   (normResidueSymbol_eq_one_comm a b).trans (normResidueSymbol_eq_one_iff_mem_normGroup b a hs hgen)
 
 /-- In any field extension `E/K` containing an `n`-th root `α` of `a`, `(a, b) = 1` holds if and
 only if `b` is a unit norm from `K⟮α⟯`. -/
-theorem normResidueSymbol_eq_one_iff_mem_range_normUnits_adjoin_of_pow_eq_left {E : Type*}
+theorem normResidueSymbol_eq_one_iff_mem_normGroup_adjoin_of_pow_eq_left {E : Type*}
     [Field E] [Algebra K E] (a b : Kˣ) {α : E} (hα : α ^ n = algebraMap K E a) :
-    normResidueSymbol K n a b = 1 ↔ b ∈ (Algebra.normUnits K : K⟮α⟯ˣ →* Kˣ).range :=
+    normResidueSymbol K n a b = 1 ↔ b ∈ normGroup K K⟮α⟯ :=
   (normResidueSymbol_eq_one_comm a b).trans
-    (normResidueSymbol_eq_one_iff_mem_range_normUnits_adjoin b a hα)
+    (normResidueSymbol_eq_one_iff_mem_normGroup_adjoin b a hα)
 
 /-- **Radical difference relation in the radical argument.** For `x ∈ K` and `a, u ∈ Kˣ` with
 `u = xⁿ - a`, the norm-residue symbol `(a, u)` is `1`. -/

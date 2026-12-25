@@ -243,18 +243,10 @@ theorem exists_sq_sub_five_mul_sq_eq_iff {x : ℚ_[2]} :
     (∃ a b : ℚ_[2], a ^ 2 - 5 * b ^ 2 = x) ↔ Even x.valuation := by
   rcases eq_or_ne x 0 with rfl | hx
   · exact iff_of_true ⟨0, 0, by ring⟩ (by simp)
-  rw [← Units.val_mk0 hx, ← mem_normGroup_iff_even_valuation, mem_normGroup_iff]
-  constructor
-  · rintro ⟨a, b, hab⟩
-    have hy0 : algebraMap ℚ_[2] DyadicSqrtFive a +
-        algebraMap ℚ_[2] DyadicSqrtFive b * sqrtFive ≠ 0 := by
-      intro h
-      rw [← norm_add_mul_sqrtFive, h, Algebra.norm_zero] at hab
-      exact hx hab.symm
-    exact ⟨Units.mk0 _ hy0, by rw [Units.val_mk0, norm_add_mul_sqrtFive, hab]⟩
-  · rintro ⟨y, hy⟩
-    obtain ⟨a, b, hab⟩ := exists_eq_add_mul_sqrtFive (y : DyadicSqrtFive)
-    exact ⟨a, b, by rw [← norm_add_mul_sqrtFive, ← hab, hy]⟩
+  rw [← Units.val_mk0 hx, ← mem_normGroup_iff_even_valuation,
+    mem_normGroup_iff_exists_sq_sub_mul_sq DyadicSqrtFive sqrtFive_not_mem (a := 5)
+      (by rw [sqrtFive_sq, map_ofNat])]
+  exact exists₂_congr fun _ _ ↦ eq_comm
 
 /-- **A solvable norm equation.** `3` is a norm from `ℚ_2(√5)`: the equation `a² − 5b² = 3` has a
 solution in `ℚ_2`, because `3` has even valuation `0`. -/
