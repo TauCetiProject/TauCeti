@@ -162,6 +162,21 @@ theorem pullback_mk_rigidifiedPicardZeroUniversalBundle {T : Over S} (a : T ⟶ 
       (rigidifiedPicardZeroFunctorι G).app (op T) (hP.homEquiv' a) := by
   rw [RigidifiedLineBundleClass.pullback_mk, mk_pullback_rigidifiedPicardZeroUniversalBundle]
 
+/-- If pulling the universal bundle back along `a` recovers `L` as a rigidified line bundle,
+then a parameter `d` recovers `L` exactly when `d = a`. -/
+theorem eq_iff_nonempty_rigidifiedIso_pullback_rigidifiedPicardZeroUniversalBundle
+    {T : Over S} {L : RigidifiedLineBundle (baseChangeSection G.hom η[G].left
+      (η[G].w.trans Over.tensorUnit_hom) T)} {a : T ⟶ P}
+    (ha : Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
+      (baseChangeSection_comp_pullback_map G.hom η[G].left _ a)
+      hP.rigidifiedPicardZeroUniversalBundle) L)) (d : T ⟶ P) :
+    d = a ↔ Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
+      (baseChangeSection_comp_pullback_map G.hom η[G].left _ d)
+      hP.rigidifiedPicardZeroUniversalBundle) L) :=
+  hP.eq_iff_nonempty_rigidifiedIso_pullback_universalRigidifiedLineBundle
+    (Functor.whiskerRight (rigidifiedPicardZeroFunctorι G) (forget CommGrpCat))
+    (rigidifiedPicardZeroFunctorι_app_injective G (op T)) ha d
+
 variable (hQ : (rigidifiedPicardZeroFunctor H ⋙ forget CommGrpCat).RepresentableBy Q)
   (f : G ⟶ H) [IsMonHom f]
 
@@ -219,18 +234,9 @@ theorem eq_rigidifiedPicardZeroPullbackMap_iff (d : Q ⟶ P) :
       (baseChangeSection_comp_pullback_map G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) d)
       hP.rigidifiedPicardZeroUniversalBundle
     Nonempty (RigidifiedIso A B) := by
-  constructor
-  · rintro rfl
-    exact hP.exists_iso_pullback_rigidifiedPicardZeroUniversalBundle hQ f
-  · intro hIso
-    have h := RigidifiedLineBundleClass.mk_eq_mk_iff.mpr hIso
-    have hc :=
-      mk_pullback_rigidifiedPicardZeroUniversalBundle_eq_mk_pullback_rigidifiedPicardZeroPullbackMap
-        hP hQ f
-    have hclasses := h.symm.trans hc
-    rw [mk_pullback_rigidifiedPicardZeroUniversalBundle,
-      mk_pullback_rigidifiedPicardZeroUniversalBundle] at hclasses
-    exact hP.homEquiv'.injective (rigidifiedPicardZeroFunctorι_app_injective G (op Q) hclasses)
+  exact (hP.eq_iff_nonempty_rigidifiedIso_pullback_rigidifiedPicardZeroUniversalBundle
+    ((hP.exists_iso_pullback_rigidifiedPicardZeroUniversalBundle hQ f).map RigidifiedIso.symm)
+    d).trans ⟨fun h ↦ h.map RigidifiedIso.symm, fun h ↦ h.map RigidifiedIso.symm⟩
 
 end NormalizedFamilies
 
