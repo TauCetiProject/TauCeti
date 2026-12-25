@@ -69,10 +69,12 @@ theorem countablePartitionEntropy_id_compProd [Countable α] [Countable β]
 of `ξ` under the kernel. -/
 theorem countablePartitionEntropy_comp_le_add_lintegral [Countable α] {X ι : Type*}
     [MeasurableSpace X] [MeasurableSpace ι] [MeasurableSingletonClass ι] [Countable ι]
-    (μ : Measure α) [IsProbabilityMeasure μ] (κ : Kernel α X) [IsMarkovKernel κ] {ξ : X → ι}
-    (hξ : Measurable ξ) :
+    (μ : Measure α) [IsZeroOrProbabilityMeasure μ] (κ : Kernel α X) [IsMarkovKernel κ]
+    {ξ : X → ι} (hξ : Measurable ξ) :
     countablePartitionEntropy (κ ∘ₘ μ) ξ ≤
       countablePartitionEntropy μ id + ∫⁻ x, countablePartitionEntropy (κ x) ξ ∂μ := by
+  obtain rfl | _ := eq_zero_or_isProbabilityMeasure μ
+  · simp
   -- Push everything forward to the countable label space `ι`.
   have hmap (ν : Measure X) :
       countablePartitionEntropy ν ξ = countablePartitionEntropy (ν.map ξ) id :=

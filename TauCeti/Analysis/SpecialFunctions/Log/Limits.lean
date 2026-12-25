@@ -26,6 +26,7 @@ a constant of size `σ⁻ᵏ`.
 
 * `Real.tendsto_log_div_nhdsNE_zero`: for `δ ≠ 0`, `log (δ / ε) → ∞` as `ε → 0`, `ε ≠ 0`.
 * `Real.tendsto_log_add_one_div_atTop`: `log (y + 1) / y → 0` as `y → ∞`.
+* `ENNReal.tendsto_ofReal_log_add_one_div_natCast_atTop`: the same limit along `ℕ`, in `ℝ≥0∞`.
 * `Real.tendsto_pow_log_add_div_add_atTop`: more generally `log (x + a) ^ n / (x + b) → 0` as
   `x → ∞`, for all shifts `a`, `b`.
 * `Real.tendsto_rpow_mul_one_add_abs_log_pow_nhdsGT_zero`: `x ^ σ (1 + |log x|) ^ k → 0` as
@@ -139,6 +140,21 @@ theorem tendsto_log_one_sub_exp_neg_nhdsGT_zero :
     exact one_sub_exp_neg_pos ht
 
 end Real
+
+namespace ENNReal
+
+/-- `log (n + 1) / n → 0` as `n → ∞` along `ℕ`, in `ℝ≥0∞`. -/
+theorem tendsto_ofReal_log_add_one_div_natCast_atTop :
+    Tendsto (fun n : ℕ ↦ ENNReal.ofReal (Real.log (n + 1)) / n) atTop (𝓝 0) := by
+  have := ENNReal.tendsto_ofReal
+    (Real.tendsto_log_add_one_div_atTop.comp tendsto_natCast_atTop_atTop)
+  rw [ENNReal.ofReal_zero] at this
+  refine this.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  rw [Function.comp_apply, ENNReal.ofReal_div_of_pos (by exact_mod_cast hn),
+    ENNReal.ofReal_natCast]
+
+end ENNReal
 
 namespace TauCeti
 

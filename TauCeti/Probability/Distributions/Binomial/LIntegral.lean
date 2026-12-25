@@ -56,7 +56,8 @@ theorem lintegral_binomial_half (n : ℕ) (g : ℕ → ℝ≥0∞) :
   have hreal : (n.choose k : ℝ) * (unitInterval.half : ℝ) ^ k *
       (1 - (unitInterval.half : ℝ)) ^ (n - k) = n.choose k * ((2 : ℝ) ^ n)⁻¹ := by
     rw [unitInterval.coe_half, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, mul_assoc, ← pow_add,
-      Nat.add_sub_cancel' (mem_range_succ_iff.1 hk), one_div, inv_pow]
+      Nat.add_sub_cancel' (mem_range_succ_iff.1 hk)]
+    simp
   rw [hreal, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast,
     ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow zero_le_two,
     ENNReal.ofReal_ofNat]
@@ -65,7 +66,7 @@ theorem lintegral_binomial_half (n : ℕ) (g : ℕ → ℝ≥0∞) :
 /-- The mean of `Bin(n, 1/2)` as a lower integral: `∫⁻ k, k ∂Bin(n, 1/2) = n / 2`. -/
 theorem lintegral_natCast_binomial_half (n : ℕ) :
     ∫⁻ k, (k : ℝ≥0∞) ∂binomial n unitInterval.half = n / 2 := by
-  rw [lintegral_natCast_binomial, unitInterval.coe_half, ENNReal.ofReal_div_of_pos two_pos,
-    ENNReal.ofReal_one, ENNReal.ofReal_ofNat, div_eq_mul_inv, div_eq_mul_inv, one_mul, mul_comm]
+  rw [lintegral_natCast_binomial, unitInterval.coe_half]
+  simp [div_eq_mul_inv, mul_comm]
 
 end TauCeti.Probability
