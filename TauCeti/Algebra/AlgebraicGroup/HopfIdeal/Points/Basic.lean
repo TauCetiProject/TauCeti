@@ -44,6 +44,8 @@ the point factors uniquely through the quotient algebra.
   quotient morphism, with the pullback written through `quotientPointsHom`.
 * `BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff`: transport of
   quotient-subgroup membership along a surjective bialgebra morphism.
+* `CommHopfAlgCat.quotientPointsSubgroup_comapOfSurjective_eq_map`: the subgroup of points
+  cut out by the pullback ideal is the image of the original subgroup.
 * `CommHopfAlgCat.range_mapDomain_mkQuotient`: the image of `(mkQuotient H I).hom` under
   `BialgHom.mapDomain` on `A`-valued points is `quotientPointsSubgroup H I (CommAlgCat.of R A)`.
 * `TauCeti.HopfIdeal.mem_range_mapDomain_mkBialgHom_iff`: the points in the image of the quotient
@@ -352,6 +354,28 @@ theorem _root_.BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_i
     exact hg x (HopfIdeal.mem_comapOfSurjective.mpr hy)
   · intro hg x hx
     exact hg (f x) (HopfIdeal.mem_comapOfSurjective.mp hx)
+
+/-- For a closed immersion of affine groups, the image of a closed subgroup on points is
+cut out by the inverse image of its Hopf ideal in the ambient coordinate ring. -/
+theorem quotientPointsSubgroup_comapOfSurjective_eq_map
+    {H : Type v} {K : Type v'} [CommRing H] [CommRing K] [HopfAlgebra R H] [HopfAlgebra R K]
+    (f : H →ₐc[R] K) (hf : Function.Surjective f) (I : HopfIdeal R K) (A : CommAlgCat.{w} R) :
+    quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) (I.comapOfSurjective f hf) A =
+      (quotientPointsSubgroup (_root_.CommHopfAlgCat.of R K) I A).map
+        (BialgHom.mapDomain (A := A) f) := by
+  have hm := f.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff hf I A
+  refine le_antisymm (fun g hg ↦ ?_) (Subgroup.map_le_iff_le_comap.mpr fun y hy ↦ (hm y).mpr hy)
+  have hker : RingHom.ker f.toAlgHom.toRingHom ≤ RingHom.ker g.ofConv.toRingHom := by
+    refine le_trans ?_ ((mem_quotientPointsSubgroup_iff_toIdeal_le_ker _ _ _ g).mp hg)
+    rw [HopfIdeal.comapOfSurjective_toIdeal]
+    exact Ideal.ker_le_comap _
+  let y := toConv (AlgHom.liftOfSurjective f.toAlgHom hf g.ofConv hker)
+  have he : BialgHom.mapDomain (A := A) f y = g := by
+    apply ofConv_injective
+    refine AlgHom.ext fun x ↦ ?_
+    rw [BialgHom.mapDomain_apply_apply]
+    exact AlgHom.liftOfSurjective_apply f.toAlgHom hf g.ofConv hker x
+  exact ⟨y, (hm y).mp (he.symm ▸ hg), he⟩
 
 /-- The included quotient point belongs to the subgroup cut out by the Hopf ideal. -/
 lemma quotientPointsHom_mem_quotientPointsSubgroup (H : _root_.CommHopfAlgCat.{v} R)
