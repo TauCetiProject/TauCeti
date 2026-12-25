@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SetTheory.Descriptive.Tree
+import Mathlib.Data.Set.Finite.List
+import Mathlib.Order.KonigLemma
 
 /-!
 # Bodies of descriptive trees, strict extension and the tree representation of analytic sets
@@ -37,6 +39,10 @@ of the body of a tree on `Bool × ℕ`.
   strict extension is well-founded on its nodes.
 * `Descriptive.Tree.isClosed_body` and `Descriptive.Tree.body_initialSegmentTree`: bodies are
   closed, and the body of the tree of initial segments of a set is its closure.
+* `Descriptive.Tree.nonempty_iInter_body_of_antitone` and
+  `Descriptive.Tree.nonempty_body_of_infinite`: over a finite alphabet, any antitone sequence of
+  infinite trees shares a common infinite branch, and in particular every infinite tree has an
+  infinite branch.
 * `MeasureTheory.exists_tree_of_analyticSet_cantor`: the tree representation of analytic subsets
   of Cantor space.
 
@@ -142,6 +148,51 @@ theorem isClosed_body [TopologicalSpace A] [DiscreteTopology A] (T : tree A) :
   have hc : Continuous fun (x : ℕ → A) (i : Fin n) => x i :=
     continuous_pi fun i => continuous_apply (i : ℕ)
   exact (isClosed_discrete {v : Fin n → A | List.ofFn v ∈ T}).preimage hc
+
+/-- **Kőnig's lemma for descending sequences of infinite trees.** Over a finite alphabet, any
+antitone sequence of infinite descriptive trees shares a common infinite branch. -/
+theorem nonempty_iInter_body_of_antitone [Finite A] {T : ℕ → tree A}
+    (hanti : Antitone T) (hinf : ∀ n, (T n : Set (List A)).Infinite) :
+    (⋂ n, body (T n)).Nonempty := by
+  let α : ℕ → Type u := fun n => {w : List A // w.length = n ∧ w ∈ T n}
+  have (n : ℕ) : Finite (α n) :=
+    ((List.finite_length_eq A n).subset
+      (fun _ hw => hw.1 : {w | w.length = n ∧ w ∈ T n} ⊆ _)).to_subtype
+  have (n : ℕ) : Nonempty (α n) := by
+    obtain ⟨w, hwT, hwlen⟩ := ((hinf n).sdiff (List.finite_length_lt A n)).nonempty
+    exact ⟨⟨w.take n, List.length_take_of_le (Nat.le_of_not_lt hwlen),
+      mem_of_prefix (w.take_prefix n) hwT⟩⟩
+  let π : {i j : ℕ} → (hij : i ≤ j) → α j → α i := fun {i _} hij w =>
+    ⟨w.val.take i, List.length_take_of_le (hij.trans_eq w.property.1.symm),
+      hanti hij (mem_of_prefix (w.val.take_prefix i) w.property.2)⟩
+  obtain ⟨g, hg⟩ := exists_seq_forall_proj_of_forall_finite (α := α) π
+    (fun i w => Subtype.ext (List.take_of_length_le w.property.1.le))
+    (fun i j k hij _ w => Subtype.ext (by simp [π, List.take_take, min_eq_left hij]))
+    (fun _ _ => Set.toFinite _)
+  let f : ℕ → A := fun n =>
+    (g (n + 1)).val[n]'(by rw [(g (n + 1)).property.1]; exact Nat.lt_succ_self n)
+  have hseg (n : ℕ) : initialSegment f n = (g n).val := by
+    refine List.ext_getElem (by rw [length_initialSegment, (g n).property.1]) fun i hi _ => ?_
+    have hi' : i < n := by rwa [length_initialSegment] at hi
+    have hproj : (g n).val.take (i + 1) = (g (i + 1)).val := congrArg Subtype.val (hg hi')
+    have hget := congrArg (fun l : List A => l[i]?) hproj
+    have hlt1 : i < (g n).val.length := by rw [(g n).property.1]; exact hi'
+    have hlt2 : i < (g (i + 1)).val.length := by
+      rw [(g (i + 1)).property.1]; exact Nat.lt_succ_self i
+    rw [List.getElem?_take_of_lt (Nat.lt_succ_self i), List.getElem?_eq_getElem hlt1,
+      List.getElem?_eq_getElem hlt2, Option.some.injEq] at hget
+    simp [initialSegment, f, hget]
+  refine ⟨f, Set.mem_iInter.2 fun e => mem_body.2 fun n => ?_⟩
+  rw [hseg n, ← congrArg Subtype.val (hg (le_max_right e n))]
+  exact hanti (le_max_left e n)
+    (mem_of_prefix ((g (max e n)).val.take_prefix n) (g (max e n)).property.2)
+
+/-- **Kőnig's lemma for trees over a finite alphabet.** Every infinite descriptive tree over a
+finite alphabet has an infinite branch. -/
+theorem nonempty_body_of_infinite [Finite A] (hinf : (T : Set (List A)).Infinite) :
+    (body T).Nonempty := by
+  simpa only [Set.iInter_const] using
+    nonempty_iInter_body_of_antitone (T := fun _ => T) antitone_const fun _ => hinf
 
 /-! ### The tree of initial segments of a set -/
 
