@@ -22,6 +22,8 @@ be an element of `D`. A vector `m` of a comodule `V` with coaction `ρ` is semi-
 * `LinearMap.semiInvariants`: the submodule of the semi-invariant vectors.
 * `LinearMap.semiInvariants_id` and `LinearMap.semiInvariants_corestrict`: the comparisons with
   group-like weight spaces before and after corestriction.
+* `LinearMap.semiInvariants_comp`: the semi-invariant vectors along a composite are the
+  semi-invariant vectors of the corestricted comodule.
 * `TauCeti.Comodule.Hom.map_mem_semiInvariants`: morphisms of comodules preserve semi-invariant
   vectors.
 -/
@@ -62,6 +64,19 @@ theorem semiInvariants_id (c : GroupLike R C) (V : Type*) [AddCommMonoid V] [Mod
   ext m
   rw [mem_semiInvariants, GroupLike.mem_weightSpace, LinearMap.lTensor_id_apply]
 
+/-- The semi-invariant vectors along `f ∘ u`, for a morphism of coalgebras `u`, are the
+semi-invariant vectors along `f` of the corestriction along `u`. -/
+theorem semiInvariants_comp {B : Type*} [AddCommMonoid B] [Module R B] [Coalgebra R B]
+    (u : B →ₗc[R] C) (f : C →ₗ[R] D) (g : D) (V : Type*) [AddCommMonoid V] [Module R V]
+    [Comodule R B V] :
+    (f ∘ₗ u.toLinearMap).semiInvariants g V =
+      letI : Comodule R C V := Comodule.Corestrict u
+      f.semiInvariants g V := by
+  let _ : Comodule R C V := Comodule.Corestrict u
+  ext m
+  rw [mem_semiInvariants, mem_semiInvariants, Comodule.corestrict_coact,
+    Comodule.corestrictCoact_eq_lTensor, comp_apply, lTensor_comp_apply]
+
 /-- Along a coalgebra morphism, semi-invariant vectors of a group-like weight are the weight
 space of the corestricted comodule. -/
 theorem semiInvariants_corestrict [Coalgebra R D] (f : C →ₗc[R] D) (g : GroupLike R D)
@@ -69,9 +84,7 @@ theorem semiInvariants_corestrict [Coalgebra R D] (f : C →ₗc[R] D) (g : Grou
     letI : Comodule R D V := Comodule.Corestrict f
     f.toLinearMap.semiInvariants g.val V = g.weightSpace (M := V) := by
   let _ : Comodule R D V := Comodule.Corestrict f
-  ext m
-  rw [mem_semiInvariants, GroupLike.mem_weightSpace, Comodule.corestrict_coact,
-    Comodule.corestrictCoact_eq_lTensor, LinearMap.comp_apply]
+  rw [← semiInvariants_id, ← semiInvariants_comp, id_comp]
 
 end LinearMap
 

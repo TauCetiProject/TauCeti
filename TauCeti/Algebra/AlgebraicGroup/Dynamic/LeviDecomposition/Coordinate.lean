@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Naturalit
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.RingTheory.Smooth.Retract
+import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
 # The coordinate algebra of the dynamic Levi decomposition
@@ -241,24 +242,18 @@ theorem parabolicCoordinateAlgEquiv_mk
     Algebra.TensorProduct.includeLeft Algebra.TensorProduct.includeRight
   rw [hid, AlgHom.id_comp] at hp
   have hv := congrArg (fun p : WithConv (H →ₐ[R] A) ↦ p.ofConv h) hp
-  rw [AlgHom.convMul_apply] at hv
   -- The quotient point maps have sealed categorical carriers; specialize their public
-  -- formulas before rewriting inside the tensor-product lift.
-  have hqU : (CommHopfAlgCat.quotientPointsHom (_root_.CommHopfAlgCat.of R H)
-      l.unipotentDefiningHopfIdeal A (toConv Algebra.TensorProduct.includeLeft)).ofConv =
-      Algebra.TensorProduct.includeLeft.comp qU :=
-    congrArg ofConv (CommHopfAlgCat.quotientPointsHom_apply _ _ A _)
-  have hqZ : (CommHopfAlgCat.quotientPointsHom (_root_.CommHopfAlgCat.of R H)
-      (leviDefiningHopfIdeal l) A (toConv Algebra.TensorProduct.includeRight)).ofConv =
-      Algebra.TensorProduct.includeRight.comp qZ :=
-    congrArg ofConv (CommHopfAlgCat.quotientPointsHom_apply _ _ A _)
-  rw [hqU, hqZ] at hv
-  have ht : Algebra.TensorProduct.lift
-      (Algebra.TensorProduct.includeLeft.comp qU)
-      (Algebra.TensorProduct.includeRight.comp qZ) (fun _ _ ↦ .all ..) =
-      Algebra.TensorProduct.map qU qZ := by
-    ext <;> simp
-  rw [ht] at hv
+  -- formulas before evaluating the product.
+  have hqU : CommHopfAlgCat.quotientPointsHom (_root_.CommHopfAlgCat.of R H)
+      l.unipotentDefiningHopfIdeal A (toConv Algebra.TensorProduct.includeLeft) =
+      toConv (Algebra.TensorProduct.includeLeft.comp qU) :=
+    CommHopfAlgCat.quotientPointsHom_apply _ _ A _
+  have hqZ : CommHopfAlgCat.quotientPointsHom (_root_.CommHopfAlgCat.of R H)
+      (leviDefiningHopfIdeal l) A (toConv Algebra.TensorProduct.includeRight) =
+      toConv (Algebra.TensorProduct.includeRight.comp qZ) :=
+    CommHopfAlgCat.quotientPointsHom_apply _ _ A _
+  rw [hqU, hqZ, AlgHom.toConv_comp_convMul_toConv_comp_apply,
+    Algebra.TensorProduct.lift_includeLeft_includeRight, AlgHom.id_apply] at hv
   have hqP : (CommHopfAlgCat.quotientPointsHom (_root_.CommHopfAlgCat.of R H)
       (parabolicDefiningHopfIdeal l) A (toConv l.parabolicCoordinateAlgEquiv.toAlgHom)).ofConv h =
       l.parabolicCoordinateAlgEquiv
