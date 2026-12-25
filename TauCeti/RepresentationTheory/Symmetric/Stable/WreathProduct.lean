@@ -36,8 +36,11 @@ representation `σ ≀ τ` of `Sₖ ≀ Sₘ` is a plethysm.
 * `TauCeti.SymmetricFunction.of_stablePsumPart_wreathEmbedding`: the formula for the block embedding
   `TauCeti.wreathEmbedding` of `Sₖ ≀ Sₘ` in `S_(mk)`, with cycle types read as partitions of `m * k`
   and of `k`.
+* `TauCeti.SymmetricFunction.sum_prod_smul_of_stablePsumPart_wreathEmbedding`: the sum of these
+  functions over the base group, weighted by a function of the cycle products, as a product over the
+  cycles of the top permutation.
 
-For finite types `ι` and `κ` in place of `Fin m` and `Fin k`, the formula is
+For finite types `ι` and `κ` in place of `Fin m` and `Fin k`, the first formula is
 `TauCeti.SymmetricFunction.of_stablePsumPart_partition_imprimitiveToPerm`.
 
 ## References
@@ -49,7 +52,8 @@ For finite types `ι` and `κ` in place of `Fin m` and `Fin k`, the formula is
 * C. Defant, *EnumerativeCombinatorics* (AxiomMath, Apache-2.0), commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, file
   `EnumerativeCombinatorics/SymmetricGroupCharacter/WreathInduction.lean`: the formula is
-  `EnumerativeCombinatorics.psumPartFun_wreathToPerm` there, for power series over `ℚ`.
+  `EnumerativeCombinatorics.psumPartFun_wreathToPerm` there, for power series over `ℚ`, and the sum
+  over the base group is a step in the proof of `EnumerativeCombinatorics.sum_fiber`.
 -/
 
 public section
@@ -83,6 +87,29 @@ theorem of_stablePsumPart_wreathEmbedding {k m : ℕ} (w : WreathProduct (Perm (
   simp only [map_prod, specialization_adams, specialization_of,
     coe_stableSymmetricProj_stablePsumPart, h, wreathEmbedding_apply,
     psumPart_partition_permCongr, psumPart_partition_imprimitiveToPerm]
+
+/-- **The sum over the base group of `Sₖ ≀ Sₘ` of the power-sum products of the cycle types**,
+weighted by a function `χ` of the cycle products: for a fixed top permutation `v` with `c` cycles,
+`∑_f (∏_q χ(g_q)) p_(cyc(f, v)) = (k!)^(m - c) ∏_q ψ_ℓ(∑_π χ(π) p_(cyc(π)))`, the products over the
+cycles `q` of `v`, with `ℓ` the length of `q` and `g_q` the cycle product of `(f, v)` along `q`. -/
+theorem sum_prod_smul_of_stablePsumPart_wreathEmbedding {k m : ℕ} (v : Perm (Fin m))
+    [Fintype (orbitRel.Quotient (Subgroup.zpowers v) (Fin m))] (χ : Perm (Fin k) → R) :
+    ∑ f : Fin m → Perm (Fin k),
+        (∏ q : orbitRel.Quotient (Subgroup.zpowers v) (Fin m),
+          χ (cycleProduct (⟨f, v⟩ : WreathProduct (Perm (Fin k)) (Fin m)) q.out)) •
+        DirectSum.of _ (m * k) (stablePsumPart R ((partitionEquivConjClasses (m * k)).symm
+          (ConjClasses.mk (wreathEmbedding k m ⟨f, v⟩)))) =
+      (k.factorial : R) ^
+          (m - Fintype.card (orbitRel.Quotient (Subgroup.zpowers v) (Fin m))) •
+        ∏ q : orbitRel.Quotient (Subgroup.zpowers v) (Fin m),
+          adams R (minimalPeriod v q.out) (∑ π : Perm (Fin k), χ π •
+            DirectSum.of _ k (stablePsumPart R
+              ((partitionEquivConjClasses k).symm (ConjClasses.mk π)))) := by
+  simp only [of_stablePsumPart_wreathEmbedding, ← Finset.prod_smul, ← map_smul]
+  rw [WreathProduct.sum_prod_cycleProduct v fun q π ↦ adams R (minimalPeriod v q.out)
+    (χ π • (DirectSum.of _ k (stablePsumPart R
+      ((partitionEquivConjClasses k).symm (ConjClasses.mk π))) : SymmetricFunction R))]
+  simp only [map_sum, Fintype.card_perm, Fintype.card_fin, Algebra.smul_def, map_pow, map_natCast]
 
 end SymmetricFunction
 
