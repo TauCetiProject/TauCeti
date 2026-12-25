@@ -110,6 +110,11 @@ noncomputable def count (S : Set ι) (X : ℝ) : ℕ := by
   classical
   exact ((F.heightLE X).filter (· ∈ S)).card
 
+open scoped Classical in
+/-- The inclusive count is the number of members of `S` in the finite height cutoff. -/
+theorem count_eq_card_filter (S : Set ι) (X : ℝ) :
+    F.count S X = ((F.heightLE X).filter (· ∈ S)).card := (rfl)
+
 /-- Count the members of a subfamily at a strict height cutoff. -/
 noncomputable def countLT (S : Set ι) (X : ℝ) : ℕ := by
   classical
@@ -357,6 +362,16 @@ def comap (f : κ → ι) [Filter.TendstoCofinite f] : ArithmeticFamily κ where
 @[simp]
 theorem height_comap (f : κ → ι) [Filter.TendstoCofinite f] (k : κ) :
     (F.comap f).height k = F.height (f k) := (rfl)
+
+/-- An injective parametrization on `S` counts every object of its image exactly once at
+each height, measured on the parameters by the pullback height. -/
+theorem count_image_of_injOn {f : κ → ι} [Filter.TendstoCofinite f] {S : Set κ}
+    (hf : Set.InjOn f S) (X : ℝ) : F.count (f '' S) X = (F.comap f).count S X := by
+  rw [count_eq_ncard, count_eq_ncard, ← (hf.mono (Set.sep_subset S _)).ncard_image]
+  congr 1
+  ext i
+  simp only [Set.mem_ofPred_eq, Set.mem_image, height_comap]
+  grind
 
 /-- Pullback counts retain the cardinality of each fibre as its multiplicity. -/
 theorem count_comap (f : κ → ι) [Filter.TendstoCofinite f] (S : Set ι) (X : ℝ) :
