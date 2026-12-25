@@ -37,6 +37,8 @@ extensions of `K` whose image is the set of elements fixed by a family `S` of en
 
 * `AbelianVariety.Points`: the additive group `A(L)`.
 * `AbelianVariety.Points.map`: the map `A(L) → A(M)` of a `K`-algebra homomorphism `L → M`.
+* `AbelianVariety.Points.mapEquiv`: the isomorphism `A(L) ≃ A(M)` of a `K`-algebra isomorphism
+  `L ≃ M`.
 * `AbelianVariety.Points.mapHom`: the map `A(L) → B(L)` of a homomorphism `A ⟶ B`.
 * `AbelianVariety.Points.baseChangeEquiv`: for a tower `K → L → M`, the points of `A.baseChange L`
   over `M` are the points of `A` over `M`.
@@ -117,6 +119,26 @@ theorem map_map (g : M →ₐ[K] N) (f : L →ₐ[K] M) (P : A.Points L) :
 /-- The map on points depends only on the values of the algebra homomorphism. -/
 theorem map_congr {f g : L →ₐ[K] M} (h : ∀ x, f x = g x) (P : A.Points L) : map f P = map g P := by
   rw [AlgHom.ext h]
+
+variable (A) in
+/-- **The isomorphism `A(L) ≃ A(M)`** induced by an isomorphism `e : L ≃ₐ[K] M` of `K`-algebras:
+extension of scalars along `e`, with inverse extension of scalars along `e.symm`. -/
+noncomputable def mapEquiv (e : L ≃ₐ[K] M) : A.Points L ≃+ A.Points M where
+  toFun := map e.toAlgHom
+  invFun := map e.symm.toAlgHom
+  left_inv P := by rw [map_map, AlgEquiv.symm_comp, map_id, AddMonoidHom.id_apply]
+  right_inv P := by rw [map_map, AlgEquiv.comp_symm, map_id, AddMonoidHom.id_apply]
+  map_add' := map_add (map e.toAlgHom)
+
+/-- The isomorphism of points induced by an isomorphism of algebras is extension of scalars. -/
+@[simp]
+theorem mapEquiv_apply (e : L ≃ₐ[K] M) (P : A.Points L) : mapEquiv A e P = map e.toAlgHom P :=
+  (rfl)
+
+/-- The inverse of `mapEquiv A e` is `mapEquiv A e.symm`. -/
+@[simp]
+theorem mapEquiv_symm (e : L ≃ₐ[K] M) : (mapEquiv A e).symm = mapEquiv A e.symm :=
+  (rfl)
 
 open scoped CategoryTheory.Over in
 /-- Extension of scalars along an automorphism `σ` of `L` over `K` is the action of `σ` on the
