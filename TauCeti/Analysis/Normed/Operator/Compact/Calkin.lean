@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 public import TauCeti.Analysis.CStarAlgebra.Quotient
 public import TauCeti.Analysis.Normed.Operator.Compact.Basic
+import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 
 /-!
 # The Calkin algebra
@@ -36,6 +38,8 @@ has norm exactly `1`.
 ## Main declarations
 
 * `TauCeti.compactOperatorIdeal`: the compact operators as a two-sided ideal of `E →L[𝕜] E`.
+* `Submodule.compactStarProjection`: on a Hilbert space, the orthogonal projection onto a
+  finite-dimensional subspace, as an element of the ideal of compact operators.
 * `TauCeti.CalkinAlgebra`: the Calkin algebra `(E →L[𝕜] E) ⧸ compactOperatorIdeal 𝕜 E`.
 * `TauCeti.CalkinAlgebra.mk`: the quotient map, as a `𝕜`-algebra homomorphism.
 * `TauCeti.CalkinAlgebra.mk_eq_zero_iff`, `TauCeti.CalkinAlgebra.mk_eq_mk_iff`,
@@ -52,6 +56,10 @@ has norm exactly `1`.
   `mk T† = star (mk T)`.
 * `TauCeti.CalkinAlgebra.mkStarAlgHom`: on a Hilbert space, the quotient map as a unital
   `⋆`-algebra homomorphism.
+* `TauCeti.CalkinAlgebra.exact_starAlgHom_mkStarAlgHom`: on a Hilbert space `H`, the sequence
+  `K(H) → B(H) → Q(H)` of compact operators, bounded operators and the Calkin algebra is exact.
+* `IsCompactOperator.aeval_sub_aeval`: polynomials preserve compact perturbations, that is, if
+  `S - T` is compact then so is `p(S) - p(T)`.
 
 ## References
 
@@ -101,6 +109,33 @@ instance instModuleCompactOperatorIdeal : Module 𝕜 (compactOperatorIdeal 𝕜
     (compactOperatorIdeal 𝕜 E)
 
 end Ideal
+
+section StarProjection
+
+/-- The orthogonal projection onto a finite-dimensional subspace `V` of an inner product space, as
+an element of the ideal of compact operators. -/
+noncomputable def _root_.Submodule.compactStarProjection {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] (V : Submodule 𝕜 E)
+    (hV : FiniteDimensional 𝕜 V) : compactOperatorIdeal 𝕜 E :=
+  ⟨V.starProjection, mem_compactOperatorIdeal.2 <| LinearMap.HasFiniteRange.isCompactOperator <| by
+    rw [LinearMap.HasFiniteRange, V.range_starProjection]
+    exact Module.Finite.iff_fg.1 hV⟩
+
+@[simp]
+theorem _root_.Submodule.coe_compactStarProjection {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] (V : Submodule 𝕜 E) (hV : FiniteDimensional 𝕜 V) :
+    (V.compactStarProjection hV : E →L[𝕜] E) = V.starProjection :=
+  (rfl)
+
+/-- The orthogonal projection onto a finite-dimensional subspace of a complex Hilbert space is a
+projection of the C⋆-algebra of compact operators. -/
+theorem _root_.Submodule.isStarProjection_compactStarProjection {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] (V : Submodule ℂ H) (hV : FiniteDimensional ℂ V) :
+    IsStarProjection (V.compactStarProjection hV) where
+  isIdempotentElem := Subtype.ext (isStarProjection_starProjection (U := V)).isIdempotentElem
+  isSelfAdjoint := Subtype.ext (isStarProjection_starProjection (U := V)).isSelfAdjoint
+
+end StarProjection
 
 variable (𝕜 E : Type*) [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
@@ -291,8 +326,43 @@ theorem coe_mkStarAlgHom : ⇑(mkStarAlgHom H) = mk ℂ H :=
 
 noncomputable example : CStarAlgebra (CalkinAlgebra ℂ H) := inferInstance
 
+variable (H) in
+/-- The sequence `K(H) → B(H) → Q(H)` of compact operators, bounded operators and the Calkin algebra
+is exact. -/
+theorem exact_starAlgHom_mkStarAlgHom :
+    Function.Exact (compactOperatorIdeal ℂ H).starAlgHom
+      (mkStarAlgHom H).toNonUnitalStarAlgHom := fun T ↦ by
+  rw [StarAlgHom.coe_toNonUnitalStarAlgHom, coe_mkStarAlgHom, mk_apply,
+    ← TwoSidedIdeal.Quotient.mkStarAlgHom_apply]
+  exact TwoSidedIdeal.Quotient.exact_starAlgHom_mkStarAlgHom _ T
+
+variable (H) in
+/-- The quotient map from the bounded operators to the Calkin algebra is surjective, as a
+homomorphism of nonunital `⋆`-algebras. -/
+theorem mkStarAlgHom_surjective :
+    Function.Surjective (mkStarAlgHom H).toNonUnitalStarAlgHom := by
+  simpa using mk_surjective (𝕜 := ℂ) (E := H)
+
 end Hilbert
 
 end CalkinAlgebra
 
 end TauCeti
+
+namespace IsCompactOperator
+
+open Polynomial TauCeti
+
+/-- **Polynomials preserve compact perturbations.** If `S - T` is compact, then so is
+`p(S) - p(T)` for every polynomial `p`. -/
+theorem aeval_sub_aeval {𝕜 E R : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [CommSemiring R] [Algebra R (E →L[𝕜] E)] {S T : E →L[𝕜] E}
+    (h : IsCompactOperator (S - T)) (p : R[X]) :
+    IsCompactOperator (aeval S p - aeval T p : E →L[𝕜] E) := by
+  rw [← CalkinAlgebra.mk_eq_mk_iff] at h ⊢
+  have hp (A : E →L[𝕜] E) := p.hom_eval₂ (algebraMap R (E →L[𝕜] E))
+    (CalkinAlgebra.mk 𝕜 E : (E →L[𝕜] E) →+* CalkinAlgebra 𝕜 E) A
+  simp only [RingHom.coe_coe] at hp
+  rw [aeval_def, aeval_def, hp, hp, h]
+
+end IsCompactOperator
