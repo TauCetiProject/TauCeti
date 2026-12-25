@@ -279,15 +279,15 @@ end Equiv
 /-- Every element of the cluster algebra with more frozen inverses is carried into the smaller
 cluster algebra by a common left and right denominator, a product of the newly inverted frozen
 coordinates. -/
-theorem exists_mem_frozenSubmonoid_mul_mem_and_mul_mem (h : S ∪ U = T) {x : B}
+theorem exists_mem_frozenSubmonoid_mul_mem_and_mul_mem (hT : T ⊆ S ∪ U) {x : B}
     (hx : x ∈ s.clusterAlgebra T) :
     ∃ d ∈ s.frozenSubmonoid S U, (d : B) * x ∈ s.clusterAlgebra S ∧
       x * (d : B) ∈ s.clusterAlgebra S := by
   obtain ⟨_⟩ := s.nonempty_oreSet_frozenSubmonoid S U
-  obtain ⟨y, hy⟩ := (s.frozenOreLocalizationEquiv h).surjective ⟨x, hx⟩
+  obtain ⟨y, hy⟩ := (s.frozenOreLocalizationEquiv rfl).surjective ⟨x, clusterAlgebra_mono hT hx⟩
   induction y using OreLocalization.ind with | _ a d
   have hdx : ((d : s.clusterAlgebra S) : B) * x = a := by
-    simpa [hy] using s.coe_mul_coe_frozenOreLocalizationEquiv_oreDiv h a d
+    simpa [hy] using s.coe_mul_coe_frozenOreLocalizationEquiv_oreDiv rfl a d
   obtain ⟨a', ha'⟩ := s.exists_eq_mul_right_of_mem_frozenSubmonoid d.property a
   have hxd : x * ((d : s.clusterAlgebra S) : B) = a' :=
     (s.isUnit_coe_of_mem_frozenSubmonoid d.property).mul_right_injective <| by
