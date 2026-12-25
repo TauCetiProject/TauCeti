@@ -87,16 +87,8 @@ private theorem sum_signProb (f : (Fin m → ℤˣ) → ℝ[X]) (k : Fin m) (τ 
       C (∏ i, if k < i then (1 / 2 : ℝ) else 1) *
         (t • partialSum f (k + 1) (Function.update τ k 1) +
           (1 - t) • partialSum f (k + 1) (Function.update τ k (-1))) := by
-  have hagree (s : Fin m → ℤˣ) (u : ℤˣ) :
-      (∀ i : Fin m, (i : ℕ) < k + 1 → s i = Function.update τ k u i) ↔
-        (∀ i < k, s i = τ i) ∧ s k = u := by
-    refine ⟨fun h ↦ ⟨fun i hi ↦ ?_, by simpa using h k (by omega)⟩, fun h i hi ↦ ?_⟩
-    · simpa [hi.ne] using h i (by omega)
-    · rcases (Nat.lt_succ_iff.1 hi).lt_or_eq with hi | hi
-      · simpa [(Fin.lt_def.2 hi).ne] using h.1 i hi
-      · obtain rfl := Fin.ext hi
-        simpa using h.2
-  simp_rw [partialSum_def, hagree, sum_filter, smul_sum, ← sum_add_distrib, mul_sum, prod_signProb]
+  simp_rw [partialSum_succ_update, Fin.val_fin_lt, sum_filter, smul_sum, ← sum_add_distrib, mul_sum,
+    prod_signProb]
   generalize (∏ i, if k < i then (1 / 2 : ℝ) else 1) = c
   refine sum_congr rfl fun s _ ↦ ?_
   by_cases h : ∀ i < k, s i = τ i

@@ -9,8 +9,9 @@ public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.TwoLift
 public import TauCeti.Combinatorics.SimpleGraph.Ihara.Ramanujan
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.GoodSigning
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
-import TauCeti.Combinatorics.SimpleGraph.Ramanujan.TwoLift
+import TauCeti.Combinatorics.SimpleGraph.Covering
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.CompleteMultipartite
+import TauCeti.Combinatorics.SimpleGraph.Spectrum.TwoLift
 
 /-!
 # Bipartite Ramanujan graphs of every degree
@@ -71,10 +72,9 @@ private theorem exists_fin_of_card_eq {q d n : ℕ} (hn : Fintype.card V = n)
     ∃ H : SimpleGraph (Fin n), ∃ _ : DecidableRel H.Adj,
       H.IsRegularOfDegree d ∧ H.IsBipartite ∧ H.Connected ∧ H.IsRamanujan q := by
   classical
-  let e := Iso.map (Fintype.equivFinOfCardEq hn) G
-  refine ⟨_, inferInstance, fun v ↦ ?_, Colorable.of_hom e.symm.toHom hb, e.connected_iff.1 hc,
-    e.isRamanujan_iff.1 hR⟩
-  rw [← e.symm.degree_eq, hG]
+  let e := G.overFinIso hn
+  exact ⟨G.overFin hn, inferInstance, e.symm.isCovering_toHom.isRegularOfDegree hG,
+    Colorable.of_hom e.symm.toHom hb, e.connected_iff.1 hc, e.isRamanujan_iff.1 hR⟩
 
 /-- **Bipartite Ramanujan graphs of every degree** (Marcus–Spielman–Srivastava). For every `d ≥ 3`
 and every `k` there is a connected bipartite `d`-regular Ramanujan graph on `2 d 2 ^ k` vertices.

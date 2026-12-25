@@ -15,7 +15,6 @@ import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.BipartiteSpectrum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.ExpectedCharpoly
 import TauCeti.Combinatorics.SimpleGraph.Matching.Charpoly
 import TauCeti.Combinatorics.SimpleGraph.Matching.Roots
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Neg
 
 /-!
 # Signings below the matching polynomial
@@ -30,8 +29,9 @@ multiple of the matching polynomial (`SimpleGraph.sum_charpoly_signedAdjMatrix`)
 
 By the Heilmann–Lieb bound, if all degrees are at most `d` with `d ≥ 2`, some signing has every
 eigenvalue at most `2 √(d - 1)`. This bounds the eigenvalues from above only. For a bipartite graph
-the spectrum of a signed adjacency matrix is symmetric about `0`, so the bound holds for absolute
-values: this is why the resulting 2-lifts give bipartite Ramanujan graphs.
+the spectrum of a signed adjacency matrix is symmetric about `0`
+(`SimpleGraph.IsBipartite.isRoot_charpoly_neg_iff_of_forall_not_adj`), so the bound holds for
+absolute values: this is why the resulting 2-lifts give bipartite Ramanujan graphs.
 
 ## Main results
 
@@ -39,8 +39,6 @@ values: this is why the resulting 2-lifts give bipartite Ramanujan graphs.
   root of the matching polynomial.
 * `SimpleGraph.exists_forall_isRoot_charpoly_signedAdjMatrix_le`: if all degrees are at most
   `d ≥ 2`, some signing has every eigenvalue at most `2 √(d - 1)`.
-* `SimpleGraph.IsBipartite.isRoot_charpoly_signedAdjMatrix_neg_iff`: the spectrum of a signed
-  adjacency matrix of a bipartite graph is symmetric about `0`.
 * `SimpleGraph.IsBipartite.exists_forall_isRoot_charpoly_signedAdjMatrix_abs_le`: for a bipartite
   graph the bound `2 √(d - 1)` holds for the absolute values of the eigenvalues.
 
@@ -92,18 +90,6 @@ theorem exists_forall_isRoot_charpoly_signedAdjMatrix_le {d : ℕ} (hd : 2 ≤ d
   obtain ⟨y, hy, hxy⟩ := hs x hx
   exact hxy.trans ((Real.le_norm_self y).trans (G.norm_le_of_isRoot_matchingPolynomial hd hdeg hy))
 
-/-- The spectrum of a signed adjacency matrix of a bipartite graph is symmetric about `0`. -/
-theorem IsBipartite.isRoot_charpoly_signedAdjMatrix_neg_iff (hG : G.IsBipartite)
-    (s : G.edgeSet → ℤˣ) {R : Type*} [CommRing R] {x : R} :
-    ((G.signedAdjMatrix s).charpoly.map (Int.castRingHom R)).IsRoot (-x) ↔
-      ((G.signedAdjMatrix s).charpoly.map (Int.castRingHom R)).IsRoot x := by
-  have h := hG.charpoly_neg_of_forall_not_adj (M := (G.signedAdjMatrix s).map (Int.castRingHom R))
-    fun v w hvw ↦ by simp [hvw]
-  rw [← charpoly_map, IsRoot.def, IsRoot.def]
-  nth_rw 2 [← h]
-  rw [charpoly_neg, eval_mul, eval_comp]
-  simp [((isUnit_neg_one (α := R)).pow _).mul_right_eq_zero]
-
 /-- If a bipartite graph has every degree at most `d` and `d ≥ 2`, some signing has every eigenvalue
 of its signed adjacency matrix in `[-2 √(d - 1), 2 √(d - 1)]`. -/
 theorem IsBipartite.exists_forall_isRoot_charpoly_signedAdjMatrix_abs_le (hG : G.IsBipartite)
@@ -112,7 +98,8 @@ theorem IsBipartite.exists_forall_isRoot_charpoly_signedAdjMatrix_abs_le (hG : G
       ((G.signedAdjMatrix s).charpoly.map (Int.castRingHom ℝ)).IsRoot x →
         |x| ≤ 2 * √((d : ℝ) - 1) := by
   obtain ⟨s, hs⟩ := exists_forall_isRoot_charpoly_signedAdjMatrix_le hd hdeg
-  exact ⟨s, fun x hx ↦ abs_le'.2
-    ⟨hs x hx, hs _ ((hG.isRoot_charpoly_signedAdjMatrix_neg_iff s).2 hx)⟩⟩
+  refine ⟨s, fun x hx ↦ abs_le'.2 ⟨hs x hx, hs _ ?_⟩⟩
+  rw [← charpoly_map] at hx ⊢
+  exact (hG.isRoot_charpoly_neg_iff_of_forall_not_adj fun v w hvw ↦ by simp [hvw]).2 hx
 
 end SimpleGraph

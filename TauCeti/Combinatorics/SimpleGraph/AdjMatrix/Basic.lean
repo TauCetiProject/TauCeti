@@ -66,8 +66,9 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
 * `SimpleGraph.exists_walk_of_adjMatrix_pow_apply_pos`, `SimpleGraph.adjMatrix_pow_apply_pos_iff`:
   an entry of the `k`-th power of the adjacency matrix is positive exactly when a walk of length
   `k` joins the two vertices.
-* `SimpleGraph.diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal`: a function `ε` with
-  `ε v = -ε w` on every edge makes `diagonal ε` anticommute with the adjacency matrix.
+* `SimpleGraph.diagonal_mul_eq_neg_mul_diagonal_of_forall_not_adj`: a function `ε` with
+  `ε v = -ε w` on every edge makes `diagonal ε` anticommute with every matrix that vanishes off
+  the edges and whose entries commute with the values of `ε`.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
   of `v` and `w`.
 * `SimpleGraph.trace_adjMatrix_pow_three`: `tr A³ = 6t`, where `t` is the number of triangles.
@@ -292,18 +293,20 @@ theorem adjMatrix_pow_apply_pos_iff [Fintype V] [DecidableEq V] [Semiring R] [Pa
   rw [adjMatrix_pow_apply_eq_card_walk, Nat.cast_pos', Fintype.card_pos_iff]
   exact ⟨⟨p, hp⟩⟩
 
-variable (G) in
+omit [DecidableRel G.Adj] in
 /-- If a function `ε` with values in a ring satisfies `ε v = -ε w` on every edge `v w`, then
-`diagonal ε` anticommutes with the adjacency matrix. -/
-theorem diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal [Fintype V] [DecidableEq V]
-    [NonAssocRing R] {ε : V → R}
-    (hε : ∀ ⦃v w⦄, G.Adj v w → ε v = -ε w) :
-    diagonal ε * G.adjMatrix R = -(G.adjMatrix R * diagonal ε) := by
+`diagonal ε` anticommutes with every matrix `M` that vanishes off the edges, for instance a weighted
+or signed adjacency matrix, provided that the entries of `M` commute with the values of `ε`. -/
+theorem diagonal_mul_eq_neg_mul_diagonal_of_forall_not_adj [Fintype V] [DecidableEq V]
+    [NonUnitalNonAssocRing R] {ε : V → R} {M : Matrix V V R}
+    (hε : ∀ ⦃v w⦄, G.Adj v w → ε v = -ε w) (hM : ∀ v w, ¬G.Adj v w → M v w = 0)
+    (hcomm : ∀ v w, Commute (ε w) (M v w)) :
+    diagonal ε * M = -(M * diagonal ε) := by
   ext u v
   rw [diagonal_mul, Matrix.neg_apply, mul_diagonal]
   by_cases hadj : G.Adj u v
-  · simp [adjMatrix_apply, hadj, hε hadj]
-  · simp [adjMatrix_apply, hadj]
+  · rw [hε hadj, neg_mul, (hcomm u v).eq]
+  · simp [hM u v hadj]
 
 /-- The `(v, w)` entry of the square of the adjacency matrix is the number of common neighbours
 of `v` and `w`; on the diagonal this is the degree of `v`. -/
