@@ -368,6 +368,8 @@ theorem diagonalTorusCoordinateMap_X (i j : Fin N) :
   exact h
 
 /-- The generic matrix restricts to the diagonal matrix of the coordinate characters. -/
+-- Match the mapped matrix before simplifying the coordinate morphism's coercion.
+@[simp↓]
 theorem map_genericMatrix_diagonalTorusCoordinateMap :
     (genericMatrix R N).map (diagonalTorusCoordinateMap (R := R) (N := N)).hom =
       Matrix.diagonal fun i ↦ MonoidAlgebra.single

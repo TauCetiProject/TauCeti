@@ -84,37 +84,33 @@ private theorem transpose_bideterminant_mem_rightWeightSubcomodule {μ : YoungDi
   let A := H ⊗[R] K
   let x : Fin n × Fin n → A := fun i ↦ transposePolynomial (X i) ⊗ₜ[R] (1 : K)
   let t : Fin n → A := fun i ↦ (1 : H) ⊗ₜ[R] MonoidAlgebra.of R G (entryCharacter i)
-  let extendCoeffs : MvPolynomial (Fin n × Fin n) R →ₐ[R] MvPolynomial (Fin n × Fin n) A :=
-    MvPolynomial.mapAlgHom (Algebra.ofId R A)
-  let evalEntries := ((aeval (R := A) x).restrictScalars R).comp extendCoeffs
   have hcoact : (torusCoaction (R := R)).comp transposePolynomial =
       aeval (fun i ↦ t i.1 * x i) := by
     ext ⟨i, j⟩
     simp only [AlgHom.comp_apply, aeval_X, transposePolynomial, x, t, AlgEquiv.coe_toAlgHom,
       transposeCoordinateAlgEquiv_X, torusCoaction_X]
     rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
-  have heval : evalEntries =
+  have heval : aeval (R := R) x =
       (Algebra.TensorProduct.includeLeft (R := R) (B := K)).comp transposePolynomial := by
     ext i
-    simp [evalEntries, extendCoeffs, x]
+    simp only [aeval_X, AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply, x]
   let bideterminant := DualWeylModule.bideterminant R μ hμ T
-  have hbaseChange : extendCoeffs bideterminant = DualWeylModule.bideterminant A μ hμ T :=
+  have hbaseChange : MvPolynomial.map (algebraMap R A) bideterminant =
+      DualWeylModule.bideterminant A μ hμ T :=
     DualWeylModule.map_bideterminant R (algebraMap R A) μ hμ T
-  have hscale : aeval (fun i ↦ t i.1 * x i) (R := R) =
-      (((aeval (R := A) x).comp (Matrix.mvPolynomialMulLeft (diagonal t))).restrictScalars R).comp
-        extendCoeffs := by
-    ext ⟨i, j⟩
-    simp [extendCoeffs, Matrix.mvPolynomialMulLeft_diagonal, MvPolynomial.rescale_eq_aeval]
+  let Y : Matrix (Fin n) (Fin n) A := Matrix.of fun i j ↦ x (i, j)
+  have hentries : (fun i : Fin n × Fin n ↦ ((diagonal t).map (algebraMap A A) * Y) i.1 i.2) =
+      fun i ↦ t i.1 * x i := by
+    funext i
+    simp [Y, Matrix.diagonal_mul]
   have hp : transposePolynomial bideterminant = p := by
     simp only [p, bideterminant, transposePolynomial, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
-  rw [← hp, ← AlgHom.comp_apply, hcoact, hscale]
-  simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply]
-  rw [hbaseChange, DualWeylModule.mvPolynomialMulLeft_diagonal_bideterminant_filling,
-    map_smul, smul_eq_mul, ← hbaseChange]
-  have hEvalBideterminant := DFunLike.congr_fun heval bideterminant
-  simp only [evalEntries, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-    Algebra.TensorProduct.includeLeft_apply] at hEvalBideterminant
-  rw [hEvalBideterminant]
+  rw [← hp, ← AlgHom.comp_apply, hcoact, ← MvPolynomial.aeval_map_algebraMap A,
+    hbaseChange, ← hentries, ← Matrix.aeval_mvPolynomialMulLeft,
+    DualWeylModule.mvPolynomialMulLeft_diagonal_bideterminant_filling, map_smul, smul_eq_mul,
+    ← hbaseChange]
+  simp only [Y, Matrix.of_apply, Prod.mk.eta, MvPolynomial.aeval_map_algebraMap, heval,
+    AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply]
   let e : K →ₐ[R] A := Algebra.TensorProduct.includeRight
   have ht : ∀ i, t i = e (MonoidAlgebra.of R G (entryCharacter i)) :=
     fun i ↦ (Algebra.TensorProduct.includeRight_apply _).symm
