@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Curvature
 import TauCeti.MeasureTheory.Function.MemLpLoc
+import TauCeti.MeasureTheory.Integral.NormRpow
+import TauCeti.MeasureTheory.Measure.Haar.Disintegration
 
 /-!
 # A flat potential with a line singularity is not a rough potential
@@ -125,13 +127,28 @@ theorem hasCurvatureOn_angularPotential :
 
 /-! ### The potential near the axis -/
 
-/-- At distance at most `2 ε` from the axis, the size of `X dθ` is at least `|X| / (2 ε)`. -/
-private theorem norm_le_mul_norm_angularPotential {x : EuclideanSpace ℝ (Fin 3)}
-    (hx : x ∈ offAxis) {ε : ℝ} (hε : 0 ≤ ε) (h : x 0 ^ 2 + x 1 ^ 2 ≤ (2 * ε) ^ 2) :
-    ‖X‖ ≤ 2 * ε * ‖angularPotential X x‖ := by
+/-- The projection `x ↦ (x₀, x₁)` of `ℝ³` along the axis. -/
+private def axisProj : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
+  (EuclideanSpace.equiv (Fin 2) ℝ).symm.toContinuousLinearMap ∘L
+    ContinuousLinearMap.pi ![coord 0, coord 1]
+
+private theorem axisProj_apply (x : EuclideanSpace ℝ (Fin 3)) : axisProj x = !₂[x 0, x 1] := by
+  ext i
+  fin_cases i <;> rfl
+
+private theorem axisProj_surjective : Function.Surjective axisProj := fun y =>
+  ⟨!₂[y 0, y 1, 0], by ext i; fin_cases i <;> simp [axisProj_apply]⟩
+
+private theorem norm_axisProj_sq (x : EuclideanSpace ℝ (Fin 3)) :
+    ‖axisProj x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
+  simp [axisProj_apply, EuclideanSpace.norm_sq_eq]
+
+/-- At distance `ρ > 0` from the axis, the size of `X dθ` is at least `|X| / ρ`. -/
+private theorem norm_le_norm_axisProj_mul_norm_angularPotential {x : EuclideanSpace ℝ (Fin 3)}
+    (hx : x ∈ offAxis) : ‖X‖ ≤ ‖axisProj x‖ * ‖angularPotential X x‖ := by
   let v : EuclideanSpace ℝ (Fin 3) := !₂[-x 1, x 0, 0]
-  have hv : ‖v‖ ≤ 2 * ε := by
-    refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 (le_trans (le_of_eq ?_) h)
+  have hv : ‖v‖ = ‖axisProj x‖ := by
+    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_axisProj_sq]
     simp [EuclideanSpace.norm_sq_eq, Fin.sum_univ_three, v, add_comm]
   have hX : angularPotential X x v = X := by
     have h0 := mem_offAxis.1 hx
@@ -142,100 +159,46 @@ private theorem norm_le_mul_norm_angularPotential {x : EuclideanSpace ℝ (Fin 3
     ring
   calc ‖X‖ = ‖angularPotential X x v‖ := by rw [hX]
     _ ≤ ‖angularPotential X x‖ * ‖v‖ := ContinuousLinearMap.le_opNorm _ _
-    _ ≤ ‖angularPotential X x‖ * (2 * ε) := by gcongr
-    _ = 2 * ε * ‖angularPotential X x‖ := mul_comm _ _
-
-/-- The closed box in `ℝ³` with corners `a` and `b`. -/
-private def box (a b : Fin 3 → ℝ) : Set (EuclideanSpace ℝ (Fin 3)) :=
-  WithLp.ofLp ⁻¹' Icc a b
-
-private theorem mem_box {a b : Fin 3 → ℝ} {x : EuclideanSpace ℝ (Fin 3)} :
-    x ∈ box a b ↔ ∀ i, x i ∈ Icc (a i) (b i) :=
-  ⟨fun h i => ⟨h.1 i, h.2 i⟩, fun h => ⟨fun i => (h i).1, fun i => (h i).2⟩⟩
-
-private theorem volume_box (a b : Fin 3 → ℝ) :
-    volume (box a b) = ∏ i, ENNReal.ofReal (b i - a i) := by
-  rw [box, (PiLp.volume_preserving_ofLp (Fin 3)).measure_preimage
-    measurableSet_Icc.nullMeasurableSet, Real.volume_Icc_pi]
+    _ = ‖axisProj x‖ * ‖angularPotential X x‖ := by rw [hv, mul_comm]
 
 /-- **`X dθ` is not in `L³` near a point of the axis**, for `X ≠ 0`. -/
 theorem not_memLpLoc_angularPotential (hX : X ≠ 0) {U : Opens (EuclideanSpace ℝ (Fin 3))}
     {p : EuclideanSpace ℝ (Fin 3)} (hpU : p ∈ U) (hp : p ∉ offAxis) :
     ¬MemLpLoc 3 U (angularPotential X) := by
   intro h
-  have hp' : p 0 ^ 2 + p 1 ^ 2 = 0 := by simpa using hp
-  have hp0 : p 0 = 0 := by nlinarith [sq_nonneg (p 0), sq_nonneg (p 1)]
-  have hp1 : p 1 = 0 := by nlinarith [sq_nonneg (p 0), sq_nonneg (p 1)]
+  have hPp : axisProj p = 0 := by
+    rw [← norm_eq_zero, ← sq_eq_zero_iff, norm_axisProj_sq]
+    simpa using hp
   obtain ⟨r, hr, hrU⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (U.isOpen.mem_nhds hpU)
-  -- The integral of `|A|³` over the ball is finite, say at most `M`.
-  have hL := memLpLoc_iff.1 h _ hrU (isCompact_closedBall p r)
-  have hM := hL.eLpNorm_lt_top
-  rw [eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
-    hL.aestronglyMeasurable] at hM
-  set M := (∫⁻ x in Metric.closedBall p r, ‖angularPotential X x‖ₑ ^ (3 : ℝ≥0∞).toReal).toReal
-  -- Take `ε ≤ s = r / 2` with `|X|³ s / (4 ε) > M`.
-  have hM0 : 0 ≤ M := ENNReal.toReal_nonneg
-  let s := r / 2
-  let c := ‖X‖ ^ 3 * s / 4
-  let ε := min s (c / (M + 1))
-  have hs : 0 < s := by positivity
-  have hc : 0 < c := by positivity
-  have hε : 0 < ε := lt_min hs (div_pos hc (by positivity))
-  -- On the box `ε / 2 ≤ x₀ ≤ ε`, `|x₁| ≤ ε`, `|x₂ - p₂| ≤ s`, of volume `2 ε² s`, the size of `A`
-  -- is at least `|X| / (2 ε)`.
-  let a : Fin 3 → ℝ := ![ε / 2, -ε, p 2 - s]
-  let b : Fin 3 → ℝ := ![ε, ε, p 2 + s]
-  have hbox {x} (hx : x ∈ box a b) : (ε / 2 ≤ x 0 ∧ x 0 ≤ ε) ∧ (-ε ≤ x 1 ∧ x 1 ≤ ε) ∧
-      p 2 - s ≤ x 2 ∧ x 2 ≤ p 2 + s :=
-    ⟨mem_box.1 hx 0, mem_box.1 hx 1, mem_box.1 hx 2⟩
-  have hsub : box a b ⊆ Metric.closedBall p r := by
-    intro x hx
-    obtain ⟨⟨h0, h0'⟩, ⟨h1, h1'⟩, h2, h2'⟩ := hbox hx
-    have hεs : ε ≤ s := min_le_left _ _
-    rw [mem_closedBall_iff_norm, ← sq_le_sq₀ (norm_nonneg _) hr.le, EuclideanSpace.norm_sq_eq,
-      Fin.sum_univ_three]
-    simp only [PiLp.sub_apply, Real.norm_eq_abs, sq_abs, hp0, hp1, sub_zero]
-    have e0 : x 0 ^ 2 ≤ s ^ 2 := by nlinarith
-    have e1 : x 1 ^ 2 ≤ s ^ 2 := by nlinarith
-    have e2 : (x 2 - p 2) ^ 2 ≤ s ^ 2 := by nlinarith
-    have : r ^ 2 = 4 * s ^ 2 := by simp only [s]; ring
-    nlinarith [sq_nonneg s]
-  have hlow {x} (hx : x ∈ box a b) :
-      ENNReal.ofReal ((‖X‖ / (2 * ε)) ^ 3) ≤ ‖angularPotential X x‖ₑ ^ (3 : ℝ≥0∞).toReal := by
-    obtain ⟨⟨h0, h0'⟩, ⟨h1, h1'⟩, -⟩ := hbox hx
-    have hx0 : 0 < x 0 := lt_of_lt_of_le (by positivity) h0
-    have hρ : x 0 ^ 2 + x 1 ^ 2 ≤ (2 * ε) ^ 2 := by nlinarith
-    have hle := norm_le_mul_norm_angularPotential (X := X) (mem_offAxis.2 (by positivity)) hε.le hρ
-    rw [ENNReal.toReal_ofNat, ENNReal.rpow_ofNat, ← ofReal_norm,
-      ← ENNReal.ofReal_pow (norm_nonneg _)]
-    gcongr
-    rwa [div_le_iff₀' (by positivity)]
-  have hvol : volume (box a b) = ENNReal.ofReal (2 * ε ^ 2 * s) := by
-    have h0 : b 0 - a 0 = ε / 2 := sub_half ε
-    have h1 : b 1 - a 1 = 2 * ε := by simp [a, b, two_mul]
-    have h2 : b 2 - a 2 = 2 * s := by simp [a, b, two_mul]
-    rw [volume_box, Fin.prod_univ_three, h0, h1, h2, ← ENNReal.ofReal_mul (by positivity),
-      ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    ring
-  have hint : ENNReal.ofReal (c / ε) ≤ ENNReal.ofReal M := by
-    calc ENNReal.ofReal (c / ε)
-        = ENNReal.ofReal ((‖X‖ / (2 * ε)) ^ 3) * volume (box a b) := by
-          rw [hvol, ← ENNReal.ofReal_mul (by positivity)]
-          congr 1
-          simp only [c]
-          field_simp
-          ring
-      _ = ∫⁻ _ in box a b, ENNReal.ofReal ((‖X‖ / (2 * ε)) ^ 3) := by rw [setLIntegral_const]
-      _ ≤ ∫⁻ x in box a b, ‖angularPotential X x‖ₑ ^ (3 : ℝ≥0∞).toReal :=
-          setLIntegral_mono' (measurableSet_Icc.preimage (by fun_prop)) fun x hx => hlow hx
-      _ ≤ ∫⁻ x in Metric.closedBall p r, ‖angularPotential X x‖ₑ ^ (3 : ℝ≥0∞).toReal :=
-          lintegral_mono_set hsub
-      _ = ENNReal.ofReal M := (ENNReal.ofReal_toReal hM.ne).symm
-  have hcε : M + 1 ≤ c / ε := by
-    rw [le_div_iff₀ hε, ← le_div_iff₀' (by positivity)]
-    exact min_le_right _ _
-  linarith [(ENNReal.ofReal_le_ofReal_iff hM0).1 hint]
+  have hint : IntegrableOn (fun x => ‖angularPotential X x‖ ^ (3 : ℝ)) (Metric.closedBall p r) := by
+    simpa [IntegrableOn] using
+      (memLpLoc_iff.1 h _ hrU (isCompact_closedBall p r)).integrable_norm_rpow
+        (by norm_num) (by norm_num)
+  -- `ρ⁻³ ≤ |X|⁻³ |A|³`, where `ρ = ‖axisProj x‖`; on the axis the left side is `0` in Lean.
+  have hpow : IntegrableOn ((fun y : EuclideanSpace ℝ (Fin 2) => ‖y‖ ^ (-3 : ℝ)) ∘ axisProj)
+      (Metric.closedBall p r) := by
+    refine (hint.const_mul (‖X‖ ^ (-3 : ℝ))).mono'
+      (by fun_prop : Measurable ((fun y : EuclideanSpace ℝ (Fin 2) => ‖y‖ ^ (-3 : ℝ)) ∘
+        axisProj)).aestronglyMeasurable (ae_of_all _ fun x => ?_)
+    rw [Function.comp_apply, Real.norm_of_nonneg (by positivity)]
+    rcases (norm_nonneg (axisProj x)).eq_or_lt with h0 | h0
+    · rw [← h0, Real.zero_rpow (by norm_num)]
+      positivity
+    · have hx : x ∈ offAxis := mem_offAxis.2 (norm_axisProj_sq x ▸ (pow_pos h0 2).ne')
+      rw [Real.rpow_neg h0.le, Real.rpow_neg (norm_nonneg X),
+        le_inv_mul_iff₀ (Real.rpow_pos_of_pos (norm_pos_iff.2 hX) _),
+        mul_inv_le_iff₀ (Real.rpow_pos_of_pos h0 _), ← Real.mul_rpow (by positivity) h0.le,
+        mul_comm]
+      gcongr
+      exact norm_le_norm_axisProj_mul_norm_angularPotential hx
+  -- So `‖y‖⁻³` would be integrable near the origin of the plane.
+  obtain ⟨t, ht, hgt⟩ := hpow.exists_mem_nhds_integrableOn_of_comp_surjective (ν := volume)
+    (Metric.closedBall_mem_nhds p hr) axisProj_surjective
+  rw [hPp] at ht
+  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 ht
+  have := (integrableOn_norm_rpow_ball_iff hδ).1 (hgt.mono_set hball)
+  rw [finrank_euclideanSpace_fin] at this
+  norm_num at this
 
 /-- **Line singularities are not rough.** The potential `X dθ` is of the critical class
 `W^{1,3/2}_loc` on an open subset `U` of `ℝ³` exactly when `X = 0` or `U` does not meet the axis. -/
