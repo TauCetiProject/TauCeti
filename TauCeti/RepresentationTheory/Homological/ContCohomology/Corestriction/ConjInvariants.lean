@@ -22,8 +22,6 @@ translates by representatives of `G ⧸ U`. The subgroup `U` need not be normal.
 
 ## Main statements
 
-* `TauCeti.ContCohomology.mem_H1ConjInvariants_subgroupOf_iff`: the classes in the domain of the
-  norm are those whose images in `H¹(N, M)` are fixed by `U`.
 * `TauCeti.ContCohomology.coe_h1ConjInvariantsNorm`: the norm is the sum of the translates, for
   every system of representatives of `G ⧸ U`.
 -/
@@ -40,17 +38,6 @@ variable (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [U.FiniteIndex] (hNU : N ≤ U)
 
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
-
-omit [U.FiniteIndex] in
-/-- A class in `H¹(N.subgroupOf U, M)` is fixed by conjugation by `U` if and only if the class of
-`H¹(N, M)` that corresponds to it is fixed by every element of `U`. -/
-theorem mem_H1ConjInvariants_subgroupOf_iff (x : H1 (N.subgroupOf U) M) :
-    x ∈ H1ConjInvariants U M (N.subgroupOf U) ↔
-      ∀ u : U, (u : G) • h1SubgroupOfEquiv G M N hNU x = h1SubgroupOfEquiv G M N hNU x := by
-  rw [mem_H1ConjInvariants_iff]
-  refine forall_congr' fun u => ?_
-  rw [explicitConj1_apply_eq_smul, ← h1SubgroupOfEquiv_smul (M := M) N hNU u x,
-    (h1SubgroupOfEquiv G M N hNU).injective.eq_iff]
 
 /-- **The norm** `N_{H/H'} : H¹(N, M)^{H'} → H¹(N, M)^H` for `H = G ⧸ N` and the image `H'` of `U`
 in `H`. It sends a class fixed by `U` to the sum of its translates by representatives of `G ⧸ U`

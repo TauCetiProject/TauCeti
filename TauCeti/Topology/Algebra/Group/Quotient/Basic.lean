@@ -88,7 +88,11 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
   index, respectively is compact.
 * `Subgroup.continuous_quotientSubgroupOfMulEquivMap`: for any topology on `G`, the algebraic
   isomorphism `W ⧸ V.subgroupOf W ≃* W.map (mk' V)` is continuous.
-* `Subgroup.isOpenMap_quotientSubgroupOfMulEquivMap`: if `V ≤ W`, then this isomorphism is open.
+* `Subgroup.isInducing_quotientSubgroupOfMulEquivMap`: if `V ≤ W`, then this isomorphism is
+  inducing.
+* `Subgroup.coe_quotientSubgroupOfEquivMapOfLe_mk`,
+  `Subgroup.quotientSubgroupOfEquivMapOfLe_symm_subgroupMap`: the values of
+  `Subgroup.quotientSubgroupOfEquivMapOfLe` and of its inverse on the classes of `w : W`.
 * `Subgroup.comapMk'OpenNormalOrderIso`: open normal subgroups of `G ⧸ N` correspond
   to the open normal subgroups of `G` containing `N`.
 * `Subgroup.compactSpace_quotient_map`: the image of a subgroup with compact coset space under a
@@ -579,26 +583,19 @@ theorem coe_quotientSubgroupOfEquivMap_mk (V W : Subgroup G) [V.Normal]
       G ⧸ V) = ((w : G) : G ⧸ V) :=
   coe_quotientSubgroupOfMulEquivMap_mk V W w
 
-/-- For a normal subgroup `V ≤ W`, the isomorphism `W ⧸ V.subgroupOf W ≃* W.map (mk' V)` is an open
-map. The subgroup `W` is saturated for the open map `G → G ⧸ V`, so the image of `W ∩ u` in `G ⧸ V`
-is the intersection of the images of `W` and `u`, for every open subset `u` of `G`. -/
-theorem isOpenMap_quotientSubgroupOfMulEquivMap {V W : Subgroup G} [V.Normal] (hVW : V ≤ W) :
-    IsOpenMap (quotientSubgroupOfMulEquivMap V W) := by
-  intro s hs
-  obtain ⟨u, hu, hus⟩ := isOpen_induced_iff.1 (hs.preimage QuotientGroup.continuous_mk)
-  have hmem (w : W) : (w : G) ∈ u ↔ (w : W ⧸ V.subgroupOf W) ∈ s := Set.ext_iff.1 hus w
-  refine isOpen_induced_iff.2 ⟨_, QuotientGroup.isOpenMap_coe (N := V) u hu, ?_⟩
-  ext x
-  constructor
-  · rintro ⟨g, hg, hgx⟩
-    obtain ⟨w, hw, hwx⟩ := mem_map.1 x.property
-    rw [QuotientGroup.mk'_apply, ← hgx, QuotientGroup.eq] at hwx
-    have hgW : g ∈ W := (W.mul_mem_cancel_left (W.inv_mem hw)).1 (hVW hwx)
-    exact ⟨_, (hmem ⟨g, hgW⟩).1 hg,
-      Subtype.ext ((coe_quotientSubgroupOfMulEquivMap_mk V W ⟨g, hgW⟩).trans hgx)⟩
-  · rintro ⟨q, hq, rfl⟩
-    obtain ⟨w, rfl⟩ := QuotientGroup.mk_surjective q
-    exact ⟨w, (hmem w).2 hq, (coe_quotientSubgroupOfMulEquivMap_mk V W w).symm⟩
+/-- For a normal subgroup `V ≤ W`, the isomorphism `W ⧸ V.subgroupOf W ≃* W.map (mk' V)` is
+inducing: the quotient topology on `W ⧸ V.subgroupOf W` is the subspace topology from `G ⧸ V`. This
+holds because `W` is saturated for the open quotient map `G → G ⧸ V`. -/
+theorem isInducing_quotientSubgroupOfMulEquivMap {V W : Subgroup G} [V.Normal] (hVW : V ≤ W) :
+    Topology.IsInducing (quotientSubgroupOfMulEquivMap V W) := by
+  refine Topology.IsInducing.subtypeVal.of_comp_iff.1
+    (isEmbedding_of_isOpenQuotientMap_of_isInducing (Subtype.val : W → G)
+      (Subtype.val ∘ quotientSubgroupOfMulEquivMap V W) QuotientGroup.mk QuotientGroup.mk
+      (funext (coe_quotientSubgroupOfMulEquivMap_mk V W)) Topology.IsInducing.subtypeVal
+      (QuotientGroup.isQuotientMap_mk _) QuotientGroup.isOpenQuotientMap_mk
+      (Subtype.val_injective.comp (quotientSubgroupOfMulEquivMap V W).injective) ?_).isInducing
+  rintro g ⟨_, ⟨w, rfl⟩, h⟩
+  exact ⟨⟨g, (W.mul_mem_cancel_left (W.inv_mem w.property)).1 (hVW (QuotientGroup.eq.1 h))⟩, rfl⟩
 
 /-- For a normal subgroup `V` of `G` and a subgroup `W` that contains `V`, the quotient
 `W ⧸ V.subgroupOf W` is isomorphic, as a topological group, to the image `W.map (mk' V)` of `W` in
@@ -608,14 +605,25 @@ noncomputable def quotientSubgroupOfEquivMapOfLe {V W : Subgroup G} [V.Normal] (
     W ⧸ V.subgroupOf W ≃ₜ* W.map (QuotientGroup.mk' V) :=
   { quotientSubgroupOfMulEquivMap V W with
     continuous_toFun := continuous_quotientSubgroupOfMulEquivMap V W
-    continuous_invFun := (quotientSubgroupOfMulEquivMap V W).toEquiv.continuous_symm_iff.2
-      (isOpenMap_quotientSubgroupOfMulEquivMap hVW) }
+    continuous_invFun := ((quotientSubgroupOfMulEquivMap V W).toEquiv.toHomeomorphOfIsInducing
+      (isInducing_quotientSubgroupOfMulEquivMap hVW)).symm.continuous }
 
 /-- `quotientSubgroupOfEquivMapOfLe` sends the class of `w : W` to the class of `w` in `G ⧸ V`. -/
 @[simp]
 theorem coe_quotientSubgroupOfEquivMapOfLe_mk {V W : Subgroup G} [V.Normal] (hVW : V ≤ W) (w : W) :
     (quotientSubgroupOfEquivMapOfLe hVW (w : W ⧸ V.subgroupOf W) : G ⧸ V) = ((w : G) : G ⧸ V) :=
   coe_quotientSubgroupOfMulEquivMap_mk V W w
+
+/-- The inverse of `quotientSubgroupOfEquivMapOfLe` sends the class of `w : W` in the image of `W`
+in `G ⧸ V` to the class of `w` in `W ⧸ V.subgroupOf W`. -/
+@[simp]
+theorem quotientSubgroupOfEquivMapOfLe_symm_subgroupMap {V W : Subgroup G} [V.Normal] (hVW : V ≤ W)
+    (w : W) :
+    (quotientSubgroupOfEquivMapOfLe hVW).symm ((QuotientGroup.mk' V).subgroupMap W w) =
+      (w : W ⧸ V.subgroupOf W) :=
+  (quotientSubgroupOfEquivMapOfLe hVW).symm_apply_eq.2 <| Subtype.ext <| by
+    rw [MonoidHom.subgroupMap_apply_coe, coe_quotientSubgroupOfEquivMapOfLe_mk,
+      QuotientGroup.mk'_apply]
 
 end SubgroupOf
 

@@ -65,8 +65,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
-open _root_.Subgroup (coe_quotientSubgroupOfEquivMapOfLe_mk inverseConjugationHom
-  inverseConjugationHom_apply quotientSubgroupOfEquivMapOfLe subgroupOfContinuousMulEquivOfLe)
+open _root_.Subgroup (inverseConjugationHom inverseConjugationHom_apply
+  quotientSubgroupOfEquivMapOfLe_symm_subgroupMap subgroupOfContinuousMulEquivOfLe)
 
 universe u v
 
@@ -149,16 +149,12 @@ private theorem exists_h2QuotientSubgroupOfEquiv_mk_cocycle
       ∀ a b : U, ((z : _ × _ → FixedPoints.addSubgroup N M)
         ((QuotientGroup.mk' N).subgroupMap U a, (QuotientGroup.mk' N).subgroupMap U b) : M) =
           d1 U M f (a, b) := by
-  have hsymm (a : U) :
-      (quotientSubgroupOfEquivMapOfLe hNU).symm ((QuotientGroup.mk' N).subgroupMap U a) = a :=
-    (quotientSubgroupOfEquivMapOfLe hNU).symm_apply_eq.2 <| Subtype.ext <| by
-      rw [MonoidHom.subgroupMap_apply_coe, coe_quotientSubgroupOfEquivMapOfLe_mk,
-        QuotientGroup.mk'_apply]
   refine ⟨_, h2QuotientSubgroupOfEquiv_mk G M N hNU hf.cocycle, fun a b => ?_⟩
   refine (congrArg Subtype.val (cocyclesMap2_apply _ _ _ _ _ _ _ _ _ _ _)).trans ?_
   simp only [AddEquiv.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
     AddEquiv.addSubgroupCongr_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom]
-  rw [hsymm a, hsymm b]
+  rw [quotientSubgroupOfEquivMapOfLe_symm_subgroupMap hNU a,
+    quotientSubgroupOfEquivMapOfLe_symm_subgroupMap hNU b]
   exact hf.coe_cocycle_apply_mk a b
 
 variable {G M N} in

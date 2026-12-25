@@ -33,6 +33,10 @@ g • c(g⁻¹ng) - c(n) = n • c(g) - c(g).
 The right-hand side is the coboundary of `c(g)`. This is the low-degree cochain calculation
 underlying the conjugation-invariance of restriction.
 
+For a subgroup `U` that contains `N`, the invariant classes of the pair `(U, N.subgroupOf U)` are
+the classes whose images in `H¹(N, M)` are fixed by `U`
+(`TauCeti.ContCohomology.mem_H1ConjInvariants_subgroupOf_iff`).
+
 ## References
 
 * J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, 2nd ed., (1.6.7).
@@ -64,6 +68,17 @@ def H1ConjInvariants : AddSubgroup (H1 N M) where
 theorem mem_H1ConjInvariants_iff {x : H1 N M} :
     x ∈ H1ConjInvariants G M N ↔ ∀ g : G, explicitConj1 N g x = x :=
   Iff.rfl
+
+/-- A class in `H¹(N.subgroupOf U, M)` is fixed by conjugation by `U` if and only if the class of
+`H¹(N, M)` that corresponds to it is fixed by every element of `U`. -/
+theorem mem_H1ConjInvariants_subgroupOf_iff {U : Subgroup G} (hNU : N ≤ U)
+    (x : H1 (N.subgroupOf U) M) :
+    x ∈ H1ConjInvariants U M (N.subgroupOf U) ↔
+      ∀ u : U, (u : G) • h1SubgroupOfEquiv G M N hNU x = h1SubgroupOfEquiv G M N hNU x := by
+  rw [mem_H1ConjInvariants_iff]
+  refine forall_congr' fun u => ?_
+  rw [explicitConj1_apply_eq_smul, ← h1SubgroupOfEquiv_smul (M := M) N hNU u x,
+    (h1SubgroupOfEquiv G M N hNU).injective.eq_iff]
 
 variable {G M N} in
 /-- A conjugation-invariant class in `H¹(N, M)` is represented by cocycles whose conjugates are
