@@ -26,15 +26,13 @@ open Rep TauCeti
 
 namespace TauCeti.Examples.RepresentationTheory.LegwiseInduction
 
-universe u v
+universe u v v'
 
-variable {k : Type u} [Field k] {L Q : Type v} [Group L] [Group Q] {P : Subgroup L} (p : P →* Q)
+variable {k : Type u} [Field k] {L : Type v} {Q : Type v'} [Group L] [Group Q]
+  {P : Subgroup L} (p : P →* Q)
 
 /-- The map that fuses two legs into one. -/
 abbrev fuse : Fin 2 → Fin 1 := fun _ ↦ 0
-
-/-- The map that fuses two legs into one is surjective. -/
-theorem fuse_surjective : Function.Surjective fuse := fun _ ↦ ⟨0, Subsingleton.elim _ _⟩
 
 variable (k Q) in
 /-- The trivial representation of rank one of two legs. -/
@@ -58,7 +56,8 @@ theorem finrank_legwiseInd_fuse_V (h : P.index = 2) :
 /-- The other lifts account for the remaining rank `4 - 2 = 2`. -/
 theorem finrank_ker_legwiseFusionRetraction_V (h : P.index = 2) :
     Module.finrank k (LinearMap.ker
-      ((legwiseFusionRetraction k p fuse_surjective).app (V k Q)).hom.toLinearMap) = 2 := by
+      ((legwiseFusionRetraction k p
+        (Function.surjective_to_subsingleton fuse)).app (V k Q)).hom.toLinearMap) = 2 := by
   have : P.FiniteIndex := ⟨by simp [h]⟩
   rw [finrank_ker_legwiseFusionRetraction, h]
   simp
@@ -66,7 +65,7 @@ theorem finrank_ker_legwiseFusionRetraction_V (h : P.index = 2) :
 /-- The fusion map is not an isomorphism. -/
 theorem not_isIso_legwiseFusion_app_V (h : P.index = 2) :
     ¬CategoryTheory.IsIso ((legwiseFusion k p fuse).app (V k Q)) := by
-  rw [isIso_legwiseFusion_app_iff p fuse_surjective]
+  rw [isIso_legwiseFusion_app_iff p (Function.surjective_to_subsingleton fuse)]
   rintro (rfl | hinj)
   · simp at h
   · exact absurd (hinj (a₁ := 0) (a₂ := 1) rfl) (by decide)

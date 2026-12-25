@@ -75,7 +75,8 @@ on the groups or on the representations.
 * `Representation.IndV.mk_map_mul`: the generator at `φ g * h` is the generator at `h` with the
   coefficient moved by `g⁻¹`.
 * `Representation.iSup_range_indV_mk_eq_top`: the images of the generator maps `a ↦ ⟦h ⊗ a⟧`
-  span an induced representation.
+  span an induced representation, and `Representation.IndV.surjective_of_forall_exists_eq_mk`: a
+  linear map whose range contains the generators is surjective.
 * `Representation.indV_mk_apply_eq_ind`: the generator map at `h` turns the action of `g` on the
   coefficient into the induced action of `h⁻¹ φ(g) h`, and `Representation.indV_mk_comp_conjNormal`
   is the resulting `N`-equivariance for subgroups `N ≤ H` of `G` with `N` normal, twisted by
@@ -395,10 +396,9 @@ theorem IndV.lift_comp_ind {τ : Representation k H B} (f : A →ₗ[k] B)
     (hf : ∀ g : G, f ∘ₗ ρ g = τ (φ g) ∘ₗ f) (h : H) :
     IndV.lift φ f hf ∘ₗ ind φ ρ h = τ h ∘ₗ IndV.lift φ f hf := by
   refine IndV.hom_ext φ ρ fun h' ↦ LinearMap.ext fun a ↦ ?_
-  have h₁ : IndV.lift φ f hf (ind φ ρ h (IndV.mk φ ρ h' a)) =
-      τ h (IndV.lift φ f hf (IndV.mk φ ρ h' a)) := by
-    rw [ind_mk, IndV.lift_mk, IndV.lift_mk, mul_inv_rev, inv_inv, map_mul, mul_apply_eq_comp]
-  exact h₁
+  rw [LinearMap.comp_apply (_ ∘ₗ _), LinearMap.comp_apply (_ ∘ₗ _),
+    LinearMap.comp_apply (IndV.lift φ f hf), LinearMap.comp_apply (τ h), ind_mk, IndV.lift_mk,
+    IndV.lift_mk, mul_inv_rev, inv_inv, map_mul, mul_apply_eq_comp]
 
 namespace IntertwiningMap
 
@@ -517,6 +517,14 @@ theorem iSup_range_indV_mk_eq_top (φ : G' →* G) (ρ : Representation k G' U) 
     simpa using (le_iSup (fun s : G ↦ LinearMap.range (IndV.mk φ ρ s)) s)
       (LinearMap.mem_range_self _ a)
   rw [← Submodule.ker_mkQ P, h, LinearMap.ker_zero]
+
+/-- A linear map into an induced representation is surjective if its range contains every generator
+`⟦s ⊗ a⟧`. -/
+theorem IndV.surjective_of_forall_exists_eq_mk {M : Type*} [AddCommGroup M] [Module k M]
+    {φ : G' →* G} {ρ : Representation k G' U} (f : M →ₗ[k] IndV φ ρ)
+    (hf : ∀ s a, ∃ x, f x = IndV.mk φ ρ s a) : Function.Surjective f := by
+  rw [← LinearMap.range_eq_top, eq_top_iff, ← iSup_range_indV_mk_eq_top]
+  exact iSup_le fun s ↦ LinearMap.range_le_iff_comap.mpr (eq_top_iff.mpr fun a _ ↦ hf s a)
 
 /-- The generator map at `s` turns the action of `h` on the coefficient into the induced action of
 the conjugate `s⁻¹ φ(h) s`: `⟦s ⊗ h a⟧ = (s⁻¹ φ(h) s) ⟦s ⊗ a⟧`. -/

@@ -40,7 +40,7 @@ its conjugacy class.
 * `Representation.indCompMulEquiv`: inducing along `φ.comp e` for an isomorphism `e` is inducing
   `σ.comp e.symm` along `φ`; in particular induction along an injective homomorphism is induction
   from its range.
-* `Rep.indFunctorIsoOfConj`: the same statement as a natural isomorphism of functors
+* `Rep.indFunctorIsoOfConj`: `Representation.indEquivOfConj` as a natural isomorphism of functors
   `Rep k G ⥤ Rep k H`.
 * `TauCeti.indConjRepIso`: for a subgroup `K` of `H` and `s : H`, the natural isomorphism
   `Ind_{sKs⁻¹}^H {}^s A ≅ Ind_K^H A`.
@@ -186,10 +186,12 @@ theorem indMap_comp_mkIso_indEquivOfConj_hom (hσ : ∀ x, σ x = ρ (e x)) (hσ
     (f : of σ ⟶ of σ') (g : of ρ ⟶ of ρ') (hfg : ∀ a, f.hom a = g.hom a) :
     indMap ψ f ≫ (mkIso (Representation.indEquivOfConj he s hs hσ')).hom =
       (mkIso (Representation.indEquivOfConj he s hs hσ)).hom ≫
-        indMap (A := of ρ) (B := of ρ') φ g :=
-  -- By definition, `indEquivOfConj` has the underlying map `indMapOfConj` of the square with the
-  -- identity of `H`, and restriction along the identity is the identity (`Rep.resMap_id`).
-  indMap_comp_ofHom_indMapOfConj e (MonoidHom.id H) s hs hσ hσ' f g hfg
+        indMap (A := of ρ) (B := of ρ') φ g := by
+  refine ind_hom_ext fun h a ↦ ?_
+  rw [hom_comp, hom_comp, Representation.IntertwiningMap.comp_apply,
+    Representation.IntertwiningMap.comp_apply, indMap_hom_mk, mkIso_hom_hom, mkIso_hom_hom,
+    Representation.Equiv.coe_toIntertwiningMap, Representation.Equiv.coe_toIntertwiningMap,
+    Representation.indEquivOfConj_mk, Representation.indEquivOfConj_mk, indMap_hom_mk, hfg]
 
 /-- `Representation.indCongr` is natural in the representation: it commutes with the morphisms
 induced from `f` and `g` if `f` and `g` have the same underlying function. -/

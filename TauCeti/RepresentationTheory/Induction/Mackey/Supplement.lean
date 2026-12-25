@@ -63,9 +63,7 @@ theorem nonempty_equiv_ind_comp_subtype_of_mul_eq_univ {G₁ H : Subgroup G} {H�
       Subgroup.subtype_apply]
   -- Every generator `⟦g ⊗ w⟧` is in the range: write `g⁻¹ = g₁ h`, so `⟦g ⊗ w⟧ = ⟦g₁⁻¹ ⊗ h w⟧`.
   have hsurj : Function.Surjective F := by
-    rw [← LinearMap.range_eq_top, eq_top_iff, ← iSup_range_indV_mk_eq_top]
-    refine iSup_le fun g ↦ ?_
-    rintro _ ⟨w, rfl⟩
+    refine IndV.surjective_of_forall_exists_eq_mk F fun g w ↦ ?_
     obtain ⟨g₁, hg₁, h, hh, hgh⟩ : g⁻¹ ∈ (G₁ : Set G) * (H : Set G) := hG ▸ Set.mem_univ _
     refine ⟨IndV.mk H₁.subtype σ₁ ⟨g₁, hg₁⟩⁻¹ (σ ⟨h, hh⟩ w), ?_⟩
     rw [hF, indV_mk_apply_eq_ind, ind_mk, ← inv_inv g, ← hgh]
