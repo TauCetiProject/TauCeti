@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Function
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Symmetric matrix quadratic forms
@@ -20,7 +23,8 @@ a single coordinate is updated, as used to complete squares in Gaussian conditio
 For a symmetric matrix `M` over a field with `2 ≠ 0`, the quadratic function
 `q v = v ⬝ᵥ M *ᵥ v / 2 - b ⬝ᵥ v` satisfies
 `q v - q w = (v - w) ⬝ᵥ M *ᵥ (v - w) / 2` whenever `M *ᵥ w = b`.
-For real positive semidefinite `M`, its minimizers are exactly the solutions of `M *ᵥ u = b`.
+For real positive semidefinite `M`, its minimizers are exactly the solutions of `M *ᵥ u = b`, and
+it is bounded below exactly when such a solution exists.
 For symmetric `G` over a field with `2 ≠ 0`, the generalized Tikhonov functional
 `(y - A v) ⬝ᵥ G *ᵥ (y - A v) / 2 + v ⬝ᵥ D *ᵥ v / 2` has this shape with
 `M = D + Aᵀ G A` and `b = Aᵀ G y`, up to a constant.
@@ -30,6 +34,9 @@ For symmetric `G` over a field with `2 ≠ 0`, the generalized Tikhonov function
 * `Matrix.IsSymm.dotProduct_mulVec_div_two_sub_sub`: completing the square.
 * `Matrix.PosSemidef.forall_dotProduct_mulVec_div_two_sub_le_iff`: the minimizers of a positive
   semidefinite quadratic function are the solutions of `M *ᵥ u = b`.
+* `Matrix.PosSemidef.forall_dotProduct_sub_dotProduct_mulVec_div_two_le_iff`: the upper bounds of
+  `v ↦ b ⬝ᵥ v - v ⬝ᵥ M *ᵥ v / 2`, that is, of the conjugate of `v ↦ v ⬝ᵥ M *ᵥ v / 2` at `b`.
+* `Matrix.convexOn_dotProduct_mulVec_self`: a quadratic form with nonnegative values is convex.
 * `Matrix.IsSymm.dotProduct_sub_mulVec_div_two_add`: the generalized Tikhonov functional as a
   quadratic function.
 
@@ -167,6 +174,40 @@ theorem PosSemidef.forall_dotProduct_mulVec_div_two_sub_le_iff {M : Matrix ι ι
     have hnn := hM.dotProduct_mulVec_nonneg (v - u)
     simp only [star_trivial] at hnn
     linarith
+
+/-- **The conjugate of a positive semidefinite quadratic form.** For a real positive semidefinite
+matrix `M`, the function `v ↦ b ⬝ᵥ v - v ⬝ᵥ M *ᵥ v / 2` is bounded above by `r` exactly when `b`
+has a preimage `w` under `M` with `w ⬝ᵥ M *ᵥ w / 2 ≤ r`. In particular, the function is unbounded
+above when `b` is not in the range of `M`. -/
+theorem PosSemidef.forall_dotProduct_sub_dotProduct_mulVec_div_two_le_iff {M : Matrix ι ι ℝ}
+    (hM : M.PosSemidef) {b : ι → ℝ} {r : ℝ} :
+    (∀ v, b ⬝ᵥ v - v ⬝ᵥ M *ᵥ v / 2 ≤ r) ↔ ∃ w, M *ᵥ w = b ∧ w ⬝ᵥ M *ᵥ w / 2 ≤ r := by
+  have hself {w : ι → ℝ} (hw : M *ᵥ w = b) : b ⬝ᵥ w = w ⬝ᵥ M *ᵥ w := by
+    rw [hw, dotProduct_comm]
+  refine ⟨fun h ↦ ?_, fun ⟨w, hw, hr⟩ v ↦ ?_⟩
+  · -- `b` is orthogonal to the kernel of `M`, along which the function is linear.
+    obtain ⟨w, hw⟩ := (mem_range_mulVecLin_iff_forall_vecMul_eq_zero M b).2 fun k hk ↦ by
+      by_contra hne
+      have hk' := h (((r + 1) / (k ⬝ᵥ b)) • k)
+      rw [mulVec_smul, smul_dotProduct, dotProduct_smul, dotProduct_smul, dotProduct_mulVec, hk,
+        zero_dotProduct, dotProduct_comm b k, smul_eq_mul, div_mul_cancel₀ _ hne] at hk'
+      simp only [smul_zero, zero_div, sub_zero] at hk'
+      linarith
+    rw [mulVecLin_apply] at hw
+    exact ⟨w, hw, by linarith [h w, hself hw]⟩
+  · linarith [(hM.forall_dotProduct_mulVec_div_two_sub_le_iff b w).2 hw v, hself hw]
+
+/-- A quadratic form with nonnegative values is convex. The matrix need not be symmetric. -/
+theorem convexOn_dotProduct_mulVec_self {R : Type*} [CommRing R] [PartialOrder R]
+    [IsOrderedRing R] {M : Matrix ι ι R} (hM : ∀ v, 0 ≤ v ⬝ᵥ M *ᵥ v) :
+    ConvexOn R Set.univ fun v ↦ v ⬝ᵥ M *ᵥ v := by
+  refine ⟨convex_univ, fun x _ y _ s t hs ht hst ↦ ?_⟩
+  have hdiff := mul_nonneg (mul_nonneg hs ht) (hM (x - y))
+  rw [← sub_nonneg]
+  convert hdiff using 1
+  simp only [mulVec_add, mulVec_sub, mulVec_smul, add_dotProduct, sub_dotProduct, dotProduct_add,
+    dotProduct_sub, smul_dotProduct, dotProduct_smul, smul_eq_mul]
+  linear_combination (-(s * (x ⬝ᵥ M *ᵥ x)) - t * (y ⬝ᵥ M *ᵥ y)) * hst
 
 /-- **The generalized Tikhonov functional as a quadratic function.** For a symmetric matrix `G`
 over a field with `2 ≠ 0`, `(y - A v) ⬝ G (y - A v) / 2 + v ⬝ D v / 2` is the quadratic function
