@@ -168,17 +168,6 @@ theorem exists_isMaximalSpectralVector [TopologicalSpace.SeparableSpace H]
 
 /-! ### Domination of the parts of the diagonal measures -/
 
-/-- If `ψ` is a maximal spectral vector, the diagonal measure of every vector of absolutely
-continuous type relative to `ν` is absolutely continuous with respect to the absolutely continuous
-part of `μ_ψ`. -/
-theorem IsMaximalSpectralVector.absolutelyContinuous_withDensity_rnDeriv {ν : Measure X}
-    [SigmaFinite ν] (hψ : P.IsMaximalSpectralVector ψ) (hf : P.diag f ≪ ν) :
-    P.diag f ≪ ν.withDensity ((P.diag ψ).rnDeriv ν) := by
-  refine absolutelyContinuous_of_add_of_mutuallySingular (ν₂ := (P.diag ψ).singularPart ν) ?_
-    ((mutuallySingular_singularPart _ ν).symm.mono_ac hf .rfl)
-  rw [add_comm, singularPart_add_rnDeriv]
-  exact hψ f
-
 /-- If `ψ` is a maximal spectral vector, the diagonal measure of every vector of pure point type is
 absolutely continuous with respect to the atomic part of `μ_ψ`. -/
 theorem IsMaximalSpectralVector.absolutelyContinuous_atomicPart [MeasurableSingletonClass X]
@@ -217,7 +206,7 @@ theorem IsMaximalSpectralVector.absolutelyContinuous_diag_starProjection_acSubsp
     [SigmaFinite ν] (hψ : P.IsMaximalSpectralVector ψ) (hf : f ∈ P.acSubspace ν) :
     P.diag f ≪ P.diag ((P.acSubspace ν).starProjection ψ) := by
   rw [diag_starProjection_acSubspace]
-  exact hψ.absolutelyContinuous_withDensity_rnDeriv (mem_acSubspace_iff.1 hf)
+  exact (hψ f).withDensity_rnDeriv (mem_acSubspace_iff.1 hf)
 
 omit [NullSingletonClass ν] in
 /-- The pure point component of a maximal spectral vector is maximal on the pure point
@@ -249,7 +238,7 @@ absolutely continuous part of `μ_ψ`. -/
 theorem IsMaximalSpectralVector.acSpectrum_eq_support_withDensity_rnDeriv [SigmaFinite ν]
     (hψ : P.IsMaximalSpectralVector ψ) :
     P.acSpectrum ν = (ν.withDensity ((P.diag ψ).rnDeriv ν)).support :=
-  (spectrumOf_subset_support fun _ ↦ hψ.absolutelyContinuous_withDensity_rnDeriv).antisymm
+  (spectrumOf_subset_support fun f hf ↦ (hψ f).withDensity_rnDeriv hf).antisymm
     (support_withDensity_rnDeriv_diag_subset_acSpectrum ψ)
 
 /-- **The absolutely continuous spectrum as an essential closure.** If `ψ` is a maximal spectral
