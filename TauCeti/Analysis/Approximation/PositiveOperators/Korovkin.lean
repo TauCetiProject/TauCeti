@@ -11,6 +11,7 @@ public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Ordered
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 import Mathlib.Topology.Order.Compact
+import TauCeti.Topology.Instances.Real.CompactDomination
 
 /-!
 # Korovkin's theorem
@@ -27,7 +28,8 @@ The proof follows DeVore and Lorentz. Two points `y₁ ≠ y₂` give a positive
 `Q = Pᵧ₁ + Pᵧ₂` with constant coefficients, so that `Lₙ Q → Q` and `1 ≤ Q / min Q` bounds
 `Lₙ 1` eventually. Since `Pᵧ(y) = 0`, the values `Lₙ(Pᵧ)(y)` tend to `0` uniformly in `y`. For
 `f ∈ C(X, ℝ)` the functions `x ↦ f x - f y * Q x / Q y` vanish at `x = y`, and compactness
-bounds them by `ε + C Pᵧ`; positivity of `Lₙ` transfers this bound to `Lₙ`, at the point `y`.
+bounds them by `ε + C Pᵧ` (`TauCeti.exists_abs_le_add_mul`); positivity of `Lₙ` transfers this
+bound to `Lₙ`, at the point `y` (`PositiveLinearMap.abs_apply_le_add_mul`).
 
 The classical cases follow with explicit `Pᵧ`: on a compact subset of a Euclidean space with the
 test functions `1`, `xⱼ`, `‖x‖²` and `Pᵧ(x) = ‖x - y‖²`; on an interval `[a, b]` with `1`, `x`,
@@ -38,8 +40,8 @@ as equivalences, the converse being immediate.
 
 ## Main results
 
-* `TauCeti.exists_abs_le_add_mul`: on a compact space, a continuous function vanishing wherever
-  the continuous function `P ≥ 0` vanishes is bounded by `ε + C P` for every `ε > 0`.
+* `PositiveLinearMap.abs_apply_le_add_mul`: a pointwise bound `|h| ≤ ε + C p` passes through a
+  positive linear map `T` as `|T h| ≤ ε T 1 + C T p`.
 * `TauCeti.tendsto_of_forall_tendsto_test`: Korovkin's theorem on a compact space.
 * `TauCeti.tendsto_of_tendsto_one_coord_norm_sq`: Korovkin's theorem on a compact subset of a
   Euclidean space, with the test functions `1`, `xⱼ` and `‖x‖²`.
@@ -62,47 +64,11 @@ public section
 
 open Filter Topology
 
-namespace TauCeti
-
-/-- On a compact space, a continuous function `F` that vanishes wherever the nonnegative
-continuous function `P` vanishes is bounded by `ε + C P` for every `ε > 0` and some `C ≥ 0`. -/
-theorem exists_abs_le_add_mul {Z : Type*} [TopologicalSpace Z] [CompactSpace Z] {F P : Z → ℝ}
-    (hF : Continuous F) (hP : Continuous P) (hP₀ : ∀ z, 0 ≤ P z)
-    (hFP : ∀ z, P z = 0 → F z = 0) {ε : ℝ} (hε : 0 < ε) :
-    ∃ C, 0 ≤ C ∧ ∀ z, |F z| ≤ ε + C * P z := by
-  -- On the compact set where `|F| ≥ ε` the function `P` has a positive minimum.
-  set K := {z | ε ≤ |F z|}
-  have hK : IsCompact K := (isClosed_le continuous_const hF.abs).isCompact
-  rcases K.eq_empty_or_nonempty with hKe | hKne
-  · refine ⟨0, le_rfl, fun z ↦ ?_⟩
-    have : z ∉ K := hKe ▸ Set.notMem_empty z
-    simp only [K, Set.mem_ofPred_eq, not_le] at this
-    linarith
-  obtain ⟨z₀, hz₀K, hz₀⟩ := hK.exists_isMinOn hKne hP.continuousOn
-  have hPz₀ : 0 < P z₀ := (hP₀ z₀).lt_of_ne fun h ↦ by
-    have := hz₀K
-    simp only [K, Set.mem_ofPred_eq, hFP z₀ h.symm, abs_zero] at this
-    linarith
-  obtain ⟨B, hB⟩ := isCompact_univ.exists_bound_of_continuousOn hF.continuousOn
-  have hB' (z : Z) : |F z| ≤ B := by simpa using hB z (Set.mem_univ z)
-  have hC : 0 ≤ B / P z₀ := div_nonneg ((abs_nonneg _).trans (hB' z₀)) hPz₀.le
-  refine ⟨B / P z₀, hC, fun z ↦ ?_⟩
-  by_cases hz : z ∈ K
-  · calc |F z| ≤ B := hB' z
-      _ = B / P z₀ * P z₀ := (div_mul_cancel₀ B hPz₀.ne').symm
-      _ ≤ B / P z₀ * P z := mul_le_mul_of_nonneg_left (hz₀ hz) hC
-      _ ≤ ε + B / P z₀ * P z := le_add_of_nonneg_left hε.le
-  · simp only [K, Set.mem_ofPred_eq, not_le] at hz
-    have := mul_nonneg hC (hP₀ z)
-    linarith
-
-section CompactSpace
-
-variable {X : Type*} [TopologicalSpace X]
+namespace PositiveLinearMap
 
 /-- A pointwise bound `|h| ≤ ε + C p` passes through a positive linear map `T`:
 `|T h| ≤ ε T 1 + C T p`. -/
-private theorem abs_apply_le_add_mul {Y : Type*} [TopologicalSpace Y]
+theorem abs_apply_le_add_mul {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (T : C(X, ℝ) →ₚ[ℝ] C(Y, ℝ)) {h p : C(X, ℝ)} {ε C : ℝ}
     (hh : ∀ x, |h x| ≤ ε + C * p x) (y : Y) : |T h y| ≤ ε * T 1 y + C * T p y := by
   have hT : T (ε • 1 + C • p) = ε • T 1 + C • T p := by rw [map_add, map_smul, map_smul]
@@ -119,6 +85,13 @@ private theorem abs_apply_le_add_mul {Y : Type*} [TopologicalSpace Y]
   simp only [add_apply, smul_apply, neg_apply, smul_eq_mul] at h₁ h₂
   exact abs_le.2 ⟨by linarith, h₁⟩
 
+end PositiveLinearMap
+
+namespace TauCeti
+
+section CompactSpace
+
+variable {X : Type*} [TopologicalSpace X]
 variable {ι : Type*} [Fintype ι] {α : Type*} {l : Filter α} {L : α → C(X, ℝ) →ₚ[ℝ] C(X, ℝ)}
 
 /-- Positive linear maps converging to the identity on the test functions converge to the
@@ -205,7 +178,7 @@ private theorem abs_apply_sub_apply_le (T : C(X, ℝ) →ₚ[ℝ] C(X, ℝ)) (g 
       ≤ |T h y| + |f y / Q y| * |T Q y - Q y| := by
         rw [← abs_mul]; exact abs_add_le _ _
     _ ≤ (ε * T 1 y + C * T P y) + ‖f‖ * m⁻¹ * ‖T Q - Q‖ :=
-        add_le_add (abs_apply_le_add_mul T hh y)
+        add_le_add ((T.abs_apply_le_add_mul hh) y)
           (mul_le_mul hfQ hQQ (abs_nonneg _) (by positivity))
     _ ≤ _ := by gcongr
 
@@ -245,7 +218,8 @@ theorem tendsto_of_forall_tendsto_test [Nontrivial X] (g a : ι → C(X, ℝ))
       (𝓝 ((Q x₀)⁻¹ * ‖Q‖ * ε)) := by
     have := (((tendsto_const_nhds (x := ‖Q‖)).add hE).const_mul (Q x₀)⁻¹).const_mul ε |>.add
       (hD.const_mul C) |>.add (hE.const_mul (‖f‖ * (Q x₀)⁻¹))
-    simpa [mul_comm] using this
+    convert this using 2
+    ring
   filter_upwards [hb.eventually (gt_mem_nhds hεη)] with n hn
   rw [dist_eq_norm, ContinuousMap.norm_lt_iff _ hη]
   refine fun y ↦ lt_of_le_of_lt ?_ hn
@@ -256,9 +230,10 @@ theorem tendsto_of_forall_tendsto_test [Nontrivial X] (g a : ι → C(X, ℝ))
 end CompactSpace
 
 /-- **Korovkin's theorem** on a compact subset `K` of a Euclidean space, with the test functions
-`1`, the coordinates `xⱼ` and the squared norm `‖x‖²` (DeVore–Lorentz, Chapter 1, p. 10): positive
-linear maps of `C(K, ℝ)` converging to the identity on these functions converge to the identity
-on every continuous function. When `K` has two points this is `tendsto_of_forall_tendsto_test` for
+`1`, the coordinates `xⱼ` and the squared norm `‖x‖²`: positive linear maps of `C(K, ℝ)` converging
+to the identity on these functions converge to the identity on every continuous function. This
+follows the method of DeVore–Lorentz (Chapter 1, p. 10), who state the case of a cube with the test
+functions `1`, `xⱼ` and `xⱼ²`. When `K` has two points this is `tendsto_of_forall_tendsto_test` for
 `Pᵧ(x) = ‖x - y‖² = ‖y‖² - 2 ∑ⱼ yⱼ xⱼ + ‖x‖²`; otherwise convergence at `1` suffices. -/
 theorem tendsto_of_tendsto_one_coord_norm_sq {d : Type*} [Fintype d]
     {K : Set (EuclideanSpace ℝ d)} [CompactSpace K] {α : Type*} {l : Filter α}
@@ -279,10 +254,9 @@ theorem tendsto_of_tendsto_one_coord_norm_sq {d : Type*} [Fintype d]
     j.elim 1 fun j ↦ ⟨fun y ↦ -2 * (y : EuclideanSpace ℝ d) j, by fun_prop⟩
   have hP (x y : K) : ∑ i, a i y * g i x = ‖(x : EuclideanSpace ℝ d) - y‖ ^ 2 := by
     simp only [Fintype.sum_option, a, g, Option.elim, ContinuousMap.coe_mk, one_apply,
-      EuclideanSpace.real_norm_sq_eq, PiLp.sub_apply, sub_sq, Finset.sum_add_distrib,
-      Finset.sum_sub_distrib, Finset.mul_sum]
-    ring_nf
-    simp only [Finset.sum_neg_distrib, mul_comm (((y : EuclideanSpace ℝ d)) _), sub_eq_add_neg]
+      EuclideanSpace.real_norm_sq_eq, PiLp.sub_apply, mul_one, one_mul, Finset.mul_sum,
+      ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun j _ ↦ by ring
   refine tendsto_of_forall_tendsto_test g a (fun x y ↦ hP x y ▸ by positivity)
     (fun x y ↦ by rw [hP, sq_eq_zero_iff, norm_eq_zero, sub_eq_zero, Subtype.coe_inj])
     (fun i ↦ ?_) f
