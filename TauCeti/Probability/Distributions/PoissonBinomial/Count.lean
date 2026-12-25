@@ -25,7 +25,9 @@ When every set has probability `1/2`, the count has the binomial law `Bin(n, 1/2
 coefficients over `2ⁿ`, the null law of the sign test. For identically distributed Bernoulli trials
 with distinct outcomes `a ≠ b` and success probability `p`,
 `TauCeti.Probability.hasLaw_card_filter_pi_bernoulliMeasure` gives the binomial law `Bin(n, p)`
-for the number of `a` outcomes.
+for the number of `a` outcomes, and
+`TauCeti.Probability.integral_comp_card_filter_pi_bernoulliMeasure` transfers expectations of any
+function of that count to `Bin(n, p)`.
 
 The construction uses Mathlib's `hasLaw_indicator_one_bernoulliMeasure` and the independent
 Bernoulli-sum characterization `iIndepFun.hasLaw_sum_poissonBinomialMeasure`.
@@ -170,6 +172,16 @@ theorem hasLaw_card_filter_pi_bernoulliMeasure {ι α : Type*} [Fintype ι] [Mea
   simpa only [bernoulliMeasure_real_apply_of_mem_of_notMem _ ha (Set.mem_singleton a)
     (Ne.symm hab), Subtype.coe_eta, poissonBinomialMeasure_const,
     Set.mem_singleton_iff] using hlaw
+
+/-- Under independent identically distributed Bernoulli trials with distinct outcomes `a ≠ b`,
+measurable singleton `{a}`, and success probability `p`, the expectation of any function `g` of the
+number of `a` outcomes equals its expectation under `Bin(card ι, p)`. -/
+theorem integral_comp_card_filter_pi_bernoulliMeasure {ι α E : Type*} [Fintype ι]
+    [MeasurableSpace α] [DecidableEq α] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {a b : α} (hab : a ≠ b) (ha : MeasurableSet {a}) (p : unitInterval) (g : ℕ → E) :
+    ∫ x : ι → α, g #{i | x i = a} ∂(Measure.pi fun _ : ι ↦ bernoulliMeasure a b p) =
+      ∫ k, g k ∂binomial (Fintype.card ι) p :=
+  (hasLaw_card_filter_pi_bernoulliMeasure hab ha p).integral_comp .of_discrete
 
 /-- **The count of independent events of probability `1/2` is binomial**: if each law `P i` gives
 its null-measurable set `s i` probability `1/2`, then the product law gives `k ≤ #{i | x i ∈ s i}`

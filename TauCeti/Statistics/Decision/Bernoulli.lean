@@ -153,12 +153,6 @@ theorem integral_sqrt_div_sub_sq_binomial {n : ℕ} (hn : n ≠ 0) (p : I) :
 
 /-! ### Bayes, admissible, and minimax estimation for binomial counts -/
 
-/-- The squared-error risk of any deterministic estimator of a binomial proportion is continuous
-on the unit interval. -/
-theorem continuous_integral_sub_sq_binomial (n : ℕ) (δ : ℕ → ℝ) :
-    Continuous fun p : I ↦ ∫ k, (δ k - (p : ℝ)) ^ 2 ∂Bin(n, p) :=
-  continuous_integral_binomial n fun _ _ ↦ by fun_prop
-
 /-- For a single count `k ≤ n`, integrating `Bin(n, p) {k} * (d - p)²` against `Beta(a, b)`
 equals the beta-binomial marginal weight times the posterior variance plus the squared deviation
 from the posterior mean `(k + a) / (n + a + b)`. -/
@@ -218,7 +212,8 @@ theorem integral_binomial_sub_sq_betaMeasure (n : ℕ) {a b : ℝ} (ha : 0 < a) 
             (Var[id; betaMeasure (a + k) (b + (n - k : ℕ))] +
               (η k - ((k : ℝ) + a) / (n + a + b)) ^ 2) := by
     rw [integral_map continuous_projIcc.measurable.aemeasurable
-      (continuous_integral_sub_sq_binomial n η).aestronglyMeasurable]
+      (continuous_integral_binomial n (f := fun p k ↦ (η k - (p : ℝ)) ^ 2)
+        fun _ _ ↦ by fun_prop).aestronglyMeasurable]
     have hcongr : (fun p : ℝ ↦ ∫ k, (η k - (Set.projIcc 0 1 zero_le_one p : ℝ)) ^ 2
         ∂Bin(n, Set.projIcc 0 1 zero_le_one p)) =ᵐ[betaMeasure a b]
         fun p : ℝ ↦ ∑ k ∈ Finset.Iic n,
@@ -545,13 +540,6 @@ private theorem integrable_integral_pi_bernoulliMeasure_sub_sq {ι : Type*} [Fin
       ∫ x, (δ x - (p : ℝ)) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p))) π :=
   (continuous_integral_pi_bernoulliMeasure_sub_sq δ).integrable_of_compactSpace
 
-private theorem integral_pi_bernoulliMeasure_comp_card {ι : Type*} [Fintype ι]
-    (g : ℕ → ℝ) (p : I) :
-    ∫ x : ι → Bool, g #{i | x i = true} ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p)) =
-      ∫ k, g k ∂Bin(Fintype.card ι, p) :=
-  (hasLaw_card_filter_pi_bernoulliMeasure (by decide : true ≠ false)
-    (measurableSet_singleton _) p).integral_comp Measurable.of_discrete.aestronglyMeasurable
-
 /-- For positive shape parameters `a, b > 0`, the posterior-mean shrinkage estimator
 `x ↦ (#{i | x i = true} + a) / (card ι + a + b)` is a Bayes estimator of the Bernoulli proportion
 from independent trials under squared-error loss and the `Beta(a, b)` prior on `[0, 1]`. -/
@@ -566,8 +554,9 @@ theorem isBayesRule_pi_bernoulliMeasure_betaMeasure {ι : Type*} [Fintype ι] {a
   have := isProbabilityMeasureBeta ha hb
   refine ⟨integrable_integral_pi_bernoulliMeasure_sub_sq _ π, fun δ _ ↦ ?_⟩
   dsimp only
-  simp_rw [fun p : I ↦ integral_pi_bernoulliMeasure_comp_card (ι := ι)
-    (fun k ↦ (((k : ℝ) + a) / (Fintype.card ι + a + b) - (p : ℝ)) ^ 2) p]
+  simp_rw [fun p : I ↦ integral_comp_card_filter_pi_bernoulliMeasure (ι := ι)
+    (by decide : true ≠ false) (measurableSet_singleton _) p
+    (fun k ↦ (((k : ℝ) + a) / (Fintype.card ι + a + b) - (p : ℝ)) ^ 2)]
   set r : ℕ → ℝ := groupMean (fun x : ι → Bool ↦ #{i | x i = true}) δ
   refine ((isBayesRule_binomial_betaMeasure (Fintype.card ι) ha hb).integral_le r
     (integrable_integral_binomial _ (fun _ _ ↦ by fun_prop) π)).trans ?_
@@ -632,7 +621,8 @@ theorem eq_add_div_of_isBayesRule_pi_bernoulliMeasure_betaMeasure {ι : Type*} [
       (integrable_integral_pi_bernoulliMeasure_sub_sq _ π)
     simp_rw [integral_pi_bernoulliMeasure_sub_sq_eq_add δ] at h0
     refine h0.trans_eq (integral_congr_ae (ae_of_all _ fun p ↦ ?_))
-    exact integral_pi_bernoulliMeasure_comp_card (fun k ↦ (((k : ℝ) + a) / (n + a + b) - p) ^ 2) p
+    exact integral_comp_card_filter_pi_bernoulliMeasure (by decide : true ≠ false)
+      (measurableSet_singleton _) p (fun k ↦ (((k : ℝ) + a) / (n + a + b) - p) ^ 2)
   obtain ⟨hr_bayes, hrem_zero⟩ :=
     (isBayesRule_binomial_betaMeasure n ha hb).isBayesRule_and_integral_eq_zero
       (integrable_integral_binomial n (fun _ _ ↦ by fun_prop) π) hrem_int
@@ -660,7 +650,7 @@ finite sample indexed by `ι` of cardinality `n`, the constant-risk estimator
 `x ↦ (#{i | x i = true} + √n / 2) / (n + √n)` is minimax under squared-error loss, and every Bayes
 rule for any probability prior on `[0, 1]` has Bayes risk at most
 `1 / (4 * (1 + √n) ^ 2)`. Combined with `TauCeti.isBayesRule_pi_bernoulliMeasure_betaMeasure`,
-`TauCeti.Probability.hasLaw_card_filter_pi_bernoulliMeasure`, and
+`TauCeti.Probability.integral_comp_card_filter_pi_bernoulliMeasure`, and
 `TauCeti.integral_sqrt_div_sub_sq_binomial`, this shows that `1 / (4 * (1 + √n) ^ 2)` is the
 minimax risk and `Beta(√n / 2, √n / 2)` is a least favorable prior. -/
 theorem isMinimaxRule_pi_bernoulliMeasure_sqrt {ι : Type*} [Fintype ι] [Nonempty ι] :
@@ -684,7 +674,8 @@ theorem isMinimaxRule_pi_bernoulliMeasure_sqrt {ι : Type*} [Fintype ι] [Nonemp
   refine IsMinimaxRule.of_isBayesRule_of_const
     (halg ▸ isBayesRule_pi_bernoulliMeasure_betaMeasure (ι := ι) hpos hpos)
     (fun δ _ ↦ integrable_integral_pi_bernoulliMeasure_sub_sq δ _) fun p ↦ ?_
-  rw [integral_pi_bernoulliMeasure_comp_card (fun k ↦ (((k : ℝ) + √n / 2) / (n + √n) - p) ^ 2) p,
+  rw [integral_comp_card_filter_pi_bernoulliMeasure (by decide : true ≠ false)
+      (measurableSet_singleton _) p (fun k ↦ (((k : ℝ) + √n / 2) / (n + √n) - p) ^ 2),
     integral_sqrt_div_sub_sq_binomial hn p]
 
 end TauCeti
