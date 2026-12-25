@@ -62,15 +62,17 @@ which lie in any bounded set (`Bundle.ContMDiffRiemannianMetric.exists_hilbertBa
 this holds in particular for every formally self-adjoint real differential operator of Laplace
 type (`TauCeti.IsSectionLaplaceType.exists_hilbertBasis_toLp_eq`).
 
-**Elliptic regularity on real sections.** A real section `w ∈ L²(V, μ)` lies in the Sobolev space
-`H^s(M; V)` when `1 ⊗ w` lies in `H^s(M; ℂ ⊗ V)`. For `y` in the domain of `T_P` and `s ≥ 0`,
-`T_P y ∈ H^s(M; V)` exactly when `y ∈ H^(s + m)(M; V)`
+**Elliptic regularity on real sections.** Sobolev regularity of a real section `w ∈ L²(V, μ)` is
+stated here as the membership of `1 ⊗ w` in `H^s(M; ℂ ⊗ V)`. No comparison is made with the real
+Sobolev space `H^s(M; V)` of fixed points of conjugation
+(`TauCeti.sectionChartRealSobolevSpace`). For `y` in the domain of `T_P` and `s ≥ 0`,
+`1 ⊗ T_P y ∈ H^s(M; ℂ ⊗ V)` exactly when `1 ⊗ y ∈ H^(s + m)(M; ℂ ⊗ V)`
 (`Bundle.ContMDiffRiemannianMetric.oneTmulLp_realRealization_mem_range_iff`), and if `T_P y` is the
 class of a smooth section `f`, then `y` is the class of a smooth section `u` with `P u = f`
 (`Bundle.ContMDiffRiemannianMetric.exists_toLp_eq_of_realRealization_eq_toLp`). The same holds for
 weak solutions: if `P` and `Q` are formally adjoint, with `Q_ℂ` elliptic, and `u ∈ L²(V, μ)` is a
 weak solution of `Q u = w`, `⟪u, P a⟫ = ⟪w, a⟫` for all smooth sections `a`, then
-`w ∈ H^s(M; V)` exactly when `u ∈ H^(s + m)(M; V)`
+`1 ⊗ w ∈ H^s(M; ℂ ⊗ V)` exactly when `1 ⊗ u ∈ H^(s + m)(M; ℂ ⊗ V)`
 (`TauCeti.oneTmulLp_mem_range_sectionChartSobolevToLpSection_iff_of_forall_inner_eq`), and `u` is
 smooth with `Q u = w` when `w` is the class of a smooth section
 (`TauCeti.exists_toLp_eq_of_forall_inner_eq`). These follow from elliptic regularity for the
@@ -172,8 +174,9 @@ namespace `CovariantDerivative`, in
   Laplace type.
 * `Bundle.ContMDiffRiemannianMetric.oneTmulLp_realRealization_mem_range_iff`,
   `TauCeti.oneTmulLp_mem_range_sectionChartSobolevToLpSection_iff_of_forall_inner_eq`: elliptic
-  regularity of the realization on real sections, `T_P y ∈ H^s ↔ y ∈ H^(s + m)`, and of weak
-  solutions `u` of real equations `Q u = w`, `w ∈ H^s ↔ u ∈ H^(s + m)`.
+  regularity of the realization on real sections,
+  `1 ⊗ T_P y ∈ H^s(M; ℂ ⊗ V) ↔ 1 ⊗ y ∈ H^(s + m)(M; ℂ ⊗ V)`, and of weak solutions `u` of real
+  equations `Q u = w`, `1 ⊗ w ∈ H^s(M; ℂ ⊗ V) ↔ 1 ⊗ u ∈ H^(s + m)(M; ℂ ⊗ V)`.
 * `Bundle.ContMDiffRiemannianMetric.exists_toLp_eq_of_realRealization_eq_toLp`,
   `TauCeti.exists_toLp_eq_of_forall_inner_eq`: smooth right-hand sides give smooth solutions.
 
@@ -1239,8 +1242,8 @@ smoothness of its solutions with smooth right-hand sides
 pass to real sections through `1 ⊗ ·`: to the realization on real sections, whose graph points
 `(u, w)` have `(1 ⊗ u, 1 ⊗ w)` on the graph of `A`, and to the weak solutions `u` of real
 equations `Q u = w`, for which `(1 ⊗ u, 1 ⊗ w)` lies on the graph of the realization of `Q_ℂ` by
-`TauCeti.mem_graph_complexifiedRealization_iff_forall_inner_eq`. A real section `w ∈ L²(V, μ)`
-lies in the Sobolev space `H^s(M; V)` when `1 ⊗ w` lies in `H^s(M; ℂ ⊗ V)`. -/
+`TauCeti.mem_graph_complexifiedRealization_iff_forall_inner_eq`. The regularity of a real section
+`w ∈ L²(V, μ)` is stated as the membership of `1 ⊗ w` in `H^s(M; ℂ ⊗ V)`. -/
 
 /-- **Real smooth solutions from the realization of the complexification.** If `(1 ⊗ u, 1 ⊗ f)`,
 for a real section `u ∈ L²(V, μ)` and a smooth section `f` of `V`, lies on the graph of the
