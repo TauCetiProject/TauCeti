@@ -215,19 +215,14 @@ theorem signedDifferential_comp_koszulReindex (d : Module.End R M)
     rw [Equiv.symm_apply_apply]
     exact h
   rw [htprod]
-  -- The signs agree by `Equiv.Perm.reindexKoszulSign_update_add_one_mul`.
+  -- The signs agree by `Equiv.Perm.reindexKoszulSign_update_add_one_mul`, read in `R`.
+  have hsign := congrArg (fun u : ℤˣ ↦ ((u : ℤ) : R))
+    (σ.reindexKoszulSign_update_add_one_mul p i)
   have hprod : ∏ j with j < σ i, (((p (σ.symm j)).negOnePow : ℤ) : R) =
-      (((∏ j with σ j < σ i, (p j).negOnePow : ℤˣ) : ℤ) : R) := by
-    rw [Units.coe_prod, Int.cast_prod, Finset.prod_filter, Finset.prod_filter,
-      ← Equiv.prod_comp σ]
-    simp only [Equiv.symm_apply_apply]
-  have hprod' : ∏ j with j < i, (((p j).negOnePow : ℤ) : R) =
-      (((∏ j with j < i, (p j).negOnePow : ℤˣ) : ℤ) : R) := by
-    rw [Units.coe_prod, Int.cast_prod]
-  rw [hprod, hprod', smul_smul, smul_smul, ← Int.cast_mul, ← Int.cast_mul, ← Units.val_mul,
-    ← Units.val_mul, mul_comm (∏ j with j < i, (p j).negOnePow)]
-  congr 3
-  simpa only [Int.negOnePow_def] using
-    (σ.reindexKoszulSign_update_add_one_mul p i).symm
+      ∏ j with σ j < σ i, (((p j).negOnePow : ℤ) : R) :=
+    (Finset.prod_equiv σ (by simp) (by simp)).symm
+  rw [hprod, smul_smul, smul_smul, mul_comm (∏ j with j < i, _)]
+  congr 1
+  simpa [Int.negOnePow_def] using hsign.symm
 
 end TauCeti.PiTensorProduct
