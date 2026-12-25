@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
 public import Mathlib.LinearAlgebra.Trace
 import TauCeti.LinearAlgebra.Charpoly.Dual
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
 # Characters and characteristic polynomials of comodules
@@ -33,10 +34,12 @@ multiple of its group-like element as character. The characteristic polynomial i
 the rank, multiplicative on products, functorial and isomorphism invariant, and determines the
 character.
 
-Over a Hopf algebra, the trace and the characteristic polynomial of a point action are unchanged
-by conjugating the point (`TauCeti.Comodule.trace_endOfPoint_mul_mul_inv`,
-`TauCeti.Comodule.charpoly_endOfPoint_mul_mul_inv`). This is what makes the character and the
-coefficients of the characteristic polynomial regular class functions, in
+Over a Hopf algebra, conjugating the point conjugates its action
+(`TauCeti.Comodule.endOfPoint_mul_mul_inv`), so the trace, the characteristic polynomial and the
+eigenvalues of a point action are unchanged (`TauCeti.Comodule.trace_endOfPoint_mul_mul_inv`,
+`TauCeti.Comodule.charpoly_endOfPoint_mul_mul_inv`,
+`TauCeti.Comodule.hasEigenvalue_endOfPoint_mul_mul_inv_iff`). This is what makes the character and
+the coefficients of the characteristic polynomial regular class functions, in
 `TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Character`.
 
 ## Main declarations
@@ -46,11 +49,17 @@ coefficients of the characteristic polynomial regular class functions, in
 * `TauCeti.Comodule.charpoly`: the characteristic polynomial of a comodule, in `H[X]`.
 * `TauCeti.Comodule.map_charpoly`: its image under a point is the characteristic polynomial of
   the point action.
-* `TauCeti.Comodule.trace_endOfPoint_mul_mul_inv` and
-  `TauCeti.Comodule.charpoly_endOfPoint_mul_mul_inv`: conjugate points act with equal traces and
-  characteristic polynomials.
+* `TauCeti.Comodule.endOfPoint_mul_mul_inv`: conjugate points act by conjugate endomorphisms.
+* `TauCeti.Comodule.trace_endOfPoint_mul_mul_inv`,
+  `TauCeti.Comodule.charpoly_endOfPoint_mul_mul_inv` and
+  `TauCeti.Comodule.hasEigenvalue_endOfPoint_mul_mul_inv_iff`: conjugate points act with equal
+  traces, characteristic polynomials and eigenvalues.
+* `TauCeti.Comodule.dualMap_endOfPoint_inv`: a point acts on the dual as the transpose of its
+  inverse.
 * `TauCeti.Comodule.charpoly_endOfPoint_dual`: a point acts on the dual with the characteristic
   polynomial of its inverse.
+* `TauCeti.Comodule.hasEigenvalue_endOfPoint_iff_of_bijective`: isomorphic comodules give point
+  actions with equal eigenvalues.
 * `TauCeti.Comodule.isUnipotent_pointsAction_of_coefficientMatrix_charpoly_eq`: a universal
   characteristic-polynomial identity makes every point action unipotent.
 
@@ -169,6 +178,17 @@ variable {k : Type u} {H : Type v} {M : Type w}
 variable [CommSemiring k] [Semiring H] [HopfAlgebra k H]
 variable [AddCommMonoid M] [Module k M] [Comodule k H M]
 
+/-- **Conjugate points act by conjugate endomorphisms.** The action of `g x g⁻¹` on the scalar
+extension of a comodule is the conjugate of the action of `x` by the automorphism given by `g`. -/
+theorem endOfPoint_mul_mul_inv {A : Type*} [CommSemiring A] [Algebra k A]
+    (g x : WithConv (H →ₐ[k] A)) :
+    endOfPoint M (g * x * g⁻¹).ofConv = (pointsAction M g).conj (endOfPoint M x.ofConv) := by
+  rw [LinearEquiv.conj_apply, endOfPoint_convMul, endOfPoint_convMul, pointsAction_toLinearMap,
+    ← pointsAction_toLinearMap M g⁻¹, map_inv]
+  -- The inverse in the automorphism group `(A ⊗[k] M) ≃ₗ[A] (A ⊗[k] M)` is `symm` by
+  -- definition; Mathlib states this only for the underlying function (`LinearEquiv.coe_inv`).
+  rfl
+
 /-- **Traces of point actions are conjugation invariant.** Conjugate points act on a comodule with
 equal traces. -/
 theorem trace_endOfPoint_mul_mul_inv {A : Type*} [CommSemiring A] [Algebra k A]
@@ -183,13 +203,30 @@ theorem trace_endOfPoint_mul_mul_inv {A : Type*} [CommSemiring A] [Algebra k A]
 theorem charpoly_endOfPoint_mul_mul_inv [Module.Free k M] [Module.Finite k M]
     {A : Type*} [CommRing A] [Algebra k A] (g x : WithConv (H →ₐ[k] A)) :
     (endOfPoint M (g * x * g⁻¹).ofConv).charpoly = (endOfPoint M x.ofConv).charpoly := by
-  have h : endOfPoint M (g * x * g⁻¹).ofConv = (pointsAction M g).conj (endOfPoint M x.ofConv) := by
-    rw [LinearEquiv.conj_apply, endOfPoint_convMul, endOfPoint_convMul, pointsAction_toLinearMap,
-      ← pointsAction_toLinearMap M g⁻¹, map_inv]
-    -- The inverse in the automorphism group `(A ⊗[k] M) ≃ₗ[A] (A ⊗[k] M)` is `symm` by
-    -- definition; Mathlib states this only for the underlying function (`LinearEquiv.coe_inv`).
-    rfl
-  rw [h, LinearEquiv.charpoly_conj]
+  rw [endOfPoint_mul_mul_inv, LinearEquiv.charpoly_conj]
+
+/-- Conjugate points have the same eigenvalues on the scalar extension of a comodule. -/
+theorem hasEigenvalue_endOfPoint_mul_mul_inv_iff {A : Type*} [CommRing A] [Algebra k A]
+    (g x : WithConv (H →ₐ[k] A)) (μ : A) :
+    Module.End.HasEigenvalue (endOfPoint M (g * x * g⁻¹).ofConv) μ ↔
+      Module.End.HasEigenvalue (endOfPoint M x.ofConv) μ := by
+  rw [endOfPoint_mul_mul_inv]
+  exact (hasEigenvalue_iff_of_intertwine (e := pointsAction M g)
+    (fun z ↦ by rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]) μ).symm
+
+attribute [local instance] Comodule.dual in
+/-- **The action on the dual comodule is the transpose of the inverse action.** On the dual of a
+finite projective comodule, read through the evaluation isomorphism
+`A ⊗[k] Dual k M ≃ Dual A (A ⊗[k] M)`, a point acts as the transpose of the action of its inverse
+on the comodule. -/
+theorem dualMap_endOfPoint_inv [Module.Finite k M] [Module.Projective k M]
+    {A : Type*} [CommSemiring A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
+    (endOfPoint M (g⁻¹).ofConv).dualMap =
+      (TauCeti.Module.Dual.baseChangeEvaluationEquiv (R := k) (A := A) (M := M)).conj
+        (endOfPoint (Module.Dual k M) g.ofConv) := by
+  rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm]
+  refine LinearMap.ext fun ξ ↦ LinearMap.ext fun z ↦ ?_
+  simp
 
 attribute [local instance] Comodule.dual in
 /-- A point acts on the dual of a finite free comodule with the characteristic polynomial of the
@@ -197,13 +234,8 @@ inverse point on the comodule. -/
 theorem charpoly_endOfPoint_dual [Module.Free k M] [Module.Finite k M]
     {A : Type*} [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
     (endOfPoint (Module.Dual k M) g.ofConv).charpoly = (endOfPoint M (g⁻¹).ofConv).charpoly := by
-  let e := TauCeti.Module.Dual.baseChangeEvaluationEquiv (R := k) (A := A) (M := M)
-  have h : (endOfPoint M (g⁻¹).ofConv).dualMap =
-      e.conj (endOfPoint (Module.Dual k M) g.ofConv) := by
-    rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm]
-    refine LinearMap.ext fun ξ ↦ LinearMap.ext fun z ↦ ?_
-    simp [e]
-  rw [← LinearMap.charpoly_dualMap (endOfPoint M (g⁻¹).ofConv), h, LinearEquiv.charpoly_conj]
+  rw [← LinearMap.charpoly_dualMap (endOfPoint M (g⁻¹).ofConv), dualMap_endOfPoint_inv,
+    LinearEquiv.charpoly_conj]
 
 end HopfAlgebra
 
@@ -222,6 +254,16 @@ theorem endOfPoint_eq_conj_of_bijective {N : Type*} [AddCommMonoid N] [Module k 
       ((LinearEquiv.ofBijective f.toLinearMap hf).baseChange k A M N).conj (endOfPoint M g) := by
   rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm]
   exact (baseChange_comp_endOfPoint f g).symm
+
+/-- A comodule isomorphism preserves the eigenvalues of the point actions: after scalar extension
+along any point, the actions on isomorphic comodules have the same eigenvalues. -/
+theorem hasEigenvalue_endOfPoint_iff_of_bijective {N : Type*} [AddCommMonoid N] [Module k N]
+    [Comodule k H N] (f : Hom k H M N) (hf : Function.Bijective f) {A : Type*} [CommRing A]
+    [Algebra k A] (g : H →ₐ[k] A) (μ : A) :
+    Module.End.HasEigenvalue (endOfPoint N g) μ ↔ Module.End.HasEigenvalue (endOfPoint M g) μ :=
+  (hasEigenvalue_iff_of_intertwine
+    (e := (LinearEquiv.ofBijective f.toLinearMap hf).baseChange k A M N)
+    (fun x ↦ LinearMap.congr_fun (baseChange_comp_endOfPoint f g) x) μ).symm
 
 end Isomorphism
 
