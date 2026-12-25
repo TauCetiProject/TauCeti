@@ -23,10 +23,13 @@ local notions defined through charts of the maximal atlas pass from `F` to `F �
   the maximal atlas at `f x`.
 * `IsLocalDiffeomorphAt.exists_mem_maximalAtlas_comp_symm_eventuallyEq_chartAt`: the pullback of
   the preferred chart at `f x`.
+* `IsLocalDiffeomorphAt.exists_mem_maximalAtlas_eqOn_symm`: a local diffeomorphism from the model
+  space parametrizes a chart of the maximal atlas.
 -/
 
 public section
 
+open Set
 open scoped ContDiff Manifold Topology
 
 namespace IsLocalDiffeomorphAt
@@ -57,5 +60,15 @@ theorem exists_mem_maximalAtlas_comp_symm_eventuallyEq_chartAt [IsManifold 𝓘(
       f ∘ e.symm =ᶠ[𝓝 (e x)] (chartAt E (f x)).symm :=
   hf.exists_mem_maximalAtlas_comp_symm_eventuallyEq (IsManifold.chart_mem_maximalAtlas (f x))
     (mem_chart_source E (f x))
+
+/-- A map `ψ` from the model space that is a local diffeomorphism at `w` parametrizes a chart: there
+is a chart of the maximal atlas around `ψ w` whose inverse is `ψ`. -/
+theorem exists_mem_maximalAtlas_eqOn_symm {ψ : E → M} {w : E}
+    (h : IsLocalDiffeomorphAt 𝓘(𝕜, E) 𝓘(𝕜, E) n ψ w) :
+    ∃ e ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M, w ∈ e.target ∧ EqOn e.symm ψ e.target := by
+  let e := h.localInverse.toOpenPartialHomeomorph
+  refine ⟨e, e.mem_maximalAtlas_of_contMDiffOn h.localInverse.contMDiffOn_toFun
+    h.localInverse.contMDiffOn_invFun, h.localInverse_mem_target, fun y hy ↦ ?_⟩
+  exact (h.localInverse_right_inv (e.map_target hy)).symm.trans (congrArg ψ (e.right_inv hy))
 
 end IsLocalDiffeomorphAt
