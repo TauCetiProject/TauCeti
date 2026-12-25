@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.SU2.ClebschGordan.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Data.Nat.Choose.Vandermonde
-import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Clebsch–Gordan coefficients are Hahn polynomials
@@ -19,9 +18,9 @@ Fix the spins `j₁ = N/2` and `j₂ = (N + a + b)/2` and the total magnetic qua
 `m = (a - b)/2`, for natural numbers `N`, `a`, `b`. The admissible coupled spins are
 `j = n + (a + b)/2` for `n = 0, …, N`, and the magnetic quantum number of the first spin is
 `m₁ = N/2 - x` for `x = 0, …, N`. Read as a function of `x`, the Clebsch–Gordan coefficient
-`(j₁ m₁ j₂ m₂ | j₁ j₂ j m)` is the square root of an explicit weight times the Hahn polynomial
-`Q_n(x; a, b, N)` of DLMF 18.20.5 (`TauCeti.hahn`) [VK, §8.5.1, (1)–(3)]; [KV, §2.2]. Through
-this identity, the orthogonality of the Clebsch–Gordan coefficients in the coupled indices
+`(j₁ m₁ j₂ m₂ | j₁ j₂ j m)` is `(-1)^x` times the square root of an explicit weight times the Hahn
+polynomial `Q_n(x; a, b, N)` of DLMF 18.20.5 (`TauCeti.hahn`) [VK, §8.5.1, (1)–(3)]; [KV, §2.2].
+Through this identity, the orthogonality of the Clebsch–Gordan coefficients in the coupled indices
 corresponds to the orthogonality of the Hahn polynomials at integral parameters.
 
 ## Main results
@@ -38,7 +37,8 @@ Racah's sum [Edmonds, (3.6.11)] for these coefficients, after the factorials are
 binomial coefficients, is `∑_z (-1)^z C(N - n, z) C(n, x - z) C(n + a + b, x + a - z)` up to the
 factor `(N - n)! n! (n + a + b)!`. The Hahn polynomial, with its rising factorials written as
 binomial coefficients and factorials, is
-`∑_k (-1)^k C(n, k) C(N - k, x - k) C(n + a + b + k, a + k)` up to an explicit factor. The two
+`∑_k (-1)^k C(n, k) C(N - k, x - k) C(n + a + b + k, a + k)` up to an explicit factor
+(`TauCeti.choose_mul_choose_mul_hahn`). The two
 alternating sums agree up to the sign `(-1)^x` by
 `Nat.sum_range_neg_one_pow_mul_choose_mul_choose_mul_choose`, which rests on Vandermonde's
 identity. The remaining factors are matched by the factor under the square root of Racah's formula
@@ -66,7 +66,7 @@ noncomputable section
 
 namespace TauCeti.SU2
 
-open Finset Polynomial
+open Finset
 
 /-- The summand of Racah's sum for the coefficients of `TauCeti.SU2.clebschGordan_eq_hahn`, at an
 index `z ≤ min(N - n, x)`, written with binomial coefficients. -/
@@ -111,59 +111,18 @@ private theorem sum_clebschGordanTerm_eq {N n a b x : ℕ} (hn : n ≤ N) (hx : 
     simp only [mem_range, not_lt] at hz hz'
     exact clebschGordanTerm_eq_zero (by omega)
 
-/-- A term of the Hahn polynomial `Q_n(x; a, b, N)`, times the factor of
-`TauCeti.SU2.clebschGordan_eq_hahn`, written with binomial coefficients. -/
-private theorem mul_hahn_term_eq_choose {N n a b x k : ℕ} (hn : n ≤ N) (hx : x ≤ N)
-    (hkx : k ≤ x) :
-    (N.factorial : ℝ) / (a.factorial * x.factorial * (N - x).factorial * (n + b).factorial *
-        (N - n).factorial * n.factorial) *
-      ((ascPochhammer ℝ k).eval (-(n : ℝ)) * (ascPochhammer ℝ k).eval (n + (a : ℝ) + b + 1) *
-          (ascPochhammer ℝ k).eval (-(x : ℝ)) /
-        ((ascPochhammer ℝ k).eval ((a : ℝ) + 1) * (ascPochhammer ℝ k).eval (-(N : ℝ)) *
-          k.factorial)) =
-      (-1) ^ k * n.choose k * (N - n + n - k).choose (x - k) * (n + a + b + k).choose (a + k) /
-        ((N - n).factorial * n.factorial * (n + a + b).factorial) := by
-  -- the rising factorial `(m + 1)ₖ` is `(m + k)! / m!`
-  have hasc (m : ℕ) :
-      (ascPochhammer ℝ k).eval ((m : ℝ) + 1) = ((m + k).factorial : ℝ) / m.factorial := by
-    rw [show (m : ℝ) + 1 = ((m + 1 : ℕ) : ℝ) by norm_cast,
-      ascPochhammer_nat_eq_natCast_ascFactorial, eq_div_iff (by positivity), mul_comm,
-      ← Nat.cast_mul, Nat.factorial_mul_ascFactorial]
-  rcases lt_or_ge n k with hnk | hkn
-  · rw [ascPochhammer_eval_neg_natCast (n := n), Nat.choose_eq_zero_of_lt hnk]
-    simp
-  rw [show (n : ℝ) + a + b + 1 = ((n + a + b : ℕ) : ℝ) + 1 by norm_cast, hasc, hasc,
-    ascPochhammer_eval_neg_natCast, ascPochhammer_eval_neg_natCast,
-    ascPochhammer_eval_neg_natCast, Nat.sub_add_cancel hn,
-    Nat.cast_choose ℝ hkn, Nat.cast_choose ℝ hkx, Nat.cast_choose ℝ (hkn.trans hn),
-    Nat.cast_choose ℝ (show x - k ≤ N - k by omega),
-    Nat.cast_choose ℝ (show a + k ≤ n + a + b + k by omega),
-    show N - k - (x - k) = N - x by omega, show n + a + b + k - (a + k) = n + b by omega]
-  field_simp
-
 /-- The Hahn polynomial `Q_n(x; a, b, N)`, times the factor of `TauCeti.SU2.clebschGordan_eq_hahn`,
-written with binomial coefficients. -/
+written with binomial coefficients. It is `TauCeti.choose_mul_choose_mul_hahn`, divided by
+`(N - n)! n! (n + a + b)!`. -/
 private theorem mul_hahn_eq_sum_choose {N n a b x : ℕ} (hn : n ≤ N) (hx : x ≤ N) :
     (N.factorial : ℝ) / (a.factorial * x.factorial * (N - x).factorial * (n + b).factorial *
         (N - n).factorial * n.factorial) * hahn N n a b x =
       (∑ k ∈ range (x + 1), (-1) ^ k * n.choose k * (N - n + n - k).choose (x - k) *
           (n + a + b + k).choose (a + k) : ℝ) /
         ((N - n).factorial * n.factorial * (n + a + b).factorial) := by
-  -- the terms vanish for `k > x` on the left, where `(-x)ₖ = 0`, and for `k > n` on the right
-  rw [hahn_eq_sum, mul_sum, sum_div,
-    ← sum_subset (range_subset_range.2 (Nat.succ_le_succ (min_le_left n x))),
-    ← sum_subset (range_subset_range.2 (Nat.succ_le_succ (min_le_right n x)))]
-  · refine sum_congr rfl fun k hk ↦ ?_
-    have hk : k ≤ min n x := Nat.lt_succ_iff.1 (mem_range.1 hk)
-    exact mul_hahn_term_eq_choose hn hx (hk.trans (min_le_right _ _))
-  · intro k hk hk'
-    simp only [mem_range, not_lt] at hk hk'
-    rw [Nat.choose_eq_zero_of_lt (show n < k by omega)]
-    simp
-  · intro k hk hk'
-    simp only [mem_range, not_lt] at hk hk'
-    rw [ascPochhammer_eval_neg_natCast (n := x), Nat.choose_eq_zero_of_lt (show x < k by omega)]
-    simp
+  rw [Nat.sub_add_cancel hn, ← choose_mul_choose_mul_hahn n a b hx, Nat.cast_choose ℝ hx,
+    Nat.cast_choose ℝ (show a ≤ n + a + b by omega), show n + a + b - a = n + b by omega]
+  field_simp
 
 /-- **Clebsch–Gordan coefficients are Hahn polynomials** [VK, §8.5.1, (1)–(3)]; [KV, §2.2]. With
 `j₁ = N/2`, `j₂ = (N + a + b)/2`, `j = n + (a + b)/2`, `m₁ = N/2 - x` and `m = (a - b)/2`, so that

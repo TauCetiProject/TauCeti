@@ -12,6 +12,7 @@ public import Mathlib.Data.Nat.Choose.Vandermonde
 import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Order.Antidiag.Pi
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Vandermonde's identity for finitely many groups
@@ -60,6 +61,13 @@ the falling factorials `(K i).descFactorial (k i)` sum to the falling factorial
   says that the squares of the multinomial coefficients over the `m : Fin 2 → ℕ` with
   `m₀ + m₁ = n` add up to `centralBinom n`. Combined with `Nat.multinomial_univ_comp_fst`, it
   counts the closed paths of length `2n` in the plane `ℤ²` as `centralBinom n ^ 2`.
+
+## References
+
+* [Edmonds] A. R. Edmonds, *Angular Momentum in Quantum Mechanics*, Princeton University Press,
+  1957, (3.6.11), p. 45, for Racah's sum.
+* [VK] N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*,
+  Vol. 1, Kluwer, 1991, §8.5.1.
 -/
 
 public section
@@ -270,13 +278,13 @@ theorem sum_range_neg_one_pow_mul_choose_mul_add_choose_add {R : Type*} [Ring R]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     have hj : j ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
     obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hj
-    have h1 : ((-1 : ℤ) ^ j) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
     have hs : ((j + i).choose j : ℤ) = (j + i).choose i := by exact_mod_cast Nat.choose_symm_add
     rw [show j + i + 1 - 1 - j = i by omega,
       Nat.choose_symm_of_eq_add (show m + i = (k + i) + (m - k) by omega),
       show m - k + (k + (j + i)) - j = m + i by omega, pow_add]
     linear_combination -(-1) ^ i * ((m + i).choose (m - k) : ℤ) * hs -
-      (-1) ^ i * ((m + i).choose (m - k) * (j + i).choose j : ℤ) * h1
+      (-1) ^ i * ((m + i).choose (m - k) * (j + i).choose j : ℤ) *
+        TauCeti.neg_one_pow_mul_neg_one_pow (α := ℤ) j
   · rw [Nat.choose_eq_zero_of_lt (by omega : m < k + n)]
     simp [Nat.choose_eq_zero_of_lt (Nat.add_lt_add_right hmk _)]
 
@@ -284,10 +292,10 @@ theorem sum_range_neg_one_pow_mul_choose_mul_add_choose_add {R : Type*} [Ring R]
 `∑_{j ≤ x} (-1)ʲ C(p, j) C(n, x - j) C(m, x + k - j)
   = (-1)ˣ ∑_{j ≤ x} (-1)ʲ C(n, j) C(p + n - j, x - j) C(m + j, k + j)`, in any ring.
 
-With `p = j₁ + j₂ - j`, `n = j - j₂ + j₁` and `m = j + j₂ - j₁`, the left side is Racah's sum for
-the Clebsch–Gordan coefficient `(j₁ m₁ j₂ m₂ | j m)` with `x = j₁ - m₁` and `k = j₂ - j₁ + m`,
-and the right side is the Hahn polynomial `Q_n(x; k, m - n - k, p + n)` written with binomial
-coefficients [Vilenkin–Klimyk, §8.5.1], both up to factorial factors. -/
+With `p = j₁ + j₂ - j`, `n = j - j₂ + j₁` and `m = j + j₂ - j₁`, the left side is Racah's sum
+[Edmonds, (3.6.11)] for the Clebsch–Gordan coefficient `(j₁ m₁ j₂ m₂ | j m)` with `x = j₁ - m₁`
+and `k = j₂ - j₁ + m`, and the right side is the Hahn polynomial `Q_n(x; k, m - n - k, p + n)`
+written with binomial coefficients [VK, §8.5.1], both up to factorial factors. -/
 theorem sum_range_neg_one_pow_mul_choose_mul_choose_mul_choose {R : Type*} [Ring R]
     (p n m k x : ℕ) :
     ∑ j ∈ Finset.range (x + 1),
@@ -334,8 +342,8 @@ theorem sum_range_neg_one_pow_mul_choose_mul_choose_mul_choose {R : Type*} [Ring
   rw [Finset.sum_congr rfl hinner, ← Finset.mul_sum,
     sum_range_neg_one_pow_mul_choose_mul_add_choose_add, show k + (x - i) = x + k - i by omega]
   obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hi
-  have h1 : ((-1 : ℤ) ^ l) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
   rw [show i + l - i = l by omega, pow_add]
-  linear_combination -(-1) ^ i * (p.choose i * n.choose l * m.choose (i + l + k - i) : ℤ) * h1
+  linear_combination -(-1) ^ i * (p.choose i * n.choose l * m.choose (i + l + k - i) : ℤ) *
+    TauCeti.neg_one_pow_mul_neg_one_pow (α := ℤ) l
 
 end Nat
