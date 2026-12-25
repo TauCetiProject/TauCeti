@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Transform
+public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Polynomial
 public import TauCeti.NumberTheory.Padics.MahlerBasis.ClassC
 
 /-!
@@ -28,6 +29,10 @@ against the factorial `‖⌊n / pʰ⌋!‖`, up to the factor `p ^ (r h)`
 locally analytic function comes from some stage, the locally analytic functions are of class `C^r`
 for every `r`.
 
+The estimate also shows that locally polynomial functions of degree at most `⌊r⌋` are dense in
+`C^r(ℤ_p, E)`: the Taylor remainder of order `⌊r⌋ + 1` of a function analytic at level `h` is
+`O(p ^ (-l (⌊r⌋ + 1)))` on the discs of level `l`, and `r < ⌊r⌋ + 1`.
+
 ## Main definitions
 
 * `TauCeti.AnalyticStage.toClassC S r`: evaluation `LA_h(E) →L[S] C^r(ℤ_p, E)`.
@@ -40,6 +45,10 @@ for every `r`.
   `‖c‖_{C^r} ≤ B p ^ (r h) ‖c‖_{LA_h}` for every level `h` and every `c ∈ LA_h(E)`.
 * `TauCeti.LocallyAnalytic.toClassC_mahlerTerm`: the locally analytic Mahler term
   `x ↦ (x choose n) • e` is sent to the Mahler term of class `C^r`.
+* `TauCeti.LocallyAnalytic.denseRange_toClassC`: the locally analytic functions are dense in
+  `C^r(ℤ_p, E)`.
+* `TauCeti.LocallyAnalytic.dense_map_toClassC_locallyPolynomial`: already the locally polynomial
+  functions of degree at most `N` are dense in `C^r(ℤ_p, E)`, for `⌊r⌋ ≤ N`.
 
 ## References
 
@@ -173,6 +182,40 @@ theorem toClassC_mahlerTerm (e : E) (n : ℕ) :
     toClassC S r (mahlerTerm p S e n) = ClassC.mahlerTerm r e n :=
   ClassC.toContinuousMap_injective <| by
     rw [toContinuousMap_toClassC, ClassC.toContinuousMap_mahlerTerm, eval_mahlerTerm]
+
+variable (p E) in
+/-- The locally analytic functions are dense in `C^r(ℤ_p, E)`: the partial sums of the Mahler
+series of a function of class `C^r` are locally analytic. -/
+theorem denseRange_toClassC : DenseRange (toClassC (p := p) (E := E) S r) := fun f ↦
+  mem_closure_of_tendsto f.hasSum_mahlerTerm <| Eventually.of_forall fun t ↦
+    ⟨∑ n ∈ t, mahlerTerm p S (mahlerEquiv E f.toContinuousMap n) n, by simp⟩
+
+variable (p E) {r} in
+/-- **Locally polynomial functions are dense in `C^r`.** The locally polynomial functions of degree
+at most `N` are dense in `C^r(ℤ_p, E)` as soon as `⌊r⌋ ≤ N`, that is, `r < N + 1`. -/
+theorem dense_map_toClassC_locallyPolynomial {N : ℕ∞} (hN : (⌊r⌋₊ : ℕ∞) ≤ N) :
+    Dense ((locallyPolynomial p E S N).map (toClassC S r) : Set (ClassC p E r)) := by
+  -- It is enough to approximate the locally analytic functions. By the comparison of the stage
+  -- `LA_l` with `C^r`, the Taylor polynomials of degree `⌊r⌋` on the discs of level `l` converge.
+  refine dense_closure.mp ((denseRange_toClassC p E S r).mono ?_)
+  rintro _ ⟨f, rfl⟩
+  obtain ⟨h, c, rfl⟩ := exists_ofStage S f
+  obtain ⟨B, hB⟩ := AnalyticStage.exists_norm_toClassC_le p E S r
+  have hr : (r : ℝ) < ⌊r⌋₊ + 1 := by exact_mod_cast Nat.lt_floor_add_one r
+  let T (m : ℕ) : AnalyticStage p (m + h) E :=
+    AnalyticStage.transitionLE S (Nat.le_add_left h m) c
+  refine mem_closure_of_tendsto (b := atTop)
+    (f := fun m ↦ toClassC S r (ofStage S (m + h)
+      (AnalyticStage.polynomialTruncation S ⌊r⌋₊ (T m)))) ?_ (Eventually.of_forall fun m ↦
+        ⟨_, ofStage_mem_locallyPolynomial hN (AnalyticStage.polynomialTruncation_mem S _), rfl⟩)
+  have hlim :=
+    (AnalyticStage.tendsto_rpow_mul_norm_transitionLE_sub_polynomialTruncation S hr c).const_mul B
+  rw [mul_zero] at hlim
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun m ↦ ?_) hlim
+  rw [← ofStage_transitionLE S (Nat.le_add_left h m) c, toClassC_ofStage, toClassC_ofStage,
+    norm_sub_rev, ← map_sub, ← mul_assoc]
+  exact hB (m + h) _
 
 end LocallyAnalytic
 
