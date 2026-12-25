@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
+public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.RingTheory.Ideal.Operations
-public import TauCeti.RingTheory.Ideal.MapMulMem
 import Mathlib.Algebra.Algebra.Basic
-import Mathlib.Algebra.Regular.SMul
+import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # Clearing denominators off the top coefficient of a norm deformation
@@ -24,16 +25,14 @@ top coefficient of `𝒟` by `A ^ (i + 1)` moves `act (A ^ (i + 1) * 𝒟_univ) 
 
 The data model the auxiliary-prime operators of a Taylor–Wiles patching argument: `Nm` is a norm,
 `𝒩` is the family of norm-deformation coefficients, `σ` is the reduction defining a congruence, and
-`Y` records the factorisation of `σ (act (c • (A * δ₀)) ^ i * 𝒩 K)` through `Nm`. The ingredient
-`TauCeti.map_smul_mul_pow_sub_mul_mem` turns the first-order congruence `C (δ₀ - algebraMap R T n₀)
-* 𝒟 ∈ I` into the power congruence that the argument consumes.
+`Y` records the factorisation of `σ (act (c • (A * δ₀)) ^ i * 𝒩 K)` through `Nm`.
 
-* `TauCeti.act_pow_mul_top_coeff_smul_mem`: if `C (δ₀ - algebraMap R T n₀) * 𝒟` lies in an ideal
-  `I` every element `f` of which satisfies `σ (∑ K, 𝒩 Kᶜ * act f_K) = 0`; if `σ` identifies the
-  factorisation `σ (act (c • (A * δ₀)) ^ i * 𝒩 K) = σ (Y K * Nm)`; if `(n₀ * c) ^ (i + 1)` acts
-  regularly on `V`; if the lower squarefree coefficients of `𝒟` annihilate `y`; and if `u` is tied
-  to `y` by `Nm • u = l` and `act (A * δ₀) • l = n₀ • act A • y` with `act δ₀ • y = n₀ • y`, then
-  `act (A ^ (i + 1) * 𝒟_univ) • y ∈ L` for every `E`-submodule `L ∋ u`.
+## Main result
+
+* `TauCeti.map_pow_mul_top_coeff_smul_mem`: the clearing criterion. Informally, a first-order
+  congruence `δ₀ ≡ n₀` against `𝒟`, read through `σ`, puts `act (A ^ (i + 1) * 𝒟_univ) • y` in every
+  `E`-submodule containing `u`. This is a summary and not the full list of hypotheses, which is
+  in the docstring of the theorem.
 
 ## Provenance
 
@@ -63,7 +62,7 @@ every `act s`, and if `Nm • u = l`, `act (A * δ₀) • l = n₀ • act A �
 only the top term `S = Finset.univ` survives and
 `(∑ S, Y Sᶜ * (Nm * act (c • (A * δ₀) * 𝒟_S))) • u = (n₀ * c) ^ (i + 1) • (act (A ^ (i + 1) *
 𝒟_univ) • y)`. -/
-private theorem sum_mul_mul_act_smul_eq (𝒟 : MvPolynomial J T) (act : T →ₐ[R] E) (Nm : E)
+private theorem sum_mul_mul_map_smul_eq (𝒟 : MvPolynomial J T) (act : T →ₐ[R] E) (Nm : E)
     (hNm : ∀ s : T, Nm * act s = act s * Nm) {A δ₀ : T} {n₀ c : R} {u l y : V} {i : ℕ}
     (hu : Nm • u = l) (h_proj : act (A * δ₀) • l = n₀ • (act A • y))
     (h_lift : act δ₀ • y = n₀ • y) {Y : Finset J → E}
@@ -74,41 +73,34 @@ private theorem sum_mul_mul_act_smul_eq (𝒟 : MvPolynomial J T) (act : T →�
         Y Sᶜ * (Nm * act (c • (A * δ₀) * 𝒟.coeff (∑ j ∈ S, Finsupp.single j 1)))) • u =
       (n₀ * c) ^ (i + 1) • (act (A ^ (i + 1) * 𝒟.coeff (∑ j : J, Finsupp.single j 1)) • y) := by
   let coef (S : Finset J) : T := 𝒟.coeff (∑ j ∈ S, Finsupp.single j 1)
+  have hl (S : Finset J) :
+      act (c • (A * δ₀) * coef S) • l = (n₀ * c) • (act (A * coef S) • y) := by
+    calc act (c • (A * δ₀) * coef S) • l
+        = c • (act (coef S) • (act (A * δ₀) • l)) := by
+          rw [smul_mul_assoc, mul_comm (A * δ₀) (coef S), map_smul, smul_assoc, map_mul, mul_smul]
+      _ = (n₀ * c) • (act (A * coef S) • y) := by
+          rw [h_proj, mul_comm A (coef S), map_mul, mul_smul, smul_algebra_smul_comm, smul_smul,
+            mul_comm c n₀, mul_smul, mul_smul]
   -- A single term, after moving `Nm` next to `u` and using the projection relation.
   have hterm (S : Finset J) :
       (Y Sᶜ * (Nm * act (c • (A * δ₀) * coef S))) • u =
         (n₀ * c) • (Y Sᶜ • (act (A * coef S) • y)) := by
-    have reorder : Y Sᶜ * (Nm * act (c • (A * δ₀) * coef S)) =
-        c • (Y Sᶜ * (act (coef S) * (act (A * δ₀) * Nm))) := by
-      rw [show c • (A * δ₀) * coef S = c • (coef S * (A * δ₀)) by
-            rw [smul_mul_assoc, mul_comm (A * δ₀)], map_smul, map_mul, mul_smul_comm,
-        mul_smul_comm]
-      congr 2
-      rw [← mul_assoc, hNm (coef S), mul_assoc, hNm (A * δ₀)]
-    calc (Y Sᶜ * (Nm * act (c • (A * δ₀) * coef S))) • u
-        = c • (Y Sᶜ • (act (coef S) • (act (A * δ₀) • (Nm • u)))) := by
-          rw [reorder, smul_assoc, mul_smul, mul_smul, mul_smul]
-      _ = c • (Y Sᶜ • (act (coef S) • (n₀ • (act A • y)))) := by rw [hu, h_proj]
-      _ = (n₀ * c) • (Y Sᶜ • (act (A * coef S) • y)) := by
-          rw [smul_algebra_smul_comm, ← mul_smul, ← map_mul, mul_comm (coef S) A,
-            smul_algebra_smul_comm, smul_smul, mul_comm c n₀]
-  -- Repeatedly applying the eigenvalue relation turns the `i`-th power into a scalar.
-  have hpow (k : ℕ) (z : T) :
-      (act (c • (A * δ₀)) ^ k) • (act z • y) = (n₀ * c) ^ k • (act (A ^ k * z) • y) := by
-    induction k generalizing z with
-    | zero => simp
-    | succ k ih =>
-      have h1 : act (c • (A * δ₀)) • (act z • y) = (n₀ * c) • (act (A * z) • y) := by
-        calc act (c • (A * δ₀)) • (act z • y)
-            = c • (act A • (act δ₀ • (act z • y))) := by
-              rw [map_smul, map_mul, smul_assoc, mul_smul]
-          _ = c • (act A • (act z • (n₀ • y))) := by
-              rw [← mul_smul (act δ₀), ← map_mul, mul_comm δ₀ z, map_mul, mul_smul, h_lift]
-          _ = (n₀ * c) • (act (A * z) • y) := by
-              rw [smul_algebra_smul_comm, smul_algebra_smul_comm, ← mul_smul (act A), ← map_mul,
-                smul_smul, mul_comm c n₀]
-      rw [pow_succ, mul_smul, h1, smul_algebra_smul_comm, ih, smul_smul, ← pow_succ', ← mul_assoc,
-        ← pow_succ]
+    rw [hNm, mul_smul, mul_smul, hu, hl, smul_algebra_smul_comm]
+  -- On `y`, the operators `act (c • (A * δ₀))` and `act ((n₀ * c) • A)` agree, hence so do their
+  -- powers.
+  have hy : act (c • (A * δ₀)) • y = act ((n₀ * c) • A) • y := by
+    rw [map_smul, map_mul, smul_assoc, mul_smul, h_lift, smul_algebra_smul_comm, smul_smul,
+      map_smul, smul_assoc, mul_comm c]
+  have hpow (z : T) :
+      act (c • (A * δ₀)) ^ i • (act z • y) = (n₀ * c) ^ i • (act (A ^ i * z) • y) := by
+    calc act (c • (A * δ₀)) ^ i • (act z • y)
+        = act z • (act (c • (A * δ₀)) ^ i • y) := by
+          rw [← mul_smul, ← mul_smul, ← map_pow, ← map_mul, ← map_mul, mul_comm]
+      _ = act z • (act ((n₀ * c) • A) ^ i • y) := by
+          rw [((Commute.all _ _).map act).pow_smul_eq_pow_smul hy]
+      _ = (n₀ * c) ^ i • (act (A ^ i * z) • y) := by
+          rw [← map_pow, smul_pow, map_smul, smul_assoc, smul_algebra_smul_comm, ← mul_smul,
+            ← map_mul, mul_comm z]
   rw [Finset.sum_smul, Finset.sum_eq_single Finset.univ]
   · rw [hterm, Finset.compl_univ, hY_empty, hpow, smul_smul, ← pow_succ', ← mul_assoc, ← pow_succ]
   · intro S _ hS
@@ -121,19 +113,20 @@ end Clearing
 section Clearing
 
 variable {R T E V J : Type*} [CommSemiring R] [CommRing T] [Algebra R T]
-  [Ring E] [Algebra R E] [AddCommGroup V] [Module R V] [Module E V] [IsScalarTower R E V]
+  [Ring E] [Algebra R E] [AddCommMonoid V] [Module R V] [Module E V] [IsScalarTower R E V]
   [Fintype J] [DecidableEq J]
 
 /-- Clearing denominators off the top coefficient. Suppose `C (δ₀ - algebraMap R T n₀) * 𝒟 ∈ I`
 for an ideal `I` of `MvPolynomial J T`; every `f ∈ I` satisfies the congruence
 `σ (∑ K, 𝒩 Kᶜ * act f_K) = 0`; elements with equal `σ`-image differ by an `(n₀ * c) ^ (i + 1)`
 multiple (`hker`); `(n₀ * c) ^ (i + 1)` is regular on `V` (`hreg`); each `act s` commutes with
-every `𝒩 K`; and `σ` factors the top power as `σ (act (c • (A * δ₀)) ^ i * 𝒩 K) = σ (Y K * Nm)`
+`Nm` and with every `𝒩 K`; and `σ` factors the top power as
+`σ (act (c • (A * δ₀)) ^ i * 𝒩 K) = σ (Y K * Nm)`
 with `Y ∅ = act (c • (A * δ₀)) ^ i`. Suppose further that the lower squarefree coefficients of `𝒟`
 annihilate `y`, and that `u` is tied to `y` by `Nm • u = l`, `act (A * δ₀) • l = n₀ • act A • y` and
 `act δ₀ • y = n₀ • y`. Then `act (A ^ (i + 1) * 𝒟_univ) • y` lies in every `E`-submodule `L`
 containing `u`. -/
-theorem act_pow_mul_top_coeff_smul_mem {S : Type*} [Ring S] {I : Ideal (MvPolynomial J T)}
+theorem map_pow_mul_top_coeff_smul_mem {S : Type*} [Semiring S] {I : Ideal (MvPolynomial J T)}
     (𝒟 : MvPolynomial J T) (act : T →ₐ[R] E) (Nm : E) (σ : E →+* S) (L : Submodule E V)
     (hNm : ∀ s : T, Nm * act s = act s * Nm) {A δ₀ : T} {n₀ c : R} {u l y : V} {i : ℕ}
     (huL : u ∈ L) (hu : Nm • u = l) (h_proj : act (A * δ₀) • l = n₀ • (act A • y))
@@ -156,11 +149,21 @@ theorem act_pow_mul_top_coeff_smul_mem {S : Type*} [Ring S] {I : Ideal (MvPolyno
   have hmul_G (s : T) : act s * G =
       ∑ K : Finset J, 𝒩 Kᶜ * act ((C s * 𝒟).coeff (∑ j ∈ K, Finsupp.single j 1)) := by
     simp only [G, coef, Finset.mul_sum, coeff_C_mul, map_mul, ← mul_assoc, (hcomm s _).eq]
+  -- The first-order congruence implies the congruence of `(i + 1)`-st powers.
+  have hpow_mem : C (δ ^ (i + 1) - (n₁ • A) ^ (i + 1)) * 𝒟 ∈ I := by
+    have hbase : δ - n₁ • A = c • A * (δ₀ - algebraMap R T n₀) := by
+      simp only [δ, n₁, Algebra.smul_def, map_mul]
+      ring
+    obtain ⟨v, hv⟩ := (Dvd.intro_left _ hbase.symm).trans (sub_dvd_pow_sub_pow δ (n₁ • A) (i + 1))
+    rw [hv, mul_comm _ v, map_mul, mul_assoc]
+    exact I.mul_mem_left _ h𝒟
+  have hkill : σ (act (δ ^ (i + 1) - (n₁ • A) ^ (i + 1)) * G) = 0 := by
+    rw [hmul_G]; exact htied _ hpow_mem
   have h_ideal : σ (n₁ ^ (i + 1) • (act (A ^ (i + 1)) * G)) = σ (act δ ^ (i + 1) * G) := by
-    have hkill : σ (act (δ ^ (i + 1) - n₁ ^ (i + 1) • A ^ (i + 1)) * G) = 0 := by
-      rw [hmul_G, htied _ (map_smul_mul_pow_sub_mul_mem C 𝒟 (A := A) h𝒟 c (i + 1))]
-    rw [map_sub, sub_mul, map_sub, sub_eq_zero, map_smul, smul_mul_assoc, map_pow] at hkill
-    exact hkill.symm
+    have hsplit : act δ ^ (i + 1) * G = act (δ ^ (i + 1) - (n₁ • A) ^ (i + 1)) * G +
+        n₁ ^ (i + 1) • (act (A ^ (i + 1)) * G) := by
+      rw [← smul_mul_assoc, ← map_smul, ← smul_pow, ← add_mul, ← map_add, sub_add_cancel, map_pow]
+    rw [hsplit, map_add, hkill, zero_add]
   have h_factor : σ (act δ ^ (i + 1) * G) = σ G' := by
     rw [Finset.mul_sum, map_sum, map_sum]
     refine Finset.sum_congr rfl fun K _ ↦ ?_
@@ -170,12 +173,11 @@ theorem act_pow_mul_top_coeff_smul_mem {S : Type*} [Ring S] {I : Ideal (MvPolyno
     rw [h1, map_mul, hfactor Kᶜ, ← map_mul, mul_assoc]
   obtain ⟨W, hW⟩ := hker _ _ (h_ideal.trans h_factor)
   have htop : G' • u = n₁ ^ (i + 1) • (act (A ^ (i + 1) * coef Finset.univ) • y) :=
-    sum_mul_mul_act_smul_eq 𝒟 act Nm hNm hu h_proj h_lift hY_empty h_low
-  have heq : act (A ^ (i + 1) * coef Finset.univ) • y = (act (A ^ (i + 1)) * G - W) • u := by
-    apply hreg
-    dsimp only
-    rw [← htop, sub_smul, smul_sub, ← smul_assoc, ← smul_assoc, ← sub_smul, ← hW,
-      sub_sub_cancel]
+    sum_mul_mul_map_smul_eq 𝒟 act Nm hNm hu h_proj h_lift hY_empty h_low
+  have hG' : G' = n₁ ^ (i + 1) • (act (A ^ (i + 1)) * G - W) := by
+    rw [smul_sub, ← hW, sub_sub_cancel]
+  have heq : act (A ^ (i + 1) * coef Finset.univ) • y = (act (A ^ (i + 1)) * G - W) • u :=
+    hreg (by dsimp only; rw [← htop, hG', smul_assoc])
   rw [heq]
   exact L.smul_mem _ huL
 
