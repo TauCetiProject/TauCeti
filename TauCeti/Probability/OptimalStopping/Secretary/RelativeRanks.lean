@@ -51,6 +51,9 @@ finite-horizon optimal stopping problem for an adapted reward, to which the Snel
 
 * `TauCeti.IsRelativeRanks.hasLaw_rank`: for `i < n`, if `R i` is almost everywhere measurable,
   the law of `R i` is the uniform measure on `{0, …, i}`.
+* `TauCeti.IsRelativeRanks.ae_rank_le`, `TauCeti.IsRelativeRanks.integral_comp_rank`: under the same
+  hypotheses, `R i` is almost surely at most `i`, and the expectation of a function of `R i` is its
+  average over `{0, …, i}`.
 * `TauCeti.IsRelativeRanks.indep_comap_rankFiltration`: the rank `R j` with `j < n` is independent
   of the rank filtration at every earlier time.
 * `TauCeti.IsRelativeRanks.measureReal_rank_ne_zero`: candidate `i < n` fails to be relatively
@@ -163,19 +166,19 @@ theorem hasLaw_rank (h : IsRelativeRanks μ n R) (hR : AEMeasurable (R i) μ) (h
   have := h.isProbabilityMeasure
   have := (Measure.isProbabilityMeasure_map_iff (μ := μ) hR).2 ‹_›
   refine ⟨hR, ?_⟩
-  have hle {k : ℕ} (hk : k ∈ Finset.range (i + 1)) :
+  have hmass {k : ℕ} (hk : k ∈ Finset.range (i + 1)) :
       μ.map (R i) {k} = ((i : ENNReal) + 1)⁻¹ := by
     rw [Measure.map_apply_of_aemeasurable hR (measurableSet_singleton k)]
     exact h.measure_rank_eq i hi k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))
   -- The values `0, …, i` already carry the whole mass.
   have hone : μ.map (R i) (Finset.range (i + 1) : Set ℕ) = 1 := by
-    rw [← sum_measure_singleton, Finset.sum_congr rfl fun k hk ↦ hle hk, Finset.sum_const,
+    rw [← sum_measure_singleton, Finset.sum_congr rfl fun k hk ↦ hmass hk, Finset.sum_const,
       Finset.card_range, nsmul_eq_mul, Nat.cast_add_one]
     exact ENNReal.mul_inv_cancel (by simp) (by finiteness)
   refine Measure.ext_of_singleton fun k ↦ ?_
   rw [Finset.uniformOn_coe_finset_apply_singleton]
   split_ifs with hk
-  · simpa using hle hk
+  · simpa using hmass hk
   · exact measure_mono_null (by simpa using hk) ((prob_compl_eq_zero_iff (by measurability)).2 hone)
 
 /-- For `i < n`, if the rank `R i` is almost everywhere measurable, it is almost surely at most
@@ -257,7 +260,8 @@ private theorem IsRelativeRanks.indep_rankFiltration (hR : ∀ j, Measurable (R 
   rw [rankFiltration_apply]
   exact iSup₂_le fun j hj ↦ le_iSup₂_of_le (⟨j, hj.trans_lt hi⟩ : Fin n) hj le_rfl
 
-/-- The rank of candidate `j < n` is independent of the ranks up to any `i < j`. -/
+/-- For measurable relative ranks, the rank of candidate `j < n` is independent of the rank
+filtration at every time `i < j`. -/
 theorem IsRelativeRanks.indep_comap_rankFiltration (h : IsRelativeRanks μ n R)
     (hR : ∀ j, Measurable (R j)) {j : ℕ} (hij : i < j) (hj : j < n) :
     Indep (MeasurableSpace.comap (R j) inferInstance) (rankFiltration R hR i) μ :=

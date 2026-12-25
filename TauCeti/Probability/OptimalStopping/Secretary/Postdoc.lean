@@ -35,13 +35,15 @@ continuation value, so passing over it loses nothing.
 ## Main definitions
 
 * `TauCeti.postdocReward n R`: the indicator that candidate `i < n` is the second best of all.
-* `TauCeti.postdocReward_of_le`, `TauCeti.postdocReward_of_lt`: the reward is `0` at or after the
-  last candidate, and before it the reward is the indicator that candidate `i` is the second best
-  of all.
+* `TauCeti.postdocReward_of_le`, `TauCeti.postdocReward_of_lt`: the reward is `0` for `i ≥ n`, and
+  for `i < n` it is the indicator that candidate `i` is the second best of all.
 * `TauCeti.postdocReward_apply_eq_one_iff`, `TauCeti.postdocReward_apply_eq_zero_iff`: stopping at
   `i` wins exactly when `i < n` and candidate `i` is the second best of all, and loses otherwise.
 * `TauCeti.postdocRule n R`: the first candidate `i ≥ ⌊n/2⌋` with `R i = 1`, and the last candidate
   if there is none.
+* `TauCeti.le_postdocRule`, `TauCeti.postdocRule_le`, `TauCeti.postdocRule_eq_iff`: the rule stops
+  at a time in `[⌊n/2⌋, n - 1]`, and it stops at a given `k` in this range exactly when no candidate
+  in `[⌊n/2⌋, k)` is second best so far and candidate `k` is, unless `k = n - 1`.
 
 ## Main results
 
@@ -86,7 +88,7 @@ theorem postdocReward_def (n : ℕ) (R : ℕ → Ω → ℕ) (i : ℕ) :
     postdocReward n R i = {ω | i < n ∧ rankAfter R i (n - 1 - i) ω = 1}.indicator 1 :=
   (rfl)
 
-/-- There is no reward for stopping at or after the last candidate. -/
+/-- There is no reward for stopping after the last candidate, that is, at a time `i ≥ n`. -/
 @[simp]
 theorem postdocReward_of_le (h : n ≤ i) : postdocReward n R i = 0 := by
   ext ω
@@ -104,8 +106,14 @@ theorem postdocReward_apply_eq_zero_iff {ω : Ω} :
     postdocReward n R i ω = 0 ↔ (i < n → rankAfter R i (n - 1 - i) ω ≠ 1) := by
   simp [postdocReward_def, Set.indicator_apply]
 
-/-- Before the last candidate, the reward is the indicator that candidate `i` is the second best of
-all. -/
+/-- The reward takes only the values `0` and `1`. -/
+theorem postdocReward_apply_eq_zero_or_eq_one (ω : Ω) :
+    postdocReward n R i ω = 0 ∨ postdocReward n R i ω = 1 := by
+  rw [postdocReward_def]
+  exact Set.indicator_eq_zero_or_self _ _ ω
+
+/-- For a candidate `i < n`, the last one included, the reward is the indicator that candidate `i`
+is the second best of all. -/
 theorem postdocReward_of_lt (h : i < n) :
     postdocReward n R i = {ω | rankAfter R i (n - 1 - i) ω = 1}.indicator 1 := by
   simp [postdocReward_def, h]
@@ -120,29 +128,60 @@ theorem postdocRule_le (n : ℕ) (R : ℕ → Ω → ℕ) (ω : Ω) : postdocRul
   rw [postdocRule_apply, Nat.cast_le]
   exact Function.hittingBtwn_le _ _ _ _
 
-/-- The rule of the postdoc problem is a stopping time of the rank filtration. -/
+/-- The rule of the postdoc problem passes over the first `⌊n/2⌋` candidates. -/
+theorem le_postdocRule (n : ℕ) (R : ℕ → Ω → ℕ) (ω : Ω) :
+    ((n / 2 : ℕ) : WithTop ℕ) ≤ postdocRule n R ω := by
+  rw [postdocRule_apply, Nat.cast_le]
+  exact Function.start_le_hittingBtwn (by omega)
+
+/-- The rule of the postdoc problem stops at `k` exactly when `⌊n/2⌋ ≤ k ≤ n - 1`, candidate `k` is
+second best so far unless `k` is the last candidate `n - 1`, and no candidate `j` with
+`⌊n/2⌋ ≤ j < k` is second best so far. -/
+theorem postdocRule_eq_iff {k : ℕ} {ω : Ω} :
+    postdocRule n R ω = (k : WithTop ℕ) ↔ k ∈ Set.Icc (n / 2) (n - 1) ∧
+      (k < n - 1 → R k ω = 1) ∧ ∀ j ∈ Set.Ico (n / 2) k, R j ω ≠ 1 := by
+  simp only [postdocRule_apply, Nat.cast_inj,
+    Function.hittingBtwn_eq_iff (show n / 2 ≤ n - 1 by omega), Set.mem_singleton_iff, ne_eq]
+
+/-- A candidate `i ≥ ⌊n/2⌋` whom the rule of the postdoc problem passes over is not second best so
+far. -/
+theorem rank_ne_one_of_lt_postdocRule {ω : Ω} (hi : n / 2 ≤ i)
+    (h : (i : WithTop ℕ) < postdocRule n R ω) : R i ω ≠ 1 := by
+  rw [postdocRule_apply, Nat.cast_lt] at h
+  exact Function.notMem_of_lt_hittingBtwn hi h
+
+/-- For measurable relative ranks, the rule of the postdoc problem is a stopping time of the rank
+filtration. -/
 theorem isStoppingTime_postdocRule (hR : ∀ i, Measurable (R i)) :
     IsStoppingTime (rankFiltration R hR) (postdocRule n R) :=
   Adapted.isStoppingTime_hittingBtwn (fun _ ↦ measurable_rankFiltration hR le_rfl)
     (measurableSet_singleton 1)
 
-/-- The reward of the postdoc problem is integrable for a finite measure. -/
+/-- For measurable relative ranks, the reward of the postdoc problem is measurable. -/
+theorem measurable_postdocReward (hR : ∀ i, Measurable (R i)) (i : ℕ) :
+    Measurable (postdocReward n R i) := by
+  rw [postdocReward_def, Set.ofPred_and]
+  exact measurable_one.indicator ((MeasurableSet.const _).inter
+    ((rankFiltration R hR).le _ _ (measurable_rankAfter hR i _ (measurableSet_singleton 1))))
+
+/-- For measurable relative ranks, the reward of the postdoc problem is integrable for a finite
+measure. -/
 theorem integrable_postdocReward [IsFiniteMeasure μ] (hR : ∀ i, Measurable (R i)) (i : ℕ) :
     Integrable (postdocReward n R i) μ := by
-  rw [postdocReward_def, Set.ofPred_and]
-  exact (integrable_const (1 : ℝ)).indicator ((MeasurableSet.const _).inter
-    ((rankFiltration R hR).le _ _ (measurable_rankAfter hR i _ (measurableSet_singleton 1))))
+  refine .of_bound (measurable_postdocReward hR i).aestronglyMeasurable 1
+    (ae_of_all _ fun ω ↦ ?_)
+  rcases postdocReward_apply_eq_zero_or_eq_one (n := n) (R := R) (i := i) ω with h | h <;> simp [h]
 
 /-! ### The adapted reward and the continuation values -/
 
-/-- The conditional probability that candidate `i` is the second best of all, given that its
-relative rank is `r`. -/
+/-- For `r ≤ i < n`, the conditional probability that candidate `i` is the second best of all, given
+that its relative rank is `r`. -/
 private noncomputable def postdocProb (n i r : ℕ) : ℝ :=
   (if r = 0 then (i + 1 : ℝ) * (n - 1 - i) else if r = 1 then (i + 1 : ℝ) * i else 0) /
     (n * (n - 1))
 
-/-- The success probability `r (n - r) / (n (n - 1))` of passing over `r` candidates and then taking
-the first one who is second best so far. -/
+/-- The number `V r = r (n - r) / (n (n - 1))`. For `1 ≤ r ≤ n` it is the success probability of
+passing over `r` candidates and then taking the first one who is second best so far. -/
 private noncomputable def postdocValue (n r : ℕ) : ℝ := r * (n - r) / (n * (n - 1))
 
 /-- If candidate `i` is best so far, stopping there is worth `V (i + 1)`. -/
@@ -168,7 +207,7 @@ private theorem postdocProb_nonneg (hn : 2 ≤ n) (hi : i < n) (r : ℕ) : 0 ≤
     exact div_nonneg (by positivity) (mul_nonneg n.cast_nonneg (by linarith))
   | r + 2 => rw [postdocProb_of_two_le (by omega)]
 
-/-- The success probability increases with the number of candidates passed over, up to `⌊n/2⌋`. -/
+/-- Among the numbers `V r` with `r ≤ ⌊n/2⌋`, the greatest is `V ⌊n/2⌋`. -/
 private theorem postdocValue_le_half {r : ℕ} (hn : 2 ≤ n) (hr : r ≤ n / 2) :
     postdocValue n r ≤ postdocValue n (n / 2) := by
   have h1 : (r : ℝ) ≤ (n / 2 : ℕ) := mod_cast hr
@@ -341,18 +380,16 @@ theorem integral_stoppedValue_postdocRule (hR : ∀ j, Measurable (R j))
     (fun k _ ↦ (hZ k).measurable.mono ((rankFiltration R hR).le k) le_rfl) hint hind hw
     (ae_of_all _ fun ω ↦ hwN _) (isStoppingTime_postdocRule hR) (postdocRule_le n R)
     (fun k hk ↦ ae_of_all _ fun ω hτ ↦ ?_) fun k hk ↦ ae_of_all _ fun ω hτ ↦ ?_
-  · rw [postdocRule_apply, Nat.cast_inj, Function.hittingBtwn_eq_iff (by omega)] at hτ
-    obtain ⟨⟨hk2, -⟩, hR1, -⟩ := hτ
+  · obtain ⟨⟨hk2, -⟩, hR1, -⟩ := postdocRule_eq_iff.1 hτ
     rcases hk.lt_or_eq with hk | rfl
     · -- The rule stops before the last candidate only at a candidate who is second best so far.
       rw [max_eq_left (by omega), show R k ω = 1 from hR1 hk]
       exact postdocValue_le_postdocProb_one hn hk2
     · exact hwN _
-  · rw [postdocRule_apply, Nat.cast_lt] at hτ
-    rcases lt_or_ge k (n / 2) with hk2 | hk2
+  · rcases lt_or_ge k (n / 2) with hk2 | hk2
     · rw [max_eq_right (by omega)]
       exact postdocProb_le_half hn hk2 _
-    · have hR1 : R k ω ≠ 1 := Function.notMem_of_lt_hittingBtwn hk2 hτ
+    · have hR1 : R k ω ≠ 1 := rank_ne_one_of_lt_postdocRule hk2 hτ
       rw [max_eq_left (by omega)]
       rcases Nat.eq_zero_or_pos (R k ω) with h0 | h0
       · rw [h0, postdocProb_zero]
@@ -410,9 +447,10 @@ private theorem stoppedValue_postdocReward_countAbove_ae_eq
   simp only [stoppedValue, postdocReward_def, Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
   exact if_congr (and_congr_right fun hi ↦ by rw [hω _ hi]) rfl rfl
 
-/-- **The value of the postdoc problem.** Let `X 0, …, X (n - 1)`, with `n ≥ 2`, be independent,
-identically distributed qualities whose law has no atoms, observed through their relative ranks. The
-greatest probability of selecting the second best candidate is
+/-- **The value of the postdoc problem.** Let `X 0, …, X (n - 1)`, with `n ≥ 2`, be measurable,
+independent, identically distributed qualities whose law has no atoms, observed through their
+relative ranks. The greatest probability of selecting the second best candidate, over stopping times
+of the filtration of the relative ranks that stop at one of the candidates, is
 `⌊n/2⌋ (n - ⌊n/2⌋) / (n (n - 1))`.
 
 See Vanderbei, *The postdoc variant of the secretary problem*, Theorems 1 and 2, and Bayón et al.,

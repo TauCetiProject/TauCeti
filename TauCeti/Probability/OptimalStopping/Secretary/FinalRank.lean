@@ -79,8 +79,8 @@ theorem rankAfter_add_one (R : ℕ → Ω → ℕ) (i l : ℕ) (ω : Ω) :
     rankAfter R i (l + 1) ω =
       rankAfter R i l ω + if R (i + l + 1) ω ≤ rankAfter R i l ω then 1 else 0 := (rfl)
 
-/-- The rank of candidate `i` after `l` more arrivals is determined by the relative ranks up to time
-`i + l`. -/
+/-- For measurable relative ranks, the rank of candidate `i` after `l` more arrivals is measurable
+for the rank filtration at time `i + l`: it is determined by the relative ranks up to that time. -/
 theorem measurable_rankAfter (hR : ∀ i, Measurable (R i)) (i l : ℕ) :
     Measurable[rankFiltration R hR (i + l)] (rankAfter R i l) := by
   induction l with
@@ -91,7 +91,8 @@ theorem measurable_rankAfter (hR : ∀ i, Measurable (R i)) (i l : ℕ) :
     exact (measurable_of_countable fun p : ℕ × ℕ ↦ p.1 + if p.2 ≤ p.1 then 1 else 0).comp
       (hl.prodMk hr)
 
-/-- After `l` more arrivals, at most `i + l` candidates are better than candidate `i`. -/
+/-- If the relative rank of candidate `i` is at most `i`, then its rank after `l` more arrivals is
+at most `i + l`. -/
 theorem rankAfter_le (h : R i ω ≤ i) (l : ℕ) : rankAfter R i l ω ≤ i + l := by
   induction l with
   | zero => exact h
@@ -113,7 +114,7 @@ theorem rankAfter_countAbove {X : ℕ → Ω → α}
     -- The new candidate is better than `i` exactly when its relative rank is at most that of `i`.
     have hlt : X i ω < X (i + l + 1) ω ↔ countAbove X (range (i + l + 1)) (i + l + 1) ω ≤
         countAbove X (range (i + l + 1)) i ω := by
-      rw [← not_lt, countAbove_lt_countAbove_iff (mem_range.2 (by omega)), not_lt,
+      rw [countAbove_le_countAbove_iff (mem_range.2 (by omega)),
         (hne (i + l + 1) (by omega) le_rfl).le_iff_lt]
     rw [rankAfter_add_one, ih fun j hj hjl ↦ hne j hj (by omega), ← add_assoc,
       range_add_one (n := i + l + 1), countAbove_insert X notMem_range_self]

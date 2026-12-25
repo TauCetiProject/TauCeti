@@ -249,9 +249,11 @@ theorem isGreatest_integral_stoppedValue (hZ : ∀ k ≤ N, StronglyMeasurable[�
       (condExp_stoppedValue_le_snellEnvelope hZ hint hτ (ae_of_all _ fun ω ↦ by simp)
         (ae_of_all _ hτN))
 
-/-- **A criterion for optimality.** A stopping time `τ` bounded by `N` has the greatest expected
-reward, the mean of the Snell envelope at time `0`, if the reward at `τ` equals the envelope at `τ`
-and, before `τ`, the envelope equals its conditional expectation one step later. -/
+/-- **A criterion for optimality.** Let the reward `Z k` be integrable for every `k ≤ N`. The
+expected reward at a stopping time `τ` bounded by `N` is the mean of the Snell envelope at time `0`
+if, almost surely, the reward at `τ` equals the envelope at `τ` and, before `τ`, the envelope equals
+its conditional expectation one step later. For an adapted reward this mean is the greatest expected
+reward (`TauCeti.isGreatest_integral_stoppedValue`), so `τ` is optimal. -/
 theorem integral_stoppedValue_eq_integral_snellEnvelope
     (hint : ∀ k ≤ N, Integrable (Z k) μ)
     {τ : Ω → WithTop ℕ} (hτ : IsStoppingTime 𝓕 τ) (hτN : ∀ ω, τ ω ≤ N)

@@ -58,8 +58,8 @@ private theorem condExp_ae_eq_of_ae_eq_max (hZ : ∀ k ≤ N, Measurable (Z k))
 
 /-- **The Snell envelope of independent rewards.** If `Z (k + 1)` is independent of `𝓕 k` for every
 `k < N`, and the numbers `w k` satisfy the backward recursion `w k = E[max (Z (k + 1)) (w (k + 1))]`
-with `w N ≤ Z N`, then the Snell envelope at `n ≤ N` is `max (Z n) (w n)`: the number `w n` is the
-value of continuing after time `n`. -/
+with `w N ≤ Z N` almost surely, then the Snell envelope at `n ≤ N` is `max (Z n) (w n)`. For `n < N`
+the number `w n` is the value of continuing after time `n`. -/
 theorem snellEnvelope_ae_eq_max_of_indep (hZ : ∀ k ≤ N, Measurable (Z k))
     (hind : ∀ k < N, Indep (MeasurableSpace.comap (Z (k + 1)) inferInstance) (𝓕 k) μ)
     (hw : ∀ k < N, ∫ ω, max (Z (k + 1) ω) (w (k + 1)) ∂μ = w k)

@@ -29,9 +29,10 @@ with countable time, and on linearly ordered time these events are pairwise disj
 cover the event that the height is reached by a given time
 (`MeasureTheory.biUnion_firstCrossingSet`). The hitting time
 `Function.hittingBtwn` of a set between two times depends only on the path at the times in
-between (`MeasureTheory.hittingBtwn_congr`). At a time `i ∈ [n, m]` at which the process lies in
-the target, the hitting time between `n` and `m` is `i` exactly when the process avoids the target
-at the times in `[n, i)` (`MeasureTheory.hittingBtwn_eq_iff_of_mem`). Stopping a process at its
+between (`MeasureTheory.hittingBtwn_congr`). In well-founded time it is `i ∈ [n, m]` exactly when
+the process avoids the target at the times in `[n, i)` and lies in it at `i` unless `i = m`
+(`Function.hittingBtwn_eq_iff`); at a time `i ∈ [n, m]` at which the process lies in the target only
+the first condition remains (`MeasureTheory.hittingBtwn_eq_iff_of_mem`). Stopping a process at its
 hitting time after time `n` of the set where its extended norm exceeds a level `a` (the infimum of
 the crossing times, which need not be attained in a general order) keeps the norm of the stopped
 value at each time `j` with `n ≤ j ≤ k` at most `a` or at most that of the stopped value at `k`
@@ -126,9 +127,9 @@ theorem Function.hittingAfter_singleton_eq_iff_of_le_succ {α : Type*} [LinearOr
     Nat.exists_mem_Icc_eq_of_le_succ hs.1 (fun i hi _ ↦ hstep i hi) h₀ hys
   exact h i ⟨hi.1, hi.2.trans_lt hs.2⟩ hfi
 
-/-- The hitting time of `A` between `t₀` and `t₁` is `t` exactly when `t ∈ [t₀, t₁]`, the path
-avoids the target from the start up to but excluding `t`, and it is in the target at `t` unless `t`
-is the final time `t₁`. -/
+/-- For `t₀ ≤ t₁`, the hitting time of `A` between `t₀` and `t₁` is `t` exactly when
+`t ∈ [t₀, t₁]`, the path avoids the target from the start up to but excluding `t`, and it is in the
+target at `t` unless `t` is the final time `t₁`. -/
 theorem Function.hittingBtwn_eq_iff {ι α : Type*} [ConditionallyCompleteLinearOrder ι]
     [WellFoundedLT ι] {f : ι → α} {A : Set α} {t₀ t₁ t : ι} (h : t₀ ≤ t₁) :
     hittingBtwn f A t₀ t₁ = t ↔
@@ -205,11 +206,9 @@ variable {ι Ω β : Type*} [ConditionallyCompleteLinearOrder ι] [WellFoundedLT
 and `m` is `i` exactly when the process avoids `s` at every time in `[n, i)`. -/
 theorem hittingBtwn_eq_iff_of_mem (hni : n ≤ i) (him : i ≤ m) (his : u i ω ∈ s) :
     Function.hittingBtwn (u · ω) s n m = i ↔ ∀ j, n ≤ j → j < i → u j ω ∉ s := by
-  refine ⟨fun h j hnj hji ↦ Function.notMem_of_lt_hittingBtwn (f := (u · ω)) hnj (h ▸ hji),
-    fun h ↦ ?_⟩
-  refine le_antisymm (Function.hittingBtwn_le_of_mem' hni him his) (not_lt.1 fun hlt ↦ ?_)
-  exact h _ (Function.start_le_hittingBtwn (hni.trans him)) hlt
-    (Function.hittingBtwn_mem (f := (u · ω)) ⟨i, ⟨hni, him⟩, his⟩)
+  rw [Function.hittingBtwn_eq_iff (hni.trans him)]
+  exact ⟨fun h j hnj hji ↦ h.2.2 j ⟨hnj, hji⟩,
+    fun h ↦ ⟨⟨hni, him⟩, fun _ ↦ his, fun j hj ↦ h j hj.1 hj.2⟩⟩
 
 end ExactHit
 
