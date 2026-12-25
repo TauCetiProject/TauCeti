@@ -348,17 +348,17 @@ theorem codIsogeny_map (e : DiagramIso φ φ') (f : F →+* K) :
 @[simp]
 theorem map_refl (φ : Isogeny W₁ W₂) (f : F →+* K) :
     (refl φ).map f = refl (φ.map f) :=
-  DiagramIso.ext (map_one (VariableChange.mapHom f))
+  DiagramIso.ext (VariableChange.map_one f)
 
 @[simp]
 theorem map_symm (e : DiagramIso φ φ') (f : F →+* K) :
     e.symm.map f = (e.map f).symm :=
-  DiagramIso.ext (map_inv (VariableChange.mapHom f) e.dom)
+  DiagramIso.ext (VariableChange.map_inv f e.dom)
 
 @[simp]
 theorem map_trans (e₁ : DiagramIso φ φ') (e₂ : DiagramIso φ' φ'') (f : F →+* K) :
     (e₁.trans e₂).map f = (e₁.map f).trans (e₂.map f) :=
-  DiagramIso.ext (map_mul (VariableChange.mapHom f) e₂.dom e₁.dom)
+  DiagramIso.ext (VariableChange.map_mul f e₂.dom e₁.dom)
 
 variable (K) in
 /-- Base change of an isomorphism of isogeny diagrams to a field extension `K` of `F`. -/

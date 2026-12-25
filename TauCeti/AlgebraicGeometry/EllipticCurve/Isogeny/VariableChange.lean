@@ -205,21 +205,19 @@ the isogeny of a change of variables `C` gives the isogeny of the mapped change 
 theorem variableChangeIsogeny_map {K : Type*} [Field K] (h : C • W₁ = W₂) (f : F →+* K) :
     (variableChangeIsogeny C h).map f =
       variableChangeIsogeny (C.map f) (by rw [WeierstrassCurve.map_variableChange, h]) := by
-  have hinv : (C.map f)⁻¹ = C⁻¹.map f :=
-    (map_inv (VariableChange.mapHom f) C).symm
   refine Isogeny.ext (Affine.CoordinateRing.algHom_ext ?_ ?_)
   · simp only [map_pullback, CoordinatePullback.map_of_X, variableChangeIsogeny_pullback,
       variableChangePullback_apply, Affine.FunctionField.map_algebraMap_coordinateRing,
       variableChangeEquiv_symm_of_X, map_add, map_mul, map_pow,
       Affine.CoordinateRing.map_of_X, ← IsScalarTower.algebraMap_apply,
-      Affine.FunctionField.map_algebraMap, hinv, VariableChange.map_u, VariableChange.map_r,
-      Units.coe_map, MonoidHom.coe_ofClass]
+      Affine.FunctionField.map_algebraMap, ← VariableChange.map_inv, VariableChange.map_u,
+      VariableChange.map_r, Units.coe_map, MonoidHom.coe_ofClass]
   · simp only [map_pullback, CoordinatePullback.map_root, variableChangeIsogeny_pullback,
       variableChangePullback_apply, Affine.FunctionField.map_algebraMap_coordinateRing,
       variableChangeEquiv_symm_root, map_add, map_mul, map_pow,
       Affine.CoordinateRing.map_of_X, Affine.CoordinateRing.map_root,
-      ← IsScalarTower.algebraMap_apply, Affine.FunctionField.map_algebraMap, hinv,
-      VariableChange.map_u, VariableChange.map_s, VariableChange.map_t,
+      ← IsScalarTower.algebraMap_apply, Affine.FunctionField.map_algebraMap,
+      ← VariableChange.map_inv, VariableChange.map_u, VariableChange.map_s, VariableChange.map_t,
       Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- **The isogeny of a change of variables has degree one**: it is an isomorphism, with inverse
