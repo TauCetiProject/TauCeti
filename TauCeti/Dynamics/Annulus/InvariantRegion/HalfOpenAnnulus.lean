@@ -30,8 +30,8 @@ so `U` contains the boundary circle `y = ⊥`
 degree `±1` on the circle factor, and lifts to a homeomorphism of the strip `ℝ × [0, 1)` onto the
 preimage of `U` in `ℝ × Y` (`TauCeti.exists_isOpenEmbedding_lift_halfOpenAnnulus`). In particular
 this preimage is simply connected, and, if `U` contains no whole vertical, the verticals separate it
-(`TauCeti.isVerticalRegion_of_homeomorph_halfOpenAnnulus`). This is how the topological hypothesis
-on `U` enters Birkhoff's theorem on invariant regions.
+(`TauCeti.hasSeparatingVerticals_of_homeomorph_halfOpenAnnulus`). This is how the topological
+hypothesis on `U` enters Birkhoff's theorem on invariant regions.
 -/
 
 public section
@@ -216,14 +216,15 @@ theorem exists_isOpenEmbedding_lift_halfOpenAnnulus (hj : (range j).OrdConnected
 /-- **Verticals separate a half-open annulus.** Let `U` be an open subset of `AddCircle ℓ × Y`
 homeomorphic to `AddCircle ℓ × [0, 1)`, and suppose that no whole vertical lies in `U`. Then the
 preimage of `U` in the strip `ℝ × Y` is a region with separating verticals. -/
-theorem isVerticalRegion_of_homeomorph_halfOpenAnnulus (hj : (range j).OrdConnected) (hℓ : ℓ ≠ 0)
-    (hU : IsOpen U) (e : U ≃ₜ AddCircle ℓ × Ico (0 : ℝ) 1) (hne : ∀ θ, ∃ y, (θ, y) ∉ U) :
-    IsVerticalRegion (Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U) := by
+theorem hasSeparatingVerticals_of_homeomorph_halfOpenAnnulus (hj : (range j).OrdConnected)
+    (hℓ : ℓ ≠ 0) (hU : IsOpen U) (e : U ≃ₜ AddCircle ℓ × Ico (0 : ℝ) 1)
+    (hne : ∀ θ, ∃ y, (θ, y) ∉ U) :
+    HasSeparatingVerticals (Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U) := by
   obtain ⟨g, hg, hrange, -⟩ := exists_isOpenEmbedding_lift_halfOpenAnnulus hj hℓ hU e
   have : ContractibleSpace (Ico (0 : ℝ) 1) := (convex_Ico 0 1).contractibleSpace ⟨0, by simp⟩
   have : LocallyPathConnectedSpace (Ico (0 : ℝ) 1) := (convex_Ico 0 1).locallyPathConnectedSpace
   rw [← hrange]
-  refine isVerticalRegion_of_hasContinuousLogOn hj hg.isOpen_range
+  refine hasSeparatingVerticals_of_hasContinuousLogOn hj hg.isOpen_range
     (isPreconnected_range hg.continuous) (fun x ↦ ?_) (fun x ↦ ?_) fun p hp ↦ ?_
   · rw [hrange]
     exact mk_bot_mem_of_homeomorph_halfOpenAnnulus hj hℓ hU e x

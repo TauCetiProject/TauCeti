@@ -18,7 +18,7 @@ import TauCeti.Topology.Order.OrderEmbedding
 
 Let `F` be a homeomorphism of the strip `ℝ × Y`, where `Y` is an interval of `ℝ` with a least
 element, that deviates the verticals to the right (`TauCeti.DeviatesRight`), and let `U` be a region
-with separating verticals (`TauCeti.IsVerticalRegion`) with `F⁻¹(U) = U`. This file proves the
+with separating verticals (`TauCeti.HasSeparatingVerticals`) with `F⁻¹(U) = U`. This file proves the
 central step of A. Fathi's proof of Birkhoff's theorem on invariant regions: `F` maps the right part
 of `U` into its own interior (`TauCeti.DeviatesRight.mapsTo_rightPart_interior`), and `F⁻¹` does the
 same for the left part (`TauCeti.DeviatesRight.mapsTo_symm_leftPart_interior`). These two results
@@ -51,8 +51,9 @@ variable [OrderTopology Y] {j : Y ↪o ℝ} {U : Set (ℝ × Y)} {p : ℝ × Y}
 /-- An arc `β` of `U` starting on the bottom line, going to the left, and leaving the column at `c`
 at height `y₀`, does not reach a point which is on the right of every column further left than
 `c`. -/
-private theorem arc_not_forall_mem_rightSide (hU : IsVerticalRegion U) (hj : (range j).OrdConnected)
-    {β : Y → ℝ × Y} (hβ : Continuous β) (hanti : StrictAnti fun y ↦ (β y).1) {w y₀ : Y} {c : ℝ}
+private theorem arc_not_forall_mem_rightSide (hU : HasSeparatingVerticals U)
+    (hj : (range j).OrdConnected) {β : Y → ℝ × Y} (hβ : Continuous β)
+    (hanti : StrictAnti fun y ↦ (β y).1) {w y₀ : Y} {c : ℝ}
     (hβU : ∀ y ≤ w, β y ∈ U) (hy₀ : y₀ < w) (hy₀c : β y₀ ∈ verticalColumn U c) :
     ¬ ∀ x < c, β w ∈ rightSide U x := by
   -- Just after `y₀` the arc is in columns at two abscissas `x₂ < x₁ < c`, and from the second one
@@ -76,7 +77,7 @@ private theorem arc_not_forall_mem_rightSide (hU : IsVerticalRegion U) (hj : (ra
 
 /-- An arc of `U` that starts on the bottom line and goes to the left does not reach the right
 part. -/
-private theorem arc_notMem_rightPart (hU : IsVerticalRegion U) (hj : (range j).OrdConnected)
+private theorem arc_notMem_rightPart (hU : HasSeparatingVerticals U) (hj : (range j).OrdConnected)
     {β : Y → ℝ × Y} (hβ : Continuous β) (hanti : StrictAnti fun y ↦ (β y).1)
     (hbot : (β ⊥).2 = ⊥) {w : Y} (hβU : ∀ y ≤ w, β y ∈ U) : β w ∉ rightPart U := by
   intro hp
@@ -108,7 +109,7 @@ private theorem arc_notMem_rightPart (hU : IsVerticalRegion U) (hj : (range j).O
 
 namespace DeviatesRight
 
-variable (hF : DeviatesRight F) (hU : IsVerticalRegion U) (hj : (range j).OrdConnected)
+variable (hF : DeviatesRight F) (hU : HasSeparatingVerticals U) (hj : (range j).OrdConnected)
   (hFU : ∀ p, F p ∈ U ↔ p ∈ U)
 
 omit [OrderTopology Y] [OrderBot Y] [LinearOrder Y] in

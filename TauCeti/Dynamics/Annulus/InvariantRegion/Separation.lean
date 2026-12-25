@@ -16,7 +16,7 @@ Let `U` be an open connected region of the strip `ℝ × Y` containing the botto
 interval of `ℝ` with a least element. If no whole vertical lies in `U`, and if for every point `p`
 outside `U` the function `z ↦ z - p` has a continuous logarithm on `U`, for instance because `U` is
 simply connected, then each column of the vertical part of `U` separates its two sides:
-`TauCeti.isVerticalRegion_of_hasContinuousLogOn`.
+`TauCeti.hasSeparatingVerticals_of_hasContinuousLogOn`.
 
 The proof compares the logarithm with the two principal branches of the argument of `z - p`, where
 `p` is the lowest point outside `U` on the vertical at `x`. The branch cut along the vertical below
@@ -117,9 +117,9 @@ theorem mk_bot_notMem_of_hasContinuousLogOn (hj : (range j).OrdConnected)
 containing the bottom line, such that no whole vertical lies in `U`. If for every `p ∉ U` the
 function `z ↦ z - p` has a continuous logarithm on `U`, then the columns of the vertical part of `U`
 separate their two sides. -/
-theorem isVerticalRegion_of_hasContinuousLogOn (hj : (range j).OrdConnected) (hUo : IsOpen U)
+theorem hasSeparatingVerticals_of_hasContinuousLogOn (hj : (range j).OrdConnected) (hUo : IsOpen U)
     (hU : IsPreconnected U) (hbot : ∀ x, (x, ⊥) ∈ U) (hne : ∀ x, ∃ y, (x, y) ∉ U)
-    (hlog : ∀ p ∉ U, HasContinuousLogOn (stripSub j p) U) : IsVerticalRegion U where
+    (hlog : ∀ p ∉ U, HasContinuousLogOn (stripSub j p) U) : HasSeparatingVerticals U where
   isOpen := hUo
   isPreconnected := hU
   mk_bot_mem := hbot

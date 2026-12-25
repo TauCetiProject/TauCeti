@@ -29,8 +29,8 @@ function `ψ : AddCircle ℓ → (a, b)`, and its frontier is that graph
 regions of twist maps, with A. Fathi's proof.
 
 The proof has three steps. The preimage of `U` in the strip is a region with separating verticals
-(`TauCeti.isVerticalRegion_of_homeomorph_halfOpenAnnulus`). Its right part is mapped into its own
-interior by `F`, and its left part by `F⁻¹`; if one of them were nonempty, the points of its
+(`TauCeti.hasSeparatingVerticals_of_homeomorph_halfOpenAnnulus`). Its right part is mapped into its
+own interior by `F`, and its left part by `F⁻¹`; if one of them were nonempty, the points of its
 interior outside its image would project to wandering points, so both are empty
 (`TauCeti.rightPart_eq_empty`, `TauCeti.leftPart_eq_empty`). Hence `U` is the region below the graph
 of a function, which is lower semicontinuous because `U` is open and upper semicontinuous because of
@@ -40,7 +40,7 @@ The hypothesis that `U` is a half-open annulus is used twice: for the first step
 `F` preserves the bottom line (`TauCeti.snd_apply_bot_of_homeomorph_halfOpenAnnulus`), so that `F`
 or `F⁻¹` deviates the verticals to the right (`TauCeti.DeviatesRight`). The last two steps are
 proved for every lift that deviates the verticals to the right and every region whose preimage has
-separating verticals (`TauCeti.IsVerticalRegion.exists_continuousMap_eq_setOfPred_lt`).
+separating verticals (`TauCeti.HasSeparatingVerticals.exists_continuousMap_eq_setOfPred_lt`).
 
 As in `TauCeti.Dynamics.Annulus.Sides`, the interval is a linear order `Y` with an order embedding
 `j : Y ↪o ℝ` with order-connected range; here it has a least element and no greatest element, so it
@@ -130,7 +130,7 @@ section
 
 variable (hF : DeviatesRight F) (hj : (range j).OrdConnected)
   (hd : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2))
-  (hU : IsVerticalRegion (Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U))
+  (hU : HasSeparatingVerticals (Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U))
   (hHU : ∀ z, F.annulusHomeomorphOfLift hd z ∈ U ↔ z ∈ U)
   (hnw : U ⊆ nonwanderingSet (F.annulusHomeomorphOfLift hd))
 
@@ -169,7 +169,7 @@ theorem leftPart_eq_empty : leftPart (Prod.map ((↑) : ℝ → AddCircle ℓ) i
 lift that deviates the verticals to the right, and let `U` be an invariant set of non-wandering
 points, containing no whole vertical, whose preimage in the strip has separating verticals. Then `U`
 is the region below the graph of a continuous function. -/
-theorem IsVerticalRegion.exists_continuousMap_eq_setOfPred_lt (hne : ∀ θ, ∃ y, (θ, y) ∉ U) :
+theorem HasSeparatingVerticals.exists_continuousMap_eq_setOfPred_lt (hne : ∀ θ, ∃ y, (θ, y) ∉ U) :
     ∃ ψ : C(AddCircle ℓ, Y), (∀ θ, ⊥ < ψ θ) ∧ U = {z | z.2 < ψ z.1} := by
   set π : ℝ × Y → AddCircle ℓ × Y := Prod.map (↑) id
   have hUV : π ⁻¹' U ⊆ verticalPart (π ⁻¹' U) := by
@@ -228,7 +228,7 @@ theorem exists_continuousMap_frontier_eq_graph (hj : (range j).OrdConnected) (h�
   have hbot (x : ℝ) : (F (x, ⊥)).2 = ⊥ := by
     have h := snd_apply_bot_of_homeomorph_halfOpenAnnulus hj hℓ hU e hHU x
     rwa [F.annulusHomeomorphOfLift_coe] at h
-  have hreg := isVerticalRegion_of_homeomorph_halfOpenAnnulus hj hℓ hU e hne
+  have hreg := hasSeparatingVerticals_of_homeomorph_halfOpenAnnulus hj hℓ hU e hne
   have hHU' (z : AddCircle ℓ × Y) : F.annulusHomeomorphOfLift hd z ∈ U ↔ z ∈ U := by
     conv_lhs => rw [← hHU]
     exact (F.annulusHomeomorphOfLift hd).injective.mem_set_image

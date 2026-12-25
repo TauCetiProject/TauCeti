@@ -15,10 +15,10 @@ Let `U` be an open connected region of the strip `ℝ × Y` containing the botto
 `Y` is an interval of `ℝ` with a least element. The *vertical part* of `U` (`TauCeti.verticalPart`)
 is the set of points reached from the bottom line by a vertical segment inside `U`. Suppose that
 each vertical column `{x} × [⊥, h)` of the vertical part separates its two sides in `U`
-(`TauCeti.IsVerticalRegion`), as happens when `U` is simply connected and no whole vertical lies in
-`U`. Then every point of `U` outside the vertical part hangs off exactly one column, from one of its
-two sides. This gives the decomposition of `U` in A. Fathi's proof of Birkhoff's theorem on
-invariant regions of twist maps (Appendice to Herman (1983)): `U` is the disjoint union of its
+(`TauCeti.HasSeparatingVerticals`), as happens when `U` is simply connected and no whole vertical
+lies in `U`. Then every point of `U` outside the vertical part hangs off exactly one column, from
+one of its two sides. This gives the decomposition of `U` in A. Fathi's proof of Birkhoff's theorem
+on invariant regions of twist maps (Appendice to Herman (1983)): `U` is the disjoint union of its
 vertical part, its *right part* `TauCeti.rightPart U` and its *left part* `TauCeti.leftPart U`. The
 right part consists of the components of `U` minus the closure of the vertical part which lie to the
 right of the vertical segment that cuts them off, together with these segments, and the left part is
@@ -39,21 +39,22 @@ The interval enters as a linear order `Y` with its order topology and an order e
 * `TauCeti.verticalPart U`: the points reached from the bottom line by vertical segments in `U`.
 * `TauCeti.leftSide U x`, `TauCeti.rightSide U x`: the points of `U` on the left and on the right
   of the column at `x`.
-* `TauCeti.IsVerticalRegion U`: `U` is open, preconnected, contains the bottom line, and each column
-  separates its two sides.
+* `TauCeti.HasSeparatingVerticals U`: `U` is open, preconnected, contains the bottom line, and each
+  column separates its two sides.
 * `TauCeti.rightPart U`, `TauCeti.leftPart U`: the points of `U` hanging off the vertical part to
   the right and to the left.
 
 ## Main results
 
-* `TauCeti.IsVerticalRegion.eq_union`, `TauCeti.IsVerticalRegion.disjoint_rightPart_leftPart`: `U`
-  is the disjoint union of its vertical, right and left parts.
-* `TauCeti.IsVerticalRegion.exists_nhds_of_mem_rightPart`: near a point `p` of the right part,
+* `TauCeti.HasSeparatingVerticals.eq_union`,
+  `TauCeti.HasSeparatingVerticals.disjoint_rightPart_leftPart`: `U` is the disjoint union of its
+  vertical, right and left parts.
+* `TauCeti.HasSeparatingVerticals.exists_nhds_of_mem_rightPart`: near a point `p` of the right part,
   either every point is in the right part, or `p` is on a vertical boundary segment: the points on
   its left are in the vertical part, and the others are in the right part.
 * `TauCeti.rightPart_preimage_stripReflection`,
-  `TauCeti.IsVerticalRegion.preimage_stripReflection`: the reflection `(x, y) ↦ (-x, y)` exchanges
-  the right and the left part, and preserves regions with separating verticals.
+  `TauCeti.HasSeparatingVerticals.preimage_stripReflection`: the reflection `(x, y) ↦ (-x, y)`
+  exchanges the right and the left part, and preserves regions with separating verticals.
 
 ## References
 
@@ -187,7 +188,7 @@ theorem disjoint_leftPart_verticalPart : Disjoint (leftPart U) (verticalPart U) 
 /-- A region `U` of the strip `ℝ × Y` with **separating verticals**: it is open and preconnected,
 contains the bottom line, and no preconnected subset of `U` connects the two sides of a column of
 its vertical part without crossing that column. -/
-structure IsVerticalRegion (U : Set (ℝ × Y)) : Prop where
+structure HasSeparatingVerticals (U : Set (ℝ × Y)) : Prop where
   /-- The region is open. -/
   isOpen : IsOpen U
   /-- The region is preconnected. -/
@@ -288,8 +289,8 @@ theorem subset_leftPart {K : Set (ℝ × Y)} (hK : IsPreconnected K) (hKU : K �
   exact (stripReflection Y).surjective.preimage_subset_preimage_iff.1 h
 
 /-- The reflection of a region with separating verticals has separating verticals. -/
-theorem IsVerticalRegion.preimage_stripReflection (hU : IsVerticalRegion U) :
-    IsVerticalRegion (stripReflection Y ⁻¹' U) where
+theorem HasSeparatingVerticals.preimage_stripReflection (hU : HasSeparatingVerticals U) :
+    HasSeparatingVerticals (stripReflection Y ⁻¹' U) where
   isOpen := hU.isOpen.preimage (stripReflection Y).continuous
   isPreconnected := (stripReflection Y).isPreconnected_preimage.2 hU.isPreconnected
   mk_bot_mem x := by simpa using hU.mk_bot_mem (-x)
@@ -448,9 +449,9 @@ private theorem isOpen_diff_verticalColumn (hj : (range j).OrdConnected) (hU : I
   · filter_upwards [hU.mem_nhds hpU, continuousAt_fst.eventually_ne hpx] with q hq hqx
     exact ⟨hq, fun h ↦ hqx h.2⟩
 
-namespace IsVerticalRegion
+namespace HasSeparatingVerticals
 
-variable (hU : IsVerticalRegion U) (hj : (range j).OrdConnected)
+variable (hU : HasSeparatingVerticals U) (hj : (range j).OrdConnected)
 include hU
 
 omit [OrderTopology Y] in
@@ -712,7 +713,7 @@ theorem exists_nhds_of_mem_rightPart (hp : p ∈ rightPart U) :
       ⟨⟨le_rfl, by linarith⟩, hpM⟩ hp ⟨⟨hpq, by linarith [hq.1.2, hr.1.1]⟩, hq.2⟩
 
 /-- **Local structure of the left part**, the mirror image of
-`TauCeti.IsVerticalRegion.exists_nhds_of_mem_rightPart`. -/
+`TauCeti.HasSeparatingVerticals.exists_nhds_of_mem_rightPart`. -/
 theorem exists_nhds_of_mem_leftPart (hp : p ∈ leftPart U) :
     ∃ B ∈ 𝓝 p, B ⊆ leftPart U ∨
       (∀ q ∈ B, p.1 < q.1 → q ∈ verticalPart U) ∧ ∀ q ∈ B, q.1 ≤ p.1 → q ∈ leftPart U := by
@@ -752,6 +753,6 @@ theorem isOpen_diff_leftPart : IsOpen (U \ leftPart U) := by
   ext p
   simp
 
-end IsVerticalRegion
+end HasSeparatingVerticals
 
 end TauCeti
