@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.Bridge.Interval
 public import TauCeti.Probability.LineEnsemble.BrownianGibbs.Basic
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.CondExp
 
 /-!
@@ -104,20 +105,6 @@ end BrownianLine
 variable {ι : Type*} [TopologicalSpace ι] [DiscreteTopology ι] [LinearOrder ι]
   [LocallyFiniteOrder ι] [PredOrder ι] [SuccOrder ι]
 
-/-- The law of a constant family over a one-element type. -/
-private lemma hasLaw_const_standardBrownianBridgePathOn {κ : Type*} [Unique κ]
-    [hκ : Fintype κ] (r : ℝ≥0) {s : ℝ≥0} (hs : s ≠ 0) :
-    HasLaw (fun ω (_ : κ) ↦ standardBrownianBridgePathOn r s ω)
-      (Measure.pi fun _ ↦ standardBrownianBridgeMeasure) wienerMeasure := by
-  obtain rfl : hκ = Unique.fintype := Subsingleton.elim _ _
-  have h : (fun ω (_ : κ) ↦ standardBrownianBridgePathOn r s ω) =
-      (MeasurableEquiv.funUnique κ _).symm ∘ standardBrownianBridgePathOn r s := by
-    ext ω i
-    simp [Subsingleton.elim i default]
-  rw [h]
-  exact (measurePreserving_funUnique standardBrownianBridgeMeasure κ).symm.hasLaw.comp
-    (hasLaw_standardBrownianBridgePathOn r hs)
-
 /-- **Brownian motion has the Brownian Gibbs property.** Let `B` be a standard Brownian motion.
 The line ensemble on `[0, ∞)` with the single curve `√θ * B` has the Brownian Gibbs property of
 rate `θ`. -/
@@ -157,7 +144,7 @@ theorem isBrownianGibbs_map_wienerMeasure [Subsingleton ι] (θ : ℝ) :
   simp only [restrictLines_brownianLine θ]
   refine hcond.trans (ae_of_all _ fun ω ↦ ?_)
   have hlaw := (hasLaw_bridgeEnsemble a (a + s) θ (fun _ : Icc k l ↦ √θ * ω a)
-    fun _ ↦ √θ * ω (a + s)).comp (hasLaw_const_standardBrownianBridgePathOn a hs)
+    fun _ ↦ √θ * ω (a + s)).comp (hasLaw_standardBrownianBridgePathOn a hs).pi_const_of_unique
   have hend : Real.toNNReal ((a : ℝ) + s) = a + s := by rw [← NNReal.coe_add, Real.toNNReal_coe]
   simp only [resampledMeasure_of_subsingleton, brownianLine_apply, Real.toNNReal_coe, hend]
   rw [← hlaw.integral_comp hF.aestronglyMeasurable]

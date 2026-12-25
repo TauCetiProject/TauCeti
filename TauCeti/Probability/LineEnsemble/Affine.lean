@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Probability.LineEnsemble.AvoidingBridge
 public import TauCeti.Probability.LineEnsemble.Restriction
-import Mathlib.Data.EReal.Inv
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
+import TauCeti.Data.EReal.Operations
 import TauCeti.Probability.ConditionalProbability
 
 /-!
@@ -119,10 +119,8 @@ theorem affineTransformLines_mem_avoidingEvent_iff [Preorder ι] (hc : 0 < c) (�
     affineTransformLines c α γ L ∈ avoidingEvent (fun t ↦ c * f t + (α + γ * t : ℝ))
         (fun t ↦ c * g t + (α + γ * t : ℝ)) ↔ L ∈ avoidingEvent f g := by
   have hmono (d : ℝ) : StrictMono fun z : EReal ↦ (c : EReal) * z + d := fun z w hzw ↦ by
-    have h := EReal.strictMono_div_right_of_pos (b := ((c⁻¹ : ℝ) : EReal))
-      (EReal.coe_pos.2 (inv_pos.2 hc)) (EReal.coe_ne_top _) hzw
-    simp only [EReal.div_eq_inv_mul, ← EReal.coe_inv, inv_inv] at h
-    exact EReal.add_lt_add_right_coe h d
+    exact EReal.add_lt_add_right_coe
+      ((lt_iff_lt_of_le_iff_le (EReal.coe_mul_le_coe_mul_iff hc _ _)).2 hzw) d
   have hval (p : ι × Λ) : ((affineTransformLines c α γ L p : ℝ) : EReal) =
       c * L p + (α + γ * p.2 : ℝ) := by
     rw [affineTransformLines_apply, EReal.coe_add, EReal.coe_mul]

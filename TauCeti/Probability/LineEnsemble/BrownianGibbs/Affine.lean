@@ -15,10 +15,6 @@ A line ensemble has the Brownian Gibbs property of rate `θ` if and only if the 
 multiplying its curves by `c > 0` and adding an affine function of time `t ↦ α + γ * t` has it at
 rate `c ^ 2 * θ`.
 
-With `c = √2⁻¹` and `α = γ = 0` this relates the two normalisations of the parabolic Airy line
-ensemble in the literature: for the stationary Airy line ensemble `𝒜`, the ensemble
-`𝒜 i t - t ^ 2` is the one of rate `2`, and `√2⁻¹` times it is the one of rate `1`.
-
 ## Main results
 
 * `TauCeti.resampledMeasure_affineTransformLines`: the effect on the resampled laws.
