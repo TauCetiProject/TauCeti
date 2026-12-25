@@ -139,11 +139,10 @@ private theorem eNorm_fderiv_radialLogProfile_norm {a : ℝ} {φ : ℝ → ℝ} 
   have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
   have hd := hasDerivAt_radialLogProfile (a := a) hx'
     (hφ.differentiable (by simp) (Real.log ‖x‖)).hasDerivAt
-  rw [(hd.differentiableAt.hasFDerivAt_comp_norm
-    (hφc.zero_notMem_tsupport_radialLogProfile a)).fderiv, hd.deriv, ← ofReal_norm, norm_smul,
-    innerSL_apply_norm, norm_div, norm_norm, div_mul_cancel₀ _ hx'.ne', norm_mul,
-    ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm (_ - _),
-    Real.norm_of_nonneg (Real.rpow_nonneg hx'.le _)]
+  have hD := (hd.differentiableAt.hasFDerivAt_comp_norm
+    (hφc.zero_notMem_tsupport_radialLogProfile a)).fderiv
+  have hr : 0 ≤ ‖x‖ ^ (-a - 1) := by positivity
+  simp [hD, hd.deriv, ← ofReal_norm, norm_smul, hx, abs_of_nonneg hr, ENNReal.ofReal_mul hr]
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E]
   (μ : Measure E) [μ.IsAddHaarMeasure]
