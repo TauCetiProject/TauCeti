@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Periodic
 public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 public import TauCeti.Analysis.Complex.VerticalStrip.AtImInfty
+public import TauCeti.Analysis.SpecialFunctions.Eulerian
 import TauCeti.Analysis.Complex.Periodic.Basic
 
 /-!
@@ -131,6 +132,20 @@ def complexShiftCuspPullback (h : ℝ) (r : ℂ) (g : ℂ → ℂ) (τ : ℂ) : 
 @[simp] theorem complexShiftCuspPullback_apply (h : ℝ) (r : ℂ) (g : ℂ → ℂ) (τ : ℂ) :
     complexShiftCuspPullback h r g τ = Periodic.qParam h (r * τ) * g (Periodic.qParam h τ) :=
   (rfl)
+
+/-- The complex-plane chain rule for the complex-shift cusp pullback. -/
+theorem hasDerivAt_complexShiftCuspPullback (h : ℝ) (r : ℂ) {g : ℂ → ℂ} {z : ℂ}
+    (hg : DifferentiableAt ℂ g (Function.Periodic.qParam h z)) :
+    HasDerivAt (TauCeti.UpperHalfPlane.complexShiftCuspPullback h r g)
+      (2 * Real.pi * I * Function.Periodic.qParam h (r * z) *
+        TauCeti.shiftedEulerOp r g (Function.Periodic.qParam h z) / (h : ℂ)) z := by
+  convert (TauCeti.Periodic.hasDerivAt_qParam_mul h r z).mul
+    (hg.hasDerivAt.comp z (TauCeti.Periodic.hasDerivAt_qParam h z)) using 1
+  · ext w
+    simp only [TauCeti.UpperHalfPlane.complexShiftCuspPullback_apply, Pi.mul_apply,
+      Function.comp_apply]
+  · simp only [Function.comp_apply, TauCeti.shiftedEulerOp_apply]
+    ring
 
 /-- A germ of infinite meromorphic order pulls back to an eventually zero function. -/
 theorem complexShiftCuspPullback_eventuallyEq_zero {g : ℂ → ℂ}

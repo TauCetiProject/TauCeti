@@ -10,7 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.Basic
 public import TauCeti.NumberTheory.ModularForms.Derivative.Basic
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
-import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Derivative
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.CuspFunction
 
 /-!
@@ -204,13 +204,13 @@ theorem HasShiftedCuspGerm.eventually_mdifferentiableAt_lift
   exact mdifferentiableAt_lift_of_local_representation hslit hq1
     hvq.differentiableAt hq
 
-/-- The analytic cusp germs forced by an initial germ and the changing-weight Serre recurrence. -/
+/-- The analytic cusp germs forced by an initial germ and the changing-weight recurrence
+given by the width-one `serreEuler` operator. -/
 def shiftedSerreCuspGerm (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) : ℕ → ℂ → ℂ
   | 0 => v₀
-  | j + 1 => fun q => q * deriv (shiftedSerreCuspGerm k n r v₀ j) q +
-      (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 *
-        _root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2 q) *
-        shiftedSerreCuspGerm k n r v₀ j q
+  | j + 1 => serreEuler 1 ((k + 2 * (j : ℤ) : ℤ) : ℂ) ((n : ℂ) + r)
+      (_root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2)
+      (shiftedSerreCuspGerm k n r v₀ j)
 
 @[simp] theorem shiftedSerreCuspGerm_zero (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) :
     shiftedSerreCuspGerm k n r v₀ 0 = v₀ := by rfl
@@ -221,7 +221,9 @@ def shiftedSerreCuspGerm (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) : ℕ → �
       q * deriv (shiftedSerreCuspGerm k n r v₀ j) q +
         (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 *
         _root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2 q) *
-          shiftedSerreCuspGerm k n r v₀ j q := by rfl
+          shiftedSerreCuspGerm k n r v₀ j q := by
+  rw [shiftedSerreCuspGerm, serreEuler_apply, shiftedEulerOp_apply, Complex.ofReal_one, div_one]
+  ring
 
 /-- Analyticity of the initial germ propagates to every germ forced by the Serre recurrence. -/
 theorem analyticAt_shiftedSerreCuspGerm_zero {k n : ℤ} {r : ℂ} {v₀ : ℂ → ℂ}
@@ -252,10 +254,8 @@ private theorem shifted_serre_next_on_slit
     (hnear : ∀ᶠ z in 𝓝 q, IsCuspRep n r (serreIter k j f) v z)
     (hvq : DifferentiableAt ℂ v q) :
     _root_.UpperHalfPlane.cuspFunction 1 (serreIter k (j + 1) f) q =
-      cuspPrefactor n r q *
-        (q * deriv v q +
-          (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 *
-        _root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2 q) * v q) := by
+      cuspPrefactor n r q * serreEuler 1 ((k + 2 * (j : ℤ) : ℤ) : ℂ) ((n : ℂ) + r)
+        (_root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2) v q := by
   have hq₀ : q ≠ 0 := Complex.slitPlane_ne_zero hq
   have hraw := TauCeti.UpperHalfPlane.mul_deriv_cuspFunction_eq_width_mul_normalizedDerivOfComplex
     1 zero_lt_one hJj hq hq₁
@@ -276,7 +276,7 @@ private theorem shifted_serre_next_on_slit
     ← TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀ _root_.EisensteinSeries.E2,
     hnear'.self_of_nhds] at hstep
   rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀, hstep]
-  rw [← hraw]
+  rw [← hraw, serreEuler_apply, shiftedEulerOp_apply, Complex.ofReal_one, div_one]
   field_simp [hq₀]
   ring
 
@@ -312,7 +312,7 @@ theorem HasShiftedCuspGerm.eventually_isCuspRep_shiftedSerreCuspGerm
         filter_upwards [hqnear, Complex.isOpen_slitPlane.mem_nhds hqslit]
           with z hz hzslit
         exact hz hzslit
-      simpa only [IsCuspRep, shiftedSerreCuspGerm_succ] using
+      simpa only [IsCuspRep, shiftedSerreCuspGerm] using
         shifted_serre_next_on_slit j hqslit hq₁ (hqmd hqslit)
           hrep hqan.differentiableAt
 
