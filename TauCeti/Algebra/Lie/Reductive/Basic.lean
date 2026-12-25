@@ -466,7 +466,7 @@ theorem isCompl_center_derivedSeries_of_isKilling_derivedSeries
         rw [← lie_skew, hcomm u, neg_zero]
       have h2 : ⁅x - (d : L), ⁅(u : L), y⁆⁆ = 0 :=
         hcomm ⟨⁅(u : L), y⁆, LieAlgebra.lie_mem_derivedSeries_one (u : L) y⟩
-      rw [leibniz_lie, h1, zero_lie, zero_add, h2]
+      rw [lie_lie_comm_of_lie_eq_zero h1, h2]
     rw [hcenterD, LieSubmodule.mem_bot] at hmem
     have hzero : ⁅x - (d : L), y⁆ = 0 := congrArg Subtype.val hmem
     rw [← lie_skew, hzero, neg_zero]

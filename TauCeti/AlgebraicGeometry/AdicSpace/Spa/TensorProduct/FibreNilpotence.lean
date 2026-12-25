@@ -48,26 +48,6 @@ open Huber Huber.PairOfDefinition TauCeti.Localization
 
 variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
 
-/-- Every element of the valued residue field is a fraction of images of elements of `A`. -/
-private theorem exists_notMem_supp_algebraMap_mul_eq (x : Spv A)
-    (k : WithVal (residueFieldValuation x)) :
-    ∃ s ∉ x.supp, ∃ a : A, algebraMap A (WithVal (residueFieldValuation x)) s * k =
-      algebraMap A (WithVal (residueFieldValuation x)) a := by
-  obtain ⟨a', s', hs', hdiv⟩ := IsFractionRing.div_surjective (A := A ⧸ x.supp) k.ofVal
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a'
-  obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective s'
-  have hs : s ∉ x.supp := fun hs ↦
-    nonZeroDivisors.ne_zero hs' (Ideal.Quotient.eq_zero_iff_mem.mpr hs)
-  have hsK : algebraMap (A ⧸ x.supp) x.supp.ResidueField (Ideal.Quotient.mk _ s) ≠ 0 :=
-    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hs'
-  refine ⟨s, hs, a, ?_⟩
-  apply (WithVal.equiv (residueFieldValuation x)).injective
-  rw [map_mul]
-  simp only [WithVal.equiv_apply, WithVal.algebraMap_right_apply]
-  rw [IsScalarTower.algebraMap_apply A (A ⧸ x.supp) x.supp.ResidueField s,
-    IsScalarTower.algebraMap_apply A (A ⧸ x.supp) x.supp.ResidueField a,
-    Ideal.Quotient.algebraMap_eq, ← hdiv, mul_div_cancel₀ _ hsK]
-
 /-- Multiplying the denominator and all coefficients of a cleared expression by `t` keeps the
 bound and the identity. -/
 private theorem forall_and_eq_mul_left (x : Spv A) {B0 : Subring B} {ϖ s : A} (t : A)
@@ -118,11 +98,9 @@ private theorem exists_mul_eq_sum_tmul_one_of_mem_closure (x : Spv A) (B0 : Subr
       rw [valued_algebraMap_residueFieldValuation] at hk
       rw [← hval, map_mul, mul_comm (x.valuation ϖ)]
       exact mul_le_mul' le_rfl hk
-    · have h1 : ((algebraMap A B) s) ⊗ₜ[A] (1 : WithVal (residueFieldValuation x)) =
-          (1 : B) ⊗ₜ[A] algebraMap A (WithVal (residueFieldValuation x)) s := by
-        simpa using htmul s 1
-      rw [List.map_singleton, List.sum_singleton, htmul, h1,
-        Algebra.TensorProduct.tmul_mul_tmul, one_mul, hks]
+    · rw [List.map_singleton, List.sum_singleton, htmul,
+        Algebra.TensorProduct.tmul_one_eq_one_tmul s, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
+        hks]
   | zero => exact ⟨1, by simp, [], by simp, by simp⟩
   | add z₁ z₂ _ _ h₁ h₂ =>
     obtain ⟨s₁, hs₁, l₁, hl₁, e₁⟩ := h₁
@@ -153,12 +131,11 @@ private theorem exists_isPowerBounded_sum_eq_mul {C : Type*} [CommRing C] [Topol
     (h : ∀ y ∈ l, ∃ w, IsPowerBounded w ∧ y = u * w) :
     ∃ w, IsPowerBounded w ∧ l.sum = u * w := by
   induction l using Multiset.induction_on with
-  | empty => exact ⟨0, mem_powerBoundedSubring.mp (zero_mem _), by simp⟩
+  | empty => exact ⟨0, isPowerBounded_zero, by simp⟩
   | cons y l ih =>
     obtain ⟨w, hw, e⟩ := h y (Multiset.mem_cons_self _ _)
     obtain ⟨w', hw', e'⟩ := ih fun z hz ↦ h z (Multiset.mem_cons_of_mem hz)
-    refine ⟨w + w', mem_powerBoundedSubring.mp (add_mem (mem_powerBoundedSubring.mpr hw)
-      (mem_powerBoundedSubring.mpr hw')), ?_⟩
+    refine ⟨w + w', hw.add hw', ?_⟩
     rw [Multiset.sum_cons, e, e', mul_add]
 
 /-- The estimate behind the fibre nilpotence theorem: a relation in `B` between `bⁿ` and elements
@@ -203,8 +180,7 @@ private theorem isTopologicallyNilpotent_map_of_relation {C : Type*} [CommRing C
       rw [hσψ, hσψ, map_mul σ (ϖ ^ N * t), hsplit] at hrq
       rw [hrq]
       ring
-    refine ⟨r * ψ q.1, mem_powerBoundedSubring.mp ((powerBoundedSubring C).mul_mem
-      (mem_powerBoundedSubring.mpr hr) (mem_powerBoundedSubring.mpr (hψ0 _ (hl q hq)))), ?_⟩
+    refine ⟨r * ψ q.1, hr.mul (hψ0 _ (hl q hq)), ?_⟩
     rw [map_mul ψ, hσψ, hq2]
     ring
   obtain ⟨w₁, hw₁, hS₁⟩ : ∃ w, IsPowerBounded w ∧
@@ -219,9 +195,7 @@ private theorem isTopologicallyNilpotent_map_of_relation {C : Type*} [CommRing C
     refine exists_isPowerBounded_sum_eq_mul _ fun y hy ↦ ?_
     obtain ⟨i, -, rfl⟩ := Multiset.mem_map.mp hy
     obtain ⟨r, hr, hri⟩ := hp' i
-    refine ⟨r * ψ (algebraMap A B ϖ ^ N * f i), mem_powerBoundedSubring.mp
-      ((powerBoundedSubring C).mul_mem (mem_powerBoundedSubring.mpr hr)
-        (mem_powerBoundedSubring.mpr (hψ0 _ (hN i)))), ?_⟩
+    refine ⟨r * ψ (algebraMap A B ϖ ^ N * f i), hr.mul (hψ0 _ (hN i)), ?_⟩
     rw [hσψ, hσψ, hsplit, map_mul σ (ϖ ^ N), map_pow σ] at hri
     rw [map_mul ψ (f i), hσψ (p i), hri, map_mul ψ, map_pow ψ, hσψ]
     ring
@@ -233,8 +207,7 @@ private theorem isTopologicallyNilpotent_map_of_relation {C : Type*} [CommRing C
     linear_combination hψrel
   refine (isTopologicallyNilpotent_pow_iff hn0).mp ?_
   rw [hbn, mul_comm]
-  exact (mem_powerBoundedSubring.mp (add_mem (mem_powerBoundedSubring.mpr hw₁)
-    (mem_powerBoundedSubring.mpr hw₂))).isTopologicallyNilpotent_mul hϖ
+  exact (hw₁.add hw₂).isTopologicallyNilpotent_mul hϖ
 
 variable [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
   [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B] [IsAdicHom (algebraMap A B)]

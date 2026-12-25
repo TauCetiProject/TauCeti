@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Range

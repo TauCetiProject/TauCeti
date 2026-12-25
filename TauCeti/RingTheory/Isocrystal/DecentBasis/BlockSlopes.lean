@@ -13,12 +13,13 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.BigOperators.Group.Finset.Defs
 import TauCeti.Algebra.GroupWithZero.Pi
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
+import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
 /-!
@@ -251,7 +252,7 @@ theorem HasBlockSlopes.card_filter_eq {Γ₀ : Type*} [LinearOrderedCommGroupWit
     {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1) (hσπ : σ π = π)
     (h : Φ.HasBlockSlopes π S) {κ : Type*} [Fintype κ] {t : κ → ℚ} (ht : Φ.HasNewtonSlopes π t)
     (q : ℚ) : #{j | t j = q} = q.den * S.count q := by
-  rw [ht.card_filter_eq hv hπ hvπ hσπ (h.hasNewtonSlopes hσπ), ← occCount_eq_card_filter,
+  rw [ht.card_filter_eq hv hπ hvπ (h.hasNewtonSlopes hσπ), ← occCount_eq_card_filter,
     occCount_sigma_fst (f := fun a : S => (a : ℚ)) fun a ha => by rw [Nat.card_fin, ha],
     occCount_multiset_coe]
 

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
 
+import TauCeti.Algebra.Group.Hom.Defs
+
 /-!
 # The tame part of a descent pair at the chosen places
 
@@ -18,11 +20,15 @@ translation, is `∏_{w ∈ 𝒞_O} ψ_w(det g_w)`. This file shows that this nu
 
 ## Main definitions
 
+* `TauCeti.ThetaLift.DescentPair.chosenTameUnitChar`: the tame part `ψ_w` at a chosen place, as a
+  `ℂˣ`-valued character.
 * `TauCeti.ThetaLift.DescentPair.chosenDetChar`: the character `g ↦ ∏_{w ∈ 𝒞_O} ψ_w(det g_w)` of
   `G_O`.
 
 ## Main results
 
+* `TauCeti.ThetaLift.DescentPair.chosenTameUnitChar_eq_one_iff`: the `ℂˣ`-valued tame part is
+  trivial exactly when the tame part is.
 * `TauCeti.ThetaLift.DescentPair.isOfFinOrder_chosenDetChar`: `∏_{w ∈ 𝒞_O} ψ_w(det g_w)` is a root
   of unity, in `Circle`.
 * `TauCeti.ThetaLift.DescentPair.isOfFinOrder_coe_chosenDetChar`: the same in `ℂ`.
@@ -52,6 +58,29 @@ local notation "𝔽" w => IsLocalRing.ResidueField (HeightOneSpectrum.adicCompl
 namespace DescentPair
 
 variable {Φ : CMType E} {r : Type*} [Fintype r] [DecidableEq r] {n : ℕ} (O : DescentPair Φ r n)
+
+/-- The tame part `ψ_w` at a chosen place `w`, valued in `ℂˣ`: the composite of
+`O.chosenTamePart w` with the inclusion `Circle → ℂˣ`. -/
+noncomputable def chosenTameUnitChar (w : O.chosen) : (𝔽 w.val)ˣ →* ℂˣ :=
+  Circle.toUnits.comp (O.chosenTamePart w)
+
+/-- The `ℂˣ`-valued tame part is the tame part followed by the inclusion `Circle → ℂˣ`. -/
+theorem chosenTameUnitChar_def (w : O.chosen) :
+    O.chosenTameUnitChar w = Circle.toUnits.comp (O.chosenTamePart w) :=
+  (rfl)
+
+/-- As a complex number, the value of `chosenTameUnitChar` is that of `chosenTamePart`. -/
+@[simp]
+theorem coe_chosenTameUnitChar_apply (w : O.chosen) (x : (𝔽 w.val)ˣ) :
+    (O.chosenTameUnitChar w x : ℂ) = O.chosenTamePart w x :=
+  (rfl)
+
+/-- The tame part at a chosen place is trivial as a `ℂˣ`-valued character exactly when it is
+trivial as a `Circle`-valued character. -/
+@[simp]
+theorem chosenTameUnitChar_eq_one_iff (w : O.chosen) :
+    O.chosenTameUnitChar w = 1 ↔ O.chosenTamePart w = 1 :=
+  MonoidHom.comp_eq_one_iff (g := Circle.toUnits) (by exact unitSphereToUnits_injective)
 
 /-- The character `g ↦ ∏_{w ∈ 𝒞_O} ψ_w(det g_w)` of `G_O = ∏_{w ∈ 𝒞_O} GL_r(k_w)`. -/
 noncomputable def chosenDetChar : ((w : O.chosen) → GL r (𝔽 w.val)) →* Circle where

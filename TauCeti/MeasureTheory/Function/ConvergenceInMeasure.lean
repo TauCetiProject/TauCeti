@@ -144,8 +144,6 @@ with families converging in measure
 * `MeasureTheory.TendstoInMeasure.uniformContinuous_comp` and
   `MeasureTheory.TendstoInMeasure.uniformContinuous₂_comp`: post-composition with uniformly
   continuous unary and binary maps on arbitrary measure spaces.
-* `MeasureTheory.TendstoInMeasure.tendsto_measure_dist_ge_prod`: a family converging in measure
-  is Cauchy in measure, by composing with the distance.
 * `MeasureTheory.TendstoInMeasure.add`, `neg`, `sub`, `const_smul`: uniform-group and constant
   scalar operations on arbitrary measure spaces.
 * `MeasureTheory.tendsto_measure_dist_ge_atTop`: distance tightness of almost-everywhere strongly
@@ -687,18 +685,6 @@ theorem TendstoInMeasure.uniformContinuous₂_comp [PseudoEMetricSpace E₁] [Ps
     (hf₁ : TendstoInMeasure μ f₁ l g₁) (hf₂ : TendstoInMeasure μ f₂ l g₂) :
     TendstoInMeasure μ (fun i x ↦ Ψ (f₁ i x) (f₂ i x)) l (fun x ↦ Ψ (g₁ x) (g₂ x)) :=
   (hf₁.prodMk hf₂).uniformContinuous_comp hΨ
-
-/-- A family converging in measure is Cauchy in measure: for every `ε > 0`, the measure of the
-set where two of its members are at least `ε` apart tends to `0` as both indices tend along `l`.
-No measurability or finiteness assumption is needed. -/
-theorem TendstoInMeasure.tendsto_measure_dist_ge_prod [PseudoMetricSpace E] {f : ι → α → E}
-    {g : α → E} (h : TendstoInMeasure μ f l g) {ε : ℝ} (hε : 0 < ε) :
-    Tendsto (fun p : ι × ι ↦ μ {x | ε ≤ dist (f p.1 x) (f p.2 x)}) (l ×ˢ l) (𝓝 0) := by
-  have hd : TendstoInMeasure μ (fun p x ↦ dist (f p.1 x) (f p.2 x)) (l ×ˢ l)
-      (fun x ↦ dist (g x) (g x)) :=
-    TendstoInMeasure.uniformContinuous₂_comp (Ψ := fun a b : E ↦ dist a b) uniformContinuous_dist
-      (h.comp tendsto_fst) (h.comp tendsto_snd)
-  simpa only [dist_self, Real.dist_0_eq_abs, abs_dist] using tendstoInMeasure_iff_dist.1 hd ε hε
 
 /-- Pointwise addition preserves convergence in measure in any uniform additive group and on
 any measure space. -/

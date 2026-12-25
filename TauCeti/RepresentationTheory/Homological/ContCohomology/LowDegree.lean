@@ -49,6 +49,10 @@ H⁰(G, M) = M^G,   H¹(G, M) = Z¹/B¹,   H²(G, M) = Z²/B².
 ## Main statements
 
 * `TauCeti.ContCohomology.d1_comp_d0` and `TauCeti.ContCohomology.d2_comp_d1`: `d ∘ d = 0`.
+* `TauCeti.ContCohomology.mem_ker_d0_iff_of_mk_smul_eq`: for an action factoring through `G ⧸ U`,
+  the kernel of `d⁰` is the group of vectors fixed by `G ⧸ U`.
+* `TauCeti.ContCohomology.continuous_d0_of_isOpen`: the coboundary of a vector fixed by an open
+  subgroup is continuous, whatever the topology of `M`.
 * `TauCeti.ContCohomology.B1_le_Z1` and `TauCeti.ContCohomology.B2_le_Z2`: the form of `d ∘ d = 0`
   that the two quotients need, coboundaries being continuous.
 * `TauCeti.ContCohomology.B1_le_Z1_of_continuous_smul`: `B¹ ≤ Z¹` as soon as every orbit map
@@ -375,6 +379,15 @@ theorem H0_eq_bot_of_injective_smul_sub (g : G)
 theorem H0_eq_top_of_smul_eq_self (htriv : ∀ (g : G) (m : M), g • m = m) : H0 G M = ⊤ :=
   eq_top_iff.2 fun m _ => (FixedPoints.mem_addSubgroup G M m).2 fun g => htriv g m
 
+/-- If the action of `G` on `M` factors through `G ⧸ U`, a vector is killed by `d⁰` exactly when
+it is fixed by `G ⧸ U`. -/
+theorem mem_ker_d0_iff_of_mk_smul_eq {G : Type*} [Group G] {M : Type*} [AddCommGroup M]
+    [DistribMulAction G M] {U : Subgroup G} [U.Normal] [MulAction (G ⧸ U) M]
+    (hW : ∀ (g : G) (a : M), (g : G ⧸ U) • a = g • a) {c : M} :
+    c ∈ (d0 G M).ker ↔ ∀ δ : G ⧸ U, δ • c = c := by
+  rw [ker_d0, FixedPoints.mem_addSubgroup, QuotientGroup.mk_surjective.forall]
+  simp only [hW]
+
 end Invariants
 
 section CompatiblePairDegreeZero
@@ -678,6 +691,20 @@ theorem eq_of_mem_Z1_of_eqOn_of_topologicalClosure_closure_eq_top [IsTopological
     hcoc hcont hs fun g hg ↦ sub_eq_zero.2 (h hg))
 
 end Inverse
+
+section OpenSubgroup
+
+/-- The coboundary of a vector fixed by an open subgroup is continuous. No continuity of the
+action is needed, and `M` may have any topology. -/
+theorem continuous_d0_of_isOpen {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {M : Type*} [AddCommGroup M] [TopologicalSpace M]
+    [DistribMulAction G M] {U : Subgroup G} (hU : IsOpen (U : Set G)) {a : M}
+    (hUa : ∀ u ∈ U, u • a = a) : Continuous (d0 G M a) := by
+  have h : IsOpen (MulAction.stabilizer G a : Set G) := Subgroup.isOpen_mono hUa hU
+  simpa only [Function.comp_def, ← d0_apply] using
+    ((isLocallyConstant_smul_of_isOpen_stabilizer h).comp (· - a)).continuous
+
+end OpenSubgroup
 
 section Continuity
 

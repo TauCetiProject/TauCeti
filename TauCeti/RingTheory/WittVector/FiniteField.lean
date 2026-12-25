@@ -257,6 +257,21 @@ theorem fixes_roots_iff_map_map_eq {p : ℕ} [Fact p.Prime] {k S R : Type*} [Fie
         ((φ.comp ψ).toMonoidHom.pow_natCard_sub_one_eq_one_iff_exists (φ.comp ψ).injective ζ).mp hζ
       exact (hcomm (ψ (x : k))).mp (hfix _)
 
+/-- If the `p`-typical Witt vectors of a finite field `k` map to a ring of characteristic zero, then
+`k` has characteristic `p`. -/
+theorem charP_of_wittVector {p : ℕ} [Fact p.Prime] {k R : Type*} [Field k]
+    [_root_.Finite k] [Semiring R] [CharZero R] (f : WittVector p k →+* R) : CharP k p := by
+  by_cases h : (p : k) = 0
+  · exact (CharP.charP_iff_prime_eq_zero Fact.out).2 h
+  -- Otherwise `𝕎 k` is a product of copies of `k`, so the characteristic of `k` vanishes in it.
+  have : Invertible (p : k) := invertibleOfNonzero h
+  have h0 : (ringChar k : WittVector p k) = 0 := (WittVector.ghostEquiv p k).injective <| by
+    ext
+    simp
+  have := congrArg f h0
+  rw [map_natCast, map_zero, Nat.cast_eq_zero] at this
+  exact absurd this (CharP.ringChar_ne_zero_of_finite k)
+
 /-- **Root-of-unity rigidity for endomorphisms of `𝕎 k`.** If `φ : 𝕎 k →+* K` is any ring
 homomorphism from `𝕎 k` (`k` a finite field of characteristic `p`) to a domain `K` intertwining
 `ψ : 𝕎 k →+* 𝕎 k` with `σ : K →+* K` (`σ ∘ φ = φ ∘ ψ`), then `ψ = id` iff `σ` fixes every

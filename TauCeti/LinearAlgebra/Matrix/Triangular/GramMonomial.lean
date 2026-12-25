@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Monomials in the entries of a lower-triangular Gram matrix

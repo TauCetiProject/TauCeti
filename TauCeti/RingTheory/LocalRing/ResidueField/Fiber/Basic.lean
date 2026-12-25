@@ -297,32 +297,16 @@ it into `p B`. -/
 theorem tmul_one_eq_zero_iff_exists_mul_mem_map (p : Ideal R) [p.IsPrime] {y : B} :
     y ⊗ₜ[R] (1 : p.ResidueField) = 0 ↔
       ∃ t ∉ p, algebraMap R B t * y ∈ p.map (algebraMap R B) := by
-  constructor
-  · intro hy
-    have h : (1 : p.ResidueField) ⊗ₜ[R] y = 0 := by
-      simpa using congrArg (Algebra.TensorProduct.comm R B p.ResidueField) hy
-    let : Algebra B (p.Fiber B) := rightAlgebra
-    have h1 := (Ideal.Fiber.algEquivAux₁ (S := B) p).commutes y
-    rw [right_algebraMap_apply, h, map_zero,
-      IsScalarTower.algebraMap_apply B (Localization (Algebra.algebraMapSubmonoid B p.primeCompl)),
-      Ideal.Quotient.algebraMap_eq, eq_comm, Ideal.Quotient.eq_zero_iff_mem] at h1
-    obtain ⟨_, ⟨t, ht, rfl⟩, hm⟩ := (IsLocalization.algebraMap_mem_map_algebraMap_iff
-      (Algebra.algebraMapSubmonoid B p.primeCompl) _ _ _).mp h1
-    exact ⟨t, ht, hm⟩
-  · rintro ⟨t, ht, hm⟩
-    let f : B →ₐ[R] B ⊗[R] p.ResidueField := includeLeft
-    have hJ : p.map (algebraMap R B) ≤ RingHom.ker f.toRingHom := by
-      refine Ideal.map_le_iff_le_comap.mpr fun a ha ↦ ?_
-      rw [Ideal.mem_comap, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, f.commutes,
-        ← (includeRight : p.ResidueField →ₐ[R] B ⊗[R] p.ResidueField).commutes,
-        Ideal.algebraMap_residueField_eq_zero.mpr ha, map_zero]
-    have hu : IsUnit (f (algebraMap R B t)) := by
-      rw [f.commutes,
-        ← (includeRight : p.ResidueField →ₐ[R] B ⊗[R] p.ResidueField).commutes]
-      exact (isUnit_iff_ne_zero.mpr
-        (mt Ideal.algebraMap_residueField_eq_zero.mp ht)).map _
-    have h0 : f (algebraMap R B t * y) = 0 := hJ hm
-    rw [map_mul] at h0
-    exact hu.mul_right_eq_zero.mp h0
+  let : Algebra B (p.Fiber B) := rightAlgebra
+  have h := (Ideal.Fiber.algEquivAux₁ (S := B) p).commutes y
+  rw [right_algebraMap_apply] at h
+  rw [← map_eq_zero_iff (Algebra.TensorProduct.comm R B p.ResidueField)
+      (Algebra.TensorProduct.comm R B p.ResidueField).injective, Algebra.TensorProduct.comm_tmul,
+    ← map_eq_zero_iff (Ideal.Fiber.algEquivAux₁ (S := B) p)
+      (Ideal.Fiber.algEquivAux₁ (S := B) p).injective, h,
+    IsScalarTower.algebraMap_apply B (Localization (Algebra.algebraMapSubmonoid B p.primeCompl)),
+    Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem,
+    IsLocalization.algebraMap_mem_map_algebraMap_iff (Algebra.algebraMapSubmonoid B p.primeCompl)]
+  exact ⟨fun ⟨_, ⟨t, ht, rfl⟩, hm⟩ ↦ ⟨t, ht, hm⟩, fun ⟨t, ht, hm⟩ ↦ ⟨_, ⟨t, ht, rfl⟩, hm⟩⟩
 
 end Ideal
