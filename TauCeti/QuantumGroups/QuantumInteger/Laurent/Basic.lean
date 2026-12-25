@@ -312,6 +312,15 @@ theorem algebraMap_laurentEval_T (d : ℕ) (p : ℤ[T;T⁻¹]) :
   -- The two sides differ in the `ℤ`-algebra structure of `ℤ[T;T⁻¹]`, which is unique.
   congr!
 
+/-- Evaluation at `T^d` in `ℤ[v, v⁻¹]`, followed by `ℤ[v, v⁻¹] → K`, is evaluation at `v^d`. This is
+`algebraMap_laurentEval_T` with the unit `T^d` written as a power of `genericUnit ℤ`. -/
+theorem algebraMap_laurentEval_genericUnit_pow (d : ℕ) (p : ℤ[T;T⁻¹]) :
+    algebraMap ℤ[T;T⁻¹] K (laurentEval (R := ℤ) (genericUnit ℤ ^ d) p) =
+      laurentEval (R := ℤ) (laurentParameterUnit K ^ d) p := by
+  have h : genericUnit ℤ ^ d = (isUnit_T (R := ℤ) d).unit :=
+    Units.ext (by simp [genericUnit_val, T_pow])
+  rw [h, algebraMap_laurentEval_T]
+
 /-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
 theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]
     [Algebra ℤ[T;T⁻¹] B] [IsScalarTower ℤ[T;T⁻¹] K B] {S : Subalgebra ℤ[T;T⁻¹] B} (n : ℤ)
