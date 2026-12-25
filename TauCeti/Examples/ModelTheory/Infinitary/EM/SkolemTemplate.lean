@@ -31,33 +31,17 @@ theorem isEMSource_of_injective {J : Type*} [Preorder J] {N : Type*} [Language.e
     {a : J → N} (ha : Function.Injective a) :
     IsEMSource (Fragment.generated (L := Language.empty)
       {⟨2, .equal (Term.var (Sum.inr 0)) (Term.var (Sum.inr 1))⟩}) a := by
-  set S : Set (Σ n, Language.empty.BoundedFormulaω Empty n) :=
-    {⟨2, .equal (Term.var (Sum.inr 0)) (Term.var (Sum.inr 1))⟩} with hS
-  -- The fragment consists of the equation alone, so it has no universal members.
-  have hcoe : ((Fragment.generated S : Language.empty.Fragment) :
-      Set (Σ n, Language.empty.BoundedFormulaω Empty n)) = S :=
-    Fragment.coe_generated_of_forall_eq_bot_or_isAtomic fun p hp ↦ by
-      rw [hS, Set.mem_singleton_iff] at hp
-      subst hp
-      exact .inr (.equal _ _)
-  -- Over the empty language every term is a bound variable.
-  have hvar {m : ℕ} (t : Language.empty.Term (Empty ⊕ Fin m)) : ∃ j, t = Term.var (Sum.inr j) := by
-    rcases t with (e | j) | ⟨f, -⟩
-    exacts [e.elim, ⟨j, rfl⟩, isEmptyElim f]
-  refine ⟨Fragment.subset_generated S rfl, fun _ R ↦ isEmptyElim R,
-    exists_obeysWitnesses_iff.2 fun n ψ hψ ↦ ?_, ?_⟩
-  · rw [hcoe, hS, Set.mem_singleton_iff, Sigma.mk.inj_iff] at hψ
-    obtain ⟨rfl, h⟩ := hψ
-    cases h
-  · rw [isIndiscernibleOn_def]
-    intro p hp s t
-    obtain ⟨q, hq, τ, hp⟩ := Fragment.mem_substInstances.1 hp
-    rw [← SetLike.mem_coe, hcoe, hS, Set.mem_singleton_iff] at hq
-    subst hq
-    rw [← hp]
-    obtain ⟨i, hi⟩ := hvar (τ 0)
-    obtain ⟨j, hj⟩ := hvar (τ 1)
-    simp [hi, hj, ha.eq_iff, s.injective.eq_iff, t.injective.eq_iff]
+  have hS : ∀ p ∈ ({⟨2, .equal (Term.var (Sum.inr 0)) (Term.var (Sum.inr 1))⟩} :
+      Set (Σ n, Language.empty.BoundedFormulaω Empty n)), p.2 = ⊥ ∨ p.2.IsAtomic :=
+    fun _ hp ↦ hp ▸ .inr (.equal _ _)
+  refine isEMSource_generated_of_forall_eq_bot_or_isAtomic hS rfl (fun _ R ↦ isEmptyElim R)
+    (isIndiscernibleOn_def.2 fun p hp s t ↦ ?_)
+  obtain ⟨q, hq, τ, hp⟩ := Fragment.mem_substInstances.1 hp
+  rw [← SetLike.mem_coe, Fragment.coe_generated_of_forall_eq_bot_or_isAtomic hS] at hq
+  obtain rfl := hq
+  -- Every term is a variable.
+  choose g hg using fun i ↦ (τ i).exists_eq_var_inr_of_isRelational
+  simp [← hp, hg, ha.eq_iff, s.injective.eq_iff, t.injective.eq_iff]
 
 attribute [local instance] Language.emptyStructure
 
