@@ -16,6 +16,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.Product
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.LinearAlgebra.End.FiniteOrder
+import TauCeti.LinearAlgebra.TensorProduct.Prod
 
 /-!
 # `q`-geometric points and weight patterns of points of affine groups
@@ -60,8 +61,8 @@ all eigenvalues assume `K` algebraically closed.
 * `TauCeti.HopfAlgebra.IsMixedPoint.isGeometricPoint`: a mixed complex point is `q`-geometric.
 * `TauCeti.HopfAlgebra.IsGeometricPoint.iSup_normEigenspace_zpow_endOfPoint_eq_top`: a semisimple
   `q`-geometric point with values in an algebraically closed field acts on every
-  finite-dimensional comodule by a `q`-geometric semisimple endomorphism, so the laws for weight
-  patterns of such endomorphisms apply.
+  finite-dimensional comodule by a `q`-geometric semisimple endomorphism, so for `0 < q ≠ 1` the
+  laws for weight patterns of such endomorphisms apply.
 * `TauCeti.Comodule.weightPattern_endOfPoint_mul_mul_inv` and
   `TauCeti.Comodule.weightPattern_endOfPoint_of_bijective`: conjugate points, and isomorphic
   comodules, give equal weight patterns.
@@ -69,12 +70,13 @@ all eigenvalues assume `K` algebraically closed.
   `TauCeti.Comodule.weightPattern_endOfPoint_trivial`,
   `TauCeti.Comodule.weightPattern_endOfPoint_inv`,
   `TauCeti.Comodule.weightPattern_endOfPoint_dual`: weight patterns add under direct sums of
-  comodules, are concentrated in degree `0` on trivial comodules, and inverting the point or
-  dualizing the comodule reflects them.
+  finite-dimensional comodules, are, for `q ≠ 1`, concentrated in degree `0` on trivial
+  comodules, and inverting the point or dualizing a finite-dimensional comodule reflects them.
 * `TauCeti.Comodule.weightPattern_endOfPoint_tensor` and
-  `TauCeti.Comodule.finsum_weightPattern_endOfPoint`: on comodules where the point acts by a
-  `q`-geometric semisimple endomorphism, the weight pattern of a tensor product is the convolution
-  of the weight patterns, and the weight pattern sums to the dimension.
+  `TauCeti.Comodule.finsum_weightPattern_endOfPoint`: for `0 < q ≠ 1`, on finite-dimensional
+  comodules where the point acts by a `q`-geometric semisimple endomorphism, the weight pattern of
+  a tensor product is the convolution of the weight patterns, and the weight pattern sums to the
+  dimension.
 
 ## References
 
@@ -112,7 +114,9 @@ theorem weightPattern_endOfPoint_of_bijective (f : Hom k H M N) (hf : Function.B
   rw [endOfPoint_eq_conj_of_bijective f hf, Module.End.weightPattern_conj]
 
 attribute [local instance] Comodule.Prod in
-/-- **Weight patterns add under direct sums of comodules.** -/
+/-- **Weight patterns add under direct sums of finite-dimensional comodules.** The weight
+pattern of a point on `M × N` in degree `i` is the sum of its weight patterns on `M` and on `N` in
+degree `i`. -/
 @[simp]
 theorem weightPattern_endOfPoint_prod [Module.Finite k M] [Module.Finite k N] (g : H →ₐ[k] K)
     (q : ℝ) (i : ℤ) :
@@ -122,9 +126,8 @@ theorem weightPattern_endOfPoint_prod [Module.Finite k M] [Module.Finite k N] (g
   let e : K ⊗[k] (M × N) ≃ₗ[K] (K ⊗[k] M) × (K ⊗[k] N) := TensorProduct.prodRight k K K M N
   have he (x : K ⊗[k] (M × N)) :
       e x = ((LinearMap.fst k M N).baseChange K x, (LinearMap.snd k M N).baseChange K x) := by
-    induction x using TensorProduct.inductionOn with
-    | tmul a m => simp [e]
-    | add x y hx hy => simp only [map_add, hx, hy, Prod.mk_add_mk]
+    simpa [e, LinearMap.baseChange_eq_lTensor] using
+      TensorProduct.prodRight_lTensor_prod K (LinearMap.fst k M N) (LinearMap.snd k M N) x
   have hint (x : K ⊗[k] (M × N)) :
       e (endOfPoint (M × N) g x) = ((endOfPoint M g).prodMap (endOfPoint N g)) (e x) := by
     simp only [he, LinearMap.prodMap_apply]
@@ -312,8 +315,8 @@ theorem IsGeometricPoint.mapDomain {H' : Type*} [Semiring H'] [_root_.HopfAlgebr
 /-- **The `q`-geometric semisimple condition on representations.** A semisimple `q`-geometric
 point with values in an algebraically closed field acts on every finite-dimensional comodule by a
 `q`-geometric semisimple endomorphism: the eigenvectors at eigenvalues of norm in `(√q) ^ ℤ` span
-the scalar extension. Hence the laws for weight patterns of such endomorphisms, such as
-`TauCeti.Comodule.weightPattern_endOfPoint_tensor` and
+the scalar extension. Hence, for `0 < q ≠ 1`, the laws for weight patterns of such
+endomorphisms, such as `TauCeti.Comodule.weightPattern_endOfPoint_tensor` and
 `TauCeti.Comodule.finsum_weightPattern_endOfPoint`, apply to the action of the point. -/
 theorem IsGeometricPoint.iSup_normEigenspace_zpow_endOfPoint_eq_top [IsAlgClosed K]
     (hg : IsGeometricPoint q g) (hs : IsSemisimplePoint g) (M : Type*) [AddCommGroup M]

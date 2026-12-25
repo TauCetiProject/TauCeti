@@ -50,8 +50,6 @@ coefficients of the characteristic polynomial regular class functions, in
 * `TauCeti.Comodule.trace_endOfPoint_mul_mul_inv` and
   `TauCeti.Comodule.charpoly_endOfPoint_mul_mul_inv`: conjugate points act with equal traces and
   characteristic polynomials.
-* `TauCeti.Comodule.dualMap_endOfPoint_inv`: a point acts on the dual as the transpose of its
-  inverse.
 * `TauCeti.Comodule.charpoly_endOfPoint_dual`: a point acts on the dual with the characteristic
   polynomial of its inverse.
 * `TauCeti.Comodule.isUnipotent_pointsAction_of_coefficientMatrix_charpoly_eq`: a universal
@@ -187,20 +185,6 @@ theorem charpoly_endOfPoint_mul_mul_inv [Module.Free k M] [Module.Finite k M]
     {A : Type*} [CommRing A] [Algebra k A] (g x : WithConv (H →ₐ[k] A)) :
     (endOfPoint M (g * x * g⁻¹).ofConv).charpoly = (endOfPoint M x.ofConv).charpoly := by
   rw [endOfPoint_mul_mul_inv, LinearEquiv.charpoly_conj]
-
-attribute [local instance] Comodule.dual in
-/-- **The action on the dual comodule is the transpose of the inverse action.** On the dual of a
-finite projective comodule, read through the evaluation isomorphism
-`A ⊗[k] Dual k M ≃ Dual A (A ⊗[k] M)`, a point acts as the transpose of the action of its inverse
-on the comodule. -/
-theorem dualMap_endOfPoint_inv [Module.Finite k M] [Module.Projective k M]
-    {A : Type*} [CommSemiring A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
-    (endOfPoint M (g⁻¹).ofConv).dualMap =
-      (TauCeti.Module.Dual.baseChangeEvaluationEquiv (R := k) (A := A) (M := M)).conj
-        (endOfPoint (Module.Dual k M) g.ofConv) := by
-  rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm]
-  refine LinearMap.ext fun ξ ↦ LinearMap.ext fun z ↦ ?_
-  simp
 
 attribute [local instance] Comodule.dual in
 /-- A point acts on the dual of a finite free comodule with the characteristic polynomial of the
@@ -343,14 +327,7 @@ comodules is the product of their characters. -/
 theorem character_tensor {N : Type*} [AddCommMonoid N] [Module k N] [Comodule k H N]
     [Module.Free k N] [Module.Finite k N] :
     character k H (M ⊗[k] N) = character k H M * character k H N := by
-  let e := TensorProduct.AlgebraTensorModule.distribBaseChange k H M N
-  have he : endOfPoint (M ⊗[k] N) (AlgHom.id k H) =
-      e.symm.conj (TensorProduct.map (endOfPoint M (AlgHom.id k H))
-        (endOfPoint N (AlgHom.id k H))) := by
-    rw [LinearEquiv.conj_apply, LinearEquiv.symm_symm, endOfPoint_tensor, LinearMap.comp_assoc,
-      ← LinearEquiv.coe_trans, LinearEquiv.self_trans_symm, LinearEquiv.refl_toLinearMap,
-      LinearMap.comp_id]
-  rw [character_def, character_def, character_def, he]
+  rw [character_def, character_def, character_def, endOfPoint_tensor_eq_conj]
   exact (LinearMap.trace_conj' _ _).trans (LinearMap.trace_tensorProduct' _ _)
 
 /-- Corestricting a comodule along a bialgebra morphism maps its characteristic polynomial along
