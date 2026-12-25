@@ -124,7 +124,13 @@ theorem covariantJet_eq_normalizedCovariantJetMatrix_mulVec {s : ℕ} (k : ℤ) 
     (fun j : Fin s ↦ serreIter k j (fun τ ↦ y τ) (UpperHalfPlane.ofComplex z)) =
       normalizedCovariantJetMatrix k s (UpperHalfPlane.ofComplex z) *ᵥ
         normalizedOrdinaryJet y z := by
-  rw [normalizedCovariantJetMatrix, ← Matrix.mulVec_mulVec]
+  have hmatrix : normalizedCovariantJetMatrix k s (UpperHalfPlane.ofComplex z) =
+      covariantJetMatrix k s (UpperHalfPlane.ofComplex z) *
+        Matrix.diagonal (fun j : Fin s ↦ (2 * (Real.pi : ℂ) * I) ^ j.val) := by
+    ext i j
+    simp only [normalizedCovariantJetMatrix_apply, Matrix.mul_diagonal,
+      covariantJetMatrix_apply]
+  rw [hmatrix, ← Matrix.mulVec_mulVec]
   have hv : (Matrix.diagonal (fun j : Fin s ↦ (2 * (Real.pi : ℂ) * I) ^ j.val)) *ᵥ
       normalizedOrdinaryJet y z = fun j : Fin s ↦ iteratedDeriv j.val y z := by
     ext j
