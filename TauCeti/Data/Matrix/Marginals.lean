@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Basic.Finite.Prod
 public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.Data.Matrix.PEquiv
-public import Mathlib.LinearAlgebra.Matrix.Defs
+public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.Data.Finsupp.EmbDomain
 import TauCeti.Data.Finsupp.Prod
@@ -24,7 +24,8 @@ These sums bound the entries of a nonnegative matrix and determine its cost when
 entry's unit cost splits into a row price and a column price.
 
 Transposing a matrix exchanges its marginals (`Matrix.hasMarginals_transpose`), and relabelling the
-rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`). The matrix of a bijection
+rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`). Adding a constant to every
+entry shifts them (`Matrix.hasMarginals_add_const_iff`). The matrix of a bijection
 has unit marginals (`Equiv.hasMarginals_toMatrix_toPEquiv`). The marginals of a finitely supported
 function on a product, read as a matrix, are its push-forwards along the two projections
 (`Matrix.hasMarginals_of_iff_mapDomain`).
@@ -41,6 +42,8 @@ reduces to finite matrices (`Finsupp.marginsEquivMatrix`).
   <https://github.com/AxiomMath/EnumerativeCombinatorics> (Colin Defant, Apache-2.0, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`), which counts the matrices of natural
   numbers with given row and column sums by those supported on a finite set of positions in `ℕ × ℕ`.
+* `Matrix.hasMarginals_add_const_iff` generalizes the step with the all-ones matrix in
+  `posMagicCount_eq` of `EnumerativeCombinatorics/Polyhedral/MagicSquare.lean` there.
 -/
 
 public section
@@ -86,6 +89,20 @@ theorem hasMarginals_submatrix_equiv [AddCommMonoid R] {ι' κ' : Type*} [Fintyp
   simp only [hasMarginals_def, submatrix_apply, Function.comp_apply]
   exact and_congr (e.forall_congr fun i => by rw [Equiv.sum_comp f (P (e i))])
     (f.forall_congr fun j => by rw [Equiv.sum_comp e (P · (f j))])
+
+/-- Adding a constant `c` to every entry of a matrix adds to each row sum as many copies of `c` as
+there are columns, and to each column sum as many as there are rows. -/
+theorem hasMarginals_add_const_iff [AddCommMonoid R] [IsRightCancelAdd R] {P : Matrix ι κ R}
+    {a : ι → R} {b : κ → R} (c : R) :
+    (P + of fun _ _ => c).HasMarginals (fun i => a i + Fintype.card κ • c)
+      (fun j => b j + Fintype.card ι • c) ↔ P.HasMarginals a b := by
+  simp [Finset.sum_add_distrib]
+
+/-- The row and column sums of a symmetric matrix are all equal to `r` as soon as its row sums
+are. -/
+theorem IsSymm.hasMarginals_const_iff [AddCommMonoid R] {P : Matrix ι ι R} (hP : P.IsSymm)
+    {r : R} : P.HasMarginals (fun _ => r) (fun _ => r) ↔ ∀ i, ∑ j, P i j = r := by
+  simp only [hasMarginals_def, hP.apply, and_self]
 
 /-- A function on `ι × κ`, as a matrix, has row sums `a` and column sums `b` exactly when these are
 its push-forwards along the two projections. -/

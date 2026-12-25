@@ -41,6 +41,7 @@ types are counted by finite matrices.
 * `TauCeti.marginMatrices_nonempty_iff`: such a matrix exists exactly when the totals of `r` and `c`
   agree.
 * `TauCeti.card_marginMatrices`: its cardinality is that of the subtype of such matrices.
+* `TauCeti.finite_setOf_hasMarginals`: there are finitely many such matrices.
 * `TauCeti.card_marginMatrices_comp_equiv`: the cardinality does not depend on the labels of the
   rows and columns.
 * `TauCeti.card_marginMatrices_comm`: the cardinality is symmetric in the row and column sums.
@@ -59,6 +60,8 @@ types are counted by finite matrices.
   <https://github.com/AxiomMath/EnumerativeCombinatorics> (Colin Defant, Apache-2.0, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`), which counts the matrices of natural
   numbers with given row and column sums by those supported on a finite set of positions in `ℕ × ℕ`.
+* `TauCeti.finite_setOf_hasMarginals` generalizes `finite_setOf_isMagicSquare` in
+  `EnumerativeCombinatorics/Polyhedral/MagicSquare.lean` there.
 -/
 
 public section
@@ -116,6 +119,14 @@ theorem card_marginMatrices (r : ι → M) (c : κ → M) :
     #(marginMatrices r c) = Nat.card {A : Matrix ι κ M // A.HasMarginals r c} := by
   rw [← Nat.card_eq_finsetCard]
   exact Nat.card_congr (Equiv.subtypeEquivRight fun _ => mem_marginMatrices)
+
+omit [DecidableEq ι] [DecidableEq κ] [DecidableEq M] in
+/-- There are finitely many matrices with given row and column sums, over an additive commutative
+monoid in which every element has finitely many decompositions as a sum of two elements. -/
+theorem finite_setOf_hasMarginals (r : ι → M) (c : κ → M) :
+    {A : Matrix ι κ M | A.HasMarginals r c}.Finite := by
+  classical
+  exact (marginMatrices r c).finite_toSet.subset fun _ => mem_marginMatrices.2
 
 /-- Relabelling the rows and the columns does not change the number of matrices with given row and
 column sums. -/
