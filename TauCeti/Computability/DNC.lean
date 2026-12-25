@@ -248,7 +248,7 @@ theorem IsDNC2.exists_computableIn_separates_isSigma_one {α : Type*} [Primcodab
       (∀ a ∈ A, g a = true) ∧ (∀ a ∈ B, g a = false) := by
   obtain ⟨g, hg, hsel⟩ := hf.exists_computableIn_select_isPi_one hP
     (isPi_not_iff.2 hA) (isPi_not_iff.2 hB)
-  exact ⟨g, hg, separates_of_select_notMem hAB hsel⟩
+  exact ⟨g, hg, hAB.separates_of_select_notMem hsel⟩
 
 end Consequences
 
@@ -329,7 +329,7 @@ theorem exists_computableIn_isDNC2_iff_forall_select_isPi_one (P X : Set ℕ) :
   refine (exists_computableIn_isDNC2_iff_forall_separates_isSigma_one P X).2 fun A B hA hB hAB => ?_
   obtain ⟨g, hg, hsel⟩ := h (fun n => n ∉ A) (fun n => n ∉ B)
     (isPi_not_iff.2 hA) (isPi_not_iff.2 hB)
-  obtain ⟨hgA, hgB⟩ := separates_of_select_notMem hAB hsel
+  obtain ⟨hgA, hgB⟩ := hAB.separates_of_select_notMem hsel
   exact exists_turingReducible_separates hg hgA hgB
 
 /-- The oracle `P` computes a `DNC₂(X)` function if and only if a single `P`-computable function
