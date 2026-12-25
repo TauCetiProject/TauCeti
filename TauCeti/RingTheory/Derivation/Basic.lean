@@ -86,6 +86,7 @@ is semilinear over `e` (`Derivation.conjAlgEquivₛₗ`).
 * `Derivation.smulIterCoeff_succ_one`: the coefficient of `D` in `(b • D)^[n + 1]`.
 * `Derivation.map_smulIterCoeff`: the coefficients are natural in the ring.
 * `Derivation.leibniz_ringInverse`: the derivative of `Ring.inverse a`.
+* `Derivation.map_invOf_ofNat`: a derivation vanishes on the inverse of a numeral.
 * `Derivation.leibniz_ringInverse_factorial_mul_pow_succ`: the derivative of the divided power
   `x ^ (j + 1) / (j + 1)!` when `D x = 1`.
 * `Derivation.squarefree_of_isUnit`: an element whose derivative is a unit is squarefree.
@@ -432,6 +433,12 @@ theorem leibniz_ringInverse (D : Derivation R A M) (a : A) :
     simpa only [restrictScalars_apply] using
       (D.restrictScalars ℤ).leibniz_of_mul_eq_one (Ring.inverse_mul_cancel a ha)
   · simp [Ring.inverse_non_unit a ha]
+
+/-- A derivation vanishes on the inverse of an invertible numeral, such as `⅟2`. -/
+@[simp]
+theorem map_invOf_ofNat (D : Derivation R A M) (n : ℕ) [n.AtLeastTwo]
+    [Invertible (ofNat(n) : A)] : D ⅟(ofNat(n) : A) = 0 := by
+  rw [← Ring.inverse_invertible, leibniz_ringInverse, map_ofNat, smul_zero]
 
 end Ring
 

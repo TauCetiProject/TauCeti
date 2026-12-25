@@ -188,6 +188,23 @@ theorem operLieDeriv_def (a q : R⸨X⸩) :
     operLieDeriv a q = LaurentSeries.lieDerivForm 2 a q -
       HahnSeries.C ⅟(2 : R) * (_root_.LaurentSeries.derivative R)^[3] a := (rfl)
 
+@[simp]
+theorem operLieDeriv_zero (q : R⸨X⸩) : operLieDeriv 0 q = 0 := by
+  simp [operLieDeriv_def]
+
+/-- `δ_a q` is additive in the vector field. -/
+theorem operLieDeriv_add (a b q : R⸨X⸩) :
+    operLieDeriv (a + b) q = operLieDeriv a q + operLieDeriv b q := by
+  simp only [operLieDeriv_def, LaurentSeries.lieDerivForm_apply, iterate_map_add, map_add]
+  ring
+
+/-- `δ_a q` is homogeneous in the vector field. -/
+theorem operLieDeriv_smul (r : R) (a q : R⸨X⸩) :
+    operLieDeriv (r • a) q = r • operLieDeriv a q := by
+  simp only [operLieDeriv_def, LaurentSeries.lieDerivForm_apply, Function.iterate_succ,
+    Function.iterate_zero, Function.comp_apply, id_eq, map_smul, smul_mul_assoc,
+    mul_smul_comm, smul_add, smul_sub]
+
 /-- **`δ_a` is the first-order part of the change of coordinate**: along `X + e a`, `e² = 0`, it is
 `q ↦ q + e δ_a q`. -/
 @[simp]
