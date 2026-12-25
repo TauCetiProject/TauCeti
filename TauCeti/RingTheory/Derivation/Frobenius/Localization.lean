@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Defs
-public import TauCeti.RingTheory.Derivation.Frobenius
+public import TauCeti.RingTheory.Derivation.Frobenius.Basic
 
 /-!
 # Localization and the Frobenius image
@@ -18,8 +18,6 @@ Cartier descent a Zariski-local statement.
 
 ## Main results
 
-* `TauCeti.isLocalization_map_powMonoidHom`: `B` is the localization of `A` at the `n`-th powers
-  of the elements of `S`, for `n ≠ 0`.
 * `TauCeti.mem_frobeniusImage_iff_of_isLocalization`: the Frobenius image of a localization.
 
 ## References
@@ -32,25 +30,6 @@ public section
 
 namespace TauCeti
 
-/-- A localization at `S` is also a localization at the `n`-th powers of the elements of `S`, for
-`n ≠ 0`. -/
-theorem isLocalization_map_powMonoidHom {A : Type*} [CommSemiring A] (S : Submonoid A)
-    (B : Type*) [CommSemiring B] [Algebra A B] [IsLocalization S B] {n : ℕ} (hn : n ≠ 0) :
-    IsLocalization (S.map (powMonoidHom n)) B where
-  map_units := by
-    rintro ⟨_, s, hs, rfl⟩
-    simpa using (IsLocalization.map_units B (⟨s, hs⟩ : S)).pow n
-  surj z := by
-    obtain ⟨⟨a, s, hs⟩, h⟩ := IsLocalization.surj S z
-    refine ⟨⟨a * s ^ (n - 1), _, s, hs, rfl⟩, ?_⟩
-    change z * algebraMap A B (s ^ n) = algebraMap A B (a * s ^ (n - 1))
-    rw [map_mul, ← h, ← mul_pow_sub_one hn, map_mul, mul_assoc]
-  exists_of_eq {x y} h := by
-    obtain ⟨⟨s, hsS⟩, hs⟩ := IsLocalization.exists_of_eq (M := S) h
-    refine ⟨⟨_, s, hsS, rfl⟩, ?_⟩
-    simp only [powMonoidHom_apply]
-    rw [← pow_sub_one_mul hn, mul_assoc, hs, mul_assoc]
-
 variable {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B] [Algebra R A]
   [Algebra R B] [Algebra A B] [IsScalarTower R A B]
 
@@ -61,10 +40,8 @@ theorem mem_frobeniusImage_iff_of_isLocalization (S : Submonoid A) [IsLocalizati
       ∃ a ∈ frobeniusImage R A p, ∃ s ∈ S, algebraMap A B s ^ p * b = algebraMap A B a := by
   constructor
   · intro hb
-    rw [frobeniusImage_def] at hb
-    induction hb using Algebra.adjoin_induction with
-    | mem x hx =>
-      obtain ⟨y, rfl⟩ := hx
+    induction hb using frobeniusImage_induction with
+    | pow y =>
       obtain ⟨⟨a, s, hs⟩, h⟩ := IsLocalization.surj S y
       exact ⟨a ^ p, pow_mem_frobeniusImage R A p a, s, hs, by
         rw [map_pow, ← h, mul_pow, mul_comm]⟩
