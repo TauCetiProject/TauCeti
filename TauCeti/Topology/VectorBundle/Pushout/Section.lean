@@ -15,20 +15,21 @@ import TauCeti.Topology.VectorBundle.Contractible
 
 Let `i : S ⟶ X` and `j : S ⟶ Y` be maps of compact Hausdorff spaces with pushout
 `M = pushout i j`. The ring `C(M, 𝕜)` is the fibre product `D` of the restrictions
-`C(X, 𝕜) → C(S, 𝕜)` and `C(Y, 𝕜) → C(S, 𝕜)` (`CompHaus.continuousMapPushoutRingEquiv`). A matrix
-`u ∈ GLₙ(C(S, 𝕜))` therefore determines two objects over `M`:
+`C(X, 𝕜) → C(S, 𝕜)` and `C(Y, 𝕜) → C(S, 𝕜)` (`CompHaus.continuousMapPushoutRingEquiv`). For a
+matrix `u ∈ GLₙ(C(S, 𝕜))`, this file compares:
 
-* the bundle `E` over `M` clutched along `u`, presented by `CompHaus.ClutchingFrames i j u E`;
+* a vector bundle `E` over `M` clutched along `u`, presented by `CompHaus.ClutchingFrames i j u E`;
+  one exists when restriction to `S` is surjective on one of the two legs
+  (`CompHaus.exists_clutchingFrames`);
 * the patched module `M(u) = {(a, b) | u a|_S = b|_S}` over `D`, `RingHom.patchedSubgroup`.
 
-This file proves that the second is the module of continuous sections of the first: reading a
-section in the two frames of `E` is an isomorphism onto `M(u)`, semilinear along `C(M, 𝕜) ≃ D`
+For every such `E`, reading a continuous section in the two frames of `E` is an isomorphism of the
+module of continuous sections of `E` onto `M(u)`, semilinear along `C(M, 𝕜) ≃ D`
 (`CompHaus.ClutchingFrames.sectionsEquiv`). Patched modules are right modules, hence modules over
 `Dᵐᵒᵖ`, and the scalars are identified by `CompHaus.continuousMapPushoutOpRingEquiv`.
 
 ## Main definitions
 
-* `CompHaus.continuousMapPushoutOpRingEquiv i j 𝕜`: the isomorphism `C(M, 𝕜) ≃+* Dᵐᵒᵖ`.
 * `CompHaus.ClutchingFrames.coordInl` and `CompHaus.ClutchingFrames.coordInr`: the coordinates of a
   section in the two frames.
 * `CompHaus.ClutchingFrames.sectionsEquiv`: the sections of the clutched bundle are the patched
@@ -59,44 +60,9 @@ namespace CompHaus
 
 universe v₁ v₂ v₃
 
-variable {X Y S : CompHaus.{v₁}} (i : S ⟶ X) (j : S ⟶ Y)
-  (𝕜 : Type v₂) [NontriviallyNormedField 𝕜]
-
-/-- The ring of functions on a pushout is commutative, so it is also the opposite of the fibre
-product of the rings of functions on the two legs. This is
-`CompHaus.continuousMapPushoutRingEquiv` as an identification of the scalars of left modules over
-`C(pushout i j, 𝕜)` with those of right modules over the fibre product. -/
-def continuousMapPushoutOpRingEquiv : C(↥(pushout i j), 𝕜) ≃+*
-    ((restrictRingHom 𝕜 i).pullback (restrictRingHom 𝕜 j))ᵐᵒᵖ :=
-  (continuousMapPushoutRingEquiv i j 𝕜).trans (RingEquiv.toOpposite _)
-
-@[simp]
-theorem continuousMapPushoutOpRingEquiv_apply (f : C(↥(pushout i j), 𝕜)) :
-    continuousMapPushoutOpRingEquiv i j 𝕜 f = .op (continuousMapPushoutRingEquiv i j 𝕜 f) :=
-  (rfl)
-
-@[simp]
-theorem continuousMapPushoutOpRingEquiv_symm_apply
-    (d : ((restrictRingHom 𝕜 i).pullback (restrictRingHom 𝕜 j))ᵐᵒᵖ) :
-    (continuousMapPushoutOpRingEquiv i j 𝕜).symm d =
-      (continuousMapPushoutRingEquiv i j 𝕜).symm d.unop :=
-  (rfl)
-
-/-- `CompHaus.continuousMapPushoutOpRingEquiv` and its inverse form an inverse pair of ring
-homomorphisms, so that one can speak of semilinear equivalences along it. -/
-instance continuousMapPushoutOpRingEquivInvPair :
-    RingHomInvPair (RingHomClass.toRingHom (continuousMapPushoutOpRingEquiv i j 𝕜))
-      (RingHomClass.toRingHom (continuousMapPushoutOpRingEquiv i j 𝕜).symm) :=
-  RingHomInvPair.of_ringEquiv _
-
-/-- The inverse of `CompHaus.continuousMapPushoutOpRingEquiv` and the equivalence itself form an
-inverse pair of ring homomorphisms. -/
-instance continuousMapPushoutOpRingEquivInvPairSymm :
-    RingHomInvPair (RingHomClass.toRingHom (continuousMapPushoutOpRingEquiv i j 𝕜).symm)
-      (RingHomClass.toRingHom (continuousMapPushoutOpRingEquiv i j 𝕜)) :=
-  RingHomInvPair.of_ringEquiv_symm _
-
-variable {i j 𝕜} {n : Type*} [Fintype n] [DecidableEq n] {u : GL n C(S, 𝕜)}
+variable {X Y S : CompHaus.{v₁}} {i : S ⟶ X} {j : S ⟶ Y}
+  {𝕜 : Type v₂} [NontriviallyNormedField 𝕜] {n : Type*} [Fintype n] [DecidableEq n]
+  {u : GL n C(S, 𝕜)}
 
 /-- A pair of vectors of functions on `X` and `Y` lies in the patched module of `u` exactly when
 `u(s)` carries the first vector at `i s` to the second at `j s`, for every `s ∈ S`. -/

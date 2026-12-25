@@ -20,6 +20,7 @@ public import TauCeti.LinearAlgebra.Matrix.Module
 public import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import Mathlib.Topology.Algebra.Ring.Real
+public import Mathlib.Topology.ContinuousMap.Algebra
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Topology.Discrete
 
@@ -63,6 +64,9 @@ equivalence with the product of the two coordinate spaces.
 * `Matrix.mulVecCLM`: `Matrix.mulVec` as a continuous linear map `(ι → R) →L[R] (κ → R)`, with
   continuity in families over a normed field (`Matrix.continuous_mulVecCLM`,
   `Matrix.continuousOn_mulVecCLM`).
+* `Matrix.map_eval_mul`: evaluation of matrices of continuous functions at a point is
+  multiplicative.
+* `Matrix.mul_fromBlocks_one_zero_mul_mulVec`: the action of `A diag(1, 0) B` on a vector.
 * `Matrix.rangeConjEquiv`: the first block of columns of an invertible matrix `A` identifies `Rⁿ`
   with the image of the projection `A diag(1, 0) A⁻¹`.
 * `Matrix.mulLeftCLM` and `Matrix.mulRightCLM`: left and right matrix multiplication on function
@@ -331,18 +335,32 @@ end NormedField
 
 end MulVecCLM
 
+section Eval
+
+variable [NonUnitalNonAssocSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R]
+  {Z l m n : Type*} [TopologicalSpace Z] [Fintype m]
+
+/-- Evaluation of matrices of continuous functions at a point is multiplicative. -/
+theorem map_eval_mul (A : Matrix l m C(Z, R)) (B : Matrix m n C(Z, R)) (z : Z) :
+    (A * B).map (fun f ↦ f z) = A.map (fun f ↦ f z) * B.map fun f ↦ f z := by
+  ext
+  simp [Matrix.mul_apply]
+
+end Eval
+
+/-- The product `A diag(1, 0) B` applied to `w` keeps the first block of `B w`, discards the second
+and applies `A`. For `B = A⁻¹` this is the projection onto the image of the first block of columns
+of `A`. -/
+theorem mul_fromBlocks_one_zero_mul_mulVec {R k l m n : Type*} [Semiring R] [Fintype l] [Fintype m]
+    [Fintype n] [DecidableEq n] (A : Matrix k (n ⊕ m) R) (B : Matrix (n ⊕ m) l R) (w : l → R) :
+    (A * fromBlocks 1 0 0 0 * B) *ᵥ w = A *ᵥ Sum.elim ((B *ᵥ w) ∘ Sum.inl) 0 := by
+  rw [← mulVec_mulVec, ← mulVec_mulVec, fromBlocks_mulVec]
+  simp
+
 section RangeConj
 
 variable [CommSemiring R] [TopologicalSpace R] [ContinuousAdd R] [ContinuousMul R] {n m : Type*}
   [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
-
-omit [TopologicalSpace R] [ContinuousAdd R] [ContinuousMul R] in
-/-- The projection `A diag(1, 0) A⁻¹` keeps the first block of `A⁻¹ w` and discards the second. -/
-private theorem conj_fromBlocks_one_zero_mulVec (A : (Matrix (n ⊕ m) (n ⊕ m) R)ˣ)
-    (w : n ⊕ m → R) : (A.val * fromBlocks 1 0 0 0 * A⁻¹.val) *ᵥ w =
-      A.val *ᵥ Sum.elim ((A⁻¹.val *ᵥ w) ∘ Sum.inl) 0 := by
-  rw [← mulVec_mulVec, ← mulVec_mulVec, fromBlocks_mulVec]
-  simp
 
 /-- For an invertible matrix `A` of size `n ⊕ m`, the first `n` columns of `A` are a basis of the
 image of the projection `A diag(1, 0) A⁻¹`: the map `v ↦ A (v, 0)` is an isomorphism of `Rⁿ` onto
@@ -350,7 +368,7 @@ this image, with inverse `w ↦ (A⁻¹ w)|ₙ`. -/
 def rangeConjEquiv (A : (Matrix (n ⊕ m) (n ⊕ m) R)ˣ) :
     (n → R) ≃L[R] (mulVecCLM (A.val * fromBlocks 1 0 0 0 * A⁻¹.val)).range where
   toFun v := ⟨A.val *ᵥ Sum.elim v 0, A.val *ᵥ Sum.elim v 0,
-    (conj_fromBlocks_one_zero_mulVec A _).trans (by simp [mulVec_mulVec])⟩
+    (mul_fromBlocks_one_zero_mul_mulVec A.val _ _).trans (by simp [mulVec_mulVec])⟩
   invFun w := (A⁻¹.val *ᵥ w.val) ∘ Sum.inl
   map_add' v w := Subtype.ext <| by
     simp [← mulVec_add, ← Sum.elim_add_add]
@@ -359,7 +377,7 @@ def rangeConjEquiv (A : (Matrix (n ⊕ m) (n ⊕ m) R)ˣ) :
   left_inv v := by simp [mulVec_mulVec]
   right_inv w := by
     obtain ⟨_, w, rfl⟩ := w
-    have hw := conj_fromBlocks_one_zero_mulVec A w
+    have hw := mul_fromBlocks_one_zero_mul_mulVec A.val A⁻¹.val w
     refine Subtype.ext (.trans ?_ hw.symm)
     simp only [ContinuousLinearMap.coe_coe, mulVecCLM_apply, hw]
     simp [mulVec_mulVec]

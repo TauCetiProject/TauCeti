@@ -16,7 +16,7 @@ public import TauCeti.Topology.Algebra.Module.Matrix
 
 Let `i : S ⟶ X` and `j : S ⟶ Y` be maps of compact Hausdorff spaces, and let `u ∈ GLₙ(C(S, 𝕜))`.
 When restriction of functions to `S` is surjective on one of the two legs, for instance when `i` is
-injective and `𝕜` is `ℝ` or `ℂ` (`CompHaus.surjective_restrictRingHom_of_injective`), this file
+injective and `𝕜` is `ℝ` or `ℂ` (`CompHaus.surjective_comp_of_injective`), this file
 constructs a vector bundle over `pushout i j` clutched along `u`
 (`CompHaus.exists_clutchingFrames`). In particular the bundle glued from `X × 𝕜ⁿ` and `Y × 𝕜ⁿ` along
 `S` is locally trivial, also at the image of `S`.
@@ -67,35 +67,26 @@ variable {X Y S : CompHaus.{v₁}} {i : S ⟶ X} {j : S ⟶ Y}
   (h : Units.map (restrictRingHom 𝕜 i).mapMatrix.toMonoidHom P =
     Units.map (restrictRingHom 𝕜 j).mapMatrix.toMonoidHom Q * fromBlocksGL (u, v))
 
-omit [DecidableEq n] [DecidableEq m] in
-/-- Evaluation of matrices of functions at a point is multiplicative. -/
-private theorem map_eval_mul {Z : Type*} [TopologicalSpace Z]
-    (A B : Matrix (n ⊕ m) (n ⊕ m) C(Z, 𝕜)) (z : Z) :
-    (A * B).map (fun f ↦ f z) = A.map (fun f ↦ f z) * B.map fun f ↦ f z :=
-  Matrix.map_mul (f := ContinuousMap.evalAlgHom 𝕜 𝕜 z)
-
 /-- **The clutching projection.** The family over `pushout i j` of the projections of `𝕜ⁿ⁺ᵐ` given
 by the values of the Milnor idempotent of the changes of basis `P` and `Q`. It is
 `P(x) diag(1, 0) P(x)⁻¹` along `X` and `Q(y) diag(1, 0) Q(y)⁻¹` along `Y`. -/
 def clutchingProjection (z : ↥(pushout i j)) : (n ⊕ m → 𝕜) →L[𝕜] (n ⊕ m → 𝕜) :=
   mulVecCLM <| ((RingHom.milnorIdempotent _ _ h).map
-    (continuousMapPushoutRingEquiv i j 𝕜).symm).map (ContinuousMap.evalAlgHom 𝕜 𝕜 z)
+    (continuousMapPushoutRingEquiv i j 𝕜).symm).map fun f ↦ f z
 
 /-- The clutching projection is a continuous family of operators. -/
 theorem continuous_clutchingProjection : Continuous (clutchingProjection h) :=
-  continuous_mulVecCLM.comp <| continuous_matrix fun k l ↦
-    ((continuousMapPushoutRingEquiv i j 𝕜).symm (RingHom.milnorIdempotent _ _ h k l)).continuous
+  continuous_mulVecCLM.comp <| continuous_matrix fun k l ↦ by
+    simpa only [map_apply] using ContinuousMap.continuous _
 
 /-- The clutching projection is idempotent at every point. -/
 theorem isIdempotentElem_clutchingProjection (z : ↥(pushout i j)) :
     IsIdempotentElem (clutchingProjection h z) := by
-  have := ((RingHom.isIdempotentElem_milnorIdempotent h).map
-    (continuousMapPushoutRingEquiv i j 𝕜).symm.mapMatrix).map
-      (ContinuousMap.evalAlgHom 𝕜 𝕜 z).mapMatrix
-  rw [IsIdempotentElem, clutchingProjection, ContinuousLinearMap.mul_def, ← mulVecCLM_mul]
-  exact congrArg mulVecCLM this
+  rw [IsIdempotentElem, clutchingProjection, ContinuousLinearMap.mul_def, ← mulVecCLM_mul,
+    ← map_eval_mul, ← Matrix.map_mul, (RingHom.isIdempotentElem_milnorIdempotent h).eq]
 
 /-- Along `X`, the clutching projection is the conjugate `P(x) diag(1, 0) P(x)⁻¹`. -/
+@[simp]
 theorem clutchingProjection_inl (x : X) :
     clutchingProjection h (pushout.inl i j x) =
       mulVecCLM (P.val.map (fun f ↦ f x) * fromBlocks 1 0 0 0 *
@@ -103,12 +94,14 @@ theorem clutchingProjection_inl (x : X) :
   have hf := congrArg (·.map fun f ↦ f x) (RingHom.milnorIdempotent_map_fst h)
   simp only [map_eval_mul, fromBlocks_map] at hf
   rw [clutchingProjection]
-  -- Evaluate at the point; the projection of the glued function to this leg is its restriction.
-  refine congrArg mulVecCLM (.trans (Matrix.ext fun k l ↦ ?_) (hf.trans ?_))
-  · exact continuousMapPushoutRingEquiv_symm_apply_inl i j 𝕜 _ x
-  · simp
+  congr 1
+  -- The function glued from a pair restricts to its component on this leg.
+  refine .trans (Matrix.ext fun k l ↦ ?_) (hf.trans (by simp))
+  simp only [map_apply, continuousMapPushoutRingEquiv_symm_apply_inl, RingHom.pullbackFst,
+    RingHom.comp_apply, Subring.subtype_apply, RingHom.coe_fst]
 
 /-- Along `Y`, the clutching projection is the conjugate `Q(y) diag(1, 0) Q(y)⁻¹`. -/
+@[simp]
 theorem clutchingProjection_inr (y : Y) :
     clutchingProjection h (pushout.inr i j y) =
       mulVecCLM (Q.val.map (fun f ↦ f y) * fromBlocks 1 0 0 0 *
@@ -116,10 +109,18 @@ theorem clutchingProjection_inr (y : Y) :
   have hf := congrArg (·.map fun f ↦ f y) (RingHom.milnorIdempotent_map_snd h)
   simp only [map_eval_mul, fromBlocks_map] at hf
   rw [clutchingProjection]
-  -- Evaluate at the point; the projection of the glued function to this leg is its restriction.
-  refine congrArg mulVecCLM (.trans (Matrix.ext fun k l ↦ ?_) (hf.trans ?_))
-  · exact continuousMapPushoutRingEquiv_symm_apply_inr i j 𝕜 _ y
-  · simp
+  congr 1
+  -- The function glued from a pair restricts to its component on this leg.
+  refine .trans (Matrix.ext fun k l ↦ ?_) (hf.trans (by simp))
+  simp only [map_apply, continuousMapPushoutRingEquiv_symm_apply_inr, RingHom.pullbackSnd,
+    RingHom.comp_apply, Subring.subtype_apply, RingHom.coe_snd]
+
+/-- Evaluation of an invertible matrix of functions at a point is entrywise. -/
+private theorem val_map_evalAlgHom {Z : Type*} [TopologicalSpace Z] (A : GL (n ⊕ m) C(Z, 𝕜))
+    (z : Z) : (GeneralLinearGroup.map (ContinuousMap.evalAlgHom 𝕜 𝕜 z : C(Z, 𝕜) →+* 𝕜) A).val =
+      A.val.map fun f ↦ f z := by
+  ext
+  simp
 
 /-- An isomorphism of `𝕜ⁿ` onto the image of an operator that is a conjugate of `diag(1, 0)`. -/
 private def frameOfConj {Z : Type*} [TopologicalSpace Z] (A : GL (n ⊕ m) C(Z, 𝕜)) (z : Z)
@@ -127,14 +128,16 @@ private def frameOfConj {Z : Type*} [TopologicalSpace Z] (A : GL (n ⊕ m) C(Z, 
     (hp : p = mulVecCLM (A.val.map (fun f ↦ f z) * fromBlocks 1 0 0 0 *
       A⁻¹.val.map fun f ↦ f z)) : (n → 𝕜) ≃L[𝕜] p.range :=
   (rangeConjEquiv (GeneralLinearGroup.map (ContinuousMap.evalAlgHom 𝕜 𝕜 z : C(Z, 𝕜) →+* 𝕜) A)
-    ).trans (.ofEq _ _ (by rw [hp]; rfl))
+    ).trans (.ofEq _ _ (by
+      rw [hp, ← GeneralLinearGroup.map_inv, val_map_evalAlgHom, val_map_evalAlgHom]))
 
 private theorem coe_frameOfConj {Z : Type*} [TopologicalSpace Z] (A : GL (n ⊕ m) C(Z, 𝕜)) (z : Z)
     {p : (n ⊕ m → 𝕜) →L[𝕜] (n ⊕ m → 𝕜)}
     (hp : p = mulVecCLM (A.val.map (fun f ↦ f z) * fromBlocks 1 0 0 0 *
       A⁻¹.val.map fun f ↦ f z)) (w : n → 𝕜) :
     (frameOfConj A z hp w : n ⊕ m → 𝕜) = A.val.map (fun f ↦ f z) *ᵥ Sum.elim w 0 :=
-  coe_rangeConjEquiv_apply _ w
+  -- `ContinuousLinearEquiv.ofEq` does not change the underlying vector.
+  (coe_rangeConjEquiv_apply _ w).trans (by rw [val_map_evalAlgHom])
 
 omit [DecidableEq n] [DecidableEq m] in
 private theorem continuous_map_mulVec_elim {Z : Type*} [TopologicalSpace Z]
