@@ -28,7 +28,7 @@ point. When `ι` has cardinality the rank of the bundle, the coordinate changes 
 linear trivializations have continuous, nowhere-vanishing determinants, so local constancy in one
 linear trivialization implies it in every other
 (`Bundle.Trivialization.eventually_mapOrientation_eq_of_eventually`): in particular, an orientation
-is locally constant in every trivialization of the atlas
+is locally constant in every linear trivialization
 (`TauCeti.VectorBundleOrientation.eventually_mapOrientation_eq`), and conversely it suffices to
 check local constancy in any chosen trivializations of the atlas
 (`TauCeti.VectorBundleOrientation.ofEventually`).
@@ -59,7 +59,7 @@ preconnected base these are all of its orientations
 ## Main results
 
 * `TauCeti.VectorBundleOrientation.eventually_mapOrientation_eq`: an orientation is locally
-  constant when read in any trivialization of the atlas.
+  constant when read in any linear trivialization.
 * `TauCeti.VectorBundleOrientation.mapOrientation_eq_of_isPreconnected`: on a preconnected part of
   the base set of such a trivialization, it reads as a single orientation of the model fibre.
 * `TauCeti.VectorBundleOrientation.isEmpty_of_det_coordChangeL_pos_of_neg`: a bundle with two
@@ -513,18 +513,18 @@ section Fintype
 
 variable [Fintype ι]
 
-/-- An orientation is locally constant when read in any trivialization of the atlas. -/
+/-- An orientation is locally constant when read in any linear trivialization. -/
 theorem eventually_mapOrientation_eq (hι : Fintype.card ι = finrank ℝ F)
-    (o : VectorBundleOrientation F E ι) (e : Trivialization F (π F E)) [MemTrivializationAtlas e]
+    (o : VectorBundleOrientation F E ι) (e : Trivialization F (π F E)) [e.IsLinear ℝ]
     {b : B} (hb : b ∈ e.baseSet) :
     ∀ᶠ x in 𝓝 b, ∀ hx : x ∈ e.baseSet, e.mapOrientation ι hx (o x) = e.mapOrientation ι hb (o b) :=
   (trivializationAt F E b).eventually_mapOrientation_eq_of_eventually hι e
     (FiberBundle.mem_baseSet_trivializationAt' b) hb (o.eventually_mapOrientation_eq' b)
 
-/-- On a preconnected subset of the base set of a trivialization of the atlas, an orientation reads
+/-- On a preconnected subset of the base set of a linear trivialization, an orientation reads
 as a single orientation of the model fibre. -/
 theorem mapOrientation_eq_of_isPreconnected (hι : Fintype.card ι = finrank ℝ F)
-    (o : VectorBundleOrientation F E ι) (e : Trivialization F (π F E)) [MemTrivializationAtlas e]
+    (o : VectorBundleOrientation F E ι) (e : Trivialization F (π F E)) [e.IsLinear ℝ]
     {s : Set B} (hs : IsPreconnected s) (hse : s ⊆ e.baseSet) {x y : B} (hx : x ∈ s)
     (hy : y ∈ s) :
     e.mapOrientation ι (hse hx) (o x) = e.mapOrientation ι (hse hy) (o y) := by
@@ -536,14 +536,14 @@ theorem mapOrientation_eq_of_isPreconnected (hι : Fintype.card ι = finrank ℝ
         (o.eventually_mapOrientation_eq hι e (hse z.property))).mono fun w hw ↦ hw (hse w.property)
   exact hlc.apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨y, hy⟩
 
-/-- **A criterion for non-orientability.** If two trivializations `e` and `e'` of the atlas are
+/-- **A criterion for non-orientability.** If two linear trivializations `e` and `e'` are
 defined over preconnected sets `s` and `s'` that both contain points `x` and `y`, and the
 coordinate change from `e` to `e'` has positive determinant at `x` but negative determinant at
 `y`, then the bundle has no orientation: each chart reads an orientation as a single orientation
 of the model fibre, and these two readings would have to agree at `x` and be opposite at `y`. -/
-theorem isEmpty_of_det_coordChangeL_pos_of_neg [FiniteDimensional ℝ F]
+theorem isEmpty_of_det_coordChangeL_pos_of_neg
     (hι : Fintype.card ι = finrank ℝ F) (e e' : Trivialization F (π F E))
-    [MemTrivializationAtlas e] [MemTrivializationAtlas e'] {s s' : Set B} (hs : IsPreconnected s)
+    [e.IsLinear ℝ] [e'.IsLinear ℝ] {s s' : Set B} (hs : IsPreconnected s)
     (hs' : IsPreconnected s') (hse : s ⊆ e.baseSet) (hse' : s' ⊆ e'.baseSet) {x y : B}
     (hx : x ∈ s) (hx' : x ∈ s') (hy : y ∈ s) (hy' : y ∈ s')
     (hpos : 0 < LinearMap.det ((e.coordChangeL ℝ e' x).toLinearEquiv : F →ₗ[ℝ] F))
@@ -554,7 +554,7 @@ theorem isEmpty_of_det_coordChangeL_pos_of_neg [FiniteDimensional ℝ F]
   have h' := o.mapOrientation_eq_of_isPreconnected hι e' hs' hse' hx' hy'
   rw [Trivialization.mapOrientation_eq_map_coordChangeL e e' (hse hx) (hse' hx'),
     Trivialization.mapOrientation_eq_map_coordChangeL e e' (hse hy) (hse' hy'),
-    (Orientation.map_eq_iff_det_pos _ _ hι).2 hpos,
+    (Orientation.map_eq_iff_det_pos_of_card_eq_finrank _ _ hι).2 hpos,
     (Orientation.map_eq_neg_iff_det_neg _ _ hι).2 hneg, h] at h'
   exact Module.Ray.ne_neg_self _ h'
 
