@@ -47,8 +47,6 @@ Frobenius corresponding to `1`.
 
 * `TauCeti.maximalUnramifiedExtension K Ω`: the union of the unramified extensions `K_f`.
 * `TauCeti.maximalUnramifiedFrobenius K Ω`: the arithmetic Frobenius of `K^{ur} / K`.
-* `TauCeti.unramifiedExtensionFrobenius K Ω f`: the arithmetic Frobenius of `K_f / K`, without a
-  choice of a structure of local field on `K_f`.
 
 ## Main results
 
@@ -74,14 +72,8 @@ Frobenius corresponding to `1`.
 * `TauCeti.coe_maximalUnramifiedFrobenius_apply_of_mem`,
   `TauCeti.coe_maximalUnramifiedFrobenius_zpow_apply_of_mem`: it and its integral powers restrict
   to the arithmetic Frobenius of each `K_f` and its powers.
-* `TauCeti.unramifiedExtensionFrobenius_apply_of_pow_natCard_pow_eq_self`: the Frobenius of `K_f`
-  raises the roots of the polynomials `X^{q^g} − X` in `K_f` to the `q`-th power.
-* `TauCeti.unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv`,
-  `TauCeti.coe_unramifiedExtensionFrobenius_apply`: the Frobenius of `K_f` is
-  `TauCeti.frobeniusAlgEquiv` for every compatible structure of local field, and it is the
-  restriction of the Frobenius of `K^{ur}`.
-* `TauCeti.mem_zpowers_unramifiedExtensionFrobenius`,
-  `TauCeti.orderOf_unramifiedExtensionFrobenius`: it generates `Gal(K_f/K)` and has order `f`.
+* `TauCeti.coe_unramifiedExtensionFrobenius_apply`: the Frobenius
+  `TauCeti.unramifiedExtensionFrobenius` of `K_f` is the restriction of the Frobenius of `K^{ur}`.
 * `TauCeti.fixedField_zpowers_maximalUnramifiedFrobenius`,
   `TauCeti.topologicalClosure_zpowers_maximalUnramifiedFrobenius`: it is a topological generator
   of `Gal(K^{ur}/K)`.
@@ -310,15 +302,6 @@ theorem _root_.AlgHom.map_maximalUnramifiedExtension_le {L : Type*} [Field L] [V
     (unramifiedExtension_le_restrictScalars_unramifiedExtension (K := K) L f
       (map_unramifiedExtension_le f τ ⟨x, hx, rfl⟩))
 
-/-- Two `K`-embeddings of `K_f` agreeing on the roots of `X^{q^f} − X` are equal. -/
-private theorem algHom_ext_unramifiedExtension {f : ℕ} {A : Type*} [Field A] [Algebra K A]
-    {φ ψ : unramifiedExtension K Ω f →ₐ[K] A}
-    (h : ∀ x : unramifiedExtension K Ω f, (x : Ω) ^ Nat.card 𝓀[K] ^ f = x → φ x = ψ x) :
-    φ = ψ := by
-  refine algHom_ext_of_eq_adjoin K (unramifiedExtension_def K Ω f) fun x hx ↦ h _ ?_
-  rw [Polynomial.mem_rootSet, map_sub, map_pow, aeval_X, sub_eq_zero] at hx
-  exact hx.2
-
 section IsSepClosed
 
 variable [IsSepClosed Ω]
@@ -368,33 +351,6 @@ theorem _root_.IntermediateField.le_maximalUnramifiedExtension_iff (E : Intermed
 
 /-! ### The arithmetic Frobenius of `K^{ur}` -/
 
-/-- **Arithmetic Frobenius of the unramified extension of degree `f`** of `K` in `Ω`. It is
-`TauCeti.frobeniusAlgEquiv` for the canonical structure of local field on this extension, and so for
-every compatible structure (`unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv`). -/
-def unramifiedExtensionFrobenius (f : ℕ) :
-    unramifiedExtension K Ω f ≃ₐ[K] unramifiedExtension K Ω f :=
-  letI := finiteIntermediateFieldValuativeRel K Ω (unramifiedExtension K Ω f)
-  letI := finiteIntermediateFieldTopology K Ω (unramifiedExtension K Ω f)
-  haveI := finiteIntermediateField_isNonarchimedeanLocalField K Ω (unramifiedExtension K Ω f)
-  haveI := finiteIntermediateField_valuativeExtension K Ω (unramifiedExtension K Ω f)
-  haveI : IsUnramified K (unramifiedExtension K Ω f) := isUnramified_unramifiedExtension
-  frobeniusAlgEquiv (K := K) (L := unramifiedExtension K Ω f)
-
-variable {K Ω} in
-/-- **The equation of Frobenius on `K_f`.** Arithmetic Frobenius raises every root of
-`X^{q^g} − X` in `K_f`, for `g ≠ 0`, to the `q`-th power, where `q` is the cardinality of the
-residue field of `K`. -/
-theorem unramifiedExtensionFrobenius_apply_of_pow_natCard_pow_eq_self {f g : ℕ} (hg : g ≠ 0)
-    {x : unramifiedExtension K Ω f} (hx : x ^ Nat.card 𝓀[K] ^ g = x) :
-    unramifiedExtensionFrobenius K Ω f x = x ^ Nat.card 𝓀[K] := by
-  let L := unramifiedExtension K Ω f
-  let _ := finiteIntermediateFieldValuativeRel K Ω L
-  let _ := finiteIntermediateFieldTopology K Ω L
-  have := finiteIntermediateField_isNonarchimedeanLocalField K Ω L
-  have := finiteIntermediateField_valuativeExtension K Ω L
-  have : IsUnramified K L := isUnramified_unramifiedExtension
-  exact frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self (K := K) (L := L) hg hx
-
 /-- The arithmetic Frobenius of the unramified extension of degree `n!`, as a `K`-embedding into
 `Ω`. -/
 private def frobeniusFactorial (n : ℕ) : unramifiedExtension K Ω n.factorial →ₐ[K] Ω :=
@@ -413,7 +369,7 @@ private def maximalUnramifiedFrobeniusAux : maximalUnramifiedExtension K Ω →�
   Subalgebra.iSupLift (fun n : ℕ ↦ (unramifiedExtension K Ω n.factorial).toSubalgebra)
     ((monotone_unramifiedExtension_factorial K Ω).directed_le.mono_comp _
       fun _ _ h ↦ toSubalgebra_le_toSubalgebra.2 h) (frobeniusFactorial K Ω)
-    (fun i j h ↦ algHom_ext_unramifiedExtension K Ω fun x hx ↦
+    (fun i j h ↦ algHom_ext_unramifiedExtension (K := K) (Ω := Ω) fun x hx ↦
       (frobeniusFactorial_apply K Ω i.factorial_ne_zero x hx).trans
         (frobeniusFactorial_apply K Ω i.factorial_ne_zero (inclusion h x) hx).symm)
     (maximalUnramifiedExtension K Ω).toSubalgebra
@@ -530,7 +486,7 @@ theorem coe_maximalUnramifiedFrobenius_apply_of_mem {f : ℕ}
     -- Elaborating the evaluation without an expected type keeps unification from unfolding
     -- `maximalUnramifiedFrobenius`.
     (DFunLike.congr_fun h ⟨x, hx⟩ :)
-  refine algHom_ext_unramifiedExtension K Ω fun y hy ↦ ?_
+  refine algHom_ext_unramifiedExtension fun y hy ↦ ?_
   have hy' : inclusion hle y ^ Nat.card 𝓀[K] ^ f = inclusion hle y :=
     Subtype.ext (by rw [SubmonoidClass.coe_pow]; exact hy)
   have hyL : y ^ Nat.card 𝓀[K] ^ f = y := Subtype.ext (by rw [SubmonoidClass.coe_pow, hy])
@@ -583,37 +539,8 @@ theorem coe_unramifiedExtensionFrobenius_apply {f : ℕ} (x : unramifiedExtensio
   have := finiteIntermediateField_isNonarchimedeanLocalField K Ω (unramifiedExtension K Ω f)
   have := finiteIntermediateField_valuativeExtension K Ω (unramifiedExtension K Ω f)
   have : IsUnramified K (unramifiedExtension K Ω f) := isUnramified_unramifiedExtension
+  rw [unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv]
   exact (coe_maximalUnramifiedFrobenius_apply_of_mem x.property).symm
-
-variable {K Ω} in
-/-- `unramifiedExtensionFrobenius` is the arithmetic Frobenius for every structure of
-nonarchimedean local field on the unramified extension that is compatible with `K`. -/
-theorem unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv {f : ℕ}
-    [ValuativeRel (unramifiedExtension K Ω f)] [TopologicalSpace (unramifiedExtension K Ω f)]
-    [IsNonarchimedeanLocalField (unramifiedExtension K Ω f)]
-    [ValuativeExtension K (unramifiedExtension K Ω f)]
-    [IsUnramified K (unramifiedExtension K Ω f)] :
-    unramifiedExtensionFrobenius K Ω f = frobeniusAlgEquiv (K := K) :=
-  AlgEquiv.ext fun x ↦ Subtype.ext <| (coe_unramifiedExtensionFrobenius_apply x).trans
-    (coe_maximalUnramifiedFrobenius_apply_of_mem x.property)
-
-/-- Arithmetic Frobenius generates the Galois group of the unramified extension of degree `f`. -/
-theorem mem_zpowers_unramifiedExtensionFrobenius (f : ℕ)
-    (σ : unramifiedExtension K Ω f ≃ₐ[K] unramifiedExtension K Ω f) :
-    σ ∈ Subgroup.zpowers (unramifiedExtensionFrobenius K Ω f) := by
-  let := finiteIntermediateFieldValuativeRel K Ω (unramifiedExtension K Ω f)
-  let := finiteIntermediateFieldTopology K Ω (unramifiedExtension K Ω f)
-  have := finiteIntermediateField_isNonarchimedeanLocalField K Ω (unramifiedExtension K Ω f)
-  have := finiteIntermediateField_valuativeExtension K Ω (unramifiedExtension K Ω f)
-  have : IsUnramified K (unramifiedExtension K Ω f) := isUnramified_unramifiedExtension
-  rw [unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv, zpowers_frobeniusAlgEquiv]
-  exact Subgroup.mem_top σ
-
-/-- The Frobenius of the unramified extension of degree `f ≠ 0` has order `f`. -/
-theorem orderOf_unramifiedExtensionFrobenius {f : ℕ} (hf : f ≠ 0) :
-    orderOf (unramifiedExtensionFrobenius K Ω f) = f := by
-  rw [orderOf_eq_card_of_forall_mem_zpowers (mem_zpowers_unramifiedExtensionFrobenius K Ω f),
-    natCard_algEquiv_unramifiedExtension hf]
 
 variable {K Ω} in
 /-- **Frobenius generates `Gal(K^{ur}/K)` topologically, algebraic form.** The elements of `K^{ur}`

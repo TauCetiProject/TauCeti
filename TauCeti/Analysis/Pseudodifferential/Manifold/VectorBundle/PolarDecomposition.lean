@@ -81,6 +81,7 @@ on `(x, ξ)`, so the matrix of `U` is smooth, and `U` is a smooth symbol
 * `TauCeti.adjoint_sectionSymbolPolarFactor_comp_sectionSymbolPolarFactor`,
   `TauCeti.sectionSymbolPolarFactor_comp_adjoint_sectionSymbolPolarFactor`: `U† U = 1` where `s`
   is injective and `U U† = 1` where `s` is surjective.
+* `TauCeti.sectionSymbolPolarFactor_bijective`: `U` is bijective where `s` is.
 *
   `TauCeti.comp_sectionSymbolRpow_sectionSymbolAdjoint_comp_self_neg_half_eq_sectionSymbolPolarFactor`:
   `U = s (s† s) ^ (-1/2)` at nonzero covectors where `s` is injective, with the real powers of the
@@ -199,6 +200,18 @@ theorem sectionSymbolPolarFactor_comp_adjoint_sectionSymbolPolarFactor {x : M}
     ContinuousLinearMap.polarFactor_comp_adjoint_polarFactor_of_denseRange hs.denseRange]
   ext v
   simp
+
+/-- Where `s(x, ξ)` is bijective, so is its polar factor: it is unitary, with inverse its
+adjoint. -/
+theorem sectionSymbolPolarFactor_bijective {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (hs : Function.Bijective (s x ξ)) :
+    Function.Bijective (sectionSymbolPolarFactor V W s x ξ) := by
+  have := VectorBundle.finiteDimensional ℂ V E x
+  have := VectorBundle.finiteDimensional ℂ W F x
+  exact Function.bijective_iff_has_inverse.2 ⟨_, LinearMap.congr_fun
+    (adjoint_sectionSymbolPolarFactor_comp_sectionSymbolPolarFactor hξ hs.1), LinearMap.congr_fun
+    (sectionSymbolPolarFactor_comp_adjoint_sectionSymbolPolarFactor hξ hs.2)⟩
 
 /-- **The polar factor through the Gram symbol.** At a nonzero covector `ξ` where `s(x, ξ)` is
 injective, the polar factor is `U = s (s† s) ^ (-1/2)`, with the real power `(s† s) ^ (-1/2)` of

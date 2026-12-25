@@ -55,7 +55,8 @@ data are pairs in `X × Bool`, and real scores are read against a Boolean label 
   sign squares to `1`, flips under negation of the label, and averages to `0`;
   `TauCeti.sum_labelSign_apply`: each coordinate sign averages to `0` over all sign vectors;
   `TauCeti.measurable_labelSign`; `TauCeti.labelSign_mul_pos_iff`: a positive margin means the
-  score has the sign of the label.
+  score has the sign of the label; `TauCeti.labelSign_mul_nonpos_of_decide_ne`: the sign rule
+  errs only at nonpositive margins.
 * `TauCeti.coe_labelUnit`, `TauCeti.labelUnit_smul`, `TauCeti.expect_comp_labelUnit`: the unit
   sign is the real sign, acts as it on real vector spaces, and transports averages over the sign
   cube `ι → ℤˣ` to averages over sign vectors `ι → Bool`.
@@ -132,6 +133,12 @@ theorem labelSign_mul_self (b : Bool) : labelSign b * labelSign b = 1 := by
 theorem labelSign_mul_pos_iff (b : Bool) (r : ℝ) :
     0 < labelSign b * r ↔ if b then 0 < r else r < 0 := by
   cases b <;> simp
+
+/-- If the sign rule `x ↦ decide (0 < u)` disagrees with the label `y`, then the margin
+`labelSign y * u` is nonpositive. -/
+theorem labelSign_mul_nonpos_of_decide_ne {u : ℝ} {y : Bool} (h : decide (0 < u) ≠ y) :
+    labelSign y * u ≤ 0 := by
+  cases y <;> simp at h ⊢ <;> linarith
 
 /-- The sign of a label has absolute value `1`. -/
 @[simp]

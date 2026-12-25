@@ -86,10 +86,8 @@ lemma laurentSeries_map_hom {R S : CommAlgCat.{w} k} (f : R ⟶ S) :
 noncomputable def ofPowerSeries : powerSeries.{u, w} k ⟶ laurentSeries k where
   app R := ofHom (HahnSeries.ofPowerSeriesAlg ℤ k)
   naturality R S f := by
-    ext p : 2
-    simp only [hom_comp, hom_ofHom, AlgHom.coe_comp, Function.comp_apply,
-      HahnSeries.coe_ofPowerSeriesAlg, HahnSeries.mapAlgHom_apply, PowerSeries.mapAlgHom_apply]
-    exact (HahnSeries.map_ofPowerSeries (f.hom : R →+* S) p).symm
+    ext1
+    simp only [hom_comp, hom_ofHom, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg]
 
 /-- The component of `ofPowerSeries` at `R` is the inclusion `R⟦X⟧ → R⸨X⸩`. -/
 @[simp]

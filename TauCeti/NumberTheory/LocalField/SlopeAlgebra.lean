@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.CrossedProduct.CentralSimple
 public import TauCeti.Algebra.CrossedProduct.Cyclic.Generator
-public import TauCeti.NumberTheory.LocalField.Unramified.Maximal
+public import TauCeti.NumberTheory.LocalField.Unramified.Existence
 
 /-!
 # The cyclic algebra `D_λ` of a slope
