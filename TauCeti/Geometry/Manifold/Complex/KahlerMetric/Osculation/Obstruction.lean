@@ -15,9 +15,9 @@ import TauCeti.Geometry.Manifold.MFDeriv.Opens
 # A Hermitian metric without osculating holomorphic coordinates
 
 On the open subset `1 + 2 Re z₂ > 0` of `ℂ²`, the Hermitian metric with matrix
-`H = diag(1 + z₂ + conj z₂, 1)` satisfies `H(0) = 1`, but the exterior derivative of its fundamental form
-does not vanish at `0`. So no holomorphic coordinates centred at `0` have `dH(0) = 0`, whether or
-not `H(0) = 1` is required. This shows that the condition on `dω` in
+`H = diag(1 + z₂ + conj z₂, 1)` satisfies `H(0) = 1`, but the exterior derivative of its
+fundamental form does not vanish at `0`. So no holomorphic coordinates centred at `0` have
+`dH(0) = 0`, whether or not `H(0) = 1` is required. This shows that the condition on `dω` in
 `Bundle.ContMDiffRiemannianMetric.exists_mem_maximalAtlas_osculating_iff` cannot be omitted.
 
 ## Main definitions
