@@ -71,6 +71,12 @@ theorem ext {K : AbstractSimplicialComplex ι} {n : ℕ} {c d : RealizationCell 
     (h : c.val.val = d.val.val) : c = d :=
   Subtype.ext (Subtype.ext h)
 
+/-- Two simplicial cells are equal exactly when they have the same vertex set. -/
+@[simp]
+theorem ext_iff {K : AbstractSimplicialComplex ι} {n : ℕ} {c d : RealizationCell K n} :
+    c = d ↔ c.val.val = d.val.val :=
+  ⟨fun h ↦ h ▸ rfl, ext⟩
+
 section Vertex
 
 variable (K : AbstractSimplicialComplex ι)

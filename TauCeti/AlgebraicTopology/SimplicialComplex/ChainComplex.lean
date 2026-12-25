@@ -180,6 +180,33 @@ theorem boundary_single {n : ℕ}
   simp only [boundary, linearCombination_single, boundaryCell, Finset.smul_sum, smul_single,
     smul_eq_mul, mul_one, hc]
 
+/-- The boundary of an ordered edge is its terminal vertex minus its initial vertex. -/
+theorem boundary_single_edge (c : _root_.AbstractSimplicialComplex.RealizationCell K 1) (a : R) :
+    boundary R 0 (single c a) =
+      single (_root_.AbstractSimplicialComplex.RealizationCell.vertex K (c.vertexEmbedding 1)) a -
+        single
+          (_root_.AbstractSimplicialComplex.RealizationCell.vertex K (c.vertexEmbedding 0)) a := by
+  have h₀ : c.face 0 =
+      _root_.AbstractSimplicialComplex.RealizationCell.vertex K (c.vertexEmbedding 1) := by
+    rw [(c.face 0).eq_vertex]
+    congr 1
+    simp
+  have h₁ : c.face 1 =
+      _root_.AbstractSimplicialComplex.RealizationCell.vertex K (c.vertexEmbedding 0) := by
+    rw [(c.face 1).eq_vertex]
+    congr 1
+    simp
+  rw [boundary_single, Fin.sum_univ_two, h₀, h₁]
+  simp [sub_eq_add_neg]
+
+/-- The boundary of an ordered triangle is its three ordered edges with alternating signs. -/
+theorem boundary_single_triangle
+    (c : _root_.AbstractSimplicialComplex.RealizationCell K 2) (a : R) :
+    boundary R 1 (single c a) =
+      single (c.face 0) a - single (c.face 1) a + single (c.face 2) a := by
+  rw [boundary_single, Fin.sum_univ_three]
+  simp [sub_eq_add_neg]
+
 /-- The boundary of a multiple of a positive-dimensional cell vanishes only when the coefficient
 does: the face opposite the first vertex carries that coefficient. -/
 theorem boundary_single_eq_zero_iff {n : ℕ}
