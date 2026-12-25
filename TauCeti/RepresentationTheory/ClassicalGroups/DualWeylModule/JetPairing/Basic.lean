@@ -51,6 +51,8 @@ self-pairing of `bideterminant R μ hμ T` by `(μ.card ! : R) ^ 3`
   `TauCeti.DualWeylModule.jetPairingMatrix_map`, and `TauCeti.DualWeylModule.hookNumber_map`:
   base change of bideterminant jet pairings, the jet-pairing matrix, and the hook number along any
   ring homomorphism.
+* `TauCeti.DualWeylModule.hookNumber_pos`, `TauCeti.DualWeylModule.hookNumber_le_pow_three`: the
+  hook number is positive, and at most `((L : R) ^ L) ^ 3` for a diagram of at most `L` cells.
 * `TauCeti.DualWeylModule.hookNumber_ne_zero`: `hookNumber R μ hN hμ ≠ 0` in every commutative ring
   of characteristic zero.
 * `TauCeti.DualWeylModule.jetPairingMatrix_mul_schurMatrix_transpose`: for a rectangular row map
@@ -195,16 +197,28 @@ theorem hookNumber_map [CommRing R] {S : Type*} [CommRing S] (f : R →+* S) {μ
     f (hookNumber R μ hN hμ) = hookNumber S μ hN hμ :=
   map_jetPairing_bideterminant f hμ _ _
 
+/-- The hook number `hookNumber R μ hN hμ` is positive in every linearly ordered commutative
+ring. -/
+theorem hookNumber_pos [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {μ : YoungDiagram}
+    (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n) : 0 < hookNumber R μ hN hμ := by
+  rw [hookNumber_def]
+  exact jetPairing_bideterminant_highestWeight_pos R μ hN hμ
+
+/-- If `μ` has at most `L` cells, the hook number `hookNumber R μ hN hμ` is at most
+`((L : R) ^ L) ^ 3`. -/
+theorem hookNumber_le_pow_three [CommRing R] [PartialOrder R] [IsOrderedRing R]
+    {μ : YoungDiagram} (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n) {L : ℕ} (hL : μ.card ≤ L) :
+    hookNumber R μ hN hμ ≤ ((L : R) ^ L) ^ 3 := by
+  rw [hookNumber_def]
+  exact jetPairing_bideterminant_self_le_pow_three R μ hμ _ hL
+
 /-- The hook number `hookNumber R μ hN hμ` is nonzero in every commutative ring of characteristic
 zero. -/
 theorem hookNumber_ne_zero [CommRing R] [CharZero R] {μ : YoungDiagram}
     (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n) :
     hookNumber R μ hN hμ ≠ 0 := by
-  have hpos : (0 : ℤ) < hookNumber ℤ μ hN hμ := by
-    rw [hookNumber_def]
-    exact jetPairing_bideterminant_highestWeight_pos ℤ μ hN hμ
   rw [← hookNumber_map (Int.castRingHom R) hN hμ, eq_intCast]
-  exact Int.cast_ne_zero.mpr hpos.ne'
+  exact Int.cast_ne_zero.mpr (hookNumber_pos hN hμ).ne'
 
 /-- The jet-pairing matrices intertwine Schur matrices of rectangular row maps by transposition. -/
 theorem jetPairingMatrix_mul_schurMatrix_transpose [CommRing R] {μ : YoungDiagram} {N' : ℕ}
