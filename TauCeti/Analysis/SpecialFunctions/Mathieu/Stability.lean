@@ -89,7 +89,8 @@ private theorem forall_ofReal_add_pi_eq_mul {ρ : ℂ} (hm : ∀ z, w (z + π) =
   push_cast
   exact hm x
 
-/-- A nontrivial solution of Mathieu's equation does not vanish on `ℝ`. -/
+/-- The restriction to `ℝ` of a nontrivial solution of Mathieu's equation is not identically
+zero. -/
 private theorem IsMathieuSolution.comp_ofReal_ne_zero (hw : IsMathieuSolution a q w)
     (hw0 : w ≠ 0) : (fun x : ℝ ↦ w x) ≠ 0 := fun h ↦
   hw0 <| hw.differentiable.eq_of_ofReal_eq (differentiable_const 0) fun t ↦ congrFun h t

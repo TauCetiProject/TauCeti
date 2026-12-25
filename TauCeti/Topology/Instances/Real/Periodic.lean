@@ -131,8 +131,7 @@ theorem eq_zero_of_forall_add_add_sub_mul_eq_mul {A 𝕜 : Type*} [AddGroup A]
 
 /-- A continuous function `f : ℝ → 𝕜` into a seminormed ring with a multiplier of norm less than
 one under a nonnegative translation, `f (x + c) = ρ f x` with `‖ρ‖ < 1` and `c ≥ 0`, tends to zero
-at `+∞`: for `c > 0`, on `[n c, (n + 1) c]` with `n ≥ 1` it is bounded by `‖ρ‖ⁿ` times a bound of
-`f` on `[0, c]`, and for `c = 0` its norm vanishes. -/
+at `+∞`. -/
 theorem tendsto_atTop_nhds_zero_of_forall_add_eq_mul {𝕜 : Type*} [SeminormedRing 𝕜]
     {f : ℝ → 𝕜} {c : ℝ} {ρ : 𝕜} (h : ∀ x, f (x + c) = ρ * f x) (hρ : ‖ρ‖ < 1) (hc : 0 ≤ c)
     (hf : Continuous f) : Tendsto f atTop (𝓝 0) := by
@@ -142,6 +141,8 @@ theorem tendsto_atTop_nhds_zero_of_forall_add_eq_mul {𝕜 : Type*} [SeminormedR
     have hx := (congrArg norm (h x)).trans_le (norm_mul_le _ _)
     rw [add_zero] at hx
     nlinarith [norm_nonneg (f x), norm_nonneg ρ]
+  -- for `c > 0`, on `[n c, (n + 1) c]` with `n ≥ 1`, `f` is bounded by `‖ρ‖ⁿ` times a bound of
+  -- `f` on `[0, c]`
   obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := c)).exists_bound_of_continuousOn
     hf.continuousOn
   have hle : ∀ x, c ≤ x → ‖f x‖ ≤ ‖ρ‖ ^ ⌊x / c⌋₊ * B := fun x hx ↦ by
@@ -162,7 +163,7 @@ theorem tendsto_atTop_nhds_zero_of_forall_add_eq_mul {𝕜 : Type*} [SeminormedR
 
 /-- A function `f : ℝ → 𝕜` with a multiplier of norm greater than one under a nonnegative
 translation, `f (x + c) = ρ f x` with `‖ρ‖ > 1` and `c ≥ 0`, is unbounded at `+∞` unless it
-vanishes: `‖f (x + n c)‖ = ‖ρ‖ⁿ ‖f x‖`, and for `c = 0` it vanishes. -/
+vanishes. -/
 theorem not_isBoundedUnder_atTop_of_forall_add_eq_mul {𝕜 : Type*} [NormedDivisionRing 𝕜]
     {f : ℝ → 𝕜} {c : ℝ} {ρ : 𝕜} (h : ∀ x, f (x + c) = ρ * f x) (hρ : 1 < ‖ρ‖) (hc : 0 ≤ c)
     (hf : f ≠ 0) : ¬ IsBoundedUnder (· ≤ ·) atTop fun x ↦ ‖f x‖ := by
@@ -172,6 +173,7 @@ theorem not_isBoundedUnder_atTop_of_forall_add_eq_mul {𝕜 : Type*} [NormedDivi
     have hx := congrArg norm (h x)
     rw [add_zero, norm_mul] at hx
     nlinarith [norm_nonneg (f x)]
+  -- for `c > 0`, `‖f (x₀ + n c)‖ = ‖ρ‖ⁿ ‖f x₀‖` is unbounded at any `x₀` with `f x₀ ≠ 0`
   rintro ⟨C, hC⟩
   obtain ⟨X, hX⟩ := eventually_atTop.1 (eventually_map.1 hC)
   obtain ⟨x₀, hx₀⟩ := Function.ne_iff.1 hf
