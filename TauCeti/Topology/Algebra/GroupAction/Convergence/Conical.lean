@@ -28,8 +28,8 @@ every action.
   particular the set of conical points grows with the group.
 * `TauCeti.isConicalPoint_smul_iff`: the set of conical points is invariant.
 * `TauCeti.isConicalPoint_of_card_eq_two`: on a space with two points, both points are conical.
-* `TauCeti.tendsto_cofinite_of_forall_ne_tendsto_smul`: a sequence moving all points but one towards
-  a single point leaves every finite subset of the group.
+* `TauCeti.tendsto_cofinite_of_forall_ne_tendsto_smul`: a family of group elements moving all points
+  but one towards a single point leaves every finite subset of the group.
 * `TauCeti.IsCollapsing.not_isConicalPoint`: there are no conical points if the whole group is
   collapsing for a pair `(p, p)`, for example for a group of translations of `ℝⁿ` acting properly
   discontinuously, on the one-point compactification.
@@ -107,15 +107,15 @@ by homeomorphisms. -/
 theorem isConicalPoint_smul_iff (g : G) : IsConicalPoint G (g • p) ↔ IsConicalPoint G p :=
   ⟨fun h ↦ by simpa using h.smul g⁻¹, fun h ↦ h.smul g⟩
 
-/-- On a T1 space with at least three points, a sequence of group elements moving all points but
-one towards a single point leaves every finite subset of the group. -/
-theorem tendsto_cofinite_of_forall_ne_tendsto_smul [T1Space Y] (hY : 3 ≤ ENat.card Y) {γ : ℕ → G}
-    {b : Y} (hb : ∀ y ≠ p, Tendsto (fun n ↦ γ n • y) atTop (𝓝 b)) :
-    Tendsto γ atTop cofinite := by
+/-- On a T1 space with at least three points, a family of group elements moving all points but one
+towards a single point along a filter leaves every finite subset of the group. -/
+theorem tendsto_cofinite_of_forall_ne_tendsto_smul [T1Space Y] (hY : 3 ≤ ENat.card Y) {ι : Type*}
+    {l : Filter ι} {γ : ι → G} {b : Y} (hb : ∀ y ≠ p, Tendsto (fun i ↦ γ i • y) l (𝓝 b)) :
+    Tendsto γ l cofinite := by
   refine le_cofinite_iff_eventually_ne.2 fun g ↦ eventually_map.2 ?_
   by_contra hg
   simp only [not_eventually, not_not] at hg
-  -- An element `g` occurring infinitely often moves all points other than `p` to `b`.
+  -- An element `g` occurring frequently along the filter moves all points other than `p` to `b`.
   have hgb (y : Y) (hy : y ≠ p) : g • y = b := by
     by_contra hne
     obtain ⟨n, hn, hn'⟩ := (hg.and_eventually ((hb y hy).eventually_ne (Ne.symm hne))).exists
