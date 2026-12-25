@@ -65,6 +65,8 @@ of a Noetherian local ring.
   `I` if and only if `J ≤ I ≤ J‾`.
 * `Ideal.IsReductionOf.integralClosure_eq`: a reduction of a finitely generated ideal has the
   same integral closure.
+* `Ideal.integralClosure_eq_iff_isReductionOf_sup`: when `I ⊔ J` is finitely generated, `I` and
+  `J` have the same integral closure if and only if both are reductions of `I ⊔ J`.
 * `Ideal.IsReductionOf.map`, `Ideal.isReductionOf_map_iff_of_comap_map_eq`: reductions are
   preserved by ring homomorphisms and descend along maps along which every ideal is contracted
   from its extension; `Ideal.isReductionOf_map_iff_of_faithfullyFlat` is the faithfully flat case.
@@ -315,6 +317,18 @@ theorem IsReductionOf.integralClosure_eq (hI : I.FG) (h : J.IsReductionOf I) :
     J.integralClosure = I.integralClosure :=
   le_antisymm (integralClosure_mono h.le) <| by
     simpa using integralClosure_mono (h.le_integralClosure hI)
+
+/-- When `I ⊔ J` is finitely generated, `I` and `J` have the same integral closure if and only if
+both `I` and `J` are reductions of `I ⊔ J`. -/
+theorem integralClosure_eq_iff_isReductionOf_sup (hfg : (I ⊔ J).FG) :
+    I.integralClosure = J.integralClosure ↔
+      I.IsReductionOf (I ⊔ J) ∧ J.IsReductionOf (I ⊔ J) :=
+  ⟨fun hIJ ↦
+    ⟨isReductionOf_of_le_integralClosure hfg le_sup_left
+      (sup_le (le_integralClosure I) (hIJ ▸ le_integralClosure J)),
+     isReductionOf_of_le_integralClosure hfg le_sup_right
+      (sup_le (hIJ ▸ le_integralClosure I) (le_integralClosure J))⟩,
+   fun ⟨hI, hJ⟩ ↦ (hI.integralClosure_eq hfg).trans (hJ.integralClosure_eq hfg).symm⟩
 
 /-- An ideal is a reduction of its integral closure, provided the latter is finitely generated
 (for instance over a Noetherian ring). -/

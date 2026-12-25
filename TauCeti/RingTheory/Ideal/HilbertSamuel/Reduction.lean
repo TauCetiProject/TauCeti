@@ -185,23 +185,13 @@ section IntegralClosure
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {I J : Ideal R}
 
-/-- If `I` and `J` have the same integral closure and `I ⊔ J` is finitely generated, then both `I`
-and `J` are reductions of `I ⊔ J`. -/
-private theorem isReductionOf_sup_of_integralClosure_eq
-    (hIJ : I.integralClosure = J.integralClosure) (hfg : (I ⊔ J).FG) :
-    I.IsReductionOf (I ⊔ J) ∧ J.IsReductionOf (I ⊔ J) :=
-  ⟨isReductionOf_of_le_integralClosure hfg le_sup_left
-    (sup_le (le_integralClosure I) (hIJ ▸ le_integralClosure J)),
-   isReductionOf_of_le_integralClosure hfg le_sup_right
-    (sup_le (hIJ ▸ le_integralClosure I) (le_integralClosure J))⟩
-
 /-- Finitely generated ideals with the same integral closure have Hilbert–Samuel polynomials of the
 same degree. -/
 theorem natDegree_hilbertSamuelPoly_eq_of_integralClosure_eq
     (hIJ : I.integralClosure = J.integralClosure) (hI : I.FG) (hJ : J.FG) :
     (I.hilbertSamuelPoly M).natDegree = (J.hilbertSamuelPoly M).natDegree := by
   have hfg : (I ⊔ J).FG := Submodule.FG.sup hI hJ
-  obtain ⟨hIred, hJred⟩ := isReductionOf_sup_of_integralClosure_eq hIJ hfg
+  obtain ⟨hIred, hJred⟩ := (integralClosure_eq_iff_isReductionOf_sup hfg).mp hIJ
   exact (hIred.natDegree_hilbertSamuelPoly_eq hfg).trans
     (hJred.natDegree_hilbertSamuelPoly_eq hfg).symm
 
@@ -211,7 +201,7 @@ theorem leadingCoeff_hilbertSamuelPoly_eq_of_integralClosure_eq
     (hIJ : I.integralClosure = J.integralClosure) (hI : I.FG) (hJ : J.FG) :
     (I.hilbertSamuelPoly M).leadingCoeff = (J.hilbertSamuelPoly M).leadingCoeff := by
   have hfg : (I ⊔ J).FG := Submodule.FG.sup hI hJ
-  obtain ⟨hIred, hJred⟩ := isReductionOf_sup_of_integralClosure_eq hIJ hfg
+  obtain ⟨hIred, hJred⟩ := (integralClosure_eq_iff_isReductionOf_sup hfg).mp hIJ
   exact (hIred.leadingCoeff_hilbertSamuelPoly_eq hfg).trans
     (hJred.leadingCoeff_hilbertSamuelPoly_eq hfg).symm
 
@@ -222,7 +212,7 @@ theorem coeff_hilbertSamuelPoly_eq_of_integralClosure_eq
     (hd : (I.hilbertSamuelPoly M).natDegree ≤ d) :
     (I.hilbertSamuelPoly M).coeff d = (J.hilbertSamuelPoly M).coeff d := by
   have hfg : (I ⊔ J).FG := Submodule.FG.sup hI hJ
-  obtain ⟨hIred, hJred⟩ := isReductionOf_sup_of_integralClosure_eq hIJ hfg
+  obtain ⟨hIred, hJred⟩ := (integralClosure_eq_iff_isReductionOf_sup hfg).mp hIJ
   have hd' : ((I ⊔ J).hilbertSamuelPoly M).natDegree ≤ d :=
     hIred.natDegree_hilbertSamuelPoly_eq (M := M) hfg ▸ hd
   exact (hIred.coeff_hilbertSamuelPoly_eq hfg hd').trans
