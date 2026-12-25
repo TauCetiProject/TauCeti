@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Adjunction
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Strict
 
 /-!
 # Equivalences of pseudo double categories
@@ -380,16 +381,10 @@ open CategoryTheory Bicategory
 -- Exposed so `hom` and `inv` reduce definitionally in adjunction types.
 @[expose]
 def toDoubleEquivalence {D E : DblCat.{u, v, w, x}} (e : PseudoDoubleIso D E) :
-    Bicategory.Equivalence D E where
-  hom := e.hom.toPseudoDoubleFunctor
-  inv := e.inv.toPseudoDoubleFunctor
-  unit := eqToIso (StrictPseudoDoubleFunctor.toPseudoDoubleFunctor_comp_eq_id e.hom_inv_id).symm
-  counit := eqToIso (StrictPseudoDoubleFunctor.toPseudoDoubleFunctor_comp_eq_id e.inv_hom_id)
-  left_triangle := by
-    ext
-    simp [Bicategory.leftZigzag, bicategoricalComp, Bicategory.Strict.leftUnitor_eqToIso,
-      Bicategory.Strict.rightUnitor_eqToIso, Bicategory.Strict.associator_eqToIso,
-      Bicategory.whiskerLeft_eqToHom, Bicategory.eqToHom_whiskerRight]
+    Bicategory.Equivalence D E :=
+  Bicategory.Equivalence.ofEq e.hom.toPseudoDoubleFunctor e.inv.toPseudoDoubleFunctor
+    (StrictPseudoDoubleFunctor.toPseudoDoubleFunctor_comp_eq_id e.hom_inv_id)
+    (StrictPseudoDoubleFunctor.toPseudoDoubleFunctor_comp_eq_id e.inv_hom_id)
 
 @[simp]
 theorem toDoubleEquivalence_hom {D E : DblCat.{u, v, w, x}} (e : PseudoDoubleIso D E) :
@@ -416,12 +411,7 @@ theorem toDoubleEquivalence_counit {D E : DblCat.{u, v, w, x}} (e : PseudoDouble
 @[simp]
 theorem toDoubleEquivalence_symm {D E : DblCat.{u, v, w, x}} (e : PseudoDoubleIso D E) :
     e.symm.toDoubleEquivalence = e.toDoubleEquivalence.symm := by
-  apply Bicategory.Equivalence.ext (by simp) (by simp)
-  · simp only [Bicategory.Equivalence.symm_unit, toDoubleEquivalence_unit,
-      toDoubleEquivalence_counit]
-    congr 1 <;> simp [StrictPseudoDoubleFunctor.toPseudoDoubleFunctor_comp_eq_id e.inv_hom_id]
-  · simp only [Bicategory.Equivalence.symm_counit, toDoubleEquivalence_unit,
-      toDoubleEquivalence_counit]
-    congr 1 <;> simp [StrictPseudoDoubleFunctor.toPseudoDoubleFunctor_comp_eq_id e.hom_inv_id]
+  simp only [toDoubleEquivalence, PseudoDoubleIso.symm_hom, PseudoDoubleIso.symm_inv,
+    Bicategory.Equivalence.ofEq_symm]
 
 end TauCeti.PseudoDoubleIso
