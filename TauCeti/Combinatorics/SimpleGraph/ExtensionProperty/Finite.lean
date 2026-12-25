@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import TauCeti.Combinatorics.SimpleGraph.ExtensionProperty
+
+import TauCeti.Logic.Function.Update
 
 /-!
 # Bounded extension properties of simple graphs
@@ -20,7 +23,14 @@ bound `0` only the empty request remains, so the property says that the graph ha
 Over a family of at most `d` vertices, a graph with the extension property up to `d` has a vertex
 outside the family realising any adjacency pattern compatible with the repetitions in the family
 (`SimpleGraph.HasExtensionPropertyUpTo.exists_adj_iff`); with full extension the family may be any
-finite family (`SimpleGraph.HasExtensionProperty.exists_adj_iff`).
+finite family (`SimpleGraph.HasExtensionProperty.exists_adj_iff`). Placing vertices one at a
+time, every graph on at most `d + 1` vertices is then an induced subgraph
+(`SimpleGraph.HasExtensionPropertyUpTo.nonempty_embedding`).
+
+## References
+
+* A. Bonato, *The search for n-e.c. graphs*, Contributions to Discrete Mathematics 4 (2009),
+  Theorem 2 (4), p. 4.
 -/
 
 public section
@@ -120,5 +130,47 @@ theorem HasExtensionProperty.exists_adj_iff {G : SimpleGraph V} (hG : G.HasExten
     {ι : Type*} [Finite ι] (a : ι → V) (p : ι → Prop) (hp : ∀ i j, a i = a j → (p i ↔ p j)) :
     ∃ x, (∀ i, x ≠ a i) ∧ ∀ i, G.Adj x (a i) ↔ p i :=
   (hG.hasExtensionPropertyUpTo _).exists_adj_iff a p hp le_rfl
+
+open Finset in
+/-- **Small graphs embed in existentially closed graphs.** If `G` has the extension property up
+to `n`, then every graph on at most `n + 1` vertices is an induced subgraph of `G`. -/
+theorem HasExtensionPropertyUpTo.nonempty_embedding {G : SimpleGraph V} {n : ℕ}
+    (hG : G.HasExtensionPropertyUpTo n) {W : Type*} [Finite W] (H : SimpleGraph W)
+    (hW : Nat.card W ≤ n + 1) :
+    Nonempty (H ↪g G) := by
+  classical
+  have := Fintype.ofFinite W
+  obtain ⟨v₀⟩ := (hasExtensionPropertyUpTo_zero_iff G).mp (hG.mono n.zero_le)
+  -- Place the vertices of `H` one at a time: every set `s` of at most `n + 1` vertices of `H` has
+  -- a map to `V`, injective on `s`, preserving adjacency and nonadjacency between points of `s`.
+  have key (s : Finset W) : #s ≤ n + 1 → ∃ f : W → V, Set.InjOn f s ∧
+      ∀ u ∈ s, ∀ v ∈ s, (G.Adj (f u) (f v) ↔ H.Adj u v) := by
+    induction s using Finset.induction_on with
+    | empty => exact fun _ ↦ ⟨fun _ ↦ v₀, by simp, by simp⟩
+    | insert w s hw ih =>
+      intro hs
+      rw [card_insert_of_notMem hw] at hs
+      obtain ⟨f, hf, hfadj⟩ := ih (by omega)
+      -- The new vertex `w` must go to a vertex joined to the images of the neighbours of `w` in
+      -- `s` and to none of the images of its non-neighbours.
+      obtain ⟨z, hzne, hzadj⟩ := hG.exists_adj_iff (ι := s) (f ·) (H.Adj w ·)
+        (fun u v h ↦ by rw [Subtype.ext (hf u.property v.property h)]) (by simp; omega)
+      have hz (u : W) (hu : u ∈ s) : (G.Adj z (f u) ↔ H.Adj w u) ∧ z ≠ f u :=
+        ⟨hzadj ⟨u, hu⟩, hzne ⟨u, hu⟩⟩
+      have hne {u : W} (hu : u ∈ s) : u ≠ w := ne_of_mem_of_not_mem hu hw
+      refine ⟨Function.update f w z, ?_, ?_⟩
+      · exact Set.injOn_update_of_injOn_diff
+          (hf.mono fun u hu ↦ mem_of_mem_insert_of_ne (mem_coe.mp hu.1) hu.2)
+          fun u hu huw ↦ ((hz u (mem_of_mem_insert_of_ne (mem_coe.mp hu) huw)).2).symm
+      · simp only [mem_insert]
+        rintro u (rfl | hu) v (rfl | hv)
+        · simp
+        · simpa [Function.update_of_ne (hne hv)] using (hz v hv).1
+        · simpa [Function.update_of_ne (hne hu), G.adj_comm, H.adj_comm] using (hz u hu).1
+        · simpa [Function.update_of_ne (hne hu), Function.update_of_ne (hne hv)] using
+            hfadj u hu v hv
+  obtain ⟨f, hf, hfadj⟩ := key univ (by rwa [card_univ, ← Nat.card_eq_fintype_card])
+  exact ⟨⟨⟨f, fun u v h ↦ hf (by simp) (by simp) h⟩,
+    fun {u v} ↦ hfadj u (mem_univ u) v (mem_univ v)⟩⟩
 
 end SimpleGraph

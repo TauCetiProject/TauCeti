@@ -33,6 +33,8 @@ the subsets uses `Finset.sum_powerset_card`.
   of the quadratic character, with the sum taken in `ℤ`.
 * `TauCeti.abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le` counts points realizing
   a prescribed `±1` quadratic-character pattern on `A` in odd characteristic.
+* `TauCeti.exists_notMem_forall_quadraticChar_sub_eq`: once `q > n ^ 2 * 4 ^ (n - 1)`, every
+  `±1` pattern on a set of at most `n` points is realized by a point outside the set.
 
 ## References
 
@@ -183,5 +185,40 @@ theorem abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le (hF : ringChar F ≠
   have hmain := abs_le.mp (abs_sum_prod_one_add_sub_card_le hF A ε hε)
   rw [abs_le]
   constructor <;> linarith [hmain.1, hmain.2, hR]
+
+/-- **Existence of prescribed quadratic-character patterns.** Let `F` be a finite field of odd
+characteristic with `q` elements and `A ⊆ F` a set of at most `n` elements, where
+`q > n ^ 2 * 4 ^ (n - 1)`. For every choice of signs `ε a = ±1` on `A`, some `x ∉ A` satisfies
+`quadraticChar F (x - a) = ε a` for every `a ∈ A`. -/
+theorem exists_notMem_forall_quadraticChar_sub_eq (hF : ringChar F ≠ 2) {n : ℕ}
+    (hn : n ^ 2 * 4 ^ (n - 1) < Nat.card F) {A : Finset F} (hA : #A ≤ n) (ε : F → ℤ)
+    (hε : ∀ a ∈ A, ε a = 1 ∨ ε a = -1) :
+    ∃ x, x ∉ A ∧ ∀ a ∈ A, quadraticChar F (x - a) = ε a := by
+  rcases A.eq_empty_or_nonempty with rfl | hA₀
+  · exact ⟨0, by simp⟩
+  set m := #A with hm
+  have hm₁ : 1 ≤ m := hA₀.card_pos
+  -- With `M = m 2 ^ (m - 1)`, the threshold says `M ^ 2 < q`, that is `M < √q`.
+  set M : ℝ := (m : ℝ) * 2 ^ (m - 1) with hM
+  have hMq : M < √(Nat.card F) := by
+    have hle : m ^ 2 * 4 ^ (m - 1) ≤ n ^ 2 * 4 ^ (n - 1) :=
+      Nat.mul_le_mul (Nat.pow_le_pow_left hA 2) (Nat.pow_le_pow_right (by norm_num) (by omega))
+    have hsq : M ^ 2 < Nat.card F := by
+      have h : ((m ^ 2 * 4 ^ (m - 1) : ℕ) : ℝ) < Nat.card F := by exact_mod_cast hle.trans_lt hn
+      push_cast at h
+      rwa [hM, mul_pow, ← pow_mul, mul_comm (m - 1) 2, pow_mul, show (2 : ℝ) ^ 2 = 4 by norm_num]
+    exact Real.lt_sqrt (by positivity) |>.mpr hsq
+  -- Since `2 ^ m ≥ 2`, the coefficient of `√q` in the error term is at most `M - 1`.
+  have h2m : (2 : ℝ) ≤ 2 ^ m := le_self_pow₀ (by norm_num) (by omega)
+  have hcoef : (M - 2 ^ m + 1) * √(Nat.card F) ≤ (M - 1) * √(Nat.card F) :=
+    mul_le_mul_of_nonneg_right (by linarith) (Real.sqrt_nonneg _)
+  have hsqrt := Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) (Nat.card F))
+  -- So `2 ^ m N ≥ q - (M - 1) √q - M = (√q - M)(√q + 1) > 0`.
+  have hbound := (abs_le.mp (abs_two_pow_mul_card_filter_quadraticChar_eq_sub_le hF A ε hε)).1
+  rw [← hm, ← hM] at hbound
+  have hpos : (0 : ℝ) < 2 ^ m * #{x | x ∉ A ∧ ∀ a ∈ A, quadraticChar F (x - a) = ε a} := by
+    nlinarith [Real.sqrt_nonneg (Nat.card F : ℝ)]
+  obtain ⟨x, hx⟩ := card_pos.mp (Nat.cast_pos.mp (pos_of_mul_pos_right hpos (by positivity)))
+  exact ⟨x, (mem_filter.mp hx).2⟩
 
 end TauCeti
