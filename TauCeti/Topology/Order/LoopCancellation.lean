@@ -17,8 +17,9 @@ Let `f` be a map from a complete, densely ordered linear order `α`, such as the
 *loop* of `f` is a pair `s < t` with `f s = f t`. This file cuts out loops of `f` until none is
 left: it produces a closed set `A` containing `⊥` and `⊤` such that `f` takes equal values at two
 distinct points of `A` exactly when `A` has no point strictly between them. The complement of `A`
-is the union of the open intervals that are cut out, and collapsing the closures of those intervals
-turns `f` into an injective map. For a path this gives an arc inside the path, see
+is the union of the open intervals that are cut out. Collapsing the closures of those intervals
+identifies two points of `A` exactly when `f` does, so `f` restricted to `A` descends to an
+injective map. For a path this gives an arc inside the path, see
 `TauCeti.Topology.Path.LoopCancellation`.
 
 The hypothesis on `f` is that it *permits loop deletion*: whenever `s < t` and loops of `f` have
