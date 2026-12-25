@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupExtension.Defs
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Extension
 import Mathlib.Topology.Maps.Strict.Group
@@ -13,12 +14,15 @@ import Mathlib.Topology.Maps.Strict.Group
 # Short exact sequences of topological groups
 
 This file adds to Mathlib's `TopologicalGroup.IsSES` a criterion for compact groups, the change of
-the last term along an isomorphism, and the identification of the first term with a kernel.
+the last term along an isomorphism, and the identification of the first term with a kernel. It
+also forgets a short exact sequence of topological groups to the underlying extension of abstract
+groups, so that the theory of `GroupExtension`, such as its splittings, applies to it.
 
 ## Main definitions
 
 * `TopologicalGroup.IsSES.kerEquiv`: the isomorphism of the first term with the kernel of the second
   homomorphism.
+* `TopologicalGroup.IsSES.toGroupExtension`: the underlying extension of abstract groups.
 
 ## Main results
 
@@ -71,5 +75,21 @@ theorem coe_kerEquiv (h : IsSES φ ψ) (a : A) : (h.kerEquiv a : B) = φ a :=
 @[simp]
 theorem map_kerEquiv_symm (h : IsSES φ ψ) (b : ψ.ker) : φ (h.kerEquiv.symm b) = b := by
   rw [← h.coe_kerEquiv, ContinuousMulEquiv.apply_symm_apply]
+
+/-- The extension of abstract groups underlying a short exact sequence of topological groups. -/
+def toGroupExtension (h : IsSES φ ψ) : GroupExtension A B C where
+  inl := φ
+  rightHom := ψ
+  inl_injective := h.isClosedEmbedding.injective
+  range_inl_eq_ker_rightHom := h.mulExact.monoidHom_ker_eq.symm
+  rightHom_surjective := h.isOpenQuotientMap.surjective
+
+@[simp]
+theorem toGroupExtension_inl (h : IsSES φ ψ) : h.toGroupExtension.inl = φ :=
+  (rfl)
+
+@[simp]
+theorem toGroupExtension_rightHom (h : IsSES φ ψ) : h.toGroupExtension.rightHom = ψ :=
+  (rfl)
 
 end TopologicalGroup.IsSES
