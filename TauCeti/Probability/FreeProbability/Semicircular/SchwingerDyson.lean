@@ -84,11 +84,7 @@ private theorem sum_ite_part_eq_singleton_mul_prod (φ : A →ₗ[R] R) (hφ : �
       prod_empty, mul_one, (default : NoncrossingPartition (∅ : Finset ℕ)).val.part_eq_empty.2
       (notMem_empty 0)]
     simp only [insert_empty_eq, ite_true]
-    congr 1
-    obtain hne | hne := (Ico 1 x).eq_empty_or_nonempty
-    · rw [hne, Fintype.sum_unique, Finpartition.parts_eq_empty_iff.2 rfl, prod_empty]
-      simp [hφ]
-    · rw [apply_prod_eq_sum_prod_freeCumulant φ u hne]
+    rw [apply_prod_eq_sum_prod_freeCumulant_of_apply_one φ u hφ]
   · refine mul_eq_zero_of_left (sum_eq_zero fun L _ ↦
       mul_eq_zero_of_left (ite_eq_right fun h0 ↦ hy ?_) _) _
     have := mem_insert_self y (L.val.part 0)
@@ -138,10 +134,7 @@ private theorem apply_prod_range_eq_sum (φ : A →ₗ[R] R) (hφ : φ 1 = 1) (u
         rw [card_insert_of_notMem hy'] at hcard
         exact (eq_of_subset_of_card_le (singleton_subset_iff.2 h0)
           (by rw [card_singleton]; omega)).symm
-    · obtain hne | hne := (Ico (y + 2) (L + 1)).eq_empty_or_nonempty
-      · rw [hne, Fintype.sum_unique, Finpartition.parts_eq_empty_iff.2 rfl, prod_empty]
-        simp [hφ]
-      · rw [apply_prod_eq_sum_prod_freeCumulant φ u hne]
+    · rw [apply_prod_eq_sum_prod_freeCumulant_of_apply_one φ u hφ]
   · refine mul_eq_zero_of_left (sum_eq_zero fun P _ ↦ mul_eq_zero_of_left ?_ _) _
     have hP : P.val.part 0 = ∅ := P.val.part_eq_empty.2 (by simp)
     rw [hP]

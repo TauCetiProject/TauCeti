@@ -744,11 +744,8 @@ theorem ae_tendsto_spectralMeasure_lift_sumElim_wignerMatrix [Countable κ] [Cou
         hσ.apply_one (hp.map (StarPolynomial.lift (Sum.elim σ d)))⟩) := by
   filter_upwards [ae_tendstoInStarMoments_sumElim_wignerMatrix hσsa hσ hfree hindep hξzero hξsq
     hξp hηp hbound hD hDd] with ω hω
-  refine (hp.map (StarPolynomial.lift (Sum.elim σ d))).tendsto_spectralMeasure_of_law_eq
-    (φ := φ) rfl fun k ↦ ?_
-  simpa only [Nat.cast_add, Nat.cast_one, starDistribution_apply, map_pow, LinearMap.smul_apply,
-    traceLinearMap_apply, smul_eq_mul, Fintype.card_fin, PositiveLinearMap.coe_toLinearMap] using
-    (hω.comp_tendsto (tendsto_add_atTop_nat 1)).tendsto_starDistribution (p ^ k)
+  refine TendstoInStarMoments.tendsto_spectralMeasure_lift_of_law_eq (φ := φ) ?_ hp rfl
+  simpa only [Fintype.card_fin] using hω.comp_tendsto (tendsto_add_atTop_nat 1)
 
 end Wigner
 
