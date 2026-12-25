@@ -123,8 +123,8 @@ private theorem sq_div_le_one {q l : ℝ} (hq : -1 / 2 < q) (hl : -1 / 2 < l) :
 /-- The distance formula for the powers with exponents in a finite set of indices. -/
 private theorem infDist_toLp_rpow_span_image_sq {q : ℝ} (hq : -1 / 2 < q) {lam : ℕ → ℝ}
     (hlam : ∀ k, -1 / 2 < lam k) (hinj : Function.Injective lam) (s : Finset ℕ) :
-    Metric.infDist (memLp_two_rpow_Ioo hq).toLp (Submodule.span ℝ
-        ((fun k ↦ (memLp_two_rpow_Ioo (hlam k)).toLp) '' s) : Set _) ^ 2 =
+    Metric.infDist (memLp_two_rpow_restrict_Ioo hq).toLp (Submodule.span ℝ
+        ((fun k ↦ (memLp_two_rpow_restrict_Ioo (hlam k)).toLp) '' s) : Set _) ^ 2 =
       (2 * q + 1)⁻¹ * ∏ k ∈ s, ((q - lam k) / (q + lam k + 1)) ^ 2 := by
   rw [image_eq_range, ← Finset.prod_coe_sort s]
   exact infDist_toLp_rpow_span_sq hq (lam := fun k : s ↦ lam k) (fun k ↦ hlam k)
@@ -135,8 +135,8 @@ span of the powers `x ^ λₖ` in `L²(0, 1)`. -/
 private theorem toLp_rpow_mem_closure_of_tendsto {q : ℝ} (hq : -1 / 2 < q) {lam : ℕ → ℝ}
     (hlam : ∀ k, -1 / 2 < lam k) (hinj : Function.Injective lam)
     (h : Tendsto (fun n ↦ ∏ k ∈ range n, ((q - lam k) / (q + lam k + 1)) ^ 2) atTop (𝓝 0)) :
-    (memLp_two_rpow_Ioo hq).toLp ∈ closure (Submodule.span ℝ
-      (range fun k ↦ (memLp_two_rpow_Ioo (hlam k)).toLp) : Set _) := by
+    (memLp_two_rpow_restrict_Ioo hq).toLp ∈ closure (Submodule.span ℝ
+      (range fun k ↦ (memLp_two_rpow_restrict_Ioo (hlam k)).toLp) : Set _) := by
   rw [Metric.mem_closure_iff_infDist_zero ⟨0, Submodule.zero_mem _⟩]
   refine pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm ?_ (sq_nonneg _))
   refine ge_of_tendsto' (by simpa using h.const_mul (2 * q + 1)⁻¹) fun n ↦ ?_
@@ -149,8 +149,8 @@ lies outside the closed span of the powers `x ^ λₖ` in `L²(0, 1)`. -/
 private theorem toLp_rpow_notMem_closure {q : ℝ} (hq : -1 / 2 < q) {lam : ℕ → ℝ}
     (hlam : ∀ k, -1 / 2 < lam k) (hinj : Function.Injective lam) {δ : ℝ} (hδ : 0 < δ)
     (h : ∀ s : Finset ℕ, δ ≤ ∏ k ∈ s, ((q - lam k) / (q + lam k + 1)) ^ 2) :
-    (memLp_two_rpow_Ioo hq).toLp ∉ closure (Submodule.span ℝ
-      (range fun k ↦ (memLp_two_rpow_Ioo (hlam k)).toLp) : Set _) := by
+    (memLp_two_rpow_restrict_Ioo hq).toLp ∉ closure (Submodule.span ℝ
+      (range fun k ↦ (memLp_two_rpow_restrict_Ioo (hlam k)).toLp) : Set _) := by
   intro hmem
   have hq' : 0 < (2 * q + 1)⁻¹ := inv_pos.2 (by linarith)
   obtain ⟨b, hb, hdist⟩ := Metric.mem_closure_iff.1 hmem _ (Real.sqrt_pos.2 (mul_pos hq' hδ))
@@ -166,16 +166,16 @@ space, by the density of the polynomials. -/
 private theorem toLp_mem_of_forall_toLp_rpow_natCast_mem
     {K : Submodule ℝ (Lp ℝ 2 (volume.restrict (Ioo (0 : ℝ) 1)))}
     (hKc : IsClosed (K : Set (Lp ℝ 2 (volume.restrict (Ioo (0 : ℝ) 1)))))
-    (hK : ∀ m : ℕ, ∀ hm : -1 / 2 < (m : ℝ), (memLp_two_rpow_Ioo hm).toLp ∈ K) {f : ℝ → ℝ}
+    (hK : ∀ m : ℕ, ∀ hm : -1 / 2 < (m : ℝ), (memLp_two_rpow_restrict_Ioo hm).toLp ∈ K) {f : ℝ → ℝ}
     (hf : MemLp f 2 (volume.restrict (Ioo 0 1))) : hf.toLp ∈ K := by
   have hm : ∀ m : ℕ, -1 / 2 < (m : ℝ) := fun m ↦ by linarith [m.cast_nonneg (α := ℝ)]
   have hmom : ∀ m : ℕ, MemLp (fun x : ℝ ↦ x ^ m) 2 (volume.restrict (Ioo 0 1)) := fun m ↦ by
-    simpa only [Real.rpow_natCast] using memLp_two_rpow_Ioo (hm m)
+    simpa only [Real.rpow_natCast] using memLp_two_rpow_restrict_Ioo (hm m)
   have hspan : Submodule.span ℝ (range fun m ↦ (hmom m).toLp (fun x : ℝ ↦ x ^ m)) ≤ K :=
     Submodule.span_le.2 <| by
       rintro _ ⟨m, rfl⟩
       dsimp only
-      rw [MemLp.toLp_congr _ (memLp_two_rpow_Ioo (hm m))
+      rw [MemLp.toLp_congr _ (memLp_two_rpow_restrict_Ioo (hm m))
         (ae_of_all _ fun x ↦ by simp [Real.rpow_natCast])]
       exact hK m (hm m)
   have htop := Submodule.topologicalClosure_minimal _ hspan hKc
@@ -198,7 +198,7 @@ theorem forall_exists_eLpNorm_sub_lt_iff_not_summable {lam : ℕ → ℝ}
             ENNReal.ofReal ε) ↔
       ¬ Summable (fun k ↦ (2 * lam k + 1) / ((2 * lam k + 1) ^ 2 + 1)) := by
   rw [← Measure.restrict_congr_set Ioo_ae_eq_Icc]
-  set K := Submodule.span ℝ (range fun k ↦ (memLp_two_rpow_Ioo (hlam k)).toLp)
+  set K := Submodule.span ℝ (range fun k ↦ (memLp_two_rpow_restrict_Ioo (hlam k)).toLp)
   constructor
   · intro h hsum
     -- An exponent `q > -1/2` outside the countable set of the `λₖ`.
@@ -213,10 +213,10 @@ theorem forall_exists_eLpNorm_sub_lt_iff_not_summable {lam : ℕ → ℝ}
         rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (sq_div_le_one hq (hlam k)))]
     exact toLp_rpow_notMem_closure hq hlam hinj hδ hprod
       ((Lp.forall_exists_eLpNorm_sub_lt_iff_mem_closure_span (𝕜 := ℝ) _
-        fun k ↦ memLp_two_rpow_Ioo (hlam k)).1 (h _ (memLp_two_rpow_Ioo hq)))
+        fun k ↦ memLp_two_rpow_restrict_Ioo (hlam k)).1 (h _ (memLp_two_rpow_restrict_Ioo hq)))
   · intro hns f hf
     refine (Lp.forall_exists_eLpNorm_sub_lt_iff_mem_closure_span (𝕜 := ℝ) hf
-      fun k ↦ memLp_two_rpow_Ioo (hlam k)).2 ?_
+      fun k ↦ memLp_two_rpow_restrict_Ioo (hlam k)).2 ?_
     rw [← Submodule.topologicalClosure_coe]
     refine toLp_mem_of_forall_toLp_rpow_natCast_mem K.isClosed_topologicalClosure
       (fun m hm ↦ ?_) hf
