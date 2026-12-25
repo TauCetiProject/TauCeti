@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 public import TauCeti.CategoryTheory.Sites.CosetSheaf.Action
 public import TauCeti.CategoryTheory.Sites.CosetSheaf.Pullback
 import TauCeti.Algebra.AlgebraicGroup.Trivial
-import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # The loop Grassmannian as the fpqc quotient of loops by positive loops
@@ -65,7 +64,10 @@ localization instance only propositionally.
   terminal.
 
 The nonreduced points of the loop Grassmannian of `𝔾ₘ` are in
-`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.MultiplicativeGroup`.
+`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.MultiplicativeGroup`. The compatibility with
+products of groups and with extension of the base ring is in
+`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Product` and
+`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.BaseChange`.
 
 ## References
 
@@ -231,7 +233,7 @@ trivial group, with coordinate Hopf algebra `k`, is the base point. -/
 theorem eq_loopGrassmannianBasePoint_self (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
     (z : (loopGrassmannian k k).obj.obj A) : z = loopGrassmannianBasePoint k k A := by
   have : (CommAlgCat.fpqcTopology k).WEqualsLocallyBijective (Type (u + 1)) :=
-    GrothendieckTopology.wEqualsLocallyBijective_type_max.{0} _
+    CommAlgCat.wEqualsLocallyBijective_fpqcTopology.{u, 0} k
   refine cosetSheaf.eq_of_forall_map_eq_π.{u + 1, u} (CommAlgCat.fpqcTopology k)
     (positiveLoopToLoopPresheaf k k) (loopGrassmannian k k) z fun B f g hg ↦ ?_
   rw [hg, loopGrassmannian_map_basePoint, WithConv.convPoint_eq_one g]
@@ -266,6 +268,16 @@ def loopGrassmannianMap (φ : H ⟶ K) : loopGrassmannian k K ⟶ loopGrassmanni
     (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k))
       ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op))
     fun A ↦ loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app φ A.unop.unop
+
+/-- The induced map is the map of coset sheaves induced by composing loops with `φ`. -/
+theorem loopGrassmannianMap_def (φ : H ⟶ K) :
+    loopGrassmannianMap φ =
+      cosetSheaf.map.{u + 1, max u v} (CommAlgCat.fpqcTopology k)
+        (i := positiveLoopToLoopPresheaf k K) (i' := positiveLoopToLoopPresheaf k H)
+        (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k))
+          ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op))
+        fun A ↦ loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app φ A.unop.unop :=
+  (rfl)
 
 /-- The induced map commutes with the projections from the loop groups. -/
 @[reassoc (attr := simp)]

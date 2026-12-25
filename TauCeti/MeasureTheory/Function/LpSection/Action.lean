@@ -63,7 +63,9 @@ sections, for `B` an equivariant partially defined operator on `L²(E, μ)`
 
 * `TauCeti.IsometricBundleAction.coeFn_lpSectionRepresentation`: the action on representatives.
 * `TauCeti.IsometricBundleAction.lpSectionRepresentation_apply_toLp`: the action on the classes of
-  smooth sections whose moved sections are smooth.
+  smooth sections whose moved sections are smooth, and
+  `TauCeti.IsometricBundleAction.toLp_eq_lpSectionRepresentation_toLp_iff`: which smooth sections
+  have the moved class.
 * `TauCeti.IsometricBundleAction.norm_lpSectionRepresentation_apply`: each `π g` is an isometry,
   and `TauCeti.IsometricBundleAction.isUnitary_lpSectionRepresentation`: for `p = 2` the
   representation is unitary.
@@ -221,29 +223,26 @@ variable {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDim
   {μ : Measure M} [IsFiniteMeasure μ] (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ)
   {p : ℝ≥0∞} [Fact (1 ≤ p)] [TopologicalSpace G] (Φ : IsometricBundleAction 𝕜 F E G)
 
-include I in
 /-- **Joint continuity of the `Lᵖ`-section representation.** Let `G` act on a smooth bundle `E`
 over a compact manifold, preserving a finite measure, and suppose the action is continuous on
-continuous sections: moving a continuous section `s` gives a continuous family of vectors
-`(g, y) ↦ Φ g y (s (g⁻¹ • y))`. Then for `p < ∞` the action `(f, g) ↦ π g f` on `Lᵖ(E, μ)` is
+smooth sections: moving a smooth section `u` gives a continuous family of vectors
+`(g, y) ↦ Φ g y (u (g⁻¹ • y))`. Then for `p < ∞` the action `(f, g) ↦ π g f` on `Lᵖ(E, μ)` is
 jointly continuous. -/
 theorem continuous_lpSectionRepresentation (hp : p ≠ ⊤)
-    (hcont : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
-      Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (s (q.1⁻¹ • q.2)))) :
+    (hcont : ∀ u : Cₛ^∞⟮I; F, E⟯,
+      Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (u (q.1⁻¹ • q.2)))) :
     Continuous fun q : LpSection 𝕜 F E p μ × G ↦ Φ.lpSectionRepresentation hμ p q.2 q.1 :=
   LpSection.continuous_compBundleMapₗᵢ I (fun g ↦ hμ g⁻¹) Φ.isContinuousBundleMap hp hcont
 
-include I in
 /-- **Strong continuity of the `Lᵖ`-section representation.** Under the hypotheses of
 `TauCeti.IsometricBundleAction.continuous_lpSectionRepresentation`, every orbit `g ↦ π g f` is
 continuous. -/
 theorem continuous_lpSectionRepresentation_apply (hp : p ≠ ⊤)
-    (hcont : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
-      Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (s (q.1⁻¹ • q.2))))
+    (hcont : ∀ u : Cₛ^∞⟮I; F, E⟯,
+      Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (u (q.1⁻¹ • q.2))))
     (f : LpSection 𝕜 F E p μ) : Continuous fun g ↦ Φ.lpSectionRepresentation hμ p g f :=
   LpSection.continuous_compBundleMapₗᵢ_apply I (fun g ↦ hμ g⁻¹) Φ.isContinuousBundleMap hp hcont f
 
-include I in
 /-- **Density of the `G`-finite sections.** For a compact group acting continuously on a smooth
 bundle of finite rank over a compact manifold, preserving a finite measure, the sections whose
 orbits span finite-dimensional subspaces are dense in `Lᵖ(E, μ)` for `p < ∞`. Completeness of
@@ -252,8 +251,8 @@ finite-rank bundles whose fibres carry inner products, in particular for `L²` w
 metric, but not for fibres that are merely normed as here. -/
 theorem dense_gFiniteSubmodule_lpSectionRepresentation [IsTopologicalGroup G] [CompactSpace G]
     [CompleteSpace (LpSection 𝕜 F E p μ)] (hp : p ≠ ⊤)
-    (hcont : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
-      Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (s (q.1⁻¹ • q.2)))) :
+    (hcont : ∀ u : Cₛ^∞⟮I; F, E⟯,
+      Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (u (q.1⁻¹ • q.2)))) :
     Dense ((Φ.lpSectionRepresentation hμ p).toRepresentation.gFiniteSubmodule :
       Set (LpSection 𝕜 F E p μ)) :=
   ContRepresentation.dense_gFiniteSubmodule _
@@ -290,6 +289,20 @@ theorem lpSectionRepresentation_apply_toLp {g : G} {u v : Cₛ^∞⟮I; F, E⟯}
     Φ.coeFn_lpSectionRepresentation hμ g (ContMDiffSection.toLp p μ u),
     (hμ g⁻¹).quasiMeasurePreserving.ae (ContMDiffSection.coeFn_toLp p μ u)] with y h₁ h₂ h₃
   rw [h₁, h₂, h₃, huv]
+
+/-- **Recognising moved smooth sections in `Lᵖ`.** For a measure positive on nonempty open sets, if
+moving a smooth section `u` by `g` gives a smooth section, then the class in `Lᵖ` of a smooth
+section `v` is the class of `u` moved by `g` exactly when `v y = Φ g y (u (g⁻¹ • y))` for all
+`y`. -/
+theorem toLp_eq_lpSectionRepresentation_toLp_iff [μ.IsOpenPosMeasure] {g : G}
+    {u v : Cₛ^∞⟮I; F, E⟯} (hu : ∃ w : Cₛ^∞⟮I; F, E⟯, ∀ y, w y = Φ g y (u (g⁻¹ • y))) :
+    ContMDiffSection.toLp p μ v =
+        Φ.lpSectionRepresentation hμ p g (ContMDiffSection.toLp p μ u) ↔
+      ∀ y, v y = Φ g y (u (g⁻¹ • y)) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (Φ.lpSectionRepresentation_apply_toLp hμ h).symm⟩
+  obtain ⟨w, hw⟩ := hu
+  rw [Φ.lpSectionRepresentation_apply_toLp hμ hw] at h
+  rwa [ContMDiffSection.toLp_injective p μ h]
 
 end TauCeti.IsometricBundleAction
 
