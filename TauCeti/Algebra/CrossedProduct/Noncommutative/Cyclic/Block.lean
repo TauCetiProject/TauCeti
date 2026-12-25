@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.CrossedProduct.Noncommutative.Cyclic.Module
+public import TauCeti.Algebra.CrossedProduct.Noncommutative.Cyclic.Basic
 public import TauCeti.Algebra.TensorProduct.BaseChange
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.Algebra.Group.Semiconj

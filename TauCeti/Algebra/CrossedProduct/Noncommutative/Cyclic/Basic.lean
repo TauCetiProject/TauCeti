@@ -125,12 +125,24 @@ theorem cyclicGen_pow_card :
     Algebra.basis_one, mul_one]
 
 /-- `U s = σ(s) U`, when `σ b = b`, `σ^n(s) b = b s` and `n ≠ 0`. -/
+@[simp]
 theorem cyclicGen_mul_inc (s : S) :
     cyclicGen σ n b hb hσ * Algebra.inc _ s = Algebra.inc _ (σ s) * cyclicGen σ n b hb hσ := by
   have h : (b : S) ^ (1 / n) * (σ ^ (1 % n)) s = σ s * (b : S) ^ (1 / n) := by
     rw [← pow_apply_mul_pow_div hσ, pow_one]
   rw [cyclicGen_def, mul_assoc, Algebra.basis_mul_inc, cyclic_action, toAdd_ofAdd]
   rw [ZMod.val_one_eq_one_mod, ← mul_assoc, ← map_mul, h, map_mul, mul_assoc]
+
+/-- `U^i s = σ^i(s) U^i` for every `i`, when `σ b = b`, `σ^n(s) b = b s` and `n ≠ 0`. -/
+@[simp]
+theorem cyclicGen_pow_mul_inc (i : ℕ) (s : S) :
+    cyclicGen σ n b hb hσ ^ i * Algebra.inc _ s =
+      Algebra.inc _ ((σ ^ i) s) * cyclicGen σ n b hb hσ ^ i := by
+  have h := SemiconjBy.pow_left_iterate (u := cyclicGen σ n b hb hσ)
+    (f := fun s ↦ Algebra.inc (cyclic σ n b hb hσ) s) (σ := σ)
+    (cyclicGen_mul_inc σ n b hb hσ) i s
+  rw [← AlgEquiv.coe_pow] at h
+  exact h.eq
 
 /-- `U` is a unit, when `σ b = b`, `σ^n(s) b = b s` and `n ≠ 0`. -/
 theorem isUnit_cyclicGen : IsUnit (cyclicGen σ n b hb hσ) :=
@@ -166,6 +178,7 @@ variable {R : Type w} [Semiring R] [_root_.Algebra k R]
 
 /-- Algebra maps out of the cyclic algebra agree if they agree on `S` and on `U`, when
 `σ b = b`, `σ^n(s) b = b s` and `n ≠ 0`. -/
+@[ext]
 theorem algHom_ext_cyclicGen {F H : Algebra (cyclic σ n b hb hσ) →ₐ[k] R}
     (hinc : ∀ s, F (Algebra.inc _ s) = H (Algebra.inc _ s))
     (hgen : F (cyclicGen σ n b hb hσ) = H (cyclicGen σ n b hb hσ)) : F = H :=
