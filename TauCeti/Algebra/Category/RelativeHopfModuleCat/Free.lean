@@ -54,11 +54,10 @@ with the diagonal coaction. -/
 @[expose]
 noncomputable def free : FGComoduleCat.{u, v, u} R H ⥤ RelativeHopfModuleCat.{u} R H A where
   obj V := of R H A (A ⊗[R] V)
-  map f := ofHom (f.hom.toLinearMap.baseChange A) fun x ↦ by
-    exact (LinearMap.congr_fun
-      (Comodule.Hom.tensorMap (Comodule.Hom.id R H A) f.hom).map_coact x).symm
-  map_id V := hom_ext (LinearMap.baseChange_id ..)
-  map_comp f g := hom_ext (LinearMap.baseChange_comp ..)
+  map f := ofHom (f.hom.toLinearMap.baseChange A) <|
+    (Comodule.Hom.tensorMap (.id R H A) f.hom).coact_apply_of_toLinearMap_eq rfl
+  map_id _ := hom_ext (LinearMap.baseChange_id ..)
+  map_comp _ _ := hom_ext (LinearMap.baseChange_comp ..)
 
 /-- The linear map under `(free A).map f` is the base change of `f`. -/
 @[simp]
@@ -88,20 +87,17 @@ variable {R : Type u} {H : Type v} (A : Type u) [CommRing R] [CommSemiring H] [B
 noncomputable def freeUnitIso : 𝟙_ (RelativeHopfModuleCat.{u} R H A) ≅ (free A).obj (𝟙_ _) :=
   letI : Comodule R H R := .trivial
   isoMk (R := R) (H := H) (M := A) (N := A ⊗[R] R)
-    (TensorProduct.AlgebraTensorModule.rid R A A).symm fun a ↦ by
-      have h := LinearMap.congr_fun (IsRelativeHopfModule.freeUnit R H A).map_coact a
-      rw [IsRelativeHopfModule.freeUnit_toLinearMap] at h
-      exact h.symm
+    (TensorProduct.AlgebraTensorModule.rid R A A).symm <|
+      (Comodule.Hom.ridSymm R H A).coact_apply_of_toLinearMap_eq Comodule.Hom.ridSymm_toLinearMap
 
 /-- The isomorphism `(A ⊗[R] V) ⊗[A] (A ⊗[R] W) ≅ A ⊗[R] (V ⊗[R] W)`. -/
 noncomputable def freeTensorIso (V W : FGComoduleCat.{u, v, u} R H) :
     (free A).obj V ⊗ (free A).obj W ≅ (free A).obj (V ⊗ W) :=
   isoMk (R := R) (H := H) (M := (free A).obj V ⊗[A] (free A).obj W)
     (N := A ⊗[R] (V ⊗ W : FGComoduleCat.{u, v, u} R H))
-    (distribBaseChange R A V W).symm fun z ↦ by
-      have h := LinearMap.congr_fun (IsRelativeHopfModule.freeTensor R H A V W).map_coact z
-      rw [IsRelativeHopfModule.freeTensor_toLinearMap] at h
-      exact h.symm
+    (distribBaseChange R A V W).symm <|
+      (IsRelativeHopfModule.freeTensor R H A V W).coact_apply_of_toLinearMap_eq
+        IsRelativeHopfModule.freeTensor_toLinearMap
 
 /-- The linear map under `freeUnitIso` is `a ↦ a ⊗ 1`. -/
 @[simp]
