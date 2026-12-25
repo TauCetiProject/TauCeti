@@ -46,6 +46,8 @@ those of `k[G]` by reduction, and corresponding blocks have the same simple modu
 ## Main results
 
 * `TauCeti.mk_mem_blockSimpleClasses_iff`: membership of the class of a simple representation.
+* `TauCeti.asAlgebraHom_ne_zero_of_mk_mem_blockSimpleClasses`: a central element does not act as
+  zero on its simple modules.
 * `TauCeti.blockSimpleClasses_nonempty`: every nonzero central idempotent of `k[G]`, in particular
   every block idempotent, has a simple module.
 * `TauCeti.existsUnique_isBlockIdempotent_mem_blockSimpleClasses`: every simple module lies in
@@ -133,6 +135,15 @@ theorem blockSimpleClasses_centerMapRingHom (b : Subalgebra.center O O[G]) :
     blockSimpleClasses k (centerMapRingHom G (algebraMap O k) b : k[G]) =
       blockSimpleClasses k (b : O[G]) := by
   rw [coe_centerMapRingHom, blockSimpleClasses_mapRingHom]
+
+/-- A central element of `O[G]` does not act as zero on its simple modules, since it acts on them as
+the identity. -/
+theorem asAlgebraHom_ne_zero_of_mk_mem_blockSimpleClasses {b : Subalgebra.center O O[G]}
+    {X : FDRep k G} [Simple X] (h : SimpleFDRepClasses.mk X ∈ blockSimpleClasses k (b : O[G])) :
+    Representation.asAlgebraHom X.ρ (centerMapRingHom G (algebraMap O k) b) ≠ 0 := by
+  have := (FDRep.isIrreducible_of_simple X).nontrivial
+  rw [coe_centerMapRingHom, (mk_mem_blockSimpleClasses_iff X).1 h]
+  exact one_ne_zero
 
 /-- **Transport along an isomorphism of groups.** A simple representation `X` of `G'` belongs to the
 image of `b` along `σ : G ≃* G'` exactly when `b` acts as the identity on the representation of `G`

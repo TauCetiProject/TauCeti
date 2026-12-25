@@ -243,6 +243,21 @@ namespace RatFunc
 
 variable {K : Type*} [Field K]
 
+open TauCeti.RatFunc
+
+/-- The initial coefficient at zero of `f(qX)` is `q ^ ord₀ f` times that of `f`. -/
+@[simp] theorem leadingCoeffAtZero_rescale (q : Kˣ) (f : RatFunc K) :
+    leadingCoeffAtZero (rescale q f) =
+      ↑(q ^ (algebraMap (RatFunc K) K⸨X⸩ f).order) * leadingCoeffAtZero f := by
+  rw [leadingCoeffAtZero_apply, leadingCoeffAtZero_apply,
+    ← TauCeti.LaurentSeries.rescale_algebraMap_ratFunc, TauCeti.LaurentSeries.leadingCoeff_rescale]
+
+/-- Dilation of the variable preserves the Laurent order of a rational function at zero. -/
+@[simp] theorem order_rescale (q : Kˣ) (f : RatFunc K) :
+    (algebraMap (RatFunc K) K⸨X⸩ (rescale q f)).order =
+      (algebraMap (RatFunc K) K⸨X⸩ f).order := by
+  rw [← TauCeti.LaurentSeries.rescale_algebraMap_ratFunc, TauCeti.LaurentSeries.order_rescale]
+
 /-- An infinite-order rescaling fixes exactly the constant rational functions. -/
 theorem rescale_eq_self_iff_mem_range_C {q : Kˣ} (hq : ¬ IsOfFinOrder q) (f : RatFunc K) :
     TauCeti.RatFunc.rescale q f = f ↔ f ∈ Set.range C := by

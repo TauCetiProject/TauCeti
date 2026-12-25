@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.QuotientGroup
 public import Mathlib.RingTheory.Morita.Matrix
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Morita
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Matrix
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Idempotent
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Rank
 import TauCeti.RingTheory.Idempotents.Matrix
@@ -41,8 +42,11 @@ algebraic `K`-theory. A right `R`-module `P` goes to the right `Mₙ(R)`-module 
 which matrices act by `(v · A) j = ∑ i, v i · A i j`, giving `KZero R ≃ KZero (Mₙ(R))`. Now `[R]`
 goes to the row module `R^ι`, the corner right ideal `e_{ii} Mₙ(R)` of matrices supported on one
 row, and the regular right module of `Mₙ(R)` is the direct sum of its `n` rows, so it comes from
-`n[R]`. The isomorphism is the left-module one for `Rᵐᵒᵖ`, transported along the transpose
-isomorphism `(Mₙ(R))ᵐᵒᵖ ≃+* Mₙ(Rᵐᵒᵖ)` (`RingEquiv.mopMatrix`).
+`n[R]`. The isomorphism is induced by the matrix Morita equivalence of finitely generated
+projective right modules, `TauCeti.FiniteProjectiveRight.matrixEquivalence`, the left-module one
+for `Rᵐᵒᵖ` transported along the transpose isomorphism `(Mₙ(R))ᵐᵒᵖ ≃+* Mₙ(Rᵐᵒᵖ)`
+(`RingEquiv.mopMatrix`). The same equivalence induces the Morita isomorphism of `K₁`
+(`TauCeti.Algebra.Category.ModuleCat.FiniteProjective.BassK1.Matrix`).
 
 ## Main definitions
 
@@ -83,6 +87,8 @@ isomorphism `(Mₙ(R))ᵐᵒᵖ ≃+* Mₙ(Rᵐᵒᵖ)` (`RingEquiv.mopMatrix`).
   and `TauCeti.KZero.matrixEquiv_symm_of_finiteProjectiveModulesRegular`: the right Morita
   isomorphism sends `[P]` to the class of the rows `P^ι` and `[R]` to the row class, and its inverse
   sends the regular class of `Matrix ι ι R` to `card ι • [R]`.
+* `TauCeti.KZero.matrixEquiv_of_ofIdempotent_comp`: the right Morita isomorphism sends the class of
+  the flattening of an idempotent matrix over `Matrix ι ι R` to the class of that matrix.
 * `TauCeti.kZero_matrix_divisionRing`: over a division ring `D`, `KZero (Matrix ι ι D) ≃+ ℤ` with
   the corner classes going to `1` and the regular class to `card ι`.
 
@@ -257,45 +263,9 @@ end FiniteProjectiveModules
 
 namespace KZero
 
-open MulOpposite
+open MulOpposite FiniteProjectiveRight
 
 variable (R : Type u) [Ring R] (ι : Type) [Fintype ι] [DecidableEq ι]
-
-/-- The right Morita equivalence on objects: a finitely generated projective right `R`-module `P`
-goes to the column module `P^ι` over `Matrix ι ι Rᵐᵒᵖ`, restricted along
-`(Matrix ι ι R)ᵐᵒᵖ ≃+* Matrix ι ι Rᵐᵒᵖ`. -/
-private noncomputable abbrev moritaObj [Nonempty ι] (P : FiniteProjectiveRight R) :
-    FiniteProjectiveRight (Matrix ι ι R) :=
-  (ModuleCat.restrictScalarsEquivalenceOfRingEquiv
-      (RingEquiv.mopMatrix (m := ι) (α := R)).symm).finiteProjectiveModulesEquivalence.functor.obj
-    ((ModuleCat.matrixEquivalence Rᵐᵒᵖ (Classical.arbitrary ι)).finiteProjectiveModulesEquivalence
-      |>.functor.obj P)
-
-/-- The column module `P^ι` over `Matrix ι ι Rᵐᵒᵖ`, restricted to `(Matrix ι ι R)ᵐᵒᵖ`, is linearly
-isomorphic to any right `Matrix ι ι R`-module `N` with an additive isomorphism `(ι → P) ≃+ N`
-carrying the row action `(v · A) j = ∑ i, v i · A i j` to the action on `N`. -/
-private noncomputable def moritaLinearEquiv (P : ModuleCat.{u} Rᵐᵒᵖ)
-    (N : ModuleCat.{u} (Matrix ι ι R)ᵐᵒᵖ) (e : (ι → P) ≃+ N)
-    (he : ∀ (A : Matrix ι ι R) (v : ι → P), e (fun j ↦ ∑ i, op (A i j) • v i) = op A • e v) :
-    (ModuleCat.restrictScalars.{u} (RingEquiv.mopMatrix (m := ι) (α := R)).symm.toRingHom).obj
-      (ModuleCat.of (Matrix ι ι Rᵐᵒᵖ) (ι → P)) ≃ₗ[(Matrix ι ι R)ᵐᵒᵖ] N :=
-  { e with
-    map_smul' := fun c v ↦ by
-      rw [ModuleCat.restrictScalars.smul_def]
-      refine (congrArg e (funext fun j ↦ ?_)).trans (he c.unop v)
-      exact (Matrix.Module.smul_apply _ _ _).trans (by simp) }
-
-/-- The module `moritaObj R ι P` is isomorphic to any right `Matrix ι ι R`-module `N` with an
-additive isomorphism `(ι → P) ≃+ N` carrying the row action to the action on `N`. -/
-private noncomputable def moritaObjIso [Nonempty ι] (P : FiniteProjectiveRight R)
-    (N : ModuleCat.{u} (Matrix ι ι R)ᵐᵒᵖ) (e : (ι → P.obj) ≃+ N)
-    (he : ∀ (A : Matrix ι ι R) (v : ι → P.obj),
-      e (fun j ↦ ∑ i, op (A i j) • v i) = op A • e v) :
-    (moritaObj R ι P).obj ≅ N :=
-  eqToIso (Equivalence.finiteProjectiveModulesEquivalence_functor_obj_obj _ _) ≪≫
-    (ModuleCat.restrictScalars _).mapIso
-      (eqToIso (Equivalence.finiteProjectiveModulesEquivalence_functor_obj_obj _ _)) ≪≫
-    (moritaLinearEquiv R ι P.obj N e he).toModuleIso
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- The rows of the regular right `R`-module, as plain row vectors. -/
@@ -324,7 +294,7 @@ def matrixRow : FiniteProjectiveRight (Matrix ι ι R) :=
     cases isEmpty_or_nonempty ι with
     | inl _ => exact ⟨inferInstance, inferInstance⟩
     | inr _ =>
-      let e := (moritaObjIso R ι (finiteProjectiveModulesRegular Rᵐᵒᵖ)
+      let e := (matrixEquivalenceObjObjIso (finiteProjectiveModulesRegular Rᵐᵒᵖ)
         (ModuleCat.of (Matrix ι ι R)ᵐᵒᵖ (ι → R)) (rowAddEquiv R ι)
           (rowAddEquiv_smul R ι)).toLinearEquiv
       exact ⟨.equiv e, .of_equiv e⟩⟩
@@ -375,13 +345,10 @@ variable [Nonempty ι]
 /-- **Morita invariance of `K₀` for matrix rings, for right modules.** The isomorphism
 `K₀(R) ≃+ K₀(Matrix ι ι R)` sending the class of a right `R`-module `P` to the class of the right
 `Matrix ι ι R`-module `P^ι` of rows (`TauCeti.KZero.matrixEquiv_of`); in particular `[R]` goes to
-the row module and the regular right module of `Matrix ι ι R` comes from `card ι • [R]`. It is the
-matrix Morita isomorphism of `Rᵐᵒᵖ` followed by the transport along
-`(Matrix ι ι R)ᵐᵒᵖ ≃+* Matrix ι ι Rᵐᵒᵖ`. -/
+the row module and the regular right module of `Matrix ι ι R` comes from `card ι • [R]`. It is
+induced by the matrix Morita equivalence `TauCeti.FiniteProjectiveRight.matrixEquivalence`. -/
 noncomputable def matrixEquiv : KZero R ≃+ KZero (Matrix ι ι R) :=
-  (FiniteProjectiveModules.matrixK0Equiv Rᵐᵒᵖ ι).trans
-    (SplitK0.mapEquiv (ModuleCat.restrictScalarsEquivalenceOfRingEquiv
-      (RingEquiv.mopMatrix (m := ι) (α := R)).symm).finiteProjectiveModulesEquivalence)
+  SplitK0.mapEquiv (matrixEquivalence R ι)
 
 /-- `TauCeti.KZero.matrixEquiv` sends the class of `P` to the class of any finitely generated
 projective right `Matrix ι ι R`-module `N` with an additive isomorphism `(ι → P) ≃+ N` carrying
@@ -391,10 +358,8 @@ theorem matrixEquiv_of (P : FiniteProjectiveRight R) (N : FiniteProjectiveRight 
     (he : ∀ (A : Matrix ι ι R) (v : ι → P.obj),
       e (fun j ↦ ∑ i, op (A i j) • v i) = op A • e v) :
     matrixEquiv R ι (SplitK0.of.{u} P) = SplitK0.of.{u} N := by
-  rw [matrixEquiv, AddEquiv.trans_apply, FiniteProjectiveModules.matrixK0Equiv,
-    SplitK0.mapEquiv_of, SplitK0.mapEquiv_of]
-  exact SplitK0.of_congr ((finiteProjectiveModules (Matrix ι ι R)ᵐᵒᵖ).fullyFaithfulι.preimageIso
-    (moritaObjIso R ι P N.obj e he))
+  rw [matrixEquiv, SplitK0.mapEquiv_of]
+  exact SplitK0.of_congr (matrixEquivalenceObjIso P N e he)
 
 /-- `TauCeti.KZero.matrixEquiv` sends `[R]` to the class of the row module. -/
 @[simp]
@@ -402,6 +367,32 @@ theorem matrixEquiv_of_finiteProjectiveModulesRegular :
     matrixEquiv R ι (SplitK0.of.{u} (finiteProjectiveModulesRegular Rᵐᵒᵖ)) =
       SplitK0.of.{u} (matrixRow R ι) :=
   matrixEquiv_of R ι _ _ (rowAddEquiv R ι) (rowAddEquiv_smul R ι)
+
+variable {R ι} in
+/-- **The Morita isomorphism on idempotents.** An idempotent matrix `e` with entries in
+`Matrix ι ι R` flattens to an idempotent matrix over `R`, and `TauCeti.KZero.matrixEquiv` sends the
+class of the flattening to the class of `e`. -/
+@[simp]
+theorem matrixEquiv_of_ofIdempotent_comp {m : Type*} [Fintype m] {e : Matrix m m (Matrix ι ι R)}
+    (he : IsIdempotentElem e) :
+    matrixEquiv R ι (SplitK0.of.{u} (FiniteProjectiveModules.ofIdempotent _ he.matrix_comp)) =
+      SplitK0.of.{u} (FiniteProjectiveModules.ofIdempotent e he) := by
+  let f := FiniteProjectiveModules.ofIdempotentLinearEquiv _ he.matrix_comp
+  let g := FiniteProjectiveModules.ofIdempotentLinearEquiv e he
+  refine matrixEquiv_of R ι _ _ (((AddEquiv.piCongrRight fun _ ↦ f.toAddEquiv).trans
+    (Matrix.rangeMulVecBilinCompEquiv e)).trans g.symm.toAddEquiv) fun A v ↦ g.injective ?_
+  ext i a b
+  simp [Matrix.mul_apply, f, g]
+
+variable {R ι} in
+/-- The inverse Morita isomorphism sends the class of an idempotent matrix with entries in
+`Matrix ι ι R` to the class of its flattening. -/
+@[simp]
+theorem matrixEquiv_symm_of_ofIdempotent {m : Type*} [Fintype m] {e : Matrix m m (Matrix ι ι R)}
+    (he : IsIdempotentElem e) :
+    (matrixEquiv R ι).symm (SplitK0.of.{u} (FiniteProjectiveModules.ofIdempotent e he)) =
+      SplitK0.of.{u} (FiniteProjectiveModules.ofIdempotent _ he.matrix_comp) := by
+  rw [AddEquiv.symm_apply_eq, matrixEquiv_of_ofIdempotent_comp]
 
 /-- The inverse of `TauCeti.KZero.matrixEquiv` sends the class of the row module to `[R]`. -/
 @[simp]

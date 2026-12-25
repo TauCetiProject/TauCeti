@@ -15,6 +15,7 @@ import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Residue.Basic
 import TauCeti.RingTheory.Coprime.Splitting
 
 /-!
@@ -62,7 +63,7 @@ a `j`-th power has multiplicity divisible by `j`.
   `Matrix.forall_diagonal_mulSingle_mem_maximalIdeal_and_isUnit_det_toBlock`,
   `Matrix.hasSimpleZero_diagonal_mulSingle`:
   matrices of block shape `(0 ∗; 0 g')` modulo the maximal ideal, with `g'` invertible, have a
-  simple zero; `Matrix.isUnit_det_map_residue_iff`,
+  simple zero;
   `Matrix.toBlock_mul_map_residue_of_forall_mem_maximalIdeal`,
   `Matrix.GeneralLinearGroup.isUnit_det_toBlock_of_forall_mem_maximalIdeal`,
   `Matrix.isUnit_det_toBlock_mul_of_forall_mem_maximalIdeal`,
@@ -134,12 +135,6 @@ theorem rootMultiplicity_zero_charpoly_map_residue_eq_one_iff (M : Matrix n n R)
     rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
   rw [rootMultiplicity_zero_charpoly_eq_one_iff, h_det, residue_eq_zero_iff, charpoly_map,
     coeff_map, residue_ne_zero_iff_isUnit]
-
-/-- Over a local ring, reducing a square matrix modulo the maximal ideal has unit determinant if
-and only if the matrix itself has unit determinant. -/
-theorem isUnit_det_map_residue_iff (M : Matrix n n R) :
-    IsUnit (M.map (residue R)).det ↔ IsUnit M.det := by
-  rw [← isUnit_map_iff (residue R), RingHom.map_det, RingHom.mapMatrix_apply]
 
 /-- If the off-diagonal entries of column `i` of `A` lie in the maximal ideal, then taking the
 `(· ≠ i)`-block modulo the maximal ideal is multiplicative on `A * B`. -/

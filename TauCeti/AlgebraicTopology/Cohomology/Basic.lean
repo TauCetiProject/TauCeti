@@ -177,6 +177,14 @@ lemma singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id {X Y : Top
   rw [← ConcreteCategory.comp_apply, ← singularCohomologyMap_comp, h, singularCohomologyMap_id,
     ConcreteCategory.id_apply]
 
+/-- Pulling back along a map with a section is injective: if `g ≫ f = 𝟙 Y`, then
+`f^* : H^n(Y) → H^n(X)` is injective, with left inverse `g^*`. -/
+lemma singularCohomologyMap_injective_of_comp_eq_id {X Y : TopCat.{w}} {f : X ⟶ Y} {g : Y ⟶ X}
+    (h : g ≫ f = 𝟙 Y) (n : ℕ) :
+    Function.Injective (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f n) :=
+  Function.LeftInverse.injective (g := TopCat.singularCohomologyMap g n)
+    (singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id h)
+
 /-- A homeomorphism induces an isomorphism on singular cohomology. -/
 instance isIso_singularCohomologyMap_of_isIso {X Y : TopCat.{w}} (f : X ⟶ Y) [IsIso f] (n : ℕ) :
     IsIso (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f n) :=

@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.Action.MulDistribMulAction
-import TauCeti.RingTheory.Localization.Action
+import TauCeti.Algebra.Ring.Action.Invariant
 
 /-!
 # Regular period rings
@@ -155,39 +155,44 @@ theorem fixedPoints_eq_range_algebraMap [SMulCommClass G E B]
   · rintro ⟨e, rfl⟩ g
     exact smul_algebraMap g e
 
-variable (L : Type*) [Field L] [Algebra B L] [IsFractionRing B L] [MulSemiringAction G L]
-  [SMulDistribClass G B L] [Algebra E L] [IsScalarTower E B L]
-
 /-- For a regular period ring `B`, the invariants of a fraction field `L` of `B`, with the
 induced action, are the field of invariant scalars: `Frac(B)^G = E`. -/
-theorem fixedPoints_fractionRing_eq_range_algebraMap [SMulCommClass G E B]
+theorem fixedPoints_fractionRing_eq_range_algebraMap (L : Type*) [CommRing L] [Algebra B L]
+    [IsFractionRing B L] [MulSemiringAction G L] [SMulDistribClass G B L] [Algebra E L]
+    [IsScalarTower E B L] [SMulCommClass G E B]
     (h : IsRegularPeriodRing F E G B) :
     MulAction.fixedPoints G L = Set.range (algebraMap E L) := by
   have := h.isDomain
+  let _ := IsFractionRing.toField B (K := L)
   ext x
   refine ⟨fun hx ↦ ?_, ?_⟩
   · obtain ⟨b, c, hc, rfl⟩ := IsFractionRing.div_surjective (A := B) x
     have hc' : c ≠ 0 := nonZeroDivisors.ne_zero hc
     obtain ⟨e, he⟩ :=
-      h.exists_algebraMap_mul_eq hc' ((IsFractionRing.div_mem_fixedPoints_iff L b hc').1 hx)
+      h.exists_algebraMap_mul_eq hc' ((algebraMap_div_algebraMap_mem_fixedPoints_iff L b c).1 hx)
     refine ⟨e, ?_⟩
     rw [eq_div_iff ((map_ne_zero_iff _ (IsFractionRing.injective B L)).2 hc'), ← he, map_mul,
       IsScalarTower.algebraMap_apply E B L]
   · rintro ⟨e, rfl⟩ g
     rw [IsScalarTower.algebraMap_apply E B L, ← algebraMap.smul', smul_algebraMap]
 
-/-- Conversely, a domain `B` such that `Frac(B)^G = E`, for a fraction field `L` of `B` with the
-induced action, and whose nonzero elements spanning `G`-stable `F`-lines are units, is a regular
-period ring. -/
-theorem of_fixedPoints_subset_range [IsDomain B]
+/-- Conversely, let `L` be a division semiring containing the commutative ring `B`, with an action
+of `G` extending that on `B`, such as a fraction field of `B`. If `L^G ⊆ E` and the nonzero elements
+of `B` spanning `G`-stable `F`-lines are units, then `B` is a regular period ring. -/
+theorem of_fixedPoints_subset_range (L : Type*) [DivisionSemiring L] [Algebra B L]
+    [FaithfulSMul B L] [MulSemiringAction G L] [SMulDistribClass G B L] [Algebra E L]
+    [IsScalarTower E B L]
     (hL : MulAction.fixedPoints G L ⊆ Set.range (algebraMap E L))
     (hunit : ∀ ⦃b : B⦄, b ≠ 0 → (∀ g : G, g • b ∈ Submodule.span F {b}) → IsUnit b) :
     IsRegularPeriodRing F E G B where
-  isDomain := inferInstance
+  isDomain :=
+    have : IsDomain L := {}
+    IsDomain.of_faithfulSMul B L
   exists_algebraMap_mul_eq b c hc hbc := by
-    obtain ⟨e, he⟩ := hL ((IsFractionRing.div_mem_fixedPoints_iff L b hc).2 hbc)
-    have hc' : algebraMap B L c ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective B L)).2 hc
-    refine ⟨e, IsFractionRing.injective B L ?_⟩
+    obtain ⟨e, he⟩ := hL ((algebraMap_div_algebraMap_mem_fixedPoints_iff L b c).2 hbc)
+    have hc' : algebraMap B L c ≠ 0 :=
+      (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective B L)).2 hc
+    refine ⟨e, FaithfulSMul.algebraMap_injective B L ?_⟩
     rw [map_mul, ← IsScalarTower.algebraMap_apply, he, div_mul_cancel₀ _ hc']
   isUnit := hunit
 
@@ -195,7 +200,6 @@ theorem of_fixedPoints_subset_range [IsDomain B]
 theorem of_field {K : Type*} [Field K] [Algebra F K] [Algebra E K] [MulSemiringAction G K]
     (h : ∀ x : K, (∀ g : G, g • x = x) → ∃ e : E, algebraMap E K e = x) :
     IsRegularPeriodRing F E G K :=
-  have := IsFractionRing.idem K
   of_fixedPoints_subset_range K (fun x hx ↦ h x hx) fun _ hb _ ↦ hb.isUnit
 
 end Monoid

@@ -14,6 +14,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.RingTheory.Extension.Cotangent.Basic
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
+import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Affine
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
 import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 
@@ -246,20 +247,9 @@ instance isFiniteType_relativeDifferentials [LocallyOfFiniteType (X ↘ Spec (.o
 `X ⟶ Spec R` is formally unramified, for instance an open immersion or an isomorphism, then
 `Ω_{X/R} = 0`. -/
 theorem isZero_relativeDifferentials_of_formallyUnramified
-    [FormallyUnramified (X ↘ Spec (.of R))] : IsZero (X.relativeDifferentials R) := by
-  refine (Scheme.Modules.isZero_iff_subsingleton_sections _).mpr fun W ↦ ⟨fun s t ↦ ?_⟩
-  refine Scheme.Modules.sections_ext_of_isAffineOpen fun V hV _ ↦ ?_
-  let : Algebra R Γ(X, V) := ((X.baseRingToStructurePresheaf R).app (op V)).hom.toAlgebra
-  have : Algebra.FormallyUnramified R Γ(X, V) := by
-    rw [← RingHom.formallyUnramified_algebraMap, RingHom.algebraMap_toAlgebra,
-      Scheme.baseRingToStructurePresheaf_app_eq_appLE, CommRingCat.hom_comp]
-    exact (RingHom.FormallyUnramified.of_surjective
-      (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of R)).inv).surjective).comp
-      (HasRingHomProperty.appLE @FormallyUnramified (X ↘ Spec (.of R)) ‹_›
-        ⟨⊤, isAffineOpen_top _⟩ ⟨V, hV⟩ le_top)
-  have : Subsingleton Γ(X.relativeDifferentials R, V) :=
-    (relativeDifferentialsSectionsEquiv R X ⟨V, hV⟩).symm.injective.subsingleton
-  exact Subsingleton.elim _ _
+    [FormallyUnramified (X ↘ Spec (.of R))] : IsZero (X.relativeDifferentials R) :=
+  (X.relativeDifferentialsOverSpecIso R).isZero_iff.mp
+    (X ↘ Spec (.of R)).isZero_relativeDifferentials
 
 /-- The spectrum of `R`, over itself, has no relative differentials: `Ω_{Spec R/R} = 0`. -/
 theorem isZero_relativeDifferentials_Spec_self :

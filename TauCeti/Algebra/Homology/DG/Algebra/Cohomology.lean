@@ -214,12 +214,17 @@ theorem quotientMk_eq_zero_iff (h : IsDGAlgebra 𝒜 d) {z : h.cycles} :
     Ideal.Quotient.mk h.boundaries.asIdeal z = 0 ↔ z ∈ h.boundaries :=
   Ideal.Quotient.eq_zero_iff_mem.trans TwoSidedIdeal.mem_asIdeal
 
+/-- Two cycles have the same cohomology class exactly when their difference is a boundary. -/
+theorem quotientMk_eq_quotientMk_iff (h : IsDGAlgebra 𝒜 d) {z w : h.cycles} :
+    Ideal.Quotient.mk h.boundaries.asIdeal z = Ideal.Quotient.mk h.boundaries.asIdeal w ↔
+      (z : A) - w ∈ LinearMap.range d := by
+  rw [Ideal.Quotient.eq, TwoSidedIdeal.mem_asIdeal, h.mem_boundaries, AddSubgroupClass.coe_sub]
+
 /-- A scalar represents the class of `z` precisely when their difference is a boundary. -/
 theorem algebraMap_eq_quotientMk_iff (h : IsDGAlgebra 𝒜 d) (r : R) (z : h.cycles) :
     algebraMap R h.Cohomology r = Ideal.Quotient.mk h.boundaries.asIdeal z ↔
       algebraMap R A r - (z : A) ∈ LinearMap.range d := by
-  rw [← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq, TwoSidedIdeal.mem_asIdeal,
-    h.mem_boundaries, AddSubgroupClass.coe_sub, Subalgebra.coe_algebraMap]
+  rw [← Ideal.Quotient.mk_algebraMap, h.quotientMk_eq_quotientMk_iff, Subalgebra.coe_algebraMap]
 
 /-- The class of a differential vanishes in cohomology. -/
 @[simp]
