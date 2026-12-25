@@ -90,7 +90,7 @@ theorem IsWeaklyErgodic.exists_strictMono_not_summable {P : ℕ → Kernel S S}
     linarith [hle j.lt_succ_self]
   exact absurd (ge_of_tendsto' hs.tendsto_atTop_zero hterm) (by norm_num)
 
-variable [Finite S] [MeasurableSingletonClass S] {P : ℕ → Kernel S S} [∀ k, IsMarkovKernel (P k)]
+variable [Finite S] {P : ℕ → Kernel S S} [∀ k, IsMarkovKernel (P k)]
 
 /-- The coefficient of an interval is at most the product of the coefficients of two consecutive
 subintervals. -/

@@ -362,12 +362,12 @@ theorem mixingTime_eq_zero_of_one_le [IsProbabilityMeasure π] (hε : 1 ≤ ε) 
 
 end MixingTime
 
-variable [Finite α] [MeasurableSingletonClass α] (κ)
+variable [Finite α] (κ)
 
 /-- The distance after `t` steps from any initial distribution to a fixed measure is bounded
 by the worst-case distance from point starts. -/
-theorem tvDist_pow_comp_div_two_le_tvToStationary [IsFiniteKernel κ] (μ : Measure α)
-    [IsProbabilityMeasure μ] :
+theorem tvDist_pow_comp_div_two_le_tvToStationary [MeasurableSingletonClass α]
+    [IsFiniteKernel κ] (μ : Measure α) [IsProbabilityMeasure μ] :
     tvDist ((κ ^ t : Kernel α α) ∘ₘ μ) π / 2 ≤ κ.tvToStationary π t := by
   by_cases hπ : IsFiniteMeasure π
   · let := Fintype.ofFinite α
@@ -392,8 +392,8 @@ theorem tvDist_pow_comp_le_mul_tvBetweenStarts [IsFiniteKernel κ] (μ ν : Meas
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
     tvDist ((κ ^ t : Kernel α α) ∘ₘ μ) ((κ ^ t : Kernel α α) ∘ₘ ν) / 2 ≤
       tvDist μ ν / 2 * κ.tvBetweenStarts t := by
-  have h := μ.tvDist_comp_le_mul (κ ^ t) (ν := ν) (by simp)
-    (c := κ.tvBetweenStarts t) fun x y ↦ by
+  have h := Measure.tvDist_comp_le_mul (κ ^ t) (μ := μ) (ν := ν) (by simp) (.of_forall mem_univ)
+    (.of_forall mem_univ) (c := κ.tvBetweenStarts t) fun x _ y _ ↦ by
       linarith [κ.tvDist_pow_apply_div_two_le_tvBetweenStarts (t := t) x y]
   linarith
 
@@ -407,7 +407,7 @@ theorem tvDist_pow_comp_div_two_le_tvBetweenStarts [IsFiniteKernel κ] (μ ν : 
 
 /-- The worst-case distance to the reference measure is attained over all initial
 probability laws, including point masses. -/
-theorem isGreatest_tvToStationary [Nonempty α] [IsFiniteKernel κ] :
+theorem isGreatest_tvToStationary [MeasurableSingletonClass α] [Nonempty α] [IsFiniteKernel κ] :
     IsGreatest (range fun μ : ProbabilityMeasure α ↦
       tvDist ((κ ^ t : Kernel α α) ∘ₘ (μ : Measure α)) π / 2)
       (κ.tvToStationary π t) := by
@@ -484,7 +484,7 @@ theorem tvToStationary_add_le [IsProbabilityMeasure π] (hπ : κ.Invariant π) 
     tvBetweenStarts_nonneg)
 
 /-- The worst-case distance to any fixed measure is nonincreasing in time. -/
-theorem tvToStationary_antitone : Antitone (κ.tvToStationary π) := by
+theorem tvToStationary_antitone [MeasurableSingletonClass α] : Antitone (κ.tvToStationary π) := by
   intro s t hst
   obtain ⟨u, rfl⟩ := Nat.exists_eq_add_of_le hst
   rw [tvToStationary_def]
@@ -502,7 +502,8 @@ theorem tvBetweenStarts_antitone : Antitone κ.tvBetweenStarts := by
 /-- The mixing time is at most `t` exactly when the distance to the reference measure is at most
 `ε` at time `t`, since this distance is nonincreasing in time. -/
 @[simp]
-theorem mixingTime_le_iff {ε : ℝ} : κ.mixingTime π ε ≤ t ↔ κ.tvToStationary π t ≤ ε :=
+theorem mixingTime_le_iff [MeasurableSingletonClass α] {ε : ℝ} :
+    κ.mixingTime π ε ≤ t ↔ κ.tvToStationary π t ≤ ε :=
   mixingTime_le_iff_exists.trans
     ⟨fun ⟨_, hst, hs⟩ ↦ (tvToStationary_antitone hst).trans hs, fun h ↦ ⟨t, le_rfl, h⟩⟩
 
@@ -531,6 +532,8 @@ theorem tvToStationary_mul_le [IsProbabilityMeasure π] (hπ : κ.Invariant π) 
     κ.tvToStationary π (k * t) ≤ (2 * κ.tvToStationary π t) ^ k :=
   (tvToStationary_le_tvBetweenStarts κ hπ).trans <| (tvBetweenStarts_mul_le k).trans <|
     pow_le_pow_left₀ tvBetweenStarts_nonneg tvBetweenStarts_le_two_mul_tvToStationary k
+
+variable [MeasurableSingletonClass α]
 
 /-- For an invariant probability measure and `0 < ε`, the mixing time `t_mix(ε)` is at most
 `⌈log₂ ε⁻¹⌉ t_mix(1/4)`. -/
