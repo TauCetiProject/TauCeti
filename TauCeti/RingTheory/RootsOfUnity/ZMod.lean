@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.Topology.Instances.AddCircle.Defs
 import TauCeti.Algebra.AddCircle
 import TauCeti.Data.ZMod.OrderOf
+import TauCeti.Data.ZMod.Pow
 
 /-!
 # `ℤ/k` and the `k`-th roots of unity
@@ -47,6 +48,8 @@ their additive homomorphisms to `ZMod n`.
 * `HasEnoughRootsOfUnity.two_of_two_lt`: above level two, enough roots of unity for the exponent
   of `(ℤ/n)ˣ` include the square roots of unity.
 * `HasEnoughRootsOfUnity.neZero_two_of_two_lt`: hence `2 ≠ 0` in such a domain.
+* `HasEnoughRootsOfUnity.exists_orderOf_eq_forall_exists_pow_val`: with enough `n`-th roots of
+  unity, `μ_n` has a generator `g` of order `n` and every element is `g ^ k.val`, `k : ZMod n`.
 * `IsPrimitiveRoot.natCard_rootsOfUnity_of_isCyclic`: a cyclic `μ_k` containing a primitive `k`-th
   root has `k` elements.
 * `IsPrimitiveRoot.finite_rootsOfUnity_of_isCyclic`: a cyclic `μ_k` with a primitive `k`-th root is
@@ -102,7 +105,8 @@ The remaining declarations of this file — `natCard_rootsOfUnity_of_isCyclic`,
 `zpowers_eq_of_isCyclic`, `finite_rootsOfUnity_of_isCyclic`, `mem_zpowers_rootsOfUnity`, the map
 `rootsOfUnityToRatAddCircle` to `ℚ/ℤ` with its lemmas, the `ZMod k`-module structure on `μ_k`
 written additively, the roots of unity of `Multiplicative (ZMod n)`, the square roots of unity
-attached to `(ℤ/n)ˣ` and the primitive roots modulo `n` — have no counterpart in that source.
+attached to `(ℤ/n)ˣ`, the generator of `μ_n` with exponents in `ZMod n` and the primitive roots
+modulo `n` — have no counterpart in that source.
 -/
 
 public section
@@ -182,6 +186,17 @@ theorem neZero_two_of_two_lt (R : Type*) [CommRing R] [IsDomain R]
   have := two_of_two_lt R hn
   obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot R 2
   exact_mod_cast hζ.neZero'
+
+/-- With enough `n`-th roots of unity, `μ_n` has a generator `g` of order `n`, and every element
+of `μ_n` is `g ^ k.val` for some `k : ZMod n`. -/
+theorem exists_orderOf_eq_forall_exists_pow_val (M : Type*) [CommMonoid M] (n : ℕ) [NeZero n]
+    [HasEnoughRootsOfUnity M n] :
+    ∃ g : rootsOfUnity n M, orderOf g = n ∧ ∀ x, ∃ k : ZMod n, g ^ k.val = x := by
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := rootsOfUnity n M)
+  have hord : orderOf g = n := by
+    rw [orderOf_eq_card_of_forall_mem_zpowers hg, natCard_rootsOfUnity]
+  exact ⟨g, hord, fun x ↦ TauCeti.exists_pow_val_eq_of_mem_zpowers
+    (orderOf_dvd_iff_pow_eq_one.1 hord.dvd) (hg x)⟩
 
 end HasEnoughRootsOfUnity
 
