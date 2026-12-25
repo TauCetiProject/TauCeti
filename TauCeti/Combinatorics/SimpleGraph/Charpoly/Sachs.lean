@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Combinatorics.SimpleGraph.ElementaryEdgeSet
 public import TauCeti.Combinatorics.SimpleGraph.OfPerm
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Finite
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 import TauCeti.Combinatorics.SimpleGraph.Finite
@@ -52,13 +53,16 @@ public section
 
 open Equiv Equiv.Perm Finset Matrix TauCeti
 
-namespace SimpleGraph
-
-variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
 /-! ### The edges of the graph of a permutation -/
 
+namespace Equiv.Perm
+
+open SimpleGraph
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
 /-- The edges of the graph of a permutation cover the points that it moves. -/
+@[simp]
 theorem edgeSupport_edgeFinset_toSimpleGraph (σ : Perm V) :
     edgeSupport σ.toSimpleGraph.edgeFinset = σ.supportFinset := by
   rw [← coe_inj, coe_edgeSupport fun e he ↦
@@ -91,6 +95,12 @@ private theorem edgeDegree_edgeFinset_toSimpleGraph_eq_one_iff {σ : Perm V} {x 
       exact iff_of_true rfl ⟨hx, rfl⟩
     · rw [card_pair h]
       exact iff_of_false (by decide) fun h' ↦ h h'.2.symm
+
+end Equiv.Perm
+
+namespace SimpleGraph
+
+variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 variable {G} in
 /-- If `σ` sends every vertex that it moves to a neighbour in `G`, then the edges `{x, σ x}` form an
@@ -139,34 +149,6 @@ private theorem neg_one_pow_mul_sign (R : Type*) [Ring R] (σ : Perm V) :
 
 /-! ### Expansion over permutations -/
 
-/-- A principal minor of the adjacency matrix is the signed number of the permutations that move
-exactly the given vertices, each to a neighbour. -/
-private theorem det_submatrix_adjMatrix (R : Type*) [CommRing R] (s : Finset V) :
-    ((G.adjMatrix R).submatrix (Subtype.val : s → V) Subtype.val).det =
-      ∑ σ : Perm V with (∀ x, σ x ≠ x → G.Adj x (σ x)) ∧ σ.supportFinset = s,
-        ((sign σ : ℤ) : R) := by
-  simp only [det_apply', submatrix_apply, adjMatrix_apply, Fintype.prod_boole, mul_ite, mul_one,
-    mul_zero, ← sum_filter]
-  -- Extend a permutation of `s` to the vertices outside `s` by the identity.
-  refine sum_bij (fun τ _ ↦ ofSubtype τ) (fun τ hτ ↦ ?_)
-    (fun _ _ _ _ h ↦ ofSubtype_injective h) (fun σ hσ ↦ ?_) fun τ _ ↦ by rw [sign_ofSubtype]
-  · have hτ (x : s) : G.Adj (τ x) x := (mem_filter.mp hτ).2 x
-    have hne (x : V) (hx : x ∈ s) : G.Adj x (ofSubtype τ x) := by
-      rw [ofSubtype_apply_of_mem τ hx]
-      exact (hτ ⟨x, hx⟩).symm
-    refine mem_filter.mpr ⟨mem_univ _, fun x hx ↦ hne x ?_, ?_⟩
-    · by_contra hxs
-      exact hx (ofSubtype_apply_of_not_mem τ hxs)
-    · ext x
-      rw [mem_supportFinset_iff]
-      refine ⟨fun hx ↦ ?_, fun hx ↦ (hne x hx).ne'⟩
-      by_contra hxs
-      exact hx (ofSubtype_apply_of_not_mem τ hxs)
-  · obtain ⟨-, hσG, rfl⟩ := mem_filter.mp hσ
-    refine ⟨σ.subtypePerm fun _ ↦ apply_mem_supportFinset, mem_filter.mpr ⟨mem_univ _, fun x ↦ ?_⟩,
-      ofSubtype_subtypePerm _ fun _ ↦ mem_supportFinset_iff.mpr⟩
-    exact (hσG x (mem_supportFinset_iff.mp x.property)).symm
-
 /-- For `j ≤ n`, the coefficient of `t^(n - j)` in the characteristic polynomial of a graph is
 `(-1)^j` times the sum of the signs of the permutations that move exactly `j` vertices, each to a
 neighbour. -/
@@ -199,11 +181,11 @@ private theorem card_filter_edgeFinset_toSimpleGraph_eq {F : Finset (Sym2 V)}
     rw [← coe_inj, coe_edgeFinset, ← edgeSet_inj,
       edgeSet_fromEdgeSet_of_forall_not_isDiag hF.not_isDiag]
   rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, Nat.card_congr (.subtypeEquivRight hiff),
-    natCard_toSimpleGraph_eq, hF.elemCycles_eq_natCard]
+    natCard_perm_toSimpleGraph_eq, hF.elemCycles_eq_natCard]
   -- A component with at most two vertices is a cycle graph as well.
   intro C
   have hsmall (hC : Nat.card C ≤ 2) : ∃ n, Nonempty (C.toSimpleGraph ≃g cycleGraph n) :=
-    ⟨_, C.connected_toSimpleGraph.nonempty_iso_cycleGraph_of_natCard_le_two hC⟩
+    ⟨_, C.connected_toSimpleGraph.preconnected.nonempty_iso_cycleGraph_of_natCard_le_two hC⟩
   by_cases hC : C.supp.Nontrivial
   · obtain h | ⟨n, -, h⟩ := (isElementary_iff_forall_connectedComponent.mp hF).2 C hC
     · exact hsmall h.le

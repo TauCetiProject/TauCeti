@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.GroupTheory.Perm.FiberSubgroup
 
 /-!
 # The graph of a permutation
@@ -36,7 +37,7 @@ characteristic polynomial of the adjacency matrix of a graph.
 * `Equiv.Perm.eq_or_eq_inv_of_toSimpleGraph_eq`: permutations with the same connected graph are
   equal or inverse to each other.
 * `Equiv.Perm.toSimpleGraph_finRotate`: the graph of the rotation of `Fin n` is the cycle graph.
-* `SimpleGraph.natCard_toSimpleGraph_eq`: a graph whose components are all isomorphic to cycle
+* `SimpleGraph.natCard_perm_toSimpleGraph_eq`: a graph whose components are all isomorphic to cycle
   graphs is the graph of `2 ^ z` permutations.
 -/
 
@@ -109,8 +110,9 @@ theorem toSimpleGraph_permCongr_eq_iff {G : SimpleGraph α} {H : SimpleGraph β}
     (φ.toEquiv.permCongr σ).toSimpleGraph = H ↔ σ.toSimpleGraph = G := by
   have h (x y : α) :
       (φ.toEquiv.permCongr σ).toSimpleGraph.Adj (φ x) (φ y) ↔ σ.toSimpleGraph.Adj x y := by
-    have h (z : α) : φ.toEquiv.permCongr σ (φ z) = φ (σ z) :=
-      congrArg (φ <| σ ·) (φ.symm_apply_apply z)
+    have h (z : α) : φ.toEquiv.permCongr σ (φ z) = φ (σ z) := by
+      rw [Equiv.permCongr_apply]
+      exact congrArg (φ <| σ ·) (φ.symm_apply_apply z)
     simp only [toSimpleGraph_adj, h, φ.injective.eq_iff, ne_eq]
   refine ⟨fun hH ↦ ?_, fun hG ↦ ?_⟩
   · ext x y
@@ -122,6 +124,7 @@ theorem toSimpleGraph_permCongr_eq_iff {G : SimpleGraph α} {H : SimpleGraph β}
 
 /-- Two points are joined by a walk in the graph of `σ` exactly when they lie in the same cycle
 of `σ`. -/
+@[simp]
 theorem reachable_toSimpleGraph_iff : σ.toSimpleGraph.Reachable x y ↔ σ.SameCycle x y := by
   have hstep (z : α) : σ.toSimpleGraph.Reachable z (σ z) := by
     by_cases hz : σ z = z
@@ -132,16 +135,9 @@ theorem reachable_toSimpleGraph_iff : σ.toSimpleGraph.Reachable x y ↔ σ.Same
     obtain ⟨-, rfl | rfl⟩ := toSimpleGraph_adj.mp hab
     · exact Quotient.sound (sameCycle_apply_right.mpr .rfl)
     · exact Quotient.sound (sameCycle_apply_left.mpr .rfl)
-  · rintro ⟨i, rfl⟩
-    induction i with
-    | zero => simp
-    | succ i ih =>
-      rw [add_comm, zpow_add, zpow_one, mul_apply]
-      exact ih.trans (hstep _)
-    | pred i ih =>
-      refine ih.trans (.symm ?_)
-      have := hstep ((σ ^ (-(i : ℤ) - 1)) x)
-      rwa [← mul_apply, ← zpow_one_add, add_sub_cancel] at this
+  · exact fun h ↦ SimpleGraph.ConnectedComponent.exact <|
+      h.apply_eq_of_apply_eq (f := σ.toSimpleGraph.connectedComponentMk) fun z ↦
+        (SimpleGraph.ConnectedComponent.sound (hstep z)).symm
 
 /-- The graph of `σ` has as many components as `σ` has orbits, fixed points included. -/
 theorem natCard_connectedComponent_toSimpleGraph (σ : Perm α) :
@@ -164,22 +160,23 @@ private theorem apply_apply_eq_of_toSimpleGraph_eq (h : τ.toSimpleGraph = σ.to
   have hσ' := σ.injective.eq_iff (a := τ (σ x)) (b := σ x)
   grind
 
-/-- **A connected graph determines a permutation up to inversion.** Two permutations of a finite
-type with the same connected graph are equal or inverse to each other. -/
-theorem eq_or_eq_inv_of_toSimpleGraph_eq [Finite α] (h : τ.toSimpleGraph = σ.toSimpleGraph)
+/-- **A connected graph determines a permutation up to inversion.** Two permutations with
+the same connected graph are equal or inverse to each other. -/
+theorem eq_or_eq_inv_of_toSimpleGraph_eq (h : τ.toSimpleGraph = σ.toSimpleGraph)
     (hσ : σ.toSimpleGraph.Preconnected) : τ = σ ∨ τ = σ⁻¹ := by
   by_cases hx : ∃ x, τ x = σ x
   · -- Agreement at one point propagates along the cycle, which is everything.
     obtain ⟨x, hx⟩ := hx
-    have hpow (n : ℕ) : τ ((σ ^ n) x) = σ ((σ ^ n) x) := by
-      induction n with
-      | zero => simpa using hx
-      | succ n ih =>
-        rw [pow_succ', mul_apply]
-        exact apply_apply_eq_of_toSimpleGraph_eq h ih
+    have hstep (z : α) : (τ (σ z) = σ (σ z)) = (τ z = σ z) := by
+      refine propext ⟨fun hz ↦ ?_, apply_apply_eq_of_toSimpleGraph_eq h⟩
+      -- Backwards, `τ⁻¹` and `σ⁻¹` agree at `σ (σ z)`, hence at its image `σ z` under `σ⁻¹`.
+      have : τ⁻¹ (σ z) = z := by
+        simpa using apply_apply_eq_of_toSimpleGraph_eq (τ := τ⁻¹) (σ := σ⁻¹) (x := σ (σ z))
+          (by simpa using h) (inv_eq_iff_eq.mpr (by simp [hz]))
+      exact (inv_eq_iff_eq.mp this).symm
     refine .inl (Equiv.ext fun y ↦ ?_)
-    obtain ⟨n, rfl⟩ := (reachable_toSimpleGraph_iff.mp (hσ x y)).exists_nat_pow_eq
-    exact hpow n
+    exact ((reachable_toSimpleGraph_iff.mp (hσ x y)).apply_eq_of_apply_eq
+      (f := fun z ↦ τ z = σ z) hstep).mp hx
   · -- Otherwise `τ` sends every point to its other neighbour.
     push Not at hx
     refine .inr (Equiv.ext fun x ↦ ?_)
@@ -214,7 +211,7 @@ namespace SimpleGraph
 
 /-- The cycle graph on `n` vertices is the graph of two permutations if `n ≥ 3`, the two rotations,
 and of one permutation if `n ≤ 2`. -/
-private theorem natCard_toSimpleGraph_eq_cycleGraph (n : ℕ) :
+private theorem natCard_perm_toSimpleGraph_eq_cycleGraph (n : ℕ) :
     Nat.card {σ : Perm (Fin n) // σ.toSimpleGraph = cycleGraph n} = if 3 ≤ n then 2 else 1 := by
   have hset : {σ : Perm (Fin n) | σ.toSimpleGraph = cycleGraph n} =
       {finRotate n, (finRotate n)⁻¹} := by
@@ -238,64 +235,62 @@ private theorem natCard_toSimpleGraph_eq_cycleGraph (n : ℕ) :
 
 variable {V : Type*} (G : SimpleGraph V)
 
-/-- The permutation of the vertices assembled from permutations of the components. -/
-private def permOfComponents (g : ∀ C : G.ConnectedComponent, Perm C) : Perm V :=
-  G.verticesEquivSigmaConnectedComponent.symm.permCongr (Perm.sigmaCongrRight g)
+/-- A permutation that preserves the components of `G` consists of a permutation of each
+component. -/
+private def permComponentsEquiv :
+    fiberSubgroup G.connectedComponentMk ≃* ∀ C : G.ConnectedComponent, Perm C :=
+  (fiberSubgroupMulEquivPiPerm _).trans <| .piCongrRight fun C ↦
+    (Equiv.subtypeEquivRight fun x ↦ (C.mem_supp_iff x).symm).permCongrHom
 
-private theorem permOfComponents_apply (g : ∀ C : G.ConnectedComponent, Perm C)
-    {C : G.ConnectedComponent} {x : V} (hx : x ∈ C) : G.permOfComponents g x = g C ⟨x, hx⟩ := by
-  obtain rfl : G.connectedComponentMk x = C := hx
-  rfl
-
-/-- If the permutation of each component `C` has graph `C`, the assembled permutation has
-graph `G`. -/
-private theorem toSimpleGraph_permOfComponents {g : ∀ C : G.ConnectedComponent, Perm C}
-    (hg : ∀ C, (g C).toSimpleGraph = C.toSimpleGraph) :
-    (G.permOfComponents g).toSimpleGraph = G := by
-  -- The assembled permutation preserves every component.
-  have hmem (z : V) :
-      G.connectedComponentMk (G.permOfComponents g z) = G.connectedComponentMk z := by
-    rw [permOfComponents_apply G g (C := G.connectedComponentMk z) rfl]
-    exact (g _ _).property
-  ext x y
-  by_cases hxy : G.connectedComponentMk x = G.connectedComponentMk y
-  · have hy : y ∈ G.connectedComponentMk x := hxy.symm
-    rw [← (G.connectedComponentMk x).toSimpleGraph_adj rfl hy, ← hg]
-    simp only [toSimpleGraph_adj, permOfComponents_apply G g (C := G.connectedComponentMk x) rfl,
-      permOfComponents_apply G g hy, ne_eq, Subtype.ext_iff]
-  · refine iff_of_false (fun h ↦ hxy ?_) fun h ↦
-      hxy (ConnectedComponent.connectedComponentMk_eq_of_adj h)
-    obtain ⟨-, rfl | rfl⟩ := toSimpleGraph_adj.mp h
-    · exact (hmem x).symm
-    · exact hmem y
+private theorem permComponentsEquiv_apply_coe (σ : fiberSubgroup G.connectedComponentMk)
+    (C : G.ConnectedComponent) (x : C) :
+    (G.permComponentsEquiv σ C x : V) = (σ : Perm V) x :=
+  congrArg Subtype.val <| fiberSubgroupMulEquivPiPerm_trans_piCongrRight_apply _
+    (fun C : G.ConnectedComponent ↦ Equiv.subtypeEquivRight fun x ↦ (C.mem_supp_iff x).symm)
+    σ C ⟨x, (C.mem_supp_iff x).mp x.property⟩
 
 /-- A permutation with graph `G` preserves the components of `G`. -/
-private theorem apply_mem_iff_of_toSimpleGraph_eq {σ : Perm V} (hσ : σ.toSimpleGraph = G)
-    (C : G.ConnectedComponent) (x : V) : σ x ∈ C ↔ x ∈ C := by
-  by_cases hx : σ x = x
-  · rw [hx]
-  · exact C.mem_supp_congr_adj (hσ ▸ toSimpleGraph_adj_apply.mpr hx).symm
+private theorem mem_fiberSubgroup_of_toSimpleGraph_eq {σ : Perm V} (hσ : σ.toSimpleGraph = G) :
+    σ ∈ fiberSubgroup G.connectedComponentMk := by
+  subst hσ
+  exact mem_fiberSubgroup.mpr fun x ↦ ConnectedComponent.sound <|
+    reachable_toSimpleGraph_iff.mpr (sameCycle_apply_left.mpr .rfl)
+
+/-- A permutation that preserves the components of `G` has graph `G` exactly when its restriction to
+each component `C` has graph `C`. -/
+private theorem toSimpleGraph_eq_iff_forall_permComponentsEquiv
+    (σ : fiberSubgroup G.connectedComponentMk) : (σ : Perm V).toSimpleGraph = G ↔
+      ∀ C, (G.permComponentsEquiv σ C).toSimpleGraph = C.toSimpleGraph := by
+  have hadj (C : G.ConnectedComponent) (x y : C) :
+      (G.permComponentsEquiv σ C).toSimpleGraph.Adj x y ↔ (σ : Perm V).toSimpleGraph.Adj x y := by
+    simp only [toSimpleGraph_adj, ne_eq, Subtype.ext_iff, permComponentsEquiv_apply_coe]
+  refine ⟨fun h C ↦ ?_, fun h ↦ ?_⟩
+  · ext x y
+    rw [hadj, h, C.toSimpleGraph_adj x.property y.property]
+  · ext x y
+    by_cases hxy : G.connectedComponentMk y = G.connectedComponentMk x
+    · have hx : x ∈ G.connectedComponentMk x := ConnectedComponent.connectedComponentMk_mem
+      have hy : y ∈ G.connectedComponentMk x := (ConnectedComponent.mem_supp_iff _ y).mpr hxy
+      rw [← (G.connectedComponentMk x).toSimpleGraph_adj hx hy, ← h, hadj]
+    · refine iff_of_false (fun hσ ↦ hxy ?_) fun hG ↦
+        hxy (ConnectedComponent.connectedComponentMk_eq_of_adj hG).symm
+      obtain ⟨-, rfl | rfl⟩ := toSimpleGraph_adj.mp hσ
+      · exact mem_fiberSubgroup.mp σ.property x
+      · exact (mem_fiberSubgroup.mp σ.property y).symm
 
 /-- A permutation with graph `G` consists of a permutation of each component `C` of `G` with
 graph `C`. -/
 private def toSimpleGraphEqEquivPi : {σ : Perm V // σ.toSimpleGraph = G} ≃
-    ∀ C : G.ConnectedComponent, {τ : Perm C // τ.toSimpleGraph = C.toSimpleGraph} where
-  toFun σ C := ⟨σ.val.subtypePerm (G.apply_mem_iff_of_toSimpleGraph_eq σ.property C), by
-    ext ⟨x, hx⟩ ⟨y, hy⟩
-    rw [C.toSimpleGraph_adj hx hy]
-    simp [← σ.property]⟩
-  invFun g := ⟨G.permOfComponents fun C ↦ (g C).val,
-    G.toSimpleGraph_permOfComponents fun C ↦ (g C).property⟩
-  left_inv σ := Subtype.ext <| Equiv.ext fun x ↦
-    G.permOfComponents_apply _ (C := G.connectedComponentMk x) rfl
-  right_inv g := funext fun C ↦ Subtype.ext <| Equiv.ext fun ⟨_, hx⟩ ↦
-    Subtype.ext <| G.permOfComponents_apply _ hx
+    ∀ C : G.ConnectedComponent, {τ : Perm C // τ.toSimpleGraph = C.toSimpleGraph} :=
+  (Equiv.subtypeSubtypeEquivSubtype G.mem_fiberSubgroup_of_toSimpleGraph_eq).symm.trans <|
+    (G.permComponentsEquiv.toEquiv.subtypeEquiv
+      G.toSimpleGraph_eq_iff_forall_permComponentsEquiv).trans Equiv.subtypePiEquivPi
 
 /-- **The permutations with a given graph.** If every component of a finite graph `G` is isomorphic
 to a cycle graph, single vertices and single edges included, then `G` is the graph of `2 ^ z`
 permutations, where `z` is the number of components that are cycles on at least three vertices: each
 of these can be traversed in two directions. -/
-theorem natCard_toSimpleGraph_eq [Finite V]
+theorem natCard_perm_toSimpleGraph_eq [Finite V]
     (hG : ∀ C : G.ConnectedComponent, ∃ n, Nonempty (C.toSimpleGraph ≃g cycleGraph n)) :
     Nat.card {σ : Perm V // σ.toSimpleGraph = G} =
       2 ^ Nat.card {C : G.ConnectedComponent //
@@ -307,7 +302,7 @@ theorem natCard_toSimpleGraph_eq [Finite V]
         if ∃ n, 3 ≤ n ∧ Nonempty (C.toSimpleGraph ≃g cycleGraph n) then 2 else 1 := by
     obtain ⟨n, ⟨φ⟩⟩ := hG C
     rw [Nat.card_congr (φ.toEquiv.permCongr.subtypeEquiv (q := (·.toSimpleGraph = cycleGraph n))
-      fun σ ↦ (toSimpleGraph_permCongr_eq_iff φ).symm), natCard_toSimpleGraph_eq_cycleGraph]
+      fun σ ↦ (toSimpleGraph_permCongr_eq_iff φ).symm), natCard_perm_toSimpleGraph_eq_cycleGraph]
     refine if_congr ⟨fun hn ↦ ⟨n, hn, ⟨φ⟩⟩, ?_⟩ rfl rfl
     rintro ⟨m, hm, ⟨ψ⟩⟩
     rwa [Fin.equiv_iff_eq.mp ⟨φ.symm.toEquiv.trans ψ.toEquiv⟩]

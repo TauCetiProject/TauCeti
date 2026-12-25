@@ -38,8 +38,8 @@ two arcs joining them.
 ## Main results
 
 * `SimpleGraph.connected_cycleGraph`: `C_n` is connected for `n ≥ 1`.
-* `SimpleGraph.Connected.nonempty_iso_cycleGraph_of_natCard_le_two`: a connected graph on one or
-  two vertices is a cycle graph.
+* `SimpleGraph.Preconnected.nonempty_iso_cycleGraph_of_natCard_le_two`: a preconnected graph on at
+  most two vertices is a cycle graph.
 * `SimpleGraph.isRegularOfDegree_cycleGraph`, `SimpleGraph.maxDegree_cycleGraph`: for `n ≥ 3`,
   `C_n` is `2`-regular and has maximum degree `2`.
 * `SimpleGraph.cycleGraph_dist`: the distance in `C_n` is `min (|u - v|) (n - |u - v|)`.
@@ -212,10 +212,10 @@ theorem connected_cycleGraph [NeZero n] : (cycleGraph n).Connected := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   exact connected_cycleGraph_add_one
 
-/-- **Small connected graphs are cycle graphs.** A connected graph on one or two vertices is
+/-- **Small connected graphs are cycle graphs.** A preconnected graph on at most two vertices is
 isomorphic to the cycle graph on as many vertices. -/
-theorem Connected.nonempty_iso_cycleGraph_of_natCard_le_two {V : Type*} [Finite V]
-    {G : SimpleGraph V} (hG : G.Connected) (hV : Nat.card V ≤ 2) :
+theorem Preconnected.nonempty_iso_cycleGraph_of_natCard_le_two {V : Type*} [Finite V]
+    {G : SimpleGraph V} (hG : G.Preconnected) (hV : Nat.card V ≤ 2) :
     Nonempty (G ≃g cycleGraph (Nat.card V)) := by
   classical
   have := Fintype.ofFinite V
@@ -223,7 +223,7 @@ theorem Connected.nonempty_iso_cycleGraph_of_natCard_le_two {V : Type*} [Finite 
     ext x y
     refine ⟨fun h ↦ h.ne, fun hxy ↦ ?_⟩
     have : Nontrivial V := ⟨x, y, hxy⟩
-    obtain ⟨z, hz⟩ := hG.preconnected.exists_adj_of_nontrivial x
+    obtain ⟨z, hz⟩ := hG.exists_adj_of_nontrivial x
     -- A third vertex would be one too many.
     obtain rfl | hyz := eq_or_ne y z
     · exact hz
