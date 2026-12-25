@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Module.Complemented
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import TauCeti.Algebra.Star.Projection.Idempotent
 public import TauCeti.Analysis.Calculus.ContDiff.Adjoint
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.Normed.Operator.Splitting.RangeComplement
 
 /-!
@@ -218,11 +219,10 @@ theorem orthogonalLeftInverse_apply_eq_zero {f : F} (hf : ∀ x, ⟪L x, f⟫_�
 orthogonal projection onto the range of `L`. -/
 @[simp]
 theorem orthogonalLeftInverse_starProjection_range [L.range.HasOrthogonalProjection] (f : F) :
-    L.orthogonalLeftInverse (L.range.starProjection f) = L.orthogonalLeftInverse f := by
-  rw [eq_comm, ← sub_eq_zero, ← map_sub]
-  exact orthogonalLeftInverse_apply_eq_zero fun x ↦
-    Submodule.inner_right_of_mem_orthogonal (LinearMap.mem_range_self _ x)
-      (L.range.sub_starProjection_mem_orthogonal f)
+    L.orthogonalLeftInverse (L.range.starProjection f) = L.orthogonalLeftInverse f :=
+  L.range.apply_starProjection_eq_of_forall_mem_orthogonal (fun _ hg ↦
+    orthogonalLeftInverse_apply_eq_zero fun x ↦
+      Submodule.inner_right_of_mem_orthogonal (LinearMap.mem_range_self _ x) hg) f
 
 variable (h : L.HasLeftInverse)
 include h
