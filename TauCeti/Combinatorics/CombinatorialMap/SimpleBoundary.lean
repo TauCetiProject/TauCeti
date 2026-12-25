@@ -73,6 +73,11 @@ variable {D : Type*} (M : CombinatorialMap D)
 def boundaryVertices (f : M.Face) : Set M.Vertex :=
   M.vertexOf '' (M.faceOf ⁻¹' {f})
 
+/-- The set of vertices on the boundary of a face is the image under `vertexOf` of the set of its
+darts. -/
+theorem boundaryVertices_def (f : M.Face) :
+    M.boundaryVertices f = M.vertexOf '' (M.faceOf ⁻¹' {f}) := (rfl)
+
 /-- A vertex is on the boundary of a face iff a dart of the face starts at it. -/
 @[simp]
 theorem mem_boundaryVertices {f : M.Face} {v : M.Vertex} :
@@ -118,6 +123,10 @@ edge, of degree `2`, has a simple boundary. -/
 def HasSimpleBoundary (f : M.Face) : Prop :=
   InjOn M.vertexOf (M.faceOf ⁻¹' {f})
 
+/-- A face has a simple boundary iff `vertexOf` is injective on the set of its darts. -/
+theorem hasSimpleBoundary_iff_injOn {f : M.Face} :
+    M.HasSimpleBoundary f ↔ InjOn M.vertexOf (M.faceOf ⁻¹' {f}) := (Iff.rfl)
+
 /-- A face has a simple boundary iff two darts of the face with the same vertex are equal. -/
 theorem hasSimpleBoundary_iff {f : M.Face} :
     M.HasSimpleBoundary f ↔
@@ -139,8 +148,8 @@ theorem hasSimpleBoundary_faceOf_iff_injOn_iterate {d : D} (hd : d ∈ periodicP
       InjOn (fun i ↦ M.vertexOf (M.facePerm^[i] d)) (Iio (M.faceDegree d)) := by
   have hinj : InjOn (M.facePerm^[·] d) (Iio (minimalPeriod M.facePerm d)) :=
     iterate_injOn_Iio_minimalPeriod
-  rw [HasSimpleBoundary, preimage_faceOf_singleton, ← Equiv.Perm.image_iterate_Iio_minimalPeriod hd,
-    faceDegree_def]
+  rw [hasSimpleBoundary_iff_injOn, preimage_faceOf_singleton,
+    ← Equiv.Perm.image_iterate_Iio_minimalPeriod hd, faceDegree_def]
   exact hinj.comp_iff.symm
 
 variable {M} in
@@ -151,15 +160,16 @@ theorem hasSimpleBoundary_faceOf_iff_ncard {d : D} (hd : d ∈ periodicPts M.fac
   have hfin : (M.faceOf ⁻¹' {M.faceOf d}).Finite := by
     rw [preimage_faceOf_singleton]
     exact Equiv.Perm.finite_setOf_sameCycle_of_mem_periodicPts hd
-  rw [HasSimpleBoundary, boundaryVertices, ← ncard_preimage_faceOf, ncard_image_iff hfin]
+  rw [hasSimpleBoundary_iff_injOn, boundaryVertices_def, ← ncard_preimage_faceOf,
+    ncard_image_iff hfin]
 
 variable {M} in
 /-- The number of vertices on a simple boundary is the degree of the face. If the face is infinite,
 then both sides are `0`. -/
 theorem HasSimpleBoundary.ncard_boundaryVertices {d : D} (h : M.HasSimpleBoundary (M.faceOf d)) :
     (M.boundaryVertices (M.faceOf d)).ncard = M.faceDegree d := by
-  rw [boundaryVertices, ← ncard_preimage_faceOf]
-  exact InjOn.ncard_image h
+  rw [boundaryVertices_def, ← ncard_preimage_faceOf]
+  exact (M.hasSimpleBoundary_iff_injOn.1 h).ncard_image
 
 /-- The face of `d` in the mirror image has a simple boundary iff the face of the opposite dart
 `α d` in the map has one. -/
