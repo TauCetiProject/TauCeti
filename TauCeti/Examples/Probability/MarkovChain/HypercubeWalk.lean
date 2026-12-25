@@ -44,7 +44,7 @@ example : ¬ IsMarkovKernel (hypercubeWalk 0) := fun h ↦ by
 /-- The Fourier coefficient of the increment law at the set of all coordinates is `0`. -/
 example (n : ℕ) [NeZero n] :
     ∫ x, TauCeti.walsh Finset.univ x ∂(hypercubeIncrementLaw n) = 0 := by
-  simp [integral_walsh_hypercubeIncrementLaw, NeZero.ne]
+  simp [NeZero.ne]
 
 /-- In dimension `1` the walk is uniform after one step. -/
 example : (hypercubeWalk 1).tvToStationary (uniformOn Set.univ) 1 = 0 := by

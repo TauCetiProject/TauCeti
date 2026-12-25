@@ -71,8 +71,9 @@ theorem one_sub_four_mul_variance_add_div_sq_le_tvDist_div_two [IsProbabilityMea
   have htv := (abs_le.1 (abs_measureReal_sub_le_tvDist_div_two (μ := μ) (ν := ν) (by simp) A)).1
   have hsq : 4 * (Var[f; μ] + Var[f; ν]) / (μ[f] - ν[f]) ^ 2 =
       Var[f; μ] / c ^ 2 + Var[f; ν] / c ^ 2 := by
-    rw [hc, div_pow, sq_abs, div_div_eq_mul_div, div_div_eq_mul_div, ← add_div]
-    congr 1
+    have := sub_ne_zero.2 h
+    rw [hc, div_pow, sq_abs]
+    field_simp
     ring
   rw [hsq]
   linarith [cheb μ hμ]

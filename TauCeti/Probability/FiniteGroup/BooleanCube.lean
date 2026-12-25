@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
+public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Analysis.Fourier.BooleanCube.Walsh
 public import TauCeti.MeasureTheory.Group.Convolution.Power
-import Mathlib.MeasureTheory.Group.IntegralConvolution
 import TauCeti.Analysis.Fourier.BooleanCube.Plancherel
+import TauCeti.MeasureTheory.Integral.AddChar
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
@@ -20,11 +21,12 @@ import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 The *Fourier coefficient* of a measure `ν` on the Boolean cube `ι → ZMod 2` at a set `S` of
 coordinates is the integral `∫ x, walsh S x ∂ν` of the Walsh character of `S`. Walsh characters are
 multiplicative, so convolution of measures multiplies the coefficients, and the `t`-th convolution
-power raises them to the power `t`. By Parseval's identity, the squared `ℓ²` distance of a
-probability measure to the uniform law is the sum of its squared coefficients at the nonempty sets,
-and by the Cauchy–Schwarz inequality this sum bounds the squared total variation distance. This is
-the upper bound lemma of Diaconis and Shahshahani with the characters of the cube made explicit; for
-a general finite group see `MeasureTheory.Measure.four_mul_sq_tvDist_div_two_le_re_plancherelSum`.
+power raises them to the power `t`. By Parseval's identity, the cardinality of the cube times the
+squared `ℓ²` distance of a probability measure to the uniform law is the sum of its squared
+coefficients at the nonempty sets, and by the Cauchy–Schwarz inequality this sum bounds four times
+the squared total variation distance, normalized to lie in `[0, 1]`. This is the upper bound lemma
+of Diaconis and Shahshahani with the characters of the cube made explicit; for a general finite
+group see `MeasureTheory.Measure.four_mul_sq_tvDist_div_two_le_re_plancherelSum`.
 
 ## Main results
 
@@ -32,9 +34,12 @@ a general finite group see `MeasureTheory.Measure.four_mul_sq_tvDist_div_two_le_
   convolution and of a convolution power.
 * `TauCeti.integral_walsh_uniformOn_univ`: the coefficients of the uniform law.
 * `TauCeti.card_mul_sum_sq_sub_inv_card_eq_sum_sq_integral_walsh`: **Plancherel's identity**
-  `2 ^ n * ∑ x, (ν {x} - 2 ^ (-n)) ^ 2 = ∑ S ≠ ∅, (∫ x, walsh S x ∂ν) ^ 2`.
+  `N * ∑ x, (ν {x} - N⁻¹) ^ 2 = ∑ S ≠ ∅, (∫ x, walsh S x ∂ν) ^ 2`, where
+  `N = Fintype.card (ι → ZMod 2)`.
 * `TauCeti.four_mul_sq_tvDist_div_two_le_sum_sq_integral_walsh`: the **upper bound lemma** on the
   cube.
+* `TauCeti.variance_sum_walsh_singleton_le`: the sum of the coordinate signs has variance at
+  most the number of coordinates if no two of them are positively correlated.
 
 ## References
 
@@ -58,23 +63,23 @@ section Finite
 variable [Finite ι]
 
 /-- Convolution of measures on the Boolean cube multiplies their Fourier coefficients. -/
-theorem integral_walsh_conv (μ ν : Measure (ι → ZMod 2)) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (S : Finset ι) :
+@[simp]
+theorem integral_walsh_conv (μ ν : Measure (ι → ZMod 2)) (S : Finset ι) :
     ∫ x, walsh S x ∂(μ ∗ ν) = (∫ x, walsh S x ∂μ) * ∫ x, walsh S x ∂ν := by
-  rw [integral_conv .of_finite]
-  simp only [walsh_add, integral_const_mul, integral_mul_const]
+  simpa only [coe_walshAddChar] using
+    AddChar.integral_conv (ψ := walshAddChar S) .of_discrete μ ν
 
 /-- The Fourier coefficients of a convolution power on the Boolean cube are the powers of the
 Fourier coefficients. -/
-theorem integral_walsh_convolutionPower (μ : Measure (ι → ZMod 2)) [IsFiniteMeasure μ]
-    (S : Finset ι) (t : ℕ) :
+@[simp]
+theorem integral_walsh_convolutionPower (μ : Measure (ι → ZMod 2)) (S : Finset ι) (t : ℕ) :
     ∫ x, walsh S x ∂(μ.convolutionPower t) = (∫ x, walsh S x ∂μ) ^ t := by
-  induction t with
-  | zero => simp
-  | succ t ih => rw [Measure.convolutionPower_succ, integral_walsh_conv, ih, pow_succ]
+  simpa only [coe_walshAddChar] using
+    AddChar.integral_convolutionPower (ψ := walshAddChar S) .of_discrete μ t
 
 /-- The Fourier coefficients of the uniform law on the Boolean cube vanish at the nonempty sets of
 coordinates. -/
+@[simp]
 theorem integral_walsh_uniformOn_univ [DecidableEq ι] (S : Finset ι) :
     ∫ x, walsh S x ∂(uniformOn (Set.univ : Set (ι → ZMod 2))) = if S = ∅ then 1 else 0 := by
   have := Fintype.ofFinite ι
@@ -117,5 +122,24 @@ theorem four_mul_sq_tvDist_div_two_le_sum_sq_integral_walsh (ν : Measure (ι �
   simp only [Probability.uniformOn_univ_real_singleton] at h
   rw [← card_mul_sum_sq_sub_inv_card_eq_sum_sq_integral_walsh]
   linarith
+
+/-- If no two different coordinate signs are positively correlated under a probability measure on
+the Boolean cube, then the sum of the signs has variance at most the number of coordinates. -/
+theorem variance_sum_walsh_singleton_le [DecidableEq ι] (ν : Measure (ι → ZMod 2))
+    [IsProbabilityMeasure ν]
+    (h : ∀ i j, i ≠ j → ∫ x, walsh {i, j} x ∂ν ≤ (∫ x, walsh {i} x ∂ν) * ∫ x, walsh {j} x ∂ν) :
+    Var[fun x ↦ ∑ i, walsh {i} x; ν] ≤ Fintype.card ι := by
+  have hcov (i j : ι) : cov[walsh {i}, walsh {j}; ν] ≤ if i = j then 1 else 0 := by
+    rw [covariance_eq_sub .of_discrete .of_discrete]
+    simp only [Pi.mul_apply]
+    rcases eq_or_ne i j with rfl | hij
+    · simpa using mul_self_nonneg (∫ x, walsh {i} x ∂ν)
+    · have hS : symmDiff ({i} : Finset ι) {j} = {i, j} := by
+        rw [symmDiff_eq_union (disjoint_singleton.2 hij), singleton_union]
+      simpa [walsh_mul_walsh, hS, hij] using h i j hij
+  calc Var[fun x ↦ ∑ i, walsh {i} x; ν] = ∑ i, ∑ j, cov[walsh {i}, walsh {j}; ν] := by
+        rw [← variance_sum fun _ ↦ .of_discrete, sum_fn]
+    _ ≤ ∑ i : ι, ∑ j, if i = j then 1 else 0 := by gcongr; exact hcov _ _
+    _ = Fintype.card ι := by simp
 
 end TauCeti

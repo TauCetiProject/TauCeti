@@ -96,16 +96,23 @@ theorem hypercubeIncrementLaw_eq_dirac_add_sum (n : ℕ) [NeZero n] :
   have hn : (n : ℝ≥0∞) * (n * 2 : ℝ≥0∞)⁻¹ = 2⁻¹ := by
     rw [ENNReal.mul_inv (.inr ENNReal.ofNat_ne_top) (.inr two_ne_zero), ← mul_assoc,
       ENNReal.mul_inv_cancel (NeZero.ne _) (ENNReal.natCast_ne_top n), one_mul]
-  rw [hypercubeIncrementLaw_def, ← coe_univ, uniformOn_coe_finset_eq_uniformOfFinset,
-    Measure.uniformOfFinset, Measure.map_finset_sum' .of_discrete, ← univ_product_univ,
-    sum_product]
-  have hmap (c : ℝ≥0∞) (p : Fin n × ZMod 2) :
-      (c • Measure.dirac p).map (fun p : Fin n × ZMod 2 ↦ (Pi.single p.1 p.2 : Fin n → ZMod 2)) =
-        c • Measure.dirac (Pi.single p.1 p.2) := by
-    rw [Measure.map_smul _ .of_discrete, Measure.map_dirac' .of_discrete]
-  simp only [hmap, ZMod.sum_univ_two, sum_add_distrib, Pi.single_zero, sum_const, card_product,
-    card_univ, Fintype.card_fin, ZMod.card, ← Nat.cast_smul_eq_nsmul ℝ≥0∞, smul_smul]
-  simp [hn, mul_comm (2 : ℝ≥0∞)]
+  -- The uniform law, and hence its image, is a sum of point masses.
+  have hunif : uniformOn (Set.univ : Set (Fin n × ZMod 2)) =
+      ∑ p, (n * 2 : ℝ≥0∞)⁻¹ • Measure.dirac p := by
+    rw [← Measure.sum_smul_dirac (uniformOn Set.univ), Measure.sum_fintype]
+    simp [uniformOn_univ]
+  have hlaw : hypercubeIncrementLaw n =
+      ∑ j, ∑ a, (n * 2 : ℝ≥0∞)⁻¹ • Measure.dirac (Pi.single j a) := by
+    rw [hypercubeIncrementLaw_def, hunif, Measure.map_finset_sum' .of_discrete,
+      Fintype.sum_prod_type]
+    simp only [Measure.map_smul _ Measurable.of_discrete.aemeasurable,
+      Measure.map_dirac' .of_discrete]
+  -- The `n` terms with `a = 0` add up to the mass `1/2` at `0`.
+  have hzero : ∑ _j : Fin n, (n * 2 : ℝ≥0∞)⁻¹ • Measure.dirac (0 : Fin n → ZMod 2) =
+      (2 : ℝ≥0∞)⁻¹ • Measure.dirac 0 := by
+    rw [← sum_smul, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, hn]
+  simp only [hlaw, ZMod.sum_univ_two, sum_add_distrib, Pi.single_zero, hzero,
+    mul_comm (2 : ℝ≥0∞)]
 
 /-- **The hypercube walk is a random walk on a group.** Under the bijection `Bool ≃ ZMod 2` in every
 coordinate, a step of the hypercube walk adds an independent increment of law
@@ -139,6 +146,7 @@ theorem tvToStationary_hypercubeWalk_eq (n t : ℕ) :
 
 /-- **The Fourier coefficients of the hypercube walk.** The increment law of the walk has the
 Fourier coefficient `1 - #S / n` at a set `S` of coordinates. -/
+@[simp]
 theorem integral_walsh_hypercubeIncrementLaw (n : ℕ) [NeZero n] (S : Finset (Fin n)) :
     ∫ x, walsh S x ∂(hypercubeIncrementLaw n) = 1 - #S / n := by
   have hn : (n : ℝ) ≠ 0 := NeZero.ne _
@@ -149,8 +157,10 @@ theorem integral_walsh_hypercubeIncrementLaw (n : ℕ) [NeZero n] (S : Finset (F
   rw [hypercubeIncrementLaw_def,
     integral_map Measurable.of_discrete.aemeasurable (by fun_prop),
     integral_uniformOn_univ, Fintype.sum_prod_type]
-  simp only [hsum, sum_sub_distrib, ← mul_sum]
-  simp [ZMod.card]
+  have hcard : (Fintype.card (Fin n × ZMod 2) : ℝ) = n * 2 := by simp
+  have hS : ∑ j : Fin n, (2 - 2 * if j ∈ S then 1 else 0 : ℝ) = n * 2 - 2 * #S := by
+    simp [mul_comm]
+  simp only [hsum, hcard, hS, smul_eq_mul]
   field_simp
 
 /-! ### The upper bound -/
@@ -163,16 +173,21 @@ theorem four_mul_sq_tvToStationary_hypercubeWalk_le_sum (n : ℕ) [NeZero n] (t 
   rw [tvToStationary_hypercubeWalk_eq]
   refine (four_mul_sq_tvDist_div_two_le_sum_sq_integral_walsh _).trans_eq ?_
   simp only [integral_walsh_convolutionPower, integral_walsh_hypercubeIncrementLaw, ← pow_mul']
-  -- Both sides omit the term `1` at the empty set from the sum over all sets.
-  have hall := sum_powerset_apply_card (fun k ↦ (1 - k / n : ℝ) ^ (2 * t))
-    (x := (univ : Finset (Fin n)))
-  have hne : ({S | S.Nonempty} : Finset (Finset (Fin n))) = univ.erase ∅ := by
-    ext S
-    simp [ne_empty_iff_nonempty]
-  rw [powerset_univ, ← add_sum_erase univ _ (mem_univ ∅), card_univ, Fintype.card_fin,
-    ← Nat.Ico_zero_eq_range, Finset.sum_eq_sum_Ico_succ_bot (by omega)] at hall
-  rw [hne]
-  exact add_left_cancel (a := (1 : ℝ)) (by simpa [Finset.Ico_add_one_right_eq_Icc] using hall)
+  set g : ℕ → ℝ := fun k ↦ (1 - k / n : ℝ) ^ (2 * t) with hg
+  have hg0 : g 0 = 1 := by simp [hg]
+  have hall : ∑ S : Finset (Fin n), g #S = ∑ k ∈ range (n + 1), n.choose k * g k := by
+    simpa using sum_powerset_apply_card g (x := (univ : Finset (Fin n)))
+  -- Both sums over all sets split off the term `1` at the empty set.
+  have hsets : ∑ S : Finset (Fin n), g #S = 1 + ∑ S : Finset (Fin n) with S.Nonempty, g #S := by
+    have hne : ({S | S.Nonempty} : Finset (Finset (Fin n))) = univ.erase ∅ := by
+      ext S
+      simp [ne_empty_iff_nonempty]
+    rw [hne, ← add_sum_erase univ _ (mem_univ ∅), card_empty, hg0]
+  have hrange : ∑ k ∈ range (n + 1), n.choose k * g k = 1 + ∑ k ∈ Icc 1 n, n.choose k * g k := by
+    rw [range_eq_Ico, sum_eq_sum_Ico_succ_bot n.succ_pos, Nat.succ_eq_add_one,
+      Ico_add_one_right_eq_Icc]
+    simp [hg0]
+  linarith
 
 /-- For `n ≥ 1`, the distance to stationarity of the hypercube walk satisfies
 `4 d(t) ^ 2 ≤ (1 + exp (-2 t / n)) ^ n - 1`. -/
@@ -214,33 +229,6 @@ theorem four_mul_sq_tvToStationary_hypercubeWalk_le (n : ℕ) [NeZero n] {c : �
 
 /-! ### The lower bound -/
 
-/-- If the coordinate signs have a common mean `m` under a probability measure on the Boolean cube,
-and the products of two different signs have means at most `m ^ 2`, then the sum of the signs has
-variance at most the number of coordinates. -/
-private theorem variance_sum_walsh_singleton_le {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (ν : Measure (ι → ZMod 2)) [IsProbabilityMeasure ν] {m : ℝ}
-    (h₁ : ∀ i, ∫ x, walsh {i} x ∂ν = m)
-    (h₂ : ∀ i j, i ≠ j → ∫ x, walsh {i, j} x ∂ν ≤ m ^ 2) :
-    Var[fun x ↦ ∑ i, walsh {i} x; ν] ≤ Fintype.card ι := by
-  have hsq : ∫ x, (∑ i, walsh {i} x) ^ 2 ∂ν = ∑ i, ∑ j, ∫ x, walsh {i} x * walsh {j} x ∂ν := by
-    simp only [sq, sum_mul_sum]
-    rw [integral_finsetSum _ fun _ _ ↦ .of_finite]
-    exact sum_congr rfl fun i _ ↦ integral_finsetSum _ fun _ _ ↦ .of_finite
-  have hterm (i j : ι) : ∫ x, walsh {i} x * walsh {j} x ∂ν ≤ (if i = j then 1 else 0) + m ^ 2 := by
-    rcases eq_or_ne i j with rfl | hij
-    · simpa using sq_nonneg m
-    · have hS : symmDiff ({i} : Finset ι) {j} = {i, j} := by
-        rw [symmDiff_eq_union (disjoint_singleton.2 hij), singleton_union]
-      simpa [walsh_mul_walsh, hS, hij] using h₂ i j hij
-  rw [variance_eq_sub .of_discrete]
-  simp only [Pi.pow_apply, hsq]
-  rw [integral_finsetSum _ fun _ _ ↦ .of_finite]
-  simp only [h₁]
-  have := sum_le_sum fun i (_ : i ∈ univ) ↦ sum_le_sum fun j (_ : j ∈ univ) ↦ hterm i j
-  simp only [sum_add_distrib, sum_ite_eq, mem_univ, ite_true, sum_const, card_univ,
-    nsmul_eq_mul] at this ⊢
-  linarith
-
 /-- **Lower bound for the hypercube walk through the coordinate signs.** For `n ≥ 2`, the distance
 to stationarity satisfies `d(t) ≥ 1 - 8 / (n (1 - 1/n) ^ (2 t))`. For `n = 1` and `t ≥ 1` the
 denominator vanishes. -/
@@ -255,18 +243,17 @@ theorem one_sub_eight_div_le_tvToStationary_hypercubeWalk {n : ℕ} (hn : 2 ≤ 
   set U : Measure (Fin n → ZMod 2) := uniformOn Set.univ
   -- The mean of the sum of the signs under the law of the walk and under the uniform law.
   have hν₁ (i : Fin n) : ∫ x, walsh {i} x ∂ν = m := by
-    rw [integral_walsh_convolutionPower, integral_walsh_hypercubeIncrementLaw]
-    simp [hm]
+    simp [ν, hm]
   have hU₁ (i : Fin n) : ∫ x, walsh {i} x ∂U = 0 := by
-    simp [U, integral_walsh_uniformOn_univ]
+    simp [U]
   have hmean (ρ : Measure (Fin n → ZMod 2)) [IsProbabilityMeasure ρ] {a : ℝ}
       (h : ∀ i, ∫ x, walsh {i} x ∂ρ = a) : ∫ x, ∑ i, walsh {i} x ∂ρ = n * a := by
     rw [integral_finsetSum _ fun _ _ ↦ .of_finite]
     simp [h]
   -- The variances are at most `n`.
-  have hνV := variance_sum_walsh_singleton_le ν hν₁ fun i j hij ↦ by
-    rw [integral_walsh_convolutionPower, integral_walsh_hypercubeIncrementLaw, card_pair hij, hm,
-      ← pow_mul, mul_comm t 2, pow_mul]
+  have hνV := variance_sum_walsh_singleton_le ν fun i j hij ↦ by
+    rw [hν₁, hν₁, integral_walsh_convolutionPower, integral_walsh_hypercubeIncrementLaw,
+      card_pair hij, hm, ← mul_pow]
     have h2 : (2 : ℝ) / n ≤ 1 := (div_le_one (by linarith)).2 hn'
     gcongr
     · push_cast
@@ -274,8 +261,8 @@ theorem one_sub_eight_div_le_tvToStationary_hypercubeWalk {n : ℕ} (hn : 2 ≤ 
     · push_cast
       have := sq_nonneg (1 / n : ℝ)
       linear_combination this
-  have hUV := variance_sum_walsh_singleton_le U hU₁ fun i j _ ↦ by
-    simp [U, integral_walsh_uniformOn_univ]
+  have hUV := variance_sum_walsh_singleton_le U fun i j _ ↦ by
+    simp [U]
   rw [Fintype.card_fin] at hνV hUV
   have key := one_sub_four_mul_variance_add_div_sq_le_tvDist_div_two (μ := ν) (ν := U)
     (f := fun x ↦ ∑ i, walsh {i} x) .of_discrete .of_discrete
