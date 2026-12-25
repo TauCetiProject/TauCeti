@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.BranchLogRoot
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.CoveringMap
@@ -81,6 +82,9 @@ vanishes identically near `z₀`, of order `⊤`, is its own `n`-th root.
 
 ## Main statements
 
+* `Complex.logBranch` — the public logarithm branch based at a prescribed exponential lift,
+  with analyticity on the rotated slit plane and a normalized inverse on the centred strip.
+
 * `TauCeti.exists_differentiableOn_eqOn_exp_comp` — a holomorphic branch of `log ∘ g`.
 * `IsSimplyConnected.exists_continuousOn_differentiableOn_eqOn_exp_comp` — on a simply connected,
   locally path connected set that need not be open, a branch of `log ∘ g` continuous on the set
@@ -119,26 +123,60 @@ is connected, so the branches agree on all of it and glue.
 
 public section
 
+namespace Complex
+
+/-- The logarithm branch based at `a`, taking the value `a` at `exp a`. -/
+noncomputable def logBranch (a v : ℂ) : ℂ := a + log (v / exp a)
+
+/-- The pointwise formula for the based logarithm branch. -/
+theorem logBranch_def (a v : ℂ) : logBranch a v = a + log (v / exp a) := (rfl)
+
+/-- The based branch is analytic wherever its rotated argument misses the branch cut. -/
+theorem analyticAt_logBranch {a v : ℂ} (h : v / exp a ∈ slitPlane) :
+    AnalyticAt ℂ (logBranch a) v :=
+  analyticAt_const.add (analyticAt_id.div_const.clog h)
+
+/-- The based branch is differentiable wherever its rotated argument misses the branch cut. -/
+theorem differentiableAt_logBranch {a v : ℂ} (h : v / exp a ∈ slitPlane) :
+    DifferentiableAt ℂ (logBranch a) v := (analyticAt_logBranch h).differentiableAt
+
+/-- A based branch exponentiates to its nonzero argument. -/
+theorem exp_logBranch (a : ℂ) {v : ℂ} (hv : v ≠ 0) : exp (logBranch a v) = v := by
+  rw [logBranch_def, exp_add, exp_log (div_ne_zero hv (exp_ne_zero a)),
+    mul_div_cancel₀ _ (exp_ne_zero a)]
+
+/-- The based branch takes its prescribed value at its base point. -/
+@[simp] theorem logBranch_exp_self (a : ℂ) : logBranch a (exp a) = a := by
+  simp [logBranch_def, exp_ne_zero]
+
+/-- The based branch inverts the exponential on the strip centred at its prescribed value. -/
+theorem logBranch_exp {a w : ℂ} (h₁ : -Real.pi < (w - a).im) (h₂ : (w - a).im ≤ Real.pi) :
+    logBranch a (exp w) = w := by
+  rw [logBranch_def, ← exp_sub, log_exp h₁ h₂]
+  ring
+
+/-- Translating the centre by any real number leaves the based branch unchanged off zero. -/
+theorem logBranch_ofReal (x : ℝ) (a : ℂ) {v : ℂ} (hv : v ≠ 0) :
+    logBranch ((x : ℂ) + a) v = logBranch a v := by
+  have hx : (Real.exp x : ℂ) ≠ 0 := by exact_mod_cast (Real.exp_pos x).ne'
+  have hrel : v / exp a = (Real.exp x : ℂ) * (v / exp ((x : ℂ) + a)) := by
+    rw [exp_add, ← ofReal_exp]
+    field_simp [hx, exp_ne_zero a]
+  rw [logBranch_def, logBranch_def, hrel, log_ofReal_mul (Real.exp_pos x)
+    (div_ne_zero hv (exp_ne_zero _)), Real.log_exp]
+  ring
+
+/-- Changing the prescribed logarithm by an integral period translates the whole branch. -/
+theorem logBranch_add_int_mul_two_pi_mul_I (a v : ℂ) (n : ℤ) :
+    logBranch (a + n * (2 * Real.pi * I)) v = logBranch a v + n * (2 * Real.pi * I) := by
+  rw [logBranch_def, exp_add, exp_int_mul_two_pi_mul_I, mul_one, logBranch_def]
+  ring
+
+end Complex
+
 namespace TauCeti
 
 open Complex Set
-
-/-- The branch of the logarithm **based at `a`**: the translate of Mathlib's principal branch that
-takes the value `a` at the point `Complex.exp a`, its branch cut rotated away from there. -/
-private noncomputable def logBranch (a v : ℂ) : ℂ := a + Complex.log (v / Complex.exp a)
-
-/-- The branch based at `a` is complex differentiable wherever the translated point misses the
-branch cut. -/
-private theorem differentiableAt_logBranch {a v : ℂ} (h : v / Complex.exp a ∈ Complex.slitPlane) :
-    DifferentiableAt ℂ (logBranch a) v :=
-  ((differentiableAt_id.div_const _).clog h).const_add _
-
-/-- **The branch based at `a` inverts `Complex.exp`** on the strip of height `2 π` centred at `a`,
-because `Complex.log_exp` inverts it on `-π < im ≤ π`. -/
-private theorem logBranch_exp {a w : ℂ} (h₁ : -Real.pi < (w - a).im) (h₂ : (w - a).im ≤ Real.pi) :
-    logBranch a (Complex.exp w) = w := by
-  rw [logBranch, ← Complex.exp_sub, Complex.log_exp h₁ h₂]
-  ring
 
 /-- Near any point of an open set, a continuous branch `L` of `log ∘ g` coincides with the
 branch of the logarithm based at `L z₀`, composed with `g`: continuity confines `L z - L z₀` to

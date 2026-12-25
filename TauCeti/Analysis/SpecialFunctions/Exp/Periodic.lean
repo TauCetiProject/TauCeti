@@ -373,6 +373,19 @@ theorem exp_ne_exp_neg {z : ℂ} (hz : ∀ n : ℤ, z ≠ n * (π * I)) :
   obtain ⟨n, hn⟩ := exp_eq_exp_iff_exists_int.1 h
   exact hz n (by linear_combination hn / 2)
 
+/-- The imaginary part after dividing by the logarithmic period `2πi`. -/
+theorem im_div_two_pi_I (w : ℂ) :
+    (w / (2 * Real.pi * I)).im = -w.re / (2 * Real.pi) := by
+  rw [div_eq_mul_inv]
+  simp [mul_im, inv_re, inv_im, normSq_apply]
+  field_simp
+
+/-- A logarithm with negative real part gives an upper-half-plane cusp coordinate. -/
+theorem im_div_two_pi_I_pos {w : ℂ} (hw : w.re < 0) :
+    0 < (w / (2 * Real.pi * I)).im := by
+  rw [im_div_two_pi_I]
+  exact div_pos (neg_pos.mpr hw) (by positivity)
+
 end Complex
 
 namespace TauCeti
