@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.L1Inversion
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.LpSeminorm.LimitBound
 import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
 
@@ -170,6 +171,32 @@ theorem integral_bilin_fourierInv_fourierInv_eq {E F G : Type*}
     exact (M.le_opNorm _).trans (mul_le_mul_of_nonneg_left hξ (norm_nonneg M))
   conv_rhs => rw [← integral_neg_eq_self]
   simpa only [neg_neg] using tendsto_nhds_unique (hL.congr heq) hR
+
+/-- A bounded scalar frequency weight moves to the dual test with reflected frequency under
+the bilinear pairing. Both inverse transforms on the primal side and the weighted dual test
+lie in the stated conjugate Lebesgue spaces; they need not be integrable. -/
+theorem integral_fourierInv_apply_smul_eq {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℂ X] [CompleteSpace X] {p q : ℝ≥0∞} [q.HolderConjugate p]
+    {v : V → StrongDual ℂ X} (hv : Integrable v) {K : ℝ} (hvK : ∀ᵐ ξ, ‖v ξ‖ ≤ K)
+    (hvq : MemLp (𝓕⁻ v) q volume) {w : V → ℂ} (hw : MemLp w ∞ volume)
+    (hwvq : MemLp (𝓕⁻ (fun ξ ↦ w (-ξ) • v ξ)) q volume)
+    {a : V → X} (ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume)
+    (hwap : MemLp (𝓕⁻ (fun ξ ↦ w ξ • a ξ)) p volume) :
+    ∫ x, 𝓕⁻ v x (𝓕⁻ (fun ξ ↦ w ξ • a ξ) x) =
+      ∫ x, 𝓕⁻ (fun ξ ↦ w (-ξ) • v ξ) x (𝓕⁻ a x) := by
+  have hwneg := hw.comp_measurePreserving (Measure.measurePreserving_neg volume)
+  have hwv : Integrable (fun ξ ↦ w (-ξ) • v ξ) := hv.smul_of_top_right hwneg
+  have hwvtop : MemLp (fun ξ ↦ w (-ξ) • v ξ) ∞ volume :=
+    hwneg.smul (memLp_top_of_bound hv.aestronglyMeasurable K hvK)
+  have hwvK : ∀ᵐ ξ, ‖w (-ξ) • v ξ‖ ≤ lpNorm (fun ξ ↦ w (-ξ) • v ξ) ∞ volume :=
+    ae_le_lpNorm_exponent_top hwvtop
+  have h₁ := hv.integral_bilin_fourierInv_fourierInv_eq hvK hvq
+    (ha.smul_of_top_right hw) hwap (ContinuousLinearMap.id ℂ (StrongDual ℂ X))
+  have h₂ := hwv.integral_bilin_fourierInv_fourierInv_eq hwvK hwvq ha hap
+    (ContinuousLinearMap.id ℂ (StrongDual ℂ X))
+  simp only [ContinuousLinearMap.id_apply, Pi.smul_def'] at h₁ h₂
+  rw [h₁, h₂]
+  simp only [map_smul, FunLike.coe_smul, Pi.smul_apply]
 
 /-- Restricting integrable, essentially bounded dual-valued frequency data `v` of an inverse
 Fourier test to the reflected set `-B` does not change its pairing with the inverse transform of

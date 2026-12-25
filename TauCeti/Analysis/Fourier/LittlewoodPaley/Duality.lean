@@ -5,13 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.CoreDuality
-public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
-import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.Analysis.Fourier.L1Inversion
-import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
-import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.Probability.RandomSums.Duality
+public import TauCeti.Analysis.Fourier.LittlewoodPaley.Duality.Weighted
 
 /-!
 # Lower Littlewood–Paley estimates by duality
@@ -68,55 +62,24 @@ theorem eLpNorm_sum_fourierInv_le_of_dual_randomized_bound {p q : ℝ} (hpq : p.
     (hap : ∀ j, MemLp (𝓕⁻ (a j)) (.ofReal p) volume) :
     eLpNorm (fun x ↦ ∑ j, 𝓕⁻ (a j) x) (.ofReal p) volume ≤
       C * eLpNorm (fun x ↦ steinhausMoment p (fun j ↦ 𝓕⁻ (a j) x)) (.ofReal p) volume := by
-  have : (ENNReal.ofReal p).HolderConjugate (.ofReal q) := hpq.ennrealOfReal
-  have hp1 : 1 ≤ p := (Real.holderConjugate_iff.1 hpq).1.le
-  have hq1 : 1 ≤ q := (Real.holderConjugate_iff.1 hpq.symm).1.le
-  have hq : ENNReal.ofReal q ≠ ∞ := ENNReal.ofReal_ne_top
-  have hF : MemLp (fun x ↦ ∑ j, 𝓕⁻ (a j) x) (.ofReal p) volume :=
-    memLp_finsetSum _ fun j _ ↦ hap j
-  have hSa : AEStronglyMeasurable (fun x ↦ steinhausMoment p (fun j ↦ 𝓕⁻ (a j) x)) volume :=
-    ((continuous_steinhausMoment hp1 n).comp
-      (continuous_pi fun j ↦ (ha j).continuous_fourierInv)).aestronglyMeasurable
-  refine hF.eLpNorm_le_of_forall_enorm_integral_fourierInv_apply_le hq
-    fun v hv hvi hvq ↦ ?_
-  -- The restricted test data are essentially bounded, with inverse transforms in `L^q`.
-  have hvK : ∀ᵐ ξ, ‖v ξ‖ ≤ ∫ x, ‖𝓕⁻ v x‖ := by
-    filter_upwards [hv.fourier_fourierInv_ae_eq hvi] with ξ hξ
-    rw [← hξ]
-    exact Real.norm_fourier_le_integral_norm _ _
-  have hSv : AEStronglyMeasurable
-      (fun x ↦ steinhausMoment q (fun j ↦ 𝓕⁻ ((-B j).indicator v) x)) volume :=
-    ((continuous_steinhausMoment hq1 n).comp (continuous_pi fun j ↦
-      (hv.indicator (hB j).neg).continuous_fourierInv)).aestronglyMeasurable
-  have hBq (j : Fin n) : MemLp (𝓕⁻ ((-B j).indicator v)) (.ofReal q) volume :=
-    memLp_of_eLpNorm_steinhausMoment_lt_top hq1 (by simpa using zero_lt_one.trans_le hq1)
-      (hv.indicator (hB j).neg).continuous_fourierInv.aestronglyMeasurable
-      ((hdual v hv hvi hvq).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hvq.eLpNorm_lt_top))
-  -- Expand the pairing over the bands and restrict each test to its reflected band.
-  have hsplit : ∫ x, 𝓕⁻ v x (∑ j, 𝓕⁻ (a j) x) =
-      ∫ x, ∑ j, 𝓕⁻ ((-B j).indicator v) x (𝓕⁻ (a j) x) := by
-    simp only [map_sum]
-    rw [integral_finsetSum _ fun j _ ↦ hvq.integrable_apply (hap j),
-      integral_finsetSum _ fun j _ ↦ (hBq j).integrable_apply (hap j)]
-    exact Finset.sum_congr rfl fun j _ ↦ hv.integral_fourierInv_apply_eq_indicator hvK hvq
-      (hB j) (hBq j) (ha j) (hs j) (hap j)
-  rw [hsplit]
-  calc ‖∫ x, ∑ j, 𝓕⁻ ((-B j).indicator v) x (𝓕⁻ (a j) x)‖ₑ
-      ≤ ∫⁻ x, ‖steinhausMoment q (fun j ↦ 𝓕⁻ ((-B j).indicator v) x)‖ₑ *
-          ‖steinhausMoment p (fun j ↦ 𝓕⁻ (a j) x)‖ₑ := by
-        refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun x ↦ ?_)
-        rw [← eNorm_mul, eNorm_le_iff_norm_le, Real.norm_of_nonneg
-          (mul_nonneg (steinhausMoment_nonneg _) (steinhausMoment_nonneg _))]
-        exact norm_sum_apply_le_steinhausMoment_mul hpq _ _
-    _ ≤ eLpNorm (fun x ↦ steinhausMoment q (fun j ↦ 𝓕⁻ ((-B j).indicator v) x)) (.ofReal q)
-          volume * eLpNorm (fun x ↦ steinhausMoment p (fun j ↦ 𝓕⁻ (a j) x)) (.ofReal p)
-          volume :=
-        lintegral_enorm_mul_enorm_le hSv hSa
-    _ ≤ C * eLpNorm (𝓕⁻ v) (.ofReal q) volume *
-          eLpNorm (fun x ↦ steinhausMoment p (fun j ↦ 𝓕⁻ (a j) x)) (.ofReal p) volume :=
-        mul_le_mul_left (hdual v hv hvi hvq) _
-    _ = C * eLpNorm (fun x ↦ steinhausMoment p (fun j ↦ 𝓕⁻ (a j) x)) (.ofReal p) volume *
-          eLpNorm (𝓕⁻ v) (.ofReal q) volume := by
-        ring
+  let w (j : Fin n) : V → ℂ := (B j).indicator (fun _ ↦ 1)
+  have hw (j : Fin n) : MemLp (w j) ∞ volume :=
+    (memLp_top_const (1 : ℂ)).indicator (hB j).nullMeasurableSet
+  have heq (j : Fin n) : (fun ξ ↦ w j ξ • a j ξ) =ᵐ[volume] a j := by
+    filter_upwards [hs j] with ξ hξ
+    by_cases hmem : ξ ∈ B j <;> simp [w, hmem, hξ]
+  have hF (j : Fin n) : 𝓕⁻ (fun ξ ↦ w j ξ • a j ξ) = 𝓕⁻ (a j) :=
+    funext (Real.fourierInv_congr_ae (heq j))
+  have hdual' (j : Fin n) (v : V → StrongDual ℂ X) :
+      (fun ξ ↦ w j (-ξ) • v ξ) = (-B j).indicator v := by
+    funext ξ
+    by_cases hmem : -ξ ∈ B j
+    · simp [w, Set.mem_neg, hmem]
+    · have hnot : ξ ∉ -B j := by simpa only [Set.mem_neg] using hmem
+      simp only [w, Set.indicator_of_notMem hmem, Set.indicator_of_notMem hnot]
+      exact zero_smul ℂ (v ξ)
+  simpa only [hF] using eLpNorm_sum_fourierInv_smul_le_of_dual_randomized_bound hpq hw
+    (fun v hv hvi hvq ↦ by simpa only [hdual'] using hdual v hv hvi hvq)
+    ha hap (fun j ↦ by rw [hF]; exact hap j)
 
 end TauCeti
