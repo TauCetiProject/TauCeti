@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Sobolev.LocalMap.WeakDeriv.Basic
 public import TauCeti.Topology.ContinuousMap.Ascoli.Exhaustion
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
 import TauCeti.Analysis.Sobolev.Local.Morrey.Equicontinuity
-import TauCeti.Geometry.Manifold.MFDeriv.Norm
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.DerivativeBound
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
@@ -75,7 +74,7 @@ theorem equicontinuousOn_sourceChart_of_hasWeakMFDerivOnGroupoid
     fun x _ ↦ (hf.of_le (by simp)).contMDiffAt
   lift C to ℝ≥0 using hC0.le
   have hC (y : M) (hy : y ∈ K) : ‖mvfderiv I f y‖ ≤ C :=
-    (norm_mvfderiv_eq_norm_mfderiv f y).trans_le (hC' y hy)
+    (Manifold.norm_mvfderiv_eq_norm_mfderiv f y).trans_le (hC' y hy)
   let D (i : ι) (z : ℂ) : ℂ →L[ℝ] EuclideanSpace ℝ (Fin d) :=
     (mvfderiv I f (u i (q.symm z))).comp (q.sourceChartTangentHom (u i) (du i) z)
   have hD (i : ι) : HasWeakFDerivOn volume Ω (f ∘ (u i ∘ q.symm)) (D i) :=

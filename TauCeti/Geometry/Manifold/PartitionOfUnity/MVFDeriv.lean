@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+public import Mathlib.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Analysis.Normed.Operator.SmulRight
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -31,12 +33,14 @@ local defining functions of a hypersurface glue to a global one.
 * `SmoothPartitionOfUnity.sum_fintsupport_mvfderiv_eq_zero`: the `dφ_i` sum to zero.
 * `SmoothPartitionOfUnity.mvfderiv_finsum_smul_eq_sum_sub`: the differential of the sum with the
   values `g i q` replaced by `g i q - c`.
+* `SmoothPartitionOfUnity.norm_mvfderiv_finsum_smul_le`: the resulting bound on the norm of the
+  differential of the sum, for a Riemannian metric on the manifold.
 * `SmoothPartitionOfUnity.mvfderiv_finsum_smul_pos`: positivity of the glued differential.
 -/
 
 public section
 
-open Set Filter Topology
+open Bundle Set Filter Topology
 open scoped Manifold ContDiff
 
 namespace SmoothPartitionOfUnity
@@ -95,6 +99,22 @@ theorem mvfderiv_finsum_smul_eq_sum_sub {F : Type*} [NormedAddCommGroup F] [Norm
   ext v
   simp only [φ.mvfderiv_finsum_smul hg, sum_apply, add_apply, ContinuousLinearMap.smulRight_apply,
     smul_sub, ← add_sub_assoc, Finset.sum_sub_distrib, h0, sub_zero]
+
+/-- **The norm of the differential of a glued function.** At an interior point `q` of `s`, if every
+`dg_i` with `q` in the topological support of `φ i` has norm at most `C`, then the differential of
+`∑ᶠ i, φ i • g i` has norm at most `C` plus the sum of the `‖dφ_i‖ * ‖g i q - c‖`, for any vector
+`c`. -/
+theorem norm_mvfderiv_finsum_smul_le [RiemannianBundle fun x : M ↦ TangentSpace I x]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {s : Set M}
+    (φ : SmoothPartitionOfUnity ι I M s) {q : M} (hq : s ∈ 𝓝 q) {g : ι → M → F}
+    (hg : ∀ i ∈ φ.fintsupport q, MDifferentiableAt I 𝓘(ℝ, F) (g i) q) (c : F) {C : ℝ}
+    (hC : ∀ i ∈ φ.fintsupport q, ‖mvfderiv I (g i) q‖ ≤ C) :
+    ‖mvfderiv I (fun x ↦ ∑ᶠ i, φ i x • g i x) q‖ ≤
+      C + ∑ i ∈ φ.fintsupport q, ‖mvfderiv I (φ i) q‖ * ‖g i q - c‖ := by
+  rw [φ.mvfderiv_finsum_smul_eq_sum_sub hq hg c]
+  refine ContinuousLinearMap.norm_sum_smul_add_smulRight_le ?_ hC _ _
+  simpa only [Real.norm_of_nonneg (φ.nonneg _ q)] using
+    φ.sum_finsupport' q (mem_of_mem_nhds hq) (φ.finsupport_subset_fintsupport q)
 
 /-- **The glued differential at a common zero.** Let `φ` be a smooth partition of unity on a set
 `s` subordinate to `U`, let `q ∈ s`, and let `ρ i` be differentiable at `q` and vanish there

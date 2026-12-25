@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Norm
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.PartitionOfUnity.MVFDeriv
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.DerivativeBound
@@ -69,20 +69,6 @@ namespace TauCeti.Manifold
 
 section Gluing
 
-/-- The operator norm estimate behind the gluing: a convex combination of maps of norm at most `C`,
-plus rank-one maps `a i ⊗ w i`, has norm at most `C` plus the bounds of the rank-one maps. -/
-private theorem norm_sum_smul_add_smulRight_le {ι V F : Type*} [SeminormedAddCommGroup V]
-    [NormedSpace ℝ V] [NormedAddCommGroup F] [NormedSpace ℝ F] {s : Finset ι} {φ r : ι → ℝ}
-    {A : ι → V →L[ℝ] F} {a : ι → V →L[ℝ] ℝ} {w : ι → F} {C : ℝ} (hφ : ∀ i ∈ s, 0 ≤ φ i)
-    (hsum : ∑ i ∈ s, φ i = 1) (hA : ∀ i ∈ s, ‖A i‖ ≤ C) (hr : ∀ i ∈ s, ‖a i‖ * ‖w i‖ ≤ r i) :
-    ‖∑ i ∈ s, (φ i • A i + (a i).smulRight (w i))‖ ≤ C + ∑ i ∈ s, r i := by
-  calc _ ≤ ∑ i ∈ s, (φ i * C + r i) := norm_sum_le_of_le _ fun i hi ↦ by
-        refine norm_add_le_of_le ?_ ((ContinuousLinearMap.norm_smulRight_apply _ _).trans_le
-          (hr i hi))
-        rw [norm_smul, Real.norm_of_nonneg (hφ i hi)]
-        exact mul_le_mul_of_nonneg_left (hA i hi) (hφ i hi)
-    _ = C + ∑ i ∈ s, r i := by rw [Finset.sum_add_distrib, ← Finset.sum_mul, hsum, one_mul]
-
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [T2Space M] [SigmaCompactSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -136,24 +122,20 @@ theorem exists_contMDiff_norm_sub_le_norm_mvfderiv_le_of_local {f : M → F} {C 
     exact (hgf i x (hLU i hx)).1.trans ((min_le_left _ _).trans (hm i x hx).1)
   · have hmem (i : t) (hi : i ∈ φ.fintsupport x) : x ∈ tsupport (φ i) :=
       (φ.mem_fintsupport_iff x i).1 hi
-    rw [φ.mvfderiv_finsum_smul_eq_sum_sub univ_mem (fun i hi ↦
-      ((hgsm i).contMDiffAt (isOpen_interior.mem_nhds (hφ i (hmem i hi)))).mdifferentiableAt
-        (by simp)) (f x)]
-    refine (norm_sum_smul_add_smulRight_le (r := fun i ↦ τ i * ε x) (fun i _ ↦ φ.nonneg i x)
-      (φ.sum_finsupport' x (mem_univ x) (φ.finsupport_subset_fintsupport x))
-      (fun i hi ↦ (hgf i x (hLU i (hsub i (hmem i hi)))).2) fun i hi ↦ ?_).trans ?_
-    · have hx := hsub i (hmem i hi)
-      calc ‖mvfderiv I (φ i) x‖ * ‖g i x - f x‖
-          ≤ B i * (τ i * m i / B i) := by
-            refine mul_le_mul ?_ ((hgf i x (hLU i hx)).1.trans (min_le_right _ _))
-              (norm_nonneg _) (hB0 i).le
-            rw [norm_mvfderiv_eq_norm_mfderiv]
-            exact hB i x hx
+    have hrank (i : t) (hi : i ∈ φ.fintsupport x) :
+        ‖mvfderiv I (φ i) x‖ * ‖g i x - f x‖ ≤ τ i * ε x := by
+      have hx := hsub i (hmem i hi)
+      calc _ ≤ B i * (τ i * m i / B i) := mul_le_mul
+            ((norm_mvfderiv_eq_norm_mfderiv _ x).trans_le (hB i x hx))
+            ((hgf i x (hLU i hx)).1.trans (min_le_right _ _)) (norm_nonneg _) (hB0 i).le
         _ = τ i * m i := mul_div_cancel₀ _ (hB0 i).ne'
         _ ≤ τ i * ε x := by gcongr; exact (hm i x hx).2
-    · rw [← Finset.sum_mul]
-      refine add_le_add_right (mul_le_of_le_one_left (hε0 x).le ?_) _
-      exact_mod_cast (sum_le_hasSum _ (fun _ _ ↦ zero_le) hτ).trans hc.le
+    refine (φ.norm_mvfderiv_finsum_smul_le univ_mem (fun i hi ↦
+      ((hgsm i).contMDiffAt (isOpen_interior.mem_nhds (hφ i (hmem i hi)))).mdifferentiableAt
+        (by simp)) (f x) fun i hi ↦ (hgf i x (hLU i (hsub i (hmem i hi)))).2).trans
+          (add_le_add_right ((Finset.sum_le_sum hrank).trans ?_) _)
+    refine (Finset.sum_mul ..).symm.trans_le (mul_le_of_le_one_left (hε0 x).le ?_)
+    exact_mod_cast (sum_le_hasSum _ (fun _ _ ↦ zero_le) hτ).trans hc.le
 
 end Gluing
 
@@ -199,23 +181,22 @@ theorem LipschitzOnWith.exists_mem_nhds_forall_exists_contMDiffOn {f : M → ℝ
   have hGA : ContDiff ℝ ∞ (G ∘ A) := hG.comp A.contDiff
   refine ⟨(G ∘ A) ∘ extChartAt I x, hGA.contMDiff.comp_contMDiffOn
     ((contMDiffOn_extChartAt (n := ∞)).mono fun y hy ↦ ?_), fun y ⟨hy, hyr⟩ ↦ ⟨?_, ?_⟩⟩
-  · rw [← extChartAt_source I]
-    exact hVs hy.1.1
+  · simpa only [extChartAt_source] using hVs hy.1.1
   · have h := hfu (mem_image_of_mem _ hy)
     rw [Function.comp_apply, hp hy.1] at h
     rw [h, ← Real.dist_eq]
     exact (hGu _).le
-  · have hys : y ∈ (chartAt H x).source := by
-      rw [← extChartAt_source I]
-      exact hVs hy.1
+  · have hys : y ∈ (chartAt H x).source := by simpa only [extChartAt_source] using hVs hy.1
     have hd : mvfderiv I ((G ∘ A) ∘ extChartAt I x) y =
         fderiv ℝ G (A (extChartAt I x y)) ∘L (A ∘L T.continuousLinearMapAt ℝ y) := by
       ext v
       rw [mvfderiv_comp_apply y (hGA.differentiable (by simp) _).mdifferentiableAt
-        (mdifferentiableAt_extChartAt hys), mvfderiv_eq_fderiv,
+        (mdifferentiableAt_extChartAt hys), TauCeti.mvfderiv_eq_fderiv_apply,
         fderiv_comp _ (hG.differentiable (by simp) _) A.differentiableAt, A.fderiv,
         TangentBundle.continuousLinearMapAt_trivializationAt hys]
-      rfl
+      -- `mfderiv` takes values in a tangent space of `E`, so `rw` misses the inner composition.
+      exact (ContinuousLinearMap.comp_apply _ _ _).trans
+        (congrArg _ (ContinuousLinearMap.comp_apply _ _ _).symm)
     rw [hd]
     calc _ ≤ ‖fderiv ℝ G (A (extChartAt I x y))‖ * ‖A ∘L T.continuousLinearMapAt ℝ y‖ :=
           ContinuousLinearMap.opNorm_comp_le _ _

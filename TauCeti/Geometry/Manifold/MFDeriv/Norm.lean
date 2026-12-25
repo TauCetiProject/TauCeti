@@ -10,8 +10,6 @@ public import TauCeti.Geometry.Manifold.ExtChartAt.Image
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Norm
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
-public import Mathlib.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.VectorBundle.Coordinates.Apply
 
 /-!
@@ -41,8 +39,6 @@ modelled on a Banach space.
   `x ↦ ‖mfderiv f x‖` is continuous.
 * `ContMDiffAt.continuousAt_norm_mfderiv`, `ContMDiff.continuous_norm_mfderiv`: the same for the
   operator norms of continuous Riemannian metrics.
-* `TauCeti.norm_mvfderiv_eq_norm_mfderiv`: for a map into an inner product space, the differentials
-  `mvfderiv` and `mfderiv` have the same operator norm.
 -/
 
 public section
@@ -291,14 +287,5 @@ theorem _root_.ContMDiff.continuous_norm_mfderiv (hf : ContMDiff I J 1 f) :
   continuous_iff_continuousAt.2 fun x ↦ (hf x).continuousAt_norm_mfderiv
 
 end Riemannian
-
-/-- For a map into an inner product space `F`, the differential with values in `F` and the
-differential with values in the tangent space of `F`, with its Riemannian norm, have the same
-operator norm. -/
-theorem norm_mvfderiv_eq_norm_mfderiv {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    [RiemannianBundle fun x : M ↦ TangentSpace I x] (f : M → F) (x : M) :
-    ‖mvfderiv I f x‖ = ‖mfderiv I 𝓘(ℝ, F) f x‖ := by
-  refine ContinuousLinearMap.opNorm_ext _ _ fun v ↦ ?_
-  rw [norm_tangentSpace_vectorSpace, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
 
 end TauCeti
