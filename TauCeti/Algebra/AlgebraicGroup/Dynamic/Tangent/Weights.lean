@@ -32,10 +32,12 @@ filtration of the adjoint representation
 `BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff`).
 
 Consequently the dynamic parabolic has the full Lie algebra exactly when the cocharacter has no
-negative adjoint weights (`BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff`), and
-the dynamic Levi subgroup has the full Lie algebra exactly when the cocharacter has no nontrivial
-adjoint weights (`BialgHom.lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff`). Dually, the dynamic
-unipotent subgroup has zero Lie algebra exactly when the cocharacter has no positive adjoint weights
+negative adjoint weights (`BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff`). The
+dynamic Levi subgroup is the centralizer of the cocharacter
+(`BialgHom.leviDefiningHopfIdeal_eq_centralizerHopfIdeal`), so it has the full Lie algebra exactly
+when the cocharacter has no nontrivial adjoint weights
+(`BialgHom.lieSubalgebra_centralizerHopfIdeal_eq_top_iff`). Dually, the dynamic unipotent subgroup
+has zero Lie algebra exactly when the cocharacter has no positive adjoint weights
 (`BialgHom.lieSubalgebra_unipotentDefiningHopfIdeal_eq_bot_iff`). The opposite
 cocharacter has the opposite adjoint weights (`BialgHom.adjointWeightSpace_oppositeCocharacter`),
 so the Lie algebras of the dynamic unipotent subgroup and the opposite dynamic parabolic are
@@ -380,16 +382,6 @@ theorem lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff (l : H →ₐc[R] La
     Derivation.iSup_adjointWeightSpace_eq_top_iff]
   exact ⟨fun h n hn ↦ h (Multiplicative.ofAdd n) (not_le.mpr hn),
     fun h α hα ↦ h α.toAdd (not_le.mp hα)⟩
-
-/-- **The dynamic Levi subgroup has the full Lie algebra exactly when the cocharacter has no
-nontrivial adjoint weights**, that is, when it acts trivially on the Lie algebra. -/
-theorem lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff (l : H →ₐc[R] LaurentPolynomial R) :
-    (leviDefiningHopfIdeal l).lieSubalgebra (B := R) = ⊤ ↔
-      Derivation.nontrivialAdjointWeights
-        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l) = ∅ := by
-  rw [← LieSubalgebra.toSubmodule_inj, lieSubalgebra_leviDefiningHopfIdeal_toSubmodule,
-    LieSubalgebra.top_toSubmodule, Submodule.map_eq_top_iff, ofAdd_zero,
-    Derivation.nontrivialAdjointWeights_eq_empty_iff]
 
 /-- **The dynamic unipotent subgroup has zero Lie algebra exactly when the cocharacter has no
 positive adjoint weights.** -/

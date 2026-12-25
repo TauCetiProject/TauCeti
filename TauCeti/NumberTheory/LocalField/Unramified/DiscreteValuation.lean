@@ -37,9 +37,9 @@ the normalized valuation has the same image as that of `E`. Completion adds no v
   `TauCeti.MaxUnramifiedCompletion.breveHenselianLocalRing`: `𝒪[E^{ur}]` and `𝒪[Breve E]` are
   discrete valuation rings, and `𝒪[Breve E]` is adically complete and Henselian.
 * `TauCeti.MaxUnramifiedCompletion.isUniformizer_algebraMap`,
-  `Irreducible.algebraMap_breve_ne_zero`, `Irreducible.not_isSquare_algebraMap_breve`: uniformizers
-  of `E` remain uniformizers of `Breve E`, so they are nonzero there, and are not squares in
-  `Breve E`.
+  `Irreducible.algebraMap_breve_ne_zero`, `Irreducible.valuation_algebraMap_breve_lt_one`,
+  `Irreducible.not_isSquare_algebraMap_breve`: uniformizers of `E` remain uniformizers of `Breve E`,
+  so they are nonzero of valuation less than `1` there, and are not squares in `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.discreteNormalization_algebraMap_of_irreducible`: a uniformizer
   of `E` has normalized valuation `exp (-1)` in `Breve E`.
 * `Irreducible.isLocalizationAway_breve`: inverting a uniformizer of `E` in `𝒪[Breve E]` gives
@@ -238,6 +238,12 @@ theorem Irreducible.algebraMap_integer_breve {π : 𝒪[E]} (hπ : Irreducible �
 theorem Irreducible.algebraMap_breve_ne_zero {π : 𝒪[E]} (hπ : Irreducible π) :
     algebraMap E (Breve E) (π : E) ≠ 0 := by
   simpa using hπ.ne_zero
+
+/-- The image in `Breve E` of a uniformizer of `E` has valuation less than `1`. -/
+theorem Irreducible.valuation_algebraMap_breve_lt_one {π : 𝒪[E]} (hπ : Irreducible π) :
+    valuation (Breve E) (algebraMap E (Breve E) (π : E)) < 1 :=
+  (Valuation.HasExtension.val_map_lt_one_iff (valuation E) _ _).2
+    (Valuation.integer.v_irreducible_lt_one hπ)
 
 /-- Inverting a uniformizer of `E` in the ring of integers of `Breve E` gives `Breve E`. -/
 theorem Irreducible.isLocalizationAway_breve {π : 𝒪[E]} (hπ : Irreducible π) :
