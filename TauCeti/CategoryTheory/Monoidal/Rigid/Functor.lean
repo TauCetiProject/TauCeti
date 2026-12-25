@@ -370,8 +370,9 @@ theorem mapRightDualIso_inv_naturality {X Y : C} [HasRightDual X] [HasRightDual 
   rw [Iso.comp_inv_eq, Category.assoc, mapRightDualIso_hom_naturality, Iso.inv_hom_id_assoc]
 
 variable (F) in
-/-- **Duality turns left exactness into right exactness.** A strong monoidal functor from a rigid
-category to a right rigid category that preserves monomorphisms also preserves epimorphisms. -/
+/-- **Duality turns preservation of monomorphisms into preservation of epimorphisms.** A strong
+monoidal functor from a rigid category to a right rigid category that preserves monomorphisms also
+preserves epimorphisms. -/
 theorem preservesEpimorphisms_of_preservesMonomorphisms [LeftRigidCategory C]
     [RightRigidCategory C] [RightRigidCategory D] [F.PreservesMonomorphisms] :
     F.PreservesEpimorphisms where
