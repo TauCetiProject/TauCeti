@@ -106,6 +106,9 @@ continuation maps along `Φ 0` and along `Φ 1`.
   unbroken interior is a copy of the parametrized intersection.
 * `TauCeti.IsAdaptedPseudoGradient.exists_homeomorph_compl_morseParametrizedSpaceBoundary_uncurry`:
   the same, read in `ℝ × M` through a family `Ψ : ℝ → M → M'` agreeing with `Φ` on `[0, 1] × M`.
+* `TauCeti.IsAdaptedPseudoGradient.isEmpty_morseParametrizedSpace_of_mapsTo`: along a homotopy of
+  maps of sublevels, the parametrized space from a point of the sublevel to a point above the level
+  is empty.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.compactSpace_morseParametrizedSpace`: for Morse
   functions with Morse–Smale pseudo-gradients and regular levels, the parametrized spaces are
   compact.
@@ -212,6 +215,18 @@ theorem mem_inter_preimage_stableSet_of_notMem_morseParametrizedSpaceBoundary
   refine ⟨⟨ht, (hX₀.mem_morseUnstableRecords.1 h₀).1⟩, ?_⟩
   rw [mem_preimage, hX₁.stableSet_eq_unstableSet_neg hf₁, mem_morseParametrizedSpace.1 w.property]
   exact ((hX₁.neg hf₁).mem_morseUnstableRecords.1 h₁).1
+
+/-- **Parametrized spaces of a homotopy of maps of sublevels.** If every map `Φ t` of the homotopy
+sends `{f₀ ≤ a}` into `{f₁ ≤ b}`, the parametrized space along `Φ` from a point `p` with `f₀ p ≤ a`
+to a point `r` with `b < f₁ r` is empty: its slice at `t` is the continuation space along `Φ t`,
+which is empty. -/
+theorem isEmpty_morseParametrizedSpace_of_mapsTo {a b : ℝ}
+    (hΦ : ∀ t, MapsTo (Φ.curry t) {m | f₀ m ≤ a} {m | f₁ m ≤ b}) {p : M} {r : M'}
+    (hp : f₀ p ≤ a) (hr : b < f₁ r) :
+    IsEmpty (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r) :=
+  ⟨fun w ↦ (isEmpty_morseContinuationSpace_of_mapsTo (hX₁ := hX₁) (hf₁ := hf₁) (hΦ w.val.1) hp
+    hr).false
+    ⟨w.val.2, mem_morseContinuationSpace.2 (mem_morseParametrizedSpace.1 w.property)⟩⟩
 
 /-- **The unbroken interior of a parametrized space along `Φ` is the parametrized intersection.**
 Reading off the parameter and the end of the half-trajectory of `X₀` identifies the unbroken

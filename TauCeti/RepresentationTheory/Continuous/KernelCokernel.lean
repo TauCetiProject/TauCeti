@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 public import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
+public import TauCeti.Topology.Algebra.Module.Quotient
 
 /-!
 # Kernel and cokernel representations of intertwining maps
@@ -35,8 +36,17 @@ and `TopRep.coker` of the category `TopRep`. Here they are studied as `ContRepre
 carrier on which continuity for the operator norm and the comparison with the orthogonal complement
 are stated.
 
+Equivalences of representations that match the kernels, or the ranges, of two intertwining maps
+restrict to equivalences of the kernel representations, or descend to equivalences of the cokernel
+representations. For instance, replacing `T` by `T ∘ e` for an equivalence `e` changes the kernel
+by `e` and does not change the cokernel.
+
 ## Main definitions
 
+* `ContIntertwiningMap.kerRepresentationCongr`: the equivalence between two kernel representations
+  given by an equivalence of the sources matching the kernels.
+* `ContIntertwiningMap.cokerRepresentationCongr`: the equivalence between two cokernel
+  representations given by an equivalence of the targets matching the ranges.
 * `ContIntertwiningMap.orthogonalRangeRepresentation`: for a unitary target, the action on the
   orthogonal complement of the range.
 * `ContIntertwiningMap.cokerEquivOrthogonalRange`: the equivalence of representations between the
@@ -93,6 +103,80 @@ theorem continuous_cokerRepresentation_apply (hρ : ∀ w, Continuous fun g ↦ 
   T.cokerRepresentation_eq_quotient ▸ continuous_quotient_apply hρ x
 
 end Representations
+
+/-! ### Equivalences of kernel and cokernel representations -/
+
+section Congr
+
+variable {R G V V' W W' : Type*} [Ring R] [Monoid G] [AddCommGroup V] [TopologicalSpace V]
+  [IsTopologicalAddGroup V] [Module R V] [AddCommGroup V'] [TopologicalSpace V']
+  [IsTopologicalAddGroup V'] [Module R V'] [AddCommGroup W] [TopologicalSpace W]
+  [IsTopologicalAddGroup W] [Module R W] [AddCommGroup W'] [TopologicalSpace W']
+  [IsTopologicalAddGroup W'] [Module R W']
+  {π : ContRepresentation R G V} {π' : ContRepresentation R G V'}
+  {ρ : ContRepresentation R G W} {ρ' : ContRepresentation R G W'}
+  {T : π →ⁱL ρ} {T' : π' →ⁱL ρ'}
+
+/-- **Equivalent kernels.** An equivalence `e` between the sources of two intertwining maps `T` and
+`T'` under which their kernels correspond, `T' (e v) = 0 ↔ T v = 0`, restricts to an equivalence of
+the kernel representations. -/
+def kerRepresentationCongr (e : π.Equiv π') (h : ∀ v, T' (e v) = 0 ↔ T v = 0) :
+    T.kerRepresentation.Equiv T'.kerRepresentation :=
+  .mk (e.toContinuousLinearEquiv.ofSubmodules _ _ (by
+      ext v
+      obtain ⟨v, rfl⟩ := e.surjective v
+      refine ⟨?_, fun hv ↦ ⟨v, (h v).1 hv, rfl⟩⟩
+      rintro ⟨u, hu, huv⟩
+      exact huv ▸ (h u).2 hu))
+    fun g ↦ by
+      ext v
+      simpa [ContRepresentation.Equiv.toContinuousLinearEquiv_apply] using
+        e.toContIntertwiningMap.isIntertwining g (v : V)
+
+@[simp]
+theorem coe_kerRepresentationCongr_apply (e : π.Equiv π') (h : ∀ v, T' (e v) = 0 ↔ T v = 0)
+    (v : T.toContinuousLinearMap.ker) : (kerRepresentationCongr e h v : V') = e v :=
+  (rfl)
+
+@[simp]
+theorem coe_kerRepresentationCongr_symm_apply (e : π.Equiv π')
+    (h : ∀ v, T' (e v) = 0 ↔ T v = 0) (v : T'.toContinuousLinearMap.ker) :
+    ((kerRepresentationCongr e h).symm v : V) = e.symm v :=
+  (rfl)
+
+/-- **Equivalent cokernels.** An equivalence `e` between the targets of two intertwining maps `T`
+and `T'` that maps the range of `T` onto the range of `T'` descends to an equivalence of the
+cokernel representations. For `e` the identity this identifies the cokernels of two intertwining
+maps with the same range; the range condition then follows from
+`ContRepresentation.Equiv.map_toLinearEquiv_refl`. -/
+def cokerRepresentationCongr (e : ρ.Equiv ρ')
+    (h : T.toContinuousLinearMap.range.map (e.toLinearEquiv : W →ₗ[R] W') =
+      T'.toContinuousLinearMap.range) :
+    T.cokerRepresentation.Equiv T'.cokerRepresentation :=
+  .mk (e.toContinuousLinearEquiv.quotientEquiv _ _ h) fun g ↦ by
+    refine ContinuousLinearMap.ext fun x ↦ ?_
+    induction x using Submodule.Quotient.induction_on with
+    | H w =>
+      simpa [ContRepresentation.Equiv.toContinuousLinearEquiv_apply] using
+        congrArg (Submodule.Quotient.mk (p := T'.toContinuousLinearMap.range))
+          (e.toContIntertwiningMap.isIntertwining g w)
+
+@[simp]
+theorem cokerRepresentationCongr_apply_mk (e : ρ.Equiv ρ')
+    (h : T.toContinuousLinearMap.range.map (e.toLinearEquiv : W →ₗ[R] W') =
+      T'.toContinuousLinearMap.range) (w : W) :
+    cokerRepresentationCongr e h (Submodule.Quotient.mk w) = Submodule.Quotient.mk (e w) :=
+  e.toContinuousLinearEquiv.quotientEquiv_mk _ _ h w
+
+@[simp]
+theorem cokerRepresentationCongr_symm_apply_mk (e : ρ.Equiv ρ')
+    (h : T.toContinuousLinearMap.range.map (e.toLinearEquiv : W →ₗ[R] W') =
+      T'.toContinuousLinearMap.range) (w : W') :
+    (cokerRepresentationCongr e h).symm (Submodule.Quotient.mk w) =
+      Submodule.Quotient.mk (e.symm w) :=
+  EquivLike.injective (cokerRepresentationCongr e h) <| by simp
+
+end Congr
 
 /-! ### Continuity of the kernel and cokernel representations -/
 

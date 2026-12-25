@@ -90,6 +90,8 @@ to manifolds, including manifolds with boundary or corners.
   `TauCeti.IsRegularPoint.range_mfderiv_eq_ker_mfderiv`: at a regular point the kernel of the
   derivative has codimension the dimension of the target, and it is the tangent image of every
   immersion into the level from a manifold of that dimension.
+* `TauCeti.IsRegularPoint.finrank_eq_add_finrank`: if `f` has a regular point, `dim M - dim N = n`
+  gives `dim M = n + dim N`.
 * `TauCeti.IsRegularPoint.surjective_fderiv_comp_extChartAt_symm`,
   `TauCeti.IsRegularPoint.finrank_ker_fderiv_comp_extChartAt_symm_add_finrank` and
   `TauCeti.IsRegularPoint.finrank_ker_fderiv_comp_extChartAt_symm`: on a boundaryless manifold, at
@@ -473,6 +475,14 @@ theorem IsRegularPoint.finrank_le (h : IsRegularPoint I J f x) :
     Module.finrank 𝕜 E' ≤ Module.finrank 𝕜 E := by
   have := h.finrank_ker_mfderiv_add_finrank
   omega
+
+/-- If a map with target of dimension `dim N` has a regular point and `n = dim M - dim N`, then
+`dim M = n + dim N`: the natural-number subtraction is exact by
+`TauCeti.IsRegularPoint.finrank_le`. -/
+theorem IsRegularPoint.finrank_eq_add_finrank {n : ℕ} (h : IsRegularPoint I J f x)
+    (hn : Module.finrank 𝕜 E - Module.finrank 𝕜 E' = n) :
+    Module.finrank 𝕜 E = n + Module.finrank 𝕜 E' :=
+  (Nat.sub_eq_iff_eq_add h.finrank_le).1 hn
 
 /-- At a regular point the kernel of the derivative has dimension `dim M - dim N`, the
 subtraction being exact by `TauCeti.IsRegularPoint.finrank_le`. -/
