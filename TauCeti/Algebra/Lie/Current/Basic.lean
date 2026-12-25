@@ -347,11 +347,10 @@ theorem linearIndependent_single_tmul {ι : Type*} (b : Module.Basis ι R L) :
       (HahnSeries.single x.1 (1 : R) ⊗ₜ[R] b x.2 : currentAlgebra R L) := by
   have : Module.Flat R L := have := Module.Free.of_basis b; inferInstance
   have hX : LinearIndependent R fun m : ℤ ↦ (HahnSeries.single m (1 : R) : R⸨X⸩) := by
-    have hinj : Function.Injective (HahnSeries.ofFinsuppLinearMap (Γ := ℤ) (V := R) R) :=
-      fun f g hfg ↦ Finsupp.ext fun m ↦ by simpa using congrArg (HahnSeries.coeff · m) hfg
     simpa [Function.comp_def] using
-      (Finsupp.basisSingleOne (R := R) (ι := ℤ)).linearIndependent.map' _
-        (LinearMap.ker_eq_bot.2 hinj)
+      (AddMonoidAlgebra.basis ℤ R).linearIndependent.map'
+        (LaurentPolynomial.toLaurentSeriesAlgHom R).toLinearMap (LinearMap.ker_eq_bot.2 (by
+          simpa using LaurentPolynomial.toLaurentSeries_injective))
   exact hX.tmul_of_flat_right b.linearIndependent
 
 variable {R L} in

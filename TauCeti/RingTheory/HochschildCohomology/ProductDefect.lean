@@ -120,11 +120,15 @@ theorem sectionProductDefect_mem_hochschildBimoduleCocycles (hcentral : h ∈ Su
     have ht' : h * (t * s z) = (s (x * y) - s x * s y) * s z := by rw [← mul_assoc, ht]
     simp only [mul_sub h, mul_add h, mul_zero, hp', hq, hr, ht', mul_assoc x y z]
     noncomm_ring
-  simpa [LinearMap.uncurryLeft_apply, Fin.tail, hs,
-    sectionProductDefect_eq_of_mul_eq hregular hs hkernel hp,
+  have hδ (v w : B) : (MultilinearMap.ofSubsingletonₗ R (RingHom.id R) B B (0 : Fin 1) ∘ₗ
+      π.sectionProductDefect h s hregular hs hkernel).uncurryLeft ![v, w] =
+        π.sectionProductDefect h s hregular hs hkernel v w := by
+    simp [LinearMap.uncurryLeft_apply, Fin.tail_def]
+  rw [hδ, hδ, hδ, hδ, sectionProductDefect_eq_of_mul_eq hregular hs hkernel hp,
     sectionProductDefect_eq_of_mul_eq hregular hs hkernel hq,
     sectionProductDefect_eq_of_mul_eq hregular hs hkernel hr,
-    sectionProductDefect_eq_of_mul_eq hregular hs hkernel ht] using congrArg π hzero
+    sectionProductDefect_eq_of_mul_eq hregular hs hkernel ht]
+  simpa [hs] using congrArg π hzero
 
 /-- **The bracket on the center is the antisymmetrized product defect**:
 `{x, y} = δ(y, x) - δ(x, y)`. -/

@@ -152,7 +152,7 @@ theorem levelSection_toCompletedEnveloping {w : UE} (hw : w ∈ W) :
   unfold levelSection
   -- What remains is `extend_eq` up to the coercions of the two bundled continuous linear maps.
   exact ContinuousLinearMap.extend_eq _ (e := ⟨spanToCompleted Φ hΦ hΦs a b, _⟩)
-    (denseRange_spanToCompleted Φ hΦ hΦs a b) ⟨rfl⟩ ⟨w, hw⟩
+    (denseRange_spanToCompleted Φ hΦ hΦs a b) (isUniformInducing_iff_uniformSpace.2 rfl) ⟨w, hw⟩
 
 /-- The section sends each ordered monomial in the current modes to the same ordered monomial. -/
 -- A pre-simplification rule, since `coe_toCompletedEnveloping` rewrites a subterm of the left-hand
