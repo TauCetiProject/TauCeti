@@ -11,7 +11,7 @@ import Mathlib.Data.Fin.Tuple.Embedding
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Sym.NatCard
 import Mathlib.MeasureTheory.MeasurableSpace.NCard
-import TauCeti.Combinatorics.SimpleGraph.Enumeration
+import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
 import TauCeti.Data.Sym.Sym2
 import TauCeti.GroupTheory.Perm.Basic
@@ -28,10 +28,11 @@ random graph process, whose value at step `m` is the uniform random graph `G(n, 
 
 The process by edge count and the process `TauCeti.RandomGraph.atTime` in continuous time run
 through the same graphs, which is how statements about `G(n, p)` and `G(n, m)` are compared. The
-graph at time `t` is the graph at step `|E|`, where `|E|` is its number of edges, for *every*
-choice of clocks. Conversely, almost surely the graph at every step occurs at some time, and the
-graph at step `m` has `m` edges for all `m` up to the number of pairs of distinct vertices. Ties
-matter here: if all clocks agree, then all edges enter at step one.
+graph at time `t`, when it has finitely many edges, as on a finite vertex type, is the graph at
+step `|E|`, where `|E|` is its number of edges, for *every* choice of clocks. Conversely, on a
+finite vertex type, almost surely the graph at every step occurs at some time, and the graph at
+step `m` has `m` edges for all `m` up to the number of pairs of distinct vertices. Ties matter
+here: if all clocks agree, then all edges enter at step one.
 
 Permuting the pairs of distinct vertices preserves the law of the clocks. Hence every ordered list
 of `m` distinct edges is equally likely to be the list of the first `m` arrivals, and every graph
@@ -43,8 +44,8 @@ with `m` edges is equally likely to be the graph at step `m`.
 
 ## Main results
 
-* `TauCeti.RandomGraph.atStep_ncard_edgeSet_atTime`: the graph at time `t` is the graph at the
-  step given by its number of edges.
+* `TauCeti.RandomGraph.atStep_ncard_edgeSet_atTime`: the graph at time `t`, when it has
+  finitely many edges, is the graph at the step given by its number of edges.
 * `TauCeti.RandomGraph.ncard_edgeSet_atStep` and
   `TauCeti.RandomGraph.exists_edgeSet_atStep_succ_eq_insert`: with distinct clocks, step `m` has
   `m` edges, and each step adds one edge.
@@ -149,7 +150,8 @@ theorem measurable_atStep [Countable V] (m : ℕ) :
 /-! ### Comparison with the process in continuous time -/
 
 /-- **Rank coupling.** The graph at time `t` is the graph at the step given by its number of edges.
-This holds for all clocks, with or without ties. -/
+This holds for all clocks, with or without ties, whenever the graph at time `t` has finitely many
+edges, for example on a finite vertex type. -/
 theorem atStep_ncard_edgeSet_atTime {t : I} (h : (atTime U t).edgeSet.Finite) :
     atStep U (atTime U t).edgeSet.ncard = atTime U t := by
   refine edgeSet_injective (Set.ext fun e => ?_)

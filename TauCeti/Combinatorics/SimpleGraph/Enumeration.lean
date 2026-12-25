@@ -9,19 +9,16 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Order.Interval.Finset.Nat
 
 import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Data.Sym.NatCard
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Decomposition
 import TauCeti.Combinatorics.SimpleGraph.Finite
-import TauCeti.GroupTheory.Perm.Basic
 
 /-!
-# Counting labelled graphs
+# Counting connected labelled graphs
 
-On a finite vertex type of size `n` there are `2 ^ (n.choose 2)` simple graphs, of which
-`(n.choose 2).choose m` have `m` edges.
+On a finite vertex type of size `n` there are `2 ^ (n.choose 2)` simple graphs.
 The recurrence for the number of connected labelled graphs of positive order is classical.
 The proof fixes a vertex and sums over the size of its component. The component carries
 a connected graph and the complementary vertex set carries an arbitrary graph.
@@ -31,9 +28,6 @@ The graph on no vertices is not connected.
 * `SimpleGraph.card_connected` gives the count on any vertex type in terms of `Nat.card`.
   On an infinite vertex type both natural cardinalities vanish.
 * `TauCeti.connectedGraphCount_pos_iff` characterises the orders admitting a connected graph.
-* `SimpleGraph.card_ncard_edgeSet_eq` counts the graphs with a given number of edges.
-* `SimpleGraph.exists_perm_preimage_edgeSet_eq_of_ncard_eq` relates two graphs with the same
-  finite number of edges by a permutation of the pairs of distinct vertices.
 * `SimpleGraph.card_simpleGraph_eq_sum_powerset` groups all graphs by the component
   containing a fixed vertex.
 * `TauCeti.two_pow_choose_two_eq_sum_connectedGraphCount` groups these terms by
@@ -84,42 +78,6 @@ namespace SimpleGraph
 open TauCeti
 
 variable {V : Type*}
-
-/-- On a finite set of vertices, a graph with `m` edges is a choice of `m` of the pairs of distinct
-vertices. -/
-theorem card_ncard_edgeSet_eq [Finite V] (m : ℕ) :
-    Nat.card {G : SimpleGraph V // G.edgeSet.ncard = m} = ((Nat.card V).choose 2).choose m := by
-  classical
-  have := Fintype.ofFinite V
-  rw [← Sym2.ncard_diagSet_compl, Set.ncard_eq_toFinset_card', ← card_powersetCard,
-    ← Set.ncard_ofPred, ← Set.ncard_coe_finset]
-  refine Set.ncard_congr (fun G _ ↦ G.edgeSet.toFinset) (fun G hG ↦ ?_) (fun G H _ _ h ↦ ?_)
-    fun s hs ↦ ?_
-  · rw [mem_coe, mem_powersetCard, Set.toFinset_subset_toFinset, ← Set.ncard_eq_toFinset_card']
-    exact ⟨G.edgeSet_subset_compl_diagSet, hG⟩
-  · exact edgeSet_inj.1 (Set.toFinset_inj.1 h)
-  · rw [mem_coe, mem_powersetCard, ← coe_subset, Set.coe_toFinset] at hs
-    have hE : (fromEdgeSet (s : Set (Sym2 V))).edgeSet = s :=
-      edgeSet_fromEdgeSet_of_forall_not_isDiag fun e he ↦ hs.1 he
-    exact ⟨fromEdgeSet s, by rw [Set.mem_ofPred_eq, hE, Set.ncard_coe_finset, hs.2], by simp [hE]⟩
-
-/-- Two graphs with the same finite number of edges are related by a permutation of the pairs of
-distinct vertices. The permutation need not come from one of the vertices. -/
-theorem exists_perm_preimage_edgeSet_eq_of_ncard_eq {G H : SimpleGraph V} [Finite G.edgeSet]
-    [Finite H.edgeSet] (h : G.edgeSet.ncard = H.edgeSet.ncard) :
-    ∃ τ : Equiv.Perm (Sym2 V), (∀ e, (τ e).IsDiag ↔ e.IsDiag) ∧
-      τ ⁻¹' H.edgeSet = G.edgeSet := by
-  obtain ⟨b⟩ : Nonempty (G.edgeSet ≃ H.edgeSet) := Finite.card_eq.1 h
-  obtain ⟨τ, hτ, hτb⟩ := exists_perm_apply_eq_of_eq_iff Sym2.IsDiag
-    (a := ((↑) : G.edgeSet → Sym2 V)) (b := fun e ↦ (b e : Sym2 V))
-    (fun _ _ ↦ by rw [Subtype.coe_inj, Subtype.coe_inj, b.injective.eq_iff])
-    fun e ↦ propext <| iff_of_false (G.not_isDiag_of_mem_edgeSet e.property)
-      (H.not_isDiag_of_mem_edgeSet (b e).property)
-  refine ⟨τ, fun e ↦ iff_of_eq (hτ e), (Set.eq_of_subset_of_ncard_le (fun e he ↦ ?_) ?_
-    (H.edgeSet.toFinite.preimage τ.injective.injOn)).symm⟩
-  · rw [Set.mem_preimage, hτb ⟨e, he⟩]
-    exact (b ⟨e, he⟩).property
-  · rw [Set.ncard_def, Set.encard_preimage_of_bijective τ.bijective, ← Set.ncard_def, h]
 
 /-- The natural cardinality of the connected graphs depends only on the natural cardinality
 of the vertex type. -/
