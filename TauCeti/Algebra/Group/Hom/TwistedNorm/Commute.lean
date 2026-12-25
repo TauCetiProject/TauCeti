@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+public import Mathlib.Algebra.Group.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # Twisted norms of elements with commuting iterates
@@ -22,13 +24,20 @@ the iterates `τ^i δ` gives.
   with `τ^j ε` for all `j < i < n`.
 * `MonoidHom.apply_twistedNorm_eq_self`: `τ` fixes `N_n(δ)` when `τ^n δ = δ` and `δ` commutes
   with its iterates `τ^i δ`, `i < n`.
+* `MonoidHom.commutatorElement_twistedNorm`: in a group, `⁅N_n(a), N_n(b)⁆ = N_n(⁅a, b⁆)` when
+  `τ^i a` commutes with `τ^j b` for all distinct `i, j < n` and `τ^i ⁅a, b⁆` commutes with
+  `τ^j a` and `τ^j b` for all `j < i < n`.
 
-The last statement is how fixed points of an endomorphism are produced from an orbit of pairwise
+The third statement is how fixed points of an endomorphism are produced from an orbit of pairwise
 commuting subgroups: the twisted norm of an element of one of them, taken over the length of the
-orbit, is fixed.
+orbit, is fixed. The last statement computes commutators of such fixed points: if the two orbits
+commute except in matching positions, where the commutators are central enough, the commutator
+of the twisted norms is the twisted norm of the commutator.
 -/
 
 public section
+
+open scoped commutatorElement
 
 namespace MonoidHom
 
@@ -76,5 +85,35 @@ theorem apply_twistedNorm_eq_self (τ : M →* M) {n : ℕ} {δ : M} (hδ : (⇑
     calc τ (τ.twistedNorm (n + 1) δ) = τ (τ.twistedNorm n δ) * (⇑τ)^[n + 1] δ := by
           rw [twistedNorm_succ', map_mul, Function.iterate_succ_apply']
       _ = τ.twistedNorm (n + 1) δ := by rw [hδ, ← h.eq, twistedNorm_succ]
+
+/-- **The commutator of two twisted norms.** Let `τ` be an endomorphism of a group and `a`, `b`
+elements such that `τ^i a` commutes with `τ^j b` for all distinct `i, j < n`, while the iterate
+`τ^i ⁅a, b⁆` of the commutator commutes with `τ^j a` and with `τ^j b` for all `j < i < n`. Then
+the commutator of the twisted norms is the twisted norm of the commutator:
+`⁅N_n(a), N_n(b)⁆ = N_n(⁅a, b⁆)`. -/
+theorem commutatorElement_twistedNorm {G : Type*} [Group G] (τ : G →* G) {n : ℕ} {a b : G}
+    (hab : ∀ i < n, ∀ j < n, i ≠ j → Commute ((⇑τ)^[i] a) ((⇑τ)^[j] b))
+    (ha : ∀ i < n, ∀ j < i, Commute ((⇑τ)^[i] ⁅a, b⁆) ((⇑τ)^[j] a))
+    (hb : ∀ i < n, ∀ j < i, Commute ((⇑τ)^[i] ⁅a, b⁆) ((⇑τ)^[j] b)) :
+    ⁅τ.twistedNorm n a, τ.twistedNorm n b⁆ = τ.twistedNorm n ⁅a, b⁆ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hc : ⁅(⇑τ)^[n] a, (⇑τ)^[n] b⁆ = (⇑τ)^[n] ⁅a, b⁆ := by
+      simp only [commutatorElement_def, iterate_map_mul, iterate_map_inv]
+    -- The last factors `τ^n a` and `τ^n b` commute with the earlier factors of the other norm.
+    have hab' : Commute ((⇑τ)^[n] a) (τ.twistedNorm n b) :=
+      commute_twistedNorm_right τ fun j hj =>
+        hab n n.lt_succ_self j (Nat.lt_succ_of_lt hj) hj.ne'
+    have hba' : Commute (τ.twistedNorm n a) ((⇑τ)^[n] b) :=
+      (commute_twistedNorm_right τ fun i hi =>
+        (hab i (Nat.lt_succ_of_lt hi) n n.lt_succ_self hi.ne).symm).symm
+    have hcomm : Commute (τ.twistedNorm n b * τ.twistedNorm n a) ⁅(⇑τ)^[n] a, (⇑τ)^[n] b⁆ :=
+      hc ▸ ((commute_twistedNorm_right τ (hb n n.lt_succ_self)).mul_right
+        (commute_twistedNorm_right τ (ha n n.lt_succ_self))).symm
+    rw [twistedNorm_succ', twistedNorm_succ', twistedNorm_succ',
+      TauCeti.commutatorElement_mul_mul_eq_mul_of_commute hab' hba' hcomm, hc]
+    rw [ih (fun i hi j hj => hab i (Nat.lt_succ_of_lt hi) j (Nat.lt_succ_of_lt hj))
+      (fun i hi => ha i (Nat.lt_succ_of_lt hi)) fun i hi => hb i (Nat.lt_succ_of_lt hi)]
 
 end MonoidHom

@@ -212,11 +212,7 @@ theorem chevalleyDiagramSign_mul_structureConstant (hσ : σ ∈ t.diagramSymmet
     (t.chevalleyDiagramSign ht hσ α : ℤ) * (t.chevalleyDiagramSign ht hσ β : ℤ) *
         t.structureConstant ht (t.diagramRootPerm ht hσ α) (t.diagramRootPerm ht hσ β) =
       t.structureConstant ht α β * (t.chevalleyDiagramSign ht hσ γ : ℤ) := by
-  have hp : (t.simplyConnectedRootDatum ht).root (t.diagramRootPerm ht hσ γ) =
-      (t.simplyConnectedRootDatum ht).root (t.diagramRootPerm ht hσ α) +
-        (t.simplyConnectedRootDatum ht).root (t.diagramRootPerm ht hσ β) := by
-    ext j
-    simpa only [root_diagramRootPerm, Pi.add_apply] using congrFun h (σ.symm j)
+  have hp := root_diagramRootPerm_eq_add ht hσ h
   have H := congrArg (t.diagramLieEquiv ht hσ)
     (lie_chevalleySystem_eq_structureConstant_zsmul h)
   simp only [LieEquiv.map_lie, diagramLieEquiv_chevalleySystem, zsmul_lie, lie_zsmul,

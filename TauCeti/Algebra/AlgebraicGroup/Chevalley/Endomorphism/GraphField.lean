@@ -10,8 +10,11 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.Positive
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.GraphAutomorphism
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
+public import TauCeti.FieldTheory.Finite.SepClosedSubfield
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Commutator.DiagramOrbit
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.Commutator
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.RootSum
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.GraphAutomorphism
 import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Unitary.Card
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.RootString
@@ -78,6 +81,22 @@ pairwise, and write `N(a) = x_α(a) * F (x_α(a)) * ⋯ * F^(k - 1) (x_α(a))`.
   elements are fixed by the `p ^ (m * k)`-th power map, respectively the `p ^ m`-th power map.
   These groups of fixed points then lie in the derived subgroup of every group of `F`-fixed points
   that contains them and the `F`-fixed points of the torus.
+* `commutatorElement_twistedNorm_chevalleyGraphAut_comp_map_of_root_eq_add`: in a simply laced
+  type, under the same hypothesis on `σ`, let `γ = α + β` be a sum of roots with `ρ γ = γ`. The
+  commutator of the twisted norms of `x_α(u)` and `x_β(v)` over the length `k` of the orbit of
+  `α` is the root element of `γ` at the trace `w + φ(w) + ⋯ + φ^(k - 1)(w)` of `w = N_{α,β} u v`.
+  This is the specialization of
+  `TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.RootSum` to `F`.
+* `rootSubgroupPoints_sum_range_iterate_mem_commutator_fixedSubgroup_of_root_eq_add`: hence the
+  root element of `γ` at the trace of every `s` with `φ^k(s) = s` lies in the commutator of the
+  twisted root groups of the orbits of `α` and `β`.
+* `fixedSubgroup_chevalleyGraphAut_comp_frobenius_inf_range_rootSubgroupPoints_le_commutator`: for
+  `φ` the `q`-th power Frobenius map, `q = p ^ m`, of a field of exponential characteristic `p` in
+  which `q ^ k` elements are fixed by the `q ^ k`-th power map, every `F`-fixed point of the root
+  subgroup of `γ` is such a trace, so the group of these fixed points lies in the commutator of
+  the two twisted root groups. Unlike the commutators with the torus, this needs no lower bound
+  on `q`: it covers `q = 2` and `q = 3`. The hypothesis on the field holds for every separably
+  closed field of prime characteristic `p` when `m ≠ 0`, by `TauCeti.card_frobeniusFixedSubfield`.
 
 For a field `A` of prime characteristic `p` containing a field with `q ^ k` elements, where
 `q = p ^ m` with `m > 0`, the description for the Frobenius map identifies the twisted root group
@@ -499,23 +518,6 @@ private theorem pairing_comm_of_root_eq_add (β δ : Fin t.numRoots) :
   exact t.pairing_simplyConnectedRootDatum_comm ht
     (isSimplyLaced_of_sameCycle_of_ne ht hσ ⟨1, by simp⟩ hne) β δ
 
-/-- In a simply laced type `α + γ = 2α + ρ α` is not a root. -/
-private theorem two_nsmul_root_add_root_notMem_of_root_eq_add :
-    2 • (t.simplyConnectedRootDatum ht).root α +
-      (t.simplyConnectedRootDatum ht).root (t.diagramRootPerm ht hσ α) ∉
-        Set.range (t.simplyConnectedRootDatum ht).root := by
-  rw [two_nsmul, add_assoc, ← hγ]
-  exact RootPairing.root_add_notMem_of_root_eq_add (pairing_comm_of_root_eq_add ht hσ hγ) hγ
-
-/-- In a simply laced type `ρ α + γ = α + 2 ρ α` is not a root. -/
-private theorem root_add_two_nsmul_root_notMem_of_root_eq_add :
-    (t.simplyConnectedRootDatum ht).root α +
-      2 • (t.simplyConnectedRootDatum ht).root (t.diagramRootPerm ht hσ α) ∉
-        Set.range (t.simplyConnectedRootDatum ht).root := by
-  rw [two_nsmul, ← add_assoc, ← hγ, add_comm]
-  exact RootPairing.root_add_notMem_of_root_eq_add (pairing_comm_of_root_eq_add ht hσ hγ)
-    (hγ.trans (add_comm _ _))
-
 /-- The symmetry `σ` is an involution, since two roots of one orbit have a root as their sum. -/
 private theorem sq_eq_one_of_root_eq_add : σ ^ 2 = 1 :=
   sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root ht hσ ⟨1, by simp⟩ ⟨γ, hγ⟩
@@ -548,15 +550,11 @@ private theorem chevalleyDiagramSign_mul_map_of_root_eq_add (φ : A →+* A) :
   rw [Finset.prod_range_succ, Finset.prod_range_one, iterate_zero_apply, iterate_one] at h
   rw [map_intCast, mul_comm, ← Int.cast_mul, ← Units.val_mul, h, Units.val_one, Int.cast_one]
 
-/-- The root string through `ρ α` in the direction of `α` starts at `ρ α`, so the structure
-constant `N_{α, ρ α}` is `±1`. -/
+/-- The structure constant `N_{α, ρ α}` is `±1`. -/
 private theorem isUnit_structureConstant_of_root_eq_add (A : Type v) [CommRing A] :
     IsUnit ((t.structureConstant ht α (t.diagramRootPerm ht hσ α) : ℤ) : A) := by
-  have h := structureConstant_eq_natCast_or_eq_neg_natCast (ht := ht) ⟨γ, hγ⟩
-  rw [RootPairing.chainBotCoeff_eq_zero_iff.mpr
-    (.inr (root_sub_root_notMem_range_root_of_sameCycle ht hσ
-      (Equiv.Perm.SameCycle.symm ⟨1, by simp⟩)))] at h
-  rcases h with h | h <;> simp [h]
+  rcases structureConstant_eq_one_or_neg_one_of_root_eq_add
+    (pairing_comm_of_root_eq_add ht hσ hγ) hγ with h | h <;> simp [h]
 
 /-- **The twisted root group of type `A₂` of a graph–field endomorphism is a unitary root
 group.** Let `F = γ_σ ∘ G(φ)` and let `α` be a root whose sum with its image `ρ α` under the
@@ -574,8 +572,10 @@ noncomputable def unitarySubgroupEquivFixedSubgroupChevalleyGraphAutCompMapInfSu
   (t.scChevalleyDatum ht).unitarySubgroupEquivFixedSubgroupInfSubsystemPoints
     (fun u => t.chevalleyGraphAut_map_rootSubgroupPoints ht hσ φ α u)
     (chevalleyGraphAut_comp_map_rootSubgroupPoints_diagramRootPerm ht hσ hγ φ) hγ
-    (two_nsmul_root_add_root_notMem_of_root_eq_add ht hσ hγ)
-    (root_add_two_nsmul_root_notMem_of_root_eq_add ht hσ hγ)
+    (RootPairing.two_nsmul_root_add_root_notMem_of_root_eq_add
+      (pairing_comm_of_root_eq_add ht hσ hγ) hγ)
+    (RootPairing.root_add_two_nsmul_root_notMem_of_root_eq_add
+      (pairing_comm_of_root_eq_add ht hσ hγ) hγ)
     (chevalleyDiagramSign_mul_map_of_root_eq_add ht hσ hγ φ)
     ((t.chevalleyDiagramSign ht hσ α).isUnit.map (Int.castRingHom A))
     (isUnit_structureConstant_of_root_eq_add ht hσ hγ A)
@@ -640,8 +640,10 @@ theorem mem_fixedSubgroup_chevalleyGraphAut_comp_map_inf_subsystemPoints_iff_of_
   rw [(t.scChevalleyDatum ht).fixedSubgroup_inf_subsystemPoints_eq_map_unitarySubgroup
     (fun u => t.chevalleyGraphAut_map_rootSubgroupPoints ht hσ φ α u)
     (chevalleyGraphAut_comp_map_rootSubgroupPoints_diagramRootPerm ht hσ hγ φ) hγ
-    (two_nsmul_root_add_root_notMem_of_root_eq_add ht hσ hγ)
-    (root_add_two_nsmul_root_notMem_of_root_eq_add ht hσ hγ)
+    (RootPairing.two_nsmul_root_add_root_notMem_of_root_eq_add
+      (pairing_comm_of_root_eq_add ht hσ hγ) hγ)
+    (RootPairing.root_add_two_nsmul_root_notMem_of_root_eq_add
+      (pairing_comm_of_root_eq_add ht hσ hγ) hγ)
     (chevalleyDiagramSign_mul_map_of_root_eq_add ht hσ hγ φ)
     ((t.chevalleyDiagramSign ht hσ α).isUnit.map (Int.castRingHom A))
     (isUnit_structureConstant_of_root_eq_add ht hσ hγ A), Subgroup.mem_map]
@@ -775,5 +777,165 @@ theorem center_fixedSubgroup_chevalleyGraphAut_comp_frobenius_inf_subsystemPoint
 end Card
 
 end RootSum
+
+section FixedRootSum
+
+open scoped commutatorElement
+
+variable {α β γ : Fin t.numRoots} (hsl : t.IsSimplyLaced)
+  (horth : ∀ i j, σ.SameCycle i j → i ≠ j → t.cartanMatrix i j = 0)
+  (hγ : (t.simplyConnectedRootDatum ht).root γ =
+    (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β)
+  (hfix : t.diagramRootPerm ht hσ γ = γ)
+
+include horth hfix in
+/-- The graph–field endomorphism sends `x_γ(u)` to `x_γ(φ(u))` at a fixed root `γ`: the sign of
+`σ` at `γ` is one. -/
+private theorem chevalleyGraphAut_comp_map_rootSubgroupPoints_of_diagramRootPerm_eq
+    (φ : A →+* A) (u : A) :
+    (t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+        (((t.scChevalleyDatum ht).pointsPresentation A).map
+          ((t.scChevalleyDatum ht).pointsPresentation A) φ)
+        ((t.scChevalleyDatum ht).rootSubgroupPoints γ A (ofAdd u)) =
+      (t.scChevalleyDatum ht).rootSubgroupPoints γ A (ofAdd (φ u)) := by
+  rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    t.chevalleyGraphAut_map_rootSubgroupPoints ht hσ φ γ u, hfix,
+    chevalleyDiagramSign_eq_one_of_diagramRootPerm_eq ht hσ horth hfix]
+  rw [Units.val_one, Int.cast_one, one_mul]
+
+include hsl horth hγ hfix
+
+/-- **The commutator of two twisted root elements whose roots sum to a fixed root.** Let
+`F = γ_σ ∘ G(φ)` in a simply laced type, where the nodes of each cycle of the diagram symmetry `σ`
+are pairwise non-adjacent, and let `γ = α + β` be a sum of roots that is fixed by the permutation
+`ρ` of the roots induced by `σ`. Write `k` for the length of the `ρ`-orbit of `α`, which is also
+that of `β`. The commutator of the twisted norms `x_α(u) * F (x_α(u)) * ⋯ * F^(k - 1) (x_α(u))`
+and `x_β(v) * F (x_β(v)) * ⋯ * F^(k - 1) (x_β(v))` is the root element of `γ` at the trace
+`w + φ(w) + ⋯ + φ^(k - 1)(w)` of `w = N_{α,β} u v`. -/
+theorem commutatorElement_twistedNorm_chevalleyGraphAut_comp_map_of_root_eq_add (φ : A →+* A)
+    (u v : A) :
+    ⁅((t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+          (((t.scChevalleyDatum ht).pointsPresentation A).map
+            ((t.scChevalleyDatum ht).pointsPresentation A) φ)).twistedNorm
+        (minimalPeriod (t.diagramRootPerm ht hσ) α)
+        ((t.scChevalleyDatum ht).rootSubgroupPoints α A (ofAdd u)),
+      ((t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+          (((t.scChevalleyDatum ht).pointsPresentation A).map
+            ((t.scChevalleyDatum ht).pointsPresentation A) φ)).twistedNorm
+        (minimalPeriod (t.diagramRootPerm ht hσ) α)
+        ((t.scChevalleyDatum ht).rootSubgroupPoints β A (ofAdd v))⁆ =
+      (t.scChevalleyDatum ht).rootSubgroupPoints γ A
+        (ofAdd (∑ i ∈ Finset.range (minimalPeriod (t.diagramRootPerm ht hσ) α),
+          (⇑φ)^[i] ((t.structureConstant ht α β : A) * (u * v)))) := by
+  have hpc := t.pairing_simplyConnectedRootDatum_comm ht hsl
+  -- Every power of `ρ` decomposes the fixed root `γ` as `ρ^i α + ρ^i β`.
+  have hdec (i : ℕ) : (t.simplyConnectedRootDatum ht).root γ =
+      (t.simplyConnectedRootDatum ht).root ((⇑(t.diagramRootPerm ht hσ))^[i] α) +
+        (t.simplyConnectedRootDatum ht).root ((⇑(t.diagramRootPerm ht hσ))^[i] β) := by
+    rw [← root_iterate_diagramRootPerm_eq_add ht hσ hγ i, iterate_fixed hfix]
+  rw [← (t.scChevalleyDatum ht).twistedNorm_rootSubgroupPoints_eq_sum_range_iterate
+    (chevalleyGraphAut_comp_map_rootSubgroupPoints_of_diagramRootPerm_eq ht hσ horth hfix φ)]
+  refine (t.scChevalleyDatum ht).commutatorElement_twistedNorm_rootSubgroupPoints_of_root_eq_add
+    (t.map_range_rootSubgroupPoints_chevalleyGraphAut_comp_map_le ht hσ φ) hγ
+    (RootPairing.two_nsmul_root_add_root_notMem_of_root_eq_add hpc hγ)
+    (RootPairing.root_add_two_nsmul_root_notMem_of_root_eq_add hpc hγ)
+    (fun i hi j hj hij u v => (t.scChevalleyDatum ht).commute_rootSubgroup
+      (RootPairing.root_add_notMem_of_root_eq_add_of_root_eq_add hpc (hdec i) (hdec j)
+        fun h => hij (iterate_injOn_Iio_minimalPeriod hi hj h))
+      (RootPairing.root_add_ne_zero_of_root_eq_add_of_root_eq_add hpc (hdec i) (hdec j))
+      A u.toAdd v.toAdd)
+    (fun i _ j _ u v => ?_) (fun i _ j _ u v => ?_) u v
+  · rw [iterate_fixed hfix i]
+    exact ((t.scChevalleyDatum ht).commute_rootSubgroup_of_root_eq_add (hdec j)
+      (RootPairing.root_add_notMem_of_root_eq_add hpc (hdec j)) A v.toAdd u.toAdd).symm
+  · rw [iterate_fixed hfix i]
+    exact ((t.scChevalleyDatum ht).commute_rootSubgroup_of_root_eq_add
+      ((hdec j).trans (add_comm _ _))
+      (RootPairing.root_add_notMem_of_root_eq_add hpc ((hdec j).trans (add_comm _ _)))
+      A v.toAdd u.toAdd).symm
+
+/-- **Traces in the root subgroup of a fixed root are commutators of twisted root elements.** Let
+`F = γ_σ ∘ G(φ)` in a simply laced type, where the nodes of each cycle of the diagram symmetry `σ`
+are pairwise non-adjacent, and let `γ = α + β` be a sum of roots that is fixed by the permutation
+`ρ` of the roots induced by `σ`. Write `k` for the length of the `ρ`-orbit of `α`. For every `s`
+with `φ^k(s) = s`, the root element of `γ` at the trace `s + φ(s) + ⋯ + φ^(k - 1)(s)` lies in the
+commutator of the twisted root groups of the orbits of `α` and `β`. There is no hypothesis on the
+size of the ring. -/
+theorem rootSubgroupPoints_sum_range_iterate_mem_commutator_fixedSubgroup_of_root_eq_add
+    (φ : A →+* A) {s : A} (hs : (⇑φ)^[minimalPeriod (t.diagramRootPerm ht hσ) α] s = s) :
+    (t.scChevalleyDatum ht).rootSubgroupPoints γ A
+        (ofAdd (∑ i ∈ Finset.range (minimalPeriod (t.diagramRootPerm ht hσ) α), (⇑φ)^[i] s)) ∈
+      ⁅fixedSubgroup ((t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+            (((t.scChevalleyDatum ht).pointsPresentation A).map
+              ((t.scChevalleyDatum ht).pointsPresentation A) φ)) ⊓
+          (t.scChevalleyDatum ht).subsystemPoints
+            {δ | (t.diagramRootPerm ht hσ).SameCycle α δ} A,
+        fixedSubgroup ((t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+            (((t.scChevalleyDatum ht).pointsPresentation A).map
+              ((t.scChevalleyDatum ht).pointsPresentation A) φ)) ⊓
+          (t.scChevalleyDatum ht).subsystemPoints
+            {δ | (t.diagramRootPerm ht hσ).SameCycle β δ} A⁆ := by
+  -- The structure constant `N = N_{α,β}` is `±1`, so `s = N (N s)`.
+  have hN : (t.structureConstant ht α β : A) * (t.structureConstant ht α β : A) = 1 := by
+    rcases structureConstant_eq_one_or_neg_one_of_root_eq_add
+      (t.pairing_simplyConnectedRootDatum_comm ht hsl) hγ with h | h <;> simp [h]
+  have h := t.commutatorElement_twistedNorm_chevalleyGraphAut_comp_map_of_root_eq_add ht hσ hsl
+    horth hγ hfix φ ((t.structureConstant ht α β : A) * s) 1
+  rw [mul_one, ← mul_assoc, hN, one_mul] at h
+  rw [← h]
+  refine Subgroup.commutator_mem_commutator
+    ((t.mem_fixedSubgroup_chevalleyGraphAut_comp_map_inf_subsystemPoints_iff_of_cartan_eq_zero ht
+      hσ horth φ).mpr ⟨_, ?_, rfl⟩)
+    ((t.mem_fixedSubgroup_chevalleyGraphAut_comp_map_inf_subsystemPoints_iff_of_cartan_eq_zero ht
+      hσ horth φ).mpr ⟨1, ?_, ?_⟩)
+  · rw [iterate_map_mul, iterate_fixed (map_intCast φ _), hs]
+  · exact iterate_map_one φ _
+  · rw [minimalPeriod_diagramRootPerm_eq_of_root_eq_add ht hσ hγ hfix]
+
+/-- **The fixed points of the root subgroup of a fixed root lie in the commutator of two twisted
+root groups, for every `q`.** Let `F` be the composite of the graph automorphism `γ_σ` and the
+`q`-th power Frobenius map, `q = p ^ m`, of a field `K` of exponential characteristic `p`, in a
+simply laced type, where the nodes of each cycle of the diagram symmetry `σ` are pairwise
+non-adjacent. Let `γ = α + β` be a sum of roots that is fixed by the permutation `ρ` of the roots
+induced by `σ`, write `k` for the length of the `ρ`-orbit of `α`, and suppose that `q ^ k`
+elements of `K` are fixed by the `q ^ k`-th power map. Then the group of `F`-fixed points of the
+root subgroup of `γ` is contained in the commutator of the twisted root groups of the orbits of
+`α` and `β`. There is no lower bound on `q`: `q = 2` and `q = 3` are included. The hypothesis on
+`K` holds for every separably closed field of prime characteristic `p` when `m ≠ 0`, by
+`TauCeti.card_frobeniusFixedSubfield`. -/
+theorem fixedSubgroup_chevalleyGraphAut_comp_frobenius_inf_range_rootSubgroupPoints_le_commutator
+    {K : Type v} [Field K] (p m : ℕ) [ExpChar K p]
+    (hK : Nat.card
+        (frobeniusFixedSubfield K p (m * minimalPeriod (t.diagramRootPerm ht hσ) α)) =
+      p ^ (m * minimalPeriod (t.diagramRootPerm ht hσ) α)) :
+    fixedSubgroup ((t.chevalleyGraphAut ht hσ K).toMonoidHom.comp
+          ((t.scChevalleyDatum ht).frobenius p m K)) ⊓
+        ((t.scChevalleyDatum ht).rootSubgroupPoints γ K).range ≤
+      ⁅fixedSubgroup ((t.chevalleyGraphAut ht hσ K).toMonoidHom.comp
+            ((t.scChevalleyDatum ht).frobenius p m K)) ⊓
+          (t.scChevalleyDatum ht).subsystemPoints
+            {δ | (t.diagramRootPerm ht hσ).SameCycle α δ} K,
+        fixedSubgroup ((t.chevalleyGraphAut ht hσ K).toMonoidHom.comp
+            ((t.scChevalleyDatum ht).frobenius p m K)) ⊓
+          (t.scChevalleyDatum ht).subsystemPoints
+            {δ | (t.diagramRootPerm ht hσ).SameCycle β δ} K⁆ := by
+  rintro _ ⟨hg, c, rfl⟩
+  obtain ⟨c, rfl⟩ := ofAdd.surjective c
+  have hc : c ∈ frobeniusFixedSubfield K p m := by
+    have h := mem_fixedSubgroup.mp hg
+    rw [ChevalleyDatum.frobenius_def,
+      chevalleyGraphAut_comp_map_rootSubgroupPoints_of_diagramRootPerm_eq ht hσ horth hfix,
+      (t.scChevalleyDatum ht).rootSubgroupPoints_inj γ K, ofAdd.injective.eq_iff,
+      iterateFrobenius_def] at h
+    exact mem_frobeniusFixedSubfield.mpr h
+  obtain ⟨s, hs, hsum⟩ := exists_mem_frobeniusFixedSubfield_sum_range_pow_eq K p m hK hc
+  have h := t.rootSubgroupPoints_sum_range_iterate_mem_commutator_fixedSubgroup_of_root_eq_add ht
+    hσ hsl horth hγ hfix (iterateFrobenius K p m) (s := s) (by
+      rw [← iterateFrobenius_mul_apply, iterateFrobenius_def]
+      exact mem_frobeniusFixedSubfield.mp hs)
+  simp only [← iterateFrobenius_mul_apply, iterateFrobenius_def, hsum] at h
+  rwa [ChevalleyDatum.frobenius_def]
+
+end FixedRootSum
 
 end TauCeti.DynkinType
