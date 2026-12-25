@@ -113,9 +113,11 @@ theorem tateCurveLaurentUnitsHom_injective : Injective (tateCurveLaurentUnitsHom
   let _ := xAdicNormedField K
   let _ := xAdicNormedField_completeSpace (K := K)
   let _ := xAdicNormedField_isUltrametricDist (K := K)
-  rw [tateCurveLaurentUnitsHom, AddMonoidHom.coe_comp, AddMonoidHom.coe_comp]
+  rw [tateCurveLaurentUnitsHom, AddMonoidHom.coe_comp, AddMonoidHom.coe_comp,
+    AddEquiv.coe_toAddMonoidHom, MonoidHom.coe_toAdditive]
   exact ((AddEquiv.injective _).comp (tateUniformizationHom_injective _ _)).comp
-    ((unitX : K⸨X⸩ˣ).periodQuotientConstants_injective (by simp))
+    (Additive.ofMul.injective.comp (((unitX : K⸨X⸩ˣ).periodQuotientConstants_injective
+      (by simp)).comp Additive.toMul.injective))
 
 /-- The point of a constant unit `u` is the origin exactly when `u = 1`. -/
 @[simp]

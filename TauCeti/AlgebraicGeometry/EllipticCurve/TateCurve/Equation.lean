@@ -7,11 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.CoordinateEvaluation
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Parameter
-import Mathlib.Analysis.Normed.Ring.Ultra
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.FormalPoint
 import TauCeti.Analysis.Polynomial.Ultra
-import TauCeti.Analysis.SpecificLimits.Normed
-import TauCeti.NumberTheory.TsumDivisorsAntidiagonal
 
 /-!
 # The Weierstrass equation of the Tate coordinates
@@ -37,10 +34,10 @@ coefficient of `vᴺ` in `x` is `∑_{d ∣ N} d (uᴺ⁺ᵈ + uᴺ⁻ᵈ - 2u�
 (`TauCeti.constantCoeff_tateFormalX_mul_one_sub_X_sq`). So the formal Tate equation multiplied by
 `(1 - u)⁶` is an identity in `ℤ[u]⟦v⟧` (`TauCeti.tateClearedY_sq_add_mul_eq`). An integral
 polynomial has norm at most one on the closed unit disc (`Polynomial.norm_aeval_le_one`), so
-`ℤ[u]⟦v⟧` can be evaluated at `u` and `v = q / u` whenever `‖u‖ = 1`. With `v = q / u` the
-coefficient of `qᴺ` in `x` becomes `∑_{d ∣ N} d (uᵈ + u⁻ᵈ - 2)`, and these Lambert series regroup
-(`TauCeti.hasSum_sum_divisors_mul_pow_mul_pow`) into the bilateral series defining `X(u)`, and likewise
-for `Y(u)`. Dividing by `(1 - u)⁶ ≠ 0` gives the equation.
+`ℤ[u]⟦v⟧` can be evaluated at `u` and `v = q / u` whenever `‖u‖ = 1`. This sends the
+two cleared coordinates to `(1 - u)² X(u)` and `(1 - u)³ Y(u)`
+(`TauCeti.hasSum_aeval_coeff_tateClearedX` and `TauCeti.hasSum_aeval_coeff_tateClearedY`).
+Dividing by `(1 - u)⁶ ≠ 0` gives the equation.
 
 ## Main results
 
@@ -50,9 +47,6 @@ for `Y(u)`. Dividing by `(1 - u)⁶ ≠ 0` gives the equation.
   at every `u ∉ q^ℤ`.
 * `TauCeti.equation_tateQuotientCoordinates`: the descended coordinates of every non-identity
   coset of `Kˣ ⧸ q^ℤ` satisfy the Tate equation.
-* `TauCeti.hasSum_aeval_coeff_tateClearedX` and `TauCeti.hasSum_aeval_coeff_tateClearedY`: on the
-  annulus `‖q‖ < ‖u‖ < ‖q‖⁻¹`, for `u ≠ 1`, `(1 - u)² X(u)` and `(1 - u)³ Y(u)` are the cleared
-  formal coordinates evaluated at `u` and `v = q / u`. The norm need not be ultrametric.
 
 ## References
 
@@ -63,126 +57,13 @@ for `Y(u)`. Dividing by `(1 - u)⁶ ≠ 0` gives the equation.
 
 public section
 
-open PowerSeries ArithmeticFunction
-open scoped ArithmeticFunction.sigma
+open PowerSeries
 
 namespace TauCeti
 
 /-! ### Evaluation on the unit circle -/
 
-variable {K : Type*} [NormedField K]
-
-/-- Evaluated at `u` and multiplied by `(q / u)ᴺ`, the divisor sum
-`∑_{d ∣ N} d (uᴺ⁺ᵈ + uᴺ⁻ᵈ - 2uᴺ)`, which `tateClearedX` multiplies by `(1 - u)²` to form its
-coefficient of `vᴺ` for `N ≥ 1`, becomes `∑_{d ∣ N} d (uᵈ + u⁻ᵈ - 2) qᴺ`. -/
-private theorem aeval_sum_divisors_X_mul_div_pow {q u : K} (hu₀ : u ≠ 0) (N : ℕ) :
-    Polynomial.aeval u (∑ d ∈ N.divisors, (d : Polynomial ℤ) * (Polynomial.X ^ (N + d) +
-        Polynomial.X ^ (N - d) - 2 * Polynomial.X ^ N)) * (q / u) ^ N =
-      (∑ d ∈ N.divisors, (d : K) * u ^ d) * q ^ N +
-        (∑ d ∈ N.divisors, (d : K) * u⁻¹ ^ d) * q ^ N - 2 * ((σ 1 N : K) * q ^ N) := by
-  rw [sigma_one_apply]
-  push_cast
-  rw [map_sum, Finset.sum_mul, Finset.sum_mul, Finset.sum_mul, Finset.sum_mul, Finset.mul_sum,
-    ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun d hd ↦ ?_
-  obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le (Nat.divisor_le hd)
-  simp only [map_mul, map_add, map_sub, map_pow, map_natCast, map_ofNat, Polynomial.aeval_X,
-    Nat.add_sub_cancel_left, div_pow, inv_pow]
-  field_simp
-  ring
-
-/-- Evaluated at `u` and multiplied by `(q / u)ᴺ`, the divisor sum
-`∑_{d ∣ N} (d (d - 1) / 2 · uᴺ⁺ᵈ - d (d + 1) / 2 · uᴺ⁻ᵈ + d uᴺ)`, which `tateClearedY`
-multiplies by `(1 - u)³` to form its coefficient of `vᴺ` for `N ≥ 1`, becomes
-`∑_{d ∣ N} (d (d - 1) / 2 · uᵈ - d (d + 1) / 2 · u⁻ᵈ + d) qᴺ`. -/
-private theorem aeval_sum_divisors_Y_mul_div_pow {q u : K} (hu₀ : u ≠ 0) (N : ℕ) :
-    Polynomial.aeval u (∑ d ∈ N.divisors, ((d.choose 2 : Polynomial ℤ) * Polynomial.X ^ (N + d) -
-        ((d + 1).choose 2 : Polynomial ℤ) * Polynomial.X ^ (N - d) +
-          (d : Polynomial ℤ) * Polynomial.X ^ N)) * (q / u) ^ N =
-      (∑ d ∈ N.divisors, (d.choose 2 : K) * u ^ d) * q ^ N +
-        (∑ d ∈ N.divisors, -((d + 1).choose 2 : K) * u⁻¹ ^ d) * q ^ N + (σ 1 N : K) * q ^ N := by
-  rw [sigma_one_apply]
-  push_cast
-  rw [map_sum, Finset.sum_mul, Finset.sum_mul, Finset.sum_mul, Finset.sum_mul,
-    ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun d hd ↦ ?_
-  obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le (Nat.divisor_le hd)
-  simp only [map_mul, map_add, map_sub, map_pow, map_natCast, Polynomial.aeval_X,
-    Nat.add_sub_cancel_left, div_pow, inv_pow]
-  field_simp
-  ring
-
-/-- On the annulus `‖q‖ < ‖u‖ < ‖q‖⁻¹` one has `‖q‖ < 1`. -/
-private theorem norm_lt_one_of_annulus {q u : Kˣ} (hqu : ‖(q : K) * u‖ < 1)
-    (hqu' : ‖(q : K) / u‖ < 1) : ‖(q : K)‖ < 1 := by
-  have e : (q : K) ^ 2 = q * u * (q / u) := by field_simp
-  refine (pow_lt_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp ?_
-  rw [← norm_pow, e, norm_mul]
-  nlinarith [norm_nonneg ((q : K) * u), norm_nonneg ((q : K) / u)]
-
-variable [CompleteSpace K]
-
-/-- **The cleared Tate coordinate `x` on an annulus.** For `u ≠ 1` with `‖q u‖ < 1` and
-`‖q / u‖ < 1`, the coefficients of `tateClearedX`, evaluated at `u`, against the powers of `q / u`
-sum to `(1 - u)² X(u)`. -/
-theorem hasSum_aeval_coeff_tateClearedX {q u : Kˣ} (hqu : ‖(q : K) * u‖ < 1)
-    (hqu' : ‖(q : K) / u‖ < 1) (hu : u ≠ 1) :
-    HasSum (fun N ↦ Polynomial.aeval (u : K) (coeff N tateClearedX) * ((q : K) / u) ^ N)
-      ((1 - u) ^ 2 * tateUniformizationX q u) := by
-  have hq := norm_lt_one_of_annulus hqu hqu'
-  have ha (d : ℕ) : ‖(d : K)‖ ≤ 1 * d ^ 1 := by simpa using Nat.norm_cast_le (α := K) d
-  have hA := hasSum_sum_divisors_mul_pow_mul_pow ha tsum_natCast_succ_mul_pow_succ hq hqu
-  have hB := hasSum_sum_divisors_mul_pow_mul_pow ha tsum_natCast_succ_mul_pow_succ hq
-    (s := (u : K)⁻¹) (by rwa [← div_eq_mul_inv])
-  have hS := (summable_divisorSumSeries 1 hq).hasSum
-  convert (((hA.add hB).sub (hS.mul_left 2)).mul_left ((1 - (u : K)) ^ 2)).add
-    (hasSum_ite_eq 0 (u : K)) using 1
-  · funext N
-    rcases eq_or_ne N 0 with rfl | hN
-    · simp [coeff_zero_eq_constantCoeff_apply]
-    · rw [coeff_tateClearedX_of_ne_zero hN, map_mul, mul_assoc,
-        aeval_sum_divisors_X_mul_div_pow u.ne_zero N]
-      simp [hN]
-  · have h₁ : (1 : K) - u ≠ 0 := sub_ne_zero.mpr fun h ↦ hu (Units.val_eq_one.mp h.symm)
-    rw [tateUniformizationX_eq_tsum_nat q hq u, divisorSumAt_def]
-    field_simp
-    ring
-
-/-- **The cleared Tate coordinate `y` on an annulus.** For `u ≠ 1` with `‖q u‖ < 1` and
-`‖q / u‖ < 1`, the coefficients of `tateClearedY`, evaluated at `u`, against the powers of `q / u`
-sum to `(1 - u)³ Y(u)`. -/
-theorem hasSum_aeval_coeff_tateClearedY {q u : Kˣ} (hqu : ‖(q : K) * u‖ < 1)
-    (hqu' : ‖(q : K) / u‖ < 1) (hu : u ≠ 1) :
-    HasSum (fun N ↦ Polynomial.aeval (u : K) (coeff N tateClearedY) * ((q : K) / u) ^ N)
-      ((1 - u) ^ 3 * tateUniformizationY q u) := by
-  have hq := norm_lt_one_of_annulus hqu hqu'
-  have hnorm {m d : ℕ} (h : m ≤ d ^ 2) : ‖(m : K)‖ ≤ 1 * d ^ 2 := by
-    refine (Nat.norm_cast_le (α := K) m).trans ?_
-    rw [norm_one, mul_one, one_mul]
-    exact_mod_cast h
-  have hchoose (d : ℕ) : (d + 1).choose 2 ≤ d ^ 2 := by
-    rw [Nat.choose_two_right, Nat.add_sub_cancel]
-    exact Nat.div_le_of_le_mul (by nlinarith [Nat.le_mul_self d])
-  have hA := hasSum_sum_divisors_mul_pow_mul_pow (fun d ↦ hnorm (Nat.choose_le_pow d 2))
-    tsum_choose_two_mul_pow_succ hq hqu
-  have hB := hasSum_sum_divisors_mul_pow_mul_pow
-    (a := fun d ↦ -((d + 1).choose 2 : K)) (fun d ↦ (norm_neg _).trans_le (hnorm (hchoose d)))
-    tsum_neg_choose_two_mul_pow_succ hq (s := (u : K)⁻¹) (by rwa [← div_eq_mul_inv])
-  have hS := (summable_divisorSumSeries 1 hq).hasSum
-  convert (((hA.add hB).add hS).mul_left ((1 - (u : K)) ^ 3)).add
-    (hasSum_ite_eq 0 ((u : K) ^ 2)) using 1
-  · funext N
-    rcases eq_or_ne N 0 with rfl | hN
-    · simp [coeff_zero_eq_constantCoeff_apply]
-    · rw [coeff_tateClearedY_of_ne_zero hN, map_mul, mul_assoc,
-        aeval_sum_divisors_Y_mul_div_pow u.ne_zero N]
-      simp [hN]
-  · have h₁ : (1 : K) - u ≠ 0 := sub_ne_zero.mpr fun h ↦ hu (Units.val_eq_one.mp h.symm)
-    rw [tateUniformizationY_eq_tsum_nat q hq u, divisorSumAt_def]
-    field_simp
-    ring
-
-variable [IsUltrametricDist K]
+variable {K : Type*} [NormedField K] [CompleteSpace K] [IsUltrametricDist K]
 
 /-- Evaluation of `ℤ[u]⟦v⟧` at `u` in the closed unit disc and `v = w` in the open unit disc. -/
 private noncomputable def circleEval (u : K) (hu : ‖u‖ ≤ 1) (w : K) (hw : ‖w‖ < 1) :

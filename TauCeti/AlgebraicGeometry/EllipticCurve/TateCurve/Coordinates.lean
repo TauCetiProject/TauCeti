@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Evaluation
 public import Mathlib.Analysis.Normed.Field.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # The coordinate series for Tate uniformisation
@@ -285,9 +286,7 @@ theorem tateUniformizationY_one (q : Kˣ) (hq : ‖(q : K)‖ < 1) : tateUniform
   have h (c : ℕ) : ((q : K) ^ (c + 1) * 1) ^ 2 / (1 - (q : K) ^ (c + 1) * 1) ^ 3 +
       -((q : K) ^ (c + 1) * 1) / (1 - (q : K) ^ (c + 1) * 1) ^ 3 +
         (q : K) ^ (c + 1) * 1 / (1 - (q : K) ^ (c + 1) * 1) ^ 2 = 0 := by
-    have h₁ : (1 : K) - (q : K) ^ (c + 1) ≠ 0 :=
-      sub_ne_zero.mpr fun h ↦ (pow_lt_one₀ (norm_nonneg (q : K)) hq c.succ_ne_zero).ne
-        (by rw [← norm_pow, ← h, norm_one])
+    have h₁ : (1 : K) - (q : K) ^ (c + 1) ≠ 0 := one_sub_pow_ne_zero hq c.succ_ne_zero
     field_simp
     ring
   have hs := (((summable_tateUniformizationY_nat (q : K) hq 1).hasSum.add

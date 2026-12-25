@@ -34,8 +34,8 @@ Tate curve, be compared with formal constructions over `K⸨X⸩`.
 ## Main results
 
 * `TauCeti.LaurentSeries.xAdicNormedField_norm_eq`: `‖f‖ = 2 ^ (-ord f)` for `f ≠ 0`.
-* `TauCeti.LaurentSeries.xAdicNormedField_evalIntSeries_coe_X`: evaluation of integral power series at
-  `X` is the coefficientwise cast into `K⸨X⸩`.
+* `TauCeti.LaurentSeries.xAdicNormedField_evalIntSeries_coe_X`: evaluation of integral power
+  series at `X` is the coefficientwise cast into `K⸨X⸩`.
 -/
 
 public section
@@ -89,6 +89,7 @@ theorem xAdicNormedField_norm_le_one_iff {f : K⸨X⸩} :
 theorem xAdicNormedField_completeSpace :
     letI := xAdicNormedField K
     CompleteSpace K⸨X⸩ :=
+  -- by construction of `Valued.toNormedField` the uniformity is that of the valuation
   inferInstance
 
 /-- The `X`-adic norm is ultrametric. -/
@@ -96,6 +97,8 @@ theorem xAdicNormedField_isUltrametricDist :
     letI := xAdicNormedField K
     IsUltrametricDist K⸨X⸩ := by
   let _ := xAdicRankOne K
+  -- the ascription unfolds `xAdicNormedField` to `Valued.toNormedField`, for which Mathlib has the
+  -- instance
   exact (inferInstance :
     @IsUltrametricDist K⸨X⸩ (Valued.toNormedField K⸨X⸩ ℤᵐ⁰).toPseudoMetricSpace.toDist)
 

@@ -142,12 +142,8 @@ theorem hasSum_sum_divisors_mul_pow_mul_pow {K : Type*} [NormedCommRing K] [Comp
     (g := fun d ↦ a d * s ^ d)
   convert h using 1
   refine tsum_congr fun c ↦ ?_
-  have hr : ‖q ^ (c + 1) * s‖ < 1 := by
-    induction c with
-    | zero => simpa using hs
-    | succ c ih =>
-      rw [pow_succ', mul_assoc]
-      exact norm_mul_lt_one _ _ hq ih.le
+  have hr : ‖q ^ (c + 1) * s‖ < 1 :=
+    (norm_pow_mul_le_norm_pow_mul hq.le s (Nat.le_add_left 1 c)).trans_lt (by simpa using hs)
   rw [← hF _ hr]
   refine tsum_congr fun m ↦ ?_
   rw [mul_pow, pow_mul]

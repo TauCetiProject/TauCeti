@@ -69,11 +69,10 @@ theorem coe_tateCurveLaurentRootsOfUnityHom (ζ : Additive (rootsOfUnity n K)) :
 `μ_N(K) → Tate(q)(K⸨q⸩)[N]` is injective. -/
 theorem tateCurveLaurentRootsOfUnityHom_injective :
     Injective (tateCurveLaurentRootsOfUnityHom K n) := by
-  intro ζ ξ h
-  have h' := congrArg (Subtype.val : _ → (tateCurveLaurent K).toAffine.Point) h
-  rw [coe_tateCurveLaurentRootsOfUnityHom, coe_tateCurveLaurentRootsOfUnityHom] at h'
-  exact Additive.toMul.injective
-    (Subtype.ext (Additive.ofMul.injective (tateCurveLaurentUnitsHom_injective K h')))
+  rw [tateCurveLaurentRootsOfUnityHom, AddMonoidHom.coe_comp, LinearMap.toAddMonoidHom_coe,
+    AddEquiv.coe_toAddMonoidHom]
+  exact (injective_torsionByMap (f := (tateCurveLaurentUnitsHom K).toIntLinearMap)
+    (tateCurveLaurentUnitsHom_injective K)).comp (torsionByUnitsEquivRootsOfUnity n).symm.injective
 
 /-- The canonical point of `ζ` is the origin exactly when `ζ = 1`. -/
 @[simp]
