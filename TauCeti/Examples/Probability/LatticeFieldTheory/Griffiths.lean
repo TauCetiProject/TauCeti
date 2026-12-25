@@ -35,12 +35,12 @@ namespace TauCeti.Examples.Griffiths
 variable {J : Sym2 (Fin 2) → ℝ}
 
 /-- Griffiths' first inequality on two Ising spins with coupling `J ≥ 0`: `tanh J ≥ 0`. -/
-theorem tanh_nonneg_of_griffiths (hJ : 0 ≤ J s(0, 1)) : 0 ≤ Real.tanh (J s(0, 1)) := by
+theorem tanh_nonneg_of_nonneg (hJ : 0 ≤ J s(0, 1)) : 0 ≤ Real.tanh (J s(0, 1)) := by
   have h := integral_prod_pow_gibbsMeasure_nonneg (J := J) isAdmissible_rademacherMeasure
     (fun x y hxy ↦ by fin_cases x <;> fin_cases y <;> simp_all [Sym2.eq_swap]) ![1, 1]
   simpa [Fin.prod_univ_two, integral_mul_gibbsMeasure_fin_two] using h
 
-/-- The square of the two-point product of two Ising spins is `1`. -/
+/-- Under the Gibbs measure of two Ising spins, the expectation of `(σ₀ σ₁)²` is `1`. -/
 theorem integral_mul_mul_mul_gibbsMeasure_fin_two (J : Sym2 (Fin 2) → ℝ) :
     ∫ σ, σ 0 * σ 1 * (σ 0 * σ 1) ∂gibbsMeasure J rademacherMeasure = 1 := by
   rw [integral_gibbsMeasure_rademacherMeasure]
@@ -55,9 +55,10 @@ theorem integral_mul_mul_mul_gibbsMeasure_fin_two (J : Sym2 (Fin 2) → ℝ) :
 
 /-- Griffiths' second inequality on two Ising spins with coupling `J ≥ 0`: the truncated
 correlation `⟨(σ₀ σ₁)²⟩ - ⟨σ₀ σ₁⟩² = 1 - tanh² J` is nonnegative. -/
-theorem one_sub_tanh_sq_nonneg_of_griffiths (hJ : 0 ≤ J s(0, 1)) :
+theorem one_sub_tanh_sq_nonneg_of_nonneg (hJ : 0 ≤ J s(0, 1)) :
     0 ≤ 1 - Real.tanh (J s(0, 1)) ^ 2 := by
-  have h := integral_prod_pow_mul_integral_prod_pow_le (J := J) isAdmissible_rademacherMeasure
+  have h := integral_prod_pow_gibbsMeasure_mul_integral_prod_pow_gibbsMeasure_le (J := J)
+    isAdmissible_rademacherMeasure
     (fun x y hxy ↦ by fin_cases x <;> fin_cases y <;> simp_all [Sym2.eq_swap]) ![1, 1] ![1, 1]
   simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
     pow_one, integral_mul_gibbsMeasure_fin_two, integral_mul_mul_mul_gibbsMeasure_fin_two] at h

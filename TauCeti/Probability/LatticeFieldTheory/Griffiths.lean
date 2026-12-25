@@ -35,8 +35,8 @@ integrals by Ginibre's lemma `MeasureTheory.integral_prod_add_pow_mul_sub_pow_no
 ## Main declarations
 
 * `TauCeti.LatticeFieldTheory.integral_prod_pow_gibbsMeasure_nonneg`: Griffiths' first inequality.
-* `TauCeti.LatticeFieldTheory.integral_prod_pow_mul_integral_prod_pow_le`: Griffiths' second
-  inequality.
+* `TauCeti.LatticeFieldTheory.integral_prod_pow_gibbsMeasure_mul_integral_prod_pow_gibbsMeasure_le`:
+  Griffiths' second inequality.
 
 ## References
 
@@ -82,32 +82,6 @@ private theorem neg_hamiltonian_mem {Ω : Type*} {S : Subalgebra ℝ≥0 (Ω →
   rw [h]
   exact sum_mem fun x _ ↦ sum_mem fun y _ ↦ Subalgebra.smul_mem _ (mul_mem (hv x) (hv y)) _
 
-/-- Every coupling has a bound on its row sums `∑_{y ≠ x} |J_{xy}|`. -/
-private theorem exists_forall_sum_abs_le (J : Sym2 V → ℝ) :
-    ∃ K, ∀ x, ∑ y ∈ univ.erase x, |J s(x, y)| ≤ K :=
-  ⟨_, fun x ↦ single_le_sum (f := fun x ↦ ∑ y ∈ univ.erase x, |J s(x, y)|)
-    (fun _ _ ↦ sum_nonneg fun _ _ ↦ abs_nonneg _) (mem_univ x)⟩
-
-/-- Expectations under the Gibbs measure as ratios of integrals against `ρ^{⊗V}`:
-`⟨F⟩ = (∫ F exp (-H) dρ^{⊗V}) / Z`. -/
-private theorem integral_gibbsMeasure_eq_div (F : (V → ℝ) → ℝ) :
-    ∫ φ, F φ ∂gibbsMeasure J ρ =
-      (∫ φ, F φ * Real.exp (-hamiltonian J φ) ∂Measure.pi fun _ ↦ ρ) /
-        (partitionFunction J ρ).toReal := by
-  rw [integral_gibbsMeasure, ← integral_div]
-  congr 1 with φ
-  rw [smul_eq_mul]
-  ring
-
-/-- For an admissible single-site measure, `φ_A exp (-H)` is integrable against `ρ^{⊗V}`. -/
-private theorem integrable_prod_pow_mul_exp (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) (A : V → ℕ) :
-    Integrable (fun φ : V → ℝ ↦ (∏ x, φ x ^ A x) * Real.exp (-hamiltonian J φ))
-      (Measure.pi fun _ ↦ ρ) := by
-  have h := hρ.integrable_prod_pow_gibbsMeasure J A
-  rw [gibbsMeasure_def, integrable_tilted_iff
-    (partitionFunction_ne_top_iff.mp (hρ.partitionFunction_ne_top J))] at h
-  simpa only [smul_eq_mul, mul_comm (Real.exp _)] using h
-
 /-- **Griffiths' first inequality.** For an even admissible single-site measure and a ferromagnetic
 coupling, every correlation function `⟨φ_A⟩ = ⟨∏_x φ_x ^ A(x)⟩` is nonnegative. -/
 theorem integral_prod_pow_gibbsMeasure_nonneg [ρ.IsNegInvariant] (hρ : IsAdmissible ρ)
@@ -121,7 +95,7 @@ theorem integral_prod_pow_gibbsMeasure_nonneg [ρ.IsNegInvariant] (hρ : IsAdmis
     convert prod_mem fun x (_ : x ∈ univ) ↦ pow_mem (hu x) (A x) using 1
     ext φ
     simp [Finset.prod_apply]
-  rw [integral_gibbsMeasure_eq_div]
+  rw [integral_gibbsMeasure_eq_div J ρ]
   refine div_nonneg (integral_mul_exp_nonneg_of_mem_adjoin (u := fun x φ ↦ φ x)
     (fun m ↦ Integrable.fintype_prod (f := fun x t ↦ t ^ m x) fun x ↦ hρ.integrable_pow (m x))
     (fun m ↦ ?_) hA (neg_hamiltonian_mem hJ hu) ?_) ENNReal.toReal_nonneg
@@ -302,11 +276,13 @@ private theorem integral_mul_integral_le_integral_mul_integral [ρ.IsNegInvarian
   set W := fun φ : V → ℝ ↦ Real.exp (-hamiltonian J φ)
   have hP : Integrable P (Measure.pi fun _ ↦ ρ) := by
     simpa only [Pi.add_apply, pow_add, prod_mul_distrib] using
-      integrable_prod_pow_mul_exp hρ J (A + B)
-  have hQ : Integrable Q (Measure.pi fun _ ↦ ρ) := integrable_prod_pow_mul_exp hρ J A
-  have hR : Integrable R (Measure.pi fun _ ↦ ρ) := integrable_prod_pow_mul_exp hρ J B
+      hρ.integrable_prod_pow_mul_exp_neg_hamiltonian J (A + B)
+  have hQ : Integrable Q (Measure.pi fun _ ↦ ρ) :=
+    hρ.integrable_prod_pow_mul_exp_neg_hamiltonian J A
+  have hR : Integrable R (Measure.pi fun _ ↦ ρ) :=
+    hρ.integrable_prod_pow_mul_exp_neg_hamiltonian J B
   have hW : Integrable W (Measure.pi fun _ ↦ ρ) := by
-    simpa using integrable_prod_pow_mul_exp hρ J 0
+    simpa using hρ.integrable_prod_pow_mul_exp_neg_hamiltonian J 0
   have h := integral_sub_mul_sub_mul_exp_nonneg hρ hJ A B
   -- Expanding the product, the integral is `2 (∫ P ∫ W - ∫ Q ∫ R)`.
   have hexp (p : (V → ℝ) × (V → ℝ)) :
@@ -330,13 +306,13 @@ private theorem integral_mul_integral_le_integral_mul_integral [ρ.IsNegInvarian
 /-- **Griffiths' second inequality.** For an even admissible single-site measure and a
 ferromagnetic coupling, `⟨φ_A⟩ ⟨φ_B⟩ ≤ ⟨φ_A φ_B⟩` for all multi-indices `A` and `B`: the monomials
 `φ_A = ∏_x φ_x ^ A(x)` are positively correlated. -/
-theorem integral_prod_pow_mul_integral_prod_pow_le [ρ.IsNegInvariant] (hρ : IsAdmissible ρ)
-    (hJ : ∀ x y, x ≠ y → 0 ≤ J s(x, y)) (A B : V → ℕ) :
+theorem integral_prod_pow_gibbsMeasure_mul_integral_prod_pow_gibbsMeasure_le [ρ.IsNegInvariant]
+    (hρ : IsAdmissible ρ) (hJ : ∀ x y, x ≠ y → 0 ≤ J s(x, y)) (A B : V → ℕ) :
     (∫ φ, ∏ x, φ x ^ A x ∂gibbsMeasure J ρ) * ∫ φ, ∏ x, φ x ^ B x ∂gibbsMeasure J ρ ≤
       ∫ φ, (∏ x, φ x ^ A x) * ∏ x, φ x ^ B x ∂gibbsMeasure J ρ := by
   have h := integral_mul_integral_le_integral_mul_integral hρ hJ A B
   rw [← toReal_partitionFunction] at h
-  simp only [integral_gibbsMeasure_eq_div]
+  simp only [integral_gibbsMeasure_eq_div J ρ]
   rcases (ENNReal.toReal_nonneg (a := partitionFunction J ρ)).eq_or_lt with hZ | hZ
   · simp [← hZ]
   · rw [div_mul_div_comm, div_le_div_iff₀ (mul_pos hZ hZ) hZ]

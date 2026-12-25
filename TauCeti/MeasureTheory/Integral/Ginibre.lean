@@ -95,8 +95,9 @@ theorem integrable_of_mem_adjoin (hint : ∀ m : ι → ℕ, Integrable (fun ω 
     (hf : f ∈ Algebra.adjoin ℝ≥0 (Set.range u)) : Integrable f μ :=
   (integrable_and_integral_nonneg_of_mem_adjoin hint hf).1
 
-/-- If every monomial `∏ᵢ uᵢ ^ mᵢ` is integrable with a nonnegative integral, then so is every
-polynomial with nonnegative coefficients in the `uᵢ`. -/
+/-- If every monomial `∏ᵢ uᵢ ^ mᵢ` is integrable with a nonnegative integral, then every
+polynomial with nonnegative coefficients in the `uᵢ` has a nonnegative integral (see
+`integrable_of_mem_adjoin` for integrability). -/
 theorem integral_nonneg_of_mem_adjoin
     (hint : ∀ m : ι → ℕ, Integrable (fun ω ↦ ∏ i, u i ω ^ m i) μ)
     (hpos : ∀ m : ι → ℕ, 0 ≤ ∫ ω, ∏ i, u i ω ^ m i ∂μ)
@@ -151,7 +152,8 @@ theorem integral_add_pow_mul_sub_pow_nonneg (ρ : Measure ℝ) [ρ.IsNegInvarian
     · exact integral_nonneg fun p ↦ mul_nonneg (hm.pow_nonneg _) (hn.pow_nonneg _)
     · refine (integral_eq_zero_of_odd (ae_of_all _ fun p ↦ ?_)).ge
       simp only [Prod.fst_neg, Prod.snd_neg]
-      rw [← neg_add, sub_neg_eq_add, neg_add_eq_sub, ← neg_sub, hm.neg_pow, hn.neg_pow, neg_mul]
+      rw [show -p.1 + -p.2 = -(p.1 + p.2) by ring, show -p.1 - -p.2 = -(p.1 - p.2) by ring,
+        hm.neg_pow, hn.neg_pow, neg_mul]
   · have h : ∫ p : ℝ × ℝ, (p.1 + p.2) ^ m * (p.1 - p.2) ^ n ∂ρ.prod ρ =
         -∫ p : ℝ × ℝ, (p.1 + p.2) ^ m * (p.1 - p.2) ^ n ∂ρ.prod ρ := by
       rw [← integral_neg, ← integral_prod_swap]
