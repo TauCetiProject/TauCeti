@@ -8,15 +8,14 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
-import Mathlib.Analysis.Meromorphic.Complex
 import TauCeti.Analysis.Complex.Sector.Bounds
-import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Contour.Residue.VerticalLineShift
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
-import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.BarnesKernel
+import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Barnes.Kernel
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Connection
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LaplaceForm
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Recurrences
@@ -46,8 +45,10 @@ poles `t = (A + n)/2` of `Γ(A − 2t)`, at the cost of the residues
 
   `(−1)^{n+1} Γ((A + n)/2) 2^{(A+n)/2} z^{A+n} / (2 n!)`
 
-at the finitely many poles with `Re A + n < 2c`. Both formulas are proved in this form for every
-such `a` and every such line.
+at the finitely many poles with `Re A + n < 2c`. This is the residue of `B(A, z, t)`, and
+`A = ½ + a`, for `U`. For `V`, `A = ½ − a` and the integrand is `B(A, z, t) cos(πt)`, so each
+residue is multiplied by `cos(π(A + n)/2)`. Both formulas are proved in this form for every such `a`
+and every such line.
 
 ## Main results
 
@@ -127,12 +128,12 @@ private theorem integral_barnesPair_left {A z : ℂ} {c : ℝ} (hcA : 2 * c < A.
 private theorem integrable_barnesPair {A z : ℂ} {c : ℝ} (hc : 0 < c) (hcA : 2 * c < A.re)
     (hz : 0 < z.re) :
     Integrable (Function.uncurry (barnesPair A z c)) ((volume.restrict (Ioi 0)).prod volume) := by
-  have hc' : ∀ n : ℕ, c ≠ -n := fun n ↦ ((neg_nonpos.mpr n.cast_nonneg).trans_lt hc).ne'
   have h₁ : IntegrableOn (fun u : ℝ ↦ (u : ℂ) ^ (A - 2 * c - 1) * exp (-(z * u))) (Ioi 0) :=
     integrableOn_cpow_mul_exp_neg_mul_Ioi (by simpa using hcA) hz
   have hΓ : Measurable fun y : ℝ ↦ Gamma (c + y * I) :=
-    (continuous_Gamma_add_mul_I (by simpa using hc')).measurable
-  refine (h₁.norm.mul_prod ((verticalIntegrable_Gamma hc').norm.const_mul (2 ^ c))).mono' ?_ ?_
+    (continuous_Gamma_add_mul_I (by simpa using Real.ne_neg_natCast_of_pos hc)).measurable
+  refine (h₁.norm.mul_prod
+    ((verticalIntegrable_Gamma (Real.ne_neg_natCast_of_pos hc)).norm.const_mul (2 ^ c))).mono' ?_ ?_
   · have : Measurable (Function.uncurry (barnesPair A z c)) := by
       simp only [Function.uncurry_def, barnesPair]
       exact ((hΓ.comp measurable_snd).mul (by fun_prop)).mul (by fun_prop)
@@ -177,7 +178,7 @@ theorem parabolicCylinderU_eq_barnes_integral {a z : ℂ} (hz0 : z ≠ 0)
     (U := {w : ℂ | |arg w| < 3 * π / 4 ∧ 0 < ‖w‖}) (z₀ := 1)
     (fun w _ ↦ (differentiable_parabolicCylinderU a).analyticAt w)
     (AnalyticOnNhd.mul (fun w hw ↦ ?_) (analyticOnNhd_integral_barnes_kernel _
-      (fun n ↦ ((neg_nonpos.mpr n.cast_nonneg).trans_lt hc).ne')
+      (Real.ne_neg_natCast_of_pos hc)
       fun n ↦ (hca.trans_le (by rw [hA]; linarith [n.cast_nonneg (α := ℝ)])).ne))
     isPreconnected_setOf_abs_arg_lt_and_lt_norm (by simp [Real.pi_pos]) ?_
     ⟨hz, norm_pos_iff.mpr hz0⟩
@@ -216,25 +217,11 @@ private theorem differentiableAt_barnes_kernel {A z t : ℂ} (hz0 : z ≠ 0) (ht
   exact ((h₁.mul h₂).mul (differentiableAt_id.const_cpow (.inl two_ne_zero))).mul
     ((differentiableAt_id.const_mul 2).const_cpow (.inl hz0))
 
-private theorem residue_barnes_kernel {A z : ℂ} (hz0 : z ≠ 0) (n : ℕ)
-    (hA : ∀ m : ℕ, (A + n) / 2 ≠ -m) :
-    Contour.residue (fun t ↦ Gamma t * Gamma (A - 2 * t) * 2 ^ t * z ^ (2 * t)) ((A + n) / 2) =
-      barnesResidue A z n := by
-  refine Contour.residue_eq_of_tendsto_sub_mul ?_ (tendsto_sub_mul_barnes_kernel A z n hA)
-  have h₂ : MeromorphicAt (fun t ↦ Gamma (A - 2 * t)) ((A + n) / 2) :=
-    (Meromorphic.Gamma _).comp_analyticAt (by fun_prop)
-  exact (((Meromorphic.Gamma _).mul h₂).mul
-    (analyticAt_const.cpow analyticAt_id (by simp)).meromorphicAt).mul
-      (Differentiable.analyticAt (fun t ↦ (differentiableAt_id.const_mul 2).const_cpow
-        (.inl hz0)) _).meromorphicAt
-
 /-- Moving the line to the right past the poles `t = (A + n) / 2` adds their residues. -/
 private theorem barnesCorrected_eq {A z : ℂ} (hz0 : z ≠ 0) (hz : |arg z| < 3 * π / 4) {c d : ℝ}
     (hd : 0 < d) (hdA : 2 * d < A.re) (hdc : d ≤ c) (havoid : ∀ n : ℕ, 2 * c ≠ A.re + n) :
     barnesCorrected A z c = (∫ y : ℝ, Gamma (d + y * I) * Gamma (A - 2 * (d + y * I)) *
       2 ^ ((d : ℂ) + y * I) * z ^ (2 * ((d : ℂ) + y * I))) / (2 * π) := by
-  have hpos {x : ℝ} (hx : 0 < x) (n : ℕ) : x ≠ -n :=
-    ((neg_nonpos.mpr n.cast_nonneg).trans_lt hx).ne'
   have hre (n : ℕ) : ((A + n) / 2).re = (A.re + n) / 2 := by simp
   have hinj : Function.Injective fun n : ℕ ↦ (A + n) / 2 := fun m n h ↦ by simpa using h
   set P := (Finset.range ⌈2 * c - A.re⌉₊).image fun n : ℕ ↦ (A + n) / 2
@@ -252,8 +239,8 @@ private theorem barnesCorrected_eq {A z : ℂ} (hz0 : z ≠ 0) (hz : |arg z| < 3
       constructor <;> linarith [n.cast_nonneg (α := ℝ)])
     (fun t ht ↦ (hdiff t (hd.trans_le ht.1.1) ht.1.2 ht.2).continuousAt.continuousWithinAt)
     (fun t ht ↦ (hdiff t (hd.trans ht.1.1) ht.1.2.le ht.2).differentiableWithinAt)
-    (integrable_barnes_kernel hz (hpos (hd.trans_le hdc)) havoid)
-    (integrable_barnes_kernel hz (hpos hd) fun n ↦
+    (integrable_barnes_kernel hz (Real.ne_neg_natCast_of_pos (hd.trans_le hdc)) havoid)
+    (integrable_barnes_kernel hz (Real.ne_neg_natCast_of_pos hd) fun n ↦
       (hdA.trans_le (le_add_of_nonneg_right n.cast_nonneg)).ne)
     (tendsto_intervalIntegral_barnes_kernel hz d c atTop_le_cocompact)
     (tendsto_intervalIntegral_barnes_kernel hz d c atBot_le_cocompact)
@@ -261,7 +248,7 @@ private theorem barnesCorrected_eq {A z : ℂ} (hz0 : z ≠ 0) (hz : |arg z| < 3
       (fun t ↦ Gamma t * Gamma (A - 2 * t) * 2 ^ t * z ^ (2 * t)) p =
         ∑ n ∈ Finset.range ⌈2 * c - A.re⌉₊, barnesResidue A z n := by
     rw [Finset.sum_image hinj.injOn]
-    refine Finset.sum_congr rfl fun n _ ↦ residue_barnes_kernel hz0 n fun m hm ↦ ?_
+    refine Finset.sum_congr rfl fun n _ ↦ residue_barnes_kernel A z n fun m hm ↦ ?_
     have := congrArg re hm
     rw [hre] at this
     simp at this
@@ -310,12 +297,10 @@ private theorem mul_barnesCorrected {A z : ℂ} (hA : ∀ n : ℕ, A ≠ -(n : �
     (hz : |arg z| < 3 * π / 4) {c : ℝ} (hc : 0 < c) (havoid : ∀ n : ℕ, 2 * c ≠ A.re + n) :
     A * barnesCorrected A z c =
       barnesCorrected (A + 1) z c + barnesCorrected (A + 2) z (c + 1) / z ^ 2 := by
-  have hpos {x : ℝ} (hx : 0 < x) (n : ℕ) : x ≠ -n :=
-    ((neg_nonpos.mpr n.cast_nonneg).trans_lt hx).ne'
-  have h₁ := integrable_barnes_kernel (A := A + 1) hz (hpos hc) fun n h ↦
+  have h₁ := integrable_barnes_kernel (A := A + 1) hz (Real.ne_neg_natCast_of_pos hc) fun n h ↦
     havoid (n + 1) (by simp at h; push_cast; linarith)
-  have h₂ := integrable_barnes_kernel (A := A + 2) hz (hpos (add_pos hc one_pos)) fun n h ↦
-    havoid n (by simp at h; linarith)
+  have h₂ := integrable_barnes_kernel (A := A + 2) hz
+    (Real.ne_neg_natCast_of_pos (add_pos hc one_pos)) fun n h ↦ havoid n (by simp at h; linarith)
   have hint : A * ∫ y : ℝ, Gamma (c + y * I) * Gamma (A - 2 * (c + y * I)) *
       2 ^ ((c : ℂ) + y * I) * z ^ (2 * ((c : ℂ) + y * I)) =
       (∫ y : ℝ, Gamma (c + y * I) * Gamma (A + 1 - 2 * (c + y * I)) *
@@ -421,12 +406,11 @@ private theorem sign_mul_I_mul_cpow {z ε : ℂ} (hz0 : z ≠ 0) (hz : |arg z| <
   rcases hε with rfl | rfl
   · rw [one_mul, arg_I_mul hz0 (by linarith), abs_lt]
     refine ⟨by constructor <;> linarith [Real.pi_pos], fun s ↦ ?_⟩
-    rw [mul_cpow (by rw [arg_I]; constructor <;> linarith), cpow_def_of_ne_zero I_ne_zero, log_I]
+    rw [mul_cpow (by rw [arg_I]; constructor <;> linarith), I_cpow]
     ring_nf
   · rw [neg_one_mul, arg_neg_I_mul hz0 (by linarith), abs_lt]
     refine ⟨by constructor <;> linarith [Real.pi_pos], fun s ↦ ?_⟩
-    rw [mul_cpow (by rw [arg_neg_I]; constructor <;> linarith),
-      cpow_def_of_ne_zero (neg_ne_zero.mpr I_ne_zero), log_neg_I]
+    rw [mul_cpow (by rw [arg_neg_I]; constructor <;> linarith), neg_I_cpow]
     ring_nf
 
 /-- The average of the corrected Barnes integrals at `± i z` carries a factor `cos (π t)`. -/
@@ -440,12 +424,11 @@ private theorem barnesCorrected_rotations {A z : ℂ} (hz0 : z ≠ 0) (hz : |arg
           (2 * (n ! : ℂ)) * cos (π * ((A + n) / 2)) := by
   obtain ⟨hz₁, hp₁⟩ := sign_mul_I_mul_cpow hz0 hz (.inl rfl)
   obtain ⟨hz₂, hp₂⟩ := sign_mul_I_mul_cpow hz0 hz (.inr rfl)
-  have hc' : ∀ n : ℕ, c ≠ -n := fun n ↦ ((neg_nonpos.mpr n.cast_nonneg).trans_lt hc).ne'
   have hcos (s : ℂ) : cos (π * s) = (exp (1 * I * π * s) + exp (-1 * I * π * s)) / 2 := by
     rw [Complex.cos]
     ring_nf
-  have hint := integral_add (integrable_barnes_kernel hz₁ hc' havoid)
-    (integrable_barnes_kernel hz₂ hc' havoid)
+  have hint := integral_add (integrable_barnes_kernel hz₁ (Real.ne_neg_natCast_of_pos hc) havoid)
+    (integrable_barnes_kernel hz₂ (Real.ne_neg_natCast_of_pos hc) havoid)
   have hsum : (∑ n ∈ Finset.range ⌈2 * c - A.re⌉₊, barnesResidue A (1 * I * z) n +
       ∑ n ∈ Finset.range ⌈2 * c - A.re⌉₊, barnesResidue A (-1 * I * z) n) / 2 =
         ∑ n ∈ Finset.range ⌈2 * c - A.re⌉₊,
