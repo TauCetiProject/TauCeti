@@ -50,8 +50,7 @@ theorem injective_comp_mkQuotient_identityComponent
   have : Nontrivial C :=
     (connectedSpace_identityComponent F).toNonempty.elim fun x ↦
       x.nontrivial
-  refine (injective_iff_map_eq_zero (algebraMap D C)).mpr fun d hd ↦ ?_
-  rw [Algebra.algebraMap_eq_smul_one] at hd
-  exact (smul_eq_zero.mp hd).resolve_right one_ne_zero
+  have h : Module.IsTorsionFree D C := inferInstance
+  exact h.to_faithfulSMul.algebraMap_injective
 
 end TauCeti.FiniteTypeCommHopfAlgCat

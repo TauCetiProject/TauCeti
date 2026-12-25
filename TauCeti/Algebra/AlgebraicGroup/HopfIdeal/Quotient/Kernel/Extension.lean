@@ -42,7 +42,9 @@ variable {k : Type u} [Field k]
 /-- **The quotient of an extension by a subgroup of the kernel is an extension.** Let `p` represent
 a homomorphism from `F` onto `Spec D` with kernel `N`, let `X` represent a quotient map from `N` to
 a group `V`, and let `j` represent the quotient of `F` by the kernel `K` of `X`. Then `F ⧸ K` is an
-extension of `Spec D` by `V`, and `F → Spec D` factors through its quotient map. -/
+extension of `Spec D` by `V`. Its quotient map `p₁` and its inclusion `i` are induced by those of
+the given extension: `F → Spec D` is the composite `F → F ⧸ K → Spec D`, and the composites
+`N → V → F ⧸ K` and `N → F → F ⧸ K` agree. -/
 theorem exists_isShortExact_of_kernelHopfIdeal_eq_comapOfSurjective
     {F D E V : _root_.CommHopfAlgCat.{u} k} {I : HopfIdeal k F}
     (p : D ⟶ F) (hp : Function.Injective p.hom) (hpI : kernelHopfIdeal p = I)
@@ -50,7 +52,7 @@ theorem exists_isShortExact_of_kernelHopfIdeal_eq_comapOfSurjective
     (j : E ⟶ F) (hj : j.hom.toAlgHom.toRingHom.FaithfullyFlat)
     (hjK : kernelHopfIdeal j =
       (kernelHopfIdeal X).comapOfSurjective (mkQuotient F I).hom (mkQuotient_surjective F I)) :
-    ∃ (p₁ : D ⟶ E) (i : E ⟶ V), p₁ ≫ j = p ∧ IsShortExact p₁ i := by
+    ∃ (p₁ : D ⟶ E) (i : E ⟶ V), p₁ ≫ j = p ∧ i ≫ X = j ≫ mkQuotient F I ∧ IsShortExact p₁ i := by
   obtain ⟨p₁, hp₁, -⟩ :=
     (existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat j p hj).mpr (by
       rw [hpI, hjK]
@@ -62,7 +64,7 @@ theorem exists_isShortExact_of_kernelHopfIdeal_eq_comapOfSurjective
   have hp₁inj : Function.Injective p₁.hom := by
     rw [← hp₁, _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp] at hp
     exact hp.of_comp
-  refine ⟨p₁, i, hp₁, p₁.faithfullyFlat_of_injective hp₁inj, ?_, ?_⟩
+  refine ⟨p₁, i, hp₁, hi, p₁.faithfullyFlat_of_injective hp₁inj, ?_, ?_⟩
   · rw [_root_.CommHopfAlgCat.Hom.surjective_iff_kernelHopfIdeal_eq_augmentation]
     apply HopfIdeal.map_injective_of_faithfullyFlat X.hom hX
     beta_reduce

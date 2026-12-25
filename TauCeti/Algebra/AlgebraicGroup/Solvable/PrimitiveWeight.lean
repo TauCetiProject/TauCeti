@@ -296,11 +296,14 @@ suffices to compare `p`-th powers at the universal pair of points, whose value a
 private theorem HasWeight.of_pow [IsReduced (H ⊗[k] CommHopfAlgCat.quotient H I)]
     (hχ : HasWeight I f χ) (hI : I.IsNormal) (hf : f' ^ p - f ∈ I) {ψ : GroupLike k H}
     (hψ : ψ.val ^ p = χ) : HasWeight I f' ψ := by
+  have hn := CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H I
+    (CommAlgCat.of k (H ⊗[k] CommHopfAlgCat.quotient H I))
+    (toConv Algebra.TensorProduct.includeRight)
+  rw [CommHopfAlgCat.quotientPointsHom_apply, ofConv_toConv] at hn
   rw [hasWeight_iff_universal]
   refine powRingHom_injective (p := p) (natCast_eq_zero_of_algebra k p _) ?_
-  rw [powRingHom_apply, powRingHom_apply,
-    hχ.conj_pow hI hf (CommAlgCat.of k (H ⊗[k] CommHopfAlgCat.quotient H I)) _ _
-      (toConv_includeRight_comp_mkQuotient_mem I), Algebra.TensorProduct.tmul_pow, hψ]
+  rw [powRingHom_apply, powRingHom_apply, hχ.conj_pow hI hf _ _ _ hn,
+    Algebra.TensorProduct.tmul_pow, hψ]
   simp [Algebra.TensorProduct.tmul_pow]
 
 end Root

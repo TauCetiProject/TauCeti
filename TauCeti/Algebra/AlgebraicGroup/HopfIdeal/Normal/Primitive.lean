@@ -119,18 +119,6 @@ theorem hasWeight_iff {I : HopfIdeal R H} {f c : H} :
         (g * n * g⁻¹).ofConv f = g.ofConv c * n.ofConv f :=
   Iff.rfl
 
-/-- The universal point of the closed subgroup `N` cut out by `I`, valued in the coordinate algebra
-`H ⊗[R] H ⧸ I` of `G × N`, is a point of `N`. -/
-theorem toConv_includeRight_comp_mkQuotient_mem (I : HopfIdeal R H) :
-    toConv ((Algebra.TensorProduct.includeRight :
-        CommHopfAlgCat.quotient H I →ₐ[R] H ⊗[R] CommHopfAlgCat.quotient H I).comp
-          (CommHopfAlgCat.mkQuotient H I).hom.toAlgHom) ∈
-      CommHopfAlgCat.quotientPointsSubgroup H I
-        (CommAlgCat.of R (H ⊗[R] CommHopfAlgCat.quotient H I)) :=
-  (CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I _ _).mpr fun x hx ↦ by
-    rw [ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
-      (CommHopfAlgCat.mkQuotient_eq_zero_iff H I x).mpr hx, map_zero]
-
 /-- The weight formula at the universal pair of a point of `G` and a point of `N` implies it at
 every pair of points, in every universe. -/
 private theorem conj_apply_of_universal {I : HopfIdeal R H} {f c : H}
@@ -181,8 +169,11 @@ theorem hasWeight_iff_universal {I : HopfIdeal R H} {f c : H} :
         (toConv Algebra.TensorProduct.includeLeft)⁻¹).ofConv f =
       c ⊗ₜ[R] (CommHopfAlgCat.mkQuotient H I).hom f := by
   refine ⟨fun h ↦ ?_, fun h A g n hn ↦ conj_apply_of_universal h g hn⟩
-  rw [hasWeight_iff.mp h (CommAlgCat.of R (H ⊗[R] CommHopfAlgCat.quotient H I)) _ _
-    (toConv_includeRight_comp_mkQuotient_mem I)]
+  have hn := CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H I
+    (CommAlgCat.of R (H ⊗[R] CommHopfAlgCat.quotient H I))
+    (toConv Algebra.TensorProduct.includeRight)
+  rw [CommHopfAlgCat.quotientPointsHom_apply, ofConv_toConv] at hn
+  rw [hasWeight_iff.mp h _ _ _ hn]
   simp
 
 /-- A function of weight `c` takes the value `c(g) f(n)` at the conjugate `g n g⁻¹`, for points `g`

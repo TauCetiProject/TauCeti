@@ -141,7 +141,7 @@ private theorem exists_ne_bot_injective_comp_mkQuotient [IsAlgClosed k]
   have hK := hI.isNormal.comapOfSurjective_ofPrimitive hprim hweight
   have hj := CommHopfAlgCat.faithfullyFlat_coinvariantsι hK
   -- The extension `1 → 𝔾ₐ → F ⧸ K → F ⧸ N → 1` splits.
-  obtain ⟨p₁, i, hp₁, hex⟩ :=
+  obtain ⟨p₁, i, hp₁, -, hex⟩ :=
     CommHopfAlgCat.exists_isShortExact_of_kernelHopfIdeal_eq_comapOfSurjective
       p hp hpI X hX _ hj (by
         rw [CommHopfAlgCat.kernelHopfIdeal_coinvariantsι hK,
