@@ -10,6 +10,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Monotone
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import TauCeti.Data.Nat.Prime.Finset
 import TauCeti.MeasureTheory.Function.Jacobian.ImageBound
 import TauCeti.NumberTheory.Chebyshev.Basic
 import TauCeti.NumberTheory.PrimeProducts.PairStarts
@@ -159,8 +160,9 @@ private theorem width_le {x : ℝ} (hx : 96 * 10 ^ 36 ≤ x) :
   have hanti := log_div_sqrt_antitoneOn (Set.mem_Ici.2 h2B) (Set.mem_Ici.2 (h2B.trans hB.le))
     hB.le
   have key : log √x ^ 2 / √x ≤ log B ^ 2 / B := by
-    rw [← sq_sqrt hN.le, ← sq_sqrt hB0.le, ← div_pow, ← div_pow, sq_sqrt hN.le,
-      sq_sqrt hB0.le]
+    have hsq : ∀ y : ℝ, 0 ≤ y → log y ^ 2 / y = (log y / √y) ^ 2 := fun y hy ↦ by
+      rw [div_pow, sq_sqrt hy]
+    rw [hsq _ hN.le, hsq _ hB0.le]
     exact pow_le_pow_left₀ (by positivity) hanti 2
   refine ⟨hB, by positivity, ?_⟩
   calc 512 * log √x ^ 2 / √x = 512 * (log √x ^ 2 / √x) := by ring
@@ -275,19 +277,6 @@ private theorem mul_le_card_mul_card {N d t : ℝ} (hN : 9797 * 10 ^ 15 < N) (hd
 
 /-! ### Integrating over the starts -/
 
-/-- Products `p q` of primes with `q < N < p` determine `(p, q)`. -/
-private theorem injOn_mul_of_lt_lt (N : ℝ) :
-    Set.InjOn (fun i : ℕ × ℕ ↦ i.1 * i.2)
-      {i | i.1.Prime ∧ i.2.Prime ∧ N < i.1 ∧ (i.2 : ℝ) < N} := by
-  rintro i ⟨hi₁, -, hiN, -⟩ j ⟨hj₁, hj₂, -, hj₂N⟩ (hij : i.1 * i.2 = j.1 * j.2)
-  have h₁ : i.1 = j.1 := by
-    rcases hi₁.dvd_mul.1 (hij ▸ dvd_mul_right i.1 i.2) with h | h
-    · exact (Nat.prime_dvd_prime_iff_eq hi₁ hj₁).1 h
-    · rw [(Nat.prime_dvd_prime_iff_eq hi₁ hj₂).1 h] at hiN
-      exact absurd (hiN.trans hj₂N) (lt_irrefl _)
-  rw [h₁] at hij
-  exact Prod.ext h₁ (Nat.eq_of_mul_eq_mul_left hj₁.pos hij)
-
 /-- If the exceptional starts of the bands `(3N/2, 2N]` and `(N/2, 2N/3]` have measure at most
 `N / 24` each, then the starts `t ∈ (3N/2, 2N)` outside the first set whose reciprocal start
 `N² / t` lies outside the second have measure at least `N / 2 - N / 24 - 4 N / 24 = 7 N / 24`. -/
@@ -332,9 +321,9 @@ private theorem seven_mul_le_card_balancedProducts {N d : ℝ} (hN : 9797 * 10 ^
     Finset.measurable_sum _ fun _ _ ↦ measurable_one.indicator (measurableSet_pairStarts ..)
   have hS : #S ≤ #(balancedProducts 384 (N ^ 2)) :=
     card_le_card_of_injOn (fun i ↦ i.1 * i.2) (fun i hi ↦ (mem_filter.1 hi).2.2.2.2.2)
-      ((injOn_mul_of_lt_lt N).mono fun i hi ↦ by
+      (Nat.injOn_mul_of_prime_of_le.mono fun i hi ↦ by
         obtain ⟨-, h₁, h₂, h₃, h₄, -⟩ := mem_filter.1 hi
-        exact ⟨h₁, h₂, h₃, h₄⟩)
+        exact ⟨h₁, h₂.pos, by exact_mod_cast (h₄.trans h₃).le⟩)
   -- each good start sees at least `48 d N` pairs
   have hGf : Set.Ioo (3 * N / 2) (2 * N) \ (exceptionalStarts (3 * N / 2) (2 * N) d ∪
       (fun v ↦ N ^ 2 / v) '' exceptionalStarts (N / 2) (2 * N / 3) d) ⊆
