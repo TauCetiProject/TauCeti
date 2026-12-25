@@ -14,30 +14,42 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 /-!
 # Coordinates for families of split kernels
 
-If `A x` paired with a fixed coordinate `q` is invertible, then `q` identifies
-`ker (A x)` with a fixed space `G`. These identifications are continuous on the
-actual kernel locus in `X × E`, not just fibrewise. The inverse parametrization
-is `ContinuousLinearMap.kerSection`; it has the regularity of the operator family.
+If the family `A` is continuous and each `A x` paired with a fixed coordinate `q`
+is invertible, then `q` identifies `ker (A x)` with a fixed space `G` continuously
+on the kernel locus in `X × E`. The inverse parametrization is
+`ContinuousLinearMap.kerSection`; where the pair is invertible it has the
+regularity of the operator family.
 
-This gives local product charts for kernels of surjective operator families. Between
-finite-dimensional spaces, projections onto the range and the kernel of `A x₀` always give such
-coordinates near `x₀` (`ContinuousLinearMap.exists_isOpen_isInvertible_prod_comp`), with an
-inverse depending continuously on `x` for a continuous family
-(`ContinuousLinearMap.exists_isOpen_continuousOn_inverse_prod_comp`).
+This gives local splitting coordinates for operator families. If `A` is continuous at `x₀`,
+has a finite-dimensional domain, and `A x₀` has closed complemented range, projections onto
+the range and kernel of `A x₀` give coordinates on the projected kernels `ker (p ∘ A x)`
+near `x₀`, where `p` is the range projection
+(`ContinuousLinearMap.exists_isOpen_isInvertible_prod_comp`). If the nullity of `A` is locally
+constant at `x₀`, shrink the neighbourhood so that these projected kernels agree with the
+actual kernels `ker (A x)` by `ContinuousLinearMap.ker_comp_eq_of_finrank_eq`.
+The inverse for the projected pair depends continuously on `x` if the family is continuous
+on an open neighbourhood (`ContinuousLinearMap.exists_isOpen_continuousOn_inverse_prod_comp`).
+The within-set variant `ContinuousLinearMap.exists_eventually_isInvertible_prod_comp`
+requires continuity within the parameter set at the reference point, so it also applies at
+boundary points of parameter sets.
 For stabilized Fredholm operators the model `G` is finite dimensional, so these
 charts are the local input for the determinant bundle construction. For a stabilizer `V` of the
-target, the normalized right inverse of `A x + inclusion_V` likewise has the regularity of the
-family (`ContinuousLinearMap.contDiffAt_kerSection_coprod`), and so does its `V`-component
+target, the normalized right inverse of `A x + inclusion_V` has the regularity of the family
+where the stabilized operator paired with the chosen kernel coordinate is invertible
+(`ContinuousLinearMap.contDiffAt_kerSection_coprod`), and so does its `V`-component
 (`ContinuousLinearMap.contDiffAt_snd_comp_kerSection_coprod`); where `V` is complementary to the
 range, that component is the projection onto `V` along the range.
 
 The construction uses Mathlib's smooth inversion of bounded operators and the
 fixed-operator kernel section from `Splitting.Basic`.
+The within-set result is adapted from
+[LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions) and the
+[Poincare conjecture formalization](https://github.com/frenzymath/PoincareConjecture).
 -/
 
 public section
 
-open Set Topology
+open Filter Set Topology
 open scoped ContDiff
 
 namespace ContinuousLinearMap
@@ -185,19 +197,19 @@ namespace ContinuousLinearMap
 
 variable {𝕜 E F X : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   [TopologicalSpace X] {A : X → E →L[𝕜] F}
 
-/-- Splitting coordinates for a family of operators between finite-dimensional spaces: a
-continuous projection `p` onto `range (A x₀)` and a continuous projection `q` onto
-`ker (A x₀)` such that the pair `(p ∘ A x, q)` is invertible on an open neighbourhood of `x₀`. -/
-theorem exists_isOpen_isInvertible_prod_comp {x₀ : X} (hA : ContinuousAt A x₀) :
+/-- For a family `A` continuous at `x₀` with a finite-dimensional domain and a closed
+complemented range at `A x₀`, projections `p` onto `range (A x₀)` and `q` onto `ker (A x₀)`
+make `(p ∘ A x, q)` invertible on an open neighbourhood of `x₀`. -/
+theorem exists_isOpen_isInvertible_prod_comp {x₀ : X} (hA : ContinuousAt A x₀)
+    (hRange : (A x₀).range.ClosedComplemented) :
     ∃ p : F →L[𝕜] (A x₀).range, (∀ y : (A x₀).range, p y = y) ∧
       ∃ q : E →L[𝕜] (A x₀).ker, (∀ v : (A x₀).ker, q v = v) ∧
         ∃ U : Set X, IsOpen U ∧ x₀ ∈ U ∧ ∀ x ∈ U, ((p ∘L A x).prod q).IsInvertible := by
   have := FiniteDimensional.completeSpace 𝕜 E
-  obtain ⟨p, hp⟩ := Submodule.ClosedComplemented.of_finiteDimensional_quotient
-    (Submodule.isClosed_of_finiteDimensional (A x₀).range)
+  obtain ⟨p, hp⟩ := hRange
   obtain ⟨q, hq⟩ := (A x₀).ker_closedComplemented_of_finiteDimensional_range
   -- At `x₀` the pair is injective between spaces of equal dimension, hence invertible.
   have hinj := prod_comp_injective hp hq
@@ -212,19 +224,35 @@ theorem exists_isOpen_isInvertible_prod_comp {x₀ : X} (hA : ContinuousAt A x�
       simp [e, LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.ofBijective_apply]
   exact ⟨p, hp, q, hq, exists_isOpen_isInvertible_prod (continuousAt_const.clm_comp hA) ⟨e, he⟩⟩
 
-/-- Splitting coordinates for a continuous family of operators between finite-dimensional
-spaces, with a continuous inverse: a continuous projection `p` onto `range (A x₀)` and a
-continuous projection `q` onto `ker (A x₀)` such that, on an open neighbourhood `U ⊆ s` of `x₀`,
-the pair `(p ∘ A x, q)` is invertible and its inverse depends continuously on `x`. -/
+/-- If `A` is continuous within `S` at `t`, the complementary coordinates chosen for `A t`
+remain invertible near `t` within `S`. The domain is finite-dimensional and the range of `A t`
+is closed complemented. Both projections fix their respective ranges. -/
+theorem exists_eventually_isInvertible_prod_comp {S : Set X} {t : X}
+    (hA : ContinuousWithinAt A S t) (hRange : (A t).range.ClosedComplemented) :
+    ∃ p : F →L[𝕜] (A t).range, (∀ v : (A t).range, p v = v) ∧
+      ∃ q : E →L[𝕜] (A t).ker, (∀ v : (A t).ker, q v = v) ∧
+        ((p ∘L A t).prod q).IsInvertible ∧
+          ∀ᶠ s in 𝓝[S] t, ((p ∘L A s).prod q).IsInvertible := by
+  -- Work in the operator space to include boundary points of `S`.
+  obtain ⟨p, hp, q, hq, U, hU, htU, hinv⟩ := exists_isOpen_isInvertible_prod_comp
+    (A := id) (x₀ := A t) continuousAt_id hRange
+  exact ⟨p, hp, q, hq, hinv _ htU,
+    (hA.eventually (hU.mem_nhds htU)).mono fun s hs ↦ hinv _ hs⟩
+
+/-- For a family continuous on an open set `s` containing `x₀`, assume that the domain is
+finite dimensional and the range of `A x₀` is closed complemented. Then there are continuous
+projections `p` onto `range (A x₀)` and `q` onto `ker (A x₀)` such that on an open neighbourhood
+`U ⊆ s` of `x₀`, the pair `(p ∘ A x, q)` is invertible and its inverse is continuous in `x`. -/
 theorem exists_isOpen_continuousOn_inverse_prod_comp {s : Set X} {x₀ : X}
-    (hA : ContinuousOn A s) (hs : IsOpen s) (hx₀ : x₀ ∈ s) :
+    (hA : ContinuousOn A s) (hs : IsOpen s) (hx₀ : x₀ ∈ s)
+    (hRange : (A x₀).range.ClosedComplemented) :
     ∃ p : F →L[𝕜] (A x₀).range, (∀ y : (A x₀).range, p y = y) ∧
       ∃ q : E →L[𝕜] (A x₀).ker, (∀ v : (A x₀).ker, q v = v) ∧
         ∃ U ⊆ s, IsOpen U ∧ x₀ ∈ U ∧ (∀ x ∈ U, ((p ∘L A x).prod q).IsInvertible) ∧
           ContinuousOn (fun x ↦ ((p ∘L A x).prod q).inverse) U := by
   have := FiniteDimensional.completeSpace 𝕜 E
   obtain ⟨p, hp, q, hq, V, hV, hx₀V, hinv⟩ :=
-    exists_isOpen_isInvertible_prod_comp (hA.continuousAt (hs.mem_nhds hx₀))
+    exists_isOpen_isInvertible_prod_comp (hA.continuousAt (hs.mem_nhds hx₀)) hRange
   have hT : ContinuousOn (fun x ↦ (p ∘L A x).prod q) s :=
     (prodL 𝕜).continuous.comp_continuousOn
       ((continuousOn_const.clm_comp hA).prodMk continuousOn_const)

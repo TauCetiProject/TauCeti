@@ -83,7 +83,8 @@ theorem hasLocalSubbundleFrames_ker
   obtain ⟨U, hUW, hU, hx₀U, κ, hκ, hκU⟩ :=
     ContinuousLinearMap.exists_continuousOn_ker_parametrization (continuousOn_inCoordinates hφ x₀)
       ((trivializationAt F₁ E₁ x₀).open_baseSet.inter (trivializationAt F₂ E₂ x₀).open_baseSet)
-      hx₀ fun x hx ↦ by
+      hx₀ (Submodule.ClosedComplemented.of_finiteDimensional_quotient
+        (Submodule.isClosed_of_finiteDimensional _)) fun x hx ↦ by
         rw [finrank_range_inCoordinates_eq hr hx, finrank_range_inCoordinates_eq hr hx₀]
   -- The model kernel at `x₀` has dimension `finrank F₁ - r`, by rank–nullity.
   have hdim : finrank 𝕜
@@ -114,7 +115,8 @@ theorem hasLocalSubbundleFrames_range
     ContinuousLinearMap.exists_continuousOn_range_parametrization
       (continuousOn_inCoordinates hφ x₀)
       ((trivializationAt F₁ E₁ x₀).open_baseSet.inter (trivializationAt F₂ E₂ x₀).open_baseSet)
-      hx₀ fun x hx ↦ by
+      hx₀ (Submodule.ClosedComplemented.of_finiteDimensional_quotient
+        (Submodule.isClosed_of_finiteDimensional _)) fun x hx ↦ by
         rw [finrank_range_inCoordinates_eq hr hx, finrank_range_inCoordinates_eq hr hx₀]
   have hdim : finrank 𝕜
       (ContinuousLinearMap.inCoordinates F₁ E₁ F₂ E₂ x₀ x₀ x₀ x₀ (φ x₀)).range = r :=
