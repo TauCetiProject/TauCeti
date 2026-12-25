@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Pullback
 import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Point
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 
 /-!
 # Saturation of homomorphisms of abelian schemes under specialization
@@ -171,9 +172,6 @@ theorem existsUnique_comp_mulBy_eq_and_baseChange_eq [PreconnectedSpace S]
       change _ = (1 : Y ⟶ (B.baseChange p).toOver)
       refine (congrArg (y ≫ ·) hφ).symm.trans ?_
       rw [← mulBy_comp, ← Category.assoc, comp_mulBy, hy, MonObj.one_comp]) x hx, fun χ hχ ↦ ?_⟩
-  have hnT : IsUnit (n : Γ(T, ⊤)) := by
-    rw [← map_intCast p.appTop.hom]
-    exact hn.map _
   let χT : A.baseChange p ⟶ B.baseChange p := (baseChangeFunctor p).map χ
   -- the base change of `χ` is `φ` up to `n`-torsion, which homomorphisms over `T` do not have
   have h : toOverHom χT ≫ (B.baseChange p).mulBy n = toOverHom φ ≫ (B.baseChange p).mulBy n := by
@@ -182,6 +180,6 @@ theorem existsUnique_comp_mulBy_eq_and_baseChange_eq [PreconnectedSpace S]
     exact congrArg (· ≫ _) (toOverHom_baseChangeFunctor_map p χ)
   rw [comp_mulBy, comp_mulBy] at h
   exact toOverHom_injective
-    ((zpow_left_inj_of_isUnit (h := toOverHom χT) (h' := toOverHom φ) hnT).mp h)
+    ((zpow_left_inj_of_isUnit (h := toOverHom χT) (h' := toOverHom φ) (p.isUnit_intCast hn)).mp h)
 
 end TauCeti.AlgebraicGeometry.AbelianScheme
