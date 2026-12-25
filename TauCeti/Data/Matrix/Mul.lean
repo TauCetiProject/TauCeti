@@ -81,6 +81,8 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.exists_mulVec_ne_zero_and_vecMul_ne_zero`: for nonzero `A` and `B` some `u` has
   `A *ᵥ u ≠ 0` and `u ᵥ* B ≠ 0`; `Matrix.exists_dotProduct_mulVec_mul_vecMul_ne_zero`: without
   zero divisors, some `u`, `v`, `c` then give `(v ⬝ᵥ A *ᵥ u) * (u ᵥ* B) c ≠ 0`.
+* `Matrix.submatrix_mul_of_eq_zero_outside`: restrict the inner sum of a matrix product
+  when every omitted summand vanishes.
 * `Matrix.submatrix_mul_of_injective`: a submatrix of a product is the product of submatrices
   through an injective inner reindexing whose range carries the relevant rows of the left factor.
 * `Matrix.submatrix_mul_of_injective_right`: the same when the range carries the relevant columns
@@ -236,6 +238,20 @@ theorem pow_add_apply_pos (hA : ∀ i j, 0 ≤ A i j) {a b : ℕ} {i j k : n} (h
 
 end StrictOrderedSemiring
 
+/-- A submatrix of a product can be computed using only the inner indices selected by `e₂`
+if `e₂` is injective and every summand outside its range is zero. This includes cases where
+different factors vanish at different omitted indices, or where the factors are zero divisors.
+
+Adapted from `Matrix.submatrix_mul_of_eq_zero_outside` in the Riemann Hypothesis formalization
+(`src/Lib/General/LinearAlgebra/IntegralLattices.lean`, Apache 2.0). -/
+theorem submatrix_mul_of_eq_zero_outside {R m n p l o q : Type*}
+    [AddCommMonoid R] [Mul R] [Fintype n] [Fintype o]
+    (A : Matrix m n R) (B : Matrix n p R) (e₁ : l → m) (e₂ : o → n) (e₃ : q → p)
+    (he₂ : Function.Injective e₂)
+    (h_zero : ∀ i k j, j ∉ Set.range e₂ → A (e₁ i) j * B j (e₃ k) = 0) :
+    (A * B).submatrix e₁ e₃ = A.submatrix e₁ e₂ * B.submatrix e₂ e₃ :=
+  ext fun i k ↦ (Fintype.sum_of_injective e₂ he₂ _ _ (h_zero i k) fun _ ↦ rfl).symm
+
 section NonUnitalNonAssocSemiring
 
 variable {K : Type*} [NonUnitalNonAssocSemiring K] {m n p : Type*} [Fintype n]
@@ -262,8 +278,8 @@ theorem submatrix_mul_of_injective {l o q : Type*} [Fintype o] (A : Matrix m n K
     (B : Matrix n p K) (e₁ : l → m) (e₂ : o → n) (e₃ : q → p) (he₂ : Function.Injective e₂)
     (hA : ∀ i j, A (e₁ i) j ≠ 0 → j ∈ Set.range e₂) :
     (A * B).submatrix e₁ e₃ = A.submatrix e₁ e₂ * B.submatrix e₂ e₃ :=
-  ext fun i k ↦ (Fintype.sum_of_injective e₂ he₂ _ _
-    (fun j hj ↦ by simp [not_ne_iff.mp (mt (hA i j) hj)]) fun _ ↦ rfl).symm
+  submatrix_mul_of_eq_zero_outside A B e₁ e₂ e₃ he₂ fun i _ j hj ↦
+    by simp [not_ne_iff.mp (mt (hA i j) hj)]
 
 /-- The rows `e₁` and columns `e₃` of a matrix product can be computed through the inner indices
 `e₂` alone, when `e₂` is injective and the columns `e₃` of the right factor vanish outside its
@@ -272,8 +288,8 @@ theorem submatrix_mul_of_injective_right {l o q : Type*} [Fintype o] (A : Matrix
     (B : Matrix n p K) (e₁ : l → m) (e₂ : o → n) (e₃ : q → p) (he₂ : Function.Injective e₂)
     (hB : ∀ j k, B j (e₃ k) ≠ 0 → j ∈ Set.range e₂) :
     (A * B).submatrix e₁ e₃ = A.submatrix e₁ e₂ * B.submatrix e₂ e₃ :=
-  ext fun i k ↦ (Fintype.sum_of_injective e₂ he₂ _ _
-    (fun j hj ↦ by simp [not_ne_iff.mp (mt (hB j k) hj)]) fun _ ↦ rfl).symm
+  submatrix_mul_of_eq_zero_outside A B e₁ e₂ e₃ he₂ fun _ k j hj ↦
+    by simp [not_ne_iff.mp (mt (hB j k) hj)]
 
 /-- The rows satisfying `r` of a matrix product can be computed through the inner indices
 satisfying `s` alone, when the rows satisfying `r` of the left factor vanish at the inner indices
