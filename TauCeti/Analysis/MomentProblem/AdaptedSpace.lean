@@ -95,7 +95,7 @@ theorem exists_abs_le_of_hasCompactSupport (hE : IsAdapted E) {f : C(X, ℝ)}
   -- Finitely many of the `e x` cover the support of `f` by the sets where they are positive.
   obtain ⟨t, -, ht⟩ := hf.isCompact.elim_nhds_subcover (fun x ↦ {y | 0 < e x y})
     fun x _ ↦ (isOpen_lt continuous_const (e x).continuous).mem_nhds (hepos x)
-  have he' (x y : X) : 0 ≤ e x y := he x y
+  have he' (x y : X) : 0 ≤ e x y := ContinuousMap.le_def.1 (he x) y
   set e₀ := ∑ x ∈ t, e x
   have he₀ : 0 ≤ e₀ := Finset.sum_nonneg fun x _ ↦ he x
   have he₀pos : ∀ y ∈ tsupport f, 0 < e₀ y := by
@@ -106,14 +106,14 @@ theorem exists_abs_le_of_hasCompactSupport (hE : IsAdapted E) {f : C(X, ℝ)}
   obtain ⟨M, hM⟩ := f.continuous.bounded_above_of_compact_support hf
   have hM₀ : 0 ≤ max M 0 / c := by positivity
   refine ⟨(max M 0 / c) • e₀, E.smul_mem _ (E.sum_mem fun x _ ↦ heE x),
-    fun y ↦ mul_nonneg hM₀ (he₀ y), fun y ↦ ?_⟩
+    fun y ↦ mul_nonneg hM₀ (ContinuousMap.le_def.1 he₀ y), fun y ↦ ?_⟩
   rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   by_cases hy : y ∈ tsupport f
   · calc |f y| ≤ max M 0 := (Real.norm_eq_abs _ ▸ hM y).trans (le_max_left _ _)
       _ = max M 0 / c * c := by field_simp
       _ ≤ max M 0 / c * e₀ y := by gcongr; exact hce y hy
   · rw [image_eq_zero_of_notMem_tsupport hy, abs_zero]
-    exact mul_nonneg hM₀ (he₀ y)
+    exact mul_nonneg hM₀ (ContinuousMap.le_def.1 he₀ y)
 
 /-- A functional nonnegative on the nonnegative elements of an adapted space `E` extends to a
 positive functional `Λ` on `C_c(X, ℝ)` compatible with the order: `Λ φ ≤ L f` when `φ ≤ f` and
@@ -147,7 +147,8 @@ private theorem exists_positiveLinearMap_le (hE : IsAdapted E) {L : E →ₗ[ℝ
     { toFun φ := ⟨φ.toContinuousMap, Submodule.mem_sup_right φ.hasCompactSupport⟩
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
-  refine ⟨.mk₀ (G ∘ₗ ι) fun φ hφ ↦ hGs (ι φ) ((hs _).2 (ContinuousMap.le_def.2 fun x ↦ hφ x)),
+  refine ⟨.mk₀ (G ∘ₗ ι) fun φ hφ ↦ hGs (ι φ) ((hs _).2 (ContinuousMap.le_def.2 fun x ↦
+    CompactlySupportedContinuousMap.le_def.1 hφ x)),
     fun φ e ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
   · have := hGs (⟨e, Submodule.mem_sup_left e.property⟩ - ι φ) ((hs _).2 (sub_nonneg.2 h))
     rwa [map_sub, hGE, sub_nonneg] at this
@@ -164,8 +165,8 @@ private theorem exists_eqOn_nonneg_le [T2Space X] [LocallyCompactSpace X] {f : C
     exists_continuous_one_zero_of_isCompact hK isClosed_empty (disjoint_empty K)
   refine ⟨⟨f * φ, hφc.mul_left⟩, fun x hx ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
   · simp [hφK hx]
-  · simpa using mul_nonneg (hf x) (hφ01 x).1
-  · simpa using mul_le_of_le_one_right (hf x) (hφ01 x).2
+  · simpa using mul_nonneg (ContinuousMap.le_def.1 hf x) (hφ01 x).1
+  · simpa using mul_le_of_le_one_right (ContinuousMap.le_def.1 hf x) (hφ01 x).2
 
 section Measure
 
@@ -220,11 +221,13 @@ private theorem integrable_and_integral_le (hE : IsAdapted E)
     {f : E} (hf : 0 ≤ (f : C(X, ℝ))) :
     Integrable (f : C(X, ℝ)) (RealRMK.rieszMeasure Λ) ∧
       ∫ x, (f : C(X, ℝ)) x ∂RealRMK.rieszMeasure Λ ≤ L f := by
-  have hf' : 0 ≤ᵐ[RealRMK.rieszMeasure Λ] (f : C(X, ℝ)) := ae_of_all _ fun x ↦ hf x
+  have hf' : 0 ≤ᵐ[RealRMK.rieszMeasure Λ] (f : C(X, ℝ)) :=
+    ae_of_all _ fun x ↦ ContinuousMap.le_def.1 hf x
   have hfi : Integrable (f : C(X, ℝ)) (RealRMK.rieszMeasure Λ) :=
     ⟨(f : C(X, ℝ)).continuous.aestronglyMeasurable, (hasFiniteIntegral_iff_ofReal hf').2
       ((lintegral_le hE hΛ hf).trans_lt ENNReal.ofReal_lt_top)⟩
-  refine ⟨hfi, (ENNReal.ofReal_le_ofReal_iff ((map_zero Λ).symm.trans_le (hΛ 0 f hf))).1 ?_⟩
+  refine ⟨hfi, (ENNReal.ofReal_le_ofReal_iff ((map_zero Λ).symm.trans_le
+    (hΛ 0 f (ContinuousMap.le_def.2 fun x ↦ by simpa using ContinuousMap.le_def.1 hf x)))).1 ?_⟩
   rw [ofReal_integral_eq_lintegral_ofReal hfi hf']
   exact lintegral_le hE hΛ hf
 
@@ -240,7 +243,8 @@ private theorem le_integral (hE : IsAdapted E)
   have hf₀ (x : X) : 0 ≤ (f : C(X, ℝ)) x := by simpa using ContinuousMap.le_def.1 hf x
   have hg₀' (x : X) : 0 ≤ g x := by simpa using ContinuousMap.le_def.1 hg₀ x
   set g' : E := ⟨g, hgE⟩
-  have hLg : 0 ≤ L g' := (map_zero Λ).symm.trans_le (hΛ 0 g' hg₀)
+  have hLg : 0 ≤ L g' := (map_zero Λ).symm.trans_le
+    (hΛ 0 g' (ContinuousMap.le_def.2 fun x ↦ by simpa using hg₀' x))
   have hfi := (integrable_and_integral_le hE hΛ hf).1
   refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
   set ε := δ / (L g' + 1)
@@ -280,7 +284,8 @@ theorem nonneg_iff_exists_measure_of_isAdapted [T2Space X] [LocallyCompactSpace 
     (∀ f : E, 0 ≤ (f : C(X, ℝ)) → 0 ≤ L f) ↔
       ∃ μ : Measure X, μ.Regular ∧
         ∀ f : E, Integrable (f : C(X, ℝ)) μ ∧ ∫ x, (f : C(X, ℝ)) x ∂μ = L f := by
-  refine ⟨fun hL ↦ ?_, fun ⟨μ, _, hμ⟩ f hf ↦ (hμ f).2 ▸ integral_nonneg fun x ↦ hf x⟩
+  refine ⟨fun hL ↦ ?_, fun ⟨μ, _, hμ⟩ f hf ↦ (hμ f).2 ▸ integral_nonneg fun x ↦
+    ContinuousMap.le_def.1 hf x⟩
   obtain ⟨Λ, hΛ⟩ := hE.exists_positiveLinearMap_le hL
   have hΛ₁ (φ : C_c(X, ℝ)) (f : E) : φ.toContinuousMap ≤ f → Λ φ ≤ L f := (hΛ φ f).1
   have hΛ₂ (φ : C_c(X, ℝ)) (f : E) : (f : C(X, ℝ)) ≤ φ.toContinuousMap → L f ≤ Λ φ := (hΛ φ f).2
