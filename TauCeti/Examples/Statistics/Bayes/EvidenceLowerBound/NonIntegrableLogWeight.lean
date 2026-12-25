@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Probability.Distributions.Geometric
 public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Basic
+import TauCeti.InformationTheory.KullbackLeibler.ChangeOfReference
+import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Topology.UnitInterval.Half
 
 /-!
@@ -31,28 +33,6 @@ open MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
 namespace TauCeti.Examples
-
-private theorem isWeight_ae_eq :
-    isWeight ((geometricMeasure unitInterval.half).withDensity
-        fun n ↦ ENNReal.ofReal (Real.exp (-4 ^ n)))
-        (geometricMeasure unitInterval.half)
-      =ᵐ[geometricMeasure unitInterval.half] fun n ↦ Real.exp (-4 ^ n) := by
-  filter_upwards [Measure.rnDeriv_withDensity _ (measurable_of_countable _)] with n hn
-  rw [isWeight_def, hn, ENNReal.toReal_ofReal (Real.exp_pos _).le]
-
-private theorem not_summable : ¬ Summable fun n : ℕ ↦
-    (1 - (unitInterval.half : ℝ)) ^ n * unitInterval.half * ‖Real.log (Real.exp (-4 ^ n))‖ := by
-  intro h
-  have hle (n : ℕ) : (1 / 2 : ℝ) ≤
-      (1 - (unitInterval.half : ℝ)) ^ n * unitInterval.half * ‖Real.log (Real.exp (-4 ^ n))‖ := by
-    rw [Real.log_exp, norm_neg, Real.norm_of_nonneg (by positivity), unitInterval.coe_half]
-    calc (1 / 2 : ℝ) ≤ 2 ^ n * (1 / 2) :=
-          le_mul_of_one_le_left (by norm_num) (one_le_pow₀ (by norm_num))
-      _ = (1 - 1 / 2) ^ n * (1 / 2) * 4 ^ n := by
-        rw [mul_right_comm, ← mul_pow]; norm_num
-  obtain ⟨n, hn⟩ :=
-    (h.tendsto_atTop_zero.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2))).exists
-  exact (hle n).not_gt hn
 
 /-- **The integrability of the log-weight is needed in the evidence lower bounds.** Let `q` be
 the geometric law of parameter `1/2` on `ℕ` and `p` the measure with density `exp (-4^n)` with
@@ -86,8 +66,13 @@ theorem log_measureReal_lt_iwElbo_one_geometric :
   -- The log-weight is not integrable, so both bounds are `0`.
   have hint : ¬ Integrable (fun n ↦ Real.log (isWeight p q n)) q := by
     intro h
-    exact not_summable <| (integrable_geometricMeasure_iff unitInterval.half_ne_zero).1 <|
-      h.congr (isWeight_ae_eq.fun_comp Real.log)
+    rw [log_isWeight_eq_llr] at h
+    have h4 : Integrable (fun n : ℕ ↦ (4 : ℝ) ^ n) q := by
+      simpa using ((integrable_congr
+        (llr_withDensity_exp (measurable_of_countable _).aemeasurable)).1 h).neg
+    have := (TauCeti.Probability.integrable_pow_geometricMeasure_iff
+      unitInterval.half_ne_zero 4).1 h4
+    norm_num [unitInterval.coe_half, abs_of_pos] at this
   have helbo : Measure.elbo p q = 0 := by rw [Measure.elbo_def, integral_undef hint]
   -- The evidence is positive, since `q ≪ p`, and less than `1`.
   have hpos : 0 < p.real Set.univ :=
