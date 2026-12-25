@@ -49,11 +49,6 @@ theorem pointsMulEquivOfBasis_mapDomain_coordinateBialgHom (b : Module.Basis (Fi
   apply (LinearMap.toMatrix (b.baseChange A) (b.baseChange A)).injective
   rw [pointsAction_toLinearMap, toMatrix_endOfPoint,
     ← AlgHom.pointsMulEquiv_comp_coordinateBialgHom, GeneralLinear.pointsMulEquivOfBasis_apply,
-    BialgHom.mapDomain_apply]
-  have h (g : Matrix.GeneralLinearGroup (Fin n) A) :
-      ((b.baseChange A).matrixLinearEquiv g).toLinearMap =
-        Matrix.toLin (b.baseChange A) (b.baseChange A) g :=
-    LinearMap.ext fun _ ↦ Module.Basis.matrixLinearEquiv_apply _ _ _
-  rw [h, LinearMap.toMatrix_toLin]
+    BialgHom.mapDomain_apply, Module.Basis.toMatrix_matrixLinearEquiv]
 
 end TauCeti.Comodule

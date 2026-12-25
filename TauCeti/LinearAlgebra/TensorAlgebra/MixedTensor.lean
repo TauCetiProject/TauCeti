@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.BaseChange
+public import Mathlib.LinearAlgebra.TensorProduct.Prod
+public import TauCeti.LinearAlgebra.Dual.BaseChange
+public import TauCeti.LinearAlgebra.TensorAlgebra.BaseChange
 public import TauCeti.LinearAlgebra.TensorAlgebra.Functoriality
 
 /-!
@@ -26,6 +29,12 @@ file defines two maps:
 * `LinearEquiv.mixedTensorAction g`: an automorphism `g` of a module `W` acts on the mixed tensors
   of `W` by `g` on vectors and by precomposition with `g⁻¹` on functionals. This is an action:
   `LinearEquiv.mixedTensorAction_refl` and `LinearEquiv.mixedTensorAction_trans`.
+
+For a finite projective module `V`, the generators themselves are compatible with scalar extension:
+`TauCeti.mixedTensorGeneratorsBaseChangeEquiv` identifies `A ⊗[R] (V × Vᵛ)` with
+`(A ⊗[R] V) × (A ⊗[R] V)ᵛ`. Through it, `mixedTensorBaseChange A` becomes the scalar extension
+`TensorAlgebra.baseChange` of tensor algebras
+(`TauCeti.mixedTensorBaseChange_eq_map_baseChange`).
 
 ## References
 
@@ -59,6 +68,49 @@ theorem mixedTensorBaseChange_ι (x : V × Module.Dual R V) :
     mixedTensorBaseChange A (TensorAlgebra.ι R x) =
       TensorAlgebra.ι A (1 ⊗ₜ[R] x.1, Module.Dual.baseChange A x.2) := by
   simp [mixedTensorBaseChange]
+
+section FiniteProjective
+
+variable [Module.Finite R V] [Module.Projective R V]
+
+variable (R V) in
+/-- The identification `A ⊗[R] (V × Vᵛ) ≃ (A ⊗[R] V) × (A ⊗[R] V)ᵛ` of the scalar extension of the
+generators of the mixed tensors of a finite projective module `V` with the generators of the mixed
+tensors of `A ⊗[R] V`. -/
+noncomputable def mixedTensorGeneratorsBaseChangeEquiv :
+    A ⊗[R] (V × Module.Dual R V) ≃ₗ[A] (A ⊗[R] V) × Module.Dual A (A ⊗[R] V) :=
+  (TensorProduct.prodRight R A A V (Module.Dual R V)).trans
+    ((LinearEquiv.refl A (A ⊗[R] V)).prodCongr Module.Dual.baseChangeEvaluationEquiv)
+
+/-- The components of `TauCeti.mixedTensorGeneratorsBaseChangeEquiv` are the scalar extensions of
+the two projections, the second one followed by the evaluation pairing
+`TauCeti.Module.Dual.baseChangeEvaluation`. -/
+@[simp]
+theorem mixedTensorGeneratorsBaseChangeEquiv_apply (z : A ⊗[R] (V × Module.Dual R V)) :
+    mixedTensorGeneratorsBaseChangeEquiv R V A z =
+      ((LinearMap.fst R V (Module.Dual R V)).baseChange A z,
+        Module.Dual.baseChangeEvaluation
+          ((LinearMap.snd R V (Module.Dual R V)).baseChange A z)) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul a x => simp [mixedTensorGeneratorsBaseChangeEquiv]
+  | add z w hz hw => simp only [map_add, hz, hw, Prod.mk_add_mk]
+
+/-- Scalar extension of mixed tensors is the scalar extension `TensorAlgebra.baseChange` of the
+tensor algebra on `V × Vᵛ`, followed by the identification
+`TauCeti.mixedTensorGeneratorsBaseChangeEquiv` of the generators. -/
+theorem mixedTensorBaseChange_eq_map_baseChange (t : TensorAlgebra R (V × Module.Dual R V)) :
+    mixedTensorBaseChange A t =
+      TensorAlgebra.map A (mixedTensorGeneratorsBaseChangeEquiv R V A).toLinearMap
+        (TensorAlgebra.baseChange R (V × Module.Dual R V) A t) := by
+  have h : mixedTensorBaseChange A =
+      ((TensorAlgebra.map A
+        (mixedTensorGeneratorsBaseChangeEquiv R V A).toLinearMap).restrictScalars R).comp
+          (TensorAlgebra.baseChange R (V × Module.Dual R V) A) :=
+    TensorAlgebra.hom_ext <| LinearMap.ext fun x ↦ by
+      simp [Module.Dual.baseChangeEvaluation_tmul_eq_smul]
+  exact DFunLike.congr_fun h t
+
+end FiniteProjective
 
 end TauCeti
 
