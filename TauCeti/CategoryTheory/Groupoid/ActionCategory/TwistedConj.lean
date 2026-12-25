@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Group.Equiv.Semiconj
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Map
 public import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
-public import TauCeti.GroupTheory.TwistedConjClasses.Basic
+public import TauCeti.GroupTheory.TwistedConjClasses
 
 /-!
 # The groupoid of twisted conjugation

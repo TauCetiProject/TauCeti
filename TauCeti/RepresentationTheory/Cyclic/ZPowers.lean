@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.QuotientRing
-public import TauCeti.GroupTheory.TwistedConjClasses.Basic
+public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.Cyclic.IntSign
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic

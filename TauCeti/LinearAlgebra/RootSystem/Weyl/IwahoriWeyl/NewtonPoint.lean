@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.TwistedConjClasses.Basic
+public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.LinearAlgebra.AffineSpace.NewtonPoint
 public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Conjugation

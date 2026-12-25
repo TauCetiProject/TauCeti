@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.TwistedConjClasses.Reduction
+public import TauCeti.GroupTheory.TwistedReduction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Length
 import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 import TauCeti.LinearAlgebra.AffineSpace.Displacement
