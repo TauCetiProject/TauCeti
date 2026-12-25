@@ -13,7 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Exp.NormOneSub
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.LambertSeries
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
-import TauCeti.RingTheory.QCalculus.FormalProduct
+import TauCeti.RingTheory.QCalculus.RootOfUnity
 
 /-!
 # The generating function of partitions into distinct parts on the unit disc
@@ -65,9 +65,13 @@ theorem hasSum_card_distincts_mul_pow {q : ℂ} (hq : ‖q‖ < 1) :
   -- Formally, `(∑ Q(n) Xⁿ) ∏ (1 - Xᵏ) = ∏ (1 - X²ᵏ)`.
   have hF : Nat.Partition.distinctPartGenFun (1 : ℂ) * taylorSeries (eulerFunction : ℂ → ℂ) 0 =
       taylorSeries (fun w : ℂ ↦ eulerFunction (w ^ 2)) 0 := by
+    have h := (IsPrimitiveRoot.neg_one 0 (by norm_num) : IsPrimitiveRoot (-1 : ℂ) 2)
+      |>.prod_formalQPochhammerTail_pow_mul two_pos 1
+    simp only [prod_range_succ, range_zero, prod_empty, pow_zero, pow_one, one_mul, one_pow,
+      mul_one] at h
     rw [taylorSeries_eulerFunction, taylorSeries_eulerFunction_comp_pow 2 two_ne_zero,
       Nat.Partition.distinctPartGenFun_eq_formalQPochhammerTail, ← formalQPochhammerTail_one,
-      mul_comm, formalQPochhammerTail_mul_formalQPochhammerTail_neg, one_pow]
+      mul_comm, h]
   have hdiff : DifferentiableOn ℂ (fun w : ℂ ↦ eulerFunction (w ^ 2)) (ball 0 1) :=
     differentiableOn_eulerFunction.comp (differentiable_pow 2).differentiableOn fun w hw ↦
       mem_ball_zero_iff.2 (norm_pow_lt_one (mem_ball_zero_iff.1 hw) two_ne_zero)
