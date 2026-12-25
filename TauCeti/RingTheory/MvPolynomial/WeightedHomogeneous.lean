@@ -103,6 +103,8 @@ with a finite degree sublevel, the piece of that degree is a finitely generated 
 * `MvPolynomial.weightedHomogeneousSubmodule_fg_of_finite_le`: nonzero natural weights with a
   finite sublevel have finitely generated weighted pieces.
 
+* `Ideal.isHomogeneous_weightedHomogeneousSubmodule_iff`: an ideal is homogeneous for the
+  weighted grading exactly when it contains the weighted homogeneous components of its elements.
 * `MvPolynomial.IsWeightedHomogeneous.eval₂_mem`, `MvPolynomial.IsWeightedHomogeneous.aeval_mem`:
   evaluation at elements of graded pieces of the weights of the variables preserves weighted
   homogeneity.
@@ -206,6 +208,16 @@ theorem coe_decompose_weightedHomogeneousSubmodule {M : Type*} [AddCommMonoid M]
   -- The weighted grading uses `weightedDecomposition` as its decomposition; rewriting exposes
   -- its `decompose'` field so that the explicit component formula applies.
   rw [← DirectSum.Decomposition.decompose'_eq, weightedDecomposition.decompose'_apply]
+
+attribute [local instance] weightedGradedAlgebra in
+/-- An ideal is homogeneous for the weighted grading exactly when it contains the weighted
+homogeneous components of its elements. -/
+theorem _root_.Ideal.isHomogeneous_weightedHomogeneousSubmodule_iff {M : Type*} [AddCommMonoid M]
+    [DecidableEq M] {w : σ → M} {I : Ideal (MvPolynomial σ R)} :
+    I.IsHomogeneous (weightedHomogeneousSubmodule R w) ↔
+      ∀ p ∈ I, ∀ m, weightedHomogeneousComponent w m p ∈ I :=
+  ⟨fun hI _ hp m ↦ weightedHomogeneousComponent_mem_of_mem R w hI hp m, fun h m p hp ↦ by
+    simpa only [coe_decompose_weightedHomogeneousSubmodule] using h p hp m⟩
 
 /-- Evaluating a polynomial that is weighted homogeneous of weight `m`, along a ring homomorphism
 `f` with values in the graded piece `𝒜 0` of a graded ring, at elements `g i` of the graded pieces

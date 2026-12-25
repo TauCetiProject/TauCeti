@@ -8,7 +8,9 @@ module
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.DifferentialIdeal
 public import TauCeti.RingTheory.Derivation.Logarithmic
 public import TauCeti.RingTheory.MvPolynomial.Line.Derivation
+import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
+import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Algebra.LinearRecurrence.ExponentialPolynomial
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.PolynomialFamily
@@ -149,17 +151,6 @@ theorem waldschmidtTorusWeight_some (i : Fin (n + 1)) : waldschmidtTorusWeight (
   simp [waldschmidtTorusWeight]
 
 attribute [local instance] MvPolynomial.weightedGradedAlgebra
-
-/-- An ideal is homogeneous in `Y` exactly when it contains the homogeneous components in `Y` of
-its elements. -/
-private theorem isHomogeneous_waldschmidtTorusWeight_iff {I : Ideal 𝔸} :
-    I.IsHomogeneous (weightedHomogeneousSubmodule K waldschmidtTorusWeight) ↔
-      ∀ F ∈ I, ∀ j, weightedHomogeneousComponent waldschmidtTorusWeight j F ∈ I :=
-  ⟨fun hI _ hF j ↦ weightedHomogeneousComponent_mem_of_mem K _ hI hF j, fun h j F hF ↦ by
-    -- the decomposition of the weighted graded algebra is by weighted homogeneous components
-    change ((weightedDecomposition K waldschmidtTorusWeight).decompose' F j : 𝔸) ∈ I
-    rw [weightedDecomposition.decompose'_apply]
-    exact h F hF j⟩
 
 /-- On polynomials homogeneous of degree `j` in `Y`, translation by `(u, a)` is `aʲ` times
 translation by `(u, 1)`. -/
@@ -324,7 +315,7 @@ private theorem isHomogeneous_of_waldschmidtDerivation_mem_logarithmic [CharZero
     {I : Ideal 𝔸} (hD : waldschmidtDerivation ∈ Derivation.logarithmic K I) :
     I.IsHomogeneous (weightedHomogeneousSubmodule K waldschmidtTorusWeight) := by
   classical
-  refine isHomogeneous_waldschmidtTorusWeight_iff.mpr fun F hF j ↦ ?_
+  refine Ideal.isHomogeneous_weightedHomogeneousSubmodule_iff.mpr fun F hF j ↦ ?_
   set S := range (weightedTotalDegree waldschmidtTorusWeight F + 1)
   by_cases hj : j ∈ S
   · exact (I.restrictScalars K).mem_of_sum_mem_maxGenEigenspace
@@ -463,7 +454,7 @@ private theorem waldschmidtTorusStabilizer_eq_top {I : Ideal 𝔸}
 private theorem isHomogeneous_of_infinite_waldschmidtTorusStabilizer
     {I : Ideal 𝔸} [Infinite I.waldschmidtTorusStabilizer] :
     I.IsHomogeneous (weightedHomogeneousSubmodule K waldschmidtTorusWeight) := by
-  refine isHomogeneous_waldschmidtTorusWeight_iff.mpr fun F hF j ↦
+  refine Ideal.isHomogeneous_weightedHomogeneousSubmodule_iff.mpr fun F hF j ↦
     weightedHomogeneousComponent_mem_of_infinite
     ((Set.infinite_coe_iff.mp ‹Infinite I.waldschmidtTorusStabilizer›).image
       Units.val_injective.injOn) ?_ j
@@ -536,15 +527,12 @@ private theorem forall_waldschmidtGroupTranslate_zero_mem_iff [CharZero K] (I : 
         I.IsHomogeneous (weightedHomogeneousSubmodule K waldschmidtTorusWeight)) := by
   by_cases hP : I.IsHomogeneous (weightedHomogeneousSubmodule K waldschmidtTorusWeight)
   · -- in characteristic zero there are infinitely many units
-    have : Infinite Kˣ := Infinite.of_injective
-      (fun m : ℕ ↦ Units.mk0 ((m : K) + 1) (Nat.cast_add_one_ne_zero m))
-      fun m m' h ↦ by simpa using congrArg Units.val h
     have h0 : Nat.card I.waldschmidtTorusStabilizer = 0 := by
       rw [waldschmidtTorusStabilizer_eq_top hP, Subgroup.card_top, Nat.card_eq_zero_of_infinite]
     exact ⟨fun a _ ↦ by simpa [h0] using fun x hx ↦ waldschmidtGroupTranslate_zero_mem hP a hx,
       iff_of_true h0 hP⟩
   obtain ⟨hN, hTN⟩ : Nat.card I.waldschmidtTorusStabilizer ≠ 0 ∧ _ := by
-    simp only [isHomogeneous_waldschmidtTorusWeight_iff, not_forall] at hP
+    simp only [Ideal.isHomogeneous_weightedHomogeneousSubmodule_iff, not_forall] at hP
     obtain ⟨F, hF, j₀, hj₀⟩ := hP
     exact natCard_waldschmidtTorusStabilizer_ne_zero hF hj₀
   exact ⟨hTN, iff_of_false hN hP⟩
