@@ -71,6 +71,14 @@ private theorem integrable_cdf_comp_mul_gaussianPDFReal {f : ℝ → ℝ} (hf : 
       rw [Real.norm_eq_abs, abs_of_nonneg (cdf_nonneg _ _)]
       exact cdf_le_one _ _)
 
+private theorem cdf_gaussianReal_sub_eq_intervalIntegral (a b : ℝ) :
+    cdf (gaussianReal 0 1) b - cdf (gaussianReal 0 1) a =
+      ∫ t in a..b, gaussianPDFReal 0 1 t :=
+  cdf_sub_cdf_eq_integral_of_eq_withDensity
+    (by rw [gaussianReal_of_var_ne_zero 0 one_ne_zero, gaussianPDF_def])
+    (measurable_gaussianPDFReal 0 1).aemeasurable
+    (ae_of_all _ (gaussianPDFReal_nonneg 0 1)) a b
+
 /-- The strip CDF level lies between the CDF values at the two endpoints, in either order. -/
 theorem stripLevel_mem_uIcc {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) :
     stripLevel w f x ∈ uIcc (cdf (gaussianReal 0 1) x) (cdf (gaussianReal 0 1) w) := by
@@ -83,10 +91,7 @@ theorem stripLevel_mem_uIcc {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) :
         mul_nonneg (cdf_nonneg _ _) (gaussianPDFReal_nonneg _ _ _)
     have hle := intervalIntegral.integral_mono_on hx hi hφ
       (fun t _ ↦ mul_le_of_le_one_left (gaussianPDFReal_nonneg _ _ _) (cdf_le_one _ _))
-    have heq := (cdf_sub_cdf_eq_integral_of_eq_withDensity (μ := gaussianReal 0 1)
-      (by rw [gaussianReal_of_var_ne_zero 0 one_ne_zero, gaussianPDF_def])
-      (measurable_gaussianPDFReal 0 1).aemeasurable
-      (ae_of_all _ (gaussianPDFReal_nonneg 0 1)) x w).symm
+    have heq := (cdf_gaussianReal_sub_eq_intervalIntegral x w).symm
     rw [stripLevel_def]
     constructor <;> linarith
   rcases le_total x w with hx | hx
@@ -115,10 +120,7 @@ theorem stripLevel_le_of_antitoneOn {w x : ℝ} {f : ℝ → ℝ} (hf : Measurab
         (hanti ⟨le_rfl, ht.1.trans ht.2⟩ ⟨ht.1.le, ht.2⟩ ht.1.le))
         (gaussianPDFReal_nonneg _ _ _)
   rw [intervalIntegral.integral_const_mul,
-    ← cdf_sub_cdf_eq_integral_of_eq_withDensity (μ := gaussianReal 0 1)
-      (by rw [gaussianReal_of_var_ne_zero 0 one_ne_zero, gaussianPDF_def])
-      (measurable_gaussianPDFReal 0 1).aemeasurable
-      (ae_of_all _ (gaussianPDFReal_nonneg 0 1)) x w] at hle
+    ← cdf_gaussianReal_sub_eq_intervalIntegral x w] at hle
   rw [stripLevel_def]
   linarith
 
