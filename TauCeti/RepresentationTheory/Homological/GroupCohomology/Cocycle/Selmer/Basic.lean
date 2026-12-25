@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.Length
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Module.Torsion.Basic
+public import TauCeti.LinearAlgebra.Finsupp.LinearCombination.RelationSolutions
 public import TauCeti.LinearAlgebra.Matrix.Module
 public import TauCeti.RingTheory.MatlisDuality.PrincipalIdealRing
 
@@ -20,7 +21,8 @@ commutative ring, `A` an `O`-algebra and `ρ : G → A` a map, typically a matri
 `G → Mₙ(O)`. For an `A`-module `V`, a `ρ`-cocycle is a map
 `c : G → V` with `c (g * h) = c g + ρ g • c h`. A *relation* is a finitely supported function
 `R : G →₀ A`, and `c` *obeys* `R` when `∑_g R(g) • c(g) = 0`, that is when Mathlib's
-`Finsupp.linearCombination A c R` vanishes. For a set `X ⊆ G` and a set `L` of relations, the
+`Finsupp.linearCombination A c R` vanishes; the maps obeying every relation of a set `L` form the
+`O`-module `TauCeti.relationSolutions O V L`. For a set `X ⊆ G` and a set `L` of relations, the
 **Selmer module** `Sel(ρ, X, L; V)` (`TauCeti.cocycleSelmerModule O V ρ X L`) is the `O`-module of
 the locally constant `ρ`-cocycles `c : G → V` that vanish on `X` and obey every relation of `L`.
 The cocycle identity is Mathlib's `groupCohomology.IsCocycle₁` for `G` acting on `V` through `ρ`;
@@ -159,19 +161,16 @@ def cocycleSelmerModule (ρ : G → A) (X : Set G) (L : Set (G →₀ A)) : Subm
     · simp only [Pi.add_apply, hcoc, hcoc', smul_add]
       abel
     · simp [hX g hg, hX' g hg]
-    · have h₁ := hL R hR
-      have h₂ := hL' R hR
-      rw [Finsupp.linearCombination_apply] at h₁ h₂ ⊢
-      simp only [Pi.add_apply, smul_add, Finsupp.sum_add, h₁, h₂, add_zero]
+    · exact mem_relationSolutions_iff.1 ((relationSolutions O V L).add_mem
+        (mem_relationSolutions_iff.2 hL) (mem_relationSolutions_iff.2 hL')) R hR
   zero_mem' := ⟨IsLocallyConstant.const 0, by simp, by simp, by simp⟩
   smul_mem' := by
     rintro r c ⟨hc, hcoc, hX, hL⟩
     refine ⟨hc.comp (r • ·), fun g h ↦ ?_, fun g hg ↦ ?_, fun R hR ↦ ?_⟩
     · simp only [Pi.smul_apply, hcoc, smul_add, smul_comm r (ρ g)]
     · simp [hX g hg]
-    · have h := hL R hR
-      rw [Finsupp.linearCombination_apply] at h ⊢
-      simp only [Pi.smul_apply, smul_comm _ r, ← Finsupp.smul_sum, h, smul_zero]
+    · exact mem_relationSolutions_iff.1
+        ((relationSolutions O V L).smul_mem r (mem_relationSolutions_iff.2 hL)) R hR
 
 variable {O V} {ρ : G → A} {X : Set G} {L : Set (G →₀ A)} {c : G → V}
 
@@ -388,7 +387,8 @@ theorem comp_mem_cocycleSelmerModule (hc : c ∈ cocycleSelmerModule O V ρ X L)
   refine ⟨hc.comp f, fun g h ↦ ?_, fun g hg ↦ ?_, fun R hR ↦ ?_⟩
   · simp [hcoc]
   · simp [hX g hg]
-  · rw [← Finsupp.apply_linearCombination, hL R hR, map_zero]
+  · exact mem_relationSolutions_iff.1
+      (comp_mem_relationSolutions (O := O) f (mem_relationSolutions_iff.2 hL)) R hR
 
 variable {O} in
 /-- **An injective map of coefficients preserves and reflects the Selmer module**: for `f`
@@ -396,10 +396,10 @@ injective, `f ∘ c` is a member exactly when `c` is. -/
 theorem comp_mem_cocycleSelmerModule_iff (hf : Injective f) :
     f ∘ c ∈ cocycleSelmerModule O W ρ X L ↔ c ∈ cocycleSelmerModule O V ρ X L := by
   refine ⟨fun ⟨hc, hcoc, hX, hL⟩ ↦ ⟨hc.desc _ _ hf, fun g h ↦ hf ?_, fun g hg ↦ hf ?_,
-    fun R hR ↦ hf ?_⟩, comp_mem_cocycleSelmerModule⟩
+    mem_relationSolutions_iff.1 ((comp_mem_relationSolutions_iff (O := O) f hf).1
+      (mem_relationSolutions_iff.2 hL))⟩, comp_mem_cocycleSelmerModule⟩
   · simpa using hcoc g h
   · simpa using hX g hg
-  · rw [Finsupp.apply_linearCombination, hL R hR, map_zero]
 
 /-- For an injective map of coefficients `f : V → W`, the Selmer module with coefficients `V` is
 the preimage of the one with coefficients `W` under composition with `f`. -/

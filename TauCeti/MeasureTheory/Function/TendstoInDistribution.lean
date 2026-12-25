@@ -51,6 +51,8 @@ continuous function of the random variables.
 * `MeasureTheory.tendstoInDistribution_iff_forall_seq_tendsto` — along a countably generated filter,
   convergence in distribution is equivalent to convergence in distribution along every sequence
   tending to the filter.
+* `MeasureTheory.tendstoInDistribution_comp_iff_tendsto_map` — `g ∘ Xᵢ → g ∘ Z` in distribution
+  exactly when the images under `g` of the laws of the `Xᵢ` converge weakly.
 * `MeasureTheory.TendstoInDistribution.comp_of_ae_continuousAt` — the mapping theorem: along a
   countably generated filter, `g ∘ Xᵢ → g ∘ Z` in distribution when `g` is almost everywhere
   measurable for the laws of the `Xᵢ` and continuous at almost every point for the law of `Z`.
@@ -238,6 +240,22 @@ theorem tendstoInDistribution_iff_forall_seq_tendsto {l : Filter ι} [l.IsCounta
       aemeasurable_limit := hZ
       tendsto := tendsto_iff_seq_tendsto.2 fun u hu ↦ (h u hu).tendsto }
 
+omit [TopologicalSpace E] [OpensMeasurableSpace E] in
+/-- The images of random variables under an almost everywhere measurable map `g` converge in
+distribution exactly when the images under `g` of their laws converge weakly. No topology on the
+domain of `g` is involved. -/
+theorem tendstoInDistribution_comp_iff_tendsto_map {F : Type*} [TopologicalSpace F]
+    [MeasurableSpace F] [OpensMeasurableSpace F] {l : Filter ι} {X : (i : ι) → Ω i → E}
+    {Z : Ω' → E} {g : E → F} (hX : ∀ i, AEMeasurable (X i) (μ i)) (hZ : AEMeasurable Z μ')
+    (hg : ∀ i, AEMeasurable g ((μ i).map (X i))) (hgZ : AEMeasurable g (μ'.map Z)) :
+    TendstoInDistribution (fun i ↦ g ∘ X i) l (g ∘ Z) μ μ' ↔
+      Tendsto (fun i ↦ ((μ i).map (X i)).toProbabilityMeasure.map g) l
+        (𝓝 ((μ'.map Z).toProbabilityMeasure.map g)) := by
+  simp only [Measure.toProbabilityMeasure_map_map (hg _) (hX _),
+    Measure.toProbabilityMeasure_map_map hgZ hZ]
+  exact ⟨fun h ↦ h.tendsto, fun h ↦
+    ⟨fun i ↦ (hg i).comp_aemeasurable (hX i), hgZ.comp_aemeasurable hZ, h⟩⟩
+
 /-- **The mapping theorem for convergence in distribution.** Along a countably generated filter, if
 `X i` converges in distribution to `Z` and `g` is almost everywhere measurable for the law of every
 `X i` and continuous at almost every point for the law of `Z`, then `g ∘ X i` converges in
@@ -252,13 +270,9 @@ theorem TendstoInDistribution.comp_of_ae_continuousAt [HasOuterApproxClosed E] {
     (hcont : ∀ᵐ x ∂μ'.map Z, ContinuousAt g x) :
     TendstoInDistribution (fun i ↦ g ∘ X i) l (g ∘ Z) μ μ' := by
   have hmeasZ : AEMeasurable g (μ'.map Z) := TauCeti.aemeasurable_of_ae_continuousAt hcont
-  refine ⟨fun i ↦ (hmeas i).comp_aemeasurable (h.forall_aemeasurable i),
-    hmeasZ.comp_aemeasurable h.aemeasurable_limit, ?_⟩
-  have hlim := ProbabilityMeasure.tendsto_map_of_ae_continuousAt h.tendsto
-    (fun i ↦ by simpa using hmeas i) (by simpa using hcont)
-  rw [Measure.toProbabilityMeasure_map_map hmeasZ h.aemeasurable_limit] at hlim
-  exact hlim.congr fun i ↦
-    Measure.toProbabilityMeasure_map_map (hmeas i) (h.forall_aemeasurable i)
+  exact (tendstoInDistribution_comp_iff_tendsto_map h.forall_aemeasurable h.aemeasurable_limit
+    hmeas hmeasZ).2 <| ProbabilityMeasure.tendsto_map_of_ae_continuousAt h.tendsto
+      (fun i ↦ by simpa using hmeas i) (by simpa using hcont)
 
 /-- **The portmanteau theorem for convergence in distribution.** If `X i` converges in distribution
 to `Z` and the limit almost surely avoids the frontier of a set `s`, then the probability that

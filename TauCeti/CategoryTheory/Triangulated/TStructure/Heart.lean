@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Triangulated.TStructure.AbelianSubcategory
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Heart
 public import TauCeti.CategoryTheory.Triangulated.ExtensionClosed
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounds
-public import TauCeti.CategoryTheory.Triangulated.TriangleIso
+public import TauCeti.CategoryTheory.Triangulated.Triangle.Iso
 
 /-!
 # The heart of a `t`-structure is abelian

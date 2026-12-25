@@ -219,15 +219,17 @@ theorem coe_rotate_pow_apply (j : ℕ) (x : PlanarMatching k) :
   | zero => exact (PerfectMatching.congr_refl _).symm
   | succ j ih => simp [pow_succ', ih, Perm.mul_def]
 
+/-- The `j`-fold rotation moves the arc `{a, x a}` to the arc joining the images of its endpoints
+under `finRotate k ^ j`, that is under `a ↦ a + j` modulo `k` (`Fin.coe_finRotate_pow`). -/
+theorem rotate_pow_apply_val_apply (j : ℕ) (x : PlanarMatching k) (a : Fin k) :
+    ((rotate k ^ j) x).val.val ((finRotate k ^ j) a) = (finRotate k ^ j) (x.val.val a) := by
+  rw [coe_rotate_pow_apply, PerfectMatching.congr_val_apply_apply]
+
 /-- Rotating `k` times around a circle of `k` boundary points is the identity. -/
 @[simp]
 theorem rotate_pow_self (k : ℕ) : rotate k ^ k = 1 := by
-  have hr : (finRotate k ^ k : Perm (Fin k)) = 1 := by
-    rcases eq_or_ne k 0 with rfl | hk
-    · simp
-    · simpa [orderOf_finRotate hk] using pow_orderOf_eq_one (finRotate k)
   refine Equiv.ext fun x => Subtype.ext ?_
-  rw [coe_rotate_pow_apply, hr, Perm.one_apply]
+  rw [coe_rotate_pow_apply, Fin.finRotate_pow_self, Perm.one_apply]
   exact PerfectMatching.congr_refl _
 
 /-- Inverse rotations add up: rotating back by `j` steps and then by `i` steps is rotating back by
@@ -403,14 +405,18 @@ def nested (n : ℕ) : PlanarMatching (n + n) :=
 @[simp]
 theorem nested_val (n : ℕ) : (nested n).val.val = Fin.revPerm := (rfl)
 
+/-- The nested matching is symmetric under reflection. -/
+@[simp]
+theorem reflect_nested (n : ℕ) : reflect (n + n) (nested n) = nested n := by
+  ext a
+  simp
+
 /-- **The half-turn fixes the fully nested matching**: rotating the `n + n` points of the fully
 nested matching by `n` steps, half-way round the circle, gives it back. -/
 theorem rotate_pow_nested (n : ℕ) : (rotate (n + n) ^ n) (nested n) = nested n := by
   refine ext fun b => ?_
   obtain ⟨a, rfl⟩ := (finRotate (n + n) ^ n).surjective b
-  have h := PerfectMatching.congr_val_apply_apply (finRotate (n + n) ^ n) (nested n).val a
-  rw [← coe_rotate_pow_apply] at h
-  rw [h, nested_val, Fin.revPerm_apply, Fin.revPerm_apply]
+  rw [rotate_pow_apply_val_apply, nested_val, Fin.revPerm_apply, Fin.revPerm_apply]
   ext
   rw [Fin.coe_finRotate_pow, Fin.val_rev, Fin.val_rev, Fin.coe_finRotate_pow]
   have ha := a.isLt

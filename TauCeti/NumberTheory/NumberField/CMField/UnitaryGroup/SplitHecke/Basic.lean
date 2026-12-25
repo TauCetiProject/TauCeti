@@ -74,6 +74,8 @@ which a subgroup integral at `w` and `conj w` acts through a character.
   `Representation.splitHeckeOperator_apply_eq_finsum`,
   `Representation.splitHeckeOperator_apply_eq_finsum_of_isCosetSystem`: `T_{w,j}` on spherical
   vectors.
+* `Representation.apply_splitHeckeOperator_mem_of_forall_apply_mem`: an additive map whose values
+  on the translates `ρ(ι_w(x)) v` lie in an additive submonoid takes its value at `T_{w,j} v` there.
 * `HeckeRing.GLn.natCard_quotient_conjAct_minusculeDiag`: for `j ≤ n` that sum has `[n, j]_q`
   terms.
 * `Representation.apply_ofSplitPlace_comm`, `Representation.map_splitHeckeOperator_apply`,
@@ -82,8 +84,8 @@ which a subgroup integral at `w` and `conj w` acts through a character.
 * `Representation.splitHeckeOperator_apply_comm_of_proj_mem`,
   `Representation.splitHeckeOperator_apply_mem_weightSpace`: commutation with elements integral at
   `w` and preservation of level spaces, on vectors spherical at `w`.
-* `Representation.splitHeckeOperator_apply_mem_toSubmodule`: `T_{w,j}` preserves the vectors of a
-  subrepresentation that are spherical at `w`.
+* `Representation.splitHeckeOperator_apply_mem`: `T_{w,j}` keeps every submodule kept by the
+  translations by `ι_w(GL_n(E_w))`.
 * `Representation.splitHeckeOperatorRestrict`: `T_{w,j}` on the vectors of a level `K` that
   contains `K_w` and is integral at `w` and `conj w`.
 
@@ -184,8 +186,8 @@ theorem sphericalSubgroup_conjPlace (hw' : w.conjPlace.conjPlace ≠ w.conjPlace
 theorem isCompact_sphericalSubgroup :
     IsCompact (sphericalSubgroup E ι w hw : Set (finiteAdelicUnitaryGroup E ι)) := by
   rw [sphericalSubgroup, Subgroup.coe_map]
-  exact (Valued.isCompact_range_generalLinearGroup_map_valuationSubring (K := w.adicCompletion E)
-    ι).image (continuous_ofSplitPlace hw)
+  exact (isCompact_range (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring
+    (K := w.adicCompletion E) ι).continuous).image (continuous_ofSplitPlace hw)
 
 end TauCeti.finiteAdelicUnitaryGroup
 
@@ -424,6 +426,26 @@ theorem splitHeckeOperator_apply_eq_finsum {ϖ : w.adicCompletionIntegers E}
   splitHeckeOperator_apply_eq_finsum_of_isCosetSystem hw hϖ hπ
     (Subgroup.isCosetSystem_out_mul _ _ _) hv
 
+/-- **`T_{w,j}` preserves values on the local orbit.** Let `l : W →+ M` be additive with
+`l (ρ(ι_w(x)) v) ∈ s` for every `x ∈ GL_n(E_w)`, where `s` is an additive submonoid of `M`. Then
+`l (T_{w,j} v) ∈ s`: the operator `T_{w,j}` is a sum of translates `ρ(ι_w(x))`, or `0`. -/
+theorem apply_splitHeckeOperator_mem_of_forall_apply_mem {M S : Type*} [AddCommMonoid M]
+    [SetLike S M] [AddSubmonoidClass S M] {s : S} (l : W →+ M)
+    (hs : ∀ x : GL (Fin n) (w.adicCompletion E), l (ρ (ofSplitPlace E (Fin n) w hw x) v) ∈ s)
+    (j : ℕ) : l (ρ.splitHeckeOperator w hw j v) ∈ s := by
+  obtain ⟨-, π, -, -, h⟩ := ρ.exists_splitHeckeOperator_eq hw
+  rw [h, doubleCosetOperator_def, heckeOperator_def]
+  refine finsum_induction (fun T : Module.End A W ↦ l (T v) ∈ s) (by simp [zero_mem])
+    (fun T₁ T₂ h₁ h₂ ↦ by simpa using add_mem h₁ h₂) fun q ↦ ?_
+  by_cases hq : (q.out : GL (Fin n) (w.adicCompletion E)) ∈ DoubleCoset.doubleCoset
+    (minusculeDiag π n j) (integralGL (w.adicCompletionIntegers E)
+      (w.adicCompletion E) (Fin n)) (integralGL (w.adicCompletionIntegers E)
+      (w.adicCompletion E) (Fin n))
+  · rw [LinearMap.smul_apply, Set.indicator_of_mem hq, Pi.one_apply, one_smul]
+    exact hs _
+  · rw [LinearMap.smul_apply, Set.indicator_of_notMem hq, zero_smul, map_zero]
+    exact zero_mem _
+
 /-- **`T_{w,0}` is the identity on spherical vectors.** -/
 @[simp]
 theorem splitHeckeOperator_zero_apply (hv : v ∈ ρ.splitSphericalVectors w hw) :
@@ -478,8 +500,7 @@ theorem splitHeckeOperator_apply_comm_of_proj_mem (hv : v ∈ ρ.splitSphericalV
     ρ.splitHeckeOperator w hw j (ρ g v) = ρ g (ρ.splitHeckeOperator w hw j v) := by
   -- `g = k * c` with `k = ι_w(g_w) ∈ K_w` and `c` trivial at `w` and `conj w`.
   set k := ofSplitPlace E (Fin n) w hw (proj E (Fin n) w g)
-  set c := cut E (Fin n) ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ
-    (preimage_conjPlace_compl_pair w) g
+  set c := cutComplPair E (Fin n) w g
   have hgkc : k * c = g := ofSplitPlace_proj_mul_cut_compl hw g
   have hc : c ∈ supportedOn E (Fin n) ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ :=
     cut_mem_supportedOn _ g
@@ -507,14 +528,13 @@ theorem splitHeckeOperator_apply_mem_weightSpace (hv : v ∈ ρ.splitSphericalVe
   simp only [MonoidHom.comp_apply, Subgroup.coe_subtype] at hvK ⊢
   rw [← splitHeckeOperator_apply_comm_of_proj_mem hw hv hk, hvK, map_smul]
 
-/-- **`T_{w,j}` preserves the spherical vectors of a subrepresentation.** On vectors spherical
-at `w`, `T_{w,j}` is a finite sum of translates, so it maps a subrepresentation into itself. -/
-theorem splitHeckeOperator_apply_mem_toSubmodule (U : Subrepresentation ρ)
-    (hv : v ∈ ρ.splitSphericalVectors w hw) (hU : v ∈ U.toSubmodule) (j : ℕ) :
-    ρ.splitHeckeOperator w hw j v ∈ U.toSubmodule := by
-  obtain ⟨ϖ, π, hϖ, hπ, -⟩ := ρ.exists_splitHeckeOperator_eq hw
-  rw [splitHeckeOperator_apply_eq_finsum hw hϖ hπ j hv]
-  exact finsum_induction _ (zero_mem _) (fun _ _ ↦ add_mem) fun _ ↦ U.apply_mem_toSubmodule _ hU
+/-- `T_{w,j}` keeps every submodule kept by the translations by `ι_w(GL_n(E_w))`. -/
+theorem splitHeckeOperator_apply_mem {p : Submodule A W}
+    (hp : ∀ x : GL (Fin n) (w.adicCompletion E), ∀ v ∈ p, ρ (ofSplitPlace E (Fin n) w hw x) v ∈ p)
+    (j : ℕ) (hv : v ∈ p) : ρ.splitHeckeOperator w hw j v ∈ p := by
+  obtain ⟨_, _, _, _, h⟩ := exists_splitHeckeOperator_eq hw ρ
+  rw [h j, doubleCosetOperator_def]
+  exact heckeOperator_apply_mem (ρ := ρ.comp _) (fun x _ _ hv ↦ hp x _ hv) hv
 
 variable {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
 

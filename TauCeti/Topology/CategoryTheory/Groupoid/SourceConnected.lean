@@ -21,6 +21,13 @@ The source slices of this subgroupoid are connected in the inherited topology. M
 the largest subgroupoid with connected source slices. Continuous functors preserve it.
 These constructions use connected components of the source fibres, rather than components of
 the total arrow space.
+
+The arrows lying in the source component of their source form a neighbourhood of every unit
+when each unit has a neighbourhood meeting every source fibre in a preconnected set
+(`TauCeti.IsTopologicalGroupoid.setOf_mem_sourceComponent_mem_nhds_unit`). If they form a
+neighbourhood of every unit and the source map is open, they form an open subset of the total
+arrow space (`TauCeti.IsTopologicalGroupoid.isOpen_setOf_mem_sourceComponent`). Then the
+source-connected component is an open subgroupoid. These hypotheses hold for Lie groupoids.
 -/
 
 public section
@@ -131,6 +138,64 @@ theorem inv_mem_sourceComponent_iff (a : Quiver.Total C) :
       inv_mem_sourceComponent C (a := ⟨a.right, a.left, inv a.hom⟩) h
   · exact inv_mem_sourceComponent C
 
+/-- If the unit at every object has a neighbourhood meeting each source fibre in a preconnected
+set, then the arrows lying in the source component of their source form a neighbourhood of every
+unit. -/
+theorem setOf_mem_sourceComponent_mem_nhds_unit
+    (hW : ∀ x : C, ∃ W ∈ 𝓝 (⟨x, x, 𝟙 x⟩ : Quiver.Total C),
+      ∀ y : C, IsPreconnected (W ∩ {a | a.left = y}))
+    (x : C) : {a : Quiver.Total C | a ∈ sourceComponent C a.left} ∈ 𝓝 ⟨x, x, 𝟙 x⟩ := by
+  obtain ⟨W, hW, hWc⟩ := hW x
+  have hu : ∀ᶠ a in 𝓝 (⟨x, x, 𝟙 x⟩ : Quiver.Total C),
+      (⟨a.left, a.left, 𝟙 a.left⟩ : Quiver.Total C) ∈ W :=
+    ((continuous_unit.comp continuous_source).tendsto (⟨x, x, 𝟙 x⟩ : Quiver.Total C)) hW
+  filter_upwards [hW, hu] with a ha hua
+  exact (hWc a.left).subset_connectedComponentIn ⟨hua, rfl⟩ inter_subset_right ⟨ha, rfl⟩
+
+/-- **The source-connected component is open.** In a topological groupoid with open source map,
+suppose that the arrows lying in the source component of their source form a neighbourhood of
+every unit. Then they form an open subset of the total arrow space. -/
+theorem isOpen_setOf_mem_sourceComponent
+    (hs : IsOpenMap (Quiver.Total.left : Quiver.Total C → C))
+    (hunit : ∀ x : C,
+      {a : Quiver.Total C | a ∈ sourceComponent C a.left} ∈ 𝓝 ⟨x, x, 𝟙 x⟩) :
+    IsOpen {a : Quiver.Total C | a ∈ sourceComponent C a.left} := by
+  set S := {a : Quiver.Total C | a ∈ sourceComponent C a.left}
+  refine isOpen_iff_mem_nhds.2 fun a ha ↦ ?_
+  -- Inside the source fibre over `a.left`, the arrows at which `S` is a neighbourhood form an
+  -- open set containing the unit and closed in the component of the unit, so they contain it.
+  let u : Set {b : Quiver.Total C // b.left = a.left} := {b | S ∈ 𝓝 b.val}
+  have hu : IsOpen u := by
+    simp_rw [u, ← mem_interior_iff_mem_nhds]
+    exact isOpen_interior.preimage continuous_subtypeVal
+  suffices h : connectedComponent ⟨⟨a.left, a.left, 𝟙 a.left⟩, rfl⟩ ⊆ u from
+    h ((mem_sourceComponent_iff C a.left ⟨a, rfl⟩).mp ha)
+  refine isPreconnected_connectedComponent.subset_of_closure_inter_subset hu
+    ⟨_, mem_connectedComponent, hunit a.left⟩ fun b ⟨hbu, _⟩ ↦ ?_
+  -- Write `b` as an arrow `b'` of `u` near `b` followed by `(b'⁻¹ ≫ b)`, which is near the unit at
+  -- `b.right`; composites of arrows near `b'` with arrows near that unit stay in `S`.
+  let e : {b' : Quiver.Total C // b'.left = a.left} → Quiver.Total C := fun b' ↦
+    let k := (⟨b.val.right, b.val.left, inv b.val.hom⟩ : Quiver.Total C).comp b'.val
+      (b.property.trans b'.property.symm)
+    ⟨k.right, k.left, inv k.hom⟩
+  have he : Filter.Tendsto e (𝓝 b) (𝓝 ⟨b.val.right, b.val.right, 𝟙 b.val.right⟩) := by
+    have hk := (tendsto_const_nhds (x := (⟨b.val.right, b.val.left, inv b.val.hom⟩ :
+      Quiver.Total C))).totalComp continuous_subtypeVal.continuousAt
+      (fun b' ↦ b.property.trans b'.property.symm) rfl
+    rw [Quiver.Total.inv_comp_self] at hk
+    have hk' := (continuous_inverse.tendsto _).comp hk
+    rw [IsIso.inv_id] at hk'
+    exact hk'
+  obtain ⟨b', hb'u, hb'e⟩ :=
+    ((mem_closure_iff_frequently.1 hbu).and_eventually (he.eventually
+      (eventually_mem_nhds_iff.2 (hunit b.val.right)))).exists
+  have hcomp := eventually_exists_comp_eq hs (Quiver.Total.comp_right _ _ _).symm hb'u hb'e
+  rw [Quiver.Total.comp_inv_inv_comp] at hcomp
+  filter_upwards [hcomp] with c ⟨c₁, hc₁, c₂, hc₂, h₁₂, hc⟩
+  subst hc
+  simpa only [S, Set.mem_ofPred_eq, Quiver.Total.comp_left] using
+    comp_mem_sourceComponent C h₁₂ hc₁ hc₂
+
 end IsTopologicalGroupoid
 
 section Subgroupoid
@@ -156,6 +221,13 @@ theorem mem_sourceConnectedComponent_arrows {x y : C} (f : x ⟶ y) :
     f ∈ (sourceConnectedComponent C).arrows x y ↔
       (⟨x, y, f⟩ : Quiver.Total C) ∈ sourceComponent C x :=
   Iff.rfl
+
+/-- The total arrows of the source-connected component are the arrows lying in the source
+component of their source. -/
+theorem setOf_mem_sourceConnectedComponent_arrows :
+    {a : Quiver.Total C | a.hom ∈ (sourceConnectedComponent C).arrows a.left a.right} =
+      {a | a ∈ sourceComponent C a.left} :=
+  Set.ext fun a ↦ mem_sourceConnectedComponent_arrows C a.hom
 
 /-- The source-connected component contains every object. -/
 theorem sourceConnectedComponent_isWide : (sourceConnectedComponent C).IsWide :=
