@@ -164,15 +164,12 @@ of the same length after `l₁` and `l₁'` keeps the lexicographic order. -/
 theorem append_append_le_append_append_of_length_eq
     {l₁ l₁' m m' l₂ l₂' : List α} (hl : l₁.length = l₁'.length) (hm : m.length = m'.length)
     (hmm : m ≤ m') (h : l₁ ++ l₂ ≤ l₁' ++ l₂') : l₁ ++ (m ++ l₂) ≤ l₁' ++ (m' ++ l₂') := by
-  rcases lt_trichotomy l₁ l₁' with h₁ | rfl | h₁
-  · exact (Lex.append_of_length_eq h₁ hl _ _ : _ < _).le
-  · have h₂ : l₂ ≤ l₂' := not_lt.1 fun h₂ ↦ h.not_gt (append_left_lt h₂)
-    rcases hmm.lt_or_eq with hmm | rfl
-    · exact (append_left_lt (Lex.append_of_length_eq hmm hm _ _ : _ < _)).le
-    · rcases h₂.lt_or_eq with h₂ | rfl
-      · exact (append_left_lt (append_left_lt h₂)).le
-      · exact le_rfl
-  · exact absurd h (not_le.2 (Lex.append_of_length_eq h₁ hl.symm _ _))
+  rw [← not_lt, append_lt_append_iff_of_length_eq hl.symm] at h ⊢
+  rw [append_lt_append_iff_of_length_eq hm.symm]
+  rintro (h₁ | ⟨h₁, h₂ | ⟨-, h₂⟩⟩)
+  · exact h (.inl h₁)
+  · exact hmm.not_gt h₂
+  · exact h (.inr ⟨h₁, h₂⟩)
 
 /-- Increasing the next letter of a prefix of an upper bound gives a strict upper bound. -/
 theorem lt_take_append_singleton_of_le {u v : List α} (h : u ≤ v) {i : ℕ}

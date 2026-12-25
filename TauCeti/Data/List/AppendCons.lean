@@ -83,14 +83,10 @@ theorem eq_of_flatMap_append_singleton_eq {β : Type*} {g : β → List α} {a :
 followed immediately by an entry `b`. -/
 theorem exists_cons_eq_append_cons_cons_of_mem {a b : α} {l : List α}
     (hl : ∀ x ∈ l, x = a ∨ x = b) (hb : b ∈ l) : ∃ u v, a :: l = u ++ a :: b :: v := by
-  induction l with
-  | nil => simp at hb
-  | cons x l ih =>
-    rcases hl x mem_cons_self with rfl | rfl
-    · rcases mem_cons.1 hb with rfl | hb
-      · exact ⟨[], l, rfl⟩
-      · obtain ⟨u, v, h⟩ := ih (fun y hy ↦ hl y (mem_cons_of_mem _ hy)) hb
-        exact ⟨x :: u, v, by rw [h, cons_append]⟩
-    · exact ⟨[], l, rfl⟩
+  obtain ⟨u, v, rfl, hu⟩ := eq_append_cons_of_mem hb
+  have h : u = replicate u.length a := eq_replicate_of_mem fun x hx ↦
+    (hl x (mem_append_left _ hx)).resolve_right fun h ↦ hu (h ▸ hx)
+  refine ⟨u, v, ?_⟩
+  rw [h, ← cons_append, ← replicate_succ, replicate_succ', append_assoc, singleton_append]
 
 end List
