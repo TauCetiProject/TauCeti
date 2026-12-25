@@ -139,9 +139,7 @@ theorem preservesColimit_coyoneda_of_congrFinitePresentation {J : Type uJ} [Cate
     exact ⟨i, Under.homMk g h₁, Under.UnderMorphism.ext h₂⟩
   · obtain ⟨k, u, v, h⟩ := exists_comp_map_eq_of_isColimit
       (isColimitOfPreserves (Under.forget R) hc) { app i := (F.obj i).hom }
-      (@Algebra.CongrFinitePresentation.finiteType _ _ _ _ S.hom.hom.toAlgebra
-        hS.toAlgebra)
-      (Under.w f₁) (Under.w f₂) congr($(e).right)
+      hS.finiteType (Under.w f₁) (Under.w f₂) congr($(e).right)
     exact ⟨k, u, v, Under.UnderMorphism.ext h⟩
 
 /-- A congruence-finitely presented `R`-algebra is a finitely presentable object of `Under R`. -/

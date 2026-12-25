@@ -40,7 +40,7 @@ theorem ringConKer_map {σ : Type*} (f : R →+* S) :
         (∑ m ∈ p.support ∪ q.support, C (p.coeff m) * monomial m 1)
         (∑ m ∈ p.support ∪ q.support, C (q.coeff m) * monomial m 1) :=
       RingCon.finsetSum _ _ fun m _ ↦ RingCon.mul _
-        (RingCon.mapGen_apply (C : R →+* MvPolynomial σ R)
+        (RingCon.mapGen_apply_apply_of_rel (C : R →+* MvPolynomial σ R)
           (by simpa [coeff_map] using congrArg (fun r ↦ r.coeff m) ((RingCon.ker_apply _).mp h)))
         (RingCon.refl _ _)
     rwa [← hs p _ Finset.subset_union_left, ← hs q _ Finset.subset_union_right] at key
