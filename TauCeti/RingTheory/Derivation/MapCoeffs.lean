@@ -11,7 +11,7 @@ import TauCeti.RingTheory.Derivation.BaseChange
 import TauCeti.RingTheory.Derivation.Basic
 
 /-!
-# Coefficientwise derivation on polynomials over a commutative semiring
+# Coefficientwise derivations on polynomials and their extensions
 
 Any `R`-derivation `D : Derivation R A A` on a commutative `R`-algebra `A` acts coefficientwise
 on the polynomial ring `A[X]`, giving `D.mapCoeffsToPolynomial : Derivation R A[X] A[X]`.
@@ -24,6 +24,15 @@ This file constructs `Derivation.mapCoeffsToPolynomial` over any commutative sem
 `Derivation.mapCoeffsToPolynomial_eq_equivPolynomialSelf_compDer` identifying it with
 `PolynomialModule.equivPolynomialSelf.compDer D.mapCoeffs` when `R` and `A` are commutative rings.
 
+Adding `v` times the derivative in `X` gives `D.implicitDeriv v`, the extension of `D` to `A[X]`
+sending `X` to `v`, which is the `R`-linear form of Mathlib's `Differential.implicitDeriv`. When `X`
+is sent to a constant `u : A`, as for a formal logarithm `X` with `dX = u`, its kernel and image are
+computed coefficientwise. Suppose `u` is not a derivative modulo constants: `D a + b u = 0` with
+`D b = 0` forces `b = 0`. Then, without additive torsion, a descending induction on the degree
+shows that the kernel consists of the constants `C c` with `D c = 0`. Over a `ℚ`-algebra in which
+every element is `D f + c u` with `D c = 0`, integration by parts in `X` shows that
+`D.implicitDeriv (C u)` is surjective.
+
 ## Main declarations
 
 * `Derivation.mapCoeffsToPolynomial`: the `R`-derivation on `A[X]` applying `D` coefficientwise.
@@ -32,6 +41,11 @@ This file constructs `Derivation.mapCoeffsToPolynomial` over any commutative sem
 * `Derivation.coeff_mapCoeffsToPolynomial`: `(D.mapCoeffsToPolynomial f).coeff k = D (f.coeff k)`.
 * `Derivation.mapCoeffsToPolynomial_eq_equivPolynomialSelf_compDer`: comparison with Mathlib's
   `Derivation.mapCoeffs` over commutative rings.
+* `Derivation.implicitDeriv`: the extension of `D` to `A[X]` sending `X` to a given polynomial.
+* `Derivation.coeff_implicitDeriv`: the coefficient formula when `X` is sent to a constant.
+* `Derivation.coeff_succ_eq_zero_of_coeff_implicitDeriv_eq_zero` and
+  `Derivation.implicitDeriv_eq_zero_iff`: descent from the top degree, and the kernel.
+* `Derivation.implicitDeriv_surjective`: surjectivity, by integration by parts.
 -/
 
 public section
@@ -96,5 +110,135 @@ theorem mapCoeffsToPolynomial_eq_equivPolynomialSelf_compDer (D : Derivation R A
   simp [PolynomialModule.equivPolynomialSelf]
 
 end CommRing
+
+section ImplicitDeriv
+
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+
+/-- The extension of `D : Derivation R A A` to `A[X]` sending `X` to `v`: it applies `D` to the
+coefficients and adds `v` times the derivative in `X`. This is the `R`-linear form of Mathlib's
+`Differential.implicitDeriv`, which is only `ℤ`-linear and needs a `Differential A` instance. -/
+noncomputable def implicitDeriv (D : Derivation R A A) (v : A[X]) : Derivation R A[X] A[X] :=
+  D.mapCoeffsToPolynomial + v • (derivative' (R := A)).restrictScalars R
+
+/-- `D.implicitDeriv v` is the coefficientwise derivative plus `v` times the derivative in `X`. -/
+theorem implicitDeriv_apply (D : Derivation R A A) (v : A[X]) (p : A[X]) :
+    D.implicitDeriv v p = D.mapCoeffsToPolynomial p + v * derivative p :=
+  (rfl)
+
+/-- `D.implicitDeriv v` extends `D`. -/
+@[simp]
+theorem implicitDeriv_C (D : Derivation R A A) (v : A[X]) (a : A) :
+    D.implicitDeriv v (C a) = C (D a) := by
+  simp [implicitDeriv_apply]
+
+/-- `D.implicitDeriv v` sends `X` to `v`. -/
+@[simp]
+theorem implicitDeriv_X (D : Derivation R A A) (v : A[X]) : D.implicitDeriv v X = v := by
+  simp [implicitDeriv_apply]
+
+/-- When `X` is sent to a constant `u`, the derivative of the monomial `a Xⁿ` is
+`D a Xⁿ + n u a Xⁿ⁻¹`. -/
+theorem implicitDeriv_monomial (D : Derivation R A A) (u : A) (n : ℕ) (a : A) :
+    D.implicitDeriv (C u) (monomial n a) = monomial n (D a) + monomial (n - 1) (u * (a * n)) := by
+  simp [implicitDeriv_apply, derivative_monomial, C_mul_monomial]
+
+/-- **The coefficient formula.** When `X` is sent to a constant `u`, the coefficient of `Xⁿ` in
+`D.implicitDeriv (C u) p` is `D pₙ + (n + 1) u pₙ₊₁`. -/
+@[simp]
+theorem coeff_implicitDeriv (D : Derivation R A A) (u : A) (p : A[X]) (n : ℕ) :
+    (D.implicitDeriv (C u) p).coeff n = D (p.coeff n) + u * (p.coeff (n + 1) * (n + 1)) := by
+  simp [implicitDeriv_apply, coeff_derivative]
+
+end ImplicitDeriv
+
+section ImplicitDerivConst
+
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] {D : Derivation R A A}
+  {u : A}
+
+/-- **Descent from the top degree.** Let `X` be sent to a constant `u` that is not a derivative
+modulo constants: `D a + b u = 0` with `D b = 0` forces `b = 0`. Over a semiring without additive
+torsion, if `D.implicitDeriv (C u) p` has no terms of degree at least `m`, then neither has `p` in
+degrees above `m`. If `pₖ₊₂ = 0` then `D pₖ₊₁ = 0`, and the coefficient
+`D pₖ + (k + 1) pₖ₊₁ u = 0` of `Xᵏ` forces `(k + 1) pₖ₊₁ = 0`. -/
+theorem coeff_succ_eq_zero_of_coeff_implicitDeriv_eq_zero [IsAddTorsionFree A]
+    (hu : ∀ a b, D b = 0 → D a + b * u = 0 → b = 0) {p : A[X]} {m : ℕ}
+    (h : ∀ n, m ≤ n → (D.implicitDeriv (C u) p).coeff n = 0) {k : ℕ} (hk : m ≤ k) :
+    p.coeff (k + 1) = 0 := by
+  have hc (n : ℕ) (hn : m ≤ n) : D (p.coeff n) + u * (p.coeff (n + 1) * (n + 1)) = 0 := by
+    rw [← coeff_implicitDeriv, h n hn]
+  refine Nat.decreasingInduction' (motive := fun i ↦ p.coeff (i + 1) = 0) (fun i _ hki h₂ ↦ ?_)
+    (le_max_left k p.natDegree) (coeff_eq_zero_of_natDegree_lt (by omega))
+  have hD : D (p.coeff (i + 1)) = 0 := by simpa [h₂] using hc (i + 1) (by omega)
+  have hb : p.coeff (i + 1) * ((i : A) + 1) = 0 :=
+    hu _ _ (by simp [Derivation.leibniz, hD]) (by rw [← hc i (hk.trans hki), mul_comm u])
+  rwa [← Nat.cast_succ, mul_comm, ← nsmul_eq_mul, nsmul_eq_zero_iff_right i.succ_ne_zero] at hb
+
+/-- **The kernel.** If `X` is sent to a constant `u` that is not a derivative modulo constants,
+then over a semiring without additive torsion the kernel of `D.implicitDeriv (C u)` consists of the
+constant polynomials `C c` with `D c = 0`. -/
+theorem implicitDeriv_eq_zero_iff [IsAddTorsionFree A]
+    (hu : ∀ a b, D b = 0 → D a + b * u = 0 → b = 0) {p : A[X]} :
+    D.implicitDeriv (C u) p = 0 ↔ ∃ c, D c = 0 ∧ p = C c := by
+  refine ⟨fun h ↦ ⟨p.coeff 0, ?_, ?_⟩, ?_⟩
+  · have hp : p.coeff 1 = 0 :=
+      coeff_succ_eq_zero_of_coeff_implicitDeriv_eq_zero hu (m := 0) (by simp [h]) le_rfl
+    simpa [hp] using congrArg (fun q : A[X] ↦ q.coeff 0) h
+  · refine eq_C_of_natDegree_le_zero (natDegree_le_iff_coeff_eq_zero.mpr fun N hN ↦ ?_)
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hN
+    rw [zero_add]
+    exact coeff_succ_eq_zero_of_coeff_implicitDeriv_eq_zero hu (m := 0) (by simp [h]) k.zero_le
+  · rintro ⟨c, hc, rfl⟩
+    simp [hc]
+
+end ImplicitDerivConst
+
+section ImplicitDerivRing
+
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] {D : Derivation R A A} {u : A}
+  [Module ℚ A]
+
+/-- **Integration by parts in `X`.** If `D c = 0`, the derivative of `f Xⁿ + (c / (n + 1)) Xⁿ⁺¹` is
+`(D f + c u) Xⁿ` plus the lower-degree term `n u f Xⁿ⁻¹`. -/
+theorem implicitDeriv_monomial_add_monomial_succ (n : ℕ) (f : A) {c : A} (hc : D c = 0) :
+    D.implicitDeriv (C u) (monomial n f + monomial (n + 1) (((n : ℚ) + 1)⁻¹ • c)) =
+      monomial n (D f + c * u) + monomial (n - 1) (u * (f * n)) := by
+  have hn : ((n : ℚ) + 1) ≠ 0 := by positivity
+  have hcu : u * (((n : ℚ) + 1)⁻¹ • c * ((n + 1 : ℕ) : A)) = c * u := by
+    rw [mul_comm u, ← nsmul_eq_mul', ← Nat.cast_smul_eq_nsmul ℚ, Nat.cast_succ,
+      smul_inv_smul₀ hn]
+  simp only [map_add, implicitDeriv_monomial, map_rat_smul D, hc, smul_zero, monomial_zero_right,
+    zero_add, Nat.add_sub_cancel, hcu]
+  abel
+
+/-- **Every element has a primitive.** If `X` is sent to a constant `u` such that every element of
+`A` is `D f + c u` with `D c = 0`, then over a `ℚ`-algebra `D.implicitDeriv (C u)` is surjective,
+by integration by parts in `X`. -/
+theorem implicitDeriv_surjective (hu : ∀ a, ∃ f c, D c = 0 ∧ a = D f + c * u) :
+    Function.Surjective (D.implicitDeriv (C u)) := by
+  -- Monomials `a Xⁿ` have primitives, by induction on `n` using integration by parts.
+  have hmono (n : ℕ) : ∀ a : A, ∃ q, D.implicitDeriv (C u) q = monomial n a := by
+    induction n with
+    | zero =>
+      intro a
+      obtain ⟨f, c, hc, rfl⟩ := hu a
+      exact ⟨_, (implicitDeriv_monomial_add_monomial_succ 0 f hc).trans (by simp)⟩
+    | succ n ih =>
+      intro a
+      obtain ⟨f, c, hc, rfl⟩ := hu a
+      obtain ⟨q, hq⟩ := ih (u * (f * ((n + 1 : ℕ) : A)))
+      refine ⟨_ - q, (map_sub _ _ _).trans
+        ((congrArg₂ (· - ·) (implicitDeriv_monomial_add_monomial_succ (n + 1) f hc) hq).trans ?_)⟩
+      rw [Nat.add_sub_cancel, add_sub_cancel_right]
+  intro w
+  induction w using Polynomial.induction_on' with
+  | add p q hp hq =>
+    obtain ⟨P, rfl⟩ := hp
+    obtain ⟨Q, rfl⟩ := hq
+    exact ⟨P + Q, map_add _ _ _⟩
+  | monomial n a => exact hmono n a
+
+end ImplicitDerivRing
 
 end Derivation

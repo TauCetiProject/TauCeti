@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 public import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousLittlewoodPaley
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
+public import TauCeti.Analysis.Distribution.TemperedDistribution.RieszDerivBlock
+public import TauCeti.Analysis.Distribution.TemperedDistribution.VanishingAtLowFrequencies
 public import TauCeti.Analysis.PDE.HeatKernel.Semigroup
 public import TauCeti.Analysis.PDE.HeatKernel.TemperedDistribution
 import Mathlib.Analysis.Fourier.Convolution
@@ -22,6 +24,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.PDE.HeatKernel.Derivatives
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.Data.Int.Interval
 
 /-!
 # The heat flow of frequency-localized functions
@@ -79,6 +82,13 @@ Littlewood–Paley block, from which it follows on the Besov spaces `B^s_{p,q}`,
   function band-limited to a ball tends to the function in `Lᵖ`, `1 ≤ p ≤ ∞`, uniformly.
 * `TemperedDistribution.exists_littlewoodPaleyBlock_heatSemigroup_eq_and_norm_le`: the heat
   estimate `‖Δⱼ e^{tΔ} u‖_p ≤ C exp(-c (4^j - 1) t) ‖Δⱼ u‖_p` for every block, `j = 0` included.
+* `TemperedDistribution.homogeneousLittlewoodPaleyBlock_heatSemigroup_comm`,
+  `TemperedDistribution.rieszDerivBlock_heatSemigroup_comm`: the homogeneous blocks `Pⱼ` and their
+  Riesz derivatives `|D|^s Pⱼ` commute with `e^{tΔ}`, which therefore preserves the distributions
+  vanishing at low frequencies
+  (`TemperedDistribution.heatSemigroup_mem_vanishingAtLowFrequencies`).
+* `TemperedDistribution.exists_rieszDerivBlock_heatSemigroup_eq_and_norm_le`: the smoothing estimate
+  `‖|D|^r Pⱼ e^{tΔ} f‖_p ≤ C 2^{rj} exp (-c 4^j t) ‖f‖_p` for every `j ∈ ℤ` and `1 ≤ p ≤ ∞`.
 * `TauCeti.exists_four_pow_rpow_mul_exp_neg_le`: `(4^j)^σ exp (-c (4^j - 1) t)` is at most a
   constant times `max 1 (t^{-σ})`, uniformly in `j` and `t > 0`, and
   `TauCeti.exists_two_rpow_mul_exp_neg_le`, its form `2^{js'} exp (-c (4^j - 1) t) ≤
@@ -557,6 +567,27 @@ theorem littlewoodPaleyBlock_heatSemigroup_comm (j : ℕ) (t : ℝ≥0) (u : �
   rw [heatSemigroup_eq_fourierMultiplierCLM]
   exact littlewoodPaleyBlock_fourierMultiplierCLM_comm φ (hasTemperateGrowth_heatSymbol t) j u
 
+/-- The Riesz derivatives of the homogeneous blocks commute with the heat semigroup:
+`|D|^s Pⱼ e^{tΔ} u = e^{tΔ} |D|^s Pⱼ u`. -/
+theorem rieszDerivBlock_heatSemigroup_comm (s : ℝ) (j : ℤ) (t : ℝ≥0) (u : 𝓢'(E, F)) :
+    rieszDerivBlock F φ s j (heatSemigroup E F t u) =
+      heatSemigroup E F t (rieszDerivBlock F φ s j u) := by
+  rw [heatSemigroup_eq_fourierMultiplierCLM]
+  exact rieszDerivBlock_fourierMultiplierCLM_comm φ (hasTemperateGrowth_heatSymbol t) s j u
+
+/-- The homogeneous blocks commute with the heat semigroup: `Pⱼ e^{tΔ} u = e^{tΔ} Pⱼ u`. -/
+theorem homogeneousLittlewoodPaleyBlock_heatSemigroup_comm (j : ℤ) (t : ℝ≥0) (u : 𝓢'(E, F)) :
+    homogeneousLittlewoodPaleyBlock F φ j (heatSemigroup E F t u) =
+      heatSemigroup E F t (homogeneousLittlewoodPaleyBlock F φ j u) := by
+  simpa only [rieszDerivBlock_zero_left] using rieszDerivBlock_heatSemigroup_comm φ 0 j t u
+
+/-- The heat semigroup preserves the space `𝓢'_h` of distributions vanishing at low frequencies. -/
+theorem heatSemigroup_mem_vanishingAtLowFrequencies {u : 𝓢'(E, F)}
+    (hu : u ∈ vanishingAtLowFrequencies F φ) (t : ℝ≥0) :
+    heatSemigroup E F t u ∈ vanishingAtLowFrequencies F φ := by
+  rw [heatSemigroup_eq_fourierMultiplierCLM]
+  exact fourierMultiplierCLM_mem_vanishingAtLowFrequencies φ (hasTemperateGrowth_heatSymbol t) hu
+
 variable [CompleteSpace F]
 
 /-- **The heat flow of every Littlewood–Paley block.** There are constants `C ≥ 1` and `c > 0`,
@@ -591,6 +622,57 @@ theorem exists_littlewoodPaleyBlock_heatSemigroup_eq_and_norm_le :
         π ^ 2 * φ.rIn ^ 2 / 16 * ((4 ^ (j + 1) - 1) * t) + π ^ 2 * φ.rIn ^ 2 / 16 * t := by
       ring
     linarith [mul_nonneg hc.le t.coe_nonneg]
+
+/-- **Frequency-localised smoothing.** There are `C` and `c > 0`, depending only on `φ`, `r`, `E`
+and `F`, such that for every `1 ≤ p ≤ ∞`, `j ∈ ℤ`, `t ≥ 0` and `f ∈ Lᵖ`, `|D|^r Pⱼ e^{tΔ} f` is an
+`Lᵖ` function with norm at most `C 2^{rj} exp (-c 4^j t) ‖f‖_p`. -/
+theorem exists_rieszDerivBlock_heatSemigroup_eq_and_norm_le (r : ℝ) :
+    ∃ C c : ℝ, 0 ≤ C ∧ 0 < c ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℤ) (t : ℝ≥0)
+      (f : Lp F p (volume : Measure E)), ∃ g : Lp F p (volume : Measure E),
+        rieszDerivBlock F φ r j (heatSemigroup E F t (f : 𝓢'(E, F))) = g ∧
+          ‖g‖ ≤ C * 2 ^ (r * j) * exp (-(c * (4 ^ j * t))) * ‖f‖ := by
+  obtain ⟨L, hL⟩ := exists_rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq_zero (F := F) φ
+  obtain ⟨C₀, h₀⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ
+  obtain ⟨C₁, h₁⟩ :=
+    TauCeti.exists_heatSemigroup_homogeneousLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ
+  obtain ⟨C₂, h₂⟩ := exists_rieszDerivBlock_eq_and_norm_le (F := F) φ r
+  have hrIn := φ.rIn_pos
+  set c₁ : ℝ := π ^ 2 * φ.rIn ^ 2 / 16
+  refine ⟨2 * L * (max C₂ 0 * (max C₁ 0 * max C₀ 0)), c₁ * 4 ^ (-L : ℤ), by positivity,
+    by positivity, fun {p} _ j t f ↦ ?_⟩
+  choose f₀ hf₀ hf₀n using fun k : ℤ ↦ h₀ k f
+  choose f₁ hf₁ hf₁n using fun k : ℤ ↦ h₁ k t f (f₀ k) (hf₀ k)
+  choose f₂ hf₂ hf₂n using fun k : ℤ ↦ h₂ j (f₁ k)
+  refine ⟨∑ k ∈ Finset.Ico (j - L) (j + L), f₂ k, ?_, ?_⟩
+  · rw [Lp.toTemperedDistribution_sum]
+    -- `|D|^r Pⱼ` only sees the blocks `Pₖ` with `|k - j| < L`.
+    refine ((hasSum_rieszDerivBlock_homogeneousLittlewoodPaleyBlock φ r j _).unique
+      (hasSum_sum_of_ne_finset_zero fun k hk ↦
+        hL r j k (fun hk' ↦ hk (Finset.Ioo_subset_Ico_self hk')) _)).trans ?_
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [homogeneousLittlewoodPaleyBlock_heatSemigroup_comm, hf₁, hf₂]
+  · calc ‖∑ k ∈ Finset.Ico (j - L) (j + L), f₂ k‖
+        ≤ ∑ _k ∈ Finset.Ico (j - L) (j + L), max C₂ 0 * 2 ^ (r * j) *
+            (max C₁ 0 * exp (-(c₁ * 4 ^ (-L : ℤ) * (4 ^ j * t))) * (max C₀ 0 * ‖f‖)) := by
+          refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k hk ↦ ?_)
+          have h4 : (4 : ℝ) ^ (-L : ℤ) * 4 ^ j ≤ 4 ^ k := by
+            rw [← zpow_add₀ (by norm_num)]
+            exact zpow_le_zpow_right₀ (by norm_num) (by linarith [(Finset.mem_Ico.1 hk).1])
+          have hexp : exp (-(c₁ * (4 ^ k * t))) ≤ exp (-(c₁ * 4 ^ (-L : ℤ) * (4 ^ j * t))) := by
+            rw [exp_le_exp, neg_le_neg_iff, mul_assoc, ← mul_assoc _ _ (t : ℝ)]
+            gcongr
+          calc ‖f₂ k‖ ≤ C₂ * 2 ^ (r * j) * ‖f₁ k‖ := hf₂n k
+            _ ≤ max C₂ 0 * 2 ^ (r * j) * ‖f₁ k‖ := by gcongr; exact le_max_left _ _
+            _ ≤ _ := by
+              gcongr
+              refine (hf₁n k).trans ?_
+              gcongr
+              · exact le_max_left _ _
+              · exact (hf₀n k).trans (by gcongr; exact le_max_left _ _)
+      _ = _ := by
+          rw [Finset.sum_const, nsmul_eq_mul, Int.card_Ico_sub_add]
+          push_cast
+          ring
 
 end TemperedDistribution
 

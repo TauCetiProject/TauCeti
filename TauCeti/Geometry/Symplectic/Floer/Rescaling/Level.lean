@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Soft
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.WholePlane
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity.Discrete
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.MeasureTheory.Integral.SoftRescaling
 import TauCeti.Topology.Algebra.Module.AddSMul
@@ -382,18 +383,11 @@ theorem eventually_setIntegral_ball_sdiff_ball_lt (hω : ω.IsNondegenerate) {z�
     (ball_subset_ball (le_mul_of_one_le_right hE (le_max_right R 1))).trans hbig
   -- The annulus lies in `B_{εₙ r}(sₙ + εₙ w₀) \ B_{εₙ ε'ₙ}(sₙ + εₙ s'ₙ)`, whose energy is that of
   -- the larger disc minus `a`.
-  have hint' := hintn.mono_set hB
-  calc _ ≤ ∫ y in ball (s n + ε n • w₀) (ε n * r) \ ball (s n + ε n • s' n) (ε n * ε' n),
-        ω.floerEnergyDensity (Ks n) (Kt n) (u n) y :=
-        setIntegral_mono_set (hint'.mono_set sdiff_subset)
-          ((ae_restrict_iff' (measurableSet_ball.diff measurableSet_ball)).2 <| .of_forall
-            fun y hy ↦ floerEnergyDensity_nonneg hω (hJn y (ball_subset_closedBall (hB hy.1)) _)
-              (hfln y (hB hy.1)))
-          (sdiff_subset_sdiff_left ((ball_subset_ball (mul_le_mul_of_nonneg_left
-            (le_max_left R 1) hE)).trans hbig)).eventuallySubset
-    _ = (∫ y in ball (s n + ε n • w₀) (ε n * r), ω.floerEnergyDensity (Ks n) (Kt n) (u n) y) - a :=
-        by rw [setIntegral_sdiff measurableSet_ball hint' hsmall, han]
-    _ < δ := by linarith
+  have hle := hω.setIntegral_floerEnergyDensity_le_sub
+    (fun y hy ↦ hJn y (ball_subset_closedBall (hB hy)) _) (fun y hy ↦ hfln y (hB hy))
+    (hintn.mono_set hB) hsmall measurableSet_ball (sdiff_subset_sdiff_left
+      ((ball_subset_ball (mul_le_mul_of_nonneg_left (le_max_left R 1) hE)).trans hbig))
+  linarith
 
 end Sequence
 

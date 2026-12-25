@@ -70,7 +70,9 @@ and `b = LinearMap.conjCoeff L` (`LinearMap.eq_wirtingerPartsCLM`, in
 determinant exactly when `|b| < |a|` (`TauCeti.det_wirtingerPartsCLM_pos_iff`). So if `det L > 0`
 then `|b| < |a|` (`LinearMap.norm_conjCoeff_lt_norm_complexCoeff`), `a ≠ 0`, and the Beltrami
 coefficient `μ = LinearMap.beltramiCoeff L = b / a` lies in the open unit disc
-`Metric.ball (0 : ℂ) 1`. Then `L` is `z ↦ a (z + μ conj z)`
+`Metric.ball (0 : ℂ) 1`. The ratio of the greatest and least stretches of `L` is
+`(1 + ‖μ‖) / (1 - ‖μ‖)` (`LinearMap.norm_div_minimalStretch_eq_of_det_pos`).
+The map `L` is `z ↦ a (z + μ conj z)`
 (`LinearMap.mul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff`), and the Beltrami coefficient
 of `z ↦ a (z + μ conj z)` is `μ` (`LinearMap.beltramiCoeff_mul_mul_wirtingerPartsCLM_one`).
 Conversely, for `a ≠ 0` and `‖μ‖ < 1` the map `z ↦ a (z + μ conj z)` has positive determinant
@@ -473,6 +475,19 @@ def beltramiCoeff (L : ℂ →ₗ[ℝ] ℂ) (hL : 0 < L.det) : Metric.ball (0 : 
 theorem beltramiCoeff_def (L : ℂ →ₗ[ℝ] ℂ) (hL : 0 < L.det) :
     (L.beltramiCoeff hL : ℂ) = L.conjCoeff / L.complexCoeff :=
   (rfl)
+
+/-- The ratio of the maximum to the minimum stretch of a real-linear map of `ℂ` of positive
+determinant is `(1 + ‖μ‖) / (1 - ‖μ‖)` for its Beltrami coefficient `μ`. -/
+theorem norm_div_minimalStretch_eq_of_det_pos (A : ℂ →ₗ[ℝ] ℂ) (hA : 0 < A.det) :
+    ‖A.toContinuousLinearMap‖ / A.minimalStretch =
+      (1 + ‖(A.beltramiCoeff hA : ℂ)‖) / (1 - ‖(A.beltramiCoeff hA : ℂ)‖) := by
+  have ha := norm_ne_zero_iff.mpr (complexCoeff_ne_zero hA)
+  conv_lhs =>
+    rw [A.eq_wirtingerPartsCLM, toContinuousLinearMap_coe, norm_wirtingerPartsCLM,
+      minimalStretch_wirtingerPartsCLM, abs_of_pos (sub_pos.mpr
+        (norm_conjCoeff_lt_norm_complexCoeff hA))]
+  rw [beltramiCoeff_def, norm_div, ← div_self ha, ← add_div, ← sub_div,
+    div_div_div_cancel_right₀ ha]
 
 /-- A map of positive determinant is `z ↦ z + μ conj z`, for its Beltrami coefficient `μ`,
 followed by multiplication by its complex coefficient. -/

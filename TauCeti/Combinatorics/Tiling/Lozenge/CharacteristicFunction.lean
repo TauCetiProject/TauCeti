@@ -11,7 +11,9 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import TauCeti.Analysis.SpecialFunctions.Complex.Exp.NegOfRealMulI
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
 /-!
@@ -42,6 +44,11 @@ invertible there: its determinant is `w₁ w₂ sin(θ + φ)`, and at a zero
 Equivalently, the real derivative of `(θ, φ) ↦ P_w(θ, φ)` (`TauCeti.hasFDerivAt_lozengeCharFun`),
 which sends `(a, b)` to `a (i w₂ e^{iθ}) + b (−i w₁ e^{−iφ})`, is injective at every zero
 (`TauCeti.IsLiquidWeights.exists_hasFDerivAt_injective`).
+
+For estimates near the zeros, `P_w` is bounded by `|w₁| + |w₂| + |w₃|`
+(`TauCeti.norm_lozengeCharFun_le`) and Lipschitz (`TauCeti.norm_lozengeCharFun_sub_le`), and
+`|P_w(θ, φ)|` is at least a multiple of `|cos θ − cos θ₀|`, whatever `φ`
+(`TauCeti.mul_abs_cos_sub_cos_le_mul_norm_lozengeCharFun`).
 
 ## References
 
@@ -151,6 +158,72 @@ theorem lozengeCharFun_im (w₁ w₂ w₃ θ φ : ℝ) :
   simp only [lozengeCharFun, add_im, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero,
     exp_ofReal_mul_I_im, exp_neg_ofReal_mul_I_im]
   ring
+
+/-- `|P_w| ≤ |w₁| + |w₂| + |w₃|`. -/
+theorem norm_lozengeCharFun_le (w₁ w₂ w₃ θ φ : ℝ) :
+    ‖lozengeCharFun w₁ w₂ w₃ θ φ‖ ≤ |w₁| + |w₂| + |w₃| := by
+  rw [lozengeCharFun_def]
+  refine norm_add₃_le.trans_eq ?_
+  simp only [norm_mul, norm_real, Real.norm_eq_abs, norm_exp_ofReal_mul_I,
+    norm_exp_neg_ofReal_mul_I]
+  ring
+
+/-- `P_w` is Lipschitz in each angle:
+`|P_w(θ, φ) − P_w(θ', φ')| ≤ |w₂| |θ − θ'| + |w₁| |φ − φ'|`. -/
+theorem norm_lozengeCharFun_sub_le (w₁ w₂ w₃ θ φ θ' φ' : ℝ) :
+    ‖lozengeCharFun w₁ w₂ w₃ θ φ - lozengeCharFun w₁ w₂ w₃ θ' φ'‖ ≤
+      |w₂| * |θ - θ'| + |w₁| * |φ - φ'| := by
+  have h : lozengeCharFun w₁ w₂ w₃ θ φ - lozengeCharFun w₁ w₂ w₃ θ' φ' =
+      (circleMap 0 w₂ θ - circleMap 0 w₂ θ') + (circleMap 0 w₁ (-φ) - circleMap 0 w₁ (-φ')) := by
+    simp only [lozengeCharFun_def, circleMap, ofReal_neg, neg_mul]
+    ring
+  have h₂ := (lipschitzWith_circleMap 0 w₂).dist_le_mul θ θ'
+  have h₁ := (lipschitzWith_circleMap 0 w₁).dist_le_mul (-φ) (-φ')
+  rw [dist_neg_neg] at h₁
+  simp only [dist_eq_norm, Real.coe_nnabs, Real.norm_eq_abs] at h₁ h₂
+  rw [h]
+  exact (norm_add_le _ _).trans (add_le_add h₂ h₁)
+
+/-- `|P_w(θ, φ)|` controls the distance from `w₁²` of `|w₃ + w₂ e^{iθ}|²`, whatever `φ`: by the
+reverse triangle inequality `|P_w(θ, φ)| ≥ ||w₃ + w₂ e^{iθ}| − |w₁||`. -/
+theorem abs_add_sub_sq_le_mul_norm_lozengeCharFun (w₁ w₂ w₃ θ φ : ℝ) :
+    |w₂ ^ 2 + w₃ ^ 2 + 2 * w₂ * w₃ * Real.cos θ - w₁ ^ 2| ≤
+      (|w₁| + |w₂| + |w₃|) * ‖lozengeCharFun w₁ w₂ w₃ θ φ‖ := by
+  set A : ℂ := w₃ + w₂ * exp (θ * I)
+  set B : ℂ := w₁ * exp (-(φ * I))
+  have hA : ‖A‖ ^ 2 = w₂ ^ 2 + w₃ ^ 2 + 2 * w₂ * w₃ * Real.cos θ := by
+    rw [Complex.sq_norm, normSq_apply]
+    simp only [A, add_re, add_im, mul_re, mul_im, ofReal_re, ofReal_im, exp_ofReal_mul_I_re,
+      exp_ofReal_mul_I_im]
+    linear_combination w₂ ^ 2 * Real.sin_sq_add_cos_sq θ
+  have hB : ‖B‖ = |w₁| := by simp [B]
+  have hA' : ‖A‖ ≤ |w₂| + |w₃| := (norm_add_le _ _).trans_eq (by simp [add_comm])
+  have hP : |‖A‖ - ‖B‖| ≤ ‖lozengeCharFun w₁ w₂ w₃ θ φ‖ := by
+    rw [lozengeCharFun_def]
+    simpa [B] using abs_norm_sub_norm_le A (-B)
+  rw [← hA, ← sq_abs w₁, ← hB, sq_sub_sq, abs_mul, abs_of_nonneg (by positivity)]
+  exact mul_le_mul (by linarith) hP (abs_nonneg _) (by positivity)
+
+/-- **A lower bound for `P_w` in terms of `θ` alone.** For all weights and every `φ`,
+`2 |w₂ w₃| |cos θ − cos θ₀| ≤ (|w₁| + |w₂| + |w₃|) |P_w(θ, φ)|`. -/
+theorem mul_abs_cos_sub_cos_le_mul_norm_lozengeCharFun (w₁ w₂ w₃ θ φ : ℝ) :
+    2 * |w₂ * w₃| * |Real.cos θ - Real.cos (lozengeZeroAngleFst w₁ w₂ w₃)| ≤
+      (|w₁| + |w₂| + |w₃|) * ‖lozengeCharFun w₁ w₂ w₃ θ φ‖ := by
+  rcases eq_or_ne (w₂ * w₃) 0 with h0 | h0
+  · rw [h0, abs_zero, mul_zero, zero_mul]
+    positivity
+  set X := (w₁ ^ 2 - w₂ ^ 2 - w₃ ^ 2) / (2 * w₂ * w₃) with hX
+  -- `cos θ₀` is `X` clamped to `[−1, 1]`, so it is at least as close to `cos θ` as `X` is.
+  have hclamp : |Real.cos θ - Real.cos (lozengeZeroAngleFst w₁ w₂ w₃)| ≤ |Real.cos θ - X| := by
+    rw [lozengeZeroAngleFst_def, ← hX]
+    exact Real.abs_sub_cos_arccos_le ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩
+  refine (mul_le_mul_of_nonneg_left hclamp (by positivity)).trans
+    (le_of_eq_of_le ?_ (abs_add_sub_sq_le_mul_norm_lozengeCharFun w₁ w₂ w₃ θ φ))
+  have hd : 2 * w₂ * w₃ * X = w₁ ^ 2 - w₂ ^ 2 - w₃ ^ 2 :=
+    mul_div_cancel₀ _ (by rw [mul_assoc]; exact mul_ne_zero two_ne_zero h0)
+  rw [← abs_two (α := ℝ), ← abs_mul, ← abs_mul, abs_two]
+  congr 1
+  linear_combination -hd
 
 /-- `P_w(θ, φ) = 0` if and only if `w₃ + w₂ cos θ + w₁ cos φ = 0` and `w₂ sin θ = w₁ sin φ`. -/
 theorem lozengeCharFun_eq_zero_iff_re_im {w₁ w₂ w₃ θ φ : ℝ} :

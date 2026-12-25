@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.MeasureTheory.Function.L1Space.HasFiniteIntegral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 
 /-!
 # Measures on the circle
@@ -19,7 +20,8 @@ This file defines the measure on `Circle` obtained from a nonnegative density on
 with respect to normalized arc length. For a circle-integrable density it is finite, and for a
 measurable nonnegative density its integral is identified with Mathlib's `Real.circleAverage`.
 The file also defines the unnormalized arclength measure `circleArcLength`, the image of `volume`
-on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`.
+on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`, and its normalisation
+`normalizedCircleArcLength` of total mass one.
 
 ## Main definitions and results
 
@@ -31,6 +33,9 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`.
 * `TauCeti.integral_circleDensityMeasure`: for a nonnegative measurable density, integration
   against the weighted measure is a circle average.
 * `TauCeti.circleArcLength`: the arclength measure `dθ` on `Circle`, of total mass `2π`.
+* `TauCeti.normalizedCircleArcLength`: normalised arc length `dθ / 2π`, a probability measure.
+* `TauCeti.circleDensityMeasure_eq_withDensity`: for a measurable density `φ` the measure
+  `circleDensityMeasure φ` is `normalizedCircleArcLength` with density `φ`.
 * `TauCeti.measurePreserving_circleExp_restrict_Ioc`: the angular parametrization sends
   Lebesgue measure on any full period to arclength, using `AddCircle.measurePreserving_mk`.
 * `TauCeti.circleArcLength_univ`: the arclength measure has total mass `2π`, so it is finite.
@@ -38,11 +43,23 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`.
   rotations.
 * `TauCeti.lintegral_Ioo_sin_mul_circleExp_mul`: integrating `H(exp(iδ) u) sin δ` over
   `δ ∈ (0, π)` is integrating `H` against arclength with the weight `(u × e)⁺`.
+* `TauCeti.measurePreserving_circleExp_restrict_Ico`,
+  `TauCeti.measurePreserving_circleExp_restrict_Ioo`,
+  `TauCeti.measurePreserving_circleExp_half_restrict_Ico`: the angular parametrization on other
+  period intervals, and the half-angle parametrization `γ ↦ exp (i γ / 2)`, which gives twice
+  arclength on an interval of length `4π`.
+* `TauCeti.measurePreserving_circleExp_add_half_sub_half`: the half-sum and half-difference
+  phases `(exp (i (α + γ) / 2), exp (i (α - γ) / 2))` send Lebesgue measure on
+  `[0, 2π) × [-2π, 2π)` to twice the product of the arclength measures.
 * `TauCeti.circleAverage_sub_zpow`: the circle average of `(z - c) ^ n` is `1` for `n = 0` and
   `0` otherwise, the orthogonality relation of the characters of the circle.
 * `Circle.measurableEmbedding_coe`: the inclusion of the circle in `ℂ` is a measurable embedding.
 * `MeasureTheory.Measure.integrable_coe_pow`: the moments `z ↦ zⁿ` are integrable for every
   finite measure on `Circle`.
+
+The half-angle phase computations are adapted from B. Braams,
+`lean-SFVK`, `SFVKMathlib/Analysis/Complex/EulerPhases.lean`
+<https://github.com/bjbraams/lean-SFVK>.
 -/
 
 public section
@@ -157,6 +174,52 @@ theorem circleArcLength_univ : circleArcLength univ = ENNReal.ofReal (2 * π) :=
 instance isFiniteMeasure_circleArcLength : IsFiniteMeasure circleArcLength :=
   ⟨circleArcLength_univ ▸ ENNReal.ofReal_lt_top⟩
 
+/-- **Normalised arc length** `dθ / 2π` on `Circle`: the arclength measure
+`TauCeti.circleArcLength` scaled to total mass one. -/
+def normalizedCircleArcLength : Measure Circle :=
+  ENNReal.ofReal (2 * π)⁻¹ • circleArcLength
+
+/-- The defining formula of `TauCeti.normalizedCircleArcLength`. -/
+theorem normalizedCircleArcLength_def :
+    normalizedCircleArcLength = ENNReal.ofReal (2 * π)⁻¹ • circleArcLength :=
+  (rfl)
+
+/-- Normalised arc length is a probability measure. -/
+instance isProbabilityMeasure_normalizedCircleArcLength :
+    IsProbabilityMeasure normalizedCircleArcLength :=
+  ⟨by rw [normalizedCircleArcLength_def, smul_apply, circleArcLength_univ, smul_eq_mul,
+    ← ENNReal.ofReal_mul (by positivity), inv_mul_cancel₀ two_pi_pos.ne', ENNReal.ofReal_one]⟩
+
+/-- For a density `φ` that is measurable on the circle, `TauCeti.circleDensityMeasure φ` is
+normalised arc length weighted by `φ`. -/
+theorem circleDensityMeasure_eq_withDensity {φ : ℂ → ℝ}
+    (hφ : AEMeasurable (fun z : Circle ↦ φ z) circleArcLength) :
+    circleDensityMeasure φ =
+      normalizedCircleArcLength.withDensity fun z ↦ ENNReal.ofReal (φ z) := by
+  have hexp : Measurable Circle.exp := Circle.exp.continuous.measurable
+  have hmap := (measurePreserving_circleExp_restrict_Ioc 0).map_eq
+  rw [zero_add] at hmap
+  have hdens : (fun θ ↦ ENNReal.ofReal ((2 * π)⁻¹ * φ (circleMap 0 1 θ))) =
+      ENNReal.ofReal (2 * π)⁻¹ • fun θ ↦ ENNReal.ofReal (φ (Circle.exp θ)) := by
+    ext θ
+    have hθ : circleMap 0 1 θ = Circle.exp θ := by simp [circleMap]
+    rw [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal_mul (by positivity), hθ]
+  rw [circleDensityMeasure, hdens, withDensity_smul' _ _ ENNReal.ofReal_ne_top,
+    Measure.map_smul _ hexp.aemeasurable, normalizedCircleArcLength_def, withDensity_smul_measure]
+  congr 1
+  ext s hs
+  have hφs : AEMeasurable (fun z : Circle ↦ ENNReal.ofReal (φ z))
+      (((volume.restrict (Ioc 0 (2 * π))).restrict (Circle.exp ⁻¹' s)).map Circle.exp) := by
+    rw [← Measure.restrict_map hexp hs, hmap]
+    exact hφ.ennreal_ofReal.restrict
+  rw [Measure.map_apply hexp hs, withDensity_apply _ (hexp hs), withDensity_apply _ hs, ← hmap,
+    Measure.restrict_map hexp hs, lintegral_map' hφs hexp.aemeasurable]
+
+/-- The circle measure of density `1` is normalised arc length. -/
+@[simp]
+theorem circleDensityMeasure_one : circleDensityMeasure 1 = normalizedCircleArcLength := by
+  simp [circleDensityMeasure_eq_withDensity (φ := 1) aemeasurable_const]
+
 /-- **Rotations preserve arclength.** The arclength measure `TauCeti.circleArcLength` is invariant
 under every rotation `e ↦ u * e` of `Circle`. -/
 instance isMulLeftInvariant_circleArcLength : circleArcLength.IsMulLeftInvariant := by
@@ -219,6 +282,80 @@ integer power `(z - c) ^ n` over a circle centred at `c` is `1` for `n = 0` and 
     circleIntegral.integral_sub_zpow_of_ne (by omega), smul_zero]
   have hz : z - c ≠ 0 := sub_ne_zero.mpr (ne_of_mem_sphere hz (abs_ne_zero.mpr hR))
   simp [zpow_sub_one₀ hz, mul_comm]
+
+/-- The angular parametrization sends Lebesgue measure on any half-open interval
+`[a, a + 2 * π)` to arclength on the circle. -/
+theorem measurePreserving_circleExp_restrict_Ico (a : ℝ) :
+    MeasurePreserving Circle.exp (volume.restrict (Ico a (a + 2 * π))) circleArcLength := by
+  rw [restrict_Ico_eq_restrict_Ioc]
+  exact measurePreserving_circleExp_restrict_Ioc a
+
+/-- The angular parametrization sends Lebesgue measure on any open interval
+`(a, a + 2 * π)` to arclength on the circle. -/
+theorem measurePreserving_circleExp_restrict_Ioo (a : ℝ) :
+    MeasurePreserving Circle.exp (volume.restrict (Ioo a (a + 2 * π))) circleArcLength := by
+  rw [restrict_Ioo_eq_restrict_Ioc]
+  exact measurePreserving_circleExp_restrict_Ioc a
+
+/-- The two polar angles on `(-π, π)`, with the second phase inverted, carry Lebesgue measure to
+the product of the arclength measures. -/
+theorem measurePreserving_circleExp_prod_inv_restrict_Ioo :
+    MeasurePreserving (fun θ : ℝ × ℝ ↦ (Circle.exp θ.1, (Circle.exp θ.2)⁻¹))
+      (volume.restrict (Ioo (-π) π ×ˢ Ioo (-π) π)) (circleArcLength.prod circleArcLength) := by
+  have hπ : -π + 2 * π = π := by ring
+  have h₁ : MeasurePreserving Circle.exp (volume.restrict (Ioo (-π) π)) circleArcLength := by
+    simpa only [hπ] using measurePreserving_circleExp_restrict_Ioo (-π)
+  rw [Measure.volume_eq_prod, ← Measure.prod_restrict]
+  exact h₁.prod ((Measure.measurePreserving_inv circleArcLength).comp h₁)
+
+/-- The half-angle parametrization `γ ↦ exp (i γ / 2)` sends Lebesgue measure on
+`[2a, 2a + 4π)` to twice arclength. The factor `2` is that of the substitution `γ = 2 θ`,
+`dγ = 2 dθ`; on this interval the parametrization winds once around the circle. -/
+theorem measurePreserving_circleExp_half_restrict_Ico (a : ℝ) :
+    MeasurePreserving (fun γ : ℝ ↦ Circle.exp (γ / 2))
+      (volume.restrict (Ico (2 * a) (2 * a + 4 * π))) ((2 : ℝ≥0∞) • circleArcLength) := by
+  have hvol : MeasurePreserving (fun γ : ℝ ↦ γ * 2⁻¹) volume ((2 : ℝ≥0∞) • volume) :=
+    ⟨measurable_mul_const _, by rw [Real.map_volume_mul_right (by norm_num)]; norm_num⟩
+  have hpre : (fun γ : ℝ ↦ γ * 2⁻¹) ⁻¹' Ico a (a + 2 * π) = Ico (2 * a) (2 * a + 4 * π) := by
+    rw [preimage_mul_const_Ico₀ _ _ (by norm_num)]
+    congr 1 <;> ring
+  have h := hvol.restrict_preimage (measurableSet_Ico (a := a) (b := a + 2 * π))
+  rw [hpre, Measure.restrict_smul] at h
+  simpa only [Function.comp_def, div_eq_mul_inv] using
+    ((measurePreserving_circleExp_restrict_Ico a).smul_measure (2 : ℝ≥0∞)).comp h
+
+/-- **Half-sum and half-difference phases.** The map
+`(α, γ) ↦ (exp (i (α + γ) / 2), exp (i (α - γ) / 2))` sends Lebesgue measure on
+`[0, 2π) × [-2π, 2π)` to twice the product of the arclength measures. -/
+theorem measurePreserving_circleExp_add_half_sub_half :
+    MeasurePreserving
+      (fun p : ℝ × ℝ ↦ (Circle.exp ((p.1 + p.2) / 2), Circle.exp ((p.1 - p.2) / 2)))
+      (volume.restrict (Ico 0 (2 * π) ×ˢ Ico (-(2 * π)) (2 * π)))
+      ((2 : ℝ≥0∞) • circleArcLength.prod circleArcLength) := by
+  have hα : MeasurePreserving Circle.exp (volume.restrict (Ico 0 (2 * π))) circleArcLength := by
+    simpa only [zero_add] using measurePreserving_circleExp_restrict_Ico 0
+  have hγ : MeasurePreserving (fun γ : ℝ ↦ Circle.exp (γ / 2))
+      (volume.restrict (Ico (-(2 * π)) (2 * π))) ((2 : ℝ≥0∞) • circleArcLength) := by
+    have h := measurePreserving_circleExp_half_restrict_Ico (-π)
+    have hleft : 2 * -π = -(2 * π) := by ring
+    have hright : -(2 * π) + 4 * π = 2 * π := by ring
+    rwa [hleft, hright] at h
+  -- For a fixed first angle, the half-sum phase is a rotation of the half-angle phase.
+  have hskew : MeasurePreserving (fun p : ℝ × ℝ ↦ (Circle.exp p.1, Circle.exp ((p.1 + p.2) / 2)))
+      ((volume.restrict (Ico 0 (2 * π))).prod (volume.restrict (Ico (-(2 * π)) (2 * π))))
+      (circleArcLength.prod ((2 : ℝ≥0∞) • circleArcLength)) := by
+    refine hα.skew_product (g := fun α γ ↦ Circle.exp ((α + γ) / 2)) (by fun_prop)
+      (ae_of_all _ fun α ↦ ?_)
+    simpa only [add_div, Circle.exp_add] using (hγ.mul_left _ (Circle.exp (α / 2))).map_eq
+  have hpres :=
+    (measurePreserving_prod_div_swap circleArcLength ((2 : ℝ≥0∞) • circleArcLength)).comp hskew
+  rw [Measure.prod_smul_left] at hpres
+  rw [Measure.volume_eq_prod, ← Measure.prod_restrict]
+  convert hpres using 1
+  funext p
+  simp only [Function.comp_apply, Prod.mk.injEq, true_and, ← Circle.exp_sub]
+  congr 1
+  ring
 
 end TauCeti
 

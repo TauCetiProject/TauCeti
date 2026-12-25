@@ -50,6 +50,8 @@ are those pulled back from level-one functions with coefficients in `ℚ(ζ_N)`,
 
 ## Main declarations
 
+* `TauCeti.laurentQExpansion_cuspDatumInftyGamma`: the expansion at `∞` of a function on `X(N)` is
+  that of its pullback to the upper half-plane.
 * `TauCeti.modularFunctionField`: the field `F_N`.
 * `TauCeti.mem_modularFunctionField`: membership in `F_N` through the expansion at `∞`.
 * `TauCeti.compactifiedQuotientComap_mem_modularFunctionField_iff`: the pullback from `X(M)`,
@@ -64,6 +66,8 @@ are those pulled back from level-one functions with coefficients in `ℚ(ζ_N)`,
   `X(N)`, with `TauCeti.modularFunctionAction_apply_ofQuotient` (the action is `F ↦ F ∘ γ`),
   `TauCeti.unop_modularFunctionAction_mul_apply` (multiplication order),
   `TauCeti.modularFunctionAction_eq_one_of_mem` and `TauCeti.modularFunctionAction_neg`.
+* `TauCeti.unop_modularFunctionAction_compactifiedQuotientComap_of_dvd`: for `M ∣ N`, pulling back
+  along `X(N) → X(M)` commutes with the action of `SL(2, ℤ)`.
 * `TauCeti.modularFunctionActionZMod`: the induced right action of `SL(2, ℤ/Nℤ)`, identifying `g`
   and `-g` (`TauCeti.modularFunctionActionZMod_neg`).
 * `TauCeti.unop_modularFunctionActionZMod_compactifiedQuotientComap`: the functions pulled back
@@ -100,6 +104,16 @@ def modularFunctionField (N : ℕ) [NeZero N] :
   coeffSubfield (cuspDatumInftyGamma N) (Subfield.closure {z : ℂ | z ^ N = 1})
 
 variable {M N : ℕ} [NeZero M] [NeZero N]
+
+/-- The Laurent expansion at `∞` of a function on `X(N)` is the Laurent `q`-expansion, in
+`q = exp (2πiτ / N)`, of its pullback to `ℍ`. -/
+theorem laurentQExpansion_cuspDatumInftyGamma
+    (F : MeromorphicFunction
+      ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient) :
+    laurentQExpansion (cuspDatumInftyGamma N) F =
+      UpperHalfPlane.laurentQExpansion N fun τ ↦ F.finitePart (ofQuotient (Quotient.mk _ τ)) := by
+  rw [laurentQExpansion_apply, cuspDatumInftyGamma_width, cuspDatumInftyGamma_scaling]
+  simp
 
 /-- `F_N` is the subfield of the meromorphic functions on `X(N)` with coefficients in `ℚ(ζ_N)`
 at the normalized cusp datum of `∞`. -/
@@ -365,6 +379,18 @@ theorem unop_modularFunctionAction_compactifiedQuotientComap (γ : SL(2, ℤ))
   exact Subgroup.unop_compactifiedQuotientNormalizerComap_compactifiedQuotientComap _
     ((⊤ : Subgroup SL(2, ℤ)).map_sl2zToPSL2R_le_range_psl2zToPSL2R
       (Subgroup.mem_map_of_mem _ (Subgroup.mem_top γ))) F
+
+/-- **Pulling back along `X(N) → X(M)` commutes with `SL(2, ℤ)`.** For `M ∣ N` and
+`γ ∈ SL(2, ℤ)`, the pullback of `G ∘ γ` is the pullback of `G`, composed with `γ`. -/
+@[simp]
+theorem unop_modularFunctionAction_compactifiedQuotientComap_of_dvd (h : M ∣ N) (γ : SL(2, ℤ))
+    (G : MeromorphicFunction ((Gamma M).map sl2zToPSL2R).CompactifiedQuotient) :
+    unop (modularFunctionAction N γ)
+        (Subgroup.compactifiedQuotientComap (Subgroup.map_mono (Gamma_le_Gamma_of_dvd h)) G) =
+      Subgroup.compactifiedQuotientComap (Subgroup.map_mono (Gamma_le_Gamma_of_dvd h))
+        (unop (modularFunctionAction M γ) G) := by
+  rw [unop_modularFunctionAction, unop_modularFunctionAction]
+  exact Subgroup.compactifiedQuotientConjComap_compactifiedQuotientComap _ _ _ _ G
 
 /-- The kernel of the reduction `SL(2, ℤ) → SL(2, ℤ/Nℤ)`, which is `Γ(N)`, acts trivially on the
 function field of `X(N)`. -/

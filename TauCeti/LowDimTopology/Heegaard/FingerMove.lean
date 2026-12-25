@@ -327,6 +327,23 @@ theorem fingerMoveBetaRight_inr_one :
     H.fingerMoveBetaRight P (Sum.inr 1) = Sum.inl (H.betaRight P.betaStart) :=
   (rfl)
 
+/-- No arc of the new diagram has the tip of the finger on its left. -/
+@[simp]
+theorem fingerMoveAlphaLeft_ne_inr_one (y : Point ⊕ Fin 2) :
+    H.fingerMoveAlphaLeft P y ≠ Sum.inr 1 := by
+  rcases y with q | k
+  · by_cases hq : q ∈ P.alphaLeftCut <;> simp [hq]
+  · fin_cases k <;> simp
+
+/-- The only arc of the new diagram having the tip of the finger on its right is the arc around
+the tip. -/
+@[simp]
+theorem fingerMoveAlphaRight_eq_inr_one_iff (y : Point ⊕ Fin 2) :
+    H.fingerMoveAlphaRight P y = Sum.inr 1 ↔ y = Sum.inr 0 := by
+  rcases y with q | k
+  · by_cases hq : q ∈ P.alphaRightCut <;> simp [hq]
+  · fin_cases k <;> simp
+
 /-- Along its `α`-curve, the start of the `α`-arc of the finger is followed by the first new
 point. -/
 @[simp]
@@ -734,6 +751,12 @@ theorem generatorChain_fingerMoveGenerator (x : H.Generator) :
       Sum.elim (H.generatorChain x) 0 := by
   ext (q | k) <;> simp [HeegaardIntersectionSystem.generatorChain_apply, fingerMoveGenerator]
 
+/-- The points of an old generator in the new diagram are its old points. -/
+theorem point_fingerMoveGenerator (x : H.Generator) :
+    (H.fingerMove hP).point (H.fingerMoveGenerator hP x) = Sum.inl ∘ H.point x := by
+  ext i
+  simp
+
 end Generator
 
 section Domain
@@ -1008,6 +1031,32 @@ theorem WeaklyAdmissible.fingerMove (h : H.WeaklyAdmissible) :
   intro Q hQ hQ₀
   obtain ⟨hQeq, hQ'⟩ := (H.mem_periodicDomains_fingerMove_iff).mp hQ
   rw [hQeq, h _ hQ' fun r => hQ₀ (Sum.inl r), map_zero]
+
+variable {H hP} in
+/-- **The corner conditions at the new points.** For a domain `D` of the new diagram from `g` to
+`g'`, the corner conditions at the two new points, read along the `α`-curve of the finger: the
+jumps of `D` across the `α`-arcs ending at `Sum.inr 0` and `Sum.inr 1`, minus those across the
+`α`-arcs starting there, are the changes of the `0`-chains of the generators there. -/
+theorem IsDomainBetween.fingerMove_corner_eq {g g' : (H.fingerMove hP).Generator}
+    {D : Region ⊕ Fin 2 → ℤ} (hD : (H.fingerMove hP).IsDomainBetween g g' D) :
+    D (Sum.inr 0) - D (Sum.inl (H.alphaRight P.alphaStart)) -
+        (D (Sum.inl (H.betaLeft P.betaStart)) - D (Sum.inr 1)) =
+      (H.fingerMove hP).generatorChain g' (Sum.inr 0) -
+        (H.fingerMove hP).generatorChain g (Sum.inr 0) ∧
+    D (Sum.inl (H.betaLeft P.betaStart)) - D (Sum.inr 1) -
+        (D (Sum.inl (H.alphaLeft P.alphaStart)) - D (Sum.inl (H.alphaRight P.alphaStart))) =
+      (H.fingerMove hP).generatorChain g' (Sum.inr 1) -
+        (H.fingerMove hP).generatorChain g (Sum.inr 1) := by
+  have h (k : Fin 2) := congrFun (isDomainBetween_iff.mp hD).1 (Sum.inr k)
+  have h0 := h 0
+  have h1 := h 1
+  simp only [alphaArcBoundary_apply, alphaBoundary_apply, fingerMove_alphaNext,
+    fingerMove_alphaLeft, fingerMove_alphaRight, fingerMoveAlphaNext_symm_inr_zero,
+    fingerMoveAlphaNext_symm_inr_one, fingerMoveAlphaLeft_inl, fingerMoveAlphaRight_inl,
+    hP.alphaStart_mem_alphaLeftCut, hP.alphaStart_notMem_alphaRightCut, ite_true, ite_false,
+    fingerMoveAlphaLeft_inr_zero, fingerMoveAlphaRight_inr_zero, fingerMoveAlphaLeft_inr_one,
+    fingerMoveAlphaRight_inr_one, Pi.sub_apply] at h0 h1
+  exact ⟨h0, h1⟩
 
 end Domain
 

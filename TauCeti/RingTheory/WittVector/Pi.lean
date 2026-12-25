@@ -27,6 +27,7 @@ the `n`-th Witt coordinate of a family is the family of `n`-th Witt coordinates.
   `WittVector.piEquiv`.
 * `WittVector.bijective_prod_map`: if `x ↦ (f₁ x, f₂ x)` is bijective, then
   `x ↦ (WittVector.map f₁ x, WittVector.map f₂ x)` is bijective.
+* `WittVector.bijective_pi_map`: the same for a family of ring homomorphisms `f i`.
 -/
 
 public section
@@ -106,5 +107,18 @@ theorem bijective_prod_map {p : ℕ} [Fact p.Prime] {A B₁ B₂ : Type*} [CommR
       (congrArg (fun g ↦ map g x) (RingHom.snd_comp_prod f₁ f₂).symm)
   rw [hcomp]
   exact (prodEquiv p).bijective.comp (mapEquiv e).bijective
+
+/-- If ring homomorphisms `f i : A →+* B i` identify `A` with `∀ i, B i`, then the maps
+`WittVector.map (f i)` identify `WittVector p A` with `∀ i, WittVector p (B i)`. -/
+theorem bijective_pi_map {p : ℕ} [Fact p.Prime] {ι A : Type*} {B : ι → Type*} [CommRing A]
+    [∀ i, CommRing (B i)] {f : ∀ i, A →+* B i} (h : Function.Bijective (RingHom.pi f)) :
+    Function.Bijective (RingHom.pi fun i ↦ map (p := p) (f i)) := by
+  have hcomp : ⇑(RingHom.pi fun i ↦ map (p := p) (f i)) =
+      piEquiv p ∘ mapEquiv (RingEquiv.ofBijective _ h) := funext fun x ↦ funext fun i ↦ by
+    simp only [Function.comp_apply, piEquiv_apply, mapEquiv_apply, ← RingHom.comp_apply,
+      ← map_comp]
+    exact congrArg (fun g ↦ map g x) (RingHom.ext fun _ ↦ rfl)
+  rw [hcomp]
+  exact (piEquiv p).bijective.comp (mapEquiv _).bijective
 
 end WittVector

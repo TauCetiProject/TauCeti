@@ -41,6 +41,7 @@ Chevalley--Demazure construction.
 * `TauCeti.Sl2Std.isNilpotent_repEnveloping_root`: both root operators are nilpotent.
 * `TauCeti.Sl2Std.integralLattice`: the coordinate `ℤ`-lattice in `V(n)`.
 * `TauCeti.Sl2Std.mem_integralLattice_iff`: integrality of coordinates.
+* `TauCeti.Sl2Std.integralLattice_eq_span`: the lattice is spanned by the coordinate basis.
 * `TauCeti.Sl2Std.integerCoordinatesLinearEquiv`: its identification with `Fin (n + 1) → ℤ`.
 * `TauCeti.Sl2Std.coe_integerCoordinatesLinearEquiv_apply` and
   `TauCeti.Sl2Std.coe_integerCoordinatesLinearEquiv_symm_apply`: coordinate characterizations
@@ -48,6 +49,7 @@ Chevalley--Demazure construction.
 * `TauCeti.Sl2Std.dividedPower_raise_apply` and
   `TauCeti.Sl2Std.dividedPower_lower_apply`: the integral coordinate formulas for the root
   divided powers.
+* `TauCeti.Sl2Std.dividedPower_lower_basis_zero`: `f⁽ᵏ⁾ v₀ = (n choose k) vₖ` for `k ≤ n`.
 * `TauCeti.Sl2Std.ringChoose_diag_apply`: the coordinate formula for Cartan binomials.
 * `TauCeti.Sl2Std.kostantForm_apply_mem_integralLattice`: the rank-one Kostant form preserves
   the lattice.
@@ -129,6 +131,25 @@ theorem dividedPower_lower_apply [Algebra ℚ K]
       _ = ((n - (i : ℕ) + k).choose k : K) * v ⟨(i : ℕ) - k, by omega⟩ := by
         rw [hfac, ← map_mul (algebraMap ℚ K), inv_mul_cancel₀ hk, map_one, one_mul]
   · rw [mul_zero]
+
+/-- **The divided powers of the lowering operator on the highest weight vector**:
+`f⁽ᵏ⁾ v₀ = (n choose k) vₖ` for `k ≤ n`. -/
+@[simp]
+theorem dividedPower_lower_basis_zero [Algebra ℚ K] (k : Fin (n + 1)) :
+    Associative.dividedPower (k : ℕ) (lower K n) (basis K n 0) =
+      (n.choose k : K) • basis K n k := by
+  rw [Associative.dividedPower_def, LinearMap.smul_apply, lower_pow_basis_zero,
+    Finset.prod_range_natCast_sub, ← Nat.descFactorial_eq_prod_range,
+    Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, mul_smul, Nat.cast_smul_eq_nsmul,
+    inv_natCast_smul_nsmul (Nat.factorial_ne_zero _)]
+
+/-- `dividedPower_lower_basis_zero` for `K = ℚ`. Its divided powers use the `ℚ`-module structure of
+`V(n)` itself, and those of the general statement use the structure found through `Algebra ℚ K`, so
+the general statement does not rewrite them. -/
+@[simp]
+theorem dividedPower_lower_basis_zero_rat (k : Fin (n + 1)) :
+    Associative.dividedPower (k : ℕ) (lower ℚ n) (basis ℚ n 0) = (n.choose k : ℚ) • basis ℚ n k :=
+  dividedPower_lower_basis_zero k
 
 private theorem zsmul_end_apply
     (z : ℤ) (f : Module.End K (Sl2Std K n))
@@ -238,6 +259,12 @@ integer-valued. -/
 theorem mem_integralLattice_iff {v : Sl2Std ℚ n} :
     v ∈ integralLattice n ↔ ∀ i, ∃ z : ℤ, (z : ℚ) = v i := by
   exact TauCeti.mem_coordinateLattice_iff (Fin (n + 1))
+
+/-- The standard integral lattice is spanned over `ℤ` by the coordinate basis. -/
+theorem integralLattice_eq_span :
+    integralLattice n = Submodule.span ℤ (Set.range (basis ℚ n)) := by
+  ext v
+  simp [Module.Basis.mem_span_iff_repr_mem]
 
 /-- Integer coordinate vectors are linearly equivalent to the standard integral lattice. -/
 noncomputable def integerCoordinatesLinearEquiv :

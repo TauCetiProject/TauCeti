@@ -21,7 +21,8 @@ in a unitary trivialization. Multiplication by `i` is the quarter turn of `ℂ`,
 for `ω` (`Orientation.areaForm_rightAngleRotation_add_areaForm_rightAngleRotation_eq_zero_iff`).
 Hence the propagator `Ψ = dysonSeriesLeft (i S)` of this equation preserves `ω`, and since
 `ω (A v) (A w) = det A * ω v w` (`Orientation.areaForm_comp_eq_det_mul`), it has determinant one at
-all times (`TauCeti.det_dysonSeriesLeft_eq_one`). In particular the return map of a periodic loop
+all times (`TauCeti.det_dysonSeriesLeft_eq_one`), and so has its matrix in every basis
+(`TauCeti.det_toMatrix_dysonSeriesLeft_eq_one`). In particular the return map of a periodic loop
 of symmetric maps has determinant one.
 
 ## References
@@ -70,5 +71,17 @@ theorem det_dysonSeriesLeft_eq_one {S : ℝ → ℂ →L[ℝ] ℂ} (hS : Continu
   simp only [Orientation.areaForm'_apply, LinearMap.coe_toContinuousLinearMap'] at hpres
   rw [ContinuousLinearMap.coe_coe] at hdet
   rwa [hdet, hω, mul_one] at hpres
+
+/-- The propagator `Ψ = dysonSeriesLeft (i S)` of a continuous loop `S` of symmetric maps has a
+matrix of determinant one in every basis of `ℂ` over `ℝ`, such as `(1, i)`
+(`TauCeti.det_dysonSeriesLeft_eq_one`). -/
+theorem det_toMatrix_dysonSeriesLeft_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι ℝ ℂ) {S : ℝ → ℂ →L[ℝ] ℂ} (hS : Continuous S)
+    (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) (t : ℝ) :
+    (LinearMap.toMatrix b b
+      ((dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s) t : ℂ →L[ℝ] ℂ) :
+        ℂ →ₗ[ℝ] ℂ)).det = 1 := by
+  rw [LinearMap.det_toMatrix]
+  exact det_dysonSeriesLeft_eq_one hS hsym t
 
 end TauCeti

@@ -10,6 +10,9 @@ public import Mathlib.Analysis.Complex.Order
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Star
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
+import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
 # Sesquilinear forms on inner product spaces
@@ -20,7 +23,10 @@ equivalence `LinearMap.toSesqForm`, the algebraic counterpart of Mathlib's
 `ContinuousLinearMap.toSesqForm`. A sesquilinear form on `E` is Hermitian (`LinearMap.IsSymm`)
 exactly when its operator is symmetric (`LinearMap.isSymm_toSesqForm_iff`). In a basis with Gram
 matrix `g`, the matrix of the operator `A_a` of a form `a` is `g⁻¹[a]`
-(`LinearMap.gram_mul_toMatrix_toSesqForm_symm`).
+(`LinearMap.gram_mul_toMatrix_toSesqForm_symm`). In a real orthonormal basis of a
+finite-dimensional complex inner product space, the determinant of the real part of a sesquilinear
+form `L` is the squared modulus of the determinant of the matrix of `L` in a complex orthonormal
+basis (`LinearMap.det_re_eq_normSq_det_toMatrix₂`).
 
 ## Sesquilinear forms with prescribed adjoints
 
@@ -35,6 +41,9 @@ It does not assume that the form being compared is already represented by an ope
 Conversely, a positive definite Hermitian form `h` on a vector space makes it an inner product
 space with inner product `h` (`LinearMap.IsSymm.innerProductCore`), and a sesquilinear form which
 is real diagonal in some basis is Hermitian (`LinearMap.isSymm_of_basis_diag`).
+On a finite-dimensional space such an `h` has an orthonormal basis
+(`LinearMap.IsSymm.exists_basis_orthonormal`). The coordinates in such a basis are given by
+`Module.Basis.repr_apply_eq_apply_of_dual` for the flipped form.
 -/
 
 public section
@@ -122,6 +131,35 @@ theorem gram_mul_toMatrix_toSesqForm_symm {ι : Type*} [Fintype ι] [DecidableEq
 
 end ToSesqFormEnd
 
+section RealPart
+
+/-- **The Gram determinant of the real part of a sesquilinear form.** In a real orthonormal basis
+`b` of a complex inner product space, the determinant of the real part of a sesquilinear form `L` is
+the squared modulus of the determinant of the matrix of `L` in a complex orthonormal basis `c`. -/
+theorem det_re_eq_normSq_det_toMatrix₂ {E ι κ : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℂ E] [InnerProductSpace ℝ E] [IsScalarTower ℝ ℂ E]
+    [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+    (b : OrthonormalBasis κ ℝ E) (c : OrthonormalBasis ι ℂ E) (L : E →ₗ⋆[ℂ] E →ₗ[ℂ] ℂ) :
+    (Matrix.of fun i j ↦ (L (b i) (b j)).re).det =
+      Complex.normSq (LinearMap.toMatrix₂ c.toBasis c.toBasis L).det := by
+  have := c.toBasis.finiteDimensional_of_finite
+  -- The operator `A` with `L v w = ⟪v, A w⟫`; `Re L` is the real inner product of `v` and `A w`.
+  set A := (toSesqForm ℂ E E).symm L
+  have hA (v w : E) : L v w = inner ℂ v (A w) :=
+    (inner_toSesqForm_symm_apply L v w).symm
+  have hM : (Matrix.of fun i j ↦ (L (b i) (b j)).re) =
+      LinearMap.toMatrix b.toBasis b.toBasis (A.restrictScalars ℝ) := by
+    ext i j
+    simp [hA, LinearMap.toMatrix_apply, b.repr_apply_apply, TauCeti.inner_real_eq_re_inner ℂ]
+  have hc :
+      LinearMap.toMatrix c.toBasis c.toBasis A = LinearMap.toMatrix₂ c.toBasis c.toBasis L := by
+    ext i j
+    simp [hA, LinearMap.toMatrix_apply, LinearMap.toMatrix₂_apply, c.repr_apply_apply]
+  rw [hM, LinearMap.det_toMatrix, LinearMap.det_restrictScalars_eq_normSq,
+    ← LinearMap.det_toMatrix c.toBasis, hc]
+
+end RealPart
+
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [FiniteDimensional 𝕜 E]
 
@@ -207,6 +245,19 @@ theorem isSymm_of_basis_diag {ι : Type*} [DecidableEq ι] {B : E →ₗ⋆[𝕜
   by_cases hij : i = j
   · subst hij; simp
   · simp [hij, Ne.symm hij]
+
+/-- **A positive definite Hermitian form on a finite-dimensional space has an orthonormal
+basis.** -/
+theorem IsSymm.exists_basis_orthonormal [FiniteDimensional 𝕜 E] (hh : h.IsSymm)
+    (hpos : ∀ v, v ≠ 0 → 0 < RCLike.re (h v v)) :
+    ∃ b : Module.Basis (Fin (Module.finrank 𝕜 E)) 𝕜 E,
+      ∀ i j, h (b i) (b j) = if i = j then 1 else 0 := by
+  let _ : NormedAddCommGroup E := (hh.innerProductCore hpos).toNormedAddCommGroup
+  let _ : InnerProductSpace 𝕜 E := .ofCore (hh.innerProductCore hpos).toCore
+  let b := stdOrthonormalBasis 𝕜 E
+  refine ⟨b.toBasis, fun i j ↦ ?_⟩
+  rw [← hh.inner_ofCore_innerProductCore hpos, b.coe_toBasis]
+  exact orthonormal_iff_ite.1 b.orthonormal i j
 
 end InnerProductCore
 

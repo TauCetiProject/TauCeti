@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
@@ -126,7 +127,7 @@ theorem lintegral_ofReal_mul_mul_ofReal_exp_neg_of_homogeneous [Nontrivial E]
       (-((finrank ℝ E + k) / 2) - 1 + 1)) = 1 := by
     rw [Real.one_rpow, sub_add_cancel, neg_div_neg_eq, mul_one_div_cancel (half_pos hk).ne']
   rw [h_swap, lintegral_mul_const _ (by fun_prop),
-    TauCeti.lintegral_Ioi_ofReal_rpow_of_lt (by linarith [half_pos hk]) one_pos, ← mul_assoc,
+    TauCeti.lintegral_ofReal_rpow_Ioi_of_lt (by linarith [half_pos hk]) one_pos, ← mul_assoc,
     ← ENNReal.ofReal_mul (half_pos hk).le, h_one, ENNReal.ofReal_one, one_mul]
 
 /-- **Gaussian moments of homogeneous functions.** Under the hypotheses of
