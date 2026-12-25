@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Ulift
-public import TauCeti.Algebra.Homology.CochainComplex.SingleFunctors
+public import TauCeti.Algebra.Homology.HomotopyCategory.HomComplex.Single
 public import TauCeti.CategoryTheory.Sites.GlobalSections
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Coyoneda
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
-public import TauCeti.CategoryTheory.Adjunction.Additive
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
 
 /-!
@@ -188,11 +187,12 @@ lemma homComplexConstantIntegersIsoΓ_hom_f_apply
   -- their degreewise composite to apply the two component equations.
   change (J.constantIntegersPreadditiveCoyonedaIsoΓ).hom.app (K.X n)
     ((CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda _ K).hom.f n z) = _
-  exact (congrArg
-    (fun f : _ ⟶ K.X n ↦ (J.constantIntegersPreadditiveCoyonedaIsoΓ).hom.app (K.X n) f)
-    (CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda_hom_f_apply _ K n z)).trans
-      (J.constantIntegersPreadditiveCoyonedaIsoΓ_hom_app_apply (K.X n)
-        (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z))
+  have hSingle :=
+    CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda_hom_f_apply _ K n z
+  have hConstant := J.constantIntegersPreadditiveCoyonedaIsoΓ_hom_app_apply (K.X n)
+    (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z)
+  exact (congrArg (fun f : _ ⟶ K.X n ↦ (J.constantIntegersPreadditiveCoyonedaIsoΓ).hom.app
+      (K.X n) f) hSingle).trans hConstant
 
 /-- The sheaf comparison commutes with postcomposition by morphisms of complexes. -/
 lemma homComplexConstantIntegersIsoΓ_hom_f_naturality
@@ -205,40 +205,21 @@ lemma homComplexConstantIntegersIsoΓ_hom_f_naturality
         (((J.homComplexConstantIntegersIsoΓ K).hom.f n).hom z) =
       ((J.homComplexConstantIntegersIsoΓ L).hom.f n).hom
         (z.comp (.ofHom g) (add_zero n)) := by
+  rw [Functor.mapHomologicalComplex_map_f]
+  let X : Sheaf J AddCommGrpCat.{w} :=
+    (constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift.{w} ℤ))
+  let eK := CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda X K
+  let eL := CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda X L
+  -- Expose the degreewise composite to apply naturality of the comparison isomorphisms.
   change ((Sheaf.Γ J AddCommGrpCat.{w} ⋙ AddCommGrpCat.uliftFunctor.{u}).map (g.f n)).hom
-    (((J.homComplexConstantIntegersIsoΓ K).hom.f n).hom z) = _
-  have hK := J.homComplexConstantIntegersIsoΓ_hom_f_apply K n z
-  have hL := J.homComplexConstantIntegersIsoΓ_hom_f_apply L n
-    (z.comp (.ofHom g) (add_zero n))
-  have hSingle :
-      CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n)
-          (z.comp (.ofHom g) (add_zero n)) =
-        CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z ≫ g.f n := by
-    have h := CochainComplex.HomComplex.Cochain.fromSingleMk_postcomp
-      (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z) (zero_add n) g
-    simpa using
-      (congrArg (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n)) h).symm
-  have hAdj :
-      (((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _
-          (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z)) ≫
-        (Sheaf.Γ J AddCommGrpCat.{w}).map (g.f n)) (ULift.up 1) =
-      ((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _
-        (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n)
-          (z.comp (.ofHom g) (add_zero n)))) (ULift.up 1) := by
-    rw [← Adjunction.homEquiv_naturality_right,
-      ← hSingle]
-  have hPost :
-      ULift.up.{u, w} (((Sheaf.Γ J AddCommGrpCat.{w}).map (g.f n)).hom
-        (((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _
-          (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z)) (ULift.up 1))) =
-        ULift.up.{u, w} ((((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _
-            (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z)) ≫
-          (Sheaf.Γ J AddCommGrpCat.{w}).map (g.f n)) (ULift.up 1)) := by
-    rfl
-  exact
-    ((((congrArg
-      (((Sheaf.Γ J AddCommGrpCat.{w} ⋙ AddCommGrpCat.uliftFunctor.{u}).map (g.f n)).hom)
-      hK).trans hPost).trans (congrArg ULift.up hAdj)).trans hL.symm)
+      (((J.constantIntegersPreadditiveCoyonedaIsoΓ).hom.app (K.X n)).hom
+        ((eK.hom.f n).hom z)) =
+    ((J.constantIntegersPreadditiveCoyonedaIsoΓ).hom.app (L.X n)).hom
+      ((eL.hom.f n).hom (z.comp (.ofHom g) (add_zero n)))
+  rw [← NatTrans.naturality_apply]
+  exact congrArg ((J.constantIntegersPreadditiveCoyonedaIsoΓ).hom.app (L.X n)).hom
+    (CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda_hom_f_naturality
+      X K L g n z)
 
 /-- The inverse comparison turns a section into the cochain supported on the degree-zero
 source term, via the constant-sheaf adjunction. -/
@@ -259,9 +240,11 @@ lemma homComplexConstantIntegersIsoΓ_inv_f_apply
   -- degreewise composite before using the component equations.
   change (CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda _ K).inv.f n
     ((J.constantIntegersPreadditiveCoyonedaIsoΓ).inv.app (K.X n) s) = _
-  exact (CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda_inv_f_apply _ K n
-    ((J.constantIntegersPreadditiveCoyonedaIsoΓ).inv.app (K.X n) s)).trans
-      (congrArg (fun f ↦ CochainComplex.HomComplex.Cochain.fromSingleMk f (zero_add n))
-        (J.constantIntegersPreadditiveCoyonedaIsoΓ_inv_app_apply (K.X n) s))
+  have hFromSingle :=
+    CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda_inv_f_apply _ K n
+      ((J.constantIntegersPreadditiveCoyonedaIsoΓ).inv.app (K.X n) s)
+  have hConstant := J.constantIntegersPreadditiveCoyonedaIsoΓ_inv_app_apply (K.X n) s
+  exact hFromSingle.trans
+    (congrArg (fun f ↦ CochainComplex.HomComplex.Cochain.fromSingleMk f (zero_add n)) hConstant)
 
 end CategoryTheory.GrothendieckTopology
