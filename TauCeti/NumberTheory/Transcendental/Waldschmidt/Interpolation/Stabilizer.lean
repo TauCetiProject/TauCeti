@@ -98,6 +98,8 @@ eigenvectors with the distinct eigenvalues `j`, so a `D`-stable ideal contains t
 * `Ideal.waldschmidtTorusStabilizer_eq_rootsOfUnity`,
   `Ideal.mem_waldschmidtTorusStabilizer_iff_pow_eq_one`: over any field, the torus part of the
   stabilizer is the group `μ_N` of `N`-th roots of unity.
+* `Ideal.natCard_waldschmidtTorusStabilizer_eq_zero_iff`: over an infinite field, `N = 0` exactly
+  when `I` is homogeneous in `Y`.
 
 Over a field `K` of characteristic zero:
 
@@ -108,8 +110,6 @@ Over a field `K` of characteristic zero:
   form `U × μ_N(K)`.
 * `Ideal.mem_waldschmidtStabilizerDirections_iff_le_comap`: `U` consists of the `u` whose
   translation `(u, 1)` maps `I` into itself.
-* `Ideal.natCard_waldschmidtTorusStabilizer_eq_zero_iff`: `N = 0` exactly when `I` is
-  homogeneous in `Y`.
 * `TauCeti.waldschmidtDerivation_mem_logarithmic_iff`: `D` maps `I` into itself exactly when
   `e₀ ∈ U` and `N = 0`.
 
@@ -519,13 +519,13 @@ private theorem natCard_waldschmidtTorusStabilizer_ne_zero {I : Ideal 𝔸} {F :
 
 /-- The torus part of the stabilizer of `I` is `μ_N`, for `N` its cardinality, with `N = 0`
 exactly when `I` is homogeneous in `Y`. -/
-private theorem forall_waldschmidtGroupTranslate_zero_mem_iff [CharZero K] (I : Ideal 𝔸) :
+private theorem forall_waldschmidtGroupTranslate_zero_mem_iff [Infinite K] (I : Ideal 𝔸) :
     (∀ a : K, a ≠ 0 → ((∀ x ∈ I, waldschmidtGroupTranslate 0 a x ∈ I) ↔
         a ^ Nat.card I.waldschmidtTorusStabilizer = 1)) ∧
       (Nat.card I.waldschmidtTorusStabilizer = 0 ↔
         I.IsHomogeneous (weightedHomogeneousSubmodule K waldschmidtTorusWeight)) := by
   by_cases hP : I.IsHomogeneous (weightedHomogeneousSubmodule K waldschmidtTorusWeight)
-  · -- in characteristic zero there are infinitely many units
+  · -- an infinite field has infinitely many units
     have h0 : Nat.card I.waldschmidtTorusStabilizer = 0 := by
       rw [waldschmidtTorusStabilizer_eq_top hP, Subgroup.card_top, Nat.card_eq_zero_of_infinite]
     exact ⟨fun a _ ↦ by simpa [h0] using fun x hx ↦ waldschmidtGroupTranslate_zero_mem hP a hx,
@@ -536,10 +536,10 @@ private theorem forall_waldschmidtGroupTranslate_zero_mem_iff [CharZero K] (I : 
     exact natCard_waldschmidtTorusStabilizer_ne_zero hF hj₀
   exact ⟨hTN, iff_of_false hN hP⟩
 
-/-- **The infinite torus stabilizer.** In characteristic zero, the torus part of the stabilizer of
+/-- **The infinite torus stabilizer.** Over an infinite field, the torus part of the stabilizer of
 `I` is infinite, so that its cardinality `N` vanishes, exactly when `I` is homogeneous in `Y`, that
 is when `I` contains the homogeneous components in `Y` of its elements. -/
-theorem _root_.Ideal.natCard_waldschmidtTorusStabilizer_eq_zero_iff [CharZero K] {I : Ideal 𝔸} :
+theorem _root_.Ideal.natCard_waldschmidtTorusStabilizer_eq_zero_iff [Infinite K] {I : Ideal 𝔸} :
     Nat.card I.waldschmidtTorusStabilizer = 0 ↔
       I.IsHomogeneous (weightedHomogeneousSubmodule K waldschmidtTorusWeight) :=
   (forall_waldschmidtGroupTranslate_zero_mem_iff I).2
