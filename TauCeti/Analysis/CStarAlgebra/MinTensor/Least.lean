@@ -208,7 +208,8 @@ private theorem norm_dualDistrib_le_of_mem_extremePoints {Ψ : A ⊗[ℂ] B →�
     atTop := tendsto_fst
   have hl₂ : Tendsto Prod.snd ((atTop : Filter (Finset A × ℕ)) ×ˢ (atTop : Filter (Finset B × ℕ)))
     atTop := tendsto_snd
-  have hexc := tendsto_compress_sub Ψ φ ψ (fun i ↦ hg₁ i.1) (fun i ↦ hh₁ i.2)
+  have hexc := tendsto_compress_sub Ψ φ ψ
+    (fun i : (Finset A × ℕ) × (Finset B × ℕ) ↦ hg₁ i.1) (fun i ↦ hh₁ i.2)
     (fun a ↦ (hg a).comp hl₁) (fun b ↦ (hh b).comp hl₂) y
   -- compare norms, and let the net run
   have hnorm (i : (Finset A × ℕ) × (Finset B × ℕ)) :
