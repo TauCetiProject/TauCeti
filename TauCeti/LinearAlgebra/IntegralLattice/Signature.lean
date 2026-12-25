@@ -158,6 +158,13 @@ def IsDegenerate : Prop := L.radical ≠ ⊥
 /-- An integral lattice is indefinite when both its positive and negative indices are nonzero. -/
 def IsIndefinite : Prop := 0 < L.sigPos ∧ 0 < L.sigNeg
 
+/-- An integral lattice is indefinite exactly when both its positive and negative indices are
+nonzero. -/
+@[grind =]
+theorem isIndefinite_iff_sigPos_pos_and_sigNeg_pos :
+    L.IsIndefinite ↔ 0 < L.sigPos ∧ 0 < L.sigNeg :=
+  Iff.rfl
+
 /-- The radical of an integral lattice is trivial if and only if its null index vanishes. -/
 theorem radical_eq_bot_iff_sigNull_eq_zero : L.radical = ⊥ ↔ L.sigNull = 0 := by
   have := L.finiteDimensional
@@ -278,6 +285,11 @@ theorem isDegenerate_iff_sigNull_pos : L.IsDegenerate ↔ 0 < L.sigNull := by
 theorem isDegenerate_iff_not_nondegenerate : L.IsDegenerate ↔ ¬L.form.Nondegenerate := by
   have := L.finiteDimensional
   simp only [IsDegenerate, radical, LinearMap.BilinForm.nondegenerate_iff_ker_eq_bot]
+
+/-- The null index vanishes exactly when the bilinear form is nondegenerate. -/
+theorem sigNull_eq_zero_iff_nondegenerate : L.sigNull = 0 ↔ L.form.Nondegenerate := by
+  rw [← not_iff_not, ← isDegenerate_iff_not_nondegenerate, isDegenerate_iff_sigNull_pos,
+    Nat.pos_iff_ne_zero]
 
 /-- The null index vanishes exactly when the determinant is nonzero. -/
 theorem sigNull_eq_zero_iff_determinant_ne_zero : L.sigNull = 0 ↔ L.determinant ≠ 0 := by
