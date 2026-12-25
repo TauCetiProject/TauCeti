@@ -20,10 +20,11 @@ It also records that extending a family along an arbitrary map of index types, w
 default outside the range, is measurable in the family
 (`TauCeti.MeasureTheory.measurable_extend`), and that reading a family along an arbitrary map of
 index types is measurable in the family (`TauCeti.MeasureTheory.measurable_comp_apply`).
-It also records that appending an entry to a tuple with `Fin.snoc` is measurable
-(`TauCeti.MeasureTheory.measurable_finSnoc`), in particular appending a copy of an entry of the
-tuple (`TauCeti.MeasureTheory.measurable_finSnoc_apply_self`), and that the length-`n + 1` prefix
-of a sequence is its length-`n` prefix with the entry at index `n` appended this way
+It also records that forgetting the last entry of a tuple with `Fin.init` is measurable
+(`TauCeti.MeasureTheory.measurable_finInit`), that appending an entry to a tuple with `Fin.snoc` is
+measurable (`TauCeti.MeasureTheory.measurable_finSnoc`), in particular appending a copy of an entry
+of the tuple (`TauCeti.MeasureTheory.measurable_finSnoc_apply_self`), and that the length-`n + 1`
+prefix of a sequence is its length-`n` prefix with the entry at index `n` appended this way
 (`TauCeti.MeasureTheory.prefix_succ_eq_finSnoc_comp`).
 At the other end of a tuple, possibly of varying types, `MeasurableEquiv.piFinSuccAbove` at `0` is
 `Fin.cons` in the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`,
@@ -160,6 +161,12 @@ measurable in `u`. -/
 theorem measurable_comp_apply {ι κ : Type*} (e : ι → κ) :
     Measurable fun (u : κ → α) (a : ι) ↦ u (e a) :=
   Measurable.of_eval fun a ↦ measurable_pi_apply (e a)
+
+/-- Forgetting the last entry of a tuple with `Fin.init` is measurable. -/
+@[fun_prop]
+theorem measurable_finInit {n : ℕ} {β : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (β i)] :
+    Measurable fun x : ∀ i, β i ↦ Fin.init x :=
+  measurable_pi_iff.2 fun i ↦ by simp only [Fin.init]; fun_prop
 
 /-- Appending an entry to a tuple with `Fin.snoc` is measurable. -/
 @[fun_prop]

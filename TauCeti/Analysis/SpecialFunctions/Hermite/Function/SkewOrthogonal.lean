@@ -9,7 +9,8 @@ public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Dilation
 public import TauCeti.MeasureTheory.Integral.Kernel.Pfaffian
 public import TauCeti.MeasureTheory.Integral.MeanPrimitive
-import Mathlib.Analysis.Calculus.Deriv.Comp
+import TauCeti.Analysis.Calculus.Deriv.Parity
+import TauCeti.LinearAlgebra.SymplecticGroup
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -63,19 +64,6 @@ variable {c : ℝ} {m : ℕ}
 
 /-! ### The skew-orthogonal family -/
 
-/-- The derivatives of the dilated Hermite functions are integrable. -/
-theorem integrable_deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) :
-    Integrable (deriv (dilatedHermiteFunction c k)) := by
-  rw [funext fun x ↦ (hasDerivAt_dilatedHermiteFunction c k x).deriv]
-  exact ((integrable_dilatedHermiteFunction c _).const_mul _).sub
-    ((integrable_dilatedHermiteFunction c _).const_mul _)
-
-/-- The derivatives of the dilated Hermite functions are continuous. -/
-theorem continuous_deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) :
-    Continuous (deriv (dilatedHermiteFunction c k)) := by
-  rw [funext fun x ↦ (hasDerivAt_dilatedHermiteFunction c k x).deriv]
-  fun_prop
-
 /-- The mean primitive of the derivative of a dilated Hermite function is the function itself. -/
 @[simp]
 theorem meanPrimitive_deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) :
@@ -118,13 +106,6 @@ private theorem dilatedHermiteFunction_two_mul_neg (c : ℝ) (k : ℕ) (x : ℝ)
     dilatedHermiteFunction c (2 * k) (-x) = dilatedHermiteFunction c (2 * k) x := by
   rw [dilatedHermiteFunction_neg, (even_two_mul k).neg_one_pow, one_mul]
 
-private theorem deriv_dilatedHermiteFunction_two_mul_neg (c : ℝ) (k : ℕ) (x : ℝ) :
-    deriv (dilatedHermiteFunction c (2 * k)) (-x) =
-      -deriv (dilatedHermiteFunction c (2 * k)) x := by
-  have h := deriv_comp_neg (dilatedHermiteFunction c (2 * k)) x
-  rw [funext fun x ↦ dilatedHermiteFunction_two_mul_neg c k x] at h
-  rw [h, neg_neg]
-
 /-- **Skew-orthogonality.** In the functions `φ'₂ₖ`, `φ₂ₖ`, the skew form `(f, g) ↦ ∫ f · ε g` has
 the canonical matrix `Matrix.J`. -/
 theorem integral_skewHermiteFunction_mul_meanPrimitive (hc : 0 < c) (i j : Fin m ⊕ Fin m) :
@@ -140,7 +121,8 @@ theorem integral_skewHermiteFunction_mul_meanPrimitive (hc : 0 < c) (i j : Fin m
     simp only [skewHermiteFunction_inl, meanPrimitive_deriv_dilatedHermiteFunction, Matrix.J,
       fromBlocks_apply₁₁, Matrix.zero_apply]
     refine MeasureTheory.integral_eq_zero_of_odd (.of_forall fun x ↦ ?_)
-    rw [dilatedHermiteFunction_two_mul_neg, deriv_dilatedHermiteFunction_two_mul_neg, neg_mul]
+    rw [dilatedHermiteFunction_two_mul_neg, deriv_neg_eq_neg_of_eventually_even
+      (.of_forall (dilatedHermiteFunction_two_mul_neg c i)), neg_mul]
   · rw [integral_mul_meanPrimitive (integrable_skewHermiteFunction c _)
       (integrable_skewHermiteFunction c _)]
     simp only [skewHermiteFunction_inl, skewHermiteFunction_inr,
@@ -153,7 +135,7 @@ theorem integral_skewHermiteFunction_mul_meanPrimitive (hc : 0 < c) (i j : Fin m
   · -- The mean primitive of an even function is odd.
     simp only [skewHermiteFunction_inr, Matrix.J, fromBlocks_apply₂₂, Matrix.zero_apply]
     refine MeasureTheory.integral_eq_zero_of_odd (.of_forall fun x ↦ ?_)
-    rw [dilatedHermiteFunction_two_mul_neg, meanPrimitive_neg (c := 1) fun y ↦ by
+    rw [dilatedHermiteFunction_two_mul_neg, meanPrimitive_apply_neg (c := 1) fun y ↦ by
       rw [dilatedHermiteFunction_two_mul_neg, one_mul]]
     ring
 
@@ -175,17 +157,13 @@ theorem skewHermiteKernel_def (c : ℝ) (m : ℕ) : skewHermiteKernel c m =
       fun x y ↦ (SignType.sign (x - y) : ℝ) / 2 :=
   (rfl)
 
-private theorem sign_sub_div_two_swap (x y : ℝ) :
-    (SignType.sign (y - x) : ℝ) / 2 = -((SignType.sign (x - y) : ℝ) / 2) := by
-  rw [← neg_sub x y, Left.sign_neg, SignType.coe_neg, neg_div]
-
 /-- **The kernel of the skew-orthogonal Hermite functions is a Pfaffian projection kernel**, of
 rank `2m`. -/
 theorem isPfaffianProjectionKernel_skewHermiteKernel (hc : 0 < c) (m : ℕ) :
     IsPfaffianProjectionKernel (skewHermiteKernel c m) volume (2 * m) := by
   have hcard : Fintype.card (Fin m ⊕ Fin m) = 2 * m := by simp [two_mul]
   rw [skewHermiteKernel_def, ← hcard]
-  refine isPfaffianProjectionKernel_finiteRankPairKernel (fun x y ↦ sign_sub_div_two_swap x y)
+  refine isPfaffianProjectionKernel_finiteRankPairKernel sign_sub_div_two_swap
     (Matrix.J_transpose _ _)
     (fun i x ↦ integrable_sign_sub_div_two_mul (integrable_skewHermiteFunction c i) x)
     (fun i x ↦ (meanPrimitive_def _ x).symm) (fun i j ↦ ?_) ?_
@@ -214,7 +192,7 @@ theorem kernelPfaffian_skewHermiteKernel_eq_zero (c : ℝ) {κ : Type*} [Fintype
     (hκ : 2 * m < Fintype.card κ) (x : κ → ℝ) : kernelPfaffian (skewHermiteKernel c m) x = 0 := by
   rw [skewHermiteKernel_def]
   exact kernelPfaffian_finiteRankPairKernel_eq_zero (Matrix.J_transpose _ _)
-    (fun x y ↦ sign_sub_div_two_swap x y) _ (by simpa [two_mul] using hκ) x
+    (Matrix.J_apply_self _ _) sign_sub_div_two_swap (by simp) _ (by simpa [two_mul] using hκ) x
 
 /-- **The Pfaffian of the skew-orthogonal Hermite kernel at `2m` points** is a multiple of
 `det [φᵢ(xⱼ)]`, for the first `2m` dilated Hermite functions `φᵢ`, times `pf [sign(xⱼ - xᵢ)]`. -/
@@ -224,7 +202,7 @@ theorem exists_kernelPfaffian_skewHermiteKernel_eq (c : ℝ) (m : ℕ) :
         pfaffian (of fun i j ↦ (SignType.sign (x j - x i) : ℝ)) := by
   let e : Fin (2 * m) ≃ Fin m ⊕ Fin m := (finCongr (two_mul m)).trans finSumFinEquiv.symm
   obtain ⟨a, ha⟩ := exists_kernelPfaffian_finiteRankPairKernel_eq
-    (Matrix.J_transpose (Fin m) ℝ) sign_sub_div_two_swap
+    (Matrix.J_transpose (Fin m) ℝ) (Matrix.J_apply_self _ _) sign_sub_div_two_swap (by simp)
     (fun x ↦ of fun i ↦
       ![skewHermiteFunction c m i x, meanPrimitive (skewHermiteFunction c m i) x]) e
   -- The skew-orthogonal functions are combinations of the first `2m` Hermite functions.
@@ -236,7 +214,7 @@ theorem exists_kernelPfaffian_skewHermiteKernel_eq (c : ℝ) (m : ℕ) :
     rcases i with k | k
     · refine ⟨(c * √((2 * (k : ℕ) : ℕ) / 2)) • Pi.single ⟨2 * k - 1, by omega⟩ 1 -
         (c * √(((2 * (k : ℕ) : ℕ) + 1) / 2)) • Pi.single ⟨2 * k + 1, by omega⟩ 1, fun x ↦ ?_⟩
-      rw [skewHermiteFunction_inl, (hasDerivAt_dilatedHermiteFunction c _ x).deriv,
+      rw [skewHermiteFunction_inl, deriv_dilatedHermiteFunction,
         hsingle ⟨2 * k - 1, by omega⟩, hsingle ⟨2 * k + 1, by omega⟩]
       simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_mul, Finset.sum_sub_distrib,
         Finset.mul_sum, mul_assoc]
@@ -306,17 +284,12 @@ private theorem dilatedHermiteFunction_eq_meanPrimitive (c : ℝ) (k : ℕ) (x :
   have hd : deriv (dilatedHermiteFunction c k) =
       (c * √(k / 2)) • dilatedHermiteFunction c (k - 1) -
         (c * √((k + 1) / 2)) • dilatedHermiteFunction c (k + 1) :=
-    funext fun x ↦ (hasDerivAt_dilatedHermiteFunction c k x).deriv
+    funext (deriv_dilatedHermiteFunction c k)
   have h := congrFun (congrArg meanPrimitive hd) x
   rwa [meanPrimitive_deriv_dilatedHermiteFunction,
     meanPrimitive_sub ((integrable_dilatedHermiteFunction c _).smul _)
       ((integrable_dilatedHermiteFunction c _).smul _), meanPrimitive_const_smul,
     meanPrimitive_const_smul] at h
-
-private theorem deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) (x : ℝ) :
-    deriv (dilatedHermiteFunction c k) x = c * √(k / 2) * dilatedHermiteFunction c (k - 1) x -
-        c * √((k + 1) / 2) * dilatedHermiteFunction c (k + 1) x :=
-  (hasDerivAt_dilatedHermiteFunction c k x).deriv
 
 /-- **The upper right entry of the skew-orthogonal Hermite kernel** is the kernel of the orthogonal
 projection onto the first `2m` dilated Hermite functions `φₖ`, plus the rank-one term
@@ -330,14 +303,14 @@ theorem skewHermiteKernel_apply_zero_one (c : ℝ) (m : ℕ) (x y : ℝ) :
     (p := fun k ↦ dilatedHermiteFunction c k x) (q := fun k ↦ deriv (dilatedHermiteFunction c k) x)
     (g := fun k ↦ dilatedHermiteFunction c k y)
     (h := fun k ↦ meanPrimitive (dilatedHermiteFunction c k) y)
-    (fun k ↦ by simpa using deriv_dilatedHermiteFunction c (2 * k) x)
+    (fun k ↦ by simp)
     (fun k ↦ by simpa [add_assoc, one_add_one_eq_two] using
       dilatedHermiteFunction_eq_meanPrimitive c (2 * k + 1) y) m
   rw [skewHermiteKernel_apply]
   simpa using h
 
-/-- **The upper left entry of the skew-orthogonal Hermite kernel** is the derivative in the second
-variable of the upper right one. -/
+/-- **The upper left entry of the skew-orthogonal Hermite kernel** is
+`∑_{k < 2m} φₖ(x) φ'ₖ(y) + c √m φ₂ₘ₋₁(x) φ₂ₘ(y)`, for the dilated Hermite functions `φₖ`. -/
 theorem skewHermiteKernel_apply_zero_zero (c : ℝ) (m : ℕ) (x y : ℝ) :
     skewHermiteKernel c m x y 0 0 =
       ∑ k ∈ range (2 * m), dilatedHermiteFunction c k x * deriv (dilatedHermiteFunction c k) y +
@@ -345,14 +318,14 @@ theorem skewHermiteKernel_apply_zero_zero (c : ℝ) (m : ℕ) (x y : ℝ) :
   have h := sum_mul_sub_mul_eq (α := fun k ↦ c * √(k / 2)) (by simp)
     (p := fun k ↦ dilatedHermiteFunction c k x) (q := fun k ↦ deriv (dilatedHermiteFunction c k) x)
     (g := fun k ↦ deriv (dilatedHermiteFunction c k) y) (h := fun k ↦ dilatedHermiteFunction c k y)
-    (fun k ↦ by simpa using deriv_dilatedHermiteFunction c (2 * k) x)
-    (fun k ↦ by simpa [add_assoc, one_add_one_eq_two] using
-      deriv_dilatedHermiteFunction c (2 * k + 1) y) m
+    (fun k ↦ by simp)
+    (fun k ↦ by simp [add_assoc, one_add_one_eq_two]) m
   rw [skewHermiteKernel_apply]
   simpa using h
 
-/-- **The lower right entry of the skew-orthogonal Hermite kernel** is the mean primitive in the
-first variable of the upper right one, minus `sign(x - y) / 2`. -/
+/-- **The lower right entry of the skew-orthogonal Hermite kernel** is
+`∑_{k < 2m} (ε φₖ)(x) φₖ(y) + c √m (ε φ₂ₘ₋₁)(x) (ε φ₂ₘ)(y) - sign(x - y) / 2`, for the dilated
+Hermite functions `φₖ` and the mean primitive `ε`. -/
 theorem skewHermiteKernel_apply_one_one (c : ℝ) (m : ℕ) (x y : ℝ) :
     skewHermiteKernel c m x y 1 1 =
       ∑ k ∈ range (2 * m), meanPrimitive (dilatedHermiteFunction c k) x *

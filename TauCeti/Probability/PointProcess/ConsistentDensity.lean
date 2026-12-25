@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Probability.PointProcess.ParticleCount
-import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Measure.Prod
@@ -23,7 +22,8 @@ import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 # Consistent densities of finitely many labelled particles
 
 Let `ν` be a law of `n` particles labelled by `ι`, with a symmetric density `ρₙ / n!` with respect
-to `μ^⊗n`. Suppose that `ρₙ` is the last member of a family of functions `ρₖ` of `k` points with
+to `μ^⊗n`. Suppose that `ρₙ` is the last member of a family of functions `ρₖ` of `k` points with,
+almost everywhere,
 
 `∫ ρₖ₊₁(x₁, …, xₖ, z) dμ(z) = (n - k) ρₖ(x₁, …, xₖ)`.
 
@@ -72,14 +72,14 @@ variable {ι E : Type*} [Fintype ι] [MeasurableSpace E]
 
 /-- The law `ν` of particles labelled by `ι` has the **consistent densities** `ρ` with respect to
 `μ`: with `n = card ι`, the density of `ν` is `ρ n / n!` in every enumeration of the labels, and
-integrating the last point out of `ρ (k + 1)` gives `(n - k) ρ k`, where `n - k` is truncated
-subtraction. -/
+integrating the last point out of `ρ (k + 1)` gives `(n - k) ρ k` almost everywhere, where `n - k`
+is truncated subtraction. -/
 structure IsConsistentDensity (ν : Measure (ι → E)) (μ : Measure E)
     (ρ : ∀ k : ℕ, (Fin k → E) → ℝ≥0∞) : Prop where
   /-- Every density is almost everywhere measurable. -/
   aemeasurable (k : ℕ) : AEMeasurable (ρ k) (Measure.pi fun _ ↦ μ)
-  /-- Integrating the last point out of `ρ (k + 1)` gives `(n - k) ρ k`. -/
-  lintegral_snoc (k : ℕ) (x : Fin k → E) :
+  /-- Integrating the last point out of `ρ (k + 1)` gives `(n - k) ρ k` almost everywhere. -/
+  lintegral_snoc (k : ℕ) : ∀ᵐ x ∂Measure.pi fun _ : Fin k ↦ μ,
     ∫⁻ z, ρ (k + 1) (Fin.snoc x z) ∂μ = (Fintype.card ι - k : ℕ) * ρ k x
   /-- In every enumeration of the labels, the law has the density `ρ n / n!`. -/
   eq_withDensity (e : Fin (Fintype.card ι) ≃ ι) :
@@ -91,11 +91,6 @@ namespace IsConsistentDensity
 variable {ν : Measure (ι → E)} {μ : Measure E} [SigmaFinite μ]
   {ρ : ∀ k : ℕ, (Fin k → E) → ℝ≥0∞} {k : ℕ}
 
-/-- Forgetting the last point is measurable. -/
-private theorem measurable_init (k : ℕ) :
-    Measurable (Fin.init : (Fin (k + 1) → E) → Fin k → E) :=
-  MeasureTheory.measurable_comp_apply Fin.castSucc
-
 /-- Integrating a function of the first `k` points against `ρ (k + 1)`. -/
 private theorem lintegral_init_mul (h : IsConsistentDensity ν μ ρ) {f : (Fin k → E) → ℝ≥0∞}
     (hf : Measurable f) :
@@ -103,17 +98,18 @@ private theorem lintegral_init_mul (h : IsConsistentDensity ν μ ρ) {f : (Fin 
       (Fintype.card ι - k : ℕ) * ∫⁻ y, f y * ρ k y ∂(Measure.pi fun _ ↦ μ) := by
   have hS := measurePreserving_finSnoc fun _ : Fin (k + 1) ↦ μ
   have hm : AEMeasurable (fun y : Fin (k + 1) → E ↦ f (Fin.init y) * ρ (k + 1) y)
-      (Measure.pi fun _ ↦ μ) := (hf.comp (measurable_init k)).aemeasurable.mul (h.aemeasurable _)
+      (Measure.pi fun _ ↦ μ) :=
+    (hf.comp MeasureTheory.measurable_finInit).aemeasurable.mul (h.aemeasurable _)
   have hρ := (h.aemeasurable (k + 1)).comp_quasiMeasurePreserving hS.quasiMeasurePreserving
   have hc := hm.comp_quasiMeasurePreserving hS.quasiMeasurePreserving
   simp only [Function.comp_def] at hc
   rw [← hS.map_eq, lintegral_map' (hS.map_eq ▸ hm) hS.aemeasurable, lintegral_prod _ hc,
     ← lintegral_const_mul' _ _ (ENNReal.natCast_ne_top _)]
   refine lintegral_congr_ae ?_
-  filter_upwards [hρ.prodMk_left] with x hx
+  filter_upwards [hρ.prodMk_left, h.lintegral_snoc k] with x hx hsnoc
   simp only [Function.comp_apply] at hx
   simp only [Fin.init_snoc]
-  rw [lintegral_const_mul'' _ hx, h.lintegral_snoc, mul_left_comm]
+  rw [lintegral_const_mul'' _ hx, hsnoc, mul_left_comm]
 
 /-- **The marginals of `k` labelled particles.** For an injective choice `a` of `k` of the `n`
 labels and measurable `f ≥ 0`, `n (n - 1) ⋯ (n - k + 1) 𝔼 f (x ∘ a) = ∫ f ρₖ dμ^⊗k`. -/
@@ -153,7 +149,7 @@ theorem descFactorial_mul_lintegral_comp (h : IsConsistentDensity ν μ ρ) (a :
     have hb (x : ι → E) : Fin.init (x ∘ b) = x ∘ a := by
       ext p
       simp [Fin.init, b]
-    have hs := ih b (hf.comp (measurable_init k)) (by omega)
+    have hs := ih b (hf.comp MeasureTheory.measurable_finInit) (by omega)
     simp only [Function.comp_def f, hb] at hs
     rw [h.lintegral_init_mul hf, Nat.descFactorial_succ, Nat.cast_mul, mul_assoc] at hs
     exact (ENNReal.mul_right_inj (by exact_mod_cast (by omega : Fintype.card ι - k ≠ 0))
@@ -222,7 +218,9 @@ theorem lintegral_particleCount (h : IsConsistentDensity ν μ ρ) {B : Set E}
     rw [particleCount_eq_sum_indicator, Nat.cast_sum,
       ← (Equiv.embeddingUnique (α := Fin 1) (β := ι)).sum_comp]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
-    have ha : Equiv.embeddingUnique a = a 0 := rfl
+    -- Mathlib has no lemma for the values of `Equiv.embeddingUnique`: by definition it evaluates
+    -- at the default element of `Fin 1`, which is `0`.
+    have ha : Equiv.embeddingUnique a = a 0 := congrArg a (Subsingleton.elim default 0)
     rw [Function.comp_apply, ha]
     by_cases hx : x (a 0) ∈ B <;> simp [hx]
   have hU := (measurePreserving_funUnique μ (Fin 1)).symm
@@ -230,7 +228,9 @@ theorem lintegral_particleCount (h : IsConsistentDensity ν μ ρ) {B : Set E}
   rw [h.lintegral_sum_embedding_comp hf, ← lintegral_indicator hB]
   refine (hU.lintegral_comp_emb (MeasurableEquiv.measurableEmbedding _) _).symm.trans
     (lintegral_congr fun y ↦ ?_)
-  have hy : (MeasurableEquiv.funUnique (Fin 1) E).symm y = fun _ ↦ y := rfl
+  have hy : (MeasurableEquiv.funUnique (Fin 1) E).symm y = fun _ ↦ y := by
+    ext
+    simp
   rw [hy]
   by_cases hyB : y ∈ B <;> simp [hyB]
 
@@ -254,12 +254,8 @@ theorem integral_prod_one_add {𝕜 : Type*} [RCLike 𝕜] [IsFiniteMeasure ν]
   have hint' (k : ℕ) (a : Fin k ↪ ι) : Integrable (fun x ↦ ∏ p, g ((x ∘ a) p)) ν :=
     (integrable_map_measure (hint k a).aestronglyMeasurable (hma k a).aemeasurable).1 (hint k a)
   have hexp (x : ι → E) : ∏ i, (1 + g (x i)) = ∑ k ∈ range (Fintype.card ι + 1),
-      (k ! : 𝕜)⁻¹ * ∑ a : Fin k ↪ ι, ∏ p, g ((x ∘ a) p) := by
-    rw [Finset.prod_one_add, Finset.sum_powerset, Finset.card_univ]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp only [Function.comp_apply]
-    rw [sum_embedding_prod_eq_factorial_mul_sum_powersetCard (fun i ↦ g (x i)) k,
-      inv_mul_cancel_left₀ (by exact_mod_cast k.factorial_ne_zero)]
+      (k ! : 𝕜)⁻¹ * ∑ a : Fin k ↪ ι, ∏ p, g ((x ∘ a) p) :=
+    (sum_range_inv_factorial_mul_sum_embedding_prod fun i ↦ g (x i)).symm
   simp_rw [hexp]
   rw [integral_finsetSum _ fun k _ ↦ (integrable_finsetSum _ fun a _ ↦ hint' k a).const_mul _]
   refine Finset.sum_congr rfl fun k _ ↦ ?_

@@ -9,7 +9,6 @@ public import TauCeti.Probability.Determinantal.Ensemble
 public import TauCeti.Probability.Determinantal.PointProcess
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Tuple
 public import TauCeti.Probability.PointProcess.ConsistentDensity
-public import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -94,7 +93,8 @@ theorem isConsistentDensity_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 2 �
     IsConsistentDensity (determinantalEnsemble μ φ) μ fun _ y ↦
       ENNReal.ofReal (RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det) where
   aemeasurable _ := (aemeasurable_re_det_submatrix hφ).ennreal_ofReal
-  lintegral_snoc _ x := lintegral_ofReal_re_det_submatrix_finiteRankKernel_snoc hφ horth x
+  lintegral_snoc _ :=
+    .of_forall fun x ↦ lintegral_ofReal_re_det_submatrix_finiteRankKernel_snoc hφ horth x
   eq_withDensity e := by
     rw [determinantalEnsemble_def, ← withDensity_smul' _ _
       (ENNReal.inv_ne_top.2 (by exact_mod_cast (Fintype.card ι).factorial_ne_zero))]

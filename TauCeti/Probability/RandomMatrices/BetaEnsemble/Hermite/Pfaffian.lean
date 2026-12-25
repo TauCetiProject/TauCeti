@@ -40,7 +40,7 @@ and its diagonal is the density of particles.
 * `TauCeti.Probability.lintegral_particleCount_hermiteBetaEnsemble_one`: the density of particles.
 * `TauCeti.Probability.measureReal_hermiteBetaEnsemble_one_particleCount_eq_zero`: gap
   probabilities.
-* `TauCeti.Probability.goeKernel_apply_zero_one`: the upper right entry of the kernel.
+* `TauCeti.Probability.goeKernel_apply_zero_one` and its companions: the entries of the kernel.
 
 ## References
 
@@ -80,17 +80,51 @@ theorem measurable_goeKernel (m : ℕ) (σ τ : Fin 2) :
     Measurable fun p : ℝ × ℝ ↦ goeKernel m p.1 p.2 σ τ :=
   measurable_skewHermiteKernel _ m σ τ
 
+/-- The scale of the ensemble turns the coefficient `c √m` of the rank-one terms into `m`. -/
+private theorem sqrt_two_mul_div_two_mul_sqrt (m : ℕ) : √((2 * m : ℕ) / 2) * √(m : ℝ) = m := by
+  rw [Nat.cast_mul, Nat.cast_ofNat, mul_div_cancel_left₀ _ two_ne_zero,
+    mul_self_sqrt (Nat.cast_nonneg m)]
+
 /-- **The upper right entry of the GOE kernel** of size `n = 2m` is the Hermite kernel plus a
 rank-one term: `K(x, y)₀₁ = Kₙ(x, y) + (n / 2) φₙ₋₁(x) (ε φₙ)(y)`. -/
 theorem goeKernel_apply_zero_one (m : ℕ) (x y : ℝ) :
     goeKernel m x y 0 1 = hermiteKernel (2 * m) x y +
       m * hermiteEnsembleFunction (2 * m) (2 * m - 1) x *
         meanPrimitive (hermiteEnsembleFunction (2 * m) (2 * m)) y := by
-  have hm : √((2 * m : ℕ) / 2) * √(m : ℝ) = m := by
-    rw [Nat.cast_mul, Nat.cast_ofNat, mul_div_cancel_left₀ _ two_ne_zero,
-      mul_self_sqrt (Nat.cast_nonneg m)]
-  rw [goeKernel_def, skewHermiteKernel_apply_zero_one, hm, hermiteKernel_eq_sum]
+  rw [goeKernel_def, skewHermiteKernel_apply_zero_one, sqrt_two_mul_div_two_mul_sqrt,
+    hermiteKernel_eq_sum]
   simp only [hermiteEnsembleFunction_eq_dilatedHermiteFunction]
+
+/-- **The upper left entry of the GOE kernel** of size `n = 2m` is
+`K(x, y)₀₀ = ∑_{k < n} φₖ(x) φ'ₖ(y) + (n / 2) φₙ₋₁(x) φₙ(y)`. -/
+theorem goeKernel_apply_zero_zero (m : ℕ) (x y : ℝ) :
+    goeKernel m x y 0 0 = ∑ k ∈ Finset.range (2 * m), hermiteEnsembleFunction (2 * m) k x *
+        deriv (hermiteEnsembleFunction (2 * m) k) y +
+      m * hermiteEnsembleFunction (2 * m) (2 * m - 1) x *
+        hermiteEnsembleFunction (2 * m) (2 * m) y := by
+  rw [goeKernel_def, skewHermiteKernel_apply_zero_zero, sqrt_two_mul_div_two_mul_sqrt]
+  simp only [hermiteEnsembleFunction_eq_dilatedHermiteFunction]
+
+/-- **The lower right entry of the GOE kernel** of size `n = 2m` is
+`K(x, y)₁₁ = ∑_{k < n} (ε φₖ)(x) φₖ(y) + (n / 2) (ε φₙ₋₁)(x) (ε φₙ)(y) - sign(x - y) / 2`. -/
+theorem goeKernel_apply_one_one (m : ℕ) (x y : ℝ) :
+    goeKernel m x y 1 1 = ∑ k ∈ Finset.range (2 * m),
+        meanPrimitive (hermiteEnsembleFunction (2 * m) k) x * hermiteEnsembleFunction (2 * m) k y +
+      m * meanPrimitive (hermiteEnsembleFunction (2 * m) (2 * m - 1)) x *
+        meanPrimitive (hermiteEnsembleFunction (2 * m) (2 * m)) y -
+      (SignType.sign (x - y) : ℝ) / 2 := by
+  rw [goeKernel_def, skewHermiteKernel_apply_one_one, sqrt_two_mul_div_two_mul_sqrt]
+  simp only [hermiteEnsembleFunction_eq_dilatedHermiteFunction]
+
+/-- **The lower left entry of the GOE kernel** of size `n = 2m` is the negative of the upper right
+one with the variables exchanged: `K(x, y)₁₀ = -Kₙ(x, y) - (n / 2) (ε φₙ)(x) φₙ₋₁(y)`. -/
+theorem goeKernel_apply_one_zero (m : ℕ) (x y : ℝ) :
+    goeKernel m x y 1 0 = -(hermiteKernel (2 * m) x y +
+      m * meanPrimitive (hermiteEnsembleFunction (2 * m) (2 * m)) x *
+        hermiteEnsembleFunction (2 * m) (2 * m - 1) y) := by
+  rw [goeKernel_def, skewHermiteKernel_apply_one_zero, ← goeKernel_def, goeKernel_apply_zero_one,
+    hermiteKernel_comm]
+  ring
 
 /-- The GOE kernel of size `2m` is a Pfaffian projection kernel of rank `2m`. -/
 theorem isPfaffianProjectionKernel_goeKernel (m : ℕ) :
@@ -98,10 +132,8 @@ theorem isPfaffianProjectionKernel_goeKernel (m : ℕ) :
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · -- There are no functions, so the kernel does not depend on the scale.
     have h : goeKernel 0 = skewHermiteKernel 1 0 := by
-      funext x y
-      rw [goeKernel_def, skewHermiteKernel_def, skewHermiteKernel_def, finiteRankPairKernel_def,
-        finiteRankPairKernel_def]
-      congr 1
+      ext x y σ τ
+      simp [goeKernel_def, skewHermiteKernel_def, finiteRankPairKernel_def, Matrix.mul_apply]
     rw [h]
     exact isPfaffianProjectionKernel_skewHermiteKernel one_pos 0
   · exact isPfaffianProjectionKernel_skewHermiteKernel (sqrt_pos.2 (by positivity)) m

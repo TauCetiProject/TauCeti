@@ -21,7 +21,8 @@ function `ψₖ` (`TauCeti.hermiteFunction`) under the dilation by `c`, normaliz
 
 ## Main results
 
-* `TauCeti.hasDerivAt_dilatedHermiteFunction`: the derivative ladder relation.
+* `TauCeti.hasDerivAt_dilatedHermiteFunction` (and its `deriv` form
+  `TauCeti.deriv_dilatedHermiteFunction`): the derivative ladder relation.
 * `TauCeti.memLp_two_dilatedHermiteFunction`: the dilated Hermite functions are square
   integrable.
 * `TauCeti.integral_dilatedHermiteFunction_mul_dilatedHermiteFunction`: for `0 < c` the dilated
@@ -89,6 +90,27 @@ theorem hasDerivAt_dilatedHermiteFunction (c : ℝ) (k : ℕ) (x : ℝ) :
     (.of_forall fun y ↦ dilatedHermiteFunction_def c k y)
   rw [dilatedHermiteFunction_def, dilatedHermiteFunction_def]
   ring
+
+/-- The `deriv` form of `TauCeti.hasDerivAt_dilatedHermiteFunction`. -/
+@[simp, grind =]
+theorem deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) (x : ℝ) :
+    deriv (dilatedHermiteFunction c k) x =
+      c * √(k / 2) * dilatedHermiteFunction c (k - 1) x -
+        c * √((k + 1) / 2) * dilatedHermiteFunction c (k + 1) x :=
+  (hasDerivAt_dilatedHermiteFunction c k x).deriv
+
+/-- The derivatives of the dilated Hermite functions are integrable. -/
+theorem integrable_deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) :
+    Integrable (deriv (dilatedHermiteFunction c k)) := by
+  rw [funext (deriv_dilatedHermiteFunction c k)]
+  exact ((integrable_dilatedHermiteFunction c _).const_mul _).sub
+    ((integrable_dilatedHermiteFunction c _).const_mul _)
+
+/-- The derivatives of the dilated Hermite functions are continuous. -/
+theorem continuous_deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) :
+    Continuous (deriv (dilatedHermiteFunction c k)) := by
+  rw [funext (deriv_dilatedHermiteFunction c k)]
+  fun_prop
 
 /-- **Orthonormality** of the dilated Hermite functions: for `0 < c`,
 `∫ x, √c ψᵢ(c x) · √c ψⱼ(c x) = if i = j then 1 else 0`. -/

@@ -58,8 +58,14 @@ theorem meanPrimitive_def (f : ℝ → ℝ) (x : ℝ) :
     meanPrimitive f x = ∫ y, (SignType.sign (x - y) : ℝ) / 2 * f y :=
   (rfl)
 
-private theorem abs_sign_div_two_le (t : ℝ) : |(SignType.sign t : ℝ) / 2| ≤ 1 / 2 := by
+/-- The half-sign `sign(t) / 2` is bounded by `1 / 2`. -/
+theorem abs_sign_div_two_le (t : ℝ) : |(SignType.sign t : ℝ) / 2| ≤ 1 / 2 := by
   rcases lt_trichotomy t 0 with h | h | h <;> simp [h, abs_div]
+
+/-- The half-sign kernel `(x, y) ↦ sign(x - y) / 2` is skew. -/
+theorem sign_sub_div_two_swap (x y : ℝ) :
+    (SignType.sign (y - x) : ℝ) / 2 = -((SignType.sign (x - y) : ℝ) / 2) := by
+  rw [← neg_sub x y, Left.sign_neg, SignType.coe_neg, neg_div]
 
 /-- The half-sign kernel `(x, y) ↦ sign(x - y) / 2` is measurable. -/
 theorem measurable_sign_sub_div_two :
@@ -146,17 +152,17 @@ theorem integral_mul_meanPrimitive (hf : Integrable f) (hg : Integrable g) :
         simp_rw [meanPrimitive_def, ← integral_const_mul, ← integral_neg]
         refine integral_congr_ae (.of_forall fun y ↦ integral_congr_ae (.of_forall fun x ↦ ?_))
         simp only
-        rw [← neg_sub y x, Left.sign_neg, SignType.coe_neg]
+        rw [sign_sub_div_two_swap y x]
         ring
 
 /-- The mean primitive exchanges parities: if `f(-y) = c f(y)`, then
 `(ε f)(-x) = -c (ε f)(x)`. -/
-theorem meanPrimitive_neg {c : ℝ} (hf : ∀ y, f (-y) = c * f y) (x : ℝ) :
+theorem meanPrimitive_apply_neg {c : ℝ} (hf : ∀ y, f (-y) = c * f y) (x : ℝ) :
     meanPrimitive f (-x) = -c * meanPrimitive f x := by
   rw [meanPrimitive_def, meanPrimitive_def, ← integral_neg_eq_self, ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   simp only
-  rw [hf, show -x - -y = -(x - y) by ring, Left.sign_neg, SignType.coe_neg]
+  rw [hf, neg_sub_neg, sign_sub_div_two_swap x y]
   ring
 
 /-- The mean primitive of a sum of integrable functions. -/

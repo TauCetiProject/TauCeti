@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Pfaffian
+public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Pfaffian
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
 
 /-!
@@ -58,7 +58,10 @@ theorem lintegral_sum_embedding_comp_orderedEigenvalues_goeMeasure
   let F : (Fin (2 * m) → ℝ) → ℝ≥0∞ := fun x ↦ ∑ a : Fin k ↪ Fin (2 * m), f (x ∘ a)
   have hF : Measurable F := Finset.measurable_fun_sum _ fun a _ ↦ hf.comp (by fun_prop)
   have hFσ (σ : Equiv.Perm (Fin (2 * m))) (x : Fin (2 * m) → ℝ) : F (x ∘ σ) = F x :=
-    Fintype.sum_equiv ((Equiv.refl _).embeddingCongr σ) _ _ fun a ↦ rfl
+    -- Reindexing by `a ↦ σ ∘ a`: `(x ∘ σ) ∘ a = x ∘ (σ ∘ a)`.
+    Fintype.sum_equiv ((Equiv.refl _).embeddingCongr σ) _ _ fun a ↦ congrArg f <| by
+      ext i
+      simp
   have h := congrArg (fun ν : Measure ℝ≥0∞ ↦ ∫⁻ t, t ∂ν)
     (map_comp_orderedEigenvalues_goeMeasure (n := 2 * m) hF hFσ)
   simp only [lintegral_map measurable_id' hF,

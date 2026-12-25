@@ -27,6 +27,8 @@ are the Pfaffians `pf [K (yᵢ, yⱼ)]` at `k` points. The probability that no p
 
 ## Main results
 
+* `TauCeti.fredholmPfaffian_restrict`, `TauCeti.fredholmPfaffian_eq_sum_range`: the Fredholm
+  Pfaffian on a set, and as a finite sum when the Pfaffians vanish at more than `n` points.
 * `TauCeti.IsPfaffianProjectionKernel.kernelPfaffian_nonneg`: nonnegativity of the Pfaffians at
   fewer points.
 * `TauCeti.IsPfaffianProjectionKernel.isConsistentDensity`: the Pfaffians of `K` are the
@@ -66,6 +68,35 @@ theorem fredholmPfaffian_def {𝕜 : Type*} [RCLike 𝕜] (K : E → E → Matri
     (μ : Measure E) : fredholmPfaffian K μ =
       ∑' k : ℕ, (-1) ^ k / k ! * ∫ x : Fin k → E, kernelPfaffian K x ∂(Measure.pi fun _ ↦ μ) :=
   (rfl)
+
+/-- **The Fredholm Pfaffian on a set.** With respect to `μ` restricted to `B`, the series is
+`∑ₖ ((-1)ᵏ / k!) ∫_{Bᵏ} pf [K (xᵢ, xⱼ)] dμ^⊗k`. -/
+theorem fredholmPfaffian_restrict {𝕜 : Type*} [RCLike 𝕜] (K : E → E → Matrix (Fin 2) (Fin 2) 𝕜)
+    (μ : Measure E) [SigmaFinite μ] (B : Set E) : fredholmPfaffian K (μ.restrict B) =
+      ∑' k : ℕ, (-1) ^ k / k ! *
+        ∫ x in Set.univ.pi fun _ : Fin k ↦ B, kernelPfaffian K x ∂(Measure.pi fun _ ↦ μ) := by
+  simp only [fredholmPfaffian_def, Measure.restrict_pi_pi]
+
+/-- If the Pfaffians of `K` at more than `n` points vanish almost everywhere, the series of the
+Fredholm Pfaffian of `K` ends at `k = n`. -/
+theorem fredholmPfaffian_eq_sum_range {𝕜 : Type*} [RCLike 𝕜]
+    {K : E → E → Matrix (Fin 2) (Fin 2) 𝕜}
+    (h : ∀ k > n, ∀ᵐ x : Fin k → E ∂Measure.pi fun _ ↦ μ, kernelPfaffian K x = 0) :
+    fredholmPfaffian K μ = ∑ k ∈ range (n + 1), (-1) ^ k / k ! *
+      ∫ x : Fin k → E, kernelPfaffian K x ∂(Measure.pi fun _ ↦ μ) := by
+  rw [fredholmPfaffian_def, tsum_eq_sum fun k hk ↦ ?_]
+  rw [integral_eq_zero_of_ae (h k (by simpa [Nat.lt_succ_iff] using hk)), mul_zero]
+
+/-- The Fredholm Pfaffian with respect to the zero measure is `1`. -/
+@[simp]
+theorem fredholmPfaffian_zero_measure {𝕜 : Type*} [RCLike 𝕜]
+    (K : E → E → Matrix (Fin 2) (Fin 2) 𝕜) : fredholmPfaffian K (0 : Measure E) = 1 := by
+  rw [fredholmPfaffian_eq_sum_range (n := 0) fun k hk ↦ ?_]
+  · simp [measureReal_def, Measure.pi_empty_univ]
+  · have : (Measure.pi fun _ : Fin k ↦ (0 : Measure E)) = 0 := by
+      rw [← Measure.measure_univ_eq_zero, Measure.pi_univ]
+      simp [hk.ne']
+    simp [this]
 
 namespace IsPfaffianProjectionKernel
 
@@ -108,10 +139,10 @@ theorem isConsistentDensity {ι : Type*} [Fintype ι] [LinearOrder ι]
       fun x ↦ ENNReal.ofReal (kernelPfaffian K x)) μ
       fun _ y ↦ ENNReal.ofReal (kernelPfaffian K y) where
   aemeasurable k := (measurable_kernelPfaffian hKm).ennreal_ofReal.aemeasurable
-  lintegral_snoc k x := hK.lintegral_ofReal_kernelPfaffian_snoc
+  lintegral_snoc k := .of_forall <| hK.lintegral_ofReal_kernelPfaffian_snoc
     (fun x ↦ by
       have h := hn (x ∘ (Fintype.equivFin ι))
-      rwa [kernelPfaffian_comp_equiv hK.transpose] at h) h0 x
+      rwa [kernelPfaffian_comp_equiv hK.transpose] at h) h0
   eq_withDensity e := by simp only [kernelPfaffian_comp_equiv hK.transpose]
 
 end IsPfaffianProjectionKernel
@@ -132,12 +163,16 @@ theorem IsConsistentDensity.measureReal_particleCount_eq_zero_eq_fredholmPfaffia
     rw [MeasureTheory.measureReal_withDensity_ofReal (.of_forall (h0 k))
       (MeasurableSet.univ_pi fun _ ↦ hB).nullMeasurableSet
       (measurable_kernelPfaffian hKm).aemeasurable, Measure.restrict_pi_pi]
-  rw [h.measureReal_particleCount_eq_zero hB, fredholmPfaffian_def, tsum_eq_sum]
+  rw [h.measureReal_particleCount_eq_zero hB,
+    fredholmPfaffian_eq_sum_range (n := Fintype.card ι) fun k hk ↦ ?_]
   · exact Finset.sum_congr rfl fun k _ ↦ by rw [hterm]
-  · intro k hk
-    -- There are no injective choices of more labels than there are particles.
+  · -- There are no injective choices of more labels than there are particles.
     have : IsEmpty (Fin k ↪ ι) := Function.Embedding.isEmpty_of_card_lt (by simpa using hk)
-    rw [← hterm, ← h.sum_map_comp k, Finset.univ_eq_empty, Finset.sum_empty]
-    simp
+    have hk0 := h.sum_map_comp k
+    rw [Finset.univ_eq_empty, Finset.sum_empty, eq_comm,
+      withDensity_eq_zero_iff (h.aemeasurable k)] at hk0
+    rw [← Measure.restrict_pi_pi]
+    filter_upwards [ae_restrict_of_ae hk0] with y hy
+    exact (ENNReal.ofReal_eq_zero.1 hy).antisymm (h0 k y)
 
 end TauCeti

@@ -10,10 +10,8 @@ public import Mathlib.Order.Prod.Lex.Basic
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Bordered
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.GroupTheory.Perm.Sign
-import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Block
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Congruence
-import TauCeti.LinearAlgebra.Matrix.Pfaffian.Determinant
 
 /-!
 # Pfaffians of matrix kernels
@@ -262,24 +260,11 @@ private def pairSplitEquiv (κ : Type*) : κ ×ₗ Fin 2 ≃ κ ⊕ₗ κ where
     induction p using Lex.rec with | _ p
     rcases p with a | a <;> simp
 
-variable [IsDomain R] [CharZero R]
-
-/-- The Pfaffian of a finite-rank kernel vanishes at more points than the rank of the kernel. -/
-theorem kernelPfaffian_finiteRankPairKernel_eq_zero (hC : Cᵀ = -C) (hs : ∀ x y, s y x = -s x y)
-    (G : E → Matrix ι (Fin 2) R) (hcard : Fintype.card ι < Fintype.card κ) (x : κ → E) :
-    kernelPfaffian (finiteRankPairKernel C G s) x = 0 := by
-  have hskew := kernelPairMatrix_transpose (finiteRankPairKernel_transpose hC hs G) x
-  have hdiag (p : κ ×ₗ Fin 2) : kernelPairMatrix (finiteRankPairKernel C G s) x p p = 0 :=
-    self_eq_neg.1 (congrFun₂ hskew p p)
-  rw [kernelPfaffian_def, ← pow_eq_zero_iff two_ne_zero, pfaffian_sq _ hskew hdiag,
-    kernelPairMatrix_finiteRankPairKernel]
-  exact det_mul_eq_zero_of_card_lt _ _ (by simp; omega)
-
-/-- **The Pfaffian of a finite-rank kernel at as many points as its rank** is, up to a constant
+/-- **The Pfaffian of a finite-rank kernel at as many points as `C` has rows** is, up to a constant
 factor, the product of the determinant of the first columns of `G` at the points and the Pfaffian
 of `[s (xᵢ, xⱼ)]`. -/
-theorem exists_kernelPfaffian_finiteRankPairKernel_eq (hC : Cᵀ = -C)
-    (hs : ∀ x y, s y x = -s x y) (G : E → Matrix ι (Fin 2) R) (e : κ ≃ ι) :
+theorem exists_kernelPfaffian_finiteRankPairKernel_eq (hC : Cᵀ = -C) (hC₀ : ∀ i, C i i = 0)
+    (hs : ∀ x y, s y x = -s x y) (hs₀ : ∀ x, s x x = 0) (G : E → Matrix ι (Fin 2) R) (e : κ ≃ ι) :
     ∃ c : R, ∀ x : κ → E, kernelPfaffian (finiteRankPairKernel C G s) x =
       c * det (of fun a b ↦ G (x b) (e a) 0) * pfaffian (of fun a b ↦ s (x a) (x b)) := by
   let E' : κ ×ₗ Fin 2 ≃ κ ⊕ₗ κ := pairSplitEquiv κ
@@ -317,12 +302,38 @@ theorem exists_kernelPfaffian_finiteRankPairKernel_eq (hC : Cᵀ = -C)
     ext p q
     simp only [D, submatrix_apply, Matrix.neg_apply]
     rcases ofLex p with a | a <;> rcases ofLex q with b | b <;> simp
-  have hDd (p) : D p p = 0 := self_eq_neg.1 (congrFun₂ hDt p p)
+  have hDd (p) : D p p = 0 := by
+    simp only [D, S, submatrix_apply]
+    rcases ofLex p with a | a <;> simp [hC₀, hs₀]
   have hP := pfaffian_mul_mul_transpose Nᵀ (D.submatrix E' E')
-    (by rw [transpose_submatrix, hDt, submatrix_neg]; rfl) fun p ↦ hDd _
+    (by rw [transpose_submatrix, hDt]; ext; simp) fun p ↦ hDd _
   rw [transpose_transpose, ← hM, det_transpose, hdet, ht D fun i j _ ↦ congrFun₂ hDt i j, hD] at hP
   rw [kernelPfaffian_def, hP]
   ring
+
+/-- Enlarging `C` and `G` by zero rows does not change the finite-rank kernel. -/
+private theorem finiteRankPairKernel_fromBlocks_zero {ν : Type*} [Fintype ν] (C : Matrix ι ι R)
+    (G : E → Matrix ι (Fin 2) R) (s : E → E → R) :
+    finiteRankPairKernel (fromBlocks C 0 0 (0 : Matrix ν ν R)) (fun x ↦ fromRows (G x) 0) s =
+      finiteRankPairKernel C G s := by
+  funext x y
+  simp [finiteRankPairKernel_def, transpose_fromRows, fromCols_mul_fromBlocks,
+    fromCols_mul_fromRows]
+
+/-- The Pfaffian of a finite-rank kernel vanishes at more points than `C` has rows. -/
+theorem kernelPfaffian_finiteRankPairKernel_eq_zero (hC : Cᵀ = -C) (hC₀ : ∀ i, C i i = 0)
+    (hs : ∀ x y, s y x = -s x y) (hs₀ : ∀ x, s x x = 0) (G : E → Matrix ι (Fin 2) R)
+    (hcard : Fintype.card ι < Fintype.card κ) (x : κ → E) :
+    kernelPfaffian (finiteRankPairKernel C G s) x = 0 := by
+  -- Enlarged by zero rows to the number of points, `G` has a vanishing determinant.
+  let ν := Fin (Fintype.card κ - Fintype.card ι)
+  let e : κ ≃ ι ⊕ ν := Fintype.equivOfCardEq (by simp [ν]; omega)
+  obtain ⟨c, hc⟩ := exists_kernelPfaffian_finiteRankPairKernel_eq
+    (C := fromBlocks C 0 0 (0 : Matrix ν ν R)) (by simp [fromBlocks_transpose, hC, fromBlocks_neg])
+    (by rintro (_ | _) <;> simp [hC₀]) hs hs₀ (fun x ↦ fromRows (G x) 0) e
+  have h0 : det (of fun a b ↦ fromRows (G (x b)) (0 : Matrix ν (Fin 2) R) (e a) 0) = 0 :=
+    det_eq_zero_of_row_eq_zero (e.symm (.inr ⟨0, by omega⟩)) fun b ↦ by simp
+  rw [← finiteRankPairKernel_fromBlocks_zero (ν := ν), hc, h0, mul_zero, zero_mul]
 
 end FiniteRank
 
