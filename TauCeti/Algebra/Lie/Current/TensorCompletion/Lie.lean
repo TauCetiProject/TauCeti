@@ -119,13 +119,6 @@ theorem toLimQuotients_lie (u v : currentAlgebra R L) :
         ModuleTower.toLimQuotients _ (orderSubmodule_natCast_antitone R L) v⁆ := by
   simpa only [coe_toOrderCompletion] using (toOrderCompletion R L).map_lie u v
 
-/-- The tensor-current Lie homomorphism factors through the coefficient comparison. -/
-theorem toOrderCompletion_eq_comp :
-    ⇑(toOrderCompletion R L) =
-      hahnModuleToOrderCompletion R L ∘ _root_.HahnModule.tensorProductToHahnModule ℤ R L := by
-  funext u
-  simp
-
 /-- Agreement on tensor currents determines the continuous bracket on the completion.
 No bilinearity assumption on the candidate operation is needed. -/
 theorem eq_lie_orderCompletion
