@@ -17,7 +17,7 @@ relative homotopy sets `π_{n+1}(E, p⁻¹(b))` of its total space `E` are trivi
 `[0, 1]`. But it is not a quasifibration: `[0, 1]` is contractible, so the homotopy fibre over `0`
 has the homotopy type of `E`, which has two path components, while the fibre over `0` is one point.
 So the clause on path components in
-`TopCat.Hom.isQuasifibration_iff_bijective_relHomotopyGroupMap` cannot be dropped.
+`TopCat.Hom.isQuasifibration_iff_exists_joined_and_bijective_relHomotopyGroupMap` cannot be dropped.
 
 ## References
 

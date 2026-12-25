@@ -15,8 +15,14 @@ A continuous map `p : E → B` is a **quasifibration** (`ContinuousMap.IsQuasifi
 every point `b` of `B`, the inclusion `MappingPathFiber.ofFiber p b` of the fibre `p⁻¹(b)` into the
 homotopy fibre of `p` over `b`, by constant paths, is a weak homotopy equivalence. Hurewicz and
 Serre fibrations are quasifibrations. The converse fails: a quasifibration need not lift paths, and
-its fibres are compared only up to weak homotopy equivalence. This is the notion that survives
-gluing and passage to realisations of simplicial spaces, where lifting properties are lost.
+its fibres are compared only up to weak homotopy equivalence. Under suitable hypotheses, such as the
+criteria of Dold and Thom for gluing, and homotopy-cartesian face squares for realisations of
+simplicial spaces, quasifibrations can be glued and realised where lifting properties are lost;
+these results are not proved here.
+
+Unlike Dold and Thom, we do not require a quasifibration to be surjective. For example, `∅ → B` is a
+quasifibration, since its fibres and homotopy fibres are all empty. Surjectivity is automatic when
+`E` is nonempty and `B` is path-connected (`ContinuousMap.IsQuasifibration.surjective`).
 
 A quasifibration may stop being one after pullback along a map `h : B' → B`, in particular after
 restriction to a subspace of `B`. What decides is the comparison of the strict with the homotopy
@@ -85,7 +91,7 @@ variable {E B E' B' : Type*} [TopologicalSpace E] [TopologicalSpace B] [Topologi
 
 /-- A continuous map `p : E → B` is a **quasifibration** if for every `b : B` the inclusion of the
 fibre `p⁻¹(b)` into the homotopy fibre of `p` over `b`, by constant paths, is a weak homotopy
-equivalence. -/
+equivalence. Surjectivity of `p` is not required. -/
 def IsQuasifibration (p : C(E, B)) : Prop :=
   ∀ b : B, (MappingPathFiber.ofFiber p b).IsWeakHomotopyEquivalence
 

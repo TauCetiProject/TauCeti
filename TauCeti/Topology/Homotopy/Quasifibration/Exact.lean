@@ -73,6 +73,17 @@ theorem fiberEquiv_apply (c : HomotopyGroup N (p ⁻¹' {b}) e) :
     hp.fiberEquiv e N c = HomotopyGroup.map (MappingPathFiber.ofFiber p.hom b) rfl c :=
   (hp.isWeakHomotopyEquivalence_ofFiber b).homotopyGroupEquiv_apply N e c
 
+@[simp]
+theorem map_ofFiber_fiberEquiv_symm_apply
+    (c : HomotopyGroup N (MappingPathFiber p.hom b) (MappingPathFiber.ofFiber p.hom b e)) :
+    HomotopyGroup.map (MappingPathFiber.ofFiber p.hom b) rfl ((hp.fiberEquiv e N).symm c) = c :=
+  (hp.isWeakHomotopyEquivalence_ofFiber b).map_homotopyGroupEquiv_symm_apply N e c
+
+@[simp]
+theorem fiberEquiv_symm_map_ofFiber (c : HomotopyGroup N (p ⁻¹' {b}) e) :
+    (hp.fiberEquiv e N).symm (HomotopyGroup.map (MappingPathFiber.ofFiber p.hom b) rfl c) = c :=
+  (hp.isWeakHomotopyEquivalence_ofFiber b).homotopyGroupEquiv_symm_map N e c
+
 /-- For `n ≥ 1`, the identification of the homotopy groups of the fibre and of the homotopy fibre of
 a quasifibration as a group isomorphism. -/
 def fiberMulEquiv [DecidableEq N] [Nonempty N] : HomotopyGroup N (p ⁻¹' {b}) e ≃*
@@ -100,8 +111,8 @@ def boundary (a : HomotopyGroup (Option N) B b) : HomotopyGroup N (p ⁻¹' {b})
 @[simp]
 theorem map_ofFiber_boundary (a : HomotopyGroup (Option N) B b) :
     HomotopyGroup.map (MappingPathFiber.ofFiber p.hom b) rfl (hp.boundary e N a) =
-      p.homotopyFiberBoundary e N a :=
-  (hp.fiberEquiv_apply e N _).symm.trans ((hp.fiberEquiv e N).apply_symm_apply _)
+      p.homotopyFiberBoundary e N a := by
+  rw [boundary, map_ofFiber_fiberEquiv_symm_apply]
 
 theorem boundary_eq_iff {a : HomotopyGroup (Option N) B b} {c : HomotopyGroup N (p ⁻¹' {b}) e} :
     hp.boundary e N a = c ↔ p.homotopyFiberBoundary e N a =

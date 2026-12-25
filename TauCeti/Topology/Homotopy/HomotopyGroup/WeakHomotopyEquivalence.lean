@@ -197,6 +197,18 @@ theorem homotopyGroupEquiv_apply (hf : f.IsWeakHomotopyEquivalence) (N : Type*) 
     (a : HomotopyGroup N X x) : hf.homotopyGroupEquiv N x a = HomotopyGroup.map f rfl a :=
   (rfl)
 
+@[simp]
+theorem map_homotopyGroupEquiv_symm_apply (hf : f.IsWeakHomotopyEquivalence) (N : Type*) [Finite N]
+    (x : X) (b : HomotopyGroup N Y (f x)) :
+    HomotopyGroup.map f rfl ((hf.homotopyGroupEquiv N x).symm b) = b :=
+  (hf.homotopyGroupEquiv N x).apply_symm_apply b
+
+@[simp]
+theorem homotopyGroupEquiv_symm_map (hf : f.IsWeakHomotopyEquivalence) (N : Type*) [Finite N]
+    (x : X) (a : HomotopyGroup N X x) :
+    (hf.homotopyGroupEquiv N x).symm (HomotopyGroup.map f rfl a) = a :=
+  (hf.homotopyGroupEquiv N x).symm_apply_apply a
+
 /-- In positive degrees, the bijection on homotopy groups induced by a weak homotopy equivalence is
 a group isomorphism. -/
 noncomputable def homotopyGroupMulEquiv (hf : f.IsWeakHomotopyEquivalence) (N : Type*) [Finite N]

@@ -32,23 +32,26 @@ X -----> Y
 and this square is homotopy-cartesian if and only if `f` induces bijections
 `π_{n+1}(X, A, a) → π_{n+1}(Y, B, f a)` for all `n ≥ 0` and `a ∈ A`, and every point of `X` whose
 image is joined by a path to a point of `B` is itself joined to a point of `A`
-(`TopPair.isHomotopyCartesian_iff_bijective_relHomotopyGroupMap`). The second condition is about
-`π₀`, and it does not follow from the first: relative homotopy sets do not see the path components
-of `X` that miss `A`.
+(`TopPair.isHomotopyCartesian_iff_exists_joined_and_bijective_relHomotopyGroupMap`). The second
+condition is about `π₀`, and it does not follow from the first: relative homotopy sets do not see
+the path components of `X` that miss `A`.
 
 ## Main declarations
 
 * `TauCeti.BasedTopPair.pathSpaceHomeomorph`: the path space of a based pair is a homotopy fibre.
 * `TauCeti.RelHomotopyGroup.homotopyFiberEquiv`, `TauCeti.RelHomotopyGroup.homotopyFiberEquiv_map`:
   relative homotopy sets are homotopy sets of the homotopy fibre, naturally.
+* `TauCeti.BasedTopPair.homotopyFiberMap`: the map of homotopy fibres induced by a map of based
+  pairs, functorial by `TauCeti.BasedTopPair.homotopyFiberMap_id` and
+  `TauCeti.BasedTopPair.homotopyFiberMap_comp`.
 * `TauCeti.RelHomotopyGroup.map_proj_homotopyFiberEquiv`,
   `TauCeti.RelHomotopyGroup.homotopyFiberEquiv_ofHomotopyGroup`: this identifies the exact sequence
   of the pair with that of the inclusion.
 * `TauCeti.RelHomotopyGroup.homotopyFiberMulEquiv`: the same as a group isomorphism, for `n ≥ 1`.
 * `TopPair.bijective_homotopyGroupMap_homotopyFiberMap_iff`: relative homotopy sets and homotopy
   fibres over arbitrary points of the ambient spaces.
-* `TopPair.isHomotopyCartesian_iff_bijective_relHomotopyGroupMap`: the criterion for
-  homotopy-cartesian squares.
+* `TopPair.isHomotopyCartesian_iff_exists_joined_and_bijective_relHomotopyGroupMap`: the criterion
+  for homotopy-cartesian squares.
 
 ## References
 
@@ -124,6 +127,14 @@ def homotopyFiberMap (f : X ⟶ Y) :
   MappingPathFiber.map (TopPair.Hom.snd f.toTopPairHom).hom (TopPair.Hom.fst f.toTopPairHom).hom
     (CommSq.mk (TopPair.Hom.w f.toTopPairHom)).hom_comp_eq.symm f.fst_map_basepoint
 
+/-- The map of homotopy fibres induced by a map of based pairs is the map `MappingPathFiber.map` of
+the commutative square of the underlying map of pairs. -/
+theorem homotopyFiberMap_eq_map (f : X ⟶ Y) :
+    homotopyFiberMap f = MappingPathFiber.map (TopPair.Hom.snd f.toTopPairHom).hom
+      (TopPair.Hom.fst f.toTopPairHom).hom
+      (CommSq.mk (TopPair.Hom.w f.toTopPairHom)).hom_comp_eq.symm f.fst_map_basepoint :=
+  (rfl)
+
 @[simp]
 theorem homotopyFiberMap_val (f : X ⟶ Y)
     (q : MappingPathFiber X.pair.map.hom (X.pair.map X.basepoint)) :
@@ -137,6 +148,22 @@ theorem homotopyFiberMap_base (f : X ⟶ Y) :
   Subtype.ext <| by
     rw [homotopyFiberMap_val, MappingPathFiber.ofFiber_val, MappingPathFiber.ofFiber_val]
     exact Prod.ext f.map_basepoint (ContinuousMap.ext fun _ ↦ f.fst_map_basepoint)
+
+variable (X) in
+/-- The identity of a based pair induces the identity of the homotopy fibre. -/
+@[simp]
+theorem homotopyFiberMap_id : homotopyFiberMap (𝟙 X) = .id _ :=
+  ContinuousMap.ext fun q ↦ Subtype.ext <| by
+    rw [homotopyFiberMap_val]
+    simp [TopPair.Hom.snd]
+
+/-- The map of homotopy fibres induced by a composite of maps of based pairs is the composite of the
+induced maps. -/
+theorem homotopyFiberMap_comp {Z : BasedTopPair.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    homotopyFiberMap (f ≫ g) = (homotopyFiberMap g).comp (homotopyFiberMap f) :=
+  ContinuousMap.ext fun q ↦ Subtype.ext <| by
+    rw [homotopyFiberMap_val]
+    simp [MorphismProperty.Comma.comp_left]
 
 end BasedTopPair
 
@@ -158,6 +185,17 @@ theorem homotopyFiberEquiv_mk (p : RelGenLoop N X) :
       (RelGenLoop.pathSpaceHomeo p)⟧ := by
   rw [homotopyFiberEquiv, Equiv.trans_apply, pathSpaceEquiv_mk]
   exact HomotopyGroup.map_mk _ _ _
+
+@[simp]
+theorem homotopyFiberEquiv_symm_mk
+    (γ : Ω^ N (MappingPathFiber X.pair.map.hom (X.pair.map X.basepoint)) X.homotopyFiberBase) :
+    homotopyFiberEquiv.symm ⟦γ⟧ = mk (RelGenLoop.pathSpaceHomeo.symm
+      (GenLoop.map X.pathSpaceHomeomorph.symm.toContinuousMap
+        (by simp [Homeomorph.symm_apply_eq]) γ)) :=
+  homotopyFiberEquiv.symm_apply_eq.2 <| by
+    rw [homotopyFiberEquiv_mk, Homeomorph.apply_symm_apply]
+    refine congrArg _ (GenLoop.ext _ _ fun t ↦ ?_)
+    simp
 
 /-- The identification of `π_{n+1}(X, A, a₀)` with `π_n` of the homotopy fibre of the inclusion is
 natural in the based pair. -/
@@ -283,17 +321,15 @@ theorem bijective_homotopyGroupMap_homotopyFiberMap_iff (f : X ⟶ Y) {x : X.fst
     (hX.surjective_map_iff_of_comp_eq hY hsq N q₀)).trans ?_
   -- The base points of the two targets are equal by commutativity of the square of `f`.
   have key {k : Y.fst} (hk : TopPair.Hom.fst f (X.map q.val.1) = k)
-      {r : MappingPathFiber Y.map.hom k}
-      (hr : MappingPathFiber.map _ _ (CommSq.mk (Hom.w f)).hom_comp_eq.symm hk q₀ = r) :
+      {m : C(MappingPathFiber X.map.hom (X.map q.val.1), MappingPathFiber Y.map.hom k)}
+      (hm : m = MappingPathFiber.map _ _ (CommSq.mk (Hom.w f)).hom_comp_eq.symm hk)
+      {r : MappingPathFiber Y.map.hom k} (hr : m q₀ = r) :
       Function.Bijective (HomotopyGroup.map (N := N) (homotopyFiberMap f (X.map q.val.1))
         (rfl : homotopyFiberMap f _ q₀ = _)) ↔
-      Function.Bijective (HomotopyGroup.map (N := N)
-        (MappingPathFiber.map _ _ (CommSq.mk (Hom.w f)).hom_comp_eq.symm hk) hr) := by
-    subst hk hr
+      Function.Bijective (HomotopyGroup.map (N := N) m hr) := by
+    subst hk hm hr
     rfl
-  -- By definition, `BasedTopPair.homotopyFiberMap` of `Hom.toBased f _` is this
-  -- `MappingPathFiber.map`.
-  exact key _ _
+  exact key _ (BasedTopPair.homotopyFiberMap_eq_map (Hom.toBased f q.val.1)) _
 
 /-- The square of a map of pairs `f : (X, A) → (Y, B)` is homotopy-cartesian if and only if `f`
 induces weak homotopy equivalences of the homotopy fibres of the inclusions `A → X` and
@@ -315,7 +351,7 @@ theorem bijective_relHomotopyGroupMap_of_isHomotopyCartesian {f : X ⟶ Y}
 `f : (X, A) → (Y, B)` is a homotopy-cartesian square if and only if every point of `X` whose image
 is joined to a point of `B` is joined to a point of `A`, and `f` induces bijections
 `π_{n+1}(X, A, a) → π_{n+1}(Y, B, f a)` for all `n` and all points `a` of `A`. -/
-theorem isHomotopyCartesian_iff_bijective_relHomotopyGroupMap (f : X ⟶ Y) :
+theorem isHomotopyCartesian_iff_exists_joined_and_bijective_relHomotopyGroupMap (f : X ⟶ Y) :
     (CommSq.mk (Hom.w f)).IsHomotopyCartesian ↔
       (∀ (x : X.fst) (b : Y.snd), Joined (Y.map b) (TopPair.Hom.fst f x) →
         ∃ a : X.snd, Joined (X.map a) x) ∧
