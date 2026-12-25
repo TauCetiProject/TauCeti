@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
+public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Galois
@@ -105,5 +106,19 @@ theorem hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (P : Parameters) (s : ℕ) 
   simp only [Q, mem_hostPadicPrime_iff, P.hostEmbedding_apply, map_mul, AlgEquiv.mul_apply,
     RingOfIntegers.coe_eq_algebraMap, NumberField.algebraMap_smul_eq_apply,
     AlgEquiv.restrictScalars_apply, σ, E]
+
+/-- Signed multiplication of the label by `-p ^ e`, with `e` odd, carries the induced prime to its
+complex conjugate, at a prime `p` inert in the base (Legendre symbol `-1`). This is the
+generic-prime form of `hostPadicPrime_mul_placeOfInt_neg_pow_of_odd`, written through the
+conjugate place `IsDedekindDomain.HeightOneSpectrum.conjPlace`. -/
+theorem hostPadicPrime_placeOfInt_neg_pow_mul_eq_conjPlace (P : Parameters) (s : ℕ) (ι : ℂ →+* F)
+    (u : (ZMod (P.q₁ s))ˣ) (hp : legendreSym P.d p = -1) {e : ℕ} (he : Odd e) :
+    P.hostPadicPrime s p ι (P.placeOfInt s (-((p : ℤ) ^ e)) * u) =
+      (P.hostPadicPrime s p ι u).conjPlace := by
+  refine asIdeal_injective ?_
+  rw [asIdeal_conjPlace, mul_comm (P.placeOfInt s (-((p : ℤ) ^ e))) u,
+    show (-((p : ℤ) ^ e)) = -((p ^ e : ℕ) : ℤ) by push_cast; ring,
+    P.hostPadicPrime_mul_placeOfInt_neg_pow_of_odd s ι u hp he, asIdeal_smul,
+    AlgEquiv.restrictScalars_smul_ideal]
 
 end TauCeti.OneSidedBound.Parameters
