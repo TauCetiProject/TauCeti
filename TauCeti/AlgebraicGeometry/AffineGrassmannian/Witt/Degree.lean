@@ -12,8 +12,8 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Degree
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.FilteredColimit
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Perfect.PerfectClosure
+import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Teichmuller.Basic
 import TauCeti.RingTheory.Idempotents.Combination
@@ -34,10 +34,11 @@ closed. If `p ^ m W(A)ⁿ ⊆ Λ ⊆ p ^ (-m) W(A)ⁿ`, these are conditions tha
 `p ^ (-m) W(A)ⁿ ⧸ Λ` and `Λ ⧸ p ^ m W(A)ⁿ` have large length at `x`, and Fitting ideals cut out such
 loci (`TauCeti.wittTypeLeIdeal_unit_le_ker_iff`).
 
-The degree is compatible with base change, so it is the component map from the lattice functor to
-the functor `A ↦ LocallyConstant (Spec A) ℤ` represented by the discrete space `ℤ`, and it cuts the
-lattice functor into open and closed pieces of constant degree. The bounded piece `Gr_{≤μ}` lies in
-the piece of degree `∑ i, μ i`. That the pieces of constant degree are connected is not proved here.
+The degree is compatible with base change, so it is a natural transformation from the lattice
+functor to the functor `A ↦ LocallyConstant (Spec A) ℤ` represented by the discrete space `ℤ`, and
+it cuts the lattice functor into open and closed pieces of constant degree. The bounded piece
+`Gr_{≤μ}` lies in the piece of degree `∑ i, μ i`. That the pieces of constant degree are connected
+is not proved here.
 
 In rank one, over a perfect ring `A`, the degree is a bijection: the Witt vector affine Grassmannian
 of the multiplicative group is the discrete space `ℤ`. Equivalently, sending a unit of `W(A)[1/p]`
@@ -96,15 +97,6 @@ variable {p : ℕ} [Fact p.Prime]
 
 local notation "𝕎" => WittVector p
 
-variable (p) in
-/-- For a perfect field `K`, the ring `W(K)[1/p]` is the fraction field of `W(K)`. -/
-private theorem isFractionRing_away_p (K : Type*) [Field K] [CharP K p] [PerfectRing K p] :
-    IsFractionRing (𝕎 K) (Localization.Away (p : 𝕎 K)) := by
-  have := (WittVector.irreducible (k := K) p).isLocalizationAway_fractionRing
-    (K := FractionRing (𝕎 K))
-  exact IsLocalization.isLocalization_of_algEquiv _
-    (IsLocalization.algEquiv (Submonoid.powers (p : 𝕎 K)) (FractionRing (𝕎 K)) _)
-
 section Semicontinuity
 
 variable {A : Type*} [CommRing A] {K : Type*} [Field K] [CharP K p] [PerfectRing K p]
@@ -120,7 +112,7 @@ theorem wittTypeLeIdeal_relQuotient_le_ker_iff {ι : Type*} [Finite ι]
       (N : ℤ) ≤ (Λ.awayNatCastBaseChange (WittVector.map ψ)).degree -
         (Λ'.awayNatCastBaseChange (WittVector.map ψ)).degree := by
   let := (WittVector.map (p := p) ψ).toAlgebra
-  rw [wittTypeLeIdeal_unit_le_ker_iff ψ rfl,
+  rw [wittTypeLeIdeal_unit_le_ker_iff ψ (RingHom.algebraMap_toAlgebra _),
     (relQuotientAwayNatCastBaseChangeEquiv (WittVector.map ψ) h).length_eq,
     ← length_relQuotient_eq_degree_sub (Submonoid.powers (p : 𝕎 K))
       (awayNatCastBaseChange_mono (WittVector.map ψ) h), Nat.cast_le,
@@ -273,8 +265,8 @@ theorem wittDegree_map (f : A ⟶ A') (Λ : (wittLatticeFunctor p n).obj A) :
       (wittDegree Λ).comap ⟨PrimeSpectrum.comap f.hom.hom, PrimeSpectrum.continuous_comap _⟩ :=
   wittDegree_eq_iff.mpr fun K _ _ _ φ ↦ by
     rw [wittLatticeFunctor_map_apply, ← awayNatCastBaseChange_comp, ← WittVector.map_comp,
-      ← wittDegree_comap_bot]
-    rfl
+      ← wittDegree_comap_bot, LocallyConstant.coe_comap_apply, ContinuousMap.coe_mk,
+      PrimeSpectrum.comap_comp_apply]
 
 /-- Over a perfect field `k`, the degree of a lattice as a function on the one-point space `Spec k`
 is its degree as a lattice over the discrete valuation ring `W(k)`. -/
@@ -283,10 +275,9 @@ theorem wittDegree_eq_const_degree {k : Type u} [Field k] [CharP k p] [PerfectRi
     (Λ : (wittLatticeFunctor p n).obj ⟨CommRingCat.of k, hk⟩) :
     wittDegree Λ = LocallyConstant.const _ (ProjectiveLattice.degree (B := 𝕎 k) Λ) := by
   ext x
-  have h := wittDegree_comap_bot Λ (RingHom.id k)
-  rw [WittVector.map_id] at h
-  rw [Subsingleton.elim (α := PrimeSpectrum k) x (PrimeSpectrum.comap (RingHom.id k) ⊥)]
-  exact h.trans (congrArg _ (awayNatCastBaseChange_id Λ))
+  rw [Subsingleton.elim (α := PrimeSpectrum k) x (PrimeSpectrum.comap (RingHom.id k) ⊥),
+    wittDegree_comap_bot, WittVector.map_id, awayNatCastBaseChange_id, LocallyConstant.coe_const,
+    Function.const_apply]
 
 /-- The standard lattice has degree zero. -/
 @[simp]
@@ -313,9 +304,12 @@ theorem eq_of_le_of_wittDegree_eq {Λ Λ' : (wittLatticeFunctor p n).obj A} (h :
       (degree_strictAnti (Submonoid.powers (p : 𝕎 K)) hlt).ne' <| by
         rw [← wittDegree_comap_bot, ← wittDegree_comap_bot, hd]
 
-/-- The degree is decreasing: a smaller lattice has larger degree at every point. -/
-theorem wittDegree_le_of_le {Λ Λ' : (wittLatticeFunctor p n).obj A} (h : Λ ≤ Λ')
-    (x : PrimeSpectrum A.obj) : wittDegree Λ' x ≤ wittDegree Λ x := by
+/-- The degree is decreasing: at every point, a smaller lattice has degree at least that of a larger
+one. -/
+theorem wittDegree_antitone (x : PrimeSpectrum A.obj) :
+    Antitone fun Λ : (wittLatticeFunctor p n).obj A ↦ wittDegree Λ x := by
+  intro Λ Λ' h
+  dsimp only
   obtain ⟨K, _, _, _, φ, rfl⟩ := x.exists_ringHom_perfectField_comap_bot_eq
     (isReducedFpAlgebra_iff.mp A.property).2
   rw [wittDegree_comap_bot, wittDegree_comap_bot]
@@ -333,7 +327,7 @@ theorem wittDegree_GL_smul (g : GL (Fin n) (Localization.Away (p : 𝕎 A.obj)))
       degree_GL_smul (Submonoid.powers (p : 𝕎 K))]
 
 variable (p n) in
-/-- **The component map.** The degree of Witt vector lattices, as a natural transformation from the
+/-- **The degree map.** The degree of Witt vector lattices, as a natural transformation from the
 functor of lattices to the functor of locally constant integer valued functions on the spectrum. -/
 noncomputable def wittDegreeHom :
     wittLatticeFunctor.{u} p n ⟶
@@ -342,6 +336,7 @@ noncomputable def wittDegreeHom :
   naturality _ _ f := by
     apply ConcreteCategory.hom_ext
     intro Λ
+    -- The values of both functors and of `↾wittDegree` unfold to the two sides of `wittDegree_map`.
     exact wittDegree_map f Λ
 
 @[simp]
@@ -359,7 +354,8 @@ noncomputable def wittDegreeSubfunctor (d : ℤ) : Subfunctor (wittLatticeFuncto
   map f Λ hΛ := by
     rw [Set.mem_ofPred_eq] at hΛ
     rw [Set.mem_preimage, Set.mem_ofPred_eq, wittDegree_map, hΛ]
-    rfl
+    ext
+    simp only [LocallyConstant.coe_comap_apply, LocallyConstant.coe_const, Function.const_apply]
 
 variable {d : ℤ}
 
@@ -372,8 +368,9 @@ degree `d`. -/
 theorem mem_wittDegreeSubfunctor_iff_forall_perfectField {Λ : (wittLatticeFunctor p n).obj A} :
     Λ ∈ (wittDegreeSubfunctor p n d).obj A ↔
       ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A.obj →+* K),
-        (Λ.awayNatCastBaseChange (WittVector.map φ)).degree = d :=
-  wittDegree_eq_iff
+        (Λ.awayNatCastBaseChange (WittVector.map φ)).degree = d := by
+  rw [mem_wittDegreeSubfunctor, wittDegree_eq_iff]
+  simp only [LocallyConstant.coe_const, Function.const_apply]
 
 /-- **The degree `d` part is open and closed.** A map `f : A → A'` of coefficient rings carries a
 lattice `Λ` over `A` into the degree `d` part exactly when it sends to `1` the idempotent of `A`
@@ -383,15 +380,17 @@ theorem map_mem_wittDegreeSubfunctor_iff (f : A ⟶ A') (Λ : (wittLatticeFuncto
       f.hom.hom (PrimeSpectrum.fiberIdempotent (wittDegree Λ).isLocallyConstant d) = 1 := by
   rw [mem_wittDegreeSubfunctor, wittDegree_map, PrimeSpectrum.map_fiberIdempotent_comap,
     PrimeSpectrum.fiberIdempotent_eq_one_iff, LocallyConstant.ext_iff]
-  rfl
+  simp only [LocallyConstant.toFun_eq_coe, LocallyConstant.coe_comap_apply, ContinuousMap.coe_mk,
+    LocallyConstant.coe_const, Function.const_apply]
 
 /-- Over a coefficient ring with connected spectrum, every lattice lies in the degree `d` part for
 exactly one integer `d`. -/
 theorem existsUnique_mem_wittDegreeSubfunctor [ConnectedSpace (PrimeSpectrum A.obj)]
     (Λ : (wittLatticeFunctor p n).obj A) : ∃! d, Λ ∈ (wittDegreeSubfunctor p n d).obj A := by
   obtain ⟨d, hd⟩ := (wittDegree Λ).exists_eq_const
-  exact ⟨d, hd, fun _ hd' ↦
-    LocallyConstant.congr_fun (hd'.symm.trans hd) (Classical.arbitrary _)⟩
+  refine ⟨d, mem_wittDegreeSubfunctor.mpr hd, fun d' hd' ↦ ?_⟩
+  simpa using LocallyConstant.congr_fun ((mem_wittDegreeSubfunctor.mp hd').symm.trans hd)
+    (Classical.arbitrary _)
 
 /-- **The bounded piece `Gr_{≤μ}` lies in the piece of degree `∑ i, μ i`**: all its lattices have
 this degree. -/
@@ -427,7 +426,6 @@ theorem wittDegree_GL_smul_eq_wittOrd_det_add
     (g : GL (Fin n) (Localization.Away (p : 𝕎 A.obj))) (Λ : (wittLatticeFunctor p n).obj A) :
     wittDegree (g • Λ) = (wittOrd g.det).toAdd + wittDegree Λ :=
   wittDegree_eq_iff.mpr fun K _ _ _ φ ↦ by
-    have := isFractionRing_away_p p K
     rw [add_apply, toAdd_wittOrd, wittDegree_comap_bot, wittDegree_comap_bot,
       awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_standard,
       degree_GL_smul_eq_degree_scalar_det_smul_add, GeneralLinearGroup.map_scalar,
@@ -442,13 +440,17 @@ theorem toAdd_wittOrd_comap_bot_eq_iff {K : Type v} [Field K] [CharP K p] [Perfe
     (wittOrd u).toAdd (PrimeSpectrum.comap φ ⊥) = k ↔
       ∃ w : (𝕎 K)ˣ, Localization.awayNatCastMap p (WittVector.map φ) u.val =
         (hK.unit ^ k : (Localization.Away (p : 𝕎 K))ˣ) * algebraMap (𝕎 K) _ w := by
-  have := isFractionRing_away_p p K
-  have hk : (diagonal (fun _ : Fin 1 ↦ k) hK).degree = k := by
-    rw [degree_diagonal (WittVector.irreducible p), Fin.sum_univ_one]
+  -- In rank one, the lattices of degree `k` over `W(K)` are the translates of the standard lattice
+  -- by `p ^ k`.
+  have hdegree (Λ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K)) (Fin 1 → _)) :
+      Λ.degree = k ↔ GeneralLinearGroup.scalar (Fin 1) (hK.unit ^ k) • standard _ _ _ = Λ := by
+    rw [← diagonal_const]
+    refine ⟨fun h ↦ h ▸ diagonal_degree_eq (WittVector.irreducible p) hK Λ, fun h ↦ ?_⟩
+    rw [← h, degree_diagonal (WittVector.irreducible p), Fin.sum_univ_one]
   rw [toAdd_wittOrd, wittDegree_comap_bot, awayNatCastBaseChange_GL_smul,
-    awayNatCastBaseChange_standard, GeneralLinearGroup.map_scalar, ← hk,
-    (degree_bijective_fin_one (𝕎 K) (Localization.Away (p : 𝕎 K))).injective.eq_iff, hk,
-    diagonal_const, eq_comm, smul_standard_eq_smul_standard_iff, ← map_inv, ← map_mul,
+    awayNatCastBaseChange_standard, GeneralLinearGroup.map_scalar, hdegree]
+  -- Two such translates are equal when their scalars differ by a unit of `W(K)`.
+  rw [smul_standard_eq_smul_standard_iff, ← map_inv, ← map_mul,
     GeneralLinearGroup.scalar_mem_range_map_iff_of_injective
       (FaithfulSMul.algebraMap_injective _ _)]
   refine exists_congr fun w ↦ eq_inv_mul_iff_mul_eq.trans (eq_comm.trans ?_)
@@ -471,10 +473,9 @@ theorem wittOrd_surjective : Function.Surjective (wittOrd (p := p) (A := A)) := 
   have hA := IsLocalization.Away.algebraMap_isUnit
     (S := Localization.Away (p : 𝕎 A.obj)) (p : 𝕎 A.obj)
   have hd := d.toAdd.isLocallyConstant
-  have he := (WittVector.completeOrthogonalIdempotents_teichmuller (p := p)
-    (PrimeSpectrum.completeOrthogonalIdempotents_fiberIdempotent hd
-      (s := hd.range_finite.toFinset) (by simp))).map
-        (algebraMap (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)))
+  have he := ((PrimeSpectrum.completeOrthogonalIdempotents_fiberIdempotent hd
+    (s := hd.range_finite.toFinset) (by simp)).teichmuller p).map
+      (algebraMap (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)))
   have hu := he.isUnit_sum_smul (c := fun a ↦ (hA.unit ^ a.val).val) fun a _ ↦ Units.isUnit _
   refine ⟨hu.unit, Multiplicative.toAdd.injective (locallyConstant_ext fun K _ _ _ φ ↦ ?_)⟩
   have hK := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)
@@ -483,8 +484,8 @@ theorem wittOrd_surjective : Function.Surjective (wittOrd (p := p) (A := A)) := 
       (hA.unit ^ a).val = (hK.unit ^ a).val := by
     have h : Units.map (Localization.awayNatCastMap p (WittVector.map φ)).toMonoidHom hA.unit =
         hK.unit := Units.ext (by simp)
-    rw [← h, ← map_zpow]
-    rfl
+    rw [← h, ← map_zpow, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+      MonoidHom.coe_ofClass]
   classical
   have hterm (a : ℤ) : Localization.awayNatCastMap p (WittVector.map φ) ((hA.unit ^ a).val •
       algebraMap (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj))
@@ -509,7 +510,6 @@ theorem wittDegree_injective_fin_one :
     Function.Injective (wittDegree : (wittLatticeFunctor p 1).obj A → _) := by
   have key {Λ Λ' : (wittLatticeFunctor p 1).obj A} (h : wittDegree Λ = wittDegree Λ') : Λ ≤ Λ' :=
     le_iff_forall_perfectField.mpr fun K _ _ _ φ ↦ by
-      have := isFractionRing_away_p p K
       refine ((degree_bijective_fin_one (𝕎 K) (Localization.Away (p : 𝕎 K))).injective ?_).le
       rw [← wittDegree_comap_bot, ← wittDegree_comap_bot, h]
   exact fun Λ Λ' h ↦ le_antisymm (key h) (key h.symm)
@@ -521,7 +521,7 @@ theorem wittDegree_bijective_fin_one :
     Function.Bijective (wittDegree : (wittLatticeFunctor p 1).obj A → _) :=
   ⟨wittDegree_injective_fin_one, fun d ↦
     let ⟨_, hu⟩ := wittOrd_surjective (.ofAdd d)
-    ⟨_, congrArg Multiplicative.toAdd hu⟩⟩
+    ⟨_, by rw [← toAdd_wittOrd, hu, toAdd_ofAdd]⟩⟩
 
 /-- Over a perfect ring `A`, every lattice in `W(A)[1/p]` is `u W(A)` for an invertible element `u`
 of `W(A)[1/p]`. In particular it is free. -/
@@ -529,7 +529,7 @@ theorem exists_scalar_smul_standard_eq (Λ : (wittLatticeFunctor p 1).obj A) :
     ∃ u : (Localization.Away (p : 𝕎 A.obj))ˣ, GeneralLinearGroup.scalar (Fin 1) u •
       standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin 1) = Λ :=
   let ⟨u, hu⟩ := wittOrd_surjective (.ofAdd (wittDegree Λ))
-  ⟨u, wittDegree_injective_fin_one (congrArg Multiplicative.toAdd hu)⟩
+  ⟨u, wittDegree_injective_fin_one (by rw [← toAdd_wittOrd, hu, toAdd_ofAdd])⟩
 
 /-- Over a perfect ring `A`, the units of `W(A)[1/p]` of order zero are the units of `W(A)`. With
 `TauCeti.AffineGrassmannian.wittOrd_surjective` this is the short exact sequence

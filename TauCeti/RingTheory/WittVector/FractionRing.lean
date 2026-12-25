@@ -143,6 +143,13 @@ variable (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [CharP k p] [PerfectRing
 instance isLocalizationAway_p : IsLocalization.Away (p : WittVector p k) K(p, k) :=
   (WittVector.irreducible p).isLocalizationAway_fractionRing
 
+/-- For a perfect field `k` of characteristic `p`, the ring `W(k)[1/p]` is the fraction field of
+the discrete valuation ring `W(k)`. -/
+instance isFractionRing_localizationAway_p :
+    IsFractionRing (WittVector p k) (Localization.Away (p : WittVector p k)) :=
+  IsLocalization.isLocalization_of_algEquiv _
+    (IsLocalization.algEquiv (Submonoid.powers (p : WittVector p k)) K(p, k) _)
+
 /-- For a perfect field `k`, the Frobenius `φ(p, k)` preserves the valuation of `K(p, k)` attached
 to the discrete valuation ring `W(k)`. -/
 @[simp]

@@ -18,10 +18,10 @@ standard lattice, that is, the integer
 `length (B^ι ⧸ (Λ ∩ B^ι)) - length (Λ ⧸ (Λ ∩ B^ι))`.
 
 It is meaningful when `K` is a localization of `B` and `B` is a Noetherian ring of dimension at most
-one, since the two lengths are then finite. For `Λ ⊆ B^ι` it is the length of `B^ι ⧸ Λ`. The degree
-is strictly decreasing in `Λ`, and when `K` is the fraction field of a domain `B` it is the order of
-vanishing of the determinant: `degree (g • B^ι) = ord (det g)` for `g ∈ GL ι K`. For a discrete
-valuation ring it labels the connected components of the affine Grassmannian of `GL_ι`.
+one, since the two lengths are then finite. For `Λ ⊆ B^ι` it is the length of `B^ι ⧸ Λ`. For such
+`B` and `K` the degree is strictly decreasing in `Λ`, and when moreover `B` is a domain and `K` its
+fraction field it is the order of vanishing of the determinant: `degree (g • B^ι) = ord (det g)` for
+`g ∈ GL ι K`.
 
 ## Main definitions
 
@@ -31,7 +31,8 @@ valuation ring it labels the connected components of the affine Grassmannian of 
 
 * `TauCeti.ProjectiveLattice.lengthIndex_toSubmodule`: the index of two lattices is the difference
   of their degrees.
-* `TauCeti.ProjectiveLattice.degree_strictAnti`: a proper sublattice has larger degree.
+* `TauCeti.ProjectiveLattice.degree_strictAnti`: over a Noetherian ring of dimension at most one
+  with a localization `K`, a proper sublattice has larger degree.
 * `TauCeti.ProjectiveLattice.degree_GL_smul_eq_log_ordFrac_det_add`: over the fraction field,
   `degree (g • Λ) = ord (det g) + degree Λ`.
 * `TauCeti.ProjectiveLattice.degree_GL_smul_eq_degree_scalar_det_smul_add`: the same formula with
@@ -48,10 +49,11 @@ variable {B K : Type*} [CommRing B] [CommRing K] [Algebra B K] [FaithfulSMul B K
   {ι : Type*} [Finite ι]
 
 /-- The **degree** of a finite projective lattice `Λ` in `K^ι`: the index of `Λ` in the standard
-lattice, `length (B^ι ⧸ (Λ ∩ B^ι)) - length (Λ ⧸ (Λ ∩ B^ι))`. It is positive for proper sublattices
-of the standard lattice. The two lengths are read in `ℕ`, an infinite length as `0`; they are finite
-when `K` is a localization of `B` and `B` is Noetherian of dimension at most one
-(`TauCeti.ProjectiveLattice.isFiniteLength_relQuotient`). -/
+lattice, `length (B^ι ⧸ (Λ ∩ B^ι)) - length (Λ ⧸ (Λ ∩ B^ι))`. The two lengths are read in `ℕ`, an
+infinite length as `0`. When `K` is a localization of `B` and `B` is Noetherian of dimension at most
+one, they are finite (`TauCeti.ProjectiveLattice.isFiniteLength_relQuotient`), and the degree is
+positive for proper sublattices of the standard lattice
+(`TauCeti.ProjectiveLattice.degree_strictAnti`). -/
 noncomputable def degree (Λ : ProjectiveLattice B K (ι → K)) : ℤ :=
   (standard B K ι).toSubmodule.lengthIndex Λ.toSubmodule
 

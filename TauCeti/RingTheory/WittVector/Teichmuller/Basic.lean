@@ -22,8 +22,8 @@ denominators in finitely many Witt coordinates to be cleared by one Teichmüller
   injective over any commutative ring.
 * `WittVector.teichmuller_mul_coeff`: multiplying by `[a]` scales the `i`-th Witt coordinate
   by `a ^ (p ^ i)`.
-* `WittVector.completeOrthogonalIdempotents_teichmuller`: the Teichmüller representatives of a
-  complete orthogonal family of idempotents form such a family.
+* `CompleteOrthogonalIdempotents.teichmuller`: the Teichmüller representatives of a complete
+  orthogonal family of idempotents form such a family.
 
 The proof of `teichmuller_mul_coeff` uses the same passage to rational ghost components and
 specialization as Mathlib's construction of `WittVector.teichmuller`.
@@ -80,17 +80,17 @@ theorem teichmuller_mul_coeff {R : Type*} [CommRing R] (a : R) (x : WittVector p
 
 /-- The Teichmüller representatives of a complete orthogonal family of idempotents form a complete
 orthogonal family of idempotents in the Witt vectors. -/
-theorem completeOrthogonalIdempotents_teichmuller {R ι : Type*} [CommRing R] [Fintype ι]
-    {e : ι → R} (he : CompleteOrthogonalIdempotents e) :
-    CompleteOrthogonalIdempotents fun i ↦ teichmuller p (e i) := by
-  have ho : OrthogonalIdempotents fun i ↦ teichmuller p (e i) :=
-    ⟨fun i ↦ (he.idem i).map (teichmuller p), fun i j hij ↦ by
+theorem _root_.CompleteOrthogonalIdempotents.teichmuller (p : ℕ) [Fact p.Prime] {R ι : Type*}
+    [CommRing R] [Fintype ι] {e : ι → R} (he : CompleteOrthogonalIdempotents e) :
+    CompleteOrthogonalIdempotents fun i ↦ WittVector.teichmuller p (e i) := by
+  have ho : OrthogonalIdempotents fun i ↦ WittVector.teichmuller p (e i) :=
+    ⟨fun i ↦ (he.idem i).map (WittVector.teichmuller p), fun i j hij ↦ by
       simp only [← map_mul, he.ortho hij, teichmuller_zero]⟩
   refine ⟨ho, WittVector.ext fun k ↦ ?_⟩
   -- Multiplying by `[e j]` shows that the `k`-th coordinates of `∑ i, [e i]` and `1` agree after
   -- multiplication by `e j`, for every `j`.
   have h (j : ι) :
-      e j * (∑ i, teichmuller p (e i)).coeff k = e j * (1 : WittVector p R).coeff k := by
+      e j * (∑ i, WittVector.teichmuller p (e i)).coeff k = e j * (1 : WittVector p R).coeff k := by
     have h := congrArg (coeff · k) ((ho.mul_sum_of_mem (Finset.mem_univ j)).trans (mul_one _).symm)
     simpa only [teichmuller_mul_coeff, (he.idem j).pow_eq
       (pow_ne_zero k (Fact.out : p.Prime).ne_zero)] using h
