@@ -19,6 +19,9 @@ a periodic point of the first-return map `TauCeti.inducedMap T A`
 For a permutation `σ` all of whose cycles are finite, this makes the first return of `σ` to `A` a
 permutation of `A` with finite cycles. This is how a set of darts, closed under the edge
 involution, of a combinatorial map whose vertices have finite degree carries a submap.
+
+On finitely many points every permutation is periodic, so the first return to any set is a
+bijection of it (`Equiv.Perm.bijOn_inducedMap_of_finite`).
 -/
 
 public section
@@ -71,3 +74,16 @@ theorem bijOn_inducedMap_inter_periodicPts :
     surjOn_inducedMap_inter_periodicPts⟩
 
 end TauCeti
+
+namespace Equiv.Perm
+
+/-- On finitely many points every permutation is periodic, so the first return to any set is a
+bijection of the set. -/
+theorem bijOn_inducedMap_of_finite [Finite X] (T : Perm X) (A : Set X) :
+    BijOn (TauCeti.inducedMap T A) A A := by
+  have h := TauCeti.bijOn_inducedMap_inter_periodicPts (T := T) (A := A)
+  have hper : A ∩ periodicPts T = A :=
+    inter_eq_left.2 fun x _ ↦ T.injective.mem_periodicPts x
+  rwa [hper] at h
+
+end Equiv.Perm
