@@ -46,7 +46,8 @@ are solvable but need not be radical.
 * `TauCeti.isGalois_solvableClosure`: the solvable closure is Galois over `F`.
 * `TauCeti.mem_solvableClosure_iff`, `TauCeti.mem_solvableClosure_iff_isSolvable_gal_minpoly`:
   an element lies in the solvable closure exactly when it lies in a finite solvable Galois
-  subextension, or, for `E/F` Galois, when its minimal polynomial has solvable Galois group.
+  subextension, or, for `E/F` Galois, when its minimal polynomial has solvable Galois group. In
+  every extension, `TauCeti.isSolvable_gal_minpoly_of_mem_solvableClosure` gives one direction.
 * `IntermediateField.le_solvableClosure`: every Galois subextension with solvable Galois group,
   finite or not, lies in the solvable closure.
 * `TauCeti.le_solvableClosure_iff`: a finite Galois subextension lies in the solvable closure
@@ -55,6 +56,9 @@ are solvable but need not be radical.
   solvable closure.
 * `TauCeti.solvableClosure_solvableClosure_eq_bot`: in a normal extension, the solvable closure has
   no nontrivial finite solvable Galois extension.
+* `TauCeti.map_solvableClosure_le`, `TauCeti.map_solvableClosure_algEquiv`: embeddings of
+  extensions map the solvable closure into the solvable closure, and isomorphisms map it onto the
+  solvable closure.
 * `TauCeti.map_solvableClosure`: the solvable closure in a solvably closed
   extension does not depend on that extension.
 * `TauCeti.isSolvablyClosed_solvableClosure`, `TauCeti.isLeast_solvableClosure`: the solvable
@@ -151,19 +155,42 @@ theorem maximalAbelianExtension_le_solvableClosure :
     maximalAbelianExtension F E ≤ solvableClosure F E :=
   (maximalAbelianExtension F E).le_solvableClosure
 
+/-- The minimal polynomial of an element of the solvable closure has solvable Galois group. -/
+theorem isSolvable_gal_minpoly_of_mem_solvableClosure {x : E} (hx : x ∈ solvableClosure F E) :
+    Group.IsSolvable (minpoly F x).Gal := by
+  obtain ⟨L, _, hL⟩ := mem_solvableClosure_iff.mp hx
+  have : Fact ((minpoly F x).map (algebraMap F L)).Splits :=
+    ⟨minpoly_eq (⟨x, hL⟩ : L.toIntermediateField) ▸ Normal.splits inferInstance _⟩
+  exact Group.isSolvable_of_surjective (Gal.restrict_surjective (minpoly F x) L)
+
 /-- **For `E/F` Galois, an element lies in the solvable closure exactly when its minimal polynomial
 has solvable Galois group.** -/
 theorem mem_solvableClosure_iff_isSolvable_gal_minpoly [IsGalois F E] {x : E} :
     x ∈ solvableClosure F E ↔ Group.IsSolvable (minpoly F x).Gal := by
-  refine ⟨fun hx ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨L, _, hL⟩ := mem_solvableClosure_iff.mp hx
-    have : Fact ((minpoly F x).map (algebraMap F L)).Splits :=
-      ⟨minpoly_eq (⟨x, hL⟩ : L.toIntermediateField) ▸ Normal.splits inferInstance _⟩
-    exact Group.isSolvable_of_surjective (Gal.restrict_surjective (minpoly F x) L)
-  · obtain ⟨L, hL, hroots⟩ :=
-      exists_isSolvable_rootSet_subset (IsGalois.separable F x) h (IsGalois.splits F x)
-    exact mem_solvableClosure_iff.mpr ⟨L, hL, hroots <| mem_rootSet.mpr
-      ⟨minpoly.ne_zero (IsGalois.integral F x), minpoly.aeval F x⟩⟩
+  refine ⟨isSolvable_gal_minpoly_of_mem_solvableClosure, fun h ↦ ?_⟩
+  obtain ⟨L, hL, hroots⟩ :=
+    exists_isSolvable_rootSet_subset (IsGalois.separable F x) h (IsGalois.splits F x)
+  exact mem_solvableClosure_iff.mpr ⟨L, hL, hroots <| mem_rootSet.mpr
+    ⟨minpoly.ne_zero (IsGalois.integral F x), minpoly.aeval F x⟩⟩
+
+/-- An `F`-embedding of `E` into `K` maps the solvable closure of `F` in `E` into the solvable
+closure of `F` in `K`. -/
+theorem map_solvableClosure_le {K : Type*} [Field K] [Algebra F K] (i : E →ₐ[F] K) :
+    (solvableClosure F E).map i ≤ solvableClosure F K := by
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨L, _, hxL⟩ := mem_solvableClosure_iff.mp hx
+  let e := L.toIntermediateField.equivMap i
+  have : IsGalois F (L.toIntermediateField.map i) := .of_algEquiv e
+  have : Group.IsSolvable Gal(L.toIntermediateField.map i/F) :=
+    e.autCongr.isSolvable_congr.mp inferInstance
+  exact (L.toIntermediateField.map i).le_solvableClosure ⟨x, hxL, rfl⟩
+
+/-- An `F`-isomorphism from `E` to `K` maps the solvable closure of `F` in `E` onto the solvable
+closure of `F` in `K`. -/
+theorem map_solvableClosure_algEquiv {K : Type*} [Field K] [Algebra F K] (i : E ≃ₐ[F] K) :
+    (solvableClosure F E).map (i : E →ₐ[F] K) = solvableClosure F K :=
+  (map_solvableClosure_le _).antisymm fun x hx ↦
+    ⟨i.symm x, map_solvableClosure_le (i.symm : K →ₐ[F] E) ⟨x, hx, rfl⟩, i.apply_symm_apply x⟩
 
 /-! ### The solvable closure is solvably closed -/
 
@@ -257,22 +284,15 @@ of `F` in `E` onto the solvable closure of `F` in `K`. -/
 theorem map_solvableClosure {K : Type*} [Field K] [Algebra F K] [IsSolvablyClosed E]
     (i : E →ₐ[F] K) :
     (solvableClosure F E).map i = solvableClosure F K := by
-  refine le_antisymm ?_ fun x hx ↦ ?_
-  · rintro _ ⟨x, hx, rfl⟩
-    obtain ⟨L, _, hxL⟩ := mem_solvableClosure_iff.mp hx
-    let e := L.toIntermediateField.equivMap i
-    have : IsGalois F (L.toIntermediateField.map i) := .of_algEquiv e
-    have : Group.IsSolvable Gal(L.toIntermediateField.map i/F) :=
-      e.autCongr.isSolvable_congr.mp inferInstance
-    exact (L.toIntermediateField.map i).le_solvableClosure ⟨x, hxL, rfl⟩
-  · obtain ⟨L, _, hxL⟩ := mem_solvableClosure_iff.mp hx
-    -- `L` embeds in `E`, and its image `f(L)` is mapped to `L` because `L/F` is normal.
-    obtain ⟨f⟩ := IsSolvablyClosed.nonempty_algHom F L E
-    have : IsGalois F f.fieldRange := .of_algEquiv f.equivFieldRange
-    have : Group.IsSolvable Gal(f.fieldRange/F) :=
-      f.equivFieldRange.autCongr.isSolvable_congr.mp inferInstance
-    refine map_mono i f.fieldRange.le_solvableClosure ?_
-    rwa [AlgHom.map_fieldRange, AlgHom.fieldRange_of_normal]
+  refine (map_solvableClosure_le i).antisymm fun x hx ↦ ?_
+  obtain ⟨L, _, hxL⟩ := mem_solvableClosure_iff.mp hx
+  -- `L` embeds in `E`, and its image `f(L)` is mapped to `L` because `L/F` is normal.
+  obtain ⟨f⟩ := IsSolvablyClosed.nonempty_algHom F L E
+  have : IsGalois F f.fieldRange := .of_algEquiv f.equivFieldRange
+  have : Group.IsSolvable Gal(f.fieldRange/F) :=
+    f.equivFieldRange.autCongr.isSolvable_congr.mp inferInstance
+  refine map_mono i f.fieldRange.le_solvableClosure ?_
+  rwa [AlgHom.map_fieldRange, AlgHom.fieldRange_of_normal]
 
 /-- **The solvable closure in a solvably closed extension is solvably closed.** -/
 instance isSolvablyClosed_solvableClosure [IsSolvablyClosed E] :

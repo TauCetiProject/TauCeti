@@ -40,11 +40,15 @@ example : IsSolvablyClosed (solvableClosure ℚ (AlgebraicClosure ℚ)) := infer
 
 /-- **No abelian extension of `ℚ` contains a cube root of `2`**: such an extension would make
 `ℚ(∛2)` a Galois extension of degree `3`, but the splitting field of `X³ - 2` has degree `6`. -/
-theorem pow_three_ne_two_of_mem_maximalAbelianExtension_rat {y : AlgebraicClosure ℚ}
-    (hy : y ∈ maximalAbelianExtension ℚ (AlgebraicClosure ℚ)) : y ^ 3 ≠ 2 := fun h ↦ by
+theorem pow_three_ne_two_of_mem_maximalAbelianExtension_rat {E : Type*} [Field E] [Algebra ℚ E]
+    {y : E} (hy : y ∈ maximalAbelianExtension ℚ E) : y ^ 3 ≠ 2 := fun h ↦ by
+  -- Prefer the algebra structure of the intermediate field to `DivisionRing.toRatAlgebra`.
+  let : Algebra ℚ ℚ⟮y⟯ := ℚ⟮y⟯.algebra'
   have : IsAbelianGalois ℚ ℚ⟮y⟯ :=
     le_maximalAbelianExtension_iff.mp (adjoin_simple_le_iff.mpr hy)
-  have hy : IsIntegral ℚ y := Algebra.IsIntegral.isIntegral y
+  have hy : IsIntegral ℚ y := .of_pow three_pos <| by
+    rw [h, ← map_ofNat (algebraMap ℚ E) 2]
+    exact isIntegral_algebraMap
   have : FiniteDimensional ℚ ℚ⟮y⟯ := adjoin.finiteDimensional hy
   have hcard := natCard_gal_minpoly_eq_finrank (AdjoinSimple.gen ℚ y)
     (adjoin_adjoinSimple_gen_eq_top y)
@@ -53,23 +57,23 @@ theorem pow_three_ne_two_of_mem_maximalAbelianExtension_rat {y : AlgebraicClosur
   have hdeg : (X ^ 3 - 2 : ℚ[X]).natDegree = 3 := by compute_degree!
   omega
 
-/-- **The maximal abelian extension of `ℚ` is not solvably closed**: it contains no cube root
-of `2`. -/
-theorem not_isSolvablyClosed_maximalAbelianExtension_rat :
-    ¬ IsSolvablyClosed (maximalAbelianExtension ℚ (AlgebraicClosure ℚ)) := fun _ ↦ by
-  obtain ⟨y, hy⟩ :=
-    IsSolvablyClosed.exists_pow_nat_eq (2 : maximalAbelianExtension ℚ (AlgebraicClosure ℚ)) 3
+/-- **The maximal abelian extension of `ℚ`, in any extension of `ℚ`, is not solvably closed**: it
+contains no cube root of `2`. -/
+theorem not_isSolvablyClosed_maximalAbelianExtension_rat (E : Type*) [Field E] [Algebra ℚ E] :
+    ¬ IsSolvablyClosed (maximalAbelianExtension ℚ E) := fun _ ↦ by
+  have : CharZero (maximalAbelianExtension ℚ E) := algebraRat.charZero _
+  obtain ⟨y, hy⟩ := IsSolvablyClosed.exists_pow_nat_eq (2 : maximalAbelianExtension ℚ E) 3
   exact pow_three_ne_two_of_mem_maximalAbelianExtension_rat y.property (congrArg Subtype.val hy)
 
-/-- **The roots of `X⁵ - X - 1` do not lie in the maximal solvable extension of `ℚ`**, because the
-Galois group of this polynomial over `ℚ` is `S₅`. -/
-theorem notMem_solvableClosure_rat_of_pow_five_sub_self_sub_one_eq_zero {x : AlgebraicClosure ℚ}
-    (hx : x ^ 5 - x - 1 = 0) : x ∉ solvableClosure ℚ (AlgebraicClosure ℚ) := fun h ↦ by
+/-- **The roots of `X⁵ - X - 1` in an extension of `ℚ` do not lie in the solvable closure of `ℚ`**,
+because the Galois group of this polynomial over `ℚ` is `S₅`. -/
+theorem notMem_solvableClosure_rat_of_pow_five_sub_self_sub_one_eq_zero {E : Type*} [Field E]
+    [Algebra ℚ E] {x : E} (hx : x ^ 5 - x - 1 = 0) : x ∉ solvableClosure ℚ E := fun h ↦ by
   have hlabel := hasGaloisLabel_X_pow_five_sub_X_sub_one
-  rw [solvableClosure_eq_solvableByRad] at h
-  have hsol := (hlabel.isSolvable_iff_ne_five_or_lt_three le_rfl).mp <|
-    isSolvable_gal_of_irreducible h hlabel.irreducible (by simpa using hx)
-  simp at hsol
+  have hsol := isSolvable_gal_minpoly_of_mem_solvableClosure h
+  rw [← minpoly.eq_of_irreducible_of_monic hlabel.irreducible (by simpa using hx)
+    (monic_X_pow_five_sub_X_sub_one.map _)] at hsol
+  simp [hlabel.isSolvable_iff_ne_five_or_lt_three le_rfl] at hsol
 
 /-- The maximal solvable extension of `ℚ` is not the field of all algebraic numbers. -/
 example : solvableClosure ℚ (AlgebraicClosure ℚ) ≠ ⊤ := fun h ↦ by
