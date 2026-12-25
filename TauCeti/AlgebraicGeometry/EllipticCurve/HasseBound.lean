@@ -20,8 +20,7 @@ of `q + 1`. In integer form, the Frobenius trace `a_q = q + 1 - #E(𝔽_q)` sati
 
 * `WeierstrassCurve.frobeniusTrace_sq_le_four_mul_card`: `a_q² ≤ 4q`.
 * `WeierstrassCurve.hasse_bound`: the same bound, stated for the point count.
-* `WeierstrassCurve.natCard_point_lt_natCard_sq`: for `q ≥ 3`, a Weierstrass curve has fewer
-  than `q²` points.
+* `WeierstrassCurve.natCard_point_le`: a Weierstrass curve has at most `2q + 1` points.
 
 ## References
 
@@ -87,27 +86,23 @@ theorem hasse_bound :
   rw [sub_sq_comm, ← frobeniusTrace_eq_card_point]
   exact W.frobeniusTrace_sq_le_four_mul_card
 
-omit [Finite F] [W.IsElliptic] in
-/-- A Weierstrass curve over a field with `q ≥ 3` elements has fewer than `q²` points, the point
-at infinity included: by the Hasse bound the projective model has at most `q + 1 + 2√q` points,
-and the nonsingular ones are among them. Over `𝔽₂` the elliptic curve `y² + y = x³ + x` has
-`5 > 2²` points. -/
-theorem natCard_point_lt_natCard_sq (hq : 3 ≤ Nat.card F) :
-    Nat.card W.toAffine.Point < Nat.card F ^ 2 := by
-  have : Finite F := Nat.finite_of_card_ne_zero (by omega)
+omit [W.IsElliptic] in
+/-- A Weierstrass curve over a finite field with `q` elements has at most `2q + 1` points, the
+point at infinity included: by the Hasse bound the projective model has at most `q + 1 + 2√q`
+points, which is at most `2q + 1` as `q ≥ 2`, and the nonsingular ones are among them. Over `𝔽₂`
+the elliptic curve `y² + y = x³ + x` has `5 = 2 · 2 + 1` points. -/
+theorem natCard_point_le : Nat.card W.toAffine.Point ≤ 2 * Nat.card F + 1 := by
   have hle : Nat.card W.toAffine.Point ≤ W.pointCount := by
     rw [W.pointCount_eq_card_point_add_card_singular]
     exact Nat.le_add_right _ _
   have h := W.frobeniusTrace_sq_le_four_mul_card
   rw [frobeniusTrace_def] at h
-  suffices hlt : W.pointCount < Nat.card F ^ 2 from hle.trans_lt hlt
+  refine hle.trans ?_
   by_contra hN
-  have hN' : (Nat.card F : ℤ) ^ 2 ≤ W.pointCount := by exact_mod_cast not_lt.mp hN
-  have hq' : (3 : ℤ) ≤ Nat.card F := by exact_mod_cast hq
-  -- `#W - (q + 1) ≥ q ^ 2 - q - 1 ≥ 2 q - 1 > 0`, whose square exceeds `4 q`.
-  have hx : 2 * (Nat.card F : ℤ) - 1 ≤ W.pointCount - (Nat.card F + 1) := by
-    nlinarith [hN', hq']
-  nlinarith [hx, hq']
+  have hN' : 2 * (Nat.card F : ℤ) + 2 ≤ W.pointCount := by exact_mod_cast not_le.mp hN
+  have hq : (2 : ℤ) ≤ Nat.card F := by exact_mod_cast (Finite.one_lt_card : 1 < Nat.card F)
+  -- `#W - (q + 1) ≥ q + 1`, whose square `(q + 1) ^ 2` exceeds `4 q` as `q ≠ 1`.
+  nlinarith [hN', hq]
 
 end WeierstrassCurve
 
