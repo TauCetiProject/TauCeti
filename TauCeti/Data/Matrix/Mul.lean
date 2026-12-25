@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Hom
-public import Mathlib.Algebra.Star.Basic
-public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.Matrix.Mul
 import Mathlib.Algebra.Module.BigOperators
+import Mathlib.Data.Matrix.Basic
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
@@ -52,12 +51,9 @@ transposition with `MulOpposite.op` and with `MulOpposite.unop` are mutually inv
 Sandwiching a matrix over an `R`-algebra between two matrices with entries in `R` gives entries that
 are `R`-linear combinations of the entries of the middle factor, so an `R`-linear map applied to the
 entries commutes with the sandwich; in particular this describes a scalar change of basis
-`Pᵀ * u * Qᵀ` in coordinates. Over a star algebra the entrywise adjoint of such a sandwich is the
-sandwich of `u.map star` between the conjugate scalar matrices, and rescaling a matrix `F` over a
-commutative star semiring keeps `F * F.map star` scalar. If `U * V = 1` over a
-commutative semiring, then the images of the transposes along a ring homomorphism multiply to `1`
-in the reverse order, and if `B * A = 1`, then the images of `B` and `A` along a ring homomorphism
-cancel on vectors.
+`Pᵀ * u * Qᵀ` in coordinates. If `U * V = 1` over a commutative semiring,
+then the images of the transposes along a ring homomorphism multiply to `1` in the reverse order,
+and if `B * A = 1`, then the images of `B` and `A` along a ring homomorphism cancel on vectors.
 Over a commutative semiring, the sum `∑ p, E p * M * E p` over a finite family of square matrices
 depends on the family only through its entry covariance `∑ p, E p a b * E p c d`. If a
 rectangular matrix `U` intertwines `f a` and `g a` for every entry `a` of a list `L`, then `U`
@@ -129,9 +125,6 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   `G` with entries in `R` and `u` over an `R`-algebra, are `∑ q, ∑ p, (F i p * G q j) • u p q`.
 * `Matrix.transpose_map_algebraMap_mul_mul_transpose_map_algebraMap`: the same for the scalar
   change of basis `Pᵀ * u * Qᵀ`, as the matrix `of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • u c d`.
-* `Matrix.star_map_algebraMap_mul_mul_map_algebraMap_apply`: the adjoint of an entry of
-  `F * u * G` over a star algebra is the entry of `u.map star` sandwiched between the conjugates of
-  `F` and `G`.
 * `Matrix.map_map_algebraMap_mul_mul_map_algebraMap`: an `R`-linear map between `R`-algebras
   (for instance an `R`-algebra morphism) applied entrywise to `F * u * G`, for `F` and `G` with
   entries in `R`, only changes `u`.
@@ -139,8 +132,6 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   `Matrix.map_map_algebraMap_mul_mul_map_algebraMap_eq_mul`: the conditions `x.map ψ = 1` and
   `x.map ψ = x.map f * x.map g`, satisfied by the counit and the comultiplication on a matrix of
   coefficients, survive the change of basis `x ↦ P * x * Q` when `P` and `Q` are inverse.
-* `Matrix.smul_mul_map_star_mem_range_scalar`: rescaling keeps `F * F.map star` scalar; the
-  instance `Matrix.fact_smul_mul_map_star_mem_range_scalar` records this for the `Fact`.
 * `Matrix.map_mul_map_eq_one`: a left inverse stays one after an entrywise ring homomorphism.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
@@ -566,35 +557,6 @@ theorem transpose_map_algebraMap_mul_mul_transpose_map_algebraMap {R A l m n o :
   ext i j
   rw [map_algebraMap_mul_mul_map_algebraMap_apply, of_apply, Finset.sum_comm]
   simp only [transpose_apply]
-
-/-- The adjoint of an entry of a matrix `u` over a star `R`-algebra sandwiched between two matrices
-with entries in `R` is the entry of `u.map star` sandwiched between the entrywise conjugates of the
-scalar matrices. -/
-theorem star_map_algebraMap_mul_mul_map_algebraMap_apply {R A l m n o : Type*} [CommSemiring R]
-    [StarRing R] [Semiring A] [StarRing A] [Algebra R A] [StarModule R A] [Fintype m] [Fintype n]
-    (P : Matrix l m R) (u : Matrix m n A) (Q : Matrix n o R) (i : l) (j : o) :
-    star ((P.map (algebraMap R A) * u * Q.map (algebraMap R A)) i j) =
-      ((P.map star).map (algebraMap R A) * u.map star * (Q.map star).map (algebraMap R A)) i j := by
-  simp only [map_algebraMap_mul_mul_map_algebraMap_apply, star_sum, star_smul, star_mul',
-    map_apply]
-
-/-- Rescaling keeps `F * F.map star` scalar: `(c • F) * (c • F).map star` is
-`(c * star c) • (F * F.map star)`. -/
-theorem smul_mul_map_star_mem_range_scalar {R n : Type*} [CommSemiring R] [StarRing R] [Fintype n]
-    [DecidableEq n] {F : Matrix n n R} (hF : F * F.map star ∈ Set.range (scalar n)) (c : R) :
-    (c • F) * (c • F).map star ∈ Set.range (scalar n) := by
-  obtain ⟨d, hd⟩ := hF
-  refine ⟨c * star c * d, ?_⟩
-  rw [map_smul' star c F star_mul', smul_mul_smul_comm, ← hd]
-  ext i j
-  simp [scalar_apply, diagonal_apply, mul_assoc]
-
-/-- Rescaling keeps `F * F.map star` scalar, as an instance on the corresponding `Fact`. -/
-instance fact_smul_mul_map_star_mem_range_scalar {R n : Type*} [CommSemiring R] [StarRing R]
-    [Fintype n] [DecidableEq n] {F : Matrix n n R}
-    [hF : Fact (F * F.map star ∈ Set.range (scalar n))] (c : R) :
-    Fact ((c • F) * (c • F).map star ∈ Set.range (scalar n)) :=
-  ⟨smul_mul_map_star_mem_range_scalar hF.out c⟩
 
 /-- Applying an `R`-linear map `ψ` between `R`-algebras entrywise to `P * u * Q`, for `P` and `Q`
 with entries in `R`, only changes the middle factor `u`: the matrix analogue of

@@ -37,9 +37,7 @@ transpose over any star semiring; over the same semirings
 `Matrix.map_star_invOf_eq_transpose_of_mem_unitary` say that the transpose of the inverse of a
 unitary matrix is its entrywise conjugate, and that the entrywise conjugate of the inverse is its
 transpose. Over a commutative star semiring, congruence `F ↦ V * F * Vᵀ` by a unitary matrix keeps
-`F * F.map star` scalar (`Matrix.mul_mul_transpose_mul_map_star_mem_range_scalar`, and the
-instance `Matrix.fact_mul_mul_transpose_mul_map_star_mem_range_scalar` for the corresponding `Fact`
-under `Fact (V ∈ unitary (Matrix n n R))`).
+`F * F.map star` scalar (`Matrix.mul_mul_transpose_mul_map_star_mem_range_scalar`).
 `Matrix.conjTranspose_mul_mul_mem_unitary` transfers unitarity along a possibly rectangular matrix
 whose conjugate transpose is a two-sided inverse, and
 `Matrix.mul_mem_unitary_of_mul_conjTranspose_eq_conjTranspose_mul` says that a coisometry `V`
@@ -197,14 +195,6 @@ theorem mul_mul_transpose_mul_map_star_mem_range_scalar {R n : Type*} [CommSemir
     _ = scalar n d := by
         rw [← hd, ← scalar_commute d (fun _ ↦ Commute.all _ _) V, Matrix.mul_assoc,
           ← star_eq_conjTranspose, Unitary.mul_star_self_of_mem hV, Matrix.mul_one]
-
-/-- Congruence by a unitary matrix keeps `F * F.map star` scalar, as an instance on the
-corresponding `Fact` for `Fact (V ∈ unitary (Matrix n n R))`. -/
-instance fact_mul_mul_transpose_mul_map_star_mem_range_scalar {R n : Type*} [CommSemiring R]
-    [StarRing R] [Fintype n] [DecidableEq n] {F V : Matrix n n R}
-    [hV : Fact (V ∈ unitary (Matrix n n R))] [hF : Fact (F * F.map star ∈ Set.range (scalar n))] :
-    Fact ((V * F * Vᵀ) * (V * F * Vᵀ).map star ∈ Set.range (scalar n)) :=
-  ⟨mul_mul_transpose_mul_map_star_mem_range_scalar hV.out hF.out⟩
 
 /-- If the row `k` of a unitary matrix `H` is congruent to the row of `1` modulo `p`, then its
 column `k` is congruent to the column of `1` modulo `star p`. -/

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
 public import Mathlib.RingTheory.Bialgebra.Hom
-import TauCeti.LinearAlgebra.Matrix.TensorProduct
 
 /-!
 # A comodule reconstructed from a multiplicative matrix
@@ -18,6 +17,9 @@ the coefficient-matrix construction.
 
 ## Main declarations
 
+* `Matrix.map_tensorMap_comp_comulAlgHom`: if the coproduct of a square matrix `x` over a bialgebra
+  is its matrix coproduct `Δ(x_ij) = ∑ k, x_ik ⊗ x_kj`, then following it by `f ⊗ f`, for an
+  algebra morphism `f`, gives the matrix coproduct of `x.map f`.
 * `TauCeti.Comodule.matrixCoact`: the candidate coaction given by the matrix columns.
 * `TauCeti.Comodule.matrixComodule`: the resulting comodule for a multiplicative matrix.
 * `TauCeti.Comodule.coefficientMatrix_matrixComodule`: its coefficient matrix is the input.
@@ -27,6 +29,25 @@ public section
 
 open Module WithConv
 open scoped TensorProduct
+
+namespace Matrix
+
+/-- If the coproduct of a square matrix `x` over an `R`-bialgebra is its matrix coproduct
+`Δ(x_ij) = ∑ k, x_ik ⊗ x_kj`, then following the coproduct by `f ⊗ f`, for an `R`-algebra morphism
+`f`, gives the matrix coproduct of the image `x.map f`. -/
+theorem map_tensorMap_comp_comulAlgHom {R A B n : Type*} [CommSemiring R] [Semiring A]
+    [Bialgebra R A] [Semiring B] [Algebra R B] [Fintype n] (f : A →ₐ[R] B) {x : Matrix n n A}
+    (hx : x.map (Bialgebra.comulAlgHom R A) =
+      x.map (Algebra.TensorProduct.includeLeft (S := R)) *
+        x.map Algebra.TensorProduct.includeRight) :
+    x.map ((Algebra.TensorProduct.map f f).comp (Bialgebra.comulAlgHom R A)) =
+      (x.map f).map (Algebra.TensorProduct.includeLeft (S := R)) *
+        (x.map f).map Algebra.TensorProduct.includeRight := by
+  ext i j
+  simpa [Matrix.mul_apply] using
+    congrArg (Algebra.TensorProduct.map f f) (congrFun (congrFun hx i) j)
+
+end Matrix
 
 namespace TauCeti.Comodule
 

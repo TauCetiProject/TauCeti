@@ -11,7 +11,8 @@ public import TauCeti.Data.Matrix.Mul
 public import TauCeti.LinearAlgebra.Matrix.Congruence
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.QuantumGroups.FreeOrthogonal.Star
-import TauCeti.LinearAlgebra.Matrix.TensorProduct
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Rescaling and congruence of the parameter of a free orthogonal quantum group
@@ -32,7 +33,8 @@ For Banica's parameters, invertible `F` with `F * F.map star` scalar, both opera
 the star structure, provided that in the second the matrix `V` is unitary: then `(V⁻¹)ᵀ` is the
 entrywise conjugate of `V`, so `(V⁻¹)ᵀ ū Vᵀ` is the entrywise adjoint of `V u V⁻¹`. Rescaling and
 unitary congruence keep `F * F.map star` scalar (`Matrix.smul_mul_map_star_mem_range_scalar` in
-`TauCeti.Data.Matrix.Mul` and `Matrix.mul_mul_transpose_mul_map_star_mem_range_scalar` in
+`TauCeti.LinearAlgebra.Matrix.ConjTranspose` and
+`Matrix.mul_mul_transpose_mul_map_star_mem_range_scalar` in
 `TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic`), so they stay among Banica's parameters. These
 facts, and the invertibility of `c • F` and `V * F * Vᵀ`, are instances, so the star structures on
 the rescaled and congruent presentations are found automatically from those on `F`, given
@@ -47,6 +49,9 @@ comparison still holds.
 * `TauCeti.FreeOrthogonalAlgebra.congruenceBialgEquiv`: for invertible `V`, the bialgebra
   isomorphism `FreeOrthogonalAlgebra (V * F * Vᵀ) ≃ FreeOrthogonalAlgebra F` taking `u` to
   `V u V⁻¹`.
+* `Matrix.fact_smul_mul_map_star_mem_range_scalar`,
+  `Matrix.fact_mul_mul_transpose_mul_map_star_mem_range_scalar`: the instances recording that
+  rescaling and unitary congruence keep Banica's condition that `F * F.map star` is scalar.
 * `TauCeti.FreeOrthogonalAlgebra.smulStarAlgEquiv`,
   `TauCeti.FreeOrthogonalAlgebra.congruenceStarAlgEquiv`: the same maps as star algebra
   isomorphisms, for Banica's parameters and, in the second case, unitary `V`.
@@ -381,6 +386,25 @@ end Congruence
 end TauCeti.FreeOrthogonalAlgebra
 
 /-! ### The star structure -/
+
+namespace Matrix
+
+/-- Rescaling keeps `F * F.map star` scalar, as an instance on the corresponding `Fact`. -/
+instance fact_smul_mul_map_star_mem_range_scalar {R n : Type*} [CommSemiring R] [StarRing R]
+    [Fintype n] [DecidableEq n] {F : Matrix n n R}
+    [hF : Fact (F * F.map star ∈ Set.range (scalar n))] (c : R) :
+    Fact ((c • F) * (c • F).map star ∈ Set.range (scalar n)) :=
+  ⟨smul_mul_map_star_mem_range_scalar hF.out c⟩
+
+/-- Congruence by a unitary matrix keeps `F * F.map star` scalar, as an instance on the
+corresponding `Fact` for `Fact (V ∈ unitary (Matrix n n R))`. -/
+instance fact_mul_mul_transpose_mul_map_star_mem_range_scalar {R n : Type*} [CommSemiring R]
+    [StarRing R] [Fintype n] [DecidableEq n] {F V : Matrix n n R}
+    [hV : Fact (V ∈ unitary (Matrix n n R))] [hF : Fact (F * F.map star ∈ Set.range (scalar n))] :
+    Fact ((V * F * Vᵀ) * (V * F * Vᵀ).map star ∈ Set.range (scalar n)) :=
+  ⟨mul_mul_transpose_mul_map_star_mem_range_scalar hV.out hF.out⟩
+
+end Matrix
 
 namespace TauCeti.FreeOrthogonalAlgebra
 

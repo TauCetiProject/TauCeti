@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.Representation
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.RingTheory.TensorProduct.Free
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
 import TauCeti.Data.Matrix.Mul
-import TauCeti.LinearAlgebra.Matrix.TensorProduct
 import TauCeti.RingTheory.TensorProduct.Free
 
 /-!
