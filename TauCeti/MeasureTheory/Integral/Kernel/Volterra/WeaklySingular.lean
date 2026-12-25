@@ -34,18 +34,21 @@ kernel acquires the factor `exp (-L (t - s))`, and the bound
 (from Euler's integral, `TauCeti.norm_setIntegral_Ioc_exp_neg_mul_smul_le`) makes this map a
 contraction for large `L`.
 
-The solution is also given by a resolvent kernel: there is `Q` continuous on the triangle with
+For real-valued `K` and `g`, the solution is also given by a resolvent kernel: there is `Q`
+continuous on the triangle with
 
 `y(t) = g(t) + ∫₀ᵗ (t - s)^(-α) Q(t, s) g(s) ds`
 
-for every `g`. The resolvent kernel `(t - s)^(-α) Q(t, s)` satisfies the resolvent equation
+for every real-valued `g` continuous on `[0, T]`. The resolvent kernel `(t - s)^(-α) Q(t, s)`
+satisfies the resolvent equation
 `R(t, s) = (t - s)^(-α) K(t, s) + ∫ₛᵗ (t - v)^(-α) K(t, v) R(v, s) dv`. After the substitution
 `v = s + (t - s) τ`, this is the equation
 `Q(t, s) = K(t, s) + (t - s)^(1 - α) ∫₀¹ τ^(-α) (1 - τ)^(-α) K(t, v) Q(v, s) dτ` for `Q`, whose
 right-hand side is continuous on the whole triangle. The weight `exp (-L (t - s))` makes it a
 contraction in the continuous functions on the triangle. The solution formula follows from the
-resolvent equation by Fubini's theorem on the triangle `0 ≤ w ≤ s ≤ t`, where the integrand
-`(t - s)^(-α) (s - w)^(-α)` is dominated by a convolution of two integrable functions.
+resolvent equation by Fubini's theorem on the triangle `0 ≤ w ≤ s ≤ t`, where
+`(t - s)^(-α) (s - w)^(-α)` is the integrand of a convolution of two integrable functions, hence
+integrable on the triangle.
 
 ## Main results
 
@@ -54,13 +57,14 @@ resolvent equation by Fubini's theorem on the triangle `0 ≤ w ≤ s ≤ t`, wh
 * `TauCeti.volterra_weaklySingular_existsUnique_solution_clm`: the equation has exactly one
   continuous solution.
 * `TauCeti.volterra_weaklySingular_existsUnique_solution`: the same for real-valued kernels.
-* `TauCeti.exists_volterra_weaklySingular_resolvent`: a continuous `Q` whose resolvent kernel
-  `(t - s)^(-α) Q(t, s)` satisfies the resolvent equation.
+* `TauCeti.exists_volterra_weaklySingular_resolvent`: for real-valued kernels, a continuous `Q`
+  whose resolvent kernel `(t - s)^(-α) Q(t, s)` satisfies the resolvent equation.
 * `TauCeti.integral_integral_swap_sub_rpow`: Fubini's theorem on the triangle for the
-  integrand `(t - s)^(-α) (s - w)^(-α) H(s, w)`.
-* `TauCeti.volterra_weaklySingular_resolvent_solution`: the solution formula given by such a `Q`.
-* `TauCeti.volterra_weaklySingular_existsUnique`: unique solvability, with the solution given by
-  the resolvent kernel.
+  integrand `(t - s)^(-α) (s - w)^(-β) H(s, w)`.
+* `TauCeti.volterra_weaklySingular_resolvent_solution`: for real-valued kernels, the solution
+  formula given by such a `Q`.
+* `TauCeti.volterra_weaklySingular_existsUnique`: for real-valued kernels, unique solvability, with
+  the solution given by the resolvent kernel.
 
 ## References
 
@@ -201,22 +205,15 @@ private theorem existsUnique_of_integral_norm_le_half [CompleteSpace E] (hT : 0 
 
 /-! ### The general equation -/
 
-/-- For `α < 1`, `L > 0` and `t ≥ 0`,
-`∫₀ᵗ (t - s)^(-α) exp (-L (t - s)) ds ≤ (1 / L)^(1 - α) Γ(1 - α)`, by Euler's integral
-(`TauCeti.norm_setIntegral_Ioc_exp_neg_mul_smul_le` with `G u = u^(-α)`). -/
-private theorem integral_sub_rpow_mul_exp_neg_le (hα : α < 1) {L t : ℝ} (hL : 0 < L)
-    (ht : 0 ≤ t) :
-    ∫ s in 0..t, (t - s) ^ (-α) * Real.exp (-(L * (t - s))) ≤
-      (1 / L) ^ (1 - α) * Real.Gamma (1 - α) := by
-  have h := norm_setIntegral_Ioc_exp_neg_mul_smul_le (G := fun u : ℝ ↦ u ^ (-α)) (K := 1)
-    (δ := t) (sub_pos.2 hα) hL zero_le_one fun u hu ↦ by
-      rw [Real.norm_of_nonneg (Real.rpow_nonneg hu.1.le _), one_mul, sub_sub_cancel_left]
-  rw [one_mul, Real.rpow_neg hL.le, ← Real.inv_rpow hL.le, ← one_div, mul_comm] at h
-  rw [intervalIntegral.integral_comp_sub_left (fun u ↦ u ^ (-α) * Real.exp (-(L * u))) t,
-    sub_self, sub_zero, intervalIntegral.integral_of_le ht]
-  refine le_trans (le_of_eq ?_) ((Real.le_norm_self _).trans h)
-  refine setIntegral_congr_fun measurableSet_Ioc fun u _ ↦ ?_
-  rw [smul_eq_mul, neg_mul, mul_comm]
+/-- For `α < 1` and any constant `C`, `C (1 / L)^(1 - α) ≤ 1 / 2` for some `L > 0`, since
+`(1 / L)^(1 - α) → 0` as `L → ∞`. -/
+private theorem exists_pos_mul_one_div_rpow_le_half (hα : α < 1) (C : ℝ) :
+    ∃ L > 0, C * (1 / L) ^ (1 - α) ≤ 1 / 2 := by
+  have hlim : Tendsto (fun L : ℝ ↦ C * (1 / L) ^ (1 - α)) atTop (𝓝 0) := by
+    have h := (((tendsto_const_nhds (x := (1 : ℝ))).div_atTop tendsto_id).rpow_const
+      (p := 1 - α) (.inr (by linarith))).const_mul C
+    simpa [Real.zero_rpow (by linarith : 1 - α ≠ 0)] using h
+  exact ((eventually_gt_atTop 0).and (hlim.eventually_le_const one_half_pos)).exists
 
 /-- For a kernel `K` continuous on the triangle and large `L`, the integrals of
 `(t - s)^(-α) exp (-L (t - s)) ‖K(t, s)‖` over `[0, t]` are at most `1 / 2`. -/
@@ -225,13 +222,7 @@ private theorem exists_integral_norm_exp_smul_le_half (hα : α < 1) {K : ℝ �
     ∃ L : ℝ, ∀ t ∈ Icc 0 T,
       ∫ s in 0..t, (t - s) ^ (-α) * ‖Real.exp (-(L * (t - s))) • K t s‖ ≤ 1 / 2 := by
   obtain ⟨M, hM⟩ := (isCompact_volterraTriangle T).exists_bound_of_continuousOn hK
-  obtain ⟨L, hL, hLM⟩ : ∃ L > 0, (1 / L) ^ (1 - α) * Real.Gamma (1 - α) * max M 0 ≤ 1 / 2 := by
-    have hlim : Tendsto (fun L : ℝ ↦ (1 / L) ^ (1 - α) * Real.Gamma (1 - α) * max M 0) atTop
-        (𝓝 0) := by
-      have h := (((tendsto_const_nhds (x := (1 : ℝ))).div_atTop tendsto_id).rpow_const
-        (p := 1 - α) (.inr (by linarith))).mul_const (Real.Gamma (1 - α)) |>.mul_const (max M 0)
-      simpa [Real.zero_rpow (by linarith : 1 - α ≠ 0)] using h
-    exact ((eventually_gt_atTop 0).and (hlim.eventually_le_const one_half_pos)).exists
+  obtain ⟨L, hL, hLM⟩ := exists_pos_mul_one_div_rpow_le_half hα (Real.Gamma (1 - α) * max M 0)
   refine ⟨L, fun t ht ↦ ?_⟩
   have hk : IntervalIntegrable (fun s : ℝ ↦ (t - s) ^ (-α)) volume 0 t :=
     intervalIntegrable_sub_rpow (by linarith) 0 t
@@ -249,7 +240,7 @@ private theorem exists_integral_norm_exp_smul_le_half (hα : α < 1) {K : ℝ �
     _ ≤ 1 / 2 := by
         rw [intervalIntegral.integral_mul_const]
         exact (mul_le_mul_of_nonneg_right (integral_sub_rpow_mul_exp_neg_le hα hL ht.1)
-          (le_max_right _ _)).trans hLM
+          (le_max_right _ _)).trans ((le_of_eq (by ring)).trans hLM)
 
 /-- Multiplication by `exp (-L t)` takes the integral operator with kernel `K(t, s)` to the one
 with kernel `exp (-L (t - s)) K(t, s)`. -/
@@ -467,15 +458,13 @@ private theorem exists_eq_add_resolventTerm_of_le_half (hα : α < 1) {K : ℝ �
       ∫ τ in (0 : ℝ)..1, τ ^ (-α) * (1 - τ) ^ (-α) * |K p.1 (p.2 + (p.1 - p.2) * τ)| ≤ 1 / 2) :
     ∃ Q : ℝ → ℝ → ℝ, ContinuousOn (Function.uncurry Q) (volterraTriangle T) ∧
       ∀ p ∈ volterraTriangle T, Q p.1 p.2 = K p.1 p.2 + resolventTerm α K Q p.1 p.2 := by
-  classical
   have : CompactSpace (volterraTriangle T) :=
     isCompact_iff_compactSpace.1 (isCompact_volterraTriangle T)
   -- A continuous function on the triangle, extended by `0` to the plane.
-  let E (z : C(volterraTriangle T, ℝ)) (t s : ℝ) : ℝ :=
-    if h : (t, s) ∈ volterraTriangle T then z ⟨(t, s), h⟩ else 0
+  let E (z : C(volterraTriangle T, ℝ)) (t s : ℝ) : ℝ := Function.extend Subtype.val z 0 (t, s)
   have hEapply (z : C(volterraTriangle T, ℝ)) {p : ℝ × ℝ} (hp : p ∈ volterraTriangle T) :
-      E z p.1 p.2 = z ⟨p, hp⟩ := by
-    simp only [E, Prod.mk.eta, hp, ↓reduceDIte]
+      E z p.1 p.2 = z ⟨p, hp⟩ :=
+    Subtype.val_injective.extend_apply z 0 ⟨p, hp⟩
   have hE (z : C(volterraTriangle T, ℝ)) : ContinuousOn (Function.uncurry (E z))
       (volterraTriangle T) := by
     refine continuousOn_iff_continuous_domRestrict.2 ((map_continuous z).congr fun p ↦ ?_)
@@ -521,25 +510,6 @@ private theorem rpow_neg_le_of_mem_Icc_half_one {τ : ℝ} (hτ : τ ∈ Icc (1 
   · exact (Real.rpow_le_one (by linarith [hτ.1]) hτ.2 (by linarith)).trans
       (le_add_of_nonneg_left (by positivity))
 
-/-- `∫₀^(1/2) u^(-α) exp (-x u) du ≤ (1 / x)^(1 - α) Γ(1 - α)` for `α < 1` and `x > 0`: the case
-`t = 1 / 2` of `integral_sub_rpow_mul_exp_neg_le`, after the substitution `u = 1 / 2 - s`. -/
-private theorem integral_rpow_mul_exp_neg_le (hα : α < 1) {x : ℝ} (hx : 0 < x) :
-    ∫ u in (0 : ℝ)..1 / 2, u ^ (-α) * Real.exp (-(x * u)) ≤
-      (1 / x) ^ (1 - α) * Real.Gamma (1 - α) := by
-  have h := integral_sub_rpow_mul_exp_neg_le hα hx (t := 1 / 2) (by norm_num)
-  rwa [intervalIntegral.integral_comp_sub_left (fun u ↦ u ^ (-α) * Real.exp (-(x * u))),
-    sub_self, sub_zero] at h
-
-/-- `[0, 1 / 2] ⊆ [0, 1]`. -/
-private theorem uIcc_zero_half_subset : uIcc 0 (1 / 2) ⊆ uIcc (0 : ℝ) 1 := by
-  rw [uIcc_of_le (by norm_num), uIcc_of_le zero_le_one]
-  exact Icc_subset_Icc_right (by norm_num)
-
-/-- `[1 / 2, 1] ⊆ [0, 1]`. -/
-private theorem uIcc_half_one_subset : uIcc (1 / 2) 1 ⊆ uIcc (0 : ℝ) 1 := by
-  rw [uIcc_of_le (by norm_num), uIcc_of_le zero_le_one]
-  exact Icc_subset_Icc_left (by norm_num)
-
 /-- The weight times `exp (-L d (1 - τ))` is integrable on `[0, 1]`. -/
 private theorem intervalIntegrable_rpow_mul_exp_neg (hα : α < 1) (L d : ℝ) :
     IntervalIntegrable (fun τ : ℝ ↦ τ ^ (-α) * (1 - τ) ^ (-α) *
@@ -560,7 +530,8 @@ private theorem integral_zero_half_le (hα : α < 1) {L d : ℝ} (hLd : 0 ≤ L 
       ((1 / 2) ^ (-α) + 1) * ∫ u in (0 : ℝ)..1 / 2, u ^ (-α) * Real.exp (-(L * d * u)) := by
   rw [← intervalIntegral.integral_const_mul]
   refine intervalIntegral.integral_mono_on (by norm_num)
-    ((intervalIntegrable_rpow_mul_exp_neg hα L d).mono_set uIcc_zero_half_subset)
+    ((intervalIntegrable_rpow_mul_exp_neg hα L d).mono_set
+      (uIcc_subset_uIcc_left (mem_uIcc_of_le (by norm_num) (by norm_num))))
     ((intervalIntegrable_rpow_mul_exp_neg_half hα L d).const_mul _) fun τ hτ ↦ ?_
   have h0 := Real.rpow_nonneg hτ.1 (-α)
   have hle : (1 - τ) ^ (-α) ≤ (1 / 2) ^ (-α) + 1 :=
@@ -585,7 +556,8 @@ private theorem integral_half_one_le (hα : α < 1) (L d : ℝ) :
   rw [show (1 : ℝ) - 1 = 0 by norm_num, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num] at hsub
   rw [← hsub, ← intervalIntegral.integral_const_mul]
   refine intervalIntegral.integral_mono_on (by norm_num)
-    ((intervalIntegrable_rpow_mul_exp_neg hα L d).mono_set uIcc_half_one_subset)
+    ((intervalIntegrable_rpow_mul_exp_neg hα L d).mono_set
+      (uIcc_subset_uIcc_right (mem_uIcc_of_le (by norm_num) (by norm_num))))
     (hv.const_mul _) fun τ hτ ↦ ?_
   have h0 := Real.rpow_nonneg (sub_nonneg.2 hτ.2) (-α)
   have hle : τ ^ (-α) ≤ (1 / 2) ^ (-α) + 1 := rpow_neg_le_of_mem_Icc_half_one hτ
@@ -605,12 +577,14 @@ private theorem rpow_mul_integral_exp_neg_le (hα : α < 1) {L d : ℝ} (hL : 0 
     exact mul_nonneg (mul_nonneg (by positivity) hΓ.le) (by positivity)
   have hLd := mul_pos hL hd
   have hw := intervalIntegrable_rpow_mul_exp_neg hα L d
-  have hJ := mul_le_mul_of_nonneg_left (integral_rpow_mul_exp_neg_le hα hLd)
+  have hJ := mul_le_mul_of_nonneg_left (integral_rpow_mul_exp_neg_le hα hLd (t := 1 / 2)
+    (by norm_num))
     (by positivity : (0 : ℝ) ≤ (1 / 2) ^ (-α) + 1)
   have h1 := integral_zero_half_le hα hLd.le
   have h2 := integral_half_one_le hα L d
-  rw [← intervalIntegral.integral_add_adjacent_intervals (hw.mono_set uIcc_zero_half_subset)
-    (hw.mono_set uIcc_half_one_subset)]
+  have hmid : (1 / 2 : ℝ) ∈ uIcc 0 1 := mem_uIcc_of_le (by norm_num) (by norm_num)
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hw.mono_set (uIcc_subset_uIcc_left hmid))
+    (hw.mono_set (uIcc_subset_uIcc_right hmid))]
   have hpow : d ^ (1 - α) * (1 / (L * d)) ^ (1 - α) = (1 / L) ^ (1 - α) := by
     rw [← Real.mul_rpow hd.le (by positivity)]
     congr 1
@@ -633,12 +607,7 @@ private theorem exists_le_half_exp_mul (hα : α < 1) {K : ℝ → ℝ → ℝ}
         K p.1 (p.2 + (p.1 - p.2) * τ)| ≤ 1 / 2 := by
   obtain ⟨M, hM⟩ := (isCompact_volterraTriangle T).exists_bound_of_continuousOn hK
   set C := 2 * ((1 / 2 : ℝ) ^ (-α) + 1) * Real.Gamma (1 - α)
-  obtain ⟨L, hL, hLM⟩ : ∃ L > 0, C * (1 / L) ^ (1 - α) * max M 0 ≤ 1 / 2 := by
-    have hlim : Tendsto (fun L : ℝ ↦ C * (1 / L) ^ (1 - α) * max M 0) atTop (𝓝 0) := by
-      have h := ((((tendsto_const_nhds (x := (1 : ℝ))).div_atTop tendsto_id).rpow_const
-        (p := 1 - α) (.inr (by linarith))).const_mul C).mul_const (max M 0)
-      simpa [Real.zero_rpow (by linarith : 1 - α ≠ 0)] using h
-    exact ((eventually_gt_atTop 0).and (hlim.eventually_le_const one_half_pos)).exists
+  obtain ⟨L, hL, hLM⟩ := exists_pos_mul_one_div_rpow_le_half hα (C * max M 0)
   refine ⟨L, fun p hp ↦ ?_⟩
   have hd : 0 ≤ p.1 - p.2 := sub_nonneg.2 (mem_volterraTriangle.1 hp).2.1
   have hcK : ContinuousOn (fun τ ↦ K p.1 (p.2 + (p.1 - p.2) * τ)) (uIcc 0 1) := by
@@ -670,7 +639,7 @@ private theorem exists_le_half_exp_mul (hα : α < 1) {K : ℝ → ℝ → ℝ}
         rw [← mul_assoc]
         exact mul_le_mul_of_nonneg_right (rpow_mul_integral_exp_neg_le hα hL hd)
           (le_max_right _ _)
-    _ ≤ 1 / 2 := hLM
+    _ ≤ 1 / 2 := (le_of_eq (by ring)).trans hLM
 
 /-- **The resolvent kernel of a weakly singular Volterra equation.** For `α < 1` and `K`
 continuous on the triangle `{(t, s) | 0 ≤ s ≤ t ≤ T}` there is `Q` continuous on the triangle such
@@ -703,16 +672,17 @@ theorem exists_volterra_weaklySingular_resolvent (hα : α < 1) {K : ℝ → ℝ
   beta_reduce
   rw [hQ p hp, h, ← mul_add, ← mul_assoc, mul_comm (Real.exp _), hinv, one_mul]
 
-/-- The function `(s, w) ↦ 1_{[0, t]}(s) (t - s)^(-α) 1_{[0, t]}(s - w) (s - w)^(-α)` is
-integrable on the plane for `α < 1`: it is a convolution integrand of two integrable functions. -/
-private theorem integrable_indicator_sub_rpow_mul_indicator_rpow (hα : α < 1) {t : ℝ}
-    (ht : 0 ≤ t) :
+/-- The function `(s, w) ↦ 1_{[0, t]}(s) (t - s)^(-α) 1_{[0, t]}(s - w) (s - w)^(-β)` is
+integrable on the plane for `α, β < 1`: it is a convolution integrand of two integrable
+functions. -/
+private theorem integrable_indicator_sub_rpow_mul_indicator_rpow {β : ℝ} (hα : α < 1)
+    (hβ : β < 1) {t : ℝ} (ht : 0 ≤ t) :
     Integrable fun p : ℝ × ℝ ↦ (Icc 0 t).indicator (fun s ↦ (t - s) ^ (-α)) p.1 *
-      (Icc 0 t).indicator (fun u ↦ u ^ (-α)) (p.1 - p.2) := by
+      (Icc 0 t).indicator (fun u ↦ u ^ (-β)) (p.1 - p.2) := by
   have ha : Integrable ((Icc 0 t).indicator fun s ↦ (t - s) ^ (-α)) :=
     ((intervalIntegrable_iff_integrableOn_Icc_of_le ht).1
       (intervalIntegrable_sub_rpow (by linarith) 0 t)).integrable_indicator measurableSet_Icc
-  have hb : Integrable ((Icc 0 t).indicator fun u ↦ u ^ (-α)) :=
+  have hb : Integrable ((Icc 0 t).indicator fun u ↦ u ^ (-β)) :=
     ((intervalIntegrable_iff_integrableOn_Icc_of_le ht).1
       (intervalIntegral.intervalIntegrable_rpow' (by linarith))).integrable_indicator
         measurableSet_Icc
@@ -721,58 +691,59 @@ private theorem integrable_indicator_sub_rpow_mul_indicator_rpow (hα : α < 1) 
   refine h.congr (.of_forall fun p ↦ ?_)
   simp [neg_sub]
 
-/-- For `H` continuous on the triangle `0 ≤ w ≤ s ≤ t` and `α < 1`, the function
-`(s, w) ↦ (t - s)^(-α) (s - w)^(-α) H(s, w)` on the triangle, extended by `0`, is integrable on the
+/-- For `H` continuous on the triangle `0 ≤ w ≤ s ≤ t` and `α, β < 1`, the function
+`(s, w) ↦ (t - s)^(-α) (s - w)^(-β) H(s, w)` on the triangle, extended by `0`, is integrable on the
 square `[0, t]²`. -/
-private theorem integrableOn_indicator_sub_rpow_mul_sub_rpow (hα : α < 1) {t : ℝ} (ht : 0 ≤ t)
-    {H : ℝ → ℝ → ℝ} (hH : ContinuousOn (Function.uncurry H) (volterraTriangle t)) :
+private theorem integrableOn_indicator_sub_rpow_mul_sub_rpow {β : ℝ} (hα : α < 1) (hβ : β < 1)
+    {t : ℝ} (ht : 0 ≤ t) {H : ℝ → ℝ → E}
+    (hH : ContinuousOn (Function.uncurry H) (volterraTriangle t)) :
     IntegrableOn ((volterraTriangle t).indicator fun p : ℝ × ℝ ↦
-      (t - p.1) ^ (-α) * (p.1 - p.2) ^ (-α) * H p.1 p.2) (uIcc 0 t ×ˢ uIcc 0 t) := by
+      ((t - p.1) ^ (-α) * (p.1 - p.2) ^ (-β)) • H p.1 p.2) (uIcc 0 t ×ˢ uIcc 0 t) := by
   obtain ⟨M, hM⟩ := (isCompact_volterraTriangle t).exists_bound_of_continuousOn hH
   have hM0 : 0 ≤ M :=
     (norm_nonneg _).trans (hM (0, 0) (mem_volterraTriangle.2 ⟨le_rfl, le_rfl, ht⟩))
   have hmeas : MeasurableSet (volterraTriangle t) := (isClosed_volterraTriangle t).measurableSet
   refine Integrable.mono'
-    ((integrable_indicator_sub_rpow_mul_indicator_rpow hα ht).const_mul M).integrableOn ?_
+    ((integrable_indicator_sub_rpow_mul_indicator_rpow hα hβ ht).const_mul M).integrableOn ?_
     (.of_forall fun p ↦ ?_)
   · refine (aestronglyMeasurable_indicator_iff hmeas).2 ?_
     refine ((by fun_prop : Measurable fun p : ℝ × ℝ ↦
-      (t - p.1) ^ (-α) * (p.1 - p.2) ^ (-α)).aestronglyMeasurable.mul
+      (t - p.1) ^ (-α) * (p.1 - p.2) ^ (-β)).aestronglyMeasurable.smul
       (hH.aestronglyMeasurable (μ := volume) hmeas)).mono_measure ?_
     exact Measure.restrict_mono subset_rfl Measure.restrict_le_self
   have ha0 : 0 ≤ (Icc 0 t).indicator (fun s ↦ (t - s) ^ (-α)) p.1 :=
     indicator_nonneg (fun s (hs : s ∈ Icc 0 t) ↦ Real.rpow_nonneg (sub_nonneg.2 hs.2) _) _
-  have hb0 : 0 ≤ (Icc 0 t).indicator (fun u ↦ u ^ (-α)) (p.1 - p.2) :=
+  have hb0 : 0 ≤ (Icc 0 t).indicator (fun u ↦ u ^ (-β)) (p.1 - p.2) :=
     indicator_nonneg (fun u (hu : u ∈ Icc 0 t) ↦ Real.rpow_nonneg hu.1 _) _
   by_cases hp : p ∈ volterraTriangle t
   · obtain ⟨h0, hst, hsT⟩ := mem_volterraTriangle.1 hp
     have h1 := Real.rpow_nonneg (sub_nonneg.2 hsT) (-α)
-    have h2 := Real.rpow_nonneg (sub_nonneg.2 hst) (-α)
+    have h2 := Real.rpow_nonneg (sub_nonneg.2 hst) (-β)
     rw [indicator_of_mem hp, indicator_of_mem (mem_Icc.2 ⟨h0.trans hst, hsT⟩),
-      indicator_of_mem (mem_Icc.2 ⟨sub_nonneg.2 hst, by linarith⟩), norm_mul, norm_mul,
-      Real.norm_of_nonneg h1, Real.norm_of_nonneg h2]
-    calc (t - p.1) ^ (-α) * (p.1 - p.2) ^ (-α) * ‖H p.1 p.2‖
-        ≤ (t - p.1) ^ (-α) * (p.1 - p.2) ^ (-α) * M := by gcongr; exact hM p hp
-      _ = M * ((t - p.1) ^ (-α) * (p.1 - p.2) ^ (-α)) := by ring
+      indicator_of_mem (mem_Icc.2 ⟨sub_nonneg.2 hst, by linarith⟩), norm_smul,
+      Real.norm_of_nonneg (mul_nonneg h1 h2)]
+    calc (t - p.1) ^ (-α) * (p.1 - p.2) ^ (-β) * ‖H p.1 p.2‖
+        ≤ (t - p.1) ^ (-α) * (p.1 - p.2) ^ (-β) * M := by gcongr; exact hM p hp
+      _ = M * ((t - p.1) ^ (-α) * (p.1 - p.2) ^ (-β)) := by ring
   · rw [indicator_of_notMem hp, norm_zero]
     positivity
 
 /-- **Fubini's theorem on the triangle for weakly singular kernels.** For `H` continuous on the
-triangle `0 ≤ w ≤ s ≤ t` and `α < 1`, the integrand `(t - s)^(-α) (s - w)^(-α) H(s, w)` may be
+triangle `0 ≤ w ≤ s ≤ t` and `α, β < 1`, the integrand `(t - s)^(-α) (s - w)^(-β) H(s, w)` may be
 integrated in either order. -/
-theorem integral_integral_swap_sub_rpow (hα : α < 1) {t : ℝ} (ht : 0 ≤ t)
-    {H : ℝ → ℝ → ℝ} (hH : ContinuousOn (Function.uncurry H) (volterraTriangle t)) :
-    ∫ s in (0 : ℝ)..t, ∫ w in (0 : ℝ)..s, (t - s) ^ (-α) * (s - w) ^ (-α) * H s w =
-      ∫ w in (0 : ℝ)..t, ∫ s in w..t, (t - s) ^ (-α) * (s - w) ^ (-α) * H s w := by
+theorem integral_integral_swap_sub_rpow {β : ℝ} (hα : α < 1) (hβ : β < 1) {t : ℝ} (ht : 0 ≤ t)
+    {H : ℝ → ℝ → E} (hH : ContinuousOn (Function.uncurry H) (volterraTriangle t)) :
+    ∫ s in (0 : ℝ)..t, ∫ w in (0 : ℝ)..s, ((t - s) ^ (-α) * (s - w) ^ (-β)) • H s w =
+      ∫ w in (0 : ℝ)..t, ∫ s in w..t, ((t - s) ^ (-α) * (s - w) ^ (-β)) • H s w := by
   -- Apply Fubini's theorem on the triangle to the integrand extended by `0` off the triangle.
-  set G : ℝ → ℝ → ℝ := fun s w ↦ (volterraTriangle t).indicator
-    (fun p : ℝ × ℝ ↦ (t - p.1) ^ (-α) * (p.1 - p.2) ^ (-α) * H p.1 p.2) (s, w)
+  set G : ℝ → ℝ → E := fun s w ↦ (volterraTriangle t).indicator
+    (fun p : ℝ × ℝ ↦ ((t - p.1) ^ (-α) * (p.1 - p.2) ^ (-β)) • H p.1 p.2) (s, w)
   have hswap := intervalIntegral.integral_integral_swap_triangle (g := G)
-    (integrableOn_indicator_sub_rpow_mul_sub_rpow hα ht hH)
+    (integrableOn_indicator_sub_rpow_mul_sub_rpow hα hβ ht hH)
   have hGF {s w : ℝ} (hw : 0 ≤ w) (hws : w ≤ s) (hs : s ≤ t) :
-      G s w = (t - s) ^ (-α) * (s - w) ^ (-α) * H s w :=
+      G s w = ((t - s) ^ (-α) * (s - w) ^ (-β)) • H s w :=
     indicator_of_mem (mem_volterraTriangle.2 ⟨hw, hws, hs⟩) _
-  calc ∫ s in (0 : ℝ)..t, ∫ w in (0 : ℝ)..s, (t - s) ^ (-α) * (s - w) ^ (-α) * H s w
+  calc ∫ s in (0 : ℝ)..t, ∫ w in (0 : ℝ)..s, ((t - s) ^ (-α) * (s - w) ^ (-β)) • H s w
       = ∫ s in (0 : ℝ)..t, ∫ w in (0 : ℝ)..s, G s w := by
         refine intervalIntegral.integral_congr fun s hs ↦ ?_
         rw [uIcc_of_le ht] at hs
@@ -780,7 +751,7 @@ theorem integral_integral_swap_sub_rpow (hα : α < 1) {t : ℝ} (ht : 0 ≤ t)
         rw [uIcc_of_le hs.1] at hw
         exact (hGF hw.1 hw.2 hs.2).symm
     _ = ∫ w in (0 : ℝ)..t, ∫ s in w..t, G s w := hswap
-    _ = ∫ w in (0 : ℝ)..t, ∫ s in w..t, (t - s) ^ (-α) * (s - w) ^ (-α) * H s w := by
+    _ = ∫ w in (0 : ℝ)..t, ∫ s in w..t, ((t - s) ^ (-α) * (s - w) ^ (-β)) • H s w := by
         refine intervalIntegral.integral_congr fun w hw ↦ ?_
         rw [uIcc_of_le ht] at hw
         refine intervalIntegral.integral_congr fun s hs ↦ ?_
@@ -794,9 +765,7 @@ private theorem continuousOn_integral_sub_rpow_mul_mul (hα : α < 1) {R : ℝ �
     (hg : ContinuousOn g (Icc 0 T)) :
     ContinuousOn (fun t ↦ ∫ s in (0 : ℝ)..t, (t - s) ^ (-α) * R t s * g s) (Icc 0 T) := by
   have h := continuousOn_integral_sub_rpow_smul hα (F := fun t s ↦ R t s * g s)
-    (ContinuousOn.mul (f := Function.uncurry R) (g := fun p ↦ g p.2) hR
-      (hg.comp continuousOn_snd fun p hp ↦ ⟨(mem_volterraTriangle.1 hp).1,
-        (mem_volterraTriangle.1 hp).2.1.trans (mem_volterraTriangle.1 hp).2.2⟩))
+    (continuousOn_volterra_mul hR hg)
   simpa only [smul_eq_mul, mul_assoc] using h
 
 /-- The identity behind the solution formula: for `Q` satisfying the resolvent equation and
@@ -822,12 +791,11 @@ private theorem integral_sub_rpow_mul_add_integral_eq (hα : α < 1) {K Q : ℝ 
       (mem_volterraTriangle.1 hp).2.2.trans ht.2⟩
   have hH : ContinuousOn (Function.uncurry fun s w ↦ K t s * Q s w * g w)
       (volterraTriangle t) := by
-    refine ((hK.comp (f := fun p : ℝ × ℝ ↦ (t, p.1)) (by fun_prop) fun p hp ↦ ?_).mul
-      (hQ.mono hsub)).mul (hg.comp continuousOn_snd fun p hp ↦ ?_)
-    · obtain ⟨h0, hst, hsT⟩ := mem_volterraTriangle.1 hp
-      exact mem_volterraTriangle.2 ⟨h0.trans hst, hsT, ht.2⟩
-    · obtain ⟨h0, hst, hsT⟩ := mem_volterraTriangle.1 (hsub hp)
-      exact ⟨h0, hst.trans hsT⟩
+    refine continuousOn_volterra_mul (d := fun p ↦ K t p.1 * Q p.1 p.2)
+      ((hK.comp (f := fun p : ℝ × ℝ ↦ (t, p.1)) (by fun_prop) fun p hp ↦ ?_).mul
+        (hQ.mono hsub)) (hg.mono (Icc_subset_Icc_right ht.2))
+    obtain ⟨h0, hst, hsT⟩ := mem_volterraTriangle.1 hp
+    exact mem_volterraTriangle.2 ⟨h0.trans hst, hsT, ht.2⟩
   -- Expand `y`, exchange the order of integration in the double integral, and evaluate the
   -- inner integral by the resolvent equation.
   calc ∫ s in (0 : ℝ)..t, (t - s) ^ (-α) * K t s *
@@ -841,7 +809,9 @@ private theorem integral_sub_rpow_mul_add_integral_eq (hα : α < 1) {K Q : ℝ 
     _ = (∫ s in (0 : ℝ)..t, (t - s) ^ (-α) * K t s * g s) +
           ∫ w in (0 : ℝ)..t, ∫ s in w..t, (t - s) ^ (-α) * (s - w) ^ (-α) *
             (K t s * Q s w * g w) := by
-        rw [← integral_integral_swap_sub_rpow hα ht.1 hH]
+        have h := integral_integral_swap_sub_rpow hα hα ht.1 hH
+        simp only [smul_eq_mul] at h
+        rw [← h]
         refine congrArg _ (intervalIntegral.integral_congr fun s _ ↦ ?_)
         rw [← intervalIntegral.integral_const_mul]
         refine intervalIntegral.integral_congr fun w _ ↦ ?_
