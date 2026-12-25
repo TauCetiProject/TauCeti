@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Bundle.Basic
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.OrderTwo
-import TauCeti.MeasureTheory.Function.Gluing.OpenCover
+import TauCeti.MeasureTheory.Function.Gluing
 
 /-!
 # Equivalence of rough principal bundles

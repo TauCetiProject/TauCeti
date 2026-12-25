@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Bundle.Equivalence
 public import TauCeti.Analysis.PDE.YangMills.Rough.Connection.Basic
-import TauCeti.MeasureTheory.Function.Gluing.OpenCover
+import TauCeti.MeasureTheory.Function.Gluing
 
 /-!
 # The rough connections on an open set and their equivalence
@@ -145,7 +145,7 @@ theorem IsTransport.trans {f : RoughBundle.Isomorphism.{w₁, w₂, w} P Q}
 /-- In dimension `d ≥ 3`, transport along `f` is the same as transport along the intertwining maps
 `T i a` determined by `f` on the intersections `U i ∩ V a` of the two covers
 (`ClosedSubgroup.RoughBundle.Isomorphism.exists_isIntertwiner`). -/
-theorem isTransport_iff_toIsomorphism {f : RoughBundle.Isomorphism.{w₁, w₂, w} P Q}
+theorem isTransport_iff_isTransport_toIsomorphism {f : RoughBundle.Isomorphism.{w₁, w₂, w} P Q}
     {T : P.ι → Q.ι → E → Matrix n n ℂ} (hT : P.IsIntertwiner Q T) (hd : 3 ≤ finrank ℝ E)
     (hfT : ∀ i a k, ∀ᵐ x ∂μ, x ∈ P.cover i → x ∈ Q.cover a → x ∈ f.cover k →
       T i a x = Q.transition a (f.right k) x * f.gauge k x * P.transition (f.left k) i x) :
@@ -232,14 +232,14 @@ theorem exists_isTransport (D : S.ConnectionOn P) (f : RoughBundle.Isomorphism.{
     (hd : 3 ≤ finrank ℝ E) : ∃ D' : S.ConnectionOn Q, D.IsTransport f D' := by
   obtain ⟨T, hT, hfT⟩ := f.exists_isIntertwiner hd
   obtain ⟨D', hD'⟩ := D.exists_isTransport_toIsomorphism hT hd
-  exact ⟨D', (isTransport_iff_toIsomorphism hT hd hfT).2 hD'⟩
+  exact ⟨D', (isTransport_iff_isTransport_toIsomorphism hT hd hfT).2 hD'⟩
 
 /-- **The transport of a connection is unique** almost everywhere, in dimension `d ≥ 3`. -/
 theorem IsTransport.ae_potential_eq {f : RoughBundle.Isomorphism.{w₁, w₂, w} P Q}
     (h : D.IsTransport f D') (h₁ : D.IsTransport f D₁) (hd : 3 ≤ finrank ℝ E) (a : Q.ι) :
     ∀ᵐ x ∂μ, x ∈ Q.cover a → D'.potential a x = D₁.potential a x := by
   obtain ⟨T, hT, hfT⟩ := f.exists_isIntertwiner hd
-  rw [isTransport_iff_toIsomorphism hT hd hfT, isTransport_toIsomorphism_iff] at h h₁
+  rw [isTransport_iff_isTransport_toIsomorphism hT hd hfT, isTransport_toIsomorphism_iff] at h h₁
   have key : ∀ᵐ x ∂μ, x ∈ ⨆ i, P.cover i → x ∈ Q.cover a →
       D'.potential a x = D₁.potential a x := by
     refine ae_mem_iSup_iff.2 fun i => ?_
@@ -320,7 +320,7 @@ theorem _root_.TauCeti.CompactMatrixStructureGroup.ConnectionOn.IsTransport.isEq
     {f : RoughBundle.Isomorphism.{w₁, w₂, w} D.bundle D'.bundle}
     (h : D.connection.IsTransport f D'.connection) (hd : 3 ≤ finrank ℝ E) : D.IsEquivalent D' :=
   let ⟨_, hT, hfT⟩ := f.exists_isIntertwiner hd
-  ⟨hT.toIsomorphism, (ConnectionOn.isTransport_iff_toIsomorphism hT hd hfT).1 h⟩
+  ⟨hT.toIsomorphism, (ConnectionOn.isTransport_iff_isTransport_toIsomorphism hT hd hfT).1 h⟩
 
 /-- In dimension `d ≥ 3`, rough connections are equivalent exactly when they are related by gauge
 transformations `T i a` on all the intersections `U i ∩ V a` of the two covers, which intertwine the
@@ -333,7 +333,7 @@ theorem isEquivalent_iff_exists_isIntertwiner (hd : 3 ≤ finrank ℝ E) :
   · rintro ⟨f, hf⟩
     obtain ⟨T, hT, hfT⟩ := f.exists_isIntertwiner hd
     exact ⟨T, hT, ConnectionOn.isTransport_toIsomorphism_iff.1
-      ((ConnectionOn.isTransport_iff_toIsomorphism hT hd hfT).1 hf)⟩
+      ((ConnectionOn.isTransport_iff_isTransport_toIsomorphism hT hd hfT).1 hf)⟩
   · rintro ⟨T, hT, h⟩
     exact ⟨hT.toIsomorphism, ConnectionOn.isTransport_toIsomorphism_iff.2 h⟩
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.YangMills.Rough.Bundle.Basic
 public import TauCeti.Analysis.PDE.YangMills.Rough.GaugeAction
 import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
-import TauCeti.MeasureTheory.Function.Gluing.OpenCover
+import TauCeti.MeasureTheory.Function.Gluing
 
 /-!
 # Connections on rough principal bundles and their curvature

@@ -20,9 +20,10 @@ Isomorphisms pull back as well, so equivalent bundles have equivalent pullbacks.
 
 ## Main declarations
 
-* `ClosedSubgroup.RoughBundle.rescale`, `ClosedSubgroup.RoughBundle.Isomorphism.rescale`: the
-  pullbacks of rough bundles and of their isomorphisms.
-* `ClosedSubgroup.RoughBundle.IsEquivalent.rescale`: the pullback respects equivalence.
+* `ClosedSubgroup.RoughBundle.compSmulAdd`,
+  `ClosedSubgroup.RoughBundle.Isomorphism.compSmulAdd`: the pullbacks of rough bundles and of
+  their isomorphisms.
+* `ClosedSubgroup.RoughBundle.IsEquivalent.compSmulAdd`: the pullback respects equivalence.
 -/
 
 public section
@@ -44,7 +45,7 @@ universe w₁ w₂ w
 
 /-- The **pullback of a rough bundle** along `x ↦ c x + b`, for `c ≠ 0`. -/
 @[expose, simps]
-def rescale (P : RoughBundle.{w} G X μ) {c : ℝ} (hc : c ≠ 0) (b : E) :
+def compSmulAdd (P : RoughBundle.{w} G X μ) {c : ℝ} (hc : c ≠ 0) (b : E) :
     RoughBundle.{w} G (Opens.comap (TauCeti.smulAddMap c b) X) μ where
   ι := P.ι
   cover i := Opens.comap (TauCeti.smulAddMap c b) (P.cover i)
@@ -58,16 +59,16 @@ def rescale (P : RoughBundle.{w} G X μ) {c : ℝ} (hc : c ≠ 0) (b : E) :
     simpa using (μ.quasiMeasurePreserving_smulAddMap hc b).ae (P.ae_transition_mul i j k)
 
 /-- The members of the cover of the pullback along `x ↦ c x + b` are the preimages. -/
-theorem mem_cover_rescale (P : RoughBundle.{w} G X μ) {c : ℝ} (hc : c ≠ 0) (b : E) {i : P.ι}
-    {x : E} : x ∈ (P.rescale hc b).cover i ↔ c • x + b ∈ P.cover i := by
+theorem mem_cover_compSmulAdd (P : RoughBundle.{w} G X μ) {c : ℝ} (hc : c ≠ 0) (b : E) {i : P.ι}
+    {x : E} : x ∈ (P.compSmulAdd hc b).cover i ↔ c • x + b ∈ P.cover i := by
   simp
 
 variable {P : RoughBundle.{w₁} G X μ} {Q : RoughBundle.{w₂} G X μ}
 
 /-- The pullback of an isomorphism of rough bundles along `x ↦ c x + b`, for `c ≠ 0`. -/
 @[expose, simps]
-def Isomorphism.rescale (f : Isomorphism.{w₁, w₂, w} P Q) {c : ℝ} (hc : c ≠ 0) (b : E) :
-    Isomorphism.{w₁, w₂, w} (P.rescale hc b) (Q.rescale hc b) where
+def Isomorphism.compSmulAdd (f : Isomorphism.{w₁, w₂, w} P Q) {c : ℝ} (hc : c ≠ 0) (b : E) :
+    Isomorphism.{w₁, w₂, w} (P.compSmulAdd hc b) (Q.compSmulAdd hc b) where
   κ := f.κ
   cover k := Opens.comap (TauCeti.smulAddMap c b) (f.cover k)
   iSup_cover := by rw [← map_iSup, f.iSup_cover]
@@ -82,15 +83,15 @@ def Isomorphism.rescale (f : Isomorphism.{w₁, w₂, w} P Q) {c : ℝ} (hc : c 
     simpa using (μ.quasiMeasurePreserving_smulAddMap hc b).ae (f.ae_gauge_mul k m)
 
 /-- The members of the common refinement of the pullback along `x ↦ c x + b` are the preimages. -/
-theorem Isomorphism.mem_cover_rescale (f : Isomorphism.{w₁, w₂, w} P Q) {c : ℝ} (hc : c ≠ 0)
-    (b : E) {k : f.κ} {x : E} : x ∈ (f.rescale hc b).cover k ↔ c • x + b ∈ f.cover k := by
+theorem Isomorphism.mem_cover_compSmulAdd (f : Isomorphism.{w₁, w₂, w} P Q) {c : ℝ} (hc : c ≠ 0)
+    (b : E) {k : f.κ} {x : E} : x ∈ (f.compSmulAdd hc b).cover k ↔ c • x + b ∈ f.cover k := by
   simp
 
 /-- Equivalent rough bundles have equivalent pullbacks along `x ↦ c x + b`. -/
-theorem IsEquivalent.rescale (h : P.IsEquivalent Q) {c : ℝ} (hc : c ≠ 0) (b : E) :
-    (P.rescale hc b).IsEquivalent (Q.rescale hc b) :=
+theorem IsEquivalent.compSmulAdd (h : P.IsEquivalent Q) {c : ℝ} (hc : c ≠ 0) (b : E) :
+    (P.compSmulAdd hc b).IsEquivalent (Q.compSmulAdd hc b) :=
   isEquivalent_iff_nonempty_isomorphism.2 <|
-    (isEquivalent_iff_nonempty_isomorphism.1 h).map fun f => f.rescale hc b
+    (isEquivalent_iff_nonempty_isomorphism.1 h).map fun f => f.compSmulAdd hc b
 
 end RoughBundle
 
