@@ -22,9 +22,9 @@ Racah's formula is a sum over `z` of
 four triangle sums `α₁ = j₁ + j₂ + j₃`, `α₂ = j₁ + l₂ + l₃`, `α₃ = l₁ + j₂ + l₃`,
 `α₄ = l₁ + l₂ + j₃` and the three sums `β₁ = j₁ + j₂ + l₁ + l₂`, `β₂ = j₂ + j₃ + l₂ + l₃`,
 `β₃ = j₃ + j₁ + l₃ + l₁`. The first Regge symmetry exchanges `α₃` and `α₄` and fixes every `β_s`;
-the second permutes the `α_r` and the `β_s` cyclically. Together with the tetrahedral symmetries
-they generate the group of order `144 = 4! · 3!` of all permutations of the `α_r` and of the
-`β_s` [Vilenkin–Klimyk, §8.4.3].
+the second fixes `α₁` and permutes `α₂, α₃, α₄` and the `β_s` cyclically. Together with the
+tetrahedral symmetries they generate the group of order `144 = 4! · 3!` of all permutations of the
+`α_r` and of the `β_s` [Vilenkin–Klimyk, §8.4.3].
 
 ## Conventions
 
@@ -45,7 +45,7 @@ four triples of the left side are admissible, and none of them can be dropped.
 
 For the first symmetry, the triangle coefficients of the two sides agree in pairs:
 `Δ(j₁ j₂' j₃') Δ(j₁ l₂' l₃') = Δ(j₁ j₂ j₃) Δ(j₁ l₂ l₃)`, and likewise for the two triangles
-through `l₁`, since the nine factorials under each pair of square roots are the same. Racah's sums
+through `l₁`, since the eight factorials under each pair of square roots are the same. Racah's sums
 of the two sides then agree term by term. The second symmetry is the first one, followed by a
 cyclic permutation of the columns and the first one again.
 
@@ -66,15 +66,14 @@ open Finset
 /-- Under the first Regge symmetry the triangle coefficients of the two triangles through the
 spin `j₁ = a / 2` have the same product. -/
 private theorem triangleCoefficient_mul_triangleCoefficient_regge {a b c e f s : ℕ}
-    (hs : b + c + e + f = 2 * s) (hb : b ≤ s) (hc : c ≤ s) (he : e ≤ s) (hf : f ≤ s)
-    (h₁ : IsTriad a b c) (h₂ : IsTriad a e f) :
+    (hs : b + c + e + f = 2 * s) (h₁ : IsTriad a b c) (h₂ : IsTriad a e f) :
     triangleCoefficient a (s - f) (s - e) * triangleCoefficient a (s - c) (s - b) =
       triangleCoefficient a b c * triangleCoefficient a e f := by
   obtain ⟨_, _, _, _⟩ := isTriad_iff_mod_two.1 h₁
   obtain ⟨_, _, _, _⟩ := isTriad_iff_mod_two.1 h₂
   refine (sq_eq_sq₀ (mul_pos (triangleCoefficient_pos ..) (triangleCoefficient_pos ..)).le
     (mul_pos (triangleCoefficient_pos ..) (triangleCoefficient_pos ..)).le).1 ?_
-  -- The nine factorials under the square roots are the same on both sides.
+  -- The eight factorials under the square roots are the same on both sides.
   rw [mul_pow, mul_pow,
     sq_triangleCoefficient_of_eq (d₁ := a) (d₂ := s - f) (d₃ := s - e) (x := (a + e - f) / 2)
       (y := (a + f - e) / 2) (z := (b + c - a) / 2) (s := (a + b + c) / 2) (by omega) (by omega)
@@ -106,8 +105,8 @@ theorem sixJ_regge {a b c d e f s : ℕ} (hs : b + c + e + f = 2 * s) (hb : b �
         triangleCoefficient a b c * triangleCoefficient a e f * triangleCoefficient d b f *
           triangleCoefficient d e c := by
       have hd := triangleCoefficient_mul_triangleCoefficient_regge (a := d) (b := b) (c := f)
-        (e := e) (f := c) (by omega) hb hf he hc h₃ h₄
-      rw [triangleCoefficient_mul_triangleCoefficient_regge hs hb hc he hf h₁ h₂, mul_assoc,
+        (e := e) (f := c) (s := s) (by omega) h₃ h₄
+      rw [triangleCoefficient_mul_triangleCoefficient_regge hs h₁ h₂, mul_assoc,
         mul_comm (triangleCoefficient d (s - f) (s - b)), hd, ← mul_assoc]
     rw [sixJ_def, sixJ_def, ite_eq_left ⟨h₁, h₂, h₃, h₄⟩, ite_eq_left h', hΔ,
       show (a + (s - f) + d + (s - c)) / 2 = (a + b + d + e) / 2 by omega]

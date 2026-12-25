@@ -13,7 +13,7 @@ public import TauCeti.RepresentationTheory.SU2.ClebschGordan.SixJ.Regge
 
 Checks of `TauCeti.SU2.sixJ_eq_sum_threeJ` (DLMF 34.4.1), with a negative control showing that its
 sign `(-1)^{k₁ + k₂ + k₃}` is needed, and of `TauCeti.SU2.sixJ_regge` (DLMF 34.5.9), with a
-negative control showing that its hypotheses are needed. Recall that `sixJ a b c d e f` is
+negative control showing that its hypothesis `f ≤ s` is needed. Recall that `sixJ a b c d e f` is
 `{j₁ j₂ j₃; l₁ l₂ l₃}` with `(a, b, c, d, e, f) = 2(j₁, j₂, j₃, l₁, l₂, l₃)`.
 
 * At `(0, 0, 0, 0, 0, 0)` both sides are `1`.
