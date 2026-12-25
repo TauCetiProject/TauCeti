@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -19,6 +19,7 @@ public import Mathlib.Topology.Sets.Closeds
 public import Mathlib.Topology.Sets.Opens
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
 import Mathlib.Topology.Compactness.LocallyFinite
+import Mathlib.Topology.Connected.CardComponents
 import Mathlib.Topology.DiscreteSubset
 import Mathlib.Topology.Homeomorph.Lemmas
 import Mathlib.Topology.Order.IntermediateValue
@@ -47,6 +48,8 @@ space by them.
 * `TauCeti.finite_connectedComponents_iff_finite_image_connectedComponentIn`: a subspace has
   finitely many components exactly when there are finitely many distinct ambient carriers.
 
+* `TauCeti.finite_connectedComponents_of_isPreconnected_of_iUnion_eq`: the union of finitely
+  many preconnected sets has finitely many connected components.
 * `ConnectedComponents.instMulActionOfContinuousConstSMul`: an action by continuous maps descends
   to connected components.
 * `ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq`: points of a set lie in the same
@@ -134,6 +137,8 @@ space by them.
   irreducible components implies finiteness of the connected components.
 * `Continuous.finite_connectedComponents_of_surjective`: a continuous surjection preserves
   finiteness of the connected-component quotient.
+* `IsClopen.finite_connectedComponents`: a clopen subspace of a space with finitely many
+  connected components has finitely many connected components.
 * `TauCeti.natCard_connectedComponents_eq_of_iUnion_eq_univ`: a space covered by finitely many
   pairwise disjoint closed connected sets has exactly as many connected components as sets.
 * `TauCeti.connectedComponentIn_eq_of_natCard_eq_two`: if a set with exactly two connected
@@ -161,6 +166,10 @@ adapted from `Mei/Topology/Connected/Adjacency.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), at
 `9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0).
 Original copyright (c) 2026 Mei contributors; original author: Codex.
+
+Adapted from [PoincareConjecture](https://github.com/frenzymath/PoincareConjecture)
+(revision `381ba51aca2ed7fbee89c3849cf635e6177b2298`):
+`finite_connectedComponents_of_isPreconnected_of_iUnion_eq`.
 -/
 
 public section
@@ -1242,6 +1251,25 @@ theorem _root_.Continuous.finite_connectedComponents_of_surjective
     (hsurj : Surjective f) [Finite (ConnectedComponents X)] :
     Finite (ConnectedComponents Y) :=
   Finite.of_surjective _ (hf.connectedComponentsMap_surjective hsurj)
+
+/-- A clopen subspace of a space with finitely many connected components has finitely many
+connected components. -/
+theorem _root_.IsClopen.finite_connectedComponents [Finite (ConnectedComponents X)] {s : Set X}
+    (hs : IsClopen s) : Finite (ConnectedComponents s) :=
+  hs.isOpen.isOpenMap_subtypeVal.finite_connectedComponents_of_finite_preimage_singleton
+    hs.isClosed.isClosedMap_subtypeVal continuous_subtypeVal
+    fun _ ↦ (Set.finite_singleton _).preimage Subtype.val_injective.injOn
+
+/-- A set that is the union of finitely many preconnected sets has finitely many
+connected components. -/
+theorem finite_connectedComponents_of_isPreconnected_of_iUnion_eq
+    {X I : Type*} [TopologicalSpace X] [Finite I] {S : Set X} (U : I → Set X)
+    (hconnected : ∀ i, IsPreconnected (U i)) (hcover : ⋃ i, U i = S) :
+    Finite (ConnectedComponents S) := by
+  apply finite_connectedComponents_iff_finite_image_connectedComponentIn.mpr
+  have hfin := (finite_range U).image_connectedComponentIn_sUnion (s := S)
+    (by rintro _ ⟨i, rfl⟩; exact hconnected i) (by rw [sUnion_range, hcover])
+  simpa only [sUnion_range, hcover] using hfin
 
 /-- A space with finitely many irreducible components has finitely many connected components. -/
 theorem finite_connectedComponents_of_finite_irreducibleComponents

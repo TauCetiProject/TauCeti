@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.QuotSMulTop
+public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Quotient
+public import TauCeti.Algebra.Homology.Adjunction
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
@@ -21,6 +23,11 @@ décalage.
 When the terms of `K` have no `r₂`-torsion, multiplication by `r₂` and the projection form a short
 exact sequence `0 ⟶ K / r₁ K ⟶ K / r₁ r₂ K ⟶ K / r₂ K ⟶ 0`. For `r₁ = r₂ = r` its connecting
 maps are the Bockstein maps of `K` modulo `r`.
+
+The reduction of `K` modulo `r` is also the degreewise extension of scalars along `R → R ⧸ (r)`. In
+this form the projection is the unit of the degreewise adjunction between extension and restriction
+of scalars, and when `r` acts injectively on the terms of `K` it forms a short exact sequence with
+multiplication by `r` on `K`.
 
 This is the analogue, for complexes of modules over a commutative ring, of
 `HomologicalComplex.quotSMulTop` for complexes of abelian groups and a natural number.
@@ -40,6 +47,9 @@ This is the analogue, for complexes of modules over a commutative ring, of
 
 * `HomologicalComplex.moduleCatQuotSMulTopShortComplex_shortExact`: it is short exact when the
   terms of `K` have no `r₂`-torsion.
+* `HomologicalComplex.shortExact_smul_id_extendRestrictScalarsAdj_mk_unit_app`: when `r` acts
+  injectively on the terms of `K`, multiplication by `r` on `K` and the unit of the degreewise
+  extension and restriction of scalars along `R → R ⧸ (r)` form a short exact sequence.
 -/
 
 public section
@@ -282,5 +292,40 @@ noncomputable def moduleCatQuotSMulTopShortComplexMap (φ : K ⟶ L) :
   comm₂₃ := moduleCatQuotSMulTop_hom_ext <| by simp [moduleCatQuotSMulTopShortComplex]
 
 end ShortExact
+
+section ExtendScalars
+
+variable (K : HomologicalComplex (ModuleCat.{max v u} R) c) {r : R}
+
+/-- For `r ∈ J`, multiplication by `r` on `K` followed by the unit of the degreewise extension and
+restriction of scalars along `R → R ⧸ J` is zero. -/
+@[reassoc]
+theorem smul_id_comp_extendRestrictScalarsAdj_mk_unit_app {J : Ideal R} (hr : r ∈ J) :
+    (r • 𝟙 K) ≫ ((ModuleCat.extendRestrictScalarsAdj
+      (Ideal.Quotient.mk J)).mapHomologicalComplex c).unit.app K = 0 := by
+  ext i : 1
+  rw [comp_f, smul_f_apply, id_f, Adjunction.mapHomologicalComplex_unit_app_f]
+  exact Ideal.smul_id_comp_extendRestrictScalarsAdj_mk_unit_app (K.X i) hr
+
+variable {K} in
+/-- **Reduction of a complex modulo a regular element.** If `r` acts injectively on the terms of
+`K`, multiplication by `r` and the unit of the degreewise extension and restriction of scalars along
+`R → R ⧸ (r)` form a short exact sequence `0 ⟶ K ⟶ K ⟶ K/rK ⟶ 0`. -/
+theorem shortExact_smul_id_extendRestrictScalarsAdj_mk_unit_app
+    (hK : ∀ i, IsSMulRegular (K.X i) r) :
+    (ShortComplex.mk (r • 𝟙 K) _ (K.smul_id_comp_extendRestrictScalarsAdj_mk_unit_app
+      (Ideal.mem_span_singleton_self r))).ShortExact :=
+  have hr := Ideal.mem_span_singleton_self r
+  shortExact_of_degreewise_shortExact _ fun i ↦
+    (ShortComplex.shortExact_iff_of_iso
+      (ShortComplex.isoMk
+        (S₁ := (ShortComplex.mk (r • 𝟙 K) _
+          (K.smul_id_comp_extendRestrictScalarsAdj_mk_unit_app hr)).map (eval _ _ i))
+        (S₂ := .mk (r • 𝟙 (K.X i)) _
+          (Ideal.smul_id_comp_extendRestrictScalarsAdj_mk_unit_app (K.X i) hr))
+        (Iso.refl _) (Iso.refl _) (Iso.refl _) (by simp) (by simp))).2
+      (Ideal.shortExact_smul_id_extendRestrictScalarsAdj_mk_unit_app (hK i))
+
+end ExtendScalars
 
 end HomologicalComplex

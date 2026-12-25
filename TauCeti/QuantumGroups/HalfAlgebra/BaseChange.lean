@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.RingTheory.IsTensorProduct
 
 import Mathlib.RingTheory.Flat.Equalizer
+import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
@@ -26,6 +27,11 @@ the original half as the subalgebra generated over the original coefficients by 
 generators. When the extended coefficient ring is free over the original ring, taking the
 radical commutes with extension, giving a scalar-extension isomorphism. This identification
 preserves the descended form, augmentation, skew derivatives and diagonal scalings.
+For the same extensions, and without symmetry, elements satisfying the relations in the radical over
+the original ring satisfy those over the extended ring
+(`lift_one_tmul_eq_zero_of_mem_halfRadical`).
+Without freeness, scalars that are independent over the original ring are independent over the
+image of the original half (`LinearIndependent.eq_zero_of_sum_smul_halfMap_eq_zero`).
 
 The free pairing and radical construction are from G. Lusztig, *Introduction to Quantum Groups*,
 Birkhäuser, 1993, §1.2.
@@ -161,6 +167,26 @@ theorem comap_halfRadical_baseChangeEquiv :
       (halfRadical χ).baseChange S :=
   Submodule.ext (freeAlgebra_baseChangeEquiv_mem_halfRadical_iff S χ)
 
+variable [Module.Free R S] in
+/-- Let `S` be free as an `R`-module. If the elements `g i` of an `R`-algebra satisfy the relations
+in the radical of the form for `χ`, then the elements `1 ⊗ g i` of its extension to `S` satisfy the
+relations in the radical of the form for the extended parameters. -/
+theorem lift_one_tmul_eq_zero_of_mem_halfRadical {A : Type*} [Semiring A] [Algebra R A] {g : I → A}
+    (hg : ∀ x ∈ halfRadical χ, FreeAlgebra.lift R g x = 0) {x : FreeAlgebra S I}
+    (hx : x ∈ halfRadical χₛ) : FreeAlgebra.lift S (fun i => (1 : S) ⊗ₜ[R] g i) x = 0 := by
+  obtain ⟨w, rfl⟩ := (FreeAlgebra.baseChangeEquiv R S (X := I)).surjective x
+  let φ := (FreeAlgebra.lift S fun i => (1 : S) ⊗ₜ[R] g i).comp
+    (FreeAlgebra.baseChangeEquiv R S).toAlgHom
+  have hφ : (φ.restrictScalars R).comp Algebra.TensorProduct.includeRight =
+      Algebra.TensorProduct.includeRight.comp (FreeAlgebra.lift R g) := by
+    ext i
+    simp [φ]
+  have hle : (halfRadical χ).baseChange S ≤ LinearMap.ker φ.toLinearMap := by
+    refine Submodule.baseChange_le_iff_le_comap.mpr fun y hy => ?_
+    have h : φ (1 ⊗ₜ y) = 1 ⊗ₜ FreeAlgebra.lift R g y := DFunLike.congr_fun hφ y
+    simpa [hg y hy] using h
+  exact hle ((freeAlgebra_baseChangeEquiv_mem_halfRadical_iff S χ w).mp hx)
+
 end Free
 
 section Half
@@ -266,6 +292,20 @@ private theorem halfMap_liftEquiv_baseChange_halfMk (x : S ⊗[R] FreeAlgebra R 
   rw [hfree] at h
   simpa only [← AlgHom.liftEquiv_toLinearMap, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
     AlgEquiv.toLinearMap_apply] using LinearMap.congr_fun h x
+
+variable {S χ hχ} in
+/-- Scalars that are independent over `R` stay independent over the image of the half algebra. -/
+theorem _root_.LinearIndependent.eq_zero_of_sum_smul_halfMap_eq_zero {κ : Type*} [Fintype κ]
+    {t : κ → S} (ht : LinearIndependent R t) {z : κ → Half χ hχ}
+    (hz : ∑ k, t k • halfMap S χ hχ (z k) = 0) : z = 0 := by
+  funext k
+  refine (halfPairing_nondegenerate χ hχ).1 (z k) fun y => ?_
+  refine Fintype.linearIndependent_iff.1 ht (fun k => halfPairing χ hχ (z k) y) ?_ k
+  have h := congrArg (fun w => halfPairing χₛ hχₛ w (halfMap S χ hχ y)) hz
+  simp only [map_sum, map_smul, map_zero, LinearMap.sum_apply, LinearMap.smul_apply,
+    LinearMap.zero_apply, halfPairing_halfMap] at h
+  refine (Finset.sum_congr rfl fun k _ => ?_).trans h
+  rw [smul_eq_mul, Algebra.smul_def, mul_comm]
 
 variable [Module.Free R S]
 

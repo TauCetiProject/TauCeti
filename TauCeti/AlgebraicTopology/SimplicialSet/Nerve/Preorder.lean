@@ -29,6 +29,12 @@ is sent to an upper bound.
   that are monotone along edges.
 * `CategoryTheory.nerve.hom_ext_of_preorder`: maps to the nerve of a preorder agree when they agree
   on vertices.
+* `CategoryTheory.nerve.mono_nerveMap_of_injective`: an injective monotone map induces a
+  monomorphism of nerves.
+* `CategoryTheory.nerve.mem_range_nerveMap_app_iff`: a chain comes from the source of an order
+  embedding exactly when all its elements do.
+* `CategoryTheory.nerve.obj_le_of_isMax`: an element of a chain that is maximal in the preorder is
+  the greatest element of the chain.
 -/
 
 public section
@@ -79,6 +85,44 @@ lemma hom_ext_of_preorder {f f' : X ⟶ nerve P}
   have hf := congrArg nerveEquiv (f.naturality_apply (SimplexCategory.const ⦋0⦌ n.unop i).op s)
   have hf' := congrArg nerveEquiv (f'.naturality_apply (SimplexCategory.const ⦋0⦌ n.unop i).op s)
   exact hf.symm.trans ((h _).trans hf')
+
+/-- A functor between preorders that is injective on objects induces a monomorphism of nerves. -/
+lemma mono_nerveMap_of_injective {Q : Type u} [Preorder Q] {F : P ⥤ Q}
+    (hF : Function.Injective F.obj) : Mono (nerveMap F) := by
+  have (n : SimplexCategoryᵒᵖ) : Mono ((nerveMap F).app n) :=
+    (mono_iff_injective _).2 fun s t h ↦ nerve.ext_of_isThin <| funext fun i ↦ hF <| by
+      rw [← nerveMap_app_obj, h, nerveMap_app_obj]
+  exact NatTrans.mono_of_mono_app _
+
+/-- The nerve of an order embedding is a monomorphism. -/
+instance mono_nerveMap_orderEmbedding {Q : Type u} [Preorder Q] (f : P ↪o Q) :
+    Mono (nerveMap f.monotone.functor) :=
+  mono_nerveMap_of_injective f.injective
+
+/-- A chain of a preorder lies in the image of the nerve of an order embedding exactly when each
+of its elements lies in the image of the embedding. -/
+lemma mem_range_nerveMap_app_iff {Q : Type u} [Preorder Q] (f : P ↪o Q) {n : ℕ}
+    (s : (nerve Q) _⦋n⦌) :
+    s ∈ Set.range ((nerveMap f.monotone.functor).app (op ⦋n⦌)) ↔
+      ∀ i : Fin (n + 1), s.obj i ∈ Set.range f := by
+  constructor
+  · rintro ⟨t, rfl⟩ i
+    exact ⟨t.obj i, (nerveMap_app_obj f.monotone.functor t i).symm⟩
+  · intro h
+    choose g hg using h
+    have hmono : Monotone g := fun i j hij ↦ by
+      rw [← f.le_iff_le, hg, hg]
+      exact (s.map (homOfLE hij)).le
+    exact ⟨hmono.functor, nerve.ext_of_isThin <| funext fun i ↦
+      (nerveMap_app_obj _ _ i).trans (hg i)⟩
+
+/-- If an element of a chain of a preorder `P` is maximal in `P`, then it is the greatest element of
+the chain. -/
+lemma obj_le_of_isMax {n : ℕ} (s : (nerve P) _⦋n⦌) {i : Fin (n + 1)} (hi : IsMax (s.obj i))
+    (j : Fin (n + 1)) : s.obj j ≤ s.obj i := by
+  obtain h | h := le_total i j
+  · exact hi (s.map (homOfLE h)).le
+  · exact (s.map (homOfLE h)).le
 
 /-- Maps from a simplicial set `X` to the nerve of a preorder `P` correspond to maps
 `X _⦋0⦌ → P` on vertices that are monotone along the edges of `X`. -/
