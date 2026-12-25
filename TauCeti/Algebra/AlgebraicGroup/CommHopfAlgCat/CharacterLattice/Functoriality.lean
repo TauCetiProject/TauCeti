@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Rep.Basic
+public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Continuous
+import TauCeti.RepresentationTheory.Dual
 
 /-!
 # Functoriality of geometric character groups
@@ -33,6 +36,9 @@ this functor to coordinate rings of tori is the character-lattice functor used i
   an isomorphism of Hopf algebras.
 * `TauCeti.CommHopfAlgCat.geometricCharacterRepresentation`: the absolute-Galois representation
   on geometric characters.
+* `TauCeti.CommHopfAlgCat.characterDualRepresentation`: the contragredient representation on
+  integral functionals on geometric characters. If the characters are finitely generated, then the
+  stabilizers are open (`TauCeti.CommHopfAlgCat.isOpen_stabilizer_characterDualRepresentation`).
 * `TauCeti.CommHopfAlgCat.geometricCharacterFunctor`: functoriality of that representation.
 
 ## References
@@ -207,6 +213,55 @@ theorem ofMulDistribMulAction_geometricCharacterGroup_apply_apply (H : _root_.Co
     Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
       (geometricCharacterGroup H) sigma x = sigma • x := by
   rw [Representation.ofMulDistribMulAction_apply_apply, ← toMul_smul, ofMul_toMul]
+
+/-- The contragredient action of the absolute Galois group on the integral functionals on the
+geometric characters. For a torus these functionals are the geometric cocharacters; see
+`TauCeti.MultiplicativeTypeCommHopfAlgCat.cocharacterLatticeLinearEquivDual`. -/
+noncomputable def characterDualRepresentation (H : _root_.CommHopfAlgCat.{u} k) :
+    Representation ℤ (Field.absoluteGaloisGroup k) (Module.Dual ℤ (additiveCharacterGroup H)) :=
+  (Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
+    (geometricCharacterGroup H)).dual
+
+/-- `characterDualRepresentation H` is the contragredient of
+`geometricCharacterRepresentation H`. -/
+theorem characterDualRepresentation_eq_dual (H : _root_.CommHopfAlgCat.{u} k) :
+    characterDualRepresentation H = (geometricCharacterRepresentation H).ρ.dual :=
+  (rfl)
+
+/-- The Galois group acts on functionals through the inverse action on characters. -/
+@[simp]
+theorem characterDualRepresentation_apply_apply (H : _root_.CommHopfAlgCat.{u} k)
+    (sigma : Field.absoluteGaloisGroup k) (mu : Module.Dual ℤ (additiveCharacterGroup H))
+    (x : additiveCharacterGroup H) :
+    characterDualRepresentation H sigma mu x = mu (sigma⁻¹ • x) := by
+  rw [characterDualRepresentation, Representation.dual_apply_apply,
+    ofMulDistribMulAction_geometricCharacterGroup_apply_apply]
+
+/-- Pulling functionals back along the character map of a morphism is equivariant. -/
+theorem characterDualRepresentation_comp_additiveCharacterMap
+    {H K : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ K) (sigma : Field.absoluteGaloisGroup k)
+    (mu : Module.Dual ℤ (additiveCharacterGroup K)) :
+    characterDualRepresentation H sigma (mu ∘ₗ additiveCharacterMap f) =
+      characterDualRepresentation K sigma mu ∘ₗ additiveCharacterMap f := by
+  ext x
+  simp
+
+/-- If the group of geometric characters is finitely generated, for instance for an affine group of
+finite type, then every integral functional on it has an open stabilizer in the absolute Galois
+group. For a torus this says that every cocharacter is defined over a finite extension. -/
+theorem isOpen_stabilizer_characterDualRepresentation (H : _root_.CommHopfAlgCat.{u} k)
+    [Module.Finite ℤ (additiveCharacterGroup H)] (mu : Module.Dual ℤ (additiveCharacterGroup H)) :
+    IsOpen ((characterDualRepresentation H).stabilizer mu : Set (Field.absoluteGaloisGroup k)) := by
+  obtain ⟨s, hs⟩ : (⊤ : Submodule ℤ (additiveCharacterGroup H)).FG := Module.Finite.fg_top
+  -- The stabilizer contains the intersection of the stabilizers of finitely many generators.
+  refine Subgroup.isOpen_mono
+    (H₁ := ⨅ x ∈ s, MulAction.stabilizer (Field.absoluteGaloisGroup k) x) (fun sigma hsigma ↦ ?_) ?_
+  · refine Representation.mem_stabilizer.2 (LinearMap.ext_on hs fun x hx ↦ ?_)
+    have hx' : sigma ∈ MulAction.stabilizer (Field.absoluteGaloisGroup k) x := by
+      simpa only [Subgroup.mem_iInf] using Subgroup.mem_iInf.1 (Subgroup.mem_iInf.1 hsigma x) hx
+    rw [characterDualRepresentation_apply_apply, MulAction.mem_stabilizer_iff.1 (inv_mem hx')]
+  · simp only [Subgroup.coe_iInf]
+    exact s.finite_toSet.isOpen_biInter fun x _ ↦ stabilizer_additiveGroupLike_isOpen x
 
 /-- The additive character map bundled as an intertwining map between the geometric-character
 representations. -/
