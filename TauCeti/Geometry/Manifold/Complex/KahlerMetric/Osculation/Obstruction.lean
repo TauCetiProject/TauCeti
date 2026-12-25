@@ -186,10 +186,8 @@ theorem not_forall_hasFDerivAt_hermitianMatrix_stretchedMetric {ι : Type*}
   have ht : (0 : ℂ × ℂ) ∈ e.target := h0 ▸ e.map_source hp
   have hep : e.symm 0 = ⟨0, zero_mem_stretchedDomain⟩ :=
     (congrArg e.symm h0).symm.trans (e.left_inv hp)
-  refine mextDeriv_fundamentalForm_stretchedMetric_ne_zero ?_
-  rw [← hep, stretchedMetric.mextDeriv_fundamentalForm_eq_zero_iff stretchedMetric_inner_I_smul
-    he ht, (stretchedMetric.hasFDerivAt_hermitianMatrix_zero_iff stretchedMetric_inner_I_smul b
-      he ht).1 h]
-  simp
+  exact mextDeriv_fundamentalForm_stretchedMetric_ne_zero (hep ▸
+    stretchedMetric.mextDeriv_fundamentalForm_eq_zero_of_hasFDerivAt_hermitianMatrix
+      stretchedMetric_inner_I_smul b he ht h)
 
 end TauCeti

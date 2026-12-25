@@ -54,6 +54,8 @@ The metric read in coordinates is the field of real bilinear forms
   chart, through the first derivative of the metric.
 * `Bundle.ContMDiffRiemannianMetric.mextDeriv_fundamentalForm_eq_zero_iff`: `dω = 0` at a point as
   a cyclic condition on the first derivative of the metric in a holomorphic chart.
+* `mextDeriv_fundamentalForm_eq_zero_of_hasFDerivAt_hermitianMatrix`, in the same namespace: if `dH`
+  vanishes at a point of a holomorphic chart, then `dω` vanishes at the corresponding point.
 * `Bundle.ContMDiffRiemannianMetric.exists_mem_maximalAtlas_quadratic`: the quadratic change of
   holomorphic coordinates that removes the first derivative of the metric at a point where `dω`
   vanishes.
@@ -184,6 +186,18 @@ private theorem derivative_coordinateForm_symmetries
 
 omit [FiniteDimensional ℂ E] in
 include hg in
+/-- In the first derivative of a Hermitian metric in a holomorphic chart, multiplication by `i`
+moves from the last argument to the one before with a sign. -/
+private theorem derivative_coordinateForm_I_smul_right
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M) (hw : w ∈ e.target) (x u v : E) :
+    fderiv ℝ (g.coordinateForm e.symm) w x u (Complex.I • v) =
+      -fderiv ℝ (g.coordinateForm e.symm) w x (Complex.I • u) v :=
+  LinearMap.BilinForm.apply_I_smul_right
+    (B := (fderiv ℝ (g.coordinateForm e.symm) w x).toBilinForm)
+    (fun u v ↦ (g.derivative_coordinateForm_symmetries hg he hw x u v).2) u v
+
+omit [FiniteDimensional ℂ E] in
+include hg in
 /-- In a holomorphic chart, the entries of the matrix `H` of a Hermitian metric have vanishing real
 derivative at `w` exactly when the field of bilinear forms has. -/
 theorem hasFDerivAt_hermitianMatrix_zero_iff (b : Basis ι ℂ E)
@@ -191,7 +205,6 @@ theorem hasFDerivAt_hermitianMatrix_zero_iff (b : Basis ι ℂ E)
     (∀ j k, HasFDerivAt (𝕜 := ℝ) (fun w ↦ g.hermitianMatrix b e.symm w j k) 0 w) ↔
       fderiv ℝ (g.coordinateForm e.symm) w = 0 := by
   have hd := g.hasFDerivAt_coordinateForm_apply (g.differentiableAt_coordinateForm_symm he hw)
-  have hs := g.derivative_coordinateForm_symmetries hg he hw
   constructor
   · intro h
     set A := fderiv ℝ (g.coordinateForm e.symm) w
@@ -208,8 +221,8 @@ theorem hasFDerivAt_hermitianMatrix_zero_iff (b : Basis ι ℂ E)
     ext x u v
     refine LinearMap.congr_fun (b.ext_real (f := (A x u).toLinearMap) (g := 0)
       (fun k ↦ hbu x k u) fun k ↦ ?_) v
-    rw [ContinuousLinearMap.coe_coe, LinearMap.zero_apply, ← (hs x u _).2, smul_smul,
-      Complex.I_mul_I, neg_one_smul, map_neg, hbu, neg_zero]
+    rw [ContinuousLinearMap.coe_coe, LinearMap.zero_apply,
+      g.derivative_coordinateForm_I_smul_right hg he hw, hbu, neg_zero]
   · intro h j k
     -- The derivative of a value of the metric is `fderiv ℝ (g.coordinateForm e.symm) w` with its
     -- last two arguments fixed, hence `0`.
@@ -265,8 +278,7 @@ theorem mextDeriv_fundamentalForm_apply_mfderiv (he : e ∈ IsManifold.maximalAt
   refine (extDeriv_apply_triple w x y z).trans ?_
   rw [hφA, hφA, hφA]
   have ha := (g.derivative_coordinateForm_symmetries hg he hw y (Complex.I • z) x).1
-  have hb := (g.derivative_coordinateForm_symmetries hg he hw y (Complex.I • x) z).2
-  rw [smul_smul, Complex.I_mul_I, neg_one_smul, map_neg, neg_apply] at hb
+  have hb := g.derivative_coordinateForm_I_smul_right hg he hw y x z
   linarith
 
 /-- **`dω = 0` at a point, in a holomorphic chart.** Let `A` be the first derivative at `w` of the
@@ -293,6 +305,17 @@ theorem mextDeriv_fundamentalForm_eq_zero_iff (he : e ∈ IsManifold.maximalAtla
     rw [hv]
     exact (g.mextDeriv_fundamentalForm_apply_mfderiv hg he hw _ _ _).trans (h _ _ _)
 
+/-- If the entries of the matrix `H` of a Hermitian metric in a holomorphic chart have vanishing
+real derivative at `w`, then `dω` vanishes at the corresponding point. The value `H(w)` is
+arbitrary. -/
+theorem mextDeriv_fundamentalForm_eq_zero_of_hasFDerivAt_hermitianMatrix (b : Basis ι ℂ E)
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M) (hw : w ∈ e.target)
+    (h : ∀ j k, HasFDerivAt (𝕜 := ℝ) (fun y ↦ g.hermitianMatrix b e.symm y j k) 0 w) :
+    mextDeriv (g.fundamentalForm hg).val (e.symm w) = 0 := by
+  rw [g.mextDeriv_fundamentalForm_eq_zero_iff hg he hw,
+    (g.hasFDerivAt_hermitianMatrix_zero_iff hg b he hw).1 h]
+  simp
+
 /-- In holomorphic coordinates, the entries of the matrix of a Hermitian metric are the values, on
 the coordinate vectors `dψ (b j)`, of the Hermitian form `h = g + i ω` of the fundamental form. -/
 theorem hermitianMatrix_apply_eq_twoFormHermitianForm (b : ι → E) {ψ : E → M}
@@ -305,6 +328,28 @@ theorem hermitianMatrix_apply_eq_twoFormHermitianForm (b : ι → E) {ψ : E →
   · exact ((g.fundamentalForm_apply_eq_inner_I_smul hg (ψ w) _).trans (hg _ _ _)).symm
   · refine Eq.trans ?_ (g.fundamentalForm_apply_eq_inner_I_smul hg (ψ w) _).symm
     exact congrArg (fun a ↦ g.inner (ψ w) a (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w (b k))) hs
+
+/-- A holomorphic change of coordinates `φ` around `0`, with differentials `φ' w`, turns a
+holomorphic chart `e₀` into a holomorphic chart `e` with inverse `e₀.symm ∘ φ` near `0`. In `e`, the
+metric at `w` is the metric in `e₀` at `φ w`, evaluated on the images of the vectors under
+`φ' w`. -/
+private theorem exists_mem_maximalAtlas_coordinateForm_eq
+    (he₀ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M) {φ : E → E} {φ' : E → E →L[ℂ] E}
+    (hφ : ∀ w, HasFDerivAt φ (φ' w) w) (hb : Bijective (φ' 0)) (h₀ : φ 0 ∈ e₀.target) :
+    ∃ e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M, 0 ∈ e.target ∧ e.symm =ᶠ[𝓝 0] e₀.symm ∘ φ ∧
+      ∀ᶠ w in 𝓝 0, ∀ u v, g.coordinateForm e.symm w u v =
+        g.coordinateForm e₀.symm (φ w) (φ' w u) (φ' w v) := by
+  obtain ⟨e, he, h0, heq⟩ := MDifferentiableOn.exists_mem_maximalAtlas_symm_eventuallyEq he₀
+    (φ := φ) (fun w _ ↦ (hφ w).differentiableAt.mdifferentiableAt.mdifferentiableWithinAt)
+    univ_mem h₀ (by rwa [mfderiv_eq_fderiv, (hφ 0).fderiv])
+  refine ⟨e, he, h0, heq, ?_⟩
+  filter_upwards [heq.coordinateForm g,
+    (hφ 0).continuousAt.eventually_mem (e₀.open_target.mem_nhds h₀)] with w hw hφw u v
+  rw [hw, g.coordinateForm_comp_apply
+    ((contMDiffAt_symm_of_mem_maximalAtlas
+      (IsManifold.maximalAtlas_subset_restrictScalars ℝ he₀) hφw).mdifferentiableAt (by simp))
+    ((hφ w).restrictScalars ℝ)]
+  simp only [ContinuousLinearMap.coe_restrictScalars']
 
 /-- **The quadratic change of coordinates.** Let `e₀` be a holomorphic chart whose target contains
 `0`, and suppose that `dω` vanishes at the point with coordinate `0`. Let `A` be the first
@@ -332,24 +377,14 @@ theorem exists_mem_maximalAtlas_quadratic (he₀ : e₀ ∈ IsManifold.maximalAt
       ((g.mextDeriv_fundamentalForm_eq_zero_iff hg he₀ h₀).1 hω)
   let φ : E → E := fun w ↦ w - (2⁻¹ : ℂ) • Γ w w
   have hφ (w : E) : HasFDerivAt (𝕜 := ℂ) φ (.id ℂ E - Γ w) w :=
-    hasFDerivAt_sub_half_smul_apply_apply Γ hΓs w
+    Γ.hasFDerivAt_sub_half_smul_apply_apply hΓs w
   have hφ0 : φ 0 = 0 := by simp [φ]
-  obtain ⟨e, he, h0, heq⟩ := MDifferentiableOn.exists_mem_maximalAtlas_symm_eventuallyEq he₀
-    (φ := φ) (fun w _ ↦ (hφ w).differentiableAt.mdifferentiableAt.mdifferentiableWithinAt)
-    univ_mem (by rwa [hφ0])
-    (by rw [mfderiv_eq_fderiv, (hφ 0).fderiv, map_zero, sub_zero]; exact bijective_id)
+  obtain ⟨e, he, h0, heq, hform'⟩ := g.exists_mem_maximalAtlas_coordinateForm_eq he₀ hφ
+    (by rw [map_zero, sub_zero]; exact bijective_id) (by rwa [hφ0])
   -- The form in the new chart, near the origin.
   have hform (u v : E) : (fun w ↦ g.coordinateForm e.symm w u v) =ᶠ[𝓝 0]
-      fun w ↦ g.coordinateForm e₀.symm (φ w) (u - Γ w u) (v - Γ w v) := by
-    have hmem : ∀ᶠ w in 𝓝 (0 : E), φ w ∈ e₀.target :=
-      (hφ 0).continuousAt.eventually_mem (by rw [hφ0]; exact e₀.open_target.mem_nhds h₀)
-    filter_upwards [heq.coordinateForm g, hmem] with w hw hφw
-    rw [hw, g.coordinateForm_comp_apply
-      ((contMDiffAt_symm_of_mem_maximalAtlas
-        (IsManifold.maximalAtlas_subset_restrictScalars ℝ he₀) hφw).mdifferentiableAt (by simp))
-      ((hφ w).restrictScalars ℝ)]
-    simp only [ContinuousLinearMap.coe_restrictScalars', sub_apply,
-      ContinuousLinearMap.id_apply]
+      fun w ↦ g.coordinateForm e₀.symm (φ w) (u - Γ w u) (v - Γ w v) :=
+    hform'.mono fun w hw ↦ hw u v
   refine ⟨Γ, hΓs, hΓ, e, he, h0, heq, ?_, ?_⟩
   · ext u v
     simpa [hφ0] using (hform u v).eq_of_nhds
@@ -377,20 +412,14 @@ theorem exists_mem_maximalAtlas_hermitianMatrix_eq_one [DecidableEq ι] (b : Bas
   let φ : E → E := fun w ↦ L w + c p
   have hφ (w : E) : HasFDerivAt (𝕜 := ℂ) φ (L : E →L[ℂ] E) w := L.hasFDerivAt.add_const _
   have hφ0 : φ 0 = c p := by simp [φ]
-  obtain ⟨e, he, h0, heq⟩ := MDifferentiableOn.exists_mem_maximalAtlas_symm_eventuallyEq hc
-    (φ := φ) (fun w _ ↦ (hφ w).differentiableAt.mdifferentiableAt.mdifferentiableWithinAt)
-    univ_mem (by rwa [hφ0]) (by rw [mfderiv_eq_fderiv, (hφ 0).fderiv]; exact L.bijective)
+  obtain ⟨e, he, h0, heq, hform'⟩ := g.exists_mem_maximalAtlas_coordinateForm_eq hc hφ
+    L.bijective (by rwa [hφ0])
   have hep : e.symm 0 = p := by
     rw [heq.eq_of_nhds, comp_apply, hφ0]
     exact c.left_inv (mem_chart_source E p)
   refine ⟨e, he, hep ▸ e.map_target h0, by rw [← hep, e.right_inv h0], ?_⟩
   have hform (u v : E) : g.coordinateForm e.symm 0 u v = G (L u) (L v) := by
-    rw [(heq.coordinateForm g).eq_of_nhds, g.coordinateForm_comp_apply
-      (φ' := (L : E →L[ℂ] E).restrictScalars ℝ) ?_ ((hφ 0).restrictScalars ℝ), hφ0]
-    · simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe, G]
-    · rw [hφ0]
-      exact (contMDiffAt_symm_of_mem_maximalAtlas
-        (IsManifold.maximalAtlas_subset_restrictScalars ℝ hc) hcp).mdifferentiableAt (by simp)
+    simpa only [hφ0, G, ContinuousLinearEquiv.coe_coe] using hform'.self_of_nhds u v
   ext j k
   simp only [ContinuousLinearMap.toBilinForm_apply] at hb'
   rw [hermitianMatrix_apply, hform, hform, map_smul, hL, hL, hb', Matrix.one_apply]
@@ -408,9 +437,7 @@ theorem exists_mem_maximalAtlas_osculating_iff [DecidableEq ι] (b : Basis ι �
   · rintro ⟨e, he, hp, hp0, -, h⟩
     have h0 : (0 : E) ∈ e.target := hp0 ▸ e.map_source hp
     have hep : e.symm 0 = p := by rw [← hp0, e.left_inv hp]
-    rw [← hep, g.mextDeriv_fundamentalForm_eq_zero_iff hg he h0,
-      (g.hasFDerivAt_hermitianMatrix_zero_iff hg b he h0).1 h]
-    simp
+    exact hep ▸ g.mextDeriv_fundamentalForm_eq_zero_of_hasFDerivAt_hermitianMatrix hg b he h0 h
   · intro hω
     obtain ⟨e₀, he₀, hp₀, hp0, h1⟩ := g.exists_mem_maximalAtlas_hermitianMatrix_eq_one hg b p
     have h₀ : (0 : E) ∈ e₀.target := hp0 ▸ e₀.map_source hp₀

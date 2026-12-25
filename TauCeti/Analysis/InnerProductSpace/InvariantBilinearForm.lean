@@ -22,7 +22,6 @@ finite-dimensional, this form has an orthonormal complex basis.
 ## Main results
 
 * `LinearMap.BilinForm.apply_I_smul_right`: `B(u, i v) = -B(i u, v)`.
-* `LinearMap.BilinForm.eq_of_forall_apply_eq_of_pos`: a positive definite form separates points.
 * `LinearMap.BilinForm.IsSymm.exists_basis_hermitian_orthonormal`: a complex basis orthonormal for
   the Hermitian form of `B`.
 -/
@@ -32,15 +31,6 @@ public section
 open Complex
 
 namespace LinearMap.BilinForm
-
-/-- A positive definite form separates points. -/
-theorem eq_of_forall_apply_eq_of_pos {V : Type*} [AddCommGroup V] [Module ℝ V]
-    {B : LinearMap.BilinForm ℝ V} (hpos : ∀ v, v ≠ 0 → 0 < B v v) {a b : V}
-    (h : ∀ u, B u a = B u b) : a = b := by
-  by_contra hab
-  have := hpos (a - b) (sub_ne_zero.2 hab)
-  rw [map_sub, h, sub_self] at this
-  exact this.false
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [Module ℂ V] {B : LinearMap.BilinForm ℝ V}
 

@@ -12,7 +12,8 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.Matrix.BilinearForm
+import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.InnerProductSpace.InvariantBilinearForm
 
@@ -65,19 +66,16 @@ theorem exists_apply_apply_eq_add_div_two [FiniteDimensional ℂ E]
     (hA : ∀ x u v, A x (I • u) (I • v) = A x u v) :
     ∃ B : E →L[ℂ] E →L[ℂ] E, ∀ x u v, G u (B x v) = (A x u v + A (I • x) (I • u) v) / 2 := by
   have : FiniteDimensional ℝ E := .complexToReal E
-  -- `v ↦ G (·, v)` is injective, hence surjective onto the dual of `E`.
-  let T : E →ₗ[ℝ] E →L[ℝ] ℝ := G.flip.toLinearMap
-  have hsep {a b : E} : (∀ u, G u a = G u b) → a = b :=
-    LinearMap.BilinForm.eq_of_forall_apply_eq_of_pos (B := G.toBilinForm) hpos
-  have hT : Function.Injective T := fun a b h ↦ hsep fun u ↦ DFunLike.congr_fun h u
-  have hrank : Module.finrank ℝ E = Module.finrank ℝ (E →L[ℝ] ℝ) :=
-    (Subspace.dual_finrank_eq (K := ℝ) (V := E)).symm.trans
-      (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).finrank_eq
-  have hsurj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hrank).1 hT
+  -- `v ↦ G (·, v)` is an isomorphism from `E` to its dual.
+  have hanis : G.toBilinForm.flip.toQuadraticMap.Anisotropic := QuadraticMap.PosDef.anisotropic hpos
+  let D := G.toBilinForm.flip.toDual
+    (.ofSeparatingLeft (LinearMap.BilinForm.separatingLeft_of_anisotropic hanis))
+  have hsep {a b : E} (h : ∀ u, G u a = G u b) : a = b := D.injective (LinearMap.ext h)
   let J : E →L[ℝ] E := (I • ContinuousLinearMap.id ℂ E).restrictScalars ℝ
-  have hex (x v : E) : ∃ c, ∀ u, G u c = (A x u v + A (I • x) (I • u) v) / 2 := by
-    obtain ⟨c, hc⟩ := hsurj ((2⁻¹ : ℝ) • ((A x).flip v + ((A (I • x)).flip v).comp J))
-    exact ⟨c, fun u ↦ (DFunLike.congr_fun hc u).trans (by simp [J]; ring)⟩
+  have hex (x v : E) : ∃ c, ∀ u, G u c = (A x u v + A (I • x) (I • u) v) / 2 :=
+    ⟨D.symm ((2⁻¹ : ℝ) • ((A x).flip v + ((A (I • x)).flip v).comp J)).toLinearMap, fun u ↦
+      (LinearMap.BilinForm.apply_toDual_symm_apply (B := G.toBilinForm.flip) _ u).trans
+        (by simp [J]; ring)⟩
   choose β hβ using hex
   have hGI : ∀ u v, G u (I • v) = -G (I • u) v :=
     LinearMap.BilinForm.apply_I_smul_right (B := G.toBilinForm) hI
@@ -137,8 +135,11 @@ theorem forall_apply_comm_iff_cyclic_sum_eq_zero (hsymm : ∀ u v, G u v = G v u
       hGI, hGI, hGI]
     ring
   · intro h x v
-    refine LinearMap.BilinForm.eq_of_forall_apply_eq_of_pos (B := G.toBilinForm) hpos fun u ↦ ?_
-    simp only [toBilinForm_apply]
+    have hanis : G.toBilinForm.flip.toQuadraticMap.Anisotropic :=
+      QuadraticMap.PosDef.anisotropic hpos
+    refine LinearMap.separatingLeft_iff_injective.1
+      (LinearMap.BilinForm.separatingLeft_of_anisotropic hanis) (LinearMap.ext fun u ↦ ?_)
+    simp only [LinearMap.BilinForm.flip_apply, toBilinForm_apply]
     rw [hB, hB]
     have h₁ := h x (I • u) v
     have h₂ := h (I • x) (I • u) (I • v)
@@ -151,7 +152,8 @@ theorem forall_apply_comm_iff_cyclic_sum_eq_zero (hsymm : ∀ u v, G u v = G v u
 variable (B) in
 /-- For a symmetric complex bilinear map `B`, the quadratic map `w ↦ w - ½ B(w, w)` has complex
 derivative `v ↦ v - B(w, v)` at `w`. -/
-theorem hasFDerivAt_sub_half_smul_apply_apply (h : ∀ x v, B x v = B v x) (w : E) :
+theorem _root_.ContinuousLinearMap.hasFDerivAt_sub_half_smul_apply_apply
+    (h : ∀ x v, B x v = B v x) (w : E) :
     HasFDerivAt (𝕜 := ℂ) (fun w ↦ w - (2⁻¹ : ℂ) • B w w) (ContinuousLinearMap.id ℂ E - B w) w := by
   have h₁ := (B.hasFDerivAt (x := w)).clm_apply (hasFDerivAt_id w)
   refine ((hasFDerivAt_id w).sub (h₁.const_smul (2⁻¹ : ℂ))).congr_fderiv ?_
