@@ -45,6 +45,9 @@ Both halves only use the equations in the generator coordinates, which the earli
   the generated Suzuki group.
 * `TauCeti.SuzukiLieIndex.suzukiGroupEquivFixedPoints`: the generated Suzuki group is isomorphic
   to the Steinberg fixed points of the corresponding valid Suzuki index.
+* `TauCeti.Suzuki.mem_borelSubgroupOf_or_mem_doubleCoset_unipotentSubgroupOf` and
+  `TauCeti.Suzuki.mem_borelSubgroupOf_or_mem_doubleCoset`: `Sz(q) = B ∪ U w B` and
+  `Sz(q) = B ∪ B w B` for `m ≠ 0`, with `U` the unipotent and `B` the Borel subgroup of `Sz(q)`.
 
 Nothing here concerns the derived subgroup or the centre of the fixed points, so no comparison
 with the candidate group `TauCeti.SuzukiLieIndex.Group` is made.
@@ -371,3 +374,37 @@ theorem coe_coe_suzukiGroupEquivFixedPoints_apply (g : suzukiGroup m) :
   rw [← hy, ← key, hy, coe_finiteFixedSubgroupEquiv_apply, MulEquiv.subgroupCongr_symm_apply]
 
 end TauCeti.SuzukiLieIndex
+
+namespace TauCeti.Suzuki
+
+/-! ## The Bruhat decomposition of the Suzuki group -/
+
+/-- **The Bruhat decomposition with the unipotent subgroup**, `Sz(q) = B ∪ U w B`, for `m ≠ 0`. -/
+theorem mem_borelSubgroupOf_or_mem_doubleCoset_unipotentSubgroupOf {m : ℕ} (hm : m ≠ 0)
+    (g : suzukiGroup m) :
+    g ∈ borelSubgroupOf m ∨
+      g ∈ DoubleCoset.doubleCoset (weylOf m) (unipotentSubgroupOf m) (borelSubgroupOf m) := by
+  have hvalid : (LieTypeIndex.suzuki m).Valid := by
+    simpa [LieTypeIndex.valid_iff, LieTypeIndex.inStandardRange_iff,
+      LieTypeIndex.isDuplicateRepresentative_iff, Nat.one_le_iff_ne_zero] using hm
+  have hg := (SuzukiLieIndex.finiteFixedSubgroup_eq_suzukiGroup m hvalid).ge g.property
+  by_cases h : g.val.val 0 3 = 0
+  · obtain ⟨κ, a, b, hκ⟩ := SuzukiLieIndex.exists_eq_torus_mul_unipotent hg h
+    exact Or.inl (Subgroup.mem_subgroupOf.mpr (mem_borelSubgroup.mpr ⟨κ, a, b, hκ.symm⟩))
+  · obtain ⟨a, b, κ, c, d, hκ⟩ :=
+      SuzukiLieIndex.exists_eq_unipotent_mul_weyl_mul_torus_mul_unipotent hg h
+    have hB := mem_borelSubgroup.mpr ⟨κ, c, d, rfl⟩
+    exact Or.inr (DoubleCoset.mem_doubleCoset.mpr ⟨⟨_, unipotent_mem_suzukiGroup a b⟩,
+      Subgroup.mem_subgroupOf.mpr (mem_unipotentSubgroup.mpr ⟨a, b, rfl⟩),
+      ⟨_, borelSubgroup_le_suzukiGroup m hB⟩, Subgroup.mem_subgroupOf.mpr hB, Subtype.ext hκ⟩)
+
+/-- **The rank-one Bruhat decomposition** `Sz(q) = B ∪ B w B`, for `m ≠ 0`. -/
+theorem mem_borelSubgroupOf_or_mem_doubleCoset (m : ℕ) (hm : m ≠ 0) (g : suzukiGroup m) :
+    g ∈ borelSubgroupOf m ∨
+      g ∈ DoubleCoset.doubleCoset (weylOf m) (borelSubgroupOf m) (borelSubgroupOf m) :=
+  (mem_borelSubgroupOf_or_mem_doubleCoset_unipotentSubgroupOf hm g).imp_right fun hg ↦
+    have hUB := SetLike.coe_subset_coe.mpr (unipotentSubgroupOf_le_borelSubgroupOf m)
+    by unfold DoubleCoset.doubleCoset at hg ⊢
+       exact Set.mul_subset_mul_right (Set.mul_subset_mul_right hUB) hg
+
+end TauCeti.Suzuki
