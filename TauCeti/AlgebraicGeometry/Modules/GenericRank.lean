@@ -38,6 +38,7 @@ zero exactly when its generic stalk vanishes, that is, when it is a torsion shea
 
 * `AlgebraicGeometry.Scheme.Modules.genericRank_eq_add_of_shortExact`: additivity in short exact
   sequences.
+* `AlgebraicGeometry.Scheme.Modules.genericRank_tensorObj`: multiplicativity in tensor products.
 * `AlgebraicGeometry.Scheme.Modules.genericRank_eq_zero_iff`: a module with finite-dimensional
   generic stalk has generic rank zero exactly when that stalk is zero.
 * `AlgebraicGeometry.Scheme.Modules.finite_setOf_nontrivial_stalk_of_genericRank_eq_zero`: on a
@@ -56,7 +57,7 @@ zero exactly when its generic stalk vanishes, that is, when it is a torsion shea
 
 public section
 
-open CategoryTheory TopologicalSpace
+open CategoryTheory MonoidalCategory TopologicalSpace
 
 universe u
 
@@ -95,6 +96,16 @@ theorem genericRank_eq_add_of_shortExact {S : ShortComplex X.Modules} (hS : S.Sh
 theorem genericRank_eq_zero_of_subsingleton (M : X.Modules)
     [Subsingleton (M.presheaf.stalk (genericPoint X))] : M.genericRank = 0 :=
   Module.finrank_zero_of_subsingleton
+
+/-- The generic rank of a tensor product is the product of the generic ranks. -/
+@[simp]
+theorem genericRank_tensorObj (M N : X.Modules) :
+    (M ⊗ N).genericRank = M.genericRank * N.genericRank := by
+  let e := TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf M N (genericPoint X)
+  rw [genericRank_def, genericRank_def, genericRank_def]
+  exact e.finrank_eq.trans (Module.finrank_tensorProduct (R := X.functionField)
+    (S := X.functionField) (M := M.presheaf.stalk (genericPoint X))
+    (M' := N.presheaf.stalk (genericPoint X)))
 
 /-- The zero module has generic rank zero. -/
 theorem genericRank_eq_zero_of_isZero {M : X.Modules} (hM : Limits.IsZero M) :
