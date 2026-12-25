@@ -165,13 +165,11 @@ theorem finrank_le_card_of_forall_eq_zero
     (fun x : Y ↦ (LinearMap.proj (R := K) x.val).comp V.subtype) (by simpa using hlt)
   exact hv (Subtype.ext (h v v.property fun x hx ↦ h₀ ⟨x, hx⟩))
 
-open Classical in
 /-- If each point indicator on a finite set extends to a member of a finitely generated
 function space, its dimension is at least the size of that set. -/
-theorem card_le_finrank_of_interpolation [Module.Finite K V]
+theorem card_le_finrank_of_interpolation [DecidableEq X] [Module.Finite K V]
     (h : ∀ y ∈ Y, ∃ f ∈ V, ∀ x ∈ Y, f x = if x = y then 1 else 0) :
     #Y ≤ Module.finrank K V := by
-  classical
   choose f hf he using fun y : Y ↦ h y y.property
   let v : Y → V := fun y ↦ ⟨f y, hf y⟩
   have hi : LinearIndependent K v := by

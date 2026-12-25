@@ -402,7 +402,7 @@ theorem IsIdempotentElem.trace_eq_finrank_range {X K : Type*} [Fintype X] [CommR
   rwa [trace_mulVecLin_eq, one_mul] at h
 
 /-- Over a domain of characteristic zero, an idempotent matrix has trace zero if and only if it
-is zero: its trace is the rank of its range, by `TauCeti.LinearMap.trace_eq_mul_finrank_range`.
+is zero, by `Matrix.IsIdempotentElem.trace_eq_finrank_range`.
 Compare `LinearMap.IsIdempotentElem.trace_eq_zero_iff`, which asks for the range and the kernel to
 be free. -/
 theorem IsIdempotentElem.trace_eq_zero_iff {ι R : Type*} [Fintype ι] [CommRing R] [IsDomain R]

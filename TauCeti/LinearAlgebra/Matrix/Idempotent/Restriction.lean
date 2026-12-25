@@ -42,10 +42,10 @@ theorem trace_le_card_of_sum_sq [LinearOrder K] [IsStrictOrderedRing K]
     mul_zero] at hs
   exact funext fun x ↦ (sum_sq_eq_zero_iff _ _).mp hs x (mem_univ x)
 
-open Classical in
 /-- If each point indicator on `Y` extends to a vector in the range of an idempotent
 matrix, its trace is at least the size of `Y`. -/
-theorem card_le_trace_of_interpolation [PartialOrder K] [IsOrderedRing K] [IsDomain K]
+theorem card_le_trace_of_interpolation [DecidableEq X] [PartialOrder K]
+    [IsOrderedRing K] [IsDomain K]
     (hP : IsIdempotentElem P)
     (h : ∀ y ∈ Y, ∃ f ∈ range P.mulVecLin, ∀ x ∈ Y, f x = if x = y then 1 else 0) :
     (#Y : K) ≤ P.trace := by
