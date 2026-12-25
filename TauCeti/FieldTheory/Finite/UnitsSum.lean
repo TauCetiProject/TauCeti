@@ -8,9 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
--- Non-public: `Nat.card_fun` and `Nat.card_units` count all tuples of units.
+-- Non-public: `Nat.card_units` counts the units.
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
-import Mathlib.SetTheory.Cardinal.NatCard
 -- Non-public: `Fin.sum_univ_succ` splits off the first unit.
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.LinearCombination
