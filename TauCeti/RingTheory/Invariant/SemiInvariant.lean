@@ -65,11 +65,13 @@ theorem pow_dvd_of_apply_eq_pow_smul (σ : A →ₐ[K] A) {x : A} (hx : IsLeftRe
     exact ⟨r, by rw [hr, pow_succ']; ac_rfl⟩
 
 /-- An inverse normal character semi-invariant vanishes to order at least `e - 1`
-along the divisor fixed by `σ`. -/
+along the divisor fixed by `σ`. For `e = 0` the exponent is `0` and the statement is trivial. -/
 theorem pow_sub_one_dvd_of_smul_apply_eq (σ : A →ₐ[K] A) {x : A} (hx : IsLeftRegular x)
-    {ζ : K} {e : ℕ} (he : 0 < e) (hζ : IsPrimitiveRoot ζ e)
+    {ζ : K} {e : ℕ} (hζ : IsPrimitiveRoot ζ e)
     (hσ : ∀ q, x ∣ q - σ q) (hσx : σ x = ζ • x)
     {p : A} (hp : ζ • σ p = p) : x ^ (e - 1) ∣ p := by
+  obtain rfl | he := e.eq_zero_or_pos
+  · simp
   apply σ.pow_dvd_of_apply_eq_pow_smul hx hζ (Nat.sub_lt he one_pos) hσ hσx
   have hz : ζ ≠ 0 := (hζ.isUnit he.ne').ne_zero
   apply (smul_right_injective A hz)
