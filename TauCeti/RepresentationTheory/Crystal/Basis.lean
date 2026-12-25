@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.LinearAlgebra.Basis.Submodule
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
-import TauCeti.LinearAlgebra.Basis.Span.MaximalIdeal
+import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.LinearIndependent.Quotient.SMul
 import TauCeti.LinearAlgebra.Submodule.Independent
 
@@ -116,20 +116,36 @@ theorem comp_index (h : IsCrystalBasis F E P L B) {κ' : Type*} (g : κ' → κ)
   E_mem_or_exists k := h.E_mem_or_exists (g k)
   F_sub_mem_iff k := h.F_sub_mem_iff (g k)
 
+/-! ### The basis of `L / 𝔪 L` -/
+
+/-- The classes of the members of `B` form a basis of `L / 𝔪 L` over the residue field. -/
+noncomputable def residueBasis (h : IsCrystalBasis F E P L B) :
+    Basis B (O ⧸ maximalIdeal O) (L ⧸ (maximalIdeal O • ⊤ : Submodule O L)) :=
+  Basis.mk
+    ((Submodule.linearIndependent_mk_smul_top_iff fun b : B => h.subset b.property).mpr
+      h.mem_maximalIdeal_of_sum_mem)
+    ((Submodule.top_le_span_mk_smul_top_iff fun b : B => h.subset b.property).mpr
+      (by simpa only [Subtype.range_coe] using h.le_span_sup))
+
+/-- The member of `residueBasis` at `b ∈ B` is the class of `b` modulo `𝔪 L`. -/
+@[simp]
+theorem residueBasis_apply (h : IsCrystalBasis F E P L B) (b : B) :
+    h.residueBasis b = Submodule.Quotient.mk ⟨b, h.subset b.property⟩ :=
+  Basis.mk_apply _ _ b
+
 /-! ### Independence modulo `𝔪 L` -/
 
 /-- Members of `B` are nonzero modulo `𝔪 L`. -/
 theorem notMem_smul (h : IsCrystalBasis F E P L B) {b : V} (hb : b ∈ B) :
     b ∉ maximalIdeal O • L :=
-  Submodule.notMem_of_forall_coeff_mem (maximalIdeal.isMaximal O).ne_top
-    h.mem_maximalIdeal_of_sum_mem ⟨b, hb⟩
+  fun hbL => h.residueBasis.ne_zero ⟨b, hb⟩ <| by
+    rwa [residueBasis_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_smul_top_iff]
 
 /-- Members of `B` that agree modulo `𝔪 L` are equal. -/
 theorem eq_of_sub_mem_smul (h : IsCrystalBasis F E P L B) {b b' : V} (hb : b ∈ B)
     (hb' : b' ∈ B) (hs : b - b' ∈ maximalIdeal O • L) : b = b' :=
-  congrArg Subtype.val <| Submodule.eq_of_sub_mem_of_forall_coeff_mem
-    (maximalIdeal.isMaximal O).ne_top h.mem_maximalIdeal_of_sum_mem (i := ⟨b, hb⟩) (j := ⟨b', hb'⟩)
-    hs
+  congrArg Subtype.val <| h.residueBasis.injective (a₁ := ⟨b, hb⟩) (a₂ := ⟨b', hb'⟩) <| by
+    rwa [residueBasis_apply, residueBasis_apply, Submodule.Quotient.eq, Submodule.mem_smul_top_iff]
 
 /-- The definition is symmetric in the two families of operators. -/
 protected theorem symm (h : IsCrystalBasis F E P L B) : IsCrystalBasis E F P L B where
@@ -214,8 +230,8 @@ private theorem mem_maximalIdeal_of_congr (h : IsCrystalBasis F E P L B) {B' : S
       Submodule.mem_smul_top_iff _ _ _ |>.mpr (hg b' b'.property)
   refine (Submodule.linearIndependent_mk_smul_top_iff hL).mp ?_ c hc b
   rw [hmk]
-  exact ((Submodule.linearIndependent_mk_smul_top_iff fun b : B => h.subset b.property).mpr
-    h.mem_maximalIdeal_of_sum_mem).comp g' hg'
+  simpa only [Function.comp_def, residueBasis_apply] using
+    h.residueBasis.linearIndependent.comp g' hg'
 
 /-- Let `e` be a linear equivalence and `N` a submodule of its target whose preimage is contained in
 `𝔪 L`. Then `e '' B` is independent modulo `N`. -/
@@ -346,23 +362,6 @@ theorem map (h : IsCrystalBasis F E P L B) (e : V ≃ₗ[K] W) {F' E' : κ → E
 
 end Map
 
-/-! ### The basis of `L / 𝔪 L` -/
-
-/-- The classes of the members of `B` form a basis of `L / 𝔪 L` over the residue field. -/
-noncomputable def residueBasis (h : IsCrystalBasis F E P L B) :
-    Basis B (O ⧸ maximalIdeal O) (L ⧸ (maximalIdeal O • ⊤ : Submodule O L)) :=
-  Basis.mk
-    ((Submodule.linearIndependent_mk_smul_top_iff fun b : B => h.subset b.property).mpr
-      h.mem_maximalIdeal_of_sum_mem)
-    ((Submodule.top_le_span_mk_smul_top_iff fun b : B => h.subset b.property).mpr
-      (by simpa only [Subtype.range_coe] using h.le_span_sup))
-
-/-- The member of `residueBasis` at `b ∈ B` is the class of `b` modulo `𝔪 L`. -/
-@[simp]
-theorem residueBasis_apply (h : IsCrystalBasis F E P L B) (b : B) :
-    h.residueBasis b = Submodule.Quotient.mk ⟨b, h.subset b.property⟩ :=
-  Basis.mk_apply _ _ b
-
 end IsCrystalBasis
 
 /-! ### Crystal bases from bases over the field -/
@@ -419,8 +418,11 @@ theorem _root_.Module.Basis.isCrystalBasis [IsFractionRing O K] (b : Basis ν K 
     subset := Submodule.subset_span
     exists_mem := by rintro _ ⟨n, rfl⟩; exact hP n
     le_span_sup := le_sup_left
-    mem_maximalIdeal_of_sum_mem c hc :=
-      b.reindexRange.linearIndependent.mem_maximalIdeal_of_sum_mem_smul_span_range c
+    mem_maximalIdeal_of_sum_mem c hc := by
+      have hli := b.reindexRange.linearIndependent.restrict_scalars' O
+      have h := (Basis.span hli).linearIndependent_mk_smul_top (maximalIdeal O)
+      simp only [Basis.span_apply] at h
+      exact (Submodule.linearIndependent_mk_smul_top_iff _).mp h c
         (by simpa only [hrange, Basis.reindexRange_apply] using hc)
     F_mem_or_exists := by simpa using hF
     E_mem_or_exists := by simpa using hE

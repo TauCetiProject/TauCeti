@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DecentPoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
-import TauCeti.LinearAlgebra.Basis.Span.Extend
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 
 /-!
 # Newton slopes of a decent point

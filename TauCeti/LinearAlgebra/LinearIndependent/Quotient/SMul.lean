@@ -26,16 +26,11 @@ the `v i`. Both conditions on the right are about `M` and do not mention the quo
   equivalences.
 * `Submodule.top_le_span_mk_smul_top_iff_top_le`: the second equivalence for a family in `M` and the
   quotient `M / I M`.
-* `Submodule.notMem_of_forall_coeff_mem`, `Submodule.eq_of_sub_mem_of_forall_coeff_mem`: members of
-  a family that is independent in this sense are nonzero modulo the submodule, and different modulo
-  the submodule.
 -/
 
 public section
 
 namespace Submodule
-
-section Quotient
 
 variable {R M ι : Type*} [Ring R] [AddCommGroup M] [Module R M] {I : Ideal R} [I.IsTwoSided]
   {L : Submodule R M} {v : ι → M}
@@ -99,33 +94,5 @@ theorem top_le_span_mk_smul_top_iff (hv : ∀ i, v i ∈ L) :
       L ≤ span R (Set.range v) ⊔ I • L := by
   rw [top_le_span_mk_smul_top_iff_top_le, ← map_le_map_iff_of_injective L.injective_subtype,
     map_subtype_span_sup_smul_top hv, map_subtype_top]
-
-end Quotient
-
-section Coeff
-
-variable {R M ι : Type*}
-
-/-- If a linear combination of a family is in `N` only when its coefficients are in the proper ideal
-`I`, then no member of the family is in `N`. -/
-theorem notMem_of_forall_coeff_mem [Semiring R] [AddCommMonoid M] [Module R M] {I : Ideal R}
-    {N : Submodule R M} {v : ι → M} (hI : I ≠ ⊤)
-    (h : ∀ c : ι →₀ R, (c.sum fun i a => a • v i) ∈ N → ∀ i, c i ∈ I) (i : ι) : v i ∉ N :=
-  fun hi => (Ideal.ne_top_iff_one I).mp hI <| by
-    simpa using h (Finsupp.single i 1) (by simpa using hi) i
-
-/-- If a linear combination of a family is in `N` only when its coefficients are in the proper ideal
-`I`, then members of the family that agree modulo `N` have the same index. -/
-theorem eq_of_sub_mem_of_forall_coeff_mem [Ring R] [AddCommGroup M] [Module R M] {I : Ideal R}
-    {N : Submodule R M} {v : ι → M} (hI : I ≠ ⊤)
-    (h : ∀ c : ι →₀ R, (c.sum fun i a => a • v i) ∈ N → ∀ i, c i ∈ I) {i j : ι}
-    (hij : v i - v j ∈ N) : i = j := by
-  by_contra hne
-  have := h (Finsupp.single i 1 - Finsupp.single j 1)
-    (by rw [Finsupp.sum_sub_index fun _ _ _ => sub_smul _ _ _]; simpa using hij) i
-  rw [sub_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne, sub_zero] at this
-  exact (Ideal.ne_top_iff_one I).mp hI this
-
-end Coeff
 
 end Submodule

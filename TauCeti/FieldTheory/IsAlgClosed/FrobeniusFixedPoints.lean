@@ -17,7 +17,7 @@ import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.FieldTheory.IsAlgClosed.PolynomialFixedPoint
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.RangeSpan
-import TauCeti.LinearAlgebra.Basis.Span.Extend
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 import TauCeti.LinearAlgebra.LinearIndependent.Iterate
 import TauCeti.LinearAlgebra.LinearIndependent.Semilinear
 import TauCeti.LinearAlgebra.LinearMap.FixedPoints

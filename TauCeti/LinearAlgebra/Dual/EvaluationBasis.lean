@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
-import TauCeti.LinearAlgebra.Basis.Span.Extend
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 
 /-!
 # Bases of point evaluations

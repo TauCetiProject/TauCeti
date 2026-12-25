@@ -15,7 +15,7 @@ import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.GroupTheory.FixedSubgroup.Lang
 import TauCeti.GroupTheory.GroupAction.Hom
-import TauCeti.LinearAlgebra.Basis.Span.Extend
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
 import TauCeti.LinearAlgebra.LinearMap.Semiconj
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
