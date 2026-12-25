@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.DiscreteSubset
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Complex.CanonicalProduct.PrimaryProduct
+import TauCeti.Analysis.Normed.Group.SummableNormInvRpow
 import TauCeti.Analysis.PSeries
 
 /-!
@@ -97,10 +98,8 @@ theorem hasRankBound_range_iff {ι : Type*} {a : ι → ℂ} (ha : Function.Inje
 /-- A rank bound gives summability of `(R / ‖w‖) ^ (p + 1)` over the nonzero points `w` for
 every real `R`, the convergence hypothesis of the genus-`p` primary product. -/
 theorem HasRankBound.summable_div_pow (h : Λ.HasRankBound p) (R : ℝ) :
-    Summable fun w : ↥(Λ \ {0}) ↦ (R / ‖(w : ℂ)‖) ^ (p + 1) := by
-  rw [hasRankBound_def] at h
-  refine (h.mul_left (R ^ (p + 1))).congr fun w ↦ ?_
-  rw [div_pow, div_eq_mul_inv]
+    Summable fun w : ↥(Λ \ {0}) ↦ (R / ‖(w : ℂ)‖) ^ (p + 1) :=
+  (hasRankBound_def.mp h).div_norm_pow R
 
 /-- A rank bound passes to subsets. -/
 theorem HasRankBound.subset (h : Λ.HasRankBound p) (hΛ : Λ' ⊆ Λ) : Λ'.HasRankBound p := by
@@ -110,17 +109,8 @@ theorem HasRankBound.subset (h : Λ.HasRankBound p) (hΛ : Λ' ⊆ Λ) : Λ'.Has
 
 /-- A rank bound passes to every larger exponent: the finitely many points of norm below one do
 not affect summability, and beyond them the summands decrease with the exponent. -/
-theorem HasRankBound.mono_exponent (h : Λ.HasRankBound p) (hpq : p ≤ q) : Λ.HasRankBound q := by
-  rw [hasRankBound_def] at h ⊢
-  refine .of_norm_bounded_eventually h ?_
-  filter_upwards [h.tendsto_cofinite_zero.eventually (gt_mem_nhds one_pos)] with w hw
-  have h0 : 0 < ‖(w : ℂ)‖ := norm_pos_iff.mpr w.property.2
-  have h1 : 1 ≤ ‖(w : ℂ)‖ := by
-    by_contra! hlt
-    have hpow : ‖(w : ℂ)‖ ^ (p + 1) < 1 := pow_lt_one₀ h0.le hlt (by omega)
-    exact (one_lt_inv₀ (by positivity)).mpr hpow |>.not_gt hw
-  rw [Real.norm_of_nonneg (by positivity)]
-  exact inv_anti₀ (by positivity) (pow_le_pow_right₀ h1 (by omega))
+theorem HasRankBound.mono_exponent (h : Λ.HasRankBound p) (hpq : p ≤ q) : Λ.HasRankBound q :=
+  hasRankBound_def.mpr ((hasRankBound_def.mp h).norm_pow_inv_of_le hpq)
 
 /-- Every finite set has every rank bound. -/
 theorem _root_.Set.Finite.hasRankBound (hΛ : Λ.Finite) : Λ.HasRankBound p :=

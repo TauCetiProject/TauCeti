@@ -35,7 +35,9 @@ outside the disk it gives the global bound `‖E_p z‖ ≤ exp ((p + 1) * ‖z�
 Away from its zero, `E_p z` is the exponential of the Taylor remainder of `log (1 - z)` after
 its first `p` terms. This gives lower bounds for `log ‖E_p z‖` of the two kinds used by
 minimum-modulus estimates for canonical products: on the whole plane, `log ‖1 - z‖` minus the
-size of the exponent, and on the closed half disk, `-2 * ‖z‖ ^ (p + 1)`.
+size of the exponent, and on the closed half disk, `-2 * ‖z‖ ^ (p + 1)`. Conversely, on the
+disk of radius `1 / 4` the factor stays away from one by a fixed fraction of `‖z‖ ^ (p + 1)`
+(`pow_le_mul_norm_weierstrassFactor_sub_one`), so the sharp bound is attained up to a constant.
 
 At genus one the factor is `(1 - z) * exp z`; its global logarithmic bounds supply the
 reciprocal Gamma estimates. Pairing opposite arguments at genus one cancels the exponential
@@ -395,6 +397,79 @@ theorem neg_log_norm_weierstrassFactor_le_two_mul (p : ℕ) {z : ℂ} (hz : ‖z
       div_le_self (mul_nonneg (by positivity) (inv_nonneg.mpr (by linarith))) (by simp)
     _ ≤ ‖z‖ ^ (p + 1) * 2 := by gcongr
     _ = 2 * ‖z‖ ^ (p + 1) := mul_comm _ _
+
+/-- On the disk of radius `1 / 4`, the exponent `log (1 - z) - logTaylor (p + 1) (-z)` of a
+primary factor is at most `1 / 3` in norm and at least two thirds of its leading term
+`z ^ (p + 1) / (p + 1)`. -/
+private theorem norm_log_sub_logTaylor_neg_mem_Icc (p : ℕ) {z : ℂ} (hz : ‖z‖ ≤ 1 / 4) :
+    ‖log (1 - z) - logTaylor (p + 1) (-z)‖ ∈
+      Set.Icc (2 * ‖z‖ ^ (p + 1) / (3 * (p + 1))) (1 / 3) := by
+  -- Split the exponent into its leading term `c` and the Taylor remainder `r` after it.
+  set r := log (1 + -z) - logTaylor (p + 1 + 1) (-z)
+  set c := logTaylor (p + 1 + 1) (-z) - logTaylor (p + 1) (-z)
+  have hrc : log (1 - z) - logTaylor (p + 1) (-z) = r + c := by
+    simp only [r, c, ← sub_eq_add_neg]
+    ring
+  set P := ‖z‖ ^ (p + 1) with hP_def
+  have hP0 : 0 ≤ P := by positivity
+  have hP : P ≤ 1 / 4 :=
+    (pow_le_of_le_one (norm_nonneg _) (hz.trans (by norm_num)) (by omega)).trans hz
+  have hc : ‖c‖ = P / (p + 1) := by
+    have hcast : ‖(p : ℂ) + 1‖ = p + 1 := by exact_mod_cast norm_natCast (p + 1)
+    simp [c, hP_def, logTaylor_succ, hcast]
+  have hr : ‖r‖ ≤ P / (3 * (p + 1)) := by
+    have h := norm_log_sub_logTaylor_le (p + 1) (z := -z) (by rw [norm_neg]; linarith)
+    rw [norm_neg] at h
+    refine h.trans ?_
+    have hinv : (1 - ‖z‖)⁻¹ ≤ 4 / 3 := by
+      rw [inv_le_comm₀ (by linarith) (by norm_num)]
+      linarith
+    have hpow : ‖z‖ ^ (p + 1 + 1) ≤ P / 4 := by
+      rw [pow_succ]
+      nlinarith
+    have h1 : ‖z‖ ^ (p + 1 + 1) * (1 - ‖z‖)⁻¹ ≤ P / 3 :=
+      calc _ ≤ P / 4 * (4 / 3) :=
+            mul_le_mul hpow hinv (inv_nonneg.mpr (by linarith)) (by positivity)
+        _ = P / 3 := by ring
+    push_cast
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+  rw [hrc, Set.mem_Icc]
+  constructor
+  · have h := norm_sub_norm_le c (-r)
+    rw [sub_neg_eq_add, add_comm, norm_neg, hc] at h
+    have : P / (p + 1) - P / (3 * (p + 1)) = 2 * P / (3 * (p + 1)) := by
+      field_simp
+      ring
+    linarith
+  · have h1 : P / (3 * (p + 1)) ≤ 1 / 12 := by
+      rw [div_le_iff₀ (by positivity)]
+      nlinarith
+    have h2 : P / (p + 1) ≤ 1 / 4 := by
+      rw [div_le_iff₀ (by positivity)]
+      nlinarith
+    linarith [norm_add_le r c]
+
+/-- Near the origin a primary factor differs from one by at least a fixed fraction of its first
+omitted power: `‖z‖ ^ (p + 1) ≤ 3 * (p + 1) * ‖E_p z - 1‖` when `‖z‖ ≤ 1 / 4`. Together with
+`norm_weierstrassFactor_sub_one_le`, this pins `‖E_p z - 1‖` to the size of `‖z‖ ^ (p + 1)`. -/
+theorem pow_le_mul_norm_weierstrassFactor_sub_one (p : ℕ) {z : ℂ} (hz : ‖z‖ ≤ 1 / 4) :
+    ‖z‖ ^ (p + 1) ≤ 3 * (p + 1) * ‖weierstrassFactor p z - 1‖ := by
+  have hz1 : z ≠ 1 := by
+    rintro rfl
+    norm_num at hz
+  obtain ⟨hlo, hhi⟩ := norm_log_sub_logTaylor_neg_mem_Icc p hz
+  rw [weierstrassFactor_eq_exp_log_sub_logTaylor p hz1]
+  set y := log (1 - z) - logTaylor (p + 1) (-z)
+  -- A small exponent moves the exponential away from one by about its own size.
+  have hexp : ‖y‖ - ‖y‖ ^ 2 ≤ ‖exp y - 1‖ := by
+    have h := norm_exp_sub_one_sub_id_le (x := y) (by linarith)
+    have := norm_sub_le (exp y - 1) (exp y - 1 - y)
+    rw [sub_sub_cancel] at this
+    linarith
+  have hy : 2 / 3 * ‖y‖ ≤ ‖exp y - 1‖ := by nlinarith [norm_nonneg y]
+  rw [div_le_iff₀ (by positivity)] at hlo
+  nlinarith [norm_nonneg (exp y - 1), norm_nonneg z, pow_nonneg (norm_nonneg z) (p + 1)]
 
 /-- A linear global upper bound for the logarithm of the norm. -/
 theorem log_norm_weierstrassFactor_one_le (z : ℂ) :
