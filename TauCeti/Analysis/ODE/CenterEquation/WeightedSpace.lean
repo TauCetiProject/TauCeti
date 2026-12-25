@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 public import TauCeti.Analysis.Distribution.TestFunction.Lp
 public import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
-public import TauCeti.Analysis.ODE.CenterEquation.LongitudinalProjection
+public import TauCeti.Analysis.ODE.CenterEquation.Longitudinal.Projection
 
 /-!
 # The weighted spaces of a degenerate end

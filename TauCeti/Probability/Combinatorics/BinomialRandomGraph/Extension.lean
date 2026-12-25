@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ExtensionWitness
+import TauCeti.Analysis.SpecialFunctions.Exp.StretchedDecay
 
 /-!
 # Extension witnesses in binomial random graphs
@@ -35,6 +36,9 @@ For fixed `0 < p < 1` this decays like `n ^ d exp (-c n)` with `c > 0`, hence is
 `G(n, p)` has the bounded extension property up to `d` asymptotically almost surely, and its
 failure probabilities are summable, as the Borel–Cantelli lemma needs for almost-sure statements
 about all sample sizes at once.
+The bounds stay summable for parameters `p n` varying with `n`, provided `n ^ a δ_n → ∞` for every
+`a > 0`, where `δ_n = min (p n) (1 - p n)`: then `B_d(n, p n) = O(n ^ d exp (-n ^ a))` for
+`a = 1 / (d + 1)`.
 
 This bound is the probabilistic input to the first-order zero–one law for `G(n, p)`. Its
 deterministic counterpart is that a graph with the bounded extension property up to `d` agrees with
@@ -55,6 +59,8 @@ the Rado graph on every sentence of quantifier rank at most `d + 1`.
 * `TauCeti.extensionError_le_exp` and `TauCeti.extensionError_le_pow_mul_exp` — the exponential
   decay of `B_d(n, p)`;
 * `TauCeti.summable_extensionError` — `B_d(n, p)` is summable in `n` for `0 < p < 1`;
+* `TauCeti.summable_extensionError_of_tendsto` — `B_d(n, p n)` is summable in `n` for parameters
+  with `n ^ a min (p n) (1 - p n) → ∞` for every `a > 0`;
 * `SimpleGraph.summable_binomialRandom_real_setOf_not_hasExtensionPropertyUpTo` and
   `SimpleGraph.tendsto_binomialRandom_real_setOf_hasExtensionPropertyUpTo` — the failure
   probabilities of `G(n, p)` are summable, and the bounded extension property holds asymptotically
@@ -211,6 +217,47 @@ theorem summable_extensionError {p : ℝ} (hp₀ : 0 < p) (hp₁ : p < 1) (d : �
     (fun n => extensionError_nonneg hp₀.le hp₁.le d (n + 1))
     (fun n => extensionError_le_pow_mul_exp hp₀.le hp₁.le d n.succ_ne_zero) ?_
   exact ((summable_nat_add_iff 1).2 (Real.summable_pow_mul_exp_neg_nat_mul d hc)).mul_left _
+
+/-- **Summability for varying parameters.** If `n ^ a min (p n) (1 - p n) → ∞` for every `a > 0`,
+then for every budget `d` the bounds `B_d(n, p n)` are summable in `n`. The parameters need not
+converge, and may tend to `0` or `1` slower than every negative power of `n`. -/
+theorem summable_extensionError_of_tendsto {p : ℕ → ℝ}
+    (hp : ∀ a : ℝ, 0 < a →
+      Filter.Tendsto (fun n : ℕ => (n : ℝ) ^ a * min (p n) (1 - p n)) Filter.atTop Filter.atTop)
+    (d : ℕ) :
+    Summable fun n => extensionError d n (p n) := by
+  set a : ℝ := 1 / (d + 1) with ha_def
+  have ha : 0 < a := by positivity
+  have had : 1 + -a * d = a := by rw [ha_def]; field_simp; ring
+  -- Eventually `n ^ a δ ≥ 1` for `δ = min (p n) (1 - p n)`. Then `δ ≥ n ^ (-a)`, so
+  -- `n δ ^ d ≥ n ^ (1 - a d) = n ^ a`, and `B_d(n, p n) ≤ C n ^ d exp (-n ^ a)`.
+  refine summable_of_isBigO_nat ((summable_pow_mul_exp_neg_mul_rpow one_pos ha d).mul_left
+    ((d + 1) * 2 ^ d * Real.exp d)) (Asymptotics.IsBigO.of_bound 1 ?_)
+  filter_upwards [(hp a ha).eventually_ge_atTop 1, Filter.eventually_gt_atTop 0] with n hδ hn
+  set δ := min (p n) (1 - p n)
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have hδ₀ : 0 < δ := pos_of_mul_pos_right (one_pos.trans_le hδ) (by positivity)
+  have hp₀ : 0 ≤ p n := hδ₀.le.trans (min_le_left _ _)
+  have hp₁ : p n ≤ 1 := by linarith [hδ₀.trans_le (min_le_right (p n) (1 - p n))]
+  have hδd : δ ^ d ≤ 1 := pow_le_one₀ hδ₀.le ((min_le_left _ _).trans hp₁)
+  have hnδ : (n : ℝ) ^ a ≤ n * δ ^ d := calc
+    (n : ℝ) ^ a = (n : ℝ) ^ (1 + -a * d) := by rw [had]
+    _ = n * ((n : ℝ) ^ (-a)) ^ d := by
+      rw [Real.rpow_one_add' hn'.le (by rw [had]; exact ha.ne'), ← Real.rpow_natCast,
+        ← Real.rpow_mul hn'.le]
+    _ ≤ n * δ ^ d := by
+      gcongr
+      rwa [Real.rpow_neg hn'.le, inv_le_iff_one_le_mul₀' (by positivity)]
+  have hexp : Real.exp (-(n - d) * δ ^ d) ≤ Real.exp d * Real.exp (-1 * (n : ℝ) ^ a) := by
+    rw [← Real.exp_add]
+    gcongr
+    nlinarith [mul_le_of_le_one_right (Nat.cast_nonneg d) hδd]
+  rw [Real.norm_of_nonneg (extensionError_nonneg hp₀ hp₁ d n),
+    Real.norm_of_nonneg (by positivity), one_mul]
+  calc extensionError d n (p n) ≤ (d + 1) * 2 ^ d * n ^ d * Real.exp (-(n - d) * δ ^ d) :=
+        extensionError_le_exp hp₀ hp₁ d hn.ne'
+    _ ≤ (d + 1) * 2 ^ d * n ^ d * (Real.exp d * Real.exp (-1 * (n : ℝ) ^ a)) := by gcongr
+    _ = _ := by ring
 
 end TauCeti
 

@@ -13,8 +13,8 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
-import Mathlib.Dynamics.PeriodicPts.Lemmas
 import TauCeti.LinearAlgebra.Matrix.Permutation
+import TauCeti.LinearAlgebra.Matrix.Trace.CycleContraction
 import TauCeti.LinearAlgebra.Matrix.Trace.Pow
 
 /-!
@@ -58,9 +58,9 @@ matrix representation `G : H →* Matrix κ κ R` gives both the cyclic intertwi
 * `Matrix.trace_permMatrixHom_finRotate_mul_kroneckerPi_iterate`: for a monoid endomorphism
   `ω : H →* H` and a matrix homomorphism `G`, the trace of the cyclic-shift matrix times
   `kroneckerPi (fun t ↦ G (ω^[t] δ))` equals `(G (ω.twistedNorm k δ)).trace`.
-* `TauCeti.trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi_mem`: a subalgebra of functions that
-  contains the traces of a multiplicative matrix family contains these cyclic traces of the
-  family.
+* `TauCeti.trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi_mem`: a subalgebra that contains
+  the traces of a multiplicative matrix family over a commutative algebra contains these cyclic
+  traces of the family.
 
 ## Provenance
 
@@ -170,42 +170,23 @@ namespace TauCeti
 
 open Matrix
 
-variable {R ι κ : Type*} [CommSemiring R] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+variable {R A ι κ : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [Fintype ι]
+  [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
-/-- **Traces of words give the cyclic traces.** Let `Y` be a multiplicative family of
-matrix-valued functions on `X`, and let `S` be a subalgebra of `X → R` that contains the trace of
-each member of `Y`. Then `S` contains the trace of the factor-permutation matrix of `σ` times the
+/-- **Traces of words give the cyclic traces.** Let `Y` be a multiplicative family of matrices over
+a commutative `R`-algebra `A`, and let `S` be a subalgebra of `A` that contains the trace of each
+member of `Y`. Then `S` contains the trace of the factor-permutation matrix of `σ` times the
 Kronecker product of the members `Y (w i)`. -/
-theorem trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi_mem {H X : Type*} [Mul H]
-    (Y : H → X → Matrix κ κ R) (hm : ∀ a b x, Y (a * b) x = Y a x * Y b x)
-    (S : Subalgebra R (X → R)) (ht : ∀ a, (fun x ↦ (Y a x).trace) ∈ S)
-    (σ : Equiv.Perm ι) (w : ι → H) :
-    (fun x ↦ (permMatrixHom (R := R) (Equiv.piCongrLeft' (fun _ ↦ κ) σ.symm) *
-      kroneckerPi fun i ↦ Y (w i) x).trace) ∈ S := by
-  classical
-  -- A nonempty product of members of the family is again a member.
-  have word (l : List H) (hl : l ≠ []) : ∃ a, ∀ x, (l.map fun h ↦ Y h x).prod = Y a x := by
-    induction l with
-    | nil => exact absurd rfl hl
-    | cons h t ih =>
-      rcases eq_or_ne t [] with rfl | ht'
-      · exact ⟨h, fun x ↦ by simp⟩
-      · obtain ⟨a, ha⟩ := ih ht'
-        exact ⟨h * a, fun x ↦ by rw [List.map_cons, List.prod_cons, ha, hm]⟩
-  -- The trace is a product over the orbits of `σ` of traces of products along each orbit.
-  simp_rw [trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi]
-  rw [← Finset.prod_fn]
-  refine Subalgebra.prod_mem S fun ω _ ↦ ?_
-  -- Each orbit is nonempty, because every point is periodic for a permutation of a finite type.
-  obtain ⟨a, ha⟩ := word
-    (List.ofFn fun t : Fin (Function.minimalPeriod (σ • ·) ω.out) ↦ w ((σ ^ (t : ℕ)) ω.out))
-    (by rw [Ne, List.ofFn_eq_nil_iff]
-        exact (Function.minimalPeriod_pos_of_mem_periodicPts
-          ((MulAction.injective (β := ι) σ).mem_periodicPts ω.out)).ne')
-  have hw (x : X) : (List.ofFn fun t : Fin (Function.minimalPeriod (σ • ·) ω.out) ↦
-      Y (w ((σ ^ (t : ℕ)) ω.out)) x).prod = Y a x := by
-    simp only [← ha x, List.map_ofFn, Function.comp_def]
-  simp only [hw]
-  exact ht a
+theorem trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi_mem {H : Type*} [Mul H]
+    (Y : H → Matrix κ κ A) (hm : ∀ a b, Y (a * b) = Y a * Y b) (S : Subalgebra R A)
+    (ht : ∀ a, (Y a).trace ∈ S) (σ : Equiv.Perm ι) (w : ι → H) :
+    (permMatrixHom (R := A) (Equiv.piCongrLeft' (fun _ ↦ κ) σ.symm) *
+      kroneckerPi fun i ↦ Y (w i)).trace ∈ S := by
+  -- Write the trace as a contraction of entries along `σ⁻¹`.
+  have h := sum_prod_apply_perm_mem Y hm S.toSubsemiring ht (fun i ↦ w (σ⁻¹ i)) σ⁻¹
+  rw [Subalgebra.mem_toSubsemiring] at h
+  rw [trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi_eq_sum]
+  refine (congrArg (· ∈ S) (Finset.sum_congr rfl fun p _ ↦ ?_)).mpr h
+  exact Fintype.prod_equiv σ _ _ fun i ↦ by simp
 
 end TauCeti

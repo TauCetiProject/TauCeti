@@ -46,6 +46,10 @@ constant never matters for cutting off, where one is free to shrink the radius i
 * `TauCeti.norm_sub_radialRetraction`: for `0 ≤ r`, it moves `x` by `max (‖x‖ - r) 0`.
 * `TauCeti.enorm_radialRetraction`, `TauCeti.enorm_sub_radialRetraction`: the same two facts for
   the extended norm, `min ‖x‖ₑ r` and `‖x‖ₑ - r`.
+* `TauCeti.norm_radialRetraction_sub_radialRetraction`,
+  `TauCeti.enorm_radialRetraction_sub_radialRetraction_le`: for heights `s ≤ r`, the retractions
+  at `r` and `s` differ by the part of `x` between these heights, of norm
+  `min ‖x‖ r - min ‖x‖ s`, which is at most `r - s` and vanishes when `‖x‖ ≤ s`.
 * `TauCeti.max_norm_smul_radialRetraction`: scaling the retraction of `x` by `max ‖x‖ r` gives
   `r • x`, so `x` is recovered from its retraction and its norm.
 * `TauCeti.radialRetraction_eventuallyEq_id`: inside the open ball, it agrees locally with the
@@ -73,6 +77,8 @@ constant never matters for cutting off, where one is free to shrink the radius i
   `2`-Lipschitz.
 * `TauCeti.mapsTo_centeredRadialRetraction_of_convex`: for `0 ≤ r`, the centred retraction maps a
   convex set containing the centre into its intersection with the closed ball.
+* `ContinuousOn.eqOn_comp_centeredRadialRetraction`: a map continuous on the closed ball, with
+  values in a `T₀` space, agrees there with its composition with the centred retraction.
 * `LipschitzOnWith.comp_centeredRadialRetraction`: precomposing with the centred retraction makes a
   map that is Lipschitz on the closed ball globally Lipschitz, with twice the constant.
 * `LipschitzOnWith.dist_comp_centeredRadialRetraction_le`: it keeps the Lipschitz bound at the
@@ -93,7 +99,7 @@ public section
 
 open Filter Metric Set Topology
 
-open scoped NNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -354,18 +360,42 @@ theorem radialRetraction_min_norm (r : ℝ) (x : E) :
         radialRetraction_of_norm_pos_of_norm_le h0 h]
 
 /-- For nonnegative radii `s ≤ r`, the radial retractions of `x` at `r` and at `s` differ by a
+vector of norm exactly `min ‖x‖ r - min ‖x‖ s`: the part of `x` between the heights `s` and
+`r`. -/
+theorem norm_radialRetraction_sub_radialRetraction {s : ℝ} (hs : 0 ≤ s) (hsr : s ≤ r)
+    (x : E) : ‖radialRetraction r x - radialRetraction s x‖ = min ‖x‖ r - min ‖x‖ s := by
+  have h1 : min 1 (s / ‖x‖) ≤ min 1 (r / ‖x‖) :=
+    min_le_min_left _ (div_le_div_of_nonneg_right hsr (norm_nonneg x))
+  have hscale {t : ℝ} (ht : 0 ≤ t) : min 1 (t / ‖x‖) * ‖x‖ = min ‖x‖ t := by
+    rw [← norm_radialRetraction ht x, radialRetraction_def, norm_smul,
+      Real.norm_of_nonneg (le_min zero_le_one (div_nonneg ht (norm_nonneg x)))]
+  rw [radialRetraction_def, radialRetraction_def, ← sub_smul, norm_smul,
+    Real.norm_of_nonneg (sub_nonneg.2 h1), sub_mul, hscale (hs.trans hsr), hscale hs]
+
+/-- For nonnegative radii `s ≤ r`, the radial retractions of `x` at `r` and at `s` differ by a
 vector of norm at most `min ‖x‖ r`: the difference is the part of `x` between the heights `s`
 and `r`. -/
 theorem norm_radialRetraction_sub_radialRetraction_le {s : ℝ} (hs : 0 ≤ s) (hsr : s ≤ r)
     (x : E) : ‖radialRetraction r x - radialRetraction s x‖ ≤ min ‖x‖ r := by
-  have h1 : min 1 (s / ‖x‖) ≤ min 1 (r / ‖x‖) :=
-    min_le_min_left _ (div_le_div_of_nonneg_right hsr (norm_nonneg x))
-  have h0 : 0 ≤ min 1 (s / ‖x‖) := le_min zero_le_one (div_nonneg hs (norm_nonneg x))
-  rw [← norm_radialRetraction (hs.trans hsr) x, radialRetraction_def, radialRetraction_def,
-    ← sub_smul, norm_smul, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 h1),
-    Real.norm_of_nonneg (h0.trans h1)]
-  gcongr
-  linarith
+  rw [norm_radialRetraction_sub_radialRetraction hs hsr]
+  exact sub_le_self _ (le_min (norm_nonneg x) hs)
+
+/-- For heights `s ≤ r` in `ℝ≥0`, the radial retractions of `x` at `r` and at `s` differ by a
+vector of extended norm at most `r - s`, and of extended norm zero when `‖x‖ₑ ≤ s`: the part of
+`x` between the heights `s` and `r` vanishes unless `x` rises above `s`. -/
+theorem enorm_radialRetraction_sub_radialRetraction_le {s r : ℝ≥0} (hsr : s ≤ r) (x : E) :
+    ‖radialRetraction r x - radialRetraction s x‖ₑ ≤
+      if (s : ℝ≥0∞) < ‖x‖ₑ then ((r - s : ℝ≥0) : ℝ≥0∞) else 0 := by
+  have hsr' : (s : ℝ) ≤ r := NNReal.coe_le_coe.2 hsr
+  rw [← ofReal_norm, norm_radialRetraction_sub_radialRetraction (NNReal.coe_nonneg s) hsr']
+  split_ifs with hx
+  · rw [← ENNReal.ofReal_coe_nnreal, NNReal.coe_sub hsr]
+    refine ENNReal.ofReal_le_ofReal ((le_abs_self _).trans
+      ((abs_min_sub_min_le_max _ _ _ _).trans ?_))
+    rw [sub_self, abs_zero, abs_of_nonneg (sub_nonneg.2 hsr'),
+      max_eq_right (sub_nonneg.2 hsr')]
+  · have h : ‖x‖ ≤ s := by exact_mod_cast eNorm_le_coe.1 (not_lt.1 hx)
+    rw [min_eq_left h, min_eq_left (h.trans hsr'), sub_self, ENNReal.ofReal_zero]
 
 /-- The centred radial retraction takes values in its closed ball. -/
 theorem centeredRadialRetraction_mem_closedBall {x₀ : E} (hr : 0 ≤ r) (x : E) :
@@ -604,6 +634,22 @@ theorem Continuous.centeredRadialRetraction {E X : Type*} [SeminormedAddCommGrou
     Continuous fun x ↦ TauCeti.centeredRadialRetraction (c x) (r x) (f x) :=
   continuous_iff_continuousAt.2 fun x ↦
     hc.continuousAt.centeredRadialRetraction hr.continuousAt (h x) hf.continuousAt
+
+/-- A map which is continuous on a closed ball, with values in a `T₀` space, agrees there with its
+composition with the centred radial retraction onto the ball. In a seminormed space the retraction
+need not fix a point at distance zero from the centre, but the map cannot separate the two. -/
+theorem ContinuousOn.eqOn_comp_centeredRadialRetraction {E F : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace F] [T0Space F] {f : E → F} {x₀ : E} {r : ℝ}
+    (hf : ContinuousOn f (closedBall x₀ r)) :
+    EqOn (f ∘ TauCeti.centeredRadialRetraction x₀ r) f (closedBall x₀ r) := by
+  intro x hx
+  have hr : 0 ≤ r := dist_nonneg.trans (mem_closedBall.1 hx)
+  rw [Function.comp_apply]
+  rcases (dist_nonneg (x := x) (y := x₀)).eq_or_lt with h | h
+  · rw [TauCeti.centeredRadialRetraction_of_dist_eq_zero h.symm]
+    exact (((Metric.inseparable_iff.2 h.symm).map_of_continuousWithinAt (hf x hx)
+      (hf x₀ (mem_closedBall_self hr)) hx (mem_closedBall_self hr)).eq).symm
+  · rw [TauCeti.centeredRadialRetraction_of_dist_pos_of_dist_le h (mem_closedBall.1 hx)]
 
 /-- Precomposing with the centred radial retraction turns a map that is Lipschitz on a closed ball
 into a globally Lipschitz map, at the cost of doubling the constant. -/

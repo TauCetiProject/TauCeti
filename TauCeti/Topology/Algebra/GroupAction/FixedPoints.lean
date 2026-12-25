@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Connected.Basic
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
+public import TauCeti.GroupTheory.GroupAction.SubMulAction
 import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.GroupTheory.GroupAction.Hom
 
@@ -49,9 +50,12 @@ connected component of the fixed set onto the component through the image point.
 * `TauCeti.continuousSMulQuotientFixedPointsAddSubmonoid` and
   `TauCeti.continuousSMulQuotientFixedPoints`: quotient actions on discrete fixed points of open
   normal subgroups are continuous.
-* `TauCeti.continuousSMulQuotientFixedPointsAddSubmonoidOfContinuousSMul` and
-  `TauCeti.continuousSMulQuotientFixedPointsOfContinuousSMul`: quotient actions on discrete fixed
-  points of arbitrary normal subgroups are continuous when the ambient action is continuous.
+* `TauCeti.continuousSMulQuotientMulActionFixedPointsOfContinuousSMul`: the quotient action on
+  discrete fixed points of an arbitrary normal subgroup is continuous when the ambient action is
+  continuous. `TauCeti.continuousSMulQuotientFixedPointsAddSubmonoidOfContinuousSMul`,
+  `TauCeti.continuousSMulQuotientFixedPointsOfContinuousSMul` and
+  `TauCeti.continuousSMulQuotientFixedPointsSubgroupOfContinuousSMul` transfer it to additive
+  coefficients and to the fixed-point subgroup of a group.
 * `TauCeti.continuousSMulQuotientFixedPointsOfIsTopologicalGroup`: for a topological group, the
   quotient action on the fixed points of any normal subgroup is continuous when the ambient
   action is continuous.
@@ -59,6 +63,8 @@ connected component of the fixed set onto the component through the image point.
   continuously on the fixed points when each group element acts continuously.
 * `TauCeti.continuous_fixedPoints_addSubgroup_subtype`: the inclusion of the fixed-point additive
   subgroup into the ambient coefficient group is continuous.
+* `TauCeti.continuousSMulSubMulActionFixedPoints`: a monoid acts continuously on its own fixed
+  points `SubMulAction.fixedPoints`, since it acts trivially on them.
 * `Homeomorph.image_connectedComponentIn_fixedPoints`: an equivariant homeomorphism carries each
   connected component of the fixed set onto the connected component through the image point.
 -/
@@ -179,23 +185,34 @@ variable (G : Type*) [Group G] [TopologicalSpace G]
 variable (M : Type*) [AddMonoid M] [DistribMulAction G M]
 variable [TopologicalSpace M] [ContinuousSMul G M]
 
-/-- For an arbitrary normal subgroup `H`, the action of `G ⧸ H` on discrete invariants `M ^ H` is
-continuous when the ambient `G`-action is continuous. Unlike
+/-- For an arbitrary normal subgroup `H`, the action of `G ⧸ H` on the discrete fixed points
+`α ^ H` of a `G`-action is continuous when the ambient `G`-action is continuous. Unlike
 `TauCeti.continuousSMulQuotientFixedPoints`, which reads the continuity off the discreteness of
 `G ⧸ H` for open `H` and needs no continuity of the `G`-action, this deduces it from continuity of
-the `G`-action: the invariants are discrete, so continuity is continuity in the group variable
+the `G`-action: the fixed points are discrete, so continuity is continuity in the group variable
 alone, and there it is the continuity of the `G`-action read through the quotient map. No
 compatibility of the topology of `G` with its group structure is needed, since `G ⧸ H` carries the
 quotient topology. -/
-instance continuousSMulQuotientFixedPointsAddSubmonoidOfContinuousSMul (H : Subgroup G) [H.Normal]
-    [DiscreteTopology (FixedPoints.addSubmonoid H M)] :
-    ContinuousSMul (G ⧸ H) (FixedPoints.addSubmonoid H M) where
+instance continuousSMulQuotientMulActionFixedPointsOfContinuousSMul (α : Type*) [MulAction G α]
+    [TopologicalSpace α] [ContinuousSMul G α] (H : Subgroup G) [H.Normal]
+    [DiscreteTopology (MulAction.fixedPoints H α)] :
+    ContinuousSMul (G ⧸ H) (MulAction.fixedPoints H α) where
   continuous_smul := by
     rw [continuous_prod_of_discrete_right]
-    intro m
+    intro a
     refine (QuotientGroup.isQuotientMap_mk H).continuous_iff.2 ?_
     refine Topology.IsInducing.subtypeVal.continuous_iff.2 ?_
-    exact (continuous_id.smul continuous_const : Continuous fun g : G => g • (m : M))
+    simp only [Function.comp_def, MulAction.coe_quotient_smul_fixedPoints,
+      coe_smul_fixedPoints_of_normal]
+    exact continuous_id.smul continuous_const
+
+/-- For an arbitrary normal subgroup `H`, the quotient acts continuously on a discrete fixed-point
+additive submonoid when the ambient `G`-action is continuous. -/
+instance continuousSMulQuotientFixedPointsAddSubmonoidOfContinuousSMul (H : Subgroup G) [H.Normal]
+    [DiscreteTopology (FixedPoints.addSubmonoid H M)] :
+    ContinuousSMul (G ⧸ H) (FixedPoints.addSubmonoid H M) :=
+  letI : DiscreteTopology (MulAction.fixedPoints H M) := ‹_›
+  inferInstanceAs <| ContinuousSMul (G ⧸ H) (MulAction.fixedPoints H M)
 
 /-- For an arbitrary normal subgroup `H`, the quotient acts continuously on a discrete fixed-point
 additive subgroup when the ambient `G`-action is continuous. -/
@@ -206,6 +223,18 @@ instance continuousSMulQuotientFixedPointsOfContinuousSMul (G : Type*) [Group G]
     ContinuousSMul (G ⧸ H) (FixedPoints.addSubgroup H M) :=
   letI : DiscreteTopology (FixedPoints.addSubmonoid H M) := ‹_›
   inferInstanceAs <| ContinuousSMul (G ⧸ H) (FixedPoints.addSubmonoid H M)
+
+/-- For an arbitrary normal subgroup `H`, the quotient acts continuously on a discrete fixed-point
+subgroup `α ^ H` of a group `α` when the ambient `G`-action is continuous. This is the
+multiplicative form of `TauCeti.continuousSMulQuotientFixedPointsOfContinuousSMul`, for the
+coefficients of nonabelian cohomology. -/
+instance continuousSMulQuotientFixedPointsSubgroupOfContinuousSMul (G : Type*) [Group G]
+    [TopologicalSpace G] (α : Type*) [Group α] [MulDistribMulAction G α] [TopologicalSpace α]
+    [ContinuousSMul G α] (H : Subgroup G) [H.Normal]
+    [DiscreteTopology (FixedPoints.subgroup H α)] :
+    ContinuousSMul (G ⧸ H) (FixedPoints.subgroup H α) :=
+  letI : DiscreteTopology (MulAction.fixedPoints H α) := ‹_›
+  inferInstanceAs <| ContinuousSMul (G ⧸ H) (MulAction.fixedPoints H α)
 
 /-- For a normal subgroup `H` of a topological group `G`, a continuous `G`-action descends to a
 continuous action of `G ⧸ H` on the invariants `M ^ H`, with no discreteness assumption: the
@@ -241,6 +270,12 @@ theorem continuousSMul_quotient_fixedPoints_of_discreteTopology (G : Type*) [Gro
       exact (continuous_const_smul g).comp continuous_subtypeVal
 
 end ArbitraryNormalSubgroup
+
+/-- For any topologies, a monoid acts continuously on its fixed points, since it acts trivially on
+them (`SubMulAction.fixedPoints.smul_eq_self`). -/
+instance continuousSMulSubMulActionFixedPoints (G α : Type*) [Monoid G] [MulAction G α]
+    [TopologicalSpace G] [TopologicalSpace α] : ContinuousSMul G (SubMulAction.fixedPoints G α) :=
+  ⟨continuous_snd.congr fun p ↦ (SubMulAction.fixedPoints.smul_eq_self p.1 p.2).symm⟩
 
 end TauCeti
 

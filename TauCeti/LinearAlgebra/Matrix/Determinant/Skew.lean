@@ -8,27 +8,21 @@ module
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
-import Mathlib.Data.Rat.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Polynomial
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
-import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
-import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Determinant.Pencil
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RankOne
-import TauCeti.LinearAlgebra.Matrix.Polynomial
-import TauCeti.LinearAlgebra.SymplecticGroup
+import TauCeti.LinearAlgebra.Matrix.Pfaffian.Determinant
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
 # Determinants of skew-symmetric matrices and of even symmetric matrices
 
-The determinant of a skew-symmetric matrix `M` (`Mᵀ = -M`) with zero diagonal over a field is a
-square: the form `x, y ↦ xᵀ M y` is alternating, so when it is nondegenerate it has a symplectic
-basis, in which its matrix is `J` of determinant `1`, and `det M` is the square of the determinant
-of the change of basis. For an integer matrix the diagonal vanishes automatically
-and the square root, a rational number, is an integer. Over an arbitrary commutative ring the
-statement is Cayley's identity `det M = Pf(M)²`, which needs the Pfaffian and is not proved here.
+The determinant of a skew-symmetric matrix `M` (`Mᵀ = -M`) with zero diagonal over a
+commutative ring is a square: by Cayley's identity `det M = Pf(M)²` (`Matrix.pfaffian_sq`). When
+zero is the only element that doubles to zero, as over `ℤ`, the diagonal vanishes automatically.
 In size two the Pfaffian is the single entry `S 0 1`, and congruence multiplies it by the
 determinant: `M S Mᵀ = det M • S`.
 
@@ -44,9 +38,9 @@ the Gram matrix `!![2a, b; b, 2c]` of a binary form this is `b² - 4ac ≡ b² (
 ## Main results
 
 * `Matrix.isSquare_det_of_transpose_eq_neg_of_diag_eq_zero`: a skew-symmetric matrix with zero
-  diagonal over a field has square determinant.
-* `Matrix.isSquare_det_of_transpose_eq_neg`: a skew-symmetric integer matrix has square
-  determinant.
+  diagonal over a commutative ring has square determinant.
+* `Matrix.isSquare_det_of_transpose_eq_neg`: a skew-symmetric matrix has square determinant when
+  zero is the only element that doubles to zero, for instance over `ℤ`.
 * `Matrix.mul_mul_transpose_eq_det_smul_of_transpose_eq_neg_of_diag_eq_zero`: for a `2 × 2`
   skew-symmetric matrix `S` with zero diagonal, `M S Mᵀ = det M • S`.
 * `Matrix.four_dvd_neg_one_pow_mul_det_add_transpose_sub_det_sub_transpose`: in dimension `2k`,
@@ -65,42 +59,21 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Skew-symmetric matrices -/
 
-/-- **The determinant of a skew-symmetric matrix with zero diagonal over a field is a square.** -/
-theorem isSquare_det_of_transpose_eq_neg_of_diag_eq_zero {K : Type*} [Field K]
-    {M : Matrix ι ι K} (hM : Mᵀ = -M) (hd : ∀ i, M i i = 0) : IsSquare M.det := by
-  by_cases h : M.det = 0
-  · exact h ▸ IsSquare.zero
-  -- The form `x, y ↦ xᵀ M y` is alternating: its terms pair off under swapping the indices.
-  have halt : (toBilin' M).IsAlt := by
-    intro x
-    have hMji (i j : ι) : M j i = -M i j := by simpa using congrFun (congrFun hM i) j
-    rw [toBilin'_apply, ← Finset.sum_product']
-    refine Finset.sum_ninvolution Prod.swap (fun p ↦ ?_) (fun p hp hswap ↦ ?_) (by simp)
-      Prod.swap_swap
-    · simp only [Prod.fst_swap, Prod.snd_swap, hMji p.1 p.2]
-      ring
-    · obtain ⟨i, j⟩ := p
-      obtain rfl : i = j := congrArg Prod.fst hswap.symm
-      simp [hd] at hp
-  -- A symplectic basis, relabelled by `ι`, carries the matrix `M` to a relabelling of `J`.
-  obtain ⟨m, b, hb⟩ := halt.exists_basis_toMatrix_eq_J
-    (LinearMap.BilinForm.nondegenerate_toBilin'_iff_det_ne_zero.2 h)
-  let e := b.indexEquiv (Pi.basisFun K ι)
-  let c := b.reindex e
-  have hc : LinearMap.BilinForm.toMatrix c (toBilin' M) = reindex e e (J (Fin m) K) := by
-    ext i j
-    simp [c, LinearMap.BilinForm.toMatrix_apply, ← hb]
-  have hdet := LinearMap.BilinForm.det_toMatrix_eq_det_sq_mul_det c (Pi.basisFun K ι) (toBilin' M)
-  rw [hc, LinearMap.BilinForm.toMatrix_basisFun, LinearMap.BilinForm.toMatrix'_toBilin',
-    det_reindex_self, det_J, mul_one] at hdet
-  exact ⟨(c.toMatrix (Pi.basisFun K ι)).det, hdet.trans (sq _)⟩
+/-- **The determinant of a skew-symmetric matrix with zero diagonal is a square.** Over any
+commutative ring it is the square of the Pfaffian (`Matrix.pfaffian_sq`). -/
+theorem isSquare_det_of_transpose_eq_neg_of_diag_eq_zero {R : Type*} [CommRing R]
+    {M : Matrix ι ι R} (hM : Mᵀ = -M) (hd : ∀ i, M i i = 0) : IsSquare M.det := by
+  let e := Fintype.equivFin ι
+  rw [← det_submatrix_equiv_self e.symm M]
+  have hpf := pfaffian_sq (M.submatrix e.symm e.symm)
+    (transpose_submatrix_of_transpose_eq_neg hM _) fun i ↦ hd _
+  exact ⟨_, hpf.symm.trans (sq _)⟩
 
-/-- **The determinant of a skew-symmetric integer matrix is a square.** -/
-theorem isSquare_det_of_transpose_eq_neg {M : Matrix ι ι ℤ} (hM : Mᵀ = -M) : IsSquare M.det := by
-  have hd := diag_eq_zero_of_transpose_eq_neg hM fun x hx ↦ by omega
-  rw [← Rat.isSquare_intCast_iff, Int.cast_det]
-  exact isSquare_det_of_transpose_eq_neg_of_diag_eq_zero
-    (transpose_map_of_transpose_eq_neg (Int.castRingHom ℚ) hM) (by simp [hd])
+/-- **The determinant of a skew-symmetric matrix is a square** over a commutative ring in which
+zero is the only element that doubles to zero, such as `ℤ`: the diagonal then vanishes. -/
+theorem isSquare_det_of_transpose_eq_neg {R : Type*} [CommRing R] {M : Matrix ι ι R}
+    (hM : Mᵀ = -M) (h2 : ∀ x : R, x + x = 0 → x = 0) : IsSquare M.det :=
+  isSquare_det_of_transpose_eq_neg_of_diag_eq_zero hM (diag_eq_zero_of_transpose_eq_neg hM h2)
 
 /-- **Congruence of a `2 × 2` skew-symmetric matrix multiplies it by the determinant.** For a
 skew-symmetric matrix `S` with zero diagonal and any `M`, `M S Mᵀ = det M • S`: `S` is a multiple
@@ -181,6 +154,7 @@ theorem IsSymm.neg_one_pow_mul_det_modEq_zero_or_one {A : Matrix ι ι ℤ} (hA 
     · simp [h, h.not_gt, e.injective.ne_iff.1 h.ne', hji]
   -- `det (S - Sᵀ)` is a square `x²`, and `x² ≡ 0` or `1` modulo `4`.
   obtain ⟨x, hx⟩ := isSquare_det_of_transpose_eq_neg (M := S - Sᵀ) (by simp)
+    fun x hx ↦ by omega
   have h4 := four_dvd_neg_one_pow_mul_det_add_transpose_sub_det_sub_transpose hk S
   rw [hS, hx] at h4
   unfold Int.ModEq

@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.StrictSegal
+import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
 
 /-!
 # Terminal vertices of simplicial sets
@@ -68,6 +69,41 @@ lemma isTerminalVertex_iff (x : X _⦋0⦌) :
           (yonedaEquiv (boundary.ι 0 ≫ σ₀)) = x →
         ∃ σ : Δ[n + 1] ⟶ X, σ₀ = ∂Δ[n + 1].ι ≫ σ :=
   Iff.rfl
+
+/-- A vertex is terminal exactly when every simplex boundary whose last vertex is
+that vertex extends across the simplex. -/
+lemma isTerminalVertex_iff_last_vertex (x : X _⦋0⦌) :
+    X.IsTerminalVertex x ↔ ∀ ⦃n : ℕ⦄ (σ₀ : (∂Δ[n + 1] : SSet) ⟶ X),
+      σ₀.app _ (boundary.vertex n (Fin.last (n + 1))) = x →
+        ∃ σ : Δ[n + 1] ⟶ X, σ₀ = ∂Δ[n + 1].ι ≫ σ := by
+  rw [isTerminalVertex_iff]
+  simp only [yonedaEquiv_comp, ← NatTrans.naturality_apply,
+    boundary.map_const_yonedaEquiv_ι, Fin.succAbove_zero, Fin.succ_last]
+
+open MonoidalCategory Subcomplex in
+/-- A map from the boundary `∂Δ[n] × Δ[m] ∪ Δ[n] × ∂Δ[m]` of `Δ[n] × Δ[m]` that sends the corner
+`(n, m)` to a terminal vertex extends to `Δ[n] × Δ[m]`: every simplex outside the boundary
+projects onto both factors, so its last vertex is the corner. The argument applies the one for a
+single factor in `SSet.exists_lift_pre_boundary_of_isTerminalVertex` to both coordinates. -/
+lemma exists_extension_unionProd_of_isTerminalVertex {D : SSet.{u}} {n m : ℕ}
+    (F : (unionProd ∂Δ[n] ∂Δ[m] : SSet) ⟶ D) {x : (unionProd ∂Δ[n] ∂Δ[m] : SSet) _⦋0⦌}
+    (hx : x.val = (stdSimplex.obj₀Equiv.symm (Fin.last n), stdSimplex.obj₀Equiv.symm (Fin.last m)))
+    (hF : D.IsTerminalVertex (F.app _ x)) :
+    ∃ G : Δ[n] ⊗ Δ[m] ⟶ D, (unionProd ∂Δ[n] ∂Δ[m]).ι ≫ G = F := by
+  refine exists_extension_of_boundary_at_vertex _ F (fun d ↦ Fin.last d) D.IsTerminalVertex
+    (fun _ σ₀ h ↦ (isTerminalVertex_iff_last_vertex _).1 h σ₀ rfl) fun d e ↦ ⟨x, ?_, hF⟩
+  have hz : e.simplex ∉ (unionProd ∂Δ[n] ∂Δ[m]).obj _ := fun h ↦ e.notMem ⟨⟨_, h⟩, rfl⟩
+  rw [mem_unionProd_iff, not_or, mem_boundary_iff_notMem_range,
+    mem_boundary_iff_notMem_range] at hz
+  push Not at hz
+  have hlast {k : ℕ} (s : (Δ[k] : SSet.{u}) _⦋d⦌) (hs : ∀ i, ∃ j, s j = i) :
+      s (Fin.last d) = Fin.last k := by
+    obtain ⟨j, hj⟩ := hs (Fin.last k)
+    exact Fin.last_le_iff.mp (hj.symm.le.trans (stdSimplex.monotone_apply s (Fin.le_last j)))
+  -- The inclusion of a subcomplex acts on each simplex by the subtype projection.
+  change x.val = _
+  rw [hx, ← hlast _ hz.2, ← hlast _ hz.1]
+  apply Prod.ext <;> ext a <;> simp
 
 namespace IsTerminalVertex
 
@@ -315,6 +351,18 @@ theorem isTerminalVertex_iff_of_isStrictSegal [X.IsStrictSegal] (x : X _⦋0⦌)
     · exact c.d₁.symm
     · exact c.d₂.symm
   | n + 2 => exact IsStrictSegal.exists_boundary_extension σ₀
+
+/-- A terminal vertex of the larger simplicial set lying in the section
+is terminal in the retract. -/
+theorem IsTerminalVertex.of_retract {X Y : SSet.{u}} {x : X _⦋0⦌}
+    (f : X ⟶ Y) (r : Y ⟶ X) (w : f ≫ r = 𝟙 X)
+    (h : Y.IsTerminalVertex (f.app _ x)) : X.IsTerminalVertex x := by
+  rw [isTerminalVertex_iff_last_vertex] at h ⊢
+  intro n σ₀ hσ₀
+  obtain ⟨σ, hσ⟩ := h (σ₀ ≫ f) (by
+    rw [NatTrans.comp_app, ConcreteCategory.comp_apply, hσ₀])
+  refine ⟨σ ≫ r, ?_⟩
+  rw [← Category.assoc, ← hσ, Category.assoc, w, Category.comp_id]
 
 namespace HomotopyCategory
 

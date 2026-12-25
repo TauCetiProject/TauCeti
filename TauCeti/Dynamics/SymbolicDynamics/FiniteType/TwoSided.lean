@@ -33,6 +33,8 @@ of `2 card α`.
 
 ## Main results
 
+* `TauCeti.isClosed_sftTwoSided`: over a discrete alphabet `sftTwoSided A` is closed, hence compact
+  over a finite discrete alphabet.
 * `TauCeti.mapsTo_shift_sftTwoSided`: every shift maps `sftTwoSided A` into itself.
 * `TauCeti.image_restrictNat_sftTwoSided`: if every symbol has a predecessor, reading from any
   coordinate on maps `sftTwoSided A` onto `sftOneSided A`.
@@ -72,6 +74,17 @@ theorem measurableSet_sftTwoSided [MeasurableSpace α] [MeasurableSingletonClass
     {A : α → α → Bool} : MeasurableSet (sftTwoSided A) := by
   rw [show sftTwoSided A = {x | ∀ k, A (x k) (x (k + 1))} from Set.ext fun _ ↦ mem_sftTwoSided]
   exact measurableSet_setOf_forall_rel_add_one A
+
+/-- A two-sided subshift of finite type over a discrete alphabet is closed. -/
+theorem isClosed_sftTwoSided [TopologicalSpace α] [DiscreteTopology α] {A : α → α → Bool} :
+    IsClosed (sftTwoSided A) := by
+  rw [show sftTwoSided A = {x | ∀ k, A (x k) (x (k + 1))} from Set.ext fun _ ↦ mem_sftTwoSided]
+  exact isClosed_setOf_forall_rel_add_one A
+
+/-- A two-sided subshift of finite type over a finite discrete alphabet is compact. -/
+instance instCompactSpaceSftTwoSided [TopologicalSpace α] [DiscreteTopology α] [Finite α]
+    {A : α → α → Bool} : CompactSpace (sftTwoSided A) :=
+  isCompact_iff_compactSpace.1 isClosed_sftTwoSided.isCompact
 
 /-- The relation that is always true defines the two-sided full shift. -/
 @[simp]

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.ExternalTensor
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ExternalTensor
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.RecoverTensorCoaction
@@ -123,14 +124,9 @@ theorem external_coefficient (M : FGComoduleCat.{u, v, v} k B) (N : FGComoduleCa
     (φ : Module.Dual k M) (ψ : Module.Dual k N) (m : M) (n : N) :
     (external k B C).coefficient M N φ ψ m n =
       Comodule.matrixCoefficient (C := B) φ m ⊗ₜ[k] Comodule.matrixCoefficient (C := C) ψ n := by
-  rw [coefficient_def, external_comodule, Comodule.externalTensor_coact,
-    Comodule.externalCoact_tmul, Comodule.matrixCoefficient_def, Comodule.matrixCoefficient_def]
-  induction Comodule.coact (R := k) (C := B) m using TensorProduct.inductionOn with
-  | add p q hp hq => simp only [add_tmul, map_add, hp, hq]
-  | tmul m b =>
-    induction Comodule.coact (R := k) (C := C) n using TensorProduct.inductionOn with
-    | add p q hp hq => simp only [tmul_add, map_add, hp, hq]
-    | tmul n c => simp [smul_tmul', smul_smul, mul_comm]
+  let : Comodule k (B ⊗[k] C) (M ⊗[k] N) := Comodule.externalTensor
+  rw [coefficient_def, external_comodule, ← Comodule.matrixCoefficient_externalTensor,
+    Comodule.matrixCoefficient_def]
 
 /-- The ordinary external coactions recover the identity coalgebra map. -/
 @[simp]
@@ -290,8 +286,8 @@ private theorem map_refl_comp_coact (h : ρ.coalgHom = f) (M : FGComoduleCat.{u,
     (N : FGComoduleCat.{u, v, v} k C') :
     map (LinearEquiv.refl k (M ⊗[k] N)).toLinearMap LinearMap.id ∘ₗ (ρ.comodule M N).coact =
       (f.tensorCoaction.comodule M N).coact ∘ₗ (LinearEquiv.refl k (M ⊗[k] N)).toLinearMap := by
-  rw [← h, ρ.tensorCoaction_coalgHom, LinearEquiv.refl_toLinearMap, TensorProduct.map_id,
-    LinearMap.id_comp, LinearMap.comp_id]
+  apply TensorProduct.map_refl_id_comp_of_eq
+  rw [← h, ρ.tensorCoaction_coalgHom]
 
 /-- The bifunctor of a natural family with recovered coalgebra map `f` is the external tensor
 bifunctor followed by corestriction along `f`. The components are the identities of the tensor

@@ -17,7 +17,10 @@ import Mathlib.Algebra.CharP.Algebra
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.Topology.Algebra.Algebra
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+public import TauCeti.Analysis.MvPolynomial.InnerProductSpace
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+public import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Topology.Sphere.Coord
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 
@@ -82,6 +85,13 @@ completeness (`TauCeti.eq_zero_of_forall_inner_toLp_harmonicSphereRestriction_eq
   `TauCeti.eq_zero_of_forall_inner_toLp_harmonicSphereRestriction_eq_zero`: `Lᵖ` density
   (`1 ≤ p < ∞`) and `L²` orthogonal completeness of spherical harmonics for any finite Borel
   measure on `S`.
+* `MvPolynomial.map_restrictTotalDegree_sphereEval_le`,
+  `MvPolynomial.eq_zero_of_mem_sup_homogeneousSubmodule_of_sphereEval_eq_zero`: degree-`≤ t`
+  polynomials reduce on the unit sphere to sums of homogeneous parts of degrees `t` and `t - 1`,
+  on which `sphereEval` is injective for nonempty `σ`.
+* `TauCeti.finrank_map_funLeft_polynomialsOfDegreeLE`,
+  `TauCeti.finrank_map_funLeft_polynomialsOfDegreeLE_le`: dimension (and upper bound for all `t`)
+  of polynomial functions of degree at most `t` restricted to the unit sphere.
 
 ## References
 
@@ -122,22 +132,7 @@ theorem sphereEval_addMonoidAlgebra_map_apply {S : Type*} [CommSemiring S] [Alge
     (x : Metric.sphere (0 : EuclideanSpace ℝ σ) 1) :
     sphereEval (AddMonoidAlgebra.map φ.toAddMonoidHom p : MvPolynomial σ S) x =
       φ (sphereEval p x) := by
-  induction p using MvPolynomial.induction_on' with
-  | monomial s r =>
-    have hmap : (AddMonoidAlgebra.map φ.toAddMonoidHom (monomial s r) : MvPolynomial σ S) =
-        monomial s (φ r) := by
-      simp only [monomial, AddMonoidAlgebra.lsingle_apply, AddMonoidAlgebra.map_single,
-        LinearMap.toAddMonoidHom_coe]
-    rw [hmap]
-    simp only [sphereEval_apply, eval_monomial]
-    have hprod : ∏ i ∈ s.support, algebraMap ℝ R (x.val i) ^ s i =
-        algebraMap ℝ R (∏ i ∈ s.support, x.val i ^ s i) := by simp
-    have hprodS : ∏ i ∈ s.support, algebraMap ℝ S (x.val i) ^ s i =
-        algebraMap ℝ S (∏ i ∈ s.support, x.val i ^ s i) := by simp
-    rw [Finsupp.prod, Finsupp.prod, hprod, hprodS, mul_comm r, ← Algebra.smul_def,
-      map_smul, Algebra.smul_def, mul_comm]
-  | add p q hp hq =>
-    simp [AddMonoidAlgebra.map_add, hp, hq]
+  simpa only [sphereEval_apply, Function.comp_def] using eval_addMonoidAlgebra_map φ p x.val
 
 /-- Restricting a real polynomial after extending scalars to `R` agrees with applying
 `algebraMap ℝ R` to its real restriction. -/
@@ -273,7 +268,8 @@ theorem sphereEval_linearSubst_transpose_orthogonal_apply [CommSemiring R] [Alge
     sphereEval (linearSubst ((g : Matrix σ σ ℝ)ᵀ.map (algebraMap ℝ R)) p) x =
       sphereEval p (Matrix.UnitaryGroup.toLinearIsometryEquiv g⁻¹ • x) := by
   rw [sphereEval_apply, eval_linearSubst, sphereEval_apply]
-  refine congrArg (eval · p) (funext fun i ↦ ?_)
+  refine congrArg (fun v : σ → R ↦ eval v p) ?_
+  ext i
   have hinv : ((g⁻¹ : Matrix.orthogonalGroup σ ℝ) : Matrix σ σ ℝ) = (g : Matrix σ σ ℝ)ᵀ := by
     rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose,
       Matrix.conjTranspose_eq_transpose_of_trivial]
@@ -391,6 +387,70 @@ theorem finrank_range_harmonicSphereRestriction_of_le_one [StrongRankCondition R
 
 end Injective
 
+section DegreeLE
+
+variable {σ : Type*} [Fintype σ]
+
+/-- On the unit sphere, a real polynomial of total degree at most `t` agrees with a sum of
+homogeneous polynomials of degrees `t` and `t - 1`. -/
+theorem map_restrictTotalDegree_sphereEval_le (t : ℕ) :
+    (restrictTotalDegree σ ℝ t).map (sphereEval (σ := σ) (R := ℝ)).toLinearMap ≤
+      (homogeneousSubmodule σ ℝ t ⊔ homogeneousSubmodule σ ℝ (t - 1)).map
+        (sphereEval (σ := σ) (R := ℝ)).toLinearMap := by
+  rintro _ ⟨p, hp, rfl⟩
+  rw [SetLike.mem_coe, mem_restrictTotalDegree] at hp
+  rw [← sum_homogeneousComponent p, map_sum]
+  refine Submodule.sum_mem _ fun d hd ↦ ?_
+  have hdt : d ≤ t := by
+    have := Finset.mem_range.1 hd
+    omega
+  refine ⟨homogeneousComponent d p * normSq σ ℝ ^ ((t - d) / 2), ?_, ?_⟩
+  · have hhom := (homogeneousComponent_isHomogeneous d p).mul ((isHomogeneous_normSq σ ℝ).pow
+      ((t - d) / 2))
+    rcases Nat.even_or_odd (t - d) with ⟨k, hk⟩ | ⟨k, hk⟩
+    · refine Submodule.mem_sup_left ((mem_homogeneousSubmodule _ _).2 ?_)
+      convert hhom using 1
+      omega
+    · refine Submodule.mem_sup_right ((mem_homogeneousSubmodule _ _).2 ?_)
+      convert hhom using 1
+      omega
+  · simp [sphereEval_normSq]
+
+/-- Restriction to the unit sphere is injective on the sums of homogeneous real polynomials of
+degrees `t` and `t - 1`: the parts of even and odd degree are recovered from the values at `u`
+and `-u`, and a homogeneous polynomial vanishing on the sphere is zero. -/
+theorem eq_zero_of_mem_sup_homogeneousSubmodule_of_sphereEval_eq_zero [Nonempty σ] {t : ℕ}
+    {p : MvPolynomial σ ℝ}
+    (hp : p ∈ homogeneousSubmodule σ ℝ t ⊔ homogeneousSubmodule σ ℝ (t - 1))
+    (h : sphereEval p = 0) : p = 0 := by
+  have hzero {q : MvPolynomial σ ℝ} {d : ℕ} (hq : q.IsHomogeneous d)
+      (hq0 : ∀ u : EuclideanSpace ℝ σ, ‖u‖ = 1 →
+        eval (fun i ↦ u i) q = 0) : q = 0 := by
+    refine hq.eq_zero_of_sphereEval_eq_zero (ContinuousMap.ext fun u ↦ ?_)
+    simpa using hq0 u (mem_sphere_zero_iff_norm.1 u.property)
+  have hval {q : MvPolynomial σ ℝ} (hq : sphereEval q = 0) (u : EuclideanSpace ℝ σ)
+      (hu : ‖u‖ = 1) : eval (fun i ↦ u i) q = 0 := by
+    simpa using congrArg (fun f ↦ f ⟨u, mem_sphere_zero_iff_norm.2 hu⟩) hq
+  rcases t with _ | s
+  · rw [Nat.zero_sub, sup_idem, mem_homogeneousSubmodule] at hp
+    exact hzero hp (hval h)
+  obtain ⟨p₁, hp₁, p₂, hp₂, rfl⟩ := Submodule.mem_sup.1 hp
+  rw [mem_homogeneousSubmodule] at hp₁ hp₂
+  simp only [Nat.add_sub_cancel] at hp₂
+  have hsum (u : EuclideanSpace ℝ σ) (hu : ‖u‖ = 1) :
+      eval (fun i ↦ u i) p₁ + eval (fun i ↦ u i) p₂ = 0 := by
+    simpa using hval h u hu
+  have hboth (u : EuclideanSpace ℝ σ) (hu : ‖u‖ = 1) :
+      eval (fun i ↦ u i) p₁ = 0 ∧ eval (fun i ↦ u i) p₂ = 0 := by
+    have h1 := hsum u hu
+    have h2 : eval (-(fun i ↦ u i)) p₁ + eval (-(fun i ↦ u i)) p₂ = 0 := by
+      simpa [Pi.neg_def] using hsum (-u) (by simpa using hu)
+    rw [hp₁.eval_neg, hp₂.eval_neg, pow_succ] at h2
+    rcases neg_one_pow_eq_or ℝ s with hs | hs <;> rw [hs] at h2 <;> constructor <;> linarith
+  rw [hzero hp₁ fun u hu ↦ (hboth u hu).1, hzero hp₂ fun u hu ↦ (hboth u hu).2, add_zero]
+
+end DegreeLE
+
 section FischerAndDensity
 
 variable {σ : Type*} [Fintype σ]
@@ -449,7 +509,8 @@ theorem star_sphereEval (p : MvPolynomial σ 𝕜) :
     star (sphereEval p) = sphereEval (map (starRingEnd 𝕜) p) := by
   ext x
   rw [ContinuousMap.star_apply, ← starRingEnd_apply, sphereEval_apply, sphereEval_apply, map_eval]
-  refine congrArg (eval · (map (starRingEnd 𝕜) p)) (funext fun i ↦ ?_)
+  refine congrArg (fun v : σ → 𝕜 ↦ eval v (map (starRingEnd 𝕜) p)) ?_
+  ext i
   simp
 
 private def sphereEvalStarSubalgebra (σ 𝕜 : Type*) [Fintype σ] [RCLike 𝕜] :
@@ -530,5 +591,132 @@ theorem eq_zero_of_forall_inner_toLp_harmonicSphereRestriction_eq_zero {σ 𝕜 
   exact hg
 
 end LpCompleteness
+
+end TauCeti
+
+namespace TauCeti
+
+open Module MvPolynomial
+
+section SphereRestriction
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- Evaluation of a polynomial in the coordinates of an orthonormal basis, restricted to the
+unit sphere. -/
+private def sphereEvalₗ {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E) :
+    MvPolynomial ι ℝ →ₗ[ℝ] (Metric.sphere (0 : E) 1 → ℝ) :=
+  LinearMap.funLeft ℝ ℝ ((↑) : Metric.sphere (0 : E) 1 → E) ∘ₗ
+    LinearMap.funLeft ℝ ℝ b.repr ∘ₗ polynomialEvalₗ ι
+
+private theorem sphereEvalₗ_apply {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
+    (p : MvPolynomial ι ℝ) (x : Metric.sphere (0 : E) 1) :
+    sphereEvalₗ b p x = eval (fun i ↦ b.repr x i) p := by
+  simp [sphereEvalₗ, LinearMap.funLeft_apply]
+
+private theorem map_polynomialsOfDegreeLE_eq {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) (t : ℕ) :
+    (polynomialsOfDegreeLE E t).map
+        (LinearMap.funLeft ℝ ℝ ((↑) : Metric.sphere (0 : E) 1 → E)) =
+      (restrictTotalDegree ι ℝ t).map (sphereEvalₗ b) := by
+  rw [b.polynomialsOfDegreeLE_eq_map, polynomialsDegLE_def, ← Submodule.map_comp,
+    ← Submodule.map_comp, sphereEvalₗ, LinearMap.comp_assoc]
+
+/-- Evaluating `sphereEval p` at `b.repr x` gives the basis-dependent restriction. -/
+private theorem sphereEval_repr_eq_sphereEvalₗ {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) (p : MvPolynomial ι ℝ) (x : Metric.sphere (0 : E) 1)
+    (hx : b.repr x ∈ Metric.sphere (0 : EuclideanSpace ℝ ι) 1) :
+    sphereEval p ⟨b.repr x, hx⟩ = sphereEvalₗ b p x := by
+  rw [sphereEvalₗ_apply, sphereEval_apply]
+  simp
+
+/-- Evaluating `sphereEvalₗ b p` at `b.repr.symm u` gives `sphereEval p` at `u`. -/
+private theorem sphereEvalₗ_repr_symm_eq_sphereEval {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) (p : MvPolynomial ι ℝ)
+    (u : Metric.sphere (0 : EuclideanSpace ℝ ι) 1)
+    (hu : b.repr.symm u ∈ Metric.sphere (0 : E) 1) :
+    sphereEvalₗ b p ⟨b.repr.symm u, hu⟩ = sphereEval p u := by
+  rw [sphereEvalₗ_apply, sphereEval_apply]
+  simp
+
+/-- On the unit sphere, a polynomial of total degree at most `t` agrees with a sum of
+homogeneous polynomials of degrees `t` and `t - 1`. -/
+private theorem map_restrictTotalDegree_le {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
+    (t : ℕ) : (restrictTotalDegree ι ℝ t).map (sphereEvalₗ b) ≤
+      (homogeneousSubmodule ι ℝ t ⊔ homogeneousSubmodule ι ℝ (t - 1)).map (sphereEvalₗ b) := by
+  rintro _ ⟨p, hp, rfl⟩
+  obtain ⟨q, hq, hpq⟩ :=
+    map_restrictTotalDegree_sphereEval_le (σ := ι) t (Submodule.mem_map_of_mem hp)
+  refine ⟨q, hq, ?_⟩
+  ext x
+  have hx : b.repr x ∈ Metric.sphere (0 : EuclideanSpace ℝ ι) 1 := by simp
+  rw [← sphereEval_repr_eq_sphereEvalₗ b q x hx, ← sphereEval_repr_eq_sphereEvalₗ b p x hx]
+  exact congrArg
+    (fun f : C(Metric.sphere (0 : EuclideanSpace ℝ ι) 1, ℝ) ↦ f ⟨b.repr x, hx⟩) hpq
+
+/-- Restriction to the unit sphere is injective on the sums of homogeneous polynomials of
+degrees `t` and `t - 1`. -/
+private theorem eq_zero_of_sphereEvalₗ_eq_zero {ι : Type*} [Fintype ι] [Nonempty ι]
+    (b : OrthonormalBasis ι ℝ E) {t : ℕ} {p : MvPolynomial ι ℝ}
+    (hp : p ∈ homogeneousSubmodule ι ℝ t ⊔ homogeneousSubmodule ι ℝ (t - 1))
+    (h : sphereEvalₗ b p = 0) : p = 0 := by
+  refine eq_zero_of_mem_sup_homogeneousSubmodule_of_sphereEval_eq_zero hp
+    (ContinuousMap.ext fun u ↦ ?_)
+  have hu : b.repr.symm u ∈ Metric.sphere (0 : E) 1 := by simp
+  rw [zero_apply, ← sphereEvalₗ_repr_symm_eq_sphereEval b p u hu, h]
+  simp
+
+
+variable [FiniteDimensional ℝ E]
+
+/-- The restrictions to the unit sphere of the polynomial functions of degree at most `t` on a
+real inner product space of dimension `n` span a space of dimension at most
+`multichoose n t + multichoose n (t - 1)`, with truncated subtraction. For `t ≥ 1` this is
+`C(n + t - 1, t) + C(n + t - 2, t - 1)`; for `t = 0` it is the bound `2`. -/
+theorem finrank_map_funLeft_polynomialsOfDegreeLE_le (t : ℕ) :
+    finrank ℝ ((polynomialsOfDegreeLE E t).map
+        (LinearMap.funLeft ℝ ℝ ((↑) : Metric.sphere (0 : E) 1 → E))) ≤
+      (finrank ℝ E).multichoose t + (finrank ℝ E).multichoose (t - 1) := by
+  set b := stdOrthonormalBasis ℝ E
+  set H₁ := homogeneousSubmodule (Fin (finrank ℝ E)) ℝ t
+  set H₂ := homogeneousSubmodule (Fin (finrank ℝ E)) ℝ (t - 1)
+  rw [map_polynomialsOfDegreeLE_eq b]
+  calc _ ≤ finrank ℝ ↥((H₁ ⊔ H₂).map (sphereEvalₗ b)) :=
+        Submodule.finrank_mono (map_restrictTotalDegree_le b t)
+    _ ≤ finrank ℝ ↥(H₁ ⊔ H₂) := Submodule.finrank_map_le _ _
+    _ ≤ _ := (Submodule.finrank_add_le_finrank_add_finrank _ _).trans (by simp [H₁, H₂])
+
+/-- **Dimension of polynomial functions on the sphere.** For `t ≥ 1`, the restrictions to the
+unit sphere of the polynomial functions of degree at most `t` on a nonzero real inner product
+space of dimension `n` span a space of dimension `C(n + t - 1, t) + C(n + t - 2, t - 1)`. -/
+theorem finrank_map_funLeft_polynomialsOfDegreeLE [Nontrivial E] {t : ℕ} (ht : 1 ≤ t) :
+    finrank ℝ ((polynomialsOfDegreeLE E t).map
+        (LinearMap.funLeft ℝ ℝ ((↑) : Metric.sphere (0 : E) 1 → E))) =
+      (finrank ℝ E).multichoose t + (finrank ℝ E).multichoose (t - 1) := by
+  refine le_antisymm (finrank_map_funLeft_polynomialsOfDegreeLE_le t) ?_
+  set b := stdOrthonormalBasis ℝ E
+  have : Nonempty (Fin (finrank ℝ E)) := ⟨⟨0, finrank_pos⟩⟩
+  set H₁ := homogeneousSubmodule (Fin (finrank ℝ E)) ℝ t
+  set H₂ := homogeneousSubmodule (Fin (finrank ℝ E)) ℝ (t - 1)
+  have hinf : H₁ ⊓ H₂ = ⊥ := by
+    refine eq_bot_iff.2 fun p ⟨h₁, h₂⟩ ↦ (Submodule.mem_bot ℝ).2 ?_
+    by_contra hp
+    have := IsHomogeneous.inj_right h₁ h₂ hp
+    omega
+  have hH : finrank ℝ ↥(H₁ ⊔ H₂) =
+      (finrank ℝ E).multichoose t + (finrank ℝ E).multichoose (t - 1) := by
+    have := Submodule.finrank_sup_add_finrank_inf_eq H₁ H₂
+    rw [hinf, finrank_bot, add_zero] at this
+    simpa [H₁, H₂] using this
+  have hinj : Function.Injective ((sphereEvalₗ b).domRestrict (H₁ ⊔ H₂)) :=
+    (injective_iff_map_eq_zero _).2 fun p hp ↦ Subtype.ext
+      (eq_zero_of_sphereEvalₗ_eq_zero b p.property (by simpa using hp))
+  rw [map_polynomialsOfDegreeLE_eq b, ← hH, ← LinearMap.finrank_range_of_inj hinj,
+    LinearMap.range_domRestrict]
+  exact Submodule.finrank_mono (Submodule.map_mono
+    (sup_le (homogeneousSubmodule_le_restrictTotalDegree _ ℝ le_rfl)
+      (homogeneousSubmodule_le_restrictTotalDegree _ ℝ (by omega))))
+
+end SphereRestriction
 
 end TauCeti

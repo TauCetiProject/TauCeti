@@ -27,6 +27,9 @@ form domination and Weyl's perturbation bound.
 * `LinearMap.IsSymmetric.re_inner_apply_self_le_eigenvalues_zero_mul_norm_sq` and
   `LinearMap.IsSymmetric.eigenvalues_last_mul_norm_sq_le_re_inner_apply_self`:
   the upper and lower Rayleigh bounds for arbitrary vectors.
+* `LinearMap.inner_apply_self_eq_sum_of_eigenbasis` and
+  `LinearEquiv.inner_symm_apply_self_eq_sum_of_eigenbasis`: over `ℝ`, the quadratic form
+  `⟪S x, x⟫` and its dual `⟪S⁻¹ ξ, ξ⟫` in an eigenbasis.
 * `LinearMap.sq_norm_apply_eq_sum_of_eigenbasis`:
   diagonal expansion of `‖T x‖²` in an eigenbasis.
 * `LinearMap.apply_eq_smul_of_re_inner_eq_of_eigenbasis` and
@@ -82,22 +85,13 @@ open scoped InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {n : ℕ}
 
-/-- Parseval: in an orthonormal basis the squared norms of the coordinates sum
-to the squared norm.  Thin wrapper around
-`OrthonormalBasis.sum_sq_norm_inner_right`. -/
-private theorem sum_sq_norm_repr_eq_sq_norm (b : OrthonormalBasis (Fin n) 𝕜 E) (x : E) :
-    ∑ i : Fin n, ‖b.repr x i‖ ^ 2 = ‖x‖ ^ 2 := by
-  simp_rw [b.repr_apply_apply]
-  exact b.sum_sq_norm_inner_right x
-
-
 /-- The squared norm in any orthonormal eigenbasis: if `S (w i) = μ i • w i` for all `i`, then
 `‖S x‖ ^ 2 = ∑ i, ‖μ i‖ ^ 2 * ‖w.repr x i‖ ^ 2`. -/
 theorem LinearMap.sq_norm_apply_eq_sum_of_eigenbasis
     (S : E →ₗ[𝕜] E) (w : OrthonormalBasis (Fin n) 𝕜 E) {μ : Fin n → 𝕜}
     (hw : ∀ i, S (w i) = μ i • w i) (x : E) :
     ‖S x‖ ^ 2 = ∑ i : Fin n, ‖μ i‖ ^ 2 * ‖w.repr x i‖ ^ 2 := by
-  rw [← sum_sq_norm_repr_eq_sq_norm w (S x)]
+  rw [w.norm_sq_eq_sum_sq_norm_repr (S x)]
   simp_rw [w.repr_apply_of_eigenbasis S hw, norm_mul, mul_pow]
 
 /-- Diagonalization of the quadratic form in any orthonormal eigenbasis: if
@@ -115,6 +109,31 @@ theorem LinearMap.re_inner_apply_self_eq_sum_of_eigenbasis
       map_mul, RCLike.conj_ofReal, mul_left_comm, RCLike.mul_conj]
   rw [key, RCLike.ofReal_re]
 
+/-- Diagonalization of a real quadratic form in any orthonormal eigenbasis: if
+`S (w i) = μ i • w i` for all `i`, then `⟪S x, x⟫ = ∑ i, μ i * ⟪w i, x⟫ ^ 2`. -/
+theorem LinearMap.inner_apply_self_eq_sum_of_eigenbasis {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (S : F →ₗ[ℝ] F) (w : OrthonormalBasis (Fin n) ℝ F) {μ : Fin n → ℝ}
+    (hw : ∀ i, S (w i) = μ i • w i) (x : F) :
+    ⟪S x, x⟫_ℝ = ∑ i : Fin n, μ i * ⟪w i, x⟫_ℝ ^ 2 := by
+  simpa [w.repr_apply_apply, sq_abs] using S.re_inner_apply_self_eq_sum_of_eigenbasis w hw x
+
+/-- Diagonalization of the dual quadratic form in an orthonormal eigenbasis: if
+`S (w i) = μ i • w i` for an invertible `S`, then `⟪S⁻¹ ξ, ξ⟫ = ∑ i, (μ i)⁻¹ * ⟪w i, ξ⟫ ^ 2`.
+The eigenvalues `μ i` are then automatically nonzero. -/
+theorem LinearEquiv.inner_symm_apply_self_eq_sum_of_eigenbasis {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] (S : F ≃ₗ[ℝ] F)
+    (w : OrthonormalBasis (Fin n) ℝ F) {μ : Fin n → ℝ} (hw : ∀ i, S (w i) = μ i • w i)
+    (ξ : F) :
+    ⟪S.symm ξ, ξ⟫_ℝ = ∑ i : Fin n, (μ i)⁻¹ * ⟪w i, ξ⟫_ℝ ^ 2 := by
+  -- An eigenvalue `μ i = 0` would make the unit vector `w i` lie in the kernel of `S`.
+  have hμ (i : Fin n) : μ i ≠ 0 := by
+    intro h
+    refine w.orthonormal.ne_zero i (S.injective ?_)
+    rw [hw, h, zero_smul, map_zero]
+  refine (S.symm : F →ₗ[ℝ] F).inner_apply_self_eq_sum_of_eigenbasis w (fun i ↦ ?_) ξ
+  apply S.injective
+  simp [hw, smul_smul, inv_mul_cancel₀ (hμ i)]
+
 /-- On the span of the eigenvectors selected by `s`, the quadratic form is
 bounded below by any lower bound on the selected values (general-eigenbasis
 version of `le_re_inner_apply_self_of_mem_spanIndices`). -/
@@ -126,7 +145,7 @@ theorem LinearMap.le_re_inner_of_eigenbasis
   rw [LinearMap.re_inner_apply_self_eq_sum_of_eigenbasis S w hw x,
     -- names the application so the norm bound applies to it directly.
     show c * ‖x‖ ^ 2 = ∑ i : Fin n, c * ‖w.repr x i‖ ^ 2 by
-      rw [← Finset.mul_sum, sum_sq_norm_repr_eq_sq_norm]]
+      rw [← Finset.mul_sum, ← w.norm_sq_eq_sum_sq_norm_repr]]
   refine Finset.sum_le_sum fun i _ => ?_
   by_cases hp : i ∈ s
   · exact mul_le_mul_of_nonneg_right (hc i hp) (sq_nonneg _)
@@ -141,7 +160,7 @@ theorem LinearMap.re_inner_le_of_eigenbasis
   rw [LinearMap.re_inner_apply_self_eq_sum_of_eigenbasis S w hw x,
     -- names the application so the norm bound applies to it directly.
     show c * ‖x‖ ^ 2 = ∑ i : Fin n, c * ‖w.repr x i‖ ^ 2 by
-      rw [← Finset.mul_sum, sum_sq_norm_repr_eq_sq_norm]]
+      rw [← Finset.mul_sum, ← w.norm_sq_eq_sum_sq_norm_repr]]
   refine Finset.sum_le_sum fun i _ => ?_
   by_cases hp : i ∈ s
   · exact mul_le_mul_of_nonneg_right (hc i hp) (sq_nonneg _)
@@ -161,7 +180,8 @@ theorem LinearMap.apply_eq_smul_of_re_inner_eq_of_eigenbasis
     · exact mul_nonneg (sub_nonneg.mpr (hc i hi)) (sq_nonneg _)
     · simp [w.repr_eq_zero_of_mem_spanIndices hx hi]
   have hsum : ∑ i, (c - μ i) * ‖w.repr x i‖ ^ 2 = 0 := by
-    simp only [sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum, sum_sq_norm_repr_eq_sq_norm,
+    simp only [sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum,
+      ← w.norm_sq_eq_sum_sq_norm_repr,
       ← re_inner_apply_self_eq_sum_of_eigenbasis S w hw x, hSx, sub_self]
   refine w.repr.injective (PiLp.ext fun i ↦ ?_)
   rw [w.repr_apply_of_eigenbasis S (μ := fun i ↦ (μ i : 𝕜)) hw, map_smul, PiLp.smul_apply,

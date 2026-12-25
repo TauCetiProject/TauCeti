@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Torsion
 import TauCeti.Algebra.Module.ZMod.Dual
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
+import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
 /-!
@@ -77,7 +78,7 @@ theorem weilPairing_eq_zero_of_pointMap_eq_zero
   have h := φ.weilPairing_eq_weilPairing_dual φ.degree hd
     (S := R) (T := S) (S' := 0) (T' := P) hR hS
   have hz : weilPairing W₁ φ.degree hd R P = 0 := by
-    simpa only [map_zero, AddMonoidHom.zero_apply] using h.symm
+    simpa only [map_zero, zero_apply] using h.symm
   rw [← neg_weilPairing, hz, neg_zero]
 
 /-- **The isogeny Weil pairing** on the kernels of `φ` and `φ̂`. It is characterized by
@@ -99,12 +100,12 @@ def kerWeilPairing : (Hom.ofIsogeny φ).pointMapHom.ker →+
   · ext Q
     obtain ⟨R, rfl⟩ := φ.torsionToDualKer_surjective Q
     simp only [lift, AddMonoidHom.liftOfSurjective, AddMonoidHom.liftOfRightInverse_comp_apply,
-      map_zero, AddMonoidHom.zero_apply]
+      map_zero, zero_apply]
   · intro P P'
     ext Q
     obtain ⟨R, rfl⟩ := φ.torsionToDualKer_surjective Q
     simp only [lift, AddMonoidHom.liftOfSurjective, AddMonoidHom.liftOfRightInverse_comp_apply,
-      map_add, AddMonoidHom.add_apply]
+      map_add, add_apply]
 
 /-- The characteristic formula for the kernel pairing, without choosing a lift. -/
 @[simp]
@@ -158,7 +159,7 @@ theorem kerWeilPairing_bijective : Function.Bijective (φ.kerWeilPairing hd) := 
   have := Nat.finite_of_card_ne_zero ((hchars.trans hcard).trans_ne φ.degree_ne_zero)
   refine (Nat.bijective_iff_injective_and_card _).2 ⟨?_, ?_⟩
   · exact (injective_iff_map_eq_zero _).2 fun P hP ↦
-      φ.kerWeilPairing_nondegenerate_left hd fun Q ↦ by rw [hP, AddMonoidHom.zero_apply]
+      φ.kerWeilPairing_nondegenerate_left hd fun Q ↦ by rw [hP, zero_apply]
   · rw [hchars, hcard, φ.card_ker_pointMapHom_ofIsogeny]
 
 /-- The character of the dual kernel defined by `P` has image of order `ord(P)`. -/
@@ -174,9 +175,10 @@ theorem kerWeilPairing_apply_bijective_iff (P : (Hom.ofIsogeny φ).pointMapHom.k
   have : NeZero (φ.degree : F) := ⟨hd⟩
   have hcard := φ.dual.card_ker_pointMapHom_ofIsogeny.trans φ.degree_dual
   have := Nat.finite_of_card_ne_zero (hcard.trans_ne φ.degree_ne_zero)
-  simp only [Nat.bijective_iff_surjective_and_card, ← AddMonoidHom.range_eq_top,
-    ← AddSubgroup.card_eq_iff_eq_top, φ.card_range_kerWeilPairing hd, hcard,
-    Nat.card_congr Additive.toMul, HasEnoughRootsOfUnity.natCard_rootsOfUnity, eq_self, and_true]
+  rw [Nat.bijective_iff_surjective_and_card,
+    (φ.kerWeilPairing hd).apply_surjective_iff_addOrderOf_eq (φ.kerWeilPairing_bijective hd).1]
+  apply and_iff_left
+  rw [hcard, Nat.card_congr Additive.toMul, HasEnoughRootsOfUnity.natCard_rootsOfUnity]
 
 /-! ### The sign under duality -/
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.IdentDistribIndep
 import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
+import TauCeti.Probability.Independence.Integration
 
 /-!
 # Contraction of independent field-symmetric summands
@@ -17,8 +18,8 @@ The remaining vector can have any law, and no moment assumption is required. The
 includes deletion of any selection of summands by taking coefficients zero or one.
 
 First, phase changes preserve the norm of the sum: divide the phases by the phase at the
-exceptional coordinate and use independence. If the total norm is finite, reflecting a
-single coordinate recovers its integrability. This permits applying the deterministic
+exceptional coordinate and use independence. If the total norm is finite, independence
+recovers the integrability of every coordinate. This permits applying the deterministic
 phase contraction estimate in `Lᵖ`, including the essential supremum endpoint.
 
 ## References
@@ -96,26 +97,9 @@ theorem iIndepFun.eLpNorm_sum_smul_le_of_phase_invariant_except_one
   have hp0 : 0 < p := zero_lt_one.trans_le hp
   have hsum : MemLp (fun ω ↦ ∑ i, Z i ω) p μ :=
     (memLp_iff_eLpNorm_of_pos hp0).2 (lt_top_iff_ne_top.mpr htop)
-  have hmem (i : ι) : MemLp (Z i) p μ := by
-    let ε : ι → 𝕜 := Function.update (fun _ ↦ 1) i (-1)
-    have hε : ∀ k, ‖ε k‖ = 1 := by intro k; by_cases h : k = i <;> simp [ε, h]
-    have hreflect : MemLp (fun ω ↦ ∑ k, ε k • Z k ω) p μ := by
-      rw [memLp_iff_eLpNorm_of_pos hp0,
-        hind.eLpNorm_sum_smul_eq_of_phase_invariant_except_one hZ j hs hε p]
-      exact hsum.eLpNorm_lt_top
-    have hid : Z i = (2⁻¹ : 𝕜) •
-        ((fun ω ↦ ∑ k, Z k ω) - fun ω ↦ ∑ k, ε k • Z k ω) := by
-      ext ω
-      simp only [Pi.smul_apply, Pi.sub_apply, ← Finset.sum_sub_distrib]
-      rw [Finset.sum_eq_single i]
-      · simp [ε, ← two_smul 𝕜, smul_smul]
-      · intro k _ hki
-        simp [ε, hki]
-      · simp
-    rw [hid]
-    exact (hsum.sub hreflect).const_smul _
+  have hmem := (hind.memLp_sum_iff Finset.univ fun i _ ↦ hZ i).1 hsum
   have hbound := eLpNorm_sum_const_smul_le_of_forall_norm_eq_one hp
-    (s := Finset.univ) (fun i _ ↦ hmem i)
+    (s := Finset.univ) hmem
     (fun u hu ↦ by simpa only [Finset.sum_fn, Pi.smul_apply] using
       (hind.eLpNorm_sum_smul_eq_of_phase_invariant_except_one hZ j hs hu p).le)
     (fun i _ ↦ ha i)

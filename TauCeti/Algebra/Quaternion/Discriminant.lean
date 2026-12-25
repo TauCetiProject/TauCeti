@@ -40,6 +40,8 @@ once `2` is regular.
   of the reduced trace pairing.
 * `QuaternionAlgebra.discr_sum_smul`: the change of family formula
   `disc (∑ i, P i j • b i) = det P ^ 2 disc b`.
+* `QuaternionAlgebra.exists_discr_eq_sq_mul_of_mem_span`: the discriminant of a family in the
+  `S`-span of `b` is a square of `S` times `disc b`.
 * `QuaternionAlgebra.discr_smul`: scaling a family of `n` quaternions by `s` multiplies the
   discriminant by `s ^ (2 n)`.
 * `QuaternionAlgebra.discr_basisOneIJK`: the discriminant of `1, i, j, k` is
@@ -108,6 +110,17 @@ theorem discr_sum_smul {S : Type*} [CommRing S] [Algebra S R] (b : ι → ℍ[R,
   rw [discr, hgram, det_mul, det_mul, det_transpose, discr, RingHom.map_det,
     RingHom.mapMatrix_apply]
   ring
+
+/-- The discriminant of a family in the `S`-span of a family `b` is the square of an element of
+`S` times the discriminant of `b`: the square of the determinant of a matrix over `S` expressing
+the family in `b`. -/
+theorem exists_discr_eq_sq_mul_of_mem_span {S : Type*} [CommRing S] [Algebra S R]
+    {b x : ι → ℍ[R,c₁,c₂,c₃]} (hx : ∀ i, x i ∈ Submodule.span S (Set.range b)) :
+    ∃ c : S, discr x = algebraMap S R c ^ 2 * discr b := by
+  choose p hp using fun i => (Submodule.mem_span_range_iff_exists_fun S).1 (hx i)
+  refine ⟨(Matrix.of fun i j => p j i).det, ?_⟩
+  rw [← discr_sum_smul]
+  simp only [Matrix.of_apply, hp]
 
 /-- Scaling a family by `s` multiplies its discriminant by `s ^ (2 n)`, where `n` is the size of
 the family. -/

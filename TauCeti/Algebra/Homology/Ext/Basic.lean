@@ -30,10 +30,15 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   first class has degree zero, complementing Mathlib's `comp_assoc_of_second_deg_zero` and
   `comp_assoc_of_third_deg_zero`, and `CategoryTheory.Abelian.Ext.precomp_mk₀_comp`: precomposition
   with the class of a composite is the composite of the precompositions;
+* the functor `Extⁿ(X, -)` of `CategoryTheory.Abelian.linearExtFunctorObj` is `R`-linear
+  (`CategoryTheory.Abelian.linearExtFunctorObj_linear`), so that results about linear functors,
+  such as their preservation of almost-pro-zero diagrams, apply to it;
 * in degree zero, `CategoryTheory.Abelian.Ext.addEquiv₀` is left inverse to
   `CategoryTheory.Abelian.Ext.mk₀` (`CategoryTheory.Abelian.Ext.addEquiv₀_mk₀`), and composition
   with `CategoryTheory.Abelian.Ext.mk₀ f` corresponds under `CategoryTheory.Abelian.Ext.addEquiv₀`
-  to composition with `f` (`TauCeti.ext_addEquiv₀_mk₀_comp` and `TauCeti.ext_addEquiv₀_comp_mk₀`);
+  to composition with `f` (`TauCeti.ext_addEquiv₀_mk₀_comp` and `TauCeti.ext_addEquiv₀_comp_mk₀`),
+  and precomposition with `f` is surjective if and only if every morphism factors through `f`
+  (`TauCeti.surjective_precomp_mk₀_zero_iff`);
 * the vanishing of `Extⁿ(X, Y)` when either of the two objects is a zero object, and its transport
   along an isomorphism of the first argument (`TauCeti.ext_eq_zero_of_iso`);
 * precomposition with a morphism that factors through a projective object kills `Extⁿ⁺¹`
@@ -71,6 +76,8 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   sequences: when `Ext^{j + 1}(P, S₁.X₂)` and `Ext^{j + 1}(P, S₂.X₂)` vanish, surjectivity on the
   second and bijectivity on the third terms in degree `j` give bijectivity on the first terms in
   degree `j + 1` (`CategoryTheory.ShortComplex.ShortExact.postcomp_mk₀_τ₁_bijective`);
+* the contravariant connecting maps are natural in the short exact sequence
+  (`CategoryTheory.ShortComplex.ShortExact.mk₀_τ₃_comp_extClass_comp`);
 * precomposition with `S.g` is injective on `Extⁿ(-, Y)` when precomposition with `S.f` is onto
   `Extⁿ⁻¹(S.X₁, Y)` (`CategoryTheory.ShortComplex.ShortExact.precomp_mk₀_g_injective`);
 * extension of morphisms along a short exact sequence `S` whose cokernel `S.X₃` has
@@ -155,6 +162,19 @@ theorem ext_addEquiv₀_mk₀_comp {Z : C} (f : X ⟶ Y) (x : Ext.{w} Y Z 0) :
     Ext.addEquiv₀ ((Ext.mk₀ f).comp x (zero_add 0)) = f ≫ Ext.addEquiv₀ x := by
   apply (Ext.mk₀_bijective _ _).injective
   rw [Ext.mk₀_addEquiv₀_apply, ← Ext.mk₀_comp_mk₀, Ext.mk₀_addEquiv₀_apply]
+
+/-- In degree zero, the map `Ext⁰(Y, Z) ⟶ Ext⁰(X, Z)` given by precomposition with `f : X ⟶ Y` is
+surjective if and only if every morphism `X ⟶ Z` factors through `f`. -/
+theorem surjective_precomp_mk₀_zero_iff {Z : C} (f : X ⟶ Y) :
+    Function.Surjective ((Ext.mk₀.{w} f).precomp Z (zero_add 0)) ↔
+      ∀ g : X ⟶ Z, ∃ h : Y ⟶ Z, f ≫ h = g := by
+  refine ⟨fun H g ↦ ?_, fun H y ↦ ?_⟩
+  · obtain ⟨x, hx⟩ := H (Ext.mk₀ g)
+    refine ⟨Ext.addEquiv₀ x, ?_⟩
+    replace hx : (Ext.mk₀ f).comp x (zero_add 0) = Ext.mk₀ g := by simpa using hx
+    rw [← ext_addEquiv₀_mk₀_comp, hx, ← Ext.addEquiv₀_symm_apply, AddEquiv.apply_symm_apply]
+  · obtain ⟨h, hh⟩ := H (Ext.addEquiv₀ y)
+    exact ⟨Ext.mk₀ h, by simp [hh]⟩
 
 /-- In degree zero, postcomposing with `Ext.mk₀ f` is postcomposing with `f` in the category. -/
 theorem ext_addEquiv₀_comp_mk₀ {Z : C} (x : Ext.{w} X Y 0) (f : Y ⟶ Z) :
@@ -428,13 +448,13 @@ theorem sub_comp {X Y Z : C} {n : ℕ} (α β : Ext.{w} X Y n) {m : ℕ} (γ : E
 @[simp]
 theorem nsmul_comp {X Y Z : C} {n m p : ℕ} (k : ℕ) (α : Ext.{w} X Y n) (β : Ext.{w} Y Z m)
     (h : n + m = p) : (k • α).comp β h = k • α.comp β h := by
-  rw [← bilinearComp_apply_apply, map_nsmul, AddMonoidHom.nsmul_apply, bilinearComp_apply_apply]
+  rw [← bilinearComp_apply_apply, map_nsmul, smul_apply, bilinearComp_apply_apply]
 
 /-- Composition of `Ext` classes is `ℤ`-linear in the first argument. -/
 @[simp]
 theorem zsmul_comp {X Y Z : C} {n m p : ℕ} (k : ℤ) (α : Ext.{w} X Y n) (β : Ext.{w} Y Z m)
     (h : n + m = p) : (k • α).comp β h = k • α.comp β h := by
-  rw [← bilinearComp_apply_apply, map_zsmul, AddMonoidHom.zsmul_apply, bilinearComp_apply_apply]
+  rw [← bilinearComp_apply_apply, map_zsmul, smul_apply, bilinearComp_apply_apply]
 
 /-- Composition of `Ext` classes is `ℤ`-linear in the second argument. -/
 @[simp]
@@ -476,6 +496,24 @@ theorem precomp_mk₀_comp {X X' X'' : C} (Y : C) (α' : X'' ⟶ X') (α : X' �
   simp [mk₀_comp_mk₀_assoc]
 
 end CategoryTheory.Abelian.Ext
+
+namespace CategoryTheory.Abelian
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
+
+/-- The functor `Extⁿ(X, -)` is `R`-linear: postcomposition with the class of `r • f` is `r` times
+postcomposition with the class of `f`. -/
+instance linearExtFunctorObj_linear (R : Type t) [CommRing R] [Linear R C] (X : C) (n : ℕ) :
+    (linearExtFunctorObj R X n).Linear R where
+  map_smul f r := by
+    ext1
+    simp only [linearExtFunctorObj_map, Ext.mk₀_smul, Ext.postcompOfLinear, LinearMap.map_smul,
+      ModuleCat.hom_ofHom, ModuleCat.hom_smul]
+    -- The two sides differ only in how the `R`-module structure of `Extⁿ(X, Y)` is reached:
+    -- directly on the left, through `ModuleCat.of` on the right.
+    rfl
+
+end CategoryTheory.Abelian
 
 namespace CategoryTheory.ShortComplex.ShortExact
 
@@ -612,6 +650,17 @@ namespace CategoryTheory.ShortComplex.ShortExact
 open CategoryTheory.Abelian
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
+
+/-- **Naturality of the contravariant connecting map.** For a morphism `φ : S₁ ⟶ S₂` of short exact
+sequences, the connecting maps `Extⁿ(Sᵢ.X₁, Y) ⟶ Extⁿ⁺¹(Sᵢ.X₃, Y)`, which are precomposition with
+the extension classes, commute with precomposition by `φ.τ₁` and `φ.τ₃`. -/
+lemma mk₀_τ₃_comp_extClass_comp {S₁ S₂ : ShortComplex C} (hS₁ : S₁.ShortExact)
+    (hS₂ : S₂.ShortExact) (φ : S₁ ⟶ S₂) {Y : C} {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁)
+    (x : Ext.{w} S₂.X₁ Y n₀) :
+    (Ext.mk₀ φ.τ₃).comp (hS₂.extClass.comp x h) (zero_add n₁) =
+      hS₁.extClass.comp ((Ext.mk₀ φ.τ₁).comp x (zero_add n₀)) h := by
+  rw [← Ext.comp_assoc _ _ _ (zero_add 1) h (by lia), ← hS₁.extClass_naturality hS₂ φ,
+    Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n₀) (by lia)]
 
 /-- A morphism `φ : S₁ ⟶ S₂` of short exact sequences, with `Ext^{j+1}(P, S₁.X₂)` and
 `Ext^{j+1}(P, S₂.X₂)` trivial, induces a bijection `Ext^{j+1}(P, S₁.X₁) → Ext^{j+1}(P, S₂.X₁)`

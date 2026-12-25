@@ -315,7 +315,7 @@ theorem hasDerivAt_moebiusLogSum (hx : ∀ n : ℕ, x ≠ n) :
   have hx0 : x ≠ 0 := by simpa using hx 0
   have heq : (fun y ↦ moebiusDivSum x * Real.log y -
       ∑ n ∈ Icc 1 ⌊x⌋₊, (μ n : ℝ) * Real.log n / n) =ᶠ[𝓝 x] moebiusLogSum := by
-    filter_upwards [eventually_natFloor_eq hx] with y hy
+    filter_upwards [eventually_natFloor_eq fun n ↦ mod_cast hx (n + 1)] with y hy
     rw [moebiusLogSum_eq_moebiusDivSum_mul_log_sub, ← moebiusDivSum_natFloor y, hy,
       moebiusDivSum_natFloor]
   rw [div_eq_mul_inv]

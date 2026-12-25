@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.Etale.IndEtale
 public import TauCeti.RingTheory.Henselian.Section
+import TauCeti.Algebra.Category.CommAlgCat.HasColimits
 import TauCeti.Algebra.Category.CommAlgCat.SmallFilteredColimit
 
 /-!
@@ -73,7 +74,7 @@ theorem comp_bijective_of_indEtale :
     have := hD i
     comp_bijective_of_algebra J
   refine ⟨fun f g hfg ↦
-    SmallFilteredAlgebraColimit.hom_ext_of_isColimit pres.isColimit fun i ↦ (hst i).1 ?_,
+    CommAlgCat.algHom_ext_of_isColimit pres.isColimit fun i ↦ (hst i).1 ?_,
     fun ψ ↦ ?_⟩
   · simp only [← AlgHom.comp_assoc, hfg]
   -- Lift `ψ` on each stage, and glue the lifts, which are compatible by uniqueness.
@@ -82,7 +83,7 @@ theorem comp_bijective_of_indEtale :
     (hst i).1 <| by
       rw [← AlgHom.comp_assoc, hφ, hφ, AlgHom.comp_assoc, ← CommAlgCat.hom_comp, pres.w]
   refine ⟨SmallFilteredAlgebraColimit.descOfCompatibleOfIsColimit pres.isColimit φ hcompat,
-    SmallFilteredAlgebraColimit.hom_ext_of_isColimit pres.isColimit fun i ↦ ?_⟩
+    CommAlgCat.algHom_ext_of_isColimit pres.isColimit fun i ↦ ?_⟩
   rw [AlgHom.comp_assoc, SmallFilteredAlgebraColimit.descOfCompatibleOfIsColimit_comp_ι, hφ]
 
 end HenselianRing
