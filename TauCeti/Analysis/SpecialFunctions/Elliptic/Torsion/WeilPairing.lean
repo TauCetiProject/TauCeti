@@ -13,6 +13,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Theta
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.WeilPairingFunction
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Compatibility
+import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
 # The Weil pairing under complex uniformization
@@ -235,9 +236,8 @@ theorem weilPairing_periodPair_eq_exp_iff (a b c d : ℤ) :
       ((τ.periodPair.torsionEquivCoordinates N).symm ![a, b])
       ((τ.periodPair.torsionEquivCoordinates N).symm ![c, d])).toMul : ℂˣ) : ℂ) =
       cexp (2 * π * I / N) ↔ ((a * d - b * c : ℤ) : ZMod N) = 1 := by
-  rw [weilPairing_periodPair_eq_zpow, ← div_eq_one_iff_eq (exp_ne_zero _), div_eq_mul_inv,
-    ← zpow_sub_one₀ (exp_ne_zero _), (isPrimitiveRoot_exp N (NeZero.ne N)).zpow_eq_one_iff_dvd,
-    ← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_sub, Int.cast_one, sub_eq_zero]
+  simpa only [weilPairing_periodPair_eq_zpow, zpow_one, Int.cast_one] using
+    (isPrimitiveRoot_exp N (NeZero.ne N)).zpow_eq_zpow_iff_intCast_eq (NeZero.ne N) (a * d - b * c) 1
 
 /-- Reversing the lattice frame inverts the distinguished root of unity. -/
 @[simp]

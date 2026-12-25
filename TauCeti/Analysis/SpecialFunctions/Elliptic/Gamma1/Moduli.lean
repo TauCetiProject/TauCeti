@@ -226,12 +226,8 @@ theorem exists_mem_Gamma1_of_smul_pointedWeierstrassCurve_eq [NeZero N] {z z' : 
   simp only [Int.cast_one, Int.cast_zero, periodPair_ω₁, periodPair_ω₂, zero_mul, mul_one,
     zero_add, ← ModularGroup.denom_apply, hden, mul_one_div] at h hC
   obtain ⟨h₀, h₁⟩ := h.mp hC
-  have hγ₁ : γ ∈ Gamma1 N := by
-    refine (Gamma1_mem N γ).mpr ⟨?_, h₁, h₀⟩
-    simpa [h₀, h₁] using Matrix.SpecialLinearGroup.intCast_fin_two_mul_sub_mul_eq_one
-      (R := ZMod N) γ
   have hu : Units.mk0 _ (denom_ne_zero γ z) = C⁻¹.u := Units.ext hden
-  refine ⟨γ, hγ₁, hγ, ?_⟩
+  refine ⟨γ, mem_Gamma1_iff.mpr ⟨Gamma0_mem.mpr h₀, h₁⟩, hγ, ?_⟩
   rw [hu, ← inv_inj, hCu]
   simp [VariableChange.inv_def]
 
