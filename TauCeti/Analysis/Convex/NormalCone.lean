@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Convex.Cone.Dual
 public import Mathlib.Analysis.LocallyConvex.Separation
+public import TauCeti.Analysis.Convex.ClosedProperConvex
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.Topology.Order.OrderClosed
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Normal cones and the constrained subdifferential sum rule
@@ -56,7 +58,9 @@ gives a functional `(v, t) ↦ ℓ v + λ t` separating the two sets. Testing at
 * `TauCeti.constraintIndicator_add_constraintIndicator`: `ι_C + ι_D = ι_{C ∩ D}`.
 * `TauCeti.convex_epigraph_constraintIndicator` and
   `TauCeti.lowerSemicontinuous_constraintIndicator`: the indicator of a closed convex set is a
-  closed convex function, never `⊥`, to which the Fenchel–Moreau theorem applies.
+  closed convex function, never `⊥`, to which the Fenchel–Moreau theorem applies;
+  `TauCeti.closedProperConvex_constraintIndicator_iff`: `ι_C` is closed proper convex exactly when
+  `C` is nonempty, closed and convex.
 
 ## References
 
@@ -150,13 +154,28 @@ theorem lowerSemicontinuous_constraintIndicator [TopologicalSpace X] {C : Set X}
   exact hC.isOpen_compl.lowerSemicontinuous_indicator le_top
 
 /-- The real epigraph of the indicator of `C` is `C ×ˢ [0, ∞)`, so it is convex when `C` is. -/
-theorem convex_epigraph_constraintIndicator [AddCommMonoid X] [Module ℝ X] {C : Set X}
+theorem convex_epigraph_constraintIndicator [AddCommMonoid X] [SMul ℝ X] {C : Set X}
     (hC : Convex ℝ C) : Convex ℝ {p : X × ℝ | constraintIndicator C p.1 ≤ p.2} := by
   have h : {p : X × ℝ | constraintIndicator C p.1 ≤ p.2} = C ×ˢ Ici 0 := by
     ext ⟨v, r⟩
     by_cases hv : v ∈ C <;> simp [hv]
   rw [h]
   exact hC.prod (convex_Ici 0)
+
+/-- The indicator `ι_C` is closed proper convex exactly when `C` is nonempty, closed and
+convex. -/
+theorem closedProperConvex_constraintIndicator_iff [TopologicalSpace X] [AddCommMonoid X]
+    [SMul ℝ X] {C : Set X} :
+    ClosedProperConvex (constraintIndicator C) ↔ C.Nonempty ∧ IsClosed C ∧ Convex ℝ C := by
+  refine ⟨fun h ↦ ⟨?_, ?_, ?_⟩, fun ⟨hne, hcl, hcv⟩ ↦
+    ⟨convex_epigraph_constraintIndicator hcv, lowerSemicontinuous_constraintIndicator hcl,
+      constraintIndicator_ne_bot C, ?_⟩⟩
+  · simpa [Set.Nonempty] using h.exists_ne_top
+  · -- `C` is the sublevel set of `ι_C` at height `0`.
+    simpa [preimage, Iic] using h.lowerSemicontinuous.isClosed_preimage 0
+  · -- `C` is the effective domain of `ι_C`.
+    simpa using convex_setOf_ne_top h.convex_epigraph
+  · simpa [Set.Nonempty] using hne
 
 end Indicator
 

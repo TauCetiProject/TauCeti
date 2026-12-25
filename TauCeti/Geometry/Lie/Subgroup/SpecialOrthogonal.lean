@@ -73,14 +73,7 @@ theorem unitsLieAlgebraLieEquiv_symm_mem_realCliffordForm_lieSubalgebra_iff_mem_
             (show QuadraticForm ℝ (Fin n → ℝ) from realCliffordForm n 0)) :
               Subgroup (Matrix (Fin n) (Fin n) ℝ)ˣ) ↔
       A ∈ LieAlgebra.Orthogonal.so (Fin n) ℝ := by
-  have hclosed : IsClosed
-      ((MonoidHom.range (QuadraticMap.specialOrthogonalToGeneralLinear
-        (show QuadraticForm ℝ (Fin n → ℝ) from realCliffordForm n 0)) :
-          Subgroup (Matrix (Fin n) (Fin n) ℝ)ˣ) :
-        Set (Matrix (Fin n) (Fin n) ℝ)ˣ) := by
-    rw [MonoidHom.coe_range]
-    exact QuadraticMap.isClosed_range_specialOrthogonalToGeneralLinear_realCliffordForm n
-  rw [unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff hclosed,
+  rw [unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff,
     ← Matrix.forall_exp_smul_mem_specialOrthogonalGroup_iff_mem_so]
   simp only [QuadraticMap.mem_range_specialOrthogonalToGeneralLinear_realCliffordForm_iff,
     TauCeti.expUnit_coe]

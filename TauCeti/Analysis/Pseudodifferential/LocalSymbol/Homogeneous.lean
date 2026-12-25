@@ -782,14 +782,16 @@ section Deriv
 
 variable (a : LocalHomogeneousSymbol U V W m)
 
-/-- At a position of `U` and a nonzero frequency, the coefficient is differentiable in the
-position. -/
+/-- At a position of `U`, the coefficient is differentiable in the position, at every frequency:
+at the zero frequency it vanishes identically in the position. -/
 theorem differentiableAt_coefficient_position {x : CoordinateSpace n} (hx : x ∈ U)
-    {ξ : CoordinateSpace n} (hξ : ξ ≠ 0) :
-    DifferentiableAt ℝ (fun y => a.coefficient (y, ξ)) x :=
-  ((a.contDiffOn_coefficient.contDiffAt (prod_mem_nhds (U.isOpen.mem_nhds hx)
-    (isOpen_ne.mem_nhds hξ))).differentiableAt (by simp)).comp x
-    (differentiableAt_id.prodMk (differentiableAt_const ξ))
+    (ξ : CoordinateSpace n) :
+    DifferentiableAt ℝ (fun y => a.coefficient (y, ξ)) x := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp [zero_covector]
+  · exact ((a.contDiffOn_coefficient.contDiffAt (prod_mem_nhds (U.isOpen.mem_nhds hx)
+      (isOpen_ne.mem_nhds hξ))).differentiableAt (by simp)).comp x
+      (differentiableAt_id.prodMk (differentiableAt_const ξ))
 
 /-- At a nonzero frequency, the coefficient is differentiable in the frequency, at every
 position: off `U` it vanishes identically in the frequency. -/
@@ -878,15 +880,15 @@ theorem restrict_frequencyDeriv (h : U' ≤ U) (w : CoordinateSpace n) :
 @[simp]
 theorem add_spatialDeriv (b : LocalHomogeneousSymbol U V W m) (v : CoordinateSpace n) :
     (a + b).spatialDeriv v = a.spatialDeriv v + b.spatialDeriv v :=
-  ext_of_mem fun x hx ξ hξ => by
-    simp [hx, fderiv_fun_add (a.differentiableAt_coefficient_position hx hξ)
-      (b.differentiableAt_coefficient_position hx hξ)]
+  ext_of_mem fun x hx ξ _ => by
+    simp [hx, fderiv_fun_add (a.differentiableAt_coefficient_position hx ξ)
+      (b.differentiableAt_coefficient_position hx ξ)]
 
 @[simp]
 theorem smul_spatialDeriv (c : ℂ) (v : CoordinateSpace n) :
     (c • a).spatialDeriv v = c • a.spatialDeriv v :=
-  ext_of_mem fun x hx ξ hξ => by
-    simp [hx, fderiv_fun_const_smul (a.differentiableAt_coefficient_position hx hξ)]
+  ext_of_mem fun x hx ξ _ => by
+    simp [hx, fderiv_fun_const_smul (a.differentiableAt_coefficient_position hx ξ)]
 
 @[simp]
 theorem neg_spatialDeriv (v : CoordinateSpace n) : (-a).spatialDeriv v = -a.spatialDeriv v :=
@@ -895,9 +897,9 @@ theorem neg_spatialDeriv (v : CoordinateSpace n) : (-a).spatialDeriv v = -a.spat
 @[simp]
 theorem sub_spatialDeriv (b : LocalHomogeneousSymbol U V W m) (v : CoordinateSpace n) :
     (a - b).spatialDeriv v = a.spatialDeriv v - b.spatialDeriv v :=
-  ext_of_mem fun x hx ξ hξ => by
-    simp [hx, fderiv_fun_sub (a.differentiableAt_coefficient_position hx hξ)
-      (b.differentiableAt_coefficient_position hx hξ)]
+  ext_of_mem fun x hx ξ _ => by
+    simp [hx, fderiv_fun_sub (a.differentiableAt_coefficient_position hx ξ)
+      (b.differentiableAt_coefficient_position hx ξ)]
 
 @[simp]
 theorem zero_spatialDeriv (v : CoordinateSpace n) :
@@ -993,11 +995,11 @@ variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] {m' : ℝ}
 /-- The product rule for the spatial derivative of a composition. -/
 theorem spatialDeriv_comp (v : CoordinateSpace n) :
     (b.comp a).spatialDeriv v = (b.spatialDeriv v).comp a + b.comp (a.spatialDeriv v) :=
-  ext_of_mem fun x hx ξ hξ => by
+  ext_of_mem fun x hx ξ _ => by
     -- Composition of `ℂ`-linear maps, viewed as a continuous `ℝ`-bilinear map.
     have h := ((ContinuousLinearMap.compL ℂ V W Y).bilinearRestrictScalars ℝ ℝ).fderiv_of_bilinear
-      (b.differentiableAt_coefficient_position hx hξ)
-      (a.differentiableAt_coefficient_position hx hξ)
+      (b.differentiableAt_coefficient_position hx ξ)
+      (a.differentiableAt_coefficient_position hx ξ)
     rw [coefficient_add, Pi.add_apply, add_comm (_ : V →L[ℂ] Y)]
     simpa [hx] using congrArg (fun L => L v) h
 

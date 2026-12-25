@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.Polyhedron.Rational.Sweep
 public import TauCeti.Analysis.Convex.Polyhedron.Rational.LocallyClosed
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
 # Polyhedral encounters along finite affine segments
@@ -121,9 +122,7 @@ theorem IsRationalNormalPolyhedron.isLocallyClosedPolyhedron_setOf_exists_pos_lt
   obtain ⟨Q, rfl⟩ := isRationalNormalPolyhedron_iff.mp hP
   have happ (j) (x : W) (t : ℝ) : (Q.inequality j) (X x + t • i w) =
       (Q.inequality j) (X x) + (Q.inequality j).linear (i w) * t := by
-    rw [add_comm (X x)]
-    simpa [vadd_eq_add, mul_comm, add_comm] using
-      (Q.inequality j).toAffineMap.map_vadd (X x) (t • i w)
+    simpa [mul_comm] using (Q.inequality j).toAffineMap.map_add_smul (X x) t (i w)
   simp_rw [RationalAffinePolyhedron.mem_carrier, happ]
   exact isLocallyClosedPolyhedron_setOf_exists_pos_lt_affine_le
     (fun j => (Q.inequality j).comp X) (fun j => (Q.inequality j).linear (i w)) T

@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.FormalGroup.AddInv
 public import TauCeti.RingTheory.MvPowerSeries.Order
 public import TauCeti.RingTheory.MvPowerSeries.Substitution
 import Mathlib.Algebra.CharP.Lemmas
+import TauCeti.RingTheory.FormalGroup.Point.Order
 import TauCeti.RingTheory.MvPowerSeries.Equiv
 public import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Subst.Inv
@@ -37,7 +38,8 @@ Towards the additive formal group law the defect is linear in `f`
 vanishes to the order of `f` (`FormalGroup.le_order_homDefect_𝔾ₐ`). If `p` is a prime with
 `p = 0` in `R`, the defect of `f ^ (p ^ m)` is the `p ^ m`-th power of the defect of `f`
 (`FormalGroup.homDefect_𝔾ₐ_pow_prime_pow`).
-Towards an arbitrary formal group law, the defects of two series with zero constant term that
+Towards an arbitrary formal group law, the defect of a series with zero constant term vanishes
+below degree `2` (`FormalGroup.two_le_order_homDefect`), the defects of two such series that
 agree below degree `n` agree below degree `n` (`FormalGroup.le_order_homDefect_sub`), and
 replacing `f` by `f + c Xⁿ` changes the defect in degree `n` by `c ((X + Y)ⁿ - Xⁿ - Yⁿ)`
 (`FormalGroup.homogeneousComponent_homDefect_add_sub`).
@@ -217,6 +219,27 @@ theorem homDefect_eq_sub_subst_pair (f : PowerSeries R) :
   congr 2
   funext i
   fin_cases i <;> simp [PowerSeries.toMvPowerSeries_eq_subst]
+
+/-- The homomorphism defect of a series without constant term vanishes below degree `2`: the linear
+parts of `f(F(X, Y))` and `G(f(X), f(Y))` are both `f'(0) (X + Y)`. -/
+theorem two_le_order_homDefect {f : PowerSeries R} (hf : PowerSeries.constantCoeff f = 0) :
+    ((2 : ℕ) : ℕ∞) ≤ (F.homDefect G f).order := by
+  have hX (i : Fin 2) : constantCoeff (PowerSeries.subst (X i : MvPowerSeries (Fin 2) R) f) = 0 :=
+    PowerSeries.constantCoeff_subst_eq_zero (constantCoeff_X i) f hf
+  -- towards `𝔾ₐ` the defect is linear in `f`, and `f` is `f'(0) X` up to terms of degree `2`
+  have hf₂ : ((2 : ℕ) : ℕ∞) ≤ (f - PowerSeries.coeff 1 f • PowerSeries.X).order :=
+    PowerSeries.nat_le_order _ _ fun i hi ↦ by interval_cases i <;> simp [hf]
+  have hF : ((2 : ℕ) : ℕ∞) ≤ (F.homDefect 𝔾ₐ f).order := by
+    rw [← sub_add_cancel f (PowerSeries.coeff 1 f • PowerSeries.X), homDefect_𝔾ₐ_add,
+      homDefect_𝔾ₐ_smul]
+    exact le_order_add (F.le_order_homDefect_𝔾ₐ hf₂)
+      ((F.two_le_order_homDefect_X 𝔾ₐ).trans le_order_smul)
+  -- and `G(f(X), f(Y))` is `f(X) + f(Y)` up to terms of degree `2`
+  have hG := G.le_order_subst_sub_sub one_ne_zero
+    (by simpa using one_le_order_iff_constCoeff_eq_zero.mpr (hX 0)) (hX 1)
+  convert le_order_sub hF hG using 2
+  rw [homDefect_𝔾ₐ, homDefect_eq_sub_subst_pair]
+  ring
 
 variable {F G}
 

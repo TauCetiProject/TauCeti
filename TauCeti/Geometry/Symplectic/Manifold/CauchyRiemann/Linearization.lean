@@ -47,7 +47,8 @@ one-form, including through critical points of the curve.
 * `TauCeti.normalizedCauchyRiemannLinearization_writtenInExtChartAt_eq_tangentCoordChange_comp`:
   the chart-change identity at a point where the curve is pseudoholomorphic.
 * `TauCeti.contMDiff_normalizedManifoldCauchyRiemannLinearization`: smooth sections have smooth
-  images.
+  images, and `TauCeti.contMDiffAt_normalizedManifoldCauchyRiemannLinearization` is its local
+  form, for sections smooth near a point.
 
 ## References
 
@@ -79,28 +80,32 @@ section Regularity
 variable [IsManifold 𝓘(ℂ) ∞ S]
 
 /-- For a boundaryless target, the normalized coordinate formula computed directly in the fixed
-preferred charts at `x` and `f x`, applied to a smooth ambient section, is smooth on the common
-domain of these charts: the points of the source chart target that the curve maps into the source
-of the target chart. -/
+preferred charts at `x` and `f x`, applied to an ambient section that is smooth on an open set `W`,
+is smooth on the common domain of these charts over `W`: the points of the source chart target that
+lie over `W` and that the curve maps into the source of the target chart. -/
 theorem contDiffOn_normalizedCauchyRiemannLinearization_writtenInExtChartAt [I.Boundaryless]
-    (J : SmoothAlmostComplexStructure I N) {ξ : ∀ y : S, V y}
-    (hξ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
-      (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y))) (x : S) :
+    (J : SmoothAlmostComplexStructure I N) {ξ : ∀ y : S, V y} {W : Set S} (hW : IsOpen W)
+    (hξ : ∀ y ∈ W, ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
+      (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y)) y) (x : S) :
     ContDiffOn ℝ ∞ (normalizedCauchyRiemannLinearization j (J.inChart (f x))
       (writtenInExtChartAt 𝓘(ℝ, ℂ) I x f)
         (Manifold.sectionCoord ℝ (F := E) f ξ (f x) ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm))
       ((extChartAt 𝓘(ℝ, ℂ) x).target ∩
-        (f ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) ⁻¹' (extChartAt I (f x)).source) := by
+        (f ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) ⁻¹' (extChartAt I (f x)).source ∩
+          (extChartAt 𝓘(ℝ, ℂ) x).symm ⁻¹' W) := by
   obtain ⟨hU, -, hw, hwMaps⟩ := isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt f.contMDiff x
   have hU' : IsOpen ((extChartAt 𝓘(ℝ, ℂ) x).target ∩
-      (f ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) ⁻¹' (extChartAt I (f x)).source) := hU
+      (f ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) ⁻¹' (extChartAt I (f x)).source ∩
+        (extChartAt 𝓘(ℝ, ℂ) x).symm ⁻¹' W) :=
+    ((continuousOn_extChartAt_symm x).mono inter_subset_left).isOpen_inter_preimage hU hW
   exact contDiffOn_normalizedCauchyRiemannLinearization (n := ∞) j hU'
-    (isOpen_extChartAt_target (f x)) hwMaps (J.contDiffOn_inChart (f x)) hw
+    (isOpen_extChartAt_target (f x)) (hwMaps.mono inter_subset_left subset_rfl)
+    (J.contDiffOn_inChart (f x)) (hw.mono inter_subset_left)
     fun z hz ↦ by
       refine (Manifold.contDiffAt_sectionCoord_comp_extChartAt_symm_of_contMDiffAt_pullback f
-        hz.1 f.contMDiff.contMDiffAt (hξ _) ?_).contDiffWithinAt
+        hz.1.1 f.contMDiff.contMDiffAt (hξ _ hz.2) ?_).contDiffWithinAt
       rw [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
-      exact hz.2
+      exact hz.1.2
 
 end Regularity
 
@@ -460,6 +465,34 @@ theorem inCoordinates_normalizedManifoldCauchyRiemannLinearization
   rw [tangentCoordChange_tangentCoordChange hfb (mem_extChartAt_source (f x)),
     tangentCoordChange_tangentCoordChange hb (mem_extChartAt_source x)]
 
+/-- Along a curve into a boundaryless target that is pseudoholomorphic near `b`, the linearization
+of an ambient section that is smooth near `b` is a one-form that is smooth at `b`. -/
+theorem contMDiffAt_normalizedManifoldCauchyRiemannLinearization
+    (J : SmoothAlmostComplexStructure I N) {ξ : ∀ y : S, V y} {b : S}
+    (hJu : ∀ᶠ x in 𝓝 b,
+      IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f x)
+    (hξ : ∀ᶠ y in 𝓝 b, ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
+      (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y)) y) :
+    ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] E)) ∞
+      (fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] E) (E := fun y ↦ TS y →L[ℝ] V y) x
+        (normalizedManifoldCauchyRiemannLinearization f J ξ x)) b := by
+  rw [contMDiffAt_hom_bundle]
+  refine ⟨contMDiffAt_id, ?_⟩
+  obtain ⟨W, hWξ, hWo, hbW⟩ := _root_.eventually_nhds_iff.1 hξ
+  obtain ⟨hU, hbU, -, -⟩ := isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt f.contMDiff b
+  set φ := extChartAt 𝓘(ℝ, ℂ) b
+  have hg := contDiffOn_normalizedCauchyRiemannLinearization_writtenInExtChartAt f J hWo hWξ b
+  have hUo : IsOpen (φ.target ∩ (f ∘ φ.symm) ⁻¹' (extChartAt I (f b)).source ∩ φ.symm ⁻¹' W) :=
+    ((continuousOn_extChartAt_symm b).mono inter_subset_left).isOpen_inter_preimage hU hWo
+  have hbW' : φ.symm (φ b) ∈ W := by simpa only [φ, extChartAt_to_inv] using hbW
+  refine ((hg.contDiffAt (hUo.mem_nhds ⟨hbU, hbW'⟩)).contMDiffAt.comp b
+    contMDiffAt_extChartAt).congr_of_eventuallyEq ?_
+  filter_upwards [extChartAt_source_mem_nhds (I := 𝓘(ℝ, ℂ)) b,
+    f.contMDiff.continuous.continuousAt.preimage_mem_nhds
+      (extChartAt_source_mem_nhds (I := I) (f b)), hWo.mem_nhds hbW, hJu] with x hx hfx hxW hJux
+  exact inCoordinates_normalizedManifoldCauchyRiemannLinearization f J
+    ((hWξ x hxW).mdifferentiableAt (by simp)) hJux hx hfx
+
 /-- Along a pseudoholomorphic curve into a boundaryless target, the linearization of a smooth
 ambient section is a smooth one-form. -/
 theorem contMDiff_normalizedManifoldCauchyRiemannLinearization
@@ -470,22 +503,8 @@ theorem contMDiff_normalizedManifoldCauchyRiemannLinearization
       (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y))) :
     ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] E)) ∞
       (fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] E) (E := fun y ↦ TS y →L[ℝ] V y) x
-        (normalizedManifoldCauchyRiemannLinearization f J ξ x)) := by
-  intro b
-  rw [contMDiffAt_hom_bundle]
-  refine ⟨contMDiffAt_id, ?_⟩
-  obtain ⟨hU, hbU, _, _⟩ := isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt f.contMDiff b
-  let g := normalizedCauchyRiemannLinearization j (J.inChart (f b))
-    (writtenInExtChartAt 𝓘(ℝ, ℂ) I b f)
-    (Manifold.sectionCoord ℝ (F := E) f ξ (f b) ∘ (extChartAt 𝓘(ℝ, ℂ) b).symm)
-  have hg : ContDiffAt ℝ ∞ g (extChartAt 𝓘(ℝ, ℂ) b b) :=
-    (contDiffOn_normalizedCauchyRiemannLinearization_writtenInExtChartAt f J hξ b
-      ).contDiffAt (hU.mem_nhds hbU)
-  refine (hg.contMDiffAt.comp b contMDiffAt_extChartAt).congr_of_eventuallyEq ?_
-  filter_upwards [extChartAt_source_mem_nhds (I := 𝓘(ℝ, ℂ)) b,
-    f.contMDiff.continuous.continuousAt.preimage_mem_nhds
-      (extChartAt_source_mem_nhds (I := I) (f b))] with x hx hfx
-  exact inCoordinates_normalizedManifoldCauchyRiemannLinearization f J
-    (hξ.mdifferentiableAt (by simp)) (hJu.isPseudoholomorphicAt x) hx hfx
+        (normalizedManifoldCauchyRiemannLinearization f J ξ x)) := fun _ ↦
+  contMDiffAt_normalizedManifoldCauchyRiemannLinearization f J
+    (Eventually.of_forall hJu.isPseudoholomorphicAt) (Eventually.of_forall hξ)
 
 end TauCeti

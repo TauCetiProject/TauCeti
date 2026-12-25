@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Etale.Kaehler
+public import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
 public import TauCeti.RingTheory.Kaehler.Conormal
 
 /-!
@@ -18,6 +20,10 @@ identity is the fibre of its relative differentials there.
 Finite presentation of relative differentials therefore implies finite presentation of
 the conormal module, without a noetherian hypothesis on the base. For a formally unramified
 algebra, such as an étale one, the conormal module at every section vanishes.
+
+The conormal module of a section does not change along a formally étale algebra over `A`, such as a
+localization, and at a section of a standard smooth algebra its rank is the relative dimension of a
+submersive presentation.
 -/
 
 public section
@@ -71,5 +77,58 @@ instance instSubsingletonKerCotangent [Algebra.FormallyUnramified R A] :
     Subsingleton (RingHom.ker (s : A →+* R)).Cotangent := by
   let := s.toAlgebra
   exact s.kerCotangentEquivTensorKaehler.toEquiv.subsingleton
+
+section Etale
+
+variable {S : Type*} [CommRing S] [Algebra R S] [Algebra A S] [IsScalarTower R A S]
+  [Algebra.FormallyEtale A S] (x : S →ₐ[R] R)
+
+/-- The conormal module of a section does not change along a formally étale algebra, such as a
+localization: if `x` is a section of `S` and `A → S` is formally étale, then the conormal module
+of the section of `A` that `x` induces is that of `x`. -/
+noncomputable def kerCotangentEquivOfFormallyEtale :
+    (RingHom.ker (x.comp (IsScalarTower.toAlgHom R A S) : A →+* R)).Cotangent ≃ₗ[R]
+      (RingHom.ker (x : S →+* R)).Cotangent :=
+  letI := x.toAlgebra
+  letI := (x.comp (IsScalarTower.toAlgHom R A S)).toAlgebra
+  haveI : IsScalarTower R S R := .of_algebraMap_eq' x.comp_algebraMap.symm
+  haveI : IsScalarTower R A R :=
+    .of_algebraMap_eq' (x.comp (IsScalarTower.toAlgHom R A S)).comp_algebraMap.symm
+  haveI : IsScalarTower A S R := .of_algebraMap_eq' rfl
+  (x.comp (IsScalarTower.toAlgHom R A S)).kerCotangentEquivTensorKaehler.trans <|
+    ((TensorProduct.AlgebraTensorModule.cancelBaseChange A S R R Ω[A⁄R]).symm.trans
+      (TensorProduct.AlgebraTensorModule.congr (.refl R R)
+        (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale R A S))).trans
+      x.kerCotangentEquivTensorKaehler.symm
+
+/-- The comparison sends the class of an element of `A` to the class of its image in `S`. -/
+@[simp]
+theorem kerCotangentEquivOfFormallyEtale_toCotangent
+    (a : RingHom.ker (x.comp (IsScalarTower.toAlgHom R A S) : A →+* R)) :
+    x.kerCotangentEquivOfFormallyEtale ((RingHom.ker _).toCotangent a) =
+      (RingHom.ker (x : S →+* R)).toCotangent ⟨algebraMap A S a, a.property⟩ := by
+  let := x.toAlgebra
+  let := (x.comp (IsScalarTower.toAlgHom R A S)).toAlgebra
+  have : IsScalarTower R S R := .of_algebraMap_eq' x.comp_algebraMap.symm
+  have : IsScalarTower R A R :=
+    .of_algebraMap_eq' (x.comp (IsScalarTower.toAlgHom R A S)).comp_algebraMap.symm
+  have : IsScalarTower A S R := .of_algebraMap_eq' rfl
+  rw [← x.kerCotangentEquivTensorKaehler.injective.eq_iff,
+    kerCotangentEquivTensorKaehler_toCotangent]
+  simp only [kerCotangentEquivOfFormallyEtale, LinearEquiv.trans_apply,
+    LinearEquiv.apply_symm_apply, kerCotangentEquivTensorKaehler_toCotangent]
+  rw [TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul]
+  simp
+
+end Etale
+
+/-- At a section of a standard smooth algebra, the conormal module has rank the number of variables
+of a submersive presentation outside `Set.range P.map`. -/
+theorem finrank_kerCotangent_of_submersivePresentation [Nontrivial R] {ι σ : Type*}
+    [_root_.Finite σ] (P : Algebra.SubmersivePresentation R A ι σ) :
+    Module.finrank R (RingHom.ker (s : A →+* R)).Cotangent = Nat.card ↥(Set.range P.map)ᶜ := by
+  let := s.toAlgebra
+  rw [s.kerCotangentEquivTensorKaehler.finrank_eq,
+    Module.finrank_eq_nat_card_basis (P.basisKaehler.baseChange R)]
 
 end AlgHom

@@ -31,7 +31,8 @@ The single jump from the state `a` to the state `b` moving with speed `s`, the f
 `f b - f a = s (b - a)`. After the shear `(t, x) ↦ (t, x + s t)`, which moves the interface to
 `x = 0`, the integral identity of the jump reduces to
 `(∫₀^∞ φ(t, s t) dt) • ((f a - f b) - s (a - b)) = 0`, by Fubini's theorem and the fundamental
-theorem of calculus on each half-line; a bump function makes the first factor positive.
+theorem of calculus on each half-line; a bump function makes the first factor positive. In
+particular, every constant state is a weak solution of every conservation law, with itself as datum.
 
 ## Main declarations
 
@@ -41,7 +42,10 @@ theorem of calculus on each half-line; a bump function makes the first factor po
 
 ## Main results
 
+* `TauCeti.integral_singleJump_eq`: the weak residual of a single jump, the Rankine–Hugoniot
+  defect times the integral of the test function along the interface.
 * `TauCeti.isWeakConservationLaw_singleJump_iff`: the Rankine–Hugoniot condition.
+* `TauCeti.isWeakConservationLaw_const`: constant states are weak solutions.
 * `TauCeti.locallyIntegrable_riemannData`: the Riemann datum is locally integrable.
 
 ## References
@@ -217,10 +221,14 @@ private theorem fderiv_comp_shear (s t x : ℝ) :
   rw [show ((1 : ℝ), s) = ((1 : ℝ), (0 : ℝ)) + s • ((0 : ℝ), (1 : ℝ)) by ext <;> simp, map_add,
     map_smul, smul_eq_mul]
 
-/-- The weak residual of the jump from `l` to `r` with speed `s`, with fluxes `fl` and `fr` on the
-two sides, is the Rankine–Hugoniot defect `(fl - fr) - s • (l - r)` times the integral of the
-test function along the interface. -/
-private theorem integral_jump_eq [CompleteSpace E] (hφ : ContDiff ℝ 1 φ)
+/-- **The weak residual of a single jump.** For the jump from `l` to `r` along the line
+`x = s t`, carrying the fluxes `fl` and `fr` on its two sides, the weak residual
+`∫₀^∞ ∫ (∂ₜφ u + ∂ₓφ g) dx dt + ∫ φ(0, x) u(0, x) dx` is the integral of the test function along
+the interface times the Rankine–Hugoniot defect `(fl - fr) - s • (l - r)`. With the states
+`l = a`, `r = b` and the fluxes `fl = f(a)`, `fr = f(b)` this is the weak form of
+`∂ₜu + ∂ₓf(u) = 0`; with the entropies `η(a)`, `η(b)` and the entropy fluxes `q(a)`, `q(b)` it is
+the residual of the entropy inequality. -/
+theorem integral_singleJump_eq [CompleteSpace E] (hφ : ContDiff ℝ 1 φ)
     (hφs : HasCompactSupport φ) (l r fl fr : E) (s : ℝ) :
     (∫ t in Ioi 0, ∫ x, (fderiv ℝ φ (t, x) (1, 0) • (if x < s * t then l else r) +
       fderiv ℝ φ (t, x) (0, 1) • (if x < s * t then fl else fr))) +
@@ -253,9 +261,10 @@ private theorem integral_jump_eq [CompleteSpace E] (hφ : ContDiff ℝ 1 φ)
   simp only [h₀, hs, smul_sub]
   abel
 
-/-- There is a test function with positive integral along the line `x = s t`, `t > 0`. -/
-private theorem exists_integral_jump_pos (s : ℝ) :
-    ∃ φ : ℝ × ℝ → ℝ, ContDiff ℝ 1 φ ∧ HasCompactSupport φ ∧
+/-- There is a nonnegative `C¹` test function of compact support with positive integral along the
+line `x = s t`, `t > 0`. -/
+theorem exists_nonneg_integral_line_pos (s : ℝ) :
+    ∃ φ : ℝ × ℝ → ℝ, ContDiff ℝ 1 φ ∧ HasCompactSupport φ ∧ (∀ z, 0 ≤ φ z) ∧
       0 < ∫ t in Ioi 0, φ (t, s * t) := by
   let b : ContDiffBump (1 : ℝ) := ⟨1, 2, by norm_num, by norm_num⟩
   let c : ContDiffBump (0 : ℝ) := ⟨1, 2, by norm_num, by norm_num⟩
@@ -267,7 +276,8 @@ private theorem exists_integral_jump_pos (s : ℝ) :
     · simp only [ψ, image_eq_zero_of_notMem_tsupport h, zero_mul]
     · simp only [ψ, image_eq_zero_of_notMem_tsupport h, mul_zero]
   refine ⟨ψ ∘ shear (-s), ((b.contDiff.comp contDiff_fst).mul (c.contDiff.comp contDiff_snd)).comp
-    (shear (-s)).contDiff, hψs.comp_homeomorph (shear (-s)).toHomeomorph, ?_⟩
+    (shear (-s)).contDiff, hψs.comp_homeomorph (shear (-s)).toHomeomorph,
+    fun z ↦ mul_nonneg (b.nonneg' _) (c.nonneg' _), ?_⟩
   have hc : c 0 = 1 := c.one_of_mem_closedBall (Metric.mem_closedBall_self (by norm_num [c]))
   have hb : b 1 = 1 := b.one_of_mem_closedBall (Metric.mem_closedBall_self (by norm_num [b]))
   have he (t : ℝ) : (ψ ∘ shear (-s)) (t, s * t) = b t := by
@@ -303,17 +313,27 @@ theorem isWeakConservationLaw_singleJump_iff [CompleteSpace E] (f : E → E) (a 
         ∫ x, φ (0, x) • riemannData a b x =
         (∫ t in Ioi 0, φ (t, s * t)) • ((f a - f b) - s • (a - b)) := by
     simp_rw [apply_ite f, riemannData_def]
-    exact integral_jump_eq hφ hφs a b (f a) (f b) s
+    exact integral_singleJump_eq hφ hφs a b (f a) (f b) s
   have hdefect : f a - f b - s • (a - b) = 0 ↔ f b - f a = s • (b - a) := by
     constructor <;> intro h <;> linear_combination (norm := module) -h
   constructor
   · intro H
-    obtain ⟨φ, hφ, hφs, hpos⟩ := exists_integral_jump_pos s
+    obtain ⟨φ, hφ, hφs, -, hpos⟩ := exists_nonneg_integral_line_pos s
     have h := (hres φ hφ hφs).symm.trans ((isWeakConservationLaw_iff.1 H).2.2.2 φ hφ hφs)
     exact hdefect.1 ((smul_eq_zero.1 h).resolve_left hpos.ne')
   · intro H
     refine isWeakConservationLaw_iff.2
       ⟨locallyIntegrable_riemannData a b, hmeas, ⟨_, hbdd⟩, fun φ hφ hφs ↦ ?_⟩
     rw [hres φ hφ hφs, hdefect.2 H, smul_zero]
+
+/-- **A constant state is a weak solution** of every conservation law, with itself as datum. -/
+@[simp]
+theorem isWeakConservationLaw_const (f : E → E) (a : E) :
+    IsWeakConservationLaw f (fun _ ↦ a) (fun _ _ ↦ a) := by
+  by_cases hE : CompleteSpace E
+  · simpa [riemannData_self] using (isWeakConservationLaw_singleJump_iff f a a 0).2 (by simp)
+  · exact isWeakConservationLaw_iff.2 ⟨locallyIntegrable_const a,
+      aestronglyMeasurable_const, ⟨‖a‖, .of_forall fun _ ↦ le_rfl⟩, fun _ _ _ ↦ by
+        simp [integral_of_not_completeSpace hE]⟩
 
 end TauCeti

@@ -10,6 +10,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Group.Hom.Defs
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.Logic.Function.Basic
@@ -18,7 +19,7 @@ import TauCeti.Logic.Function.Basic
 # Hyperbolic rescalings and Siegel transformations from unitary transvections
 
 For an involution `σ` of a field `K` and an invertible `ε`-Hermitian `Q` (`(Q.map σ)ᵀ = ε • Q`)
-with `B(x, y) = (σ ∘ x) ⬝ᵥ (Q *ᵥ y)`, when `ε * ε = 1` and `∃ d ≠ 0, d + ε * σ d = 0`,
+with `B(x, y) = (σ ∘ x) ⬝ᵥ (Q *ᵥ y)`, when `∃ d ≠ 0, d + ε * σ d = 0`,
 `Matrix.elementaryUnitaryGroup Q σ` contains hyperbolic rescalings by nonzero `σ`-fixed scalars
 (`Matrix.exists_mem_elementaryUnitaryGroup_mulVec_eq_smul_and_inv_smul_and_eq_self`). When in
 addition `t ↦ t + ε σ(t)` is onto `{s : K | σ s = ε * s}` and either `σ` fixes a scalar outside
@@ -44,16 +45,19 @@ variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K] {Q : Matrix n n K} 
   {ε : K}
 
 private theorem exists_mem_elementary_w_hyperbolic (hσ : Function.Involutive σ)
-    (hQ : (Q.map σ)ᵀ = ε • Q) (hε : ε * ε = 1) (hσε : σ ε = ε) {d : K} (hd : d ≠ 0)
-    (hdε : d + ε * σ d = 0) {e f : n → K} (he : (σ ∘ e) ⬝ᵥ (Q *ᵥ e) = 0)
-    (hf : (σ ∘ f) ⬝ᵥ (Q *ᵥ f) = 0) (hef : (σ ∘ e) ⬝ᵥ (Q *ᵥ f) = 1) (hfe : (σ ∘ f) ⬝ᵥ (Q *ᵥ e) = ε)
+    (hQ : (Q.map σ)ᵀ = ε • Q) {d : K} (hd : d ≠ 0) (hdε : d + ε * σ d = 0) {e f : n → K}
+    (he : (σ ∘ e) ⬝ᵥ (Q *ᵥ e) = 0) (hf : (σ ∘ f) ⬝ᵥ (Q *ᵥ f) = 0) (hef : (σ ∘ e) ⬝ᵥ (Q *ᵥ f) = 1)
     {u : K} (hu : u ≠ 0) (hσu : σ u = u) :
     ∃ w ∈ Q.elementaryUnitaryGroup σ, (w : Matrix n n K) *ᵥ e = -(u⁻¹ * d⁻¹) • f ∧
       (w : Matrix n n K) *ᵥ f = (u * d) • e ∧ ∀ x : n → K, (σ ∘ e) ⬝ᵥ (Q *ᵥ x) = 0 →
         (σ ∘ f) ⬝ᵥ (Q *ᵥ x) = 0 → (w : Matrix n n K) *ᵥ x = x := by
+  have hfe : ε * ((σ ∘ f) ⬝ᵥ (Q *ᵥ e)) = 1 := by
+    rw [← apply_comp_dotProduct_mulVec hσ hQ, hef, map_one]
+  have hσε : σ ε * ε = 1 := by
+    simpa [apply_comp_dotProduct_mulVec hσ hQ, hef] using congrArg σ hfe
   have ha₂ : -(ε * u⁻¹ * d⁻¹) + ε * σ (-(ε * u⁻¹ * d⁻¹)) = 0 := by
-    have hσd := (map_ne_zero σ).mpr hd; rw [map_neg, map_mul, map_mul, map_inv₀, map_inv₀, hσε, hσu]
-    field_simp; linear_combination -hdε - d * hε
+    have hσd := (map_ne_zero σ).mpr hd; rw [map_neg, map_mul, map_mul, map_inv₀, map_inv₀, hσu]
+    field_simp; linear_combination -hdε - d * hσε
   obtain ⟨t₁, ht₁, hc₁⟩ := exists_mem_elementaryUnitaryGroup_coe_eq_unitaryTransvection hσ hQ he
     (a := u * d) (by rw [map_mul, hσu]; linear_combination u * hdε)
   obtain ⟨t₂, ht₂, hc₂⟩ := exists_mem_elementaryUnitaryGroup_coe_eq_unitaryTransvection hσ hQ hf ha₂
@@ -61,9 +65,10 @@ private theorem exists_mem_elementary_w_hyperbolic (hσ : Function.Involutive σ
   have ht₁f : (t₁ : Matrix n n K) *ᵥ f = f + (u * d) • e := by
     simp [hc₁, unitaryTransvection_mulVec, hef]
   have ht₂f : (t₂ : Matrix n n K) *ᵥ f = f := by simp [hc₂, unitaryTransvection_mulVec, hf]
-  have hεud : -(ε * u⁻¹ * d⁻¹) * ε = -(u⁻¹ * d⁻¹) := by linear_combination -u⁻¹ * d⁻¹ * hε
+  have hεud : -(ε * u⁻¹ * d⁻¹) * ((σ ∘ f) ⬝ᵥ (Q *ᵥ e)) = -(u⁻¹ * d⁻¹) := by
+    linear_combination -u⁻¹ * d⁻¹ * hfe
   have ht₂e : (t₂ : Matrix n n K) *ᵥ e = e - (u⁻¹ * d⁻¹) • f := by
-    rw [hc₂, unitaryTransvection_mulVec, hfe, hεud, neg_smul, ← sub_eq_add_neg]
+    rw [hc₂, unitaryTransvection_mulVec, hεud, neg_smul, ← sub_eq_add_neg]
   have hud : (u⁻¹ * d⁻¹) * (u * d) = 1 := by field_simp
   refine ⟨t₁ * t₂ * t₁, mul_mem (mul_mem ht₁ ht₂) ht₁, ?_, ?_, fun x hex hfx ↦ ?_⟩
   · simp [← mulVec_mulVec, mulVec_sub, mulVec_smul, ht₁e, ht₂e, ht₁f, smul_add, smul_smul, hud]
@@ -72,19 +77,18 @@ private theorem exists_mem_elementary_w_hyperbolic (hσ : Function.Involutive σ
   · simp [← mulVec_mulVec, hc₁, hc₂, unitaryTransvection_mulVec, hex, hfx]
 
 /-- **Hyperbolic rescaling lies in the elementary unitary group.** For involutive `σ`, `ε`-Hermitian
-`Q` with `ε * ε = 1` and `∃ d ≠ 0, d + ε * σ d = 0`, isotropic `e, f` with `B(e, f) = 1`, and
+`Q` with `∃ d ≠ 0, d + ε * σ d = 0`, isotropic `e, f` with `B(e, f) = 1`, and
 `a ≠ 0` fixed by `σ`, some `h ∈ Q.elementaryUnitaryGroup σ` sends `e ↦ a • e`, `f ↦ a⁻¹ • f`, and
 fixes `{e, f}ᗮ`. -/
 theorem exists_mem_elementaryUnitaryGroup_mulVec_eq_smul_and_inv_smul_and_eq_self
-    (hσ : Function.Involutive σ) (hQ : (Q.map σ)ᵀ = ε • Q) (hε : ε * ε = 1)
+    (hσ : Function.Involutive σ) (hQ : (Q.map σ)ᵀ = ε • Q)
     (hadm : ∃ d ≠ 0, d + ε * σ d = 0) {e f : n → K} (he : (σ ∘ e) ⬝ᵥ (Q *ᵥ e) = 0)
     (hf : (σ ∘ f) ⬝ᵥ (Q *ᵥ f) = 0) (hef : (σ ∘ e) ⬝ᵥ (Q *ᵥ f) = 1) {a : K} (ha : a ≠ 0)
     (hσa : σ a = a) : ∃ h ∈ Q.elementaryUnitaryGroup σ, (h : Matrix n n K) *ᵥ e = a • e ∧
       (h : Matrix n n K) *ᵥ f = a⁻¹ • f ∧ ∀ x : n → K, (σ ∘ e) ⬝ᵥ (Q *ᵥ x) = 0 →
         (σ ∘ f) ⬝ᵥ (Q *ᵥ x) = 0 → (h : Matrix n n K) *ᵥ x = x := by
-  obtain ⟨d, hd, hdε⟩ := hadm; have hfe := comp_dotProduct_mulVec_eq_of_eq_one hσ hQ hε hef
-  have hw {u : K} := exists_mem_elementary_w_hyperbolic (u := u) hσ hQ hε
-    (by simpa [hfe, hef] using apply_comp_dotProduct_mulVec hσ hQ f e) hd hdε he hf hef hfe
+  obtain ⟨d, hd, hdε⟩ := hadm
+  have hw {u : K} := exists_mem_elementary_w_hyperbolic (u := u) hσ hQ hd hdε he hf hef
   obtain ⟨w₁, hw₁, he₁, hf₁, hx₁⟩ := hw ha hσa
   obtain ⟨w₂, hw₂, he₂, hf₂, hx₂⟩ := hw (neg_ne_zero.mpr one_ne_zero) (by simp)
   refine ⟨w₁ * w₂, mul_mem hw₁ hw₂, ?_, ?_, fun x hex hfx ↦ ?_⟩
@@ -132,19 +136,21 @@ private abbrev MemElemSiegel (Q : Matrix n n K) (σ : K →+* K) (ε : K) (e w�
     (⟨s, hs⟩ : Q.specialIsometryGroup σ) ∈ Q.elementaryUnitaryGroup σ
 
 variable (hσ : Function.Involutive σ) (hQ : (Q.map σ)ᵀ = ε • Q) (hdet : Q.det ≠ 0)
-  (hε : ε * ε = 1) (hσε : σ ε = ε) (htr : ∀ s, σ s = ε * s → ∃ t, t + ε * σ t = s)
+  (hε : ε * ε = 1) (htr : ∀ s, σ s = ε * s → ∃ t, t + ε * σ t = s)
   {d : K} (hd : d ≠ 0) (hdε : d + ε * σ d = 0) {e f : n → K} (he : (σ ∘ e) ⬝ᵥ (Q *ᵥ e) = 0)
   (hf : (σ ∘ f) ⬝ᵥ (Q *ᵥ f) = 0) (hef : (σ ∘ e) ⬝ᵥ (Q *ᵥ f) = 1) (hfe : (σ ∘ f) ⬝ᵥ (Q *ᵥ e) = ε)
   {w₀ : n → K} (hew₀ : (σ ∘ e) ⬝ᵥ (Q *ᵥ w₀) = 0)
 
 include hσ hQ hdet he hef hew₀ in
 private theorem siegelTransvection_mem_elementary_of_exists_param {c c₀ : K}
-    (hc : c + ε * σ c + ε * ((σ ∘ w₀) ⬝ᵥ (Q *ᵥ w₀)) = 0) {s₀ : Q.specialIsometryGroup σ}
-    (hs₀ : s₀ ∈ Q.elementaryUnitaryGroup σ) (hcs₀ : ↑s₀ = Q.siegelTransvection σ ε e w₀ c₀) :
+    {s₀ : Q.specialIsometryGroup σ} (hs₀ : s₀ ∈ Q.elementaryUnitaryGroup σ)
+    (hcs₀ : ↑s₀ = Q.siegelTransvection σ ε e w₀ c₀) :
     MemElemSiegel Q σ ε e w₀ c := fun {s} hs hcs ↦ by
   have he₀ := left_ne_zero_of_comp_dotProduct_mulVec_eq_one hef
-  have hc₀ := (exists_mem_specialIsometryGroup_coe_eq_siegelTransvection_iff hσ hQ hdet he₀ he
-    hew₀ c₀).mp ⟨s₀, s₀.property, hcs₀⟩
+  have hparam (c : K) :=
+    (exists_mem_specialIsometryGroup_coe_eq_siegelTransvection_iff hσ hQ hdet he₀ he hew₀ c).mp
+  have hc := hparam c ⟨s, hs, hcs⟩
+  have hc₀ := hparam c₀ ⟨s₀, s₀.property, hcs₀⟩
   obtain ⟨t₀, ht₀, hct₀⟩ := exists_mem_elementaryUnitaryGroup_coe_eq_unitaryTransvection hσ hQ he
     (a := c - c₀) (by rw [map_sub]; linear_combination hc - hc₀)
   exact specialIsometryGroup_ext (g₁ := ⟨s, hs⟩) (g₂ := t₀ * s₀) (by
@@ -152,11 +158,13 @@ private theorem siegelTransvection_mem_elementary_of_exists_param {c c₀ : K}
       ← siegelTransvection_zero_eq_unitaryTransvection (ε := ε),
       siegelTransvection_mul_siegelTransvection he hew₀ (by simp)]; simp) ▸ mul_mem ht₀ hs₀
 
-include hσ hQ hdet hε hσε htr hd hdε he hf hef hew₀ in
+include hσ hQ hdet htr hd hdε he hf hef hew₀ in
 private theorem siegelTransvection_mem_elementary_of_fixed_ne {a : K} (ha0 : a ≠ 0) (ha1 : a ≠ 1)
-    (hσa : σ a = a) (hfw₀ : (σ ∘ f) ⬝ᵥ (Q *ᵥ w₀) = 0) {c : K}
-    (hc : c + ε * σ c + ε * ((σ ∘ w₀) ⬝ᵥ (Q *ᵥ w₀)) = 0) :
+    (hσa : σ a = a) (hfw₀ : (σ ∘ f) ⬝ᵥ (Q *ᵥ w₀) = 0) {c : K} :
     MemElemSiegel Q σ ε e w₀ c := fun hs hcs ↦ by
+  have := Function.nonempty_of_ne (left_ne_zero_of_comp_dotProduct_mulVec_eq_one hef)
+  have hε := mul_self_eq_one_of_trace_of_det_ne_zero hσ hQ hdet htr
+  have hσε := TauCeti.map_eq_self_of_mul_self_eq_one σ hε
   set w' := (a - 1)⁻¹ • w₀
   have hew' : (σ ∘ e) ⬝ᵥ (Q *ᵥ w') = 0 := by simp [w', mulVec_smul, dotProduct_smul, hew₀]
   have hfw' : (σ ∘ f) ⬝ᵥ (Q *ᵥ w') = 0 := by simp [w', mulVec_smul, dotProduct_smul, hfw₀]
@@ -166,8 +174,8 @@ private theorem siegelTransvection_mem_elementary_of_fixed_ne {a : K} (ha0 : a �
   obtain ⟨s', hs', hcs'⟩ := exists_mem_specialIsometryGroup_coe_eq_siegelTransvection hσ hQ he hew'
     (c := c') (by linear_combination hc')
   obtain ⟨h, hh, hhe, -, hhx⟩ :=
-    exists_mem_elementaryUnitaryGroup_mulVec_eq_smul_and_inv_smul_and_eq_self hσ hQ hε ⟨d, hd, hdε⟩
-      he hf hef ha0 hσa
+    exists_mem_elementaryUnitaryGroup_mulVec_eq_smul_and_inv_smul_and_eq_self hσ hQ ⟨d, hd, hdε⟩ he
+      hf hef ha0 hσa
   let s₁ : Q.specialIsometryGroup σ := ⟨s', hs'⟩; have hcs₁ : (s₁ : Matrix n n K) = _ := hcs'
   have hconj : (↑(h * s₁ * h⁻¹) : Matrix n n K) =
       Q.siegelTransvection σ ε e (a • w') (c' * a * a) := by
@@ -183,7 +191,7 @@ private theorem siegelTransvection_mem_elementary_of_fixed_ne {a : K} (ha0 : a �
         (by simp [TauCeti.map_comp_smul, hw'e]), hw'_sub,
       smul_inv_smul₀ (sub_ne_zero.mpr ha1)]
     congr 1; simp [TauCeti.map_comp_smul, smul_dotProduct, mulVec_neg, hσa]; ring
-  refine siegelTransvection_mem_elementary_of_exists_param hσ hQ hdet he hef hew₀ hc ?_ hcs₂ hs hcs
+  refine siegelTransvection_mem_elementary_of_exists_param hσ hQ hdet he hef hew₀ ?_ hcs₂ hs hcs
   simpa [mul_assoc] using mul_mem hh (normal_elementaryUnitaryGroup.conj_mem _ (inv_mem hh) s₁)
 
 include hε he hf hef hfe hew₀ in
@@ -208,13 +216,14 @@ private theorem siegelTransvection_mem_elementary_of_card_le_two (hcard : Fintyp
   exact mk_mem_elementaryUnitaryGroup_of_coe_eq_unitaryTransvection hs he
     (by rwa [hw₀, siegelTransvection_zero_eq_unitaryTransvection] at hcs)
 
-include hσ hQ hdet hε htr hd hdε he hf hef hew₀ in
+include hσ hQ hdet htr hd hdε he hf hef hew₀ in
 private theorem siegelTransvection_mem_elementary_of_witt_two {u w : n → K} (hu₀ : u ≠ 0)
     (hw_span : w ∉ K ∙ u) (hu : (σ ∘ u) ⬝ᵥ (Q *ᵥ u) = 0) (hw : (σ ∘ w) ⬝ᵥ (Q *ᵥ w) = 0)
-    (huw : (σ ∘ u) ⬝ᵥ (Q *ᵥ w) = 0) {c : K}
-    (hc : c + ε * σ c + ε * ((σ ∘ w₀) ⬝ᵥ (Q *ᵥ w₀)) = 0) :
+    (huw : (σ ∘ u) ⬝ᵥ (Q *ᵥ w) = 0) {c : K} :
     MemElemSiegel Q σ ε e w₀ c := fun hs hcs ↦ by
   classical
+  have := Function.nonempty_of_ne hu₀
+  have hε := mul_self_eq_one_of_trace_of_det_ne_zero hσ hQ hdet htr
   obtain ⟨u₀, y₀, heu₀, -, hey₀, -, hu₀_iso, hy₀_iso, -, hy₀u₀⟩ :=
     exists_comp_dotProduct_mulVec_eq_zero_and_eq_one_of_notMem_span hσ hQ hdet htr he hf hef hu₀
       hw_span hu hw huw
@@ -245,7 +254,7 @@ private theorem siegelTransvection_mem_elementary_of_witt_two {u w : n → K} (h
       siegelTransvection_mul_siegelTransvection he hex₃
         (by rw [comp_add_dotProduct_mulVec, hx₁e, hx₂e, add_zero]), hx_sum]
     congr 1; ring
-  exact siegelTransvection_mem_elementary_of_exists_param hσ hQ hdet he hef hew₀ hc
+  exact siegelTransvection_mem_elementary_of_exists_param hσ hQ hdet he hef hew₀
     (mul_mem (mul_mem ht₁ ht₂) ht₃) hcs₀ hs hcs
 
 end SiegelGen
@@ -269,28 +278,20 @@ theorem mk_mem_elementaryUnitaryGroup_of_coe_eq_siegelTransvection
   · rw [specialIsometryGroup_ext (g₁ := ⟨s, hs⟩) (g₂ := 1) (by simp [hu0, hcs])]; exact one_mem _
   have := Function.nonempty_of_ne hu0
   have hε := mul_self_eq_one_of_trace_of_det_ne_zero hσ hQ hdet htr
-  have hσε := map_eq_self_of_mul_self_eq_one_of_det_ne_zero hσ hQ hdet hε
   obtain ⟨d, hd, hdε⟩ := hadm; obtain ⟨f, -, hf, huf, hfu⟩ :=
     exists_comp_dotProduct_mulVec_eq_zero_and_eq_one hσ hQ htr
       (by simpa using (mulVec_injective_of_det_ne_zero hdet).ne hu0) hu
-  have hc := (exists_mem_specialIsometryGroup_coe_eq_siegelTransvection_iff hσ hQ hdet hu0 hu
-    huw c).mp ⟨s, hs, hcs⟩
   set α := ε * ((σ ∘ f) ⬝ᵥ (Q *ᵥ w)); set w₀ := w - α • u; set c₀ := c + α - ε * σ α
   have huw₀ : (σ ∘ u) ⬝ᵥ (Q *ᵥ w₀) = 0 := by simp [w₀, mulVec_sub, mulVec_smul, huw, hu]
   have hfw₀ : (σ ∘ f) ⬝ᵥ (Q *ᵥ w₀) = 0 := comp_dotProduct_mulVec_sub_smul_eq_zero hε hfu w
   have hcs₀ : (s : Matrix n n K) = Q.siegelTransvection σ ε u w₀ c₀ := by
     rw [hcs, ← sub_add_cancel w (α • u), siegelTransvection_add_smul]
-  have hw₀w₀ : (σ ∘ w₀) ⬝ᵥ (Q *ᵥ w₀) = (σ ∘ w) ⬝ᵥ (Q *ᵥ w) := by
-    simp [w₀, map_comp_sub, TauCeti.map_comp_smul, sub_dotProduct, smul_dotProduct, mulVec_sub,
-      mulVec_smul, hu, huw, (comp_dotProduct_mulVec_eq_zero_comm hσ hQ).mp huw]
-  have hc₀ : c₀ + ε * σ c₀ + ε * ((σ ∘ w₀) ⬝ᵥ (Q *ᵥ w₀)) = 0 := by
-    rw [hw₀w₀]; simp only [c₀, map_add, map_sub, map_mul, hσε, hσ α]; linear_combination hc - α * hε
   rcases hgen with ⟨a, ha0, ha1, hσa⟩ | hcard | ⟨u₁, w₁, hu₁0, hw₁s, hu₁, hw₁, hu₁w₁⟩
-  · exact siegelTransvection_mem_elementary_of_fixed_ne hσ hQ hdet hε hσε htr hd hdε hu hf huf huw₀
-      ha0 ha1 hσa hfw₀ hc₀ hs hcs₀
+  · exact siegelTransvection_mem_elementary_of_fixed_ne hσ hQ hdet htr hd hdε hu hf huf huw₀
+      ha0 ha1 hσa hfw₀ hs hcs₀
   · exact siegelTransvection_mem_elementary_of_card_le_two hε hu hf huf hfu huw₀ hcard hfw₀ hs hcs₀
-  · exact siegelTransvection_mem_elementary_of_witt_two hσ hQ hdet hε htr hd hdε hu hf huf huw₀
-      hu₁0 hw₁s hu₁ hw₁ hu₁w₁ hc₀ hs hcs₀
+  · exact siegelTransvection_mem_elementary_of_witt_two hσ hQ hdet htr hd hdε hu hf huf huw₀
+      hu₁0 hw₁s hu₁ hw₁ hu₁w₁ hs hcs₀
 
 end Matrix
 

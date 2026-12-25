@@ -8,16 +8,31 @@ module
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Basic.Real.Basic
+public import TauCeti.Order.Fin.Interlacing
 import Mathlib.Analysis.Polynomial.Order
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.Data.Multiset.CountLE
+import TauCeti.Topology.Algebra.Polynomial.Root.Isolated
 
 /-!
 # Commonly interlaced real polynomials
 
 The real roots of a real polynomial `p`, counted with multiplicity and listed in nonincreasing
 order, form the list `p.sortedRoots`; its entry of index `j` is the `(j + 1)`-st largest root.
+
+The sorted roots of `q` interlace those of `p` (`TauCeti.Interlaces`) exactly when, for every
+level `a`, the number of roots of `p` at least `a` lies between the number of roots of `q` at
+least `a` and that number plus the difference of the root counts
+(`Polynomial.interlaces_sortedRoots_iff`). The roots of a product are those of the factors
+together, so multiplying `p` and `q` by a common factor `r` with `p * r` and `q * r` nonzero
+changes neither the interlacing nor its failure
+(`Polynomial.interlaces_sortedRoots_mul_right_iff`); no hypothesis on the roots of `r` is needed.
+This is how interlacing passes between two polynomials and their multiples by a common
+polynomial, for instance when both divide characteristic polynomials whose roots interlace by
+Cauchy's theorem.
 
 A family `f : ι → ℝ[X]` is *commonly interlaced* (`TauCeti.CommonlyInterlaced`) when every member
 splits over `ℝ` and, for all members `f i`, `f i'` and every `j` with `j + 1 < natDegree (f i)`,
@@ -42,6 +57,14 @@ Only the comparison of second largest roots with largest roots enters the proof.
 
 ## Main results
 
+* `Polynomial.lt_countP_roots_iff_le_sortedRoots_getD`: the sorted roots through root counts.
+* `Polynomial.exists_Icc_forall_mem_roots_eq`: a point has a closed interval around it, with
+  endpoints that are not roots, containing no other root of a nonzero polynomial.
+* `Polynomial.countP_lt_roots_eq_add_rootMultiplicity`: across such an interval, the number of
+  roots greater than a point drops by the multiplicity of the isolated root.
+* `Polynomial.interlaces_sortedRoots_iff`: interlacing of sorted roots through root counts.
+* `Polynomial.interlaces_sortedRoots_mul_right_iff`: interlacing of sorted roots is unchanged by
+  a common factor `r` when `p * r` and `q * r` are nonzero.
 * `TauCeti.exists_isRoot_le_of_commonlyInterlaced`: in a nonempty finite commonly interlaced
   family with positive leading coefficients, some member has every root at most some root of the
   sum of the family.
@@ -135,6 +158,78 @@ theorem le_sortedRoots_getD_one_of_mem_erase (hx : x ∈ p.roots.erase (p.sorted
     rcases hx with rfl | hx
     · exact le_rfl
     · exact List.rel_of_pairwise_cons (List.Pairwise.of_cons hp) hx
+
+open TauCeti
+
+/-- The number of entries of `p.sortedRoots` at least `a` is the number of roots of `p` at least
+`a`, counted with multiplicity. -/
+private theorem card_filter_le_get_sortedRoots (p : ℝ[X]) (a : ℝ) :
+    #{i | a ≤ p.sortedRoots.get i} = p.roots.countP (a ≤ ·) := by
+  rw [← coe_sortedRoots, Multiset.coe_countP, ← List.ofFn_get p.sortedRoots, List.countP_ofFn,
+    List.ofFn_get]
+  simp
+
+/-- **Sorted roots through counts.** For an index `j` below the number of roots of `p`, more than
+`j` roots of `p` are at least `a`, counted with multiplicity, exactly when the `(j + 1)`-st largest
+root `p.sortedRoots.getD j 0` is at least `a`. -/
+theorem lt_countP_roots_iff_le_sortedRoots_getD {j : ℕ} (hj : j < p.roots.card) (a : ℝ) :
+    j < p.roots.countP (a ≤ ·) ↔ a ≤ p.sortedRoots.getD j 0 := by
+  have hj' : j < p.sortedRoots.length := by rwa [length_sortedRoots]
+  rw [← card_filter_le_get_sortedRoots, List.getD_eq_getElem?_getD,
+    List.getElem?_eq_getElem hj', Option.getD_some]
+  exact Tuple.lt_card_ge_iff_apply_ge_of_antitone (j := ⟨j, hj'⟩)
+    (pairwise_sortedRoots p).sortedGE.antitone_get
+
+/-- **An isolating interval.** A point `x₀` has a closed interval `[c₁, c₂]` around it whose
+endpoints are not roots of a nonzero polynomial `p` and which contains no root of `p` other than
+(possibly) `x₀`. -/
+theorem exists_Icc_forall_mem_roots_eq (hp : p ≠ 0) (x₀ : ℝ) :
+    ∃ c₁ c₂, c₁ < x₀ ∧ x₀ < c₂ ∧ p.eval c₁ ≠ 0 ∧ p.eval c₂ ≠ 0 ∧
+      ∀ r ∈ p.roots, r ∈ Set.Icc c₁ c₂ → r = x₀ := by
+  obtain ⟨c₁, c₂, -, hnhds, hsub⟩ :=
+    exists_Icc_mem_subset_of_mem_nhds (eventually_aeval_eq_zero_imp_eq hp x₀)
+  obtain ⟨h₁, h₂⟩ := Icc_mem_nhds_iff.1 hnhds
+  have hroot (r : ℝ) (hr : r ∈ p.roots) (hrI : r ∈ Set.Icc c₁ c₂) : r = x₀ :=
+    hsub hrI (by simpa [coe_aeval_eq_eval] using (mem_roots hp).1 hr)
+  exact ⟨c₁, c₂, h₁, h₂,
+    fun h0 => h₁.ne (hroot _ ((mem_roots hp).2 h0) ⟨le_rfl, (h₁.trans h₂).le⟩),
+    fun h0 => h₂.ne' (hroot _ ((mem_roots hp).2 h0) ⟨(h₁.trans h₂).le, le_rfl⟩), hroot⟩
+
+/-- **Counting across an isolated root.** If `x₀` is the only root of `p` in `[c₁, c₂]`, with
+`c₁ < x₀ ≤ c₂`, then `p` has as many roots greater than `c₁` as roots greater than `c₂` together
+with the multiplicity of `x₀`, counted with multiplicity. -/
+theorem countP_lt_roots_eq_add_rootMultiplicity {c₁ x₀ c₂ : ℝ} (h₁ : c₁ < x₀) (h₂ : x₀ ≤ c₂)
+    (hp : ∀ r ∈ p.roots, r ∈ Set.Icc c₁ c₂ → r = x₀) :
+    p.roots.countP (c₁ < ·) = p.roots.countP (c₂ < ·) + p.rootMultiplicity x₀ := by
+  classical
+  -- no root lies in `(c₁, x₀)` or in `(x₀, c₂]`
+  have hlow : p.roots.countP (c₁ < ·) = p.roots.countP (x₀ ≤ ·) :=
+    Multiset.countP_congr rfl fun r hr => propext <| by grind [hp r hr]
+  have hhigh : p.roots.countP (x₀ < ·) = p.roots.countP (c₂ < ·) :=
+    Multiset.countP_congr rfl fun r hr => propext <| by grind [hp r hr]
+  rw [hlow, Multiset.countP_ge_eq_count_add_countP_gt, hhigh, count_roots, add_comm]
+
+/-- **Interlacing of roots through counts.** The sorted roots of `q` interlace those of `p` exactly
+when `q` has at most as many roots as `p` and, for every `a`, the number of roots of `p` at least
+`a` is at least the number of roots of `q` at least `a`, and exceeds it by at most the difference
+of the numbers of roots. Roots are counted with multiplicity. -/
+theorem interlaces_sortedRoots_iff {p q : ℝ[X]} :
+    Interlaces q.sortedRoots.get p.sortedRoots.get ↔ q.roots.card ≤ p.roots.card ∧
+      ∀ a : ℝ, q.roots.countP (a ≤ ·) ≤ p.roots.countP (a ≤ ·) ∧
+        p.roots.countP (a ≤ ·) ≤ q.roots.countP (a ≤ ·) + (p.roots.card - q.roots.card) := by
+  rw [interlaces_iff_card_le (pairwise_sortedRoots q).sortedGE.antitone_get
+    (pairwise_sortedRoots p).sortedGE.antitone_get]
+  simp only [card_filter_le_get_sortedRoots, length_sortedRoots]
+
+/-- **Interlacing is unchanged by a common factor.** If `p * r` and `q * r` are nonzero, the
+sorted roots of `q * r` interlace those of `p * r` exactly when the sorted roots of `q` interlace
+those of `p`. The roots of `r` need not be real. -/
+theorem interlaces_sortedRoots_mul_right_iff {p q r : ℝ[X]} (hp : p * r ≠ 0) (hq : q * r ≠ 0) :
+    Interlaces (q * r).sortedRoots.get (p * r).sortedRoots.get ↔
+      Interlaces q.sortedRoots.get p.sortedRoots.get := by
+  simp only [interlaces_sortedRoots_iff, roots_mul hp, roots_mul hq, Multiset.countP_add,
+    Multiset.card_add]
+  exact and_congr (by omega) (forall_congr' fun a ↦ and_congr (by omega) (by omega))
 
 end Polynomial
 
