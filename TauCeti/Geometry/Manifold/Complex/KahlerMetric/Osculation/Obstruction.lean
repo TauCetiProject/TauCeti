@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Opens
 # A Hermitian metric without osculating holomorphic coordinates
 
 On the open subset `1 + 2 Re z₂ > 0` of `ℂ²`, the Hermitian metric with matrix
-`H = diag(1 + z₂ + z̄₂, 1)` satisfies `H(0) = 1`, but the exterior derivative of its fundamental form
+`H = diag(1 + z₂ + conj z₂, 1)` satisfies `H(0) = 1`, but the exterior derivative of its fundamental form
 does not vanish at `0`. So no holomorphic coordinates centred at `0` have `dH(0) = 0`, whether or
 not `H(0) = 1` is required. This shows that the condition on `dω` in
 `Bundle.ContMDiffRiemannianMetric.exists_mem_maximalAtlas_osculating_iff` cannot be omitted.
@@ -26,7 +26,7 @@ not `H(0) = 1` is required. This shows that the condition on `dω` in
 
 ## Main results
 
-* `TauCeti.hermitianMatrix_stretchedMetric`: its matrix is `diag(1 + z₂ + z̄₂, 1)`.
+* `TauCeti.hermitianMatrix_stretchedMetric`: its matrix is `diag(1 + z₂ + conj z₂, 1)`.
 * `TauCeti.mextDeriv_fundamentalForm_stretchedMetric_ne_zero`: `dω ≠ 0` at `0`.
 * `TauCeti.not_forall_hasFDerivAt_hermitianMatrix_stretchedMetric`: in no holomorphic coordinates
   centred at `0` does the first derivative of the matrix vanish at `0`.
@@ -50,7 +50,7 @@ private local instance : NormedAddCommGroup (ℂ × ℂ →L[ℝ] ℂ × ℂ →
 private local instance : NormedSpace ℝ (ℂ × ℂ →L[ℝ] ℂ × ℂ →L[ℝ] ℝ) :=
   ContinuousLinearMap.toNormedSpace
 
-/-- The open subset `1 + 2 Re z₂ > 0` of `ℂ²`, on which `diag(1 + z₂ + z̄₂, 1)` is positive
+/-- The open subset `1 + 2 Re z₂ > 0` of `ℂ²`, on which `diag(1 + z₂ + conj z₂, 1)` is positive
 definite. -/
 def stretchedDomain : Opens (ℂ × ℂ) :=
   ⟨{z | 0 < 1 + 2 * z.2.re}, isOpen_lt continuous_const (by fun_prop)⟩
@@ -63,12 +63,12 @@ theorem mem_stretchedDomain {z : ℂ × ℂ} : z ∈ stretchedDomain ↔ 0 < 1 +
 /-- The origin lies in the domain of the metric. -/
 theorem zero_mem_stretchedDomain : (0 : ℂ × ℂ) ∈ stretchedDomain := by simp
 
-/-- The linear part `x ↦ 2 Re x₂ · Re(ū₁ v₁)` of the coefficients of the metric. -/
+/-- The linear part `x ↦ 2 Re x₂ · Re(conj u₁ * v₁)` of the coefficients of the metric. -/
 private def stretchedLinear : ℂ × ℂ →L[ℝ] ℂ × ℂ →L[ℝ] ℂ × ℂ →L[ℝ] ℝ :=
   (Complex.reCLM.comp (.snd ℝ ℂ ℂ)).smulRight
     ((2 : ℝ) • (innerSL ℝ (E := ℂ)).bilinearComp (.fst ℝ ℂ ℂ) (.fst ℝ ℂ ℂ))
 
-/-- The coefficients `(1 + 2 Re z₂) Re(ū₁ v₁) + Re(ū₂ v₂)` of the metric. -/
+/-- The coefficients `(1 + 2 Re z₂) Re(conj u₁ * v₁) + Re(conj u₂ * v₂)` of the metric. -/
 private def stretchedForm (z : ℂ × ℂ) : ℂ × ℂ →L[ℝ] ℂ × ℂ →L[ℝ] ℝ :=
   ((innerSL ℝ (E := ℂ)).bilinearComp (.fst ℝ ℂ ℂ) (.fst ℝ ℂ ℂ) +
     (innerSL ℝ (E := ℂ)).bilinearComp (.snd ℝ ℂ ℂ) (.snd ℝ ℂ ℂ)) + stretchedLinear z
@@ -90,7 +90,7 @@ private theorem hasFDerivAt_stretchedForm (z : ℂ × ℂ) :
   stretchedLinear.hasFDerivAt.const_add _
 
 /-- The metric `(1 + 2 Re z₂) |dz₁|² + |dz₂|²` on the open subset `1 + 2 Re z₂ > 0` of `ℂ²`. Its
-Hermitian matrix is `diag(1 + z₂ + z̄₂, 1)`. -/
+Hermitian matrix is `diag(1 + z₂ + conj z₂, 1)`. -/
 def stretchedMetric : ContMDiffRiemannianMetric 𝓘(ℝ, ℂ × ℂ) ∞ (ℂ × ℂ)
     (TangentSpace 𝓘(ℝ, ℂ × ℂ) : stretchedDomain → Type _) :=
   ofContDiffOnBilin (g := stretchedForm)
@@ -107,7 +107,7 @@ def stretchedMetric : ContMDiffRiemannianMetric 𝓘(ℝ, ℂ × ℂ) ∞ (ℂ �
       · exact add_pos_of_pos_of_nonneg (mul_pos hz (Complex.normSq_pos.2 h))
           (Complex.normSq_nonneg _))
 
-/-- The metric pairs `u` and `v` at `z` to `(1 + 2 Re z₂) Re(ū₁ v₁) + Re(ū₂ v₂)`. -/
+/-- The metric pairs `u` and `v` at `z` to `(1 + 2 Re z₂) Re(conj u₁ * v₁) + Re(conj u₂ * v₂)`. -/
 theorem stretchedMetric_inner (z : stretchedDomain) (u v : ℂ × ℂ) :
     stretchedMetric.inner z u v =
       (1 + 2 * (z : ℂ × ℂ).2.re) * (conj u.1 * v.1).re + (conj u.2 * v.2).re :=
@@ -136,7 +136,7 @@ private theorem coordinateForm_stretchedMetric (p : stretchedDomain) {z : ℂ ×
   exact congrArg₂ (fun a b ↦ stretchedForm z a b) (h u) (h v)
 
 /-- In the coordinates of `ℂ²` and the standard basis, the matrix of the metric is
-`diag(1 + z₂ + z̄₂, 1)`. -/
+`diag(1 + z₂ + conj z₂, 1)`. -/
 theorem hermitianMatrix_stretchedMetric (p : stretchedDomain) {z : ℂ × ℂ}
     (hz : z ∈ stretchedDomain) :
     stretchedMetric.hermitianMatrix (Basis.finTwoProd ℂ) (chartAt (ℂ × ℂ) p).symm z =
@@ -154,7 +154,7 @@ theorem mextDeriv_fundamentalForm_stretchedMetric_ne_zero :
   let c := chartAt (ℂ × ℂ) p
   have hc : c ∈ IsManifold.maximalAtlas 𝓘(ℂ, ℂ × ℂ) ∞ stretchedDomain :=
     IsManifold.chart_mem_maximalAtlas p
-  have hcp : c p = 0 := stretchedDomain.extChartAt_apply (I := 𝓘(ℝ, ℂ × ℂ)) p p
+  have hcp : c p = 0 := stretchedDomain.extChartAt_opens_apply (𝕜 := ℝ) p p
   have h0 : (0 : ℂ × ℂ) ∈ c.target := hcp ▸ mem_chart_target _ p
   have hp : c.symm 0 = p := by rw [← hcp]; exact c.left_inv (mem_chart_source _ p)
   have hd : fderiv ℝ (stretchedMetric.coordinateForm c.symm) 0 = stretchedLinear := by

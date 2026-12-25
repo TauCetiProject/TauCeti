@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.KahlerMetric
-public import TauCeti.Analysis.Complex.HermitianOsculation
+public import TauCeti.Geometry.Manifold.Complex.TwoFormHermitianForm
+import TauCeti.Analysis.Complex.HermitianOsculation
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import Mathlib.RingTheory.AlgebraTower
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Geometry.Manifold.Complex.InverseFunction
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
@@ -46,6 +48,8 @@ condition `dω = 0` at `p`. The linear algebra is in
 
 ## Main results
 
+* `Bundle.ContMDiffRiemannianMetric.mextDeriv_fundamentalForm_apply_mfderiv`: `dω` in a holomorphic
+  chart, through the first derivative of the metric.
 * `Bundle.ContMDiffRiemannianMetric.mextDeriv_fundamentalForm_eq_zero_iff`: `dω = 0` at a point as
   a cyclic condition on the first derivative of the metric in a holomorphic chart.
 * `Bundle.ContMDiffRiemannianMetric.exists_mem_maximalAtlas_quadratic`: the quadratic change of
@@ -173,7 +177,7 @@ private theorem hasFDerivAt_coordinateForm_apply {ψ : E → M} {w : E}
 /-- The matrix `H(w) = (h(b j, b k))` of the metric in the coordinates given by `ψ`, for
 `h(u, v) = g(u, v) + i g(i u, v)`, where multiplication by `i` is that of `E`. For a Hermitian
 metric and holomorphic coordinates `h = g + i ω`, with `ω` the fundamental form
-(`hermitianMatrix_apply_eq_fundamentalForm`), and `h` is conjugate linear in the first slot. -/
+(`hermitianMatrix_apply_eq_twoFormHermitianForm`), and `h` is conjugate linear in the first slot. -/
 def hermitianMatrix {ι : Type*} (b : ι → E) (ψ : E → M) (w : E) : Matrix ι ι ℂ :=
   .of fun j k ↦ ⟨g.coordinateForm ψ w (b j) (b k), g.coordinateForm ψ w (Complex.I • b j) (b k)⟩
 
@@ -234,22 +238,10 @@ omit [FiniteDimensional ℂ E] [TopologicalSpace M] [ChartedSpace E M] [IsManifo
 `i b j` of a complex basis. -/
 private theorem eq_zero_of_forall_basis {L : E →L[ℝ] ℝ} (b : Basis ι ℂ E)
     (h : ∀ j, L (b j) = 0 ∧ L (Complex.I • b j) = 0) : L = 0 := by
-  suffices ∀ u, L u = 0 ∧ L (Complex.I • u) = 0 from ContinuousLinearMap.ext fun u ↦ (this u).1
-  intro u
-  induction b.mem_span u using Submodule.span_induction with
-  | mem u hu => obtain ⟨j, rfl⟩ := hu; exact h j
-  | zero => simp
-  | add u v _ _ hu hv => simp [smul_add, hu, hv]
-  | smul c u _ hu =>
-    have hc (v : E) : c • v = c.re • v + c.im • Complex.I • v := by
-      conv_lhs => rw [← Complex.re_add_im c, add_smul, mul_smul]
-      rfl
-    have hL (v : E) : L (c • v) = c.re * L v + c.im * L (Complex.I • v) := by
-      rw [hc, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
-    constructor
-    · rw [hL, hu.1, hu.2, mul_zero, mul_zero, add_zero]
-    · rw [smul_comm, hL, hu.2, smul_smul, Complex.I_mul_I, neg_one_smul, map_neg, hu.1]
-      simp
+  refine ContinuousLinearMap.coe_injective ((Complex.basisOneI.smulTower b).ext fun ⟨i, j⟩ ↦ ?_)
+  fin_cases i
+  · simpa [Basis.smulTower_apply] using (h j).1
+  · simpa [Basis.smulTower_apply] using (h j).2
 
 omit [FiniteDimensional ℂ E] in
 include hg in
@@ -289,15 +281,16 @@ theorem hasFDerivAt_hermitianMatrix_zero_iff (b : Basis ι ℂ E)
       simp [mul_comm]
     · ext; simp
 
-/-- **`dω = 0` at a point, in a holomorphic chart.** Let `A` be the first derivative at `w` of the
-metric read in the chart. Then `dω` vanishes at the corresponding point exactly when the cyclic sum
-of `A(x, i y, z)` over `x, y, z` vanishes. -/
-theorem mextDeriv_fundamentalForm_eq_zero_iff (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M)
-    (hw : w ∈ e.target) :
-    mextDeriv (g.fundamentalForm hg).val (e.symm w) = 0 ↔
-      ∀ x y z, fderiv ℝ (g.coordinateForm e.symm) w x (Complex.I • y) z +
+/-- **The exterior derivative of the fundamental form in a holomorphic chart.** Let `A` be the first
+derivative at `w` of the metric read in the chart. On the images of the coordinate vectors `x`, `y`
+and `z`, `dω` is the cyclic sum of `A(x, i y, z)`. -/
+theorem mextDeriv_fundamentalForm_apply_mfderiv (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M)
+    (hw : w ∈ e.target) (x y z : E) :
+    mextDeriv (g.fundamentalForm hg).val (e.symm w)
+      (fun i ↦ mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm w ((![x, y, z] : Fin 3 → E) i)) =
+      fderiv ℝ (g.coordinateForm e.symm) w x (Complex.I • y) z +
         fderiv ℝ (g.coordinateForm e.symm) w y (Complex.I • z) x +
-        fderiv ℝ (g.coordinateForm e.symm) w z (Complex.I • x) y = 0 := by
+        fderiv ℝ (g.coordinateForm e.symm) w z (Complex.I • x) y := by
   set A := fderiv ℝ (g.coordinateForm e.symm) w
   have hψ (y : E) (hy : y ∈ e.target) : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ e.symm y :=
     contMDiffAt_symm_of_mem_maximalAtlas he hy
@@ -322,38 +315,44 @@ theorem mextDeriv_fundamentalForm_eq_zero_iff (he : e ∈ IsManifold.maximalAtla
       refine (g.fundamentalForm_apply_eq_inner_I_smul hg _ _).trans ?_
       exact congrArg (fun a ↦ g.inner (e.symm y) a _) hs.symm
     exact (hd (Complex.I • u) v).congr_of_eventuallyEq heq
-  have key (x y z : E) : mextDeriv (g.fundamentalForm hg).val (e.symm w)
-      (fun i ↦ mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm w ((![x, y, z] : Fin 3 → E) i)) =
-      A x (Complex.I • y) z + A y (Complex.I • z) x + A z (Complex.I • x) y := by
-    have h := DFunLike.congr_fun
-      (mpullback_mextDeriv_at (hψℝ.of_le (by simp)) (hsm.of_le (by simp))) (![x, y, z] : Fin 3 → E)
-    refine ((mpullback_apply e.symm _ w (![x, y, z] : Fin 3 → E)).symm.trans h).trans ?_
-    refine (DFunLike.congr_fun (mextDeriv_eq_extDeriv φ w) (![x, y, z] : Fin 3 → E)).trans ?_
-    have h₀ : Fin.removeNth 0 (![x, y, z] : Fin 3 → E) = ![y, z] := by
-      ext i; fin_cases i <;> rfl
-    have h₁ : Fin.removeNth 1 (![x, y, z] : Fin 3 → E) = ![x, z] := by
-      ext i; fin_cases i <;> rfl
-    have h₂ : Fin.removeNth 2 (![x, y, z] : Fin 3 → E) = ![x, y] := by
-      ext i; fin_cases i <;> rfl
-    refine (extDeriv_apply hφ (![x, y, z] : Fin 3 → E)).trans ?_
-    rw [Fin.sum_univ_three, h₀, h₁, h₂, (hφv y z).fderiv, (hφv x z).fderiv, (hφv x y).fderiv]
-    have ha := (g.derivative_coordinateForm_symmetries hg he hw y (Complex.I • z) x).1
-    have hb := (g.derivative_coordinateForm_symmetries hg he hw y (Complex.I • x) z).2
-    rw [smul_smul, Complex.I_mul_I, neg_one_smul, map_neg, neg_apply] at hb
-    have hsum (a b c : ℝ) : (-1 : ℤ) ^ ((0 : Fin 3) : ℕ) • a + (-1 : ℤ) ^ ((1 : Fin 3) : ℕ) • b +
-        (-1 : ℤ) ^ ((2 : Fin 3) : ℕ) • c = a - b + c := by
-      simp [sub_eq_add_neg]
-    refine (hsum _ _ _).trans ?_
-    -- The derivatives in `hφv` are `A` with its last two arguments fixed.
-    change A x (Complex.I • y) z - A y (Complex.I • x) z + A z (Complex.I • x) y = _
-    linarith
+  have h := DFunLike.congr_fun
+    (mpullback_mextDeriv_at (hψℝ.of_le (by simp)) (hsm.of_le (by simp))) (![x, y, z] : Fin 3 → E)
+  refine ((mpullback_apply e.symm _ w (![x, y, z] : Fin 3 → E)).symm.trans h).trans ?_
+  refine (DFunLike.congr_fun (mextDeriv_eq_extDeriv φ w) (![x, y, z] : Fin 3 → E)).trans ?_
+  have h₀ : Fin.removeNth 0 (![x, y, z] : Fin 3 → E) = ![y, z] := by
+    ext i; fin_cases i <;> rfl
+  have h₁ : Fin.removeNth 1 (![x, y, z] : Fin 3 → E) = ![x, z] := by
+    ext i; fin_cases i <;> rfl
+  have h₂ : Fin.removeNth 2 (![x, y, z] : Fin 3 → E) = ![x, y] := by
+    ext i; fin_cases i <;> rfl
+  refine (extDeriv_apply hφ (![x, y, z] : Fin 3 → E)).trans ?_
+  rw [Fin.sum_univ_three, h₀, h₁, h₂, (hφv y z).fderiv, (hφv x z).fderiv, (hφv x y).fderiv]
+  have ha := (g.derivative_coordinateForm_symmetries hg he hw y (Complex.I • z) x).1
+  have hb := (g.derivative_coordinateForm_symmetries hg he hw y (Complex.I • x) z).2
+  rw [smul_smul, Complex.I_mul_I, neg_one_smul, map_neg, neg_apply] at hb
+  have hsum (a b c : ℝ) : (-1 : ℤ) ^ ((0 : Fin 3) : ℕ) • a + (-1 : ℤ) ^ ((1 : Fin 3) : ℕ) • b +
+      (-1 : ℤ) ^ ((2 : Fin 3) : ℕ) • c = a - b + c := by
+    simp [sub_eq_add_neg]
+  refine (hsum _ _ _).trans ?_
+  -- The derivatives in `hφv` are `A` with its last two arguments fixed.
+  change A x (Complex.I • y) z - A y (Complex.I • x) z + A z (Complex.I • x) y = _
+  linarith
+
+/-- **`dω = 0` at a point, in a holomorphic chart.** Let `A` be the first derivative at `w` of the
+metric read in the chart. Then `dω` vanishes at the corresponding point exactly when the cyclic sum
+of `A(x, i y, z)` over `x, y, z` vanishes. -/
+theorem mextDeriv_fundamentalForm_eq_zero_iff (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M)
+    (hw : w ∈ e.target) :
+    mextDeriv (g.fundamentalForm hg).val (e.symm w) = 0 ↔
+      ∀ x y z, fderiv ℝ (g.coordinateForm e.symm) w x (Complex.I • y) z +
+        fderiv ℝ (g.coordinateForm e.symm) w y (Complex.I • z) x +
+        fderiv ℝ (g.coordinateForm e.symm) w z (Complex.I • x) y = 0 := by
   have hsurj : Surjective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm w) :=
     ((e.isLocalDiffeomorphAt_symm_of_mem_maximalAtlas
-      (mem_maximalAtlas_real he) hw).mfderivToContinuousLinearEquiv
-        (by simp)).surjective
+      (mem_maximalAtlas_real he) hw).mfderivToContinuousLinearEquiv (by simp)).surjective
   constructor
   · intro h x y z
-    rw [← key, h]
+    rw [← g.mextDeriv_fundamentalForm_apply_mfderiv hg he hw, h]
     rfl
   · intro h
     ext v
@@ -361,21 +360,20 @@ theorem mextDeriv_fundamentalForm_eq_zero_iff (he : e ∈ IsManifold.maximalAtla
     have hv : v = fun i ↦ mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm w ((![u 0, u 1, u 2] : Fin 3 → E) i) := by
       ext i; fin_cases i <;> exact (hu _).symm
     rw [hv]
-    exact (key (u 0) (u 1) (u 2)).trans (h _ _ _)
+    exact (g.mextDeriv_fundamentalForm_apply_mfderiv hg he hw _ _ _).trans (h _ _ _)
 
-/-- In holomorphic coordinates, the entries of the matrix of a Hermitian metric are the values of
-`h = g + i ω` on the coordinate vectors `dψ (b j)`. -/
-theorem hermitianMatrix_apply_eq_fundamentalForm (b : ι → E) {ψ : E → M}
+/-- In holomorphic coordinates, the entries of the matrix of a Hermitian metric are the values, on
+the coordinate vectors `dψ (b j)`, of the Hermitian form `h = g + i ω` of the fundamental form. -/
+theorem hermitianMatrix_apply_eq_twoFormHermitianForm (b : ι → E) {ψ : E → M}
     (hψ : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) ψ w) (j k : ι) :
-    g.hermitianMatrix b ψ w j k =
-      ⟨g.inner (ψ w) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w (b j)) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w (b k)),
-        (g.fundamentalForm hg).val (ψ w)
-          ![mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w (b j), mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w (b k)]⟩ := by
+    g.hermitianMatrix b ψ w j k = twoFormHermitianForm E (g.fundamentalForm hg).val (ψ w)
+      (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w (b j)) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w (b k)) := by
   have hs := hψ.mfderiv_modelWithCornersSelf_smul ℝ Complex.I (b j)
-  rw [hermitianMatrix_apply, coordinateForm_apply, coordinateForm_apply]
-  refine congrArg (Complex.mk _) ?_
-  refine Eq.trans ?_ (g.fundamentalForm_apply_eq_inner_I_smul hg (ψ w) _).symm
-  exact congrArg (fun a ↦ g.inner (ψ w) a (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w (b k))) hs
+  rw [hermitianMatrix_apply, coordinateForm_apply, coordinateForm_apply, twoFormHermitianForm_def]
+  refine congrArg₂ Complex.mk ?_ ?_
+  · exact ((g.fundamentalForm_apply_eq_inner_I_smul hg (ψ w) _).trans (hg _ _ _)).symm
+  · refine Eq.trans ?_ (g.fundamentalForm_apply_eq_inner_I_smul hg (ψ w) _).symm
+    exact congrArg (fun a ↦ g.inner (ψ w) a (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w (b k))) hs
 
 /-- A holomorphic chart composed with a holomorphic map of the model space whose differential at `w`
 is bijective gives, near `w`, a holomorphic chart. -/
