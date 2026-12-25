@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.Hill.Floquet
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Floquet.Basic
 import TauCeti.Analysis.Calculus.FDeriv.OfReal
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.ODE.Hill.Stability
 import TauCeti.Analysis.SpecialFunctions.Mathieu.Ince
@@ -70,7 +71,7 @@ For `q = 0` the equation is `w'' + a w = 0`
 public section
 
 open Bornology Complex Filter Set
-open scoped Real Topology
+open scoped Pointwise Real Topology
 
 namespace TauCeti
 
@@ -79,12 +80,6 @@ namespace TauCeti
 section Exponents
 
 variable {a q : ℂ} {w : ℂ → ℂ}
-
-/-- The multiplier `e^{iπν}` of a Floquet solution has modulus `e^{-π Im ν}`. -/
-private theorem norm_cexp_pi_mul_I_mul (ν : ℂ) :
-    ‖cexp (π * I * ν)‖ = Real.exp (-(π * ν.im)) := by
-  rw [Complex.norm_exp]
-  simp
 
 /-- The restriction to `ℝ` of a solution of Mathieu's equation with `w(z + π) = ρ w(z)` satisfies
 `w(x + π) = ρ w(x)`. -/
@@ -110,13 +105,11 @@ theorem IsMathieuSolution.isBounded_range_of_cos_pi_mul_eq {ν : ℝ} (hν : ∀
   have hb {f : ℂ → ℂ} {μ : ℝ} (hf : IsMathieuSolution a q f)
       (hm : ∀ z, f (z + π) = cexp (π * I * μ) * f z) : IsBounded (range fun x : ℝ ↦ f x) :=
     Function.isBounded_range_of_forall_add_eq_mul (forall_ofReal_add_pi_eq_mul hm)
-      (by simp [norm_cexp_pi_mul_I_mul]) Real.pi_ne_zero
+      (by simp [Periodic.norm_exp_pi_mul_I_mul]) Real.pi_ne_zero
       (hf.differentiable.continuous.comp continuous_ofReal)
-  obtain ⟨C₁, h₁⟩ := isBounded_iff_forall_norm_le.1 (hb hu hum)
-  obtain ⟨C₂, h₂⟩ := isBounded_iff_forall_norm_le.1 (hb hv (μ := -ν) (by exact_mod_cast hvm))
-  refine isBounded_iff_forall_norm_le.2 ⟨C₁ + C₂, ?_⟩
+  refine ((hb hu hum).add (hb hv (μ := -ν) (by exact_mod_cast hvm))).subset ?_
   rintro _ ⟨x, rfl⟩
-  exact (norm_add_le _ _).trans (add_le_add (h₁ _ ⟨x, rfl⟩) (h₂ _ ⟨x, rfl⟩))
+  exact add_mem_add (mem_range_self x) (mem_range_self x)
 
 /-- **Nonreal exponents give instability** (DLMF §28.17; Whittaker–Watson §19.4). If
 `cos πν = w_I(π; a, q)` with `Im ν ≠ 0`, every nontrivial solution of Mathieu's equation is
@@ -124,33 +117,17 @@ unbounded on `ℝ`. -/
 theorem IsMathieuSolution.not_isBounded_range_of_cos_pi_mul_eq {ν : ℂ} (hν : ν.im ≠ 0)
     (hc : Complex.cos (π * ν) = mathieuWI a q π) (hw : IsMathieuSolution a q w) (hw0 : w ≠ 0) :
     ¬ IsBounded (range fun x : ℝ ↦ w x) := by
-  have hρ : ‖cexp (π * I * ν)‖ ≠ 1 := by
-    rw [norm_cexp_pi_mul_I_mul]
+  have hρ : ‖cexp (π * I * -ν)‖ ≠ 1 := by
+    rw [Periodic.norm_exp_pi_mul_I_mul]
     simp [Real.pi_ne_zero, hν]
-  have hσ : ‖cexp (π * I * -ν)‖ ≠ 1 := by
-    rw [norm_cexp_pi_mul_I_mul]
+  have hσ : ‖cexp (π * I * ν)‖ ≠ 1 := by
+    rw [Periodic.norm_exp_pi_mul_I_mul]
     simp [Real.pi_ne_zero, hν]
-  intro hb
-  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hb
-  -- `u(x) = w(x + π) - e^{iπν} w(x)` has the multiplier `e^{-iπν}` and is bounded on `ℝ`, so it
-  -- vanishes there
-  have hub : IsBounded (range fun x : ℝ ↦ w (x + π) - cexp (π * I * ν) * w x) := by
-    refine isBounded_iff_forall_norm_le.2 ⟨C + ‖cexp (π * I * ν)‖ * C, ?_⟩
-    rintro _ ⟨x, rfl⟩
-    refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
-    · exact_mod_cast hC _ ⟨x + π, rfl⟩
-    · rw [norm_mul]
-      exact mul_le_mul_of_nonneg_left (hC _ ⟨x, rfl⟩) (norm_nonneg _)
-  have hu0 : (fun x : ℝ ↦ w (x + π) - cexp (π * I * ν) * w x) = 0 := by
-    by_contra h
-    refine Function.not_isBounded_range_of_forall_add_eq_mul (c := π) (fun x ↦ ?_) hσ h hub
-    push_cast
-    exact hw.floquet_add_pi_sub_mul hc x
-  -- so the restriction of `w` to `ℝ` has the multiplier `e^{iπν}`, is bounded, and vanishes
-  refine Function.not_isBounded_range_of_forall_add_eq_mul (c := π) (fun x ↦ ?_) hρ
-    (hw.comp_ofReal_ne_zero hw0) hb
+  -- `w(x + π) - e^{iπν} w(x)` has the multiplier `e^{-iπν}`, so `w` vanishes on `ℝ` if bounded
+  refine fun hb ↦ hw.comp_ofReal_ne_zero hw0 <|
+    Function.eq_zero_of_forall_add_add_sub_mul_eq_mul (c := π) (fun x ↦ ?_) hρ hσ hb
   push_cast
-  exact sub_eq_zero.1 (congrFun hu0 x)
+  exact hw.floquet_add_pi_sub_mul hc x
 
 /-- **Decaying Floquet solutions** (DLMF §28.17). A solution of Mathieu's equation with
 `w(z + π) = e^{iπν} w(z)` and `Im ν > 0` tends to zero at `+∞` along `ℝ`. -/
@@ -158,7 +135,7 @@ theorem IsMathieuSolution.tendsto_atTop_nhds_zero_of_forall_add_pi_eq_mul {ν : 
     (hν : 0 < ν.im) (hw : IsMathieuSolution a q w) (hm : ∀ z, w (z + π) = cexp (π * I * ν) * w z) :
     Tendsto (fun x : ℝ ↦ w x) atTop (𝓝 0) :=
   Function.tendsto_atTop_nhds_zero_of_forall_add_eq_mul (forall_ofReal_add_pi_eq_mul hm)
-    (by simpa [norm_cexp_pi_mul_I_mul] using mul_pos Real.pi_pos hν) Real.pi_pos.le
+    (Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.2 hν) Real.pi_pos.le
     (hw.differentiable.continuous.comp continuous_ofReal)
 
 /-- **Growing Floquet solutions** (DLMF §28.17). A nontrivial solution of Mathieu's equation with
@@ -168,7 +145,8 @@ theorem IsMathieuSolution.not_isBoundedUnder_atTop_of_forall_add_pi_eq_mul {ν :
     (hm : ∀ z, w (z + π) = cexp (π * I * ν) * w z) (hw0 : w ≠ 0) :
     ¬ IsBoundedUnder (· ≤ ·) atTop fun x : ℝ ↦ ‖w x‖ :=
   Function.not_isBoundedUnder_atTop_of_forall_add_eq_mul (forall_ofReal_add_pi_eq_mul hm)
-    (by simpa [norm_cexp_pi_mul_I_mul] using mul_neg_of_pos_of_neg Real.pi_pos hν) Real.pi_pos.le
+    (by simpa [Periodic.norm_exp_pi_mul_I_mul] using mul_neg_of_pos_of_neg Real.pi_pos hν)
+    Real.pi_pos.le
     (hw.comp_ofReal_ne_zero hw0)
 
 end Exponents

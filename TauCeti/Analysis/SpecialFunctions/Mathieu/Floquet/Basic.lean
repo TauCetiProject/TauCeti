@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.Mathieu.Translations
 
 /-!
@@ -317,12 +318,10 @@ theorem IsMathieuSolution.exists_eq_add_floquet {ν : ℂ} (hν : ∀ n : ℤ, �
   set ρ := cexp (π * I * ν)
   set σ := cexp (π * I * -ν)
   -- the two multipliers are distinct since `ν ∉ ℤ`
-  have hd : ρ - σ ≠ 0 := by
-    rw [sub_ne_zero]
-    intro h
-    obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.1 h
-    refine hν n (mul_left_cancel₀ (show 2 * (π : ℂ) * I ≠ 0 by simp [Real.pi_ne_zero]) ?_)
-    linear_combination hn
+  have hd : ρ - σ ≠ 0 := sub_ne_zero.2 <| by
+    simpa [ρ, σ, mul_neg] using Complex.exp_ne_exp_neg (z := π * I * ν) fun n hn ↦
+      hν n (mul_left_cancel₀ (mul_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero) I_ne_zero)
+        (hn.trans (mul_comm _ _)))
   have hc' : Complex.cos (π * -ν) = mathieuWI a q π := by rwa [mul_neg, Complex.cos_neg]
   have hσ := hw.floquet_add_pi_sub_mul hc'
   have hρ := hw.floquet_add_pi_sub_mul hc

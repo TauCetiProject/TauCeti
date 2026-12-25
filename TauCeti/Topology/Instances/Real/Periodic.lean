@@ -11,6 +11,8 @@ public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Order.Interval.Set.Basic
 import Mathlib.Algebra.Order.Archimedean.Basic
+import Mathlib.Analysis.Normed.Group.Pointwise
+import Mathlib.Analysis.Normed.MulAction
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.Ring.Periodic
 
@@ -28,7 +30,9 @@ A function `f` into a normed division ring with a multiplier under translation,
 `f (x + c) = ρ f x`, is bounded when `‖ρ‖ = 1`, provided it is continuous on `ℝ` and `c ≠ 0`
 (`Function.isBounded_range_of_forall_add_eq_mul`), and unbounded when `‖ρ‖ ≠ 1`, unless it
 vanishes (`Function.not_isBounded_range_of_forall_add_eq_mul`). These are the two behaviours
-of the Floquet solutions of a linear differential equation with periodic coefficients. Along the
+of the Floquet solutions of a linear differential equation with periodic coefficients. A bounded
+`f` with `f (x + 2c) - σ f (x + c) = ρ (f (x + c) - σ f x)`, `‖ρ‖ ≠ 1` and `‖σ‖ ≠ 1` vanishes
+(`Function.eq_zero_of_forall_add_add_sub_mul_eq_mul`). Along the
 positive direction, such a function tends to zero when `‖ρ‖ < 1` and `c ≥ 0`
 (`Function.tendsto_atTop_nhds_zero_of_forall_add_eq_mul`), and is unbounded at `+∞` when
 `‖ρ‖ > 1`, `c ≥ 0` and `f ≠ 0` (`Function.not_isBoundedUnder_atTop_of_forall_add_eq_mul`).
@@ -41,7 +45,7 @@ non-Floquet solutions when the multiplier is repeated.
 public section
 
 open Filter Set
-open scoped Topology
+open scoped Pointwise Topology
 
 namespace Function
 
@@ -104,6 +108,25 @@ theorem not_isBounded_range_of_forall_add_eq_mul {A 𝕜 : Type*} [AddGroup A]
   rw [apply_add_nsmul_eq_pow_mul hσ, norm_mul, norm_pow] at hle
   rw [div_lt_iff₀ (norm_pos_iff.2 hx₀)] at hn
   exact hle.not_gt hn
+
+/-- A bounded function `f` into a normed division ring with
+`f (x + c + c) - σ f (x + c) = ρ (f (x + c) - σ f x)`, `‖ρ‖ ≠ 1` and `‖σ‖ ≠ 1`, vanishes: the
+bounded function `f (x + c) - σ f x` has the multiplier `ρ`, so it vanishes, and then `f` has the
+multiplier `σ`. This is the step behind the instability of Hill-type equations whose two
+multipliers have norm other than one. -/
+theorem eq_zero_of_forall_add_add_sub_mul_eq_mul {A 𝕜 : Type*} [AddGroup A]
+    [NormedDivisionRing 𝕜] {f : A → 𝕜} {c : A} {ρ σ : 𝕜}
+    (h : ∀ x, f (x + c + c) - σ * f (x + c) = ρ * (f (x + c) - σ * f x)) (hρ : ‖ρ‖ ≠ 1)
+    (hσ : ‖σ‖ ≠ 1) (hb : Bornology.IsBounded (range f)) : f = 0 := by
+  have hub : Bornology.IsBounded (range fun x ↦ f (x + c) - σ * f x) := by
+    refine (hb.sub ((lipschitzWith_smul σ).isBounded_image hb)).subset ?_
+    rintro _ ⟨x, rfl⟩
+    exact sub_mem_sub (mem_range_self _) (mem_image_of_mem _ (mem_range_self x))
+  have hu0 : (fun x ↦ f (x + c) - σ * f x) = 0 := by
+    by_contra hu
+    exact not_isBounded_range_of_forall_add_eq_mul h hρ hu hub
+  by_contra hf
+  exact not_isBounded_range_of_forall_add_eq_mul (fun x ↦ sub_eq_zero.1 (congrFun hu0 x)) hσ hf hb
 
 /-- A continuous function `f : ℝ → 𝕜` with a multiplier of norm less than one under a nonnegative
 translation, `f (x + c) = ρ f x` with `‖ρ‖ < 1` and `c ≥ 0`, tends to zero at `+∞`: for `c > 0`,
