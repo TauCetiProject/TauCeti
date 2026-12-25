@@ -366,12 +366,11 @@ private theorem comap_waldschmidtGroupTranslate_eq_of_le {I : Ideal 𝔸} {u : F
   rwa [waldschmidtGroupTranslate_waldschmidtGroupTranslate, neg_add_cancel, inv_mul_cancel₀ ha,
     waldschmidtGroupTranslate_zero_one, AlgHom.id_apply] at hx'
 
-/-- A direction `u` of the additive coordinates, as a direction of all the coordinates with
-`Y`-component `0`. -/
-private def additiveDirectionₗ : (Fin (n + 1) → K) →ₗ[K] (Option (Fin (n + 1)) → K) where
-  toFun u := (Option.elim · 0 u)
-  map_add' u v := funext fun i ↦ by cases i <;> simp
-  map_smul' c u := funext fun i ↦ by cases i <;> simp
+/-- A direction `u` of the additive coordinates, seen through `LinearEquiv.piOptionEquivProd` as
+the direction of all the coordinates with `Y`-component `0`. -/
+private theorem piOptionEquivProd_symm_zero_apply (u : Fin (n + 1) → K) :
+    (LinearEquiv.piOptionEquivProd K).symm ((0 : K), u) = (Option.elim · 0 u) :=
+  funext fun i ↦ by cases i <;> rfl
 
 /-- **The directions of the stabilizer of an ideal.** The subspace of the directions `u` whose
 derivative `∂_u = ∑ⱼ uⱼ ∂/∂zⱼ` (`MvPolynomial.lineDerivation`) maps the ideal `I` into itself, that
@@ -380,16 +379,17 @@ In characteristic zero these are the `u` whose translation `(u, 1)` maps `I` int
 (`Ideal.mem_waldschmidtStabilizerDirections_iff_le_comap`). -/
 noncomputable def _root_.Ideal.waldschmidtStabilizerDirections (I : Ideal 𝔸) :
     Submodule K (Fin (n + 1) → K) :=
-  ((Derivation.logarithmic K I).restrictScalars K).comap (lineDerivationₗ ∘ₗ additiveDirectionₗ)
+  ((Derivation.logarithmic K I).restrictScalars K).comap
+    (lineDerivationₗ ∘ₗ (LinearEquiv.piOptionEquivProd K).symm.toLinearMap ∘ₗ LinearMap.inr K K _)
 
 /-- Membership in the directions of the stabilizer, by definition: `∂_u` is logarithmic along
 `I`. -/
 theorem _root_.Ideal.mem_waldschmidtStabilizerDirections {I : Ideal 𝔸} {u : Fin (n + 1) → K} :
     u ∈ I.waldschmidtStabilizerDirections ↔
       lineDerivation (Option.elim · 0 u) ∈ Derivation.logarithmic K I := by
-  rw [Ideal.waldschmidtStabilizerDirections, Submodule.mem_comap, LinearMap.comp_apply,
-    lineDerivationₗ_apply]
-  rfl
+  rw [Ideal.waldschmidtStabilizerDirections, Submodule.mem_comap, Submodule.restrictScalars_mem,
+    LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.inr_apply, LinearEquiv.coe_toLinearMap,
+    piOptionEquivProd_symm_zero_apply, lineDerivationₗ_apply]
 
 /-- **The torus part of the stabilizer of an ideal.** The subgroup of the units `a` whose
 translation `(0, a)` maps the ideal `I` onto itself. Its elements are the units `a` with
