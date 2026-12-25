@@ -45,6 +45,10 @@ its separate one-time marginals.
   mass from `x` to `y` is the mass of `x⁻¹ * y` under `μ.mconvolutionPower n`
   (`MeasureTheory.Measure.multiplicativeWalk_pow_apply_singleton`, additive form
   `MeasureTheory.Measure.additiveWalk_pow_apply_singleton`).
+* `MeasureTheory.Measure.multiplicativeWalk_apply_singleton`,
+  `MeasureTheory.Measure.multiplicativeWalk_real_singleton_mul`: on a group with measurable
+  singletons one step from `x` reaches `y` with mass `μ {x⁻¹ * y}`, that is `x * s` with mass
+  `μ {s}`.
 * `MeasureTheory.Measure.bind_multiplicativeWalk`: one step from the law `π` gives `π ∗ₘ μ`.
 * `MeasureTheory.Measure.invariant_multiplicativeWalk_of_isMulRightInvariant`: right-invariant
   measures are stationary.
@@ -201,6 +205,23 @@ end Monoid
 section Group
 
 variable {G : Type*} [MeasurableSpace G] [Group G] [MeasurableMul₂ G]
+
+/-- The transition mass of the walk from `x` to `y` is the mass of `x⁻¹ * y` under the increment
+law. -/
+@[to_additive additiveWalk_apply_singleton_of_addGroup
+  /-- The transition mass of the additive walk from `x` to `y` is the mass of `-x + y` under the
+  increment law. For increments in `ℕ`, see `additiveWalk_apply_singleton`. -/]
+theorem multiplicativeWalk_apply_singleton [MeasurableSingletonClass G] (μ : Measure G) [SFinite μ]
+    (x y : G) : multiplicativeWalk μ x {y} = μ {x⁻¹ * y} := by
+  rw [multiplicativeWalk_apply' μ x (measurableSet_singleton y), Set.preimage_mul_left_singleton]
+
+/-- The walk moves from `x` to `x * s` with the probability that its increment law gives to `s`. -/
+@[to_additive additiveWalk_real_singleton_add
+  /-- The walk moves from `x` to `x + s` with the probability that its increment law gives to
+  `s`. -/]
+theorem multiplicativeWalk_real_singleton_mul [MeasurableSingletonClass G] (μ : Measure G)
+    [SFinite μ] (x s : G) : (multiplicativeWalk μ x).real {x * s} = μ.real {s} := by
+  rw [measureReal_def, multiplicativeWalk_apply_singleton, inv_mul_cancel_left, measureReal_def]
 
 /-- The `n`-step transition mass of the walk from `x` to `y` is the mass of `x⁻¹ * y` under the
 `n`-th convolution power of the increment law. -/

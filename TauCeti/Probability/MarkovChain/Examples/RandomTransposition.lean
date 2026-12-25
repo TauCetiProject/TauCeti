@@ -9,7 +9,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import TauCeti.Probability.MarkovChain.DirichletForm
 public import TauCeti.Probability.MarkovChain.RandomWalk
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
-import TauCeti.Probability.RandomWalk.Group.Comparison
+import TauCeti.Probability.FiniteGroup.Comparison
 
 /-!
 # Random transpositions and random adjacent transpositions
@@ -35,6 +35,9 @@ spectral gap of random transpositions, which the characters of the symmetric gro
 
 * `TauCeti.Probability.integral_randomTransposition`: the mean of a function of a random
   transposition is its average over all pairs of positions.
+* `TauCeti.Probability.randomTransposition_singleton_one` and
+  `TauCeti.Probability.randomTransposition_singleton_swap`: the point masses of the law of a random
+  transposition.
 * `TauCeti.Probability.adjacentTransposition_singleton_one` and
   `TauCeti.Probability.adjacentTransposition_singleton_transposition`: the point masses of the law
   of a lazy random adjacent transposition.
@@ -116,6 +119,46 @@ theorem integral_randomTransposition {E : Type*} [NormedAddCommGroup E] [NormedS
     ∫ σ, F σ ∂randomTransposition n = ((n : ℝ) ^ 2)⁻¹ • ∑ a, ∑ b, F (swap a b) := by
   rw [randomTransposition_def, ← Finset.coe_univ, Finset.integral_map_uniformOn_finset]
   simp [Fintype.sum_prod_type, sq]
+
+private theorem randomTransposition_apply_singleton (σ : Perm (Fin n)) :
+    randomTransposition n {σ} =
+      (Finset.univ.filter fun p : Fin n × Fin n ↦ swap p.1 p.2 = σ).card / (n : ℝ≥0∞) ^ 2 := by
+  have : (fun p : Fin n × Fin n ↦ swap p.1 p.2) ⁻¹' {σ} =
+      (Finset.univ.filter fun p : Fin n × Fin n ↦ swap p.1 p.2 = σ : Finset (Fin n × Fin n)) := by
+    ext p
+    simp
+  rw [randomTransposition_def, Measure.map_apply .of_discrete (measurableSet_singleton σ), this,
+    uniformOn_univ, Measure.count_apply_finset]
+  simp [sq]
+
+/-- A random transposition of `n ≥ 1` cards is the identity with probability `1 / n`. -/
+@[simp]
+theorem randomTransposition_singleton_one [NeZero n] :
+    randomTransposition n {1} = (n : ℝ≥0∞)⁻¹ := by
+  have : (Finset.univ.filter fun p : Fin n × Fin n ↦ swap p.1 p.2 = 1) = Finset.univ.diag := by
+    ext p
+    simp [swap_eq_one_iff]
+  rw [randomTransposition_apply_singleton, this, Finset.diag_card, Finset.card_univ,
+    Fintype.card_fin, sq, ENNReal.div_eq_inv_mul, ENNReal.mul_inv (by simp) (by simp), mul_assoc,
+    ENNReal.inv_mul_cancel (by simp [NeZero.ne n]) (by simp), mul_one]
+
+/-- A random transposition of `n` cards is the transposition of two given distinct positions with
+probability `2 / n²`. -/
+theorem randomTransposition_singleton_swap {a b : Fin n} (h : a ≠ b) :
+    randomTransposition n {swap a b} = 2 / (n : ℝ≥0∞) ^ 2 := by
+  have : (Finset.univ.filter fun p : Fin n × Fin n ↦ swap p.1 p.2 = swap a b) =
+      {(a, b), (b, a)} := by
+    ext ⟨c, d⟩
+    simp only [Finset.mem_filter_univ, Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq]
+    refine ⟨fun hcd ↦ ?_, ?_⟩
+    · have ha := congr($hcd a)
+      have hb := congr($hcd b)
+      simp only [swap_apply_def] at ha hb
+      grind
+    · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+      exacts [rfl, swap_comm _ _]
+  rw [randomTransposition_apply_singleton, this, Finset.card_pair (by simp [h])]
+  norm_num
 
 /-- The law of a random transposition charges the transpositions and, for `n ≥ 1`, the identity. -/
 theorem randomTransposition_singleton_ne_zero_iff {σ : Perm (Fin n)} :

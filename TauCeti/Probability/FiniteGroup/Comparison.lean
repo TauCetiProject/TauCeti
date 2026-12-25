@@ -9,6 +9,7 @@ public import TauCeti.Probability.MarkovChain.Comparison
 public import TauCeti.Probability.MarkovChain.RandomWalk
 import TauCeti.Data.List.Zip
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Comparison of random walks on a finite group by words
@@ -51,25 +52,7 @@ open MeasureTheory ProbabilityTheory
 
 namespace MeasureTheory.Measure
 
-variable {G : Type*} [Group G]
-
-/-- For a fixed word `w`, each occurrence of the letter `s` crosses the edge from `z` to `z * s` for
-exactly one starting point `x` of the path of partial products. -/
-private theorem sum_count_consecutivePairs_scanl [Fintype G] [DecidableEq G] (z s : G)
-    (w : List G) :
-    ∑ x, (w.scanl (· * ·) x).consecutivePairs.count (z, z * s) = w.count s := by
-  induction w with
-  | nil => simp [List.consecutivePairs]
-  | cons a t ih =>
-    have hshift := Equiv.sum_comp (Equiv.mulRight a)
-      fun x ↦ (t.scanl (· * ·) x).consecutivePairs.count (z, z * s)
-    simp only [Equiv.coe_mulRight, ih] at hshift
-    simp only [List.consecutivePairs_scanl_cons, List.count_cons, Finset.sum_add_distrib, hshift]
-    congr 1
-    rw [Finset.sum_eq_single z (by simp +contextual) (by simp)]
-    simp
-
-variable [MeasurableSpace G]
+variable {G : Type*} [Group G] [MeasurableSpace G]
 
 /-- The partial products of a word, started at `x`, form a path from `x` to `x * w.prod`. -/
 private theorem isChainPath_scanl {κ : Kernel G G} {π : Measure G} (w : List G)
@@ -82,22 +65,7 @@ private theorem isChainPath_scanl {κ : Kernel G G} {π : Measure G} (w : List G
     exact (ih (fun y s hs ↦ h y s (List.mem_cons_of_mem a hs)) (x * a)).cons
       (h x a List.mem_cons_self)
 
-variable [MeasurableSingletonClass G]
-
-/-- The walk moves from `x` to `x * s` with the probability that its step law gives to `s`. -/
-private theorem real_multiplicativeWalk_mul [MeasurableMul₂ G] (μ : Measure G) [SFinite μ]
-    (x s : G) : (multiplicativeWalk μ x).real {x * s} = μ.real {s} := by
-  rw [measureReal_def, multiplicativeWalk_apply' μ x (measurableSet_singleton _),
-    Set.preimage_mul_left_singleton, inv_mul_cancel_left, measureReal_def]
-
-omit [MeasurableSingletonClass G] in
-/-- A left-invariant measure gives the same mass to all points. -/
-private theorem real_singleton_eq (π : Measure G) [MeasurableMul₂ G] [π.IsMulLeftInvariant]
-    (x : G) : π.real {x} = π.real {1} := by
-  rw [measureReal_def, measureReal_def, ← measure_preimage_mul π x {x},
-    Set.preimage_mul_left_singleton, inv_mul_cancel]
-
-variable [Fintype G] [DecidableEq G]
+variable [MeasurableSingletonClass G] [Fintype G] [DecidableEq G]
 
 /-- The load that the paths of partial products put on the edge from `z` to `z * s` is the
 length-weighted number of occurrences of `s` in the words, times the mass of a point. -/
@@ -111,9 +79,9 @@ private theorem edgeLoad_scanl (μ π : Measure G) [SFinite μ] [π.IsMulLeftInv
     π.real {x} * (multiplicativeWalk μ x).real {y} *
       ((ν (x⁻¹ * y)).mapDomain (List.scanl (· * ·) x)).sum (fun l r ↦
         r * (l.consecutivePairs.count (z, z * s) : ℝ) * (l.consecutivePairs.length : ℝ))
-  simp only [Equiv.coe_mulLeft, inv_mul_cancel_left, real_multiplicativeWalk_mul] at hy
+  simp only [Equiv.coe_mulLeft, inv_mul_cancel_left, multiplicativeWalk_real_singleton_mul] at hy
   rw [Kernel.edgeLoad_def, Finset.sum_congr rfl fun x _ ↦ (hy x).symm]
-  simp only [real_singleton_eq π]
+  simp only [real_singleton_eq_of_isMulLeftInvariant π]
   rw [Finset.sum_comm, Finset.mul_sum]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   rw [← Finset.mul_sum, mul_assoc]
@@ -127,7 +95,7 @@ private theorem edgeLoad_scanl (μ π : Measure G) [SFinite μ] [π.IsMulLeftInv
   refine Finsupp.sum_congr fun w _ ↦ ?_
   have hlen (x : G) : (w.scanl (· * ·) x).consecutivePairs.length = w.length := by simp
   simp only [hlen, ← Finset.sum_mul, ← Finset.mul_sum, ← Nat.cast_sum,
-    sum_count_consecutivePairs_scanl, mul_assoc]
+    List.sum_count_consecutivePairs_scanl_mul, mul_assoc]
 
 /-- **Comparison of random walks on a finite group: Dirichlet forms.** Suppose that every `a`
 charged by `μ'` carries a probability weight `ν a` on words with product `a` whose letters are
@@ -148,9 +116,9 @@ theorem dirichletForm_multiplicativeWalk_le {μ μ' : Measure G} [IsFiniteMeasur
   · rw [Kernel.isPathFlow_iff]
     intro x y hxy
     obtain ⟨a, rfl⟩ : ∃ a, y = x * a := ⟨x⁻¹ * y, by simp⟩
-    rw [real_multiplicativeWalk_mul] at hxy
+    rw [multiplicativeWalk_real_singleton_mul] at hxy
     have hπ : 0 < π.real {1} := by
-      rw [← real_singleton_eq π x]
+      rw [← real_singleton_eq_of_isMulLeftInvariant π x]
       exact pos_of_mul_pos_left hxy measureReal_nonneg
     obtain ⟨hw, hone⟩ := hν a fun h ↦ by simp [measureReal_def, h] at hxy
     simp only [inv_mul_cancel_left]
@@ -158,7 +126,7 @@ theorem dirichletForm_multiplicativeWalk_le {μ μ' : Measure G} [IsFiniteMeasur
     · obtain ⟨w, hwa, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hl)
       obtain ⟨rfl, hs, -⟩ := hw w hwa
       refine isChainPath_scanl w (fun z s hsw ↦ ?_) x
-      rw [real_multiplicativeWalk_mul, real_singleton_eq π]
+      rw [multiplicativeWalk_real_singleton_mul, real_singleton_eq_of_isMulLeftInvariant π]
       exact mul_pos hπ (ENNReal.toReal_pos (hs s hsw) (measure_ne_top μ _))
     · refine Finsupp.mapDomain_nonneg (fun w ↦ ?_) l
       by_cases hwa : w ∈ (ν a).support
@@ -167,8 +135,8 @@ theorem dirichletForm_multiplicativeWalk_le {μ μ' : Measure G} [IsFiniteMeasur
     · rw [Finsupp.sum_mapDomain_index (by simp) (by simp), hone]
   · intro z y hzy hpos
     obtain ⟨s, rfl⟩ : ∃ s, y = z * s := ⟨z⁻¹ * y, by simp⟩
-    rw [real_multiplicativeWalk_mul] at hpos ⊢
-    rw [edgeLoad_scanl, real_singleton_eq π z, mul_left_comm]
+    rw [multiplicativeWalk_real_singleton_mul] at hpos ⊢
+    rw [edgeLoad_scanl, real_singleton_eq_of_isMulLeftInvariant π z, mul_left_comm]
     refine mul_le_mul_of_nonneg_left (hB s (fun h ↦ hzy (by simp [h])) fun h ↦ ?_)
       measureReal_nonneg
     simp [measureReal_def, h] at hpos
@@ -195,7 +163,8 @@ theorem spectralGap_multiplicativeWalk_le {μ μ' : Measure G} [IsProbabilityMea
   have hone (x : G) : π.real {x} / π.real {x} = 1 := by
     refine div_self fun h0 ↦ ?_
     have hzero (y : G) : π.real {y} = 0 := by
-      rw [real_singleton_eq π, ← real_singleton_eq π x, h0]
+      rw [real_singleton_eq_of_isMulLeftInvariant π,
+        ← real_singleton_eq_of_isMulLeftInvariant π x, h0]
     have := sum_measureReal_singleton (μ := π) Finset.univ
     simp [hzero] at this
   simpa only [hone, ciSup_const, one_mul] using h
