@@ -52,6 +52,10 @@ variable {R A X V V' V'' : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 def regularFunctions (p : X → A →ₐ[R] R) (W : Submodule R V) : Submodule R (X → V) :=
   Submodule.span R {F | ∃ a : A, ∃ w ∈ W, F = fun x ↦ p x a • w}
 
+/-- The regular functions are the span of the functions `x ↦ p x a • w` with `a ∈ A` and `w ∈ W`. -/
+theorem regularFunctions_def (p : X → A →ₐ[R] R) (W : Submodule R V) :
+    regularFunctions p W = Submodule.span R {F | ∃ a : A, ∃ w ∈ W, F = fun x ↦ p x a • w} := (rfl)
+
 variable {p : X → A →ₐ[R] R} {W : Submodule R V} {W' : Submodule R V'} {W'' : Submodule R V''}
 
 /-- The function `x ↦ p x a • w` is regular. -/
@@ -136,7 +140,8 @@ theorem eq_of_mem_regularFunctions {F : X → V} (hF : F ∈ regularFunctions p 
 
 /-- Regular functions pull back along maps of the sets indexing the points. -/
 theorem comp_mem_regularFunctions {Y : Type*} (f : Y → X) {F : X → V}
-    (hF : F ∈ regularFunctions p W) : F ∘ f ∈ regularFunctions (p ∘ f) W := by
+    (hF : F ∈ regularFunctions p W) :
+    (fun y ↦ F (f y)) ∈ regularFunctions (fun y ↦ p (f y)) W := by
   obtain ⟨c, hc⟩ := mem_regularFunctions_iff.1 hF
   exact mem_regularFunctions_iff.2 ⟨c, fun y ↦ hc (f y)⟩
 

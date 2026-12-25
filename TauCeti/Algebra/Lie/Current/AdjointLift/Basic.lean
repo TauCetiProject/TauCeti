@@ -136,9 +136,9 @@ theorem coeff_algEquivSelf_tangentScalarExtensionEquiv (u : C) (n : ℤ) (h : H)
       coeff R 𝔤 n u (Bialgebra.cotangentMap R H h) := by
   induction u using TensorProduct.inductionOn with
   | tmul f x =>
-    rw [Derivation.algEquivSelf_tangentScalarExtensionEquiv_tmul_apply, coeff_tmul, mul_comm,
-      ← Algebra.smul_def, HahnSeries.coeff_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul,
-      mul_comm]
+    rw [Derivation.algEquivSelf_tangentScalarExtensionEquiv_tmul_apply, mul_comm f,
+      ← Algebra.smul_def]
+    simp [coeff_tmul, mul_comm (f.coeff n)]
   | add u v hu hv =>
     simp only [map_add, add_apply, HahnSeries.coeff_add, LinearMap.add_apply, hu, hv]
 
