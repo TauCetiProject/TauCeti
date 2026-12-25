@@ -237,7 +237,8 @@ theorem map_pivotalExactPairing_coevaluation [F.IsPivotal] (X : C) :
       Category.assoc, Iso.inv_hom_id_map_assoc, Iso.inv_hom_id,
       Category.assoc, F.map_pivotalIsoApp_hom_comp_mapRightDualIso_hom, Iso.inv_hom_id_assoc,
       ← comp_rightAdjointMate, Iso.hom_inv_id, rightAdjointMate_id]
-  simp only [pivotalExactPairing_coevaluation, Functor.map_comp, map_whiskerLeft, Category.assoc, μ_δ, Category.comp_id]
+  simp only [pivotalExactPairing_coevaluation, Functor.map_comp, map_whiskerLeft,
+    Category.assoc, μ_δ, Category.comp_id]
   rw [← coevaluation_whiskerLeft_mapRightDualIso_inv_assoc, ← MonoidalCategory.whiskerLeft_comp,
     hφ, MonoidalCategory.whiskerLeft_comp, coevaluation_comp_rightAdjointMate_assoc,
     ← whisker_exchange]
