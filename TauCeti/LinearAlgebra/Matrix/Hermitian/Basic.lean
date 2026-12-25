@@ -23,6 +23,9 @@ index type, such as a `1 × 1` matrix, is the real scalar given by the real part
 multiple of another Hermitian matrix, the scalar can be taken real
 (`Matrix.IsHermitian.exists_eq_real_smul_of_eq_smul`).
 
+Over any star ring, if `A` and `A * S` are Hermitian, then `S` is self-adjoint for the form `A`
+(`Matrix.IsHermitian.conjTranspose_mul_eq_mul_of_isHermitian_mul`).
+
 Over any type with a star, if the two principal submatrices of a matrix avoiding distinct indices
 `u ≠ v` are Hermitian, then the matrix is conjugate-symmetric at every position other than
 `(u, v)` and `(v, u)` (`Matrix.star_apply_eq_of_isHermitian_submatrix_ne`).
@@ -44,6 +47,13 @@ theorem isHermitian_smul_transpose_mul_self {m n R S : Type*} [Fintype m]
     [NonUnitalCommSemiring R] [Star R] [TrivialStar R] [SMul S R]
     (X : Matrix m n R) (a : S) : (a • (Xᵀ * X)).IsHermitian :=
   isHermitian_iff_isSymm.mpr ((isSymm_transpose_mul_self X).smul a)
+
+/-- If `A` and `A * S` are Hermitian, then `S` is self-adjoint for the form `A`, that is,
+`Sᴴ * A = A * S`. -/
+theorem IsHermitian.conjTranspose_mul_eq_mul_of_isHermitian_mul {n R : Type*} [Fintype n]
+    [NonUnitalSemiring R] [StarRing R] {A S : Matrix n n R} (hA : A.IsHermitian)
+    (hS : (A * S).IsHermitian) : Sᴴ * A = A * S := by
+  simpa only [conjTranspose_mul, hA.eq] using hS.eq
 
 /-- The self-adjoint part `(X + Xᴴ) / 2` of a matrix is Hermitian. -/
 theorem isHermitian_selfAdjointPart {n 𝕜 : Type*} [RCLike 𝕜] (X : Matrix n n 𝕜) :
