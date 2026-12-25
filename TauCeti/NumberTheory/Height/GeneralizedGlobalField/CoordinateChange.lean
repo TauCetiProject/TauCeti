@@ -32,10 +32,9 @@ The corresponding statements for the height relative to a fixed field are in
 
 ## Main results
 
-* `Height.GeneralizedGlobalField.normalizedHeight_mulVec_le`:
+* `Matrix.normalizedHeight_mulVec_le`:
   `h_K (A x) ≤ totalWeight K * log #n + h(A) + h_K (x)`.
-* `Height.GeneralizedGlobalField.abs_normalizedHeight_mulVec_sub_le`: the two-sided bound for a
-  matrix with a left inverse.
+* `Matrix.abs_normalizedHeight_mulVec_sub_le`: the two-sided bound for a matrix with a left inverse.
 * `Matrix.GeneralLinearGroup.abs_normalizedHeight_mulVec_sub_le`: the two-sided bound for an
   invertible matrix.
 * `Projectivization.exists_abs_normalizedHeight_map_sub_le`: an injective matrix over `K` changes
@@ -65,7 +64,14 @@ theorem logHeight_map_algebraMap {m n : Type*} [Finite m] [Finite n] (L : Type*)
   simpa only [Matrix.logHeight_def, Matrix.map_apply, Function.comp_def] using
     logHeight_algebraMap L fun q : m × n ↦ A q.1 q.2
 
-variable {Ω : Type*} [Field Ω] [Algebra K Ω] [Algebra.IsAlgebraic K Ω] {m n : Type*}
+end Height.GeneralizedGlobalField
+
+namespace Matrix
+
+open Height.GeneralizedGlobalField
+
+variable {K : Type*} [Field K] [GeneralizedGlobalField K] {Ω : Type*} [Field Ω] [Algebra K Ω]
+  [Algebra.IsAlgebraic K Ω] {m n : Type*}
 
 /-- **The normalized height of a matrix-vector product.** For a matrix `A` over `K` and a tuple `x`
 over an algebraic extension of `K`, the normalized height of `A *ᵥ x` is at most that of `x` plus
@@ -82,7 +88,8 @@ theorem normalizedHeight_mulVec_le [Finite m] [Fintype n] (A : Matrix m n K) (x 
       AlgHom.commutes]
   -- The bound in `F`, whose constants are `[F : K]` times those of `K`.
   have h := letI := extendAbsValues K F; Matrix.logHeight_mulVec_le (A.map (algebraMap K F)) y
-  rw [logHeight_map_algebraMap, totalWeight_extendAbsValues, Nat.cast_mul] at h
+  rw [Height.GeneralizedGlobalField.logHeight_map_algebraMap, totalWeight_extendAbsValues,
+    Nat.cast_mul] at h
   have hF : (0 : ℝ) < finrank K F := Nat.cast_pos.mpr finrank_pos
   rw [hA, normalizedHeight_algHom_comp K F F.val, normalizedHeight_algHom_comp K F F.val,
     inv_mul_le_iff₀ hF, mul_add, mul_inv_cancel_left₀ hF.ne']
@@ -112,7 +119,7 @@ theorem abs_normalizedHeight_mulVec_sub_le [Fintype m] [Fintype n] [DecidableEq 
   exact ⟨le_max_of_le_left (by linarith [normalizedHeight_mulVec_le A x]),
     le_max_of_le_right (by linarith [normalizedHeight_le_normalizedHeight_mulVec_add hBA x])⟩
 
-end Height.GeneralizedGlobalField
+end Matrix
 
 namespace Matrix.GeneralLinearGroup
 
@@ -129,7 +136,7 @@ theorem abs_normalizedHeight_mulVec_sub_le (T : GL n K) (x : n → Ω) :
       totalWeight K * Real.log (Nat.card n) +
         max (T : Matrix n n K).logHeight (↑T⁻¹ : Matrix n n K).logHeight := by
   rw [← max_add_add_left]
-  exact Height.GeneralizedGlobalField.abs_normalizedHeight_mulVec_sub_le T.inv_mul x
+  exact Matrix.abs_normalizedHeight_mulVec_sub_le T.inv_mul x
 
 end Matrix.GeneralLinearGroup
 
@@ -161,7 +168,7 @@ theorem exists_abs_normalizedHeight_map_sub_le {A : Matrix ι' ι K}
   refine ⟨max (totalWeight K * Real.log (Nat.card ι) + A.logHeight)
     (totalWeight K * Real.log (Nat.card ι') + (LinearMap.toMatrix' g).logHeight), fun x ↦ ?_⟩
   rw [← x.mk_rep, map_mk, normalizedHeight_mk, normalizedHeight_mk, mulVecLin_apply]
-  exact Height.GeneralizedGlobalField.abs_normalizedHeight_mulVec_sub_le hBA x.rep
+  exact Matrix.abs_normalizedHeight_mulVec_sub_le hBA x.rep
 
 end Projectivization
 

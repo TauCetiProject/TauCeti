@@ -26,9 +26,9 @@ homogeneous equations over `K`, if the forms have no common nonzero zero there.
 
 The values of forms are linear in the values of the monomials of degree `d`, with matrix over `K`.
 So both inequalities follow from the bound for matrix-vector products over `K`
-(`Height.GeneralizedGlobalField.normalizedHeight_mulVec_le`), whose constant does not depend on the
-point. For the lower bound this is applied to a Nullstellensatz certificate, which expresses a power
-of each variable through the forms with coefficients that are forms over `K`.
+(`Matrix.normalizedHeight_mulVec_le`), whose constant does not depend on the point. For the lower
+bound this is applied to a Nullstellensatz certificate, which expresses a power of each variable
+through the forms with coefficients that are forms over `K`.
 
 ## Main results
 
@@ -97,81 +97,19 @@ end Monomials
 
 variable [Finite ι]
 
-omit [GeneralizedGlobalField K] [Algebra.IsAlgebraic K Ω] [Finite σ] in
-/-- The values of a finite family of forms of degree `d` over `K` are linear in the values of
-finitely many monomials of degree `d`, with matrix the coefficient matrix over `K`. -/
-private theorem exists_aeval_eq_mulVec (F : ι → MvPolynomial σ K)
-    (hF : ∀ j, (F j).IsHomogeneous d) :
-    ∃ (S : Finset (σ →₀ ℕ)) (A : Matrix ι S K), (∀ s : S, s.val.degree = d) ∧
-      ∀ x : σ → Ω, (fun j ↦ aeval x (F j)) =
-        A.map (algebraMap K Ω) *ᵥ fun s : S ↦ s.val.prod fun i n ↦ x i ^ n := by
-  classical
-  have := Fintype.ofFinite ι
-  let S : Finset (σ →₀ ℕ) := Finset.univ.biUnion fun j ↦ (F j).support
-  refine ⟨S, Matrix.of fun j s ↦ (F j).coeff s.val, fun ⟨s, hs⟩ ↦ ?_, fun x ↦ funext fun j ↦ ?_⟩
-  · obtain ⟨j, -, hj⟩ := Finset.mem_biUnion.mp hs
-    by_contra h
-    exact mem_support_iff.mp hj ((hF j).coeff_eq_zero h)
-  · calc aeval x (F j)
-        = ∑ s ∈ (F j).support, algebraMap K Ω ((F j).coeff s) * s.prod fun i n ↦ x i ^ n := by
-          rw [aeval_def, eval₂_eq]
-          rfl -- `Finsupp.prod` is the product over the support
-      _ = ∑ s ∈ S, algebraMap K Ω ((F j).coeff s) * s.prod fun i n ↦ x i ^ n :=
-          Finset.sum_subset
-            (Finset.subset_biUnion_of_mem (fun j ↦ (F j).support) (Finset.mem_univ j))
-            fun s _ hs ↦ by rw [notMem_support_iff.mp hs, map_zero, zero_mul]
-      _ = ∑ s : S, algebraMap K Ω ((F j).coeff s.val) * s.val.prod fun i n ↦ x i ^ n :=
-          (Finset.sum_coe_sort S _).symm
-      _ = _ := by simp only [mulVec, dotProduct, Matrix.map_apply, Matrix.of_apply]
-
 /-- **Upper bound for the height of the values of forms.** The values of a finite family of forms of
 degree `d` over `K` have normalized height at most `d` times that of the point, plus a constant. -/
 theorem exists_normalizedHeight_aeval_le (F : ι → MvPolynomial σ K)
     (hF : ∀ j, (F j).IsHomogeneous d) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ x : σ → Ω,
       normalizedHeight K (fun j ↦ aeval x (F j)) ≤ d * normalizedHeight K x + C := by
-  obtain ⟨S, A, hS, hA⟩ := exists_aeval_eq_mulVec (Ω := Ω) F hF
+  obtain ⟨S, A, hS, hA⟩ := exists_aeval_eq_mulVec (A := Ω) F hF
   refine ⟨totalWeight K * Real.log (Nat.card S) + A.logHeight,
     add_nonneg (mul_nonneg (Nat.cast_nonneg _) (Real.log_natCast_nonneg _)) A.logHeight_nonneg,
     fun x ↦ ?_⟩
   rw [hA x]
   linarith [normalizedHeight_mulVec_le A fun s : S ↦ s.val.prod fun i n ↦ x i ^ n,
     normalizedHeight_finsuppProd_le (K := K) hS x]
-
-omit [GeneralizedGlobalField K] [Algebra.IsAlgebraic K Ω] in
-/-- **The Nullstellensatz certificate in matrix form.** If forms `F j` of degree `d` over `K` have
-no common nonzero zero on the zero set of the homogeneous equations `S`, then for some `n ≥ d` the
-powers `x i ^ n` of the coordinates of a point `x` of that zero set are linear, with matrix over
-`K`, in the products of monomials of degree `n - d` in `x` and values `F j x`. -/
-private theorem exists_pow_eq_mulVec [Fintype ι] (S : Set (MvPolynomial σ K))
-    (hS : ∀ P ∈ S, ∃ e, P.IsHomogeneous e) (F : ι → MvPolynomial σ K)
-    (hF : ∀ j, (F j).IsHomogeneous d)
-    (hzero : zeroLocus (AlgebraicClosure K) (Ideal.span S ⊔ Ideal.span (Set.range F)) ⊆ {0}) :
-    ∃ (n : ℕ) (T : Finset (σ →₀ ℕ)) (B : Matrix σ (T × ι) K), d ≤ n ∧
-      (∀ t : T, t.val.degree = n - d) ∧ ∀ x : σ → Ω, (∀ P ∈ S, aeval x P = 0) →
-        x ^ n = B.map (algebraMap K Ω) *ᵥ
-          fun p : T × ι ↦ (p.1.val.prod fun i e ↦ x i ^ e) * aeval x (F p.2) := by
-  -- `X k ^ n ≡ ∑ j, G j k * F j` modulo the equations, with `G j k` a form of degree `n - d`.
-  obtain ⟨n, hn, G, hG, hcert⟩ :=
-    TauCeti.exists_homogeneous_coordinate_certificate S hS F hF hzero
-  obtain ⟨T, A, hT, hA⟩ :=
-    exists_aeval_eq_mulVec (Ω := Ω) (fun p : σ × ι ↦ G p.2 p.1) fun p ↦ hG p.2 p.1
-  refine ⟨n, T, Matrix.of fun k p ↦ A (k, p.2) p.1, hn, hT, fun x hx ↦ funext fun k ↦ ?_⟩
-  let M (t : T) : Ω := t.val.prod fun i e ↦ x i ^ e
-  let φ : MvPolynomial σ K →+* Ω := (aeval x : MvPolynomial σ K →ₐ[K] Ω)
-  have hker : Ideal.span S ≤ RingHom.ker φ :=
-    Ideal.span_le.mpr fun P hP ↦ RingHom.mem_ker.mpr (hx P hP)
-  have hk : aeval x (X k ^ n - ∑ j, G j k * F j) = 0 := RingHom.mem_ker.mp (hker (hcert k))
-  rw [map_sub, map_pow, aeval_X, map_sum, sub_eq_zero] at hk
-  have hGk (j : ι) : aeval x (G j k) = ∑ t : T, algebraMap K Ω (A (k, j) t) * M t := by
-    simpa only [M, mulVec, dotProduct, Matrix.map_apply] using congrFun (hA x) (k, j)
-  calc (x ^ n) k
-      = ∑ j, aeval x (G j k * F j) := hk
-    _ = ∑ j, ∑ t : T, algebraMap K Ω (A (k, j) t) * (M t * aeval x (F j)) := by
-        simp only [map_mul, hGk, Finset.sum_mul, mul_assoc]
-    _ = ∑ p : T × ι, algebraMap K Ω (A (k, p.2) p.1) * (M p.1 * aeval x (F p.2)) := by
-        rw [Fintype.sum_prod_type_right]
-    _ = _ := by simp only [M, mulVec, dotProduct, Matrix.map_apply, Matrix.of_apply]
 
 /-- **Lower bound for the height of the values of forms.** If forms of degree `d` over `K` have no
 common nonzero zero over `AlgebraicClosure K` on the zero set of the homogeneous equations `S` over
@@ -188,7 +126,8 @@ theorem exists_normalizedHeight_aeval_ge_of_zeroLocus (S : Set (MvPolynomial σ 
   · subst d
     exact ⟨0, le_rfl, fun x _ ↦ by simpa using normalizedHeight_nonneg K _⟩
   have := Fintype.ofFinite ι
-  obtain ⟨n, T, B, hn, hT, hB⟩ := exists_pow_eq_mulVec (Ω := Ω) S (hS hd) F (hF hd) (hzero hd)
+  obtain ⟨n, T, B, hn, hT, hB⟩ :=
+    TauCeti.exists_pow_eq_mulVec (A := Ω) S (hS hd) F (hF hd) (hzero hd)
   refine ⟨totalWeight K * Real.log (Nat.card (T × ι)) + B.logHeight,
     add_nonneg (mul_nonneg (Nat.cast_nonneg _) (Real.log_natCast_nonneg _)) B.logHeight_nonneg,
     fun x hx ↦ ?_⟩
