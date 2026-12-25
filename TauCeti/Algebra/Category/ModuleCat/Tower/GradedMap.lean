@@ -31,16 +31,24 @@ variable {R S M N : Type*} [Ring R] [Ring S] [AddCommGroup M] [Module R M]
   (hF : Antitone F) (hG : Antitone G) (f : M →ₛₗ[σ] N)
   (hf : ∀ n, F n ≤ (G n).comap f)
 
+include hG in
+/-- Injectivity on the initial quotient and each graded piece detects membership
+in every filtration step. -/
+theorem comap_le_of_graded (h0 : (G 0).comap f ≤ F 0)
+    (hi : ∀ n, ∀ x ∈ F n, f x ∈ G (n + 1) → x ∈ F (n + 1)) (n : ℕ) :
+    (G n).comap f ≤ F n := by
+  induction n with
+  | zero => exact h0
+  | succ n ih =>
+    intro x hx
+    exact hi n x (ih (hG (Nat.le_succ n) hx)) hx
+
 /-- A semilinear map injective on the initial quotient and each graded piece
 induces an injection on the inverse limits of the quotients. -/
 theorem limQuotientsMap_injective_of_graded
     (h0 : (G 0).comap f ≤ F 0)
     (hi : ∀ n, ∀ x ∈ F n, f x ∈ G (n + 1) → x ∈ F (n + 1)) :
     Function.Injective (limQuotientsMap hF hG f (fun n ↦ ⟨n, hf n⟩)) := by
-  have detect (n : ℕ) (x : M) (hx : f x ∈ G n) : x ∈ F n := by
-    induction n with
-    | zero => exact h0 hx
-    | succ n ih => exact hi n x (ih (hG (Nat.le_succ n) hx)) hx
   rw [injective_iff_map_eq_zero]
   intro x hx
   apply lim_ext
@@ -49,7 +57,7 @@ theorem limQuotientsMap_injective_of_graded
   have he := limπ_limQuotientsMap hF hG f (fun m ↦ ⟨m, hf m⟩) (hf n) hu
   rw [hx, map_zero, eq_comm, quotientsπ_eq_zero_iff] at he
   rw [map_zero, ← hu, quotientsπ_eq_zero_iff]
-  exact detect n u he
+  exact comap_le_of_graded hG f h0 hi n he
 
 /-- A semilinear map surjective on the initial quotient and each graded piece
 induces a surjection on completions. No injectivity on graded pieces is needed. -/
@@ -94,15 +102,23 @@ section Scalar
 
 variable {A V : Type*} [Ring A] [AddCommGroup V] [Module A V]
   {J : ℕ → Submodule A V} (hJ : Antitone J)
-  (B : Module.End A V) (c : ℕ → Aˣ)
-  (hB : ∀ n, ∀ x ∈ J n, B x - (c n : A) • x ∈ J (n + 1))
+  (B : Module.End A V)
 
-include hJ hB in
+include hJ in
 /-- Acting by scalars on the successive quotients preserves the filtration. -/
-theorem le_comap_of_unit_scalar (n : ℕ) : J n ≤ (J n).comap B := by
+theorem le_comap_of_scalar (c : ℕ → A)
+    (hB : ∀ n, ∀ x ∈ J n, B x - c n • x ∈ J (n + 1)) (n : ℕ) : J n ≤ (J n).comap B := by
   intro x hx
   have h := hJ (Nat.le_succ n) (hB n x hx)
-  exact (Submodule.sub_mem_iff_left _ ((J n).smul_mem (c n : A) hx)).mp h
+  exact (Submodule.sub_mem_iff_left _ ((J n).smul_mem (c n) hx)).mp h
+
+variable (c : ℕ → Aˣ) (hB : ∀ n, ∀ x ∈ J n, B x - (c n : A) • x ∈ J (n + 1))
+
+include hB in
+private theorem mem_succ_of_unit_scalar (n : ℕ) (x : V) (hx : x ∈ J n)
+    (he : B x ∈ J (n + 1)) : x ∈ J (n + 1) := by
+  have h := (Submodule.sub_mem_iff_right _ he).mp (hB n x hx)
+  simpa [smul_smul] using (J (n + 1)).smul_mem (↑(c n)⁻¹ : A) h
 
 variable (hi0 : (J 0).comap B ≤ J 0) (hs0 : ∀ y, ∃ x, B x - y ∈ J 0)
 
@@ -111,15 +127,12 @@ include hi0 hs0 in
 imply bijectivity after completion. -/
 theorem limQuotientsMap_bijective_of_unit_scalar :
     Function.Bijective (limQuotientsMap hJ hJ B
-      (fun n ↦ ⟨n, le_comap_of_unit_scalar hJ B c hB n⟩)) := by
-  have hi (n : ℕ) (x : V) (hx : x ∈ J n) (he : B x ∈ J (n + 1)) : x ∈ J (n + 1) := by
-    have h := (Submodule.sub_mem_iff_right _ he).mp (hB n x hx)
-    simpa [smul_smul] using (J (n + 1)).smul_mem (↑(c n)⁻¹ : A) h
+      (fun n ↦ ⟨n, le_comap_of_scalar hJ B (fun k ↦ (c k : A)) hB n⟩)) := by
   have hs (n : ℕ) (y : V) (hy : y ∈ J n) : ∃ x ∈ J n, B x - y ∈ J (n + 1) := by
     have h := (J n).smul_mem (↑(c n)⁻¹ : A) hy
     exact ⟨_, h, by simpa [smul_smul] using hB n _ h⟩
-  have hb := le_comap_of_unit_scalar hJ B c hB
-  exact ⟨limQuotientsMap_injective_of_graded hJ hJ B hb hi0 hi,
+  have hb := le_comap_of_scalar hJ B (fun k ↦ (c k : A)) hB
+  exact ⟨limQuotientsMap_injective_of_graded hJ hJ B hb hi0 (mem_succ_of_unit_scalar B c hB),
     limQuotientsMap_surjective_of_graded hJ hJ B hb hs0 hs⟩
 
 /-- The completion automorphism for an endomorphism bijective on the initial quotient
@@ -131,7 +144,42 @@ noncomputable def limQuotientsEquivOfUnitScalar (hi0 : (J 0).comap B ≤ J 0)
 
 @[simp] theorem limQuotientsEquivOfUnitScalar_apply (x : (quotients J hJ).lim) :
     limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0 x =
-      limQuotientsMap hJ hJ B (fun n ↦ ⟨n, le_comap_of_unit_scalar hJ B c hB n⟩) x := by rfl
+      limQuotientsMap hJ hJ B
+        (fun n ↦ ⟨n, le_comap_of_scalar hJ B (fun k ↦ (c k : A)) hB n⟩) x := by
+  rfl
+
+@[simp] theorem limQuotientsEquivOfUnitScalar_symm_limQuotientsMap (x : (quotients J hJ).lim) :
+    (limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0).symm
+      (limQuotientsMap hJ hJ B
+        (fun n ↦ ⟨n, le_comap_of_scalar hJ B (fun k ↦ (c k : A)) hB n⟩) x) = x := by
+  rw [← limQuotientsEquivOfUnitScalar_apply hJ B c hB hi0 hs0, LinearEquiv.symm_apply_apply]
+
+@[simp] theorem limQuotientsMap_limQuotientsEquivOfUnitScalar_symm (x : (quotients J hJ).lim) :
+    limQuotientsMap hJ hJ B (fun n ↦ ⟨n, le_comap_of_scalar hJ B (fun k ↦ (c k : A)) hB n⟩)
+      ((limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0).symm x) = x := by
+  rw [← limQuotientsEquivOfUnitScalar_apply hJ B c hB hi0 hs0, LinearEquiv.apply_symm_apply]
+
+@[simp] theorem limQuotientsEquivOfUnitScalar_symm_toLimQuotients (v : V) :
+    (limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0).symm (toLimQuotients J hJ (B v)) =
+      toLimQuotients J hJ v := by
+  rw [LinearEquiv.symm_apply_eq, limQuotientsEquivOfUnitScalar_apply,
+    limQuotientsMap_toLimQuotients]
+
+/-- At each finite level, any representative whose image represents `y` gives the
+corresponding coordinate of the inverse on the completion. -/
+theorem limπ_limQuotientsEquivOfUnitScalar_symm {n : ℕ} {y : (quotients J hJ).lim} {b : V}
+    (hb : quotientsπ J hJ n (B b) = (quotients J hJ).limπ n y) :
+    (quotients J hJ).limπ n ((limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0).symm y) =
+      quotientsπ J hJ n b := by
+  obtain ⟨u, hu⟩ := quotientsπ_surjective J hJ n
+    ((quotients J hJ).limπ n ((limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0).symm y))
+  have h := le_comap_of_scalar hJ B (fun k ↦ (c k : A)) hB
+  have he := limπ_limQuotientsMap hJ hJ B (fun k ↦ ⟨k, h k⟩) (h n) hu
+  rw [limQuotientsMap_limQuotientsEquivOfUnitScalar_symm, ← hb] at he
+  rw [← hu, quotientsπ_eq_quotientsπ_iff]
+  apply comap_le_of_graded hJ B hi0 (mem_succ_of_unit_scalar B c hB) n
+  rw [Submodule.mem_comap, map_sub]
+  exact (quotientsπ_eq_quotientsπ_iff J hJ).mp he.symm
 
 end Scalar
 
