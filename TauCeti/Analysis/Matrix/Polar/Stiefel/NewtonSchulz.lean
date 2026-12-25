@@ -38,14 +38,19 @@ at most `e₁(tᵢ) ≤ (3/8) sᵢ⁴`. This gives
 
 So one Newton–Schulz step replaces the polar retraction with an error of fourth order in the
 step. If `‖Z‖_op < √2`, every `tᵢ` lies in `[1, √3)`, where the cubic iteration converges to
-`1`, and `Ψ^[k] (X + Z)` has the same polar factor `R` as `X + Z` for every `k`. At
-`‖Z‖_op = √2` some `tᵢ = √3`, which `g` sends to `0`.
+`1`, and `Ψ^[k] (X + Z)` has full column rank and the same polar factor `R` as `X + Z` for every
+`k`. This bound is sharp: at `‖Z‖_op = √2` some `tᵢ = √3`, which `g` sends to its fixed point `0`,
+so `Ψ^[k] (X + Z)` loses rank for every `k ≥ 1`.
 
 ## Main statements
 
 * `Matrix.transpose_newtonSchulz_iterate_add_mul_self_of_tangent`: the Gram matrix of the
   iterates.
 * `Matrix.polarFactor_newtonSchulz_iterate_add_of_tangent`: the iterates keep the polar factor.
+* `Matrix.newtonSchulz_iterate_add_mulVec_injective_of_tangent`,
+  `Matrix.not_newtonSchulz_iterate_add_mulVec_injective_of_tangent_of_opNorm_eq_sqrt_two`: the
+  iterates have full column rank if `‖Z‖_op < √2`, and lose it after the first step if
+  `‖Z‖_op = √2`.
 * `Matrix.opNorm_newtonSchulz_iterate_add_le_one_of_tangent`: the iterates are contractions.
 * `Matrix.frobenius_norm_newtonSchulz_iterate_add_sub_polarFactor_sq_of_tangent`,
   `Matrix.opNorm_newtonSchulz_iterate_add_sub_polarFactor_of_tangent`: the exact errors.
@@ -58,6 +63,9 @@ step. If `‖Z‖_op < √2`, every `tᵢ` lies in `[1, √3)`, where the cubic 
   (7.23) and (7.24), for the polar retraction.
 * J. Bernstein and L. Newhouse, *Old optimizer, new norm: an anthology*, arXiv:2409.20325,
   Appendix A, for the spectral form of the cubic Newton–Schulz iteration.
+* Y. Su and W. Huang, *An inexact Riemannian gradient descent algorithm on the Stiefel manifold
+  with one Newton–Schulz iteration*, arXiv:2608.22774v1, for the use of one Newton–Schulz step in
+  place of the polar retraction.
 -/
 
 public section
@@ -113,6 +121,18 @@ theorem transpose_newtonSchulz_iterate_add_mul_self_of_tangent
     conjTranspose_oddStep_iterate_mul_self, conjTranspose_eq_transpose_of_trivial,
     X.transpose_add_mul_self_of_tangent hX hZ]
 
+/-- The operator norm of a Stiefel tangent step is less than `√3` when `‖Z‖_op < √2`. -/
+private theorem opNorm_toEuclideanLin_add_lt_sqrt_three_of_tangent
+    (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0)
+    (hZ2 : ‖(toEuclideanLin Z).toContinuousLinearMap‖ < √2) :
+    ‖(toEuclideanLin (X + Z)).toContinuousLinearMap‖ < √3 := by
+  rw [LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero]
+  refine (X.singularValues_toEuclideanLin_add_le_of_tangent hX hZ 0).trans_lt
+    (Real.sqrt_lt_sqrt (by positivity) ?_)
+  have h2 := pow_lt_pow_left₀ hZ2 (norm_nonneg _) two_ne_zero
+  rw [Real.sq_sqrt zero_le_two] at h2
+  linarith
+
 /-- **The Newton–Schulz iterates keep the polar retraction.** If `X` has orthonormal columns,
 `Z` is tangent at `X` and `‖Z‖_op < √2`, then every Newton–Schulz iterate `Ψ^[k] (X + Z)` has
 the same polar factor as `X + Z`. -/
@@ -120,16 +140,37 @@ theorem polarFactor_newtonSchulz_iterate_add_of_tangent
     (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0)
     (hZop : ‖(toEuclideanLin Z).toContinuousLinearMap‖ < √2) (k : ℕ) :
     (newtonSchulz^[k] (X + Z)).polarFactor = (X + Z).polarFactor := by
-  refine polarFactor_newtonSchulz_iterate _ (fun j ↦ ?_) k
-  rcases lt_or_ge j (Fintype.card n) with hj | hj
-  · rw [X.singularValues_toEuclideanLin_add_of_tangent hX hZ hj]
-    have hs := (UnitarilyInvariantSeminorm.opNorm_apply (toEuclideanLin Z) ▸
-      (toEuclideanLin Z).singularValues_le_opNorm j).trans_lt hZop
-    have h2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-    exact Real.sqrt_lt_sqrt (by positivity)
-      (by nlinarith [(toEuclideanLin Z).singularValues_nonneg j])
-  · rw [(toEuclideanLin (X + Z)).singularValues_of_finrank_le (by simpa using hj)]
-    positivity
+  have h := X.opNorm_toEuclideanLin_add_lt_sqrt_three_of_tangent hX hZ hZop
+  rw [← UnitarilyInvariantSeminorm.opNorm_apply] at h
+  exact polarFactor_newtonSchulz_iterate _
+    (fun j ↦ ((toEuclideanLin (X + Z)).singularValues_le_opNorm j).trans_lt h) k
+
+/-- If `X` has orthonormal columns, `Z` is tangent at `X` and `‖Z‖_op < √2`, then every
+Newton–Schulz iterate of `X + Z` has full column rank. -/
+theorem newtonSchulz_iterate_add_mulVec_injective_of_tangent
+    (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0)
+    (hZ2 : ‖(toEuclideanLin Z).toContinuousLinearMap‖ < √2) (k : ℕ) :
+    Function.Injective (newtonSchulz^[k] (X + Z)).mulVec :=
+  (newtonSchulz_iterate_mulVec_injective_iff
+    (X.opNorm_toEuclideanLin_add_lt_sqrt_three_of_tangent hX hZ hZ2) k).2
+    (X.add_mulVec_injective_of_tangent hX hZ)
+
+/-- The bound `‖Z‖_op < √2` of `Matrix.polarFactor_newtonSchulz_iterate_add_of_tangent` and
+`Matrix.newtonSchulz_iterate_add_mulVec_injective_of_tangent` is sharp: if `‖Z‖_op = √2`, then
+`X + Z` has the singular value `√3`, which the cubic map `g` sends to its fixed point `0`, and
+every Newton–Schulz iterate of `X + Z` after at least one step loses rank. -/
+theorem not_newtonSchulz_iterate_add_mulVec_injective_of_tangent_of_opNorm_eq_sqrt_two
+    (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0)
+    (hZ2 : ‖(toEuclideanLin Z).toContinuousLinearMap‖ = √2) {k : ℕ} (hk : k ≠ 0) :
+    ¬ Function.Injective (newtonSchulz^[k] (X + Z)).mulVec := by
+  rw [LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero] at hZ2
+  have hcard : 0 < Fintype.card n := by
+    by_contra h
+    rw [LinearMap.singularValues_of_finrank_le _ (by simpa using h)] at hZ2
+    exact (Real.sqrt_pos.2 two_pos).ne hZ2
+  refine not_newtonSchulz_iterate_mulVec_injective_of_singularValues_eq_sqrt_three (i := 0) ?_ hk
+  rw [X.singularValues_toEuclideanLin_add_of_tangent hX hZ hcard, hZ2, Real.sq_sqrt zero_le_two]
+  norm_num
 
 /-- **The Newton–Schulz iterates are contractions.** If `X` has orthonormal columns, `Z` is
 tangent at `X` and `‖Z‖_op ≤ √3`, then for `k ≥ 1` the iterate `Ψ^[k] (X + Z)` has Euclidean
@@ -140,15 +181,11 @@ theorem opNorm_newtonSchulz_iterate_add_le_one_of_tangent
     ‖(toEuclideanLin (newtonSchulz^[k] (X + Z))).toContinuousLinearMap‖ ≤ 1 := by
   refine opNorm_newtonSchulz_iterate_le_one ?_ hk
   rw [LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero]
-  rcases Nat.eq_zero_or_pos (Fintype.card n) with hn | hn
-  · rw [(toEuclideanLin (X + Z)).singularValues_of_finrank_le (by simp [hn])]
-    exact zero_le_two
-  · rw [X.singularValues_toEuclideanLin_add_of_tangent hX hZ hn]
-    have hs := (UnitarilyInvariantSeminorm.opNorm_apply (toEuclideanLin Z) ▸
-      (toEuclideanLin Z).singularValues_le_opNorm 0).trans hZop
-    have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-    exact Real.sqrt_le_iff.2 ⟨zero_le_two,
-      by nlinarith [(toEuclideanLin Z).singularValues_nonneg 0]⟩
+  refine (X.singularValues_toEuclideanLin_add_le_of_tangent hX hZ 0).trans
+    ((Real.sqrt_le_left zero_le_two).2 ?_)
+  have h3 := pow_le_pow_left₀ (norm_nonneg _) hZop 2
+  rw [Real.sq_sqrt zero_le_three] at h3
+  linarith
 
 /-- **The Frobenius error of the Newton–Schulz iterates.** If `X` has orthonormal columns and
 `Z` is tangent at `X`, the squared Frobenius distance from `Ψ^[k] (X + Z)` to the polar factor
