@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Mod
-public import Mathlib.CategoryTheory.Linear.Basic
-public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
-public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import TauCeti.CategoryTheory.Monoidal.Action.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Mod.Action
 public import TauCeti.CategoryTheory.Monoidal.Opposite.Linear
 
@@ -24,9 +22,8 @@ preadditive, and the forgetful functor `Mod D A ⥤ D` is additive. If `D` is `R
 For a preadditive (`R`-linear) monoidal category `C` and a monoid object `A`, this applies to the
 right `A`-modules `Mod Cᴹᵒᵖ (mop A)` of `TauCeti.CategoryTheory.Monoidal.Mod.OneSided`, and the
 left action `X ⊙ₗ M = X ⊗ M` of `C` on them (`Mod.rightModLeftAction`) is by additive
-(`R`-linear) functors. Right modules thus form a module category in the sense of
-`TauCeti.ModuleFunctor`, whose module endofunctors are the input of the Eilenberg–Watts
-comparison with bimodules.
+(`R`-linear) functors. Right modules thus form a module category over `C`. No right-exactness
+claim, or Eilenberg–Watts comparison for all module endofunctors, is made here.
 -/
 
 @[expose] public section
@@ -42,24 +39,23 @@ section General
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] {D : Type u₂} [Category.{v₂} D]
   [MonoidalLeftAction C D] {A : C} [MonObj A]
 
+section Scalar
+
+variable (R : Type*) [Semiring R] [Preadditive D] [Linear R D] [(actionLeft D A).Linear R]
+  {M N : Mod D A}
+
+instance homSMul : SMul R (M ⟶ N) := ⟨fun r f ↦ Hom.mk' (r • f.hom) (by
+  rw [Linear.comp_smul, MonoidalCategory.MonoidalLeftAction.actionHomRight_smul,
+    Linear.smul_comp, IsModHom.smul_hom])⟩
+
+/-- Scalar multiples of module morphisms are computed in `D`. -/
+@[simp] theorem smul_hom (r : R) (f : M ⟶ N) : (r • f).hom = r • f.hom := (rfl)
+
+end Scalar
+
 section Preadditive
 
 variable [Preadditive D] [(actionLeft D A).Additive]
-
-omit [MonObj A] in
-/-- `A ⊙ₗ -` preserves this operation on morphisms. -/
-theorem actionHomRight_add {X Y : D} (f g : X ⟶ Y) : A ⊴ₗ (f + g) = A ⊴ₗ f + A ⊴ₗ g :=
-  (actionLeft D A).map_add
-
-omit [MonObj A] in
-/-- `A ⊙ₗ -` preserves this operation on morphisms. -/
-theorem actionHomRight_neg {X Y : D} (f : X ⟶ Y) : A ⊴ₗ (-f) = -(A ⊴ₗ f) :=
-  (actionLeft D A).map_neg
-
-omit [MonObj A] in
-/-- `A ⊙ₗ -` preserves this operation on morphisms. -/
-theorem actionHomRight_zero (X Y : D) : A ⊴ₗ (0 : X ⟶ Y) = 0 :=
-  (actionLeft D A).map_zero X Y
 
 variable {M N : Mod D A}
 
@@ -74,14 +70,6 @@ instance homSub : Sub (M ⟶ N) := ⟨fun f g ↦ Hom.mk' (f.hom - g.hom) (by
   simp [sub_eq_add_neg, actionHomRight_add, actionHomRight_neg, Preadditive.comp_add,
     Preadditive.add_comp])⟩
 
-instance homNSMul : SMul ℕ (M ⟶ N) := ⟨fun n f ↦ Hom.mk' (n • f.hom) (by
-  rw [Preadditive.comp_nsmul, show A ⊴ₗ (n • f.hom) = n • (A ⊴ₗ f.hom) from
-    (actionLeft D A).map_nsmul, Preadditive.nsmul_comp, IsModHom.smul_hom])⟩
-
-instance homZSMul : SMul ℤ (M ⟶ N) := ⟨fun n f ↦ Hom.mk' (n • f.hom) (by
-  rw [Preadditive.comp_zsmul, show A ⊴ₗ (n • f.hom) = n • (A ⊴ₗ f.hom) from
-    (actionLeft D A).map_zsmul, Preadditive.zsmul_comp, IsModHom.smul_hom])⟩
-
 /-- The underlying morphism of the zero morphism is zero. -/
 @[simp] theorem zero_hom : (0 : M ⟶ N).hom = 0 := (rfl)
 
@@ -93,12 +81,6 @@ instance homZSMul : SMul ℤ (M ⟶ N) := ⟨fun n f ↦ Hom.mk' (n • f.hom) (
 
 /-- Differences of module morphisms are computed in `D`. -/
 @[simp] theorem sub_hom (f g : M ⟶ N) : (f - g).hom = f.hom - g.hom := (rfl)
-
-/-- Natural multiples of module morphisms are computed in `D`. -/
-theorem nsmul_hom (n : ℕ) (f : M ⟶ N) : (n • f).hom = n • f.hom := (rfl)
-
-/-- Integer multiples of module morphisms are computed in `D`. -/
-theorem zsmul_hom (n : ℤ) (f : M ⟶ N) : (n • f).hom = n • f.hom := (rfl)
 
 instance homAddCommGroup : AddCommGroup (M ⟶ N) :=
   Function.Injective.addCommGroup (fun f : M ⟶ N ↦ f.hom) (fun _ _ h ↦ hom_ext _ _ h)
@@ -121,14 +103,6 @@ variable (R : Type*) [Semiring R] [Preadditive D] [Linear R D] [(actionLeft D A)
   [(actionLeft D A).Linear R]
 
 variable {M N : Mod D A}
-
-instance homSMul : SMul R (M ⟶ N) := ⟨fun r f ↦ Hom.mk' (r • f.hom) (by
-  rw [Linear.comp_smul, show A ⊴ₗ (r • f.hom) = r • (A ⊴ₗ f.hom) from
-    (actionLeft D A).map_smul r f.hom, Linear.smul_comp, IsModHom.smul_hom])⟩
-
-omit [(actionLeft D A).Additive] in
-/-- Scalar multiples of module morphisms are computed in `D`. -/
-@[simp] theorem smul_hom (r : R) (f : M ⟶ N) : (r • f).hom = r • f.hom := (rfl)
 
 instance homModule : Module R (M ⟶ N) :=
   Function.Injective.module R ⟨⟨fun f : M ⟶ N ↦ f.hom, rfl⟩, fun _ _ ↦ rfl⟩
@@ -154,22 +128,20 @@ open MonoidalOpposite
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [Preadditive C]
   [MonoidalPreadditive C] (A : C) [MonObj A]
 
-instance additive_actionLeft_mop : (actionLeft Cᴹᵒᵖ (mop A)).Additive :=
-  inferInstanceAs (MonoidalCategory.tensorLeft (mop A)).Additive
-
 /-- The left action of `C` on right `A`-modules is by additive functors. -/
 theorem additive_actionLeft_rightModLeftAction (X : C) :
     letI := rightModLeftAction (C := C) (A := A)
     (actionLeft (Mod Cᴹᵒᵖ (mop A)) X).Additive :=
   letI := rightModLeftAction (C := C) (A := A)
   { map_add := fun {M N f g} ↦ hom_ext _ _ (Quiver.Hom.unmop_inj (by
-      change X ◁ (f.hom + g.hom).unmop = X ◁ f.hom.unmop + X ◁ g.hom.unmop
-      rw [unmop_add, MonoidalPreadditive.whiskerLeft_add])) }
+      -- Expose the map of the `actionLeft` abbreviation as `actionHomRight`.
+      change (X ⊴ₗ (f + g)).hom.unmop = ((X ⊴ₗ f) + (X ⊴ₗ g)).hom.unmop
+      rw [add_hom (X ⊴ₗ f) (X ⊴ₗ g), unmop_add,
+        rightModLeftAction_actionHomRight_hom, rightModLeftAction_actionHomRight_hom,
+        rightModLeftAction_actionHomRight_hom, add_hom, unmop_add,
+        MonoidalPreadditive.whiskerLeft_add])) }
 
 variable (R : Type*) [Semiring R] [Linear R C] [MonoidalLinear R C]
-
-instance linear_actionLeft_mop : (actionLeft Cᴹᵒᵖ (mop A)).Linear R :=
-  inferInstanceAs ((MonoidalCategory.tensorLeft (mop A)).Linear R)
 
 /-- The left action of `C` on right `A`-modules is by `R`-linear functors. -/
 theorem linear_actionLeft_rightModLeftAction (X : C) :
@@ -179,8 +151,12 @@ theorem linear_actionLeft_rightModLeftAction (X : C) :
   letI := rightModLeftAction (C := C) (A := A)
   letI := additive_actionLeft_rightModLeftAction A X
   { map_smul := fun {M N} f r ↦ hom_ext _ _ (Quiver.Hom.unmop_inj (by
-      change X ◁ (r • f.hom).unmop = r • X ◁ f.hom.unmop
-      rw [unmop_smul, MonoidalLinear.whiskerLeft_smul])) }
+      -- Expose the map of the `actionLeft` abbreviation as `actionHomRight`.
+      change (X ⊴ₗ (r • f)).hom.unmop = (r • (X ⊴ₗ f)).hom.unmop
+      rw [smul_hom R r (X ⊴ₗ f), unmop_smul,
+        rightModLeftAction_actionHomRight_hom, rightModLeftAction_actionHomRight_hom,
+        smul_hom R, unmop_smul,
+        MonoidalLinear.whiskerLeft_smul])) }
 
 end RightModules
 
