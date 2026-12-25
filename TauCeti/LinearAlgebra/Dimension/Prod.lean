@@ -38,11 +38,11 @@ property, for instance any domain: the first projection `M × N → M` is onto w
 rank by one (`Module.rank_prod_ring_of_hasRankNullity`). For modules of finite rank this gives the
 same formula for `finrank` (`Module.finrank_prod_of_hasRankNullity`).
 
-A torsion factor does not contribute: over any commutative ring, `finrank (M × N) = finrank M` when
-`N` is torsion, with no finiteness or freeness assumption (`Module.finrank_prod_of_isTorsion`).
-
 The same formula holds for the product `p.prod q` of finite free submodules
 (`Submodule.finrank_prod`).
+
+A torsion factor does not contribute: over any commutative ring, `finrank (M × N) = finrank M` when
+`N` is torsion, with no finiteness or freeness assumption (`Module.finrank_prod_of_isTorsion`).
 
 A surjection `φ : K → A × B` of vector spaces with kernel `S` identifies `K ⧸ S` with `A × B`, so
 `dim (K ⧸ S) = dim A + dim B` when `K ⧸ S` is finite dimensional

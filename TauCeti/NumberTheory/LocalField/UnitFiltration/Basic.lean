@@ -284,6 +284,15 @@ theorem coe_unitFiltrationZeroEquivIntegerUnits_symm (u : 𝒪[K]ˣ) :
     (((unitFiltrationZeroEquivIntegerUnits.symm u : unitFiltration K 0) : Kˣ) : K) =
       ((u : 𝒪[K]) : K) := (rfl)
 
+/-- The inverse identification of `𝒪[K]ˣ` with `U(K,0)` is continuous, for the topologies of the
+unit groups `𝒪[K]ˣ` and `Kˣ`. -/
+theorem continuous_unitFiltrationZeroEquivIntegerUnits_symm :
+    Continuous (unitFiltrationZeroEquivIntegerUnits (K := K)).symm := by
+  apply continuous_induced_rng.mpr
+  apply Units.isEmbedding_val₀.continuous_iff.mpr
+  simpa only [Function.comp_def, coe_unitFiltrationZeroEquivIntegerUnits_symm] using
+    (continuous_subtypeVal.comp (Units.continuous_val (M := 𝒪[K])))
+
 /-- Every step of the unit filtration consists of units of `𝒪[K]`; this is the resulting
 homomorphism `U(K,i) →* 𝒪[K]ˣ`. -/
 def unitFiltrationToIntegerUnits (i : ℕ) : unitFiltration K i →* 𝒪[K]ˣ :=

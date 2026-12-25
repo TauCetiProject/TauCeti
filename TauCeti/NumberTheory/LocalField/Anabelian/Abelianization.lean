@@ -19,6 +19,7 @@ import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
 import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Structure
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.DerivedSeries.Quotient
 import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 
@@ -32,7 +33,7 @@ the Teichmüller splitting `𝒪[K]ˣ ≃ μ_{q-1}(K) × U(K,1)` and the structu
 `U(K,1) ≃ ℤ_[p]^d × μ_{p^∞}(K)` of the principal units, describes the abelianized absolute Galois
 group as
 
-`G_K^ab ≃* ℤ_[p]^d × ℤ̂ × μ(K)`,
+`G_K^ab ≃ₜ* ℤ_[p]^d × ℤ̂ × μ(K)`,
 
 where `μ(K)` is the finite group of roots of unity of `K`, of order `(q - 1) p ^ a`.
 
@@ -45,8 +46,8 @@ absolute ramification index and number of `p`-power roots of unity.
 
 ## Main results
 
-* `TauCeti.LocalAnabelian.nonempty_mulEquiv_absoluteGaloisGroupAbelianization`:
-  `G_K^ab ≃* ℤ_[p]^d × ℤ̂ × μ(K)`.
+* `TauCeti.LocalAnabelian.nonempty_continuousMulEquiv_absoluteGaloisGroupAbelianization`:
+  `G_K^ab ≃ₜ* ℤ_[p]^d × ℤ̂ × μ(K)`.
 * `TauCeti.LocalAnabelian.natCard_torsion_absoluteGaloisGroupAbelianization`: the torsion of
   `G_K^ab` has `(q - 1) p ^ a` elements.
 * `TauCeti.LocalAnabelian.residuePrime_absoluteGaloisGroupAbelianization`,
@@ -80,51 +81,75 @@ open ValuativeRel
 
 namespace TauCeti.LocalAnabelian
 
+section Regroup
+
+variable (A F B Z : Type*) [Mul A] [Add F] [Mul B] [Mul Z]
+  [TopologicalSpace A] [TopologicalSpace F] [TopologicalSpace B] [TopologicalSpace Z]
+
+/-- The regrouping `(A × (F × B)) × Z ≃ (F × Z) × (A × B)` of the factors of `G_K^ab`, with the
+factors `F × B` and `F × Z` written additively. -/
+private def regroupContinuousMulEquiv :
+    (A × Multiplicative (F × Additive B)) × Z ≃ₜ*
+      Multiplicative (F × Additive Z) × (A × B) where
+  toFun x := (.ofAdd (x.1.2.toAdd.1, .ofMul x.2), (x.1.1, x.1.2.toAdd.2.toMul))
+  invFun y := ((y.2.1, .ofAdd (y.1.toAdd.1, .ofMul y.2.2)), y.1.toAdd.2.toMul)
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+  continuous_toFun :=
+    have h := continuous_toAdd.comp (continuous_snd.comp continuous_fst)
+    (continuous_ofAdd.comp ((continuous_fst.comp h).prodMk
+      (continuous_ofMul.comp continuous_snd))).prodMk
+        ((continuous_fst.comp continuous_fst).prodMk
+          (continuous_toMul.comp (continuous_snd.comp h)))
+  continuous_invFun :=
+    have h := continuous_toAdd.comp continuous_fst
+    ((continuous_fst.comp continuous_snd).prodMk (continuous_ofAdd.comp
+      ((continuous_fst.comp h).prodMk (continuous_ofMul.comp
+        (continuous_snd.comp continuous_snd))))).prodMk
+          (continuous_toMul.comp (continuous_snd.comp h))
+
+end Regroup
+
 section Structure
 
 variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p]
 
 /-- **The structure of `G_K^ab`** [Mochizuki 1997, Prop. 1.2]. For a finite extension `K` of
-`ℚ_[p]`, the abelianized absolute Galois group is `ℤ_[p]^[K : ℚ_[p]] × ℤ̂ × μ(K)`, where `μ(K)` is
-the group of roots of unity of `K`. -/
-theorem nonempty_mulEquiv_absoluteGaloisGroupAbelianization :
-    Nonempty (Field.absoluteGaloisGroupAbelianization K ≃*
+`ℚ_[p]`, the abelianized absolute Galois group is `ℤ_[p]^[K : ℚ_[p]] × ℤ̂ × μ(K)` as a topological
+group, where `μ(K)` is the group of roots of unity of `K`. -/
+theorem nonempty_continuousMulEquiv_absoluteGaloisGroupAbelianization :
+    Nonempty (Field.absoluteGaloisGroupAbelianization K ≃ₜ*
       Multiplicative (((Fin (Module.finrank ℚ_[p] K) → ℤ_[p]) × Additive zHat.{0}) ×
         Additive (torsion Kˣ))) := by
   have := FinitePadicExtension.charZero K p
   have := charP_residueField K p
   have hp : ringChar 𝓀[K] = p := ringChar.eq 𝓀[K] p
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer (K := K)
-  obtain ⟨u⟩ := nonempty_mulEquiv_unitFiltration_one (K := K) p
-  -- `G_K^ab ≃ 𝒪[K]ˣ × ℤ̂ ≃ (μ_{q-1}(K) × U(K,1)) × ℤ̂`, written additively.
-  let a : Additive (Field.absoluteGaloisGroupAbelianization K) ≃+
-      (Additive (rootsOfUnity (Nat.card 𝓀[K] - 1) K) × Additive (unitFiltration K 1)) ×
-        Additive zHat.{0} :=
-    ((ClassFieldTheory.artinCoordinateEquiv hϖ).symm.toMulEquiv.toAdditive.trans
-      (AddEquiv.prodAdditive _ _)).trans (AddEquiv.prodCongr
-        (((unitFiltrationZeroEquivIntegerUnits (K := K)).symm.trans
-          (unitFiltrationZeroEquivProd K).toMulEquiv).toAdditive.trans (AddEquiv.prodAdditive _ _))
-        (AddEquiv.refl _))
-  -- `μ_{q-1}(K) × μ_{p^∞}(K) ≃ μ(K)`.
-  let t : Additive (rootsOfUnity (Nat.card 𝓀[K] - 1) K) × Additive (pPowerRootsOfUnity p K) ≃+
-      Additive (torsion Kˣ) :=
-    (AddEquiv.prodAdditive _ _).symm.trans ((MulEquiv.prodCongr (MulEquiv.refl _)
-      (MulEquiv.subgroupCongr (by rw [hp]))).trans (torsionUnitsEquivProd K).symm).toAdditive
+  obtain ⟨u⟩ := nonempty_continuousMulEquiv_unitFiltration_one (K := K) p
+  -- `G_K^ab ≃ 𝒪[K]ˣ × ℤ̂ ≃ (μ_{q-1}(K) × U(K,1)) × ℤ̂`.
+  let o : 𝒪[K]ˣ ≃ₜ* unitFiltration K 0 :=
+    .ofBijectiveOfCompact unitFiltrationZeroEquivIntegerUnits.symm
+      continuous_unitFiltrationZeroEquivIntegerUnits_symm
+      unitFiltrationZeroEquivIntegerUnits.symm.bijective
+  let a := (ClassFieldTheory.artinCoordinateEquiv hϖ).symm.trans
+    ((o.trans (unitFiltrationZeroEquivProd K)).prodCongr (.refl zHat.{0}))
+  -- `μ_{q-1}(K) × μ_{p^∞}(K) ≃ μ(K)`, an isomorphism of finite discrete groups.
+  let t₀ : rootsOfUnity (Nat.card 𝓀[K] - 1) K × pPowerRootsOfUnity p K ≃* torsion Kˣ :=
+    (MulEquiv.prodCongr (.refl _) (.subgroupCongr (by rw [hp]))).trans
+      (torsionUnitsEquivProd K).symm
+  have : Finite (rootsOfUnity (Nat.card 𝓀[K] - 1) K × pPowerRootsOfUnity p K) :=
+    .of_equiv _ t₀.symm.toEquiv
+  let t : rootsOfUnity (Nat.card 𝓀[K] - 1) K × pPowerRootsOfUnity p K ≃ₜ* torsion Kˣ :=
+    { t₀ with
+      continuous_toFun := continuous_of_discreteTopology
+      continuous_invFun := continuous_of_discreteTopology }
   -- Insert `U(K,1) ≃ ℤ_[p]^d × μ_{p^∞}(K)` and regroup the factors.
-  let r : (Additive (rootsOfUnity (Nat.card 𝓀[K] - 1) K) ×
-      ((Fin (Module.finrank ℚ_[p] K) → ℤ_[p]) × Additive (pPowerRootsOfUnity p K))) ×
-        Additive zHat.{0} ≃+
-      ((Fin (Module.finrank ℚ_[p] K) → ℤ_[p]) × Additive zHat.{0}) ×
-        (Additive (rootsOfUnity (Nat.card 𝓀[K] - 1) K) × Additive (pPowerRootsOfUnity p K)) :=
-    { toFun x := ((x.1.2.1, x.2), (x.1.1, x.1.2.2))
-      invFun y := ((y.2.1, (y.1.1, y.2.2)), y.1.2)
-      left_inv _ := rfl
-      right_inv _ := rfl
-      map_add' _ _ := rfl }
-  exact ⟨AddEquiv.toMultiplicativeRight ((a.trans (AddEquiv.prodCongr (AddEquiv.prodCongr
-    (AddEquiv.refl _) (AddEquiv.toMultiplicativeRight.symm u)) (AddEquiv.refl _))).trans
-      (r.trans (AddEquiv.prodCongr (AddEquiv.refl _) t)))⟩
+  exact ⟨((a.trans (((ContinuousMulEquiv.refl _).prodCongr u).prodCongr (.refl _))).trans
+    (regroupContinuousMulEquiv _ _ _ _)).trans (((ContinuousMulEquiv.refl _).prodCongr
+      (t.trans (ContinuousMulEquiv.multiplicativeAdditive _).symm)).trans
+        (ContinuousMulEquiv.prodMultiplicative _ _).symm)⟩
 
 end Structure
 
@@ -139,24 +164,24 @@ theorem natCard_torsion_absoluteGaloisGroupAbelianization :
     Nat.card (torsion (Field.absoluteGaloisGroupAbelianization K)) =
       (Nat.card 𝓀[K] - 1) * Nat.card (pPowerRootsOfUnity p K) := by
   have := charP_residueField K p
-  obtain ⟨e⟩ := nonempty_mulEquiv_absoluteGaloisGroupAbelianization (K := K) p
-  rw [natCard_torsion_of_mulEquiv isAddTorsion_of_finite e, Nat.card_congr Additive.toMul,
-    natCard_torsion_units, ringChar.eq 𝓀[K] p]
+  obtain ⟨e⟩ := nonempty_continuousMulEquiv_absoluteGaloisGroupAbelianization (K := K) p
+  rw [natCard_torsion_of_mulEquiv isAddTorsion_of_finite e.toMulEquiv,
+    Nat.card_congr Additive.toMul, natCard_torsion_units, ringChar.eq 𝓀[K] p]
 
 /-- **The residue characteristic is recovered from `G_K^ab`**: it is the only prime `ℓ` at which
 the torsion-free quotient of `G_K^ab` has at least `ℓ²` classes modulo `ℓ`-th powers. -/
 theorem residuePrime_absoluteGaloisGroupAbelianization :
     residuePrime (Field.absoluteGaloisGroupAbelianization K) = p := by
-  obtain ⟨e⟩ := nonempty_mulEquiv_absoluteGaloisGroupAbelianization (K := K) p
-  exact (quotientTorsionMulEquiv isAddTorsion_of_finite e).residuePrime_of_quotientTorsion
-    Module.finrank_pos
+  obtain ⟨e⟩ := nonempty_continuousMulEquiv_absoluteGaloisGroupAbelianization (K := K) p
+  exact (quotientTorsionMulEquiv isAddTorsion_of_finite
+    e.toMulEquiv).residuePrime_of_quotientTorsion Module.finrank_pos
 
 /-- **The degree is recovered from `G_K^ab`**: the recovered degree of `G_K^ab` is
 `[K : ℚ_[p]]`. -/
 theorem localDegree_absoluteGaloisGroupAbelianization :
     localDegree (Field.absoluteGaloisGroupAbelianization K) = Module.finrank ℚ_[p] K := by
-  obtain ⟨e⟩ := nonempty_mulEquiv_absoluteGaloisGroupAbelianization (K := K) p
-  exact (quotientTorsionMulEquiv isAddTorsion_of_finite e).localDegree_of_quotientTorsion
+  obtain ⟨e⟩ := nonempty_continuousMulEquiv_absoluteGaloisGroupAbelianization (K := K) p
+  exact (quotientTorsionMulEquiv isAddTorsion_of_finite e.toMulEquiv).localDegree_of_quotientTorsion
 
 /-- The torsion of `G_K^ab` has `(p ^ f - 1) · p ^ a` elements, where `f = f(K/ℚ_[p])` and
 `p ^ a = #μ_{p^∞}(K)`. -/

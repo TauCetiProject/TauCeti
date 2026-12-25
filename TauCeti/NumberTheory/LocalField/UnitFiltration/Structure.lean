@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.Dimension.Prod
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Basic
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Basic
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.FiniteGeneration
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Frattini.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion.Basic
@@ -23,7 +24,9 @@ Let `K` be a finite extension of `ℚ_[p]` of degree `d`. This file proves that 
 principal units `U(K,1) = 1 + 𝓂[K]` is the product of the finite group `μ_{p^∞}(K)` of `p`-power
 roots of unity of `K` and of `d` copies of `ℤ_[p]`:
 
-`U(K,1) ≃* μ_{p^∞}(K) × ℤ_[p]^d`.
+`U(K,1) ≃ₜ* μ_{p^∞}(K) × ℤ_[p]^d`,
+
+as topological groups.
 
 Together with the Teichmüller splitting `𝒪[K]ˣ ≃ μ_{q-1}(K) × U(K,1)` this describes the integral
 units of `K`, and through local class field theory the abelianized absolute Galois group of `K`.
@@ -41,7 +44,7 @@ identifies `ℚ_[p] ⊗ U(K,1)` with `K` (`TauCeti.isBaseChange_principalUnitIwa
 * `TauCeti.isTopologicallyFinitelyGenerated_unitFiltration_one`: in characteristic zero the
   principal units are topologically finitely generated.
 * `TauCeti.finrank_additive_unitFiltration_one`: the `ℤ_[p]`-rank of `U(K,1)` is `[K : ℚ_[p]]`.
-* `TauCeti.nonempty_mulEquiv_unitFiltration_one`: `U(K,1) ≃* ℤ_[p]^d × μ_{p^∞}(K)`.
+* `TauCeti.nonempty_continuousMulEquiv_unitFiltration_one`: `U(K,1) ≃ₜ* ℤ_[p]^d × μ_{p^∞}(K)`.
 
 ## References
 
@@ -95,10 +98,10 @@ theorem finrank_additive_unitFiltration_one :
   exact (isBaseChange_principalUnitIwasawaLog (K := K) p).finrank_eq.symm
 
 /-- The torsion submodule of the principal units, for the `p`-adic power module structure, is
-additively isomorphic to the group of `p`-power roots of unity. -/
-private def torsionAddEquivPPowerRootsOfUnity :
+topologically isomorphic to the group of `p`-power roots of unity, written additively. -/
+private def torsionContinuousAddEquivPPowerRootsOfUnity :
     letI := charP_residueField K p
-    Submodule.torsion ℤ_[p] (Additive (unitFiltration K 1)) ≃+
+    Submodule.torsion ℤ_[p] (Additive (unitFiltration K 1)) ≃ₜ+
       Additive (pPowerRootsOfUnity p K) :=
   letI := charP_residueField K p
   have hA := isProP_unitFiltration_succ (K := K) p 0
@@ -110,12 +113,17 @@ private def torsionAddEquivPPowerRootsOfUnity :
         ((mem_torsion_unitFiltration_one_iff p _).2 ζ.toMul.property)⟩
     left_inv _ := rfl
     right_inv _ := rfl
-    map_add' _ _ := rfl }
+    map_add' _ _ := rfl
+    continuous_toFun := continuous_ofMul.comp ((continuous_subtypeVal.comp
+      (continuous_toMul.comp continuous_subtypeVal)).subtype_mk _)
+    continuous_invFun := (continuous_ofMul.comp
+      ((continuous_subtypeVal.comp continuous_toMul).subtype_mk _)).subtype_mk _ }
 
 /-- **The structure of the principal units** (Neukirch II.5.7). The principal units of a finite
-extension `K` of `ℚ_[p]` are isomorphic to `ℤ_[p]^[K : ℚ_[p]] × μ_{p^∞}(K)`. -/
-theorem nonempty_mulEquiv_unitFiltration_one :
-    Nonempty (unitFiltration K 1 ≃*
+extension `K` of `ℚ_[p]` are isomorphic, as a topological group, to
+`ℤ_[p]^[K : ℚ_[p]] × μ_{p^∞}(K)`. -/
+theorem nonempty_continuousMulEquiv_unitFiltration_one :
+    Nonempty (unitFiltration K 1 ≃ₜ*
       Multiplicative ((Fin (Module.finrank ℚ_[p] K) → ℤ_[p]) ×
         Additive (pPowerRootsOfUnity p K))) := by
   have := charP_residueField K p
@@ -131,7 +139,11 @@ theorem nonempty_mulEquiv_unitFiltration_one :
         (N := Submodule.torsion ℤ_[p] (Additive (unitFiltration K 1))) Submodule.torsion_isTorsion,
       Module.finrank_fin_fun]
   subst hr
-  exact ⟨AddEquiv.toMultiplicativeRight (e.toLinearEquiv.toAddEquiv.trans
-    (AddEquiv.prodCongr (AddEquiv.refl _) (torsionAddEquivPPowerRootsOfUnity p)))⟩
+  exact ⟨(ContinuousMulEquiv.multiplicativeAdditive _).symm.trans
+    (e.toContinuousAddEquiv.toMultiplicative.trans
+      ((ContinuousMulEquiv.prodMultiplicative _ _).trans
+        (((ContinuousMulEquiv.refl _).prodCongr
+          (torsionContinuousAddEquivPPowerRootsOfUnity p).toMultiplicative).trans
+            (ContinuousMulEquiv.prodMultiplicative _ _).symm)))⟩
 
 end TauCeti

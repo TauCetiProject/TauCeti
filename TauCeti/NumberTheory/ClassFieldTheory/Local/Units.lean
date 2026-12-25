@@ -152,12 +152,8 @@ theorem artinMap_artinMapPrincipalUnitsEquiv_symm_apply
 def artinMapIntegerUnitsEquiv :
     𝒪[K]ˣ ≃ₜ* (inertiaSubgroup K).map
       (QuotientGroup.mk' (commutator (Field.absoluteGaloisGroup K)).topologicalClosure) :=
-  have hc : Continuous (unitFiltrationZeroEquivIntegerUnits (K := K)).symm := by
-    apply continuous_induced_rng.mpr
-    apply Units.isEmbedding_val₀.continuous_iff.mpr
-    simpa only [Function.comp_def, coe_unitFiltrationZeroEquivIntegerUnits_symm] using
-      (continuous_subtypeVal.comp (Units.continuous_val (M := 𝒪[K])))
-  (ContinuousMulEquiv.ofBijectiveOfCompact unitFiltrationZeroEquivIntegerUnits.symm hc
+  (ContinuousMulEquiv.ofBijectiveOfCompact unitFiltrationZeroEquivIntegerUnits.symm
+    continuous_unitFiltrationZeroEquivIntegerUnits_symm
     unitFiltrationZeroEquivIntegerUnits.symm.bijective).trans
       (artinMapEquivOfMapEq K 0 (map_artinMap_unitFiltration_zero K))
 
