@@ -190,17 +190,6 @@ variable [T2Space M] [T2Space N] [CompactSpace ↥((𝓡∂ (p + 1)).boundary M)
   [CompactSpace ↥((𝓡∂ (q + 1)).boundary N)] [IsManifold (𝓡∂ (p + 1)) ∞ M]
   [IsManifold (𝓡∂ (q + 1)) ∞ N] {k : ℕ∞}
 
-/-- A diffeotopy fixing the boundary pointwise preserves the boundary and its complement. -/
-private theorem Diffeotopy.apply_mem_boundary_iff {n : ℕ} {X : Type*} [TopologicalSpace X]
-    [ChartedSpace (EuclideanHalfSpace (n + 1)) X] {Φ : Diffeotopy (𝓡∂ (n + 1)) k X}
-    (hΦ : ∀ t, ∀ x ∈ (𝓡∂ (n + 1)).boundary X, Φ (t, x) = x) (t : unitInterval) (x : X) :
-    Φ (t, x) ∈ (𝓡∂ (n + 1)).boundary X ↔ x ∈ (𝓡∂ (n + 1)).boundary X := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (hΦ t x h).symm ▸ h⟩
-  have h₁ : Φ.symm (t, Φ (t, x)) = Φ (t, x) :=
-    Φ.symm_apply_eq_self_iff.2 (hΦ t _ h)
-  rw [Φ.symm_apply_mk_apply] at h₁
-  exact h₁ ▸ h
-
 /-- The comparison map for the product atlas: the composite of the motion of the collars of `M`,
 damped by the depth cut-off of `d`, and the motion of the collars of `N`, damped by the depth
 cut-off of `c'`. -/
@@ -245,8 +234,8 @@ private theorem exists_diffeomorph_prod_collar (c c' : SmoothCollar p k M)
     dsimp only
     rw [d.depthCutoff_apply_eq_one (p := (y, t)) ht, h₁,
       c'.depthCutoff_apply_eq_one (p := (x, s)) hs, h₂]
-  · simp only [hG, mem_prod, mem_univ, and_true, Diffeotopy.apply_mem_boundary_iff hΦb]
-  · simp only [hG, mem_prod, mem_univ, true_and, Diffeotopy.apply_mem_boundary_iff hΨb]
+  · simp only [hG, mem_prod, mem_univ, and_true, Φ.apply_mem_iff_of_forall_apply_eq hΦb]
+  · simp only [hG, mem_prod, mem_univ, true_and, Ψ.apply_mem_iff_of_forall_apply_eq hΨb]
 
 /-- **Independence of the rounded product from the collars.** Let `M` and `N` be smooth Hausdorff
 manifolds with compact boundaries, `c, c'` two `C^k` collars of `M` and `d, d'` two `C^k` collars
