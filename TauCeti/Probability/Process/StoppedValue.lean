@@ -195,6 +195,12 @@ theorem stoppedProcess_of_eq [LinearOrder ι] {f : ι → Ω → β} {i : ι} {�
     · simp [stoppedProcess, h, ← WithTop.coe_min, min_eq_left hji, min_eq_right hji]
     · simp [stoppedProcess, h, ← WithTop.coe_min, min_eq_left hij, min_eq_right hij]
 
+/-- On a finite-time slice of a random time with values in `WithTop ℕ`, the stopped value is the
+value of the process at that time, with the time cast to `WithTop ℕ` as a natural number. -/
+theorem stoppedValue_of_eq_natCast {u : ℕ → Ω → β} {τ : Ω → WithTop ℕ} {n : ℕ} {ω : Ω}
+    (h : τ ω = n) : stoppedValue u τ ω = u n ω :=
+  stoppedValue_of_eq (h.trans (Nat.cast_withTop n))
+
 /-- On the finite-time event `{τ ≠ ⊤}`, subtracting the stopped value from the stopped value at a
 translated time agrees with sampling the shifted increment process at `τ`. -/
 theorem stoppedValue_add_const_sub_stoppedValue [Add ι] [Sub β] (t : ι) {ω : Ω} (h : τ ω ≠ ⊤) :
