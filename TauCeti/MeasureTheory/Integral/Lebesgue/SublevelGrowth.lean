@@ -36,8 +36,8 @@ measure, whose polynomial growth makes negative powers of the norm integrable.
 * `TauCeti.lintegral_ofReal_rpow_neg_le_of_measure_le_rpow`: the bound
   `∫⁻ u ^ (-A) ≤ A / (A - ε) * C`.
 * `TauCeti.integrable_rpow_neg_of_measure_le_rpow`: integrability of `u ^ (-A)` for finite `C`.
-* `TauCeti.measure_le_rpow_mul_lintegral_rpow_neg`: conversely, the lower integral of `u ^ (-A)`
-  bounds the growth of the sublevel sets by the exponent `A`.
+* `TauCeti.measure_le_rpow_mul_lintegral_rpow_neg`: a partial converse, the lower integral of
+  `u ^ (-A)` bounds sublevel growth with exponent `A`.
 * `TauCeti.tsum_mul_ofReal_rpow_neg_le_of_tsum_indicator_le_rpow`: the same bound for a weighted
   sum, `Σ w_i v_i ^ (-A) ≤ A / (A - ε) * C`.
 
@@ -136,8 +136,9 @@ theorem integrable_rpow_neg_of_measure_le_rpow (hu : AEMeasurable u ν)
 
 /-- **Polynomial sublevel growth from a negative power.** If `u > 0` almost everywhere, then
 `ν {u ≤ R} ≤ R ^ A * ∫⁻ u ^ (-A) ∂ν` for `0 ≤ A`. So integrability of `u ^ (-A)`
-bounds the growth of the sublevel sets by the exponent `A`; this is a converse to
-`TauCeti.integrable_rpow_neg_of_measure_le_rpow`. -/
+gives sublevel growth with exponent `A`. This is a partial converse to
+`TauCeti.integrable_rpow_neg_of_measure_le_rpow`, which needs growth with an exponent `ε < A` (and
+`1 ≤ u`) to give integrability of `u ^ (-A)`. -/
 theorem measure_le_rpow_mul_lintegral_rpow_neg (hu : AEMeasurable u ν)
     (hu₀ : ∀ᵐ x ∂ν, 0 < u x) (hA : 0 ≤ A) (R : ℝ) :
     ν {x | u x ≤ R} ≤
