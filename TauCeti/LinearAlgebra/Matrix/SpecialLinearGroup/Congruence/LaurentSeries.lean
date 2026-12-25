@@ -28,7 +28,8 @@ family decreases with `N` (`TauCeti.SpecialLinearGroup.congruenceLoopSubgroup_an
 trivial intersection (`TauCeti.SpecialLinearGroup.iInf_congruenceLoopSubgroup`).
 
 The comparison with the congruence subgroups of the positive loop group of `SLₙ`, defined through
-its coordinate Hopf algebra, is in `TauCeti.Algebra.AlgebraicGroup.LoopGroup.SpecialLinear`.
+its coordinate Hopf algebra, is in
+`TauCeti.Algebra.AlgebraicGroup.LoopGroup.SpecialLinear.Congruence`.
 
 ## Main definitions
 

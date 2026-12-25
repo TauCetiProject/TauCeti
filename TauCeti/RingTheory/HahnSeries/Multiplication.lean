@@ -69,13 +69,15 @@ and `HahnSeries.coeff_pow_nsmul_of_forall_le` give the corresponding bound and c
 `HahnSeries.zero_le_orderTop_single` and `HahnSeries.zero_le_orderTop_one` record that monomials
 of nonnegative exponent, and in particular the constant `1`, have nonnegative order.
 `HahnSeries.commute_C_iff` characterizes when a Hahn series commutes with a constant series `C c`:
-each coefficient commutes with `c`. Over coefficients of characteristic zero, Hahn series have
-characteristic zero (`HahnSeries.charZero`), since the constant series embed the coefficients; this
-is a theorem rather than an instance, to avoid a second `ℚ`-algebra structure on `ℚ⸨X⸩`. In the
-same way Hahn series inherit the characteristic of their coefficients (`HahnSeries.charP`) and
-their characteristic exponent (`HahnSeries.expChar`). A numeral that is invertible in the
-coefficients is invertible in the Hahn series (`HahnSeries.invertibleOfNat`), with the constant
-series of its inverse as inverse (`HahnSeries.invOf_ofNat`).
+each coefficient commutes with `c`. The constant series embed a commutative algebra `A` into its
+Hahn series, as algebras over any base ring of `A` (`HahnSeries.isScalarTower_toAlgHom_injective`).
+Over coefficients of characteristic zero, Hahn series have characteristic zero
+(`HahnSeries.charZero`), since the constant series embed the coefficients; this is a theorem rather
+than an instance, to avoid a second `ℚ`-algebra structure on `ℚ⸨X⸩`. In the same way Hahn series
+inherit the characteristic of their coefficients (`HahnSeries.charP`) and their characteristic
+exponent (`HahnSeries.expChar`). A numeral that is invertible in the coefficients is invertible in
+the Hahn series (`HahnSeries.invertibleOfNat`), with the constant series of its inverse as inverse
+(`HahnSeries.invOf_ofNat`).
 -/
 
 public section
@@ -379,6 +381,13 @@ theorem commute_C_iff [NonAssocSemiring R] {x : HahnSeries Γ R} {c : R} :
     Commute x (C c) ↔ ∀ g, Commute (x.coeff g) c := by
   simp only [commute_iff_eq, HahnSeries.ext_iff, funext_iff, C_apply, coeff_mul_single_zero,
     coeff_single_zero_mul]
+
+/-- The constant series embed `A` into its Hahn series, as algebras over any base ring of `A`. -/
+theorem isScalarTower_toAlgHom_injective (R A : Type*) [CommSemiring R] [CommSemiring A]
+    [Algebra R A] :
+    Function.Injective (IsScalarTower.toAlgHom R A (HahnSeries Γ A)) := by
+  rw [IsScalarTower.coe_toAlgHom', ← C_eq_algebraMap]
+  exact C_injective
 
 /-- Hahn series over coefficients of characteristic zero have characteristic zero, since the
 constant series `C` embed the coefficients.
