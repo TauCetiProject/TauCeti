@@ -130,7 +130,7 @@ theorem exists_isShilovPoint_canonicalSpecialization_le (y : spa (powerBoundedSu
   obtain ⟨𝔭, h𝔭, h𝔭y⟩ :=
     Ideal.exists_minimalPrimes_le (J := (canonicalSpecialization y).asIdeal) bot_le
   obtain ⟨z, hz⟩ := canonicalSpecialization_surjective (A := A) ⟨𝔭, h𝔭.1.1⟩
-  obtain ⟨x, hxz, hx⟩ := exists_specializes_isRankLeOne z
+  obtain ⟨x, hxz, -, hx⟩ := exists_specializes_isRankLeOne z
   -- `sp` is continuous, so `sp(x)` is a generization of `sp(z) = 𝔭`, hence equal to it
   have hle : (canonicalSpecialization x).asIdeal ≤ 𝔭 := by
     have h := (PrimeSpectrum.le_iff_specializes _ _).mpr
