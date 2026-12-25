@@ -23,8 +23,6 @@ public import TauCeti.Combinatorics.Tree.Plane.TreeWord
   tree word, and `[1]` is not a product of tree words.
 * Unique decoding does not imply very purity: over an alphabet with one letter `a`, the language
   `{aa}` is uniquely decodable, but `a ++ a` can be cut in the middle.
-* The empty word has height `0` and is a product of tree words, so the hypothesis `w ≠ []` in
-  `TauCeti.exists_rotate_mem_kstar_treeWords_iff` is needed.
 -/
 
 public section
@@ -91,8 +89,5 @@ example : InformationTheory.IsUniquelyDecodable doubleLetter ∧ ¬doubleLetter.
     have := hlen hL
     rw [← hw, List.length_singleton] at this
     omega
-
-example : [] ∈ treeWords∗ ∧ ¬([] : List ℕ).wordHeight < 0 :=
-  ⟨Language.nil_mem_kstar _, by simp⟩
 
 end TauCeti.Examples.TreeWord

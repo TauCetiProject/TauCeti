@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Computability.Language
 public import Mathlib.Data.List.Rotate
-public import Mathlib.InformationTheory.Coding.UniquelyDecodable
+public import TauCeti.InformationTheory.Coding.UniquelyDecodable
 
 /-!
 # Very pure sets of words
@@ -32,7 +31,7 @@ of a word of `B∗` that stays in `B∗` only permutes its factors cyclically.
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, 2nd edition, Cambridge University Press
-  (2012), §4.7, Proposition 4.7.12, pp. 582–583.
+  (2012), §4.7, Proposition 4.7.12.
 -/
 
 public section
@@ -42,52 +41,6 @@ open scoped Computability
 namespace Language
 
 variable {α β : Type*} {B : Language α}
-
-/-! ### Change of alphabet -/
-
-/-- The preimage of a language under a map `f` of alphabets: the words whose letterwise image under
-`f` lies in the language. -/
-def comap (f : α → β) (C : Language β) : Language α :=
-  {w | w.map f ∈ C}
-
-@[simp] theorem mem_comap {f : α → β} {C : Language β} {w : List α} :
-    w ∈ C.comap f ↔ w.map f ∈ C :=
-  Iff.rfl
-
-/-- Taking preimages under a map of alphabets commutes with the Kleene star: a factorization of the
-image of a word cuts the word itself. -/
-@[simp] theorem comap_kstar (f : α → β) (C : Language β) : C∗.comap f = (C.comap f)∗ := by
-  ext w
-  rw [mem_comap]
-  constructor
-  · rintro ⟨L, hw, hL⟩
-    induction L generalizing w with
-    | nil =>
-      obtain rfl : w = [] := by simpa using hw
-      exact nil_mem_kstar _
-    | cons b L ih =>
-      rw [List.flatten_cons, List.map_eq_append_iff] at hw
-      obtain ⟨u, v, rfl, rfl, hv⟩ := hw
-      have hu : u ∈ (C.comap f)∗ := (le_kstar : C.comap f ≤ _) (hL _ List.mem_cons_self)
-      rw [← kstar_mul_kstar]
-      exact append_mem_mul hu (ih v hv fun y hy ↦ hL y (List.mem_cons_of_mem _ hy))
-  · rintro ⟨L, rfl, hL⟩
-    rw [List.map_flatten]
-    exact join_mem_kstar (by simpa using hL)
-
-/-- The preimage of a uniquely decodable language under a map of alphabets is uniquely decodable.
-The map need not be injective. -/
-theorem isUniquelyDecodable_comap {C : Language β}
-    (hC : InformationTheory.IsUniquelyDecodable C) (f : α → β) :
-    InformationTheory.IsUniquelyDecodable (C.comap f) := by
-  intro L₁ L₂ h₁ h₂ h
-  have hmap : L₁.map (List.map f) = L₂.map (List.map f) :=
-    hC _ _ (List.forall_mem_map.2 h₁) (List.forall_mem_map.2 h₂) (by
-      simp only [← List.map_flatten, h])
-  refine List.eq_iff_flatten_eq.2 ⟨h, ?_⟩
-  simpa [Function.comp_def] using congrArg (List.map List.length) hmap
-
-/-! ### Very pure languages -/
 
 /-- A set `B` of words is *very pure* if it freely generates the set `B∗` of concatenations of
 words of `B`, and `B∗` has unique circular factorization: whenever the rotation of
@@ -152,8 +105,7 @@ theorem isVeryPure_iff :
 injective. -/
 theorem IsVeryPure.comap {C : Language β} (hC : C.IsVeryPure) (f : α → β) :
     (C.comap f).IsVeryPure := by
-  refine isVeryPure_iff.2 ⟨isUniquelyDecodable_comap hC.isUniquelyDecodable f,
-    fun u v huv hvu ↦ ?_⟩
+  refine isVeryPure_iff.2 ⟨hC.isUniquelyDecodable.comap f, fun u v huv hvu ↦ ?_⟩
   simp only [← comap_kstar, mem_comap, List.map_append] at huv hvu ⊢
   exact hC.mem_kstar_of_append_mem huv hvu
 

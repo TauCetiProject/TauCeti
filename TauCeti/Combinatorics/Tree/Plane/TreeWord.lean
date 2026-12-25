@@ -42,8 +42,8 @@ the rotations of the words of forests can be counted.
   `Language.IsVeryPure.mem_kstar_of_append_mem`, if `uv` and `vu` are products of tree words, then
   so are `u` and `v`.
 * `TauCeti.isVeryPure_comap_val_treeWords`: the same over the finite alphabets `Fin M`.
-* `TauCeti.exists_rotate_mem_kstar_treeWords_iff`: a nonempty word has a rotation that is a product
-  of tree words exactly when its height is negative.
+* `TauCeti.exists_rotate_mem_kstar_treeWords_iff`: a word has a rotation, by less than its
+  length, that is a product of tree words exactly when its height is negative.
 * `TauCeti.exists_isForestCode_isRotated_iff`: for `k ≥ 1`, the rotations of the words of forests of
   `k` trees are the words of height `-k`.
 
@@ -277,13 +277,14 @@ theorem exists_isForestCode_rotate {w : List ℕ} {k : ℕ} (hk : k ≠ 0) (hw :
   obtain ⟨i, hi⟩ := Finset.card_pos.1 (hcard ▸ Nat.pos_of_ne_zero hk)
   exact ⟨i, by simpa using hi⟩
 
-/-- A nonempty word has a rotation that is a product of tree words exactly when its height is
-negative. -/
-theorem exists_rotate_mem_kstar_treeWords_iff {w : List ℕ} (hw : w ≠ []) :
+/-- A word `w` has a rotation by some `i < |w|` that is a product of tree words exactly when its
+height is negative. The bound on `i` excludes the empty word, which is a product of tree words of
+height `0`. -/
+theorem exists_rotate_mem_kstar_treeWords_iff {w : List ℕ} :
     (∃ i < w.length, w.rotate i ∈ treeWords∗) ↔ w.wordHeight < 0 := by
   constructor
-  · rintro ⟨i, -, hi⟩
-    simpa using mem_kstar_treeWords_iff_forall_lt.1 hi 0 (by simpa [List.length_pos_iff])
+  · rintro ⟨i, hlt, hi⟩
+    simpa using mem_kstar_treeWords_iff_forall_lt.1 hi 0 (by simpa using Nat.zero_lt_of_lt hlt)
   · intro h
     obtain ⟨k, hk⟩ := Int.exists_eq_neg_ofNat h.le
     obtain ⟨i, hi, hcode⟩ := exists_isForestCode_rotate (by omega) hk
