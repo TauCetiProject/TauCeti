@@ -16,11 +16,11 @@ import Mathlib.Topology.MetricSpace.Thickening
 /-!
 # Interior test bounds for a distributional Cauchy–Riemann equation
 
-For `1 < p < ∞`, an `Lᵖ` solution of the normalized distributional equation
-`barpartial u = f` has directional distributional derivatives bounded on smaller domains by the
-conjugate `Lᵠ` test norm, with a constant times the sum of the `Lᵖ` seminorms of `f` and `u`; that
-`f` lies in `Lᵖ` is not assumed. The equation is imposed as an integral
-identity, and no weak derivative of the solution is assumed. Coefficients may lie in any
+For `1 < p < ∞`, a solution of the normalized distributional equation `barpartial u = f` has
+directional distributional derivatives bounded on smaller domains by the conjugate `Lᵠ` test norm,
+with a constant times the sum of the `Lᵖ` seminorms of `f` and `u`; that `f` and `u` lie in `Lᵖ`
+is not assumed, and the bound is trivial if one of them does not. The equation is imposed as an
+integral identity, and no weak derivative of the solution is assumed. Coefficients may lie in any
 complex Hilbert space. The solution remainder may instead be measured in any larger exponent,
 including infinity, even on an unbounded outer domain.
 
@@ -109,16 +109,47 @@ private theorem eLpNorm_fderiv_indicator_convolution_le [Fact (1 ≤ p)]
       rw [eLpNorm_indicator_eq_eLpNorm_restrict U.isOpen.measurableSet.nullMeasurableSet,
         eLpNorm_indicator_eq_eLpNorm_restrict U.isOpen.measurableSet.nullMeasurableSet]
 
-/-- An `Lᵖ` distributional Cauchy–Riemann solution with source `f` has directional weak-derivative
-test bounds on a smaller neighborhood of every compact subset, in terms of the `Lᵖ` seminorms of the
-solution and of `f`. The bound uses the conjugate test exponent and assumes no classical or weak
-differentiability of the solution, and does not assume `f ∈ Lᵖ`. -/
+omit [CompleteSpace F] in
+/-- A test bound proved for `u ∈ Lᵖ(U)` holds for every `u`, with the constant `max 1 C`: if the
+`Lᵖ` seminorm of `u` is infinite, then the right-hand side is infinite or the left-hand side
+vanishes. -/
+private theorem enorm_integral_lineDeriv_smul_le_of_memLp_imp (hp : p ≠ 0) {U V : Opens ℂ}
+    {u : ℂ → F} {a : ℝ≥0∞} {C : ℝ≥0}
+    (h : MemLp u p (volume.restrict U) → ∀ (φ : 𝓓(V, ℝ)) (v : ℂ),
+      ‖∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z v • u z‖ₑ ≤
+        C * ‖v‖ₑ * (a + eLpNorm u p (volume.restrict U)) * eLpNorm (φ : ℂ → ℝ) q volume)
+    (φ : 𝓓(V, ℝ)) (v : ℂ) :
+    ‖∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z v • u z‖ₑ ≤
+      (max 1 C : ℝ≥0) * ‖v‖ₑ * (a + eLpNorm u p (volume.restrict U)) *
+        eLpNorm (φ : ℂ → ℝ) q volume := by
+  by_cases hu : MemLp u p (volume.restrict U)
+  · refine (h hu φ v).trans ?_
+    gcongr
+    exact le_max_right _ _
+  have htop : eLpNorm u p (volume.restrict U) = (∞ : ℝ≥0∞) := by
+    simpa [memLp_iff_eLpNorm_of_ne_zero hp] using hu
+  obtain rfl | hv := eq_or_ne v 0
+  · simp [_root_.lineDeriv_zero]
+  by_cases hφ : eLpNorm (φ : ℂ → ℝ) q volume = 0
+  · have hφ0 : (φ : ℂ → ℝ) = 0 :=
+      (φ.continuous.ae_eq_iff_eq volume continuous_zero).1
+        ((eLpNorm_eq_zero_iff (ENNReal.HolderConjugate.ne_zero q p)).1 hφ)
+    simp [hφ0, _root_.lineDeriv]
+  · have hC : ((max 1 C : ℝ≥0) : ℝ≥0∞) ≠ 0 := by
+      exact_mod_cast (zero_lt_one.trans_le (le_max_left 1 C)).ne'
+    rw [htop, add_top, ENNReal.mul_top (mul_ne_zero hC (eNorm_ne_zero.2 hv)), ENNReal.top_mul hφ]
+    exact le_top
+
+/-- A distributional Cauchy–Riemann solution `u` with source `f` has directional weak-derivative
+test bounds on a smaller neighborhood of every compact subset, in terms of the `Lᵖ` seminorms of `u`
+and of `f`. The bound uses the conjugate test exponent and assumes no classical or weak
+differentiability of the solution; it assumes neither `u ∈ Lᵖ` nor `f ∈ Lᵖ`. -/
 theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_eq
     (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) {U : Opens ℂ} {K : Set ℂ}
     (hK : IsCompact K) (hKU : K ⊆ U) :
     ∃ V : Opens ℂ, K ⊆ V ∧ IsCompact (closure (V : Set ℂ)) ∧
       closure (V : Set ℂ) ⊆ U ∧ ∃ C : ℝ≥0,
-      ∀ (u f : ℂ → F), MemLp u p (volume.restrict U) →
+      ∀ (u f : ℂ → F),
       (∀ φ : 𝓓(U, ℝ),
         (∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z 1 • u z) +
           I • (∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z I • u z) =
@@ -137,7 +168,8 @@ theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_e
   obtain ⟨C, hC⟩ :=
     exists_eLpNorm_fderiv_le_eLpNorm_conjWirtingerDeriv_add_eLpNorm (F := F) hp hp_top
       (U := W) (K := closure V₀) hWo hVc hVW
-  refine ⟨V, hKV, hVc, hVU, C, fun u f hu h φ v => ?_⟩
+  refine ⟨V, hKV, hVc, hVU, max 1 C, fun u f h =>
+    enorm_integral_lineDeriv_smul_le_of_memLp_imp (zero_lt_one.trans hp).ne' fun hu φ v => ?_⟩
   let u₀ := (U : Set ℂ).indicator u
   have hu₀ : MemLp u₀ p volume :=
     (memLp_indicator_iff_restrict U.isOpen.measurableSet.nullMeasurableSet).2 hu
@@ -167,7 +199,6 @@ theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_e
       (p := q) (μ := (volume : Measure ℂ))
     simpa only [ψ, TestFunction.coe_lineDerivCLM _ le_top] using hψ
   have hlim := (tendsto_integral_smul_normed_convolution hρ hψ hu₀).eNorm
-  have hfinal := le_of_tendsto hlim (.of_forall htest)
   have heq : (∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z v • u₀ z) =
       ∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z v • u z := by
     simp only [u₀, ← indicator_smul_apply (U : Set ℂ)
@@ -176,7 +207,7 @@ theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_e
     exact setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz => by
       rw [lineDeriv_of_notMem_tsupport (fun hm => hz (hVU (subset_closure
         (φ.tsupport_subset hm)))) v, zero_smul]
-  rwa [heq] at hfinal
+  exact heq ▸ le_of_tendsto hlim (.of_forall htest)
 
 omit [CompleteSpace F] in
 /-- The distributional Cauchy–Riemann equation on `U` restricts to every smaller open set `W`. -/
@@ -188,20 +219,18 @@ private theorem integral_conjWirtingerDeriv_eq_of_le {U W : Opens ℂ} (hWU : W 
     (∫ z, lineDeriv ℝ (ψ : ℂ → ℝ) z 1 • u z) +
       I • (∫ z, lineDeriv ℝ (ψ : ℂ → ℝ) z I • u z) =
         -(2 : ℝ) • (∫ z, (ψ : ℂ → ℝ) z • f z) := by
-  have hψ : ((TestFunction.monoCLM ℝ ψ : 𝓓(U, ℝ)) : ℂ → ℝ) = ψ := by
-    rw [TestFunction.monoCLM_apply, ite_eq_left ⟨le_rfl, hWU⟩]
-  simpa only [hψ] using h (TestFunction.monoCLM ℝ ψ)
+  simpa only [TestFunction.coe_monoCLM_of_le le_rfl hWU] using h (TestFunction.monoCLM ℝ ψ)
 
 /-- On any outer domain, the solution remainder may be measured in any larger `Lʳ` exponent.
 Exponent embedding is used only on a relatively compact neighborhood of the compact set; the source
-is still measured in `Lᵖ`, and need not be assumed to lie there. -/
+is still measured in `Lᵖ`. Neither seminorm is assumed to be finite. -/
 theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_eq_of_le
     (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) {r : ℝ≥0∞} (hpr : p ≤ r)
     {U : Opens ℂ} {K : Set ℂ}
     (hK : IsCompact K) (hKU : K ⊆ U) :
     ∃ V : Opens ℂ, K ⊆ V ∧ IsCompact (closure (V : Set ℂ)) ∧
       closure (V : Set ℂ) ⊆ U ∧ ∃ C : ℝ≥0,
-      ∀ (u f : ℂ → F), MemLp u r (volume.restrict U) →
+      ∀ (u f : ℂ → F),
       (∀ φ : 𝓓(U, ℝ),
         (∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z 1 • u z) +
           I • (∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z I • u z) =
@@ -231,12 +260,11 @@ theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_e
   obtain ⟨V, hKV, hVc, hVW, C, hC⟩ :=
     exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_eq
       (F := F) (q := q) hp hp_top hK hKW
-  refine ⟨V, hKV, hVc, hVW.trans hWU, C * B, fun u f hu h φ v => ?_⟩
-  have huW := hu.mono_measure (Measure.restrict_mono hWU le_rfl)
+  refine ⟨V, hKV, hVc, hVW.trans hWU, C * B, fun u f h φ v => ?_⟩
   have hemb : eLpNorm u p (volume.restrict W) ≤ A * eLpNorm u r (volume.restrict U) := by
     calc eLpNorm u p (volume.restrict W) ≤ eLpNorm u r (volume.restrict W) *
         (volume.restrict (W : Set ℂ)) univ ^ (1 / p.toReal - 1 / r.toReal) :=
-          eLpNorm_le_eLpNorm_mul_rpow_measure_univ hpr huW.aestronglyMeasurable
+          eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hpr hp0.pos
       _ ≤ eLpNorm u r (volume.restrict U) *
           (volume.restrict (W : Set ℂ)) univ ^ (1 / p.toReal - 1 / r.toReal) := by
         gcongr
@@ -252,8 +280,8 @@ theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_e
       _ = _ := (mul_add ..).symm
   calc ‖∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z v • u z‖ₑ ≤
       C * ‖v‖ₑ * (eLpNorm f p (volume.restrict W) + eLpNorm u p (volume.restrict W)) *
-        eLpNorm (φ : ℂ → ℝ) q volume := hC u f (huW.mono_exponent hpr)
-          (integral_conjWirtingerDeriv_eq_of_le hWU h) φ v
+        eLpNorm (φ : ℂ → ℝ) q volume :=
+          hC u f (integral_conjWirtingerDeriv_eq_of_le hWU h) φ v
     _ ≤ C * ‖v‖ₑ *
         (B * (eLpNorm f p (volume.restrict U) + eLpNorm u r (volume.restrict U))) *
           eLpNorm (φ : ℂ → ℝ) q volume :=

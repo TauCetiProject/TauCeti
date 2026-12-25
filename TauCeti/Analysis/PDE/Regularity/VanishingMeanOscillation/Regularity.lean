@@ -382,7 +382,7 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le {p : ℝ≥0�
   have hellk (k : ℕ) := uniformlyEllipticOn_mollifiedCoeff ha hell (φ k)
   have hakm (k : ℕ) := aestronglyMeasurable_mollifiedCoeff ha hell (φ k)
   obtain ⟨Gk, hGkc, hGkp, hGk2, hGlim⟩ := exists_holderOnWith_eLpNorm_le_tendsto_eLpNorm_sub hp.le
-    subset_rfl hG
+    measure_ball_lt_top.ne hG
   obtain ⟨uk, hukφ, hconv⟩ := exists_forall_energyFormH1_eq_and_tendsto ha hell hellk hakm
     (ae_tendsto_mollifiedCoeff ha hell (ContDiffBump.tendsto_rOut_shrinking hr₀) hφ2) hball hu
     (hG.mono_exponent hp.le) hGk2 hGlim
@@ -396,7 +396,7 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le {p : ℝ≥0�
     have hρk := hρ k
     have hreg := memLp_value_and_memLp_gradient_ball_of_holderOnWith (by linarith [hρk.1])
       hρk.2 (hellk k) (exists_holderOnWith_mollifiedCoeff ha hell (φ k) (by norm_num)
-        isBounded_ball) (hGkc k) (hukφ k) p
+        isBounded_ball) (hGkc k x₀ R) (hukφ k) p
     refine (hap (hakm k) (fun x => (hellk k).opNorm_matrixBilinearForm_le (mem_univ x))
       (fun c r hr hrr => (exists_setAverage_norm_mollifiedCoeff_sub_le ha hell
         (div_pos hδ₀ hK).le hη (φ k) (hφ2 k) (ContDiffBump.rOut_shrinking_le hr₀ k) c hr hrr).imp
