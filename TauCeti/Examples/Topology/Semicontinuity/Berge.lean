@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Semicontinuity.Berge
+import TauCeti.Data.Real.Supremum
 import TauCeti.Topology.Algebra.GroupWithZero.Order
 import TauCeti.Topology.Piecewise
 import TauCeti.Topology.Semicontinuity.Hemicontinuity
@@ -55,9 +56,8 @@ theorem argmaxCorr_mul_Icc (x : ℝ) :
 /-- The best payoff on the unit interval is the positive part of the parameter. -/
 theorem sSup_image_mul_Icc (x : ℝ) :
     sSup ((fun y ↦ x * y) '' Icc 0 1) = max x 0 := by
-  rw [← uIcc_of_le zero_le_one, image_const_mul_uIcc]
-  simp only [mul_zero, mul_one, uIcc]
-  rw [csSup_Icc inf_le_sup, max_comm]
+  simp_rw [mul_comm x]
+  simpa [max_comm] using Real.sSup_image_mul_const_Icc zero_le_one x
 
 /-- The argmax of multiplication on a fixed unit interval is upper hemicontinuous everywhere. -/
 theorem upperHemicontinuous_argmaxCorr_mul_Icc :
