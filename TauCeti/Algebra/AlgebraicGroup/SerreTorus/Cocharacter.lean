@@ -35,6 +35,8 @@ geometric characters, so that they pass to inverse limits of tori.
   add up to the weight.
 * `TauCeti.SerreTorus.cocharacter_comp_additiveCharacterMap_normMap`: the norm maps preserve the
   universal cocharacters.
+* `TauCeti.SerreTorus.characterEquiv_additiveCharacterMap`: the comparison of the maps on geometric
+  characters with `TauCeti.SerreTorus.homEquiv`.
 * `TauCeti.SerreTorus.characterEquiv_additiveCharacterMap_normMap`: the norm maps on geometric
   characters.
 * `TauCeti.SerreTorus.existsUnique_cocharacter_comp_additiveCharacterMap`: the universal property.
@@ -134,12 +136,13 @@ theorem characterEquiv_smul (σ : Field.absoluteGaloisGroup ℚ)
     ← ofMulDistribMulAction_geometricCharacterGroup_apply_apply]
   exact Rep.hom_comm_apply (geometricCharacterIso L).hom σ x
 
-/-- `homEquiv L T f` is the map induced by `f` on geometric characters, up to the identifications of
-the two character lattices with groups of geometric characters. -/
-private theorem homEquiv_eqToHom_apply {T : TorusCommHopfAlgCat ℚ} (f : T ⟶ torus L)
+/-- **Comparison with `homEquiv`.** For a homomorphism `f : S^L → T`, the map induced by `f` on
+geometric characters is the equivariant map `homEquiv L T f` on character lattices, after the
+identification of the character lattice of `T` with its group of geometric characters. -/
+theorem characterEquiv_additiveCharacterMap {T : TorusCommHopfAlgCat ℚ} (f : T ⟶ torus L)
     (x : additiveCharacterGroup T.obj.obj) :
-    homEquiv L T f ((eqToHom (characterLatticeFunctor_obj_obj T).symm).hom x) =
-      characterEquiv L (additiveCharacterMap f.hom.hom x) := by
+    characterEquiv L (additiveCharacterMap f.hom.hom x) =
+      homEquiv L T f ((eqToHom (characterLatticeFunctor_obj_obj T).symm).hom x) := by
   have h : eqToHom (characterLatticeFunctor_obj_obj T).symm ≫
       (characterLatticeFunctor.map f).hom ≫ (characterLatticeIso L).hom.hom =
         geometricCharacterRepresentationMap f.hom.hom ≫ (geometricCharacterIso L).hom := by
@@ -149,7 +152,7 @@ private theorem homEquiv_eqToHom_apply {T : TorusCommHopfAlgCat ℚ} (f : T ⟶ 
     ObjectProperty.FullSubcategory.comp_hom]
   -- The carrier of `geometricCharacterRepresentation H` is by definition the type
   -- `additiveCharacterGroup H` of `x`.
-  exact (Rep.comp_apply _ _ _).symm.trans (congr(($h).hom x).trans (Rep.comp_apply _ _ _))
+  exact ((Rep.comp_apply _ _ _).symm.trans (congr(($h).hom x).trans (Rep.comp_apply _ _ _))).symm
 
 /-- The image of the universal cocharacter under `f`, computed on character lattices. -/
 private theorem cocharacter_comp_additiveCharacterMap (ι₀ : L →ₐ[ℚ] AlgebraicClosure ℚ)
@@ -158,7 +161,7 @@ private theorem cocharacter_comp_additiveCharacterMap (ι₀ : L →ₐ[ℚ] Alg
       dualEquiv T (universalCocharacter L ι₀ ∘ₗ (homEquiv L T f).toLinearMap) :=
   LinearMap.ext fun x ↦ by
     rw [dualEquiv_apply, LinearMap.comp_apply, LinearMap.comp_apply, cocharacter,
-      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← homEquiv_eqToHom_apply,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, characterEquiv_additiveCharacterMap,
       Representation.IntertwiningMap.coe_toLinearMap]
 
 /-- The norm map `S^{L'} → S^L` along `i : L → L'` sends the universal cocharacter at `ι` to the one

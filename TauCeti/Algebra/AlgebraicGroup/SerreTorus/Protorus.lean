@@ -27,9 +27,9 @@ cocharacter** `μ` of `S`, read as an integral functional on the geometric chara
 way the weights of the `S^L` define the weight of `S`. It is fixed by the Galois group, and it
 is equal to `σμ + τσμ` for every `σ ∈ Gal(ℚ^al/ℚ)` and every complex conjugation `τ`.
 
-Every homomorphism from `S` to a `ℚ`-torus `T` factors through some `S^L`. This gives the universal
-property of `(S, μ)`: a cocharacter `μ_T` of `T` is the image of `μ` under a homomorphism `S → T`,
-necessarily unique, if and only if
+Every homomorphism from `S` to an affine group of finite type over `ℚ` factors through some `S^L`.
+For `ℚ`-tori `T` this gives the universal property of `(S, μ)`: a cocharacter `μ_T` of `T` is the
+image of `μ` under a homomorphism `S → T`, necessarily unique, if and only if
 ```
 (σ - 1)(τ + 1) μ_T = 0 = (τ + 1)(σ - 1) μ_T   for all σ ∈ Gal(ℚ^al/ℚ).
 ```
@@ -55,8 +55,8 @@ property of `S` thus follows from that of the `(S^L, μ^L)`.
   `TauCeti.SerreProtorus.exists_additiveCharacterMap_levelMap_eq`: every geometric character of `S`
   comes from some `S^L`, uniquely up to enlarging `L`.
 * `TauCeti.SerreProtorus.exists_comp_proj_eq` and
-  `TauCeti.SerreProtorus.exists_comp_levelMap_eq`: a homomorphism from `S` to a torus factors
-  through some `S^L`, uniquely up to enlarging `L`.
+  `TauCeti.SerreProtorus.exists_comp_levelMap_eq`: a homomorphism from `S` to an affine
+  group of finite type factors through some `S^L`, uniquely up to enlarging `L`.
 * `characterDualRepresentation_cocharacter_add_characterDualRepresentation_eq_weight`:
   `σμ + τσμ` is the weight.
 * `TauCeti.SerreProtorus.exists_cocharacter_comp_additiveCharacterMap_iff` and
@@ -224,25 +224,21 @@ theorem pointsMulEquiv_mapValue {R' : Type*} [CommSemiring R'] [Algebra ℚ R'] 
 
 end Points
 
-/-- **Finite-level factorization.** Every homomorphism from the Serre protorus to a `ℚ`-torus
-factors through some `S^L`. -/
-theorem exists_comp_proj_eq {T : TorusCommHopfAlgCat ℚ} (φ : T.obj.obj ⟶ protorus) :
-    ∃ L, ∃ f : T ⟶ torus L.val, f.hom.hom ≫ proj L = φ := by
-  have : Algebra.FinitePresentation ℚ T.obj.obj :=
-    Algebra.FinitePresentation.of_finiteType.1 T.obj.property
-  obtain ⟨L, ψ, hψ⟩ := exists_comp_directLimitι_eq φ
-  exact ⟨L, ObjectProperty.homMk (ObjectProperty.homMk ψ), hψ⟩
+/-- **Finite-level factorization.** Every homomorphism from the Serre protorus to an affine group of
+finite type over `ℚ`, for instance a torus or `GLₙ`, factors through some `S^L`. -/
+theorem exists_comp_proj_eq {H : _root_.CommHopfAlgCat.{0} ℚ} [Algebra.FiniteType ℚ H]
+    (φ : H ⟶ protorus) : ∃ L, ∃ f : H ⟶ (torus L.val).obj.obj, f ≫ proj L = φ :=
+  have : Algebra.FinitePresentation ℚ H := Algebra.FinitePresentation.of_finiteType.1 ‹_›
+  exists_comp_directLimitι_eq φ
 
-/-- Two homomorphisms `S^L → T` that agree on the Serre protorus agree on `S^{L'}` for some finite
-Galois CM field `L' ⊇ L`. -/
-theorem exists_comp_levelMap_eq {T : TorusCommHopfAlgCat ℚ}
-    {L : GaloisCMSubfield (AlgebraicClosure ℚ)} {f g : T ⟶ torus L.val}
-    (h : f.hom.hom ≫ proj L = g.hom.hom ≫ proj L) :
-    ∃ L', ∃ hL : L ≤ L', f ≫ levelMap L L' hL = g ≫ levelMap L L' hL := by
-  have : Algebra.FiniteType ℚ T.obj.obj := T.obj.property
-  obtain ⟨L', hL, hL'⟩ := exists_comp_ofHom_eq_of_comp_directLimitι_eq h
-  refine ⟨L', hL, ObjectProperty.hom_ext _ (ObjectProperty.hom_ext _ ?_)⟩
-  simpa only [ObjectProperty.FullSubcategory.comp_hom, _root_.CommHopfAlgCat.ofHom_hom] using hL'
+/-- Two homomorphisms from `S^L` to an affine group of finite type over `ℚ` that agree on the Serre
+protorus agree on `S^{L'}` for some finite Galois CM field `L' ⊇ L`. -/
+theorem exists_comp_levelMap_eq {H : _root_.CommHopfAlgCat.{0} ℚ} [Algebra.FiniteType ℚ H]
+    {L : GaloisCMSubfield (AlgebraicClosure ℚ)} {f g : H ⟶ (torus L.val).obj.obj}
+    (h : f ≫ proj L = g ≫ proj L) :
+    ∃ L', ∃ hL : L ≤ L', f ≫ (levelMap L L' hL).hom.hom = g ≫ (levelMap L L' hL).hom.hom := by
+  simpa only [_root_.CommHopfAlgCat.ofHom_hom] using
+    exists_comp_ofHom_eq_of_comp_directLimitι_eq h
 
 /-- Every geometric character of the Serre protorus comes from some `S^L`. -/
 theorem exists_additiveCharacterMap_proj_eq (x : additiveCharacterGroup protorus) :
@@ -402,8 +398,13 @@ theorem eq_of_cocharacter_comp_additiveCharacterMap_eq {T : TorusCommHopfAlgCat 
     {φ ψ : T.obj.obj ⟶ protorus}
     (h : cocharacter ∘ₗ additiveCharacterMap φ = cocharacter ∘ₗ additiveCharacterMap ψ) :
     φ = ψ := by
-  obtain ⟨L₁, f₁, rfl⟩ := exists_comp_proj_eq φ
-  obtain ⟨L₂, f₂, rfl⟩ := exists_comp_proj_eq ψ
+  have : Algebra.FiniteType ℚ T.obj.obj := T.obj.property
+  -- A morphism of the underlying Hopf algebras is a morphism of tori.
+  have key (φ : T.obj.obj ⟶ protorus) : ∃ L, ∃ f : T ⟶ torus L.val, f.hom.hom ≫ proj L = φ :=
+    let ⟨L, f, hf⟩ := exists_comp_proj_eq φ
+    ⟨L, ObjectProperty.homMk (ObjectProperty.homMk f), hf⟩
+  obtain ⟨L₁, f₁, rfl⟩ := key φ
+  obtain ⟨L₂, f₂, rfl⟩ := key ψ
   obtain ⟨L, h₁, h₂⟩ := exists_ge_ge L₁ L₂
   -- Move both factorizations to a common level.
   rw [← levelMap_comp_proj h₁, ← levelMap_comp_proj h₂] at h ⊢
