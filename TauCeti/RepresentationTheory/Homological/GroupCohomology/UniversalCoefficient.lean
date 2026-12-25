@@ -252,6 +252,8 @@ theorem groupCohomologyUniversalCoefficientEquiv_apply_snd
     (A.groupCohomologyUniversalCoefficientEquiv N n x).2 =
       A.groupCohomologyKronecker N (n + 1) x := by
   rw [groupCohomologyKronecker_eq_kronecker, ← groupCohomologyDualEquiv_apply]
+  -- By definition, the decomposition is `Rep.groupCohomologyDualEquiv` followed by the one for the
+  -- chain complex.
   exact TauCeti.ChainComplex.universalCoefficientEquiv_apply_snd rfl _
 
 end Ext
@@ -280,6 +282,16 @@ theorem trivialCochainsDualIso_hom :
   (rfl)
 
 variable {k G N} in
+/-- In degree `n`, the map of cochains along `Rep.ihomUnitIso` applies this isomorphism to each
+value of the cochain. -/
+private theorem cochainsMap_ihomUnitIso_f_apply (n : ℕ) (κ : (Fin n → G) → N) :
+    (cochainsMap (A := Rep.trivial k G N) (MonoidHom.id G)
+        ((Rep.trivial k G N).ihomUnitIso).hom).f n κ =
+      (fun g ↦ (Rep.trivial k G N).ihomUnitIso.hom.hom (κ g) :
+        (Fin n → G) → (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N)) :=
+  LinearMap.congr_fun (cochainsMap_id_f_hom_eq_compLeft (Rep.trivial k G N).ihomUnitIso.hom n) κ
+
+variable {k G N} in
 /-- The linear form of a cochain `κ` sends a chain `∑ r_g [g]` to `∑ r_g • κ g`. -/
 theorem trivialCochainsDualIso_hom_f_apply (n : ℕ) (κ : (Fin n → G) → N)
     (c : (Fin n → G) →₀ k) :
@@ -289,11 +301,10 @@ theorem trivialCochainsDualIso_hom_f_apply (n : ℕ) (κ : (Fin n → G) → N)
   -- the cochain with values in `Homₖ(k, N)` that corresponds to `κ`
   let κ' : (Fin n → G) → (Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N) :=
     fun g ↦ (Rep.trivial k G N).ihomUnitIso.hom.hom (κ g)
-  -- In degree `n` the first factor of `trivialCochainsDualIso` sends `κ` to `κ'`, by
-  -- `groupCohomology.cochainsMap_id_f_hom_eq_compLeft`.
+  -- The first factor of `trivialCochainsDualIso` sends `κ` to `κ'`.
   have hκ : (cochainsMap (A := Rep.trivial k G N) (MonoidHom.id G)
       ((Rep.trivial k G N).ihomUnitIso).hom).f n κ = κ' :=
-    LinearMap.congr_fun (cochainsMap_id_f_hom_eq_compLeft (Rep.trivial k G N).ihomUnitIso.hom n) κ
+    cochainsMap_ihomUnitIso_f_apply n κ
   have h : (trivialCochainsDualIso k G N).hom.f n κ =
       ((Rep.trivial k G k).inhomogeneousCochainsDualIso N).hom.f n κ' := by
     rw [trivialCochainsDualIso_hom, HomologicalComplex.comp_f, ← hκ]
@@ -342,8 +353,11 @@ private theorem iCocycles_cocyclesMap_ihomUnitIso_apply (n : ℕ)
           (cocyclesMap (A := Rep.trivial k G N) (MonoidHom.id G)
             ((Rep.trivial k G N).ihomUnitIso).hom n κ) g) r =
       r • (iCocycles (Rep.trivial k G N) n κ g : N) := by
-  have h := ConcreteCategory.congr_hom (cyclesMap_i (cochainsMap (A := Rep.trivial k G N)
-    (MonoidHom.id G) ((Rep.trivial k G N).ihomUnitIso).hom) n) κ
+  have h := (ConcreteCategory.comp_apply _ _ _).symm.trans <|
+    (ConcreteCategory.congr_hom (cyclesMap_i (cochainsMap (A := Rep.trivial k G N)
+      (MonoidHom.id G) ((Rep.trivial k G N).ihomUnitIso).hom) n) κ).trans <|
+    (ConcreteCategory.comp_apply _ _ _).trans <|
+    cochainsMap_ihomUnitIso_f_apply n (iCocycles (Rep.trivial k G N) n κ)
   exact (congrArg (fun c : (Fin n → G) → (k →ₗ[k] N) ↦ c g r) h).trans
     ((Rep.trivial k G N).ihomUnitIso_hom_apply _ r)
 
@@ -605,6 +619,8 @@ theorem universalCoefficientEquiv_apply_snd
     (x : groupCohomology (Rep.trivial k G N) (n + 1)) :
     (universalCoefficientEquiv k G N n x).2 = cohomologyEvaluation k G N (n + 1) x := by
   rw [cohomologyEvaluation_apply, ← unitEquiv_apply]
+  -- By definition, the decomposition is `unitEquiv` followed by the decomposition for the
+  -- representation `k`.
   exact (Rep.trivial k G k).groupCohomologyUniversalCoefficientEquiv_apply_snd n _
 
 end Ext
