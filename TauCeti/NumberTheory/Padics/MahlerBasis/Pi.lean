@@ -59,6 +59,8 @@ with values in `C(ℤ_[p]^ι, E)`. These tend to zero by Mahler's theorem, for e
 * `TauCeti.PadicInt.hasSum_mvMahler`: a continuous function is the sum of its Mahler series.
 * `TauCeti.PadicInt.norm_eq_iSup_norm_mvMahlerCoeff`: its norm is the supremum of the norms of
   its coefficients.
+* `TauCeti.PadicInt.norm_le_of_forall_norm_mvMahlerCoeff_le`: the bound of a function by its
+  coefficients, without completeness.
 
 ## References
 
@@ -176,6 +178,22 @@ theorem mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter (f : (ι → ℤ_[p]) → E)
       · simp [hβi]
       · simp [hj]
 
+/-- The Mahler coefficients of a constant function `c` are `c` at `0` and vanish elsewhere. -/
+@[simp]
+theorem mvMahlerCoeff_const (c : E) (α : ι → ℕ) :
+    mvMahlerCoeff (p := p) (fun _ ↦ c) α = if α = 0 then c else 0 := by
+  split_ifs with hα
+  · simp [hα]
+  obtain ⟨i, hi⟩ : ∃ i, α i ≠ 0 := by simpa [funext_iff] using hα
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hi
+  have h0 (m : ℕ) : Δ_[Pi.single i (1 : ℤ_[p])]^[m] (fun _ : ι → ℤ_[p] ↦ (0 : E)) = 0 := by
+    induction m with
+    | zero => rfl
+    | succ m ih => rw [iterate_succ_apply, fwdDiff_const, ih]
+  rw [mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter _ α i, hn, iterate_succ_apply, fwdDiff_const,
+    h0]
+  simp [mvMahlerCoeff_def]
+
 /-- **Gregory–Newton formula** in several variables: the value of `f` at a natural point `n` is
 `∑ α ≤ n, (∏ i, n i choose α i) • Δ^α f (0)`. -/
 theorem apply_natCast_eq_sum_mvMahlerCoeff (f : (ι → ℤ_[p]) → E) (n : ι → ℕ) :
@@ -222,6 +240,20 @@ theorem norm_mvMahlerCoeff_le {f : (ι → ℤ_[p]) → E} {C : ℝ}
 theorem norm_mvMahlerCoeff_le_norm (f : C(ι → ℤ_[p], E)) (α : ι → ℕ) :
     ‖mvMahlerCoeff f α‖ ≤ ‖f‖ :=
   norm_mvMahlerCoeff_le (fun _ ↦ f.norm_coe_le_norm _) α
+
+/-- A continuous function on `ℤ_[p]^ι` is bounded by any bound on its Mahler coefficients, for
+every ultrametric seminormed group `E`, complete or not. -/
+theorem norm_le_of_forall_norm_mvMahlerCoeff_le {f : C(ι → ℤ_[p], E)} {C : ℝ}
+    (hf : ∀ α, ‖mvMahlerCoeff f α‖ ≤ C) : ‖f‖ ≤ C := by
+  have hC : 0 ≤ C := (norm_nonneg _).trans (hf 0)
+  refine (f.norm_le hC).2 fun x ↦ ?_
+  -- The closed set where `‖f‖ ≤ C` contains the dense set of natural points.
+  have hnat (n : ι → ℕ) : ‖f fun i ↦ (n i : ℤ_[p])‖ ≤ C := by
+    rw [apply_natCast_eq_sum_mvMahlerCoeff (⇑f) n]
+    exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg hC fun α _ ↦
+      (IsUltrametricDist.norm_nsmul_le _ _).trans (hf α)
+  exact (DenseRange.piMap fun _ ↦ denseRange_natCast).induction_on x
+    (isClosed_le (by fun_prop) continuous_const) hnat
 
 end CoeffNorm
 
