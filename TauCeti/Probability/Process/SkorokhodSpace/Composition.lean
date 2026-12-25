@@ -34,11 +34,12 @@ continuous at `y 0` (`TauCeti.Cadlag.continuousWithinAt_comp`). Neither strict m
 continuity of `x` at `y 0` can be dropped in the second case: for `x = 1_{[1, ∞)}`, the clocks
 `min t (1 - 1 / n)` and `1 - 1 / n + t` converge to `min t 1` and `1 + t`, but the compositions with
 `x` do not converge to the composition with the limit. For second-countable `E`, composition is also
-Borel measurable on these pairs. So, along a countably generated filter, it preserves joint
-convergence in law of random paths and random clocks when the approximating pairs almost surely have
-a continuous path or a nondecreasing clock and the limit almost surely satisfies one of the two
-conditions (`MeasureTheory.TendstoInDistribution.cadlagComp`). This is how a random walk run by a
-random clock, or shifted by a random time, is shown to converge.
+Borel measurable on the pairs `(x, y)` with `x ∘ y` càdlàg, which include these. So, along a
+countably generated filter, it preserves joint convergence in law of random paths and random clocks
+when the approximating pairs almost surely have a continuous path or a nondecreasing clock and the
+limit almost surely satisfies one of the two conditions
+(`MeasureTheory.TendstoInDistribution.cadlagComp`). This is how a random walk run by a random clock,
+or shifted by a random time, is shown to converge.
 
 ## Main declarations
 
@@ -147,12 +148,12 @@ theorem _root_.Monotone.cadlagComp {y z : Cadlag ℝ≥0} (hy : Monotone y) (hz 
   rw [coe_comp_of_monotone y hz]
   exact hy.comp hz
 
-/-- Composition is associative for nondecreasing clocks. -/
-theorem comp_assoc (x : Cadlag E) {y z : Cadlag ℝ≥0} (hy : Monotone y) (hz : Monotone z) :
-    comp (comp x y) z = comp x (comp y z) := by
-  ext t
-  simp only [coe_comp_of_monotone _ hz, coe_comp_of_monotone _ hy,
-    coe_comp_of_monotone _ (hy.cadlagComp hz), comp_apply]
+/-- Composition is associative when `x ∘ y` and `y ∘ z` are càdlàg, in particular for nondecreasing
+clocks `y` and `z`. The function `x ∘ y ∘ z` need not be càdlàg. -/
+theorem comp_assoc (x : Cadlag E) {y z : Cadlag ℝ≥0} (hxy : IsCadlag (x ∘ y))
+    (hyz : IsCadlag (y ∘ z)) : comp (comp x y) z = comp x (comp y z) := by
+  rw [comp_def (comp x y), comp_def x (comp y z), coe_comp_of_isCadlag x y hxy,
+    coe_comp_of_isCadlag y z hyz, Function.comp_assoc]
 
 /-- Composing with an order isomorphism of the time axis is the time change by it. -/
 @[simp] theorem comp_ofContinuous_orderIso (x : Cadlag E) (c : ℝ≥0 ≃o ℝ≥0) :
@@ -360,47 +361,52 @@ theorem _root_.Measurable.cadlagComp (hf : Measurable f) (hg : Measurable g)
   simp only [coe_comp_of_isCadlag _ _ (h _), comp_apply]
   exact measurable_eval₂.comp (hf.prodMk ((measurable_eval t).comp hg))
 
-/-- For second-countable `E`, composition is Borel measurable on the pairs with a continuous path or
-a nondecreasing clock. -/
+/-- For second-countable `E`, composition is Borel measurable on the pairs whose composed function
+is càdlàg, in particular on the pairs with a continuous path or a nondecreasing clock. -/
 theorem measurable_comp :
-    Measurable fun p : {p : Cadlag E × Cadlag ℝ≥0 // Continuous p.1 ∨ Monotone p.2} ↦
+    Measurable fun p : {p : Cadlag E × Cadlag ℝ≥0 // IsCadlag (p.1 ∘ p.2)} ↦
       comp p.val.1 p.val.2 :=
   (measurable_fst.comp measurable_subtypeVal).cadlagComp (measurable_snd.comp measurable_subtypeVal)
-    fun p ↦ isCadlag_comp p.property
+    fun p ↦ p.property
 
-omit [SecondCountableTopology E] in
+/-- For second-countable `E`, the composition of an almost everywhere measurable random path and
+random clock is almost everywhere measurable if almost every composed function is càdlàg, in
+particular if almost surely the path is continuous or the clock is nondecreasing. -/
+theorem _root_.AEMeasurable.cadlagComp {μ : Measure Ω} (hf : AEMeasurable f μ)
+    (hg : AEMeasurable g μ) (h : ∀ᵐ ω ∂μ, IsCadlag (f ω ∘ g ω)) :
+    AEMeasurable (fun ω ↦ comp (f ω) (g ω)) μ := by
+  -- On a measurable set of full measure, `f` and `g` agree with measurable functions and the
+  -- composed functions are càdlàg.
+  obtain ⟨s, hs, hsm, hfg⟩ := (hf.ae_eq_mk.and (hg.ae_eq_mk.and h)).exists_measurable_mem
+  rw [← Measure.restrict_eq_self_of_ae_mem hs]
+  refine aemeasurable_restrict_of_measurable_subtype hsm (Measurable.cadlagComp ?_ ?_
+    fun ω ↦ (hfg ω ω.property).2.2)
+  · simpa only [Function.comp_def, (hfg _ (Subtype.property _)).1] using
+      hf.measurable_mk.comp measurable_subtypeVal
+  · simpa only [Function.comp_def, (hfg _ (Subtype.property _)).2.1] using
+      hg.measurable_mk.comp measurable_subtypeVal
+
+/-- For second-countable `E`, composition is almost everywhere measurable for every measure under
+which almost every pair has a càdlàg composed function, in particular if almost every pair has a
+continuous path or a nondecreasing clock. -/
+theorem aemeasurable_comp {μ : Measure (Cadlag E × Cadlag ℝ≥0)}
+    (h : ∀ᵐ p ∂μ, IsCadlag (p.1 ∘ p.2)) :
+    AEMeasurable (fun p : Cadlag E × Cadlag ℝ≥0 ↦ comp p.1 p.2) μ :=
+  measurable_fst.aemeasurable.cadlagComp measurable_snd.aemeasurable h
+
+end Measurable
+
+section Law
+
+variable [PseudoEMetricSpace E]
+
 /-- The pairs with a continuous path or a nondecreasing clock form a measurable set. -/
 private theorem measurableSet_continuous_or_monotone :
     MeasurableSet {p : Cadlag E × Cadlag ℝ≥0 | Continuous p.1 ∨ Monotone p.2} :=
   (measurable_fst isClosed_setOf_continuous.measurableSet).union
     (measurable_snd isClosed_setOf_monotone.measurableSet)
 
-/-- For second-countable `E`, composition is almost everywhere measurable for every measure under
-which almost every pair has a continuous path or a nondecreasing clock. -/
-theorem aemeasurable_comp {μ : Measure (Cadlag E × Cadlag ℝ≥0)}
-    (h : ∀ᵐ p ∂μ, Continuous p.1 ∨ Monotone p.2) :
-    AEMeasurable (fun p : Cadlag E × Cadlag ℝ≥0 ↦ comp p.1 p.2) μ := by
-  -- These pairs form a measurable set `D`, on which composition is measurable.
-  let D : Set (Cadlag E × Cadlag ℝ≥0) := {p | Continuous p.1 ∨ Monotone p.2}
-  have hμ : μ.restrict D = μ := Measure.restrict_eq_self_of_ae_mem h
-  rw [← hμ]
-  exact aemeasurable_restrict_of_measurable_subtype measurableSet_continuous_or_monotone
-    measurable_comp
-
-/-- For second-countable `E`, the composition of an almost everywhere measurable random path and
-random clock is almost everywhere measurable if almost surely the path is continuous or the clock is
-nondecreasing. -/
-theorem _root_.AEMeasurable.cadlagComp {μ : Measure Ω} (hf : AEMeasurable f μ)
-    (hg : AEMeasurable g μ) (h : ∀ᵐ ω ∂μ, Continuous (f ω) ∨ Monotone (g ω)) :
-    AEMeasurable (fun ω ↦ comp (f ω) (g ω)) μ :=
-  (aemeasurable_comp <| (ae_map_iff (hf.prodMk hg) measurableSet_continuous_or_monotone).2
-    h).comp_aemeasurable (hf.prodMk hg)
-
-end Measurable
-
-section Law
-
-variable [PseudoEMetricSpace E] [SecondCountableTopology E] {l : Filter ι} [l.IsCountablyGenerated]
+variable [SecondCountableTopology E] {l : Filter ι} [l.IsCountablyGenerated]
 
 /-- **Composition preserves weak convergence of laws.** Let `E` be second-countable. Let laws `P i`
 of pairs of a càdlàg path and a clock converge weakly to `Q` along a countably generated filter,
@@ -415,8 +421,9 @@ theorem _root_.Filter.Tendsto.map_cadlagComp {P : ι → ProbabilityMeasure (Cad
       Continuous p.2 ∧ StrictMono p.2 ∧ ContinuousAt p.1 (p.2 0)) :
     Tendsto (fun i ↦ (P i).map fun p ↦ comp p.1 p.2) l (𝓝 (Q.map fun p ↦ comp p.1 p.2)) :=
   ProbabilityMeasure.tendsto_map_of_ae_continuousWithinAt hPQ
-    (D := {p | Continuous p.1 ∨ Monotone p.2}) hP (hP.mono fun _ ↦ aemeasurable_comp)
-    (aemeasurable_comp (hQ.mono fun _ ↦ Or.imp_right fun hp ↦ hp.2.1.monotone))
+    (D := {p | Continuous p.1 ∨ Monotone p.2}) hP
+    (hP.mono fun _ h ↦ aemeasurable_comp (h.mono fun _ ↦ isCadlag_comp))
+    (aemeasurable_comp (hQ.mono fun _ h ↦ isCadlag_comp (h.imp_right fun hp ↦ hp.2.1.monotone)))
     (hQ.mono fun _ ↦ continuousWithinAt_comp)
 
 /-- **Composition preserves convergence in law.** Let `E` be second-countable. Let the pairs
@@ -450,8 +457,9 @@ theorem _root_.MeasureTheory.TendstoInDistribution.cadlagComp {Ω : ι → Type*
   have hlim' := (ae_map_iff h.aemeasurable_limit (hfst.union (hsnd.inter (hsm.inter h0)))).2 hlim
   exact (tendstoInDistribution_comp_iff_tendsto_map (g := fun p ↦ comp p.1 p.2)
     h.forall_aemeasurable h.aemeasurable_limit
-    (fun i ↦ aemeasurable_comp (hXY' i))
-    (aemeasurable_comp (hlim'.mono fun _ ↦ Or.imp_right fun hp ↦ hp.2.1.monotone))).2
+    (fun i ↦ aemeasurable_comp ((hXY' i).mono fun _ ↦ isCadlag_comp))
+    (aemeasurable_comp (hlim'.mono fun _ h ↦
+      isCadlag_comp (h.imp_right fun hp ↦ hp.2.1.monotone)))).2
     (h.tendsto.map_cadlagComp (.of_forall hXY') hlim')
 
 end Law
