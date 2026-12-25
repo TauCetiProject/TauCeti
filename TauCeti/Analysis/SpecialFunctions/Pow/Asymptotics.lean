@@ -757,14 +757,52 @@ theorem IsBigO.nhdsGT_zero_rpow_of_le {R : Type*} [Norm R] {f : ℝ → R} {a c 
   rw [Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le a)]
   exact Real.rpow_le_rpow_of_exponent_ge ht.1 ht.2.le h
 
-/-- Power laws weaken at `+∞`: if `f = O(x ^ a)` as `x → ∞`, then `f = O(x ^ c)` for every
-`a ≤ c`. -/
-theorem IsBigO.atTop_rpow_of_le {R : Type*} [Norm R] {f : ℝ → R} {a c : ℝ}
-    (hf : f =O[atTop] fun x ↦ x ^ a) (h : a ≤ c) : f =O[atTop] fun x ↦ x ^ c := by
-  refine hf.trans (Eventually.isBigO ?_)
-  filter_upwards [eventually_ge_atTop 1] with x hx
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg (zero_le_one.trans hx) a)]
-  exact Real.rpow_le_rpow_of_exponent_le hx h
+namespace IsBigO
+
+variable {X Y V W U : Type*} {H : X → ℝ} {F : Y → ℝ}
+  {f : X → V} {g : X → W} {u : X → U} {n m : ℝ}
+
+section Norm
+
+variable [Norm V]
+
+/-- Raising the exponent preserves a power bound if the height is eventually at least one. -/
+theorem rpow_right_of_le {l : Filter X} (hf : f =O[l] fun x ↦ H x ^ n)
+    (hH : ∀ᶠ x in l, 1 ≤ H x) (hnm : n ≤ m) : f =O[l] fun x ↦ H x ^ m := by
+  refine hf.trans (.of_norm_eventuallyLE (hH.mono fun x hx ↦ ?_))
+  exact (Real.norm_of_nonneg (Real.rpow_nonneg (zero_le_one.trans hx) n)).le.trans
+    (Real.rpow_le_rpow_of_exponent_le hx hnm)
+
+/-- Pullback along a map tending to the filter of the original bound multiplies the
+exponents when the map itself satisfies a power bound on heights. -/
+theorem comp_rpow {l' : Filter X} (hf : f =O[l'] fun x ↦ H x ^ n) (hn : 0 ≤ n)
+    {φ : Y → X} {l : Filter Y} (hφl : Tendsto φ l l') (hφ : (H ∘ φ) =O[l] fun y ↦ F y ^ m)
+    (hF : ∀ᶠ y in l, 0 ≤ F y) : (f ∘ φ) =O[l] fun y ↦ F y ^ (m * n) := by
+  have hp := hφ.rpow hn (hF.mono fun y hy ↦ Real.rpow_nonneg hy m)
+  exact ((hf.comp_tendsto hφl).trans hp).congr' .rfl
+    (hF.mono fun _ hy ↦ (Real.rpow_mul hy m n).symm)
+
+end Norm
+
+/-- A norm bounded by a product of two power bounds has order the sum of their exponents.
+The exponents may be negative, even when the height can vanish. -/
+theorem rpow_of_norm_le_mul [Norm V] [SeminormedAddGroup W] [Norm U]
+    {l : Filter X} (hf : f =O[l] fun x ↦ H x ^ n) (hg : g =O[l] fun x ↦ H x ^ m)
+    (hH : ∀ᶠ x in l, 0 ≤ H x) (h : ∀ᶠ x in l, ‖u x‖ ≤ ‖f x‖ * ‖g x‖) :
+    u =O[l] fun x ↦ H x ^ (n + m) := by
+  obtain ⟨C, hC, hc⟩ := hf.exists_nonneg
+  obtain ⟨D, hD, hd⟩ := hg.exists_nonneg
+  refine isBigO_iff.mpr ⟨C * D, ?_⟩
+  filter_upwards [hc.bound, hd.bound, hH, h] with x hx hy hHx hu
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg hHx n)] at hx
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg hHx m)] at hy
+  refine hu.trans ((mul_le_mul hx hy (norm_nonneg _) (mul_nonneg hC
+    (Real.rpow_nonneg hHx n))).trans ?_)
+  rw [mul_mul_mul_comm]
+  exact mul_le_mul_of_nonneg_left ((Real.le_rpow_add hHx n m).trans (Real.le_norm_self _))
+    (mul_nonneg hC hD)
+
+end IsBigO
 
 /-- **A power law along the natural numbers holds in every degree.** If `u n = O(n ^ e)` as
 `n → ∞`, then `‖u n‖ ≤ C * (1 + n) ^ e` for every `n`, including `n = 0`, for some constant `C`. -/
