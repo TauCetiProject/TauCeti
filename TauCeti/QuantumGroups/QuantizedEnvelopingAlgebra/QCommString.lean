@@ -38,9 +38,9 @@ meant for Lusztig's operators on type-1 modules: with `w = Eⱼ^(m)` for `j ≠ 
   and `Kᵢ⁻¹`, if `w` has weight `a` for `Kᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.qCommString_succ_mul_f_sub`: the commutator of `s_(r+1)` and
   `Fᵢ`, if `w` commutes with `Fᵢ` and has weight `a` for `Kᵢ`, and `[r + 1]ᵢ! ≠ 0`.
-* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_mul_qCommString`: the expansion of
-  `Fᵢ^(b) s_t`, if `w` commutes with `Fᵢ` and has weight `-R` for `Kᵢ`, `t ≤ R`, and `[b]ᵢ!` and
-  `[t]ᵢ!` are nonzero.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_mul_qCommString_eq_sum`: the
+  expansion of `Fᵢ^(b) s_t`, if `w` commutes with `Fᵢ` and has weight `-R` for `Kᵢ`, `t ≤ R`, and
+  `[b]ᵢ!` and `[t]ᵢ!` are nonzero.
 
 ## References
 
@@ -162,7 +162,7 @@ theorem qCommString_succ_mul_f_sub (hF : w * f D q i = f D q i * w)
 /-! ### Products with divided powers of `Fᵢ` -/
 
 /-- The scalar identity adding the two halves of the recursion for
-`quantumDividedPower_f_mul_qCommString`. -/
+`quantumDividedPower_f_mul_qCommString_eq_sum`. -/
 private theorem zpow_mul_quantumInteger_add {p : K} (hp : p ≠ 0) {b m : ℕ} (hm : m ≤ b) :
     p ^ ((m : ℤ) * (b - m)) * quantumInteger p ((b + 1 - m : ℕ) : ℤ) +
         p ^ (((m : ℤ) + 1) * (b + 1 - m)) * quantumInteger p (m : ℤ) =
@@ -179,7 +179,7 @@ private theorem zpow_mul_quantumInteger_add {p : K} (hp : p ≠ 0) {b m : ℕ} (
   rw [e1, e2]
   ring
 
-/-- The coefficients in the recursion for `quantumDividedPower_f_mul_qCommString`. -/
+/-- The coefficients in the recursion for `quantumDividedPower_f_mul_qCommString_eq_sum`. -/
 private theorem coeff_add {p : K} (hp : p ≠ 0) (b m : ℕ) (c : K) :
     (if m ≤ b then p ^ ((m : ℤ) * (b - m)) * c * quantumInteger p ((b + 1 - m : ℕ) : ℤ) else 0) +
         (if m ≤ b + 1 then p ^ (((m : ℤ) + 1) * (b + 1 - m)) * c * quantumInteger p (m : ℤ)
@@ -204,8 +204,8 @@ private theorem f_mul_quantumDividedPower_f_mul {b m : ℕ}
   congr 2
   omega
 
-/-- `Fᵢ` times the term `m < t` of `quantumDividedPower_f_mul_qCommString`, `t = m + s + 1`, for
-`m ≤ b` and `[b + 1]ᵢ!`, `[s + 1]ᵢ!` nonzero. -/
+/-- `Fᵢ` times the term `m < t` of `quantumDividedPower_f_mul_qCommString_eq_sum`, `t = m + s + 1`,
+for `m ≤ b` and `[b + 1]ᵢ!`, `[s + 1]ᵢ!` nonzero. -/
 private theorem f_mul_qCommString_mul {R : ℕ} (hF : w * f D q i = f D q i * w)
     (hK : simpleK D q i * w = qi ^ (-R : ℤ) • (w * simpleK D q i))
     {b m s : ℕ} (hb : quantumFactorial qi (b + 1) ≠ 0)
@@ -258,8 +258,8 @@ private theorem f_mul_qCommString_mul {R : ℕ} (hF : w * f D q i = f D q i * w)
   rw [hexp]
   linear_combination qi ^ ((m : ℤ) * (b - m)) * qi ^ (2 * (b - m) : ℤ) * hbin
 
-/-- `Fᵢ` times the term `m ≤ b, t` of `quantumDividedPower_f_mul_qCommString`, for `[b + 1]ᵢ!` and
-`[t]ᵢ!` nonzero. -/
+/-- `Fᵢ` times the term `m ≤ b, t` of `quantumDividedPower_f_mul_qCommString_eq_sum`, for
+`[b + 1]ᵢ!` and `[t]ᵢ!` nonzero. -/
 private theorem f_mul_term {R : ℕ} (hF : w * f D q i = f D q i * w)
     (hK : simpleK D q i * w = qi ^ (-R : ℤ) • (w * simpleK D q i))
     {b m t : ℕ} (hb : quantumFactorial qi (b + 1) ≠ 0) (ht0 : quantumFactorial qi t ≠ 0)
@@ -289,7 +289,7 @@ private theorem f_mul_term {R : ℕ} (hF : w * f D q i = f D q i * w)
 nonzero, then a divided power of `Fᵢ` times the string term `s_t`, for `a = -R`, is
 `Fᵢ^(b) s_t = ∑_m qᵢ^(m(b-m)) [R-t+m choose m]ᵢ s_(t-m) Fᵢ^(b-m) Kᵢ^(-m)`, the sum over the
 `m ≤ b, t`. -/
-theorem quantumDividedPower_f_mul_qCommString {R : ℕ} (hF : w * f D q i = f D q i * w)
+theorem quantumDividedPower_f_mul_qCommString_eq_sum {R : ℕ} (hF : w * f D q i = f D q i * w)
     (hK : simpleK D q i * w = qi ^ (-R : ℤ) • (w * simpleK D q i))
     {b t : ℕ} (hb : quantumFactorial qi b ≠ 0) (ht0 : quantumFactorial qi t ≠ 0) (ht : t ≤ R) :
     quantumDividedPower qi (f D q i) b * qCommString qi (-R) (e D q i) w t =
