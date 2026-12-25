@@ -792,6 +792,30 @@ theorem ker_genericBigCellPoint :
   rw [GeneralLinear.pointsMulEquiv_symm_apply] at hx
   exact hle hx
 
+/-- Evaluation at the generic big-cell point embeds the integral coordinate algebra of `G_D` in the
+coordinate ring of `U⁻ × T × U`. This is `ChevalleyDatum.ker_genericBigCellPoint` read on the
+quotient. -/
+theorem ofConv_symm_genericBigCellPoint_injective :
+    Function.Injective (((D.pointsPresentation _).mulEquiv
+      (A := CommAlgCat.of ℤ t.BigCellCoordinateRing)).symm D.genericBigCellPoint).ofConv := by
+  set e := (((D.pointsPresentation _).mulEquiv
+    (A := CommAlgCat.of ℤ t.BigCellCoordinateRing)).symm D.genericBigCellPoint).ofConv
+  have he : e.comp (Ideal.Quotient.mkₐ ℤ _) = ((GeneralLinear.pointsMulEquiv (R := ℤ) D.dim).symm
+      (D.genericBigCellPoint : Matrix.GeneralLinearGroup (Fin D.dim) _)).ofConv := by
+    apply GeneralLinear.coordinateHopfAlgebra_algHom_ext
+    intro i j
+    have h := congrFun (congrFun (D.map_coordinateMatrix e) i) j
+    rw [WithConv.toConv_ofConv, MulEquiv.apply_symm_apply] at h
+    rw [GeneralLinear.pointsMulEquiv_symm_apply, GeneralLinear.generalLinearToPoint_apply, ← h]
+    simp only [coordinateMatrix_def, Matrix.map_apply, GeneralLinear.genericMatrix_apply,
+      AlgHom.comp_apply]
+  rw [injective_iff_map_eq_zero]
+  intro x hx
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  have hker : x ∈ RingHom.ker (e.comp (Ideal.Quotient.mkₐ ℤ _)).toRingHom := RingHom.mem_ker.mpr hx
+  rw [he, D.ker_genericBigCellPoint] at hker
+  exact Ideal.Quotient.eq_zero_iff_mem.mpr hker
+
 /-- **The coordinate algebra of the group scheme of a Chevalley datum is an integral domain**: it
 embeds in the coordinate ring of the big cell `U⁻ × T × U`. -/
 instance isDomain_coordinateHopfAlgebra : IsDomain D.coordinateHopfAlgebra := by
