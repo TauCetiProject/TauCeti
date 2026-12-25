@@ -44,8 +44,6 @@ property of `S` thus follows from that of the `(S^L, μ^L)`.
 * `TauCeti.SerreProtorus.proj L`: the projection `S → S^L`.
 * `TauCeti.SerreProtorus.lift`: the homomorphism into `S` attached to a compatible family of
   homomorphisms into the `S^L`.
-* `TauCeti.SerreProtorus.pointsMulEquiv`: the points of `S` are the compatible families of points of
-  the `S^L`.
 * `TauCeti.SerreProtorus.cocharacter` and `TauCeti.SerreProtorus.weight`: the universal cocharacter
   and the weight of `S`.
 
@@ -181,48 +179,6 @@ theorem proj_lift (g : ∀ L : GaloisCMSubfield (AlgebraicClosure ℚ), (torus L
   directLimitι_comp_directLimitDesc _ g hg L
 
 end Lift
-
-section Points
-
-variable (R : Type*) [CommSemiring R] [Algebra ℚ R]
-
-/-- **The points of the Serre protorus.** The `R`-points of `S` are the families of `R`-points of
-the Serre tori `S^L` compatible with the norm maps. -/
-noncomputable def pointsMulEquiv : WithConv (protorus →ₐ[ℚ] R) ≃*
-    DirectLimit.pointsLimit (fun (L L' : GaloisCMSubfield (AlgebraicClosure ℚ)) h ↦
-      (levelMap L L' h).hom.hom.hom) R :=
-  DirectLimit.pointsMulEquiv _ R
-
-variable {R}
-
-/-- The component at `L` of the family of a point of `S` is its image under the projection
-`S → S^L`. -/
-@[simp]
-theorem pointsMulEquiv_apply (x : WithConv (protorus →ₐ[ℚ] R))
-    (L : GaloisCMSubfield (AlgebraicClosure ℚ)) :
-    (pointsMulEquiv R x).val L = BialgHom.mapDomain (proj L).hom x :=
-  (DirectLimit.pointsMulEquiv_apply x L).trans <|
-    congr(BialgHom.mapDomain
-      $(hom_directLimitι (fun L L' h ↦ (levelMap L L' h).hom.hom.hom) L) x).symm
-
-/-- On the coordinate ring of `S^L`, the point of `S` attached to a compatible family is the member
-of the family at `L`. -/
-@[simp]
-theorem ofConv_pointsMulEquiv_symm_apply_proj
-    (c : DirectLimit.pointsLimit (fun (L L' : GaloisCMSubfield (AlgebraicClosure ℚ)) h ↦
-      (levelMap L L' h).hom.hom.hom) R) (L : GaloisCMSubfield (AlgebraicClosure ℚ))
-    (a : (torus L.val).obj.obj) :
-    ((pointsMulEquiv R).symm c).ofConv ((proj L).hom a) = (c.val L).ofConv a := by
-  rw [← BialgHom.mapDomain_apply_apply, ← pointsMulEquiv_apply, MulEquiv.apply_symm_apply]
-
-/-- `pointsMulEquiv` is natural in the ring `R`. -/
-theorem pointsMulEquiv_mapValue {R' : Type*} [CommSemiring R'] [Algebra ℚ R'] (φ : R →ₐ[ℚ] R')
-    (x : WithConv (protorus →ₐ[ℚ] R)) (L : GaloisCMSubfield (AlgebraicClosure ℚ)) :
-    (pointsMulEquiv R' (AlgHom.mapValue φ x)).val L =
-      AlgHom.mapValue φ ((pointsMulEquiv R x).val L) :=
-  DirectLimit.pointsMulEquiv_mapValue φ x L
-
-end Points
 
 /-- **Finite-level factorization.** Every homomorphism from the Serre protorus to an affine group of
 finite type over `ℚ`, for instance a torus or `GLₙ`, factors through some `S^L`. -/
