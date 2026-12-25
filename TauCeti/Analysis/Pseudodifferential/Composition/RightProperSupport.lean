@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Composition.ProperSupport
-public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Distribution
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.SmoothKernel
 import TauCeti.Analysis.Pseudodifferential.Composition.Associativity
@@ -53,6 +52,8 @@ and the kernels for different balls glue
   `TauCeti.ClassicalSymbol.exists_hasNearDiagonalKernel_quantizeSchwartzValue_eq_add_integral` for
   classical symbols, where `c` is classical with the homogeneous terms
   `sharpTerms a.term b.term`.
+* `Symbol.HasNearDiagonalKernel.exists_quantizeSchwartzValue_eq_add_integral_of_isAsymptoticSum`:
+  the same identity for every symbol `c` with `c ∼ ∑ₖ sharpTerm a b k`.
 * `TauCeti.Symbol.HasNearDiagonalKernel.exists_quantizeSchwartzValue_eq_self_add_integral`: if
   `Op(a)` is properly supported and `b` is any left parametrix symbol of `a`, then
   `Op(b) (Op(a) u) = u + ∫ K(·, y) u(y) dy` with `K` smooth; `b` need not have finite propagation.
@@ -217,6 +218,46 @@ theorem HasNearDiagonalKernel.exists_hasNearDiagonalKernel_quantizeSchwartzValue
       (by simpa using haa'.neg),
     exists_quantizeSchwartzValue_eq_properSharp_add_integral haa' ha' hb⟩
 
+/-- **Composition symbols with a properly supported right factor.** Let `b` be a symbol of order `m`
+of propagation at most `R`, and let `c` be any symbol with the composition expansion
+`c ∼ ∑ₖ sharpTerm a b k`. Then there is a smooth kernel `K` with
+
+`Op(a) (Op(b) u) (x) = Op(c) u (x) + ∫ K(x, y) u(y) dy`
+
+for every compactly supported Schwartz function `u`. -/
+theorem HasNearDiagonalKernel.exists_quantizeSchwartzValue_eq_add_integral_of_isAsymptoticSum
+    (a : Symbol n W U m') {b : Symbol n V W m} (hb : b.HasNearDiagonalKernel R) {μ : ℝ}
+    {c : Symbol n V U μ} (hμ : μ ≤ m' + m - (0 : ℕ))
+    (hc : IsAsymptoticSum (m := fun k : ℕ ↦ m' + m - k) (Symbol.inclusion hμ c) (a.sharpTerm b)) :
+    ∃ K : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] U, ContDiff ℝ ∞ K ∧
+      ∀ (u : 𝓢(CoordinateSpace n, V)) (hu : HasCompactSupport u) (x : CoordinateSpace n),
+        quantizeSchwartzValue a.coefficient
+          ((hb.hasCompactSupport_quantizeSchwartzValue hu).toSchwartzMap
+            (b.contDiff_quantizeSchwartzValue u)) x =
+          quantizeSchwartzValue c.coefficient u x + ∫ y, K (x, y) (u y) := by
+  obtain ⟨c₀, -, hc₀, K, hK, hKu⟩ :=
+    hb.exists_hasNearDiagonalKernel_quantizeSchwartzValue_eq_add_integral a one_pos
+  have hμ' : μ ≤ m' + m := by simpa using hμ
+  -- The symbol `c₀` is `c + s` with `s` smoothing, and `Op(s)` has a smooth kernel.
+  have hs : (c₀ - Symbol.inclusion hμ' c).IsSmoothing :=
+    (hc₀.isAsymptoticSum_inclusion_iff_isSmoothing_sub
+      (tendsto_atBot_add_const_left atTop (m' + m)
+        (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)) _ _ _).1 hc
+  set s := c₀ - Symbol.inclusion hμ' c with hsc
+  have hKs := hs.contDiff_quantizationKernel
+  refine ⟨_, hKs.add hK, fun u hu x ↦ ?_⟩
+  have hint {L : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] U} (hL : ContDiff ℝ ∞ L) :
+      Integrable fun y ↦ L (x, y) (u y) :=
+    u.continuous.integrable_clm_apply_of_continuousOn hu (subset_univ _)
+      (hL.continuous.comp (by fun_prop : Continuous fun y ↦ (x, y))).continuousOn
+  have hc' : quantizeSchwartzValue c₀.coefficient u x = quantizeSchwartzValue c.coefficient u x +
+      ∫ y, Function.uncurry (quantizationKernel s.coefficient) (x, y) (u y) := by
+    simp only [Function.uncurry_apply_pair]
+    rw [← quantizeSchwartzValue_eq_integral_quantizationKernel (hs.integrable_coefficient x), hsc,
+      coefficient_sub, quantizeSchwartzValue_coefficient_sub, coefficient_inclusion, add_sub_cancel]
+  rw [hKu u hu, hc', add_assoc, ← integral_add (hint hKs) (hint hK)]
+  simp only [add_apply]
+
 /-! ### Parametrices -/
 
 /-- **Left parametrices of properly supported operators.** Let `a` be a symbol of order `m` of
@@ -236,28 +277,9 @@ theorem HasNearDiagonalKernel.exists_quantizeSchwartzValue_eq_self_add_integral
         quantizeSchwartzValue b.coefficient
           ((ha.hasCompactSupport_quantizeSchwartzValue hu).toSchwartzMap
             (a.contDiff_quantizeSchwartzValue u)) x = u x + ∫ y, K (x, y) (u y) := by
-  obtain ⟨c, -, hc, K, hK, hKu⟩ :=
-    ha.exists_hasNearDiagonalKernel_quantizeSchwartzValue_eq_add_integral b one_pos
-  -- The symbol `c` is `1 + s` with `s` smoothing, and `Op(s)` has a smooth kernel.
-  have hs : (c - Symbol.inclusion (neg_add_cancel m).ge (const (.id ℂ V))).IsSmoothing :=
-    (hc.isAsymptoticSum_inclusion_iff_isSmoothing_sub
-      (tendsto_atBot_add_const_left atTop (-m + m)
-        (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)) _ _ _).1 hba
-  set s := c - Symbol.inclusion (neg_add_cancel m).ge (const (.id ℂ V)) with hsc
-  have hKs := hs.contDiff_quantizationKernel
-  refine ⟨_, hKs.add hK, fun u hu x ↦ ?_⟩
-  have hint {L : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] V} (hL : ContDiff ℝ ∞ L) :
-      Integrable fun y ↦ L (x, y) (u y) :=
-    u.continuous.integrable_clm_apply_of_continuousOn hu (subset_univ _)
-      (hL.continuous.comp (by fun_prop : Continuous fun y ↦ (x, y))).continuousOn
-  have hc' : quantizeSchwartzValue c.coefficient u x = u x + ∫ y, Function.uncurry
-      (quantizationKernel s.coefficient) (x, y) (u y) := by
-    simp only [Function.uncurry_apply_pair]
-    rw [← quantizeSchwartzValue_eq_integral_quantizationKernel (hs.integrable_coefficient x), hsc,
-      coefficient_sub, quantizeSchwartzValue_coefficient_sub, coefficient_inclusion,
-      funext (coefficient_const (n := n) (.id ℂ V)), quantizeSchwartzValue_id, add_sub_cancel]
-  rw [hKu u hu, hc', add_assoc, ← integral_add (hint hKs) (hint hK)]
-  simp only [add_apply]
+  obtain ⟨K, hK, hKu⟩ := ha.exists_quantizeSchwartzValue_eq_add_integral_of_isAsymptoticSum b _ hba
+  refine ⟨K, hK, fun u hu x ↦ ?_⟩
+  rw [hKu u hu x, funext (coefficient_const (n := n) (.id ℂ V)), quantizeSchwartzValue_id]
 
 end Symbol
 
