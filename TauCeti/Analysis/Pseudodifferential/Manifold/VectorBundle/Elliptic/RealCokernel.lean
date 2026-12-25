@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Cokernel
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Complexification
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Fredholm
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.RealComplexification
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -33,7 +34,13 @@ finite-dimensional (`TauCeti.IsSectionElliptic.finiteDimensional_ker_of_isFormal
 cokernel `Γ(W) ⧸ D Γ(V)` of `D` is represented by the smooth solutions of `D' v = 0`, and has
 their dimension
 (`TauCeti.IsSectionElliptic.finrank_ker_eq_finrank_quotient_range_of_isFormalAdjoint`).
-The kernel of `D` is finite-dimensional as well (`TauCeti.IsSectionElliptic.finiteDimensional_ker`).
+The kernel of `D` is finite-dimensional as well (`TauCeti.IsSectionElliptic.finiteDimensional_ker`),
+and so is its cokernel `Γ(W) ⧸ D Γ(V)` for any real elliptic `D`, with no measure, metric or formal
+adjoint (`TauCeti.IsSectionElliptic.finiteDimensional_coker`).
+The same splitting `Γ(W) = D Γ(V) ⊕ ker D'` holds when only `D' ∘ D` is elliptic and formally
+self-adjoint, provided the range of `D` meets `ker D'` trivially and the range of `D'` meets
+`ker D` trivially (`TauCeti.IsSectionElliptic.isCompl_range_ker_of_disjoint`), for instance for a
+metric connection and its formal adjoint.
 
 For instance, the Atiyah–Hitchin–Singer operator `δ₀ = (-d*, √2 d⁺) : Ω¹ → Ω⁰ ⊕ Ω⁺` of an
 oriented Riemannian four-manifold is elliptic
@@ -97,6 +104,9 @@ instances of the linear algebra of `TauCeti.LinearAlgebra.LinearMap.HodgeDecompo
 * `TauCeti.IsSectionElliptic.finrank_ker_eq_finrank_quotient_range_of_isFormalAdjoint`: `ker D'`
   has the dimension of the cokernel of `D`.
 * `TauCeti.IsSectionElliptic.finiteDimensional_ker`: `ker D` is finite-dimensional.
+* `TauCeti.IsSectionElliptic.finiteDimensional_coker`: `Γ(W) ⧸ D Γ(V)` is finite-dimensional.
+* `TauCeti.IsSectionElliptic.isCompl_range_ker_of_disjoint`: `Γ(W) = D Γ(V) ⊕ ker D'` when only
+  `D' ∘ D` is elliptic.
 * `TauCeti.IsSectionElliptic.isCompl_range_comp_add_comp_ker_inf_ker`: the Laplacian of a real
   elliptic complex satisfies `Γ(W) = Δ Γ(W) ⊕ (ker P' ⊓ ker Q)`.
 * `TauCeti.IsSectionElliptic.finiteDimensional_ker_inf_ker`: the harmonic sections form a
@@ -155,6 +165,22 @@ theorem IsSectionElliptic.finiteDimensional_ker
     ((isSectionClassicalElliptic_complexifyLinearMap_iff hD).2
       hDe).finiteDimensional_ker_restrictScalars
       (complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators hD)
+
+/-- **The cokernel of a real elliptic operator is finite-dimensional.** On a compact manifold, the
+cokernel `Γ(W) ⧸ D Γ(V)` of a real elliptic differential operator `D : Γ(V) → Γ(W)` acting on
+smooth sections is finite-dimensional. This is the real form of
+`TauCeti.IsSectionClassicalElliptic.finiteDimensional_coker`, and involves no measure, metric or
+formal adjoint. -/
+theorem IsSectionElliptic.finiteDimensional_coker
+    (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k)
+    (hDe : IsSectionElliptic ⟨D, hD⟩) :
+    FiniteDimensional ℝ (Cₛ^∞⟮I₀; G, W⟯ ⧸ LinearMap.range D) := by
+  have := ((isSectionClassicalElliptic_complexifyLinearMap_iff hD).2 hDe).finiteDimensional_coker
+    (complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators hD)
+  have : FiniteDimensional ℝ (_ ⧸ LinearMap.range (complexifyLinearMap D)) :=
+    Module.Finite.trans ℂ _
+  exact finiteDimensional_quotient_range_of_complexifyLinearMap
+    (Submodule.Quotient.restrictScalarsEquiv ℝ _).symm.finiteDimensional
 
 end Kernel
 
@@ -307,6 +333,45 @@ theorem finrank_ker_eq_finrank_quotient_range_of_isFormalAdjoint
 end IsSectionElliptic
 
 end Cokernel
+
+/-! ### Splittings by operators `D` with `D' ∘ D` elliptic -/
+
+section Splitting
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, NormedAddCommGroup (V x)]
+  [∀ x, InnerProductSpace ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F V]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
+  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+  [FiberBundle G W] [VectorBundle ℝ G W]
+  {k : ℕ} {D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯}
+  {D' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯}
+
+local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
+
+/-- **The splitting `Γ(W) = D Γ(V) ⊕ ker D'` when `D' ∘ D` is elliptic.** Let
+`D : Γ(V) → Γ(W)` and `D' : Γ(W) → Γ(V)` be such that `D' ∘ D` is an elliptic differential operator
+and formally self-adjoint. If the range of `D` meets the kernel of `D'` trivially and the range of
+`D'` meets the kernel of `D` trivially, then `Γ(W) = D Γ(V) ⊕ ker D'`, although `D` need not be
+elliptic. This is `LinearMap.isCompl_range_ker_of_codisjoint` applied to the splitting
+`TauCeti.IsSectionElliptic.isCompl_range_ker_of_isFormalAdjoint` for `D' ∘ D`. -/
+theorem IsSectionElliptic.isCompl_range_ker_of_disjoint
+    {hL : D' ∘ₗ D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; F, V⟯ k}
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) (hLe : IsSectionElliptic ⟨D' ∘ₗ D, hL⟩)
+    (hLL : (D' ∘ₗ D).IsFormalAdjoint (D' ∘ₗ D) μ)
+    (hDk : Disjoint (LinearMap.range D) (LinearMap.ker D'))
+    (hD'k : Disjoint (LinearMap.range D') (LinearMap.ker D)) :
+    IsCompl (LinearMap.range D) (LinearMap.ker D') :=
+  LinearMap.isCompl_range_ker_of_codisjoint
+    (isCompl_range_ker_of_isFormalAdjoint hμ hL hLe hLL).codisjoint hDk hD'k
+
+end Splitting
 
 /-! ### Elliptic complexes -/
 

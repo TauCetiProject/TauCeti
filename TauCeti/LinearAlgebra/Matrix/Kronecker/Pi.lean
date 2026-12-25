@@ -114,6 +114,15 @@ theorem kroneckerPi_apply {R : Type*} [CommMonoid R] (A : ∀ s : S, Matrix (a s
     kroneckerPi A β α = ∏ s : S, A s (β s) (α s) := by
   rw [kroneckerPi, Matrix.of_apply]
 
+/-- The Kronecker product of two Kronecker products over `S` is the Kronecker product over `S` of
+the factorwise Kronecker products, after splitting families of pairs into pairs of families. -/
+theorem kroneckerPi_kronecker_kroneckerPi {R : Type*} [CommMonoid R] {d : S → Type*}
+    (A : ∀ s, Matrix (a s) (b s) R) (B : ∀ s, Matrix (c s) (d s) R) :
+    kroneckerPi A ⊗ₖ kroneckerPi B = (kroneckerPi fun s ↦ A s ⊗ₖ B s).submatrix
+      (Equiv.arrowProdEquivProdArrow S a c).symm (Equiv.arrowProdEquivProdArrow S b d).symm := by
+  ext ⟨p, q⟩ ⟨u, v⟩
+  simp [kroneckerPi_apply, Finset.prod_mul_distrib]
+
 /-- The Kronecker product of a finite family of matrix products is the product of their Kronecker
 products. -/
 theorem kroneckerPi_mul {R : Type*} [CommSemiring R] [DecidableEq S]

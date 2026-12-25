@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Cuntz.Subequivalence
-public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit
+public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
 /-!

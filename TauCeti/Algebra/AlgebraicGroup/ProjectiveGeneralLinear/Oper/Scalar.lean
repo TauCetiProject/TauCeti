@@ -37,6 +37,9 @@ a change of coordinate is not treated here.
   have no automorphisms.
 * `TauCeti.ProjectiveGeneralLinear.IsOper.existsUnique_operTangent`: for `n = 2`, every oper is
   gauge equivalent to exactly one connection of the form `D + [[0, q], [1, 0]]`.
+* `TauCeti.ProjectiveGeneralLinear.exists_pointGauge_operTangent_eq`: over a field in which `2`
+  is invertible, with a nonzero derivation, every `PGL₂`-connection is gauge equivalent to an oper
+  in canonical form.
 * `TauCeti.ProjectiveGeneralLinear.scalarOperator_operMatrix`,
   `TauCeti.ProjectiveGeneralLinear.scalarOperator_operMatrix_smul`,
   `TauCeti.ProjectiveGeneralLinear.horizontal_operMatrix_iff`: for `n = 2` the operator of
@@ -173,5 +176,18 @@ theorem IsOper.existsUnique_operTangent [Invertible (2 : B)]
     rw [← huniq (X ^ 2 - C q) ⟨⟨hdeg, hlead, by simp [X_pow_eq_monomial, coeff_monomial]⟩, g', hg',
       by rw [h', operTangent_def, operMatrix_eq_operatorCompanion D]⟩]
     simp [X_pow_eq_monomial, coeff_monomial]
+
+/-- **Every `PGL₂`-connection has an oper structure.** Over a field in which `2` is invertible, with
+a nonzero derivation, every connection on the trivial `PGL₂`-torsor is a gauge transform of a
+connection `D + [[0, q], [1, 0]]`. -/
+theorem exists_pointGauge_operTangent_eq {K : Type*} [Field K] [Algebra R K] [Invertible (2 : K)]
+    {D : Derivation R K K} (hD : D ≠ 0) (d : Derivation R (coordinateHopfAlgebra 2 R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra 2 R) K)) :
+    ∃ (q : K) (g : WithConv (coordinateHopfAlgebra 2 R →ₐ[R] K)),
+      D.pointGauge g (operTangent R q) = d := by
+  obtain ⟨x, hx⟩ := exists_isOper_pointGauge hD d
+  obtain ⟨q, ⟨g, -, hg⟩, -⟩ := hx.existsUnique_operTangent D
+  rw [← D.pointGauge_mul] at hg
+  exact ⟨q, _, by rw [← hg, D.pointGauge_inv_pointGauge]⟩
 
 end TauCeti.ProjectiveGeneralLinear

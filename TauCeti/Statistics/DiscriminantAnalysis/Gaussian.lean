@@ -21,6 +21,11 @@ For a common covariance the quadratic terms cancel: `isRegressionFunction_sigmoi
 gives the resulting logistic model with the inverse-covariance weighted difference of means
 as its weight vector.
 
+Neither covariance can be degenerate on its own:
+`posDef_iff_posDef_of_isRegressionFunction` shows that, for an interior prior, a posterior avoiding
+the values `0` and `1`, such as a sigmoid, forces both covariances to be positive definite as soon
+as one is, since a degenerate Gaussian law is singular with respect to Lebesgue measure.
+
 ## References
 
 * C. M. Bishop, *Pattern Recognition and Machine Learning* (2006), §4.2.1, (4.64)–(4.67)
@@ -106,5 +111,23 @@ theorem isRegressionFunction_sigmoid_linear (p : unitInterval) (hp₀ : 0 < (p :
         (⟪μ₁, S⁻¹.toEuclideanLin μ₁⟫ - ⟪μ₀, S⁻¹.toEuclideanLin μ₀⟫) / 2))) := by
   simpa only [Bool.cond_self, qdaScore_eq_inner_add p μ₀ μ₁ hS.isHermitian] using
     isRegressionFunction_sigmoid_qdaScore p hp₀ hp₁ μ₀ μ₁ hS hS
+
+/-- **Degenerate Gaussian classes.** If a posterior probability of `true` for two Gaussian
+classes and an interior prior never takes the values `0` and `1`, the two covariances are positive
+definite together. So when exactly one covariance is degenerate, for instance zero, which makes its
+class a point mass, no sigmoid of a score, quadratic or not, is a posterior. -/
+theorem posDef_iff_posDef_of_isRegressionFunction {p : unitInterval}
+    (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) < 1) {μ₀ μ₁ : EuclideanSpace ℝ ι} {S₀ S₁ : Matrix ι ι ℝ}
+    {η : EuclideanSpace ℝ ι → ℝ}
+    (h : IsRegressionFunction
+      (classModel p fun b ↦ multivariateGaussian (cond b μ₁ μ₀) (cond b S₁ S₀)) η)
+    (h₀ : ∀ x, η x ≠ 0) (h₁ : ∀ x, η x ≠ 1) :
+    S₀.PosDef ↔ S₁.PosDef :=
+  ⟨fun hS₀ ↦ multivariateGaussian_absolutelyContinuous_volume_iff.mp
+      ((absolutelyContinuous_false_of_isRegressionFunction_ne_one hp₀ h h₁).trans
+        (multivariateGaussian_absolutelyContinuous hS₀ μ₀)),
+    fun hS₁ ↦ multivariateGaussian_absolutelyContinuous_volume_iff.mp
+      ((absolutelyContinuous_true_of_isRegressionFunction_ne_zero hp₁ h h₀).trans
+        (multivariateGaussian_absolutelyContinuous hS₁ μ₁))⟩
 
 end TauCeti.Statistics.DiscriminantAnalysis

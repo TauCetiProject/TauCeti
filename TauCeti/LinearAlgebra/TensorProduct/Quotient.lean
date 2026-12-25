@@ -117,6 +117,8 @@ relations, for instance the rationalisation of a module over an integral group r
   `N ⊗[R] I M` in `N ⊗[R] M` lies in `J (N ⊗[R] M)` when `I S ≤ J`.
 * `Submodule.baseChange_eq_top_iff_subsingleton`: the extension of scalars of `p ≤ M` to `A` is
   all of `A ⊗[R] M` exactly when `A ⊗[R] (M ⧸ p) = 0`.
+* `Submodule.lTensor_mkQ_smul_top_eq_zero_iff`: the kernel of `A ⊗[R] M → A ⊗[R] (M ⧸ J M)` is
+  `(J A) (A ⊗[R] M)`, for an ideal `J` of `R`.
 * `Submodule.rTensor_mkQ_bijective`: if `p.subtype.rTensor N = 0`, then `p.mkQ.rTensor N` is
   bijective.
 * `QuotSMulTop.baseChange_mkQ_bijective`: if `r` maps to `0` in `A`, the base change of
@@ -718,6 +720,17 @@ theorem baseChange_eq_top_iff_subsingleton (p : Submodule R M) :
   obtain ⟨y, rfl⟩ := LinearMap.lTensor_surjective A p.mkQ_surjective y
   obtain ⟨z, rfl⟩ := LinearMap.lTensor_surjective A p.mkQ_surjective z
   rw [(hexact y).mpr ((hrange y).mp (h ▸ mem_top)), (hexact z).mpr ((hrange z).mp (h ▸ mem_top))]
+
+variable {A} in
+/-- For an ideal `J` of `R`, a tensor in `A ⊗[R] M` vanishes in `A ⊗[R] (M ⧸ J M)` if and only if it
+lies in `(J A) (A ⊗[R] M)`. For a single element of `R` this is
+`TensorProduct.AlgebraTensorModule.ker_lTensor_mkQ_smul_top`. -/
+theorem lTensor_mkQ_smul_top_eq_zero_iff (J : Ideal R) (t : A ⊗[R] M) :
+    (J • ⊤ : Submodule R M).mkQ.lTensor A t = 0 ↔
+      t ∈ J.map (algebraMap R A) • (⊤ : Submodule A (A ⊗[R] M)) := by
+  rw [← baseChange_top, ← baseChange_smul,
+    lTensor_exact A (LinearMap.exact_subtype_mkQ _) (mkQ_surjective _) t]
+  simp [baseChange, LinearMap.baseChange_eq_lTensor]
 
 end Submodule
 

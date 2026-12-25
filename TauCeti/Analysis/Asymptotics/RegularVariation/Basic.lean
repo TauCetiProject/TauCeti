@@ -28,9 +28,10 @@ and Tauberian theorems.
 
 ## Main results
 
-* `TauCeti.isRegularlyVarying_rpow`, `TauCeti.IsRegularlyVarying.congr`,
-  `TauCeti.IsRegularlyVarying.const_mul`, `TauCeti.IsRegularlyVarying.mul`,
-  `TauCeti.IsRegularlyVarying.inv`: powers are regularly varying, and regular variation is
+* `TauCeti.isRegularlyVarying_rpow`, `TauCeti.isRegularlyVarying_const`,
+  `TauCeti.IsRegularlyVarying.congr`, `TauCeti.IsRegularlyVarying.const_mul`,
+  `TauCeti.IsRegularlyVarying.mul`, `TauCeti.IsRegularlyVarying.inv`: powers and positive constants
+  are regularly varying, and regular variation is
   stable under eventual equality, positive scalars, products and inverses;
   `TauCeti.IsRegularlyVarying.of_tendsto_div`: a function asymptotic to a positive multiple of a
   regularly varying function is regularly varying with the same index;
@@ -124,6 +125,10 @@ theorem IsRegularlyVarying.const_mul {ρ c : ℝ} {U : ℝ → ℝ} (h : IsRegul
   tendsto_div x hx := by
     refine (h.tendsto_div x hx).congr' (Eventually.of_forall fun t ↦ ?_)
     exact (mul_div_mul_left _ _ hc.ne').symm
+
+/-- A positive constant is regularly varying with index `0`. -/
+theorem isRegularlyVarying_const {c : ℝ} (hc : 0 < c) : IsRegularlyVarying 0 fun _ ↦ c := by
+  simpa using (isRegularlyVarying_rpow 0).const_mul hc
 
 /-- The product of regularly varying functions of indices `ρ` and `σ` is regularly varying with
 index `ρ + σ`. -/

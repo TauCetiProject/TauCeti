@@ -127,10 +127,6 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 * `List.prod_ofFn_mul_mul_inv`: `∏ (uᵢ hᵢ uᵢ₊₁⁻¹) = u₀ (∏ hᵢ) uₙ⁻¹` in a group.
 * `List.prod_reverse_ofFn_grid_eq`: local equality of edge products implies equality of the two
   boundary products of a rectangular grid.
-* `MonoidHom.foldr_ofFn_mul_map`: the right fold `x₀ * σ (x₁ * σ (x₂ * ⋯))` of a tuple is the
-  ordered product of the `σ^[i] xᵢ`.
-* `MonoidHom.exists_ofFn_tail_mul_map`: the tails of this right fold satisfy the recurrence
-  `T j = x j * σ (T (j + 1))`, with `T 0` the ordered product and `T n = 1`.
 * `List.sum_comp_prod_ofFn`: summing `f (g₀ ⋯ gₘ)` over all tuples in a finite group gives
   `|G| ^ m` times the sum of `f` over the group.
 * `List.pairProd`, `List.Perm.pairProd_eq`: the product of `c x y` over all ordered pairs of
@@ -718,39 +714,6 @@ theorem prod_map_mul_of_mul_eq_smul_mul {R A : Type*} [Monoid R] [Monoid A]
 end PairProd
 
 end List
-
-namespace MonoidHom
-
-variable {M : Type*} [Monoid M]
-
-/-- For a monoid endomorphism `σ`, the right fold `x₀ * σ (x₁ * σ (x₂ * ⋯))` of a tuple `x` is the
-ordered product of the terms `σ^[i] (x i)`. -/
-theorem foldr_ofFn_mul_map (σ : M →* M) {n : ℕ} (x : Fin n → M) :
-    (List.ofFn x).foldr (fun y acc ↦ y * σ acc) 1 =
-      (List.ofFn fun i : Fin n ↦ (⇑σ)^[(i : ℕ)] (x i)).prod := by
-  induction n with
-  | zero => simp only [List.ofFn_zero, List.foldr_nil, List.prod_nil]
-  | succ n ih =>
-    simp only [List.ofFn_succ, List.foldr_cons, List.prod_cons]
-    rw [ih, map_list_prod, List.map_ofFn]
-    simp only [Fin.val_zero, Function.iterate_zero_apply, Fin.val_succ, Function.comp_def,
-      Function.iterate_succ_apply']
-
-/-- For a monoid endomorphism `σ` and a tuple `x : Fin n → M`, there are elements `T k` with
-`T 0` the ordered product of the `σ^[i] (x i)`, `T j = x j * σ (T (j + 1))` for each `j < n`, and
-`T n = 1`. -/
-theorem exists_ofFn_tail_mul_map (σ : M →* M) {n : ℕ} (x : Fin n → M) :
-    ∃ T : ℕ → M, T 0 = (List.ofFn fun i : Fin n ↦ (⇑σ)^[(i : ℕ)] (x i)).prod ∧
-      (∀ j : Fin n, T j = x j * σ (T ((j : ℕ) + 1))) ∧ T n = 1 := by
-  refine ⟨fun k ↦ ((List.ofFn x).drop k).foldr (fun y acc ↦ y * σ acc) 1, ?_, ?_, ?_⟩
-  · simpa only [List.drop_zero] using σ.foldr_ofFn_mul_map x
-  · intro j
-    have hj : (j : ℕ) < (List.ofFn x).length := by rw [List.length_ofFn]; exact j.isLt
-    simp only [List.drop_eq_getElem_cons hj, List.foldr_cons, List.getElem_ofFn, Fin.eta]
-  · have h : (List.ofFn x).drop n = [] := List.drop_eq_nil_of_le (Nat.le_of_eq List.length_ofFn)
-    simp only [h, List.foldr_nil]
-
-end MonoidHom
 
 namespace Prod
 
