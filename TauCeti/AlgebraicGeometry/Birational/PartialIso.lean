@@ -152,7 +152,7 @@ theorem trans_symm (φ : X.PartialIso Y) (ψ : Y.PartialIso Z) :
   rw [trans_eq_trans' ψ.symm φ.symm (φ.target ⊓ ψ.source)
     (φ.dense_target.inter_of_isOpen_right ψ.dense_source ψ.source.is_open') inf_le_right
     inf_le_left (inf_comm _ _), trans, trans'_symm]
-  rfl
+  simp only [restrictTarget, symm_symm]
 
 /-- The source of a composite `φ.trans ψ` lies in the source of `φ`. -/
 theorem trans_source_le (φ : X.PartialIso Y) (ψ : Y.PartialIso Z) :

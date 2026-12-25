@@ -40,9 +40,10 @@ isomorphism over that domain; symmetrically for the second projection, with `X` 
 
 Proper birational maps compose, as partial isomorphisms
 (`AlgebraicGeometry.Scheme.PartialIso.trans`), in two situations. Both bound the graph closure
-of the composite by a closed subscheme `C` of the product that is proper over both factors; no
-reducedness, separatedness or Noetherian hypothesis is needed, since a scheme-theoretic image
-lies in every closed subscheme through which the morphism factors
+of the partial isomorphism by a closed subscheme `C` of the product that is proper over both
+factors; no reducedness or Noetherian hypothesis, and apart from the separated base `S` of the
+first situation no separatedness hypothesis, is needed, since a scheme-theoretic image lies in
+every closed subscheme through which the morphism factors
 (`AlgebraicGeometry.Scheme.Hom.exists_isClosedImmersion_comp_eq_imageι`).
 
 * *Over a separated base.* If `X` and `Y` are proper over a separated scheme `S`, every partial
@@ -282,24 +283,17 @@ theorem isProperBirational_of_isOver {S : Scheme.{u}} [S.IsSeparated] (sX : X �
     [IsProper sX] [IsProper sY] {φ : X.PartialIso Y} (hφ : φ.IsOver sX sY) :
     φ.IsProperBirational := by
   -- the closed immersion `X ×_S Y ⟶ X × Y`, through which the graph of `φ` factors
-  let i : pullback sX sY ⟶ pullback (terminal.from X) (terminal.from Y) :=
-    pullback.lift (pullback.fst _ _) (pullback.snd _ _) (terminal.hom_ext _ _)
-  have : IsClosedImmersion i := by
-    have : i = pullback.mapDesc sX sY (terminal.from S) ≫
-        (pullback.congrHom (terminal.hom_ext _ _) (terminal.hom_ext _ _)).hom := by
-      ext <;> simp [i]
-    rw [this]
-    infer_instance
+  let i := pullbackToProd sX sY
   let k : φ.source.toScheme ⟶ pullback sX sY :=
     pullback.lift φ.source.ι (φ.iso.hom ≫ φ.target.ι) (by rw [Category.assoc]; exact Eq.symm hφ)
   have hk : k ≫ i = opensGraph (terminal.from X) (terminal.from Y) φ.source
       (φ.iso.hom ≫ φ.target.ι) (terminal.hom_ext _ _) := by
     ext <;> simp [i, k]
   have : IsProper (i ≫ pullback.fst _ _) := by
-    rw [pullback.lift_fst]
+    rw [pullback.lift_fst, Category.comp_id]
     infer_instance
   have : IsProper (i ≫ pullback.snd _ _) := by
-    rw [pullback.lift_snd]
+    rw [pullback.lift_snd, Category.comp_id]
     infer_instance
   exact ⟨isProper_graphClosureFst_of_comp_eq i k hk, isProper_graphClosureSnd_of_comp_eq i k hk⟩
 
