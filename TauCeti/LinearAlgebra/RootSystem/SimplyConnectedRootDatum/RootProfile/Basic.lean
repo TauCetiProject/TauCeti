@@ -18,8 +18,10 @@ filtration dimensions. The construction uses the Bourbaki-numbered simple-root c
 of the pinned root datum. It applies to every valid Dynkin type, including the exceptional types.
 
 The profile is symmetric, has total mass equal to the rank plus the number of roots, and at the
-zero diagram is concentrated in degree zero. These properties are independent of whether the
-labels are the characteristic of an sl₂ triple. In particular, no orbit classification is assumed.
+zero diagram is concentrated in degree zero. More generally, its sum against any weighting of the
+degrees is computed root by root (`TauCeti.DynkinType.weight_adjointRootProfile`). These
+properties are independent of whether the labels are the characteristic of an sl₂ triple. In
+particular, no orbit classification is assumed.
 
 ## References
 
@@ -57,6 +59,14 @@ theorem degree_adjointRootProfile (a : Fin t.rank → ℤ) :
     (t.adjointRootProfile ht a).degree = t.rank + t.numRoots := by
   classical
   simp [adjointRootProfile]
+
+/-- Weighting the degrees by `w`, the profile sums to the rank times `w 0` plus `w` of the value of
+the labels on each root. -/
+theorem weight_adjointRootProfile {M : Type*} [AddCommMonoid M] (w : ℤ → M)
+    (a : Fin t.rank → ℤ) :
+    Finsupp.weight w (t.adjointRootProfile ht a) =
+      t.rank • w 0 + ∑ k : Fin t.numRoots, w (∑ i, t.simpleRootCoefficients ht k i * a i) := by
+  simp [adjointRootProfile, Finsupp.weight_single]
 
 /-- The zero diagram has the whole adjoint dimension in degree zero. -/
 @[simp]

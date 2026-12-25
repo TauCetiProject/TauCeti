@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 public import Mathlib.CategoryTheory.Discrete.Basic
+public import Mathlib.CategoryTheory.Elements
 public import TauCeti.CategoryTheory.ComposableArrows.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.HomLift
 
@@ -58,6 +59,8 @@ with a constant simplicial set.
   degeneracies of a string with a prepended arrow.
 * `CategoryTheory.nerve.map_obj`, `CategoryTheory.nerve.totalArrow_map`,
   `CategoryTheory.nerve.map_const`: the objects, arrows and vertices of a reindexed simplex.
+* `CategoryTheory.nerve.totalArrow_unop_val`: the arrows of the source of a map of simplices of the
+  nerve, as arrows of its target.
 * `CategoryTheory.nerve.totalArrow_δ`, `CategoryTheory.nerve.δ_last_postcomp`,
   `CategoryTheory.nerve.δ_castSucc_postcomp`, `CategoryTheory.nerve.δ_zero_postcomp`: the arrows
   of a face and the faces of a string with an appended arrow.
@@ -67,6 +70,8 @@ with a constant simplicial set.
   faces of an outer `3`-horn.
 * `CategoryTheory.nerve.objEquiv`, `CategoryTheory.nerve.isDiscreteIso`: simplex equivalence for
   `nerve C` and nerve of a discrete category.
+* `CategoryTheory.Functor.mono_nerveMap`: the nerve of a faithful functor that is injective on
+  objects is a monomorphism.
 * `TauCeti.nerveMap_injective`, `TauCeti.nerveMap_const`: injectivity of `nerveMap` (extending
   `CategoryTheory.nerveFunctor.faithful` from `Cat.{u, u}` to `Cat.{v, u}`) and action on constant
   functors.
@@ -74,6 +79,8 @@ with a constant simplicial set.
   and composites.
 * `CategoryTheory.nerveMap_app_nerveEquiv_symm`: the map of nerves induced by a functor sends the
   vertex of an object to the vertex of its image.
+* `CategoryTheory.nerveEquiv_nerveMap_app`: on vertices, identified with objects, it is the functor
+  on objects.
 * `CategoryTheory.nerveMap_app_mk₂`: it sends the `2`-simplex of a composable pair to the
   `2`-simplex of the image pair.
 * `CategoryTheory.nerve.homEquiv_map_nerveMap`, `CategoryTheory.nerve.edgeMk_map_nerveMap`: it
@@ -200,6 +207,19 @@ lemma totalArrow_map {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (s : ComposableArrows
     ((nerve C).map f.op s).totalArrow i j hij =
       s.totalArrow (f.toOrderHom i) (f.toOrderHom j) (f.toOrderHom.monotone hij) :=
   s.totalArrow_whiskerLeft _ i j hij
+
+/-- A map `(m, x) ⟶ (n, y)` over `α : ⦋m⦌ ⟶ ⦋n⦌` of the category of simplices of the nerve
+identifies the arrows of the string `x` with arrows of the string `y`, by reindexing along `α`. -/
+lemma totalArrow_unop_val {x y : (nerve C).Elementsᵒᵖ} (g : x ⟶ y)
+    (i j : Fin (x.unop.obj.unop.len + 1)) (hij : i ≤ j) :
+    ComposableArrows.totalArrow x.unop.val i j hij =
+      ComposableArrows.totalArrow y.unop.val (g.unop.hom.unop.toOrderHom i)
+        (g.unop.hom.unop.toOrderHom j) (g.unop.hom.unop.toOrderHom.monotone hij) := by
+  obtain ⟨⟨x⟩⟩ := x
+  obtain ⟨⟨g, hg⟩⟩ := g
+  dsimp only at g
+  obtain rfl : (nerve C).map g y.unop.val = x := hg
+  exact totalArrow_map _ _ _ _ _
 
 /-- The `k`-th face of a simplex of the nerve reindexes its arrows along `k.succAbove`. -/
 @[simp]
@@ -361,6 +381,11 @@ theorem objEquiv_symm_eq {n : ℕ} (s : ComposableArrows C n) :
     (s : (nerve C) _⦋n⦌) :
     objEquiv ((nerveMap F).app (op ⦋n⦌) s) = (F.mapComposableArrows n).obj (objEquiv s) := (rfl)
 
+/-- The nerve of a functor `F` applies `F` to each object of a chain. -/
+@[simp] theorem nerveMap_app_obj {D : Type u} [Category.{v} D] (F : C ⥤ D) {n : SimplexCategoryᵒᵖ}
+    (s : (nerve C).obj n) (i : Fin (n.unop.len + 1)) :
+    ((nerveMap F).app n s).obj i = F.obj (s.obj i) := (rfl)
+
 @[simp] theorem nerveMap_app_objEquiv_symm {D : Type u} [Category.{v} D] (F : C ⥤ D) {n : ℕ}
     (s : ComposableArrows C n) :
     (nerveMap F).app (op ⦋n⦌) (objEquiv.symm s) = objEquiv.symm ((F.mapComposableArrows n).obj s) :=
@@ -473,6 +498,17 @@ namespace CategoryTheory.Functor
     [Category.{v} E] (F : C ⥤ D) (G : D ⥤ E) : nerveMap (F ⋙ G) = nerveMap F ≫ nerveMap G :=
   rfl
 
+/-- The nerve of a faithful functor that is injective on objects is a monomorphism. -/
+theorem mono_nerveMap {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C ⥤ D) [F.Faithful]
+    (hF : Function.Injective F.obj) : Mono (nerveMap F) := by
+  refine (NatTrans.mono_iff_mono_app _).2 fun ⟨⟨n⟩⟩ ↦ (mono_iff_injective _).2 fun s t h ↦ ?_
+  replace h := congrArg nerve.objEquiv h
+  rw [nerve.objEquiv_nerveMap_app, nerve.objEquiv_nerveMap_app] at h
+  refine nerve.objEquiv.injective (CategoryTheory.Functor.ext
+    (fun i ↦ hF (by simpa using CategoryTheory.Functor.congr_obj h i))
+    fun i j f ↦ F.map_injective ?_)
+  simpa [eqToHom_map] using CategoryTheory.Functor.congr_hom h f
+
 end CategoryTheory.Functor
 
 namespace CategoryTheory
@@ -483,6 +519,15 @@ namespace CategoryTheory
 lemma nerveMap_app_nerveEquiv_symm {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C ⥤ D)
     (X : C) : (nerveMap F).app (Opposite.op ⦋0⦌) (nerveEquiv.symm X) = nerveEquiv.symm (F.obj X) :=
   nerveMap_app_mk₀ F X
+
+/-- On vertices, identified with objects by `nerveEquiv`, the map of nerves induced by a functor `F`
+is `F` on objects. -/
+@[simp]
+lemma nerveEquiv_nerveMap_app {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C ⥤ D)
+    (x : (nerve C) _⦋0⦌) :
+    nerveEquiv ((nerveMap F).app (Opposite.op ⦋0⦌) x) = F.obj (nerveEquiv x) := by
+  obtain ⟨X, rfl⟩ := nerveEquiv.symm.surjective x
+  rw [nerveMap_app_nerveEquiv_symm, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
 /-- The map of nerves induced by a functor `F` sends the `2`-simplex `mk₂ f g` to
 `mk₂ (F.map f) (F.map g)`, as Mathlib's `nerveMap_app_mk₁` does for edges. -/

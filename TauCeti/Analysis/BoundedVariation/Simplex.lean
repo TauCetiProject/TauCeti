@@ -18,7 +18,7 @@ import TauCeti.Geometry.Euclidean.Volume.Simplex
 /-!
 # The divergence theorem on a simplex
 
-Let `K` be an `n`-simplex spanning a real inner product space `E` of dimension `n`, with
+Let `K` be an `n`-simplex spanning a real inner product space `E` of dimension `n ≥ 1`, with
 closed facets `Fᵢ` (the closed faces opposite the vertices `vᵢ`) and outward unit facet normals
 `nᵢ` (`Affine.Simplex.facetNormal`). For every vector field `u` that is `C¹` near the closed
 simplex,
@@ -30,6 +30,9 @@ with the integral on the left over the closed simplex, where `div u = tr (Du)` a
 (`Affine.Simplex.setIntegral_trace_fderiv_eq_sum_setIntegral_inner`). This is the integration by
 parts on a cell behind the degrees of freedom of Raviart–Thomas elements and the conformity of
 finite element spaces in `H(div)`.
+
+In dimension one the facets are the endpoints and `μHE[0]` is counting measure, so the formula is
+the fundamental theorem of calculus along the segment.
 
 The proof applies the divergence theorem of a convex set
 (`Convex.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal`) to the open cell, after
@@ -44,7 +47,7 @@ outer normal there is `nᵢ`.
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
-  2021, §14.2 (the degrees of freedom of Raviart–Thomas elements, which rest on this formula).
+  2021, §14.2, Definition 14.10, p. 164 (the degrees of freedom of Raviart–Thomas elements).
 * F. Maggi, *Sets of Finite Perimeter and Geometric Variational Problems*, Cambridge University
   Press, 2012, Theorem 15.9 (De Giorgi's structure theorem, through which the formula is proved).
 -/
@@ -106,7 +109,10 @@ simplex, the integral of `div u = tr (Du)` over the closed simplex is the sum ov
 `vᵢ` of the flux of `u` through the closed facet opposite `vᵢ`, against its outward unit normal
 `nᵢ` and the `(n - 1)`-dimensional Hausdorff measure:
 
-`∫_K div u = ∑ᵢ ∫_{Fᵢ} ⟪u, nᵢ⟫ dHⁿ⁻¹`. -/
+`∫_K div u = ∑ᵢ ∫_{Fᵢ} ⟪u, nᵢ⟫ dHⁿ⁻¹`.
+
+For `n = 1` the facets are the two endpoints, `H⁰` is counting measure, and this is the
+fundamental theorem of calculus. -/
 theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner (hrank : finrank ℝ E = n)
     {u : E → E} (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) :
     ∫ x in K.closedInterior, LinearMap.trace ℝ E (fderiv ℝ u x : E →ₗ[ℝ] E) =
