@@ -331,6 +331,7 @@ theorem coeFn_besselPotentialLp {w : ℂ} (hw : w.re < 0) (f : Lp G p (volume : 
 /-- **The Bessel potential of complex order on `Lᵖ(E; G)`.** For `re w < 0` and `f ∈ Lᵖ(E; G)`,
 `1 ≤ p ≤ ∞`, the tempered distribution `T f` of the Fourier multiplier `T` with symbol `⟨ξ⟩ ^ w`
 is the `Lᵖ` function `TauCeti.besselPotentialLp G p w f`. -/
+@[simp]
 theorem toTemperedDistribution_besselPotentialLp [CompleteSpace G] {w : ℂ} (hw : w.re < 0)
     (f : Lp G p (volume : Measure E)) :
     ((besselPotentialLp G p w f : Lp G p (volume : Measure E)) : 𝓢'(E, G)) =
