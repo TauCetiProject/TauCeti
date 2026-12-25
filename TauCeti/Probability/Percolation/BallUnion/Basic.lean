@@ -81,6 +81,12 @@ theorem ballUnion_mono (h : μ ≤ ν) : μ.ballUnion ⊆ ν.ballUnion := fun x 
   rw [mem_ballUnion_iff] at hx ⊢
   exact fun h0 ↦ hx (nonpos_iff_eq_zero.1 ((h _).trans_eq h0))
 
+/-- Covering the whole space is an upper set of configurations: it persists when balls are
+added. -/
+theorem isUpperSet_setOf_ballUnion_eq_univ :
+    IsUpperSet {μ : Measure (E × ℝ) | μ.ballUnion = univ} :=
+  fun _ _ h hμ ↦ eq_univ_of_univ_subset (hμ ▸ ballUnion_mono h)
+
 @[simp]
 theorem ballUnion_zero : (0 : Measure (E × ℝ)).ballUnion = ∅ := by
   ext x
