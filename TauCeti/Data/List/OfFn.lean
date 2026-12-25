@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.Tuple.Take
+import TauCeti.Data.Fin.Mk
 import TauCeti.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.FinRange
 
@@ -38,6 +39,10 @@ otherwise (`List.contractNth_of_length_le`).
 
 Updating a tuple at `i` replaces the entry `i` of its list, keeping the entries before and after
 it (`List.ofFn_update`).
+
+Indexing `List.ofFn v` pairs each entry with its position (`List.zipIdx_ofFn`).
+Erasing position `j` gives the list of `v ∘ j.succAbove`, where `j.succAbove` is the
+order embedding that skips `j` (`List.eraseIdx_ofFn`).
 
 A list `w` is the word `ω 0, …, ω (w.length - 1)` of a sequence `ω` exactly when it is a prefix of
 the word `ω 0, …, ω (n - 1)` for any `n ≥ w.length`
@@ -236,5 +241,32 @@ theorem ofFn_eq_iff_prefix_ofFn {w : List α} (ω : ℕ → α) (hn : w.length �
   · conv_lhs => rw [← hw]
     exact ext_getElem (by simp [hn]) fun i _ _ ↦ by simp
   · exact ext_getElem (by simp) fun i _ hi ↦ by simp [h.getElem hi]
+
+/-- Indexing a tuple list pairs each entry with its position. -/
+theorem zipIdx_ofFn {α : Type*} {n : ℕ} (v : Fin n → α) :
+    (List.ofFn v).zipIdx = List.ofFn (fun i => (v i, i.val)) := by
+  apply List.ext_getElem
+  · simp
+  · intro i hi hj
+    simp [List.getElem_zipIdx]
+
+/-- Erasing position `j` of a tuple list gives the list of the tuple restricted along
+`j.succAbove`, the order embedding that skips `j`. -/
+theorem eraseIdx_ofFn {α : Type*} {n : ℕ} (v : Fin (n + 1) → α)
+    (j : Fin (n + 1)) :
+    (List.ofFn v).eraseIdx j.val = List.ofFn (v ∘ j.succAbove) := by
+  rcases j with ⟨j, hj⟩
+  apply List.ext_getElem
+  · rw [List.length_eraseIdx_of_lt (by simpa using hj)]
+    simp
+  · intro i hi hi'
+    rw [List.getElem_eraseIdx, List.getElem_ofFn]
+    split
+    · next h =>
+        rw [List.getElem_ofFn]
+        simp only [Function.comp_apply, Fin.succAbove_mk_of_lt hj (by simpa using hi') h]
+    · next h =>
+        simp only [List.getElem_ofFn, Function.comp_apply]
+        rw [Fin.succAbove_mk_of_le hj (by simpa using hi') (Nat.le_of_not_gt h)]
 
 end List
