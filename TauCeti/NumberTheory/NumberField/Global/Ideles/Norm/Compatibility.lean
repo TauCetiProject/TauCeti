@@ -103,6 +103,7 @@ theorem ideleNorm_ideleNormMap (x : IdeleGroup (𝓞 L) L) :
 
 /-- The norm `N_{L/K}(x_w)` of the finite idele `x_w` of `L` with component `π` at the finite place
 `w` and `1` elsewhere has the idele norm of `x_w`. -/
+@[simp]
 theorem ideleNorm_normUnitsOfAdicCompletion (w : HeightOneSpectrum (𝓞 L))
     (π : (w.adicCompletion L)ˣ) :
     ideleNorm (IdeleGroup.ofFiniteIdele (𝓞 K) K (normUnitsOfAdicCompletion K w π)) =

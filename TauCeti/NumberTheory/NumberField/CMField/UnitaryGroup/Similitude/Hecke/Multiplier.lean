@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Tau
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.QuadraticNorm
+import TauCeti.NumberTheory.NumberField.Global.Adeles.ZhatUnits
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.PrincipalFinite
 
@@ -60,21 +60,13 @@ theorem exists_smul_star_conjScalar_mul_self_eq [IsCMField K₀] [Algebra.IsQuad
     ∃ ε : (integralAdeles ℤ ℚ)ˣ, algebraMap E 𝔸ᶠ[E] c •
       (star (conjScalar E K₀ ι y : Matrix ι ι 𝔸ᶠ[E]) * conjScalar E K₀ ι y) =
         (zhatUnitsMap E ε : 𝔸ᶠ[E]) • 1 := by
-  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
-  · exact ⟨1, Subsingleton.elim _ _⟩
-  obtain ⟨c', hc', ε, h⟩ := mem_unitarySimilitudes_iff.1
-    (conjScalar_mem_unitarySimilitudes (E := E) (n := ι) y)
+  obtain ⟨c', hc', ε, h⟩ := exists_pos_algebraMap_mul_finiteAdeleExtension_eq E
+    (Units.map (finiteAdeleNorm ℚ K₀) y)
   -- the positive rational multiplier of `Y` is the idele norm of `N_{K₀/ℚ}(y)`
-  have h₁ : algebraMap E 𝔸ᶠ[E] c' * finiteAdeleExtension (𝓞 ℚ) ℚ (𝓞 E) E
-      (Units.map (finiteAdeleNorm ℚ K₀) y) = zhatUnitsMap E ε := by
-    have hi := congrFun₂ h i i
-    rw [coe_conjScalar, scalar_apply, star_eq_conjTranspose, diagonal_conjTranspose,
-      diagonal_mul_diagonal] at hi
-    rw [Units.coe_map, ← finiteAdeleExtension_mul_star]
-    simpa [mul_comm] using hi
-  have h₂ := cast_eq_coe_ideleNorm_ofFiniteIdele hc' h₁
+  have h₂ := cast_eq_coe_ideleNorm_ofFiniteIdele hc' h
   rw [← Units.ideleNormMap_ofFiniteIdele, ideleNorm_ideleNormMap, ← hc] at h₂
-  exact ⟨ε, by rwa [← Rat.cast_injective h₂]⟩
+  refine ⟨ε, ?_⟩
+  rw [← Rat.cast_injective h₂, star_conjScalar_mul_self, smul_smul, ← h, Units.coe_map]
 
 /-- **The multiplier of the Hecke element at `w`.** Let `K₀ ⊆ E` be an imaginary quadratic field and
 let `π ∈ E_w` have valuation `exp (-1)`. The Hecke element `g = c_w^{-j} j_w(γᵀ)` satisfies
