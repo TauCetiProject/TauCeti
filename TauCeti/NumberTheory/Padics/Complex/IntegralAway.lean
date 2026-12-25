@@ -52,30 +52,21 @@ namespace TauCeti
 
 /-- The subring of complex numbers whose image under every ring homomorphism `ℂ → ℂ_[l]` is
 integral (has norm at most `1`), for every prime `l` coprime to `n`. -/
-def integralAway (n : ℕ) : Subring ℂ where
-  carrier := {z : ℂ | ∀ (l : ℕ) [Fact l.Prime], l.Coprime n → ∀ ι : ℂ →+* ℂ_[l], ‖ι z‖ ≤ 1}
-  mul_mem' hx hy l _ hl ι := by
-    simpa using (mul_le_of_le_one_left (norm_nonneg _) (hx l hl ι)).trans (hy l hl ι)
-  one_mem' := by simp
-  add_mem' hx hy l _ hl ι := by
-    rw [map_add]
-    exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le (hx l hl ι) (hy l hl ι))
-  zero_mem' := by simp
-  neg_mem' hx l _ hl ι := by simpa using hx l hl ι
+noncomputable def integralAway (n : ℕ) : Subring ℂ :=
+  ⨅ (l : ℕ) (_ : Fact l.Prime) (_ : l.Coprime n) (ι : ℂ →+* ℂ_[l]), ι.integralScalarSubring
 
 /-- A complex number lies in `integralAway n` iff its image under every ring homomorphism
 `ℂ → ℂ_[l]` has norm at most `1`, for every prime `l` coprime to `n`. -/
 theorem mem_integralAway_iff {n : ℕ} {z : ℂ} :
     z ∈ integralAway n ↔
-      ∀ (l : ℕ) [Fact l.Prime], l.Coprime n → ∀ ι : ℂ →+* ℂ_[l], ‖ι z‖ ≤ 1 :=
-  Iff.rfl
+      ∀ (l : ℕ) [Fact l.Prime], l.Coprime n → ∀ ι : ℂ →+* ℂ_[l], ‖ι z‖ ≤ 1 := by
+  simp only [integralAway, Subring.mem_iInf, RingHom.mem_integralScalarSubring]
 
-/-- If `z * n ^ k` is an algebraic integer, then `z` is integral away from `n`: under every
-embedding `ι : ℂ → ℂ_[l]` with `l` coprime to `n`, the image `ι (n)` is a unit, so
-`‖ι z‖ = ‖ι (z * n ^ k)‖ ≤ 1`. -/
+/-- If `z * n ^ k` is an algebraic integer for some `k`, then `z` is integral away from `n`:
+denominators dividing a power of `n` are allowed. -/
 theorem mem_integralAway_of_isIntegral_mul_pow {n k : ℕ} {z : ℂ}
     (h : IsIntegral ℤ (z * (n : ℂ) ^ k)) : z ∈ integralAway n := by
-  intro l _ hl ι
+  refine mem_integralAway_iff.mpr fun l _ hl ι ↦ ?_
   have hn : ‖(n : ℂ_[l])‖ = 1 :=
     norm_natCast_eq_one_of_not_dvd (p := l) ((Fact.out : l.Prime).coprime_iff_not_dvd.mp hl)
   have hnorm : ‖ι (z * (n : ℂ) ^ k)‖ ≤ 1 :=
@@ -103,6 +94,7 @@ theorem div_mem_integralAway {c d n k : ℕ} (h : c ∣ d * n ^ k) :
 /-- Integrality away from `m` is stronger than integrality away from any multiple of `m`: fewer
 denominators are allowed. -/
 theorem integralAway_le_of_dvd {m n : ℕ} (h : m ∣ n) : integralAway m ≤ integralAway n :=
-  fun _ hz l _ hl ι ↦ hz l (hl.of_dvd_right h) ι
+  fun _ hz ↦ mem_integralAway_iff.mpr fun l _ hl ι ↦
+    mem_integralAway_iff.mp hz l (hl.of_dvd_right h) ι
 
 end TauCeti
