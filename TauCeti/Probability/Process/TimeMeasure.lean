@@ -149,13 +149,6 @@ theorem ae_mem_Ioc_timeMeasure (T : ℝ≥0) : ∀ᵐ t ∂timeMeasure T, t ∈ 
   rw [timeMeasure_def]
   exact ae_restrict_mem measurableSet_Ioc
 
-/-- A function bounded by `c` on `(0, T]` has integral at most `c T` for the time measure. -/
-theorem lintegral_timeMeasure_le {T : ℝ≥0} {f : ℝ≥0 → ℝ≥0∞} {c : ℝ≥0∞}
-    (hf : ∀ t ∈ Ioc 0 T, f t ≤ c) : ∫⁻ t, f t ∂timeMeasure T ≤ c * T := by
-  calc ∫⁻ t, f t ∂timeMeasure T ≤ ∫⁻ _, c ∂timeMeasure T :=
-        lintegral_mono_ae ((ae_mem_Ioc_timeMeasure T).mono hf)
-    _ = c * T := by simp
-
 /-- Almost every time-outcome pair has its time coordinate in the finite horizon, excluding the
 origin. -/
 theorem ae_mem_Ioc_timeMeasure_prod {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (T : ℝ≥0) :
@@ -170,6 +163,13 @@ theorem _root_.Continuous.memLp_timeMeasure {E : Type*} [NormedAddCommGroup E] {
     hf.continuousOn
   refine MemLp.of_bound hf.aestronglyMeasurable C ?_
   filter_upwards [ae_mem_Ioc_timeMeasure T] with s hs using hC s ⟨bot_le, hs.2⟩
+
+/-- A function bounded by `c` on `(0, T]` has integral at most `c T` for the time measure. -/
+theorem lintegral_timeMeasure_le {T : ℝ≥0} {f : ℝ≥0 → ℝ≥0∞} {c : ℝ≥0∞}
+    (hf : ∀ t ∈ Ioc 0 T, f t ≤ c) : ∫⁻ t, f t ∂timeMeasure T ≤ c * T := by
+  calc ∫⁻ t, f t ∂timeMeasure T ≤ ∫⁻ _, c ∂timeMeasure T :=
+        lintegral_mono_ae ((ae_mem_Ioc_timeMeasure T).mono hf)
+    _ = c * T := by simp
 
 /-- The horizon of length zero carries the zero measure. -/
 @[simp]
