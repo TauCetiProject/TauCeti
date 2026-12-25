@@ -33,6 +33,7 @@ are dense, so a regular function is determined by its values at the points `u₁
 ## Main results
 
 * `TauCeti.smooth_complexYOne_over`: the scheme `Y₁(N)_ℂ` is smooth over `ℂ`.
+* `TauCeti.smoothOfRelativeDimension_one_complexYOne_over`: for `N ≠ 0` it is a smooth curve.
 * `TauCeti.exists_complexYOnePoint_eq`: every point of `Y₁(N)_ℂ` over `ℂ` is `u₁(z)` for some `z`.
 * `TauCeti.exactOrderToComplexYOne_eq_iff_exists_smul_eq` and
   `TauCeti.exists_exactOrderToComplexYOne_eq`: the points of `Y₁(N)_ℂ` over `ℂ` are the isomorphism
@@ -67,6 +68,12 @@ noncomputable instance (N : ℕ) : (complexYOne N).Over (Spec (.of ℂ)) :=
 theorem complexYOne_over (N : ℕ) : complexYOne N ↘ Spec (.of ℂ) = prod.fst :=
   (rfl)
 
+/-- For `N ≠ 0` the scheme `Y₁(N)_ℂ` is smooth of relative dimension one over `ℂ`. -/
+theorem smoothOfRelativeDimension_one_complexYOne_over {N : ℕ} (hN : N ≠ 0) :
+    SmoothOfRelativeDimension 1 (complexYOne N ↘ Spec (.of ℂ)) :=
+  smoothOfRelativeDimension_one_prod_fst_yOne fun b ↦
+    (Spec.natCast_residueField_ne_zero_iff b).2 (Nat.cast_ne_zero.2 hN)
+
 /-- The scheme `Y₁(N)_ℂ` is smooth over `ℂ`. For `N ≥ 4` it is a curve; for `N = 0` it is the base
 change of `Spec ℤ[A, B][Δ⁻¹]`. -/
 instance smooth_complexYOne_over (N : ℕ) : Smooth (complexYOne N ↘ Spec (.of ℂ)) := by
@@ -76,8 +83,11 @@ instance smooth_complexYOne_over (N : ℕ) : Smooth (complexYOne N ↘ Spec (.of
       infer_instance
     exact MorphismProperty.of_isPullback (P := @Smooth)
       (IsPullback.of_hasBinaryProduct' _ _).flip this
-  · exact (smoothOfRelativeDimension_one_prod_fst_yOne fun b ↦
-      (Spec.natCast_residueField_ne_zero_iff b).2 (Nat.cast_ne_zero.2 hN)).smooth
+  · exact (smoothOfRelativeDimension_one_complexYOne_over hN).smooth
+
+/-- The scheme `Y₁(N)_ℂ` is locally Noetherian, being locally of finite type over `ℂ`. -/
+instance isLocallyNoetherian_complexYOne (N : ℕ) : IsLocallyNoetherian (complexYOne N) :=
+  LocallyOfFiniteType.isLocallyNoetherian (complexYOne N ↘ Spec (.of ℂ))
 
 variable {N : ℕ}
 

@@ -221,6 +221,19 @@ meromorphic function is finite at every point of a punctured neighbourhood of an
 theorem eventually_ne_infty (f : MeromorphicFunction X) (x : X) : ∀ᶠ y in 𝓝[≠] x, f y ≠ ∞ :=
   eventually_apply_ne_of_ne_const f.mdifferentiable f.coe_ne_infty x
 
+/-- A meromorphic function whose finite part is bounded on a punctured neighbourhood of `x` has no
+pole at `x`. -/
+theorem apply_ne_infty_of_eventually_norm_finitePart_le {R : ℝ}
+    (h : ∀ᶠ y in 𝓝[≠] x, ‖f.finitePart y‖ ≤ R) : f x ≠ ∞ := by
+  have := (chartAt ℂ x).nhdsNE_neBot (mem_chart_source ℂ x)
+  -- the values near `x` lie in the compact image of a closed ball, hence so does `f x`
+  have hK : IsClosed ((↑) '' Metric.closedBall (0 : ℂ) R : Set (OnePoint ℂ)) :=
+    ((isCompact_closedBall _ _).image OnePoint.continuous_coe).isClosed
+  obtain ⟨z, -, hz⟩ := hK.mem_of_tendsto (f.continuous.continuousAt.mono_left nhdsWithin_le_nhds)
+    ((h.and (f.eventually_ne_infty x)).mono fun y hy ↦
+      ⟨_, mem_closedBall_zero_iff.2 hy.1, coe_finitePart hy.2⟩)
+  exact hz ▸ OnePoint.coe_ne_infty z
+
 /-- On a connected Riemann surface, a meromorphic function is recovered from its finite part by
 taking limits on punctured neighbourhoods. -/
 @[simp]
