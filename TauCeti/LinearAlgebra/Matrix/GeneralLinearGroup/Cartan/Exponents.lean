@@ -155,6 +155,14 @@ theorem cartanExponents_diagGL_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R K
     (GeneralLinearGroup.diagonal fun i ↦ π ^ a i).cartanExponents R = a :=
   (cartanExponents_eq_iff hϖ hπ _ a).mpr ⟨ha, mem_doubleCoset_self _ _ _⟩
 
+/-- Permuting the diagonal entries preserves all Cartan exponents. -/
+@[simp] theorem cartanExponents_diagGL_comp_perm (σ : Equiv.Perm (Fin n)) (d : Fin n → Kˣ) :
+    (GeneralLinearGroup.diagonal (d ∘ σ)).cartanExponents R =
+      (GeneralLinearGroup.diagonal d).cartanExponents R := by
+  have h := permutationGL_mul_diagGL_mul_inv σ⁻¹ d
+  rw [inv_inv, ← map_permutationGL (algebraMap R K), ← map_inv] at h
+  rw [Function.comp_def, ← h, cartanExponents_mul_map_right, cartanExponents_mul_map_left]
+
 /-- Sorting diagonal valuations gives the ordered Smith type, including multiplicities. -/
 theorem cartanExponents_diagGL_zpow_sort (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (a : Fin n → ℤ) :
@@ -212,6 +220,27 @@ theorem cartanExponents_eq_zero_iff (g : GL (Fin n) K) :
   simp only [Pi.zero_apply, zpow_zero, h1, TauCeti.doubleCoset_one_self]
   exact ⟨And.right, fun hg ↦ ⟨monotone_const, hg⟩⟩
 
+/-- A left factor with trivial Smith type preserves the exponents. -/
+theorem cartanExponents_mul_of_cartanExponents_eq_zero_left {g : GL (Fin n) K}
+    (hg : g.cartanExponents R = 0) (h : GL (Fin n) K) :
+    (g * h).cartanExponents R = h.cartanExponents R := by
+  obtain ⟨u, rfl⟩ := (cartanExponents_eq_zero_iff g).mp hg
+  exact cartanExponents_mul_map_left u h
+
+/-- A right factor with trivial Smith type preserves the exponents. -/
+theorem cartanExponents_mul_of_cartanExponents_eq_zero_right (g : GL (Fin n) K)
+    {h : GL (Fin n) K} (hh : h.cartanExponents R = 0) :
+    (g * h).cartanExponents R = g.cartanExponents R := by
+  obtain ⟨u, rfl⟩ := (cartanExponents_eq_zero_iff h).mp hh
+  exact cartanExponents_mul_map_right g u
+
+/-- The diagonal position of a single factor does not affect its Smith type. -/
+theorem cartanExponents_diagGL_mulSingle_eq (i j : Fin n) (x : Kˣ) :
+    (GeneralLinearGroup.diagonal (Pi.mulSingle i x)).cartanExponents R =
+      (GeneralLinearGroup.diagonal (Pi.mulSingle j x)).cartanExponents R := by
+  simpa only [Pi.mulSingle_comp_equiv, Equiv.symm_swap, Equiv.swap_apply_right] using
+    cartanExponents_diagGL_comp_perm (R := R) (Equiv.swap i j) (Pi.mulSingle j x)
+
 /-- An integral automorphism has vanishing Cartan exponents. -/
 @[simp]
 theorem cartanExponents_map (u : GL (Fin n) R) :
@@ -260,6 +289,17 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
     (cartanExponents_eq_iff hϖ hπ _ _).mpr
       ⟨fun _ _ hj ↦ neg_le_neg (monotone_cartanExponents g (Fin.rev_le_rev.mpr hj)), htarget⟩
   exact congrFun hvec i
+
+/-- Inversion preserves trivial Cartan type. -/
+@[simp] theorem cartanExponents_inv_eq_zero_iff (g : GL (Fin n) K) :
+    g⁻¹.cartanExponents R = 0 ↔ g.cartanExponents R = 0 := by
+  constructor
+  · intro h
+    funext i
+    simpa using congrFun h i.rev
+  · intro h
+    ext i
+    simp [h]
 
 /-- The determinant of `g` is a unit of `R` times `π^(∑ i, g.cartanExponents R i)`. -/
 theorem exists_unit_det_eq_mul_zpow_sum_cartanExponents (hϖ : Irreducible ϖ)
