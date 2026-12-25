@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.ElementaryGauge
-public import TauCeti.FieldTheory.FunctionField.Place.Cartan
+public import TauCeti.FieldTheory.FunctionField.Place.Cartan.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Rescale
 
 /-!

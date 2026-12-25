@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Curve.OrientedReparametrization
-public import TauCeti.Geometry.Manifold.LipschitzCurve
+public import TauCeti.Geometry.Manifold.Lipschitz.Curve
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Convex.Measure

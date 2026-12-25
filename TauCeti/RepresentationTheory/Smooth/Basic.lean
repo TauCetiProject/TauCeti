@@ -77,6 +77,8 @@ case.
 * `Representation.IsSmooth.finiteIndex_stabilizer`: for a smooth representation of a compact group,
   every stabilizer has finite index, and over a commutative ring every vector is fixed by an open
   normal subgroup (`Representation.exists_openNormalSubgroup_mem_invariants`).
+* `Representation.IsSmooth.mem_periodicPts`: an element of a compact group acts on a smooth
+  representation with finite orbits.
 * `Representation.IsSmooth.exists_isOpen_forall_le_stabilizer`: a smooth representation on a
   finitely generated module has an open subgroup fixing every vector.
 * `Representation.IsSmooth.comp`, `Representation.isSmooth_ofQuotient_iff`: smoothness passes
@@ -206,6 +208,16 @@ instance IsSmooth.finiteIndex_stabilizer [SeparatelyContinuousMul G] [CompactSpa
     (v : V) : (ρ.stabilizer v).FiniteIndex :=
   have := (ρ.stabilizer v).quotient_finite_of_isOpen (IsSmooth.isOpen_stabilizer v)
   Subgroup.finiteIndex_of_finite_quotient
+
+/-- Every element of a compact group acts on a smooth representation with finite orbits: some
+positive power of it lies in the stabilizer of a given vector. -/
+theorem IsSmooth.mem_periodicPts [SeparatelyContinuousMul G] [CompactSpace G] [IsSmooth ρ] (g : G)
+    (v : V) : v ∈ Function.periodicPts (ρ g) := by
+  obtain ⟨n, hn, -, h⟩ := Subgroup.exists_pow_mem_of_index_ne_zero
+    (Subgroup.FiniteIndex.index_ne_zero (H := ρ.stabilizer v)) g
+  refine Function.mk_mem_periodicPts hn ?_
+  rw [Function.IsPeriodicPt, Function.IsFixedPt, ← pow_apply_eq_iterate, ← map_pow]
+  exact mem_stabilizer.mp h
 
 /-- A smooth representation on a finitely generated module has an open subgroup fixing every
 vector: the stabilizers of finitely many generators meet in one. -/
