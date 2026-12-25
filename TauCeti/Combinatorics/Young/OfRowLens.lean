@@ -38,8 +38,6 @@ are matched against weight data for `GL n`.
   reads them off at every index from a function on `ℕ` vanishing from `n` on.
 * `YoungDiagram.exists_rowLen_eq`: every weakly decreasing `g : ℕ → ℕ` that reaches zero gives the
   row lengths of a Young diagram.
-* `YoungDiagram.eq_of_rowLen_zero_eq_of_dropRows_one_eq`: a diagram is determined by its first row
-  and the diagram below it.
 * `YoungDiagram.existsUnique_rowLen_zero_eq_and_dropRows_one_eq`: any row at least as long as those
   of a diagram can be put on top of it, in exactly one way.
 * `YoungDiagram.colLen_zero_ofRowLensFin_le` and
@@ -90,14 +88,6 @@ theorem exists_rowLen_eq {g : ℕ → ℕ} (hg : Antitone g) (hn : g n = 0) :
     ∃ μ : _root_.YoungDiagram, ∀ i, μ.rowLen i = g i :=
   ⟨ofRowLensFin (fun i : Fin n => g i) fun _ _ h => hg h,
     rowLen_ofRowLensFin_of_eq_zero_of_le _ fun _ hi => Nat.le_zero.mp ((hg hi).trans_eq hn)⟩
-
-/-- Two Young diagrams with the same first row and the same diagram below it are equal. -/
-theorem eq_of_rowLen_zero_eq_of_dropRows_one_eq {μ ν : _root_.YoungDiagram}
-    (h₀ : μ.rowLen 0 = ν.rowLen 0) (h : μ.dropRows 1 = ν.dropRows 1) : μ = ν := by
-  refine rowLen_injective (funext fun i ↦ ?_)
-  cases i with
-  | zero => exact h₀
-  | succ i => simpa [Nat.add_comm] using congrArg (rowLen · i) h
 
 /-- **A Young diagram is its first row on top of the rest.** Above a diagram `μ` whose rows have
 length at most `c` there is exactly one way to place a first row of length `c`. -/
