@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.Topology.Algebra.RestrictedProduct.LocalValues
+import TauCeti.Topology.Algebra.RestrictedProduct.ProductLevel
 
 /-!
 # The finite ideles at a single place
@@ -64,6 +65,8 @@ finite ideles with fractional ideal `I` form the coset `ϖ ^ I • 𝒪̂ˣ`.
 * `IsDedekindDomain.FiniteAdeleRing.isClosedEmbedding_unitsOfAdicCompletion` and
   `IsDedekindDomain.FiniteAdeleRing.mem_range_unitsOfAdicCompletion_iff`: the single-place
   embedding is a closed embedding onto the finite ideles that are `1` away from `v`.
+* `IsDedekindDomain.FiniteAdeleRing.mem_of_forall_unitsOfAdicCompletion_unitsProj_mem`: a closed
+  subgroup of the finite ideles contains an idele if it contains its single-place parts.
 * `IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal_unitsOfAdicCompletion`: the divisor of the
   finite idele with coordinate `u` at `v` and `1` elsewhere is `v ^ ord_v(u)`; for a uniformizer
   it is `v` (`toFractionalIdeal_unitsOfAdicCompletion_of_valued_eq_exp_neg_one`).
@@ -203,6 +206,29 @@ theorem unitsContinuousMulEquiv_unitsOfAdicCompletion_of_ne {v w : HeightOneSpec
     unitsContinuousMulEquiv R K (unitsOfAdicCompletion K v u) w = 1 :=
   Units.ext (by rw [coe_unitsContinuousMulEquiv_apply, ← coe_unitsProj_apply,
     unitsProj_unitsOfAdicCompletion_of_ne h, Units.val_one])
+
+/-- A closed subgroup of the finite ideles contains a finite idele if it contains every
+single-place part of that idele. -/
+theorem mem_of_forall_unitsOfAdicCompletion_unitsProj_mem {U : Subgroup 𝔸ᶠ[R, K]ˣ}
+    (hU : IsClosed (U : Set 𝔸ᶠ[R, K]ˣ)) {x : 𝔸ᶠ[R, K]ˣ}
+    (h : ∀ v : HeightOneSpectrum R, unitsOfAdicCompletion K v (unitsProj K v x) ∈ U) : x ∈ U := by
+  classical
+  let e := unitsContinuousMulEquiv R K
+  let f := e.symm.toMulEquiv.toMonoidHom
+  have hfe (a : 𝔸ᶠ[R, K]ˣ) : f (e a) = a := e.symm_apply_apply a
+  rw [← hfe x]
+  refine Subgroup.mem_comap.1 <|
+    (U.comap f).mem_of_forall_mulSingle_mem (hU.preimage e.symm.continuous) fun v ↦ ?_
+  have hv : RestrictedProduct.mulSingle
+      (fun v : HeightOneSpectrum R ↦ (Submonoid.ofClass (v.adicCompletionIntegers K)).units) v
+      (e x v) = e (unitsOfAdicCompletion K v (unitsProj K v x)) := by
+    refine RestrictedProduct.ext _ _ fun v' ↦ ?_
+    obtain rfl | hne := eq_or_ne v' v
+    · rw [RestrictedProduct.mulSingle_eq_same, unitsContinuousMulEquiv_unitsOfAdicCompletion]
+      exact Units.ext <| by rw [coe_unitsContinuousMulEquiv_apply, coe_unitsProj_apply]
+    · rw [RestrictedProduct.mulSingle_eq_of_ne _ _ hne,
+        unitsContinuousMulEquiv_unitsOfAdicCompletion_of_ne hne]
+  exact Subgroup.mem_comap.2 ((congrArg (· ∈ U) ((congrArg f hv).trans (hfe _))).mpr (h v))
 
 /-- The fractional ideal of the finite idele with coordinate `u` at `v` and `1` elsewhere is the
 power of `v` given by the order of `u`. -/
