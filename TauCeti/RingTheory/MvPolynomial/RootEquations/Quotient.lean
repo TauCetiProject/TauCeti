@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.RingTheory.MvPolynomial.RootEquations.Basic
-import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 
 /-!
@@ -30,18 +29,15 @@ variable {R σ : Type*} [CommRing R]
 the presented algebra is faithfully flat over the base modulo every power of `t`. -/
 theorem faithfullyFlat_quotientMap_rootEquations (p : ℕ) [NeZero p]
     (e : σ → MvPolynomial σ R) {t : R} (he : ∀ i, C t ∣ e i - X i ^ p) (n : ℕ) :
-    let i := algebraMap R (MvPolynomial σ R ⧸ Ideal.span (Set.range e))
-    let J := Ideal.span {t ^ n}
-    RingHom.FaithfullyFlat (R := R ⧸ J) (S := _ ⧸ J.map i)
-      (Ideal.quotientMap (J.map i) i Ideal.le_comap_map) := by
+    RingHom.FaithfullyFlat (R := R ⧸ Ideal.span {t ^ n})
+      (S := _ ⧸ (Ideal.span {t ^ n}).map
+        (algebraMap R (MvPolynomial σ R ⧸ Ideal.span (Set.range e))))
+      (Ideal.quotientMap _ (algebraMap R _) Ideal.le_comap_map) := by
   let J := Ideal.span {t ^ n}
   let I := Ideal.span (Set.range e)
-  let i := algebraMap R (MvPolynomial σ R ⧸ I)
-  let alg := Ideal.Quotient.algebraQuotientOfLEComap (P := J.map i) Ideal.le_comap_map
-  let := alg.toModule
-  -- `algebraQuotientOfLEComap` is an abbreviation whose `algebraMap` is `Ideal.quotientMap`.
-  change (algebraMap (R ⧸ J) ((MvPolynomial σ R ⧸ I) ⧸ J.map i)).FaithfullyFlat
-  rw [RingHom.faithfullyFlat_algebraMap_iff]
+  have hi : Ideal.quotientMap (J.map (algebraMap R (MvPolynomial σ R ⧸ I))) (algebraMap R _)
+      Ideal.le_comap_map = algebraMap (R ⧸ J) _ :=
+    Ideal.Quotient.ringHom_ext <| RingHom.ext fun x ↦ by simp
   let g : MvPolynomial σ R →+* MvPolynomial σ (R ⧸ J) := map (Ideal.Quotient.mk J)
   have ht : IsNilpotent (Ideal.Quotient.mk J t) := by
     refine ⟨n, ?_⟩
@@ -54,6 +50,9 @@ theorem faithfullyFlat_quotientMap_rootEquations (p : ℕ) [NeZero p]
     rw [show I.map g = Ideal.span (Set.range (g ∘ e)) by
       rw [Set.range_comp, ← Ideal.map_span]]
     exact .of_linearEquiv _ _ (basisQuotientRootEquations p (g ∘ e) ht he').repr
+  -- Name the module structure underlying the quotient algebra, which instance search misses.
+  let := (Ideal.Quotient.algebraQuotientMapQuotient (p := J) (S := MvPolynomial σ R ⧸ I)).toModule
+  rw [hi, RingHom.faithfullyFlat_algebraMap_iff]
   exact .of_linearEquiv _ _ (quotQuotEquivQuotMap I J).toLinearEquiv
 
 end MvPolynomial

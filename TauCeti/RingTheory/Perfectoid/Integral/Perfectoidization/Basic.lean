@@ -40,12 +40,13 @@ namespace TauCeti.Perfectoid
 universe u v
 
 variable {p : ℕ} [Fact p.Prime] {R B C : Type u} [CommRing R] [CommRing B] [CommRing C]
-  [IsIntegralPerfectoid p R] [IsIntegralPerfectoid p C]
+  [IsIntegralPerfectoid p R]
 
-/-- **Surjectivity of perfectoidization** (Bhatt–Scholze, Theorem 7.4). The universal map
-from a quotient of an integral perfectoid ring to an integral perfectoid ring is surjective. -/
+/-- **Surjectivity of perfectoidization** (Bhatt–Scholze, Theorem 7.4). Every perfectoidization
+of a quotient of an integral perfectoid ring is surjective. -/
 theorem surjective_of_isPerfectoidization (q : R →+* B) (hq : Function.Surjective q)
     (i : B →+* C) (hi : IsPerfectoidization.{u} p i) : Function.Surjective i := by
+  have := hi.isIntegralPerfectoid
   let I := RingHom.ker q
   let e : R ⧸ I ≃+* B := RingHom.quotientKerEquivOfSurjective hq
   obtain ⟨D, _, _, a, ha, hroots⟩ := exists_isIntegralPerfectoid_root_cover p R
@@ -63,22 +64,22 @@ theorem surjective_of_isPerfectoidization (q : R →+* B) (hq : Function.Surject
 
 variable (p) in
 /-- **Existence of a surjective perfectoidization.** Every quotient of an integral perfectoid
-ring admits a surjection to an integral perfectoid ring through which every map to an
-integral perfectoid ring factors uniquely. -/
+ring admits a perfectoidization, and it is surjective. -/
 theorem exists_surjective_perfectoidization (q : R →+* B) (hq : Function.Surjective q) :
-    ∃ (C : Type u) (_ : CommRing C) (_ : IsIntegralPerfectoid p C) (i : B →+* C),
+    ∃ (C : Type u) (_ : CommRing C) (i : B →+* C),
       Function.Surjective i ∧ IsPerfectoidization.{v} p i := by
   rcases subsingleton_or_nontrivial R with h | h
   · have := q.codomain_trivial
-    exact ⟨B, _, .of_subsingleton _ _, RingHom.id B, Function.bijective_id.surjective, .id⟩
+    have : IsIntegralPerfectoid p B := .of_subsingleton _ _
+    exact ⟨B, _, RingHom.id B, Function.bijective_id.surjective, .id⟩
   have : Fact ¬IsUnit (p : R) := ⟨IsIntegralPerfectoid.not_isUnit_natCast⟩
   obtain ⟨ξ, -, hξ⟩ :=
     IsIntegralPerfectoid.exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := R)
   obtain ⟨S, _, j, -, hp, hc, hdiv, hu⟩ :=
     WittVector.exists_completed_universal_dvd_algebra.{u, max u v} (CharP.cast_eq_zero _ _) ξ
       (RingHom.ker (q.comp (WittVector.fontaineTheta R p)))
-  obtain ⟨C, _, _, i, hi⟩ := exists_perfectoidization_of_wittVector_dvd.{u, max u v} q hq hξ j
+  obtain ⟨C, _, i, hi⟩ := exists_perfectoidization_of_wittVector_dvd.{u, max u v} q hq hξ j
     hdiv fun T _ _ _ ↦ hu T
-  exact ⟨C, _, inferInstance, i, surjective_of_isPerfectoidization q hq i hi.down, hi.down⟩
+  exact ⟨C, _, i, surjective_of_isPerfectoidization q hq i hi.down, hi.down⟩
 
 end TauCeti.Perfectoid

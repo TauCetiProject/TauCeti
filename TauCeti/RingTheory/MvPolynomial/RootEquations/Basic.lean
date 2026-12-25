@@ -8,8 +8,6 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Algebra.MvPolynomial.Expand
-import Mathlib.LinearAlgebra.Projection
-import Mathlib.RingTheory.Nilpotent.Basic
 import TauCeti.Data.Finsupp.DivMod
 
 /-!

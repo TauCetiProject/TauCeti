@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Span
-import Mathlib.RingTheory.Ideal.Maps
 
 /-!
 # Unique extensions through a quotient by a principal ideal

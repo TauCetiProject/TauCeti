@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.AdicCompletion.CompletedQuotient
+public import TauCeti.RingTheory.AdicCompletion.Algebra
+import TauCeti.RingTheory.AdicCompletion.Quotient
 import TauCeti.RingTheory.Ideal.Quotient.Radical
 import TauCeti.RingTheory.Perfection
 

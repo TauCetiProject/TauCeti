@@ -110,9 +110,7 @@ variable {σ R : Type*} [CommRing R] {I : Ideal R}
 /-- Reducing a polynomial quotient modulo a coefficient ideal is equivalent to taking
 the quotient of the reduced polynomial ring by the reduced relations. -/
 noncomputable def quotQuotEquivQuotMap (I : Ideal (MvPolynomial σ R)) (J : Ideal R) :
-    let i := algebraMap R (MvPolynomial σ R ⧸ I)
-    letI := Ideal.Quotient.algebraQuotientOfLEComap (P := J.map i) Ideal.le_comap_map
-    ((MvPolynomial σ R ⧸ I) ⧸ J.map i) ≃ₐ[R ⧸ J]
+    ((MvPolynomial σ R ⧸ I) ⧸ J.map (algebraMap R (MvPolynomial σ R ⧸ I))) ≃ₐ[R ⧸ J]
       MvPolynomial σ (R ⧸ J) ⧸ I.map (map (Ideal.Quotient.mk J)) :=
   (Algebra.TensorProduct.quotIdealMapEquivQuotTensor (MvPolynomial σ R ⧸ I) J).trans
     (I.tensorQuotientMvPolynomialEquiv (B := R ⧸ J))

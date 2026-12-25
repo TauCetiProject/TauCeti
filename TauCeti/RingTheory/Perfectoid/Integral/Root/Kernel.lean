@@ -7,10 +7,9 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 import TauCeti.RingTheory.Perfectoid.Integral.Map
-import TauCeti.RingTheory.Perfectoid.Integral.RelativeUntilt
+import TauCeti.RingTheory.Perfectoid.Integral.Untilt
 import TauCeti.RingTheory.Perfectoid.PreTilt.Range
 import TauCeti.RingTheory.Perfectoid.PreTilt.Roots
-import TauCeti.RingTheory.WittVector.Quotient.Basic
 
 /-!
 # Killing compatible roots in a perfectoid quotient
@@ -42,16 +41,15 @@ private theorem exists_quotient_of_tilt_range [Fact ¬IsUnit (p : A)] [Fact ¬Is
     (f : A →+* B) :
     ∃ I : Ideal A, IsIntegralPerfectoid p (A ⧸ I) ∧ I ≤ RingHom.ker f ∧
       ∀ x : PreTilt A p, PreTilt.map p f x = 0 → x.untilt ∈ I := by
-  obtain ⟨ξ, hd, hξ⟩ :=
+  obtain ⟨ξ, -, hξ⟩ :=
     IsIntegralPerfectoid.exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
   have hξ₀ : ξ ∈ RingHom.ker (fontaineTheta A p) := hξ ▸ mem_span_singleton_self ξ
   let i := (PreTilt.map p f).rangeRestrict
-  have := (PreTilt.map p f).range.subtype.charP Subtype.val_injective p
   have : PerfectRing (PreTilt.map p f).range p :=
     AlgHom.perfectRing_range (PreTilt.map p f).toIntAlgHom
-  have : IsAdicComplete (span {(WittVector.map i ξ).coeff 0}) (PreTilt.map p f).range :=
-    (isAdicComplete_span_map_coeff_zero_iff i ξ).mpr (PreTilt.isAdicComplete_range_map f hξ₀)
-  have := (hd.map i).isIntegralPerfectoid_quotient
+  have : IsAdicComplete (span {i (ξ.coeff 0)}) (PreTilt.map p f).range :=
+    PreTilt.isAdicComplete_range_map f hξ₀
+  have := IsIntegralPerfectoid.isIntegralPerfectoid_quotient_map hξ i
   obtain ⟨g, hg⟩ := PreTilt.exists_map_untiltQuotient hξ i
   have hgs : Function.Surjective g := by
     intro b
@@ -65,10 +63,10 @@ private theorem exists_quotient_of_tilt_range [Fact ¬IsUnit (p : A)] [Fact ¬Is
       Ideal.Quotient.eq_zero_iff_mem] at ha
     obtain ⟨y, hy⟩ := mem_span_singleton.mp ha
     obtain ⟨v, rfl⟩ := WittVector.map_surjective i (PreTilt.map p f).rangeRestrict_surjective y
-    -- `i` is the range restriction of `PreTilt.map p f`, so composing with the inclusion of
-    -- the range recovers `PreTilt.map p f` coordinatewise, by definition of `WittVector.map`.
-    have he : WittVector.map (PreTilt.map p f) w = WittVector.map (PreTilt.map p f) (ξ * v) :=
-      congrArg (WittVector.map (PreTilt.map p f).range.subtype) (hy.trans (map_mul _ _ _).symm)
+    have hi : (PreTilt.map p f).range.subtype.comp i = PreTilt.map p f :=
+      RingHom.ext fun x ↦ (PreTilt.map p f).coe_rangeRestrict x
+    have he : WittVector.map (PreTilt.map p f) w = WittVector.map (PreTilt.map p f) (ξ * v) := by
+      rw [← hi, ← map_map_apply, hy, ← map_mul, map_map_apply]
     rw [RingHom.mem_ker, ← theta_natural, he, theta_natural, map_mul,
       RingHom.mem_ker.mp hξ₀, zero_mul, map_zero]
   · intro x hx

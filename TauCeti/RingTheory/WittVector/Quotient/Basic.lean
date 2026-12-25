@@ -101,14 +101,6 @@ theorem map_constantCoeff_span_singleton (ξ : WittVector p R) :
     (Ideal.span {ξ}).map constantCoeff = Ideal.span {ξ.coeff 0} := by
   rw [Ideal.map_span, Set.image_singleton, constantCoeff_apply]
 
-/-- A ring is complete for the zeroth coordinate of the image of `ξ` under `W(f)` exactly when
-it is complete for the image under `f` of the zeroth coordinate of `ξ`. -/
-theorem isAdicComplete_span_map_coeff_zero_iff {k T : Type*} [CommRing k] [CommRing T]
-    (f : k →+* T) (ξ : WittVector p k) :
-    IsAdicComplete (Ideal.span {(WittVector.map f ξ).coeff 0}) T ↔
-      IsAdicComplete (Ideal.span {f (ξ.coeff 0)}) T := by
-  rw [map_coeff]
-
 /-- For a perfect ring `R` with `p = 0`, possibly zero, the kernel of the zeroth coordinate
 `W(R) → R` is `(p)`. For `R` nonzero this is `WittVector.ker_constantCoeff`. -/
 theorem ker_constantCoeff_of_natCast_eq_zero (h : (p : R) = 0) [PerfectRing R p] :

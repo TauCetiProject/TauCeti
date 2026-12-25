@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.RingTheory.WittVector.Teichmuller
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.WittVector.Identities
 import TauCeti.RingTheory.WittVector.MapEquiv
 

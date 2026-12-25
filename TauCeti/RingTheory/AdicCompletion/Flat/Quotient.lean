@@ -28,8 +28,8 @@ faithfully flat modulo `I` after completing `B` along `IB`. -/
 theorem faithfullyFlat_quotientMap {R B : Type*} [CommRing R] [CommRing B]
     (i : R →+* B) (I : Ideal R) (hI : (I.map i).FG)
     (h : (quotientMap (I.map i) i le_comap_map).FaithfullyFlat) :
-    let f := (algebraMap B (AdicCompletion (I.map i) B)).comp i
-    (quotientMap (I.map f) f le_comap_map).FaithfullyFlat := by
+    (quotientMap (I.map ((algebraMap B (AdicCompletion (I.map i) B)).comp i))
+      ((algebraMap B _).comp i) le_comap_map).FaithfullyFlat := by
   let j := algebraMap B (AdicCompletion (I.map i) B)
   have H := h.comp (.of_bijective (quotientMap_algebraMap_bijective_one hI))
   have aux {K : Ideal (AdicCompletion (I.map i) B)} (hK : K = (I.map i).map j)

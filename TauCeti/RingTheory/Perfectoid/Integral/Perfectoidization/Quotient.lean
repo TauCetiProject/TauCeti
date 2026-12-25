@@ -11,7 +11,7 @@ import TauCeti.RingTheory.Perfectoid.Integral.Perfectoidization.Basic
 /-!
 # Perfectoidization preserves surjections
 
-Suppose a ring `S` admits a universal map `i : S → C` to an integral perfectoid ring.
+Suppose a ring `S` admits a perfectoidization `i : S → C`.
 For a quotient `S → S/J`, perfectoidize `C/JC`. The resulting ring is universal under
 `S/J` and the map from `C` is surjective by Bhatt–Scholze, Theorem 7.4.
 
@@ -28,7 +28,6 @@ universe u
 
 variable {p : ℕ} [Fact p.Prime] {S B C D : Type u}
   [CommRing S] [CommRing B] [CommRing C] [CommRing D]
-  [IsIntegralPerfectoid p C] [IsIntegralPerfectoid p D]
   {i : S →+* C} (hi : IsPerfectoidization.{u} p i)
   {q : S →+* B} (hq : Function.Surjective q)
 
@@ -37,18 +36,19 @@ include hi hq
 /-- If `S` admits a perfectoidization, then every quotient of `S` admits a perfectoidization
 which is a quotient of that of `S`. -/
 theorem exists_perfectoidization_of_surjective :
-    ∃ (D : Type u) (_ : CommRing D) (_ : IsIntegralPerfectoid p D)
-      (j : B →+* D) (f : C →+* D), f.comp i = j.comp q ∧ Function.Surjective f ∧
-        IsPerfectoidization.{u} p j := by
+    ∃ (D : Type u) (_ : CommRing D) (j : B →+* D) (f : C →+* D),
+      f.comp i = j.comp q ∧ Function.Surjective f ∧ IsPerfectoidization.{u} p j := by
+  have := hi.isIntegralPerfectoid
   let I := (RingHom.ker q).map i
-  obtain ⟨D, _, _, k, hk, hu⟩ := exists_surjective_perfectoidization.{u, u} p
+  obtain ⟨D, _, k, hk, hu⟩ := exists_surjective_perfectoidization.{u, u} p
     (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
+  have := hu.isIntegralPerfectoid
   let f := k.comp (Ideal.Quotient.mk I)
   have hI (x : S) (hx : x ∈ RingHom.ker q) : Ideal.Quotient.mk I (i x) = 0 :=
     Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_map_of_mem i hx)
   let j := q.liftOfSurjective hq ⟨f.comp i, fun x hx ↦ by simp [f, hI x hx]⟩
   have hj (x : S) : j (q x) = k (i x) := q.liftOfSurjective_comp_apply hq _ x
-  refine ⟨D, _, inferInstance, j, f, RingHom.ext fun x ↦ (hj x).symm,
+  refine ⟨D, _, j, f, RingHom.ext fun x ↦ (hj x).symm,
     hk.comp Ideal.Quotient.mk_surjective, .of_existsUnique fun T _ _ a ↦ ?_⟩
   have hI' : I ≤ RingHom.ker (hi.lift (a.comp q)) :=
     Ideal.map_le_iff_le_comap.mpr fun x hx ↦ by simp [RingHom.mem_ker.mp hx]
@@ -60,11 +60,12 @@ theorem exists_perfectoidization_of_surjective :
   simp [← hj, hg, hb]
 
 /-- **Surjectivity on perfectoidizations** in the proof of Bhatt–Scholze, Theorem 11.1.
-Any map of integral perfectoid rings induced by a surjective ring homomorphism is surjective. -/
+Any map of perfectoidizations induced by a surjective ring homomorphism is surjective. -/
 theorem surjective_of_isPerfectoidization_of_comp_eq {j : B →+* D}
     (hj : IsPerfectoidization.{u} p j) {f : C →+* D} (h : f.comp i = j.comp q) :
     Function.Surjective f := by
-  obtain ⟨E, _, _, j', f', h', hf', hu⟩ := exists_perfectoidization_of_surjective hi hq
+  have := hj.isIntegralPerfectoid
+  obtain ⟨E, _, j', f', h', hf', hu⟩ := exists_perfectoidization_of_surjective hi hq
   simp only [RingHom.ext_iff, RingHom.comp_apply] at h h'
   have haf : (hu.ringEquiv hj : E →+* D).comp f' = f := hi.hom_ext <| RingHom.ext fun x ↦ by
     simp [h, h']

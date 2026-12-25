@@ -7,10 +7,8 @@ module
 
 public import TauCeti.RingTheory.WittVector.Quotient.Flat
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
-import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt
-import TauCeti.RingTheory.Perfectoid.Integral.RelativeUntilt
-import TauCeti.RingTheory.WittVector.Quotient.Basic
+import TauCeti.RingTheory.Perfectoid.Integral.Untilt
 import TauCeti.RingTheory.WittVector.Root.Cover
 
 /-!
@@ -80,12 +78,9 @@ theorem exists_isIntegralPerfectoid_root_cover :
   have : Fact ¬IsUnit (p : R) := ⟨IsIntegralPerfectoid.not_isUnit_natCast⟩
   obtain ⟨ξ, S, _, f, hξ, hc, hp, ha, hf, he⟩ := exists_tilt_root_cover p R
   let J := span {WittVector.map f ξ}
-  have : IsAdicComplete (span {(WittVector.map f ξ).coeff 0}) S :=
-    (isAdicComplete_span_map_coeff_zero_iff f ξ).mpr ha
-  have hd := (IsIntegralPerfectoid.isDistinguished_of_ker_fontaineTheta_eq_span hξ).map f
   obtain ⟨a, hq⟩ := PreTilt.exists_map_untiltQuotient hξ f
   have hs := IsIntegralPerfectoid.surjective_fontaineTheta (p := p) (A := R)
-  refine ⟨_, _, hd.isIntegralPerfectoid_quotient, a, ?_, fun x ↦ ?_⟩
+  refine ⟨_, _, IsIntegralPerfectoid.isIntegralPerfectoid_quotient_map hξ f, a, ?_, fun x ↦ ?_⟩
   · refine WittVector.faithfullyFlat_modP_map _ (Ideal.Quotient.mk _) hs
       Ideal.Quotient.mk_surjective ?_ ?_ f a hq hf
     · rw [hξ, Ideal.map_span, Set.image_singleton,

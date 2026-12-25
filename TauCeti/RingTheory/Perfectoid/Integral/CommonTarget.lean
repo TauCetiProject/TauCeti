@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
-import TauCeti.RingTheory.Perfectoid.Integral.RelativeUntilt
 import TauCeti.RingTheory.Perfectoid.Integral.Map
-import TauCeti.RingTheory.WittVector.MapEquiv
+import TauCeti.RingTheory.Perfectoid.Integral.Untilt
 
 /-!
 # Factoring a pair of maps through a common integral perfectoid ring

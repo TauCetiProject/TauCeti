@@ -46,8 +46,8 @@ theorem exists_preimage_of_perfectoidization_of_map_eq_span_roots (p : ℕ) [Fac
     simp [← hkl, Ideal.Quotient.eq_zero_iff_mem.mpr hx]
   let l' := Ideal.Quotient.lift J l fun _ hx ↦ RingHom.mem_ker.mp (hl hx)
   let q := completedRootQuotientMap p r
-  have := isIntegralPerfectoid_completedRootQuotient p r hr
   have hq := isPerfectoidization_completedRootQuotientMap.{u} p r hr
+  have := hq.isIntegralPerfectoid
   let g := hi.lift (q.comp a')
   let h := hq.lift l'
   have hh' (d : D) : h (q (Ideal.Quotient.mk J d)) = l d := by

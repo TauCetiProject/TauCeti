@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Regular.Defs
 public import Mathlib.RingTheory.WittVector.Basic
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!

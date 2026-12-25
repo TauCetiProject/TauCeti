@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.IsPRadical.Basic
-import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.RingHom.Flat
 import TauCeti.RingTheory.Spectrum.Prime.RingHom
 
