@@ -323,15 +323,18 @@ theorem attackCharacteristic_attackSet_isSymmetric {R : Type*} [CommRing R]
     (fun _ _ h ↦ congrArg Prod.snd (toLex.injective h))
     (fun _ ↦ isAttackSet_insert_attackSet a) (disjoint_columnSet_attackSet a) wt r
 
-/-- Reversing the alphabet turns labels decreasing in the columns of a path into labels increasing
-in the columns, and the attacks along which labels decrease into those along which they increase.
-Since the characteristic function of the path is symmetric, both conventions give the same
-polynomial. -/
+/-- The words whose labels increase along each pair of successive rows in the same column, weighted
+by `r` to the number of attacks along which the labels increase, are counted by the characteristic
+function of the attacks, with a corner of weight zero for each such pair. For an area sequence this
+is the same polynomial as for labels decreasing in the columns
+(`sum_wordParking_eq_attackCharacteristic`). -/
 theorem sum_increasing_eq_attackCharacteristic {R : Type*} [CommRing R] (r : R) :
     (∑ w : Fin n → Fin m with ∀ c ∈ columnSet a, w c.1 < w c.2,
       MvPolynomial.C (r ^ ((attackSet a).filter fun e ↦ w e.1 < w e.2).card) *
         ∏ i, MvPolynomial.X (w i)) =
         attackCharacteristic m (attackSet a) (columnSet a) 0 r := by
+  -- Reversing the alphabet exchanges increasing and decreasing labels, both in the columns and
+  -- along the attacks, and fixes the characteristic function because it is symmetric.
   rw [← attackCharacteristic_attackSet_isSymmetric (m := m) a 0 r Fin.revPerm,
     attackCharacteristic_zero, map_sum]
   refine Finset.sum_equiv ((Equiv.refl _).arrowCongr Fin.revPerm) (fun w ↦ ?_) fun w _ ↦ ?_

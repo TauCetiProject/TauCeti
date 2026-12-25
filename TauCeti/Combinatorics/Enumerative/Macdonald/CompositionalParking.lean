@@ -206,8 +206,7 @@ private theorem compositionalParkingPolynomial_eq_of_forall {α : Composition n}
   · simpa [TauCeti.DyckArea.touchComposition_eq_iff] using ha
   · exact h b ((b.touchComposition_eq_iff).mp (mem_filter.mp hb).2)
 
-/-- The compositional parking polynomial of the empty composition is `1`: the only path is empty,
-and so is its only word. -/
+/-- The compositional parking polynomial of the empty composition is `1`. -/
 @[simp]
 theorem compositionalParkingPolynomial_zero (α : Composition 0) (m : ℕ) :
     compositionalParkingPolynomial α m = 1 := by
@@ -232,7 +231,7 @@ theorem compositionalParkingPolynomial_of_blocks_eq_one_one {α : Composition 2}
   have hpsum : psum (Fin m) Coefficients 2 = ∑ w : Fin 2 → Fin m with w 0 = w 1, ∏ i, X (w i) := by
     rw [sum_filter, ← (finTwoArrowEquiv (Fin m)).symm.sum_comp]
     simp [Fintype.sum_prod_type, psum, sq]
-  have h₁ := esymm_eq_sum_strictMono_comp (Fin m) Coefficients 2 1
+  have h₁ := esymm_eq_sum_strictMono_comp (Fin m) Coefficients 2 (Equiv.refl _)
   have h₂ := esymm_eq_sum_strictMono_comp (Fin m) Coefficients 2 (Equiv.swap 0 1)
   rw [compositionalParkingPolynomial_eq_of_forall a {(0, 1)} ∅
     (by decide) (by decide) (by decide) (fun b hb ↦ ?_), ha, C_add, add_mul,
@@ -277,19 +276,22 @@ theorem compositionalParkingPolynomial_of_blocks_eq_one_two {α : Composition 3}
         esymm (Fin m) Coefficients 3) + C (q * t) * esymm (Fin m) Coefficients 3 := by
   obtain rfl : α = ⟨[1, 2], by decide, by decide⟩ := Composition.ext hα
   let a : TauCeti.DyckArea 3 := ⟨![0, 0, 1], by decide, by decide⟩
+  let e : Fin 1 ⊕ Fin 2 ≃ Fin 3 := finSumFinEquiv.trans (Equiv.swap 1 2)
   have ha : a.area = 1 := by simp [a, TauCeti.DyckArea.area_def, Fin.sum_univ_succ]
   rw [compositionalParkingPolynomial_eq_of_forall a {(0, 1)} {(1, 2)}
     (by decide) (by decide) (by decide) (fun b hb ↦ ?_), ha,
-    esymm_one_mul_esymm _ _ 2 (Equiv.swap 1 2),
+    esymm_mul_esymm _ _ 1 2 e,
     esymm_eq_sum_strictMono_comp _ _ 3 (Equiv.swap 0 2)]
   · simp only [sum_filter, mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
     refine sum_congr rfl fun w _ ↦ ?_
-    have hw₂ : (StrictMono fun i : Fin 2 ↦ w (Equiv.swap 1 2 i.succ)) ↔ w 2 < w 1 := by
-      simp [Fin.strictMono_iff_lt_succ]
+    have hw₁ : StrictMono (w ∘ e ∘ Sum.inl) := Subsingleton.strictMono _
+    have hw₂ : StrictMono (w ∘ e ∘ Sum.inr) ↔ w 2 < w 1 := by
+      simp [Fin.strictMono_iff_lt_succ, show e (.inr 0) = 2 by decide,
+        show e (.inr 1) = 1 by decide]
     have hw₃ : StrictMono (w ∘ Equiv.swap 0 2) ↔ w 2 < w 1 ∧ w 1 < w 0 := by
       simp [Fin.strictMono_iff_lt_succ, Fin.forall_fin_succ, Equiv.swap_apply_def]
     by_cases h : w 2 < w 1 <;> by_cases h' : w 1 < w 0 <;>
-      simp [attackInv_def, filter_singleton, hw₂, hw₃, h, h']
+      simp [attackInv_def, filter_singleton, hw₁, hw₂, hw₃, h, h']
     ring
   · have h₁ : b 1 = 0 := (hb 1).mpr (by decide)
     have h₂ : b 2 ≠ 0 := fun h ↦ absurd ((hb 2).mp h) (by decide)
@@ -310,24 +312,27 @@ theorem compositionalParkingPolynomial_of_blocks_eq_two_one {α : Composition 3}
         esymm (Fin m) Coefficients 3) + C (q ^ 2 * t) * esymm (Fin m) Coefficients 3 := by
   obtain rfl : α = ⟨[2, 1], by decide, by decide⟩ := Composition.ext hα
   let a : TauCeti.DyckArea 3 := ⟨![0, 1, 0], by decide, by decide⟩
+  let e : Fin 1 ⊕ Fin 2 ≃ Fin 3 := finSumFinEquiv.trans (Equiv.swap 0 2)
   have ha : a.area = 1 := by simp [a, TauCeti.DyckArea.area_def, Fin.sum_univ_succ]
   rw [compositionalParkingPolynomial_eq_of_forall a {(0, 2), (2, 1)} {(0, 1)}
     (by decide) (by decide) (by decide) (fun b hb ↦ ?_), ha,
-    esymm_one_mul_esymm _ _ 2 (Equiv.swap 0 2),
+    esymm_mul_esymm _ _ 1 2 e,
     esymm_eq_sum_strictMono_comp _ _ 3 (finRotate 3)]
   · simp only [sum_filter, mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
     refine sum_congr rfl fun w _ ↦ ?_
-    have hw₂ : (StrictMono fun i : Fin 2 ↦ w (Equiv.swap 0 2 i.succ)) ↔ w 1 < w 0 := by
-      simp [Fin.strictMono_iff_lt_succ, Equiv.swap_apply_def]
+    have hw₁ : StrictMono (w ∘ e ∘ Sum.inl) := Subsingleton.strictMono _
+    have hw₂ : StrictMono (w ∘ e ∘ Sum.inr) ↔ w 1 < w 0 := by
+      simp [Fin.strictMono_iff_lt_succ, show e (.inr 0) = 1 by decide,
+        show e (.inr 1) = 0 by decide]
     have hw₃ : StrictMono (w ∘ finRotate 3) ↔ w 1 < w 2 ∧ w 2 < w 0 := by
       simp [Fin.strictMono_iff_lt_succ, Fin.forall_fin_succ]
     by_cases h : w 1 < w 0
     · by_cases h' : w 1 < w 2 <;> by_cases h'' : w 2 < w 0 <;>
         first
         | omega
-        | simp [attackInv_def, filter_insert, filter_singleton, hw₂, hw₃, h, h', h'']; ring
+        | simp [attackInv_def, filter_insert, filter_singleton, hw₁, hw₂, hw₃, h, h', h'']; ring
     · have h' : ¬(w 1 < w 2 ∧ w 2 < w 0) := fun h' ↦ h (h'.1.trans h'.2)
-      simp [hw₂, hw₃, h, h']
+      simp [hw₁, hw₂, hw₃, h, h']
   · have h₁ : b 1 ≠ 0 := fun h ↦ absurd ((hb 1).mp h) (by decide)
     have h₁' := b.apply_le 1
     have h₂ : b 2 = 0 := (hb 2).mpr (by decide)
