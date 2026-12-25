@@ -19,16 +19,16 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoria
 
 Let `L/K` be a finite extension embedded in a separable closure `Kˢ` of `K` by
 `σ : L →ₐ[K] Kˢ`, and let `n` be invertible in `K`. This file proves that corestriction
-`Hʰ(G_L, μₙ^{⊗h}) → Hʰ(G_K, μₙ^{⊗h})` carries the Galois symbol of a Milnor symbol whose first
-`h - 1` entries come from `K` to the Galois symbol of the symbol with the last entry replaced by its
-norm:
+`H^{h+1}(G_L, μₙ^{⊗(h+1)}) → H^{h+1}(G_K, μₙ^{⊗(h+1)})` carries the Galois symbol of a Milnor
+symbol whose first `h` entries come from `K` to the Galois symbol of the symbol with the last entry
+replaced by its norm:
 
 ```text
-cor_{L/K} h_L{a₁, …, a_{h-1}, b} = h_K{a₁, …, a_{h-1}, N_{L/K} b}    (aᵢ ∈ Kˣ, b ∈ Lˣ).
+cor_{L/K} h_L{a₁, …, a_h, b} = h_K{a₁, …, a_h, N_{L/K} b}    (aᵢ ∈ Kˣ, b ∈ Lˣ).
 ```
 
 For `L = K⟮α⟯` the right-hand side is the Galois symbol of the Bass–Tate simple transfer
-`N_{α/K}{a₁, …, a_{h-1}, b}` (`TauCeti.MilnorK.simpleTransfer_symbol_snoc`), so on these symbols
+`N_{α/K}{a₁, …, a_h, b}` (`TauCeti.MilnorK.simpleTransfer_symbol_snoc`), so on these symbols
 the Galois symbol is compatible with the Milnor transfer and Galois corestriction.
 
 Corestriction with coefficients `μₙ^{⊗h}` (`TauCeti.kummerTensorCor`) is the transport along
@@ -37,10 +37,10 @@ Corestriction with coefficients `μₙ^{⊗h}` (`TauCeti.kummerTensorCor`) is th
 `Gal(Kˢ/σ(L))` of `G_K`. The proof has three steps.
 
 * Restriction to `Gal(Kˢ/σ(L))` is compatible with cup products, and on Kummer classes it is the
-  Kummer class of the image in `L`, so the transported symbol `h_L{a₁, …, a_{h-1}}` is the
-  restriction of `h_K{a₁, …, a_{h-1}}` (`TauCeti.resMap_kummerCupProduct`).
+  Kummer class of the image in `L`, so the transported symbol `h_L{a₁, …, a_h}` is the
+  restriction of `h_K{a₁, …, a_h}` (`TauCeti.resMap_kummerCupProduct`).
 * The projection formula `cor (res x ⌣ y) = x ⌣ cor y`
-  (`TauCeti.ContinuousCohomology.corestriction_cup_res`) moves `h_K{a₁, …, a_{h-1}}` out of the
+  (`TauCeti.ContinuousCohomology.corestriction_cup_res`) moves `h_K{a₁, …, a_h}` out of the
   corestriction.
 * Corestriction of the Kummer class of `b` is the Kummer class of `N_{L/K} b`
   (`TauCeti.corestriction_resMap_kummerMapCanonical`).
@@ -57,11 +57,11 @@ The compatibility on all of `K_hᴹ(L)` needs the residue comparison of Gille–
 
 * `TauCeti.resMap_kummerCupProduct`: the transported cup product of the Kummer classes of
   elements of `K` is the restriction of their cup product over `K`.
-* `TauCeti.kummerTensorCor_kummerCupProduct_snoc`: corestriction of `(a₁) ⌣ ⋯ ⌣ (a_{h-1}) ⌣ (b)` is
-  `(a₁) ⌣ ⋯ ⌣ (a_{h-1}) ⌣ (N_{L/K} b)`.
+* `TauCeti.kummerTensorCor_kummerCupProduct_snoc`: corestriction of `(a₁) ⌣ ⋯ ⌣ (a_h) ⌣ (b)` is
+  `(a₁) ⌣ ⋯ ⌣ (a_h) ⌣ (N_{L/K} b)`.
 * `TauCeti.kummerTensorCor_galoisSymbol_symbol_snoc`: the same statement for the Galois symbol.
 * `TauCeti.galoisSymbol_simpleTransfer_symbol_snoc`: for `L = K⟮α⟯`, the Galois symbol of the
-  simple transfer of `{a₁, …, a_{h-1}, b}` is the corestriction of its Galois symbol.
+  simple transfer of `{a₁, …, a_h, b}` is the corestriction of its Galois symbol.
 
 ## References
 
@@ -120,6 +120,7 @@ theorem kummerTensorCoeffMapSymm_smul {h : ℕ} (k : σ.fieldRange.fixingSubgrou
     (fun k y ↦ kummerCoeffMapSymm_smul K n L σ k y) k t
 
 /-- `TauCeti.kummerTensorCoeffMapSymm` commutes with appending a factor. -/
+@[simp]
 theorem kummerTensorCoeffMapSymm_snocPairing {h : ℕ}
     (t : DiagonalTensorPower (AbsoluteGaloisGroup L) (KummerCoeff L n) h) (y : KummerCoeff L n) :
     kummerTensorCoeffMapSymm K n L σ (h + 1) (snocPairing _ _ h t y) =
@@ -147,6 +148,15 @@ local notation "pair1" =>
 local notation "ψ" => ContinuousMulEquiv.toContinuousMonoidHom
   (ContinuousMulEquiv.symm (absoluteGaloisGroupEquivFixingSubgroup K L σ))
 
+-- Written as notation like `pairT`, so that it elaborates in place against the expected
+-- coefficient types of the cup products it is used with.
+/-- Appending a factor `μₙ(Kˢ)^{⊗h} × μₙ(Kˢ) → μₙ(Kˢ)^{⊗(h+1)}`, as a pairing of discrete
+`Gal(Kˢ/σ(L))`-modules. -/
+local notation "pairQ" h:max =>
+  ofDiscreteModulePairing (G := IntermediateField.fixingSubgroup (AlgHom.fieldRange σ))
+    (snocPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
+    fun u t y ↦ smul_snocPairing (u : AbsoluteGaloisGroup K) t y
+
 /-! ### Restriction -/
 
 /-- `TauCeti.kummerTensorCoeffMapSymm` commutes with appending a factor, read on the pairings of
@@ -154,10 +164,7 @@ discrete modules: the compatibility of the transport with the cup products. -/
 private theorem pairT_snocTopPairing_bil {h : ℕ}
     (t : DiagonalTensorPower (AbsoluteGaloisGroup L) (KummerCoeff L n) h) (y : KummerCoeff L n) :
     (pairT (h + 1)).hom ((snocTopPairing (AbsoluteGaloisGroup L) (KummerCoeff L n) h).bil t y) =
-      (ofDiscreteModulePairing (G := σ.fieldRange.fixingSubgroup)
-        (snocPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
-        fun u t y ↦ smul_snocPairing (u : AbsoluteGaloisGroup K) t y).bil
-        ((pairT h).hom t) ((pair1).hom y) := by
+      (pairQ h).bil ((pairT h).hom t) ((pair1).hom y) := by
   -- a chain of equalities rather than `rw`: the carriers of the coefficient objects only agree
   -- with `DiagonalTensorPower` and `KummerCoeff` up to unfolding `ofDiscreteModule`
   refine (ofDiscreteModulePair_hom_apply (R := ℤ) _
@@ -170,6 +177,19 @@ private theorem pairT_snocTopPairing_bil {h : ℕ}
     (ofDiscreteModulePair_hom_apply (R := ℤ) _
     (kummerTensorCoeffMapSymm K n L σ h).toIntLinearMap _ t)
     (ofDiscreteModulePair_hom_apply (R := ℤ) _ (kummerCoeffMapSymm K n L σ).toIntLinearMap _ y)
+
+/-- The transport from `G_L` to `Gal(Kˢ/σ(L))` is compatible with the cup products along
+appending a factor over `L` and over `K`. -/
+private theorem resMap_cup_snocTopPairing {h : ℕ}
+    (x : continuousCohomology.{0, u, u} h (ofDiscreteModule ℤ (AbsoluteGaloisGroup L)
+      (DiagonalTensorPower (AbsoluteGaloisGroup L) (KummerCoeff L n) h)))
+    (y : continuousCohomology 1 (ofDiscreteModule ℤ (AbsoluteGaloisGroup L) (KummerCoeff L n))) :
+    _root_.ContinuousCohomology.resMap ψ (pairT (h + 1)) (h + 1)
+        ((snocTopPairing (AbsoluteGaloisGroup L) (KummerCoeff L n) h).cup h 1 x y) =
+      (pairQ h).cup h 1 (_root_.ContinuousCohomology.resMap ψ (pairT h) h x)
+        (_root_.ContinuousCohomology.resMap ψ pair1 1 y) :=
+  (snocTopPairing _ _ h).cup_map.{0, u, u} (pairQ h) ψ (pairT h) pair1 (pairT (h + 1))
+    (pairT_snocTopPairing_bil K n L σ) h 1 x y
 
 /-- **Transport of a Kummer class of the base**: for `a ∈ Kˣ`, the Kummer class of the image of
 `a` in `L`, transported to `Gal(Kˢ/σ(L))`, is the restriction of the Kummer class of `a`. -/
@@ -228,10 +248,7 @@ theorem resMap_kummerCupProduct (hn : IsUnit (n : K)) : ∀ {h : ℕ} (a : Fin h
   | h + 1, a => by
     rw [kummerCupProduct_succ, kummerCupProduct_succ]
     -- the transport is compatible with the cup products along `snocPairing` over `L` and `K`
-    refine ((snocTopPairing _ _ h).cup_map.{0, u, u}
-        (ofDiscreteModulePairing (G := σ.fieldRange.fixingSubgroup) (snocPairing _ _ h)
-          fun u t y ↦ smul_snocPairing (u : AbsoluteGaloisGroup K) t y)
-        ψ (pairT h) pair1 (pairT (h + 1)) (pairT_snocTopPairing_bil K n L σ) h 1 _ _).trans ?_
+    refine (resMap_cup_snocTopPairing K n L σ _ _).trans ?_
     have IH := resMap_kummerCupProduct hn (Fin.init a)
     have H1 := resMap_kummerMapCanonical K n L σ hn (a (Fin.last h))
     -- `Fin.init` of the images in `L` is the image of `Fin.init a` by definition
@@ -239,10 +256,7 @@ theorem resMap_kummerCupProduct (hn : IsUnit (n : K)) : ∀ {h : ℕ} (a : Fin h
       fun i ↦ Units.map (algebraMap K L).toMonoidHom (Fin.init a i) from rfl, IH, H1]
     -- restriction is compatible with the cup product along `snocPairing`
     have hres := (snocTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) h).cup_res
-      σ.fieldRange.fixingSubgroup
-      (ofDiscreteModulePairing (G := σ.fieldRange.fixingSubgroup)
-        (snocPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
-        fun u t y ↦ smul_snocPairing (u : AbsoluteGaloisGroup K) t y)
+      σ.fieldRange.fixingSubgroup (pairQ h)
       (LinearMap.ext fun t ↦ LinearMap.ext fun y ↦
         (ofDiscreteModulePairing_bil_apply (G := σ.fieldRange.fixingSubgroup)
           (snocPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
@@ -263,7 +277,7 @@ variable [FiniteDimensional K L]
 `σ : L →ₐ[K] Kˢ` of a finite extension: the transport along
 `absoluteGaloisGroupEquivFixingSubgroup K L σ : G_L ≃ₜ* Gal(Kˢ/σ(L))` with the coefficient
 identification `TauCeti.kummerTensorCoeffMapSymm`, followed by corestriction from the open subgroup
-`Gal(Kˢ/σ(L))` of `G_K`. In degree one with coefficients `μₙ` this is `TauCeti.kummerCor`. -/
+`Gal(Kˢ/σ(L))` of `G_K`. -/
 def kummerTensorCor (h : ℕ) :
     continuousCohomology.{0, u, u} h (μ⊗ L h) ⟶ continuousCohomology h (μ⊗ K h) :=
   _root_.ContinuousCohomology.resMap ψ (pairT h) h ≫
@@ -307,12 +321,7 @@ theorem kummerTensorCor_kummerCupProduct_snoc (hn : IsUnit (n : K)) {h : ℕ} (a
   have hnL : IsUnit (n : L) := by simpa using hn.map (algebraMap K L)
   rw [kummerTensorCor, kummerCupProduct_succ, kummerCupProduct_succ, Fin.init_snoc,
     Fin.snoc_last, Fin.init_snoc, Fin.snoc_last, ConcreteCategory.comp_apply]
-  have hmap := (snocTopPairing (AbsoluteGaloisGroup L) (KummerCoeff L n) h).cup_map.{0, u, u}
-    (ofDiscreteModulePairing (G := σ.fieldRange.fixingSubgroup)
-      (snocPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
-      fun u t y ↦ smul_snocPairing (u : AbsoluteGaloisGroup K) t y)
-    ψ (pairT h) pair1 (pairT (h + 1))
-    (pairT_snocTopPairing_bil K n L σ) h 1
+  have hmap := resMap_cup_snocTopPairing K n L σ
     (kummerCupProduct L n hnL fun i ↦ Units.map (algebraMap K L).toMonoidHom (a i))
     (kummerMapCanonical L n hnL b).toAdd
   have hproj := ContinuousCohomology.corestriction_cup_res (G := AbsoluteGaloisGroup K)
