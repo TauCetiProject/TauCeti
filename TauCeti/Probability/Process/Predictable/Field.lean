@@ -189,9 +189,11 @@ theorem fieldEnergy_zero (ν : Measure E) (T : ℝ≥0) (ω : Ω) : fieldEnergy 
 theorem fieldEnergy_sub_le_two_mul {T : ℝ≥0} {ω : Ω}
     (hg : Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω) :
     fieldEnergy ν (g - h) T ω ≤ 2 * (fieldEnergy ν g T ω + fieldEnergy ν h T ω) := by
-  simpa [fieldEnergy_def] using lintegral_enorm_sub_sq_le_two_mul
-    (μ := (Probability.timeMeasure T).prod ν) (g := fun z ↦ h z.1 z.2 ω) (h := 0)
-    (by simpa using (hg.eNorm.pow_const 2).aemeasurable)
+  simp only [fieldEnergy_def]
+  simpa only [Pi.sub_apply, Pi.zero_apply, sub_zero] using lintegral_enorm_sub_sq_le_two_mul
+    (μ := (Probability.timeMeasure T).prod ν) (f := fun z ↦ g z.1 z.2 ω)
+    (g := fun z ↦ h z.1 z.2 ω) (h := 0)
+    (by simpa only [Pi.zero_apply, sub_zero] using (hg.eNorm.pow_const 2).aemeasurable)
 
 /-- The energy does not grow beyond a time after which the field vanishes. -/
 theorem fieldEnergy_eq_of_forall_eq_zero [SFinite ν] {S T : ℝ≥0} (hST : S ≤ T) {ω : Ω}
@@ -212,17 +214,21 @@ theorem fieldEnergyCutoff_def (ν : Measure E) (c : ℝ≥0∞) (g : ℝ≥0 →
       fun s y ω ↦ {r | fieldEnergy ν g r ω ≤ c}.indicator (fun r ↦ g r y ω) s :=
   (rfl)
 
+open Classical in
+/-- The cutoff field at a point, by cases on whether the energy exceeds `c`. -/
+theorem fieldEnergyCutoff_apply (ν : Measure E) (c : ℝ≥0∞) (g : ℝ≥0 → E → Ω → ℝ) (s : ℝ≥0) (y : E)
+    (ω : Ω) : fieldEnergyCutoff ν c g s y ω = if fieldEnergy ν g s ω ≤ c then g s y ω else 0 := by
+  simp only [fieldEnergyCutoff_def, indicator_apply, mem_ofPred_eq]
+
 /-- At a time at which the energy is at most `c`, the cutoff field is the original one. -/
 theorem fieldEnergyCutoff_of_fieldEnergy_le {c : ℝ≥0∞} {s : ℝ≥0} {ω : Ω}
     (h : fieldEnergy ν g s ω ≤ c) (y : E) : fieldEnergyCutoff ν c g s y ω = g s y ω := by
-  rw [fieldEnergyCutoff_def]
-  exact indicator_of_mem (s := {r | fieldEnergy ν g r ω ≤ c}) h _
+  simp [fieldEnergyCutoff_apply, h]
 
 /-- At a time at which the energy exceeds `c`, the cutoff field vanishes. -/
 theorem fieldEnergyCutoff_of_lt_fieldEnergy {c : ℝ≥0∞} {s : ℝ≥0} {ω : Ω}
     (h : c < fieldEnergy ν g s ω) (y : E) : fieldEnergyCutoff ν c g s y ω = 0 := by
-  rw [fieldEnergyCutoff_def]
-  exact indicator_of_notMem (s := {r | fieldEnergy ν g r ω ≤ c}) h.not_ge _
+  simp [fieldEnergyCutoff_apply, h.not_ge]
 
 /-- Up to a horizon at which its energy is at most `c`, the cutoff field is the original one. -/
 theorem fieldEnergyCutoff_of_le [SFinite ν] {c : ℝ≥0∞} {s T : ℝ≥0} (hs : s ≤ T) {ω : Ω}
@@ -299,9 +305,7 @@ theorem IsPredictableField.fieldEnergyCutoff (hg : IsPredictableField ℱ g) (c 
   convert hg.indicator (s := {p | fieldEnergy ν g p.1.1 p.1.2 ≤ c})
     ((hpred.comp measurable_fst) measurableSet_Iic) using 1
   ext p
-  rcases le_or_gt (fieldEnergy ν g p.1.1 p.1.2) c with hp | hp
-  · simp [fieldEnergyCutoff_of_fieldEnergy_le hp, hp]
-  · simp [fieldEnergyCutoff_of_lt_fieldEnergy hp, hp]
+  simp [fieldEnergyCutoff_apply, indicator]
 
 /-- The energy of the cutoff field is at most the level, at every horizon. -/
 theorem fieldEnergy_fieldEnergyCutoff_le {ω : Ω}
@@ -312,16 +316,12 @@ theorem fieldEnergy_fieldEnergyCutoff_le {ω : Ω}
   have hcut : Measurable fun z : ℝ≥0 × E ↦ fieldEnergyCutoff ν c g z.1 z.2 ω := by
     convert hg.indicator (hL.ordConnected.measurableSet.preimage measurable_fst) using 1
     ext z
-    rcases le_or_gt (fieldEnergy ν g z.1 ω) c with hz | hz
-    · simp [fieldEnergyCutoff_of_fieldEnergy_le hz, L, hz]
-    · simp [fieldEnergyCutoff_of_lt_fieldEnergy hz, L, hz]
+    simp [fieldEnergyCutoff_apply, indicator, L]
   calc fieldEnergy ν (fieldEnergyCutoff ν c g) T ω
       = ∫⁻ s in Ioc 0 T, L.indicator (fun s ↦ ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν) s ∂nnvolume := by
         rw [fieldEnergy_eq_setLIntegral hcut]
         refine lintegral_congr fun s ↦ ?_
-        rcases le_or_gt (fieldEnergy ν g s ω) c with hs | hs
-        · simp [fieldEnergyCutoff_of_fieldEnergy_le hs, L, hs]
-        · simp [fieldEnergyCutoff_of_lt_fieldEnergy hs, L, hs]
+        by_cases hs : fieldEnergy ν g s ω ≤ c <;> simp [fieldEnergyCutoff_apply, L, hs]
     _ = ∫⁻ s in L ∩ Iic T ∩ Ioi 0, ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν ∂nnvolume := by
         rw [setLIntegral_indicator hL.ordConnected.measurableSet, inter_assoc, Iic_inter_Ioi]
     _ ≤ c := by
@@ -383,9 +383,10 @@ theorem comp (h : TendstoInFieldEnergy P ν T f l g) {κ : Type*} {l' : Filter �
 
 /-- Convergence in energy up to a horizon gives convergence up to all smaller horizons. -/
 theorem mono_horizon [SFinite ν] (h : TendstoInFieldEnergy P ν T f l g) {S : ℝ≥0} (hS : S ≤ T) :
-    TendstoInFieldEnergy P ν S f l g := fun _ hε ↦
-  tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (h _ hε) (fun _ ↦ zero_le)
-    fun i ↦ measure_mono fun ω hω ↦ hω.trans (monotone_fieldEnergy ν (f i - g) ω hS)
+    TendstoInFieldEnergy P ν S f l g := fun _ hε ↦ by
+  simp only [TendstoInFieldEnergy, fieldEnergy_def] at h ⊢
+  exact tendsto_measure_lintegral_mono
+    (Measure.prod_mono (Probability.timeMeasure_mono hS) le_rfl) h hε
 
 /-- For fields that vanish after `S`, convergence in energy up to `S` gives convergence up to all
 larger horizons. -/
