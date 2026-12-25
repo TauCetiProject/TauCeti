@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Calculus.DSlope.Analytic
+import TauCeti.Analysis.Calculus.DSlope.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Order
@@ -494,10 +495,7 @@ private theorem exists_lommelNumerator_eq_sub_pow_mul {z : ℂ} (hz : z ≠ 0) (
     have h0 : (fun w => N (w, b₀)) = fun _ => 0 :=
       funext fun w => lommelNumerator_eq_zero hz (Or.inr hb)
     have h₁ : Δ₁ N (a, b₀) = 0 := by
-      rw [hΔ₁z, h0]
-      rcases eq_or_ne a a₀ with rfl | h
-      · rw [dslope_same, deriv_const]
-      · rw [dslope_of_ne _ h, slope_def_module, sub_self, smul_zero]
+      rw [hΔ₁z, h0, TauCeti.dslope_const, Pi.zero_apply]
     rw [← hNz, hsl₁ N a b (lommelNumerator_eq_zero hz (Or.inl ha)), hsl₂ _ a b h₁]
     ring
   · refine ⟨Δ₁ N, hΔ₁ N hN _, fun a b => ?_⟩
