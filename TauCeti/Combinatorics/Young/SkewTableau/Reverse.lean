@@ -220,16 +220,16 @@ private def toBoundedSkewSSYT (T : BoundedReverseSkewTableau N inner outer) :
   ⟨{ entry i j := if (i, j) ∈ outer.cells \ inner.cells then N - 1 - T.val i j else 0
      le := T.val.le
      row_weak' hj h₁ h₂ := by
-      have h₁' := outer.up_left_mem le_rfl hj.le h₂
-      have h₂' : (_, _) ∉ inner := fun h => h₁ (inner.up_left_mem le_rfl hj.le h)
-      simpa [h₁, h₂, h₁', h₂'] using Nat.sub_le_sub_left (T.val.row_weak hj.le h₁ h₂) (N - 1)
+      obtain ⟨m₁, m₂⟩ :=
+        YoungDiagram.mem_cells_sdiff_of_le (Prod.mk_le_mk.2 ⟨le_rfl, hj.le⟩) h₁ h₂
+      rw [ite_eq_left m₁, ite_eq_left m₂]
+      exact Nat.sub_le_sub_left (T.val.row_weak hj.le h₁ h₂) _
      col_strict' hi h₁ h₂ := by
-      have h₁' := outer.up_left_mem hi.le le_rfl h₂
-      have h₂' : (_, _) ∉ inner := fun h => h₁ (inner.up_left_mem hi.le le_rfl h)
+      obtain ⟨m₁, m₂⟩ :=
+        YoungDiagram.mem_cells_sdiff_of_le (Prod.mk_le_mk.2 ⟨hi.le, le_rfl⟩) h₁ h₂
       have := T.val.col_strict hi h₁ h₂
-      have := T.entry_lt (Finset.mem_sdiff.mpr ⟨h₁', h₁⟩)
-      simp only [Finset.mem_sdiff, YoungDiagram.mem_cells, h₁, h₂, h₁', h₂', not_false_eq_true,
-        and_self, ite_true]
+      have := T.entry_lt m₁
+      rw [ite_eq_left m₁, ite_eq_left m₂]
       omega
      zeros_inner' h := ite_eq_right (by simp [h])
      zeros' h := ite_eq_right (by simp [h]) },
@@ -239,10 +239,10 @@ private def toBoundedSkewSSYT (T : BoundedReverseSkewTableau N inner outer) :
       simp only [h, ite_true]
       omega⟩
 
-private theorem toBoundedSkewSSYT_entry (T : BoundedReverseSkewTableau N inner outer)
-    (h : (i, j) ∈ outer.cells \ inner.cells) :
-    (toBoundedSkewSSYT T).val i j = N - 1 - T.val i j :=
-  ite_eq_left h
+private theorem toBoundedSkewSSYT_entry (T : BoundedReverseSkewTableau N inner outer) (i j : ℕ) :
+    (toBoundedSkewSSYT T).val i j =
+      if (i, j) ∈ outer.cells \ inner.cells then N - 1 - T.val i j else 0 :=
+  (rfl)
 
 /-- The complement of a semistandard skew tableau. -/
 private def ofBoundedSkewSSYT (T : BoundedSkewSSYT N inner outer) :
@@ -250,16 +250,16 @@ private def ofBoundedSkewSSYT (T : BoundedSkewSSYT N inner outer) :
   ⟨{ entry i j := if (i, j) ∈ outer.cells \ inner.cells then N - 1 - T.val i j else 0
      le := T.val.le
      row_weak' hj h₁ h₂ := by
-      have h₁' := outer.up_left_mem le_rfl hj.le h₂
-      have h₂' : (_, _) ∉ inner := fun h => h₁ (inner.up_left_mem le_rfl hj.le h)
-      simpa [h₁, h₂, h₁', h₂'] using Nat.sub_le_sub_left (T.val.row_weak hj h₂) (N - 1)
+      obtain ⟨m₁, m₂⟩ :=
+        YoungDiagram.mem_cells_sdiff_of_le (Prod.mk_le_mk.2 ⟨le_rfl, hj.le⟩) h₁ h₂
+      rw [ite_eq_left m₁, ite_eq_left m₂]
+      exact Nat.sub_le_sub_left (T.val.row_weak hj h₂) _
      col_strict' hi h₁ h₂ := by
-      have h₁' := outer.up_left_mem hi.le le_rfl h₂
-      have h₂' : (_, _) ∉ inner := fun h => h₁ (inner.up_left_mem hi.le le_rfl h)
+      obtain ⟨m₁, m₂⟩ :=
+        YoungDiagram.mem_cells_sdiff_of_le (Prod.mk_le_mk.2 ⟨hi.le, le_rfl⟩) h₁ h₂
       have := T.val.col_strict hi h₁ h₂
-      have := T.entry_lt (Finset.mem_sdiff.mpr ⟨h₂, h₂'⟩)
-      simp only [Finset.mem_sdiff, YoungDiagram.mem_cells, h₁, h₂, h₁', h₂', not_false_eq_true,
-        and_self, ite_true]
+      have := T.entry_lt m₂
+      rw [ite_eq_left m₁, ite_eq_left m₂]
       omega
      zeros' h := ite_eq_right h },
     fun i j h => by
@@ -267,10 +267,10 @@ private def ofBoundedSkewSSYT (T : BoundedSkewSSYT N inner outer) :
       rw [ReverseSkewTableau.mk_apply, ite_eq_left h]
       omega⟩
 
-private theorem ofBoundedSkewSSYT_entry (T : BoundedSkewSSYT N inner outer)
-    (h : (i, j) ∈ outer.cells \ inner.cells) :
-    (ofBoundedSkewSSYT T).val i j = N - 1 - T.val i j :=
-  ite_eq_left h
+private theorem ofBoundedSkewSSYT_entry (T : BoundedSkewSSYT N inner outer) (i j : ℕ) :
+    (ofBoundedSkewSSYT T).val i j =
+      if (i, j) ∈ outer.cells \ inner.cells then N - 1 - T.val i j else 0 :=
+  (rfl)
 
 /-- **Complementation of skew tableaux.** Replacing every entry `e` on a skew cell by `N - 1 - e`
 turns the reverse semistandard tableaux of shape `outer / inner` in the alphabet `{0, …, N - 1}`
@@ -282,11 +282,11 @@ def complEquiv (N : ℕ) (inner outer : YoungDiagram) :
   invFun := ofBoundedSkewSSYT
   left_inv T := Subtype.ext <| ReverseSkewTableau.ext fun i j h => by
     have := T.entry_lt h
-    rw [ofBoundedSkewSSYT_entry _ h, toBoundedSkewSSYT_entry _ h]
+    rw [ofBoundedSkewSSYT_entry, ite_eq_left h, toBoundedSkewSSYT_entry, ite_eq_left h]
     omega
   right_inv T := BoundedSkewSSYT.ext fun i j h => by
     have := T.entry_lt h
-    rw [toBoundedSkewSSYT_entry _ h, ofBoundedSkewSSYT_entry _ h]
+    rw [toBoundedSkewSSYT_entry, ite_eq_left h, ofBoundedSkewSSYT_entry, ite_eq_left h]
     omega
 
 /-- The entry of the complement of a reverse skew tableau `T` at a skew cell is `N - 1` minus the
@@ -295,7 +295,7 @@ entry of `T`. -/
 theorem complEquiv_apply_entry (T : BoundedReverseSkewTableau N inner outer)
     (h : (i, j) ∈ outer.cells \ inner.cells) :
     (complEquiv N inner outer T).val i j = N - 1 - T.val i j :=
-  toBoundedSkewSSYT_entry T h
+  (toBoundedSkewSSYT_entry T i j).trans (ite_eq_left h)
 
 /-- The entry of the complement of a semistandard skew tableau `T` at a skew cell is `N - 1` minus
 the entry of `T`. -/
@@ -303,10 +303,11 @@ the entry of `T`. -/
 theorem complEquiv_symm_apply_entry (T : BoundedSkewSSYT N inner outer)
     (h : (i, j) ∈ outer.cells \ inner.cells) :
     ((complEquiv N inner outer).symm T).val i j = N - 1 - T.val i j :=
-  ofBoundedSkewSSYT_entry T h
+  (ofBoundedSkewSSYT_entry T i j).trans (ite_eq_left h)
 
 /-- **Complementation reverses the content**: the letter `k` of the alphabet `{0, …, N - 1}` occurs
 in the complement of `T` as often as the letter `N - 1 - k` does in `T`. -/
+@[simp]
 theorem content_complEquiv (T : BoundedReverseSkewTableau N inner outer) (hk : k < N) :
     (complEquiv N inner outer T).val.content k = T.val.content (N - 1 - k) := by
   rw [SkewSemistandardYoungTableau.content_apply, ReverseSkewTableau.content_apply]
@@ -314,6 +315,14 @@ theorem content_complEquiv (T : BoundedReverseSkewTableau N inner outer) (hk : k
   have := T.entry_lt hc
   rw [complEquiv_apply_entry T hc]
   omega
+
+/-- The letter `k` of the alphabet `{0, …, N - 1}` occurs in the complement of a semistandard skew
+tableau `T` as often as the letter `N - 1 - k` does in `T`. -/
+@[simp]
+theorem content_complEquiv_symm (T : BoundedSkewSSYT N inner outer) (hk : k < N) :
+    ((complEquiv N inner outer).symm T).val.content k = T.val.content (N - 1 - k) := by
+  have h := content_complEquiv ((complEquiv N inner outer).symm T) (k := N - 1 - k) (by omega)
+  rwa [Equiv.apply_symm_apply, Nat.sub_sub_self (Nat.le_sub_one_of_lt hk), eq_comm] at h
 
 /-- There are finitely many reverse skew tableaux of a given shape in a finite alphabet. -/
 noncomputable instance (N : ℕ) (inner outer : YoungDiagram) :

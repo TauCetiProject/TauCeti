@@ -8,15 +8,17 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.Combinatorics.Young.SkewTableau.Reverse
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Skew
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Schur
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MvPowerSeries
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Schur
+import TauCeti.Data.Finsupp.Fin
 
 /-!
 # The symmetry of skew Kostka numbers
 
 The skew Schur polynomials are symmetric, being specializations of the skew Schur functions. Their
-coefficients are the skew Kostka numbers `K_(λ/μ, w)`, which count the semistandard tableaux of
-shape `λ/μ` using each letter `k` exactly `w k` times, so `K_(λ/μ, w)` does not change when the
-letters are permuted.
+coefficients, like those of the power series of the skew Schur function `s_(λ/μ)`, are the skew
+Kostka numbers `K_(λ/μ, w)`, which count the semistandard tableaux of shape `λ/μ` using each letter
+`k` exactly `w k` times, so `K_(λ/μ, w)` does not change when the letters are permuted.
 
 Reversing the order of the letters turns the semistandard tableaux into the reverse semistandard
 ones, whose entries decrease weakly along the rows and strictly down the columns. Hence the number
@@ -25,6 +27,8 @@ of tableaux of a given skew shape and content is the same for the two kinds.
 ## Main results
 
 * `TauCeti.isSymmetric_skewSchurPoly`: skew Schur polynomials are symmetric.
+* `TauCeti.SymmetricFunction.coeff_toMvPowerSeries_skewSchur`: the coefficients of the power series
+  of `s_(λ/μ)` are the skew Kostka numbers.
 * `TauCeti.skewKostkaNumber_comp_perm`: `K_(λ/μ, w ∘ σ) = K_(λ/μ, w)` for every permutation `σ` of
   the letters.
 * `TauCeti.natCard_reverseSkewTableau_content_eq`: the reverse semistandard tableaux of shape `λ/μ`
@@ -62,19 +66,17 @@ theorem isSymmetric_skewSchurPoly (n : ℕ) (R : Type*) [CommSemiring R]
   rw [← map_skewSchurPoly (Nat.castRingHom R)]
   exact hℕ.map _
 
-/-- The skew Kostka number of a weight function vanishing from `n` on is a coefficient of the skew
-Schur polynomial in `n` variables. -/
-private theorem skewKostkaNumber_eq_coeff {inner outer : YoungDiagram} {n : ℕ} {w : ℕ → ℕ}
-    (hw : ∀ k, n ≤ k → w k = 0) : skewKostkaNumber inner outer w =
-      (skewSchurPoly n ℕ inner outer).coeff (Finsupp.equivFunOnFinite.symm fun i => w i) := by
-  rw [coeff_skewSchurPoly_eq_skewKostkaNumber, Nat.cast_id]
-  congr 1
-  ext k
-  by_cases hk : k < n
-  · exact (Finsupp.mapDomain_apply_of_injective Fin.val_injective
-      (Finsupp.equivFunOnFinite.symm fun i : Fin n => w i) ⟨k, hk⟩).symm
-  · rw [hw k (not_lt.mp hk), Finsupp.mapDomain_of_notMem_range]
-    simpa using hk
+/-- **The coefficients of the power series of a skew Schur function are the skew Kostka numbers**:
+the coefficient of `s_(λ/μ)` at the monomial with exponents `s` is `K_(λ/μ, s)`. -/
+@[simp]
+theorem SymmetricFunction.coeff_toMvPowerSeries_skewSchur (R : Type*) [CommRing R]
+    (inner outer : YoungDiagram) (s : ℕ →₀ ℕ) :
+    MvPowerSeries.coeff s (toMvPowerSeries R (skewSchur R inner outer)) =
+      (skewKostkaNumber inner outer s : R) := by
+  obtain ⟨d, t, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
+  rw [coeff_embDomain_toMvPowerSeries, specialization_skewSchur,
+    coeff_skewSchurPoly_eq_skewKostkaNumber, Finsupp.embDomain_eq_mapDomain,
+    Fin.valEmbedding_apply]
 
 /-- **Skew Kostka numbers are symmetric in the letters**: permuting the letters of the content does
 not change the number of semistandard tableaux of a skew shape. -/
@@ -86,34 +88,16 @@ theorem skewKostkaNumber_comp_perm (inner outer : YoungDiagram) (w : ℕ → ℕ
   · rw [skewKostkaNumber_eq_zero_of_infinite_support _ _ hw,
       skewKostkaNumber_eq_zero_of_infinite_support]
     exact fun h => hw ((h.image σ).subset fun k hk => ⟨σ.symm k, by simpa using hk, by simp⟩)
-  -- Choose an alphabet `{0, …, n - 1}` containing the letters used by `w` and by `w ∘ σ`.
-  obtain ⟨n, hn⟩ : ∃ n, ∀ k, w k ≠ 0 → k < n ∧ σ.symm k < n := by
-    obtain ⟨a, ha⟩ := hw.bddAbove
-    obtain ⟨b, hb⟩ := (hw.image σ.symm).bddAbove
-    exact ⟨max a b + 1, fun k hk =>
-      ⟨Nat.lt_succ_of_le ((ha hk).trans (le_max_left _ _)),
-        Nat.lt_succ_of_le ((hb ⟨k, hk, rfl⟩).trans (le_max_right _ _))⟩⟩
-  -- On the letters used by `w ∘ σ`, extend `σ` to a permutation of this alphabet.
-  let e : {i : Fin n // w (σ i) ≠ 0} ≃ {i : Fin n // w i ≠ 0} :=
-    { toFun i := ⟨⟨σ i, (hn _ i.property).1⟩, i.property⟩
-      invFun i := ⟨⟨σ.symm i, (hn _ i.property).2⟩, by simpa using i.property⟩
-      left_inv i := by simp
-      right_inv i := by simp }
-  have he (i : Fin n) : w (e.extendSubtype i) = w (σ i) := by
-    by_cases hi : w (σ i) = 0
-    · simpa [hi] using e.extendSubtype_not_mem i (by simpa using hi)
-    · rw [e.extendSubtype_apply_of_mem i hi, Equiv.coe_fn_mk]
-  have hd : (Finsupp.equivFunOnFinite.symm fun i : Fin n => w (σ i)).mapDomain e.extendSubtype =
-      Finsupp.equivFunOnFinite.symm fun i : Fin n => w i := by
-    ext i
-    obtain ⟨i, rfl⟩ := e.extendSubtype.surjective i
-    rw [Finsupp.mapDomain_apply_of_injective (Equiv.injective _)]
-    exact (he i).symm
-  rw [skewKostkaNumber_eq_coeff (n := n) fun k hk => by_contra fun h => (hn k h).1.not_ge hk, ← hd,
-    skewKostkaNumber_eq_coeff (n := n) fun k hk => by_contra fun h => by
-      simpa using (hn _ h).2.trans_le hk]
-  conv_rhs => rw [← isSymmetric_skewSchurPoly n ℕ inner outer e.extendSubtype]
-  exact (coeff_rename_mapDomain _ (Equiv.injective _) _ _).symm
+  -- Both sides are coefficients of the power series of `s_(λ/μ)` over `ℤ`, which is symmetric.
+  lift w to ℕ →₀ ℕ using hw
+  have h := MvPowerSeries.isSymmetric_iff_coeff_mapDomain.mp
+    (SymmetricFunction.isSymmetric_toMvPowerSeries
+      (SymmetricFunction.skewSchur ℤ inner outer)) σ.symm w
+  have hσ : ⇑(w.mapDomain σ.symm) = w ∘ σ := funext fun k => by
+    rw [Finsupp.mapDomain_equiv_apply, Equiv.symm_symm, Function.comp_apply]
+  rw [SymmetricFunction.coeff_toMvPowerSeries_skewSchur,
+    SymmetricFunction.coeff_toMvPowerSeries_skewSchur, hσ] at h
+  exact Nat.cast_injective h
 
 /-- **Reverse and ordinary semistandard tableaux of a skew shape are equinumerous for each
 content**: the number of fillings of `outer / inner` with content `w` that decrease weakly along the
@@ -133,9 +117,11 @@ theorem natCard_reverseSkewTableau_content_eq (inner outer : YoungDiagram) (w : 
   -- Complementation in the alphabet `{0, …, N - 1}` permutes the letters of the content by `σ`.
   let σ : Equiv.Perm ℕ := Function.Involutive.toPerm (fun k => if k < N then N - 1 - k else k)
     fun k => by dsimp only; split_ifs <;> omega
-  have hσ {k : ℕ} (hk : k < N) : σ k = N - 1 - k := ite_eq_left hk
+  have hσ_apply (k : ℕ) : σ k = if k < N then N - 1 - k else k :=
+    congrFun (Function.Involutive.coe_toPerm _) k
+  have hσ {k : ℕ} (hk : k < N) : σ k = N - 1 - k := (hσ_apply k).trans (ite_eq_left hk)
   have hσ' {k : ℕ} (hk : N ≤ k) : (w ∘ σ) k = 0 := by
-    rw [Function.comp_apply, show σ k = k from ite_eq_right hk.not_gt, hN k hk]
+    rw [Function.comp_apply, hσ_apply, ite_eq_right hk.not_gt, hN k hk]
   rw [← skewKostkaNumber_comp_perm inner outer w σ, skewKostkaNumber_def]
   refine Nat.card_congr (((Equiv.subtypeSubtypeEquivSubtype fun {T} hT i j hc => ?_).symm.trans
     ((BoundedReverseSkewTableau.complEquiv N inner outer).subtypeEquiv fun T => ?_)).trans
