@@ -13,7 +13,6 @@ import TauCeti.Algebra.Ring.Hom
 import TauCeti.RingTheory.HahnSeries.Ideal
 import TauCeti.RingTheory.LaurentSeries.IntegrallyClosed
 import TauCeti.RingTheory.LaurentSeries.Rescale
-import TauCeti.RingTheory.PowerSeries.CyclotomicSeries
 import TauCeti.RingTheory.Unramified.AdicCompletion
 import TauCeti.RingTheory.Unramified.Epi
 
@@ -35,8 +34,8 @@ is a root of `Y ^ 2 - 1`, but it is not a power series.
 Similarly, if `T` is a formally unramified `S`-algebra and `f : T → R⸨X⸩` takes constant values on
 `S`, then it takes constant values on `T`. No finiteness is needed here. After adjoining a variable
 `Y` to the coefficients, `f` and its composite with the rescaling `X ↦ (1 + Y) X` agree on `S` and
-modulo `Y`, so they are equal. Hence `(1 + Y) ^ n a = a` for the coefficient `a` of degree `n` of a
-value of `f`, and `a = 0` if `n ≠ 0`.
+modulo `Y`, so they are equal. A series fixed by this rescaling is constant
+(`TauCeti.LaurentSeries.rescale_mapRingHom_C_eq_self_iff_mem_range_C`).
 
 ## Main results
 
@@ -91,23 +90,8 @@ theorem map_mem_range_C_of_formallyUnramified [Algebra.FormallyUnramified S T] (
       intro n
       rw [PowerSeries.X_dvd_iff, ← HahnSeries.coeff_mapRingHom, map_sub]
       simp [TauCeti.LaurentSeries.mapRingHom_rescale, hu₀]
-  refine ⟨(f t).coeff 0, HahnSeries.ext <| funext fun n ↦ ?_⟩
-  obtain rfl | hn := eq_or_ne n 0
-  · rw [HahnSeries.C_apply, HahnSeries.coeff_single_same]
-  rw [HahnSeries.C_apply, HahnSeries.coeff_single_of_ne hn]
-  -- So `u ^ n` fixes the coefficient `a` of degree `n`, and hence so does `u ^ m` for `m = |n|`.
-  have hfix : ((u ^ n : R⟦X⟧ˣ) : R⟦X⟧) * PowerSeries.C ((f t).coeff n) =
-      PowerSeries.C ((f t).coeff n) := by
-    simpa [g] using congrArg (HahnSeries.coeff · n) (RingHom.congr_fun h t)
-  obtain ⟨m, hm, hfix⟩ : ∃ m : ℕ, m ≠ 0 ∧
-      (u : R⟦X⟧) ^ m * PowerSeries.C ((f t).coeff n) = PowerSeries.C ((f t).coeff n) := by
-    obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
-    · exact ⟨m, by simpa using hn, by simpa using hfix⟩
-    · refine ⟨m, by simpa using hn, ?_⟩
-      conv_lhs => rw [← hfix]
-      rw [← mul_assoc, zpow_neg, zpow_natCast, ← Units.val_pow_eq_pow_val, Units.mul_inv, one_mul]
-  -- The coefficient of `Y ^ m` in `(1 + Y) ^ m a = a` is `a = 0`.
-  simpa [hu, PowerSeries.coeff_mul_C, PowerSeries.coeff_C, hm, PowerSeries.coeff_one_add_X_pow]
-    using (congrArg (PowerSeries.coeff m) hfix).symm
+  exact RingHom.mem_range.2 <| Set.mem_range.1 <|
+    (TauCeti.LaurentSeries.rescale_mapRingHom_C_eq_self_iff_mem_range_C hu (f t)).1
+      (RingHom.congr_fun h t)
 
 end RingHom
