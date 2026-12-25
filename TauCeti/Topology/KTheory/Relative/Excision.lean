@@ -260,6 +260,10 @@ section PairQuotient
 
 open TopPair
 
+-- The ambient space of the pair `ofSubset (X := TopCat.of X) Y` is `X` only after unfolding
+-- `ofSubset` and `TopCat.of`, so the proofs below give `X` explicitly, for unification and instance
+-- search to work with `X`.
+
 variable (𝕜) in
 /-- **`K(X, Y)` is the reduced group of the quotient `X/Y`.** For a closed subspace `Y` of a compact
 Hausdorff space `X`, pullback along the collapse `X → X/Y` identifies `K(X, Y)` with the reduced

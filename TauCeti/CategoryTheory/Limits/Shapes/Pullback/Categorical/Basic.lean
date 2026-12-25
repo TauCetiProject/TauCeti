@@ -73,7 +73,29 @@ variable {F G} {D : Type u₄} [Category.{v₄} D] {P : D ⥤ A} {Q : D ⥤ C}
 /-- The functor from `D` to the categorical pullback of `F` and `G` given by a square
 `e : P ⋙ F ≅ Q ⋙ G`. It sends `X` to the patching datum `(P X, Q X, e_X)`. When it is fully
 faithful, morphisms of `D` are obtained by patching morphisms of `A` and `C` that agree in `B`. -/
-abbrev patchingFunctor (e : P ⋙ F ≅ Q ⋙ G) : D ⥤ F ⊡ G :=
+-- The projections must reduce in the types of the comparison and the morphism components.
+@[expose] def patchingFunctor (e : P ⋙ F ≅ Q ⋙ G) : D ⥤ F ⊡ G :=
   (CatCommSqOver.toFunctorToCategoricalPullback F G D).obj ⟨P, Q, e⟩
+
+section PatchingFunctor
+
+variable (e : P ⋙ F ≅ Q ⋙ G)
+
+@[simp] theorem patchingFunctor_obj_fst (X : D) : ((patchingFunctor e).obj X).fst = P.obj X := (rfl)
+
+@[simp] theorem patchingFunctor_obj_snd (X : D) : ((patchingFunctor e).obj X).snd = Q.obj X := (rfl)
+
+/-- The comparison in the patching datum of `X` is the component of the square at `X`. -/
+@[simp] theorem patchingFunctor_obj_iso (X : D) : ((patchingFunctor e).obj X).iso = e.app X := (rfl)
+
+/-- The first component of the image of a morphism is its image under the first side. -/
+@[simp] theorem patchingFunctor_map_fst {X Y : D} (f : X ⟶ Y) :
+    ((patchingFunctor e).map f).fst = P.map f := (rfl)
+
+/-- The second component of the image of a morphism is its image under the second side. -/
+@[simp] theorem patchingFunctor_map_snd {X Y : D} (f : X ⟶ Y) :
+    ((patchingFunctor e).map f).snd = Q.map f := (rfl)
+
+end PatchingFunctor
 
 end CategoryTheory.Limits.CategoricalPullback

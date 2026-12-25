@@ -111,15 +111,16 @@ theorem exists_tripleMap_iso [F.Additive] [IsIdempotentComplete C] [T'.Full]
   have hri : G.map (T.map (biprod.fst ≫ biprod.inl)) ≫ e.hom.app (Q ⊞ R) =
       e.hom.app (Q ⊞ R) ≫ T'.map (r ≫ i) := by
     simpa [hi, hr] using e.hom.naturality (biprod.fst ≫ biprod.inl : Q ⊞ R ⟶ Q ⊞ R)
-  -- Here and below, the components of `(patchingFunctor e).map p` are `T.map p` and `F.map p` by
-  -- definition, which the stated types of `hpT`, `hpF` and the two `show`s record.
   obtain ⟨p, hp⟩ := h.map_surjective (X := Q ⊞ R) (Y := Q ⊞ R) ⟨_, r ≫ i, hri⟩
-  have hpT : T.map p = T.map (biprod.fst ≫ biprod.inl) := congrArg Hom.fst hp
-  have hpF : F.map p = r ≫ i := congrArg Hom.snd hp
+  have hpT : T.map p = T.map (biprod.fst ≫ biprod.inl) :=
+    (patchingFunctor_map_fst e p).symm.trans (congrArg Hom.fst hp)
+  have hpF : F.map p = r ≫ i :=
+    (patchingFunctor_map_snd e p).symm.trans (congrArg Hom.snd hp)
+  have hTp : T.map (p ≫ p) = T.map p := by rw [T.map_comp, hpT, ← T.map_comp]; simp
+  have hFp : F.map (p ≫ p) = F.map p := by simp [hpF, reassoc_of% hir]
   obtain ⟨P, j, q, hjq, hqj⟩ := IsIdempotentComplete.idempotents_split _ p <|
-    h.map_injective <| CategoricalPullback.hom_ext
-      (show T.map (p ≫ p) = T.map p by rw [T.map_comp, hpT, ← T.map_comp]; simp)
-      (show F.map (p ≫ p) = F.map p by simp [hpF, reassoc_of% hir])
+    h.map_injective <| CategoricalPullback.hom_ext (by simpa only [patchingFunctor_map_fst])
+      (by simpa only [patchingFunctor_map_snd])
   have hjpq : j ≫ p ≫ q = 𝟙 P := by rw [← hqj, Category.assoc, reassoc_of% hjq, hjq]
   -- The image of `p` is identified with `Q` over `D` and with `A` over `C'`.
   let α : T.obj P ≅ T.obj Q :=
@@ -159,8 +160,8 @@ theorem of_eq_zero_of_tripleMap_iso (h : (patchingFunctor e).FullyFaithful) {x :
   have hα : G.map α.hom ≫ e.hom.app Q = e.hom.app P ≫ T'.map (e₁ ≪≫ e₂.symm).hom := by simp [he]
   -- The isomorphism over `T'` patches with that of the triple to an isomorphism of `C`.
   let γ : P ≅ Q := h.preimageIso (mkIso α (e₁ ≪≫ e₂.symm) hα)
-  -- The first component of `(patchingFunctor e).map γ.hom` is `T.map γ.hom` by definition.
-  have hγ : T.mapIso γ = α := Iso.ext <| congrArg Hom.fst <| h.map_preimage _
+  have hγ : T.mapIso γ = α := Iso.ext <|
+    (patchingFunctor_map_fst e γ.hom).symm.trans <| congrArg Hom.fst <| h.map_preimage _
   rw [← hγ, of_mapIso]
 
 variable [HasBinaryBiproducts C'] [F.Additive] [EssentiallySmall.{w'} C'] [LocallySmall.{w'} D']

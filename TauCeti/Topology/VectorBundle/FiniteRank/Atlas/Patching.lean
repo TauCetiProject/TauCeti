@@ -173,8 +173,17 @@ to `Y'`. -/
 theorem faithful_patchingFunctor (f : C(X, B)) (hf : Set.MapsTo f Y Y')
     (h : Y'ᶜ ⊆ Set.range f) :
     (CategoricalPullback.patchingFunctor (restrictFunctorCompPullbackIso 𝕜 f hf)).Faithful where
-  map_injective hw := hom_ext_of_pullbackMap_eq h (congrArg CategoricalPullback.Hom.snd hw)
-    (congrArg CategoricalPullback.Hom.fst hw)
+  map_injective {A D w₁ w₂} hw := by
+    have hu : (pullbackFunctor 𝕜 f).map w₁ = (pullbackFunctor 𝕜 f).map w₂ :=
+      (CategoricalPullback.patchingFunctor_map_snd _ w₁).symm.trans <|
+        (congrArg CategoricalPullback.Hom.snd hw).trans <|
+          CategoricalPullback.patchingFunctor_map_snd _ w₂
+    have hv : (restrictFunctor 𝕜 B Y').map w₁ = (restrictFunctor 𝕜 B Y').map w₂ :=
+      (CategoricalPullback.patchingFunctor_map_fst _ w₁).symm.trans <|
+        (congrArg CategoricalPullback.Hom.fst hw).trans <|
+          CategoricalPullback.patchingFunctor_map_fst _ w₂
+    rw [pullbackFunctor_map, pullbackFunctor_map] at hu hv
+    exact hom_ext_of_pullbackMap_eq h hu hv
 
 /-- **The functor to patching data is full**, for a map of pairs `f : (X, Y) → (B, Y')` that is a
 bijection from `X ∖ Y` onto `B ∖ Y'`, where `B` has the quotient topology from `X` and `Y'`. -/
@@ -195,7 +204,11 @@ theorem full_patchingFunctor (f : C(X, B)) (hf : Set.MapsTo f Y Y') (hbij : Set.
     obtain ⟨w, hw, hw'⟩ := exists_hom_pullbackMap_eq_of_bijOn hf hbij hq c.snd c.fst fun x ↦
       (fiberMap_pullbackMap _ c.snd x).symm.trans <|
         (congrArg (fun k ↦ Hom.fiberMap k x) h).trans (fiberMap_pullbackMap _ c.fst x)
-    exact ⟨w, CategoricalPullback.hom_ext hw' hw⟩
+    exact ⟨w, CategoricalPullback.hom_ext
+      ((CategoricalPullback.patchingFunctor_map_fst _ w).trans <|
+        (pullbackFunctor_map _ _ w).trans hw')
+      ((CategoricalPullback.patchingFunctor_map_snd _ w).trans <|
+        (pullbackFunctor_map _ _ w).trans hw)⟩
 
 variable (𝕜) in
 /-- **The functor to patching data is fully faithful.** For a map of pairs `f : (X, Y) → (B, Y')`

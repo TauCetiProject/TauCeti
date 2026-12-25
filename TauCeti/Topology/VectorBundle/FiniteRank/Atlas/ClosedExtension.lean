@@ -167,7 +167,9 @@ theorem exists_mapIso_trans_eq_of_finiteRankAtlasHomotopic [T2Space X] {Y : Set 
     fun y hy t ↦ hψY ⟨y, hy⟩ t ▸ ((isIso_iff_bijective σ₀.inv).1 inferInstance _).comp
       ((isIso_iff_bijective σ.hom).1 inferInstance _)
   refine ⟨γ, Iso.ext (hom_ext fun y ↦ ?_)⟩
-  -- Over `y ∈ Y` both sides are `σ₀ ∘ (σ₀⁻¹ ∘ σ₁)`.
+  -- Over `y ∈ Y` both sides are `σ₀ ∘ (σ₀⁻¹ ∘ σ₁)`. The fibres of the restrictions of `A` and `D`
+  -- are those of `A` and `D` only up to unfolding `pullback`, so the lemmas are applied by
+  -- unification.
   refine (fiberMap_comp _ σ₀.hom y).trans <| (congrArg (σ₀.hom.fiberMap y ∘ₗ ·)
     ((fiberMap_pullbackMap _ γ.hom y).trans <| (hγ y y.property).trans <| (hψY y 1).trans
       (congrArg (σ₀.inv.fiberMap y ∘ₗ ·) (hσ y).2))).trans ?_
