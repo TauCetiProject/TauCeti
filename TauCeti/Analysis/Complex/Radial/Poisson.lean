@@ -16,6 +16,10 @@ A bounded holomorphic function on a disc is the Poisson integral of any almost e
 radial boundary trace. The trace is automatically circle integrable, including for a Banach
 space valued function. No continuity of the trace at every boundary point is required.
 
+Continuity from within the disc at all but countably many boundary points is enough to supply
+such a trace, and at the centre of the disc the Poisson formula becomes the mean value property
+(`TauCeti.circleAverage_of_continuousWithinAt_off_countable`).
+
 This allows the Poisson formula to be applied after a conformal change of variables with
 exceptional boundary points, such as the two ends of a vertical strip. The auxiliary convergence
 result applies to any continuous function bounded on the open disc and any continuous scalar
@@ -57,6 +61,20 @@ theorem circleIntegrable_of_tendsto_circleMap (hR : 0 < R)
   rw [circleIntegrable_def, intervalIntegrable_iff]
   exact (intervalIntegrable_iff.1 (intervalIntegrable_const (c := S))).mono'
     hgm.restrict (ae_restrict_of_ae hgS)
+
+/-- A function continuous from within the open disc at all but countably many points of its
+boundary circle has radial limits at almost every point of the circle. -/
+theorem ae_tendsto_circleMap_of_continuousWithinAt_off_countable {X : Type*}
+    [TopologicalSpace X] {f : ℂ → X} (hR : 0 < R) {s : Set ℂ} (hs : s.Countable)
+    (hcont : ∀ z ∈ sphere c R \ s, ContinuousWithinAt f (ball c R) z) :
+    ∀ᵐ θ, Tendsto (fun r ↦ f (circleMap c r θ)) (𝓝[<] R) (𝓝 (f (circleMap c R θ))) := by
+  filter_upwards [(hs.preimage_circleMap c hR.ne').ae_notMem volume] with θ hθ
+  apply (hcont _ ⟨circleMap_mem_sphere c hR.le θ, hθ⟩).tendsto.comp
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+  · exact (show Continuous (fun r : ℝ ↦ circleMap c r θ) by fun_prop [circleMap]).tendsto R
+      |>.mono_left nhdsWithin_le_nhds
+  · filter_upwards [Ioo_mem_nhdsLT hR] with r hr
+    exact sphere_abs_subset_ball hr (circleMap_mem_sphere' c r θ)
 
 section Weighted
 
@@ -137,19 +155,31 @@ theorem circleAverage_poissonKernel_smul_of_tendsto_circleMap (hR : 0 < R)
 /-- A bounded holomorphic function on a disc satisfies the Poisson formula if, at all but
 countably many boundary points, it is continuous from within the open disc. Values at those
 exceptional points are unrestricted. -/
-theorem circleAverage_poissonKernel_smul_of_continuousWithinAt_off_countable (hR : 0 < R)
+theorem circleAverage_poissonKernel_smul_of_continuousWithinAt_off_countable
     (hf : DifferentiableOn ℂ f (ball c R)) (hS : ∀ z ∈ ball c R, ‖f z‖ ≤ S)
     {s : Set ℂ} (hs : s.Countable)
     (hcont : ∀ z ∈ sphere c R \ s, ContinuousWithinAt f (ball c R) z)
     {w : ℂ} (hw : w ∈ ball c R) :
-    circleAverage (poissonKernel c w • f) c R = f w := by
-  apply circleAverage_poissonKernel_smul_of_tendsto_circleMap hR hf hS _ hw
-  filter_upwards [(hs.preimage_circleMap c hR.ne').ae_notMem volume] with θ hθ
-  apply (hcont _ ⟨circleMap_mem_sphere c hR.le θ, hθ⟩).tendsto.comp
-  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-  · exact (show Continuous (fun r : ℝ ↦ circleMap c r θ) by fun_prop [circleMap]).tendsto R
-      |>.mono_left nhdsWithin_le_nhds
-  · filter_upwards [Ioo_mem_nhdsLT hR] with r hr
-    exact sphere_abs_subset_ball hr (circleMap_mem_sphere' c r θ)
+    circleAverage (poissonKernel c w • f) c R = f w :=
+  circleAverage_poissonKernel_smul_of_tendsto_circleMap (pos_of_mem_ball hw) hf hS
+    (ae_tendsto_circleMap_of_continuousWithinAt_off_countable (pos_of_mem_ball hw) hs hcont) hw
+
+/-- **Mean value property** for a bounded holomorphic function on a disc that is continuous from
+within the open disc at all but countably many boundary points: its average over the boundary
+circle is its value at the centre. Values at the exceptional points are unrestricted. -/
+theorem circleAverage_of_continuousWithinAt_off_countable (hR : 0 ≤ R)
+    (hf : DifferentiableOn ℂ f (ball c R)) (hS : ∀ z ∈ ball c R, ‖f z‖ ≤ S)
+    {s : Set ℂ} (hs : s.Countable)
+    (hcont : ∀ z ∈ sphere c R \ s, ContinuousWithinAt f (ball c R) z) :
+    circleAverage f c R = f c := by
+  obtain rfl | hR := hR.eq_or_lt
+  · exact circleAverage_zero
+  rw [← circleAverage_poissonKernel_smul_of_continuousWithinAt_off_countable hf hS hs hcont
+    (mem_ball_self hR)]
+  refine circleAverage_congr_sphere fun z hz ↦ ?_
+  have hz : ‖z - c‖ ≠ 0 := by
+    rw [mem_sphere_iff_norm.1 hz, abs_of_pos hR]
+    exact hR.ne'
+  simp [poissonKernel_def, hz]
 
 end TauCeti
