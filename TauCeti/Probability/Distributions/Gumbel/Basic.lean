@@ -86,6 +86,15 @@ theorem isProbabilityMeasure_gumbelMeasure (hs : 0 < s) (m : ℝ) :
   let _ : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
   infer_instance
 
+/-- A Gumbel measure is zero or a probability measure: it is zero for `s ≤ 0` and a probability
+measure for `s > 0`. In particular it is finite for every scale. -/
+instance (m s : ℝ) : IsZeroOrProbabilityMeasure (gumbelMeasure m s) := by
+  rcases le_or_gt s 0 with hs | hs
+  · rw [gumbelMeasure_of_nonpos hs]
+    infer_instance
+  · have := isProbabilityMeasure_gumbelMeasure hs m
+    infer_instance
+
 /-- If `E` has the rate-one exponential law, then `m - s * log E` has the Gumbel law with
 location `m` and positive scale `s`. -/
 theorem hasLaw_gumbelMeasure_of_hasLaw_expMeasure {Ω : Type*} [MeasurableSpace Ω]
