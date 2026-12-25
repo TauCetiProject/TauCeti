@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Moments.Variance
-public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.IndependentSeries.PartialSum
-public import TauCeti.Probability.Process.Filtration.Draw
 import TauCeti.Probability.Independence.Basic
-import TauCeti.Probability.Martingale.Difference.Series
+import TauCeti.Probability.Martingale.Difference.Independent
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
 
 /-!
@@ -35,26 +33,11 @@ public section
 
 open MeasureTheory ProbabilityTheory Finset
 open TauCeti.Probability (partialSum partialSum_apply ae_forall_le_partialSum_eq memLp_partialSum
-  drawFiltration measurable_drawFiltration)
+  drawFiltration)
 
 namespace ProbabilityTheory.iIndepFun
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-
-/-- The partial sums `S k` of independent, measurable, integrable, centred random variables `X i`
-form a martingale, for the filtration `σ(X 0, …, X (k - 1))`. -/
-theorem martingale_partialSum {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
-    {X : ℕ → Ω → E} (hind : iIndepFun X μ) (hXm : ∀ i, Measurable (X i))
-    (hX : ∀ i, Integrable (X i) μ) (hmean : ∀ i, μ[X i] = 0) :
-    Martingale (partialSum X) (drawFiltration X hXm) μ := by
-  have := hind.isProbabilityMeasure
-  have hX' (i : ℕ) : Measurable[drawFiltration X hXm (i + 1)] (X i) :=
-    measurable_drawFiltration hXm i.lt_succ_self
-  rw [show partialSum X = fun k ω ↦ ∑ i ∈ range k, X i ω from
-    funext fun k ↦ funext (partialSum_apply X k)]
-  exact TauCeti.MeasureTheory.martingale_sum_range (fun i ↦ (hX' i).stronglyMeasurable) hX
-    fun i ↦ (hind.condExp_drawFiltration_ae_eq hXm le_rfl).trans (.of_eq (funext fun _ ↦ hmean i))
 
 /-- Kolmogorov's maximal inequality for measurable random variables. -/
 private theorem measureReal_exists_le_abs_partialSum_le_of_measurable {X : ℕ → Ω → ℝ}
@@ -63,7 +46,8 @@ private theorem measureReal_exists_le_abs_partialSum_le_of_measurable {X : ℕ �
     μ.real {ω | ∃ k ≤ n, a ≤ |partialSum X k ω|} ≤ (∑ i ∈ range n, Var[X i; μ]) / a ^ 2 := by
   have := hind.isProbabilityMeasure
   have hSL (k : ℕ) : MemLp (partialSum X k) 2 μ := memLp_partialSum fun i _ ↦ hX i
-  have hM := hind.martingale_partialSum hXm (fun i ↦ (hX i).integrable one_le_two) hmean
+  have hM := hind.martingale_partialSum (fun i ↦ (hXm i).stronglyMeasurable)
+    (fun i ↦ (hX i).integrable one_le_two) hmean
   have hsub : Submartingale (fun k ω ↦ partialSum X k ω ^ 2) (drawFiltration X hXm) μ := by
     simpa only [Real.rpow_two, Real.norm_eq_abs, sq_abs] using
       hM.norm_rpow one_le_two fun k ↦ by

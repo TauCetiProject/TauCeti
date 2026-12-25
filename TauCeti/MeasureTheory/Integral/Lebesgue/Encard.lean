@@ -37,6 +37,10 @@ more than `k` sets by the sum of their outer measures divided by `k + 1`.
   measurable), and is bounded above by `∑' k, μ {x | (k : ℕ∞) < f x}` for arbitrary `f : β → ℕ∞`.
 * `AEMeasurable.lintegral_sum_range_eq_tsum`: the weighted version for an `ℕ`-valued function `f`,
   `∫⁻ x, ∑ i < f x, g i ∂μ = ∑' i, g i * μ {x | i < f x}`.
+* `AEMeasurable.lintegral_choose_two_eq_tsum`: the case `g i = i`, a tail-sum formula for the
+  second binomial moment, `∫⁻ x, (f x).choose 2 ∂μ = ∑' i, i * μ {x | i < f x}`.
+* `MeasureTheory.Measure.measure_Ioi_eq_tsum_singleton`: for a measure on `ℕ`, the tail
+  `ν {k | j < k}` is the sum of the masses `ν {i + j + 1}`.
 * `ENNReal.le_encard_setOf_natCast_lt`: an extended nonnegative number is at most the number of
   natural numbers below it.
 * `MeasureTheory.lintegral_le_tsum_measure_natCast_lt`: for an arbitrary `f : β → ℝ≥0∞`,
@@ -120,6 +124,25 @@ theorem _root_.AEMeasurable.lintegral_sum_range_eq_tsum {β : Type*} [Measurable
   simp only [hsum]
   rw [lintegral_tsum fun i ↦ aemeasurable_const.indicator₀ (hm i)]
   simp only [lintegral_indicator_const₀ (hm _)]
+
+/-- **Tail-sum formula for the second binomial moment.** For an almost everywhere measurable
+`ℕ`-valued function `f`, the integral of `f x * (f x - 1) / 2` is the sum over `i` of `i` times the
+measure of the set `{x | i < f x}`. -/
+theorem _root_.AEMeasurable.lintegral_choose_two_eq_tsum {β : Type*} [MeasurableSpace β]
+    {μ : Measure β} {f : β → ℕ} (hf : AEMeasurable f μ) :
+    ∫⁻ x, ((f x).choose 2 : ℝ≥0∞) ∂μ = ∑' i : ℕ, (i : ℝ≥0∞) * μ {x | i < f x} := by
+  rw [← hf.lintegral_sum_range_eq_tsum]
+  exact lintegral_congr fun x ↦ by rw [← Nat.cast_sum, Finset.sum_range_id, Nat.choose_two_right]
+
+/-- The mass that a measure on `ℕ` gives to the integers above `j` is the sum of the masses of the
+points `i + j + 1`. -/
+theorem Measure.measure_Ioi_eq_tsum_singleton (ν : Measure ℕ) (j : ℕ) :
+    ν (Set.Ioi j) = ∑' i : ℕ, ν {i + j + 1} := by
+  have hIoi : Set.Ioi j = ⋃ i : ℕ, {i + j + 1} := by
+    ext k
+    simp only [Set.mem_Ioi, Set.mem_iUnion, Set.mem_singleton_iff]
+    exact ⟨fun h ↦ ⟨k - j - 1, by lia⟩, fun ⟨i, hi⟩ ↦ by lia⟩
+  rw [hIoi, measure_iUnion (fun a b hab ↦ by simpa using hab) fun i ↦ measurableSet_singleton _]
 
 /-- An extended nonnegative number `r` is at most the number of natural numbers below it. -/
 theorem _root_.ENNReal.le_encard_setOf_natCast_lt (r : ℝ≥0∞) :

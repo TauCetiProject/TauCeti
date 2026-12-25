@@ -223,13 +223,6 @@ private theorem infinitePi_forestWalk_forestLadderTime_eq_tsum (j : ℕ) :
   simp only [E, infinitePi_forestWalk_forestLadderTime_and_eq, ENNReal.tsum_mul_right,
     tsum_infinitePi_firstPassage]
 
-private theorem measure_Ioi_eq_tsum (j : ℕ) : ν (Set.Ioi j) = ∑' i : ℕ, ν {i + j + 1} := by
-  have hIoi : Set.Ioi j = ⋃ i : ℕ, {i + j + 1} := by
-    ext k
-    simp only [Set.mem_Ioi, Set.mem_iUnion, Set.mem_singleton_iff]
-    exact ⟨fun h ↦ ⟨k - j - 1, by lia⟩, fun ⟨i, hi⟩ ↦ by lia⟩
-  rw [hIoi, measure_iUnion (fun a b hab ↦ by simpa using hab) fun i ↦ measurableSet_singleton _]
-
 /-- For every offspring mean, the first weak record exists and is at height `j` with probability at
 most `ν {k | j < k}`. -/
 private theorem infinitePi_forestWalk_forestLadderTime_le (j : ℕ) :
@@ -239,7 +232,7 @@ private theorem infinitePi_forestWalk_forestLadderTime_le (j : ℕ) :
   swap
   · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
       (μ := fun _ : ℕ ↦ ν) fun h ↦ hν (h 0)]
-  rw [infinitePi_forestWalk_forestLadderTime_eq_tsum, measure_Ioi_eq_tsum]
+  rw [infinitePi_forestWalk_forestLadderTime_eq_tsum, measure_Ioi_eq_tsum_singleton]
   exact tsum_le_tsum fun i ↦ mul_le_of_le_one_left' prob_le_one
 
 /-- **The law of the first weak record.** For an offspring law `ν` of mean at most `1`, the walk
@@ -249,7 +242,7 @@ theorem infinitePi_forestWalk_forestLadderTime_eq [IsProbabilityMeasure ν]
     (hmean : ν.offspringMean ≤ 1) (j : ℕ) :
     infinitePi (fun _ : ℕ ↦ ν) {x | forestLadderTime x ≠ 0 ∧
       forestWalk x (forestLadderTime x) = j} = ν (Set.Ioi j) := by
-  rw [infinitePi_forestWalk_forestLadderTime_eq_tsum, measure_Ioi_eq_tsum]
+  rw [infinitePi_forestWalk_forestLadderTime_eq_tsum, measure_Ioi_eq_tsum_singleton]
   refine tsum_congr fun i ↦ ?_
   -- The walk reaches `-i`, unless `ν = δ₁`; then `ν {i + j + 1} = 0` if `0 < i`.
   by_cases hi : i = 0 ∨ ν {1} ≠ 1
@@ -278,15 +271,6 @@ theorem infinitePi_forestLadderTime_ne_zero [IsProbabilityMeasure ν] (hmean : �
   simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff]
   exact and_congr_right' (by lia)
 
-private theorem lintegral_choose_two_eq_tsum :
-    ∫⁻ k, (k.choose 2 : ℝ≥0∞) ∂ν = ∑' j : ℕ, (j : ℝ≥0∞) * ν (Set.Ioi j) := by
-  have hchoose (k : ℕ) : (k.choose 2 : ℝ≥0∞) = ∑ j ∈ range k, (j : ℝ≥0∞) := by
-    rw [← Nat.cast_sum, sum_range_id, Nat.choose_two_right]
-  have h := measurable_id.aemeasurable.lintegral_sum_range_eq_tsum (μ := ν) fun j ↦ (j : ℝ≥0∞)
-  simp only [id_eq] at h
-  simp only [hchoose]
-  exact h
-
 private theorem lintegral_toNat_forestWalk_forestLadderTime_eq_tsum :
     ∫⁻ x, (forestWalk x (forestLadderTime x)).toNat ∂infinitePi (fun _ : ℕ ↦ ν) =
       ∑' j : ℕ, (j : ℝ≥0∞) * infinitePi (fun _ : ℕ ↦ ν) {x | forestLadderTime x ≠ 0 ∧
@@ -311,8 +295,9 @@ theorem lintegral_toNat_forestWalk_forestLadderTime [IsProbabilityMeasure ν]
     (hmean : ν.offspringMean ≤ 1) :
     ∫⁻ x, (forestWalk x (forestLadderTime x)).toNat ∂infinitePi (fun _ : ℕ ↦ ν) =
       ∫⁻ k, (k.choose 2 : ℝ≥0∞) ∂ν := by
-  rw [lintegral_toNat_forestWalk_forestLadderTime_eq_tsum, lintegral_choose_two_eq_tsum]
+  rw [lintegral_toNat_forestWalk_forestLadderTime_eq_tsum]
   simp only [infinitePi_forestWalk_forestLadderTime_eq hmean]
+  exact measurable_id.aemeasurable.lintegral_choose_two_eq_tsum.symm
 
 private theorem ofReal_forestWalk_forestLadderTime (x : ℕ → ℕ) :
     ENNReal.ofReal (forestWalk x (forestLadderTime x)) =
@@ -365,7 +350,7 @@ theorem integrable_forestWalk_forestLadderTime (hL2 : MemLp (fun k : ℕ ↦ (k 
   rw [lintegral_toNat_forestWalk_forestLadderTime_eq_tsum]
   refine (tsum_le_tsum fun j ↦
     mul_le_mul_right (infinitePi_forestWalk_forestLadderTime_le j) _).trans_lt ?_
-  rw [← lintegral_choose_two_eq_tsum]
+  refine (measurable_id.aemeasurable.lintegral_choose_two_eq_tsum (μ := ν)).symm.trans_lt ?_
   refine (lintegral_mono fun k ↦ ?_).trans_lt hL2.integrable_sq.lintegral_lt_top
   rw [← ENNReal.ofReal_natCast]
   exact ENNReal.ofReal_le_ofReal (mod_cast Nat.choose_le_pow k 2)
