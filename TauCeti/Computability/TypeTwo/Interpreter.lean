@@ -28,6 +28,8 @@ recursive functions on product spaces).
 
 * `TauCeti.TypeTwo.exists_interpreter`: one program computes every continuous map from its advice
   table.
+* `TauCeti.TypeTwo.turingReducible_adviceTable`: for continuous `F`, the stream `F x` is Turing
+  reducible to the advice table of `F` when `x` is.
 * `TauCeti.TypeTwo.continuous_iff_exists_type2ComputableIn`: a map on Baire space is continuous
   exactly when it is computable relative to some advice stream.
 
@@ -39,6 +41,7 @@ recursive functions on product spaces).
 public section
 
 open TauCeti.Oracle.Single
+open scoped Computability
 
 namespace TauCeti.TypeTwo
 
@@ -57,6 +60,15 @@ theorem exists_interpreter :
   rw [he (adviceTable F) x n (Nat.find hex) (Nat.find_spec hex)
       (fun i hi => Nat.eq_zero_of_not_pos (Nat.find_min hex hi)),
     adviceTable_pair_prefixCode, ite_eq_left hfind, Nat.add_sub_cancel]
+
+/-- **The advice table computes the values of a continuous map.** For continuous `F`, the stream
+`F x` is Turing reducible to the advice table of `F` whenever `x` is, in particular when `x` is
+computable. -/
+theorem turingReducible_adviceTable {F : (ℕ → ℕ) → ℕ → ℕ} (hF : Continuous F) {x : ℕ → ℕ}
+    (hx : (x : ℕ →. ℕ) ≤ᵀ (adviceTable F : ℕ →. ℕ)) :
+    (F x : ℕ →. ℕ) ≤ᵀ (adviceTable F : ℕ →. ℕ) := by
+  obtain ⟨e, he⟩ := exists_interpreter
+  exact (type2ComputableIn_iff.2 ⟨e, he F hF⟩).turingReducible hx
 
 /-- **Continuity is relative computability** (Moschovakis, Exercise 3D.21): a map on Baire space
 is continuous exactly when it is computable relative to some advice stream. -/

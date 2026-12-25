@@ -65,7 +65,9 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
   `TauCeti.gaussianBinomial_add_mul_gaussianBinomial_comm`: the identity
   `[a+b+c a+b]_t [a+b a]_t = [a+b+c a]_t [b+c b]_t`, the q-analogue of `Nat.choose_mul`, and the
   exchange law `[a+b+c a]_t [b+c b]_t = [a+b+c b]_t [a+c a]_t`, over every semiring.
-* `TauCeti.gaussianBinomial_eq_prod_div`: the quotient formula over a field.
+* `TauCeti.gaussianBinomial_eq_prod_div`, `TauCeti.gaussianBinomial_eq_qPochhammer_div`: the
+  quotient formulas over a field, the second one by the products `(t;t)_n`, `(t;t)_k` and
+  `(t;t)_(n-k)`.
 * `TauCeti.inv_pow_choose_two_mul_gaussianBinomial_inv_eq_prod`: the weighted
   inverse-parameter formula.
 * `TauCeti.prod_one_add_pow_mul_eq_sum_gaussianBinomial`: **Cauchy's `q`-binomial theorem**
@@ -487,6 +489,15 @@ theorem gaussianBinomial_eq_prod_div {K : Type*} [Field K] {t : K} {n k : ℕ} (
     exact ht i (mem_range.2 hi) (by rwa [pow_succ'])
   rw [prod_div_distrib, ← qPochhammer_self, eq_div_iff hden, gaussianBinomial_mul_qPochhammer,
     ← prod_range_add_sub_eq (fun j ↦ 1 - t ^ j), Nat.sub_add_cancel h]
+
+/-- The quotient formula `[n k]_t = (t;t)_n / ((t;t)_k (t;t)_(n-k))` over a field, for `k ≤ n` and
+whenever the denominator does not vanish. -/
+theorem gaussianBinomial_eq_qPochhammer_div {K : Type*} [Field K] {t : K} {n k : ℕ} (h : k ≤ n)
+    (hk : qPochhammer t t k ≠ 0) (hnk : qPochhammer t t (n - k) ≠ 0) :
+    gaussianBinomial t n k =
+      qPochhammer t t n / (qPochhammer t t k * qPochhammer t t (n - k)) := by
+  rw [eq_div_iff (mul_ne_zero hk hnk), ← mul_assoc,
+    gaussianBinomial_mul_qPochhammer_mul_qPochhammer t h]
 
 /-- The weighted Gaussian coefficient at the inverse parameter factors into a product
 independent of `n` and a correction that vanishes for `n < d`. -/

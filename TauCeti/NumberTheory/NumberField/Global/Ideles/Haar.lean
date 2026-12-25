@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.InfiniteHaar
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.Haar.FormMeasure
