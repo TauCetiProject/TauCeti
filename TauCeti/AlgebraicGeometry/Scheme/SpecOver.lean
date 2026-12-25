@@ -230,6 +230,13 @@ theorem map_algebraMap_self (R : Type u) [CommRing R] :
     Spec.map (CommRingCat.ofHom (algebraMap R R)) = 𝟙 (Spec (.of R)) := by
   rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
 
+/-- The structure morphism of `Spec R` over itself, written with `algebraMap R R`, is an
+isomorphism. -/
+instance isIso_map_algebraMap_self (R : Type u) [CommRing R] :
+    IsIso (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
+  rw [Spec.map_algebraMap_self]
+  infer_instance
+
 /-- The scheme morphism underlying `Spec.homEquivAlgHom.symm φ` is `Spec.map φ`. -/
 @[simp]
 theorem homEquivAlgHom_symm_apply_val {R A B : Type u}
@@ -273,9 +280,6 @@ theorem isPullback_specMap_algebraMap_self {X Y : Scheme.{u}} (f : X ⟶ Y) (R :
     IsPullback f (X ↘ Spec (.of R)) (Y ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
   -- The bottom side is the identity of `Spec R`, so both horizontal sides are isomorphisms.
-  have : IsIso (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
-    rw [Spec.map_algebraMap_self]
-    infer_instance
   exact IsPullback.of_horiz_isIso (f.commSq_specMap_algebraMap_self R)
 
 /-- The underlying morphism of a morphism `Over.mk (X ↘ S) ⟶ Over.mk (Y ↘ S)` of schemes over `S`

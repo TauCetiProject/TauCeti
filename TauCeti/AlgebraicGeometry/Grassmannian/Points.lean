@@ -62,8 +62,10 @@ Consequently, a map on points natural in the algebra is induced by a morphism of
   of `g ≫ f` are those of `f` pulled back along `g`.
 * `Module.Grassmannian.toSchemeHom_injective` and `Module.Grassmannian.exists_toSchemeHom_eq`:
   every morphism over `Spec R` classifies a unique point.
-* `Module.Grassmannian.toSchemeHom_apply_mem_opensRange_chartι_iff`: a field-valued point lies in
-  the image of the chart at `x` exactly when it lies in the chart at `x`.
+* `Module.Grassmannian.range_toSchemeHom_subset_range_chartι_iff`,
+  `Module.Grassmannian.toSchemeHom_apply_mem_opensRange_chartι_iff`: the morphism classifying an
+  affine point lands in the image of the chart at `x` exactly when the point lies in the chart at
+  `x`; for a point over a field this can be tested on the point of the scheme.
 * `Module.Grassmannian.exists_toSchemeHom_apply_eq`: every point of `G(k, M)` is the image of a
   field-valued point, over its residue field.
 * `Module.Grassmannian.affinePoint_induction`: a property of all morphisms `Spec B ⟶ G(k, M)` holds
@@ -386,6 +388,19 @@ private lemma exists_algHom_comp_chartι_eq (h : Spec (.of A) ⟶ scheme R M k)
   have hgφ : CommRingCat.ofHom (g : ChartAlgebra R x →+* A) = φ := CommRingCat.ofHom_hom φ
   exact ⟨g, hgφ ▸ hl⟩
 
+/-- An affine point lies in the chart at `x` exactly when the morphism classifying it lands in the
+image of the chart. -/
+theorem range_toSchemeHom_subset_range_chartι_iff {N : G(k, A ⊗[R] M; A)} {x : Fin k → M} :
+    Set.range (toSchemeHom N) ⊆ Set.range (chartι R x) ↔
+      N ∈ chart A (fun i ↦ (1 : A) ⊗ₜ[R] x i) := by
+  refine ⟨fun h ↦ ?_, fun hN ↦ ?_⟩
+  · obtain ⟨g, hg⟩ := exists_algHom_comp_chartι_eq _ (toSchemeHom_toSpec N) x h
+    rw [← toSchemeHom_injective ((toSchemeHom_chartHomEquiv x g).trans hg)]
+    exact (chartHomEquiv R x A g).property
+  · obtain ⟨g, hg⟩ := (chartHomEquiv R x A).surjective ⟨N, hN⟩
+    rw [show N = (chartHomEquiv R x A g).val by rw [hg], toSchemeHom_chartHomEquiv]
+    exact Scheme.Hom.range_comp_subset_range _ _
+
 /-- The elements `a : A` such that a morphism `Spec A ⟶ G(k, M)` over `Spec R` restricts on the
 basic open `D(a)` to a morphism into a chart generate the unit ideal. -/
 private lemma span_factorsThroughChart_eq_top (h : Spec (.of A) ⟶ scheme R M k)
@@ -563,18 +578,9 @@ lies in the chart at `1 ⊗ₜ x`. -/
 theorem toSchemeHom_apply_mem_opensRange_chartι_iff {K : Type u} [Field K] [Algebra R K]
     (N : G(k, K ⊗[R] M; K)) (x : Fin k → M) (p : Spec (.of K)) :
     toSchemeHom N p ∈ (chartι R x).opensRange ↔ N ∈ chart K (fun i ↦ (1 : K) ⊗ₜ[R] x i) := by
-  refine ⟨fun hp ↦ ?_, fun hN ↦ ?_⟩
-  · -- `Spec K` is a point, so `toSchemeHom N` factors through the chart
-    have hrange : Set.range (toSchemeHom N) ⊆ Set.range (chartι R x) := by
-      rintro _ ⟨q, rfl⟩
-      rw [Subsingleton.elim q p]
-      exact hp
-    obtain ⟨g, hg⟩ := exists_algHom_comp_chartι_eq _ (toSchemeHom_toSpec N) x hrange
-    rw [← toSchemeHom_injective ((toSchemeHom_chartHomEquiv x g).trans hg)]
-    exact (chartHomEquiv R x K g).property
-  · refine ⟨Spec.map (CommRingCat.ofHom
-      ((chartHomEquiv R x K).symm ⟨N, hN⟩ : ChartAlgebra R x →+* K)) p, ?_⟩
-    rw [← Scheme.Hom.comp_apply, ← toSchemeHom_chartHomEquiv, Equiv.apply_symm_apply]
+  -- `Spec K` is a point
+  rw [← range_toSchemeHom_subset_range_chartι_iff, Set.range_subset_iff]
+  exact ⟨fun h q ↦ Subsingleton.elim p q ▸ h, fun h ↦ h p⟩
 
 variable (R M k) in
 /-- Every point of `G(k, M)` is the image of the point of `Spec K` under the morphism classifying a

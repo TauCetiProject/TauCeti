@@ -230,24 +230,22 @@ private theorem exists_lift_columns (ha : StrictMono a) {A k : Type u} [CommRing
     exact ⟨R, _, inferInstance, inferInstance, _, _, .of_algebraMap_eq' rfl, f, nofun,
       hf, hker, nofun, nofun⟩
   have : NeZero r := ⟨hr.ne'⟩
-  choose s hs using existsUnique_mem_standardChainStep ha
-  have hs' (i k) : k ∈ standardChainStep a i ↔ i = s k :=
-    ⟨(hs k).2 i, fun h ↦ h ▸ (hs k).1⟩
+  obtain ⟨s, hs⟩ := exists_forall_mem_standardChainStep_iff ha
   choose C hC using hc
   obtain ⟨R, _, _, _, _, f, T, hf, hker, hT, hTr, hfT⟩ :=
     exists_isLocalRing_map_eq_of_pow_eq_smul_one (π := algebraMap O A π) h𝔮
       card_cyclicBlockDegree_eq (cyclicBlockMatrix_mem_weightSubmodule C) (by
         rw [← IsScalarTower.algebraMap_apply]
-        exact cyclicBlockMatrix_pow π hs' hC hU)
+        exact cyclicBlockMatrix_pow π hs hC hU)
   let : Algebra O R := ((algebraMap A R).comp (algebraMap O A)).toAlgebra
   have : IsScalarTower O A R := .of_algebraMap_eq' rfl
   rw [← IsScalarTower.algebraMap_apply] at hTr
   -- lift the columns at the steps that rescale them, and transport them by the powers of `T`
   let y (j : Fin h) (p : Fin r × Fin q) : R := Function.surjInv hf (U p.1 j p.2)
   refine ⟨R, _, inferInstance, inferInstance, _, _, inferInstance, f, chainColumn T s y,
-    hf, hker, fun i j x ↦ ?_, fun i ↦ ⟨_, smul_chainColumn π hs' hT hTr y i⟩⟩
+    hf, hker, fun i j x ↦ ?_, fun i ↦ ⟨_, smul_chainColumn π hs hT hTr y i⟩⟩
   have hy : f ∘ y j = fun p ↦ U p.1 j p.2 := funext fun p ↦ Function.surjInv_eq hf _
-  rw [← chainColumn_cyclicBlockMatrix π hs' hC i j, chainColumn, chainColumn, ← hfT, ← hy,
+  rw [← chainColumn_cyclicBlockMatrix π hs hC i j, chainColumn, chainColumn, ← hfT, ← hy,
     ← AlgHom.mapMatrix_apply, ← map_pow, AlgHom.mapMatrix_apply]
   exact (f : R →+* k).map_mulVec _ _ _
 
