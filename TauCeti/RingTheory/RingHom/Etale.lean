@@ -27,7 +27,8 @@ finite presentability, this makes filtered colimits of étale ring maps stable u
 (`CategoryTheory.MorphismProperty.isStableUnderComposition_ind`).
 
 Composition preserves étaleness also when the three rings live in different universes
-(`RingHom.Etale.comp`). This is the ring-homomorphism form of `Algebra.Etale.comp`.
+(`RingHom.Etale.comp`). This is the ring-homomorphism form of `Algebra.Etale.comp`. If
+`g ∘ f` is étale and `f` is unramified, then `g` is étale (`RingHom.Etale.of_comp`).
 
 ## Main results
 
@@ -37,6 +38,7 @@ Composition preserves étaleness also when the three rings live in different uni
   sense of `CategoryTheory.MorphismProperty.ind`, are stable under composition.
 * `RingHom.Etale.comp`: the composite of two étale ring homomorphisms, in arbitrary universes, is
   étale.
+* `RingHom.Etale.of_comp`: if `g ∘ f` is étale and `f` is unramified, then `g` is étale.
 
 ## References
 
@@ -102,6 +104,14 @@ theorem Etale.comp {f : R →+* S} {g : S →+* T} (hg : g.Etale) (hf : f.Etale)
     (g.comp f).Etale := by
   algebraize [f, g, g.comp f]
   exact Algebra.Etale.comp R S T
+
+/-- If `g ∘ f` is étale and `f` is unramified, that is, formally unramified and of finite type, then
+`g` is étale. In particular, a ring homomorphism between étale algebras is étale. -/
+theorem Etale.of_comp {f : R →+* S} {g : S →+* T} (hf : f.FormallyUnramified)
+    (hf' : f.FiniteType) (hgf : (g.comp f).Etale) : g.Etale := by
+  algebraize [f, g, g.comp f]
+  exact { formallyEtale := .of_restrictScalars (R := R)
+          finitePresentation := .of_restrict_scalars_finitePresentation R S T }
 
 end Comp
 
