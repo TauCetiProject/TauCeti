@@ -39,7 +39,9 @@ discriminant and `c₄` alone (`variableChange_translate_Δ`, `variableChange_tr
 Every change of variables multiplies `c₄` and `Δ` by units, so it preserves the ideal
 `(c₄, Δ)` cutting out the cuspidal locus (`span_variableChange_c₄_Δ`). In particular `C • W` is
 elliptic exactly when `W` is (`isElliptic_smul_iff`). Base change along a ring homomorphism is
-equivariant for the base change of changes of variables (`mapMulActionHom`).
+equivariant for the base change of changes of variables (`mapMulActionHom`), and a change of
+variables between two coefficient extensions can be extended further along a ring homomorphism
+(`map_smul_map_of_comp_eq`).
 
 The negation is the nontrivial automorphism in `Aut (E, O)`, proved in
 `TauCeti/AlgebraicGeometry/EllipticCurve/Aut.lean` to exhaust `Aut(E)` with the identity when
@@ -266,6 +268,26 @@ def mapMulActionHom {S : Type*} [CommRing S] (φ : R →+* S) :
 theorem mapMulActionHom_apply {S : Type*} [CommRing S] (φ : R →+* S) (W : WeierstrassCurve R) :
     mapMulActionHom φ W = W.map φ :=
   (rfl)
+
+section Map
+
+variable {R₀ A B : Type*} [CommRing R₀] [CommRing A] [CommRing B]
+
+/-- The iterated coefficient extension of `W` along `φ` and `ψ` is the extension along `χ = ψ ∘ φ`,
+through the trivial change of variables. -/
+theorem one_smul_map_map {W : WeierstrassCurve R} {φ : R →+* A} {ψ : A →+* B} {χ : R →+* B}
+    (h : ψ.comp φ = χ) : (1 : VariableChange B) • (W.map φ).map ψ = W.map χ := by
+  rw [one_smul, WeierstrassCurve.map_map, h]
+
+/-- **Coefficient extension of a change of variables.** Let `C` be a change of variables over `A`
+between the extensions of `W` along `φ : R →+* A` and of `W₀` along `α : R₀ →+* A`. Then its image
+under `ψ : A →+* B` is one between the extensions of `W` along `ψ ∘ φ` and of `W₀` along `ψ ∘ α`. -/
+theorem map_smul_map_of_comp_eq {W : WeierstrassCurve R} {W₀ : WeierstrassCurve R₀} {φ : R →+* A}
+    {α : R₀ →+* A} {C : VariableChange A} (h : C • W.map φ = W₀.map α) {ψ : A →+* B} {χ : R →+* B}
+    {β : R₀ →+* B} (hφ : ψ.comp φ = χ) (hα : ψ.comp α = β) : C.map ψ • W.map χ = W₀.map β := by
+  rw [← hφ, ← hα, ← W.map_map, ← W₀.map_map, map_variableChange, h]
+
+end Map
 
 section BaseChange
 

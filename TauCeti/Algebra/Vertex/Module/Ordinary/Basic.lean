@@ -124,6 +124,12 @@ theorem IsOrdinary.isInternal [DecidableEq K] {B : A.WeakModule M} (hB : B.IsOrd
   (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
     ⟨B.iSupIndep_weightSpace, hB.iSup_weightSpace_eq_top⟩
 
+/-- A nonzero ordinary module has a weight. -/
+theorem IsOrdinary.exists_weightSpace_ne_bot [Nontrivial M] {B : A.WeakModule M}
+    (hB : B.IsOrdinary) : ∃ α, B.weightSpace α ≠ ⊥ := by
+  by_contra! h
+  exact bot_ne_top (α := Submodule K M) (by simpa [h] using hB.iSup_weightSpace_eq_top)
+
 /-! ### Morphisms preserve weights -/
 
 namespace Hom
@@ -173,6 +179,20 @@ theorem weightSpaceMap_comp (g : Hom C D) (f : Hom B C) (α : K) :
     (g.comp f).weightSpaceMap α = g.weightSpaceMap α ∘ₗ f.weightSpaceMap α := by
   ext x
   simp
+
+/-- A morphism is injective on a weight space exactly when the weight space meets its kernel
+trivially. -/
+theorem injective_weightSpaceMap_iff (f : Hom B C) (α : K) :
+    Function.Injective (f.weightSpaceMap α) ↔
+      Disjoint (B.weightSpace α) (LinearMap.ker f.toLinearMap) :=
+  LinearMap.injective_restrict_iff (f.mapsTo_weightSpace α)
+
+/-- A morphism is surjective on a weight space exactly when it maps the weight space of its source
+onto that of its target. -/
+theorem surjective_weightSpaceMap_iff (f : Hom B C) (α : K) :
+    Function.Surjective (f.weightSpaceMap α) ↔
+      Set.SurjOn f (B.weightSpace α) (C.weightSpace α) :=
+  (f.mapsTo_weightSpace α).restrict_surjective_iff
 
 /-- An injective morphism is injective on every weight space. -/
 theorem injective_weightSpaceMap {f : Hom B C} (hf : Function.Injective f) (α : K) :

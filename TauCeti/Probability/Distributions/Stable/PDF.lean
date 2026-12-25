@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
 public import Mathlib.Probability.HasLaw
+public import TauCeti.MeasureTheory.Measure.Dirac
 public import TauCeti.Probability.Distributions.Stable.Basic
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.MeasureTheory.Integral.Gamma
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Probability.Distributions.Stable.Operations
 
 /-!
 # The density of a scalar stable law
@@ -40,6 +42,8 @@ is a Dirac mass, which has no density; its characteristic function is not integr
   exponent.
 * `TauCeti.Probability.stablePDFReal_of_invalid` and `TauCeti.Probability.stablePDFReal_zero_scale`:
   the density vanishes for invalid shapes and at scale zero.
+* `TauCeti.Probability.stablePDFReal_neg_skew` and `TauCeti.Probability.stablePDF_neg_skew`:
+  reflection of the density.
 * `TauCeti.Probability.integrable_charFun_stableMeasure`: positive-scale stable characteristic
   functions are integrable.
 * `TauCeti.Probability.stableMeasure_eq_withDensity`: for positive scale the law is
@@ -52,6 +56,8 @@ is a Dirac mass, which has no density; its characteristic function is not integr
   integral) for every parameter value.
 * `TauCeti.Probability.mutuallySingular_stableMeasure_zero_scale`: a zero-scale stable law is
   singular with respect to Lebesgue measure.
+* `TauCeti.Probability.not_isDegenerate_stableMeasure`: a stable law of positive scale is not a
+  point mass.
 * `TauCeti.Probability.hasPDF_of_hasLaw_stableMeasure`,
   `TauCeti.Probability.pdf_eq_stablePDF_of_hasLaw_stableMeasure` and
   `TauCeti.Probability.rnDeriv_stableMeasure`: the density interfaces.
@@ -141,11 +147,8 @@ zero. -/
 theorem stablePDFReal_zero_scale (α β m x : ℝ) : stablePDFReal α β 0 m x = 0 := by
   by_cases hv : α ∈ Ioc 0 2 ∧ |β| ≤ 1
   · obtain ⟨hα, hβ⟩ := hv
-    refine Measure.charFunDensity_of_not_integrable (fun h ↦ ?_) x
-    have h1 : Integrable (fun _ : ℝ ↦ (1 : ℝ)) := h.norm.congr (ae_of_all _ fun t ↦ by
-      simp [norm_charFun_stableMeasure hα hβ, Real.zero_rpow hα.1.ne'])
-    simp only [integrable_const_iff, one_ne_zero, false_or] at h1
-    simpa [Real.volume_univ] using measure_lt_top (volume : Measure ℝ) univ
+    rw [stablePDFReal_def, stableMeasure_zero_scale hα hβ, Measure.charFunDensity_dirac,
+      Pi.zero_apply]
   · exact stablePDFReal_of_invalid
       (by simpa only [mem_Ioc, not_and_or, not_lt, not_le, or_assoc] using hv) 0 m x
 
@@ -161,6 +164,24 @@ theorem stablePDF_of_invalid (h : α ≤ 0 ∨ 2 < α ∨ 1 < |β|) (s : ℝ≥0
     stablePDF α β s m = 0 := by
   ext x
   simp [stablePDF_eq_ofReal, stablePDFReal_of_invalid h]
+
+/-- Reflection of the sample point and of the location negates the skewness in the stable density.
+This holds for all parameters. -/
+theorem stablePDFReal_neg_skew (α β : ℝ) (s : ℝ≥0) (m x : ℝ) :
+    stablePDFReal α (-β) s m x = stablePDFReal α β s (-m) (-x) := by
+  have hchar (t : ℝ) :
+      charFun (stableMeasure α (-β) s m) (-t) = charFun (stableMeasure α β s (-m)) t := by
+    rw [← neg_neg m, ← stableMeasure_map_neg, neg_neg]
+    simpa using charFun_map_mul (μ := stableMeasure α β s (-m)) (-1) (-t)
+  rw [stablePDFReal_def, stablePDFReal_def, Measure.charFunDensity_def, Measure.charFunDensity_def,
+    ← integral_neg_eq_self]
+  simp only [hchar, Complex.ofReal_neg, neg_mul, mul_neg]
+
+/-- Reflection of the sample point and of the location negates the skewness in the `ℝ≥0∞`-valued
+stable density. This holds for all parameters. -/
+theorem stablePDF_neg_skew (α β : ℝ) (s : ℝ≥0) (m x : ℝ) :
+    stablePDF α (-β) s m x = stablePDF α β s (-m) (-x) := by
+  rw [stablePDF_eq_ofReal, stablePDFReal_neg_skew, stablePDF_eq_ofReal]
 
 /-- The stable density is nonnegative. -/
 theorem stablePDFReal_nonneg (α β : ℝ) (s : ℝ≥0) (m x : ℝ) : 0 ≤ stablePDFReal α β s m x :=
@@ -263,6 +284,12 @@ theorem stableMeasure_absolutelyContinuous (hs : 0 < s) :
 theorem stableMeasure_singleton (hs : 0 < s) (x : ℝ) :
     stableMeasure α β s m {x} = 0 :=
   stableMeasure_absolutelyContinuous hs (measure_singleton x)
+
+/-- A stable law of positive scale is not a point mass. -/
+theorem not_isDegenerate_stableMeasure (hs : 0 < s) (m : ℝ) :
+    ¬ IsDegenerate (stableMeasure α β s m) := by
+  have : NullSingletonClass (stableMeasure α β s m) := ⟨stableMeasure_singleton hs⟩
+  exact Measure.not_isDegenerate_of_nullSingletonClass _
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} {m : ℝ}
 

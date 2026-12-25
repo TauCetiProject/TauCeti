@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
 
+import TauCeti.GroupTheory.FixedSubgroup
 import TauCeti.RingTheory.Norm.Basic
+import TauCeti.RingTheory.NormTrace.Evaluation
 import TauCeti.RingTheory.PowerBasis
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Coleman's norm on power series
@@ -17,24 +19,41 @@ import TauCeti.RingTheory.PowerBasis
 Write `Y = 1 + X` and let `φ` substitute `Y ^ p - 1` for `X`. Through `φ` the power series ring
 `R⟦X⟧` is an algebra over itself, `PowerSeries.frobeniusAlgebra`. Coleman's norm `N` is the
 native determinant norm `Algebra.norm` of this algebra; its values lie in the base copy of
-`R⟦X⟧`. Over a `p`-adically complete ring in which `p` is a nonzerodivisor, for instance over
-`ℤ_[p]` or the integers of a finite unramified extension of `ℚ_[p]`, the algebra is free of rank
-`p` with basis `1, Y, …, Y ^ (p - 1)`, and `N f` is the determinant of multiplication by `f` in
+`R⟦X⟧`. For prime `p` over a `p`-adically complete ring with regular `p`, for instance over
+`ℤ_[p]` or the integers of a finite unramified extension of `ℚ_[p]`, the algebra is free
+with basis `1, Y, …, Y ^ (p - 1)`, and `N f` is the determinant of multiplication by `f` in
 this basis (`Algebra.norm_eq_matrix_det` applied to `PowerSeries.frobeniusBasis`).
 
-Since `N` is a monoid homomorphism, `N 1 = 1` and `N (f * g) = N f * N g`. On Frobenius scalars
-`N (φ a) = a ^ p`, and in particular `N (C c) = C (c ^ p)`. The generator `Y` has minimal
+Since `N` is a monoid homomorphism, `N 1 = 1` and `N (f * g) = N f * N g`. Under the basis
+hypotheses, `N (φ a) = a ^ p`, so `N (C c) = C (c ^ p)`. The generator `Y` has minimal
 polynomial `Z ^ p - Y` over the Frobenius scalars, so the characteristic polynomial of
 multiplication by `Y` gives `N (φ a - Y) = a ^ p - Y`. This yields `N Y = s * Y` and `N X = s * X`
 with `s = (-1) ^ (p - 1)`: the sign is trivial for odd `p` and is `-1` at `p = 2`.
 
-The units of `R⟦X⟧` fixed by `N` form the subgroup `PowerSeries.frobeniusNormFixedUnits`, the
-domain of Coleman's interpolation of norm-compatible systems of local units. A constant unit
-`C c` is norm-fixed exactly when `c ^ (p - 1) = 1`.
+The units of `R⟦X⟧` fixed by `N` form the subgroup `PowerSeries.frobeniusNormFixedUnits`.
+Over `ℤ_[p]` this is the codomain of Coleman's interpolation of norm-compatible systems of
+local units. Under the basis hypotheses a constant unit `C c` is norm-fixed exactly when
+`c ^ (p - 1) = 1`.
+
+Under the same hypotheses, if the scalar maps agree and the first `p` powers of the image
+of `Y` form a basis starting at exponent zero, the determinant
+specializes to the arithmetic norm (Coleman, *Division Values in Local Fields*,
+Corollary 12(ii), and Rodrigues Jacinto and Williams, *An introduction to p-adic
+L-functions*, Lemma 10.9).
+
+For any coefficient automorphism `σ`, `correctedNorm` applies the inverse coefficient
+action after the norm on units. For arithmetic Frobenius its fixed subgroup
+`correctedNormFixedUnits` gives the equation in Coleman, *Division Values in Local Fields*, §IV, and
+Sharifi, *Iwasawa Theory*, §5.4. The norm commutes with every coefficient isomorphism, so these
+operations can be iterated separately over any commutative ring. For a general coefficient
+homomorphism the norm is compatible for prime `p` when both rings are `p`-adically complete with
+regular `p`.
 
 ## Main definitions
 
 * `PowerSeries.frobeniusNormFixedUnits R p`: the subgroup of units `u` of `R⟦X⟧` with `N u = u`.
+* `PowerSeries.correctedNorm p σ` applies the inverse coefficient action of `σ` after `N` on units.
+* `PowerSeries.correctedNormFixedUnits p σ` is the subgroup of units with `N u = map σ u`.
 
 ## Main results
 
@@ -45,13 +64,27 @@ domain of Coleman's interpolation of norm-compatible systems of local units. A c
 * `PowerSeries.norm_frobeniusAlgebra_X`: `N X = (-1) ^ (p - 1) * X`.
 * `PowerSeries.units_map_C_mem_frobeniusNormFixedUnits_iff`: the constant unit `C c` is
   norm-fixed if and only if `c ^ (p - 1) = 1`.
+* `PowerSeries.map_norm_frobeniusAlgebra_eq_norm_of_powerBasis` identifies the specialized norm
+  when the scalar maps agree and the image of `Y` generates a power basis of degree `p`.
+* `PowerSeries.map_norm_frobeniusAlgebra` gives compatibility with change of coefficients.
+* `PowerSeries.map_norm_frobeniusAlgebra_ringEquiv` gives it for a coefficient isomorphism, with
+  no condition on `p` or the rings.
+* `PowerSeries.correctedNorm_eq_iff` characterizes `correctedNorm p σ u = v` by `N u = map σ v`.
+* `PowerSeries.mem_correctedNormFixedUnits` tests membership by the series equation `N u = map σ u`.
+* `PowerSeries.correctedNormFixedUnits_refl` recovers the ordinary norm-fixed subgroup.
+* `PowerSeries.coe_iterate_correctedNorm` separates the iterates of the norm and the inverse
+  coefficient action.
+* `PowerSeries.units_map_C_mem_correctedNormFixedUnits_iff` says that the corrected norm
+  fixes a constant unit exactly when `c ^ p = σ c`.
 
 ## References
 
-* R. F. Coleman, *Division values in local fields*, Invent. Math. 53 (1979), 91–116, §2.
+* R. F. Coleman, *Division values in local fields*, Invent. Math. 53 (1979), 91–116, §2,
+  Corollary 12(ii) and §IV.
 * J. Rodrigues Jacinto and C. Williams, *An introduction to p-adic L-functions*, Essential Number
-  Theory 4 (2025), Lemma 10.8 and Proposition 10.10.
+  Theory 4 (2025), Lemmas 10.8 and 10.9 and Proposition 10.10.
 * J. Coates and R. Sujatha, *Cyclotomic Fields and Zeta Values*, Lemma 2.2.5.
+* R. Sharifi, *Iwasawa theory* (lecture notes), §5.4.
 -/
 
 public section
@@ -134,18 +167,127 @@ theorem norm_frobeniusAlgebra_one_add_X : N (1 + X) = (-1) ^ (p - 1) * (1 + X) :
 theorem norm_frobeniusAlgebra_X : N X = (-1) ^ (p - 1) * X := by
   simpa using norm_frobeniusAlgebra_one_add_X_sub_frobeniusSubst p hp 1
 
-/-- **Norm-fixed constant units.** The constant unit `C c` is fixed by Coleman's norm if and
-only if `c ^ (p - 1) = 1`. At `p = 2` only `1` is fixed, while `-1` is fixed for odd `p`. -/
-theorem units_map_C_mem_frobeniusNormFixedUnits_iff (c : Rˣ) :
-    Units.map ((C : R →+* R⟦X⟧) : R →* R⟦X⟧) c ∈ frobeniusNormFixedUnits R p ↔
-      c ^ (p - 1) = 1 := by
-  -- The norm sends `C c` to `C (c ^ p)`, so the condition is `c ^ p = c` in the group `Rˣ`.
-  have h : Units.map ((C : R →+* R⟦X⟧) : R →* R⟦X⟧) c ∈ frobeniusNormFixedUnits R p ↔
-      c ^ p = c := by
-    simp [norm_frobeniusAlgebra_C p hp, Units.ext_iff, -map_pow, C_injective.eq_iff]
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Fact.out : p.Prime).ne_zero
-  rw [h, pow_succ, mul_eq_right, Nat.add_sub_cancel]
+/-! ### Specialization and change of coefficients -/
+
+/-- The norm specializes when `t (φ a) = algebraMap A B (g a)` for all `a` and the powers
+of `t (1 + X)` form the given degree-`p` power basis of `B` over `A`. -/
+theorem map_norm_frobeniusAlgebra_eq_norm_of_powerBasis {A B : Type*}
+    [CommRing A] [Ring B] [Algebra A B]
+    (b : PowerBasis A B) (hd : b.dim = p) (g : R⟦X⟧ →+* A) (t : R⟦X⟧ →+* B)
+    (ht : ∀ a, t (frobeniusSubst R p a) = algebraMap A B (g a))
+    (hx : t (1 + X) = b.gen) (f : R⟦X⟧) : g (N f) = Algebra.norm A (t f) := by
+  let := frobeniusAlgebra R p
+  refine (frobeniusBasis R p hp).map_norm_eq_norm (b.basis.reindex (finCongr hd)) g t ?_ ?_ f
+  · intro a
+    rw [algebraMap_frobeniusAlgebra_apply, ht]
+  · intro i
+    rw [Module.Basis.reindex_apply, b.basis_eq_pow, finCongr_symm_apply, Fin.val_cast,
+      frobeniusBasis_apply, map_pow, hx]
+
+/-- For prime `p`, the determinant norm commutes with coefficient homomorphisms
+between `p`-adically complete commutative rings with regular `p`. -/
+theorem map_norm_frobeniusAlgebra {S : Type*} [CommRing S]
+    [IsAdicComplete (Ideal.span {(p : S)}) S]
+    (hp' : IsSMulRegular S (p : S)) (ι : R →+* S) (f : R⟦X⟧) :
+    map ι (N f) = @Algebra.norm S⟦X⟧ S⟦X⟧ _ _ (frobeniusAlgebra S p) (map ι f) := by
+  let := frobeniusAlgebra S p
+  refine map_norm_frobeniusAlgebra_eq_norm_of_powerBasis p hp (frobeniusPowerBasis S p hp')
+    (frobeniusPowerBasis_dim ..) (map ι) (map ι) ?_ ?_ f
+  · intro a
+    rw [algebraMap_frobeniusAlgebra_apply, map_frobeniusSubst]
+  · simp
 
 end Basis
+
+/-- The determinant norm commutes with every isomorphism of coefficient rings. -/
+theorem map_norm_frobeniusAlgebra_ringEquiv {S : Type*} [CommRing S] (e : R ≃+* S) (f : R⟦X⟧) :
+    map (e : R →+* S) (N f) =
+      @Algebra.norm S⟦X⟧ S⟦X⟧ _ _ (frobeniusAlgebra S p) (map (e : R →+* S) f) := by
+  let := frobeniusAlgebra R p
+  let := frobeniusAlgebra S p
+  have h := Algebra.norm_eq_of_equiv_equiv (mapEquiv e) (mapEquiv e) (RingHom.ext fun a ↦ by
+    rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, mapEquiv_apply,
+      algebraMap_frobeniusAlgebra_apply, algebraMap_frobeniusAlgebra_apply, mapEquiv_apply,
+      map_frobeniusSubst]) f
+  rwa [(mapEquiv e).eq_symm_apply, mapEquiv_apply, mapEquiv_apply] at h
+
+/-! ### The corrected norm -/
+
+open Function
+
+variable (σ : R ≃+* R)
+
+/-- On series units, apply the Coleman norm and then the inverse of the coefficient
+automorphism `σ`. When `σ` lifts Frobenius this undoes the coefficient Frobenius twist. -/
+noncomputable def correctedNorm : R⟦X⟧ˣ →* R⟦X⟧ˣ :=
+  Units.map ((map (σ.symm : R →+* R)).toMonoidHom.comp N)
+
+/-- The underlying series of the corrected norm is the inverse coefficient change of `N u`. -/
+@[simp] theorem coe_correctedNorm (u : R⟦X⟧ˣ) :
+    (correctedNorm p σ u : R⟦X⟧) = map (σ.symm : R →+* R) (N u) := by
+  simp only [correctedNorm, Units.coe_map, MonoidHom.comp_apply, RingHom.coe_toMonoidHom]
+
+/-- The subgroup cut out by `N u = σ u` with σ acting on coefficients. -/
+noncomputable def correctedNormFixedUnits : Subgroup R⟦X⟧ˣ :=
+  TauCeti.fixedSubgroup (correctedNorm p σ)
+
+/-- Membership is the fixed-point condition for the corrected norm. -/
+theorem mem_correctedNormFixedUnits_iff_correctedNorm_eq_self {u : R⟦X⟧ˣ} :
+    u ∈ correctedNormFixedUnits p σ ↔ correctedNorm p σ u = u := by
+  rw [correctedNormFixedUnits, TauCeti.mem_fixedSubgroup]
+
+/-- The corrected norm fixes the underlying unit of each member of its fixed subgroup. -/
+@[simp] theorem correctedNorm_coe (u : correctedNormFixedUnits p σ) :
+    correctedNorm p σ u = u :=
+  (mem_correctedNormFixedUnits_iff_correctedNorm_eq_self p σ).mp u.property
+
+/-- The corrected norm sends `u` to `v` exactly when `N u = map σ v`. -/
+theorem correctedNorm_eq_iff {u v : R⟦X⟧ˣ} :
+    correctedNorm p σ u = v ↔ N u = map (σ : R →+* R) v := by
+  rw [Units.ext_iff, coe_correctedNorm]
+  rw [← (map_injective (σ : R →+* R) σ.injective).eq_iff]
+  rw [map_map_symm]
+
+/-- A unit belongs to the corrected fixed subgroup exactly when its Coleman norm equals
+the result of applying `σ` to its coefficients. -/
+@[simp] theorem mem_correctedNormFixedUnits {u : R⟦X⟧ˣ} :
+    u ∈ correctedNormFixedUnits p σ ↔ N u = map (σ : R →+* R) u :=
+  (mem_correctedNormFixedUnits_iff_correctedNorm_eq_self p σ).trans (correctedNorm_eq_iff p σ)
+
+/-- For the identity automorphism the fixed subgroup is `frobeniusNormFixedUnits`. -/
+@[simp] theorem correctedNormFixedUnits_refl :
+    correctedNormFixedUnits p (RingEquiv.refl R) = frobeniusNormFixedUnits R p := by
+  ext u
+  simp
+
+/-- After `n` steps the correction is the `n`-fold inverse coefficient action
+on the `n`-fold norm. -/
+theorem coe_iterate_correctedNorm (n : ℕ) (u : R⟦X⟧ˣ) :
+    ((correctedNorm p σ)^[n] u : R⟦X⟧) = (map (σ.symm : R →+* R))^[n] (N^[n] u) := by
+  have h : Semiconj Units.val (correctedNorm p σ) (map (σ.symm : R →+* R) ∘ N) :=
+    coe_correctedNorm p σ
+  have hc : Function.Commute (map (σ.symm : R →+* R)) N :=
+    map_norm_frobeniusAlgebra_ringEquiv p σ.symm
+  rw [h.iterate_right n u, hc.comp_iterate, comp_apply]
+
+variable [Fact p.Prime] [IsAdicComplete (Ideal.span {(p : R)}) R]
+
+/-- The corrected norm fixes a constant unit exactly when the coefficient
+automorphism sends it to its p-th power. -/
+theorem units_map_C_mem_correctedNormFixedUnits_iff (hp : IsSMulRegular R (p : R)) (c : Rˣ) :
+    Units.map ((C : R →+* R⟦X⟧) : R →* R⟦X⟧) c ∈ correctedNormFixedUnits p σ ↔
+      (c : R) ^ p = σ c := by
+  simp [norm_frobeniusAlgebra_C p hp, C_injective.eq_iff, -map_pow]
+
+/-- **Norm-fixed constant units.** The constant unit `C c` is fixed by Coleman's norm if and
+only if `c ^ (p - 1) = 1`. At `p = 2` only `1` is fixed, while `-1` is fixed for odd `p`. -/
+theorem units_map_C_mem_frobeniusNormFixedUnits_iff (hp : IsSMulRegular R (p : R))
+    (c : Rˣ) :
+    Units.map ((C : R →+* R⟦X⟧) : R →* R⟦X⟧) c ∈ frobeniusNormFixedUnits R p ↔
+      c ^ (p - 1) = 1 := by
+  rw [← correctedNormFixedUnits_refl, units_map_C_mem_correctedNormFixedUnits_iff p _ hp,
+    RingEquiv.refl_apply, ← Units.val_pow_eq_pow_val, ← Units.ext_iff]
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Fact.out : p.Prime).ne_zero
+  rw [pow_succ, mul_eq_right, Nat.add_sub_cancel]
 
 end PowerSeries

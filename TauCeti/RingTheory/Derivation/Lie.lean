@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Derivation.Lie
+public import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Derivations as a Lie subalgebra of linear endomorphisms
@@ -17,14 +18,25 @@ inclusion `Derivation R A A → Module.End R A` as an injective morphism of Lie 
 Mathlib's `LieDerivation.toLinearMapLieHom`, and it moves identities between brackets of
 derivations and powers in the associative algebra `Module.End R A`.
 
+The file also treats compatible pairs of derivations, the elements of `Derivation.couple k R S`:
+a derivation of `S` together with a derivation of `R` that it lifts. Such pairs can be scaled by
+elements of `R`, and two lifts of the same derivation of `R` differ by a relative derivation, that
+is, an `R`-derivation of `S`.
+
 ## Main declarations
 
 * `Derivation.toLinearMapLieHom`: the inclusion of derivations into linear endomorphisms, as a
   morphism of Lie algebras.
 * `Derivation.toLinearMapLieHom_injective`: this morphism is injective.
 * `Derivation.lie_smul_smul`: the bracket `⁅a • D, b • D⁆ = (a * D b - b * D a) • D`.
+* `Derivation.Compatible.iterate_apply`: iterates of a compatible derivation pair intertwine
+  `algebraMap R S`.
 * `Derivation.Compatible.smul`: scaling a compatible derivation pair `P : Derivation.couple k R S`
   by `r : R` to `(algebraMap R S r • P.val.1, r • P.val.2)`.
+* `Derivation.Compatible.apply_algebraMap_eq`: two compatible lifts of the same base derivation
+  agree on `algebraMap R S`.
+* `Derivation.Compatible.subRelative`: the difference of two compatible lifts of the same base
+  derivation, viewed as a relative `R`-derivation of `S`.
 -/
 
 public section
@@ -91,6 +103,37 @@ theorem Compatible.smul_fst (r : R) (P : Derivation.couple k R S) :
 theorem Compatible.smul_snd (r : R) (P : Derivation.couple k R S) :
     (Compatible.smul r P).val.2 = r • P.val.2 :=
   (rfl)
+
+/-- Two compatible lifts of the same base derivation agree on `algebraMap R S`. -/
+theorem Compatible.apply_algebraMap_eq (P Q : Derivation.couple k R S) (h : P.val.2 = Q.val.2)
+    (r : R) : P.val.1 (algebraMap R S r) = Q.val.1 (algebraMap R S r) := by
+  have hP : P.val.1 (algebraMap R S r) = algebraMap R S (P.val.2 r) := Compatible.apply P r
+  have hQ : Q.val.1 (algebraMap R S r) = algebraMap R S (Q.val.2 r) := Compatible.apply Q r
+  rw [hP, hQ, h]
+
+/-- The difference of two compatible lifts of the same base derivation is a relative
+`R`-derivation of `S`. -/
+def Compatible.subRelative (P Q : Derivation.couple k R S) (h : P.val.2 = Q.val.2) :
+    Derivation R S S :=
+  Derivation.subRelative P.val.1 Q.val.1 (Compatible.apply_algebraMap_eq P Q h)
+
+/-- `Compatible.subRelative P Q h` is `Derivation.subRelative` applied to the upper derivations. -/
+theorem Compatible.subRelative_eq (P Q : Derivation.couple k R S) (h : P.val.2 = Q.val.2) :
+    Compatible.subRelative P Q h =
+      Derivation.subRelative P.val.1 Q.val.1 (Compatible.apply_algebraMap_eq P Q h) :=
+  (rfl)
+
+/-- Evaluation of `Compatible.subRelative` on `s : S` is `P.val.1 s - Q.val.1 s`. -/
+@[simp]
+theorem Compatible.subRelative_apply (P Q : Derivation.couple k R S) (h : P.val.2 = Q.val.2)
+    (s : S) :
+    Compatible.subRelative P Q h s = P.val.1 s - Q.val.1 s :=
+  Derivation.subRelative_apply P.val.1 Q.val.1 (Compatible.apply_algebraMap_eq P Q h) s
+
+/-- Iterates of a compatible derivation pair intertwine `algebraMap R S`. -/
+theorem Compatible.iterate_apply (P : Derivation.couple k R S) (n : ℕ) (r : R) :
+    P.val.1^[n] (algebraMap R S r) = algebraMap R S (P.val.2^[n] r) :=
+  (Function.Semiconj.iterate_right (fun a ↦ (Compatible.apply P a).symm) n r).symm
 
 end Compatible
 

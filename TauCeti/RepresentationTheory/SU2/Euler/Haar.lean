@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.RepresentationTheory.SU2.Euler.Basic
 public import TauCeti.RepresentationTheory.SU2.MatrixElement.Orthogonality
 import Mathlib.MeasureTheory.Measure.FiniteMeasureExt
-import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.Topology.MetricSpace.Polish.Matrix
 
 /-!

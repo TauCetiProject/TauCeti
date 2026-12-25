@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Padics.AnnularRing.Local
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 public import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentEval
 import TauCeti.Algebra.MonoidAlgebra.Exactness
+import TauCeti.Data.ZMod.PrincipalUnits
 
 /-!
 # The finite factor of the annular coefficient ring
@@ -79,7 +80,7 @@ coefficient ring is local: `Δ` is a `2`-group and `2` is not a unit of the loca
 instance instIsLocalRingMonoidAlgebraTwo :
     IsLocalRing (_root_.MonoidAlgebra (AnnularRing 2) (ZMod (2 ^ padicUnitsDepth 2))ˣ) :=
   TauCeti.MonoidAlgebra.isLocalRing_of_isPGroup not_isUnit_p
-    (IsPGroup.of_card (n := 1) natCard_zmodUnits_two)
+    ((ZMod.isPGroup_units_prime_pow_iff (padicUnitsDepth_pos 2).ne').mpr rfl)
 
 /-- **The maximal ideal of `H[Δ]` at `p = 2`.** For `Δ = (ℤ/4ℤ)ˣ = {±1}` with generator `δ = -1`,
 the maximal ideal of the local ring `H[Δ]` is `(T, U, δ - 1)`: the elements whose augmentation lies
@@ -128,14 +129,7 @@ theorem nonempty_algEquiv_pi_monoidAlgebra_of_ne_two (hp : p ≠ 2) :
 it is not a `p`-group. -/
 theorem not_isLocalRing_monoidAlgebra_of_ne_two (hp : p ≠ 2) :
     ¬IsLocalRing (_root_.MonoidAlgebra (AnnularRing p) (ZMod (p ^ padicUnitsDepth p))ˣ) := by
-  rw [TauCeti.MonoidAlgebra.isLocalRing_iff_isPGroup not_isUnit_p, IsPGroup.iff_card,
-    natCard_zmodUnits_of_ne_two hp]
-  rintro ⟨n, hn⟩
-  have h2 := (Fact.out : p.Prime).two_le
-  cases n with
-  | zero => rw [pow_zero] at hn; omega
-  | succ n =>
-    have : p ≤ p ^ (n + 1) := Nat.le_self_pow (by omega) p
-    omega
+  rwa [TauCeti.MonoidAlgebra.isLocalRing_iff_isPGroup not_isUnit_p,
+    ZMod.isPGroup_units_prime_pow_iff (padicUnitsDepth_pos p).ne']
 
 end TauCeti.AnnularRing

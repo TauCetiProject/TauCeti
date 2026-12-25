@@ -10,8 +10,8 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.InternalComul
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.LinearAlgebra.PerfectPairing.Casimir
-import TauCeti.RingTheory.PowerSeries.Basic
-import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RepresentationTheory.Symmetric.Stable.ExponentialFormula
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
 
 /-!
 # Cauchy kernels with power-sum weights
@@ -83,7 +83,7 @@ self-adjoint for `⟨·, ·⟩_(q,t)`.
   criterion for self-adjoint operators.
 
 The statements follow those for the weight `1` in
-`TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy`, in particular
+`TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy.Basic`, in particular
 `TauCeti.forall_lid_rTensor_stableHallInner_eq_iff` and
 `TauCeti.sum_tmul_eq_stableCauchy_iff_stableHallInner`. If `c(r) d(r) = 1` for all `r ≥ 1`, then
 `Kₙ(d)` is the Casimir `LinearMap.casimir` of `⟨·, ·⟩_c` in degree `n`, and the criteria are those
@@ -264,33 +264,35 @@ theorem mk_map_lof_weightedCauchy_eq_subst_exp (d : ℕ → R) :
         (lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (weightedCauchy R d n)) =
       (exp R).subst (PowerSeries.mk fun r =>
         (algebraMap ℚ R (r : ℚ)⁻¹ * d r) • (psumOrZero R r ⊗ₜ[R] psumOrZero R r)) := by
-  -- apply `φ = (pᵣ ↦ d(r) pᵣ, id) ∘ δ` to the coefficients of `∑ₙ hₙ Xⁿ = exp (∑ pᵣ Xʳ / r)`
+  -- the exponential formula for `aᵣ = d(r) (pᵣ ⊗ pᵣ) = φ pᵣ`, where `φ = (pᵣ ↦ d(r) pᵣ, id) ∘ δ`
   let φ : SymmetricFunction R →ₐ[R] SymmetricFunction R ⊗[R] SymmetricFunction R :=
     (Algebra.TensorProduct.map (psumScale d) (AlgHom.id R _)).comp (internalComul R)
-  let : Algebra ℚ (SymmetricFunction R) := Algebra.compHom _ (algebraMap ℚ R)
   let : Algebra ℚ (SymmetricFunction R ⊗[R] SymmetricFunction R) :=
     Algebra.compHom _ (algebraMap ℚ R)
-  let L : (SymmetricFunction R)⟦X⟧ :=
-    PowerSeries.mk fun r => algebraMap ℚ R (r : ℚ)⁻¹ • psumOrZero R r
   have hφ (r : ℕ) : φ (psumOrZero R r) = d r • (psumOrZero R r ⊗ₜ[R] psumOrZero R r) := by
     rcases eq_or_ne r 0 with rfl | hr
     · simp
     · simp [φ, psumOrZero_of_ne_zero R hr, smul_tmul']
-  have hL : PowerSeries.map (φ : SymmetricFunction R →+* _) L = PowerSeries.mk fun r =>
-      (algebraMap ℚ R (r : ℚ)⁻¹ * d r) • (psumOrZero R r ⊗ₜ[R] psumOrZero R r) := by
-    ext r
-    simp only [L, coeff_map, coeff_mk, RingHom.coe_coe, map_smul, hφ, smul_smul]
-  have hL₀ : constantCoeff L = 0 := by
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_mk, psumOrZero_zero, smul_zero]
-  have hs : HasSubst L := .of_constantCoeff_zero' hL₀
-  have hs' : HasSubst (PowerSeries.map
-      (φ : SymmetricFunction R →+* SymmetricFunction R ⊗[R] SymmetricFunction R) L) :=
-    .of_constantCoeff_zero' (by rw [constantCoeff_map, hL₀, map_zero])
-  rw [← hL, subst_exp_algebraMap hs', ← map_subst_exp _ hs, ← subst_exp_algebraMap (A := R) hs,
-    ← hsymmSeries_eq_subst_exp]
+  have hK (n : ℕ) : TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+      (lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (weightedCauchy R d n) =
+      φ (of _ n (stableHsymm R n)) := by
+    rw [map_lof_weightedCauchy, AlgHom.comp_apply]
+  -- the `ℚ`-algebra structure on `Λ_R ⊗ Λ_R` is defined through `R`
+  have halg (c : ℚ) : algebraMap ℚ (SymmetricFunction R ⊗[R] SymmetricFunction R) c =
+      algebraMap R _ (algebraMap ℚ R c) := rfl
+  have hs : HasSubst (PowerSeries.mk fun r =>
+      (algebraMap ℚ R (r : ℚ)⁻¹ * d r) • (psumOrZero R r ⊗ₜ[R] psumOrZero R r)) :=
+    .of_constantCoeff_zero' (by simp [← coeff_zero_eq_constantCoeff_apply])
+  rw [subst_exp_algebraMap hs]
+  simp_rw [mul_smul]
+  refine Eq.trans ?_ (subst_exp_mk_inv_smul_eq_mk_sum_partition
+    fun r => d r • (psumOrZero R r ⊗ₜ[R] psumOrZero R r)).symm
   ext n
-  simp only [φ, coeff_mk, coeff_map, coeff_hsymmSeries, map_lof_weightedCauchy, RingHom.coe_coe,
-    AlgHom.comp_apply]
+  simp only [coeff_mk, hK, stableHsymm_eq_sum_smul_stablePsumPart, map_sum, ← hφ]
+  refine Finset.sum_congr rfl fun μ _ => ?_
+  rw [← lof_eq_of R, map_smul, map_smul, lof_eq_of, of_stablePsumPart, map_multiset_prod,
+    Multiset.map_pmap, Algebra.smul_def, halg, ← Algebra.smul_def]
+  simp only [← psumOrZero_of_ne_zero, Multiset.pmap_eq_map]
 
 end Weighted
 

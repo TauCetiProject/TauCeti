@@ -115,7 +115,7 @@ Hörmander's condition `∫_{dist x y' > 2 dist y y'} ‖K x y - K x y'‖ dx �
 Then for every `1 < p < 2` and every `f ∈ L²`,
 
 `‖T f‖_p ≤ (p / (p - 1) · 2 (2ⁿ (4 ‖T‖² + 1) + 4 B) + p / (2 - p) · 4 ‖T‖²) ^ (1 / p) ‖f‖_p`. -/
-theorem eLpNorm_le_of_hormander [CompleteSpace F]
+theorem eLpNorm_le_of_hormander
     (T : Lp E 2 (volume : Measure (ι → ℝ)) →L[ℝ] Lp F 2 (volume : Measure (ι → ℝ)))
     {K : (ι → ℝ) → (ι → ℝ) → E →L[ℝ] F} (hK : StronglyMeasurable (Function.uncurry K))
     {B : ℝ≥0∞} (hB : ∀ y y', ∫⁻ x in {x | 2 * dist y y' < dist x y'}, ‖K x y - K x y'‖ₑ ≤ B)

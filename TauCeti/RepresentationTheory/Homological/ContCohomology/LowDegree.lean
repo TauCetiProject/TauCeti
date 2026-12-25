@@ -13,6 +13,7 @@ public import TauCeti.GroupTheory.GroupAction.FixedPoints
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Topology
 
 import Mathlib.Tactic.Abel
+import TauCeti.Topology.Algebra.GroupAction.Discrete
 import TauCeti.Topology.Discrete
 
 /-!
@@ -48,8 +49,15 @@ H⁰(G, M) = M^G,   H¹(G, M) = Z¹/B¹,   H²(G, M) = Z²/B².
 ## Main statements
 
 * `TauCeti.ContCohomology.d1_comp_d0` and `TauCeti.ContCohomology.d2_comp_d1`: `d ∘ d = 0`.
+* `TauCeti.ContCohomology.mem_ker_d0_iff_of_mk_smul_eq`: for an action factoring through `G ⧸ U`,
+  the kernel of `d⁰` is the group of vectors fixed by `G ⧸ U`.
+* `TauCeti.ContCohomology.continuous_d0_of_isOpen`: the coboundary of a vector fixed by an open
+  subgroup is continuous, whatever the topology of `M`.
 * `TauCeti.ContCohomology.B1_le_Z1` and `TauCeti.ContCohomology.B2_le_Z2`: the form of `d ∘ d = 0`
   that the two quotients need, coboundaries being continuous.
+* `TauCeti.ContCohomology.B1_le_Z1_of_continuous_smul`: `B¹ ≤ Z¹` as soon as every orbit map
+  `g ↦ g • m` is continuous, with `TauCeti.ContCohomology.B1_le_Z1_of_isOpen_stabilizer` its form
+  for open stabilizers.
 * `TauCeti.ContCohomology.mem_Z1_of_injective_comp_mem_Z1` and `mem_Z2_of_injective_comp_mem_Z2`:
   continuous cocycles descend along an injective equivariant map into a discrete module, whatever
   the topology of the source, with `mem_Z1_of_injective_comp_eq_d0` and
@@ -371,6 +379,15 @@ theorem H0_eq_bot_of_injective_smul_sub (g : G)
 theorem H0_eq_top_of_smul_eq_self (htriv : ∀ (g : G) (m : M), g • m = m) : H0 G M = ⊤ :=
   eq_top_iff.2 fun m _ => (FixedPoints.mem_addSubgroup G M m).2 fun g => htriv g m
 
+/-- If the action of `G` on `M` factors through `G ⧸ U`, a vector is killed by `d⁰` exactly when
+it is fixed by `G ⧸ U`. -/
+theorem mem_ker_d0_iff_of_mk_smul_eq {G : Type*} [Group G] {M : Type*} [AddCommGroup M]
+    [DistribMulAction G M] {U : Subgroup G} [U.Normal] [MulAction (G ⧸ U) M]
+    (hW : ∀ (g : G) (a : M), (g : G ⧸ U) • a = g • a) {c : M} :
+    c ∈ (d0 G M).ker ↔ ∀ δ : G ⧸ U, δ • c = c := by
+  rw [ker_d0, FixedPoints.mem_addSubgroup, QuotientGroup.mk_surjective.forall]
+  simp only [hW]
+
 end Invariants
 
 section CompatiblePairDegreeZero
@@ -675,6 +692,20 @@ theorem eq_of_mem_Z1_of_eqOn_of_topologicalClosure_closure_eq_top [IsTopological
 
 end Inverse
 
+section OpenSubgroup
+
+/-- The coboundary of a vector fixed by an open subgroup is continuous. No continuity of the
+action is needed, and `M` may have any topology. -/
+theorem continuous_d0_of_isOpen {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {M : Type*} [AddCommGroup M] [TopologicalSpace M]
+    [DistribMulAction G M] {U : Subgroup G} (hU : IsOpen (U : Set G)) {a : M}
+    (hUa : ∀ u ∈ U, u • a = a) : Continuous (d0 G M a) := by
+  have h : IsOpen (MulAction.stabilizer G a : Set G) := Subgroup.isOpen_mono hUa hU
+  simpa only [Function.comp_def, ← d0_apply] using
+    ((isLocallyConstant_smul_of_isOpen_stabilizer h).comp (· - a)).continuous
+
+end OpenSubgroup
+
 section Continuity
 
 variable {G : Type u} [TopologicalSpace G]
@@ -724,17 +755,39 @@ end ContinuityMul
 
 section ContinuityAction
 
-variable (G : Type u) [Mul G] [TopologicalSpace G]
-  (M : Type v) [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
-  [DistribSMul G M] [IsScalarTower G G M] [ContinuousSMul G M]
+variable {G : Type u} [Mul G] [TopologicalSpace G]
+  {M : Type v} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [DistribSMul G M] [IsScalarTower G G M]
 
-/-- `d ∘ d = 0` in the form the degree-`1` quotient needs. -/
-theorem B1_le_Z1 : B1 G M ≤ Z1 G M := by
+/-- `1`-coboundaries are continuous `1`-cocycles when every orbit map `g ↦ g • m` is continuous;
+the action need not be jointly continuous. -/
+theorem B1_le_Z1_of_continuous_smul (h : ∀ m : M, Continuous fun g : G ↦ g • m) :
+    B1 G M ≤ Z1 G M := by
   intro f hf
   obtain ⟨m, rfl⟩ := AddMonoidHom.mem_range.1 hf
-  exact mem_Z1_iff.2 ⟨continuous_d0_apply m, d1_apply_eq_zero_iff.1 (d1_comp_d0_apply m)⟩
+  exact mem_Z1_iff.2 ⟨(h m).sub continuous_const, d1_apply_eq_zero_iff.1 (d1_comp_d0_apply m)⟩
+
+variable (G M) [ContinuousSMul G M]
+
+/-- `d ∘ d = 0` in the form the degree-`1` quotient needs. -/
+theorem B1_le_Z1 : B1 G M ≤ Z1 G M :=
+  B1_le_Z1_of_continuous_smul fun _ ↦ continuous_id.smul continuous_const
 
 end ContinuityAction
+
+section OpenStabilizers
+
+variable {G : Type u} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  {M : Type v} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [DistribMulAction G M]
+
+/-- `1`-coboundaries are continuous `1`-cocycles when the stabilizer of every point of `M` is open:
+they are then locally constant, so the action need not be continuous for the topology of `M`. -/
+theorem B1_le_Z1_of_isOpen_stabilizer
+    (h : ∀ m : M, IsOpen (MulAction.stabilizer G m : Set G)) : B1 G M ≤ Z1 G M :=
+  B1_le_Z1_of_continuous_smul fun m ↦ (isLocallyConstant_smul_of_isOpen_stabilizer (h m)).continuous
+
+end OpenStabilizers
 
 section ContinuityMulAction
 

@@ -35,7 +35,8 @@ unitriangular matrices, the triangular input to the Borel component of a pinning
   degree.
 * `TauCeti.DynkinType.weightDegree_root_pos_iff`, `TauCeti.DynkinType.weightDegree_root_neg_iff`:
   a root has positive, respectively negative, degree exactly when it is positive, respectively
-  negative.
+  negative; `TauCeti.DynkinType.neg_weightDegree_root_pos_iff` restates the second for the
+  negated degree.
 * `TauCeti.DynkinType.weightDegree_cartanMatrix_row`: every simple-root Cartan row has degree one.
 
 ## References
@@ -101,6 +102,13 @@ theorem weightDegree_root_neg_iff {γ : Fin t.numRoots} :
       γ ∈ negRoots (t.rationalRootSystem ht) (t.rationalBase ht) :=
   ⟨fun h => (mem_posRoots_or_mem_negRoots _ _ γ).resolve_left fun hγ =>
     (t.weightDegree_root_pos ht hγ).not_gt h, t.weightDegree_root_neg ht⟩
+
+/-- A root has positive degree for the negated weight degree exactly when it is negative. -/
+theorem neg_weightDegree_root_pos_iff {γ : Fin t.numRoots} :
+    0 < (-t.weightDegree ht) ((t.simplyConnectedRootDatum ht).root γ) ↔
+      γ ∈ negRoots (t.rationalRootSystem ht) (t.rationalBase ht) := by
+  rw [neg_apply, neg_pos]
+  exact t.weightDegree_root_neg_iff ht
 
 /-- The integral weight of a root coordinate in Geck's representation, cast to `ℚ`, is the
 corresponding root of the pinned rational root system. -/

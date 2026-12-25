@@ -748,7 +748,7 @@ theorem lintegral_rpow_maximalFunction_le (μ : Measure E) [μ.IsAddHaarMeasure]
       (T := fun g => maximalFunction μ g) (A := 4 ^ finrank ℝ E) (b := 1)
       (c := 2⁻¹) (d := 2⁻¹) hf
       (measurable_maximalFunction μ fun x => ‖f x‖ₑ).aemeasurable hp
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      (by norm_num) (by norm_num) (by norm_num)
       (fun g h hg _hh => .of_forall fun y => maximalFunction_add_le
         (by simpa only [eNorm_eq_self] using hg) y)
       (fun g _hg s => by
@@ -1186,7 +1186,7 @@ theorem lintegral_rpow_maximalFunction_mul_le (μ : Measure E) [μ.IsAddHaarMeas
     (μ := μ.withDensity (maximalFunction μ w)) (ν := μ.withDensity w)
     (T := fun g => maximalFunction μ g) (A := 5 ^ finrank ℝ E) (b := 1) (c := 2⁻¹) (d := 2⁻¹)
     (v := fun x => ‖f x‖ₑ) (hf.mono_ac hac') (measurable_maximalFunction μ _).aemeasurable hp
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num)
     (fun g h hg _hh => .of_forall fun y => maximalFunction_add_le
       (by simpa only [eNorm_eq_self] using hg.mono_ac hac) y)
     (fun g hg s => by

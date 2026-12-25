@@ -8,6 +8,8 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.FixingSubgroupModel
 public import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.Algebra.Algebra.Hom
+import TauCeti.FieldTheory.Normal.FixedField
 
 /-!
 # The map of absolute Galois groups induced by a field extension
@@ -44,6 +46,8 @@ which statements about absolute Galois groups transport between isomorphic field
 ## Main definitions
 
 * `TauCeti.absoluteGaloisGroupMap τ`: the continuous homomorphism `G_L →ₜ* G_K` along `τ`.
+* `AlgHom.restrictSeparableClosure φ`: the restriction `Kˢ → Lˢ` of an embedding
+  `φ : Kᵃˡᵍ → Lᵃˡᵍ` over `K`.
 * `TauCeti.compSeparableClosure τ τ'`: the composite `Kˢ → Lˢ → Mˢ` of embeddings of separable
   closures in a tower `K → L → M`.
 * `TauCeti.algebraicClosureAlgEquiv K L`: for `L/K` algebraic, the embedding `Kᵃˡᵍ → Lᵃˡᵍ` as an
@@ -58,6 +62,9 @@ which statements about absolute Galois groups transport between isomorphic field
 * `TauCeti.absoluteGaloisGroupMap_commutes`: `τ (absoluteGaloisGroupMap τ g x) = g (τ x)`.
 * `IntermediateField.fixingSubgroup_le_comap_absoluteGaloisGroupMap`: if `τ` maps `E` into `F`,
   automorphisms fixing `F` pull back to automorphisms fixing `E`.
+* `TauCeti.absoluteGaloisGroupMap_restrictSeparableClosure_eq_iff`:
+  for `τ` the restriction of an embedding `φ : Kᵃˡᵍ → Lᵃˡᵍ`, the map along `τ` sends `σ` to the
+  automorphism of `Kᵃˡᵍ` that is intertwined with `σ` by `φ`.
 * `TauCeti.absoluteGaloisGroupMap_comp`: changing `τ` by an automorphism `h` of `Kˢ` conjugates
   the map by `h`, so a character of `G_K` takes the same values along every `τ`
   (`AddMonoidHom.map_ofMul_absoluteGaloisGroupMap_eq`).
@@ -81,6 +88,15 @@ which statements about absolute Galois groups transport between isomorphic field
 * `TauCeti.bijective_absoluteGaloisGroup_mapOfAlgebra`: the map is bijective along a purely
   inseparable extension, and `TauCeti.bijective_absoluteGaloisGroup_map` along an isomorphism of
   fields.
+* `TauCeti.exists_intertwining_absoluteGaloisGroup_map`: Mathlib's map
+  `Field.absoluteGaloisGroup.map f` is restriction along some embedding of algebraic closures that
+  extends `f`.
+* `TauCeti.exists_absoluteGaloisGroup_map_eq_conj`: Mathlib's map `Field.absoluteGaloisGroup.map f`,
+  which chooses an embedding of algebraic closures, is conjugate to the map along any other
+  embedding, and `TauCeti.exists_absoluteGaloisGroup_map_comp_eq_conj`: the map along a composite
+  `K → L → M` is conjugate to the composite of the maps.
+* `IntermediateField.nonempty_algHom_of_forall_absoluteGaloisGroup_map`: a separable intermediate
+  field of `Kᵃˡᵍ/K` that is fixed by the image of `G_L` in `G_K` embeds into `L` over `K`.
 -/
 
 public section
@@ -89,7 +105,7 @@ noncomputable section
 
 namespace TauCeti
 
-open IntermediateField
+open _root_.IntermediateField
 
 variable {K : Type*} [Field K] {L : Type*} [Field L] [Algebra K L]
 
@@ -149,6 +165,41 @@ theorem absoluteGaloisGroupMap_eq_iff {g : AbsoluteGaloisGroup L} {h : AbsoluteG
     absoluteGaloisGroupMap τ g = h ↔ ∀ x, g (τ x) = τ (h x) :=
   τ.restrictNormalHom_eq_iff
 
+/-- The restriction of an embedding `φ : Kᵃˡᵍ → Lᵃˡᵍ` over `K` to the separable closures: an element
+of `Kᵃˡᵍ` separable over `K` has image separable over `K`, hence over `L`. -/
+def _root_.AlgHom.restrictSeparableClosure (φ : AlgebraicClosure K →ₐ[K] AlgebraicClosure L) :
+    SeparableClosure K →ₐ[K] SeparableClosure L :=
+  let ι := φ.comp (separableClosure K (AlgebraicClosure K)).val
+  ι.codRestrict ((separableClosure L (AlgebraicClosure L)).toSubalgebra.restrictScalars K)
+    fun x ↦ ((Algebra.IsSeparable.isSeparable K x).map (f := ι) ι.injective).tower_top L
+
+/-- `φ.restrictSeparableClosure` agrees with `φ` on `Kˢ`. -/
+@[simp]
+theorem _root_.AlgHom.coe_restrictSeparableClosure_apply
+    (φ : AlgebraicClosure K →ₐ[K] AlgebraicClosure L) (x : SeparableClosure K) :
+    (φ.restrictSeparableClosure x : AlgebraicClosure L) = φ x :=
+  AlgHom.coe_codRestrict _ _ _ x
+
+/-- **The map along the restriction of an embedding of algebraic closures.** Read on the
+automorphisms of the algebraic closures, the map `G_L → G_K` along `φ.restrictSeparableClosure`
+sends `σ` to the unique `g` that is intertwined with `σ` by `φ` on all of `Kᵃˡᵍ`. -/
+theorem absoluteGaloisGroupMap_restrictSeparableClosure_eq_iff
+    (φ : AlgebraicClosure K →ₐ[K] AlgebraicClosure L) {σ : Gal(AlgebraicClosure L/L)}
+    {g : Gal(AlgebraicClosure K/K)} :
+    absoluteGaloisGroupMap φ.restrictSeparableClosure (absoluteGaloisGroupRestrictEquiv L σ) =
+      absoluteGaloisGroupRestrictEquiv K g ↔ ∀ x, σ (φ x) = φ (g x) := by
+  have key {h : Gal(AlgebraicClosure K/K)} (hh : ∀ x, σ (φ x) = φ (h x)) :
+      absoluteGaloisGroupMap φ.restrictSeparableClosure (absoluteGaloisGroupRestrictEquiv L σ) =
+        absoluteGaloisGroupRestrictEquiv K h :=
+    (absoluteGaloisGroupMap_eq_iff _).mpr fun x ↦ Subtype.ext <| by
+      simpa only [coe_absoluteGaloisGroupRestrictEquiv_apply,
+        AlgHom.coe_restrictSeparableClosure_apply] using hh x
+  refine ⟨fun hg ↦ ?_, key⟩
+  -- The restriction of `σ` along `φ` is intertwined with `σ`, so by `key` it is `g`.
+  have h (y) : σ (φ y) = φ (φ.restrictNormalHom (AlgEquiv.restrictScalarsHom K σ) y) :=
+    (φ.restrictNormalHom_commutes (AlgEquiv.restrictScalarsHom K σ) y).symm
+  rwa [(absoluteGaloisGroupRestrictEquiv K).injective ((key h).symm.trans hg)] at h
+
 /-- **Changing the embedding conjugates the map**: precomposing `τ` with an automorphism `h` of
 `Kˢ` over `K` replaces `absoluteGaloisGroupMap τ g` by its conjugate `h⁻¹ * _ * h`. -/
 theorem absoluteGaloisGroupMap_comp (h : AbsoluteGaloisGroup K) (g : AbsoluteGaloisGroup L) :
@@ -183,12 +234,16 @@ section Tower
 variable {M : Type*} [Field M] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
   (τ' : SeparableClosure L →ₐ[L] SeparableClosure M)
 
+/-- For a tower `K → L → M` of fields, a separable closure of `M` lies in the tower
+`K → L → Mˢ`. -/
+instance isScalarTower_separableClosure : IsScalarTower K L (SeparableClosure M) :=
+  .of_algebraMap_eq fun c ↦ by
+    rw [IsScalarTower.algebraMap_apply K M (SeparableClosure M),
+      IsScalarTower.algebraMap_apply K L M, ← IsScalarTower.algebraMap_apply L M]
+
 /-- **The composite embedding `Kˢ → Lˢ → Mˢ`** of separable closures in a tower `K → L → M`:
 `τ' : Lˢ →ₐ[L] Mˢ` is in particular `K`-linear, so it composes with `τ : Kˢ →ₐ[K] Lˢ`. -/
 def compSeparableClosure : SeparableClosure K →ₐ[K] SeparableClosure M :=
-  have : IsScalarTower K L (SeparableClosure M) := .of_algebraMap_eq fun c ↦ by
-    rw [IsScalarTower.algebraMap_apply K M (SeparableClosure M),
-      IsScalarTower.algebraMap_apply K L M, ← IsScalarTower.algebraMap_apply L M]
   (τ'.restrictScalars K).comp τ
 
 /-- `compSeparableClosure τ τ'` applies `τ` and then `τ'`. -/
@@ -226,6 +281,33 @@ theorem absoluteGaloisGroup_mapOfAlgebra_commutes (g : Field.absoluteGaloisGroup
       DFunLike.coe (F := Gal(AlgebraicClosure L/L)) g
         (algebraMap (AlgebraicClosure K) (AlgebraicClosure L) x) :=
   AlgEquiv.restrictNormal_commutes _ _ x
+
+variable {K L} in
+/-- **A field that is fixed by the image of `G_L` embeds into `L`**: let `E/K` be
+separable. If every automorphism in the image of `Field.absoluteGaloisGroup.mapOfAlgebra K L` fixes
+the intermediate field `E` of `Kᵃˡᵍ/K`, then `E` embeds into `L` over `K`. The extension `L/K` need
+not be algebraic. -/
+theorem _root_.IntermediateField.nonempty_algHom_of_forall_absoluteGaloisGroup_mapOfAlgebra
+    (E : IntermediateField K (AlgebraicClosure K)) [Algebra.IsSeparable K E]
+    (hE : ∀ (g : Field.absoluteGaloisGroup L), ∀ x ∈ E,
+      DFunLike.coe (F := Gal(AlgebraicClosure K/K))
+        (Field.absoluteGaloisGroup.mapOfAlgebra K L g) x = x) :
+    Nonempty (E →ₐ[K] L) := by
+  let φ : E →ₐ[K] AlgebraicClosure L :=
+    (IsScalarTower.toAlgHom K (AlgebraicClosure K) (AlgebraicClosure L)).comp E.val
+  let R : L →ₐ[K] AlgebraicClosure L := IsScalarTower.toAlgHom K L (AlgebraicClosure L)
+  -- The image of `E` in `Lᵃˡᵍ` is separable over `L` and fixed by `G_L`, so it lies in `L`.
+  have hR (x : E) : φ x ∈ Set.range R := by
+    have hsep : IsSeparable L (φ x) :=
+      ((Algebra.IsSeparable.isSeparable K x).map (f := φ) φ.injective).tower_top L
+    have hfix (g : Field.absoluteGaloisGroup L) :
+        DFunLike.coe (F := Gal(AlgebraicClosure L/L)) g (φ x) = φ x :=
+      (absoluteGaloisGroup_mapOfAlgebra_commutes K L g x).symm.trans
+        (congrArg (algebraMap (AlgebraicClosure K) (AlgebraicClosure L)) (hE g x x.property))
+    obtain ⟨y, hy⟩ := mem_range_algebraMap_of_isSeparable_of_fixed hsep hfix
+    exact ⟨y, hy⟩
+  obtain ⟨j, -⟩ := (AlgHom.range_comp_left_of_injective (A := E) R R.injective).ge hR
+  exact ⟨j⟩
 
 /-- **The embedding `Kᵃˡᵍ → Lᵃˡᵍ` is bijective when `L` is algebraic over `K`**: then `Lᵃˡᵍ` is
 algebraic over `K`, hence over the algebraically closed field `Kᵃˡᵍ`. -/
@@ -414,6 +496,27 @@ theorem bijective_absoluteGaloisGroup_map {f : K →+* L} (hf : Function.Bijecti
     (AlgEquiv.ofBijective (Algebra.ofId K L) hf).isPurelyInseparable
   bijective_absoluteGaloisGroup_mapOfAlgebra K L
 
+/-- **A field that is fixed by the image of `G_L` embeds into `L`**: let `E/K` be
+separable. If every automorphism in the image of Mathlib's map `G_L → G_K` fixes the intermediate
+field `E` of `Kᵃˡᵍ/K`, then `E` embeds into `L` over `K`. This is
+`IntermediateField.nonempty_algHom_of_forall_absoluteGaloisGroup_mapOfAlgebra` for the embedding of
+algebraic closures that `Field.absoluteGaloisGroup.map` chooses. -/
+theorem _root_.IntermediateField.nonempty_algHom_of_forall_absoluteGaloisGroup_map {K L : Type*}
+    [Field K] [Field L] [Algebra K L] (E : IntermediateField K (AlgebraicClosure K))
+    [Algebra.IsSeparable K E]
+    (hE : ∀ (g : Field.absoluteGaloisGroup L), ∀ x ∈ E,
+      DFunLike.coe (F := Gal(AlgebraicClosure K/K))
+        (Field.absoluteGaloisGroup.map (algebraMap K L) g) x = x) :
+    Nonempty (E →ₐ[K] L) := by
+  -- `Field.absoluteGaloisGroup.map f` is defined as `Field.absoluteGaloisGroup.mapOfAlgebra K L`
+  -- for the algebra structure `f.toAlgebra`, which for `f = algebraMap K L` is the given one.
+  have h : Nonempty (@AlgHom K E L _ _ _ _ (algebraMap K L).toAlgebra) := by
+    let : Algebra K L := (algebraMap K L).toAlgebra
+    let : Algebra (AlgebraicClosure K) (AlgebraicClosure L) :=
+      (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] AlgebraicClosure L).toAlgebra
+    exact E.nonempty_algHom_of_forall_absoluteGaloisGroup_mapOfAlgebra hE
+  rwa [toAlgebra_algebraMap] at h
+
 omit [Algebra K L] in
 /-- **The isomorphism of absolute Galois groups induced by an isomorphism of fields**
 `e : K ≃+* L`: Mathlib's continuous map `Field.absoluteGaloisGroup.map e : G_L → G_K`, which is
@@ -437,5 +540,76 @@ omit [Algebra K L] in
 theorem absoluteGaloisGroupMapEquiv_apply (e : K ≃+* L) (g : Field.absoluteGaloisGroup L) :
     absoluteGaloisGroupMapEquiv e g = Field.absoluteGaloisGroup.map e.toRingHom g :=
   (rfl)
+
+omit [Algebra K L] in
+/-- `Field.absoluteGaloisGroup.map f` is restriction along some embedding of algebraic closures
+that extends `f`. -/
+theorem exists_intertwining_absoluteGaloisGroup_map (f : K →+* L) :
+    ∃ ι : AlgebraicClosure K →+* AlgebraicClosure L,
+      (∀ c, ι (algebraMap K (AlgebraicClosure K) c) = algebraMap L (AlgebraicClosure L) (f c)) ∧
+      ∀ (g : Field.absoluteGaloisGroup L) (x : AlgebraicClosure K),
+        ι (DFunLike.coe (F := Gal(AlgebraicClosure K/K)) (Field.absoluteGaloisGroup.map f g) x) =
+          DFunLike.coe (F := Gal(AlgebraicClosure L/L)) g (ι x) := by
+  -- These are the instances with which Mathlib defines `Field.absoluteGaloisGroup.map f`.
+  let : Algebra K L := f.toAlgebra
+  let ι : AlgebraicClosure K →ₐ[K] AlgebraicClosure L := IsAlgClosed.lift
+  let : Algebra (AlgebraicClosure K) (AlgebraicClosure L) := ι.toAlgebra
+  exact ⟨ι, fun c ↦ (ι.commutes c).trans (IsScalarTower.algebraMap_apply K L _ c),
+    absoluteGaloisGroup_mapOfAlgebra_commutes K L⟩
+
+section Conjugate
+
+variable {K L M : Type*} [Field K] [Field L] [Field M]
+
+/-- **`Field.absoluteGaloisGroup.map f` does not depend on the embedding of algebraic closures, up
+to conjugation.** Let `ι : Kᵃˡᵍ → Lᵃˡᵍ` be any embedding that extends `f : K → L`, and let
+`φ : G_L → G_K` be restriction along `ι`, that is `ι (φ g x) = g (ι x)`. Then Mathlib's map
+`G_L → G_K` is the conjugate of `φ` by a fixed element of `G_K`. -/
+theorem exists_absoluteGaloisGroup_map_eq_conj (f : K →+* L)
+    (ι : AlgebraicClosure K →+* AlgebraicClosure L)
+    (hι : ∀ c, ι (algebraMap K (AlgebraicClosure K) c) = algebraMap L (AlgebraicClosure L) (f c))
+    (φ : Field.absoluteGaloisGroup L → Field.absoluteGaloisGroup K)
+    (hφ : ∀ (g : Field.absoluteGaloisGroup L) (x : AlgebraicClosure K),
+      ι (DFunLike.coe (F := Gal(AlgebraicClosure K/K)) (φ g) x) =
+        DFunLike.coe (F := Gal(AlgebraicClosure L/L)) g (ι x)) :
+    ∃ a : Field.absoluteGaloisGroup K, ∀ g,
+      Field.absoluteGaloisGroup.map f g = a⁻¹ * φ g * a := by
+  obtain ⟨κ, hκ, hκg⟩ := exists_intertwining_absoluteGaloisGroup_map f
+  let : Algebra K L := f.toAlgebra
+  let ι' : AlgebraicClosure K →ₐ[K] AlgebraicClosure L :=
+    { ι with
+      commutes' := fun c ↦ (hι c).trans (IsScalarTower.algebraMap_apply K L _ c).symm }
+  let κ' : AlgebraicClosure K →ₐ[K] AlgebraicClosure L :=
+    { κ with
+      commutes' := fun c ↦ (hκ c).trans (IsScalarTower.algebraMap_apply K L _ c).symm }
+  -- The two embeddings differ by an automorphism `a` of `Kᵃˡᵍ`.
+  obtain ⟨a, ha⟩ := ι'.exists_comp_eq_of_normal κ'
+  have ha' (x : AlgebraicClosure K) : ι (a x) = κ x := DFunLike.congr_fun ha x
+  -- `Field.absoluteGaloisGroup K` is a plain definition, so its elements are read as automorphisms
+  -- of `Kᵃˡᵍ` by definitional unfolding.
+  refine ⟨a, fun g ↦ AlgEquiv.ext fun x ↦ κ.injective ?_⟩
+  let b : Gal(AlgebraicClosure K/K) := φ g
+  have hb : ι (b (a x)) = κ (a.symm (b (a x))) :=
+    (congrArg ι (a.apply_symm_apply (b (a x))).symm).trans (ha' _)
+  exact (hκg g x).trans <|
+    (congrArg (DFunLike.coe (F := Gal(AlgebraicClosure L/L)) g) (ha' x).symm).trans <|
+      (hφ g (a x)).symm.trans hb
+
+/-- **`Field.absoluteGaloisGroup.map` is compatible with composition up to conjugation**: for field
+homomorphisms `f : K → L` and `g : L → M`, the map `G_M → G_K` of `g ∘ f` is the conjugate of the
+composite `G_M → G_L → G_K` by a fixed element of `G_K`. The conjugation is there because each of
+the three maps chooses its own embedding of algebraic closures. -/
+theorem exists_absoluteGaloisGroup_map_comp_eq_conj (f : K →+* L) (g : L →+* M) :
+    ∃ a : Field.absoluteGaloisGroup K, ∀ h,
+      Field.absoluteGaloisGroup.map (g.comp f) h =
+        a⁻¹ * Field.absoluteGaloisGroup.map f (Field.absoluteGaloisGroup.map g h) * a := by
+  obtain ⟨ι, hι, hιg⟩ := exists_intertwining_absoluteGaloisGroup_map f
+  obtain ⟨κ, hκ, hκg⟩ := exists_intertwining_absoluteGaloisGroup_map g
+  exact exists_absoluteGaloisGroup_map_eq_conj (g.comp f) (κ.comp ι)
+    (fun c ↦ (congrArg κ (hι c)).trans (hκ (f c)))
+    (fun h ↦ Field.absoluteGaloisGroup.map f (Field.absoluteGaloisGroup.map g h))
+    fun h x ↦ (congrArg κ (hιg _ x)).trans (hκg h (ι x))
+
+end Conjugate
 
 end TauCeti
