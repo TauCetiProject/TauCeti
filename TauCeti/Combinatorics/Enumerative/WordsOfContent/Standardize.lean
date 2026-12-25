@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Enumerative.SortAscents
 public import TauCeti.Combinatorics.Enumerative.WordsOfContent.Basic
 import TauCeti.Combinatorics.Enumerative.PPartition.Chain
 import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Sym.Basic
 
 /-!
 # Standardization of the words with given letters
@@ -61,10 +62,8 @@ theorem bijOn_standardize_wordsOfContent {M : Multiset α} (hM : M.card = n) :
       {σ | descentSet ⇑σ⁻¹ ⊆ M.sortAscents} := by
   -- The weakly increasing word `g` with content `M`; every word with content `M` is `g ∘ σ` for
   -- its standardization `σ`.
-  obtain ⟨u, hu⟩ := Multiset.exists_map_univ_eq (X := Fin n) M (by simpa using hM)
-  obtain ⟨g, hg, rfl⟩ : ∃ g : Fin n → α, Monotone g ∧ univ.val.map g = M :=
-    ⟨u ∘ Tuple.sort u, Tuple.monotone_sort u,
-      by rw [← Multiset.map_map, Multiset.map_univ_val_equiv, hu]⟩
+  obtain ⟨g, hg, hgM⟩ := Sym.exists_monotone_ofFn_eq (⟨M, hM⟩ : Sym α n)
+  obtain rfl : univ.val.map g = M := by rw [Fin.univ_val_map, ← Sym.coe_ofFn, hgM, Sym.coe_mk]
   have hw {w : Fin n → α} (h : w ∈ wordsOfContent n (univ.val.map g)) :
       g ∘ Tuple.standardize w = w := by
     obtain ⟨τ, rfl⟩ := Function.exists_perm_of_map_univ_eq (mem_wordsOfContent.1 h)

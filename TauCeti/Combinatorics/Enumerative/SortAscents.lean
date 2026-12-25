@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Multiset.Sort
 public import TauCeti.Combinatorics.Enumerative.Descent
+import TauCeti.Data.Multiset.Sort
 
 /-!
 # The ascents of the increasing list of a multiset
@@ -66,9 +67,8 @@ theorem sortAscents_subset_range (M : Multiset α) :
 the positions where `g` goes up. -/
 theorem mem_sortAscents_map_univ_iff {n : ℕ} {g : Fin n → α} (hg : Monotone g) {i j : Fin n}
     (hij : (j : ℕ) = i + 1) : (i : ℕ) ∈ (univ.val.map g).sortAscents ↔ g i < g j := by
-  have hsort : (univ.val.map g).sort = List.ofFn g := by
-    rw [Fin.univ_val_map, coe_sort]
-    exact List.mergeSort_eq_self _ hg.sortedLE_ofFn.pairwise
+  have hsort : (univ.val.map g).sort = List.ofFn g :=
+    ((eq_sort_iff _).2 ⟨hg.sortedLE_ofFn.pairwise, (Fin.univ_val_map g).symm⟩).symm
   simp only [mem_sortAscents, hsort, List.getElem_ofFn, List.length_ofFn, Fin.eta, ← hij,
     j.isLt, exists_true_left]
 
