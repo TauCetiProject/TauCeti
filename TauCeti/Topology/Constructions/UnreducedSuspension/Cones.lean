@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Constructions.UnreducedSuspension.Basic
 public import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 import TauCeti.Topology.UnitInterval.Contractible
+import TauCeti.Topology.UnitInterval.Half
 import Mathlib.Topology.Algebra.Algebra
 
 /-!
@@ -230,9 +231,6 @@ theorem interConesHomeomorph_symm_mk (p : X × I) (hp : mk X p ∈ lowerCone X �
     (interConesHomeomorph X).symm ⟨mk X p, hp⟩ =
       (p.1, ⟨p.2, mk_mem_lowerCone_inter_upperCone.1 hp⟩) :=
   (interConesHomeomorph X).symm_apply_eq.2 (Subtype.ext (by simp))
-
-private theorem half_mem_Ioo : half ∈ Ioo (0 : I) 1 := by
-  constructor <;> rw [← Subtype.coe_lt_coe] <;> norm_num
 
 variable (X) in
 /-- The intersection of the two cones is homotopy equivalent to `X`, by `x ↦ [x, 1 / 2]`,
