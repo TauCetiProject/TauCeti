@@ -31,8 +31,9 @@ that Borel measures at zero Lévy–Prokhorov edistance are equal when the first
 * `MeasureTheory.Measure.levyProkhorovEDist_smul_add_smul_le`: a convex combination
   `s • μ + t • ν` of measures of mass at most one is at Lévy–Prokhorov distance at most `t`
   from `μ`.
-* `LipschitzWith.levyProkhorovEDist_map_le`: pushforward along a measurable `1`-Lipschitz map
-  does not increase Lévy–Prokhorov edistance.
+* `LipschitzWith.levyProkhorovEDist_map_le`: pushforward along an a.e.-measurable `K`-Lipschitz
+  map multiplies the Lévy–Prokhorov edistance by at most `max K 1`; for `K = 1` it does not
+  increase it.
 * `MeasureTheory.eq_of_levyProkhorovEDist_eq_zero`: Borel measures at zero Lévy–Prokhorov
   edistance are equal when the first measure is finite.
 * `MeasureTheory.FiniteMeasure.instFirstCountableTopology`: on a separable pseudo-metrizable
@@ -212,30 +213,27 @@ end MeasureTheory.FiniteMeasure
 
 namespace LipschitzWith
 
-/-- A measurable map that does not increase distances does not increase the Lévy–Prokhorov
-edistance between two measures. -/
+/-- An a.e.-measurable `K`-Lipschitz map multiplies the Lévy–Prokhorov edistance between two
+measures by at most `max K 1`. For `K < 1` the constant `K` would not do: a contraction shrinks the
+radii of thickenings, but not the masses that the edistance also controls. -/
 theorem levyProkhorovEDist_map_le {Z W : Type*} [PseudoEMetricSpace Z]
-    [MeasurableSpace Z] [PseudoEMetricSpace W] [MeasurableSpace W] {φ : Z → W}
-    (hφ : LipschitzWith 1 φ) (hφm : Measurable φ) (μ ν : Measure Z) :
-    levyProkhorovEDist (μ.map φ) (ν.map φ) ≤ levyProkhorovEDist μ ν := by
-  refine levyProkhorovEDist_le_of_forall _ _ _ fun ε B hε _ hB ↦ ?_
-  have hsub : thickening ε.toReal (φ ⁻¹' B) ⊆ φ ⁻¹' thickening ε.toReal B := by
-    intro z hz
-    rw [mem_thickening_iff_exists_edist_lt] at hz
-    rw [mem_preimage, mem_thickening_iff_exists_edist_lt]
-    obtain ⟨w, hw, hzw⟩ := hz
-    exact ⟨φ w, hw, (hφ.edist_le_mul z w).trans_lt (by simpa using hzw)⟩
-  have key (ρ σ : Measure Z) (h : levyProkhorovEDist ρ σ < ε) :
-      ρ.map φ B ≤ σ.map φ (thickening ε.toReal B) + ε := by
-    calc
-      ρ.map φ B = ρ (φ ⁻¹' B) := Measure.map_apply hφm hB
-      _ ≤ σ (thickening ε.toReal (φ ⁻¹' B)) + ε :=
-        left_measure_le_of_levyProkhorovEDist_lt h (hφm hB)
-      _ ≤ σ (φ ⁻¹' thickening ε.toReal B) + ε :=
-        add_le_add_left (measure_mono hsub) _
-      _ ≤ σ.map φ (thickening ε.toReal B) + ε :=
-        add_le_add_left (Measure.le_map_apply hφm.aemeasurable _) _
-  exact ⟨key μ ν hε, key ν μ (by simpa only [levyProkhorovEDist_comm] using hε)⟩
+    [MeasurableSpace Z] [PseudoEMetricSpace W] [MeasurableSpace W] {φ : Z → W} {K : ℝ≥0}
+    (hφ : LipschitzWith K φ) {μ ν : Measure Z} (hμ : AEMeasurable φ μ) (hν : AEMeasurable φ ν) :
+    levyProkhorovEDist (μ.map φ) (ν.map φ) ≤ max (K : ℝ≥0∞) 1 * levyProkhorovEDist μ ν := by
+  have hM0 : max (K : ℝ≥0∞) 1 ≠ 0 := by positivity
+  have hMtop : max (K : ℝ≥0∞) 1 ≠ ∞ := by finiteness
+  refine (ENNReal.div_le_iff' hM0 hMtop).1 (le_of_forall_gt_imp_ge_of_dense fun r hr ↦
+    ENNReal.div_le_of_le_mul' ?_)
+  have key {ρ σ : Measure Z} (h : levyProkhorovEDist ρ σ < r) (A : Set Z) (hA : MeasurableSet A) :
+      ρ A ≤ σ {w | ∃ z ∈ A, edist (φ z) (φ w) < max (K : ℝ≥0∞) 1 * r} + max (K : ℝ≥0∞) 1 * r := by
+    refine (left_measure_le_of_levyProkhorovEDist_lt h hA).trans
+      (add_le_add (measure_mono fun w hw ↦ ?_) (le_mul_of_one_le_left' (le_max_right _ _)))
+    obtain ⟨z, hz, hwz⟩ := (mem_thickening_iff_exists_edist_lt _ _).1 hw
+    refine ⟨z, hz, ((hφ.edist_le_mul z w).trans (mul_le_mul_left (le_max_left _ 1) _)).trans_lt ?_⟩
+    rw [edist_comm]
+    exact ENNReal.mul_lt_mul_right hM0 hMtop (hwz.trans_le ENNReal.ofReal_toReal_le)
+  exact TauCeti.levyProkhorovEDist_map_le_of_forall hμ hν (key hr)
+    (key (by rwa [levyProkhorovEDist_comm]))
 
 end LipschitzWith
 

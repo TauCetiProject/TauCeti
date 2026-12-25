@@ -313,7 +313,9 @@ theorem map_smul_of_hom_galRepOfModule (R : Type*) [Ring R] [TopologicalSpace R]
   obtain ⟨h, rfl⟩ := (absoluteGaloisGroupRestrictEquiv L).surjective g
   refine (galRepOfModuleEquiv R L N).injective ?_
   rw [← hφψ, ← hFf, galRepOfModuleEquiv_smul, galRepOfModuleEquiv_smul, ← hFf]
-  exact TopRep.hom_comm_apply F h _
+  exact (congrArg F.hom
+    (ContRepresentation.restrict_apply_apply (galRepOfModule R K M).ρ φ h _).symm).trans
+      (TopRep.hom_comm_apply F h _)
 
 /-- **Naturality of the comparison of the two models in degree two.** Let `φ : G_L → G_K` and
 `ψ : Gal(Lˢ/L) → Gal(Kˢ/K)` be continuous homomorphisms that correspond under restriction to the
@@ -363,7 +365,10 @@ theorem resMap_galRepOfModuleH2Equiv
       g • eM.toAddMonoidHom m :=
     (galRepOfModuleEquiv_smul R K M g m).trans (TopRep.distribMulAction_smul _ g _).symm
   have h₁ (g : Field.absoluteGaloisGroup L) (m : X.V) : q (φ g • m) = g • q m := by
-    rw [← hF, ← hF]; exact TopRep.hom_comm_apply F g m
+    rw [← hF, ← hF, TopRep.distribMulAction_smul, TopRep.distribMulAction_smul]
+    exact (congrArg F.hom (ContRepresentation.restrict_apply_apply X.ρ
+      (φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) g m).symm).trans
+        (TopRep.hom_comm_apply F g m)
   have h₂ (g : Field.absoluteGaloisGroup L) (n : N) : eN.toAddMonoidHom (s g • n) =
       g • eN.toAddMonoidHom n :=
     (galRepOfModuleEquiv_smul R L N g n).trans (TopRep.distribMulAction_smul _ g _).symm

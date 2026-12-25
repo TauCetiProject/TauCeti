@@ -118,14 +118,17 @@ theorem eq_zero_of_resMap_completion_eq_zero_of_addEquiv_kummerCoeff {R : Type*}
     x = 0 := by
   -- The scalars of `X`, carried to `μₙ` along `d`.
   let : Module R (KummerCoeff K n) := d.module R
-  have hsmul (c : R) (k : KummerCoeff K n) : d (c • k) = c • d k := d.apply_symm_apply (c • d k)
+  have hdef (c : R) (k : KummerCoeff K n) : c • k = d.symm (c • d k) :=
+    Equiv.smul_def d.toEquiv c k
+  have hsmul (c : R) (k : KummerCoeff K n) : d (c • k) = c • d k := by
+    rw [hdef, d.apply_symm_apply]
   have : SMulCommClass (AbsoluteGaloisGroup K) R (KummerCoeff K n) := ⟨fun g c k ↦ by
     obtain ⟨g, rfl⟩ := (absoluteGaloisGroupRestrictEquiv K).surjective g
     exact d.injective (by rw [hd, hsmul, hsmul, hd, map_smul])⟩
   have hcont : Continuous fun p : R × KummerCoeff K n ↦ d.symm (p.1 • d p.2) :=
     (continuous_of_discreteTopology (f := d.symm)).comp
       (continuous_fst.smul ((continuous_of_discreteTopology (f := d)).comp continuous_snd))
-  have : ContinuousSMul R (KummerCoeff K n) := ⟨hcont⟩
+  have : ContinuousSMul R (KummerCoeff K n) := ⟨hcont.congr fun p ↦ (hdef p.1 p.2).symm⟩
   -- `d` as an isomorphism of coefficients. It is injective on cohomology.
   let i : X ≅ galRepOfModule R K (KummerCoeff K n) := TopRep.isoOfAddEquiv
     (d.symm.trans (galRepOfModuleEquiv R K (KummerCoeff K n)))

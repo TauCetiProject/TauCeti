@@ -210,6 +210,13 @@ theorem mapDomain_pointConjugationBialgEquiv {A : Type w} [CommSemiring A] [Alge
   rw [BialgHom.mapDomain_apply]
   exact comp_pointConjugationAlgHom g x
 
+/-- On rational points, pulling back by the bialgebra automorphism of point conjugation is
+conjugation by `g` in the group of rational points. -/
+theorem mapDomain_pointConjugationBialgEquiv_self (g x : WithConv (H →ₐ[R] R)) :
+    BialgHom.mapDomain (pointConjugationBialgEquiv g).toBialgHom x = g * x * g⁻¹ := by
+  rw [BialgHom.mapDomain_apply]
+  exact comp_pointConjugationAlgHom_self g x
+
 section FiniteType
 
 open CategoryTheory

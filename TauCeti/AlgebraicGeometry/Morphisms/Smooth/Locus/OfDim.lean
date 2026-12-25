@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.Topology.Sober
@@ -33,6 +34,8 @@ subscheme. Over a field `k`, the rank of `Ω_{X/k}` at a smooth point `x` is the
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_smoothLocusOfDim` and
   `TauCeti.AlgebraicGeometry.rank_relativeDifferentials_smoothLocusOfDim`: `X_sm^{(d)}` is smooth
   of relative dimension `d` over `Spec R`, and its sheaf of differentials has rank `d`.
+* `TauCeti.AlgebraicGeometry.isReduced_smoothLocusOfDim`: over a reduced ring `R`, `X_sm^{(d)}` is
+  reduced.
 * `TauCeti.AlgebraicGeometry.iSup_smoothLocusOfDim_eq_smoothLocus` and
   `TauCeti.AlgebraicGeometry.disjoint_smoothLocusOfDim`: the loci partition `X_sm`.
 * `TauCeti.AlgebraicGeometry.preimage_smoothLocusOfDim_eq`: compatibility with open immersions.
@@ -43,6 +46,8 @@ subscheme. Over a field `k`, the rank of `Ω_{X/k}` at a smooth point `x` is the
 * `TauCeti.AlgebraicGeometry.smoothLocusOfDim_eq_smoothLocus` and
   `TauCeti.AlgebraicGeometry.rank_relativeDifferentials_smoothLocus_of_isPureDimensional`: for `X`
   pure of dimension `d`, `X_sm^{(d)} = X_sm`, and `Ω_{X/k}` has rank `d` on `X_sm`.
+* `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_of_isPureDimensional`: a smooth scheme over a
+  field, pure of dimension `d`, is smooth of relative dimension `d`.
 * `TauCeti.AlgebraicGeometry.exists_genericPoint_specializes_of_mem_minimalPrimes_stalk`: when
   the smooth locus is dense and `X` is pure of dimension `d`, minimal primes of stalks come from
   generic points in `X_sm^{(d)}`.
@@ -168,6 +173,11 @@ instance smooth_smoothLocusOfDim (d : ℕ) :
     Smooth ((smoothLocusOfDim R X d).toScheme ↘ Spec (.of R)) :=
   SmoothOfRelativeDimension.smooth d _
 
+/-- Over a reduced ring `R`, the smooth locus of dimension `d` is reduced, even if `X` is not. -/
+instance isReduced_smoothLocusOfDim [_root_.IsReduced R] (d : ℕ) :
+    IsReduced (smoothLocusOfDim R X d) :=
+  ((smoothLocusOfDim R X d).toScheme ↘ Spec (.of R)).isReduced_of_smooth
+
 /-- The sheaf of relative differentials of the smooth locus of dimension `d` has rank `d` at every
 point. -/
 @[simp]
@@ -263,6 +273,14 @@ theorem smoothLocusOfDim_eq_smoothLocus {d : ℕ} (h : IsPureDimensional d X) :
   le_antisymm (smoothLocusOfDim_le_smoothLocus k X d) fun x hx ↦
     mem_smoothLocusOfDim_iff.mpr
       ⟨hx, rank_relativeDifferentials_smoothLocus_of_isPureDimensional h ⟨x, hx⟩⟩
+
+variable (k) in
+/-- A smooth scheme over a field that is pure of dimension `d` is smooth of relative dimension
+`d`. -/
+theorem smoothOfRelativeDimension_of_isPureDimensional [Smooth (X ↘ Spec (.of k))] {d : ℕ}
+    (h : IsPureDimensional d X) : SmoothOfRelativeDimension d (X ↘ Spec (.of k)) :=
+  smoothLocusOfDim_eq_top_iff.mp <| by
+    rw [smoothLocusOfDim_eq_smoothLocus h, Scheme.Hom.smoothLocus_eq_top]
 
 /-- **Minimal primes of a stalk come from smooth generic points.** On a scheme pure of
 dimension `d` over a field with dense smooth locus, each minimal prime of `𝒪_{X,x}` is the
