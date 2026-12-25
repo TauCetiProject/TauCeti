@@ -40,6 +40,11 @@ word of a Bienaymé–Galton–Watson forest.
   never equals `-r`.
 * `TauCeti.hittingAfter_forestWalk_eq_length`: the length of the first-passage word is the hitting
   time of `-r`.
+* `TauCeti.natCast_le_hittingAfter_forestWalk_iff`: the walk has not hit `-r` before time `n`
+  exactly when it is above `-r` before time `n`.
+* `TauCeti.forall_lt_add_neg_lt_forestWalk_iff` and `TauCeti.hittingAfter_forestWalk_eq_add_iff`:
+  after a time `k` that the walk reaches above `-r`, staying above `-r` and first passage at `-r`
+  are read on the walk of the remaining sequence.
 * `TauCeti.measurable_firstPassageWord`: the first-passage word is measurable.
 * `TauCeti.firstPassageWord_eq_some_degrees`: a sequence that starts with the word of a forest of
   `r` trees has this word as its first-passage word at `-r`.
@@ -94,6 +99,45 @@ theorem hittingAfter_forestWalk_eq_natCast_iff_forestWalk {n : ℕ} :
   exact ⟨fun ⟨heq, hne⟩ ↦ ⟨fun j hj ↦ neg_lt_forestWalk fun i hi ↦ hne i (hi.trans_lt hj), heq⟩,
     fun ⟨hlt, heq⟩ ↦ ⟨heq, fun j hj ↦ (hlt j hj).ne'⟩⟩
 
+/-- The walk is above `-r` before time `n` exactly when it does not equal `-r` before time `n`. -/
+theorem natCast_le_hittingAfter_forestWalk_iff {n : ℕ} :
+    (n : WithTop ℕ) ≤ Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 ↔
+      ∀ j < n, -(r : ℤ) < forestWalk x j := by
+  simp only [Function.le_hittingAfter_iff, Nat.zero_le, true_imp_iff, Set.mem_singleton_iff]
+  refine ⟨fun h j hj ↦ neg_lt_forestWalk fun i hi hir ↦ ?_, fun h i hir ↦ ?_⟩
+  · exact absurd (hi.trans_lt hj) (not_lt.2 (WithTop.coe_le_coe.1 (h i hir)))
+  · exact WithTop.coe_le_coe.2 (not_lt.1 fun hi ↦ (h i hi).ne' hir)
+
+/-- **The walk after time `k`.** If the walk is above `-r` before time `k` and is at `s - r` at time
+`k`, it is above `-r` before time `k + m` exactly when the walk of the remaining sequence is above
+`-s` before time `m`. -/
+theorem forall_lt_add_neg_lt_forestWalk_iff {s k : ℕ} (hk : ∀ j < k, -(r : ℤ) < forestWalk x j)
+    (hs : forestWalk x k = s - r) (m : ℕ) :
+    (∀ j < k + m, -(r : ℤ) < forestWalk x j) ↔
+      ∀ j < m, -(s : ℤ) < forestWalk (fun i ↦ x (k + i)) j := by
+  refine ⟨fun h j hj ↦ ?_, fun h j hj ↦ ?_⟩
+  · have := h (k + j) (by omega)
+    rw [forestWalk_add, hs] at this
+    omega
+  · rcases lt_or_ge j k with hjk | hjk
+    · exact hk j hjk
+    · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hjk
+      have := h i (by omega)
+      rw [forestWalk_add, hs]
+      omega
+
+/-- **First passage after time `k`.** If the walk is above `-r` before time `k` and is at `s - r` at
+time `k`, it first equals `-r` at time `k + m` exactly when the walk of the remaining sequence first
+equals `-s` at time `m`. -/
+theorem hittingAfter_forestWalk_eq_add_iff {s k : ℕ} (hk : ∀ j < k, -(r : ℤ) < forestWalk x j)
+    (hs : forestWalk x k = s - r) (m : ℕ) :
+    Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 = (k + m : ℕ) ↔
+      Function.hittingAfter (forestWalk fun i ↦ x (k + i)) {-(s : ℤ)} 0 = m := by
+  rw [hittingAfter_forestWalk_eq_natCast_iff_forestWalk,
+    hittingAfter_forestWalk_eq_natCast_iff_forestWalk,
+    forall_lt_add_neg_lt_forestWalk_iff hk hs, forestWalk_add, hs]
+  exact and_congr_right' (by omega)
+
 /-- The first-passage word at `-r` of an offspring sequence `x`: the word `[x 0, …, x (τ - 1)]`,
 where `τ` is the first time at which the walk `∑_{i < τ} (x i - 1)` equals `-r`, and `none` when
 the walk never equals `-r`.
@@ -139,16 +183,14 @@ starts with `w`. -/
   constructor
   · intro h
     obtain ⟨n, hτ, rfl⟩ := firstPassageWord_eq_some_iff_hittingAfter.1 h
-    have hx : x ∈ PiNat.wordCylinder ((List.range n).map x) := by
-      simp [PiNat.mem_wordCylinder_iff]
+    have hx := PiNat.mem_wordCylinder_map_range x n
     refine ⟨(isForestCode_iff_forestWalk hx).2 ?_, hx⟩
     simpa using hittingAfter_forestWalk_eq_natCast_iff_forestWalk.1 hτ
   · rintro ⟨hw, hx⟩
     have hτ := hittingAfter_forestWalk_eq_natCast_iff_forestWalk.2
       ((isForestCode_iff_forestWalk hx).1 hw)
     exact firstPassageWord_eq_some_iff_hittingAfter.2 ⟨w.length, hτ,
-      List.ext_getElem (by simp) fun i _ hi ↦ by
-        simpa using PiNat.mem_wordCylinder_iff.1 hx i hi⟩
+      PiNat.map_range_length_eq_iff_mem_wordCylinder.2 hx⟩
 
 /-- The sequences whose first-passage word at `-r` is a given forest code for `r` are those that
 start with it. -/

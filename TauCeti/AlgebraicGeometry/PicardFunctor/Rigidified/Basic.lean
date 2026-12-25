@@ -46,8 +46,9 @@ represented.
   `(Over S)ᵒᵖ ⥤ CommGrpCat`, with `rigidifiedPicardFunctor_map_apply` computing its action on
   classes and `rigidifiedPicardFunctor_map_mk` on representatives.
 * `TauCeti.AlgebraicGeometry.rigidifiedPicardFunctorPullback`: pullback along a morphism of
-  pointed schemes over `S`, with `rigidifiedPicardFunctorPullback_id` and
-  `rigidifiedPicardFunctorPullback_comp`.
+  pointed schemes over `S`, with `rigidifiedPicardFunctorPullback_app_mk` computing pullback on
+  representatives, and `rigidifiedPicardFunctorPullback_id` and
+  `rigidifiedPicardFunctorPullback_comp` giving the functoriality laws.
 
 ## References
 
@@ -187,6 +188,16 @@ lemma rigidifiedPicardFunctorPullback_app_apply (h : X ⟶ Y) (hxy : x₀ ≫ h.
         ((baseChangeSection_comp_whiskerLeft_left hx₀ hy₀ h hxy T.unop).trans
           (Category.id_comp _).symm) a :=
   RigidifiedLineBundleClass.pullbackHom_apply _ a
+
+/-- The pullback of the class of a rigidified line bundle along a pointed morphism is the
+class of the pulled-back rigidified line bundle. -/
+lemma rigidifiedPicardFunctorPullback_app_mk (h : X ⟶ Y) (hxy : x₀ ≫ h.left = y₀)
+    (T : (Over S)ᵒᵖ) (L : RigidifiedLineBundle (baseChangeSection Y.hom y₀ hy₀ T.unop)) :
+    (rigidifiedPicardFunctorPullback hx₀ hy₀ h hxy).app T (RigidifiedLineBundleClass.mk L) =
+      RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
+        ((baseChangeSection_comp_whiskerLeft_left hx₀ hy₀ h hxy T.unop).trans
+          (Category.id_comp _).symm) L) := by
+  rw [rigidifiedPicardFunctorPullback_app_apply, RigidifiedLineBundleClass.pullback_mk]
 
 /-- Pullback along the identity is the identity of the rigidified Picard functor. -/
 @[simp]

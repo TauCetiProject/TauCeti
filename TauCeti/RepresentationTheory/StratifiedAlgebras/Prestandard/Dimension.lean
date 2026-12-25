@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import Mathlib.Order.Antisymmetrization
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Chains
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Dimension
 
 /-!
 # Projective dimensions from lengths of chains
@@ -56,14 +56,10 @@ theorem hasProjectiveDimensionLT_of_hasFiniteFlag_standardObjects (h : IsPrestan
     (hM : (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P s) M)
     {d : ℕ} (hb : ∀ {n : ℕ} (c : Fin (n + 1) → I), StrictMono c → c 0 ∈ s → n < d) :
     HasProjectiveDimensionLT M d := by
-  let := HasExt.standard (ModuleCat.{v} R)
-  rw [hasProjectiveDimensionLT_iff]
-  intro n hn N x
-  by_contra hx
-  obtain ⟨j, hj, y, hy⟩ := exists_standardQuotient_ext_ne_zero hM hx
-  have := h.hasProjectiveDimensionLT_standardQuotient (i := j) (d := d)
-    (fun c hc h₀ ↦ hb c hc (h₀.symm ▸ hj))
-  exact hy (y.eq_zero_of_hasProjectiveDimensionLT d hn)
+  refine (forall_hasProjectiveDimensionLT_standardQuotient_iff_forall_of_hasFiniteFlag
+    D.P s d).mp ?_ M hM
+  intro j hj
+  exact h.hasProjectiveDimensionLT_standardQuotient (fun c hc h₀ ↦ hb c hc (h₀.symm ▸ hj))
 
 /-- The number of strata, rather than the number of individual labels, is a strict
 upper bound on the projective dimension of every standard-filtered object. -/

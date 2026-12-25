@@ -87,9 +87,8 @@ theorem mk_mk_lineBundle_pullback_degreeZeroPoincareLineBundle {T : Over S} (g :
         ((rigidifiedPicardDegreeZeroToRelative f x₀ hx₀).app (op T) (hP.homEquiv g)) := by
   rw [← RigidifiedLineBundleClass.toLineBundleClass_mk,
     ← rigidifiedPicardFunctorIso_hom_app_apply, mk_pullback_degreeZeroPoincareLineBundle]
-  exact (ConcreteCategory.congr_hom (NatTrans.congr_app
-    (rigidifiedPicardDegreeZeroToRelative_comp_relativePicardDegreeZeroFunctorι f x₀ hx₀)
-    (op T)) (hP.homEquiv g)).symm
+  exact (rigidifiedPicardDegreeZeroToRelative_comp_relativePicardDegreeZeroFunctorι_app_apply
+    f x₀ hx₀ (hP.homEquiv g)).symm
 
 /-- Each degree-zero rigidified line bundle is a pullback along a unique parameter, up to an
 isomorphism respecting the rigidification. -/
