@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
+public import Mathlib.Data.Set.Card
+import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Bounds and blocks for infinite sums
@@ -19,6 +22,10 @@ is either the whole sum or zero, so it differs from `∑' i, u i` by at most `�
 (`Set.Subsingleton.enorm_sum_sub_tsum_le`). Such a uniform bound on the partial sums is what
 dominated convergence needs to pass from pointwise to `Lᵖ` convergence of a sum of functions with
 pairwise disjoint supports.
+
+If at most `N` terms of a family are nonzero, then the squared norm of its sum is at most `N` times
+the sum of the squared norms of the terms (`HasSum.eNorm_sq_le_of_encard_le`). This is the
+Cauchy-Schwarz inequality, in the form that is used for sums of functions with bounded overlap.
 
 For families `f` and `y` in seminormed groups with `∑ i, ‖f i‖ * ‖y i‖` summable, the extended sum
 `∑' i, ‖f i‖ₑ * ‖y i‖ₑ` is the extended real `ENNReal.ofReal (∑' i, ‖f i‖ * ‖y i‖)`
@@ -75,6 +82,35 @@ theorem Set.Subsingleton.enorm_sum_sub_tsum_le {κ E : Type*} [SeminormedAddComm
   have hi : ∀ j ≠ i, u j = 0 := Function.support_subset_iff'.1 h.subset
   rw [tsum_eq_single i hi, Finset.sum_eq_ite i fun j _ => hi j]
   split_ifs <;> simp
+
+/-- If at most `N` terms of a family are nonzero, the squared norm of its sum is at most `N` times
+the sum of the squared norms of the terms. -/
+theorem HasSum.eNorm_sq_le_of_encard_le {ι E : Type*} [NormedAddCommGroup E] {f : ι → E} {s : E}
+    (h : HasSum f s) {S : Set ι} (hf : ∀ i ∉ S, f i = 0) {N : ℕ} (hS : S.encard ≤ N) :
+    ‖s‖ₑ ^ 2 ≤ N * ∑' i, ‖f i‖ₑ ^ 2 := by
+  have hfin : S.Finite := Set.finite_of_encard_le_coe hS
+  have hN : hfin.toFinset.card ≤ N := by
+    rw [hfin.encard_eq_coe_toFinset_card] at hS
+    exact_mod_cast hS
+  have hs : s = ∑ i ∈ hfin.toFinset, f i :=
+    h.unique (hasSum_sum_of_ne_finset_zero fun i hi ↦ hf i fun hiS ↦ hi (hfin.mem_toFinset.2 hiS))
+  have hreal : ‖s‖ ^ 2 ≤ N * ∑ i ∈ hfin.toFinset, ‖f i‖ ^ 2 := by
+    calc ‖s‖ ^ 2 ≤ (∑ i ∈ hfin.toFinset, ‖f i‖) ^ 2 := by
+          rw [hs]
+          gcongr
+          exact norm_sum_le _ _
+      _ ≤ _ := sq_sum_le_card_mul_sum_sq.trans (by gcongr)
+  have hsq (x : E) : ‖x‖ₑ ^ 2 = ENNReal.ofReal (‖x‖ ^ 2) := by
+    rw [← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg x)]
+  calc ‖s‖ₑ ^ 2 ≤ ENNReal.ofReal (N * ∑ i ∈ hfin.toFinset, ‖f i‖ ^ 2) :=
+        (hsq s).trans_le (ENNReal.ofReal_le_ofReal hreal)
+    _ = N * ∑ i ∈ hfin.toFinset, ‖f i‖ₑ ^ 2 := by
+        rw [ENNReal.ofReal_mul (Nat.cast_nonneg N), ENNReal.ofReal_natCast,
+          ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ sq_nonneg _]
+        simp only [hsq]
+    _ ≤ N * ∑' i, ‖f i‖ₑ ^ 2 := by
+        gcongr
+        exact sum_le_tsum _
 
 /-- If every finite subsum of `g` is bounded in norm by a fixed multiple of the corresponding
 subsum of a summable family `f`, and the target of `g` is complete, then `g` is summable. -/
