@@ -30,10 +30,9 @@ topological star algebra over `ℂ`. This file proves that `‖·‖_∞` is the
 
 So the minimal and maximal C*-norms are both `‖·‖_∞`
 (`TauCeti.minTensorNorm_eq_norm_continuousMapSMulTensorHom`,
-`TauCeti.maxTensorNorm_eq_norm_continuousMapSMulTensorHom`), every C*-norm on `C(X) ⊙ B` dominates
-the minimal norm (`TauCeti.minTensorNorm_le_norm_apply_of_injective`) and agrees with it
-(`TauCeti.norm_apply_eq_minTensorNorm_of_injective`), and `continuousMapSMulTensorHom X B` is
-injective.
+`TauCeti.maxTensorNorm_eq_norm_continuousMapSMulTensorHom`), every C*-norm on `C(X) ⊙ B` agrees with
+the minimal norm (`TauCeti.norm_apply_eq_minTensorNorm_of_injective`), and
+`continuousMapSMulTensorHom X B` is injective.
 
 **Upper bound.** Write `y⋆ y = Σ fᵢ ⊗ bᵢ` and fix `ε > 0`. Near each point `x` the `fᵢ` vary
 by less than `δ`, so for every `φ` with `|φ| ≤ 1` supported near `x`,
@@ -344,13 +343,6 @@ theorem continuousMapSMulTensorHom_injective :
   rw [← minTensorNorm_eq_zero_iff, minTensorNorm_eq_norm_continuousMapSMulTensorHom, hy, norm_zero]
 
 variable {X B}
-
-/-- **Every C*-norm on `C(X) ⊙ B` dominates the minimal norm.** -/
-theorem minTensorNorm_le_norm_apply_of_injective [NonUnitalCStarAlgebra D]
-    {Ψ : C(X, ℂ) ⊗[ℂ] B →⋆ₙₐ[ℂ] D} (hΨ : Function.Injective Ψ) (y : C(X, ℂ) ⊗[ℂ] B) :
-    minTensorNorm C(X, ℂ) B y ≤ ‖Ψ y‖ := by
-  rw [minTensorNorm_eq_norm_continuousMapSMulTensorHom]
-  exact norm_continuousMapSMulTensorHom_le_norm_apply hΨ y
 
 /-- **`C(X) ⊙ B` has a unique C*-norm**: every injective star homomorphism from `C(X, ℂ) ⊗[ℂ] B`
 into a C*-algebra is isometric for the minimal norm. -/

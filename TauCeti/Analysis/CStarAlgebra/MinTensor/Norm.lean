@@ -47,8 +47,9 @@ the minimal norm is **functorial**: star homomorphisms `φ : A → A'` and `ψ :
 injective `φ` and `ψ` (`TauCeti.minTensorNorm_mapNonUnitalStarAlgHom`), and it is invariant under
 the flip `A ⊗[ℂ] B ≃ B ⊗[ℂ] A` (`TauCeti.minTensorNorm_comm`).
 
-The completion `A ⊗min B` is `TauCeti.MinTensorProduct`. That every C*-norm on `A ⊗[ℂ] B`
-dominates the minimal norm is not in this file.
+The completion `A ⊗min B` is `TauCeti.MinTensorProduct`. For unital `A` and `B`, every C*-norm on
+`A ⊗[ℂ] B` dominates the minimal norm (`TauCeti.minTensorNorm_le_norm_apply_of_injective`, in
+`TauCeti.Analysis.CStarAlgebra.MinTensor.Least`).
 
 ## Main declarations
 
