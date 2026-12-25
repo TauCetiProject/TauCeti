@@ -17,8 +17,8 @@ import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.Totally
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Coefficients
 import TauCeti.Data.Set.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
+import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
-import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner
 
 /-!
 # Representing chain systems of the Morse trajectory spaces
@@ -34,10 +34,8 @@ trajectories that break.
 This file assembles the facts about these spaces into the hypotheses of the existence theorems for
 representing chain systems of fundamental classes
 (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units`, and with integral
-coefficients `TauCeti.TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation`): in every
-index difference given the charts of the boundary, and with no further hypothesis in
-index differences at most two. Writing `ind` for the
-Morse index:
+coefficients `TauCeti.TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation`), in every
+index difference. Writing `ind` for the Morse index:
 
 * the interior `L(x, y) ∖ ∂L(x, y)`, the unbroken trajectories, is a topological manifold of
   dimension `ind x - ind y - 1` in every index difference
@@ -54,40 +52,30 @@ Morse index:
   face of `z` is an open copy of the product of two discrete spaces of rigid trajectories. Both
   are in the namespace `TauCeti.IsAdaptedPseudoGradient`.
 
-The remaining hypothesis of the existence theorem concerns the boundary `∂L(x, y)` in index
-difference at least two, where some trajectory breaks: it must be a manifold of dimension
-`ind x - ind y - 2`. Everything else holds in every index difference: the boundary is closed and
-collared in `L(x, y)`
+Where some trajectory breaks, in index difference at least two, the boundary is a manifold of
+dimension `ind x - ind y - 2`, also at its corners, the trajectories that break more than once
+(`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart`). It is closed and collared in
+`L(x, y)`
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary`),
 the faces of pairs of unbroken trajectories `L(x, z) × L(z, y)` are open embeddings into it whose
-images are dense in it, and the interior of each face misses every other face. So, with
-coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, if every boundary
-`∂L(x, y)` with `ind y + 1 < ind x` is a manifold of dimension `ind x - ind y - 2`, then the
-trajectory spaces carry fundamental classes relative to their boundaries, which generate the local
-homology at every unbroken trajectory, and some twisting chain system on the trajectory spaces
-represents them
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isRepresenting_of_nonempty_chartedSpace`), in
-every index difference.
-
-In index difference two the boundary is discrete.
-This gives the main theorem
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isRepresenting_of_subsingleton_units`): if no
-two critical points have Morse indices differing by more than two, as for every Morse function on
-a surface, then representing chain systems of the fundamental classes exist. This is the
-chain-level input of the Barraud–Cornea cocycle
+images are dense in it, and the interior of each face misses every other face. All this holds in
+every index difference and gives the main theorem
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isRepresenting_of_subsingleton_units`): with
+coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, the trajectory
+spaces carry fundamental classes relative to their boundaries, which generate the local homology at
+every unbroken trajectory, and some twisting chain system on the trajectory spaces represents them.
+This is the chain-level input of the Barraud–Cornea cocycle
 (`TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle`). The existence theorem works in a single
 universe, that of the coefficients and of the model spaces `ℝⁿ` of the trajectory spaces, so the
-main theorem takes `M`, the index type of the levels and `k` in `Type`. In higher index differences
-the boundary has corners. In index difference three its charts come from the collars of the
-index-two spaces (`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`, in
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner`). Its charts beyond index difference
-three are not treated here; they are a hypothesis of
-`exists_isRepresenting_of_nonempty_chartedSpace`.
+main theorem takes `M`, the index type of the levels and `k` in `Type`.
 
-The representing chain systems are **unique up to homotopy** in every index difference
-(Proposition 5.2.8 of Barraud, Damian, Humilière and Oancea, for coefficients whose only unit is
-`1`). Since the boundary is collared, the fundamental class relative to the boundary is the only
-class generating the local homology at every unbroken trajectory
+The representing chain systems of given classes are **unique up to homotopy** in every index
+difference and over every commutative ring (Proposition 5.2.8 of Barraud, Damian, Humilière and
+Oancea; `IsMorseSmale.nonempty_homotopy_of_isRepresenting`, in
+`TauCeti.Geometry.Manifold.Morse.DG.Representing`). When `1` is the only unit of the coefficients,
+the classes are determined too. Since the boundary is collared, the fundamental class relative to
+the boundary is the only class generating the local homology at every unbroken trajectory
 (`IsMorseSmale.existsUnique_isFundamentalClassRel`), so any two twisting chain systems representing
 the fundamental classes represent the same classes, and are therefore joined by a homotopy and give
 isomorphic DG Morse complexes (`IsMorseSmale.nonempty_homotopy_of_subsingleton_units` and
@@ -97,14 +85,13 @@ isomorphic DG Morse complexes (`IsMorseSmale.nonempty_homotopy_of_subsingleton_u
 satisfy relation (5.11) of Barraud, Damian, Humilière and Oancea on every face
 (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation`). The faces satisfy
 every other hypothesis of that theorem in every index difference, as with coefficients in `k`. So,
-if every boundary `∂L(x, y)` with `ind y + 1 < ind x` is a manifold of dimension
-`ind x - ind y - 2`, and the unbroken trajectories carry orientations satisfying relation (5.11),
-then over every commutative ring some twisting chain system represents the fundamental classes
-of the trajectory spaces relative to their boundaries given by the orientations
+if the unbroken trajectories carry orientations satisfying relation (5.11), for given charts of the
+boundaries `∂L(x, y)` with `ind y + 1 < ind x`, then over every commutative ring some twisting chain
+system represents the fundamental classes of the trajectory spaces relative to their boundaries
+given by the orientations
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isRepresenting_of_boundaryOrientation`), in
 every index difference. In index differences at most two such orientations are built from
-orientations of the unstable manifolds, and the boundaries are understood, so the theorem applies
-with no hypothesis on the boundaries. Given orientations `𝔬` of the unstable manifolds, the rigid
+orientations of the unstable manifolds. Given orientations `𝔬` of the unstable manifolds, the rigid
 trajectories of index difference one are oriented by their signs
 (`IsMorseSmale.rigidTrajectoryOrientation`, in
 `TauCeti.Geometry.Manifold.Morse.Stable.Broken.RigidOrientation`). In index difference two the
@@ -145,11 +132,9 @@ comparison of the Barraud–Cornea cocycle with the Morse boundary asks.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
-* `exists_isRepresenting_of_nonempty_chartedSpace`: in every index difference, if the boundaries
-  are manifolds of one dimension less than the trajectory spaces, fundamental classes relative to
-  the boundaries exist and are represented by a twisting chain system.
-* `exists_isRepresenting_of_subsingleton_units`: in index differences at most two, fundamental
-  classes relative to the boundaries exist and are represented by a twisting chain system.
+* `exists_isRepresenting_of_subsingleton_units`: in every index difference, with coefficients in a
+  ring whose only unit is `1`, fundamental classes relative to the boundaries exist and are
+  represented by a twisting chain system.
 * `existsUnique_isFundamentalClassRel`: in every index difference, the fundamental class relative
   to the boundary is unique.
 * `isUnit_zeroEquiv_apply_of_isFundamentalClassRel`: in index difference one, a chain representing
@@ -382,11 +367,6 @@ the form in which `TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingl
 produces them. -/
 private theorem exists_isRepresenting_compl_range [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     (k : Type) [CommRing k] [Subsingleton kˣ]
-    (hchart : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
-        Nonempty (ChartedSpace (EuclideanSpace ℝ
-          (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f y - 2)))
-          (hX.morseBrokenTrajectorySpaceBoundary c x y)))
     {A : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
       Set (TopCat.of (hX.morseBrokenTrajectorySpace c x y))}
     (hA : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
@@ -421,7 +401,11 @@ private theorem exists_isRepresenting_compl_range [Fintype (criticalPoints 𝓘(
     (h.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf hc hdense
       fun _ ↦ by omega).some
   let (x y : criticalPoints 𝓘(ℝ, E) f) :=
-    (h.nonempty_chartedSpace_compl_range hf (hchart x y)).some
+    (h.nonempty_chartedSpace_compl_range hf fun _ ↦
+      h.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary hf hc hdense
+        (p := x) (r := y)
+        (d := manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f y - 2)
+        fun _ ↦ by omega).some
   -- The fundamental classes relative to the boundary.
   choose μ hμ using fun x y ↦ h.exists_isFundamentalClassRel_compl_range hf hc hdense k x y
   exact ⟨μ, hμ, TwistingChainSystem.exists_isRepresenting_of_subsingleton_units
@@ -448,61 +432,20 @@ private theorem exists_isRepresenting_compl_range [Fintype (criticalPoints 𝓘(
       exact hX.disjoint_range_morseBrokenTrajectorySpaceComp_image hc hdense hz)
     (fun x z y _ _ ↦ mapsTo_codRestrict_morseBrokenTrajectorySpaceComp hc x z y _)⟩
 
-/-- **Representing chain systems of the Morse trajectory spaces with charted boundaries**, in
-every index difference (Barraud–Damian–Humilière–Oancea, Proposition 5.2.6, given the charts of
-the boundaries). Let `X` satisfy the Morse–Smale condition, record the broken trajectories on
-countably many levels that avoid the critical values and are dense between them, and let `k` be a
-commutative ring whose only unit is `1`, such as `ZMod 2`. Suppose that whenever
-`ind y + 1 < ind x`, the boundary `∂L(x, y)` of the trajectory space is a topological manifold of
-dimension `ind x - ind y - 2`; it is always collared in `L(x, y)`
-(`isCollared_morseBrokenTrajectorySpaceBoundary`). Then every trajectory space `L(x, y)`
-with `ind y < ind x` has a class `μ x y` of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` whose
-image in the local homology `H(L(x, y), L(x, y) ∖ {r}; k)` at every unbroken trajectory `r`
-generates it, the fundamental class relative to the boundary with coefficients in `k`, and some
-twisting chain system on the trajectory spaces represents these classes. -/
-theorem exists_isRepresenting_of_nonempty_chartedSpace [Fintype (criticalPoints 𝓘(ℝ, E) f)]
-    (k : Type) [CommRing k] [Subsingleton kˣ]
-    (hchart : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
-        Nonempty (ChartedSpace (EuclideanSpace ℝ
-          (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f y - 2)))
-          (hX.morseBrokenTrajectorySpaceBoundary c x y))) :
-    ∃ μ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-        ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-          (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
-          ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat,
-      (∀ x y : criticalPoints 𝓘(ℝ, E) f,
-        manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
-          IsFundamentalClassRel (μ x y)) ∧
-      ∃ S : TwistingChainSystem
-          (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦
-            TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-          (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
-          (hX.morseBrokenTrajectorySpaceComp hc) k,
-        TwistingChainSystem.IsRepresenting
-          (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦
-            TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-          (ι := hX.morseBrokenTrajectorySpaceComp hc)
-          (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ :=
-  h.exists_isRepresenting_compl_range hf hc hdense k hchart
-    fun _ _ ↦ compl_range_subtypeVal_compl
-
-/-- **Representing chain systems of the Morse trajectory spaces in index difference at most
-two.** Let `X` satisfy the Morse–Smale condition, record the broken trajectories on countably many
-levels that avoid the critical values and are dense between them, and suppose that no two
-critical points have Morse indices differing by more than two, as for every Morse function on a
-surface. Let `k` be a commutative ring whose only unit is `1`, such as `ZMod 2`. Then every
-trajectory space `L(x, y)` with `ind y < ind x` has a class `μ x y` of
-`H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` whose image in the local homology
-`H(L(x, y), L(x, y) ∖ {r}; k)` at every unbroken trajectory `r` generates it, the fundamental
-class relative to the boundary with coefficients in `k` (the mod `2` class when `k = ZMod 2`), and
-some twisting chain system on the trajectory spaces represents these classes. This is
-`exists_isRepresenting_of_nonempty_chartedSpace`: in index difference two the boundary is
-discrete. -/
+/-- **Representing chain systems of the Morse trajectory spaces**, in every index difference
+(Barraud–Damian–Humilière–Oancea, Proposition 5.2.6, when `1` is the only unit). Let `X` satisfy the
+Morse–Smale condition, record the broken trajectories on countably many levels that avoid the
+critical values and are dense between them, and let `k` be a commutative ring whose only unit is
+`1`, such as `ZMod 2`. Then every trajectory space `L(x, y)` with `ind y < ind x` has a class
+`μ x y` of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` whose image in the local homology
+`H(L(x, y), L(x, y) ∖ {r}; k)` at every unbroken trajectory `r` generates it, the fundamental class
+relative to the boundary with coefficients in `k` (the mod `2` class when `k = ZMod 2`), and some
+twisting chain system on the trajectory spaces represents these classes. The boundary `∂L(x, y)` is
+a manifold of one dimension less
+(`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`), collared in `L(x, y)`
+(`isCollared_morseBrokenTrajectorySpaceBoundary`). -/
 theorem exists_isRepresenting_of_subsingleton_units [Fintype (criticalPoints 𝓘(ℝ, E) f)]
-    (k : Type) [CommRing k] [Subsingleton kˣ]
-    (hind : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 2) :
+    (k : Type) [CommRing k] [Subsingleton kˣ] :
     ∃ μ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
         ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
           (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
@@ -520,9 +463,7 @@ theorem exists_isRepresenting_of_subsingleton_units [Fintype (criticalPoints �
             TopCat.of (hX.morseBrokenTrajectorySpace c x y))
           (ι := hX.morseBrokenTrajectorySpaceComp hc)
           (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ :=
-  h.exists_isRepresenting_of_nonempty_chartedSpace hf hc hdense k
-    fun x y _ ↦ h.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary hf hc hdense
-      (by have := hind x y; omega) fun _ ↦ by have := hind x y; omega
+  h.exists_isRepresenting_compl_range hf hc hdense k fun _ _ ↦ compl_range_subtypeVal_compl
 
 /-- **Fundamental classes relative to the boundary**, in every index difference. If
 `ind y < ind x`, then with coefficients in a commutative ring `k` whose only unit is `1`, such as
@@ -585,8 +526,8 @@ theorem isUnit_zeroEquiv_apply_of_isFundamentalClassRel (k : Type) [CommRing k]
 coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, a twisting chain
 system on the trajectory spaces representing their fundamental classes relative to the boundary
 gives every trajectory between critical points of consecutive index the coefficient `1`: its
-`0`-chains are the mod-two counts of the rigid trajectories. Such systems exist when the indices
-differ by at most two (`IsMorseSmale.exists_isRepresenting_of_subsingleton_units`). -/
+`0`-chains are the mod-two counts of the rigid trajectories. Such systems exist
+(`IsMorseSmale.exists_isRepresenting_of_subsingleton_units`). -/
 theorem zeroEquiv_chain_apply_eq_one_of_isRepresenting [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     (k : Type) [CommRing k] [Subsingleton kˣ]
     {μ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
@@ -1205,7 +1146,7 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
         hX.morseBrokenTrajectorySpace c x y))ᶜ :=
     (h.nonempty_chartedSpace_compl_range hf fun _ ↦
       h.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary hf hc hdense
-        (by have := hind x y; omega) fun _ ↦ by have := hind x y; omega).some
+        fun _ ↦ by have := hind x y; omega).some
   have hcol (x y : criticalPoints 𝓘(ℝ, E) f)
       (_ : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x) :
       IsCollared (Subtype.val : ↥(range (Subtype.val :

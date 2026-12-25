@@ -51,14 +51,11 @@ points.
 The existence theorem for representing chain systems of fundamental classes
 (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units`) asks for the whole
 boundary to be a manifold of dimension `ind x - ind y - 2`. This file supplies the charts away from
-the corners. In index difference three the corners are where two faces meet, and the collars of the
-index-two spaces chart them
-(`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`, in
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner`). The trajectory space itself has
-corner charts at every trajectory
-(`IsMorseSmale.exists_homeomorph_cornerBall_morseBrokenTrajectorySpace`, in
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart`), while charts of the boundary itself
-beyond index difference three are not proved here.
+the corners. The corner charts of the trajectory space
+(`IsMorseSmale.exists_homeomorph_cornerBall_morseBrokenTrajectorySpace`) give charts of the whole
+boundary, also at the corners
+(`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`), both in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart`.
 
 ## Main results
 

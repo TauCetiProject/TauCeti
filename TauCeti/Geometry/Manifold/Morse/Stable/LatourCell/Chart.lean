@@ -27,10 +27,8 @@ the composition maps `κ : L(x, z) × Ū(z) → Ū(x)`
 (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellComp`). Representing cell chain systems of the
 Latour cells (`IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`) ask for
 `∂Ū(x)` to be a topological manifold of dimension `ind x - 1` and to be collared in `Ū(x)`. This
-file supplies the charts in index at most two, as
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Interior` and
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner` do for the trajectory spaces in index
-difference at most three.
+file supplies the charts in index at most two. For the trajectory spaces the charts of the boundary
+are in `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart`, in every index difference.
 
 **The once-broken half-trajectories.** In every index, the part of the boundary made of the
 half-trajectories broken exactly once

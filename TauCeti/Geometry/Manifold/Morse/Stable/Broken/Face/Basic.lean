@@ -65,16 +65,18 @@ Under the Morse–Smale condition and on countably many levels:
   trajectory is a limit of unbroken ones
   (`IsMorseSmale.morseBrokenTrajectoryRecords_subset_closure`).
 
-With the unbroken trajectories as the interiors `N x y`, the facts above are the
-hypotheses `hj`, `hιj`, `hU` and `hUι` of
-`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units` for the trajectory
-spaces, and `hUA` follows from the injectivity of concatenation. Of its other hypotheses, the
-charts on the unbroken trajectories hold in every index difference
+With the unbroken trajectories as the interiors `N x y`, the facts above are the hypotheses `hj`,
+`hιj`, `hU` and `hUι` of `TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units`
+for the trajectory spaces, and `hUA` follows from the injectivity of concatenation. Of its other
+hypotheses, the charts on the unbroken trajectories hold in every index difference
 (`IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`, in
 `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic`), the boundary is collared in every
 index difference (`IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary`, in
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar`), and only the charts on the boundary are
-limited, to index difference at most three. In index difference at most two:
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar`), and it is a manifold of dimension
+`ind x - ind y - 2`, also at its corners, again in every index difference
+(`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart`). In index difference at most two this
+is elementary:
 
 * the boundary is empty when `ind x ≤ ind y + 1`
   (`IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty`, in
@@ -86,13 +88,7 @@ limited, to index difference at most three. In index difference at most two:
   (`IsMorseSmale.finite_morseBrokenTrajectorySpaceBoundary`).
 
 `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing` puts these together into
-representing chain systems in index difference at most two. In index difference three the boundary
-is still a manifold at its corners, where two faces meet, charted by the collars of the index-two
-spaces (`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`, in
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner`). Its charts
-beyond index difference three are not proved here. The trajectory space itself has corner charts at
-every trajectory (`IsMorseSmale.exists_homeomorph_cornerBall_morseBrokenTrajectorySpace`, in
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart`).
+representing chain systems in every index difference.
 
 ## Main results
 

@@ -236,9 +236,8 @@ theorem exists_isRepresenting_of_subsingleton_units_sphereHeight :
             TopCat.of (hX.morseBrokenTrajectorySpace c x y))
           (ι := hX.morseBrokenTrajectorySpaceComp hc)
           (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ :=
-  hX.isMorseSmale_sphereHeight.exists_isRepresenting_of_subsingleton_units_of_forall_eq_empty
-    (isMorse_sphereHeight v) hc hdense k fun x y _ ↦
-      forall_morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty hX x y
+  hX.isMorseSmale_sphereHeight.exists_isRepresenting_of_subsingleton_units
+    (isMorse_sphereHeight v) hc hdense k
 
 end FundamentalClass
 
