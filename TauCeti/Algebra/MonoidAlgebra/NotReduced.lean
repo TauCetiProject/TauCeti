@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.RingTheory.Nilpotent.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.CharP
 import Mathlib.GroupTheory.Perm.Cycle.Type
 
 /-!
@@ -58,9 +58,6 @@ variable (p : ℕ) [hp : Fact p.Prime] [CharP R p]
 `g ^ p ^ n = 1`. -/
 theorem single_sub_one_pow_eq_zero {g : G} {n : ℕ} (hgp : g ^ p ^ n = 1) :
     (MonoidAlgebra.single g (1 : R) - 1) ^ p ^ n = 0 := by
-  have : CharP (MonoidAlgebra R G) p :=
-    charP_of_injective_ringHom (f := MonoidAlgebra.singleOneRingHom)
-      MonoidAlgebra.single_right_injective p
   rw [sub_pow_char_pow_of_commute p n (Commute.one_right _), MonoidAlgebra.single_pow,
     one_pow, hgp, one_pow,
     ← MonoidAlgebra.one_def, sub_self]

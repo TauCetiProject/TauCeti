@@ -241,6 +241,15 @@ theorem wordProd_alternatingWord_eq_comm_iff (i i' : B) (m : ℕ) :
     π (alternatingWord i i' m) = π (alternatingWord i' i m) ↔ (s i * s i') ^ m = 1 := by
   rw [cs.wordProd_alternatingWord_eq_mul_pow, mul_eq_left]
 
+/-- Below the order of the rotation, nonempty alternating words of the same length
+with different final letters represent different elements. -/
+theorem wordProd_alternatingWord_ne_comm (i i' : B) {m : ℕ} (hm : 0 < m)
+    (hlt : m < orderOf (s i * s i')) :
+    π (alternatingWord i i' m) ≠ π (alternatingWord i' i m) := by
+  intro h
+  have hd := orderOf_dvd_of_pow_eq_one ((cs.wordProd_alternatingWord_eq_comm_iff i i' m).mp h)
+  exact hlt.not_ge (Nat.le_of_dvd hm hd)
+
 /-- **The products of the alternating words repeat with period twice the order of the rotation
 `s i * s i'`.** Only `(s i * s i') ^ n = 1` is used, so the period may be read off any exponent
 killing the rotation. -/

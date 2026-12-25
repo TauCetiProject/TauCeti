@@ -12,13 +12,14 @@ public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.InvariantBasisNumber
-import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Algebra.CharP.Two
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.RingTheory.FiniteType
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.MonoidAlgebra.Adjoin
+import TauCeti.Algebra.MonoidAlgebra.CharP
+import TauCeti.GroupTheory.Coxeter.FiniteType.Basic
 import TauCeti.GroupTheory.Coxeter.NilCoxeter.Algebra
 import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 
@@ -183,28 +184,24 @@ open CoxeterSystem
 
 variable (R q)
 
-private abbrev matrix (q : ℕ) := CoxeterMatrix.I (2 * q - 2)
-
-local notation "C" => CoxeterMatrix.toCoxeterSystem (matrix q)
+local notation "C" => CoxeterMatrix.toCoxeterSystem (B := Fin 2)
+  (FiniteCoxeterType.coxeterMatrix (FiniteCoxeterType.I (2 * q)))
 local notation "J" => Bool × Fin q × Bool
 local notation "T" => CoxeterSystem.nilCoxeterT C R
 
-private theorem entry [NeZero q] {i j : Fin 2} (h : i ≠ j) : matrix q i j = 2 * q := by
-  rw [matrix, CoxeterMatrix.I_apply_of_ne _ h]
-  have := NeZero.pos q
-  omega
+open FiniteCoxeterType (coxeterMatrix_I_apply_of_ne)
 
-private theorem alternating_even {A : Type*} [Monoid A] (f : Fin 2 → A)
-    (i j : Fin 2) (n : ℕ) :
-    ((alternatingWord i j (2 * n)).map f).prod = (f i * f j) ^ n := by
-  simp [prod_map_alternatingWord]
-
-private def model [NeZero q] : WordAlgebra R q →ₐ[R] (C).nilCoxeterAlgebra R :=
+private def model : WordAlgebra R q →ₐ[R] (C).nilCoxeterAlgebra R :=
   WordAlgebra.lift (fun b ↦ T ((C).simple (if b then 1 else 0)))
     (fun _ ↦ (C).nilCoxeterT_simple_mul_self R _) (by
+      rcases eq_or_ne q 0 with rfl | hq
+      · simp
+      have h₂ : 2 ≤ 2 * q := by omega
       have h := (C).prod_map_nilCoxeterT_braidWord R 0 1
-      rw [braidWord, braidWord, entry q zero_ne_one, entry q one_ne_zero,
-        alternating_even, alternating_even] at h
+      -- The rank of I (2 * q) reduces to 2 only at default transparency.
+      erw [braidWord, braidWord, coxeterMatrix_I_apply_of_ne h₂ zero_ne_one,
+        coxeterMatrix_I_apply_of_ne h₂ one_ne_zero, prod_map_alternatingWord_two_mul,
+        prod_map_alternatingWord_two_mul] at h
       exact h)
 
 -- The final bit determines the last letter. The empty and longest words occur only once.
@@ -212,11 +209,13 @@ private def normal (j : J) : List (Fin 2) :=
   let n := 2 * j.2.1.val + j.1.toNat + j.2.2.toNat
   if j.2.2 then alternatingWord 0 1 n else alternatingWord 1 0 n
 
-private theorem reduced [NeZero q] (j : J) : (C).IsReduced (normal q j) := by
+private theorem reduced (j : J) : (C).IsReduced (normal q j) := by
   obtain ⟨a, k, b⟩ := j
+  have h₂ : 2 ≤ 2 * q := by have := k.isLt; omega
   cases b <;> simp only [normal, Bool.false_eq_true, ↓reduceIte] <;>
     apply (C).isReduced_alternatingWord <;> left <;>
-    simp only [entry q zero_ne_one, entry q one_ne_zero] <;>
+    simp only [coxeterMatrix_I_apply_of_ne h₂ zero_ne_one,
+      coxeterMatrix_I_apply_of_ne h₂ one_ne_zero] <;>
     cases a <;> simp only [Bool.toNat_false, Bool.toNat_true] <;> omega
 
 private theorem normal_length (j : J) :
@@ -224,16 +223,7 @@ private theorem normal_length (j : J) :
   simp only [normal]
   split <;> rw [length_alternatingWord]
 
--- In the interior, alternating products with opposite last letters cannot coincide:
--- their equality would kill a positive power smaller than the order of the rotation.
-private theorem distinct [NeZero q] {m : ℕ} (hm : 0 < m) (hlt : m < 2 * q) :
-    (C).wordProd (alternatingWord 0 1 m) ≠ (C).wordProd (alternatingWord 1 0 m) := by
-  intro h
-  have hd := orderOf_dvd_of_pow_eq_one (((C).wordProd_alternatingWord_eq_comm_iff 0 1 m).mp h)
-  rw [(C).orderOf_simple_mul_simple, entry q zero_ne_one] at hd
-  exact hlt.not_ge (Nat.le_of_dvd hm hd)
-
-private theorem normal_injective [NeZero q] :
+private theorem normal_injective :
     Function.Injective (fun j : J ↦ (C).wordProd (normal q j)) := by
   intro x y h
   dsimp only at h
@@ -241,44 +231,41 @@ private theorem normal_injective [NeZero q] :
   rw [(reduced q x).eq, (reduced q y).eq, normal_length, normal_length] at e
   obtain ⟨a, k, b⟩ := x
   obtain ⟨c, l, d⟩ := y
+  have h₂ : 2 ≤ 2 * q := by have := k.isLt; omega
+  have ho : orderOf ((C).simple 0 * (C).simple 1) = 2 * q := by
+    rw [(C).orderOf_simple_mul_simple, coxeterMatrix_I_apply_of_ne h₂ zero_ne_one]
   dsimp only at e
   simp only [normal] at h
   rw [e] at h
   cases b <;> cases d
   · cases a <;> cases c <;> simp [Fin.ext_iff] at e ⊢ <;> omega
   · apply False.elim
-    refine distinct q (m := 2 * l.val + c.toNat + true.toNat) ?_ ?_ h.symm
+    refine (C).wordProd_alternatingWord_ne_comm 0 1
+      (m := 2 * l.val + c.toNat + true.toNat) ?_ ?_ h.symm
     all_goals cases a <;> cases c <;> simp only [Bool.toNat_false, Bool.toNat_true] at e ⊢ <;> omega
   · apply False.elim
-    refine distinct q (m := 2 * l.val + c.toNat + false.toNat) ?_ ?_ h
+    refine (C).wordProd_alternatingWord_ne_comm 0 1
+      (m := 2 * l.val + c.toNat + false.toNat) ?_ ?_ h
     all_goals cases a <;> cases c <;> simp only [Bool.toNat_false, Bool.toNat_true] at e ⊢ <;> omega
   · cases a <;> cases c <;> simp [Fin.ext_iff] at e ⊢ <;> omega
 
-private theorem model_word [NeZero q] (j : J) :
+private theorem model_word (j : J) :
     model R q (word R q j) = (C).nilCoxeterBasis R ((C).wordProd (normal q j)) := by
-  rw [CoxeterSystem.nilCoxeterBasis_apply, (C).nilCoxeterT_wordProd R (reduced q j)]
+  -- The basis is indexed by the Coxeter system on Fin (I (2 * q)).rank, here Fin 2.
+  erw [CoxeterSystem.nilCoxeterBasis_apply, (C).nilCoxeterT_wordProd R (reduced q j)]
   obtain ⟨a, k, b⟩ := j
   cases a <;> cases b <;>
     simp only [normal, word, model, map_mul, map_pow, lift_letter,
       Bool.toNat_false, Bool.toNat_true, Bool.false_eq_true, ↓reduceIte, Nat.add_zero,
       one_mul, mul_one]
-  · rw [alternating_even]
-  · rw [alternatingWord_succ, List.concat_eq_append, List.map_append, List.prod_append,
-      alternating_even]
-    simp
-  · rw [alternatingWord_succ' _ _ _, ite_eq_left (even_two_mul _), List.map_cons,
-      List.prod_cons, alternating_even]
-  · rw [alternatingWord_succ, List.concat_eq_append, List.map_append, List.prod_append,
-      alternatingWord_succ' _ _ _, ite_eq_left (even_two_mul _), List.map_cons, List.prod_cons,
-      alternating_even]
-    simp
+  · rw [prod_map_alternatingWord_two_mul]
+  · rw [prod_map_alternatingWord_succ, prod_map_alternatingWord_two_mul]
+  · rw [prod_map_alternatingWord_two_mul_add_one]
+  · rw [prod_map_alternatingWord_succ, prod_map_alternatingWord_two_mul_add_one]
 
 /-- The normal words are independent over any commutative semiring.
 At zero the indexing type is empty. -/
 theorem linearIndependent_word : LinearIndependent R (word R q) := by
-  rcases eq_or_ne q 0 with rfl | hq
-  · exact linearIndependent_empty_type
-  let : NeZero q := ⟨hq⟩
   apply LinearIndependent.of_comp (model R q).toLinearMap
   have he : (model R q).toLinearMap ∘ word R q =
       (C).nilCoxeterBasis R ∘ (fun j ↦ (C).wordProd (normal q j)) := funext (model_word R q)
@@ -382,7 +369,6 @@ local notation "y₀" => reflectionDiff R m true
 
 @[simp]
 theorem reflectionDiff_mul_self (i : Bool) : reflectionDiff R m i * reflectionDiff R m i = 0 := by
-  have : CharP (MonoidAlgebra R D) 2 := charP_of_injective_algebraMap' R 2
   simp only [reflectionDiff, CharTwo.sub_eq_add, add_mul, mul_add, one_mul, mul_one,
     ← map_mul, sr_mul_self, map_one]
   rw [add_comm 1, CharTwo.add_self_eq_zero]
@@ -390,7 +376,6 @@ theorem reflectionDiff_mul_self (i : Bool) : reflectionDiff R m i * reflectionDi
 /-- The anticommutator of the two differences is supported on the two rotations by one step. -/
 theorem reflectionDiff_mul_add_mul :
     x₀ * y₀ + y₀ * x₀ = ι (r 1) + ι ((r 1)⁻¹) := by
-  have : CharP (MonoidAlgebra R D) 2 := charP_of_injective_algebraMap' R 2
   simp only [reflectionDiff, Bool.false_eq_true, ↓reduceIte, CharTwo.sub_eq_add, add_mul,
     mul_add, one_mul, mul_one, ← map_mul, sr_mul_sr, sub_zero, zero_sub, inv_r]
   let z := ι (sr 0) + ι (sr 1) + 1
@@ -414,7 +399,6 @@ local notation "y₀" => reflectionDiff R (2 * 2 ^ n) true
 /-- The two alternating products of reflection differences of length `2 * 2^n` agree. -/
 theorem reflectionDiff_mul_pow_comm :
     (x₀ * y₀) ^ (2 ^ n) = (y₀ * x₀) ^ (2 ^ n) := by
-  have : CharP (MonoidAlgebra R D) 2 := charP_of_injective_algebraMap' R 2
   have hc : Commute (x₀ * y₀) (y₀ * x₀) := by
     rw [Commute, SemiconjBy]
     simp only [← mul_assoc]
@@ -443,23 +427,24 @@ private theorem toGroupAlgebra_surjective : Function.Surjective (toGroupAlgebra 
   rintro _ ⟨i, rfl⟩
   exact ⟨_, toGroupAlgebra_letter R n i⟩
 
+private theorem toGroupAlgebra_bijective : Function.Bijective (toGroupAlgebra R n) := by
+  have : Nontrivial R := CharP.nontrivial_of_char_ne_one (v := 2) (by decide)
+  refine OrzechProperty.bijective_of_surjective_of_finrank_le
+    (toGroupAlgebra R n).toLinearMap (toGroupAlgebra_surjective R n) ?_
+  rw [finrank_wordAlgebra, (MonoidAlgebra.coeffLinearEquiv R (S := R) (M := D)).finrank_eq,
+    finrank_finsupp_self, DihedralGroup.card]
+  omega
+
 /-- Over a commutative ring of characteristic two, the algebra for `q = 2^n` is the group
 algebra of the dihedral group of order `4 * 2^n`. Letters map to reflection differences. -/
 def groupAlgebraEquiv : WordAlgebra R (2 ^ n) ≃ₐ[R] MonoidAlgebra R D :=
-  AlgEquiv.ofBijective (toGroupAlgebra R n) (by
-    have : Nontrivial R := CharP.nontrivial_of_char_ne_one (v := 2) (by decide)
-    refine OrzechProperty.bijective_of_surjective_of_finrank_le
-      (toGroupAlgebra R n).toLinearMap (toGroupAlgebra_surjective R n) ?_
-    rw [finrank_wordAlgebra, (MonoidAlgebra.coeffLinearEquiv R (S := R) (M := D)).finrank_eq,
-      finrank_finsupp_self, DihedralGroup.card]
-    omega)
+  AlgEquiv.ofBijective (toGroupAlgebra R n) (toGroupAlgebra_bijective R n)
 
 @[simp]
 theorem groupAlgebraEquiv_letter (i : Bool) :
-    groupAlgebraEquiv R n (letter R (2 ^ n) i) = reflectionDiff R (2 * 2 ^ n) i := by
-  -- The bijectivity proof is for the underlying linear map, so match its coercion
-  -- with that of the algebra homomorphism in ofBijective_apply.
-  erw [groupAlgebraEquiv, AlgEquiv.ofBijective_apply, toGroupAlgebra_letter]
+    groupAlgebraEquiv R n (letter R (2 ^ n) i) = reflectionDiff R (2 * 2 ^ n) i :=
+  (AlgEquiv.ofBijective_apply (toGroupAlgebra R n) (toGroupAlgebra_bijective R n)
+    (letter R (2 ^ n) i)).trans (toGroupAlgebra_letter R n i)
 
 @[simp]
 theorem groupAlgebraEquiv_symm_reflectionDiff (i : Bool) :
