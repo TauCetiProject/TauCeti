@@ -28,11 +28,11 @@ bases. Taking integral duals commutes with forming tensor lattices: the integral
 tensor lattice of two free full lattices is the image of the tensor lattice of their integral
 duals under `TensorProduct.dualDistrib` (`Submodule.dualLattice_map₂_tensorProductMk`).
 
-The tensor map and range formula in `TensorProduct.Submodule` use Mathlib's
-`TensorProduct.map₂_eq_range_lift_comp_mapIncl`. The embedding uses
-`Submodule.isBaseChange_subtype` and `TensorProduct.cancelBaseChangeLeft`, with flatness of
-free modules. Fullness uses Mathlib's `Submodule.FG.map₂` and
-`LinearIndependent.localization`. No additional lattice structure is introduced.
+The tensor map `Submodule.tensorProductMap` and its range formula `Submodule.range_tensorProductMap`
+use Mathlib's `TensorProduct.map₂_eq_range_lift_comp_mapIncl`. The embedding uses
+`Submodule.isBaseChange_subtype` and `TensorProduct.cancelBaseChangeLeft`, with flatness of free
+modules. Fullness uses Mathlib's `Submodule.FG.map₂` and `LinearIndependent.localization`. No
+additional lattice structure is introduced.
 -/
 
 public section

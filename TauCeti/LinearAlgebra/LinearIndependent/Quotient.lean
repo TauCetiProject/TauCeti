@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 
 /-!
-# Independent families modulo the span of a subfamily
+# Independent families modulo the span of a subfamily or modulo an ideal
 
 Let `v : ι → M` be linearly independent on a set `A` of indices and let `s ⊆ A`. A linear map
 `φ : M → M'` whose kernel lies in the span of `v '' s`, for instance the quotient map
