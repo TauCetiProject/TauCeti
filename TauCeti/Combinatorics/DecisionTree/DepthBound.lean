@@ -62,35 +62,14 @@ theorem blockSensitivityAt_piecewise_lt {x a y : Fin n → Bool} {S : Finset (Fi
     (hS : IsCertificate f x S) (hy : f (S.piecewise a y) ≠ f x) :
     blockSensitivityAt (fun z => f (S.piecewise a z)) y <
       blockSensitivityAt f (S.piecewise a y) := by
-  classical
-  obtain ⟨𝓑, h𝓑, hg, hcard⟩ := exists_card_eq_blockSensitivityAt (fun z => f (S.piecewise a z)) y
-  -- A sensitive block `B` of the restriction at `y` gives the sensitive block `B \ S` of `f`.
-  have hflip (B : Finset (Fin n)) :
-      flipBlock (S.piecewise a y) (B \ S) = S.piecewise a (flipBlock y B) := by
-    ext i
-    by_cases hiS : i ∈ S <;> by_cases hiB : i ∈ B <;> simp [hiS, hiB]
-  have hsens (B) (hB : B ∈ 𝓑) :
-      f (flipBlock (S.piecewise a y) (B \ S)) ≠ f (S.piecewise a y) := by
-    rw [hflip]
-    exact hg B hB
-  have hinj : Set.InjOn (· \ S) (𝓑 : Set (Finset (Fin n))) := fun B hB C hC hBC => by
-    by_contra h
-    have : Disjoint (B \ S) (C \ S) := (h𝓑 hB hC h).mono sdiff_subset sdiff_subset
-    rw [show B \ S = C \ S from hBC, disjoint_self] at this
-    exact (nonempty_of_flipBlock_ne (hsens C hC)).ne_empty this
+  obtain ⟨𝓑, h𝓑, hsens, hdisj, hcard⟩ := exists_card_eq_blockSensitivityAt_piecewise f S a y
   -- The variables of `S` where `y'` differs from `x` form one more sensitive block.
-  have hlt := card_lt_blockSensitivityAt (f := f) (x := S.piecewise a y) (𝓑 := 𝓑.image (· \ S))
-    (D := {i ∈ S | S.piecewise a y i ≠ x i}) ?_ ?_ ?_ ?_
-  · rwa [card_image_of_injOn hinj, hcard] at hlt
-  · rw [coe_image]
-    rintro _ ⟨B, hB, rfl⟩ _ ⟨C, hC, rfl⟩ hBC
-    exact (h𝓑 hB hC (ne_of_apply_ne (· \ S) hBC)).mono sdiff_subset sdiff_subset
-  · simpa using hsens
+  rw [← hcard]
+  refine card_lt_blockSensitivityAt h𝓑 hsens (D := {i ∈ S | S.piecewise a y i ≠ x i}) ?_ ?_
   · rw [hS.apply_eq fun i hi => ?_]
     · exact hy.symm
     cases h₁ : S.piecewise a y i <;> cases h₂ : x i <;> simp [flipBlock_apply, hi, h₂]
-  · simp only [mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
-    exact fun B _ => disjoint_sdiff.mono_left (filter_subset _ _)
+  · exact fun B hB => (hdisj B hB).mono_left (filter_subset _ _)
 
 /-- The decision-tree complexity is at most `C^(b)(f)` times `k` when the block sensitivity of
 `f` is at most `k` at every input where `f` does not take the value `b`. -/
