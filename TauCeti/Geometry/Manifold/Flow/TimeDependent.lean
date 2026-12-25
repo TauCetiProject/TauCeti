@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.VectorField.Suspension
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
-import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # Time-dependent flows on manifolds
@@ -169,17 +168,25 @@ private theorem isMIntegralCurveOn_lift {γ : ℝ → M} {a b : ℝ}
       (Ioo (a - s) (b - s)) := fun r hr ↦
   (hasMFDerivAt_lift (hγ _ ⟨by linarith [hr.1], by linarith [hr.2]⟩)).hasMFDerivWithinAt
 
-/-- A curve `γ` solving the time-dependent equation `γ' t = X t (γ t)` at all times lifts, through
-its clock, to the integral curve `t ↦ (t, γ t)` of the suspension of `X`. -/
-theorem isMIntegralCurve_timeDependentSuspensionField {γ : ℝ → M}
-    (hγ : ∀ t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ t ((1 : ℝ →L[ℝ] ℝ).smulRight (X t (γ t)))) :
-    IsMIntegralCurve (fun t ↦ (t, γ t)) (timeDependentSuspensionField X) := fun t ↦ by
-  have h := hasMFDerivAt_lift (s := 0) (τ := t) (by rw [zero_add]; exact hγ t)
+/-- If a curve `γ` satisfies `γ' t = X t (γ t)` at the time `t`, then the curve `r ↦ (r, γ r)` has
+the value of the suspension of `X` as its derivative at `t`. -/
+private theorem hasMFDerivAt_clock_prodMk {γ : ℝ → M} {t : ℝ}
+    (hγ : HasMFDerivAt 𝓘(ℝ, ℝ) I γ t ((1 : ℝ →L[ℝ] ℝ).smulRight (X t (γ t)))) :
+    HasMFDerivAt 𝓘(ℝ, ℝ) (𝓘(ℝ, ℝ).prod I) (fun r ↦ (r, γ r)) t
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (timeDependentSuspensionField X (t, γ t))) := by
+  have h := hasMFDerivAt_lift (s := 0) (τ := t) (by rw [zero_add]; exact hγ)
   -- `simp` cannot remove the clock shift `0 + r` inside `h`: the derivative's type is the tangent
   -- space at the curve's value, so rewriting under the binder is ill-typed. Rewrite the whole
   -- curve at once instead.
   rwa [zero_add, show (fun r : ℝ ↦ (0 + r, γ (0 + r))) = fun r ↦ (r, γ r) from
     funext fun r ↦ by rw [zero_add]] at h
+
+/-- A curve `γ` solving the time-dependent equation `γ' t = X t (γ t)` at all times lifts, through
+its clock, to the integral curve `t ↦ (t, γ t)` of the suspension of `X`. -/
+theorem isMIntegralCurve_timeDependentSuspensionField {γ : ℝ → M}
+    (hγ : ∀ t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ t ((1 : ℝ →L[ℝ] ℝ).smulRight (X t (γ t)))) :
+    IsMIntegralCurve (fun t ↦ (t, γ t)) (timeDependentSuspensionField X) :=
+  fun t ↦ hasMFDerivAt_clock_prodMk (hγ t)
 
 /-- A solution `γ` of the time-dependent equation on an open interval containing `s` and `t` stays
 in the domain of the time-dependent flow: `((s, t), γ s)` lies in it. -/
@@ -744,14 +751,12 @@ private theorem exists_isMIntegralCurveOn_eq_clock_const_on_uIcc [CompleteSpace 
       IsMIntegralCurveOn γ (timeDependentSuspensionField X) (Ioo l r) by
     obtain ⟨γ, l, r, hl, hr, hγx, hγ⟩ := this
     refine ⟨fun u ↦ γ (u + s), l - s, r - s,
-      ⟨by dsimp [a] at hl; linarith [min_le_left s t],
-        by dsimp [b] at hr; linarith [le_max_left s t]⟩,
-      ⟨by dsimp [a] at hl; linarith [min_le_right s t],
-        by dsimp [b] at hr; linarith [le_max_right s t]⟩,
+      ⟨sub_neg.2 (hl.trans_le (min_le_left s t)), sub_pos.2 ((le_max_left s t).trans_lt hr)⟩,
+      ⟨sub_lt_sub_right (hl.trans_le (min_le_right s t)) s,
+        sub_lt_sub_right ((le_max_right s t).trans_lt hr) s⟩,
       by simpa using hγx s left_mem_uIcc,
       by simpa using hγx t right_mem_uIcc, ?_⟩
-    exact (hγ.comp_add s).mono fun u hu ↦
-      ⟨by linarith [hu.1], by linarith [hu.2]⟩
+    exact (hγ.comp_add s).mono fun u hu ↦ ⟨by linarith [hu.1], by linarith [hu.2]⟩
   -- Glue local suspension solutions onto the lifted constant segment at both endpoints.
   have hW := contMDiff_timeDependentSuspensionField hX
   obtain ⟨w, hw, ε, hε, hf⟩ := exists_mem_nhds_forall_exists_isMIntegralCurveOn_Ioo
@@ -780,18 +785,10 @@ private theorem exists_isMIntegralCurveOn_eq_clock_const_on_uIcc [CompleteSpace 
         (L := fun _ p ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (timeDependentSuspensionField X p))
       · exact hgb.symm
       · intro hub
-        have hconst := (hasMFDerivAt_id (I := 𝓘(ℝ, ℝ)) u).prodMk
-          (hasMFDerivAt_const (I := 𝓘(ℝ, ℝ)) (I' := I) x u)
-        exact hconst.congr_mfderiv (by
-          simp only [timeDependentSuspensionField_def, hx u ⟨hau, hub⟩]
-          apply ContinuousLinearMap.ext
-          intro v
-          apply Prod.ext
-          · exact (mul_one (M := ℝ) v).symm
-          -- Evaluate the scalar map before acting on the spatial tangent fibre.
-          · change (0 : TangentSpace I x) =
-              ((1 : ℝ →L[ℝ] ℝ) v) • (0 : TangentSpace I x)
-            exact (smul_zero _).symm)
+        -- The constant curve at `x` solves the equation at time `u`, where the field vanishes.
+        refine hasMFDerivAt_clock_prodMk (γ := fun _ ↦ x) ?_
+        rw [hx u ⟨hau, hub⟩, ContinuousLinearMap.smulRight_zero]
+        exact hasMFDerivAt_const x u
       · intro hbu
         exact (hg.isMIntegralCurveAt (Ioo_mem_nhds (by linarith) hu.2)).hasMFDerivAt
 

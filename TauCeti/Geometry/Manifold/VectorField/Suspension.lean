@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.TimeSpace
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Geometry.Manifold.VectorField.Constant
 
 /-!
 # The suspension of a time-dependent vector field
@@ -94,13 +95,10 @@ theorem contMDiffWithinAt_const_prod_field_along {g : N → ℝ × M}
     (hX : ContMDiffWithinAt J I.tangent n
       (fun z ↦ (⟨(g z).2, X z⟩ : TangentBundle I M)) s z₀) :
     ContMDiffWithinAt J (𝓘(ℝ, ℝ).prod I).tangent n
-      (fun z ↦ (⟨g z, (c, X z)⟩ : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M))) s z₀ := by
-  have hclock : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ).tangent n
-      (fun s : ℝ ↦ (⟨s, c⟩ : TangentBundle 𝓘(ℝ, ℝ) ℝ)) :=
-    contMDiff_vectorSpace_iff_contDiff.2 contDiff_const
-  exact (contMDiff_equivTangentBundleProd_symm (I := 𝓘(ℝ, ℝ)) (M := ℝ) (I' := I)
+      (fun z ↦ (⟨g z, (c, X z)⟩ : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M))) s z₀ :=
+  (contMDiff_equivTangentBundleProd_symm (I := 𝓘(ℝ, ℝ)) (M := ℝ) (I' := I)
     (M' := M)).contMDiffAt.comp_contMDiffWithinAt z₀
-      ((hclock.contMDiffAt.comp_contMDiffWithinAt z₀ hg).prodMk hX)
+      (((contMDiff_tangentBundle_mk_const c).contMDiffAt.comp_contMDiffWithinAt z₀ hg).prodMk hX)
 
 /-- For a family `X` of time-dependent vector fields on `M`, indexed by the points `a` of a
 manifold `N` and jointly `C^n` in the parameter, the time and the point, and a real number `c`,

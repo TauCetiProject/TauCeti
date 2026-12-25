@@ -25,7 +25,7 @@ forms on the tangent spaces of `ℝ × N` with
 Tangent vectors are split into time and space components by
 `TauCeti.Manifold.tangentSpaceTimeProdEquiv`. Regularity of `c`, `v` and `h` is not part of the
 definition. This file identifies the field at a point with the algebraic form
-`LinearMap.BilinForm.acousticalForm`, proves that it is `C^n` at a point where `c`, `v` and `h`
+`LinearMap.BilinForm.acousticalForm`, proves that it is `C^n` within any set where `c`, `v` and `h`
 are, and that it is natural under maps `id × φ` of the space factor.
 
 The *material field* `B = ∂_t + v` is the suspension `TauCeti.timeDependentSuspensionField v` of the
@@ -37,7 +37,9 @@ wherever `v` is, by `TauCeti.contMDiffWithinAt_timeDependentSuspensionField`.
 * `TauCeti.Manifold.acousticalTangentSpaceBilinear`: the acoustical field.
 * `TauCeti.Manifold.toBilinForm_acousticalTangentSpaceBilinear`: at a point it is the acoustical
   form, read through the splitting.
-* `TauCeti.Manifold.contMDiffAt_acousticalTangentSpaceBilinear`: its regularity.
+* `TauCeti.Manifold.contMDiffWithinAt_acousticalTangentSpaceBilinear`,
+  `TauCeti.Manifold.contMDiffAt_acousticalTangentSpaceBilinear` and
+  `TauCeti.Manifold.contMDiffOn_acousticalTangentSpaceBilinear`: its regularity.
 * `TauCeti.Manifold.acousticalTangentSpaceBilinear_mfderiv_prodMap_id`: the pullback of an
   acoustical field along `id × φ` is the acoustical field of the pulled-back data.
 * `TauCeti.Manifold.acousticalTangentSpaceBilinear_apply_timeDependentSuspensionField`: the pairing
@@ -102,37 +104,42 @@ theorem toBilinForm_acousticalTangentSpaceBilinear (p : ℝ × N) :
     ContinuousLinearMap.toBilinForm_apply, acousticalTangentSpaceBilinear_apply]
   simp
 
-/-- **Regularity of the acoustical field.** At a point where the speed `c`, the time-dependent
-velocity field `v` and the field `h` of bilinear forms are `C^n`, so is the acoustical field, as a
-section of the bundle of tangent bilinear forms of `ℝ × N`. This includes `n = 0`. -/
-theorem contMDiffAt_acousticalTangentSpaceBilinear [IsManifold J 1 N] {n : ℕ∞ω}
-    {p₀ : ℝ × N} (hc : ContMDiffAt (𝓘(ℝ).prod J) 𝓘(ℝ) n c p₀)
-    (hv : ContMDiffAt (𝓘(ℝ).prod J) J.tangent n
-      (fun p ↦ TotalSpace.mk' F (E := TangentSpace J) p.2 (v p.1 p.2)) p₀)
-    (hh : ContMDiffAt J (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) x (h x)) p₀.2) :
-    ContMDiffAt (𝓘(ℝ).prod J) ((𝓘(ℝ).prod J).prod 𝓘(ℝ, ℝ × F →L[ℝ] ℝ × F →L[ℝ] ℝ)) n
+/-- **Regularity of the acoustical field.** Within a set `s`, at a point where the speed `c` and
+the time-dependent velocity field `v` are `C^n` within `s` and the field `h` of bilinear forms is
+`C^n` within the projection of `s` to `N`, the acoustical field is `C^n` within `s`, as a section of
+the bundle of tangent bilinear forms of `ℝ × N`. This includes `n = 0`. -/
+theorem contMDiffWithinAt_acousticalTangentSpaceBilinear [IsManifold J 1 N] {n : ℕ∞ω}
+    {s : Set (ℝ × N)} {p₀ : ℝ × N} (hc : ContMDiffWithinAt (𝓘(ℝ).prod J) 𝓘(ℝ) n c s p₀)
+    (hv : ContMDiffWithinAt (𝓘(ℝ).prod J) J.tangent n
+      (fun p ↦ TotalSpace.mk' F (E := TangentSpace J) p.2 (v p.1 p.2)) s p₀)
+    (hh : ContMDiffWithinAt J (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) x (h x)) (Prod.snd '' s) p₀.2) :
+    ContMDiffWithinAt (𝓘(ℝ).prod J) ((𝓘(ℝ).prod J).prod 𝓘(ℝ, ℝ × F →L[ℝ] ℝ × F →L[ℝ] ℝ)) n
       (fun p ↦ TotalSpace.mk' (ℝ × F →L[ℝ] ℝ × F →L[ℝ] ℝ) p
-        (acousticalTangentSpaceBilinear c v h p)) p₀ := by
-  rw [contMDiffAt_section_iff] at hh ⊢
+        (acousticalTangentSpaceBilinear c v h p)) s p₀ := by
+  rw [contMDiffWithinAt_section_iff] at hh ⊢
   -- The coordinate expressions of `v` and `h` in the trivializations at `p₀`.
   let V : ℝ × N → F := fun p ↦ (trivializationAt F (TangentSpace J) p₀.2 ⟨p.2, v p.1 p.2⟩).2
-  have hV : ContMDiffAt (𝓘(ℝ).prod J) 𝓘(ℝ, F) n V p₀ := (contMDiffAt_totalSpace_iff.mp hv).2
-  have hH := hh.comp p₀ (contMDiffAt_snd (I := 𝓘(ℝ)) (J := J))
+  have hV : ContMDiffWithinAt (𝓘(ℝ).prod J) 𝓘(ℝ, F) n V s p₀ :=
+    (contMDiffWithinAt_totalSpace_iff.mp hv).2
+  have hH := hh.comp p₀ (contMDiffWithinAt_snd (I := 𝓘(ℝ)) (J := J)) (s.mapsTo_image Prod.snd)
   -- In the trivialization at `p₀` the field is the acoustical form of the coordinate expressions
   -- of `c`, `v` and `h`. Here `dt` and `D p` are the coordinate expressions of the forms `dt` and
   -- `dx - v dt`.
   let dt := ContinuousLinearMap.fst ℝ ℝ F
   let L : F →L[ℝ] ℝ × F →L[ℝ] F := smulRightL ℝ ℝ ℝ (ℝ × F) F dt
   let D : ℝ × N → ℝ × F →L[ℝ] F := fun p ↦ .snd ℝ ℝ F - L (V p)
-  have hD : ContMDiffAt (𝓘(ℝ).prod J) 𝓘(ℝ, ℝ × F →L[ℝ] F) n D p₀ :=
-    contMDiffAt_const.sub (L.contMDiff.contMDiffAt.comp p₀ hV)
-  have key := (((compL ℝ (ℝ × F) F ℝ).flip.contMDiff.contMDiffAt.comp p₀ hD).clm_comp
-    (hH.clm_comp hD)).sub ((hc.pow 2).smul (contMDiffAt_const (c := dt.smulRight dt)))
-  apply key.congr_of_eventuallyEq
-  filter_upwards [(trivializationAt (ℝ × F) (TangentSpace (𝓘(ℝ).prod J) : ℝ × N → Type _)
-    p₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt (ℝ × F)
-      (TangentSpace (𝓘(ℝ).prod J) : ℝ × N → Type _) p₀)] with q hq
+  have hD : ContMDiffWithinAt (𝓘(ℝ).prod J) 𝓘(ℝ, ℝ × F →L[ℝ] F) n D s p₀ :=
+    contMDiffWithinAt_const.sub (L.contMDiff.contMDiffAt.comp_contMDiffWithinAt p₀ hV)
+  have key := (((compL ℝ (ℝ × F) F ℝ).flip.contMDiff.contMDiffAt.comp_contMDiffWithinAt p₀
+    hD).clm_comp (hH.clm_comp hD)).sub
+      ((hc.pow 2).smul (contMDiffWithinAt_const (c := dt.smulRight dt)))
+  -- The two expressions agree near `p₀`, also at `p₀` itself, which need not lie in `s`.
+  refine contMDiffWithinAt_insert_self.mp ((contMDiffWithinAt_insert_self.mpr
+    key).congr_of_eventuallyEq_of_mem ?_ (Set.mem_insert _ _))
+  filter_upwards [mem_nhdsWithin_of_mem_nhds ((trivializationAt (ℝ × F)
+    (TangentSpace (𝓘(ℝ).prod J) : ℝ × N → Type _) p₀).open_baseSet.mem_nhds
+      (mem_baseSet_trivializationAt (ℝ × F) _ p₀))] with q hq
   have hq₂ : q.2 ∈ (trivializationAt F (TangentSpace J : N → Type _) p₀.2).baseSet := by
     simp only [TangentBundle.trivializationAt_baseSet] at hq ⊢
     exact hq.2
@@ -156,6 +163,34 @@ theorem contMDiffAt_acousticalTangentSpaceBilinear [IsManifold J 1 N] {n : ℕ�
     tangentSpaceTimeProdEquiv_symmL_trivializationAt hq']
   simp only [map_sub, map_smul, hvq]
   ring
+
+/-- The acoustical field is `C^n` at a point where the speed `c`, the velocity field `v` and the
+field `h` of bilinear forms are. -/
+theorem contMDiffAt_acousticalTangentSpaceBilinear [IsManifold J 1 N] {n : ℕ∞ω}
+    {p₀ : ℝ × N} (hc : ContMDiffAt (𝓘(ℝ).prod J) 𝓘(ℝ) n c p₀)
+    (hv : ContMDiffAt (𝓘(ℝ).prod J) J.tangent n
+      (fun p ↦ TotalSpace.mk' F (E := TangentSpace J) p.2 (v p.1 p.2)) p₀)
+    (hh : ContMDiffAt J (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) x (h x)) p₀.2) :
+    ContMDiffAt (𝓘(ℝ).prod J) ((𝓘(ℝ).prod J).prod 𝓘(ℝ, ℝ × F →L[ℝ] ℝ × F →L[ℝ] ℝ)) n
+      (fun p ↦ TotalSpace.mk' (ℝ × F →L[ℝ] ℝ × F →L[ℝ] ℝ) p
+        (acousticalTangentSpaceBilinear c v h p)) p₀ :=
+  (contMDiffWithinAt_acousticalTangentSpaceBilinear hc.contMDiffWithinAt hv.contMDiffWithinAt
+    hh.contMDiffWithinAt).contMDiffAt Filter.univ_mem
+
+/-- The acoustical field is `C^n` on any set `s` of `ℝ × N` on which the speed `c` and the velocity
+field `v` are, if the field `h` of bilinear forms is `C^n` on the projection of `s` to `N`. -/
+theorem contMDiffOn_acousticalTangentSpaceBilinear [IsManifold J 1 N] {n : ℕ∞ω}
+    {s : Set (ℝ × N)} (hc : ContMDiffOn (𝓘(ℝ).prod J) 𝓘(ℝ) n c s)
+    (hv : ContMDiffOn (𝓘(ℝ).prod J) J.tangent n
+      (fun p ↦ TotalSpace.mk' F (E := TangentSpace J) p.2 (v p.1 p.2)) s)
+    (hh : ContMDiffOn J (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) x (h x)) (Prod.snd '' s)) :
+    ContMDiffOn (𝓘(ℝ).prod J) ((𝓘(ℝ).prod J).prod 𝓘(ℝ, ℝ × F →L[ℝ] ℝ × F →L[ℝ] ℝ)) n
+      (fun p ↦ TotalSpace.mk' (ℝ × F →L[ℝ] ℝ × F →L[ℝ] ℝ) p
+        (acousticalTangentSpaceBilinear c v h p)) s :=
+  fun p hp ↦ contMDiffWithinAt_acousticalTangentSpaceBilinear (hc p hp) (hv p hp)
+    (hh p.2 (Set.mem_image_of_mem _ hp))
 
 /-! ### The material field -/
 

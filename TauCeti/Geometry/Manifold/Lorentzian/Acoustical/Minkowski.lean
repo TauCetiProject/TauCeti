@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Lorentzian.Acoustical
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski
 public import TauCeti.Geometry.Manifold.Lorentzian.Pullback
+public import TauCeti.Geometry.Manifold.VectorField.Constant
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
@@ -89,17 +90,7 @@ theorem acousticalToMinkowski_symm_apply (c : ℝ) (hc : c ≠ 0) (v : E) (q : �
   simp [acousticalToMinkowski, ContinuousLinearEquiv.skewProd_symm_apply,
     ContinuousLinearEquiv.unitsEquivAut_apply_symm, mul_comm]
 
-variable (k : ℕ∞ω) (U : Opens (ℝ × E)) (v : E)
-
-/-- A constant velocity field is of every class `C^k`. -/
-theorem contMDiffOn_const_velocity :
-    ContMDiffOn (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E).tangent k
-      (fun p : ℝ × E ↦ TotalSpace.mk' E (E := TangentSpace 𝓘(ℝ, E)) p.2
-        ((NormedSpace.fromTangentSpace p.2).symm v)) U :=
-  ((contMDiff_tangentBundleModelSpaceHomeomorph_symm_prodMk_const 𝓘(ℝ, E) v k).comp
-    contMDiff_snd).contMDiffOn
-
-variable {k U v} {c : ℝ} (hc : c ≠ 0)
+variable {U : Opens (ℝ × E)} {v : E} {c : ℝ} (hc : c ≠ 0)
 
 /-- The map `(t, x) ↦ (c t, x - t v)` is smooth on `U`. -/
 theorem contMDiff_acousticalToMinkowski {n : ℕ∞ω} :
@@ -136,22 +127,22 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 Euclidean space `E`, on an open subset `U` of `ℝ × E`: the metric `-c² dt² + |dx - v dt|²`. -/
 def uniformAcousticalMetric : LorentzianMetric (𝓘(ℝ).prod 𝓘(ℝ, E)) U k :=
   ((riemannianMetricVectorSpace E).ofLE le_top).acousticalMetric (c := fun _ ↦ c)
-    (v := fun _ x ↦ (NormedSpace.fromTangentSpace x).symm v) contMDiffOn_const
-    (contMDiffOn_const_velocity k U v) fun _ _ ↦ hc
+    (v := fun _ ↦ constVectorField v) contMDiffOn_const
+    ((contMDiff_constVectorField v).comp contMDiff_snd).contMDiffOn fun _ _ ↦ hc
 
 /-- The time orientation `[∂_t + v]` of the acoustical metric of a uniform flow. -/
 def uniformAcousticalTimeOrientation : (uniformAcousticalMetric k U c hc v).TimeOrientation :=
   ((riemannianMetricVectorSpace E).ofLE le_top).acousticalTimeOrientation (c := fun _ ↦ c)
-    (v := fun _ x ↦ (NormedSpace.fromTangentSpace x).symm v) contMDiffOn_const
-    (contMDiffOn_const_velocity k U v) fun _ _ ↦ hc
+    (v := fun _ ↦ constVectorField v) contMDiffOn_const
+    ((contMDiff_constVectorField v).comp contMDiff_snd).contMDiffOn fun _ _ ↦ hc
 
 /-- The acoustical metric of a uniform flow is the acoustical metric over the Euclidean metric of
 `E`, for constant sound speed and velocity. -/
 theorem uniformAcousticalMetric_def :
     uniformAcousticalMetric k U c hc v =
       ((riemannianMetricVectorSpace E).ofLE le_top).acousticalMetric (c := fun _ ↦ c)
-        (v := fun _ x ↦ (NormedSpace.fromTangentSpace x).symm v) contMDiffOn_const
-        (contMDiffOn_const_velocity k U v) fun _ _ ↦ hc :=
+        (v := fun _ ↦ constVectorField v) contMDiffOn_const
+        ((contMDiff_constVectorField v).comp contMDiff_snd).contMDiffOn fun _ _ ↦ hc :=
   (rfl)
 
 /-- The time orientation of a uniform flow is that of the acoustical metric over the Euclidean
@@ -160,8 +151,8 @@ theorem uniformAcousticalTimeOrientation_def :
     uniformAcousticalTimeOrientation k U c hc v =
       (uniformAcousticalMetric_def k U c hc v).symm ▸
         ((riemannianMetricVectorSpace E).ofLE le_top).acousticalTimeOrientation (c := fun _ ↦ c)
-          (v := fun _ x ↦ (NormedSpace.fromTangentSpace x).symm v) contMDiffOn_const
-          (contMDiffOn_const_velocity k U v) fun _ _ ↦ hc :=
+          (v := fun _ ↦ constVectorField v) contMDiffOn_const
+          ((contMDiff_constVectorField v).comp contMDiff_snd).contMDiffOn fun _ _ ↦ hc :=
   (rfl)
 
 variable {k U c v}
@@ -176,7 +167,7 @@ theorem uniformAcousticalMetric_apply (p : U) (u w : TangentSpace (𝓘(ℝ).pro
     ContMDiffRiemannianMetric.ofLE_inner, riemannianMetricVectorSpace_inner,
     LinearMap.BilinForm.acousticalForm_apply, openTangentSpaceModelSpaceEquiv_apply,
     openTangentSpaceModelSpaceEquiv_apply, innerₗ_apply_apply]
-  simp only [map_sub, map_smul, ContinuousLinearEquiv.apply_symm_apply]
+  simp only [constVectorField_apply, map_sub, map_smul, ContinuousLinearEquiv.apply_symm_apply]
 
 /-- The acoustical metric of a uniform flow, evaluated on vectors given by their components in
 `ℝ × E`, is the acoustical form. -/
@@ -206,11 +197,10 @@ omit [FiniteDimensional ℝ E] in
 private theorem riemannianMetricVectorSpace_inner_sub_smul_self (x : E) (a : ℝ)
     (X : TangentSpace 𝓘(ℝ, E) x) :
     (riemannianMetricVectorSpace E).inner x
-        (X - a • (NormedSpace.fromTangentSpace x).symm v)
-        (X - a • (NormedSpace.fromTangentSpace x).symm v) =
+        (X - a • constVectorField v x) (X - a • constVectorField v x) =
       ‖NormedSpace.fromTangentSpace x X - a • v‖ ^ 2 := by
   rw [riemannianMetricVectorSpace_inner, real_inner_self_eq_norm_sq, map_sub, map_smul,
-    ContinuousLinearEquiv.apply_symm_apply]
+    constVectorField_apply, ContinuousLinearEquiv.apply_symm_apply]
 
 /-- A vector is future-directed causal for the uniform flow exactly when its time component `a` is
 positive and `‖X - a v‖ ≤ |c| a`. -/
