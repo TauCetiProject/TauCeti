@@ -13,7 +13,6 @@ import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.OuterMeasure.AE
-import TauCeti.Probability.Moments.Chebyshev
 
 /-! # Convergence in measure: bounds, continuous transformations, and algebraic operations
 
@@ -498,23 +497,6 @@ theorem tendsto_measure_norm_ge_of_tendsto_integral_norm {ι E : Type*}
     ← ENNReal.ofReal_div_of_pos hε] at hMarkov
   simpa only [ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)] using hMarkov
 
-/-- Convergence in mean square implies convergence in measure, for any measure and filter.
-Integrability of the squared deviations is needed only eventually. -/
-theorem tendstoInMeasure_of_tendsto_integral_norm_sq {Ω E ι : Type*}
-    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [SeminormedAddCommGroup E]
-    {l : Filter ι} {f : ι → Ω → E} {g : Ω → E}
-    (hint : ∀ᶠ k in l, Integrable (fun ω ↦ ‖f k ω - g ω‖ ^ 2) μ)
-    (hlim : Tendsto (fun k ↦ ∫ ω, ‖f k ω - g ω‖ ^ 2 ∂μ) l (𝓝 0)) :
-    TendstoInMeasure μ f l g := by
-  refine tendstoInMeasure_iff_norm.2 fun ε hε ↦ ?_
-  have hbound := ENNReal.continuous_ofReal.continuousAt.tendsto.comp
-    (hlim.div_const (ε ^ 2))
-  simp only [zero_div, ENNReal.ofReal_zero, Function.comp_def] at hbound
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbound
-    (Eventually.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [hint] with k hk
-  exact TauCeti.meas_ge_le_integral_sq_div_sq hk hε
-
 /-- Convergence in mean square, stated with the lower integral `∫⁻ ‖f k - g‖ₑ²`, implies
 convergence in measure, for any measure and filter. Measurability of the deviations is needed only
 eventually; no finiteness is assumed. -/
@@ -535,6 +517,23 @@ theorem tendstoInMeasure_of_tendsto_lintegral_enorm_sq {Ω E ι : Type*}
     (meas_ge_le_lintegral_div (hk.pow_const 2) hε2 (ENNReal.pow_ne_top hε_top))
   rw [Set.mem_ofPred_eq] at hω ⊢
   gcongr
+
+/-- Convergence in mean square implies convergence in measure, for any measure and filter.
+Integrability of the squared deviations is needed only eventually. -/
+theorem tendstoInMeasure_of_tendsto_integral_norm_sq {Ω E ι : Type*}
+    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [SeminormedAddCommGroup E]
+    {l : Filter ι} {f : ι → Ω → E} {g : Ω → E}
+    (hint : ∀ᶠ k in l, Integrable (fun ω ↦ ‖f k ω - g ω‖ ^ 2) μ)
+    (hlim : Tendsto (fun k ↦ ∫ ω, ‖f k ω - g ω‖ ^ 2 ∂μ) l (𝓝 0)) :
+    TendstoInMeasure μ f l g := by
+  refine tendstoInMeasure_of_tendsto_lintegral_enorm_sq (hint.mono fun k hk ↦ ?_) ?_
+  · simpa only [Real.sqrt_sq (norm_nonneg _), ofReal_norm] using
+      hk.aemeasurable.sqrt.ennreal_ofReal
+  · have h := ENNReal.tendsto_ofReal hlim
+    rw [ENNReal.ofReal_zero] at h
+    refine h.congr' (hint.mono fun k hk ↦ ?_)
+    rw [ofReal_integral_eq_lintegral_ofReal hk (.of_forall fun _ ↦ by positivity)]
+    simp only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
 
 /-- **Convergence in mean square gives an almost everywhere convergent subsequence.** If
 `‖f n - g‖²` is eventually integrable and `∫ ‖f n - g‖² → 0`, then a subsequence of `f n`

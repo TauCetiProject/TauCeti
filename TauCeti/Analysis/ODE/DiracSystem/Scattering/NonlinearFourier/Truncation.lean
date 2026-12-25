@@ -73,7 +73,8 @@ For the transmission coefficients, the concatenation law
 The tail transform `ρ₂` tends to `0` in `L²(ℝ)`, and `a₂⁻¹` tends to `1` in `L²(Π)` for the
 Poisson measure `Π`: it is the boundary function of the holomorphic function `1 / a_{>T}(∞, ·)`,
 bounded by `1`, so `∫ |a₂⁻¹ - 1|² dΠ ≤ 2π (1 - Re a_{>T}(∞, i)⁻¹)`
-(`TauCeti.integral_norm_upperHalfPlaneBoundaryFun_sub_one_sq_le`), and `a_{>T}(∞, i) → 1`.
+(`TauCeti.integral_upperHalfPlanePoissonMeasure_norm_upperHalfPlaneBoundaryFun_sub_one_sq_le`),
+and `a_{>T}(∞, i) → 1`.
 Hence `a(T, ·) / a(∞, ·) → 1` in `Π`-measure. Multiplying by the fixed function `a(∞, ·)` and
 then by `ρ(T, ·) → q^*` gives the convergence of `a(T, ·)` and of `b(T, ·) = ρ(T, ·) a(T, ·)`.
 
@@ -353,7 +354,7 @@ private theorem tendstoInMeasure_inv_diracScatteringABoundary_comp_add :
   · filter_upwards [eventually_ge_atTop 0] with T hT
     have hq₂ := hq.comp_add_left_restrict_Ici_of_nonneg hT
     simp only [diracScatteringABoundary_def, inv_inv]
-    exact integrable_norm_upperHalfPlaneBoundaryFun_sub_sq
+    exact integrable_upperHalfPlanePoissonMeasure_norm_upperHalfPlaneBoundaryFun_sub_sq
       (differentiableOn_inv_diracScatteringALimit hq₂)
       (norm_inv_diracScatteringALimit_le_one_of_memLp hq₂) 1
   · have hlim : Tendsto (fun T ↦ 2 * π *
@@ -364,7 +365,7 @@ private theorem tendstoInMeasure_inv_diracScatteringABoundary_comp_add :
     filter_upwards [eventually_ge_atTop 0] with T hT
     have hq₂ := hq.comp_add_left_restrict_Ici_of_nonneg hT
     simp only [diracScatteringABoundary_def, inv_inv]
-    exact integral_norm_upperHalfPlaneBoundaryFun_sub_one_sq_le
+    exact integral_upperHalfPlanePoissonMeasure_norm_upperHalfPlaneBoundaryFun_sub_one_sq_le
       (differentiableOn_inv_diracScatteringALimit hq₂)
       (norm_inv_diracScatteringALimit_le_one_of_memLp hq₂)
 

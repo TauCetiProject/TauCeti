@@ -35,10 +35,10 @@ For `F` holomorphic and bounded on `ℂ₊`, by `‖F‖ ≤ S` say:
   (`TauCeti.integrable_upperHalfPlanePoissonMeasure_upperHalfPlaneBoundaryFun`), with
   `∫ F* dΠ = π F(i)` (`TauCeti.integral_upperHalfPlanePoissonMeasure_upperHalfPlaneBoundaryFun`).
   Also `|F* - c|² ∈ L¹(Π)` for every constant `c`
-  (`TauCeti.integrable_norm_upperHalfPlaneBoundaryFun_sub_sq`). If `‖F‖ ≤ 1`, then
-  `∫ |F* - 1|² dΠ ≤ 2π (1 - Re F(i))`
-  (`TauCeti.integral_norm_upperHalfPlaneBoundaryFun_sub_one_sq_le`), so `F*` is close to `1` in
-  `L²(Π)` when `F(i)` is close to `1`.
+  (`TauCeti.integrable_upperHalfPlanePoissonMeasure_norm_upperHalfPlaneBoundaryFun_sub_sq`).
+  If `‖F‖ ≤ 1`, then `∫ |F* - 1|² dΠ ≤ 2π (1 - Re F(i))`
+  (`TauCeti.integral_upperHalfPlanePoissonMeasure_norm_upperHalfPlaneBoundaryFun_sub_one_sq_le`),
+  so `F*` is close to `1` in `L²(Π)` when `F(i)` is close to `1`.
 * `F ↦ F*` is linear and multiplicative almost everywhere on bounded holomorphic functions
   (`TauCeti.upperHalfPlaneBoundaryFun_add_ae_eq`, `TauCeti.upperHalfPlaneBoundaryFun_smul_ae_eq`,
   `TauCeti.upperHalfPlaneBoundaryFun_mul_ae_eq`).
@@ -221,7 +221,7 @@ theorem integral_upperHalfPlanePoissonMeasure_upperHalfPlaneBoundaryFun
 
 /-- If `F` is holomorphic and bounded on `ℂ₊`, then `|F* - c|²` is integrable for the Poisson
 measure `Π = dx / (1 + x ^ 2)`, for every constant `c`. -/
-theorem integrable_norm_upperHalfPlaneBoundaryFun_sub_sq
+theorem integrable_upperHalfPlanePoissonMeasure_norm_upperHalfPlaneBoundaryFun_sub_sq
     (hF : DifferentiableOn ℂ F upperHalfPlaneSet) (hS : ∀ z ∈ upperHalfPlaneSet, ‖F z‖ ≤ S)
     (c : ℂ) :
     Integrable (fun x ↦ ‖upperHalfPlaneBoundaryFun F x - c‖ ^ 2) upperHalfPlanePoissonMeasure := by
@@ -235,7 +235,7 @@ theorem integrable_norm_upperHalfPlaneBoundaryFun_sub_sq
 
 /-- If `F` is holomorphic on `ℂ₊` with `‖F‖ ≤ 1`, then its boundary function satisfies
 `∫ |F* - 1|² dΠ ≤ 2π (1 - Re F(i))` for the Poisson measure `Π = dx / (1 + x ^ 2)`. -/
-theorem integral_norm_upperHalfPlaneBoundaryFun_sub_one_sq_le
+theorem integral_upperHalfPlanePoissonMeasure_norm_upperHalfPlaneBoundaryFun_sub_one_sq_le
     (hF : DifferentiableOn ℂ F upperHalfPlaneSet) (hS : ∀ z ∈ upperHalfPlaneSet, ‖F z‖ ≤ 1) :
     ∫ x, ‖upperHalfPlaneBoundaryFun F x - 1‖ ^ 2 ∂upperHalfPlanePoissonMeasure ≤
       2 * π * (1 - (F I).re) := by
@@ -255,7 +255,9 @@ theorem integral_norm_upperHalfPlaneBoundaryFun_sub_one_sq_le
     nlinarith
   calc ∫ x, ‖upperHalfPlaneBoundaryFun F x - 1‖ ^ 2 ∂upperHalfPlanePoissonMeasure
       ≤ ∫ x, 2 * (1 - (upperHalfPlaneBoundaryFun F x).re) ∂upperHalfPlanePoissonMeasure :=
-        integral_mono_ae (integrable_norm_upperHalfPlaneBoundaryFun_sub_sq hF hS 1) hg hpt
+        integral_mono_ae
+          (integrable_upperHalfPlanePoissonMeasure_norm_upperHalfPlaneBoundaryFun_sub_sq hF hS 1)
+          hg hpt
     _ = 2 * π * (1 - (F I).re) := by
         have h : ∫ x, (upperHalfPlaneBoundaryFun F x).re ∂upperHalfPlanePoissonMeasure =
             π * (F I).re := by
