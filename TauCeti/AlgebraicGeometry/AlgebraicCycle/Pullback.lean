@@ -89,14 +89,21 @@ lemma isFiberGenericPoint_of_pullbackMultiplicity_ne_zero (f : X ⟶ Y) {x : X}
   by_contra h
   exact hx (pullbackMultiplicity_of_not_isFiberGenericPoint f h)
 
+/-- At a generic point of its fibre over a point whose local ring is a field, for instance the
+generic point of an integral scheme, the multiplicity is the length of the local ring. -/
+lemma pullbackMultiplicity_of_isField_stalk (f : X ⟶ Y) {x : X} (hx : f.IsFiberGenericPoint x)
+    (hK : IsField (Y.presheaf.stalk (f x))) :
+    pullbackMultiplicity f x = (Module.length (X.presheaf.stalk x) (X.presheaf.stalk x)).toNat := by
+  rw [pullbackMultiplicity_of_isFiberGenericPoint f hx,
+    IsLocalRing.isField_iff_maximalIdeal_eq.mp hK, Ideal.map_bot,
+    (Submodule.quotEquivOfEqBot _ rfl).length_eq]
+
 /-- For a scheme over a field, the multiplicity at a generic point of an irreducible component is
 the length of the local ring. -/
 lemma pullbackMultiplicity_of_field {K : Type u} [Field K] (p : X ⟶ Spec (.of K)) {x : X}
     (hx : p.IsFiberGenericPoint x) :
-    pullbackMultiplicity p x = (Module.length (X.presheaf.stalk x) (X.presheaf.stalk x)).toNat := by
-  rw [pullbackMultiplicity_of_isFiberGenericPoint p hx,
-    IsLocalRing.isField_iff_maximalIdeal_eq.mp (Spec.isField_stalk _), Ideal.map_bot,
-    (Submodule.quotEquivOfEqBot _ rfl).length_eq]
+    pullbackMultiplicity p x = (Module.length (X.presheaf.stalk x) (X.presheaf.stalk x)).toNat :=
+  pullbackMultiplicity_of_isField_stalk p hx (Spec.isField_stalk _)
 
 /-- A morphism between spectra of fields has multiplicity one. -/
 @[simp]

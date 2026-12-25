@@ -21,7 +21,11 @@ its zero and infinity faces to `0` and `1`, respectively. In these coordinates a
 inserts a constant, while a degeneracy on cycles comes from the projection forgetting
 one coordinate. We construct the scheme maps, the cubical identities, and the pullback
 that exhibits a coordinate projection as a relative affine line. The face inserting `a` in
-coordinate `i` is the zero locus of its equation `x_i - a`. Over a locally Noetherian base,
+coordinate `i` is the zero locus of its equation `x_i - a`. These equations are compatible with
+change of base and with the coordinate projections, and a face in a coordinate other than the one
+deleted by a projection is the inverse image of the corresponding face of the smaller cube
+(`AlgebraicGeometry.AffineSpace.isPullback_cubeFace_succAbove_cubeForget`). Over a locally
+Noetherian base,
 passing from a point to the generic point of its fibre under a coordinate projection raises the
 dimension of its closure by one
 (`AlgebraicGeometry.AffineSpace.height_eq_height_cubeForget_add_one`).
@@ -303,6 +307,24 @@ lemma cubeFace_appTop_cubeFaceEquation_succAbove (i : Fin (n + 2)) (j : Fin (n +
   rw [cubeFaceEquation_def, cubeFaceEquation_def, map_sub, cubeFace_appTop_coord_succAbove,
     cubeFace_appTop_over_appTop]
 
+/-- The equation of a face pulls back along a coordinate projection to the equation of the
+corresponding face of the larger cube. -/
+@[simp]
+lemma cubeForget_appTop_cubeFaceEquation (l : Fin (n + 2)) (i : Fin (n + 1)) (a : Γ(S, ⊤)) :
+    (cubeForget S l).appTop (cubeFaceEquation S i a) = cubeFaceEquation S (l.succAbove i) a := by
+  rw [cubeFaceEquation_def, cubeFaceEquation_def, map_sub, cubeForget_appTop_coord,
+    ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, comp_over]
+
+/-- The equation of a face pulls back under change of base to the equation of the face with the
+inserted section pulled back. -/
+@[simp]
+lemma map_appTop_cubeFaceEquation (i : Fin (n + 1)) (a : Γ(T, ⊤)) (f : S ⟶ T) :
+    (map (ULift.{u} (Fin (n + 1))) f).appTop (cubeFaceEquation T i a) =
+      cubeFaceEquation S i (f.appTop a) := by
+  rw [cubeFaceEquation_def, cubeFaceEquation_def, map_sub, map_appTop_coord,
+    ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, map_over, Scheme.Hom.comp_appTop,
+    CommRingCat.comp_apply]
+
 /-- The points of a face are the zeros of its equation. -/
 lemma mem_range_cubeFace_iff {i : Fin (n + 1)} {a : Γ(S, ⊤)}
     {y : 𝔸(ULift.{u} (Fin (n + 1)); S)} :
@@ -387,5 +409,41 @@ lemma isPullback_cubeFace_cubeFace (i : Fin (n + 2)) (j : Fin (n + 1)) (a b : Γ
     simpa only [Category.assoc, reassoc_of% (fac s)] using s.condition
   · intro s m hm _
     simpa using congrArg (fun f ↦ f ≫ cubeForget S j) hm
+
+/-- A face in a coordinate other than the one deleted by a coordinate projection is the inverse
+image of the corresponding face of the smaller cube, as a scheme pullback. -/
+lemma isPullback_cubeFace_succAbove_cubeForget (l : Fin (n + 2)) (i : Fin (n + 1))
+    (a : Γ(S, ⊤)) :
+    IsPullback (cubeFace S (l.succAbove i) a) (cubeForget S (i.predAbove l))
+      (cubeForget S l) (cubeFace S i a) := by
+  have w := cubeFace_cubeForget_succAbove l i a
+  -- A map to the larger cube whose projection factors through the face factors through the face.
+  have fac (s : PullbackCone (cubeForget S l) (cubeFace S i a)) :
+      s.fst ≫ cubeForget S (l.succAbove i) ≫ cubeFace S (l.succAbove i) a = s.fst := by
+    apply hom_ext (by simp)
+    rintro ⟨k⟩
+    rcases Fin.eq_self_or_eq_succAbove (l.succAbove i) k with hk | ⟨k, rfl⟩
+    · subst k
+      have h := congrArg (fun g ↦ g.appTop (coord S (ULift.up i))) s.condition
+      rw [← Category.assoc, comp_cubeFace_appTop_coord]
+      simp only [Fin.insertNth_apply_same, Category.assoc, comp_over]
+      simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, cubeForget_appTop_coord,
+        cubeFace_appTop_coord_self] at h
+      have hbase : s.fst ≫ 𝔸(ULift.{u} (Fin (n + 2)); S) ↘ S =
+          s.snd ≫ 𝔸(ULift.{u} (Fin n); S) ↘ S := by
+        simpa using (reassoc_of% s.condition) (𝔸(ULift.{u} (Fin (n + 1)); S) ↘ S)
+      simpa only [hbase, Scheme.Hom.comp_appTop, CommRingCat.comp_apply] using h.symm
+    · rw [← Category.assoc, comp_cubeFace_appTop_coord]
+      simp only [Fin.insertNth_apply_succAbove, Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
+        cubeForget_appTop_coord]
+  refine IsPullback.of_isLimit (PullbackCone.IsLimit.mk w
+    (fun s ↦ s.fst ≫ cubeForget S (l.succAbove i))
+    (fun s ↦ by simpa only [Category.assoc] using fac s) ?_ ?_)
+  · intro s
+    apply (cancel_mono (cubeFace S i a)).mp
+    rw [Category.assoc, ← w]
+    simpa only [Category.assoc, reassoc_of% (fac s)] using s.condition
+  · intro s m hm _
+    simpa using congrArg (fun f ↦ f ≫ cubeForget S (l.succAbove i)) hm
 
 end AlgebraicGeometry.AffineSpace
