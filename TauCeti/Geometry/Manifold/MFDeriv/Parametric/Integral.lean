@@ -142,7 +142,7 @@ theorem mvfderiv_intervalIntegral_apply
       (range I) (φ x) :=
     hd.congr (fun y _ ↦ (hμ fun t ↦ G t (φ.symm y)).symm) (hμ fun t ↦ G t (φ.symm (φ x))).symm
   rw [mvfderiv_eq_fderivWithin_range
-    ((contMDiff_intervalIntegral (n := 1) hG a b x).mdifferentiableAt one_ne_zero)]
+    ((hG.parametric_intervalIntegral (n := 1) a b x).mdifferentiableAt one_ne_zero)]
   calc _ = (∫ t : Icc a b, D t ∂μ) v :=
         congrArg (· v) (hd'.fderivWithin (I.uniqueDiffOn _ (mem_range_self _)))
     _ = ∫ t : Icc a b, D t v ∂μ :=

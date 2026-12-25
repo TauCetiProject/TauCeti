@@ -231,10 +231,10 @@ theorem timeChangeFunctional_const {c : ℝ} (hc : c ≠ 0) (x : M) :
 
 /-- **The cocycle identity** `∫₀ᵗ d(1/h ∘ g^s)(v) ds + a_(g^t x)(Dg^t v)/h(g^t x) = a_x(v)/h(x)` of
 the time-change functionals. -/
-theorem intervalIntegral_add_timeChangeFunctional {x : M} (hx : x ∈ Λ) (t : ℝ) (v : S.stable x) :
+theorem intervalIntegral_add_timeChangeFunctional {x : M} (t : ℝ) (v : S.stable x) :
     (∫ s in 0..t, mvfderiv I (fun y ↦ (h (g s y))⁻¹) x (v : TangentSpace I x)) +
       (h (g t x))⁻¹ * S.timeChangeFunctional hΛ hh h0 (g t x)
-        ⟨mfderiv I I (g t) x v, S.mfderiv_mem_stable hx t v.property⟩ =
+        ⟨mfderiv I I (g t) x v, S.mfderiv_mem_stable t v.property⟩ =
       (h x)⁻¹ * S.timeChangeFunctional hΛ hh h0 x v := by
   set f := fun s ↦ mvfderiv I (fun y ↦ (h (g s y))⁻¹) x (v : TangentSpace I x)
   have hshift (s : ℝ) : f (s + t) =
@@ -247,7 +247,7 @@ theorem intervalIntegral_add_timeChangeFunctional {x : M} (hx : x ∈ Λ) (t : �
   have hft : IntegrableOn f (Ioi t) := by
     rw [← zero_add t, ← integrableOn_Ioi_comp_add_right_iff]
     simp only [hshift]
-    exact S.integrableOn_mvfderiv_inv_comp_flow hΛ hh h0 (S.mfderiv_mem_stable hx t v.property)
+    exact S.integrableOn_mvfderiv_inv_comp_flow hΛ hh h0 (S.mfderiv_mem_stable t v.property)
   rw [timeChangeFunctional_apply, timeChangeFunctional_apply, inv_mul_cancel_left₀ (h0 _),
     inv_mul_cancel_left₀ (h0 _), ← intervalIntegral.integral_interval_add_Ioi hf hft]
   congr 1
@@ -259,19 +259,18 @@ theorem intervalIntegral_add_timeChangeFunctional {x : M} (hx : x ∈ Λ) (t : �
 `w = Dg^t v`, the derivative `Dψ^σ` sends `v + a_x(v) X(x)` to `w + a_(g^t x)(w) X(g^t x)`. -/
 private theorem tangentMap_timeChange
     (hψ : ContMDiff (𝓘(ℝ).prod I) I 1 (uncurry ψ.toFun))
-    (hgen : ∀ x, ψ.generator I x = h x • g.generator I x) {x : M} (hx : x ∈ Λ) (t : ℝ)
-    (v : S.stable x) :
+    (hgen : ∀ x, ψ.generator I x = h x • g.generator I x) {x : M} (t : ℝ) (v : S.stable x) :
     tangentMap I I (ψ (∫ s in 0..t, (h (g s x))⁻¹))
         ⟨x, (v : TangentSpace I x) + S.timeChangeFunctional hΛ hh h0 x v • g.generator I x⟩ =
       ⟨g t x, mfderiv I I (g t) x v + S.timeChangeFunctional hΛ hh h0 (g t x)
-        ⟨mfderiv I I (g t) x v, S.mfderiv_mem_stable hx t v.property⟩ • g.generator I (g t x)⟩ := by
+        ⟨mfderiv I I (g t) x v, S.mfderiv_mem_stable t v.property⟩ • g.generator I (g t x)⟩ := by
   have hψd := hψ.mdifferentiable one_ne_zero
-  have hco := S.intervalIntegral_add_timeChangeFunctional hΛ hh h0 hx t v
+  have hco := S.intervalIntegral_add_timeChangeFunctional hΛ hh h0 t v
   set σ := ∫ s in 0..t, (h (g s x))⁻¹
   set c := ∫ s in 0..t, mvfderiv I (fun y ↦ (h (g s y))⁻¹) x (v : TangentSpace I x)
   set a := S.timeChangeFunctional hΛ hh h0 x v
   set a' := S.timeChangeFunctional hΛ hh h0 (g t x)
-    ⟨mfderiv I I (g t) x v, S.mfderiv_mem_stable hx t v.property⟩
+    ⟨mfderiv I I (g t) x v, S.mfderiv_mem_stable t v.property⟩
   have hv : tangentMap I I (ψ σ) ⟨x, (v : TangentSpace I x)⟩ =
       ⟨g t x, mfderiv I I (g t) x v - c • ψ.generator I (g t x)⟩ :=
     Flow.tangentMap_intervalIntegral_inv hΛ.contMDiff hψd hh h0 hgen t (x := x) v
@@ -343,7 +342,7 @@ private theorem map_timeChangeStable (hpos : ∀ x, 0 < h x)
   obtain ⟨t, rfl, -⟩ := hQ x hx τ
   have horb := Flow.apply_intervalIntegral_inv (hΛ.contMDiff.mdifferentiable one_ne_zero)
     (hψ.mdifferentiable one_ne_zero) hh.continuous h0 hgen t x
-  have key := S.tangentMap_timeChange hΛ hh h0 hψ hgen hx t
+  have key := S.tangentMap_timeChange hΛ hh h0 hψ hgen (x := x) t
   set σ := ∫ s in 0..t, (h (g s x))⁻¹
   ext y
   constructor
@@ -354,7 +353,7 @@ private theorem map_timeChangeStable (hpos : ∀ x, 0 < h x)
           S.timeChangeFunctional hΛ hh h0 x v • g.generator I x⟩ ∈
         {p : TangentBundle I M | p.snd ∈ S.timeChangeStable hΛ hh h0 p.proj} := by
       rw [key v]
-      exact (S.mem_timeChangeStable hΛ hh h0).2 ⟨⟨_, S.mfderiv_mem_stable hx t v.property⟩, rfl⟩
+      exact (S.mem_timeChangeStable hΛ hh h0).2 ⟨⟨_, S.mfderiv_mem_stable t v.property⟩, rfl⟩
     simpa only [mem_ofPred_eq, tangentMap, ContinuousLinearMap.coe_coe] using hmem
   · intro hy
     have hsurj : ∀ (z : M) (y : TangentSpace I z), z = g t x →
@@ -395,7 +394,7 @@ private theorem exists_norm_timeChangeStable_le [FiniteDimensional ℝ E] (hpos 
     simpa only [add_zero] using (hKv x hx v v.property _
       (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)) 0 (zero_mem _)).1
   have hnorm := congrArg (fun p : TangentBundle I M ↦ ‖p.snd‖)
-    (S.tangentMap_timeChange hΛ hh h0 hψ hgen hx t v)
+    (S.tangentMap_timeChange hΛ hh h0 hψ hgen t v)
   simp only [tangentMap] at hnorm
   set w := (v : TangentSpace I x) + S.timeChangeFunctional hΛ hh h0 x v • g.generator I x
   set σ := ∫ s in 0..t, (h (g s x))⁻¹
@@ -511,26 +510,26 @@ include hψ hgen
 /-- **The stable subspaces of a time change.** For every hyperbolic splitting `S` of the flow `g`
 and `T` of the flow with generator `h X`, the stable subspace of `T` at `x` is the graph
 `{v + a_x(v) X(x) : v ∈ E^s_x}` with `a_x(v) = h(x) ∫₀^∞ d(1/h)(Dg^t v) dt`. -/
-theorem mem_stable_iff_exists_add_smul {x : M} (hx : x ∈ Λ) {w : TangentSpace I x} :
+theorem mem_stable_iff_exists_add_smul {x : M} {w : TangentSpace I x} :
     w ∈ T.stable x ↔ ∃ v : S.stable x, (v : TangentSpace I x) +
       S.timeChangeFunctional hΛ hh (fun x ↦ (hpos x).ne') x v • g.generator I x = w := by
   obtain ⟨T', hT', -⟩ :=
     S.exists_flowHyperbolicSplitting_of_generator_eq_smul hΛ hh hpos hψ hgen
   have hΛψ := hΛ.of_generator_eq_smul hh hpos hψ hgen
-  rw [T.stable_eq_at T' hΛψ hΛψ hx hx, hT', mem_timeChangeStable]
+  rw [T.stable_eq T' hΛψ, hT', mem_timeChangeStable]
 
 /-- **The unstable subspaces of a time change.** For every hyperbolic splitting `S` of the flow `g`
 and `T` of the flow with generator `h X`, the unstable subspace of `T` at `x` is the graph
 `{v - a_x(v) X(x) : v ∈ E^u_x}` with `a_x(v) = h(x) ∫₀^∞ d(1/h)(Dg^(-t) v) dt`, the time-change
 functional of the reversed flow, whose generator is `-X`. -/
-theorem mem_unstable_iff_exists_sub_smul {x : M} (hx : x ∈ Λ) {w : TangentSpace I x} :
+theorem mem_unstable_iff_exists_sub_smul {x : M} {w : TangentSpace I x} :
     w ∈ T.unstable x ↔ ∃ v : S.reverse.stable x, (v : TangentSpace I x) -
       S.reverse.timeChangeFunctional hΛ.reverse hh (fun x ↦ (hpos x).ne') x v •
         g.generator I x = w := by
   obtain ⟨T', -, hT'⟩ :=
     S.exists_flowHyperbolicSplitting_of_generator_eq_smul hΛ hh hpos hψ hgen
   have hΛψ := hΛ.of_generator_eq_smul hh hpos hψ hgen
-  rw [T.unstable_eq_at T' hΛψ hΛψ hx hx, hT', mem_timeChangeStable]
+  rw [T.unstable_eq T' hΛψ, hT', mem_timeChangeStable]
   simp only [Flow.generator_reverse, smul_neg, ← sub_eq_add_neg]
 
 end FlowHyperbolicSplitting

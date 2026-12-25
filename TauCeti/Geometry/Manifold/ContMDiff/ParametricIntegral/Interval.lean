@@ -13,8 +13,8 @@ import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
 # Interval integrals of time-dependent functions on a manifold
 
 Let `G : ℝ → M → F` be a time-dependent function on a manifold `M`, jointly `C^n` on `ℝ × M`. Then
-`x ↦ ∫_a^b G(t, x) dt` is `C^n` on `M` (`TauCeti.contMDiff_intervalIntegral`). This is the case of
-a compact interval of parameters in `IsCompact.contMDiffAt_parametric_setIntegral`. The manifold
+`x ↦ ∫_a^b G(t, x) dt` is `C^n` on `M` (`ContMDiff.parametric_intervalIntegral`). This is the case
+of a compact interval of parameters in `IsCompact.contMDiffAt_parametric_setIntegral`. The manifold
 may have boundary and corners.
 
 The differential of this integral is computed in
@@ -34,7 +34,7 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
 
 /-- For a jointly `C^n` time-dependent function `G`, the integral `x ↦ ∫_a^b G(t, x) dt` is
 `C^n`. -/
-theorem contMDiff_intervalIntegral {n : ℕ∞} [IsManifold I n M]
+theorem _root_.ContMDiff.parametric_intervalIntegral {n : ℕ∞} [IsManifold I n M]
     (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, F) n (uncurry G)) (a b : ℝ) :
     ContMDiff I 𝓘(ℝ, F) n fun x ↦ ∫ t in a..b, G t x := by
   wlog hab : a ≤ b with h

@@ -17,10 +17,11 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 /-!
 # Time changes of flows on manifolds
 
-Let `g` be a flow on a manifold with generator `X`, let `h` be a nowhere vanishing function, and
-let `ψ` be a flow with generator `h X`. The two flows have the same orbits, run at different
-speeds: `ψ` reaches `g^t x` from `x` at the time `σ(t, x) = ∫₀ᵗ ds / h(g^s x)`. This file proves
-`ψ^(σ(t, x)) x = g^t x` and differentiates it in `x`:
+Let `g` be a jointly differentiable flow on a manifold with generator `X`, let `h` be a continuous
+nowhere vanishing function, and let `ψ` be a jointly differentiable flow with generator `h X`. The
+two flows have the same orbits, run at different speeds: `ψ` reaches `g^t x` from `x` at the time
+`σ(t, x) = ∫₀ᵗ ds / h(g^s x)`. This file proves `ψ^(σ(t, x)) x = g^t x` and, for `C¹` data `g` and
+`h`, differentiates it in `x`:
 `Dψ^σ v = Dg^t v - (∫₀ᵗ d(1/h ∘ g^s)(v) ds) h X`.
 
 The first identity holds because the curve `t ↦ ψ^(-σ(t, x)) (g^t x)` has velocity zero. The
@@ -65,9 +66,9 @@ theorem contMDiff_uncurry_inv_comp {n : ℕ∞ω} (hg : ContMDiff (𝓘(ℝ).pro
 
 variable [IsManifold I 1 M]
 
-/-- **Orbits of a time change.** Let the generator of the flow `ψ` be `h X`, for the generator `X`
-of `g` and a continuous nowhere vanishing function `h`. Then `ψ` reaches `g^t x` from `x` at the
-time `∫₀ᵗ ds / h(g^s x)`. -/
+/-- **Orbits of a time change.** Let `g` and `ψ` be jointly differentiable flows, and let the
+generator of `ψ` be `h X`, for the generator `X` of `g` and a continuous nowhere vanishing function
+`h`. Then `ψ` reaches `g^t x` from `x` at the time `∫₀ᵗ ds / h(g^s x)`. -/
 theorem apply_intervalIntegral_inv (hg : MDifferentiable (𝓘(ℝ).prod I) I (uncurry g.toFun))
     (hψ : MDifferentiable (𝓘(ℝ).prod I) I (uncurry ψ.toFun)) (hh : Continuous h)
     (h0 : ∀ x, h x ≠ 0) (hgen : ∀ x, ψ.generator I x = h x • g.generator I x) (t : ℝ) (x : M) :
@@ -107,9 +108,9 @@ theorem apply_intervalIntegral_inv (hg : MDifferentiable (𝓘(ℝ).prod I) I (u
   calc ψ (∫ s in 0..t, (h (g s x))⁻¹) x = ψ (∫ s in 0..t, (h (g s x))⁻¹) (F t) := by rw [hconst]
     _ = g t x := by rw [← map_add, add_neg_cancel, map_zero_apply]
 
-/-- **Orbits of a time change.** Let the generator of the flow `ψ` be `h X`, for the generator `X`
-of `g` and a continuous nowhere vanishing function `h`. Then the `ψ`-orbit of `x` is contained in
-the `g`-orbit of `x`. -/
+/-- **Orbits of a time change.** Let `g` and `ψ` be jointly differentiable flows, and let the
+generator of `ψ` be `h X`, for the generator `X` of `g` and a continuous nowhere vanishing function
+`h`. Then the `ψ`-orbit of `x` is contained in the `g`-orbit of `x`. -/
 theorem exists_apply_eq_of_generator_eq_smul
     (hg : MDifferentiable (𝓘(ℝ).prod I) I (uncurry g.toFun))
     (hψ : MDifferentiable (𝓘(ℝ).prod I) I (uncurry ψ.toFun)) (hh : Continuous h)
@@ -139,8 +140,9 @@ theorem exists_apply_eq_of_generator_eq_smul
     · rw [map_add, ← ht, hr]
   exact (hconst.apply_eq_of_preconnectedSpace 0 τ).mp ⟨0, by rw [map_zero_apply, map_zero_apply]⟩
 
-/-- A set invariant under the flow `g` with generator `X` is invariant under every flow with
-generator `h X`, for a continuous nowhere vanishing function `h`. -/
+/-- A set invariant under a jointly differentiable flow `g` with generator `X` is invariant under
+every jointly differentiable flow with generator `h X`, for a continuous nowhere vanishing function
+`h`. -/
 theorem _root_.IsInvariant.flow_of_generator_eq_smul {Λ : Set M} (hΛ : IsInvariant g Λ)
     (hg : MDifferentiable (𝓘(ℝ).prod I) I (uncurry g.toFun))
     (hψ : MDifferentiable (𝓘(ℝ).prod I) I (uncurry ψ.toFun)) (hh : Continuous h)
@@ -150,9 +152,9 @@ theorem _root_.IsInvariant.flow_of_generator_eq_smul {Λ : Set M} (hΛ : IsInvar
   rw [ht]
   exact hΛ t hx
 
-/-- **The linearized time change.** Let the generator of the flow `ψ` be `h X`, for the generator
-`X` of the `C¹` flow `g` and a nowhere vanishing `C¹` function `h`, and let
-`σ = ∫₀ᵗ ds / h(g^s x)` be the time at which `ψ` reaches `g^t x` from `x`. Then
+/-- **The linearized time change.** Let the generator of the jointly differentiable flow `ψ` be
+`h X`, for the generator `X` of the jointly `C¹` flow `g` and a nowhere vanishing `C¹` function `h`,
+and let `σ = ∫₀ᵗ ds / h(g^s x)` be the time at which `ψ` reaches `g^t x` from `x`. Then
 `Dψ^σ v = Dg^t v - (∫₀ᵗ d(1/h ∘ g^s)(v) ds) h X` in the tangent space at `ψ^σ x = g^t x`. -/
 theorem tangentMap_intervalIntegral_inv
     (hg : ContMDiff (𝓘(ℝ).prod I) I 1 (uncurry g.toFun))
@@ -165,7 +167,7 @@ theorem tangentMap_intervalIntegral_inv
   have hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry fun s y ↦ (h (g s y))⁻¹) :=
     contMDiff_uncurry_inv_comp hg hh h0
   have hσ : MDifferentiableAt I 𝓘(ℝ) (fun y ↦ ∫ s in 0..t, (h (g s y))⁻¹) x :=
-    (TauCeti.contMDiff_intervalIntegral (n := 1) hG 0 t).mdifferentiableAt one_ne_zero
+    (hG.parametric_intervalIntegral (n := 1) 0 t).mdifferentiableAt one_ne_zero
   have heq : (fun y ↦ ψ (∫ s in 0..t, (h (g s y))⁻¹) y) = g t :=
     funext fun y ↦ apply_intervalIntegral_inv (hg.mdifferentiable one_ne_zero) hψ hh.continuous
       h0 hgen t y
