@@ -440,12 +440,11 @@ theorem locallyNilpotentExp_apply_eq_sum_of_mul_eq_add {R M : Type*} [Semiring R
     rw [Nat.cast_add_choose ℚ]
     field_simp
   have hzero : (f ^ (k + m)) (g 0 x) = 0 := by
-    have h := hterm (k + m)
-    rw [sum_eq_zero fun p hp ↦ hF ?_, smul_eq_zero_iff_right (by positivity)] at h
-    · exact h
-    · have := mem_antidiagonal.1 hp
+    have h : ∑ p ∈ antidiagonal (k + m), F p = 0 := sum_eq_zero fun p hp ↦ hF <| by
+      have := mem_antidiagonal.1 hp
       simp only [mem_product, mem_range]
       omega
+    rwa [← hterm, smul_eq_zero_iff_right (by positivity)] at h
   rw [locallyNilpotentExp_apply_eq_sum f hf hzero, locallyNilpotentExp_apply_eq_sum f hf hm]
   calc _ = ∑ n ∈ range (k + m), ∑ p ∈ range k ×ˢ range m with p.1 + p.2 = n, F p := by
         refine sum_congr rfl fun n _ ↦ (hterm n).trans (sum_subset_zero_on_sdiff ?_ ?_ ?_).symm

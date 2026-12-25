@@ -55,11 +55,11 @@ matter, and there it is a finite sum
 * `TauCeti.CurrentAlgebra.congruenceInvariant_of_smoothModules_of_finite`,
   `TauCeti.CurrentAlgebra.congruenceInvariant_of_discreteModules_of_finite`: finitely generated
   smooth `U`-modules and finitely generated discrete `Û`-modules are congruence invariant.
-* `TauCeti.CurrentAlgebra.isObjectwiseCongruenceInvariant_of_le_smoothModules`,
-  `TauCeti.CurrentAlgebra.isObjectwiseCongruenceInvariant_of_le_discreteModules`: objectwise
+* `TauCeti.CurrentAlgebra.isObjectwiseCongruenceInvariant_isFG_of_le_smoothModules`,
+  `TauCeti.CurrentAlgebra.isObjectwiseCongruenceInvariant_isFG_of_le_discreteModules`: objectwise
   congruence invariance of the categories of finitely generated modules.
-* `TauCeti.CurrentAlgebra.isObjectwiseCongruenceInvariant_discreteCentralCharacterModules`: the case
-  of a fixed central character.
+* `TauCeti.CurrentAlgebra.isObjectwiseCongruenceInvariant_isFG_discreteCentralCharacterModules`:
+  the case of a fixed central character.
 
 ## References
 
@@ -263,7 +263,7 @@ theorem congruenceInvariant_of_smoothModules_of_finite {M : ModuleCat.{v} U}
 /-- For every property of smooth `U`-modules which is stable under twisting by loops, for instance
 smoothness itself, the category of its finitely generated modules is objectwise congruence
 invariant. -/
-theorem isObjectwiseCongruenceInvariant_of_le_smoothModules
+theorem isObjectwiseCongruenceInvariant_isFG_of_le_smoothModules
     (P : ObjectProperty (ModuleCat.{v} U)) (hP : P ≤ smoothModules (orderLeftIdeal Φ hΦ hΦs a)) :
     letI := (αL).restrictScalarsMonoidalLeftAction.{v}
     ∀ [P.IsStableUnderLeftAction (Discrete (loopFormStabilizer R H Φ))],
@@ -315,7 +315,7 @@ theorem congruenceInvariant_of_discreteModules_of_finite {M : ModuleCat.{v} Û}
 /-- For every property of discrete `Û`-modules which is stable under twisting by loops, for instance
 discreteness itself, the category of its finitely generated modules is objectwise congruence
 invariant. -/
-theorem isObjectwiseCongruenceInvariant_of_le_discreteModules
+theorem isObjectwiseCongruenceInvariant_isFG_of_le_discreteModules
     (P : ObjectProperty (ModuleCat.{v} Û)) (hP : P ≤ discreteModules Û) :
     letI := (βL).restrictScalarsMonoidalLeftAction.{v}
     ∀ [P.IsStableUnderLeftAction (Discrete (loopFormStabilizer R H Φ))],
@@ -332,7 +332,7 @@ theorem isObjectwiseCongruenceInvariant_of_le_discreteModules
 /-- **Congruence invariance at a central character.** Let `χ` be a character of the centre of `Û`
 preserved by the loops. The category of finitely generated discrete `Û`-modules on which the centre
 acts by `χ` is objectwise congruence invariant. -/
-theorem isObjectwiseCongruenceInvariant_discreteCentralCharacterModules
+theorem isObjectwiseCongruenceInvariant_isFG_discreteCentralCharacterModules
     (χ : Subalgebra.center R Û →ₐ[R] R)
     (hχ : ∀ g, χ.comp (Subalgebra.centerCongr
       (loopCompletedEnvelopingAut hΦ hΦs a g).symm).toAlgHom = χ) :
@@ -345,7 +345,7 @@ theorem isObjectwiseCongruenceInvariant_discreteCentralCharacterModules
   letI := (βL).restrictScalarsMonoidalLeftAction.{v}
   letI := MonoidHom.isStableUnderLeftAction_discreteCentralCharacterModules.{v}
     (loopCompletedEnvelopingAut hΦ hΦs a) χ continuous_loopCompletedEnvelopingAut_symm hχ
-  isObjectwiseCongruenceInvariant_of_le_discreteModules _
+  isObjectwiseCongruenceInvariant_isFG_of_le_discreteModules _
     (discreteCentralCharacterModules_le_discreteModules χ)
 
 end Invariance

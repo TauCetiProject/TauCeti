@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.Algebra.Ring.Aut
 public import Mathlib.CategoryTheory.Action
 public import Mathlib.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Basic
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Map
@@ -403,14 +403,8 @@ subcategory of finitely generated `A`-modules. -/
 instance isStableUnderLeftAction_isFG (a : H →* RingAut A) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     (ModuleCat.isFG.{v} A).IsStableUnderLeftAction (Discrete H) :=
-  letI := a.restrictScalarsMonoidalLeftAction.{v}
-  ⟨fun c M (hM : Module.Finite A M) ↦
-    have : RingHomSurjective (a c.as : A →+* A) := ⟨(a c.as).surjective⟩
-    let f : M →ₛₗ[(a c.as : A →+* A)] (c ⊙ₗ M : ModuleCat.{v} A) :=
-      { toFun := a.twistElem c
-        map_add' := a.twistElem_add c
-        map_smul' t x := by simp [smul_twistElem] }
-    Module.Finite.of_surjective f (a.exists_twistElem_eq c)⟩
+  isStableUnderLeftAction_restrictScalarsMonoidalLeftAction_iff.2 fun h M hM ↦
+    (RingHom.isFG_restrictScalars_iff _ (a h).symm.surjective M).2 hM
 
 /-- When `H` acts on a topological ring `A` by homeomorphisms, the twisting action preserves the
 discrete modules, so it restricts to the full subcategory of discrete `A`-modules. -/

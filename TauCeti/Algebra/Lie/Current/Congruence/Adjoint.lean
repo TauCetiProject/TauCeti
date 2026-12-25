@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.Current.Congruence.Tangent
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Exponential.BCH
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Exponential.Gauge
 import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Lie.InvariantForm.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 
 /-!
@@ -107,17 +108,23 @@ theorem vectorFieldDerivation_one_tangentToCurrent
 variable [Algebra ℚ R] {N : ℕ}
 
 omit [Algebra ℚ R] in
-/-- A series of tangent vectors over `R⟦t⟧` which converges `t`-adically gives a convergent series
-of currents. -/
-private theorem hasSum_tangentToCurrent {f : ℕ → Derivation R H (CounitAlgebra R H R⟦X⟧)}
-    {d : Derivation R H (CounitAlgebra R H R⟦X⟧)}
-    (h : ∀ M : ℕ, ∃ K, ∀ n ≥ K, f n ∈ 𝔩[M] ∧ d - ∑ i ∈ range n, f i ∈ 𝔩[M]) :
-    HasSum (fun n ↦ tangentToCurrent R H (f n)) (tangentToCurrent R H d) := by
-  refine hasSum_of_forall_exists_mem_orderSubmodule fun P ↦ (h P.toNat).imp fun K hK n hn ↦ ?_
+/-- Let `d` be a tangent vector over `R⟦t⟧` divisible by `t ^ N`, `N ≥ 1`. If the partial sums of
+length `K` of the series `∑ₙ rₙ (ad d)ⁿ e` agree with `x` modulo `t ^ (N K)`, then the currents of
+its terms sum to the current of `x`. -/
+private theorem hasSum_tangentToCurrent_smul_ad_pow (hN : N ≠ 0) (d : 𝔩[N]) (r : ℕ → R)
+    {e x : Derivation R H (CounitAlgebra R H R⟦X⟧)}
+    (h : ∀ {M K : ℕ}, M ≤ N * K → x - ∑ n ∈ range K, r n •
+      (LieAlgebra.ad R _ (d : Derivation R H (CounitAlgebra R H R⟦X⟧)) ^ n) e ∈ 𝔩[M]) :
+    HasSum (fun n ↦ tangentToCurrent R H (r n •
+      (LieAlgebra.ad R _ (d : Derivation R H (CounitAlgebra R H R⟦X⟧)) ^ n) e))
+      (tangentToCurrent R H x) := by
+  refine hasSum_of_forall_exists_mem_orderSubmodule fun P ↦ ⟨P.toNat, fun n hn ↦ ?_⟩
   have hP := orderSubmodule_antitone R 𝔤 (Int.self_le_toNat P)
+  have hM := hn.trans (Nat.le_mul_of_pos_left n (Nat.pos_of_ne_zero hN))
   rw [← map_sum, ← map_sub]
-  exact ⟨hP (tangentToCurrent_mem_orderSubmodule_iff.2 (hK n hn).1),
-    hP (tangentToCurrent_mem_orderSubmodule_iff.2 (hK n hn).2)⟩
+  exact ⟨hP (tangentToCurrent_mem_orderSubmodule_iff.2 (Submodule.smul_of_tower_mem
+      (𝔩[P.toNat]).toSubmodule _ (ad_pow_apply_mem_congruenceTangent_span_X_pow hM d _))),
+    hP (tangentToCurrent_mem_orderSubmodule_iff.2 (h hM))⟩
 
 /-- **The adjoint action of an exponential.** For a tangent vector `d` divisible by `t ^ N`, `N ≥
 1`, with current `u`, the loop `exp d` acts on every current `w` by the convergent series `∑ₙ (n!)⁻¹
@@ -140,11 +147,8 @@ theorem hasSum_loopAdjoint_congruenceLoopExpEquiv (hN : N ≠ 0) (d : 𝔩[N]) (
       (loopAdjoint R H (loop (congruenceLoopExpEquiv R H R hN d : WithConv (H →ₐ[R] R⟦X⟧)))
         (tangentToCurrent R H e)) := by
     rw [loopAdjoint_mapValue_tangentToCurrent]
-    refine hasSum_tangentToCurrent fun M ↦ ⟨M, fun n hn ↦ ?_⟩
-    have hM := hn.trans (Nat.le_mul_of_pos_left n (Nat.pos_of_ne_zero hN))
-    exact ⟨Submodule.smul_of_tower_mem (𝔩[M]).toSubmodule _
-      (ad_pow_apply_mem_congruenceTangent_span_X_pow hM d _),
-        adDerivation_congruenceLoopExpEquiv_sub_mem hN d e hM⟩
+    exact hasSum_tangentToCurrent_smul_ad_pow hN d _
+      (adDerivation_congruenceLoopExpEquiv_sub_mem hN d e)
   rw [hwe, loopAdjoint_smul]
   convert HasSum.const_smul (HahnSeries.single P (1 : R)) key using 2 with n
   rw [LieAlgebra.ad_pow_apply_smul, map_smul (tangentToCurrent R H), LieHom.map_ad_pow, smul_comm]
@@ -160,11 +164,8 @@ theorem hasSum_loopLogDeriv_congruenceLoopExpEquiv (hN : N ≠ 0) (d : 𝔩[N]) 
         (loop (congruenceLoopExpEquiv R H R hN d : WithConv (H →ₐ[R] R⟦X⟧)))) := by
   rw [loopLogDeriv_mapValue, vectorFieldDerivation_one_tangentToCurrent]
   simp only [← LieHom.map_ad_pow, ← map_smul (tangentToCurrent R H)]
-  refine hasSum_tangentToCurrent fun M ↦ ⟨M, fun n hn ↦ ?_⟩
-  have hM := hn.trans (Nat.le_mul_of_pos_left n (Nat.pos_of_ne_zero hN))
-  exact ⟨Submodule.smul_of_tower_mem (𝔩[M]).toSubmodule _
-    (ad_pow_apply_mem_congruenceTangent_span_X_pow hM d _),
-      pointRightLogDeriv_congruenceLoopExpEquiv_sub_mem _ hN d hM⟩
+  exact hasSum_tangentToCurrent_smul_ad_pow hN d _
+    (pointRightLogDeriv_congruenceLoopExpEquiv_sub_mem _ hN d)
 
 -- The local notation `𝔤` does not elaborate in a `variable` binder, so the type is spelled out.
 variable {Φ : LinearMap.BilinForm R (Module.Dual R (CotangentSpace R H))}
@@ -187,12 +188,9 @@ theorem residueProductPairing_loopAdjoint_congruenceLoopExpEquiv
   convert hinv.map (residueProductPairing R 𝔤 Φ u)
     (isLocallyConstant_residueProductPairing R 𝔤 Φ u).continuous using 1
   funext n
-  have h := LinearMap.BilinForm.apply_toEnd_pow_apply_of_lieInvariant
-    (lieInvariant_residueProductPairing R 𝔤 hΦ) (tangentToCurrent R H d) n u v
-  rw [← LieAlgebra.ad] at h
   rw [Function.comp_apply, Function.comp_apply, LinearMap.flip_apply, map_smul,
-    LinearMap.smul_apply, h, map_smul, LieSubmodule.coe_neg, map_neg, map_neg]
-  rcases n.even_or_odd with hn | hn <;> simp [hn.neg_pow]
+    LinearMap.smul_apply, (lieInvariant_residueProductPairing R 𝔤 hΦ).apply_ad_pow_apply, map_smul,
+    LieSubmodule.coe_neg, map_neg (tangentToCurrent R H)]
 
 /-- **The congruence subgroups preserve invariant forms.** Over a `ℚ`-algebra, every loop in
 `K_N(R)`, `N ≥ 1`, preserves every form on the Lie algebra which is invariant under the bracket. No
@@ -258,15 +256,10 @@ private theorem hasSum_residuePairing_ad_pow [TopologicalSpace R] [NeZero N] (d 
   convert h.map (LinearMap.flip (residueProductPairing R 𝔤 Φ) w)
     (isLocallyConstant_residueProductPairing_left R 𝔤 Φ w).continuous using 1
   funext n
-  have h := LinearMap.BilinForm.apply_toEnd_pow_apply_of_lieInvariant
-    (lieInvariant_residueProductPairing R 𝔤 hΦ) (tangentToCurrent R H d) n
-      (vectorFieldDerivation R 𝔤 1 (tangentToCurrent R H d)) w
-  rw [← LieAlgebra.ad] at h
   rw [residuePairing_eq_neg_swap R 𝔤 hΦs, residuePairing_eq_residueProductPairing,
-    (isSymm_residueProductPairing R 𝔤 hΦs).eq]
-  simp only [Function.comp_apply, LinearMap.flip_apply, LieSubmodule.coe_neg, map_smul,
-    map_neg]
-  rcases n.even_or_odd with hn | hn <;> simp [hn.neg_pow, h]
+    (isSymm_residueProductPairing R 𝔤 hΦs).eq, Function.comp_apply, LinearMap.flip_apply, map_smul,
+    LinearMap.smul_apply, (lieInvariant_residueProductPairing R 𝔤 hΦ).apply_ad_pow_apply,
+    LieSubmodule.coe_neg, map_neg, neg_neg, map_neg, map_neg, LinearMap.neg_apply, smul_eq_mul]
 
 /-- **The action of an exponential on the central extension.** For a tangent vector `d` divisible by
 `t ^ N`, `N ≥ 1`, with current `u`, the lift of the loop `exp d` to the residue central extension is

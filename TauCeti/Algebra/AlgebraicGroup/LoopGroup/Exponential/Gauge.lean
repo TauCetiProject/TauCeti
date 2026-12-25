@@ -23,7 +23,7 @@ is the exponential `exp d` of a unique tangent vector `d` with values in `(t ^ N
 
 and `d′` is the derivative of `d` along `D`. The series converges `t`-adically, and the result is
 stated as an estimate for its partial sums: the partial sum of length `K` agrees with `A'` modulo
-`t ^ M` as soon as `M < N * K`
+`t ^ M` as soon as `M ≤ N * K`
 (`TauCeti.HopfAlgebra.pointGauge_congruenceLoopExpEquiv_sub_mem`). For `D = 0` this is the
 exponential series of the adjoint action, and for `A = 0` that of the logarithmic derivative.
 

@@ -58,7 +58,6 @@ For an ideal, adjoint nilpotence also passes back to the ambient Lie algebra
   (`TauCeti.LieAlgebra.isNilpotent_ad_add_iff_of_mem_center_left`).
 * `TauCeti.LieAlgebra.ad_pow_apply_smul`: the iterated adjoint action is linear over every
   coefficient ring for which the bracket is bilinear.
-* `LieHom.isNilpotent_ad_of_injective`: an injective homomorphism reflects ad-nilpotence.
 * `TauCeti.LieAlgebra.commute_ad_of_lie_eq_zero`: elements with vanishing bracket have commuting
   adjoint actions.
 * `TauCeti.LieAlgebra.lie_mem_range_ad_of_lie_eq_zero`: an element commuting with `x` preserves
@@ -226,11 +225,3 @@ theorem ad_pow_apply_smul (R : Type*) {A L : Type*} [CommRing R] [CommRing A] [L
   | succ n ih => simp only [pow_succ', mul_apply_eq_comp, ih, LieAlgebra.ad_apply, lie_smul]
 
 end TauCeti.LieAlgebra
-
-/-- Adjoint nilpotence is reflected by an injective Lie homomorphism. -/
-theorem LieHom.isNilpotent_ad_of_injective {R L L' : Type*} [CommRing R] [LieRing L]
-    [LieAlgebra R L] [LieRing L'] [LieAlgebra R L'] (f : L →ₗ⁅R⁆ L') (hf : Function.Injective f)
-    {x : L} (hx : IsNilpotent (LieAlgebra.ad R L' (f x))) : IsNilpotent (LieAlgebra.ad R L x) := by
-  obtain ⟨n, hn⟩ := hx
-  refine ⟨n, LinearMap.ext fun y ↦ hf ?_⟩
-  rw [f.map_ad_pow, hn, LinearMap.zero_apply, LinearMap.zero_apply, map_zero]

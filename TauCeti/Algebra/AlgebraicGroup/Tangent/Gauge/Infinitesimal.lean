@@ -82,6 +82,8 @@ action of the loop group on the affine Kac–Moody algebra.
 * `Derivation.toConv_algEquivSelf_comp_tangentDeriv` and
   `Derivation.toConv_algEquivSelf_comp_adConnection`: the derivative of tangent vectors and the
   adjoint connection, read in the convolution algebra of maps `H → B`.
+* `Derivation.toConvLieHom_tangentDeriv`: the same for the derivative of tangent vectors, as a
+  statement about derivations of Lie algebras.
 * `Derivation.leftInvariantDerivation_rTensor`: the commutator of `D ⊗ 1` and an invariant vector
   field.
 * `Derivation.tangentScalarExtensionEquiv_ofDerivation`: on `B ⊗ 𝔤` the derivative of tangent
@@ -249,6 +251,15 @@ noncomputable def tangentLieDerivation :
 theorem tangentLieDerivation_apply (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     D.tangentLieDerivation x = D.tangentDeriv x :=
   (rfl)
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- The convolution element of the derivative of a tangent vector along `D` is the derivative of its
+convolution element: `Derivation.toConvLieHom` intertwines `D.tangentLieDerivation` and
+`D.convLieDerivation H`. -/
+theorem toConvLieHom_tangentDeriv (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    toConvLieHom (D.tangentDeriv x) = D.convLieDerivation H (toConvLieHom x) := by
+  rw [toConvLieHom_apply, toConvLieHom_apply, toConv_algEquivSelf_comp_tangentDeriv,
+    convLieDerivation_apply, ofConv_toConv]
 
 /-- The derivative along `D` kills constant tangent vectors, those with values in `R`. -/
 @[simp]
