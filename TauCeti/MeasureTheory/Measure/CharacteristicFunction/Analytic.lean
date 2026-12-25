@@ -49,9 +49,7 @@ private theorem integrable_cosh_mul_of_charFun_eventuallyEq
     simpa using (abs_nonneg a).trans_lt ha
   have hm (k : ℕ) : MemLp id (2 * k : ℕ) μ := by
     apply ContDiffAt.memLp_id_of_charFun
-    have hd := (hf.contDiffOn (n := (2 * k : ℕ)) isOpen_ball).contDiffAt
-      (isOpen_ball.mem_nhds h0)
-    exact ((hd.restrict_scalars ℝ).comp 0 ofRealCLM.contDiff.contDiffAt).congr_of_eventuallyEq hφ
+    exact (hf.analyticAt (isOpen_ball.mem_nhds h0)).comp_ofReal.contDiffAt.congr_of_eventuallyEq hφ
   -- Extract the even terms of the absolutely summable Taylor series at a.
   have ha' : (a : ℂ) ∈ ball (0 : ℂ) R := by simpa using ha
   have hs := (summable_norm_iff.mpr (hasSum_taylorSeries_on_ball hf ha').summable).comp_injective
@@ -96,9 +94,9 @@ theorem eqOn_complexMGF_mul_I_of_charFun_eventuallyEq
   have hsub : ball (0 : ℝ) R ⊆ interior (integrableExpSet id μ) := by
     refine isOpen_ball.subset_interior_iff.2 fun t ht ↦ ?_
     rw [mem_ball_zero_iff, Real.norm_eq_abs] at ht
-    refine (hf.integrable_exp_mul_abs_of_charFun_eventuallyEq hφ ht).mono' (by fun_prop)
-      (ae_of_all _ fun x ↦ ?_)
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp, id_eq, ← abs_mul]
+    refine integrable_exp_of_ae_le_add (by fun_prop)
+      (hf.integrable_exp_mul_abs_of_charFun_eventuallyEq hφ ht) 0 (ae_of_all _ fun x ↦ ?_)
+    rw [add_zero, ← abs_mul]
     exact le_abs_self _
   have hg : DifferentiableOn ℂ (fun z ↦ complexMGF id μ (z * I)) (ball 0 R) := by
     refine differentiableOn_complexMGF.comp (differentiableOn_id.mul_const I) fun z hz ↦

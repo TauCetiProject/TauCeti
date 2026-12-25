@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Laplace.Basic
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Analytic
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Sharp radius for the standard Laplace characteristic function
@@ -44,8 +45,8 @@ theorem integrable_exp_mul_abs_iff {a : ℝ} :
   · intro h
     by_contra! ha
     have hi : Integrable (fun x ↦ Real.exp (a * x)) (laplaceMeasure 0 1) := by
-      refine h.mono' (by fun_prop) (ae_of_all _ fun x ↦ ?_)
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp]
+      refine integrable_exp_of_ae_le_add (by fun_prop) h 0 (ae_of_all _ fun x ↦ ?_)
+      rw [add_zero]
       exact mul_le_mul_of_nonneg_left (le_abs_self x) (zero_le_one.trans ha)
     have ht := (integrable_exp_mul_laplaceMeasure_iff one_pos 0 a).mp hi
     exact ha.not_gt (by simpa using ht.2)
