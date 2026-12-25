@@ -100,7 +100,7 @@ end Reversal
 
 attribute [local instance] opOpModule
 
-local instance : SMulCommClass Bᵐᵒᵖ Aᵐᵒᵖᵐᵒᵖ M :=
+local instance opOpSMulCommClass : SMulCommClass Bᵐᵒᵖ Aᵐᵒᵖᵐᵒᵖ M :=
   ⟨fun b a m ↦ (smul_comm a.unop.unop b m).symm⟩
 
 /-- Right `B`-linear maps from `M`, with right `A`-action by precomposition.
