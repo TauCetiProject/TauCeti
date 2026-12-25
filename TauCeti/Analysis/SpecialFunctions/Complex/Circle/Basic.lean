@@ -54,6 +54,7 @@ the integers.
   neighbourhoods of `ω`.
 * `Real.fourierChar_eq_one_iff`: the real Fourier character `x ↦ e^{2πi x}` takes the value `1`
   exactly at the integers; `Real.preimage_fourierChar_one` is the same fact as a preimage.
+* `Real.fourierChar_eq_exp_two_pi_I_mul`: the real Fourier character is `t ↦ exp (2πi t)`.
 
 ## References
 
@@ -233,5 +234,12 @@ theorem preimage_fourierChar_one :
   ext t
   simp only [Set.mem_preimage, Set.mem_singleton_iff, fourierChar_eq_one_iff, Set.mem_range]
   exact exists_congr fun _ ↦ eq_comm
+
+/-- The real Fourier character is `𝐞 t = exp (2πi t)`, with the factor `2πi` written first. -/
+theorem fourierChar_eq_exp_two_pi_I_mul (t : ℝ) :
+    (fourierChar t : ℂ) = Complex.exp (2 * π * Complex.I * t) := by
+  rw [fourierChar_apply]
+  push_cast
+  ring_nf
 
 end Real

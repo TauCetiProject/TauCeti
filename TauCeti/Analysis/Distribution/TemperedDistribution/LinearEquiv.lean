@@ -61,6 +61,7 @@ space side.
   `compCLMOfContinuousLinearEquiv_apply_symm_apply`, its interaction
   `compCLMOfContinuousLinearEquiv_smulLeftCLM` with multiplication by a function, and the chain
   rule `lineDerivOp_compCLMOfContinuousLinearEquiv`: `∂_v (e^* T) = e^* (∂_{e v} T)`.
+* `TemperedDistribution.compCLMOfContinuousLinearEquiv_delta`: `e^* δ_{e x} = |det e|⁻¹ δ_x`.
 * `TemperedDistribution.isVanishingOn_compCLMOfContinuousLinearEquiv`: if `T` vanishes on `s`, then
   `e^* T` vanishes on `e⁻¹ s`.
 * `exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq`:
@@ -197,6 +198,16 @@ theorem compCLMOfContinuousLinearEquiv_smulLeftCLM (e : E ≃L[ℝ] E) {g : E �
     compCLMOfContinuousLinearEquiv F e (smulLeftCLM F g T) =
       smulLeftCLM F (g ∘ e) (compCLMOfContinuousLinearEquiv F e T) := by
   rw [compCLMOfContinuousLinearEquiv, compCLM_smulLeftCLM, ContinuousLinearEquiv.coe_toEquiv]
+
+/-- The point mass at `e x` pulls back along `e` to `|det e|⁻¹` times the point mass at `x`, the
+linear case of `TemperedDistribution.compCLM_delta`. -/
+theorem compCLMOfContinuousLinearEquiv_delta (e : E ≃L[ℝ] E) (x : E) :
+    compCLMOfContinuousLinearEquiv ℂ e (delta (e x)) =
+      ((|LinearMap.det (e : E →ₗ[ℝ] E)|⁻¹ : ℝ) : ℂ) • delta x := by
+  rw [compCLMOfContinuousLinearEquiv, ← ContinuousLinearEquiv.coe_toEquiv, compCLM_delta,
+    ContinuousLinearEquiv.coe_toEquiv, e.fderiv, ContinuousLinearMap.det]
+  -- The linear map underlying `e` as a continuous linear map is the one underlying `e`.
+  rfl
 
 /-- **The chain rule for a linear change of variables.** The derivative of `e^* T` in the
 direction `v` is the pullback of the derivative of `T` in the direction `e v`:

@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.FourierMultiplier
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LinearEquiv
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.FourierCharDeriv
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+import TauCeti.Topology.Algebra.Module.Equiv.Basic
+import TauCeti.Topology.Algebra.Module.Equiv.SMul
 
 /-!
 # Translation and reflection of tempered distributions and their Fourier rules
@@ -35,8 +39,12 @@ preserves every `Lᵖ` norm, translations are isometries of the Besov spaces bui
 In the notation of distribution theory, the translate of `u` by `y` is `τ_y u = u (· - y)`, the
 pullback along `x ↦ x - y` (`TemperedDistribution.translate`), and the reflection is
 `R u = u (-·)`, the pullback along `x ↦ -x` (`TemperedDistribution.reflect`); on functions of
-temperate growth both are composition with the map. They satisfy `τ_y δ_x = δ_{x + y}` and
-`R δ_x = δ_{-x}`. With the Fourier transform `𝓕 f ξ = ∫ e^{-2πi ⟪x, ξ⟫} f x dx` they obey
+temperate growth both are composition with the map. On test functions
+`(τ_y u) f = u (f (· + y))` (`TemperedDistribution.translate_apply_apply`) and
+`(R u) f = u (f (-·))` (`TemperedDistribution.reflect_apply_apply`). They satisfy
+`τ_y δ_x = δ_{x + y}` and `R δ_x = δ_{-x}`, cases of the pullback rule
+`TemperedDistribution.compCLM_delta`. With the Fourier transform `𝓕 f ξ = ∫ e^{-2πi ⟪x, ξ⟫} f x dx`
+they obey
 
 * the translation rule `𝓕 (τ_y u) = e^{-2πi ⟪y, ξ⟫} 𝓕 u`
   (`TemperedDistribution.fourier_translate`),
@@ -56,7 +64,12 @@ modulation and reflection rules follow B. Braams, `lean-SFIT`, files
 
 * `TemperedDistribution.fourierMultiplierCLM_compCLM_addRight`: Fourier multipliers commute with
   translations.
-* `TemperedDistribution.translate`, `TemperedDistribution.reflect`: translation and reflection.
+* `TemperedDistribution.translate`, `TemperedDistribution.reflect`: translation and reflection,
+  with their values on test functions `TemperedDistribution.translate_apply_apply`,
+  `TemperedDistribution.reflect_apply_apply`, and their descriptions as pullbacks along linear
+  equivalences `TemperedDistribution.reflect_eq`, `TemperedDistribution.reflect_eq_smulLeft`.
+* `TemperedDistribution.translate_delta`, `TemperedDistribution.reflect_delta`: the images of
+  point masses.
 * `TemperedDistribution.fourier_translate`, `TemperedDistribution.fourier_smulLeftCLM_exp_inner`,
   `TemperedDistribution.fourier_reflect`: the translation, modulation and reflection rules.
 
@@ -120,7 +133,8 @@ def translate (y : E) : 𝓢'(E, F) →L[ℂ] 𝓢'(E, F) :=
 
 variable (F) in
 /-- The **reflection** `R u = u (-·)` of tempered distributions, the pullback
-`TemperedDistribution.compCLM` along `x ↦ -x`. -/
+`TemperedDistribution.compCLM` along `x ↦ -x`. It acts on test functions by `(R u) f = u (f (-·))`
+(`TemperedDistribution.reflect_apply_apply`). -/
 def reflect : 𝓢'(E, F) →L[ℂ] 𝓢'(E, F) :=
   compCLM F (Equiv.neg E) Function.hasTemperateGrowth_neg Function.hasTemperateGrowth_neg
 
@@ -134,33 +148,56 @@ theorem reflect_def :
     reflect F = compCLM F (Equiv.neg E) Function.hasTemperateGrowth_neg
       Function.hasTemperateGrowth_neg := (rfl)
 
+/-- The reflection is the pullback along the linear equivalence `x ↦ (-1) • x`, the scalar
+equivalence of the unit `-1`. -/
+theorem reflect_eq_smulLeft :
+    reflect F = compCLMOfContinuousLinearEquiv F
+      (ContinuousLinearEquiv.smulLeft (-1 : ℝˣ) : E ≃L[ℝ] E) := by
+  set e : E ≃L[ℝ] E := ContinuousLinearEquiv.smulLeft (-1 : ℝˣ)
+  have h : e.toEquiv = Equiv.neg E := Equiv.ext fun x ↦ by simp [e]
+  rw [reflect_def, ← compCLM_toEquiv e
+    (by rw [ContinuousLinearEquiv.coe_toEquiv]; exact e.hasTemperateGrowth)
+    (by rw [ContinuousLinearEquiv.coe_toEquiv_symm]; exact e.symm.hasTemperateGrowth)]
+  simp only [h]
+
 /-- The reflection `R u` of `u` is the pullback along the linear isometry `x ↦ -x`, so its Fourier
 transform is computed by `TemperedDistribution.fourier_compCLMOfContinuousLinearEquiv`. -/
 theorem reflect_eq :
     reflect F = compCLMOfContinuousLinearEquiv F
       (LinearIsometryEquiv.neg ℝ (E := E)).toContinuousLinearEquiv := by
-  rw [← compCLM_toEquiv]
-  -- Both pullbacks are taken along the same bijection `x ↦ -x`.
-  rfl
+  rw [reflect_eq_smulLeft]
+  congr 1
+  ext x
+  simp
 
 variable [FiniteDimensional ℝ E]
+
+/-- The translate `τ_y u` acts on a test function `f` by `(τ_y u) f = u (f (· + y))`. -/
+@[simp]
+theorem translate_apply_apply (y : E) (u : 𝓢'(E, F)) (f : 𝓢(E, ℂ)) :
+    translate F y u f = u (f.compSubConstCLM ℂ (-y)) := by
+  have h : Equiv.subRight y = Equiv.addRight (-y) := Equiv.ext fun x ↦ sub_eq_add_neg x y
+  rw [translate_def]
+  simp only [h]
+  exact compCLM_addRight_apply_apply (-y) _ _ u f
+
+/-- The reflection `R u` acts on a test function `f` by `(R u) f = u (f (-·))`. -/
+@[simp]
+theorem reflect_apply_apply (u : 𝓢'(E, F)) (f : 𝓢(E, ℂ)) :
+    reflect F u f = u (f.dilate (neg_ne_zero.mpr one_ne_zero)) := by
+  rw [reflect_eq_smulLeft, compCLMOfContinuousLinearEquiv_apply_apply,
+    ContinuousLinearEquiv.det_coe_smulLeft]
+  simp only [Units.val_neg, Units.val_one, abs_pow, abs_neg, abs_one, one_pow, inv_one,
+    Complex.ofReal_one, one_smul]
+  congr 1
+  ext x
+  simp
 
 /-- Reflecting twice gives back the distribution. -/
 @[simp]
 theorem reflect_reflect (u : 𝓢'(E, F)) : reflect F (reflect F u) = u := by
   rw [reflect_def]
   exact compCLM_symm_compCLM (φ := Equiv.neg E) _ _ _ u
-
-/-- The translate `τ_y u` acts on a test function `f` by `(τ_y u) f = u (f (· + y))`. -/
-@[simp]
-theorem translate_apply_apply (y : E) (u : 𝓢'(E, F)) (f : 𝓢(E, ℂ)) :
-    translate F y u f = u (f.compSubConstCLM ℂ (-y)) := by
-  refine (compCLM_apply_apply _ _ u f).trans (congrArg u ?_)
-  ext x
-  have h : (⇑(Equiv.subRight y).symm : E → E) = fun z ↦ z + y :=
-    funext fun z ↦ Equiv.subRight_symm_apply y z
-  refine (SchwartzMap.pushforwardCLM_apply ℂ _ _ f x).trans ?_
-  simp [h, sub_eq_add_neg, ContinuousLinearMap.det]
 
 end TVS
 
@@ -169,21 +206,22 @@ variable [FiniteDimensional ℝ E]
 /-- The translate of the point mass at `x` by `y` is the point mass at `x + y`. -/
 @[simp]
 theorem translate_delta (y x : E) : translate ℂ y (delta x) = delta (x + y) := by
-  ext f
-  simp [sub_eq_add_neg]
+  have h := compCLM_delta (φ := Equiv.subRight y) (Function.hasTemperateGrowth_sub_const y)
+    (Function.hasTemperateGrowth_add_const y) (x + y)
+  rw [Equiv.subRight_apply, add_sub_cancel_right] at h
+  have hd : fderiv ℝ (Equiv.subRight y : E → E) (x + y) = ContinuousLinearMap.id ℝ E := by
+    rw [show (Equiv.subRight y : E → E) = fun z ↦ z - y from funext (Equiv.subRight_apply y),
+      fderiv_sub_const, fderiv_fun_id]
+  rw [translate_def, h, hd]
+  simp [ContinuousLinearMap.det]
 
 /-- The reflection of the point mass at `x` is the point mass at `-x`. -/
 @[simp]
 theorem reflect_delta (x : E) : reflect ℂ (delta x) = delta (-x) := by
-  ext f
-  have h : (⇑(Equiv.neg E).symm : E → E) = ⇑((-1 : ℝ) • ContinuousLinearMap.id ℝ E) :=
-    funext fun z ↦ by simp
-  refine (compCLM_apply_apply _ _ _ f).trans ?_
-  rw [delta_apply, delta_apply]
-  refine (SchwartzMap.pushforwardCLM_apply ℂ _ _ f x).trans ?_
-  rw [h, ContinuousLinearMap.fderiv, ContinuousLinearMap.det]
-  simp only [ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.coe_id, LinearMap.det_smul,
-    LinearMap.det_id]
+  have hx : x = (ContinuousLinearEquiv.smulLeft (-1 : ℝˣ) : E ≃L[ℝ] E) (-x) := by simp
+  rw [reflect_eq_smulLeft]
+  conv_lhs => rw [hx]
+  rw [compCLMOfContinuousLinearEquiv_delta, ContinuousLinearEquiv.det_coe_smulLeft]
   simp
 
 end Operations

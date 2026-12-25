@@ -5,18 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.TemperedDistribution.LinearEquiv
+public import TauCeti.Analysis.Distribution.TemperedDistribution.Translation
+import TauCeti.Topology.Algebra.Module.Equiv.Basic
+import TauCeti.Topology.Algebra.Module.Equiv.SMul
 
 /-!
 # Dilation and homogeneity of tempered distributions
 
 For a real `a ≠ 0`, the **dilation** `u ↦ u (a ·)` of tempered distributions on a
 finite-dimensional real normed space `E` is the pullback `TemperedDistribution.compCLM` along the
-bijection `x ↦ a • x` (`TemperedDistribution.dilate`). It acts on test functions by
-`u (a ·) f = |a|^{-n} u (f (a⁻¹ ·))`, `n = dim E`, so that on a function of temperate growth it is
-composition with `x ↦ a • x`. It is the pullback along the linear equivalence `a • id`
-(`TemperedDistribution.dilate_eq`), so the Fourier rule for linear changes of variables gives the
-**dilation rule** `𝓕 (u (a ·)) = |a|^{-n} (𝓕 u) (a⁻¹ ·)` (`TemperedDistribution.fourier_dilate`).
+bijection `x ↦ a • x` (`TemperedDistribution.dilate`), equivalently the pullback
+`TemperedDistribution.compCLMOfContinuousLinearEquiv` along the linear equivalence `a • id`
+(`TemperedDistribution.dilate_eq`). It acts on test functions by
+`u (a ·) f = |a|^{-n} u (f (a⁻¹ ·))`, `n = dim E` (`TemperedDistribution.dilate_apply_apply`), so
+that on a function of temperate growth it is composition with `x ↦ a • x`; at `a = -1` it is the
+reflection (`TemperedDistribution.dilate_neg_one`). The Fourier rule for linear changes of
+variables gives the **dilation rule** `𝓕 (u (a ·)) = |a|^{-n} (𝓕 u) (a⁻¹ ·)`
+(`TemperedDistribution.fourier_dilate`).
 Unlike the contragredient action `TemperedDistribution.contragredientSMul`, the dilation carries
 the Jacobian factor `|a|^{-n}`, which makes it extend composition of functions.
 
@@ -38,6 +43,8 @@ The proofs follow B. Braams, `lean-SFIT`, files `SFIT/Fourier/Basic/Distribution
 
 * `TemperedDistribution.dilate_eq`: the dilation is the pullback along the linear equivalence
   `a • id`.
+* `TemperedDistribution.dilate_apply_apply`: `u (a ·) f = |a|^{-n} u (f (a⁻¹ ·))`.
+* `TemperedDistribution.dilate_neg_one`: the dilation by `-1` is the reflection.
 * `TemperedDistribution.dilate_delta`: `δ_x (a ·) = |a|^{-n} δ_{a⁻¹ x}`.
 * `TemperedDistribution.fourier_dilate`: the dilation rule `𝓕 (u (a ·)) = |a|^{-n} (𝓕 u) (a⁻¹ ·)`.
 * `TemperedDistribution.isHomogeneous_fourier_iff`: `𝓕 u` is homogeneous of degree `-n - γ` if
@@ -71,7 +78,7 @@ variable [AddCommGroup F] [Module ℂ F] [TopologicalSpace F] [IsTopologicalAddG
 variable (F) in
 /-- The **dilation** `u ↦ u (a ·)` of tempered distributions for real `a ≠ 0`, the pullback
 `TemperedDistribution.compCLM` along `x ↦ a • x`. It acts on test functions by
-`u (a ·) f = |a|^{-n} u (f (a⁻¹ ·))`, `n = dim E`. -/
+`u (a ·) f = |a|^{-n} u (f (a⁻¹ ·))`, `n = dim E` (`TemperedDistribution.dilate_apply_apply`). -/
 def dilate {a : ℝ} (ha : a ≠ 0) : 𝓢'(E, F) →L[ℂ] 𝓢'(E, F) :=
   compCLM F (LinearEquiv.smulOfNeZero ℝ E a ha).toEquiv
     (Function.hasTemperateGrowth_const_smul a) (Function.hasTemperateGrowth_const_smul a⁻¹)
@@ -86,9 +93,20 @@ theorem dilate_def {a : ℝ} (ha : a ≠ 0) :
 theorem dilate_eq {a : ℝ} (ha : a ≠ 0) :
     dilate F ha = compCLMOfContinuousLinearEquiv F
       (ContinuousLinearEquiv.smulLeft (Units.mk0 a ha) : E ≃L[ℝ] E) := by
-  rw [← compCLM_toEquiv]
-  -- Both pullbacks are taken along the same bijection `x ↦ a • x`.
-  rfl
+  set e : E ≃L[ℝ] E := ContinuousLinearEquiv.smulLeft (Units.mk0 a ha)
+  have h : e.toEquiv = (LinearEquiv.smulOfNeZero ℝ E a ha).toEquiv :=
+    Equiv.ext fun x ↦ by simp [e, Units.smul_def]
+  rw [dilate_def, ← compCLM_toEquiv e
+    (by rw [ContinuousLinearEquiv.coe_toEquiv]; exact e.hasTemperateGrowth)
+    (by rw [ContinuousLinearEquiv.coe_toEquiv_symm]; exact e.symm.hasTemperateGrowth)]
+  simp only [h]
+
+/-- The dilation by `-1` is the reflection `u ↦ u (-·)`. -/
+theorem dilate_neg_one : dilate F (neg_ne_zero.mpr one_ne_zero) = reflect (E := E) F := by
+  rw [dilate_eq, reflect_eq_smulLeft]
+  congr 1
+  ext x
+  simp [Units.smul_def]
 
 /-- A tempered distribution `u` is **homogeneous of degree `γ`** if `u (a ·) = a^γ u` for every
 `a > 0`. -/
@@ -120,23 +138,33 @@ theorem IsHomogeneous.add {u v : 𝓢'(E, F)} {γ : ℂ} (hu : IsHomogeneous u �
     (hv : IsHomogeneous v γ) : IsHomogeneous (u + v) γ := fun a ha ↦ by
   rw [map_add, hu a ha, hv a ha, smul_add]
 
+variable [FiniteDimensional ℝ E]
+
+/-- The dilate `u (a ·)` acts on a test function `f` by `u (a ·) f = |a|^{-n} u (f (a⁻¹ ·))`,
+`n = dim E`. -/
+theorem dilate_apply_apply {a : ℝ} (ha : a ≠ 0) (u : 𝓢'(E, F)) (f : 𝓢(E, ℂ)) :
+    dilate F ha u f = (((|a| ^ finrank ℝ E)⁻¹ : ℝ) : ℂ) • u (f.dilate (inv_ne_zero ha)) := by
+  rw [dilate_eq, compCLMOfContinuousLinearEquiv_apply_apply,
+    ContinuousLinearEquiv.det_coe_smulLeft, Units.val_mk0, abs_pow]
+  congr 2
+  ext x
+  simp [Units.smul_def]
+
 end TVS
 
 variable [FiniteDimensional ℝ E]
 
 /-- The dilate of the point mass at `x` is `δ_x (a ·) = |a|^{-n} δ_{a⁻¹ x}`, `n = dim E`. -/
+@[simp]
 theorem dilate_delta {a : ℝ} (ha : a ≠ 0) (x : E) :
     dilate ℂ ha (delta x) = (((|a| ^ finrank ℝ E)⁻¹ : ℝ) : ℂ) • delta (a⁻¹ • x) := by
-  -- `smulLeft (Units.mk0 a ha)` acts by `x ↦ a • x` by definition.
-  have hdet : ((ContinuousLinearEquiv.smulLeft (Units.mk0 a ha) : E ≃L[ℝ] E) : E →ₗ[ℝ] E) =
-      a • LinearMap.id := LinearMap.ext fun _ ↦ (rfl)
-  have hsymm : (ContinuousLinearEquiv.smulLeft (Units.mk0 a ha) : E ≃L[ℝ] E).symm x = a⁻¹ • x := by
-    rw [ContinuousLinearEquiv.symm_apply_eq]
-    exact (smul_inv_smul₀ ha x).symm
-  ext f
-  rw [dilate_eq, compCLMOfContinuousLinearEquiv_apply_apply, hdet, LinearMap.det_smul,
-    LinearMap.det_id, mul_one, abs_pow]
-  simp [hsymm]
+  have hx : x = (ContinuousLinearEquiv.smulLeft (Units.mk0 a ha) : E ≃L[ℝ] E) (a⁻¹ • x) := by
+    rw [ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0,
+      smul_inv_smul₀ ha]
+  rw [dilate_eq]
+  conv_lhs => rw [hx]
+  rw [compCLMOfContinuousLinearEquiv_delta, ContinuousLinearEquiv.det_coe_smulLeft, Units.val_mk0,
+    abs_pow]
 
 /-- **`δ₀` is homogeneous of degree `-n`**, `n = dim E`. -/
 theorem isHomogeneous_delta_zero : IsHomogeneous (delta (0 : E)) (-(finrank ℝ E : ℂ)) := by
@@ -155,17 +183,13 @@ variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ
 theorem fourier_dilate {a : ℝ} (ha : a ≠ 0) (u : 𝓢'(E, F)) :
     𝓕 (dilate F ha u) =
       (((|a| ^ finrank ℝ E)⁻¹ : ℝ) : ℂ) • dilate F (inv_ne_zero ha) (𝓕 u) := by
-  set e : E ≃L[ℝ] E := ContinuousLinearEquiv.smulLeft (Units.mk0 a ha)
-  have hadj : e.symm.adjointEquiv =
-      (ContinuousLinearEquiv.smulLeft (Units.mk0 a⁻¹ (inv_ne_zero ha)) : E ≃L[ℝ] E) := by
+  have hadj : (ContinuousLinearEquiv.smulLeft (Units.mk0 a ha) : E ≃L[ℝ] E).symm.adjointEquiv =
+      ContinuousLinearEquiv.smulLeft (Units.mk0 a⁻¹ (inv_ne_zero ha)) := by
     ext ξ
-    refine (e.symm.adjointEquiv_apply_of_eq_smul (c := a⁻¹) (fun x ↦ ?_) ξ).trans (by simp)
-    rw [ContinuousLinearEquiv.symm_apply_eq]
-    exact (smul_inv_smul₀ ha x).symm
-  -- `e` acts by `x ↦ a • x` by definition.
-  have hdet : (e : E →ₗ[ℝ] E) = a • LinearMap.id := LinearMap.ext fun _ ↦ (rfl)
-  rw [dilate_eq, fourier_compCLMOfContinuousLinearEquiv_eq_smul, hadj, ← dilate_eq, hdet,
-    LinearMap.det_smul, LinearMap.det_id, mul_one, abs_pow]
+    exact (ContinuousLinearEquiv.adjointEquiv_apply_of_eq_smul (c := a⁻¹)
+      (fun x ↦ by simp [Units.smul_def]) ξ).trans (by simp [Units.smul_def])
+  rw [dilate_eq, fourier_compCLMOfContinuousLinearEquiv_eq_smul, hadj, ← dilate_eq,
+    ContinuousLinearEquiv.det_coe_smulLeft, Units.val_mk0, abs_pow]
 
 /-- **Homogeneity under the Fourier transform**: `𝓕 u` is homogeneous of degree `-n - γ` if and
 only if `u` is homogeneous of degree `γ`, `n = dim E`. -/
@@ -177,12 +201,16 @@ theorem isHomogeneous_fourier_iff {u : 𝓢'(E, F)} {γ : ℂ} :
       dilate F (inv_ne_zero ha.ne') (𝓕 u) =
         ((↑(a⁻¹) : ℂ) ^ (-(finrank ℝ E : ℂ) - γ)) • 𝓕 u := by
     have hc : (a : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ha.ne'
+    -- The scalar identity `(a⁻¹)^{-n-γ} = aⁿ a^γ` for `a > 0`.
+    have hs : (a : ℂ)⁻¹ ^ (-(finrank ℝ E : ℂ) - γ) = (a : ℂ) ^ finrank ℝ E * (a : ℂ) ^ γ := by
+      rw [Complex.inv_cpow_ofReal_nonneg ha.le, ← Complex.cpow_neg,
+        show -(-(finrank ℝ E : ℂ) - γ) = finrank ℝ E + γ by ring, Complex.cpow_add _ _ hc,
+        Complex.cpow_natCast]
     rw [← (FourierTransform.fourierCLE ℂ 𝓢'(E, F)).injective.eq_iff,
       FourierTransform.fourierCLE_apply, FourierTransform.fourierCLE_apply, fourier_dilate,
-      FourierTransform.fourier_smul, abs_of_pos ha, Complex.ofReal_inv, Complex.ofReal_pow,
-      inv_smul_eq_iff₀ (pow_ne_zero _ hc), smul_smul, Complex.ofReal_inv,
-      Complex.inv_cpow_ofReal_nonneg ha.le, ← Complex.cpow_neg, neg_sub, sub_neg_eq_add,
-      add_comm, Complex.cpow_add _ _ hc, Complex.cpow_natCast]
+      FourierTransform.fourier_smul, abs_of_pos ha]
+    simp only [Complex.ofReal_inv, Complex.ofReal_pow, hs]
+    exact (inv_smul_eq_iff₀ (pow_ne_zero _ hc)).trans (by rw [smul_smul])
   refine ⟨fun h a ha ↦ (he a ha).mpr (h _ (inv_pos.mpr ha)), fun h a ha ↦ ?_⟩
   simpa only [inv_inv] using (he a⁻¹ (inv_pos.mpr ha)).mp (h _ (inv_pos.mpr ha))
 
