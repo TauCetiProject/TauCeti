@@ -18,9 +18,10 @@ the method satisfy
 
   `b i * A i j + b j * A j i = b i * b j` for all `i`, `j`,
 
-that is, if the algebraic-stability matrix of the tableau vanishes. The implicit midpoint method and
-the Gauss methods satisfy this condition; on Hamiltonian systems it characterizes the symplectic
-Runge–Kutta methods.
+that is, if the algebraic-stability matrix of the tableau vanishes
+(`TauCeti.ButcherTableau.algStabMatrix_eq_zero_iff`). The implicit midpoint method and
+the Gauss methods satisfy this condition. On Hamiltonian systems it is sufficient for the method to
+be symplectic.
 
 No Lipschitz condition on `f` is assumed, and the stage equations may have several solutions: the
 theorems hold for the step of every stage vector. The form `B` need not be symmetric, and the vector
@@ -29,7 +30,6 @@ space carries no topology.
 ## Main results
 
 * `TauCeti.ButcherTableau.map_add_smul_sum_eq_of_isStage`: linear invariants, for every tableau.
-* `TauCeti.ButcherTableau.algStabMatrix_eq_zero_iff`: the condition on the coefficients.
 * `TauCeti.ButcherTableau.bilin_add_smul_sum_eq_of_isStage`: Cooper's theorem.
 * `TauCeti.ButcherTableau.map_add_smul_increment` and
   `TauCeti.ButcherTableau.bilin_add_smul_increment`: the same for the step
@@ -49,12 +49,6 @@ public section
 namespace TauCeti.ButcherTableau
 
 variable {s : ℕ} {T : ButcherTableau s}
-
-/-- The algebraic-stability matrix vanishes exactly when `b i * A i j + b j * A j i = b i * b j` for
-all `i`, `j`. -/
-theorem algStabMatrix_eq_zero_iff :
-    T.algStabMatrix = 0 ↔ ∀ i j, T.b i * T.A i j + T.b j * T.A j i = T.b i * T.b j := by
-  simp only [← Matrix.ext_iff, algStabMatrix_apply, Matrix.zero_apply, sub_eq_zero]
 
 variable {E G : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup G] [Module ℝ G]
   {f : ℝ → E → E}
