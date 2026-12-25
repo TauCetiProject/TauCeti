@@ -41,7 +41,7 @@ include ht h in
 /-- For bases related by signed powers of a nonzero scalar `t`, the intersection in the
 first module is spanned by its basis vectors `b i` scaled by `t ^ (a i).toNat`, the powers of
 `t` given by the positive parts of the exponents. -/
-theorem comap_subtype_eq_span_of_basis_zpow_smul :
+private theorem comap_subtype_eq_span_of_basis_zpow_smul_aux :
     M.comap L.subtype = span R (Set.range fun i ↦ t ^ (a i).toNat • b i) := by
   classical
   have ht₀ := (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr ht
@@ -88,12 +88,51 @@ theorem comap_subtype_eq_span_of_basis_zpow_smul :
     rw [← hx _ (Finset.Subset.refl _), eq]
     exact M.sum_mem fun i _ ↦ M.smul_mem _ (c i).property
 
+include h in
+omit [IsFractionRing R K] in
+/-- The positive parts of the signed exponents describe the intersection in the first
+basis. The scalar field may be any extension carrying the two submodules. -/
+theorem comap_subtype_eq_span_of_basis_zpow_smul :
+    M.comap L.subtype = span R (Set.range fun i ↦ t ^ (a i).toNat • b i) := by
+  classical
+  by_cases ha : ∀ i, a i = 0
+  · simp only [ha, Int.toNat_zero, pow_zero, one_smul, b.span_eq]
+    apply top_unique
+    rw [← b.span_eq, span_le]
+    rintro _ ⟨i, rfl⟩
+    change (b i : V) ∈ M
+    simpa only [h, ha, zpow_zero, one_smul] using (c i).property
+  push Not at ha
+  obtain ⟨i, hi⟩ := ha
+  have : Nontrivial R := (algebraMap R K).domain_nontrivial
+  have : FaithfulSMul R K := (faithfulSMul_iff_algebraMap_injective R K).mpr (by
+    intro x y he
+    have eq : x • b i = y • b i := Subtype.ext (by
+      change x • (b i : V) = y • (b i : V)
+      rw [← IsScalarTower.algebraMap_smul K x, he, IsScalarTower.algebraMap_smul])
+    simpa using congrArg (fun z ↦ b.repr z i) eq)
+  have ht : t ≠ 0 := by
+    intro he
+    exact c.ne_zero i (Subtype.ext (by simp [h, he, zero_zpow _ hi]))
+  let := IsDomain.of_faithfulSMul R K
+  let := FractionRing.liftAlgebra R K
+  let := Module.compHom V (algebraMap (FractionRing R) K)
+  have : IsScalarTower R (FractionRing R) V := by
+    apply IsScalarTower.of_algebraMap_smul
+    intro r v
+    change algebraMap (FractionRing R) K (algebraMap R (FractionRing R) r) • v = _
+    rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_smul]
+  apply comap_subtype_eq_span_of_basis_zpow_smul_aux (K := FractionRing R) ht b c a
+  intro j
+  change _ = algebraMap (FractionRing R) K (_ ^ a j) • (b j : V)
+  rw [map_zpow₀, ← IsScalarTower.algebraMap_apply, h]
+
 end Submodule
 
 namespace Module.Basis
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+  {K : Type*} [Field K] [Algebra R K]
   {V : Type*} [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
   {L M : Submodule R V} {ι : Type*}
 
@@ -108,7 +147,7 @@ noncomputable def quotientComapSubtypeEquiv (ht' : Irreducible t)
     (h' : ∀ i, (c i : V) = algebraMap R K t ^ a i • (b i : V)) :
     (L ⧸ M.comap L.subtype) ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ (a i).toNat :=
   (Submodule.quotEquivOfEq _ _
-      (Submodule.comap_subtype_eq_span_of_basis_zpow_smul ht'.ne_zero b c a h')).trans
+      (Submodule.comap_subtype_eq_span_of_basis_zpow_smul (t := t) b c a h')).trans
     ((b.quotientSpanSMulEquiv fun i ↦ t ^ (a i).toNat).trans
       (LinearEquiv.piCongrRight fun i ↦
         Submodule.quotEquivOfEq _ _ (ht'.span_pow_eq_maximalIdeal_pow (a i).toNat)))
