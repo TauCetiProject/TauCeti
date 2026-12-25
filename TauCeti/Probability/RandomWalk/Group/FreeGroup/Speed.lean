@@ -385,12 +385,9 @@ theorem tendsto_integral_norm_mconvolutionPower_freeWalkStep_div [Nontrivial α]
   set k := Fintype.card α
   set p : ℕ → ℝ := fun j ↦ ((freeWalkStep α).mconvolutionPower j).real {1}
   have hp := summable_measureReal_mconvolutionPower_freeWalkStep_singleton_one (α := α)
-  -- the correction `(1/k) ∑_{j < n} pⱼ` stays bounded, so divided by `n` it vanishes
-  have hcorr : Tendsto (fun n : ℕ ↦ (∑ j ∈ range n, p j) / k / n) atTop (𝓝 0) := by
-    refine squeeze_zero (fun n ↦ by positivity) (fun n ↦ ?_)
-      (tendsto_const_div_atTop_nhds_zero_nat ((∑' j, p j) / k))
-    gcongr
-    exact hp.sum_le_tsum _ fun j _ ↦ measureReal_nonneg
+  -- the correction `(1/k) ∑_{j < n} pⱼ` converges, so divided by `n` it vanishes
+  have hcorr : Tendsto (fun n : ℕ ↦ (∑ j ∈ range n, p j) / k / n) atTop (𝓝 0) :=
+    (hp.tendsto_sum_tsum_nat.div_const (k : ℝ)).div_atTop tendsto_natCast_atTop_atTop
   have hlim := (tendsto_const_nhds (x := ((k : ℝ) - 1) / k)).add hcorr
   rw [add_zero] at hlim
   refine hlim.congr' ?_
