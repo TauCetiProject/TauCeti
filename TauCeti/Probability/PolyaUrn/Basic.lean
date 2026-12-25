@@ -14,6 +14,7 @@ import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Fintype.Fin
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.MeasureTheory.Measure.Real
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Process.Cylinder
 
 /-!
@@ -279,9 +280,8 @@ theorem IsPolyaUrn.cond_prefix [MeasurableSingletonClass ι] (h : IsPolyaUrn μ 
         {ω | ∀ i : Fin (n + m), X i ω = Fin.append w v i} := by
       ext ω
       simp [Fin.forall_fin_add]
-    rw [measureReal_def, ProbabilityTheory.cond_apply hE, hset, ENNReal.toReal_mul,
-      ENNReal.toReal_inv, ← measureReal_def, ← measureReal_def, h.word, h.word,
-      polyaWordProb_append, inv_mul_cancel_left₀ (polyaWordProb_pos h.pos w).ne']
+    rw [ProbabilityTheory.cond_real_apply hE.nullMeasurableSet, hset, h.word, h.word,
+      polyaWordProb_append, mul_div_cancel_left₀ _ (polyaWordProb_pos h.pos w).ne']
 
 /-- Merging the colours of a Pólya urn along a surjection `f : ι → κ` gives a Pólya urn whose
 initial weight of a colour `j` is the sum of the weights of the colours sent to `j`.

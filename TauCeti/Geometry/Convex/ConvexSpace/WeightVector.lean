@@ -14,10 +14,11 @@ public import TauCeti.MeasureTheory.Constructions.BorelSpace.StdSimplex
 
 The weight vector `p.weightVector` of a point `p` of the standard simplex `StdSimplex ℝ≥0 ι` is the
 vector of its weights in `EuclideanSpace ℝ ι`. The passage back is
-`p₀.extendWeights fun c => (x c).toNNReal`, which reads a Euclidean vector `x` as a simplex point
-and falls back to `p₀` off the simplex. It is a left inverse of `weightVector`. This connects laws
-on Euclidean space that are carried by the simplex, such as the Dirichlet law, with random simplex
-points, the parameters of categorical laws.
+`p₀.extendWeights fun c => (x c).toNNReal`, which reads a Euclidean vector `x` as the simplex point
+whose weights are the nonnegative parts `(x c).toNNReal` of its coordinates, and falls back to `p₀`
+when these are not the weights of a simplex point, for finite `ι` when they do not sum to `1`. It
+is a left inverse of `weightVector`. This connects laws on Euclidean space that are carried by the
+simplex, such as the Dirichlet law, with random simplex points, the parameters of categorical laws.
 
 ## Main definitions
 
