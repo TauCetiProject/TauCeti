@@ -41,7 +41,7 @@ the approximation quasi-norms along the sequence.
 * `TauCeti.ApproximationScheme.level_subset_approxSpace` and
   `TauCeti.ApproximationScheme.approxSpace_le_finiteSubmodule`: `A^s_q` contains every level and
   consists of elements of finite quasi-norm.
-* `TauCeti.ApproximationScheme.tendsto_approxError_of_mem_approxSpace` and
+* `TauCeti.ApproximationScheme.tendsto_approxError_atTop_zero_of_mem_approxSpace` and
   `TauCeti.ApproximationScheme.approxSpace_subset_closure`: for `s > 0`, `E_n(f) → 0` for every
   `f` in `A^s_q`; in a seminormed space, `A^s_q` lies in the closure of `⋃ n, A.level n`.
 * `TauCeti.ApproximationScheme.approxNorm_le_K_mul_of_tendsto`: the Fatou property.
@@ -151,6 +151,13 @@ theorem approxSpace_zero_top : A.approxSpace 0 ∞ = N.finiteSubmodule := by
   ext f
   simp
 
+/-- At the exponent `q = 0`, where the approximation quasi-norm vanishes, the approximation space is
+all of `X`. -/
+@[simp]
+theorem approxSpace_exponent_zero (s : ℝ) : A.approxSpace s 0 = ⊤ := by
+  ext f
+  simp
+
 /-- An approximation space contains every level of the scheme. -/
 theorem level_subset_approxSpace (s : ℝ) (q : ℝ≥0∞) (n : ℕ) :
     A.level n ⊆ (A.approxSpace s q : Set X) := by
@@ -180,13 +187,13 @@ theorem level_subset_approxSpace (s : ℝ) (q : ℝ≥0∞) (n : ℕ) :
 /-- For `s > 0` and `q ≠ 0`, the errors of best approximation of an element of the approximation
 space `A^s_q` tend to `0`: it is a limit of approximants, in the sense of
 `TauCeti.ApproximationScheme.tendsto_approxError_atTop_zero_iff`. -/
-theorem tendsto_approxError_of_mem_approxSpace (hs : 0 < s) (hq : q ≠ 0)
+theorem tendsto_approxError_atTop_zero_of_mem_approxSpace (hs : 0 < s) (hq : q ≠ 0)
     (hf : f ∈ A.approxSpace s q) : Tendsto (fun n ↦ A.approxError n f) atTop (𝓝 0) := by
   set M := A.approxNormDyadic s q f
   have hMtop : M < ∞ := (mem_approxSpace_iff_approxNormDyadic_lt_top hq).1 hf
   have hle (k : ℕ) : A.approxError (2 ^ k) f ≤ M * ((2 : ℝ≥0∞) ^ (-s)) ^ k := by
     have h := A.two_rpow_mul_approxError_le_approxNormDyadic s hq f k
-    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, neg_mul, ENNReal.rpow_neg, ← div_eq_mul_inv]
+    rw [ENNReal.rpow_neg, ← ENNReal.inv_pow, ← ENNReal.rpow_mul_natCast, ← div_eq_mul_inv]
     refine (ENNReal.le_div_iff_mul_le (.inl ?_) (.inl ?_)).2 (by rwa [mul_comm])
     · simp
     · finiteness
@@ -272,7 +279,7 @@ closure of `⋃ n, A.level n`. -/
 theorem approxSpace_subset_closure {s : ℝ} (hs : 0 < s) {q : ℝ≥0∞} (hq : q ≠ 0) :
     (A.approxSpace s q : Set E) ⊆ closure (⋃ n, A.level n) := fun f hf ↦
   (A.tendsto_approxError_atTop_zero_iff_mem_closure f).1
-    (A.tendsto_approxError_of_mem_approxSpace hs hq hf)
+    (A.tendsto_approxError_atTop_zero_of_mem_approxSpace hs hq hf)
 
 end ENorm
 

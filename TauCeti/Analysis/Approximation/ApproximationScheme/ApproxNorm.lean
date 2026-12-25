@@ -55,6 +55,9 @@ measure; for `q = ∞` the weight of Pietsch's quasi-norm is `(n + 1)^s`, since 
 * `TauCeti.ApproximationScheme.approxNorm_zero_top`: at `s = 0`, `q = ∞` Pietsch's quasi-norm is
   `N f`, and `TauCeti.ApproximationScheme.approxNormDyadic_zero_top_le` bounds the dyadic one by
   `2 N f`.
+* `TauCeti.ApproximationScheme.add_one_rpow_mul_approxError_le_approxNorm` and
+  `TauCeti.ApproximationScheme.two_rpow_mul_approxError_le_approxNormDyadic`: for `q ≠ 0`, each
+  weighted error is at most the quasi-norm.
 * `TauCeti.ApproximationScheme.approxNorm_smul` and
   `TauCeti.ApproximationScheme.approxNormDyadic_smul`: homogeneity of both quasi-norms.
 * `TauCeti.ApproximationScheme.approxNormDyadic_add_le` and
@@ -133,11 +136,18 @@ theorem approxNormDyadic_eq_tsum (s : ℝ) {q : ℝ≥0∞} (hq0 : q ≠ 0) (hq 
 theorem le_approxNormDyadic (s : ℝ) (q : ℝ≥0∞) (f : X) : N f ≤ A.approxNormDyadic s q f :=
   le_self_add
 
+/-- For `q ≠ 0`, each weighted error `(n + 1)^{s - 1/q} E_n(f)` is at most Pietsch's approximation
+quasi-norm. -/
+theorem add_one_rpow_mul_approxError_le_approxNorm (s : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0) (f : X)
+    (n : ℕ) : ((n : ℝ≥0∞) + 1) ^ (s - 1 / q.toReal) * A.approxError n f ≤ A.approxNorm s q f := by
+  rw [approxNorm_def]
+  exact eNorm_le_eLpNorm_count
+    (fun n : ℕ ↦ ((n : ℝ≥0∞) + 1) ^ (s - 1 / q.toReal) * A.approxError n f) n hq
+
 /-- For `q ≠ 0`, the quasi-norm is at most Pietsch's approximation quasi-norm: it is the term
 `n = 0`, since `E_0(f) = N f`. -/
 theorem le_approxNorm (s : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0) (f : X) : N f ≤ A.approxNorm s q f := by
-  simpa [approxNorm_def] using eNorm_le_eLpNorm_count
-    (fun n : ℕ ↦ ((n : ℝ≥0∞) + 1) ^ (s - 1 / q.toReal) * A.approxError n f) 0 hq
+  simpa using A.add_one_rpow_mul_approxError_le_approxNorm s hq f 0
 
 /-- For `q ≠ 0`, each dyadically weighted error `2^{ks} E_{2^k}(f)` is at most the dyadic
 approximation quasi-norm. So `E_{2^k}(f)` decays at least like `2^{-ks}` if the latter is finite. -/
@@ -202,6 +212,11 @@ theorem approxNorm_lt_top_iff_approxNormDyadic_lt_top (s : ℝ) {q : ℝ≥0∞}
 theorem approxNorm_exponent_zero (s : ℝ) (f : X) : A.approxNorm s 0 f = 0 := by
   rw [approxNorm_def, eLpNorm_exponent_zero .of_discrete]
 
+/-- At the exponent `q = 0`, the dyadic approximation quasi-norm is the quasi-norm `N f`. -/
+@[simp]
+theorem approxNormDyadic_exponent_zero (s : ℝ) (f : X) : A.approxNormDyadic s 0 f = N f := by
+  rw [approxNormDyadic_def, eLpNorm_exponent_zero .of_discrete, add_zero]
+
 /-- Homogeneity of Pietsch's approximation quasi-norm. -/
 @[simp]
 theorem approxNorm_smul (s : ℝ) (q : ℝ≥0∞) (c : 𝕜) (f : X) :
@@ -247,10 +262,7 @@ private theorem eLpNorm_two_rpow_mul_approxError_succ_add_le (s : ℝ) (q : ℝ�
   set u : X → ℕ → ℝ≥0∞ := fun h k ↦ 2 ^ (s * k) * A.approxError (2 ^ k) h with hu
   have hstep (k : ℕ) : u (f + g) (k + 1) ≤ (2 ^ s * N.K) * (u f + u g) k := by
     have hpow : (2 : ℝ≥0∞) ^ (s * (k + 1 : ℕ)) = 2 ^ s * 2 ^ (s * k) := by
-      rw [← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top]
-      congr 1
-      push_cast
-      ring
+      simp only [ENNReal.rpow_mul_natCast, pow_succ']
     calc u (f + g) (k + 1)
         = 2 ^ s * 2 ^ (s * k) * A.approxError (2 ^ k + 2 ^ k) (f + g) := by
           simp only [hu, hpow, pow_succ, mul_two]
