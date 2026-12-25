@@ -77,9 +77,9 @@ local notation "X" => T.affineDeligneLusztigPoints (σ : G →* G) b
 /-! ### The reduction map -/
 
 include hB in
-/-- **The fibres of the reduction map.** Suppose that `s` shortens `w` on the left. A point `q`
-lies in `X_w(b)` and is sent to `p` by the reduction map exactly when `q` is at Weyl distance `s`
-from `p` and the Weyl distance from `p` to `bσ(q)` is `s w`. -/
+/-- **The fibres of the reduction map.** Suppose that the simple reflection `s` shortens `w` on the
+left. A point `q` lies in `X_w(b)` and is sent to `p` by the reduction map exactly when `q` is at
+Weyl distance `s` from `p` and the Weyl distance from `p` to `bσ(q)` is `s w`. -/
 theorem mem_affineDeligneLusztigPoints_and_panelProj_eq_iff {s : T.WeylGroup} (hs : s ∈ T.simple)
     {w : T.WeylGroup} (hw : ℓ (s * w) < ℓ w) {q p : G ⧸ T.subgroupB} :
     q ∈ X w ∧ T.panelProj s q (Φ q) = p ↔
@@ -96,8 +96,8 @@ theorem mem_affineDeligneLusztigPoints_and_panelProj_eq_iff {s : T.WeylGroup} (h
 
 include hB hN
 
-/-- If `s` shortens `w` on the left, the reduction map sends the points of `X_w(b)` to points of
-`X_{s w σ(s)}(b)` or of `X_{s w}(b)`. -/
+/-- If the simple reflection `s` shortens `w` on the left, the reduction map sends the points of
+`X_w(b)` to points of `X_{s w σ(s)}(b)` or of `X_{s w}(b)`. -/
 theorem mapsTo_panelProj {s : T.WeylGroup} (hs : s ∈ T.simple) {w : T.WeylGroup}
     (hw : ℓ (s * w) < ℓ w) :
     Set.MapsTo (fun q ↦ T.panelProj s q (Φ q)) (X w) (X (s * w * φ s) ∪ X (s * w)) := by
@@ -109,8 +109,9 @@ theorem mapsTo_panelProj {s : T.WeylGroup} (hs : s ∈ T.simple) {w : T.WeylGrou
   exact T.weylDist_eq_or_eq_right ((T.weylEquiv_mem_simple_iff T σ hB hN).mpr hs)
     (by rw [T.weylDist_twistedTranslation σ hB hN, hp]) _
 
-/-- If `σ(s)` shortens `v` on the right, then for every point `p` of `X_v(b)` there is exactly one
-`q` at Weyl distance `s` from `p` such that the Weyl distance from `p` to `bσ(q)` is `v σ(s)`. -/
+/-- If `s` is a simple reflection and `σ(s)` shortens `v` on the right, then for every point `p` of
+`X_v(b)` there is exactly one `q` at Weyl distance `s` from `p` such that the Weyl distance from `p`
+to `bσ(q)` is `v σ(s)`. -/
 theorem existsUnique_weylDist_twistedTranslation_eq {s : T.WeylGroup} (hs : s ∈ T.simple)
     {v : T.WeylGroup} (hv : ℓ (v * φ s) < ℓ v) {p : G ⧸ T.subgroupB} (hp : p ∈ X v) :
     ∃! q, T.weylDist p q = s ∧ T.weylDist p (Φ q) = v * φ s := by
@@ -126,9 +127,9 @@ theorem existsUnique_weylDist_twistedTranslation_eq {s : T.WeylGroup} (hs : s �
 
 /-! ### The length-preserving case -/
 
-/-- **Deligne–Lusztig reduction, length-preserving case.** If `ℓ(s w) < ℓ(w)` and
-`ℓ(s w) < ℓ(s w σ(s))`, so that `s w σ(s)` has the same length as `w`, then the reduction map is a
-bijection from `X_w(b)` onto `X_{s w σ(s)}(b)`. -/
+/-- **Deligne–Lusztig reduction, length-preserving case.** If `s` is a simple reflection with
+`ℓ(s w) < ℓ(w)` and `ℓ(s w) < ℓ(s w σ(s))`, so that `s w σ(s)` has the same length as `w`, then the
+reduction map is a bijection from `X_w(b)` onto `X_{s w σ(s)}(b)`. -/
 theorem bijOn_panelProj {s : T.WeylGroup} (hs : s ∈ T.simple) {w : T.WeylGroup}
     (hw : ℓ (s * w) < ℓ w) (hw' : ℓ (s * w) < ℓ (s * w * φ s)) :
     Set.BijOn (fun q ↦ T.panelProj s q (Φ q)) (X w) (X (s * w * φ s)) := by
@@ -190,9 +191,10 @@ private theorem wordLength_lt_of_add_two {s : T.WeylGroup} (hs : s ∈ T.simple)
   have h₂ := T.wordLength_mul_simple (s * w) ((T.weylEquiv_mem_simple_iff T σ hB hN).mpr hs)
   omega
 
-/-- **Deligne–Lusztig reduction, closed piece.** Suppose `ℓ(s w σ(s)) = ℓ(w) - 2`. Over a point `p`
-of `X_{s w σ(s)}(b)`, the fibre of the reduction map consists of all points at Weyl distance `s`
-from `p`. In the geometric setting these are the points of an affine line. -/
+/-- **Deligne–Lusztig reduction, closed piece.** Suppose that `s` is a simple reflection and
+`ℓ(s w σ(s)) = ℓ(w) - 2`. Over a point `p` of `X_{s w σ(s)}(b)`, the fibre of the reduction map
+consists of all points at Weyl distance `s` from `p`. In the geometric setting these are the points
+of an affine line. -/
 theorem setOf_panelProj_eq_of_mem {s : T.WeylGroup} (hs : s ∈ T.simple) {w : T.WeylGroup}
     (hw : ℓ (s * w * φ s) + 2 = ℓ w) {p : G ⧸ T.subgroupB} (hp : p ∈ X (s * w * φ s)) :
     {q ∈ X w | T.panelProj s q (Φ q) = p} = {q | T.weylDist p q = s} := by
@@ -207,9 +209,10 @@ theorem setOf_panelProj_eq_of_mem {s : T.WeylGroup} (hs : s ∈ T.simple) {w : T
   · rw [T.weylDist_twistedTranslation σ hB hN, (T.weylDist_eq_comm_of_mem_simple hs).mp hq]
   · rwa [hp, T.simple_mul_simple_cancel_right _ ht]
 
-/-- **Deligne–Lusztig reduction, open piece.** Suppose `ℓ(s w σ(s)) = ℓ(w) - 2`. Over a point `p`
-of `X_{s w}(b)`, the fibre of the reduction map consists of all points at Weyl distance `s` from
-`p` except one. In the geometric setting these are the points of an affine line without a point. -/
+/-- **Deligne–Lusztig reduction, open piece.** Suppose that `s` is a simple reflection and
+`ℓ(s w σ(s)) = ℓ(w) - 2`. Over a point `p` of `X_{s w}(b)`, the fibre of the reduction map consists
+of all points at Weyl distance `s` from `p` except one. In the geometric setting these are the
+points of an affine line without a point. -/
 theorem exists_setOf_panelProj_eq_diff_singleton {s : T.WeylGroup} (hs : s ∈ T.simple)
     {w : T.WeylGroup} (hw : ℓ (s * w * φ s) + 2 = ℓ w) {p : G ⧸ T.subgroupB}
     (hp : p ∈ X (s * w)) :
@@ -232,8 +235,8 @@ theorem exists_setOf_panelProj_eq_diff_singleton {s : T.WeylGroup} (hs : s ∈ T
     rintro rfl
     exact h₂.ne (congrArg _ (hq₀'.symm.trans h))
 
-/-- If `ℓ(s w σ(s)) = ℓ(w) - 2`, the image of `X_w(b)` under the reduction map is the union of
-`X_{s w σ(s)}(b)` and `X_{s w}(b)`. The union is disjoint by
+/-- If `s` is a simple reflection and `ℓ(s w σ(s)) = ℓ(w) - 2`, the image of `X_w(b)` under the
+reduction map is the union of `X_{s w σ(s)}(b)` and `X_{s w}(b)`. The union is disjoint by
 `TauCeti.TitsSystem.existsUnique_mem_affineDeligneLusztigPoints`. -/
 theorem image_panelProj {s : T.WeylGroup} (hs : s ∈ T.simple) {w : T.WeylGroup}
     (hw : ℓ (s * w * φ s) + 2 = ℓ w) :
@@ -247,8 +250,9 @@ theorem image_panelProj {s : T.WeylGroup} (hs : s ∈ T.simple) {w : T.WeylGroup
     obtain ⟨q, hq⟩ := T.exists_weylDist_eq_and_ne hs p q₀
     exact ⟨q, h.ge hq⟩
 
-/-- **The recursion for nonemptiness.** If `ℓ(s w σ(s)) = ℓ(w) - 2`, then `X_w(b)` is nonempty
-exactly when `X_{s w}(b)` or `X_{s w σ(s)}(b)` is. -/
+/-- **The recursion for nonemptiness.** If `s` is a simple reflection and
+`ℓ(s w σ(s)) = ℓ(w) - 2`, then `X_w(b)` is nonempty exactly when `X_{s w}(b)` or
+`X_{s w σ(s)}(b)` is. -/
 theorem affineDeligneLusztigPoints_nonempty_iff_of_wordLength_add_two {s : T.WeylGroup}
     (hs : s ∈ T.simple) {w : T.WeylGroup} (hw : ℓ (s * w * φ s) + 2 = ℓ w) :
     (X w).Nonempty ↔ (X (s * w)).Nonempty ∨ (X (s * w * φ s)).Nonempty := by

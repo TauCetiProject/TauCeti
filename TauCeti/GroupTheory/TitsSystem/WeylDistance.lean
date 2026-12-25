@@ -55,27 +55,24 @@ variable {G : Type*} [Group G] (T : TitsSystem G)
 local prefix:100 "ℓ " => T.simpleGenerators.wordLength
 
 /-- The **Weyl distance** `δ(gB, hB)` of two cosets of `B`: the element `w` of the Weyl group such
-that `g⁻¹ h` lies in the Bruhat cell `B w B`. -/
+that `g⁻¹ h` lies in the Bruhat cell `B w B`. It is the index of the double coset
+`DoubleCoset.relPosition` of `gB` and `hB` in the Bruhat decomposition. -/
 noncomputable def weylDist (p q : G ⧸ T.subgroupB) : T.WeylGroup :=
-  (T.existsUnique_mem_bruhatCell (p.out⁻¹ * q.out)).choose
+  (T.existsUnique_mem_bruhatCell (DoubleCoset.relPosition p q).out).choose
 
 /-- The Weyl distance of `gB` and `hB` is `w` exactly when `g⁻¹ h ∈ B w B`. -/
 @[simp]
 theorem weylDist_mk_eq_iff {g h : G} {w : T.WeylGroup} :
     T.weylDist g h = w ↔ g⁻¹ * h ∈ T.bruhatCell w := by
-  obtain ⟨b, hb⟩ := QuotientGroup.mk_out_eq_mul T.subgroupB g
-  obtain ⟨c, hc⟩ := QuotientGroup.mk_out_eq_mul T.subgroupB h
-  have key : (g : G ⧸ T.subgroupB).out⁻¹ * (h : G ⧸ T.subgroupB).out =
-      (b : G)⁻¹ * (g⁻¹ * h) * c := by
-    rw [hb, hc, mul_inv_rev]
-    simp only [mul_assoc]
   have hex := T.existsUnique_mem_bruhatCell
-    ((g : G ⧸ T.subgroupB).out⁻¹ * (h : G ⧸ T.subgroupB).out)
+    (DoubleCoset.relPosition (g : G ⧸ T.subgroupB) (h : G ⧸ T.subgroupB)).out
   have hiff : g⁻¹ * h ∈ T.bruhatCell w ↔
-      (g : G ⧸ T.subgroupB).out⁻¹ * (h : G ⧸ T.subgroupB).out ∈ T.bruhatCell w := by
+      (DoubleCoset.relPosition (g : G ⧸ T.subgroupB) (h : G ⧸ T.subgroupB)).out ∈
+        T.bruhatCell w := by
     obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective w
-    rw [key, bruhatCell_mk, DoubleCoset.mul_mem_doubleCoset_iff_right c.property,
-      DoubleCoset.mul_mem_doubleCoset_iff (inv_mem b.property)]
+    obtain ⟨b, hb, c, hc, hbc⟩ := DoubleCoset.mk_out_eq_mul T.subgroupB T.subgroupB (g⁻¹ * h)
+    rw [DoubleCoset.relPosition_mk_mk, hbc, bruhatCell_mk,
+      DoubleCoset.mul_mem_doubleCoset_iff_right hc, DoubleCoset.mul_mem_doubleCoset_iff hb]
   rw [hiff]
   exact ⟨fun hw ↦ hw ▸ hex.choose_spec.1, fun hw ↦ (hex.choose_spec.2 w hw).symm⟩
 
@@ -112,10 +109,7 @@ theorem weylDist_eq_comm_of_mem_simple {s : T.WeylGroup} (hs : s ∈ T.simple)
 @[simp]
 theorem weylDist_smul_smul (g : G) (p q : G ⧸ T.subgroupB) :
     T.weylDist (g • p) (g • q) = T.weylDist p q := by
-  induction p using QuotientGroup.induction_on with | _ x
-  induction q using QuotientGroup.induction_on with | _ y
-  rw [MulAction.Quotient.smul_mk, MulAction.Quotient.smul_mk, weylDist_mk_eq_iff]
-  simpa [mul_assoc] using T.inv_mul_mem_bruhatCell_weylDist x y
+  simp only [weylDist, DoubleCoset.relPosition_smul, inv_smul_smul]
 
 /-- Every element of the Weyl group is the Weyl distance from a given point to some point. -/
 theorem weylDist_surjective (p : G ⧸ T.subgroupB) : Function.Surjective (T.weylDist p) := by
@@ -235,9 +229,10 @@ theorem exists_weylDist_eq_and_ne {s : T.WeylGroup} (hs : s ∈ T.simple) (p r :
 /-! ### The projection to a panel -/
 
 open Classical in
-/-- The projection of `r` to the panel of type `s` through `p`, that is, the point `q` nearest to
-`r` among `p` and the points at Weyl distance `s` from `p`. If `s` shortens `δ(p, r)`, it is the
-point `q` with `δ(p, q) = s` and `δ(q, r) = s δ(p, r)`; otherwise it is `p`. -/
+/-- For a simple reflection `s`, the projection of `r` to the panel of type `s` through `p`, that
+is, the point nearest to `r` among `p` and the points at Weyl distance `s` from `p`. If `s` is a
+simple reflection that shortens `δ(p, r)`, it is the point `q` with `δ(p, q) = s` and
+`δ(q, r) = s δ(p, r)`; otherwise (including when `s` is not simple) it is `p`. -/
 noncomputable def panelProj (s : T.WeylGroup) (p r : G ⧸ T.subgroupB) : G ⧸ T.subgroupB :=
   if h : s ∈ T.simple ∧ ℓ (s * T.weylDist p r) < ℓ T.weylDist p r then
     (T.existsUnique_weylDist_eq h.1 h.2).choose
@@ -247,14 +242,13 @@ section PanelProj
 
 variable {s : T.WeylGroup} {p q r : G ⧸ T.subgroupB}
 
-/-- If `s` does not shorten `δ(p, r)`, then `p` is the point of its panel of type `s` nearest to
-`r`. -/
+/-- If `s` does not shorten `δ(p, r)`, then `TauCeti.TitsSystem.panelProj` sends `r` to `p`. -/
 theorem panelProj_eq_self (h : ℓ T.weylDist p r ≤ ℓ (s * T.weylDist p r)) :
     T.panelProj s p r = p :=
   dite_eq_right fun h' ↦ h'.2.not_ge h
 
-/-- If `s` shortens `δ(p, r)`, the projection of `r` to the panel of type `s` through `p` is
-the unique point `q` with `δ(p, q) = s` and `δ(q, r) = s δ(p, r)`. -/
+/-- If the simple reflection `s` shortens `δ(p, r)`, the projection of `r` to the panel of type `s`
+through `p` is the unique point `q` with `δ(p, q) = s` and `δ(q, r) = s δ(p, r)`. -/
 theorem panelProj_eq_iff (hs : s ∈ T.simple)
     (h : ℓ (s * T.weylDist p r) < ℓ T.weylDist p r) :
     T.panelProj s p r = q ↔ T.weylDist p q = s ∧ T.weylDist q r = s * T.weylDist p r := by
@@ -262,15 +256,15 @@ theorem panelProj_eq_iff (hs : s ∈ T.simple)
   rw [panelProj, dite_eq_left ⟨hs, h⟩]
   exact ⟨fun hq ↦ hq ▸ hspec.1, fun hq ↦ (hspec.2 q hq).symm⟩
 
-/-- If `s` shortens `δ(p, r)`, the projection of `r` to the panel of type `s` through `p` is at
-Weyl distance `s` from `p`. -/
+/-- If the simple reflection `s` shortens `δ(p, r)`, the projection of `r` to the panel of type `s`
+through `p` is at Weyl distance `s` from `p`. -/
 theorem weylDist_panelProj_right (hs : s ∈ T.simple)
     (h : ℓ (s * T.weylDist p r) < ℓ T.weylDist p r) :
     T.weylDist p (T.panelProj s p r) = s :=
   ((T.panelProj_eq_iff hs h).mp rfl).1
 
-/-- If `s` shortens `δ(p, r)`, the projection `q` of `r` to the panel of type `s` through `p`
-satisfies `δ(q, r) = s δ(p, r)`. -/
+/-- If the simple reflection `s` shortens `δ(p, r)`, the projection `q` of `r` to the panel of type
+`s` through `p` satisfies `δ(q, r) = s δ(p, r)`. -/
 theorem weylDist_panelProj_left (hs : s ∈ T.simple)
     (h : ℓ (s * T.weylDist p r) < ℓ T.weylDist p r) :
     T.weylDist (T.panelProj s p r) r = s * T.weylDist p r :=
