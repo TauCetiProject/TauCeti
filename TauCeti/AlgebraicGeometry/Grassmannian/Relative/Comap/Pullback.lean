@@ -18,7 +18,7 @@ studies the resulting closed immersion
 `G(k, F) ⟶ X ×_S G(k, E)`
 
 over `X` (`AlgebraicGeometry.Scheme.Modules.Hom.grassmannianToPullback`). Its second projection
-`G(k, F) ⟶ G(k, E)` (`AlgebraicGeometry.Scheme.Modules.Hom.grassmannianToBaseChange`) sends the
+`G(k, F) ⟶ G(k, E)` (`AlgebraicGeometry.Scheme.Modules.Hom.grassmannianPullbackHom`) sends the
 point classifying a quotient `g^* F ⟶ Q`, for `g : T ⟶ X`, to the point classifying the composite
 `(g ≫ f)^* E ≅ g^* f^* E ⟶ g^* F ⟶ Q`.
 
@@ -32,7 +32,7 @@ The computation on points rests on the functoriality of the base change comparis
 
 ## Main definitions
 
-* `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianToBaseChange p k`: the morphism
+* `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianPullbackHom p k`: the morphism
   `G(k, F) ⟶ G(k, E)` over `f` induced by `p : f^* E ⟶ F`.
 * `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianToPullback p k`: the closed immersion
   `G(k, F) ⟶ X ×_S G(k, E)` over `X`.
@@ -42,7 +42,7 @@ The computation on points rests on the functoriality of the base change comparis
 * `AlgebraicGeometry.Scheme.Hom.pullbackGrassmannianHom_comp`: the comparison
   `G(k, h^* f^* E) ⟶ G(k, f^* E) ⟶ G(k, E)` is the comparison along `h ≫ f`.
 * `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianClassifyingHom_pullbackGrassmannianHom` and
-  `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianClassifyingHom_grassmannianToBaseChange`: the
+  `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianClassifyingHom_grassmannianPullbackHom`: the
   two morphisms to `G(k, E)` on classified quotients.
 * `AlgebraicGeometry.Scheme.Modules.Hom.isClosedImmersion_grassmannianToPullback`: the morphism
   `G(k, F) ⟶ X ×_S G(k, E)` is a closed immersion.
@@ -67,24 +67,6 @@ open Modules
 
 variable {T X S : Scheme.{u}} (h : T ⟶ X) (f : X ⟶ S) (E : S.Modules) [E.IsQuasicoherent] (k : ℕ)
 
-/-- Two morphisms out of a relative Grassmannian over `T` are equal if they agree over the affine
-opens `V'` of `T` lying over an affine open of `X` which lies over an affine open of `S`. -/
-private theorem grassmannian_hom_ext_of_affineTriples {F : T.Modules} [F.IsQuasicoherent]
-    {Z : Scheme.{u}} {a b : F.grassmannian k ⟶ Z}
-    (hab : ∀ (V' : T.affineOpens) (V : X.affineOpens) (W : S.affineOpens),
-      V'.val ≤ h ⁻¹ᵁ V.val → V.val ≤ f ⁻¹ᵁ W.val →
-        F.grassmannianι k V' ≫ a = F.grassmannianι k V' ≫ b) : a = b := by
-  have hcover := (h.isBasis_range_affineOpens_le_preimage_le_preimage f).isOpenCover
-  let 𝒰 := T.openCoverOfIsOpenCover _ hcover
-  refine Scheme.Cover.hom_ext (𝒰.pullback₁ (grassmannianToBase F k)) a b ?_
-  rintro ⟨_, ⟨⟨V', V, W⟩, hV'V, hVW⟩, rfl⟩
-  have H := (isPullback_grassmannianι F k V').flip
-  have K := 𝒰.isPullback_pullbackHom (grassmannianToBase F k) ⟨_, ⟨(V', V, W), hV'V, hVW⟩, rfl⟩
-  dsimp only [𝒰, Scheme.openCoverOfIsOpenCover_f] at K
-  exact (H.isoIsPullback_inv_fst_assoc _ _ K a).symm.trans <|
-    (congrArg ((H.isoIsPullback _ _ K).inv ≫ ·) (hab V' V W hV'V hVW)).trans
-      (H.isoIsPullback_inv_fst_assoc _ _ K b)
-
 /-- **Functoriality of the base change of relative Grassmannians.** For `h : T ⟶ X` and
 `f : X ⟶ S`, the comparison `G(k, h^* f^* E) ⟶ G(k, f^* E) ⟶ G(k, E)` is the comparison
 `G(k, (h ≫ f)^* E) ⟶ G(k, E)` along the composite, under `(h ≫ f)^* E ≅ h^* f^* E`. -/
@@ -95,7 +77,7 @@ theorem pullbackGrassmannianHom_comp :
           (E := (Modules.pullback h).obj ((Modules.pullback f).obj E))
           ((Modules.pullbackComp h f).inv.app E) k ≫
         (h ≫ f).pullbackGrassmannianHom E k := by
-  refine h.grassmannian_hom_ext_of_affineTriples f k fun V' V W hV'V hVW ↦ ?_
+  refine h.grassmannian_hom_ext_of_affineTriples f fun V' V W hV'V hVW ↦ ?_
   have hV'W : V'.val ≤ (h ≫ f) ⁻¹ᵁ W.val := fun _ hx ↦ hVW (hV'V hx)
   rw [h.grassmannianι_pullbackGrassmannianHom_assoc _ k hV'V,
     f.grassmannianι_pullbackGrassmannianHom E k hVW,
@@ -165,18 +147,18 @@ variable {F : X.Modules} [F.IsQuasicoherent] (p : (Modules.pullback f).obj E ⟶
 /-- For an epimorphism `p : f^* E ⟶ F` with `f : X ⟶ S`, the morphism `G(k, F) ⟶ G(k, E)` over `f`:
 the closed immersion `G(k, F) ⟶ G(k, f^* E)` induced by `p` followed by the base change comparison
 `G(k, f^* E) ⟶ G(k, E)`. -/
-def grassmannianToBaseChange : grassmannian F k ⟶ grassmannian E k :=
+def grassmannianPullbackHom : grassmannian F k ⟶ grassmannian E k :=
   p.grassmannianComap k ≫ f.pullbackGrassmannianHom E k
 
-theorem grassmannianToBaseChange_def :
-    p.grassmannianToBaseChange k = p.grassmannianComap k ≫ f.pullbackGrassmannianHom E k :=
+theorem grassmannianPullbackHom_def :
+    p.grassmannianPullbackHom k = p.grassmannianComap k ≫ f.pullbackGrassmannianHom E k :=
   (rfl)
 
 /-- The morphism `G(k, F) ⟶ G(k, E)` induced by `p : f^* E ⟶ F` lies over `f`. -/
 @[reassoc (attr := simp)]
-theorem grassmannianToBaseChange_toBase :
-    p.grassmannianToBaseChange k ≫ grassmannianToBase E k = grassmannianToBase F k ≫ f := by
-  rw [grassmannianToBaseChange_def, Category.assoc, Scheme.Hom.pullbackGrassmannianHom_toBase,
+theorem grassmannianPullbackHom_toBase :
+    p.grassmannianPullbackHom k ≫ grassmannianToBase E k = grassmannianToBase F k ≫ f := by
+  rw [grassmannianPullbackHom_def, Category.assoc, Scheme.Hom.pullbackGrassmannianHom_toBase,
     grassmannianComap_toBase_assoc]
 
 variable {k} in
@@ -184,13 +166,13 @@ variable {k} in
 a quotient `q : g^* F ⟶ Q` to the point classifying the composite
 `(g ≫ f)^* E ≅ g^* f^* E ⟶ g^* F ⟶ Q`. -/
 @[reassoc]
-theorem grassmannianClassifyingHom_grassmannianToBaseChange {g : T ⟶ X}
+theorem grassmannianClassifyingHom_grassmannianPullbackHom {g : T ⟶ X}
     {Q : FiniteLocallyFreeSheaf T} (q : (Modules.pullback g).obj F ⟶ Q.obj) [Epi q]
     (hk : ∀ x, Q.rank x = k) :
-    q.grassmannianClassifyingHom hk ≫ p.grassmannianToBaseChange k =
+    q.grassmannianClassifyingHom hk ≫ p.grassmannianPullbackHom k =
       ((Modules.pullbackComp g f).inv.app E ≫
         (Modules.pullback g).map p ≫ q).grassmannianClassifyingHom hk := by
-  rw [grassmannianToBaseChange_def, grassmannianClassifyingHom_grassmannianComap_assoc,
+  rw [grassmannianPullbackHom_def, grassmannianClassifyingHom_grassmannianComap_assoc,
     grassmannianClassifyingHom_pullbackGrassmannianHom]
 
 section Classified
@@ -200,22 +182,22 @@ variable {k} {g : T ⟶ X} (j : T ⟶ grassmannian F k) (hj : j ≫ grassmannian
 /-- For `j : T ⟶ G(k, F)` over `g : T ⟶ X`, the quotient of `(g ≫ f)^* E` classified by
 `T ⟶ G(k, F) ⟶ G(k, E)` is the quotient of `g^* F` classified by `j`. The projection from
 `(g ≫ f)^* E` is the composite `(g ≫ f)^* E ≅ g^* f^* E ⟶ g^* F` followed by the projection from
-`g^* F` (`grassmannianClassifiedQuotientπ_grassmannianToBaseChangeClassifiedQuotientIso_hom`). -/
-def grassmannianToBaseChangeClassifiedQuotientIso :
-    ((g ≫ f).grassmannianClassifiedQuotient (j ≫ p.grassmannianToBaseChange k)
-      (by rw [Category.assoc, grassmannianToBaseChange_toBase, reassoc_of% hj])).obj ≅
+`g^* F` (`grassmannianClassifiedQuotientπ_grassmannianPullbackHomClassifiedQuotientIso_hom`). -/
+def grassmannianPullbackHomClassifiedQuotientIso :
+    ((g ≫ f).grassmannianClassifiedQuotient (j ≫ p.grassmannianPullbackHom k)
+      (by rw [Category.assoc, grassmannianPullbackHom_toBase, reassoc_of% hj])).obj ≅
       (g.grassmannianClassifiedQuotient j hj).obj :=
   grassmannianClassifiedQuotientIsoOfEq
     ((Modules.pullbackComp g f).inv.app E ≫ (Modules.pullback g).map p ≫
       g.grassmannianClassifiedQuotientπ j hj) (g.rank_grassmannianClassifiedQuotient j hj) _ _
-    (by rw [← grassmannianClassifyingHom_grassmannianToBaseChange,
+    (by rw [← grassmannianClassifyingHom_grassmannianPullbackHom,
       grassmannianClassifyingHom_grassmannianClassifiedQuotientπ])
 
 @[reassoc (attr := simp)]
-theorem grassmannianClassifiedQuotientπ_grassmannianToBaseChangeClassifiedQuotientIso_hom :
-    (g ≫ f).grassmannianClassifiedQuotientπ (j ≫ p.grassmannianToBaseChange k)
-        (by rw [Category.assoc, grassmannianToBaseChange_toBase, reassoc_of% hj]) ≫
-      (p.grassmannianToBaseChangeClassifiedQuotientIso j hj).hom =
+theorem grassmannianClassifiedQuotientπ_grassmannianPullbackHomClassifiedQuotientIso_hom :
+    (g ≫ f).grassmannianClassifiedQuotientπ (j ≫ p.grassmannianPullbackHom k)
+        (by rw [Category.assoc, grassmannianPullbackHom_toBase, reassoc_of% hj]) ≫
+      (p.grassmannianPullbackHomClassifiedQuotientIso j hj).hom =
       (Modules.pullbackComp g f).inv.app E ≫ (Modules.pullback g).map p ≫
         g.grassmannianClassifiedQuotientπ j hj :=
   grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom _ _ _ _ _
@@ -226,8 +208,8 @@ end Classified
 with `f : X ⟶ S`, the closed immersion `G(k, F) ⟶ X ×_S G(k, E)` over `X`. -/
 def grassmannianToPullback :
     grassmannian F k ⟶ Limits.pullback f (grassmannianToBase E k) :=
-  Limits.pullback.lift (grassmannianToBase F k) (p.grassmannianToBaseChange k)
-    (p.grassmannianToBaseChange_toBase k).symm
+  Limits.pullback.lift (grassmannianToBase F k) (p.grassmannianPullbackHom k)
+    (p.grassmannianPullbackHom_toBase k).symm
 
 @[reassoc (attr := simp)]
 theorem grassmannianToPullback_fst :
@@ -236,7 +218,7 @@ theorem grassmannianToPullback_fst :
 
 @[reassoc (attr := simp)]
 theorem grassmannianToPullback_snd :
-    p.grassmannianToPullback k ≫ Limits.pullback.snd _ _ = p.grassmannianToBaseChange k :=
+    p.grassmannianToPullback k ≫ Limits.pullback.snd _ _ = p.grassmannianPullbackHom k :=
   Limits.pullback.lift_snd _ _ _
 
 /-- The closed immersion `G(k, F) ⟶ X ×_S G(k, E)` is the closed immersion `G(k, F) ⟶ G(k, f^* E)`
@@ -246,7 +228,7 @@ theorem grassmannianToPullback_eq_grassmannianComap_comp :
       p.grassmannianComap k ≫ (f.isPullback_pullbackGrassmannianHom E k).isoPullback.hom := by
   apply Limits.pullback.hom_ext
   · simp
-  · simp [grassmannianToBaseChange_def]
+  · simp [grassmannianPullbackHom_def]
 
 /-- For an epimorphism `p : f^* E ⟶ F`, the morphism `G(k, F) ⟶ X ×_S G(k, E)` is a closed
 immersion. No finiteness of `E` or `F` is needed. -/

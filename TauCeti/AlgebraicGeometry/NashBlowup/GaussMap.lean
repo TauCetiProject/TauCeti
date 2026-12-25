@@ -27,7 +27,7 @@ inclusion of the tangent space at `p`.
 The Nash blowup of `X` is the closure of the graph of the Gauss map in the product of `X` with the
 Grassmannian (`TauCeti.AlgebraicGeometry.nashBlowupIsoGraphClosure`), and the Nash cotangent bundle
 is the pullback of the universal quotient
-(`TauCeti.AlgebraicGeometry.nashCotangentIsoPullbackUniversalQuotient`). In particular the closure
+(`TauCeti.AlgebraicGeometry.pullbackUniversalQuotientIsoNashCotangent`). In particular the closure
 of the graph does not depend on the functions `x`, up to isomorphism over `X`.
 
 ## References
@@ -137,7 +137,7 @@ morphism induced by `e_j ↦ dx_j`. -/
 @[reassoc (attr := simp)]
 theorem nashBlowupIsoGraphClosure_hom_graphClosureSnd :
     (nashBlowupIsoGraphClosure R x d).hom ≫ graphClosureSnd _ _ _ _ _ =
-      nashBlowupι R X d ≫ (pullbackCoordinateDifferentials R x).grassmannianToBaseChange d :=
+      nashBlowupι R X d ≫ (pullbackCoordinateDifferentials R x).grassmannianPullbackHom d :=
   Scheme.Modules.Hom.nashModificationIsoGraphClosure_hom_graphClosureSnd _ _ _ _ _
 
 /-- The isomorphism with the closure of the graph is compatible with the inclusions of the smooth
@@ -160,8 +160,9 @@ theorem nashBlowupIsoGraphClosure_hom_graphClosureSnd_toBase :
 
 /-- **The Nash cotangent bundle is the pullback of the universal quotient** of the Grassmannian
 along the isomorphism with the closure of the graph of the Gauss map, compatibly with the
-projections (`nashCotangentIsoPullbackUniversalQuotient_hom`). -/
-def nashCotangentIsoPullbackUniversalQuotient :
+projections
+(`pullback_map_grassmannianUniversalQuotientπ_pullbackUniversalQuotientIsoNashCotangent_hom`). -/
+def pullbackUniversalQuotientIsoNashCotangent :
     (Scheme.Modules.pullback ((nashBlowupIsoGraphClosure R x d).hom ≫
         graphClosureSnd _ _ _ _ _)).obj
         (Scheme.Modules.grassmannianUniversalQuotient
@@ -174,14 +175,14 @@ def nashCotangentIsoPullbackUniversalQuotient :
         (Scheme.Modules.pullback (nashBlowupHom R X d)).map
           (pullbackCoordinateDifferentials R x) ≫ nashCotangentπ R X d)
       (rank_nashCotangent R X d) _ _
-      (by rw [← Scheme.Modules.Hom.grassmannianClassifyingHom_grassmannianToBaseChange,
+      (by rw [← Scheme.Modules.Hom.grassmannianClassifyingHom_grassmannianPullbackHom,
         grassmannianClassifyingHom_nashCotangentπ, nashBlowupIsoGraphClosure_hom_graphClosureSnd])
 
-/-- Under `nashCotangentIsoPullbackUniversalQuotient`, the pullback of the universal projection is
+/-- Under `pullbackUniversalQuotientIsoNashCotangent`, the pullback of the universal projection is
 the composite of the pullback of `e_j ↦ dx_j` with the projection from `ν^* Ω_{X/R}` onto the Nash
 cotangent bundle. -/
 @[reassoc]
-theorem nashCotangentIsoPullbackUniversalQuotient_hom :
+theorem pullback_map_grassmannianUniversalQuotientπ_pullbackUniversalQuotientIsoNashCotangent_hom :
     (Scheme.Modules.pullbackCongr
           (nashBlowupIsoGraphClosure_hom_graphClosureSnd_toBase R x d).symm).hom.app _ ≫
         (Scheme.Modules.pullbackComp ((nashBlowupIsoGraphClosure R x d).hom ≫
@@ -189,13 +190,13 @@ theorem nashCotangentIsoPullbackUniversalQuotient_hom :
         (Scheme.Modules.pullback ((nashBlowupIsoGraphClosure R x d).hom ≫
           graphClosureSnd _ _ _ _ _)).map (Scheme.Modules.grassmannianUniversalQuotientπ
             (FiniteLocallyFreeSheaf.free (Spec (.of R)) ι).obj d) ≫
-        (nashCotangentIsoPullbackUniversalQuotient R x d).hom =
+        (pullbackUniversalQuotientIsoNashCotangent R x d).hom =
       (Scheme.Modules.pullbackComp (nashBlowupHom R X d) (X ↘ Spec (.of R))).inv.app _ ≫
         (Scheme.Modules.pullback (nashBlowupHom R X d)).map
           (pullbackCoordinateDifferentials R x) ≫ nashCotangentπ R X d := by
   have h := Scheme.Hom.grassmannianClassifiedQuotientπ_grassmannianUniversalQuotientPullbackIso_hom
     _ (nashBlowupIsoGraphClosure_hom_graphClosureSnd_toBase R x d)
-  rw [nashCotangentIsoPullbackUniversalQuotient, Iso.trans_hom, Iso.symm_hom, ← reassoc_of% h,
+  rw [pullbackUniversalQuotientIsoNashCotangent, Iso.trans_hom, Iso.symm_hom, ← reassoc_of% h,
     Iso.hom_inv_id_assoc]
   exact Scheme.Modules.Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom
     _ _ _ _ _

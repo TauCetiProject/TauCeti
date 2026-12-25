@@ -85,8 +85,6 @@ theorem epi_cotangentMap_of_isImmersion [IsImmersion i] : Epi (cotangentMap R i)
     rw [i.liftCoborder_ι]
     infer_instance
   have := epi_cotangentMap_of_isClosedImmersion R i.liftCoborder
-  have : (Scheme.Modules.pullback i.liftCoborder).IsLeftAdjoint :=
-    (Scheme.Modules.pullbackPushforwardAdjunction _).isLeftAdjoint
   rw [← cotangentMap_congr R i.liftCoborder_ι.symm, cotangentMap_comp]
   infer_instance
 

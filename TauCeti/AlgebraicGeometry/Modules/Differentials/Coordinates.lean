@@ -106,18 +106,15 @@ theorem freeMatrixHom_comp_coordinateDifferentials {κ κ' : Type u} [Fintype κ
     (FiniteLocallyFreeSheaf.freeMatrixHom A).hom ≫ coordinateDifferentials R y =
       coordinateDifferentials R fun j ↦ ∑ k, A k j * y k := by
   let M := X.relativeDifferentials R
-  -- Evaluation at the unit section is additive.
-  let ev : (𝟙_ X.Modules ⟶ M) →+ Γ(M, ⊤) := AddMonoidHom.mk' M.unitHomEquivTop fun f g ↦
-    ((M.unitHomEquivTop_apply _).trans rfl).trans
-      (congrArg₂ (· + ·) (M.unitHomEquivTop_apply f) (M.unitHomEquivTop_apply g)).symm
   refine FiniteLocallyFreeSheaf.free_obj_hom_ext fun j ↦ ?_
   refine Eq.trans ?_ (ιFree_coordinateDifferentials R _ j).symm
   refine (FiniteLocallyFreeSheaf.ιFree_freeMatrixHom_assoc A j _).trans ?_
   refine (Equiv.eq_symm_apply _).mpr ?_
   rw [FiniteLocallyFreeSheaf.unitHomFreeEquiv_symm_apply, map_sum]
-  refine (congrArg ev (Preadditive.sum_comp (C := X.Modules) _ _ _)).trans ?_
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ (Equiv.eq_symm_apply _).mp ?_
+  refine (congrArg M.unitHomEquivTop (Preadditive.sum_comp (C := X.Modules) _ _ _)).trans ?_
+  refine (M.unitHomAddEquivTop_apply _).symm.trans ((map_sum M.unitHomAddEquivTop _ _).trans ?_)
+  refine Finset.sum_congr rfl fun k _ ↦ (M.unitHomAddEquivTop_apply _).trans <|
+    (Equiv.eq_symm_apply _).mp ?_
   have hd := ((X.universalDerivation R).d_mul (X := op ⊤) (A k j) (y k)).trans
     (by rw [hA k j, smul_zero, add_zero])
   -- Multiplication by `A k j` on the source of `dy_k` is multiplication on its target.
@@ -137,8 +134,6 @@ theorem epi_coordinateDifferentials_appTop (f : X ⟶ Y) [f.IsOver (Spec (.of R)
     (y : ι → Γ(Y, ⊤)) [Epi (coordinateDifferentials R y)] :
     Epi (coordinateDifferentials R fun j ↦ f.appTop (y j)) := by
   have := epi_cotangentMap_of_isImmersion R f
-  have : (Scheme.Modules.pullback f).IsLeftAdjoint :=
-    (Scheme.Modules.pullbackPushforwardAdjunction _).isLeftAdjoint
   have h := (Iso.inv_comp_eq _).mpr
     (pullback_map_coordinateDifferentials_comp_cotangentMap R f y)
   rw [← h]
@@ -187,8 +182,8 @@ instance epi_coordinateDifferentials_affineSpace :
   obtain ⟨t, rfl⟩ := (ConcreteCategory.bijective_of_isIso
     (AffineSpace.SpecIso ι (.of R)).hom.appTop).surjective s
   refine ⟨(Scheme.ΓSpecIso _).hom t, ?_⟩
-  rw [AffineSpace.SpecIso_hom_appTop, MvPolynomial.aeval_def, halg]
-  rfl
+  rw [AffineSpace.SpecIso_hom_appTop, MvPolynomial.aeval_def, halg, CommRingCat.comp_apply,
+    ConcreteCategory.hom_ofHom, MvPolynomial.coe_eval₂Hom]
 
 /-- The differentials of the coordinates of an immersion `i : X ⟶ 𝔸(ι; Spec R)` over `Spec R`
 generate `Ω_{X/R}`. -/
