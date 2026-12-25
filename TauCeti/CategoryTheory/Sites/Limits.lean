@@ -43,9 +43,10 @@ sheaves applies the two morphisms in turn (`CategoryTheory.Sheaf.comp_hom_app_ap
 
 For sheaves of types, the sections of a binary product `F ⨯ G` over `W` are pairs of sections:
 any sections `a` of `F` and `b` of `G` over `W` are the projections of a section of `F ⨯ G`
-(`CategoryTheory.Sheaf.exists_fst_eq_snd_eq`). On such pairs of sections, a tensor product of
-morphisms, the braiding and the associator of the cartesian monoidal structure act componentwise
-(`CategoryTheory.Sheaf.tensorHom_hom_app_apply`, `CategoryTheory.Sheaf.braiding_hom_app_apply`,
+(`CategoryTheory.Sheaf.exists_fst_eq_snd_eq`). On such pairs of sections, restriction, a tensor
+product of morphisms, the braiding and the associator of the cartesian monoidal structure act
+componentwise (`CategoryTheory.Sheaf.tensorObj_map_apply`,
+`CategoryTheory.Sheaf.tensorHom_hom_app_apply`, `CategoryTheory.Sheaf.braiding_hom_app_apply`,
 `CategoryTheory.Sheaf.associator_hom_app_apply`). For sheaves of abelian groups, the sections of the
 point of a limit fan over `U` are the families of sections of the factors over `U`, through the
 projections of the fan (`CategoryTheory.Sheaf.fanSectionsAddEquiv`).
@@ -213,6 +214,12 @@ theorem exists_fst_eq_snd_eq {F G : Sheaf J (Type w)} {W : C} (a : F.obj.obj (op
 section CartesianSections
 
 variable {J} {F F' K K' L : Sheaf J (Type w)}
+
+/-- Restricting a pair of sections restricts both components. -/
+lemma tensorObj_map_apply (F K : Sheaf J (Type w)) {U V : Cᵒᵖ} (f : U ⟶ V)
+    (x : (F ⊗ K).obj.obj U) :
+    (F ⊗ K).obj.map f x = (F.obj.map f x.1, K.obj.map f x.2) :=
+  rfl
 
 /-- A tensor product of morphisms of sheaves of sets acts componentwise on sections. -/
 lemma tensorHom_hom_app_apply (f : F ⟶ F') (g : K ⟶ K') {U : Cᵒᵖ}

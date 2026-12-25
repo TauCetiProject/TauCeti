@@ -55,8 +55,11 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
   `∏ i ∈ Finset.range k, ν ((φ s.right ^ i) s.left)`.
 * `TauCeti.inl_mul_inl_mul_inr_mul_inv`: conjugating `inl a * inr g` by `inl x` replaces
   `a` by `x * a * (φ g x)⁻¹`; `TauCeti.inl_mul_inl_mul_inr_mul_inv_eq_of_eq` reads it backwards.
+* `SemidirectProduct.conj_inl_mk`: the conjugate of `(n, s)` by `g` in `N`, in coordinates.
 * `SemidirectProduct.inl_left_of_right_eq_one`: recover an element with trivial acting coordinate.
 * `SemidirectProduct.commute_inr_iff`: commuting with `inr a` in coordinates.
+* `SemidirectProduct.inl_mem_center_iff`: `inl n` is central exactly when `n` is central in the
+  normal factor and fixed by the action.
 * `SemidirectProduct.mul_inl_mul_inv_of_comm`: when the normal factor is commutative, conjugating
   a translation applies the action of the acting component.
 * `SemidirectProduct.instFinite`, `SemidirectProduct.instFintype`: a semidirect product of finite
@@ -218,6 +221,18 @@ theorem commute_inr_iff {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
   simp only [Commute, SemiconjBy, SemidirectProduct.ext_iff, mul_left, mul_right, left_inr,
     right_inr, map_one, mul_one, one_mul]
   exact and_congr_left' eq_comm
+
+/-- An element `n` of the normal factor is central in the semidirect product exactly when it is
+central in the normal factor and fixed by the action. -/
+theorem inl_mem_center_iff {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} {n : N} :
+    (inl n : N ⋊[φ] Q) ∈ Subgroup.center (N ⋊[φ] Q) ↔ n ∈ Subgroup.center N ∧ ∀ q, φ q n = n := by
+  refine ⟨fun h ↦ ⟨Subgroup.mem_center_iff.mpr fun m ↦ inl_injective (φ := φ) ?_, fun q ↦ ?_⟩,
+    fun ⟨hn, hq⟩ ↦ Subgroup.mem_center_iff.mpr fun g ↦ ?_⟩
+  · rw [map_mul, map_mul, Subgroup.mem_center_iff.mp h]
+  · exact (commute_inr_iff.mp (Subgroup.mem_center_iff.mp h (inr q)).symm).1
+  · rw [← inl_left_mul_inr_right g]
+    have hl : Commute g.left n := Subgroup.mem_center_iff.mp hn g.left
+    exact (hl.map inl).mul_left (commute_inr_inl (hq g.right))
 
 /-- When the normal factor is commutative, conjugating `inl n` by `x` applies the action of the
 acting component of `x` to `n`: `x * inl n * x⁻¹ = inl (φ x.right n)`. -/
@@ -830,6 +845,12 @@ theorem inl_mul_inl_mul_inr_mul_inv_eq_of_eq {N Q : Type*} [Group N] [Group Q]
 end TauCeti
 
 namespace SemidirectProduct
+
+/-- Conjugation by an element of `N` does not change the coordinate in `Q`. This is
+`TauCeti.inl_mul_inl_mul_inr_mul_inv` in coordinates, for `MulAut.conj`. -/
+theorem conj_inl_mk {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} (g n : N) (s : Q) :
+    MulAut.conj (inl g) (⟨n, s⟩ : N ⋊[φ] Q) = ⟨g * n * φ s g⁻¹, s⟩ := by
+  ext <;> simp
 
 /-- The first coordinate of `x ^ n` is the twisted norm `a * φ g a * ⋯ * (φ g)^(n - 1) a` for
 `x = (a, g)`. -/

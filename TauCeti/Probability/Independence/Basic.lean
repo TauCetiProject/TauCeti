@@ -22,13 +22,15 @@ Under a zero or probability measure `P`, a random variable `Z` is independent of
 whenever restricting `P` to every `m`-measurable event `A` (or `A ∩ F` for an almost-surely holding
 event `F`) gives `Z` the scalar-multiple law `P A • ν` (respectively `P (A ∩ F) • ν`): see
 `ProbabilityTheory.indep_comap_of_forall_hasLaw_restrict` and
-`ProbabilityTheory.indep_comap_of_forall_hasLaw_restrict_inter`.
+`ProbabilityTheory.indep_comap_of_forall_hasLaw_restrict_inter`. The converse is
+`ProbabilityTheory.Indep.hasLaw_restrict`.
 
 Two independent random variables almost surely differ when the law of the second one has no
 point masses (`ProbabilityTheory.IndepFun.ae_ne`).
 
-Two independent functions force a finite measure to be zero or a probability measure
-(`ProbabilityTheory.IndepFun.isZeroOrProbabilityMeasure`), and under a measure of infinite total
+Two independent σ-algebras, and in particular two independent functions, force a finite measure to
+be zero or a probability measure (`ProbabilityTheory.Indep.isZeroOrProbabilityMeasure`,
+`ProbabilityTheory.IndepFun.isZeroOrProbabilityMeasure`), and under a measure of infinite total
 mass all their measurable cells and preimages have real mass zero
 (`ProbabilityTheory.IndepFun.measureReal_inter_preimage_eq_zero_of_measure_univ_eq_top`,
 `ProbabilityTheory.IndepFun.measureReal_preimage_eq_zero_of_measure_univ_eq_top`).
@@ -48,6 +50,9 @@ measurable agrees almost everywhere on `s` with a measurable independent family 
 off `s` (`ProbabilityTheory.iIndepFun.exists_measurable_ae_eq`). Preimages of measurable sets
 under the coordinates of an independent family are independent events, whether or not the
 coordinates are measurable (`ProbabilityTheory.iIndepFun.iIndepSet_preimage`).
+For a finite family of independent measurable events, the probability of avoiding all of them
+is the product of their individual avoidance probabilities
+(`ProbabilityTheory.iIndepSet.measureReal_iInter_compl_eq_prod`).
 
 Under a finite measure, two measurable random variables with countably many values are independent
 as soon as every cell `f ⁻¹' {a} ∩ g ⁻¹' {b}` has the product mass of `f ⁻¹' {a}` and `g ⁻¹' {b}`
@@ -211,6 +216,20 @@ theorem indep_comap_of_forall_hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : 
     _ = Measure.map Z P C * P A := by rw [hZ.map_eq]
     _ = P (Z ⁻¹' C) * P A := by rw [Measure.map_apply_of_aemeasurable hZ.aemeasurable hC]
 
+/-- If `Z` is independent of a sub-σ-algebra `m` and has law `ν` under `P`, then restricting `P` to
+an event `A` of `m` gives `Z` the law `P A • ν`. This is the converse of
+`ProbabilityTheory.indep_comap_of_forall_hasLaw_restrict`, for an arbitrary measure `P`. -/
+theorem Indep.hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : Measure Ω} {ν : Measure β}
+    {Z : Ω → β} (h : Indep (.comap Z inferInstance) m P) (hZ : HasLaw Z ν P) {A : Set Ω}
+    (hA : MeasurableSet[m] A) : HasLaw Z (P A • ν) (P.restrict A) where
+  aemeasurable := hZ.aemeasurable.restrict
+  map_eq := by
+    ext C hC
+    rw [Measure.map_apply_of_aemeasurable hZ.aemeasurable.restrict hC,
+      Measure.restrict_apply₀ (hZ.aemeasurable.restrict.nullMeasurableSet_preimage hC),
+      (Indep_iff _ _ _).1 h _ A ⟨C, hC, rfl⟩ hA, ← hZ.map_eq, smul_apply, smul_eq_mul,
+      Measure.map_apply_of_aemeasurable hZ.aemeasurable hC, mul_comm]
+
 /-- Under a zero or probability measure, restricted scalar-multiple laws on `A ∩ F` for every
 `m`-event `A` and an almost-surely holding event `F` imply that `Z` is independent of `m`. -/
 theorem indep_comap_of_forall_hasLaw_restrict_inter {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
@@ -271,6 +290,17 @@ theorem iIndepFun.iIndepSet_preimage {Ω ι : Type*} {β : ι → Type*} [Measur
   exact iIndep_of_iIndep_of_le h.iIndep fun i ↦ MeasurableSpace.generateFrom_singleton_le <|
     MeasurableSpace.measurableSet_comap.2 ⟨s i, hs i, rfl⟩
 
+/-- The probability that none of a finite family of independent measurable events occurs
+is the product of the probabilities of their complements. -/
+theorem iIndepSet.measureReal_iInter_compl_eq_prod {ι : Type*} [Fintype ι] [MeasurableSpace Ω]
+    {μ : Measure Ω} {A : ι → Set Ω} (h : iIndepSet A μ) (hm : ∀ i, MeasurableSet (A i)) :
+    μ.real (⋂ i, (A i)ᶜ) = ∏ i, (1 - μ.real (A i)) := by
+  have := h.isProbabilityMeasure
+  have hind := (iIndepSet_iff_iIndep _ _).mp h
+  rw [measureReal_def, hind.meas_iInter (s := fun i => (A i)ᶜ)
+    (fun i => (MeasurableSpace.measurableSet_generateFrom rfl).compl), ENNReal.toReal_prod]
+  simp only [← measureReal_def, probReal_compl_eq_one_sub (hm _)]
+
 /-- The first variable of an independent sequence is independent of the sequence of the
 remaining ones. -/
 theorem _root_.ProbabilityTheory.iIndepFun.indepFun_zero_succ {Ω : Type*} {β : ℕ → Type*}
@@ -282,15 +312,21 @@ theorem _root_.ProbabilityTheory.iIndepFun.indepFun_zero_succ {Ω : Type*} {β :
     (by fun_prop : Measurable fun z : (i : Ici (1 : ℕ)) → β i ↦
       fun n ↦ z ⟨n + 1, Nat.le_add_left 1 n⟩)
 
-/-- Two independent functions under a finite measure force the measure to be zero or a
-probability measure, since `μ univ = μ univ * μ univ`. -/
-theorem IndepFun.isZeroOrProbabilityMeasure {Ω γ : Type*} {mΩ : MeasurableSpace Ω}
-    [MeasurableSpace γ] {μ : Measure Ω} [IsFiniteMeasure μ] {f : Ω → β} {g : Ω → γ}
-    (h : IndepFun f g μ) : IsZeroOrProbabilityMeasure μ := by
+/-- A finite measure under which two σ-algebras are independent is zero or a probability measure,
+since `μ univ = μ univ * μ univ`. -/
+theorem Indep.isZeroOrProbabilityMeasure {Ω : Type*} {m₁ m₂ mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} [IsFiniteMeasure μ] (h : Indep m₁ m₂ μ) : IsZeroOrProbabilityMeasure μ := by
   have huniv : μ univ = μ univ * μ univ := by
-    simpa using h.measure_inter_preimage_eq_mul univ univ .univ .univ
+    simpa using (Indep_iff _ _ _).1 h univ univ .univ .univ
   refine ⟨(eq_or_ne (μ univ) 0).imp_right fun h0 ↦ ?_⟩
   exact (ENNReal.mul_eq_left h0 (measure_ne_top μ univ)).mp huniv.symm
+
+/-- Two independent functions under a finite measure force the measure to be zero or a
+probability measure, since `μ univ = μ univ * μ univ`. -/
+theorem IndepFun.isZeroOrProbabilityMeasure {Ω γ : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace γ] {μ : Measure Ω} [IsFiniteMeasure μ] {f : Ω → β} {g : Ω → γ}
+    (h : IndepFun f g μ) : IsZeroOrProbabilityMeasure μ :=
+  ((IndepFun_iff_Indep _ _ _).1 h).isZeroOrProbabilityMeasure
 
 /-- Under a measure of infinite total mass, two independent functions have cells
 `f ⁻¹' s ∩ g ⁻¹' t` of real mass zero: every measurable preimage under `f` has mass `0` or `∞`. -/

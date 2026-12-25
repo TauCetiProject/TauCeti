@@ -36,6 +36,8 @@ in the standard space of data `W.spaceOfData (1 : n → ℤˣ)`:
 * `TauCeti.WeilData.exists_fin_smul_dataVacuum_eq_sum_finHeisenbergOp`: existential form indexed
   by `Fin (N ^ r)` producing `y, γ` with `δ • y i ∈ 𝔞₀ⁿ`, `γ j ∈ 𝔞₀ⁿ`, and `c` satisfying the
   two Fourier inversion identities.
+* `TauCeti.WeilData.exists_smul_dataVacuum_eq_sum_semichar_smul`: for `N ≠ 0` and `φ ≠ 0`, some
+  `c • vac` with `c ≠ 0` is a sum of `N ^ r` signed finite translates of `φ`.
 
 ## Provenance
 
@@ -47,6 +49,12 @@ Copyright 2026 Anthropic, PBC). Here `θ` is an arbitrary lattice-invariant cont
 `exists_mem_finitePart_entireTheta_eq` holds for any nonzero `δ : E`, and the existential
 inversion theorem is indexed directly by `Fin (N ^ #(InfinitePlace E × n))` without requiring
 `N ≠ 0`.
+
+`exists_smul_dataVacuum_eq_sum_semichar_smul` is adapted from a step of the proof of
+`New.Parameters.exists_mul_vacElem_integral_bounded` in
+`src/New/Derivatives/Vacuum/IntegralVacuum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean).
 
 ## References
 
@@ -157,9 +165,8 @@ theorem exists_mem_finitePart_entireTheta_eq
   refine ⟨(((m * m) ^ Fintype.card (InfinitePlace E × n) : ℕ) : ℂ)⁻¹ •
       ∑ i, c i • W.dataHeisenbergRep 1 (W.finVec (W.finImage (y i : n → E))) (W.dataVacuum 1),
     ?_, ?_⟩
-  · refine Submodule.smul_mem _ _ (Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_)
-    rw [W.dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp]
-    exact Submodule.smul_mem _ _ (W.finHeisenbergOp_vacuum_mem_finitePart 1 _)
+  · exact Submodule.smul_mem _ _ (Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _
+      (W.dataHeisenbergRep_finVec_mem_finitePart 1 _ (W.dataVacuum_mem_finitePart 1)))
   · rw [← entireThetaHom_apply, map_smul, map_sum]
     simp only [map_smul, entireThetaHom_apply, W.entireTheta_dataHeisenbergRep_finVec_finImage hθ]
     simpa only [map_neg, inv_smul_smul₀ hpow] using congrArg
@@ -209,5 +216,34 @@ theorem exists_fin_smul_dataVacuum_eq_sum_finHeisenbergOp
         have hmem := (Submodule.mem_toAddSubgroup _).mp (y i).property
         rwa [← SetLike.mem_coe, Submodule.coe_pointwise_smul] at hmem
       exact SetLike.mem_coe.mp ((Set.mem_inv_smul_set_iff₀ hδ_ne _ _).mp hyi)
+
+/-- **A multiple of the vacuum from Fourier inversion.** Let `θ` be lattice invariant with
+injective entire theta map, `δ` integral with `δ * star δ = N ≠ 0`, and `φ ≠ 0` a datum whose
+entire theta function is a theta function for `star δ • 𝔞₀ⁿ`. Then a nonzero multiple of the
+vacuum is a sum of `N ^ r` signed translates `semichar (a j) • ϱ(finVec (a j)) ϱ(finVec b) φ`,
+with one `b`, where `r = #(InfinitePlace E × n)`. -/
+theorem exists_smul_dataVacuum_eq_sum_semichar_smul
+    {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ}
+    (hθ : ReproducingModel.IsLatticeInvariant
+      (FramedHermitianSpace.standard E n).rationalVectors θ)
+    (hinj : Function.Injective (W.entireThetaHom θ)) {δ : E} {N : ℕ} (hN0 : N ≠ 0)
+    (hδ : algebraMap E 𝔸ᶠ[E] δ ∈ integralAdeles (𝓞 E) E) (hN : δ * star δ = N)
+    {φ : W.spaceOfData 1} (hφ0 : φ ≠ 0) (hφ_diff : Differentiable ℂ (W.entireTheta θ φ))
+    (hφ_inv : ∀ z ∈ star δ • W.idealLattice n,
+      (W.semichar (W.finImage z) : ℂ) •
+        (W.thetaDatum n).twistedTranslate (W.realImage z) (W.entireTheta θ φ) =
+          W.entireTheta θ φ) :
+    ∃ c : ℂ, c ≠ 0 ∧ ∃ (a : Fin (N ^ Fintype.card (InfinitePlace E × n)) → n → 𝔸ᶠ[E])
+      (b : n → 𝔸ᶠ[E]), c • W.dataVacuum 1 = ∑ j, (W.semichar (a j) : ℂ) •
+        W.dataHeisenbergRep 1 (W.finVec (a j)) (W.dataHeisenbergRep 1 (W.finVec b) φ) := by
+  obtain ⟨y, γ, c, -, -, havg, hinv⟩ :=
+    W.exists_fin_smul_dataVacuum_eq_sum_finHeisenbergOp hθ hinj hδ hN hφ_diff hφ_inv
+  obtain ⟨i, hi⟩ : ∃ i, c i ≠ 0 := by
+    by_contra! h
+    simp only [h, zero_smul, Finset.sum_const_zero] at hinv
+    exact hφ0 ((smul_eq_zero.mp hinv.symm).resolve_left (by exact_mod_cast pow_ne_zero _ hN0))
+  refine ⟨c i, hi, fun j ↦ W.finImage (γ j), W.finImage (-y i), ?_⟩
+  rw [havg i]
+  simp only [finHeisenbergOp_apply]
 
 end TauCeti.WeilData

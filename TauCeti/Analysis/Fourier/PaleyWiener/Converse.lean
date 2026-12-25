@@ -13,6 +13,7 @@ import TauCeti.Analysis.Fourier.PaleyWiener.HorizontalAverage
 import TauCeti.Analysis.Fourier.PaleyWiener.Regularization
 import TauCeti.Analysis.Fourier.PaleyWiener.Reconstruction
 import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryGrowth
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
@@ -121,7 +122,7 @@ theorem exists_paleyWienerFunction_of_exp_type {F : ℂ → ℂ} {t : ℝ} (ht :
     (hF : Differentiable ℂ F) (hL : MemLp (fun x : ℝ ↦ F x) 2)
     (h : ∀ ε > 0, ∃ B : ℝ, ∀ z, ‖F z‖ ≤ B * Real.exp ((t + ε) * ‖z‖)) :
     ∃ φ : ℝ → ℂ, MemLp φ 2 (volume.restrict (Ioc (-t) t)) ∧ paleyWienerFunction t φ = F :=
-  exists_paleyWienerFunction_of_ae_fourier_support ht hF hL (ae_fourier_band_of_exp_type ht hF hL h)
+  exists_paleyWienerFunction_of_ae_fourier_support hF hL (ae_fourier_band_of_exp_type ht hF hL h)
 
 /-- Multiplying a Paley–Wiener function of bandwidth `s` by `e^{iaz}` gives a Paley–Wiener
 function of bandwidth `s + |a|`. -/

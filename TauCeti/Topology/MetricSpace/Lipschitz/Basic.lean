@@ -28,8 +28,13 @@ This file collects elementary `LipschitzWith` facts and bounded-gauge estimates:
 * A function `f : ℝ → ℝ` whose increments have slopes in `[a, b]`, that is, `x ↦ f x - a x` and
   `x ↦ b x - f x` are monotone, is `max (-a) b`-Lipschitz; conversely a `K`-Lipschitz `f` has
   slopes in `[-K, K]`.
+* A map `f` whose distances on a set `s` are at most `K` times those of `p` is a `K`-Lipschitz
+  function of `p` there: `f = g ∘ p` on `s` with `g` `K`-Lipschitz on `p '' s`.
 
 ## Main results
+
+* `Set.Nonempty.lipschitzOnWith_insert_endpoints`: increment bounds from a set meeting a real
+  interval give a Lipschitz bound after adjoining both endpoints.
 
 * `TauCeti.lipschitzWith_iff_of_dist_eq_mul`: the least Lipschitz constant of a distance-scaling map
   on a nontrivial metric space is its scaling factor.
@@ -49,6 +54,9 @@ This file collects elementary `LipschitzWith` facts and bounded-gauge estimates:
   `max (-a) b`.
 * `LipschitzWith.monotone_add_mul`, `LipschitzWith.monotone_mul_sub`: a real `K`-Lipschitz
   function `f` makes `x ↦ f x + K x` and `x ↦ K x - f x` monotone.
+* `TauCeti.exists_lipschitzOnWith_image_of_edist_le` and
+  `TauCeti.exists_lipschitzOnWith_image_of_dist_le`: the Lipschitz factorization of `f` through
+  `p` on a set, from a bound on extended distances or on distances.
 
 ## References
 
@@ -149,6 +157,36 @@ theorem lipschitzWith_finset_sup'_apply {X ι : Type*} [PseudoEMetricSpace X]
       (fun g hg h hh ↦ by simpa only [Pi.sup_def, max_self] using hg.max hh)
       (fun i hi ↦ (hf i hi).weaken (Finset.le_sup hi))
 
+/-- **Lipschitz factorization on a set.** If the extended distances between the values of `f` on
+`s` are at most `K` times those between the values of `p`, then on `s` the map `f` is a function
+`g` of `p` that is `K`-Lipschitz on `p '' s`. -/
+theorem exists_lipschitzOnWith_image_of_edist_le {X Y Z : Type*} [EMetricSpace Y] [Nonempty Y]
+    [PseudoEMetricSpace Z] {f : X → Y} {p : X → Z} {s : Set X} {K : ℝ≥0}
+    (h : ∀ x ∈ s, ∀ y ∈ s, edist (f x) (f y) ≤ K * edist (p x) (p y)) :
+    ∃ g : Z → Y, LipschitzOnWith K g (p '' s) ∧ ∀ x ∈ s, g (p x) = f x := by
+  have hfac : Function.FactorsThrough (fun x : s ↦ f x) (fun x : s ↦ p x) := fun x y hxy ↦ by
+    have hxy' := h x x.property y y.property
+    rw [show p x = p y from hxy, edist_self, mul_zero] at hxy'
+    exact edist_le_zero.1 hxy'
+  obtain ⟨g, hg⟩ : ∃ g : Z → Y, ∀ x ∈ s, g (p x) = f x :=
+    ⟨Function.extend (fun x : s ↦ p x) (fun x : s ↦ f x) fun _ ↦ Classical.arbitrary Y,
+      fun x hx ↦ hfac.extend_apply _ ⟨x, hx⟩⟩
+  refine ⟨g, ?_, hg⟩
+  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
+  rw [hg x hx, hg y hy]
+  exact h x hx y hy
+
+/-- **Lipschitz factorization on a set**, for real-valued distances. If
+`dist (f x) (f y) ≤ K * dist (p x) (p y)` for `x`, `y` in `s`, then on `s` the map `f` is a
+function `g` of `p` that is `K`-Lipschitz on `p '' s`. -/
+theorem exists_lipschitzOnWith_image_of_dist_le {X Y Z : Type*} [MetricSpace Y] [Nonempty Y]
+    [PseudoMetricSpace Z] {f : X → Y} {p : X → Z} {s : Set X} {K : ℝ≥0}
+    (h : ∀ x ∈ s, ∀ y ∈ s, dist (f x) (f y) ≤ K * dist (p x) (p y)) :
+    ∃ g : Z → Y, LipschitzOnWith K g (p '' s) ∧ ∀ x ∈ s, g (p x) = f x :=
+  exists_lipschitzOnWith_image_of_edist_le fun x hx y hy ↦ by
+    simp only [eDist_nnDist]
+    exact_mod_cast h x hx y hy
+
 end TauCeti
 
 namespace LipschitzWith
@@ -222,3 +260,34 @@ theorem monotone_mul_sub {K : ℝ≥0} {f : ℝ → ℝ} (hf : LipschitzWith K f
   linarith [le_abs_self (f t - f s)]
 
 end LipschitzWith
+
+open Set in
+/-- If the data meet the interval, bounds on increments from the data suffice
+after adjoining both endpoints with their actual values. -/
+theorem Set.Nonempty.lipschitzOnWith_insert_endpoints {X : Type*} [PseudoMetricSpace X]
+    {a b : ℝ} {s : Set ℝ} {K : ℝ≥0}
+    {f : ℝ → X} (hne : (s ∩ Icc a b).Nonempty)
+    (hf : ∀ x ∈ s, ∀ y ∈ insert a (insert b s), dist (f x) (f y) ≤ K * dist x y) :
+    LipschitzOnWith K f (insert a (insert b s)) := by
+  obtain ⟨z, hz, haz, hzb⟩ := hne
+  have hrev (x : ℝ) (hx : x ∈ insert a (insert b s)) (y : ℝ) (hy : y ∈ s) :
+      dist (f x) (f y) ≤ K * dist x y := by
+    rw [dist_comm, dist_comm x]
+    exact hf y hy x hx
+  have he : dist (f a) (f b) ≤ K * dist a b := by
+    refine (dist_triangle _ (f z) _).trans ((add_le_add (hrev a (mem_insert _ _) z hz)
+      (hf z hz b (mem_insert_of_mem _ (mem_insert _ _)))).trans_eq ?_)
+    rw [← mul_add, Real.dist_eq, Real.dist_eq z, Real.dist_eq a b,
+      abs_of_nonpos (sub_nonpos.mpr haz), abs_of_nonpos (sub_nonpos.mpr hzb),
+      abs_of_nonpos (sub_nonpos.mpr (haz.trans hzb)), ← neg_add, sub_add_sub_cancel]
+  refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
+  by_cases hxs : x ∈ s
+  · exact hf x hxs y hy
+  by_cases hys : y ∈ s
+  · exact hrev x hx y hys
+  simp only [mem_insert_iff, hxs, hys, or_false] at hx hy
+  rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
+  · simp
+  · exact he
+  · rwa [dist_comm, dist_comm x]
+  · simp
