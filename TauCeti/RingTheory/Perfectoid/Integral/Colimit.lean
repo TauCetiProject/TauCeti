@@ -43,7 +43,8 @@ universe u
 
 namespace TauCeti.Perfectoid
 
-variable {J : Type u} [SmallCategory J] [IsFiltered J] {F : J ⥤ CommRingCat.{u}} {c : Cocone F}
+variable {J : Type*} [Category* J] [IsFiltered J] {F : J ⥤ CommRingCat.{u}}
+  [PreservesColimit F (forget CommRingCat.{u})] {c : Cocone F}
   {π : ∀ j, F.obj j} {ϖ : c.pt}
 
 variable {p : ℕ} [Fact p.Prime]

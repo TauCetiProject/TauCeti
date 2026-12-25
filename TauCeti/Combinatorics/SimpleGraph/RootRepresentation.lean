@@ -21,7 +21,8 @@ attaches to each vertex a vector of `Φ` so that the dot products are `2`, `1` a
 adjacent and distinct nonadjacent pairs: the Gram matrix of the vectors is `A + 2I`. Hence a graph
 with a root representation has all its adjacency eigenvalues at least `-2`. A root representation
 is injective, pulls back along graph embeddings (in particular, it restricts to induced
-subgraphs), and transports along graph isomorphisms.
+subgraphs), and transports along graph isomorphisms; graphs with root representations having the
+same set of vectors are isomorphic.
 
 ## Main results
 
@@ -35,6 +36,10 @@ subgraphs), and transports along graph isomorphisms.
 * `SimpleGraph.RootRepresentation.comap`, `SimpleGraph.RootRepresentation.induce`,
   `SimpleGraph.RootRepresentation.equivOfIso`: pullback along an embedding, restriction to an
   induced subgraph, and transport along an isomorphism.
+* `SimpleGraph.RootRepresentation.map`: the image of a root representation under a map preserving
+  dot products.
+* `SimpleGraph.RootRepresentation.isoOfRangeEq`: two root representations with the same set of
+  vectors represent isomorphic graphs.
 
 ## References
 
@@ -200,6 +205,65 @@ theorem equivOfIso_apply (e : G ≃g H) (r : G.RootRepresentation Φ) :
 @[simp]
 theorem equivOfIso_symm_apply (e : G ≃g H) (r : H.RootRepresentation Φ) :
     (equivOfIso e).symm r = r.comap e.toEmbedding := (rfl)
+
+/-- The vectors of a root representation have nonnegative dot products. -/
+theorem dotProduct_nonneg (r : G.RootRepresentation Φ) (x y : V) : 0 ≤ r x ⬝ᵥ r y := by
+  rw [r.dotProduct_apply]
+  split_ifs <;> norm_num
+
+/-- The image of a root representation in `Φ` under a map that preserves the dot products of the
+vectors of `Φ` and sends `Φ` into `Ψ`: a root representation in `Ψ`. -/
+def map (r : G.RootRepresentation Φ) {M : ℕ} {Ψ : Set (Fin M → ℚ)} (f : (Fin N → ℚ) → Fin M → ℚ)
+    (hf : ∀ v ∈ Φ, ∀ w ∈ Φ, f v ⬝ᵥ f w = v ⬝ᵥ w) (hΨ : ∀ v ∈ Φ, f v ∈ Ψ) :
+    G.RootRepresentation Ψ where
+  toFun := f ∘ r
+  mem x := hΨ _ (r.coe_mem x)
+  dotProduct_eq x y := (hf _ (r.coe_mem x) _ (r.coe_mem y)).trans (r.dotProduct_apply x y)
+
+/-- The vectors of the image of `r` under `f` are the images of the vectors of `r`. -/
+@[simp]
+theorem coe_map (r : G.RootRepresentation Φ) {M : ℕ} {Ψ : Set (Fin M → ℚ)}
+    (f : (Fin N → ℚ) → Fin M → ℚ) (hf : ∀ v ∈ Φ, ∀ w ∈ Φ, f v ⬝ᵥ f w = v ⬝ᵥ w)
+    (hΨ : ∀ v ∈ Φ, f v ∈ Ψ) : ⇑(r.map f hf hΨ) = f ∘ r := (rfl)
+
+/-- If a vertex map `f` carries the vectors of a root representation `s` of `H` back to those of a
+root representation `r` of `G`, then `f` preserves and reflects adjacency. -/
+theorem adj_iff_of_apply_eq {Ψ : Set (Fin N → ℚ)} (r : G.RootRepresentation Φ)
+    (s : H.RootRepresentation Ψ) {f : V → W} (hf : ∀ x, s (f x) = r x) {x y : V} :
+    H.Adj (f x) (f y) ↔ G.Adj x y := by
+  have hinj : f x = f y ↔ x = y :=
+    ⟨fun h ↦ r.injective (by rw [← hf, ← hf, h]), fun h ↦ h ▸ rfl⟩
+  have hdot := s.dotProduct_apply (f x) (f y)
+  rw [hf, hf, r.dotProduct_apply] at hdot
+  simp only [hinj] at hdot
+  by_cases hxy : x = y
+  · subst hxy
+    simp
+  · simp only [hxy, ↓reduceIte] at hdot
+    split_ifs at hdot <;> simp_all
+
+/-- **Root representations with the same vectors.** If a root representation `r` of `G` and a
+root representation `s` of `H` have the same set of vectors, then `G ≃g H`: a vertex of `G` goes
+to the vertex of `H` with the same vector. -/
+noncomputable def isoOfRangeEq {Ψ : Set (Fin N → ℚ)} (r : G.RootRepresentation Φ)
+    (s : H.RootRepresentation Ψ) (h : Set.range r = Set.range s) : G ≃g H where
+  toEquiv := Equiv.ofInjectiveRange r s r.injective s.injective h
+  map_rel_iff' := adj_iff_of_apply_eq r s
+    (Equiv.map_ofInjectiveRange_apply r.injective s.injective h)
+
+/-- `isoOfRangeEq` sends a vertex of `G` to the vertex of `H` with the same vector. -/
+@[simp]
+theorem apply_isoOfRangeEq {Ψ : Set (Fin N → ℚ)} (r : G.RootRepresentation Φ)
+    (s : H.RootRepresentation Ψ) (h : Set.range r = Set.range s) (x : V) :
+    s (r.isoOfRangeEq s h x) = r x :=
+  Equiv.map_ofInjectiveRange_apply r.injective s.injective h x
+
+/-- The inverse of `isoOfRangeEq` also preserves the represented vector. -/
+@[simp]
+theorem apply_isoOfRangeEq_symm {Ψ : Set (Fin N → ℚ)} (r : G.RootRepresentation Φ)
+    (s : H.RootRepresentation Ψ) (h : Set.range r = Set.range s) (y : W) :
+    r ((r.isoOfRangeEq s h).symm y) = s y := by
+  rw [← apply_isoOfRangeEq r s h, RelIso.apply_symm_apply]
 
 /-! ### The eigenvalue bound -/
 
