@@ -240,6 +240,7 @@ lemma apartmentClass_eq_isoOfRankLeOne_hom (b : Basis (Fin 1) K V) :
 
 /-- A linear automorphism `e` of `V` carries the apartment class of `b` with coefficient `r` to that
 of `e ∘ b`. -/
+@[simp]
 lemma representation_apartmentClass {k : Type*} [CommRing k] {M : ModuleCat.{w} k}
     [HasCoproducts.{v} (ModuleCat.{w} k)] (e : V ≃ₗ[K] V) (b : Basis (Fin (n + 1)) K V) (r : M) :
     representation M e (apartmentClass M b r) = apartmentClass M (b.map e) r := by

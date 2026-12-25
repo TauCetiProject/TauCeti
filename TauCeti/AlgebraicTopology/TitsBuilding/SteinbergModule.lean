@@ -271,14 +271,13 @@ variable {K : Type*} {V : Type v} [DivisionRing K] [AddCommGroup V] [Module K V]
 def representation : Representation k (V ≃ₗ[K] V) (steinbergModule K V M : ModuleCat k) :=
   (ModuleCat.endRingEquiv _).toMonoidHom.comp (Aut.toEnd.comp (autHom M))
 
-@[simp]
 lemma representation_apply (e : V ≃ₗ[K] V) :
     representation M e = (congr M e).hom.hom := (rfl)
 
 /-- The representation of the linear automorphisms of a line on its Steinberg module is trivial. -/
 lemma isTrivial_representation (h : Module.rank K V ≤ 1) :
     (representation (K := K) (V := V) M).IsTrivial where
-  out e := by simp [congr_eq_refl_of_rank_le_one M h]
+  out e := by simp [representation_apply, congr_eq_refl_of_rank_le_one M h]
 
 end Representation
 

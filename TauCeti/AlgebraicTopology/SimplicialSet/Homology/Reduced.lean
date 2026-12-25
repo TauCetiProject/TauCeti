@@ -33,10 +33,17 @@ homology in degree `-1`, which vanishes unless `X` is empty, and is `R` when `X`
 * `SSet.augmentedHomologyι`: the map from reduced homology to homology. It is a monomorphism, an
   isomorphism in positive degrees, and the kernel of the map to the homology of a point
   (`SSet.augmentedHomologyιIsKernel`).
+* `SSet.augmentedHomologyιZeroIsKernel`: in degree zero, reduced homology is the kernel of the
+  augmentation `SSet.homology₀ε`.
 * `SSet.augmentedChainComplex_exactAt_succ_iff`: reduced homology vanishes exactly when the map to a
   point is a monomorphism on homology.
 * `SSet.augmentedChainComplex_exactAt_zero`, `SSet.isIso_augmentedHomologyZeroπ`: the homology in
   degree `0`, for a nonempty and for an empty simplicial set.
+
+The reduced singular homology of a topological space, `TauCeti.reducedSingularHomologyFunctor`, is
+defined as the kernel of the augmentation in degree zero and as singular homology in positive
+degrees. It is the reduced homology of the singular simplicial set in the sense of this file
+(`TauCeti.reducedSingularHomologyFunctorIso`).
 
 ## References
 
@@ -250,13 +257,24 @@ lemma augmentedHomologyι_naturality {X Y : SSet.{w}} (f : X ⟶ Y) (R : C) (n :
         Y.augmentedHomologyι R n = X.augmentedHomologyι R n ≫ SSet.homologyMap f R n :=
   ChainComplex.augmentHomologyι_naturality ..
 
+/-- The augmentation vanishes on reduced homology. -/
+@[reassoc (attr := simp)]
+lemma augmentedHomologyι_zero_homology₀ε (X : SSet.{w}) (R : C) :
+    X.augmentedHomologyι R 0 ≫ X.homology₀ε R = 0 :=
+  ChainComplex.augmentHomologyι_zero_comp _ (X.homologyπ_homology₀ε R)
+
+/-- The homology of the augmented chain complex in degree `1` is the kernel of the augmentation of
+zeroth homology. -/
+def augmentedHomologyιZeroIsKernel (X : SSet.{w}) (R : C) :
+    IsLimit (KernelFork.ofι (X.augmentedHomologyι R 0) (X.augmentedHomologyι_zero_homology₀ε R)) :=
+  ChainComplex.augmentHomologyιIsKernel (X.d_comp_constCochain (𝟙 R)) (X.homologyπ_homology₀ε R)
+
 @[reassoc (attr := simp)]
 lemma augmentedHomologyι_homologyMap_terminal (X : SSet.{w}) (R : C) (n : ℕ) :
     X.augmentedHomologyι R n ≫ SSet.homologyMap (terminal.from X) R n = 0 := by
   obtain _ | n := n
   · rw [← cancel_mono ((⊤_ SSet.{w}).homology₀ε R), Category.assoc, homologyMap_homology₀ε,
-      zero_comp]
-    exact ChainComplex.augmentHomologyι_zero_comp _ (X.homologyπ_homology₀ε R)
+      zero_comp, augmentedHomologyι_zero_homology₀ε]
   · exact (isZero_homology_terminal R n.succ_ne_zero).eq_of_tgt _ _
 
 /-- The homology of the augmented chain complex in degree `n + 1` is the kernel of the map from
@@ -266,9 +284,7 @@ def augmentedHomologyιIsKernel (X : SSet.{w}) (R : C) :
     ∀ n, IsLimit (KernelFork.ofι (X.augmentedHomologyι R n)
       (X.augmentedHomologyι_homologyMap_terminal R n))
   | 0 => KernelFork.IsLimit.ofι' _ _ fun k hk ↦
-      KernelFork.IsLimit.lift'
-        (ChainComplex.augmentHomologyιIsKernel (X.d_comp_constCochain (𝟙 R))
-          (X.homologyπ_homology₀ε R)) k
+      KernelFork.IsLimit.lift' (X.augmentedHomologyιZeroIsKernel R) k
         (by rw [← homologyMap_homology₀ε R (terminal.from X), reassoc_of% hk, zero_comp])
   | n + 1 => KernelFork.IsLimit.ofι' _ _ fun k _ ↦
       ⟨k ≫ inv (X.augmentedHomologyι R (n + 1)), by simp⟩
