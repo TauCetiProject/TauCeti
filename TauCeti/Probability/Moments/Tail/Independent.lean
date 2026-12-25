@@ -14,18 +14,18 @@ import TauCeti.Probability.Moments.Tail.Recursion
 # Moments from two independent statistics
 
 Let `X k` be finitely many pairwise independent real random variables and let `U` and `V` be
-independent of each other, with `|U| ≤ T = ∑ |X k|`. Suppose that, for some constant `C` and every
-`x > 0`, the event `T ≥ C x` forces either two of the `|X k|` to be at least `x`, or `|U| ≥ x`
-together with `|V| ≥ g x`, where `g` tends to infinity. Then the tail `N` of `T` satisfies
-`N (C x) ≤ N x (P (|V| ≥ g x) + n² N x)`, and `TauCeti.memLp_of_tail_le_mul` gives every `X k`
-finite moments of every finite order.
+independent of each other, with `|U| ≤ T = ∑ |X k|` almost surely. Suppose that, for some
+constant `C` and every `x > 0`, the event `T ≥ C x` almost surely forces either two of the `|X k|`
+to be at least `x`, or `|U| ≥ x` together with `|V| ≥ g x`, where `g` tends to infinity. Then the
+tail `N` of `T` satisfies `N (C x) ≤ N x (P (|V| ≥ g x) + n² N x)`, and
+`TauCeti.memLp_of_tail_le_mul` gives every `X k` finite moments of every finite order.
 
 This is the first step of characterizations of the normal law by the independence of two statistics
 `U` and `V` of a sample: two linear forms, or the sample mean and the sum of squared deviations.
 
 ## Main results
 
-* `TauCeti.memLp_of_indepFun_of_sum_abs_le_imp`: the moment criterion.
+* `TauCeti.memLp_of_indepFun_of_le_sum_abs_imp`: the moment criterion.
 
 ## References
 
@@ -81,14 +81,14 @@ private lemma measureReal_iUnion_le_abs_le [IsFiniteMeasure P] {X : ι → Ω �
 
 /-- **Moments from two independent statistics.** Let `X k`, for `k` in a finite type, be pairwise
 independent almost everywhere measurable real random variables, and let `U` and `V` be independent
-with `|U| ≤ ∑ |X k|`. Suppose that for every `x > 0`, wherever `∑ |X k| ≥ C x`, either two of the
-`|X k|` are at least `x`, or `|U| ≥ x` and `|V| ≥ g x`, where `g` tends to infinity. Then every
-`X i` has finite moments of every finite order. -/
-theorem memLp_of_indepFun_of_sum_abs_le_imp [IsFiniteMeasure P] {X : ι → Ω → ℝ}
+with `|U| ≤ ∑ |X k|` almost everywhere. Suppose that for every `x > 0`, almost everywhere on
+`∑ |X k| ≥ C x`, either two of the `|X k|` are at least `x`, or `|U| ≥ x` and `|V| ≥ g x`, where `g`
+tends to infinity. Then every `X i` has finite moments of every finite order. -/
+theorem memLp_of_indepFun_of_le_sum_abs_imp [IsFiniteMeasure P] {X : ι → Ω → ℝ}
     (hXm : ∀ i, AEMeasurable (X i) P) (hX : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j) {U V : Ω → ℝ}
-    (hVm : AEMeasurable V P) (hUV : U ⟂ᵢ[P] V) (hU : ∀ ω, |U ω| ≤ ∑ k, |X k ω|) {C : ℝ}
-    {g : ℝ → ℝ} (hg : Tendsto g atTop atTop)
-    (h : ∀ x, 0 < x → ∀ ω, C * x ≤ ∑ k, |X k ω| →
+    (hVm : AEMeasurable V P) (hUV : U ⟂ᵢ[P] V) (hU : ∀ᵐ ω ∂P, |U ω| ≤ ∑ k, |X k ω|)
+    {C : ℝ} {g : ℝ → ℝ} (hg : Tendsto g atTop atTop)
+    (h : ∀ x, 0 < x → ∀ᵐ ω ∂P, C * x ≤ ∑ k, |X k ω| →
       (∃ i j, i ≠ j ∧ x ≤ |X i ω| ∧ x ≤ |X j ω|) ∨ (x ≤ |U ω| ∧ g x ≤ |V ω|))
     {p : ℝ≥0∞} (hp : p ≠ ∞) (i : ι) : MemLp (X i) p P := by
   set n : ℝ := (Fintype.card ι : ℝ)
@@ -100,11 +100,11 @@ theorem memLp_of_indepFun_of_sum_abs_le_imp [IsFiniteMeasure P] {X : ι → Ω �
   have hrec {x : ℝ} (hx : 0 < x) : P.real {ω | C * x ≤ ∑ k, |X k ω|} ≤
       P.real {ω | x ≤ ∑ k, |X k ω|} *
         (P.real {ω | g x ≤ |V ω|} + n ^ 2 * P.real {ω | x ≤ ∑ k, |X k ω|}) := by
-    have hsub : {ω | C * x ≤ ∑ k, |X k ω|} ⊆
-        (⋃ i, ⋃ j, {ω | i ≠ j ∧ x ≤ |X i ω| ∧ x ≤ |X j ω|}) ∪
-          (U ⁻¹' {y | x ≤ |y|} ∩ V ⁻¹' {y | g x ≤ |y|}) := by
-      intro ω hω
-      rcases h x hx ω hω with ⟨i, j, hij⟩ | hUVω
+    have hsub : {ω | C * x ≤ ∑ k, |X k ω|} ≤ᵐ[P]
+        ((⋃ i, ⋃ j, {ω | i ≠ j ∧ x ≤ |X i ω| ∧ x ≤ |X j ω|}) ∪
+          (U ⁻¹' {y | x ≤ |y|} ∩ V ⁻¹' {y | g x ≤ |y|}) : Set Ω) := by
+      filter_upwards [h x hx] with ω h hω
+      rcases h hω with ⟨i, j, hij⟩ | hUVω
       · exact Or.inl (mem_iUnion.2 ⟨i, mem_iUnion.2 ⟨j, hij⟩⟩)
       · exact Or.inr hUVω
     have hinter : P.real (U ⁻¹' {y | x ≤ |y|} ∩ V ⁻¹' {y | g x ≤ |y|}) ≤
@@ -113,9 +113,10 @@ theorem memLp_of_indepFun_of_sum_abs_le_imp [IsFiniteMeasure P] {X : ι → Ω �
         (measurableSet_le measurable_const continuous_abs.measurable)
         (measurableSet_le measurable_const continuous_abs.measurable),
         ENNReal.toReal_mul, ← measureReal_def, ← measureReal_def]
-      exact mul_le_mul_of_nonneg_right
-        (measureReal_mono fun ω (hω : x ≤ |U ω|) ↦ hω.trans (hU ω)) measureReal_nonneg
-    calc _ ≤ _ := measureReal_mono hsub
+      refine mul_le_mul_of_nonneg_right (ENNReal.toReal_mono (measure_ne_top _ _)
+        (measure_mono_ae ?_)) measureReal_nonneg
+      filter_upwards [hU] with ω hU (hω : x ≤ |U ω|) using hω.trans hU
+    calc _ ≤ _ := ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae hsub)
       _ ≤ _ := measureReal_union_le _ _
       _ ≤ _ := add_le_add (measureReal_iUnion_le_abs_le hX x) hinter
       _ = _ := by ring

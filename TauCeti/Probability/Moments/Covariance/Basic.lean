@@ -31,6 +31,8 @@ totalized coordinate by coordinate.
 
 * `TauCeti.inner_toLp_sub_integral` identifies the `L²` inner product of centred observables
   with their covariance.
+* `TauCeti.covariance_add_sub` computes the covariance of the sum and the difference of two
+  square-integrable variables as the difference of their variances.
 * `TauCeti.covariance_sub_sub_sum_mul_right` expands covariance with a finite affine
   combination.
 * `TauCeti.variance_inner_eq_inner_integral_rankOne` expresses the variance of a projection as
@@ -87,6 +89,17 @@ theorem inner_toLp_sub_integral {Ω : Type*} [MeasurableSpace Ω] {P : Measure �
   filter_upwards [(hX.sub (memLp_const P[X])).coeFn_toLp,
     (hY.sub (memLp_const P[Y])).coeFn_toLp] with ω h₁ h₂
   rw [h₁, h₂, Pi.sub_apply, Pi.sub_apply, Real.inner_apply]
+
+/-- The covariance of the sum and the difference of two square-integrable random variables is the
+difference of their variances. -/
+theorem covariance_add_sub {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
+    {X Y : Ω → ℝ} (hX : MemLp X 2 P) (hY : MemLp Y 2 P) :
+    cov[X + Y, X - Y; P] = Var[X; P] - Var[Y; P] := by
+  rw [covariance_add_left hX hY (hX.sub hY), covariance_sub_right hX hX hY,
+    covariance_sub_right hY hX hY, covariance_comm Y X,
+    covariance_self hX.aestronglyMeasurable.aemeasurable,
+    covariance_self hY.aestronglyMeasurable.aemeasurable]
+  ring
 
 /-- The covariance of `X` with the error `ψ − c − ∑ wⱼ Yⱼ` of an affine predictor is
 `Cov(X, ψ) − ∑ wⱼ Cov(X, Yⱼ)`. -/

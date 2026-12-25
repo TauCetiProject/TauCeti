@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Analysis.Calculus.IteratedDeriv.Polynomial
 import TauCeti.Analysis.Calculus.IteratedDeriv.SumAffine
+import TauCeti.Probability.Independence.CharacteristicFunction
 import TauCeti.Probability.Moments.Tail.Independent
 
 /-!
@@ -29,12 +30,14 @@ in general; it proves the first two steps towards it:
   `∑ a i * X i` of `L` over each group equals `exp Q` near `0`, for a polynomial `Q` whose degree is
   at most the number of distinct ratios.
 
-For two variables the degree is at most two, which already identifies the laws as normal; this is
-the Kac–Bernstein theorem, `ProbabilityTheory.IndepFun.indepFun_add_sub_iff`.
+For the forms `X + Y` and `X - Y` in two independent variables, the two ratios `1` and `-1` are
+distinct, so each group is a single variable and the degree is at most two. This identifies the
+laws of `X` and `Y` as normal and gives the Kac–Bernstein theorem,
+`ProbabilityTheory.IndepFun.indepFun_add_sub_iff`.
 
 For the moments, let `T = ∑ |X i|`. For a large constant `C`, the event `T ≥ C x` forces two of the
 `|X i|` to be at least `x`, or both `|L|` and `|M|` to be at least a fixed multiple of `x`, so
-`TauCeti.memLp_of_indepFun_of_sum_abs_le_imp` applies. For the second claim, the characteristic
+`TauCeti.memLp_of_indepFun_of_le_sum_abs_imp` applies. For the second claim, the characteristic
 functions `φ i` of the `X i` are then smooth, and independence gives
 `∏ φ i (a i * t + b i * s) = φ_L t * φ_M s`. Taking logarithms near the origin gives the functional
 equation of `TauCeti.iteratedDeriv_sum_eventuallyEq_zero_of_sum_add_mul_eq_add`.
@@ -42,8 +45,8 @@ equation of `TauCeti.iteratedDeriv_sum_eventuallyEq_zero_of_sum_add_mul_eq_add`.
 ## Main results
 
 * `TauCeti.memLp_of_indepFun_sum_mul`: the moments.
-* `ProbabilityTheory.iIndepFun.exists_polynomial_charFun_sum_eq_cexp`: the characteristic
-  functions near `0`.
+* `ProbabilityTheory.iIndepFun.exists_polynomial_charFun_sum_eventuallyEq_cexp`: the
+  characteristic functions near `0`.
 
 ## References
 
@@ -110,9 +113,10 @@ theorem memLp_of_indepFun_sum_mul [IsFiniteMeasure P] {X : ι → Ω → ℝ}
   have hε : 0 < ε := lt_min (abs_pos.2 (ha i₀)) (abs_pos.2 (hb i₀))
   have hK : 0 < K := lt_max_of_lt_left (abs_pos.2 (ha i₁))
   set n : ℝ := (Fintype.card ι : ℝ)
-  refine memLp_of_indepFun_of_sum_abs_le_imp (C := n + (n + 1) * K / ε) (g := fun x ↦ K * x) hXm hX
-    (by fun_prop) (h.comp (measurable_const_mul K⁻¹) measurable_id) (fun ω ↦ ?_)
-    (tendsto_id.const_mul_atTop hK) (fun x hx ω hω ↦ ?_) hp i
+  refine memLp_of_indepFun_of_le_sum_abs_imp (C := n + (n + 1) * K / ε) (g := fun x ↦ K * x) hXm hX
+    (by fun_prop) (h.comp (measurable_const_mul K⁻¹) measurable_id)
+    (ae_of_all _ fun ω ↦ ?_) (tendsto_id.const_mul_atTop hK)
+    (fun x hx ↦ ae_of_all _ fun ω hω ↦ ?_) hp i
   · rw [Function.comp_apply, abs_mul, abs_of_pos (inv_pos.2 hK), inv_mul_le_iff₀ hK,
       Finset.mul_sum]
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
@@ -143,23 +147,21 @@ private lemma prod_charFun_add_eq_mul {X : ι → Ω → ℝ} (hX : iIndepFun X 
     ∏ i, charFun (P.map (X i)) (a i * t + b i * s) =
       charFun (P.map fun ω ↦ ∑ i, a i * X i ω) t * charFun (P.map fun ω ↦ ∑ i, b i * X i ω) s := by
   have := hX.isProbabilityMeasure
-  have hsum := (hX.comp (fun i x ↦ (a i * t + b i * s) * x)
-    fun i ↦ measurable_const_mul _).charFun_map_fun_sum_eq_prod
-      fun i ↦ (measurable_const_mul _).comp_aemeasurable (hXm i)
+  have hsum := (hX.restrict Finset.univ).charFun_map_fun_finsetSum_smul_eq_prod
+    (fun i _ ↦ hXm i) (fun i ↦ a i * t + b i * s) 1
   have hadd := (h.comp (measurable_const_mul t) (measurable_const_mul s)).charFun_map_fun_add_eq_mul
     (by fun_prop) (by fun_prop)
-  have hform : (fun ω ↦ ∑ i, ((fun x ↦ (a i * t + b i * s) * x) ∘ X i) ω) =
+  have hform : (fun ω ↦ ∑ i, (a i * t + b i * s) • X i ω) =
       fun ω ↦ ((t * ·) ∘ fun ω ↦ ∑ i, a i * X i ω) ω +
         ((s * ·) ∘ fun ω ↦ ∑ i, b i * X i ω) ω := by
     funext ω
-    simp only [Function.comp_apply, Finset.mul_sum, ← Finset.sum_add_distrib]
+    simp only [Function.comp_apply, smul_eq_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
-  rw [hform, hadd] at hsum
-  have h1 := congrFun hsum 1
-  simp only [Finset.prod_apply, Pi.mul_apply, Function.comp_def] at h1
-  rw [charFun_map_mul_comp (by fun_prop), charFun_map_mul_comp (by fun_prop)] at h1
-  simp_rw [charFun_map_mul_comp (hXm _), mul_one] at h1
-  exact h1.symm
+  rw [hform, hadd, Pi.mul_apply] at hsum
+  simp only [Function.comp_def, smul_eq_mul, mul_one] at hsum
+  rw [charFun_map_mul_comp (by fun_prop), charFun_map_mul_comp (by fun_prop), mul_one,
+    mul_one] at hsum
+  exact hsum.symm
 
 /-- Let `φ i : ℝ → ℂ` be continuous at `0` with `φ i 0 = 1`. If
 `∏ φ i (a i * t + b i * s) = u t * v s` for all `t` and `s`, then the logarithms of the `φ i`
@@ -211,9 +213,10 @@ be independent, and let the linear forms `∑ a i * X i` and `∑ b i * X i` wit
 be independent. Then for every `k` the characteristic function of the partial sum of `a i * X i`
 over the indices with `b i / a i = b k / a k` equals `exp Q` near `0`, for a polynomial `Q` whose
 degree is at most the number of distinct ratios `b i / a i`. -/
-theorem _root_.ProbabilityTheory.iIndepFun.exists_polynomial_charFun_sum_eq_cexp {X : ι → Ω → ℝ}
-    (hX : iIndepFun X P) (hXm : ∀ i, AEMeasurable (X i) P) {a b : ι → ℝ} (ha : ∀ i, a i ≠ 0)
-    (hb : ∀ i, b i ≠ 0) (h : (fun ω ↦ ∑ i, a i * X i ω) ⟂ᵢ[P] fun ω ↦ ∑ i, b i * X i ω) (k : ι) :
+theorem _root_.ProbabilityTheory.iIndepFun.exists_polynomial_charFun_sum_eventuallyEq_cexp
+    {X : ι → Ω → ℝ} (hX : iIndepFun X P) (hXm : ∀ i, AEMeasurable (X i) P) {a b : ι → ℝ}
+    (ha : ∀ i, a i ≠ 0) (hb : ∀ i, b i ≠ 0)
+    (h : (fun ω ↦ ∑ i, a i * X i ω) ⟂ᵢ[P] fun ω ↦ ∑ i, b i * X i ω) (k : ι) :
     ∃ Q : Polynomial ℂ, Q.natDegree ≤ (Finset.univ.image fun i ↦ b i / a i).card ∧
       ∀ᶠ t : ℝ in 𝓝 0,
         charFun (P.map fun ω ↦ ∑ i with b i / a i = b k / a k, a i * X i ω) t =
@@ -256,17 +259,12 @@ theorem _root_.ProbabilityTheory.iIndepFun.exists_polynomial_charFun_sum_eq_cexp
   have hne : ∀ᶠ t : ℝ in 𝓝 0, ∀ i, φ i (a i * t) ≠ 0 := eventually_all.2 fun i ↦
     ((hφs i 0).continuous.comp (continuous_const_mul (a i))).continuousAt.eventually_ne
       (by simp [hφ0])
-  have hprod := ((hX.comp (fun i x ↦ a i * x) fun i ↦ measurable_const_mul _).restrict
-    S).charFun_map_fun_finsetSum_eq_prod fun i _ ↦
-      (measurable_const_mul (a i)).comp_aemeasurable (hXm i)
   filter_upwards [hSQ, hne] with t ht htne
   have hexp : exp ((∑ i ∈ S, L i) t) = ∏ i ∈ S, φ i (a i * t) := by
     rw [Finset.sum_apply, Complex.exp_sum]
     exact Finset.prod_congr rfl fun i _ ↦ exp_log (htne i)
-  have hchar : charFun (P.map fun ω ↦ ∑ i ∈ S, a i * X i ω) t = ∏ i ∈ S, φ i (a i * t) := by
-    refine (congrFun hprod t).trans ?_
-    rw [Finset.prod_apply]
-    exact Finset.prod_congr rfl fun i _ ↦ charFun_map_mul_comp (hXm i) (a i) t
+  have hchar : charFun (P.map fun ω ↦ ∑ i ∈ S, a i * X i ω) t = ∏ i ∈ S, φ i (a i * t) :=
+    (hX.restrict S).charFun_map_fun_finsetSum_smul_eq_prod (fun i _ ↦ hXm i) a t
   rw [hchar, ← hexp, ht, RCLike.ofReal_eq_complex_ofReal]
 
 end TauCeti

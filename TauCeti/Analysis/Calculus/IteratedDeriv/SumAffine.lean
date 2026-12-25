@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
 # Sums of functions of `t + b i * s` which separate the variables
@@ -26,8 +26,8 @@ proof of the Darmois–Skitovich theorem on independent linear forms. Nothing is
 and `w₂`.
 
 For `1 ≤ j < N`, taking `j` derivatives in `s` at `s = 0` shows that the `j`-th derivative of
-`∑ i, b i ^ j • Q i` is constant near `0`, so its `N`-th derivative vanishes there. A polynomial
-which vanishes at `0` and at all slopes other than `c` combines these relations into the claim.
+`∑ i, b i ^ j • Q i` is constant near `0`, so its `N`-th derivative vanishes there. By
+`TauCeti.sum_filter_eq_zero_of_forall_sum_pow_smul_eq_zero` these relations give the claim.
 
 ## Main results
 
@@ -42,56 +42,10 @@ which vanishes at `0` and at all slopes other than `c` combines these relations 
 
 public section
 
-open Filter Finset Polynomial
+open Filter Finset
 open scoped Topology
 
 namespace TauCeti
-
-/-- If the power sums `∑ i, b i ^ j • v i` vanish for `1 ≤ j < N`, where `N` exceeds the number of
-distinct nonzero values of `b`, then the sum of the `v i` over each nonzero level of `b` is zero. -/
-private lemma sum_filter_eq_zero_of_forall_sum_pow_smul_eq_zero {K E ι : Type*} [Field K]
-    [DecidableEq K] [AddCommGroup E] [Module K E] [Fintype ι] {b : ι → K} {v : ι → E} {N : ℕ}
-    (hN : #((univ.image b).erase 0) < N)
-    (h : ∀ j, 1 ≤ j → j < N → ∑ i, b i ^ j • v i = 0) {c : K} (hc : c ≠ 0) :
-    ∑ i with b i = c, v i = 0 := by
-  by_cases hcb : c ∈ univ.image b
-  swap
-  · refine sum_eq_zero fun i hi ↦ absurd ?_ hcb
-    exact mem_image.2 ⟨i, mem_univ i, (mem_filter.1 hi).2⟩
-  set s := ((univ.image b).erase 0).erase c
-  set p : K[X] := X * ∏ d ∈ s, (X - C d) with hp
-  have hdeg : p.natDegree < N := by
-    refine (natDegree_mul_le.trans ?_).trans_lt hN
-    rw [natDegree_X, natDegree_finsetProd_X_sub_C_eq_card,
-      card_erase_of_mem (mem_erase.2 ⟨hc, hcb⟩)]
-    have : 0 < #((univ.image b).erase 0) := card_pos.2 ⟨c, mem_erase.2 ⟨hc, hcb⟩⟩
-    omega
-  have hpc : p.eval c ≠ 0 := by
-    rw [hp, eval_mul, eval_X, eval_prod]
-    refine mul_ne_zero hc (prod_ne_zero_iff.2 fun d hd ↦ ?_)
-    rw [eval_sub, eval_X, eval_C]
-    exact sub_ne_zero.2 (ne_of_mem_erase hd).symm
-  have hpb (i : ι) (hi : b i ≠ c) : p.eval (b i) = 0 := by
-    rw [hp, eval_mul, eval_X, eval_prod]
-    by_cases h0 : b i = 0
-    · rw [h0, zero_mul]
-    · refine mul_eq_zero_of_right _ (prod_eq_zero (i := b i) ?_ (by simp))
-      exact mem_erase.2 ⟨hi, mem_erase.2 ⟨h0, mem_image_of_mem b (mem_univ i)⟩⟩
-  have hsum : ∑ i, p.eval (b i) • v i = 0 := by
-    simp_rw [eval_eq_sum_range' hdeg, sum_smul, mul_smul]
-    rw [sum_comm]
-    refine sum_eq_zero fun j hj ↦ ?_
-    rw [← smul_sum]
-    rcases Nat.eq_zero_or_pos j with rfl | hj0
-    · simp [hp]
-    · rw [h j hj0 (mem_range.1 hj), smul_zero]
-  have hlevel : ∑ i, p.eval (b i) • v i = p.eval c • ∑ i with b i = c, v i := by
-    rw [smul_sum, sum_filter]
-    refine sum_congr rfl fun i _ ↦ ?_
-    split_ifs with hi
-    · rw [hi]
-    · rw [hpb i hi, zero_smul]
-  exact (smul_eq_zero.1 (hlevel.symm.trans hsum)).resolve_left hpc
 
 variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [Fintype ι]

@@ -23,7 +23,7 @@ sample mean `M = TauCeti.finiteMean ℝ (X · ω)` and sum of squared deviations
 * `TauCeti.memLp_of_indepFun_sampleMean_sumSq`: if the `Xᵢ` are pairwise independent and `M` is
   independent of `SS`, then every `Xᵢ` has finite moments of every finite order. With
   `T = ∑ |Xᵢ|`, the event `T ≥ 2 n x` forces two of the `|Xᵢ|` to be at least `x`, or `|n M| ≥ x`
-  together with `SS ≥ x²`, and `TauCeti.memLp_of_indepFun_of_sum_abs_le_imp` applies.
+  together with `SS ≥ x²`, and `TauCeti.memLp_of_indepFun_of_le_sum_abs_imp` applies.
 * `TauCeti.hasGaussianLaw_of_indepFun_sampleMean_sumSq`: the characterization itself. Expanding
   `SS` and using independence, the characteristic function `φ` of the common law satisfies
   `E[SS] φ ^ n = (n - 1) (φ' ^ 2 φ ^ (n - 2) - φ'' φ ^ (n - 1))`, which says that
@@ -118,9 +118,9 @@ theorem memLp_of_indepFun_sampleMean_sumSq [IsFiniteMeasure P] (hι : 2 ≤ Fint
   have hSSm : AEMeasurable (fun ω ↦ ∑ k, (X k ω - finiteMean ℝ (X · ω)) ^ 2) P :=
     (show Continuous fun z : ι → ℝ ↦ ∑ j, (z j - finiteMean ℝ z) ^ 2 by fun_prop).measurable
       |>.comp_aemeasurable (aemeasurable_pi_iff.2 hXm)
-  refine memLp_of_indepFun_of_sum_abs_le_imp (C := 2 * n) hXm hX hSSm
-    (hind.comp (measurable_const_mul n) measurable_id) (fun ω ↦ ?_)
-    (tendsto_pow_atTop two_ne_zero) (fun x hx ω hω ↦ ?_) hp i
+  refine memLp_of_indepFun_of_le_sum_abs_imp (C := 2 * n) hXm hX hSSm
+    (hind.comp (measurable_const_mul n) measurable_id) (ae_of_all _ fun ω ↦ ?_)
+    (tendsto_pow_atTop two_ne_zero) (fun x hx ↦ ae_of_all _ fun ω hω ↦ ?_) hp i
   · rw [Function.comp_apply, hn_def, ← smul_eq_mul, ← sum_eq_card_smul_finiteMean]
     exact Finset.abs_sum_le_sum_abs _ _
   · exact (two_le_abs_or_le_abs_sum_and_sq_le hι (X · ω) hx hω).imp_right fun h ↦
