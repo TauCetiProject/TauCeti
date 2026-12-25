@@ -306,20 +306,6 @@ theorem rTensor_halfAugmentation_halfCanonicalElement_eq_zero {ν : I →₀ ℕ
 
 /-! ### Skew derivatives on `f ⊗ M` -/
 
-/-- The skew Leibniz rule for `Lᵢ ⊗ 1` on the algebra `f ⊗ A`. -/
-theorem rTensor_halfRemove_mul {A : Type*} [Ring A] [Algebra K A] (i : I)
-    (s t : Half χ hχ ⊗[K] A) :
-    (halfRemove χ hχ i).toLinearMap.rTensor A (s * t) =
-      (halfScale χ hχ (χ i)).toLinearMap.rTensor A s *
-          (halfRemove χ hχ i).toLinearMap.rTensor A t +
-        (halfRemove χ hχ i).toLinearMap.rTensor A s * t := by
-  induction s with
-  | add s s' hs hs' => simp only [add_mul, map_add, hs, hs']; abel
-  | tmul a b =>
-    induction t with
-    | add t t' ht ht' => simp only [mul_add, map_add, ht, ht']; abel
-    | tmul a' b' => simp [SigmaDerivation.leibniz, TensorProduct.add_tmul]
-
 /-- **Separation by skew derivatives**: an element of `f ⊗ M` is zero if the augmentation and every
 skew derivative `Lᵢ` kill its first factor. -/
 theorem eq_zero_of_forall_rTensor_halfRemove_eq_zero {M : Type*} [AddCommGroup M] [Module K M]

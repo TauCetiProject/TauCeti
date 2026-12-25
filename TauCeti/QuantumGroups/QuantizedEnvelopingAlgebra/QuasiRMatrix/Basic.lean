@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.CanonicalElement
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.InverseHalves
+import TauCeti.Algebra.OreExtension.TensorProduct
 import TauCeti.Data.Finsupp.Antidiagonal
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.QuantumGroups.HalfAlgebra.Braiding
@@ -431,7 +432,7 @@ private theorem del_place_mul (a b : H →ₐ[K] V) (v : V) (i : ι) (μ κ : ι
       q ^ (-D.pairing (D.root i) (D.degreeTorus μ)) •
         (place a (Θ₀ μ) * (1 ⊗ₜ[K] v) * del V i (place b (Θ₀ κ))) +
       del V i (place a (Θ₀ μ)) * (1 ⊗ₜ[K] v) * place b (Θ₀ κ) := by
-  rw [mul_assoc, rTensor_halfRemove_mul, rTensor_halfRemove_mul, scale_place hq hq2]
+  rw [mul_assoc, SigmaDerivation.rTensor_mul, SigmaDerivation.rTensor_mul, scale_place hq hq2]
   simp [mul_assoc]
 
 /-- Moving `b(θᵢ)` to the left past `a(Θ_μ) v`. -/
