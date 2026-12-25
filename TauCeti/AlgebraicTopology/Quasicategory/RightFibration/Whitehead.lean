@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRigh
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber.HomotopyEquivalence
+import TauCeti.AlgebraicTopology.SimplicialSet.GraphFactorization
 
 /-!
 # Fibrewise Whitehead theorems for right and left fibrations
@@ -50,28 +51,6 @@ variable {X Y S : SSet.{u}}
 
 variable {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y}
 
-/-- A common replacement with first leg trivial, section in `W` and second leg in `F`. -/
-private def HasGraphFactorization (W F : MorphismProperty SSet.{u})
-    (p : X ⟶ S) (q : Y ⟶ S) (f : X ⟶ Y) : Prop :=
-  ∃ (T : SSet.{u}) (i : X ⟶ T) (a : T ⟶ X) (b : T ⟶ Y),
-    i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧ (monomorphisms SSet.{u}).rlp a ∧ W i ∧ F b
-
-private theorem exists_graph_factorization_of_wfs (W F : MorphismProperty SSet.{u})
-    [IsWeakFactorizationSystem W F] [F.IsStableUnderBaseChange] [F.IsStableUnderComposition]
-    (hp : F p) (hq : F q) (hf : f ≫ q = p)
-    (trivial : ∀ {T : SSet.{u}} (a : T ⟶ X), F a → ∀ i : X ⟶ T, W i →
-      i ≫ a = 𝟙 X → (monomorphisms SSet.{u}).rlp a) :
-    HasGraphFactorization W F p q f := by
-  let d := factorizationData W F
-    (pullback.lift (𝟙 X) f ((Category.id_comp p).trans hf.symm))
-  have ha : d.i ≫ d.p ≫ pullback.fst p q = 𝟙 X := by
-    rw [← Category.assoc, d.fac, pullback.lift_fst]
-  exact ⟨d.Z, d.i, d.p ≫ pullback.fst p q, d.p ≫ pullback.snd p q, ha,
-    by rw [← Category.assoc, d.fac, pullback.lift_snd],
-    by rw [Category.assoc, Category.assoc, pullback.condition],
-    trivial _ (F.comp_mem _ _ d.hp (F.pullback_fst p q hq)) _ d.hi ha, d.hi,
-    F.comp_mem _ _ d.hp (F.pullback_snd p q hp)⟩
-
 /-- Factoring the graph of a map between right fibrations gives a common
 replacement. The first projection is trivial, with a section recovering `f`. -/
 theorem RightFibration.exists_graph_factorization [RightFibration p] [RightFibration q]
@@ -79,8 +58,8 @@ theorem RightFibration.exists_graph_factorization [RightFibration p] [RightFibra
     ∃ (T : SSet.{u}) (i : X ⟶ T) (a : T ⟶ X) (b : T ⟶ Y),
       i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧
         (monomorphisms SSet.{u}).rlp a ∧ rightAnodyneExtensions i ∧ RightFibration b := by
-  simpa only [HasGraphFactorization, rightFibration_iff] using
-    exists_graph_factorization_of_wfs rightAnodyneExtensions rightFibrations
+  simpa only [hasGraphFactorization_iff, rightFibration_iff] using
+    hasGraphFactorization_of_hasFactorization rightAnodyneExtensions rightFibrations
       (mem_rightFibrations p) (mem_rightFibrations q) hf
       (fun a ha ↦ @RightFibration.rlp_monomorphisms_of_rightAnodyneExtensions_section _ _ a ⟨ha⟩)
 
@@ -91,8 +70,8 @@ theorem LeftFibration.exists_graph_factorization [LeftFibration p] [LeftFibratio
     ∃ (T : SSet.{u}) (i : X ⟶ T) (a : T ⟶ X) (b : T ⟶ Y),
       i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧
         (monomorphisms SSet.{u}).rlp a ∧ leftAnodyneExtensions i ∧ LeftFibration b := by
-  simpa only [HasGraphFactorization, leftFibration_iff] using
-    exists_graph_factorization_of_wfs leftAnodyneExtensions leftFibrations
+  simpa only [hasGraphFactorization_iff, leftFibration_iff] using
+    hasGraphFactorization_of_hasFactorization leftAnodyneExtensions leftFibrations
       (mem_leftFibrations p) (mem_leftFibrations q) hf
       (fun a ha ↦ @LeftFibration.rlp_monomorphisms_of_leftAnodyneExtensions_section _ _ a ⟨ha⟩)
 
@@ -103,8 +82,8 @@ private theorem HasGraphFactorization.trivial {W F : MorphismProperty SSet.{u}}
       (∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map b w s)) →
         (monomorphisms SSet.{u}).rlp b) :
     HasGraphFactorization W (monomorphisms SSet.{u}).rlp p q f := by
-  obtain ⟨T, i, a, b, hia, hib, w, ha, hi, hb⟩ := graph
-  exact ⟨T, i, a, b, hia, hib, w, ha, hi, detect b hb w fun s ↦
+  obtain ⟨T, i, a, b, hia, hib, w, ha, hi, hb⟩ := hasGraphFactorization_iff.1 graph
+  exact hasGraphFactorization_iff.2 ⟨T, i, a, b, hia, hib, w, ha, hi, detect b hb w fun s ↦
     isWeakHomotopyEquivalence_fiber_map_of_retract_section i a b hia hib w ha hf s (h s)⟩
 
 private theorem fiber_map_iff_of_graph (W : MorphismProperty SSet.{u}) (hf : f ≫ q = p)
@@ -113,7 +92,7 @@ private theorem fiber_map_iff_of_graph (W : MorphismProperty SSet.{u}) (hf : f �
     (∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s)) ↔
       IsHomotopyEquivalenceOver p q f := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.isWeakHomotopyEquivalence_fiber_map⟩
-  obtain ⟨T, i, a, b, hia, hib, w, ha, _, hb⟩ := graph h
+  obtain ⟨T, i, a, b, hia, hib, w, ha, _, hb⟩ := hasGraphFactorization_iff.1 (graph h)
   exact isHomotopyEquivalenceOver_of_section i a b hia hib w ha hb
 
 private theorem anodyne_iff_of_graph (W : MorphismProperty SSet.{u})
@@ -130,7 +109,7 @@ private theorem anodyne_iff_of_graph (W : MorphismProperty SSet.{u})
     exact (isHomotopyEquivalenceOver_of_rlp_pullbackObjObjπ P
       (hom h P) hf).isWeakHomotopyEquivalence_fiber_map
   · intro h
-    obtain ⟨T, i, a, b, _, hib, _, _, hi, hb⟩ := graph h
+    obtain ⟨T, i, a, b, _, hib, _, _, hi, hb⟩ := hasGraphFactorization_iff.1 (graph h)
     have := hb _ (monomorphisms.infer_property f)
     exact MorphismProperty.of_retract (P := W) (RetractArrow.ofLeftLiftingProperty hib) hi
 
@@ -141,9 +120,9 @@ theorem RightFibration.exists_trivial_graph_factorization [RightFibration p] [Ri
     ∃ (T : SSet.{u}) (i : X ⟶ T) (a : T ⟶ X) (b : T ⟶ Y),
       i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧ (monomorphisms SSet.{u}).rlp a ∧
         rightAnodyneExtensions i ∧ (monomorphisms SSet.{u}).rlp b := by
-  refine HasGraphFactorization.trivial (W := rightAnodyneExtensions)
-    (F := rightFibrations) ?_ hf h ?_
-  · simpa only [HasGraphFactorization, rightFibration_iff] using exists_graph_factorization hf
+  refine hasGraphFactorization_iff.1 (HasGraphFactorization.trivial
+    (W := rightAnodyneExtensions) (F := rightFibrations) ?_ hf h ?_)
+  · simpa only [hasGraphFactorization_iff, rightFibration_iff] using exists_graph_factorization hf
   · intro T b hb r w
     have : RightFibration b := ⟨hb⟩
     exact (rlp_monomorphisms_iff_forall_isWeakHomotopyEquivalence_fiber_map b q w
@@ -156,7 +135,8 @@ theorem RightFibration.forall_isWeakHomotopyEquivalence_fiber_map_iff [RightFibr
     [RightFibration q] (hf : f ≫ q = p) :
     (∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s)) ↔
       IsHomotopyEquivalenceOver p q f :=
-  fiber_map_iff_of_graph rightAnodyneExtensions hf (exists_trivial_graph_factorization hf)
+  fiber_map_iff_of_graph rightAnodyneExtensions hf fun h ↦
+    hasGraphFactorization_iff.2 (exists_trivial_graph_factorization hf h)
 
 /-- Among monomorphisms between right fibrations, the right anodyne extensions
 are precisely the fibrewise weak homotopy equivalences.
@@ -165,7 +145,8 @@ theorem RightFibration.rightAnodyneExtensions_iff [RightFibration p] [RightFibra
     [Mono f] (hf : f ≫ q = p) :
     rightAnodyneExtensions f ↔ ∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s) :=
   anodyne_iff_of_graph rightAnodyneExtensions hf (fun h ↦ h.hasLiftingProperty p)
-    (fun h ↦ h.rlp_monomorphisms_pullbackObjObjπ) (exists_trivial_graph_factorization hf)
+    (fun h ↦ h.rlp_monomorphisms_pullbackObjObjπ) fun h ↦
+    hasGraphFactorization_iff.2 (exists_trivial_graph_factorization hf h)
 
 /-- A fibrewise weak equivalence of left fibrations factors as a left anodyne
 section of a trivial fibration followed by another trivial fibration. -/
@@ -174,9 +155,9 @@ theorem LeftFibration.exists_trivial_graph_factorization [LeftFibration p] [Left
     ∃ (T : SSet.{u}) (i : X ⟶ T) (a : T ⟶ X) (b : T ⟶ Y),
       i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧ (monomorphisms SSet.{u}).rlp a ∧
         leftAnodyneExtensions i ∧ (monomorphisms SSet.{u}).rlp b := by
-  refine HasGraphFactorization.trivial (W := leftAnodyneExtensions)
-    (F := leftFibrations) ?_ hf h ?_
-  · simpa only [HasGraphFactorization, leftFibration_iff] using exists_graph_factorization hf
+  refine hasGraphFactorization_iff.1 (HasGraphFactorization.trivial
+    (W := leftAnodyneExtensions) (F := leftFibrations) ?_ hf h ?_)
+  · simpa only [hasGraphFactorization_iff, leftFibration_iff] using exists_graph_factorization hf
   · intro T b hb r w
     have : LeftFibration b := ⟨hb⟩
     exact (rlp_monomorphisms_iff_forall_isWeakHomotopyEquivalence_fiber_map b q w
@@ -189,7 +170,8 @@ theorem LeftFibration.forall_isWeakHomotopyEquivalence_fiber_map_iff [LeftFibrat
     [LeftFibration q] (hf : f ≫ q = p) :
     (∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s)) ↔
       IsHomotopyEquivalenceOver p q f :=
-  fiber_map_iff_of_graph leftAnodyneExtensions hf (exists_trivial_graph_factorization hf)
+  fiber_map_iff_of_graph leftAnodyneExtensions hf fun h ↦
+    hasGraphFactorization_iff.2 (exists_trivial_graph_factorization hf h)
 
 /-- Among monomorphisms between left fibrations, the left anodyne extensions
 are precisely the fibrewise weak homotopy equivalences.
@@ -198,6 +180,7 @@ theorem LeftFibration.leftAnodyneExtensions_iff [LeftFibration p] [LeftFibration
     [Mono f] (hf : f ≫ q = p) :
     leftAnodyneExtensions f ↔ ∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s) :=
   anodyne_iff_of_graph leftAnodyneExtensions hf (fun h ↦ h.hasLiftingProperty p)
-    (fun h ↦ h.rlp_monomorphisms_pullbackObjObjπ) (exists_trivial_graph_factorization hf)
+    (fun h ↦ h.rlp_monomorphisms_pullbackObjObjπ) fun h ↦
+    hasGraphFactorization_iff.2 (exists_trivial_graph_factorization hf h)
 
 end SSet

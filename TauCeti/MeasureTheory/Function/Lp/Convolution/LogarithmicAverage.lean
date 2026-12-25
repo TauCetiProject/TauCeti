@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.Convolution.DilationAverage
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Decay
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Geometric
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 
@@ -22,6 +23,12 @@ This is the passage from consecutive dyadic convolution estimates to continuous 
 estimates in Haar representations of singular integrals. The finite dyadic estimate is
 an explicit input; integrability and the logarithmic averaging factor are conclusions.
 
+Short logarithmic averages also vanish uniformly over bounded radius ratios: at zero for
+any integrable kernel of integral zero and `1 ≤ p < ∞`, and at infinity for any integrable
+kernel and `1 < p < ∞` on a nonzero finite-dimensional space. The limit at zero also holds
+on the zero space. These limits control the incomplete end intervals left when a scale
+average is split into complete dyadic cells.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -30,8 +37,8 @@ an explicit input; integrability and the logarithmic averaging factor are conclu
 
 public noncomputable section
 
-open MeasureTheory Set Module
-open scoped ENNReal Convolution
+open MeasureTheory Set Module Filter
+open scoped ENNReal Convolution Topology
 
 namespace MeasureTheory.Integrable
 
@@ -120,5 +127,38 @@ theorem memLp_and_eLpNorm_integral_inv_smul_convolution_le_of_dyadic_sum_le
   rw [← eLpNorm_congr_ae heq, ← Lp.eNorm_def, ← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal
     (hk.norm_integral_inv_smul_addConvolutionL_le_of_dyadic_sum_le hp ha hab (hf.toLp f) hC)
+
+end MeasureTheory.Integrable
+
+namespace MeasureTheory.Integrable
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedSpace 𝕜 V] [CompleteSpace V] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- Short logarithmic convolution averages vanish uniformly in Bochner `Lᵖ` at zero
+for any integrable kernel of integral zero and every finite exponent at least one. -/
+theorem tendstoUniformlyOn_integral_inv_smul_addConvolutionL_nhdsGT_zero
+    {k : E → 𝕜} (hk : Integrable k μ) (hk0 : ∫ y, k y ∂μ = 0)
+    (hp : p ≠ ∞) (f : Lp V p μ) (C : ℝ) :
+    TendstoUniformlyOn (fun a c : ℝ ↦ ∫ r in a..c * a, r⁻¹ • Lp.addConvolutionL μ p
+      ((hk.inv_pow_finrank_smul_comp_inv_smul r).toL1 _) f)
+      (fun _ ↦ 0) (𝓝[>] 0) (Icc 1 C) := by
+  apply TauCeti.intervalIntegral.tendstoUniformlyOn_integral_inv_smul_nhdsGT_zero
+  simpa only [hk0, zero_smul] using TauCeti.tendsto_addConvolutionL_comp_inv_smul hp hk f
+
+omit [CompleteSpace V] in
+/-- Short logarithmic convolution averages vanish uniformly in Bochner `Lᵖ` at infinity
+for every integrable kernel and `1 < p < ∞` on a nonzero finite-dimensional space,
+without a cancellation assumption. -/
+theorem tendstoUniformlyOn_integral_inv_smul_addConvolutionL_atTop [Nontrivial E]
+    {k : E → 𝕜} (hk : Integrable k μ) (hp : 1 < p) (hp_top : p ≠ ∞)
+    (f : Lp V p μ) (C : ℝ) :
+    TendstoUniformlyOn (fun a c : ℝ ↦ ∫ r in a..c * a, r⁻¹ • Lp.addConvolutionL μ p
+      ((hk.inv_pow_finrank_smul_comp_inv_smul r).toL1 _) f)
+      (fun _ ↦ 0) atTop (Icc 1 C) :=
+  TauCeti.intervalIntegral.tendstoUniformlyOn_integral_inv_smul_atTop
+    (hk.tendsto_addConvolutionL_inv_pow_finrank_smul_comp_inv_smul_atTop hp hp_top f) C
 
 end MeasureTheory.Integrable

@@ -40,6 +40,7 @@ connectivity or degree hypothesis.
 
 ## Main results
 
+* `SimpleGraph.coeff_iharaZeta_nonneg`: every coefficient of `ζ` is nonnegative.
 * `SimpleGraph.logOf_iharaZeta`: the logarithm of `ζ` is the walk-count series `∑ₘ N_m uᵐ / m`;
   together with `SimpleGraph.constantCoeff_iharaZeta` this determines `ζ` (`PowerSeries.logOf_inj`).
 * `SimpleGraph.iharaZeta_eq_one_iff_closedNonBacktrackingCount_eq_zero`: the formal series is one
@@ -85,6 +86,13 @@ theorem iharaZeta_def :
 @[simp]
 theorem constantCoeff_iharaZeta : constantCoeff G.iharaZeta = 1 :=
   constantCoeff_subst_exp (by simp)
+
+/-- Every coefficient of the formal Ihara zeta series is nonnegative. -/
+theorem coeff_iharaZeta_nonneg (k : ℕ) : 0 ≤ coeff k G.iharaZeta := by
+  rw [iharaZeta_def]
+  refine HasSubst.coeff_subst_exp_nonneg (.of_constantCoeff_zero' (by simp)) k (fun n _ ↦ ?_)
+  rw [coeff_mk]
+  exact div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
 
 /-- The logarithm of the Ihara zeta function is the walk-count series `∑ₘ N_m uᵐ / m`. -/
 @[simp]
