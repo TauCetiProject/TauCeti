@@ -60,9 +60,7 @@ transposes is detected by testing against Schwartz functions:
   `Op(a) = Op(a ⟨ξ / 2π⟩ ^ (-m)) ∘ J^m`
   (`TauCeti.Symbol.IsUniform.quantizeTempered_eq_comp_besselPotential`);
 * `∂_v (Op(a) T) = Op(a) (∂_v T) + Op(∂_{x, v} a) T` in every direction `v`
-  (`TauCeti.Symbol.lineDerivOp_quantizeTempered_eq_add`), with the transposed formula
-  `∂_v (Op(a)ᵗ φ) = Op(a)ᵗ (∂_v φ) + Op(∂_{x, v} a)ᵗ φ` on Schwartz space
-  (`TauCeti.Symbol.lineDerivOp_transposeUniformCLM`), and `Op(a)` is additive in the symbol
+  (`TauCeti.Symbol.lineDerivOp_quantizeTempered_eq_add`), and `Op(a)` is additive in the symbol
   (`TauCeti.Symbol.quantizeTempered_zero`, `TauCeti.Symbol.quantizeTempered_add`,
   `TauCeti.Symbol.quantizeTempered_sum`).
 
@@ -189,14 +187,8 @@ theorem quantizeTempered_sum {ι : Type*} {a : ι → Symbol n ℂ ℂ m} (ha : 
     (s : Finset ι) :
     quantizeTempered F (∑ i ∈ s, a i) (IsUniform.sum fun i _ ↦ ha i) =
       ∑ i ∈ s, quantizeTempered F (a i) (ha i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    exact (quantizeTempered_congr _ (isUniform_zero (m := m)) (by simp)).trans
-      (by rw [quantizeTempered_zero, Finset.sum_empty])
-  | insert i s hi ih =>
-    conv_rhs => rw [Finset.sum_insert hi, ← ih, ← quantizeTempered_add]
-    exact quantizeTempered_congr _ _ (by rw [Finset.sum_insert hi])
+  ext T φ
+  simp [transposeUniformCLM_sum ha]
 
 /-- A constant symbol `T` acts on tempered distributions as multiplication by `T 1`; in particular
 the symbol `1` acts as the identity. -/
@@ -225,39 +217,10 @@ theorem lineDerivOp_quantizeTempered_eq_add {a : Symbol n ℂ ℂ m} (ha : a.IsU
     ∂_{v} (quantizeTempered F a ha T) =
       quantizeTempered F a ha (∂_{v} T) +
         quantizeTempered F (lineSpatialDeriv v a) (ha.lineSpatialDeriv v) T := by
-  have hv : v = ∑ j, v j • EuclideanSpace.single j (1 : ℝ) := by
-    ext i
-    simp [Pi.single_apply]
-  have hd (S : 𝓢'(CoordinateSpace n, F)) :
-      ∂_{v} S = ∑ j, ((v j : ℝ) : ℂ) • ∂_{EuclideanSpace.single j (1 : ℝ)} S := by
-    ext φ
-    conv_lhs => rw [hv]
-    simp only [TemperedDistribution.lineDerivOp_apply_apply, LineDeriv.lineDerivOp_left_sum,
-      LineDeriv.lineDerivOp_left_smul, ← smul_neg, sum_apply, smul_apply, ← Complex.coe_smul,
-      map_smul]
-  have hq : quantizeTempered F (lineSpatialDeriv v a) (ha.lineSpatialDeriv v) =
-      ∑ j, ((v j : ℝ) : ℂ) • quantizeTempered F (spatialDeriv j a) (ha.spatialDeriv j) := by
-    rw [← Finset.sum_congr rfl fun j _ ↦ quantizeTempered_smul (ha.spatialDeriv j) _,
-      ← quantizeTempered_sum (fun j ↦ (ha.spatialDeriv j).smul _) Finset.univ]
-    exact quantizeTempered_congr _ _ (by rw [lineSpatialDeriv_apply])
-  rw [hd, hd, hq, map_sum]
-  simp only [map_smul, lineDerivOp_quantizeTempered, smul_add, Finset.sum_add_distrib, sum_apply,
-    smul_apply]
-
-/-- **The derivatives of the transpose.** `∂_v (Op(a)ᵗ φ) = Op(a)ᵗ (∂_v φ) + Op(∂_{x, v} a)ᵗ φ` in
-every direction `v`. This is `TauCeti.Symbol.transposeUniformCLM_lineDerivOp` for the directions of
-the coordinate axes. -/
-theorem lineDerivOp_transposeUniformCLM {a : Symbol n ℂ ℂ m} (ha : a.IsUniform)
-    (v : CoordinateSpace n) (φ : 𝓢(CoordinateSpace n, ℂ)) :
-    ∂_{v} (transposeUniformCLM a ha φ) = transposeUniformCLM a ha (∂_{v} φ) +
-      transposeUniformCLM (lineSpatialDeriv v a) (ha.lineSpatialDeriv v) φ := by
-  ext x
-  -- Test the commutator formula on tempered distributions on the Dirac distribution at `x`.
-  have h := congr($(lineDerivOp_quantizeTempered_eq_add ha v (TemperedDistribution.delta x)) φ)
-  simp only [TemperedDistribution.lineDerivOp_apply_apply, quantizeTempered_apply_apply,
-    add_apply, TemperedDistribution.delta_apply, map_neg] at h
-  rw [add_apply]
-  linear_combination h
+  ext φ
+  simp only [TemperedDistribution.lineDerivOp_apply_apply, quantizeTempered_apply_apply, map_neg,
+    lineDerivOp_transposeUniformCLM, map_add, add_apply]
+  abel
 
 /-- **Composition with a derivative on the right.** `Op(a) (∂_v T) = i Op(a ⟪ξ, v⟫) T` for every
 tempered distribution `T`. -/
