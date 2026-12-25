@@ -17,12 +17,13 @@ the Frobenius of `W(k)[1/p]` or of `k((t))` for a perfect field `k`. Write
 `b_n = TauCeti.ADLV.superbasicElement n ϖ` for the superbasic element of `GL_h(K)` of slope `n / h`,
 `b_n e_i = e_{i+n}` where `e_{i+h} = ϖ e_i`.
 
-The elements `b_n` form a commuting family, `b_{m+n} = b_m b_n`, and are fixed by `σ`. Hence every
-`b_n` lies in the `σ`-centralizer `J_b` of `b = b_m` and acts on the affine Deligne–Lusztig locus of
-`b` by left multiplication. It moves a point `g GL_h(O)` from the determinant component
-`v(det g) = d` to the component `d + n`. On the lattice `M = g O^h` it acts as the `K`-linear map
-`b_n`, which translates the leading indices `A(M)` by `n` and Viehmann's function `φ_M` by `n` in
-its argument ([Vie06, §2]; [Zhu17, end of the proof of Proposition 3.3]).
+The elements `b_n` form a commuting family, `b_{m+n} = b_m b_n`
+(`TauCeti.ADLV.superbasicElement_add`), and are fixed by `σ` (`TauCeti.ADLV.map_superbasicElement`).
+Hence every `b_n` lies in the `σ`-centralizer `J_b` of `b = b_m` and acts on the affine
+Deligne–Lusztig locus of `b` by left multiplication. It moves a point `g GL_h(O)` from the
+determinant component `v(det g) = d` to the component `d + n`. On the lattice `M = g O^h` it acts
+as the `K`-linear map `b_n`, which translates the leading indices `A(M)` by `n` and Viehmann's
+function `φ_M` by `n` in its argument ([Vie06, §2]; [Zhu17, end of the proof of Proposition 3.3]).
 
 So every point of the locus of `b` and `ϖ^μ`, in any determinant component `d`, carries a unique
 extended semi-module for `μ`, namely `(A(M) - d, φ_M(· + d))`
@@ -33,9 +34,6 @@ only finitely many labels occur on each determinant component.
 
 ## Main results
 
-* `TauCeti.ADLV.superbasicElement_add`: `b_{m+n} = b_m b_n`; and
-  `TauCeti.ADLV.superbasicElement_mul_self`: `b_{n h}` is the scalar `ϖ ^ n`.
-* `TauCeti.ADLV.map_superbasicElement`: `σ(b_n) = b_n` when `σ` fixes `ϖ`.
 * `TauCeti.ADLV.superbasicElement_mem_stabilizer`: `b_n` lies in the `σ`-centralizer of `b_m`.
 * `TauCeti.ADLV.valuation_det_superbasicElement_mul`: `v(det(b_n g)) = n v(ϖ) + v(det g)`; so
   `TauCeti.ADLV.superbasicElement_smul_affineDeligneLusztigPoints_inter`: `b_n` maps the points of
@@ -63,45 +61,7 @@ open scoped MatrixGroups Pointwise
 
 variable {K : Type*} [Field K] {h : ℕ} [NeZero h]
 
-/-! ### The commuting family of superbasic elements -/
-
-/-- The superbasic element `b_n` acts on column vectors as the linear superbasic map of slope
-`n / h`. -/
-@[simp]
-theorem mulVecLin_superbasicElement (n : ℕ) (ϖ : Kˣ) :
-    (superbasicElement (h := h) n ϖ : GL (Fin h) K).val.mulVecLin =
-      superbasicFrobenius n (RingHom.id K) (ϖ : K) :=
-  LinearMap.ext fun x => by simpa using superbasicElement_mulVec n (RingHom.id K) ϖ x
-
-/-- The superbasic elements form a commuting family: `b_{m+n} = b_m b_n`. -/
-theorem superbasicElement_add (m n : ℕ) (ϖ : Kˣ) :
-    superbasicElement (h := h) (m + n) ϖ = superbasicElement m ϖ * superbasicElement n ϖ := by
-  refine Units.ext (Matrix.ext_iff_mulVec.mpr fun x => ?_)
-  rw [Units.val_mul, ← Matrix.mulVec_mulVec, ← Matrix.mulVecLin_apply, ← Matrix.mulVecLin_apply,
-    ← Matrix.mulVecLin_apply, mulVecLin_superbasicElement, mulVecLin_superbasicElement,
-    mulVecLin_superbasicElement, superbasicFrobenius_id_superbasicFrobenius]
-
-/-- The superbasic elements commute. -/
-theorem superbasicElement_mul_comm (m n : ℕ) (ϖ : Kˣ) :
-    superbasicElement (h := h) m ϖ * superbasicElement n ϖ =
-      superbasicElement n ϖ * superbasicElement m ϖ := by
-  rw [← superbasicElement_add, ← superbasicElement_add, add_comm]
-
-/-- A ring endomorphism `σ` fixing `ϖ` fixes the superbasic element `b_n`. -/
-@[simp]
-theorem map_superbasicElement {σ : K →+* K} {ϖ : Kˣ} (hfix : σ ϖ = ϖ) (n : ℕ) :
-    GeneralLinearGroup.map σ (superbasicElement (h := h) n ϖ) = superbasicElement n ϖ := by
-  refine Units.ext (Matrix.ext fun i j => ?_)
-  -- The entry `(i, j)` of `b_n` is the coordinate `i` of `b_n e_j`.
-  have he (k : Fin h) : (superbasicElement n ϖ : GL (Fin h) K).val k j =
-      superbasicFrobenius n (RingHom.id K) (ϖ : K) (Pi.single j 1) k := by
-    rw [← mulVecLin_superbasicElement, Matrix.mulVecLin_apply, Matrix.mulVec_single_one,
-      Matrix.col_apply]
-  have hσ : σ ((superbasicElement n ϖ : GL (Fin h) K).val i j) =
-      (superbasicElement n ϖ : GL (Fin h) K).val i j := by
-    rw [he]
-    simp [hfix, Pi.single_apply, apply_ite σ]
-  exact (GeneralLinearGroup.map_apply σ i j _).trans hσ
+/-! ### The superbasic shift -/
 
 /-- If `σ` fixes `ϖ`, every superbasic element `b_n` lies in the `σ`-centralizer of `b_m`, the
 stabilizer of `b_m` under `σ`-twisted conjugation. -/
@@ -111,32 +71,7 @@ theorem superbasicElement_mem_stabilizer {σ : K →+* K} {ϖ : Kˣ} (hfix : σ 
   rw [MonoidHom.mem_stabilizer_twistedConjAction_iff, map_superbasicElement hfix,
     superbasicElement_mul_comm, mul_inv_cancel_right]
 
-/-! ### Powers and the determinant -/
-
-/-- The superbasic element of slope `0` is the identity. -/
-@[simp]
-theorem superbasicElement_zero (ϖ : Kˣ) : superbasicElement (h := h) 0 ϖ = 1 := by
-  refine Units.ext (Matrix.ext_iff_mulVec.mpr fun x => ?_)
-  rw [Units.val_one, Matrix.one_mulVec, ← Matrix.mulVecLin_apply, mulVecLin_superbasicElement,
-    superbasicFrobenius_zero, RingHom.coe_id, Function.id_comp]
-
-/-- The powers of a superbasic element are superbasic: `b_n ^ k = b_{n k}`. -/
-@[simp]
-theorem superbasicElement_pow (n k : ℕ) (ϖ : Kˣ) :
-    superbasicElement (h := h) n ϖ ^ k = superbasicElement (n * k) ϖ := by
-  induction k with
-  | zero => rw [pow_zero, mul_zero, superbasicElement_zero]
-  | succ k ih => rw [pow_succ, ih, ← superbasicElement_add, mul_add_one]
-
-/-- The superbasic element of slope `n h / h` is the scalar `ϖ ^ n`. In particular
-`b_n ^ h = ϖ ^ n`. -/
-theorem superbasicElement_mul_self (n : ℕ) (ϖ : Kˣ) :
-    superbasicElement (h := h) (n * h) ϖ = GeneralLinearGroup.scalar (Fin h) (ϖ ^ n) := by
-  refine Units.ext (Matrix.ext_iff_mulVec.mpr fun x => ?_)
-  rw [← Matrix.mulVecLin_apply, mulVecLin_superbasicElement, ← zero_add (n * h),
-    superbasicFrobenius_add_mul, superbasicFrobenius_zero, RingHom.coe_id, Function.id_comp]
-  ext k
-  simp [Matrix.scalar_apply, Matrix.diagonal_pow, Matrix.mulVec_diagonal]
+/-! ### The determinant -/
 
 /-- **The determinant of the shift.** Left multiplication by `b_n` adds `n v(ϖ)` to the valuation
 of the determinant. So if `v(ϖ) = 1`, the action of `b_n` on the affine Grassmannian moves the
@@ -147,7 +82,7 @@ theorem valuation_det_superbasicElement_mul (v : AddValuation K (WithTop ℤ)) (
   rw [Units.val_mul, Matrix.det_mul, v.map_mul]
   congr 1
   have hdet := congrArg (fun A : GL (Fin h) K => v A.val.det)
-    ((superbasicElement_pow n h ϖ).trans (superbasicElement_mul_self n ϖ))
+    ((superbasicElement_pow n h ϖ).trans (superbasicElement_mul_eq_scalar n ϖ))
   simp only [Units.val_pow_eq_pow_val, Matrix.det_pow, GeneralLinearGroup.coe_scalar,
     Matrix.scalar_apply, Matrix.det_diagonal, Finset.prod_const, Finset.card_univ,
     Fintype.card_fin, v.map_pow, ← pow_mul] at hdet
