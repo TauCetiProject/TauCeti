@@ -63,6 +63,9 @@ kernel masses of the vertical sections.
 * `MeasureTheory.Measure.ae_compProd_of_ae_eq_dirac` — if `κ a = Measure.dirac (f a)` for
   `μ`-almost every `a` and `f` has countable range into a space with measurable singletons, then
   `μ ⊗ₘ κ`-almost every pair lies on the graph of `f`.
+* `MeasureTheory.Measure.map_prod_eq_map_compProd_of_eq_sum` — an independent draw from `ν` and a
+  noise of law `ρ`, updated jointly to `(g x, f (w, x))`, has the law `ρ.map g ⊗ₘ κ` if this holds
+  on finitely many pieces of `ρ` on which `g` is constant.
 * `ProbabilityTheory.Kernel.fst_const` — the first marginal of a constant kernel is the constant
   kernel of the first marginal.
 * `ProbabilityTheory.Kernel.const_compProd_prodMkLeft` and
@@ -336,6 +339,37 @@ theorem ae_compProd_of_ae_eq_dirac [MeasurableSingletonClass Z]
     simp [Set.indicator_eq_one_iff_mem]
   filter_upwards [h, (quasiMeasurePreserving_fst_compProd μ κ).ae hκ] with x hx hκx
   exact hx _ (Set.mem_range_self x.1) (by simp [hκx])
+
+/-- **Checking a conditional law one piece of the noise at a time.** Let `w` have law `ν` and let
+the noise `x` have law `ρ`, independently. Split `ρ` into finitely many pieces, on each of which
+`g x` is almost surely constant. If on each piece the law of `f (w, x)` is the row of `κ` at that
+constant, up to the mass of the piece, then `κ` is the conditional law of `f (w, x)` given
+`g x`. -/
+theorem map_prod_eq_map_compProd_of_eq_sum {X J : Type*} [MeasurableSpace X] {ν : Measure W}
+    {ρ : Measure X} {s : Finset J} {η : J → Measure X} (hη : ∀ j ∈ s, SFinite (η j))
+    {g : X → Y} {f : W × X → Z} {κ : Kernel Y Z} [IsSFiniteKernel κ] {e : J → Y}
+    (hg : Measurable g) (hf : Measurable f) (hρ : ρ = ∑ j ∈ s, η j)
+    (he : ∀ j ∈ s, ∀ᵐ x ∂η j, g x = e j)
+    (hs : ∀ j ∈ s, (ν.prod (η j)).map f = η j Set.univ • κ (e j)) :
+    (ν.prod ρ).map (fun p ↦ (g p.2, f p)) = ρ.map g ⊗ₘ κ := by
+  have hF : Measurable fun p : W × X ↦ (g p.2, f p) := (hg.comp measurable_snd).prodMk hf
+  have (j : s) : SFinite (η j) := hη j j.property
+  -- On one piece `g` is the constant `e j`.
+  have hpiece (j : s) :
+      (ν.prod (η j)).map (fun p ↦ (g p.2, f p)) = (η j).map g ⊗ₘ κ := by
+    have hae : (fun p : W × X ↦ (g p.2, f p)) =ᵐ[ν.prod (η j)] Prod.mk (e j) ∘ f := by
+      filter_upwards [quasiMeasurePreserving_snd.ae (he j j.property)] with p hp
+      rw [hp, Function.comp_apply]
+    calc (ν.prod (η j)).map (fun p ↦ (g p.2, f p))
+        = ((ν.prod (η j)).map f).map (Prod.mk (e j)) := by
+          rw [map_congr hae, map_map measurable_prodMk_left hf]
+      _ = η j Set.univ • (κ (e j)).map (Prod.mk (e j)) := by
+          rw [hs j j.property, Measure.map_smul _ measurable_prodMk_left.aemeasurable]
+      _ = (η j).map g ⊗ₘ κ := by
+          rw [map_congr (he j j.property), map_const, compProd_smul_left, dirac_compProd]
+  rw [hρ, ← sum_coe_finset, prod_sum_right, map_sum hF.aemeasurable, map_sum hg.aemeasurable,
+    compProd_sum_left]
+  exact congrArg sum (funext hpiece)
 
 /-- Let `s` and `V` be measurable sets and `F` a measurable `ℝ≥0∞`-valued function of the first
 variable. If almost every measure `κ a` with `a ∈ s` gives mass at most `M` to `V`, the integral of
