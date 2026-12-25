@@ -332,11 +332,12 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- A bounded operator maps a family of zero weak norm to a family of zero `Lᵖ` norm. -/
-theorem norm_toLp_eq_zero_of_weakLpNorm_eq_zero (T : E →L[𝕜] F) {ι : Type*} [Fintype ι]
-    {x : ι → E} (hx : weakLpNorm (𝕜 := 𝕜) p x = 0) :
-    ‖WithLp.toLp p (fun i ↦ T (x i))‖ = 0 := by
-  refine le_antisymm ((PiLp.norm_mono (y := (0 : PiLp p fun _ : ι ↦ ℝ)) fun i ↦ ?_).trans
+/-- A bounded operator maps a family of zero weak `Lᵖ` norm to a family of zero norm in every
+`L^q`. -/
+theorem norm_toLp_eq_zero_of_weakLpNorm_eq_zero {q : ℝ≥0∞} [Fact (1 ≤ q)] (T : E →L[𝕜] F)
+    {ι : Type*} [Fintype ι] {x : ι → E} (hx : weakLpNorm (𝕜 := 𝕜) p x = 0) :
+    ‖WithLp.toLp q (fun i ↦ T (x i))‖ = 0 := by
+  refine le_antisymm ((PiLp.norm_mono (y := (0 : PiLp q fun _ : ι ↦ ℝ)) fun i ↦ ?_).trans
     (by simp)) (norm_nonneg _)
   have hxi : ‖x i‖ = 0 := le_antisymm (hx ▸ norm_le_weakLpNorm p x i) (norm_nonneg _)
   simpa [hxi] using T.le_opNorm (x i)

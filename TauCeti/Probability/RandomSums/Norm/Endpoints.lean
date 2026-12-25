@@ -7,16 +7,19 @@ module
 
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.Distributions.Steinhaus.Moment
+public import TauCeti.Analysis.Normed.Lp.Weak.Basic
 import TauCeti.Probability.Independence.Sign
 
 /-!
 # Endpoint estimates for unimodular random sums
 
 For coefficients of modulus at most one, the random norm is bounded by the sum of the
-coordinate norms, at every moment. For a sign-symmetric unimodular coefficient law, every
-coordinate norm is bounded by the random norm at every moment at least one, including infinity.
-These are the finite-tuple estimates behind type one and cotype infinity. In particular, for such
-a law a tuple whose random sum vanishes almost surely is zero.
+coordinate norms, at every moment. Over real or complex scalars it is even bounded by the weak
+`L¹` norm of the tuple, since every combination with coefficients in the unit ball is. For a
+sign-symmetric unimodular coefficient law, every coordinate norm is bounded by the random norm at
+every moment at least one, including infinity. These are the finite-tuple estimates behind type
+one and cotype infinity. In particular, for such a law a tuple whose random sum vanishes almost
+surely is zero.
 
 The lower estimate uses sign randomization, so it applies to real signs and complex Haar
 phases alike. No completeness of the vector space is required.
@@ -58,6 +61,29 @@ theorem lawNorm_le_sum_norm_of_ae_norm_le_one (hν : ∀ᵐ z ∂ν, ‖z‖ ≤
         (mul_le_mul_of_nonneg_right (hz i) (norm_nonneg _))))
 
 end Upper
+
+section WeakUpper
+
+variable {𝕜 E ι : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
+  {ν : Measure 𝕜} [IsProbabilityMeasure ν] {s : ℝ≥0∞}
+
+/-- Coefficients of modulus at most one bound the random norm by the weak `L¹` norm of the tuple,
+at every moment, including infinity. Symmetry of the coefficient law is unnecessary. -/
+theorem lawNorm_le_ofReal_weakLpNorm_one_of_ae_norm_le_one (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1)
+    (x : ι → E) : lawNorm ν s x ≤ ENNReal.ofReal (TauCeti.weakLpNorm (𝕜 := 𝕜) 1 x) := by
+  rw [lawNorm_def]
+  have hunit : ∀ᵐ z ∂Measure.pi (fun _ : ι ↦ ν), ∀ i, ‖z i‖ ≤ 1 :=
+    ae_all_iff.2 fun i ↦ (measurePreserving_eval (fun _ : ι ↦ ν) i).quasiMeasurePreserving.ae hν
+  have hm : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, z i • x i)
+      (Measure.pi fun _ : ι ↦ ν) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+      (measurable_pi_apply i).aestronglyMeasurable.smul_const (x i)
+  simpa using eLpNorm_le_of_ae_eNorm_bound (p := s) hm (hunit.mono fun z hz ↦ by
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal (TauCeti.norm_sum_smul_le_weakLpNorm_one x hz))
+
+end WeakUpper
 
 section Lower
 

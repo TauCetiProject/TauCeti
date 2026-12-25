@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Bochner
 public import TauCeti.MeasureTheory.Function.Lorentz.Embedding
 public import TauCeti.Probability.RandomSums.CoefficientLaw
+import TauCeti.Analysis.Normed.Module.TypeCotype.Summing
 import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.PisierDomination
 import TauCeti.MeasureTheory.Function.Lorentz.Distribution
 import TauCeti.MeasureTheory.Function.Lorentz.MixedDomination
@@ -81,32 +82,20 @@ private theorem synthesis_summing_bound (hν : IsUnitLaw ν) (hq : q ≠ ∞)
     (m : ℕ) (a : Fin m → C(ι, 𝕜)) :
     ‖WithLp.toLp q (fun k ↦ synthesis (q := q) hν x (a k))‖ ≤
       (C : ℝ) * (lawNorm ν q x).toReal * weakLpNorm (𝕜 := 𝕜) 1 a := by
-  have hm : MemLp id q ν := hν.memLp_id q
   have hcot : cot (Lp E q (Measure.pi fun _ : ι ↦ ν)) ν q q ≤ C := by
-    simpa only [max_self] using (hm.cot_Lp_le hq le_rfl).trans hC
-  have hfin := ne_top_of_le_ne_top ENNReal.coe_ne_top hcot
-  have hunit : ∀ᵐ z ∂Measure.pi (fun _ : Fin m ↦ ν), ∀ k, ‖z k‖ ≤ 1 :=
-    Measure.ae_le_pi (f := fun _ z ↦ ‖z‖) (f' := fun _ _ ↦ (1 : ℝ)) fun _ ↦
-      hν.ae_norm_eq_one.mono fun _ h ↦ h.le
-  have hbound : lawNorm ν q (fun k ↦ synthesis (q := q) hν x (a k)) ≤
-      ENNReal.ofReal ((lawNorm ν q x).toReal * weakLpNorm (𝕜 := 𝕜) 1 a) := by
-    rw [lawNorm_def]
-    have hb : ∀ᵐ z ∂Measure.pi (fun _ : Fin m ↦ ν),
-        ‖∑ k, z k • synthesis (q := q) hν x (a k)‖ ≤
-          (lawNorm ν q x).toReal * weakLpNorm (𝕜 := 𝕜) 1 a := by
-      filter_upwards [hunit] with z hz
-      calc
-        _ = ‖synthesis (q := q) hν x (∑ k, z k • a k)‖ := by simp only [_root_.map_sum, map_smul]
-        _ ≤ _ := ((synthesis (q := q) hν x).le_opNorm _).trans
-          (mul_le_mul (norm_synthesis_le hν x) (norm_sum_smul_le_weakLpNorm_one a hz)
-            (norm_nonneg _) ENNReal.toReal_nonneg)
-    simpa only [measure_univ, ENNReal.one_rpow, one_mul] using
-      eLpNorm_le_of_ae_bound
-        (hm.sum_smul_pi (fun k ↦ synthesis (q := q) hν x (a k))).aestronglyMeasurable hb
-  have h := (hm.ofReal_norm_toLp_le_cot_mul hfin
-    (fun k ↦ synthesis (q := q) hν x (a k))).trans (mul_le_mul' hcot hbound)
-  rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg] at h
-  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 (by simpa only [mul_assoc] using h)
+    simpa only [max_self] using ((hν.memLp_id q).cot_Lp_le hq le_rfl).trans hC
+  have hT : (synthesis (q := q) hν x).qpSummingENorm q 1 ≤
+      ENNReal.ofReal ((C : ℝ) * (lawNorm ν q x).toReal) :=
+    calc
+      _ ≤ cot (Lp E q (Measure.pi fun _ : ι ↦ ν)) ν q q * ‖synthesis (q := q) hν x‖ₑ :=
+        (synthesis (q := q) hν x).qpSummingENorm_one_le_cot_mul
+          (hν.ae_norm_eq_one.mono fun _ h ↦ h.le)
+      _ ≤ C * ENNReal.ofReal (lawNorm ν q x).toReal := by
+        gcongr
+        rw [← ofReal_norm]
+        exact ENNReal.ofReal_le_ofReal (norm_synthesis_le hν x)
+      _ = _ := by rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal]
+  exact (ContinuousLinearMap.qpSummingENorm_le_ofReal_iff (by positivity)).1 hT m a
 
 end Synthesis
 
