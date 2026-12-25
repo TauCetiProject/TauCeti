@@ -12,11 +12,10 @@ import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Stage
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Symplectic.Annulus.Collar.Reduction
 import TauCeti.Geometry.Symplectic.Annulus.PlaneIsotopy
-import TauCeti.Geometry.Symplectic.Annulus.Polar.Chart
-import TauCeti.Geometry.Symplectic.Annulus.Polar.Isotopy
+import TauCeti.Geometry.Symplectic.Annulus.Exp.Chart
+import TauCeti.Geometry.Symplectic.Annulus.Exp.Isotopy
 
 /-!
 # Reducing the isotopy problem for the closed annulus to the plane
@@ -29,24 +28,22 @@ First, `f` is isotopic to a diffeomorphism `g` of the plane which is the identit
 strip (`TauCeti.exists_isotopy_strip_diffeomorph_plane`): this undoes the boundary interpolation,
 normalizes the map near both boundary lines
 (`TauCeti.exists_isotopy_stripBoundaryInterpolation_comp_eq_self_on_strip_collars`), and extends
-the result by the identity (`TauCeti.IsStripDiffeomorph.exists_diffeomorph_eqOn`). In the polar
-coordinates `(x, y) ↦ exp (2 π i (x + i y))` the map `g` becomes a diffeomorphism `φ` of the plane
-equal to the identity off the annulus `exp (-2 π) < |w| < 1`. Every isotopy from the identity to
-`φ` which is stationary far from the origin and norm-preserving near the origin then transfers
-back to the strip (`TauCeti.exists_diffeomorph_plane_forall_isotopy`).
+the result by the identity (`TauCeti.IsStripDiffeomorph.exists_diffeomorph_eqOn`). Through the
+exponential covering `(x, y) ↦ exp (2 π i (x + i y))` the map `g` becomes a diffeomorphism `φ` of
+the plane equal to the identity off the annulus `exp (-2 π) < |w| < 1`. Every isotopy from the
+identity to `φ` which is stationary far from the origin and norm-preserving near the origin then
+transfers back to the strip (`TauCeti.exists_diffeomorph_plane_forall_isotopy`).
 
 For a Poincaré–Birkhoff lift `F`, an isotopy of the plane from the identity to the diffeomorphism
 `φ` obtained from `F` therefore gives two fixed points of `F`
-(`TauCeti.IsPoincareBirkhoffLift.exists_diffeomorph_plane_forall_isotopy`).
+(`TauCeti.IsPoincareBirkhoffLift.exists_ne_fixedPoints_of_isotopy_plane`).
 
 ## Main results
 
-* `TauCeti.IsStripDiffeomorph.exists_diffeomorph_eqOn`: a map of the strip equal to the identity
-  near the boundary extends by the identity to a diffeomorphism of the plane.
 * `TauCeti.exists_isotopy_strip_diffeomorph_plane`: every lift is isotopic to such an extension.
 * `TauCeti.exists_diffeomorph_plane_forall_isotopy`: the reduction of the isotopy problem for the
   closed annulus to the plane.
-* `TauCeti.IsPoincareBirkhoffLift.exists_diffeomorph_plane_forall_isotopy`: the strict annulus
+* `TauCeti.IsPoincareBirkhoffLift.exists_ne_fixedPoints_of_isotopy_plane`: the strict annulus
   fixed-point theorem from an isotopy of the plane.
 
 ## References
@@ -66,61 +63,6 @@ open scoped ContDiff Manifold Real
 namespace TauCeti
 
 variable {n : ℕ∞} {f : ℝ × ℝ → ℝ × ℝ}
-
-/-- **Extension by the identity.** Let `f` be a `C^n` map of the plane, `1 ≤ n`, restricting to a
-lift of a diffeomorphism of the closed annulus, and equal to the identity on the collars `y ≤ δ`
-and `y ≥ 1 - δ` of the strip `ℝ × [0, 1]`. Then the map equal to `f` on the strip and to the
-identity off the open strip is a `C^n` diffeomorphism of the plane commuting with the deck
-translations. -/
-theorem IsStripDiffeomorph.exists_diffeomorph_eqOn (hn : 1 ≤ n) (hf : IsStripDiffeomorph f)
-    (hfc : ContDiff ℝ n f) {δ : ℝ} (hδ : 0 < δ)
-    (hcol : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, p.2 ≤ δ ∨ 1 - δ ≤ p.2 → f p = p) :
-    ∃ g : (ℝ × ℝ) ≃ₘ^n⟮𝓘(ℝ, ℝ × ℝ), 𝓘(ℝ, ℝ × ℝ)⟯ (ℝ × ℝ), EqOn g f (univ ×ˢ Icc 0 1) ∧
-      (∀ p : ℝ × ℝ, p.2 ∉ Ioo 0 1 → g p = p) ∧
-      ∀ (p : ℝ × ℝ) (k : ℤ), g (p + ((k : ℝ), 0)) = g p + ((k : ℝ), 0) := by
-  classical
-  set S := (univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1
-  set g : ℝ × ℝ → ℝ × ℝ := S.piecewise f id
-  have hgS : EqOn g f S := piecewise_eqOn S f id
-  have hgSc : EqOn g id Sᶜ := piecewise_eqOn_compl S f id
-  -- Every point has a neighbourhood on which `g` is `f` or the identity.
-  have hin (p : ℝ × ℝ) (hp : p.2 ∈ Ioo (0 : ℝ) 1) : g =ᶠ[𝓝 p] f := by
-    filter_upwards [(isOpen_Ioo.preimage continuous_snd).mem_nhds hp] with q hq
-    exact hgS ⟨mem_univ _, Ioo_subset_Icc_self hq⟩
-  have hout (p : ℝ × ℝ) (hp : p.2 ∉ Ioo (0 : ℝ) 1) : g =ᶠ[𝓝 p] id := by
-    have hp' : p.2 < δ ∨ 1 - δ < p.2 := by
-      by_contra! h
-      exact hp ⟨by linarith, by linarith⟩
-    filter_upwards [((isOpen_Iio.preimage continuous_snd).union
-      (isOpen_Ioi.preimage continuous_snd)).mem_nhds hp'] with q hq
-    by_cases hqS : q ∈ S
-    · exact (hgS hqS).trans (hcol q hqS (hq.imp le_of_lt le_of_lt))
-    · exact hgSc hqS
-  have hgc : ContDiff ℝ n g := contDiff_iff_contDiffAt.2 fun p ↦ by
-    by_cases hp : p.2 ∈ Ioo (0 : ℝ) 1
-    · exact hfc.contDiffAt.congr_of_eventuallyEq (hin p hp)
-    · exact contDiffAt_id.congr_of_eventuallyEq (hout p hp)
-  have hginv (p : ℝ × ℝ) : (fderiv ℝ g p).IsInvertible := by
-    by_cases hp : p.2 ∈ Ioo (0 : ℝ) 1
-    · rw [(hin p hp).fderiv_eq]
-      exact hf.isInvertible p ⟨mem_univ _, Ioo_subset_Icc_self hp⟩
-    · rw [(hout p hp).fderiv_eq, fderiv_id]
-      exact ⟨.refl ℝ _, rfl⟩
-  have hbij : Bijective g := by
-    have h := hf.bijOn.congr hgS.symm
-    have h' := (bijOn_id Sᶜ).congr hgSc.symm
-    rw [← bijOn_univ, ← union_compl_self S]
-    refine h.union h' ((injOn_union disjoint_compl_right).2 ⟨h.injOn, h'.injOn, ?_⟩)
-    exact fun p hp q hq hpq ↦ h'.mapsTo hq (hpq ▸ h.mapsTo hp)
-  have hloc : IsLocalDiffeomorph 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) n g := fun p ↦
-    isLocalDiffeomorphAt_of_fderiv_eq hgc.contDiffOn isOpen_univ (mem_univ p)
-      (by exact_mod_cast hn) (hginv p).choose_spec
-  refine ⟨hloc.diffeomorphOfBijective hbij, ?_⟩
-  rw [hloc.coe_diffeomorphOfBijective hbij]
-  refine ⟨hgS, fun p hp ↦ (hout p hp).self_of_nhds, fun p k ↦ ?_⟩
-  by_cases hp : p ∈ S
-  · rw [hgS hp, hgS (show p + ((k : ℝ), 0) ∈ S by simpa [S] using hp), hf.add_int]
-  · rw [hgSc hp, hgSc (show p + ((k : ℝ), 0) ∈ Sᶜ by simpa [S] using hp), id, id]
 
 /-- **Every lift is isotopic to a diffeomorphism supported in the open strip.** Let `f` be a
 `C^(n + 1)` map of the strip `S = ℝ × [0, 1]` into itself, `1 ≤ n`, injective with invertible
@@ -212,12 +154,12 @@ theorem exists_diffeomorph_plane_forall_isotopy (hn : 1 ≤ n)
           EqOn (F 1) f (univ ×ˢ Icc 0 1) ∧ ∀ t, IsStripDiffeomorph (F t) := by
   obtain ⟨g, C, hg, hgdeck, hCc, hC0, hC1, hC⟩ :=
     exists_isotopy_strip_diffeomorph_plane hn hf hdeck hmaps hinj hinv h₀ h₁
-  obtain ⟨φ, hφ, hφ0⟩ := exists_diffeomorph_stripPolar_eq (by exact_mod_cast hn) g hgdeck (b := 1)
+  obtain ⟨φ, hφ, hφ0⟩ := exists_diffeomorph_stripExp_eq (by exact_mod_cast hn) g hgdeck (b := 1)
     fun p hp ↦ hg p fun h ↦ h.2.not_ge hp
   refine ⟨φ, by simpa using hφ0, fun w hw ↦ ?_, ?_⟩
-  · obtain ⟨p, rfl⟩ := exists_stripPolar_eq (norm_pos_iff.1 (one_pos.trans_le hw))
-    rw [norm_stripPolar, Real.one_le_exp_iff, neg_nonneg] at hw
-    rw [hφ, hg p fun h ↦ hw.not_gt (mul_pos (by positivity) h.1)]
+  · obtain ⟨p, rfl⟩ := exists_stripExp_eq (norm_pos_iff.1 (one_pos.trans_le hw))
+    have hp : p.2 ≤ 0 := exp_le_norm_stripExp_iff.1 (by simpa using hw)
+    rw [hφ, hg p fun h ↦ hp.not_gt h.1]
   · intro m k r ε hm hmn hk hk0 hk1 hr hε hkε
     have hmn' : (m : WithTop ℕ∞) ≤ n := by exact_mod_cast hmn
     obtain ⟨A, hAc, hA0, hA1, hA⟩ := exists_isotopy_strip_of_isotopy_plane hm g.continuous hg hk
@@ -231,16 +173,16 @@ theorem exists_diffeomorph_plane_forall_isotopy (hn : 1 ≤ n)
 /-- **The strict annulus fixed-point theorem from an isotopy of the plane.** For a
 Poincaré–Birkhoff lift `F` there is a smooth diffeomorphism `φ` of the plane, equal to the identity
 off the annulus `exp (-2 π) < |w| < 1`, such that `F` has two fixed points in `[0, 1) × (0, 1)`,
-distinct points of the annulus, as soon as there are `C⁵` diffeomorphisms `k t` of the plane,
-jointly `C⁵` in `(t, w)`, from `k 0 = id` to `k 1 = φ`, which for `t ∈ [0, 1]` are the identity far
-from the origin and preserve the norm near the origin. The maps `k t` need not preserve an area
-form or the annulus. -/
-theorem IsPoincareBirkhoffLift.exists_diffeomorph_plane_forall_isotopy {ρ : ℝ × ℝ → ℝ}
+distinct points of the annulus, as soon as there are `C^m` diffeomorphisms `k t` of the plane,
+`5 ≤ m`, jointly `C^m` in `(t, w)`, from `k 0 = id` to `k 1 = φ`, which for `t ∈ [0, 1]` are the
+identity far from the origin and preserve the norm near the origin. The maps `k t` need not
+preserve an area form or the annulus. -/
+theorem IsPoincareBirkhoffLift.exists_ne_fixedPoints_of_isotopy_plane {ρ : ℝ × ℝ → ℝ}
     {F : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × ℝ)} (hF : IsPoincareBirkhoffLift ρ F) :
     ∃ φ : ℂ ≃ₘ^∞⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ ℂ,
       (∀ w, ‖w‖ ≤ Real.exp (-(2 * π)) → φ w = w) ∧ (∀ w, 1 ≤ ‖w‖ → φ w = w) ∧
-      ∀ (k : ℝ → ℂ ≃ₘ^5⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ ℂ) (r ε : ℝ),
-        (ContDiff ℝ 5 fun q : ℝ × ℂ ↦ k q.1 q.2) → (∀ w, k 0 w = w) → (∀ w, k 1 w = φ w) →
+      ∀ (m : ℕ∞) (k : ℝ → ℂ ≃ₘ^m⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ ℂ) (r ε : ℝ), 5 ≤ m →
+        (ContDiff ℝ m fun q : ℝ × ℂ ↦ k q.1 q.2) → (∀ w, k 0 w = w) → (∀ w, k 1 w = φ w) →
         (∀ t ∈ Icc (0 : ℝ) 1, ∀ w, r ≤ ‖w‖ → k t w = w) → 0 < ε →
         (∀ t ∈ Icc (0 : ℝ) 1, ∀ w, ‖w‖ ≤ ε → ‖k t w‖ = ‖w‖) →
         ∃ p ∈ Ico (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1, ∃ q ∈ Ico (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1,
@@ -248,17 +190,17 @@ theorem IsPoincareBirkhoffLift.exists_diffeomorph_plane_forall_isotopy {ρ : ℝ
   have hS := hF.subset_source
   have hinv : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1,
       (fderivWithin ℝ F (univ ×ˢ Icc 0 1) p).IsInvertible := fun p hp ↦ by
-    have hd : DifferentiableAt ℝ F p :=
-      (hF.contDiffOn.contDiffAt (F.open_source.mem_nhds (hS hp))).differentiableAt (by simp)
+    have hd := (F.differentiableAt_and_differentiableAt_symm_of_contDiffOn hF.contDiffOn
+      hF.contDiffOn_symm (by simp) (hS hp)).1
     rw [hd.fderivWithin ((uniqueDiffOn_univ (E := ℝ)).prod uniqueDiffOn_Icc_zero_one p hp)]
-    exact F.isInvertible_fderiv (hS hp) hd ((hF.contDiffOn_symm.contDiffAt
-      (F.open_target.mem_nhds (F.map_source (hS hp)))).differentiableAt (by simp))
+    exact F.isInvertible_fderiv_of_contDiffOn hF.contDiffOn hF.contDiffOn_symm (by simp) (hS hp)
   obtain ⟨φ, hφ0, hφ1, hφ⟩ := TauCeti.exists_diffeomorph_plane_forall_isotopy (n := ⊤) le_top
     (by simpa using hF.contDiffOn.mono hS) hF.add_fst hF.mapsTo (F.injOn.mono hS) hinv
     hF.snd_apply_mk_zero hF.snd_apply_mk_one
-  refine ⟨φ, hφ0, hφ1, fun k r ε hk hk0 hk1 hr hε hkε ↦ ?_⟩
-  obtain ⟨H, hHc, hH0, hH1, hH⟩ := hφ 5 k r ε (by norm_num) le_top hk hk0 hk1 hr hε hkε
-  exact hF.exists_ne_fixedPoints_of_isotopy_strip (H := H) hHc
+  refine ⟨φ, hφ0, hφ1, fun m k r ε hm hk hk0 hk1 hr hε hkε ↦ ?_⟩
+  obtain ⟨H, hHc, hH0, hH1, hH⟩ :=
+    hφ m k r ε ((by norm_num : (1 : ℕ∞) ≤ 5).trans hm) le_top hk hk0 hk1 hr hε hkε
+  exact hF.exists_ne_fixedPoints_of_isotopy_strip (H := H) (hHc.of_le (WithTop.coe_le_coe.2 hm))
     (fun t _ p _ ↦ by simpa using (hH t).add_int p 1) (fun t _ ↦ (hH t).bijOn)
     (fun t _ x ↦ ⟨(hH t).snd_mk_zero x, (hH t).snd_mk_one x⟩) (fun t _ ↦ (hH t).isInvertible)
     (fun p _ ↦ congrFun hH0 p) hH1

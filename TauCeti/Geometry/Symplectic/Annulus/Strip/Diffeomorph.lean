@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Geometry.Symplectic.Annulus.BoundaryInterpolation
 public import TauCeti.Geometry.Symplectic.Annulus.Strip.Normalization
+public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.TangentCone.Real
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.Instances.AddCircle.Annulus
 
@@ -20,9 +22,10 @@ A diffeomorphism of the closed annulus `(ℝ / ℤ) × [0, 1]` preserving orient
 circle lifts to a map of the strip `S = ℝ × [0, 1]`. The predicate `TauCeti.IsStripDiffeomorph`
 collects the conditions on a map of the plane which restricts to such a lift: it commutes with the
 deck translations `(x, y) ↦ (x + k, y)`, maps `S` bijectively onto itself and each boundary line
-into itself, and has invertible differential at the points of `S`. Nothing is required off `S`
-except the commutation with the deck translations, so the predicate is suited to families of maps
-of the plane which are only controlled on the strip.
+into itself, and has invertible differential at the points of `S`. Off `S`, the map is only
+required to commute with the deck translations and to be differentiable at the boundary lines of
+`S`, so the predicate is suited to families of maps of the plane which are only controlled on the
+strip.
 
 ## Main definitions
 
@@ -39,13 +42,16 @@ of the plane which are only controlled on the strip.
   circle lifts with positive derivative is such a map.
 * `TauCeti.IsStripDiffeomorph.heightConj`: so is, after an affine change of the height, a
   bijective map of the plane which preserves the height off a band `a < y < a + c`.
+* `TauCeti.IsStripDiffeomorph.exists_diffeomorph_eqOn`: such a map equal to the identity near the
+  boundary lines extends by the identity to a diffeomorphism of the plane.
 -/
 
 public section
 
 noncomputable section
 
-open Set Function
+open Set Function Topology
+open scoped ContDiff Manifold
 
 namespace TauCeti
 
@@ -91,6 +97,61 @@ theorem IsStripDiffeomorph.congr (hf : IsStripDiffeomorph f) (hfd : Differentiab
   surjOn := hf.surjOn.congr h.symm
   snd_mk_zero x := by rw [h ⟨mem_univ x, left_mem_Icc.2 zero_le_one⟩, hf.snd_mk_zero]
   snd_mk_one x := by rw [h ⟨mem_univ x, right_mem_Icc.2 zero_le_one⟩, hf.snd_mk_one]
+
+/-- **Extension by the identity.** Let `f` be a `C^n` map of the plane, `1 ≤ n`, restricting to a
+lift of a diffeomorphism of the closed annulus, and equal to the identity on the collars `y ≤ δ`
+and `y ≥ 1 - δ` of the strip `ℝ × [0, 1]`. Then the map equal to `f` on the strip and to the
+identity off the open strip is a `C^n` diffeomorphism of the plane commuting with the deck
+translations. -/
+theorem IsStripDiffeomorph.exists_diffeomorph_eqOn {n : ℕ∞} (hn : 1 ≤ n) (hf : IsStripDiffeomorph f)
+    (hfc : ContDiff ℝ n f) {δ : ℝ} (hδ : 0 < δ)
+    (hcol : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, p.2 ≤ δ ∨ 1 - δ ≤ p.2 → f p = p) :
+    ∃ g : (ℝ × ℝ) ≃ₘ^n⟮𝓘(ℝ, ℝ × ℝ), 𝓘(ℝ, ℝ × ℝ)⟯ (ℝ × ℝ), EqOn g f (univ ×ˢ Icc 0 1) ∧
+      (∀ p : ℝ × ℝ, p.2 ∉ Ioo 0 1 → g p = p) ∧
+      ∀ (p : ℝ × ℝ) (k : ℤ), g (p + ((k : ℝ), 0)) = g p + ((k : ℝ), 0) := by
+  classical
+  set S := (univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1
+  set g : ℝ × ℝ → ℝ × ℝ := S.piecewise f id
+  have hgS : EqOn g f S := piecewise_eqOn S f id
+  have hgSc : EqOn g id Sᶜ := piecewise_eqOn_compl S f id
+  -- Every point has a neighbourhood on which `g` is `f` or the identity.
+  have hin (p : ℝ × ℝ) (hp : p.2 ∈ Ioo (0 : ℝ) 1) : g =ᶠ[𝓝 p] f := by
+    filter_upwards [(isOpen_Ioo.preimage continuous_snd).mem_nhds hp] with q hq
+    exact hgS ⟨mem_univ _, Ioo_subset_Icc_self hq⟩
+  have hout (p : ℝ × ℝ) (hp : p.2 ∉ Ioo (0 : ℝ) 1) : g =ᶠ[𝓝 p] id := by
+    have hp' : p.2 < δ ∨ 1 - δ < p.2 := by
+      by_contra! h
+      exact hp ⟨by linarith, by linarith⟩
+    filter_upwards [((isOpen_Iio.preimage continuous_snd).union
+      (isOpen_Ioi.preimage continuous_snd)).mem_nhds hp'] with q hq
+    by_cases hqS : q ∈ S
+    · exact (hgS hqS).trans (hcol q hqS (hq.imp le_of_lt le_of_lt))
+    · exact hgSc hqS
+  have hgc : ContDiff ℝ n g := contDiff_iff_contDiffAt.2 fun p ↦ by
+    by_cases hp : p.2 ∈ Ioo (0 : ℝ) 1
+    · exact hfc.contDiffAt.congr_of_eventuallyEq (hin p hp)
+    · exact contDiffAt_id.congr_of_eventuallyEq (hout p hp)
+  have hginv (p : ℝ × ℝ) : (fderiv ℝ g p).IsInvertible := by
+    by_cases hp : p.2 ∈ Ioo (0 : ℝ) 1
+    · rw [(hin p hp).fderiv_eq]
+      exact hf.isInvertible p ⟨mem_univ _, Ioo_subset_Icc_self hp⟩
+    · rw [(hout p hp).fderiv_eq, fderiv_id]
+      exact ⟨.refl ℝ _, rfl⟩
+  have hbij : Bijective g := by
+    have h := hf.bijOn.congr hgS.symm
+    have h' := (bijOn_id Sᶜ).congr hgSc.symm
+    rw [← bijOn_univ, ← union_compl_self S]
+    refine h.union h' ((injOn_union disjoint_compl_right).2 ⟨h.injOn, h'.injOn, ?_⟩)
+    exact fun p hp q hq hpq ↦ h'.mapsTo hq (hpq ▸ h.mapsTo hp)
+  have hloc : IsLocalDiffeomorph 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) n g := fun p ↦
+    isLocalDiffeomorphAt_of_fderiv_eq hgc.contDiffOn isOpen_univ (mem_univ p)
+      (by exact_mod_cast hn) (hginv p).choose_spec
+  refine ⟨hloc.diffeomorphOfBijective hbij, ?_⟩
+  rw [hloc.coe_diffeomorphOfBijective hbij]
+  refine ⟨hgS, fun p hp ↦ (hout p hp).self_of_nhds, fun p k ↦ ?_⟩
+  by_cases hp : p ∈ S
+  · rw [hgS hp, hgS (show p + ((k : ℝ), 0) ∈ S by simpa [S] using hp), hf.add_int]
+  · rw [hgSc hp, hgSc (show p + ((k : ℝ), 0) ∈ Sᶜ by simpa [S] using hp), id, id]
 
 /-- The boundary interpolation `B_t`, `t ∈ [0, 1]`, of two differentiable circle lifts with
 positive derivatives satisfies `TauCeti.IsStripDiffeomorph`. -/
@@ -146,6 +207,7 @@ theorem heightConj_zero_one (F : ℝ × ℝ → ℝ × ℝ) : heightConj 0 1 F =
   ext p <;> simp [heightConj_apply]
 
 /-- The conjugate of the identity is the identity. -/
+@[simp]
 theorem heightConj_id (a : ℝ) {c : ℝ} (hc : c ≠ 0) : heightConj a c id = id := by
   ext p <;> simp [heightConj_apply, hc]
 
@@ -162,21 +224,6 @@ theorem _root_.ContDiff.heightConj {E : Type*} [NormedAddCommGroup E] [NormedSpa
   exact h.fst.prodMk (((hc.comp contDiff_fst).inv fun q ↦ hc0 q.1).mul
     (h.snd.sub (ha.comp contDiff_fst)))
 
-/-- A bijective map preserving the height off the band `a < y < b` and commuting with the deck
-translations preserves that band. -/
-private theorem snd_apply_mem_Ioo_iff {F : ℝ × ℝ → ℝ × ℝ} (hF : Continuous F)
-    (hdeck : ∀ (p : ℝ × ℝ) (k : ℤ), F (p + ((k : ℝ), 0)) = F p + ((k : ℝ), 0))
-    (hinj : Injective F) {a b : ℝ} (hout : ∀ p : ℝ × ℝ, p.2 ∉ Ioo a b → (F p).2 = p.2)
-    (p : ℝ × ℝ) : (F p).2 ∈ Ioo a b ↔ p.2 ∈ Ioo a b := by
-  refine ⟨fun h ↦ by_contra fun hp ↦ hp (hout p hp ▸ h), fun hp ↦ by_contra fun h ↦ ?_⟩
-  -- The horizontal line through `F p` is mapped onto itself, so `p` lies on it.
-  have hline := image_setOf_snd_eq_of_apply_add (F := F) one_ne_zero
-    (fun q ↦ by simpa [Prod.ext_iff, Prod.add_def] using hdeck q 1) (y := (F p).2)
-    (by fun_prop) (fun x ↦ hout _ h)
-  obtain ⟨q, hq, hqp⟩ := hline.symm.subset (show F p ∈ {q : ℝ × ℝ | q.2 = (F p).2} from rfl)
-  rw [hinj hqp] at hq
-  exact h (hq ▸ hp)
-
 /-- Let `F` be a differentiable bijection of the plane with invertible differentials, commuting
 with the deck translations and preserving the height off the band `a < y < a + c`. Then its
 conjugate by `(x, y) ↦ (x, a + c y)` satisfies `TauCeti.IsStripDiffeomorph`. -/
@@ -186,7 +233,10 @@ theorem IsStripDiffeomorph.heightConj {F : ℝ × ℝ → ℝ × ℝ} (hF : Diff
     (hout : ∀ p : ℝ × ℝ, p.2 ∉ Ioo a (a + c) → (F p).2 = p.2) :
     IsStripDiffeomorph (heightConj a c F) := by
   have hc' := hc.ne'
-  have hIoo := snd_apply_mem_Ioo_iff hF.continuous hdeck hbij.1 hout
+  have hFc := hF.continuous
+  have hIoo := snd_apply_mem_iff_of_apply_add one_ne_zero
+    (fun q ↦ by simpa [Prod.ext_iff, Prod.add_def] using hdeck q 1) (fun _ ↦ by fun_prop) hbij.1
+    hout
   have hIcc (p : ℝ × ℝ) : (F p).2 ∈ Icc a (a + c) ↔ p.2 ∈ Icc a (a + c) := by
     by_cases hp : p.2 ∈ Ioo a (a + c)
     · exact iff_of_true (Ioo_subset_Icc_self ((hIoo p).2 hp)) (Ioo_subset_Icc_self hp)
