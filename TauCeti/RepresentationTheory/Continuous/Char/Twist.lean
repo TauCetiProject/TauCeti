@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
+public import TauCeti.RepresentationTheory.Continuous.KFinite
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import TauCeti.RepresentationTheory.Continuous.Basic
 
@@ -32,6 +33,7 @@ strongly continuous.
 * `ContRepresentation.charTwist_charTwist`: twists compose by multiplying the characters.
 * `ContRepresentation.isTopologicallyIrreducible_charTwist_iff`: twisting preserves and reflects
   topological irreducibility.
+* `ContRepresentation.isKFinite_charTwist_iff`: a twist has the same `K`-finite vectors.
 * `ContRepresentation.IsUnitary.charTwist`: unitary twists of unitary representations are unitary.
 * `ContRepresentation.eq_of_isUnitary_charTwist`: at most one character with positive real values
   makes the twist of a given representation on a nonzero space unitary.
@@ -136,6 +138,22 @@ theorem continuous_charTwist_apply [TopologicalSpace R] [ContinuousSMul R V] [To
   (Units.continuous_val.comp hχ).smul (hπ v)
 
 end Ring
+
+/-- A character twist preserves the span of every subgroup orbit, hence also finiteness. -/
+@[simp]
+theorem isKFinite_charTwist_iff {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
+    [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousConstSMul k V]
+    (χ : G →* kˣ) (π : ContRepresentation k G V) (K : Subgroup G) (v : V) :
+    (charTwist χ π).IsKFinite K v ↔ π.IsKFinite K v := by
+  rw [isKFinite_iff, isKFinite_iff]
+  suffices h : Submodule.span k (Set.range fun g : K ↦ charTwist χ π g v) =
+      Submodule.span k (Set.range fun g : K ↦ π g v) by rw [h]
+  -- Evaluate the two equal spans of operators at v.
+  have h := congrArg (Submodule.map (LinearMap.applyₗ (R := k) v))
+    (Representation.span_range_charTwist (χ.comp K.subtype) (π.toRepresentation.comp K.subtype))
+  rw [← Representation.charTwist_comp, ← toRepresentation_charTwist] at h
+  rw [Submodule.map_span, Submodule.map_span, ← Set.range_comp, ← Set.range_comp] at h
+  exact h
 
 section Unitary
 
