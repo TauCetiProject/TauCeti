@@ -109,9 +109,11 @@ polynomial of `N`, which share their coefficient of `X ^ d`.
   `Ideal.hilbertSamuelPoly_map_algebraMap_of_surjective` and
   `Ideal.hilbertSamuelMultiplicity_congr`: invariance of the polynomial and multiplicity under
   linear equivalence, ideals with the same action on `M`, and surjective scalar extension.
-* `Ideal.natDegree_hilbertSamuelPoly_le_of_pow_smul_top_le`: if `Q` is finitely generated,
-  `M / QM` has finite length and `Q ^ k • ⊤ ≤ I • ⊤`, then the degree for `I` is at most that for
-  `Q`.
+* `Ideal.eventually_eval_hilbertSamuelPoly_of_pow_smul_top_le` and
+  `Ideal.natDegree_hilbertSamuelPoly_le_of_pow_smul_top_le`: if `Q` is finitely generated,
+  `M / QM` has finite length and `Q ^ k • ⊤ ≤ I • ⊤`, then `I.hilbertSamuelPoly M` agrees
+  eventually with the `I`-adic lengths and its degree is at most that for `Q` (without assuming `I`
+  is finitely generated).
 * `Ideal.natCast_hilbertSamuelMultiplicity`: integrality of `d!` times the coefficient of `X ^ d`
   when the polynomial has degree at most `d`.
 * `Ideal.hilbertSamuelMultiplicity_pos_iff`: `e_I^d(M)` is positive exactly when `IM ≠ M` and the
@@ -518,6 +520,26 @@ theorem leadingCoeff_hilbertSamuelPoly_nonneg : 0 ≤ (I.hilbertSamuelPoly M).le
   Polynomial.coeff_nonneg_of_eventually_eval_natCast_nonneg le_rfl
     (I.eventually_nonneg_eval_hilbertSamuelPoly (M := M))
 
+/-- If `Q` is finitely generated, `M / Q M` has finite length, and `Q ^ k • ⊤ ≤ I • ⊤`, then
+`I.hilbertSamuelPoly M` agrees with the lengths of `M / I ^ (n + 1) M` for all large `n` (without
+assuming `I` is finitely generated). -/
+theorem eventually_eval_hilbertSamuelPoly_of_pow_smul_top_le {Q : Ideal R} (hQ : Q.FG)
+    (hQfl : IsFiniteLength R (M ⧸ (Q • (⊤ : Submodule R M)))) {k : ℕ}
+    (hk : Q ^ k • (⊤ : Submodule R M) ≤ I • (⊤ : Submodule R M)) :
+    ∀ᶠ n : ℕ in atTop, (I.hilbertSamuelPoly M).eval (n : ℚ) =
+      (Module.length R (M ⧸ (I ^ (n + 1) • (⊤ : Submodule R M)))).toNat := by
+  have hQpowfl := Q.isFiniteLength_quotient_pow_smul_top hQ hQfl k
+  have : IsNoetherian R (M ⧸ (Q ^ k • (⊤ : Submodule R M))) :=
+    (isFiniteLength_iff_isNoetherian_isArtinian.mp hQpowfl).1
+  obtain ⟨I₀, -, hI₀fg, hI₀eq⟩ := exists_fg_le_sup_smul_top_eq hk hQ.pow
+  have hI₀fl : IsFiniteLength R (M ⧸ (I₀ • (⊤ : Submodule R M))) := by
+    rw [← Module.length_ne_top_iff]
+    exact ne_top_of_le_ne_top (Module.length_ne_top_iff.mpr hQpowfl)
+      (TauCeti.length_quotient_anti (hI₀eq ▸ hk))
+  rw [← I₀.hilbertSamuelPoly_eq_of_smul_top_eq hI₀eq]
+  filter_upwards [I₀.eventually_eval_hilbertSamuelPoly hI₀fg hI₀fl] with n hn
+  rw [hn, (Commute.all I₀ I).pow_smul_eq_pow_smul hI₀eq (n + 1)]
+
 /-- If `Q` is finitely generated, `M / Q M` has finite length, and `Q ^ k • ⊤ ≤ I • ⊤`,
 then `(I.hilbertSamuelPoly M).natDegree ≤ (Q.hilbertSamuelPoly M).natDegree` (without assuming `I`
 is finitely generated). -/
@@ -527,16 +549,6 @@ theorem natDegree_hilbertSamuelPoly_le_of_pow_smul_top_le {Q : Ideal R} (hQ : Q.
     (I.hilbertSamuelPoly M).natDegree ≤ (Q.hilbertSamuelPoly M).natDegree := by
   have hQr : Q ^ (k + 1) • (⊤ : Submodule R M) ≤ I • (⊤ : Submodule R M) :=
     (Submodule.smul_mono_left (pow_le_pow_right k.le_succ)).trans hk
-  have hQpowfl := Q.isFiniteLength_quotient_pow_smul_top hQ hQfl (k + 1)
-  have : IsNoetherian R (M ⧸ (Q ^ (k + 1) • (⊤ : Submodule R M))) :=
-    (isFiniteLength_iff_isNoetherian_isArtinian.mp hQpowfl).1
-  obtain ⟨I₀, -, hI₀fg, hI₀eq⟩ := exists_fg_le_sup_smul_top_eq hQr hQ.pow
-  rw [← I₀.hilbertSamuelPoly_eq_of_smul_top_eq hI₀eq]
-  have hI₀r : Q ^ (k + 1) • (⊤ : Submodule R M) ≤ I₀ • (⊤ : Submodule R M) := hI₀eq ▸ hQr
-  have hI₀fl : IsFiniteLength R (M ⧸ (I₀ • (⊤ : Submodule R M))) := by
-    rw [← Module.length_ne_top_iff]
-    exact ne_top_of_le_ne_top (Module.length_ne_top_iff.mpr hQpowfl)
-      (TauCeti.length_quotient_anti hI₀r)
   let f : ℚ[X] := (Q.hilbertSamuelPoly M).comp
     (Polynomial.C ((k + 1 : ℕ) : ℚ) * Polynomial.X + Polynomial.C (k : ℚ))
   have hfdeg : f.natDegree ≤ (Q.hilbertSamuelPoly M).natDegree :=
@@ -545,12 +557,12 @@ theorem natDegree_hilbertSamuelPoly_le_of_pow_smul_top_le {Q : Ideal R} (hQ : Q.
     tendsto_atTop_mono (fun n ↦ Nat.le_add_right_of_le (Nat.le_mul_of_pos_left n k.succ_pos))
       tendsto_id
   refine Polynomial.natDegree_le_of_eventually_eval_le hfdeg
-    (I₀.eventually_nonneg_eval_hilbertSamuelPoly (M := M)) ?_
-  filter_upwards [I₀.eventually_eval_hilbertSamuelPoly hI₀fg hI₀fl,
+    (I.eventually_nonneg_eval_hilbertSamuelPoly (M := M)) ?_
+  filter_upwards [I.eventually_eval_hilbertSamuelPoly_of_pow_smul_top_le hQ hQfl hk,
     htend.eventually (Q.eventually_eval_hilbertSamuelPoly hQ hQfl)] with n hIn hQn
   have hle : Q ^ (((k + 1) * n + k) + 1) • (⊤ : Submodule R M) ≤
-      I₀ ^ (n + 1) • (⊤ : Submodule R M) := by
-    have hpow := pow_smul_le_of_smul_le hI₀r (n + 1)
+      I ^ (n + 1) • (⊤ : Submodule R M) := by
+    have hpow := pow_smul_le_of_smul_le hQr (n + 1)
     rwa [← pow_mul, show (k + 1) * (n + 1) = ((k + 1) * n + k) + 1 by ring] at hpow
   have hfeval : f.eval (n : ℚ) = (Q.hilbertSamuelPoly M).eval (((k + 1) * n + k : ℕ) : ℚ) := by
     simp [f]
