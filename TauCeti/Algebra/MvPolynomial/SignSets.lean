@@ -26,6 +26,14 @@ three sets; their topology is in `TauCeti.Topology.Algebra.MvPolynomial.SignSets
 * over an infinite domain the zero set is everything exactly for the zero polynomial
   (`MvPolynomial.zeroSet_eq_univ_iff`).
 
+For a family `f` of polynomials and a sign vector `s`, the sign class `MvPolynomial.signClass f s`
+is the set of points where each `f j` has the sign prescribed by `s j`. Polynomial partitioning
+cuts space into the sign classes of a family of polynomials: the classes of distinct sign vectors
+are disjoint (`MvPolynomial.pairwise_disjoint_signClass`), they cover the complement of the zero
+set of the product (`MvPolynomial.iUnion_signClass_eq_compl_zeroSet_prod`), and adding one
+polynomial to the family splits each class into its positive and negative parts
+(`MvPolynomial.signClass_snoc`).
+
 ## References
 
 * Larry Guth and Nets Hawk Katz, *On the Erdős distinct distances problem in the plane*,
@@ -142,6 +150,86 @@ theorem compl_zeroSet [LinearOrder R] (f : MvPolynomial σ R) :
   exact ⟨fun h => (lt_or_gt_of_ne h).symm, fun h => h.elim ne_of_gt ne_of_lt⟩
 
 end Order
+
+section SignClass
+
+variable [CommSemiring R] {ι : Type*}
+
+/-- The sign class of a family `f` of polynomials for a sign vector `s`: the set of points where
+`f j` is positive for every `j` with `s j = true` and negative for every `j` with `s j = false`.
+The sign classes of the distinct sign vectors partition the complement of the union of the zero
+sets of the `f j` (`MvPolynomial.iUnion_signClass`). -/
+def signClass [LT R] (f : ι → MvPolynomial σ R) (s : ι → Bool) : Set (σ → R) :=
+  ⋂ j, if s j then posSet (f j) else negSet (f j)
+
+theorem signClass_def [LT R] (f : ι → MvPolynomial σ R) (s : ι → Bool) :
+    signClass f s = ⋂ j, if s j then posSet (f j) else negSet (f j) :=
+  (rfl)
+
+@[simp, grind =]
+theorem mem_signClass [LT R] {f : ι → MvPolynomial σ R} {s : ι → Bool} {x : σ → R} :
+    x ∈ signClass f s ↔ ∀ j, if s j then 0 < eval x (f j) else eval x (f j) < 0 := by
+  simp only [signClass, mem_iInter]
+  exact forall_congr' fun j => by split_ifs <;> rfl
+
+/-- The empty family has a single sign class, the whole space. -/
+@[simp]
+theorem signClass_of_isEmpty [LT R] [IsEmpty ι] (f : ι → MvPolynomial σ R) (s : ι → Bool) :
+    signClass f s = univ := by
+  ext; simp
+
+theorem signClass_subset_posSet [LT R] {f : ι → MvPolynomial σ R} {s : ι → Bool} {j : ι}
+    (hj : s j = true) : signClass f s ⊆ posSet (f j) := fun x hx => by
+  simpa [hj] using mem_signClass.1 hx j
+
+theorem signClass_subset_negSet [LT R] {f : ι → MvPolynomial σ R} {s : ι → Bool} {j : ι}
+    (hj : s j = false) : signClass f s ⊆ negSet (f j) := fun x hx => by
+  simpa [hj] using mem_signClass.1 hx j
+
+open Function in
+/-- The sign classes of distinct sign vectors are disjoint. -/
+theorem pairwise_disjoint_signClass [Preorder R] (f : ι → MvPolynomial σ R) :
+    Pairwise (Disjoint on signClass f) := by
+  intro s t hst
+  obtain ⟨j, hj⟩ := Function.ne_iff.1 hst
+  cases hs : s j <;> cases ht : t j <;> simp only [hs, ht, ne_eq, not_true_eq_false] at hj
+  · exact (disjoint_posSet_negSet (f j)).symm.mono (signClass_subset_negSet hs)
+      (signClass_subset_posSet ht)
+  · exact (disjoint_posSet_negSet (f j)).mono (signClass_subset_posSet hs)
+      (signClass_subset_negSet ht)
+
+/-- Adding a polynomial `g` to a family `f` splits the sign class of `f` for `s` into the part
+where `g` is positive and the part where `g` is negative. -/
+@[simp]
+theorem signClass_snoc [LT R] {J : ℕ} (f : Fin J → MvPolynomial σ R) (g : MvPolynomial σ R)
+    (s : Fin J → Bool) (b : Bool) :
+    signClass (Fin.snoc f g : Fin (J + 1) → MvPolynomial σ R) (Fin.snoc s b) =
+      signClass f s ∩ if b then posSet g else negSet g := by
+  ext x
+  cases b <;> simp [Fin.forall_fin_succ']
+
+/-- The sign classes of a family `f` cover exactly the points where no `f j` vanishes. -/
+theorem iUnion_signClass [LinearOrder R] (f : ι → MvPolynomial σ R) :
+    ⋃ s, signClass f s = (⋃ j, zeroSet (f j))ᶜ := by
+  ext x
+  simp only [mem_iUnion, mem_compl_iff, mem_zeroSet, not_exists]
+  refine ⟨fun ⟨s, hs⟩ j => ?_, fun h => ⟨fun j => decide (0 < eval x (f j)), ?_⟩⟩
+  · have := mem_signClass.1 hs j
+    split_ifs at this
+    exacts [this.ne', this.ne]
+  · refine mem_signClass.2 fun j => ?_
+    by_cases hj : 0 < eval x (f j)
+    · simp [hj]
+    · simpa [hj] using lt_of_le_of_ne (not_lt.1 hj) (h j)
+
+/-- The sign classes of a finite family `f` cover exactly the complement of the zero set of the
+product of the `f j`. -/
+theorem iUnion_signClass_eq_compl_zeroSet_prod [LinearOrder R] [Nontrivial R] [NoZeroDivisors R]
+    [Fintype ι] (f : ι → MvPolynomial σ R) :
+    ⋃ s, signClass f s = (zeroSet (∏ j, f j))ᶜ := by
+  simp [iUnion_signClass]
+
+end SignClass
 
 section Ring
 
