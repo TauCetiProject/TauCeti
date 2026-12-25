@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -33,6 +35,9 @@ modules involved are flat, the kernel of `f ⊗ 1` is the image of `ker f ⊗ N`
 ker (f ⊗ 1) ∩ ker (1 ⊗ g) = ker f ⊗ ker g.
 ```
 
+Over a field this gives the dimension of the common kernel as the product of the dimensions of
+`ker f` and `ker g`.
+
 ## Main results
 
 * `Submodule.range_map_subtype_subtype`: the image of `P ⊗[R] Q` in `M ⊗[R] N` is the
@@ -40,6 +45,8 @@ ker (f ⊗ 1) ∩ ker (1 ⊗ g) = ker f ⊗ ker g.
   is injective, for instance when `M ⧸ P` is flat.
 * `LinearMap.ker_rTensor_inf_ker_lTensor`: the common kernel of `f ⊗ 1` and `1 ⊗ g` is the image
   of `ker f ⊗[R] ker g`, when `M`, `N` and `M ⧸ ker f` are flat.
+* `LinearMap.finrank_ker_rTensor_inf_ker_lTensor`: over a field, its dimension is
+  `dim ker f * dim ker g`.
 
 ## References
 
@@ -98,5 +105,15 @@ theorem ker_rTensor_inf_ker_lTensor (f : M →ₗ[R] M') (g : N →ₗ[R] N') [M
       (Module.Flat.lTensor_preserves_injective_linearMap _ (ker g).injective_subtype),
     (Module.Flat.rTensor_exact N f.exact_subtype_ker_map).linearMap_ker_eq,
     (Module.Flat.lTensor_exact M g.exact_subtype_ker_map).linearMap_ker_eq, inf_comm]
+
+/-- Over a field, the common kernel of `f ⊗ 1` and `1 ⊗ g` has dimension
+`dim ker f * dim ker g`. -/
+theorem finrank_ker_rTensor_inf_ker_lTensor {K M M' N N' : Type*} [Field K] [AddCommGroup M]
+    [Module K M] [AddCommGroup M'] [Module K M'] [AddCommGroup N] [Module K N] [AddCommGroup N']
+    [Module K N'] (f : M →ₗ[K] M') (g : N →ₗ[K] N') :
+    Module.finrank K ↥(ker (f.rTensor N) ⊓ ker (g.lTensor M)) =
+      Module.finrank K (ker f) * Module.finrank K (ker g) := by
+  rw [ker_rTensor_inf_ker_lTensor, finrank_range_of_inj (TensorProduct.map_injective_of_flat_flat
+    _ _ (ker f).injective_subtype (ker g).injective_subtype), Module.finrank_tensorProduct]
 
 end LinearMap

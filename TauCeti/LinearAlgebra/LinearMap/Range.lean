@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.Tactic.Module
 
 /-!
 # Ranges of linear maps
@@ -32,6 +33,10 @@ prescribed range with surjections onto that submodule.
 A linear map is bijective exactly when its kernel and its cokernel are trivial
 (`LinearMap.bijective_iff_subsingleton_ker_and_subsingleton_quotient_range`), so bijectivity is
 invariant under isomorphisms of kernels and cokernels (`LinearMap.bijective_iff_of_kerCokerEquiv`).
+
+An invertible change of coordinates does not change a sum of ranges: if `a * d - b * c` is a unit,
+then the ranges of `a • f + b • g` and `c • f + d • g` together span the same submodule as the
+ranges of `f` and `g` (`LinearMap.range_smul_add_smul_sup_range_smul_add_smul`).
 -/
 
 public section
@@ -157,6 +162,39 @@ theorem bijective_iff_of_kerCokerEquiv {M' N' : Type*} [AddCommGroup M'] [Module
     eK.toEquiv.subsingleton_congr, eC.toEquiv.subsingleton_congr]
 
 end Bijective
+
+/-- **Sums of ranges are invariant under an invertible change of coordinates**: if
+`a * d - b * c` is a unit, then the ranges of `a • f + b • g` and `c • f + d • g` span the same
+submodule as the ranges of `f` and `g`. -/
+theorem range_smul_add_smul_sup_range_smul_add_smul {R M N : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] (f g : M →ₗ[R] N) {a b c d : R}
+    (h : IsUnit (a * d - b * c)) :
+    range (a • f + b • g) ⊔ range (c • f + d • g) = range f ⊔ range g := by
+  refine le_antisymm (sup_le ?_ ?_) (sup_le ?_ ?_)
+  · rintro _ ⟨x, rfl⟩
+    exact add_mem (Submodule.smul_mem _ a (Submodule.mem_sup_left (mem_range_self f x)))
+      (Submodule.smul_mem _ b (Submodule.mem_sup_right (mem_range_self g x)))
+  · rintro _ ⟨x, rfl⟩
+    exact add_mem (Submodule.smul_mem _ c (Submodule.mem_sup_left (mem_range_self f x)))
+      (Submodule.smul_mem _ d (Submodule.mem_sup_right (mem_range_self g x)))
+  -- `(a * d - b * c) • f x` and `(a * d - b * c) • g x` are combinations of values of the two new
+  -- maps, and `a * d - b * c` is a unit.
+  · rintro _ ⟨x, rfl⟩
+    rw [← Submodule.smul_mem_iff_of_isUnit _ h]
+    have : (a * d - b * c) • f x = (a • f + b • g) (d • x) - (c • f + d • g) (b • x) := by
+      simp only [LinearMap.add_apply, LinearMap.smul_apply, map_smul]
+      module
+    rw [this]
+    exact sub_mem (Submodule.mem_sup_left (mem_range_self _ _))
+      (Submodule.mem_sup_right (mem_range_self _ _))
+  · rintro _ ⟨x, rfl⟩
+    rw [← Submodule.smul_mem_iff_of_isUnit _ h]
+    have : (a * d - b * c) • g x = (c • f + d • g) (a • x) - (a • f + b • g) (c • x) := by
+      simp only [LinearMap.add_apply, LinearMap.smul_apply, map_smul]
+      module
+    rw [this]
+    exact sub_mem (Submodule.mem_sup_right (mem_range_self _ _))
+      (Submodule.mem_sup_left (mem_range_self _ _))
 
 end LinearMap
 
