@@ -13,7 +13,8 @@ public import Mathlib.Order.Hom.Basic
 
 For the pointwise order on dependent functions, `IsMin.apply` projects a minimal
 element to a minimal element of a factor. The order isomorphism `OrderIso.piCongrLeft'`
-reindexes a dependent product along an equivalence of its index types, and
+reindexes a dependent product along an equivalence of its index types,
+`OrderIso.piCongrRight` is the product of a family of order isomorphisms, and
 `Pi.exists_le_le_iff` says that two dependent functions have a common lower bound exactly when
 their values at each coordinate do.
 -/
@@ -60,6 +61,26 @@ def piCongrLeft' {ι κ : Type*} (α : ι → Type*) [∀ i, LE (α i)] (e : ι 
 @[simp] theorem toEquiv_piCongrLeft' {ι κ : Type*} (α : ι → Type*)
     [∀ i, LE (α i)] (e : ι ≃ κ) :
     (piCongrLeft' α e).toEquiv = Equiv.piCongrLeft' α e :=
+  (rfl)
+
+/-- A family of order isomorphisms `α i ≃o β i` induces an order isomorphism of the dependent
+products. This is `Equiv.piCongrRight` for order isomorphisms. -/
+def piCongrRight {ι : Type*} {α β : ι → Type*} [∀ i, LE (α i)] [∀ i, LE (β i)]
+    (e : ∀ i, α i ≃o β i) : (∀ i, α i) ≃o ∀ i, β i where
+  toEquiv := Equiv.piCongrRight fun i ↦ (e i).toEquiv
+  map_rel_iff' := forall_congr' fun i ↦ (e i).map_rel_iff
+
+/-- The product of a family of order isomorphisms applies them coordinatewise. -/
+@[simp] theorem piCongrRight_apply {ι : Type*} {α β : ι → Type*} [∀ i, LE (α i)]
+    [∀ i, LE (β i)] (e : ∀ i, α i ≃o β i) (x : ∀ i, α i) (i : ι) :
+    piCongrRight e x i = e i (x i) :=
+  (rfl)
+
+/-- The inverse of the product of a family of order isomorphisms applies the inverses
+coordinatewise. -/
+@[simp] theorem piCongrRight_symm_apply {ι : Type*} {α β : ι → Type*} [∀ i, LE (α i)]
+    [∀ i, LE (β i)] (e : ∀ i, α i ≃o β i) (y : ∀ i, β i) (i : ι) :
+    (piCongrRight e).symm y i = (e i).symm (y i) :=
   (rfl)
 
 end OrderIso

@@ -27,6 +27,9 @@ The same holds for `OrderIso.Set.univ : univ ≃o α`, evaluated by `OrderIso.Se
 monotone on `s`: `StrictMonoOn.orderIso_apply_coe` evaluates it to `f`. These two lemmas evaluate
 the forward direction only.
 
+`OrderIso.subtypeEquiv` restricts an order isomorphism to subtypes with corresponding predicates. It
+applies to the intervals of partial orders, where `OrderIso.Iic` and its companions need lattices.
+
 Two subsingleton sets, both empty or both nonempty, are order isomorphic
 (`Set.Subsingleton.nonempty_orderIso`).
 
@@ -62,6 +65,31 @@ theorem Iic_symm_apply_coe (e : α ≃o β) (x : α) (y : Set.Iic (e x)) :
 theorem Set.univ_apply {α : Type*} [Preorder α] (x : (_root_.Set.univ : _root_.Set α)) :
     OrderIso.Set.univ x = x :=
   rfl
+
+section Subtype
+
+variable {α β : Type*} [Preorder α] [Preorder β] {p : α → Prop} {q : β → Prop}
+
+/-- An order isomorphism `e : α ≃o β` restricts to an order isomorphism of subtypes when their
+predicates correspond under `e`. This is `Equiv.subtypeEquiv` for order isomorphisms. -/
+def subtypeEquiv (e : α ≃o β) (h : ∀ a, p a ↔ q (e a)) : {a // p a} ≃o {b // q b} where
+  toEquiv := e.toEquiv.subtypeEquiv h
+  map_rel_iff' := e.map_rel_iff
+
+/-- The order isomorphism of subtypes induced by `e` applies `e` to the underlying element. -/
+@[simp]
+theorem subtypeEquiv_apply_coe (e : α ≃o β) (h : ∀ a, p a ↔ q (e a)) (a : {a // p a}) :
+    (e.subtypeEquiv h a : β) = e a :=
+  (rfl)
+
+/-- The inverse of the order isomorphism of subtypes induced by `e` applies `e.symm` to the
+underlying element. -/
+@[simp]
+theorem subtypeEquiv_symm_apply_coe (e : α ≃o β) (h : ∀ a, p a ↔ q (e a)) (b : {b // q b}) :
+    ((e.subtypeEquiv h).symm b : α) = e.symm b :=
+  (rfl)
+
+end Subtype
 
 end OrderIso
 

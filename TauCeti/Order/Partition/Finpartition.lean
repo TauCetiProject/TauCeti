@@ -853,6 +853,16 @@ theorem eq_bot_or_eq_top_of_card_le_two (P : Finpartition s) (hs : #s ≤ 2) : P
   · exact Or.inr ((card_parts_eq_one_iff hne).1 h1)
   · exact Or.inl (eq_of_le_of_card_parts_le bot_le (by rwa [card_bot])).symm
 
+/-- A finite set with at most one element has a single partition. -/
+theorem subsingleton_of_card_le_one (hs : #s ≤ 1) : Subsingleton (Finpartition s) := by
+  refine ⟨fun P Q => ?_⟩
+  suffices h : ∀ R : Finpartition s, ⊥ = R from (h P).symm.trans (h Q)
+  refine fun R => eq_of_le_of_card_parts_le bot_le ?_
+  rw [card_bot]
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · exact Nat.zero_le _
+  · exact hs.trans (card_pos.2 (R.parts_nonempty hne.ne_empty))
+
 /-- In the juxtaposition `P.bind Q`, the part through a point of a part `B` of `P` is its part in
 `Q B`. -/
 theorem part_bind {Q : ∀ i ∈ P.parts, Finpartition i} {B : Finset α} (hB : B ∈ P.parts) {a : α}
