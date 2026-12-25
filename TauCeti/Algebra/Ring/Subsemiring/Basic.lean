@@ -10,7 +10,7 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Prime.Defs
 public import Mathlib.RingTheory.Ideal.Maps
 
-/-! # Subsemiring membership and finite patching
+/-! # Subsemiring membership, finite patching and factorisation through a range
 
 For a subsemiring containing the kernel of a ring homomorphism, membership can be
 tested in its image, and pulling back that image recovers the original subsemiring.
@@ -18,6 +18,9 @@ Finite certificates for one also test membership from denominator-cleared produc
 multiplication order. No membership assumption is needed on the denominators themselves.
 Membership also follows in the prime-power case when the second clearing factor is
 not divisible by the prime.
+
+A ring homomorphism with values in the range of an injective ring homomorphism factors through it
+(`RingHom.exists_comp_eq_of_forall_mem_rangeS`).
 -/
 
 public section
@@ -94,6 +97,18 @@ theorem mem_of_sum_mul_eq_one_left (H : S) (s : Finset ι) (u a : ι → R) {f :
 end NonUnitalSubsemiringClass
 
 namespace RingHom
+
+/-- A ring homomorphism with values in the range of an injective ring homomorphism factors through
+it. For algebra homomorphisms this is `AlgHom.range_comp_left_of_injective`. -/
+theorem exists_comp_eq_of_forall_mem_rangeS {T A B : Type*} [NonAssocSemiring T]
+    [NonAssocSemiring A] [NonAssocSemiring B] {i : A →+* B} (hi : Function.Injective i)
+    (f : T →+* B) (hf : ∀ t, f t ∈ i.rangeS) : ∃ g : T →+* A, i.comp g = f := by
+  choose g hg using hf
+  exact ⟨{ toFun := g
+           map_one' := hi (by simp [hg])
+           map_mul' := fun x y ↦ hi (by simp [hg])
+           map_zero' := hi (by simp [hg])
+           map_add' := fun x y ↦ hi (by simp [hg]) }, RingHom.ext hg⟩
 
 /-- If `ι u * ι p = 1` with `u ∈ S` and `ι p ^ m * b = ι w` with `w ∈ S`, then `b` lifts to `S`.
 

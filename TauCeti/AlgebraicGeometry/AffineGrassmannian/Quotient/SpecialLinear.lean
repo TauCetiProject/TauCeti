@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Basic
 import Mathlib.Algebra.DualNumber
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.FiniteFlat
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.CentralIsogeny
+import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Isogeny
 
 /-!
@@ -21,11 +22,11 @@ Grassmannians `Gr_{SLₙ} ⟶ Gr_{PGLₙ}` is a monomorphism of fpqc sheaves on 
 `k`-algebras if and only if `n ≠ 0` in `k`.
 
 If `n ≠ 0` in `k`, this is the general statement for central isogenies of prime-to-`p` degree
-(`TauCeti.CommHopfAlgCat.IsCentralIsogeny.mono_loopGrassmannianMap_of_finrank_ne_zero`). If `n = 0`
-in `k`, the failure is visible over the dual numbers: the scalar matrix `1 + ε t⁻¹` has determinant
-`1 + n ε t⁻¹ = 1`, so it is a loop of `SLₙ`. It is not a positive loop, but it is central, so its
-image in `PGLₙ` is trivial. No failure of this shape is visible over a reduced algebra, which has no
-such `ε`.
+(`TauCeti.CommHopfAlgCat.IsCentralIsogeny.mono_loopGrassmannianMap_of_natCast_finrank_ne_zero`). If
+`n = 0` in `k`, the failure is visible over the dual numbers: the scalar matrix `1 + ε t⁻¹` has
+determinant `1 + n ε t⁻¹ = 1`, so it is a loop of `SLₙ`. It is not a positive loop, but it is
+central, so its image in `PGLₙ` is trivial. No failure of this shape is visible over a reduced
+algebra, which has no such `ε`.
 
 ## Main results
 
@@ -49,24 +50,22 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti.SpecialLinear
 
-universe u
+universe u w
 
 variable (n : ℕ)
 
 /-- **A scalar loop with a pole.** If `ε ^ 2 = 0` and `n ε = 0` in `R`, the scalar matrix
 `1 + ε t⁻¹` is a loop of `SLₙ` over `R` whose image in `PGLₙ` is trivial. -/
 theorem exists_loopGroupFunctor_map_conjugationMap_app_eq_one {k : Type u} [CommRing k]
-    {R : Type u} [CommRing R] [Algebra k R] {ε : R} (hε : ε * ε = 0) (hn : n • ε = 0) :
+    {R : Type w} [CommRing R] [Algebra k R] {ε : R} (hε : ε * ε = 0) (hn : n • ε = 0) :
     ∃ g : (loopGroup k (coordinateHopfAlgebra k n)).obj (CommAlgCat.of k R),
       ((CommHopfAlgCat.loopGroupFunctor k).map (conjugationMap n k).op).app (.of k R) g = 1 ∧
         (pointsMulEquiv (R := k) (A := R⸨X⸩) n g : Matrix (Fin n) (Fin n) R⸨X⸩) =
           Matrix.scalar (Fin n) (1 + single (-1) ε) := by
+  have hsmul : n • (single (-1) ε : R⸨X⸩) = 0 :=
+    (map_nsmul (single.addMonoidHom (-1 : ℤ)) n ε).symm.trans (by simp [hn])
   have hpow : (1 + single (-1) ε : R⸨X⸩) ^ n = 1 := by
-    obtain ⟨c, hc⟩ := add_pow_expansion (1 : R⸨X⸩) (single (-1) ε) n
-    rw [hc, one_pow, one_pow, mul_one, sq, single_mul_single, hε, single_eq_zero, mul_zero,
-      add_zero, ← nsmul_eq_mul, add_eq_left]
-    exact (map_nsmul (single.addMonoidHom (-1 : ℤ)) n ε).symm.trans
-      ((congrArg _ hn).trans single_eq_zero)
+    rw [one_add_pow_of_sq_eq_zero (by simp [sq, single_mul_single, hε]), hsmul, add_zero]
   let s : Matrix.SpecialLinearGroup (Fin n) R⸨X⸩ :=
     ⟨Matrix.scalar (Fin n) (1 + single (-1) ε), by simpa using hpow⟩
   let g := (pointsMulEquiv (R := k) (A := R⸨X⸩) n).symm s
@@ -94,7 +93,8 @@ theorem mono_loopGrassmannianMap_conjugationMap_iff [NeZero n] {k : Type u} [Fie
       (congrFun (congrFun hgs 0) 0))).symm.trans (hpos _ (-1) (by decide))
     simpa using congrArg TrivSqZeroExt.snd h0
   · intro hn
-    refine (isCentralIsogeny_conjugationMap n k).mono_loopGrassmannianMap_of_finrank_ne_zero ?_
+    refine
+      (isCentralIsogeny_conjugationMap n k).mono_loopGrassmannianMap_of_natCast_finrank_ne_zero ?_
     rw [kernelHopfIdeal_conjugationMap]
     exact (congrArg Nat.cast (finrank_centerCoordinate (k := k) n (NeZero.pos n))).trans_ne hn
 

@@ -21,18 +21,19 @@ it is finite over the base field, and reduced by Cartier's theorem. Neither grou
 finite type.
 
 In any characteristic, and over any base ring, the kernel of a central isogeny is étale as soon as
-its rank is invertible in the base: the kernel is then a finite locally free commutative group
-scheme killed by an invertible integer. This covers the central isogenies of degree prime to the
-characteristic of a field, such as `SL_n → PGL_n` for `n` nonzero in the field.
+it is finitely presented of constant rank invertible in the base: the kernel is then a finite
+locally free commutative group scheme killed by an invertible integer. This covers the central
+isogenies of degree prime to the characteristic of a field, such as `SL_n → PGL_n` for `n` nonzero
+in the field.
 
 ## Main declarations
 
 * `TauCeti.CommHopfAlgCat.IsIsogeny.algebraEtale_quotient_kernelHopfIdeal_of_charZero`: in
   characteristic zero the kernel of an isogeny is étale.
 * `TauCeti.CommHopfAlgCat.IsCentralIsogeny.algebraEtale_quotient_kernelHopfIdeal_of_isUnit_rankAtStalk`,
-  `TauCeti.CommHopfAlgCat.IsCentralIsogeny.algebraEtale_quotient_kernelHopfIdeal_of_finrank_ne_zero`:
-  the kernel of a central isogeny is étale if its rank is invertible in the base ring,
-  respectively nonzero in the base field.
+  `TauCeti.CommHopfAlgCat.IsCentralIsogeny.algebraEtale_quotient_kernelHopfIdeal_of_natCast_finrank_ne_zero`:
+  the kernel of a central isogeny is étale if it is finitely presented of constant rank invertible
+  in the base ring, respectively if its rank is nonzero in the base field.
 
 ## References
 
@@ -80,7 +81,7 @@ theorem algebraEtale_quotient_kernelHopfIdeal_of_isUnit_rankAtStalk {R : Type u}
 
 /-- Over a field, the kernel of a central isogeny is étale if its rank is nonzero in the field, that
 is, prime to the characteristic. Neither group needs to be smooth or of finite type. -/
-theorem algebraEtale_quotient_kernelHopfIdeal_of_finrank_ne_zero {k : Type u} [Field k]
+theorem algebraEtale_quotient_kernelHopfIdeal_of_natCast_finrank_ne_zero {k : Type u} [Field k]
     {H K : _root_.CommHopfAlgCat.{v} k} {f : H ⟶ K} (hf : IsCentralIsogeny f)
     (hn : (Module.finrank k (K ⧸ (kernelHopfIdeal f).toIdeal) : k) ≠ 0) :
     Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal) :=

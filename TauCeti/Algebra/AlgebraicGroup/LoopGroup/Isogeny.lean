@@ -106,8 +106,6 @@ theorem loopGroupFunctor_map_app_eq_one_iff
     refine WithConv.ofConv_injective (AlgHom.ext fun h ↦ hc ?_)
     simpa [c, HahnSeries.algebraMap_apply] using hg h
   · rintro ⟨z, hz, hg⟩ h
-    rw [hg, ← AlgHom.convOne_apply, ← hz, BialgHom.mapDomain_apply]
-    -- Both sides are the constant series on the value of `z` at `φ h`.
-    rfl
+    rw [hg, ← AlgHom.convOne_apply, ← hz, BialgHom.mapDomain_apply_apply]
 
 end CommHopfAlgCat.Hom

@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Etale.Basic
 public import TauCeti.RingTheory.LaurentSeries.Basic
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.Unramified.Finite
-import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Ring.Subsemiring.Basic
 import TauCeti.RingTheory.Etale.Lifting
 import TauCeti.RingTheory.LaurentSeries.IntegrallyClosed
 import TauCeti.RingTheory.PowerSeries.Ideal
@@ -47,15 +47,6 @@ namespace RingHom
 
 variable {S T R : Type*} [CommRing S] [CommRing T] [Algebra S T] [CommRing R]
 
-/-- A ring homomorphism with values in the range of an injective ring homomorphism factors through
-it. -/
-private theorem exists_comp_eq_of_forall_mem_range {A B : Type*} [Ring A] [Ring B] {i : A →+* B}
-    (hi : Function.Injective i) (f : T →+* B) (hf : ∀ t, f t ∈ i.range) :
-    ∃ g : T →+* A, i.comp g = f := by
-  obtain ⟨g, hg⟩ := (AlgHom.range_comp_left_of_injective i.toIntAlgHom hi).ge
-    (show f.toIntAlgHom ∈ _ from hf)
-  exact ⟨g, RingHom.ext (AlgHom.congr_fun hg)⟩
-
 /-- Let `T` be an integral, formally étale `S`-algebra of finite type. A ring homomorphism from `T`
 to the Laurent series over any commutative ring that takes power series values on `S` takes power
 series values on `T`. -/
@@ -65,7 +56,7 @@ theorem map_mem_range_ofPowerSeries_of_formallyEtale [Algebra.FormallyEtale S T]
     f t ∈ (HahnSeries.ofPowerSeries ℤ R).range := by
   refine Algebra.FormallyEtale.map_mem_of_forall_exists_isNilpotent_sub f _ hf (fun t ↦ ?_) t
   -- The value `f t` is integral over the power series, since `t` is integral over `S`.
-  obtain ⟨φ, hφ⟩ := exists_comp_eq_of_forall_mem_range HahnSeries.ofPowerSeries_injective
+  obtain ⟨φ, hφ⟩ := exists_comp_eq_of_forall_mem_rangeS HahnSeries.ofPowerSeries_injective
     (f.comp (algebraMap S T)) hf
   obtain ⟨g, hg⟩ := TauCeti.LaurentSeries.isIntegral_iff_exists_isNilpotent_sub.1
     ((Algebra.IsIntegral.isIntegral (R := S) t).map_of_comp_eq φ f hφ)
@@ -94,7 +85,7 @@ private theorem map_mem_range_C_of_field {K : Type*} [Field K] [Algebra.Formally
     [Algebra.FiniteType S T] (f : T →+* K⸨X⸩)
     (hf : ∀ s, f (algebraMap S T s) ∈ (HahnSeries.C : K →+* K⸨X⸩).range) (t : T) :
     f t ∈ (HahnSeries.C : K →+* K⸨X⸩).range := by
-  obtain ⟨c, hc⟩ := exists_comp_eq_of_forall_mem_range HahnSeries.C_injective
+  obtain ⟨c, hc⟩ := exists_comp_eq_of_forall_mem_rangeS HahnSeries.C_injective
     (f.comp (algebraMap S T)) hf
   let _ : Algebra S K := c.toAlgebra
   let _ : Algebra S K⸨X⸩ := (f.comp (algebraMap S T)).toAlgebra
@@ -130,8 +121,9 @@ theorem map_mem_range_C_of_formallyEtale [Algebra.FormallyEtale S T]
       rw [← p.algebraMap_residueField_eq_zero, ← HahnSeries.coeff_mapRingHom, ← comp_apply, ← ha,
         HahnSeries.C_apply, HahnSeries.coeff_single_of_ne hn.ne]
   -- So the values are power series, and they are constant because `T` is unramified over `S`.
-  obtain ⟨g, rfl⟩ := exists_comp_eq_of_forall_mem_range HahnSeries.ofPowerSeries_injective f <|
-    Algebra.FormallyEtale.map_mem_of_forall_exists_isNilpotent_sub f _
+  obtain ⟨g, rfl⟩ := exists_comp_eq_of_forall_mem_rangeS HahnSeries.ofPowerSeries_injective f <|
+    Algebra.FormallyEtale.map_mem_of_forall_exists_isNilpotent_sub f
+      (HahnSeries.ofPowerSeries ℤ R).range
       (fun s ↦ by
         obtain ⟨r, hr⟩ := hf s
         exact ⟨PowerSeries.C r, (HahnSeries.ofPowerSeries_C r).trans hr⟩)

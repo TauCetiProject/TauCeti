@@ -427,10 +427,8 @@ theorem ofConv_loopGroupFunctor_map_app_apply {k : Type u} [CommRing k] {H K : C
         (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app R g) h =
       g.ofConv (φ.hom h) :=
   (congrArg (fun p : WithConv (H →ₐ[k] R⸨X⸩) ↦ p.ofConv h)
-    (TauCeti.CommHopfAlgCat.loopGroupFunctor_map_app_apply k φ.op R g)).trans <| by
-    rw [BialgHom.mapDomain_apply, ofConv_toConv]
-    -- What remains is the evaluation of a composite of homomorphisms.
-    rfl
+    (TauCeti.CommHopfAlgCat.loopGroupFunctor_map_app_apply k φ.op R g)).trans <|
+    BialgHom.mapDomain_apply_apply _ _ _
 
 /-- A homomorphism of affine groups maps positive loops to positive loops. Here the homomorphism
 is given by a morphism `φ : H ⟶ K` of coordinate Hopf algebras, acting on loops contravariantly
