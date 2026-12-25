@@ -12,7 +12,6 @@ public import TauCeti.CategoryTheory.Monoidal.TensorAlgebra.Basic
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
 import TauCeti.CategoryTheory.Limits.Constructions.Countable
 import TauCeti.CategoryTheory.Limits.Pi
-import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # The homology of the James reduced product is a tensor algebra
@@ -368,19 +367,6 @@ theorem tensorAlgebraToHomology_naturality :
     (TopCat.ext fun w ↦ coe_filtrationMap f hf r w)
 
 end Naturality
-
-variable (X x₀) in
-/-- The subspace of the pair `(J_(r+1) X, J_r X)` is the stage `J_r X`. -/
-private def filtrationPairSndIso (r : ℕ) :
-    TopCat.of (filtration X x₀ r) ≅ (filtrationPair X x₀ r).snd :=
-  TopCat.isoOfHomeo (Homeomorph.Set.preimageVal (filtration_monotone r.le_succ)).symm
-
-private theorem filtrationPairSndIso_hom_comp_map (r : ℕ) :
-    (filtrationPairSndIso X x₀ r).hom ≫ (filtrationPair X x₀ r).map =
-      TopCat.ofHom (ContinuousMap.inclusion (filtration_monotone r.le_succ)) :=
-  -- The structure map of a pair `TopPair.ofSubset` is the inclusion by definition.
-  TopCat.ext fun w ↦
-    congrArg Subtype.val (Homeomorph.Set.preimageVal_symm_apply (filtration_monotone r.le_succ) w)
 
 private theorem map_filtrationPairSndIso_hom_comp_map (r : ℕ) :
     (gradedSingularHomology (ModuleCat.of k k)).map (filtrationPairSndIso X x₀ r).hom ≫
