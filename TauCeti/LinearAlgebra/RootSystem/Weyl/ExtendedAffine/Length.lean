@@ -263,6 +263,7 @@ theorem extendedAffineLength_mul_le (f g : P.extendedAffineWeylGroup) :
 
 /-- **Conjugation by a based automorphism preserves the length**, since it preserves the
 fundamental alcove and the number of affine root hyperplanes separating two points. -/
+@[simp]
 theorem extendedAffineLength_conjExtendedAffineWeylGroup {δ : P.Aut} (hδ : δ ∈ b.basedAut)
     (f : P.extendedAffineWeylGroup) :
     b.extendedAffineLength (P.conjExtendedAffineWeylGroup δ f) = b.extendedAffineLength f := by
@@ -337,9 +338,8 @@ theorem conjExtendedAffineWeylGroup_extendedAffineSimple {δ : P.Aut} (hδ : δ 
       b.extendedAffineSimple (k.map (b.basedAutSupportPerm ⟨δ, hδ⟩)) := by
   refine Subtype.ext ?_
   rcases k with _ | i
-  · simp [coweightAffineHom_mul_affineCoreflection_mul_inv,
-      b.indexEquiv_highestRoot δ (mem_basedAut_iff_forall_mem_support.mp hδ)]
-  · simp [← affineCoreflection_zero, coweightAffineHom_mul_affineCoreflection_mul_inv]
+  · simp [b.indexEquiv_highestRoot δ (mem_basedAut_iff_forall_mem_support.mp hδ)]
+  · simp [← affineCoreflection_zero]
 
 /-- An affine simple reflection has length one. -/
 @[simp]

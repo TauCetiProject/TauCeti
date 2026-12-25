@@ -115,6 +115,7 @@ theorem range_coweightAffineHom_le_normalizer_extendedAffineWeylGroup :
     exact g.coweightEquiv_symm_apply_mem_coweightLattice hf.2
 
 /-- **An automorphism `g` conjugates the affine reflection `s_{αᵢ,c}` to `s_{α_{g i},c}`.** -/
+@[simp]
 theorem coweightAffineHom_mul_affineCoreflection_mul_inv (g : P.Aut) (i : ι) (c : R) :
     P.coweightAffineHom g * P.affineCoreflection i c * (P.coweightAffineHom g)⁻¹ =
       P.affineCoreflection (g.indexEquiv i) c := by

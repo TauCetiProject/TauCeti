@@ -11,7 +11,7 @@ import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 import TauCeti.Analysis.Convex.QuadraticMinimizer
 
 /-!
-# Convex quadratic functions attain their minimum on a polyhedron
+# The minimum of a positive semidefinite quadratic form on a polyhedron
 
 Let `V` be a module over a linearly ordered field `R`, and let
 `C = {x | ∀ j, c j ≤ f j x}` (`TauCeti.polyhedron`) be cut out by finitely many linear functionals
@@ -42,8 +42,9 @@ namespace TauCeti
 variable {R V W κ : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
   [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
 
-/-- **A convex quadratic function attains its minimum on a polyhedron.** Let `g` be an affine map
-of finite rank to a space with a positive semidefinite quadratic form `Q`. If the polyhedron
+/-- **A positive semidefinite quadratic form composed with an affine map of finite rank attains its
+minimum on a nonempty polyhedron.** Let `g` be an affine map of finite rank to a space with a
+positive semidefinite quadratic form `Q`. If the polyhedron
 `C = {x | ∀ j, c j ≤ f j x}` is nonempty, the function `x ↦ Q (g x)` has a minimum on `C`. -/
 theorem exists_isMinOn_polyhedron [Finite κ] {Q : QuadraticForm R W} (hQ : ∀ x, 0 ≤ Q x)
     (g : V →ᵃ[R] W) [FiniteDimensional R g.linear.range] {f : κ → Module.Dual R V} {c : κ → R}
