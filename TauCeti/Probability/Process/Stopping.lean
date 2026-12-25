@@ -30,7 +30,9 @@ time is at most `i` either everywhere or nowhere
 When the time index has a countable cofinal family, the event that a stopping time is finite is
 known at that time (`MeasureTheory.IsStoppingTime.measurableSet_lt_top`); every event of
 `⨆ t, ℱ t` on which it is infinite is known at that time
-(`MeasureTheory.IsStoppingTime.measurableSet_of_disjoint_lt_top`). A variable known at a stopping
+(`MeasureTheory.IsStoppingTime.measurableSet_of_disjoint_lt_top`). The event that a stopping time
+`τ` differs from each of countably many stopping times is known at `τ`
+(`MeasureTheory.IsStoppingTime.measurableSet_forall_ne`). A variable known at a stopping
 time `τ` is known at time `t` on the event `{τ ≤ t}`
 (`MeasureTheory.IsStoppingTime.stronglyMeasurable_indicator_le`).
 For a right-continuous filtration on a first-countable conditionally complete linear order with a
@@ -154,6 +156,16 @@ protected theorem measurableSet_lt_top {ι Ω : Type*} [LinearOrder ι]
   rw [← WithTop.iUnion_setOf_le_coe]
   exact @MeasurableSet.iUnion_of_monotone _ hτ.measurableSpace _ _ _ _ _
     (fun _ _ hst _ hω ↦ le_trans hω (WithTop.coe_le_coe.2 hst)) hτ.measurableSet_le'
+
+/-- The event that a stopping time `τ` differs from each of countably many stopping times is known
+at `τ`. -/
+theorem measurableSet_forall_ne {ι Ω κ : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) {s : Set κ} (hs : s.Countable)
+    {σ : κ → Ω → WithTop ι} (hσ : ∀ k ∈ s, IsStoppingTime ℱ (σ k)) :
+    MeasurableSet[hτ.measurableSpace] {ω | ∀ k ∈ s, σ k ω ≠ τ ω} := by
+  simp only [Set.ofPred_forall, ne_comm (b := τ _)]
+  exact .biInter hs fun k hk ↦ (hτ.measurableSet_eq_stopping_time (hσ k hk)).compl
 
 /-- If `ξ` is known at the stopping time `τ`, then `ξ 1_{τ ≤ t}` is known at time `t`. -/
 theorem stronglyMeasurable_indicator_le {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace E]

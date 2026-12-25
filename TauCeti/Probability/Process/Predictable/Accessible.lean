@@ -32,10 +32,8 @@ inaccessible for a suitable filtration.
 ## Main definitions and results
 
 * `MeasureTheory.IsAccessibleTime`, `MeasureTheory.IsTotallyInaccessibleTime`.
-* `MeasureTheory.exists_isPredictableTime_pairwise_disjoint_stochGraph`: countably many predictable
-  times can be replaced by predictable times with pairwise disjoint graphs and the same union of
-  graphs. `MeasureTheory.exists_isStoppingTime_pairwise_disjoint_stochGraph` is the version for
-  stopping times.
+* `MeasureTheory.IsAccessibleTime.exists_pairwise_disjoint`: the graph of an accessible time is
+  covered by the pairwise disjoint graphs of a sequence of predictable times.
 * `MeasureTheory.IsStoppingTime.exists_isAccessibleTime_isTotallyInaccessibleTime`: the
   decomposition of a stopping time.
 * `MeasureTheory.measure_symmDiff_inter_eq_zero_of_isAccessibleTime`: its uniqueness.
@@ -70,39 +68,6 @@ namespace MeasureTheory
 
 variable {ι Ω κ : Type*} {mΩ : MeasurableSpace Ω} {σ τ : Ω → WithTop ι} {A B : Set Ω}
   {P : Measure Ω}
-
-/-- Countably many random times with a property shared by the infinite time can be listed as a
-sequence of times with this property, without changing the union of the graphs. -/
-private theorem exists_seq_iUnion_stochGraph_eq [Countable κ] {p : (Ω → WithTop ι) → Prop}
-    (htop : p fun _ ↦ ⊤) {σ : κ → Ω → WithTop ι} (hσ : ∀ k, p (σ k)) :
-    ∃ σ' : ℕ → Ω → WithTop ι, (∀ n, p (σ' n)) ∧
-      ⋃ n, stochGraph (σ' n) = ⋃ k, stochGraph (σ k) := by
-  obtain ⟨σ', h⟩ := ((countable_range σ).insert fun _ ↦ ⊤).exists_eq_range (insert_nonempty _ _)
-  refine ⟨σ', fun n ↦ ?_, ?_⟩
-  · obtain h' | ⟨k, h'⟩ : σ' n ∈ insert (fun _ ↦ ⊤) (range σ) := h ▸ mem_range_self n
-    · exact h' ▸ htop
-    · exact h' ▸ hσ k
-  · rw [← biUnion_range (g := stochGraph), ← h, biUnion_insert, stochGraph_top, empty_union,
-      biUnion_range]
-
-/-- Countably many random times with a property `p` can be replaced by a sequence of times with this
-property which have pairwise disjoint graphs and the same union of graphs, if `p` is preserved by
-restricting a time to the event where it differs from finitely many others. -/
-private theorem exists_seq_pairwise_disjoint_stochGraph [Countable κ]
-    {p : (Ω → WithTop ι) → Prop} (htop : p fun _ ↦ ⊤)
-    (hp : ∀ σ : ℕ → Ω → WithTop ι, (∀ n, p (σ n)) → ∀ (n : ℕ)
-      [DecidablePred (· ∈ {ω | ∀ m < n, σ m ω ≠ σ n ω})],
-      p ({ω | ∀ m < n, σ m ω ≠ σ n ω}.piecewise (σ n) fun _ ↦ ⊤))
-    {σ : κ → Ω → WithTop ι} (hσ : ∀ k, p (σ k)) :
-    ∃ σ' : ℕ → Ω → WithTop ι, (∀ n, p (σ' n)) ∧ Pairwise (Disjoint on fun n ↦ stochGraph (σ' n)) ∧
-      ⋃ n, stochGraph (σ' n) = ⋃ k, stochGraph (σ k) := by
-  classical
-  obtain ⟨ρ, hρ, hρσ⟩ := exists_seq_iUnion_stochGraph_eq htop hσ
-  refine ⟨_, fun n ↦ hp ρ hρ n, ?_, ?_⟩
-  · simp only [stochGraph_piecewise_ne_top_eq_disjointed]
-    exact disjoint_disjointed _
-  · simp only [stochGraph_piecewise_ne_top_eq_disjointed]
-    rw [iUnion_disjointed, hρσ]
 
 section Preorder
 
@@ -140,7 +105,7 @@ theorem IsStoppingTime.isAccessibleTime_of_subset_iUnion [Countable κ] (hτ : I
     {σ : κ → Ω → WithTop ι} (hσ : ∀ k, IsAccessibleTime 𝓕 (σ k))
     (h : stochGraph τ ⊆ ⋃ k, stochGraph (σ k)) : IsAccessibleTime 𝓕 τ := by
   choose ρ hρ hσρ using fun k ↦ (hσ k).exists_stochGraph_subset
-  obtain ⟨ρ', hρ', hρρ'⟩ := exists_seq_iUnion_stochGraph_eq (IsPredictableTime.top 𝓕)
+  obtain ⟨ρ', hρ', hρρ'⟩ := exists_seq_forall_iUnion_stochGraph_eq (IsPredictableTime.top 𝓕)
     (σ := fun q : κ × ℕ ↦ ρ q.1 q.2) fun q ↦ hρ q.1 q.2
   refine ⟨hτ, ρ', hρ', h.trans ?_⟩
   rw [hρρ', iUnion_prod']
@@ -169,24 +134,28 @@ namespace IsTotallyInaccessibleTime
 
 /-- The graph of a totally inaccessible time meets the graph of a predictable time in an evanescent
 set. -/
-theorem measure_snd_image_inter_stochGraph_eq_zero (hτ : IsTotallyInaccessibleTime 𝓕 τ P)
-    (hσ : IsPredictableTime 𝓕 σ) : P (Prod.snd '' (stochGraph τ ∩ stochGraph σ)) = 0 := by
+theorem measure_snd_image_inter_stochGraph_eq_zero_of_isPredictableTime
+    (hτ : IsTotallyInaccessibleTime 𝓕 τ P) (hσ : IsPredictableTime 𝓕 σ) :
+    P (Prod.snd '' (stochGraph τ ∩ stochGraph σ)) = 0 := by
   simpa only [snd_image_stochGraph_inter_stochGraph, WithTop.lt_top_iff_ne_top] using
     hτ.measure_eq_lt_top_eq_zero σ hσ
 
 /-- The graph of a totally inaccessible time meets the graph of an accessible time in an evanescent
 set. -/
-theorem measure_snd_image_inter_eq_zero (hτ : IsTotallyInaccessibleTime 𝓕 τ P)
-    (hσ : IsAccessibleTime 𝓕 σ) : P (Prod.snd '' (stochGraph τ ∩ stochGraph σ)) = 0 := by
+theorem measure_snd_image_inter_stochGraph_eq_zero_of_isAccessibleTime
+    (hτ : IsTotallyInaccessibleTime 𝓕 τ P) (hσ : IsAccessibleTime 𝓕 σ) :
+    P (Prod.snd '' (stochGraph τ ∩ stochGraph σ)) = 0 := by
   obtain ⟨ρ, hρ, hσρ⟩ := hσ.exists_stochGraph_subset
   refine measure_mono_null (image_mono (inter_subset_inter_right _ hσρ)) ?_
   rw [inter_iUnion, image_iUnion]
-  exact measure_iUnion_null fun n ↦ hτ.measure_snd_image_inter_stochGraph_eq_zero (hρ n)
+  exact measure_iUnion_null fun n ↦
+    hτ.measure_snd_image_inter_stochGraph_eq_zero_of_isPredictableTime (hρ n)
 
 /-- A stopping time which is both accessible and totally inaccessible is almost surely infinite. -/
 theorem measure_ne_top_eq_zero_of_isAccessibleTime (hτ : IsTotallyInaccessibleTime 𝓕 τ P)
     (hτ' : IsAccessibleTime 𝓕 τ) : P {ω | τ ω ≠ ⊤} = 0 := by
-  simpa only [inter_self, snd_image_stochGraph] using hτ.measure_snd_image_inter_eq_zero hτ'
+  simpa only [inter_self, snd_image_stochGraph] using
+    hτ.measure_snd_image_inter_stochGraph_eq_zero_of_isAccessibleTime hτ'
 
 /-- A stopping time whose graph is contained in the graph of a totally inaccessible time is totally
 inaccessible. -/
@@ -195,7 +164,7 @@ theorem of_stochGraph_subset (hτ : IsTotallyInaccessibleTime 𝓕 τ P) (hσ : 
   refine ⟨hσ, fun ρ hρ ↦ ?_⟩
   simp only [WithTop.lt_top_iff_ne_top, ← snd_image_stochGraph_inter_stochGraph]
   exact measure_mono_null (image_mono (inter_subset_inter_left _ h))
-    (hτ.measure_snd_image_inter_stochGraph_eq_zero hρ)
+    (hτ.measure_snd_image_inter_stochGraph_eq_zero_of_isPredictableTime hρ)
 
 /-- The restriction of a totally inaccessible time `τ` to an event known at `τ` is totally
 inaccessible. -/
@@ -226,8 +195,10 @@ theorem measure_symmDiff_inter_eq_zero_of_isAccessibleTime
     simpa [snd_image_stochGraph_inter_stochGraph, hωA, hωB] using hω
   rw [symmDiff_def, union_inter_distrib_right]
   exact measure_union_null
-    (measure_mono_null (h A B) (hBc.measure_snd_image_inter_eq_zero hA))
-    (measure_mono_null (h B A) (hAc.measure_snd_image_inter_eq_zero hB))
+    (measure_mono_null (h A B)
+      (hBc.measure_snd_image_inter_stochGraph_eq_zero_of_isAccessibleTime hA))
+    (measure_mono_null (h B A)
+      (hAc.measure_snd_image_inter_stochGraph_eq_zero_of_isAccessibleTime hB))
 
 end Preorder
 
@@ -284,11 +255,11 @@ theorem IsStoppingTime.isTotallyInaccessibleTime_of_forall_subset_or_disjoint
     exact hDt ((hleast hbot hω).imp fun _ h ↦ h.2)
 
 /-- A random time whose law does not charge the points of the time set is totally inaccessible for
-some filtration, namely the one whose events at time `t` are the measurable sets which contain
-`{t < τ}` or are disjoint from it. -/
+some filtration. -/
 theorem exists_filtration_isTotallyInaccessibleTime
     (hτ : ∀ t : ι, MeasurableSet {ω | τ ω ≤ t}) (hP : ∀ t : ι, P {ω | τ ω = t} = 0) :
     ∃ 𝓕 : Filtration ι mΩ, IsTotallyInaccessibleTime 𝓕 τ P := by
+  -- The events at time `t` are the measurable sets which contain `{t < τ}` or are disjoint from it.
   let 𝓕 : Filtration ι mΩ :=
     { seq t := mΩ.collapse {ω | t < τ ω}
       mono' _ _ hst := MeasurableSpace.collapse_anti _ fun _ hω ↦
@@ -322,36 +293,9 @@ theorem isTotallyInaccessibleTime_iff_of_countable_range [FirstCountableTopology
     (hτ.isStoppingTime.isAccessibleTime_of_countable_range h)⟩,
     fun hτ ↦ hτ.1.isTotallyInaccessibleTime_of_ae_eq_top hτ.2⟩
 
-/-! ### Disjoint graphs -/
+/-! ### Disjoint covers -/
 
 variable [SecondCountableTopology ι]
-
-/-- Countably many predictable times can be replaced by a sequence of predictable times with
-pairwise disjoint graphs and the same union of graphs. -/
-theorem exists_isPredictableTime_pairwise_disjoint_stochGraph [Countable κ]
-    {σ : κ → Ω → WithTop ι} (hσ : ∀ k, IsPredictableTime 𝓕 (σ k)) :
-    ∃ σ' : ℕ → Ω → WithTop ι, (∀ n, IsPredictableTime 𝓕 (σ' n)) ∧
-      Pairwise (Disjoint on fun n ↦ stochGraph (σ' n)) ∧
-      ⋃ n, stochGraph (σ' n) = ⋃ k, stochGraph (σ k) := by
-  refine exists_seq_pairwise_disjoint_stochGraph (IsPredictableTime.top 𝓕)
-    (fun σ hσ n _ ↦ (hσ n).piecewise_top ?_) hσ
-  simp only [ofPred_forall]
-  exact .biInter (to_countable (Iio n)) fun m _ ↦
-    ((hσ m).measurableSet_leftMeasurableSpace_eq (σ n)).compl
-
-omit [OrderBot ι] in
-/-- Countably many stopping times can be replaced by a sequence of stopping times with pairwise
-disjoint graphs and the same union of graphs. -/
-theorem exists_isStoppingTime_pairwise_disjoint_stochGraph [Countable κ]
-    {σ : κ → Ω → WithTop ι} (hσ : ∀ k, IsStoppingTime 𝓕 (σ k)) :
-    ∃ σ' : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime 𝓕 (σ' n)) ∧
-      Pairwise (Disjoint on fun n ↦ stochGraph (σ' n)) ∧
-      ⋃ n, stochGraph (σ' n) = ⋃ k, stochGraph (σ k) := by
-  refine exists_seq_pairwise_disjoint_stochGraph (isStoppingTime_top 𝓕)
-    (fun σ hσ n _ ↦ (hσ n).piecewise_top ?_) hσ
-  simp only [ofPred_forall, ne_comm (b := σ n _)]
-  exact .biInter (to_countable (Iio n)) fun m _ ↦
-    ((hσ n).measurableSet_eq_stopping_time (hσ m)).compl
 
 /-- The graph of an accessible time is covered by the pairwise disjoint graphs of a sequence of
 predictable times. -/
@@ -404,30 +348,24 @@ theorem exists_isAccessibleTime_or_isTotallyInaccessibleTime_pairwise_disjoint [
       Pairwise (Disjoint on fun n ↦ stochGraph (σ' n)) ∧
       ⋃ n, stochGraph (σ' n) = ⋃ k, stochGraph (σ k) := by
   classical
-  obtain ⟨T, hT, hdisj, hTσ⟩ := exists_isStoppingTime_pairwise_disjoint_stochGraph hσ
   choose A _ _ hacc hinacc using
-    fun n ↦ (hT n).exists_isAccessibleTime_isTotallyInaccessibleTime (P := P)
-  -- The two parts of the `n`-th time are indexed by `(true, n)` and `(false, n)`.
-  let S (q : Bool × ℕ) : Ω → WithTop ι :=
-    (cond q.1 (A q.2) (A q.2)ᶜ).piecewise (T q.2) fun _ ↦ ⊤
-  have hS : Pairwise (Disjoint on fun q ↦ stochGraph (S q)) := by
-    rintro ⟨b, n⟩ ⟨c, m⟩ h
-    simp only [onFun, S, stochGraph_piecewise_top]
-    by_cases hnm : n = m
-    · subst hnm
-      refine disjoint_left.2 fun p hp hp' ↦ ?_
-      cases b <;> cases c <;> simp_all
-    · exact (hdisj hnm).mono inter_subset_left inter_subset_left
-  have hS' (q) : IsAccessibleTime 𝓕 (S q) ∨ IsTotallyInaccessibleTime 𝓕 (S q) P := by
-    obtain ⟨_ | _, n⟩ := q
-    · exact .inr (by convert! hinacc n using 2)
-    · exact .inl (by convert! hacc n using 2)
-  refine ⟨fun n ↦ S (Equiv.boolProdNatEquivNat.symm n), fun n ↦ hS' _,
-    hS.comp_of_injective Equiv.boolProdNatEquivNat.symm.injective, ?_⟩
-  · rw [Equiv.boolProdNatEquivNat.symm.surjective.iUnion_comp fun q ↦ stochGraph (S q), ← hTσ]
-    ext p
-    simp only [S, stochGraph_piecewise_top, mem_iUnion, Prod.exists, Bool.exists_bool]
-    by_cases h : ∃ n, p ∈ stochGraph (T n) <;> simp_all [← exists_or, ← and_or_left, em']
+    fun k ↦ (hσ k).exists_isAccessibleTime_isTotallyInaccessibleTime (P := P)
+  -- Split every time into its two parts, then make the graphs of all the parts disjoint.
+  obtain ⟨σ', hσ', hdisj, hσσ'⟩ := exists_seq_pairwise_disjoint_stochGraph
+    (p := fun ρ ↦ IsAccessibleTime 𝓕 ρ ∨ IsTotallyInaccessibleTime 𝓕 ρ P)
+    (.inl (IsPredictableTime.top 𝓕).isAccessibleTime)
+    (fun ρ hρ n _ ↦ by
+      have hρ' (m : ℕ) : IsStoppingTime 𝓕 (ρ m) :=
+        (hρ m).elim (·.isStoppingTime) (·.isStoppingTime)
+      have hA := (hρ' n).measurableSet_forall_ne (to_countable (Iio n)) fun m _ ↦ hρ' m
+      exact (hρ n).imp (·.piecewise_top hA) (·.piecewise_top hA))
+    (σ := Sum.elim (fun k ↦ (A k).piecewise (σ k) fun _ ↦ ⊤)
+      fun k ↦ (A k)ᶜ.piecewise (σ k) fun _ ↦ ⊤)
+    (Sum.forall.2 ⟨fun k ↦ .inl (hacc k), fun k ↦ .inr (hinacc k)⟩)
+  refine ⟨σ', hσ', hdisj, hσσ'.trans ?_⟩
+  simp only [iUnion, iSup_sum, Sum.elim_inl, Sum.elim_inr, stochGraph_piecewise_top]
+  simp only [← iSup_sup_eq, ← inter_union_distrib_left, ← prod_union,
+    union_compl_self, univ_prod_univ, inter_univ]
 
 end LinearOrder
 
