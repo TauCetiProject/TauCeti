@@ -79,6 +79,13 @@ noncomputable def discreteTransgression :
     H1ConjInvariants G M N →+ H2 (G ⧸ N) (FixedPoints.addSubgroup N M) :=
   transgressionOfLifts G M N fun _ => exists_isTransgressionLift_of_discreteTopology
 
+/-- The transgression of a discrete group is `transgressionOfLifts` for the lifts of
+`exists_isTransgressionLift_of_discreteTopology`. -/
+theorem discreteTransgression_def :
+    discreteTransgression G M N =
+      transgressionOfLifts G M N fun _ => exists_isTransgressionLift_of_discreteTopology :=
+  (rfl)
+
 /-- **The transgression through an arbitrary lift.** The transgression of a class is the class of
 the descended coboundary of any transgression lift of any representative cocycle. -/
 theorem discreteTransgression_eq_mk_cocycle (y : H1ConjInvariants G M N) (c : Z1 N M)

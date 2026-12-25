@@ -150,7 +150,7 @@ public section
 
 namespace TauCeti.ContCohomology
 
-open Subgroup (inverseConjugationHom inverseConjugationHom_apply)
+open _root_.Subgroup (inverseConjugationHom inverseConjugationHom_apply)
 open _root_.QuotientGroup (sectionOffset mul_sectionOffset sectionOffset_mul)
 
 universe u v
@@ -348,6 +348,12 @@ theorem d1_apply_coe_left (hf : IsTransgressionLift c f) (n : N) (g : G) :
     rw [← hconj]
     abel
   rw [d1_apply, hmul, hf.apply_mul, hf.apply_coe, hsmul]
+  abel
+
+/-- The coboundary of a transgression lift at `(g, n)`, with `n : N`, is `g • f 1`. -/
+theorem d1_apply_coe_right (hf : IsTransgressionLift c f) (g : G) (n : N) :
+    d1 G M f (g, n) = g • f 1 := by
+  rw [d1_apply, hf.apply_mul, hf.apply_coe, smul_add]
   abel
 
 /-- The coboundary of a transgression lift takes values fixed by `N`. -/
@@ -957,6 +963,13 @@ depends neither on the section nor on the representative (`transgression_apply`)
 noncomputable def transgression (hN : IsClosed (N : Set G)) :
     H1ConjInvariants G M N →+ H2 (G ⧸ N) (FixedPoints.addSubgroup N M) :=
   transgressionOfLifts G M N fun _ => exists_isTransgressionLift_of_isClosed G M N hN
+
+/-- The transgression of a profinite group is `transgressionOfLifts` for the lifts of
+`exists_isTransgressionLift_of_isClosed`. -/
+theorem transgression_def (hN : IsClosed (N : Set G)) :
+    transgression G M N hN =
+      transgressionOfLifts G M N fun _ => exists_isTransgressionLift_of_isClosed G M N hN :=
+  (rfl)
 
 /-- **The transgression through an arbitrary lift.** The transgression of the class of `c` is the
 class of the descended coboundary of *any* transgression lift of `c`, not only of the
