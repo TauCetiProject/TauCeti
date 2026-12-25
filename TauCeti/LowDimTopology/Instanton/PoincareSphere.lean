@@ -293,7 +293,10 @@ private lemma ker_toReducedHomologyZero :
           (Ideal.span {a}) :=
       Submodule.span_le.2 (Set.range_subset_iff.2 fun k ↦ by
         simpa using coe_twoGeneratorReducibleMaps_δ'Iter_zero_mem a b k)
-    exact hle h
+    have h' := hle h
+    rw [Submodule.mem_comap, LinearMap.comp_apply, Submodule.subtype_apply,
+      Submodule.subtype_apply, coe_kerOfRing] at h'
+    exact h'
   · -- `s * a` is `s` times the iterate `ν δ'(1) = a`
     rintro hr
     obtain ⟨s, rfl⟩ := Ideal.mem_span_singleton'.1 hr
