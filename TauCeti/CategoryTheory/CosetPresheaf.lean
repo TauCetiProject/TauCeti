@@ -40,6 +40,8 @@ functor of cosets without a lift is the case `w' = 0`, up to `ULift`.
   the image of `N` into the image of `N'`, equivariant for the left actions
   (`cosetPresheaf.map_app_smul`), and injective at `X` exactly when `β` pulls the image of `N'`
   back into the image of `N` (`cosetPresheaf.map_app_injective_iff`).
+* `TauCeti.CategoryTheory.cosetPresheaf.whiskerLeftIso`: forming cosets commutes with restriction
+  along a functor.
 * `TauCeti.CategoryTheory.cosetPresheaf.instMulAction`: the left action of `G(X)`.
 * `TauCeti.CategoryTheory.cosetPresheaf.mulRight`: right multiplication `G × N ⟶ G`.
 
@@ -362,6 +364,32 @@ theorem map_app_injective_iff (β : G ⟶ G')
   injective_iff_of_apply_mk (φ := (β.app X).hom) (map_app_mk β h X)
 
 end map
+
+section whiskerLeft
+
+variable {D' : Type*} [Category* D'] (F : D' ⥤ D)
+
+/-- Forming left cosets commutes with restriction along a functor `F`: the cosets of the
+restriction of `i` along `F` are the restriction of the cosets of `i`. -/
+def whiskerLeftIso :
+    F ⋙ cosetPresheaf.{w'} i ≅ cosetPresheaf.{w'} (Functor.whiskerLeft F i) :=
+  Iso.refl _
+
+/-- The comparison `whiskerLeftIso` preserves representatives. -/
+@[simp]
+theorem whiskerLeftIso_hom_app_mk (X : D') (g : G.obj (F.obj X)) :
+    dsimp% (whiskerLeftIso.{w'} i F).hom.app X (mk i (F.obj X) g) =
+      mk (Functor.whiskerLeft F i) X g :=
+  (rfl)
+
+/-- The inverse of the comparison `whiskerLeftIso` preserves representatives. -/
+@[simp]
+theorem whiskerLeftIso_inv_app_mk (X : D') (g : G.obj (F.obj X)) :
+    dsimp% (whiskerLeftIso.{w'} i F).inv.app X (mk (Functor.whiskerLeft F i) X g) =
+      mk i (F.obj X) g :=
+  (rfl)
+
+end whiskerLeft
 
 /-- The coset presheaf sends `f` to an injective map exactly when `G.map f` pulls the image of `N`
 back into the image of `N`. -/

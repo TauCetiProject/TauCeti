@@ -21,8 +21,10 @@ member. For a subfamily indexed by the complement of a set, this gives a support
 
 In a preadditive category with a shift by `ℤ`, the condition that every map from `X` to every
 shift `Y⟦n⟧` vanishes describes the left orthogonal of the shifts of `Y`
-(`CategoryTheory.ObjectProperty.leftOrthogonal_shiftClosure_singleton_iff`). Symmetrically, the
-right orthogonal of the shifts of the objects satisfying `P` consists of the `Y` such that every
+(`CategoryTheory.ObjectProperty.leftOrthogonal_shiftClosure_singleton_iff`). The condition that
+every map from every shift `X⟦n⟧` to `Y` vanishes describes the right orthogonal of the shifts of
+`X` (`CategoryTheory.ObjectProperty.rightOrthogonal_shiftClosure_singleton_iff`). Symmetrically,
+the right orthogonal of the shifts of the objects satisfying `P` consists of the `Y` such that every
 map from such an object to every shift of `Y` vanishes
 (`CategoryTheory.ObjectProperty.rightOrthogonal_shiftClosure_iff`). In a pretriangulated category
 both are triangulated subcategories, by Mathlib's `CategoryTheory.Triangulated.Orthogonal`, and in
@@ -33,10 +35,13 @@ Both descriptions rest on `CategoryTheory.forall_shift_hom_eq_zero_iff`: every m
 vanishes if and only if every map `X ⟶ Y⟦b⟧` does, where `a + b = 0`.
 
 For an adjunction `F ⊣ G`, the right orthogonal of the image of `P` under `F` is the inverse image
-of the right orthogonal of `P` under `G` (`CategoryTheory.Adjunction.rightOrthogonal_map`). If only
-zero objects are right orthogonal to `P`, then the same holds for the image of `P` if and only if
-`G` detects zero objects (`CategoryTheory.Adjunction.rightOrthogonal_map_le_isZero_iff`). If `F`
-commutes with the shifts, the same criterion holds for the shifts of `P`
+of the right orthogonal of `P` under `G` (`CategoryTheory.Adjunction.rightOrthogonal_map`). If `F`
+only carries `P` into some class `Q`, then `G` carries the right orthogonal of `Q` into that of `P`
+(`CategoryTheory.Adjunction.rightOrthogonal_le_inverseImage`), and dually for left orthogonals
+(`CategoryTheory.Adjunction.leftOrthogonal_le_inverseImage`). If only zero objects are right
+orthogonal to `P`, then the same holds for the image of `P` if and only if `G` detects zero objects
+(`CategoryTheory.Adjunction.rightOrthogonal_map_le_isZero_iff`). If `F` commutes with the shifts,
+the same criterion holds for the shifts of `P`
 (`CategoryTheory.Adjunction.rightOrthogonal_shiftClosure_map_le_isZero_iff`).
 
 For a linear category, `TauCeti.isZero_of_forall_exists_smul_eq_zero` detects zero objects
@@ -160,24 +165,45 @@ theorem ObjectProperty.rightOrthogonal_top : (⊤ : ObjectProperty C).rightOrtho
   rw [rightOrthogonal_iff]
   exact ⟨fun h ↦ (IsZero.iff_id_eq_zero Y).mpr (h (𝟙 Y) trivial), fun h X f _ ↦ h.eq_of_tgt f 0⟩
 
+/-- An object lies in the right orthogonal of the shifts of `X` if and only if every map to it from
+every shift of `X` vanishes. -/
+theorem ObjectProperty.rightOrthogonal_shiftClosure_singleton_iff {A : Type*} [AddMonoid A]
+    [HasShift C A] (X Y : C) :
+    ((singleton X).shiftClosure A).rightOrthogonal Y ↔ ∀ (a : A) (φ : X⟦a⟧ ⟶ Y), φ = 0 := by
+  refine ⟨fun h a φ ↦ h φ ⟨X, a, Iso.refl _, by simp⟩, ?_⟩
+  rintro h Z φ ⟨_, a, e, ⟨⟩⟩
+  rw [← cancel_epi e.inv, comp_zero]
+  exact h a _
+
 variable {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G)
+
+include adj in
+/-- If a left adjoint functor `F` carries `P` into `Q`, then its right adjoint carries the right
+orthogonal of `Q` into the right orthogonal of `P`. -/
+theorem Adjunction.rightOrthogonal_le_inverseImage {P : ObjectProperty C} {Q : ObjectProperty D}
+    (h : P ≤ Q.inverseImage F) : Q.rightOrthogonal ≤ P.rightOrthogonal.inverseImage G :=
+  fun _ hY X _ hX ↦ (adj.homEquiv X _).symm.injective
+    ((hY _ (h X hX)).trans (hY _ (h X hX)).symm)
+
+include adj in
+/-- If a right adjoint functor `G` carries `Q` into `P`, then its left adjoint carries the left
+orthogonal of `P` into the left orthogonal of `Q`. -/
+theorem Adjunction.leftOrthogonal_le_inverseImage {P : ObjectProperty C} {Q : ObjectProperty D}
+    (h : Q ≤ P.inverseImage G) : P.leftOrthogonal ≤ Q.leftOrthogonal.inverseImage F :=
+  fun X hX Y _ hY ↦ (adj.homEquiv X Y).injective ((hX _ (h Y hY)).trans (hX _ (h Y hY)).symm)
 
 include adj in
 /-- The objects that are right orthogonal to the image of `P` under a left adjoint functor are the
 objects whose image under the right adjoint functor is right orthogonal to `P`. -/
 theorem Adjunction.rightOrthogonal_map (P : ObjectProperty C) :
     (P.map F).rightOrthogonal = P.rightOrthogonal.inverseImage G := by
-  ext Y
-  rw [rightOrthogonal_iff, prop_inverseImage_iff, rightOrthogonal_iff]
-  refine ⟨fun h X f hX ↦ ?_, fun h Z f hZ ↦ ?_⟩
-  · have : Subsingleton (X ⟶ G.obj Y) := (adj.homEquiv X Y).subsingleton_congr.mp
-      (subsingleton_of_forall_eq 0 fun g ↦ h g (P.prop_map_obj F hX))
-    exact Subsingleton.elim _ _
-  · obtain ⟨X, hX, ⟨e⟩⟩ := (P.prop_map_iff F Z).mp hZ
-    have : Subsingleton (F.obj X ⟶ Y) := (adj.homEquiv X Y).subsingleton_congr.mpr
-      (subsingleton_of_forall_eq 0 fun g ↦ h g hX)
-    rw [← cancel_epi e.hom]
-    exact Subsingleton.elim _ _
+  refine le_antisymm (adj.rightOrthogonal_le_inverseImage fun _ hX ↦ P.prop_map_obj F hX)
+    fun Y h Z f hZ ↦ ?_
+  obtain ⟨X, hX, ⟨e⟩⟩ := (P.prop_map_iff F Z).mp hZ
+  have : Subsingleton (F.obj X ⟶ Y) := (adj.homEquiv X Y).subsingleton_congr.mpr
+    (subsingleton_of_forall_eq 0 fun g ↦ h g hX)
+  rw [← cancel_epi e.hom]
+  exact Subsingleton.elim _ _
 
 include adj in
 /-- Let `F ⊣ G` be an adjunction, and let `P` be a property of objects such that only zero objects
