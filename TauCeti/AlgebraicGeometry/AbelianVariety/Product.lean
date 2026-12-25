@@ -352,6 +352,14 @@ lemma lift_comp_shearMulRight_hom {A X : AbelianVariety K} (x y : X ⟶ A) :
     prod.lift x y ≫ (shearMulRight A).hom = prod.lift x (x * y) := by
   apply prod.hom_ext <;> simp
 
+/-- The composites of the projections of `prod A B` with the inclusions `prod.lift (𝟙 A) 1` and
+`prod.lift 1 (𝟙 B)` of the two factors multiply to the identity of the product, for the pointwise
+group law. This is the binary case of
+`TauCeti.AlgebraicGeometry.AbelianVariety.finset_prod_π_comp_piι`. -/
+lemma fst_comp_lift_mul_snd_comp_lift (A B : AbelianVariety K) :
+    prod.fst A B ≫ prod.lift (𝟙 A) 1 * prod.snd A B ≫ prod.lift 1 (𝟙 B) = 𝟙 (prod A B) := by
+  apply prod.hom_ext <;> simp
+
 end
 
 private def binaryFan (A B : AbelianVariety K) : BinaryFan A B :=
