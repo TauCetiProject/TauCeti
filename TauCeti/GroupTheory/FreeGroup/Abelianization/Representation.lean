@@ -316,6 +316,11 @@ variable {ι G : Type*} [DecidableEq ι] [Fintype ι] [Group G]
 def autToGL (b : FreeGroupBasis ι G) : MulAut G →* GL ι ℤ :=
   TauCeti.FreeGroup.autToGL.comp (MulAut.congr b.repr).toMonoidHom
 
+/-- Transport from the standard free group along the coordinate isomorphism of `b`. -/
+theorem autToGL_def (b : FreeGroupBasis ι G) :
+    b.autToGL = TauCeti.FreeGroup.autToGL.comp (MulAut.congr b.repr).toMonoidHom :=
+  (rfl)
+
 /-- The `(i, j)` entry of `b.autToGL γ` is the exponent sum of `g_i` in `b.repr (γ (b j))`. -/
 @[simp]
 theorem autToGL_apply (b : FreeGroupBasis ι G) (γ : MulAut G) (i j : ι) :
