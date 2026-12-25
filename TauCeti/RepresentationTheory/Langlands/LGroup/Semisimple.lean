@@ -202,7 +202,7 @@ theorem isSemisimplePoint_toFiniteForm_iff {Q : Type u} [Group Q] [Finite Q] {ρ
     {η : W →* Q} (h : ρ.comp η = σ) {x : LGroup σ K} (hn : (orderOf (η x.right) : K) ≠ 0) :
     IsSemisimplePoint (toFiniteForm h x) ↔ IsSemisimple x := by
   have hσ : σ x.right ^ orderOf (η x.right) = 1 := by
-    rw [← DFunLike.congr_fun h, MonoidHom.comp_apply, ← map_pow, pow_orderOf_eq_one, map_one]
+    simp [← h, ← map_pow, pow_orderOf_eq_one]
   rw [isSemisimplePoint_toFiniteForm_iff_twistedNorm h hn (pow_orderOf_eq_one _),
     isSemisimple_iff_twistedNorm hn hσ]
 
@@ -278,11 +278,9 @@ theorem isSemisimple_map_iff_of_surjective (hφ : Function.Surjective φ.hom) {x
   have hw := pow_orderOf_eq_one (σ' (f x.right))
   -- A power of `w` that acts trivially on `G'` acts trivially on its closed subgroup `G`.
   have hσ : σ x.right ^ orderOf (σ' (f x.right)) = 1 := by
-    have h' := h (x.right ^ orderOf (σ' (f x.right)))
-    rw [map_pow, map_pow, hw, map_pow, Aut.one_asIso, Iso.refl_hom, Category.id_comp] at h'
     have : Epi φ := ConcreteCategory.epi_of_surjective φ hφ
-    refine Aut.ext (Iso.ext ((cancel_epi φ).mp ?_))
-    rw [← h', Aut.one_asIso, Iso.refl_hom, Category.comp_id]
+    rw [← map_pow]
+    exact map_eq_one_of_epi φ (h _) (by rw [map_pow, map_pow, hw])
   rw [isSemisimple_map_iff_twistedNorm h hσ' hw, BialgHom.mapDomain_apply,
     isSemisimplePoint_mapDomain_iff_of_surjective _ hφ, isSemisimple_iff_twistedNorm hσ' hσ]
 

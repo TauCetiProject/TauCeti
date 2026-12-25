@@ -28,6 +28,8 @@ automorphism gives a left action that commutes with changes of the coefficient a
 * `TauCeti.CommHopfAlgCat.pointsAction`: the induced action on `A`-points.
 * `TauCeti.CommHopfAlgCat.pointsAction_comp`: restriction of the action along a homomorphism.
 * `TauCeti.CommHopfAlgCat.mapDomain_pointsAction`: naturality in the affine group.
+* `TauCeti.CommHopfAlgCat.map_eq_one_of_epi`: an element that acts trivially on an affine group acts
+  trivially on its stable closed subgroups.
 * `TauCeti.CommHopfAlgCat.mapValue_pointsAction`: naturality in the coefficient algebra.
 -/
 
@@ -145,11 +147,18 @@ theorem mapDomain_pointsAction {H' : _root_.CommHopfAlgCat.{v} R} {Θ' : Type*} 
     BialgHom.mapDomain φ.hom (pointsAction ρ A θ x) =
       pointsAction ρ' A θ' (BialgHom.mapDomain φ.hom x) := by
   have hinv : ((ρ' θ')⁻¹).asIso.hom ≫ φ = φ ≫ ((ρ θ)⁻¹).asIso.hom := by
-    rw [Aut.inv_asIso, Aut.inv_asIso, Iso.symm_hom, Iso.symm_hom, Iso.inv_comp_eq,
-      ← Category.assoc, h, Category.assoc, Iso.hom_inv_id, Category.comp_id]
-  rw [pointsAction_apply, pointsAction_apply, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply,
-    ← BialgHom.mapDomain_comp, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp,
-    ← _root_.CommHopfAlgCat.hom_comp, hinv]
+    simp [Iso.inv_comp_eq, reassoc_of% h]
+  ext a
+  simpa only [BialgHom.mapDomain_apply_apply, pointsAction_apply_apply,
+    _root_.CommHopfAlgCat.comp_apply] using congr(x.ofConv ($hinv a)).symm
+
+/-- If an epimorphism `φ` of coordinate rings intertwines the actions of `θ` and `θ'`, and `θ'` acts
+trivially, then `θ` acts trivially. For example, `φ` can be the restriction of functions to a closed
+subgroup. -/
+theorem map_eq_one_of_epi {H' : _root_.CommHopfAlgCat.{v} R} {Θ' : Type*} [Monoid Θ']
+    {ρ : Θ →* Aut H} {ρ' : Θ' →* Aut H'} (φ : H' ⟶ H) [Epi φ] {θ : Θ} {θ' : Θ'}
+    (h : (ρ' θ').asIso.hom ≫ φ = φ ≫ (ρ θ).asIso.hom) (hθ' : ρ' θ' = 1) : ρ θ = 1 :=
+  Aut.ext <| Iso.ext <| (cancel_epi_id φ).mp <| by simpa [hθ'] using h.symm
 
 /-- The action on points is natural in the algebra of values. -/
 theorem mapValue_pointsAction (ρ : Θ →* Aut H) {A : Type w'} [CommRing A] [Algebra R A]
