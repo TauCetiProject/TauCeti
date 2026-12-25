@@ -108,19 +108,19 @@ theorem rsMap_nonneg (β : ℝ) (κ : Measure ℝ) (q : ℝ) : 0 ≤ rsMap β κ
   integral_nonneg fun _ ↦ integral_nonneg fun _ ↦ sq_nonneg _
 
 /-- `rsMap` as one integral over the pair of the field and the Gaussian variable. -/
-theorem rsMap_eq_integral_prod (β : ℝ) (κ : Measure ℝ) [SFinite κ] (q : ℝ) :
+theorem rsMap_eq_integral_prod (β : ℝ) (κ : Measure ℝ) (q : ℝ) :
     rsMap β κ q = ∫ p, tanh (β * p.2 * √q + p.1) ^ 2 ∂κ.prod (gaussianReal 0 1) := by
-  rw [rsMap_def]
-  by_cases h : Integrable (fun p : ℝ × ℝ ↦ tanh (β * p.2 * √q + p.1) ^ 2)
-      (κ.prod (gaussianReal 0 1))
-  · rw [integral_prod _ h]
-  -- For a nonnegative integrand, both sides are `0` if it is not integrable.
+  -- The integrand is nonnegative, so Tonelli's theorem applies, and `κ` need not be s-finite.
   have hmeas : Measurable fun p : ℝ × ℝ ↦ tanh (β * p.2 * √q + p.1) ^ 2 :=
     (continuous_tanh.measurable.comp (by fun_prop)).pow_const 2
-  rw [integral_undef h, integral_undef fun h' ↦ h ?_]
-  refine (integrable_prod_iff hmeas.aestronglyMeasurable).2
-    ⟨.of_forall fun x ↦ AEMeasurable.integrable_tanh_pow (by fun_prop) 2, ?_⟩
-  simpa only [norm_pow, norm_eq_abs, sq_abs] using h'
+  rw [rsMap_def, integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ sq_nonneg _)
+    hmeas.aestronglyMeasurable, lintegral_prod _ hmeas.ennreal_ofReal.aemeasurable,
+    integral_eq_lintegral_of_nonneg_ae
+      (.of_forall fun _ ↦ integral_nonneg fun _ ↦ sq_nonneg _)
+      hmeas.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable]
+  refine congrArg ENNReal.toReal (lintegral_congr fun h ↦ ?_)
+  exact ofReal_integral_eq_lintegral_ofReal (AEMeasurable.integrable_tanh_pow (by fun_prop) 2)
+    (.of_forall fun _ ↦ sq_nonneg _)
 
 theorem rsMap_lt_one (β : ℝ) (κ : Measure ℝ) [IsProbabilityMeasure κ] (q : ℝ) :
     rsMap β κ q < 1 := by
@@ -164,8 +164,9 @@ theorem rsMap_mul_lt {c : ℝ} (hc : 1 < c) (hq : 0 < q) (h : β ≠ 0 ∨ κ �
   -- The inequality for a fixed value `x` of the field.
   have hlt := Probability.integral_gaussianReal_comp_mul_mul_add_lt (f := fun y ↦ tanh y ^ 2)
     (h := x) (fun y ↦ by simp) (fun a ha b _ hab ↦ pow_le_pow_left₀ (tanh_nonneg_iff.2 ha)
-      (tanh_strictMono.monotone hab) 2) hc'.le
-    (fun y hy ↦ tanh_mul_sq_lt hc' hy) (.inl (mul_ne_zero hβ (sqrt_pos.2 hq).ne'))
+      (tanh_strictMono.monotone hab) 2) (hc'.le.trans (le_abs_self _))
+    (fun y hy ↦ tanh_mul_sq_lt (hc'.trans_le (le_abs_self _)) hy)
+    (.inl (mul_ne_zero hβ (sqrt_pos.2 hq).ne'))
     (AEMeasurable.integrable_tanh_pow (by fun_prop) 2)
   have hsqrt (z : ℝ) : β * z * √(c * q) = √c * (β * √q) * z := by
     rw [sqrt_mul (by positivity)]

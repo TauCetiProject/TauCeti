@@ -67,7 +67,7 @@ follows from the inversion `Real.tanh_artanh` together with the addition formula
 * `Real.tanh_le_self` — the inverse form `tanh x ≤ x` of the lower bound, for `0 ≤ x`; and
   `Real.tanh_sq_lt_sq`, the strict form `tanh² x < x²` for `x ≠ 0`.
 * `Real.strictAntiOn_tanh_div` — the slope `tanh x / x` is strictly decreasing on `(0, ∞)`, and
-  `Real.tanh_mul_sq_lt` — so `tanh² (c x) < c² tanh² x` for `c > 1` and `x ≠ 0`.
+  `Real.tanh_mul_sq_lt` — so `tanh² (c x) < c² tanh² x` for `|c| > 1` and `x ≠ 0`.
 * `Real.one_sub_mul_exp_le_one_add_mul_exp_neg` — the same bound written with exponentials,
   `(1 - u) e^u ≤ (1 + u) e^{-u}` for `0 ≤ u`.
 * `Real.one_add_mul_exp_neg_le_exp_mul_one_sub_mul_exp` — a converse up to a cubic factor,
@@ -370,20 +370,20 @@ theorem _root_.Real.strictAntiOn_tanh_div :
   simp only [Real.artanh_tanh] at h
   simpa only [inv_div] using inv_strictAnti₀ (div_pos hx hx₀) h
 
-/-- For `c > 1` and `x ≠ 0`, `tanh (c x)² < c² tanh² x`: this is `Real.strictAntiOn_tanh_div`
-at the points `|x| < c |x|`. -/
-theorem _root_.Real.tanh_mul_sq_lt {c x : ℝ} (hc : 1 < c) (hx : x ≠ 0) :
+/-- For `|c| > 1` and `x ≠ 0`, `tanh (c x)² < c² tanh² x`: this is `Real.strictAntiOn_tanh_div`
+at the points `|x| < |c| |x|`. -/
+theorem _root_.Real.tanh_mul_sq_lt {c x : ℝ} (hc : 1 < |c|) (hx : x ≠ 0) :
     Real.tanh (c * x) ^ 2 < c ^ 2 * Real.tanh x ^ 2 := by
   have hx' : 0 < |x| := abs_pos.2 hx
-  have hc₀ : 0 < c := one_pos.trans hc
+  have hc₀ : 0 < |c| := one_pos.trans hc
   have h := Real.strictAntiOn_tanh_div hx' (mul_pos hc₀ hx') (lt_mul_of_one_lt_left hx' hc)
   rw [div_lt_div_iff₀ (mul_pos hc₀ hx') hx', ← mul_assoc, mul_lt_mul_iff_left₀ hx'] at h
   have hsq (y : ℝ) : Real.tanh y ^ 2 = Real.tanh |y| ^ 2 := by rw [← Real.abs_tanh, sq_abs]
   calc Real.tanh (c * x) ^ 2
-    _ = Real.tanh (c * |x|) ^ 2 := by rw [hsq, abs_mul, abs_of_pos hc₀]
-    _ < (Real.tanh |x| * c) ^ 2 :=
+    _ = Real.tanh (|c| * |x|) ^ 2 := by rw [hsq, abs_mul]
+    _ < (Real.tanh |x| * |c|) ^ 2 :=
       pow_lt_pow_left₀ h (Real.tanh_nonneg_iff.2 (by positivity)) two_ne_zero
-    _ = c ^ 2 * Real.tanh x ^ 2 := by rw [mul_pow, mul_comm, ← hsq]
+    _ = c ^ 2 * Real.tanh x ^ 2 := by rw [mul_pow, mul_comm, sq_abs, ← hsq]
 
 /-- The strict bound `tanh² x < x²` for `x ≠ 0`. -/
 theorem _root_.Real.tanh_sq_lt_sq {x : ℝ} (hx : x ≠ 0) : Real.tanh x ^ 2 < x ^ 2 := by

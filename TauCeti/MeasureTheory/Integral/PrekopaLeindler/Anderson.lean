@@ -22,7 +22,7 @@ of any translate of `ℓ` (`QuasiconvexOn.lintegral_le_lintegral_add`).
 
 The same holds for measurable real functions `f`, if the larger integrand is integrable
 (`QuasiconvexOn.integral_smul_add_le`). If moreover `f (c • y) < K * f y` for all `y ≠ 0` and some
-`c ≥ 1`, `f (v + ·)` is integrable, and `v + c • y` is almost surely nonzero, then
+`c` with `|c| ≥ 1`, `f (v + ·)` is integrable, and `v + c • y` is almost surely nonzero, then
 `∫ y, f (v + c • y) ∂ν < K * ∫ y, f (v + y) ∂ν` (`QuasiconvexOn.integral_add_smul_lt`): dilating
 the measure while the shift `v` stays fixed costs less than the factor `K`.
 
@@ -92,22 +92,23 @@ private theorem QuasiconvexOn.lintegral_ofReal_sub_smul_add_le (hfc : Quasiconve
     ENNReal.ofReal_le_ofReal (sub_le_sub_right hst _)).lintegral_smul_add_le (by fun_prop)
     (fun y ↦ by simp only [Function.comp_apply, hfe y]) hν hab v
 
-/-- For a measurable even quasiconvex real function `f` and a finite negation-invariant measure `ν`
-with the Prékopa–Leindler property at every weight, integrability of `f (b • v + ·)` gives
-integrability of `f (a • v + ·)` when `|a| ≤ |b|`. -/
-theorem QuasiconvexOn.integrable_smul_add (hfc : QuasiconvexOn ℝ univ f) (hf : Measurable f)
-    (hfe : f.Even) (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) {a b : ℝ}
-    (hab : |a| ≤ |b|) {v : F} (hint : Integrable (fun y ↦ f (b • v + y)) ν) :
-    Integrable (fun y ↦ f (a • v + y)) ν := by
-  have h := hfc.lintegral_ofReal_sub_smul_add_le hf hfe hν hab v
-  have hmeas : Measurable fun y ↦ f (a • v + y) - f 0 :=
-    (hf.comp (measurable_const_add _)).sub_const _
-  have hint' := hint.sub (integrable_const (f 0))
-  have : Integrable (fun y ↦ f (a • v + y) - f 0) ν :=
-    (lintegral_ofReal_ne_top_iff_integrable hmeas.aestronglyMeasurable
-      (.of_forall fun y ↦ sub_nonneg.2 (hfc.apply_zero_le_apply hfe _))).1
-      (ne_top_of_le_ne_top hint'.lintegral_lt_top.ne h)
-  exact (this.add (integrable_const (f 0))).congr (.of_forall fun y ↦ sub_add_cancel _ _)
+omit [MeasurableAdd₂ F] in
+/-- For a measurable even quasiconvex real function `f` and a finite negation-invariant measure `ν`,
+integrability of `f (b • v + ·)` gives integrability of `f (a • v + ·)` when `|a| ≤ |b|`. The
+Prékopa–Leindler property is not needed. -/
+theorem QuasiconvexOn.integrable_smul_add [MeasurableAdd F] (hfc : QuasiconvexOn ℝ univ f)
+    (hf : Measurable f) (hfe : f.Even) {a b : ℝ} (hab : |a| ≤ |b|) {v : F}
+    (hint : Integrable (fun y ↦ f (b • v + y)) ν) : Integrable (fun y ↦ f (a • v + y)) ν := by
+  -- `f (a • v + y)` is at least `f 0`, and at most the larger of `f (-b • v + y)` and
+  -- `f (b • v + y)`. The former is integrable since `ν` is invariant under negation.
+  have hint' : Integrable (fun y ↦ f (-b • v + y)) ν := by
+    refine ((Measure.measurePreserving_neg ν).integrable_comp_of_integrable hint).congr
+      (.of_forall fun y ↦ ?_)
+    rw [Function.comp_apply, ← hfe, neg_add, neg_neg, neg_smul]
+  refine integrable_of_le_of_le (hf.comp (measurable_const_add _)).aestronglyMeasurable
+    (.of_forall fun y ↦ hfc.apply_zero_le_apply hfe _) (.of_forall fun y ↦ ?_)
+    (integrable_const _) (hint'.sup hint)
+  simpa only [Pi.sup_apply, add_comm y] using hfc.apply_add_smul_le_max hab y v
 
 /-- **Anderson's inequality for real functions, along a ray.** For a measurable even quasiconvex
 real function `f` and a finite negation-invariant measure `ν` with the Prékopa–Leindler property at
@@ -118,7 +119,7 @@ theorem QuasiconvexOn.integral_smul_add_le (hfc : QuasiconvexOn ℝ univ f) (hf 
     (hab : |a| ≤ |b|) {v : F} (hint : Integrable (fun y ↦ f (b • v + y)) ν) :
     ∫ y, f (a • v + y) ∂ν ≤ ∫ y, f (b • v + y) ∂ν := by
   have h := hfc.lintegral_ofReal_sub_smul_add_le hf hfe hν hab v
-  have hinta := hfc.integrable_smul_add hf hfe hν hab hint
+  have hinta := hfc.integrable_smul_add hf hfe hab hint
   have hnonneg (c : ℝ) : 0 ≤ᵐ[ν] fun y ↦ f (c • v + y) - f 0 :=
     .of_forall fun y ↦ sub_nonneg.2 (hfc.apply_zero_le_apply hfe _)
   have hsub {c : ℝ} (hc : Integrable (fun y ↦ f (c • v + y)) ν) :
@@ -132,17 +133,17 @@ theorem QuasiconvexOn.integral_smul_add_le (hfc : QuasiconvexOn ℝ univ f) (hf 
     exact integral_nonneg_of_ae (hnonneg b)
 
 /-- **Dilating the measure under a fixed shift.** Let `f` be a measurable even quasiconvex real
-function with `f (c • y) < K * f y` for all `y ≠ 0`, where `1 ≤ c`, and let `ν` be a nonzero finite
-negation-invariant measure with the Prékopa–Leindler property at every weight. Then the integral of
-`f (v + c • ·)` is less than `K` times that of `f (v + ·)`, if the latter function is integrable and
-`v + c • y` is almost surely nonzero. -/
+function with `f (c • y) < K * f y` for all `y ≠ 0`, where `1 ≤ |c|`, and let `ν` be a nonzero
+finite negation-invariant measure with the Prékopa–Leindler property at every weight. Then the
+integral of `f (v + c • ·)` is less than `K` times that of `f (v + ·)`, if the latter function is
+integrable and `v + c • y` is almost surely nonzero. -/
 theorem QuasiconvexOn.integral_add_smul_lt [MeasurableConstSMul ℝ F] [NeZero ν]
     (hfc : QuasiconvexOn ℝ univ f) (hf : Measurable f) (hfe : f.Even)
-    (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) {c K : ℝ} (hc : 1 ≤ c)
+    (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) {c K : ℝ} (hc : 1 ≤ |c|)
     (hscale : ∀ y ≠ 0, f (c • y) < K * f y) {v : F} (hv : ∀ᵐ y ∂ν, v + c • y ≠ 0)
     (hint : Integrable (fun y ↦ f (v + y)) ν) :
     ∫ y, f (v + c • y) ∂ν < K * ∫ y, f (v + y) ∂ν := by
-  have hc₀ : c ≠ 0 := by positivity
+  have hc₀ : c ≠ 0 := abs_pos.1 (one_pos.trans_le hc)
   -- `v + c • y = c • (c⁻¹ • v + y)`: scaling gives the factor `K`, and Anderson's inequality
   -- replaces the shift `c⁻¹ • v` by `v`.
   have hlt : ∀ᵐ y ∂ν, f (v + c • y) < K * f (c⁻¹ • v + y) := by
@@ -151,10 +152,10 @@ theorem QuasiconvexOn.integral_add_smul_lt [MeasurableConstSMul ℝ F] [NeZero �
     rw [hshift] at hy ⊢
     exact hscale _ (right_ne_zero_of_smul hy)
   have hc₁ : |c⁻¹| ≤ |1| := by
-    rw [abs_one, abs_of_nonneg (by positivity)]
+    rw [abs_one, abs_inv]
     exact inv_le_one_of_one_le₀ hc
   have hint₁ : Integrable (fun y ↦ f ((1 : ℝ) • v + y)) ν := by simpa only [one_smul] using hint
-  have hint' := (hfc.integrable_smul_add hf hfe hν hc₁ hint₁).const_mul K
+  have hint' := (hfc.integrable_smul_add hf hfe hc₁ hint₁).const_mul K
   have hle := hfc.integral_smul_add_le hf hfe hν hc₁ hint₁
   have hmeas : Measurable fun y ↦ v + c • y := (measurable_const_smul c).const_add v
   have hintc : Integrable (fun y ↦ f (v + c • y)) ν :=
@@ -171,7 +172,7 @@ theorem QuasiconvexOn.integral_add_smul_lt [MeasurableConstSMul ℝ F] [NeZero �
     -- the right side is positive.
     have hneg (y : F) (hy : y ≠ 0) : f y < 0 := by
       have h := (hfc.apply_smul_le_apply_smul hfe (a := 1) (b := c)
-        (by rwa [abs_one, abs_of_pos (by positivity)]) y).trans_lt (hscale y hy)
+        (by rwa [abs_one]) y).trans_lt (hscale y hy)
       rw [one_smul] at h
       nlinarith
     obtain ⟨y, hy⟩ := hv.exists
