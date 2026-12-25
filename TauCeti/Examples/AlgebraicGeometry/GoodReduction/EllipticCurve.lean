@@ -237,7 +237,7 @@ noncomputable scoped instance algebraBaseRat : Algebra Base ℚ :=
 
 /-- `ℤ[1/37]` is a domain. -/
 scoped instance isDomain_base : IsDomain Base :=
-  IsLocalization.isDomain_localization (powers_le_nonZeroDivisors_of_noZeroDivisors (by norm_num))
+  Localization.Away.isDomain (by norm_num)
 
 /-- The fraction field of `ℤ[1/37]` is `ℚ`. -/
 scoped instance isFractionRing_base_rat : IsFractionRing Base ℚ :=

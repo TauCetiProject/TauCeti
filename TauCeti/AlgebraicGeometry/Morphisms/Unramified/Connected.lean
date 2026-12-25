@@ -55,9 +55,7 @@ theorem ext_of_preconnectedSpace_of_formallyUnramified [PreconnectedSpace X] [No
     ⟨_, (equalizer.lift q' (by ext1; exact hq) : W' ⟶ equalizer f' g').left
       (Classical.arbitrary W), rfl⟩
   have : Surjective (equalizer.ι f' g').left := ⟨Set.range_eq_univ.1 (hclopen.eq_univ hne)⟩
-  have : IsIso (equalizer.ι f' g').left :=
-    (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, inferInstance⟩
-  rw [← cancel_epi (equalizer.ι f' g').left]
-  exact congrArg (fun k ↦ k.left) (equalizer.condition f' g')
+  exact ext_of_surjective_of_formallyUnramified s h (equalizer.ι f' g').left
+    (congrArg (fun k ↦ k.left) (equalizer.condition f' g'))
 
 end TauCeti.AlgebraicGeometry

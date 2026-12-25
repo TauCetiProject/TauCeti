@@ -58,7 +58,7 @@ theorem ker_le_map_ker_of_comp_eq (ha : a ≫ ι = j ≫ σ) : σ.ker ≤ a.ker.
 scheme-theoretically dominant, such as the generic point of an integral scheme. -/
 theorem map_ker_eq_ker_of_comp_eq [IsSchemeTheoreticallyDominant j]
     (ha : a ≫ ι = j ≫ σ) : a.ker.map ι = σ.ker := by
-  rw [← Scheme.Hom.ker_comp, ha, Scheme.Hom.ker_comp, Scheme.Hom.ker_eq_bot, map_bot]
+  rw [← Scheme.Hom.ker_comp, ha, Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant]
 
 /-- The closure of a pair of points that extend to sections is the union of the two sections. -/
 theorem map_ker_inf_ker_eq [IsSchemeTheoreticallyDominant j]

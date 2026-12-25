@@ -42,11 +42,6 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X S : Scheme.{u}} {p : X ⟶ S} {σ τ : S ⟶ X}
 
-/-- A section of `p` maps `s` to a point over `s`. -/
-private theorem apply_apply_of_comp_eq_id (hσ : σ ≫ p = 𝟙 S) (s : S) : p (σ s) = s := by
-  rw [← Hom.comp_apply, hσ]
-  simp
-
 /-- The points of the union of two sections are the values of the sections. -/
 theorem range_subschemeι_ker_inf_ker [IsClosedImmersion σ] [IsClosedImmersion τ] :
     Set.range (σ.ker ⊓ τ.ker).subschemeι = Set.range σ ∪ Set.range τ := by
@@ -93,8 +88,8 @@ theorem subschemeι_apply_eq_or_eq_of_ker_inf_ker_le [IsClosedImmersion σ] [IsC
     exact IdealSheafData.support_antitone hI h
   subst hz
   obtain ⟨t, ht⟩ | ⟨t, ht⟩ := hmem
-  · exact .inl (by rw [← ht, apply_apply_of_comp_eq_id hσ])
-  · exact .inr (by rw [← ht, apply_apply_of_comp_eq_id hτ])
+  · exact .inl (by rw [← ht, section_apply hσ])
+  · exact .inr (by rw [← ht, section_apply hτ])
 
 /-- A closed subscheme `V(I)` of the union of two sections, for instance the union itself, is
 quasi-finite over the base: its fibre over `s` contains at most the values of the sections at
@@ -124,7 +119,7 @@ theorem preimage_subset_smoothLocus_of_apply_ne [IsSeparated p]
       ρ s ∉ Set.range ρ' := by
     rintro ⟨t, ht⟩
     have hts : t = s := by
-      rw [← apply_apply_of_comp_eq_id hρ' t, ht, apply_apply_of_comp_eq_id hρ]
+      rw [← section_apply hρ' t, ht, section_apply hρ]
     exact h (hts ▸ ht.symm)
   intro z hz
   obtain h | h := subschemeι_apply_eq_or_eq_of_ker_inf_ker_le hσ hτ le_rfl hz
@@ -154,8 +149,8 @@ theorem preimage_subset_smoothLocus_ker_inf_ker_iff_apply_ne [IsSeparated p] [Is
   -- both sections map a neighbourhood `V` of `s` into the smooth locus
   let V : S.Opens := σ' ⁻¹ᵁ U ⊓ τ' ⁻¹ᵁ U
   have hsV : s ∈ V :=
-    ⟨h (apply_apply_of_comp_eq_id (by rw [reassoc_of% hσ', hσ]) s),
-      h (apply_apply_of_comp_eq_id (by rw [reassoc_of% hτ', hτ]) s)⟩
+    ⟨h (section_apply (by rw [reassoc_of% hσ', hσ]) s),
+      h (section_apply (by rw [reassoc_of% hτ', hτ]) s)⟩
   let f : V.toScheme ⟶ U := IsOpenImmersion.lift U.ι (V.ι ≫ σ') (by
     rintro _ ⟨v, rfl⟩
     exact Scheme.Opens.range_ι U ▸ v.property.1)
