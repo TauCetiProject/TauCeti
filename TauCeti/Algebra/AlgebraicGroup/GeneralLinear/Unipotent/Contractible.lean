@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.OneParameter
-public import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+public import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 

@@ -15,7 +15,7 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Topology.Algebra.Lie.Automorphism
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Algebra.Derivation.Exponential
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.LinearAlgebra.Matrix.ToLin
 

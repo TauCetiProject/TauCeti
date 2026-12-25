@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Matrix.Exponential.TwoStateGenerator
 import TauCeti.Analysis.Matrix.Exponential.Metzler
 import TauCeti.LinearAlgebra.Matrix.BirthDeath
 import TauCeti.Analysis.Normed.Algebra.Exponential
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic.FinCases
 

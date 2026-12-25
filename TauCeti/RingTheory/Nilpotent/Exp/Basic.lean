@@ -60,6 +60,8 @@ the exponentials above preserve an integral lattice. The application to the Kost
   (`IsNilpotent.nilpotentExpUnit_pow`) and its conjugates (`Units.conj_nilpotentExpUnit`).
 * `TauCeti.expSMulHom`: the homomorphism from the additive monoid of a commutative scalar semiring
   to the units, `t ↦ exp (t • x)`; the one-parameter group when the scalars form a ring.
+* `IsNilpotent.exp_natCast_smul` gives the exponential of a natural multiple as a power in
+  the ambient ring.
 * `TauCeti.expZSMulAddAut`: the induced action by additive automorphisms on an additive subgroup
   preserved by the divided powers of `x`.
 * `Commute.nilpotentExp_right`: commutation is preserved by taking the finite exponential on the
@@ -327,6 +329,13 @@ theorem _root_.Units.conj_nilpotentExpUnit_eq_pow (v : Aˣ) {x : A} (hx : IsNilp
     (h : v * x * (v⁻¹ : Aˣ) = q • x) :
     v * nilpotentExpUnit hx * v⁻¹ = nilpotentExpUnit hx ^ q := by
   rw [nilpotentExpUnit_pow, v.conj_nilpotentExpUnit hx (hx.smul q) h]
+
+/-- The exponential of a natural multiple of a nilpotent element is the corresponding
+power of its exponential. -/
+theorem _root_.IsNilpotent.exp_natCast_smul (R : Type*) [CommSemiring R] [Algebra R A]
+    {x : A} (hx : IsNilpotent x) (n : ℕ) : exp ((n : R) • x) = exp x ^ n := by
+  simpa only [coe_expSMulHom, toAdd_ofAdd, Units.val_pow_eq_pow_val, coe_nilpotentExpUnit] using
+    congrArg Units.val (expSMulHom_ofAdd_natCast R hx n)
 
 end TauCeti
 
