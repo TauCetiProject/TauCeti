@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
+public import TauCeti.NumberTheory.ModularForms.QExpansion.CuspAlgebra
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Wohlfahrt
 
@@ -71,6 +72,10 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
   functions with meromorphic cusp germs;
   `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_nat_mul_level`: on `Γ(N)`, the cusp function at
   every period `d N` is meromorphic at `0`.
+* `TauCeti.IsWeakForm.mem_periodicCuspMeromorphicSubalgebra`: a weak form of period `h` lies in the
+  algebra of holomorphic functions of period `h` whose cusp function is meromorphic at `0`;
+  `TauCeti.IsWeakForm.mem_periodicCuspMeromorphicSubalgebra_level`: on `Γ(N)` this holds at period
+  `N`.
 * `TauCeti.IsWeakForm.eq_of_laurentQExpansion_eq`: a weak form on `Γ(N)`, `N ≠ 0`, is determined by
   its Laurent expansion at `i∞`.
 * `TauCeti.IsWeakForm.inv`, `TauCeti.IsWeakForm.div`, `TauCeti.IsWeakForm.zpow`: inverses of,
@@ -329,6 +334,20 @@ theorem meromorphicAt_cuspFunction_level {N : ℕ}
     (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k f) :
     _root_.MeromorphicAt (cuspFunction N f) 0 :=
   hf.meromorphicAt_cuspFunction hf.periodic_level
+
+/-- A weak form of period `h`, of any weight, lies in the algebra of holomorphic functions of period
+`h` whose cusp function at period `h` is meromorphic at `0`. -/
+theorem mem_periodicCuspMeromorphicSubalgebra (hf : IsWeakForm Γ k f) {h : ℝ}
+    (hper : Periodic (f ∘ ofComplex) h) : f ∈ UpperHalfPlane.periodicCuspMeromorphicSubalgebra h :=
+  UpperHalfPlane.mem_periodicCuspMeromorphicSubalgebra.mpr
+    ⟨hf.mdifferentiable, hper, hf.meromorphicAt_cuspFunction hper⟩
+
+/-- A weak form on `Γ(N)`, of any weight, lies in the algebra of holomorphic functions of period `N`
+whose cusp function at period `N` is meromorphic at `0`. -/
+theorem mem_periodicCuspMeromorphicSubalgebra_level {N : ℕ}
+    (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k f) :
+    f ∈ UpperHalfPlane.periodicCuspMeromorphicSubalgebra N :=
+  hf.mem_periodicCuspMeromorphicSubalgebra hf.periodic_level
 
 /-- **The `q`-expansion principle**: a weak form on `Γ(N)`, `N ≠ 0`, is determined by its Laurent
 expansion at `i∞` in `exp (2 π i τ / N)`. The weights of the two weak forms need not be assumed
