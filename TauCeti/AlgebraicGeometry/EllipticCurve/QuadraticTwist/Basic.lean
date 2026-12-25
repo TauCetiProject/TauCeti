@@ -849,10 +849,8 @@ theorem not_exists_smul_quadraticTwist_eq (hj₁₇₂₈ : E.j ≠ 1728) :
     VariableChange.map_baseChange (C := CK) (σ : L →ₐ[K] L)
   have hbmap : b.map (σ : L →+* L) = b * (E.baseChange L).negVariableChange := by
     rw [hb, VariableChange.map_mul, hCKmap, E.map_quadraticTwistVariableChange L hσ, mul_assoc]
-  have hj : (E.baseChange L).j ≠ 1728 := by
-    simp only [baseChange, map_j]
-    rw [← map_ofNat (algebraMap K L)]
-    exact (FaithfulSMul.algebraMap_injective K L).ne hj₁₇₂₈
+  have hj : (E.baseChange L).j ≠ 1728 := (E.baseChange L).j_eq_1728_iff.not.mpr
+    (E.baseChange_c₆_ne_zero (FaithfulSMul.algebraMap_injective K L) (E.j_eq_1728_iff.not.mp hj₁₇₂₈))
   -- hence `σ` multiplies the automorphism `b⁻¹` by `[-1]` on the left
   refine (E.baseChange L).map_ne_negVariableChange_mul_of_smul_eq hj
     (inv_smul_eq_iff.mpr haut.symm) (σ : L →+* L) ?_

@@ -159,17 +159,21 @@ theorem exists_smul_eq_or_exists_smul_eq_quadraticTwist_of_smul_baseChange_eq [I
     · exact .inl h
     · exact .inr ⟨F, inferInstance, h⟩
 
-/-- If an automorphism `σ` of `Ω/K` fixes one quadratic extension `L` of `K` pointwise but not
-another one `L'`, then the quadratic twists of `E` by `L` and by `L'` are not isomorphic over
-`K`. -/
+/-- If `j(E) ≠ 1728` and an automorphism `σ` of `Ω/K` fixes pointwise the image of an embedding
+`f` of a quadratic extension `L` of `K`, but not the image of an embedding `f'` of another one `L'`,
+then the quadratic twists of `E` by `L` and by `L'` are not isomorphic over `K`. -/
 private theorem smul_quadraticTwist_ne_quadraticTwist (hj₁₇₂₈ : E.j ≠ 1728) {L L' : Type*}
     [Field L] [Algebra K L] [Algebra.IsQuadraticExtension K L] [Algebra.IsSeparable K L]
     [Field L'] [Algebra K L'] [Algebra.IsQuadraticExtension K L'] [Algebra.IsSeparable K L']
-    [Algebra L Ω] [IsScalarTower K L Ω] [Algebra L' Ω] [IsScalarTower K L' Ω] {σ : Ω ≃ₐ[K] Ω}
-    (hσL : ∀ x : L, σ (algebraMap L Ω x) = algebraMap L Ω x)
-    (hσL' : ¬ ∀ x : L', σ (algebraMap L' Ω x) = algebraMap L' Ω x) (C : VariableChange K) :
+    (f : L →ₐ[K] Ω) (f' : L' →ₐ[K] Ω) {σ : Ω ≃ₐ[K] Ω} (hσL : ∀ x, σ (f x) = f x)
+    (hσL' : ¬ ∀ x, σ (f' x) = f' x) (C : VariableChange K) :
     C • E.quadraticTwist L ≠ E.quadraticTwist L' := by
   intro hC
+  -- make `Ω` an extension of `L` and of `L'`, with `f` and `f'` as the algebra maps
+  let _ : Algebra L Ω := f.toRingHom.toAlgebra
+  let _ : Algebra L' Ω := f'.toRingHom.toAlgebra
+  have : IsScalarTower K L Ω := .of_algHom f
+  have : IsScalarTower K L' Ω := .of_algHom f'
   set N := (E.baseChange Ω).negVariableChange
   set A := (E.quadraticTwistVariableChange L).baseChange Ω
   set B := (E.quadraticTwistVariableChange L').baseChange Ω
@@ -193,9 +197,8 @@ private theorem smul_quadraticTwist_ne_quadraticTwist (hj₁₇₂₈ : E.j ≠ 
       mul_inv_rev, hNinv]
     simp only [φ, mul_assoc]
   refine (E.baseChange Ω).map_ne_negVariableChange_mul_of_smul_eq ?_ hφ (σ : Ω →+* Ω) hσφ
-  simp only [baseChange, map_j]
-  rw [← map_ofNat (algebraMap K Ω)]
-  exact (FaithfulSMul.algebraMap_injective K Ω).ne hj₁₇₂₈
+  exact (E.baseChange Ω).j_eq_1728_iff.not.mpr
+    (E.baseChange_c₆_ne_zero (FaithfulSMul.algebraMap_injective K Ω) (E.j_eq_1728_iff.not.mp hj₁₇₂₈))
 
 /-- **Distinct quadratic extensions give distinct twists**, when `j(E) ≠ 1728`. For separable
 quadratic subextensions `L` and `L'` of any field extension `Ω/K`, the quadratic twists of `E` by
@@ -222,14 +225,15 @@ theorem exists_smul_quadraticTwist_eq_quadraticTwist_iff
   have hfix : ¬ (restrict hL).fixingSubgroup ≤ (restrict hL').fixingSubgroup :=
     mt (IsGalois.intermediateFieldEquivSubgroup (F := K) (E := M)).le_iff_le.mp hle'
   obtain ⟨σ, hσL, hσL'⟩ := not_le_iff_exists_mem_notMem.mp hfix
-  let _ : Algebra L M := (inclusion hL).toRingHom.toAlgebra
-  let _ : Algebra L' M := (inclusion hL').toRingHom.toAlgebra
-  have : IsScalarTower K L M := .of_algHom (inclusion hL)
-  have : IsScalarTower K L' M := .of_algHom (inclusion hL')
-  exact E.smul_quadraticTwist_ne_quadraticTwist hj₁₇₂₈ (σ := σ)
-    (fun x ↦ (mem_fixingSubgroup_iff _ _).mp hσL _ ((mem_restrict hL _).mpr x.property))
-    (fun h ↦ hσL' ((mem_fixingSubgroup_iff _ _).mpr fun y hy ↦
-      h ⟨y, (mem_restrict hL' y).mp hy⟩)) C hC
+  refine E.smul_quadraticTwist_ne_quadraticTwist hj₁₇₂₈ (inclusion hL) (inclusion hL') (σ := σ)
+    (fun x ↦ (mem_fixingSubgroup_iff _ _).mp hσL _ ((mem_restrict hL _).mpr ?_))
+    (fun h ↦ hσL' ((mem_fixingSubgroup_iff _ _).mpr fun y hy ↦ ?_)) C hC
+  · -- `inclusion hL x` is `x` itself, seen in `M`
+    rw [coe_inclusion]
+    exact x.property
+  · have hy' : inclusion hL' ⟨y, (mem_restrict hL' y).mp hy⟩ = y := Subtype.ext (coe_inclusion _ _)
+    rw [← hy']
+    exact h _
 
 /-- **The twists of `E` are `E` and its quadratic twists**, when `j(E) ∉ {0, 1728}`. An elliptic
 curve `E'` over `K` with `j(E') = j(E)` is isomorphic over `K` either to `E` or to the quadratic
