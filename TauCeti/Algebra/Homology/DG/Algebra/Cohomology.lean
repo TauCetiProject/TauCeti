@@ -320,10 +320,9 @@ namespace IsDGAlgebra
 /-- An additive endomorphism `f : A →+ A` commuting with the differential `d` restricts to an
 additive endomorphism of `h.cycles`. -/
 def cyclesEnd (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ a, d (f a) = f (d a)) :
-    h.cycles →+ h.cycles where
-  toFun z := ⟨f z.val, by rw [h.mem_cycles, hf, h.mem_cycles.mp z.property, map_zero]⟩
-  map_zero' := Subtype.ext (map_zero f)
-  map_add' _ _ := Subtype.ext (map_add f _ _)
+    h.cycles →+ h.cycles :=
+  (f.domRestrict h.cycles).codRestrict h.cycles fun z ↦ by
+    rw [AddMonoidHom.domRestrict_apply, h.mem_cycles, hf, h.mem_cycles.mp z.property, map_zero]
 
 /-- The underlying element of `h.cyclesEnd f hf z` is `f z.val`. -/
 @[simp]
