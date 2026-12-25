@@ -24,7 +24,7 @@ adjoins the native weight-two Eisenstein series.  For finite-index subgroups it 
 weak-form algebra with the image of the graded modular-form ring after inverting the discriminant,
 including uniqueness and cross-clearing of graded representatives.  It then identifies the weak
 quasimodular algebra with the least algebra containing the weak forms and closed under the
-normalized derivative.  For the full modular group, it proves that `E2` is not weak and that the
+normalized derivative. For every finite-index subgroup, it proves that `E2` is not weak and that the
 weak-form algebra is not closed under the normalized derivative.
 
 The operator `thetaQ` uses the period-two uniformizer `q = exp (π i τ)`, so that `θ_q = 2D` for
@@ -101,8 +101,9 @@ theorem weakFormAlgebra_eq_range_coeAlgHom :
   · apply weakFormAlgebra_le
     intro k f hf
     exact ⟨DirectSum.of _ k ⟨f, (mem_weakFormCarrier_iff Γ k f).2 hf⟩, by simp⟩
-  · rintro f ⟨F, rfl⟩
-    change DirectSum.coeAlgHom (weakFormCarrier Γ) F ∈ weakFormAlgebra Γ
+  · intro f hf
+    obtain ⟨F, rfl⟩ := (AlgHom.mem_range _).1 hf
+    clear hf
     induction F using DirectSum.induction_on with
     | zero => simpa only [map_zero] using (weakFormAlgebra Γ).zero_mem
     | of k g =>
@@ -115,23 +116,6 @@ theorem mem_weakFormAlgebra_iff_exists_weight_decomposition {f : ℍ → ℂ} :
     f ∈ weakFormAlgebra Γ ↔
       ∃ F : ⨁ k, weakFormCarrier Γ k, DirectSum.coeAlgHom (weakFormCarrier Γ) F = f := by
   rw [weakFormAlgebra_eq_range_coeAlgHom, AlgHom.mem_range]
-
-/-- The Serre derivative of the power `Δ ^ m` in its weight `12 * m` vanishes. -/
-private theorem serreDerivative_discriminant_pow (m : ℕ) :
-    Derivative.serreDerivative (12 * (m : ℂ)) (discriminant ^ m) = 0 := by
-  induction m with
-  | zero =>
-      rw [Nat.cast_zero, mul_zero, pow_zero]
-      ext z
-      simp only [Derivative.serreDerivative_apply, zero_mul, sub_zero, Pi.zero_apply]
-      rw [show (1 : ℍ → ℂ) = fun _ ↦ (1 : ℂ) from rfl,
-        Derivative.normalizedDerivOfComplex_const]
-      rfl
-  | succ m ih =>
-      have hΔ : MDiff (discriminant : ℍ → ℂ) := CuspForm.discriminant.holo'
-      rw [Nat.cast_succ, mul_add, mul_one, pow_succ,
-        Derivative.serreDerivative_mul _ _ (hΔ.pow m) hΔ,
-        ModularForm.serreDerivative_discriminant, ih, zero_mul, mul_zero, zero_add]
 
 /-- The Serre derivative of a weak form of weight `k` on a finite-index subgroup is a weak form
 of weight `k + 2`. -/
@@ -233,10 +217,10 @@ theorem mem_weakFormAlgebra_iff_exists_cleared_graded_decomposition [Γ.FiniteIn
     have hcoeff := evalDirectSum_mem_weakFormAlgebra Γ F
     have hproduct := (weakFormAlgebra Γ).mul_mem hcoeff
       ((weakFormAlgebra Γ).pow_mem (inv_discriminant_mem_weakFormAlgebra Γ) m)
-    rw [hF] at hproduct
-    convert hproduct using 1
-    ext τ
-    simp [discriminant_ne_zero τ]
+    have hcancel : (f * discriminant ^ m) * (discriminant⁻¹) ^ m = f := by
+      ext τ
+      simp [discriminant_ne_zero τ]
+    simpa only [hF, hcancel] using hproduct
 
 /-- If `F` and `G` clear `f` with `Δ ^ m` and `Δ ^ n`, respectively, and `D` represents
 `Δ`, then `F * D ^ n = G * D ^ m` in the graded ring. -/
@@ -255,12 +239,6 @@ theorem cleared_graded_decomposition_cross_mul [Γ.FiniteIndex] {f : ℍ → ℂ
 /-- The weak quasimodular algebra, obtained by adjoining the native Eisenstein series `E₂`. -/
 def quasiModularWeakAlgebra : Subalgebra ℂ (ℍ → ℂ) :=
   Algebra.adjoin ℂ ((weakFormAlgebra Γ : Set (ℍ → ℂ)) ∪ {E2})
-
-private theorem mdifferentiable_of_mem_adjoin {s : Set (ℍ → ℂ)}
-    (hs : ∀ f ∈ s, MDiff f) {f : ℍ → ℂ} (hf : f ∈ Algebra.adjoin ℂ s) : MDiff f := by
-  exact Algebra.adjoin_induction (p := fun (f : ℍ → ℂ) _ ↦ MDiff f) hs
-    (fun _ ↦ mdifferentiable_const) (fun _ _ _ _ hf hg ↦ hf.add hg)
-    (fun _ _ _ _ hf hg ↦ hf.mul hg) hf
 
 /-- Every function in the weak-form algebra is holomorphic. -/
 theorem mdifferentiable_of_mem_weakFormAlgebra {f : ℍ → ℂ} (hf : f ∈ weakFormAlgebra Γ) :
@@ -351,11 +329,8 @@ private theorem hasQuasiDerivative_adjoin
     hs ?_ ?_ ?_ hf
   · intro c
     refine ⟨mdifferentiable_const, ?_⟩
-    have hconst : algebraMap ℂ (ℍ → ℂ) c = fun _ ↦ c := by
-      ext
-      rfl
-    rw [hconst]
-    rw [Derivative.normalizedDerivOfComplex_const]
+    rw [Pi.algebraMap_def]
+    simp only [Algebra.algebraMap_self, RingHom.id_apply, Derivative.normalizedDerivOfComplex_const]
     exact (quasiModularWeakAlgebra Γ).zero_mem
   · rintro f g _ _ ⟨hf, hDf⟩ ⟨hg, hDg⟩
     exact ⟨hf.add hg, by
@@ -409,138 +384,147 @@ private theorem weakFormEvaluation_eq_sum {Γ : Subgroup SL(2, ℤ)}
           rw [DirectSum.sum_support_of]
     _ = _ := by simp only [map_sum, DirectSum.coeAlgHom_of]
 
-private theorem weakFormCarrier_slash_two_S {k : ℤ}
-    (f : weakFormCarrier (⊤ : Subgroup SL(2, ℤ)) k) (z : ℍ) :
-    ((f : ℍ → ℂ) ∣[(2 : ℤ)] ModularGroup.S) z =
-      (z : ℂ) ^ (k - 2) * f.val z := by
-  have hf := (mem_weakFormCarrier_iff _ k f).1 f.property
-  have h := congrFun (hf.slash_eq ModularGroup.S (Subgroup.mem_top _)) z
-  rw [ModularForm.SL_slash_apply, ModularGroup.denom_S] at h ⊢
-  calc
-    f.val (ModularGroup.S • z) * (z : ℂ) ^ (-(2 : ℤ)) =
-        (f.val (ModularGroup.S • z) * (z : ℂ) ^ (-k)) * (z : ℂ) ^ (k - 2) := by
-          rw [mul_assoc, ← zpow_add₀ (UpperHalfPlane.ne_zero z)]
-          congr 2
-          omega
-    _ = f.val z * (z : ℂ) ^ (k - 2) := by rw [h]
-    _ = (z : ℂ) ^ (k - 2) * f.val z := mul_comm _ _
+/-- Powers of the conjugated translation fixing zero. -/
+private def separationMatrix (r : ℕ) : SL(2, ℤ) :=
+  (ModularGroup.S * ModularGroup.T * ModularGroup.S⁻¹) ^ r
+
+private theorem separationMatrix_lowerLeft (r : ℕ) : separationMatrix r 1 0 = -(r : ℤ) := by
+  have hdenom : denom (separationMatrix r) UpperHalfPlane.I =
+      -(r : ℂ) * (UpperHalfPlane.I : ℂ) + 1 :=
+    ModularGroup.denom_mapGL_STS_inv_pow r UpperHalfPlane.I
+  rw [ModularGroup.denom_apply] at hdenom
+  have hcast : (separationMatrix r 1 0 : ℝ) = -(r : ℝ) := by
+    simpa [UpperHalfPlane.coe_I, Complex.mul_im] using congrArg Complex.im hdenom
+  exact_mod_cast hcast
+
+private theorem weakFormCarrier_slash_two {k : ℤ} (f : weakFormCarrier Γ k)
+    {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) (z : ℍ) :
+    ((f : ℍ → ℂ) ∣[(2 : ℤ)] γ) z = f.val z * (denom γ z) ^ (k - 2) := by
+  have h := congrFun (((mem_weakFormCarrier_iff Γ k f).1 f.property).slash_eq γ hγ) z
+  rw [ModularForm.SL_slash_apply] at h ⊢
+  rw [← h, mul_assoc, ← zpow_add₀ (denom_ne_zero _ _)]
+  congr 2
+  omega
 
 private def e2Correction : ℂ :=
   (1 / (2 * riemannZeta 2)) * (2 * Real.pi * Complex.I)
 
 open scoped Classical in
-private def e2SeparationPolynomial
-    (F : ⨁ k, weakFormCarrier (⊤ : Subgroup SL(2, ℤ)) k) : LaurentPolynomial ℂ :=
-  (∑ k ∈ F.support, LaurentPolynomial.C ((F k).val UpperHalfPlane.I) *
-    (LaurentPolynomial.T (k - 2) - 1)) +
-      LaurentPolynomial.C e2Correction * LaurentPolynomial.T (-1)
+private def e2SeparationPolynomial (F : ⨁ k, weakFormCarrier Γ k) (z : ℍ) :
+    LaurentPolynomial ℂ :=
+  (∑ k ∈ F.support, AddMonoidAlgebra.single (k - 2) ((F k).val z)) +
+    AddMonoidAlgebra.single 0 (e2Correction / (z : ℂ) - E2 z) -
+    AddMonoidAlgebra.single (-1) (e2Correction / (z : ℂ))
 
-private def translationPoint (n : ℕ) : ℂˣ :=
-  Units.mk0 ((ModularGroup.T ^ (n : ℤ) • UpperHalfPlane.I : ℍ) : ℂ)
-    (UpperHalfPlane.ne_zero _)
+private def separationPoint (z : ℍ) (N n : ℕ) : ℂˣ :=
+  Units.mk0 (denom (separationMatrix (N * n)) z) (denom_ne_zero _ _)
 
-private theorem translationPoint_injective : Function.Injective translationPoint := by
-  intro m n hmn
-  have hval := congrArg Units.val hmn
-  simp only [translationPoint, Units.val_mk0, ModularGroup.coe_T_zpow_smul_eq,
-    UpperHalfPlane.coe_I] at hval
-  have hcast : (m : ℂ) = n := add_left_cancel hval
-  exact_mod_cast hcast
+/-- The weight-two slash defect for a conjugated translation as a Laurent expression in its
+denominator. -/
+private theorem E2_slash_separationMatrix (j : ℕ) (z : ℍ) :
+    (E2 ∣[(2 : ℤ)] separationMatrix j) z =
+      E2 z - e2Correction / (z : ℂ) * (1 - (denom (separationMatrix j) z)⁻¹) := by
+  rw [EisensteinSeries.E2_slash_action]
+  have hdenom : denom (separationMatrix j) z = -(j : ℂ) * z + 1 :=
+    ModularGroup.denom_mapGL_STS_inv_pow j z
+  have hd := denom_ne_zero (separationMatrix j : SL(2, ℤ)) z
+  have hdefect : -(j : ℂ) / denom (separationMatrix j) z =
+      (z : ℂ)⁻¹ * (1 - (denom (separationMatrix j) z)⁻¹) := by
+    field_simp [UpperHalfPlane.ne_zero z, hd]
+    rw [hdenom]
+    ring
+  simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, EisensteinSeries.D2,
+    separationMatrix_lowerLeft, Int.cast_neg, Int.cast_natCast]
+  rw [mul_div_assoc, hdefect, e2Correction, div_eq_mul_inv]
+  ring
 
 open scoped Classical in
 private theorem e2SeparationPolynomial_smeval_eq_zero
-    (F : ⨁ k, weakFormCarrier (⊤ : Subgroup SL(2, ℤ)) k)
-    (hF : DirectSum.coeAlgHom (weakFormCarrier (⊤ : Subgroup SL(2, ℤ))) F = E2)
-    (n : ℕ) : (e2SeparationPolynomial F).smeval (translationPoint n) = 0 := by
-  let z : ℍ := ModularGroup.T ^ (n : ℤ) • UpperHalfPlane.I
+    (F : ⨁ k, weakFormCarrier Γ k)
+    (hF : DirectSum.coeAlgHom (weakFormCarrier Γ) F = E2) (z : ℍ)
+    {N : ℕ} (n : ℕ) (hn : separationMatrix (N * n) ∈ Γ) :
+    (e2SeparationPolynomial Γ F z).smeval (separationPoint z N n) = 0 := by
+  let γ := separationMatrix (N * n)
   rw [weakFormEvaluation_eq_sum] at hF
-  have hslash := congrFun
-    (congrArg (fun f : ℍ → ℂ ↦ f ∣[(2 : ℤ)] ModularGroup.S) hF) z
-  rw [EisensteinSeries.E2_slash_action] at hslash
-  simp only [ModularForm.SL_slash_apply, Finset.sum_apply, Finset.sum_mul, Pi.sub_apply,
-    Pi.smul_apply, smul_eq_mul, EisensteinSeries.D2_S] at hslash
-  have hperiod (k : ℤ) : (F k).val z = (F k).val UpperHalfPlane.I :=
-    IsWeakForm.apply_T_zpow_smul
-      ((mem_weakFormCarrier_iff _ k (F k)).1 (F k).property)
-      (n := (n : ℤ)) (Subgroup.mem_top _) UpperHalfPlane.I
-  have hterm (k : ℤ) : (F k).val (ModularGroup.S • z) * (z : ℂ) ^ (-(2 : ℤ)) =
-      (z : ℂ) ^ (k - 2) * (F k).val UpperHalfPlane.I := by
-    have h := weakFormCarrier_slash_two_S (F k) z
-    rw [ModularForm.SL_slash_apply, ModularGroup.denom_S] at h
-    exact h.trans (congrArg ((z : ℂ) ^ (k - 2) * ·) (hperiod k))
-  simp only [ModularGroup.denom_S, hterm] at hslash
-  have hvalue := congrFun hF z
-  simp only [Finset.sum_apply] at hvalue
-  simp only [hperiod] at hvalue
-  rw [e2SeparationPolynomial, LaurentPolynomial.smeval_add,
-    LaurentPolynomial.smeval_C_mul_T_n, ← LaurentPolynomial.leval_apply, map_sum]
-  have heval :
-      (∑ k ∈ F.support, LaurentPolynomial.leval ℂ (translationPoint n)
-        (LaurentPolynomial.C ((F k).val UpperHalfPlane.I) *
-          (LaurentPolynomial.T (k - 2) - 1))) =
-      (∑ k ∈ F.support, (z : ℂ) ^ (k - 2) * (F k).val UpperHalfPlane.I) -
-        ∑ k ∈ F.support, (F k).val UpperHalfPlane.I := by
-    rw [← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
-    intro k _
-    rw [LaurentPolynomial.leval_apply, LaurentPolynomial.smeval_C_mul,
-      ← LaurentPolynomial.leval_apply, map_sub]
-    simp only [LaurentPolynomial.leval_apply, LaurentPolynomial.smeval_T_pow,
-      LaurentPolynomial.smeval_one, smul_eq_mul, Units.val_zpow_eq_zpow_val, translationPoint,
-      Units.val_mk0]
-    change (F k).val UpperHalfPlane.I * ((z : ℂ) ^ (k - 2) - 1) = _
-    ring
-  rw [heval, hslash, hvalue]
-  simp only [smul_eq_mul, Units.val_zpow_eq_zpow_val, translationPoint, Units.val_mk0]
-  unfold e2Correction
-  field_simp [UpperHalfPlane.ne_zero z]
+  have hslash := congrFun (congrArg (fun f : ℍ → ℂ ↦ f ∣[(2 : ℤ)] γ) hF) z
+  simp only [ModularForm.SL_slash_apply, Finset.sum_apply, Finset.sum_mul] at hslash
+  have hterm (k : ℤ) :
+      (F k).val (γ • z) * (denom γ z) ^ (-(2 : ℤ)) =
+        (F k).val z * (denom γ z) ^ (k - 2) := by
+    simpa only [ModularForm.SL_slash_apply] using weakFormCarrier_slash_two Γ (F k) hn z
+  simp only [hterm] at hslash
+  have hE2 := E2_slash_separationMatrix (N * n) z
+  rw [ModularForm.SL_slash_apply] at hE2
+  have hadd :
+      (∑ k ∈ F.support, (F k).val z * (denom γ z) ^ (k - 2)) =
+        E2 z - e2Correction / (z : ℂ) * (1 - (denom γ z)⁻¹) :=
+    hslash.trans hE2
+  have hpoint : (separationPoint z N n : ℂ) = denom γ z := rfl
+  rw [← LaurentPolynomial.leval_apply, e2SeparationPolynomial, map_sub, map_add, map_sum]
+  simp only [LaurentPolynomial.leval_apply, LaurentPolynomial.smeval_single, smul_eq_mul,
+    Units.val_zpow_eq_zpow_val, hpoint]
+  simp only [zpow_zero, mul_one, zpow_neg, zpow_one]
+  rw [hadd]
   ring
 
-private theorem e2SeparationTerm_coeff_neg_one {k : ℤ}
-    (f : weakFormCarrier (⊤ : Subgroup SL(2, ℤ)) k) :
-    (LaurentPolynomial.C (f.val UpperHalfPlane.I) *
-      (LaurentPolynomial.T (k - 2) - 1)).coeff (-1) = 0 := by
-  by_cases hk : k = 1
-  · have hf := (mem_weakFormCarrier_iff _ k f).1 f.property
-    have hzero := hf.eq_zero_of_neg_one_mem (Subgroup.mem_top _) (by simp [hk])
-    change (LaurentPolynomial.C ((f : ℍ → ℂ) UpperHalfPlane.I) * _).coeff (-1) = 0
-    rw [hzero]
-    simp
-  · have hexponent : k - 2 ≠ -1 := by omega
-    rw [mul_sub, mul_one, ← LaurentPolynomial.single_eq_C_mul_T,
-      ← LaurentPolynomial.single_eq_C]
-    simp only [AddMonoidAlgebra.coeff_sub, AddMonoidAlgebra.coeff_single]
-    simp [hexponent]
+open scoped Classical in
+private theorem e2SeparationPolynomial_coeff_neg_one (F : ⨁ k, weakFormCarrier Γ k)
+    (z : ℍ) :
+    (e2SeparationPolynomial Γ F z).coeff (-1) = (F 1).val z - e2Correction / (z : ℂ) := by
+  have hsum :
+      (∑ k ∈ F.support, AddMonoidAlgebra.single (k - 2) ((F k).val z)).coeff (-1) =
+        (F 1).val z := by
+    rw [AddMonoidAlgebra.coeff_sum, FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_single 1]
+    · rw [AddMonoidAlgebra.coeff_single]
+      norm_num
+    · intro k _ hk
+      rw [AddMonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne (by omega)]
+    · intro h
+      have hz : F 1 = 0 := DFinsupp.notMem_support_iff.mp h
+      simp [hz]
+  rw [e2SeparationPolynomial, AddMonoidAlgebra.coeff_sub, sub_apply,
+    AddMonoidAlgebra.coeff_add, add_apply, hsum, AddMonoidAlgebra.coeff_single,
+    AddMonoidAlgebra.coeff_single]
+  simp
 
-private theorem e2Correction_coeff_neg_one :
-    (LaurentPolynomial.C e2Correction * LaurentPolynomial.T (-1)).coeff (-1) =
-      e2Correction := by
-  rw [← LaurentPolynomial.single_eq_C_mul_T e2Correction (-1),
-    AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same]
+private theorem e2Correction_ne_zero : e2Correction ≠ 0 := by
+  simp [e2Correction, riemannZeta_two]
 
-/-- The quasimodular Eisenstein series `E₂` is not in the algebra generated by weak modular
-forms of arbitrary integral weights for the full modular group. -/
-theorem E2_notMem_weakFormAlgebra :
-    E2 ∉ weakFormAlgebra (⊤ : Subgroup SL(2, ℤ)) := by
+/-- The quasimodular Eisenstein series `E₂` is outside the algebra generated by weak forms on
+a group of positive strict level, in particular on any finite-index subgroup. -/
+theorem E2_notMem_weakFormAlgebra [NeZero Γ.strictLevel] :
+    E2 ∉ weakFormAlgebra Γ := by
   intro hE2
-  obtain ⟨F, hF⟩ := (mem_weakFormAlgebra_iff_exists_weight_decomposition _).1 hE2
-  have hzero : e2SeparationPolynomial F = 0 :=
-    LaurentPolynomial.eq_zero_of_infinite_smeval_eq_zero _ <|
-      Set.infinite_of_injective_forall_mem translationPoint_injective fun n ↦
-        e2SeparationPolynomial_smeval_eq_zero F hF n
-  have hcoeff := congrArg (fun p : LaurentPolynomial ℂ ↦ p.coeff (-1)) hzero
-  classical
-  rw [e2SeparationPolynomial, AddMonoidAlgebra.coeff_add, add_apply,
-    AddMonoidAlgebra.coeff_zero, zero_apply, AddMonoidAlgebra.coeff_sum,
-    FunLike.coe_sum, Finset.sum_apply,
-    Finset.sum_eq_zero (fun k _ ↦ e2SeparationTerm_coeff_neg_one (F k)),
-    zero_add, e2Correction_coeff_neg_one] at hcoeff
-  simp [e2Correction, riemannZeta_two] at hcoeff
+  obtain ⟨F, hF⟩ := (mem_weakFormAlgebra_iff_exists_weight_decomposition Γ).1 hE2
+  have hmem (n : ℕ) : separationMatrix (Γ.strictLevel * n) ∈ Γ := by
+    simpa [separationMatrix, conj_pow] using
+      Γ.strictLevel_dvd_iff.mp (dvd_mul_right Γ.strictLevel n) ModularGroup.S
+  have h₁ (z : ℍ) : (F 1).val z = e2Correction / (z : ℂ) := by
+    have hzero : e2SeparationPolynomial Γ F z = 0 :=
+      LaurentPolynomial.eq_zero_of_infinite_smeval_eq_zero _ <|
+        Set.infinite_of_injective_forall_mem
+          (fun _ _ h ↦ ModularGroup.denom_mapGL_STS_inv_pow_injective
+            (Nat.pos_of_ne_zero (NeZero.ne Γ.strictLevel)) z (congrArg Units.val h))
+          (fun n ↦ e2SeparationPolynomial_smeval_eq_zero Γ F hF z n (hmem n))
+    have hcoeff := congrArg (fun p : LaurentPolynomial ℂ ↦ p.coeff (-1)) hzero
+    rw [e2SeparationPolynomial_coeff_neg_one, AddMonoidAlgebra.coeff_zero, zero_apply] at hcoeff
+    exact sub_eq_zero.mp hcoeff
+  have hperiod : ModularGroup.T ^ (Γ.strictLevel : ℤ) ∈ Γ := by
+    simpa only [one_mul, inv_one, mul_one] using
+      (Γ.strictLevel_dvd_iff_zpow.mp dvd_rfl (1 : SL(2, ℤ)))
+  have h := IsWeakForm.apply_T_zpow_smul
+    ((mem_weakFormCarrier_iff Γ 1 (F 1)).1 (F 1).property) hperiod UpperHalfPlane.I
+  rw [h₁, h₁] at h
+  have hcross := (div_eq_div_iff (UpperHalfPlane.ne_zero _) (UpperHalfPlane.ne_zero _)).mp h
+  have heq := mul_left_cancel₀ e2Correction_ne_zero hcross
+  simp only [ModularGroup.coe_T_zpow_smul_eq, UpperHalfPlane.coe_I, Int.cast_natCast] at heq
+  have hNz : (Γ.strictLevel : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne _)
+  exact hNz (by linear_combination -heq)
 
-/-- The native Eisenstein series `E₂` is not a weak modular form of any integral weight for
-the full modular group. -/
-theorem not_isWeakForm_E2 (k : ℤ) : ¬ IsWeakForm (⊤ : Subgroup SL(2, ℤ)) k E2 :=
-  E2_notMem_weakFormAlgebra ∘ weakForm_mem_weakFormAlgebra _
+/-- The native Eisenstein series `E₂` is not a weak modular form of any integral weight on
+a group of positive strict level. -/
+theorem not_isWeakForm_E2 [NeZero Γ.strictLevel] (k : ℤ) : ¬ IsWeakForm Γ k E2 :=
+  E2_notMem_weakFormAlgebra Γ ∘ weakForm_mem_weakFormAlgebra Γ
 
 private theorem E2_mul_discriminant_mul_inv :
     E2 * discriminant * discriminant⁻¹ = E2 := by
@@ -549,22 +533,22 @@ private theorem E2_mul_discriminant_mul_inv :
 
 /-- The normalized derivative of the discriminant is not weak modular in any integral
 weight. -/
-theorem not_isWeakForm_normalizedDerivOfComplex_discriminant (k : ℤ) :
-    ¬ IsWeakForm (⊤ : Subgroup SL(2, ℤ)) k
+theorem not_isWeakForm_normalizedDerivOfComplex_discriminant [NeZero Γ.strictLevel]
+    (k : ℤ) : ¬ IsWeakForm Γ k
       (Derivative.normalizedDerivOfComplex discriminant) := by
   intro hD
-  have hquotient := hD.mul isWeakForm_inv_discriminant
+  have hquotient := hD.mul (isWeakForm_inv_discriminant.mono le_top)
   rw [ModularForm.normalizedDerivOfComplex_discriminant, E2_mul_discriminant_mul_inv] at hquotient
-  exact not_isWeakForm_E2 (k + -12) hquotient
+  exact not_isWeakForm_E2 Γ (k + -12) hquotient
 
 /-- The discriminant is a homogeneous weak form whose normalized derivative is not weak
 modular at any integral weight. -/
-theorem exists_isWeakForm_and_not_isWeakForm_normalizedDerivOfComplex :
-    ∃ k : ℤ, ∃ f : ℍ → ℂ, IsWeakForm (⊤ : Subgroup SL(2, ℤ)) k f ∧
-      ∀ j : ℤ, ¬ IsWeakForm (⊤ : Subgroup SL(2, ℤ)) j
-        (Derivative.normalizedDerivOfComplex f) :=
-  ⟨12, discriminant, isWeakForm_discriminant,
-    not_isWeakForm_normalizedDerivOfComplex_discriminant⟩
+theorem exists_isWeakForm_and_not_isWeakForm_normalizedDerivOfComplex
+    [NeZero Γ.strictLevel] :
+    ∃ k : ℤ, ∃ f : ℍ → ℂ, IsWeakForm Γ k f ∧
+      ∀ j : ℤ, ¬ IsWeakForm Γ j (Derivative.normalizedDerivOfComplex f) :=
+  ⟨12, discriminant, isWeakForm_discriminant.mono le_top,
+    not_isWeakForm_normalizedDerivOfComplex_discriminant Γ⟩
 
 private theorem E2_mem_of_isNormalizedDerivativeClosed
     {A : Subalgebra ℂ (ℍ → ℂ)}
@@ -575,15 +559,14 @@ private theorem E2_mem_of_isNormalizedDerivativeClosed
     E2_mul_discriminant_mul_inv] at hproduct
   exact hproduct
 
-/-- The algebra generated by all integral-weight weak forms for the full modular group is not
-closed under the normalized derivative. -/
-theorem not_isNormalizedDerivativeClosed_weakFormAlgebra :
-    ¬ IsNormalizedDerivativeClosed (weakFormAlgebra (⊤ : Subgroup SL(2, ℤ))) := by
+/-- The algebra generated by all integral-weight weak forms on a group of positive strict
+level is not closed under the normalized derivative. -/
+theorem not_isNormalizedDerivativeClosed_weakFormAlgebra [NeZero Γ.strictLevel] :
+    ¬ IsNormalizedDerivativeClosed (weakFormAlgebra Γ) := by
   intro hclosed
-  apply E2_notMem_weakFormAlgebra
+  apply E2_notMem_weakFormAlgebra Γ
   exact E2_mem_of_isNormalizedDerivativeClosed
-    (discriminant_mem_weakFormAlgebra (⊤ : Subgroup SL(2, ℤ)))
-    (inv_discriminant_mem_weakFormAlgebra (⊤ : Subgroup SL(2, ℤ))) hclosed
+    (discriminant_mem_weakFormAlgebra Γ) (inv_discriminant_mem_weakFormAlgebra Γ) hclosed
 
 theorem E2_mul_discriminant_mem_quasiModularWeakAlgebra :
     E2 * discriminant ∈ quasiModularWeakAlgebra Γ :=
