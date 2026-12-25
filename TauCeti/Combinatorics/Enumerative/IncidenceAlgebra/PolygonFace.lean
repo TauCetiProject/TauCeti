@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.EulerianPoset
 public import TauCeti.Order.Grade.PolygonFace
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Data.Fin.Basic
@@ -13,14 +13,14 @@ import TauCeti.Data.Fin.Basic
 /-!
 # The face poset of a polygon is Eulerian
 
-For `m ≥ 2`, the Möbius function of the face poset `TauCeti.PolygonFace m` of an `m`-gon is
-`μ(s, t) = (-1) ^ (ρ(t) - ρ(s))` for all `s ≤ t`, where `ρ` is the grade. A graded poset with this
-property is called *Eulerian*. The case `m = 2` is the digon. For `m = 1` the poset is a chain with
-four elements, which is not Eulerian.
+For `m ≥ 2`, the face poset `TauCeti.PolygonFace m` of an `m`-gon is Eulerian
+(`TauCeti.IsEulerian`): its Möbius function is `μ(s, t) = (-1) ^ (ρ(t) - ρ(s))` for all `s ≤ t`,
+where `ρ` is the grade. The case `m = 2` is the digon. For `m = 1` the poset is a chain with four
+elements, which is not Eulerian.
 
 ## Main results
 
-* `TauCeti.PolygonFace.mu_eq_neg_one_pow`: the face poset of an `m`-gon with `m ≥ 2` is Eulerian.
+* `TauCeti.PolygonFace.isEulerian`: the face poset of an `m`-gon with `m ≥ 2` is Eulerian.
 
 ## References
 
@@ -49,27 +49,24 @@ private theorem Ico_vertex_top (i : Fin m) :
   ext x
   cases x <;> simp [lt_top_iff_ne_top, eq_comm, eq_sub_iff_add_eq]
 
-variable {𝕜 : Type*} [Ring 𝕜]
-
-private theorem mu_bot_edge (hm : 2 ≤ m) (i : Fin m) : mu 𝕜 ⊥ (edge i) = 1 := by
+private theorem mu_bot_edge (hm : 2 ≤ m) (i : Fin m) : mu ℤ ⊥ (edge i) = 1 := by
   have hi : i ≠ i + 1 := (add_one_ne_self hm i).symm
   rw [mu_eq_neg_sum_Ico_of_ne (bot_ne_edge i), Ico_bot_edge]
   simp [hi]
 
-private theorem mu_vertex_top (hm : 2 ≤ m) (i : Fin m) : mu 𝕜 (vertex i) ⊤ = 1 := by
+private theorem mu_vertex_top (hm : 2 ≤ m) (i : Fin m) : mu ℤ (vertex i) ⊤ = 1 := by
   have hi : i ≠ i - 1 := (sub_one_ne_self hm i).symm
   rw [mu_eq_neg_sum_Ico_of_ne (vertex_ne_top i), Ico_vertex_top]
   simp [hi]
 
-private theorem mu_bot_top (hm : 2 ≤ m) : mu 𝕜 (⊥ : PolygonFace m) ⊤ = -1 := by
-  have h := sum_Icc_mu_right (𝕜 := 𝕜) (⊥ : PolygonFace m) ⊤
+private theorem mu_bot_top (hm : 2 ≤ m) : mu ℤ (⊥ : PolygonFace m) ⊤ = -1 := by
+  have h := sum_Icc_mu_right (𝕜 := ℤ) (⊥ : PolygonFace m) ⊤
   rw [Icc_bot_top, sum_univ] at h
   simpa [mu_bot_edge hm, add_eq_zero_iff_eq_neg'] using h
 
-/-- The face poset of an `m`-gon with `m ≥ 2` is Eulerian: its Möbius function is
-`μ(s, t) = (-1) ^ (ρ(t) - ρ(s))` for `s ≤ t`. -/
-theorem mu_eq_neg_one_pow (hm : 2 ≤ m) {s t : PolygonFace m} (hst : s ≤ t) :
-    mu 𝕜 s t = (-1) ^ (grade ℕ t - grade ℕ s) := by
+/-- The face poset of an `m`-gon with `m ≥ 2` is Eulerian. -/
+theorem isEulerian (hm : 2 ≤ m) : IsEulerian (PolygonFace m) := by
+  refine isEulerian_def.2 fun s t hst => ?_
   obtain rfl | hlt := hst.eq_or_lt
   · simp
   cases s <;> cases t <;> try (simp at hlt; done)
