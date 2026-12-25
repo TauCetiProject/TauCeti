@@ -37,6 +37,9 @@ most `δ (‖Δx‖ + ‖Δy‖)`. The linear map `A` is not assumed surjective.
   perturbed split map.
 * `TauCeti.HadamardPerron.IsPerturbedSplit.of_hasFDerivAt`: the derivative of a perturbed split map
   at a point of its box is a perturbed split map.
+* `TauCeti.HadamardPerron.IsPerturbedSplit.norm_fst_sub_sub_le`: on the unstable cone of
+  differences, the unstable component of a perturbed split map changes by the linear part up to an
+  error of `(1 + γ) δ ‖Δx‖`.
 * `TauCeti.HadamardPerron.IsPerturbedSplit.cone_step`: a perturbed split map sends the unstable cone
   of differences into itself and multiplies the norm of the unstable component by at least
   `μ - (1 + γ) δ`, which is an expansion when this factor exceeds one.
@@ -257,6 +260,16 @@ theorem of_hasFDerivAt (hf : IsPerturbedSplit A B μ lam δ r f) {z : U × S}
       hf.norm_snd_sub_le (w - w')
     rw [sub_sub_sub_comm]
     simpa using this
+
+/-- If the difference `(Δx, Δy)` of two points of the box satisfies `‖Δy‖ ≤ γ ‖Δx‖`, the difference
+of the unstable components of their images is `A Δx` up to an error of norm at most
+`(1 + γ) δ ‖Δx‖`. -/
+theorem norm_fst_sub_sub_le (hf : IsPerturbedSplit A B μ lam δ r f) {z z' : U × S}
+    (hz : z ∈ ball 0 r) (hz' : z' ∈ ball 0 r) (hcone : ‖z.2 - z'.2‖ ≤ γ * ‖z.1 - z'.1‖) :
+    ‖(f z).1 - (f z').1 - A (z.1 - z'.1)‖ ≤ (1 + γ) * δ * ‖z.1 - z'.1‖ := by
+  rw [map_sub, sub_sub_sub_comm]
+  refine (hf.norm_fst_sub_le z hz z' hz').trans ?_
+  linarith [mul_le_mul_of_nonneg_left hcone δ.coe_nonneg]
 
 /-- **Invariance of the unstable cones.** Assume the smallness condition
 `δ (1 + γ) ^ 2 ≤ γ (μ - λ)`, which is `RateConditions.cone_gap`. If the difference `(Δx, Δy)` of two

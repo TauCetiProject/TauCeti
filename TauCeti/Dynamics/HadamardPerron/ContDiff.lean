@@ -443,9 +443,9 @@ theorem norm_fderiv_lt [CompleteSpace U] [CompleteSpace S]
   exact IsPerturbedSplit.norm_slopeTransform_lt ((hf m).of_hasFDerivAt hmem hfx.hasFDerivAt)
     hexp hsmall ((hφ.isGraphMap m).norm_fderiv_le hx)
 
-/-- **Tangency at zero.** Let the maps `f n` be `C¹` as in `contDiffOn`. If the derivative of every
-`f n` at zero is the split linear map `(x, y) ↦ (A n x, B n y)`, then the derivative at zero of
-every map of the invariant family vanishes: the graphs are tangent to `U`. -/
+/-- **Tangency at zero.** Let the maps `f n` be `C¹` as in `contDiffOn`, and let `r > 0`. If the
+derivative of every `f n` at zero is the split linear map `(x, y) ↦ (A n x, B n y)`, then the
+derivative at zero of every map of the invariant family vanishes: the graphs are tangent to `U`. -/
 theorem fderiv_zero_eq_zero [CompleteSpace U] [CompleteSpace S]
     (hφ : IsInvariantFamily f γ r φ) (hf : ∀ n, IsPerturbedSplit (A n) (B n) μ lam δ r (f n))
     (hγ : γ ≤ 1) (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam))

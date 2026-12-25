@@ -369,10 +369,9 @@ theorem IsPerturbedSplit.surjective_of_isInvariantFamily [CompleteSpace U] {n : 
     rwa [hfx, (hφ.isGraphMap n).map_zero, Prod.mk_zero_zero, hf.map_zero, Prod.fst_zero, sub_zero,
       sub_zero, hξ] at this
   have hA' : ‖c • x₀ - A n x‖ ≤ (1 + γ) * δ * ‖x‖ := by
-    have h₁ := hf.norm_fst_sub_le _ ((hφ.isGraphMap n).mk_mem_ball hγ hx) 0 (mem_ball_self hr)
-    have h₂ := mul_le_mul_of_nonneg_left ((hφ.isGraphMap n).norm_apply_le hx) δ.coe_nonneg
-    simp only [hfx, hf.map_zero, Prod.fst_zero, Prod.snd_zero, _root_.map_zero, sub_zero] at h₁
-    linarith
+    simpa [hfx, hf.map_zero] using hf.norm_fst_sub_sub_le (z' := 0)
+      ((hφ.isGraphMap n).mk_mem_ball hγ hx) (mem_ball_self hr)
+      (by simpa using (hφ.isGraphMap n).norm_apply_le hx)
   have hfar : c * (ρ * ‖x₀‖) ≤ ‖c • x₀ - A n x‖ := by
     have : c • x₀ - A n x = c • (x₀ - A n (c⁻¹ • x)) := by
       rw [map_smul, smul_sub, smul_inv_smul₀ hc.ne']

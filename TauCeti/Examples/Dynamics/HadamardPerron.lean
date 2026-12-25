@@ -26,10 +26,12 @@ import Mathlib.Tactic.Positivity
   (`TauCeti.Examples.isHadamardPerronFamily_splitLinear`). If `A n` is `μ` times the identity, the
   maps multiply distances on these graphs by exactly `|μ|`
   (`TauCeti.Examples.norm_splitLinear_smul_id_sub`).
-* **The condition through zero is needed.** If the unstable subspace is zero, then for the identity
-  map every point of the ball is a graph with the image, expansion and backward orbit properties of
-  the theorem (`TauCeti.Examples.graph_bot_properties`), so without the condition `φ n 0 = 0` the
-  family would not be unique.
+* **The condition through zero is needed.** If the unstable subspace is zero, the graph of a map is
+  one point (`TauCeti.Examples.hadamardPerronGraph_bot_const_eq_singleton`), on which the expansion
+  property is empty. For the identity map every point of the ball is a graph with the image property
+  (`TauCeti.Examples.image_id_hadamardPerronGraph_bot_const_inter_hadamardPerronBox`) and the
+  backward orbit property (`TauCeti.Examples.mem_hadamardPerronGraph_bot_const_of_backward`) of the
+  theorem, so without the condition `φ n 0 = 0` the family would not be unique.
 -/
 
 public section
@@ -169,43 +171,57 @@ theorem norm_splitLinear_smul_id_sub (hEF : Eᗮ = F) (B : F →L[ℝ] F) (μ : 
 
 end OrthogonalSum
 
-/-- Let the unstable subspace be zero, so that the graph of a map is a single point `p`, and take
-the identity map. For every `p` in the ball, the constant family with value `p` has the image,
-expansion and backward orbit properties of the Hadamard–Perron theorem, for any rates `λ' ≥ 1` and
-`μ'`: its graphs are invariant, the expansion property is empty, and no point has a constant
-backward orbit which decays as required. -/
-theorem graph_bot_properties {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-    {r lam' μ' : ℝ} (hlam' : 1 ≤ lam') (p : (⊤ : Submodule ℝ V)) (hp : ‖p‖ < r) :
-    let W : Set V := hadamardPerronGraph (E := ⊥) r fun _ ↦ p
-    W = {(p : V)} ∧ id '' W ∩ hadamardPerronBox ⊥ ⊤ r = W ∧
-      (∀ y ∈ W, ∀ z ∈ W, y ≠ z → μ' * ‖y - z‖ < ‖id y - id z‖) ∧
-      ∀ (z : V) (zs : ℕ → V) (C ν : ℝ), lam' < ν → ν < μ' → zs 0 = z →
-        (∀ L : ℕ, id (zs (L + 1)) = zs L) → (∀ L, ‖zs L‖ < C * ν⁻¹ ^ L * ‖z‖) → z ∈ W := by
-  intro W
+section BotUnstable
+
+/-! ### The condition through zero
+
+Let the unstable subspace be zero. The graph of a map is then a single point `p`, so the expansion
+property of the Hadamard–Perron theorem is empty. For the identity map and every `p` in the ball,
+the constant family with value `p` also has the image and backward orbit properties. -/
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {r : ℝ}
+  {p : (⊤ : Submodule ℝ V)}
+
+/-- If the unstable subspace is zero, the graph of the constant map with value `p` is the point
+`p`. -/
+theorem hadamardPerronGraph_bot_const_eq_singleton (hr : 0 < r) (p : (⊤ : Submodule ℝ V)) :
+    hadamardPerronGraph (E := ⊥) r (fun _ ↦ p) = {(p : V)} := by
+  ext z
+  rw [mem_hadamardPerronGraph, mem_singleton_iff]
+  refine ⟨?_, fun hz ↦ ⟨0, by simpa using hr, by simp [hz]⟩⟩
+  rintro ⟨x, -, rfl⟩
+  simp [Subsingleton.elim x 0]
+
+/-- If the unstable subspace is zero, the graph of the constant map with value `p` in the ball is
+invariant under the identity map. -/
+theorem image_id_hadamardPerronGraph_bot_const_inter_hadamardPerronBox (hp : ‖p‖ < r) :
+    id '' hadamardPerronGraph (E := ⊥) r (fun _ ↦ p) ∩ hadamardPerronBox ⊥ ⊤ r =
+      hadamardPerronGraph (E := ⊥) r fun _ ↦ p := by
   have hr : 0 < r := (norm_nonneg p).trans_lt hp
-  have hW : W = {(p : V)} := by
-    ext z
-    rw [mem_hadamardPerronGraph, mem_singleton_iff]
-    refine ⟨?_, fun hz ↦ ⟨0, by simpa using hr, by simp [hz]⟩⟩
-    rintro ⟨x, -, rfl⟩
-    simp [Subsingleton.elim x 0]
-  refine ⟨hW, ?_, ?_, fun z zs C ν hν _ h₀ horbit hdecay ↦ ?_⟩
-  · rw [image_id, inter_eq_left, hW, singleton_subset_iff, mem_hadamardPerronBox]
-    refine ⟨by simpa using hr, ?_⟩
-    rwa [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
-  · rw [hW]
-    rintro y rfl z rfl hyz
-    exact absurd rfl hyz
-  · have hconst (L : ℕ) : zs L = z := by
-      induction L with
-      | zero => exact h₀
-      | succ L ih => exact (horbit L).trans ih
-    have hν₁ : 1 < ν := hlam'.trans_lt hν
-    have hlim : Tendsto (fun L : ℕ ↦ C * ν⁻¹ ^ L * ‖z‖) atTop (𝓝 0) := by
-      simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (inv_nonneg.2 (zero_le_one.trans hν₁.le))
-        (inv_lt_one_of_one_lt₀ hν₁)).const_mul C).mul_const ‖z‖
-    have hz : z = 0 := norm_le_zero_iff.1 (ge_of_tendsto' hlim fun L ↦ hconst L ▸ (hdecay L).le)
-    have := hdecay 0
-    simp [h₀, hz] at this
+  rw [image_id, inter_eq_left, hadamardPerronGraph_bot_const_eq_singleton hr,
+    singleton_subset_iff, mem_hadamardPerronBox]
+  refine ⟨by simpa using hr, ?_⟩
+  rwa [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
+
+/-- If the unstable subspace is zero, the graphs of the constant maps have the backward orbit
+property of the Hadamard–Perron theorem for the identity map and every rate `λ' ≥ 1`: the backward
+orbits of the identity map are constant, so none of them decays as required. -/
+theorem mem_hadamardPerronGraph_bot_const_of_backward {lam' : ℝ} (hlam' : 1 ≤ lam') {z : V}
+    {zs : ℕ → V} {C ν : ℝ} (hν : lam' < ν) (h₀ : zs 0 = z)
+    (horbit : ∀ L : ℕ, id (zs (L + 1)) = zs L) (hdecay : ∀ L, ‖zs L‖ < C * ν⁻¹ ^ L * ‖z‖) :
+    z ∈ hadamardPerronGraph (E := ⊥) r fun _ ↦ p := by
+  have hconst (L : ℕ) : zs L = z := by
+    induction L with
+    | zero => exact h₀
+    | succ L ih => exact (horbit L).trans ih
+  have hν₁ : 1 < ν := hlam'.trans_lt hν
+  have hlim : Tendsto (fun L : ℕ ↦ C * ν⁻¹ ^ L * ‖z‖) atTop (𝓝 0) := by
+    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (inv_nonneg.2 (zero_le_one.trans hν₁.le))
+      (inv_lt_one_of_one_lt₀ hν₁)).const_mul C).mul_const ‖z‖
+  have hz : z = 0 := norm_le_zero_iff.1 (ge_of_tendsto' hlim fun L ↦ hconst L ▸ (hdecay L).le)
+  have := hdecay 0
+  simp [h₀, hz] at this
+
+end BotUnstable
 
 end TauCeti.Examples

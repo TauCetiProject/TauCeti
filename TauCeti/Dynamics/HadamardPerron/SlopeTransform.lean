@@ -150,15 +150,21 @@ theorem norm_snd_apply_sub_le (w : U × S) : ‖(T w).2 - B w.2‖ ≤ δ * (‖
   have hw : w ∈ ball (0 : U × S) (‖w‖ + 1) := by simp
   simpa using (hT (‖w‖ + 1)).norm_snd_sub_le w hw 0 (mem_ball_self (by positivity))
 
+/-- On the plane of a slope of norm at most `γ`, the first component of `T` differs from `A` by at
+most `(1 + γ) δ` times the norm of the first component of the argument. -/
+theorem norm_fst_apply_sub_le_of_opNorm_le (hσ : ‖σ‖ ≤ γ) (u : U) :
+    ‖(T (u, σ u)).1 - A u‖ ≤ (1 + γ) * δ * ‖u‖ := by
+  have hw : (u, σ u) ∈ ball (0 : U × S) (‖(u, σ u)‖ + 1) := by simp
+  simpa using (hT _).norm_fst_sub_sub_le hw (mem_ball_self (by positivity))
+    (by simpa using σ.le_of_opNorm_le hσ u)
+
 /-- On the plane of a slope of norm at most `γ`, the first component of `T` multiplies the norm of
 the first component by at least `μ - (1 + γ) δ`. -/
 theorem mul_norm_le_norm_fst_apply (hσ : ‖σ‖ ≤ γ) (u : U) :
     (μ - (1 + γ) * δ) * ‖u‖ ≤ ‖(T (u, σ u)).1‖ := by
-  have h₁ := norm_fst_apply_sub_le hT (u, σ u)
-  have h₂ := mul_le_mul_of_nonneg_left (σ.le_of_opNorm_le hσ u) δ.coe_nonneg
-  have h₃ := norm_sub_norm_le (A u) (T (u, σ u)).1
-  rw [norm_sub_rev] at h₃
-  dsimp only at h₁
+  have h₁ := norm_fst_apply_sub_le_of_opNorm_le hT hσ u
+  have h₂ := norm_sub_norm_le (A u) (T (u, σ u)).1
+  rw [norm_sub_rev] at h₂
   linarith [(hT 0).le_norm_apply u]
 
 /-- On the plane of a slope of norm at most `γ`, the norm of the second component of `T` is at most
@@ -198,17 +204,15 @@ theorem isInvertible_fst_comp_iff (hexp : 0 < μ - (1 + γ) * δ) (hσ : ‖σ�
   have hC : ∀ t ∈ Icc (0 : ℝ) 1, ∀ u,
       ‖u‖ ≤ (μ - (1 + γ) * δ)⁻¹ * ‖AffineMap.lineMap A L t u‖ := by
     rintro t ⟨ht₀, ht₁⟩ u
-    have h₁ := norm_fst_apply_sub_le hT (u, σ u)
-    have h₂ := mul_le_mul_of_nonneg_left (σ.le_of_opNorm_le hσ u) δ.coe_nonneg
-    have h₃ : ‖t • (L u - A u)‖ ≤ ‖L u - A u‖ := by
+    have h₁ := norm_fst_apply_sub_le_of_opNorm_le hT hσ u
+    have h₂ : ‖t • (L u - A u)‖ ≤ ‖L u - A u‖ := by
       rw [norm_smul, Real.norm_of_nonneg ht₀]
       exact mul_le_of_le_one_left (norm_nonneg _) ht₁
-    have h₄ : AffineMap.lineMap A L t u = A u + t • (L u - A u) := by
+    have h₃ : AffineMap.lineMap A L t u = A u + t • (L u - A u) := by
       simp only [AffineMap.lineMap_apply_module, add_apply, smul_apply]
       module
-    rw [le_inv_mul_iff₀ hexp, h₄]
-    rw [hL] at h₃ ⊢
-    dsimp only at h₁
+    rw [le_inv_mul_iff₀ hexp, h₃]
+    rw [hL] at h₂ ⊢
     linarith [(hT 0).le_norm_apply u, norm_le_add_norm_add (A u) (t • ((T (u, σ u)).1 - A u))]
   refine ⟨fun h ↦ (surjective_iff_of_forall_norm_le_lineMap hC).2 h.surjective, fun hA ↦
     isInvertible_of_surjective_of_forall_norm_le

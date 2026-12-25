@@ -158,10 +158,11 @@ include hf hγ hφ
 unstable components by at least `μ - (1 + γ) δ`. -/
 theorem mul_norm_sub_le_norm_fst_sub {x y : U} (hx : x ∈ ball 0 r) (hy : y ∈ ball 0 r) :
     (μ - (1 + γ) * δ) * ‖x - y‖ ≤ ‖(f (x, φ x)).1 - (f (y, φ y)).1‖ := by
-  have h₁ := hf.norm_fst_sub_le _ (hφ.mk_mem_ball hγ hx) _ (hφ.mk_mem_ball hγ hy)
-  have h₂ := mul_le_mul_of_nonneg_left (hφ.norm_sub_le hx hy) δ.coe_nonneg
-  have h₃ := norm_sub_norm_le (A (x - y)) ((f (x, φ x)).1 - (f (y, φ y)).1)
-  rw [sub_sub_sub_comm, ← map_sub, norm_sub_rev] at h₁
+  have h₁ := hf.norm_fst_sub_sub_le (hφ.mk_mem_ball hγ hx) (hφ.mk_mem_ball hγ hy)
+    (hφ.norm_sub_le hx hy)
+  have h₂ := norm_sub_norm_le (A (x - y)) ((f (x, φ x)).1 - (f (y, φ y)).1)
+  rw [norm_sub_rev] at h₁
+  dsimp only at h₁
   linarith [hf.le_norm_apply (x - y)]
 
 /-- **Lower bound for distances on graphs.** Between two points of the graph of a graph map, `f`
@@ -197,11 +198,9 @@ theorem exists_fst_eq [CompleteSpace U] (hA : Surjective A) (hexp : 1 ≤ μ - (
   have hμ' : (μ⁻¹.toNNReal : ℝ) = μ⁻¹ := Real.coe_toNNReal _ (inv_pos.2 hμ).le
   have happrox : ApproximatesLinearOn (fun x ↦ (f (x, φ x)).1) A (ball 0 r) ((1 + γ) * δ) := by
     intro x hx y hy
-    have hle := hf.norm_fst_sub_le _ (hφ.mk_mem_ball hγ hx) _ (hφ.mk_mem_ball hγ hy)
-    have hδ := mul_le_mul_of_nonneg_left (hφ.norm_sub_le hx hy) δ.coe_nonneg
-    rw [sub_sub_sub_comm, ← map_sub] at hle
     push_cast
-    linarith
+    exact hf.norm_fst_sub_sub_le (hφ.mk_mem_ball hγ hx) (hφ.mk_mem_ball hγ hy)
+      (hφ.norm_sub_le hx hy)
   have hanti : AntilipschitzWith μ⁻¹.toNNReal A := A.antilipschitz_of_bound fun x ↦ by
     rw [hμ', le_inv_mul_iff₀ hμ]
     exact hf.le_norm_apply x
