@@ -445,11 +445,11 @@ theorem singularHomologyMapOfGeneratedBy_comp_singularHomologyπ {X Y : TopCat.{
         (ofSubset D).singularHomologyπ R n =
       (ofSubset B).singularHomologyπ R n ≫ (singularHomologyGeneratedByIso R G B n).inv ≫
         TopPair.singularHomologyMap (ofSubsetMap φ hφ) R n := by
-  have h₁ := singularHomologyFunctor_map_comp_singularHomologyπ R
+  have h₁ := singularHomologyπ_naturality
     (ofSubsetMap (TopCat.ofHom (WithGeneratedByTopology.counit G X))
-      (Set.mapsTo_preimage (WithGeneratedByTopology.counit G X) B)) n
-  have h₂ := singularHomologyFunctor_map_comp_singularHomologyπ R (ofSubsetMap φ hφ) n
-  rw [ofSubsetMap_fst] at h₁ h₂
+      (Set.mapsTo_preimage (WithGeneratedByTopology.counit G X) B)) R n
+  have h₂ := singularHomologyπ_naturality (ofSubsetMap φ hφ) R n
+  rw [ofSubsetMap_fst, ← TauCeti.singularHomologyFunctor_obj_map] at h₁ h₂
   rw [← singularHomologyGeneratedByIso_hom] at h₁
   rw [TauCeti.singularHomologyMapOfGeneratedBy_def]
   -- The source of `singularHomologyπ` is the value of the singular homology functor only by

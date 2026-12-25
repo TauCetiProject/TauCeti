@@ -56,6 +56,17 @@ private theorem comp_sequenceDesc {Z : C} (φ : ∀ n, T n ⟶ Z) (n : ℕ) :
   | zero => exact IsIso.hom_inv_id_assoc _ _
   | succ n => exact (h n).fac _ ⟨.right⟩
 
+/-- The cocone on a sequence of coproducts given by morphisms out of the summands. -/
+private noncomputable abbrev sequenceCocone {Z : C} (φ : ∀ n, T n ⟶ Z) : Cocone F where
+  pt := Z
+  ι := NatTrans.ofSequence (sequenceDesc t h φ) fun n ↦
+    (map_comp_sequenceDesc t h φ n).trans (Category.comp_id _).symm
+
+private theorem sequenceCocone_ι_app {Z : C} (φ : ∀ n, T n ⟶ Z) (n : ℕ) :
+    (sequenceCocone t h φ).ι.app n = sequenceDesc t h φ n :=
+  NatTrans.ofSequence_app (G := (Functor.const ℕ).obj Z) (sequenceDesc t h φ) (fun n ↦
+    (map_comp_sequenceDesc t h φ n).trans (Category.comp_id _).symm) n
+
 include h in
 /-- **The colimit of a sequence of coproducts.** Let `F 0 ⟶ F 1 ⟶ ⋯` be a sequence with morphisms
 `t n : T n ⟶ F n` such that `t 0` is an isomorphism and `F (n + 1)` is the coproduct of `F n` and
@@ -63,14 +74,12 @@ include h in
 the objects `T n`. -/
 noncomputable def IsColimit.isColimitCofanOfSequence {c : Cocone F} (hc : IsColimit c) :
     IsColimit (Cofan.mk c.pt fun n ↦ t n ≫ c.ι.app n) := by
-  refine Cofan.IsColimit.mk _ (fun s ↦ hc.desc ⟨s.pt, NatTrans.ofSequence (sequenceDesc t h s.inj)
-    fun n ↦ (map_comp_sequenceDesc t h s.inj n).trans (Category.comp_id _).symm⟩)
-    (fun s n ↦ ?_) fun s m hm ↦ hc.uniq ⟨s.pt, _⟩ m fun n ↦ ?_
-  · exact (Category.assoc _ _ _).trans
-      ((congrArg (t n ≫ ·) (hc.fac _ n)).trans (comp_sequenceDesc t h s.inj n))
+  refine Cofan.IsColimit.mk _ (fun s ↦ hc.desc (sequenceCocone t h s.inj)) (fun s n ↦ ?_)
+    fun s m hm ↦ hc.uniq (sequenceCocone t h s.inj) m fun n ↦ ?_
+  · exact (Category.assoc _ _ _).trans ((congrArg (t n ≫ ·) ((hc.fac _ n).trans
+      (sequenceCocone_ι_app t h s.inj n))).trans (comp_sequenceDesc t h s.inj n))
   · have hm (n : ℕ) : t n ≫ c.ι.app n ≫ m = s.inj n := (Category.assoc _ _ _).symm.trans (hm n)
-    -- The legs of the cocone built by `NatTrans.ofSequence` are the given morphisms.
-    change c.ι.app n ≫ m = sequenceDesc t h s.inj n
+    rw [sequenceCocone_ι_app]
     induction n with
     | zero => rw [← cancel_epi (t 0), hm, comp_sequenceDesc]
     | succ n ih =>

@@ -121,9 +121,11 @@ private theorem gradedReducedSingularHomologyι_apply (n : ℕ) :
 @[reassoc (attr := simp)]
 theorem gradedReducedSingularHomologyι_comp_gradedSingularHomologyπ :
     gradedReducedSingularHomologyι R X x₀ ≫
-      gradedSingularHomologyπ R (TopPair.ofSubset (X := TopCat.of X) {x₀}) = 𝟙 _ :=
-  -- Graded maps are composed degreewise by definition.
-  funext fun n ↦ (basepointSplitting R X x₀ n).s_g
+      gradedSingularHomologyπ R (TopPair.ofSubset (X := TopCat.of X) {x₀}) = 𝟙 _ := by
+  funext n
+  rw [GradedObject.categoryOfGradedObjects_comp, gradedReducedSingularHomologyι_apply,
+    GradedObject.categoryOfGradedObjects_id]
+  exact (basepointSplitting R X x₀ n).s_g
 
 /-- Constant maps vanish on the reduced homology. For the map `X → {x₀}` this says that the reduced
 homology lies in the kernel of the map it induces. -/
@@ -137,13 +139,12 @@ theorem gradedReducedSingularHomologyι_comp_map_const {Y : Type w} [Topological
   -- A constant map factors through the retraction onto the basepoint.
   have hy : TopCat.ofHom (ContinuousMap.const X y) = basepointRetraction X x₀ ≫
       TopCat.ofHom (ContinuousMap.const _ y) := rfl
-  -- In degree `n` the functor `gradedSingularHomology R` is by definition singular homology.
   have hn : (gradedSingularHomology R).map (TopCat.ofHom (ContinuousMap.const X y)) n =
       ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map (basepointRetraction X x₀) ≫
         ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map
           (TopCat.ofHom (ContinuousMap.const _ y)) := by
-    rw [hy, Functor.map_comp]
-    rfl
+    rw [hy, Functor.map_comp, GradedObject.categoryOfGradedObjects_comp, Functor.pi'_map,
+      Functor.pi'_map]
   rw [GradedObject.categoryOfGradedObjects_comp, gradedReducedSingularHomologyι_apply, hn,
     reassoc_of% h, zero_comp, GradedObject.zero_apply]
 
@@ -157,9 +158,9 @@ theorem gradedSingularHomologyπ_comp_gradedReducedSingularHomologyι :
   funext n
   have h := (basepointSplitting R X x₀ n).g_s
   rw [basepointSplitting_r] at h
-  rw [GradedObject.sub_apply]
-  -- Graded maps are composed degreewise by definition, and the constant map at `x₀` is the
-  -- retraction onto the basepoint followed by its inclusion.
+  rw [GradedObject.sub_apply, GradedObject.categoryOfGradedObjects_comp,
+    GradedObject.categoryOfGradedObjects_id, gradedReducedSingularHomologyι_apply, Functor.pi'_map]
+  -- The constant map at `x₀` is the retraction onto the basepoint followed by its inclusion.
   exact h.trans (congrArg (𝟙 _ - ·) (Functor.map_comp _ _ _).symm)
 
 variable {X x₀}
@@ -178,9 +179,8 @@ theorem gradedReducedSingularHomologyι_naturality {Y : Type w} [TopologicalSpac
     (TopCat.ext fun _ ↦ Subsingleton.elim (α := ({y₀} : Set Y)) _ _) n
   rw [TopPair.ofSubsetMap_fst] at h
   rw [GradedObject.categoryOfGradedObjects_comp, GradedObject.categoryOfGradedObjects_comp,
-    gradedReducedSingularHomologyι_apply, gradedReducedSingularHomologyι_apply]
-  -- `basepointSplitting` is by definition the splitting given by the retraction, and in degree `n`
-  -- the functor `gradedSingularHomology R` is by definition singular homology.
+    gradedReducedSingularHomologyι_apply, gradedReducedSingularHomologyι_apply, Functor.pi'_map,
+    basepointSplitting, basepointSplitting]
   exact h.symm
 
 end TauCeti

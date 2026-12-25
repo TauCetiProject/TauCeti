@@ -128,6 +128,7 @@ theorem ι_homologyMulLetter_tmul (r p q n : ℕ) (hpq : p + q = n)
 
 /-- On relative homology, multiplication by letters is the product `filtrationHomologyMul` of the
 homology of the pairs `(J_(r+1) X, J_r X)` and `(X, x₀)`. -/
+@[reassoc]
 theorem homologyMulLetter_comp_gradedSingularHomologyπ (h : IsClosed ({x₀} : Set X))
     (hx₀ : Nonempty (NeighborhoodDeformation ({x₀} : Set X))) (r : ℕ) :
     homologyMulLetter X x₀ k (r + 1) ≫
@@ -138,7 +139,9 @@ theorem homologyMulLetter_comp_gradedSingularHomologyπ (h : IsClosed ({x₀} : 
         fun n ↦ filtrationHomologyMul h hx₀ k r n := by
   rw [GradedObject.tensorHom_eq]
   funext n
+  rw [GradedObject.categoryOfGradedObjects_comp, GradedObject.categoryOfGradedObjects_comp]
   refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q hpq ↦ ?_
+  rw [GradedObject.Monoidal.ι_tensorHom_assoc, ← Category.assoc]
   refine ModuleCat.hom_ext (TensorProduct.ext' fun a b ↦ ?_)
   have h₁ := congrArg
     ((filtrationPair X x₀ (r + 1)).singularHomologyπ (ModuleCat.of k k) n)
@@ -147,14 +150,9 @@ theorem homologyMulLetter_comp_gradedSingularHomologyπ (h : IsClosed ({x₀} : 
   have h₃ := ConcreteCategory.congr_hom
     (filtrationProdHomologyMap_comp_singularHomologyπ (ModuleCat.of k k) h hx₀ r n)
     (TopCat.singularHomologyCrossBilinear k _ _ p q n hpq a b)
-  have h₄ := ConcreteCategory.congr_hom (GradedObject.Monoidal.ι_tensorHom_assoc
-    (gradedSingularHomologyπ (ModuleCat.of k k) (filtrationPair X x₀ r))
-    (gradedSingularHomologyπ (ModuleCat.of k k) (TopPair.ofSubset (X := TopCat.of X) {x₀}))
-    p q n hpq (filtrationHomologyMul h hx₀ k r n)) (a ⊗ₜ b)
-  rw [ConcreteCategory.comp_apply (_ ⊗ₘ _), ModuleCat.MonoidalCategory.tensorHom_tmul] at h₄
-  -- The two sides of the goal are those of `h₁` and `h₄`, since composites of graded maps are formed
-  -- degreewise by definition.
-  exact h₁.trans (h₃.trans (h₂.symm.trans h₄.symm))
+  -- Both sides of the goal are composites applied to `a ⊗ b`: `h₁` and `h₂` compute them one map
+  -- at a time.
+  exact h₁.trans (h₃.trans h₂.symm)
 
 variable (X x₀) in
 /-- The map `H_*(X, x₀; k)^{⊗ r} ⟶ H_*(J_r X; k)` that multiplies `r` letters. For `r = 0` it is
@@ -197,6 +195,7 @@ section Naturality
 variable {Y : Type u} [TopologicalSpace Y] {y₀ : Y} (f : C(X, Y)) (hf : f x₀ = y₀)
 
 /-- Multiplication by letters on homology is natural in pointed maps. -/
+@[reassoc]
 theorem homologyMulLetter_naturality (r : ℕ) :
     ((gradedSingularHomology (ModuleCat.of k k)).map (TopCat.ofHom (filtrationMap f hf r)) ⊗ₘ
         (gradedSingularHomology (ModuleCat.of k k)).map (TopCat.ofHom f)) ≫
@@ -206,13 +205,15 @@ theorem homologyMulLetter_naturality (r : ℕ) :
           (TopCat.ofHom (filtrationMap f hf (r + 1))) := by
   rw [GradedObject.tensorHom_eq]
   funext n
-  -- Composites of graded maps are formed degreewise by definition, and the coefficients `k` are by
-  -- definition the unit.
-  refine (TopCat.singularHomologyKunneth_naturality_assoc (TopCat.ofHom (filtrationMap f hf r))
-    (TopCat.ofHom f) (𝟙_ (ModuleCat.{u} k)) (𝟙_ _) n _).trans (Eq.trans ?_
-      ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _))).symm)
-  refine congrArg (_ ≫ ·) ((NatTrans.naturality_assoc _ _ _).trans (congrArg (_ ≫ ·) ?_))
-  exact filtrationProdHomologyMap_naturality (𝟙_ (ModuleCat.{u} k)) f hf r n
+  have h := TopCat.singularHomologyKunneth_naturality_assoc
+    (TopCat.ofHom (filtrationMap f hf r)) (TopCat.ofHom f) (𝟙_ (ModuleCat.{u} k)) (𝟙_ _) n
+    (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).map (λ_ (𝟙_ _)).hom).app _ ≫
+      filtrationProdHomologyMap Y y₀ (𝟙_ (ModuleCat.{u} k)) r n)
+  rw [NatTrans.naturality_assoc, filtrationProdHomologyMap_naturality] at h
+  rw [GradedObject.categoryOfGradedObjects_comp, GradedObject.categoryOfGradedObjects_comp,
+    homologyMulLetter, homologyMulLetter, Category.assoc, Category.assoc, Functor.pi'_map]
+  -- The coefficients `ModuleCat.of k k` are by definition the unit `𝟙_` of `h`.
+  exact h
 
 end Naturality
 
@@ -262,6 +263,7 @@ theorem tensorPowToHomology_one : tensorPowToHomology X x₀ k 1 =
 
 /-- Followed by the map to the homology of the pair `(J_(r+1) X, J_r X)`, multiplying `r + 1`
 letters is the isomorphism `reducedHomologyTensorPowIso`. -/
+@[reassoc]
 theorem tensorPowToHomology_succ_comp_gradedSingularHomologyπ (h : IsClosed ({x₀} : Set X))
     (hx₀ : Nonempty (NeighborhoodDeformation ({x₀} : Set X)))
     [∀ q, Projective ((TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology
@@ -326,11 +328,8 @@ theorem tensorPowToHomology_naturality (r : ℕ) :
     have h := singularHomology₀Section_naturality (ModuleCat.of k k)
       (TopCat.ofHom (filtrationMap f hf 0)) x
     rw [hx] at h
-    -- Graded maps are composed degreewise, and in degree `0` the functor `gradedSingularHomology`
-    -- is singular homology in degree `0`, both by definition.
-    refine (tensorPowToHomology_zero_zero Y y₀ k).trans
-      (Eq.trans ?_ (congrArg (· ≫ _) (tensorPowToHomology_zero_zero X x₀ k)).symm)
-    exact (congrArg (_ ≫ ·) h.symm).trans (Category.assoc _ _ _).symm
+    rw [GradedObject.categoryOfGradedObjects_comp, tensorPowToHomology_zero_zero,
+      tensorPowToHomology_zero_zero, Functor.pi'_map, Category.assoc, h]
   | succ r ih =>
     have hι := gradedReducedSingularHomologyι_naturality (ModuleCat.of k k) f hf
     -- Both ways around the square of maps before the last multiplication agree.
@@ -439,14 +438,16 @@ def isColimitHomologyFiltrationSucc (r : ℕ) : IsColimit (BinaryCofan.mk
   let π : (gradedSingularHomology (ModuleCat.of k k)).obj P.fst ⟶
       gradedFiltrationHomology X x₀ k r :=
     gradedSingularHomologyπ (ModuleCat.of k k) P
-  -- Graded maps are composed and added degreewise by definition, so `hs` in degree `n` is
-  -- `congrFun hs n`, and the identities of the splitting `s` below are those of `σ n`.
   have hs : (e.inv ≫ t) ≫ π = 𝟙 _ := by
     rw [Category.assoc, show t ≫ π = e.hom from
       tensorPowToHomology_succ_comp_gradedSingularHomologyπ k h hx₀ r, Iso.inv_hom_id]
+  have hsn (n : ℕ) : (e.inv ≫ t) n ≫ P.singularHomologyπ (ModuleCat.of k k) n = 𝟙 _ := by
+    have h := congrFun hs n
+    rw [GradedObject.categoryOfGradedObjects_comp, GradedObject.categoryOfGradedObjects_id] at h
+    exact h
   have (n : ℕ) : Epi (P.singularHomologyπ (ModuleCat.of k k) n) :=
-    (IsSplitEpi.mk' ⟨_, congrFun hs n⟩).epi
-  let σ (n : ℕ) := P.singularHomologySplittingOfSection n ((e.inv ≫ t) n) (congrFun hs n)
+    (IsSplitEpi.mk' ⟨_, hsn n⟩).epi
+  let σ (n : ℕ) := P.singularHomologySplittingOfSection n ((e.inv ≫ t) n) (hsn n)
   -- The splittings in all degrees form a splitting of graded modules.
   let S : ShortComplex (GradedObject ℕ (ModuleCat.{u} k)) :=
     .mk ((gradedSingularHomology (ModuleCat.of k k)).map P.map) π (funext fun n ↦
@@ -454,10 +455,18 @@ def isColimitHomologyFiltrationSucc (r : ℕ) : IsColimit (BinaryCofan.mk
   let s : S.Splitting :=
     { r := fun n ↦ (σ n).r
       s := e.inv ≫ t
-      f_r := funext fun n ↦ (σ n).f_r
+      f_r := by
+        funext n
+        rw [GradedObject.categoryOfGradedObjects_comp, GradedObject.categoryOfGradedObjects_id]
+        exact (σ n).f_r
       s_g := hs
-      id := funext fun n ↦ (congrArg (fun q ↦ (σ n).r ≫ _ + _ ≫ q)
-        (P.singularHomologySplittingOfSection_s n _ (congrFun hs n))).symm.trans (σ n).id }
+      id := by
+        funext n
+        have h := (σ n).id
+        rw [P.singularHomologySplittingOfSection_s n _ (hsn n)] at h
+        rw [GradedObject.add_apply, GradedObject.categoryOfGradedObjects_comp,
+          GradedObject.categoryOfGradedObjects_comp, GradedObject.categoryOfGradedObjects_id]
+        exact h }
   have hl := map_filtrationPairSndIso_hom_comp_map (X := X) (x₀ := x₀) k r
   have hr : e.hom ≫ e.inv ≫ t = t := Iso.hom_inv_id_assoc e t
   let hS : IsColimit (BinaryCofan.mk ((gradedSingularHomology (ModuleCat.of k k)).map

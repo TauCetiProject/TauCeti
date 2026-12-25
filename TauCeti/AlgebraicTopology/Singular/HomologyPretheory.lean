@@ -231,8 +231,8 @@ theorem singularHomologyPretheoryHₚIso_hom_naturality {P' : TopPair.{w}} (f : 
 /-- The sequence `Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` of a pair for the pretheory of singular homology is
 `TopPair.singularHomologyShortComplex`: the isomorphism is the identity on `Hₙ(A)` and `Hₙ(X)`, and
 `TopPair.singularHomologyPretheoryHₚIso` on `Hₙ(X, A)`. -/
-@[simps! hom_τ₁ hom_τ₂ inv_τ₂ inv_τ₃]
-private def singularHomologyPretheoryPairShortComplexIso (n : ℕ) :
+@[simps! hom_τ₁ hom_τ₂ hom_τ₃ inv_τ₁ inv_τ₂ inv_τ₃]
+def singularHomologyPretheoryPairShortComplexIso (n : ℕ) :
     (singularHomologyPretheory.{w} R).pairShortComplex n P ≅ P.singularHomologyShortComplex R n :=
   -- The groups `Hₙ(A)` and `Hₙ(X)` of the pretheory, and the map between them, are those of
   -- singular homology only by unfolding the pretheory, so the identity laws are applied as terms.
@@ -242,7 +242,9 @@ private def singularHomologyPretheoryPairShortComplexIso (n : ℕ) :
 
 variable {R}
 
-private theorem epi_hFstToHₚ (n : ℕ) [h : Epi (P.singularHomologyπ R n)] :
+/-- If `Hₙ(X) ⟶ Hₙ(X, A)` is an epimorphism, then so is the corresponding map of the pretheory of
+singular homology. -/
+theorem epi_singularHomologyPretheory_hFstToHₚ (n : ℕ) [h : Epi (P.singularHomologyπ R n)] :
     Epi ((singularHomologyPretheory.{w} R).hFstToHₚ n P) := by
   rw [← hFstToHₚ_comp_singularHomologyPretheoryHₚIso_hom] at h
   exact (epi_comp_iff_of_isIso _ _).1 h
@@ -257,7 +259,7 @@ def singularHomologySplittingOfSection (n : ℕ)
     (hs : s ≫ P.singularHomologyπ R n = 𝟙 _)
     [Epi (P.singularHomologyπ R (n + 1))] :
     (P.singularHomologyShortComplex R n).Splitting :=
-  have := epi_hFstToHₚ (R := R) P (n + 1)
+  have := epi_singularHomologyPretheory_hFstToHₚ (R := R) P (n + 1)
   -- The group `Hₙ(X)` of the pretheory is that of singular homology only by unfolding the
   -- pretheory, so associativity is applied as a term.
   have hs' : s ≫ (singularHomologyPretheory.{w} R).hFstToHₚ n P =

@@ -820,16 +820,6 @@ theorem isIso_singularHomologyMap_of_bijective_toSSet {P Q : TopPair.{w}} (f : P
     (fun n ↦ (Equiv.ofBijective _ (hf (.op (.mk n)))).subtypeEquiv fun σ ↦ (hmem _ σ).not)
     (fun _ _ ↦ rfl) n
 
-variable {P P'} in
-/-- The map `Hₙ(X) ⟶ Hₙ(X, A)` is natural in maps of pairs. This is `singularHomologyπ_naturality`
-with the map on the ambient spaces written as a value of the singular homology functor. -/
-@[reassoc]
-theorem singularHomologyFunctor_map_comp_singularHomologyπ (f : P ⟶ P') (n : ℕ) :
-    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map (Hom.fst f) ≫
-        P'.singularHomologyπ R n =
-      P.singularHomologyπ R n ≫ TopPair.singularHomologyMap f R n :=
-  singularHomologyπ_naturality f R n
-
 /-- The sequence `Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` of a pair, with the first map written as a value of the
 singular homology functor. It is exact by `TopPair.singularHomology_exact_space`. -/
 abbrev singularHomologyShortComplex (n : ℕ) : ShortComplex C :=

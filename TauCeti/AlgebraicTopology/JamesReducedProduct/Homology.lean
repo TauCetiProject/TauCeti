@@ -921,8 +921,9 @@ theorem reducedHomologyTensorPowIso_hom_naturality {Y : Type u} [TopologicalSpac
       ← tensorPowSuccIso_hom_naturality_assoc, Iso.hom_inv_id_assoc, Category.assoc, Category.assoc,
       Iso.hom_inv_id_assoc, tensorHom_comp_whiskerRight_assoc, ih,
       ← whiskerRight_comp_tensorHom_assoc, GradedObject.tensorHom_eq]
-    -- Composites of graded maps are formed degreewise by definition.
-    exact congrArg (_ ≫ ·) (funext fun n ↦ filtrationHomologyMul_naturality h hx₀ k f hf hy hy₀ r n)
+    refine congrArg (_ ≫ ·) (funext fun n ↦ ?_)
+    rw [GradedObject.categoryOfGradedObjects_comp, GradedObject.categoryOfGradedObjects_comp]
+    exact filtrationHomologyMul_naturality h hx₀ k f hf hy hy₀ r n
 
 end Projective
 
