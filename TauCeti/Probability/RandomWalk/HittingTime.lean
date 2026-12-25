@@ -185,11 +185,7 @@ theorem natCast_mul_measure_firstHit_eq_convolutionPower {ν : Measure ℕ} {μ 
   have hlaw := hind.hasLaw_finset_sum_convolutionPower hX (range (k + m))
   rw [card_range] at hlaw
   have hS : μ {ω | ∑ i ∈ range (k + m), X i ω = m} = ν.convolutionPower (k + m) {m} := by
-    rw [← hlaw.map_eq, Measure.map_apply₀ hlaw.aemeasurable
-      (measurableSet_singleton _).nullMeasurableSet]
-    congr 1
-    ext ω
-    simp [Finset.sum_apply]
+    simpa [Finset.sum_apply] using hlaw.measure_eq (p := (· = m)) .of_discrete
   rw [← hS]
   convert hhit using 3
   · ext ω
