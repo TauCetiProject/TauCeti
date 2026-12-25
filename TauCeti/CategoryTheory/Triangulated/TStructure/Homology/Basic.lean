@@ -161,14 +161,10 @@ of the invertible truncation map `X ⟶ τ_{≥0} X`. -/
 noncomputable def heartιCompHomologyZeroIso :
     t.heart.ι ⋙ t.homologyZero ≅ 𝟭 t.heart.FullSubcategory :=
   NatIso.ofComponents (fun X ↦
-    have := ((t.mem_heart_iff X.obj).1 X.property).1
-    have := ((t.mem_heart_iff X.obj).1 X.property).2
     ObjectProperty.isoMk _ (eqToIso (t.homologyZero_obj_obj X.obj) ≪≫
       (t.truncGE 0).mapIso (asIso ((t.truncLEι 0).app X.obj)) ≪≫
       (asIso ((t.truncGEπ 0).app X.obj)).symm))
     fun {X Y} f ↦ ObjectProperty.hom_ext _ (by
-      have := ((t.mem_heart_iff X.obj).1 X.property).2
-      have := ((t.mem_heart_iff Y.obj).1 Y.property).2
       simp only [Functor.comp_map, ObjectProperty.ι_map, Functor.id_map, ObjectProperty.isoMk_hom,
         ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom, Iso.trans_hom,
         eqToIso.hom, Functor.mapIso_hom, asIso_hom, Iso.symm_hom, asIso_inv, homologyZero_map_hom,
@@ -189,7 +185,6 @@ lemma heartιCompHomologyZeroIso_hom_app_hom_comp (X : t.heart.FullSubcategory) 
     (t.heartιCompHomologyZeroIso.hom.app X).hom ≫ (t.truncGEπ 0).app X.obj =
       eqToHom (t.homologyZero_obj_obj X.obj) ≫
         (t.truncGE 0).map ((t.truncLEι 0).app X.obj) := by
-  have := ((t.mem_heart_iff X.obj).1 X.property).2
   simp only [heartιCompHomologyZeroIso, NatIso.ofComponents_hom_app, ObjectProperty.isoMk_hom,
     ObjectProperty.homMk_hom, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, asIso_hom,
     asIso_inv, eqToIso.hom, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
@@ -226,7 +221,6 @@ instance isIso_toHomologyZero (X : C) [t.IsLE X 0] [t.IsGE X 0] : IsIso (t.toHom
 @[simp]
 lemma heartιCompHomologyZeroIso_inv_app_hom (X : t.heart.FullSubcategory) :
     (t.heartιCompHomologyZeroIso.inv.app X).hom = t.toHomologyZero X.obj := by
-  have := ((t.mem_heart_iff X.obj).1 X.property).2
   have h : inv ((t.truncLEι 0).app X.obj) ≫ (t.truncGEπ 0).app ((t.truncLE 0).obj X.obj) =
       (t.truncGEπ 0).app X.obj ≫ (t.truncGE 0).map (inv ((t.truncLEι 0).app X.obj)) :=
     (t.truncGEπ 0).naturality (inv ((t.truncLEι 0).app X.obj))
@@ -341,18 +335,18 @@ private lemma mono_homologyZero_map_mor₁_of_isGE_of_isGE (T : Triangle C)
   have := t.isGE₂ T hT 0 h₁ h₃
   refine Preadditive.mono_of_cancel_zero _ fun {W} φ hφ ↦
     (t.homologyZeroHomEquivOfIsGE W T.obj₁).injective ?_
-  have := ((t.mem_heart_iff W.obj).1 W.property).1
   -- `φ` corresponds to the morphism `ψ : W ⟶ T.obj₁`, which `T.mor₁` kills.
   let ψ : W.obj ⟶ T.obj₁ := t.homologyZeroHomEquivOfIsGE W T.obj₁ φ
   have hψ : ψ ≫ T.mor₁ = 0 := by
     have h : φ.hom ≫ (t.homologyZero.map T.mor₁).hom = 0 :=
-      congr_arg InducedCategory.Hom.hom hφ
+      by simpa [-homologyZero_map_hom] using congr_arg (·.hom) hφ
     simp only [ψ, homologyZeroHomEquivOfIsGE_apply, Category.assoc,
       ← t.fromHomologyZero_naturality, reassoc_of% h, zero_comp]
   obtain ⟨g, hg⟩ := Triangle.coyoneda_exact₂ _ (inv_rot_of_distTriang _ hT) ψ hψ
   have : t.IsGE T.invRotate.obj₁ 1 := t.isGE_shift T.obj₃ 0 (-1) 1
   have hψ' : ψ = 0 := by rw [hg, t.zero g 0 1, zero_comp]
-  exact hψ'.trans zero_comp.symm
+  rw [t.homologyZeroHomEquivOfIsGE_apply T.obj₁ 0, ObjectProperty.zero_hom, zero_comp]
+  exact hψ'
 
 /-- If `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` is a distinguished triangle with `Z` in `t.ge 0`, then
 `H⁰ X ⟶ H⁰ Y` is a monomorphism. -/
@@ -383,14 +377,16 @@ private lemma exact_homologyZero_of_isLE_of_isLE (T : Triangle C) (hT : T ∈ di
   set S := (shortComplexOfDistTriangle T hT).map t.homologyZero
   -- We show that the cokernel projection of `S.f` factors through `S.g`.
   rw [ShortComplex.exact_iff_mono_cokernel_desc]
-  have := ((t.mem_heart_iff (cokernel S.f).obj).1 (cokernel S.f).property).2
   have : t.IsLE (T.obj₁⟦(1 : ℤ)⟧) 0 :=
     have := t.isLE_shift T.obj₁ 0 1 (-1)
     t.isLE_of_le _ (-1) 0
   have : t.IsLE T.obj₃ 0 := t.isLE₂ _ (rot_of_distTriang _ hT) 0 h₂ this
   let c : (t.homologyZero.obj T.obj₂).obj ⟶ (cokernel S.f).obj := (cokernel.π S.f).hom
-  have hc : (t.homologyZero.map T.mor₁).hom ≫ c = 0 :=
-    congr_arg InducedCategory.Hom.hom (cokernel.condition S.f)
+  have hc : (t.homologyZero.map T.mor₁).hom ≫ c = 0 := by
+    have h := congr_arg (·.hom) (cokernel.condition S.f)
+    simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.zero_hom] at h
+    -- `S.f` is `t.homologyZero.map T.mor₁` by the definition of `S`.
+    exact h
   let p : T.obj₂ ⟶ (cokernel S.f).obj := t.toHomologyZero T.obj₂ ≫ c
   have hp : T.mor₁ ≫ p = 0 := by
     simp only [p, reassoc_of% t.toHomologyZero_naturality T.mor₁, hc, comp_zero]
