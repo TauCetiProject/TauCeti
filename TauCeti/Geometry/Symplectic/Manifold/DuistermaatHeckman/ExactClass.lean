@@ -208,9 +208,7 @@ theorem deRhamCohomology_mk_eq_of_mextDeriv_eq (hθ : mextDeriv θ.val = σ.val)
   obtain ⟨γ, hγ⟩ :=
     exists_eq_add_mextDerivₗ_of_mextDeriv_eq hθ hθinv hι hιG hμ hκ hαinv hα hω hF
   -- The difference of the two sides is the exact form `d γ`.
-  refine (deRhamCohomology.mk_eq_mk_iff _ 2 _ _).2 ?_
-  simp only [hγ, add_sub_cancel_left, exactForms_succ]
-  exact LinearMap.mem_range_self _ γ
+  exact deRhamCohomology.mk_eq_mk_of_eq_add_mextDerivₗ _ γ hγ
 
 section ConnectionForm
 

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.ContDiff.Convolution
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.PDE.HeatKernel.Bounds
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
@@ -52,6 +53,7 @@ smoothness theorem `MeasureTheory.contDiff_convolution_left_of_dominated`. In ti
 * `TauCeti.norm_iteratedFDeriv_heatKernel_convolution_le`,
   `TauCeti.norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith`: bounds on these
   derivatives for bounded and for Hölder data.
+* `TauCeti.lipschitzWith_heatKernel_convolution`: `K_t ⋆ g` is Lipschitz for `t > 0`.
 * `TauCeti.exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith`: the bound
   `‖D^m (K_t ⋆ g)(x)‖ ≤ C H t^((α - m)/2)` for `m ≥ 1` and bounded `α`-Hölder data.
 * `TauCeti.exists_norm_iteratedFDeriv_heatKernel_convolution_sub_le_mul_norm`: `D^m (K_t ⋆ g)` is
@@ -95,7 +97,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 /-- For `s` within a factor two of `t`, the time derivative `∂ₛK_s = ΔK_s` of the heat kernel is
 dominated by a fixed multiple of `K_{4t}`. -/
-private theorem exists_abs_laplacian_heatKernel_le (ht : 0 < t) :
+theorem exists_abs_laplacian_heatKernel_le (ht : 0 < t) :
     ∃ B, 0 ≤ B ∧ ∀ s, t / 2 < s → s ≤ 2 * t → ∀ y : E,
       |Δ (heatKernel s : E → ℝ) y| ≤ B * heatKernel (4 * t) y := by
   obtain ⟨C, hC₀, hC⟩ :=
@@ -195,6 +197,16 @@ theorem norm_iteratedFDeriv_heatKernel_convolution_le (ht : 0 < t) (hM : ∀ᵐ 
   filter_upwards [hqmp.ae hM] with z hz
   rw [ContinuousMultilinearMap.norm_smulRight]
   exact mul_le_mul_of_nonneg_left hz (norm_nonneg _)
+
+/-- The heat convolution of an essentially bounded function at positive time is Lipschitz. The
+explicit constant is the `L¹` norm of the kernel's first derivative times the bound. -/
+theorem lipschitzWith_heatKernel_convolution (ht : 0 < t) (hM : ∀ᵐ y, ‖g y‖ ≤ M) :
+    LipschitzWith (Real.toNNReal ((∫ z, ‖iteratedFDeriv ℝ 1 (heatKernel t : E → ℝ) z‖) * M))
+      (heatKernel t ⋆ g) :=
+  lipschitzWith_of_norm_fderiv_le
+    ((contDiff_heatKernel_convolution ht hM).differentiable (by simp)) fun x ↦ by
+      rw [← norm_iteratedFDeriv_one]
+      exact norm_iteratedFDeriv_heatKernel_convolution_le ht hM 1 x
 
 /-- **Parabolic scaling of the derivatives of a heat convolution.** For `t > 0` and `g` measurable
 and essentially bounded,

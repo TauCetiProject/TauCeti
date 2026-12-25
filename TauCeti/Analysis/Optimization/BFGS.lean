@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Optimization.LineSearch
+public import TauCeti.Analysis.Optimization.UnitStep
 public import TauCeti.LinearAlgebra.Matrix.QuasiNewton.PosDef
+import TauCeti.Analysis.Matrix.LogDet.TraceInequality
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.QuasiNewton.TraceDet
 
 /-!
 # Runs of the BFGS method with a Wolfe line search
@@ -22,6 +27,34 @@ The update of a positive definite matrix along `s ≠ 0` is positive definite ex
 all the matrices of a run are positive definite. No nonvanishing of the gradient is needed for
 this: if `∇ f (x k) = 0`, then the direction and the step are zero, and the update returns `B k`.
 
+It then carries out the trace-determinant argument of global convergence. If the curvature
+ratios `⟪s, y⟫ / ‖s‖²` and `‖y‖² / ⟪s, y⟫` of the steps stay above `m > 0` and below `M`, then
+`trace (B k) - log (det (B k))` grows by at most `M - log m - 1 + log cos² θ k` per step, where
+`θ k` is the angle between the gradient and the quasi-Newton direction
+(`Matrix.PosDef.trace_sub_log_det_bfgsUpdate_le`), while it stays above the dimension. Hence, if
+no gradient along the run vanishes, `cos² θ k` stays above a fixed `δ > 0` infinitely often, and
+Zoutendijk's theorem (`TauCeti.summable_zoutendijk`) turns this into `liminf ‖∇ f (x k)‖ = 0`. A
+run that reaches a stationary point stays there, so the liminf claim is immediate in that case.
+When `∇ f` is Lipschitz with constant `L` on the initial sublevel set, the upper bound holds with
+`M = L² / m`, so only the lower bound `m` needs to be assumed. Under Nocedal–Wright's
+Assumption 6.1 the curvature ratios are bounded in this way, which is how the convergence of the
+BFGS method on a strongly convex sublevel set is proved.
+
+Near a minimizer `x⋆` with positive definite Hessian `H`, the matrices `B k` only need to
+approximate `H` along the steps for the method to become fast: if
+`‖(B k - H) (x (k + 1) - x k)‖ / ‖x (k + 1) - x k‖ → 0` (the Dennis–Moré condition), then the
+quasi-Newton directions satisfy the hypothesis of the unit step theorem
+`TauCeti.eventually_isWolfeStep_one_and_superlinear_of_limit_hessian`, because
+`B k p = -∇ f (x k)` for the direction `p`. So the unit step is eventually a Wolfe step, and
+taking it gives superlinear convergence.
+
+Nocedal and Wright derive the Dennis–Moré condition for BFGS from the growth of
+`trace B - log (det B)` along the run, after the change of variables by `∇²f(x⋆)^(-1/2)`
+(`Matrix.bfgsUpdate_transpose_mul_mul`). When the Hessian is Lipschitz at `x⋆`, the step and the
+gradient change are nearly equal in those variables (`TauCeti.norm_sub_sub_fderiv_sub_le_mul`), and
+the term they contribute to that growth is then small
+(`TauCeti.norm_sq_div_inner_sub_log_sub_one_le`).
+
 ## Main definitions
 
 * `Matrix.bfgsDirection`: the quasi-Newton direction `-B⁻¹ g`.
@@ -35,16 +68,31 @@ this: if `∇ f (x k) = 0`, then the direction and the step are zero, and the up
 * `TauCeti.IsBFGSRun.posDef`: for `c₂ < 1`, every matrix of a run is positive definite.
 * `TauCeti.IsBFGSRun.dotProduct_pos_iff`: for `c₂ < 1`, the curvature condition `0 < sᵀ y` holds at
   step `k` if and only if `∇ f (x k) ≠ 0`.
+* `TauCeti.IsBFGSRun.eq_of_le_of_gradient_eq_zero`: once the gradient vanishes at an iterate, the
+  run stays there.
+* `TauCeti.IsBFGSRun.exists_frequently_le_inner_sq_div`: for `c₂ < 1`, if no gradient along the
+  run vanishes and the curvature ratios lie between `m > 0` and `M`, then the squared cosines of
+  the angles between gradients and directions are at least a fixed `δ > 0` infinitely often.
+* `TauCeti.IsBFGSRun.frequently_norm_gradient_lt`: for `0 < c₁` and `c₂ < 1`, if `f` is bounded
+  below and `∇ f` is Lipschitz on the initial sublevel set, and the curvature ratios
+  `⟪s, y⟫ / ‖s‖²` stay above `m > 0`, then `liminf ‖∇ f (x k)‖ = 0`.
+* `TauCeti.IsBFGSRun.eventually_isWolfeStep_one_and_superlinear`: under the Dennis–Moré condition
+  at a nondegenerate minimizer, the unit step is eventually a Wolfe step, and if it is eventually
+  taken the convergence is superlinear.
 
 ## References
 
 * J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006, §6.1:
-  Algorithm 6.1 and (6.8).
+  Algorithm 6.1 and (6.8); Theorem 3.6, p. 46; §6.4: Assumption 6.1, p. 153, the proof of Theorem
+  6.5, p. 154, and Theorem 6.6 with its proof, pp. 158–160.
+* J. E. Dennis and J. J. Moré, *A characterization of superlinear convergence and its application
+  to quasi-Newton methods*, Math. Comp. 28 (1974), 549–560.
 -/
 
 public section
 
-open scoped Gradient InnerProductSpace Matrix
+open Filter Topology
+open scoped Gradient InnerProductSpace Matrix NNReal
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -77,6 +125,23 @@ theorem mulVec_bfgsDirection {B : Matrix ι ι ℝ} (hB : IsUnit B) (g : Euclide
   rw [ofLp_bfgsDirection, mulVec_neg, mulVec_mulVec,
     mul_nonsing_inv B (B.isUnit_iff_isUnit_det.1 hB), one_mulVec]
 
+/-- The quasi-Newton equation `B p = -g` for invertible `B` and `p = bfgsDirection B g`, with `B`
+acting on `EuclideanSpace ℝ ι` by `Matrix.toEuclideanCLM`. -/
+-- Simplify before `Matrix.toEuclideanCLM_apply` rewrites the map to `Matrix.toEuclideanLin`.
+@[simp↓]
+theorem toEuclideanCLM_bfgsDirection {B : Matrix ι ι ℝ} (hB : IsUnit B)
+    (g : EuclideanSpace ℝ ι) : toEuclideanCLM (𝕜 := ℝ) B (bfgsDirection B g) = -g :=
+  WithLp.ofLp_injective 2 <| by
+    rw [ofLp_toEuclideanCLM, mulVec_bfgsDirection hB, WithLp.ofLp_neg]
+
+/-- A nonzero quasi-Newton direction comes from an invertible matrix: for singular `B` the inverse
+is `0`, and so is the direction. -/
+theorem isUnit_of_bfgsDirection_ne_zero {B : Matrix ι ι ℝ} {g : EuclideanSpace ℝ ι}
+    (h : bfgsDirection B g ≠ 0) : IsUnit B := by
+  by_contra hB
+  rw [isUnit_iff_isUnit_det] at hB
+  exact h (by simp [bfgsDirection_def, nonsing_inv_apply_not_isUnit B hB])
+
 /-- The quasi-Newton direction of a positive definite matrix and a nonzero gradient is a descent
 direction. -/
 theorem PosDef.inner_bfgsDirection_neg {B : Matrix ι ι ℝ} (hB : B.PosDef)
@@ -84,6 +149,11 @@ theorem PosDef.inner_bfgsDirection_neg {B : Matrix ι ι ℝ} (hB : B.PosDef)
   have h := hB.inv.dotProduct_mulVec_pos (x := g.ofLp) (by simpa using hg)
   rw [star_trivial, dotProduct_comm] at h
   simpa [EuclideanSpace.inner_eq_star_dotProduct] using h
+
+/-- The quasi-Newton direction of an invertible matrix and a nonzero gradient is nonzero. -/
+theorem bfgsDirection_ne_zero {B : Matrix ι ι ℝ} (hB : IsUnit B) {g : EuclideanSpace ℝ ι}
+    (hg : g ≠ 0) : bfgsDirection B g ≠ 0 := fun h ↦ hg <| by
+  simpa [h] using (mulVec_bfgsDirection hB g).symm
 
 end Matrix
 
@@ -116,6 +186,13 @@ variable {f : EuclideanSpace ℝ ι → ℝ} {c₁ c₂ : ℝ} {x : ℕ → Eucl
 theorem succ_eq_self (hrun : IsBFGSRun f c₁ c₂ x B α) {k : ℕ} (hg : ∇ f (x k) = 0) :
     x (k + 1) = x k := by
   rw [hrun.step k, hg, bfgsDirection_zero, smul_zero, add_zero]
+
+/-- If the gradient vanishes at `x k₀`, the run stays at `x k₀` from then on. -/
+theorem eq_of_le_of_gradient_eq_zero (hrun : IsBFGSRun f c₁ c₂ x B α) {k₀ : ℕ}
+    (hg : ∇ f (x k₀) = 0) {k : ℕ} (hk : k₀ ≤ k) : x k = x k₀ := by
+  induction k, hk using Nat.le_induction with
+  | base => rfl
+  | succ k _ ih => rw [hrun.succ_eq_self (ih ▸ hg), ih]
 
 /-- The curvature condition at a step where the matrix is positive definite and the gradient does
 not vanish. -/
@@ -150,6 +227,207 @@ theorem dotProduct_pos_iff (hrun : IsBFGSRun f c₁ c₂ x B α) (hc₂ : c₂ <
     0 < (x (k + 1) - x k).ofLp ⬝ᵥ (∇ f (x (k + 1)) - ∇ f (x k)).ofLp ↔ ∇ f (x k) ≠ 0 := by
   refine ⟨fun h hg ↦ ?_, hrun.dotProduct_pos_of_posDef hc₂ (hrun.posDef hc₂ k)⟩
   simp [hrun.succ_eq_self hg] at h
+
+/-- Along a run, if `B k` is positive definite, then the squared cosine of the angle
+between the step `s = x (k + 1) - x k` and `B k s` equals the squared cosine of the angle between
+the gradient and the quasi-Newton direction. (The cosines themselves have opposite signs.) -/
+private theorem sq_dotProduct_div_eq (hrun : IsBFGSRun f c₁ c₂ x B α) {k : ℕ}
+    (hB : (B k).PosDef) :
+    ((x (k + 1) - x k).ofLp ⬝ᵥ (B k *ᵥ (x (k + 1) - x k).ofLp)) ^ 2 /
+        ((x (k + 1) - x k).ofLp ⬝ᵥ (x (k + 1) - x k).ofLp *
+          ((B k *ᵥ (x (k + 1) - x k).ofLp) ⬝ᵥ (B k *ᵥ (x (k + 1) - x k).ofLp))) =
+      ⟪∇ f (x k), bfgsDirection (B k) (∇ f (x k))⟫_ℝ ^ 2 /
+        (‖∇ f (x k)‖ ^ 2 * ‖bfgsDirection (B k) (∇ f (x k))‖ ^ 2) := by
+  have hα := (isWolfeStep_iff.mp (hrun.wolfe k)).1.ne'
+  have hs : (x (k + 1) - x k).ofLp = α k • (bfgsDirection (B k) (∇ f (x k))).ofLp := by
+    rw [hrun.step k, add_sub_cancel_left, WithLp.ofLp_smul]
+  rw [hs, mulVec_smul, mulVec_bfgsDirection hB.isUnit, ← real_inner_self_eq_norm_sq,
+    ← real_inner_self_eq_norm_sq]
+  simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, smul_dotProduct,
+    dotProduct_smul, dotProduct_neg, neg_dotProduct, smul_eq_mul, dotProduct_comm
+      (∇ f (x k)).ofLp]
+  field_simp
+
+/-- One step of the estimate behind global convergence: if the curvature ratios at step `k`
+satisfy `m ≤ ⟪s, y⟫ / ‖s‖²` and `‖y‖² / ⟪s, y⟫ ≤ M`, then `trace B - log (det B)` grows by at most
+`M - log m - 1 + log cos² θ k`, where `θ k` is the angle between the gradient and the
+direction. -/
+private theorem trace_sub_log_det_succ_le (hrun : IsBFGSRun f c₁ c₂ x B α) (hc₂ : c₂ < 1)
+    {k : ℕ} (hg : ∇ f (x k) ≠ 0) {m M : ℝ} (hm : 0 < m)
+    (hmk : m * ‖x (k + 1) - x k‖ ^ 2 ≤ ⟪x (k + 1) - x k, ∇ f (x (k + 1)) - ∇ f (x k)⟫_ℝ)
+    (hMk : ‖∇ f (x (k + 1)) - ∇ f (x k)‖ ^ 2 ≤
+      M * ⟪x (k + 1) - x k, ∇ f (x (k + 1)) - ∇ f (x k)⟫_ℝ) :
+    (B (k + 1)).trace - Real.log (B (k + 1)).det ≤
+      (B k).trace - Real.log (B k).det + (M - Real.log m - 1) +
+        Real.log (⟪∇ f (x k), bfgsDirection (B k) (∇ f (x k))⟫_ℝ ^ 2 /
+          (‖∇ f (x k)‖ ^ 2 * ‖bfgsDirection (B k) (∇ f (x k))‖ ^ 2)) := by
+  have hB := hrun.posDef hc₂ k
+  set s := (x (k + 1) - x k).ofLp
+  set y := (∇ f (x (k + 1)) - ∇ f (x k)).ofLp
+  have hsy : 0 < y ⬝ᵥ s := by rw [dotProduct_comm]; exact (hrun.dotProduct_pos_iff hc₂).2 hg
+  have hs : s ≠ 0 := fun h ↦ by simp [h] at hsy
+  have hss : 0 < s ⬝ᵥ s := dotProduct_self_pos_iff.2 hs
+  -- The hypotheses on the curvature ratios, in coordinates.
+  simp only [← real_inner_self_eq_norm_sq, EuclideanSpace.inner_eq_star_dotProduct,
+    star_trivial] at hmk hMk
+  have hM : y ⬝ᵥ y / (y ⬝ᵥ s) ≤ M := (div_le_iff₀ hsy).2 hMk
+  have hlog : Real.log m ≤ Real.log (y ⬝ᵥ s / (s ⬝ᵥ s)) :=
+    Real.log_le_log hm ((le_div_iff₀ hss).2 (by rwa [dotProduct_comm s s] at hmk))
+  rw [hrun.update k, ← hrun.sq_dotProduct_div_eq hB]
+  linarith [hB.trace_sub_log_det_bfgsUpdate_le hsy]
+
+/-- **The angles of a BFGS run do not degenerate.** Let the steps satisfy the Wolfe conditions
+with `c₂ < 1`, let no gradient along the run vanish, and let the curvature ratios of the steps
+`s = x (k + 1) - x k` and gradient changes `y = ∇ f (x (k + 1)) - ∇ f (x k)` satisfy
+`m ‖s‖² ≤ ⟪s, y⟫` and `‖y‖² ≤ M ⟪s, y⟫` with `m > 0`. Then the squared cosines of the angles
+between the gradients and the quasi-Newton directions are at least some `δ > 0` for infinitely
+many `k` (Nocedal–Wright, proof of Theorem 6.5). -/
+theorem exists_frequently_le_inner_sq_div (hrun : IsBFGSRun f c₁ c₂ x B α) (hc₂ : c₂ < 1)
+    (hg : ∀ k, ∇ f (x k) ≠ 0) {m M : ℝ} (hm : 0 < m)
+    (hmk : ∀ k, m * ‖x (k + 1) - x k‖ ^ 2 ≤ ⟪x (k + 1) - x k, ∇ f (x (k + 1)) - ∇ f (x k)⟫_ℝ)
+    (hMk : ∀ k, ‖∇ f (x (k + 1)) - ∇ f (x k)‖ ^ 2 ≤
+      M * ⟪x (k + 1) - x k, ∇ f (x (k + 1)) - ∇ f (x k)⟫_ℝ) :
+    ∃ δ > 0, ∃ᶠ k in atTop, δ ≤ ⟪∇ f (x k), bfgsDirection (B k) (∇ f (x k))⟫_ℝ ^ 2 /
+      (‖∇ f (x k)‖ ^ 2 * ‖bfgsDirection (B k) (∇ f (x k))‖ ^ 2) := by
+  set ψ : ℕ → ℝ := fun k ↦ (B k).trace - Real.log (B k).det
+  set c := M - Real.log m - 1
+  refine ⟨Real.exp (-c - 1), Real.exp_pos _, ?_⟩
+  by_contra hfreq
+  simp only [not_frequently, not_le, eventually_atTop] at hfreq
+  obtain ⟨N, hN⟩ := hfreq
+  -- After `N` the logarithm of the squared cosine is below `-c - 1`, so `ψ` drops by `1`.
+  have hdrop (k : ℕ) (hk : N ≤ k) : ψ (k + 1) ≤ ψ k - 1 := by
+    have hpos : 0 < ⟪∇ f (x k), bfgsDirection (B k) (∇ f (x k))⟫_ℝ ^ 2 /
+        (‖∇ f (x k)‖ ^ 2 * ‖bfgsDirection (B k) (∇ f (x k))‖ ^ 2) := by
+      have := ((hrun.posDef hc₂ k).inner_bfgsDirection_neg (hg k)).ne
+      have := norm_pos_iff.2 (hg k)
+      have := norm_pos_iff.2 (bfgsDirection_ne_zero (hrun.posDef hc₂ k).isUnit (hg k))
+      positivity
+    have hlog := (Real.log_lt_iff_lt_exp hpos).2 (hN k hk)
+    linarith [hrun.trace_sub_log_det_succ_le hc₂ (hg k) hm (hmk k) (hMk k)]
+  have hle (j : ℕ) : ψ (N + j) ≤ ψ N - j := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      rw [← add_assoc]
+      push_cast
+      linarith [hdrop (N + j) (Nat.le_add_right N j)]
+  -- But `ψ` stays above the dimension.
+  have hlow (k : ℕ) : 0 ≤ ψ k := by
+    linarith [(hrun.posDef hc₂ k).log_det_le_trace_sub_card,
+      (Nat.cast_nonneg (Fintype.card ι) : (0 : ℝ) ≤ _)]
+  have h := hle (⌈ψ N⌉₊ + 1)
+  push_cast at h
+  linarith [hlow (N + (⌈ψ N⌉₊ + 1)), Nat.le_ceil (ψ N)]
+
+/-- **A BFGS run with bounded curvature ratios approaches stationarity** (Nocedal–Wright, proof of
+Theorem 6.5). Let `f` be bounded below on the initial sublevel set and have a gradient that is
+Lipschitz there, let the steps satisfy the Wolfe conditions with `0 < c₁` and `c₂ < 1`, and let the
+steps `s = x (k + 1) - x k` and gradient changes `y = ∇ f (x (k + 1)) - ∇ f (x k)` satisfy
+`m ‖s‖² ≤ ⟪s, y⟫` with `m > 0`. Then `liminf ‖∇ f (x k)‖ = 0`: for every `ε > 0`,
+`‖∇ f (x k)‖ < ε` for infinitely many `k`. The upper curvature bound `‖y‖² ≤ (L² / m) ⟪s, y⟫`
+follows from the Lipschitz bound. -/
+theorem frequently_norm_gradient_lt (hrun : IsBFGSRun f c₁ c₂ x B α) (hc₁ : 0 < c₁)
+    (hc₂ : c₂ < 1) (hbdd : BddBelow (f '' {y | f y ≤ f (x 0)})) {L : ℝ≥0}
+    (hlip : LipschitzOnWith L (∇ f) {y | f y ≤ f (x 0)}) {m : ℝ} (hm : 0 < m)
+    (hmk : ∀ k, m * ‖x (k + 1) - x k‖ ^ 2 ≤ ⟪x (k + 1) - x k, ∇ f (x (k + 1)) - ∇ f (x k)⟫_ℝ)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ᶠ k in atTop, ‖∇ f (x k)‖ < ε := by
+  by_cases h0 : ∃ k, ∇ f (x k) = 0
+  · -- A run that reaches a stationary point stays there.
+    obtain ⟨k, hk⟩ := h0
+    refine (eventually_atTop.2 ⟨k, fun j hj ↦ ?_⟩).frequently
+    simpa [hrun.eq_of_le_of_gradient_eq_zero hk hj, hk] using hε
+  simp only [not_exists] at h0
+  have hp k := ((hrun.posDef hc₂ k).inner_bfgsDirection_neg (h0 k)).le
+  -- Sufficient decrease keeps the run in the initial sublevel set, where `∇ f` is Lipschitz.
+  have hmem (k : ℕ) : x k ∈ {y | f y ≤ f (x 0)} :=
+    antitone_apply_of_isWolfeStep hc₁.le hp hrun.wolfe hrun.step (Nat.zero_le k)
+  -- Hence `‖y‖² ≤ L² ‖s‖² ≤ (L² / m) ⟪s, y⟫`.
+  have hMk (k : ℕ) : ‖∇ f (x (k + 1)) - ∇ f (x k)‖ ^ 2 ≤
+      (L ^ 2 / m : ℝ) * ⟪x (k + 1) - x k, ∇ f (x (k + 1)) - ∇ f (x k)⟫_ℝ :=
+    calc ‖∇ f (x (k + 1)) - ∇ f (x k)‖ ^ 2 ≤ ((L : ℝ) * ‖x (k + 1) - x k‖) ^ 2 :=
+          pow_le_pow_left₀ (norm_nonneg _) (hlip.norm_sub_le (hmem (k + 1)) (hmem k)) 2
+      _ = (L ^ 2 / m : ℝ) * (m * ‖x (k + 1) - x k‖ ^ 2) := by field_simp
+      _ ≤ _ := mul_le_mul_of_nonneg_left (hmk k) (by positivity)
+  obtain ⟨δ, hδ, hfreq⟩ := hrun.exists_frequently_le_inner_sq_div hc₂ h0 hm hmk hMk
+  -- The terms `cos² θ k ‖∇ f (x k)‖²` of the Zoutendijk series tend to zero.
+  have hsum := summable_zoutendijk hc₁ hc₂ hbdd hlip hp hrun.wolfe hrun.step
+  have hev := hsum.tendsto_atTop_zero.eventually (gt_mem_nhds (by positivity : 0 < δ * ε ^ 2))
+  refine (hfreq.and_eventually hev).mono fun k ⟨hk, hk'⟩ ↦ ?_
+  have hp := bfgsDirection_ne_zero (hrun.posDef hc₂ k).isUnit (h0 k)
+  have hg2 : 0 < ‖∇ f (x k)‖ ^ 2 := by have := norm_pos_iff.2 (h0 k); positivity
+  have hp2 : 0 < ‖bfgsDirection (B k) (∇ f (x k))‖ ^ 2 := by
+    have := norm_pos_iff.2 hp; positivity
+  -- `δ ‖∇ f (x k)‖² ≤ cos² θ k ‖∇ f (x k)‖² < δ ε²`.
+  rw [le_div_iff₀ (mul_pos hg2 hp2)] at hk
+  rw [div_lt_iff₀ hp2] at hk'
+  have hlt : ‖∇ f (x k)‖ ^ 2 < ε ^ 2 := by nlinarith
+  exact (pow_lt_pow_iff_left₀ (norm_nonneg _) hε.le two_ne_zero).1 hlt
+
+/-- A run whose quasi-Newton direction vanishes at step `N` stays at `x N` with the matrix `B N`
+from then on. -/
+private theorem apply_eq_of_bfgsDirection_eq_zero (hrun : IsBFGSRun f c₁ c₂ x B α) {N : ℕ}
+    (hN : bfgsDirection (B N) (∇ f (x N)) = 0) {k : ℕ} (hk : N ≤ k) :
+    x k = x N ∧ B k = B N := by
+  induction k, hk using Nat.le_induction with
+  | base => exact ⟨rfl, rfl⟩
+  | succ k _ ih =>
+    have hx : x (k + 1) = x N := by rw [hrun.step, ih.1, ih.2, hN, smul_zero, add_zero]
+    refine ⟨hx, ?_⟩
+    rw [hrun.update, hx, ih.1, ih.2, sub_self, WithLp.ofLp_zero, bfgsUpdate_zero]
+
+/-- Along a run, at a step whose direction `p` does not vanish, the Dennis–Moré quotient of the
+step equals the quotient `‖∇ f (x k) + H p‖ / ‖p‖`, for every linear map `H`. -/
+private theorem norm_toEuclideanCLM_sub_div_eq (hrun : IsBFGSRun f c₁ c₂ x B α) {k : ℕ}
+    (hp : bfgsDirection (B k) (∇ f (x k)) ≠ 0) (H : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) :
+    ‖toEuclideanCLM (𝕜 := ℝ) (B k) (x (k + 1) - x k) - H (x (k + 1) - x k)‖ /
+        ‖x (k + 1) - x k‖ =
+      ‖∇ f (x k) + H (bfgsDirection (B k) (∇ f (x k)))‖ / ‖bfgsDirection (B k) (∇ f (x k))‖ := by
+  have hα := (isWolfeStep_iff.mp (hrun.wolfe k)).1
+  rw [hrun.step k, add_sub_cancel_left, map_smul, map_smul, ← smul_sub, norm_smul, norm_smul,
+    mul_div_mul_left _ _ (norm_ne_zero_iff.2 hα.ne'),
+    toEuclideanCLM_bfgsDirection (isUnit_of_bfgsDirection_ne_zero hp)]
+  congr 1
+  rw [← norm_neg]
+  congr 1
+  abel
+
+/-- **The unit step along a BFGS run under the Dennis–Moré condition** (Nocedal–Wright,
+Theorem 6.6, its last part, with `c₁ < 1/2`). Let `f` be `C²`, let the points of a BFGS run
+converge to `x⋆` with `∇ f x⋆ = 0` and positive definite Hessian `H` at `x⋆`, and let the matrices
+satisfy the Dennis–Moré condition `‖(B k - H) sₖ‖ / ‖sₖ‖ → 0` along the steps
+`sₖ = x (k + 1) - x k`. Then the unit step is eventually a Wolfe step for every `c₁ < 1/2` and
+`c₂ > 0`, and if `α k = 1` eventually, the convergence is superlinear. -/
+theorem eventually_isWolfeStep_one_and_superlinear {xs : EuclideanSpace ℝ ι}
+    (hrun : IsBFGSRun f c₁ c₂ x B α) (hc₁ : c₁ < 1 / 2) (hc₂ : 0 < c₂) (hf : ContDiff ℝ 2 f)
+    (hlim : Tendsto x atTop (𝓝 xs)) (hg : ∇ f xs = 0)
+    (hpd : ∀ v, v ≠ 0 → 0 < ⟪fderiv ℝ (∇ f) xs v, v⟫_ℝ)
+    (hdm : Tendsto (fun k => ‖toEuclideanCLM (𝕜 := ℝ) (B k) (x (k + 1) - x k) -
+        fderiv ℝ (∇ f) xs (x (k + 1) - x k)‖ / ‖x (k + 1) - x k‖) atTop (𝓝 0)) :
+    (∀ᶠ k in atTop, IsWolfeStep f c₁ c₂ (x k) (bfgsDirection (B k) (∇ f (x k))) 1) ∧
+      ((∀ᶠ k in atTop, α k = 1) →
+        Tendsto (fun k => ‖x (k + 1) - xs‖ / ‖x k - xs‖) atTop (𝓝 0)) := by
+  set H := fderiv ℝ (∇ f) xs
+  by_cases hp : ∀ k, bfgsDirection (B k) (∇ f (x k)) ≠ 0
+  · -- The Dennis–Moré quotient is the quotient of the unit step theorem with the Hessian at `x⋆`.
+    exact eventually_isWolfeStep_one_and_superlinear_of_limit_hessian hc₁ hc₂ hf hp hrun.step
+      hlim hg hpd (hdm.congr fun k ↦ hrun.norm_toEuclideanCLM_sub_div_eq (hp k) H)
+  · -- A vanishing direction stops the run, necessarily at `x⋆`, and both claims are immediate.
+    push Not at hp
+    obtain ⟨N, hN⟩ := hp
+    have hxs : x N = xs := tendsto_nhds_unique
+      (tendsto_atTop_of_eventually_const fun k hk ↦
+        (hrun.apply_eq_of_bfgsDirection_eq_zero hN hk).1) hlim
+    have hev : ∀ᶠ k in atTop, x k = xs ∧ bfgsDirection (B k) (∇ f (x k)) = 0 :=
+      eventually_atTop.2 ⟨N, fun k hk ↦ by
+        rw [(hrun.apply_eq_of_bfgsDirection_eq_zero hN hk).1,
+          (hrun.apply_eq_of_bfgsDirection_eq_zero hN hk).2]
+        exact ⟨hxs, hN⟩⟩
+    refine ⟨hev.mono fun k hk ↦ by simp [hk.2, isWolfeStep_iff], fun _ ↦ ?_⟩
+    refine tendsto_const_nhds.congr' (((tendsto_add_atTop_nat 1).eventually hev).mono ?_)
+    intro k hk
+    simp [hk.1]
 
 end IsBFGSRun
 

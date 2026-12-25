@@ -175,14 +175,9 @@ theorem dualEval_clebschGordanRecouplingEquiv (hq : IsGenericQuantumParameter q)
         (clebschGordanRecouplingEquiv hq y)) =
     dualEval ℂ (UqSl2 q) (ClebschGordanLeft q m n p ε δ ζ)
       (tmul ℂ (UqSl2 q)
-        (clebschGordanLeftDualEquiv hq (clebschGordanRecouplingEquiv hq x)) y) := by
-  apply (trivialEquiv ℂ (UqSl2 q)).injective
-  simp only [dualEval_tmul, LinearEquiv.apply_symm_apply]
-  have h := LinearMap.congr_fun (dualTranspose_clebschGordanRecouplingEquiv
-    (m := m) (n := n) (p := p) (ε := ε) (δ := δ) (ζ := ζ) hq) x
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    dualEquiv_dualTranspose_apply] using
-    congrArg (fun φ => dualEquiv ℂ (UqSl2 q) _ φ y) h
+        (clebschGordanLeftDualEquiv hq (clebschGordanRecouplingEquiv hq x)) y) :=
+  dualEval_tmul_of_dualTranspose_comp ℂ (UqSl2 q) _ _ _ _ _
+    (dualTranspose_clebschGordanRecouplingEquiv hq) x y
 
 /-- Recoupling preserves coevaluation: the vector coordinates recouple forwards
 and their reversed dual coordinates recouple backwards. The cups are the native
@@ -198,27 +193,8 @@ theorem tensorMap_clebschGordanRecouplingEquiv_comp_dualCoeval
         (dualCoeval ℂ (UqSl2 q) (ClebschGordanLeft q m n p ε δ ζ))) =
     (tensorMap ℂ (UqSl2 q) LinearMap.id
       (clebschGordanRightDualEquiv hq).symm.toLinearMap).comp
-      (dualCoeval ℂ (UqSl2 q) (ClebschGordanRight q m n p ε δ ζ)) := by
-  let e := clebschGordanRecouplingEquiv (m := m) (n := n) (p := p)
-    (ε := ε) (δ := δ) (ζ := ζ) hq
-  let r := clebschGordanRecouplingEquiv (m := p) (n := n) (p := m)
-    (ε := ζ) (δ := δ) (ζ := ε) hq
-  have hd : r.symm.toLinearMap.comp (clebschGordanLeftDualEquiv hq).symm.toLinearMap =
-      (clebschGordanRightDualEquiv hq).symm.toLinearMap.comp
-        (dualTranspose ℂ (UqSl2 q) e.symm.toLinearMap) := by
-    apply LinearMap.ext
-    intro φ
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-    apply (clebschGordanRightDualEquiv hq).injective
-    apply (dualCongr ℂ (UqSl2 q) e).injective
-    have h := LinearMap.congr_fun (dualTranspose_clebschGordanRecouplingEquiv
-      (m := m) (n := n) (p := p) (ε := ε) (δ := δ) (ζ := ζ) hq)
-      (r.symm ((clebschGordanLeftDualEquiv hq).symm φ))
-    simpa [e, r, ← toLinearMap_dualCongr, ← dualCongr_symm] using h
-  rw [← LinearMap.comp_assoc, ← tensorMap_comp, LinearMap.comp_id, hd]
-  simpa only [← LinearMap.comp_assoc, ← tensorMap_comp, LinearMap.id_comp] using congrArg
-    (fun f => (tensorMap ℂ (UqSl2 q) LinearMap.id
-      (clebschGordanRightDualEquiv hq).symm.toLinearMap).comp f)
-    (tensorMap_comp_dualCoeval ℂ (UqSl2 q) _ e)
+      (dualCoeval ℂ (UqSl2 q) (ClebschGordanRight q m n p ε δ ζ)) :=
+  tensorMap_comp_dualCoeval_of_dualTranspose_comp ℂ (UqSl2 q) _ _ _ _ _
+    (dualTranspose_clebschGordanRecouplingEquiv hq)
 
 end TauCeti.UqSl2

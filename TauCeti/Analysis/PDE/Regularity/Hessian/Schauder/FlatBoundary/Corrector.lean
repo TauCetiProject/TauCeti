@@ -139,20 +139,15 @@ private theorem norm_iteratedFDeriv_zero_halfSq (y : E) :
 private theorem norm_iteratedFDeriv_one_halfSq_le (y : E) :
     ‖iteratedFDeriv ℝ 1 (halfSq (n := n)) y‖ ≤ |y 0| := by
   rw [norm_iteratedFDeriv_one, fderiv_halfSq, norm_smul, Real.norm_eq_abs]
-  refine mul_le_of_le_one_right (abs_nonneg _) ?_
-  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun m ↦ ?_
-  simpa using PiLp.norm_apply_le m 0
-
-private theorem norm_proj_zero_le : ‖ℓ₀‖ ≤ 1 :=
-  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun m ↦ by
-    simpa using PiLp.norm_apply_le m 0
+  exact mul_le_of_le_one_right (abs_nonneg _) (PiLp.norm_proj_le_one 0)
 
 theorem norm_iteratedFDeriv_two_halfSq_le (y : E) :
     ‖iteratedFDeriv ℝ 2 (halfSq (n := n)) y‖ ≤ 1 := by
   rw [← norm_iteratedFDeriv_fderiv, norm_iteratedFDeriv_one, fderiv_fderiv_halfSq]
   calc ‖ContinuousLinearMap.smulRight ℓ₀ ℓ₀‖ = ‖ℓ₀‖ * ‖ℓ₀‖ :=
         ContinuousLinearMap.norm_smulRight_apply _ _
-    _ ≤ 1 * 1 := mul_le_mul norm_proj_zero_le norm_proj_zero_le (norm_nonneg _) zero_le_one
+    _ ≤ 1 * 1 := mul_le_mul (PiLp.norm_proj_le_one 0) (PiLp.norm_proj_le_one 0)
+        (norm_nonneg _) zero_le_one
     _ = 1 := one_mul 1
 
 private theorem iteratedFDeriv_three_halfSq (y : E) :

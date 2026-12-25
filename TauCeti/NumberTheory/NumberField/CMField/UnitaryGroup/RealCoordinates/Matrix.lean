@@ -29,12 +29,22 @@ that move integrals over the real coordinates to the coordinates of a unitary fr
 
 * `TauCeti.CMType.realMatrix_mul`, `TauCeti.CMType.conjTranspose_realMatrix`,
   `TauCeti.CMType.realMatrix_one`: `Φ(M N) = Φ(M) Φ(N)`, `Φ(M)ᴴ = Φ(Mᴴ)` and `Φ(1) = 1`.
+* `TauCeti.CMType.realMatrix_diagonal_intCast`: the real matrix of a diagonal matrix of signs is the
+  matrix of the signs repeated at every place.
+* `TauCeti.CMType.realMatrixL_mulVec_add_realMatrixI_mulVec_add_realMatrixK_mulVec`:
+  `Φ(M_l) a + Φ(M_ι) u + Φ(M_k) b` is `Φ(M)` applied to the vector with blocks `a`, `b`, `u`.
+* `TauCeti.CMType.realMatrix_kronecker_transpose_mulVec_apply`,
+  `TauCeti.CMType.of_realMatrix_kronecker_transpose_mulVec`: `Φ(M ⊗ Nᵀ) y = (M_w y_w N_w)_w`.
 * `TauCeti.CMType.conjTranspose_realMatrix_mul_self`: for `Mᴴ M = 1`, the real matrix has
   orthonormal columns, so it keeps the Gaussian and, for square `M`, the Fock measure
   (`TauCeti.Fock.gaussian_mulVec_of_conjTranspose_mul_self`,
   `TauCeti.Fock.measurePreserving_mulVec_of_conjTranspose_mul_self`).
 * `TauCeti.WeilData.realCoord_realMatrix_mulVec`, `TauCeti.WeilData.realVec_realMatrix_mulVec`:
   `κ(Φ(M) y) = M κ(y)`, and the same for real vectors.
+* `TauCeti.WeilData.of_realCoord_symm_vec_transpose`: the real
+  coordinates of the entries of a matrix.
+* `TauCeti.WeilData.det_inv_realScale_smul_map`, `TauCeti.WeilData.isUnit_inv_realScale_smul_map`:
+  the determinant of the real coordinates of a square matrix, and their invertibility.
 * `TauCeti.WeilData.realVec_eq_adelicMulVec_of_mul_conjTranspose_eq_one`: for `M_∞ M_∞ᴴ = 1`, a
   real vector is `M` applied to the real vectors of its block coordinates `Φ(M_l)ᴴ y`, `Φ(M_k)ᴴ y`,
   `Φ(M_ι)ᴴ y`.
@@ -54,7 +64,7 @@ public section
 noncomputable section
 
 open Matrix NumberField
-open scoped NumberField.AdeleRing ComplexConjugate
+open scoped Kronecker NumberField.AdeleRing ComplexConjugate
 
 namespace TauCeti
 
@@ -114,6 +124,46 @@ theorem realMatrix_one [DecidableEq n] :
   simp only [realMatrix, Matrix.map_one _ (map_zero _) (map_one _), reindex_apply]
   rw [← Pi.one_def, blockDiagonal_one, submatrix_one_equiv]
 
+omit [NumberField E] [IsCMField E] in
+/-- The real matrix of the diagonal matrix of the signs `s` is the matrix of the signs `s` repeated
+at every infinite place. -/
+@[simp]
+theorem realMatrix_diagonal_intCast [DecidableEq n] (s : n → ℤˣ) :
+    Φ.realMatrix (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) =
+      Fock.signMatrix (Fock.blockSign (InfinitePlace E) s) := by
+  ext ⟨w, i⟩ ⟨v, j⟩
+  rw [realMatrix_apply, Fock.signMatrix_eq_diagonal]
+  by_cases hw : w = v <;> by_cases hi : i = j <;> simp [hw, hi]
+
+omit [IsCMField E] in
+/-- The real matrix of `M ⊗ Nᵀ` sends a family of matrices `y_w` to the family `M_w y_w N_w`, for
+the matrices `M_w` and `N_w` read in `ℂ` through `Φ_w`. -/
+theorem realMatrix_kronecker_transpose_mulVec_apply [Fintype n] [Fintype m] {a b : Type*}
+    (M : Matrix a n (InfiniteAdeleRing E)) (N : Matrix m b (InfiniteAdeleRing E))
+    (y : InfinitePlace E × n × m → ℂ) (w : InfinitePlace E) (i : a) (j : b) :
+    (Φ.realMatrix (M ⊗ₖ Nᵀ) *ᵥ y) (w, i, j) =
+      (M.map (Φ.infiniteAdeleToComplex w) * of (fun i j ↦ y (w, i, j)) *
+        N.map (Φ.infiniteAdeleToComplex w)) i j := by
+  calc (Φ.realMatrix (M ⊗ₖ Nᵀ) *ᵥ y) (w, i, j)
+      = ((M.map (Φ.infiniteAdeleToComplex w) ⊗ₖ Nᵀ.map (Φ.infiniteAdeleToComplex w)) *ᵥ
+          vec (of fun i j ↦ y (w, i, j))ᵀ) (i, j) := by
+        rw [realMatrix_mulVec_apply]
+        simp [mulVec, dotProduct, vec]
+    _ = _ := by
+        rw [kronecker_mulVec_vec, transpose_map, ← transpose_mul, ← transpose_mul,
+          ← Matrix.mul_assoc]
+        simp only [vec, transpose_apply]
+
+omit [IsCMField E] in
+/-- The real matrix of `M ⊗ Nᵀ` on the matrix at one infinite place: it is `M_w y_w N_w`. -/
+theorem of_realMatrix_kronecker_transpose_mulVec [Fintype n] [Fintype m] {a b : Type*}
+    (M : Matrix a n (InfiniteAdeleRing E)) (N : Matrix m b (InfiniteAdeleRing E))
+    (y : InfinitePlace E × n × m → ℂ) (w : InfinitePlace E) :
+    (of fun i j ↦ (Φ.realMatrix (M ⊗ₖ Nᵀ) *ᵥ y) (w, i, j)) =
+      M.map (Φ.infiniteAdeleToComplex w) * of (fun i j ↦ y (w, i, j)) *
+        N.map (Φ.infiniteAdeleToComplex w) :=
+  Matrix.ext fun i j ↦ Φ.realMatrix_kronecker_transpose_mulVec_apply M N y w i j
+
 /-- For a matrix `M` over `E_∞` with `Mᴴ M = 1`, the real matrix of `M` has orthonormal columns:
 `Φ(M)ᴴ Φ(M) = 1`. -/
 theorem conjTranspose_realMatrix_mul_self [Fintype n] [DecidableEq m]
@@ -143,6 +193,21 @@ abbrev realMatrixI (M : Matrix n ((p ⊕ p) ⊕ n₀) (InfiniteAdeleRing E)) :
     Matrix (InfinitePlace E × n) (InfinitePlace E × n₀) ℂ :=
   Φ.realMatrix (M.submatrix id Sum.inr)
 
+omit [IsCMField E] in
+/-- For the blocks `M_l`, `M_k`, `M_ι` of a matrix `M` on `(p ⊕ p) ⊕ n₀`, the vector
+`Φ(M_l) a + Φ(M_ι) u + Φ(M_k) b` is `Φ(M)` applied to the vector with `a`, `b` and `u` in the three
+blocks. -/
+theorem realMatrixL_mulVec_add_realMatrixI_mulVec_add_realMatrixK_mulVec [Fintype p] [Fintype n₀]
+    (M : Matrix n ((p ⊕ p) ⊕ n₀) (InfiniteAdeleRing E)) (a b : InfinitePlace E × p → ℂ)
+    (u : InfinitePlace E × n₀ → ℂ) :
+    Φ.realMatrixL M *ᵥ a + Φ.realMatrixI M *ᵥ u + Φ.realMatrixK M *ᵥ b =
+      Φ.realMatrix M *ᵥ fun x ↦
+        Sum.elim (Sum.elim (fun i ↦ a (x.1, i)) fun i ↦ b (x.1, i)) (fun i ↦ u (x.1, i)) x.2 := by
+  ext ⟨w, i⟩
+  simp only [Pi.add_apply, realMatrix_mulVec_apply, Fintype.sum_sum_type, submatrix_apply, id,
+    Function.comp_apply, Sum.elim_inl, Sum.elim_inr]
+  ring
+
 end Blocks
 
 end CMType
@@ -166,6 +231,36 @@ theorem realCoord_realMatrix_mulVec (M : Matrix n m (InfiniteAdeleRing E))
   rw [map_mul, CMType.infiniteAdeleToComplex_apply (a := W.realCoord y j),
     completionEmbedding_realCoord_apply]
   ring
+
+omit [DecidableEq (InfinitePlace E)] in
+/-- The real coordinates of the entries of a matrix `Z` over `E_∞`, read as a matrix at the infinite
+place `w`, are `r_w⁻¹ Φ_w(Z_w)`, with `r_w` the real scale `TauCeti.WeilData.realScale` at `w`. -/
+theorem of_realCoord_symm_vec_transpose {a b : Type*} (Z : Matrix a b (InfiniteAdeleRing E))
+    (w : InfinitePlace E) :
+    of (fun i j ↦ W.realCoord.symm (vec Zᵀ) (w, i, j)) =
+      (W.realScale w : ℂ)⁻¹ • Z.map (Φ.infiniteAdeleToComplex w) := by
+  ext i j
+  simp [vec]
+
+omit [DecidableEq (InfinitePlace E)] in
+/-- The determinant of the real coordinates `r_w⁻¹ Φ_w(B_w)` of a square matrix `B` over `E_∞` is
+`r_w^{-|b|} Φ_w(det B)_w`. -/
+theorem det_inv_realScale_smul_map {b : Type*} [Fintype b] [DecidableEq b]
+    (B : Matrix b b (InfiniteAdeleRing E)) (w : InfinitePlace E) :
+    ((W.realScale w : ℂ)⁻¹ • B.map (Φ.infiniteAdeleToComplex w)).det =
+      (W.realScale w : ℂ)⁻¹ ^ Fintype.card b * Φ.infiniteAdeleToComplex w B.det := by
+  rw [det_smul, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
+
+omit [DecidableEq (InfinitePlace E)] in
+/-- The real coordinates `r_w⁻¹ Φ_w(B_w)` of an invertible matrix `B` over `E_∞` are
+invertible. -/
+theorem isUnit_inv_realScale_smul_map {b : Type*} [Fintype b] [DecidableEq b]
+    (B : GL b (InfiniteAdeleRing E)) (w : InfinitePlace E) :
+    IsUnit ((W.realScale w : ℂ)⁻¹ •
+      (B : Matrix b b (InfiniteAdeleRing E)).map (Φ.infiniteAdeleToComplex w)) := by
+  have h : ((W.realScale w : ℂ))⁻¹ ≠ 0 := inv_ne_zero (W.ofReal_realScale_ne_zero w)
+  simpa only [Units.smul_def, Units.val_mk0, RingHom.mapMatrix_apply] using
+    (B.isUnit.map (Φ.infiniteAdeleToComplex w).mapMatrix).smul (Units.mk0 _ h)
 
 /-- The real vector of `realMatrix(M) y` is the adelic matrix pair `(M, M_f)` applied to the
 real vector of `y`, for any finite part `M_f`. -/

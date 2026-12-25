@@ -11,6 +11,7 @@ public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.LinearAlgebra.BilinearForm.Characteristic
 public import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Basic
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Data.ZMod.Eight
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Parity
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -175,16 +176,8 @@ their signs is `-1`. -/
 theorem IsJordanSplitting.sum_if_constituentSign_eq_neg_one
     (h : B.IsJordanSplitting 2 N) (u : Finset ℕ) :
     (∑ i ∈ u, if h.constituentSign i = -1 then (4 : ZMod (2 ^ 3)) else 0) =
-      if ∏ i ∈ u, h.constituentSign i = -1 then 4 else 0 := by
-  classical
-  induction u using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.sum_insert ha, ih]
-    rcases h.constituentSign_eq_one_or_neg_one a with h1 | h1 <;>
-      rcases Finset.prod_eq_one_or_neg_one s fun i _ ↦ h.constituentSign_eq_one_or_neg_one i with
-        h2 | h2 <;>
-      (rw [h1, h2]; decide)
+      if ∏ i ∈ u, h.constituentSign i = -1 then 4 else 0 :=
+  ZMod.sum_ite_eq_neg_one_eq_ite_prod_eq_neg_one u fun i _ ↦ h.constituentSign_eq_one_or_neg_one i
 
 /-- The product of `h.constituentSign` over a finite set `u` is `-1` iff the sum of `4` over the
 indices in `u` with sign `-1` equals `4` in `ZMod 8`. -/
@@ -280,6 +273,44 @@ theorem IsJordanSplitting.constituentSign_eq_χ₈_constituentOddity (h : B.IsJo
   rw [h.constituentSign_eq (h.pow_smul_constituentForm i) d,
     h.constituentOddity_eq hB (h.pow_smul_constituentForm i) hd, Matrix.det_unique,
     toMatrix_apply, Fin.default_eq_zero]
+
+/-- **The oddity of a constituent of rank one, read off any vector of norm `2 ^ i * u`.** If the
+constituent `N i` has rank one and contains a vector `v` with `B v v = 2 ^ i * u` for a unit `u`,
+its oddity is the residue of `u` modulo `8`. Here `v` may be any such vector of `N i`, not only a
+chosen generator. -/
+theorem IsJordanSplitting.constituentOddity_eq_of_apply_self (h : B.IsJordanSplitting 2 N)
+    (hB : B.IsSymm) {i : ℕ} (hi : finrank ℤ_[2] (N i) = 1) {v : M} (hv : v ∈ N i) {u : ℤ_[2]}
+    (hu : IsUnit u) (hvv : B v v = 2 ^ i * u) :
+    h.constituentOddity hB i = PadicInt.toZModPow 3 u := by
+  have := h.free i; have := h.finite i
+  let d := Module.finBasisOfFinrankEq ℤ_[2] (N i) hi
+  have hd : (h.constituentForm i).IsCharacteristic (d 0) :=
+    ((h.isSymm_constituentForm hB i).isCharacteristic_iff_forall_basis
+      PadicInt.two_dvd_sq_sub_self d).mpr fun j ↦ by simp [Subsingleton.elim j 0]
+  rw [h.constituentOddity_eq hB (h.pow_smul_constituentForm i) hd]
+  -- Write `v = c • d 0`; then `c * c * C (d 0) (d 0) = u`, so `c` is a unit, and unit squares
+  -- are `1` modulo `8`.
+  set c := d.repr ⟨v, hv⟩ 0
+  have hvc : (⟨v, hv⟩ : N i) = c • d 0 := by
+    conv_lhs => rw [← d.sum_repr ⟨v, hv⟩]
+    simp [c]
+  have hC : h.constituentForm i ⟨v, hv⟩ ⟨v, hv⟩ = u := by
+    have h2 := LinearMap.congr_fun₂ (h.pow_smul_constituentForm i) ⟨v, hv⟩ ⟨v, hv⟩
+    rw [LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul, restrict_apply] at h2
+    exact mul_left_cancel₀ (pow_ne_zero i two_ne_zero) (h2.trans hvv)
+  rw [hvc, map_smul, map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, ← mul_assoc] at hC
+  have hc : IsUnit c := isUnit_of_mul_isUnit_left (isUnit_of_mul_isUnit_left (hC ▸ hu))
+  rw [← hC, map_mul, map_mul, PadicInt.isUnit_iff_toZModPow_three_mul_self.mp hc, one_mul]
+
+/-- **The sign of a constituent of rank one, read off any vector of norm `2 ^ i * u`.** If the
+constituent `N i` has rank one and contains a vector `v` with `B v v = 2 ^ i * u` for a unit `u`,
+its sign is `χ₈(u)`. -/
+theorem IsJordanSplitting.constituentSign_eq_of_apply_self (h : B.IsJordanSplitting 2 N)
+    (hB : B.IsSymm) {i : ℕ} (hi : finrank ℤ_[2] (N i) = 1) {v : M} (hv : v ∈ N i) {u : ℤ_[2]}
+    (hu : IsUnit u) (hvv : B v v = 2 ^ i * u) :
+    h.constituentSign i = χ₈ (PadicInt.toZModPow 3 u) := by
+  rw [h.constituentSign_eq_χ₈_constituentOddity hB hi,
+    h.constituentOddity_eq_of_apply_self hB hi hv hu hvv]
 
 /-- Multiplying the Gram determinant of a constituent by a unit `c` (up to squares) multiplies its
 constituent sign by `χ₈(c)`. -/

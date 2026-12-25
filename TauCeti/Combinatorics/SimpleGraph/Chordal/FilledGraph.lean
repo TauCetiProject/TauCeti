@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Maps
 public import TauCeti.Combinatorics.SimpleGraph.Chordal.Elimination.Order
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.SetSeparator
 
 /-!
 # Elimination graphs and the filled graph
@@ -48,6 +49,11 @@ graph is the least supergraph of `G` for which the natural order is a perfect el
 * `SimpleGraph.eliminationGraph_le_filledGraph`: every elimination graph is contained in the
   filled graph.
 * `SimpleGraph.filledGraph_adj_iff`: **the fill-path theorem**.
+* `SimpleGraph.filledGraph_mono`: the filled graph is monotone in the graph.
+* `SimpleGraph.not_filledGraph_adj_of_isVertexSetSeparator`: two vertices separated by a set of
+  vertices larger than one of them are not adjacent in the filled graph.
+* `SimpleGraph.val_le_add_of_filledGraph_adj`: the filled graph of a graph whose edges join
+  vertices at most `p` apart has the same property.
 * `SimpleGraph.isPerfectEliminationOrder_filledGraph`: **Parter's rule**, the natural order is
   a perfect elimination ordering of the filled graph;
   `SimpleGraph.filledGraph_adj_of_adj_of_adj` states it in terms of adjacency.
@@ -310,6 +316,43 @@ theorem filledGraph_adj_iff (G : SimpleGraph (Fin n)) (i j : Fin n) :
     · exact Or.inl h
     · exact Or.inr (Or.inl h)
     · exact Or.inr (Or.inr (lt_min (Fin.lt_def.1 h₁) (Fin.lt_def.1 h₂)))
+
+/-- The filled graph is monotone: fill created in a graph is also created in every supergraph. -/
+@[gcongr]
+theorem filledGraph_mono {H : SimpleGraph (Fin n)} (h : G ≤ H) : G.filledGraph ≤ H.filledGraph :=
+  fun i j hij ↦ by
+    obtain ⟨hne, w, hw⟩ := (filledGraph_adj_iff G i j).1 hij
+    exact (filledGraph_adj_iff H i j).2 ⟨hne, w.mapLe h, by simpa using hw⟩
+
+/-- **Separation prevents fill.** If `S` separates `i` from `j` in `G`, avoids `i` and `j`, and
+contains only vertices larger than `i` or `j`, then `i` and `j` are not adjacent in the filled
+graph. -/
+theorem not_filledGraph_adj_of_isVertexSetSeparator {S : Set (Fin n)}
+    (hS : G.IsVertexSetSeparator S {i} {j}) (hi : i ∉ S) (hj : j ∉ S)
+    (hlt : ∀ v ∈ S, i < v ∨ j < v) : ¬G.filledGraph.Adj i j := fun h ↦ by
+  obtain ⟨-, w, hw⟩ := (filledGraph_adj_iff G i j).1 h
+  obtain ⟨v, hv, hvS⟩ := hS.exists_mem_support rfl rfl w
+  rcases hw v hv with rfl | rfl | ⟨hvi, hvj⟩
+  · exact hi hvS
+  · exact hj hvS
+  · rcases hlt v hvS with h | h
+    · exact lt_asymm hvi h
+    · exact lt_asymm hvj h
+
+/-- **The filled graph keeps the bandwidth.** If every edge of `G` joins vertices at most `p`
+apart, so does every edge of its filled graph. -/
+theorem val_le_add_of_filledGraph_adj {p : ℕ} (hG : ∀ k l, G.Adj k l → (k : ℕ) ≤ l + p)
+    (h : G.filledGraph.Adj i j) : (i : ℕ) ≤ j + p := by
+  obtain ⟨hij, w, hw⟩ := (filledGraph_adj_iff G i j).1 h
+  cases w with
+  | nil => exact (hij rfl).elim
+  | @cons _ v _ hv w =>
+    -- the first step goes from `i` to `j` or to a vertex below `j`
+    have := hG i v hv
+    rcases hw v (by simp) with rfl | rfl | ⟨-, hvj⟩
+    · exact (hv.ne rfl).elim
+    · exact this
+    · exact this.trans (by have := Fin.lt_def.1 hvj; lia)
 
 /-- **Parter's rule**: the natural order is a perfect elimination ordering of the filled graph;
 two larger neighbours of a vertex in the filled graph are adjacent. -/

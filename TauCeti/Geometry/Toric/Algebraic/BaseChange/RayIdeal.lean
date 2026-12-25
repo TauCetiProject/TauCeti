@@ -104,8 +104,8 @@ vanishes on the ray only if both do. -/
 theorem addSaturated_rayCharacterFace (ρ : ToricRay σ) :
     (rayCharacterFace hi hσ ρ).AddSaturated := by
   intro a b hab
-  simp only [mem_rayCharacterFace, AddSubmonoid.coe_add, AddMonoidHom.add_apply] at hab ⊢
-  exact (add_eq_zero_iff_of_nonneg (apply_primitiveGenerator_nonneg hi hσ ρ a)
+  simp only [mem_rayCharacterFace, AddSubmonoid.coe_add, add_apply] at hab ⊢
+  exact (add_eq_zero_iff_of_nonneg_left (apply_primitiveGenerator_nonneg hi hσ ρ a)
     (apply_primitiveGenerator_nonneg hi hσ ρ b)).mp hab
 
 /-! ### The ray ideal -/
@@ -156,41 +156,79 @@ instance isPrime_rayChartIdeal [NoZeroDivisors R] [Nontrivial R] (ρ : ToricRay 
     (rayChartIdeal hi hσ R ρ).IsPrime :=
   (rayCharacterFace hi hσ ρ).faceIdeal_isPrime (addSaturated_rayCharacterFace hi hσ ρ)
 
+lemma addSaturated_biInf_rayCharacterFace (J : Set (ToricRay σ)) :
+    (⨅ ρ ∈ J, rayCharacterFace hi hσ ρ).AddSaturated :=
+  .iInf fun ρ ↦ .iInf fun _ ↦ addSaturated_rayCharacterFace hi hσ ρ
+
+/-- A supremum of ray ideals is the ideal of the intersection of their character faces. -/
+lemma biSup_rayChartIdeal_eq_faceIdeal (J : Set (ToricRay σ)) :
+    (⨆ ρ ∈ J, rayChartIdeal hi hσ R ρ) = (⨅ ρ ∈ J, rayCharacterFace hi hσ ρ).faceIdeal R := by
+  simp_rw [rayChartIdeal, ← AddSubmonoid.faceIdeal_iInf]
+
+/-- Over a nontrivial coefficient semiring, a supremum of ray ideals is proper. -/
+lemma biSup_rayChartIdeal_ne_top [Nontrivial R] (J : Set (ToricRay σ)) :
+    (⨆ ρ ∈ J, rayChartIdeal hi hσ R ρ) ≠ ⊤ := by
+  rw [biSup_rayChartIdeal_eq_faceIdeal,
+    ← AddSubmonoid.ker_faceRestriction _ (addSaturated_biInf_rayCharacterFace hi hσ J)]
+  exact RingHom.ker_ne_top _
+
 /-- Over a nontrivial coefficient semiring without zero divisors, the supremum of any set of
 ray ideals is prime. It is the ideal of the face of characters vanishing on all selected rays. -/
 theorem IsToricCone.isPrime_biSup_rayChartIdeal [NoZeroDivisors R] [Nontrivial R]
     (J : Set (ToricRay σ)) : (⨆ ρ ∈ J, rayChartIdeal hi hσ R ρ).IsPrime := by
-  simp_rw [rayChartIdeal, ← AddSubmonoid.faceIdeal_iInf]
-  exact AddSubmonoid.faceIdeal_isPrime _
-    (AddSubmonoid.AddSaturated.iInf fun ρ ↦
-      AddSubmonoid.AddSaturated.iInf fun _ ↦ addSaturated_rayCharacterFace hi hσ ρ)
+  rw [biSup_rayChartIdeal_eq_faceIdeal]
+  exact AddSubmonoid.faceIdeal_isPrime _ (addSaturated_biInf_rayCharacterFace hi hσ J)
+
+/-- Over a reduced coefficient ring, a supremum of ray ideals is radical. -/
+theorem IsToricCone.isRadical_biSup_rayChartIdeal (S : Type*) [CommRing S] [IsReduced S]
+    (J : Set (ToricRay σ)) : (⨆ ρ ∈ J, rayChartIdeal hi hσ S ρ).IsRadical := by
+  rw [biSup_rayChartIdeal_eq_faceIdeal]
+  exact AddSubmonoid.faceIdeal_isRadical _ (addSaturated_biInf_rayCharacterFace hi hσ J)
+
+/-- The preimage of a supremum of ray ideals along a face map is the supremum of the
+ray ideals of the embedded rays. -/
+lemma comap_faceAffineChartRingMap_biSup_rayChartIdeal (hτσ : τ.IsFaceOf σ)
+    (S : Set (ToricRay τ)) :
+    (⨆ ρ ∈ S, rayChartIdeal hi (hσ.of_isFaceOf hτσ) R ρ).comap (faceAffineChartRingMap R hi hτσ) =
+      ⨆ ρ ∈ S, rayChartIdeal hi hσ R (ToricRay.faceEmbedding hτσ ρ) := by
+  classical
+  set ι := AddSubmonoid.inclusion (dualSemigroup_anti hi hτσ.le)
+  have hmap : faceAffineChartRingMap R hi hτσ = mapDomainAlgHom R R ι := by
+    exact AlgHom.toRingHom_injective (faceAffineChartRingMap_toRingHom R hi hτσ)
+  have hcoeff (f : affineChartRing R hi σ) (m : dualSemigroup hi σ) :
+      (mapDomainAlgHom R R ι f).coeff (ι m) = f.coeff m := by
+    rw [mapDomainAlgHom_apply, mapDomain, coeff_ofCoeff]
+    exact Finsupp.mapDomain_apply_of_injective (AddSubmonoid.inclusion_injective _) _ _
+  have hsatτ := addSaturated_biInf_rayCharacterFace hi (hσ.of_isFaceOf hτσ) S
+  have hsatσ : (⨅ ρ ∈ S, rayCharacterFace hi hσ (ToricRay.faceEmbedding hτσ ρ)).AddSaturated :=
+    by simpa only [iInf_image] using
+      addSaturated_biInf_rayCharacterFace hi hσ (ToricRay.faceEmbedding hτσ '' S)
+  have hface_eq : (⨆ ρ ∈ S, rayChartIdeal hi hσ R (ToricRay.faceEmbedding hτσ ρ)) =
+      (⨅ ρ ∈ S, rayCharacterFace hi hσ (ToricRay.faceEmbedding hτσ ρ)).faceIdeal R := by
+    simpa only [iSup_image, iInf_image] using
+      biSup_rayChartIdeal_eq_faceIdeal hi hσ R (ToricRay.faceEmbedding hτσ '' S)
+  rw [biSup_rayChartIdeal_eq_faceIdeal, hface_eq]; ext f
+  rw [Ideal.mem_comap, AddSubmonoid.mem_faceIdeal_iff _ hsatτ,
+    AddSubmonoid.mem_faceIdeal_iff _ hsatσ, hmap]
+  refine ⟨fun h ⟨m, hm⟩ ↦ (hcoeff f m).symm.trans (h ⟨ι m, by
+    simp only [AddSubmonoid.mem_iInf, mem_rayCharacterFace] at hm ⊢
+    intro ρ hρ; rw [← primitiveGenerator_faceEmbedding hi hσ hτσ ρ]; exact hm ρ hρ⟩),
+    fun h ⟨m, hm⟩ ↦ ?_⟩
+  by_cases hmσ : m.val ∈ dualSemigroup hi σ
+  · simp only [AddSubmonoid.mem_iInf, mem_rayCharacterFace] at hm
+    exact (hcoeff f ⟨m.val, hmσ⟩).trans (h ⟨⟨m.val, hmσ⟩, by
+      simpa only [AddSubmonoid.mem_iInf, mem_rayCharacterFace,
+        primitiveGenerator_faceEmbedding hi hσ hτσ] using hm⟩)
+  · simp only [RingHom.coe_coe, mapDomainAlgHom_apply, mapDomain, coeff_ofCoeff]
+    exact Finsupp.mapDomain_of_notMem_range _ _ fun ⟨n, hn⟩ ↦ hmσ (hn ▸ n.property)
 
 /-- For a face `τ` of a toric cone `σ` and a ray `ρ` of `τ`, the ray ideal of `ρ` in `R[P_σ]` is
 the preimage of its ray ideal in `R[P_τ]` under the face map `R[P_σ] → R[P_τ]`. -/
 theorem comap_faceAffineChartRingMap_rayChartIdeal (hτσ : τ.IsFaceOf σ) (ρ : ToricRay τ) :
     (rayChartIdeal hi (hσ.of_isFaceOf hτσ) R ρ).comap (faceAffineChartRingMap R hi hτσ) =
       rayChartIdeal hi hσ R (ToricRay.faceEmbedding hτσ ρ) := by
-  classical
-  set ι := AddSubmonoid.inclusion (dualSemigroup_anti hi hτσ.le)
-  -- The face map is the coefficient-preserving map along the inclusion of dual semigroups.
-  have hmap : faceAffineChartRingMap R hi hτσ = mapDomainAlgHom R R ι := by
-    apply AlgHom.toLinearMap_injective
-    ext m : 2
-    simp [faceAffineChartRingMap_single, ι]
-  have hcoeff (f : affineChartRing R hi σ) (m : dualSemigroup hi σ) :
-      (mapDomainAlgHom R R ι f).coeff (ι m) = f.coeff m := by
-    simp only [mapDomainAlgHom_apply, mapDomain, coeff_ofCoeff]
-    exact Finsupp.mapDomain_apply_of_injective (AddSubmonoid.inclusion_injective _) _ _
-  ext f
-  rw [Ideal.mem_comap, mem_rayChartIdeal_iff, mem_rayChartIdeal_iff,
-    primitiveGenerator_faceEmbedding, hmap]
-  refine ⟨fun h m hm ↦ hcoeff f m ▸ h (ι m) hm, fun h m hm ↦ ?_⟩
-  by_cases hmσ : m.val ∈ dualSemigroup hi σ
-  · exact (hcoeff f ⟨m.val, hmσ⟩).trans (h ⟨m.val, hmσ⟩ hm)
-  · simp only [RingHom.coe_coe, mapDomainAlgHom_apply, mapDomain, coeff_ofCoeff]
-    refine Finsupp.mapDomain_of_notMem_range _ _ fun ⟨n, hn⟩ ↦ hmσ ?_
-    rw [← hn]
-    exact n.property
+  simpa only [Set.mem_singleton_iff, iSup_iSup_eq_left] using
+    comap_faceAffineChartRingMap_biSup_rayChartIdeal hi hσ R hτσ {ρ}
 
 /-- Changing coefficients along `R → S` extends the ray ideal over `R` to the ray ideal over
 `S`. -/
@@ -242,7 +280,8 @@ theorem exists_rayChartIdeal_le_of_single_mem (p : Ideal (affineChartRing R hi �
   -- The characters whose monomials lie outside the prime form a submonoid.
   let S : AddSubmonoid (dualSemigroup hi σ) :=
     { carrier := {s | single s (1 : R) ∉ p}
-      zero_mem' := by simpa [← one_def] using p.ne_top_iff_one.mp ‹p.IsPrime›.ne_top
+      zero_mem' := by
+        simpa [← AddMonoidAlgebra.one_def] using p.ne_top_iff_one.mp ‹p.IsPrime›.ne_top
       add_mem' := fun {a b} ha hb ↦ by
         have := ‹p.IsPrime›.mul_notMem ha hb
         rwa [single_mul_single, mul_one] at this }
@@ -258,7 +297,7 @@ theorem exists_rayChartIdeal_le_of_single_mem (p : Ideal (affineChartRing R hi �
   set t := ∑ ρ, s ρ
   have htS : t ∈ S := AddSubmonoid.sum_mem _ fun ρ _ ↦ hsS ρ
   have htpos (ρ : ToricRay σ) : 1 ≤ t.val (primitiveGenerator hi hσ ρ) := by
-    rw [AddSubmonoidClass.coe_finsetSum, AddMonoidHom.finsetSum_apply]
+    rw [AddSubmonoidClass.coe_finsetSum, sum_apply]
     exact (hspos ρ).trans_le (Finset.single_le_sum (fun ρ' _ ↦
       apply_primitiveGenerator_nonneg hi hσ ρ (s ρ')) (Finset.mem_univ ρ))
   -- A large multiple `k • t` differs from `m` by a character of the dual semigroup.
@@ -269,7 +308,7 @@ theorem exists_rayChartIdeal_le_of_single_mem (p : Ideal (affineChartRing R hi �
       Finset.single_le_sum (f := fun ρ ↦ (m.val (primitiveGenerator hi hσ ρ)).toNat)
         (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ ρ)
     have := htpos ρ
-    rw [AddMonoidHom.sub_apply, AddSubmonoidClass.coe_nsmul, AddMonoidHom.nsmul_apply,
+    rw [sub_apply, AddSubmonoidClass.coe_nsmul, smul_apply,
       nsmul_eq_mul, sub_nonneg]
     nlinarith [Int.self_le_toNat (m.val (primitiveGenerator hi hσ ρ)),
       (Int.ofNat_le.mpr hkρ : ((m.val (primitiveGenerator hi hσ ρ)).toNat : ℤ) ≤ k)]
@@ -299,7 +338,7 @@ theorem rayChartIdeal_eq_span_singleton (hρ : ρ.toPointedCone = σ) (a : dualS
     have hmem : m.val - a.val ∈ dualSemigroup hi σ := by
       refine (mem_dualSemigroup_iff_primitiveGenerator hi hσ _).mpr fun ρ' ↦ ?_
       rw [ToricRay.eq_of_toPointedCone_le hσ.salient (ρ'.val.isFaceOf.le.trans hρ.ge),
-        AddMonoidHom.sub_apply, ha, sub_nonneg]
+        sub_apply, ha, sub_nonneg]
       omega
     have hsum : m = ⟨m.val - a.val, hmem⟩ + a := Subtype.ext (by simp)
     rw [Ideal.mem_span_singleton']

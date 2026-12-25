@@ -164,7 +164,8 @@ theorem erlangB_zero_right (hc : c ≠ 0) : erlangB c 0 = 0 := by
 mass of `{0, …, c}`. -/
 theorem erlangLaw_eq_cond_poissonMeasure_real (a : ℝ≥0) (c n : ℕ) :
     erlangLaw c a n = (poissonMeasure a)[|Set.Iic c].real {n} := by
-  rw [cond_real_apply .of_discrete, TauCeti.Probability.poissonMeasure_real_Iic,
+  rw [cond_real_apply MeasurableSet.of_discrete.nullMeasurableSet,
+    TauCeti.Probability.poissonMeasure_real_Iic,
     ← TauCeti.Probability.sum_range_poissonMeasure_real_singleton]
   rcases le_or_gt n c with h | h
   · rw [Set.inter_eq_right.2 (Set.singleton_subset_iff.2 h), erlangLaw_of_le h]

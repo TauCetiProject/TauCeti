@@ -30,10 +30,16 @@ such as the capped plane `ℂ ∖ {0}`, restrict to `S \ Z`.
 * **A map defined off finitely many points.** On the end region above, the theorem for maps
   defined on an open set containing the part `±s > a` of an end
   (`exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen`) applies.
+* **Limits off finitely many points.** For maps `uₙ` converging pointwise to `v` on `S \ Z`, the
+  end orbit of `v` in the end chart `φ_q` is an orbit of the end Hamiltonian of the positive end
+  chart `φ'_q`, and far out along the end the `uₙ` converge to `v` at the points of `φ'_q`
+  (`TauCeti.Floer.eventually_tendsto_positiveEndChart`).
 
 ## Main results
 
 * `TauCeti.Floer.exists_isOpen_subset_sdiff_forall_lt`: the end region of `S \ Z`.
+* `TauCeti.Floer.eventually_tendsto_positiveEndChart`: a pointwise limit on `S \ Z` is a pointwise
+  limit at the points far out along each end.
 * `TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_contDiff_comp`: structures `C^n` in the
   charts, read along a `C^n` curve, are `C^n` in the charts; the two lemmas below come from it.
 * `TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_realChart_add_mul_endChart`: structures
@@ -53,6 +59,8 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   end structures.
 * `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset`: a finite-energy Floer
   solution on `S` minus a finite set breaks off an orbit at each end.
+* `exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart`: the end orbit of a
+  pointwise limit on `S` off a finite set, read in the positive end chart.
 * `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation`: a
   finite-energy Floer pair of pants on `S` minus a finite set, in a closed manifold, for the
   pair-of-pants perturbation, breaks off an orbit at each end where the data are cylindrical.
@@ -98,6 +106,19 @@ theorem exists_isOpen_subset_sdiff_forall_lt (q : Puncture) (Z : Finset (ℝ × 
     simp only [hζ'] at this
     linarith [le_max_right (max T 0) b]
   · simpa only [mem_preimage, mem_Ioi, hζ'] using hζ
+
+/-- **Pointwise limits off finitely many points, far out along an end.** If maps `wₙ` converge
+pointwise to `v` on `S` off a finite set `Z`, then far out along the end `q`, read in its positive
+end chart, they converge to `v` at every point. -/
+theorem eventually_tendsto_positiveEndChart {ι X : Type*} [TopologicalSpace X] {l : Filter ι}
+    {w : ι → ℝ × ℝ → X} {v : ℝ × ℝ → X} {Z : Finset (ℝ × ℝ)}
+    (hpt : ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ w n z) l (𝓝 (v z)))
+    (q : Puncture) :
+    ∀ᶠ s in atTop, ∀ t, Tendsto (fun n ↦ w n (positiveEndChart q (s, t))) l
+      (𝓝 (v (positiveEndChart q (s, t)))) := by
+  obtain ⟨a, -, U, -, hUZ, -, hU⟩ := exists_isOpen_subset_sdiff_forall_lt q Z 0
+  filter_upwards [eventually_gt_atTop a] with s hs t
+  exact hpt _ (hUZ (hU (s, t) hs))
 
 /-- **Structures read along a curve are as regular as the structures.** Let `J(z, x)` be
 structures on the tangent spaces of a manifold `M` which are `C^n` in the charts of `M` over a set
@@ -305,6 +326,34 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finse
   exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen q hKH hH hHs he
     hB he_inj hde hU (hu.mono hUS) (fun z hz ↦ huB z (hUS hz)) (fun z ↦ J z (u z)) hc hJU
     (fun z hz ↦ hfloer z (hUS hz)) (ne_top_of_le_ne_top hE (lintegral_mono_set hUS)) haU
+
+omit [FiniteDimensional ℝ E] [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
+/-- **The end orbit of a limit on `S`, read in the positive end chart.** Let maps `uₙ` converge
+pointwise to `v` on `S` off a finite set `Z`, and let the loops of `v` in the end chart `φ_q`
+converge to a one-periodic orbit `y` of `H_q`, pointwise in `M` and uniformly after applying a
+continuous `e`. Then `x(t) = y(±t)` is a one-periodic orbit of the end Hamiltonian `H'_q` of the
+positive end chart `φ'_q`, the loops `t ↦ v(φ'_q(s, t))` converge to `x` as `s → ∞`, pointwise in
+`M` and uniformly after applying `e`, and far out along the end the `uₙ` converge to `v` at the
+points `φ'_q(s, 0)`, after applying `e`. -/
+theorem exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart
+    (he : Continuous e) (q : Puncture) {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+    {Z : Finset (ℝ × ℝ)}
+    (hpt : ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z)))
+    {y : ℝ → M} (hy : y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1)
+    (hyu : TendstoUniformly (fun s t ↦ e (v (endChart q (q.endSign * s, t)))) (e ∘ y) atTop)
+    (hyp : ∀ t, Tendsto (fun s ↦ v (endChart q (q.endSign * s, t))) atTop (𝓝 (y t))) :
+    ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
+      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (positiveEndChart q (s, 0)))) atTop
+        (𝓝 (e (v (positiveEndChart q (s, 0)))))) ∧
+      TendstoUniformly (fun s t ↦ e (v (positiveEndChart q (s, t)))) (e ∘ x) atTop ∧
+      ∀ t, Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop (𝓝 (x t)) := by
+  -- In the positive end chart, the loops of `v` converge to the orbit `t ↦ y(±t)` of `H'_q`.
+  have hx : (fun t ↦ y (q.endSign * t)) ∈
+      periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 :=
+    mem_periodicSolutions_positiveEndHamiltonian_iff.2 (by simpa only [endSign_mul_endSign_mul])
+  refine ⟨_, hx, ?_, tendstoUniformly_comp_positiveEndChart (u := fun z ↦ e (v z)) hyu,
+    fun t ↦ by simpa only [positiveEndChart_mk] using hyp (q.endSign * t)⟩
+  exact (eventually_tendsto_positiveEndChart hpt q).mono fun s hs ↦ (he.tendsto _).comp (hs 0)
 
 /-- **A finite-energy Floer pair of pants breaks off an orbit at each end.** A `C¹` Floer pair of
 pants `v` on `S \ Z`, for `S = ℂ ∖ {0, 1}` and a finite set `Z`, in a closed manifold `M`, for the

@@ -43,6 +43,7 @@ The distributional identity `-Δ Gₙ = δ₀` is proved from the derivative for
 * `TauCeti.tendsto_newtonianKernel_nhdsNE_zero_atTop`,
   `TauCeti.tendsto_newtonianKernel_cocompact`: for `n ≥ 3` the kernel tends to `+∞` at its pole
   and to `0` at infinity.
+* `TauCeti.rpow_mul_newtonianKernel_inv_smul`: the kernel is homogeneous of degree `2 - n`.
 * `TauCeti.newtonianKernel_smul_sub_le`: along a ray, the kernel with a pole of smaller norm
   decreases.
 * `TauCeti.norm_fderiv_newtonianKernel`: the `‖x‖ ^ (1 - n)` operator norm of that derivative.
@@ -146,6 +147,14 @@ theorem newtonianKernel_smul (n : ℕ) (r : ℝ)
   rw [newtonianKernel_def, newtonianKernel_def, norm_smul,
     Real.mul_rpow (norm_nonneg r) (norm_nonneg x)]
   ring
+
+/-- **Homogeneity of the Newtonian kernel** under a positive dilation, in every dimension:
+`R^(2 - n) Φ(R⁻¹ • z) = Φ(z)` for `R > 0`. -/
+theorem rpow_mul_newtonianKernel_inv_smul (n : ℕ) {R : ℝ} (hR : 0 < R)
+    (z : EuclideanSpace ℝ (Fin n)) :
+    R ^ (2 - (n : ℝ)) * newtonianKernel n (R⁻¹ • z) = newtonianKernel n z := by
+  rw [newtonianKernel_smul, Real.norm_of_nonneg (inv_nonneg.2 hR.le),
+    Real.inv_rpow hR.le, ← mul_assoc, mul_inv_cancel₀ (Real.rpow_pos_of_pos hR _).ne', one_mul]
 
 /-- Away from its pole, and outside dimension two, the Newtonian kernel does not vanish. -/
 theorem newtonianKernel_ne_zero (n : ℕ) (hn : n ≠ 2) {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
@@ -418,7 +427,7 @@ theorem laplacian_newtonianKernel (n : ℕ)
       ‖y‖ ^ (2 - (n : ℝ))) x :=
     contDiffAt_norm_rpow_of_ne _ hx
   rw [hfun, laplacian_smul _ hpow]
-  rw [laplacian_norm_rpow_of_ne (2 - (n : ℝ)) hx]
+  rw [laplacian_norm_rpow]
   simp only [finrank_euclideanSpace, Fintype.card_fin, smul_eq_mul]
   ring
 
