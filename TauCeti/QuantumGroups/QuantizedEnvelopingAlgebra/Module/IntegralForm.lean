@@ -16,11 +16,12 @@ Let `M` be a module over `U = QuantizedEnvelopingAlgebra D q` with weight spaces
 
 * `[K_y; c choose m]` acts on a vector of weight `μ` by the Laurent Gaussian
   `[⟨μ, y⟩ + c choose m]_v`, when `[m]_v! ≠ 0` (`toralBinomial_smul_of_mem_weightSpace`);
-* `[Kᵢ; 0 choose n]` acts on a vector of weight `μ` by `[⟨μ, hᵢ⟩ choose n]_(vᵢ)`, `vᵢ = v^(dᵢ)`,
-  when `[n]_(vᵢ)! ≠ 0` (`simpleToralBinomial_smul_of_mem_weightSpace`);
 * `[K_(d y); c choose m]` in the parameter `v^d` acts on a weight vector by a scalar from `A`
   (`exists_toralBinomial_pow_smul_eq`), and so does `[Kᵢ; c choose m]` in the parameter `vᵢ`
   (`exists_toralBinomial_simpleTorus_smul_eq`);
+* `[Kᵢ; c choose n]` in the parameter `vᵢ = v^(dᵢ)` acts on a vector of weight `μ` by
+  `[⟨μ, hᵢ⟩ + c choose n]_(vᵢ)`, when `[n]_(vᵢ)! ≠ 0`
+  (`toralBinomial_simpleTorus_smul_eq_algebraMap_laurentEval_smul`);
 * the toral part `U_A^0` acts on a weight vector by scalars from `A`
   (`exists_smul_eq_of_mem_integralFormTorus`);
 * the positive part `U_A^+` acts by scalars from `A` on a vector killed by every `Eᵢ`
@@ -71,25 +72,6 @@ theorem toralBinomial_smul_of_mem_weightSpace {mu : X} {w : M} (hw : w ∈ weigh
       algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial (D.pairing mu y + c) m) • w :=
   toralBinomial_smul_of_k_smul_zpow (D := D) (mem_weightSpace.mp hw y) c hm
 
-/-- `[Kᵢ; 0 choose n]` acts on `M_μ` by `[⟨μ, hᵢ⟩ choose n]_(vᵢ)`, `vᵢ = v^(dᵢ)`, when
-`[n]_(vᵢ)! ≠ 0`. -/
-theorem simpleToralBinomial_smul_of_mem_weightSpace {mu : X} {m : M}
-    (hm : m ∈ weightSpace D v M mu) (i : ι) {n : ℕ}
-    (hn : quantumFactorial (v ^ D.symmetrizer i) n ≠ 0) :
-    simpleToralBinomial D v i n • m =
-      algebraMap ℤ[T;T⁻¹] K
-        (AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight (D.symmetrizer i : ℤ))
-        (signedLaurentQuantumBinomial (D.pairing mu (D.coroot i)) n)) • m := by
-  have hk : k D v (D.simpleTorus i) • m =
-      (((laurentParameterUnit K ^ D.symmetrizer i) ^ D.pairing mu (D.coroot i) : Kˣ) : K) • m := by
-    simpa [simpleK_def] using simpleK_smul_of_mem_weightSpace hm i
-  have h := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K ^ D.symmetrizer i)
-    (D.pairing mu (D.coroot i)) 0 (m := n) (by simpa using hn)
-  rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit, add_zero] at h
-  rw [simpleToralBinomial_def, toralBinomial_smul_of_k_smul D _ hk, h,
-    algebraMap_eq_laurentEval_laurentParameter, ← AlgHom.comp_apply,
-    laurentEval_comp_mapDomainAlgHom_mulRight, zpow_natCast]
-
 /-- For `d ∈ ℕ`, the toral binomial `[K_(d y); c choose m]` in the parameter `v^d` acts on a weight
 vector by a scalar from `ℤ[v, v⁻¹]`. -/
 theorem exists_toralBinomial_pow_smul_eq {mu : X} {w : M} (hw : w ∈ weightSpace D v M mu) (d : ℕ)
@@ -111,14 +93,33 @@ theorem exists_toralBinomial_pow_smul_eq {mu : X} {w : M} (hw : w ∈ weightSpac
     algebraMap_eq_laurentEval_laurentParameter, ← AlgHom.comp_apply,
     laurentEval_comp_mapDomainAlgHom_mulRight, zpow_natCast]
 
+/-- `[Kᵢ; c choose n]` in the parameter `vᵢ = v^(dᵢ)` acts on `M_μ` by
+`[⟨μ, hᵢ⟩ + c choose n]_(vᵢ)`, the value at `T^(dᵢ)` of a Laurent Gaussian, when `[n]_(vᵢ)! ≠ 0`.
+For `c = 0` the element is `simpleToralBinomial D v i n`, see `simpleToralBinomial_def`. -/
+theorem toralBinomial_simpleTorus_smul_eq_algebraMap_laurentEval_smul {mu : X} {w : M}
+    (hw : w ∈ weightSpace D v M mu) (i : ι) (c : ℤ) {n : ℕ}
+    (hn : quantumFactorial (v ^ D.symmetrizer i) n ≠ 0) :
+    toralBinomial D v (v ^ D.symmetrizer i) (D.simpleTorus i) c n • w =
+      algebraMap ℤ[T;T⁻¹] K (laurentEval (isUnit_T (R := ℤ) (D.symmetrizer i)).unit
+        (signedLaurentQuantumBinomial (D.pairing mu (D.coroot i) + c) n)) • w := by
+  have hu : ((laurentParameterUnit K ^ D.symmetrizer i : Kˣ) : K) = v ^ D.symmetrizer i := by
+    rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit]
+  have hk : k D v (D.simpleTorus i) • w =
+      (((laurentParameterUnit K ^ D.symmetrizer i) ^ D.pairing mu (D.coroot i) : Kˣ) : K) • w := by
+    simpa [simpleK_def] using simpleK_smul_of_mem_weightSpace hw i
+  rw [← hu] at hn ⊢
+  rw [toralBinomial_smul_of_k_smul D _ hk, laurentEval_zpow_toralBinomialPolynomial _ _ _ hn,
+    algebraMap_laurentEval_T]
+
 /-- The toral binomial `[Kᵢ; c choose m]` in the parameter `vᵢ = v^(dᵢ)` acts on a weight vector by
 a scalar from `ℤ[v, v⁻¹]`. -/
 theorem exists_toralBinomial_simpleTorus_smul_eq {mu : X} {w : M} (hw : w ∈ weightSpace D v M mu)
     (i : ι) (c : ℤ) (m : ℕ) :
     ∃ a : ℤ[T;T⁻¹], toralBinomial D v (v ^ D.symmetrizer i) (D.simpleTorus i) c m • w =
       algebraMap ℤ[T;T⁻¹] K a • w := by
-  rw [D.simpleTorus_def]
-  exact exists_toralBinomial_pow_smul_eq hw _ _ c m
+  by_cases hm : quantumFactorial (v ^ D.symmetrizer i) m = 0
+  · exact ⟨0, by simp [toralBinomial_eq_zero_of_quantumFactorial_eq_zero D v hm]⟩
+  · exact ⟨_, toralBinomial_simpleTorus_smul_eq_algebraMap_laurentEval_smul hw i c hm⟩
 
 /-- On a weight vector, the toral part `U_A^0` of the integral form acts by scalars from
 `ℤ[v, v⁻¹]`. -/
