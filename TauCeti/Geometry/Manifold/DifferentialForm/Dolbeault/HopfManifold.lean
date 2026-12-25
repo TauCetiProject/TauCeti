@@ -180,18 +180,6 @@ private theorem coeff_eq_pow_smul_coeff_zpow_smul
   -- The fibre of the pullback is read in its model space `E [⋀^Fin p]→L[ℝ] F`.
   exact key _ hβ
 
-/-- Iterating the dilation invariance: `f(v) = (aᵖ)ⁿ f(aⁿ v)` for every power `a` of `c`. -/
-private theorem coeff_eq_pow_pow_smul_coeff_pow_smul
-    (hα : α.IsOfType (ofComplexManifold E (HopfManifold E c)) p 0) (w : Fin p → E) (k : ℤ)
-    {v : E} (hv : v ≠ 0) (n : ℕ) :
-    coeff α w v = (((c ^ k : ℂˣ) : ℂ) ^ p) ^ n • coeff α w (((c ^ k : ℂˣ) : ℂ) ^ n • v) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [ih, coeff_eq_pow_smul_coeff_zpow_smul hα w k
-      (smul_ne_zero (pow_ne_zero n (Units.ne_zero _)) hv), smul_smul, smul_smul, ← pow_succ,
-      ← pow_succ']
-
 /-- The coefficients of a holomorphic form vanish off the origin when `p ≠ 0`. -/
 private theorem coeff_eq_zero (hE : 2 ≤ Module.finrank ℂ E) (hp : p ≠ 0)
     (hα : α.IsOfType (ofComplexManifold E (HopfManifold E c)) p 0)
@@ -215,11 +203,13 @@ private theorem coeff_eq_zero (hE : 2 ≤ Module.finrank ℂ E) (hp : p ≠ 0)
     exact pow_lt_one₀ (norm_nonneg _) hk hp
   have h := hpow.smul (hlim.comp hdn)
   rw [zero_smul] at h
-  -- The constant sequence `f(v) = (dᵖ)ⁿ f(dⁿ v)` tends to `0`.
+  -- The constant sequence `f(v) = (dᵖ)ⁿ f(dⁿ v)` tends to `0`, by dilation invariance for `cᵏⁿ`.
+  have hcn (n : ℕ) : ((c ^ (k * n) : ℂˣ) : ℂ) = d ^ n := by
+    rw [zpow_mul, zpow_natCast, Units.val_pow_eq_pow_val]
   have h0 : ι (coeff α w v) = 0 :=
     tendsto_nhds_unique (tendsto_const_nhds.congr fun n ↦ by
-      rw [comp_apply, comp_apply, ← map_smul,
-        ← coeff_eq_pow_pow_smul_coeff_pow_smul hα w k hv n]) h
+      rw [comp_apply, comp_apply, ← map_smul, pow_right_comm, ← hcn,
+        ← coeff_eq_pow_smul_coeff_zpow_smul hα w (k * n) hv]) h
   refine UniformSpace.Completion.coe_injective F ?_
   rw [UniformSpace.Completion.coe_zero, ← UniformSpace.Completion.coe_toComplL (S := ℂ)]
   exact h0
