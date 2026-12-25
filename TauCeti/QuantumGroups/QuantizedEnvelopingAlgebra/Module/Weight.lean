@@ -70,6 +70,8 @@ these classes are closed under quotients and direct sums, and under submodules.
   direct sum.
 * `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_smul_mem_weightSpace`: the toral binomials
   preserve the weight spaces.
+* `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_simpleTorus_smul_eq_laurentEval_smul`:
+  `[Kᵢ; c choose r]` in `qᵢ` acts on `M_λ` by `[⟨λ, hᵢ⟩ + c choose r]_(qᵢ)`, when `[r]_(qᵢ)! ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.eq_weightSpace_of_iSup_eq_top`: for generic `q`, spanning
   submodules on which the `K_y` act by the characters of the weights are the weight spaces.
 * `TauCeti.QuantizedEnvelopingAlgebra.simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero`:
@@ -351,6 +353,22 @@ theorem simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero {lam : X} {m :
   rw [simpleToralBinomial_def, toralBinomial_smul_of_k_smul D q hk,
     laurentEval_toralBinomialPolynomial, Finset.prod_range_succ']
   simp
+
+/-- The binomial `[Kᵢ; c choose r]` in `qᵢ = q^(dᵢ)` acts on `M_λ` by the Gaussian binomial
+`[⟨λ, hᵢ⟩ + c choose r]_(qᵢ)`, when `[r]_(qᵢ)! ≠ 0`. The Gaussian is the value at `qᵢ` of a Laurent
+polynomial, so `q` is given as a unit `u`. -/
+theorem toralBinomial_simpleTorus_smul_eq_laurentEval_smul {u : Kˣ} (hu : (u : K) = q) {lam : X}
+    {m : M} (hm : m ∈ weightSpace D q M lam) (i : ι) (c : ℤ) {r : ℕ}
+    (hr : quantumFactorial (q ^ D.symmetrizer i) r ≠ 0) :
+    toralBinomial D q (q ^ D.symmetrizer i) (D.simpleTorus i) c r • m =
+      laurentEval (R := ℤ) (u ^ D.symmetrizer i)
+        (signedLaurentQuantumBinomial (D.pairing lam (D.coroot i) + c) r) • m := by
+  subst hu
+  have hk : k D (u : K) (D.simpleTorus i) • m =
+      (((u ^ D.symmetrizer i) ^ D.pairing lam (D.coroot i) : Kˣ) : K) • m := by
+    simpa [simpleK_def] using simpleK_smul_of_mem_weightSpace hm i
+  rw [← Units.val_pow_eq_pow_val] at hr ⊢
+  rw [toralBinomial_smul_of_k_smul D _ hk, laurentEval_zpow_toralBinomialPolynomial _ _ _ hr]
 
 /-- The toral binomials preserve the weight spaces. -/
 theorem toralBinomial_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ weightSpace D q M mu)

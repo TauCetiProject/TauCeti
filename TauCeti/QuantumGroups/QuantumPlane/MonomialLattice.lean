@@ -115,9 +115,7 @@ private theorem integralFormGenerators_subset_smul_mem_span_homogeneousBasis :
   have hmem (a r : ℕ) (j : Fin (n + 1)) : quantumBinomial (v ^ D.symmetrizer i) a r •
       homogeneousBasis (v ^ D.symmetrizer i) n j ∈
         Submodule.span ℤ[T;T⁻¹] (Set.range (homogeneousBasis (v ^ D.symmetrizer i) n)) := by
-    rw [← val_laurentParameterUnit, ← zpow_natCast,
-      ← laurentEval_mapDomainAlgHom_mulRight_laurentQuantumBinomial,
-      ← algebraMap_eq_laurentEval_laurentParameter, algebraMap_smul]
+    rw [← algebraMap_laurentQuantumBinomialAt, algebraMap_smul]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
   refine integralFormGenerators_subset_smul_mem_span
     (M := homogeneousSubmodule (v ^ D.symmetrizer i) n) ?_ ?_ ?_

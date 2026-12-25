@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basic
+import TauCeti.LinearAlgebra.Span.GroupAction
 
 /-!
 # The integral form on weight vectors
@@ -104,34 +105,27 @@ theorem integralFormGenerators_subset_smul_mem_span [Module ℤ[T;T⁻¹] M]
     integralFormGenerators D K ⊆
       {x | ∀ w ∈ Submodule.span ℤ[T;T⁻¹] s, x • w ∈ Submodule.span ℤ[T;T⁻¹] s} := by
   have _ : IsScalarTower ℤ[T;T⁻¹] U M := .to₁₃₄ _ K _ _
-  have key (x : U) (hx : ∀ w ∈ s, x • w ∈ Submodule.span ℤ[T;T⁻¹] s) :
-      ∀ w ∈ Submodule.span ℤ[T;T⁻¹] s, x • w ∈ Submodule.span ℤ[T;T⁻¹] s := fun w hw => by
-    rw [← Algebra.lsmul_apply ℤ[T;T⁻¹] ℤ[T;T⁻¹] M]
-    exact (Submodule.map_span_le _ s _).mpr (by simpa only [Algebra.lsmul_apply] using hx)
-      (Submodule.mem_map_of_mem hw)
   have htorus (x : U) (hx : x ∈ integralFormTorus D K) :
       ∀ w ∈ s, x • w ∈ Submodule.span ℤ[T;T⁻¹] s := fun w hw => by
     obtain ⟨mu, hmu⟩ := hs w hw
     obtain ⟨a, ha⟩ := exists_smul_eq_of_mem_integralFormTorus hmu hx
     rw [ha, algebraMap_smul]
     exact Submodule.smul_mem _ a (Submodule.subset_span hw)
-  refine (integralFormGenerators_subset_iff D K).mpr ⟨fun i m => key _ (he i m),
-    fun i m => key _ (hf i m), fun y => key _ (htorus _ (k_mem_integralFormTorus D y)),
-    fun i m => key _ fun w hw => ?_,
-    fun y c m => key _ (htorus _ (toralBinomial_mem_integralFormTorus D y c m))⟩
+  refine (integralFormGenerators_subset_iff D K).mpr
+    ⟨fun i m _ => smul_mem_span_of_forall_smul_mem (he i m),
+      fun i m _ => smul_mem_span_of_forall_smul_mem (hf i m),
+      fun y _ => smul_mem_span_of_forall_smul_mem (htorus _ (k_mem_integralFormTorus D y)),
+      fun i m _ => smul_mem_span_of_forall_smul_mem fun w hw => ?_,
+      fun y c m _ => smul_mem_span_of_forall_smul_mem
+        (htorus _ (toralBinomial_mem_integralFormTorus D y c m))⟩
   -- For general `v` the simple-coroot binomials need not lie in the toral part.
   by_cases hm : quantumFactorial (v ^ D.symmetrizer i) m = 0
   · rw [simpleToralBinomial_def, toralBinomial_eq_zero_of_quantumFactorial_eq_zero D v hm,
       zero_smul]
     exact Submodule.zero_mem _
   · obtain ⟨mu, hmu⟩ := hs w hw
-    have hk : k D v (D.simpleTorus i) • w = (((laurentParameterUnit K ^ D.symmetrizer i) ^
-        D.pairing mu (D.coroot i) : Kˣ) : K) • w := by
-      simpa [simpleK_def] using simpleK_smul_of_mem_weightSpace hmu i
-    have h := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K ^ D.symmetrizer i)
-      (D.pairing mu (D.coroot i)) 0 (m := m) (by simpa using hm)
-    rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit] at h
-    rw [simpleToralBinomial_def, toralBinomial_smul_of_k_smul D _ hk, h, ← zpow_natCast,
+    rw [simpleToralBinomial_def, toralBinomial_simpleTorus_smul_eq_laurentEval_smul
+      (val_laurentParameterUnit K) hmu i 0 hm, ← zpow_natCast,
       ← laurentEval_comp_mapDomainAlgHom_mulRight, AlgHom.comp_apply,
       ← algebraMap_eq_laurentEval_laurentParameter, algebraMap_smul]
     exact Submodule.smul_mem _ _ (Submodule.subset_span hw)
