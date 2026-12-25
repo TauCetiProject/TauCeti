@@ -112,13 +112,9 @@ theorem IsOpen.nonempty_homeomorph_inter_irrational_baire {U : Set ℝ} (hU : Is
   obtain ⟨x, hxU, hx⟩ := dense_irrational.inter_open_nonempty U hU hne
   obtain ⟨e⟩ := (hU.preimage continuous_subtypeVal).nonempty_homeomorph_baire h
     ⟨⟨x, hx⟩, hxU⟩
-  let V : Set {x : ℝ // Irrational x} := Subtype.val ⁻¹' U
-  have hemb : IsEmbedding fun y : V ↦ y.val.val :=
-    IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal
-  have hrange : range (fun y : V ↦ y.val.val) = U ∩ {x | Irrational x} := by
-    ext x
-    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ ⟨y.property, y.val.property⟩,
-      fun ⟨hxU, hx⟩ ↦ ⟨⟨⟨x, hx⟩, hxU⟩, rfl⟩⟩
-  exact ⟨(hemb.toHomeomorph.trans (Homeomorph.setCongr hrange)).symm.trans e⟩
+  have hV : Subtype.val '' (Subtype.val ⁻¹' U : Set {x : ℝ // Irrational x}) =
+      U ∩ {x | Irrational x} := by
+    rw [image_preimage_eq_inter_range, Subtype.range_coe_subtype]
+  exact ⟨((IsEmbedding.subtypeVal.homeomorphImage _).trans (.setCongr hV)).symm.trans e⟩
 
 end Subsets

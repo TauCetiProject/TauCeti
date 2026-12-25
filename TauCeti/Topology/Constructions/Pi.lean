@@ -266,9 +266,8 @@ theorem exists_finset_forall_mem_of_mem_nhds {ι : Type*} {Y : ι → Type*}
   exact ⟨s, fun y hy ↦ hs fun i hi ↦ (hy i hi).symm ▸ mem_of_mem_nhds (hV i)⟩
 
 /-- In a product of spaces, every compact set has empty interior if and only if this holds in some
-factor or infinitely many factors are noncompact. A compact set with nonempty interior
-contains a basic open set, which restricts finitely many coordinates to open sets and leaves the
-others free; its projections are compact and contain these open sets and the free factors. -/
+factor or infinitely many factors are noncompact. No nonemptiness hypothesis is needed: an empty
+factor makes both sides true. -/
 theorem forall_isCompact_interior_eq_empty_pi_iff {ι : Type*} {Y : ι → Type*}
     [∀ i, TopologicalSpace (Y i)] :
     (∀ K : Set (∀ i, Y i), IsCompact K → interior K = ∅) ↔

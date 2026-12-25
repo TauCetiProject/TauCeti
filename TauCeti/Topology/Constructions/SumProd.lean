@@ -336,8 +336,7 @@ theorem interior_preimage_snd_singleton (y : Y) [NeBot (𝓝[≠] y)] :
   rw [interior_preimage_snd, interior_singleton, preimage_empty]
 
 /-- In a product of two spaces, every compact set has empty interior if and only if this holds in
-one of the factors. The projections of a compact set are compact and contain the projections of
-its interior, which are open. -/
+one of the factors. -/
 theorem forall_isCompact_interior_eq_empty_prod_iff :
     (∀ K : Set (X × Y), IsCompact K → interior K = ∅) ↔
       (∀ K : Set X, IsCompact K → interior K = ∅) ∨ ∀ K : Set Y, IsCompact K → interior K = ∅ := by
@@ -347,6 +346,8 @@ theorem forall_isCompact_interior_eq_empty_prod_iff :
     have := h _ (hK.prod hL)
     rw [interior_prod_eq, prod_eq_empty_iff] at this
     exact this.elim hKi.ne_empty hLi.ne_empty
+  -- The projections of a compact set are compact and contain the projections of its interior,
+  -- which are open.
   rcases h with h | h
   · have := isOpenMap_fst.image_interior_subset K (mem_image_of_mem _ hx)
     rwa [h _ (hK.image continuous_fst)] at this

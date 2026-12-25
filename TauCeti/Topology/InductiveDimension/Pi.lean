@@ -41,10 +41,10 @@ instance zeroDimensionalSpace_pi {ι : Type*} {X : ι → Type*} [∀ i, Topolog
   exact ⟨isClosed_set_pi fun i hi => IsClopen.isClosed (hU i hi),
     isOpen_set_pi F.finite_toSet fun i hi => IsClopen.isOpen (hU i hi)⟩
 
-/-- **A product of two zero-dimensional spaces is zero-dimensional**: the products of clopen sets
-of the factors are clopen and form a basis. -/
+/-- **A product of two zero-dimensional spaces is zero-dimensional.** -/
 instance zeroDimensionalSpace_prod {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     [ZeroDimensionalSpace X] [ZeroDimensionalSpace Y] : ZeroDimensionalSpace (X × Y) := by
+  -- The products of clopen sets of the factors are clopen and form a basis.
   refine ZeroDimensionalSpace.of_isTopologicalBasis ?_
     ((isTopologicalBasis_isClopen (X := X)).prod (isTopologicalBasis_isClopen (X := Y)))
   rintro _ ⟨U, hU, V, hV, rfl⟩
