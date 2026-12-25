@@ -22,15 +22,10 @@ filter. By Gantmacher's criterion, weak compactness means that the bidual adjoin
 of values of `Φ` at the coordinate functionals, and the duality `C₀(ι, 𝕜)* = ℓ¹(ι)` shows that it
 works as soon as this family tends to zero.
 
-Conversely, a bounded family of functionals that tends to zero pointwise is the family of
-coordinate functionals of a bounded operator into `C₀(ι, 𝕜)`.
-
 ## Main results
 
 * `ContinuousLinearMap.isWeaklyCompact_iff_tendsto_evalCLM_comp`: an operator into `C₀(ι, 𝕜)` is
   weakly compact iff its coordinate functionals are weakly null.
-* `ZeroAtInftyContinuousMap.exists_continuousLinearMap_apply_eq`: a bounded family of functionals
-  tending to zero pointwise defines a bounded operator into `C₀(ι, 𝕜)`.
 * `TauCeti.exists_isWeaklyCompact_apply_eq`: a weakly null sequence of functionals defines a
   weakly compact operator into `c₀`.
 
@@ -46,22 +41,6 @@ open scoped ZeroAtInfty
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [TopologicalSpace ι] [DiscreteTopology ι]
-
-/-- A bounded family `f` of continuous linear functionals that tends to zero pointwise along the
-cofinite filter defines a bounded operator into `C₀(ι, 𝕜)`, sending `y` to the family of values
-`f i y`. -/
-theorem ZeroAtInftyContinuousMap.exists_continuousLinearMap_apply_eq {f : ι → StrongDual 𝕜 E}
-    (hf : BddAbove (range fun i ↦ ‖f i‖)) (hf₀ : ∀ y, Tendsto (fun i ↦ f i y) cofinite (𝓝 0)) :
-    ∃ T : E →L[𝕜] C₀(ι, 𝕜), ∀ y i, T y i = f i y := by
-  obtain ⟨C, hC⟩ := hf
-  let L : E →ₗ[𝕜] C₀(ι, 𝕜) :=
-    { toFun y := mkOfDiscrete (fun i ↦ f i y) (hf₀ y)
-      map_add' _ _ := by ext; simp
-      map_smul' _ _ := by ext; simp }
-  have hL (y : E) (i : ι) : L y i = f i y := by simp [L]
-  refine ⟨L.mkContinuous (max C 0) fun y ↦ (norm_le (by positivity)).2 fun i ↦ ?_, hL⟩
-  rw [hL]
-  exact (f i).le_of_opNorm_le ((hC (mem_range_self i)).trans (le_max_left C 0)) y
 
 open ZeroAtInftyContinuousMap in
 /-- A bounded operator into `C₀(ι, 𝕜)`, for a discrete index type `ι`, is weakly compact if and

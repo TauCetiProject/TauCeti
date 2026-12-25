@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.Dual.Grothendieck.Basic
 public import TauCeti.Analysis.Normed.Operator.WeaklyCompact.ZeroAtInfty
-import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
+import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Reflexive
 
@@ -78,9 +78,8 @@ theorem isGrothendieck_iff_forall_isWeaklyCompact [CompleteSpace E] :
   intro u hu Φ
   -- A weak-star null sequence is bounded, so it is the coordinate sequence of an operator.
   have hbdd : BddAbove (range fun n ↦ ‖u n‖) := by
-    obtain ⟨C, hC⟩ := banach_steinhaus fun y ↦
-      let ⟨C, hC⟩ := (hu y).norm.bddAbove_range
-      ⟨C, fun n ↦ hC (mem_range_self n)⟩
+    obtain ⟨C, hC⟩ := ContinuousLinearMap.exists_norm_le_of_tendsto_pointwise
+      (T := u) (T₀ := 0) (by simpa using hu)
     exact ⟨C, forall_mem_range.2 hC⟩
   obtain ⟨T, hT⟩ := exists_continuousLinearMap_apply_eq hbdd fun y ↦ by
     simpa only [Nat.cofinite_eq_atTop] using hu y
