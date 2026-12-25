@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Combinatorics.PosetPolytope.Basic
 import Mathlib.Data.Fintype.Perm
 import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Data.Fin.Tuple.Sort
@@ -28,11 +29,10 @@ For a finite type `ι` with `n` elements, a bijection `e : ι ≃ Fin n` lists `
   have the same volume, and finite additivity gives `vol (sortingCell e) = 1 / n!`
   (`TauCeti.volume_sortingCell`).
 
-For a finite partial order `P`, the monotone functions `P → ℝ` with values in `[0, 1]` form
-Stanley's order polytope. It is the union of the sorting cells of the linear extensions of `P`, the
-monotone bijections `P ≃ Fin (card P)` (`TauCeti.iUnion_sortingCell_subtype_monotone`), so its
-volume is the number `e(P)` of linear extensions divided by `(card P)!`
-(`TauCeti.volume_Icc_inter_setOf_monotone`).
+For a finite partial order `P`, Stanley's order polytope `TauCeti.orderPolytope P` is the union of
+the sorting cells of the linear extensions of `P`, the monotone bijections `P ≃ Fin (card P)`
+(`TauCeti.iUnion_sortingCell_subtype_monotone`), so its volume is the number `e(P)` of linear
+extensions divided by `(card P)!` (`TauCeti.volume_orderPolytope`).
 
 ## References
 
@@ -156,19 +156,18 @@ variable {P : Type*} [PartialOrder P] [Fintype P]
 monotone bijection `e : P ≃ Fin (card P)`. -/
 theorem iUnion_sortingCell_subtype_monotone :
     ⋃ e : {e : P ≃ Fin (Fintype.card P) // Monotone e},
-        sortingCell (e : P ≃ Fin (Fintype.card P)) = Icc 0 1 ∩ {f | Monotone f} := by
+        sortingCell (e : P ≃ Fin (Fintype.card P)) = orderPolytope P := by
+  rw [orderPolytope_eq_Icc_inter]
   refine Subset.antisymm (iUnion_subset fun e f hf ↦ ⟨hf.1, fun x y hxy ↦ ?_⟩) fun f hf ↦ ?_
   · simpa using hf.2 (e.property hxy)
   · obtain ⟨e, he, hfe⟩ := hf.2.exists_monotone_equiv_fin_monotone_comp_symm
     exact mem_iUnion.2 ⟨⟨e, he⟩, hf.1, hfe⟩
 
-/-- **The volume of the order polytope**: the monotone functions `P → ℝ` with values in `[0, 1]`
-have volume `e(P) / n!`, where `e(P)` is the number of linear extensions of `P`, the monotone
-bijections `P ≃ Fin n`, and `n` is the cardinality of `P`. -/
-theorem volume_Icc_inter_setOf_monotone :
-    volume (Icc (0 : P → ℝ) 1 ∩ {f | Monotone f}) =
-      ENNReal.ofReal ((Nat.card {e : P ≃ Fin (Fintype.card P) // Monotone e} : ℝ) /
-        (Fintype.card P)!) := by
+/-- **The volume of the order polytope** of `P` is `e(P) / n!`, where `e(P)` is the number of linear
+extensions of `P`, the monotone bijections `P ≃ Fin n`, and `n` is the cardinality of `P`. -/
+theorem volume_orderPolytope :
+    volume (orderPolytope P) = ENNReal.ofReal
+      ((Nat.card {e : P ≃ Fin (Fintype.card P) // Monotone e} : ℝ) / (Fintype.card P)!) := by
   classical
   rw [← iUnion_sortingCell_subtype_monotone,
     volume_iUnion_sortingCell_eq_card_mul Subtype.coe_injective (Fintype.equivFin P),
