@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Semisimple.Multiplicity
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Sum
 
 /-!
 # Simple multiplicities of finite biproducts
@@ -33,24 +34,8 @@ attribute [local instance] Abelian.hasFiniteBiproducts
 summands. -/
 @[simp]
 theorem simpleMultiplicities_biproduct {ι : Type*} [Fintype ι] (X : ι → C) :
-    simpleMultiplicities (⨁ X) = ∑ i, simpleMultiplicities (X i) := by
-  classical
-  revert X
-  refine Fintype.induction_empty_option
-    (P := fun ι _ => ∀ X : ι → C,
-      simpleMultiplicities (⨁ X) = ∑ i, simpleMultiplicities (X i))
-    ?_ ?_ ?_ ι
-  · intro α β _ e hα X
-    let : Fintype α := Fintype.ofEquiv β e.symm
-    rw [simpleMultiplicities_eq_of_iso
-      (biproduct.whiskerEquiv e fun _ => Iso.refl _).symm, hα]
-    exact e.sum_comp fun b => simpleMultiplicities (X b)
-  · intro X
-    rw [(simpleMultiplicities_eq_zero_iff _).2 ((IsZero.iff_id_eq_zero _).2
-      (biproduct.hom_ext _ _ fun j => j.elim))]
-    simp
-  · intro α _ hα X
-    rw [simpleMultiplicities_eq_of_iso (biproductOptionIso X),
-      simpleMultiplicities_biprod, hα, Fintype.sum_option]
+    simpleMultiplicities (⨁ X) = ∑ i, simpleMultiplicities (X i) :=
+  apply_biproduct_eq_sum simpleMultiplicities (fun _ _ ↦ simpleMultiplicities_eq_of_iso)
+    (fun _ ↦ (simpleMultiplicities_eq_zero_iff _).2) (fun X Y _ ↦ simpleMultiplicities_biprod X Y) X
 
 end TauCeti

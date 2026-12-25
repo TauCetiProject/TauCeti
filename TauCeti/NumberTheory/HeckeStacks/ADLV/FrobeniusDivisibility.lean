@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.LeadingIndex
 import Mathlib.Order.Lattice.Nat
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Algebra.Module.LinearMap.DivisionRing
 import TauCeti.RingTheory.Valuation.AddValuation
 
 /-!
@@ -28,7 +29,8 @@ unbounded, and `sSup` on `ℕ` then returns the junk value `0`.
 On the affine Deligne–Lusztig variety of `b`, Viehmann labels the stratum containing a lattice
 `M` by the pair `(A(M), φ_M)`, an extended semi-module (`TauCeti.ExtendedSemiModule`). This file
 proves that, for a lattice `M` stable under `Φ`, the function `φ_M` satisfies the conditions on
-`φ` in the definition of an extended semi-module other than the decomposition into sequences:
+`φ` in the definition of an extended semi-module other than the decomposition into sequences, for
+which see `TauCeti.NumberTheory.HeckeStacks.ADLV.ExtendedSemiModule`:
 
 * it is `-∞` exactly off `A(M)`;
 * `φ_M (a + h) ≥ φ_M a + 1`;
@@ -36,10 +38,9 @@ proves that, for a lattice `M` stable under `Φ`, the function `φ_M` satisfies 
   `A(M)` contains every integer `≥ a`; this equality is proved for `σ` surjective, as the
   Frobenius of `W(k)[1/p]` or of `k((t))` is for a perfect field `k`.
 
-The other ingredient of this equality is that a lattice `M` whose set `A(M)` contains `[a, ∞)`
+The other ingredient of this equality is that a submodule `M` whose set `A(M)` contains `[a, ∞)`
 contains every vector of leading index at least `a`
-(`TauCeti.ADLV.mem_of_Ici_subset_leadingIndices`), since a lattice contains every vector of large
-enough leading index (`TauCeti.ADLV.exists_forall_le_leadingIndex_mem_span`).
+(`TauCeti.ADLV.mem_of_Ici_subset_leadingIndices`).
 
 Multiplying `b` by `ϖ ^ k` replaces `m` by `m + k h` and raises `φ_M` by `k` on `A(M)`
 (`TauCeti.ADLV.frobeniusDivisibility_add_mul_left`), matching
@@ -58,7 +59,7 @@ For the standard lattice `O^h` one gets `φ (a) = ⌊(a + m) / h⌋` for every `
 * `TauCeti.ADLV.frobeniusDivisibility_add_h`: `φ_M a + 1 ≤ φ_M (a + h)`.
 * `TauCeti.ADLV.frobeniusDivisibility_le_semiModuleJump` and
   `TauCeti.ADLV.frobeniusDivisibility_eq_semiModuleJump`: `φ_M` is bounded by the jump of `A(M)`,
-  with equality on every half-line contained in `A(M)`.
+  with equality on every half-line contained in `A(M)` when `σ` is surjective.
 * `TauCeti.ADLV.frobeniusDivisibility_add_mul_left`: the central shift raises `φ_M` by `k`.
 * `TauCeti.ADLV.frobeniusDivisibility_span_single`: `φ` of the standard lattice.
 
@@ -210,17 +211,10 @@ theorem frobeniusDivisibility_add_h (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 
     obtain ⟨x, hxM, hxa, hx⟩ := (coe_le_frobeniusDivisibility_iff hσ hϖ hbdd hΦ).mp hp.ge
     rw [hp, ← Nat.cast_succ, coe_le_frobeniusDivisibility_iff hσ hϖ hbdd hΦ]
     -- `ϖ x` has leading index `a + h`, and `ϖ^(-(p+1)) b σ(ϖ x) = (σ(ϖ) / ϖ) ϖ^(-p) b σ(x)`.
-    have hϖ0 := AddValuation.ne_zero_of_map_eq_one hϖ
     refine ⟨ϖ • x, AddValuation.smul_mem_of_nonneg (zero_le_one.trans_eq hϖ.symm) hxM, ?_, ?_⟩
     · rw [leadingIndex_smul (k := 1) (hϖ.trans WithTop.coe_one.symm), hxa, mul_one]
       norm_cast
-    · have : (ϖ ^ (p + 1))⁻¹ • superbasicFrobenius m σ ϖ (ϖ • x) =
-          (σ ϖ / ϖ) • ((ϖ ^ p)⁻¹ • superbasicFrobenius m σ ϖ x) := by
-        rw [LinearMap.map_smulₛₗ, smul_smul, smul_smul]
-        congr 1
-        field_simp
-        ring
-      rw [this]
+    · rw [LinearMap.inv_pow_succ_smul_map_smul]
       refine AddValuation.smul_mem_of_nonneg ?_ hx
       simp [v.map_div, hσ, hϖ]
   · rw [frobeniusDivisibility_of_notMem ha, WithBot.bot_add]
@@ -240,12 +234,10 @@ theorem frobeniusDivisibility_le_semiModuleJump (hσ : ∀ c, v (σ c) = v c) (h
   · rw [frobeniusDivisibility_of_notMem ha]
     exact bot_le
 
-/-- **Equality on half-lines** ([Vie06, §4]). If `A(M)` contains every integer `≥ a` and `M`
-contains every vector of large enough leading index, then `φ_M a` is the jump
-`max {n | a + m - n h ∈ A(M)}` of `A(M)`, for `σ` surjective. -/
+/-- **Equality on half-lines** ([Vie06, §4]). If `A(M)` contains every integer `≥ a`,
+then `φ_M a` is the jump `max {n | a + m - n h ∈ A(M)}` of `A(M)`, for `σ` surjective. -/
 theorem frobeniusDivisibility_eq_semiModuleJump (hσ : ∀ c, v (σ c) = v c)
-    (hσs : Function.Surjective σ) (hϖ : v ϖ = 1) {N : ℤ}
-    (hN : ∀ y : Fin h → K, (N : WithTop ℤ) ≤ leadingIndex v y → y ∈ M)
+    (hσs : Function.Surjective σ) (hϖ : v ϖ = 1)
     (ha : Set.Ici a ⊆ leadingIndices v (M : Set (Fin h → K))) :
     frobeniusDivisibility v m σ ϖ M a =
       semiModuleJump m h (leadingIndices v (M : Set (Fin h → K))) a := by
@@ -270,7 +262,7 @@ theorem frobeniusDivisibility_eq_semiModuleJump (hσ : ∀ c, v (σ c) = v c)
         rw [hℓ, ← WithTop.coe_natCast, ← WithTop.coe_add, WithTop.coe_inj] at h1
         rw [WithTop.coe_inj]
         linarith
-    refine ⟨x, mem_of_Ici_subset_leadingIndices hN ha hxa.ge, hxa, ?_⟩
+    refine ⟨x, mem_of_Ici_subset_leadingIndices ha hxa.ge, hxa, ?_⟩
     rw [hx, smul_smul, inv_mul_cancel₀ (pow_ne_zero _ hϖ0), one_smul]
     exact hwM
   rw [frobeniusDivisibility_eq_sSup (ha Set.self_mem_Ici), hS, semiModuleJump_def]

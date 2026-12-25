@@ -29,7 +29,8 @@ monodromy operator `N` with `N Φ = p Φ N` on a finite-dimensional isocrystal i
 When `k` is a field, `W(k)` is a discrete valuation ring with uniformizer `p`, and its valuation
 `v` on `K(p, k)` is a rank-one discrete valuation with uniformizer `p` that the Frobenius
 preserves. These are the hypotheses under which the Newton slopes of a semilinear map are
-unique and form a Newton vector (`TauCeti.RingTheory.Isocrystal.DecentBasis`).
+unique (`TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic`) and form a Newton vector
+(`TauCeti.RingTheory.Isocrystal.DecentBasis`).
 
 When `k` is algebraically closed, the Frobenius of `K(p, k)` has elements of every minimal period
 `n ≥ 1`, and elements that are not periodic: it acts on the Witt coordinates by `x ↦ x ^ p`, so it

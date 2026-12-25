@@ -10,8 +10,9 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.Topology.Algebra.Group.DoubleCoset
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
+import TauCeti.Topology.Algebra.ValuationSubring
 
 /-!
 # `GL_n` over the completion of a Dedekind domain at a finite place
@@ -56,8 +57,8 @@ instance isHeckeTriple_integralGL_adicCompletionIntegers :
     IsHeckeTriple (⊤ : Submonoid (GL ι (v.adicCompletion K)))
       (HeckeRing.GLn.integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι)
       (HeckeRing.GLn.integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι) :=
-  .top_of_isCompact_of_isOpen (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _)
-    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
+  HeckeRing.GLn.isHeckeTriple_integralGL (R := v.adicCompletionIntegers K)
+    (K := v.adicCompletion K) ι (Valued.isOpen_valuationSubring _).isOpenEmbedding_subtypeVal
 
 /-- The indicator of any double coset of `GL_ι(𝒪_v)` in `GL_ι(K_v)` is supported on finitely many
 left cosets of `GL_ι(𝒪_v)`. -/
@@ -70,8 +71,10 @@ theorem finite_support_indicator_doubleCoset_integralGL {ι B : Type*} [Fintype 
         (HeckeRing.GLn.integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι)).indicator
         (1 : GL ι (v.adicCompletion K) → B) q.out).Finite :=
   QuotientGroup.finite_support_indicator_doubleCoset
-    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-    (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) g
+    (HeckeRing.GLn.isOpen_integralGL ι
+      (Valued.isOpen_valuationSubring _).isOpenEmbedding_subtypeVal)
+    (isCompact_iff_compactSpace.2
+      (HeckeRing.GLn.compactSpace_integralGL ι continuous_subtypeVal)) g
 
 end IsDedekindDomain.HeightOneSpectrum
 
