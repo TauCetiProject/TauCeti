@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import TauCeti.RingTheory.Localization.Away.Basic
 -- The statements only need the public imports above.
 import Mathlib.RingTheory.Localization.AsSubring
+import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Localization.Defs
 
@@ -302,17 +303,10 @@ some `n > 1`, as `a` is then a root of the monic polynomial `X ^ n - X - (a ^ n 
 instance the integers of a valuation contain the roots of the Artin–Schreier equations
 `z ^ p - z = c` with `c` an integer. -/
 theorem mem_of_pow_sub_mem_of_isIntegrallyClosedIn {S : Subring A} [IsIntegrallyClosedIn S A]
-    {a : A} {n : ℕ} (hn : 1 < n) (ha : a ^ n - a ∈ S) : a ∈ S := by
-  nontriviality A
-  have hint : IsIntegral S a := by
-    refine ⟨Polynomial.X ^ n - (Polynomial.X + Polynomial.C ⟨a ^ n - a, ha⟩),
-      Polynomial.monic_X_pow_sub ?_, ?_⟩
-    · rw [Polynomial.degree_X_add_C]
-      exact_mod_cast hn
-    · simp [Algebra.algebraMap_ofSubsemiring_apply]
-  obtain ⟨y, hy⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp hint
-  rw [← hy]
-  exact y.property
+    {a : A} {n : ℕ} (hn : 1 < n) (ha : a ^ n - a ∈ S) : a ∈ S :=
+  Subring.isIntegrallyClosedIn_iff.mp inferInstance
+    ⟨Polynomial.X ^ n - Polynomial.X - Polynomial.C ⟨a ^ n - a, ha⟩,
+      Polynomial.monic_X_pow_sub_X_sub_C _ hn, by simp [Algebra.algebraMap_ofSubsemiring_apply]⟩
 
 /-- **A subring integrally closed in a perfect ring is perfect**: the `p`-th root in `A` of an
 element of `S` has a power in `S`, so it lies in `S`. -/
