@@ -13,8 +13,10 @@ public import Mathlib.Data.Set.Card
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Sym.Card
+import Mathlib.Data.Sym.NatCard
 import TauCeti.Combinatorics.SimpleGraph.Basic
 import TauCeti.Data.Multiset.Fintype
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Finite simple graphs
@@ -69,6 +71,9 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
 * `SimpleGraph.card_subtype_le_le` counts the graphs between comparable graphs when
   their edge sets differ by finitely many edges.
 * `SimpleGraph.card_simpleGraph` counts all simple graphs on a finite vertex type.
+* `SimpleGraph.card_ncard_edgeSet_eq` counts the graphs with a given number of edges.
+* `SimpleGraph.exists_perm_preimage_edgeSet_eq_of_ncard_eq` relates two graphs with the same
+  finite number of edges by a permutation of the pairs of distinct vertices.
 * `SimpleGraph.vertexBoundary` — the vertex boundary (open exterior neighbourhood) of a finset
   of vertices, with `SimpleGraph.mem_vertexBoundary`, `SimpleGraph.disjoint_vertexBoundary`,
   `SimpleGraph.mem_or_mem_vertexBoundary`, `SimpleGraph.Iso.vertexBoundary_image`,
@@ -435,6 +440,44 @@ theorem card_simpleGraph [Finite V] :
   rw [Nat.card_eq_fintype_card (α := V), ← card_edgeFinset_top_eq_card_choose_two]
   simpa [Nat.card_subtype_true, ← Set.ncard_coe_finset] using
     card_subtype_le_le (F := ⊥) (H := (⊤ : SimpleGraph V)) bot_le
+
+omit [Fintype V] [DecidableEq V] in
+/-- On a finite set of vertices, a graph with `m` edges is a choice of `m` of the pairs of distinct
+vertices. -/
+theorem card_ncard_edgeSet_eq [Finite V] (m : ℕ) :
+    Nat.card {G : SimpleGraph V // G.edgeSet.ncard = m} = ((Nat.card V).choose 2).choose m := by
+  classical
+  have := Fintype.ofFinite V
+  rw [← Sym2.ncard_diagSet_compl, Set.ncard_eq_toFinset_card', ← card_powersetCard,
+    ← Set.ncard_ofPred, ← Set.ncard_coe_finset]
+  refine Set.ncard_congr (fun G _ ↦ G.edgeSet.toFinset) (fun G hG ↦ ?_) (fun G H _ _ h ↦ ?_)
+    fun s hs ↦ ?_
+  · rw [mem_coe, mem_powersetCard, Set.toFinset_subset_toFinset, ← Set.ncard_eq_toFinset_card']
+    exact ⟨G.edgeSet_subset_compl_diagSet, hG⟩
+  · exact edgeSet_inj.1 (Set.toFinset_inj.1 h)
+  · rw [mem_coe, mem_powersetCard, ← coe_subset, Set.coe_toFinset] at hs
+    have hE : (fromEdgeSet (s : Set (Sym2 V))).edgeSet = s :=
+      edgeSet_fromEdgeSet_of_forall_not_isDiag fun e he ↦ hs.1 he
+    exact ⟨fromEdgeSet s, by rw [Set.mem_ofPred_eq, hE, Set.ncard_coe_finset, hs.2], by simp [hE]⟩
+
+omit [Fintype V] [DecidableEq V] in
+/-- Two graphs with the same finite number of edges are related by a permutation of the pairs of
+distinct vertices. The permutation need not come from one of the vertices. -/
+theorem exists_perm_preimage_edgeSet_eq_of_ncard_eq {G H : SimpleGraph V} [Finite G.edgeSet]
+    [Finite H.edgeSet] (h : G.edgeSet.ncard = H.edgeSet.ncard) :
+    ∃ τ : Equiv.Perm (Sym2 V), (∀ e, (τ e).IsDiag ↔ e.IsDiag) ∧
+      τ ⁻¹' H.edgeSet = G.edgeSet := by
+  obtain ⟨b⟩ : Nonempty (G.edgeSet ≃ H.edgeSet) := Finite.card_eq.1 h
+  obtain ⟨τ, hτ, hτb⟩ := TauCeti.exists_perm_apply_eq_of_eq_iff Sym2.IsDiag
+    (a := ((↑) : G.edgeSet → Sym2 V)) (b := fun e ↦ (b e : Sym2 V))
+    (fun _ _ ↦ by rw [Subtype.coe_inj, Subtype.coe_inj, b.injective.eq_iff])
+    fun e ↦ propext <| iff_of_false (G.not_isDiag_of_mem_edgeSet e.property)
+      (H.not_isDiag_of_mem_edgeSet (b e).property)
+  refine ⟨τ, fun e ↦ iff_of_eq (hτ e), (Set.eq_of_subset_of_ncard_le (fun e he ↦ ?_) ?_
+    (H.edgeSet.toFinite.preimage τ.injective.injOn)).symm⟩
+  · rw [Set.mem_preimage, hτb ⟨e, he⟩]
+    exact (b ⟨e, he⟩).property
+  · rw [Set.ncard_def, Set.encard_preimage_of_bijective τ.bijective, ← Set.ncard_def, h]
 
 /-- The vertex boundary of the exterior `(S ∪ G.vertexBoundary S)ᶜ` lies in
 `G.vertexBoundary S`. -/

@@ -40,6 +40,9 @@ determines the measure outright.
   mass of a set is the sum of the masses of its points;
 * `MeasureTheory.sum_measureReal_preimage_singleton_inter` — the measurable fibres of a map into
   a finite type split the mass of every set of finite measure;
+* `MeasureTheory.measureReal_preimage_singleton_eq_inv_card` — a random element of a finite set
+  that takes all values with the same probability takes each with probability one over their
+  number;
 * `MeasureTheory.measureReal_pos_iff` — a set of finite measure has positive real measure exactly
   when it has positive measure;
 * `MeasureTheory.sum_sq_mul_measureReal_singleton_pos` — on a finite space, a nonzero function
@@ -289,6 +292,19 @@ mass one. -/
 theorem sum_measureReal_preimage_singleton_eq_one [IsProbabilityMeasure μ] {X : Ω → A}
     (hX : ∀ a, MeasurableSet (X ⁻¹' {a})) : ∑ a, μ.real (X ⁻¹' {a}) = 1 := by
   simpa using sum_measureReal_preimage_singleton_inter (μ := μ) hX univ
+
+omit [Fintype A] in
+/-- If a random element almost surely lies in a finite set and takes every value in that set with
+the same probability as `y`, then this probability is one over the number of values. -/
+theorem measureReal_preimage_singleton_eq_inv_card [IsProbabilityMeasure μ] {X : Ω → A}
+    {s : Finset A} {y : A} (hX : ∀ a ∈ s, MeasurableSet (X ⁻¹' {a})) (hs : ∀ᵐ ω ∂μ, X ω ∈ s)
+    (h : ∀ a ∈ s, μ.real (X ⁻¹' {a}) = μ.real (X ⁻¹' {y})) :
+    μ.real (X ⁻¹' {y}) = (s.card : ℝ)⁻¹ := by
+  have hsum := sum_measureReal_preimage_singleton (μ := μ) s hX
+  have hone : μ.real (X ⁻¹' s) = 1 :=
+    (measureReal_congr (Filter.eventuallyEqSet_univ.2 hs)).trans probReal_univ
+  rw [Finset.sum_congr rfl h, Finset.sum_const, nsmul_eq_mul, hone] at hsum
+  exact eq_inv_of_mul_eq_one_right hsum
 
 omit [Fintype A] in
 /-- **Countable additivity of the real measure.** The real measure of a countable disjoint union
