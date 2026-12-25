@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Convex.Cone.Dual
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Pushforward
 import Mathlib.Analysis.Convex.Cone.Dual

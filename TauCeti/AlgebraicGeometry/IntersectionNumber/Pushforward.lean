@@ -9,11 +9,8 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.CurveCone
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Pullback
 public import TauCeti.AlgebraicGeometry.ResidueDegree
 public import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Functoriality
-import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Finiteness
 import TauCeti.AlgebraicGeometry.Curves.Image.Basic
 import TauCeti.AlgebraicGeometry.Curves.Lift
-import TauCeti.AlgebraicGeometry.Curves.Morphism
-import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.IntersectionNumber.CurveImage
 import TauCeti.AlgebraicGeometry.IntersectionNumber.ProjectionFormula
 
@@ -349,14 +346,9 @@ theorem exists_relCurvePushforward_relCurveClass_eq_nsmul [Surjective g] (γ : R
     Scheme.isCurveOver_iff.mpr ⟨inferInstance, inferInstance, hD⟩
   have : w.IsOver (Spec (.of (S.residueField γ.point))) := ⟨by
     rw [γ.over_eq, ← reassoc_of% hw, Scheme.Hom.fiberCompMap_fiberToSpecResidueField, hi]⟩
-  have : IsFinite w := w.isFinite_of_isDominant_of_isCurveOver (k := S.residueField γ.point)
-  have : RelativeDimensionLE 1 (γ.ideal.subscheme ↘ Spec (.of (S.residueField γ.point))) :=
-    (relativeDimensionLE_iff_of_field _).mpr γ.dim_eq.le
-  have hdeg : 0 < w.toRationalMap.topologicalDegree :=
-    (Scheme.RationalMap.topologicalDegree_pos_iff (S.residueField γ.point) w.toRationalMap).2
-      (hD.trans γ.dim_eq.symm)
-  rw [Scheme.Hom.topologicalDegree_toRationalMap] at hdeg
-  refine ⟨.ofClosedImmersion γ.isClosed_point i hD, _, hdeg, ?_⟩
+  obtain ⟨n, hn, hpull⟩ := exists_intersectionNumber_pullback_eq_mul_of_isDominant
+    (S.residueField γ.point) w γ.ideal.subschemeι _ hw
+  refine ⟨.ofClosedImmersion γ.isClosed_point i hD, n, hn, ?_⟩
   -- Both sides have the same degree against every class, by the projection formula for `w`.
   refine sub_eq_zero.mp (rightNumericalPairing_separatingRight _ _ fun α ↦ ?_)
   rw [map_sub, sub_eq_zero, map_nsmul, relCurvePairing_relCurvePushforward,
@@ -367,8 +359,7 @@ theorem exists_relCurvePushforward_relCurveClass_eq_nsmul [Surjective g] (γ : R
     obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective (Additive.toMul x)
     rw [← ofMul_toMul x, ← ha, relRealNumericalPullback_tmul,
       RelCurve.degree_ofClosedImmersion_tmul _ _ hi, RelCurve.degree_tmul, pullback_comp,
-      ← Scheme.Hom.fiberCompMap_fiberι, ← pullback_comp,
-      intersectionNumber_pullback_of_isDominant _ w γ.ideal.subschemeι _ hw]
+      ← Scheme.Hom.fiberCompMap_fiberι, ← pullback_comp, hpull]
     push_cast
     ring
 
