@@ -18,8 +18,9 @@ import TauCeti.Analysis.Normed.Lp.C0Ideal.NotComplemented
 The quotient map `ℓ^∞ → ℓ^∞/c₀` of C⋆-algebras has no bounded linear right inverse, since `c₀` is
 not complemented in `ℓ^∞`. Completely positive maps are bounded, so the identity of `ℓ^∞/c₀` has no
 completely positive lifting to `ℓ^∞`. But `ℓ^∞/c₀` is commutative, hence nuclear by
-`TauCeti.CStarAlgebra.isNuclear_of_commCStarAlgebra`, so its identity is a nuclear contraction. Thus separability of the domain cannot be dropped in the Choi–Effros
-lifting theorem, `CompletelyPositiveMap.IsNuclearContraction.exists_lift`.
+`TauCeti.CStarAlgebra.isNuclear_of_commCStarAlgebra`, so its identity is a nuclear contraction. Thus
+separability of the domain cannot be dropped in the Choi–Effros lifting theorem,
+`CompletelyPositiveMap.IsNuclearContraction.exists_lift`.
 
 ## Main statements
 
