@@ -13,6 +13,7 @@ import TauCeti.NumberTheory.LocalField.Quaternion.Examples
 import TauCeti.NumberTheory.Quaternion.Definite
 import TauCeti.NumberTheory.Quaternion.Ramification.Invariant
 import TauCeti.NumberTheory.Quaternion.Ramification.Prime
+import TauCeti.NumberTheory.Quaternion.Ramification.Subfield
 
 /-!
 # Worked examples: the ramified places of a quaternion algebra
@@ -29,7 +30,8 @@ place, since `-1` is negative there. Over `ℚ` it is ramified at the prime `p` 
 So `ℍ[ℚ,-1,-1]` is ramified at exactly one finite and one real place, and `1 + 1 = 2` is even, as
 the parity theorem `even_card_ramifiedFinitePlaces_add_card_ramifiedRealPlaces` demands. Its
 discriminant is `D = 2`, which here equals the ramification bound `2`. It is definite, and `D`
-has one prime factor, an odd number, as definiteness requires.
+has one prime factor, an odd number, as definiteness requires. The fields `ℚ(√2)` and `ℚ(√-7)` do
+not embed in it: `2` is positive, and `-7` is a square in `ℚ_2`.
 
 **Split symbols.** `ℍ[F,1,b]` is isomorphic to `M₂(F)`, so it is ramified nowhere and its
 discriminant is the unit ideal. For `ℍ[ℚ,1,7]` the ramification bound is `14` while `D = 1`: the
@@ -87,6 +89,8 @@ at `p = 2` (`TauCeti.NumberTheory.Quaternion.Ramification.Prime`), and
 public section
 
 open IsDedekindDomain NumberField NumberField.InfinitePlace
+
+open scoped Quaternion
 
 namespace TauCeti.QuaternionAlgebra
 
@@ -162,6 +166,47 @@ local macro "reduce_discNat_to_primes" : tactic => `(tactic| (
     fun p hp _ ↦ ?_
   norm_num [ramificationBound_def, ← Nat.toFinset_factors, Nat.primeFactorsList_ofNat] at hp
   revert hp))
+
+/-! ### Quadratic fields that do not embed in Hamilton's quaternions -/
+
+/-- `ℚ(√2)` does not embed in Hamilton's quaternions over `ℚ`: they are ramified at the real
+place, and `2` is positive. -/
+example {K : Type*} [Field K] [Algebra ℚ K] (x : K) (hx : x * x = 2) :
+    IsEmpty (K →ₐ[ℚ] ℍ[ℚ,((-1 : ℚˣ) : ℚ),((-1 : ℚˣ) : ℚ)]) := by
+  refine ⟨fun f ↦ ?_⟩
+  have hx2 : x ∉ Set.range (algebraMap ℚ K) := by
+    rintro ⟨q, rfl⟩
+    refine Nat.prime_two.not_isSquare (Rat.isSquare_natCast_iff.1 ⟨q, ?_⟩)
+    exact (algebraMap ℚ K).injective (by rw [map_mul, hx, map_natCast, Nat.cast_ofNat])
+  have hw : IsRamifiedAtReal (-1 : ℚˣ) (-1) ⟨Rat.infinitePlace, Rat.isReal_infinitePlace⟩ := by
+    simp [isRamifiedAtReal_iff]
+  have h := neg_of_isRamifiedAtReal f hw hx2 (d := 2) (by rw [hx, map_ofNat])
+  rw [map_ofNat] at h
+  exact absurd h (by norm_num)
+
+/-- `ℚ(√-7)` does not embed in Hamilton's quaternions over `ℚ`: they are ramified at `2`, and
+`-7` is a square in `ℚ_2`. -/
+example {K : Type*} [Field K] [Algebra ℚ K] (x : K) (hx : x * x = -7) :
+    IsEmpty (K →ₐ[ℚ] ℍ[ℚ,((-1 : ℚˣ) : ℚ),((-1 : ℚˣ) : ℚ)]) := by
+  refine ⟨fun f ↦ ?_⟩
+  have hx7 : x ∉ Set.range (algebraMap ℚ K) := by
+    rintro ⟨q, rfl⟩
+    have hq : q * q = -7 :=
+      (algebraMap ℚ K).injective (by rw [map_mul, hx, map_neg, map_ofNat])
+    linarith [mul_self_nonneg q]
+  refine not_isSquare_of_isRamifiedAtPrime f
+    ((isRamifiedAtPrime_neg_one_neg_one_iff 2).2 rfl) hx7 (d := -7)
+    (by rw [hx, map_neg, map_ofNat]) ?_
+  -- `-7 = 1 + 4 * (-2)` is a square in `ℤ_2` by Hensel's lemma.
+  have h2 : (-2 : ℤ_[2]) ∈ IsLocalRing.maximalIdeal ℤ_[2] := by
+    rw [PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton, Nat.cast_ofNat]
+    exact dvd_neg.2 dvd_rfl
+  have h7 := (HenselianRing.isSquare_one_add_four_mul_of_mem h2).map
+    (PadicInt.Coe.ringHom (p := 2))
+  have e : PadicInt.Coe.ringHom (1 + 4 * (-2 : ℤ_[2])) = algebraMap ℚ ℚ_[2] (-7) := by
+    simp only [map_add, map_mul, map_neg, map_one, map_ofNat]
+    norm_num
+  rwa [e] at h7
 
 /-! ### Definite algebras of prime discriminant -/
 

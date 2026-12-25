@@ -123,6 +123,12 @@ theorem toProd_apply (x : B) (v : HermitianSum 𝕜 E₁ E₂ x) : toProd x v = 
 theorem toProd_symm_apply (x : B) (v : E₁ x × E₂ x) : (toProd (𝕜 := 𝕜) x).symm v = v :=
   (rfl)
 
+/-- The fibres of the orthogonal sum of two bundles with finite-dimensional fibres are
+finite-dimensional. -/
+instance (x : B) [FiniteDimensional 𝕜 (E₁ x)] [FiniteDimensional 𝕜 (E₂ x)] :
+    FiniteDimensional 𝕜 (HermitianSum 𝕜 E₁ E₂ x) :=
+  (toProd x).symm.finiteDimensional
+
 /-- The orthogonal sum `⟪v₁, w₁⟫ + ⟪v₂, w₂⟫` of the inner products of the summands, as the core
 of an inner product on a fibre of `HermitianSum 𝕜 E₁ E₂`. -/
 @[instance_reducible] def innerCore (x : B) :
