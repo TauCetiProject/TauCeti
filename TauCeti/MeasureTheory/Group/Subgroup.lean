@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Map
-public import Mathlib.MeasureTheory.MeasurableSpace.Prod
+public import Mathlib.MeasureTheory.Group.Measure
+public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
-# Measurability and subgroups
+# Measurability, measures and subgroups
 
 A measurable embedding carries the graph of a family of subgroups to the graph
 of their images. This applies to stabilizers of measures and to other subgroups
@@ -17,10 +19,14 @@ that depend on a parameter.
 
 For subgroups `H ≤ K`, the isomorphism between `H` as a subgroup of `K` and `H` is measurable in
 both directions (`Subgroup.measurable_subgroupOfEquivOfLe`,
-`Subgroup.measurable_subgroupOfEquivOfLe_symm`).
+`Subgroup.measurable_subgroupOfEquivOfLe_symm`). It carries a measure on `H` to the measure
+`Subgroup.measureSubgroupOf` on `H` as a subgroup of `K`, and right invariance, finiteness on
+compact sets and positivity on nonempty open sets pass to that measure.
 -/
 
 public section
+
+open MeasureTheory Measure
 
 namespace Subgroup
 
@@ -53,5 +59,61 @@ measurable. -/]
 theorem measurable_subgroupOfEquivOfLe_symm {H K : Subgroup G} (h : H ≤ K) :
     Measurable (subgroupOfEquivOfLe h).symm :=
   (measurable_subtypeVal.subtype_mk (h := fun a : H ↦ h a.property)).subtype_mk
+
+section Transport
+
+variable {H K : Subgroup G}
+
+/-- A measure on `H`, viewed as a measure on `H` as a subgroup of `K`, for `H ≤ K`. -/
+@[to_additive /-- A measure on `H`, viewed as a measure on `H` as an additive subgroup of `K`, for
+`H ≤ K`. -/]
+noncomputable def measureSubgroupOf (h : H ≤ K) (ν : Measure H) : Measure (H.subgroupOf K) :=
+  ν.map (subgroupOfEquivOfLe h).symm
+
+@[to_additive]
+theorem measureSubgroupOf_def (h : H ≤ K) (ν : Measure H) :
+    measureSubgroupOf h ν = ν.map (subgroupOfEquivOfLe h).symm :=
+  (rfl)
+
+/-- For `H ≤ K`, the isomorphism from `H` to `H` as a subgroup of `K` carries `ν` to
+`Subgroup.measureSubgroupOf h ν`. -/
+@[to_additive /-- For `H ≤ K`, the isomorphism from `H` to `H` as an additive subgroup of `K`
+carries `ν` to `AddSubgroup.measureAddSubgroupOf h ν`. -/]
+theorem measurePreserving_subgroupOfEquivOfLe_symm (h : H ≤ K) (ν : Measure H) :
+    MeasurePreserving (subgroupOfEquivOfLe h).symm ν (measureSubgroupOf h ν) :=
+  ⟨measurable_subgroupOfEquivOfLe_symm h, (measureSubgroupOf_def h ν).symm⟩
+
+variable [TopologicalSpace G]
+
+/-- `Subgroup.measureSubgroupOf` as the image under a homeomorphism. The homeomorphism and
+`(subgroupOfEquivOfLe h).symm` are the same function by definition. -/
+@[to_additive /-- `AddSubgroup.measureAddSubgroupOf` as the image under a homeomorphism. The
+homeomorphism and `(addSubgroupOfEquivOfLe h).symm` are the same function by definition. -/]
+theorem measureSubgroupOf_eq_map_homeomorph (h : H ≤ K) (ν : Measure H) :
+    measureSubgroupOf h ν = ν.map (subgroupOfContinuousMulEquivOfLe h).symm.toHomeomorph :=
+  (rfl)
+
+variable [BorelSpace G]
+
+@[to_additive]
+instance isMulRightInvariant_measureSubgroupOf [IsTopologicalGroup G] (h : H ≤ K) (ν : Measure H)
+    [ν.IsMulRightInvariant] : (measureSubgroupOf h ν).IsMulRightInvariant := by
+  rw [measureSubgroupOf_def]
+  exact isMulRightInvariant_map (subgroupOfEquivOfLe h).symm.toMulHom
+    (measurable_subgroupOfEquivOfLe_symm h) (subgroupOfEquivOfLe h).symm.surjective
+
+@[to_additive]
+instance isFiniteMeasureOnCompacts_measureSubgroupOf (h : H ≤ K) (ν : Measure H)
+    [IsFiniteMeasureOnCompacts ν] : IsFiniteMeasureOnCompacts (measureSubgroupOf h ν) := by
+  rw [measureSubgroupOf_eq_map_homeomorph]
+  exact IsFiniteMeasureOnCompacts.map ν _
+
+@[to_additive]
+instance isOpenPosMeasure_measureSubgroupOf (h : H ≤ K) (ν : Measure H) [ν.IsOpenPosMeasure] :
+    (measureSubgroupOf h ν).IsOpenPosMeasure := by
+  rw [measureSubgroupOf_eq_map_homeomorph]
+  exact (Homeomorph.continuous _).isOpenPosMeasure_map (Homeomorph.surjective _)
+
+end Transport
 
 end Subgroup

@@ -69,6 +69,9 @@ theorem isFundamentalDomain_int :
     IsFundamentalDomain int (Multiplicative.toAdd ⁻¹' Ioc (0 : ℝ) 1) lebesgue := by
   have h := isAddFundamentalDomain_Ioc one_pos (0 : ℝ) volume
   rw [zero_add] at h
+  -- `Multiplicative ℝ` is `ℝ` by definition, with the same σ-algebra, and `lebesgue` is `volume`.
+  -- `int` has the elements of `AddSubgroup.zmultiples 1`, and `n • x` for `int` is `n +ᵥ x`. So the
+  -- three conditions on a fundamental domain are the same for the two actions.
   exact ⟨h.nullMeasurableSet, h.ae_covers, h.aedisjoint⟩
 
 /-- The mass of a set of cosets of `ℤ` in `ℝ` is the Lebesgue measure of the part of `(0, 1]` over
@@ -91,7 +94,7 @@ theorem quotientMeasure_two_smul_int_univ :
   have : IsClosed (int : Set (Multiplicative ℝ)) := int.isClosed_of_discreteTopology
   have hmod := int.modularCharacter_coe_eq_of_discreteTopology fun _ ↦ by
     rw [modularCharacter_eq_one_of_isMulRightInvariant lebesgue, one_apply]
-  rw [quotientMeasure_smul_left (Subgroup.measurePreserving_smul_cutoffMeasure hmod) two_ne_zero
+  rw [quotientMeasure_smul_left (int.measurePreserving_smul_cutoffMeasure hmod) two_ne_zero
     ENNReal.ofNat_ne_top, smul_apply, quotientMeasure_int_univ, smul_eq_mul, mul_one, one_div]
 
 /-- Weil's formula for `ℤ ≤ ℝ`: summing over the translates by `ℤ` and integrating over `ℤ \ ℝ`
@@ -115,7 +118,7 @@ private theorem measurePreserving_smul_count :
     MeasurePreserving (fun p : G × H ↦ p.2 • p.1)
       (((count : Measure H).cutoffMeasure count).prod count) (count : Measure G) :=
   have : IsClosed (H : Set G) := isClosed_discrete _
-  Subgroup.measurePreserving_smul_cutoffMeasure
+  H.measurePreserving_smul_cutoffMeasure
     (H.modularCharacter_coe_eq_of_discreteTopology fun _ ↦
       TauCeti.modularCharacter_eq_one_of_discreteTopology _)
 
@@ -224,7 +227,7 @@ theorem eq_zero_of_invariant_dilations (ρ : Measure (orbitRel.Quotient dilation
   have h_comm : g ∈ Subgroup.center dilations := Subgroup.mem_center_iff.2 fun h ↦
     Subtype.ext <| AxB.ext (by simp [mul_comm])
       (by simp [mem_dilations.1 h.property, mem_dilations.1 g.property])
-  have h_eq := Subgroup.modularCharacter_coe_eq_of_smulInvariantMeasure (ρ := ρ) g
+  have h_eq := dilations.modularCharacter_coe_eq_of_smulInvariantMeasure (ρ := ρ) g
   rw [modularCharacter_eq_one_of_mem_center h_comm] at h_eq
   have h_two := AxB.coe_modularCharacter (g : AxB)
   rw [h_eq] at h_two

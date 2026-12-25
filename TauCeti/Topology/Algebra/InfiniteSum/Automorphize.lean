@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.Module
-public import TauCeti.Topology.Algebra.Group.Quotient.RightRel
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Evaluating an automorphized function
@@ -16,7 +16,7 @@ public import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 the orbits of a subgroup `Γ`. At the class of a point `g` it is the orbit sum `∑' γ, f (γ • g)`,
 where `γ` ranges over the opposite subgroup `Γ.op` acting on `G` by right multiplication.
 Inversion turns this into a sum over the right coset `Γ g`
-(`QuotientGroup.automorphize_quotientRightRelHomeomorphQuotientLeftRel`).
+(`QuotientGroup.automorphize_quotientRightRelEquivQuotientLeftRel`).
 -/
 
 public section
@@ -46,11 +46,10 @@ variable (Γ) in
 `f((γ g)⁻¹)` over the right coset `Γ g`. -/
 @[to_additive /-- Under `Γ + g ↦ -g + Γ`, Mathlib's sum `∑_γ f(x + γ)` over a left coset `x + Γ`
 becomes the sum of `f(-(γ + g))` over the right coset `Γ + g`. -/]
-theorem QuotientGroup.automorphize_quotientRightRelHomeomorphQuotientLeftRel [TopologicalSpace G]
-    [ContinuousInv G] (f : G → M) (g : G) :
-    automorphize f (quotientRightRelHomeomorphQuotientLeftRel Γ (Quotient.mk _ g)) =
+theorem QuotientGroup.automorphize_quotientRightRelEquivQuotientLeftRel (f : G → M) (g : G) :
+    automorphize f (quotientRightRelEquivQuotientLeftRel Γ (Quotient.mk _ g)) =
       ∑' γ : Γ, f (γ * g)⁻¹ := by
-  rw [quotientRightRelHomeomorphQuotientLeftRel_mk, automorphize_mk,
+  rw [← Quotient.mk''_eq_mk, quotientRightRelEquivQuotientLeftRel_mk, automorphize_mk,
     ← ((Equiv.inv Γ).trans Γ.equivOp).tsum_eq]
   refine tsum_congr fun γ ↦ congrArg f ?_
   simp [Subgroup.smul_def]

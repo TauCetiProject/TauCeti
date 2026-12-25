@@ -48,6 +48,9 @@ of `ν` it does not depend on the representative (`MeasureTheory.lintegral_smul_
 
 * `MeasureTheory.Measure.lintegral_quotientMeasure_lintegral`,
   `MeasureTheory.Measure.integral_quotientMeasure_integral`: the integration formula.
+* `MeasureTheory.Measure.lintegral_quotientMeasure`,
+  `MeasureTheory.Measure.integral_quotientMeasure`: integrals for the quotient measure as integrals
+  for the cutoff measure.
 * `MeasureTheory.Measure.eq_quotientMeasure_iff`: uniqueness.
 * `MeasureTheory.Measure.quotientMeasure_smul_left`,
   `MeasureTheory.Measure.quotientMeasure_smul_right`: scaling in `ν` and in `μ`.
@@ -169,7 +172,7 @@ theorem quotientMeasure_def (μ : Measure X) :
   (rfl)
 
 /-- The quotient map carries the cutoff measure to the quotient measure. -/
-theorem measurePreserving_quotientMk_quotientMeasure (μ : Measure X) :
+theorem measurePreserving_quotient_mk_quotientMeasure (μ : Measure X) :
     MeasurePreserving (Quotient.mk (orbitRel H X)) (ν.cutoffMeasure μ) (ν.quotientMeasure μ) :=
   ⟨measurable_quotient_mk'', (quotientMeasure_def ν μ).symm⟩
 
@@ -204,6 +207,12 @@ variable {ν} {μ : Measure X} {ρ : Measure (orbitRel.Quotient H X)}
 theorem lintegral_quotientMeasure {F : orbitRel.Quotient H X → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ q, F q ∂ν.quotientMeasure μ = ∫⁻ x, F (Quotient.mk _ x) ∂ν.cutoffMeasure μ := by
   rw [quotientMeasure_def, lintegral_map hF measurable_quotient_mk'']
+
+theorem integral_quotientMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {F : orbitRel.Quotient H X → E} (hF : AEStronglyMeasurable F (ν.quotientMeasure μ)) :
+    ∫ q, F q ∂ν.quotientMeasure μ = ∫ x, F (Quotient.mk _ x) ∂ν.cutoffMeasure μ := by
+  rw [quotientMeasure_def] at hF ⊢
+  exact integral_map measurable_quotient_mk''.aemeasurable hF
 
 variable [MeasurableMul H] [ν.IsMulRightInvariant] [SFinite ν] [MeasurableSMul₂ H X]
 
@@ -259,7 +268,7 @@ theorem orbitUnfold_smul_left (c : ℝ≥0∞) (ρ : Measure (orbitRel.Quotient 
 
 /-- For any orbit cutoff `β`, a measure `ρ` on the orbit space is the image of its unfolding
 weighted by `β`. -/
-theorem map_quotientMk_withDensity_orbitUnfold {β : X → ℝ≥0∞} (hβ : IsOrbitCutoff ν β)
+theorem map_quotient_mk_withDensity_orbitUnfold {β : X → ℝ≥0∞} (hβ : IsOrbitCutoff ν β)
     (ρ : Measure (orbitRel.Quotient H X)) :
     ((ν.orbitUnfold ρ).withDensity β).map (Quotient.mk (orbitRel H X)) = ρ := by
   have hβm := hβ.measurable
@@ -282,7 +291,7 @@ variable [HasOrbitCutoff ν X]
 theorem quotientMeasure_orbitUnfold (ρ : Measure (orbitRel.Quotient H X)) :
     ν.quotientMeasure (ν.orbitUnfold ρ) = ρ := by
   rw [quotientMeasure_def, cutoffMeasure_def]
-  exact map_quotientMk_withDensity_orbitUnfold (isOrbitCutoff_orbitCutoff ν) ρ
+  exact map_quotient_mk_withDensity_orbitUnfold (isOrbitCutoff_orbitCutoff ν) ρ
 
 /-- A measure on the orbit space is determined by the measure on `X` to which it unfolds. -/
 theorem orbitUnfold_injective :
@@ -345,17 +354,9 @@ theorem ae_ae_smul_out_of_ae
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ)
     {p : X → Prop} (hp : ∀ᵐ x ∂μ, p x) :
     ∀ᵐ q ∂ν.quotientMeasure μ, ∀ᵐ h ∂ν, p (h • q.out) := by
-  -- Integrate the indicator of a measurable null set containing the exceptional points.
-  obtain ⟨s, hs_sub, hs, hs_null⟩ := exists_measurable_superset_of_null hp
-  have h_ind : Measurable (s.indicator (1 : X → ℝ≥0∞)) := measurable_one.indicator hs
-  have h_int : ∫⁻ q, ∫⁻ h, s.indicator 1 (h • q.out) ∂ν ∂ν.quotientMeasure μ = 0 := by
-    rw [lintegral_quotientMeasure_lintegral hμ h_ind, lintegral_indicator_one hs, hs_null]
-  filter_upwards [(lintegral_eq_zero_iff h_ind.lintegral_smul_out).1 h_int] with q hq
-  have hq' := (lintegral_eq_zero_iff (h_ind.comp (measurable_smul_const q.out))).1 hq
-  filter_upwards [hq'] with h hh
-  by_contra h_not
-  have h_mem : h • q.out ∈ s := hs_sub h_not
-  simp [h_mem] at hh
+  rw [← orbitUnfold_quotientMeasure hμ, orbitUnfold_def] at hp
+  exact (ae_ae_of_ae_bind measurable_map_smul_out.aemeasurable hp).mono fun q hq ↦
+    ae_of_ae_map (measurable_smul_const q.out).aemeasurable hq
 
 variable {E : Type*} [NormedAddCommGroup E] {f : X → E}
 
@@ -407,9 +408,7 @@ theorem integral_quotientMeasure_integral [SFinite μ]
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ)
     (hf : Integrable f μ) :
     ∫ q, ∫ h, f (h • q.out) ∂ν ∂ν.quotientMeasure μ = ∫ x, f x ∂μ := by
-  have h_meas := (integrable_integral_smul_out hμ hf).aestronglyMeasurable
-  rw [← (measurePreserving_quotientMk_quotientMeasure ν μ).map_eq] at h_meas ⊢
-  rw [integral_map measurable_quotient_mk''.aemeasurable h_meas]
+  rw [integral_quotientMeasure (integrable_integral_smul_out hμ hf).aestronglyMeasurable]
   simp only [integral_smul_out]
   exact hμ.integral_integral_comp hf
 

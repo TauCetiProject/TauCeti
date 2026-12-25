@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.MeasureTheory.Group.ModularCharacter
+public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.MeasureTheory.Group.Integral
 public import TauCeti.MeasureTheory.Measure.WithDensity
@@ -68,6 +69,8 @@ cover gives the right translation identity for every Haar measure on this group.
 * `TauCeti.le_ker_modularCharacter_of_isCompact` and `TauCeti.center_le_ker_modularCharacter`:
   the modular character is trivial on every compact subgroup and on the centre.
 * `TauCeti.modularCharacter_eq_one_of_discreteTopology`: discrete groups are unimodular.
+* `Subgroup.modularCharacter_coe_eq_of_le`: if the modular characters of `H ≤ K` are the
+  restrictions of that of `G`, then that of `H` is the restriction of that of `K`.
 * `TauCeti.modularCharacter_eq_one_of_isConj_mul_self` and
   `MeasureTheory.Measure.measurePreserving_mul_right_of_isConj_mul_self`: an element conjugate to
   its square has trivial modular character, so right translation by it preserves Haar measure.
@@ -150,6 +153,13 @@ theorem modularCharacter_eq_one_of_discreteTopology {G : Type*} [Group G] [Topol
   borelize G
   rw [Measure.modularCharacter_eq_one_of_isMulRightInvariant (Measure.count : Measure G),
     one_apply]
+
+/-- If the modular character of `G` is trivial on a discrete subgroup `Γ`, for instance if `G` is
+unimodular, then it agrees on `Γ` with the modular character of `Γ`, which is trivial. -/
+theorem _root_.Subgroup.modularCharacter_coe_eq_of_discreteTopology (Γ : Subgroup G)
+    [DiscreteTopology Γ] (hΓ : ∀ γ : Γ, Measure.modularCharacter (γ : G) = 1) (γ : Γ) :
+    Measure.modularCharacter (γ : G) = Measure.modularCharacter γ := by
+  rw [hΓ, modularCharacter_eq_one_of_discreteTopology]
 
 /-- A nonzero test integral computes the modular character by right translation.
 No regularity assumption on the Haar measure is needed. -/
@@ -718,6 +728,18 @@ theorem _root_.ContinuousMulEquiv.modularCharacter_apply {H : Type*} [Group H] [
     [IsTopologicalGroup H] [LocallyCompactSpace H] (e : G ≃ₜ* H) (b : G) :
     Measure.modularCharacter (e b) = Measure.modularCharacter b :=
   (e : G →* H).modularCharacter_apply_of_isProperMap e.toHomeomorph.isProperMap e.surjective b
+
+omit [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G] [T2Space G] in
+/-- If the modular character of `G` agrees with those of `H ≤ K` on both subgroups, then the
+modular characters of `K` and `H` agree on `H`. -/
+theorem _root_.Subgroup.modularCharacter_coe_eq_of_le {H K : Subgroup G} [LocallyCompactSpace H]
+    [LocallyCompactSpace K] [LocallyCompactSpace (H.subgroupOf K)] (h : H ≤ K)
+    (hH : ∀ a : H, Measure.modularCharacter (a : G) = Measure.modularCharacter a)
+    (hK : ∀ a : K, Measure.modularCharacter (a : G) = Measure.modularCharacter a)
+    (a : H.subgroupOf K) :
+    Measure.modularCharacter (a : K) = Measure.modularCharacter a := by
+  rw [← hK, ← (Subgroup.subgroupOfContinuousMulEquivOfLe h).modularCharacter_apply a, ← hH,
+    Subgroup.subgroupOfContinuousMulEquivOfLe_apply, Subgroup.subgroupOfEquivOfLe_apply_coe]
 
 /-- A right invariant measure finite on compact sets scales under left
 translation by the modular character of the inverse. -/

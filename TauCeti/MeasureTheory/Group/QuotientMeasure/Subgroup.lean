@@ -66,7 +66,7 @@ namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
-  [BorelSpace G] {H : Subgroup G} [IsClosed (H : Set G)] [LocallyCompactSpace H]
+  [BorelSpace G] (H : Subgroup G) [IsClosed (H : Set G)] [LocallyCompactSpace H]
   {μ : Measure G} [μ.IsMulRightInvariant] [IsFiniteMeasureOnCompacts μ]
   {ν : Measure H} [ν.IsMulRightInvariant] [IsFiniteMeasureOnCompacts ν] [ν.IsOpenPosMeasure]
 
@@ -92,7 +92,7 @@ theorem lintegral_quotientMeasure_lintegral
     {f : G → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ q, ∫⁻ h : H, f (h * q.out) ∂ν ∂ν.quotientMeasure μ = ∫⁻ g, f g ∂μ := by
   have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
-  exact Measure.lintegral_quotientMeasure_lintegral (measurePreserving_smul_cutoffMeasure hmod) hf
+  exact Measure.lintegral_quotientMeasure_lintegral (H.measurePreserving_smul_cutoffMeasure hmod) hf
 
 /-- For `f` integrable on `G`, the function `h ↦ f(h g)` is integrable on `H` for almost every coset
 `H g`. -/
@@ -101,7 +101,7 @@ theorem ae_integrable_smul_out
     {E : Type*} [NormedAddCommGroup E] {f : G → E} (hf : Integrable f μ) :
     ∀ᵐ q ∂ν.quotientMeasure μ, Integrable (fun h : H ↦ f (h * q.out)) ν := by
   have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
-  exact Measure.ae_integrable_smul_out (measurePreserving_smul_cutoffMeasure hmod) hf
+  exact Measure.ae_integrable_smul_out (H.measurePreserving_smul_cutoffMeasure hmod) hf
 
 /-- For `f` integrable on `G`, the integral `∫_H f(h g) dν(h)` is integrable over `H \ G`. -/
 theorem integrable_integral_smul_out
@@ -109,7 +109,7 @@ theorem integrable_integral_smul_out
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : G → E} (hf : Integrable f μ) :
     Integrable (fun q ↦ ∫ h : H, f (h * q.out) ∂ν) (ν.quotientMeasure μ) := by
   have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
-  exact Measure.integrable_integral_smul_out (measurePreserving_smul_cutoffMeasure hmod) hf
+  exact Measure.integrable_integral_smul_out (H.measurePreserving_smul_cutoffMeasure hmod) hf
 
 /-- **Weil's integration formula for integrable functions**:
 `∫_{H \ G} ∫_H f(h g) dν(h) = ∫_G f dμ` for `f` integrable on `G`. The inner integral exists for
@@ -120,7 +120,7 @@ theorem integral_quotientMeasure_integral
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : G → E} (hf : Integrable f μ) :
     ∫ q, ∫ h : H, f (h * q.out) ∂ν ∂ν.quotientMeasure μ = ∫ g, f g ∂μ := by
   have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
-  exact Measure.integral_quotientMeasure_integral (measurePreserving_smul_cutoffMeasure hmod) hf
+  exact Measure.integral_quotientMeasure_integral (H.measurePreserving_smul_cutoffMeasure hmod) hf
 
 /-- **Right invariance of the quotient measure**: the right translations `H x ↦ H (x g)`, that is
 the action of `Gᵐᵒᵖ` on `H \ G`, preserve it. -/
@@ -128,7 +128,7 @@ theorem smulInvariantMeasure_quotientMeasure
     (hmod : ∀ h : H, modularCharacter (h : G) = modularCharacter h) :
     SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) (ν.quotientMeasure μ) := by
   have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
-  exact Measure.smulInvariantMeasure_quotientMeasure (measurePreserving_smul_cutoffMeasure hmod) _
+  exact Measure.smulInvariantMeasure_quotientMeasure (H.measurePreserving_smul_cutoffMeasure hmod) _
 
 /-- **Weil's quotient measure.** Let `H` be a closed subgroup of a second countable locally compact
 Hausdorff group `G` such that the modular characters of `G` and `H` agree on `H`, and let `μ` and
@@ -145,8 +145,8 @@ theorem exists_unique_quotientMeasure (H : Subgroup G) (hH : IsClosed (H : Set G
         ∫ g, f g ∂μ = ∫ q, ∫ h : H, f (h * q.out) ∂ν ∂ρ := by
   have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
   refine ⟨ν.quotientMeasure μ, ⟨?_, fun g ↦ ?_, fun f hf hfc ↦ ?_⟩, fun ρ ⟨_, _, hρ⟩ ↦ ?_⟩
-  · exact isFiniteMeasureOnCompacts_quotientMeasure (measurePreserving_smul_cutoffMeasure hmod)
-  · have := smulInvariantMeasure_quotientMeasure (μ := μ) (ν := ν) hmod
+  · exact isFiniteMeasureOnCompacts_quotientMeasure (H.measurePreserving_smul_cutoffMeasure hmod)
+  · have := H.smulInvariantMeasure_quotientMeasure (μ := μ) (ν := ν) hmod
     -- `q ↦ H (q.out * g)` is the action of `g` on `H \ G`.
     have h_smul : (fun q : orbitRel.Quotient H G ↦ Quotient.mk (orbitRel H G) (q.out * g)) =
         (MulOpposite.op g • ·) :=
@@ -154,7 +154,7 @@ theorem exists_unique_quotientMeasure (H : Subgroup G) (hH : IsClosed (H : Set G
         (congrArg _ q.out_eq)
     rw [h_smul]
     exact (measurePreserving_smul (MulOpposite.op g) _).map_eq
-  · exact (integral_quotientMeasure_integral hmod (hf.integrable_of_hasCompactSupport hfc)).symm
+  · exact (H.integral_quotientMeasure_integral hmod (hf.integrable_of_hasCompactSupport hfc)).symm
   · exact eq_quotientMeasure_of_integral_eq fun f hf hfc ↦ (hρ f hf hfc).symm
 
 end Matching
@@ -199,7 +199,7 @@ theorem modularCharacter_coe_eq_of_smulInvariantMeasure [NeZero ρ]
   have : IsFiniteMeasureOnCompacts ν := inferInstance
   have : ν.IsOpenPosMeasure := inferInstance
   let m : Measure G := ν.orbitUnfold ρ
-  have : m.IsMulRightInvariant := isMulRightInvariant_orbitUnfold
+  have : m.IsMulRightInvariant := H.isMulRightInvariant_orbitUnfold
   have : IsFiniteMeasureOnCompacts m := isFiniteMeasureOnCompacts_orbitUnfold ρ
   have hm : m ≠ 0 := fun h0 ↦ NeZero.ne ρ <| by
     rw [← quotientMeasure_orbitUnfold (ν := ν) ρ, show ν.orbitUnfold ρ = 0 from h0,
@@ -231,7 +231,7 @@ theorem exists_eq_smul_quotientMeasure [μ.IsOpenPosMeasure]
     [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] :
     ∃ c : ℝ≥0, ρ = c • ν.quotientMeasure μ := by
   have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
-  have : (ν.orbitUnfold ρ).IsMulRightInvariant := isMulRightInvariant_orbitUnfold
+  have : (ν.orbitUnfold ρ).IsMulRightInvariant := H.isMulRightInvariant_orbitUnfold
   have : IsFiniteMeasureOnCompacts (ν.orbitUnfold ρ) := isFiniteMeasureOnCompacts_orbitUnfold ρ
   have : μ.inv.IsHaarMeasure := {}
   -- Uniqueness of left Haar measure, applied to the inverses of the right invariant measures.

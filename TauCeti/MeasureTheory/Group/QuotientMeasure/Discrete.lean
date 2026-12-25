@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Group.OrbitCutoff.Quotient.Measure
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 public import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
@@ -74,15 +75,6 @@ instance quotientMeasureEqMeasurePreimage_quotientMeasure_count [μ.IsMulLeftInv
   have h := hs.quotientMeasureEqMeasurePreimage_quotientMeasure
   rwa [Γ.quotientMeasure_count_eq μ ((μ.restrict s).map (Quotient.mk (orbitRel Γ G)))]
 
-omit [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G] in
-/-- If the modular character of `G` is trivial on a discrete subgroup `Γ`, for instance if `G` is
-unimodular, then it agrees on `Γ` with the modular character of `Γ`, which is trivial. This is the
-condition under which the quotient measure exists. -/
-theorem modularCharacter_coe_eq_of_discreteTopology
-    (hΓ : ∀ γ : Γ, modularCharacter (γ : G) = 1) (γ : Γ) :
-    modularCharacter (γ : G) = modularCharacter γ := by
-  rw [hΓ, TauCeti.modularCharacter_eq_one_of_discreteTopology]
-
 /-- **Unfolding over a discrete subgroup**, on `Γ \ G`: `∫_{Γ \ G} ∑_γ f(γ g) = ∫_G f` for
 integrable `f`, for any s-finite `μ` preserved by left multiplication by `Γ`. -/
 theorem integral_quotientMeasure_count_tsum [SMulInvariantMeasure Γ G μ] [SFinite μ]
@@ -145,7 +137,9 @@ theorem integral_automorphize_map_quotientRightRelHomeomorphQuotientLeftRel
   have h_mk (q : orbitRel.Quotient Γ G) :
       QuotientGroup.automorphize f (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel Γ q) =
         ∑' γ : Γ, f (γ * q.out)⁻¹ := by
-    rw [← QuotientGroup.automorphize_quotientRightRelHomeomorphQuotientLeftRel]
+    rw [← QuotientGroup.automorphize_quotientRightRelEquivQuotientLeftRel, ← Quotient.mk''_eq_mk,
+      QuotientGroup.quotientRightRelEquivQuotientLeftRel_mk,
+      ← QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel_mk]
     exact congrArg _ (congrArg _ q.out_eq.symm)
   rw [(QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel Γ).measurableEmbedding.integral_map,
     ← integral_inv_eq_self f μ, ← Γ.integral_quotientMeasure_count_tsum μ hf.comp_inv]

@@ -91,8 +91,8 @@ theorem isFiniteMeasureOnCompacts_quotientMeasure [LocallyCompactSpace H] [Conti
     calc ν V ≤ ν {h | h • x ∈ D} := measure_mono fun h hh ↦ ⟨(h, x), ⟨hh, hx⟩, rfl⟩
       _ = ∫⁻ h, {h : H | h • x ∈ D}.indicator 1 h ∂ν :=
           (lintegral_indicator_one (measurable_smul_const x hD.measurableSet)).symm
-      -- The indicator of a preimage is a composite by definition.
-      _ = ∫⁻ h, D.indicator 1 (h • x) ∂ν := rfl
+      _ = ∫⁻ h, D.indicator 1 (h • x) ∂ν :=
+          lintegral_congr fun h ↦ indicator_comp_right (g := (1 : X → ℝ≥0∞)) (· • x)
   refine ENNReal.lt_top_of_mul_ne_top_right (a := ν V) (ne_top_of_le_ne_top
     (hD.measure_lt_top (μ := μ)).ne ?_) (measure_pos_of_mem_nhds ν hV_one).ne'
   calc ν V * ν.quotientMeasure μ C
