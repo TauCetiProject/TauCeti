@@ -239,6 +239,7 @@ theorem homotopyFiberLoop_const :
 
 /-- **The boundary map on representatives.** The boundary of the class of `γ : I × I^N → B` is the
 class of the loop `t ↦ (e, γ(·, t))` in the homotopy fibre. -/
+@[simp]
 theorem homotopyFiberBoundary_mk (γ : Ω^ (Option N) B b) :
     homotopyFiberBoundary p e N ⟦γ⟧ = ⟦homotopyFiberLoop p e γ⟧ := by
   let ψ := (piOptionEquivProdHomeomorph fun _ : Option N ↦ I).symm
@@ -272,7 +273,6 @@ theorem homotopyFiberBoundary_mk (γ : Ω^ (Option N) B b) :
       Eq.trans ?_ (MappingPathFiber.endpointHomeomorph_val p.hom b _).symm
   exact Prod.ext rfl <| ContinuousMap.ext fun u ↦ congrArg (fun s ↦ γ (ψ (s, t))) (one_mul u)
 
-@[simp]
 theorem homotopyFiberBoundary_const :
     homotopyFiberBoundary p e N ⟦GenLoop.const⟧ = ⟦GenLoop.const⟧ :=
   fibrationBoundaryOfHomeomorph_const _ _ _

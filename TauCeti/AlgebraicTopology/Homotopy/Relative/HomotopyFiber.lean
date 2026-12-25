@@ -226,7 +226,7 @@ end Group
 
 /-- A map of based pairs is bijective on `π_{n+1}` if and only if the induced map of homotopy
 fibres of the inclusions is bijective on `π_n`. -/
-theorem bijective_map_iff_homotopyFiberMap (f : X ⟶ Y) :
+theorem bijective_map_iff_bijective_homotopyGroupMap_homotopyFiberMap (f : X ⟶ Y) :
     Function.Bijective (map (N := N) f) ↔
       Function.Bijective (HomotopyGroup.map (N := N) (BasedTopPair.homotopyFiberMap f)
         (BasedTopPair.homotopyFiberMap_base f)) := by
@@ -276,7 +276,7 @@ theorem bijective_homotopyGroupMap_homotopyFiberMap_iff (f : X ⟶ Y) {x : X.fst
         (CommSq.mk (Hom.w f)).hom_comp_eq.symm ω) r).symm.trans <|
       congrArg (homotopyFiberMap f x) (MappingPathFiber.transportHomotopyEquiv_apply _ ω r).symm
   rw [← ContinuousMap.bijective_map_iff_of_path _ γ,
-    RelHomotopyGroup.bijective_map_iff_homotopyFiberMap]
+    RelHomotopyGroup.bijective_map_iff_bijective_homotopyGroupMap_homotopyFiberMap]
   have hX := eX.isWeakHomotopyEquivalence
   have hY := eY.isWeakHomotopyEquivalence
   refine (and_congr (hX.injective_map_iff_of_comp_eq hY hsq N q₀)
