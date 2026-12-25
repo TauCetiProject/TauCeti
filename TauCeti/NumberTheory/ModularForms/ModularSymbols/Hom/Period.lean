@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Basic
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Coefficients
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Period.Pairing
 import Mathlib.Algebra.MvPolynomial.Funext
+import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Boundary
 import TauCeti.NumberTheory.ModularForms.ModularSymbols.Period.Injective
 
 /-!
@@ -116,11 +117,11 @@ private def periodAtCusp (f : F) (hk : k = w + 2) (α : OnePoint ℚ) :
   rawPairing ℂ f hk ∘ₗ TensorProduct.mk ℂ _ _ (divisor ℂ ∞ α)
 
 /-- The period functional `Λ_D` of an integral degree-zero divisor `D = ∑ nₐ {a}`: the
-`nₐ`-weighted sum of the period functionals at the cusps `a`. -/
+`nₐ`-weighted sum of the period functionals at the cusps `a`, that is, the restriction to `Δ₀`
+(`TauCeti.ModularSymbol.restrictDivisor`) of the period functionals at the cusps. -/
 private def periodFunctional (f : F) (hk : k = w + 2) :
     degreeZero ℤ →+ (homogeneousSubmodule (Fin 2) ℂ w →ₗ[ℂ] ℂ) :=
-  ((Finsupp.linearCombination ℤ (periodAtCusp f hk) ∘ₗ
-    (MonoidAlgebra.coeffLinearEquiv ℤ).toLinearMap) ∘ₗ (degreeZero ℤ).subtype).toAddMonoidHom
+  restrictDivisor ℂ (periodAtCusp f hk)
 
 /-- On the path from `a` to `b`, the period functional is the homological period pairing with
 `({b} - {a}) ⊗ P`. -/
@@ -129,8 +130,7 @@ private theorem periodFunctional_divisor (f : F) (hk : k = w + 2) (a b : OnePoin
     periodFunctional f hk (divisor ℤ a b) P = rawPairing ℂ f hk (divisor ℂ a b ⊗ₜ P) := by
   have h : divisor ℂ a b = divisor ℂ ∞ b - divisor ℂ ∞ a := by
     rw [← divisor_add_divisor (R := ℂ) ∞ a b, add_sub_cancel_left]
-  simp [periodFunctional, periodAtCusp, h, sub_tmul, MonoidAlgebra.coeff_sub,
-    Finsupp.linearCombination_single]
+  simp [periodFunctional, periodAtCusp, h, sub_tmul]
 
 variable (f : F) (hk : k = w + 2)
 
