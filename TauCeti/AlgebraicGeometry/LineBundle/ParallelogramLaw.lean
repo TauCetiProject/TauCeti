@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.GroupPairing
+public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.OfParallelogram
 
 /-!
@@ -25,7 +25,14 @@ along multiples of a point and, when `G` is commutative, on the pairing
   `⟨x + y, z⟩_c + ⟨x − y, z⟩_c = 2⟨x, z⟩_c`;
 * `LineBundleClass.ParallelogramLaw.pairing_pow_left` and
   `LineBundleClass.ParallelogramLaw.pairing_zpow_left`: `⟨n x, y⟩_c = n⟨x, y⟩_c` for `n ∈ ℕ` and
-  `n ∈ ℤ`;
+  `n ∈ ℤ`, and `LineBundleClass.ParallelogramLaw.pairing_inv_left`: `⟨−x, y⟩_c = −⟨x, y⟩_c`;
+* `LineBundleClass.ParallelogramLaw.pairing_mul_zpow_left`:
+  `⟨x + n y, z⟩_c = (1 − n)⟨x, z⟩_c + n⟨x + y, z⟩_c` for `n ∈ ℤ`;
+* `LineBundleClass.ParallelogramLaw.pairing_comp_div_zpow_id_of_adjoint_of_adjoint_div_id`: if
+  `f` is adjoint to `g` and `f − 1` to `g − 1` for the pairing, then `f − n` is adjoint to `g − n`
+  for `n ∈ ℤ`; `LineBundleClass.ParallelogramLaw.pairing_comp_div_zpow_id_of_mul_eq_id_of_adjoint`:
+  in particular, if `1 − f` is adjoint to an endomorphism `f` of `G`, then `1 − f − n` is adjoint
+  to `f − n`;
 * `LineBundleClass.ParallelogramLaw.pullback_zpow_point_of_unit_eq_one`,
   `LineBundleClass.ParallelogramLaw.pullback_pow_point_of_unit_eq_one` and
   `LineBundleClass.ParallelogramLaw.pullback_pow_id_of_unit_eq_one`: when `c` is trivial along the
@@ -37,7 +44,8 @@ along multiples of a point and, when `G` is commutative, on the pairing
 
 The parallelogram law for `c` says that the normalised pullback `x ↦ x^*c − 0^*c`, a function from
 the `T`-points of `G` to `Pic(T)`, satisfies the parallelogram law; its polarisation is the
-pairing. The identities above are then the general facts on such functions in
+pairing. The identities above, except the adjointness statements, which are derived from
+`pairing_mul_zpow_left` and `pairing_inv_left`, are then the general facts on such functions in
 `TauCeti.LinearAlgebra.QuadraticForm.OfParallelogram`, none of which needs `2` to be invertible or
 `Pic(T)` to be free of `2`-torsion.
 
@@ -53,6 +61,12 @@ about the pairing.
   72fead102f663d5c7a407964a13dc0cf9d977207 (`Lib/Shimura/ThetaGroup/SectionLifts.lean`:
   `Pic.ParallelogramLaw.pairing_add_add_pairing_sub`, `Pic.ParallelogramLaw.pairing_nsmul_left`,
   `pull_nsmul_eq_sq_smul`).
+* `LineBundleClass.ParallelogramLaw.pairing_mul_zpow_left`,
+  `LineBundleClass.ParallelogramLaw.pairing_comp_div_zpow_id_of_adjoint_of_adjoint_div_id` and
+  `LineBundleClass.ParallelogramLaw.pairing_comp_div_zpow_id_of_mul_eq_id_of_adjoint` are adapted
+  from `New.ThetaObject.pairing_smul_adjoint` in
+  `src/Lib/Shimura/ThetaModuli/ThetaFamilyRigidity.lean` of https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`
+  (Apache 2.0).
 -/
 
 public section
@@ -167,6 +181,58 @@ lemma pairing_zpow_left (hc : ParallelogramLaw c) {T : Over S} (x y : T ⟶ G) (
     (normPullback_zero c T) n (Additive.ofMul x) (Additive.ofMul y)
   rw [← ofMul_zpow, polar_normPullback, polar_normPullback, ← ofMul_zpow] at h
   exact Additive.ofMul.injective h
+
+/-- The pairing is inverted by inverting the point in its first argument:
+`⟨x⁻¹, y⟩_c = ⟨x, y⟩_c⁻¹`, additively `⟨−x, y⟩_c = −⟨x, y⟩_c`. -/
+@[simp]
+lemma pairing_inv_left (hc : ParallelogramLaw c) {T : Over S} (x y : T ⟶ G) :
+    pairing c x⁻¹ y = (pairing c x y)⁻¹ := by
+  simpa using hc.pairing_zpow_left x y (-1)
+
+/-- The pairing is affine along the powers of a point in its first argument:
+`⟨x yⁿ, z⟩_c = ⟨x, z⟩_c^{1 − n} · ⟨x y, z⟩_cⁿ`, additively
+`⟨x + n y, z⟩_c = (1 − n)⟨x, z⟩_c + n⟨x + y, z⟩_c` for `n ∈ ℤ`. -/
+lemma pairing_mul_zpow_left (hc : ParallelogramLaw c) {T : Over S} (x y z : T ⟶ G) (n : ℤ) :
+    pairing c (x * y ^ n) z = pairing c x z ^ (1 - n) * pairing c (x * y) z ^ n := by
+  have h := QuadraticMap.polar_add_zsmul_left_of_parallelogram (normPullback_parallelogram hc T)
+    (Additive.ofMul x) (Additive.ofMul y) (Additive.ofMul z) n
+  rw [← ofMul_zpow, ← ofMul_mul, ← ofMul_mul, polar_normPullback, polar_normPullback,
+    polar_normPullback, ← ofMul_zpow, ← ofMul_zpow, ← ofMul_mul] at h
+  exact Additive.ofMul.injective h
+
+/-- **Shifts of adjoint endomorphisms are adjoint.** Let `f` and `g` be endomorphisms of `G` such
+that `f` is adjoint to `g`, and `f · 𝟙⁻¹` to `g · 𝟙⁻¹`, for the pairing of `c` on `T`-points:
+additively `⟨f x, y⟩_c = ⟨x, g y⟩_c` and `⟨(f − 1) x, y⟩_c = ⟨x, (g − 1) y⟩_c`. Then `f · 𝟙⁻ⁿ`
+and `g · 𝟙⁻ⁿ` are adjoint for every integer `n`, additively
+`⟨(f − n) x, y⟩_c = ⟨x, (g − n) y⟩_c`: both sides are affine in `n`. -/
+lemma pairing_comp_div_zpow_id_of_adjoint_of_adjoint_div_id (hc : ParallelogramLaw c) {T : Over S}
+    {f g : G ⟶ G} (hadj : ∀ x y : T ⟶ G, pairing c (x ≫ f) y = pairing c x (y ≫ g))
+    (hadj₁ : ∀ x y : T ⟶ G, pairing c (x ≫ (f / 𝟙 G)) y = pairing c x (y ≫ (g / 𝟙 G)))
+    (n : ℤ) (x y : T ⟶ G) :
+    pairing c (x ≫ (f / 𝟙 G ^ n)) y = pairing c x (y ≫ (g / 𝟙 G ^ n)) := by
+  have hdiv (e : G ⟶ G) (m : ℤ) (u : T ⟶ G) : u ≫ (e / 𝟙 G ^ m) = (u ≫ e) * u⁻¹ ^ m := by
+    rw [GrpObj.comp_div, GrpObj.comp_zpow, Category.comp_id, div_eq_mul_inv, inv_zpow]
+  have h₁ := hadj₁ x y
+  rw [← zpow_one (𝟙 G), hdiv, hdiv, zpow_one, zpow_one, pairing_comm c x] at h₁
+  rw [hdiv, hdiv, pairing_comm c x, hc.pairing_mul_zpow_left, hc.pairing_mul_zpow_left, h₁,
+    hadj x y, pairing_comm c x]
+
+/-- **Shifts of adjoint endomorphisms are adjoint.** Let `f` and `g` be endomorphisms of `G` with
+`f · g = 𝟙`, additively `g = 1 − f`, that are adjoint for the pairing of `c` on `T`-points:
+`⟨f x, y⟩_c = ⟨x, g y⟩_c`. Then `f · 𝟙⁻ⁿ` and `g · 𝟙⁻ⁿ` are adjoint for every integer `n`,
+additively `⟨(f − n) x, y⟩_c = ⟨x, (g − n) y⟩_c`. Here `f · 𝟙⁻¹ = g⁻¹` and `g · 𝟙⁻¹ = f⁻¹`, so
+the case `n = 1` follows from adjointness. -/
+lemma pairing_comp_div_zpow_id_of_mul_eq_id_of_adjoint (hc : ParallelogramLaw c) {T : Over S}
+    {f g : G ⟶ G} (hfg : f * g = 𝟙 G)
+    (hadj : ∀ x y : T ⟶ G, pairing c (x ≫ f) y = pairing c x (y ≫ g))
+    (n : ℤ) (x y : T ⟶ G) :
+    pairing c (x ≫ (f / 𝟙 G ^ n)) y = pairing c x (y ≫ (g / 𝟙 G ^ n)) := by
+  refine hc.pairing_comp_div_zpow_id_of_adjoint_of_adjoint_div_id hadj (fun x y ↦ ?_) n x y
+  -- `f · 𝟙⁻¹ = g⁻¹` and `g · 𝟙⁻¹ = f⁻¹`
+  have hf : f / 𝟙 G = g⁻¹ := div_eq_iff_eq_mul.2 (by rw [← hfg, mul_comm f g, inv_mul_cancel_left])
+  have hg : g / 𝟙 G = f⁻¹ := div_eq_iff_eq_mul.2 (by rw [← hfg, inv_mul_cancel_left])
+  rw [hf, hg, GrpObj.comp_inv, GrpObj.comp_inv, hc.pairing_inv_left, pairing_comm c x,
+    hc.pairing_inv_left, hadj y x, pairing_comm c y]
 
 end Group
 

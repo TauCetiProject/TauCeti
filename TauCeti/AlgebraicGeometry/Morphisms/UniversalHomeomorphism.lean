@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Integral
+public import Mathlib.FieldTheory.IsPerfectClosure
+public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
+public import TauCeti.Topology.Sheaves.Homeomorph
+import TauCeti.RingTheory.Perfect.IsPRadical.Spectrum
 
 /-!
 # Universal homeomorphisms of schemes
@@ -26,6 +30,12 @@ For a ring map `B → R` with `Spec R → Spec B` a universal homeomorphism and 
 contraction along `C → R ⊗[B] C` is a homeomorphism of prime spectra
 (`TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.isHomeomorph_comap_includeRight`).
 
+For a field extension `L / K`, the morphism `Spec L ⟶ Spec K` is always a homeomorphism, and is a
+universal homeomorphism exactly when `L / K` is purely inseparable
+(`TauCeti.AlgebraicGeometry.isUniversalHomeomorphism_Spec_algebraMap_iff`). In characteristic `p`,
+a ring map inducing a universal homeomorphism of spectra is `p`-radical
+(`TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.isPRadical`).
+
 ## References
 
 * [TauCetiProject/TauCeti#18102](https://github.com/TauCetiProject/TauCeti/pull/18102) by
@@ -35,6 +45,8 @@ contraction along `C → R ⊗[B] C` is a homeomorphism of prime spectra
   homeomorphisms.
 * The Stacks Project, [Tag 04DF](https://stacks.math.columbia.edu/tag/04DF), the integral
   characterization of universal homeomorphisms.
+* The Stacks Project, [Tag 0CNF](https://stacks.math.columbia.edu/tag/0CNF), universal
+  homeomorphisms in characteristic `p`.
 * The Stacks Project, [Tag 01S4](https://stacks.math.columbia.edu/tag/01S4), the field-valued
   criterion for universal injectivity.
 -/
@@ -198,6 +210,50 @@ theorem IsUniversalHomeomorphism.SpecMap_iff {R S : CommRingCat.{u}} (φ : R ⟶
     funext (Spec.map_apply φ)]
   exact Iff.rfl
 
+/-- **Universal homeomorphisms in characteristic `p` are `p`-radical** (Stacks, Tag 0CNF). If
+`p = 0` in `R` and `Spec S ⟶ Spec R` is a universal homeomorphism, then every element of `S` has
+some `p ^ n`-th power in the image of `R`, and the kernel of `R ⟶ S` is nil. -/
+theorem IsUniversalHomeomorphism.isPRadical (p : ℕ) [Fact p.Prime] {R S : CommRingCat.{u}}
+    (φ : R ⟶ S) [IsUniversalHomeomorphism (Spec.map φ)] (hR : (p : R) = 0) :
+    IsPRadical φ.hom p := by
+  obtain ⟨hint, hφ, hsurj⟩ := (IsUniversalHomeomorphism.SpecMap_iff φ).mp ‹_›
+  exact .of_surjective_comap_of_injective_comp φ.hom p hR hint hsurj hφ
+
+section Field
+
+variable (K L : Type u) [Field K] [Field L] [Algebra K L]
+
+/-- For a field extension `L / K`, the morphism `Spec L ⟶ Spec K` is a homeomorphism: both
+spaces are points. -/
+theorem isHomeomorph_Spec_algebraMap :
+    IsHomeomorph (Spec.map (CommRingCat.ofHom (algebraMap K L))) := by
+  convert (Homeomorph.homeomorphOfUnique (Spec (.of L)) (Spec (.of K))).isHomeomorph
+  exact Subsingleton.elim _ _
+
+/-- For a field extension `L / K`, the morphism `Spec L ⟶ Spec K` is a universal homeomorphism
+iff `L / K` is purely inseparable. -/
+theorem isUniversalHomeomorphism_Spec_algebraMap_iff :
+    IsUniversalHomeomorphism (Spec.map (CommRingCat.ofHom (algebraMap K L))) ↔
+      IsPurelyInseparable K L := by
+  rw [isUniversalHomeomorphism_iff_isIntegralHom_universallyInjective_surjective,
+    UniversallyInjective.SpecMap_iff, CommRingCat.hom_ofHom]
+  refine ⟨fun ⟨_, h, _⟩ ↦ ?_, fun _ ↦ ⟨?_, fun M _ ↦
+    IsPurelyInseparable.injective_comp_algebraMap K L M,
+    ⟨fun _ ↦ ⟨default, Subsingleton.elim _ _⟩⟩⟩⟩
+  · have : Nonempty (L →+* AlgebraicClosure L) := ⟨algebraMap _ _⟩
+    exact IsPurelyInseparable.of_injective_comp_algebraMap K L (AlgebraicClosure L) (h _)
+  · rw [IsIntegralHom.SpecMap_iff, CommRingCat.hom_ofHom]
+    exact fun x ↦ Algebra.IsIntegral.isIntegral x
+
+/-- For a purely inseparable field extension `L / K`, the morphism `Spec L ⟶ Spec K` is a universal
+homeomorphism. -/
+instance isUniversalHomeomorphism_Spec_algebraMap_of_isPurelyInseparable
+    [IsPurelyInseparable K L] :
+    IsUniversalHomeomorphism (Spec.map (CommRingCat.ofHom (algebraMap K L))) :=
+  (isUniversalHomeomorphism_Spec_algebraMap_iff K L).mpr ‹_›
+
+end Field
+
 open scoped TensorProduct in
 /-- If `Spec R ⟶ Spec B` is a universal homeomorphism, then for every `B`-algebra `C`,
 contraction of prime ideals along `C → R ⊗[B] C` is a homeomorphism of prime spectra. -/
@@ -262,6 +318,14 @@ theorem IsUniversalHomeomorphism.homeomorph_apply
     (f : X ⟶ Y) [IsUniversalHomeomorphism f] (x : X) :
     (IsUniversalHomeomorphism.homeomorph f) x = f x :=
   (rfl)
+
+/-- Pullback of opens along a universal homeomorphism is cocontinuous. -/
+instance IsUniversalHomeomorphism.opensMap_isCocontinuous
+    (f : X ⟶ Y) [IsUniversalHomeomorphism f] :
+    (TopologicalSpace.Opens.map f.base).IsCocontinuous
+      (Opens.grothendieckTopology Y)
+      (Opens.grothendieckTopology X) :=
+  (IsUniversalHomeomorphism.isHomeomorph f).opensMap_isCocontinuous
 
 /-- The inverse underlying homeomorphism sends the image of a point back to that point. -/
 @[simp]

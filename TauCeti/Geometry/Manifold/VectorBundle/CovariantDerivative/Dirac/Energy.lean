@@ -341,8 +341,7 @@ where `R` is the curvature of `∇`. -/
 theorem integral_norm_diracOperator_sq_eq_sum_curvatureOperator (hcov : cov.IsMetricCompatible)
     (hcl : ∀ x (v : TangentSpace I x) (s : V x), c x v (c x v s) = -⟪v, v⟫ • s)
     (hTs : CMDiff ∞ (T% T)) (hTpar : ∀ x, leviCivitaConnection I M T x = 0)
-    (hT1 : ∀ x, ‖T x‖ = 1) {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y)
-    (he : ∀ i, CMDiff ∞ (T% (e i)))
+    {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y) (he : ∀ i, CMDiff ∞ (T% (e i)))
     (hframe : ∀ x, ∃ b : OrthonormalBasis (Option ι) ℝ (TangentSpace I x),
       b none = T x ∧ ∀ i, b (some i) = e i x)
     (hbr : ∀ i x, VectorField.mlieBracket I T (e i) x = 0)
@@ -352,6 +351,7 @@ theorem integral_norm_diracOperator_sq_eq_sum_curvatureOperator (hcov : cov.IsMe
         ∫ x, ‖cov.transverseDiracOperator c T σ x‖ ^ 2 ∂riemannianVolume I M +
           ∫ x, ⟪σ x, c x (T x) (∑ i, c x (e i x) (curvatureOperator cov T (e i) σ x))⟫
             ∂riemannianVolume I M := by
+  have hT1 (x : M) : ‖T x‖ = 1 := let ⟨b, hb, _⟩ := hframe x; hb ▸ b.norm_eq_one none
   rw [integral_norm_diracOperator_sq_eq hc hskew hcomp hcov hcl hTs hTpar hT1 hσ hσc]
   congr 1
   refine integral_congr_ae (.of_forall fun x ↦ ?_)

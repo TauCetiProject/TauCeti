@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Data.Nat.ModEq
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Duals and tensor products of the standard blocks
@@ -34,8 +35,12 @@ dualizing negates slopes and tensoring adds them.
 
 The summands `D(t, m)` need not have coprime parameters: if `s / r + s' / r'` has reduced
 denominator `h`, the Dieudonné–Manin classification over an algebraically closed residue field
-splits `D(t, m)` further into `m / h` copies of the simple block of that slope. That splitting is
-not proved here.
+splits `D(t, m)` further into `m / h` copies of the simple block of that slope. Over `k((X))`,
+with `k` algebraically closed and `σ` raising each coefficient to the power `p ^ f` for some
+`f > 0` and fixing `π`, that splitting is `TauCeti.FiniteIsocrystal.standardBlockReducedPiIso`,
+and the resulting tensor product formula is
+`TauCeti.FiniteIsocrystal.standardBlockTensorReducedIso`, both in
+`TauCeti.Algebra.Category.FiniteIsocrystal.EqualCharacteristic`.
 
 ## Main definitions
 
@@ -116,8 +121,8 @@ private theorem frobenius_iterate_lcm_tmul (j : ℕ) :
         (Pi.single 0 1 ⊗ₜ[L] (standardBlock σ hπ s' r').frobenius^[j] (Pi.single 0 1)) := by
   have hfix : σ (π ^ (s' * (r.lcm r' / r' : ℕ))) = π ^ (s' * (r.lcm r' / r' : ℕ)) := by
     rw [map_zpow₀, hσπ]
-  rw [tensorObj_frobenius_iterate_tmul, ← iterate_add_apply, add_comm, iterate_add_apply,
-    standardBlock_frobenius, standardBlock_frobenius,
+  rw [tensorObj_frobenius, TensorProduct.iterate_map_tmul, ← iterate_add_apply, add_comm,
+    iterate_add_apply, standardBlock_frobenius, standardBlock_frobenius,
     standardBlockFrobenius_iterate_single_of_dvd (σ := σ.toRingEquiv) hσπ
       (Nat.dvd_lcm_left r r'),
     standardBlockFrobenius_iterate_single_of_dvd (σ := σ.toRingEquiv) hσπ
@@ -142,7 +147,8 @@ private theorem tensorHom_hom_single (j : Fin (r.gcd r')) (k : Fin (r.lcm r')) :
   simp only [tensorHom, hom_sum, hom_comp, LinearMap.sum_apply, LinearMap.comp_apply, piπ_hom,
     LinearMap.proj_apply]
   rw [Finset.sum_eq_single j (fun i _ hi => by simp [hi]) (by simp),
-    Pi.single_eq_same, standardBlockLift_hom_single, tensorObj_frobenius_iterate_tmul,
+    Pi.single_eq_same, standardBlockLift_hom_single, tensorObj_frobenius,
+    TensorProduct.iterate_map_tmul,
     ← iterate_add_apply, standardBlock_frobenius, standardBlock_frobenius,
     standardBlockFrobenius_iterate_single_zero_eq_single_natCast (σ := σ.toRingEquiv) hσπ,
     standardBlockFrobenius_iterate_single_zero_eq_single_natCast (σ := σ.toRingEquiv) hσπ]

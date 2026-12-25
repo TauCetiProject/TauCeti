@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.WithLp
 public import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 public import TauCeti.MeasureTheory.Function.LusinN.Hausdorff
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+public import Mathlib.MeasureTheory.Measure.Support
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Calculus.Rademacher
@@ -104,6 +105,9 @@ is differentiable; the remaining points form a null set by Rademacher's theorem
 is `H^{dim E}`-null because the parametrization is locally Lipschitz. A Lipschitz `φ` is the case
 `U = univ`.
 
+The surface measure of the graph of a continuous function has the whole graph as its support
+(`Continuous.support_restrict_euclideanHausdorffMeasure_range_normalGraphEmbedding`).
+
 ## References
 
 * L. C. Evans, R. F. Gariepy, *Measure Theory and Fine Properties of Functions*, revised edition,
@@ -135,7 +139,6 @@ theorem lintegral_normalGraphEmbedding_image_eq_lintegral_sqrt_one_add_norm_fder
       ∫⁻ x in s, ENNReal.ofReal (Real.sqrt (1 + ‖fderiv ℝ φ x‖ ^ 2)) *
         g (normalGraphEmbedding φ x) := by
   rw [lintegral_image_eq_lintegral_normDet_fderiv_mul (f := normalGraphEmbedding φ) hs
-    (fun x hx => (hφ x hx).hasFDerivAt.normalGraphEmbedding.differentiableAt)
     (fun x hx => (hφ x hx).injective_fderiv_normalGraphEmbedding)
     (injective_normalGraphEmbedding φ).injOn]
   exact setLIntegral_congr_fun hs fun x hx => by
@@ -164,7 +167,6 @@ theorem integrableOn_normalGraphEmbedding_image_iff_integrableOn_sqrt_one_add_no
         g (normalGraphEmbedding φ x)) s := by
   rw [integrableOn_image_iff_integrableOn_normDet_fderiv_smul
     (f := normalGraphEmbedding φ) hs
-    (fun x hx => (hφ x hx).hasFDerivAt.normalGraphEmbedding.differentiableAt)
     (fun x hx => (hφ x hx).injective_fderiv_normalGraphEmbedding)
     (injective_normalGraphEmbedding φ).injOn]
   exact integrableOn_congr_fun (fun x hx => by
@@ -182,7 +184,6 @@ theorem integral_normalGraphEmbedding_image_eq_integral_sqrt_one_add_norm_fderiv
       ∫ x in s, Real.sqrt (1 + ‖fderiv ℝ φ x‖ ^ 2) •
         g (normalGraphEmbedding φ x) := by
   rw [integral_image_eq_integral_normDet_fderiv_smul (f := normalGraphEmbedding φ) hs
-    (fun x hx => (hφ x hx).hasFDerivAt.normalGraphEmbedding.differentiableAt)
     (fun x hx => (hφ x hx).injective_fderiv_normalGraphEmbedding)
     (injective_normalGraphEmbedding φ).injOn]
   apply setIntegral_congr_fun hs
@@ -206,6 +207,19 @@ theorem volume_le_euclideanHausdorffMeasure_normalGraphEmbedding_image (φ : E �
     simp only [π, normalGraphEmbedding_snd, image_id']
   rw [h_image, InnerProductSpace.euclideanHausdorffMeasure_eq_volume] at h
   simpa using h
+
+/-- The surface measure of the graph of a continuous function has this graph as its support. -/
+theorem _root_.Continuous.support_restrict_euclideanHausdorffMeasure_range_normalGraphEmbedding
+    {φ : E → ℝ} (hφ : Continuous φ) :
+    ((μHE[finrank ℝ E]).restrict (range (TauCeti.normalGraphEmbedding φ))).support =
+      range (TauCeti.normalGraphEmbedding φ) := by
+  have hcl := hφ.isClosed_range_normalGraphEmbedding
+  refine Subset.antisymm ((Measure.support_restrict_subset.trans inter_subset_left).trans
+    hcl.closure_eq.subset) (range_subset_iff.2 fun y ↦
+      (Measure.mem_support_iff_forall _).2 fun U hU ↦ ?_)
+  rw [Measure.restrict_apply' hcl.measurableSet, ← image_preimage_eq_inter_range]
+  exact (Measure.measure_pos_of_mem_nhds volume (hφ.normalGraphEmbedding.continuousAt hU)).trans_le
+    (volume_le_euclideanHausdorffMeasure_normalGraphEmbedding_image φ _)
 
 /-- The Euclidean surface measure of a `K`-Lipschitz normal graph over `s` is at most
 `(K + 1) ^ dim E` times the volume of `s`. -/
@@ -464,7 +478,6 @@ theorem lintegral_graph_image_eq_lintegral_sqrt_det_mul (hφ : LocallyLipschitzO
   have himg := ((hφ.mono hsU).hasLusinN_graph.image_ae_eq_image_of_subset
     inter_subset_left hsD).symm
   rw [setLIntegral_congr himg, TauCeti.lintegral_image_eq_lintegral_normDet_fderiv_mul hD
-    (fun x hx ↦ hx.2.hasFDerivAt.graph.differentiableAt)
     (fun x hx ↦ by rw [hx.2.fderiv_graph]; exact ContinuousLinearMap.injective_graphL _)
     (fun x _ y _ hxy ↦ congrArg Prod.fst (WithLp.toLp_injective 2 hxy)) g,
     ← setLIntegral_congr hsD]

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.Algebra.Category.Grp.Basic
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
+public import TauCeti.Algebra.Category.Grp.SubgroupFunctor
 
 /-!
 # The functor of points of a Hopf algebra
@@ -217,14 +218,8 @@ algebra: every value-algebra morphism `φ : A ⟶ B` maps `S A` into `S B`, and 
     (S : (A : CommAlgCat.{w} R) → Subgroup (points (H := H) A))
     (hS : ∀ {A B : CommAlgCat.{w} R} (φ : A ⟶ B),
       S A ≤ (S B).comap (AlgHom.mapValue (H := H) φ.hom)) :
-    CommAlgCat.{w} R ⥤ GrpCat.{max v w} where
-  obj A := GrpCat.of (S A)
-  map {A B} φ := GrpCat.ofHom
-    (((AlgHom.mapValue (H := H) φ.hom).domRestrict (S A)).codRestrict (S B) fun g ↦ hS φ g.property)
-  map_id A := GrpCat.ext fun g ↦ Subtype.ext <| by simp
-  map_comp φ ψ := GrpCat.ext fun g ↦ Subtype.ext <| by
-    simp only [CommAlgCat.hom_comp, AlgHom.mapValue_comp]
-    rfl
+    CommAlgCat.{w} R ⥤ GrpCat.{max v w} :=
+  GrpCat.subgroupFunctor pointsFunctor S hS
 
 /-- The object part of a point-subgroup functor is the specified subgroup. -/
 @[simp]
@@ -253,9 +248,8 @@ noncomputable def subgroupFunctorIncl
     (S : (A : CommAlgCat.{w} R) → Subgroup (points (H := H) A))
     (hS : ∀ {A B : CommAlgCat.{w} R} (φ : A ⟶ B),
       S A ≤ (S B).comap (AlgHom.mapValue (H := H) φ.hom)) :
-    subgroupFunctor (H := H) S hS ⟶ pointsFunctor (H := H) where
-  app A := GrpCat.ofHom (S A).subtype
-  naturality _ _ _ := rfl
+    subgroupFunctor (H := H) S hS ⟶ pointsFunctor (H := H) :=
+  GrpCat.subgroupFunctorIncl pointsFunctor S hS
 
 /-- The component of the inclusion of a point-subgroup functor is the subgroup inclusion. -/
 @[simp]
@@ -265,7 +259,7 @@ lemma subgroupFunctorIncl_app
       S A ≤ (S B).comap (AlgHom.mapValue (H := H) φ.hom))
     (A : CommAlgCat.{w} R) :
     (subgroupFunctorIncl (H := H) S hS).app A = GrpCat.ofHom (S A).subtype :=
-  (rfl)
+  GrpCat.subgroupFunctorIncl_app pointsFunctor S hS A
 
 end HopfAlgebra
 

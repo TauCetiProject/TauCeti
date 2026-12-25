@@ -46,8 +46,10 @@ When a group `G` acts on `R` by ring automorphisms, `TauCeti.glMapMulAut` preser
 * `TauCeti.BlockTriangularGroup.diagBlocks`: the homomorphism to the product of the general
   linear groups of the diagonal blocks, with `TauCeti.BlockTriangularGroup.diagBlocks_surjective`
   and `TauCeti.BlockTriangularGroup.mem_ker_diagBlocks_iff`.
+* `TauCeti.BlockTriangularGroup.det_diagBlock_inclusion`: for a monotone ranking, the determinants
+  of the diagonal blocks of an invertible upper triangular matrix are products of diagonal entries.
 * `TauCeti.BlockTriangularGroup.reindexDiagBlock`: the diagonal block `a`, numbered by an
-  embedding `e` onto `{i | b i = a}`.
+  embedding `e` onto `{i | b i = a}`, with `TauCeti.BlockTriangularGroup.reindexDiagBlock_apply`.
 * `TauCeti.BlockTriangularGroup.kerDiagBlocksEquiv`: its kernel is in bijection with the families
   of entries `(i, j)` with `b i < b j`, through the unit diagonal matrices
   `TauCeti.BlockTriangularGroup.blockUnipotentGL`.
@@ -113,6 +115,30 @@ theorem coe_diagBlock (a : α) (g : blockTriangularGroup R b) :
       ((g : GL m R) : Matrix m m R).toSquareBlock b a := by
   simp [diagBlock]
 
+/-- For a monotone ranking, the diagonal block `a` of an invertible upper triangular matrix has as
+determinant the product of the diagonal entries with label `a`. -/
+theorem det_diagBlock_inclusion {m : Type*} [Fintype m] [LinearOrder m] {b : m → α}
+    (hb : Monotone b) (a : α) (p : upperTriangularGroup m R) :
+    GeneralLinearGroup.det (diagBlock b a
+        (Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup hb) p)) =
+      ∏ i : {i // b i = a}, UpperTriangularGroup.diag p i.val := by
+  have htri : ((p : GL m R).val.toSquareBlock b a).IsUpperTriangular :=
+    (UpperTriangularGroup.mem_iff.mp p.property).submatrix
+  ext
+  simp [det_of_isUpperTriangular htri, UpperTriangularGroup.diag_apply_val]
+
+/-- For the identity ranking, the diagonal blocks of an invertible upper triangular matrix are its
+diagonal entries. -/
+@[simp]
+theorem det_diagBlock_id {m : Type*} [Fintype m] [LinearOrder m] (i : m)
+    (p : upperTriangularGroup m R) :
+    GeneralLinearGroup.det (diagBlock id i
+        (Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id) p)) =
+      UpperTriangularGroup.diag p i :=
+  Units.ext <| by
+    rw [GeneralLinearGroup.val_det_apply, coe_diagBlock, det_toSquareBlock_id,
+      UpperTriangularGroup.diag_apply_val, Subgroup.coe_inclusion]
+
 /-- The invertible diagonal block of a Levi matrix at the label `a`. -/
 def leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) : GL {i // b i = a} R :=
   diagBlock b a ⟨C, leviSubgroup_le_blockTriangularGroup hC⟩
@@ -143,6 +169,14 @@ theorem coe_reindexDiagBlock {r : Type*} [Fintype r] [DecidableEq r] {e : r ↪ 
     (reindexDiagBlock he g : Matrix r r R) = ((g : GL m R) : Matrix m m R).submatrix e e := by
   ext i j
   simp [reindexDiagBlock, toSquareBlock_def]
+
+/-- The diagonal block `a`, numbered by `e`, is the diagonal block `a` reindexed along `e`. -/
+theorem reindexDiagBlock_apply {r : Type*} [Fintype r] [DecidableEq r] {e : r ↪ m} {a : α}
+    (he : ∀ i, b i = a ↔ i ∈ Set.range e) (g : blockTriangularGroup R b) :
+    reindexDiagBlock he g =
+      ((Equiv.subtypeEquivRight he).trans e.toEquivRange.symm).reindexGL R (diagBlock b a g) := by
+  ext i j
+  simp [Equiv.coe_reindexGL, toSquareBlock_def]
 
 /-- For the two blocks of `ι ⊕ κ` ranked by `Sum.isLeft`, the diagonal block at `true` has the
 determinant of the upper-left block. -/

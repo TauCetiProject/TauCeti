@@ -13,10 +13,12 @@ import TauCeti.RepresentationTheory.Intertwining
 /-!
 # Smooth representations as modules over the completed group algebra
 
-Let `Γ` be a compact topological group and `ρ` a smooth representation of `Γ` on a module `V`
-over a commutative ring `R`, with no topology on `V`. This file extends the action of `Γ` to an
-action of the completed group algebra `R[[Γ]] = lim R[Γ ⧸ N]`, making `V` an `R[[Γ]]`-module in
-which the group elements act as they do through `ρ`. For `R = 𝒪` the ring of integers of a finite
+Let `Γ` be a topological group and `ρ` a representation of `Γ` on a module `V` over a commutative
+ring `R`, with no topology on `V`, such that every vector is fixed by an open normal subgroup
+(`Representation.HasOpenNormalInvariants`). Smooth representations of compact groups and of
+commutative groups have this property. This file extends the action of `Γ` to an action of the
+completed group algebra `R[[Γ]] = lim R[Γ ⧸ N]`, making `V` an `R[[Γ]]`-module in which the group
+elements act as they do through `ρ`. For `R = 𝒪` the ring of integers of a finite
 extension of `ℚ_p` this is the action of the Iwasawa algebra `𝒪[[U]]` of a compact open subgroup
 `U` on a smooth representation of `U`. It is the input from which a smooth torsion representation
 of a `p`-adic Lie group `H ⊇ U` acquires a module structure over the augmented Iwasawa algebra
@@ -25,7 +27,7 @@ finite presentation in the smooth category.
 
 The module `V` need not be compact or finitely generated, so the inverse-limit construction of
 `TauCeti.IsCompactModule.completedGroupAlgebraModule` does not apply. Instead the action is
-assembled from finite levels.
+assembled from the levels `R[Γ ⧸ N]`.
 
 **The level actions.** For an open normal subgroup `N` of `Γ`, the invariants `V^N` carry a
 representation of the group `Γ ⧸ N` (`Representation.quotientToInvariants`), hence an action of
@@ -33,13 +35,13 @@ the group algebra `R[Γ ⧸ N]`, and `R[[Γ]]` acts on `V^N` through its project
 This is `Representation.completedAsAlgebraHom ρ N`. For `N ≤ N'` the actions on `V^{N'} ⊆ V^N`
 agree, because the projections of `R[[Γ]]` are compatible.
 
-**The assembled action.** When `ρ` is smooth and `Γ` compact, every vector `v` lies in some
-`V^N`: its stabilizer is open, hence of finite index, and its normal core is open
-(`Representation.exists_openNormalSubgroup_mem_invariants`). Then
-`x • v` is the level action of `x` on `v` in `V^N`, independent of `N`. Each element of `R[[Γ]]`
-acts on each vector through a finite quotient `R[Γ ⧸ N]`, and this property together with the
-action of the group elements characterises the module structure
-(`Representation.completedSMul_unique`).
+**The assembled action.** Suppose that every vector `v` lies in some `V^N`. When `ρ` is smooth and
+`Γ` compact, this holds because the stabilizer of `v` is open, hence of finite index, and its normal
+core is open (`Representation.exists_openNormalSubgroup_mem_invariants`). When `ρ` is smooth and `Γ`
+commutative, the stabilizer of `v` is itself an open normal subgroup. Then `x • v` is
+the level action of `x` on `v` in `V^N`, independent of `N`. Each element of `R[[Γ]]` acts on each
+vector through a single level `R[Γ ⧸ N]`, and this property together with the action of the group
+elements characterises the module structure (`Representation.completedSMul_unique`).
 
 The module structure is a definition depending on `ρ` rather than an instance, as for
 `TauCeti.IsCompactModule.completedGroupAlgebraModule`; consumers introduce it with
@@ -49,8 +51,8 @@ The module structure is a definition depending on `ρ` rather than an instance, 
 
 * `Representation.completedAsAlgebraHom ρ N`: the action of `R[[Γ]]` on the invariants `V^N` of
   an open normal subgroup `N`, through `R[Γ ⧸ N]`.
-* `Representation.completedSMul ρ`: the scalar action of `R[[Γ]]` on a smooth representation of a
-  compact group.
+* `Representation.HasOpenNormalInvariants ρ`: every vector is fixed by an open normal subgroup.
+* `Representation.completedSMul ρ`: the scalar action of `R[[Γ]]` on such a representation.
 * `Representation.completedGroupAlgebraModule ρ`: the resulting `R[[Γ]]`-module structure.
 
 ## Main results
@@ -63,10 +65,10 @@ The module structure is a definition depending on `ρ` rather than an instance, 
 * `Representation.completedSMul_eq_zero_of_proj_eq_zero`: an element acts on `V^N` through its
   projection onto `R[Γ ⧸ N]`.
 * `Representation.completedSMul_unique`: uniqueness, any action of `R[[Γ]]` that is
-  `R`-linear in the algebra variable, extends `ρ`, and acts on each vector through a finite level
+  `R`-linear in the algebra variable, extends `ρ`, and acts on each vector through a single level
   is `completedSMul`.
-* `Representation.IntertwiningMap.map_completedSMul`: intertwining maps between smooth
-  representations are `R[[Γ]]`-linear, and `Subrepresentation.completedSMul_mem` shows that
+* `Representation.IntertwiningMap.map_completedSMul`: intertwining maps are
+  `R[[Γ]]`-linear, and `Subrepresentation.completedSMul_mem` shows that
   subrepresentations are `R[[Γ]]`-submodules.
 * `Representation.completedSMul_of_isTrivial`: on a trivial representation, `R[[Γ]]` acts
   through the augmentation.
@@ -163,18 +165,58 @@ theorem IntertwiningMap.map_coe_completedAsAlgebraHom (f : ρ.IntertwiningMap σ
 
 end Level
 
-/-! ### The assembled action on a smooth representation of a compact group -/
+/-! ### Representations whose vectors are fixed by open normal subgroups -/
 
-section Smooth
+section HasOpenNormalInvariants
 
-variable [CompactSpace Γ] [SeparatelyContinuousMul Γ] [IsSmooth ρ]
+/-- Every vector of the representation `ρ` is fixed by an open normal subgroup of `Γ`: `V` is the
+union of the invariants `V^N`. -/
+@[mk_iff]
+class HasOpenNormalInvariants : Prop where
+  exists_mem_invariants (v : V) :
+    ∃ N : OpenNormalSubgroup Γ, v ∈ invariants (ρ.comp N.toSubgroup.subtype)
 
-/-- **The scalar action of the completed group algebra** on a smooth representation of a compact
-group: `ρ.completedSMul x v` is the level action of `x` on `v`, computed in `V^N` for any open
-normal subgroup `N` fixing `v` (`Representation.completedSMul_eq_completedAsAlgebraHom`). -/
+/-- Every vector of a smooth representation of a compact group is fixed by an open normal
+subgroup. -/
+instance [CompactSpace Γ] [SeparatelyContinuousMul Γ] [IsSmooth ρ] : HasOpenNormalInvariants ρ :=
+  ⟨ρ.exists_openNormalSubgroup_mem_invariants⟩
+
+/-- Every vector of a smooth representation of a commutative group is fixed by an open normal
+subgroup, its stabilizer. -/
+instance {Γ : Type*} [CommGroup Γ] [TopologicalSpace Γ] (ρ : Representation R Γ V) [IsSmooth ρ] :
+    HasOpenNormalInvariants ρ :=
+  ⟨fun v ↦ ⟨⟨⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩, inferInstance⟩,
+    mem_invariants_comp_subtype_iff.2 le_rfl⟩⟩
+
+/-- Every vector of a trivial representation is fixed by the whole group. -/
+instance [ρ.IsTrivial] : HasOpenNormalInvariants ρ :=
+  ⟨fun v ↦ ⟨⊤, fun γ ↦ ρ.isTrivial_apply γ v⟩⟩
+
+/-- If every vector of `ρ` is fixed by an open normal subgroup, then the same holds for every
+subrepresentation. -/
+instance [HasOpenNormalInvariants ρ] (S : Subrepresentation ρ) :
+    HasOpenNormalInvariants S.toRepresentation :=
+  ⟨fun v ↦ by
+    obtain ⟨N, hv⟩ := HasOpenNormalInvariants.exists_mem_invariants (ρ := ρ) (v : V)
+    refine ⟨N, mem_invariants_comp_subtype_iff.2 ?_⟩
+    rw [S.stabilizer_toRepresentation]
+    exact mem_invariants_comp_subtype_iff.1 hv⟩
+
+end HasOpenNormalInvariants
+
+/-! ### The assembled action -/
+
+section Assembled
+
+variable [HasOpenNormalInvariants ρ]
+
+/-- **The scalar action of the completed group algebra** on a representation in which every vector
+is fixed by an open normal subgroup: `ρ.completedSMul x v` is the level action of `x` on
+`v`, computed in `V^N` for any open normal subgroup `N` fixing `v`
+(`Representation.completedSMul_eq_completedAsAlgebraHom`). -/
 noncomputable def completedSMul (x : completedGroupAlgebra R Γ) (v : V) : V :=
-  ρ.completedAsAlgebraHom (ρ.exists_openNormalSubgroup_mem_invariants v).choose x
-    ⟨v, (ρ.exists_openNormalSubgroup_mem_invariants v).choose_spec⟩
+  ρ.completedAsAlgebraHom (HasOpenNormalInvariants.exists_mem_invariants (ρ := ρ) v).choose x
+    ⟨v, (HasOpenNormalInvariants.exists_mem_invariants (ρ := ρ) v).choose_spec⟩
 
 /-- **The defining property of the scalar action**: on a vector fixed by an open normal subgroup
 `N`, the scalar action is the level action at `N`. -/
@@ -190,7 +232,7 @@ theorem completedSMul_mem_invariants {N : OpenNormalSubgroup Γ} (x : completedG
   rw [ρ.completedSMul_eq_completedAsAlgebraHom x hv]
   exact Submodule.coe_mem _
 
-/-- **An element acts through its finite levels**: if `x` projects to zero in `R[Γ ⧸ N]`, it
+/-- **An element acts through its levels**: if `x` projects to zero in `R[Γ ⧸ N]`, it
 kills every vector fixed by `N`. -/
 theorem completedSMul_eq_zero_of_proj_eq_zero {N : OpenNormalSubgroup Γ}
     {x : completedGroupAlgebra R Γ} (hx : completedGroupAlgebra.proj R Γ N x = 0) {v : V}
@@ -223,7 +265,7 @@ theorem zero_completedSMul (v : V) : ρ.completedSMul (0 : completedGroupAlgebra
 /-- Multiplication in `R[[Γ]]` acts by successive scalar actions. -/
 theorem mul_completedSMul (x y : completedGroupAlgebra R Γ) (v : V) :
     ρ.completedSMul (x * y) v = ρ.completedSMul x (ρ.completedSMul y v) := by
-  obtain ⟨N, hv⟩ := ρ.exists_openNormalSubgroup_mem_invariants v
+  obtain ⟨N, hv⟩ := HasOpenNormalInvariants.exists_mem_invariants (ρ := ρ) v
   have hy : (⟨ρ.completedSMul y v, ρ.completedSMul_mem_invariants y hv⟩ :
       invariants (ρ.comp N.toSubgroup.subtype)) = ρ.completedAsAlgebraHom N y ⟨v, hv⟩ :=
     Subtype.ext (ρ.completedSMul_eq_completedAsAlgebraHom y hv)
@@ -244,15 +286,15 @@ theorem smul_completedSMul (r : R) (x : completedGroupAlgebra R Γ) (v : V) :
 /-- Every element of `R[[Γ]]` sends zero to zero. -/
 @[simp]
 theorem completedSMul_zero (x : completedGroupAlgebra R Γ) : ρ.completedSMul x 0 = 0 := by
-  obtain ⟨N, -⟩ := ρ.exists_openNormalSubgroup_mem_invariants 0
+  obtain ⟨N, -⟩ := HasOpenNormalInvariants.exists_mem_invariants (ρ := ρ) 0
   rw [ρ.completedSMul_eq_completedAsAlgebraHom (N := N) x (zero_mem _)]
   exact congrArg Subtype.val (map_zero (ρ.completedAsAlgebraHom N x))
 
 /-- The action of `R[[Γ]]` distributes over addition. -/
 theorem completedSMul_add (x : completedGroupAlgebra R Γ) (v w : V) :
     ρ.completedSMul x (v + w) = ρ.completedSMul x v + ρ.completedSMul x w := by
-  obtain ⟨N, hv⟩ := ρ.exists_openNormalSubgroup_mem_invariants v
-  obtain ⟨N', hw⟩ := ρ.exists_openNormalSubgroup_mem_invariants w
+  obtain ⟨N, hv⟩ := HasOpenNormalInvariants.exists_mem_invariants (ρ := ρ) v
+  obtain ⟨N', hw⟩ := HasOpenNormalInvariants.exists_mem_invariants (ρ := ρ) w
   have hv' : v ∈ invariants (ρ.comp (N ⊓ N').toSubgroup.subtype) :=
     invariants_comp_subtype_antitone (ρ := ρ) (inf_le_left : N ⊓ N' ≤ N) hv
   have hw' : w ∈ invariants (ρ.comp (N ⊓ N').toSubgroup.subtype) :=
@@ -261,9 +303,16 @@ theorem completedSMul_add (x : completedGroupAlgebra R Γ) (v w : V) :
     ρ.completedSMul_eq_completedAsAlgebraHom x hv', ρ.completedSMul_eq_completedAsAlgebraHom x hw',
     ← Submodule.coe_add, ← map_add, AddMemClass.mk_add_mk]
 
-/-- **A smooth representation of a compact group is a module over the completed group algebra.**
-The scalar action is `Representation.completedSMul`, so the group elements act through `ρ`. The
-structure depends on `ρ` and is not an instance; consumers introduce it with
+/-- Every element of `R[[Γ]]` acts by an `R`-linear map. -/
+theorem completedSMul_smul (x : completedGroupAlgebra R Γ) (r : R) (v : V) :
+    ρ.completedSMul x (r • v) = r • ρ.completedSMul x v := by
+  rw [← ρ.completedSMul_algebraMap, ← mul_completedSMul, ← Algebra.commutes, mul_completedSMul,
+    completedSMul_algebraMap]
+
+/-- **A representation in which every vector is fixed by an open normal subgroup is a module over
+the completed group algebra**, in particular a smooth representation of a compact or commutative
+group. The scalar action is `Representation.completedSMul`, so the group elements act through `ρ`.
+The structure depends on `ρ` and is not an instance; consumers introduce it with
 `letI := ρ.completedGroupAlgebraModule`. -/
 @[instance_reducible]
 noncomputable def completedGroupAlgebraModule : Module (completedGroupAlgebra R Γ) V where
@@ -292,7 +341,7 @@ theorem isScalarTower_completedGroupAlgebraModule :
 
 /-- **Uniqueness of the action.** Let `s` be an action of `R[[Γ]]` on `V` that is additive and
 `R`-linear in the algebra variable, in which every group element acts through `ρ`, and in which
-every element acts on each vector through a finite level: for each `v` there is an open normal
+every element acts on each vector through a single level: for each `v` there is an open normal
 subgroup `N` such that elements with zero projection to `R[Γ ⧸ N]` kill `v`. Then `s` is
 `Representation.completedSMul`. -/
 theorem completedSMul_unique (s : completedGroupAlgebra R Γ → V → V)
@@ -302,7 +351,7 @@ theorem completedSMul_unique (s : completedGroupAlgebra R Γ → V → V)
       ∀ x, completedGroupAlgebra.proj R Γ N x = 0 → s x v = 0)
     (x : completedGroupAlgebra R Γ) (v : V) : s x v = ρ.completedSMul x v := by
   obtain ⟨N, hN⟩ := hlevel v
-  obtain ⟨N', hv⟩ := ρ.exists_openNormalSubgroup_mem_invariants v
+  obtain ⟨N', hv⟩ := HasOpenNormalInvariants.exists_mem_invariants (ρ := ρ) v
   obtain ⟨y, hy, hyx⟩ := completedGroupAlgebra.exists_mem_span_range_of_proj_eq _ _ x (N ⊓ N')
   -- `x` and `y` have the same projections to `R[Γ ⧸ N]` and to `R[Γ ⧸ N']`.
   have hproj {M : OpenNormalSubgroup Γ} (hM : N ⊓ N' ≤ M) :
@@ -328,6 +377,8 @@ theorem completedSMul_unique (s : completedGroupAlgebra R Γ → V → V)
   | add a b _ _ ha hb => rw [hadd, add_completedSMul, ha, hb]
   | smul r a _ ha => rw [hsmul, smul_completedSMul, ha]
 
+end Assembled
+
 /-- On a trivial representation, `R[[Γ]]` acts through the augmentation `R[[Γ]] → R`. -/
 theorem completedSMul_of_isTrivial [ρ.IsTrivial] (x : completedGroupAlgebra R Γ) (v : V) :
     ρ.completedSMul x v = completedGroupAlgebra.augmentation R Γ x • v :=
@@ -341,25 +392,29 @@ theorem completedSMul_of_isTrivial [ρ.IsTrivial] (x : completedGroupAlgebra R �
 
 /-! ### Functoriality -/
 
-variable {ρ σ}
+section Functoriality
 
-/-- **Intertwining maps are `R[[Γ]]`-linear.** An intertwining map between smooth representations
-of a compact group commutes with the actions of the completed group algebra. -/
-theorem IntertwiningMap.map_completedSMul [IsSmooth σ] (f : ρ.IntertwiningMap σ)
+variable {ρ σ} [HasOpenNormalInvariants ρ]
+
+/-- **Intertwining maps are `R[[Γ]]`-linear.** An intertwining map between representations
+in which every vector is fixed by an open normal subgroup commutes with the actions of the completed
+group algebra. -/
+theorem IntertwiningMap.map_completedSMul [HasOpenNormalInvariants σ] (f : ρ.IntertwiningMap σ)
     (x : completedGroupAlgebra R Γ) (v : V) :
     f (ρ.completedSMul x v) = σ.completedSMul x (f v) := by
-  obtain ⟨N, hv⟩ := ρ.exists_openNormalSubgroup_mem_invariants v
+  obtain ⟨N, hv⟩ := HasOpenNormalInvariants.exists_mem_invariants (ρ := ρ) v
   rw [ρ.completedSMul_eq_completedAsAlgebraHom x hv, f.map_coe_completedAsAlgebraHom,
     σ.completedSMul_eq_completedAsAlgebraHom]
 
-/-- **Subrepresentations are `R[[Γ]]`-submodules.** A subrepresentation of a smooth
-representation of a compact group is stable under the action of the completed group algebra. -/
+/-- **Subrepresentations are `R[[Γ]]`-submodules.** If every vector is fixed by an
+open normal subgroup, then a subrepresentation is stable under the action of the completed group
+algebra. -/
 theorem _root_.Subrepresentation.completedSMul_mem (S : Subrepresentation ρ)
     (x : completedGroupAlgebra R Γ) {v : V} (hv : v ∈ S) : ρ.completedSMul x v ∈ S := by
   have h := S.subtype.map_completedSMul x ⟨v, hv⟩
   simp only [Subrepresentation.coe_subtype] at h
   exact h ▸ Submodule.coe_mem _
 
-end Smooth
+end Functoriality
 
 end Representation

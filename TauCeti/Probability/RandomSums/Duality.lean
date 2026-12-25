@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.Independence.Biorthogonal
-import TauCeti.Probability.Independence.Integration
+public import TauCeti.Probability.RandomSums.CoefficientLaw
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Holder
-import Mathlib.MeasureTheory.Integral.Pi
 
 /-!
 # Pairing finite random sums
@@ -20,8 +20,27 @@ including the exponents one and infinity. For independent centered coefficients 
 second absolute moment one, the dual sum uses conjugated coefficients. Its coefficient
 law is the conjugate pushforward of the primal law.
 
+Independent coordinates with a common unit probability law, such as real signs or uniform
+complex phases, are their own biorthogonal tests at every exponent, including both endpoints
+(`MeasureTheory.Measure.IsUnitLaw.biorthogonalAt_self`). Independent coordinates with a common
+standard Gaussian law are their own tests for `1 < p < ∞`
+(`MeasureTheory.Measure.IsStandardGaussianLaw.biorthogonalAt_self`); at either endpoint one of
+the two exponents is infinite, and a Gaussian coordinate is not essentially bounded.
+
+In particular, for `1 ≤ p` and a Banach target, the finite coordinate operator
+`TauCeti.finiteBiorthogonalProjection` with such unit probability law coordinates as their own
+tests is a bounded projection onto the finite coefficient sums, the Rademacher projection over
+the reals; `TauCeti.BiorthogonalAt.integral_toLp_mul_conj` supplies its biorthogonality
+hypothesis.
+
 These estimates give dual cotype from primal type without assuming completeness or
 norm attainment by the dual functionals.
+
+A unit probability law is invariant under conjugation, so for it the dual side carries the same
+law (`MeasureTheory.Measure.IsUnitLaw.enorm_sum_apply_le_lawNorm_mul`). For uniform phases this
+is the Steinhaus form `|∑ᵢ fᵢ (xᵢ)| ≤ steinhausMoment q f * steinhausMoment p x`
+(`TauCeti.norm_sum_apply_le_steinhausMoment_mul`), the phase analogue of
+`TauCeti.norm_sum_apply_le_rademacherMoment_mul`.
 
 ## References
 
@@ -108,27 +127,72 @@ theorem _root_.MeasureTheory.MemLp.enorm_sum_apply_le_lawNorm_mul [r.HolderConju
     (hmean : ∫ z, z ∂ν = 0) (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
     (f : ι → StrongDual 𝕜 E) (x : ι → E) :
     ‖∑ i, f i (x i)‖ₑ ≤ lawNorm (ν.map star) s f * lawNorm ν r x := by
-  classical
   have : Fact (1 ≤ r) := ⟨ENNReal.HolderConjugate.one_le r s⟩
   have hind : iIndepFun (fun i (z : ι → 𝕜) ↦ z i) (Measure.pi fun _ : ι ↦ ν) :=
     iIndepFun_pi (X := fun _ (z : 𝕜) ↦ z) fun _ ↦ aemeasurable_id
-  have horth (i j : ι) := TauCeti.integral_mul_star_eq_ite_of_pairwise_indepFun
-    (fun _ _ hij ↦ hind.indepFun hij) (fun i ↦ (measurable_pi_apply i).aemeasurable)
-    (fun i ↦ (integral_comp_eval (μ := fun _ : ι ↦ ν) (i := i)
-      (f := id) aestronglyMeasurable_id).trans hmean)
-    (fun i ↦ (integral_comp_eval (μ := fun _ : ι ↦ ν) (i := i)
-      (f := fun z : 𝕜 ↦ ‖z‖ ^ 2) (by fun_prop)).trans hsecond) i j
   have hb : TauCeti.BiorthogonalAt (fun i (z : ι → 𝕜) ↦ z i)
-      (fun i (z : ι → 𝕜) ↦ z i) r (Measure.pi fun _ : ι ↦ ν) := by
-    refine ⟨fun i ↦ hr.comp_measurePreserving (measurePreserving_eval _ i), ?_, ?_, ?_⟩
-    · rw [ENNReal.HolderConjugate.conjExponent_eq (p := r) (q := s)]
-      exact fun i ↦ hs.comp_measurePreserving (measurePreserving_eval _ i)
-    · intro i
-      simpa only [RCLike.star_def, ite_true] using horth i i
-    · intro i j hij
-      simpa only [RCLike.star_def, ite_eq_right hij] using horth i j
+      (fun i (z : ι → 𝕜) ↦ z i) r (Measure.pi fun _ : ι ↦ ν) :=
+    Pairwise.biorthogonalAt_self_of_hasLaw (fun _ _ hij ↦ hind.indepFun hij)
+      (fun i ↦ (measurePreserving_eval _ i).hasLaw) hr
+      (by rwa [ENNReal.HolderConjugate.conjExponent_eq (p := r) (q := s)]) hmean hsecond
   rw [lawNorm_map_star ν, lawNorm_def]
   simpa only [ENNReal.HolderConjugate.conjExponent_eq (p := r) (q := s)] using
     hb.enorm_sum_apply_le f x
+
+/-- For a unit probability law, such as independent real signs or uniform complex phases, the
+diagonal dual pairing of two finite families is bounded by the product of their random norms at
+conjugate exponents, both taken with that law. -/
+theorem IsUnitLaw.enorm_sum_apply_le_lawNorm_mul [r.HolderConjugate s] (hν : IsUnitLaw ν)
+    (f : ι → StrongDual 𝕜 E) (x : ι → E) :
+    ‖∑ i, f i (x i)‖ₑ ≤ lawNorm ν s f * lawNorm ν r x := by
+  simpa only [hν.map_star_eq] using (hν.memLp_id r).enorm_sum_apply_le_lawNorm_mul
+    (hν.memLp_id s) hν.integral_id hν.integral_norm_sq f x
+
+end MeasureTheory.Measure
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- The diagonal dual pairing of two finite families is bounded by the product of their
+Steinhaus moments at conjugate exponents. -/
+theorem norm_sum_apply_le_steinhausMoment_mul {p q : ℝ} (hpq : p.HolderConjugate q) {n : ℕ}
+    (f : Fin n → StrongDual ℂ E) (x : Fin n → E) :
+    ‖∑ i, f i (x i)‖ ≤ steinhausMoment q f * steinhausMoment p x := by
+  have : (ENNReal.ofReal p).HolderConjugate (ENNReal.ofReal q) := hpq.ennrealOfReal
+  have h := Measure.isUnitLaw_phaseLaw.enorm_sum_apply_le_lawNorm_mul
+    (r := .ofReal p) (s := .ofReal q) f x
+  rw [Measure.lawNorm_phaseLaw, Measure.lawNorm_phaseLaw,
+    ← ENNReal.ofReal_mul (steinhausMoment_nonneg _), ← ofReal_norm] at h
+  exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg (steinhausMoment_nonneg _)
+    (steinhausMoment_nonneg _))).1 h
+
+end TauCeti
+
+namespace MeasureTheory.Measure
+
+/-! ### Standard coefficient laws -/
+
+variable {Ω ι 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+  {μ : Measure Ω} {ν : Measure 𝕜} {ξ : ι → Ω → 𝕜}
+
+/-- Pairwise independent coordinates with a common unit probability law, such as independent
+real signs or uniform complex phases, are their own biorthogonal tests at every exponent,
+including both endpoints. -/
+theorem IsUnitLaw.biorthogonalAt_self [IsProbabilityMeasure ν] (hν : IsUnitLaw ν)
+    (hi : Pairwise fun i j ↦ IndepFun (ξ i) (ξ j) μ) (hξ : ∀ i, HasLaw (ξ i) ν μ) (p : ℝ≥0∞) :
+    TauCeti.BiorthogonalAt ξ ξ p μ :=
+  hi.biorthogonalAt_self_of_hasLaw hξ (hν.memLp_id p) (hν.memLp_id _) hν.integral_id
+    hν.integral_norm_sq
+
+/-- Pairwise independent coordinates with a common standard Gaussian law are their own
+biorthogonal tests at every exponent strictly between one and infinity. At either endpoint one
+of the two exponents is infinite, and a Gaussian coordinate is not essentially bounded. -/
+theorem IsStandardGaussianLaw.biorthogonalAt_self (hν : IsStandardGaussianLaw ν)
+    (hi : Pairwise fun i j ↦ IndepFun (ξ i) (ξ j) μ) (hξ : ∀ i, HasLaw (ξ i) ν μ)
+    {p : ℝ≥0∞} (hp₁ : 1 < p) (hp : p ≠ ∞) :
+    TauCeti.BiorthogonalAt ξ ξ p μ :=
+  hi.biorthogonalAt_self_of_hasLaw hξ (hν.memLp_id hp)
+    (hν.memLp_id (ENNReal.conjExponent_ne_top hp₁)) hν.integral_id hν.integral_norm_sq
 
 end MeasureTheory.Measure

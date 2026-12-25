@@ -52,6 +52,8 @@ elements of `B`, so `𝒪_{L,T}` is spanned over `𝒪_{K,S}` by `B`.
   `𝒪_{K,S}` in `L`.
 * `IsDedekindDomain.finrank_integer_primesAbove`: the rank of `𝒪_{L,T}` over `𝒪_{K,S}` is
   `[L : K]`.
+* `IsDedekindDomain.finite_integer_primesAbove_of_subset`: enlarging support preserves module
+  finiteness.
 * The instances `Module.Finite` of `𝒪_{L,T}` over `𝒪_{K,S}`, for `B` finite over `R` and for
   `L / K` finite and separable, and `Module.Projective`, whenever `𝒪_{L,T}` is finite.
 
@@ -167,24 +169,37 @@ theorem finrank_integer_primesAbove :
     Module.finrank (S.integer K) ((primesAbove R B S).integer L) = Module.finrank K L :=
   (IsFractionRing.finrank_eq (S.integer K) K ((primesAbove R B S).integer L) L).symm
 
-/-- When `B` is a finite `R`-module, the `T`-integers of `L` are a finite module over the
-`S`-integers of `K`: they are spanned by the images of generators of `B` over `R`. -/
-instance [Module.Finite R B] : Module.Finite (S.integer K) ((primesAbove R B S).integer L) := by
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := B)
-  let f := (IsScalarTower.toAlgHom R B L).toLinearMap
-  -- the span of `B` over `𝒪_{K,S}` is spanned by the images of the generators `s`
-  let P := Submodule.span (S.integer K) (Set.range (algebraMap B L))
-  have hspan : P = Submodule.span (S.integer K) (f '' s) := by
-    rw [← Submodule.span_span_of_tower R, ← Submodule.map_span, hs]
-    simp [P, f, LinearMap.coe_range]
-  have : IsNoetherian (S.integer K) P :=
-    isNoetherian_of_fg_of_noetherian P (hspan ▸ Submodule.fg_span (s.finite_toSet.image f))
+private theorem finite_integer_primesAbove_of_span {P : Submodule (S.integer K) L}
+    (hP : P.FG) (hB : Set.range (algebraMap B L) ⊆ P) :
+    Module.Finite (S.integer K) ((primesAbove R B S).integer L) := by
+  have : IsNoetherian (S.integer K) P := isNoetherian_of_fg_of_noetherian P hP
   -- the inclusion `𝒪_{L,T} → L` lands in that span
   let ι := (IsScalarTower.toAlgHom (S.integer K) ((primesAbove R B S).integer L) L).toLinearMap
   exact Module.Finite.of_injective
-    (ι.codRestrict P fun y ↦ mem_span_of_mem_integer_primesAbove L S y.property)
+    (ι.codRestrict P fun y ↦
+      Submodule.span_le.mpr hB (mem_span_of_mem_integer_primesAbove L S y.property))
     ((LinearMap.injective_codRestrict_iff _).mpr
       (IsIntegralClosure.algebraMap_injective _ (S.integer K) L))
+
+/-- When `B` is a finite `R`-module, the `T`-integers of `L` are a finite module over the
+`S`-integers of `K`: they are spanned by the images of generators of `B` over `R`. -/
+instance [Module.Finite R B] : Module.Finite (S.integer K) ((primesAbove R B S).integer L) := by
+  let f := (IsScalarTower.toAlgHom R B L).toLinearMap
+  exact finite_integer_primesAbove_of_span L S (Submodule.fg_range f).span
+    Submodule.subset_span
+
+/-- Enlarging the support preserves module finiteness of the extension of integer rings. -/
+theorem finite_integer_primesAbove_of_subset {S S' : Set (HeightOneSpectrum R)}
+    [Module.Finite (S.integer K) ((primesAbove R B S).integer L)] (h : S ⊆ S') :
+    Module.Finite (S'.integer K) ((primesAbove R B S').integer L) := by
+  let : Algebra (S.integer K) (S'.integer K) :=
+    (Subalgebra.inclusion (Set.integer_mono K h)).toRingHom.toAlgebra
+  have : IsScalarTower (S.integer K) (S'.integer K) L :=
+    .of_algebraMap_eq fun _ ↦ rfl
+  let f := (IsScalarTower.toAlgHom (S.integer K) ((primesAbove R B S).integer L) L).toLinearMap
+  refine finite_integer_primesAbove_of_span L S' (Submodule.fg_range f).span ?_
+  rintro _ ⟨b, rfl⟩
+  exact Submodule.subset_span ⟨algebraMap B ((primesAbove R B S).integer L) b, rfl⟩
 
 /-- For a finite separable extension `L / K`, the `T`-integers of `L` are a finite module over the
 `S`-integers of `K`. -/

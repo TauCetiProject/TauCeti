@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Module.Ray
 public import Mathlib.Order.Interval.Set.ProjIcc
 import Mathlib.Analysis.Normed.Affine.Convex
 import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.Order.Interval.Set.Infinite
 
 /-!
 # Affine segments and membership criteria
@@ -54,6 +55,9 @@ The norm bounds along segments, and the criterion that a segment avoids the orig
 triangle inequality, the homogeneity of the norm and the convexity of balls, so they are stated for
 a real seminormed space.
 
+A convex set with at least two points contains a segment, so it is infinite
+(`Convex.infinite_of_nontrivial`).
+
 The affine half-open segment result is also recorded here: in an additive commutative group with a
 module structure over a linear ordered field, it identifies the image of a scalar interval under
 an affine parametrization with a segment whose terminal endpoint is removed.
@@ -73,9 +77,9 @@ an affine parametrization with a segment whose terminal endpoint is removed.
   convex set maps the set into itself.
 * `TauCeti.segment_zero_left_eq_image`: `[0 -[𝕜] y]` is the image of `[0, 1]` under
   `t ↦ t • y`.
-* `TauCeti.mem_add_smul_segment_zero_iff`: for `s ≥ 0`, `x ∈ K + s • [0, v]` exactly when
+* `TauCeti.mem_add_smul_segment_zero_left_iff`: for `s ≥ 0`, `x ∈ K + s • [0, v]` exactly when
   `x - α • v ∈ K` for some `α ∈ [0, s]`.
-* `TauCeti.add_smul_segment_zero_union_vadd`, `Convex.add_smul_segment_zero_inter_vadd`:
+* `TauCeti.add_smul_segment_zero_left_union_vadd`, `Convex.add_smul_segment_zero_left_inter_vadd`:
   `K + (s + t) • [0, v]` is the union of `K + s • [0, v]` and `s • v + (K + t • [0, v])`, and for
   convex `K` their intersection is `s • v + K`.
 * `TauCeti.mem_segment_zero_left_iff_sameRay_and_norm_le` —
@@ -211,6 +215,18 @@ end UIcc
 
 end Set
 
+/-- A convex set with at least two points in a vector space over a linearly ordered field is
+infinite. -/
+theorem Convex.infinite_of_nontrivial {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] {s : Set E} (hs : Convex 𝕜 s)
+    (hn : s.Nontrivial) : s.Infinite := by
+  obtain ⟨x, hx, y, hy, hxy⟩ := hn
+  -- The segment between two distinct points is infinite and lies in `s`.
+  refine ((Set.Icc_infinite (zero_lt_one' 𝕜)).image
+    (AffineMap.lineMap_injective 𝕜 hxy).injOn).mono ?_
+  rintro _ ⟨t, ht, rfl⟩
+  exact hs.lineMap_mem hx hy ht
+
 namespace TauCeti
 
 open RealInnerProductSpace Set
@@ -252,7 +268,7 @@ variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing �
 
 /-- For `s ≥ 0`, a point `x` lies in `K + s • [0, v]` exactly when `x - α • v ∈ K` for some
 `α ∈ [0, s]`. -/
-theorem mem_add_smul_segment_zero_iff {K : Set E}
+theorem mem_add_smul_segment_zero_left_iff {K : Set E}
     {s : 𝕜} (hs : 0 ≤ s) {v x : E} :
     x ∈ K + s • [0 -[𝕜] v] ↔ ∃ α ∈ Icc (0 : 𝕜) s, x - α • v ∈ K := by
   rw [segment_zero_left_eq_image]
@@ -270,13 +286,13 @@ theorem mem_add_smul_segment_zero_iff {K : Set E}
 
 /-- For `s, t ≥ 0`, the sets `K + s • [0, v]` and `s • v + (K + t • [0, v])` together make up
 `K + (s + t) • [0, v]`. -/
-theorem add_smul_segment_zero_union_vadd (K : Set E)
+theorem add_smul_segment_zero_left_union_vadd (K : Set E)
     {s t : 𝕜} (hs : 0 ≤ s) (ht : 0 ≤ t) (v : E) :
     (K + s • [0 -[𝕜] v]) ∪ ((s • v) +ᵥ (K + t • [0 -[𝕜] v])) = K + (s + t) • [0 -[𝕜] v] := by
   ext x
   simp only [mem_union, mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add,
-    mem_add_smul_segment_zero_iff hs, mem_add_smul_segment_zero_iff ht,
-    mem_add_smul_segment_zero_iff (add_nonneg hs ht)]
+    mem_add_smul_segment_zero_left_iff hs, mem_add_smul_segment_zero_left_iff ht,
+    mem_add_smul_segment_zero_left_iff (add_nonneg hs ht)]
   constructor
   · rintro (⟨α, hα, hx⟩ | ⟨β, hβ, hx⟩)
     · exact ⟨α, ⟨hα.1, by linarith [hα.2]⟩, hx⟩
@@ -289,14 +305,13 @@ theorem add_smul_segment_zero_union_vadd (K : Set E)
       exact Or.inr ⟨γ - s, ⟨by linarith, by linarith [hγ.2]⟩, e ▸ hx⟩
 
 /-- For a convex set `K` and `s, t ≥ 0`, the sets `K + s • [0, v]` and
-`s • v + (K + t • [0, v])` meet exactly in `s • v + K`: the parameters `γ` with `x - γ • v ∈ K`
-form an interval. -/
-theorem _root_.Convex.add_smul_segment_zero_inter_vadd
+`s • v + (K + t • [0, v])` meet exactly in `s • v + K`. -/
+theorem _root_.Convex.add_smul_segment_zero_left_inter_vadd
     {K : Set E} (hK : Convex 𝕜 K) {s t : 𝕜} (hs : 0 ≤ s) (ht : 0 ≤ t) (v : E) :
     (K + s • [0 -[𝕜] v]) ∩ ((s • v) +ᵥ (K + t • [0 -[𝕜] v])) = (s • v) +ᵥ K := by
   ext x
   simp only [mem_inter_iff, mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add,
-    mem_add_smul_segment_zero_iff hs, mem_add_smul_segment_zero_iff ht]
+    mem_add_smul_segment_zero_left_iff hs, mem_add_smul_segment_zero_left_iff ht]
   constructor
   · rintro ⟨⟨α, hα, hxα⟩, β, hβ, hxβ⟩
     have hl (γ : 𝕜) : AffineMap.lineMap x (x - v) γ = x - γ • v := by

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Symplectic.QuaternionicUnitary.RankOne
+import TauCeti.Algebra.Lie.Symplectic.QuaternionicUnitary.RealRank
 
 /-!
 # Check: the restricted roots of `𝔰𝔭(n, 1)`
@@ -13,7 +14,7 @@ public import TauCeti.Algebra.Lie.Symplectic.QuaternionicUnitary.RankOne
 For `n ≥ 2`, take `𝔰𝔭(1, n) = TauCeti.quaternionicUnitaryLieAlgebra Unit (Option (Fin (n - 1)))`
 (isomorphic to `𝔰𝔭(n, 1)` by negating the form) with the Cartan involution `θ X = -Xᴴ`, and
 `𝔞 = ℝH`. Then `𝔞` is maximal abelian in `𝔭`, `Σ = {±λ, ±2λ}`, `m_{±λ} = 4(n - 1)` and
-`m_{±2λ} = 3`.
+`m_{±2λ} = 3`. The real rank of `𝔰𝔭(n, 1)` is `1`.
 -/
 
 public section
@@ -62,5 +63,11 @@ example : finrank ℝ ((rankOneSpCartan (Fin (n - 1))).restrictedRootSpace
 example : finrank ℝ ((rankOneSpCartan (Fin (n - 1))).restrictedRootSpace
     (-((2 : ℝ) • rankOneSpRestrictedRoot _))) = 3 :=
   finrank_restrictedRootSpace_rankOneSpCartan_of_mul_self_eq_four (by simp; norm_num)
+
+include hn in
+/-- `𝔰𝔭(n, 1)` has real rank `1`. -/
+example : realRank (quaternionicUnitaryLieAlgebra (Fin n) Unit) = 1 := by
+  rw [realRank_quaternionicUnitaryLieAlgebra, Fintype.card_fin, Fintype.card_unit]
+  omega
 
 end TauCeti.Examples.RestrictedRootSpNOne

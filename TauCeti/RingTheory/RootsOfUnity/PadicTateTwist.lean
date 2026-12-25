@@ -167,6 +167,15 @@ theorem ext_coe_tateModuleProj {x y : PadicTateTwist p K}
       ((TateModule.proj n y : Additive Kˣ).toMul : K)) : x = y :=
   TateModule.ext fun n ↦ tateModuleLevel_ext (h n)
 
+/-- Transport along a monoid homomorphism applies it to each component of the Tate twist. -/
+@[simp↓]
+theorem _root_.MonoidHom.coe_tateModuleProj_map_unitsMap {L : Type*} [CommMonoid L]
+    (f : K →* L) (x : PadicTateTwist p K) (n : ℕ) :
+    ((TateModule.proj n (TateModule.map (Units.map f).toAdditive x) : Additive Lˣ).toMul : L) =
+      f ((TateModule.proj n x : Additive Kˣ).toMul : K) := by
+  simp only [TateModule.proj_map, TateModule.levelMap_apply, MonoidHom.coe_toAdditive,
+    Function.comp_apply, toMul_ofMul, Units.coe_map]
+
 /-- The `n`-th component of `c • x` is the `n`-th component of `x` raised to the residue of `c`
 modulo `p ^ n`. -/
 theorem coe_tateModuleProj_smul [Fact p.Prime] (c : ℤ_[p]) (x : PadicTateTwist p K) (n : ℕ) :
@@ -658,6 +667,25 @@ theorem piPadicTateTwistReindex_apply (hp : p.Prime)
         hp).2 ℓ.property⟩ := by
   unfold piPadicTateTwistReindex
   rfl
+
+/-- An element of `ℤ̂^{(p')}(1)` with trivial `ℓ`-adic component has an `ℓ ^ n`-th root for each
+`n`: the other components lie in the modules `ℤ_ℓ'(1)`, on which `ℓ` is invertible. -/
+theorem exists_pow_pow_eq_of_toPadicTateTwist_eq_one {ℓ : ℕ} [Fact ℓ.Prime] {hℓ : ℓ.Coprime p}
+    {x : PrimeToPTateModule p E} (hx : toPadicTateTwist ℓ hℓ x = 1) (n : ℕ) :
+    ∃ y, y ^ ℓ ^ n = x := by
+  set e := continuousMulEquivPiPadicTateTwist p E
+  have key (ℓ' : {ℓ : ℕ // ℓ.Prime ∧ ℓ.Coprime p}) : ∃ z, z ^ ℓ ^ n = e x ℓ' := by
+    obtain ⟨ℓ', hℓ'⟩ := ℓ'
+    have : Fact ℓ'.Prime := ⟨hℓ'.1⟩
+    rcases eq_or_ne ℓ' ℓ with rfl | hne
+    · exact ⟨1, by rw [one_pow, continuousMulEquivPiPadicTateTwist_apply hℓ', hx]⟩
+    obtain ⟨u, hu⟩ := PadicInt.isUnit_natCast_of_coprime (p := ℓ') (n := ℓ ^ n)
+      (((Nat.coprime_primes hℓ'.1 Fact.out).2 hne).pow_right n)
+    refine ⟨.ofAdd ((↑u⁻¹ : ℤ_[ℓ']) • (e x ⟨ℓ', hℓ'⟩).toAdd), Multiplicative.toAdd.injective ?_⟩
+    rw [toAdd_pow, toAdd_ofAdd, ← Nat.cast_smul_eq_nsmul ℤ_[ℓ'], ← hu, smul_smul, Units.mul_inv,
+      one_smul]
+  choose z hz using key
+  exact ⟨e.symm z, e.injective <| by rw [map_pow, e.apply_symm_apply]; exact funext hz⟩
 
 end Decomposition
 

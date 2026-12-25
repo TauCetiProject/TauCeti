@@ -350,7 +350,7 @@ theorem liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure_facetPolyhed
               (G ⧸ (MulAction.toPermHom G ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) :
                 StrongDual ℝ E)) ⁻¹' Toric.facetFace (periodLatticeMap I G) u c s)).ker))
             (fun m : Toric.faceFacets (periodLatticeMap I G) u c s ↦
-              (Subgroup.quotientMkContinuousMonoidHom (MulAction.toPermHom G
+              (QuotientTopGroup.mk (MulAction.toPermHom G
                 ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
                   Toric.facetFace (periodLatticeMap I G) u c s)).ker).periodLatticeHom
                 (I := I) (u m))
@@ -367,13 +367,13 @@ theorem liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure_facetPolyhed
     (QuotientGroup.mk' K).groupLieAlgebraMap I 𝓘(ℝ, Subgroup.QuotientModelSpace I K)
   have hgs : Surjective g := Subgroup.surjective_groupLieAlgebraMap_mk' hK
   let i' := periodLatticeMap 𝓘(ℝ, Subgroup.QuotientModelSpace I K) (G ⧸ K)
-  let f := (Subgroup.quotientMkContinuousMonoidHom K).periodLatticeHom (I := I)
+  let f := (QuotientTopGroup.mk K).periodLatticeHom (I := I)
     (I' := 𝓘(ℝ, Subgroup.QuotientModelSpace I K))
   have hfg (m : periodLattice I G) : g (periodLatticeMap I G m) = i' (f m) := by
     have := (ContinuousMonoidHom.periodLatticeMap_periodLatticeHom (I := I)
-      (I' := 𝓘(ℝ, Subgroup.QuotientModelSpace I K)) (Subgroup.quotientMkContinuousMonoidHom K)
+      (I' := 𝓘(ℝ, Subgroup.QuotientModelSpace I K)) (QuotientTopGroup.mk K)
       m).symm
-    rwa [Subgroup.coe_quotientMkContinuousMonoidHom] at this
+    rwa [QuotientTopGroup.coe_mk] at this
   let ν' : Z → StrongDual ℝ (Subgroup.QuotientModelSpace I K) :=
     fun x ↦ LinearMap.toContinuousLinearMap (ν x)
   let x₀' : StrongDual ℝ E := LinearMap.toContinuousLinearMap (μ x₀)
@@ -390,7 +390,7 @@ theorem liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure_facetPolyhed
   -- the Lie algebra of `K`, and `dπ` kills them.
   have hf : ∀ j ∈ s, f (u j) = 0 := fun j hj ↦ Subtype.ext <| by
     rw [ContinuousMonoidHom.coe_periodLatticeHom_apply,
-      Subgroup.lieMap_quotientMkContinuousMonoidHom hK, ZeroMemClass.coe_zero,
+      Subgroup.lieMap_quotientTopGroupMk hK, ZeroMemClass.coe_zero,
       Subgroup.lieMap_quotientMkSmoothHom_eq_zero_iff hK,
       hτμ.toIsMomentMap.mem_lieSubalgebraOfSubgroup_ker_iff_forall_apply_eq hτ.isNondegenerate]
     intro a b

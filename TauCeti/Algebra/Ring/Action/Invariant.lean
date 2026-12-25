@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Operations
 public import Mathlib.Algebra.Ring.Action.Subobjects
 public import Mathlib.Algebra.Ring.Action.Invariant
+public import Mathlib.GroupTheory.GroupAction.OfQuotient
 import TauCeti.Algebra.Group.Action.MulDistribMulAction
+import TauCeti.GroupTheory.GroupAction.FixedPoints
 
 /-!
 # Invariant subrings and fixed-point unit reflection
@@ -19,8 +21,11 @@ constructions such as ramification groups be applied directly to a subgroup of t
 
 `FixedPoints.mem_subring` and `FixedPoints.coe_subring` describe the fixed subring
 `FixedPoints.subring B G`, and `TauCeti.fixedPoints_subring_bot` shows that the trivial subgroup
-fixes all of `B`. We also record the canonical equivalences between fixed-point subobjects
-(`TauCeti.fixedPointsSubmonoidEquivSubsemiring`, `TauCeti.fixedPointsSubsemiringEquivSubring`,
+fixes all of `B`. A normal subgroup's fixed subring carries the quotient action, with the
+noncommutative construction `Subgroup.fixedPointsSubringQuotientAction`. We also record the
+canonical equivalences between fixed-point subobjects
+(`TauCeti.fixedPointsAddSubgroupEquivSubring`, `TauCeti.fixedPointsSubmonoidEquivSubsemiring`,
+`TauCeti.fixedPointsSubsemiringEquivSubring`,
 `TauCeti.fixedPointsSubsemiringEquivSubalgebra`, `TauCeti.fixedPointsSubringEquivSubalgebra`),
 that inclusions from `FixedPoints.subring B G` and `FixedPoints.subalgebra A B G` into `B` reflect
 and preserve units (`TauCeti.isUnit_coe_fixedPoints_subring_iff`,
@@ -30,9 +35,21 @@ multiplication (`TauCeti.coe_dvd_coe_fixedPoints_subsemiring_iff`,
 and the tower infrastructure `B^G ≤ B^H` (`TauCeti.fixedPoints_subalgebra_le`,
 `TauCeti.fixedPointsSubalgebraAlgebra`, `TauCeti.coe_algebraMap_fixedPoints_subalgebra`,
 `TauCeti.isScalarTower_fixedPoints_subalgebra`, `TauCeti.faithfulSMul_fixedPoints_subalgebra`).
+
+Finally, `TauCeti.algebraMap_div_algebraMap_mem_fixedPoints_iff` says that in a division semiring
+`L` containing a commutative semiring `B`, with an action of a monoid on `L` compatible with its
+scalar action on `B`, the fraction `b / c` is invariant if and only if `(g • b) * c = b * (g • c)`
+for all `g`.
 -/
 
 public section
+
+/-- Coercing the action on an invariant subring gives the ambient action. -/
+@[simp low, norm_cast] -- Prefer specialized rules such as `TauCeti.coe_smul_integer`.
+theorem IsInvariantSubring.coe_smul {M R : Type*} [Monoid M] [Ring R] [MulSemiringAction M R]
+    {S : Subring R} [IsInvariantSubring M S] (g : M) (a : S) :
+    ((g • a : S) : R) = g • (a : R) :=
+  (rfl)
 
 namespace Submonoid
 
@@ -66,6 +83,29 @@ end FixedPoints
 namespace TauCeti
 
 section FixedPointsEquiv
+
+/-- The canonical additive equivalence between the fixed-point additive subgroup and subring. -/
+def fixedPointsAddSubgroupEquivSubring (B G : Type*) [Ring B] [Monoid G]
+    [MulSemiringAction G B] : FixedPoints.addSubgroup G B ≃+ FixedPoints.subring B G where
+  toFun x := ⟨x, FixedPoints.mem_subring.mpr ((FixedPoints.mem_addSubgroup G B x).mp x.property)⟩
+  invFun x := ⟨x, (FixedPoints.mem_addSubgroup G B x).mpr (FixedPoints.mem_subring.mp x.property)⟩
+  left_inv _ := Subtype.ext rfl
+  right_inv _ := Subtype.ext rfl
+  map_add' _ _ := Subtype.ext rfl
+
+/-- The fixed-point additive equivalence preserves the underlying ring element. -/
+@[simp]
+theorem coe_fixedPointsAddSubgroupEquivSubring_apply {B G : Type*} [Ring B] [Monoid G]
+    [MulSemiringAction G B] (x : FixedPoints.addSubgroup G B) :
+    ((fixedPointsAddSubgroupEquivSubring B G x : FixedPoints.subring B G) : B) = x :=
+  (rfl)
+
+/-- The inverse fixed-point additive equivalence preserves the underlying ring element. -/
+@[simp]
+theorem coe_fixedPointsAddSubgroupEquivSubring_symm_apply {B G : Type*} [Ring B] [Monoid G]
+    [MulSemiringAction G B] (x : FixedPoints.subring B G) :
+    (((fixedPointsAddSubgroupEquivSubring B G).symm x : FixedPoints.addSubgroup G B) : B) = x :=
+  (rfl)
 
 /-- The canonical multiplicative equivalence
 `FixedPoints.submonoid G B ≃* FixedPoints.subsemiring B G`. -/
@@ -144,6 +184,53 @@ theorem coe_fixedPointsSubringEquivSubalgebra_symm_apply
   (rfl)
 
 end FixedPointsEquiv
+
+end TauCeti
+
+namespace Subgroup
+
+/-- The quotient by a normal subgroup acts on its fixed subring, including for noncommutative
+rings. This construction is made available explicitly, since Mathlib already provides an
+instance when the ring is commutative. The definition is exposed since its underlying actions
+are the existing additive and multiplicative quotient actions on the same fixed-point carrier. -/
+@[expose, instance_reducible]
+def fixedPointsSubringQuotientAction {G A : Type*} [Group G] [Ring A]
+    [MulSemiringAction G A] (H : Subgroup G) [H.Normal] :
+    MulSemiringAction (G ⧸ H) (FixedPoints.subring A H) where
+  __ := (inferInstance : DistribMulAction (G ⧸ H) (FixedPoints.addSubgroup H A))
+  __ := (inferInstance : MulDistribMulAction (G ⧸ H) (FixedPoints.submonoid H A))
+
+/-- The additive action underlying the fixed-subring quotient action is the existing action
+on the fixed-point additive subgroup. -/
+theorem fixedPointsSubringQuotientAction_toDistribMulAction {G A : Type*} [Group G] [Ring A]
+    [MulSemiringAction G A] (H : Subgroup G) [H.Normal] :
+    (H.fixedPointsSubringQuotientAction (A := A)).toDistribMulAction =
+      (inferInstance : DistribMulAction (G ⧸ H) (FixedPoints.addSubgroup H A)) := (rfl)
+
+attribute [local instance] fixedPointsSubringQuotientAction in
+/-- A quotient representative acts on the fixed subring by its original action on the ring. -/
+@[simp]
+theorem coe_fixedPointsSubring_mk_smul {G A : Type*} [Group G] [Ring A]
+    [MulSemiringAction G A] (H : Subgroup G) [H.Normal] (g : G) (x : FixedPoints.subring A H) :
+    (((g : G ⧸ H) • x : FixedPoints.subring A H) : A) = g • (x : A) := (rfl)
+
+attribute [local instance] fixedPointsSubringQuotientAction in
+/-- The additive equivalence between the fixed-point additive subgroup and subring commutes
+with the quotient action. -/
+theorem fixedPointsAddSubgroupEquivSubring_smul {G A : Type*} [Group G] [Ring A]
+    [MulSemiringAction G A] (H : Subgroup G) [H.Normal] (q : G ⧸ H)
+    (x : FixedPoints.addSubgroup H A) :
+    TauCeti.fixedPointsAddSubgroupEquivSubring A H (q • x) =
+      q • TauCeti.fixedPointsAddSubgroupEquivSubring A H x := by
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+  apply Subtype.ext
+  rw [TauCeti.coe_fixedPointsAddSubgroupEquivSubring_apply, coe_fixedPointsSubring_mk_smul,
+    TauCeti.coe_fixedPointsAddSubgroupEquivSubring_apply]
+  exact H.fixedPoints_subtype_mk'_smul g x
+
+end Subgroup
+
+namespace TauCeti
 
 /-- The trivial subgroup fixes every element, so its fixed subring is everything. -/
 @[simp]
@@ -252,5 +339,28 @@ theorem faithfulSMul_fixedPoints_subalgebra (A B : Type*) {G S : Type*} [CommSem
   Subalgebra.inclusion.faithfulSMul (fixedPoints_subalgebra_le H)
 
 end FixedPointsTower
+
+/-- Let `L` be a division semiring containing the commutative semiring `B`, with an action of `G`
+compatible with the action on `B`, for instance a fraction field of `B`. The fraction `b / c` is
+invariant exactly when `(g • b) * c = b * (g • c)` for all `g`. -/
+theorem algebraMap_div_algebraMap_mem_fixedPoints_iff {G B : Type*} [Monoid G] [CommSemiring B]
+    [SMul G B] (L : Type*) [DivisionSemiring L] [Algebra B L] [FaithfulSMul B L]
+    [MulSemiringAction G L] [SMulDistribClass G B L] (b c : B) :
+    algebraMap B L b / algebraMap B L c ∈ MulAction.fixedPoints G L ↔
+      ∀ g : G, (g • b) * c = b * (g • c) := by
+  let _ := mulSemiringActionOfSmulDistribClass B L G
+  obtain rfl | hc := eq_or_ne c 0
+  · simp
+  have hc' : algebraMap B L c ≠ 0 :=
+    (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective B L)).2 hc
+  refine forall_congr' fun g ↦ ?_
+  have hgc := (map_ne_zero (MulSemiringAction.toRingHom G L g)).2 hc'
+  have hdiv := map_div₀ (MulSemiringAction.toRingHom G L g) (algebraMap B L b) (algebraMap B L c)
+  simp only [MulSemiringAction.toRingHom_apply] at hgc hdiv
+  have hcomm : Commute (g • algebraMap B L c) (algebraMap B L c) := by
+    rw [← algebraMap.smul']
+    exact Algebra.commutes _ _
+  rw [hdiv, hcomm.div_eq_div_iff hgc hc', ← algebraMap.smul', ← algebraMap.smul', ← map_mul,
+    ← map_mul, (FaithfulSMul.algebraMap_injective B L).eq_iff]
 
 end TauCeti

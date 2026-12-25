@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Congr
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
@@ -31,9 +32,11 @@ under `T` read backwards, so every label has the same entropy rate under `T` and
   measure.
 * `TauCeti.partitionEntropyRate_iteratedPartitionLabel`: `h_μ(T, join_N a) = h_μ(T, a)` for
   `0 < N`, for measure-preserving `T` under a probability (or zero) measure.
+* `TauCeti.partitionEntropyRate_iterate_le`: `h_μ(T^[k], a) ≤ k * h_μ(T, a)` for `k ≠ 0`.
 * `TauCeti.measureEntropy_iterate`: `h_μ(T^[k]) = k * h_μ(T)`.
 * `TauCeti.partitionEntropyRate_symm`, `TauCeti.measureEntropy_symm`: for a measure-preserving
-  measurable equivalence `e`, `h_μ(e.symm, a) = h_μ(e, a)` and `h_μ(e.symm) = h_μ(e)`.
+  measurable equivalence `e`, `h_μ(e.symm, a) = h_μ(e, a)` and `h_μ(e.symm) = h_μ(e)`;
+  `Homeomorph.measureEntropy_symm` is the case of a homeomorphism.
 
 ## References
 
@@ -145,6 +148,20 @@ theorem partitionEntropyRate_iteratedPartitionLabel [IsZeroOrProbabilityMeasure 
   conv_lhs => rw [ha']
   exact partitionEntropyRate_comp_le T _ _
 
+/-- For a measure-preserving map of a probability space (or the zero measure) and `k ≠ 0`, the
+rate of a measurable countable label under `T^[k]` is at most `k` times its rate under `T`:
+`h_μ(T^[k], a) ≤ k * h_μ(T, a)`. The left side reads only every `k`-th term of the itinerary. In
+particular a label of rate zero for `T` has rate zero for `T^[k]`. -/
+theorem partitionEntropyRate_iterate_le [IsZeroOrProbabilityMeasure μ]
+    (hT : MeasurePreserving T μ μ) {a : X → ι} (ha : Measurable a) {k : ℕ} (hk : k ≠ 0) :
+    partitionEntropyRate μ T^[k] a ≤ k * partitionEntropyRate μ T a := by
+  -- `a` is a coarsening of its length-`k` itinerary.
+  have hcoarse : a = (fun w ↦ w ⟨0, Nat.pos_of_ne_zero hk⟩) ∘ iteratedPartitionLabel T a k :=
+    funext fun x ↦ by simp
+  rw [← partitionEntropyRate_iterate_iteratedPartitionLabel hT ha k]
+  conv_lhs => rw [hcoarse]
+  exact partitionEntropyRate_comp_le _ _ _
+
 /-- **Entropy of an iterate.** For a measure-preserving map of a probability space (or the zero
 measure), `h_μ(T^[k]) = k * h_μ(T)`. -/
 theorem measureEntropy_iterate [IsZeroOrProbabilityMeasure μ] (hT : MeasurePreserving T μ μ)
@@ -154,18 +171,9 @@ theorem measureEntropy_iterate [IsZeroOrProbabilityMeasure μ] (hT : MeasurePres
   have hk0 : (k : ℝ≥0∞) ≠ 0 := by simpa using hk
   have hktop : (k : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top k
   refine le_antisymm (measureEntropy_le_iff.mpr fun a ha hfin ↦ ?_) ?_
-  · -- `a` is a coarsening of its length-`k` itinerary.
-    have hcoarse : a = (fun w ↦ w ⟨0, Nat.pos_of_ne_zero hk⟩) ∘ iteratedPartitionLabel T a k :=
-      funext fun x ↦ by simp
-    calc partitionEntropyRate μ T^[k] a
-        ≤ partitionEntropyRate μ T^[k] (iteratedPartitionLabel T a k) := by
-          conv_lhs => rw [hcoarse]
-          exact partitionEntropyRate_comp_le _ _ _
-      _ = k * partitionEntropyRate μ T a :=
-          partitionEntropyRate_iterate_iteratedPartitionLabel hT ha k
-      _ ≤ k * measureEntropy μ T := by
-          gcongr
-          exact partitionEntropyRate_le_measureEntropy ha hfin
+  · refine (partitionEntropyRate_iterate_le hT ha hk).trans ?_
+    gcongr
+    exact partitionEntropyRate_le_measureEntropy ha hfin
   · rw [mul_comm, ← ENNReal.le_div_iff_mul_le (Or.inl hk0) (Or.inl hktop)]
     refine measureEntropy_le_iff.mpr fun a ha hfin ↦ ?_
     rw [ENNReal.le_div_iff_mul_le (Or.inl hk0) (Or.inl hktop), mul_comm,
@@ -212,5 +220,11 @@ theorem measureEntropy_symm (e : X ≃ᵐ X) (he : MeasurePreserving e μ μ) :
     measureEntropy μ e.symm = measureEntropy μ e := by
   simp only [measureEntropy_def]
   exact iSup_congr fun a ↦ iSup_congr fun ha ↦ by rw [partitionEntropyRate_symm e he ha]
+
+/-- A measure-preserving homeomorphism has the same Kolmogorov–Sinai entropy as its inverse. -/
+theorem _root_.Homeomorph.measureEntropy_symm [TopologicalSpace X] [BorelSpace X] (h : X ≃ₜ X)
+    (hμ : MeasurePreserving h μ μ) : measureEntropy μ h.symm = measureEntropy μ h := by
+  simpa only [Homeomorph.toMeasurableEquiv_coe, Homeomorph.toMeasurableEquiv_symm_coe] using
+    TauCeti.measureEntropy_symm h.toMeasurableEquiv hμ
 
 end TauCeti

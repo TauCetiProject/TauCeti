@@ -441,22 +441,21 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued_of_movingEnds ω ha
       hsep i hT₀ hKH hH hHs hJi hJip hJ hJeq hKs hKt hx hxp hu hF hv hvp hvF hvB hκ hux hdux hvx
       hdvx hM
+  have hHv : ContDiff ℝ 2 (uncurry fun (p : ℝ × ℝ) ↦ H p.2) :=
+    hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)
   have hτ := fst_movingEndsInputUnitTangent_sq_add_snd_sq (ha i)
-  obtain ⟨hRot, hRot', hFv⟩ := ω.memLp_rotation_and_floerJetCoeff (Hv := fun p ↦ H p.2)
-    (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJi hv
+  obtain ⟨hRot, hRot', hFv⟩ := ω.memLp_rotation_and_floerJetCoeff hHv hJi hv
     (continuous_movingEndsInputUnitTangent (a i)) hτ hvB
   -- Read in the chart of the input end, the cylinder piece is `D_v` followed by an invertible
   -- rotation, so it has the kernel of `D_v`.
-  have hker := ker_jetOperator_rotation_comp_floerJetCoeff ω (Hv := fun p ↦ H p.2)
-    (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJi hv
+  have hker := ω.ker_jetOperator_rotation_comp_floerJetCoeff hHv hJi hv
     (continuous_movingEndsInputUnitTangent (a i)) hτ hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff
     {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j} (movingEndsWeight c) ω
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
     (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
     (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
-  have := finiteDimensional_ker_jetOperator_rotation_comp_floerJetCoeff ω (Hv := fun p ↦ H p.2)
-    (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJi hv
+  have := ω.finiteDimensional_ker_jetOperator_rotation_comp_floerJetCoeff hHv hJi hv
     (continuous_movingEndsInputUnitTangent (a i)) hτ hvB
   rw [floerConformalSobolevOperator_def] at hQu
   rw [floerSobolevOperator_def] at hQv

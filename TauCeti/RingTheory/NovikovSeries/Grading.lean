@@ -46,9 +46,14 @@ theory on a spherically monotone symplectic manifold, graded by twice the first 
   and a degree `δ` on the exponents, the series of degree `D`, those whose coefficient at `A` has
   degree `D - δ A`. For `R` itself concentrated in degree `0` these are the pieces `gradeBy`
   (`TauCeti.NovikovSeries.gradeByCoeff_ite_eq_gradeBy`).
+* `TauCeti.NovikovSeries.gradeProjCoeff N 𝒱 δ k` projects each coefficient at `h` onto
+  degree `k - δ h` in the decomposition `𝒱`.
 
 ## Main results
 
+* `TauCeti.NovikovSeries.iSupIndep_gradeByCoeff` transfers independence to total degrees.
+* `TauCeti.NovikovSeries.mem_iSup_gradeByCoeff_iff_finite_gradeProjCoeff` characterizes finite
+  sums of homogeneous series by finiteness of the set of nonzero total projections.
 * `TauCeti.NovikovSeries.gradeBy.gradedMonoid`: for an additive degree function, the homogeneous
   pieces form a graded monoid.
 * `TauCeti.NovikovSeries.iSupIndep_gradeBy`: the homogeneous pieces are independent.
@@ -79,6 +84,8 @@ theory on a spherically monotone symplectic manifold, graded by twice the first 
   the coefficient module, a nonzero homogeneous monomial has exactly one degree.
 * `TauCeti.NovikovSeries.map_mem_gradeByCoeff`: a pushforward of Novikov series whose coefficient
   map and exponent map respect the degrees preserves the degree.
+* `TauCeti.NovikovSeries.image_support_subset_of_mem_gradeByCoeff`: homogeneous generators of
+  the coefficient pieces bound the possible exponent degrees of a homogeneous series.
 
 ## References
 
@@ -390,9 +397,10 @@ theorem single_zsmul_mem_gradeBy_two_smul (c : H →+ ℤ) (k : ℤ) (h : H) (r 
   simp only [map_zsmul, AddMonoidHom.smul_apply, smul_eq_mul]
   ring
 
-/-- Over a nontrivial ring, if the period is nonzero and the additive degree `δ` takes infinitely
-many values, some Novikov series has nonzero coefficients in infinitely many degrees. -/
-theorem exists_infinite_image_support [Nontrivial R] [AddMonoid ι] (hN : N ≠ 0) {δ : H →+ ι}
+/-- With nontrivial coefficients, if the period is nonzero and the additive degree `δ` takes
+infinitely many values, some Novikov series meets infinitely many degrees. -/
+theorem exists_infinite_image_support {R : Type*} [Zero R] [Nontrivial R]
+    [AddMonoid ι] (hN : N ≠ 0) {δ : H →+ ι}
     (hδ : (range δ).Infinite) : ∃ a : NovikovSeries R H N, (δ '' a.support).Infinite := by
   -- Choose exponents `u n` whose degrees are pairwise distinct and whose periods grow by at least
   -- one at each step.
@@ -416,9 +424,10 @@ theorem exists_infinite_image_support [Nontrivial R] [AddMonoid ι] (hN : N ≠ 
       have := (hu (n + 1)).2 (u n) (mem_image_of_mem u (Nat.lt_succ_self n))
       push_cast
       linarith
-  -- The series with coefficient `1` at every `u n` meets every degree `δ (u n)`.
+  obtain ⟨x, hx⟩ := exists_ne (0 : R)
+  -- The series with coefficient `x` at every `u n` meets every degree `δ (u n)`.
   let a : NovikovSeries R H N :=
-    { coeff := (range u).indicator 1
+    { coeff := (range u).indicator (fun _ => x)
       finite_lt C := by
         refine ((Finset.range ⌈C - N (u 0)⌉₊).finite_toSet.image u).subset ?_
         rintro h ⟨hh, hhC⟩
@@ -428,14 +437,14 @@ theorem exists_infinite_image_support [Nontrivial R] [AddMonoid ι] (hN : N ≠ 
   refine ⟨a, ?_⟩
   have hsupp : a.support = range u := by
     ext h
-    simp [a, mem_support]
+    simp [a, mem_support, hx]
   rw [hsupp, ← range_comp]
   exact infinite_range_of_injective hinj
 
-/-- Over a nontrivial ring, every Novikov series meets only finitely many degrees of an additive
-degree `δ` exactly when the period vanishes, so that every series is finitely supported, or `δ`
-takes only finitely many values. -/
-theorem forall_finite_image_support_iff_eq_zero_or_finite_range [Nontrivial R] [AddMonoid ι]
+/-- With nontrivial coefficients, every Novikov series meets only finitely many degrees of
+an additive degree `δ` exactly when the period vanishes or `δ` takes only finitely many values. -/
+theorem forall_finite_image_support_iff_eq_zero_or_finite_range {R : Type*} [Zero R] [Nontrivial R]
+    [AddMonoid ι]
     (δ : H →+ ι) :
     (∀ a : NovikovSeries R H N, (δ '' a.support).Finite) ↔ N = 0 ∨ (range δ).Finite := by
   refine ⟨fun h => ?_, fun h a => ?_⟩
@@ -443,9 +452,9 @@ theorem forall_finite_image_support_iff_eq_zero_or_finite_range [Nontrivial R] [
     obtain ⟨a, ha⟩ := exists_infinite_image_support (R := R) hc.1 hc.2
     exact ha (h a)
   · rcases h with hN | hδ
-    · obtain ⟨x, rfl⟩ := (ofFinsupp_surjective_iff (R := R)).2 hN a
-      rw [support_ofFinsupp]
-      exact x.support.finite_toSet.image _
+    · have hfin : a.support.Finite := finite_support_iff_bddAbove_image.mpr
+        ⟨0, by rintro _ ⟨c, _, rfl⟩; simp [hN]⟩
+      exact hfin.image _
     · exact hδ.subset (image_subset_range _ _)
 
 /-- Over a nontrivial ring, the Novikov series are the internal direct sum of their homogeneous
@@ -516,7 +525,8 @@ variable [Nontrivial R] [AddGroup H] {N : H →+ ℝ} [AddCancelMonoid ι] (δ :
 
 /-- For an additive degree with values in a torsion-free cancellative monoid, every Novikov series
 meets only finitely many degrees exactly when the period or the degree vanishes. -/
-theorem forall_finite_image_support_iff [IsAddTorsionFree ι] :
+theorem forall_finite_image_support_iff {R : Type*} [Zero R] [Nontrivial R]
+    [IsAddTorsionFree ι] :
     (∀ a : NovikovSeries R H N, (δ '' a.support).Finite) ↔ N = 0 ∨ δ = 0 := by
   rw [forall_finite_image_support_iff_eq_zero_or_finite_range]
   refine or_congr_right ⟨fun hδ => AddMonoidHom.ext fun C => ?_, fun hδ => ?_⟩
@@ -612,6 +622,115 @@ theorem mem_gradeByCoeff {𝒱 : Γ → Submodule R V} {δ : H → Γ} {D : Γ}
     {v : NovikovSeries V H N} : v ∈ gradeByCoeff N 𝒱 δ D ↔ ∀ A, v.coeff A ∈ 𝒱 (D - δ A) :=
   Iff.rfl
 
+section Projections
+
+open DirectSum
+
+variable {𝒱 : Γ → Submodule R V}
+
+/-- Independence of the coefficient pieces implies independence in total degree. -/
+theorem iSupIndep_gradeByCoeff (h𝒱 : iSupIndep 𝒱) (δ : H → Γ) :
+    iSupIndep (gradeByCoeff N 𝒱 δ) := by
+  intro k
+  let W := fun i => ⨆ j, ⨆ (_ : j ≠ i), 𝒱 j
+  have hle : ⨆ j, ⨆ (_ : j ≠ k), gradeByCoeff N 𝒱 δ j ≤ gradeByCoeff N W δ k :=
+    iSup₂_le fun j hj v hv => mem_gradeByCoeff.mpr fun h =>
+      Submodule.mem_iSup_of_mem (j - δ h) (Submodule.mem_iSup_of_mem
+        (by simpa using hj : j - δ h ≠ k - δ h) (mem_gradeByCoeff.mp hv h))
+  refine (Submodule.disjoint_def.mpr fun v hv hw => ?_).mono_right hle
+  ext h
+  rw [coeff_zero]
+  exact Submodule.disjoint_def.mp (h𝒱 _) _ (mem_gradeByCoeff.mp hv h) (mem_gradeByCoeff.mp hw h)
+
+variable [DecidableEq Γ] (𝒱) [Decomposition 𝒱] (δ : H → Γ) (k : Γ)
+
+variable (N) in
+/-- Projection onto total degree `k`, shifting the coefficient degree by the exponent degree. -/
+def gradeProjCoeff : NovikovSeries V H N →ₗ[R] NovikovSeries V H N where
+  toFun v := ⟨fun h => decompose 𝒱 (v.coeff h) (k - δ h), fun C =>
+    (v.finite_lt C).subset fun h hh => ⟨fun hz => hh.1 (by simp [hz]), hh.2⟩⟩
+  map_add' v w := by ext h; simp
+  map_smul' c v := by ext h; simp [DirectSum.smul_apply]
+
+/-- At each exponent the projection reads the corresponding shifted component. -/
+@[simp]
+theorem coeff_gradeProjCoeff (v : NovikovSeries V H N) (h : H) :
+    (gradeProjCoeff N 𝒱 δ k v).coeff h = (decompose 𝒱 (v.coeff h) (k - δ h) : V) :=
+  (rfl)
+
+/-- The projected series has the specified total degree. -/
+theorem gradeProjCoeff_mem_gradeByCoeff (v : NovikovSeries V H N) :
+    gradeProjCoeff N 𝒱 δ k v ∈ gradeByCoeff N 𝒱 δ k := by
+  refine mem_gradeByCoeff.mpr fun h => ?_
+  rw [coeff_gradeProjCoeff]
+  exact Subtype.property _
+
+variable {𝒱 δ k}
+
+/-- Projection fixes series of the prescribed degree and kills the other degrees. -/
+theorem gradeProjCoeff_of_mem_gradeByCoeff {j : Γ} {v : NovikovSeries V H N}
+    (hv : v ∈ gradeByCoeff N 𝒱 δ j) (k : Γ) :
+    gradeProjCoeff N 𝒱 δ k v = if j = k then v else 0 := by
+  ext h
+  rw [coeff_gradeProjCoeff]
+  split_ifs with hj
+  · subst k
+    exact decompose_of_mem_same 𝒱 (mem_gradeByCoeff.mp hv h)
+  · rw [coeff_zero]
+    exact decompose_of_mem_ne 𝒱 (mem_gradeByCoeff.mp hv h) (by simpa using hj)
+
+/-- Equality of all total components determines the series. -/
+theorem ext_gradeProjCoeff (𝒱 : Γ → Submodule R V) [Decomposition 𝒱] (δ : H → Γ)
+    {v w : NovikovSeries V H N}
+    (h : ∀ k, gradeProjCoeff N 𝒱 δ k v = gradeProjCoeff N 𝒱 δ k w) : v = w := by
+  ext a
+  apply (decompose 𝒱).injective
+  ext i
+  have he := congrArg (fun x => x.coeff a) (h (i + δ a))
+  rw [coeff_gradeProjCoeff, coeff_gradeProjCoeff, add_sub_cancel_right] at he
+  exact he
+
+/-- Iterated projections agree on the diagonal and vanish off it. -/
+@[simp]
+theorem gradeProjCoeff_gradeProjCoeff (𝒱 : Γ → Submodule R V) [Decomposition 𝒱]
+    (δ : H → Γ) (k j : Γ) (v : NovikovSeries V H N) :
+    gradeProjCoeff N 𝒱 δ k (gradeProjCoeff N 𝒱 δ j v) =
+      if j = k then gradeProjCoeff N 𝒱 δ j v else 0 :=
+  gradeProjCoeff_of_mem_gradeByCoeff (gradeProjCoeff_mem_gradeByCoeff 𝒱 δ j v) k
+
+/-- A finite sum over any set containing all active total degrees recovers the series. -/
+theorem sum_gradeProjCoeff_eq_self {s : Finset Γ} {v : NovikovSeries V H N}
+    (hs : ∀ k, gradeProjCoeff N 𝒱 δ k v ≠ 0 → k ∈ s) :
+    ∑ k ∈ s, gradeProjCoeff N 𝒱 δ k v = v := by
+  apply ext_gradeProjCoeff 𝒱 δ
+  intro j
+  rw [map_sum]
+  by_cases hj : gradeProjCoeff N 𝒱 δ j v = 0
+  · simp [hj]
+  · simp [hs j hj]
+
+/-- A series belongs to the algebraic sum exactly when only finitely many of its total
+components are nonzero. -/
+theorem mem_iSup_gradeByCoeff_iff_finite_gradeProjCoeff {v : NovikovSeries V H N} :
+    v ∈ ⨆ k, gradeByCoeff N 𝒱 δ k ↔ {k | gradeProjCoeff N 𝒱 δ k v ≠ 0}.Finite := by
+  refine ⟨fun hv => ?_, fun hv => ?_⟩
+  · refine Submodule.iSup_induction
+      (motive := fun w => {k | gradeProjCoeff N 𝒱 δ k w ≠ 0}.Finite) _ hv
+      (fun j w hw => (Set.finite_singleton j).subset ?_) (by simp) ?_
+    · intro k hk
+      by_contra h
+      exact hk (by rw [gradeProjCoeff_of_mem_gradeByCoeff hw, ite_eq_right (Ne.symm h)])
+    · intro x y hx hy
+      simp only [map_add]
+      exact (hx.union hy).subset (Function.support_add
+        (fun k => gradeProjCoeff N 𝒱 δ k x) (fun k => gradeProjCoeff N 𝒱 δ k y))
+  · rw [← sum_gradeProjCoeff_eq_self (𝒱 := 𝒱) (δ := δ) (v := v) (s := hv.toFinset)
+      (fun _ hk => hv.mem_toFinset.mpr hk)]
+    exact Submodule.sum_mem _ fun k _ => Submodule.mem_iSup_of_mem k
+      (gradeProjCoeff_mem_gradeByCoeff 𝒱 δ k v)
+
+end Projections
+
 /-- For `R` itself concentrated in degree `0`, the series of degree `D` are those supported on
 the exponents of degree `D`, the pieces `TauCeti.NovikovSeries.gradeBy` of the Novikov ring. -/
 theorem gradeByCoeff_ite_eq_gradeBy [DecidableEq Γ] (δ : H → Γ) (D : Γ) :
@@ -659,6 +778,23 @@ theorem map_mem_gradeByCoeff {H' W : Type*} [AddZeroClass H'] {N' : H' →+ ℝ}
     fun h hh => ?_
   rw [← mem_singleton_iff.1 hh, hδ]
   exact hρ _ _ (hv h)
+
+variable (deg : ι → Γ) {𝒱 : Γ → Submodule R V} {δ : H → Γ} in
+/-- The exponent degrees in a homogeneous series of degree `k` are among the differences
+`-deg i + k` when each coefficient piece is contained in the span of the corresponding
+vectors `x i`. The family need not be finite or independent. -/
+theorem image_support_subset_of_mem_gradeByCoeff (x : ι → V)
+    (hspan : ∀ j, 𝒱 j ≤ Submodule.span R (x '' {i | deg i = j})) {k : Γ} {v : NovikovSeries V H N}
+    (hv : v ∈ gradeByCoeff N 𝒱 δ k) :
+    δ '' v.support ⊆ range (fun i => -deg i + k) := by
+  rintro _ ⟨A, hA, rfl⟩
+  by_contra hn
+  have he : {i | deg i = k - δ A} = ∅ := by
+    refine eq_empty_of_forall_notMem fun i hi => hn ⟨i, ?_⟩
+    exact neg_add_eq_iff_eq_add.mpr (eq_sub_iff_add_eq.mp hi).symm
+  have hm := hspan _ (mem_gradeByCoeff.mp hv A)
+  rw [he, image_empty, Submodule.span_empty, Submodule.mem_bot] at hm
+  exact mem_support.mp hA hm
 
 end GradeByCoeff
 

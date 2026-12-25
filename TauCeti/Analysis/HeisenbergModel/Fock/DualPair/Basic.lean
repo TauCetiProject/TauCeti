@@ -22,6 +22,8 @@ the two unitary matrices, with exponent the number of entries. When the right fa
 Kronecker product does not mix its signs, the determinant of the negative block of the product
 is a product of powers of the determinants of the sign blocks of the two factors
 (`TauCeti.Fock.det_negBlock_kronecker_of_signBlocks`); this computes the multiplier of the pair.
+The same formula holds when instead the left factor does not mix its signs, and the right factor
+is arbitrary (`TauCeti.Fock.det_negBlock_kronecker_of_signBlocks_left`).
 
 These are the continuous group actions underlying the oscillator representation; no
 infinitesimal action or assertion about harmonic vectors is made here.
@@ -31,6 +33,14 @@ infinitesimal action or assertion about harmonic vectors is made here.
 * M. Kashiwara, M. Vergne, *On the Segal–Shale–Weil representations and harmonic polynomials*,
   Invent. Math. 44 (1978), 1–48.
 * R. Howe, *Transcending classical invariant theory*, J. Amer. Math. Soc. 2 (1989), 535–552.
+
+## Attribution
+
+`TauCeti.Fock.det_negBlock_kronecker_of_signBlocks_left` generalises a step of
+`New.Rows.principalMinor_pairHomInf_neg`, where the left factor is `1`, in
+`src/Lib/SiegelWeil/Reproduction.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean).
 -/
 
 public noncomputable section
@@ -133,6 +143,30 @@ theorem det_negBlock_kronecker_of_signBlocks (A : Matrix R R ℂ) (B : Matrix C 
       simp [e, hB c c' (by rw [c.property, c'.property]; exact h)]
   rw [← det_submatrix_equiv_self e, h_block, det_blockDiagonal']
   simp [det_kronecker]
+
+/-- If `A` does not mix the signs of `ε`, the negative block of `A ⊗ₖ B` for the signs
+`(r, c) ↦ ε r * ε' c` has determinant
+`∏_σ det(A|_σ)^{#{c : ε' c = -σ}} * det(B|_σ)^{#{r : ε r = -σ}}`, where `M|_σ` is the block of
+sign `σ`. Unlike in `TauCeti.Fock.det_negBlock_kronecker_of_signBlocks`, `B` may mix the signs of
+`ε'`. -/
+theorem det_negBlock_kronecker_of_signBlocks_left (A : Matrix R R ℂ) (B : Matrix C C ℂ)
+    (hA : ∀ i j, ε i ≠ ε j → A i j = 0) :
+    (negBlock (pairSigns ε ε') (A ⊗ₖ B)).det = ∏ σ : ℤˣ,
+      (A.toSquareBlock ε σ).det ^ Fintype.card {c // ε' c = -σ} *
+        (B.toSquareBlock ε' σ).det ^ Fintype.card {r // ε r = -σ} := by
+  -- Exchange the two factors.
+  have h_swap : pairSigns ε ε' ∘ (Equiv.prodComm R C).symm = pairSigns ε' ε := by
+    ext ⟨c, r⟩
+    simp [mul_comm]
+  have h_mat : (A ⊗ₖ B).submatrix (Equiv.prodComm R C).symm (Equiv.prodComm R C).symm =
+      B ⊗ₖ A := by
+    ext ⟨c, r⟩ ⟨c', r'⟩
+    simp [kroneckerMap_apply, mul_comm]
+  rw [← det_negBlock_submatrix (Equiv.prodComm R C), h_swap, h_mat,
+    det_negBlock_kronecker_of_signBlocks ε' ε B A hA, Finset.prod_mul_distrib,
+    Finset.prod_mul_distrib, mul_comm]
+  congr 1
+  exact Fintype.prod_equiv (Equiv.neg ℤˣ) _ _ fun σ ↦ by simp
 
 /-- The two determinant characters, with integral weights, as one unit-valued character. -/
 def pairCharacter (γ γ' : ℤ) : unitaryGroup ε × unitaryGroup ε' →* ℂˣ where

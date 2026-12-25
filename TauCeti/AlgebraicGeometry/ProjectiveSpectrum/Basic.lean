@@ -52,6 +52,9 @@ of the structure sheaf of `Spec` over basic opens
 ## Main results
 
 * `AlgebraicGeometry.Proj.map_congr`: `Proj.map f` depends only on `f`.
+* `AlgebraicGeometry.Proj.map_asHomogeneousIdeal`: the point map contracts homogeneous primes.
+* `AlgebraicGeometry.Proj.preimage_map_zeroLocus`: inverse images of zero loci are defined by
+  the images of their equations.
 * `AlgebraicGeometry.Proj.SpecMap_awayLift_awayι_eq`: the point of `Proj A` defined by `φ` on the
   chart `D₊(f)` agrees with the one defined on the chart `D₊(g)`.
 * `AlgebraicGeometry.Proj.SpecMap_awayLift_awayι_comp_map`: `Proj.map f` sends the point defined
@@ -72,7 +75,10 @@ of the structure sheaf of `Spec` over basic opens
   is invertible exactly on `D₊(fg)`; its values in the localizations are given by
   `AlgebraicGeometry.Proj.val_awayToSection_mk_apply`.
 * `AlgebraicGeometry.Proj.map_awayToSection_mk_eq_map_awayToSection_mk`: the functions `g / fⁿ`
-  and `g' / f'ⁿ'` agree on `D₊(f) ⊓ D₊(f')` when `fⁿ g' = f'ⁿ' g`.
+  and `g' / f'ⁿ'` agree on `D₊(f) ⊓ D₊(f')` when `fⁿ g' = f'ⁿ' g`. If `A` is a domain,
+  `AlgebraicGeometry.Proj.map_awayToSection_mk_eq_iff` is the equivalence, on any nonempty open.
+* `AlgebraicGeometry.Proj.exists_awayToSection_mk_eq`: finitely many sections on `D₊(f)` are
+  fractions with a common denominator `fᴺ`.
 * `AlgebraicGeometry.Proj.toSpecZero_preimage_basicOpen`: the inverse image of the basic open
   `D(r)` of a degree-zero element under `Proj A ⟶ Spec A₀` is the standard open `D₊(r)`.
 * `AlgebraicGeometry.Proj.toSpecZero_appLE_basicOpen`: on `D₊(f)`, the functions pulled back
@@ -212,6 +218,33 @@ theorem SpecMap_awayLift_awayι_comp_map {R : Type u} [CommRing R] (f : 𝒜 →
   subst hst
   rw [awayι_comp_map _ _ hd _ hs, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
     Away.lift_comp_map]
+
+section PointMap
+
+open _root_.ProjectiveSpectrum HomogeneousIdeal
+
+/-- The point map on projective spectra pulls homogeneous primes back along the graded map. -/
+@[simp]
+theorem map_asHomogeneousIdeal (f : 𝒜 →+*ᵍ ℬ)
+    (hf : irrelevant ℬ ≤ (irrelevant 𝒜).map f) (y : ProjectiveSpectrum ℬ) :
+    (Proj.map f hf y : ProjectiveSpectrum 𝒜).asHomogeneousIdeal =
+      y.asHomogeneousIdeal.comap f :=
+  -- Mathlib's `Proj.map` uses `ProjectiveSpectrum.comap f hf` as its base map,
+  -- whose `toFun` is `ProjectiveSpectrum.comapFun f hf`.
+  ProjectiveSpectrum.comapFun_asHomogeneousIdeal f hf y
+
+/-- The inverse image of a projective zero locus is cut out by the images of its equations. -/
+theorem preimage_map_zeroLocus (f : 𝒜 →+*ᵍ ℬ)
+    (hf : irrelevant ℬ ≤ (irrelevant 𝒜).map f) (I : Ideal A) :
+    Proj.map f hf ⁻¹' (zeroLocus 𝒜 I) = zeroLocus ℬ (I.map f.toRingHom) := by
+  refine Set.ext fun (y : ProjectiveSpectrum ℬ) ↦ ?_
+  refine (mem_zeroLocus 𝒜 (Proj.map f hf y) I).trans ?_
+  rw [map_asHomogeneousIdeal f hf y]
+  refine Iff.trans ?_ (mem_zeroLocus ℬ y _).symm
+  exact (Ideal.map_le_iff_le_comap (f := f.toRingHom) (I := I)
+    (K := y.asHomogeneousIdeal.toIdeal)).symm
+
+end PointMap
 
 /-- `Proj.map f` lies over `Spec` of the ring homomorphism `𝒜 0 →+* ℬ 0` induced by `f` on the
 degree-zero parts. -/
@@ -423,6 +456,52 @@ theorem map_awayToSection_mk_eq_map_awayToSection_mk {f f' : A} {d d' : ℕ} (hf
     ((Localization.mk_eq_mk_iff.mpr ?_).trans
       (val_awayToSection_mk_apply _ _ _ _ ⟨x.val, x.property.2⟩).symm)
   exact Localization.r_iff_exists.mpr ⟨1, by simp [h, mul_comm]⟩
+
+/-- **Equality of fractions on a nonempty open.** On a nonempty open contained in `D₊(f)` and in
+`D₊(f')`, the functions `g / fⁿ` and `g' / f'ⁿ'` on `Proj` of a graded domain agree if and only if
+`fⁿ g' = f'ⁿ' g`. -/
+theorem map_awayToSection_mk_eq_iff [IsDomain A] {f f' : A} {d d' : ℕ} (hf : f ∈ 𝒜 d)
+    (hf' : f' ∈ 𝒜 d') (n n' : ℕ) (g g' : A) (hg : g ∈ 𝒜 (n • d)) (hg' : g' ∈ 𝒜 (n' • d'))
+    {V : (Proj 𝒜).Opens} [Nonempty V] (hV : V ≤ basicOpen 𝒜 f) (hV' : V ≤ basicOpen 𝒜 f') :
+    (Proj 𝒜).presheaf.map (homOfLE hV).op (awayToSection 𝒜 f (Away.mk 𝒜 hf n g hg)) =
+        (Proj 𝒜).presheaf.map (homOfLE hV').op (awayToSection 𝒜 f' (Away.mk 𝒜 hf' n' g' hg')) ↔
+      f ^ n * g' = f' ^ n' * g := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨x⟩ := ‹Nonempty V›
+    have hx := congrArg (fun s : Γ(Proj 𝒜, V) ↦ (s.val x).val) h
+    replace hx := (val_awayToSection_mk_apply hf n g hg ⟨x.val, hV x.property⟩).symm.trans
+      (hx.trans (val_awayToSection_mk_apply hf' n' g' hg' ⟨x.val, hV' x.property⟩))
+    obtain ⟨c, hc⟩ := Localization.r_iff_exists.mp (Localization.mk_eq_mk_iff.mp hx)
+    exact (mul_left_cancel₀ (fun h0 ↦ c.property (by rw [h0]; exact Ideal.zero_mem _)) hc).symm
+  · have := congrArg ((Proj 𝒜).presheaf.map (homOfLE (le_inf hV hV')).op)
+      (map_awayToSection_mk_eq_map_awayToSection_mk hf hf' n n' g g' hg hg' h)
+    simpa only [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp] using this
+
+/-- On the standard open of a homogeneous element of positive degree, finitely many sections have a
+common denominator: they are `cⱼ / fᴺ` with `N` positive. -/
+theorem exists_awayToSection_mk_eq {ι : Type*} [Finite ι] {f : A} {d : ℕ} (hf : f ∈ 𝒜 d)
+    (hd : 0 < d) (s : ι → Γ(Proj 𝒜, basicOpen 𝒜 f)) :
+    ∃ N ≠ 0, ∃ c : ι → 𝒜 (N • d), ∀ j, s j =
+      awayToSection 𝒜 f (Away.mk 𝒜 hf N (c j) (c j).property) := by
+  cases nonempty_fintype ι
+  have hs (j : ι) : ∃ n c, ∃ hc : c ∈ 𝒜 (n • d), s j = awayToSection 𝒜 f (Away.mk 𝒜 hf n c hc) := by
+    obtain ⟨y, hy⟩ := (ConcreteCategory.bijective_of_isIso (basicOpenIsoAway 𝒜 f hf hd).hom).2 (s j)
+    obtain ⟨n, c, hc, rfl⟩ := Away.mk_surjective 𝒜 hf y
+    exact ⟨n, c, hc, hy.symm⟩
+  choose n c hc hs using hs
+  let N := Finset.univ.sup n + 1
+  have hN (j : ι) : N - n j + n j = N :=
+    Nat.sub_add_cancel ((Finset.le_sup (Finset.mem_univ j)).trans (Nat.le_succ _))
+  refine ⟨N, Nat.succ_ne_zero _, fun j ↦ ⟨f ^ (N - n j) * c j, ?_⟩, fun j ↦ ?_⟩
+  · have := SetLike.mul_mem_graded (SetLike.pow_mem_graded (N - n j) hf) (hc j)
+    rwa [← add_smul, hN] at this
+  · rw [hs]
+    congr 1
+    refine val_injective _ ?_
+    rw [Away.val_mk, Away.val_mk, Localization.mk_eq_mk_iff, Localization.r_iff_exists]
+    refine ⟨1, ?_⟩
+    simp only [OneMemClass.coe_one, one_mul]
+    rw [← mul_assoc, ← pow_add, add_comm (n j), hN]
 
 /-- On the standard chart `D₊(f)`, the function `g / fⁿ` is invertible exactly on `D₊(fg)`. -/
 theorem basicOpen_awayToSection_mk {f : A} {d : ℕ} (hf : f ∈ 𝒜 d) (n : ℕ) (g : A)

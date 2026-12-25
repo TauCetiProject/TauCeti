@@ -9,9 +9,15 @@ public import TauCeti.Algebra.Module.ZLattice.Quotient.Torsion
 public import TauCeti.Topology.Algebra.Module.Submodule
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Immersion
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.Module.ZLattice.Quotient
 import TauCeti.LinearAlgebra.Submodule.DirectedUnion
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
+import TauCeti.Topology.Algebra.PointTopology.Scheme.Functoriality
+import TauCeti.Topology.Algebra.PointTopology.Scheme.Separation
+import TauCeti.Topology.Algebra.PointTopology.Scheme.TopologicalGroup
 
 /-!
 # Uniformisations of a group scheme
@@ -64,9 +70,21 @@ nonzero integer `m`.
   `e : V → A(R)` and `e' : V' → A(R)` of the same `A(R)`, with the same map `A(R) → A(ℂ)`, differ
   by a `ℂ`-linear isomorphism `V' ≃ V`, so `V` and `V'` have the same complex `finrank`; a
   uniformisation composed with a continuous linear isomorphism is a uniformisation.
+* `TauCeti.SchemePointTopology.IsUniformization.linearLift`: a homomorphism `g : A ⟶ B` of
+  uniformised group schemes lifts to a unique `ℂ`-linear map between the uniformising spaces
+  (`apply_linearLift`, `eq_linearLift`). It is functorial in `g` (`linearLift_id`,
+  `linearLift_comp`) and maps the kernel of the first uniformisation into that of the second
+  (`linearLift_mem_ker`), so it restricts to a map of kernels
+  (`TauCeti.SchemePointTopology.IsUniformization.latticeMap`, with `latticeMap_id` and
+  `latticeMap_comp`). Both are additive in `g` (`linearLift_mul`, `latticeMap_mul`), and the map
+  of kernels determines the action of `g` on points (`latticeMap_eq_iff`).
+* `TauCeti.SchemePointTopology.IsUniformization.quotientKerEquiv`: for a uniformisation `e` of
+  the complex points by a finite-dimensional `V`, the induced isomorphism of topological groups
+  `V / ker e ≃ A(ℂ)`.
 * `TauCeti.SchemePointTopology.IsUniformization.isZLattice_toIntSubmodule_ker`,
   `TauCeti.SchemePointTopology.IsUniformization.isZLattice`: the kernel of a uniformisation is a
-  full lattice, in the form of `IsZLattice`.
+  full lattice, in the form of `IsZLattice`; for finite-dimensional `V` it is free
+  (`free_toIntSubmodule_ker`) and finitely generated (`finite_toIntSubmodule_ker`).
 * `TauCeti.SchemePointTopology.IsUniformization.natCard_torsionBy`: for a commutative group scheme
   `A` uniformised by a finite-dimensional `V`, the `Nat.card` of the points of `A(R)` killed by an
   integer `m` is `|m| ^ (2 * dim V)`; for `m ≠ 0` this is their number, and for `m = 0` it says
@@ -84,7 +102,7 @@ nonzero integer `m`.
 
 public section
 
-open CategoryTheory AlgebraicGeometry Module
+open CategoryTheory AlgebraicGeometry Module MonObj
 
 namespace TauCeti.SchemePointTopology
 
@@ -172,6 +190,20 @@ theorem isZLattice_toIntSubmodule_ker (h : IsUniformization e) :
     IsZLattice ℝ e.ker.toIntSubmodule :=
   have := h.discreteTopology_ker
   h.isZLattice (AddSubgroup.toIntSubmodule_toAddSubgroup e.ker).symm
+
+/-- The kernel of a uniformisation is a free abelian group. -/
+theorem free_toIntSubmodule_ker [FiniteDimensional ℂ V] (h : IsUniformization e) :
+    Module.Free ℤ e.ker.toIntSubmodule :=
+  have := h.discreteTopology_ker
+  have := h.isZLattice_toIntSubmodule_ker
+  ZLattice.module_free ℝ _
+
+/-- The kernel of a uniformisation is a finitely generated abelian group. -/
+theorem finite_toIntSubmodule_ker [FiniteDimensional ℂ V] (h : IsUniformization e) :
+    Module.Finite ℤ e.ker.toIntSubmodule :=
+  have := h.discreteTopology_ker
+  have := h.isZLattice_toIntSubmodule_ker
+  ZLattice.module_finite ℝ _
 
 /-- **The linear factor through a uniformisation is unique.** Two `ℂ`-linear maps to `V` that
 agree after a uniformisation by `V` are equal. -/
@@ -276,6 +308,189 @@ theorem finrank_eq (h : IsUniformization e) (h' : IsUniformization e') :
   F.finrank_eq
 
 end Comparison
+
+section Map
+
+/- A second and a third uniformised group scheme `B` and `C`, with homomorphisms `g : A ⟶ B` and
+`g' : B ⟶ C`. -/
+variable {B C : Over (Spec (.of k))} [GrpObj B] [GrpObj C]
+  {V' V'' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [NormedAddCommGroup V'']
+  [NormedSpace ℂ V''] {e' : V' →+ Additive (Points (R := R) B.hom)}
+  {e'' : V'' →+ Additive (Points (R := R) C.hom)}
+
+/-- A homomorphism `g : A ⟶ B` of group schemes lifts to a `ℂ`-linear map between spaces that
+uniformise `A` and `B`. -/
+private theorem exists_linearMap_map (h : IsUniformization e) (h' : IsUniformization e')
+    (g : A ⟶ B) [IsMonHom g] :
+    ∃ F : V →ₗ[ℂ] V', ∀ v, (e' (F v)).toMul = map g.left (Over.w g) (e v).toMul := by
+  obtain ⟨F, hF⟩ := h'.exists_linearMap ((mapMonoidHom g).toAdditive.comp e) <| by
+    simpa [map_mapAlgHom] using (h.isAnalyticFamilyAt 0).map g.left (Over.w g)
+  exact ⟨F, fun v ↦ by simp [← hF]⟩
+
+/-- **The linear lift of a homomorphism of uniformised group schemes.** For uniformisations
+`e : V → A(R)` and `e' : V' → B(R)` and a homomorphism `g : A ⟶ B` of group schemes, the unique
+`ℂ`-linear map `F : V → V'` with `e' (F v) = g (e v)`; see `apply_linearLift` and
+`eq_linearLift`. -/
+noncomputable def linearLift (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B)
+    [IsMonHom g] : V →ₗ[ℂ] V' :=
+  (h.exists_linearMap_map h' g).choose
+
+/-- The linear lift of `g` covers the action of `g` on points. -/
+@[simp]
+theorem apply_linearLift (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B)
+    [IsMonHom g] (v : V) :
+    e' (h.linearLift h' g v) = .ofMul (map g.left (Over.w g) (e v).toMul) :=
+  congrArg Additive.ofMul ((h.exists_linearMap_map h' g).choose_spec v)
+
+/-- The linear lift of `g` is the only `ℂ`-linear map that covers the action of `g` on points. -/
+theorem eq_linearLift (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B)
+    [IsMonHom g] {F : V →ₗ[ℂ] V'}
+    (hF : ∀ v, e' (F v) = .ofMul (map g.left (Over.w g) (e v).toMul)) :
+    F = h.linearLift h' g :=
+  h'.linearMap_ext fun v ↦ by rw [hF, apply_linearLift]
+
+/-- The linear lift of the identity, for one uniformisation, is the identity. -/
+@[simp]
+theorem linearLift_id (h : IsUniformization e) : h.linearLift h (𝟙 A) = LinearMap.id :=
+  (h.eq_linearLift h (𝟙 A) fun v ↦ by simp).symm
+
+/-- The linear lift of a composite is the composite of the linear lifts. -/
+theorem linearLift_comp (h : IsUniformization e) (h' : IsUniformization e')
+    (h'' : IsUniformization e'') (g : A ⟶ B) [IsMonHom g] (g' : B ⟶ C) [IsMonHom g'] :
+    h.linearLift h'' (g ≫ g') = h'.linearLift h'' g' ∘ₗ h.linearLift h' g :=
+  (h.eq_linearLift h'' (g ≫ g') fun v ↦ by simp).symm
+
+/-- The linear lift of a homomorphism maps the kernel of the first uniformisation into the kernel
+of the second. -/
+theorem linearLift_mem_ker (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B)
+    [IsMonHom g] {v : V} (hv : v ∈ e.ker) : h.linearLift h' g v ∈ e'.ker := by
+  rw [AddMonoidHom.mem_ker] at hv ⊢
+  rw [apply_linearLift, hv, toMul_zero, ← mapMonoidHom_apply, map_one, ofMul_one]
+
+/-- The map of kernels induced by a homomorphism `g : A ⟶ B` of uniformised group schemes: the
+restriction of its linear lift. -/
+noncomputable def latticeMap (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B)
+    [IsMonHom g] : e.ker.toIntSubmodule →ₗ[ℤ] e'.ker.toIntSubmodule :=
+  ((h.linearLift h' g).restrictScalars ℤ).restrict fun _ hv ↦ h.linearLift_mem_ker h' g hv
+
+/-- The map of kernels is the restriction of the linear lift. -/
+theorem latticeMap_def (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B)
+    [IsMonHom g] :
+    h.latticeMap h' g =
+      ((h.linearLift h' g).restrictScalars ℤ).restrict fun _ hv ↦ h.linearLift_mem_ker h' g hv :=
+  (rfl)
+
+/-- The map of kernels is the linear lift. -/
+@[simp]
+theorem coe_latticeMap_apply (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B)
+    [IsMonHom g] (x : e.ker.toIntSubmodule) :
+    (h.latticeMap h' g x : V') = h.linearLift h' g x :=
+  (rfl)
+
+/-- The identity induces the identity of the kernel. -/
+@[simp]
+theorem latticeMap_id (h : IsUniformization e) : h.latticeMap h (𝟙 A) = LinearMap.id :=
+  LinearMap.ext fun x ↦ Subtype.ext (by simp)
+
+/-- A composite induces the composite of the maps of kernels. -/
+theorem latticeMap_comp (h : IsUniformization e) (h' : IsUniformization e')
+    (h'' : IsUniformization e'') (g : A ⟶ B) [IsMonHom g] (g' : B ⟶ C) [IsMonHom g'] :
+    h.latticeMap h'' (g ≫ g') = h'.latticeMap h'' g' ∘ₗ h.latticeMap h' g :=
+  LinearMap.ext fun x ↦ Subtype.ext (by simp [h.linearLift_comp h' h'' g g'])
+
+/-- The linear lift of a product of homomorphisms is the sum of the linear lifts. -/
+@[simp]
+theorem linearLift_mul (h : IsUniformization e) (h' : IsUniformization e') (g₁ g₂ : A ⟶ B)
+    [IsMonHom g₁] [IsMonHom g₂] [IsMonHom (g₁ * g₂)] :
+    h.linearLift h' (g₁ * g₂) = h.linearLift h' g₁ + h.linearLift h' g₂ :=
+  (h.eq_linearLift h' (g₁ * g₂) fun v ↦ by simp).symm
+
+/-- The linear lift of the `n`-th power of a homomorphism is `n` times the linear lift. -/
+@[simp]
+theorem linearLift_zpow (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B) (n : ℤ)
+    [IsMonHom g] [IsMonHom (g ^ n)] :
+    h.linearLift h' (g ^ n) = n • h.linearLift h' g :=
+  (h.eq_linearLift h' (g ^ n) fun v ↦ by simp).symm
+
+/-- A product of homomorphisms induces the sum of the maps of kernels. -/
+@[simp]
+theorem latticeMap_mul (h : IsUniformization e) (h' : IsUniformization e') (g₁ g₂ : A ⟶ B)
+    [IsMonHom g₁] [IsMonHom g₂] [IsMonHom (g₁ * g₂)] :
+    h.latticeMap h' (g₁ * g₂) = h.latticeMap h' g₁ + h.latticeMap h' g₂ :=
+  LinearMap.ext fun x ↦ Subtype.ext (by simp)
+
+/-- The `n`-th power of a homomorphism induces `n` times its map of kernels. -/
+@[simp]
+theorem latticeMap_zpow (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B) (n : ℤ)
+    [IsMonHom g] [IsMonHom (g ^ n)] :
+    h.latticeMap h' (g ^ n) = n • h.latticeMap h' g :=
+  LinearMap.ext fun x ↦ Subtype.ext (by simp)
+
+/-- **The map of kernels determines the action on points**: two homomorphisms of uniformised group
+schemes induce the same map of kernels exactly when they agree on `R`-points. -/
+theorem latticeMap_eq_iff (h : IsUniformization e) (h' : IsUniformization e') (g₁ g₂ : A ⟶ B)
+    [IsMonHom g₁] [IsMonHom g₂] :
+    h.latticeMap h' g₁ = h.latticeMap h' g₂ ↔
+      ∀ x : Points (R := R) A.hom, map g₁.left (Over.w g₁) x = map g₂.left (Over.w g₂) x := by
+  refine ⟨fun hg x ↦ ?_, fun hg ↦ ?_⟩
+  · -- The linear lifts agree on the kernel, which spans `V` over `ℝ`.
+    have hF : (h.linearLift h' g₁).restrictScalars ℝ = (h.linearLift h' g₂).restrictScalars ℝ :=
+      LinearMap.ext_on h.span_ker_eq_top fun v hv ↦ by
+        simpa only [coe_latticeMap_apply, LinearMap.restrictScalars_apply] using
+          congrArg Subtype.val (LinearMap.congr_fun hg ⟨v, hv⟩)
+    obtain ⟨v, hv⟩ := h.surjective (.ofMul x)
+    have := congrArg e' (LinearMap.congr_fun hF v)
+    simpa [hv] using this
+  · have hF : h.linearLift h' g₁ = h.linearLift h' g₂ :=
+      h.eq_linearLift h' g₂ fun v ↦ by rw [apply_linearLift, hg]
+    exact LinearMap.ext fun x ↦ Subtype.ext (by simp [hF])
+
+end Map
+
+/-- A uniformisation of the complex points is continuous. -/
+theorem continuous_of_complex {e : V →+ Additive (Points (R := ℂ) A.hom)}
+    (h : IsUniformization e) : Continuous e :=
+  continuous_iff_continuousAt.2 fun z ↦ by
+    obtain ⟨-, -, -, hz, -⟩ := isUniformization_complex_iff.1 h
+    exact (hz z).isAnalyticFamilyAt.continuousAt
+
+/-- The quotient of the source of a uniformisation of the complex points by its kernel is
+compact. -/
+theorem compactSpace_quotient_ker [FiniteDimensional ℂ V]
+    {e : V →+ Additive (Points (R := ℂ) A.hom)} (h : IsUniformization e) :
+    CompactSpace (V ⧸ e.ker) :=
+  have := h.discreteTopology_ker
+  have := h.isZLattice_toIntSubmodule_ker
+  have : FiniteDimensional ℝ V := FiniteDimensional.complexToReal V
+  inferInstance
+
+/-- The bijection `V / ker e ≃ A(ℂ)` induced by a uniformisation of the complex points is
+continuous. -/
+theorem continuous_quotientKerEquivOfSurjective {e : V →+ Additive (Points (R := ℂ) A.hom)}
+    (h : IsUniformization e) :
+    Continuous (QuotientAddGroup.quotientKerEquivOfSurjective e h.surjective) :=
+  h.continuous_of_complex.quotient_lift _
+
+/-- **The complex points as a torus.** A uniformisation `e` of the complex points of a group
+scheme `A`, by a finite-dimensional space `V`, induces an isomorphism of topological groups
+`V / ker e ≃ A(ℂ)`. -/
+noncomputable def quotientKerEquiv [FiniteDimensional ℂ V]
+    {e : V →+ Additive (Points (R := ℂ) A.hom)} (h : IsUniformization e) :
+    V ⧸ e.ker ≃ₜ+ Additive (Points (R := ℂ) A.hom) :=
+  have := h.compactSpace_quotient_ker
+  -- The points are a Kolmogorov topological group, hence Hausdorff.
+  have : T2Space (Additive (Points (R := ℂ) A.hom)) :=
+    inferInstanceAs (T2Space (Points (R := ℂ) A.hom))
+  .ofBijectiveOfCompact _ h.continuous_quotientKerEquivOfSurjective (AddEquiv.bijective _)
+
+/-- The isomorphism `V / ker e ≃ A(ℂ)` sends the class of `v` to `e v`. -/
+@[simp]
+theorem quotientKerEquiv_mk [FiniteDimensional ℂ V] {e : V →+ Additive (Points (R := ℂ) A.hom)}
+    (h : IsUniformization e) (v : V) : h.quotientKerEquiv (QuotientAddGroup.mk v) = e v := by
+  have := h.compactSpace_quotient_ker
+  have : T2Space (Additive (Points (R := ℂ) A.hom)) :=
+    inferInstanceAs (T2Space (Points (R := ℂ) A.hom))
+  simp [quotientKerEquiv]
 
 /-- **The torsion count of a uniformised group.** If `e` uniformises a commutative group scheme
 `A` by a finite-dimensional space `V`, then for every integer `m` the `Nat.card` of the points of

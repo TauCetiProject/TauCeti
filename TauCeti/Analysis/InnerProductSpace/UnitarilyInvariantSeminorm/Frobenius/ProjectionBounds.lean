@@ -15,7 +15,9 @@ The Frobenius energy `‖A pr_U‖_F²` of a map on a subspace differs from `dim
 `√(dim U)` times the Frobenius size of the Gram defect `A† A - 1`, by the projection–trace
 bound `Submodule.norm_trace_starProjection_comp_le`. Summed over a finite family of maps and
 subspaces, the total energy is controlled by the Gram defects of the original maps, not by
-their operator norms.
+their operator norms. On the whole spaces, a family whose summed squared Gram defect is at most
+`e` times the total source dimension has total energy at least `1 - √e` times that dimension. This
+is `TauCeti.UnitarilyInvariantSeminorm.one_sub_sqrt_mul_sum_finrank_le_sum_sq_frobenius`.
 -/
 
 public section
@@ -67,5 +69,24 @@ theorem abs_sum_sq_frobenius_comp_starProjection_sub_sum_finrank_le
   simpa only [Real.sq_sqrt (Nat.cast_nonneg _)] using
     Real.sum_mul_le_sqrt_mul_sqrt univ (fun i ↦ √(finrank 𝕜 (U i) : ℝ))
       (fun i ↦ frobenius 𝕜 (E i) (E i) ((A i).adjoint ∘ₗ A i - 1))
+
+/-- If the summed squared Gram defects of a finite family are at most `e` times the total source
+dimension `∑ i, dim (E i)`, then the total Frobenius energy `∑ i, ‖A i‖_F²` is at least
+`1 - √e` times that dimension. -/
+theorem one_sub_sqrt_mul_sum_finrank_le_sum_sq_frobenius (A : ∀ i, E i →ₗ[𝕜] H) {e : ℝ}
+    (hgram : (∑ i, frobenius 𝕜 (E i) (E i) ((A i).adjoint ∘ₗ A i - 1) ^ 2) ≤
+      e * ∑ i, (finrank 𝕜 (E i) : ℝ)) :
+    (1 - √e) * (∑ i, (finrank 𝕜 (E i) : ℝ)) ≤ ∑ i, frobenius 𝕜 (E i) H (A i) ^ 2 := by
+  have h := (abs_le.mp
+    (abs_sum_sq_frobenius_comp_starProjection_sub_sum_finrank_le A (fun _ ↦ ⊤))).1
+  simp only [Submodule.starProjection_top, ContinuousLinearMap.coe_id, comp_id, finrank_top] at h
+  let R := ∑ i, (finrank 𝕜 (E i) : ℝ)
+  have hR : 0 ≤ R := sum_nonneg fun _ _ ↦ Nat.cast_nonneg _
+  have hbound : √R * √(∑ i, frobenius 𝕜 (E i) (E i) ((A i).adjoint ∘ₗ A i - 1) ^ 2) ≤
+      √e * R := by
+    calc
+      _ ≤ √R * √(e * R) := by gcongr
+      _ = _ := by rw [Real.sqrt_mul' e hR, mul_left_comm, Real.mul_self_sqrt hR]
+  linarith only [h, hbound]
 
 end TauCeti.UnitarilyInvariantSeminorm

@@ -17,6 +17,7 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.Sphere
+import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.WeakSpace
 import TauCeti.Analysis.Variational.MinimizingSequence
 import TauCeti.Analysis.Variational.QuadraticEnergy
@@ -37,7 +38,8 @@ variational eigenvalue problem over `𝕜 = ℝ` or `ℂ`. It consists of
 The constants `c` and `ω` are not part of the data: the bound is an existential field, so a pair
 is determined by `j` and `a` (`TauCeti.CompactFormPair.ext`). For the Dirichlet form of the
 Laplacian on a bounded open set, `V = H¹₀`, `H = L²`, `j` is the inclusion, `a(u, v) = ⟪∇u, ∇v⟫`,
-`c = 1` and `ω = 1`.
+`c = 1` and `ω = 1`. The space `H` is separable (`TauCeti.CompactFormPair.separableSpace`), since
+the range of the compact map `j` is separable and dense.
 
 For a submodule `W` of `H`, the **constrained sphere** `S_W = {u | j u ∈ W, ‖j u‖ = 1}`
 (`TauCeti.CompactFormPair.unitConstraint`) is the admissible set of the Rayleigh minimization
@@ -139,6 +141,13 @@ theorem continuous_energy : Continuous P.energy :=
 /-- The inclusion `j` maps a nonzero vector to a vector of positive norm. -/
 theorem norm_inclusion_pos {u : V} (hu : u ≠ 0) : 0 < ‖P.inclusion u‖ :=
   norm_pos_iff.2 ((map_ne_zero_iff _ P.injective).2 hu)
+
+include P in
+/-- **The target space of a compact form pair is separable**, since the range of the compact map
+`j` is separable and dense. -/
+theorem separableSpace : TopologicalSpace.SeparableSpace H :=
+  IsCompactOperator.separableSpace_of_denseRange (f := (P.inclusion : V →ₗ[𝕜] H))
+    P.isCompactOperator P.denseRange
 
 /-! ### Constrained spheres -/
 

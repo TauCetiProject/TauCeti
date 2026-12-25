@@ -8,7 +8,9 @@ module
 public import TauCeti.Combinatorics.Enumerative.Partition.GaleRyser
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
 import TauCeti.Combinatorics.Young.Partitions
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Elementary
 
 /-!
 # The elementary symmetric polynomials in the monomial basis
@@ -41,6 +43,9 @@ By the Gale–Ryser theorem (`Nat.Partition.zeroOneMatrixCount_ne_zero_iff`), th
 * `TauCeti.esymmPart_eq_sum_zeroOneMatrixCount_smul_msymm`: **`e_μ = ∑_ν M_{μν} m_ν`**.
 * `TauCeti.coeff_esymmPart_eq_zeroOneMatrixCount`: the coefficient of `e_μ` at any monomial `x^e`
   of degree `n` is `M_{μν}` for the partition `ν` of the exponents of `e`.
+* `TauCeti.msymm_ones`: `m_{(1ⁿ)} = e_n`; in the Kostka expansion of the Schur polynomial
+  `s_{(1ⁿ)} = e_n` only the term of `(1ⁿ)` survives, the bottom of the dominance order dominating
+  no other partition.
 
 ## References
 
@@ -96,9 +101,7 @@ theorem coeff_esymmPart_eq_zeroOneMatrixCount (μ : n.Partition) {e : σ →₀ 
     (he : e.degree = n) :
     (esymmPart σ R μ).coeff e = μ.zeroOneMatrixCount (weightPartition e he) := by
   -- `e_μ` is symmetric, so its coefficient at `x^e` is the one at the sorted monomial.
-  obtain ⟨hs, -⟩ := mem_symmetricHomogeneousSubmodule.mp
-    (esymmPart_mem_symmetricHomogeneousSubmodule (σ := σ) (R := R) μ)
-  rw [coeff_eq_coeff_partWeight hs he,
+  rw [coeff_eq_coeff_partWeight (esymmPart_isSymmetric R μ) he,
     coeff_partWeight_esymmPart R μ _ (card_parts_weightPartition_le e he)]
 
 variable (σ) in
@@ -112,4 +115,28 @@ theorem esymmPart_eq_sum_zeroOneMatrixCount_smul_msymm (μ : n.Partition) :
     (esymmPart_mem_symmetricHomogeneousSubmodule (σ := σ) (R := R) μ)).2 _
     fun _ hd => coeff_esymmPart_eq_zeroOneMatrixCount R μ hd
 
+variable (σ) in
+/-- **The monomial symmetric polynomial of `(1ⁿ)` is the `n`-th elementary symmetric
+polynomial**, `m_{(1ⁿ)} = e_n`: both are the sum of the squarefree monomials of degree `n`. -/
+@[simp]
+theorem msymm_ones (n : ℕ) : msymm σ R (Nat.Partition.ones n) = esymm σ R n := by
+  rw [← schurPoly_ones, schurPoly_eq_sum_kostkaNumber_smul_msymm,
+    sum_eq_single_of_mem _ (mem_univ _) fun ν _ hν => ?_, kostkaNumber_self, Nat.cast_one, one_smul]
+  rw [kostkaNumber_eq_zero_of_not_dominates (mt Nat.Partition.ones_dominates_iff.mp hν),
+    Nat.cast_zero, zero_smul]
+
 end TauCeti
+
+/-- Over a nontrivial commutative semiring the elementary products that vanish are exactly
+those having a part larger than the number of variables. -/
+@[simp]
+theorem MvPolynomial.esymmPart_eq_zero_iff {σ R : Type*} [Fintype σ] [CommSemiring R]
+    [Nontrivial R] {n : ℕ} {μ : n.Partition} :
+    esymmPart σ R μ = 0 ↔ ∃ i ∈ μ.parts, Fintype.card σ < i := by
+  refine ⟨fun h => ?_, fun ⟨_, hi, hlt⟩ => esymmPart_eq_zero_of_card_lt hi hlt⟩
+  by_contra! hμ
+  -- The monomial of the conjugate partition occurs exactly once.
+  have hcard : μ.conjugate.parts.card ≤ Fintype.card σ := by
+    rwa [Nat.Partition.card_conjugate_parts, Multiset.sup_le]
+  have hc := TauCeti.coeff_partWeight_esymmPart R μ μ.conjugate hcard
+  simp [h] at hc

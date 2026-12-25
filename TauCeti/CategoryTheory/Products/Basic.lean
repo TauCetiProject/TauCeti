@@ -30,6 +30,9 @@ in `C × D` are likewise characterized componentwise (`CategoryTheory.Prod.epi_i
 `CategoryTheory.Prod.mono_iff`), and the projections `Prod.fst C D` and `Prod.snd C D` preserve
 epimorphisms, monomorphisms, limits of arbitrary size, and colimits of arbitrary size.
 
+Products of natural transformations compose componentwise
+(`CategoryTheory.NatTrans.prod_comp_prod`).
+
 Finally, an isomorphism of pairs is a pair of isomorphisms (`CategoryTheory.Prod.isoEquiv`), so
 the automorphism group of a pair `(x, y)` has cardinality `#Aut x * #Aut y`
 (`TauCeti.natCard_aut_prod`).
@@ -259,6 +262,19 @@ instance preservesColimitsOfSize_snd : Limits.PreservesColimitsOfSize.{w', w} (P
 end Prod
 
 end CategoryTheory
+
+namespace CategoryTheory.NatTrans
+
+variable {A B C D : Type*} [Category* A] [Category* B] [Category* C] [Category* D]
+
+/-- Products of natural transformations compose componentwise. -/
+@[reassoc (attr := simp)]
+lemma prod_comp_prod {F G K : A ⥤ B} {F' G' K' : C ⥤ D} (α : F ⟶ G) (β : G ⟶ K)
+    (α' : F' ⟶ G') (β' : G' ⟶ K') :
+    NatTrans.prod α α' ≫ NatTrans.prod β β' = NatTrans.prod (α ≫ β) (α' ≫ β') :=
+  (rfl)
+
+end CategoryTheory.NatTrans
 
 namespace CategoryTheory.Prod
 

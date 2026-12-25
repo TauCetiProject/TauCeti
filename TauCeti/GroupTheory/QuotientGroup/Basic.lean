@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.GroupAction.Quotient
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import TauCeti.Algebra.BigOperators.Group.List
@@ -73,6 +74,8 @@ For a finite group, a sum can also be split over the left or right cosets of a s
   two tail products of a word, modulo a normal subgroup.
 * `QuotientGroup.mk_inv_eq_self_of_sq_mem`: the class of `s` is its own inverse when `s ^ 2`
   lies in the normal subgroup.
+* `QuotientGroup.additiveQuotientEquiv`: the additive type tag carries group quotients to
+  quotients of tagged groups.
 * `QuotientAddGroup.congr_mk`: the additive form of Mathlib's `QuotientGroup.congr_mk`.
 * `QuotientGroup.image_mk_eq_univ_iff`: a set `K` meets every left coset of `Γ` exactly when
   `K * Γ = G`.
@@ -95,6 +98,18 @@ open scoped Pointwise
 -- Mathlib's `Subgroup.quotientEquivOfEq_mk` (a `rfl` lemma) is not a `simp` lemma. With it, `simp`
 -- carries the class of a representative across an equality of subgroups.
 attribute [simp] Subgroup.quotientEquivOfEq_mk
+
+/-- The additive type tag carries a group quotient to the quotient of the tagged group. -/
+def QuotientGroup.additiveQuotientEquiv {G : Type*} [CommGroup G] (H : Subgroup G) :
+    Additive (G ⧸ H) ≃+ Additive G ⧸ H.toAddSubgroup :=
+  AddEquiv.refl _
+
+/-- The additive quotient comparison retains the representative under the additive type tag. -/
+@[simp] theorem QuotientGroup.additiveQuotientEquiv_mk {G : Type*} [CommGroup G]
+    (H : Subgroup G) (x : G) :
+    additiveQuotientEquiv H (Additive.ofMul (QuotientGroup.mk x)) =
+      QuotientAddGroup.mk (Additive.ofMul x) :=
+  AddEquiv.refl_apply _
 
 namespace TauCeti
 
@@ -424,3 +439,20 @@ theorem mk'_eq_mk'_add_of_coe_sub_eq {p q c a b e : G} (h : ((p - q : G) : G ⧸
   exact neg_mem (eq_iff_sub_mem.mp h)
 
 end QuotientAddGroup
+
+namespace QuotientGroup
+
+/-- Two elements of the same left coset of a finite cyclic subgroup differ by
+right multiplication by a power with exponent below the generator's order. -/
+@[to_additive
+  /-- Two elements of the same left coset of a finite cyclic subgroup differ by
+  right translation by a multiple below the generator's order. -/]
+theorem exists_fin_mul_pow_eq {G : Type*} [Group G] {t : G} (ht : IsOfFinOrder t) (i j : G)
+    (hij : (i : G ⧸ Subgroup.zpowers t) = j) :
+    ∃ m : Fin (orderOf t), i * t ^ m.val = j := by
+  classical
+  obtain ⟨m, hm, he⟩ := Finset.mem_image.mp
+    (ht.mem_zpowers_iff_mem_range_orderOf.mp (QuotientGroup.eq.mp hij))
+  exact ⟨⟨m, Finset.mem_range.mp hm⟩, by simp only [he, mul_inv_cancel_left]⟩
+
+end QuotientGroup

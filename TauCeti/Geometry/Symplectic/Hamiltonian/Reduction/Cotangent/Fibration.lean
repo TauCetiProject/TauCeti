@@ -197,8 +197,7 @@ theorem mpullback_fibrationReductionMap_comp_prod_symplecticForm [IsManifold IBc
         (SmoothTwoForm.prod (symplecticForm IB B) βc) =
       SmoothForm.mpullback f hf (symplecticForm I Q) := by
   have hπ : ContMDiff IX I ∞ fun x ↦ (f x).proj := (contMDiff_proj _).comp hf
-  rw [SmoothTwoForm.prod_def, map_add, SmoothForm.mpullback_mpullback,
-    SmoothForm.mpullback_mpullback,
+  rw [SmoothTwoForm.mpullback_prod,
     SmoothForm.mpullback_congr (f := Prod.fst ∘ fibrationReductionMap I IB ρ ρc α ∘ f) _
       (contMDiff_magneticReductionMap_comp hρ hf hz le_rfl) rfl,
     mpullback_magneticReductionMap_comp_symplecticForm hρ hf hz,

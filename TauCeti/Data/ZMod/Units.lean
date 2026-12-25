@@ -55,17 +55,11 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `n d`, for every `n ≠ 0`. Its consumers move a diamond label across `diag(1, n)` in
   `TauCeti/NumberTheory/HeckeRing/GL2/Gamma1/CoprimeCosets.lean` and
   `TauCeti/NumberTheory/HeckeRing/GL2/Gamma1/CoprimeMul.lean`.
-* `IsCoprime.exists_isCoprime_sub_mul` — if the integers `a` and `c` are coprime, some translate
-  `a - i c` is coprime to a prescribed integer `l ≠ 0`; it is
-  `ZMod.exists_isCoprime_mul_intCast_eq` at the modulus `|l|`, read at the class of `a` modulo
-  `|c|`. Its consumer is the `T`-factorisation of `Γ₀(N / l)`,
-  `TauCeti.exists_eq_T_zpow_mul_conjScale_mul_T_zpow`, in
-  `TauCeti/NumberTheory/ModularForms/Degeneracy.lean`. The statement is `exists_shift_isCoprime`
-  (:430) of the AINTLIB `LeanModularForms` project
-  (`LeanModularForms/HeckeRIngs/GL2/LevelRaise.lean`, Chris Birkbeck, Apache-2.0,
-  <https://github.com/CBirkbeck/AINTLIB> @ `2baa76f742bdb4fb8ee323fabba41203bd390e08`); the source
-  proves it through a product of primes of `l` (`primeProductCoprime` and two supports), which is
-  not ported.
+* `Nat.Coprime.exists_coprime_modEq` — for `d ≠ 0`, a residue class modulo `l` prime to `l`
+  contains a natural number prime to `d`: the surjectivity of `ZMod.unitsMap` read on
+  representatives. Its consumer is the closure of the moduli of the powering of conjugacy classes
+  under `gcd`, which identifies the outer exponent in
+  `TauCeti/Algebra/Group/Conj/OuterExponent.lean`.
 * `ZMod.unitOfCoprime_mul` — `ZMod.unitOfCoprime` is multiplicative in its numerator.
 * `ZMod.val_mul_unitOfCoprime` — the least nonnegative representative of `c b` is `b c₀ mod d`
   for a unit `c` and the class of `b`. Its consumer is the positive smoothing of the Stickelberger
@@ -73,7 +67,7 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
 * `ZMod.unitsMap_unitOfCoprime` — `ZMod.unitsMap` sends the class of `a` modulo `n` to the
   class of `a` modulo a divisor of `n`.
 * `ZMod.unitsMap_neg` — `ZMod.unitsMap` commutes with negation. Its consumer is the signed
-  Frobenius criterion in `TauCeti/NumberTheory/NumberField/Cyclotomic/RealSubfield.lean`.
+  Frobenius criterion in `TauCeti/NumberTheory/NumberField/Cyclotomic/Real/Subfield.lean`.
 * `ZMod.unitOfCoprime_mem_ker_unitsMap_iff` — the class of `a` prime to `n` lies in the kernel
   of `ZMod.unitsMap` to a divisor `m` of `n` exactly when `a ≡ 1 (mod m)`. Its consumer is the
   group form of the Jacobi symbol on the class of `1` in
@@ -121,7 +115,7 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `TauCeti/NumberTheory/Burgess/MultiplicativeEnergy.lean`.
 * `ZMod.mem_of_pow_mem_of_odd`: a unit modulo `2 ^ (n + 1)` lies in a subgroup as soon as an
   odd power of it does, since the unit group has order `2 ^ n`. Its consumers are the dyadic
-  sign arguments in `TauCeti/NumberTheory/NumberField/Cyclotomic/RealSubfield.lean` and
+  sign arguments in `TauCeti/NumberTheory/NumberField/Cyclotomic/Real/Subfield.lean` and
   `TauCeti/NumberTheory/NumberField/Cyclotomic/CMDyadicSplitting.lean`.
 * `ZMod.natCast_val_intCast_mul_eq` and `ZMod.castHom_unitsMap`: reducing `((ε * u).val : ℕ)` and
   `ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u)` to `ZMod m` along a divisibility `m ∣ n`.
@@ -296,21 +290,6 @@ theorem ZMod.exists_isCoprime_mul_intCast_eq (n : ℕ) [NeZero n] (u : (ZMod d)�
     rw [Int.cast_natCast]
     exact this
 
-/-- **A coprime shift.** If `a` and `c` are coprime integers, then some translate `a - i * c` is
-coprime to a prescribed nonzero integer `l`: an integer `t` lifting the unit `a` modulo `|c|` and
-coprime to `|l| * |c|` (`ZMod.exists_isCoprime_mul_intCast_eq`) is such a translate. The
-hypothesis `l ≠ 0` is needed: for `a = 2`, `c = 5` and `l = 0` no `2 - 5 i` is a unit. -/
-theorem IsCoprime.exists_isCoprime_sub_mul {a c l : ℤ} (hac : IsCoprime a c) (hl : l ≠ 0) :
-    ∃ i : ℤ, IsCoprime (a - i * c) l := by
-  have : NeZero l.natAbs := ⟨Int.natAbs_ne_zero.mpr hl⟩
-  obtain ⟨t, ht, hta⟩ := ZMod.exists_isCoprime_mul_intCast_eq l.natAbs
-    (ZMod.unitOfIsCoprime a (by rw [Int.natCast_natAbs]; exact hac.abs_right))
-  rw [ZMod.coe_unitOfIsCoprime, ZMod.intCast_eq_intCast_iff_dvd_sub, Int.natAbs_dvd] at hta
-  obtain ⟨i, hi⟩ := hta
-  refine ⟨i, ?_⟩
-  rw [show a - i * c = t by linear_combination hi, ← IsCoprime.abs_right_iff, ← Int.natCast_natAbs]
-  exact (Nat.cast_mul (α := ℤ) l.natAbs c.natAbs ▸ ht).of_mul_right_left
-
 -- Deliberately not `@[simp]`: the right-hand side needs coprimality proofs for `m` and `n`
 -- separately, which `simp` cannot synthesise from the left-hand side, so Mathlib's `simpNF`
 -- linter reports that the lemma would never apply.
@@ -334,6 +313,22 @@ theorem ZMod.unitsMap_unitOfCoprime {m n : ℕ} (hmn : m ∣ n) {a : ℕ} (ha : 
       ZMod.unitOfCoprime a (ha.coprime_dvd_right hmn) :=
   Units.ext (by rw [ZMod.unitsMap_val, ZMod.coe_unitOfCoprime, ZMod.coe_unitOfCoprime,
     ZMod.cast_natCast hmn])
+
+/-- **A coprime representative of a coprime residue class.** For `d ≠ 0`, every residue class
+modulo `l` prime to `l` contains a natural number prime to `d`: this is the surjectivity of the
+reduction `ZMod.unitsMap` of units from `ZMod (l * d)` to `ZMod l`. The hypothesis `d ≠ 0` is
+needed: only `1` is prime to `0`, and `2 ≢ 1 [MOD 3]`. -/
+theorem Nat.Coprime.exists_coprime_modEq {c l : ℕ} (hc : c.Coprime l) (hd : d ≠ 0) :
+    ∃ c' : ℕ, c'.Coprime d ∧ c' ≡ c [MOD l] := by
+  rcases eq_or_ne l 0 with rfl | hl
+  · rw [Nat.coprime_zero_right] at hc
+    exact ⟨1, Nat.coprime_one_left d, by rw [hc]⟩
+  have : NeZero (l * d) := ⟨mul_ne_zero hl hd⟩
+  obtain ⟨v, hv⟩ := ZMod.unitsMap_surjective (Nat.dvd_mul_right l d) (ZMod.unitOfCoprime c hc)
+  obtain ⟨m, hm, rfl⟩ := ZMod.exists_unitOfCoprime_eq v
+  rw [ZMod.unitsMap_unitOfCoprime, Units.ext_iff, ZMod.coe_unitOfCoprime,
+    ZMod.coe_unitOfCoprime, ZMod.natCast_eq_natCast_iff] at hv
+  exact ⟨m, hm.coprime_dvd_right (Nat.dvd_mul_left d l), hv⟩
 
 /-- **Reduction of units commutes with negation.** -/
 theorem ZMod.unitsMap_neg {m n : ℕ} (hmn : m ∣ n) (u : (ZMod n)ˣ) :

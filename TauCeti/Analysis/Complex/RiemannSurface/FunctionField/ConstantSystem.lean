@@ -37,18 +37,19 @@ the meromorphic fundamental solution `E_C ∈ GL n (MeromorphicFunction ℂˣ)` 
 
 It also establishes:
 
-* special cases for the identity, semisimple, unipotent, diagonal, scalar, and square-zero
-  unipotent matrices (such as a `2 × 2` unipotent Jordan block);
+* special cases for the identity, semisimple, diagonal, scalar, and unipotent
+  matrices, including a finite polynomial formula for any nilpotency bound;
+* the scalar `q`-shift `E_{qC} = z E_C Cₛ` (`constantFundamentalSolution_scalar_q_mul`);
 * equivariance under conjugation (`constantFundamentalSolution_conj`) and compatibility with
   block-diagonal sums (`constantFundamentalSolution_fromBlocksGL`);
 * tensor (Kronecker) comparison with the explicit elliptic character factor
   `constantTensorEllipticFactor q hq C D`, which acts on `v ⊗ w` for generalized eigenvectors
-  with eigenvalues `c, d` by `qCharEllipticFactorFun q hq c d` and descends to the elliptic
-  quotient `ℂˣ ⧸ Subgroup.zpowers q`;
+  with eigenvalues `c, d` by `qCharEllipticFactorFun q hq c d`. Its descent to the elliptic
+  quotient `ℂˣ ⧸ Subgroup.zpowers q` is `descendedConstantTensorEllipticFactor`;
 * dual (inverse transpose) comparison with the explicit elliptic character factor
   `constantDualEllipticFactor q hq C`, which acts on generalized `c`-eigenvectors of `Cᵀ` by
-  `qCharEllipticFactorFun q hq c c⁻¹` and descends to the elliptic quotient
-  `ℂˣ ⧸ Subgroup.zpowers q`.
+  `qCharEllipticFactorFun q hq c c⁻¹`. Its descent to the elliptic quotient
+  `ℂˣ ⧸ Subgroup.zpowers q` is `descendedConstantDualEllipticFactor`.
 
 ## References
 
@@ -84,9 +85,6 @@ omit [DecidableEq n] in
 private theorem smul_mul_middle {K : Type*} [Field K] (x : K) (A B C : Matrix n n K) :
     x • (A * B * C) = A * (x • B) * C := by
   rw [Matrix.mul_smul, Matrix.smul_mul]
-
-private theorem sq_smul_matrix {K : Type*} [Field K] (x : K) (A : Matrix n n K) :
-    (x • A) ^ 2 = x ^ 2 • A ^ 2 := smul_pow x A 2
 
 /-! ### Auxiliary character function -/
 
@@ -335,6 +333,18 @@ theorem map_rescale_constantFundamentalSolution (C : GL n ℂ) :
   simp only [mul_assoc, hcomm.left_comm]
   rw [← mul_assoc, ← map_mul, GeneralLinearGroup.semisimplePart_mul_unipotentPart]
 
+/-- If `F` changes the constant system `C` to `B`, multiplying `F` by the constant
+fundamental solution for `C` gives a fundamental solution of `σ_q Y = B Y`. -/
+theorem map_rescale_mul_constantFundamentalSolution
+    {F B : GL n 𝓜} {C : GL n ℂ}
+    (h : GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜) F *
+      GeneralLinearGroup.map (algebraMap ℂ 𝓜) C = B * F) :
+    GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜)
+      (F * constantFundamentalSolution q hq C) = B * (F * constantFundamentalSolution q hq C) := by
+  simpa only [mul_one] using GeneralLinearGroup.map_mul_mul_eq_mul_mul
+    (σ := (rescale q : 𝓜 →+* 𝓜)) (A := 1)
+    ((mul_one _).trans (map_rescale_constantFundamentalSolution q hq C)) h
+
 /-- The fundamental solution for the identity matrix is the identity matrix. -/
 @[simp]
 theorem constantFundamentalSolution_one :
@@ -381,20 +391,43 @@ theorem constantFundamentalSolution_scalar (c : ℂˣ) :
       GeneralLinearGroup.scalar n (Units.mk0 (qCharFun q hq c) (qCharFun_ne_zero q hq c)) := by
   rw [← TauCeti.diagGL_const, constantFundamentalSolution_diagonal, TauCeti.diagGL_const]
 
+/-- The unipotent factor is a polynomial in the q-logarithm. Any exponent annihilating the
+nilpotent part of the unipotent matrix gives a valid truncation bound. -/
+theorem coe_constantUnipotentSolution_of_unipotentPart_sub_one_pow_eq_zero {C : GL n ℂ} {r : ℕ}
+    (hr : ((C.unipotentPart : Matrix n n ℂ) - 1) ^ r = 0) :
+    (constantUnipotentSolution q hq C : Matrix n n 𝓜) =
+      ∑ k ∈ Finset.range r, (k.factorial : ℚ)⁻¹ • (qLogFun q hq ^ k •
+        (IsNilpotent.log (C.unipotentPart : Matrix n n ℂ) ^ k).map (algebraMap ℂ 𝓜)) := by
+  let N := IsNilpotent.log (C.unipotentPart : Matrix n n ℂ)
+  have hN : (N.map (algebraMap ℂ 𝓜)) ^ r = 0 := by
+    rw [← Matrix.map_pow, show N ^ r = 0 from IsNilpotent.pow_log_eq_zero hr,
+      Matrix.map_zero _ (map_zero _)]
+  rw [coe_constantUnipotentSolution]
+  refine (exp_smul_eq_sum_smul_dividedPower hN (qLogFun q hq)).trans ?_
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [Associative.dividedPower_def, smul_comm, Matrix.map_pow]
+
+/-- For a unipotent constant matrix with `(C - 1)^r = 0`, the fundamental solution is the
+finite exponential of its logarithm times the q-logarithm, through degree `r - 1`. -/
+theorem coe_constantFundamentalSolution_of_sub_one_pow_eq_zero {C : GL n ℂ} {r : ℕ}
+    (hr : ((C : Matrix n n ℂ) - 1) ^ r = 0) :
+    (constantFundamentalSolution q hq C : Matrix n n 𝓜) =
+      ∑ k ∈ Finset.range r, (k.factorial : ℚ)⁻¹ • (qLogFun q hq ^ k •
+        (IsNilpotent.log (C : Matrix n n ℂ) ^ k).map (algebraMap ℂ 𝓜)) := by
+  have hn : IsNilpotent ((C : Matrix n n ℂ) - 1) := ⟨r, hr⟩
+  have hu := GeneralLinearGroup.unipotentPart_eq_self hn
+  rw [constantFundamentalSolution_of_isUnipotent q hq hn,
+    coe_constantUnipotentSolution_of_unipotentPart_sub_one_pow_eq_zero q hq
+      (r := r) (by rwa [hu]), hu]
+
 /-- For a unipotent matrix `C` with `(C - 1) ^ 2 = 0` (for example a `2 × 2` unipotent Jordan
 block), `E_C = 1 + ℓ_q • (C - 1)`. -/
 theorem coe_constantFundamentalSolution_of_sub_one_sq_eq_zero {C : GL n ℂ}
     (hC : ((C : Matrix n n ℂ) - 1) ^ 2 = 0) :
     (constantFundamentalSolution q hq C : Matrix n n 𝓜) =
       1 + qLogFun q hq • ((C : Matrix n n ℂ) - 1).map (algebraMap ℂ 𝓜) := by
-  have hnil : IsNilpotent ((C : Matrix n n ℂ) - 1) := ⟨2, hC⟩
-  have hlog : IsNilpotent.log (C.unipotentPart : Matrix n n ℂ) = (C : Matrix n n ℂ) - 1 := by
-    rw [GeneralLinearGroup.unipotentPart_eq_self hnil, IsNilpotent.log_eq_sum hC]
-    simp [Finset.sum_range_succ]
-  rw [constantFundamentalSolution_of_isUnipotent q hq hnil, coe_constantUnipotentSolution, hlog]
-  have hsq : (qLogFun q hq • ((C : Matrix n n ℂ) - 1).map (algebraMap ℂ 𝓜)) ^ 2 = 0 := by
-    rw [sq_smul_matrix, ← Matrix.map_pow, hC, Matrix.map_zero _ (map_zero _), smul_zero_matrix]
-  rw [IsNilpotent.exp_eq_sum hsq]; simp [Finset.sum_range_succ]
+  rw [coe_constantFundamentalSolution_of_sub_one_pow_eq_zero q hq hC, IsNilpotent.log_eq_sum hC]
+  simp [Finset.sum_range_succ]
 
 /-! ### Conjugacy and direct sums -/
 
@@ -477,6 +510,92 @@ theorem constantFundamentalSolution_fromBlocksGL (C : GL m ℂ) (D : GL n ℂ) :
         constantFundamentalSolution q hq D) := by
   simp only [constantFundamentalSolution_def, constantSemisimpleSolution_fromBlocksGL,
     constantUnipotentSolution_fromBlocksGL, ← map_mul, Prod.mk_mul_mk]
+
+/-! ### Scalar scaling -/
+
+/-- The constant matrix `C.semisimplePart`, viewed over `𝓜`, commutes with the unipotent
+fundamental solution. -/
+theorem commute_map_semisimplePart_constantUnipotentSolution (C : GL n ℂ) :
+    Commute (GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart)
+      (constantUnipotentSolution q hq C) := by
+  apply Units.ext
+  rw [Units.val_mul, Units.val_mul, GeneralLinearGroup.val_map_apply,
+    coe_constantUnipotentSolution]
+  exact (commute_smul_matrix
+    ((GeneralLinearGroup.commute_semisimplePart_log_unipotentPart C).map
+      (algebraMap ℂ 𝓜).mapMatrix) (qLogFun q hq)).nilpotentExp_right
+
+/-- The constant matrix `C.semisimplePart`, viewed over `𝓜`, commutes with the full fundamental
+solution. -/
+theorem commute_map_semisimplePart_constantFundamentalSolution (C : GL n ℂ) :
+    Commute (GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart)
+      (constantFundamentalSolution q hq C) := by
+  have hs : Commute (GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart)
+      (constantSemisimpleSolution q hq C) := by
+    apply Units.ext
+    rw [Units.val_mul, Units.val_mul, GeneralLinearGroup.val_map_apply,
+      coe_constantSemisimpleSolution]
+    exact Matrix.commute_map_scalarOn (Commute.refl (C.semisimplePart : Matrix n n ℂ)) _
+  rw [constantFundamentalSolution_def]
+  exact hs.mul_right (commute_map_semisimplePart_constantUnipotentSolution q hq C)
+
+/-- Scaling a constant matrix does not change its unipotent fundamental solution. -/
+@[simp]
+theorem constantUnipotentSolution_scalar_mul (c : ℂˣ) (C : GL n ℂ) :
+    constantUnipotentSolution q hq (GeneralLinearGroup.scalar n c * C) =
+      constantUnipotentSolution q hq C := by
+  apply Units.ext
+  rw [coe_constantUnipotentSolution, coe_constantUnipotentSolution,
+    GeneralLinearGroup.unipotentPart_scalar_mul]
+
+/-- Scaling a constant matrix by `q` multiplies its semisimple fundamental solution by
+`z` and by `C.semisimplePart`. -/
+theorem constantSemisimpleSolution_scalar_q_mul (C : GL n ℂ) :
+    constantSemisimpleSolution q hq (GeneralLinearGroup.scalar n q * C) =
+      GeneralLinearGroup.scalar n
+          (Units.mk0 (restrictRatFunc RatFunc.X) restrictRatFunc_X_ne_zero) *
+        constantSemisimpleSolution q hq C *
+        GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart := by
+  apply Units.ext
+  rw [eq_comm, eq_constantSemisimpleSolution_iff]
+  intro c v hv
+  have hv' : v ∈ maxGenEigenspace (C : Matrix n n ℂ).mulVecLin ((q⁻¹ * c : ℂˣ) : ℂ) := by
+    rw [GeneralLinearGroup.maxGenEigenspace_scalar_mul] at hv
+    simpa only [Units.val_mul, Units.val_inv_eq_inv_val, div_eq_inv_mul] using hv
+  have h1 := coe_constantSemisimpleSolution_mulVec_of_mem_maxGenEigenspace q hq C hv'
+  have h2 : ((GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart : GL n 𝓜) :
+      Matrix n n 𝓜) *ᵥ (algebraMap ℂ 𝓜 ∘ v) =
+      algebraMap ℂ 𝓜 ((q⁻¹ * c : ℂˣ) : ℂ) • (algebraMap ℂ 𝓜 ∘ v) := by
+    have hcs := GeneralLinearGroup.semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace C hv'
+    funext i
+    rw [GeneralLinearGroup.val_map_apply, ← RingHom.map_mulVec, hcs]
+    simp [Pi.smul_apply]
+  have hmul : algebraMap ℂ 𝓜 ((q⁻¹ * c : ℂˣ) : ℂ) * restrictRatFunc RatFunc.X *
+      qCharFun q hq (q⁻¹ * c) = qCharFun q hq c := by
+    have hps := qCharFun_mul_param_left q hq (q⁻¹ * c)
+    rw [mul_inv_cancel_left] at hps
+    exact hps.symm
+  simp only [Units.val_mul, ← Matrix.mulVec_mulVec]
+  simp only [h2, h1, Matrix.mulVec_smul]
+  rw [GeneralLinearGroup.coe_scalar, Matrix.scalar_apply]
+  funext i
+  simp only [Pi.smul_apply, smul_eq_mul, Units.val_mk0, Matrix.mulVec_diagonal,
+    Function.comp_apply]
+  rw [← hmul]
+  ring
+
+/-- Scaling a constant matrix by `q` multiplies its fundamental solution by `z` and by
+`C.semisimplePart`. -/
+theorem constantFundamentalSolution_scalar_q_mul (C : GL n ℂ) :
+    constantFundamentalSolution q hq (GeneralLinearGroup.scalar n q * C) =
+      GeneralLinearGroup.scalar n
+          (Units.mk0 (restrictRatFunc RatFunc.X) restrictRatFunc_X_ne_zero) *
+        constantFundamentalSolution q hq C *
+        GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart := by
+  have hcu := (commute_map_semisimplePart_constantUnipotentSolution q hq C).symm
+  rw [constantFundamentalSolution_def, constantSemisimpleSolution_scalar_q_mul,
+    constantUnipotentSolution_scalar_mul, constantFundamentalSolution_def]
+  simp only [mul_assoc, hcu.eq]
 
 /-! ### Tensor (Kronecker) comparison -/
 
@@ -659,22 +778,12 @@ theorem map_rescale_constantTensorEllipticFactor (C : GL m ℂ) (D : GL n ℂ) :
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) (GeneralLinearGroup.kroneckerHom (C, D)) *
         GeneralLinearGroup.kroneckerHom (constantFundamentalSolution q hq C,
           constantFundamentalSolution q hq D) := by
-    simp only [GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom]
-    simp only [← GeneralLinearGroup.map_eq_unitsMap, map_rescale_constantFundamentalSolution,
+    simp only [GeneralLinearGroup.map_kroneckerHom, map_rescale_constantFundamentalSolution,
       ← Prod.mk_mul_mk, map_mul]
   rw [kroneckerHom_constantFundamentalSolution] at h2
   simpa only [inv_mul_cancel_left] using
     (GeneralLinearGroup.map (n := (m × n)) (rescale q : 𝓜 →+* 𝓜)).map_inv_mul_eq_self_of_map_eq_mul
       h1 h2
-
-/-- The tensor elliptic comparison factor descends to the elliptic quotient
-`ℂˣ ⧸ Subgroup.zpowers q`. -/
-theorem constantTensorEllipticFactor_mem_range_map_comapQuotientZPowers
-    (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL m ℂ) (D : GL n ℂ) :
-    constantTensorEllipticFactor q Fact.out C D ∈
-      (GeneralLinearGroup.map (n := m × n) (comapQuotientZPowers q).toRingHom).range :=
-  (mem_range_map_comapQuotientZPowers_iff q _).2
-    (map_rescale_constantTensorEllipticFactor q Fact.out C D)
 
 /-! ### Dual (inverse transpose) comparison -/
 
@@ -811,21 +920,52 @@ theorem map_rescale_constantDualEllipticFactor (C : GL n ℂ) :
       (GeneralLinearGroup.inverseTranspose (constantFundamentalSolution q hq C)) =
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) (GeneralLinearGroup.inverseTranspose C) *
         GeneralLinearGroup.inverseTranspose (constantFundamentalSolution q hq C) := by
-    simp only [GeneralLinearGroup.map_eq_unitsMap, GeneralLinearGroup.map_inverseTranspose]
-    simp only [← GeneralLinearGroup.map_eq_unitsMap, map_rescale_constantFundamentalSolution,
-      map_mul]
+    simp only [GeneralLinearGroup.map_inverseTranspose,
+      map_rescale_constantFundamentalSolution, map_mul]
   rw [constantFundamentalSolution_inverseTranspose] at h1
   simpa only [inv_mul_cancel_left] using
     (GeneralLinearGroup.map (n := n) (rescale q : 𝓜 →+* 𝓜)).map_inv_mul_eq_self_of_map_eq_mul
       h2 h1
 
-/-- The dual elliptic comparison factor descends to the elliptic quotient
-`ℂˣ ⧸ Subgroup.zpowers q`. -/
-theorem constantDualEllipticFactor_mem_range_map_comapQuotientZPowers
+local notation "𝓔" q:max => MeromorphicFunction (ℂˣ ⧸ Subgroup.zpowers q)
+
+/-- The elliptic tensor comparison factor descended to `ℂˣ ⧸ Subgroup.zpowers q`. -/
+def descendedConstantTensorEllipticFactor (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL m ℂ)
+    (D : GL n ℂ) : GL (m × n) (𝓔 q) :=
+  descendGL q _ (map_rescale_constantTensorEllipticFactor q Fact.out C D)
+
+@[simp] theorem map_comapQuotientZPowers_descendedConstantTensorEllipticFactor
+    (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL m ℂ) (D : GL n ℂ) :
+    GeneralLinearGroup.map (comapQuotientZPowers q : 𝓔 q →+* 𝓜)
+        (descendedConstantTensorEllipticFactor q C D) =
+      constantTensorEllipticFactor q Fact.out C D :=
+  map_comapQuotientZPowers_descendGL q _ (map_rescale_constantTensorEllipticFactor q Fact.out C D)
+
+/-- The pullback to `ℂˣ` characterizes the descended tensor comparison factor. -/
+theorem eq_descendedConstantTensorEllipticFactor_iff (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)]
+    (C : GL m ℂ) (D : GL n ℂ) (P : GL (m × n) (𝓔 q)) :
+    P = descendedConstantTensorEllipticFactor q C D ↔
+      GeneralLinearGroup.map (comapQuotientZPowers q : 𝓔 q →+* 𝓜) P =
+        constantTensorEllipticFactor q Fact.out C D :=
+  eq_descendGL_iff q _ (map_rescale_constantTensorEllipticFactor q Fact.out C D) P
+
+/-- The elliptic dual comparison factor descended to `ℂˣ ⧸ Subgroup.zpowers q`. -/
+def descendedConstantDualEllipticFactor (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL n ℂ) : GL n (𝓔 q) :=
+  descendGL q _ (map_rescale_constantDualEllipticFactor q Fact.out C)
+
+@[simp] theorem map_comapQuotientZPowers_descendedConstantDualEllipticFactor
     (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL n ℂ) :
-    constantDualEllipticFactor q Fact.out C ∈
-      (GeneralLinearGroup.map (n := n) (comapQuotientZPowers q).toRingHom).range :=
-  (mem_range_map_comapQuotientZPowers_iff q _).2
-    (map_rescale_constantDualEllipticFactor q Fact.out C)
+    GeneralLinearGroup.map (comapQuotientZPowers q : 𝓔 q →+* 𝓜)
+        (descendedConstantDualEllipticFactor q C) =
+      constantDualEllipticFactor q Fact.out C :=
+  map_comapQuotientZPowers_descendGL q _ (map_rescale_constantDualEllipticFactor q Fact.out C)
+
+/-- The pullback to `ℂˣ` characterizes the descended dual comparison factor. -/
+theorem eq_descendedConstantDualEllipticFactor_iff (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)]
+    (C : GL n ℂ) (P : GL n (𝓔 q)) :
+    P = descendedConstantDualEllipticFactor q C ↔
+      GeneralLinearGroup.map (comapQuotientZPowers q : 𝓔 q →+* 𝓜) P =
+        constantDualEllipticFactor q Fact.out C :=
+  eq_descendGL_iff q _ (map_rescale_constantDualEllipticFactor q Fact.out C) P
 
 end TauCeti.RiemannSurface.MeromorphicFunction

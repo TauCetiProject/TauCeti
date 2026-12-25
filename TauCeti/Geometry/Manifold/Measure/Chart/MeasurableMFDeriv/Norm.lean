@@ -1,0 +1,92 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Measure.AEMeasurableMap
+public import TauCeti.Geometry.Manifold.Measure.Chart.MeasurableMFDeriv
+public import TauCeti.Geometry.Manifold.Measure.PositiveDensity
+public import TauCeti.Geometry.Manifold.MFDeriv.Norm
+import TauCeti.Geometry.Manifold.Measure.AEMeasurableMap.Density
+import TauCeti.Geometry.Manifold.Measure.Chart.PreimageDomain
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
+
+/-!
+# Measurability of the norm of a family of differentials
+
+Let `M` and `N` carry compatible continuous tangent norms `ν` and `ν'`
+(`TauCeti.IsContinuousTangentNorm`), let `f : M → N` be continuous, and let
+`Df x : T_xM →L[ℝ] T_{f x}N` be a chart measurable family along `f`
+(`TauCeti.IsChartMeasurableMFDeriv`), such as a weak differential of a Sobolev map. The function
+`TauCeti.mfderivNorm ν ν' f Df`, written `‖Df‖` below, is `x ↦ ‖Df x‖`, the operator norm for `ν x`
+and `ν' (f x)`. This file proves that it is measurable. The models may have boundary.
+
+* `TauCeti.IsChartMeasurableMFDeriv.isChartAEMeasurableMap_mfderivNorm`: when the model of `M` is
+  second countable, `‖Df‖` is chart almost-everywhere measurable.
+* `TauCeti.IsChartMeasurableMFDeriv.aestronglyMeasurable_mfderivNorm`: on a Lindelöf manifold with
+  finite-dimensional model, `‖Df‖` is almost everywhere strongly measurable for every positive
+  continuous density measure.
+
+In charts, `‖Df‖` is the operator norm of the chart expression of `Df` for the norms read in the
+tangent trivializations. That operator norm depends continuously on the point and on the linear map
+jointly (`TauCeti.tendsto_opNorm_chartNorm`), which gives measurability although neither `Df` nor
+its coefficients are continuous.
+
+## References
+
+* S. Heikkilä and P. Pankka, *De Rham algebras of closed quasiregularly elliptic manifolds
+  are Euclidean*, §1.
+-/
+
+public section
+
+open MeasureTheory Set TopologicalSpace
+open scoped Manifold
+
+namespace TauCeti
+
+variable {E H M E' H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] {f : M → N}
+  {Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x)}
+  {ν : ∀ x : M, Seminorm ℝ (TangentSpace I x)} {ν' : ∀ y : N, Seminorm ℝ (TangentSpace J y)}
+
+variable [MeasureSpace E] [BorelSpace E] [IsManifold I 1 M] [IsManifold J 1 N]
+
+/-- **Measurability.** For a continuous map `f` and a chart measurable family `Df` along `f`, the
+function `‖Df‖` is chart almost-everywhere measurable. -/
+theorem IsChartMeasurableMFDeriv.isChartAEMeasurableMap_mfderivNorm
+    [SecondCountableTopology E] (hDf : IsChartMeasurableMFDeriv I J f Df) (hf : Continuous f)
+    (hν : IsContinuousTangentNorm I M ν) (hν' : IsContinuousTangentNorm J N ν') :
+    IsChartAEMeasurableMap I (mfderivNorm ν ν' f Df) := by
+  refine isChartAEMeasurableMap_iff.2 fun x₀ ↦ AEStronglyMeasurable.aemeasurable <|
+    aestronglyMeasurable_extChartAt_target_of_forall_chartPreimageDomain hf (J := J) fun y₀ ↦ ?_
+  -- On the part of the chart target that `f` maps into the chart source at `y₀`, `‖Df‖` is a
+  -- continuous function of the point and of the chart expression of `Df`.
+  have hΩ := measurableSet_chartPreimageDomain (I := I) (J := J) hf x₀ y₀
+  refine (((continuousOn_extChartAt_symm x₀).mono fun _ hy ↦
+    (mem_chartPreimageDomain.1 hy).1).aestronglyMeasurable_comp₂ hΩ
+      (G := fun x (T : E →L[ℝ] E') ↦
+        (chartNorm ν x₀ x).opNorm (chartNorm ν' y₀ (f x)) T.toLinearMap)
+      (fun y hy T ↦ ?_) (isChartMeasurableMFDeriv_iff.1 hDf x₀ y₀)).congr
+    (ae_restrict_of_forall_mem hΩ fun y hy ↦ (mfderivNorm_extChartAt_symm hy).symm)
+  have hy' := symm_mem_chartAt_source_of_mem_chartPreimageDomain hy
+  exact tendsto_opNorm_chartNorm hν hν' hy'.1 hy'.2 (continuous_fst.tendsto (_, T))
+    ((hf.comp continuous_fst).tendsto (_, T)) (continuous_snd.tendsto (_, T))
+
+/-- **Measurability for density measures.** For a continuous map `f` and a chart measurable family
+`Df` along `f`, the function `‖Df‖` is almost everywhere strongly measurable for every positive
+continuous density measure on a Lindelöf manifold with finite-dimensional model. -/
+theorem IsChartMeasurableMFDeriv.aestronglyMeasurable_mfderivNorm
+    [FiniteDimensional ℝ E] [(volume : Measure E).IsAddHaarMeasure] [LindelofSpace M]
+    [MeasurableSpace M] [BorelSpace M] {μ : Measure M} (hμ : IsPositiveDensityMeasure I μ)
+    (hDf : IsChartMeasurableMFDeriv I J f Df) (hf : Continuous f)
+    (hν : IsContinuousTangentNorm I M ν) (hν' : IsContinuousTangentNorm J N ν') :
+    AEStronglyMeasurable (mfderivNorm ν ν' f Df) μ :=
+  hμ.isChartAEMeasurableMap_iff_aestronglyMeasurable.1
+    (hDf.isChartAEMeasurableMap_mfderivNorm hf hν hν')
+
+end TauCeti

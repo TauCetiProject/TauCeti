@@ -67,7 +67,15 @@ potential finite at a point of the ball has no atom there
 In dimension one `Φ` is bounded near the origin, so the value `⊤` of `G` on the diagonal is not
 lower semicontinuous there. In the plane the Green kernel of a disc is the logarithmic
 `TauCeti.planarGreenKernelDisk` on `ℂ`, and `TauCeti.greenFunction_ball_eq` does not apply. Hence
-`n ≥ 3`.
+`n ≥ 3` for the Green function; the disc is treated in
+`TauCeti.Analysis.PDE.GreenFunction.Greenian.Disk`.
+
+In dimension one the real Green kernel `G_{c,R} = TauCeti.rescaledBallGreenKernel 1 c R` itself is
+jointly continuous, also on the diagonal (`TauCeti.continuous_rescaledBallGreenKernel_one`), and
+has the super-mean-value property in its first variable at every point, the pole included. So the
+real Green potential `x ↦ ∫_B G_{c,R}(x, y) dν(y)` of a measure `ν` finite on `B` is a
+superharmonic function on `B` (`TauCeti.isSuperharmonicOn_setIntegral_rescaledBallGreenKernel_one`),
+by dominated convergence and Fubini's theorem.
 
 ## References
 
@@ -351,5 +359,98 @@ theorem isSuperharmonicOn_greenFunction_ball (hn : 3 ≤ n) (hy : y ∈ ball c R
   refine (isSuperharmonicOn_setLIntegral_greenFunction_ball hn (ν := Measure.dirac y)
     (measure_ne_top _ _)).congr fun x _ ↦ ?_
   simp only [setLIntegral_dirac, hy, ite_true]
+
+/-! ### Dimension one -/
+
+section One
+
+variable {c x y : EuclideanSpace ℝ (Fin 1)} {R r : ℝ}
+
+/-- In dimension one the Green kernel of a ball has the super-mean-value property in its first
+variable at every point, the pole included: there its Newtonian part `-|x - z| / 2` is nonpositive
+and vanishes at `z = x`. -/
+private theorem setAverage_ball_rescaledBallGreenKernel_one_le (hr : 0 < r)
+    (hxr : closedBall x r ⊆ ball c R) (hy : ‖y - c‖ ≤ R) :
+    ⨍ z in ball x r, rescaledBallGreenKernel 1 c R z y ≤ rescaledBallGreenKernel 1 c R x y := by
+  rcases ne_or_eq x y with hxy | rfl
+  · exact setAverage_ball_rescaledBallGreenKernel_le hr hxr hy hxy
+  simp_rw [rescaledBallGreenKernel_def]
+  rw [setAverage_fun_sub (integrableOn_ball_newtonianKernel_sub x x r)
+      (integrableOn_ball_rescaledBallGreenCorrector hxr hy),
+    ((harmonicOnNhd_rescaledBallGreenCorrector_left hy).mono hxr).setAverage_ball_eq hr]
+  refine sub_le_sub_right ?_ _
+  simp only [sub_self, newtonianKernel_one, norm_zero, neg_zero, zero_div, setAverage_eq,
+    smul_eq_mul]
+  refine mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.2 measureReal_nonneg)
+    (setIntegral_nonpos measurableSet_ball fun z _ ↦ ?_)
+  linarith [norm_nonneg (x - z)]
+
+/-- In dimension one, a Green potential satisfies the super-mean-value inequality on balls, by
+Fubini's theorem and `TauCeti.setAverage_ball_rescaledBallGreenKernel_one_le`; the kernel is
+bounded by `M` on the closed ball. -/
+private theorem setAverage_ball_setIntegral_rescaledBallGreenKernel_one_le
+    {ν : Measure (EuclideanSpace ℝ (Fin 1))} [IsFiniteMeasure (ν.restrict (ball c R))] {M : ℝ}
+    (hM : ∀ x ∈ closedBall c R, ∀ y ∈ closedBall c R, ‖rescaledBallGreenKernel 1 c R x y‖ ≤ M)
+    (hr : 0 < r) (hxr : closedBall x r ⊆ ball c R) :
+    ⨍ z in ball x r, ∫ y in ball c R, rescaledBallGreenKernel 1 c R z y ∂ν ≤
+      ∫ y in ball c R, rescaledBallGreenKernel 1 c R x y ∂ν := by
+  have hG := continuous_rescaledBallGreenKernel_one c R
+  have : IsFiniteMeasure (volume.restrict (ball x r)) :=
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  have hint : Integrable (Function.uncurry (rescaledBallGreenKernel 1 c R))
+      ((volume.restrict (ball x r)).prod (ν.restrict (ball c R))) := by
+    refine Integrable.of_bound hG.aestronglyMeasurable M ?_
+    have hmem : ∀ᵐ q ∂(volume.restrict (ball x r)).prod (ν.restrict (ball c R)),
+        q ∈ ball x r ×ˢ ball c R :=
+      (Measure.ae_prod_mem_iff_ae_ae_mem (measurableSet_ball.prod measurableSet_ball)).2 <|
+        (ae_restrict_mem measurableSet_ball).mono fun z hz ↦
+          (ae_restrict_mem measurableSet_ball).mono fun y hy ↦ ⟨hz, hy⟩
+    filter_upwards [hmem] with q hq
+    exact hM _ (ball_subset_closedBall (hxr (ball_subset_closedBall hq.1))) _
+      (ball_subset_closedBall hq.2)
+  have hx : x ∈ closedBall c R := ball_subset_closedBall (hxr (mem_closedBall_self hr.le))
+  rw [setAverage_eq, integral_integral_swap hint, ← integral_smul]
+  refine integral_mono_ae
+    (by simpa [smul_eq_mul] using hint.integral_prod_right.const_mul (volume.real (ball x r))⁻¹)
+    (Integrable.of_bound (hG.comp (Continuous.prodMk_right x)).aestronglyMeasurable M
+      ((ae_restrict_mem measurableSet_ball).mono fun y hy ↦ hM x hx y (ball_subset_closedBall hy)))
+    ((ae_restrict_mem measurableSet_ball).mono fun y hy ↦ ?_)
+  dsimp only
+  rw [← setAverage_eq]
+  exact setAverage_ball_rescaledBallGreenKernel_one_le hr hxr (mem_ball_iff_norm.1 hy).le
+
+/-- **Green potentials on an interval are superharmonic.** In dimension one, for a measure `ν`
+finite on the ball `B = B(c, R)`, the Green potential `x ↦ ∫_B G_{c,R}(x, y) dν(y)` of the Green
+kernel `G_{c,R} = TauCeti.rescaledBallGreenKernel 1 c R` is superharmonic on `B`. Unlike in higher
+dimensions the kernel is continuous and bounded, also on the diagonal, so the potential is a
+real function. -/
+theorem isSuperharmonicOn_setIntegral_rescaledBallGreenKernel_one
+    {ν : Measure (EuclideanSpace ℝ (Fin 1))} (hν : ν (ball c R) ≠ ∞) :
+    IsSuperharmonicOn
+      (fun x ↦ ((∫ y in ball c R, rescaledBallGreenKernel 1 c R x y ∂ν : ℝ) : EReal))
+      (ball c R) := by
+  have : IsFiniteMeasure (ν.restrict (ball c R)) := isFiniteMeasure_restrict.2 hν
+  have hG := continuous_rescaledBallGreenKernel_one c R
+  -- The kernel is bounded on the compact square over the closed ball.
+  obtain ⟨M, hM⟩ := ((isCompact_closedBall c R).prod
+    (isCompact_closedBall c R)).exists_bound_of_continuousOn hG.continuousOn
+  have hM' : ∀ x ∈ closedBall c R, ∀ y ∈ closedBall c R, ‖rescaledBallGreenKernel 1 c R x y‖ ≤ M :=
+    fun x hx y hy ↦ hM (x, y) ⟨hx, hy⟩
+  -- By dominated convergence the potential is continuous on the ball.
+  have hpc : ContinuousOn (fun x ↦ ∫ y in ball c R, rescaledBallGreenKernel 1 c R x y ∂ν)
+      (ball c R) := by
+    refine continuousOn_of_dominated (bound := fun _ ↦ M)
+      (fun x _ ↦ (hG.comp (Continuous.prodMk_right x)).aestronglyMeasurable)
+      (fun x hx ↦ (ae_restrict_mem measurableSet_ball).mono fun y hy ↦
+        hM' x (ball_subset_closedBall hx) y (ball_subset_closedBall hy))
+      (integrable_const M)
+      (ae_of_all _ fun y ↦ (hG.comp (Continuous.prodMk_left y)).continuousOn)
+  refine ⟨(continuous_coe_real_ereal.comp_continuousOn hpc).lowerSemicontinuousOn,
+    fun _ _ ↦ EReal.coe_ne_bot _, fun x r hr hxr ↦ ?_,
+    fun x hx ↦ ⟨x, mem_connectedComponentIn hx, EReal.coe_ne_top _⟩⟩
+  rw [(hpc.mono hxr).ballMean_coe_eq_setAverage, EReal.coe_le_coe_iff]
+  exact setAverage_ball_setIntegral_rescaledBallGreenKernel_one_le hM' hr hxr
+
+end One
 
 end TauCeti

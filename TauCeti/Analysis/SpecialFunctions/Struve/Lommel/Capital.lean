@@ -482,36 +482,15 @@ private theorem lommelCapitalSFormula_ode {μ ν : ℂ} (h₁ : ∀ n : ℕ, μ 
 theorem lommelCapitalS_ode (μ ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     deriv^[2] (lommelCapitalS μ ν) z + deriv (lommelCapitalS μ ν) z / z +
       (1 - ν ^ 2 / z ^ 2) * lommelCapitalS μ ν z = z ^ (μ - 1) := by
-  set Φ := fun q : ℂ × ℂ => lommelCapitalS q.1 ν q.2
-  set Φ₁ := fun q : ℂ × ℂ => fderiv ℂ Φ q (0, 1)
-  set Φ₂ := fun q : ℂ × ℂ => fderiv ℂ Φ₁ q (0, 1)
-  have hΦ : ∀ q : ℂ × ℂ, q.2 ∈ slitPlane → AnalyticAt ℂ Φ q :=
-    fun q hq => analyticAt_uncurry_lommelCapitalS ν hq
-  have hΦ₁ : ∀ q : ℂ × ℂ, q.2 ∈ slitPlane → AnalyticAt ℂ Φ₁ q := fun q hq =>
-    ((ContinuousLinearMap.apply ℂ ℂ ((0 : ℂ), (1 : ℂ))).analyticAt _).comp (hΦ q hq).fderiv
-  have hΦ₂ : ∀ q : ℂ × ℂ, q.2 ∈ slitPlane → AnalyticAt ℂ Φ₂ q := fun q hq =>
-    ((ContinuousLinearMap.apply ℂ ℂ ((0 : ℂ), (1 : ℂ))).analyticAt _).comp (hΦ₁ q hq).fderiv
-  have hd : ∀ μ, deriv (lommelCapitalS μ ν) =ᶠ[𝓝 z] fun w => Φ₁ (μ, w) := fun μ => by
-    filter_upwards [isOpen_slitPlane.mem_nhds hz] with w hw
-    exact (TauCeti.hasDerivAt_slice_right (hΦ (μ, w) hw).differentiableAt).deriv
-  have hE : ∀ μ, deriv^[2] (lommelCapitalS μ ν) z + deriv (lommelCapitalS μ ν) z / z +
-      (1 - ν ^ 2 / z ^ 2) * lommelCapitalS μ ν z =
-        Φ₂ (μ, z) + Φ₁ (μ, z) / z + (1 - ν ^ 2 / z ^ 2) * Φ (μ, z) := fun μ => by
-    rw [Function.iterate_succ_apply', Function.iterate_one, (hd μ).deriv_eq,
-      (hd μ).self_of_nhds]
-    rw [(TauCeti.hasDerivAt_slice_right (hΦ₁ (μ, z) hz).differentiableAt).deriv]
-  rw [hE μ]
   refine sub_eq_zero.mp (eq_zero_of_regular (ν := ν)
-    (g := fun μ => Φ₂ (μ, z) + Φ₁ (μ, z) / z + (1 - ν ^ 2 / z ^ 2) * Φ (μ, z) - z ^ (μ - 1))
-    ?_ fun μ' h₁ h₂ => ?_)
-  · exact ((((hΦ₂ (μ, z) hz).curry_left.continuousAt).add
-      ((hΦ₁ (μ, z) hz).curry_left.continuousAt.div_const z)).add
-      (continuousAt_const.mul (hΦ (μ, z) hz).curry_left.continuousAt)).sub
+    (g := fun μ => deriv^[2] (lommelCapitalS μ ν) z + deriv (lommelCapitalS μ ν) z / z +
+      (1 - ν ^ 2 / z ^ 2) * lommelCapitalS μ ν z - z ^ (μ - 1)) ?_ fun μ' h₁ h₂ => ?_)
+  · exact ((continuous_bessel_ode_lhs (F := fun μ => lommelCapitalS μ ν)
+      (fun _ => analyticAt_uncurry_lommelCapitalS ν hz) continuous_const).sub
         ((continuous_id.sub continuous_const).const_cpow
-          (Or.inl (slitPlane_ne_zero hz))).continuousAt
-  · have hS : lommelCapitalS μ' ν = lommelCapitalSFormula μ' ν :=
-      funext (lommelCapitalS_eq_lommelCapitalSFormula h₁ h₂)
-    rw [← hE μ', hS, lommelCapitalSFormula_ode h₁ h₂ hz, sub_self]
+          (Or.inl (slitPlane_ne_zero hz)))).continuousAt
+  · rw [funext (lommelCapitalS_eq_lommelCapitalSFormula h₁ h₂), lommelCapitalSFormula_ode h₁ h₂ hz,
+      sub_self]
 
 /-- Lommel's recurrence for the formula DLMF 11.9.5, at the regular parameters. -/
 private theorem lommelCapitalSFormula_add_two {μ ν : ℂ} (h₁ : ∀ n : ℕ, μ - ν ≠ -(2 * n + 1))

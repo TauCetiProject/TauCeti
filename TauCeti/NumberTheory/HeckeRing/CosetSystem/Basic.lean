@@ -84,6 +84,9 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
   of left cosets of `K` are counted by the left cosets of `K` in `HgK ∩ S`.
 * `Subgroup.isCosetSystem_inv_of_rightCosets`: inverting representatives of a decomposition of
   `HgK` into right cosets of `H` gives a coset system for `K g⁻¹ H`.
+* `Subgroup.IsCosetSystem.doubleCoset_inv_eq_iUnion_op_inv_smul`,
+  `Subgroup.IsCosetSystem.injective_op_inv_smul`: conversely, inverting a coset system of `HgK`
+  decomposes `K g⁻¹ H` into the distinct right cosets `K (reps i)⁻¹`.
 * `Subgroup.exists_isCosetSystem_fin_of_finite`, `HeckeCoset.exists_isCosetSystem_fin_degree`:
   existence of finite coset systems, in particular for a Hecke triple, where
   `Subgroup.IsCosetSystem.natCard_eq_degree` counts the members by the degree.
@@ -91,6 +94,9 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
   homomorphism with a retraction.
 * `Subgroup.IsCosetSystem.mul_left_of_mem_normalizer`: left translation of a coset system by an
   element normalizing the left subgroup.
+* `Subgroup.IsCosetSystem.mul_left_of_mem`, `Subgroup.IsCosetSystem.sum_mul_left`: left translation
+  by an element of `H` carries a coset system of `HgK` to another one, so sums over a coset system
+  are invariant under it.
 * `Subgroup.IsCosetSystem.coe_mapDomain_sum_single`: the coset function of a finite coset system
   of `HgK` is the indicator of the image of `HgK` in `G ⧸ K`.
 
@@ -308,6 +314,20 @@ theorem isCosetSystem_inv_of_rightCosets {a : ι → G}
   injective i j hij := hinj <| (rightCoset_eq_iff H).mpr <| by
     simpa using H.inv_mem (QuotientGroup.eq.mp hij)
 
+/-- **A coset system inverts to a right-coset decomposition**, the converse of
+`Subgroup.isCosetSystem_inv_of_rightCosets`: if the left cosets `reps i • K` decompose `HgK`, then
+the right cosets `K (reps i)⁻¹` cover `(HgK)⁻¹ = K g⁻¹ H`. -/
+theorem IsCosetSystem.doubleCoset_inv_eq_iUnion_op_inv_smul (h : IsCosetSystem H K g reps) :
+    doubleCoset g⁻¹ (K : Set G) H = ⋃ i, MulOpposite.op (reps i)⁻¹ • (K : Set G) := by
+  rw [← doubleCoset_inv, ← h.iUnion_smul_eq, Set.iUnion_inv]
+  simp only [Set.inv_smul_set_distrib, inv_coe_set]
+
+/-- The right cosets `K (reps i)⁻¹` of a coset system are pairwise distinct. -/
+theorem IsCosetSystem.injective_op_inv_smul (h : IsCosetSystem H K g reps) :
+    Injective fun i ↦ MulOpposite.op (reps i)⁻¹ • (K : Set G) := fun i j hij ↦
+  h.injective <| QuotientGroup.eq.mpr <| by
+    simpa using K.inv_mem ((rightCoset_eq_iff K).mp hij)
+
 namespace IsCosetSystem
 
 /-- The index type of a coset system is in bijection with the set of left cosets of `K` contained
@@ -488,6 +508,21 @@ theorem mul_left_of_mem_normalizer {K L : Subgroup G} {g c : G}
   refine ⟨by simp only [mul_smul], fun i j hij ↦ ?_⟩
   simpa only [Function.onFun, mul_smul] using
     (Set.disjoint_smul_set (a := c)).mpr (h.pairwise_disjoint hij)
+
+/-- **Left translation of a coset system by an element of `H`.** If `κ ∈ H`, then left
+multiplication by `κ` carries a coset system of `HgK` to another coset system of `HgK`. -/
+theorem mul_left_of_mem {H K : Subgroup G} {g κ : G} (hκ : κ ∈ H) {reps : ι → G}
+    (h : IsCosetSystem H K g reps) : IsCosetSystem H K g fun i ↦ κ * reps i :=
+  (isCosetSystem_congr_of_mem (DoubleCoset.mem_doubleCoset.mpr ⟨κ, hκ, 1, K.one_mem, by simp⟩)).mp
+    (h.mul_left_of_mem_normalizer (le_normalizer hκ))
+
+/-- **Sums over a coset system are invariant under left translation by `H`.** For `κ ∈ H` and a
+finite coset system `reps` of `HgK`, `∑ᵢ φ(κ reps i K) = ∑ᵢ φ(reps i K)`. -/
+theorem sum_mul_left {M : Type*} [AddCommMonoid M] [Fintype ι] {H K : Subgroup G} {g κ : G}
+    (hκ : κ ∈ H) {reps : ι → G} (h : IsCosetSystem H K g reps) (φ : G ⧸ K → M) :
+    ∑ i, φ ((κ * reps i : G) : G ⧸ K) = ∑ i, φ (reps i : G ⧸ K) := by
+  obtain ⟨e, he⟩ := (h.mul_left_of_mem hκ).exists_equiv h
+  exact Fintype.sum_equiv e _ _ fun i ↦ congrArg φ (he i).symm
 
 /-- **The coset function of a coset system.** For a finite coset system `reps` of `KgL`, the image
 of `∑ᵢ [reps i]` under `G → G ⧸ L` is the indicator of the image of `KgL` in `G ⧸ L`. -/

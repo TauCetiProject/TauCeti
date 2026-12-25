@@ -15,6 +15,8 @@ public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Basic
 For pre-F-symbols `P` over a commutative semiring `R`, this file equips the model category
 `TauCeti.FSymbols.Model P` with a tensor product, a unit object, an associator and unitors, as a
 `MonoidalCategoryStruct`, and proves every axiom of a monoidal category except the pentagon.
+Over a commutative ring, it also describes morphisms from a tensor product of simple objects to
+another simple object by a basis indexed by fusion channels.
 
 * The tensor product of `X` and `Y` has, in grade `c`, the basis `Σ a b, X_a × Y_b × Fin N_{ab}^c`:
   a basis vector of each factor together with a fusion channel `a ⊗ b → c`. The tensor product of
@@ -37,12 +39,22 @@ For pre-F-symbols `P` over a commutative semiring `R`, this file equips the mode
   the tensor product is functorial.
 * `TauCeti.FSymbols.Model.associator_naturality`, `TauCeti.FSymbols.Model.leftUnitor_naturality`
   and `TauCeti.FSymbols.Model.rightUnitor_naturality`: the associator and unitors are natural.
+* `TauCeti.FSymbols.Model.associator_naturality_left`,
+  `TauCeti.FSymbols.Model.associator_naturality_middle` and
+  `TauCeti.FSymbols.Model.associator_naturality_right`: naturality of the associator in one factor.
 * `TauCeti.FSymbols.Model.triangle`: the triangle axiom, from the triangle equation of the
   F-matrices.
 
 These are the hypotheses of `CategoryTheory.MonoidalCategory.ofTensorHom` other than the pentagon.
 None of them uses the pentagon equation, only the inverse laws and the triangle equation of the
 F-matrices, so `P` is any `TauCeti.PreFSymbols R N`.
+
+## Simple tensor multiplicity spaces
+
+`TauCeti.FSymbols.Model.simpleTensorIndexEquiv` identifies the native simple tensor indices with
+fusion channels. With `[CommRing R]`, `TauCeti.FSymbols.Model.simpleTensorBasis` gives the basis of
+morphisms from a tensor product of two simple objects to a simple object, with its coordinate
+formula and unit specializations. These retain the chosen finite carriers and need no pentagon.
 
 ## Implementation notes
 
@@ -253,6 +265,44 @@ theorem rightUnitorEquiv_symm_apply (X : Model P) (c : ι) (x : X.basis c) :
       N.unitRight c⟩ : (X ⊗ 𝟙_ (Model P)).basis c) :=
   (rfl)
 
+section Change
+
+/-! The regroupings of bases do not depend on the F-matrices. -/
+
+variable (P Q : PreFSymbols R N) (X Y Z : Model P)
+
+/-- The regrouping of the basis of `(X ⊗ Y) ⊗ Z` is the same in the models of `P` and `Q`. -/
+theorem leftEquiv_changeFunctor_obj (d : ι) :
+    leftEquiv ((changeFunctor P Q).obj X) ((changeFunctor P Q).obj Y) ((changeFunctor P Q).obj Z)
+      d = leftEquiv X Y Z d :=
+  (rfl)
+
+/-- The regrouping of the basis of `X ⊗ (Y ⊗ Z)` is the same in the models of `P` and `Q`. -/
+theorem rightEquiv_changeFunctor_obj (d : ι) :
+    rightEquiv ((changeFunctor P Q).obj X) ((changeFunctor P Q).obj Y) ((changeFunctor P Q).obj Z)
+      d = rightEquiv X Y Z d :=
+  (rfl)
+
+/-- The bijection removing the unit from `𝟙 ⊗ X` is the same in the models of `P` and `Q`. -/
+theorem leftUnitorEquiv_changeFunctor_obj (c : ι) :
+    leftUnitorEquiv ((changeFunctor P Q).obj X) c = leftUnitorEquiv X c := by
+  refine Equiv.symm_bijective.injective (Equiv.ext fun x ↦ ?_)
+  refine (leftUnitorEquiv_symm_apply ((changeFunctor P Q).obj X) c x).trans
+    (Eq.trans ?_ (leftUnitorEquiv_symm_apply X c x).symm)
+  exact congrArg (fun s ↦ (⟨N.unit, c, s, x, N.unitLeft c⟩ : (𝟙_ (Model P) ⊗ X).basis c))
+    (Subsingleton.elim (α := (simple P N.unit).basis N.unit) _ _)
+
+/-- The bijection removing the unit from `X ⊗ 𝟙` is the same in the models of `P` and `Q`. -/
+theorem rightUnitorEquiv_changeFunctor_obj (c : ι) :
+    rightUnitorEquiv ((changeFunctor P Q).obj X) c = rightUnitorEquiv X c := by
+  refine Equiv.symm_bijective.injective (Equiv.ext fun x ↦ ?_)
+  refine (rightUnitorEquiv_symm_apply ((changeFunctor P Q).obj X) c x).trans
+    (Eq.trans ?_ (rightUnitorEquiv_symm_apply X c x).symm)
+  exact congrArg (fun s ↦ (⟨c, N.unit, x, s, N.unitRight c⟩ : (X ⊗ 𝟙_ (Model P)).basis c))
+    (Subsingleton.elim (α := (simple P N.unit).basis N.unit) _ _)
+
+end Change
+
 @[simp]
 theorem tensorHom_apply (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) (c : ι) :
     (f ⊗ₘ g) c = blockDiagonal' fun a ↦ blockDiagonal' fun b ↦
@@ -370,6 +420,30 @@ public theorem sum_mul_whiskerLeft (W : Model P)
     repeat' (apply Finset.sum_eq_zero; intro _ _)
     rw [whiskerLeft_entry_delta]
     simp only [hA, false_and, dite_false, mul_zero]
+
+/-- The entry of `f ⊗ₘ g` is the product of the two factor entries on matching grades
+and fusion channels, and zero otherwise. The nested grade tests also support finite sum simp. -/
+public theorem tensorHom_entry_delta {X X' Y Y' : Model P} (f : X ⟶ X') (g : Y ⟶ Y')
+    (a b a' b' c : ι) (x : X.basis a) (y : Y.basis b)
+    (x' : X'.basis a') (y' : Y'.basis b')
+    (i : Fin (N.N a b c)) (i' : Fin (N.N a' b' c)) :
+    (f ⊗ₘ g) c ⟨a, b, x, y, i⟩ ⟨a', b', x', y', i'⟩ =
+      dite (a = a')
+        (fun ha => match ha with
+          | rfl => dite (b = b')
+            (fun hb => match hb with
+              | rfl => if i = i' then f a x x' * g b y y' else 0)
+            (fun _ => 0))
+        (fun _ => 0) := by
+  classical
+  by_cases ha : a = a'
+  · subst a'
+    by_cases hb : b = b'
+    · subst b'
+      simp [tensorHom_apply, Matrix.blockDiagonal'_apply_eq, kroneckerMap_apply,
+        Matrix.one_apply, mul_ite]
+    · simp [tensorHom_apply, Matrix.blockDiagonal'_apply, hb]
+  · simp [tensorHom_apply, Matrix.blockDiagonal'_apply, ha]
 
 /-- Two basis vectors of `X ⊗ Y` are equal when their grades, their basis vectors of `X` and `Y`
 and their fusion channels are. The equation is stated at the type `(X ⊗ Y).basis c`, rather than
@@ -498,6 +572,24 @@ theorem associator_naturality (f₁ : X₁ ⟶ Y₁) (f₂ : X₂ ⟶ Y₂) (f�
     associator_hom_apply, submatrix_mul_equiv, ← blockDiagonal'_mul, ← mul_kronecker_mul,
     Matrix.mul_one, Matrix.one_mul]
 
+/-- The associator is natural in the first factor. -/
+theorem associator_naturality_left (f : X₁ ⟶ Y₁) (Y Z : Model P) :
+    (f ▷ Y) ▷ Z ≫ (α_ Y₁ Y Z).hom = (α_ X₁ Y Z).hom ≫ f ▷ (Y ⊗ Z) := by
+  have h := associator_naturality f (𝟙 Y) (𝟙 Z)
+  rwa [id_tensorHom_id, tensorHom_id, tensorHom_id, tensorHom_id] at h
+
+/-- The associator is natural in the second factor. -/
+theorem associator_naturality_middle (X : Model P) (g : X₂ ⟶ Y₂) (Z : Model P) :
+    (X ◁ g) ▷ Z ≫ (α_ X Y₂ Z).hom = (α_ X X₂ Z).hom ≫ X ◁ (g ▷ Z) := by
+  have h := associator_naturality (𝟙 X) g (𝟙 Z)
+  rwa [id_tensorHom, tensorHom_id, tensorHom_id, id_tensorHom] at h
+
+/-- The associator is natural in the third factor. -/
+theorem associator_naturality_right (X Y : Model P) (h : X₃ ⟶ Y₃) :
+    (X ⊗ Y) ◁ h ≫ (α_ X Y Y₃).hom = (α_ X Y X₃).hom ≫ X ◁ (Y ◁ h) := by
+  have h' := associator_naturality (𝟙 X) (𝟙 Y) h
+  rwa [id_tensorHom_id, id_tensorHom, id_tensorHom, id_tensorHom] at h'
+
 /-- The left unitor is natural. -/
 theorem leftUnitor_naturality (f : X₁ ⟶ Y₁) :
     (𝟙 (𝟙_ (Model P)) ⊗ₘ f) ≫ (λ_ Y₁).hom = (λ_ X₁).hom ≫ f := by
@@ -600,3 +692,130 @@ end Model
 end FSymbols
 
 end TauCeti
+
+open CategoryTheory CategoryTheory.MonoidalCategory
+open scoped MonoidalCategory
+namespace TauCeti.FSymbols.Model
+universe u v
+variable {ι : Type u} [Fintype ι] [DecidableEq ι]
+  {R : Type v}
+
+section Index
+variable [CommSemiring R] {N : FusionRules ι} {P : PreFSymbols R N}
+
+/-- Fusion channels are the native tensor basis vectors of two simple objects. -/
+def simpleTensorIndexEquiv (a b c : ι) :
+    Fin (N.N a b c) ≃ (tensorObj (simple P a) (simple P b)).basis c where
+  toFun i := ⟨a, b, default, default, i⟩
+  invFun x := by
+    rcases x with ⟨a', b', x, y, i⟩
+    obtain rfl := eq_of_simple_basis x
+    obtain rfl := eq_of_simple_basis y
+    exact i
+  left_inv i := by rfl
+  right_inv x := by
+    rcases x with ⟨a', b', x, y, i⟩
+    obtain rfl := eq_of_simple_basis x
+    obtain rfl := eq_of_simple_basis y
+    simp only [Subsingleton.elim x default, Subsingleton.elim y default]
+
+/-- A fusion channel is the native tensor vector with the two chosen simple basis vectors. -/
+@[simp]
+theorem simpleTensorIndexEquiv_apply (a b c : ι) (i : Fin (N.N a b c)) :
+    simpleTensorIndexEquiv (P := P) a b c i = ⟨a, b, default, default, i⟩ := by
+  simp only [simpleTensorIndexEquiv]
+  -- The toFun sigma constructor inserts the two default subtype-PUnit simple basis vectors.
+  rfl
+
+/-- The inverse recovers the fusion channel for arbitrary simple basis vectors. -/
+@[simp]
+theorem simpleTensorIndexEquiv_symm_apply (a b c : ι)
+    {x : (simple P a).basis a} {y : (simple P b).basis b} (i : Fin (N.N a b c)) :
+    (simpleTensorIndexEquiv (P := P) a b c).symm ⟨a, b, x, y, i⟩ = i := by
+  have h : simpleTensorIndexEquiv (P := P) a b c i = ⟨a, b, x, y, i⟩ := by
+    simpa only [Subsingleton.elim x default, Subsingleton.elim y default] using
+      (simpleTensorIndexEquiv_apply (P := P) a b c i)
+  rw [← h]
+  exact (simpleTensorIndexEquiv (P := P) a b c).symm_apply_apply i
+
+end Index
+
+variable [CommRing R] {N : FusionRules ι} {P : PreFSymbols R N}
+
+/-- Native tensor pairs of model summands resolve the tensor identity, without the pentagon. -/
+public theorem sum_tensorHom_proj_comp_tensorHom_incl (X Y : Model P) :
+    ∑ p : Σ a, X.basis a, ∑ q : Σ b, Y.basis b,
+      (Model.proj X p ⊗ₘ Model.proj Y q) ≫ (Model.incl X p ⊗ₘ Model.incl Y q) =
+        𝟙 (Model.tensorObj X Y) := by
+  classical
+  have h : (∑ p : Σ a, X.basis a, ∑ q : Σ b, Y.basis b,
+      (Model.proj X p ⊗ₘ Model.proj Y q) ≫ (Model.incl X p ⊗ₘ Model.incl Y q)) =
+    (∑ p : Σ a, X.basis a, Model.proj X p ≫ Model.incl X p) ⊗ₘ
+      (∑ q : Σ b, Y.basis b, Model.proj Y q ≫ Model.incl Y q) := by
+    ext c t t'
+    rcases t with ⟨a, b, x, y, i⟩
+    rcases t' with ⟨a', b', x', y', i'⟩
+    simp only [Model.sum_apply, Matrix.sum_apply, Model.tensorHom_comp_tensorHom,
+      tensorHom_entry_delta]
+    by_cases ha : a = a'
+    · subst a'
+      by_cases hb : b = b'
+      · subst b'
+        simp only [dite_true]
+        by_cases hi : i = i'
+        · simp only [hi, ite_true, Finset.sum_mul, Finset.mul_sum]
+          exact Finset.sum_comm
+        · simp only [hi, ite_false, Finset.sum_const_zero]
+      · simp only [hb, dite_true, dite_false, Finset.sum_const_zero]
+    · simp only [ha, dite_false, Finset.sum_const_zero]
+  rw [Model.sum_proj_comp_incl, Model.sum_proj_comp_incl, Model.id_tensorHom_id] at h
+  exact h
+
+/-- The canonical fusion-channel basis of morphisms from a simple tensor to a simple object. -/
+def simpleTensorBasis (a b c : ι) :
+    Module.Basis (Fin (N.N a b c)) R (tensorObj (simple P a) (simple P b) ⟶ simple P c) :=
+  ((Pi.basisFun R ((tensorObj (simple P a) (simple P b)).basis c)).reindex
+    (simpleTensorIndexEquiv a b c).symm).map
+      (homSimpleEquiv (tensorObj (simple P a) (simple P b)) c).symm
+
+/-- A canonical simple tensor basis vector is a native coordinate vector. -/
+@[simp↓]
+theorem homSimpleEquiv_simpleTensorBasis (a b c : ι) (i : Fin (N.N a b c)) :
+    homSimpleEquiv (tensorObj (simple P a) (simple P b)) c (simpleTensorBasis a b c i) =
+      Pi.single (simpleTensorIndexEquiv a b c i) (1 : R) := by
+  simp only [simpleTensorBasis, Module.Basis.map_apply, Module.Basis.reindex_apply,
+    Equiv.symm_symm, LinearEquiv.apply_symm_apply, Pi.basisFun_apply]
+
+/-- The left unit fusion channel is precisely the canonical model left unitor. -/
+theorem simpleTensorBasis_unitLeft (a : ι) :
+    simpleTensorBasis N.unit a a (N.unitLeft a) = (λ_ (simple P a)).hom := by
+  apply (homSimpleEquiv (tensorObj (simple P N.unit) (simple P a)) a).injective
+  rw [homSimpleEquiv_simpleTensorBasis]
+  ext x
+  rw [homSimpleEquiv_apply]
+  rcases x with ⟨b, c, x, y, i⟩
+  obtain rfl := eq_of_simple_basis x
+  obtain rfl := eq_of_simple_basis y
+  simp only [Subsingleton.elim x default, Subsingleton.elim y default,
+    Subsingleton.elim i (N.unitLeft c)]
+  have h : leftUnitorEquiv (simple P c) c
+      ⟨N.unit, c, default, default, N.unitLeft c⟩ = default := Subsingleton.elim _ _
+  simp [simpleTensorIndexEquiv, leftUnitor_hom_apply, h]
+
+/-- The right unit fusion channel is precisely the canonical model right unitor. -/
+theorem simpleTensorBasis_unitRight (a : ι) :
+    simpleTensorBasis a N.unit a (N.unitRight a) = (ρ_ (simple P a)).hom := by
+  apply (homSimpleEquiv (tensorObj (simple P a) (simple P N.unit)) a).injective
+  rw [homSimpleEquiv_simpleTensorBasis]
+  ext x
+  rw [homSimpleEquiv_apply]
+  rcases x with ⟨b, c, x, y, i⟩
+  obtain rfl := eq_of_simple_basis x
+  obtain rfl := eq_of_simple_basis y
+  simp only [Subsingleton.elim x default, Subsingleton.elim y default,
+    Subsingleton.elim i (N.unitRight b)]
+  have h : rightUnitorEquiv (simple P b) b
+      ⟨b, N.unit, default, default, N.unitRight b⟩ = default := Subsingleton.elim _ _
+  simp [simpleTensorIndexEquiv, rightUnitor_hom_apply, h]
+
+end TauCeti.FSymbols.Model

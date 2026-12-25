@@ -243,6 +243,16 @@ theorem permCoxeterSystem_wordProd (ω : List (Fin (n - 1))) :
     (permCoxeterSystem n).wordProd ω = (ω.map transposition).prod := by
   rw [CoxeterSystem.wordProd, funext permCoxeterSystem_simple]
 
+/-- The target colours of a word with a prepended crossing are obtained by
+swapping the two adjacent target colours of its suffix. -/
+theorem comp_inv_permCoxeterSystem_wordProd_cons {I : Type*}
+    (r : Fin (n - 1)) (ω : List (Fin (n - 1))) (c : Fin n → I) :
+    c ∘ ⇑((permCoxeterSystem n).wordProd (r :: ω))⁻¹ =
+      (c ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹) ∘
+        Equiv.swap (strand r) (strandSucc r) := by
+  simp only [CoxeterSystem.wordProd_cons, mul_inv_rev, permCoxeterSystem_simple,
+    Equiv.Perm.coe_mul, transposition_eq_swap, Equiv.swap_inv, Function.comp_assoc]
+
 /-- Right multiplication by `s i` shortens a permutation that reverses the order of the letters
 `i` and `i + 1`. -/
 private theorem length_mul_transposition_lt {σ : Equiv.Perm (Fin n)} {i : Fin (n - 1)}

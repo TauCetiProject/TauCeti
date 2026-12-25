@@ -52,6 +52,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.inv_lt_inv_add_inv_of_le`: `b⁻¹ < c⁻¹ + a⁻¹` for `0 < a ≤ b` and finite `c`.
 * `ENNReal.natCast_div_toReal_mem_Icc`: for `n ≤ p`, the exponent `n / p.toReal`, such as `d / p`
   for the dimension `d`, lies in `[0, 1]`.
+* `ENNReal.natCast_add_one_lt_of_le_one_sub_div`: if `0 < β ≤ 1 - (n + 1) / q` with `q ≠ 0`, then
+  `n + 1 < q`. These are the exponent conditions of the `C^{1,β}` estimates with an `L^q` datum.
 * `ENNReal.natCast_lt_natCast_mul_iff`: `(n : ℝ≥0∞) < k * p ↔ (n : ℝ) * p.toReal⁻¹ < k` for
   `p ≠ 0`.
 * `ENNReal.toNNReal_one_sub_div_pos`: `0 < (1 - a / b).toNNReal` for `a < b`.
@@ -68,8 +70,7 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.le_mul_two_of_le_add_div_two`: the absorption step `a ≤ b + a / 2 → a ≤ 2 b` for
   finite `a`, as used in elliptic estimates.
 * `ENNReal.ofReal_pow_div_natCast_div_mul_ofReal_natCast_mul`: the cancellation
-  `ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m.toReal)` for `m` finite and
-  nonzero.
+  `ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m.toReal)` for `m` nonzero.
 * `ENNReal.inv_four_add_inv_four`: the Hölder exponent identity `1/4 + 1/4 = 1/2`.
 * `ENNReal.inv_four_div_natCast`, `ENNReal.inv_eight_div_natCast`: the reciprocals of the
   exponents `4 / d` and `8 / d` are `d / 4` and `(d / 4) / 2`.
@@ -290,6 +291,17 @@ theorem natCast_div_toReal_mem_Icc {n : ℕ} {p : ℝ≥0∞} (hnp : (n : ℝ≥
   · simp
   · exact div_le_one_of_le₀ (by simpa using toReal_mono hpt hnp) toReal_nonneg
 
+/-- If `0 < β ≤ 1 - (n + 1) / q` with `q ≠ 0`, then `n + 1 < q`, where `(n + 1) / ∞ = 0`. These are
+the exponent conditions of the `C^{1,β}` estimates with a datum in `L^q` in dimension `n + 1`. -/
+theorem natCast_add_one_lt_of_le_one_sub_div (n : ℕ) {β : ℝ} (hβ : 0 < β) {q : ℝ≥0∞}
+    (hq : q ≠ 0) (hβq : β ≤ 1 - ((n : ℝ) + 1) / q.toReal) : (n : ℝ≥0∞) + 1 < q := by
+  rcases eq_or_ne q ⊤ with rfl | hqt
+  · simp
+  · have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq hqt
+    refine (ENNReal.toReal_lt_toReal (by simp) hqt).1 ?_
+    rw [ENNReal.toReal_add (by simp) (by simp), ENNReal.toReal_natCast, ENNReal.toReal_one]
+    exact (div_lt_one hq0).1 (by linarith)
+
 /-- For `p ≠ 0` in `ℝ≥0∞` and natural numbers `n` and `k`, `(n : ℝ≥0∞) < k * p` holds if and only
 if `(n : ℝ) * p.toReal⁻¹ < k` (with `∞.toReal⁻¹ = 0`). -/
 theorem natCast_lt_natCast_mul_iff {n k : ℕ} {p : ℝ≥0∞} (hp : p ≠ 0) :
@@ -402,12 +414,15 @@ theorem inv_lt_inv_add_inv_of_le {a b c : ℝ≥0∞} (hab : a ≤ b) (ha : a �
   (ENNReal.inv_le_inv.2 hab).trans_lt
     (add_comm a⁻¹ c⁻¹ ▸ ENNReal.lt_add_right (ENNReal.inv_ne_top.2 ha) (ENNReal.inv_ne_zero.2 hc))
 
-/-- Cancelling a finite nonzero denominator `m` against the factor `n` of a product:
-`ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m)`. -/
+/-- Cancelling the factor `n` of a product against the denominator `n` over a nonzero `m`:
+`ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m.toReal)`. For `m = ∞` both sides
+are `0`. -/
 theorem ofReal_pow_div_natCast_div_mul_ofReal_natCast_mul {n : ℕ} {d a : ℝ} {m : ℝ≥0∞}
-    (hn : 0 < n) (hd : 0 ≤ d) (hm₀ : m ≠ 0) (hm_top : m ≠ ∞) :
+    (hn : 0 < n) (hd : 0 ≤ d) (hm₀ : m ≠ 0) :
     ENNReal.ofReal (d ^ n / n) / m * ENNReal.ofReal (n * a) =
       ENNReal.ofReal (a * d ^ n / m.toReal) := by
+  rcases eq_or_ne m ∞ with rfl | hm_top
+  · simp
   have hmpos : 0 < m.toReal := toReal_pos hm₀ hm_top
   conv_lhs => rw [← ofReal_toReal hm_top]
   rw [← ENNReal.ofReal_div_of_pos hmpos, ← ENNReal.ofReal_mul (by positivity)]

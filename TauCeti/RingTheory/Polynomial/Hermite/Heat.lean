@@ -25,7 +25,8 @@ The addition formula `eval_hermiteHeat_add_add`,
 `Hₙ(x + y; s + t) = ∑_{m ≤ n} (n choose m) H_{n-m}(x; s) Hₘ(y; t)`, says that the family is of
 binomial type in the pair (point, variance). It is the algebraic content of the fact that for
 independent centred Gaussians `X` and `Y` the Hermite functionals of `X + Y` split into those of
-`X` and `Y`.
+`X` and `Y`. Its unit-variance, zero-variance case is the Appell identity
+`TauCeti.aeval_hermite_add` of Mathlib's Hermite polynomials.
 
 Over the reals these polynomials solve the backward heat equation; the analytic statements
 are in `TauCeti.Analysis.SpecialFunctions.Hermite.Heat`. They give the space-time
@@ -286,6 +287,16 @@ theorem eval_hermiteHeat_add_add (n : ℕ) (s t x y : R) :
   rw [key, binomialConv_comm, binomialConv,
     Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => (n.choose i : R) * (b i * a j))]
   exact sum_congr rfl fun m _ => by ring
+
+/-- **Appell identity** for the probabilists' Hermite polynomials:
+`Hₙ(a + b) = ∑_{m ≤ n} (n choose m) H_{n-m}(a) bᵐ`. It is the unit-variance and zero-variance
+case of the addition formula `TauCeti.eval_hermiteHeat_add_add`. -/
+theorem aeval_hermite_add (n : ℕ) (a b : R) :
+    aeval (a + b) (hermite n) =
+      ∑ m ∈ range (n + 1), (n.choose m : R) * aeval a (hermite (n - m)) * b ^ m := by
+  have h := eval_hermiteHeat_add_add n (1 : R) 0 a b
+  simpa only [add_zero, hermiteHeat_one_right, hermiteHeat_zero_right, eval_pow, eval_X,
+    ← algebraMap_int_eq, eval_map_algebraMap] using h
 
 end Addition
 

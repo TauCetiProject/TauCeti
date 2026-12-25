@@ -42,6 +42,8 @@ discarding `X a` and renaming back.
 * `IsRegular.rename_equiv`: equivalence renaming preserves regular polynomials.
 * `MvPolynomial.coeff_rename_eq_embDomain`: injective renaming embeds the coefficient vector
   along the induced map of exponents.
+* `MvPolynomial.rename_swap_monomial_of_eq`: transposing two variables with equal exponents fixes
+  a monomial.
 * `MvPolynomial.isSumSq_rename_iff`: along an injective renaming, a polynomial is a sum of squares
   exactly when its renaming is.
 * `MvPolynomial.killCompl_X`: `killCompl` sends the variable `X (f i)` back to `X i`.
@@ -91,6 +93,16 @@ theorem IsRegular.rename_equiv {σ τ R : Type*} [CommSemiring R]
 namespace MvPolynomial
 
 variable {R σ τ : Type*} [CommSemiring R]
+
+/-- A monomial whose exponents of `xᵢ` and `xⱼ` agree is fixed by their transposition. -/
+@[simp]
+theorem rename_swap_monomial_of_eq [DecidableEq σ] {i j : σ} (d : σ →₀ ℕ) (r : R)
+    (hd : d i = d j) : rename (Equiv.swap i j) (monomial d r) = monomial d r := by
+  rw [rename_monomial]
+  apply congrArg (fun e : σ →₀ ℕ ↦ monomial e r)
+  ext l
+  simp only [Finsupp.mapDomain_equiv_apply, Equiv.symm_swap]
+  exact Equiv.apply_swap_eq_self (v := ⇑d) hd l
 
 /-- Injective variable renaming reindexes the native coefficient vector by the induced
 embedding of exponent vectors. -/

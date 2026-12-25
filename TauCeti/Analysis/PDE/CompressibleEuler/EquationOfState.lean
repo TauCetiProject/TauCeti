@@ -255,6 +255,53 @@ theorem contDiffOn_densityDerivative (e : EquationOfState) :
   ((e.contDiffOn_pressure.contDiffAt (e.isOpen_domain.mem_nhds hz)).contDiffAt_deriv_fst
     (m := ∞) (by simp)).contDiffWithinAt
 
+/-- The derivative of pressure in the entropy variable with density fixed. -/
+noncomputable def entropyDerivative (e : EquationOfState) (z : ℝ × ℝ) : ℝ :=
+  deriv (fun s ↦ e.pressure (z.1, s)) z.2
+
+/-- The entropy derivative is computed at fixed density. -/
+theorem entropyDerivative_def (e : EquationOfState) (z : ℝ × ℝ) :
+    e.entropyDerivative z = deriv (fun s ↦ e.pressure (z.1, s)) z.2 := (rfl)
+
+/-- Extending a pressure by zero outside an open set keeps its entropy derivative on the set. -/
+private theorem deriv_indicator_entropy {d : Set (ℝ × ℝ)} (hd : IsOpen d) (p : ℝ × ℝ → ℝ)
+    {z : ℝ × ℝ} (hz : z ∈ d) :
+    deriv (fun s ↦ d.indicator p (z.1, s)) z.2 = deriv (fun s ↦ p (z.1, s)) z.2 :=
+  EqOn.deriv (s := (z.1, ·) ⁻¹' d) (fun _ hs ↦ indicator_of_mem (s := d) hs p)
+    (hd.preimage (Continuous.prodMk_right z.1)) hz
+
+/-- On its set, the law built from a pressure formula has the entropy derivative of that
+formula. -/
+@[simp] theorem entropyDerivative_ofPressureOn (d : Set (ℝ × ℝ)) (hd : IsOpen d)
+    (hsub : d ⊆ Ioi 0 ×ˢ univ) (p : ℝ × ℝ → ℝ) (hp : ContDiffOn ℝ ∞ p d)
+    (hderiv : ∀ z ∈ d, 0 < deriv (fun ρ ↦ p (ρ, z.2)) z.1) {z : ℝ × ℝ} (hz : z ∈ d) :
+    (ofPressureOn d hd hsub p hp hderiv).entropyDerivative z = deriv (fun s ↦ p (z.1, s)) z.2 :=
+  deriv_indicator_entropy hd p hz
+
+/-- At an admissible state, the entropy derivative is the pressure differential applied to
+`(0, 1)`. -/
+theorem entropyDerivative_eq_fderiv (e : EquationOfState) {z : ℝ × ℝ} (hz : z ∈ e.domain) :
+    e.entropyDerivative z = fderiv ℝ e.pressure z (0, 1) :=
+  (TauCeti.hasDerivAt_slice_right (a := z.1) (t := z.2) ((e.contDiffOn_pressure.contDiffAt
+    (e.isOpen_domain.mem_nhds hz)).differentiableAt (by simp))).deriv
+
+/-- The entropy derivative is smooth on the constitutive domain. -/
+theorem contDiffOn_entropyDerivative (e : EquationOfState) :
+    ContDiffOn ℝ ∞ e.entropyDerivative e.domain := fun z hz ↦
+  ((e.contDiffOn_pressure.contDiffAt (e.isOpen_domain.mem_nhds hz)).contDiffAt_deriv_snd
+    (m := ∞) (by simp)).contDiffWithinAt
+
+/-- At every admissible state, the pressure differential applied to a variation `y = (r, σ)` of
+density and entropy is `∂_ρP r + ∂_sP σ`. -/
+theorem fderiv_pressure_apply (e : EquationOfState) {z : ℝ × ℝ} (hz : z ∈ e.domain)
+    (y : ℝ × ℝ) :
+    fderiv ℝ e.pressure z y = e.densityDerivative z * y.1 + e.entropyDerivative z * y.2 := by
+  obtain ⟨ρ, s⟩ := z
+  rw [TauCeti.fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right
+    ((e.contDiffOn_pressure.contDiffAt (e.isOpen_domain.mem_nhds hz)).differentiableAt (by simp)),
+    ← toSpanSingleton_deriv, ← toSpanSingleton_deriv]
+  simp [densityDerivative_def, entropyDerivative_def, mul_comm]
+
 /-- The sound speed determined by the density derivative of pressure. -/
 noncomputable def soundSpeed (e : EquationOfState) (z : ℝ × ℝ) : ℝ :=
   Real.sqrt (e.densityDerivative z)
@@ -312,6 +359,12 @@ end EquationOfState
 theorem BarotropicEquationOfState.densityDerivative_toEquationOfState
     (e : BarotropicEquationOfState) (z : ℝ × ℝ) :
     e.toEquationOfState.densityDerivative z = deriv e.pressure z.1 := (rfl)
+
+/-- The pressure of an entropy-independent extension has zero entropy derivative. -/
+@[simp]
+theorem BarotropicEquationOfState.entropyDerivative_toEquationOfState
+    (e : BarotropicEquationOfState) (z : ℝ × ℝ) : e.toEquationOfState.entropyDerivative z = 0 :=
+  deriv_const z.2 (e.pressure z.1)
 
 /-- An entropy-independent extension keeps the barotropic sound speed. -/
 @[simp]
@@ -400,6 +453,25 @@ theorem mul_pos_of_pressure_eq (e : EquationOfState) {k γ s : ℝ}
   have h := e.densityDerivative_pos (hdom 1 one_pos)
   rwa [e.densityDerivative_of_pressure_eq hP one_pos, Real.one_rpow, mul_one] at h
 
+/-- For a pressure law `k ρ ^ γ`, `γ ≠ 1`, at entropy `s` with every positive density admissible,
+the density derivative at the density `(c ^ 2 / (k γ)) ^ (1 / (γ - 1))`, `c ≠ 0`, is `c ^ 2`. -/
+theorem densityDerivative_eq_sq_of_pressure_eq (e : EquationOfState) {k γ s c : ℝ}
+    (hdom : ∀ ρ, 0 < ρ → (ρ, s) ∈ e.domain) (hP : ∀ ρ, 0 < ρ → e.pressure (ρ, s) = k * ρ ^ γ)
+    (hγ : γ ≠ 1) (hc : c ≠ 0) :
+    e.densityDerivative ((c ^ 2 / (k * γ)) ^ (γ - 1)⁻¹, s) = c ^ 2 := by
+  have hkγ := e.mul_pos_of_pressure_eq hdom hP
+  have hρ : 0 < c ^ 2 / (k * γ) := div_pos (by positivity) hkγ
+  rw [e.densityDerivative_of_pressure_eq hP (Real.rpow_pos_of_pos hρ _),
+    Real.rpow_inv_rpow hρ.le (sub_ne_zero.2 hγ), mul_div_cancel₀ _ hkγ.ne']
+
+/-- For a pressure law `k ρ ^ γ`, `γ ≠ 1`, at entropy `s` with every positive density admissible,
+the sound speed at the density `(c ^ 2 / (k γ)) ^ (1 / (γ - 1))`, `c ≠ 0`, is `|c|`. -/
+theorem soundSpeed_eq_abs_of_pressure_eq (e : EquationOfState) {k γ s c : ℝ}
+    (hdom : ∀ ρ, 0 < ρ → (ρ, s) ∈ e.domain) (hP : ∀ ρ, 0 < ρ → e.pressure (ρ, s) = k * ρ ^ γ)
+    (hγ : γ ≠ 1) (hc : c ≠ 0) :
+    e.soundSpeed ((c ^ 2 / (k * γ)) ^ (γ - 1)⁻¹, s) = |c| := by
+  rw [soundSpeed_def, e.densityDerivative_eq_sq_of_pressure_eq hdom hP hγ hc, Real.sqrt_sq_eq_abs]
+
 end EquationOfState
 
 namespace BarotropicEquationOfState
@@ -437,6 +509,13 @@ entropy. -/
     (hz : 0 < z.1) :
     (idealGas k γ hk hγ).pressure z = k * Real.exp z.2 * z.1 ^ γ :=
   BarotropicEquationOfState.polytropic_pressure _ γ (mul_pos hk (Real.exp_pos _)) hγ hz
+
+/-- At a positive density, the entropy derivative of the ideal-gas pressure is the pressure. -/
+@[simp] theorem entropyDerivative_idealGas (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) {z : ℝ × ℝ}
+    (hz : 0 < z.1) :
+    (idealGas k γ hk hγ).entropyDerivative z = k * Real.exp z.2 * z.1 ^ γ := by
+  rw [entropyDerivative_def, funext fun s ↦ idealGas_pressure k γ hk hγ (z := (z.1, s)) hz]
+  exact (((Real.hasDerivAt_exp z.2).const_mul k).mul_const (z.1 ^ γ)).deriv
 
 /-- On positive densities, the ideal-gas law at entropy `s` is the polytropic law with
 coefficient `k exp s`. -/

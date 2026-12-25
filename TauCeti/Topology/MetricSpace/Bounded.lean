@@ -14,7 +14,9 @@ public import TauCeti.Topology.EMetricSpace.Bounded
 
 Any two points of a bounded set are within its diameter (`Metric.edist_le_diam_of_mem`), and in
 a bounded space any two points are within the diameter of the whole space
-(`Metric.edist_le_diam_univ`), in the extended form used by Mathlib's Hölder bounds.
+(`Metric.edist_le_diam_univ`), in the extended form used by Mathlib's Hölder bounds. If the fibres
+of a map on a bounded space have diameter less than `ε`, then two points with the same image are at
+distance less than `ε` (`Metric.dist_lt_of_forall_diam_preimage_singleton_lt`).
 
 Closed balls of a fixed radius `r` leave every bounded set as their centre does: as `x` tends to
 infinity in the cobounded filter, `closedBall x r` is eventually contained in every set whose
@@ -29,6 +31,9 @@ A nonempty compact set attains its diameter at some pair of its points
 
 In a proper space the frontier of a bounded set is compact
 (`Bornology.IsBounded.isCompact_frontier`), as a closed subset of its compact closure.
+
+Two functions with bounded ranges are at finite uniform distance
+(`Bornology.IsBounded.iSup_edist_ne_top`).
 
 The distances from a point to the points of a bounded set `S` are bounded above
 (`Bornology.IsBounded.bddAbove_range_dist`), and when `S` is also nonempty its *circumradius*
@@ -61,6 +66,13 @@ theorem edist_le_diam_univ [BoundedSpace X] (x y : X) :
     edist x y ≤ ((diam (Set.univ : Set X)).toNNReal : ENNReal) :=
   edist_le_diam_of_mem (Bornology.isBounded_univ.2 inferInstance) (Set.mem_univ x)
     (Set.mem_univ y)
+
+/-- If every fibre of a map `a` on a bounded space has diameter less than `ε`, then two points with
+the same image under `a` are at distance less than `ε`. -/
+theorem dist_lt_of_forall_diam_preimage_singleton_lt [BoundedSpace X] {ι : Type*} {a : X → ι}
+    {ε : ℝ} (ha : ∀ i, diam (a ⁻¹' {i}) < ε) {x y : X} (hxy : a x = a y) : dist x y < ε :=
+  (dist_le_diam_of_mem (Bornology.IsBounded.all _) (Set.mem_preimage.2 hxy)
+    (Set.mem_preimage.2 (Set.mem_singleton _))).trans_lt (ha (a y))
 
 /-- Closed balls of a fixed radius tend to infinity with their centres: as `x` tends to infinity
 in the cobounded filter, `closedBall x r` is eventually contained in each set whose complement is
@@ -118,6 +130,13 @@ theorem IsCompact.exists_mem_diam_eq_dist {X : Type*} [PseudoMetricSpace X] {s :
 theorem Bornology.IsBounded.isCompact_frontier {X : Type*} [PseudoMetricSpace X] [ProperSpace X]
     {s : Set X} (hs : Bornology.IsBounded s) : IsCompact (frontier s) :=
   hs.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
+
+/-- Two functions with bounded ranges are at finite uniform distance. -/
+theorem Bornology.IsBounded.iSup_edist_ne_top {X : Type*} [PseudoMetricSpace X] {ι : Sort*}
+    {f g : ι → X} (hf : Bornology.IsBounded (Set.range f))
+    (hg : Bornology.IsBounded (Set.range g)) : ⨆ i, edist (f i) (g i) ≠ ⊤ :=
+  ne_top_of_le_ne_top (hf.union hg).ediam_ne_top (iSup_le fun i ↦
+    Metric.edist_le_ediam_of_mem (Or.inl (Set.mem_range_self i)) (Or.inr (Set.mem_range_self i)))
 
 /-- The distances from a point to the points of a bounded set are bounded above. -/
 theorem Bornology.IsBounded.bddAbove_range_dist {X : Type*} [PseudoMetricSpace X] {S : Set X}

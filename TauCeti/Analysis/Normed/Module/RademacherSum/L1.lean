@@ -21,6 +21,10 @@ Near equality in the second-moment bound forces every signed sum to be near its
 triangle bound and the individual vector lengths to be nearly equal. Norming a signed
 sum then gives simultaneous lower bounds on all signed coordinate evaluations.
 
+The deterministic estimate `TauCeti.sub_mul_sum_norm_le_norm_sum_smul` combines a lower bound
+`∑ ‖xᵢ‖ - d` for all unit-coefficient sums with a lower bound `c` on every vector length to
+give a lower ℓ¹ bound with constant `c - d`, over real or complex scalars.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
@@ -74,6 +78,31 @@ theorem sum_abs_mul_norm_sub_le_norm_sum_smul (x : ι → E) {δ : ℝ}
     _ ≤ ‖f (∑ i, a i • x i)‖ := Real.le_norm_self _
     _ ≤ ‖∑ i, a i • x i‖ := (f.le_opNorm _).trans (by
       simpa only [one_mul] using mul_le_mul_of_nonneg_right hf (norm_nonneg _))
+
+omit [NormedSpace ℝ E] in
+/-- If every sum with unit coefficients has norm at least `∑ ‖xᵢ‖ - d` and every vector has
+length at least `c`, then `(c - d) ∑ ‖aᵢ‖ ≤ ‖∑ aᵢ xᵢ‖` for all coefficients. -/
+theorem sub_mul_sum_norm_le_norm_sum_smul {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E]
+    {x : ι → E} {c d : ℝ} (hc : ∀ i, c ≤ ‖x i‖)
+    (hd : ∀ θ : ι → 𝕜, (∀ i, ‖θ i‖ = 1) → ∑ i, ‖x i‖ - d ≤ ‖∑ i, θ i • x i‖)
+    (a : ι → 𝕜) : (c - d) * ∑ i, ‖a i‖ ≤ ‖∑ i, a i • x i‖ := by
+  let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
+  let : IsScalarTower ℝ 𝕜 E := IsScalarTower.restrictScalars ℝ 𝕜 E
+  choose θ hθ hθa using fun i ↦ RCLike.exists_norm_mul_eq_self (a i)
+  have hs := TauCeti.sum_abs_mul_norm_sub_le_norm_sum_smul (fun i ↦ θ i • x i)
+    (δ := d) (fun ε ↦ by
+      simpa only [norm_smul, hθ, one_mul, ← smul_comm (ε _), ← smul_assoc] using
+        hd (fun i ↦ ε i • θ i) (fun i ↦ by simp [hθ])) (fun i ↦ ‖a i‖)
+  simp only [abs_norm, norm_smul, hθ, one_mul] at hs
+  have hlow : c * ∑ i, ‖a i‖ ≤ ∑ i, ‖a i‖ * ‖x i‖ := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_le_sum fun i _ ↦ by nlinarith [hc i, norm_nonneg (a i)]
+  have heq : ∑ i, ‖a i‖ • θ i • x i = ∑ i, a i • x i := by
+    congr 1
+    funext i
+    rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), ← mul_smul, mul_comm _ (θ i), hθa i]
+  rw [heq] at hs
+  linarith
 
 omit [NormedSpace ℝ E] in
 private theorem length_deviation_sq_le {n : ℕ} (x : Fin n → E)

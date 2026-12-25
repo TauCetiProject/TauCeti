@@ -19,6 +19,7 @@ import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.Order.UpperLower.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.Span.ScalarTower
 
 /-!
 # Finite spans and singleton spans
@@ -29,7 +30,9 @@ used to recover the generator's membership in any submodule. A vector outside a 
 cancelled by adding any multiple of the generator. Acting on a line gives the line
 through the image of its generator, so a group element stabilizes the line through a vector
 exactly when it sends that vector to a multiple of itself. In an algebra, rescaling the span of `1`
-and `a` by `c` gives the span of `c * a` and `c` (`Submodule.span_mul_pair_eq_smul`). A submodule
+and `a` by `c` gives the span of `c * a` and `c` (`Submodule.span_mul_pair_eq_smul`), and the
+span of `1` and `u` is closed under multiplication once `u ^ 2` lies in it
+(`Submodule.mul_mem_span_one_pair`). A submodule
 over a subring that is a direct sum `⊕ i, J i • y i` with nonzero ideal coefficients spans the same
 subspace over the division ring as the family `y`. A unitriangular change of a family indexed by a
 well-founded order, where each `z j` is `x j` plus a combination of the earlier `x l`, preserves
@@ -45,8 +48,10 @@ vector, the image of the span lies in that line (`Submodule.map_span_le_span_sin
 A family vanishing off the range of a map `e` spans the same submodule as its restriction along
 `e`. A property closed under `u + a • v` extends from a submodule `S` and a vector `x` to
 `S ⊔ (R ∙ x)`, and adjoining `x` or `y` to `S` gives the same submodule when `x - y ∈ S`
-(`Submodule.sup_span_singleton_eq_of_sub_mem`). The span of any countable set admits a spanning
-sequence indexed by `ℕ` (`Set.Countable.exists_span_range_eq_top`). When a generating set is
+(`Submodule.sup_span_singleton_eq_of_sub_mem`). An element of `S ⊔ (R ∙ x)` is a sum of an element
+of `S` and a multiple of `x` (`Submodule.mem_sup_span_singleton`). The span of any countable set
+admits a spanning sequence indexed by `ℕ` (`Set.Countable.exists_span_range_eq_top`). When a
+generating set is
 closed under scalar multiplication, the additive subgroup underlying its span equals the additive
 subgroup it generates (`Submodule.span_eq_addSubgroupClosure_of_smul_mem`). If `r ↦ r • x` is
 injective, then `r ↦ r • x` identifies `R` with the line `R ∙ x`
@@ -63,6 +68,9 @@ scalar is a unit (`Submodule.span_singleton_smul_eq_iff_isUnit`). In a faithful 
 `y • w ∈ B ∙ (π * w)` (`Submodule.smul_mem_span_singleton_of_algebraMap_mem`). Over a field `F`,
 a vector `u ∈ F²` lies on the line through a nonzero `v` exactly when `u₀ v₁ = u₁ v₀`
 (`TauCeti.mem_span_singleton_iff_fin_two`).
+For a quotient in a division ring, if the denominator's images under two additive maps to a
+linearly ordered ring have positive product, one can make both images positive while preserving
+the quotient and the integer span (`TauCeti.Submodule.exists_div_eq_span_eq_pos_of_mul_pos`).
 -/
 
 public section
@@ -115,6 +123,19 @@ theorem span_image_eq_span_image_of_isLowerSet {x z : ι → M} {s : Set ι}
 
 end Unitriangular
 
+open _root_.Submodule Pointwise in
+/-- If the images of `y` under two additive maps have positive product, one can make both
+images of the denominator positive without changing `x / y` or the integer span of the pair. -/
+theorem exists_div_eq_span_eq_pos_of_mul_pos {F R V : Type*} [DivisionRing F] [Ring R]
+    [LinearOrder R] [IsOrderedRing R] [FunLike V F R] [AddMonoidHomClass V F R]
+    {v₁ v₂ : V} {y : F} (x : F) (hy : 0 < v₁ y * v₂ y) :
+    ∃ a b, a / b = x / y ∧ span ℤ {a, b} = span ℤ {x, y} ∧ 0 < v₁ b ∧ 0 < v₂ b := by
+  rcases pos_and_pos_or_neg_and_neg_of_mul_pos hy with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+  · exact ⟨x, y, rfl, rfl, h₁, h₂⟩
+  · refine ⟨-x, -y, neg_div_neg_eq x y, ?_, by simpa using h₁, by simpa using h₂⟩
+    rw [← span_neg {x, y}]
+    simp [Set.neg_insert]
+
 end TauCeti.Submodule
 
 namespace Submodule
@@ -129,15 +150,19 @@ theorem map_span_le_span_singleton {R V W ι : Type*} [Semiring R] [AddCommMonoi
   rintro _ ⟨i, rfl⟩
   exact mem_span_singleton.mpr ⟨d i, (h i).symm⟩
 
+/-- An element of `p ⊔ R ∙ e` is a sum of an element of `p` and a multiple of `e`. -/
+theorem mem_sup_span_singleton {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {p : Submodule R M} {e x : M} : x ∈ p ⊔ R ∙ e ↔ ∃ y ∈ p, ∃ r : R, y + r • e = x := by
+  simp only [mem_sup, mem_span_singleton, exists_exists_eq_and]
+
 /-- A property `P` closed under `u + a • v` holds on `S ⊔ (R ∙ x)` when it holds on `S` and at
 `x`. -/
 theorem forall_mem_sup_span_singleton {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     {S : Submodule R M} {x : M} {P : M → Prop} (hS : ∀ s ∈ S, P s) (hx : P x)
     (hlin : ∀ u v (a : R), P u → P v → P (u + a • v)) : ∀ s ∈ S ⊔ (R ∙ x), P s := by
   intro _ hw
-  obtain ⟨s, hs, _, ht, rfl⟩ := Submodule.mem_sup.mp hw
-  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp ht
-  exact hlin s x a (hS s hs) hx
+  obtain ⟨y, hy, a, rfl⟩ := mem_sup_span_singleton.mp hw
+  exact hlin y x a (hS y hy) hx
 
 /-- Adjoining `x` or `y` to a submodule `S` gives the same submodule when `x - y ∈ S`. -/
 theorem sup_span_singleton_eq_of_sub_mem {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
@@ -191,6 +216,21 @@ theorem span_mul_pair_eq_smul {A : Type*} [Semiring A] [Module R A] [SMulCommCla
     Set.pair_comm]
 
 end Action
+
+/-- If `u ^ 2` lies in the span of `1` and `u`, this span is closed under multiplication. -/
+theorem mul_mem_span_one_pair {R A : Type*} [Semiring R] [Semiring A] [Module R A]
+    [IsScalarTower R A A] [SMulCommClass R A A] {u : A} (hu : u ^ 2 ∈ span R {1, u})
+    {x y : A} (hx : x ∈ span R {1, u}) (hy : y ∈ span R {1, u}) :
+    x * y ∈ span R {1, u} := by
+  obtain ⟨α, β, rfl⟩ := mem_span_pair.1 hx
+  obtain ⟨γ, δ, rfl⟩ := mem_span_pair.1 hy
+  have h : (α • 1 + β • u) * (γ • 1 + δ • u) =
+      (α * γ) • (1 : A) + (α * δ + β * γ) • u + (β * δ) • u ^ 2 := by
+    simp only [sq, add_mul, mul_add, smul_mul_smul_comm, one_mul, mul_one, add_smul]
+    abel
+  rw [h]
+  exact add_mem (add_mem (smul_mem _ _ (subset_span (by simp)))
+    (smul_mem _ _ (subset_span (by simp)))) (smul_mem _ _ hu)
 
 section GroupAction
 
@@ -293,10 +333,7 @@ theorem span_range_eq_span_range_comp_of_span_eq_top
     [Module S N] [IsScalarTower R' S N] {σ : R →+* R'} {v : ι → M}
     (hv : span R (Set.range v) = ⊤) (f : M →ₛₗ[σ] N) :
     span S (Set.range f) = span S (Set.range (f ∘ v)) := by
-  refine le_antisymm (span_le.mpr ?_) (span_mono (Set.range_comp_subset_range _ _))
-  rintro _ ⟨x, rfl⟩
-  exact (image_span_subset f _ ((span S (Set.range (f ∘ v))).restrictScalars R')).mpr
-    (Set.forall_mem_range.mpr fun i ↦ subset_span ⟨i, rfl⟩) ⟨x, hv ▸ mem_top, rfl⟩
+  rw [Set.range_comp, ← span_image_span, hv, top_coe, Set.image_univ]
 
 /-- A surjective semilinear map carries a spanning set to a spanning set. -/
 theorem span_image_eq_top_of_surjective {R R₂ M M₂ : Type*} [Semiring R] [Semiring R₂]
@@ -522,5 +559,20 @@ theorem isCoatom_and_notMem_iff_isCompl_span_singleton {K V : Type*} [DivisionRi
     fun h ↦ ?_⟩
   exact ⟨h.isAtom_iff_isCoatom.1 (nonzero_span_atom v hv),
     fun hvt ↦ hv (disjoint_iff_inf_le.1 h.disjoint ⟨mem_span_singleton_self v, hvt⟩)⟩
+
+variable {O E : Type*} [CommRing O] [Field E] [Algebra O E]
+
+/-- The powers of a nonzero nonunit generate a strictly descending chain of lattices. -/
+theorem strictAnti_span_singleton_zpow [FaithfulSMul O E] {a : O} (ha : a ≠ 0) (hu : ¬ IsUnit a) :
+    StrictAnti fun n : ℤ ↦ O ∙ (algebraMap O E a ^ n) := by
+  have hinj := FaithfulSMul.algebraMap_injective O E
+  have := IsDomain.of_faithfulSMul O E
+  have h : algebraMap O E a ≠ 0 := (map_ne_zero_iff _ hinj).mpr ha
+  refine strictAnti_int_of_succ_lt fun n ↦ ?_
+  rw [zpow_add₀ h, zpow_one, mul_comm, ← Algebra.smul_def]
+  refine lt_of_le_of_ne (span_singleton_smul_le O a _) ?_
+  refine mt (span_singleton_smul_eq_iff_isUnit ?_ a).mp hu
+  intro b hb
+  exact smul_left_injective O (zpow_ne_zero n h) (hb.trans (one_smul O _).symm)
 
 end Submodule

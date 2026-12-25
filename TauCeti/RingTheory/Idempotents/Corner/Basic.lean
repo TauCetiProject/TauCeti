@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Noetherian.Basic
@@ -63,6 +64,10 @@ is `(1 - e)`.
 ## Main results
 
 * `TauCeti.mem_cornerSubmodule_iff`: the fixed-point characterization of an idempotent corner.
+* `TauCeti.isProj_mulLeftRight_cornerSubmodule`: for idempotents `e` and `f`, the map
+  `x ↦ e * x * f` is a projection onto `eAf`.
+* `AlgEquiv.map_cornerSubmodule`: an algebra equivalence `E` maps `eAf` onto the corner between
+  `E e` and `E f`.
 * `TauCeti.mul_mem_cornerSubmodule`: the Peirce multiplication rule `(eAf)(fAg) ⊆ eAg`.
 * `TauCeti.mem_span_singleton_of_mem_cornerSubmodule`: the corner `eAf` lies in the left ideal
   `Af` without idempotency assumptions.
@@ -146,6 +151,18 @@ theorem mem_cornerSubmodule_iff {e f x : A} (he : IsIdempotentElem e)
   · intro h
     exact ⟨x, by simpa only [LinearMap.mulLeftRight_apply] using h⟩
 
+/-- For idempotents `e` and `f`, the map `x ↦ e * x * f` is a projection onto the corner `eAf`. -/
+theorem isProj_mulLeftRight_cornerSubmodule {e f : A} (he : IsIdempotentElem e)
+    (hf : IsIdempotentElem f) :
+    LinearMap.IsProj (cornerSubmodule k e f) (LinearMap.mulLeftRight k (e, f)) := by
+  constructor
+  · intro x
+    rw [LinearMap.mulLeftRight_apply]
+    exact mul_mul_mem_cornerSubmodule k e f x
+  · intro x hx
+    rw [LinearMap.mulLeftRight_apply]
+    exact (mem_cornerSubmodule_iff k he hf).mp hx
+
 variable {k}
 
 /-- An element of the corner `eAf` is fixed by `e` on the left. -/
@@ -180,6 +197,22 @@ theorem mem_span_singleton_of_mem_cornerSubmodule {e f x : A}
 end Semiring
 
 end TauCeti
+
+/-- An algebra equivalence `E` maps the corner `eAf` onto the corner between `E e` and `E f`. No
+idempotency is needed. -/
+theorem AlgEquiv.map_cornerSubmodule {k : Type*} [Semiring k] {A B : Type*}
+    [NonUnitalSemiring A] [Module k A] [SMulCommClass k A A] [IsScalarTower k A A]
+    [NonUnitalSemiring B] [Module k B] [SMulCommClass k B B] [IsScalarTower k B B]
+    (E : A ≃ₐ[k] B) (e f : A) :
+    (TauCeti.cornerSubmodule k e f).map E.toLinearEquiv.toLinearMap =
+      TauCeti.cornerSubmodule k (E e) (E f) := by
+  have h : E.toLinearEquiv.toLinearMap ∘ₗ LinearMap.mulLeftRight k (e, f) =
+      LinearMap.mulLeftRight k (E e, E f) ∘ₗ E.toLinearEquiv.toLinearMap := by
+    ext x
+    simp only [LinearMap.comp_apply, LinearMap.mulLeftRight_apply, LinearEquiv.coe_toLinearMap,
+      AlgEquiv.toLinearEquiv_apply, map_mul]
+  rw [TauCeti.cornerSubmodule_def, ← LinearMap.range_comp, h,
+    LinearMap.range_comp_of_range_eq_top _ E.toLinearEquiv.range, TauCeti.cornerSubmodule_def]
 
 /-! ### The corner ring as an algebra -/
 
@@ -342,6 +375,18 @@ theorem compress_zero : he.compress 0 = 0 :=
 @[simp]
 theorem compress_add (x y : A) : he.compress (x + y) = he.compress x + he.compress y :=
   Subtype.ext <| by simp [mul_add, add_mul]
+
+/-- For `x` commuting with `e`, the compression `e x e` commutes with an element `z` of the corner
+`eAe` exactly when `x` commutes with `z` in `A`. -/
+theorem commute_compress_iff {x : A} (hx : Commute e x) {z : he.Corner} :
+    Commute (he.compress x) z ↔ Commute x z.val := by
+  have h₁ : e * x * z.val = x * z.val := by rw [hx.eq, mul_assoc, he.mul_corner_val]
+  have h₂ : z.val * (e * x) = z.val * x := by rw [← mul_assoc, he.corner_val_mul]
+  refine ⟨fun h ↦ ?_, fun h ↦ Subtype.ext ?_⟩
+  · have h' := congrArg Subtype.val h.eq
+    rwa [Corner.val_mul, Corner.val_mul, he.val_compress_of_commute hx, h₁, h₂] at h'
+  · rw [Corner.val_mul, Corner.val_mul, he.val_compress_of_commute hx, h₁, h₂]
+    exact h.eq
 
 end NonUnitalSemiring
 

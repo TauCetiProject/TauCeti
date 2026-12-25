@@ -8,9 +8,14 @@ module
 public import TauCeti.Geometry.MeasureTheory.Varifold.Euclidean
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Topology.Algebra.Module.HalfLine
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.LinearAlgebra.Trace
+import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.MeasureTheory.Measure.Support
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -36,12 +41,20 @@ Hence no bound `|δV(X)| ≤ C sup |X|` holds for the fields supported in any cl
 * `Euclidean.lineVarifoldParam a u P`: the parametrization `t ↦ (a + t u, P)`.
 * `Euclidean.lineVarifold a u P`: the line `a + ℝu`, parametrized by Lebesgue measure, with the
   constant plane `P`.
+* `Euclidean.halfLineVarifold a u P`: the half-line `{a + t u | 0 ≤ t}`, parametrized by Lebesgue
+  measure, with the constant plane `P`.
 * `Euclidean.verticalLift a u w`: the line `a + ℝu` with the constant plane `span {w}`.
 
 ## Main results
 
 * `Euclidean.weight_lineVarifold`: the weight of `Euclidean.lineVarifold a u P` is Lebesgue
   measure transported by `t ↦ a + t u`.
+* `Euclidean.support_weight_lineVarifold`: the support of this weight is the line `a + ℝu`.
+* `Euclidean.support_weight_halfLineVarifold`: the support of the weight of
+  `Euclidean.halfLineVarifold a u P` is the half-line `TauCeti.halfLine a u`.
+* `Euclidean.weight_lineVarifold_eq_restrict`: for a unit vector `u` the weight of
+  `Euclidean.lineVarifold a u P` is the one-dimensional Hausdorff measure on the line.
+* `Euclidean.ae_snd_eq_lineVarifold`: almost every pair of the line varifold has the plane `P`.
 * `Euclidean.firstVariation_lineVarifold_apply`: `δV(X) = ∫ tr (P ∘ DX(a + t u)) dt`.
 * `Euclidean.firstVariation_verticalLift_verticalField`: `δV(X_n) = ∫ ψ(a + t u) dt`.
 * `Euclidean.not_exists_abs_firstVariation_verticalLift_le`: the vertical lift does not have
@@ -56,7 +69,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set TopologicalSpace Filter Module Metric
+open MeasureTheory Measure Set TopologicalSpace Filter Module Metric
 open scoped Distributions RealInnerProductSpace ContDiff
 
 namespace Euclidean
@@ -199,6 +212,44 @@ theorem weight_lineVarifold (a u : E) (P : grassmannian ℝ E k) :
     weight (lineVarifold a u P) = (volume : Measure ℝ).map fun t => a + t • u := by
   rw [lineVarifold_def, weight_map_lineVarifoldParam]
 
+/-- The support of the weight of the line varifold is the line `a + ℝu`, whatever the plane it
+carries. For `u = 0` this is the point `a`. -/
+theorem support_weight_lineVarifold (a u : E) (P : grassmannian ℝ E k) :
+    (weight (lineVarifold a u P)).support = range fun t : ℝ => a + t • u := by
+  rw [weight_lineVarifold, Measure.support_map_eq_closure_range _ Measure.support_eq_univ
+    (by fun_prop)]
+  refine IsClosed.closure_eq ?_
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp
+  · exact (TauCeti.isClosedEmbedding_add_smul_left a hu).isClosed_range
+
+/-- The weight of a line varifold with a unit direction vector is the one-dimensional Hausdorff
+measure on the line, whatever the plane it carries. -/
+theorem weight_lineVarifold_eq_restrict {a u : E} (hu : ‖u‖ = 1) (P : grassmannian ℝ E k) :
+    weight (lineVarifold a u P) = μHE[1].restrict (range fun t : ℝ => a + t • u) := by
+  have hiso : Isometry fun t : ℝ => a + t • u := by
+    simpa [Function.comp_def] using
+      (IsometryEquiv.addLeft a).isometry.comp (LinearIsometry.toSpanSingleton ℝ E hu).isometry
+  rw [weight_lineVarifold, ← hiso.map_euclideanHausdorffMeasure, euclideanHausdorffMeasure_one,
+    hausdorffMeasure_real]
+
+/-- Almost every pair of a line varifold has the constant plane. -/
+theorem ae_snd_eq_lineVarifold (a u : E) (P : grassmannian ℝ E k) :
+    ∀ᵐ p ∂lineVarifold a u P, p.2 = P := by
+  rw [lineVarifold_def]
+  refine (ae_map_iff (continuous_lineVarifoldParam a u P).measurable.aemeasurable ?_).2
+    (.of_forall fun t => by simp)
+  exact (measurableSet_singleton P).preimage measurable_snd
+
+/-- A line varifold is not zero: its mass is the length of the parameter line `ℝ`. This holds also
+for `u = 0`. -/
+@[simp]
+theorem lineVarifold_ne_zero (a u : E) (P : grassmannian ℝ E k) : lineVarifold a u P ≠ 0 := by
+  intro h
+  have hmass := lineVarifold_apply a u P .univ
+  rw [h, preimage_univ, Real.volume_univ] at hmass
+  exact ENNReal.zero_ne_top hmass
+
 /-- Integrating against the line varifold is integrating along the parametrization
 `t ↦ (a + t u, P)`. -/
 theorem integral_lineVarifold {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (a u : E)
@@ -237,6 +288,45 @@ theorem firstVariation_lineVarifold_apply {a u : E} (hu : u ≠ 0) (P : grassman
   rw [firstVariation_apply,
     integral_lineVarifold a u P (integrable_tangentialDivergence X).aestronglyMeasurable]
   simp only [lineVarifoldParam_apply]
+
+/-! ### The half-line varifold -/
+
+/-- The varifold of the half-line `{a + t u | 0 ≤ t}`, parametrized by Lebesgue measure, carrying
+the constant plane `P` at every point. -/
+def halfLineVarifold (a u : E) (P : grassmannian ℝ E k) :
+    Measure ((⊤ : Opens E) × grassmannian ℝ E k) :=
+  ((volume : Measure ℝ).restrict (Ioi 0)).map (lineVarifoldParam a u P)
+
+omit [BorelSpace E] in
+/-- The defining formula of `Euclidean.halfLineVarifold`. -/
+theorem halfLineVarifold_def (a u : E) (P : grassmannian ℝ E k) :
+    halfLineVarifold a u P =
+      ((volume : Measure ℝ).restrict (Ioi 0)).map (lineVarifoldParam a u P) := by
+  rw [halfLineVarifold]
+
+/-- The weight of a half-line varifold is Lebesgue measure on `(0, ∞)` transported to the half-line,
+whatever the plane it carries. -/
+@[simp]
+theorem weight_halfLineVarifold (a u : E) (P : grassmannian ℝ E k) :
+    weight (halfLineVarifold a u P) =
+      ((volume : Measure ℝ).restrict (Ioi 0)).map fun t => a + t • u := by
+  rw [halfLineVarifold_def, weight_map_lineVarifoldParam]
+
+/-- The support of the weight of a half-line varifold is the closed half-line `{a + t u | 0 ≤ t}`,
+whatever the plane it carries. For `u = 0` this is the point `a`. -/
+theorem support_weight_halfLineVarifold (a u : E) (P : grassmannian ℝ E k) :
+    (weight (halfLineVarifold a u P)).support = TauCeti.halfLine a u := by
+  rw [weight_halfLineVarifold, Measure.support_map_eq_closure_image _ Measure.support_mem_ae
+    (by fun_prop), Measure.support_restrict_of_isOpen _ isOpen_Ioi, closure_Ioi,
+    ← TauCeti.halfLine_def, (TauCeti.isClosed_halfLine a u).closure_eq]
+
+/-- The half-line varifold is finite on compact sets. -/
+theorem isFiniteMeasureOnCompacts_halfLineVarifold {a u : E} (hu : u ≠ 0)
+    (P : grassmannian ℝ E k) : IsFiniteMeasureOnCompacts (halfLineVarifold a u P) := by
+  have := isFiniteMeasureOnCompacts_lineVarifold (a := a) hu P
+  refine isFiniteMeasureOnCompacts_of_le (lineVarifold a u P) ?_
+  rw [halfLineVarifold_def, lineVarifold_def]
+  exact Measure.map_mono Measure.restrict_le_self (continuous_lineVarifoldParam a u P).measurable
 
 /-- The *vertical lift* of the line `a + ℝu` along `w ≠ 0`: the line varifold carrying the
 constant plane `span {w}` at every point. -/

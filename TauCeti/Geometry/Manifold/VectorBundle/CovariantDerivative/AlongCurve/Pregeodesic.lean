@@ -39,6 +39,8 @@ into geodesics.
   `φ'' + f(φ) φ'² = 0`, then `γ ∘ φ` is a geodesic.
 * `CovariantDerivative.IsPregeodesicOn.exists_isGeodesicOn_comp`: **a pregeodesic on an open
   interval has an increasing reparametrization that is a geodesic.**
+* `CovariantDerivative.IsPregeodesicOn.exists_isGeodesicOn_comp_of_mem`: the reparametrization can
+  be chosen to start at a given point with the velocity of the pregeodesic there.
 
 ## References
 
@@ -145,5 +147,40 @@ theorem IsPregeodesicOn.exists_isGeodesicOn_comp (h : cov.IsPregeodesicOn γ s) 
     hu.uniqueDiffOn hφ (himage ▸ mapsTo_image φ u) fun t ht ↦ ?_
   rw [derivWithin_congr hderiv (hderiv ht), derivWithin_of_isOpen hu ht, hderiv ht]
   exact hode t ht
+
+/-- **Pregeodesics reparametrize to geodesics through a given point, keeping the velocity there.**
+For a pregeodesic `γ` of `cov` on an open interval `s` and `t₀ ∈ s`, there are an open interval `u`
+containing `0` and a change of parameter `φ` with `φ 0 = t₀` and `φ' 0 = 1`, mapping `u` onto `s`,
+such that `γ ∘ φ` is a geodesic of `cov` on `u`. Its velocity at `0` is therefore that of `γ` at
+`t₀`. -/
+theorem IsPregeodesicOn.exists_isGeodesicOn_comp_of_mem (h : cov.IsPregeodesicOn γ s)
+    (hs : IsOpen s) (hs' : s.OrdConnected) {t₀ : ℝ} (ht₀ : t₀ ∈ s) :
+    ∃ φ : ℝ → ℝ, ∃ u : Set ℝ, IsOpen u ∧ u.OrdConnected ∧ 0 ∈ u ∧ φ 0 = t₀ ∧ deriv φ 0 = 1 ∧
+      StrictMonoOn φ u ∧ φ '' u = s ∧ ContDiffOn ℝ 2 φ u ∧ (∀ t ∈ u, 0 < deriv φ t) ∧
+        cov.IsGeodesicOn (γ ∘ φ) u := by
+  obtain ⟨φ, u, hu, hu', hmono, himage, hφ, hpos, hgeo⟩ := h.exists_isGeodesicOn_comp hs hs'
+  obtain ⟨r, hr, rfl⟩ : t₀ ∈ φ '' u := himage ▸ ht₀
+  -- Precompose with the affine map `ψ` with `ψ 0 = r` and slope `1 / φ' r`.
+  let a : ℝ := (deriv φ r)⁻¹
+  have ha : 0 < a := inv_pos.mpr (hpos r hr)
+  let ψ : ℝ → ℝ := fun t ↦ a * t + r
+  have hψ : ContDiff ℝ 2 ψ := by fun_prop
+  have hψ0 : ψ 0 = r := by simp [ψ]
+  have hψmono : StrictMono ψ := fun x y hxy ↦ by
+    simpa [ψ] using mul_lt_mul_of_pos_left hxy ha
+  have hψsurj : Function.Surjective ψ := fun y ↦ ⟨a⁻¹ * (y - r), by simp [ψ, ha.ne']⟩
+  have hd (t : ℝ) (ht : ψ t ∈ u) : deriv (φ ∘ ψ) t = deriv φ (ψ t) * a :=
+    (((hφ.differentiableOn two_ne_zero).differentiableAt (hu.mem_nhds ht)).hasDerivAt.comp t
+      ((hasDerivAt_const_mul a).add_const r)).deriv
+  have hu₂ : IsOpen (ψ ⁻¹' u) := hu.preimage hψ.continuous
+  refine ⟨φ ∘ ψ, ψ ⁻¹' u, hu₂, hu'.preimage_mono hψmono.monotone, by simpa [hψ0] using hr,
+    congrArg φ hψ0, ?_, fun x hx y hy hxy ↦ hmono hx hy (hψmono hxy), ?_,
+    hφ.comp hψ.contDiffOn (mapsTo_preimage ψ u), fun t ht ↦ ?_,
+    hgeo.comp_affine a r hu₂.uniqueDiffOn (mapsTo_preimage ψ u)⟩
+  · rw [hd 0 (by simpa [hψ0] using hr), hψ0]
+    exact mul_inv_cancel₀ (hpos r hr).ne'
+  · rw [image_comp, image_preimage_eq u hψsurj, himage]
+  · rw [hd t ht]
+    exact mul_pos (hpos _ ht) ha
 
 end CovariantDerivative

@@ -67,7 +67,8 @@ parity condition holds.
 Pullback along a rectangular matrix preserves alternation over a commutative semiring. Over a
 commutative ring, alternation is equivalent to skew-symmetry together with a zero diagonal;
 the diagonal condition remains necessary in characteristic two. In a basis, the Gram matrix of an
-alternating form is `Z - Zᵀ`, with `Z` its strictly upper triangular part.
+alternating form is `Z - Zᵀ`, with `Z` its strictly upper triangular part; in particular it is
+skew-symmetric with zero diagonal.
 
 A ring homomorphism `f` carries the value of `Matrix.toBilin' A` at `v` and `w` to the value of
 `Matrix.toBilin' (A.map f)` at `f ∘ v` and `f ∘ w`; this computes scalar extensions of forms given
@@ -614,6 +615,20 @@ theorem exists_toMatrix_eq_sub_transpose_of_isAlt {R M ι : Type*} [CommRing R] 
   · simp [toMatrix_apply, Function.swap, h, h.not_gt]
   · simp [toMatrix_apply, hD.self_eq_zero]
   · simp [toMatrix_apply, Function.swap, h, h.not_gt, (LinearMap.IsAlt.neg hD (b j) (b i)).symm]
+
+/-- The Gram matrix of an alternating form is skew-symmetric. -/
+theorem IsAlt.transpose_toMatrix {R M ι : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+    [Fintype ι] [DecidableEq ι] {B : BilinForm R M} (hB : B.IsAlt) (b : Basis ι R M) :
+    (toMatrix b B)ᵀ = -toMatrix b B := by
+  ext i j
+  rw [transpose_apply, Matrix.neg_apply, toMatrix_apply, toMatrix_apply,
+    ← LinearMap.IsAlt.neg hB]
+
+/-- The Gram matrix of an alternating form has zero diagonal. -/
+theorem IsAlt.toMatrix_apply_self {R M ι : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+    [Fintype ι] [DecidableEq ι] {B : BilinForm R M} (hB : B.IsAlt) (b : Basis ι R M) (i : ι) :
+    toMatrix b B i i = 0 := by
+  rw [toMatrix_apply, hB.self_eq_zero]
 
 end Alternating
 

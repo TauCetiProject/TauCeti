@@ -10,8 +10,13 @@ public import TauCeti.LinearAlgebra.Matrix.CornerBlockSucc
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.RowCol
+public import TauCeti.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.Topology.Instances.Matrix
+public import Mathlib.Algebra.Star.UnitaryStarAlgAut
+public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 
+import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
@@ -19,12 +24,13 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
 # Lebesgue measure under matrix vectorization
 
 Matrices over a measure space inherit the product measure on their entries via
-`Matrix.ofMeasurableEquiv`. It is sigma-finite when the entry measure is and inherits additive
-Haar volume from its entries. The volume of the matrices with entries in a set is the volume
-of that set raised to the number of entries. Reindexing rows and columns along equivalences,
-joining two matrices by rows or columns, and reading a vector as a one-column matrix
-only regroup the entries, so they preserve volume. So does the inverse of the last, reading the
-single column of a matrix as a vector (`Matrix.volume_preserving_replicateColHomeomorph_symm`).
+`Matrix.ofMeasurableEquiv`. It is sigma-finite when the entry measure is and inherits additive Haar
+volume from its entries. The volume of the matrices with entries in a set is the volume of that set
+raised to the number of entries. Reindexing rows and columns along equivalences, joining two
+matrices by rows or columns, appending a column (`Matrix.snocCol`), and reading a vector as a
+one-column matrix only regroup the entries, so they preserve volume. So does the inverse of the
+last, reading the single column of a matrix as a vector
+(`Matrix.volume_preserving_replicateColHomeomorph_symm`).
 
 Assembling a matrix from its corner, first row and column, and trailing block preserves product
 volume. The corresponding lower integral splits into four iterated lower integrals.
@@ -34,6 +40,10 @@ when either index type is empty. Thus a density on Euclidean vector coordinates 
 matrix density without a Jacobian factor. The proofs regroup product coordinates with
 `TauCeti.measurePreserving_piCurry` and `TauCeti.measurePreserving_curry`, and use Mathlib's
 `PiLp.volume_preserving_toLp` for the Euclidean volume normalization.
+
+Conjugation by a unitary matrix preserves product Lebesgue measure on complex square matrices
+(`Matrix.UnitaryGroup.measurePreserving_conjStarAlgAut_volume`), since as a real-linear map it has
+determinant one.
 -/
 
 public section
@@ -184,6 +194,16 @@ theorem volume_preserving_replicateCol (ι : Type*) [Fintype ι] [Unique ι] :
   -- Both sides unfold to `w i`.
   rfl
 
+/-- Appending a column to a matrix preserves product volume. -/
+theorem volume_preserving_snocCol {n : ℕ} :
+    MeasurePreserving fun p : Matrix r (Fin n) A × (r → A) ↦ snocCol p.1 p.2 := by
+  have h := ((volume_preserving_submatrix (A := A) (Equiv.refl r)
+    (finSumFinEquiv (m := n) (n := 1)).symm).comp volume_preserving_fromCols).comp
+      ((MeasurePreserving.id volume).prod (volume_preserving_replicateCol (Fin 1)))
+  convert h using 1
+  funext p
+  exact (reindex_fromCols_replicateCol p.1 p.2).symm
+
 /-- Reading the single column of a matrix as a vector preserves product volume. -/
 theorem volume_preserving_replicateColHomeomorph_symm (ι : Type*) [Fintype ι] [Unique ι]
     [TopologicalSpace A] : MeasurePreserving (replicateColHomeomorph r ι A).symm := by
@@ -280,3 +300,38 @@ theorem measurePreserving_schurMatrixEquiv [Semiring R] [MeasureSpace R]
   exact measurePreserving_schurMatrixMeasurableEquiv
 
 end TauCeti
+
+namespace Matrix.UnitaryGroup
+
+/-- Conjugation by a unitary matrix preserves product Lebesgue measure on complex square
+matrices: as a real-linear map it has determinant one. -/
+theorem measurePreserving_conjStarAlgAut_volume {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (U : Matrix.unitaryGroup ι ℂ) :
+    MeasurePreserving (Unitary.conjStarAlgAut ℂ (Matrix ι ι ℂ) U) volume volume := by
+  let e : Matrix ι ι ℂ ≃ₗ[ℝ] (ι → ι → ℂ) := (Matrix.ofLinearEquiv ℝ).symm
+  let C : Matrix ι ι ℂ →ₗ[ℝ] Matrix ι ι ℂ :=
+    (Unitary.conjStarAlgAut ℂ _ U).toAlgEquiv.toLinearMap.restrictScalars ℝ
+  let L : (ι → ι → ℂ) →ₗ[ℝ] ι → ι → ℂ := (e : Matrix ι ι ℂ →ₗ[ℝ] _) ∘ₗ C ∘ₗ (e.symm : _ →ₗ[ℝ] _)
+  have hL : LinearMap.det L = 1 := by
+    rw [LinearMap.det_conj C e]
+    exact Matrix.UnitaryGroup.det_conjStarAlgAut_restrictScalars U
+  have : (volume : Measure (ι → ℂ)).IsAddHaarMeasure := Measure.pi.isAddHaarMeasure _
+  have : (volume : Measure (ι → ι → ℂ)).IsAddHaarMeasure := Measure.pi.isAddHaarMeasure _
+  have hLm : MeasurePreserving L volume volume := by
+    refine ⟨L.continuous_of_finiteDimensional.measurable, ?_⟩
+    rw [Measure.map_linearMap_addHaar_eq_smul_addHaar _ (by simp [hL]), hL]
+    simp
+  have hof := Matrix.volume_preserving_ofMeasurableEquiv ι ι ℂ
+  -- Reading the entries off, conjugating and reassembling the matrix is the conjugation.
+  have hfun : ⇑(Unitary.conjStarAlgAut ℂ (Matrix ι ι ℂ) U) =
+      Matrix.ofMeasurableEquiv ι ι ℂ ∘ L ∘ (Matrix.ofMeasurableEquiv ι ι ℂ).symm := by
+    ext A : 1
+    simp only [Function.comp_apply, Matrix.coe_ofMeasurableEquiv, Matrix.coe_ofMeasurableEquiv_symm,
+      L, C, e, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_symm,
+      Matrix.coe_ofLinearEquiv, Matrix.coe_ofLinearEquiv_symm, Equiv.apply_symm_apply,
+      LinearMap.coe_restrictScalars]
+    exact (AlgEquiv.toLinearMap_apply (Unitary.conjStarAlgAut ℂ _ U).toAlgEquiv A).symm
+  rw [hfun]
+  exact hof.comp (hLm.comp (hof.symm _))
+
+end Matrix.UnitaryGroup

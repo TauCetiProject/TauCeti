@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Basic.Sign.Defs
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -52,6 +53,10 @@ a vector of integers of norm `1` is seen to be `±` a basis vector.
 affine function divided by a positive concave function is convex, as in the concavity of Hessian
 quotients.
 
+`Finset.exists_pos_sign_eq_of_sum_mul_ne_zero`: in a linearly ordered ring, a nonzero sum
+`∑ j ∈ s, c j * w j` with nonnegative weights has a term with positive weight whose coefficient
+has the sign of the sum. It locates the coefficient that carries the sign of a B-spline expansion.
+
 `Finset.sum_div_sub_lt_sum_div_sub` is the strict monotonicity of a sum of simple poles
 `∑ i ∈ s, w i / (f i - t)` with nonnegative weights, not all zero, in `t` above every pole.
 
@@ -61,6 +66,11 @@ formula: if the products of the `2 × 2` minors `u₁ i * u₂ j - u₁ j * u₂
 `(∑ u₁ v₁) (∑ u₂ v₂) - (∑ u₁ v₂) (∑ u₂ v₁)` of the sums. Applied to Toeplitz matrices of
 coefficients, it is the step by which the coefficients of a product of normal polynomials
 inherit log-concavity.
+
+`Finset.mul_sum_range_pow_mul_succ_le` shifts a weighted sum `∑_{n < N} cⁿ a_n` by one term:
+if the entering term `cᴺ a_N` is at most the leaving term `a_0`, then `c` times the shifted sum
+`∑_{n < N} cⁿ a_{n+1}` is at most the original. This is the one-step contraction of the averaged
+norms that build adapted metrics on hyperbolic sets.
 
 `Finset.sum_mul_div_sum_nonneg` shows that a weighted mean of nonnegative values with
 nonnegative weights is nonnegative, even when the weights sum to zero. The proof of the
@@ -207,6 +217,23 @@ theorem prod_abs_eq_neg_one_pow_card_filter_neg_mul_prod {ι R : Type*} [CommRin
   · rw [abs_of_neg h, neg_one_mul]
   · rw [abs_of_nonneg (not_lt.mp h), one_mul]
 
+/-- A nonzero sum `∑ j ∈ s, c j * w j` with nonnegative weights `w` has a term with positive
+weight whose coefficient has the sign of the sum. -/
+theorem exists_pos_sign_eq_of_sum_mul_ne_zero {ι R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] {s : Finset ι} {c w : ι → R}
+    (hw : ∀ j ∈ s, 0 ≤ w j) (h : ∑ j ∈ s, c j * w j ≠ 0) :
+    ∃ j ∈ s, 0 < w j ∧ SignType.sign (c j) = SignType.sign (∑ j ∈ s, c j * w j) := by
+  wlog hpos : 0 < ∑ j ∈ s, c j * w j generalizing c
+  · have hneg : 0 < ∑ j ∈ s, -c j * w j := by
+      simpa [neg_mul, sum_neg_distrib] using h.lt_or_gt.resolve_right hpos
+    obtain ⟨j, hj, hb, hs⟩ := this (by rw [← neg_ne_zero]; simpa using h) hneg
+    refine ⟨j, hj, hb, neg_injective ?_⟩
+    simpa only [neg_mul, sum_neg_distrib, Left.sign_neg] using hs
+  obtain ⟨j, hj, hlt⟩ := exists_lt_of_sum_lt (f := 0) (g := fun j ↦ c j * w j) (by simpa using hpos)
+  obtain ⟨hc, hb⟩ := (pos_and_pos_or_neg_and_neg_of_mul_pos hlt).resolve_right
+    fun h' ↦ h'.2.not_ge (hw j hj)
+  exact ⟨j, hj, hb, by rw [sign_pos hc, sign_pos hpos]⟩
+
 /-- Above every pole, a sum `∑ i ∈ s, w i / (f i - t)` of simple poles with nonnegative weights is
 strictly increasing in `t` once some weight is positive. -/
 theorem sum_div_sub_lt_sum_div_sub {ι K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
@@ -255,6 +282,19 @@ theorem sum_mul_sum_le_sum_mul_sum_of_nonneg_minors {ι R : Type*} [CommRing R] 
   have h0 : 0 ≤ 2 * ∑ i ∈ s, ∑ j ∈ s, G i j :=
     hsum ▸ sum_nonneg fun i hi ↦ sum_nonneg fun j hj ↦ h i hi j hj
   exact sub_nonneg.1 (hG ▸ nonneg_of_mul_nonneg_right h0 two_pos)
+
+/-- **Shifting a weighted sum by one term.** If the entering term is dominated by the leaving one,
+`cᴺ a_N ≤ a_0`, then `c ∑_{n < N} cⁿ a_{n+1} ≤ ∑_{n < N} cⁿ a_n`. -/
+theorem mul_sum_range_pow_mul_succ_le {K : Type*} [CommSemiring K] [PartialOrder K]
+    [IsOrderedCancelAddMonoid K] (c : K) (a : ℕ → K) {N : ℕ} (h : c ^ N * a N ≤ a 0) :
+    c * ∑ n ∈ range N, c ^ n * a (n + 1) ≤ ∑ n ∈ range N, c ^ n * a n := by
+  refine le_of_add_le_add_right (a := a 0) ?_
+  calc c * ∑ n ∈ range N, c ^ n * a (n + 1) + a 0
+      = ∑ n ∈ range (N + 1), c ^ n * a n := by
+        rw [sum_range_succ', mul_sum, pow_zero, one_mul]
+        exact congrArg (· + a 0) (sum_congr rfl fun n _ ↦ by ring)
+    _ = ∑ n ∈ range N, c ^ n * a n + c ^ N * a N := sum_range_succ _ _
+    _ ≤ ∑ n ∈ range N, c ^ n * a n + a 0 := by gcongr
 
 end Finset
 

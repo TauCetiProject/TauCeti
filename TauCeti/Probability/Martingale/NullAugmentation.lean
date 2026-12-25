@@ -45,7 +45,7 @@ variable [Preorder ι]
 /-- Conditional expectation on a null-augmented filtration under the completed measure
 agrees almost everywhere with conditional expectation on the original filtration. -/
 theorem Filtration.condExp_nullAugment_completion (ℱ : Filtration ι mΩ) (s : ι)
-    [SigmaFinite (P.trim (ℱ.le s))] {f : Ω → E} (hf : AEStronglyMeasurable f P) :
+    {f : Ω → E} :
     @condExp (NullMeasurableSpace Ω P) E (ℱ.nullAugment P s) _ _ _ P.completion f
       =ᵐ[P.completion] @condExp Ω E (ℱ s) mΩ _ _ P f := by
   -- NullMeasurableSpace Ω P is definitionally Ω, with measurable-space instance
@@ -53,9 +53,9 @@ theorem Filtration.condExp_nullAugment_completion (ℱ : Filtration ι mΩ) (s :
   -- This identifies the left side with the completion lemma's left side, not with
   -- conditional expectation under mΩ. The a.e. filter is transported by ae_completion.
   rw [Filtration.nullAugment_apply, P.ae_completion]
-  exact condExp_eventuallyMeasurableSpace_completion (μ := P) (ℱ.le s) hf
+  exact condExp_eventuallyMeasurableSpace_completion (μ := P) (ℱ.le s)
 
-variable {ℱ : Filtration ι mΩ} {X : ι → Ω → E} [SigmaFiniteFiltration P ℱ]
+variable {ℱ : Filtration ι mΩ} {X : ι → Ω → E}
 
 /-- A martingale lifts to the null-augmented filtration on the completed ambient space. -/
 theorem Martingale.nullAugment (hX : Martingale X ℱ P) :
@@ -66,7 +66,7 @@ theorem Martingale.nullAugment (hX : Martingale X ℱ P) :
   -- along le_nullAugment without any additional carrier map.
   refine ⟨fun t => (hX.stronglyMeasurable t).mono (ℱ.le_nullAugment P t), ?_⟩
   intro s t hst
-  refine (ℱ.condExp_nullAugment_completion s (hX.integrable t).aestronglyMeasurable).trans ?_
+  refine (ℱ.condExp_nullAugment_completion s).trans ?_
   rw [P.ae_completion]
   exact hX.condExp_ae_eq hst
 
@@ -81,8 +81,7 @@ theorem StronglyAdapted.martingale_nullAugment_iff (hX : StronglyAdapted ℱ X) 
   -- Keep the original adaptation hX: no descent of strong measurability from the
   -- augmented σ-algebra is used. As above, the carrier tag leaves X unchanged.
   refine ⟨fun h => ⟨hX, fun {s t} hst => ?_⟩, Martingale.nullAugment⟩
-  have hce := ℱ.condExp_nullAugment_completion (P := P) s
-    ((hX t).mono (ℱ.le t)).aestronglyMeasurable
+  have hce := ℱ.condExp_nullAugment_completion (P := P) s (f := X t)
   have heq := hce.symm.trans (h.condExp_ae_eq hst)
   rwa [P.ae_completion] at heq
 
@@ -95,7 +94,7 @@ namespace ProbabilityTheory.Locally
 variable {Ω E ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
-  {ℱ : Filtration ι mΩ} {X : ι → Ω → E} [SigmaFiniteFiltration P ℱ]
+  {ℱ : Filtration ι mΩ} {X : ι → Ω → E}
 
 /-- A native local martingale lifts to the null-augmented filtration under the completed
 measure, without any path regularity or initial moment assumption. The original localizers

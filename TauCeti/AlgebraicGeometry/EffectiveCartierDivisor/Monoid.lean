@@ -16,6 +16,8 @@ Relative effective Cartier divisors on each base change `X_T` form a commutative
 the empty divisor is the identity, and addition multiplies ideal sheaves. Pullback along
 `T' ⟶ T` preserves this operation, including when the base change is not flat. This is the
 monoid structure used by the Abel map and by the degree components of the divisor functor.
+In particular, `relativeEffectiveCartier_map_pow` commutes pullback with any positive
+integer multiple and with the empty divisor.
 
 The construction follows the description of addition of effective Cartier divisors in the
 Stacks Project, *Divisors*, Section "Effective Cartier divisors".
@@ -80,6 +82,18 @@ lemma relativeEffectiveCartier_map_mul {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T')
         (relativeEffectiveCartierSubfunctor f).toFunctor.map φ E := by
   apply Subtype.ext
   exact Scheme.IdealSheafData.comap_mul D.val E.val _
+
+/-- Pullback of relative effective Cartier divisors commutes with taking multiples. -/
+lemma relativeEffectiveCartier_map_pow {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T')
+    (D : (relativeEffectiveCartierSubfunctor f).toFunctor.obj T) (n : ℕ) :
+    (relativeEffectiveCartierSubfunctor f).toFunctor.map φ (D ^ n) =
+      (relativeEffectiveCartierSubfunctor f).toFunctor.map φ D ^ n := by
+  let pull : (relativeEffectiveCartierSubfunctor f).toFunctor.obj T →*
+      (relativeEffectiveCartierSubfunctor f).toFunctor.obj T' :=
+    { toFun := (relativeEffectiveCartierSubfunctor f).toFunctor.map φ
+      map_one' := relativeEffectiveCartier_map_one f φ
+      map_mul' := relativeEffectiveCartier_map_mul f φ }
+  exact map_pow pull D n
 
 end
 

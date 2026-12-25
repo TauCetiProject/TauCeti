@@ -86,7 +86,8 @@ boundaries and the local generators, need `φ` to be smooth with its restriction
 manifold of `X₀` transverse to the stable manifolds of `X₁`, and are not proved here. The
 configurations broken exactly once are charted in every dimension in
 `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Chart`, and the whole boundaries in dimension
-at most two along the identity in `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner`.
+at most two along a smooth Morse–Smale map in
+`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner`.
 
 ## Main definitions
 

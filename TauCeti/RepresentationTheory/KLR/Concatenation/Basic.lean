@@ -35,7 +35,7 @@ needed.
   §2.6, for the concatenation embedding, restriction and induction.
 * R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.2, for the presentation used
   here.
-* The construction follows `TauCeti.Algebra.NilHecke.Concatenation`.
+* The construction follows `TauCeti.Algebra.NilHecke.Concatenation.Basic`.
 -/
 
 public section
@@ -394,6 +394,66 @@ theorem concat_e_tmul_e {n m : ℕ} (i : Fin n → I) (j : Fin m → I) :
     rw [hleft, hright]
   simp only [e_mul_e, hl, ite_and]
 
+/-- Concatenating the two blocks of a colour sequence gives its sequence idempotent. -/
+@[simp↓]
+theorem concat_e_comp_castAdd_tmul_e_comp_natAdd {n m : ℕ} (f : Fin (n + m) → I) :
+    concat P n m (e (f ∘ Fin.castAdd m) ⊗ₜ[k] e (f ∘ Fin.natAdd n)) = e f := by
+  rw [concat_e_tmul_e]
+  congr 1
+  exact Fin.append_castAdd_natAdd (f := f)
+
+open _root_.MvPolynomial in
+/-- **Concatenation of normal forms.** Concatenation sends `ψ_ω y^a e(i) ⊗ ψ_ω′ y^b e(j)` to the
+normal form `ψ_(ω ω′) y^(a b) e(i j)`, where `ω` acts on the first `n` strands, `ω′` on the last
+`m` strands, and exponents and colour sequences are concatenated. It is a `simp↓` lemma so that it
+fires before `concat_tmul` and the simplification of the factors destroy its pattern. -/
+@[simp↓]
+theorem concat_tmul_psi_mul_monomial_mul_e {n m : ℕ} (ω₁ : List (Fin (n - 1))) (a : Fin n →₀ ℕ)
+    (i : Fin n → I) (ω₂ : List (Fin (m - 1))) (b : Fin m →₀ ℕ) (j : Fin m → I) :
+    concat P n m ((((ω₁.map psi).prod * orderedProdEval y (monomial a (1 : k)) * e i) ⊗ₜ
+        ((ω₂.map psi).prod * orderedProdEval y (monomial b (1 : k)) * e j))) =
+      ((ω₁.map (fun r : Fin (n - 1) ↦ (⟨r, by omega⟩ : Fin (n + m - 1))) ++
+          ω₂.map (fun r : Fin (m - 1) ↦ (⟨n + r, by omega⟩ : Fin (n + m - 1)))).map psi).prod *
+        orderedProdEval y
+          (monomial ((a.sumElim b).mapDomain finSumFinEquiv) (1 : k)) *
+        e (Fin.append i j) := by
+  have hcross : concat P n m ((ω₁.map psi).prod ⊗ₜ[k] (ω₂.map psi).prod) =
+      ((ω₁.map (fun r : Fin (n - 1) ↦ (⟨r, by omega⟩ : Fin (n + m - 1))) ++
+        ω₂.map (fun r : Fin (m - 1) ↦ (⟨n + r, by omega⟩ : Fin (n + m - 1)))).map psi).prod := by
+    rw [concat_tmul, map_list_prod, map_list_prod, List.map_append, List.prod_append]
+    apply congrArg₂ (· * ·)
+    · apply congrArg List.prod
+      simp only [List.map_map]
+      exact List.map_congr_left fun r _ ↦
+        (blockMap_psi r).trans (congrArg psi (Fin.ext (by simp)))
+    · apply congrArg List.prod
+      simp only [List.map_map]
+      exact List.map_congr_left fun r _ ↦
+        (blockMap_psi r).trans (congrArg psi (Fin.ext (by simp)))
+  have hpoly : concat P n m
+      (orderedProdEval y (monomial a (1 : k)) ⊗ₜ[k]
+        orderedProdEval y (monomial b (1 : k))) =
+      orderedProdEval y (monomial ((a.sumElim b).mapDomain finSumFinEquiv) (1 : k)) := by
+    have hy₁ : blockMap P 0 n (n + m) (by omega) ∘ y = y ∘ Fin.castAdd m :=
+      funext fun r ↦ by
+        rw [Function.comp_apply, blockMap_y]
+        exact congrArg y (Fin.ext (by simp))
+    have hy₂ : blockMap P n m (n + m) (by omega) ∘ y = y ∘ Fin.natAdd n :=
+      funext fun r ↦ by
+        rw [Function.comp_apply, blockMap_y]
+        exact congrArg y (Fin.ext (by simp))
+    have hexp : (a.sumElim b).mapDomain finSumFinEquiv =
+        a.mapDomain (Fin.castAdd m) + b.mapDomain (Fin.natAdd n) := by
+      rw [Finsupp.sumElim_eq_add, Finsupp.mapDomain_add, ← Finsupp.mapDomain_comp,
+        ← Finsupp.mapDomain_comp]
+      simp only [Function.comp_def, finSumFinEquiv_apply_left, finSumFinEquiv_apply_right]
+    simp only [concat_tmul, AlgHom.map_orderedProdEval, hy₁, hy₂,
+      ← orderedProdEval_y_rename]
+    rw [← orderedProdEval_y_mul]
+    simp [hexp, rename_monomial]
+  rw [← Algebra.TensorProduct.tmul_mul_tmul, ← Algebra.TensorProduct.tmul_mul_tmul,
+    map_mul, map_mul, hcross, hpoly, concat_e_tmul_e]
+
 /-- Placing a concatenation inside a larger algebra places the two factors on their
 corresponding consecutive blocks. -/
 theorem blockMap_concat_tmul (a n m l : ℕ) (h : a + (n + m) ≤ l)
@@ -452,22 +512,36 @@ theorem concat_zeroStrand_tmul_right (n : ℕ) (z : QuiverHeckeAlgebra P n)
   rw [concat_tmul]
   simp
 
+/-- Horizontal reflection commutes with concatenation as an identity of algebra maps. -/
+theorem reverseOpEquiv_comp_concat {n m : ℕ} :
+    (reverseOpEquiv P (n + m)).toAlgHom.comp (concat P n m) =
+      (AlgHom.op (concat P n m)).comp (tensorReverseOpEquiv P n m).toAlgHom := by
+  apply Algebra.TensorProduct.ext'
+  intro z w
+  apply MulOpposite.unop_injective
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.op_apply_apply,
+    tensorReverseOpEquiv_tmul, MulOpposite.unop_op, concat_tmul,
+    map_mul, MulOpposite.unop_mul, unop_reverseOpEquiv_blockMap]
+  exact (commute_blockMap (P := P) (a := 0) (b := n) (n := n) (n' := m) (m := n + m) (by omega)
+    (by omega) (by omega) _ _).eq.symm
+
+/-- Horizontal reflection of a concatenation is the concatenation of the reflected tensor.
+It fires before simplification expands concatenation on pure tensors. -/
+@[simp↓]
+theorem unop_reverseOpEquiv_concat {n m : ℕ}
+    (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    MulOpposite.unop (reverseOpEquiv P (n + m) (concat P n m x)) =
+      concat P n m (tensorReverse P n m x) := by
+  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.op_apply_apply,
+    ← tensorReverse_apply, MulOpposite.unop_op] using
+    congrArg MulOpposite.unop (AlgHom.congr_fun (reverseOpEquiv_comp_concat (P := P)) x)
+
 /-- Horizontal reflection preserves the image of concatenation. -/
 theorem unop_reverseOpEquiv_mem_range_concat {n m : ℕ} {c : QuiverHeckeAlgebra P (n + m)}
     (hc : c ∈ (concat P n m).range) :
     MulOpposite.unop (reverseOpEquiv P (n + m) c) ∈ (concat P n m).range := by
   obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).mp hc
-  clear hc
-  induction x using TensorProduct.inductionOn with
-  | tmul z w =>
-    refine (AlgHom.mem_range _).mpr
-      ⟨MulOpposite.unop (reverseOpEquiv P n z) ⊗ₜ MulOpposite.unop (reverseOpEquiv P m w), ?_⟩
-    rw [concat_tmul, concat_tmul, map_mul, MulOpposite.unop_mul, unop_reverseOpEquiv_blockMap,
-      unop_reverseOpEquiv_blockMap]
-    exact (commute_blockMap (P := P) (a := 0) (b := n) (by omega) (by omega) (by omega) _ _).eq
-  | add x x' hx hx' =>
-    rw [map_add, map_add, MulOpposite.unop_add]
-    exact add_mem hx hx'
+  exact ⟨_, (unop_reverseOpEquiv_concat x).symm⟩
 
 /-- Placements on the last strand commute with the image of `Rₙ ⊗ R₁`, since `R₁` is
 commutative. -/

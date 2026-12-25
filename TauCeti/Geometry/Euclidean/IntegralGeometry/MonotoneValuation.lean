@@ -66,9 +66,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {φ : Set E → 
 
 /-- **Cauchy's equation for segments.** For a motion-invariant valuation `φ`, a compact convex
 set `K` and `s, t ≥ 0`,
-`φ (K + (s + t) [0, v]) + φ K = φ (K + s [0, v]) + φ (K + t [0, v])`.
-The sets `K + s [0, v]` and `s v + (K + t [0, v])` have
-the convex union `K + (s + t) [0, v]` and the intersection `s v + K`. -/
+`φ (K + (s + t) [0, v]) + φ K = φ (K + s [0, v]) + φ (K + t [0, v])`. -/
 theorem apply_add_add_smul_segment_add (hval : IsConvexValuation φ) (hmot : IsMotionInvariant φ)
     {K : Set E} (hK : IsCompact K) (hKc : Convex ℝ K) {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t)
     (v : E) :
@@ -76,10 +74,10 @@ theorem apply_add_add_smul_segment_add (hval : IsConvexValuation φ) (hmot : IsM
       φ (K + s • segment ℝ 0 v) + φ (K + t • segment ℝ 0 v) := by
   have hA (t : ℝ) : IsCompact (K + t • segment ℝ 0 v) ∧ Convex ℝ (K + t • segment ℝ 0 v) :=
     ⟨hK.add ((isCompact_segment ℝ 0 v).smul t), hKc.add ((convex_segment 0 v).smul t)⟩
-  have hunion := add_smul_segment_zero_union_vadd K hs ht v
+  have hunion := add_smul_segment_zero_left_union_vadd K hs ht v
   have h := isConvexValuation_def.1 hval _ _ (hA s).1 (hA s).2 ((hA t).1.vadd (s • v))
     ((hA t).2.vadd (s • v)) (by rw [hunion]; exact (hA _).2)
-  rwa [hunion, Convex.add_smul_segment_zero_inter_vadd hKc hs ht v, hmot.apply_vadd _ hK hKc,
+  rwa [hunion, Convex.add_smul_segment_zero_left_inter_vadd hKc hs ht v, hmot.apply_vadd _ hK hKc,
     hmot.apply_vadd _ (hA t).1 (hA t).2] at h
 
 /-- **Segments act linearly.** For a valuation `φ` that is motion invariant and increasing on
@@ -94,8 +92,8 @@ theorem exists_apply_add_smul_segment_eq (hval : IsConvexValuation φ)
   set f : ℝ≥0 → ℝ := fun t ↦ φ (K + (t : ℝ) • segment ℝ 0 v) - φ K
   have hf : Monotone f := fun s t hst ↦ by
     have hsub : K + (s : ℝ) • segment ℝ 0 v ⊆ K + (t : ℝ) • segment ℝ 0 v := fun x hx ↦ by
-      obtain ⟨α, hα, hx⟩ := (mem_add_smul_segment_zero_iff s.coe_nonneg).1 hx
-      exact (mem_add_smul_segment_zero_iff t.coe_nonneg).2 ⟨α, ⟨hα.1, hα.2.trans hst⟩, hx⟩
+      obtain ⟨α, hα, hx⟩ := (mem_add_smul_segment_zero_left_iff s.coe_nonneg).1 hx
+      exact (mem_add_smul_segment_zero_left_iff t.coe_nonneg).2 ⟨α, ⟨hα.1, hα.2.trans hst⟩, hx⟩
     simpa [f] using hmono _ _ (hK.add ((isCompact_segment ℝ 0 v).smul _))
       (hKc.add ((convex_segment 0 v).smul _)) (hK.add ((isCompact_segment ℝ 0 v).smul _))
       (hKc.add ((convex_segment 0 v).smul _)) hsub

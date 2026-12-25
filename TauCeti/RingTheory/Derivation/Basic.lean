@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Subfield.Defs
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.RingTheory.Derivation.Basic
-import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
 # Basic properties of derivations
@@ -45,13 +46,20 @@ An element whose derivative is a unit is squarefree, since a square factor `x * 
 `x` divide `D a`. This detects squarefreeness of a polynomial from a partial derivative that is a
 unit, without factoring it.
 
+The elements killed by a derivation form a subalgebra (`Derivation.kerSubalgebra`), and a subfield
+if the ring is a field (`Derivation.kerSubfield`).
+
 A derivation over any scalars `S` which vanishes on the image of `R` is `R`-linear
-(`Derivation.ofMapAlgebraMap`). An `R`-algebra isomorphism `e : A ≃ₐ[R] B` transports a derivation
-`D` of `A` to the derivation `e ∘ D ∘ e⁻¹` of `B` (`Derivation.conjAlgEquiv`).
+(`Derivation.ofMapAlgebraMap`). In particular, the difference of two derivations which agree on the
+image of `R` is `R`-linear (`Derivation.subRelative`). An `R`-algebra isomorphism
+`e : A ≃ₐ[R] B` transports a derivation `D` of `A` to the derivation `e ∘ D ∘ e⁻¹` of `B`
+(`Derivation.conjAlgEquiv`); this conjugation is semilinear over `e` (`Derivation.conjAlgEquivₛₗ`).
 
 ## Main results
 
 * `Derivation.map_ofNat`: a derivation vanishes on numeric literals.
+* `Derivation.restrictScalars_self`: an `R`-derivation, regarded as an `R`-derivation by restriction
+  of scalars, is itself.
 * `Derivation.map_pow_eq_zero_of_natCast_eq_zero`: a derivation vanishes on `n`-th powers when
   `(n : A) = 0`, for instance on `p`-th powers in characteristic `p`.
 * `Derivation.leibniz_prod`: the Leibniz rule for finite products.
@@ -60,6 +68,8 @@ A derivation over any scalars `S` which vanishes on the image of `R` is `R`-line
 * `Derivation.iterate_apply_prod_pow_of_apply_eq`: the iterates of such a derivation on a
   monomial in the coordinates.
 * `Derivation.iterate_sum_smul`: iterated differentiation commutes with scalar linear combinations.
+* `Derivation.leibniz_toLinearMap`: the linear map underlying a derivation satisfies the Leibniz
+  rule in the form used for linear endomorphisms.
 * `Derivation.iterate_apply_mul`: the general Leibniz rule for iterates of a derivation.
 * `Derivation.iterate_apply_mul_of_apply_eq_zero`: iterates commute with multiplication by a
   constant.
@@ -82,8 +92,13 @@ A derivation over any scalars `S` which vanishes on the image of `R` is `R`-line
 * `Derivation.leibniz_ringInverse_factorial_mul_pow_succ`: the derivative of the divided power
   `x ^ (j + 1) / (j + 1)!` when `D x = 1`.
 * `Derivation.squarefree_of_isUnit`: an element whose derivative is a unit is squarefree.
+* `Derivation.kerSubalgebra`, `Derivation.kerSubfield`: the subalgebra, respectively subfield, of
+  the elements killed by a derivation.
 * `Derivation.ofMapAlgebraMap`: a derivation killing the image of `R` as an `R`-derivation.
+* `Derivation.subRelative`: the difference of two `k`-derivations `S → M` agreeing on
+  `algebraMap R S`, viewed as an `R`-derivation `S → M`.
 * `Derivation.conjAlgEquiv`: a derivation transported along an algebra isomorphism.
+* `Derivation.conjAlgEquivₛₗ`: this transport as a map semilinear over the isomorphism.
 -/
 
 public section
@@ -93,10 +108,28 @@ namespace Derivation
 variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [AddCommMonoid M] [Algebra R A]
   [Module A M] [Module R M] (D : Derivation R A M)
 
+/-- The subalgebra of the elements killed by a derivation. -/
+def kerSubalgebra : Subalgebra R A where
+  carrier := {a | D a = 0}
+  mul_mem' ha hb := by simp_all
+  add_mem' ha hb := by simp_all
+  algebraMap_mem' := D.map_algebraMap
+
+variable {D} in
+/-- `D.kerSubalgebra` consists of the elements `a` with `D a = 0`. -/
+@[simp]
+theorem mem_kerSubalgebra {a : A} : a ∈ D.kerSubalgebra ↔ D a = 0 :=
+  Iff.rfl
+
 /-- A derivation vanishes on numeric literals. -/
 @[simp]
 theorem map_ofNat (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n : A)) = 0 := by
   rw [← Nat.cast_ofNat, map_natCast]
+
+/-- Restricting the scalars of an `R`-derivation along the identity of `R` leaves it unchanged. -/
+@[simp]
+theorem restrictScalars_self : D.restrictScalars R = D :=
+  ext (restrictScalars_apply R D)
 
 /-- A derivation annihilates `n`-th powers whenever `(n : A) = 0`; for instance, in
 characteristic `p` it annihilates `p`-th powers. -/
@@ -125,6 +158,17 @@ theorem apply_prod_pow_eq_zero {ι : Type*} {s : Finset ι} {f : ι → A} {e : 
   classical
   rw [leibniz_prod]
   exact Finset.sum_eq_zero fun j hj ↦ by simp [leibniz_pow, h j hj]
+
+/-- The correction from differentiating the coefficient is divisible by the omitted
+coordinate in the multiplier of the complementary product. -/
+theorem apply_mul_prod_of_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (D : Derivation R A A) {x : ι → A} (i : ι)
+    (h : ∀ j, D (x j) = if j = i then 1 else 0) (u : A) :
+    D (u * ∏ j, x j) = (u + x i * D u) * ∏ j ∈ Finset.univ.erase i, x j := by
+  rw [leibniz, leibniz_prod]
+  simp only [h, smul_eq_mul, mul_ite_zero, Fintype.sum_ite_eq', mul_one]
+  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), add_mul]
+  ac_rfl
 
 /-- A derivation dual to the `i`-th coordinate differentiates a monomial `∏ⱼ tⱼ ^ βⱼ` in the
 coordinates to `βᵢ ∏ⱼ tⱼ ^ (β - eᵢ)ⱼ`. -/
@@ -170,22 +214,20 @@ theorem iterate_sum_smul {ι : Type*} (D : Derivation R A A) (m : ℕ) (s : Fins
   simp only [LinearMap.map_smul] at h
   simpa only [pow_apply_eq_iterate, coeFn_coe] using h
 
-/-- **General Leibniz rule** for iterates of a derivation of a commutative algebra.
+/-- The linear map underlying a derivation satisfies the Leibniz rule
+`D (x * y) = D x * y + x * D y`, in the form taken by the Leibniz lemmas for linear endomorphisms
+such as `Module.End.pow_apply_mul_of_leibniz`. -/
+theorem leibniz_toLinearMap (D : Derivation R A A) (x y : A) :
+    (D : Module.End R A) (x * y) = (D : Module.End R A) x * y + x * (D : Module.End R A) y := by
+  simp [D.leibniz, add_comm, mul_comm]
 
-The statement and proof are adapted from Mathlib's `LieDerivation.iterate_apply_lie`
-(`Mathlib/Algebra/Lie/Derivation/Basic.lean`). -/
+/-- **General Leibniz rule** for iterates of a derivation of a commutative algebra. This is
+`Module.End.pow_apply_mul_of_leibniz` for the linear map underlying `D`. -/
 theorem iterate_apply_mul (D : Derivation R A A) (n : ℕ) (a b : A) :
     D^[n] (a * b) =
       ∑ ij ∈ Finset.antidiagonal n, n.choose ij.1 • (D^[ij.1] a * D^[ij.2] b) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_antidiagonal_choose_succ_nsmul (M := A) (fun i j => D^[i] a * D^[j] b) n]
-    simp only [Function.iterate_succ_apply', ih, map_sum, map_nsmul, leibniz, smul_eq_mul,
-      nsmul_add, Finset.sum_add_distrib]
-    congr 1
-    refine Finset.sum_congr rfl fun ij hij => ?_
-    rw [n.choose_symm_of_eq_add (Finset.mem_antidiagonal.1 hij).symm, mul_comm]
+  simpa [_root_.pow_apply_eq_iterate] using Module.End.pow_apply_mul_of_leibniz
+    D.leibniz_toLinearMap n a b
 
 /-- Iterates of a derivation commute with multiplication by an element whose derivative
 vanishes. -/
@@ -403,6 +445,26 @@ theorem leibniz_ringInverse (D : Derivation R A M) (a : A) :
 
 end Ring
 
+section Field
+
+variable {R K M : Type*} [CommSemiring R] [Field K] [Algebra R K] [AddCommGroup M]
+  [Module K M] [Module R M]
+
+/-- The subfield of the elements of a field killed by a derivation. -/
+def kerSubfield (D : Derivation R K M) : Subfield K where
+  __ := D.kerSubalgebra.toSubsemiring
+  neg_mem' ha := by simp_all
+  inv_mem' a ha := by
+    have h := D.leibniz_ringInverse a
+    simp_all
+
+/-- `D.kerSubfield` consists of the elements `a` with `D a = 0`. -/
+@[simp]
+theorem mem_kerSubfield {D : Derivation R K M} {a : K} : a ∈ D.kerSubfield ↔ D a = 0 :=
+  Iff.rfl
+
+end Field
+
 end Derivation
 
 namespace Derivation
@@ -429,6 +491,27 @@ theorem coe_ofMapAlgebraMap (D : Derivation S A M) (hD : ∀ r : R, D (algebraMa
 
 end OfMapAlgebraMap
 
+section SubRelative
+
+variable {k R S M : Type*} [CommRing k] [CommSemiring R] [CommRing S] [Algebra k S] [Algebra R S]
+  [AddCommGroup M] [Module S M] [Module k M] [Module R M] [IsScalarTower R S M]
+
+/-- The difference of two `k`-derivations `S → M` that agree on `algebraMap R S`, viewed as a
+relative `R`-derivation `S → M`. -/
+def subRelative (δ₁ δ₂ : Derivation k S M)
+    (h : ∀ r : R, δ₁ (algebraMap R S r) = δ₂ (algebraMap R S r)) :
+    Derivation R S M :=
+  (δ₁ - δ₂).ofMapAlgebraMap (R := R) fun r ↦ by simp [h r]
+
+/-- Evaluation of `subRelative` on `s : S` is `δ₁ s - δ₂ s`. -/
+@[simp]
+theorem subRelative_apply (δ₁ δ₂ : Derivation k S M)
+    (h : ∀ r : R, δ₁ (algebraMap R S r) = δ₂ (algebraMap R S r)) (s : S) :
+    subRelative δ₁ δ₂ h s = δ₁ s - δ₂ s := by
+  simp [subRelative]
+
+end SubRelative
+
 section ConjAlgEquiv
 
 variable {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B] [Algebra R A]
@@ -444,6 +527,18 @@ def conjAlgEquiv (D : Derivation R A A) (e : A ≃ₐ[R] B) : Derivation R B B w
 @[simp]
 theorem conjAlgEquiv_apply (D : Derivation R A A) (e : A ≃ₐ[R] B) (x : B) :
     D.conjAlgEquiv e x = e (D (e.symm x)) :=
+  (rfl)
+
+/-- Conjugation `D ↦ e ∘ D ∘ e⁻¹` of derivations by an isomorphism `e : A ≃ₐ[R] B`, as a map
+semilinear over `e`. -/
+def conjAlgEquivₛₗ (e : A ≃ₐ[R] B) : Derivation R A A →ₛₗ[(e : A →+* B)] Derivation R B B where
+  toFun D := D.conjAlgEquiv e
+  map_add' _ _ := by ext; simp
+  map_smul' _ _ := by ext; simp
+
+@[simp]
+theorem conjAlgEquivₛₗ_apply (e : A ≃ₐ[R] B) (D : Derivation R A A) :
+    conjAlgEquivₛₗ e D = D.conjAlgEquiv e :=
   (rfl)
 
 end ConjAlgEquiv

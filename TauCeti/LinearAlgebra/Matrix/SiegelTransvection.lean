@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.UnitaryTransvection
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Group.Hom.Defs
+import TauCeti.LinearAlgebra.Matrix.Congruence
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
@@ -74,7 +76,15 @@ isotropic points.
   `Matrix.siegelTransvection_mul_siegelTransvection_mul_neg_mul_neg_eq_unitaryTransvection`: the
   Heisenberg multiplication law, explicit right inverse `S(u, -w, -c - ε B(w, w))`, and commutator
   identity `τ_{u, ε (B(w₂, w₁) - B(w₁, w₂))}`.
-* `Matrix.mul_siegelTransvection`: the conjugation law `g S(u, w, c) = S(g u, g w, c) g`.
+* `Matrix.mul_siegelTransvection`: the intertwining law `g S(u, w, c) = S'(g u, g w, c) g` for
+  `σ(g)ᵀ Q' g = Q`, with `S'` the Siegel transformation of `Q'`; for `Q' = Q`, the conjugation law.
+* `Matrix.mul_siegelTransvection_mul`: if `B C = 1`, then `C S(u, w, c) B` is the Siegel
+  transformation of the Gram matrix `σ(B)ᵀ Q B` along `C u` and `C w`.
+* `Matrix.map_siegelTransvection`: the image under a ring homomorphism intertwining the
+  endomorphisms is the Siegel transformation of the image data.
+* `Matrix.siegelTransvection_smul_mul`: for `σ(a) = a`, `S(u, a w, a c) = 1 + a (S(u, w, c) - 1)`.
+* `Matrix.siegelTransvection_apply_mem`: over a `σ`-stable subring containing the entries of `Q`,
+  `u`, `w` and the scalars `ε`, `c`, the entries of `S(u, w, c)` lie in the subring.
 * `Matrix.transpose_map_siegelTransvection_mul`,
   `Matrix.transpose_map_siegelTransvection_mul_mul`, and
   `Matrix.transpose_map_siegelTransvection_mul_mul_self`: `σ(S(u, w, c))ᵀ Q` and, when
@@ -90,6 +100,11 @@ isotropic points.
 * L. C. Grove, *Classical Groups and Geometric Algebra*, Graduate Studies in Mathematics 39
   (2002), Chapter 11.
 * M. Eichler, *Quadratische Formen und orthogonale Gruppen*, Springer (1952).
+* `Matrix.mul_siegelTransvection_mul` and `Matrix.siegelTransvection_apply_mem` are extracted and
+  generalized from the proof of `New.Filling.isIntMatrix_ideleM_inv_smul_eichler` in
+  `src/New/Spanning/Unfolding/ReducedPoints.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -112,6 +127,15 @@ theorem siegelTransvection_def (Q : Matrix n n R) (σ : R →+* R) (ε : R) (u w
     Q.siegelTransvection σ ε u w c =
       1 + vecMulVec (w + c • u) ((σ ∘ u) ᵥ* Q) - ε • vecMulVec u ((σ ∘ w) ᵥ* Q) :=
   (rfl)
+
+/-- The entry `(i, j)` of the Siegel transformation `S(u, w, c)` is
+`δ_{ij} + (w_i + c u_i) (σ(u)ᵀ Q)_j - ε u_i (σ(w)ᵀ Q)_j`. -/
+theorem siegelTransvection_apply (Q : Matrix n n R) (σ : R →+* R) (ε : R) (u w : n → R) (c : R)
+    (i j : n) :
+    Q.siegelTransvection σ ε u w c i j =
+      (1 : Matrix n n R) i j + (w i + c * u i) * ((σ ∘ u) ᵥ* Q) j -
+        ε * (u i * ((σ ∘ w) ᵥ* Q) j) := by
+  simp [siegelTransvection_def, vecMulVec_apply]
 
 /-- For `w = 0`, the Siegel transformation `S(u, 0, c)` is the unitary transvection `τ_{u,c}`. -/
 @[simp]
@@ -234,14 +258,17 @@ theorem siegelTransvection_mul_siegelTransvection_mul_neg_mul_neg_eq_unitaryTran
   simp only [comp_add_dotProduct_mulVec, mulVec_neg, dotProduct_neg]
   ring
 
-/-- **The conjugation law.** A matrix `g` preserving the form, `σ(g)ᵀ Q g = Q`, conjugates
-`S(u, w, c)` to `S(g u, g w, c)`: `g * S(u, w, c) = S(g u, g w, c) * g`. -/
-theorem mul_siegelTransvection {g : Matrix n n R} (hg : (g.map σ)ᵀ * Q * g = Q) (w : n → R)
+/-- **The conjugation law.** If `σ(g)ᵀ Q' g = Q`, that is, `g` carries the form of `Q` to that of
+`Q'`, then `g` intertwines `S(u, w, c)` for `Q` with `S(g u, g w, c)` for `Q'`:
+`g * S(u, w, c) = S'(g u, g w, c) * g`. For `Q' = Q` this is the conjugation by an isometry. -/
+theorem mul_siegelTransvection {g Q' : Matrix n n R} (hg : (g.map σ)ᵀ * Q' * g = Q) (w : n → R)
     (c : R) :
     g * Q.siegelTransvection σ ε u w c =
-      Q.siegelTransvection σ ε (g *ᵥ u) (g *ᵥ w) c * g := by
+      Q'.siegelTransvection σ ε (g *ᵥ u) (g *ᵥ w) c * g := by
+  have key (x : n → R) : (σ ∘ (g *ᵥ x)) ᵥ* Q' ᵥ* g = (σ ∘ x) ᵥ* Q := by
+    rw [comp_mulVec_vecMul_vecMul_eq, hg]
   simp [siegelTransvection_def, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_add, Matrix.add_mul,
-    mul_vecMulVec, vecMulVec_mul, mulVec_add, mulVec_smul, comp_mulVec_vecMul_vecMul hg]
+    mul_vecMulVec, vecMulVec_mul, mulVec_add, mulVec_smul, key]
 
 /-- For an involutive `σ` and `σ(Q)ᵀ = ε Q`, left-multiplying `Q` by the transposed conjugate of
 `S(u, w, c)` gives `Q + ε (Q u) (σ(w + c u)ᵀ Q) - (Q w) (σ(u)ᵀ Q)`. -/
@@ -301,6 +328,51 @@ theorem transpose_map_siegelTransvection_mul_mul_self (hσ : Function.Involutive
     (hc : c + ε * σ c + ε * ((σ ∘ w) ⬝ᵥ (Q *ᵥ w)) = 0) :
     ((Q.siegelTransvection σ ε u w c).map σ)ᵀ * Q * Q.siegelTransvection σ ε u w c = Q := by
   rw [transpose_map_siegelTransvection_mul_mul hσ hQ hu huw, hc, zero_smul, add_zero]
+
+/-- **Change of Gram matrix.** If `B C = 1` and `Q' = σ(B)ᵀ Q B` is the Gram matrix of the form
+in the basis given by the columns of `B`, then `C S(u, w, c) B` is the Siegel transformation of
+`Q'` along the coordinates `C u` and `C w`. -/
+theorem mul_siegelTransvection_mul {B C Q' : Matrix n n R} (hBC : B * C = 1)
+    (hQ' : (B.map σ)ᵀ * Q * B = Q') (w : n → R) (c : R) :
+    C * Q.siegelTransvection σ ε u w c * B =
+      Q'.siegelTransvection σ ε (C *ᵥ u) (C *ᵥ w) c := by
+  have hC : (C.map σ)ᵀ * Q' * C = Q := by
+    simpa only [one_smul] using smul_transpose_map_mul_mul_eq_of_mul_eq_one σ hBC (a := 1) (e := 1)
+      (by simpa only [one_smul] using hQ')
+  rw [mul_siegelTransvection hC, Matrix.mul_assoc, mul_eq_one_comm.1 hBC, Matrix.mul_one]
+
+/-- **The image of a Siegel transformation under a ring homomorphism.** If `f` intertwines `σ`
+and `τ`, the entrywise image of `S(u, w, c)` is the Siegel transformation of the image data. -/
+theorem map_siegelTransvection {S : Type*} [CommRing S] (f : R →+* S) {τ : S →+* S}
+    (hστ : ∀ x, f (σ x) = τ (f x)) (Q : Matrix n n R) (ε : R) (u w : n → R) (c : R) :
+    (Q.siegelTransvection σ ε u w c).map f =
+      (Q.map f).siegelTransvection τ (f ε) (f ∘ u) (f ∘ w) (f c) := by
+  ext i j
+  simp [siegelTransvection_apply, Matrix.one_apply, apply_ite f, vecMul, dotProduct, map_sum, hστ]
+
+/-- Scaling `w` by a scalar `a` fixed by `σ`, and `c` by `a`, scales `S(u, w, c) - 1` by `a`. -/
+theorem siegelTransvection_smul_mul {a : R} (ha : σ a = a) (w : n → R) (c : R) :
+    Q.siegelTransvection σ ε u (a • w) (a * c) =
+      1 + a • (Q.siegelTransvection σ ε u w c - 1) := by
+  ext i j
+  rw [Matrix.add_apply, Matrix.smul_apply, Matrix.sub_apply, siegelTransvection_apply,
+    siegelTransvection_apply, TauCeti.map_comp_smul, ha, smul_vecMul]
+  simp only [Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- **Integrality of a Siegel transformation.** Over a subring `𝒪` stable under `σ`, if `Q`,
+`ε`, `u`, `w` and `c` have entries in `𝒪`, so does `S(u, w, c)`. -/
+theorem siegelTransvection_apply_mem {𝒪 : Subring R} (hσ : ∀ r ∈ 𝒪, σ r ∈ 𝒪)
+    (hQ : ∀ i j, Q i j ∈ 𝒪) (hε : ε ∈ 𝒪) (hu : ∀ i, u i ∈ 𝒪) {w : n → R} (hw : ∀ i, w i ∈ 𝒪)
+    {c : R} (hc : c ∈ 𝒪) (i j : n) :
+    Q.siegelTransvection σ ε u w c i j ∈ 𝒪 := by
+  have hv {x : n → R} (hx : ∀ i, x i ∈ 𝒪) (j : n) : ((σ ∘ x) ᵥ* Q) j ∈ 𝒪 := by
+    rw [vecMul]
+    exact TauCeti.dotProduct_mem (fun k ↦ hσ _ (hx k)) fun k ↦ hQ k j
+  rw [siegelTransvection_apply]
+  exact sub_mem
+    (add_mem (one_mem 𝒪.matrix i j) (mul_mem (add_mem (hw i) (mul_mem hc (hu i))) (hv hu j)))
+    (mul_mem hε (mul_mem (hu i) (hv hw j)))
 
 section Field
 

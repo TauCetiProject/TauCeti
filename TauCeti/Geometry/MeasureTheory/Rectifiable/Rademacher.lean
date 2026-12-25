@@ -22,16 +22,23 @@ import TauCeti.Topology.EMetricSpace.Lipschitz
 Every locally Lipschitz map `g : V → W` on a countably `k`-rectifiable, `μHE[k]`-null-measurable
 set `E` with locally finite restricted measure `μHE[k].restrict E` is tangentially differentiable
 at `μHE[k]`-almost every point of `E`, and both `tangentialFDeriv k E g` and
-`tangentialJacobian k E g` are `μHE[k].restrict E`-a.e. measurable.
+`tangentialJacobian k E g` are `μHE[k].restrict E`-a.e. measurable, as is
+`tangentialCoareaJacobian k E g`.
 
 The proof refines a disjoint Borel bi-Lipschitz cover of `E` so that `g` extends globally as a
 Lipschitz map `gExt n` on each patch
 (`LocallyLipschitzOn.exists_disjoint_measurable_bilipschitz_extension_cover`). Classical
-Rademacher's theorem on `EuclideanSpace ℝ (Fin k)` combined with Lebesgue density and the
-patchwise chain rule (`Rectifiable.TangentialFDeriv`) then yields a.e. tangential
-differentiability (hence `μHE[k].restrict E`-a.e. additivity and subtraction of `tangentialFDeriv`,
-complementing unconditional `tangentialFDeriv_const_smul` and `tangentialFDeriv_neg`), sharp norm
-and Jacobian bounds `‖D x‖ ≤ K` and `J x ≤ K ^ k` for `LipschitzOnWith K g E`, and patchwise
+Rademacher's theorem on `EuclideanSpace ℝ (Fin k)` and Lebesgue density give, at almost every
+parameter of a patch, the hypotheses of the chain rules in a parametrization
+(`TauCeti.ae_hasFDerivWithinAt_comp_and_density_on_patch`), a lemma that the area formula
+(`Rectifiable.AreaFormula`) and the coarea formula (`Rectifiable.TangentialCoarea`) also use. The
+patchwise chain rule (`Rectifiable.TangentialFDeriv`) then gives the tangential derivative at
+almost every point of each patch (`TauCeti.ae_exists_hasTangentialFDerivAt_on_patch`), hence a.e.
+tangential differentiability (hence `μHE[k].restrict E`-a.e. additivity and subtraction of
+`tangentialFDeriv`, complementing unconditional `tangentialFDeriv_const_smul` and
+`tangentialFDeriv_neg`), sharp norm
+and Jacobian bounds `‖D x‖ ≤ K`, `J x ≤ K ^ k` and
+`tangentialCoareaJacobian k E g x ≤ K ^ dim W` for `LipschitzOnWith K g E`, and patchwise
 measurable formulas enabling integration of the tangential Jacobian in `Rectifiable.AreaFormula`.
 
 ## References
@@ -83,8 +90,39 @@ theorem ae_regular_and_density_on_patch {V : Type*} [NormedAddCommGroup V] [Inne
   exact ⟨hdiff, ((fderiv ℝ f u).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp fun h0 => hJ ⟨huB, h0⟩,
     by simpa only [addHaar_closedBall_center] using not_not.mp fun h => hD ⟨h, huB⟩,
     not_not.mp fun h => hT ⟨huB, h⟩⟩
-private lemma ae_patch_tangential {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-    [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup W]
+/-- **The parametrized chain rule data on a patch.** Let `f` be a bi-Lipschitz parametrization of a
+patch `f '' B ⊆ E`, and let `g` agree on the patch with a Lipschitz map `gExt`. Almost every
+parameter `u ∈ B` satisfies the hypotheses of the parametrization chain rules of
+`Rectifiable.TangentialFDeriv`, such as `HasFDerivWithinAt.hasTangentialFDerivAt_of_comp`: `f` is
+differentiable at `u` with injective derivative, `g ∘ f` has derivative `fderiv ℝ (gExt ∘ f) u`
+within `B`, the set `B` has density one at `u`, and `E \ f '' B` has density zero at `f u`. -/
+theorem ae_hasFDerivWithinAt_comp_and_density_on_patch {V W : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W] {k : ℕ} {E : Set V}
+    {g gExt : V → W} (hEm : NullMeasurableSet E μHE[k]) [IsLocallyFiniteMeasure (μHE[k].restrict E)]
+    {KExt : ℝ≥0} (hgExt_lip : LipschitzWith KExt gExt) {B : Set (Euc[k])} {f : Euc[k] → V}
+    (hgExt_eq : EqOn g gExt (f '' B)) {K_f L_f : ℝ≥0} (hBm : MeasurableSet B)
+    (hf_lip : LipschitzWith K_f f) (hf_anti : AntilipschitzWith L_f (B.domRestrict f)) :
+    ∀ᵐ u ∂volume, u ∈ B → DifferentiableAt ℝ f u ∧ Injective (fderiv ℝ f u) ∧
+      HasFDerivWithinAt (g ∘ f) (fderiv ℝ (gExt ∘ f) u) B u ∧
+      Tendsto (fun r => volume (B ∩ closedBall u r) / ω[k](r)) (𝓝[>] 0) (𝓝 1) ∧
+      Tendsto (fun r => μHE[finrank ℝ (Euc[k])] ((E \ f '' B) ∩ closedBall (f u) r) /
+        ω[finrank ℝ (Euc[k])](r)) (𝓝[>] 0) (𝓝 0) := by
+  filter_upwards [ae_regular_and_density_on_patch hEm hBm hf_lip hf_anti,
+    (hgExt_lip.comp hf_lip).ae_differentiableAt] with u hreg hgf_diff huB
+  obtain ⟨hf_diff, hinj, hdens, hdiff⟩ := hreg huB
+  refine ⟨hf_diff, hinj, hgf_diff.hasFDerivAt.hasFDerivWithinAt.congr
+    (fun _ hv => hgExt_eq (mem_image_of_mem f hv)) (hgExt_eq (mem_image_of_mem f huB)), hdens, ?_⟩
+  rwa [finrank_euclideanSpace_fin]
+/-- **The tangential derivative on a patch.** Let `f` be a bi-Lipschitz parametrization of a patch
+`f '' B ⊆ E`, and let `g` agree on the patch with a Lipschitz map `gExt`. Almost every point `x` of
+the patch is `f u` for a parameter `u ∈ B` satisfying the conclusions of
+`TauCeti.ae_hasFDerivWithinAt_comp_and_density_on_patch`, at which `g` has approximate tangential
+derivative `D(gExt ∘ f)(u) ∘ (Df(u))⁺` along `E`, where `(Df(u))⁺` is the left inverse
+`ContinuousLinearMap.gramLeftInverse` of the injective derivative `Df(u)`. -/
+theorem ae_exists_hasTangentialFDerivAt_on_patch {V W : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    [NormedAddCommGroup W]
     [NormedSpace ℝ W] [FiniteDimensional ℝ W] {k : ℕ} {E : Set V} {g gExt : V → W}
     (hEm : NullMeasurableSet E μHE[k]) [IsLocallyFiniteMeasure (μHE[k].restrict E)] {KExt : ℝ≥0}
     (hgExt_lip : LipschitzWith KExt gExt) {B : Set (Euc[k])} {f : Euc[k] → V}
@@ -99,24 +137,17 @@ private lemma ae_patch_tangential {V W : Type*} [NormedAddCommGroup V] [InnerPro
       Tendsto (fun r => volume (B ∩ closedBall u r) / ω[k](r)) (𝓝[>] 0) (𝓝 1) ∧
       Tendsto (fun r => μHE[finrank ℝ (Euc[k])] ((E \ f '' B) ∩ closedBall (f u) r) /
         ω[finrank ℝ (Euc[k])](r)) (𝓝[>] 0) (𝓝 0) := by
-  let U := Euc[k]
-  have hae := ((ae_regular_and_density_on_patch hEm hBm hf_lip hf_anti).and
-    (hgExt_lip.comp hf_lip).ae_differentiableAt).mono fun _ h (huB : _ ∈ B) =>
-      And.intro (h.1 huB) h.2
-  have himg :=
-    (hf_lip.lipschitzOnWith (s := B)).ae_euclideanHausdorffMeasure_exists_of_addHaar volume hae
-  rw [finrank_euclideanSpace_fin] at himg
-  filter_upwards [himg] with x hx hxB
-  obtain ⟨u, huB, rfl, ⟨hf_diff, hinj, hdens, hdiff⟩, hgf_diff⟩ := hx hxB
-  have hgf_w := hgf_diff.hasFDerivAt.hasFDerivWithinAt.congr
-    (fun _ hv => hgExt_eq (mem_image_of_mem f hv)) (hgExt_eq (mem_image_of_mem f huB))
-  have hdiff' : Tendsto (fun r => μHE[finrank ℝ U] ((E \ f '' B) ∩ closedBall (f u) r) /
-      ω[finrank ℝ U](r)) (𝓝[>] 0) (𝓝 0) := by
-    dsimp only [U]; rwa [finrank_euclideanSpace_fin]
-  exact ⟨u, huB, rfl, hinj, hf_diff.hasFDerivAt.hasFDerivWithinAt, hgf_w,
-    by simpa only [U, finrank_euclideanSpace_fin] using
-      hf_diff.hasFDerivAt.hasFDerivWithinAt.hasTangentialFDerivAt_of_comp hinj hf_anti huB hsub
-        hdens hdiff' hgf_w, hdens, hdiff'⟩
+  have himg := (hf_lip.lipschitzOnWith (s := B)).ae_euclideanHausdorffMeasure_exists_of_addHaar
+    volume (ae_hasFDerivWithinAt_comp_and_density_on_patch hEm hgExt_lip hgExt_eq hBm hf_lip
+      hf_anti)
+  have hμ : ae (μHE[k] : Measure V) ≤ ae μHE[finrank ℝ (Euc[k])] := by
+    rw [finrank_euclideanSpace_fin]
+  filter_upwards [himg.filter_mono hμ] with x hx hxB
+  obtain ⟨u, huB, rfl, hf_diff, hinj, hgf_w, hdens, hdiff⟩ := hx hxB
+  have hf_w := hf_diff.hasFDerivAt.hasFDerivWithinAt (s := B)
+  have htan := hf_w.hasTangentialFDerivAt_of_comp hinj hf_anti huB hsub hdens hdiff hgf_w
+  rw [finrank_euclideanSpace_fin] at htan
+  exact ⟨u, huB, rfl, hinj, hf_w, hgf_w, htan, hdens, hdiff⟩
 end TauCeti
 section RectifiableRademacher
 open TauCeti
@@ -151,8 +182,8 @@ theorem ae_hasTangentialFDerivAt [NormedSpace ℝ W] [FiniteDimensional ℝ W] :
   obtain ⟨B, f, gExt, _, _, _, hBm, _, hbi, hgExt, _, hsubE, hcover_ae⟩ :=
     hg.exists_disjoint_measurable_bilipschitz_extension_cover hE hEm
   filter_upwards [hcover_ae.symm.subset, ae_all_iff.mpr fun n =>
-    ae_patch_tangential hEm (hgExt n).1 (hgExt n).2 (hBm n) (hbi n).1 (hbi n).2
-      (hsubE n)] with x hcov hp hxE
+    ae_exists_hasTangentialFDerivAt_on_patch hEm (hgExt n).1 (hgExt n).2 (hBm n) (hbi n).1
+      (hbi n).2 (hsubE n)] with x hcov hp hxE
   obtain ⟨n, hxn⟩ := mem_iUnion.mp (hcov hxE)
   obtain ⟨_, _, rfl, _, _, _, htan, _, _⟩ := hp n hxn
   exact hasTangentialFDerivAt_tangentialFDeriv ⟨_, htan⟩
@@ -170,8 +201,8 @@ theorem aemeasurable_tangentialFDeriv [NormedSpace ℝ W] [FiniteDimensional ℝ
     exact (continuous_fst.clm_comp continuous_snd).measurable.comp
       ((measurable_fderiv ℝ (gExt ∘ f)).prodMk
         ((continuous_fst.clm_comp continuous_snd).measurable.comp (hm_inv.prodMk hm_adj)))
-  · filter_upwards [ae_patch_tangential hEm hgExt_lip hgExt_eq hBm hf_lip hf_anti hsub]
-      with x hx hxB
+  · filter_upwards [ae_exists_hasTangentialFDerivAt_on_patch hEm hgExt_lip hgExt_eq hBm hf_lip
+      hf_anti hsub] with x hx hxB
     obtain ⟨u, huB, rfl, _, _, _, htan, _, _⟩ := hx hxB
     exact ⟨u, huB, rfl, htan.tangentialFDeriv_eq⟩
 /-- Measurability of `tangentialJacobian` for `LocallyLipschitzOn`. -/
@@ -182,12 +213,19 @@ theorem aemeasurable_tangentialJacobian [InnerProductSpace ℝ W] [FiniteDimensi
   refine ⟨fun u => (fderiv ℝ (gExt ∘ f) u).toLinearMap.normDet / (fderiv ℝ f u).toLinearMap.normDet,
     (ContinuousLinearMap.continuous_normDet.measurable.comp (measurable_fderiv ℝ (gExt ∘ f))).div
     (ContinuousLinearMap.continuous_normDet.measurable.comp (measurable_fderiv ℝ f)), ?_⟩
-  filter_upwards [ae_patch_tangential hEm hgExt_lip hgExt_eq hBm hf_lip hf_anti hsub] with x hx hxB
+  filter_upwards [ae_exists_hasTangentialFDerivAt_on_patch hEm hgExt_lip hgExt_eq hBm hf_lip
+    hf_anti hsub] with x hx hxB
   obtain ⟨u, huB, rfl, hinj, hf_w, hgf_w, _, hdens, hdiff'⟩ := hx hxB
   refine ⟨u, huB, rfl, eq_div_of_mul_eq
     (((fderiv ℝ f u).toLinearMap.normDet_ne_zero_tfae.out 5 1).mp hinj) ?_⟩
   simpa only [finrank_euclideanSpace_fin] using
     hf_w.tangentialJacobian_mul_normDet hinj hf_anti huB hsub hdens hdiff' hgf_w
+/-- Measurability of `tangentialCoareaJacobian` for `LocallyLipschitzOn`. -/
+theorem aemeasurable_tangentialCoareaJacobian [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
+    AEMeasurable (tangentialCoareaJacobian k E g) (μHE[k].restrict E) :=
+  (ContinuousLinearMap.continuous_normDet_adjoint.measurable.comp_aemeasurable
+    (hg.aemeasurable_tangentialFDeriv hE hEm)).congr
+      (.of_forall fun x ↦ (tangentialCoareaJacobian_def k E g x).symm)
 omit hg in
 /-- Almost-everywhere additivity of `tangentialFDeriv` for locally Lipschitz maps on `E`. -/
 theorem tangentialFDeriv_add_ae_eq [NormedSpace ℝ W] [FiniteDimensional ℝ W] {g₁ g₂ : V → W}
@@ -220,8 +258,8 @@ theorem ae_hasTangentialFDerivAt_and_norm_le [NormedSpace ℝ W] [FiniteDimensio
   obtain ⟨B, f, _, _, hBm, _, hbi, _, hsubE, hcover_ae⟩ :=
     hE.exists_disjoint_measurable_bilipschitz_cover hEm
   filter_upwards [hcover_ae.symm.subset, ae_all_iff.mpr fun n =>
-    ae_patch_tangential hEm hgExt_lip (hgExt_eq.mono (hsubE n)) (hBm n) (hbi n).1 (hbi n).2
-      (hsubE n)] with x hcov hp hxE
+    ae_exists_hasTangentialFDerivAt_on_patch hEm hgExt_lip (hgExt_eq.mono (hsubE n)) (hBm n)
+      (hbi n).1 (hbi n).2 (hsubE n)] with x hcov hp hxE
   obtain ⟨n, hxn⟩ := mem_iUnion.mp (hcov hxE)
   obtain ⟨u, huB, rfl, hinj, hf_w, hgf_w, htan, hdens, hdiff'⟩ := hp n hxn
   exact ⟨hasTangentialFDerivAt_tangentialFDeriv ⟨_, htan⟩, by
@@ -238,14 +276,40 @@ theorem ae_norm_tangentialFDeriv_le [NormedSpace ℝ W] [FiniteDimensional ℝ W
 theorem aemeasurable_tangentialFDeriv [NormedSpace ℝ W] [FiniteDimensional ℝ W] :
     AEMeasurable (D) (μHE[k].restrict E) :=
   hg.locallyLipschitzOn.aemeasurable_tangentialFDeriv hE hEm
+/-- Applying the tangential derivative of a map that is `K`-Lipschitz on `E` to a vector field `v`
+multiplies norms by at most `K`, almost everywhere on `E`. -/
+theorem ae_norm_tangentialFDeriv_apply_le [NormedSpace ℝ W] [FiniteDimensional ℝ W] (v : V → V) :
+    ∀ᵐ x ∂μHE[k].restrict E, ‖D x (v x)‖ ≤ K * ‖v x‖ :=
+  ((ae_restrict_iff'₀ hEm).2 (hg.ae_norm_tangentialFDeriv_le hE hEm)).mono fun _ hx ↦
+    ContinuousLinearMap.le_of_opNorm_le _ hx _
+/-- The tangential derivative of a map that is Lipschitz on `E`, applied to a vector field that is
+integrable on `E`, is integrable on `E`. -/
+theorem integrableOn_tangentialFDeriv_apply [NormedSpace ℝ W] [FiniteDimensional ℝ W] {v : V → V}
+    (hv : IntegrableOn v E μHE[k]) : IntegrableOn (fun x ↦ D x (v x)) E μHE[k] :=
+  (hv.norm.const_mul _).mono'
+    ((ContinuousLinearMap.id ℝ (V →L[ℝ] W)).aestronglyMeasurable_comp₂
+      (hg.aemeasurable_tangentialFDeriv hE hEm).aestronglyMeasurable hv.aestronglyMeasurable)
+    (hg.ae_norm_tangentialFDeriv_apply_le hE hEm v)
 /-- Almost-everywhere sharp bound `tangentialJacobian k E g x ≤ K ^ k` for `LipschitzOnWith`. -/
 theorem ae_tangentialJacobian_le [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] : ∀ᵐ x ∂μHE[k],
     x ∈ E → J x ≤ (K : ℝ) ^ k := (hg.ae_hasTangentialFDerivAt_and_norm_le hE hEm).mono fun _ h hx =>
   (h hx).1.tangentialJacobian_le_opNorm_pow.trans (pow_le_pow_left₀ (norm_nonneg _) (h hx).2 _)
+/-- If `E` is countably `k`-rectifiable and `μHE[k]`-null-measurable, with `μHE[k]` locally finite
+on `E`, then the tangential coarea Jacobian of a map that is `K`-Lipschitz on `E` is at most
+`K ^ dim W` at `μHE[k]`-almost every point of `E`. -/
+theorem ae_tangentialCoareaJacobian_le [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
+    ∀ᵐ x ∂μHE[k], x ∈ E → tangentialCoareaJacobian k E g x ≤ (K : ℝ) ^ finrank ℝ W :=
+  (hg.ae_hasTangentialFDerivAt_and_norm_le hE hEm).mono fun _ h hx ↦
+    (h hx).1.tangentialCoareaJacobian_le_opNorm_pow.trans
+      (pow_le_pow_left₀ (norm_nonneg _) (h hx).2 _)
 /-- Measurability of `tangentialJacobian` for `LipschitzOnWith`. -/
 theorem aemeasurable_tangentialJacobian [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
     AEMeasurable (J) (μHE[k].restrict E) :=
   hg.locallyLipschitzOn.aemeasurable_tangentialJacobian hE hEm
+/-- Measurability of `tangentialCoareaJacobian` for `LipschitzOnWith`. -/
+theorem aemeasurable_tangentialCoareaJacobian [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
+    AEMeasurable (tangentialCoareaJacobian k E g) (μHE[k].restrict E) :=
+  hg.locallyLipschitzOn.aemeasurable_tangentialCoareaJacobian hE hEm
 end LipschitzOnWith
 namespace LipschitzWith
 variable {K : ℝ≥0} (hg : LipschitzWith K g) (hE : CountablyRectifiable k E)
@@ -260,6 +324,11 @@ theorem ae_norm_tangentialFDeriv_le [NormedSpace ℝ W] [FiniteDimensional ℝ W
 /-- Almost-everywhere sharp bound `tangentialJacobian k E g x ≤ K ^ k` for `K`-Lipschitz maps. -/
 theorem ae_tangentialJacobian_le [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] : ∀ᵐ x ∂μHE[k],
     x ∈ E → J x ≤ (K : ℝ) ^ k := hg.lipschitzOnWith.ae_tangentialJacobian_le hE hEm
+/-- Almost-everywhere bound `tangentialCoareaJacobian k E g x ≤ K ^ dim W` for `K`-Lipschitz
+maps. -/
+theorem ae_tangentialCoareaJacobian_le [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
+    ∀ᵐ x ∂μHE[k], x ∈ E → tangentialCoareaJacobian k E g x ≤ (K : ℝ) ^ finrank ℝ W :=
+  hg.lipschitzOnWith.ae_tangentialCoareaJacobian_le hE hEm
 /-- Measurability of `tangentialFDeriv` for `K`-Lipschitz maps. -/
 theorem aemeasurable_tangentialFDeriv [NormedSpace ℝ W] [FiniteDimensional ℝ W] :
     AEMeasurable (D) (μHE[k].restrict E) := hg.lipschitzOnWith.aemeasurable_tangentialFDeriv hE hEm
@@ -267,6 +336,10 @@ theorem aemeasurable_tangentialFDeriv [NormedSpace ℝ W] [FiniteDimensional ℝ
 theorem aemeasurable_tangentialJacobian [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
     AEMeasurable (J) (μHE[k].restrict E) :=
   hg.lipschitzOnWith.aemeasurable_tangentialJacobian hE hEm
+/-- Measurability of `tangentialCoareaJacobian` for `K`-Lipschitz maps. -/
+theorem aemeasurable_tangentialCoareaJacobian [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
+    AEMeasurable (tangentialCoareaJacobian k E g) (μHE[k].restrict E) :=
+  hg.lipschitzOnWith.aemeasurable_tangentialCoareaJacobian hE hEm
 end LipschitzWith
 namespace LocallyLipschitz
 variable (hg : LocallyLipschitz g) (hE : CountablyRectifiable k E)
@@ -283,5 +356,9 @@ theorem aemeasurable_tangentialFDeriv [NormedSpace ℝ W] [FiniteDimensional ℝ
 theorem aemeasurable_tangentialJacobian [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
     AEMeasurable (J) (μHE[k].restrict E) :=
   hg.locallyLipschitzOn.aemeasurable_tangentialJacobian hE hEm
+/-- Measurability of `tangentialCoareaJacobian` for locally Lipschitz maps. -/
+theorem aemeasurable_tangentialCoareaJacobian [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
+    AEMeasurable (tangentialCoareaJacobian k E g) (μHE[k].restrict E) :=
+  hg.locallyLipschitzOn.aemeasurable_tangentialCoareaJacobian hE hEm
 end LocallyLipschitz
 end RectifiableRademacher

@@ -43,7 +43,6 @@ finiteness hypothesis on `A`.
   `a ↦ (a⁽ᵏ⁾)ₖ`.
 * `TauCeti.HasseSchmidtAlgebra.map`: the map of Hasse–Schmidt algebras induced by an algebra map,
   `a⁽ᵏ⁾ ↦ (φ a)⁽ᵏ⁾`.
-* `TauCeti.JetAlgebra.zeroAlgEquiv`: the jet algebra of order zero is `A`.
 
 ## Main results
 
@@ -383,6 +382,12 @@ noncomputable def homEquiv :
 
 variable {R A m T}
 
+/-- `TauCeti.JetAlgebra.homEquiv` is the universal property
+`TauCeti.HasseSchmidtAlgebra.homEquiv` followed by
+`TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot`. -/
+theorem homEquiv_apply_eq_equivAlgHomAdjoinRoot (g : JetAlgebra R A m →ₐ[R] T) :
+    homEquiv R A m T g = equivAlgHomAdjoinRoot (HasseSchmidtAlgebra.homEquiv R A m T g) := (rfl)
+
 @[simp]
 theorem homEquiv_apply (g : JetAlgebra R A m →ₐ[R] T) (a : A) :
     homEquiv R A m T g a = ∑ k ∈ Finset.range (m + 1),
@@ -415,36 +420,6 @@ theorem homEquiv_comp_apply {T' : Type*} [CommRing T'] [Algebra R T']
   simp only [homEquiv, Equiv.trans_apply, HasseSchmidtAlgebra.homEquiv_comp,
     equivAlgHomAdjoinRoot_compHasseSchmidtDerivation_apply]
 
-section Zero
-
-variable (R) (S : Type*) [CommRing S] [Algebra R S]
-
-/-- **The jet algebra of order zero of `S` is `S`**: `a⁽⁰⁾ ↦ a`, the jets of order zero of `Spec S`
-being its points. -/
-noncomputable def zeroAlgEquiv : JetAlgebra R S 0 ≃ₐ[R] S :=
-  AlgEquiv.ofAlgHom
-    ((HasseSchmidtAlgebra.homEquiv R S _ S).symm
-      ((equivAlgHom.symm (AlgHom.id R S)).restrict Nat.cast_zero.le))
-    (universalDerivation R S _).zerothAlgHom
-    (AlgHom.ext fun a ↦ by simp)
-    (HasseSchmidtAlgebra.hom_ext fun a k ↦ by
-      rcases Nat.eq_zero_or_pos k with rfl | hk
-      · simp
-      · rw [HasseSchmidtAlgebra.jetCoord_eq_zero_of_lt (by exact_mod_cast hk), map_zero,
-          map_zero])
-
-variable {R S}
-
-@[simp]
-theorem zeroAlgEquiv_jetCoord_zero (a : S) : zeroAlgEquiv R S (jetCoord R (0 : ℕ) a 0) = a := by
-  simp [zeroAlgEquiv]
-
-@[simp]
-theorem zeroAlgEquiv_symm_apply (a : S) : (zeroAlgEquiv R S).symm a = jetCoord R (0 : ℕ) a 0 := by
-  simp [zeroAlgEquiv]
-
-end Zero
-
 end JetAlgebra
 
 /-! ### Arcs -/
@@ -462,6 +437,12 @@ noncomputable def homEquiv : (ArcAlgebra R A →ₐ[R] T) ≃ (A →ₐ[R] Power
   (HasseSchmidtAlgebra.homEquiv R A ⊤ T).trans equivAlgHomPowerSeries
 
 variable {R A T}
+
+/-- `TauCeti.ArcAlgebra.homEquiv` is the universal property
+`TauCeti.HasseSchmidtAlgebra.homEquiv` followed by
+`TauCeti.HasseSchmidtDerivation.equivAlgHomPowerSeries`. -/
+theorem homEquiv_apply_eq_equivAlgHomPowerSeries (g : ArcAlgebra R A →ₐ[R] T) :
+    homEquiv R A T g = equivAlgHomPowerSeries (HasseSchmidtAlgebra.homEquiv R A ⊤ T g) := (rfl)
 
 @[simp]
 theorem coeff_homEquiv_apply (g : ArcAlgebra R A →ₐ[R] T) (a : A) (k : ℕ) :
