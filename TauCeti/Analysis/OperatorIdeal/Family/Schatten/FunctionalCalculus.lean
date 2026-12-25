@@ -10,8 +10,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 public import Mathlib.Algebra.Star.Orthogonal
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.InnerProductSpace.BorelCalculus.FiniteResolution
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Quasicommutator
 import TauCeti.Analysis.SpecialFunctions.Bernstein
@@ -73,15 +72,6 @@ variable (p : ℝ≥0∞) [Fact (1 ≤ p)] {E F : Type*}
   [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
   {A : F →L[ℂ] F} {B : E →L[ℂ] E} {a b : ℝ} {K : ℝ≥0} {C : ℝ≥0∞}
 
-/-- A real polynomial with `|q'| ≤ K` on `[a, b]` is `K`-Lipschitz there. -/
-private theorem lipschitzOnWith_eval_of_abs_derivative_le {q : ℝ[X]}
-    (hq : ∀ x ∈ Set.Icc a b, |q.derivative.eval x| ≤ K) :
-    LipschitzOnWith K q.eval (Set.Icc a b) :=
-  (convex_Icc a b).lipschitzOnWith_of_nnNorm_deriv_le
-    (fun x _ ↦ q.differentiable.differentiableAt) (fun x hx ↦ by
-      rw [← NNReal.coe_le_coe]
-      simpa using hq x hx)
-
 /-- A uniform Schatten bound for real polynomials with derivative bounded by `K` on a common
 spectral interval passes to every function that is `K`-Lipschitz on the interval, with the
 same bound. The two self-adjoint operators may act on different Hilbert spaces. -/
@@ -122,7 +112,8 @@ theorem schattenGauge_cfc_comp_sub_comp_cfc_le_iff_polynomial
   constructor
   · intro h q hq
     simpa only [cfc_polynomial q A hA, cfc_polynomial q B hB] using
-      h q.eval (lipschitzOnWith_eval_of_abs_derivative_le hq)
+      h q.eval (lipschitzOnWith_eval_of_norm_derivative_le (convex_Icc a b)
+        (by simpa only [Real.norm_eq_abs] using hq))
   · intro h f hf
     exact schattenGauge_cfc_comp_sub_comp_cfc_le_of_polynomial p hA hB hσA hσB V h hf
 
@@ -200,7 +191,9 @@ theorem schattenGauge_cfc_comp_sub_comp_cfc_le_of_schur (hA : IsSelfAdjoint A)
   refine schattenGauge_cfc_comp_sub_comp_cfc_le_of_polynomial p hA hB hσA hσB V
     (fun q hq ↦ ?_) hf
   -- Extend `q` from `[a, b]` to a `K`-Lipschitz function on the line.
-  obtain ⟨g, hg, hgq⟩ := (lipschitzOnWith_eval_of_abs_derivative_le hq).extend_real
+  obtain ⟨g, hg, hgq⟩ :=
+    (lipschitzOnWith_eval_of_norm_derivative_le (convex_Icc a b)
+      (by simpa only [Real.norm_eq_abs] using hq)).extend_real
   refine schattenGauge_aeval_comp_sub_comp_aeval_le_of_schur p hA hB hσA hσB V q
     (fun x hx ↦ hq x hx.1) fun s P t Q hs hP hPo hP1 ht hQ hQo hQ1 ↦ ?_
   refine le_of_eq_of_le ?_ (hoff g hg s P t Q hs hP hPo hP1 ht hQ hQo hQ1)
