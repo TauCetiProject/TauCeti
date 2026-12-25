@@ -47,18 +47,18 @@ variable {G : Type*} [AddCommGroup G]
 every finite set of degrees containing `0` and `1`. -/
 theorem finiteEulerSum_single_zero_add_single_one (a b : G) {s : Finset ℤ} (hs : {0, 1} ⊆ s) :
     finiteEulerSum (Pi.single 0 a + Pi.single 1 b) s = a - b := by
-  rw [Pi.add_def, finiteEulerSum_add, finiteEulerSum_single (hs (by simp)),
-    finiteEulerSum_single (hs (by simp))]
-  simp [sub_eq_add_neg]
+  have h₀ : 0 ∈ s := hs (by simp)
+  have h₁ : 1 ∈ s := hs (by simp)
+  simp [Pi.add_def, h₀, h₁, sub_eq_add_neg]
 
 /-- The family with value `a` in degree `1` and `b` in degree `2` has signed sum `b - a`, over
 every finite set of degrees containing `1` and `2`: moving a family by one degree changes the sign
 of its signed sum. -/
 theorem finiteEulerSum_single_one_add_single_two (a b : G) {s : Finset ℤ} (hs : {1, 2} ⊆ s) :
     finiteEulerSum (Pi.single 1 a + Pi.single 2 b) s = b - a := by
-  rw [Pi.add_def, finiteEulerSum_add, finiteEulerSum_single (hs (by simp)),
-    finiteEulerSum_single (hs (by simp))]
-  simp [Int.negOnePow_even 2 even_two, neg_add_eq_sub]
+  have h₁ : 1 ∈ s := hs (by simp)
+  have h₂ : 2 ∈ s := hs (by simp)
+  simp [Pi.add_def, h₁, h₂, Int.negOnePow_even 2 even_two, neg_add_eq_sub]
 
 /-- Without the signs, the two families have the same sum `a + b`. -/
 example (a b : G) :

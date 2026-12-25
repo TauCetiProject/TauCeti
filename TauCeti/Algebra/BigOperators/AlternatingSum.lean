@@ -59,11 +59,12 @@ theorem finiteEulerSum_insert (f : ℤ → G) {s : Finset ℤ} {n : ℤ} (hn : n
     finiteEulerSum f (insert n s) = (n.negOnePow : ℤ) • f n + finiteEulerSum f s := by
   simp [finiteEulerSum, hn]
 
-/-- The Euler sum of a family concentrated in the degree `n` is `(-1)ⁿ` times its value there. -/
+/-- The Euler sum of a family concentrated in the degree `n` is `(-1)ⁿ` times its value there if
+the chosen set of degrees contains `n`, and `0` otherwise. -/
 @[simp]
-theorem finiteEulerSum_single {n : ℤ} {s : Finset ℤ} (hn : n ∈ s) (a : G) :
-    finiteEulerSum (Pi.single n a) s = (n.negOnePow : ℤ) • a := by
-  simp [finiteEulerSum, Pi.single_apply, hn]
+theorem finiteEulerSum_single (n : ℤ) (a : G) (s : Finset ℤ) :
+    finiteEulerSum (Pi.single n a) s = if n ∈ s then (n.negOnePow : ℤ) • a else 0 := by
+  simp [finiteEulerSum, Pi.single_apply]
 
 /-- Pointwise equal families have equal Euler sums over the same finite set. -/
 theorem finiteEulerSum_congr {f g : ℤ → G} {s : Finset ℤ} (h : ∀ n ∈ s, f n = g n) :
