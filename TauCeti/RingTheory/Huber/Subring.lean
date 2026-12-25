@@ -39,6 +39,13 @@ open Filter Topology Pointwise TauCeti.Huber
 
 namespace Subring
 
+/-- A topologically nilpotent natural number stays topologically nilpotent in every subring
+with the subspace topology. This supplies the residue characteristic condition for tilting. -/
+instance fact_isTopologicallyNilpotent_natCast {R : Type*} [Ring R] [TopologicalSpace R]
+    (S : Subring R) {p : ℕ} [h : Fact (IsTopologicallyNilpotent (p : R))] :
+    Fact (IsTopologicallyNilpotent (p : S)) :=
+  ⟨isTopologicallyNilpotent_mk (natCast_mem S p) h.out⟩
+
 section Tate
 
 variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [IsTateRing R]

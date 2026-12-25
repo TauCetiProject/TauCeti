@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Ring.Int.Units
 import Mathlib.Algebra.BigOperators.Group.List.Basic
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
+import Mathlib.Tactic.Ring
 
 /-!
 # Symmetric Euler factors
@@ -25,7 +26,8 @@ These factors describe how the evaluations of a Stickelberger system change when
   `TauCeti.symmetricEulerFactor_nil`, `TauCeti.symmetricEulerFactor_cons`,
   `TauCeti.symmetricEulerFactor_append`, and `RingHom.map_symmetricEulerFactor`.
 * Over a field: `TauCeti.symmetricEulerFactor_inv`, `TauCeti.symmetricEulerFactor_zpow_units`,
-  and `TauCeti.symmetricEulerFactor_perm`.
+  `TauCeti.symmetricEulerFactor_perm`, and `TauCeti.symmetricEulerFactor_mul_eq_prod_map` (the
+  factors at `a = t * z` as functions of `z`).
 
 ## Provenance
 
@@ -93,6 +95,17 @@ theorem symmetricEulerFactor_zpow_units (exps : List ℤ) (a q : K) (δ : ℤˣ)
 theorem symmetricEulerFactor_perm {exps₁ exps₂ : List ℤ} (h : exps₁.Perm exps₂) (a q : K) :
     symmetricEulerFactor exps₁ a q = symmetricEulerFactor exps₂ a q :=
   (h.map _).prod_eq
+
+/-- At `a = t * z`, the symmetric Euler factor is the product over the exponents `e` of
+`(1 - t q ^ (-e) z) (1 - t⁻¹ q ^ (-e) / z)`: the factors as functions of `z`. -/
+theorem symmetricEulerFactor_mul_eq_prod_map (exps : List ℤ) (t q z : K) :
+    symmetricEulerFactor exps (t * z) q =
+      (exps.map fun e ↦ (1 - t * q ^ (-e) * z) * (1 - t⁻¹ * q ^ (-e) / z)).prod := by
+  induction exps with
+  | nil => simp
+  | cons e exps ih =>
+    rw [symmetricEulerFactor_cons, ih, List.map_cons, List.prod_cons, mul_inv]
+    ring
 
 end Field
 

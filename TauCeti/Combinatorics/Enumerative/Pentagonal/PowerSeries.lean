@@ -17,6 +17,7 @@ by coefficient ring maps.
 
 * `PowerSeries.map_pentagonalSeries`: coefficient ring maps preserve the pentagonal series.
 * `PowerSeries.constantCoeff_pentagonalSeries`: the constant coefficient is one.
+* `PowerSeries.pentagonalSeries_ne_zero`: the pentagonal series is nonzero over a nontrivial ring.
 * `PowerSeries.coeff_one_pentagonalSeries`: the linear coefficient is minus one.
 -/
 
@@ -42,6 +43,12 @@ theorem constantCoeff_pentagonalSeries (R : Type*) [CommRing R] :
   have hzero : pentagonal 0 = 0 := by norm_num [pentagonal_def]
   simpa [hzero, coeff_zero_eq_constantCoeff_apply] using
     coeff_pentagonalSeries_pentagonal R 0
+
+/-- The pentagonal series over a nontrivial ring is nonzero. -/
+@[simp]
+theorem pentagonalSeries_ne_zero (R : Type*) [CommRing R] [Nontrivial R] :
+    pentagonalSeries R ≠ 0 := fun h ↦ by
+  simpa [h] using constantCoeff_pentagonalSeries R
 
 /-- The linear coefficient of the pentagonal series is minus one. -/
 @[simp]

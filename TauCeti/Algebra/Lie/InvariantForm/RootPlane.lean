@@ -113,7 +113,7 @@ private theorem exists_isInternal_rootPlaneFamily (hB : B.IsSymm)
     rw [← he, ← he, hρ, hρ, hinv]
   have hcomm (H H' : t) : Commute (ρ H) (ρ H') := LinearMap.ext fun x ↦ e.injective <| by
     simp only [mul_apply_eq_comp, hρ]
-    rw [leibniz_lie, ht H H.property H' H'.property, zero_lie, zero_add]
+    exact lie_lie_comm_of_lie_eq_zero (ht H H.property H' H'.property) _
   obtain ⟨r, q, p, α, hon, hact, hne, hker⟩ :=
     exists_orthonormal_apply_eq_smul_of_skew_of_linearMap ρ hskew hcomm
   -- The summands are the images under `e` of the summands of the normal form.

@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Eigenvalue
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary.Monomial
@@ -22,8 +23,12 @@ monomial symmetric polynomial `m_λ` of a partition `λ` in `N` variables by
 `D_N^r m_λ = ∑_{μ ⊴ λ} c_{λμ} m_μ`,
 
 a combination of the `m_μ` with `μ` dominated by `λ`, with coefficients `c_{λμ}` in `R` itself and
-diagonal coefficient `c_{λλ} = e_r(q^{λ₀} t^{N-1}, q^{λ₁} t^{N-2}, …, q^{λ_{N-1}})`
-(`TauCeti.Macdonald.exists_algebraMap_sum_smul_msymm_eq_difference_msymm`).
+diagonal coefficient `c_{λλ} = e_r(q^{λ₀} t^{N-1}, q^{λ₁} t^{N-2}, …, q^{λ_{N-1}})`, which is
+`TauCeti.Macdonald.eigenvalue q t N r λ`
+(`TauCeti.Macdonald.exists_algebraMap_sum_smul_msymm_eq_difference_msymm`). Such expansions turn
+an eigenvector equation `D_N^r P = e P` for `P = ∑_μ b_μ m_μ` into the linear equations
+`e b_ρ = ∑_μ b_μ c_{μρ}`, for `ρ` with at most `N` parts
+(`TauCeti.Macdonald.mul_eq_sum_mul_of_algebraMap_eq_difference`).
 
 These coefficients are integral polynomials in the parameters: there are `C_{λμ} ∈ ℤ[q, t]`,
 independent of `R`, with `c_{λμ} = C_{λμ}(q, t)` for every commutative domain `R` and all `q t : R`
@@ -90,14 +95,12 @@ private theorem map_univ_pow_mul_pow_rev (q t : R) {d : Fin N → ℕ} {lam : n.
 `λ` there are `C_μ ∈ ℤ[q, t]`, chosen before the ring and the values of the parameters, such that
 `D_N^r m_λ = ∑_μ C_μ(q, t) m_μ` over every commutative domain `R` (in a fixed universe) and for all
 `q t : R`. They vanish unless `λ` dominates `μ`, and the diagonal one is
-`C_λ = e_r(q^{λ_i} t^{N - 1 - i} : i < N)`, where `λ_i` is the `i`-th largest part of `λ` (zero for
-`i` beyond the number of parts). Here `ℤ[q, t]` is `MvPolynomial (Fin 2) ℤ`, with `q = X 0` and
-`t = X 1`. -/
+`C_λ = eigenvalue q t N r λ`, that is `e_r(q^{λ_i} t^{N - 1 - i} : i < N)`. Here `ℤ[q, t]` is
+`MvPolynomial (Fin 2) ℤ`, with `q = X 0` and `t = X 1`. -/
 theorem exists_forall_algebraMap_sum_aeval_smul_msymm_eq_difference_msymm (N r : ℕ)
     (lam : n.Partition) :
     ∃ C : n.Partition → MvPolynomial (Fin 2) ℤ, (∀ μ, C μ ≠ 0 → lam.Dominates μ) ∧
-      C lam = ((univ : Finset (Fin N)).val.map fun i : Fin N ↦
-        X 0 ^ (ofPartition lam).rowLen i * X 1 ^ (N - 1 - (i : ℕ))).esymm r ∧
+      C lam = eigenvalue (X 0) (X 1) N r lam ∧
       ∀ (R : Type u) [CommRing R] [IsDomain R] (q t : R),
         algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R))
           (∑ μ, aeval ![q, t] (C μ) • msymm (Fin N) R μ) =
@@ -109,7 +112,7 @@ theorem exists_forall_algebraMap_sum_aeval_smul_msymm_eq_difference_msymm (N r :
     fun d : Fin N →₀ ℕ ↦ ((univ : Finset (Fin N)).val.map fun j : Fin N ↦
       (X 1 : MvPolynomial (Fin 2) ℤ) ^ (j : ℕ) * X 0 ^ d (Fin.rev j)).esymm r
   refine ⟨C, hC, ?_, fun R _ _ q t ↦ ?_⟩
-  · rw [hClam, map_univ_pow_mul_pow_rev (X 0) (X 1) fun j ↦ rowLenWeight_apply ..]
+  · rw [hClam, eigenvalue_def, map_univ_pow_mul_pow_rev (X 0) (X 1) fun j ↦ rowLenWeight_apply ..]
   -- Specialize at `q, t`, and reverse the variables to pass to the increasing staircase of the
   -- alternant form of `D_N^r`.
   set φ : MvPolynomial (Fin 2) ℤ →ₐ[ℤ] R := aeval ![q, t] with hφ
@@ -147,19 +150,43 @@ theorem exists_forall_algebraMap_sum_aeval_smul_msymm_eq_difference_msymm (N r :
 
 /-- **Macdonald's difference operators are triangular on the monomial symmetric polynomials.**
 For a partition `λ`, `D_N^r m_λ = ∑_μ c_μ m_μ` with coefficients `c_μ ∈ R` that vanish unless `λ`
-dominates `μ`, and diagonal coefficient `c_λ = e_r(q^{λ_i} t^{N - 1 - i} : i < N)`, where `λ_i` is
-the `i`-th largest part of `λ` (zero for `i` beyond the number of parts). -/
+dominates `μ`, and diagonal coefficient `c_λ = eigenvalue q t N r λ`, that is
+`e_r(q^{λ_i} t^{N - 1 - i} : i < N)`. -/
 theorem exists_algebraMap_sum_smul_msymm_eq_difference_msymm (q t : R) (r : ℕ)
     (lam : n.Partition) :
     ∃ c : n.Partition → R, (∀ μ, c μ ≠ 0 → lam.Dominates μ) ∧
-      c lam = ((univ : Finset (Fin N)).val.map fun i : Fin N ↦
-        q ^ (ofPartition lam).rowLen i * t ^ (N - 1 - (i : ℕ))).esymm r ∧
+      c lam = eigenvalue q t N r lam ∧
       algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R))
         (∑ μ, c μ • msymm (Fin N) R μ) = difference q t r (msymm (Fin N) R lam) := by
   obtain ⟨C, hC, hClam, hCR⟩ :=
     exists_forall_algebraMap_sum_aeval_smul_msymm_eq_difference_msymm N r lam
   refine ⟨fun μ ↦ aeval ![q, t] (C μ), fun μ hμ ↦ hC μ (ne_zero_of_map hμ), ?_, hCR R q t⟩
-  simp [hClam, ← Multiset.esymm_map, -Fin.univ_val_map]
+  simp [hClam]
+
+/-- **The coefficient equations of an eigenvector of `D_N^r`**: if `D_N^r m_ν = ∑_ρ a_{νρ} m_ρ` for
+every `ν`, and `P = ∑_μ c_μ m_μ` satisfies `D_N^r P = e P`, then `e c_ρ = ∑_μ c_μ a_{μρ}` for every
+partition `ρ` with at most `N` parts. -/
+theorem mul_eq_sum_mul_of_algebraMap_eq_difference {q t : R} {r : ℕ}
+    {a : n.Partition → n.Partition → R}
+    (ha : ∀ ν, algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R))
+      (∑ ρ, a ν ρ • msymm (Fin N) R ρ) = difference q t r (msymm (Fin N) R ν))
+    {c : n.Partition → R} {e : R}
+    (he : algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R))
+        (e • ∑ μ, c μ • msymm (Fin N) R μ) =
+      difference q t r (∑ μ, c μ • msymm (Fin N) R μ))
+    {ρ : n.Partition} (hρ : ρ.parts.card ≤ N) :
+    e * c ρ = ∑ μ, c μ * a μ ρ := by
+  have key : e • ∑ μ, c μ • msymm (Fin N) R μ =
+      ∑ μ, c μ • ∑ ρ, a μ ρ • msymm (Fin N) R ρ := by
+    refine IsFractionRing.injective _ (FractionRing (MvPolynomial (Fin N) R)) ?_
+    rw [he, difference_sum, map_sum]
+    refine sum_congr rfl fun μ _ ↦ ?_
+    rw [smul_eq_C_mul, smul_eq_C_mul, difference_C_mul, map_mul, ha,
+      IsScalarTower.algebraMap_apply R (MvPolynomial (Fin N) R), algebraMap_eq]
+  have h := congrArg (fun p ↦ p.coeff (rowLenWeight N (ofPartition ρ))) key
+  simpa only [coeff_sum, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul,
+    coeff_sum_smul_msymm _ _ (degree_rowLenWeight_ofPartition ρ hρ),
+    weightPartition_rowLenWeight ρ hρ] using h
 
 /-- **The coefficients of `D_N^r m_λ` lie in `ℤ[q, t]`**, the subring generated by the two
 parameters: if the polynomial `g` is `D_N^r m_λ`, then every coefficient of `g` lies in it. -/
@@ -245,14 +272,29 @@ theorem differenceEnd_zero (q t : R) (n : ℕ) : differenceEnd N q t 0 n = 1 :=
   LinearMap.ext fun p ↦
     differenceEnd_apply_eq_iff.2 (difference_zero q t (p : MvPolynomial (Fin N) R)).symm
 
+/-- **Eigenvectors of `D_N^r`**: `p` satisfies `differenceEnd N q t r n p = e • p` exactly when
+`D_N^r p = e p` in the fraction field. -/
+theorem differenceEnd_apply_eq_smul_iff {q t e : R} {r n : ℕ}
+    {p : symmetricHomogeneousSubmodule (Fin N) R n} :
+    differenceEnd N q t r n p = e • p ↔
+      difference q t r p = algebraMap R (FractionRing (MvPolynomial (Fin N) R)) e *
+        algebraMap _ _ (p : MvPolynomial (Fin N) R) := by
+  rw [differenceEnd_apply_eq_iff, SetLike.val_smul, smul_eq_C_mul, map_mul, ← algebraMap_eq,
+    ← IsScalarTower.algebraMap_apply, eq_comm]
+
+/-- The difference operators of order larger than the number of variables vanish. -/
+@[simp]
+theorem differenceEnd_eq_zero_of_lt (q t : R) {r : ℕ} (hr : N < r) (n : ℕ) :
+    differenceEnd N q t r n = 0 :=
+  LinearMap.ext fun p ↦ differenceEnd_apply_eq_iff.2 (by simp [hr])
+
 /-- The column of `m_λ` in the matrix of `D_N^r` in the basis of the monomial symmetric
 polynomials vanishes outside the partitions dominated by `λ`, and its diagonal entry is
-`e_r(q^{λ_i} t^{N - 1 - i})`. -/
+`eigenvalue q t N r λ`. -/
 private theorem exists_toMatrix_differenceEnd_apply (q t : R) (r n : ℕ)
     (lam : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)}) :
     ∃ c : n.Partition → R, (∀ μ, c μ ≠ 0 → lam.val.Dominates μ) ∧
-      c lam = ((univ : Finset (Fin N)).val.map fun i : Fin N ↦
-        q ^ (ofPartition lam.val).rowLen i * t ^ (N - 1 - (i : ℕ))).esymm r ∧
+      c lam = eigenvalue q t N r lam.val ∧
       ∀ μ, LinearMap.toMatrix (msymmBasis (Fin N) R n) (msymmBasis (Fin N) R n)
         (differenceEnd N q t r n) μ lam = c μ := by
   obtain ⟨c, hc, hclam, hcdiff⟩ :=
@@ -275,12 +317,11 @@ theorem toMatrix_differenceEnd_apply_eq_zero (q t : R) (r n : ℕ)
   exact by_contra fun hne ↦ h (hc _ hne)
 
 /-- The diagonal entry of `D_N^r` at `m_λ` in the basis of the monomial symmetric polynomials is
-`e_r(q^{λ_i} t^{N - 1 - i} : i < N)`. -/
+`eigenvalue q t N r λ`, that is `e_r(q^{λ_i} t^{N - 1 - i} : i < N)`. -/
 theorem toMatrix_differenceEnd_apply_self (q t : R) (r n : ℕ)
     (lam : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)}) :
     LinearMap.toMatrix (msymmBasis (Fin N) R n) (msymmBasis (Fin N) R n)
-      (differenceEnd N q t r n) lam lam = ((univ : Finset (Fin N)).val.map fun i : Fin N ↦
-        q ^ (ofPartition lam.val).rowLen i * t ^ (N - 1 - (i : ℕ))).esymm r := by
+      (differenceEnd N q t r n) lam lam = eigenvalue q t N r lam.val := by
   obtain ⟨c, -, hclam, hT⟩ := exists_toMatrix_differenceEnd_apply q t r n lam
   rw [hT, hclam]
 
@@ -302,7 +343,7 @@ theorem difference_esymm (q t : R) (r k : ℕ) :
     rw [sum_eq_single_of_mem _ (mem_univ _) fun μ _ hμ ↦ ?_, msymm_ones]
     by_contra h
     exact hμ (Nat.Partition.ones_dominates_iff.mp (hc μ (left_ne_zero_of_smul h)))
-  rw [hsum, msymm_ones, hdiag] at hD
+  rw [hsum, msymm_ones, hdiag, eigenvalue_def] at hD
   rw [← hD, smul_eq_C_mul, map_mul, ← MvPolynomial.algebraMap_eq,
     ← IsScalarTower.algebraMap_apply]
   congr 3

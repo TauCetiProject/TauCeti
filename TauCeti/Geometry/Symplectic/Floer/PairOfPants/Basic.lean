@@ -28,6 +28,8 @@ ends. Its value at `w` is a real covector on `ℂ`, so the `ds` and `dt` compone
 along an end lift `φ` are its values on `φ'(z)` and `φ'(z) i`. The results are:
 
 * `TauCeti.Floer.contMDiffAt_pairOfPantsPerturbation`: the perturbation is smooth on `S × M`.
+* `TauCeti.Floer.contMDiffAt_pairOfPantsPerturbation_family`: for Hamiltonians depending smoothly
+  on parameters in a manifold, the perturbation is smooth jointly in the parameters.
 * `TauCeti.Floer.pairOfPantsPerturbation_add`, `TauCeti.Floer.pairOfPantsPerturbation_smul`: the
   perturbation is linear in the end Hamiltonians.
 * `TauCeti.Floer.pairOfPantsPerturbation_add_const`: adding functions `c_q` of time to the end
@@ -371,6 +373,25 @@ theorem contMDiffAt_pairOfPantsPerturbation {n : ℕ∞} (hH : ∀ q, Function.P
       (q.contDiffAt_endAngularForm hw).contMDiffAt contMDiffAt_fst
   exact ((contMDiffAt_smoothTransition_endCoord q 1 hw x).smul
     (q.contMDiffAt_comp_im_endCoord (hH q) (hHs q) hw x)).smul hf
+
+/-- **The perturbation depends smoothly on parameters.** For Hamiltonians of period one which are
+`C^n` jointly in the time, a parameter `y` in a manifold `P` and the target point, the perturbation
+is `C^n` jointly in the parameter, the point of `S` and the target point. -/
+theorem contMDiffAt_pairOfPantsPerturbation_family {E' G' P : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace G'] {J : ModelWithCorners ℝ E' G'} [TopologicalSpace P]
+    [ChartedSpace G' P] {n : ℕ∞} {H : P → Puncture → ℝ → M → ℝ}
+    (hH : ∀ y q, Function.Periodic (H y q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ).prod (J.prod I)) 𝓘(ℝ) n
+      fun p : ℝ × (P × M) => H p.2.1 q p.1 p.2.2)
+    (y : P) (w : ThricePuncturedSphere) (x : M) :
+    ContMDiffAt (J.prod (𝓘(ℝ, ℂ).prod I)) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n
+      (fun p : P × (ℂ × M) => pairOfPantsPerturbation (H p.1) p.2.1 p.2.2) (y, ((w : ℂ), x)) := by
+  -- The parameter is regarded as a coordinate of the target manifold `P × M`.
+  have h := (contMDiffAt_pairOfPantsPerturbation (H := fun q τ (z : P × M) => H z.1 q τ z.2)
+    (fun q τ => funext fun z => congrFun (hH z.1 q τ) z.2) hHs w (y, x)).comp
+      (f := fun p : P × (ℂ × M) => (p.2.1, (p.1, p.2.2))) (y, ((w : ℂ), x))
+      ((contMDiffAt_snd.fst).prodMk (contMDiffAt_fst.prodMk contMDiffAt_snd.snd))
+  simpa only [Function.comp_def, pairOfPantsPerturbation_def] using h
 
 /-- The perturbation is `Cⁿ` jointly in the domain point of `S` and the target point, for
 `Cⁿ` Hamiltonians. -/

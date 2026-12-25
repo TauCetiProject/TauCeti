@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import TauCeti.Algebra.DualNumber.Map
+import TauCeti.Algebra.DualNumber.Basic
 
 /-!
 # Points valued in the counit algebra
@@ -44,6 +45,8 @@ Similarly, the tangent vectors with values in `B[ε]` are the sums `A + ε C` of
 * `TauCeti.Bialgebra.CounitAlgebra.pointsMulEquiv_mapDomain`: the identification is natural
   in the bialgebra of the domain.
 * `Derivation.dualNumberPoint x`: the point `1 + ε x` of `G(B[ε])` of a tangent vector `x`.
+* `Derivation.toConv_toLinearMap_mapValue_dualNumberPoint`: a homomorphism `χ : B[ε] →ₐ[R] C`
+  carries `1 + ε x` to `1 + (χ ε) x`.
 * `Derivation.mem_ker_mapValue_fstHom_iff`: the points of `G(B[ε])` over the identity are the
   points `1 + ε x`.
 * `TauCeti.derivationMulEquivKerMapValueFstHom`: `x ↦ 1 + ε x` is a group isomorphism from the
@@ -227,6 +230,22 @@ theorem sndHom_comp_dualNumberPoint (x : Derivation R H (Bialgebra.CounitAlgebra
       (Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ x.toLinearMap := by
   ext a
   simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
+
+/-- **Specializing `ε`.** An algebra homomorphism `χ : B[ε] →ₐ[R] C` carries the point `1 + ε x` to
+the point `1 + s x` of `G(C)`, for `s = χ ε`: this is an identity in the convolution algebra of
+linear maps `H → C`, where `x` is read in `C` through the restriction of `χ` to `B`. -/
+theorem toConv_toLinearMap_mapValue_dualNumberPoint {C : Type*} [CommRing C] [Algebra R C]
+    (χ : B[ε] →ₐ[R] C) (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    toConv (AlgHom.mapValue χ x.dualNumberPoint).ofConv.toLinearMap =
+      1 + χ ε • ((χ.comp (inlAlgHom R B B)).comp
+        (Bialgebra.CounitAlgebra.algEquivSelf R H B).toAlgHom).convPostcomp
+          (toConv (x : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) := by
+  refine ofConv_injective (LinearMap.ext fun h ↦ ?_)
+  -- On the constants from `R`, `χ` is the structure map of `C`.
+  have hinl (r : R) : χ (inl (algebraMap R B r)) = algebraMap R C r := by
+    rw [← inlAlgHom_apply R B B, AlgHom.commutes, AlgHom.commutes]
+  simpa [hinl, mul_comm, -Bialgebra.CounitAlgebra.algEquivSelf_apply] using
+    AlgHom.apply_dualNumber χ (x.dualNumberPoint.ofConv h)
 
 /-- The point `1 + ε 0` is the identity. -/
 @[simp]

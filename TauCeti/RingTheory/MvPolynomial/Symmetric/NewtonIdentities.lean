@@ -51,8 +51,10 @@ Seiberg–Witten solutions near a pseudoholomorphic curve.
 ## Main results
 
 * `Multiset.mul_esymm_eq_sum`: **Newton's identities** for the elements of a multiset.
+* `Multiset.sum_pow_two_eq_add_esymm`: `e₁² = p₂ + 2e₂` for a multiset in a commutative semiring.
 * `Multiset.sum_map_pow_two_eq_esymm`, `Multiset.sum_map_pow_three_eq_esymm`: the power sums
   `p₂ = e₁² - 2e₂` and `p₃ = e₁³ - 3e₁e₂ + 3e₃` of a multiset.
+* `MvPolynomial.psum_one_sq`: `p₁² = p₂ + 2e₂` for the polynomials in a finite type of variables.
 * `Multiset.esymm_mem_of_sum_map_pow_mem`: the elementary symmetric functions of `s` lie in every
   subalgebra containing its first `card s` power sums.
 * `Multiset.sum_map_pow_mem_of_sum_map_pow_mem`: so do all the power sums of `s`.
@@ -95,15 +97,28 @@ theorem _root_.Multiset.mul_esymm_eq_sum {R : Type*} [CommRing R] (s : Multiset 
     MvPolynomial.aeval_esymm_eq_multiset_esymm, Multiset.map_univ_coe, hpsum] at h
   exact h
 
+/-- The square of the sum of a multiset: `e₁² = p₂ + 2e₂`, over any commutative semiring. -/
+theorem _root_.Multiset.sum_pow_two_eq_add_esymm {R : Type*} [CommSemiring R] (s : Multiset R) :
+    s.sum ^ 2 = (s.map (· ^ 2)).sum + 2 * s.esymm 2 := by
+  induction s using Multiset.induction_on with
+  | empty => simp [Multiset.esymm, Multiset.powersetCard_zero_right]
+  | cons x s ih =>
+    simp only [Multiset.map_cons, Multiset.sum_cons, Multiset.esymm_cons, Multiset.esymm_one,
+      add_sq, ih]
+    ring
+
 /-- The second power sum of a multiset in terms of its elementary symmetric functions:
 `p₂ = e₁² - 2e₂`. -/
 theorem _root_.Multiset.sum_map_pow_two_eq_esymm {R : Type*} [CommRing R] (s : Multiset R) :
     (s.map (· ^ 2)).sum = s.esymm 1 ^ 2 - 2 * s.esymm 2 := by
-  induction s using Multiset.induction_on with
-  | empty => simp [Multiset.esymm, Multiset.powersetCard_zero_right]
-  | cons x s ih =>
-    simp only [Multiset.map_cons, Multiset.sum_cons, Multiset.esymm_cons, Multiset.esymm_zero, ih]
-    ring
+  rw [Multiset.esymm_one, s.sum_pow_two_eq_add_esymm, add_sub_cancel_right]
+
+/-- The square of the first power sum: `p₁² = p₂ + 2e₂`, over any commutative semiring. -/
+theorem _root_.MvPolynomial.psum_one_sq (σ R : Type*) [Fintype σ] [CommSemiring R] :
+    MvPolynomial.psum σ R 1 ^ 2 = MvPolynomial.psum σ R 2 + 2 * MvPolynomial.esymm σ R 2 := by
+  have h := (univ.val.map (MvPolynomial.X : σ → MvPolynomial σ R)).sum_pow_two_eq_add_esymm
+  rwa [Multiset.map_map, Function.comp_def, Finset.sum_map_val, Finset.sum_map_val,
+    ← MvPolynomial.esymm_eq_multiset_esymm, ← MvPolynomial.psum_one] at h
 
 /-- The third power sum of a multiset in terms of its elementary symmetric functions:
 `p₃ = e₁³ - 3e₁e₂ + 3e₃`. -/

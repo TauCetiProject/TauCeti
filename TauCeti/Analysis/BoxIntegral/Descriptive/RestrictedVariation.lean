@@ -46,7 +46,12 @@ Series 5, AMS 1994, Chapter V, Definitions 4.2 and 4.4, pp. 82–83, and of B. S
   `TauCeti.IsACGStarOn.mono`: the restricted variation is monotone in `E`, and the four classes
   pass to subsets;
 * `TauCeti.AbsContStarOn.exists_sum_ediam_lt`: the AC* condition for families indexed by an
-  arbitrary finite set of indices.
+  arbitrary finite set of indices;
+* `TauCeti.AbsContStarOn.of_ediam_le`: `F` is AC* on `E` if its oscillation on every interval
+  `[c, d]` with endpoints in `E` is at most `K (d - c)`;
+* `Set.Subsingleton.absContStarOn`: every function is AC* on a set with at most one point;
+* `TauCeti.IsACGStarOn.of_subset_iUnion`: a function continuous on `E` is ACG* on `E` if countably
+  many sets on which it is AC* cover `E`.
 -/
 
 public section
@@ -181,6 +186,45 @@ theorem AbsContStarOn.exists_sum_ediam_lt {ι : Type*} (h : AbsContStarOn F E) {
   have := h' _ hfam (by dsimp only; rw [e₁]; exact hlen)
   dsimp only at this
   rwa [e₂] at this
+
+/-- If the oscillation of `F` on every interval `[c, d]` with endpoints in `E` is at most
+`K (d - c)`, then `F` is `AC*` on `E`. -/
+theorem AbsContStarOn.of_ediam_le {K : NNReal}
+    (h : ∀ c ∈ E, ∀ d ∈ E, c ≤ d → Metric.ediam (F '' Icc c d) ≤ K * ENNReal.ofReal (d - c)) :
+    AbsContStarOn F E := by
+  intro ε hε
+  have hK : 0 < (K : ℝ) + 1 := by positivity
+  refine ⟨ε / (K + 1), by positivity, fun p hp hlen ↦ ?_⟩
+  have hnonneg : ∀ i ∈ Finset.range p.1, 0 ≤ (p.2 i).2 - (p.2 i).1 := fun i hi ↦
+    sub_nonneg.2 (hp.1 i (Finset.mem_range.1 hi)).2.2
+  calc ∑ i ∈ Finset.range p.1, Metric.ediam (F '' Icc (p.2 i).1 (p.2 i).2)
+      ≤ ∑ i ∈ Finset.range p.1, K * ENNReal.ofReal ((p.2 i).2 - (p.2 i).1) :=
+        Finset.sum_le_sum fun i hi ↦
+          have hi' := hp.1 i (Finset.mem_range.1 hi)
+          h _ hi'.1 _ hi'.2.1 hi'.2.2
+    _ = ENNReal.ofReal (K * ∑ i ∈ Finset.range p.1, ((p.2 i).2 - (p.2 i).1)) := by
+        rw [← Finset.mul_sum, ← ENNReal.ofReal_sum_of_nonneg hnonneg,
+          ENNReal.ofReal_mul K.coe_nonneg, ENNReal.ofReal_coe_nnreal]
+    _ < ENNReal.ofReal ε := by
+        refine (ENNReal.ofReal_lt_ofReal_iff hε).2 ?_
+        rw [lt_div_iff₀ hK] at hlen
+        linarith [Finset.sum_nonneg hnonneg]
+
+/-- Every function is `AC*` on a set with at most one point. -/
+theorem _root_.Set.Subsingleton.absContStarOn (hE : E.Subsingleton) : AbsContStarOn F E :=
+  .of_ediam_le (K := 0) fun c hc d hd _ ↦ by simp [hE hc hd]
+
+/-- A function continuous on `E` is `ACG*` on `E` if `E` is covered by countably many sets on each
+of which it is `AC*`. -/
+theorem IsACGStarOn.of_subset_iUnion {ι : Type*} [Countable ι] {S : ι → Set ℝ}
+    (hc : ContinuousOn F E) (hE : E ⊆ ⋃ i, S i) (hS : ∀ i, AbsContStarOn F (S i)) :
+    IsACGStarOn F E := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · rw [iUnion_of_empty, subset_empty_iff] at hE
+    exact (hE ▸ subsingleton_empty : E.Subsingleton).absContStarOn.isACGStarOn hc
+  obtain ⟨e, he⟩ := exists_surjective_nat ι
+  refine ⟨hc, fun n ↦ S (e n) ∩ E, ?_, fun n ↦ (hS _).mono inter_subset_left⟩
+  rw [← iUnion_inter, he.iUnion_comp S, inter_eq_right.2 hE]
 
 /-- **Sanity check of the definition.** The spikes `|sin (π / x)|` vanish on
 `E = {0} ∪ {1/(n+1)}`, but they are not `AC*` on `E`: the intervals `[1/(n+2), 1/(n+1)]` have

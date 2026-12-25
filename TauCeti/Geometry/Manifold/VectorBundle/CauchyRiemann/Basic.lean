@@ -498,6 +498,11 @@ theorem neg (hD : IsRealCauchyRiemannOperator F j D) {σ : Π x : M, V x} {x : M
     (hσ : MDiffAt (T% σ) x) : D (-σ) x = -D σ x := by
   simpa using hD.smul_const (-1) hσ
 
+theorem sub [VectorBundle ℝ F V] (hD : IsRealCauchyRiemannOperator F j D)
+    {σ σ' : Π x : M, V x} {x : M} (hσ : MDiffAt (T% σ) x) (hσ' : MDiffAt (T% σ') x) :
+    D (σ - σ') x = D σ x - D σ' x := by
+  rw [sub_eq_add_neg, hD.add hσ (mdifferentiableAt_neg_section hσ'), hD.neg hσ', sub_eq_add_neg]
+
 /-- A real Cauchy–Riemann operator which commutes with multiplication by `i` is complex linear. -/
 theorem isComplexLinearOperator [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
     (hD : IsRealCauchyRiemannOperator F j D)
