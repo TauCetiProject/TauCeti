@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Basic
+public import TauCeti.NumberTheory.LocalField.WildInertia.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.LocallyConstant.Compact
 public import TauCeti.Topology.Algebra.Group.Neighborhood
@@ -34,6 +35,8 @@ topologies; the description used here needs no choice.
 ## Main definitions
 
 * `TauCeti.ClassFieldTheory.instTopologicalSpaceWeilGroup`: the Weil topology on `WeilGroup K`.
+* `TauCeti.ClassFieldTheory.wildInertiaToWeil`: the inclusion of wild inertia into `W_K`, as a
+  continuous homomorphism.
 
 ## Main results
 
@@ -41,6 +44,8 @@ topologies; the description used here needs no choice.
   is an open topological subgroup of `W_K` via the inclusion `inertiaToWeil K : I_K →* W_K`.
 * `TauCeti.ClassFieldTheory.weilTopology_unique`: the Weil topology is the only group topology on
   `W_K` with this property.
+* `TauCeti.ClassFieldTheory.isEmbedding_wildInertiaToWeil`: wild inertia, with its profinite
+  topology, is a topological subgroup of `W_K`.
 * `TauCeti.ClassFieldTheory.continuous_weilToAbsolute`,
   `TauCeti.ClassFieldTheory.denseRange_weilToAbsolute`: the inclusion `W_K → G_K` is a continuous
   injection with dense image.
@@ -149,6 +154,26 @@ theorem weilTopology_unique (t : TopologicalSpace (WeilGroup K))
     (hopen : @IsOpenEmbedding _ _ _ t (inertiaToWeil K)) :
     t = instTopologicalSpaceWeilGroup K :=
   hopen.topology_unique_of_continuousConstSMul ht inferInstance (isOpenEmbedding_inertiaToWeil K)
+
+/-- The inclusion of the wild inertia group, with its profinite topology, into the Weil group, as a
+continuous homomorphism. -/
+def wildInertiaToWeil : wildInertiaSubgroup K →ₜ* WeilGroup K where
+  toMonoidHom := (inertiaToWeil K).comp
+    (Subgroup.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K))
+  continuous_toFun := (isOpenEmbedding_inertiaToWeil K).continuous.comp
+    (continuous_inclusion (wildInertiaSubgroup_le_inertiaSubgroup K))
+
+variable {K} in
+@[simp]
+theorem wildInertiaToWeil_apply (σ : wildInertiaSubgroup K) :
+    wildInertiaToWeil K σ =
+      inertiaToWeil K (Subgroup.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K) σ) :=
+  (rfl)
+
+/-- Wild inertia, with its profinite topology, is a topological subgroup of the Weil group. -/
+theorem isEmbedding_wildInertiaToWeil : IsEmbedding (wildInertiaToWeil K) :=
+  (isOpenEmbedding_inertiaToWeil K).isEmbedding.comp
+    (IsEmbedding.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K))
 
 /-! ### Local compactness and noncompactness -/
 

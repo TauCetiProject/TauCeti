@@ -150,18 +150,19 @@ theorem isOpen_ker_toTame : IsOpen ((toTame Δ).ker : Set (WeilDiscretization Δ
 
 /-- The inclusion of wild inertia into `W_K⁰`. -/
 def ofWild : wildInertiaSubgroup K →* WeilDiscretization Δ :=
-  ((inertiaToWeil K).comp
-    (Subgroup.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K))).codRestrict _ fun σ ↦ by
-      rw [Subgroup.mem_comap, MonoidHom.comp_apply, weilToTameQuotient_apply,
-        weilToAbsolute_inertiaToWeil, Subgroup.coe_inclusion,
-        toTameQuotient_eq_one_iff.2 σ.property]
-      exact Δ.one_mem
+  (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K).codRestrict _ fun σ ↦ by
+    rw [Subgroup.mem_comap, MonoidHom.coe_ofClass, wildInertiaToWeil_apply,
+      weilToTameQuotient_apply, weilToAbsolute_inertiaToWeil, Subgroup.coe_inclusion,
+      toTameQuotient_eq_one_iff.2 σ.property]
+    exact Δ.one_mem
 
 @[simp]
 theorem toWeil_ofWild (σ : wildInertiaSubgroup K) :
     toWeil Δ (ofWild Δ σ) =
       inertiaToWeil K (Subgroup.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K) σ) :=
-  (rfl)
+  -- By the definition of `codRestrict`, the value of `ofWild Δ σ` in `W_K` is
+  -- `wildInertiaToWeil K σ`.
+  wildInertiaToWeil_apply σ
 
 /-- **Exactness**: wild inertia is the kernel of the projection of `W_K⁰` to `Δ`. -/
 theorem range_ofWild : (ofWild Δ).range = (toTame Δ).ker := by
@@ -182,9 +183,8 @@ theorem toTame_ofWild (σ : wildInertiaSubgroup K) : toTame Δ (ofWild Δ σ) = 
 /-- **The topology of `W_K⁰`, first half.** Wild inertia, with its profinite topology, is an open
 topological subgroup of `W_K⁰`. -/
 theorem isOpenEmbedding_ofWild : IsOpenEmbedding (ofWild Δ) := by
-  have hι : IsEmbedding (toWeil Δ ∘ ofWild Δ) :=
-    (isOpenEmbedding_inertiaToWeil K).isEmbedding.comp
-      (IsEmbedding.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K))
+  have h : toWeil Δ ∘ ofWild Δ = wildInertiaToWeil K := funext fun σ ↦ by simp
+  have hι : IsEmbedding (toWeil Δ ∘ ofWild Δ) := h ▸ isEmbedding_wildInertiaToWeil K
   have hc : Continuous (ofWild Δ) := by
     let _ : TopologicalSpace Δ := ⊥
     refine continuous_inf_rng.2 ⟨continuous_induced_rng.2 hι.continuous,
