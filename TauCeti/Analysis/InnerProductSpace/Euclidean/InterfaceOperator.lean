@@ -35,6 +35,7 @@ Laplacian of a graph.
 * `TauCeti.interfaceOperator_isSymmetric`: `L_A` is symmetric.
 * `TauCeti.interfaceOperator_apply_mem_simplexTangent`: `L_A` takes values in `E^{(q−1)}`.
 * `TauCeti.inner_interfaceOperator_self`: `⟨a, L_A a⟩ = Σ_{i<j} A_ij (a_i − a_j)²`.
+* `TauCeti.sum_inner_interfaceOperator`: the trace of `L_A` on `E^{(q−1)}` is `2 Σ_{i<j} A_ij`.
 * `TauCeti.inner_interfaceOperator_self_nonneg`: for nonnegative `A`, `⟨a, L_A a⟩ ≥ 0`.
 * `TauCeti.inner_interfaceOperator_self_pos`: positive definiteness on `E^{(q−1)}` when the
   entries are nonnegative and positive along the edges of a connected graph.
@@ -156,6 +157,33 @@ theorem inner_interfaceOperator_self (A : Fin q → Fin q → ℝ) (a : Euclidea
       one_mul, RCLike.conj_to_real]
     ring
   · simp
+
+/-- **The trace of the interface operator on the tangent space of the simplex**: for an orthonormal
+basis `b` of `E^{(q−1)}`, `Σ_k ⟨b_k, L_A b_k⟩ = 2 Σ_{i<j} A_ij`, since each `e_i − e_j` lies in
+`E^{(q−1)}` and has squared norm `2`. -/
+theorem sum_inner_interfaceOperator {κ : Type*} [Fintype κ]
+    (b : OrthonormalBasis κ ℝ (simplexTangent (Fin q))) (A : Fin q → Fin q → ℝ) :
+    ∑ k, ⟪(b k : EuclideanSpace ℝ (Fin q)), interfaceOperator q A (b k)⟫_ℝ =
+      2 * ∑ i, ∑ j ∈ Ioi i, A i j := by
+  have hij (i j : Fin q) (h : i < j) : ∑ k, ((b k).val i - (b k).val j) ^ 2 = 2 := by
+    let n : simplexTangent (Fin q) := ⟨EuclideanSpace.single i 1 - EuclideanSpace.single j 1, by
+      simp [sum_sub_distrib]⟩
+    have hn (a : simplexTangent (Fin q)) : ⟪a, n⟫_ℝ = a.val i - a.val j := by
+      simp only [n, Submodule.coe_inner, inner_sub_right, EuclideanSpace.inner_single_right,
+        one_mul, conj_trivial]
+    have hnn : ‖n‖ ^ 2 = 2 := by
+      rw [← real_inner_self_eq_norm_sq, hn]
+      norm_num [n, h.ne, h.ne']
+    rw [← hnn, ← b.sum_sq_inner_right n]
+    simp only [hn]
+  simp only [inner_interfaceOperator_self]
+  rw [sum_comm, mul_sum]
+  refine sum_congr rfl fun i _ => ?_
+  rw [sum_comm, mul_sum, ← filter_lt_eq_Ioi, sum_filter]
+  refine sum_congr rfl fun j _ => ?_
+  split_ifs with h
+  · rw [← mul_sum, hij i j h, mul_comm]
+  · exact sum_const_zero
 
 private theorem interfaceOperator_term_nonneg {A : Fin q → Fin q → ℝ}
     (hA : ∀ i j, i < j → 0 ≤ A i j) (a : EuclideanSpace ℝ (Fin q)) (i j : Fin q) :
