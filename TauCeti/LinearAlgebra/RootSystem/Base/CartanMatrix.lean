@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 
+import TauCeti.LinearAlgebra.RootSystem.Base.CorootBasis
+
 /-!
 # The Cartan matrix of a crystallographic root pairing
 
@@ -47,11 +49,9 @@ theorem cartanMatrix_nondegenerate' {ι R M N : Type*} [Finite ι] [CommRing R]
   refine Matrix.nondegenerate_iff_det_ne_zero.mpr fun hdet ↦ ?_
   obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
   -- `y = ∑ vⱼ αⱼ^∨` is killed by all simple roots, hence by all roots.
-  let y : N := ∑ j : b.support, (v j : R) • P.coroot j
-  have hsimple (i : b.support) : P.toLinearMap (P.root i) y = 0 := by
-    have h : ((b.cartanMatrix.mulVec v i : ℤ) : R) = 0 := by rw [hv, Pi.zero_apply, Int.cast_zero]
-    simpa [y, Matrix.mulVec, dotProduct, mul_comm, P.root_coroot_eq_pairing,
-      ← b.algebraMap_cartanMatrixIn_apply ℤ] using h
+  let y : N := ∑ j : b.support, v j • P.coroot j
+  have hsimple (i : b.support) : P.root' i y = 0 := by
+    rw [b.root'_sum_zsmul_coroot, hv, Pi.zero_apply, Int.cast_zero]
   have hroot : P.rootSpan R ≤ LinearMap.ker (P.toLinearMap.flip y) := by
     rw [← b.span_root_support, Submodule.span_le]
     rintro - ⟨i, hi, rfl⟩
@@ -67,7 +67,8 @@ theorem cartanMatrix_nondegenerate' {ι R M N : Type*} [Finite ι] [CommRing R]
     simp [n, P.corootForm_apply_apply, ← P.algebraMap_pairingIn ℤ]
   have h0 : ∑ j : b.support, ((v j * n j : ℤ) : R) • P.root j = 0 := by
     calc _ = 2 • P.CoPolarization y := by
-          simp only [Int.cast_mul, mul_smul, hnj, y, map_sum, map_smul, Finset.smul_sum]
+          simp only [Int.cast_mul, mul_smul, hnj, y, map_sum, map_zsmul, Finset.smul_sum,
+            Int.cast_smul_eq_zsmul]
           exact Finset.sum_congr rfl fun j _ ↦ smul_comm _ _ _
       _ = 0 := by simp [P.CoPolarization_apply, hy]
   refine hv0 <| funext fun j ↦ ?_

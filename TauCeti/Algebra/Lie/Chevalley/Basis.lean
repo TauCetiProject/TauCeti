@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.Basis.Basic
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.RootSystem.Base.CartanMatrix
 import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.LinearAlgebra.TensorProduct.ZSMul
@@ -169,8 +170,8 @@ private theorem derivedRoot_mem_lieSpan (i : ι) :
     have hl := S.lie_mem hi hj
     rw [c.lie_derivedRoot_of_root_eq_add A h, ← Int.cast_smul_eq_zsmul A] at hl
     have hu : IsUnit (c.structConst i j : A) := by
-      simpa using (IsUnit.mk0 (c.structConst i j : ℚ)
-        (Int.cast_ne_zero.mpr (c.structConst_ne_zero h))).map (algebraMap ℚ A)
+      simpa using isUnit_algebraMap_int_of_mem_nonZeroDivisors (R := A)
+        (mem_nonZeroDivisors_of_ne_zero (c.structConst_ne_zero h))
     exact (S.toSubmodule.smul_mem_iff_of_isUnit hu).mp hl
   suffices h : c.derivedRoot A i ∈ S ∧ c.derivedRoot A (P.reflectionPerm i i) ∈ S from h.1
   refine b.induction_add i (p := fun i ↦ c.derivedRoot A i ∈ S ∧
