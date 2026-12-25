@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Complex.Periodic.Basic
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Topology.LimUnder
 
 /-!
@@ -88,6 +89,12 @@ expanded through: one multiplies by `q` and divides the expansion of the product
   the `q`-expansions of `q` and of its powers are `X` and its powers.
 * `TauCeti.UpperHalfPlane.tendsto_div_qParam_atImInfty`: `f / q` tends to the `q`-coefficient of
   `f` when the constant coefficient vanishes.
+
+* `TauCeti.UpperHalfPlane.cuspFunction_coe_comp_qParam_eventuallyEq`: the local germ of a
+  periodic function recovered from its cusp function.
+* `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_mul`: cusp analyticity of a product.
+* The first and iterated Euler operators on cusp functions are placed in
+  `TauCeti.NumberTheory.ModularForms.QExpansion.Derivative` beside the normalized derivative.
 
 ## References
 
@@ -236,6 +243,26 @@ theorem UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq (hh : 0 < h) {ψ : 
     cuspFunction h (fun τ : ℍ ↦ ψ (Function.Periodic.qParam h τ)) =ᶠ[𝓝 0] ψ :=
   cuspFunction_eventuallyEq_nhds_of_continuousAt
     (cuspFunction_comp_qParam_eventuallyEq_nhdsNE hh) hψ
+
+/-- Conversely, near a point `τ` of the upper half-plane, the cusp function of an `h`-periodic
+function `g` (restricted to `ℍ`) composed with the local parameter `q = 𝕢 h τ` is `g` itself. -/
+theorem UpperHalfPlane.cuspFunction_coe_comp_qParam_eventuallyEq (hh : h ≠ 0) (g : ℂ → ℂ)
+    (hper : Function.Periodic ((fun z : ℍ ↦ g z) ∘ ofComplex) h) {τ : ℂ} (hτ : 0 < τ.im) :
+    cuspFunction h (fun z : ℍ ↦ g z) ∘ Function.Periodic.qParam h =ᶠ[𝓝 τ] g := by
+  have heq : cuspFunction h (fun z : ℍ ↦ g z) ∘ Function.Periodic.qParam h =
+      (fun z : ℍ ↦ g z) ∘ ofComplex := by
+    funext z
+    exact Function.Periodic.eq_cuspFunction hh hper z
+  rw [heq]
+  exact (eventuallyEq_coe_comp_ofComplex hτ).fun_comp g
+
+/-- The product of two functions with cusp functions analytic at `0` has a cusp function
+analytic at `0`. -/
+theorem UpperHalfPlane.analyticAt_cuspFunction_mul
+    (hf : AnalyticAt ℂ (cuspFunction h f) 0) (hg : AnalyticAt ℂ (cuspFunction h g) 0) :
+    AnalyticAt ℂ (cuspFunction h (f * g)) 0 := by
+  rw [UpperHalfPlane.cuspFunction_mul hf.continuousAt hg.continuousAt]
+  exact hf.mul hg
 
 /-- The `q`-expansion only depends on the cusp function off `q = 0`. -/
 theorem UpperHalfPlane.qExpansion_congr (hfg : cuspFunction h f =ᶠ[𝓝[≠] 0] cuspFunction h g) :

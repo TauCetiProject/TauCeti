@@ -29,7 +29,7 @@ Each regularized relation is a linear combination of the two shifts
 `Complex.regularizedGaussHGFun_eq_sub_mul_add_mul` (DLMF 15.5.15) and
 `Complex.regularizedGaussHGFun_eq_regularizedGaussHGFun_sub_mul_mul` (DLMF 15.5.16_5) and of the
 differential relations `Complex.mul_deriv_regularizedGaussHGFun_add_mul_eq` (DLMF 15.5.4) and
-`Complex.mul_one_sub_mul_deriv_regularizedGaussHGFun` (DLMF 15.5.19), so no parameter is excluded.
+`Complex.mul_one_sub_mul_deriv_regularizedGaussHGFun` (DLMF 15.5.20), so no parameter is excluded.
 
 ## Main results
 

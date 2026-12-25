@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 
@@ -86,6 +87,8 @@ complete field they hold in particular when `p`, `φ` are analytic at `z` and `F
 * `TauCeti.hasDerivAt_deriv_comp`: the pointwise second-order chain rule for `F ∘ φ` with
   `φ : 𝕜 → 𝕜'` and `F : 𝕜' → E`, which needs the second derivatives of `F` and `φ` only at the
   point and does not require continuous second derivatives.
+
+Euler-operator composition formulas are in `TauCeti.Analysis.Calculus.EulerDeriv.Second`.
 
 The derivatives of `p · (F ∘ φ)` are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file
@@ -402,6 +405,8 @@ theorem deriv_deriv_comp_exp (hf' : DifferentiableAt ℝ (deriv f) (exp y)) :
   ring
 
 end LogExp
+
+
 
 end TauCeti
 
