@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.Kummer.Dihedral
 import TauCeti.FieldTheory.RatFunc.Mobius
+import TauCeti.FieldTheory.RatFunc.Transcendental
 
 /-!
 # Automorphisms of `y² = x²ⁿ - 1`
@@ -202,10 +203,6 @@ omit [Algebra k F] [IsScalarTower k (RatFunc k) F] in
 private theorem X_ne_zero : algebraMap (RatFunc k) F RatFunc.X ≠ 0 :=
   (_root_.map_ne_zero _).mpr RatFunc.X_ne_zero
 
-private theorem transcendental_X : Transcendental k (algebraMap (RatFunc k) F RatFunc.X) :=
-  (transcendental_algebraMap_iff (FaithfulSMul.algebraMap_injective (RatFunc k) F)).mpr
-    RatFunc.transcendental_X
-
 omit [Algebra k F] [IsScalarTower k (RatFunc k) F] in
 include hgen in
 /-- An element `c y` with `c ∈ k(x)` nonzero generates `F` over `k(x)`. -/
@@ -343,12 +340,6 @@ private theorem param_mem (p : rootsOfUnity (2 * n) k × rootsOfUnity 4 k) :
   split_ifs
   exacts [rotationAlgEquivOfSqEq_mem .., reflectionAlgEquivOfSqEq_mem ..]
 
-omit [Algebra (RatFunc k) F] [IsScalarTower k (RatFunc k) F] in
-/-- Two roots of unity with the same image in `F` are equal. -/
-private theorem rootsOfUnity_ext {m : ℕ} {ε ε' : rootsOfUnity m k}
-    (h : algebraMap k F ((ε : kˣ) : k) = algebraMap k F ((ε' : kˣ) : k)) : ε = ε' :=
-  Subtype.ext (Units.ext ((algebraMap k F).injective h))
-
 /-- A rotation never agrees with a reflection on `x`, since `x` is transcendental. -/
 private theorem algebraMap_mul_X_ne_algebraMap_div_X {a : k} (ha : a ≠ 0) (b : k) :
     algebraMap k F a * algebraMap (RatFunc k) F RatFunc.X ≠
@@ -358,7 +349,7 @@ private theorem algebraMap_mul_X_ne_algebraMap_div_X {a : k} (ha : a ≠ 0) (b :
   have hsq : algebraMap (RatFunc k) F RatFunc.X ^ 2 = algebraMap k F (b / a) := by
     rw [map_div₀, eq_div_iff ((_root_.map_ne_zero _).mpr ha), ← (eq_div_iff hX).mp h]
     ring
-  exact transcendental_X (k := k) (F := F)
+  exact transcendental_algebraMap_X (k := k) (A := F)
     (IsAlgebraic.of_pow two_pos (hsq ▸ isAlgebraic_algebraMap _))
 
 private theorem param_injective : Function.Injective (param hn hgen hy) := by
@@ -370,15 +361,18 @@ private theorem param_injective : Function.Injective (param hn hgen hy) := by
   simp only [param] at hx hgy
   split_ifs at hx hgy with h₁ h₂ h₂
   · simp only [rotationAlgEquivOfSqEq_apply_X, rotationAlgEquivOfSqEq_apply_gen] at hx hgy
-    exact Prod.ext (rootsOfUnity_ext (mul_right_cancel₀ hX hx))
-      (rootsOfUnity_ext (mul_right_cancel₀ hy0 hgy))
+    exact Prod.ext (rootsOfUnity.coe_injective
+        ((algebraMap k F).injective (mul_right_cancel₀ hX hx)))
+      (rootsOfUnity.coe_injective ((algebraMap k F).injective (mul_right_cancel₀ hy0 hgy)))
   · simp only [rotationAlgEquivOfSqEq_apply_X, reflectionAlgEquivOfSqEq_apply_X] at hx
     exact (algebraMap_mul_X_ne_algebraMap_div_X (ζ : kˣ).ne_zero _ hx).elim
   · simp only [rotationAlgEquivOfSqEq_apply_X, reflectionAlgEquivOfSqEq_apply_X] at hx
     exact (algebraMap_mul_X_ne_algebraMap_div_X (ζ' : kˣ).ne_zero _ hx.symm).elim
   · simp only [reflectionAlgEquivOfSqEq_apply_X, reflectionAlgEquivOfSqEq_apply_gen] at hx hgy
-    exact Prod.ext (rootsOfUnity_ext ((div_left_inj₀ hX).mp hx))
-      (rootsOfUnity_ext (mul_right_cancel₀ hy0 ((div_left_inj₀ (pow_ne_zero _ hX)).mp hgy)))
+    exact Prod.ext (rootsOfUnity.coe_injective
+        ((algebraMap k F).injective ((div_left_inj₀ hX).mp hx)))
+      (rootsOfUnity.coe_injective ((algebraMap k F).injective
+        (mul_right_cancel₀ hy0 ((div_left_inj₀ (pow_ne_zero _ hX)).mp hgy))))
 
 /-- An automorphism acting on `x` by `x ↦ ζ x` multiplies `y` by a square root of `1`, so it is a
 rotation. -/
