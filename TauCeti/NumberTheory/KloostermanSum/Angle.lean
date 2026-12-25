@@ -174,7 +174,7 @@ theorem kloostermanSum_one_eq_neg_two_mul_sqrt_mul_cos (hψ : ψ ≠ 1) (hab : a
       ↑(-(2 * √(Nat.card F)) * Real.cos (ψ.kloostermanAngle a b)) := by
   rw [AddChar.kloostermanAngle_def, neg_mul, Complex.ofReal_neg, ← neg_eq_iff_eq_neg,
     ← Complex.neg_re]
-  exact Complex.eq_two_mul_mul_cos_arccos
+  exact Complex.eq_mul_cos_arccos
     (by rw [map_neg, starRingEnd_apply, star_kloostermanSum_one])
     (by rw [norm_neg]; exact norm_kloostermanSum_one_le hψ hab)
 

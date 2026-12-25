@@ -61,8 +61,9 @@ sides: they have the shape `arccos x ≤ y ↔ cos y ≤ x` where the `arcsin` f
   `arccos`.
 * `TauCeti.cosIccHomeomorph` — the cosine as a homeomorphism from `[0, π]` onto `[-1, 1]`, with
   inverse the arccosine.
-* `Complex.eq_two_mul_mul_cos_arccos` — a self-conjugate `z : ℂ` with `‖z‖ ≤ 2 r` is `2 r cos θ`
-  for `θ = arccos (Re z / (2 r))`.
+* `Real.mul_cos_arccos_div` — `r cos (arccos (x / r)) = x` for real `x` and `r` with `|x| ≤ r`.
+  `Complex.eq_mul_cos_arccos` is the form for a self-conjugate `z : ℂ` with `‖z‖ ≤ r`, which is
+  `r cos θ` for `θ = arccos (Re z / r)`.
 -/
 
 public section
@@ -282,6 +283,15 @@ hypothesis on `x` is needed: for `|x| > 1` both sides are `0`. -/
 theorem cot_arccos (x : ℝ) : cot (arccos x) = x / √(1 - x ^ 2) := by
   rw [← inv_inv (cot _), cot_inv_eq_tan, tan_arccos, inv_div]
 
+/-- For real `x` and `r` with `|x| ≤ r`, `r cos (arccos (x / r)) = x`. For `r = 0` both sides
+are `0`. -/
+theorem mul_cos_arccos_div {x r : ℝ} (h : |x| ≤ r) : r * cos (arccos (x / r)) = x := by
+  obtain ⟨hl, hu⟩ := abs_le.mp h
+  rcases ((abs_nonneg x).trans h).eq_or_lt with rfl | hr
+  · rw [zero_mul, abs_nonpos_iff.mp h]
+  · rw [cos_arccos ((le_div_iff₀ hr).mpr (by linarith)) ((div_le_one hr).mpr hu),
+      mul_div_cancel₀ _ hr.ne']
+
 /-- Mathlib's `Real.cosPartialHomeomorph` is the cosine. -/
 theorem cosPartialHomeomorph_apply (δ : ℝ) : cosPartialHomeomorph δ = cos δ :=
   (rfl)
@@ -296,16 +306,11 @@ namespace Complex
 
 open scoped ComplexConjugate
 
-/-- A self-conjugate complex number `z` with `‖z‖ ≤ 2 r` is `2 r cos θ` for
-`θ = arccos (Re z / (2 r))`. For `r = 0` both sides are `0`. -/
-theorem eq_two_mul_mul_cos_arccos {z : ℂ} {r : ℝ} (hz : conj z = z) (h : ‖z‖ ≤ 2 * r) :
-    z = ↑(2 * r * Real.cos (Real.arccos (z.re / (2 * r)))) := by
-  obtain ⟨hl, hu⟩ := abs_le.mp ((abs_re_le_norm z).trans h)
-  rcases ((norm_nonneg z).trans h).eq_or_lt with hr | hr
-  · rw [← hr] at h ⊢
-    simpa using h
-  · rw [Real.cos_arccos ((le_div_iff₀ hr).mpr (by linarith)) ((div_le_one hr).mpr hu),
-      mul_div_cancel₀ _ hr.ne', conj_eq_iff_re.mp hz]
+/-- A self-conjugate complex number `z` with `‖z‖ ≤ r` is `r cos θ` for
+`θ = arccos (Re z / r)`. For `r = 0` both sides are `0`. -/
+theorem eq_mul_cos_arccos {z : ℂ} {r : ℝ} (hz : conj z = z) (h : ‖z‖ ≤ r) :
+    z = ↑(r * Real.cos (Real.arccos (z.re / r))) := by
+  rw [Real.mul_cos_arccos_div ((abs_re_le_norm z).trans h), conj_eq_iff_re.mp hz]
 
 end Complex
 

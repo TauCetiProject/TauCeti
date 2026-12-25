@@ -238,7 +238,7 @@ theorem exists_qExpansion_coeff_eq_two_mul_rpow_mul_cos (f : Newform N k) {p : �
     ∃ θ ∈ Set.Icc 0 Real.pi, (qExpansion 1 f.toCuspForm).coeff p =
       ((2 * (p : ℝ) ^ (((k : ℝ) - 1) / 2) * Real.cos θ : ℝ) : ℂ) :=
   ⟨_, ⟨Real.arccos_nonneg _, Real.arccos_le_pi _⟩,
-    Complex.eq_two_mul_mul_cos_arccos hreal hR⟩
+    Complex.eq_mul_cos_arccos hreal hR⟩
 
 /-- The **Satake angle** of a newform `f` at a prime `p` where `a_p` is real, under the
 Ramanujan–Deligne bound `|a_p| ≤ 2 p^{(k-1)/2}`: the unique `θ_p ∈ [0, π]` with
@@ -271,7 +271,7 @@ theorem qExpansion_coeff_eq_two_mul_rpow_mul_cos_satakeAngle :
     (qExpansion 1 f.toCuspForm).coeff p =
       ((2 * (p : ℝ) ^ (((k : ℝ) - 1) / 2) * Real.cos (f.satakeAngle hp hreal hR) : ℝ) :
         ℂ) := by
-  simpa [satakeAngle] using Complex.eq_two_mul_mul_cos_arccos hreal hR
+  simpa [satakeAngle] using Complex.eq_mul_cos_arccos hreal hR
 
 /-- **The Satake angle is the only angle in `[0, π]` with `a_p = 2 p^{(k-1)/2} cos θ`.** -/
 theorem satakeAngle_eq_of_qExpansion_coeff_eq {θ : ℝ} (hθ₀ : 0 ≤ θ) (hθπ : θ ≤ Real.pi)
