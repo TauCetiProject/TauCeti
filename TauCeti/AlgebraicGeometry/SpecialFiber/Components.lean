@@ -245,9 +245,9 @@ section KrullDimLEOne
 variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.KrullDimLE 1 R] {X : Scheme.{u}}
   (toBase : X ⟶ Spec (.of R)) [IrreducibleSpace X]
 
-/-- The special fibre of an irreducible scheme over a local ring of dimension at most one is the zero
-locus of one global function: the zero function if the generic point lies in the special fibre, and
-otherwise the pullback of an element of the maximal ideal outside the prime under the generic
+/-- The special fibre of an irreducible scheme over a local ring of dimension at most one is the
+zero locus of one global function: the zero function if the generic point lies in the special fibre,
+and otherwise the pullback of an element of the maximal ideal outside the prime under the generic
 point. -/
 private theorem exists_base_eq_closedPoint_iff_mem_zeroLocus :
     ∃ a : Γ(X, ⊤), ∀ x, toBase x = closedPoint R ↔ x ∈ X.zeroLocus {a} := by
