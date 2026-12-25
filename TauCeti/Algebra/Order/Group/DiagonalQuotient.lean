@@ -17,6 +17,9 @@ import TauCeti.Algebra.Order.Group.Finset
 
 Let `G` be a linearly ordered additive commutative group and `ι` a type. The **diagonal
 quotient** `TauCeti.DiagonalQuotient ι G` is the quotient of `ι → G` by the constant functions.
+An additive homomorphism `G →+ H` applied coordinatewise induces
+`TauCeti.DiagonalQuotient.map : DiagonalQuotient ι G →+ DiagonalQuotient ι H`; these two need no
+order on `G`.
 
 When `ι` is finite and nonempty, every class `χ` contains exactly one function that is nonnegative
 and vanishes at some point, its **minimum-zero representative**
@@ -28,9 +31,10 @@ opposite classes are computed by `TauCeti.DiagonalQuotient.minZeroRep_add_minZer
 
 For `G = ℤ` the diagonal quotient is the character lattice `L = ℤ^ι / ℤ·(1, …, 1)` of the torus
 `{t ∈ 𝔾_m^ι | ∏ tᵢ = 1}`, and for an additive subgroup of `ℚ` such as `ℤ[1/p]` it is the group
-`L[1/p]` of rational weights. The minimum-zero representative of a weight is the exponent vector
-of the normalized monomial of that weight on the block `∏ᵢ Xᵢ = ϖ` of a polystable chart, the
-monomial whose exponents have minimum zero.
+`L[1/p]` of rational weights. For `G = ℤ/n` it is the character group `(ℤ/n)^ι / ℤ/n·(1, …, 1)`
+of the `n`-th root stage of a polystable block. The minimum-zero representative of a weight is
+the exponent vector of the normalized monomial of that weight on the block `∏ᵢ Xᵢ = ϖ` of a
+polystable chart, the monomial whose exponents have minimum zero.
 
 ## References
 
@@ -62,6 +66,20 @@ theorem mk_eq_mk_iff {v w : ι → G} :
 theorem mk_add_const (v : ι → G) (c : G) :
     ((v + Function.const ι c : ι → G) : DiagonalQuotient ι G) = v :=
   mk_eq_mk_iff.2 ⟨-c, by rw [sub_add_cancel_left, Function.const_neg]⟩
+
+/-- The map of diagonal quotients induced by an additive homomorphism of the coefficients,
+applied to every coordinate. -/
+def map {H : Type*} [AddCommGroup H] (f : G →+ H) :
+    DiagonalQuotient ι G →+ DiagonalQuotient ι H :=
+  QuotientAddGroup.map _ _ (f.compLeft ι) <| by
+    rintro _ ⟨c, rfl⟩
+    exact ⟨f c, rfl⟩
+
+/-- The induced map sends the class of `v` to the class of `f ∘ v`. -/
+@[simp]
+theorem map_mk {H : Type*} [AddCommGroup H] (f : G →+ H) (v : ι → G) :
+    map f (v : DiagonalQuotient ι G) = ((fun i ↦ f (v i) : ι → H) : DiagonalQuotient ι H) :=
+  (rfl)
 
 variable [Fintype ι] [Nonempty ι] [LinearOrder G] [IsOrderedAddMonoid G]
 

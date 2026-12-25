@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Order.Group.DiagonalQuotient
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Polystable.Character
+import Mathlib.Algebra.Order.Ring.Finset
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Data.Finsupp.Weight.Single
 import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 
 /-!
@@ -76,27 +78,15 @@ abbrev Weight : Type _ :=
 
 /-- The weight of the coordinate `X_i`: the class of the `i`-th standard basis vector. -/
 noncomputable def coordinateWeight (i : σ) : Weight σ :=
-  QuotientAddGroup.mk fun j ↦ ((Finsupp.single i 1 : σ →₀ ℕ) j : ℤ)
+  QuotientAddGroup.mk (Finsupp.single i (1 : ℤ))
 
 variable {σ}
 
 /-- The weight of the monomial `X ^ d` is the class of its exponent vector. -/
 @[simp]
 theorem weight_coordinateWeight (d : σ →₀ ℕ) :
-    Finsupp.weight (coordinateWeight σ) d = QuotientAddGroup.mk fun i ↦ (d i : ℤ) := by
-  induction d using Finsupp.induction_linear with
-  | zero =>
-    rw [map_zero, ← QuotientAddGroup.mk_zero]
-    exact congrArg _ (funext fun _ ↦ by simp)
-  | add d e hd he =>
-    rw [map_add, hd, he, ← QuotientAddGroup.mk_add]
-    exact congrArg _ (funext fun _ ↦ by simp)
-  | single i k =>
-    rw [Finsupp.weight_single, coordinateWeight, ← QuotientAddGroup.mk_nsmul]
-    congr 1
-    ext j
-    classical
-    by_cases h : j = i <;> simp [Finsupp.single_apply, h]
+    Finsupp.weight (coordinateWeight σ) d = QuotientAddGroup.mk fun i ↦ (d i : ℤ) :=
+  Finsupp.weight_map_single_one (QuotientAddGroup.mk' (Pi.constAddMonoidHom σ ℤ).range) d
 
 namespace Weight
 
@@ -104,15 +94,13 @@ namespace Weight
 weight `n⁻¹ χ` of the base of the `n`-th root stage, and its class modulo the character lattice of
 the base is the reduction of `χ` modulo `n`. -/
 def toCharacter (n : ℕ) : Weight σ →+ Character σ n :=
-  QuotientAddGroup.map _ _ (AddMonoidHom.compLeft (Int.castAddHom (ZMod n)) σ) <| by
-    rintro _ ⟨c, rfl⟩
-    exact ⟨c, funext fun _ ↦ by simp⟩
+  DiagonalQuotient.map (Int.castAddHom (ZMod n))
 
 /-- The reduction modulo `n` of the class of `v` is the class of its reduction. -/
 @[simp]
 theorem toCharacter_mk (n : ℕ) (v : σ → ℤ) :
     toCharacter n (v : Weight σ) = QuotientAddGroup.mk fun i ↦ (v i : ZMod n) :=
-  (rfl)
+  DiagonalQuotient.map_mk _ v
 
 /-- The weight of a monomial reduces modulo `n` to its character. -/
 theorem toCharacter_weight_coordinateWeight (n : ℕ) (d : σ →₀ ℕ) :
@@ -175,10 +163,7 @@ theorem exponent_weight_add_const_inf' (d : σ →₀ ℕ) :
         Finsupp.equivFunOnFinite.symm (fun _ ↦ Finset.univ.inf' Finset.univ_nonempty d) = d := by
   ext i
   zify
-  have hinf : ((Finset.univ.inf' Finset.univ_nonempty d : ℕ) : ℤ) =
-      Finset.univ.inf' Finset.univ_nonempty fun j ↦ (d j : ℤ) :=
-    Finset.apply_inf'_eq_inf'_comp _ _ fun _ _ ↦ Nat.cast_min _ _
-  simp [weight_coordinateWeight, DiagonalQuotient.minZeroRep_mk, hinf]
+  simp [weight_coordinateWeight, DiagonalQuotient.minZeroRep_mk]
 
 /-- An exponent vector with some zero entry is the normalized exponent of its weight. -/
 theorem exponent_weight_of_exists_eq_zero {d : σ →₀ ℕ} (h : ∃ i, d i = 0) :
@@ -193,12 +178,7 @@ theorem exponent_add_exponent (χ ψ : Weight σ) :
         (fun _ ↦ Finset.univ.inf' Finset.univ_nonempty (χ.exponent + ψ.exponent)) := by
   ext i
   zify
-  have hinf : ((Finset.univ.inf' Finset.univ_nonempty fun j ↦ χ.exponent j + ψ.exponent j : ℕ) :
-      ℤ) = Finset.univ.inf' Finset.univ_nonempty fun j ↦
-        DiagonalQuotient.minZeroRep χ j + DiagonalQuotient.minZeroRep ψ j := by
-    rw [Finset.apply_inf'_eq_inf'_comp _ _ fun _ _ ↦ Nat.cast_min _ _]
-    simp
-  simpa [hinf] using congrFun (DiagonalQuotient.minZeroRep_add_minZeroRep χ ψ) i
+  simpa using congrFun (DiagonalQuotient.minZeroRep_add_minZeroRep χ ψ) i
 
 /-- **Normalizing opposite weights.** The normalized exponents of `χ` and `-χ` add up to the
 constant vector at the largest normalized exponent of `χ`. -/
@@ -207,11 +187,7 @@ theorem exponent_add_exponent_neg (χ : Weight σ) :
       Finsupp.equivFunOnFinite.symm fun _ ↦ Finset.univ.sup' Finset.univ_nonempty χ.exponent := by
   ext i
   zify
-  have hsup : ((Finset.univ.sup' Finset.univ_nonempty χ.exponent : ℕ) : ℤ) =
-      Finset.univ.sup' Finset.univ_nonempty (DiagonalQuotient.minZeroRep χ) := by
-    rw [Finset.apply_sup'_eq_sup'_comp _ _ fun _ _ ↦ Nat.cast_max _ _]
-    simp
-  simpa [hsup] using congrFun (DiagonalQuotient.minZeroRep_add_minZeroRep_neg χ) i
+  simpa using congrFun (DiagonalQuotient.minZeroRep_add_minZeroRep_neg χ) i
 
 variable (σ) in
 /-- The weights correspond to the exponent vectors with some zero entry, through their normalized
@@ -372,8 +348,7 @@ theorem toRootStage_mem_characterSummand_iff_weightBasis_repr {n : ℕ} {χ : Ch
     | zero => exact zero_mem _
     | add _ _ _ _ hy hz => exact add_mem hy hz
     | smul r y _ hy =>
-      change toRootStage n ϖ (r • y) ∈ characterSummand n ϖ ψ
-      rw [toRootStage_smul]
+      rw [AddSubmonoid.mem_comap, Submodule.mem_toAddSubmonoid, toRootStage_smul]
       exact Submodule.smul_mem _ _ hy
   refine (DirectSum.Decomposition.mem_iff_of_mem_shift D C (σ := id) Function.injective_id hDC
     χ).symm.trans ?_
