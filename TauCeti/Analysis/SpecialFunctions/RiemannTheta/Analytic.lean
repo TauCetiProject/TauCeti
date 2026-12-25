@@ -42,6 +42,13 @@ space, with its complex manifold structure, this says that `θ[a, b]` is holomor
   function is entire, hence continuous, in `z`.
 * `TauCeti.contMDiff_riemannThetaChar`: `θ[a, b]` is holomorphic on `𝔥_g × ℂ^g`.
 
+The locally uniform convergence in `(z, Ω)` and the holomorphy in `z` are adapted from
+`DLMF/RiemannTheta/Basic/Convergence.lean` (`tendstoLocallyUniformlyOn_riemannTheta`) and
+`DLMF/RiemannTheta/Basic/Analytic.lean` of B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>, Apache-2.0), which also proves holomorphy along
+one-parameter paths `t ↦ (z t, Ω t)` (`DLMF/RiemannTheta/Modular/Inversion.lean`). The joint
+analyticity in `(z, Ω)` and its form on the complex manifold `𝔥_g × ℂ^g` are new here.
+
 ## References
 
 * D. Mumford, *Tata Lectures on Theta I*, Birkhäuser, 1983, Ch. II §1, Proposition 1.1, p. 118.

@@ -66,9 +66,8 @@ theta function is `jacobiTheta₂ z τ = θ₃(πz|τ)`, and the four half-integ
   `TauCeti.riemannThetaChar_unique_zero_half_eq`, `TauCeti.riemannThetaChar_unique_half_zero_eq`,
   `TauCeti.riemannThetaChar_unique_half_half_eq`: genus one.
 
-The convergence argument is adapted from `DLMF/RiemannTheta/Basic/Convergence.lean` and
-`DLMF/RiemannTheta/Basic/Analytic.lean` of B. Braams, `lean-DLMF`
-(<https://github.com/bjbraams/lean-DLMF>, Apache-2.0).
+The convergence argument is adapted from `DLMF/RiemannTheta/Basic/Convergence.lean` of
+B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>, Apache-2.0).
 
 ## References
 
