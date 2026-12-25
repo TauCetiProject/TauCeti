@@ -132,7 +132,7 @@ theorem sInfPrimeCompl_minimalPrimes_eq_nonZeroDivisors (R : Type*) [CommSemirin
   by_contra hy
   have hmem : x ∈ ⋃ p ∈ minimalPrimes R, (p : Set R) := by
     rw [minimalPrimes, iUnion_minimalPrimes, radical_bot_of_isReduced]
-    exact ⟨y, hy, mem_bot.mpr hxy⟩
+    exact ⟨y, fun h ↦ hy (mem_bot.mp h), mem_bot.mpr hxy⟩
   obtain ⟨p, hp, hxp⟩ := Set.mem_iUnion₂.mp hmem
   exact hx p hp hxp
 
