@@ -53,6 +53,19 @@ section NormedSpace
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
+/-- A compactly supported `C¹` vector field has integrable divergence of integral zero
+with respect to any additive Haar measure. -/
+theorem integrable_trace_fderiv_and_integral_eq_zero_of_hasCompactSupport
+    {W : E → E} (hW : ContDiff ℝ 1 W) (hc : HasCompactSupport W) :
+    Integrable (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ W x : E →ₗ[ℝ] E)) μ ∧
+      ∫ x, LinearMap.trace ℝ E (fderiv ℝ W x : E →ₗ[ℝ] E) ∂μ = 0 := by
+  have hi := (hW.continuous_fderiv one_ne_zero).integrable_of_hasCompactSupport
+    (μ := μ) (hc.fderiv (𝕜 := ℝ))
+  simp_rw [← traceCLM_apply]
+  refine ⟨(traceCLM ℝ E).integrable_comp hi, ?_⟩
+  rw [(traceCLM ℝ E).integral_comp_comm hi, integral_fderiv_eq_zero_of_hasCompactSupport hW hc,
+    map_zero]
+
 /-- **Integration by parts against a vector field.** For a compactly supported `C¹` function
 `w` and a vector field `F` that is `C¹` at every point of the support of `w`,
 `∫ Dw(x) (F x) = -∫ (div F)(x) w(x)`, where `div F = trace (DF)`. Nothing is assumed about `F`
@@ -81,13 +94,8 @@ theorem integral_fderiv_apply_eq_neg_integral_trace_mul {w : E → ℝ} {F : E �
       fderiv ℝ w x (G x) + LinearMap.trace ℝ E (fderiv ℝ G x : E →ₗ[ℝ] E) * w x := by
     rw [trace_fderiv_smul (hw.differentiable one_ne_zero x) (hG.differentiable one_ne_zero x)]
     ring
-  have hzero : ∫ x, LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ w y • G y) x : E →ₗ[ℝ] E) ∂μ = 0 := by
-    have hW : ContDiff ℝ 1 fun y ↦ w y • G y := hw.smul hG
-    have hWc : HasCompactSupport fun y ↦ w y • G y := hc.smul_right
-    simp_rw [← traceCLM_apply]
-    rw [(traceCLM ℝ E).integral_comp_comm ((hW.continuous_fderiv one_ne_zero)
-      |>.integrable_of_hasCompactSupport (hWc.fderiv (𝕜 := ℝ))),
-      integral_fderiv_eq_zero_of_hasCompactSupport hW hWc, map_zero]
+  have hzero := (integrable_trace_fderiv_and_integral_eq_zero_of_hasCompactSupport
+    (μ := μ) (W := fun y ↦ w y • G y) (hw.smul hG) hc.smul_right).2
   have hi₁ : Integrable (fun x ↦ fderiv ℝ w x (G x)) μ :=
     (hdw.clm_apply hG.continuous).integrable_of_hasCompactSupport
       ((hc.fderiv (𝕜 := ℝ)).mono' fun x hx ↦ subset_tsupport _ <|
