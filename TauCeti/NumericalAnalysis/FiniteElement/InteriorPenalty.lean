@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial
+import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.NumericalAnalysis.FiniteElement.BrokenEnergy
 
 /-!
@@ -234,37 +235,18 @@ theorem existsUnique_isSipgSolution (hd : 2 ≤ d) (htr : M.HasGradTrace k c)
     (hf : ∀ i, IntegrableOn f (M.cell i).closedInterior) :
     ∃! u, M.IsSipgSolution k η f u := by
   -- The load is linear in the test function, since `f` is integrable against polynomials.
-  have hint (i : Fin M.numCells) (p : MvPolynomial (Fin d) ℝ) :
-      IntegrableOn (fun x ↦ f x * polynomialEvalₗ (Fin d) p x) (M.cell i).closedInterior :=
-    (hf i).mul_continuousOn (p.contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn
-      (M.cell i).isCompact_closedInterior
   let ℓ : M.CellPolynomials →ₗ[ℝ] ℝ :=
-    { toFun v := ∑ i, ∫ x in (M.cell i).closedInterior, f x * polynomialEvalₗ (Fin d) (v i) x
-      map_add' u v := by
-        simp only [Pi.add_apply, map_add, mul_add, ← Finset.sum_add_distrib]
-        exact Finset.sum_congr rfl fun i _ ↦ integral_add (hint i (u i)) (hint i (v i))
-      map_smul' a v := by
-        simp only [Pi.smul_apply, map_smul, smul_eq_mul, mul_left_comm _ a, integral_const_mul,
-          Finset.mul_sum, RingHom.id_apply] }
-  -- On the broken polynomials the form is positive definite, so it identifies them with their
-  -- dual space.
-  let W := M.brokenPoly k
-  let B : LinearMap.BilinForm ℝ W := (M.sipgForm η).domRestrict₁₂ W W
-  have hsep : B.SeparatingLeft := fun w hw ↦ by
-    by_contra h0
-    exact (M.sipgForm_self_pos hd htr hη w.property fun h ↦ h0 (Subtype.ext h)).ne' (hw w)
-  have hnd := LinearMap.BilinForm.Nondegenerate.ofSeparatingLeft hsep
-  obtain ⟨w, hw⟩ := (B.toDual hnd).surjective (ℓ.domRestrict W)
-  have hsol : M.IsSipgSolution k η f w := ⟨w.property, fun v hv ↦ by
-    have h := (LinearMap.BilinForm.toDual_def hnd).symm.trans (LinearMap.congr_fun hw ⟨v, hv⟩)
-    simpa only [B, ℓ, LinearMap.domRestrict₁₂_apply, LinearMap.domRestrict_apply,
-      LinearMap.coe_mk, AddHom.coe_mk] using h⟩
-  refine ⟨w, hsol, fun u hu ↦ ?_⟩
-  -- Two solutions differ by a broken polynomial on which the form vanishes.
-  by_contra hne
-  have hmem := sub_mem hu.mem hsol.mem
-  have h0 : M.sipgForm η (u - w) (u - w) = 0 := by
-    rw [LinearMap.map_sub₂, hu.sipgForm_eq _ hmem, hsol.sipgForm_eq _ hmem, sub_self]
-  exact (M.sipgForm_self_pos hd htr hη hmem (sub_ne_zero.2 hne)).ne' h0
+    ∑ i, (Affine.Simplex.polynomialMoment (hf i)).comp (LinearMap.proj i)
+  have hℓ (v : M.CellPolynomials) :
+      ℓ v = ∑ i, ∫ x in (M.cell i).closedInterior, f x * polynomialEvalₗ (Fin d) (v i) x := by
+    simp only [ℓ, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.proj_apply,
+      Affine.Simplex.polynomialMoment_apply]
+  -- The form is positive on nonzero broken polynomials, so it separates them.
+  refine (existsUnique_congr fun u ↦ ?_).1
+    ((M.sipgForm η).existsUnique_mem_forall_apply_eq (M.brokenPoly k) (fun w hw h ↦ ?_) ℓ)
+  · simp only [hℓ]
+    exact ⟨fun h ↦ ⟨h.1, h.2⟩, fun h ↦ ⟨h.mem, h.sipgForm_eq⟩⟩
+  · by_contra h0
+    exact (M.sipgForm_self_pos hd htr hη hw h0).ne' (h w hw)
 
 end TauCeti.SimplicialMesh
