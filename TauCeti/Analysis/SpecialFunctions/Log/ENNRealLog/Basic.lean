@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
+public import Mathlib.Data.EReal.Inv
 public import Mathlib.Order.LiminfLimsup
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-import Mathlib.Data.EReal.Inv
 
 /-!
 # Scaled logarithms of extended nonnegative reals
@@ -31,6 +31,7 @@ logarithm `Real.log ‖x‖`, which turns logarithms of distances in `EReal` int
   is the real logarithm of the norm.
 * `ENNReal.toReal_log`: the real part of the extended logarithm is the real logarithm of
   the real part.
+* `ENNReal.log_div_le_iff`: for real `t > 0`, `log d / t ≤ a` exactly when `d ≤ exp (a * t)`.
 * `TauCeti.ENNReal.coe_mul_log_monotone`: the scaled logarithm is monotone.
 * `TauCeti.ENNReal.coe_mul_log_ofReal_exp_div_mul`: the scaled logarithm turns a factor
   `exp (r / e)` into the summand `r`.
@@ -74,6 +75,13 @@ theorem _root_.ENNReal.toReal_log (x : ℝ≥0∞) : (ENNReal.log x).toReal = Re
   rcases eq_or_ne x ⊤ with rfl | htop
   · simp
   rw [ENNReal.log_pos_real h0 htop, EReal.toReal_coe]
+
+/-- At a real `t > 0`, the bound `log d / t ≤ a` on the extended logarithm says
+`d ≤ exp (a * t)`. This includes `d = 0`, where `log d = ⊥`, and `d = ∞`, where `log d = ⊤`. -/
+theorem _root_.ENNReal.log_div_le_iff {d : ℝ≥0∞} {a t : ℝ} (ht : 0 < t) :
+    ENNReal.log d / (t : EReal) ≤ a ↔ d ≤ ENNReal.ofReal (Real.exp (a * t)) := by
+  rw [EReal.div_le_iff_le_mul (EReal.coe_pos.2 ht) (EReal.coe_ne_top t), ← EReal.coe_mul,
+    ← EReal.exp_le_exp_iff, ENNReal.exp_log, EReal.exp_coe, mul_comm t a]
 
 /-- At a nonnegative multiplier `e`, the scaled logarithm `x ↦ e * log x` is monotone. -/
 theorem coe_mul_log_monotone (e : ℝ≥0) :

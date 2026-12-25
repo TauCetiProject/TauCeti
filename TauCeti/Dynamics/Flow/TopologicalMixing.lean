@@ -8,7 +8,6 @@ module
 public import TauCeti.Dynamics.Flow.Conjugacy
 public import TauCeti.Dynamics.Flow.Transitive
 public import TauCeti.Dynamics.TopologicalMixing
-import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Order.Filter.AtTopBot.Field
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Topology.Order.Compact
@@ -114,19 +113,11 @@ theorem isTopologicallyMixing_of_apply {t : ℝ} (ht : 0 < t)
   obtain ⟨N, hN⟩ := eventually_atTop.1 <| (eventually_all_finset F).2 fun r _ ↦
     TauCeti.isTopologicallyMixing_iff.1 h hU hU₀ (hWo r) (hW₀ r)
   filter_upwards [eventually_ge_atTop ((N : ℝ) * t)] with s hs
-  have hs₀ : 0 ≤ s / t :=
-    div_nonneg ((mul_nonneg (Nat.cast_nonneg N) ht.le).trans hs) ht.le
-  set n := ⌊s / t⌋₊
-  have hNn : N ≤ n := Nat.le_floor ((le_div_iff₀ ht).2 hs)
-  have hoff : s - n * t ∈ Icc 0 t := by
-    refine ⟨sub_nonneg.2 ((le_div_iff₀ ht).1 (Nat.floor_le hs₀)), ?_⟩
-    have := (div_lt_iff₀ ht).1 (Nat.lt_floor_add_one (s / t))
-    linarith
-  obtain ⟨r, hrF, hr⟩ := mem_iUnion₂.1 (hcover hoff)
+  obtain ⟨n, hNn, u, hu, -, hsplit⟩ :=
+    ϕ.exists_apply_eq_apply_iterate ht ((nsmul_eq_mul N t).trans_le hs)
+  obtain ⟨r, hrF, hr⟩ := mem_iUnion₂.1 (hcover (Ico_subset_Icc_self hu))
   obtain ⟨_, ⟨x, hx, rfl⟩, hxW⟩ := hN n hNn r hrF
   refine ⟨ϕ s x, ⟨x, hx, rfl⟩, ?_⟩
-  have hsplit : ϕ s x = ϕ (s - n * t) ((ϕ t)^[n] x) := by
-    rw [← ϕ.map_nsmul, nsmul_eq_mul, ← ϕ.map_add, sub_add_cancel]
   rw [hsplit]
   exact hIW r _ hr hxW
 
