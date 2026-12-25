@@ -114,8 +114,7 @@ theorem IsPoissonRandomMeasure.ae_lintegral_lt_top (h : IsPoissonRandomMeasure P
   obtain ⟨g', hg', hgg'⟩ := hg
   have hΛ : ∫⁻ x, min (g x : ℝ≥0∞) 1 ∂Λ = ∫⁻ x, min (g' x : ℝ≥0∞) 1 ∂Λ :=
     lintegral_congr_ae (hgg'.mono fun x hx => by simp only [hx])
-  rw [← h.intensity_eq, Measure.intensity_def] at hgg'
-  filter_upwards [Measure.ae_ae_of_ae_bind h.measurable.aemeasurable hgg',
+  filter_upwards [h.ae_ae_of_ae hgg',
     h.ae_lintegral_lt_top_of_measurable hg' (hΛ.symm.trans_lt hfin)] with ω hω hlt
   have hN : ∫⁻ x, g x ∂N ω = ∫⁻ x, g' x ∂N ω :=
     lintegral_congr_ae (hω.mono fun x hx => by simp only [hx])

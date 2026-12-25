@@ -64,6 +64,8 @@ function
 preserves the L² inner product (`MeasureTheory.Lp.inner_compMeasurePreserving`).
 An L² function orthogonal to every L² function vanishing outside a measurable set vanishes
 almost everywhere on that set (`MeasureTheory.L2.ae_restrict_eq_zero_of_forall_inner_eq_zero`).
+The integral of `(u₁ - u₂) (v₁ - v₂)` for real square-integrable functions expands into the
+integrals of the four products (`MeasureTheory.MemLp.integral_sub_mul_sub`).
 The second moment of a finite sum of pairwise orthogonal functions with values in a real inner
 product space is the sum of their second moments
 (`TauCeti.integral_norm_sum_sq_of_pairwise_integral_inner_eq_zero`), with a scalar specialization
@@ -133,6 +135,23 @@ theorem MemLp.integral_add_sq {f g : α → ℝ} (hf : MemLp f 2 μ) (hg : MemLp
   simp_rw [add_sq', mul_assoc]
   rw [integral_add hsum (hprod.const_mul 2),
     integral_add hf.integrable_sq hg.integrable_sq, integral_const_mul]
+
+/-- The integral of the product of two differences of real square-integrable functions expands
+into the integrals of the four products. -/
+theorem MemLp.integral_sub_mul_sub {u₁ u₂ v₁ v₂ : α → ℝ} (hu₁ : MemLp u₁ 2 μ)
+    (hu₂ : MemLp u₂ 2 μ) (hv₁ : MemLp v₁ 2 μ) (hv₂ : MemLp v₂ 2 μ) :
+    ∫ x, (u₁ x - u₂ x) * (v₁ x - v₂ x) ∂μ =
+      ∫ x, u₁ x * v₁ x ∂μ - ∫ x, u₁ x * v₂ x ∂μ - ∫ x, u₂ x * v₁ x ∂μ +
+        ∫ x, u₂ x * v₂ x ∂μ := by
+  have h₁₁ : Integrable (fun x ↦ u₁ x * v₁ x) μ := hu₁.integrable_mul hv₁
+  have h₁₂ : Integrable (fun x ↦ u₁ x * v₂ x) μ := hu₁.integrable_mul hv₂
+  have h₂₁ : Integrable (fun x ↦ u₂ x * v₁ x) μ := hu₂.integrable_mul hv₁
+  have h₂₂ : Integrable (fun x ↦ u₂ x * v₂ x) μ := hu₂.integrable_mul hv₂
+  simp_rw [sub_mul, mul_sub]
+  rw [integral_sub (f := fun x ↦ u₁ x * v₁ x - u₁ x * v₂ x)
+    (g := fun x ↦ u₂ x * v₁ x - u₂ x * v₂ x) (h₁₁.sub h₁₂) (h₂₁.sub h₂₂), integral_sub h₁₁ h₁₂,
+    integral_sub h₂₁ h₂₂]
+  ring
 
 /-- The pointwise inner product of two square-integrable functions is integrable. -/
 theorem MemLp.integrable_inner {f g : α → E} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
