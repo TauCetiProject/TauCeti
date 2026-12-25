@@ -35,6 +35,7 @@ The invertible scalar `√d` is `Complex.ofRealSqrtUnit`.
   convention.
 * `TauCeti.CStarCategory.isQSystem_iff`: the Frobenius equations follow from `m m† = 1`.
 * `TauCeti.CStarCategory.isQSystem_rescale_sqrt`: they also follow from `m m† = d`, after rescaling.
+* `TauCeti.CStarCategory.norm_mul_eq_one`: the multiplication of a nonzero Q-system has norm `1`.
 * `TauCeti.CStarCategory.one_le_norm_one`: the unit of a nonzero Q-system has norm at least `1`.
 
 ## References
@@ -124,18 +125,22 @@ theorem isQSystem_rescale_sqrt {d : ℝ} (hd : 0 < d)
     (dagger_rescale_mul_comp_rescale_mul_eq_id Q _
       (by rw [hm, Complex.star_ofRealSqrtUnit_mul_self]))
 
+omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] [DaggerMonoidalCategory C] in
+/-- The multiplication of a nonzero Q-system has norm `1`. -/
+theorem norm_mul_eq_one [IsQSystem Q] (hQ : ¬IsZero Q) : ‖μ[Q]‖ = 1 := by
+  have h1 := norm_dagger_comp_self μ[Q]
+  rw [IsQSystem.dagger_mul_comp_mul, norm_id hQ] at h1
+  nlinarith [norm_nonneg μ[Q]]
+
 /-- The unit of a nonzero Q-system has norm at least `1`. -/
 theorem one_le_norm_one [IsQSystem Q] (hQ : ¬IsZero Q) : 1 ≤ ‖η[Q]‖ := by
-  have hm : ‖μ[Q]‖ ≤ 1 := by
-    have h1 := norm_dagger_comp_self μ[Q]
-    rw [IsQSystem.dagger_mul_comp_mul, norm_id hQ] at h1
-    nlinarith [norm_nonneg μ[Q]]
   calc
     1 = ‖(λ_ Q).inv ≫ η[Q] ▷ Q ≫ μ[Q]‖ := by rw [MonObj.one_mul, Iso.inv_hom_id, norm_id hQ]
     _ = ‖η[Q] ▷ Q ≫ μ[Q]‖ := (isUnitary_leftUnitor_inv Q).norm_comp_left _
     _ ≤ ‖η[Q] ▷ Q‖ * ‖μ[Q]‖ := norm_comp_le _ _
     _ ≤ ‖η[Q]‖ * 1 :=
-      mul_le_mul (norm_whiskerRight_le _ Q) hm (norm_nonneg _) (norm_nonneg _)
+      mul_le_mul (norm_whiskerRight_le _ Q) (norm_mul_eq_one Q hQ).le (norm_nonneg _)
+        (norm_nonneg _)
     _ = ‖η[Q]‖ := mul_one _
 
 end
