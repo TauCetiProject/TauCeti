@@ -39,10 +39,22 @@ open QuiverHeckeAlgebra in
 def baseChangeSequenceCornerEquiv (hP : P.map (algebraMap k k') = P') (j i : Fin n → I) :
     k' ⊗[k] cornerSubmodule k (mkAlgHom (Λ := Λ) (e (P := P) j)) (mkAlgHom (e i)) ≃ₗ[k']
       cornerSubmodule k' (mkAlgHom (Λ := Λ) (e (P := P') j)) (mkAlgHom (e i)) :=
-  baseChangeCornerSubmoduleEquiv (baseChangeAlgEquiv (Λ := Λ) hP)
+  (baseChangeAlgEquiv (Λ := Λ) hP).baseChangeCornerSubmoduleEquiv
     (isIdempotentElem_mkAlgHom_e P n Λ j) (isIdempotentElem_mkAlgHom_e P n Λ i) ≪≫ₗ
   LinearEquiv.ofEq _ _ (by
     simp only [baseChangeAlgEquiv_tmul, one_smul, map_mkAlgHom, QuiverHeckeAlgebra.map_e])
+
+open QuiverHeckeAlgebra in
+/-- In the ambient algebra, the sequence corner comparison tensors the inclusion and then
+applies the cyclotomic scalar-extension equivalence. -/
+theorem coe_baseChangeSequenceCornerEquiv_apply (hP : P.map (algebraMap k k') = P')
+    (j i : Fin n → I)
+    (x : k' ⊗[k] cornerSubmodule k (mkAlgHom (Λ := Λ) (e (P := P) j)) (mkAlgHom (e i))) :
+    (baseChangeSequenceCornerEquiv hP j i x : CyclotomicQuiverHeckeAlgebra P' n Λ) =
+      baseChangeAlgEquiv hP
+        ((cornerSubmodule k (mkAlgHom (e j)) (mkAlgHom (e i))).subtype.baseChange k' x) := by
+  rw [baseChangeSequenceCornerEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    AlgEquiv.coe_baseChangeCornerSubmoduleEquiv_apply]
 
 open QuiverHeckeAlgebra in
 /-- The sequence corner comparison sends a pure tensor to its coefficient image times the
@@ -53,7 +65,35 @@ theorem coe_baseChangeSequenceCornerEquiv_tmul (hP : P.map (algebraMap k k') = P
     (x : cornerSubmodule k (mkAlgHom (Λ := Λ) (e (P := P) j)) (mkAlgHom (e i))) :
     (baseChangeSequenceCornerEquiv hP j i (s ⊗ₜ[k] x) : CyclotomicQuiverHeckeAlgebra P' n Λ) =
       s • map (algebraMap k k') hP (x : CyclotomicQuiverHeckeAlgebra P n Λ) := by
-  simp only [baseChangeSequenceCornerEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.coe_ofEq_apply, coe_baseChangeCornerSubmoduleEquiv_tmul, baseChangeAlgEquiv_tmul]
+  rw [coe_baseChangeSequenceCornerEquiv_apply, LinearMap.baseChange_tmul,
+    Submodule.subtype_apply, baseChangeAlgEquiv_tmul]
+
+open QuiverHeckeAlgebra in
+/-- Including the inverse sequence corner comparison into the ambient tensor gives the inverse
+cyclotomic scalar-extension equivalence. -/
+@[simp]
+theorem subtype_baseChangeSequenceCornerEquiv_symm_apply (hP : P.map (algebraMap k k') = P')
+    (j i : Fin n → I)
+    (y : cornerSubmodule k' (mkAlgHom (Λ := Λ) (e (P := P') j)) (mkAlgHom (e i))) :
+    (cornerSubmodule k (mkAlgHom (Λ := Λ) (e (P := P) j)) (mkAlgHom (e i))).subtype.baseChange k'
+        ((baseChangeSequenceCornerEquiv hP j i).symm y) =
+      (baseChangeAlgEquiv hP).symm (y : CyclotomicQuiverHeckeAlgebra P' n Λ) := by
+  apply (baseChangeAlgEquiv hP).injective
+  rw [← coe_baseChangeSequenceCornerEquiv_apply hP j i, LinearEquiv.apply_symm_apply,
+    AlgEquiv.apply_symm_apply]
+
+open QuiverHeckeAlgebra in
+/-- The inverse sequence corner comparison sends a coefficient image to its tensor with one. -/
+@[simp]
+theorem baseChangeSequenceCornerEquiv_symm_map (hP : P.map (algebraMap k k') = P')
+    (j i : Fin n → I)
+    (x : cornerSubmodule k (mkAlgHom (Λ := Λ) (e (P := P) j)) (mkAlgHom (e i))) :
+    (baseChangeSequenceCornerEquiv hP j i).symm
+        ⟨map (algebraMap k k') hP x, by
+          simpa only [coe_baseChangeSequenceCornerEquiv_tmul, one_smul] using
+            (baseChangeSequenceCornerEquiv hP j i (1 ⊗ₜ[k] x)).property⟩ = 1 ⊗ₜ[k] x := by
+  rw [LinearEquiv.symm_apply_eq]
+  apply Subtype.ext
+  rw [coe_baseChangeSequenceCornerEquiv_tmul, one_smul]
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
