@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothApprox.PeriodicLoop
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Basic
-import TauCeti.Geometry.Symplectic.Floer.Cap.Transport
 import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 
 /-!
@@ -19,7 +18,7 @@ from `γ₀` to `γ₁` is homotopic, relative to its endpoints, to the path of 
 `C^n` cylinder `u` from `g₀` to `g₁` in the sense of `TauCeti.IsLoopCylinder`. In particular
 homotopic smooth loops are joined by smooth cylinders, and a null-homotopic smooth loop has a smooth
 cap in the sense of `TauCeti.IsCap`, as required by `TauCeti.capArea`. The target need not be
-compact. Conversely, a loop with a cap is null-homotopic, in any manifold.
+compact.
 
 These are the cylinder forms of `TauCeti.exists_contMDiff_periodic_homotopic`, which smooths paths
 of loops by the relative Whitney approximation theorem, in
@@ -32,7 +31,6 @@ of loops by the relative Whitney approximation theorem, in
 * `TauCeti.exists_isLoopCylinder_of_homotopic`: homotopic `C^n` loops are joined by a `C^n`
   cylinder.
 * `TauCeti.exists_isCap_of_homotopic_const`: a null-homotopic `C^n` loop has a `C^n` cap.
-* `TauCeti.IsCap.homotopic_refl`: a loop with a cap is null-homotopic.
 -/
 
 public section
@@ -81,22 +79,5 @@ theorem exists_isCap_of_homotopic_const {γ : Path x x} {g : ℝ → M} (hg : Co
   obtain ⟨u, hu, hcyl⟩ := exists_isLoopCylinder_of_homotopic (γ₁ := Path.refl x)
     (g₁ := fun _ ↦ x) hg hgp hγ contMDiff_const (fun _ ↦ rfl) (fun _ ↦ rfl) hn h
   exact ⟨u, hu, hcyl.isCap⟩
-
-open CategoryTheory Floer in
-omit [FiniteDimensional ℝ E] [BoundarylessManifold I M] [IsManifold I ∞ M] [T2Space M] in
-/-- **A capped loop is null-homotopic**: if `g : ℝ → M` has a cap in the sense of `TauCeti.IsCap`,
-then the loop `γ` at `x` which is the restriction of `g` is null-homotopic as a based loop. -/
-theorem IsCap.homotopic_refl {w : ℝ × ℝ → M} {g : ℝ → M} (hw : IsCap I w g) {γ : Path x x}
-    (hγ : ∀ t : unitInterval, γ t = g t) : γ.Homotopic (Path.refl x) := by
-  obtain ⟨y, hw⟩ := isCap_iff.1 hw
-  -- Run backwards, the cap is a free homotopy of loops from the constant loop to `γ`.
-  let F : ContinuousMap.HomotopyWith (Path.refl y).toContinuousMap γ.toContinuousMap
-      fun g ↦ g 0 = g 1 :=
-    { toFun := fun p ↦ w (1 - (p.1 : ℝ), (p.2 : ℝ))
-      continuous_toFun := hw.contMDiff.continuous.comp (by fun_prop)
-      map_zero_left := fun t ↦ by simp [hw.apply_one]
-      map_one_left := fun t ↦ by simp [hw.apply_zero, hγ]
-      prop' := fun s ↦ by simpa using (hw.apply_add_one (1 - (s : ℝ), 0)).symm }
-  exact RawCap.nonempty_iff.1 ⟨RawCap.transportAlong F (𝟙 _)⟩
 
 end TauCeti

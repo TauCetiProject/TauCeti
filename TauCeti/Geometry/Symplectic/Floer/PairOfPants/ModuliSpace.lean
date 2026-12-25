@@ -12,6 +12,7 @@ import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Closed
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.EnergyCount
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.BrokenLimit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.WeaklyExact
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Regularity
@@ -69,6 +70,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
+* `IsFloerPairOfPants.congr` and `mem_floerPairOfPantsSpace_iff_of_forall_apply_eq`: only the values
+  on `S` matter, so membership in the moduli space can be tested on any extension of the map.
 * `IsFloerPairOfPants.mem_periodicSolutions`, `IsFloerPairOfPants.exists_isCap` and
   `IsFloerPairOfPants.tendsto_contractibleLoopAction`: the ends of a Floer pair of pants.
 * `IsFloerPairOfPants.setIntegral_floerEnergyDensity` and
@@ -137,7 +140,20 @@ structure IsFloerPairOfPants (ω : SmoothTwoForm I M) (H : Puncture → ℝ → 
 
 variable {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {x y : Puncture → ℝ → M}
-  {u : ℝ × ℝ → M}
+  {u u' : ℝ × ℝ → M}
+
+/-- Being a Floer pair of pants only depends on the values of the map on `S`. -/
+theorem IsFloerPairOfPants.congr (hu : IsFloerPairOfPants ω H J x u)
+    (h : EqOn u u' thricePuncturedSphereReal) : IsFloerPairOfPants ω H J x u' := by
+  have hS := isOpen_thricePuncturedSphereReal
+  refine ⟨hu.contMDiffOn_one.congr h.symm, fun z hz ↦ ?_, ?_, fun q t ↦ ?_⟩
+  · exact ω.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _
+      (h.symm.eventuallyEq_of_mem (hS.mem_nhds hz)) (hu.isComplexLinearMap z hz)
+  · exact hu.integrableOn.congr_fun (fun z hz ↦ ω.floerEnergyDensity_congr_of_eventuallyEq _ _
+      (h.eventuallyEq_of_mem (hS.mem_nhds hz))) hS.measurableSet
+  · refine (hu.tendsto q t).congr' ?_
+    filter_upwards [prod_mem_prod (Ioi_mem_atTop 0) univ_mem] with w hw
+    exact h (positiveEndChart_mem_thricePuncturedSphereReal hw.1)
 
 /-- The loops of a Floer pair of pants along an end converge pointwise to the loop of this end. -/
 theorem IsFloerPairOfPants.tendsto_apply (hu : IsFloerPairOfPants ω H J x u) (q : Puncture)
@@ -157,6 +173,12 @@ theorem mem_floerPairOfPantsSpace {f : C(thricePuncturedSphereReal, M)} :
     f ∈ floerPairOfPantsSpace ω H J x ↔
       ∃ u : ℝ × ℝ → M, IsFloerPairOfPants ω H J x u ∧ ∀ z, f z = u z :=
   Iff.rfl
+
+/-- A map `f : C(S, M)` lies in the moduli space exactly when an extension `u` of `f` to the plane,
+no matter which, is a Floer pair of pants. -/
+theorem mem_floerPairOfPantsSpace_iff_of_forall_apply_eq {f : C(thricePuncturedSphereReal, M)}
+    (h : ∀ z, f z = u z) : f ∈ floerPairOfPantsSpace ω H J x ↔ IsFloerPairOfPants ω H J x u :=
+  ⟨fun ⟨_, hv, hfv⟩ ↦ hv.congr fun z hz ↦ (hfv ⟨z, hz⟩).symm.trans (h ⟨z, hz⟩), fun hu ↦ ⟨u, hu, h⟩⟩
 
 /-- The restriction of a Floer pair of pants to `S` is a point of the moduli space. -/
 theorem IsFloerPairOfPants.restrict_mem (hu : IsFloerPairOfPants ω H J x u) :

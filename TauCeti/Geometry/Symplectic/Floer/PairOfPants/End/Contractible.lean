@@ -9,10 +9,10 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Basic
 import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants
+import TauCeti.Geometry.Symplectic.Floer.Cap.Smoothing
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart.GluedDisc
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
 import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Reversal
-import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Smooth
 
 /-!
 # Contractible ends of a pair of pants
@@ -160,6 +160,6 @@ theorem exists_isCap_comp_positiveEndChart
   · simpa [positiveEndChart_mk] using key hD₀
   · simpa [positiveEndChart_mk] using key hD₁
   · obtain ⟨w, hw⟩ := key (isLoopCylinder_pairOfPantsGluedDisc hu₂ hD₀ hD₁ h₀₁)
-    exact ⟨_, by simpa [positiveEndChart_mk] using hw.comp_neg⟩
+    exact ⟨_, by simpa [positiveEndChart_mk] using hw.comp_prodMap_neg⟩
 
 end TauCeti.Floer

@@ -21,7 +21,7 @@ and its input ends, once every end is read as a positive half-cylinder.
 
 ## Main results
 
-* `TauCeti.IsCap.comp_neg`: the reflection of a cap is a cap of the reversed loop.
+* `TauCeti.IsCap.comp_prodMap_neg`: the reflection of a cap is a cap of the reversed loop.
 * `TauCeti.IsWeaklyExact.capArea_comp_neg`: the cap area of a reversed loop.
 * `TauCeti.IsWeaklyExact.contractibleLoopAction_comp_neg`: the action of a reversed loop.
 -/
@@ -39,7 +39,7 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
 
 /-- The reflection `(s, t) ↦ u (s, -t)` of a cap of `γ` is a cap of the reversed loop
 `t ↦ γ (-t)`. -/
-theorem IsCap.comp_neg {u : ℝ × ℝ → M} (hu : IsCap I u γ) :
+theorem IsCap.comp_prodMap_neg {u : ℝ × ℝ → M} (hu : IsCap I u γ) :
     IsCap I (u ∘ Prod.map id Neg.neg) fun t ↦ γ (-t) := by
   obtain ⟨x, hu⟩ := isCap_iff.1 hu
   refine isCap_iff.2 ⟨x, hu.contMDiff.comp (contDiff_id.prodMap contDiff_neg).contMDiff,
@@ -60,11 +60,11 @@ theorem IsWeaklyExact.capArea_comp_neg {φ : RoughForm I M F 2} (hφ : IsSmoothF
       obtain ⟨x, hx⟩ := isCap_iff.1 hu
       funext ⟨s, t⟩
       simpa [neg_add_eq_sub] using (hx.apply_add_one (s, -t)).symm
-    rw [hw.capArea_eq hφ hu.comp_neg, hw.capArea_eq hφ hu, hrefl,
+    rw [hw.capArea_eq hφ hu.comp_prodMap_neg, hw.capArea_eq hφ hu, hrefl,
       rectangleIntegral_comp_prodMap_id_one_sub φ (hu.contMDiff.mdifferentiable two_ne_zero)]
   · rw [capArea_of_not_exists_isCap h, capArea_of_not_exists_isCap, neg_zero]
     rintro ⟨u, hu⟩
-    exact h ⟨_, by simpa using hu.comp_neg⟩
+    exact h ⟨_, by simpa using hu.comp_prodMap_neg⟩
 
 /-- **The action of a reversed loop.** For a continuous weakly exact form, a one-periodic
 Hamiltonian `H` and a one-periodic loop `γ`, the action of the reversed loop `t ↦ γ (-t)` for the
