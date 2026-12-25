@@ -14,7 +14,6 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.ForgetGradin
 public import TauCeti.RepresentationTheory.GrothendieckGroup.UnimodularCartanMatrix
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.GradedCartanMatrix
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Projective
-import TauCeti.RepresentationTheory.Quiver.Acyclic.Determinant
 import TauCeti.RepresentationTheory.Quiver.LastArrow
 
 /-!
@@ -58,8 +57,6 @@ input; here both matrices are computed explicitly instead.
   is `1 - A`.
 * `TauCeti.PathAlgebra.cartanMatrix_vertexProjective_transpose_mul_extEulerMatrix_eq_one`:
   `Cᵀ E = 1`.
-* `TauCeti.PathAlgebra.det_cartanMatrix_vertexProjective` and
-  `TauCeti.PathAlgebra.det_extEulerMatrix_vertexSimple`: both matrices have determinant one.
 
 ## References
 
@@ -79,11 +76,7 @@ open scoped Matrix
 
 universe u v
 
-variable (k : Type (max u v)) (Q : Type u) [Field k] [Quiver.{v} Q]
-
-section Finite
-
-variable [Finite Q]
+variable (k : Type (max u v)) (Q : Type u) [Field k] [Quiver.{v} Q] [Finite Q]
 
 /-- **Forgetting the grading of the graded vertex projective `kQ eᵢ`** at `q = 1` gives the class
 of the vertex projective. -/
@@ -287,53 +280,5 @@ theorem cartanMatrix_vertexProjective_transpose_mul_extEulerMatrix_eq_one :
   rw [Matrix.transpose_mul, Matrix.transpose_sub, Matrix.transpose_one, Matrix.transpose_transpose]
     at h
   rw [extEulerMatrix_vertexSimple, h]
-
-end Finite
-
-/-! ### The determinants -/
-
-section Fintype
-
-variable [Fintype Q] [DecidableEq Q] [FiniteDimensional k (pathAlgebra k Q)]
-
-/-- **The Cartan matrix of a path algebra has determinant one**, in the bases of vertex projectives
-and vertex simples. The unimodularity theorem `TauCeti.cartanMatrix_det_eq_one_or_neg_one` leaves
-the sign open; here it is positive because the path-counting matrix is unitriangular for the order
-given by the paths of the quiver. -/
-@[simp]
-theorem det_cartanMatrix_vertexProjective :
-    (cartanMatrix (vertexProjective k Q) (vertexSimpleModuleFG k Q)
-        (isIndecomposableModule_vertexProjective k Q)
-        (pairwise_isEmpty_linearEquiv_vertexProjective k Q)
-        (isExhaustiveIndecomposableProjectiveFamily_vertexProjective k Q)
-        (pairwise_isEmpty_linearEquiv_vertexSimpleModuleFG k Q)
-        (isExhaustiveSimpleFamily_vertexSimpleModuleFG k Q)).det = 1 := by
-  rw [← (isAcyclic_of_module_finite_pathAlgebra k Q inferInstance).det_card_path,
-    ← Matrix.det_transpose]
-  congr 1
-  ext i j
-  exact cartanMatrix_vertexProjective_apply k Q j i
-
-/-- **The Ext-Euler matrix of the vertex simples of a path algebra has determinant one.** -/
-@[simp]
-theorem det_extEulerMatrix_vertexSimple :
-    (extEulerMatrix (ModuleCat.isFG (pathAlgebra k Q)) (ModuleCat.isFG (pathAlgebra k Q))
-        (isExtensionClosed_finiteModules (pathAlgebra k Q))
-        (isExtensionClosed_finiteModules (pathAlgebra k Q))
-        (isEulerAdmissibleOn_isFG_pathAlgebra k Q)
-        ((simpleClassBasis (vertexSimpleModuleFG k Q)
-          (pairwise_isEmpty_linearEquiv_vertexSimpleModuleFG k Q)
-          (isExhaustiveSimpleFamily_vertexSimpleModuleFG k Q)).map
-            (finiteModulesExactK0Equiv (pathAlgebra k Q)).toIntLinearEquiv)
-        ((simpleClassBasis (vertexSimpleModuleFG k Q)
-          (pairwise_isEmpty_linearEquiv_vertexSimpleModuleFG k Q)
-          (isExhaustiveSimpleFamily_vertexSimpleModuleFG k Q)).map
-            (finiteModulesExactK0Equiv (pathAlgebra k Q)).toIntLinearEquiv)).det = 1 := by
-  have h := congrArg Matrix.det
-    (cartanMatrix_vertexProjective_transpose_mul_extEulerMatrix_eq_one k Q)
-  rwa [Matrix.det_mul, Matrix.det_transpose, det_cartanMatrix_vertexProjective, one_mul,
-    Matrix.det_one] at h
-
-end Fintype
 
 end TauCeti.PathAlgebra

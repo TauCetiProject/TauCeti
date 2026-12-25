@@ -9,8 +9,6 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Algebra.Polynomial.Laurent.Coeff
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Projective.Basic
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.GradedSimple
-import TauCeti.RepresentationTheory.Quiver.Acyclic.Determinant
-import TauCeti.RepresentationTheory.Quiver.Acyclic.PathAlgebra
 
 /-!
 # The graded Cartan matrix of a path algebra
@@ -49,8 +47,6 @@ with the inverse conjugate-transposed graded Cartan matrix.
   matrix is `(1 - q Aᵀ)⁻¹`.
 * `TauCeti.PathAlgebra.gradedCartanMatrix_map_invert_transpose_mul_one_sub_T_neg_smul_eq_one`:
   its conjugate transpose inverts `1 - q⁻¹ A`.
-* `TauCeti.PathAlgebra.det_gradedCartanMatrix_gradedVertexProjectiveClassBasis`: the graded Cartan
-  matrix has determinant one.
 
 ## References
 
@@ -204,19 +200,6 @@ theorem gradedCartanMatrix_map_invert_transpose_mul_one_sub_T_neg_smul_eq_one [D
     (one_sub_T_smul_transpose_mul_gradedCartanMatrix_eq_one k Q)
   rwa [map_mul, map_one, Matrix.transpose_mul, Matrix.transpose_one, hA,
     AlgEquiv.mapMatrix_apply] at h
-
-/-- **The graded Cartan matrix of a path algebra has determinant one**, in the bases of graded
-vertex projectives and graded vertex simples: it inverts `1 - q Aᵀ`, which is unitriangular for the
-order given by the paths of the quiver. -/
-@[simp]
-theorem det_gradedCartanMatrix_gradedVertexProjectiveClassBasis [DecidableEq Q] :
-    (gradedCartanMatrix (integerGrade k Q) (gradedVertexProjectiveClassBasis k Q)
-      (gradedVertexSimpleClassBasis k Q)).det = 1 := by
-  have h := congrArg Matrix.det (one_sub_T_smul_transpose_mul_gradedCartanMatrix_eq_one k Q)
-  rwa [Matrix.det_mul, Matrix.det_one, ← Matrix.transpose_smul, ← Matrix.transpose_one,
-    ← Matrix.transpose_sub, Matrix.det_transpose,
-    (isAcyclic_of_module_finite_pathAlgebra k Q inferInstance).det_one_sub_smul_card_hom,
-    one_mul] at h
 
 end Fintype
 

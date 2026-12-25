@@ -124,8 +124,9 @@ theorem submatrix_cartanMatrix_vertexProjective_eq_cartanMatrixA2 (k : Type v) [
   exact congrFun (congrFun (projectiveDimensionMatrix_eq_cartanMatrixA2 k) i) j
 
 omit A [Unique A] in
-/-- **The Cartan matrix of `1 ⟶ 2` has determinant `1`.** For the path algebra of any finite acyclic
-quiver this is `TauCeti.PathAlgebra.det_cartanMatrix_vertexProjective`. -/
+/-- **The Cartan matrix of `1 ⟶ 2` has determinant `1`.** By
+`submatrix_cartanMatrix_vertexProjective_eq_cartanMatrixA2` this explicit matrix is the categorical
+Cartan matrix of the path algebra. -/
 @[simp]
 theorem det_cartanMatrixA2 : cartanMatrixA2.det = 1 := by
   simp [cartanMatrixA2, Matrix.det_fin_two_of]
