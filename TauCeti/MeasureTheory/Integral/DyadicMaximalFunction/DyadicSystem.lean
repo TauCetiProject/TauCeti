@@ -31,6 +31,8 @@ system need.
   `TauCeti.DyadicSystem.dyadicMaximalFunction_congr_ae`: `M_𝒟 f x ≤ M_𝒟 g x` when `‖f‖ₑ ≤ ‖g‖ₑ`
   holds `ν`-almost everywhere, with equality when `‖f‖ₑ = ‖g‖ₑ` does.
 * `TauCeti.DyadicSystem.measurable_dyadicMaximalFunction`: `M_𝒟 f` is measurable, for every `f`.
+* `TauCeti.DyadicSystem.exists_measurable_le_dyadicMaximalFunction_eq`: every `f` has a measurable
+  minorant `v ≤ ‖f ·‖ₑ` with `M_𝒟 v = M_𝒟 f`.
 * `TauCeti.DyadicSystem.dyadicMaximalFunction_add_le`: `M_𝒟 (f + g) ≤ M_𝒟 f + M_𝒟 g`.
 * `TauCeti.DyadicSystem.dyadicMaximalFunction_le_eLpNormEssSup`,
   `TauCeti.DyadicSystem.dyadicMaximalFunction_lt_top_of_eLpNorm_top_ne_top`: `M_𝒟 f x ≤ ‖f‖_∞`,
@@ -150,6 +152,24 @@ theorem dyadicMaximalFunction_congr_ae (𝒟 : DyadicSystem X μ) (ν : Measure 
 theorem dyadicMaximalFunction_enorm (𝒟 : DyadicSystem X μ) (ν : Measure X) (f : X → F) :
     𝒟.dyadicMaximalFunction ν (fun y => ‖f y‖ₑ) = 𝒟.dyadicMaximalFunction ν f :=
   funext fun _ => 𝒟.dyadicMaximalFunction_congr_ae ν (.of_forall fun _ => by simp)
+
+/-- Every `f : X → F` admits a measurable minorant `v ≤ ‖f ·‖ₑ` with the same dyadic maximal
+function. The measure `ν` need not be s-finite, since there are only countably many cubes. -/
+theorem exists_measurable_le_dyadicMaximalFunction_eq (𝒟 : DyadicSystem X μ)
+    (ν : Measure X) (f : X → F) :
+    ∃ v : X → ℝ≥0∞, Measurable v ∧ (∀ x, v x ≤ ‖f x‖ₑ) ∧
+      𝒟.dyadicMaximalFunction ν v = 𝒟.dyadicMaximalFunction ν f := by
+  have (k : ℤ) := (𝒟.countable_centers k).to_subtype
+  choose g hgm hgle hg using fun q : Σ k, 𝒟.centers k ↦
+    exists_measurable_le_lintegral_eq (ν.restrict (𝒟.cube q.1 q.2)) fun x ↦ ‖f x‖ₑ
+  have hle (x : X) : ⨆ q, g q x ≤ ‖f x‖ₑ := iSup_le fun q ↦ hgle q x
+  refine ⟨fun x ↦ ⨆ q, g q x, .iSup hgm, hle, funext fun x ↦ le_antisymm
+    (𝒟.dyadicMaximalFunction_mono_ae ν (.of_forall fun y ↦ by simpa using hle y))
+    (𝒟.dyadicMaximalFunction_le ν fun k z hx ↦ ?_)⟩
+  refine le_trans ?_ (𝒟.setLAverage_le_dyadicMaximalFunction ν _ hx)
+  rw [setLAverage_eq, setLAverage_eq, hg ⟨k, z⟩]
+  gcongr with y
+  exact le_iSup (fun q ↦ g q y) ⟨k, z⟩
 
 /-- The `L^∞` endpoint of the dyadic maximal inequality: `M_𝒟 f` is bounded by the essential
 supremum of `‖f‖ₑ` against `ν`, with constant `1`. -/
