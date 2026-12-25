@@ -1,0 +1,82 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Basic
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Recognition
+
+/-!
+# Recognizing standards from triangular projective presentations
+
+Suppose the labelled covering projectives surject onto modules `V i` supported on labels
+at most `i`, with kernels filtered by `V j` for `i < j`. Then these kernels are precisely
+the trace kernels. Consequently the presentations exhibit a prestandard stratification.
+For a partial order, division endomorphism rings of the candidates give quasiheredity.
+
+This is the module-theoretic recognition step for projective Verma flags in category O.
+It does not require finite length or a duality. The comparison with the trace quotient
+uses only the flag at the given label and the presentations of its factors.
+
+## References
+
+* E. Cline, B. Parshall and L. Scott, *Finite dimensional algebras and highest weight
+  categories*, Example 3.3(c) and Theorem 3.6.
+-/
+
+public section
+
+open CategoryTheory CategoryTheory.Limits
+
+namespace TauCeti.StratifiedAlgebras
+
+universe u v w
+
+variable {R : Type u} [Ring R] {I : Type w} {V : I → ModuleCat.{v} R}
+
+section
+
+variable [Preorder I] (D : LabelledCovers.{u, v} R I)
+  (q : ∀ i, D.P i ⟶ V i) [∀ i, Epi (q i)]
+
+/-- Triangular presentations of lower-supported candidates give a prestandard
+stratification, hence a standard stratification when the order is partial. -/
+theorem isPrestandardlyStratified_of_hasFiniteFlag_ker
+    (hs : ∀ i, D.supportedOn (Set.Iic i) (V i))
+    (hk : ∀ i, (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObjOn V (Set.Ioi i))
+      (ModuleCat.of R (LinearMap.ker (q i).hom))) :
+    IsPrestandardlyStratified D := by
+  have he (i : I) := ker_eq_standardKernel_of_hasFiniteFlag D i (q i) (hs i) (hk i)
+    (fun j _ ↦ ⟨q j, inferInstance⟩)
+  rw [isPrestandardlyStratified_def]
+  intro i
+  have hV : standardObjects D.P (Set.Ioi i) = ObjectProperty.ofObjOn V (Set.Ioi i) :=
+    ObjectProperty.ofObjOn_congr fun j _ ↦ ⟨standardQuotientIsoOfKerEq D.P j (q j) (he j)⟩
+  rw [hV, ← he i]
+  exact hk i
+
+end
+
+/-- With a partial order and division endomorphism rings, triangular presentations
+recognize a quasihereditary structure. Nonvanishing follows from the simple heads. -/
+theorem isQuasihereditary_of_hasFiniteFlag_ker [PartialOrder I]
+    (D : LabelledCovers.{u, v} R I) (q : ∀ i, D.P i ⟶ V i) [∀ i, Epi (q i)]
+    (hs : ∀ i, D.supportedOn (Set.Iic i) (V i))
+    (hk : ∀ i, (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObjOn V (Set.Ioi i))
+      (ModuleCat.of R (LinearMap.ker (q i).hom)))
+    (hEnd : ∀ i, ∀ f : V i ⟶ V i, f ≠ 0 → IsIso f) :
+    IsQuasihereditary D := by
+  rw [isQuasihereditary_def, hasDivisionStandardEnds_def]
+  refine ⟨isPrestandardlyStratified_of_hasFiniteFlag_ker D q hs hk, fun i ↦
+    ⟨fun hz ↦ (isZero_standardQuotient_iff D i).mp hz le_rfl, ?_⟩⟩
+  intro f hf
+  let e := standardQuotientIsoOfKerEq D.P i (q i)
+    (ker_eq_standardKernel_of_hasFiniteFlag D i (q i) (hs i) (hk i)
+      (fun j _ ↦ ⟨q j, inferInstance⟩))
+  have h := hEnd i (e.inv ≫ f ≫ e.hom)
+    (fun hz ↦ hf ((comp_eq_zero_iff_of_mono e.hom).mp ((comp_eq_zero_iff_of_epi e.inv).mp hz)))
+  exact (isIso_comp_right_iff _ _).mp ((isIso_comp_left_iff _ _).mp h)
+
+end TauCeti.StratifiedAlgebras
