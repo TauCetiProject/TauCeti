@@ -205,19 +205,28 @@ theorem integral_rieszProduct {s : Finset ℤ} (hs : ∀ k ∈ s, 2 * ∑ i ∈ 
   rw [fourierCoeff_zero_eq_integral, integral_complex_ofReal] at h
   exact_mod_cast h
 
+/-- The coefficient of a Riesz product with separated frequencies at `d * k`, for a frequency
+`k ∈ s` and a digit `|d| ≤ 1`. -/
+private theorem fourierCoeff_rieszProduct_mul_of_mem {s : Finset ℤ}
+    (hs : ∀ k ∈ s, 2 * ∑ i ∈ s with i < k, i < k) (u : ℤ → ℂ) {k : ℤ} (hk : k ∈ s) {d : ℤ}
+    (hd : |d| ≤ 1) :
+    AddCircle.fourierCoeff (fun t ↦ (rieszProduct s u t : ℂ)) (d * k) =
+      if d = 0 then 1 else if d = 1 then u k / 2 else conj (u k) / 2 := by
+  have h := fourierCoeff_rieszProduct_sum_mul hs u (ε := Pi.single k d) fun i _ ↦ by
+    by_cases hi : i = k <;> simp [hi, hd]
+  have hsum : ∑ i ∈ s, (Pi.single k d : ℤ → ℤ) i * i = d * k := by
+    simp [Pi.single_apply, hk]
+  rw [hsum] at h
+  rw [h, prod_eq_single_of_mem k hk fun i _ hik ↦ by simp [hik]]
+  simp
+
 /-- The coefficient of a Riesz product with separated frequencies at a frequency `k ∈ s` is
 `u k / 2`. -/
 @[simp]
 theorem fourierCoeff_rieszProduct_of_mem {s : Finset ℤ}
     (hs : ∀ k ∈ s, 2 * ∑ i ∈ s with i < k, i < k) (u : ℤ → ℂ) {k : ℤ} (hk : k ∈ s) :
     AddCircle.fourierCoeff (fun t ↦ (rieszProduct s u t : ℂ)) k = u k / 2 := by
-  have h := fourierCoeff_rieszProduct_sum_mul hs u (ε := Pi.single k 1) fun i _ ↦ by
-    by_cases hi : i = k <;> simp [hi]
-  have hsum : ∑ i ∈ s, (Pi.single k 1 : ℤ → ℤ) i * i = k := by
-    simp [Pi.single_apply, hk]
-  rw [hsum] at h
-  rw [h, prod_eq_single_of_mem k hk fun i _ hik ↦ by simp [hik]]
-  simp
+  simpa using fourierCoeff_rieszProduct_mul_of_mem hs u hk (d := 1) le_rfl
 
 /-- The coefficient of a Riesz product with separated frequencies at `-k` for a frequency
 `k ∈ s` is `conj (u k) / 2`. -/
@@ -225,13 +234,7 @@ theorem fourierCoeff_rieszProduct_of_mem {s : Finset ℤ}
 theorem fourierCoeff_rieszProduct_neg_of_mem {s : Finset ℤ}
     (hs : ∀ k ∈ s, 2 * ∑ i ∈ s with i < k, i < k) (u : ℤ → ℂ) {k : ℤ} (hk : k ∈ s) :
     AddCircle.fourierCoeff (fun t ↦ (rieszProduct s u t : ℂ)) (-k) = conj (u k) / 2 := by
-  have h := fourierCoeff_rieszProduct_sum_mul hs u (ε := Pi.single k (-1)) fun i _ ↦ by
-    by_cases hi : i = k <;> simp [hi]
-  have hsum : ∑ i ∈ s, (Pi.single k (-1) : ℤ → ℤ) i * i = -k := by
-    simp [Pi.single_apply, hk]
-  rw [hsum] at h
-  rw [h, prod_eq_single_of_mem k hk fun i _ hik ↦ by simp [hik]]
-  simp
+  simpa using fourierCoeff_rieszProduct_mul_of_mem hs u hk (d := -1) (by simp)
 
 /-- **Lacunary spectral windows.** Let `s` consist of positive integers with ratio at least `B`
 between any two of its elements, where `B ≥ (2A - 1) / (A - 1)` for some `A > 1`. Then every

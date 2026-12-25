@@ -14,8 +14,8 @@ Let `s` be a finite subset of a linear order. If the factors of a product over `
 above some `y ∈ s` are trivial, the product is the factor at `y` times the product over the
 elements of `s` below `y`.
 
-This sits in its own file rather than in `TauCeti.Algebra.BigOperators.Finset.Filter`, which has
-about 24,000 transitive importers within Tau Ceti.
+This isolates the leading term of a sum whose larger terms vanish, as when signed sums over a
+lacunary sequence are compared at their largest nonzero digit.
 
 ## Main results
 

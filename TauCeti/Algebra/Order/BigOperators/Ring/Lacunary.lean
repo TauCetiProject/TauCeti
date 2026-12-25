@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Finset.Max
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
-import TauCeti.Algebra.BigOperators.Finset.FilterLt
+import TauCeti.Algebra.BigOperators.Finset.Filter.Lt
 
 /-!
 # Lacunary finite sums and separated signed sums
@@ -115,6 +115,23 @@ theorem two_mul_sum_filter_lt_lt_of_three_le_intCast {α R : Type*} [LinearOrder
     (fun x hx ↦ Int.cast_pos.2 (hpos x hx)) hB3 hB hy
   exact_mod_cast h
 
+/-- Separated weights are positive: below the least nonpositive weight all weights would be
+positive, so that weight would exceed twice a nonnegative sum. -/
+private theorem pos_of_forall_two_mul_sum_filter_lt_lt {α R : Type*} [LinearOrder α] [Ring R]
+    [LinearOrder R] [IsStrictOrderedRing R] {s : Finset α} {f : α → R}
+    (hs : ∀ y ∈ s, 2 * ∑ x ∈ s with x < y, f x < f y) : ∀ x ∈ s, 0 < f x := by
+  classical
+  by_contra! hneg
+  obtain ⟨x, hx, hfx⟩ := hneg
+  have hD : (s.filter (f · ≤ 0)).Nonempty := ⟨x, mem_filter.2 ⟨hx, hfx⟩⟩
+  obtain ⟨hz, hfz⟩ := mem_filter.1 ((s.filter (f · ≤ 0)).min'_mem hD)
+  have hS : 0 ≤ ∑ x ∈ s with x < (s.filter (f · ≤ 0)).min' hD, f x := by
+    refine sum_nonneg fun x hx ↦ ?_
+    obtain ⟨hxs, hxlt⟩ := mem_filter.1 hx
+    by_contra! hfx
+    exact hxlt.not_ge (min'_le _ x (mem_filter.2 ⟨hxs, hfx.le⟩))
+  exact hfz.not_gt ((mul_nonneg zero_le_two hS).trans_lt (hs _ hz))
+
 /-- **Uniqueness of separated signed sums.** If every `f y` with `y ∈ s` exceeds twice the sum
 of the `f x` with `x ∈ s` and `x < y`, then a signed sum `∑ x ∈ s, ε x * f x` with integer digits
 `|ε x| ≤ 1` determines its digits on `s`. -/
@@ -122,19 +139,7 @@ theorem eqOn_of_sum_mul_eq_sum_mul {α : Type*} [LinearOrder α] {s : Finset α}
     (hs : ∀ y ∈ s, 2 * ∑ x ∈ s with x < y, f x < f y) {ε ε' : α → ℤ}
     (hε : ∀ x ∈ s, |ε x| ≤ 1) (hε' : ∀ x ∈ s, |ε' x| ≤ 1)
     (h : ∑ x ∈ s, ε x * f x = ∑ x ∈ s, ε' x * f x) : Set.EqOn ε ε' s := by
-  classical
-  -- The weights are positive: below the least nonpositive one all weights would be positive.
-  have hpos : ∀ x ∈ s, 0 < f x := by
-    by_contra! hneg
-    obtain ⟨x, hx, hfx⟩ := hneg
-    have hD : (s.filter (f · ≤ 0)).Nonempty := ⟨x, mem_filter.2 ⟨hx, hfx⟩⟩
-    obtain ⟨hz, hfz⟩ := mem_filter.1 ((s.filter (f · ≤ 0)).min'_mem hD)
-    have hS : 0 ≤ ∑ x ∈ s with x < (s.filter (f · ≤ 0)).min' hD, f x := by
-      refine sum_nonneg fun x hx ↦ ?_
-      obtain ⟨hxs, hxlt⟩ := mem_filter.1 hx
-      by_contra! hfx
-      exact hxlt.not_ge (min'_le _ x (mem_filter.2 ⟨hxs, hfx.le⟩))
-    linarith [hs _ hz]
+  have hpos := pos_of_forall_two_mul_sum_filter_lt_lt hs
   -- Compare the digits at the largest index where they differ.
   intro x₀ hx₀
   by_contra hne₀
