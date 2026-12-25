@@ -198,11 +198,10 @@ private theorem ad_pow_map_eq_zero {i j : ι} (hij : i ≠ j)
   rw [← map_zero φ]
   refine congrArg φ (Subtype.ext ?_)
   rw [serreSum_def] at h
-  refine (map_sum (integralForm D K).val _ _).trans ?_
-  rw [ZeroMemClass.coe_zero, ← h]
+  rw [AddSubmonoidClass.coe_finsetSum, ZeroMemClass.coe_zero, ← h]
   refine sum_congr rfl fun r _ => ?_
-  rw [map_zsmul, map_mul, map_mul, Subalgebra.coe_val, ha i r, h₁, ha i, ← Int.cast_smul_eq_zsmul K,
-    Int.cast_pow, Int.cast_neg, Int.cast_one]
+  rw [AddSubgroupClass.coe_zsmul, Subalgebra.coe_mul, Subalgebra.coe_mul, ha i r, h₁, ha i,
+    ← Int.cast_smul_eq_zsmul K, Int.cast_pow, Int.cast_neg, Int.cast_one]
 
 /-- The action of a toral element on the divided powers of `Eⱼ`, when `v = 1` in `R`. -/
 private theorem lie_map_toralBinomial_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1)
@@ -241,7 +240,7 @@ end Generic
 private theorem commute_of_eq_toralBinomial {a b : integralForm D K} {u u' : K} {y z : Y}
     (ha : a.val = toralBinomial D v u y 0 1) (hb : b.val = toralBinomial D v u' z 0 1) :
     Commute a b :=
-  Subtype.ext <| by
+  (commute_iff_eq a b).mpr <| Subtype.ext <| by
     rw [Subalgebra.coe_mul, Subalgebra.coe_mul, ha, hb]
     exact (commute_toralBinomial_toralBinomial D v u u' y z 0 0 1 1).eq
 
@@ -320,18 +319,20 @@ noncomputable def toralHHom : Y →+ IntegralFormAtOne D R := .mk' (toralH D R) 
 @[simp] theorem toralHHom_apply (y : Y) : toralHHom D R y = toralH D R y := (rfl)
 
 variable (D R) in
-@[simp] theorem toralH_zero : toralH D R 0 = 0 := map_zero (toralHHom D R)
+@[simp] theorem toralH_zero : toralH D R 0 = 0 := by
+  rw [← toralHHom_apply, map_zero]
 
-@[simp] theorem toralH_neg (y : Y) : toralH D R (-y) = -toralH D R y := map_neg (toralHHom D R) y
+@[simp] theorem toralH_neg (y : Y) : toralH D R (-y) = -toralH D R y := by
+  simpa only [toralHHom_apply] using map_neg (toralHHom D R) y
 
-@[simp] theorem toralH_sub (y z : Y) : toralH D R (y - z) = toralH D R y - toralH D R z :=
-  map_sub (toralHHom D R) y z
+@[simp] theorem toralH_sub (y z : Y) : toralH D R (y - z) = toralH D R y - toralH D R z := by
+  simpa only [toralHHom_apply] using map_sub (toralHHom D R) y z
 
-@[simp] theorem toralH_nsmul (n : ℕ) (y : Y) : toralH D R (n • y) = n • toralH D R y :=
-  map_nsmul (toralHHom D R) n y
+@[simp] theorem toralH_nsmul (n : ℕ) (y : Y) : toralH D R (n • y) = n • toralH D R y := by
+  simpa only [toralHHom_apply] using map_nsmul (toralHHom D R) n y
 
-@[simp] theorem toralH_zsmul (n : ℤ) (y : Y) : toralH D R (n • y) = n • toralH D R y :=
-  map_zsmul (toralHHom D R) n y
+@[simp] theorem toralH_zsmul (n : ℤ) (y : Y) : toralH D R (n • y) = n • toralH D R y := by
+  simpa only [toralHHom_apply] using map_zsmul (toralHHom D R) n y
 
 /-- The images of `[Kᵢ; 0 choose m]`, in `vᵢ`, and of `[K_(hᵢ); 0 choose m]`, in `v`, are equal for
 the simple coroot `hᵢ`, when `v = 1` in `R`. -/
@@ -387,8 +388,9 @@ theorem lie_dividedE_one_dividedF_one_self (i : ι) :
 theorem commute_dividedE_dividedF_of_ne {i j : ι} (hij : i ≠ j) (m n : ℕ) :
     Commute (dividedE D R i m) (dividedF D R j n) := by
   rw [dividedE_eq, dividedF_eq]
-  exact Commute.map (Subtype.ext (quantumDividedPower_e_mul_quantumDividedPower_f_of_ne hij ..))
-    (ofIntegralForm D R)
+  refine Commute.map ((commute_iff_eq _ _).mpr (Subtype.ext ?_)) (ofIntegralForm D R)
+  rw [Subalgebra.coe_mul, Subalgebra.coe_mul]
+  exact quantumDividedPower_e_mul_quantumDividedPower_f_of_ne hij ..
 
 /-- `[Eᵢ^(m), Fⱼ^(n)] = 0` for `i ≠ j`. -/
 @[simp]

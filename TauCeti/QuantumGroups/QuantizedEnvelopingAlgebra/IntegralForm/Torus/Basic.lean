@@ -443,7 +443,8 @@ theorem laurentEval_mem_integralFormTorus {x : K[T;T⁻¹]} (hx : x ∈ toralBin
     (y : Y) :
     laurentEval (kUnitsHom D (laurentParameter K) (.ofAdd y)) x ∈ integralFormTorus D K := by
   rw [← torusAlgHom_groupAlgebraEval, integralFormTorus_eq_map]
-  exact Subalgebra.mem_map.mpr ⟨_, groupAlgebraEval_mem_integralToralSubalgebra hx y, rfl⟩
+  exact Subalgebra.mem_map.mpr
+    ⟨_, groupAlgebraEval_mem_integralToralSubalgebra hx y, AlgHom.restrictScalars_apply ..⟩
 
 /-- When `v` is not a root of unity, for every `d ∈ ℕ` the toral binomial `[K_(d y); c choose m]`
 in the parameter `v^d` lies in `integralFormTorus D K`. -/
@@ -454,7 +455,7 @@ theorem toralBinomial_pow_mem_integralFormTorus
   rw [toralBinomial_def, ← torusAlgHom_groupAlgebraEval, integralFormTorus_eq_map]
   exact Subalgebra.mem_map.mpr
     ⟨_, groupAlgebraEval_nsmul_toralBinomialPolynomial_pow_mem_integralToralSubalgebra hv d y c m,
-      rfl⟩
+      AlgHom.restrictScalars_apply ..⟩
 
 /-- The shifted simple-coroot binomial `[Kᵢ; c choose m]` in `vᵢ = v^(dᵢ)`, with `Kᵢ = K_(dᵢhᵢ)`,
 lies in `integralFormTorus D K`, when `v` is not a root of unity or `dᵢ = 1`. For `dᵢ = 1` it is a
@@ -506,7 +507,8 @@ noncomputable def toralMap : integralToralSubalgebra K Y →ₐ[ℤ[T;T⁻¹]] i
     (integralToralSubalgebra K Y).val).codRestrict _ fun t =>
       integralFormTorus_le_integralForm D <| by
         rw [integralFormTorus_eq_map]
-        exact Subalgebra.mem_map.mpr ⟨t, t.property, rfl⟩
+        exact Subalgebra.mem_map.mpr
+          ⟨t, t.property, by rw [AlgHom.comp_apply, Subalgebra.val_apply]⟩
 
 @[simp] theorem coe_toralMap (t : integralToralSubalgebra K Y) :
     (toralMap D t : QuantizedEnvelopingAlgebra D (laurentParameter K)) =

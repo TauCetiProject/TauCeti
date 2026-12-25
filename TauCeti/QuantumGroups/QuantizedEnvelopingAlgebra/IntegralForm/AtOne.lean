@@ -192,7 +192,9 @@ noncomputable def mk : IntegralFormBaseChange D R →ₐ[R] IntegralFormAtOne D 
 
 theorem mk_def : mk D R = RingQuot.mkAlgHom R _ := (rfl)
 
-theorem mk_surjective : Function.Surjective (mk D R) := RingQuot.mkAlgHom_surjective R _
+theorem mk_surjective : Function.Surjective (mk D R) := by
+  rw [mk_def]
+  exact RingQuot.mkAlgHom_surjective R _
 
 @[simp] theorem mk_specializedK (y : Y) : mk D R (specializedK D R y) = 1 := by
   rw [mk, RingQuot.mkAlgHom_rel R ⟨y, rfl, rfl⟩, map_one]
@@ -203,7 +205,7 @@ that `ext` uses this lemma, and not the one of Mathlib for `RingQuot`, which int
 @[ext high]
 theorem algHom_ext {B : Type*} [Semiring B] [Algebra R B] {f g : IntegralFormAtOne D R →ₐ[R] B}
     (h : f.comp (mk D R) = g.comp (mk D R)) : f = g :=
-  RingQuot.ringQuot_ext' R f g h
+  RingQuot.ringQuot_ext' R f g (by simpa only [mk_def] using h)
 
 /-- **The universal property of the quotient**: homomorphisms of `R`-algebras on
 `IntegralFormAtOne D R` are those on `U_R` that send every `K_y` to `1`. -/
@@ -224,7 +226,7 @@ theorem lift_mk {B : Type*} [Semiring B] [Algebra R B]
 theorem lift_comp_mk {B : Type*} [Semiring B] [Algebra R B]
     (f : {f : IntegralFormBaseChange D R →ₐ[R] B // ∀ y, f (specializedK D R y) = 1}) :
     (lift D R f).comp (mk D R) = f.val :=
-  AlgHom.ext (lift_mk D R f)
+  AlgHom.ext fun x => by rw [AlgHom.comp_apply, lift_mk]
 
 @[simp]
 theorem lift_symm_apply {B : Type*} [Semiring B] [Algebra R B] (g : IntegralFormAtOne D R →ₐ[R] B) :

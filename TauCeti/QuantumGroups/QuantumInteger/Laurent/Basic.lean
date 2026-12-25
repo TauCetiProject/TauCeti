@@ -261,7 +261,8 @@ variable {K}
 /-- The map `ℤ[v, v⁻¹] → K` is evaluation at the unit `v = laurentParameter K`. -/
 theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K p = laurentEval (laurentParameterUnit K) p :=
-  algebraMap_eq_laurentEval (laurentParameterUnit K) (laurentParameter_def K).symm p
+  algebraMap_eq_laurentEval (laurentParameterUnit K)
+    (by rw [val_laurentParameterUnit, laurentParameter_def]) p
 
 /-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
 theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]

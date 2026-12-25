@@ -345,7 +345,7 @@ theorem ofToral_nsmul_toralBinomialPolynomial_pow {d : ℕ} (hd : 0 < d) (y : Y)
           (groupAlgebraUnit K (s (d • 1))) = (laurentParameterUnit K ^ d) ^ s 1 :=
         Units.ext <| by
           rw [Units.coe_map, MonoidHom.coe_ofClass, val_groupAlgebraUnit, map_nsmul, nsmul_eq_mul,
-            ← zpow_natCast, ← zpow_mul]
+            ← zpow_natCast, ← zpow_mul, single_eq_C_mul_T, map_one, one_mul]
           exact laurentEval_T _ _
       rw [AddMonoidHom.algebraMap_integralToralCharacter, ← groupAlgebraEval_map,
         ← AlgHom.comp_apply, comp_laurentEval, hu, algebraMap_eq_laurentEval_laurentParameter,
