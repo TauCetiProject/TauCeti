@@ -14,6 +14,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Dilation
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Convolution
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -988,9 +989,7 @@ theorem tsum_eLpNorm_convolution_sq_le {ι : Type*} {C : ℝ} {k : ι → E → 
     {f : E → F} (hf : MemLp f 2) :
     ∑' i, eLpNorm (k i ⋆[lsmul ℂ ℂ, volume] f) 2 volume ^ 2 ≤
       ENNReal.ofReal C * eLpNorm f 2 volume ^ 2 := by
-  have hk' (i : ι) : MemLp (𝓕 (k i)) ∞ volume :=
-    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
-      ((eLpNorm_fourier_top_le _).trans_lt (memLp_one_iff_integrable.2 (hki i)).eLpNorm_lt_top)
+  have hk' (i : ι) : MemLp (𝓕 (k i)) ∞ volume := (hki i).memLp_fourier_top
   simp only [fun i ↦ eLpNorm_convolution_eq_eNorm_fourierMultiplierCLM (hki i)
     (hk' i).coeFn_toLp hf]
   -- It is enough to bound the finite sums, where Plancherel's theorem applies.
@@ -1031,9 +1030,7 @@ theorem coeFn_fourier_convolutionLp (hk : Integrable k) (f : Lp F 2 (volume : Me
         Lp F 2 (volume : Measure E)) =ᵐ[volume]
       fun ξ ↦ 𝓕 (fun x ↦ (k x : ℂ)) ξ • (𝓕 f : Lp F 2 (volume : Measure E)) ξ := by
   have hki : Integrable (fun x ↦ (k x : ℂ)) := hk.ofReal
-  have hk' : MemLp (𝓕 (fun x ↦ (k x : ℂ))) ∞ volume :=
-    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
-      ((eLpNorm_fourier_top_le _).trans_lt (memLp_one_iff_integrable.2 hki).eLpNorm_lt_top)
+  have hk' : MemLp (𝓕 (fun x ↦ (k x : ℂ))) ∞ volume := hki.memLp_fourier_top
   have h := congr($(convolutionLp_eq_fourierMultiplierCLM (F := F) hk hk'.coeFn_toLp) f)
   rw [coe_restrictScalars'] at h
   rw [h]

@@ -20,17 +20,15 @@ Let `ψ` be a Schwartz function on a real inner product space `E` of finite dime
 
 `∫_0^∞ ‖ψ_t ⋆ f‖₂² dt / t ≤ C ‖f‖₂²` for all `f ∈ L²` with values in a complex Hilbert space.
 
-This is the square function bound used in section 7.2 "`BMO` and Carleson measures" of the roadmap
-`RealVariableHarmonicAnalysis` (Fefferman–Stein): for `b ∈ BMO(ℝⁿ)` the measure
-`|ψ_t * b(y)|² dy dt/t` is a Carleson measure, and the bound is applied to the part of `b` near a
-ball.
+This bound is the Plancherel step in the proof (Fefferman–Stein) that for `b ∈ BMO` the measure
+`|ψ_t * b(y)|² dy dt/t` is a Carleson measure: it is applied to the part of `b` near a ball.
 
 It follows from its dyadic form, a bound of `∑ j, ‖ψ_{2 ^ (-j) t} ⋆ f‖₂²` over `j ∈ ℤ` with a
 constant independent of `t`. By Plancherel's theorem that is a uniform bound of the sums
 `∑ j, ‖𝓕 ψ (2 ^ j ξ)‖ ^ 2`, and replacing `t` by another scale only replaces `ξ` by a multiple.
 
 * `SchwartzMap.exists_tsum_eLpNorm_convolution_dilate_two_zpow_mul_sq_le`: the dyadic form.
-* `SchwartzMap.exists_lintegral_eLpNorm_convolution_inv_pow_smul_comp_inv_smul_sq_le`: the bound
+* `SchwartzMap.exists_lintegral_eLpNorm_convolution_pow_inv_smul_comp_inv_smul_sq_le`: the bound
   over all scales `t > 0`.
 
 ## References
@@ -79,7 +77,7 @@ theorem exists_tsum_eLpNorm_convolution_dilate_two_zpow_mul_sq_le (ψ : 𝓢(E, 
 constant `C` such that the dilates `ψ_t x = t ^ (-dim E) ψ (t⁻¹ x)`, `t > 0`, satisfy
 `∫_0^∞ ‖ψ_t ⋆ f‖₂² dt / t ≤ C ‖f‖₂²` for every `f ∈ L²` with values in a complex Hilbert space.
 The measure `dt / t` on `(0, ∞)` is `TauCeti.multHaar`. -/
-theorem exists_lintegral_eLpNorm_convolution_inv_pow_smul_comp_inv_smul_sq_le (ψ : 𝓢(E, ℂ))
+theorem exists_lintegral_eLpNorm_convolution_pow_inv_smul_comp_inv_smul_sq_le (ψ : 𝓢(E, ℂ))
     (hψ : ∫ x, ψ x = 0) :
     ∃ C : ℝ≥0, ∀ {f : E → F}, MemLp f 2 → ∫⁻ t, eLpNorm
       ((fun x ↦ (t ^ finrank ℝ E)⁻¹ • ψ (t⁻¹ • x)) ⋆[lsmul ℂ ℂ, volume] f) 2 volume ^ 2
