@@ -64,11 +64,10 @@ namespace TauCeti
 variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
-  [FiniteDimensional K L] [IsUnramified K L]
+  [IsUnramified K L]
 
 attribute [local instance] Ideal.Quotient.field
 
-omit [FiniteDimensional K L] in
 /-- In an unramified extension the ideal `𝓂[K] 𝒪[L]` is maximal. -/
 private theorem isMaximal_map_maximalIdeal :
     (𝓂[K].map (algebraMap 𝒪[K] 𝒪[L])).IsMaximal := by
@@ -77,13 +76,13 @@ private theorem isMaximal_map_maximalIdeal :
 
 attribute [local instance] isMaximal_map_maximalIdeal
 
-omit [IsNonarchimedeanLocalField L] [ValuativeExtension K L] [FiniteDimensional K L]
+omit [IsNonarchimedeanLocalField L] [ValuativeExtension K L]
   [IsUnramified K L] in
 /-- The residue ring `𝒪[K] ⧸ 𝓂[K]` is finite. -/
 private theorem finite_quotient_maximalIdeal : Finite (𝒪[K] ⧸ 𝓂[K]) :=
   inferInstanceAs (Finite 𝓀[K])
 
-omit [FiniteDimensional K L] [IsUnramified K L] in
+omit [IsUnramified K L] in
 /-- `𝒪[L] ⧸ 𝓂[K] 𝒪[L]` is finite over `𝒪[K] ⧸ 𝓂[K]`. -/
 private theorem moduleFinite_quotient :
     Module.Finite (𝒪[K] ⧸ 𝓂[K]) (𝒪[L] ⧸ 𝓂[K].map (algebraMap 𝒪[K] 𝒪[L])) :=
@@ -91,7 +90,6 @@ private theorem moduleFinite_quotient :
 
 attribute [local instance] finite_quotient_maximalIdeal moduleFinite_quotient
 
-omit [FiniteDimensional K L] in
 /-- Every element of `𝒪[K]` is a norm from `𝒪[L]` modulo `𝓂[K]`. -/
 private theorem exists_norm_sub_mem_maximalIdeal (v : 𝒪[K]) :
     ∃ a : 𝒪[L], Algebra.norm 𝒪[K] a - v ∈ 𝓂[K] := by
@@ -103,7 +101,6 @@ private theorem exists_norm_sub_mem_maximalIdeal (v : 𝒪[K]) :
   refine ⟨a, Ideal.Quotient.eq.1 ?_⟩
   rw [← Algebra.norm_quotient_mk, ha]
 
-omit [FiniteDimensional K L] in
 /-- Some unit of `𝒪[L]` has a unit trace over `𝒪[K]`. -/
 private theorem exists_isUnit_trace :
     ∃ w : 𝒪[L], IsUnit w ∧ IsUnit (Algebra.trace 𝒪[K] 𝒪[L] w) := by
@@ -118,7 +115,6 @@ private theorem exists_isUnit_trace :
     rw [Algebra.trace_quotient_mk, h] at hw
     exact zero_ne_one hw
 
-omit [FiniteDimensional K L] in
 variable (K L) in
 /-- **The norm is surjective on every step of the unit filtration in an unramified extension.** If
 `L/K` is unramified, the norm maps `U(L,i)` onto `U(K,i)` for every `i : ℕ`:
@@ -159,22 +155,11 @@ element `x` of `Kˣ` is a norm from `L` exactly when the residue degree `f(L/K)`
 `v_K(x)`. -/
 theorem mem_normGroup_iff_dvd_normalizedValuation {x : Kˣ} :
     x ∈ normGroup K L ↔ (inertiaDegree K L : ℤ) ∣ (normalizedValuation K x).toAdd := by
-  refine ⟨inertiaDegree_dvd_of_mem_normGroup L, fun ⟨m, hm⟩ ↦ ?_⟩
-  obtain ⟨π, hπ⟩ := exists_isUniformizer (K := K)
-  rw [isUniformizer_def] at hπ
-  have hπN : π ^ inertiaDegree K L ∈ normGroup K L :=
-    mem_normGroup_iff.2 ⟨Units.map (algebraMap K L : K →* L) π, by
-      simp [Algebra.norm_algebraMap, IsUnramified.inertiaDegree_eq_finrank]⟩
-  have hU : unitFiltration K 0 ≤ normGroup K L := by
-    rw [← map_normUnits_unitFiltration K L 0]
-    rintro _ ⟨y, -, rfl⟩
-    exact mem_normGroup_iff.2 ⟨y, by simp⟩
-  have hu : x * (π ^ inertiaDegree K L) ^ (-m) ∈ unitFiltration K 0 := by
-    refine (mem_unitFiltration_zero _).2 ((normalizedValuation_eq_one_iff _).1 ?_)
-    apply Multiplicative.toAdd.injective
-    simp only [map_mul, map_zpow, map_pow, toAdd_mul, toAdd_zpow, toAdd_pow, hm, hπ,
-      toAdd_ofAdd, toAdd_one, nsmul_eq_mul, smul_eq_mul]
-    ring
-  simpa using mul_mem (hU hu) (zpow_mem hπN m)
+  refine ⟨inertiaDegree_dvd_of_mem_normGroup L, fun hx ↦
+    comap_zmultiples_inertiaDegree_le_normGroup ?_ (Subgroup.mem_comap.mpr
+      ((Multiplicative.mem_toSubgroup _ _).mpr (Int.mem_zmultiples_iff.mpr hx)))⟩
+  rw [← map_normUnits_unitFiltration K L 0]
+  rintro _ ⟨y, -, rfl⟩
+  exact normUnits_mem_normGroup K L y
 
 end TauCeti
