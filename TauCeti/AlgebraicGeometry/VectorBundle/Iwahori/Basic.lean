@@ -213,7 +213,7 @@ theorem of_iso (e : F ≅ G) (hF : IsIwahoriChain D n F) : IsIwahoriChain D n G 
     exact ⟨L, hL, ⟨(cokernel.mapIso _ _ (e.app _) (e.app _) (e.hom.naturality f)).symm ≪≫ a⟩⟩
   · obtain ⟨a, ha⟩ := hF.exists_iso_tensor i f h
     refine ⟨(e.app _).symm ≪≫ a ≪≫ whiskerRightIso (e.app _) _, ?_⟩
-    simp [Scheme.IdealSheafData.tensorSheafι_naturality, reassoc_of% ha]
+    simp [reassoc_of% ha]
 
 end IsIwahoriChain
 
@@ -299,7 +299,7 @@ theorem comp_periodIso_hom_eq_iff {b b' : σ →₀ ℤ} (g : b ⟶ b')
 
 variable {E F} in
 /-- Morphisms of Iwahori bundles commute with the periods. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem periodIso_hom_naturality (φ : E ⟶ F) :
     φ.hom.app d ≫ (F.periodIso i f h).hom =
       (E.periodIso i f h).hom ≫ φ.hom.app d' ▷ (D i).sheaf :=

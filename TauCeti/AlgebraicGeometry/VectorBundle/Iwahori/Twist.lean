@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 public import TauCeti.CategoryTheory.Shift.Translation
 import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
+import TauCeti.CategoryTheory.Monoidal.Action.Basic
 import TauCeti.CategoryTheory.Thin
 
 /-!
@@ -41,7 +42,8 @@ with `𝒪_X(Dᵢ)` for `n = 1`, and the square of the unit twist is tensoring w
 * the instance `MonoidalLeftAction (InvertibleSheaf X) (IwahoriBundle D n)`: tensoring with line
   bundles;
 * `IwahoriBundle.actionLeftIsoShiftNeg`: tensoring with `𝒪_X(-Dᵢ)` is the twist by `-n·i`;
-* `IwahoriBundle.shiftIsoActionLeftDual`: the twist by `n·i` is tensoring with `𝒪_X(Dᵢ)`;
+* `IwahoriBundle.shiftIsoActionLeftDual`: the twist by `n·i` is tensoring with `𝒪_X(Dᵢ)`, compatibly
+  with the inclusions of `E(d)` (`IwahoriBundle.map_shiftIsoActionLeftDual_hom_app`);
 * `IwahoriBundle.shiftCompShiftIsoActionLeftDual`: the twists by `v` and `w` with `v + w = n·i`
   compose to tensoring with `𝒪_X(Dᵢ)`; in rank two this applies to the square of the unit twist.
 
@@ -199,6 +201,42 @@ theorem shiftFunctorAdd_inv_app_hom_app (E : IwahoriBundle D n) {v w d : σ →�
   exact E.obj.inv_eq_map_of_hom_eq_map (X := d + (v + w)) (Y := d + w + v) e
     (shiftFunctorAdd_hom_app_hom_app E (eqToHom (by rw [add_comm v w, add_assoc]))) f
 
+/-- For `v + w = u`, the comparison `E⟦u⟧ ≅ E⟦v⟧⟦w⟧` is given by the maps of the chain. -/
+theorem shiftFunctorAdd'_hom_app_hom_app (E : IwahoriBundle D n) {v w u d : σ →₀ ℤ}
+    (h : v + w = u) (f : d + u ⟶ d + w + v) :
+    ((shiftFunctorAdd' (IwahoriBundle D n) v w u h).hom.app E).hom.app d = E.obj.map f := by
+  subst h
+  rw [shiftFunctorAdd'_eq_shiftFunctorAdd]
+  exact shiftFunctorAdd_hom_app_hom_app E f
+
+/-- For `v + w = u`, the comparison `E⟦v⟧⟦w⟧ ≅ E⟦u⟧` is given by the maps of the chain. -/
+theorem shiftFunctorAdd'_inv_app_hom_app (E : IwahoriBundle D n) {v w u d : σ →₀ ℤ}
+    (h : v + w = u) (f : d + w + v ⟶ d + u) :
+    ((shiftFunctorAdd' (IwahoriBundle D n) v w u h).inv.app E).hom.app d = E.obj.map f := by
+  subst h
+  rw [shiftFunctorAdd'_eq_shiftFunctorAdd]
+  exact shiftFunctorAdd_inv_app_hom_app E f
+
+/-- For `v + w = 0`, the comparison `E⟦v⟧⟦w⟧ ≅ E` is given by the maps of the chain. -/
+theorem shiftFunctorCompIsoId_hom_app_hom_app (E : IwahoriBundle D n) {v w d : σ →₀ ℤ}
+    (h : v + w = 0) (f : d + w + v ⟶ d) :
+    ((shiftFunctorCompIsoId (IwahoriBundle D n) v w h).hom.app E).hom.app d = E.obj.map f := by
+  let g : d + 0 ⟶ d := eqToHom (add_zero d)
+  rw [← E.obj.map_comp_map_eq (f ≫ inv g) g f, ← shiftFunctorAdd'_inv_app_hom_app E h,
+    ← shiftFunctorZero_hom_app_hom_app E g]
+  -- `shiftFunctorCompIsoId` is defined as this composite.
+  rfl
+
+/-- For `v + w = 0`, the comparison `E ≅ E⟦v⟧⟦w⟧` is given by the maps of the chain. -/
+theorem shiftFunctorCompIsoId_inv_app_hom_app (E : IwahoriBundle D n) {v w d : σ →₀ ℤ}
+    (h : v + w = 0) (f : d ⟶ d + w + v) :
+    ((shiftFunctorCompIsoId (IwahoriBundle D n) v w h).inv.app E).hom.app d = E.obj.map f := by
+  let g : d ⟶ d + 0 := eqToHom (add_zero d).symm
+  rw [← E.obj.map_comp_map_eq g (inv g ≫ f) f, ← shiftFunctorAdd'_hom_app_hom_app E h,
+    ← shiftFunctorZero_inv_app_hom_app E g]
+  -- `shiftFunctorCompIsoId` is defined as the inverse of this composite.
+  rfl
+
 /-- Line bundles act on Iwahori bundles by tensoring every member of the chain:
 `(L ⊙ₗ E)(d) = L ⊗ E(d)`. -/
 instance : MonoidalLeftAction (InvertibleSheaf X) (IwahoriBundle D n) where
@@ -354,6 +392,15 @@ theorem commShiftIso_actionLeft_hom_app_hom_app (L : InvertibleSheaf X) (v : σ 
       𝟙 (L.obj ⊗ E.obj.obj (d + v)) :=
   (rfl)
 
+/-- The inverse of the commutation of tensoring by a line bundle with fractional twists is the
+identity on every member of the chain. -/
+@[simp]
+theorem commShiftIso_actionLeft_inv_app_hom_app (L : InvertibleSheaf X) (v : σ →₀ ℤ)
+    (E : IwahoriBundle D n) (d : σ →₀ ℤ) :
+    (((actionLeft (IwahoriBundle D n) L).commShiftIso v).inv.app E).hom.app d =
+      𝟙 (L.obj ⊗ E.obj.obj (d + v)) :=
+  (rfl)
+
 private theorem add_neg_single_le (i : σ) (d : σ →₀ ℤ) : d + -Finsupp.single i (n : ℤ) ≤ d :=
   add_le_of_nonpos_right (neg_nonpos.mpr (Finsupp.single_nonneg.mpr (Int.natCast_nonneg n)))
 
@@ -420,7 +467,7 @@ def shiftIsoActionLeftDual : shiftFunctor (IwahoriBundle D n) (Finsupp.single i 
   let unit : s ≅ s ⋙ actionLeft _ (𝟙_ (InvertibleSheaf X)) :=
     Functor.isoWhiskerLeft s (actionUnitNatIso _ _).symm
   let assoc : s ⋙ actionLeft _ (L.dual ⊗ L) ≅ (s ⋙ actionLeft _ L) ⋙ A :=
-    Functor.isoWhiskerLeft s (((actionAssocNatIso _ _).app L.dual).app L)
+    Functor.isoWhiskerLeft s (actionLeftTensorIso _ L.dual L)
   unit ≪≫ Functor.isoWhiskerLeft s ((curriedAction _ _).mapIso L.dualTensorUnitIso.symm) ≪≫
     assoc ≪≫ Functor.isoWhiskerRight (Functor.isoWhiskerLeft s (actionLeftIsoShiftNeg e)) A ≪≫
       -- The target of the last factor is `𝟭 _ ⋙ A`, which is `A` by definition.
@@ -432,8 +479,68 @@ theorem shiftIsoActionLeftDual_hom_app (E : IwahoriBundle D n) :
     (shiftIsoActionLeftDual e).hom.app E =
       (λₗ[InvertibleSheaf X] _).inv ≫ L.dualTensorUnitIso.inv ⊵ₗ _ ≫ (αₗ _ _ _).hom ≫
         L.dual ⊴ₗ (actionLeftIsoShiftNeg e).hom.app _ ≫ L.dual ⊴ₗ
-          (shiftFunctorCompIsoId _ (Finsupp.single i (n : ℤ)) _ (add_neg_cancel _)).hom.app E :=
-  (rfl)
+          (shiftFunctorCompIsoId _ (Finsupp.single i (n : ℤ)) _ (add_neg_cancel _)).hom.app E := by
+  rw [← actionLeftTensorIso_hom_app]
+  -- Both sides are now the composite which defines `shiftIsoActionLeftDual`.
+  rfl
+
+-- After the identification of `E⟦n·i⟧(d - n·i)` with `E(d)`, the component `θ` at `d` of
+-- `actionLeftIsoShiftNeg` for `E⟦n·i⟧` extends the canonical map `L ⊗ E(d) ⟶ E(d)`. It is a
+-- variable here so that its source and target are stated as members of `E`, not of `E⟦n·i⟧`.
+private theorem whiskerLeft_map_actionLeftIsoShiftNeg (E : IwahoriBundle D n) {d : σ →₀ ℤ}
+    (f : d ⟶ d + Finsupp.single i (n : ℤ))
+    (g : d + -Finsupp.single i (n : ℤ) + Finsupp.single i (n : ℤ) ⟶ d)
+    (θ : L.obj ⊗ E.obj.obj (d + Finsupp.single i (n : ℤ)) ⟶
+      E.obj.obj (d + -Finsupp.single i (n : ℤ) + Finsupp.single i (n : ℤ)))
+    (hθ : θ = ((actionLeftIsoShiftNeg e).hom.app (E⟦Finsupp.single i (n : ℤ)⟧)).hom.app d) :
+    L.obj ◁ E.obj.map f ≫ θ ≫ E.obj.map g =
+      (e.hom ≫ (D i).sheafιUnit) ▷ E.obj.obj d ≫ (λ_ (E.obj.obj d)).hom := by
+  have h : θ ≫ E.obj.map (g ≫ f) = (β_ L.obj _).hom ≫ _ ◁ e.hom ≫ (D i).tensorSheafι _ := by
+    subst hθ
+    -- The members and maps of `E⟦n·i⟧` are those of `E` by definition (`shiftFunctor_obj_obj_map`).
+    exact actionLeftIsoShiftNeg_hom_app_map e (E⟦Finsupp.single i (n : ℤ)⟧)
+      (homOfLE (add_neg_single_le i d))
+  rw [← cancel_mono (E.obj.map f), Category.assoc, Category.assoc, ← E.obj.map_comp, h,
+    BraidedCategory.braiding_naturality_right_assoc, ← whisker_exchange_assoc,
+    Scheme.IdealSheafData.tensorSheafι_naturality,
+    Scheme.IdealSheafData.tensorSheafι_eq_whiskerLeft_sheafιUnit]
+  simp only [comp_whiskerRight, Category.assoc, ← braiding_rightUnitor,
+    BraidedCategory.braiding_naturality_left_assoc]
+
+/-- The isomorphism `E(d + n·i) ≅ L.dual ⊗ E(d)` for `L ≅ 𝒪_X(-Dᵢ)` identifies the inclusion
+`E(d) ⟶ E(d + n·i)` with tensoring by the section `𝒪_X ⟶ L.dual` which corresponds to the inclusion
+`L ≅ 𝒪_X(-Dᵢ) ⟶ 𝒪_X`, that is, with `E(d) ⟶ E(d)(Dᵢ)`. -/
+@[reassoc]
+theorem map_shiftIsoActionLeftDual_hom_app (E : IwahoriBundle D n) {d : σ →₀ ℤ}
+    (f : d ⟶ d + Finsupp.single i (n : ℤ)) :
+    E.obj.map f ≫ ((shiftIsoActionLeftDual e).hom.app E).hom.app d =
+      (λ_ (E.obj.obj d)).inv ≫ (L.dualTensorUnitIso.inv.hom ≫
+        L.dual.obj ◁ (e.hom ≫ (D i).sheafιUnit) ≫ (ρ_ L.dual.obj).hom) ▷ E.obj.obj d := by
+  let g : d + -Finsupp.single i (n : ℤ) + Finsupp.single i (n : ℤ) ⟶ d :=
+    eqToHom (neg_add_cancel_right _ _)
+  let θ : L.obj ⊗ E.obj.obj (d + Finsupp.single i (n : ℤ)) ⟶
+      E.obj.obj (d + -Finsupp.single i (n : ℤ) + Finsupp.single i (n : ℤ)) :=
+    ((actionLeftIsoShiftNeg e).hom.app (E⟦Finsupp.single i (n : ℤ)⟧)).hom.app d
+  have key := whiskerLeft_map_actionLeftIsoShiftNeg e E f g θ rfl
+  let u : 𝟙_ X.Modules ⟶ L.dual.obj ⊗ L.obj := L.dualTensorUnitIso.inv.hom
+  have h : ((shiftIsoActionLeftDual e).hom.app E).hom.app d =
+      (λ_ (E.obj.obj (d + Finsupp.single i (n : ℤ)))).inv ≫ u ▷ _ ≫ (α_ L.dual.obj L.obj _).hom ≫
+        L.dual.obj ◁ θ ≫ L.dual.obj ◁ E.obj.map g := by
+    rw [shiftIsoActionLeftDual_hom_app, ← shiftFunctorCompIsoId_hom_app_hom_app E
+      (add_neg_cancel (Finsupp.single i (n : ℤ))) g]
+    -- The action on members and morphisms is tensoring with the underlying modules by definition.
+    rfl
+  have h' : E.obj.map f ≫ (λ_ (E.obj.obj (d + Finsupp.single i (n : ℤ)))).inv ≫ u ▷ _ ≫
+      (α_ L.dual.obj L.obj _).hom ≫ L.dual.obj ◁ θ ≫ L.dual.obj ◁ E.obj.map g =
+        (λ_ (E.obj.obj d)).inv ≫ (u ≫ L.dual.obj ◁ (e.hom ≫ (D i).sheafιUnit) ≫
+          (ρ_ L.dual.obj).hom) ▷ E.obj.obj d := by
+    rw [leftUnitor_inv_naturality_assoc, whisker_exchange_assoc,
+      associator_naturality_right_assoc, ← whiskerLeft_comp, ← whiskerLeft_comp, key]
+    simp
+  -- `h'` is the goal with its middle object written as `L.dual ⊗ E(d)`, not as a value of
+  -- `actionLeft _ L.dual`.
+  rw [h]
+  exact h'
 
 /-- If `v + w = n·i`, the twist by `v` followed by the twist by `w` is tensoring with `𝒪_X(Dᵢ)`, the
 dual of a line bundle `L ≅ 𝒪_X(-Dᵢ)`. For `n = 2` and `v = w` one step in the direction `i`, this is
