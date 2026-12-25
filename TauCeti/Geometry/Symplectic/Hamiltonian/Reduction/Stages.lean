@@ -146,7 +146,7 @@ theorem exists_diffeomorph_comp_eq_and_mpullback_eq_of_comp_eq
     refine ((hπ₂.contMDiff.comp hk).isSubmersionOfComplement_of_surjective_mfderiv (by simp)
       fun z ↦ ?_).isSubmersion
     exact surjective_mfderiv_comp (hπ₂.surjective_mfderiv (by simp) (k z)) <|
-      surjective_mfderiv_of_comp_eventuallyEq
+      MDifferentiableAt.surjective_mfderiv_of_comp_eventuallyEq
         ((hj z).mdifferentiableAt (by simp)) ((hk z).mdifferentiableAt (by simp))
         hik.eventuallyEq
         (hi₁.isImmersion.mfderiv_injective (by simp) (j z))

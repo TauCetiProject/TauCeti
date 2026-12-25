@@ -44,9 +44,10 @@ the fixed tangent subspace is, through the canonical identification of the tange
 `E`, the subspace `E^K` of invariant vectors, and `E^K` is the single part `E^K_d` with
 `d = dim E^K`.
 
-These objects are natural under equivariant maps. If `f ∘ g = h ∘ f` and `g` fixes `p`, then
-differentiating at `p` shows that `df_p` intertwines `dg_p` and `dh_(f p)`
-(`TauCeti.mfderiv_comp_mfderiv_of_comp_eventuallyEq`). For an equivariant `f : M → N`, that is
+These objects are natural under equivariant maps. If `f ∘ g = h ∘ f` near `p`, `g` fixes `p`, and
+`g` and `h` are differentiable at `p` and `f p`, then differentiating at `p` shows that `df_p`
+intertwines `dg_p` and `dh_(f p)`
+(`Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp`). For an equivariant `f : M → N`, that is
 `f (k • x) = k • f x`, this applies with `g` and `h` the actions of an element `k` fixing `p`.
 So `df_p` sends `V_p` into `V_(f p)` as soon as every element fixing `f p` also fixes `p`
 (`TauCeti.map_mfderiv_fixedTangentSubspace_le`), and when moreover `df_p` is injective, `V_p` is
@@ -362,7 +363,7 @@ theorem map_mfderiv_fixedTangentSubspace_le (hf : ∀ (k : K) (x : M), f (k • 
   rw [mem_fixedTangentSubspace] at hv ⊢
   intro k hk
   have h := congrArg (· v)
-    (mfderiv_comp_mfderiv_of_comp_eventuallyEq (.of_forall (hf k)) (hstab hk) (hdM k hk)
+    (Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp (.of_forall (hf k)) (hstab hk) (hdM k hk)
       (hdN k hk))
   exact h.symm.trans (congrArg (mfderiv I I' f p) (hv k (hstab hk)))
 
@@ -385,7 +386,7 @@ theorem comap_mfderiv_fixedTangentSubspace (hf : ∀ (k : K) (x : M), f (k • x
   rw [mem_fixedTangentSubspace]
   intro k hk
   have h := congrArg (· v)
-    (mfderiv_comp_mfderiv_of_comp_eventuallyEq (.of_forall (hf k)) hk (hdM k hk) (hdN k hk))
+    (Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp (.of_forall (hf k)) hk (hdM k hk) (hdN k hk))
   exact hdf (h.trans (hv k (hstab ▸ hk)))
 
 end Map
@@ -531,7 +532,7 @@ theorem map_mfderiv_smul_fixedTangentSubspace_map_conj (hn : n ≠ 0) (a : G) {x
       funext fun y ↦ by simp only [Function.comp_apply, smul_smul, inv_mul_cancel_right]
     -- `K` acts on `M` through the action of `G`.
     have hfix : (k : G) • x = x := by simpa only [Subgroup.smul_def] using hx k
-    exact (congrArg (· v) (mfderiv_comp_mfderiv_of_comp_eventuallyEq hcomp.eventuallyEq hfix
+    exact (congrArg (· v) (Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp hcomp.eventuallyEq hfix
       (hd _ x) (hd _ (a • x)))).symm
   have hax := (smul_mem_fixedPoints_map_conj_iff a).2 hx
   ext w

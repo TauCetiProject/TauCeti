@@ -318,7 +318,7 @@ theorem mfderiv_symmetry_mk_one :
             (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
               BoundarylessManifold.isInteriorPoint X)) :=
     DFunLike.congr_fun
-      (mfderiv_comp_mfderiv_of_comp_eventuallyEq hcomp.symm.eventuallyEq (map_one σ) hσ hs) _
+      (Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp hcomp.symm.eventuallyEq (map_one σ) hσ hs) _
   exact hchain.symm.trans hX
 
 end IsSymmetricPair

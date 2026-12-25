@@ -41,8 +41,9 @@ finite-dimensionality assumption is needed. -/
 theorem mvfderiv_comp_surjective {f : M → F} {x : M}
     (hf : Function.Surjective (mfderiv I 𝓘(𝕜, F) f x))
     (L : F →L[𝕜] G) (hL : Function.Surjective L) :
-    Function.Surjective (mvfderiv I (L ∘ f) x) :=
-  (NormedSpace.fromTangentSpace (𝕜 := 𝕜) (L (f x))).surjective.comp <|
+    Function.Surjective (mvfderiv I (L ∘ f) x) := by
+  rw [mvfderiv, ContinuousLinearMap.coe_comp]
+  exact (NormedSpace.fromTangentSpace (𝕜 := 𝕜) (L (f x))).surjective.comp <|
     surjective_mfderiv_comp (by rw [L.mfderiv_eq]; exact hL) hf
 
 /-- Finitely many scalar functions with linearly independent differentials at `φ v`, read through a

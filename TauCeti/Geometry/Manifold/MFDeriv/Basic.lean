@@ -7,24 +7,25 @@ module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Basic facts about manifold derivatives
 
 This file collects general facts about `mfderiv` that need nothing beyond Mathlib's basic
-manifold-derivative API and the derivatives of extended charts.
+manifold-derivative API.
 
 ## Main results
 
 * `TauCeti.mfderiv_comp_of_apply_eq_self`: the chain rule at a fixed point `f x = x` of the
   inner map, with both derivatives taken at `x`, so no cast between `T_(f x) M` and `T_x M` is
   needed.
-* `TauCeti.mfderiv_comp_mfderiv_of_comp_eventuallyEq`: if `f ∘ g = h ∘ f` near a fixed point `x` of
-  `g`, then `df_x ∘ dg_x = dh_(f x) ∘ df_x`.
-* `TauCeti.mfderiv_apply_mfderiv_of_apply_eq_self_of_eventuallyEq`: if `f ∘ φ = R ∘ f` near a
-  fixed point `x` of `φ`, with `R` continuous linear, then `df_x ∘ dφ_x = R ∘ df_x`.
+* `Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp`: if `f ∘ g = h ∘ f` near a fixed point `x` of
+  `g`, with `g` differentiable at `x` and `h` at `f x` (nothing is asked of `f`), then
+  `df_x ∘ dg_x = dh_(f x) ∘ df_x`.
+* `MDifferentiableAt.mfderiv_apply_mfderiv_of_apply_eq_self_of_eventuallyEq`: if `f ∘ φ = R ∘ f`
+  near a fixed point `x` of `φ`, with `R` continuous linear and `φ` differentiable at `x`, then
+  `df_x ∘ dφ_x = R ∘ df_x`.
 * `HasMFDerivAt.iterate`: the chain rule for iterates at a fixed point, `d(f^[n])_x = (df_x) ^ n`.
 * `HasMFDerivAt.iterate_of_mapsTo`: the chain rule for iterates on an invariant set over which
   the differential is a fixed endomorphism `f'` of the model space, `d(f^[n])_x = f' ^ n`.
@@ -43,10 +44,11 @@ manifold-derivative API and the derivatives of extended charts.
 * `MDifferentiableAt.mfderiv_apply_mfderiv_of_eventuallyEq_id`,
   `MDifferentiableAt.surjective_mfderiv_of_eventuallyEq_id`: if `g ∘ f =ᶠ[𝓝 x] id`, then
   `dg_(f x) (df_x v) = v` and `dg_(f x)` is surjective.
-* `TauCeti.surjective_mfderiv_of_comp_eventuallyEq`: a map `k` with `i₂ ∘ k = π ∘ j` near a point,
-  for `i₁` and `i₂` with injective derivatives there, has surjective derivative when `dπ` is
-  surjective and every tangent vector whose image under `dπ` is tangent to the image of `i₂` is
-  carried by `di₁` into the image of `d(i₁ ∘ j)`.
+* `MDifferentiableAt.surjective_mfderiv_of_comp_eventuallyEq`: a map `k` with `i₂ ∘ k = π ∘ j`
+  near a point, where `j` and `k` are differentiable there and `i₁` and `i₂` have injective
+  derivatives at the image points, has surjective derivative when `dπ` is surjective and every
+  tangent vector whose image under `dπ` is tangent to the image of `i₂` is carried by `di₁` into
+  the image of `d(i₁ ∘ j)`.
 * `TauCeti.mfderiv_comp_const_add_smul_apply`: the chain rule for the affine reparametrization
   `w ↦ c + ε • w` of a map from a normed space, `d(u(c + ε •))_w = ε • du_(c + ε • w)`, with no
   differentiability hypothesis.
@@ -63,8 +65,6 @@ manifold-derivative API and the derivatives of extended charts.
   vanishes exactly when `df_x` does.
 * `TauCeti.mfderiv_ne_zero_of_injective`: an injective differential out of a manifold with a
   nontrivial model space is nonzero.
-* `TauCeti.injective_mfderiv_of_eventuallyEq_comp_extChartAt`: a map agreeing near `x` with
-  `g ∘ extChartAt I x` has injective differential at `x` when `g` does at the chart image of `x`.
 -/
 
 public section
@@ -96,13 +96,15 @@ variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [Topolo
 of `g`, where `g` is differentiable at `x` and `h` at `f x`, then `df_x ∘ dg_x = dh_(f x) ∘ df_x`.
 Where `f` is not differentiable both sides vanish. For an equivariant map, `g` and `h` are the
 actions of an element fixing `x`. -/
-theorem mfderiv_comp_mfderiv_of_comp_eventuallyEq {f : M → N} {g : M → M} {h : N → N}
+theorem _root_.Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp {f : M → N} {g : M → M} {h : N → N}
     (hfg : f ∘ g =ᶠ[𝓝 x] h ∘ f) (hx : g x = x) (hg : MDifferentiableAt I I g x)
     (hh : MDifferentiableAt J J h (f x)) :
     (mfderiv I J f x).comp (mfderiv I I g x) = (mfderiv J J h (f x)).comp (mfderiv I J f x) := by
   by_cases hf : MDifferentiableAt I J f x
-  · exact (mfderiv_comp_of_apply_eq_self hf hg hx).symm.trans
-      (hfg.mfderiv_eq.trans (mfderiv_comp x hh hf))
+  · rw [← mfderiv_comp_of_apply_eq_self hf hg hx, hfg.mfderiv_eq, mfderiv_comp x hh hf]
+    -- The cast is between the tangent spaces at `(f ∘ g) x` and `(h ∘ f) x`, which is
+    -- definitionally the identity.
+    rfl
   · rw [mfderiv_zero_of_not_mdifferentiableAt hf]
     exact (ContinuousLinearMap.zero_comp _).trans (ContinuousLinearMap.comp_zero _).symm
 
@@ -110,12 +112,12 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] in
 /-- **Linearizing a conjugacy at a fixed point.** If `f ∘ φ = R ∘ f` near a fixed point `x` of
 `φ`, for a map `f` into a normed space and a continuous linear map `R`, and `φ` is differentiable at
 `x`, then the differential of `f` at `x` intertwines the differential of `φ` at `x` with `R`. -/
-theorem mfderiv_apply_mfderiv_of_apply_eq_self_of_eventuallyEq {φ : M → M} {f : M → F}
+theorem _root_.MDifferentiableAt.mfderiv_apply_mfderiv_of_apply_eq_self_of_eventuallyEq {φ : M → M} {f : M → F}
     {R : F →L[𝕜] F} (hφ : MDifferentiableAt I I φ x) (hx : φ x = x)
     (hfφ : f ∘ φ =ᶠ[𝓝 x] R ∘ f) (v : TangentSpace I x) :
     mfderiv I 𝓘(𝕜, F) f x (mfderiv I I φ x v) = R (mfderiv I 𝓘(𝕜, F) f x v) := by
   exact (DFunLike.congr_fun
-    (mfderiv_comp_mfderiv_of_comp_eventuallyEq hfφ hx hφ R.mdifferentiableAt) v).trans
+    (Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp hfφ hx hφ R.mdifferentiableAt) v).trans
       (DFunLike.congr_fun R.mfderiv_eq _)
 
 /-- **The chain rule for iterates on an invariant set.** If `f` maps `s` into itself and has the
@@ -236,7 +238,7 @@ differentiable at `x`, and let `k` cover `π ∘ j` near `x`, for a map `π : M�
 `j x` and `i₂` at `k x`. Suppose `dπ` is surjective at `j x`, and every tangent vector `v` of `M₁`
 at `j x` with `dπ v` in the image of `di₂` has `di₁ v` in the image of `d(i₁ ∘ j)`. Then `dk` is
 surjective at `x`. -/
-theorem surjective_mfderiv_of_comp_eventuallyEq {i₁ : M₁ → N} {i₂ : M₂ → N₂} {π : M₁ → N₂}
+theorem _root_.MDifferentiableAt.surjective_mfderiv_of_comp_eventuallyEq {i₁ : M₁ → N} {i₂ : M₂ → N₂} {π : M₁ → N₂}
     {j : M → M₁} {k : M → M₂} (hj : MDifferentiableAt I I₁ j x) (hk : MDifferentiableAt I I₂ k x)
     (hik : i₂ ∘ k =ᶠ[𝓝 x] π ∘ j)
     (hi₁inj : Function.Injective (mfderiv I₁ J i₁ (j x)))
@@ -246,13 +248,12 @@ theorem surjective_mfderiv_of_comp_eventuallyEq {i₁ : M₁ → N} {i₂ : M₂
       ∃ u, mfderiv I J (i₁ ∘ j) x u = mfderiv I₁ J i₁ (j x) v) :
     Function.Surjective (mfderiv I I₂ k x) := by
   intro w
+  obtain ⟨v, hv⟩ := hπsurj (mfderiv I₂ J₂ i₂ (k x) w)
   by_cases hπ : MDifferentiableAt I₁ J₂ π (j x)
   swap
   · -- The zero map `dπ` is surjective, so `di₂ w = 0`.
-    obtain ⟨v, hv⟩ := hπsurj (mfderiv I₂ J₂ i₂ (k x) w)
-    rw [mfderiv_zero_of_not_mdifferentiableAt hπ] at hv
-    exact ⟨0, hi₂inj ((congrArg _ (map_zero _)).trans ((map_zero _).trans hv))⟩
-  obtain ⟨v, hv⟩ := hπsurj (mfderiv I₂ J₂ i₂ (k x) w)
+    rw [mfderiv_zero_of_not_mdifferentiableAt hπ, zero_apply] at hv
+    exact ⟨0, hi₂inj (by rw [map_zero, map_zero]; exact hv)⟩
   obtain ⟨u, hu⟩ := hkey v w hv.symm
   -- `di₁ (dj u) = d(i₁ ∘ j) u = di₁ v`, so `dj u = v`, and then
   -- `di₂ (dk u) = dπ (dj u) = dπ v = di₂ w`.
@@ -385,19 +386,5 @@ theorem mfderiv_ne_zero_of_injective [Nontrivial E] {f : M → N}
   -- The tangent space at `x` is the nontrivial model space, so the zero map is not injective.
   have : Nontrivial (TangentSpace I x) := ‹Nontrivial E›
   exact ContinuousLinearMap.ne_zero_of_injective hinj
-
-variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
-  {J : ModelWithCorners 𝕜 E' H'} [TopologicalSpace N] [ChartedSpace H' N] in
-/-- A map agreeing near `x` with `g ∘ φ`, for the extended chart `φ` at `x` and a map `g` on the
-model space with injective differential at `φ x`, has injective differential at `x`: the
-differential of `φ` at its own centre `x` is the identity, also when the charts of `M` are not
-smoothly compatible. -/
-theorem injective_mfderiv_of_eventuallyEq_comp_extChartAt {f : M → N} {g : E → N}
-    (hg : Function.Injective (mfderiv 𝓘(𝕜, E) J g (extChartAt I x x)))
-    (hev : f =ᶠ[𝓝 x] g ∘ extChartAt I x) : Function.Injective (mfderiv I J f x) := by
-  rw [hev.mfderiv_eq]
-  refine injective_mfderiv_comp hg ?_
-  rw [mfderiv_extChartAt_eq_id]
-  exact Function.injective_id
 
 end TauCeti

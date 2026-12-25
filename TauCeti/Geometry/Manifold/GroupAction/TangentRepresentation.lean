@@ -194,7 +194,7 @@ theorem mfderiv_smul_comp_tangentRepresentation {h : G}
     ext y
     simp [g', stabilizerEquivStabilizer_apply, mul_smul]
   rw [tangentRepresentation_apply, tangentRepresentation_apply]
-  exact mfderiv_comp_mfderiv_of_comp_eventuallyEq hcomm.eventuallyEq g.property
+  exact Filter.EventuallyEq.mfderiv_comp_mfderiv_of_comp hcomm.eventuallyEq g.property
     (hd g g.property) (hd' g' g'.property)
 
 end Defs
