@@ -13,14 +13,15 @@ import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 Let `X` be a random finite configuration with intensity `ρ · μ` on a window `W`, and let `ψ` take
 values in a real normed space and be integrable against that intensity. The first-order composite
-score `∑_{u ∈ X} ψ(u) - ∫_W ψ ρ dμ` then has mean zero (`TauCeti.HasIntensity.integral_score`).
+score `∑_{u ∈ X} ψ(u) - ∫_W ψ ρ dμ` then has mean zero
+(`TauCeti.HasIntensity.integral_compositeScore_eq_zero`).
 For a parametric family of intensities `ρ_θ` and `ψ = ∇_θ log ρ_θ`, this is the unbiasedness of the
 estimating equation obtained from the Poisson likelihood, for any point process with intensity
 `ρ_θ · μ`, Poisson or not.
 
 ## Main results
 
-* `TauCeti.HasIntensity.integral_score`: the composite score has mean zero.
+* `TauCeti.HasIntensity.integral_compositeScore_eq_zero`: the composite score has mean zero.
 
 ## References
 
@@ -42,7 +43,7 @@ variable {Ω S E : Type*} [MeasurableSpace Ω] [MeasurableSpace S] [MeasurableEq
 /-- **The first-order composite score has mean zero.** If the random finite configuration `X` has
 intensity `ρ · μ` on `W` and `∫_W ‖ψ‖ ρ dμ < ∞`, then `∑_{u ∈ X} ψ(u)` is integrable and
 `𝔼[∑_{u ∈ X} ψ(u) - ∫_W ψ ρ dμ] = 0`. -/
-theorem integral_score [IsProbabilityMeasure P] (hX : HasIntensity P X μ W ρ)
+theorem integral_compositeScore_eq_zero [IsProbabilityMeasure P] (hX : HasIntensity P X μ W ρ)
     (hψ : AEStronglyMeasurable ψ ((μ.restrict W).withDensity ρ))
     (hint : ∫⁻ u in W, ‖ψ u‖ₑ * ρ u ∂μ ≠ ∞) :
     Integrable (fun ω ↦ ∑ u ∈ X ω, ψ u) P ∧

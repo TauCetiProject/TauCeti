@@ -28,15 +28,16 @@ The density `ρ` takes values in `ℝ≥0∞`; it may be infinite on a set of po
 
 * `TauCeti.hasIntensity_iff`, `TauCeti.HasIntensity.measurable`,
   `TauCeti.HasIntensity.measurable_density`, `TauCeti.HasIntensity.lintegral_sum`: the defining
-  properties.
+  properties and their extension to a.e. measurable integrands.
+* `TauCeti.HasIntensity.congr` and `TauCeti.hasIntensity_map_iff`: transfer intensity across
+  almost sure equality and to the law of a configuration.
 * `TauCeti.hasIntensity_iff_intensity_eq` and `TauCeti.HasIntensity.intensity_eq`: the
   characterisation by the intensity measure.
 * `TauCeti.hasIntensity_withDensity_one_iff`: a density can be moved into the reference measure.
-* `MeasureTheory.StronglyMeasurable.sum_config`: the sum of a strongly measurable function over the
-  points of a configuration is strongly measurable.
-* `Measurable.sum_dirac_config` and `TauCeti.lintegral_sum_config`: the counting measure of a
-  measurable configuration is measurable, and the mean of `∑_{u ∈ X} g(u)` is the integral of `g`
-  against its intensity measure.
+* `Measurable.sum_dirac_config` and `AEMeasurable.sum_dirac_config`: forming the counting measure
+  preserves measurability and almost everywhere measurability.
+* `TauCeti.lintegral_sum_config` and `TauCeti.integral_sum_config`: the mean of a sum is the
+  integral against the intensity measure.
 * `MeasureTheory.Integrable.sum_config`: the sum of a function integrable against the mean counting
   measure is integrable.
 * `TauCeti.HasIntensity.integrable_sum` and `TauCeti.HasIntensity.integral_sum`: Campbell's formula
@@ -90,44 +91,52 @@ protected theorem measurable (h : HasIntensity P X μ W ρ) : Measurable X :=
 theorem measurable_density (h : HasIntensity P X μ W ρ) : Measurable ρ :=
   (hasIntensity_iff.1 h).2.1
 
-/-- **Campbell's formula** for a measurable function `g ≥ 0`. -/
-theorem lintegral_sum (h : HasIntensity P X μ W ρ) {g : S → ℝ≥0∞} (hg : Measurable g) :
-    ∫⁻ ω, ∑ u ∈ X ω, g u ∂P = ∫⁻ u in W, g u * ρ u ∂μ :=
-  (hasIntensity_iff.1 h).2.2 g hg
+/-- Almost surely equal measurable configurations have the same intensity. -/
+theorem congr (h : HasIntensity P X μ W ρ) {X' : Ω → Finset S} (hX' : Measurable X')
+    (hXX' : X =ᵐ[P] X') : HasIntensity P X' μ W ρ := by
+  refine hasIntensity_iff.2 ⟨hX', h.measurable_density, fun g hg ↦ ?_⟩
+  refine Eq.trans (lintegral_congr_ae ?_) ((hasIntensity_iff.1 h).2.2 g hg)
+  filter_upwards [hXX'] with ω hω using by rw [hω]
+
+/-- **Campbell's formula** for a function a.e. measurable against the intensity. -/
+theorem lintegral_sum (h : HasIntensity P X μ W ρ) {g : S → ℝ≥0∞}
+    (hg : AEMeasurable g ((μ.restrict W).withDensity ρ)) :
+    ∫⁻ ω, ∑ u ∈ X ω, g u ∂P = ∫⁻ u in W, g u * ρ u ∂μ := by
+  classical
+  -- Bound the sum pointwise, since without a measurable diagonal it need not be measurable.
+  obtain ⟨s, hs, hms, hnull⟩ := exists_measurable_superset_of_null hg.ae_eq_mk
+  let G (c : ℝ≥0∞) (u : S) := if u ∈ s then c else hg.mk g u
+  have heq (c : ℝ≥0∞) : ∫⁻ ω, ∑ u ∈ X ω, G c u ∂P = ∫⁻ u in W, g u * ρ u ∂μ := by
+    have hm : Measurable (G c) := .ite hms measurable_const hg.measurable_mk
+    rw [(hasIntensity_iff.1 h).2.2 _ hm]
+    have hae : G c =ᵐ[(μ.restrict W).withDensity ρ] g := by
+      filter_upwards [measure_eq_zero_iff_ae_notMem.mp hnull, hg.ae_eq_mk] with u hu he
+      simp [G, hu, he]
+    have he := lintegral_congr_ae hae
+    rw [lintegral_withDensity_eq_lintegral_mul _ h.measurable_density hm,
+      lintegral_withDensity_eq_lintegral_mul₀' h.measurable_density.aemeasurable hg] at he
+    simpa only [Pi.mul_apply, mul_comm (ρ _)] using he
+  have hbound (u : S) : G 0 u ≤ g u ∧ g u ≤ G ∞ u := by
+    by_cases hu : u ∈ s
+    · simp [G, hu]
+    · have he : g u = hg.mk g u := by_contra fun hn ↦ hu (hs hn)
+      simp [G, hu, he]
+  apply le_antisymm
+  · rw [← heq ∞]
+    exact lintegral_mono fun ω ↦ Finset.sum_le_sum fun u _ ↦ (hbound u).2
+  · rw [← heq 0]
+    exact lintegral_mono fun ω ↦ Finset.sum_le_sum fun u _ ↦ (hbound u).1
 
 end HasIntensity
 
 variable [MeasurableEq S]
 
-/-- For a measurable diagonal and a strongly measurable `f`, the sum `x ↦ ∑_{u ∈ x} f(u)` over the
-points of a configuration is strongly measurable. -/
-theorem _root_.MeasureTheory.StronglyMeasurable.sum_config {M : Type*} [AddCommMonoid M]
-    [TopologicalSpace M] [ContinuousAdd M] {f : S → M} (hf : StronglyMeasurable f) :
-    StronglyMeasurable fun x : Finset S ↦ ∑ u ∈ x, f u := by
-  classical
-  -- Approximate `f` by simple functions and count the points in each fibre, at most `n` times.
-  let R (n : ℕ) : Finset M := (hf.approx n).range
-  let N (n : ℕ) (x : Finset S) (c : R n) : ℕ := ∑ u ∈ x, if hf.approx n u = c then 1 else 0
-  let F (n : ℕ) (k : R n → ℕ) : M := ∑ c, min n (k c) • (c : M)
-  have hN (n : ℕ) : Measurable (N n) := .of_eval fun c ↦ measurable_sum_config
-    (.ite ((hf.approx n).measurableSet_fiber c) measurable_const measurable_const)
-  have hfin (n : ℕ) : (Set.range (F n ∘ N n)).Finite := by
-    refine (Set.finite_range fun k : R n → Fin (n + 1) ↦ ∑ c, (k c : ℕ) • (c : M)).subset ?_
-    rintro _ ⟨x, rfl⟩
-    exact ⟨fun c ↦ ⟨min n (N n x c), by lia⟩, rfl⟩
-  refine ⟨fun n ↦ ⟨F n ∘ N n, fun m ↦ hN n (Set.to_countable (F n ⁻¹' {m})).measurableSet, hfin n⟩,
-    fun x ↦ ?_⟩
-  refine (tendsto_finsetSum x fun u _ ↦ hf.tendsto_approx u).congr' ?_
-  filter_upwards [Filter.eventually_ge_atTop x.card] with n hn
-  have hle (c : R n) : N n x c ≤ n := by
-    refine (Finset.sum_le_card_nsmul _ _ 1 fun u _ ↦ ?_).trans (by simpa using hn)
-    split_ifs <;> simp
-  change _ = ∑ c : R n, min n (N n x c) • (c : M)
-  simp only [min_eq_right (hle _), N, Finset.sum_smul, ite_smul, one_smul, zero_smul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun u _ ↦ ?_
-  rw [Finset.sum_coe_sort (R n) fun c ↦ if hf.approx n u = c then c else 0]
-  simp [R]
+/-- A measurable configuration has the same intensity as the identity under its law. -/
+theorem hasIntensity_map_iff (hX : Measurable X) :
+    HasIntensity (P.map X) id μ W ρ ↔ HasIntensity P X μ W ρ := by
+  simp only [hasIntensity_iff, measurable_id, hX, true_and, id_eq]
+  refine and_congr_right fun _ ↦ forall₂_congr fun g hg ↦ ?_
+  rw [lintegral_map (measurable_sum_config hg) hX]
 
 /-- The counting measure `∑_{u ∈ X} δ_u` of a measurable random configuration is a random
 measure. -/
@@ -135,32 +144,49 @@ theorem _root_.Measurable.sum_dirac_config (hX : Measurable X) :
     Measurable fun ω ↦ ∑ u ∈ X ω, Measure.dirac u :=
   (measurable_sum_config Measure.measurable_dirac).comp hX
 
+/-- The counting measure of an a.e. measurable configuration is a.e. measurable. -/
+theorem _root_.AEMeasurable.sum_dirac_config (hX : AEMeasurable X P) :
+    AEMeasurable (fun ω ↦ ∑ u ∈ X ω, Measure.dirac u) P :=
+  (measurable_sum_config Measure.measurable_dirac).comp_aemeasurable hX
+
 /-- The mean of `∑_{u ∈ X} g(u)` is the integral of `g ≥ 0` against the intensity measure of the
 random counting measure `∑_{u ∈ X} δ_u`. -/
-theorem lintegral_sum_config (hX : Measurable X) {g : S → ℝ≥0∞} (hg : Measurable g) :
+theorem lintegral_sum_config (hX : AEMeasurable X P) {g : S → ℝ≥0∞}
+    (hg : AEMeasurable g (Measure.intensity P fun ω ↦ ∑ u ∈ X ω, Measure.dirac u)) :
     ∫⁻ ω, ∑ u ∈ X ω, g u ∂P =
       ∫⁻ u, g u ∂Measure.intensity P fun ω ↦ ∑ u ∈ X ω, Measure.dirac u := by
-  simp [Measure.lintegral_intensity hX.sum_dirac_config.aemeasurable hg.aemeasurable]
+  simp [Measure.lintegral_intensity hX.sum_dirac_config hg]
 
 /-- If `f` is integrable against the intensity measure of the random counting measure
 `∑_{u ∈ X} δ_u`, then `∑_{u ∈ X} f(u)` is integrable. -/
-theorem _root_.MeasureTheory.Integrable.sum_config [NormedAddCommGroup E] {f : S → E}
+theorem _root_.MeasureTheory.Integrable.sum_config [TopologicalSpace E]
+    [ESeminormedAddCommMonoid E] [ContinuousAdd E] {f : S → E}
     (hf : Integrable f (Measure.intensity P fun ω ↦ ∑ u ∈ X ω, Measure.dirac u))
-    (hX : Measurable X) :
+    (hX : AEMeasurable X P) :
     Integrable (fun ω ↦ ∑ u ∈ X ω, f u) P := by
   -- Almost surely no point of `X` lies where `f` differs from its measurable representative.
   have hae : ∀ᵐ ω ∂P, ∑ u ∈ X ω, hf.1.mk f u = ∑ u ∈ X ω, f u := by
     have h : ∀ᵐ u ∂P.bind fun ω ↦ ∑ u ∈ X ω, Measure.dirac u, f u = hf.1.mk f u := by
       rw [← Measure.intensity_def]
       exact hf.1.ae_eq_mk
-    filter_upwards [Measure.ae_ae_of_ae_bind hX.sum_dirac_config.aemeasurable h] with ω hω
+    filter_upwards [Measure.ae_ae_of_ae_bind hX.sum_dirac_config h] with ω hω
     simp only [ae_finsetSum_measure_iff, ae_dirac_eq, Filter.eventually_pure] at hω
     exact (Finset.sum_congr rfl hω).symm
   have hm := hf.1.stronglyMeasurable_mk
-  refine .congr ⟨(hm.sum_config.comp_measurable hX).aestronglyMeasurable, ?_⟩ hae
+  refine .congr ⟨hm.sum_config.aestronglyMeasurable.comp_aemeasurable hX, ?_⟩ hae
   exact hasFiniteIntegral_iff_eNorm.2 <| (lintegral_mono fun ω ↦ eNorm_sum_le _ _).trans_lt <|
-    (lintegral_sum_config hX hm.eNorm).trans_lt <|
+    (lintegral_sum_config hX hm.eNorm.aemeasurable).trans_lt <|
       hasFiniteIntegral_iff_eNorm.1 (hf.congr hf.1.ae_eq_mk).2
+
+/-- The mean of a configuration sum is the Bochner integral against the mean counting measure. -/
+theorem integral_sum_config [NormedAddCommGroup E] [NormedSpace ℝ E] (hX : AEMeasurable X P)
+    {f : S → E} (hf : Integrable f (Measure.intensity P fun ω ↦ ∑ u ∈ X ω, Measure.dirac u)) :
+    ∫ ω, ∑ u ∈ X ω, f u ∂P =
+      ∫ u, f u ∂Measure.intensity P fun ω ↦ ∑ u ∈ X ω, Measure.dirac u := by
+  by_cases hE : CompleteSpace E
+  · rw [Measure.integral_intensity hX.sum_dirac_config hf]
+    simp [integral_finsetSum_measure fun _ _ ↦ integrable_dirac eNorm_lt_top]
+  · simp [integral_of_not_completeSpace hE]
 
 /-- A random configuration `X` has intensity `ρ · μ` on `W` exactly when `X` and `ρ` are measurable
 and the intensity measure of the random counting measure `∑_{u ∈ X} δ_u` has density `ρ` with
@@ -171,12 +197,12 @@ theorem hasIntensity_iff_intensity_eq :
         (μ.restrict W).withDensity ρ := by
   refine hasIntensity_iff.trans <| and_congr_right fun hX ↦ and_congr_right fun hρ ↦ ?_
   refine .trans (forall₂_congr fun g hg ↦ ?_) (Measure.ext_iff_lintegral _).symm
-  simp only [lintegral_sum_config hX hg, lintegral_withDensity_eq_lintegral_mul _ hρ hg,
-    Pi.mul_apply, mul_comm (ρ _)]
+  simp only [lintegral_sum_config hX.aemeasurable hg.aemeasurable,
+    lintegral_withDensity_eq_lintegral_mul _ hρ hg, Pi.mul_apply, mul_comm (ρ _)]
 
 namespace HasIntensity
 
-variable [NormedAddCommGroup E] {f : S → E}
+variable {f : S → E}
 
 /-- The intensity measure of the random counting measure of a configuration with intensity. -/
 theorem intensity_eq (h : HasIntensity P X μ W ρ) :
@@ -185,21 +211,19 @@ theorem intensity_eq (h : HasIntensity P X μ W ρ) :
 
 /-- **Campbell's formula, integrability**: if `f` is integrable against the intensity of the random
 configuration `X`, then `∑_{u ∈ X} f(u)` is integrable. -/
-theorem integrable_sum (h : HasIntensity P X μ W ρ)
+theorem integrable_sum [TopologicalSpace E] [ESeminormedAddCommMonoid E] [ContinuousAdd E]
+    (h : HasIntensity P X μ W ρ)
     (hf : Integrable f ((μ.restrict W).withDensity ρ)) :
     Integrable (fun ω ↦ ∑ u ∈ X ω, f u) P :=
-  .sum_config (h.intensity_eq ▸ hf) h.measurable
+  .sum_config (h.intensity_eq ▸ hf) h.measurable.aemeasurable
 
 /-- **Campbell's formula** for Bochner integrals: if `f` is integrable against the intensity of the
 random configuration `X`, then `𝔼 ∑_{u ∈ X} f(u)` is the integral of `f` against the intensity. -/
-theorem integral_sum [NormedSpace ℝ E] (h : HasIntensity P X μ W ρ)
+theorem integral_sum [NormedAddCommGroup E] [NormedSpace ℝ E] (h : HasIntensity P X μ W ρ)
     (hf : Integrable f ((μ.restrict W).withDensity ρ)) :
     ∫ ω, ∑ u ∈ X ω, f u ∂P = ∫ u, f u ∂(μ.restrict W).withDensity ρ := by
-  by_cases hE : CompleteSpace E
-  · rw [← h.intensity_eq, Measure.integral_intensity
-      h.measurable.sum_dirac_config.aemeasurable (h.intensity_eq ▸ hf)]
-    simp [integral_finsetSum_measure fun _ _ ↦ integrable_dirac eNorm_lt_top]
-  · simp [integral_of_not_completeSpace hE]
+  rw [← h.intensity_eq]
+  exact integral_sum_config h.measurable.aemeasurable (h.intensity_eq ▸ hf)
 
 end HasIntensity
 

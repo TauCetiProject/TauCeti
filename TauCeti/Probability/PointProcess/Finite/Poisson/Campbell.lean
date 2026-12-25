@@ -35,12 +35,13 @@ open scoped ENNReal TauCeti.FiniteConfiguration
 
 namespace TauCeti
 
-variable {S E : Type*} [MeasurableSpace S] [NormedAddCommGroup E]
+variable {S E : Type*} [MeasurableSpace S]
   {μ : Measure S} {W : Set S} {f : S → E}
 
 /-- Integrability of a sum over Poisson configurations implies integrability on the window,
 even when the intensity has atoms. -/
-theorem integrableOn_of_integrable_sum_poissonConfigLaw (hW : μ W ≠ ∞)
+theorem integrableOn_of_integrable_sum_poissonConfigLaw [TopologicalSpace E]
+    [ESeminormedAddCommMonoid E] (hW : μ W ≠ ∞)
     (hf : Integrable (fun x : Finset S ↦ ∑ u ∈ x, f u) (poissonConfigLaw μ W)) :
     IntegrableOn f W μ := by
   classical
@@ -82,7 +83,8 @@ theorem hasIntensity_poissonConfigLaw_withDensity {ρ : S → ℝ≥0∞} (hρ :
 
 /-- A sum over a Poisson configuration of finite diffuse intensity is integrable exactly
 when its summand is integrable against the intensity. -/
-theorem integrable_sum_poissonConfigLaw_iff [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞) :
+theorem integrable_sum_poissonConfigLaw_iff [TopologicalSpace E] [ESeminormedAddCommMonoid E]
+    [ContinuousAdd E] [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞) :
     Integrable (fun x : Finset S ↦ ∑ u ∈ x, f u) (poissonConfigLaw μ W) ↔
       IntegrableOn f W μ :=
   ⟨integrableOn_of_integrable_sum_poissonConfigLaw hW, fun hf ↦
@@ -90,7 +92,8 @@ theorem integrable_sum_poissonConfigLaw_iff [NullSingletonClass (μ.restrict W)]
 
 /-- **Campbell's formula** for the Poisson law on a window of finite diffuse intensity.
 When the summand is not integrable, both Bochner integrals take the value zero. -/
-theorem integral_sum_poissonConfigLaw [NullSingletonClass (μ.restrict W)] [NormedSpace ℝ E]
+theorem integral_sum_poissonConfigLaw [NullSingletonClass (μ.restrict W)] [NormedAddCommGroup E]
+    [NormedSpace ℝ E]
     (hW : μ W ≠ ∞) (f : S → E) :
     (∫ x, ∑ u ∈ x, f u ∂poissonConfigLaw μ W) = ∫ u in W, f u ∂μ := by
   by_cases hf : IntegrableOn f W μ
