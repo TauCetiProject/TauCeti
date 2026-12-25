@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
+public import TauCeti.Algebra.HopfAlgebra.InverseAntipode
 
 /-!
 # Sweedler's four-dimensional Hopf algebra
@@ -17,16 +18,18 @@ skew-primitive `x` with `g² = 1`, `x² = 0` and `xg = -gx`, and
 * `Δ g = g ⊗ g`, `Δ x = x ⊗ 1 + g ⊗ x`, `ε g = 1`, `ε x = 0`,
 * `S g = g`, `S x = -gx`.
 
-It is neither commutative nor cocommutative, and its antipode does not square to the identity.
 This file constructs it natively as
 `TauCeti.SweedlerH4 K`, by its coordinates in the basis `1, g, x, gx`, with the instances
 `Ring`, `Algebra K`, `Coalgebra K`, `Bialgebra K` and `HopfAlgebra K`, and proves that its
-antipode is bijective (`TauCeti.SweedlerH4.antipode_bijective`), with inverse
-`(a, b, c, d) ↦ (a, b, -d, c)`. The antipode has order four: `S² x = -x`.
+antipode is bijective (`TauCeti.SweedlerH4.antipode_bijective`). Its square is conjugation by
+`g`; in particular, `S² x = -x` and `S⁴ = 1`. Thus `S² = 1` in characteristic two, while
+over a nontrivial ring where `2 ≠ 0`, the antipode has order four and the algebra is not
+commutative. The classical non-cocommutativity statement requires a nontrivial coefficient ring.
 
-The coordinates multiply by the table `g² = 1`, `gx = gx`, `xg = -gx`, `x² = 0`, `x (gx) = 0`,
-`(gx) g = -x`, `(gx) x = 0`, `(gx)² = 0` (`TauCeti.SweedlerH4.G_mul_G` and its siblings). Linear
-maps out of `H₄` are determined by their values on the basis
+The coordinates multiply by the table `g² = 1`, `g x = gx`, `g (gx) = x`, `xg = -gx`,
+`x² = 0`, `x (gx) = 0`, `(gx) g = -x`, `(gx) x = 0`, `(gx)² = 0`
+(`TauCeti.SweedlerH4.G_mul_G` and its siblings). Linear maps out of `H₄` are determined by their
+values on the basis
 (`TauCeti.SweedlerH4.linearMap_ext`), and the coalgebra and Hopf axioms are checked on it.
 
 ## References
@@ -82,6 +85,33 @@ lemma mul_def (p q : SweedlerH4 K) : p * q =
      p.c₁ * q.cx + p.cg * q.cgx + p.cx * q.c₁ - p.cgx * q.cg,
      p.c₁ * q.cgx + p.cg * q.cx - p.cx * q.cg + p.cgx * q.c₁⟩ := rfl
 
+@[simp] lemma zero_c₁ : (0 : SweedlerH4 K).c₁ = 0 := rfl
+@[simp] lemma zero_cg : (0 : SweedlerH4 K).cg = 0 := rfl
+@[simp] lemma zero_cx : (0 : SweedlerH4 K).cx = 0 := rfl
+@[simp] lemma zero_cgx : (0 : SweedlerH4 K).cgx = 0 := rfl
+@[simp] lemma one_c₁ : (1 : SweedlerH4 K).c₁ = 1 := rfl
+@[simp] lemma one_cg : (1 : SweedlerH4 K).cg = 0 := rfl
+@[simp] lemma one_cx : (1 : SweedlerH4 K).cx = 0 := rfl
+@[simp] lemma one_cgx : (1 : SweedlerH4 K).cgx = 0 := rfl
+@[simp] lemma add_c₁ (p q : SweedlerH4 K) : (p + q).c₁ = p.c₁ + q.c₁ := rfl
+@[simp] lemma add_cg (p q : SweedlerH4 K) : (p + q).cg = p.cg + q.cg := rfl
+@[simp] lemma add_cx (p q : SweedlerH4 K) : (p + q).cx = p.cx + q.cx := rfl
+@[simp] lemma add_cgx (p q : SweedlerH4 K) : (p + q).cgx = p.cgx + q.cgx := rfl
+@[simp] lemma neg_c₁ (p : SweedlerH4 K) : (-p).c₁ = -p.c₁ := rfl
+@[simp] lemma neg_cg (p : SweedlerH4 K) : (-p).cg = -p.cg := rfl
+@[simp] lemma neg_cx (p : SweedlerH4 K) : (-p).cx = -p.cx := rfl
+@[simp] lemma neg_cgx (p : SweedlerH4 K) : (-p).cgx = -p.cgx := rfl
+@[simp] lemma smul_c₁ (r : K) (p : SweedlerH4 K) : (r • p).c₁ = r * p.c₁ := rfl
+@[simp] lemma smul_cg (r : K) (p : SweedlerH4 K) : (r • p).cg = r * p.cg := rfl
+@[simp] lemma smul_cx (r : K) (p : SweedlerH4 K) : (r • p).cx = r * p.cx := rfl
+@[simp] lemma smul_cgx (r : K) (p : SweedlerH4 K) : (r • p).cgx = r * p.cgx := rfl
+@[simp] lemma mul_c₁ (p q : SweedlerH4 K) : (p * q).c₁ = p.c₁ * q.c₁ + p.cg * q.cg := rfl
+@[simp] lemma mul_cg (p q : SweedlerH4 K) : (p * q).cg = p.c₁ * q.cg + p.cg * q.c₁ := rfl
+@[simp] lemma mul_cx (p q : SweedlerH4 K) :
+    (p * q).cx = p.c₁ * q.cx + p.cg * q.cgx + p.cx * q.c₁ - p.cgx * q.cg := rfl
+@[simp] lemma mul_cgx (p q : SweedlerH4 K) :
+    (p * q).cgx = p.c₁ * q.cgx + p.cg * q.cx - p.cx * q.cg + p.cgx * q.c₁ := rfl
+
 section Coordinates
 
 attribute [local simp] zero_def one_def add_def neg_def sub_def smul_def mul_def
@@ -114,19 +144,64 @@ instance : Module K (SweedlerH4 K) where
 instance : Algebra K (SweedlerH4 K) := Algebra.ofModule'
   (fun r p ↦ by ext <;> simp) (fun r p ↦ by ext <;> simp <;> ring)
 
+/-- The coordinate linear equivalence of `H₄` with four-tuples. -/
+def coordinateEquiv : SweedlerH4 K ≃ₗ[K] Fin 4 → K where
+  toFun p := ![p.c₁, p.cg, p.cx, p.cgx]
+  invFun f := ⟨f 0, f 1, f 2, f 3⟩
+  left_inv p := by ext <;> rfl
+  right_inv f := by funext i; fin_cases i <;> rfl
+  map_add' p q := by funext i; fin_cases i <;> rfl
+  map_smul' r p := by funext i; fin_cases i <;> rfl
+
+/-- The ordered basis `1, g, x, gx` of Sweedler's algebra. -/
+noncomputable def basis : Module.Basis (Fin 4) K (SweedlerH4 K) :=
+  .ofEquivFun coordinateEquiv
+
+/-- The basis representation is the four-tuple of coordinates. -/
+@[simp] lemma basis_repr (p : SweedlerH4 K) :
+    (basis (K := K)).repr p = ![p.c₁, p.cg, p.cx, p.cgx] := by
+  rfl
+
+instance : Module.Free K (SweedlerH4 K) := .of_basis (basis (K := K))
+instance : Module.Finite K (SweedlerH4 K) := .of_basis (basis (K := K))
+
+/-- Sweedler's algebra has rank four over a nontrivial coefficient ring. -/
+@[simp] theorem finrank [Nontrivial K] : Module.finrank K (SweedlerH4 K) = 4 := by
+  rw [Module.finrank_eq_card_basis (basis (K := K)), Fintype.card_fin]
+
 /-! ### Basis and multiplication table -/
 
 /-- The grouplike generator `g`. -/
-@[expose] def G : SweedlerH4 K := ⟨0, 1, 0, 0⟩
+abbrev G : SweedlerH4 K := ⟨0, 1, 0, 0⟩
 /-- The skew-primitive generator `x`. -/
-@[expose] def X : SweedlerH4 K := ⟨0, 0, 1, 0⟩
+abbrev X : SweedlerH4 K := ⟨0, 0, 1, 0⟩
 /-- The product `gx`. -/
-@[expose] def GX : SweedlerH4 K := ⟨0, 0, 0, 1⟩
+abbrev GX : SweedlerH4 K := ⟨0, 0, 0, 1⟩
 
 attribute [local simp] G X GX
 
-lemma eq_basis (p : SweedlerH4 K) : p = p.c₁ • 1 + p.cg • G + p.cx • X + p.cgx • GX := by
-  ext <;> simp
+@[simp] lemma G_c₁ : (G : SweedlerH4 K).c₁ = 0 := rfl
+@[simp] lemma G_cg : (G : SweedlerH4 K).cg = 1 := rfl
+@[simp] lemma G_cx : (G : SweedlerH4 K).cx = 0 := rfl
+@[simp] lemma G_cgx : (G : SweedlerH4 K).cgx = 0 := rfl
+@[simp] lemma X_c₁ : (X : SweedlerH4 K).c₁ = 0 := rfl
+@[simp] lemma X_cg : (X : SweedlerH4 K).cg = 0 := rfl
+@[simp] lemma X_cx : (X : SweedlerH4 K).cx = 1 := rfl
+@[simp] lemma X_cgx : (X : SweedlerH4 K).cgx = 0 := rfl
+@[simp] lemma GX_c₁ : (GX : SweedlerH4 K).c₁ = 0 := rfl
+@[simp] lemma GX_cg : (GX : SweedlerH4 K).cg = 0 := rfl
+@[simp] lemma GX_cx : (GX : SweedlerH4 K).cx = 0 := rfl
+@[simp] lemma GX_cgx : (GX : SweedlerH4 K).cgx = 1 := rfl
+
+@[simp] lemma basis_zero : basis (K := K) 0 = 1 := by ext <;> simp [basis, coordinateEquiv]
+@[simp] lemma basis_one : basis (K := K) 1 = G := by ext <;> simp [basis, coordinateEquiv]
+@[simp] lemma basis_two : basis (K := K) 2 = X := by ext <;> simp [basis, coordinateEquiv]
+@[simp] lemma basis_three : basis (K := K) 3 = GX := by ext <;> simp [basis, coordinateEquiv]
+
+/-- Expansion of an element in the ordered basis `1, g, x, gx`. -/
+lemma eq_sum_basis (p : SweedlerH4 K) :
+    p = p.c₁ • 1 + p.cg • G + p.cx • X + p.cgx • GX := by
+  simp
 
 @[simp] lemma G_mul_G : (G : SweedlerH4 K) * G = 1 := by ext <;> simp
 @[simp] lemma G_mul_X : (G : SweedlerH4 K) * X = GX := by ext <;> simp
@@ -141,130 +216,261 @@ lemma eq_basis (p : SweedlerH4 K) : p = p.c₁ • 1 + p.cg • G + p.cx • X +
 end Coordinates
 
 /-- Two linear maps out of `H₄` agree if they agree on the basis `1, g, x, gx`. -/
-lemma linearMap_ext {M : Type*} [AddCommGroup M] [Module K M] {f g : SweedlerH4 K →ₗ[K] M}
+@[ext] lemma linearMap_ext {M : Type*} [AddCommMonoid M] [Module K M]
+    {f g : SweedlerH4 K →ₗ[K] M}
     (h1 : f 1 = g 1) (hG : f G = g G) (hX : f X = g X) (hGX : f GX = g GX) : f = g := by
-  ext p
-  rw [eq_basis p]
-  simp only [map_add, map_smul, h1, hG, hX, hGX]
+  apply (basis (K := K)).ext
+  intro i
+  fin_cases i
+  · simpa using h1
+  · simpa using hG
+  · simpa using hX
+  · simpa using hGX
+
+/-! ### Universal property -/
+
+/-- The algebra map out of `H₄` determined by elements satisfying Sweedler's relations. -/
+noncomputable def lift {A : Type*} [Ring A] [Algebra K A] (g x : A) (hg : g * g = 1)
+    (hx : x * x = 0) (hxg : x * g = -(g * x)) : SweedlerH4 K →ₐ[K] A := by
+  let F : SweedlerH4 K →ₗ[K] A := (basis (K := K)).constr K ![1, g, x, g * x]
+  have hF1 : F 1 = 1 := by simp [F, Fin.sum_univ_succ]
+  have hFg : F G = g := by simp [F, Fin.sum_univ_succ]
+  have hFx : F X = x := by simp [F, Fin.sum_univ_succ]
+  have hFgx : F GX = g * x := by simp [F, Fin.sum_univ_succ]
+  apply AlgHom.ofLinearMap F hF1
+  intro p q
+  have hggx : g * (g * x) = x := by rw [← mul_assoc, hg, one_mul]
+  have hxgx : x * (g * x) = 0 := by
+    rw [← mul_assoc, hxg, neg_mul, mul_assoc, hx, mul_zero, neg_zero]
+  have hgxg : (g * x) * g = -x := by
+    rw [mul_assoc, hxg, mul_neg, ← mul_assoc, hg, one_mul]
+  have hgxx : (g * x) * x = 0 := by rw [mul_assoc, hx, mul_zero]
+  have hgxgx : (g * x) * (g * x) = 0 := by rw [mul_assoc, hxgx, mul_zero]
+  rw [eq_sum_basis p, eq_sum_basis q]
+  simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, map_add, map_smul, one_mul,
+    mul_one, G_mul_G, G_mul_X, G_mul_GX, X_mul_G, X_mul_X, X_mul_GX, GX_mul_G,
+    GX_mul_X, GX_mul_GX, map_neg, map_zero, hF1, hFg, hFx, hFgx, hg, hx, hxg]
+  simp only [hggx, hxgx, hgxg, hgxx, hgxgx]
+
+@[simp] lemma lift_G {A : Type*} [Ring A] [Algebra K A] (g x : A) (hg : g * g = 1)
+    (hx : x * x = 0) (hxg : x * g = -(g * x)) : lift (K := K) g x hg hx hxg G = g := by
+  simp [lift, Fin.sum_univ_succ]
+
+@[simp] lemma lift_X {A : Type*} [Ring A] [Algebra K A] (g x : A) (hg : g * g = 1)
+    (hx : x * x = 0) (hxg : x * g = -(g * x)) : lift (K := K) g x hg hx hxg X = x := by
+  simp [lift, Fin.sum_univ_succ]
+
+/-- Algebra maps out of `H₄` are determined by the images of `g` and `x`. -/
+@[ext] theorem algHom_ext {A : Type*} [Ring A] [Algebra K A]
+    {f h : SweedlerH4 K →ₐ[K] A} (hG : f G = h G) (hX : f X = h X) : f = h := by
+  have hGX : f GX = h GX := by
+    rw [← G_mul_X, map_mul, map_mul, hG, hX]
+  apply DFunLike.ext _ _
+  intro p
+  rw [eq_sum_basis p]
+  simp [hG, hX, hGX]
 
 /-! ### Coalgebra -/
 
 open TensorProduct
 
-/-- The comultiplication: `Δ g = g ⊗ g`, `Δ x = x ⊗ 1 + g ⊗ x`, `Δ (gx) = gx ⊗ g + 1 ⊗ gx`. -/
-noncomputable def comulAux : SweedlerH4 K →ₗ[K] SweedlerH4 K ⊗[K] SweedlerH4 K where
-  toFun p := p.c₁ • ((1 : SweedlerH4 K) ⊗ₜ (1 : SweedlerH4 K)) + p.cg • (G ⊗ₜ G) +
-    p.cx • (X ⊗ₜ 1 + G ⊗ₜ X) + p.cgx • (GX ⊗ₜ G + 1 ⊗ₜ GX)
-  map_add' p q := by simp only [add_def, add_smul]; abel
-  map_smul' r p := by simp only [smul_def, mul_smul, smul_add, RingHom.id_apply]
+/-- The coalgebra structure with `Δ g = g ⊗ g` and
+`Δ x = x ⊗ 1 + g ⊗ x`. -/
+noncomputable instance : Coalgebra K (SweedlerH4 K) := by
+  let Δ : SweedlerH4 K →ₗ[K] SweedlerH4 K ⊗[K] SweedlerH4 K :=
+    (basis (K := K)).constr K
+      ![(1 : SweedlerH4 K) ⊗ₜ[K] 1, G ⊗ₜ[K] G, X ⊗ₜ[K] 1 + G ⊗ₜ[K] X,
+        GX ⊗ₜ[K] G + 1 ⊗ₜ[K] GX]
+  let ε : SweedlerH4 K →ₗ[K] K := (basis (K := K)).constr K ![(1 : K), 1, 0, 0]
+  have hΔ1 : Δ (1 : SweedlerH4 K) = 1 ⊗ₜ[K] 1 := by simp [Δ, Fin.sum_univ_succ]
+  have hΔG : Δ (G : SweedlerH4 K) = G ⊗ₜ[K] G := by simp [Δ, Fin.sum_univ_succ]
+  have hΔX : Δ (X : SweedlerH4 K) = X ⊗ₜ[K] 1 + G ⊗ₜ[K] X := by
+    simp [Δ, Fin.sum_univ_succ]
+  have hΔGX : Δ (GX : SweedlerH4 K) = GX ⊗ₜ[K] G + 1 ⊗ₜ[K] GX := by
+    simp [Δ, Fin.sum_univ_succ]
+  have hε1 : ε (1 : SweedlerH4 K) = 1 := by simp [ε, Fin.sum_univ_succ]
+  have hεG : ε (G : SweedlerH4 K) = 1 := by simp [ε, Fin.sum_univ_succ]
+  have hεX : ε (X : SweedlerH4 K) = 0 := by simp [ε, Fin.sum_univ_succ]
+  have hεGX : ε (GX : SweedlerH4 K) = 0 := by simp [ε, Fin.sum_univ_succ]
+  exact
+    { comul := Δ
+      counit := ε
+      coassoc := linearMap_ext
+        (by simp [hΔ1])
+        (by simp [hΔG])
+        (by simp [hΔX, hΔG, hΔ1, tmul_add, add_tmul]; abel)
+        (by simp [hΔGX, hΔG, hΔ1, tmul_add, add_tmul]; abel)
+      rTensor_counit_comp_comul := linearMap_ext
+        (by simp [hΔ1, hε1])
+        (by simp [hΔG, hεG])
+        (by simp [hΔX, hεX, hεG])
+        (by simp [hΔGX, hεGX, hε1])
+      lTensor_counit_comp_comul := linearMap_ext
+        (by simp [hΔ1, hε1])
+        (by simp [hΔG, hεG])
+        (by
+          simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.flip_apply, mk_apply]
+          rw [hΔX, map_add, LinearMap.lTensor_tmul, LinearMap.lTensor_tmul, hε1, hεX,
+            tmul_zero, add_zero])
+        (by
+          simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.flip_apply, mk_apply]
+          rw [hΔGX, map_add, LinearMap.lTensor_tmul, LinearMap.lTensor_tmul, hεG, hεGX,
+            tmul_zero, add_zero]) }
 
-/-- The counit: `ε g = 1`, `ε x = ε (gx) = 0`. -/
-@[expose] def counitAux : SweedlerH4 K →ₗ[K] K where
-  toFun p := p.c₁ + p.cg
-  map_add' p q := by simp only [add_def]; ring
-  map_smul' r p := by simp only [smul_def, smul_eq_mul, RingHom.id_apply]; ring
+open TensorProduct in
+@[simp] lemma comul_G : Coalgebra.comul (R := K) (G : SweedlerH4 K) = G ⊗ₜ[K] G := by
+  change ((basis (K := K)).constr K _) G = _
+  rw [← basis_one (K := K)]
+  apply Module.Basis.constr_basis
 
-@[simp] lemma comulAux_one : comulAux (1 : SweedlerH4 K) = 1 ⊗ₜ 1 := by simp [comulAux, one_def]
-@[simp] lemma comulAux_G : comulAux (G : SweedlerH4 K) = G ⊗ₜ G := by simp [comulAux, G]
-@[simp] lemma comulAux_X : comulAux (X : SweedlerH4 K) = X ⊗ₜ 1 + G ⊗ₜ X := by
-  simp [comulAux, X]
-@[simp] lemma comulAux_GX : comulAux (GX : SweedlerH4 K) = GX ⊗ₜ G + 1 ⊗ₜ GX := by
-  simp [comulAux, GX]
-@[simp] lemma counitAux_one : counitAux (1 : SweedlerH4 K) = 1 := by simp [counitAux, one_def]
-@[simp] lemma counitAux_G : counitAux (G : SweedlerH4 K) = 1 := by simp [counitAux, G]
-@[simp] lemma counitAux_X : counitAux (X : SweedlerH4 K) = 0 := by simp [counitAux, X]
-@[simp] lemma counitAux_GX : counitAux (GX : SweedlerH4 K) = 0 := by simp [counitAux, GX]
+open TensorProduct in
+@[simp] lemma comul_X :
+    Coalgebra.comul (R := K) (X : SweedlerH4 K) = X ⊗ₜ[K] 1 + G ⊗ₜ[K] X := by
+  change ((basis (K := K)).constr K _) X = _
+  rw [← basis_two (K := K)]
+  apply Module.Basis.constr_basis
 
-noncomputable instance : Coalgebra K (SweedlerH4 K) where
-  comul := comulAux
-  counit := counitAux
-  coassoc := linearMap_ext (by simp) (by simp) (by simp [tmul_add, add_tmul]; abel)
-    (by simp [tmul_add, add_tmul]; abel)
-  rTensor_counit_comp_comul := linearMap_ext (by simp) (by simp) (by simp) (by simp)
-  lTensor_counit_comp_comul := linearMap_ext (by simp) (by simp) (by simp) (by simp)
+open TensorProduct in
+@[simp] lemma comul_GX :
+    Coalgebra.comul (R := K) (GX : SweedlerH4 K) = GX ⊗ₜ[K] G + 1 ⊗ₜ[K] GX := by
+  change ((basis (K := K)).constr K _) GX = _
+  rw [← basis_three (K := K)]
+  apply Module.Basis.constr_basis
+
+@[simp] lemma counit_G : Coalgebra.counit (R := K) (G : SweedlerH4 K) = 1 := by
+  change ((basis (K := K)).constr K _) G = _
+  rw [← basis_one (K := K)]
+  apply Module.Basis.constr_basis
+
+@[simp] lemma counit_X : Coalgebra.counit (R := K) (X : SweedlerH4 K) = 0 := by
+  change ((basis (K := K)).constr K _) X = _
+  rw [← basis_two (K := K)]
+  apply Module.Basis.constr_basis
+
+@[simp] lemma counit_GX : Coalgebra.counit (R := K) (GX : SweedlerH4 K) = 0 := by
+  change ((basis (K := K)).constr K _) GX = _
+  rw [← basis_three (K := K)]
+  apply Module.Basis.constr_basis
 
 /-! ### Bialgebra and Hopf algebra -/
 
-lemma counitAux_mul (a b : SweedlerH4 K) : counitAux (a * b) = counitAux a * counitAux b := by
-  simp only [counitAux, LinearMap.coe_mk, AddHom.coe_mk, mul_def]; ring
-
-lemma comulAux_mul (a b : SweedlerH4 K) : comulAux (a * b) = comulAux a * comulAux b := by
-  rw [eq_basis a, eq_basis b]
-  simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, map_add, map_smul, one_mul,
-    mul_one, G_mul_G, G_mul_X, G_mul_GX, X_mul_G, X_mul_X, X_mul_GX, GX_mul_G, GX_mul_X, GX_mul_GX,
-    map_neg, map_zero, comulAux_one, comulAux_G, comulAux_X, comulAux_GX,
-    Algebra.TensorProduct.tmul_mul_tmul,
-    tmul_neg, neg_tmul, smul_neg, smul_zero, tmul_zero,
-    zero_tmul, smul_add]
-  module
-
-noncomputable instance : Bialgebra K (SweedlerH4 K) :=
-  Bialgebra.mk' K (SweedlerH4 K) counitAux_one (fun {a b} ↦ counitAux_mul a b) comulAux_one
-    (fun {a b} ↦ comulAux_mul a b)
-
-section Antipode
-
-attribute [local simp] zero_def one_def add_def neg_def smul_def mul_def G X GX
-
-/-- The antipode: `S g = g`, `S x = -gx`, `S (gx) = x`. -/
-def antipodeAux : SweedlerH4 K →ₗ[K] SweedlerH4 K where
-  toFun p := ⟨p.c₁, p.cg, p.cgx, -p.cx⟩
-  map_add' p q := by ext <;> simp; ring
-  map_smul' r p := by ext <;> simp
-
-@[simp] lemma antipodeAux_one : antipodeAux (1 : SweedlerH4 K) = 1 := by
-  ext <;> simp [antipodeAux]
-@[simp] lemma antipodeAux_G : antipodeAux (G : SweedlerH4 K) = G := by ext <;> simp [antipodeAux]
-@[simp] lemma antipodeAux_X : antipodeAux (X : SweedlerH4 K) = -GX := by
-  ext <;> simp [antipodeAux]
-@[simp] lemma antipodeAux_GX : antipodeAux (GX : SweedlerH4 K) = X := by
-  ext <;> simp [antipodeAux]
-
-end Antipode
-
-lemma comul_eq : Coalgebra.comul (R := K) (A := SweedlerH4 K) = comulAux := rfl
-lemma counit_eq : Coalgebra.counit (R := K) (A := SweedlerH4 K) = counitAux := rfl
+noncomputable instance : Bialgebra K (SweedlerH4 K) := by
+  have hcounit_one : Coalgebra.counit (R := K) (1 : SweedlerH4 K) = 1 := by
+    change ((basis (K := K)).constr K _) 1 = _
+    rw [← basis_zero (K := K)]
+    apply Module.Basis.constr_basis
+  have hcomul_one :
+      Coalgebra.comul (R := K) (1 : SweedlerH4 K) = 1 ⊗ₜ[K] 1 := by
+    change ((basis (K := K)).constr K _) 1 = _
+    rw [← basis_zero (K := K)]
+    apply Module.Basis.constr_basis
+  exact Bialgebra.mk' K (SweedlerH4 K) hcounit_one
+    (fun {a b} ↦ by
+      rw [eq_sum_basis a, eq_sum_basis b]
+      simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, map_add, map_smul, one_mul,
+        mul_one, G_mul_G, G_mul_X, G_mul_GX, X_mul_G, X_mul_X, X_mul_GX, GX_mul_G, GX_mul_X,
+        GX_mul_GX, map_neg, map_zero, hcounit_one, counit_G, counit_X,
+        counit_GX, smul_eq_mul, mul_neg, zero_mul, mul_zero]
+      ring)
+    hcomul_one
+    (fun {a b} ↦ by
+      rw [eq_sum_basis a, eq_sum_basis b]
+      simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, map_add, map_smul, one_mul,
+        mul_one, G_mul_G, G_mul_X, G_mul_GX, X_mul_G, X_mul_X, X_mul_GX, GX_mul_G, GX_mul_X,
+        GX_mul_GX, map_neg, map_zero, hcomul_one, comul_G, comul_X, comul_GX,
+        Algebra.TensorProduct.tmul_mul_tmul, tmul_neg, neg_tmul, smul_neg, smul_zero, tmul_zero,
+        zero_tmul, smul_add]
+      module)
 
 /-- **Sweedler's four-dimensional Hopf algebra.** -/
-noncomputable instance : HopfAlgebra K (SweedlerH4 K) where
-  antipode := antipodeAux
-  mul_antipode_rTensor_comul := by
-    apply linearMap_ext <;> simp [comul_eq, counit_eq, Algebra.algebraMap_eq_smul_one]
-  mul_antipode_lTensor_comul := by
-    apply linearMap_ext <;> simp [comul_eq, counit_eq, Algebra.algebraMap_eq_smul_one, mul_neg]
+@[expose] noncomputable def antipodeLinearMap : SweedlerH4 K →ₗ[K] SweedlerH4 K :=
+  { toFun := fun p ↦ ⟨p.c₁, p.cg, p.cgx, -p.cx⟩
+    map_add' := fun p q ↦ by ext <;> simp [add_comm]
+    map_smul' := fun r p ↦ by ext <;> simp }
 
+noncomputable instance : HopfAlgebra K (SweedlerH4 K) := by
+  let S := antipodeLinearMap (K := K)
+  have hS1 : S (1 : SweedlerH4 K) = 1 := by ext <;> simp [S, antipodeLinearMap]
+  have hSG : S (G : SweedlerH4 K) = G := by ext <;> simp [S, antipodeLinearMap]
+  have hSX : S (X : SweedlerH4 K) = -GX := by ext <;> simp [S, antipodeLinearMap]
+  have hSGX : S (GX : SweedlerH4 K) = X := by ext <;> simp [S, antipodeLinearMap]
+  exact
+    { antipode := S
+      mul_antipode_rTensor_comul := by
+        apply linearMap_ext <;>
+          simp [hS1, hSG, hSX, hSGX, Algebra.algebraMap_eq_smul_one,
+            Algebra.TensorProduct.one_def, LinearMap.rTensor_tmul, LinearMap.mul'_apply]
+      mul_antipode_lTensor_comul := by
+        apply linearMap_ext <;>
+          simp [hS1, hSG, hSX, hSGX, Algebra.algebraMap_eq_smul_one,
+            Algebra.TensorProduct.one_def, LinearMap.lTensor_tmul, LinearMap.mul'_apply,
+            mul_neg] }
 
-/-! ### The structure maps on the generators -/
+/-! ### The structure maps -/
 
-open TensorProduct in
-@[simp] lemma comul_G : Coalgebra.comul (R := K) (G : SweedlerH4 K) = G ⊗ₜ G := comulAux_G
-open TensorProduct in
-@[simp] lemma comul_X : Coalgebra.comul (R := K) (X : SweedlerH4 K) = X ⊗ₜ 1 + G ⊗ₜ X :=
-  comulAux_X
-open TensorProduct in
-@[simp] lemma comul_GX :
-    Coalgebra.comul (R := K) (GX : SweedlerH4 K) = GX ⊗ₜ G + 1 ⊗ₜ GX := comulAux_GX
-@[simp] lemma counit_G : Coalgebra.counit (R := K) (G : SweedlerH4 K) = 1 := counitAux_G
-@[simp] lemma counit_X : Coalgebra.counit (R := K) (X : SweedlerH4 K) = 0 := counitAux_X
-@[simp] lemma counit_GX : Coalgebra.counit (R := K) (GX : SweedlerH4 K) = 0 := counitAux_GX
-@[simp] lemma antipode_G : HopfAlgebra.antipode K (G : SweedlerH4 K) = G := antipodeAux_G
-@[simp] lemma antipode_X : HopfAlgebra.antipode K (X : SweedlerH4 K) = -GX := antipodeAux_X
-@[simp] lemma antipode_GX : HopfAlgebra.antipode K (GX : SweedlerH4 K) = X := antipodeAux_GX
+@[simp] lemma antipode_G : HopfAlgebra.antipode K (G : SweedlerH4 K) = G := by
+  change antipodeLinearMap (K := K) G = G
+  ext <;> simp [antipodeLinearMap]
+@[simp] lemma antipode_X : HopfAlgebra.antipode K (X : SweedlerH4 K) = -GX := by
+  change antipodeLinearMap (K := K) X = -GX
+  ext <;> simp [antipodeLinearMap]
+@[simp] lemma antipode_GX : HopfAlgebra.antipode K (GX : SweedlerH4 K) = X := by
+  change antipodeLinearMap (K := K) GX = X
+  ext <;> simp [antipodeLinearMap]
+
+/-- The comultiplication of `H₄` in coordinates. -/
+lemma comul_apply (p : SweedlerH4 K) :
+    Coalgebra.comul (R := K) p =
+      p.c₁ • (1 ⊗ₜ[K] 1) + p.cg • (G ⊗ₜ[K] G) +
+        p.cx • (X ⊗ₜ[K] 1 + G ⊗ₜ[K] X) +
+          p.cgx • (GX ⊗ₜ[K] G + 1 ⊗ₜ[K] GX) := by
+  calc
+    Coalgebra.comul (R := K) p = Coalgebra.comul (R := K)
+        (p.c₁ • 1 + p.cg • G + p.cx • X + p.cgx • GX) := by rw [← eq_sum_basis p]
+    _ = _ := by
+      simp only [map_add, map_smul, Bialgebra.comul_one, Algebra.TensorProduct.one_def,
+        comul_G, comul_X, comul_GX]
 
 /-- The counit of `H₄` in coordinates. -/
-lemma counit_apply (p : SweedlerH4 K) : Coalgebra.counit (R := K) p = p.c₁ + p.cg := (rfl)
+lemma counit_apply (p : SweedlerH4 K) : Coalgebra.counit (R := K) p = p.c₁ + p.cg := by
+  rw [eq_sum_basis p]
+  simp
 
-section Antipode₂
+/-- The antipode of `H₄` in coordinates. -/
+lemma antipode_apply (p : SweedlerH4 K) :
+    HopfAlgebra.antipode K p = ⟨p.c₁, p.cg, p.cgx, -p.cx⟩ := by rfl
 
-attribute [local simp] zero_def one_def add_def neg_def smul_def mul_def G X GX
+/-- The square of the antipode negates the `x` and `gx` coordinates. -/
+@[simp] lemma antipode_antipode_apply (p : SweedlerH4 K) :
+    HopfAlgebra.antipode K (HopfAlgebra.antipode K p) =
+      ⟨p.c₁, p.cg, -p.cx, -p.cgx⟩ := by
+  simp [antipode_apply]
 
-/-- The antipode of `H₄` is bijective: its inverse sends `(a, b, c, d)` to `(a, b, -d, c)`. -/
+/-- In particular, the square of the antipode sends `x` to `-x`. -/
+lemma antipode_antipode_X :
+    HopfAlgebra.antipode K (HopfAlgebra.antipode K (X : SweedlerH4 K)) = -X := by
+  ext <;> simp [antipode_apply]
+
+/-- The fourth power of the antipode is the identity. -/
+lemma antipode_four_apply (p : SweedlerH4 K) :
+    HopfAlgebra.antipode K (HopfAlgebra.antipode K
+      (HopfAlgebra.antipode K (HopfAlgebra.antipode K p))) = p := by
+  ext <;> simp [antipode_apply]
+
+/-- The grouplike generator as a unit; it is its own inverse. -/
+def gUnit : (SweedlerH4 K)ˣ := ⟨G, G, G_mul_G, G_mul_G⟩
+
+/-- The square of the antipode is conjugation by the grouplike generator. -/
+theorem antipode_antipode (p : SweedlerH4 K) :
+    HopfAlgebra.antipode K (HopfAlgebra.antipode K p) = G * p * G := by
+  ext <;> simp [antipode_apply]
+
+/-- The antipode of `H₄` is bijective because its square is inner. -/
 theorem antipode_bijective :
     Function.Bijective (HopfAlgebra.antipode K : SweedlerH4 K →ₗ[K] SweedlerH4 K) := by
-  refine Function.bijective_iff_has_inverse.2 ⟨fun p ↦ ⟨p.c₁, p.cg, -p.cgx, p.cx⟩, fun p ↦ ?_,
-    fun p ↦ ?_⟩ <;> ext <;> simp [HopfAlgebra.antipode, antipodeAux]
-
-end Antipode₂
+  apply HopfAlgebra.antipode_bijective_of_antipode_antipode (g := gUnit (K := K))
+  intro p
+  simpa [gUnit] using antipode_antipode p
 
 end SweedlerH4
 
