@@ -62,6 +62,13 @@ contains a nonzero rational point, for which `φ = 1`, together with its dual, f
 * `TauCeti.Isogeny.not_eisensteinConverseCondition_of_pointMap_eq_zero` and
   `TauCeti.Isogeny.not_eisensteinConverseCondition_dual_of_pointMap_eq_zero`: an isogeny whose
   kernel has a nonzero rational point, and its dual, fail the condition.
+* `TauCeti.Isogeny.DiagramIso.eisensteinConverseCondition` and
+  `TauCeti.Isogeny.DiagramIso.eisensteinConverseCondition_iff`: isomorphic rational isogeny
+  diagrams satisfy the condition equivalently, preserving the kernel and quotient characters
+  (`TauCeti.Isogeny.DiagramIso.kernelCharacter_eq`,
+  `TauCeti.Isogeny.DiagramIso.quotientCharacter_eq`). The companion equalities
+  `TauCeti.Isogeny.DiagramIso.eisensteinConverseCondition_refl` and
+  `TauCeti.Isogeny.DiagramIso.eisensteinConverseCondition_trans` hold by proof irrelevance.
 
 ## References
 
@@ -225,5 +232,55 @@ theorem not_eisensteinConverseCondition_dual_of_pointMap_eq_zero {P : E.toAffine
   refine h.quotientCharacter_baseChange_ne_one ?_
   rw [quotientCharacter_baseChange_dual _ hdeg]
   exact kernelCharacter_baseChange_eq_one_of_pointMap_eq_zero hdeg hP0 hP
+
+/-! ### Transport along isomorphisms of rational isogeny diagrams -/
+
+namespace DiagramIso
+
+variable {E₁ E₂ E₁' E₂' E₁'' E₂'' : WeierstrassCurve ℚ}
+  [E₁.IsElliptic] [E₂.IsElliptic] [E₁'.IsElliptic] [E₂'.IsElliptic]
+  {ι₁ : Isogeny E₁.toAffine E₂.toAffine} {ι₂ : Isogeny E₁'.toAffine E₂'.toAffine}
+
+/-- **Transport of the Eisenstein converse condition along an isomorphism of rational isogeny
+diagrams**: a diagram isomorphism `e : ι₁ ≅ ι₂` over `ℚ` preserves good reduction at `p`, the
+degree of the isogeny, and the local kernel and quotient characters
+(`TauCeti.Isogeny.DiagramIso.kernelCharacter_eq`,
+`TauCeti.Isogeny.DiagramIso.quotientCharacter_eq`). -/
+theorem eisensteinConverseCondition (e : DiagramIso ι₁ ι₂)
+    (h : ι₁.EisensteinConverseCondition p) : ι₂.EisensteinConverseCondition p where
+  hasGoodReductionAt := e.domIsogeny.hasGoodReductionAt_iff.1 h.hasGoodReductionAt
+  degree_eq := e.degree_eq.symm.trans h.degree_eq
+  kernelCharacter_baseChange_ne_one := by
+    rw [(e.baseChange ℚ_[p]).kernelCharacter_eq (ι₁.degree_baseChange.trans h.degree_eq)
+      (Nat.cast_ne_zero.2 p.prop.ne_zero).isUnit]
+    exact h.kernelCharacter_baseChange_ne_one
+  quotientCharacter_baseChange_ne_one := by
+    rw [(e.baseChange ℚ_[p]).quotientCharacter_eq (ι₁.degree_baseChange.trans h.degree_eq)
+      (Nat.cast_ne_zero.2 p.prop.ne_zero).isUnit]
+    exact h.quotientCharacter_baseChange_ne_one
+
+/-- **An isomorphism of rational isogeny diagrams preserves the Eisenstein converse condition.** -/
+theorem eisensteinConverseCondition_iff (e : DiagramIso ι₁ ι₂) :
+    ι₁.EisensteinConverseCondition p ↔ ι₂.EisensteinConverseCondition p :=
+  ⟨e.eisensteinConverseCondition, e.symm.eisensteinConverseCondition⟩
+
+/-- **Transport along the identity isogeny diagram is the identity** on the proposition
+`EisensteinConverseCondition`: this holds by proof irrelevance; for the substantive functoriality
+on torsion kernels, see `TauCeti.Isogeny.DiagramIso.kerTorsionCoeffEquiv_refl`. -/
+theorem eisensteinConverseCondition_refl :
+    (DiagramIso.refl ι₁).eisensteinConverseCondition (p := p) = _root_.id :=
+  (rfl)
+
+/-- **Transport along a composite of diagram isomorphisms equals successive transport** on the
+proposition `EisensteinConverseCondition`: this holds by proof irrelevance; for the substantive
+functoriality on torsion kernels, see `TauCeti.Isogeny.DiagramIso.kerTorsionCoeffEquiv_trans`. -/
+theorem eisensteinConverseCondition_trans [E₁''.IsElliptic] [E₂''.IsElliptic]
+    {ι₃ : Isogeny E₁''.toAffine E₂''.toAffine}
+    (e₁ : DiagramIso ι₁ ι₂) (e₂ : DiagramIso ι₂ ι₃) :
+    (e₁.trans e₂).eisensteinConverseCondition (p := p) =
+      e₂.eisensteinConverseCondition ∘ e₁.eisensteinConverseCondition :=
+  (rfl)
+
+end DiagramIso
 
 end TauCeti.Isogeny
