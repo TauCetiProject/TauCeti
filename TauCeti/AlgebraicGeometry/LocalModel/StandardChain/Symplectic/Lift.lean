@@ -12,6 +12,7 @@ import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Transvection.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.Order.Fin.Neg
 import TauCeti.RingTheory.Grassmannian.Dual
 import TauCeti.RingTheory.LocalRing.Localization
 
@@ -842,75 +843,24 @@ end Chain
 
 section SelfDual
 
-private theorem val_neg_eq_or {n : ℕ} (x : Fin n) :
-    (x.val = 0 ∧ (-x).val = 0) ∨ (0 < x.val ∧ (-x).val + x.val = n) := by
-  rw [Fin.val_neg']
-  rcases Nat.eq_zero_or_pos x.val with h | h
-  · simp [h]
-  · rw [Nat.mod_eq_of_lt (by omega)]
-    omega
-
-/-- The duality of a self-dual chain reverses the cyclic order of the lattices: there is an index
-`c` such that `Λ_{a (c - i)}` represents the dual of `Λ_{a i}` for every `i`. -/
-private theorem exists_forall_sub_eq_neg [NeZero r] {a : Fin r → Fin (m + m)} (ha : StrictMono a)
-    (hdual : ∀ i, ∃ j, a j = -a i) : ∃ c : Fin r, ∀ i, a (c - i) = -a i := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne r)
-  -- a strictly increasing family is determined by its range, which is stable under negation
-  have key {σ : Fin (n + 1) → Fin (n + 1)} (hσ : Function.Surjective σ)
-      (h : StrictMono fun i ↦ -a (σ i)) : ∀ i, a i = -a (σ i) := by
-    refine congr_fun ((ha.range_inj_of_wellFoundedLT h).1 (subset_antisymm ?_ ?_))
-    · rintro _ ⟨i, rfl⟩
-      obtain ⟨j, hj⟩ := hdual i
-      obtain ⟨j, rfl⟩ := hσ j
-      exact ⟨j, by simp [hj]⟩
-    · rintro _ ⟨i, rfl⟩
-      exact hdual (σ i)
-  by_cases h0 : (a 0).val = 0
-  · refine ⟨0, fun i ↦ ?_⟩
-    rw [zero_sub, key (σ := Neg.neg) neg_surjective (fun i j hij ↦ ?_) (-i), neg_neg]
-    have hj : j ≠ 0 := (Fin.zero_le i).trans_lt hij |>.ne'
-    have h1 : a 0 < a (-j) := ha (Fin.pos_iff_ne_zero.2 (neg_ne_zero.2 hj))
-    have h3 := val_neg_eq_or (a (-i))
-    have h4 := val_neg_eq_or (a (-j))
-    rw [Fin.lt_def] at h1 ⊢
-    beta_reduce
-    by_cases hi : i = 0
-    · rw [hi, neg_zero] at h3 ⊢
-      omega
-    · have h5 := val_neg_eq_or i
-      have h6 := val_neg_eq_or j
-      have h7 := Fin.val_ne_zero_iff.2 hi
-      have h2 : a (-j) < a (-i) := ha (by rw [Fin.lt_def] at hij ⊢; omega)
-      rw [Fin.lt_def] at h2
-      omega
-  · refine ⟨-1, fun i ↦ ?_⟩
-    have hrev : -1 - i = i.rev := by rw [← Fin.neg_sub_one]; abel
-    rw [hrev, key (σ := Fin.rev) Fin.rev_surjective (fun i j hij ↦ ?_) i.rev, Fin.rev_rev]
-    have h1 := ha (Fin.rev_lt_rev.2 hij)
-    have h2 : a 0 ≤ a j.rev := ha.monotone (Fin.zero_le _)
-    have h3 := val_neg_eq_or (a i.rev)
-    have h4 := val_neg_eq_or (a j.rev)
-    rw [Fin.lt_def] at h1 ⊢
-    rw [Fin.le_def] at h2
-    beta_reduce
-    omega
-
 /-- The transitions of a self-dual chain that rescale `e_k` and `e_{2m-1-k}` are dual to each
 other. -/
 private theorem exists_step [NeZero r] {a : Fin r → Fin (m + m)} (ha : StrictMono a)
     (hdual : ∀ i, ∃ j, a j = -a i) : ∃ (s : Fin (m + m) → Fin r) (c : Fin r),
       (∀ i k, k ∈ standardChainStep a i ↔ i = s k) ∧ (∀ k, s k.rev = c - 1 - s k) ∧
         ∀ i, a (c - i) = -a i := by
-  obtain ⟨c, hc⟩ := exists_forall_sub_eq_neg ha hdual
+  -- duality reverses the cyclic order of the lattices
+  obtain ⟨c, hc⟩ : ∃ c : Fin r, ∀ i, a (c - i) = -a i :=
+    ⟨-(if (a 0).val = 0 then 0 else 1), fun i ↦
+      (congrArg a (by abel)).trans (ha.apply_neg_sub_eq_neg hdual i)⟩
   choose s hs using existsUnique_mem_standardChainStep ha
   have hs' (i k) : k ∈ standardChainStep a i ↔ i = s k := ⟨(hs k).2 i, fun h ↦ h ▸ (hs k).1⟩
   refine ⟨s, c, hs', fun k ↦ ((hs' _ _).1 ?_).symm, hc⟩
   have h1 := (hs' _ _).2 (rfl : s k = s k)
-  have h2 := val_neg_eq_or (a (s k))
-  have h3 := val_neg_eq_or (a (s k + 1))
+  have : NeZero (m + m) := (a (s k)).neZero
   rw [mem_standardChainStep_iff, finRotate_apply] at h1 ⊢
   rw [show c - 1 - s k + 1 = c - s k by abel, show c - 1 - s k = c - (s k + 1) by abel, hc, hc]
-  simp only [Fin.lt_def, Fin.le_def, Fin.val_rev] at h1 ⊢
+  simp only [Fin.lt_def, Fin.le_def, Fin.val_rev, Fin.val_neg, Fin.ext_iff, Fin.val_zero] at h1 ⊢
   split_ifs at h1 ⊢ <;> omega
 
 end SelfDual
