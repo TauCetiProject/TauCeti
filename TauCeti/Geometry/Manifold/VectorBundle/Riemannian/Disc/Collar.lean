@@ -37,6 +37,11 @@ complement of a tubular neighbourhood. For the trivial line bundle over a point 
 the disc bundle is the interval `[-1, 1]`, and the collar contracts each endpoint linearly towards
 the midpoint.
 
+The construction follows the polar collar `TauCeti.SmoothCollar.closedBall` of the closed unit
+ball (`TauCeti.Geometry.Manifold.Boundary.Collar.ClosedBall.Smooth`), done fibrewise and with
+radius `r`: the forward map, the punctured target, the inverse extended by a junk value, the
+partial diffeomorphism and the helper lemmas mirror that file.
+
 ## Main definitions
 
 * `TauCeti.SmoothCollar.discBundle`: the radial collar of a positive-radius closed disc bundle.
