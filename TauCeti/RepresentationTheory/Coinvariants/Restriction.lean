@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Coinvariants
 
 /-!
 # Coinvariants and restriction of the acting monoid
@@ -21,9 +22,21 @@ rather than having `Coinvariants (ρ.comp ψ)` as its source. It therefore appli
 which is a restriction by a theorem and not by definition, and its identity and composition laws are
 equalities between maps with the same source.
 
+For a normal subgroup `S` of a group `G`, the group `G` acts on `V_S`, and `V_S → V_G` identifies
+`V_G` with the coinvariants of this action. The action is Mathlib's `Representation.toCoinvariants`;
+`Representation.Coinvariants.ofNormal` is the same action for a representation of `S` which is the
+restriction of `ρ` by a theorem.
+
 ## Main definitions
 
 * `Representation.Coinvariants.compMap ρ ψ h`: the map `V_{G'} → V_G` for `h : ρ' = ρ.comp ψ`.
+* `Representation.Coinvariants.ofNormal ρ S h`: the action of `G` on `V_S`, for a normal subgroup
+  `S` and `h : ρ' = ρ.comp S.subtype`.
+
+## Main results
+
+* `Representation.Coinvariants.ker_compMap_subtype`: the kernel of `V_S → V_G` is the coinvariant
+  kernel of the action of `G` on `V_S`.
 -/
 
 public section
@@ -66,5 +79,51 @@ theorem compMap_comp {ρ'' : Representation k G'' V} (φ : G'' →* G') (h' : ρ
     compMap ρ ψ h ∘ₗ compMap ρ' φ h' =
       compMap ρ (ψ.comp φ) (by rw [h', h, MonoidHom.comp_assoc]) :=
   hom_ext <| by simp only [LinearMap.comp_assoc, compMap_comp_mk]
+
+/-- The kernel of `V_{G'} → V_G` is the image of the coinvariant kernel of `ρ`. -/
+theorem ker_compMap : LinearMap.ker (compMap ρ ψ h) = (ker ρ).map (mk ρ') := by
+  have hker : LinearMap.ker (mk ρ) = ker ρ := Submodule.ext fun _ ↦ mk_eq_zero ρ
+  rw [← Submodule.map_comap_eq_of_surjective (mk_surjective ρ') (LinearMap.ker (compMap ρ ψ h)),
+    ← LinearMap.ker_comp, compMap_comp_mk, hker]
+
+section Normal
+
+variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
+  (ρ : Representation k G V) (S : Subgroup G) [S.Normal] {ρ' : Representation k S V}
+  (h : ρ' = ρ.comp S.subtype)
+
+/-- **The action of `G` on the coinvariants of a normal subgroup `S`**, for a representation `ρ'` of
+`S` which is the restriction of `ρ`. It is Mathlib's `Representation.toCoinvariants` when `ρ'` is
+the restriction by definition (`Representation.Coinvariants.ofNormal_rfl`). -/
+noncomputable def ofNormal : Representation k G (Coinvariants ρ') :=
+  h ▸ ρ.toCoinvariants S
+
+/-- For the restriction itself, the action is Mathlib's `Representation.toCoinvariants`. -/
+@[simp]
+theorem ofNormal_rfl : ofNormal ρ S rfl = ρ.toCoinvariants S :=
+  (rfl)
+
+/-- An element of `G` acts on a coinvariant class through any representative. -/
+@[simp]
+theorem ofNormal_mk (g : G) (v : V) : ofNormal ρ S h g (mk ρ' v) = mk ρ' (ρ g v) := by
+  subst h
+  rw [ofNormal_rfl, toCoinvariants_mk]
+
+/-- The map `V_S → V_G` is invariant under the action of `G` on `V_S`. -/
+@[simp]
+theorem compMap_ofNormal (g : G) (c : Coinvariants ρ') :
+    compMap ρ S.subtype h (ofNormal ρ S h g c) = compMap ρ S.subtype h c := by
+  obtain ⟨v, rfl⟩ := mk_surjective ρ' c
+  rw [ofNormal_mk, compMap_mk, compMap_mk, mk_self_apply]
+
+/-- **Coinvariants in stages**: for a normal subgroup `S`, the kernel of `V_S → V_G` is the
+coinvariant kernel of the action of `G` on `V_S`. -/
+theorem ker_compMap_subtype :
+    LinearMap.ker (compMap ρ S.subtype h) = ker (ofNormal ρ S h) := by
+  subst h
+  rw [ker_compMap, ofNormal_rfl]
+  exact (ρ.toCoinvariantsMkQ S).map_coinvariantsKer_of_surjective (mk_surjective _)
+
+end Normal
 
 end Representation.Coinvariants
