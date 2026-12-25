@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEqua
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Complex.Basic
-import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 
 /-!
@@ -37,16 +36,6 @@ open scoped Topology Manifold
 namespace TauCeti.ModularCovariantDifferentialEquations
 
 open TauCeti.UpperHalfPlane
-
-/-- On the logarithmic lift, the integer and complex shifts combine into one exponential. -/
-theorem cuspPrefactor_eq_qParam (n : ℤ) (r : ℂ) {q : ℂ} (hq : q ≠ 0) :
-    cuspPrefactor n r q = qParam 1 (((n : ℂ) + r) * invQParam 1 q) := by
-  rw [cuspPrefactor_def, add_mul, TauCeti.Periodic.qParam_add, mul_comm]
-  congr 1
-  · have h := TauCeti.Periodic.qParam_zpow (h := 1) (invQParam 1 q) n
-    rw [qParam_right_inv one_ne_zero hq] at h
-    rw [h, qParam, ← mul_assoc]
-  · simp [qParam, mul_assoc]
 
 private theorem eventuallyEq_lift_of_isCuspRep {n : ℤ} {r : ℂ} {f : ℍ → ℂ} {v : ℂ → ℂ}
     {q : ℂ} (hq : q ∈ Complex.slitPlane) (h : ∀ᶠ z in 𝓝 q, IsCuspRep n r f v z) :
@@ -119,6 +108,15 @@ theorem cofactorCuspGerm_apply (k : ℤ) (n : Fin s → ℤ) (r : Fin s → ℂ)
     cofactorCuspGerm k n r v l q = (-1) ^ (s + l : ℕ) * (Matrix.of fun i t : Fin s ↦
       shiftedSerreCuspGerm k (n i) (r i) (v i) (l.succAbove t) q).det := (rfl)
 
+/-- Omitting the last column gives the determinant of the first `s` shifted Serre germs
+of each component, with positive cofactor sign. -/
+@[simp]
+theorem cofactorCuspGerm_last (k : ℤ) (n : Fin s → ℤ) (r : Fin s → ℂ) (v : Fin s → ℂ → ℂ)
+    (q : ℂ) :
+    cofactorCuspGerm k n r v (Fin.last s) q =
+      (Matrix.of fun i t : Fin s ↦ shiftedSerreCuspGerm k (n i) (r i) (v i) t q).det := by
+  simp [cofactorCuspGerm_apply, ← two_mul]
+
 variable {F : Fin s → ℍ → ℂ} {n : Fin s → ℤ} {r : Fin s → ℂ} {v : Fin s → ℂ → ℂ}
 
 /-- After removing the shifts, every cofactor is analytic at the cusp. -/
@@ -130,7 +128,9 @@ theorem analyticAt_cofactorCuspGerm (hv : ∀ i, AnalyticAt ℂ (v i) 0)
     shiftedSerreCuspGerm k (n i) (r i) (v i) (l.succAbove t) q) ?_)
   exact fun i t ↦ analyticAt_shiftedSerreCuspGerm_zero (hv i) _
 
-/-- Every omitted column gives the same product of row factors, independent of its order. -/
+/-- At all sufficiently large heights, the cofactor of column `l` equals
+`cofactorCuspGerm k n r v l (qParam 1 τ)` times the product of the row factors
+`qParam 1 (((n i : ℂ) + r i) * τ)`. This product is independent of `l`. -/
 theorem eventuallyEq_cofactorCoeff (hF : ∀ i, MDiff (F i))
     (hg : ∀ i, HasShiftedCuspGerm (n i) (r i) (F i) (v i)) (k : ℤ) (l : Fin (s + 1)) :
     cofactorCoeff k F l =ᶠ[atImInfty] fun τ ↦
@@ -147,8 +147,9 @@ theorem eventuallyEq_cofactorCoeff (hF : ∀ i, MDiff (F i))
   rw [← Matrix.det_mul_column]
   simp only [Matrix.of_apply]
 
-/-- The ratio of two cofactors is the pullback of a ratio of analytic determinants.
-This identity uses pointwise division, including the convention at zeros. -/
+/-- At all sufficiently large heights, the ratio of two cofactors is the pullback along
+`qParam 1` of the ratio of the corresponding `cofactorCuspGerm` functions. Pointwise division
+gives zero wherever the denominator vanishes. -/
 theorem eventuallyEq_cofactorCoeff_div (hF : ∀ i, MDiff (F i))
     (hg : ∀ i, HasShiftedCuspGerm (n i) (r i) (F i) (v i)) (k : ℤ) (l m : Fin (s + 1)) :
     cofactorCoeff k F l / cofactorCoeff k F m =ᶠ[atImInfty]
@@ -185,13 +186,10 @@ include hF hg
 of zero with the quotient of the two signed analytic germs. -/
 theorem eventuallyEq_cuspFunction_cofactorCoeff_div (k : ℤ) (l m : Fin (s + 1)) :
     cuspFunction 1 (cofactorCoeff k F l / cofactorCoeff k F m) =ᶠ[𝓝[≠] 0]
-      cofactorCuspGerm k n r v l / cofactorCuspGerm k n r v m := by
-  have ht := tendsto_comap_im_ofComplex.comp (invQParam_tendsto zero_lt_one)
-  refine EventuallyEq.trans ?_ (cuspFunction_comp_qParam_eventuallyEq_nhdsNE zero_lt_one)
-  filter_upwards [self_mem_nhdsWithin, ht.eventually (eventuallyEq_cofactorCoeff_div hF hg k l m)]
-    with q hq heq
-  rw [cuspFunction_of_ne_zero hq, cuspFunction_of_ne_zero hq]
-  exact heq
+      cofactorCuspGerm k n r v l / cofactorCuspGerm k n r v m :=
+  (cuspFunction_eventuallyEq_of_eventuallyEq_atImInfty zero_lt_one
+    (eventuallyEq_cofactorCoeff_div hF hg k l m)).trans
+      (cuspFunction_comp_qParam_eventuallyEq_nhdsNE zero_lt_one)
 
 /-- Monic Serre coefficients are meromorphic at the width-one cusp, without any
 noncancellation assumption on the leading terms of the Wronskian. -/
@@ -233,11 +231,9 @@ theorem hasSum_laurentQExpansion_cofactorCoeff_div_modularWronskian (k : ℤ) (l
   let G := fun τ : ℍ ↦ g (qParam 1 τ)
   have heq := eventuallyEq_cofactorCoeff_div hF hg k l (Fin.last s)
   rw [cofactorCoeff_last] at heq
-  have hm : MeromorphicAt (cuspFunction 1 G) 0 := by
-    have ha := meromorphicAt_cuspFunction_cofactorCoeff_div_modularWronskian hF hg k l
-    have hc := eventuallyEq_cuspFunction_cofactorCoeff_div hF hg k l (Fin.last s)
-    rw [cofactorCoeff_last] at hc
-    exact ha.congr (hc.trans (cuspFunction_comp_qParam_eventuallyEq_nhdsNE zero_lt_one).symm)
+  have hm : MeromorphicAt (cuspFunction 1 G) 0 :=
+    (meromorphicAt_cuspFunction_cofactorCoeff_div_modularWronskian hF hg k l).congr
+      (cuspFunction_eventuallyEq_of_eventuallyEq_atImInfty zero_lt_one heq)
   have hp : Function.Periodic (G ∘ ofComplex) (1 : ℝ) :=
     periodic_qParam_comp_ofComplex.comp g
   filter_upwards [heq, hasSum_laurentQExpansion zero_lt_one hp hm] with τ hτ hsum
