@@ -52,8 +52,8 @@ and `Z`.
   `ProbabilityTheory.Kernel.Invariant.stationaryMatrix_mul_inv`: left multiplication of
   `(1 - P + Π)⁻¹` by `Π` gives `Π` after scaling by the total mass of the invariant measure,
   or without scaling for an invariant probability measure.
-* `ProbabilityTheory.Kernel.inv_mul_stationaryMatrix`: `(1 - P + Π)⁻¹ Π = Π` for a probability
-  measure, invariant or not.
+* `ProbabilityTheory.Kernel.inv_mul_stationaryMatrix`: `(1 - P + Π)⁻¹ Π = Π` whenever `1 - P + Π`
+  is invertible, for a Markov kernel and a probability measure, invariant or not.
 * `ProbabilityTheory.Kernel.fundamentalMatrix`: the fundamental matrix `Z = (1 - P + Π)⁻¹ - Π`.
 * `ProbabilityTheory.Kernel.one_sub_transitionMatrix_mul_fundamentalMatrix` and
   `ProbabilityTheory.Kernel.fundamentalMatrix_mul_one_sub_transitionMatrix`:

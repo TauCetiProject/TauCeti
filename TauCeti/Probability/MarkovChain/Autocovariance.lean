@@ -63,10 +63,9 @@ theorem Invariant.covariance_markovChainLaw (hπ : κ.Invariant π) (f g : S →
       ∑ x, π.real {x} * (f x - ∫ y, f y ∂π) *
         ((κ.transitionMatrix ^ k) *ᵥ fun y ↦ g y - ∫ z, g z ∂π) x := by
   have hmean (h : S → ℝ) (m : ℕ) : ∫ ω, h (ω m) ∂markovChainLaw π κ = ∫ x, h x ∂π := by
-    rw [← hπ.markovChainLaw_map_eval_of_stationary m,
-      integral_map (measurable_pi_apply m).aemeasurable
-        (measurable_of_finite h).aestronglyMeasurable,
-      hπ.markovChainLaw_map_eval_of_stationary m]
+    conv_rhs => rw [← hπ.markovChainLaw_map_eval_of_stationary m]
+    exact (integral_map (measurable_pi_apply m).aemeasurable
+      (measurable_of_finite h).aestronglyMeasurable).symm
   rw [covariance, hmean, hmean]
   exact hπ.integral_mul_markovChainLaw_add (fun x ↦ f x - ∫ y, f y ∂π)
     (fun x ↦ g x - ∫ y, g y ∂π) n k
