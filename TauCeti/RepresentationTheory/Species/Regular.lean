@@ -44,9 +44,9 @@ theorem tensorRegularHomEquiv_symm_apply
   simp only [tensorRegularHomEquiv, AddEquiv.symm_trans_apply, AddEquiv.symm_symm,
     AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
     ← LinearEquiv.coe_toAddEquiv_symm,
-    LinearEquiv.coe_addEquiv_apply, LinearEquiv.symm_symm, ModuleCat.homSelfLinearEquiv_apply]
-  -- The induced category stores the underlying module morphism in the hom field.
-  rfl
+    LinearEquiv.coe_addEquiv_apply, LinearEquiv.symm_symm, ModuleCat.homSelfLinearEquiv_apply,
+    InducedCategory.homAddEquiv_apply (X := of M.left M.left)
+      (Y := (M.tensorFunctor h).obj (of M.right M.right)) f]
 
 @[simp]
 theorem tensorRegularHomEquiv_apply (m : M.carrier) (x : M.left) :

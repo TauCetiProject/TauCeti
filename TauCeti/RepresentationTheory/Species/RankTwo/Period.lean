@@ -92,9 +92,12 @@ private def projectivePresentation :
   let r := (fst F (𝟭 _)).mapEndRingEquivOfBijective Y
     (fst_map_bijective_of_id F (of M.right M.right) Y)
   let e : (X ⟶ Y) ≃+ (X.right ⟶ Y.right) := AddEquiv.ofBijective (snd F (𝟭 _)).mapAddHom
-    (snd_map_bijective_of_isInitial hz.isInitial (F.map_isZero hz).isInitial)
+    (by rw [Functor.coe_mapAddHom]
+        exact snd_map_bijective_of_isInitial hz.isInitial (F.map_isZero hz).isInitial)
   -- The additive equivalence projects a comma morphism to its right component.
-  have he (f : X ⟶ Y) : e f = f.right := rfl
+  have he (f : X ⟶ Y) : e f = f.right := by
+    unfold e
+    rw [AddEquiv.ofBijective_apply, Functor.mapAddHom_apply, snd_map]
   refine ⟨sinkEnd h, (regularEnd M.right).trans r.symm,
     (tensorRegularHomEquiv h).trans e.symm, ?_, ?_⟩
   · intro a x
@@ -107,7 +110,9 @@ private def projectivePresentation :
       rw [← fst_map]
       exact (fst F (𝟭 _)).map_mapEndRingEquivOfBijective_symm_apply_asHom Y
         (fst_map_bijective_of_id F (of M.right M.right) Y) (regularEnd M.right (MulOpposite.op b))
-    have hr : F.map f.left = f.right := by simpa [Y, freeObj, F] using f.w
+    have hr : F.map f.left = f.right :=
+      -- The structure map of the free object Y is the identity.
+      (Category.comp_id _).symm.trans (map_left_comp_eq_right_of_id F (of M.right M.right) Y f)
     apply e.injective
     rw [AddEquiv.trans_apply, e.apply_symm_apply, tensorRegularHomEquiv_op_smul]
     rw [AddEquiv.trans_apply, RingEquiv.trans_apply, he, Comma.comp_right,
@@ -148,9 +153,12 @@ private def injectivePresentation : Presentation M ((T).obj A) B := by
   have hz : IsZero (B).right := isZero_zero _
   let e : ((T).obj A ⟶ B) ≃+ (((T).obj A).left ⟶ (B).left) :=
     AddEquiv.ofBijective (fst _ _).mapAddHom
-      (fst_map_bijective_of_isTerminal hz.isTerminal hz.isTerminal)
+      (by rw [Functor.coe_mapAddHom]
+          exact fst_map_bijective_of_isTerminal hz.isTerminal hz.isTerminal)
   -- The additive equivalence projects a comma morphism to its left component.
-  have he (f : (T).obj A ⟶ B) : e f = f.left := rfl
+  have he (f : (T).obj A ⟶ B) : e f = f.left := by
+    unfold e
+    rw [AddEquiv.ofBijective_apply, Functor.mapAddHom_apply, fst_map]
   let c : ((G).obj (of M.left M.left) ⟶ (B).left) ≃+ (((T).obj A).left ⟶ (B).left) :=
     (Linear.homCongr ℤ i.symm (CategoryTheory.Iso.refl (B).left)).toAddEquiv
   have hc (f : (G).obj (of M.left M.left) ⟶ (B).left) : c f = i.hom ≫ f := by
