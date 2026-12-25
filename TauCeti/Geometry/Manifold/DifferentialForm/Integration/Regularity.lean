@@ -44,20 +44,38 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {k : ℕ} {n : WithTop ℕ∞} {φ : RoughForm I M ℝ k}
 
 omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
-/-- A compactly supported C0 top form satisfies the canonical integrability predicate.
-The explicit basis records the degree; the model's Borel structure is used only internally. -/
-theorem IsSmoothForm.integrableTopForm (hφ : IsSmoothForm I n φ)
+/-- A compactly supported top form whose coordinate expressions are continuous on every preferred
+chart target satisfies the canonical integrability predicate. The explicit basis records the
+degree; the model's Borel structure is used only internally. -/
+theorem RoughForm.integrableTopForm_of_continuousOn_inChartAt
     (hc : IsCompact (_root_.tsupport (α := E [⋀^Fin _]→L[ℝ] ℝ) φ))
+    (hφ : ∀ α : M, ContinuousOn (φ.inChartAt α) (extChartAt I α).target)
     (b : Module.Basis (Fin k) ℝ E) : IntegrableTopForm φ := by
   have : FiniteDimensional ℝ E := Module.Finite.of_basis b
   let : MeasurableSpace E := borel E
   let : BorelSpace E := ⟨rfl⟩
   let : LocallyCompactSpace H := I.locallyCompactSpace
   obtain ⟨c, hc'⟩ := exists_chartCover_integrableOn (I := I) hc (ν := b.addHaar)
-    fun α ↦ φ.continuousOn_signedInChartAt b α (fun _ ↦ 1) continuous_const
-      (hφ.continuousOn_inChartAt α)
+    fun α ↦ φ.continuousOn_signedInChartAt b α (fun _ ↦ 1) continuous_const (hφ α)
   exact φ.integrableTopForm_of_open_cover hc b c.center c.domain c.isOpen_domain
     (fun i ↦ by simpa only [extChartAt_source] using c.domain_subset i) c.covers hc'
+
+omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
+/-- A compactly supported C0 top form satisfies the canonical integrability predicate.
+The explicit basis records the degree; the model's Borel structure is used only internally. -/
+theorem IsSmoothForm.integrableTopForm (hφ : IsSmoothForm I n φ)
+    (hc : IsCompact (_root_.tsupport (α := E [⋀^Fin _]→L[ℝ] ℝ) φ))
+    (b : Module.Basis (Fin k) ℝ E) : IntegrableTopForm φ :=
+  φ.integrableTopForm_of_continuousOn_inChartAt hc hφ.continuousOn_inChartAt b
+
+/-- **A smooth top form on a compact manifold restricted to a chart-measurable set is
+integrable.** For a smooth top form `φ` on a compact manifold and a chart-measurable set `s`, such
+as an open set, the restriction of `φ` to `s` is integrable. -/
+theorem SmoothForm.integrableTopForm_indicator [CompactSpace M]
+    (φ : SmoothForm I M ℝ (Module.finrank ℝ E)) {s : Set M} (hs : IsChartMeasurable I s) :
+    IntegrableTopForm (RoughForm.indicator s φ.val) :=
+  (φ.isSmoothForm.integrableTopForm (isClosed_tsupport _).isCompact
+    (Module.finBasisOfFinrankEq ℝ E rfl)).indicator hs
 
 omit [FiniteDimensional ℝ E] in
 /-- Every positive signed preferred-chart coefficient of a compactly supported C0 form is

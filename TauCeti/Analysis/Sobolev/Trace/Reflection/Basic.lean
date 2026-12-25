@@ -14,6 +14,7 @@ public import TauCeti.Analysis.SpecialFunctions.LinearCutoff
 import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -256,6 +257,16 @@ theorem normalReflection_eq_hyperplaneReflection (a : ℝ) :
   rw [normalReflection_apply, hyperplaneReflection_apply]
   simp [WithLp.prod_inner_apply, ← WithLp.toLp_smul, ← WithLp.toLp_sub]
   ring
+
+/-- For points `x` and `y` on opposite closed sides of the hyperplane `{a} × E`, with
+`a ≤ x.fst` and `y.fst ≤ a`, the mirror image of `y` is no farther from `x` than `y` is. This is
+`TauCeti.dist_le_dist_hyperplaneReflection` for the normal `(1, 0)`. -/
+theorem dist_normalReflection_le_dist {a : ℝ} {x y : WithLp 2 (ℝ × E)} (hx : a ≤ x.fst)
+    (hy : y.fst ≤ a) : dist x (normalReflection E a y) ≤ dist x y := by
+  have h := dist_le_dist_hyperplaneReflection (ν := WithLp.toLp 2 ((1 : ℝ), (0 : E)))
+    (x := x) (z := normalReflection E a y) (c := a) (by simpa [WithLp.prod_inner_apply] using hx)
+    (by simp [WithLp.prod_inner_apply]; linarith)
+  rwa [← normalReflection_eq_hyperplaneReflection, normalReflection_normalReflection] at h
 
 /-- The linear normal reflection is the reflection in the hyperplane orthogonal to the normal
 direction `(1, 0)`, the linear part of `TauCeti.hyperplaneReflection` with that normal. -/
@@ -567,9 +578,7 @@ theorem ae_clm_eq_of_forall_inner_normal_tangent
         exact h2 _
       · rw [hb_inr, hb_inr]
         exact h3 _ _
-  filter_upwards [ae_all_iff.2 fun i => ae_all_iff.2 fun j => hentry i j] with x hx
-  exact ContinuousLinearMap.coe_injective (b.toBasis.ext fun i =>
-    InnerProductSpace.ext_inner_right_basis b.toBasis fun j => by simpa using hx i j)
+  exact ae_eq_of_forall_inner_apply_ae_eq b.toBasis b.toBasis hentry
 
 end Reflection
 

@@ -241,9 +241,9 @@ theorem hyperbolicPlaneTorus_injective (he : Q e = 0) (hf : Q f = 0) (hef : pola
   simp only [smul_add_smul_mul_ι_mul_ι_swap_of_polar_eq_one he hef] at h1
   simp only [smul_add_smul_mul_ι_mul_ι_of_polar_eq_one he hef] at h2
   have hc : (x.1 : K) = y.1 :=
-    smul_left_injective K (ι_mul_ι_swap_ne_zero_of_polar_eq_one hf hef) h1
+    smul_left_injective K (ι_mul_ι_swap_ne_zero_of_polar_eq_one hef) h1
   have hct : (x.1 : K) * x.2 = y.1 * y.2 :=
-    smul_left_injective K (ι_mul_ι_ne_zero_of_polar_eq_one he hef) h2
+    smul_left_injective K (ι_mul_ι_ne_zero_of_polar_eq_one hef) h2
   rw [hc] at hct
   exact Prod.ext (Units.ext hc) (Units.ext (mul_left_cancel₀ y.1.ne_zero hct))
 
@@ -260,12 +260,12 @@ theorem hyperbolicPlaneTorus_surjective (hV : Module.finrank K V = 2) (he : Q e 
   set x : CliffordAlgebra Q := ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) with hx
   have ha : a ≠ 0 := by
     rintro rfl
-    apply ι_mul_ι_swap_ne_zero_of_polar_eq_one hf hef
+    apply ι_mul_ι_swap_ne_zero_of_polar_eq_one hef
     refine (Units.mul_right_eq_zero (g : (CliffordAlgebra Q)ˣ)).mp ?_
     rw [← hx, hab, smul_add_smul_mul_ι_mul_ι_swap_of_polar_eq_one he hef, zero_smul]
   have hb : b ≠ 0 := by
     rintro rfl
-    apply ι_mul_ι_ne_zero_of_polar_eq_one he hef
+    apply ι_mul_ι_ne_zero_of_polar_eq_one hef
     refine (Units.mul_right_eq_zero (g : (CliffordAlgebra Q)ˣ)).mp ?_
     rw [← hx, hab, smul_add_smul_mul_ι_mul_ι_of_polar_eq_one he hef, zero_smul]
   refine ⟨(Units.mk0 a ha, Units.mk0 b hb / Units.mk0 a ha), Subtype.ext (Units.ext ?_)⟩

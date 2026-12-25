@@ -11,7 +11,8 @@ public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Algebra.ProperAction.CompactlyGenerated
 public import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
-import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 
@@ -125,10 +126,10 @@ theorem Subgroup.properlyDiscontinuousSMul_iff_discreteTopology {G X : Type*} [G
         (by simpa using hNx)
     rw [Γ.discreteTopology_iff_finite_inter_of_isCompact
       ((ProperSMul.isProperMap_smul_const x).isCompact_preimage hN) hU1]
-    refine ((ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := Γ)
-      (isCompact_singleton (x := x)) hN).image Subtype.val).subset ?_
+    refine ((ProperlyDiscontinuousSMul.finite_setOf_smul_mem (Γ := Γ) hN x).image
+      Subtype.val).subset ?_
     rintro _ ⟨hg, hgx⟩
-    exact ⟨⟨_, hg⟩, ⟨_, ⟨x, rfl, rfl⟩, hgx⟩, rfl⟩
+    exact ⟨⟨_, hg⟩, hgx, rfl⟩
   · have : IsClosed (Γ : Set G) := Subgroup.isClosed_of_discreteTopology
     have : T2Space X := t2Space_of_properSMul_of_t1Group (G := G)
     rw [properlyDiscontinuousSMul_iff_properSMul]

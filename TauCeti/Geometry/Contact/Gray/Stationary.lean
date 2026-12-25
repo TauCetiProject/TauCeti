@@ -354,17 +354,6 @@ theorem mextDeriv_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq
   refine mul_left_cancel₀ (hne t) (((hd t _ (hA hv) _ (hA hw)).symm.trans h).trans ?_)
   field_simp [hne s]
 
-/-- If the slices at `x` are proportional, the differentials at `x` of the flow of the Gray vector
-field from time `t` solve the variational equation at `t`, with generator the linearization of
-`Y_t` in the preferred chart at `x`. -/
-private theorem hasDerivAt_mfderiv_timeDependentFlowOf_grayVectorField_self (t : ℝ) :
-    HasDerivAt (fun u ↦ (mfderiv I I (timeDependentFlowOf α.grayVectorField t u) x : E →L[ℝ] E))
-      (fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I x).symm
-        (α.grayVectorField t) (range I)) (extChartAt I x x)) t :=
-  hasDerivAt_mfderiv_timeDependentFlowOf_self_of_forall_eq_zero
-    ((contMDiff_grayVectorField hc).of_le (by simp))
-    (grayVectorField_eq_zero_of_forall_apply_eq_smul hc hx) t
-
 /-- **The linearization of the Gray vector field takes values in the contact hyperplane where the
 slices are proportional.** If the values of the slices of a smooth family of contact forms at `x`
 are the multiples `(α_u)ₓ = f u • (α_0)ₓ`, then the Gray vector fields vanish at `x`, and the
@@ -380,14 +369,13 @@ theorem apply_fderiv_mpullbackWithin_grayVectorField_of_forall_apply_eq_smul (t 
     ⟨LinearMap.toContinuousLinearMap (RoughForm.eval
         (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x : E →ₗ[ℝ] ℝ),
       fun z ↦ RoughForm.eval_apply _ x z⟩
-  -- The curve `u ↦ (α_0)ₓ(dφ_{t,u}(x) v)` is constant, with velocity `(α_0)ₓ(L_t v)` at `u = t`.
-  have hd := (ℓ.hasFDerivAt.comp_hasDerivAt t
-    ((ContinuousLinearMap.apply ℝ E v).hasFDerivAt.comp_hasDerivAt t
-      (hasDerivAt_mfderiv_timeDependentFlowOf_grayVectorField_self hc hx t))).unique
-    ((hasDerivAt_const t (ℓ v)).congr_of_eventuallyEq (Eventually.of_forall fun u ↦ by
-      simp only [Function.comp_apply, hℓ]
-      exact apply_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq_smul hc hx t u v))
-  rwa [ContinuousLinearMap.apply_apply, hℓ] at hd
+  -- The differentials `dφ_{t,u}(x)` preserve `(α_0)ₓ`.
+  rw [← hℓ]
+  exact apply_fderiv_mpullbackWithin_eq_zero_of_forall_eq_zero
+    ((contMDiff_grayVectorField hc).of_le (by simp))
+    (grayVectorField_eq_zero_of_forall_apply_eq_smul hc hx) t ℓ fun u ↦ (hℓ _).trans
+      ((apply_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq_smul hc hx t u v).trans
+        (hℓ v).symm)
 
 /-- **The linearization of the Gray vector field is infinitesimally symplectic on the contact
 hyperplane where the slices are proportional.** Let the values of the slices of a smooth family of
@@ -421,28 +409,13 @@ theorem mextDeriv_fderiv_mpullbackWithin_grayVectorField_add_eq_zero
         x : E →ₗ[ℝ] E →ₗ[ℝ] ℝ)), fun a b ↦ by
       simp only [LinearMap.coe_toContinuousLinearMap']
       exact (mextDeriv_eq_bilinFormAt _ x a b).symm⟩
-  -- The differentials of the flow from time `t`, as a curve of operators on the model space.
-  obtain ⟨F, hF⟩ : ∃ F : ℝ → E →L[ℝ] E,
-      F = fun u ↦ mfderiv I I (timeDependentFlowOf α.grayVectorField t u) x := ⟨_, rfl⟩
-  have hA : HasDerivAt F (fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I x).symm
-      (α.grayVectorField t) (range I)) (extChartAt I x x)) t := by
-    subst hF
-    exact hasDerivAt_mfderiv_timeDependentFlowOf_grayVectorField_self hc hx t
-  have hFt : F t = ContinuousLinearMap.id ℝ E := by
-    rw [hF]
-    exact mfderiv_timeDependentFlowOf_self _ t x
-  have hAv := hA.clm_apply (hasDerivAt_const t v)
-  have hAw := hA.clm_apply (hasDerivAt_const t w)
-  rw [map_zero, add_zero] at hAv hAw
-  -- The curve `u ↦ dαₓ(F u v, F u w)` is constant; differentiate it at `u = t`.
-  have h := ((Bc.hasFDerivAt.comp_hasDerivAt t hAv).clm_apply hAw).unique
-    ((hasDerivAt_const t (Bc v w)).congr_of_eventuallyEq (Eventually.of_forall fun u ↦ by
-      dsimp only [Function.comp_apply]
-      rw [hB, hB, hF]
-      exact mextDeriv_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq_smul hc hx hd
-        t u hv hw))
-  rwa [Function.comp_apply, hFt, ContinuousLinearMap.id_apply, ContinuousLinearMap.id_apply, hB,
-    hB] at h
+  -- The differentials `dφ_{t,u}(x)` preserve `dαₓ` on `ξₓ`.
+  rw [← hB, ← hB]
+  exact apply_fderiv_mpullbackWithin_add_eq_zero_of_forall_eq_zero
+    ((contMDiff_grayVectorField hc).of_le (by simp))
+    (grayVectorField_eq_zero_of_forall_apply_eq_smul hc hx) t Bc fun u ↦ (hB _ _).trans
+      ((mextDeriv_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq_smul hc hx hd t u
+        hv hw).trans (hB v w).symm)
 
 end Proportional
 

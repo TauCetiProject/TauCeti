@@ -369,22 +369,49 @@ def trans (φ : s.Equiv t) (ψ : t.Equiv u) : s.Equiv u where
     simp only [PrincipalBundle.Equiv.trans_toEquiv, _root_.Equiv.trans_apply, ψ.toFrame_map,
       φ.toFrame_map]
 
-@[simp]
+/-- The identity equivalence of a lift is the identity on each fibre. Not `@[simp]`: simp proves it
+from `refl_toPrincipalBundleEquiv` and `TauCeti.PrincipalBundle.Equiv.refl_toEquiv`. -/
 theorem refl_toEquiv (s : OrthonormalFrameLift F E n G ρ) (x : X) :
     (refl s).toEquiv x = _root_.Equiv.refl (s.P x) :=
   (rfl)
 
-@[simp]
+/-- The inverse of an equivalence of lifts is the inverse on each fibre. Not `@[simp]`: simp proves
+it from `symm_toPrincipalBundleEquiv` and `TauCeti.PrincipalBundle.Equiv.symm_toEquiv`. -/
 theorem symm_toEquiv (φ : s.Equiv t) (x : X) : φ.symm.toEquiv x = (φ.toEquiv x).symm :=
   (rfl)
 
-@[simp]
+/-- A composite of equivalences of lifts is the composite on each fibre. Not `@[simp]`: simp proves
+it from `trans_toPrincipalBundleEquiv` and `TauCeti.PrincipalBundle.Equiv.trans_toEquiv`. -/
 theorem trans_toEquiv (φ : s.Equiv t) (ψ : t.Equiv u) (x : X) :
     (φ.trans ψ).toEquiv x = (φ.toEquiv x).trans (ψ.toEquiv x) :=
   (rfl)
 
+/-- The underlying equivalence of principal bundles of the identity equivalence of a lift is the
+identity. -/
+@[simp]
+theorem refl_toPrincipalBundleEquiv (s : OrthonormalFrameLift F E n G ρ) :
+    (refl s).toPrincipalBundleEquiv = .refl G s.P :=
+  (rfl)
+
+/-- The underlying equivalence of principal bundles of the inverse of an equivalence of lifts is
+the inverse of the underlying equivalence. -/
+@[simp]
+theorem symm_toPrincipalBundleEquiv (φ : s.Equiv t) :
+    φ.symm.toPrincipalBundleEquiv = φ.toPrincipalBundleEquiv.symm :=
+  (rfl)
+
+/-- The underlying equivalence of principal bundles of a composite of equivalences of lifts is
+the composite of the underlying equivalences, so the functoriality lemmas of
+`TauCeti.PrincipalBundle.Equiv` apply to it. -/
+@[simp]
+theorem trans_toPrincipalBundleEquiv (φ : s.Equiv t) (ψ : t.Equiv u) :
+    (φ.trans ψ).toPrincipalBundleEquiv =
+      φ.toPrincipalBundleEquiv.trans ψ.toPrincipalBundleEquiv :=
+  (rfl)
+
 /-- A composite of equivalences of lifts applies its two pieces in turn. Not `@[simp]`: simp
-already proves it from `trans_toEquiv` and `Equiv.trans_apply`. -/
+already proves it from `trans_toPrincipalBundleEquiv`, `TauCeti.PrincipalBundle.Equiv.trans_toEquiv`
+and `Equiv.trans_apply`. -/
 theorem trans_toEquiv_apply (φ : s.Equiv t) (ψ : t.Equiv u) (x : X) (a : s.P x) :
     (φ.trans ψ).toEquiv x a = ψ.toEquiv x (φ.toEquiv x a) :=
   (rfl)

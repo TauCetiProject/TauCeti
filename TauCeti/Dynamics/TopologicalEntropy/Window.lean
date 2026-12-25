@@ -19,6 +19,8 @@ scale `V`.
 
 ## Main results
 
+* `Dynamics.IsDynNetIn.image_zpow_neg_of_window`, `Dynamics.IsDynNetIn.of_forward_window`: the
+  comparison of the nets themselves.
 * `TauCeti.netMaxcard_le_netMaxcard_add_of_window`: for a permutation `T`, if pairs `V`-close at
   all times `|i| ≤ N` are `U`-close, then `T ^ (-N)` carries `(U, n)`-nets of the space to
   `(V, n + 2 N)`-nets.
@@ -48,25 +50,18 @@ open scoped ENNReal Uniformity
 
 variable {X : Type*}
 
-/-- **Comparison of scales through a two-sided window.** Let `T` be a permutation and `U`, `V`
-relations such that a pair is `U`-related as soon as its images under `T ^ i` are `V`-related for
-all `|i| ≤ N`. Then a `(U, n)`-dynamical net of the whole space is carried by `T ^ (-N)` to a
-`(V, n + 2 N)`-dynamical net, so `netMaxcard T univ U n ≤ netMaxcard T univ V (n + 2 N)`. -/
-theorem netMaxcard_le_netMaxcard_add_of_window (T : Equiv.Perm X) {U V : SetRel X X} {N : ℕ}
-    (hwin : ∀ x y, (∀ i : ℤ, |i| ≤ N → ((T ^ i) x, (T ^ i) y) ∈ V) → (x, y) ∈ U) (n : ℕ) :
-    netMaxcard T univ U n ≤ netMaxcard T univ V (n + 2 * N) := by
-  classical
-  refine iSup₂_le fun s hs ↦ ?_
-  have hinj : Function.Injective (T ^ (-(N : ℤ))) := Equiv.injective _
-  rw [← Finset.card_image_of_injective s hinj]
-  refine IsDynNetIn.card_le_netMaxcard ⟨subset_univ _, ?_⟩
+/-- Let `T` be a permutation and `U`, `V` relations such that a pair is `U`-related as soon as its
+images under `T ^ i` are `V`-related for all `|i| ≤ N`. Then `T ^ (-N)` carries every
+`(U, n)`-dynamical net of the whole space to a `(V, n + 2 N)`-dynamical net. -/
+theorem _root_.Dynamics.IsDynNetIn.image_zpow_neg_of_window {T : Equiv.Perm X}
+    {U V : SetRel X X} {N n : ℕ} {s : Set X} (hs : IsDynNetIn T univ U n s)
+    (hwin : ∀ x y, (∀ i : ℤ, |i| ≤ N → ((T ^ i) x, (T ^ i) y) ∈ V) → (x, y) ∈ U) :
+    IsDynNetIn T univ V (n + 2 * N) ((T ^ (-(N : ℤ))) '' s) := by
+  refine ⟨subset_univ _, ?_⟩
   -- iterates of `T` are powers of `T`
   have hit (k : ℕ) (x : X) : T^[k] x = (T ^ (k : ℤ)) x := by
     rw [zpow_natCast, Equiv.Perm.iterate_eq_pow]
-  intro a ha b hb hab
-  simp only [Finset.coe_image, mem_image, Finset.mem_coe] at ha hb
-  obtain ⟨x, hx, rfl⟩ := ha
-  obtain ⟨y, hy, rfl⟩ := hb
+  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hab
   have hxy : x ≠ y := fun h ↦ hab (h ▸ rfl)
   refine Set.disjoint_left.2 fun z hzx hzy ↦ ?_
   -- the point `w = T ^ N z` lies in the `(U, n)`-balls of both `x` and `y`
@@ -97,15 +92,28 @@ theorem netMaxcard_le_netMaxcard_add_of_window (T : Equiv.Perm X) {U V : SetRel 
     rwa [e₁, e₂]
   exact hs.2 hx hy hxy |>.ne_of_mem (key x hzx) (key y hzy) rfl
 
-/-- **Comparison of scales through a forward window.** Let `T` be a map and `U`, `V` relations
-such that a pair is `U`-related as soon as its images under `T^[i]` are `V`-related for all
-`i ≤ N`. Then every `(U, n)`-dynamical net is a `(V, n + N)`-dynamical net, so
-`netMaxcard T F U n ≤ netMaxcard T F V (n + N)`. -/
-theorem netMaxcard_le_netMaxcard_add_of_forward_window (T : X → X) (F : Set X)
-    {U V : SetRel X X} {N : ℕ}
-    (hwin : ∀ x y, (∀ i ≤ N, (T^[i] x, T^[i] y) ∈ V) → (x, y) ∈ U) (n : ℕ) :
-    netMaxcard T F U n ≤ netMaxcard T F V (n + N) := by
-  refine iSup₂_le fun s hs ↦ IsDynNetIn.card_le_netMaxcard ⟨hs.1, fun x hx y hy hxy ↦ ?_⟩
+/-- **Comparison of scales through a two-sided window.** Let `T` be a permutation and `U`, `V`
+relations such that a pair is `U`-related as soon as its images under `T ^ i` are `V`-related for
+all `|i| ≤ N`. Then a `(U, n)`-dynamical net of the whole space is carried by `T ^ (-N)` to a
+`(V, n + 2 N)`-dynamical net, so `netMaxcard T univ U n ≤ netMaxcard T univ V (n + 2 N)`. -/
+theorem netMaxcard_le_netMaxcard_add_of_window (T : Equiv.Perm X) {U V : SetRel X X} {N : ℕ}
+    (hwin : ∀ x y, (∀ i : ℤ, |i| ≤ N → ((T ^ i) x, (T ^ i) y) ∈ V) → (x, y) ∈ U) (n : ℕ) :
+    netMaxcard T univ U n ≤ netMaxcard T univ V (n + 2 * N) := by
+  classical
+  refine iSup₂_le fun s hs ↦ ?_
+  rw [← Finset.card_image_of_injective s (Equiv.injective (T ^ (-(N : ℤ))))]
+  refine IsDynNetIn.card_le_netMaxcard ?_
+  rw [Finset.coe_image]
+  exact hs.image_zpow_neg_of_window hwin
+
+/-- Let `T` be a map and `U`, `V` relations such that a pair is `U`-related as soon as its images
+under `T^[i]` are `V`-related for all `i ≤ N`. Then every `(U, n)`-dynamical net is a
+`(V, n + N)`-dynamical net. -/
+theorem _root_.Dynamics.IsDynNetIn.of_forward_window {T : X → X} {F : Set X} {U V : SetRel X X}
+    {N n : ℕ} {s : Set X} (hs : IsDynNetIn T F U n s)
+    (hwin : ∀ x y, (∀ i ≤ N, (T^[i] x, T^[i] y) ∈ V) → (x, y) ∈ U) :
+    IsDynNetIn T F V (n + N) s := by
+  refine ⟨hs.1, fun x hx y hy hxy ↦ ?_⟩
   refine Set.disjoint_left.2 fun z hzx hzy ↦ ?_
   have key : ∀ x, z ∈ (dynEntourage T V (n + N)).inv.ball x →
       z ∈ (dynEntourage T U n).inv.ball x := by
@@ -116,6 +124,16 @@ theorem netMaxcard_le_netMaxcard_add_of_forward_window (T : X → X) (F : Set X)
     rw [← Function.iterate_add_apply, ← Function.iterate_add_apply]
     exact hz _ (by omega)
   exact (hs.2 hx hy hxy).ne_of_mem (key x hzx) (key y hzy) rfl
+
+/-- **Comparison of scales through a forward window.** Let `T` be a map and `U`, `V` relations
+such that a pair is `U`-related as soon as its images under `T^[i]` are `V`-related for all
+`i ≤ N`. Then every `(U, n)`-dynamical net is a `(V, n + N)`-dynamical net, so
+`netMaxcard T F U n ≤ netMaxcard T F V (n + N)`. -/
+theorem netMaxcard_le_netMaxcard_add_of_forward_window (T : X → X) (F : Set X)
+    {U V : SetRel X X} {N : ℕ}
+    (hwin : ∀ x y, (∀ i ≤ N, (T^[i] x, T^[i] y) ∈ V) → (x, y) ∈ U) (n : ℕ) :
+    netMaxcard T F U n ≤ netMaxcard T F V (n + N) :=
+  iSup₂_le fun _ hs ↦ IsDynNetIn.card_le_netMaxcard (hs.of_forward_window hwin)
 
 variable [UniformSpace X]
 

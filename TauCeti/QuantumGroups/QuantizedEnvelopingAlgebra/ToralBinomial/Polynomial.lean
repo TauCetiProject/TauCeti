@@ -32,6 +32,10 @@ identities among these polynomials, evaluated at units of `K`-algebras.
 * `toralBinomialPolynomial_add_one`: the shift `[T; c+1 choose t+1] = u^(t+1) [T; c choose t+1] +
   u^(t-c) T⁻¹ [T; c choose t]`.
 * `invert_toralBinomialPolynomial`: `[T⁻¹; c choose m] = (-1)^m [T; m-1-c choose m]`.
+* `toralBinomialPolynomial_succ'`: peeling the first factor off `[T; c choose s+1]`, and
+  `C_quantumInteger_mul_toralBinomialPolynomial_succ`: the identity
+  `[b+1] [T; c choose s+1] = [b-s] [T; c-1 choose s+1] + [T; c-1 choose s] [T; c+b-s choose 1]`
+  for integers `b`, `c`, when `u^(s+1) ≠ u^(-(s+1))`.
 * `toralBinomialPolynomial_mul_toralBinomialPolynomial_sub`:
   `[T; c choose m] [T; c-m choose n] = [m+n choose m]_u [T; c choose m+n]`, and
   `T_neg_one_mul_toralBinomialPolynomial`, `T_one_mul_T_one_mul_toralBinomialPolynomial`: the
@@ -43,9 +47,13 @@ identities among these polynomials, evaluated at units of `K`-algebras.
   `[N + c choose m]_v ∈ ℤ[v, v⁻¹]` (`laurentEval_zpow_toralBinomialPolynomial_laurentParameter`).
 * `laurentEval_toralBinomialPolynomial_succ`: the value at a unit `x`, one factor at a time, and
   `smul_laurentEval_toralBinomialPolynomial_succ`, the same with the denominator cleared.
+* `laurentEval_zpow_smul_toralBinomialPolynomial`: for a unit `x` of a `K`-algebra,
+  `[u^d x; c choose m]_u = [x; c + d choose m]_u`.
 * `laurentEval_mul_toralBinomialPolynomial`: the `q`-Vandermonde identity
   `[xy; c choose m]_u = ∑_{a+b=m} u^(cb) [x; c choose a]_u x^b y^(-a) [y; 0 choose b]_u` for units
-  `x`, `y` of a commutative `K`-algebra, when `u^s ≠ u^(-s)` for `1 ≤ s ≤ m`.
+  `x`, `y` of a commutative `K`-algebra, when `u^s ≠ u^(-s)` for `1 ≤ s ≤ m`, and
+  `laurentEval_mul_toralBinomialPolynomial_add`, the same with two shifts:
+  `[xy; c+d choose m]_u = ∑_{a+b=m} u^(cb-da) [x; c choose a]_u x^b y^(-a) [y; d choose b]_u`.
 
 ## References
 
@@ -93,6 +101,16 @@ theorem toralBinomialPolynomial_eq_zero_of_lt {u : K} {s m : ℕ} (hs : s < m)
     (h : u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)) = 0) (c : ℤ) :
     toralBinomialPolynomial u c m = 0 :=
   prod_eq_zero (mem_range.mpr hs) (by rw [h, inv_zero, map_zero, zero_mul])
+
+/-- The toral binomial polynomial `[T; c choose m]_u` vanishes when `[m]_u! = 0`, as one of its
+inverted denominators is then `0⁻¹ = 0`. -/
+theorem toralBinomialPolynomial_eq_zero_of_quantumFactorial_eq_zero {u : K} {m : ℕ}
+    (hm : quantumFactorial u m = 0) (c : ℤ) : toralBinomialPolynomial u c m = 0 := by
+  obtain ⟨s, hs, h⟩ := quantumFactorial_eq_zero_iff.mp hm
+  rw [quantumInteger_def, div_eq_zero_iff] at h
+  rcases h with h | h
+  · exact toralBinomialPolynomial_eq_zero_of_lt hs h c
+  · exact toralBinomialPolynomial_eq_zero_of_lt (Nat.zero_lt_of_lt hs) (by simpa using h) c
 
 /-- The reflection `T ↦ T⁻¹` sends `[T; c choose m]` to `(-1)^m [T; m-1-c choose m]`. -/
 theorem invert_toralBinomialPolynomial (u : K) (c : ℤ) (m : ℕ) :
@@ -258,6 +276,20 @@ theorem laurentEval_neg_toralBinomialPolynomial (w : Kˣ) (u : K) (c : ℤ) (n :
   simp only [Units.val_neg, inv_neg]
   ring
 
+/-- **The shift of the toral binomial**: multiplying the point of evaluation by `u^d` adds `d` to
+`c`, that is, `[u^d x; c choose m]_u = [x; c + d choose m]_u`. -/
+theorem laurentEval_zpow_smul_toralBinomialPolynomial {A : Type*} [Ring A] [Algebra K A]
+    (u : Kˣ) (d c : ℤ) (m : ℕ) (x : Aˣ) :
+    laurentEval (u ^ d • x) (toralBinomialPolynomial (u : K) c m) =
+      laurentEval x (toralBinomialPolynomial (u : K) (c + d) m) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [laurentEval_toralBinomialPolynomial_succ, laurentEval_toralBinomialPolynomial_succ, ih]
+    simp only [Units.smul_inv, ← zpow_neg, Units.val_smul, Units.smul_def,
+      Units.val_zpow_eq_zpow_val, smul_smul, ← zpow_add₀ u.ne_zero]
+    ring_nf
+
 variable {R : Type*} [CommRing R] [Algebra K R]
 
 /-- The summand `u^(cb) [x; c choose a]_u x^b y^(-a) [y; 0 choose b]_u` of the `q`-Vandermonde
@@ -359,6 +391,92 @@ theorem laurentEval_mul_toralBinomialPolynomial {u : K} {m : ℕ}
     rw [laurentEval_toralBinomialPolynomial_succ, ih fun s hs => hm s (by omega), mul_smul_comm,
       hstep, hA, hB, ← sum_add_distrib, hAB, inv_smul_smul₀ hd]
 
+/-- **The `q`-Vandermonde identity for toral binomials, with two shifts**: for units `x`, `y` of a
+commutative `K`-algebra and integers `c`, `d`, if `u^s ≠ u^(-s)` for `1 ≤ s ≤ m`, then
+`[xy; c+d choose m]_u = ∑_{a+b=m} u^(cb-da) [x; c choose a]_u x^b y^(-a) [y; d choose b]_u`. -/
+theorem laurentEval_mul_toralBinomialPolynomial_add {u : K} {m : ℕ}
+    (hm : ∀ s < m, u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)) ≠ 0) (c d : ℤ) (x y : Rˣ) :
+    laurentEval (x * y) (toralBinomialPolynomial u (c + d) m) =
+      ∑ p ∈ antidiagonal m, u ^ (c * p.2 - d * p.1) •
+        (laurentEval x (toralBinomialPolynomial u c p.1) * (x : R) ^ p.2 *
+          ((y⁻¹ : Rˣ) : R) ^ p.1 * laurentEval y (toralBinomialPolynomial u d p.2)) := by
+  rcases m.eq_zero_or_pos with rfl | hpos
+  · simp
+  obtain ⟨u, rfl⟩ : IsUnit u :=
+    isUnit_iff_ne_zero.mpr (by rintro rfl; exact hm 0 hpos (by simp))
+  -- This is the identity with the shifts `c` and `0` at the units `x` and `u^d y`.
+  have hxy : x * u ^ d • y = u ^ d • (x * y) :=
+    Units.ext (by simp only [Units.val_mul, Units.val_smul, mul_smul_comm])
+  have hy : (((u ^ d • y)⁻¹ : Rˣ) : R) = (u : K) ^ (-d) • ((y⁻¹ : Rˣ) : R) := by
+    simp only [Units.smul_inv, ← zpow_neg, Units.val_smul, Units.smul_def,
+      Units.val_zpow_eq_zpow_val]
+  have h := laurentEval_mul_toralBinomialPolynomial hm c x (u ^ d • y)
+  rw [hxy, laurentEval_zpow_smul_toralBinomialPolynomial] at h
+  refine h.trans (sum_congr rfl fun p _ => ?_)
+  rw [laurentEval_zpow_smul_toralBinomialPolynomial, zero_add, hy]
+  simp only [sub_eq_add_neg, ← neg_mul, zpow_add₀ u.ne_zero, zpow_mul, zpow_natCast, smul_pow,
+    mul_smul, mul_smul_comm, smul_mul_assoc]
+
+/-- Peeling the first factor off `[K; c choose s+1]`:
+`[K; c choose s+1] = [K; c-1 choose s] (u^c T - u^(-c) T⁻¹) / (u^(s+1) - u^(-(s+1)))`. -/
+theorem toralBinomialPolynomial_succ' (u : K) (c : ℤ) (s : ℕ) :
+    toralBinomialPolynomial u c (s + 1) = toralBinomialPolynomial u (c - 1) s *
+      (C (u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)))⁻¹ *
+        (C (u ^ c) * T 1 - C (u ^ (-c)) * T (-1))) := by
+  induction s generalizing c with
+  | zero => simp [toralBinomialPolynomial_succ]
+  | succ s ih =>
+    rw [toralBinomialPolynomial_succ, ih, toralBinomialPolynomial_succ (m := s)]
+    have h1 : c - 1 - (s : ℤ) = c - ((s + 1 : ℕ) : ℤ) := by push_cast; ring
+    have h2 : (s : ℤ) - (c - 1) = ((s + 1 : ℕ) : ℤ) - c := by push_cast; ring
+    rw [h1, h2]
+    push_cast
+    ring
+
+/-- The toral binomial identity behind Lusztig's commutation formula:
+`[b+1] [K; c choose s+1] = [b-s] [K; c-1 choose s+1] + [K; c-1 choose s] [K; c+b-s choose 1]`
+for all integers `b` and `c`, provided `u^(s+1) ≠ u^(-(s+1))`. -/
+theorem C_quantumInteger_mul_toralBinomialPolynomial_succ {u : K} {s : ℕ}
+    (hs : u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)) ≠ 0) (b c : ℤ) :
+    C (quantumInteger u (b + 1)) * toralBinomialPolynomial u c (s + 1) =
+      C (quantumInteger u (b - s)) * toralBinomialPolynomial u (c - 1) (s + 1) +
+        toralBinomialPolynomial u (c - 1) s * toralBinomialPolynomial u (c + b - s) 1 := by
+  have hu : u ≠ 0 := ne_zero_of_zpow_sub_zpow_neg_ne_zero hs
+  -- `u^(s+1) - u^(-(s+1)) = (u - u⁻¹) [s+1]`
+  have hd : u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)) =
+      (u - u⁻¹) * quantumInteger u ((s : ℤ) + 1) := by
+    rw [← Nat.cast_succ, sub_inv_mul_quantumInteger_natCast, zpow_neg, zpow_natCast, inv_pow]
+  -- The two scalar identities, for the coefficients of `T` and `T⁻¹`.
+  have e1 : quantumInteger u (b + 1) * u ^ c =
+      quantumInteger u (b - s) * u ^ (c - 1 - s) +
+        quantumInteger u ((s : ℤ) + 1) * u ^ (c + b - s) := by
+    rw [show b + 1 = (b - s) + ((s : ℤ) + 1) by ring, quantumInteger_add,
+      show c - 1 - (s : ℤ) = -((s : ℤ) + 1) + c by ring,
+      show c + b - (s : ℤ) = (b - s) + c by ring, zpow_add₀ hu (-((s : ℤ) + 1)) c,
+      zpow_add₀ hu (b - s) c]
+    ring
+  have e2 : quantumInteger u (b + 1) * u ^ (-c) =
+      quantumInteger u (b - s) * u ^ ((s : ℤ) - (c - 1)) +
+        quantumInteger u ((s : ℤ) + 1) * u ^ (-(c + b - s)) := by
+    rw [show b + 1 = ((s : ℤ) + 1) + (b - s) by ring, quantumInteger_add,
+      show (s : ℤ) - (c - 1) = ((s : ℤ) + 1) + -c by ring,
+      show -(c + b - (s : ℤ)) = -(b - s) + -c by ring, zpow_add₀ hu ((s : ℤ) + 1) (-c),
+      zpow_add₀ hu (-(b - s)) (-c)]
+    ring
+  have hinv : (u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)))⁻¹ * quantumInteger u ((s : ℤ) + 1) =
+      (u - u⁻¹)⁻¹ := by
+    rw [hd, mul_inv, mul_assoc, inv_mul_cancel₀ (right_ne_zero_of_mul (hd ▸ hs)), mul_one]
+  rw [toralBinomialPolynomial_succ', toralBinomialPolynomial_succ (m := s),
+    show (1 : ℕ) = 0 + 1 from rfl, toralBinomialPolynomial_succ, toralBinomialPolynomial_zero]
+  simp only [Nat.cast_zero, zero_add, sub_zero, zero_sub, one_mul, zpow_one, zpow_neg_one]
+  set d := (u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)))⁻¹
+  have e1' := congrArg (fun x => C (d * x)) e1
+  have e2' := congrArg (fun x => C (d * x)) e2
+  simp only [mul_add, ← mul_assoc, hinv] at e1' e2'
+  simp only [map_add, map_mul] at e1' e2'
+  linear_combination (toralBinomialPolynomial u (c - 1) s * T 1) * e1' -
+    (toralBinomialPolynomial u (c - 1) s * T (-1)) * e2'
+
 end Polynomial
 
 section Value
@@ -406,29 +524,27 @@ theorem laurentEval_one_toralBinomialPolynomial_laurentParameter (c : ℤ) {m : 
     (hm : quantumFactorial (laurentParameter K) m ≠ 0) :
     laurentEval (1 : Kˣ) (toralBinomialPolynomial (laurentParameter K) c m) =
       algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial c m) := by
-  rw [algebraMap_eq_laurentEval_laurentParameter]
-  exact laurentEval_one_toralBinomialPolynomial
-    (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)) c hm
+  have h := laurentEval_one_toralBinomialPolynomial (laurentParameterUnit K) c (m := m)
+    (by rwa [val_laurentParameterUnit])
+  rwa [val_laurentParameterUnit, ← algebraMap_eq_laurentEval_laurentParameter] at h
 
 /-- The value of `[T; c choose m]` at `T = v^N` is the signed Gaussian `[N + c choose m]_v`,
 provided `[m]_v! ≠ 0`: on a vector of weight `v^N` for `K_y`, the toral binomial
 `[K_y; c choose m]` acts by this element of `ℤ[v, v⁻¹]`. -/
 theorem laurentEval_zpow_toralBinomialPolynomial_laurentParameter (N c : ℤ) {m : ℕ}
     (hm : quantumFactorial (laurentParameter K) m ≠ 0) :
-    laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ N)
-        (toralBinomialPolynomial (laurentParameter K) c m) =
+    laurentEval (laurentParameterUnit K ^ N) (toralBinomialPolynomial (laurentParameter K) c m) =
       algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial (N + c) m) := by
-  rw [algebraMap_eq_laurentEval_laurentParameter]
-  exact laurentEval_zpow_toralBinomialPolynomial
-    (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)) N c hm
+  have h := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K) N c (m := m)
+    (by rwa [val_laurentParameterUnit])
+  rwa [val_laurentParameterUnit, ← algebraMap_eq_laurentEval_laurentParameter] at h
 
 
 /-- The value of `[T; 0 choose m]` at `T = v^k`, `k ∈ ℕ`, is the Laurent quantum binomial
 `[k choose m]_v`, provided `[m]_v! ≠ 0`. -/
 theorem laurentEval_pow_toralBinomialPolynomial_zero_laurentParameter (k : ℕ) {m : ℕ}
     (hm : quantumFactorial (laurentParameter K) m ≠ 0) :
-    laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ k)
-        (toralBinomialPolynomial (laurentParameter K) 0 m) =
+    laurentEval (laurentParameterUnit K ^ k) (toralBinomialPolynomial (laurentParameter K) 0 m) =
       algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomial k m) := by
   have h := laurentEval_zpow_toralBinomialPolynomial_laurentParameter (k : ℤ) 0 hm
   rwa [zpow_natCast, add_zero, signedLaurentQuantumBinomial_natCast] at h

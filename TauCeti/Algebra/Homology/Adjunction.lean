@@ -12,7 +12,7 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.SingleFunctors
 public import Mathlib.CategoryTheory.Adjunction.Additive
 public import Mathlib.CategoryTheory.Localization.Adjunction
 public import Mathlib.CategoryTheory.Shift.Adjunction
-public import TauCeti.CategoryTheory.Shift.CommShift
+public import TauCeti.CategoryTheory.Shift.CommShift.Basic
 
 /-!
 # Adjunctions on homological complexes

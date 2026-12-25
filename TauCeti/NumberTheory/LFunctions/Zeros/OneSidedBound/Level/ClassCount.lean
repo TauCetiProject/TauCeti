@@ -79,7 +79,8 @@ private theorem level_factor_le {n : ℕ}
     _ = 31 * (x : ℝ) ^ 28 := by ring
     _ ≤ (x : ℝ) ^ 29 := by rw [pow_succ' _ 28]; gcongr; linarith
 
-private theorem natCast_mem_differentIdeal :
+/-- The integer `d q₁` lies in the different of the host field. -/
+theorem natCast_d_mul_q₁_mem_differentIdeal :
     ((P.d * P.q₁ (22 * D.e) : ℕ) : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E) := by
   have h := IsCyclotomicExtension.natCast_mul_natAbs_discr_mem_differentIdeal P.baseField E
     (P.q₁ (22 * D.e))
@@ -123,7 +124,8 @@ theorem finite_and_natCard_doubleCosetQuotient_standard_le_exp_of_principalUnita
   set Γ := (FramedHermitianSpace.standard E ι).finiteRationalPoints
   obtain ⟨hfin, hgenus⟩ :=
     FramedHermitianSpace.finite_and_natCard_doubleCosetQuotient_standard_le_of_mem_differentIdeal
-      (ι := ι) (Nat.mul_ne_zero P.prime_d.ne_zero (P.q₁_pos _).ne') D.natCast_mem_differentIdeal
+      (ι := ι) (Nat.mul_ne_zero P.prime_d.ne_zero (P.q₁_pos _).ne')
+      D.natCast_d_mul_q₁_mem_differentIdeal
   push_cast at hgenus
   have hJ : J ≠ ⊥ := fun h ↦ pow_ne_zero f D.prime_product_pos.ne' <| by
     rw [← D.absNorm_principal_level, h, Ideal.absNorm_bot]

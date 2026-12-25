@@ -49,6 +49,8 @@ A finitely generated submodule of `ℕ →₀ M` consists of functions supported
   `single a m` with `a ∈ s` through sums.
 * `Finsupp.map_eq_self_of_forall_single_eq`: a linear map fixing the basis vectors over `s` fixes
   `supported M R s`.
+* `Finsupp.iSupIndep_supported_setOf_eq`, `Finsupp.iSup_supported_setOf_eq`: the functions
+  supported on the fibres of a map form an independent family of submodules spanning everything.
 * `Finsupp.op_smul_single_one`, `Finsupp.map_single_eq_op_smul`: in the right `A`-module
   `α →₀ A`, `single k b` is `single k 1` scaled on the right by `b`, so a right-linear map is
   determined by its values on the basis vectors `single k 1`.
@@ -220,6 +222,20 @@ theorem supported_induction [AddCommMonoid M] [Module R M] {s : Set α}
     have hsub := (mem_supported R _).1 hv
     rw [support_single_add ha hm, Finset.coe_cons, Set.insert_subset_iff] at hsub
     exact add _ _ _ _ (single a hsub.1 m) (ih ((mem_supported R f).2 hsub.2))
+
+/-- The functions supported on the fibres of a map `f : α → ι` form an independent family of
+submodules. -/
+theorem iSupIndep_supported_setOf_eq [AddCommMonoid M] [Module R M] {ι : Type*} (f : α → ι) :
+    iSupIndep fun c => supported M R {x | f x = c} := fun c =>
+  (disjoint_supported_supported (s := {x | f x = c}) (t := {x | f x ≠ c})
+    (Set.disjoint_left.mpr fun _ h₁ h₂ => h₂ h₁)).mono_right
+    (iSup₂_le fun d hd => supported_mono fun _ hx => (hx : f _ = d).trans_ne hd)
+
+/-- The functions supported on the fibres of a map `f : α → ι` span all finitely supported
+functions. -/
+theorem iSup_supported_setOf_eq [AddCommMonoid M] [Module R M] {ι : Type*} (f : α → ι) :
+    ⨆ c, supported M R {x | f x = c} = ⊤ := by
+  rw [← supported_iUnion, Set.iUnion_eq_univ_iff.mpr fun x => ⟨f x, rfl⟩, supported_univ]
 
 end Finsupp
 

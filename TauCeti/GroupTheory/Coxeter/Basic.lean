@@ -27,11 +27,15 @@ agree.
 ## Main results
 
 * `TauCeti.map_alternatingWord`: mapping an alternating word replaces its two letters.
+* `TauCeti.eq_or_eq_of_mem_alternatingWord`: every letter of an alternating word in `i` and `j`
+  is `i` or `j`.
 * `TauCeti.prod_map_alternatingWord`: an alternating word of length `m`, evaluated through any
   family `f`. This is the shape in which a braid relation is checked against a family that is not
   yet known to satisfy it, so it cannot be routed through
   `CoxeterSystem.prod_alternatingWord_eq_mul_pow`, which evaluates only the simple reflections
   themselves. The evaluations at lengths `2` and `3` are special cases.
+* `TauCeti.prod_map_alternatingWord_zero` and `TauCeti.prod_map_alternatingWord_succ`: the same
+  evaluation computed recursively, by splitting off the rightmost letter.
 * `TauCeti.prod_map_braidWord_coxeterMatrixA`: distant commutation and the adjacent braid
   relation imply all type-`A` braid-word relations for a family in any monoid.
 * `TauCeti.commute_of_prod_map_braidWord` and `TauCeti.mul_mul_eq_of_prod_map_braidWord`: a
@@ -80,7 +84,28 @@ theorem map_alternatingWord {A B : Type*} (f : A → B) (a b : A) (n : ℕ) :
   | zero => simp [CoxeterSystem.alternatingWord]
   | succ n ih => simp [CoxeterSystem.alternatingWord_succ, List.concat_eq_append, ih]
 
+/-- Every letter of an alternating word in `i` and `j` is `i` or `j`. -/
+theorem eq_or_eq_of_mem_alternatingWord {B : Type*} {i j x : B} {n : ℕ}
+    (hx : x ∈ CoxeterSystem.alternatingWord i j n) : x = i ∨ x = j := by
+  obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hx
+  rw [CoxeterSystem.getElem_alternatingWord i j n k
+    (by simpa only [CoxeterSystem.length_alternatingWord] using hk)]
+  split_ifs <;> simp
+
 variable {B N : Type*} [Monoid N]
+
+/-- The alternating word of length `0`, evaluated through any family `f`. -/
+@[simp]
+theorem prod_map_alternatingWord_zero (f : B → N) (i i' : B) :
+    ((CoxeterSystem.alternatingWord i i' 0).map f).prod = 1 := by
+  simp [CoxeterSystem.alternatingWord]
+
+/-- An alternating word of length `m + 1`, evaluated through any family `f`: its rightmost letter is
+the second one. -/
+theorem prod_map_alternatingWord_succ (f : B → N) (i i' : B) (m : ℕ) :
+    ((CoxeterSystem.alternatingWord i i' (m + 1)).map f).prod =
+      ((CoxeterSystem.alternatingWord i' i m).map f).prod * f i' := by
+  simp [CoxeterSystem.alternatingWord_succ]
 
 /-- An alternating word of length `m`, evaluated through any family `f`. Unlike
 `CoxeterSystem.prod_alternatingWord_eq_mul_pow`, which evaluates the word at the simple reflections

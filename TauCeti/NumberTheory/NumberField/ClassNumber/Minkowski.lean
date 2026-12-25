@@ -9,6 +9,8 @@ public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import TauCeti.RingTheory.ClassGroup.HeightOneSpectrum
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
 
+import Mathlib.Analysis.Real.Pi.Bounds
+
 /-!
 # The Minkowski bound for the class group
 
@@ -18,7 +20,9 @@ cutoff `minkowskiClassBound` lies between one and the square root of the absolut
 
 Every ideal class of a number field contains a nonzero integral ideal of norm at most the
 Minkowski bound, so the class number is at most the number of such ideals
-(`TauCeti.NumberField.classNumber_le_card_idealsLE`).
+(`TauCeti.NumberField.classNumber_le_card_idealsLE`). The same count bounds the class number for
+every real `b` such that each ideal class contains a nonzero integral ideal of norm at most `b`
+(`TauCeti.NumberField.classNumber_le_card_idealsLE_of_forall_exists_absNorm_le`).
 
 The classes of prime ideals of norm at most the Minkowski bound generate the class group of
 any number field (`closure_classGroupMk_image_absNorm_le_eq_top`). Both the ideal count and
@@ -32,6 +36,8 @@ ideal has norm at most that of the ideal.
 
 * W. Stein, *Algebraic Number Theory, a Computational Approach*, §7.3, Lemma 7.3.1.
 * K. Conrad, *Class group calculations by Minkowski bound*, §1.
+* O. Bordellès, *An inequality for the class number*, J. Inequal. Pure Appl. Math. 7 (2006),
+  Art. 87, Lemma 1.1.
 -/
 
 public section
@@ -131,6 +137,27 @@ theorem one_le_minkowskiClassBound : 1 ≤ minkowskiClassBound K := by
     Ideal.absNorm_pos_of_nonZeroDivisors I
   exact (Nat.one_le_cast.mpr hnorm).trans hI
 
+/-- **The class-number lemma as an ideal count.** If every ideal class of `K` contains a nonzero
+integral ideal of norm at most `b`, then the class number of `K` is at most the number of nonzero
+integral ideals of `𝓞 K` of norm at most `b`.
+
+The Minkowski bound `minkowskiClassBound K` is such a `b`, and so is every real number at least
+the Minkowski bound (`classNumber_le_card_idealsLE`), such as `√|d_K|`
+(`minkowskiClassBound_le_sqrt_abs_discr`). See Bordellès (2006), Lemma 1.1. -/
+theorem classNumber_le_card_idealsLE_of_forall_exists_absNorm_le {b : ℝ}
+    (hb : ∀ C : ClassGroup (𝓞 K), ∃ I : (Ideal (𝓞 K))⁰, ClassGroup.mk0 I = C ∧
+      (Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) ≤ b) :
+    NumberField.classNumber K ≤ (TauCeti.idealsLE K b).card := by
+  classical
+  -- Each ideal class is the class of a nonzero integral ideal of norm at most `b`.
+  have hM : Set.SurjOn ClassGroup.mk0 (TauCeti.idealsLE K b : Set (Ideal (𝓞 K))⁰)
+      (Finset.univ : Finset (ClassGroup (𝓞 K))) := by
+    intro C _
+    obtain ⟨I, hI, hle⟩ := hb C
+    exact ⟨I, (TauCeti.mem_normLE _).mpr hle, hI⟩
+  have hcard := Finset.card_le_card_of_surjOn _ hM
+  rwa [Finset.card_univ, ← NumberField.classNumber] at hcard
+
 /-- **Minkowski's bound as an ideal count.** The class number of `K` is at most the number of
 nonzero integral ideals of `𝓞 K` of norm at most `x`, whenever `x` is at least the Minkowski
 bound.
@@ -138,16 +165,10 @@ bound.
 In particular, the exact Minkowski bound can be used by taking `hx := le_rfl`. -/
 theorem classNumber_le_card_idealsLE {x : ℝ}
     (hx : minkowskiClassBound K ≤ x) :
-    NumberField.classNumber K ≤ (TauCeti.idealsLE K x).card := by
-  classical
-  -- Each ideal class is the class of a nonzero integral ideal of norm at most `x`.
-  have hM : Set.SurjOn ClassGroup.mk0 (TauCeti.idealsLE K x : Set (Ideal (𝓞 K))⁰)
-      (Finset.univ : Finset (ClassGroup (𝓞 K))) := by
-    intro C _
-    obtain ⟨I, hI, hle⟩ := C.exists_ideal_of_absNorm_le_minkowskiClassBound
-    exact ⟨I, (TauCeti.mem_normLE _).mpr (hle.trans hx), hI⟩
-  have hcard := Finset.card_le_card_of_surjOn _ hM
-  rwa [Finset.card_univ, ← NumberField.classNumber] at hcard
+    NumberField.classNumber K ≤ (TauCeti.idealsLE K x).card :=
+  classNumber_le_card_idealsLE_of_forall_exists_absNorm_le K fun C ↦
+    let ⟨I, hI, hle⟩ := C.exists_ideal_of_absNorm_le_minkowskiClassBound
+    ⟨I, hI, hle.trans hx⟩
 
 /-- **Minkowski's class-group generation bound.** The classes of nonzero prime ideals of norm
 at most `B` generate the class group whenever `B` is at least the Minkowski bound.

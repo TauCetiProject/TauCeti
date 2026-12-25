@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Orientation
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Acyclic.Contraction
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.ListComputation
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Fin.SymmWeight
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.NormNum

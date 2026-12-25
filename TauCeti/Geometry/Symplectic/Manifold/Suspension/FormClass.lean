@@ -347,7 +347,7 @@ theorem closedFormHomologyPeriod_suspensionClosedForm
             (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ _) 2 v) y := by
   have h := closedFormHomologyPeriod_verticalForm_mul_singularKronecker hφ hX hdet hσ hσc v y
   rw [hv, Int.cast_one, mul_one] at h
-  rw [suspensionClosedForm_eq_add, closedFormHomologyPeriod_add, AddMonoidHom.add_apply,
+  rw [suspensionClosedForm_eq_add, closedFormHomologyPeriod_add, add_apply,
     closedFormHomologyPeriod_wedgeTimeForm, h]
 
 include hφ hdet in
@@ -375,7 +375,7 @@ theorem closedFormHomologyPeriod_suspensionClosedForm_of_singularKronecker_eq_ne
   rw [hv,
     fiberPeriodHom_singularHomologyMap_fiberInclusion_intFundamentalClass_eq_neg_integralTopForm,
     Int.cast_neg, Int.cast_one, mul_neg_one, neg_mul, neg_inj] at h
-  rw [suspensionClosedForm_eq_add, closedFormHomologyPeriod_add, AddMonoidHom.add_apply,
+  rw [suspensionClosedForm_eq_add, closedFormHomologyPeriod_add, add_apply,
     closedFormHomologyPeriod_wedgeTimeForm, h]
 
 end Surface
