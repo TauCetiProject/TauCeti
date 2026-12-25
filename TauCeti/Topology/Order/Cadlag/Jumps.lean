@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Continuity
-public import Mathlib.Topology.Instances.NNReal.Lemmas
+public import Mathlib.Topology.Order.Compact
 public import Mathlib.Topology.Sequences
 public import TauCeti.Topology.Order.Cadlag.OscillationExit
 import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Order.OrderIsoNat
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
-import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Topology.EMetricSpace.Truncated
 import TauCeti.Topology.Sequences
@@ -36,9 +35,9 @@ facts that make the Skorokhod space of càdlàg paths workable.
   `IsCadlag.countable_setOf_dist_leftLim_pos`: the jump times form a countable set.
 * `IsCadlag.eventually_edist_lt`: near a time `t`, any two values of `f` are closer than any bound
   exceeding the jump of `f` at `t`.
-* `IsCadlag.exists_pos_norm_sub_lt`: for a path `ℝ≥0 → E` in a normed group, near a time `p` the
+* `IsCadlag.exists_pos_norm_sub_lt`: for a path in a seminormed group, near a time `p` the
   increment over a cell containing `p` is close to the jump at `p`, and over any other cell it is
-  close to `0`; `IsCadlag.exists_pos_norm_sub_lt_add`: on `[0, T]`, the increment over a short
+  close to `0`; `IsCadlag.exists_pos_norm_sub_lt_add`: on `[S, T]`, the increment over a short
   enough cell exceeds the largest jump in the cell by less than any given `η > 0`.
 * `IsCadlag.tendsto_subseq`: along any sequence of times in a compact set, the values of `f`
   have a subsequence converging to a value `f σ` or a left limit `f.leftLim σ` at a time `σ` of
@@ -50,7 +49,8 @@ bottom element, such as `ℝ≥0`, and read off the jumps from the iterated osci
 `TauCeti.oscillationExit`: a jump of size at least `2ε` can only occur at an `ε`-oscillation
 exit time (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`). The exceptions are
 `IsCadlag.eventually_edist_lt`, which needs only a linear order with the order topology, and the
-increment estimates, which are stated for paths on `ℝ≥0` in a normed group.
+increment estimates, which take the time domain to be a linearly ordered pseudo-metric space with
+the order topology and the path to be valued in a seminormed group.
 
 ## References
 
@@ -242,13 +242,12 @@ end Oscillation
 
 section Increments
 
-open scoped NNReal
-
-variable {E : Type*} [NormedAddCommGroup E] {x : ℝ≥0 → E}
+variable {X E : Type*} [LinearOrder X] [PseudoMetricSpace X] [OrderTopology X]
+  [SeminormedAddCommGroup E] {x : X → E}
 
 /-- Near a time `p`, the increment `x v - x u` of a càdlàg path over a cell `(u, v]` containing `p`
 is close to the jump of `x` at `p`, and the increment over every other cell is close to `0`. -/
-theorem exists_pos_norm_sub_lt (hx : IsCadlag x) (p : ℝ≥0) {η : ℝ} (hη : 0 < η) :
+theorem exists_pos_norm_sub_lt (hx : IsCadlag x) (p : X) {η : ℝ} (hη : 0 < η) :
     ∃ r > 0, ∀ u v, u ≤ v → dist u p < r → dist v p < r →
       (p ∈ Ioc u v → ‖x v - x u - (x p - leftLim x p)‖ < η) ∧
       (p ∉ Ioc u v → ‖x v - x u‖ < η) := by
@@ -284,21 +283,20 @@ theorem exists_pos_norm_sub_lt (hx : IsCadlag x) (p : ℝ≥0) {η : ℝ} (hη :
         _ ≤ ‖x v - x p‖ + ‖x u - x p‖ := norm_sub_le _ _
         _ < η := by linarith
 
-/-- On `[0, T]`, an increment of a càdlàg path over a short enough cell exceeds the largest jump in
+/-- On `[S, T]`, an increment of a càdlàg path over a short enough cell exceeds the largest jump in
 the cell by less than `η`. -/
-theorem exists_pos_norm_sub_lt_add (hx : IsCadlag x) (T : ℝ≥0) {η : ℝ} (hη : 0 < η) :
-    ∃ δ > 0, ∀ u v, u ≤ v → v ≤ T → v - u < δ → ∀ κ, 0 ≤ κ →
+theorem exists_pos_norm_sub_lt_add [CompactIccSpace X] (hx : IsCadlag x) (S T : X) {η : ℝ}
+    (hη : 0 < η) :
+    ∃ δ > 0, ∀ u v, S ≤ u → u ≤ v → v ≤ T → dist v u < δ → ∀ κ, 0 ≤ κ →
       (∀ p ∈ Ioc u v, ‖x p - leftLim x p‖ ≤ κ) → ‖x v - x u‖ < κ + η := by
   choose r hr0 hr using fun p ↦ hx.exists_pos_norm_sub_lt p hη
-  obtain ⟨δ, hδ, hcover⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc (a := 0) (b := T))
+  obtain ⟨δ, hδ, hcover⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc (a := S) (b := T))
     (fun p ↦ Metric.isOpen_ball (x := p) (ε := r p))
     (fun p _ ↦ mem_iUnion.2 ⟨p, Metric.mem_ball_self (hr0 p)⟩)
-  refine ⟨δ.toNNReal, Real.toNNReal_pos.2 hδ, fun u v huv hvT hδuv κ hκ hjump ↦ ?_⟩
-  obtain ⟨p, hp⟩ := hcover u ⟨bot_le, huv.trans hvT⟩
+  refine ⟨δ, hδ, fun u v hSu huv hvT hδuv κ hκ hjump ↦ ?_⟩
+  obtain ⟨p, hp⟩ := hcover u ⟨hSu, huv.trans hvT⟩
   have hu : dist u p < r p := hp (Metric.mem_ball_self hδ)
-  have hv : dist v p < r p := hp <| by
-    rw [Metric.mem_ball, NNReal.dist_eq, abs_of_nonneg (by simpa using huv), ← NNReal.coe_sub huv]
-    exact (Real.lt_toNNReal_iff_coe_lt).1 hδuv
+  have hv : dist v p < r p := hp hδuv
   by_cases hpc : p ∈ Ioc u v
   · have h := (hr p u v huv hu hv).1 hpc
     have := norm_sub_norm_le (x v - x u) (x p - leftLim x p)

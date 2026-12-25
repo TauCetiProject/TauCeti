@@ -48,17 +48,19 @@ open scoped NNReal Topology
 
 namespace IsCadlag
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] {x : ℝ≥0 → E}
-
 /-- Let `f` vanish on the open ball of radius `ε > 0`. On a window `(a, b]`, only finitely many
 jumps of a càdlàg path lie outside that ball, so `f` vanishes on the jumps at all but finitely many
 times: the sum `∑ᶠ s ∈ Ioc a b, f (x s - leftLim x s)` over the jumps is a finite sum. -/
-theorem finite_Ioc_inter_support_jump (hx : IsCadlag x) {f : E → F} {ε : ℝ} (hε : 0 < ε)
-    (hf0 : ∀ y, ‖y‖ < ε → f y = 0) (a b : ℝ≥0) :
+theorem finite_Ioc_inter_support_jump {X E F : Type*} [ConditionallyCompleteLinearOrderBot X]
+    [TopologicalSpace X] [OrderTopology X] [SeminormedAddCommGroup E] [Zero F] {x : X → E}
+    (hx : IsCadlag x) {f : E → F} {ε : ℝ} (hε : 0 < ε) (hf0 : ∀ y, ‖y‖ < ε → f y = 0)
+    (a b : X) :
     (Ioc a b ∩ support fun s ↦ f (x s - leftLim x s)).Finite := by
   refine (hx.finite_setOf_dist_leftLim_gt (half_pos hε) b).subset fun s ⟨hs, hfs⟩ ↦ ⟨hs.2, ?_⟩
   rw [dist_eq_norm']
   exact (half_lt_self hε).trans_le (not_lt.1 fun hlt ↦ hfs (hf0 _ hlt))
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] {x : ℝ≥0 → E}
 
 /-- Let `J` contain every jump in `(a, b]` larger than `ε / 2`, and let `(u, v] ⊆ (a, b]` be a cell
 holding at most one point of `J`, over which the increment of `x` is smaller than `ε` as soon as
@@ -171,20 +173,19 @@ theorem exists_pos_norm_sum_sub_finsum_mem_lt (hx : IsCadlag x) {f : E → F} (h
     exact (half_lt_self hε).trans_le (not_lt.1 fun hlt ↦ h.2 (hf0 _ hlt))
   -- `ρ`: increments within `ρ` of a jump in `J` give values of `f` within `η'` of its value.
   set η' := η / (J.card + 1) with hη'
-  have hη'0 : 0 < η' := div_pos hη (by positivity)
   obtain ⟨ρ, hcont, hρ⟩ : ∃ ρ : ℝ, (∀ s ∈ J, ∀ y, ‖y - (x s - leftLim x s)‖ < ρ →
       ‖f y - f (x s - leftLim x s)‖ < η') ∧ 0 < ρ := by
     refine (((Finset.eventually_all J).2 fun s _ ↦ ?_).and self_mem_nhdsWithin).exists
       (f := 𝓝[>] (0 : ℝ))
-    obtain ⟨ρ₀, hρ₀, h⟩ :=
-      Metric.continuousAt_iff.1 (hf.continuousAt (x := x s - leftLim x s)) η' hη'0
+    obtain ⟨ρ₀, hρ₀, h⟩ := Metric.continuousAt_iff.1 (hf.continuousAt (x := x s - leftLim x s))
+      η' (div_pos hη (by positivity))
     filter_upwards [Ioo_mem_nhdsGT hρ₀] with ρ hρ y hy
     rw [← dist_eq_norm] at hy ⊢
     exact h (hy.trans hρ.2)
   -- `δ`: small enough for the local estimates at the points of `J`, for the estimate away from
   -- large jumps, and to separate the points of `J`.
   choose r hr0 hr using fun p ↦ hx.exists_pos_norm_sub_lt p hρ
-  obtain ⟨δ₀, hδ₀, hδ₀'⟩ := hx.exists_pos_norm_sub_lt_add b (half_pos hε)
+  obtain ⟨δ₀, hδ₀, hδ₀'⟩ := hx.exists_pos_norm_sub_lt_add 0 b (half_pos hε)
   have hev (c : ℝ) (hc : 0 < c) : ∀ᶠ δ : ℝ≥0 in 𝓝[>] 0, (δ : ℝ) < c :=
     nhdsWithin_le_nhds ((NNReal.continuous_coe.tendsto 0).eventually
       (eventually_lt_nhds (by simpa using hc)))
@@ -200,9 +201,10 @@ theorem exists_pos_norm_sum_sub_finsum_mem_lt (hx : IsCadlag x) {f : E → F} (h
   rw [hfin]
   refine (norm_sum_sub_sum_le hf0 hmemJ hcont
     (fun s hs u v huv hus hvs ↦ (hr s u v huv (hus.trans (hδr s hs)) (hvs.trans (hδr s hs))).1)
-    (fun u v huv hvb hvu h ↦ by
-      have := hδ₀' u v huv hvb (hvu.trans (by exact_mod_cast hδδ₀)) (ε / 2) (half_pos hε).le h
-      linarith) hgap hu hu0 hun hmesh).trans_lt ?_
+    (fun u v huv hvb hvu h ↦ by linarith [hδ₀' u v zero_le huv hvb (by
+      rw [NNReal.dist_eq, ← NNReal.coe_sub huv, NNReal.abs_eq]
+      exact (NNReal.coe_lt_coe.2 hvu).trans hδδ₀) (ε / 2) (half_pos hε).le h])
+    hgap hu hu0 hun hmesh).trans_lt ?_
   rw [hη', mul_div_assoc', div_lt_iff₀ (by positivity)]
   linarith
 
