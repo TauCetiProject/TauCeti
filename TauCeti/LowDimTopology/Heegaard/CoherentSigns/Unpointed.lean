@@ -288,14 +288,12 @@ variable [DecidableEq Basepoint] (hA : ∀ z, A z ∈ H.unpointed.periodicDomain
 
 include hA hA'
 
-variable [Fintype Basepoint]
-
 /-- **Signs through the basepoints.** Let `A z` be periodic domains of the diagram with its
 basepoints forgotten, `A z` with multiplicity one at `z` and zero at the other basepoints. The
 sign of a domain `D` from `x` to `y` is that of the domain `D - ∑_z n_z(D) A(z)` avoiding the
 basepoints in the restriction, times the product of the signs of the `A z` at `y` to the powers
 `n_z(D)`. -/
-theorem sign_eq_sign_restrict_mul_prod_zpow (hD : H.IsDomainBetween x y D) :
+theorem sign_eq_sign_restrict_mul_prod_zpow [Fintype Basepoint] (hD : H.IsDomainBetween x y D) :
     s.sign x y D =
       (restrict s).sign x y (D - ∑ z, D (H.basepoint z) • A z) *
         ∏ z, familySign A s y z ^ D (H.basepoint z) := by
@@ -309,7 +307,6 @@ theorem sign_eq_sign_restrict_mul_prod_zpow (hD : H.IsDomainBetween x y D) :
     sign_sum_zsmul s y _ _ hA,
     sign_restrict_of_forall_apply_basepoint_eq_zero _ (sub_sum_smul_apply_basepoint_eq_zero hA' D)]
 
-omit [Fintype Basepoint] in
 /-- A coherent sign system through the basepoints is determined by its restriction to the domains
 avoiding the basepoints and the signs of a family of periodic domains `A z` of the diagram with
 its basepoints forgotten, `A z` with multiplicity one at `z` and zero at the other basepoints. -/
@@ -331,44 +328,54 @@ the coherent sign system through the basepoints with
 (`CoherentSigns.restrict_extendFamily`) and gives each `A z` the sign `ε_z`
 (`CoherentSigns.familySign_extendFamily`). -/
 noncomputable def extendFamily :
-    H.CoherentSigns × (Basepoint → ℤˣ) →* H.unpointed.CoherentSigns where
-  toFun p :=
-    { sign x y D := if H.IsDomainBetween x y D then
-        p.1.sign x y (D - ∑ z, D (H.basepoint z) • A z) * ∏ z, p.2 z ^ D (H.basepoint z) else 1
-      sign_add {x y w D E} hD _ hE _ := by
-        replace hD := H.isDomainBetween_unpointed.mp hD
-        replace hE := H.isDomainBetween_unpointed.mp hE
-        have h : D + E - ∑ z, (D + E) (H.basepoint z) • A z =
-            D - ∑ z, D (H.basepoint z) • A z + (E - ∑ z, E (H.basepoint z) • A z) := by
-          simp only [Pi.add_apply, add_smul, sum_add_distrib]
-          abel
-        rw [ite_eq_left (hD.add hE), ite_eq_left hD, ite_eq_left hE, h,
-          p.1.sign_add (hD.sub_sum_smul_of_mem_periodicDomains_unpointed (fun z _ => hA z) _)
-            (sub_sum_smul_apply_basepoint_eq_zero hA' D)
-            (hE.sub_sum_smul_of_mem_periodicDomains_unpointed (fun z _ => hA z) _)
-            (sub_sum_smul_apply_basepoint_eq_zero hA' E)]
-        simp only [Pi.add_apply, zpow_add, prod_mul_distrib]
-        exact mul_mul_mul_comm _ _ _ _
-      sign_eq_one h := ite_eq_right fun hD => h ⟨H.isDomainBetween_unpointed.mpr hD, isEmptyElim⟩ }
-  map_one' := ext_of_forall fun x y D _ _ => by simp
-  map_mul' p q := ext_of_forall fun x y D hD _ => by
-    simp only [sign_mul, Pi.mul_apply, ite_eq_left (H.isDomainBetween_unpointed.mp hD),
-      Prod.fst_mul, Prod.snd_mul, mul_zpow, prod_mul_distrib]
-    exact mul_mul_mul_comm _ _ _ _
+    H.CoherentSigns × (Basepoint → ℤˣ) →* H.unpointed.CoherentSigns :=
+  -- The formula takes the sum and the product over all basepoints, of which there are finitely
+  -- many by `hA'`.
+  letI := finite_basepoint_of_apply_eq_ite hA'
+  letI := Fintype.ofFinite Basepoint
+  { toFun := fun p =>
+      { sign x y D := if H.IsDomainBetween x y D then
+          p.1.sign x y (D - ∑ z, D (H.basepoint z) • A z) * ∏ z, p.2 z ^ D (H.basepoint z) else 1
+        sign_add {x y w D E} hD _ hE _ := by
+          replace hD := H.isDomainBetween_unpointed.mp hD
+          replace hE := H.isDomainBetween_unpointed.mp hE
+          have h : D + E - ∑ z, (D + E) (H.basepoint z) • A z =
+              D - ∑ z, D (H.basepoint z) • A z + (E - ∑ z, E (H.basepoint z) • A z) := by
+            simp only [Pi.add_apply, add_smul, sum_add_distrib]
+            abel
+          rw [ite_eq_left (hD.add hE), ite_eq_left hD, ite_eq_left hE, h,
+            p.1.sign_add (hD.sub_sum_smul_of_mem_periodicDomains_unpointed (fun z _ => hA z) _)
+              (sub_sum_smul_apply_basepoint_eq_zero hA' D)
+              (hE.sub_sum_smul_of_mem_periodicDomains_unpointed (fun z _ => hA z) _)
+              (sub_sum_smul_apply_basepoint_eq_zero hA' E)]
+          simp only [Pi.add_apply, zpow_add, prod_mul_distrib]
+          exact mul_mul_mul_comm _ _ _ _
+        sign_eq_one h := ite_eq_right fun hD =>
+          h ⟨H.isDomainBetween_unpointed.mpr hD, isEmptyElim⟩ }
+    map_one' := ext_of_forall fun x y D _ _ => by simp
+    map_mul' p q := ext_of_forall fun x y D hD _ => by
+      simp only [sign_mul, Pi.mul_apply, ite_eq_left (H.isDomainBetween_unpointed.mp hD),
+        Prod.fst_mul, Prod.snd_mul, mul_zpow, prod_mul_distrib]
+      exact mul_mul_mul_comm _ _ _ _ }
 
 /-- The sign of a domain in the extension through the basepoints of a coherent sign system `s₀`
 along the family `A` with the signs `ε`. -/
-theorem sign_extendFamily_of_isDomainBetween (p : H.CoherentSigns × (Basepoint → ℤˣ))
-    (hD : H.IsDomainBetween x y D) :
+theorem sign_extendFamily_of_isDomainBetween [Fintype Basepoint]
+    (p : H.CoherentSigns × (Basepoint → ℤˣ)) (hD : H.IsDomainBetween x y D) :
     (extendFamily hA hA' p).sign x y D =
-      p.1.sign x y (D - ∑ z, D (H.basepoint z) • A z) * ∏ z, p.2 z ^ D (H.basepoint z) :=
-  ite_eq_left hD
+      p.1.sign x y (D - ∑ z, D (H.basepoint z) • A z) * ∏ z, p.2 z ^ D (H.basepoint z) := by
+  -- Any two `Fintype` instances give the same sum and product.
+  have := finite_basepoint_of_apply_eq_ite hA'
+  obtain rfl := Subsingleton.elim ‹Fintype Basepoint› (Fintype.ofFinite Basepoint)
+  exact ite_eq_left hD
 
 /-- The extension through the basepoints along the family `A` with the signs `ε` gives each `A z`
 the sign `ε_z` at every generator. -/
 @[simp]
 theorem familySign_extendFamily (p : H.CoherentSigns × (Basepoint → ℤˣ)) :
     familySign A (extendFamily hA hA' p) = fun _ => p.2 := by
+  have := finite_basepoint_of_apply_eq_ite hA'
+  have := Fintype.ofFinite Basepoint
   refine funext fun x => funext fun z => ?_
   rw [familySign_apply, sign_extendFamily_of_isDomainBetween hA hA' p
       ((H.mem_periodicDomains_unpointed_iff x).mp (hA z))]
@@ -381,6 +388,8 @@ theorem familySign_extendFamily (p : H.CoherentSigns × (Basepoint → ℤˣ)) :
 @[simp]
 theorem restrict_extendFamily (p : H.CoherentSigns × (Basepoint → ℤˣ)) :
     restrict (extendFamily hA hA' p) = p.1 :=
+  have := finite_basepoint_of_apply_eq_ite hA'
+  have := Fintype.ofFinite Basepoint
   ext_of_forall fun x y D hD hD₀ => by
     rw [sign_restrict_of_forall_apply_basepoint_eq_zero _ hD₀,
       sign_extendFamily_of_isDomainBetween hA hA' p hD]
@@ -410,7 +419,6 @@ theorem coe_kerFamilySignEquiv_symm_apply (s₀ : H.CoherentSigns) :
       extendFamily hA hA' (s₀, 1) :=
   (rfl)
 
-omit [Fintype Basepoint] in
 /-- **Coherent sign systems through the basepoints up to gauge.** A coherent sign system through
 the basepoints is a gauge transformation exactly when the characters of its restriction are
 trivial and it gives every domain of the family `A` the sign `1` at every generator. -/
@@ -425,7 +433,6 @@ theorem mem_range_coboundary_unpointed_iff_familySign
   · rw [restrict_coboundary, hg]
   · rw [familySign_coboundary, h]
 
-omit [Fintype Basepoint] in
 /-- When every generator is joined to `x` by a domain, the coherent sign systems through the
 basepoints whose restriction has trivial character at `x` and which give every domain of the
 family `A` the sign `1` at `x` are the gauge transformations. -/
@@ -526,17 +533,20 @@ basepoint with `s(x, y, D) = s₀(x, y, D - n_z(D) Σ) ε^{n_z(D)}`, the extensi
 (`CoherentSigns.restrict_extend`) and gives the surface the sign `ε`
 (`CoherentSigns.surfaceSign_extend`). -/
 noncomputable def extend : H.CoherentSigns × ℤˣ →* H.unpointed.CoherentSigns :=
-  letI := Fintype.ofSubsingleton z
+  letI := uniqueOfSubsingleton z
   (extendFamily (A := fun _ => 1) (fun _ => H.one_mem_periodicDomains_unpointed)
-    one_apply_basepoint).comp ((MonoidHom.id _).prodMap (Pi.constMonoidHom Basepoint ℤˣ))
+    one_apply_basepoint).comp
+      ((MonoidHom.id _).prodMap (MulEquiv.piUnique fun _ : Basepoint => ℤˣ).symm.toMonoidHom)
 
 /-- The extension through the basepoint `z` with the sign `ε` for the surface is the extension
-along the whole surface with the sign `ε` for every basepoint; this unfolds the definition. -/
+along the whole surface with the sign `ε` for every basepoint. -/
 private theorem extend_apply (p : H.CoherentSigns × ℤˣ) :
-    letI := Fintype.ofSubsingleton z
     extend z p = extendFamily (A := fun _ => 1) (fun _ => H.one_mem_periodicDomains_unpointed)
       one_apply_basepoint (p.1, fun _ => p.2) :=
-  rfl
+  congrArg (extendFamily (A := fun _ => 1) (fun _ => H.one_mem_periodicDomains_unpointed)
+    one_apply_basepoint) <| Prod.ext rfl <| funext fun z' => by
+      obtain rfl := Subsingleton.elim z' z
+      rfl
 
 /-- The sign of a domain in the extension through the basepoint `z` of a coherent sign system `s₀`
 with the sign `ε` for the surface. -/
@@ -558,7 +568,6 @@ theorem sign_extend_self_one (p : H.CoherentSigns × ℤˣ) (x : H.Generator) :
 /-- The extension through the basepoint of a coherent sign system restricts to it. -/
 @[simp]
 theorem restrict_extend (p : H.CoherentSigns × ℤˣ) : restrict (extend z p) = p.1 := by
-  let := Fintype.ofSubsingleton z
   rw [extend_apply, restrict_extendFamily]
 
 /-- The extension through the basepoint with the sign `ε` for the surface gives the surface the
@@ -614,7 +623,6 @@ noncomputable def quotientRangeCoboundaryUnpointedEquiv (x : H.Generator)
     (hx : ∀ y, ∃ D, H.IsDomainBetween x y D) :
     H.unpointed.CoherentSigns ⧸ (coboundary H.unpointed).range ≃*
       AddChar H.periodicDomains ℤˣ × ℤˣ :=
-  letI := Fintype.ofSubsingleton z
   letI := uniqueOfSubsingleton z
   (quotientRangeCoboundaryFamilySignEquiv (A := fun _ => 1)
     (fun _ => H.one_mem_periodicDomains_unpointed) one_apply_basepoint x hx).trans

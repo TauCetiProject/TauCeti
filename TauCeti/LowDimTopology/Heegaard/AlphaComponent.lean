@@ -89,9 +89,10 @@ surface is connected (`TauCeti.HeegaardRegionSystem.IsSurfaceConnected`) when an
   two when `C` is a sphere with holes.
 * `TauCeti.HeegaardRegionSystem.basepoint_injective_of_sameAlphaComponent`: basepoints which lie in
   distinct components of `Σ - α` lie in distinct regions.
-* `TauCeti.HeegaardRegionSystem.sum_smul_alphaComponentDomain_apply_mem_Ico`: when the basepoints
-  lie in distinct components of `Σ - α`, a combination of the domains of their components with
-  coefficients in `[0, m)`, for `m > 0`, has its values in `[0, m)`.
+* `TauCeti.HeegaardRegionSystem.sum_smul_alphaComponentDomain_basepoint_apply_mem`: when the
+  basepoints picked out by a family lie in distinct components of `Σ - α`, a combination of the
+  domains of their components with coefficients in a set containing `0` has its values in that
+  set.
 * `TauCeti.HeegaardRegionSystem.isDomainBetween_self_iff_sub_sum_smul_mem_periodicDomains`: a
   domain from `x` to `x` is a periodic domain plus `∑ᵢ n_{zᵢ}(E) A(zᵢ)`.
 * `TauCeti.HeegaardRegionSystem.maslovIndex_one_eq_two_mul_card`: in a balanced diagram the
@@ -531,20 +532,23 @@ theorem sum_smul_alphaComponentDomain_basepoint_apply {W : Type*} [Fintype W] {�
         smul_zero]) (fun h => absurd (mem_univ j) h),
     alphaComponentDomain_of_sameAlphaComponent hr, smul_eq_mul, mul_one]
 
-/-- When distinct basepoints lie in distinct components of `Σ - α`, a combination of the domains of
-their components with coefficients in `[0, m)`, for `m > 0`, has its values in `[0, m)`. -/
-theorem sum_smul_alphaComponentDomain_apply_mem_Ico
-    (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
-    {m : ℤ} (hm : 0 < m) {c : Basepoint → ℤ} (hc : ∀ z, c z ∈ Set.Ico 0 m) (r : Region) :
-    (∑ z, c z • H.alphaComponentDomain (H.basepoint z)) r ∈ Set.Ico 0 m := by
-  by_cases h : ∃ z, H.SameAlphaComponent r (H.basepoint z)
-  · obtain ⟨z, hr⟩ := h
-    rw [sum_smul_alphaComponentDomain_basepoint_apply (ι := fun z => z) hz c hr]
-    exact hc z
-  · rw [Finset.sum_apply, sum_eq_zero fun z _ => by
-      rw [Pi.smul_apply, alphaComponentDomain_of_not_sameAlphaComponent fun hr => h ⟨z, hr⟩,
+omit [Fintype Basepoint] in
+/-- When the basepoints picked out by `ι` lie in distinct components of `Σ - α`, a combination
+`∑ᵢ cᵢ A(z_{ι i})` of the domains of their components, with coefficients in a set `s` containing
+`0`, has its values in `s`. -/
+theorem sum_smul_alphaComponentDomain_basepoint_apply_mem {W : Type*} [Fintype W]
+    {ι : W → Basepoint}
+    (hι : ∀ i j, H.SameAlphaComponent (H.basepoint (ι i)) (H.basepoint (ι j)) → i = j)
+    {s : Set ℤ} (h0 : 0 ∈ s) {c : W → ℤ} (hc : ∀ i, c i ∈ s) (r : Region) :
+    (∑ i, c i • H.alphaComponentDomain (H.basepoint (ι i))) r ∈ s := by
+  by_cases h : ∃ i, H.SameAlphaComponent r (H.basepoint (ι i))
+  · obtain ⟨i, hr⟩ := h
+    rw [sum_smul_alphaComponentDomain_basepoint_apply hι c hr]
+    exact hc i
+  · rw [Finset.sum_apply, sum_eq_zero fun i _ => by
+      rw [Pi.smul_apply, alphaComponentDomain_of_not_sameAlphaComponent fun hr => h ⟨i, hr⟩,
         smul_zero]]
-    exact ⟨le_rfl, hm⟩
+    exact h0
 
 omit [Fintype Basepoint] in
 /-- When the basepoints picked out by `ι` lie in distinct components of `Σ - α`, the domains of the

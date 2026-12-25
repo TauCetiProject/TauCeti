@@ -111,7 +111,7 @@ then the periodic values vanish: a domain whose boundary is a combination of who
 a domain plus a combination of these components of `Σ - α`. With two or more `w`'s, the domains
 with multiplicity zero at the `w`'s include the differences `A - B` of the components of `Σ - α`
 and `Σ - β` through the same `w`, so `hP` does not ask them to be zero. -/
-theorem periodicComponentAlexanderValues_eq_bot_of_forall_eq_zero {W : Type*} [Finite W]
+theorem periodicComponentAlexanderValues_eq_bot_of_forall_eq_zero {W : Type*}
     {ι : W → Basepoint}
     (hι : ∀ i j, H.SameAlphaComponent (H.basepoint (ι i)) (H.basepoint (ι j)) → i = j)
     (hP : ∀ P : Region → ℤ, H.alphaArcBoundary (H.alphaBoundary P) = 0 →
@@ -120,6 +120,9 @@ theorem periodicComponentAlexanderValues_eq_bot_of_forall_eq_zero {W : Type*} [F
     (hA : ∀ i, H.componentAlexanderMultiplicity ws zs
       (H.alphaComponentDomain (H.basepoint (ι i))) = 0) :
     H.periodicComponentAlexanderValues ws zs = ⊥ := by
+  have := H.finite_region
+  have := Finite.of_injective (H.basepoint ∘ ι) fun i j (h : H.basepoint (ι i) = _) =>
+    hι i j (h ▸ .refl _)
   have := Fintype.ofFinite W
   refine periodicComponentAlexanderValues_eq_bot_iff.mpr fun E hα hβ => ?_
   -- `E` minus its components of `Σ - α` through the `w`'s vanishes at the `w`'s
@@ -141,7 +144,7 @@ multiplicity vectors, as when each of them contains exactly one `w` and one `z`,
 component of the link. If every domain with multiplicity zero at the `w`'s whose boundary is a
 combination of whole curves is a combination of the point-stabilization domains of the `w`'s, the
 combinatorial form of `H₂(Y; ℤ) = 0`, then the periodic values vanish. -/
-theorem periodicComponentAlexanderValues_eq_bot_of_forall_mem_closure {W : Type*} [Finite W]
+theorem periodicComponentAlexanderValues_eq_bot_of_forall_mem_closure {W : Type*}
     {ι : W → Basepoint}
     (hι : ∀ i j, H.SameAlphaComponent (H.basepoint (ι i)) (H.basepoint (ι j)) → i = j)
     (hY : ∀ P : Region → ℤ, H.alphaArcBoundary (H.alphaBoundary P) = 0 →

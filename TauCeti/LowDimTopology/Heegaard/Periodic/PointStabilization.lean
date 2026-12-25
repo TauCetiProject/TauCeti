@@ -151,11 +151,12 @@ theorem mem_closure_range_pointStabilizationDomain_of_smul_mem
   have hR0 : R = 0 := by
     funext r
     refine Int.eq_zero_of_abs_lt_dvd ((abs_dvd _ _).mpr ⟨_, (congrFun hcR r).symm⟩) ?_
-    have hA := sum_smul_alphaComponentDomain_apply_mem_Ico hα (abs_pos.2 hc) ha' r
+    have h0 : (0 : ℤ) ∈ Set.Ico 0 |c| := ⟨le_rfl, abs_pos.2 hc⟩
+    have hA := sum_smul_alphaComponentDomain_basepoint_apply_mem (ι := id) hα h0 ha' r
     -- The components of `Σ - β` are the components of `Σ - α` of the exchanged diagram.
-    have hB := sum_smul_alphaComponentDomain_apply_mem_Ico (H := H.swap) (by simpa using hβ)
-      (abs_pos.2 hc) ha' r
-    simp only [alphaComponentDomain_swap, swap_basepoint] at hB
+    have hB := sum_smul_alphaComponentDomain_basepoint_apply_mem (H := H.swap) (ι := id)
+      (by simpa using hβ) h0 ha' r
+    simp only [alphaComponentDomain_swap, swap_basepoint, id_eq] at hA hB
     simp only [hR, pointStabilizationDomain_def, smul_sub, sum_sub_distrib, Pi.sub_apply]
     exact abs_sub_lt_of_nonneg_of_lt hA.1 hA.2 hB.1 hB.2
   rw [hR0, smul_eq_zero, sub_eq_zero] at hcR
