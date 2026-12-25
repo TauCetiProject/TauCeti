@@ -70,17 +70,22 @@ private theorem natCard_mul_natCard_GL_trace_eq_of_linearOrder {m : Type*} [Fint
     rwa [inf_eq_left.mpr UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup,
       UpperTriangularGroup.relIndex_upperUnitriangularGroup, Nat.card_units,
       natCard_upperUnitriangularGroup, eq_comm] at h
-  have hGL : Nat.card B + Nat.card ((B : Set (GL m K))ᶜ : Set (GL m K)) = Nat.card (GL m K) :=
-    Set.ncard_add_ncard_compl (B : Set (GL m K))
+  have hGL : Nat.card B + Nat.card ((B : Set (GL m K))ᶜ : Set (GL m K)) = Nat.card (GL m K) := by
+    rw [← SetLike.coe_sort_coe, Nat.card_coe_set_eq, Nat.card_coe_set_eq, Set.ncard_add_ncard_compl]
   have htrace : Nat.card {g : B // ((g : GL m K) : Matrix m m K).trace = c} +
       Nat.card {g : GL m K // g ∈ (B : Set (GL m K))ᶜ ∧ (g : Matrix m m K).trace = c} =
         Nat.card {g : GL m K // (g : Matrix m m K).trace = c} := by
-    have h := Set.ncard_inter_add_ncard_sdiff_eq_ncard
-      {g : GL m K | (g : Matrix m m K).trace = c} B
-    rw [Set.inter_comm, Set.sdiff_eq, Set.inter_comm _ (B : Set (GL m K))ᶜ] at h
+    have hB : {g : GL m K | g ∈ B ∧ (g : Matrix m m K).trace = c} =
+        {g : GL m K | (g : Matrix m m K).trace = c} ∩ B := by
+      ext g
+      simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, SetLike.mem_coe, and_comm]
+    have hBc : {g : GL m K | g ∈ (B : Set (GL m K))ᶜ ∧ (g : Matrix m m K).trace = c} =
+        {g : GL m K | (g : Matrix m m K).trace = c} \ B := by
+      ext g
+      simp only [Set.mem_ofPred_eq, Set.mem_sdiff, Set.mem_compl_iff, and_comm]
     rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ B)
-      fun g : GL m K ↦ (g : Matrix m m K).trace = c)]
-    exact h
+      fun g : GL m K ↦ (g : Matrix m m K).trace = c), ← Set.ncard_ofPred, ← Set.ncard_ofPred,
+      ← Set.ncard_ofPred, hB, hBc, Set.ncard_inter_add_ncard_sdiff_eq_ncard]
   rw [← htrace, ← hGL, hcard, hon, ← hoff]
   push_cast [Nat.cast_sub (Nat.card_pos (α := K))]
   linear_combination (Nat.card K : ℤ) ^ (Fintype.card m).choose 2 * hdiag
