@@ -112,6 +112,23 @@ private theorem pairwise_isOrthogonal_outer :
   · exact absurd rfl hne
   all_goals rw [pairing_of_cartanMatrix_D4 he]; simp [CartanMatrix.D]
 
+include he in
+/-- The Cartan integers of the central orbit are those of the central node. -/
+private theorem sum_pairingIn_center (j : Fin 4) :
+    ∑ k ∈ P.orbitIndices σ (e 2), P.pairingIn ℤ k (e j) = CartanMatrix.D 4 2 j := by
+  rw [orbitIndices_center_of_triality htri, Finset.sum_singleton]
+  exact he 2 j
+
+include he in
+/-- The Cartan integers of the outer orbit add up those of the three outer nodes. At `j = 2` each
+summand is `-1`, which is the source of the entry `-3` of the folded Cartan matrix. -/
+private theorem sum_pairingIn_outer (j : Fin 4) :
+    ∑ k ∈ P.orbitIndices σ (e 0), P.pairingIn ℤ k (e j) =
+      CartanMatrix.D 4 0 j + (CartanMatrix.D 4 3 j + CartanMatrix.D 4 1 j) := by
+  classical
+  rw [orbitIndices_outer_of_triality htri, Finset.sum_insert (by simp), Finset.sum_pair (by simp)]
+  exact congrArg₂ _ (he 0 j) (congrArg₂ _ (he 3 j) (he 1 j))
+
 end Cartan
 
 /-! ### Simple roots of the fold -/
@@ -123,27 +140,18 @@ variable (F : P.OrbitSumRealization b σ)
 /-- The simple roots of the fold of `D₄` by triality, numbered as for `G₂` in Bourbaki: `0` is the
 fixed central root and `1` is the sum of the three outer roots. -/
 noncomputable def trialitySupportEquiv : Fin 2 ≃ F.base.support :=
-  Equiv.ofBijective (fun k ↦ ⟨_, F.orbitSum_mem_support_base (![e 2, e 0] k).property⟩) (by
-    have hσ := Base.indexEquiv_mem_support_of_apply_eq htri
-    constructor
-    · intro k l hkl
-      classical
-      have h := (b.orbitSum_eq_orbitSum_iff_of_mem_support hσ (![e 2, e 0] k).property
-        (![e 2, e 0] l).property).mp (congrArg Subtype.val (congrArg Subtype.val hkl))
-      fin_cases k <;> fin_cases l
-      · rfl
-      · simp [orbitIndices_center_of_triality htri] at h
-      · simp [orbitIndices_outer_of_triality htri] at h
-      · rfl
-    · intro u
-      obtain ⟨j, hj, hju⟩ := F.mem_support_base_iff.mp u.property
-      obtain ⟨i, hi⟩ := e.surjective ⟨j, hj⟩
-      have hiu : P.orbitSum σ (e i) = (u.val : M) := by rw [hi]; exact hju
-      by_cases h2 : i = 2
-      · subst h2
-        exact ⟨0, Subtype.ext (Subtype.ext hiu)⟩
-      · rw [orbitSum_eq_orbitSum_outer_of_triality htri h2] at hiu
-        exact ⟨1, Subtype.ext (Subtype.ext hiu)⟩)
+  Equiv.ofBijective (fun k ↦ ⟨_, F.orbitSum_mem_support_base (![e 2, e 0] k).property⟩)
+    ((F.bijective_orbitSum_iff_existsUnique (Base.indexEquiv_mem_support_of_apply_eq htri)
+      ![e 2, e 0]).mpr fun j hj ↦ by
+        classical
+        obtain ⟨i, hi⟩ := e.surjective ⟨j, hj⟩
+        obtain rfl : (e i : ι) = j := congrArg Subtype.val hi
+        -- The two orbits `{2}` and `{0, 3, 1}` partition the four nodes.
+        simp only [ExistsUnique, Fin.exists_fin_two, Fin.forall_fin_two, Matrix.cons_val_zero,
+          Matrix.cons_val_one, orbitIndices_center_of_triality htri,
+          orbitIndices_outer_of_triality htri, Finset.mem_insert, Finset.mem_singleton,
+          Subtype.coe_inj, e.injective.eq_iff]
+        fin_cases i <;> simp)
 
 /-- The folded simple root `0` is the orbit sum of the central node. -/
 @[simp]
@@ -196,16 +204,14 @@ the Bourbaki-numbered Cartan matrix `!![2, -1; -3, 2]` of type `G₂`. -/
 theorem cartanMatrix_trialitySupportEquiv (k l : Fin 2) :
     F.base.cartanMatrix (F.trialitySupportEquiv htri k) (F.trialitySupportEquiv htri l) =
       DynkinType.G2.cartanMatrix k l := by
-  apply FaithfulSMul.algebraMap_injective ℤ R
-  rw [Base.cartanMatrix, Base.algebraMap_cartanMatrixIn_apply, ← root_coroot'_eq_pairing,
-    DynkinType.cartanMatrix_G2, Matrix.transpose_apply]
-  fin_cases k <;> fin_cases l <;>
-    simp only [Fin.zero_eta, Fin.mk_one, coroot'_trialitySupportEquiv_zero,
-      F.coroot'_trialitySupportEquiv_one htri he] <;>
-    simp only [F.coe_root, coe_coe_trialitySupportEquiv_zero, coe_coe_trialitySupportEquiv_one,
-      map_add, root_coroot'_eq_pairing, pairing_of_cartanMatrix_D4 he] <;>
-    (try simp only [← map_add]) <;>
-    exact congrArg _ (by decide)
+  have hcenter := pairwise_isOrthogonal_center htri
+  have houter := pairwise_isOrthogonal_outer htri he
+  rw [DynkinType.cartanMatrix_G2, Base.cartanMatrix, Base.cartanMatrixIn_def]
+  revert k l
+  simp only [Fin.forall_fin_two, coe_trialitySupportEquiv_zero, coe_trialitySupportEquiv_one,
+    F.pairingIn_orbitSum_of_pairwise _ hcenter, F.pairingIn_orbitSum_of_pairwise _ houter,
+    sum_pairingIn_center htri he, sum_pairingIn_outer htri he]
+  simp [CartanMatrix.D, CartanMatrix.G₂]
 
 include he in
 /-- **Triality on `D₄` folds to `G₂`** in the distinct-sum normalization. -/
