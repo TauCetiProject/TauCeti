@@ -143,6 +143,11 @@ theorem support_uniformSphereMeasure :
       Measure.support_smul_measure _ _ (ENNReal.inv_ne_zero.mpr (measure_ne_top _ _))]
     exact Measure.support_eq_univ
 
+/-- The uniform law on the sphere charges every nonempty open subset of the sphere. -/
+instance isOpenPosMeasure_uniformSphereMeasure : (uniformSphereMeasure E).IsOpenPosMeasure := by
+  rw [uniformSphereMeasure_def]
+  exact Measure.isOpenPosMeasure_smul _ (ENNReal.inv_ne_zero.mpr (measure_ne_top _ _))
+
 instance isFiniteMeasure_uniformSphereMeasure : IsFiniteMeasure (uniformSphereMeasure E) := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · rw [uniformSphereMeasure_of_subsingleton]
