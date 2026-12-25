@@ -337,11 +337,11 @@ theorem binomialRandom_setOf_comap_mem_and_disjoint_edgeSet [Countable W] (f : V
         G(W, p) {G | Disjoint (B : Set (Sym2 W)) G.edgeSet} :=
     (Indep_iff _ _ _).1 (indep_blockSigma_of_disjoint (iIndepFun_mem_edgeSet_binomialRandom p)
       measurable_mem_edgeSet_apply hfB) _ _ (measurable_comap_blockSigma f hT) hBmeas
-  have hcut := binomialRandom_setOf_subset_and_disjoint_edgeSet p (A := ∅) (B := B)
-    (by simp) hB (Finset.disjoint_empty_left _)
-  simp only [Finset.coe_empty, Set.empty_subset, true_and, Finset.card_empty, pow_zero,
-    one_mul] at hcut
-  rw [← binomialRandom_map_comap p f, map_apply (measurable_comap _) hT, ← hcut, hind]
+  have hcut : G(W, p) {G | Disjoint (B : Set (Sym2 W)) G.edgeSet} =
+      (toNNReal (σ p) : ℝ≥0∞) ^ #B :=
+    (binomialRandom_preimage_edgeSet p {s | Disjoint (B : Set (Sym2 W)) s}).trans
+      (setBernoulli_setOf_disjoint p hB)
+  rw [hind, hcut, ← map_apply (measurable_comap f) hT, binomialRandom_map_comap]
 
 /-- **Induced subgraphs and absent cross pairs.** For disjoint finite vertex sets `A` and `B`, the
 subgraph of `G(V, p)` induced on `A` satisfies `T` and no vertex of `A` is adjacent to one of `B`
@@ -351,29 +351,32 @@ theorem binomialRandom_setOf_induce_mem_and_forall_not_adj [Countable V] {A B : 
     G(V, p) {G | G.induce (A : Set V) ∈ T ∧ ∀ x ∈ A, ∀ y ∈ B, ¬ G.Adj x y} =
       G((A : Set V), p) T * (toNNReal (σ p) : ℝ≥0∞) ^ (#A * #B) := by
   classical
+  -- The pairs joining `A` to `B` are the image of `A ×ˢ B`, on which `Sym2.mk` is injective.
+  have hAB' : Disjoint (A : Set V) B := Finset.disjoint_coe.2 hAB
+  have hcoe : ((A ×ˢ B).image (Sym2.mk (α := V)).uncurry : Set (Sym2 V)) =
+      Sym2.mk.uncurry '' ((A : Set V) ×ˢ (B : Set V)) := by
+    rw [Finset.coe_image, Finset.coe_product]
   have hcard : #((A ×ˢ B).image (Sym2.mk (α := V)).uncurry) = #A * #B := by
     rw [Finset.card_image_of_injOn, Finset.card_product]
-    rw [Finset.coe_product]
-    exact Sym2.injOn_uncurry_mk_prod (Finset.disjoint_coe.2 hAB)
-  rw [← hcard, ← binomialRandom_setOf_comap_mem_and_disjoint_edgeSet p
-    (Function.Embedding.subtype (· ∈ (A : Set V))) T.toFinite.measurableSet]
-  · congr 1
-    ext G
-    simp only [Set.mem_ofPred_eq, Set.disjoint_left, Finset.mem_coe, Finset.mem_image,
-      Finset.mem_product, Prod.exists, Function.uncurry_apply_pair]
-    refine and_congr .rfl ⟨?_, fun h x hx y hy => h ⟨x, y, ⟨hx, hy⟩, rfl⟩⟩
-    rintro h _ ⟨x, y, ⟨hx, hy⟩, rfl⟩
-    exact h x hx y hy
-  · simp only [Set.subset_def, Finset.mem_coe, Finset.mem_image, Finset.mem_product, Prod.exists]
-    rintro _ ⟨x, y, ⟨hx, hy⟩, rfl⟩
-    simpa using hAB.forall_ne_finset hx hy
-  · rw [Set.disjoint_right]
-    simp only [Finset.mem_coe, Finset.mem_image, Finset.mem_product, Prod.exists]
-    rintro _ ⟨x, y, ⟨-, hy⟩, rfl⟩ ⟨e, he⟩
-    have hye : y ∈ e.map (Function.Embedding.subtype (· ∈ (A : Set V))) :=
-      he ▸ Sym2.mem_mk_right x y
-    obtain ⟨z, -, rfl⟩ := Sym2.mem_map.1 hye
-    exact Finset.disjoint_left.1 hAB z.property hy
+    simpa only [Finset.coe_product] using Sym2.injOn_uncurry_mk_prod hAB'
+  have hdisj (G : SimpleGraph V) :
+      Disjoint ((A ×ˢ B).image (Sym2.mk (α := V)).uncurry : Set (Sym2 V)) G.edgeSet ↔
+        ∀ x ∈ A, ∀ y ∈ B, ¬ G.Adj x y := by
+    simp only [hcoe, Set.disjoint_left, Set.forall_mem_image, Set.forall_prod_set,
+      Function.uncurry_apply_pair, mem_edgeSet, Finset.mem_coe]
+  simp only [← hdisj, ← hcard]
+  refine binomialRandom_setOf_comap_mem_and_disjoint_edgeSet p
+    (Function.Embedding.subtype (· ∈ (A : Set V))) T.toFinite.measurableSet ?_ ?_
+  · rw [hcoe, Set.image_subset_iff]
+    rintro ⟨x, y⟩ ⟨hx, hy⟩
+    simpa using hAB'.ne_of_mem hx hy
+  · rw [hcoe, Set.disjoint_right, Set.forall_mem_image]
+    rintro ⟨x, y⟩ ⟨-, hy⟩ ⟨e, he⟩
+    rw [Function.uncurry_apply_pair] at he
+    have hmem := Sym2.mem_mk_right x y
+    rw [← he, Sym2.mem_map] at hmem
+    obtain ⟨z, -, rfl⟩ := hmem
+    exact Set.disjoint_left.1 hAB' z.property hy
 
 /-- **Induced subgraphs and absent cross pairs.** For disjoint finite vertex sets `A` and `B`, the
 subgraph of `G(V, p)` induced on `A` satisfies `T` and no vertex of `A` is adjacent to one of `B`
@@ -399,8 +402,10 @@ theorem binomialRandom_setOf_le_ncard_edgeSet_le [Finite V] (m : ℕ) :
     simpa [E, Set.preimage] using
       h.iIndepSet_preimage (s := fun _ => {True}) fun _ => measurableSet_singleton _
   have hp (i : Unit) (e : {e : Sym2 V // ¬ e.IsDiag}) : G(V, p) (E i e) ≤ toNNReal p := by
-    obtain ⟨⟨x, y⟩, he⟩ := e
-    exact (binomialRandom_setOf_adj p (Sym2.mk_isDiag_iff.not.1 he)).le
+    obtain ⟨e, he⟩ := e
+    induction e using Sym2.ind with | _ x y
+    have hxy : x ≠ y := by simpa using he
+    simp [E, hxy]
   have h := measure_exists_le_card_filter_mem_le E hE hp m
   rw [Fintype.sum_unique, Sym2.card_subtype_not_diag, ← Nat.card_eq_fintype_card] at h
   refine le_trans (measure_mono ?_) h

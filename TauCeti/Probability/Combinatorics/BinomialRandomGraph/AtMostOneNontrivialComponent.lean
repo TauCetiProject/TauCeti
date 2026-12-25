@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.Connectivity.SingleBlock
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.AtMostOneNontrivialComponent
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
@@ -29,8 +29,8 @@ disconnectedness of the random graph near the connectivity threshold.
 * `SimpleGraph.binomialRandom_real_setOf_exists_supp_eq`: the probability that a prescribed set of
   vertices is the support of a component.
 * `SimpleGraph.binomialRandom_real_setOf_connected_le`: the union bound for connectivity.
-* `SimpleGraph.binomialRandom_real_setOf_not_singleBlock_le`: the cut sum bounds the probability of
-  more than one nontrivial component.
+* `SimpleGraph.binomialRandom_real_setOf_not_atMostOneNontrivialComponent_le`: the cut sum bounds
+  the probability of more than one nontrivial component.
 
 ## References
 
@@ -91,22 +91,25 @@ is connected with probability at most `C(C(|V|, 2), |V| - 1) * p ^ (|V| - 1)`. -
 theorem binomialRandom_real_setOf_connected_le :
     G(V, p).real {G | G.Connected} ≤
       (((Nat.card V).choose 2).choose (Nat.card V - 1) : ℝ) * (p : ℝ) ^ (Nat.card V - 1) := by
-  refine (measureReal_mono (fun _ hG ↦ ?_)).trans
+  refine (measureReal_mono (fun G hG ↦ ?_)).trans
     (binomialRandom_real_setOf_le_ncard_edgeSet_le p (Nat.card V - 1))
-  exact Nat.sub_le_of_le_add (Connected.card_vert_le_card_edgeSet_add_one hG)
+  have h := Connected.card_vert_le_card_edgeSet_add_one hG
+  rw [Nat.card_coe_set_eq] at h
+  exact Nat.sub_le_of_le_add h
 
 /-- **The cut bound.** The probability that `G(V, p)` has more than one component containing an edge
 is at most the cut sum. -/
-theorem binomialRandom_real_setOf_not_singleBlock_le :
-    G(V, p).real {G | ¬ G.SingleBlock} ≤ TauCeti.RandomGraph.cutSum (Nat.card V) p := by
+theorem binomialRandom_real_setOf_not_atMostOneNontrivialComponent_le :
+    G(V, p).real {G | ¬ G.AtMostOneNontrivialComponent} ≤
+      TauCeti.RandomGraph.cutSum (Nat.card V) p := by
   classical
   have := Fintype.ofFinite V
   have hp := one_sub_nonneg p
-  have hcover : {G : SimpleGraph V | ¬ G.SingleBlock} ⊆
+  have hcover : {G : SimpleGraph V | ¬ G.AtMostOneNontrivialComponent} ⊆
       ⋃ k ∈ Finset.Icc 2 (Nat.card V / 2), ⋃ A ∈ (Finset.univ : Finset V).powersetCard k,
         {G | ∃ C : G.ConnectedComponent, C.supp = (A : Set V)} := by
     intro G hG
-    obtain ⟨C, hC₂, hC⟩ := exists_two_le_ncard_supp_of_not_singleBlock hG
+    obtain ⟨C, hC₂, hC⟩ := exists_two_le_ncard_supp_of_not_atMostOneNontrivialComponent hG
     refine Set.mem_iUnion₂.2 ⟨_, Finset.mem_Icc.2 ⟨hC₂, hC⟩, Set.mem_iUnion₂.2
       ⟨C.supp.toFinset, Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, ?_⟩, C, by simp⟩⟩
     rw [Set.ncard_eq_toFinset_card']
@@ -118,10 +121,10 @@ theorem binomialRandom_real_setOf_not_singleBlock_le :
     _ ≤ ∑ _A ∈ (Finset.univ : Finset V).powersetCard k, ((k.choose 2).choose (k - 1) : ℝ) *
         (p : ℝ) ^ (k - 1) * (1 - p : ℝ) ^ (k * (Nat.card V - k)) := by
       refine Finset.sum_le_sum fun A hA ↦ ?_
-      rw [binomialRandom_real_setOf_exists_supp_eq, mul_comm, (Finset.mem_powersetCard.1 hA).2]
+      have hcard := (Finset.mem_powersetCard.1 hA).2
+      rw [binomialRandom_real_setOf_exists_supp_eq, mul_comm, hcard]
       gcongr
-      simpa [(Finset.mem_powersetCard.1 hA).2] using
-        binomialRandom_real_setOf_connected_le (V := A) p
+      simpa [hcard] using binomialRandom_real_setOf_connected_le (V := A) p
     _ = _ := by simp [Finset.card_powersetCard, mul_assoc]
 
 end SimpleGraph
