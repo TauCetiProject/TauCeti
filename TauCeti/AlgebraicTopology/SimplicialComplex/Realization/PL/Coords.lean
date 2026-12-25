@@ -27,10 +27,7 @@ the whole realization. Both notions are closed under identity, composition and, 
 homeomorphisms, inverse, and a bi-PL homeomorphism witnesses `PLHomeomorphic`
 (`TauCeti.AbstractSimplicialComplex.IsPLHomeomorph.plHomeomorphic`). On a finite vertex type a
 homeomorphism whose forward map is PL in barycentric coordinates is bi-PL
-(`TauCeti.AbstractSimplicialComplex.IsPLOnCoords.isPLHomeomorph`): the coordinate image is the
-polyhedron of a finite geometric complex, and a left inverse of an injective PL map of such a
-polyhedron is piecewise affine on its image
-(`Geometry.SimplicialComplex.isPiecewiseAffineOn_image_of_leftInvOn`).
+(`TauCeti.AbstractSimplicialComplex.IsPLOnCoords.isPLHomeomorph`).
 
 On a finite vertex type, the realization of a simplicial map is the restriction of a continuous
 linear map of the ambient spaces, which pushes weights forward along the vertex map
@@ -143,11 +140,13 @@ theorem IsPLHomeomorph.plHomeomorphic {H : Realization K ≃ₜ Realization L}
   exact .of_homeomorph_realization H f g hf hg (fun x => hfH x trivial) fun y => hgH y trivial
 
 /-- **A homeomorphism with PL forward map is bi-PL.** On a finite vertex type, if `H` is PL in
-barycentric coordinates, then so is `H.symm`: the coordinate image of `|K|` is the polyhedron of a
-finite geometric complex, and the inverse of an injective PL map of a compact polyhedron is PL
-on its image. The target vertex type is finite as well, since `|L|` is compact. -/
+barycentric coordinates, then so is `H.symm`, so `H` is bi-PL. The target vertex type need not be
+assumed finite. -/
 theorem IsPLOnCoords.isPLHomeomorph [Finite ι] {H : Realization K ≃ₜ Realization L}
     (h : IsPLOnCoords H univ) : IsPLHomeomorph H := by
+  -- The coordinate image of `|K|` is the polyhedron of a finite geometric complex, and a left
+  -- inverse of an injective PL map of such a polyhedron is piecewise affine on its image. The
+  -- target vertex type is finite since `|L|` is compact.
   classical
   have : Finite κ := L.compactSpace_realization_iff_finite.mp H.compactSpace
   let := Fintype.ofFinite ι
@@ -164,13 +163,8 @@ theorem IsPLOnCoords.isPLHomeomorph [Finite ι] {H : Realization K ≃ₜ Realiz
     rintro _ ⟨x, rfl⟩
     rw [hfH x (mem_univ _), hg, H.symm_apply_apply]
   have himg : f '' J.space = range fun y : Realization L => (y.val : κ → ℝ) := by
-    rw [hJ]
-    ext z
-    constructor
-    · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
-      exact ⟨H x, (hfH x (mem_univ _)).symm⟩
-    · rintro ⟨y, rfl⟩
-      exact ⟨_, ⟨H.symm y, rfl⟩, by rw [hfH _ (mem_univ _), H.apply_symm_apply]⟩
+    rw [hJ, ← range_comp, ← H.surjective.range_comp]
+    exact congrArg range (funext fun x => hfH x (mem_univ _))
   have hfJ : TauCeti.IsPLOn f J.space := by rw [hJ]; exact hf
   have hpa := Geometry.SimplicialComplex.isPiecewiseAffineOn_image_of_leftInvOn hJfin hfJ hleft
   rw [himg] at hpa
