@@ -22,11 +22,11 @@ The frontier of a closed or open set is nowhere dense (`IsClosed.isNowhereDense_
 `IsOpen.isNowhereDense_frontier`), and the sets with nowhere dense frontier are closed under unions
 of two sets (`IsNowhereDense.frontier_union`). Such a set is nowhere dense exactly when its interior
 is empty (`isNowhereDense_iff_of_frontier`). In particular a locally closed set is nowhere dense
-exactly when its interior is empty (`IsLocallyClosed.isNowhereDense_iff`). Since finite unions of nowhere dense sets are nowhere dense,
-a nonempty space covered by finitely many locally closed sets has one of them with nonempty
-interior (`TauCeti.nonempty_interior_of_iUnion_of_isLocallyClosed`). This is the finite analogue
-of the Baire category argument `nonempty_interior_of_iUnion_of_closed`, valid in every
-topological space.
+exactly when its interior is empty (`IsLocallyClosed.isNowhereDense_iff`). Since finite unions of
+nowhere dense sets are nowhere dense, a nonempty space covered by finitely many locally closed sets
+has one of them with nonempty interior (`TauCeti.nonempty_interior_of_iUnion_of_isLocallyClosed`).
+This is the finite analogue of the Baire category argument `nonempty_interior_of_iUnion_of_closed`,
+valid in every topological space.
 
 A nonempty open set has a point off a given nowhere dense set (`IsNowhereDense.exists_mem_notMem`).
 
