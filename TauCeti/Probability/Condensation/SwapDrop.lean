@@ -139,8 +139,20 @@ theorem swapDrop_succ (w : Fin (n + 1) → α) :
     swapDrop w = Fin.init (w ∘ Equiv.swap (firstMax w) (Fin.last n)) :=
   (rfl)
 
-/-- Undo `swapDrop`: putting the removed letter back at the end and exchanging it with the last
-letter recovers the word. -/
+/-- The letter of `swapDrop w` at `i` is the letter of `w` at the index that the exchange of
+`firstMax w` with the last position moves to `i`. -/
+theorem swapDrop_apply (w : Fin (n + 1) → α) (i : Fin n) :
+    (swapDrop w : Fin n → α) i = w (Equiv.swap (firstMax w) (Fin.last n) i.castSucc) :=
+  (rfl)
+
+/-- An index `l ≠ j` is not moved to the last position by the exchange of `j` with it. -/
+private theorem exists_castSucc_eq_swap {j l : Fin (n + 1)} (h : l ≠ j) :
+    ∃ i : Fin n, i.castSucc = Equiv.swap j (Fin.last n) l :=
+  Fin.exists_castSucc_eq.2 fun hl ↦ h <| by
+    rwa [Equiv.swap_apply_eq_iff, Equiv.swap_apply_right] at hl
+
+/-- Undo `swapDrop`: putting the removed letter back at the end and exchanging the last position
+with position `firstMax w` recovers the word. -/
 @[simp]
 theorem snoc_swapDrop_comp_swap (w : Fin (n + 1) → α) :
     Fin.snoc (α := fun _ ↦ α) (swapDrop w : Fin n → α) (w (firstMax w)) ∘
@@ -155,7 +167,7 @@ theorem snoc_swapDrop_comp_swap (w : Fin (n + 1) → α) :
 /-- Each letter of `swapDrop w` is the letter of `w` at an index other than `firstMax w`. -/
 theorem exists_swapDrop_eq (w : Fin (n + 1) → α) (i : Fin n) :
     ∃ j, j ≠ firstMax w ∧ (swapDrop w : Fin n → α) i = w j := by
-  refine ⟨Equiv.swap (firstMax w) (Fin.last n) i.castSucc, fun h ↦ ?_, rfl⟩
+  refine ⟨Equiv.swap (firstMax w) (Fin.last n) i.castSucc, fun h ↦ ?_, swapDrop_apply w i⟩
   rw [Equiv.swap_apply_eq_iff, Equiv.swap_apply_left] at h
   exact Fin.castSucc_ne_last i h
 
@@ -198,10 +210,9 @@ theorem existsUnique_le_iff_swapDrop_lt (w : Fin (n + 1) → α) :
     refine ⟨firstMax w, apply_le_apply_firstMax w, fun j hj ↦ ?_⟩
     by_contra hne
     -- The index `j ≠ firstMax w` is moved by the swap to an index of the residual word.
-    obtain ⟨i, hi⟩ := Fin.exists_castSucc_eq.2 fun hl ↦ hne <| by
-      rwa [Equiv.swap_apply_eq_iff, Equiv.swap_apply_right] at hl
+    obtain ⟨i, hi⟩ := exists_castSucc_eq_swap hne
     have hwi : (swapDrop w : Fin n → α) i = w j := by
-      rw [swapDrop_succ, Fin.init, Function.comp_apply, hi, Equiv.swap_apply_self]
+      rw [swapDrop_apply, hi, Equiv.swap_apply_self]
     exact (h i).not_ge (hwi ▸ hj (firstMax w))
 
 variable {u : Fin n → α} {d : α}
@@ -212,8 +223,7 @@ theorem firstMax_snoc_comp_swap (h : ∀ i, u i < d) (j : Fin (n + 1)) :
     firstMax (Fin.snoc (α := fun _ ↦ α) u d ∘ Equiv.swap j (Fin.last n)) = j := by
   refine firstMax_eq_of_lt fun l hl ↦ ?_
   simp only [Function.comp_apply, Equiv.swap_apply_left, Fin.snoc_last]
-  obtain ⟨i, hi⟩ := Fin.exists_castSucc_eq.2 fun hl' ↦ hl <| by
-    rwa [Equiv.swap_apply_eq_iff, Equiv.swap_apply_right] at hl'
+  obtain ⟨i, hi⟩ := exists_castSucc_eq_swap hl
   rw [← hi, Fin.snoc_castSucc]
   exact h i
 
@@ -250,6 +260,29 @@ theorem residualWeight_def (μ : Measure ℕ) (s : ℕ) {r : ℕ} (u : Fin r →
         (r + 1) * μ.real {s - ∑ i, u i} / sumMass μ (r + 1) s
       else 0 :=
   (rfl)
+
+/-- When the missing letter `s - ∑ i, u i` is larger than every letter of `u`, the residual weight
+is the relative mass `(r + 1) * μ.real {s - ∑ i, u i} / sumMass μ (r + 1) s`. The hypothesis
+already forces `∑ i, u i ≤ s`. -/
+theorem residualWeight_of_forall_lt (μ : Measure ℕ) {s r : ℕ} {u : Fin r → ℕ}
+    (h : ∀ i, u i < s - ∑ j, u j) :
+    residualWeight μ s u = (r + 1) * μ.real {s - ∑ i, u i} / sumMass μ (r + 1) s := by
+  have hs : ∑ i, u i ≤ s := by
+    cases r with
+    | zero => simp
+    | succ r => have := h 0; omega
+  rw [residualWeight_def, ite_eq_left ⟨hs, h⟩]
+
+/-- When some letter of `u` is at least the missing letter `s - ∑ i, u i`, the residual weight is
+`0`. This includes the case `s < ∑ i, u i`, where the truncated difference is `0`. -/
+theorem residualWeight_of_not_forall_lt (μ : Measure ℕ) {s r : ℕ} {u : Fin r → ℕ}
+    (h : ¬ ∀ i, u i < s - ∑ j, u j) : residualWeight μ s u = 0 := by
+  rw [residualWeight_def, ite_eq_right fun h' ↦ h h'.2]
+
+/-- The residual weight vanishes everywhere when the conditioning event `∑ i, w i = s` is null. -/
+theorem residualWeight_of_sumMass_eq_zero {μ : Measure ℕ} {s r : ℕ}
+    (h : sumMass μ (r + 1) s = 0) (u : Fin r → ℕ) : residualWeight μ s u = 0 := by
+  simp [residualWeight_def, h]
 
 theorem residualWeight_nonneg (μ : Measure ℕ) (s : ℕ) {r : ℕ} (u : Fin r → ℕ) :
     0 ≤ residualWeight μ s u := by
