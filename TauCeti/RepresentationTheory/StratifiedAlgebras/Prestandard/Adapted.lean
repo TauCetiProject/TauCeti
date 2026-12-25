@@ -71,8 +71,9 @@ end
 
 variable {D : LabelledCovers.{u, v} R I}
 
+variable [r : PartialOrder I] in
 /-- A partial order for which the labelled covers are quasihereditary is adapted. -/
-theorem IsQuasihereditary.isAdapted [r : PartialOrder I] (h : IsQuasihereditary D) :
+theorem IsQuasihereditary.isAdapted (h : IsQuasihereditary D) :
     IsAdapted D :=
   ((isQuasihereditary_def D).mp h).1.isAdapted
 
