@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.OfGL
+import TauCeti.RepresentationTheory.Invariants
 
 /-!
 # Invariants of a matrix representation
@@ -21,6 +22,8 @@ invariants of that subgroup, such as an inertia or a decomposition group.
 * `Representation.mem_invariants_ofGL`, `Representation.invariants_ofGL_eq_iInf_ker`: membership
   means that every `ψ h` fixes the vector; equivalently the invariants are the intersection of the
   kernels of `ψ h - 1`.
+* `Representation.toMatrix'_averageMap_ofGL`: the matrix of the averaging map onto the invariants is
+  the average of the matrices `ψ h`.
 * `Representation.invariants_ofGL_eq_top_iff`: the invariants are everything exactly when `ψ` is
   trivial.
 * `Representation.invariants_ofGL_conj`: conjugating `ψ` by a matrix `M` moves the invariants by
@@ -43,6 +46,14 @@ it. -/
 theorem mem_invariants_ofGL {ψ : H →* GL n A} {v : n → A} :
     v ∈ (ofGL ψ).invariants ↔ ∀ h, (ψ h : Matrix n n A) *ᵥ v = v := by
   simp [mem_invariants]
+
+/-- The matrix of the averaging map of `Representation.ofGL ψ`, for a finite group whose order is
+invertible, is the average of the matrices `ψ h`. -/
+theorem toMatrix'_averageMap_ofGL [Fintype H] [Invertible (Fintype.card H : A)] (ψ : H →* GL n A) :
+    LinearMap.toMatrix' (ofGL ψ).averageMap =
+      ⅟(Fintype.card H : A) • ∑ h, (ψ h : Matrix n n A) := by
+  rw [averageMap_eq_invOf_card_smul_norm]
+  simp [Representation.norm]
 
 /-- **The invariants are everything exactly when the representation is trivial.** -/
 theorem invariants_ofGL_eq_top_iff {ψ : H →* GL n A} : (ofGL ψ).invariants = ⊤ ↔ ψ = 1 := by

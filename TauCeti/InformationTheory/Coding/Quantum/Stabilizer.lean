@@ -51,6 +51,8 @@ the averaging map is computed from the trace orthogonality of the Pauli operator
 * `TauCeti.isProj_averageMap_ofGL_subtype`: the averaging map of `Representation.ofGL G.subtype`
   is a projection onto `stabilizerCode G`;
   `TauCeti.IsStabilizerGroup.isHermitian_toMatrix'_averageMap` says that its matrix is Hermitian.
+* `TauCeti.IsStabilizerGroup.mono`, `TauCeti.isStabilizerGroup_bot`: subgroups of stabilizer groups
+  and the trivial group are stabilizer groups.
 * `TauCeti.stabilizerCode_antitone`, `TauCeti.stabilizerCode_bot`,
   `TauCeti.stabilizerCode_closure`: the dependence of the code on the group.
 
@@ -103,6 +105,24 @@ theorem IsStabilizerGroup.neg_one_notMem
     {G : Subgroup (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ} (hG : IsStabilizerGroup G) :
     (-1 : (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ) ∉ G :=
   (isStabilizerGroup_iff.mp hG).2
+
+/-- A subgroup of a stabilizer group is a stabilizer group. -/
+theorem IsStabilizerGroup.mono
+    {G H : Subgroup (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ} (hG : IsStabilizerGroup G)
+    (hHG : H ≤ G) : IsStabilizerGroup H :=
+  isStabilizerGroup_iff.mpr
+    ⟨fun _ hg => hG.exists_eq_smul_pauliOp (hHG hg), fun h => hG.neg_one_notMem (hHG h)⟩
+
+/-- The trivial group is a stabilizer group. -/
+@[simp]
+theorem isStabilizerGroup_bot :
+    IsStabilizerGroup (⊥ : Subgroup (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ) := by
+  refine isStabilizerGroup_iff.mpr ⟨fun g hg => ⟨1, one_pow 4, 0, 0, ?_⟩, fun h => ?_⟩
+  · rw [Subgroup.mem_bot.mp hg, Units.val_one, one_smul, pauliOp_zero_zero]
+  · -- Compare the first diagonal entries of `-1` and `1`.
+    have h1 := congrArg (fun g : (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ => g.val 0 0)
+      (Subgroup.mem_bot.mp h)
+    norm_num at h1
 
 /-- The matrix of an element of a stabilizer group is not `-1`. -/
 private theorem IsStabilizerGroup.val_ne_neg_one
@@ -264,10 +284,8 @@ theorem IsStabilizerGroup.isHermitian_toMatrix'_averageMap
     {G : Subgroup (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ} (hG : IsStabilizerGroup G)
     [Fintype G] [Invertible (Fintype.card G : ℂ)] :
     (LinearMap.toMatrix' (Representation.ofGL G.subtype).averageMap).IsHermitian := by
-  have h : LinearMap.toMatrix' (Representation.ofGL G.subtype).averageMap =
-      (Fintype.card G : ℂ)⁻¹ • ∑ g : G, (g : (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ).val := by
-    simp [GroupAlgebra.average, map_sum, Representation.ofGL_apply]
-  rw [h, IsHermitian, conjTranspose_smul, conjTranspose_sum]
+  rw [Representation.toMatrix'_averageMap_ofGL, IsHermitian, conjTranspose_smul,
+    conjTranspose_sum]
   congr 1
   · simp
   · exact Finset.sum_congr rfl fun g _ => hG.isHermitian g.property
