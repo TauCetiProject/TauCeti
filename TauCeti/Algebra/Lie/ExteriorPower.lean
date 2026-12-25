@@ -41,8 +41,9 @@ module it is degree zero and the trace is zero.
 * `exteriorPower.lieMap_wedge`: the Leibniz rule `f (x ∧ y) = f x ∧ y + x ∧ f y`.
 * `exteriorPower.lieMap_finrank_apply`: in degree `Module.finrank K V` (the top exterior power
   when `V` is finite), `f` acts by `trace f`.
-* `exteriorPower.wedge_lieMap_eq_trace_smul_sub_comp`: the wedge pairing identifies the action on
-  one complementary exterior power with the trace-twisted dual action on the other.
+* `exteriorPower.wedge_lieMap_eq_trace_smul_sub_comp`: for complementary degrees,
+  `f x ∧ y + x ∧ f y = trace f • (x ∧ y)`, stated as an equality of linear maps
+  `wedge (f x) = trace f • wedge x - wedge x ∘ f`.
 * `LinearMap.alternatingDerivation_eq_trace_smul`: consequently, `A` acts as a derivation on
   alternating maps of degree `Module.finrank K V` by its trace,
   `∑ᵢ f(v₁, …, A vᵢ, …, vₙ) = trace A • f(v₁, …, vₙ)`.
@@ -154,11 +155,11 @@ theorem _root_.LinearMap.alternatingDerivation_eq_trace_smul [Module.Free K V] {
   simpa only [LinearMap.alternatingDerivation_apply, _root_.smul_apply,
     lieMap_apply_ιMulti, map_sum, map_smul, alternatingMapLinearEquiv_apply_ιMulti] using h
 
-/-- **Complementary wedge intertwining.**  Under the wedge pairing, the infinitesimal action on
-`⋀ᵏ V` is the trace twist minus precomposition by the action on `⋀ˡ V`.
-
-This is the coordinate-free identity behind the determinant-twisted dual connection on
-complementary exterior powers. -/
+/-- **Endomorphisms are infinitesimally conformal for the wedge product of complementary exterior
+powers**: as linear maps on `⋀ˡ V`, `wedge (f x) = trace f • wedge x - wedge x ∘ f`, that is,
+`f x ∧ y + x ∧ f y = trace f • (x ∧ y)` in `⋀[K]^(k + l) V`, where `f` acts by its trace. This
+is `wedgePairing_lieMap_add_wedgePairing_lieMap` before a trivialization `vol` of the exterior
+power of degree `Module.finrank K V` is chosen. -/
 theorem wedge_lieMap_eq_trace_smul_sub_comp [Module.Free K V] {k l : ℕ}
     (hkl : k + l = Module.finrank K V) (f : Module.End K V) (x : ⋀[K]^k V) :
     wedge K V k l (lieMap k f x) =
@@ -175,18 +176,15 @@ theorem wedge_lieMap_eq_trace_smul_sub_comp [Module.Free K V] {k l : ℕ}
 
 /-- **Endomorphisms are infinitesimally conformal for wedge pairings**: for every trivialization
 `vol` of the exterior power in degree `Module.finrank K V` (the top exterior power when `V` is
-finite), `vol (f x ∧ y) + vol (x ∧ f y) = trace f * vol (x ∧ y)`. -/
+finite), `vol (f x ∧ y) + vol (x ∧ f y) = trace f * vol (x ∧ y)`. It is the image of
+`wedge_lieMap_eq_trace_smul_sub_comp` under `vol`. -/
 theorem wedgePairing_lieMap_add_wedgePairing_lieMap [Module.Free K V]
     (vol : ⋀[K]^(Module.finrank K V) V ≃ₗ[K] K) {k l : ℕ}
     (hkl : k + l = Module.finrank K V) (f : Module.End K V) (x : ⋀[K]^k V) (y : ⋀[K]^l V) :
     wedgePairing vol hkl (lieMap k f x) y + wedgePairing vol hkl x (lieMap l f y) =
       LinearMap.trace K V f * wedgePairing vol hkl x y := by
-  -- Read the wedge pairing in the top degree, where `f` acts by its trace.
-  have htop : lieMap (Module.finrank K V) f = LinearMap.trace K V f • LinearMap.id :=
-    LinearMap.ext (lieMap_finrank_apply f)
-  rw [← hkl] at htop
   simp only [LinearMap.compr₂_apply]
-  rw [← map_add, ← lieMap_wedge, htop, LinearMap.smul_apply, LinearMap.id_apply, map_smul,
-    smul_eq_mul]
+  rw [← map_add, wedge_lieMap_eq_trace_smul_sub_comp hkl, LinearMap.sub_apply,
+    LinearMap.smul_apply, LinearMap.comp_apply, sub_add_cancel, map_smul, smul_eq_mul]
 
 end exteriorPower
