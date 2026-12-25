@@ -294,8 +294,7 @@ theorem isUnit_continuousMap_iff_forall_isUnit {X n A : Type*} [TopologicalSpace
   · simpa only [RingHom.mapMatrix_apply] using
       h.map (FunLike.evalRingHom (β := fun _ ↦ A) C(X, A) x).mapMatrix
   -- The inverse matrices depend continuously on the point.
-  have hM : Continuous fun x ↦ M.map (FunLike.evalRingHom _ x) :=
-    continuous_matrix fun i j ↦ by simpa using (M i j).continuous
+  have hM := M.continuous_map_evalRingHom
   have hinv : Continuous fun x ↦ (↑(h x).unit⁻¹ : Matrix n n A) := by
     -- The operator-norm topology is the entrywise one by `rfl` (`linftyOpTopologicalSpace_eq`).
     have hval : Topology.IsEmbedding (Units.val : GL n A → Matrix n n A) :=
