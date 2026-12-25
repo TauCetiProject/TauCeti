@@ -51,6 +51,10 @@ and `TauCeti.Analysis.SpecialFunctions.Gaussian.Basic`.
 * `SchwartzMap.fourierInv_gaussian`: its inverse Fourier transform
   `(π / b)^(n/2) exp (-π² ‖x‖² / b)`, where `n` is the dimension.
 * `SchwartzMap.fourier_gaussian_pi`: at `b = π`, the Gaussian is fixed by Fourier transform.
+* `SchwartzMap.fourier_gaussian_pi_div`: the Fourier transform `t ^ (n/2) exp (-π t ‖x‖²)` of the
+  Gaussian `exp (-π ‖ξ‖² / t)`, `0 < t`.
+* `SchwartzMap.integral_exp_smul_eq_integral_exp_smul_fourier`: pairing a Schwartz function with
+  `exp (-π t ‖x‖²)` equals pairing its Fourier transform with `t ^ (-n/2) exp (-π ‖ξ‖² / t)`.
 * `SchwartzMap.eLpNorm_gaussian`, `SchwartzMap.eLpNorm_gaussian_top`: its `Lᵖ` norms
   `(π / (p b.re))^(n/(2p))`, `0 < p < ∞`, and its `L^∞` norm `1`.
 * `SchwartzMap.eLpNorm_gaussian_pi`: at `b = π`, its `Lʳ` norms `(r^(1/r))^(-n/2)`,
@@ -191,6 +195,51 @@ theorem fourier_gaussian_pi [FiniteDimensional ℝ V] [MeasurableSpace V] [Borel
       -((Real.pi : ℂ) * (‖x‖ : ℂ) ^ 2) := by
     field_simp
   simp [hπ₀, hexponent]
+
+/-- The Fourier transform of the Schwartz Gaussian `exp (-π ‖ξ‖² / t)`, `0 < t`, on a real inner
+product space of dimension `n` is `t ^ (n / 2) exp (-π t ‖x‖²)`. -/
+theorem fourier_gaussian_pi_div [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    {t : ℝ} (ht : 0 < t) (x : V) :
+    𝓕 (gaussian (b := ((Real.pi / t : ℝ) : ℂ))
+        (by rw [ofReal_re]; exact div_pos Real.pi_pos ht) : 𝓢(V, ℂ)) x =
+      ((t ^ ((Module.finrank ℝ V : ℝ) / 2) * Real.exp (-(Real.pi * ‖x‖ ^ 2 * t)) : ℝ) : ℂ) := by
+  rw [fourier_coe, coe_gaussian,
+    fourier_gaussian_innerProductSpace (by rw [ofReal_re]; exact div_pos Real.pi_pos ht)]
+  have hπt : (Real.pi : ℂ) / ((Real.pi / t : ℝ) : ℂ) = (t : ℂ) := by
+    push_cast
+    field_simp
+  have hexp : -(Real.pi : ℂ) ^ 2 * (‖x‖ : ℂ) ^ 2 / ((Real.pi / t : ℝ) : ℂ) =
+      ((-(Real.pi * ‖x‖ ^ 2 * t) : ℝ) : ℂ) := by
+    push_cast
+    field_simp
+  rw [hπt, hexp, ← ofReal_exp, ofReal_mul, ofReal_cpow ht.le]
+  push_cast
+  ring_nf
+
+open MeasureTheory in
+/-- **Gaussian pairing.** For `0 < t`, pairing a Schwartz function with the Gaussian
+`exp (-π t ‖x‖²)` is the same as pairing its Fourier transform with
+`t ^ (-n/2) exp (-π ‖ξ‖² / t)`, where `n` is the dimension. -/
+theorem integral_exp_smul_eq_integral_exp_smul_fourier [FiniteDimensional ℝ V]
+    [MeasurableSpace V] [BorelSpace V] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    (f : 𝓢(V, F)) {t : ℝ} (ht : 0 < t) :
+    ∫ x, Real.exp (-(Real.pi * ‖x‖ ^ 2 * t)) • f x =
+      t ^ (-((Module.finrank ℝ V : ℝ) / 2)) •
+        ∫ ξ, Real.exp (-(Real.pi * ‖ξ‖ ^ 2 / t)) • 𝓕 f ξ := by
+  by_cases hF : CompleteSpace F
+  swap
+  · simp [integral_of_not_completeSpace hF]
+  have hb : 0 < ((Real.pi / t : ℝ) : ℂ).re := by
+    rw [ofReal_re]
+    exact div_pos Real.pi_pos ht
+  have h := integral_fourier_smul_eq (gaussian hb : 𝓢(V, ℂ)) f
+  simp only [fourier_gaussian_pi_div ht, coe_gaussian_ofReal hb, coe_smul, mul_smul] at h
+  have hexp : (fun ξ : V ↦ Real.exp (-(Real.pi / t * ‖ξ‖ ^ 2)) • 𝓕 f ξ) =
+      fun ξ ↦ Real.exp (-(Real.pi * ‖ξ‖ ^ 2 / t)) • 𝓕 f ξ := by
+    funext ξ
+    ring_nf
+  rw [integral_smul, hexp] at h
+  rw [← h, smul_smul, ← Real.rpow_add ht, neg_add_cancel, Real.rpow_zero, one_smul]
 
 /-- The squared modulus of the Fourier transform of the Schwartz Gaussian `exp (-b ‖x‖²)`,
 `0 < b.re`, on a real inner product space of dimension `n` is the real Gaussian

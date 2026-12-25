@@ -204,6 +204,25 @@ theorem norm_linearFlow_lt {r : ℝ} {z : Fin (Module.finrank ℝ E) → ℝ} (h
     exact (norm_le_pi_norm z i).trans_lt (by linarith [norm_nonneg z])
   · exact φ.norm_linearFlow_lt_of_weight_eq_one hz hi ht
 
+/-- **Between the times `0` and `T`, the linear flow stays in every box that contains it at both
+times**: each coordinate is monotone in absolute value along the linear flow. -/
+theorem norm_linearFlow_le_max {z : Fin (Module.finrank ℝ E) → ℝ} {T s : ℝ} (hs : s ∈ uIcc 0 T) :
+    ‖φ.linearFlow s z‖ ≤ max ‖z‖ ‖φ.linearFlow T z‖ := by
+  refine (pi_norm_le_iff_of_nonneg (le_max_of_le_left (norm_nonneg z))).2 fun k ↦ ?_
+  have hz := norm_le_pi_norm z k
+  have hT := norm_le_pi_norm (φ.linearFlow T z) k
+  rw [φ.linearFlow_apply, norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le] at hT ⊢
+  -- The exponent lies between `0` and its value at `T`.
+  have hexp : Real.exp (-(φ.weight k * s)) ≤ max 1 (Real.exp (-(φ.weight k * T))) := by
+    rw [← Real.exp_zero, ← Real.exp_monotone.map_max, Real.exp_le_exp, le_max_iff]
+    rcases φ.weight_eq_neg_one_or_eq_zero_or_eq_one k with hk | hk | hk <;>
+      rcases mem_uIcc.1 hs with h | h <;>
+      rw [hk] <;> first | (left; linarith [h.1, h.2]) | (right; linarith [h.1, h.2])
+  calc _ ≤ max 1 (Real.exp (-(φ.weight k * T))) * ‖z k‖ := by gcongr
+    _ = max ‖z k‖ (Real.exp (-(φ.weight k * T)) * ‖z k‖) := by
+      rw [max_mul_of_nonneg _ _ (norm_nonneg _), one_mul]
+    _ ≤ _ := max_le_max hz hT
+
 /-- **The quadratic normal form at the exit time.** If every coordinate of `z` has size at most
 `ε` and, at a time `T ≥ 0`, the linear flow has grown a coordinate `j` of negative weight to size
 `c`, then `Σᵢ wᵢ (e^{-wᵢ T} zᵢ)² ≤ n ε² - c²`, where `n` is the dimension. -/

@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Ideal.Maximal
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
 
@@ -255,7 +256,8 @@ theorem exists_cyclotomic_pow_dvd_cyclotomic_of_charP {p : ℕ} [hp : Fact p.Pri
   -- `Φ_n ^ k ∣ Φ_n ^ (p ^ e) ∣ Φ_m`.
   obtain ⟨m, ⟨hmT, hm⟩, hkm⟩ := hadj.exists_gt (n * p ^ k)
   have hnm : n < m := (Nat.le_mul_of_pos_right n (pow_pos hp.out.pos k)).trans_lt hkm
-  obtain ⟨a, -, h | rfl⟩ := (cycloAdjacent_iff_of_charP hp.out hnm.ne).1 hm
+  have := CharP.nontrivial_of_char_ne_one (R := R) hp.out.ne_one
+  obtain ⟨a, -, h | rfl⟩ := (cycloAdjacent_iff_of_charP (R := R) hp.out hnm.ne).1 hm
   · exact (hnm.not_ge (h ▸ Nat.le_mul_of_pos_right m (pow_pos hp.out.pos a))).elim
   have hka : k < a :=
     (pow_lt_pow_iff_right₀ hp.out.one_lt).1 (Nat.lt_of_mul_lt_mul_left hkm)
@@ -367,8 +369,7 @@ theorem isCoprime_cyclotomic_mul_prime_pow_iff {n p e : ℕ} (hn : n ≠ 0) (hp 
   · intro h
     set I := Ideal.span {(p : R)}
     have hC : (p : (R ⧸ I)[X]) = 0 := by
-      rw [← C_eq_natCast, ← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.mk_singleton_self,
-        C_0]
+      rw [← C_eq_natCast, Ideal.Quotient.natCast_singleton_self, C_0]
     -- Reducing coefficients modulo `p` kills `p`, so `Φ_n` is a unit over `R / p`.
     have h' : IsUnit (cyclotomic n (R ⧸ I)) := by
       simpa [Ideal.map_span, Set.image_pair, hC, Ideal.map_top, Ideal.span_singleton_eq_top] using
