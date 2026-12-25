@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Dagger.Functor
+import TauCeti.CategoryTheory.Dagger.Isometry
 
 /-!
 # Orthogonal sums in dagger categories
@@ -28,6 +29,10 @@ unitary isomorphism, not merely up to an isomorphism.
 * `TauCeti.HasOrthogonalBiproduct`: a family has an orthogonal sum, with a chosen orthogonal limit
   bicone `TauCeti.HasOrthogonalBiproduct.limitBicone`.
 * `TauCeti.HasFiniteOrthogonalBiproducts`: every finite family has an orthogonal sum.
+* `TauCeti.IsOrthogonalSum`: isometries `v i : s i ⟶ X` with orthogonal ranges whose range
+  projections sum to `𝟙 X`; equivalently, the inclusions of an orthogonal limit bicone with point
+  `X` (`TauCeti.isOrthogonalSum_iff_exists_bicone`).
+* `TauCeti.IsOrthogonalSum.map`: additive dagger functors preserve orthogonal sums.
 
 ## References
 
@@ -157,5 +162,129 @@ variable (C) in
 theorem HasFiniteOrthogonalBiproducts.hasFiniteBiproducts [HasFiniteOrthogonalBiproducts C] :
     HasFiniteBiproducts C :=
   ⟨fun _ => ⟨fun F => HasOrthogonalBiproduct.hasBiproduct F⟩⟩
+
+/-! ### Orthogonal sums given by isometries -/
+
+section IsOrthogonalSum
+
+variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] [DaggerCategory C]
+variable {ι : Type*} [Fintype ι] {X : C} {s : ι → C}
+
+/-- Arrows `v i : s i ⟶ X` exhibit `X` as the *orthogonal sum* of a finite family `s` when they
+are isometries, their ranges are mutually orthogonal, and their range projections sum to the
+identity. In operator order, `v_i† v_i = 1`, `v_j† v_i = 0` for `i ≠ j`, and `∑ i, v_i v_i† = 1`. -/
+structure IsOrthogonalSum (v : ∀ i, s i ⟶ X) : Prop where
+  /-- Each arrow is an isometry. -/
+  comp_dagger_self (i : ι) : v i ≫ dagger (v i) = 𝟙 (s i)
+  /-- Distinct arrows have orthogonal ranges. -/
+  comp_dagger_of_ne {i j : ι} (hij : i ≠ j) : v i ≫ dagger (v j) = 0
+  /-- The range projections sum to the identity. -/
+  sum_dagger_comp : ∑ i, dagger (v i) ≫ v i = 𝟙 X
+
+attribute [reassoc] IsOrthogonalSum.comp_dagger_self IsOrthogonalSum.comp_dagger_of_ne
+  IsOrthogonalSum.sum_dagger_comp
+
+namespace IsOrthogonalSum
+
+variable {v : ∀ i, s i ⟶ X}
+
+/-- The bicone with point `X` whose inclusions are the arrows of an orthogonal sum and whose
+projections are their daggers. -/
+@[expose, simps]
+def bicone (h : IsOrthogonalSum v) : Bicone s where
+  pt := X
+  ι := v
+  π i := dagger (v i)
+  ι_π i j := by
+    split_ifs with hij
+    · subst hij
+      simpa using h.comp_dagger_self i
+    · exact h.comp_dagger_of_ne hij
+
+/-- The bicone of an orthogonal sum is orthogonal. -/
+theorem isOrthogonal_bicone (h : IsOrthogonalSum v) : h.bicone.IsOrthogonal :=
+  fun i ↦ dagger_dagger (v i)
+
+/-- The bicone of an orthogonal sum is a limit bicone. -/
+def isBilimitBicone (h : IsOrthogonalSum v) : h.bicone.IsBilimit :=
+  isBilimitOfTotal _ h.sum_dagger_comp
+
+/-- An additive dagger functor sends orthogonal sums to orthogonal sums. -/
+theorem map {D : Type u₂} [Category.{v₂} D] [Preadditive D] [DaggerCategory D] (G : C ⥤ D)
+    [G.Additive] [G.PreservesDagger] (h : IsOrthogonalSum v) :
+    IsOrthogonalSum fun i ↦ G.map (v i) where
+  comp_dagger_self i := by
+    rw [← G.map_dagger, ← G.map_comp, h.comp_dagger_self, G.map_id]
+  comp_dagger_of_ne hij := by
+    rw [← G.map_dagger, ← G.map_comp, h.comp_dagger_of_ne hij, G.map_zero]
+  sum_dagger_comp := by
+    simp only [← G.map_dagger, ← G.map_comp, ← G.map_sum, h.sum_dagger_comp, G.map_id]
+
+/-- An orthogonal sum of nonzero objects is zero exactly when it has no summands. -/
+theorem isZero_iff_isEmpty (h : IsOrthogonalSum v) (hs : ∀ i, ¬ IsZero (s i)) :
+    IsZero X ↔ IsEmpty ι := by
+  refine ⟨fun hX ↦ ⟨fun i ↦ hs i ?_⟩, fun _ ↦ ?_⟩
+  · rw [IsZero.iff_id_eq_zero, ← h.comp_dagger_self i, hX.eq_of_tgt (v i) 0, zero_comp]
+  · rw [IsZero.iff_id_eq_zero, ← h.sum_dagger_comp, Finset.univ_eq_empty, Finset.sum_empty]
+
+/-- Composing the arrows of an orthogonal sum decomposition of `X` with an arrow `w : X ⟶ Y` gives
+arrows whose range projections sum to `dagger w ≫ w`. If `w` is an isometry, these arrows are again
+isometries with orthogonal ranges, by `TauCeti.comp_comp_dagger_comp_of_isometry`. -/
+@[reassoc]
+theorem sum_dagger_comp_comp (h : IsOrthogonalSum v) {Y : C} (w : X ⟶ Y) :
+    ∑ i, dagger (v i ≫ w) ≫ v i ≫ w = dagger w ≫ w := by
+  calc ∑ i, dagger (v i ≫ w) ≫ v i ≫ w = dagger w ≫ (∑ i, dagger (v i) ≫ v i) ≫ w := by
+        simp [Preadditive.comp_sum, Preadditive.sum_comp]
+    _ = dagger w ≫ w := by rw [h.sum_dagger_comp, Category.id_comp]
+
+/-- **Completing a family of isometries to an orthogonal sum.** Let `v i : s i ⟶ X` be isometries
+with orthogonal ranges, and let `w : Z ⟶ X` be an isometry onto the complement of their ranges.
+Then an orthogonal sum decomposition of `Z` completes the `v i` to one of `X`. -/
+theorem sumRec [DaggerPreadditive C] (hv : ∀ i, v i ≫ dagger (v i) = 𝟙 (s i))
+    (hvo : Pairwise fun i j ↦ v i ≫ dagger (v j) = 0) {Z : C} {w : Z ⟶ X}
+    (hw : w ≫ dagger w = 𝟙 Z) (hvw : dagger w ≫ w = 𝟙 X - ∑ i, dagger (v i) ≫ v i)
+    {κ : Type*} [Fintype κ] {t : κ → C} {u : ∀ k, t k ⟶ Z} (hu : IsOrthogonalSum u) :
+    IsOrthogonalSum (s := Sum.elim s t) (Sum.rec v fun k ↦ u k ≫ w) := by
+  -- The ranges of the `v i` are orthogonal to the range of `w`.
+  have hvw' (i : ι) : v i ≫ dagger w = 0 := by
+    calc v i ≫ dagger w = v i ≫ (dagger w ≫ w) ≫ dagger w := by
+          rw [Category.assoc, hw, Category.comp_id]
+      _ = 0 := by rw [hvw, Preadditive.sub_comp, Preadditive.comp_sub, Category.id_comp,
+          comp_sum_dagger_comp_eq_self_assoc hv hvo, sub_self]
+  have hvu (i : ι) (k : κ) : v i ≫ dagger (u k ≫ w) = 0 := by
+    rw [dagger_comp, reassoc_of% hvw' i, zero_comp]
+  have huv (k : κ) (i : ι) : (u k ≫ w) ≫ dagger (v i) = 0 := by
+    rw [← dagger_dagger (u k ≫ w), ← dagger_comp, hvu, dagger_zero]
+  refine ⟨?_, ?_, ?_⟩
+  · rintro (i | k)
+    · exact hv i
+    · exact (comp_comp_dagger_comp_of_isometry hw _ _).trans (hu.comp_dagger_self k)
+  · rintro (i | k) (j | l) hij
+    · exact hvo (ne_of_apply_ne Sum.inl hij)
+    · exact hvu i l
+    · exact huv k j
+    · exact (comp_comp_dagger_comp_of_isometry hw _ _).trans
+        (hu.comp_dagger_of_ne (ne_of_apply_ne Sum.inr hij))
+  · rw [Fintype.sum_sum_type]
+    dsimp only [Sum.elim_inl, Sum.elim_inr]
+    rw [hu.sum_dagger_comp_comp, hvw, add_sub_cancel]
+
+end IsOrthogonalSum
+
+/-- The inclusions of an orthogonal limit bicone exhibit its point as an orthogonal sum. -/
+theorem _root_.CategoryTheory.Limits.Bicone.IsOrthogonal.isOrthogonalSum {b : Bicone s}
+    (hb : b.IsOrthogonal) (hb' : b.IsBilimit) : IsOrthogonalSum b.ι where
+  comp_dagger_self := hb.ι_comp_dagger_ι
+  comp_dagger_of_ne := hb.ι_comp_dagger_ι_of_ne
+  sum_dagger_comp := by simpa only [hb.dagger_ι] using IsBilimit.total hb'
+
+/-- Orthogonal sums given by isometries are the orthogonal limit bicones. -/
+theorem isOrthogonalSum_iff_exists_bicone {v : ∀ i, s i ⟶ X} : IsOrthogonalSum v ↔
+    ∃ π : ∀ i, X ⟶ s i, ∃ h, (Bicone.mk X π v h).IsOrthogonal ∧
+      Nonempty (Bicone.mk X π v h).IsBilimit :=
+  ⟨fun h ↦ ⟨_, h.bicone.ι_π, h.isOrthogonal_bicone, ⟨h.isBilimitBicone⟩⟩,
+    fun ⟨_, _, h, ⟨h'⟩⟩ ↦ h.isOrthogonalSum h'⟩
+
+end IsOrthogonalSum
 
 end TauCeti
