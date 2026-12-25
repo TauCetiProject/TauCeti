@@ -11,7 +11,7 @@ public import Mathlib.Topology.Path
 import Mathlib.Data.Fintype.Order
 import Mathlib.Geometry.Manifold.HasGroupoid
 import Mathlib.Topology.Separation.Hausdorff
-import TauCeti.Topology.Connected.PathConnected
+import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Topology.Path.RealCoordinate
 import TauCeti.Topology.UnitInterval.PathConnected
 
@@ -19,21 +19,17 @@ import TauCeti.Topology.UnitInterval.PathConnected
 # Surjective loops from finite path covers
 
 A nonempty Hausdorff preconnected space covered by finitely many paths is the image of a single
-path, and hence of a single loop. The result is intended as general topological input for the
-boundary parametrization `gamma` in `TauCeti.CutOpenData` once the original boundary
-(`CutOpenData.boundary`, the boundary circle) is known to be a compact connected 1-manifold. The
-theorems here only produce a continuous surjection with equal endpoints: they give no injectivity
-or lifting property and do not by themselves construct `gamma`, whose compatibility with `theta`
-in `TauCeti.CutOpenData` needs further input, such as a loop injective on the interior of the
-interval. The file proves the finite path-cover statement (and its path-connected version, with no
-separation assumption), records the local path-cover property `TauCeti.LocallyPathCovered`, and
-shows that spaces modelled on `Fin 1 → ℝ`, and open subsets of spaces modelled on a space
-admitting an open embedding into `ℝ`, are locally path-covered. The `IsOpenEmbedding` version also
-covers spaces modelled on `EuclideanSpace ℝ (Fin 1)`, via its coordinate homeomorphism to `ℝ`. In
-particular the loop theorem applies to compact, preconnected, nonempty spaces of this kind — for
-example a one-dimensional regular level (`TauCeti.regularLevelChartedSpace`), or the boundary of a
-regular sublevel of a surface, whenever it is compact, connected and nonempty. No separation
-assumption is needed for locally path-covered spaces.
+path, and hence of a single loop. The finite path-cover and loop results are general topological
+input for parametrizing a compact connected 1-manifold by a loop. The file proves the finite
+path-cover statement (and its path-connected version, with no separation assumption), records the
+local path-cover property `TauCeti.LocallyPathCovered`, and shows that spaces modelled on
+`Fin 1 → ℝ`, and open subsets of spaces modelled on a space admitting an open embedding into `ℝ`,
+are locally path-covered. The `IsOpenEmbedding` version also covers spaces modelled on
+`EuclideanSpace ℝ (Fin 1)`, via its coordinate homeomorphism to `ℝ`. In particular the loop
+theorem applies to compact, preconnected, nonempty spaces of this kind — for example a
+one-dimensional regular level (`TauCeti.regularLevelChartedSpace`), or the boundary of a regular
+sublevel of a surface, whenever it is compact, connected and nonempty. No separation assumption
+is needed for locally path-covered spaces.
 
 ## Main results
 
@@ -63,14 +59,8 @@ assumption is needed for locally path-covered spaces.
 ## References
 
 * C. Anghel and R. Stan, *Uniformization of Riemann surfaces revisited*, arXiv:2008.12189v2,
-  §6 (Theorem 12). Their exhaustion proof cuts the surface along a proper ray and uses a Tietze
-  extension on the cut-open surface to construct a retraction onto a compact core;
-  `TauCeti.CutOpenData` formalizes the Tietze-extension and quotient-descent part of that
-  argument. The finite path-cover and surjective-loop results here are general topological input
-  intended for the boundary parametrization `gamma` of `TauCeti.CutOpenData` once the original
-  boundary (`CutOpenData.boundary`, the boundary circle) is known to be a compact connected
-  1-manifold; they only produce a continuous surjection with equal endpoints, with no injectivity
-  or lifting property, and are not themselves a construction of `gamma`.
+  §6 (Theorem 12): application context (surface exhaustion); the finite path-cover, local
+  path-cover and charted-space results proved here are general topology.
 -/
 
 public section
@@ -205,15 +195,16 @@ theorem LocallyPathCovered.of_isOpenQuotientMap {Y : Type*} [TopologicalSpace Y]
 
 /-- A preconnected nonempty locally path-covered space is path-connected. -/
 theorem LocallyPathCovered.pathConnectedSpace [PreconnectedSpace X] [Nonempty X]
-    (hX : LocallyPathCovered X) : PathConnectedSpace X := by
-  -- Each point of a path component has an open neighbourhood contained in that component, so
-  -- every path component is open.
-  refine pathConnectedSpace_of_isOpen_pathComponent fun x => ?_
-  rw [isOpen_iff_mem_nhds]
-  intro y hy
-  obtain ⟨U, hUopen, hyU, f, hUf⟩ := hX y
-  exact Filter.mem_of_superset (hUopen.mem_nhds hyU) fun z hz =>
-    hy.trans ((isPathConnected_range f.continuous).subset_pathComponent (hUf hyU) (hUf hz))
+    (hX : LocallyPathCovered X) : PathConnectedSpace X :=
+  ⟨‹Nonempty X›, fun x y => PreconnectedSpace.induction₂' Joined (fun x => by
+    -- Every point has a neighbourhood inside the range of a path, which is path-connected.
+    obtain ⟨U, hUopen, hxU, f, hUf⟩ := hX x
+    filter_upwards [hUopen.mem_nhds hxU] with z hz
+    have hxz : JoinedIn (range f) x z :=
+      (isPathConnected_range f.continuous).joinedIn x (hUf hxU) z (hUf hz)
+    have hzx : JoinedIn (range f) z x :=
+      (isPathConnected_range f.continuous).joinedIn z (hUf hz) x (hUf hxU)
+    exact ⟨⟨hxz.somePath⟩, ⟨hzx.somePath⟩⟩) inferInstance x y⟩
 
 /-- **A compact preconnected nonempty locally path-covered space admits a surjective loop.** -/
 theorem LocallyPathCovered.exists_surjective_loop [CompactSpace X] [PreconnectedSpace X]
@@ -241,21 +232,39 @@ theorem _root_.Topology.IsOpenEmbedding.locallyPathCovered_of_chartedSpace {H : 
   let g : X → ℝ := fun y => φ (e y)
   have hxW : x ∈ W := mem_chart_source H x
   have hg : IsOpenEmbedding (W.domRestrict g) := hφ.comp e.isOpenEmbedding_restrict
-  have hgcont : ContinuousOn g W := continuousOn_iff_continuous_domRestrict.2 hg.continuous
   have hginj : InjOn g W := injOn_iff_injective.2 hg.isEmbedding.injective
-  obtain ⟨γ, hγW, hγg⟩ := hg.exists_path_forall_lt_and_lt (K := {x})
-    isCompact_singleton isPreconnected_singleton (singleton_nonempty x)
-    (singleton_subset_iff.2 hxW)
-  have hγx := hγg x (mem_singleton x)
-  let U : Set X := W ∩ g ⁻¹' Ioo (g (γ 0)) (g (γ 1))
+  -- Enlarge the point `g x` to a closed interval `[c, d]` inside the open image `g '' W`.
+  have himg : IsOpen (g '' W) := range_domRestrict (s := W) g ▸ hg.isOpen_range
+  have hIcc : uIcc (g x) (g x) ⊆ g '' W := by
+    rw [uIcc_self]
+    exact singleton_subset_iff.2 (mem_image_of_mem g hxW)
+  obtain ⟨c₀, d₀, hgxIoo, hcdW₀⟩ := himg.exists_Ioo_subset_of_uIcc_subset hIcc
+  rw [uIcc_self] at hgxIoo
+  obtain ⟨c, d, hcd, hcd₀⟩ :=
+    isCompact_singleton.exists_Icc_between (singleton_nonempty (g x)) hgxIoo
+  have hcx : c < g x := (hcd (mem_singleton (g x))).1
+  have hxd : g x < d := (hcd (mem_singleton (g x))).2
+  obtain ⟨γ, hγW, hγg⟩ :=
+    hg.isEmbedding.exists_path_apply_eq (le_of_lt (lt_trans hcx hxd)) (hcd₀.trans hcdW₀)
+  let U : Set X := W ∩ g ⁻¹' Ioo c d
   have hUopen : IsOpen U :=
     e.isOpen_inter_preimage (isOpen_Ioo.preimage hφ.continuous)
-  refine ⟨U, hUopen, ⟨hxW, hγx⟩, γ, ?_⟩
-  intro y hy
-  obtain ⟨hyW, hyIoo⟩ := hy
-  obtain ⟨t, ht⟩ := hgcont.exists_apply_eq_of_le_of_le hginj γ.continuous (a := 0) (b := 1)
-    hγW hyW hyIoo.1.le hyIoo.2.le
-  exact ⟨t, ht⟩
+  refine ⟨U, hUopen, ⟨hxW, hcx, hxd⟩, γ, ?_⟩
+  rintro y ⟨hyW, hyIoo⟩
+  obtain ⟨hgyc, hgyd⟩ := hyIoo
+  have hcd_lt : c < d := lt_trans hcx hxd
+  have hdc : d - c ≠ 0 := sub_ne_zero.2 (ne_of_gt hcd_lt)
+  -- Read the parameter off the linear coordinate: `γ t = y` for `t = (g y - c) / (d - c)`.
+  let t : I := ⟨(g y - c) / (d - c), by
+    constructor
+    · exact div_nonneg (sub_nonneg.2 hgyc.le) (sub_nonneg.2 hcd_lt.le)
+    · rw [div_le_one (sub_pos.2 hcd_lt)]
+      exact sub_le_sub_right hgyd.le c⟩
+  refine ⟨t, hginj (hγW t) hyW ?_⟩
+  rw [hγg t]
+  have ht : (t : ℝ) = (g y - c) / (d - c) := rfl
+  rw [ht, div_mul_cancel₀ (g y - c) hdc]
+  ring
 
 /-- **An open subset of a space modelled on a space admitting an open embedding into `ℝ` is
 locally path-covered.** Every point of `C` has a neighbourhood open in `C` and contained in the
