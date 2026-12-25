@@ -18,7 +18,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Card
 Over a finite field of order `q`, the index of the triangular subgroup of `GLₙ` is the
 q-factorial `[n]_q!`, the product of `1 + q + ⋯ + q^i` for `i < n`. The factors count
 lines in the successive quotients of a complete flag. The relative index of the
-unitriangular subgroup is computed first, using the diagonal projection.
+unitriangular subgroup is computed first, using the diagonal projection; over any commutative
+ring it gives the order of the triangular subgroup, `|R| ^ (n choose 2) * |Rˣ| ^ n`.
 
 The comparison with the Pieri volume uses the flag factor in `New.index_borel_le`,
 `New/UpperBound/ElementaryDivisors/DefectCount.lean` of [lsernau/grh-lean][short-proof].
@@ -41,6 +42,17 @@ theorem UpperTriangularGroup.relIndex_upperUnitriangularGroup
   rw [Subgroup.relIndex, ← ker_diag, Subgroup.index_ker,
     MonoidHom.range_eq_top.mpr diag_surjective, Subgroup.card_top, Nat.card_fun,
     Nat.card_eq_fintype_card (α := m)]
+
+/-- **The order of the upper-triangular subgroup**: the entries above the diagonal are arbitrary
+and the diagonal entries are units. Cardinalities are `Nat.card`, so both sides are `0` when the
+group is infinite. -/
+theorem natCard_upperTriangularGroup (m : Type*) [Fintype m] [LinearOrder m] (R : Type*)
+    [CommRing R] :
+    Nat.card (upperTriangularGroup m R) =
+      Nat.card R ^ (Fintype.card m).choose 2 * Nat.card Rˣ ^ Fintype.card m := by
+  rw [← natCard_upperUnitriangularGroup, ← UpperTriangularGroup.relIndex_upperUnitriangularGroup,
+    mul_comm, ← Subgroup.relIndex_mul_card (upperUnitriangularGroup m R),
+    inf_of_le_left UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup]
 
 /-- The index of the upper-triangular subgroup over a finite field of size `q` is the
 q-factorial of the matrix size, counting complete flags. -/

@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
 -- `diagGL_mem_normalizer`: the diagonal torus normalizes the upper-unitriangular subgroup.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
+import TauCeti.Order.WellFounded.Injective
 
 /-!
 # The diagonal normalizer and the Bruhat data of `GL₂`
@@ -73,6 +74,11 @@ be `B`. The intersection with the monomial subgroup needs no such assumption.
   matrices and the simple Weyl elements generate `GLₘ(k)`.
 * `TauCeti.exists_mem_doubleCoset_permutationGL`: the Bruhat decomposition of `GLₘ(k)` over any
   field, every element lies in `B τ B` for a permutation `τ`.
+* `TauCeti.permutationGL_mem_doubleCoset_permutationGL_iff` and
+  `TauCeti.eq_of_mem_doubleCoset_permutationGL`: over a nontrivial commutative ring, the double
+  cosets `B τ B` of distinct permutations are distinct, hence disjoint.
+* `TauCeti.existsUnique_mem_doubleCoset_permutationGL`: over any field, every element of `GLₘ(k)`
+  lies in `B τ B` for exactly one permutation `τ`.
 
 ## References
 
@@ -292,6 +298,47 @@ theorem UpperUnitriangularGroup.transvectionWeylElement_mul_mul_mem {R ι : Type
   rw [hs, transvectionWeylElement_eq_diagGL_mul_permutationGL, Equiv.swap_comm l k]
   simpa only [mul_assoc] using this
 
+section Uniqueness
+
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] {R : Type*} [CommRing R] [Nontrivial R]
+
+/-- The permutation matrix of `v` lies in the double coset `B P_w B` of the upper-triangular
+subgroup only for `v = w`. -/
+@[simp]
+theorem permutationGL_mem_doubleCoset_permutationGL_iff {v w : Equiv.Perm ι} :
+    permutationGL (k := R) v ∈ DoubleCoset.doubleCoset (permutationGL (k := R) w)
+      (upperTriangularGroup ι R) (upperTriangularGroup ι R) ↔ v = w := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ DoubleCoset.mem_doubleCoset_self _ _ _⟩
+  obtain ⟨b, hb, c, hc, hvw⟩ := DoubleCoset.mem_doubleCoset.mp h
+  -- Compare the `(v i, i)` entries of `b⁻¹ P_v = P_w c`: the left one is the diagonal entry of
+  -- `b⁻¹` at `v i`, a unit, and the right one is the entry of `c` at `(w⁻¹ (v i), i)`.
+  have hle (i : ι) : w.symm (v i) ≤ i := by
+    by_contra! hi
+    have heq : b⁻¹ * permutationGL (k := R) v = permutationGL (k := R) w * c := by
+      rw [hvw]; group
+    have hentry := congrArg (fun g : GL ι R ↦ (g : Matrix ι ι R) (v i) i) heq
+    simp only [coe_mul_permutationGL_apply] at hentry
+    refine (UpperTriangularGroup.diag ⟨b⁻¹, inv_mem hb⟩ (v i)).ne_zero ?_
+    rw [UpperTriangularGroup.diag_apply_val]
+    refine hentry.trans ?_
+    simpa [Matrix.mul_apply, permutationGL_coe, Equiv.Perm.permMatrix] using
+      UpperTriangularGroup.mem_iff.mp hc hi
+  have hid : ⇑(v.trans w.symm) = id :=
+    (v.trans w.symm).injective.eq_id_of_le_id hle
+  exact Equiv.ext fun i ↦ (Equiv.symm_apply_eq w).mp (congrFun hid i)
+
+/-- An invertible matrix lies in the double coset `B P_w B` for at most one permutation `w`. -/
+theorem eq_of_mem_doubleCoset_permutationGL {v w : Equiv.Perm ι} {g : GL ι R}
+    (hv : g ∈ DoubleCoset.doubleCoset (permutationGL (k := R) v)
+      (upperTriangularGroup ι R) (upperTriangularGroup ι R))
+    (hw : g ∈ DoubleCoset.doubleCoset (permutationGL (k := R) w)
+      (upperTriangularGroup ι R) (upperTriangularGroup ι R)) : v = w := by
+  rw [← permutationGL_mem_doubleCoset_permutationGL_iff (R := R),
+    ← DoubleCoset.doubleCoset_eq_of_mem hw, DoubleCoset.doubleCoset_eq_of_mem hv]
+  exact DoubleCoset.mem_doubleCoset_self _ _ _
+
+end Uniqueness
+
 section Adjacent
 
 variable {k : Type u} [Field k]
@@ -508,6 +555,14 @@ theorem exists_mem_doubleCoset_permutationGL (g : GL (Fin m) k) :
     · exact hB (inv_mem hx) ih
     · rw [← map_inv]
       exact hperm σ⁻¹ ih
+
+/-- **Bruhat decomposition with uniqueness**: over any field, including `𝔽₂`, every invertible
+matrix lies in the double coset `B τ B` of exactly one permutation `τ`. -/
+theorem existsUnique_mem_doubleCoset_permutationGL (g : GL (Fin m) k) :
+    ∃! τ : Equiv.Perm (Fin m), g ∈ DoubleCoset.doubleCoset (permutationGL (k := k) τ)
+      (upperTriangularGroup (Fin m) k) (upperTriangularGroup (Fin m) k) := by
+  obtain ⟨τ, hτ⟩ := exists_mem_doubleCoset_permutationGL g
+  exact ⟨τ, hτ, fun _ hσ ↦ eq_of_mem_doubleCoset_permutationGL hσ hτ⟩
 
 end Adjacent
 

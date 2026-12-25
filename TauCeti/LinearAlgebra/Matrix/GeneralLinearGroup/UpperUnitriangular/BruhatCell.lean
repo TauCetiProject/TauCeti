@@ -9,6 +9,8 @@ public import TauCeti.Data.Finset.Inversions
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 public import TauCeti.LinearAlgebra.Matrix.RowCol
+import Mathlib.GroupTheory.Sylow
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Index
 
 /-!
 # Unitriangular coordinates on the Bruhat cells of `GLₙ`
@@ -44,7 +46,11 @@ commutative ring.
 For `ι = Fin n` the number of inversions is the Coxeter length of `w`
 (`TauCeti.permCoxeterSystem_length_eq_card_inversion`), which gives the point-count formula
 `|B P_w B / B| = q ^ ℓ(w)` over a finite ring with `q` elements. Over a field the cells cover the
-flag quotient, by the Bruhat decomposition `TauCeti.exists_mem_doubleCoset_permutationGL`.
+flag quotient, by the Bruhat decomposition `TauCeti.exists_mem_doubleCoset_permutationGL`, and over
+any nontrivial commutative ring they are pairwise disjoint.
+
+The double coset `B P_w B` is the preimage of the Bruhat cell, so it has `|B|` times as many
+elements: `q ^ (n choose 2) * (q - 1) ^ n * q ^ ℓ(w)` over a field with `q` elements.
 
 ## Main definitions
 
@@ -71,12 +77,17 @@ flag quotient, by the Bruhat decomposition `TauCeti.exists_mem_doubleCoset_permu
 * `TauCeti.natCard_bruhatCell` and `TauCeti.natCard_bruhatCell_eq_pow_length`: the Bruhat cell of
   `w` has `|R| ^ N` points, for `N` the number of inversions of `w⁻¹`; for `ι = Fin n` this is
   `|R| ^ ℓ(w)`.
+* `TauCeti.natCard_doubleCoset_permutationGL` and
+  `TauCeti.natCard_doubleCoset_permutationGL_eq_pow_length`: the number of elements of `B P_w B`.
+* `TauCeti.pairwise_disjoint_bruhatCell`: distinct permutations have disjoint Bruhat cells.
 * `TauCeti.iUnion_bruhatCell`: over a field the Bruhat cells cover the flag quotient.
 
 ## References
 
 * J. E. Humphreys, *Linear Algebraic Groups* (1975), Section 28.4, the normal form in `G`.
 * T. A. Springer, *Linear Algebraic Groups*, second edition (1998), Section 8.3.
+* R. P. Stanley, *Enumerative Combinatorics, Volume 1*, second edition (2012), Section 1.10, for
+  the number of elements of `B P_w B`.
 -/
 
 public section
@@ -397,6 +408,19 @@ def bruhatCell (w : Equiv.Perm ι) : Set (GL ι R ⧸ upperTriangularGroup ι R)
   QuotientGroup.mk '' DoubleCoset.doubleCoset (permutationGL (k := R) w)
     (upperTriangularGroup ι R) (upperTriangularGroup ι R)
 
+/-- The coset `g B` lies in the Bruhat cell of `w` exactly when `g` lies in `B P_w B`. -/
+@[simp]
+theorem mk_mem_bruhatCell_iff {w : Equiv.Perm ι} {g : GL ι R} :
+    (QuotientGroup.mk g : GL ι R ⧸ upperTriangularGroup ι R) ∈ bruhatCell R w ↔
+      g ∈ DoubleCoset.doubleCoset (permutationGL (k := R) w) (upperTriangularGroup ι R)
+        (upperTriangularGroup ι R) := by
+  refine ⟨?_, fun hg ↦ ⟨g, hg, rfl⟩⟩
+  rintro ⟨h, hh, hhg⟩
+  obtain ⟨b, hb, c, hc, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hh
+  exact DoubleCoset.mem_doubleCoset.mpr
+    ⟨b, hb, c * ((b * permutationGL (k := R) w * c)⁻¹ * g),
+      mul_mem hc (QuotientGroup.eq.mp hhg), by group⟩
+
 /-- The coset `j P_w B` of an element `j ∈ U_w` lies in the Bruhat cell of `w`. -/
 theorem mk_mul_permutationGL_mem_bruhatCell {w : Equiv.Perm ι} {j : GL ι R}
     (hj : j ∈ unitriangularInversionGroup R w) :
@@ -512,7 +536,39 @@ theorem natCard_bruhatCell_eq_pow_length {n : ℕ} (w : Equiv.Perm (Fin n)) :
   rw [natCard_bruhatCell, ← (permCoxeterSystem n).length_inv,
     permCoxeterSystem_length_eq_card_inversion, Finset.inversions_univ, Equiv.Perm.coe_inv]
 
+/-- **The number of elements of the double coset `B P_w B`**: it is `|B| * |R| ^ N`, where `N` is
+the number of inversions of `w⁻¹` and `|B| = |R| ^ (n choose 2) * |Rˣ| ^ n` for `n = |ι|`. -/
+theorem natCard_doubleCoset_permutationGL (w : Equiv.Perm ι) :
+    Nat.card (DoubleCoset.doubleCoset (permutationGL (k := R) w) (upperTriangularGroup ι R)
+        (upperTriangularGroup ι R)) =
+      Nat.card R ^ (Fintype.card ι).choose 2 * Nat.card Rˣ ^ Fintype.card ι *
+        Nat.card R ^ (Finset.univ.inversions ⇑w.symm).card := by
+  rw [← natCard_upperTriangularGroup, ← natCard_bruhatCell, ← QuotientGroup.card_preimage_mk]
+  congr 2
+  ext g
+  exact mk_mem_bruhatCell_iff.symm
+
+/-- Over a nontrivial commutative ring, the Bruhat cells of distinct permutations are disjoint. -/
+theorem pairwise_disjoint_bruhatCell [Nontrivial R] :
+    Pairwise (Function.onFun Disjoint (bruhatCell (ι := ι) R)) := by
+  intro v w hvw
+  refine Set.disjoint_left.mpr fun x hv hw ↦ hvw ?_
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
+  exact eq_of_mem_doubleCoset_permutationGL (mk_mem_bruhatCell_iff.mp hv)
+    (mk_mem_bruhatCell_iff.mp hw)
+
 end CommRing
+
+/-- **The number of elements of `B P_w B` over a field with `q` elements**: it is
+`q ^ (n choose 2) * (q - 1) ^ n * q ^ ℓ(w)`, for `ℓ` the Coxeter length. -/
+theorem natCard_doubleCoset_permutationGL_eq_pow_length {F : Type*} [Field F] {n : ℕ}
+    (w : Equiv.Perm (Fin n)) :
+    Nat.card (DoubleCoset.doubleCoset (permutationGL (k := F) w)
+        (upperTriangularGroup (Fin n) F) (upperTriangularGroup (Fin n) F)) =
+      Nat.card F ^ n.choose 2 * (Nat.card F - 1) ^ n *
+        Nat.card F ^ (permCoxeterSystem n).length w := by
+  rw [natCard_doubleCoset_permutationGL, ← natCard_bruhatCell, natCard_bruhatCell_eq_pow_length,
+    Nat.card_units, Fintype.card_fin]
 
 /-- **The Bruhat cells cover the flag quotient** of `GLₘ` over a field. -/
 theorem iUnion_bruhatCell {k : Type*} [Field k] {m : ℕ} :
