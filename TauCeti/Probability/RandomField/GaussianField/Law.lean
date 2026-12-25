@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.RandomField.GaussianField.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.RandomField.Basic
 
@@ -36,6 +38,8 @@ none; the Dirac mass at `m` is the Gaussian field law with mean `m` and covarian
   the coordinates.
 * `TauCeti.IsGaussianFieldLaw.map_comp`: reading a Gaussian field law along a map of index sets
   gives a Gaussian field law.
+* `TauCeti.IsGaussianFieldLaw.map_restrict`: the marginals of a Gaussian field law on finite index
+  sets are `TauCeti.Probability.gaussianProjectiveFamily`.
 * `TauCeti.IsGaussianFieldLaw.measure_eq`: a Gaussian field law is determined by its mean and
   covariance.
 * `TauCeti.IsGaussianFieldLaw.posSemidef`, `TauCeti.exists_isGaussianFieldLaw_iff`: the
@@ -125,6 +129,13 @@ theorem IsGaussianFieldLaw.integral_eval_mul_eval (h : IsGaussianFieldLaw m K μ
     (h.memLp_eval t ENNReal.ofNat_ne_top)
   rw [h.covariance_eval, h.integral_eval, h.integral_eval] at hcov
   simp only [hcov, sub_add_cancel, Pi.mul_apply]
+
+/-- The marginal of a Gaussian field law on a finite index set `I` is the Gaussian law on `I → ℝ`
+with the restricted mean and covariance. -/
+theorem IsGaussianFieldLaw.map_restrict [DecidableEq D] (h : IsGaussianFieldLaw m K μ)
+    (I : Finset D) : μ.map I.restrict = Probability.gaussianProjectiveFamily m K I := by
+  have hlim := h.isGaussianProcess.isProjectiveLimit_map_multivariateGaussian aemeasurable_id I
+  simpa only [id_eq, h.integral_eval, h.covariance_eval, Measure.map_id'] using hlim
 
 /-- Reading a Gaussian field law along a map `f` of index sets gives the Gaussian field law with
 the mean and the covariance read along `f`. -/

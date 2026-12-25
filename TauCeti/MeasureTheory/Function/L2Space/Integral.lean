@@ -11,9 +11,8 @@ public import Mathlib.MeasureTheory.Function.L2Space
 # `L²` pairings, membership and pointwise bounds
 
 The `L²` inner product of real functions `f` and `d` is `∫ f g` for any `g` equal to `d` almost
-everywhere (`MeasureTheory.L2.inner_eq_integral_mul`), and the `L²` inner product of the classes of
-`f` and `g` is `∫ f g` (`MeasureTheory.L2.inner_toLp_toLp_eq_integral_mul`). A real function bounded
-in `L¹ ∩ L^∞` is in `L²`, with `‖f‖₂ ≤ √(M A)` when `∫ |f| ≤ A` and `|f| ≤ M` almost everywhere
+everywhere (`MeasureTheory.L2.inner_eq_integral_mul`). A real function bounded in `L¹ ∩ L^∞` is
+in `L²`, with `‖f‖₂ ≤ √(M A)` when `∫ |f| ≤ A` and `|f| ≤ M` almost everywhere
 (`TauCeti.memLp_two_of_bounds`). A bounded function on a set of finite measure, extended by zero,
 is in `L²` (`TauCeti.memLp_two_indicator`). If `C ≥ 0`, `g² ≤ C ∫_s g²` on `s`, and `∫_s g² = g a`
 for some `a ∈ s`, then `|g x| ≤ C` for every `x ∈ s` (`TauCeti.abs_apply_le_of_setIntegral_sq_eq`).
@@ -35,13 +34,6 @@ theorem MeasureTheory.L2.inner_eq_integral_mul {f d : Lp ℝ 2 μ} {g : α → �
   rw [L2.inner_def]
   refine integral_congr_ae (hd.mono fun x hx ↦ ?_)
   simp [hx, mul_comm]
-
-/-- The `L²` inner product of the classes of two square integrable real functions `f` and `g` is
-`∫ f g`. -/
-theorem MeasureTheory.L2.inner_toLp_toLp_eq_integral_mul {f g : α → ℝ} (hf : MemLp f 2 μ)
-    (hg : MemLp g 2 μ) : ⟪hf.toLp f, hg.toLp g⟫_ℝ = ∫ x, f x * g x ∂μ := by
-  rw [L2.inner_eq_integral_mul hg.coeFn_toLp]
-  exact integral_congr_ae (hf.coeFn_toLp.mono fun x hx ↦ by simp only [hx])
 
 namespace TauCeti
 

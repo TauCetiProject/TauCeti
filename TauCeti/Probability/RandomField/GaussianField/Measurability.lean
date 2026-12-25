@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.RandomField.GaussianField.Law
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 
 /-!
 # Measurability of Gaussian field laws in the mean and the covariance
@@ -19,8 +17,6 @@ covariance.
 
 ## Main results
 
-* `TauCeti.IsGaussianFieldLaw.map_restrict`: the marginals of a Gaussian field law on finite index
-  sets are `TauCeti.Probability.gaussianProjectiveFamily`.
 * `TauCeti.measurable_gaussianFieldLaw`: for countable `D`, the map `(m, K) ↦ gaussianFieldLaw m K`
   is measurable.
 -/
@@ -31,14 +27,7 @@ open MeasureTheory ProbabilityTheory
 
 namespace TauCeti
 
-variable {D : Type*} {m : D → ℝ} {K : D → D → ℝ} {μ : Measure (D → ℝ)}
-
-/-- The marginal of a Gaussian field law on a finite index set `I` is the Gaussian law on `I → ℝ`
-with the restricted mean and covariance. -/
-theorem IsGaussianFieldLaw.map_restrict [DecidableEq D] (h : IsGaussianFieldLaw m K μ)
-    (I : Finset D) : μ.map I.restrict = Probability.gaussianProjectiveFamily m K I := by
-  have hlim := h.isGaussianProcess.isProjectiveLimit_map_multivariateGaussian aemeasurable_id I
-  simpa only [id_eq, h.integral_eval, h.covariance_eval, Measure.map_id'] using hlim
+variable {D : Type*}
 
 /-- **The Gaussian field law depends measurably on its mean and covariance.** For a countable index
 set `D`, the map `(m, K) ↦ gaussianFieldLaw m K` is measurable. It is defined for every `K`, with
