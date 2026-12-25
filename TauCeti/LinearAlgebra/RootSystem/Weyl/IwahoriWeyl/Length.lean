@@ -213,12 +213,8 @@ theorem length_normalizerMonoidHom_componentAlcoveStabilizer (ω : P.componentAl
 /-- The length is subadditive. -/
 theorem iwahoriWeylLength_mul_le (f g : P.extendedAffineWeylGroup) :
     b.iwahoriWeylLength (f * g) ≤ b.iwahoriWeylLength f + b.iwahoriWeylLength g := by
-  obtain ⟨x, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective f
-  obtain ⟨y, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective g
-  rw [← map_mul]
-  simp only [iwahoriWeylLength_mulEquiv, SemidirectProduct.mul_left, MonoidHom.comp_apply]
-  refine (b.componentAffineWeylCoxeterSystem.length_mul_le _ _).trans_eq ?_
-  rw [length_normalizerMonoidHom_componentAlcoveStabilizer]
+  simp only [iwahoriWeylLength_eq_sum, map_mul, ← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum fun C _ ↦ extendedAffineLength_mul_le _ _ _
 
 /-- **Conjugation by an element of `N ⋊ W` preserves the reflections** of the Coxeter group
 `Q∨ ⋊ W`. -/

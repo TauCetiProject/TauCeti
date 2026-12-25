@@ -447,7 +447,7 @@ theorem apply_add_of_mem_affineWeylGroup {f : N ≃ᵃ[R] N} (hf : f ∈ P.affin
       coreflection_eq_flip_reflection]
     exact P.flip.reflection_apply_eq_self_of_mem_corootKer hχ i
   rw [MulAction.mem_stabilizer_iff, LinearEquiv.smul_def] at hlin
-  rw [add_comm x χ, ← vadd_eq_add, f.map_vadd, hlin, vadd_eq_add, add_comm]
+  rw [f.map_add_eq_add_linear, hlin]
 
 /-! ### The affine Weyl group permutes the affine roots -/
 
