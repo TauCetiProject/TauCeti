@@ -37,7 +37,9 @@ B-splines are defined by the Cox–de Boor recurrence with the convention `x / 0
   nondecreasing.
 * `TauCeti.insertKnot_le`, `TauCeti.le_insertKnot_add_one`: the refined knots interlace the
   coarse ones, `t' i ≤ t i ≤ t' (i + 1)`.
-* `TauCeti.boehmWeight_mem_Icc`: for `u ∈ [t l, t (l + 1)]`, the weights lie in `[0, 1]`.
+* `TauCeti.boehmWeight_mem_Icc`: for `u ∈ [t l, t (l + 1)]`, the weights lie in `[0, 1]`;
+  `TauCeti.boehmWeight_pos_iff` and `TauCeti.boehmWeight_lt_one_iff` say when they are positive
+  and when they are less than `1`.
 * `TauCeti.bSpline_eq_boehm`: Boehm's knot insertion formula.
 * `TauCeti.sum_mul_bSpline_eq_sum_insertKnot`: the coefficients of a spline after knot
   insertion.
@@ -162,6 +164,37 @@ theorem boehmWeight_mem_Icc {t : ℕ → ℝ} (ht : Monotone t) (k l : ℕ) {u :
   have h₂ : u ≤ t (j + k) := hu.2.trans (ht h)
   have hd := sub_nonneg.2 (h₁.trans h₂)
   exact ⟨div_nonneg (sub_nonneg.2 h₁) hd, div_le_one_of_le₀ (sub_le_sub h₂ le_rfl) hd⟩
+
+/-- For `u < t (l + 1)` and nondecreasing knots, Boehm's weight of the B-spline `j` is less than `1`
+exactly when the knot `t (j + k)` comes after `t l` in the sequence. -/
+theorem boehmWeight_lt_one_iff {t : ℕ → ℝ} (ht : Monotone t) {k l : ℕ} {u : ℝ}
+    (hu : u < t (l + 1)) {j : ℕ} : boehmWeight t k l u j < 1 ↔ l < j + k := by
+  rcases le_or_gt (j + k) l with h | h
+  · simp [boehmWeight_of_add_le t u h, h]
+  refine iff_of_true ?_ h
+  rcases lt_or_ge l j with h' | h'
+  · simp [boehmWeight_of_lt t u h']
+  rw [boehmWeight_of_le_of_lt t u h' h]
+  rcases (ht (Nat.le_add_right j k)).eq_or_lt with h₀ | h₀
+  · simp [← h₀]
+  · rw [div_lt_one (sub_pos.2 h₀)]
+    exact sub_lt_sub_right (hu.trans_le (ht h)) _
+
+/-- For `u < t (l + 1)` and nondecreasing knots, Boehm's weight of the B-spline `j` is positive
+exactly when `j + k ≤ l`, where it is `1`, or the first knot `t j` is less than `u`. -/
+theorem boehmWeight_pos_iff {t : ℕ → ℝ} (ht : Monotone t) {k l : ℕ} {u : ℝ}
+    (hu : u < t (l + 1)) {j : ℕ} : 0 < boehmWeight t k l u j ↔ j + k ≤ l ∨ t j < u := by
+  rcases le_or_gt (j + k) l with h | h
+  · simp [boehmWeight_of_add_le t u h, h]
+  rw [or_iff_right h.not_ge]
+  rcases lt_or_ge l j with h' | h'
+  · simp [boehmWeight_of_lt t u h', (hu.trans_le (ht h')).le]
+  rw [boehmWeight_of_le_of_lt t u h' h]
+  refine ⟨fun hpos ↦ ?_, fun hj ↦
+    div_pos (sub_pos.2 hj) (sub_pos.2 (hj.trans (hu.trans_le (ht h))))⟩
+  by_contra! hj
+  exact hpos.not_ge
+    (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hj) (sub_nonneg.2 (ht (Nat.le_add_right j k))))
 
 /-- Boehm's identity at degree `0`: the indicator of `[t j, t (j + 1))` splits at the inserted
 knot. -/
