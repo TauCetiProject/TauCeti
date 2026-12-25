@@ -30,21 +30,22 @@ namespace LinearEquiv
 
 open Module
 
-variable {R M M' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid M']
-  [Module R M'] {σ σ' : R →+* R} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
+variable {R S M M' : Type*} [CommSemiring R] [CommSemiring S] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid M'] [Module S M'] {σ : R →+* S} {σ' : S →+* R} [RingHomInvPair σ σ']
+  [RingHomInvPair σ' σ]
 
 /-- Endomorphisms related by a semilinear equivalence `j`, `T' (j x) = j (T x)`, have traces
 related by its twist: `tr T' = σ (tr T)`. Without a finite basis both traces vanish. -/
-theorem trace_eq_map_trace (j : M ≃ₛₗ[σ] M') {T : M →ₗ[R] M} {T' : M' →ₗ[R] M'}
+theorem trace_eq_map_trace (j : M ≃ₛₗ[σ] M') {T : M →ₗ[R] M} {T' : M' →ₗ[S] M'}
     (h : ∀ x, T' (j x) = j (T x)) :
-    LinearMap.trace R M' T' = σ (LinearMap.trace R M T) := by
+    LinearMap.trace S M' T' = σ (LinearMap.trace R M T) := by
   classical
   by_cases hb : ∃ s : Finset M, Nonempty (Basis s R M)
   · obtain ⟨s, ⟨b⟩⟩ := hb
-    rw [LinearMap.trace_eq_matrix_trace R (b.mapₛₗ j) T', LinearMap.trace_eq_matrix_trace R b T,
+    rw [LinearMap.trace_eq_matrix_trace S (b.mapₛₗ j) T', LinearMap.trace_eq_matrix_trace R b T,
       Matrix.trace, Matrix.trace, map_sum]
     exact Finset.sum_congr rfl fun i _ ↦ by simp [LinearMap.toMatrix_apply, h]
-  · have hb' : ¬ ∃ s : Finset M', Nonempty (Basis s R M') := fun ⟨_, ⟨b'⟩⟩ ↦
+  · have hb' : ¬ ∃ s : Finset M', Nonempty (Basis s S M') := fun ⟨_, ⟨b'⟩⟩ ↦
       hb ⟨_, ⟨(b'.mapₛₗ j.symm).reindexFinsetRange⟩⟩
     simp [TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis hb,
       TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis hb']
