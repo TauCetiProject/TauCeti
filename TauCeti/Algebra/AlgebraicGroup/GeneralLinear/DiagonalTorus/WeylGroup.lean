@@ -259,12 +259,12 @@ noncomputable def permToDiagonalTorusWeylGroup :
       (diagonalTorusCoordinateMap_surjective R N) where
   toFun σ := ⟨SplitTorus.characterRelabel (Equiv.ulift.{u}.symm.permCongr σ),
     characterRelabel_mem_weylGroup_diagonalTorusCoordinateMap σ⟩
-  map_one' := Subtype.ext <| MulEquiv.ext fun x ↦ by
+  map_one' := Subtype.ext <| by
     simp only [Equiv.Perm.one_def, Equiv.permCongr_refl]
-    exact DFunLike.congr_fun (SplitTorus.characterRelabel_one (sigma := ULift.{u} (Fin N))) x
-  map_mul' σ ρ := Subtype.ext <| MulEquiv.ext fun x ↦ by
+    exact map_one SplitTorus.characterRelabel
+  map_mul' σ ρ := Subtype.ext <| by
     simp only [Equiv.permCongr_mul]
-    exact (DFunLike.congr_fun (SplitTorus.characterRelabel_comp _ _) x).symm
+    exact map_mul SplitTorus.characterRelabel _ _
 
 /-- The relabelling attached to `σ` is the character relabelling along `σ`. -/
 @[simp]

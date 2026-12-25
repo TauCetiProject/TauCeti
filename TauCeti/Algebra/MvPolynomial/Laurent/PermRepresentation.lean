@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CharacterRelabel
 public import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 public import TauCeti.Algebra.MonoidAlgebra.Adjoin
-public import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
-public import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
+public import TauCeti.Algebra.MvPolynomial.Laurent.IndependentRenaming
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RingTheory.AlgebraTower
@@ -17,8 +17,10 @@ public import Mathlib.RingTheory.AlgebraTower
 # The lattice-permutation representation on Laurent polynomials
 
 The permutations of the variables `σ` act on the exponent lattice `ℤ^σ = σ →₀ ℤ` of the Laurent
-ring by relabelling the coordinates (`TauCeti.LaurentRing.permExponentAut`), and so form the
-semidirect product `ℤ^σ ⋊ S_σ`, written `Multiplicative (σ →₀ ℤ) ⋊[permExponentAut σ] Perm σ`.
+ring by relabelling the coordinates. This lattice is the character lattice of the split torus, and
+the action is its relabelling `TauCeti.SplitTorus.characterRelabel`, so the two form the
+semidirect product `ℤ^σ ⋊ S_σ`, written
+`Multiplicative (σ →₀ ℤ) ⋊[SplitTorus.characterRelabel] Perm σ`.
 For `σ = Fin N` this is the extended affine Weyl group of `GL_N`. It acts on the Laurent ring
 `R[X_i^{±1} : i ∈ σ]`: a lattice element `λ` by multiplication with the monomial `X^λ`, and a
 permutation by renaming the variables. This is the representation
@@ -35,23 +37,13 @@ permutation group.
 This is the `t = 1` model of the Demazure–Lusztig action of the affine Hecke algebra, where each
 operator becomes a transposition of two variables.
 
-## Implementation notes
-
-The automorphism `permExponentAut σ w` is the relabelling `TauCeti.SplitTorus.characterRelabel w`
-of the characters of the split torus, bundled here as a homomorphism into `MulAut` so that it can
-twist the semidirect product. It is defined directly from `Finsupp.domCongr`, as that one is, so
-that Laurent polynomials need not import the split torus group scheme.
-
 ## Main definitions
 
-* `TauCeti.LaurentRing.permExponentAut σ`: permutations of `σ` acting on the exponent lattice.
 * `TauCeti.LaurentRing.latticePermRep R σ`: the representation of `ℤ^σ ⋊ S_σ` on the Laurent
   ring.
 
 ## Main results
 
-* `TauCeti.LaurentRing.linearIndependent_rename`: renamings along distinct maps of the variables
-  are linearly independent over the target Laurent ring.
 * `TauCeti.LaurentRing.linearIndependent_latticePermRep`: the operators of distinct group elements
   are linearly independent over `R`.
 * `TauCeti.LaurentRing.asAlgebraHom_latticePermRep_injective`: the group algebra acts faithfully.
@@ -73,27 +65,7 @@ open AddMonoidAlgebra
 
 namespace TauCeti.LaurentRing
 
-variable (R σ : Type*)
-
-/-- Permutations of `σ` act on the exponent lattice `σ →₀ ℤ` of the Laurent ring by relabelling
-the coordinates, written multiplicatively. The permutation `w` sends the exponent `λ` to the
-exponent of the renamed monomial, `λ ∘ w⁻¹`. -/
-noncomputable def permExponentAut : Equiv.Perm σ →* MulAut (Multiplicative (σ →₀ ℤ)) where
-  toFun w := AddEquiv.toMultiplicative (Finsupp.domCongr w)
-  map_one' := by
-    ext m : 1
-    simp [Equiv.Perm.one_def]
-  map_mul' w v := by
-    ext m : 1
-    simp [Equiv.Perm.mul_def, ← Finsupp.domCongr_trans]
-
-variable {σ}
-
-/-- A permutation acts on an exponent by pushing it forward along the permutation. -/
-@[simp]
-theorem permExponentAut_apply (w : Equiv.Perm σ) (m : Multiplicative (σ →₀ ℤ)) :
-    permExponentAut σ w m = .ofAdd (m.toAdd.mapDomain w) := by
-  simp [permExponentAut, Finsupp.equivMapDomain_eq_mapDomain]
+variable (R : Type*) {σ : Type*}
 
 section CommSemiring
 
@@ -104,14 +76,15 @@ variable (σ) [CommSemiring R]
 renamed along `w`. For `σ = Fin N` this is the action of the extended affine Weyl group of `GL_N`
 by multiplications and permutations of the variables. -/
 noncomputable def latticePermRep :
-    Representation R (Multiplicative (σ →₀ ℤ) ⋊[permExponentAut σ] Equiv.Perm σ)
+    Representation R (Multiplicative (σ →₀ ℤ) ⋊[SplitTorus.characterRelabel] Equiv.Perm σ)
       (LaurentRing R σ) where
   toFun g := LinearMap.mulLeft R (single g.left.toAdd 1) ∘ₗ (rename (R := R) g.right).toLinearMap
   map_one' := LinearMap.ext fun f ↦ by simp [← one_def]
   map_mul' g h := LinearMap.ext fun f ↦ by
     simp only [mul_apply_eq_comp, LinearMap.comp_apply, LinearMap.mulLeft_apply,
       AlgHom.toLinearMap_apply, SemidirectProduct.mul_left, SemidirectProduct.mul_right,
-      Equiv.Perm.coe_mul, toAdd_mul, permExponentAut_apply, toAdd_ofAdd, map_mul, rename_single,
+      Equiv.Perm.coe_mul, toAdd_mul, SplitTorus.characterRelabel_apply, toAdd_ofAdd,
+      Finsupp.equivMapDomain_eq_mapDomain, map_mul, rename_single,
       ← rename_rename]
     rw [← mul_assoc, single_mul_single, mul_one]
 
@@ -119,7 +92,7 @@ variable {R σ}
 
 /-- The element `(λ, w)` sends `f` to `X^λ · w(f)`. -/
 @[simp]
-theorem latticePermRep_apply (g : Multiplicative (σ →₀ ℤ) ⋊[permExponentAut σ] Equiv.Perm σ)
+theorem latticePermRep_apply (g : Multiplicative (σ →₀ ℤ) ⋊[SplitTorus.characterRelabel] Equiv.Perm σ)
     (f : LaurentRing R σ) :
     latticePermRep R σ g f = single g.left.toAdd 1 * rename g.right f :=
   (rfl)
@@ -144,7 +117,7 @@ theorem range_asAlgebraHom_latticePermRep {s : Set (Equiv.Perm σ)}
     (latticePermRep R σ).asAlgebraHom.range =
       Algebra.adjoin R ((fun w : Equiv.Perm σ ↦ (rename (R := R) w).toLinearMap) '' s ∪
         Set.range fun m : σ →₀ ℤ ↦ LinearMap.mulLeft R (single m 1 : LaurentRing R σ)) := by
-  let G := Multiplicative (σ →₀ ℤ) ⋊[permExponentAut σ] Equiv.Perm σ
+  let G := Multiplicative (σ →₀ ℤ) ⋊[SplitTorus.characterRelabel] Equiv.Perm σ
   let T : Set G := SemidirectProduct.inr '' s ∪ Set.range SemidirectProduct.inl
   -- The lattice and the image of `s` generate the semidirect product.
   have hT : Submonoid.closure T = ⊤ := by
@@ -171,20 +144,6 @@ end CommSemiring
 section CommRing
 
 variable (σ) [CommRing R]
-
-/-- **Dedekind independence of Laurent renamings.** Renamings of the variables along distinct
-maps `σ → τ` are linearly independent over the target Laurent ring, which multiplies their
-values. This holds over every commutative ring, since two distinct renamings differ at a variable
-by the regular element `X_{f i} - X_{g i}`. This is the Laurent counterpart of the polynomial
-`TauCeti.linearIndependent_rename`. -/
-theorem linearIndependent_rename (τ : Type*) :
-    LinearIndependent (LaurentRing R τ)
-      (fun f : σ → τ ↦ (rename f : LaurentRing R σ → LaurentRing R τ)) := by
-  refine linearIndependent_monoidHom_of_isRegular
-    (fun f : σ → τ ↦ ((rename f : LaurentRing R σ →ₐ[R] LaurentRing R τ) :
-      LaurentRing R σ →* LaurentRing R τ)) fun f g hfg ↦ ?_
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp hfg
-  exact ⟨X i, by simpa using isRegular_X_sub_X (R := R) hi⟩
 
 /-- The operators by which the elements of `ℤ^σ ⋊ S_σ` act on the Laurent ring are linearly
 independent over the coefficient ring. -/
