@@ -25,7 +25,9 @@ Locality on the source and on the target does not by itself make `Spaces.EtaleLo
 property `twoInvertibleOnClosure` of a morphism `f`, that `2` is invertible at all specialisations
 of the points in the image of `f`, is local on both sides and stable under base change. The
 inclusion of `Spec ℤ[1/2]` in `Spec ℤ` has it étale locally, and does not have it. Stacks, Example
-35.32.2 (04QY) gives another such property.
+35.32.2 (04QY) gives another such property. Surjectivity is a simpler case, though it is not
+local on the source: every étale morphism of schemes, surjective or not, is surjective étale
+locally.
 -/
 
 public section
@@ -87,6 +89,14 @@ example (X : Scheme.{u}) [Nonempty X] :
 /-! ### A property for which `EtaleLocal` differs from the property on schemes -/
 
 namespace TauCeti.AlgebraicGeometry.Spaces.EtaleLocalExample
+
+-- Every étale morphism of schemes, for instance an open immersion, has the property `Surjective`
+-- étale locally, whether it is surjective or not: the identity of its source is a chart. So
+-- `Spaces.EtaleLocal @Surjective` is not surjectivity, which is `Spaces.SurjectiveOnPoints`.
+example {U V : Scheme.{u}} (j : U ⟶ V) [Etale j] :
+    EtaleLocal @Surjective (yoneda.map j) :=
+  have : MorphismProperty.ContainsIdentities @Surjective.{u} := ⟨fun _ ↦ inferInstance⟩
+  EtaleLocal.of_etale (MorphismProperty.relative_map (F := yoneda) ‹Etale j›)
 
 /-- The function `2` is invertible at every specialisation of every point in the image. -/
 def twoInvertibleOnClosure : MorphismProperty Scheme.{u} := fun X Y f ↦

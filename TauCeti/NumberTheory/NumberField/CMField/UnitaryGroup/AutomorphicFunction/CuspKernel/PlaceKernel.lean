@@ -27,6 +27,10 @@ is not proved here.
 
 ## Main results
 
+* `TauCeti.infiniteAdelicUnitaryGroup.isCuspKernel_prod_of_measurePreserving`: for a place
+  decomposition `P` preserving the operator norms of the components, such as the one through a CM
+  type, `x ↦ ∏_w e_w(P(x)_w)` is a cusp kernel for a measure that `P` carries to the product
+  measure.
 * `TauCeti.infiniteAdelicUnitaryGroup.isCuspKernel_placeKernel_of_measurePreserving`: the place
   kernel is a cusp kernel for a measure that `placeEquiv` carries to the product measure.
 * `TauCeti.infiniteAdelicUnitaryGroup.isCuspKernel_placeKernel`: the same for the transported
@@ -61,6 +65,48 @@ variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   {μ : InfinitePlace E → Measure (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)))}
   [∀ w, SigmaFinite (μ w)] {B : ℕ}
 
+/-- **Products of local cusp kernels are cusp kernels.** Let `P : G_∞(s) ≃ ∏_w U(diag s)(ℂ)` be
+an isomorphism of topological groups whose components `P(x)_w` have the operator norms of the
+components `x_w` of `x`. Suppose that at every infinite place `w`, for a σ-finite measure `μ_w`,
+the kernel `e_w` on `U(diag s)(ℂ)` is idempotent, `|e_w(x)| ‖x‖ ^ (B + 1)` is integrable,
+`|e_w(x)| ‖x‖ ^ B` is bounded, and `α_w ∗ e_w = e_w` for some continuous compactly supported `α_w`.
+Then `x ↦ ∏_w e_w(P(x)_w)` is a cusp kernel of order `B` on `G_∞(s)` for every measure `ν` that `P`
+carries to the product measure `∏_w μ_w`. -/
+theorem isCuspKernel_prod_of_measurePreserving
+    (P : infiniteAdelicUnitaryGroup E s ≃ₜ*
+      (InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))))
+    (hP : ∀ x w, ‖((P x w : GL ι ℂ) : Matrix ι ι ℂ)‖ = ‖((proj s w x : GL ι ℂ) : Matrix ι ι ℂ)‖)
+    (he : ∀ w, IsIdempotentKernel (e w) (μ w))
+    (hint : ∀ w, Integrable (fun x ↦ ‖e w x‖ * ‖((x : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ (B + 1)) (μ w))
+    (hα : ∀ w, ∃ α : C_c(unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)), ℂ),
+      ∀ y, ∫ x, α x * e w (x⁻¹ * y) ∂μ w = e w y)
+    (hbdd : ∀ w, ∃ C : ℝ, ∀ x, ‖e w x‖ * ‖((x : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ B ≤ C)
+    {ν : Measure (infiniteAdelicUnitaryGroup E s)} (hν : MeasurePreserving P ν (Measure.pi μ)) :
+    IsCuspKernel ν B fun x ↦ ∏ w, e w (P x w) where
+  toIsIdempotentKernel := (IsIdempotentKernel.pi he).comp_continuousMulEquiv P hν
+  integrable_mul_size_pow := by
+    simpa only [Function.comp_def, ← norm_prod_mul_size_pow hP] using
+      hν.integrable_comp_of_integrable (Integrable.fintype_prod_dep hint)
+  exists_integral_mul_eq := by
+    choose α hα using hα
+    refine ⟨⟨⟨fun x ↦ ∏ w, α w (P x w), by fun_prop⟩,
+      (HasCompactSupport.fintype_prod fun w ↦ (α w).hasCompactSupport).comp_homeomorph
+        P.toHomeomorph⟩, fun y ↦ ?_⟩
+    calc ∫ x, (∏ w, α w (P x w)) * ∏ w, e w (P (x⁻¹ * y) w) ∂ν
+      _ = ∫ x, ∏ w, α w (P x w) * e w ((P x w)⁻¹ * P y w) ∂ν := by
+        simp [Finset.prod_mul_distrib]
+      _ = ∫ p, ∏ w, α w (p w) * e w ((p w)⁻¹ * P y w) ∂Measure.pi μ :=
+        hν.integral_comp P.toHomeomorph.measurableEmbedding
+          fun p ↦ ∏ w, α w (p w) * e w ((p w)⁻¹ * P y w)
+      _ = ∏ w, ∫ x, α w x * e w (x⁻¹ * P y w) ∂μ w :=
+        integral_fintype_prod_eq_prod fun w x ↦ α w x * e w (x⁻¹ * P y w)
+      _ = ∏ w, e w (P y w) := by simp [hα]
+  exists_mul_size_pow_le := by
+    choose C hC using hbdd
+    refine ⟨∏ w, C w, fun x ↦ ?_⟩
+    rw [norm_prod_mul_size_pow hP]
+    exact Finset.prod_le_prod₀ (fun w _ ↦ by positivity) fun w _ ↦ hC w _
+
 /-- **The place kernel of local cusp kernels is a cusp kernel.** Suppose that at every infinite
 place `w`, for a σ-finite measure `μ_w`, the kernel `e_w` on `U(diag s)(ℂ)` is idempotent,
 `|e_w(x)| ‖x‖ ^ (B + 1)` is integrable, `|e_w(x)| ‖x‖ ^ B` is bounded, and `α_w ∗ e_w = e_w` for
@@ -74,31 +120,12 @@ theorem isCuspKernel_placeKernel_of_measurePreserving
     (hbdd : ∀ w, ∃ C : ℝ, ∀ x, ‖e w x‖ * ‖((x : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ B ≤ C)
     {ν : Measure (infiniteAdelicUnitaryGroup E s)}
     (hν : MeasurePreserving (placeEquiv E s) ν (Measure.pi μ)) :
-    IsCuspKernel ν B (placeKernel s e) where
-  toIsIdempotentKernel := isIdempotentKernel_placeKernel_of_measurePreserving he hν
-  integrable_mul_size_pow := by
-    simpa only [Function.comp_def, placeEquiv_apply, ← norm_placeKernel_mul_size_pow] using
-      hν.integrable_comp_of_integrable (Integrable.fintype_prod_dep hint)
-  exists_integral_mul_eq := by
-    choose α hα using hα
-    refine ⟨⟨⟨fun x ↦ ∏ w, α w (placeEquiv E s x w), by fun_prop⟩,
-      (HasCompactSupport.fintype_prod fun w ↦ (α w).hasCompactSupport).comp_homeomorph
-        (placeEquiv E s).toHomeomorph⟩, fun y ↦ ?_⟩
-    calc ∫ x, (∏ w, α w (placeEquiv E s x w)) * placeKernel s e (x⁻¹ * y) ∂ν
-      _ = ∫ x, ∏ w, α w (placeEquiv E s x w) *
-            e w ((placeEquiv E s x w)⁻¹ * proj s w y) ∂ν := by
-        simp [Finset.prod_mul_distrib]
-      _ = ∫ p, ∏ w, α w (p w) * e w ((p w)⁻¹ * proj s w y) ∂Measure.pi μ :=
-        hν.integral_comp (placeEquiv E s).toHomeomorph.measurableEmbedding
-          fun p ↦ ∏ w, α w (p w) * e w ((p w)⁻¹ * proj s w y)
-      _ = ∏ w, ∫ x, α w x * e w (x⁻¹ * proj s w y) ∂μ w :=
-        integral_fintype_prod_eq_prod fun w x ↦ α w x * e w (x⁻¹ * proj s w y)
-      _ = placeKernel s e y := by simp [hα]
-  exists_mul_size_pow_le := by
-    choose C hC using hbdd
-    refine ⟨∏ w, C w, fun x ↦ ?_⟩
-    rw [norm_placeKernel_mul_size_pow]
-    exact Finset.prod_le_prod₀ (fun w _ ↦ by positivity) fun w _ ↦ hC w _
+    IsCuspKernel ν B (placeKernel s e) := by
+  have h : placeKernel s e = fun x ↦ ∏ w, e w (placeEquiv E s x w) :=
+    funext fun x ↦ by simp
+  rw [h]
+  exact isCuspKernel_prod_of_measurePreserving (placeEquiv E s)
+    (fun x w ↦ by rw [placeEquiv_apply]) he hint hα hbdd hν
 
 /-- **The place kernel of local cusp kernels is a cusp kernel** for the transported product measure:
 under the same local conditions on the `e_w`, the kernel `x ↦ ∏_w e_w(x_w)` is a cusp kernel of

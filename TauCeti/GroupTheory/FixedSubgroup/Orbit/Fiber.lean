@@ -337,8 +337,9 @@ for every `y` with `κ t = y⁻¹ * b * σ y`. -/
 theorem coe_conjClassesFiberEquiv_symm_mk {y : G} (hx : (x : G) = y * g * y⁻¹) {t : A}
     (ht : κ t = y⁻¹ * b * σ y) (h : map κ hκ (mk τ t) = mk σ b) :
     ((conjClassesFiberEquiv hg hκ hinj hrange b).symm ⟨mk τ t, h⟩).val = ConjClasses.mk x := by
-  have hq : ConjClasses.map (Subgroup.subtype _) (ConjClasses.mk x) = ConjClasses.mk g :=
-    ConjClasses.mk_eq_mk_iff_isConj.mpr (isConj_iff.mpr ⟨y, hx.symm⟩).symm
+  have hq : ConjClasses.map (Subgroup.subtype _) (ConjClasses.mk x) = ConjClasses.mk g := by
+    rw [ConjClasses.map_mk, Subgroup.subtype_apply, ConjClasses.mk_eq_mk_iff_isConj]
+    exact (isConj_iff.mpr ⟨y, hx.symm⟩).symm
   exact congrArg Subtype.val <| show (conjClassesFiberEquiv hg hκ hinj hrange b).symm _ =
     ⟨ConjClasses.mk x, hq⟩ from (Equiv.symm_apply_eq _).mpr <| Subtype.ext
       (coe_conjClassesFiberEquiv_mk hg hκ hinj hrange hx ht hq).symm

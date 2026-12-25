@@ -86,12 +86,18 @@ theorem quantile_map_cast_negativeBinomialMeasure_one :
   · rw [negativeBinomialMeasure_eq_zero_of_invalid (fun h ↦ hr h.1), Measure.map_zero,
       Measure.quantile_zero]
 
-/-- Every valid real-cast negative-binomial law has lower support endpoint zero, including the
-shape-zero and success-probability-one Dirac boundaries. -/
-theorem tendsto_quantile_map_cast_negativeBinomialMeasure_nhdsGT_zero (hr : 0 ≤ r)
-    (hp : 0 < p) (hp1 : p ≤ 1) :
+/-- The quantiles of a real-cast negative-binomial law tend to zero as the level decreases to zero.
+At valid parameters, including the shape-zero and success-probability-one Dirac boundaries, zero is
+the lower support endpoint; at invalid parameters the quantiles are constantly zero. -/
+theorem tendsto_quantile_map_cast_negativeBinomialMeasure_nhdsGT_zero (r p : ℝ) :
     Tendsto ((negativeBinomialMeasure r p).map (Nat.cast : ℕ → ℝ)).quantile
       (𝓝[>] 0) (𝓝 0) := by
+  by_cases h : 0 ≤ r ∧ 0 < p ∧ p ≤ 1
+  swap
+  · rw [negativeBinomialMeasure_eq_zero_of_invalid h, Measure.map_zero,
+      funext Measure.quantile_zero]
+    exact tendsto_const_nhds
+  obtain ⟨hr, hp, hp1⟩ := h
   let _ := isProbabilityMeasure_negativeBinomialMeasure hr hp hp1
   have hmass : 0 < (negativeBinomialMeasure r p).real (Iic 0) := by
     -- The explicit set type makes `Iic_bot` specialize to naturals before rewriting the measure.

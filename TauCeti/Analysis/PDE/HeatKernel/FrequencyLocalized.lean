@@ -565,7 +565,7 @@ theorem littlewoodPaleyBlock_heatSemigroup_comm (j : ℕ) (t : ℝ≥0) (u : �
     littlewoodPaleyBlock F φ j (heatSemigroup E F t u) =
       heatSemigroup E F t (littlewoodPaleyBlock F φ j u) := by
   rw [heatSemigroup_eq_fourierMultiplierCLM]
-  exact littlewoodPaleyBlock_fourierMultiplierCLM_comm φ (hasTemperateGrowth_heatSymbol t) j u
+  exact littlewoodPaleyBlock_fourierMultiplierCLM_comm φ _ j u
 
 /-- The Riesz derivatives of the homogeneous blocks commute with the heat semigroup:
 `|D|^s Pⱼ e^{tΔ} u = e^{tΔ} |D|^s Pⱼ u`. -/
@@ -573,7 +573,7 @@ theorem rieszDerivBlock_heatSemigroup_comm (s : ℝ) (j : ℤ) (t : ℝ≥0) (u 
     rieszDerivBlock F φ s j (heatSemigroup E F t u) =
       heatSemigroup E F t (rieszDerivBlock F φ s j u) := by
   rw [heatSemigroup_eq_fourierMultiplierCLM]
-  exact rieszDerivBlock_fourierMultiplierCLM_comm φ (hasTemperateGrowth_heatSymbol t) s j u
+  exact rieszDerivBlock_fourierMultiplierCLM_comm φ _ s j u
 
 /-- The homogeneous blocks commute with the heat semigroup: `Pⱼ e^{tΔ} u = e^{tΔ} Pⱼ u`. -/
 theorem homogeneousLittlewoodPaleyBlock_heatSemigroup_comm (j : ℤ) (t : ℝ≥0) (u : 𝓢'(E, F)) :
@@ -586,7 +586,7 @@ theorem heatSemigroup_mem_vanishingAtLowFrequencies {u : 𝓢'(E, F)}
     (hu : u ∈ vanishingAtLowFrequencies F φ) (t : ℝ≥0) :
     heatSemigroup E F t u ∈ vanishingAtLowFrequencies F φ := by
   rw [heatSemigroup_eq_fourierMultiplierCLM]
-  exact fourierMultiplierCLM_mem_vanishingAtLowFrequencies φ (hasTemperateGrowth_heatSymbol t) hu
+  exact fourierMultiplierCLM_mem_vanishingAtLowFrequencies φ _ hu
 
 variable [CompleteSpace F]
 
