@@ -49,14 +49,14 @@ example (L : Type*) [Field L] [Algebra ℚ L] :
       (GeneralLinear.pointsMulEquiv (R := ℚ) 2).toMonoidHom) :=
   isNeatLevel_comap_principalLevel L 2 (e := 1) Nat.prime_three
     (v := .ofPrime (Ideal.prime_span_singleton_iff.mpr Int.prime_three))
-    (Ideal.mem_span_singleton_self _) (by simp) (by simp) (by simp)
+    (Ideal.mem_span_singleton_self _) (by simp) (by simp)
 
 -- `K(4)` is neat, also when `2` is ramified at `v`.
-example (n : ℕ) {v : HeightOneSpectrum R} (hv : (2 : R) ∈ v.asIdeal) (hK : (2 : K) ≠ 0) :
+example (n : ℕ) {v : HeightOneSpectrum R} (hv : (2 : R) ∈ v.asIdeal) :
     IsNeatLevel L ((FiniteAdeleRing.principalLevel K (Fin n) (Ideal.span {(4 : R)})).comap
       (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) :=
-  isNeatLevel_comap_principalLevel L n (v := v) (e := 2) Nat.prime_two (mod_cast hv)
-    (mod_cast hK) (by simp) (by norm_num)
+  isNeatLevel_comap_principalLevel L n (v := v) (e := 2) Nat.prime_two (mod_cast hv) (by simp)
+    (by norm_num)
 
 -- `K(2)` is not neat: `-1 = 1 + 2 • (-1)` lies in it.
 example [NeZero (2 : L)] (n : ℕ) [NeZero n] :

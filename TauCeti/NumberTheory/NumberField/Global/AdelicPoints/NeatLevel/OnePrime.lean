@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NeatLevel.Bas
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 import TauCeti.Data.Nat.Prime.Basic
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Ultrametric
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TotallyDisconnected
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
@@ -258,13 +259,14 @@ theorem isNeatLevel_of_forall_pointToGeneralLinear_sub_one (L : Type*) [Field L]
       isNeat_pointsAction_closureLocalProjection_of_forall_pointToGeneralLinear_sub_one hp hpv
         hpK he (hU g hg)
 
-/-- **Serre's lemma at one place.** Let `v` be a finite place above a prime `p` that is nonzero in
-`K`, and `3 ≤ p ^ e`. If the ideal `N` of `R` is contained in `p ^ e R`, then the component at `v`
-of every element of the principal level `K(N) ≤ GLₙ(𝔸_{K,f})` acts on the standard representation
-by a neat automorphism over the algebraic closure of `K_v`. -/
+/-- **Serre's lemma at one place.** Let `v` be a finite place above a prime `p`, and `3 ≤ p ^ e`.
+If the ideal `N` of `R` is contained in `p ^ e R`, then the component at `v` of every element of
+the principal level `K(N) ≤ GLₙ(𝔸_{K,f})` acts on the standard representation by a neat
+automorphism over the algebraic closure of `K_v`. When `p` is zero in `K`, the level `K(N)` is
+trivial. -/
 theorem isNeat_pointsAction_closureLocalProjection_of_mem_comap_principalLevel {n : ℕ}
     {v : HeightOneSpectrum R} {p e : ℕ} (hp : p.Prime) (hpv : (p : R) ∈ v.asIdeal)
-    (hpK : (p : K) ≠ 0) (he : 3 ≤ p ^ e) {N : Ideal R} (hN : N ≤ Ideal.span {(p : R) ^ e})
+    (he : 3 ≤ p ^ e) {N : Ideal R} (hN : N ≤ Ideal.span {(p : R) ^ e})
     {g : FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)}
     (hg : g ∈ (FiniteAdeleRing.principalLevel K (Fin n) N).comap
       (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) :
@@ -272,25 +274,36 @@ theorem isNeat_pointsAction_closureLocalProjection_of_mem_comap_principalLevel {
     GeneralLinearGroup.IsNeat (GeneralLinearGroup.ofLinearEquiv (Comodule.pointsAction
       (FGComoduleCat.of (R := K) (C := GeneralLinear.coordinateHopfAlgebra K n) (Fin n → K))
       (closureLocalProjection R K _ v g))) := by
+  rcases eq_or_ne (p : K) 0 with hpK | hpK
+  · -- In characteristic `p` the level is trivial, as `N ⊆ p ^ e R = 0`.
+    have hpR : (p : R) = 0 := IsFractionRing.injective R K (by simpa using hpK)
+    have he0 : e ≠ 0 := by
+      rintro rfl
+      simp at he
+    rw [hpR, zero_pow he0, Ideal.span_singleton_eq_bot.mpr rfl, le_bot_iff] at hN
+    rw [hN, Subgroup.mem_comap, FiniteAdeleRing.principalLevel_bot, Subgroup.mem_bot,
+      MulEquiv.coe_toMonoidHom, MulEquiv.map_eq_one_iff] at hg
+    rw [hg, map_one, map_one, GeneralLinearGroup.ofLinearEquiv_one]
+    exact GeneralLinearGroup.isNeat_one
   refine isNeat_pointsAction_closureLocalProjection_of_forall_pointToGeneralLinear_sub_one hp hpv
     hpK he fun i j ↦ ?_
   obtain ⟨a, ha⟩ :=
     FiniteAdeleRing.exists_apply_sub_one_eq_mul_of_mem_principalLevel hN hg v i j
   exact ⟨a, by simpa using ha⟩
 
-/-- **Principal levels of `GLₙ` are neat.** Let `v` be a finite place above a prime `p` that is
-nonzero in `K`, and `3 ≤ p ^ e`. If the ideal `N` of `R` is contained in `p ^ e R`, then the
-principal level `K(N) ≤ GLₙ(𝔸_{K,f})` is neat over every field `L` over `K`. For instance `K(3)`
-and `K(4)` are neat when `3`, respectively `2`, is nonzero in `K` and lies in some prime of `R`. -/
+/-- **Principal levels of `GLₙ` are neat.** Let `v` be a finite place above a prime `p`, and
+`3 ≤ p ^ e`. If the ideal `N` of `R` is contained in `p ^ e R`, then the principal level
+`K(N) ≤ GLₙ(𝔸_{K,f})` is neat over every field `L` over `K`. For instance `K(3)` and `K(4)` are
+neat when `3`, respectively `2`, lies in some prime of `R`. -/
 theorem isNeatLevel_comap_principalLevel (L : Type*) [Field L] [Algebra K L] (n : ℕ)
     {v : HeightOneSpectrum R} {p e : ℕ} (hp : p.Prime) (hpv : (p : R) ∈ v.asIdeal)
-    (hpK : (p : K) ≠ 0) (he : 3 ≤ p ^ e) {N : Ideal R} (hN : N ≤ Ideal.span {(p : R) ^ e}) :
+    (he : 3 ≤ p ^ e) {N : Ideal R} (hN : N ≤ Ideal.span {(p : R) ^ e}) :
     IsNeatLevel L ((FiniteAdeleRing.principalLevel K (Fin n) N).comap
       (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) :=
   let _ := GeneralLinear.standardComodule K n
   isNeatLevel_of_isNeat_closureLocalProjection L (GeneralLinear.isFaithful_standardComodule K n)
     v fun _ hg ↦
-      isNeat_pointsAction_closureLocalProjection_of_mem_comap_principalLevel hp hpv hpK he hN hg
+      isNeat_pointsAction_closureLocalProjection_of_mem_comap_principalLevel hp hpv he hN hg
 
 /-- If `2 ∈ N`, the principal level `K(N) ≤ GLₙ(𝔸_{K,f})` contains the diagonal image of the
 scalar `-1 ∈ GLₙ(K)`: it is that of `-1 ∈ GLₙ(R)`, which is congruent to `1` modulo `2`. -/
@@ -321,9 +334,8 @@ variable {L : Type*} [Field L] [Algebra K L]
 /-- **Principal congruence levels are adelically neat** (Serre's lemma). Let `T` be a set of finite
 places containing a place `v` above a prime `p`, and let `3 ≤ p ^ e`. If the ideal `N` of `R` is
 contained in `p ^ e R`, then the principal level `K(N) ≤ GLₙ(𝔸_{K,f})` is adelically neat on `T`,
-in the common-local-torsion sense of Pink and Lan, on the standard representation: when `p` is
-nonzero in `K`, the eigenvalues of the component at `v` of each of its elements already generate a
-torsion-free group, and otherwise `K(N)` is trivial. -/
+in the common-local-torsion sense of Pink and Lan, on the standard representation: the eigenvalues
+of the component at `v` of each of its elements already generate a torsion-free group. -/
 theorem isAdelicallyNeatSubgroup_comap_principalLevel {T : Set (HeightOneSpectrum R)} (n : ℕ)
     {v : HeightOneSpectrum R} (hvT : v ∈ T) {p e : ℕ} (hp : p.Prime) (hpv : (p : R) ∈ v.asIdeal)
     (he : 3 ≤ p ^ e) {N : Ideal R} (hN : N ≤ Ideal.span {(p : R) ^ e}) :
@@ -331,28 +343,16 @@ theorem isAdelicallyNeatSubgroup_comap_principalLevel {T : Set (HeightOneSpectru
     IsAdelicallyNeatSubgroup
       (FGComoduleCat.of (R := K) (C := GeneralLinear.coordinateHopfAlgebra K n) (Fin n → K)) ι T
       ((FiniteAdeleRing.principalLevel K (Fin n) N).comap
-        (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) := by
-  refine isAdelicallyNeatSubgroup_def.mpr fun g hg ↦ ?_
-  rcases eq_or_ne (p : K) 0 with hpK | hpK
-  · -- In characteristic `p` the level is trivial, as `N ⊆ p ^ e R = 0`.
-    have hpR : (p : R) = 0 := IsFractionRing.injective R K (by simpa using hpK)
-    have he0 : e ≠ 0 := by
-      rintro rfl
-      simp at he
-    rw [hpR, zero_pow he0, Ideal.span_singleton_eq_bot.mpr rfl, le_bot_iff] at hN
-    rw [hN, Subgroup.mem_comap, FiniteAdeleRing.principalLevel_bot, Subgroup.mem_bot,
-      MulEquiv.coe_toMonoidHom, MulEquiv.map_eq_one_iff] at hg
-    rw [hg]
-    exact isAdelicallyNeat_one ⟨v, hvT⟩
-  exact IsAdelicallyNeat.of_isNeat hvT
-    (isNeat_pointsAction_closureLocalProjection_of_mem_comap_principalLevel hp hpv hpK he hN hg)
+        (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) :=
+  isAdelicallyNeatSubgroup_def.mpr fun _ hg ↦ IsAdelicallyNeat.of_isNeat hvT
+    (isNeat_pointsAction_closureLocalProjection_of_mem_comap_principalLevel hp hpv he hN hg)
 
 /-- **The principal congruence subgroups of level `m ≥ 3` are adelically neat.** Let `m` be a
 natural number and let `T` be a set of finite places of `K` containing a place above every prime
 factor of `m`; for `R = ℤ`, this holds for all places away from a finite set of primes not dividing
 `m`. Then the principal level `K(m) ≤ GLₙ(𝔸_{K,f})` is adelically neat on `T` on the standard
-representation: some prime power `p ^ e ≥ 3` divides `m`, with `p` an odd prime factor of `m`, or
-`p ^ e = 4` when `m` is a power of `2`. -/
+representation. This is the case `N = m R` of
+`TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_comap_principalLevel`. -/
 theorem isAdelicallyNeatSubgroup_comap_principalLevel_span_natCast
     {T : Set (HeightOneSpectrum R)} (n : ℕ) {m : ℕ} (hm : 3 ≤ m)
     (hT : ∀ ℓ : ℕ, ℓ.Prime → ℓ ∣ m → ∃ v ∈ T, (ℓ : R) ∈ v.asIdeal) :
