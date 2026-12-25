@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.RankOne.OppositeRoot
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -108,17 +109,14 @@ theorem lowerRootHom_mem_latticeStabilizer_iff {a : HeisenbergGroup.unitarySubgr
       (↑(s 1)⁻¹ : R) * σ (a : HeisenbergGroup R).x * s 0 ∈ O ∧
       (↑(s 2)⁻¹ : R) * (a : HeisenbergGroup R).z * s 0 ∈ O ∧
       (↑(s 2)⁻¹ : R) * (a : HeisenbergGroup R).x * s 1 ∈ O := by
-  simp [mem_latticeStabilizer_iff, coe_lowerRootHom, Fin.forall_fin_succ, zero_mem, one_mem]
-
-private theorem inv_mul_mul_self (u : Rˣ) (x : R) : (↑u⁻¹ : R) * x * u = x := by
-  rw [mul_right_comm, Units.inv_mul, one_mul]
+  simp [mem_latticeStabilizer_iff, Fin.forall_fin_succ, zero_mem, one_mem]
 
 /-- The torus element with parameter `t` stabilizes the lattice `⊕ sᵢ O` exactly when its diagonal
 entries lie in `O`, whatever the `sᵢ` are. -/
 theorem torusHom_mem_latticeStabilizer_iff (hσ : Function.Involutive σ) {t : Rˣ} :
     torusHom R σ hσ t ∈ latticeStabilizer σ O s ↔
       (t : R) ∈ O ∧ σ t * ↑t⁻¹ ∈ O ∧ σ ↑t⁻¹ ∈ O := by
-  simp [mem_latticeStabilizer_iff, Fin.forall_fin_succ, zero_mem, inv_mul_mul_self]
+  simp [mem_latticeStabilizer_iff, Fin.forall_fin_succ, zero_mem]
 
 /-- The product of the torus element with parameter `t` and the Weyl representative stabilizes the
 lattice `⊕ sᵢ O` exactly when its three rescaled entries lie in `O`. -/
@@ -126,7 +124,7 @@ theorem torusHom_mul_weyl_mem_latticeStabilizer_iff (hσ : Function.Involutive �
     torusHom R σ hσ t * weyl R σ ∈ latticeStabilizer σ O s ↔
       (↑(s 0)⁻¹ : R) * t * s 2 ∈ O ∧ σ t * ↑t⁻¹ ∈ O ∧ (↑(s 2)⁻¹ : R) * σ ↑t⁻¹ * s 0 ∈ O := by
   simp [mem_latticeStabilizer_iff, Matrix.mul_apply, Fin.sum_univ_three, Fin.forall_fin_succ,
-    diagonal_apply, zero_mem, inv_mul_mul_self]
+    diagonal_apply, zero_mem]
 
 /-! ### Lower root elements in the double coset of a torus element -/
 
@@ -206,7 +204,7 @@ theorem lowerRootHom_sq_mem_doubleCoset (hσ : Function.Involutive σ) [Invertib
   · simpa [hyi, hay] using mul_mem h2' ha'
   · simpa [hσy, hσa, hay] using mul_mem (mul_mem h2' ha') hϖ
   · rw [torusHom_mul_weyl_mem_latticeStabilizer_iff]
-    have h₁ := inv_mul_mul_self ϖ (2 * (↑a⁻¹ : R) ^ 2)
+    have h₁ := ϖ.inv_mul_cancel_comm (2 * (↑a⁻¹ : R) ^ 2)
     have h₂ : (↑ϖ⁻¹ : R) * (2 * ↑a⁻¹ ^ 2) * (⅟2 * (a : R) ^ 2 * ϖ) = 1 := by
       have := a.inv_mul
       have := invOf_mul_self (2 : R)
@@ -238,8 +236,8 @@ theorem eq_top_of_mem_doubleCoset (hσ : Function.Involutive σ) {ϖ : Rˣ} (hσ
     apply Subtype.ext
     have h : (-1 : R) = ϖ * (↑(s 2)⁻¹ * ((torusHom R σ hσ ϖ : SpecialLinearGroup (Fin 3) R) :
         Matrix (Fin 3) (Fin 3) R) 2 2 * s 2) := by
-      rw [inv_mul_mul_self]
-      simp [coe_torusHom, map_units_inv_of_map_eq_neg hσϖ]
+      rw [Units.inv_mul_cancel_comm]
+      simp [map_units_inv_of_map_eq_neg hσϖ]
     push_cast
     rw [h, ht₂]
     simp only [coe_mul, Matrix.mul_apply, hc, Finset.mul_sum, Finset.sum_mul]
@@ -266,7 +264,7 @@ theorem isCoprime_of_neg_inv_mul_mem_doubleCoset (hσ : Function.Involutive σ) 
   have haJ : (⟨a, ha⟩ : O) ∈ Ideal.span {⟨ϖ, hϖ⟩, ⟨a, ha⟩} := Ideal.subset_span (by simp)
   refine ⟨!![⟨ϖ, hϖ⟩, 0, 0; 0, ⟨ϖ, hϖ⟩, 0; -⟨a, ha⟩, 0, ⟨ϖ, hϖ⟩] i j, ?_, ?_⟩ <;>
     fin_cases i <;> fin_cases j <;>
-    simp [coe_lowerRootHom, hϖJ, haJ]
+    simp [hϖJ, haJ]
 
 /-- Let `ϖ` be a unit of `R` with `ϖ ∈ O` and `σ(ϖ) = -ϖ`, and let `a ∈ O` be fixed by `σ`. Let `2`
 be a unit of `O`. If the lower root element with parameters `(-a, a² / 2)` lies in the double coset
@@ -289,6 +287,6 @@ theorem isCoprime_of_sq_mem_doubleCoset (hσ : Function.Involutive σ) [Invertib
   · fin_cases i <;> fin_cases j <;>
       simp [hϖJ, haJ, Ideal.mul_mem_left, -MulMemClass.mk_mul_mk]
   · fin_cases i <;> fin_cases j <;>
-      simp [coe_lowerRootHom, hσa, sq, mul_assoc, mul_comm a]
+      simp [hσa, sq, mul_assoc, mul_comm a]
 
 end TauCeti.UnitaryRankOne

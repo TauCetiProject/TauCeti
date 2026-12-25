@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.CosetPresheaf
 public import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
 public import TauCeti.RingTheory.HahnSeries.Multiplication
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
 # Rank-one Schubert curves for the unitary group in three variables
@@ -69,6 +70,7 @@ of cosets, before sheafification.
 public section
 
 open CategoryTheory Matrix LaurentSeries TensorProduct
+open HahnSeries (C_mem_range_ofPowerSeries)
 open TauCeti.CategoryTheory (cosetPresheaf)
 
 universe u v w
@@ -105,6 +107,7 @@ noncomputable def nonstandardLoop [Invertible (2 : S)] (hρ : Function.Involutiv
     (⅟2 * HahnSeries.C a ^ 2) (invOf_two_mul_sq_add_map (loopTwist_C_of_eq ha)))
 
 /-- The matrix of the translation loop. -/
+@[simp]
 theorem coe_translationLoop (hρ : Function.Involutive ρ) :
     ((translationLoop hρ : SpecialLinearGroup (Fin 3) S⸨X⸩) : Matrix (Fin 3) (Fin 3) S⸨X⸩) =
       diagonal ![HahnSeries.single 1 1, -1, -HahnSeries.single (-1) 1] := by
@@ -114,12 +117,14 @@ theorem coe_translationLoop (hρ : Function.Involutive ρ) :
   fin_cases i <;> simp [loopTwist_single, HahnSeries.single_mul_single]
 
 /-- The matrix of a standard loop. -/
+@[simp]
 theorem coe_standardLoop (hρ : Function.Involutive ρ) (a : S) (ha : ρ a = a) :
     ((standardLoop hρ a ha : SpecialLinearGroup (Fin 3) S⸨X⸩) : Matrix (Fin 3) (Fin 3) S⸨X⸩) =
       !![1, 0, 0; 0, 1, 0; -HahnSeries.single (-1) a, 0, 1] := by
-  simp [standardLoop, coe_lowerRootHom]
+  simp [standardLoop]
 
 /-- The matrix of a nonstandard loop. -/
+@[simp]
 theorem coe_nonstandardLoop [Invertible (2 : S)] (hρ : Function.Involutive ρ) (a : S)
     (ha : ρ a = a) :
     ((nonstandardLoop hρ a ha : SpecialLinearGroup (Fin 3) S⸨X⸩) : Matrix (Fin 3) (Fin 3) S⸨X⸩) =
@@ -143,24 +148,15 @@ theorem nonstandardLoop_zero [Invertible (2 : S)] (hρ : Function.Involutive ρ)
     rw [coe_nonstandardLoop, zero_pow two_ne_zero, mul_zero, map_zero]
     exact Matrix.one_fin_three.symm
 
-/-- A constant that is coprime to `X` in `S⟦X⟧` is a unit. -/
+/-- A constant that is coprime to `X` in the image of `S⟦X⟧` in `S⸨X⸩` is a unit. -/
 private theorem isUnit_of_isCoprime {a : S}
-    (hX : ((LaurentSeries.unitX : S⸨X⸩ˣ) : S⸨X⸩) ∈ (HahnSeries.ofPowerSeries ℤ S).range)
-    (ha : HahnSeries.C a ∈ (HahnSeries.ofPowerSeries ℤ S).range)
-    (h : IsCoprime (⟨_, hX⟩ : (HahnSeries.ofPowerSeries ℤ S).range) ⟨_, ha⟩) : IsUnit a := by
+    (h : IsCoprime (⟨_, val_unitX_mem_range_ofPowerSeries⟩ : (HahnSeries.ofPowerSeries ℤ S).range)
+      ⟨_, C_mem_range_ofPowerSeries a⟩) : IsUnit a := by
   obtain ⟨⟨_, p, rfl⟩, ⟨_, q, rfl⟩, h⟩ := h
-  have h' : p * PowerSeries.X + q * PowerSeries.C a = 1 :=
-    HahnSeries.ofPowerSeries_injective (Γ := ℤ) <| by
-      simpa [HahnSeries.ofPowerSeries_X, HahnSeries.ofPowerSeries_C] using congrArg Subtype.val h
-  exact .of_mul_eq_one_right (PowerSeries.constantCoeff q) <| by
-    simpa using congrArg PowerSeries.constantCoeff h'
-
-private theorem C_mem (a : S) : HahnSeries.C a ∈ (HahnSeries.ofPowerSeries ℤ S).range :=
-  ⟨PowerSeries.C a, HahnSeries.ofPowerSeries_C a⟩
-
-private theorem unitX_mem :
-    ((LaurentSeries.unitX : S⸨X⸩ˣ) : S⸨X⸩) ∈ (HahnSeries.ofPowerSeries ℤ S).range :=
-  ⟨PowerSeries.X, by simp [HahnSeries.ofPowerSeries_X]⟩
+  have h' : IsCoprime PowerSeries.X (PowerSeries.C a) :=
+    ⟨p, q, HahnSeries.ofPowerSeries_injective (Γ := ℤ) <| by
+      simpa [HahnSeries.ofPowerSeries_X, HahnSeries.ofPowerSeries_C] using congrArg Subtype.val h⟩
+  simpa using h'
 
 /-- **The standard loop with parameter `a` lies in the double coset of `diag(X, -1, -X⁻¹)` for the
 isometries over `S⟦X⟧` exactly when `a` is a unit.** -/
@@ -170,13 +166,14 @@ theorem standardLoop_mem_doubleCoset_iff (hρ : Function.Involutive ρ) {a : S} 
   have hn : (fun i ↦ LaurentSeries.unitX ^ (0 : Fin 3 → ℤ) i : Fin 3 → S⸨X⸩ˣ) = 1 := by
     ext i; simp
   rw [positiveLoops_def, hn]
-  refine ⟨fun h ↦ isUnit_of_isCoprime unitX_mem (C_mem a) <|
-    isCoprime_of_neg_inv_mul_mem_doubleCoset _ unitX_mem (loopTwist_unitX ρ) (C_mem a)
-      (loopTwist_C_of_eq ha) h, ?_⟩
+  refine ⟨fun h ↦ isUnit_of_isCoprime <|
+    isCoprime_of_neg_inv_mul_mem_doubleCoset _ val_unitX_mem_range_ofPowerSeries
+      (loopTwist_unitX ρ) (C_mem_range_ofPowerSeries a) (loopTwist_C_of_eq ha) h, ?_⟩
   rintro ⟨a, rfl⟩
-  exact lowerRootHom_neg_inv_mul_mem_doubleCoset (loopTwist_involutive hρ) unitX_mem
-    (loopTwist_unitX ρ) (a := Units.map (HahnSeries.C : S →+* S⸨X⸩).toMonoidHom a) (C_mem _)
-    (C_mem _) (loopTwist_C_of_eq ha)
+  exact lowerRootHom_neg_inv_mul_mem_doubleCoset (loopTwist_involutive hρ)
+    val_unitX_mem_range_ofPowerSeries (loopTwist_unitX ρ)
+    (a := Units.map (HahnSeries.C : S →+* S⸨X⸩).toMonoidHom a) (C_mem_range_ofPowerSeries _)
+    (C_mem_range_ofPowerSeries _) (loopTwist_C_of_eq ha)
 
 /-- **The nonstandard loop with parameter `a` lies in the double coset of `diag(X, -1, -X⁻¹)` for
 the stabilizer of `S⟦X⟧ ⊕ S⟦X⟧ ⊕ X S⟦X⟧` exactly when `a` is a unit.** -/
@@ -189,19 +186,21 @@ theorem nonstandardLoop_mem_doubleCoset_iff [Invertible (2 : S)] (hρ : Function
     ext i : 1; fin_cases i <;> simp
   have h2 : ⅟(2 : S⸨X⸩) ∈ (HahnSeries.ofPowerSeries ℤ S).range := by
     rw [HahnSeries.invOf_ofNat]
-    exact C_mem ⅟2
+    exact C_mem_range_ofPowerSeries _
   rw [positiveLoops_def, hn]
-  refine ⟨fun h ↦ isUnit_of_isCoprime unitX_mem (C_mem a) <|
-    isCoprime_of_sq_mem_doubleCoset _ h2 unitX_mem (loopTwist_unitX ρ) (C_mem a)
-      (loopTwist_C_of_eq ha) h, ?_⟩
+  refine ⟨fun h ↦ isUnit_of_isCoprime <|
+    isCoprime_of_sq_mem_doubleCoset _ h2 val_unitX_mem_range_ofPowerSeries (loopTwist_unitX ρ)
+      (C_mem_range_ofPowerSeries a) (loopTwist_C_of_eq ha) h, ?_⟩
   rintro ⟨a, rfl⟩
-  exact lowerRootHom_sq_mem_doubleCoset (loopTwist_involutive hρ) h2 unitX_mem
-    (loopTwist_unitX ρ) (a := Units.map (HahnSeries.C : S →+* S⸨X⸩).toMonoidHom a) (C_mem _)
-    (C_mem _) (loopTwist_C_of_eq ha)
+  exact lowerRootHom_sq_mem_doubleCoset (loopTwist_involutive hρ) h2
+    val_unitX_mem_range_ofPowerSeries (loopTwist_unitX ρ)
+    (a := Units.map (HahnSeries.C : S →+* S⸨X⸩).toMonoidHom a)
+    (C_mem_range_ofPowerSeries _) (C_mem_range_ofPowerSeries _) (loopTwist_C_of_eq ha)
 
 variable {φ : S →+* T} (h : ∀ a, φ (ρ a) = τ (φ a))
 
 /-- A homomorphism of coefficient rings preserves the translation loop. -/
+@[simp]
 theorem mapHom_translationLoop (hρ : Function.Involutive ρ) (hτ : Function.Involutive τ) :
     mapHom (HahnSeries.mapRingHom φ) (mapRingHom_loopTwist h) (translationLoop hρ) =
       translationLoop hτ := by
@@ -211,6 +210,7 @@ theorem mapHom_translationLoop (hρ : Function.Involutive ρ) (hτ : Function.In
   simp
 
 /-- A homomorphism of coefficient rings acts on a standard loop through its parameter. -/
+@[simp]
 theorem mapHom_standardLoop (hρ : Function.Involutive ρ) (hτ : Function.Involutive τ) {a : S}
     (ha : ρ a = a) :
     mapHom (HahnSeries.mapRingHom φ) (mapRingHom_loopTwist h) (standardLoop hρ a ha) =
@@ -221,6 +221,7 @@ theorem mapHom_standardLoop (hρ : Function.Involutive ρ) (hτ : Function.Invol
     fin_cases i <;> fin_cases j <;> simp
 
 /-- A homomorphism of coefficient rings acts on a nonstandard loop through its parameter. -/
+@[simp]
 theorem mapHom_nonstandardLoop [Invertible (2 : S)] [Invertible (2 : T)]
     (hρ : Function.Involutive ρ) (hτ : Function.Involutive τ) {a : S} (ha : ρ a = a) :
     mapHom (HahnSeries.mapRingHom φ) (mapRingHom_loopTwist h) (nonstandardLoop hρ a ha) =
@@ -260,6 +261,7 @@ noncomputable def standardCurve (hρ : Function.Involutive ρ) :
       (congrArg (cosetPresheaf.mk _ R') (loopGroup_map_standardLoop hρ f a))).symm
 
 /-- The standard curve sends `a` to the class of the standard loop with parameter `1 ⊗ a`. -/
+@[simp]
 theorem standardCurve_app_apply (hρ : Function.Involutive ρ) (R : CommAlgCat.{w} k) (a : R) :
     (standardCurve hρ).app R a = cosetPresheaf.mk _ R
       (standardLoop (coeffTwist_involutive hρ R) (1 ⊗ₜ a) (coeffTwist_one_tmul a)) :=
@@ -313,6 +315,7 @@ noncomputable def nonstandardCurve [Invertible (2 : k)] (hρ : Function.Involuti
       (congrArg (cosetPresheaf.mk _ R') (loopGroup_map_nonstandardLoop hρ f a))).symm
 
 /-- The nonstandard curve sends `a` to the class of the nonstandard loop with parameter `1 ⊗ a`. -/
+@[simp]
 theorem nonstandardCurve_app_apply [Invertible (2 : k)] (hρ : Function.Involutive ρ)
     (R : CommAlgCat.{w} k) [h2 : Invertible (2 : A ⊗[k] R)] (a : R) :
     (nonstandardCurve hρ).app R a = cosetPresheaf.mk _ R

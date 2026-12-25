@@ -65,6 +65,7 @@ theorem lowerRootHom_apply (a : HeisenbergGroup.unitarySubgroup σ) :
   simp [lowerRootHom]
 
 /-- The matrix of a lower root element. -/
+@[simp]
 theorem coe_lowerRootHom (a : HeisenbergGroup.unitarySubgroup σ) :
     ((lowerRootHom R σ a : SpecialLinearGroup (Fin 3) R) : Matrix (Fin 3) (Fin 3) R) =
       !![1, 0, 0; -σ (a : HeisenbergGroup R).x, 1, 0;

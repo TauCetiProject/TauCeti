@@ -200,6 +200,7 @@ theorem loopGroup_obj (R : CommAlgCat.{w} k) :
 
 /-- A morphism `f : R ⟶ R'` acts on a loop by applying `id ⊗ f` to the coefficients of its
 entries. -/
+@[simp]
 theorem loopGroup_map_apply {R R' : CommAlgCat.{w} k} (f : R ⟶ R')
     (g : UnitaryRankOne.Group (A ⊗[k] R)⸨X⸩ (loopTwist (coeffTwist ρ R))) :
     (loopGroup ρ).map f g = mapHom (HahnSeries.mapRingHom (coeffMap A f))
