@@ -146,12 +146,14 @@ structure IsCondKuhnTucker (P : Measure Ω) (ℱ : Filtration ℕ mΩ) (X bstar 
 
 namespace IsCondKuhnTucker
 
-/-- The return ratio is the average of the quotients `X t j / bstar t ⬝ᵥ X t` with the bounded
-`ℱ t`-measurable weights `b t j`, which are pulled out of the conditional expectation. -/
+/-- If `b t` is `ℱ t`-measurable and almost surely a portfolio, then the return ratio
+`b t ⬝ᵥ X t / bstar t ⬝ᵥ X t` is integrable, and its conditional expectation given `ℱ t` is almost
+surely at most `1`. -/
 private lemma integrable_and_condExp_dotProduct_div_le_one (h : IsCondKuhnTucker P ℱ X bstar)
     {t : ℕ} (hb : Measurable[ℱ t] (b t)) (hbs : ∀ᵐ ω ∂P, b t ω ∈ simplex ι) :
     Integrable (fun ω ↦ b t ω ⬝ᵥ X t ω / bstar t ω ⬝ᵥ X t ω) P ∧
       P[fun ω ↦ b t ω ⬝ᵥ X t ω / bstar t ω ⬝ᵥ X t ω | ℱ t] ≤ᵐ[P] 1 := by
+  -- Average the `q j` with the bounded weights `b t j`, and pull these out of the expectation.
   set q : ι → Ω → ℝ := fun j ω ↦ X t ω j / bstar t ω ⬝ᵥ X t ω
   have hsum : (fun ω ↦ b t ω ⬝ᵥ X t ω / bstar t ω ⬝ᵥ X t ω) = ∑ j, (b t · j) * q j := by
     ext ω
