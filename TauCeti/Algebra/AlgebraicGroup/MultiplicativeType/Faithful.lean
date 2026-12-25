@@ -18,6 +18,10 @@ whose source is of multiplicative type is determined by its map on geometric gro
 elements. These elements span after extension to an algebraic closure, and scalar extension
 detects equality of the original coordinate maps.
 
+Injectivity is detected in the same way: a coordinate Hopf map whose source is of multiplicative
+type is injective if it is injective on geometric characters
+(`TauCeti.multiplicativeTypeCommHopfAlgProperty.hom_injective_of_geometricCharacterMap_injective`).
+
 Only the target group must be of multiplicative type; the source group need not be of finite
 type. No perfectness or smoothness hypothesis is needed, so this also applies to nonreduced
 groups of multiplicative type. The representation-valued formulation retains the Galois action

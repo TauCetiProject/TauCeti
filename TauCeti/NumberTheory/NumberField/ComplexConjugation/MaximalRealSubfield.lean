@@ -129,7 +129,9 @@ theorem isAlgebraic_of_mem_maximalRealSubfield {K : Type*} [Field K] [CharZero K
     simpa [hσ, h₁, -Complex.star_def, mul_comm] using h₂
   exact hI (neg_eq_self.1 h₃ ▸ isAlgebraic_zero)
 
-/-- **A CM field is algebraic over `ℚ`.** -/
+/-- **A CM field is algebraic over `ℚ`.** This is not an instance: type class search would find it
+before the instance for number fields, and the CM hypothesis would then enter statements about
+number fields that do not need it. -/
 theorem IsCMField.isIntegral_rat (K : Type*) [Field K] [CharZero K] [IsCMField K] :
     Algebra.IsIntegral ℚ K := by
   have hne : maximalRealSubfield K ≠ ⊤ := fun h ↦ by

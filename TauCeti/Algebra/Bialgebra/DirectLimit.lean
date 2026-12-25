@@ -203,6 +203,10 @@ theorem exists_tensorProductMap_eq_of_tensorProductMap_of_eq {i : ι} {x y : A i
     (P := R) (f := g) (x := 1 ⊗ₜ x) (y := 1 ⊗ₜ y) (by simpa only [LinearMap.lTensor_tmul] using h')
   have hlid := congr(TensorProduct.lid R _ $hj)
   simp only [LinearMap.lTensor_tmul, TensorProduct.lid_tmul, one_smul] at hlid
+  -- `g i j hij` is the linear map underlying `f i j hij`.
+  have hg : g i j hij = (f i j hij : A i →ₗ[R] A j) := LinearMap.ext fun x ↦ by
+    simp only [g, LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom]
+  rw [hg] at hlid
   exact ⟨j, hij, hlid⟩
 
 end Coalgebra
@@ -452,8 +456,9 @@ private theorem baseChangeHom_injective : Function.Injective (baseChangeHom f K)
     exact congr(LinearMap.lTensor K $(LinearMap.ext (moduleDirectLimitLinearEquiv_mk f i)) z)
   obtain ⟨j, hij, hj⟩ := Module.DirectLimit.exists_lTensor_eq_of_lTensor_of_eq (f := g)
     ((hg x).symm.trans (congr(LinearMap.lTensor K _ $h).trans (hg y)))
-  -- The transition map of the scalar extensions is `lTensor K (f i j hij)` as a function.
-  exact Quotient.sound ⟨j, hij, hij, hj⟩
+  refine Quotient.sound ⟨j, hij, hij, ?_⟩
+  rw [BialgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor]
+  exact hj
 
 /-- **Scalar extension commutes with directed colimits of bialgebras**: the canonical morphism
 `colim (K ⊗ Aᵢ) → K ⊗ colim Aᵢ` is an equivalence of `K`-bialgebras. -/

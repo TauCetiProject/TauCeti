@@ -23,7 +23,8 @@ geometric characters, so that they pass to inverse limits of tori.
 
 ## Main definitions
 
-* `TauCeti.SerreTorus.characterEquiv L`: the geometric characters of `S^L`.
+* `TauCeti.SerreTorus.geometricCharacterIso L` and `TauCeti.SerreTorus.characterEquiv L`: the
+  geometric characters of `S^L`, as a Galois representation and as a group.
 * `TauCeti.SerreTorus.cocharacter L ι`: the universal cocharacter attached to `ι : L → ℚ^al`.
 * `TauCeti.SerreTorus.weightCocharacter L`: the weight of `S^L`.
 
@@ -60,12 +61,14 @@ variable (L : Type) [Field L] [NumberField L] [IsCMField L]
 
 /-- The geometric characters of the Serre torus `S^L`, with their Galois action, are
 `characterSubrep L`. -/
-private noncomputable def geometricCharacterIso :
+noncomputable def geometricCharacterIso :
     geometricCharacterRepresentation (torus L).obj.obj ≅ (characterLattice L).obj :=
   eqToIso (characterLatticeFunctor_obj_obj (torus L)).symm ≪≫
     ((galoisLatticeProperty ℚ).ι.mapIso (characterLatticeIso L) :)
 
-private theorem geometricCharacterIso_hom : (geometricCharacterIso L).hom =
+/-- `geometricCharacterIso L` is `characterLatticeIso L` after the identification of the character
+lattice of `S^L` with its representation on geometric characters. -/
+theorem geometricCharacterIso_hom : (geometricCharacterIso L).hom =
     eqToHom (characterLatticeFunctor_obj_obj (torus L)).symm ≫ (characterLatticeIso L).hom.hom := by
   rw [geometricCharacterIso, Iso.trans_hom, eqToIso.hom, Functor.mapIso_hom, ObjectProperty.ι_map]
 
@@ -76,7 +79,9 @@ noncomputable def characterEquiv :
     additiveCharacterGroup (torus L).obj.obj ≃ₗ[ℤ] (characterSubrep L).toSubmodule :=
   (Representation.equivOfIso (geometricCharacterIso L)).toLinearEquiv
 
-private theorem characterEquiv_apply (x : additiveCharacterGroup (torus L).obj.obj) :
+/-- `characterEquiv L` is the map underlying the isomorphism of representations
+`geometricCharacterIso L`. -/
+theorem characterEquiv_apply (x : additiveCharacterGroup (torus L).obj.obj) :
     characterEquiv L x = (geometricCharacterIso L).hom.hom x :=
   -- By definition, `characterEquiv L` is the map underlying `equivOfIso (geometricCharacterIso L)`,
   -- and the carrier of `geometricCharacterRepresentation H` is `additiveCharacterGroup H`.
