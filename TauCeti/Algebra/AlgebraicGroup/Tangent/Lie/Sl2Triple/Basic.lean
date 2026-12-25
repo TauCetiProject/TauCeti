@@ -25,9 +25,9 @@ homomorphism `SL₂ ⟶ G` (`IsSl2Triple.sl2CoordinateMap`, `IsSl2Triple.sl2Grou
 differential agrees with `t.isSl2TripleOrZero.toLieHom k` across
 `SpecialLinear.tangentLieEquivSl`, without assuming algebraic closure of `k` or
 smoothness/connectedness of `G`. Conjugating it by a rational point `g` applies `Ad(g)` to the
-triple (`IsSl2Triple.smul_sl2CoordinateMap`). Downstream, `sl2CoordinateMap` feeds the neutral cocharacter and
-dynamic gradings (`Sl2Triple/Cocharacter.lean`) and the central
-kernel dichotomy and `PGL₂` factorization (`Sl2Triple/Kernel.lean`). When `Lie(G)` is `IsKilling`,
+triple (`IsSl2Triple.smul_sl2CoordinateMap`). Downstream, `sl2CoordinateMap` feeds the neutral
+cocharacter and dynamic gradings (`Sl2Triple/Cocharacter.lean`) and the central kernel dichotomy and
+`PGL₂` factorization (`Sl2Triple/Kernel.lean`). When `Lie(G)` is `IsKilling`,
 this gives the algebraic-group Jacobson–Morozov theorem
 (`TauCeti.exists_sl2CoordinateMap_of_isNilpotent_ad`,
 `TauCeti.exists_injective_derivationCompLieHom_coordinateHopfAlgebra_two_iff`).
