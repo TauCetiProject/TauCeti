@@ -42,6 +42,8 @@ matrix of the `π ^ (r * s i)`.
 
 ## Main results
 
+* `Matrix.hasNewtonSlopes_mulVecSemilinear_of_inv_mul_mul_map_eq_diagonal`: if
+  `g⁻¹ M σ(g) = diag(π ^ d i)`, then the `d i` are Newton slopes of `x ↦ M σ(x)`.
 * `TauCeti.IsDiscreteValuationRing.newtonVectorEquiv_mk_eq_iff`: the class of `b` corresponds to `ν`
   exactly when `ν` is a tuple of Newton slopes of `x ↦ b σ(x)`.
 * `TauCeti.IsDiscreteValuationRing.newtonVectorEquiv_eq_of_irreducible`: the bijection does not
@@ -57,6 +59,22 @@ public section
 
 open Function IsLocalRing Matrix Module MonoidHom
 open scoped MatrixGroups
+
+/-- **Newton slopes of a diagonalized semilinear map.** If a change of basis `g` brings the matrix
+`M` of the semilinear map `x ↦ M σ(x)` to the diagonal matrix with entries `π ^ d i`, that is, if
+`g⁻¹ M σ(g) = diag(π ^ d i)`, then the exponents `d i` are Newton slopes of the map. The basis of
+columns of `g` is a decent basis of period one, so no condition on `σ` and `π` is needed. -/
+theorem Matrix.hasNewtonSlopes_mulVecSemilinear_of_inv_mul_mul_map_eq_diagonal {ι L : Type*}
+    [Fintype ι] [DecidableEq ι] [Field L] {σ : L →+* L} {π : L} {M : Matrix ι ι L} {g : GL ι L}
+    {d : ι → ℤ} (h : g⁻¹.val * M * g.val.map σ = diagonal fun i ↦ π ^ d i) :
+    (M.mulVecSemilinear σ).HasNewtonSlopes π fun i ↦ (d i : ℚ) := by
+  rw [Matrix.mul_assoc, Units.inv_mul_eq_iff_eq_mul] at h
+  refine LinearMap.hasNewtonSlopes_iff.2
+    ⟨g • Pi.basisFun L ι, 1, d, one_pos, fun i ↦ by simp, fun i ↦ ?_⟩
+  rw [iterate_one, GeneralLinearGroup.coe_smul_basisFun, mulVecSemilinear_apply, ← col_map,
+    ← col_mul_eq_mulVec_col, h]
+  ext j
+  simp [mul_comm]
 
 namespace TauCeti.IsDiscreteValuationRing
 
