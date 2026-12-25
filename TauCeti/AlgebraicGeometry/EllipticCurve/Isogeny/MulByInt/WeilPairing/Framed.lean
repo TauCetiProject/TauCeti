@@ -17,10 +17,9 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Mark
 Changes of variables preserve the Weil pairing
 (`WeierstrassCurve.VariableChange.weilPairing_eq_of_smul_eq`). Hence the elliptic curves with an
 ordered pair `(P, Q)` of `N`-torsion points of prescribed Weil pairing `ζ` form a sub-action of the
-framed Weierstrass curves
-(`TauCeti.FramedWeierstrassCurve.weilPairingEq`). For a primitive `N`-th root
-of unity `ζ`, such a pair is a full level-`N` structure of Weil pairing `ζ`, so the orbits are the
-points of the moduli problem `Y(N, ζ)`. The second point then has exact order `N`
+framed Weierstrass curves (`TauCeti.FramedWeierstrassCurve.weilPairingEq`). For a primitive `N`-th
+root of unity `ζ`, such a pair is a full level-`N` structure of Weil pairing `ζ`, so the orbits are
+the points of the moduli problem `Y(N, ζ)`. The second point then has exact order `N`
 (`TauCeti.FramedWeierstrassCurve.addOrderOf_snd_of_mem_weilPairingEq`), and retaining it is an
 equivariant map to the marked curves of `Γ₁(N)` (`TauCeti.FramedWeierstrassCurve.sndExactOrder`).
 
