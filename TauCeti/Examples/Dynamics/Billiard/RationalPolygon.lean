@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Billiard.PolygonalTable.ReflectionGroup.InteriorAngle
 
 import Mathlib.Geometry.Euclidean.Angle.Unoriented.RightAngle
+import Mathlib.Geometry.Euclidean.Triangle
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Tactic.FinCases
 import TauCeti.Analysis.Complex.Rectangle
