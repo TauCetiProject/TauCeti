@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
+import TauCeti.Probability.Process.TendstoUcp
 
 /-!
 # Continuous adapted limits from summable uniform errors
@@ -26,11 +27,10 @@ The error probabilities can be obtained from maximal inequalities. A second theo
 the selected process as a version of any prescribed fixed-time limit in measure. Fixed-time
 versions are not asserted to be indistinguishable.
 
-On a finite measure space, a sequence that is uniformly Cauchy in probability on every
-finite horizon admits such a fast subsequence. Its selected limit is the uniform-in-probability
-limit of the full sequence, and the subsequence converges almost surely uniformly on all
-finite horizons. This gives a construction from a Cauchy criterion, without presupposing
-fixed-time limits or summable errors for the original approximants.
+A sequence that is uniformly Cauchy in probability on every finite horizon has a subsequence
+which converges almost surely uniformly on all finite horizons. Its selected limit is the
+uniform-in-probability limit of the full sequence. This gives a construction from a Cauchy
+criterion, without presupposing fixed-time limits or summable errors for the original approximants.
 
 The proofs use Mathlib's Borel–Cantelli lemma, uniform convergence of telescoping series, and
 `StronglyMeasurable.limUnder` for a literally measurable choice at each time.
@@ -126,52 +126,13 @@ theorem exists_continuous_stronglyAdapted_version_of_summable
   filter_upwards [hlim, hsub] with ω hω hsubω
   exact tendsto_nhds_unique (((hω.2 t).tendsto_at le_rfl).comp hns.tendsto_atTop) hsubω
 
-omit [CompleteSpace E] in
-/-- A uniformly Cauchy sequence in probability converges uniformly in probability to any
-almost surely pointwise subsequential limit on the same horizon. -/
-private lemma tendsto_uniformlyInMeasure_of_cauchy_of_subseq_tendsto_ae
-    {Y : ℝ≥0 → Ω → E} {ns : ℕ → ℕ} {T : ℝ≥0}
-    (hC : ∀ ε : ℝ, 0 < ε → ∀ δ : ℝ≥0∞, 0 < δ →
-      ∃ N : ℕ, ∀ n ≥ N, ∀ m ≥ N,
-        P {ω | ∃ t ≤ T, ε < ‖X n t ω - X m t ω‖} ≤ δ)
-    (hns : Tendsto ns atTop atTop)
-    (hlim : ∀ᵐ ω ∂P, ∀ t ≤ T,
-      Tendsto (fun k ↦ X (ns k) t ω) atTop (𝓝 (Y t ω)))
-    (ε : ℝ) (hε : 0 < ε) :
-    Tendsto (fun n ↦ P {ω | ∃ t ≤ T, ε < ‖X n t ω - Y t ω‖}) atTop (𝓝 0) := by
-  -- Pass the Cauchy bound to the limit using continuity from below of outer measure.
-  apply ENNReal.tendsto_atTop_zero.mpr
-  intro δ hδ
-  obtain ⟨K, hK⟩ := hC (ε / 2) (by positivity) δ hδ
-  refine ⟨K, fun n hn ↦ ?_⟩
-  let A (k : ℕ) := {ω | ∃ t ≤ T, ε / 2 < ‖X n t ω - X (ns k) t ω‖}
-  let B (j : ℕ) := ⋂ k ≥ j, A k
-  obtain ⟨J, hJ⟩ := eventually_atTop.1 (hns.eventually_ge_atTop K)
-  have hB : ∀ j, P (B j) ≤ δ := by
-    intro j
-    exact (measure_mono (iInter_subset_of_subset (max j J)
-      (iInter_subset_of_subset (le_max_left _ _) Subset.rfl))).trans
-      (hK n hn (ns (max j J)) (hJ _ (le_max_right _ _)))
-  have hmono : Monotone B := by
-    intro i j hij ω hω
-    exact mem_iInter₂.mpr fun k hk ↦ mem_iInter₂.mp hω k (hij.trans hk)
-  have hsub : {ω | ∃ t ≤ T, ε < ‖X n t ω - Y t ω‖} ≤ᵐ[P] ⋃ j, B j := by
-    filter_upwards [hlim] with ω hω hbad
-    obtain ⟨t, ht, herr⟩ := hbad
-    have hp := hω t ht
-    have he : ∀ᶠ k in atTop, ε / 2 < ‖X n t ω - X (ns k) t ω‖ :=
-      ((tendsto_const_nhds.sub hp).norm).eventually
-        (lt_mem_nhds (by linarith : ε / 2 < ‖X n t ω - Y t ω‖))
-    obtain ⟨j, hj⟩ := eventually_atTop.1 he
-    exact mem_iUnion.mpr ⟨j, mem_iInter₂.mpr fun k hk ↦ ⟨t, ht, hj k hk⟩⟩
-  exact (measure_mono_ae hsub).trans (by rw [hmono.measure_iUnion]; exact iSup_le hB)
-
 /-- A continuous adapted sequence uniformly Cauchy in probability on each bounded horizon has
 an adapted, almost surely continuous limit. The entire sequence converges uniformly in
 probability; one strictly increasing subsequence converges almost surely uniformly on every
-finite horizon. The filtration need not be complete or right-continuous. Error events are
-measured by outer measure, so no separate measurability of path suprema is required. -/
-theorem exists_stronglyAdapted_tendsto_uniformlyInMeasure_of_cauchy [IsFiniteMeasure P]
+finite horizon. The measure need not be finite, and the filtration need not be complete or
+right-continuous. Error events are measured by outer measure, so no separate measurability of path
+suprema is required. -/
+theorem exists_stronglyAdapted_tendsto_uniformlyInMeasure_of_cauchy
     (hX : ∀ n, StronglyAdapted ℱ (X n))
     (hc : ∀ n, ∀ᵐ ω ∂P, Continuous (fun t ↦ X n t ω))
     (hC : ∀ (T : ℝ≥0) (ε : ℝ), 0 < ε → ∀ δ : ℝ≥0∞, 0 < δ →
@@ -183,38 +144,40 @@ theorem exists_stronglyAdapted_tendsto_uniformlyInMeasure_of_cauchy [IsFiniteMea
       ∃ ns : ℕ → ℕ, StrictMono ns ∧
         ∀ᵐ ω ∂P, Continuous (fun t ↦ Y t ω) ∧ ∀ T : ℝ≥0,
           TendstoUniformlyOn (fun k t ↦ X (ns k) t ω) (fun t ↦ Y t ω) atTop (Iic T) := by
-  -- Diagonalize both horizons and error sizes, then make the selected indices increasing.
-  have hr : Summable (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) := summable_geometric_two
-  have hex (k : ℕ) := hC k ((1 / 2 : ℝ) ^ k) (by positivity)
-    (ENNReal.ofReal ((1 / 2 : ℝ) ^ k)) (by positivity)
-  choose N hN using hex
-  obtain ⟨ns, hns, hnsN⟩ := Filter.extraction_forall_of_eventually'
-    (P := fun k n ↦ N k ≤ n) fun k ↦ ⟨N k, fun _ h ↦ h⟩
-  have herr (T : ℕ) : (∑' k, P {ω | ∃ t ≤ (T : ℝ≥0),
-      (1 / 2 : ℝ) ^ k < ‖X (ns (k + 1)) t ω - X (ns k) t ω‖}) ≠ ∞ := by
-    let e (k : ℕ) := P {ω | ∃ t ≤ (T : ℝ≥0),
-      (1 / 2 : ℝ) ^ k < ‖X (ns (k + 1)) t ω - X (ns k) t ω‖}
-    have he : ∀ᶠ k in atTop, e k ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ k) := by
-      filter_upwards [eventually_ge_atTop T] with k hk
-      have hsub : {ω | ∃ t ≤ (T : ℝ≥0),
-          (1 / 2 : ℝ) ^ k < ‖X (ns (k + 1)) t ω - X (ns k) t ω‖} ⊆
-          {ω | ∃ t ≤ (k : ℝ≥0),
-            (1 / 2 : ℝ) ^ k < ‖X (ns (k + 1)) t ω - X (ns k) t ω‖} := by
-        rintro ω ⟨t, ht, he⟩
-        exact ⟨t, ht.trans (by exact_mod_cast hk), he⟩
-      exact (measure_mono hsub).trans
-        (hN k (ns (k + 1)) ((hnsN k).trans (hns.monotone k.le_succ)) (ns k) (hnsN k))
-    have hs : Summable (fun k ↦ (e k).toReal) :=
-      hr.of_norm_bounded_eventually_nat (he.mono fun k hk ↦ by
-        rw [Real.norm_eq_abs, abs_of_nonneg ENNReal.toReal_nonneg]
-        simpa only [ENNReal.toReal_ofReal (by positivity : 0 ≤ (1 / 2 : ℝ) ^ k)] using
-          ENNReal.toReal_mono (by finiteness) hk)
-    simpa only [e, ENNReal.ofReal_toReal (measure_ne_top _ _)] using hs.tsum_ofReal_ne_top
-  obtain ⟨Y, hY, hlim⟩ := exists_stronglyAdapted_tendstoUniformlyOn_of_summable
-    (fun k ↦ hX (ns k)) (fun k ↦ hc (ns k)) hr herr
-  refine ⟨Y, hY, ?_, ns, hns, hlim⟩
-  intro T ε hε
-  exact tendsto_uniformlyInMeasure_of_cauchy_of_subseq_tendsto_ae (hC T)
-    hns.tendsto_atTop (hlim.mono fun ω hω t ht ↦ (hω.2 T).tendsto_at ht) ε hε
+  have hC' (T : ℝ≥0) (ε : ℝ≥0∞) (hε : 0 < ε) :
+      Tendsto (fun p : ℕ × ℕ ↦ P {ω | ε ≤ ⨆ t ≤ T, ‖X p.1 t ω - X p.2 t ω‖ₑ}) atTop (𝓝 0) := by
+    obtain ⟨r, hr0, hr, hrε⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
+    refine ENNReal.tendsto_nhds_zero.2 fun δ hδ ↦ ?_
+    obtain ⟨N, hN⟩ := hC T r (ENNReal.ofReal_pos.1 hr) δ hδ
+    refine eventually_atTop_prod_self.2 ⟨N, fun n m hn hm ↦
+      (measure_mono fun ω hω ↦ ?_).trans (hN n hn m hm)⟩
+    have hlt := hrε.trans_le hω
+    simp only [lt_iSup_iff, ← ofReal_norm, ENNReal.ofReal_lt_ofReal_iff_of_nonneg hr0] at hlt
+    simpa only [mem_ofPred_eq, exists_prop] using hlt
+  -- The limit is taken along a subsequence which is almost surely uniformly Cauchy.
+  obtain ⟨ns, hns, hsub⟩ := exists_subseq_ae_uniformCauchySeqOn hC'
+  let Y : ℝ≥0 → Ω → E := fun t ω ↦ limUnder atTop fun k ↦ X (ns k) t ω
+  have hY : StronglyAdapted ℱ Y := by
+    intro t
+    let : MeasurableSpace Ω := ℱ t
+    exact StronglyMeasurable.limUnder fun k ↦ hX (ns k) t
+  have hlim : ∀ᵐ ω ∂P, ∀ T : ℝ≥0,
+      TendstoUniformlyOn (fun k t ↦ X (ns k) t ω) (fun t ↦ Y t ω) atTop (Iic T) := by
+    filter_upwards [hsub] with ω hω T
+    exact (hω T).tendstoUniformlyOn_of_tendsto fun t ht ↦ ((hω T).cauchySeq ht).tendsto_limUnder
+  refine ⟨Y, hY, fun T ε hε ↦ ?_, ns, hns, ?_⟩
+  · have hucp : TendstoUcp P X Y := tendstoUcp_of_cauchy_of_ae_tendsto hC' hns.tendsto_atTop
+      fun T ↦ hlim.mono fun ω hω t ht ↦ (hω T).tendsto_at ht
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (tendstoUcp_iff.1 hucp T (ENNReal.ofReal ε) (ENNReal.ofReal_pos.2 hε)) (fun _ ↦ zero_le)
+      fun n ↦ measure_mono fun ω ⟨t, ht, hlt⟩ ↦ ?_
+    refine le_iSup₂_of_le (f := fun t (_ : t ≤ T) ↦ ‖X n t ω - Y t ω‖ₑ) t ht ?_
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal hlt.le
+  · filter_upwards [hlim, ae_all_iff.2 hc] with ω hω hcω
+    refine ⟨continuous_iff_continuousAt.2 fun t ↦ ?_, hω⟩
+    obtain ⟨T, hT⟩ := exists_gt t
+    exact ((hω T).continuousOn (Frequently.of_forall fun k ↦ (hcω (ns k)).continuousOn)
+      ).continuousAt (Iic_mem_nhds hT)
 
 end TauCeti.Probability

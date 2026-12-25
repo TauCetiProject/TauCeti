@@ -30,7 +30,9 @@ over `x`, when `β` is finite, and symmetrically for the second marginal. Mathli
 the extended masses (`MeasureTheory.measure_preimage_fst_singleton_eq_sum`); this file states it
 for the real masses `Measure.real`. Restricting the first factor to a measurable set `s` restricts
 the product to `s ×ˢ univ` when only the second factor is s-finite
-(`MeasureTheory.Measure.restrict_prod_eq_prod_univ_of_measurableSet`). A set of zero
+(`MeasureTheory.Measure.restrict_prod_eq_prod_univ_of_measurableSet`), and symmetrically for the
+second factor (`MeasureTheory.Measure.prod_restrict_eq_univ_prod_of_measurableSet`,
+`MeasureTheory.Measure.ae_prod_restrict_iff`). A set of zero
 first-marginal mass carries no mass in any rectangle over it
 (`MeasureTheory.Measure.measure_prod_eq_zero_of_fst_eq_zero`). The graph
 `{z | z.2 = f z.1}` of a measurable function is null for `μ.prod ν` whenever `ν` gives no mass to
@@ -321,6 +323,26 @@ theorem restrict_prod_eq_prod_univ_of_measurableSet {α β : Type*} [MeasurableS
   congr 1
   ext z
   by_cases hz : z.1 ∈ s <;> simp [hz]
+
+/-- Restricting the second factor of a product measure to a measurable set `t` restricts the
+product to `univ ×ˢ t`. Only the second measure needs to be s-finite. -/
+theorem prod_restrict_eq_univ_prod_of_measurableSet {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] (μ : Measure α) (ν : Measure β) [SFinite ν] {t : Set β}
+    (ht : MeasurableSet t) : μ.prod (ν.restrict t) = (μ.prod ν).restrict (Set.univ ×ˢ t) := by
+  rw [← withDensity_indicator_one ht, prod_withDensity_right (measurable_one.indicator ht),
+    ← withDensity_indicator_one (MeasurableSet.univ.prod ht)]
+  congr 1
+  ext z
+  by_cases hz : z.2 ∈ t <;> simp [hz]
+
+/-- A property holds almost everywhere for `μ ⊗ ν|ₜ` exactly when it holds for `μ ⊗ ν`-almost every
+point whose second coordinate lies in the measurable set `t`. -/
+theorem ae_prod_restrict_iff {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α}
+    {ν : Measure β} [SFinite ν] {t : Set β} (ht : MeasurableSet t) {p : α × β → Prop} :
+    (∀ᵐ z ∂μ.prod (ν.restrict t), p z) ↔ ∀ᵐ z ∂μ.prod ν, z.2 ∈ t → p z := by
+  rw [prod_restrict_eq_univ_prod_of_measurableSet μ ν ht,
+    ae_restrict_iff' (MeasurableSet.univ.prod ht)]
+  simp
 
 /-- A rectangle whose sides have finite measure has finite product mass, without measurability or
 s-finiteness assumptions. -/

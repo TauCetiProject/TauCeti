@@ -52,13 +52,16 @@ map of a compatible `ℤ_[p]`-algebra), the norm of a natural number in `K` is i
 `p`-adic norm (`TauCeti.norm_natCast_eq_norm_padic`; for a product of nonzero natural numbers it
 is `p ^ (-∑ v_p)`, `TauCeti.norm_natCast_prod_eq_rpow_neg_sum`, and multiplying by a natural number
 `n` multiplies norms by `‖n‖_p`, `TauCeti.norm_natCast_mul`), so `p` itself has norm `p⁻¹`
-(`TauCeti.norm_natCast_p`) and satisfies `(1 : ℝ) < p` (`TauCeti.one_lt_natCast_p`; the powers
-`p ^ (-m)` tend to zero by `TauCeti.tendsto_inv_natCast_p_pow`), any element
-of `K` is carried into the closed unit ball by some power of `p`
-(`TauCeti.exists_pow_mul_norm_le_one`), and a nonzero integer `n` has norm at least
-`1 / |n|` in `K` (`TauCeti.inv_abs_le_norm_intCast`; so distinct natural numbers below `N` are
-at least `1 / N` apart, `TauCeti.inv_natCast_le_norm_natCast_sub_natCast`; for natural numbers in a
-normed division ring, `TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`).
+(`TauCeti.norm_natCast_p`), less than one (`TauCeti.norm_natCast_p_lt_one`), and satisfies
+`(1 : ℝ) < p` (`TauCeti.one_lt_natCast_p`; the powers `p ^ (-m)` tend to zero by
+`TauCeti.tendsto_inv_natCast_p_pow`), any element of `K` is carried into the closed unit
+ball by some power of `p` (`TauCeti.exists_pow_mul_norm_le_one`), and a nonzero integer
+`n` has norm at least `1 / |n|` in `K` (`TauCeti.inv_abs_le_norm_intCast`; so distinct natural
+numbers below `N` are at least `1 / N` apart,
+`TauCeti.inv_natCast_le_norm_natCast_sub_natCast`; for natural numbers in a normed division ring,
+`TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`). In a normed division
+ring over `ℚ_[p]`, if `x ^ N p ^ (-m)` is a principal unit then `‖x‖ ^ N = ‖p‖ ^ m`
+(`TauCeti.norm_zpow_natCast_eq_norm_natCast_zpow_of_norm_pow_mul_zpow_sub_one_lt_one`).
 
 In such an algebra a natural number prime to `p` has norm `1`
 (`TauCeti.norm_natCast_eq_one_of_not_dvd`), a nonzero integer `z` has norm `p⁻¹ ^ v_p(z)`
@@ -305,6 +308,23 @@ theorem norm_natCast_prod_eq_rpow_neg_sum [NormOneClass K] {ι : Type*} [Fintype
 /-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, the prime `p` has norm `p⁻¹`. -/
 theorem norm_natCast_p [NormOneClass K] : ‖(p : K)‖ = (p : ℝ)⁻¹ := by
   rw [norm_natCast_eq_norm_padic (p := p), Padic.norm_p]
+
+/-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, the prime `p` has norm less than one. -/
+theorem norm_natCast_p_lt_one [NormOneClass K] : ‖(p : K)‖ < 1 := by
+  rw [norm_natCast_p]
+  exact inv_lt_one_of_one_lt₀ one_lt_natCast_p
+
+/-- If `x ^ N p ^ (-m)` is a principal unit of a normed division ring over `ℚ_[p]`, that is,
+`‖x ^ N p ^ (-m) - 1‖ < 1`, then `‖x‖ ^ N = ‖p‖ ^ m`. -/
+theorem norm_zpow_natCast_eq_norm_natCast_zpow_of_norm_pow_mul_zpow_sub_one_lt_one
+    {L : Type*} [NormedDivisionRing L] [NormedAlgebra ℚ_[p] L] {x : L} {N : ℕ} {m : ℤ}
+    (h : ‖x ^ N * (p : L) ^ (-m) - 1‖ < 1) : ‖x‖ ^ (N : ℤ) = ‖(p : L)‖ ^ m := by
+  have : IsUltrametricDist L := IsUltrametricDist.of_normedAlgebra ℚ_[p]
+  have hu : ‖x ^ N * (p : L) ^ (-m)‖ = 1 :=
+    norm_eq_one_of_norm_one_sub_lt_one (by rwa [norm_sub_rev])
+  rw [norm_mul, norm_pow, norm_zpow, zpow_neg,
+    mul_inv_eq_one₀ (zpow_ne_zero _ (norm_ne_zero_iff.mpr natCast_p_ne_zero))] at hu
+  rw [zpow_natCast, hu]
 
 /-- A natural number not divisible by `p` has norm one in a seminormed `ℚ_p`-algebra with
 `‖1‖ = 1`. -/
