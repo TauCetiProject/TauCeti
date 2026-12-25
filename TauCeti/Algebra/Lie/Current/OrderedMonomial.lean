@@ -154,7 +154,8 @@ theorem orderedMonomial_mem_extensionOrderLeftIdeal {α : (ℤ ×ₗ ι) →₀ 
     rcases List.mem_append.1 hmem with hx | hx
     · exact (List.pairwise_append.1 hsort).2.2 x hx y (List.mem_singleton_self y)
     · exact (List.mem_singleton.1 hx).le
-  rw [h, List.concat_eq_append, pbwMonomial_append, pbwMonomial_cons, pbwMonomial_nil, mul_one]
+  rw [h, List.concat_eq_append, pbwMonomial_append, pbwMonomial_cons, pbwMonomial_nil, mul_one,
+    basisMode_def]
   exact Submodule.smul_mem _ _ (ι_ofProd_mem_extensionOrderLeftIdeal
     (single_tmul_mem_orderSubmodule R L (hn.trans (Prod.Lex.monotone_fst _ _ hxy)) 1 _))
 
@@ -173,13 +174,15 @@ variable {Φ hΦ hΦs b}
 
 /-- The elements of the span are the linear combinations of ordered monomials. -/
 theorem mem_orderedMonomialSpan_iff {w : UE} : w ∈ orderedMonomialSpan Φ hΦ hΦs b ↔
-    ∃ v : ((ℤ ×ₗ ι) →₀ ℕ) →₀ R, Finsupp.linearCombination R (orderedMonomial Φ hΦ hΦs b) v = w :=
-  Finsupp.mem_span_range_iff_exists_finsupp
+    ∃ v : ((ℤ ×ₗ ι) →₀ ℕ) →₀ R, Finsupp.linearCombination R (orderedMonomial Φ hΦ hΦs b) v = w := by
+  rw [orderedMonomialSpan_def]
+  exact Finsupp.mem_span_range_iff_exists_finsupp
 
 /-- Each ordered monomial lies in the span. -/
 theorem orderedMonomial_mem_orderedMonomialSpan (α : (ℤ ×ₗ ι) →₀ ℕ) :
-    orderedMonomial Φ hΦ hΦs b α ∈ orderedMonomialSpan Φ hΦ hΦs b :=
-  Submodule.subset_span ⟨α, rfl⟩
+    orderedMonomial Φ hΦ hΦs b α ∈ orderedMonomialSpan Φ hΦ hΦs b := by
+  rw [orderedMonomialSpan_def]
+  exact Submodule.subset_span ⟨α, rfl⟩
 
 /-- The unit lies in the span of the ordered monomials. -/
 theorem one_mem_orderedMonomialSpan : 1 ∈ orderedMonomialSpan Φ hΦ hΦs b := by
@@ -233,6 +236,7 @@ theorem mk_linearCombination_orderedMonomial_mem_orderLeftIdeal_iff {n : ℕ}
   let s : Set ((ℤ ×ₗ ι) →₀ ℕ) := {α | ∃ x ∈ α.support, n ≤ (ofLex x).1}
   -- The monomials containing a mode of order at least `n` contribute an element of `J_n`.
   have hs (v : ((ℤ ×ₗ ι) →₀ ℕ) →₀ K) (hv : ∀ α ∈ v.support, α ∈ s) : e v ∈ J := by
+    rw [Finsupp.linearCombination_apply]
     refine Submodule.sum_mem _ fun α hα ↦ Submodule.smul_of_tower_mem _ _ ?_
     obtain ⟨x, hx, hn⟩ := hv α hα
     exact hle (Submodule.mem_sup_left (orderedMonomial_mem_extensionOrderLeftIdeal hx hn))

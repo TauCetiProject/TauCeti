@@ -152,6 +152,9 @@ theorem levelSection_toCompletedEnveloping {w : UE} (hw : w ∈ W) :
     (denseRange_spanToCompleted Φ hΦ hΦs a b) ⟨rfl⟩ ⟨w, hw⟩
 
 /-- The section sends each ordered monomial in the current modes to the same ordered monomial. -/
+-- A pre-simplification rule, since `coe_toCompletedEnveloping` rewrites a subterm of the left-hand
+-- side.
+@[simp↓]
 theorem levelSection_orderedMonomial (α : (ℤ ×ₗ ι) →₀ ℕ) :
     levelSection Φ hΦ hΦs a b
         (toCompletedEnveloping Φ hΦ hΦs a (mkK (orderedMonomial Φ hΦ hΦs b α))) =
@@ -239,6 +242,9 @@ theorem limπ_levelSection {n : ℕ} {z : CompletedEnveloping Φ hΦ hΦs a} {w 
 
 /-- **The section fixes the currents**: it sends the image in `Û_a` of every formal current `u` to
 the image of `u` in `A_ℏ`, embedded in `ĝ` with central coordinate zero. -/
+-- A pre-simplification rule, since `coe_toCompletedEnveloping` rewrites a subterm of the left-hand
+-- side.
+@[simp↓]
 theorem levelSection_envelopingι (u : C) :
     levelSection Φ hΦ hΦs a b (toCompletedEnveloping Φ hΦ hΦs a (envelopingι c a u)) =
       toLevelDeformation Φ hΦ hΦs a (UniversalEnvelopingAlgebra.ι K (ofProd c (u, 0))) := by

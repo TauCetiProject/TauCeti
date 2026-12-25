@@ -62,14 +62,25 @@ include hs hkernel in
 theorem exists_mul_eq_section_mul_sub (x y : B) : ∃ q : A, h * q = s (x * y) - s x * s y :=
   hkernel _ (by simp [hs])
 
+/-- The quotient `(s (x y) - s x * s y) / h`, as a bilinear map. -/
+private def sectionDivision : B →ₗ[R] B →ₗ[R] A :=
+  LinearMap.codRestrict₂ ((LinearMap.mul R B).compr₂ s - (LinearMap.mul R A).compl₁₂ s s)
+    (LinearMap.mul R A h) hregular fun x y ↦ by
+      obtain ⟨q, hq⟩ := exists_mul_eq_section_mul_sub π h s hs hkernel x y
+      exact ⟨q, by simpa using hq⟩
+
+private theorem mul_sectionDivision (x y : B) :
+    h * sectionDivision π h s hregular hs hkernel x y = s (x * y) - s x * s y := by
+  unfold sectionDivision
+  simpa using LinearMap.codRestrict₂_apply
+    ((LinearMap.mul R B).compr₂ s - (LinearMap.mul R A).compl₁₂ s s) (LinearMap.mul R A h)
+    hregular _ x y
+
 /-- **The product defect** `δ(x, y) = π ((s (x y) - s x * s y) / h)` of a linear section `s` of
 `π : A →ₐ[R] B`, as a bilinear map, for a left-regular element `h` which divides the kernel
 of `π`. -/
 def sectionProductDefect : B →ₗ[R] B →ₗ[R] B :=
-  (LinearMap.codRestrict₂ ((LinearMap.mul R B).compr₂ s - (LinearMap.mul R A).compl₁₂ s s)
-    (LinearMap.mul R A h) hregular fun x y ↦ by
-      obtain ⟨q, hq⟩ := exists_mul_eq_section_mul_sub π h s hs hkernel x y
-      exact ⟨q, by simpa using hq⟩).compr₂ π.toLinearMap
+  (sectionDivision π h s hregular hs hkernel).compr₂ π.toLinearMap
 
 variable {π h s}
 
@@ -77,13 +88,8 @@ variable {π h s}
 then `δ(x, y) = π q`. -/
 theorem sectionProductDefect_eq_of_mul_eq {x y : B} {q : A} (hq : h * q = s (x * y) - s x * s y) :
     π.sectionProductDefect h s hregular hs hkernel x y = π q := by
-  refine congrArg π (hregular ?_)
-  have hq' := LinearMap.codRestrict₂_apply
-    ((LinearMap.mul R B).compr₂ s - (LinearMap.mul R A).compl₁₂ s s) (LinearMap.mul R A h)
-    hregular (fun x y ↦ by
-      obtain ⟨q, hq⟩ := exists_mul_eq_section_mul_sub π h s hs hkernel x y
-      exact ⟨q, by simpa using hq⟩) x y
-  simpa [hq] using hq'
+  rw [sectionProductDefect, LinearMap.compr₂_apply, AlgHom.toLinearMap_apply,
+    hregular ((mul_sectionDivision π h s hregular hs hkernel x y).trans hq.symm)]
 
 /-- The product defect of a unital section vanishes if the first argument is `1`. -/
 @[simp]

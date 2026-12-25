@@ -345,19 +345,14 @@ independent. -/
 theorem linearIndependent_single_tmul {ι : Type*} (b : Module.Basis ι R L) :
     LinearIndependent R fun x : ℤ × ι ↦
       (HahnSeries.single x.1 (1 : R) ⊗ₜ[R] b x.2 : currentAlgebra R L) := by
-  classical
-  refine linearIndependent_iff.2 fun l hl ↦ Finsupp.ext fun ⟨m, i⟩ ↦ ?_
-  -- The `i`-th coordinate of the `m`-th coefficient reads off the coefficient of `tᵐ ⊗ bᵢ`.
-  have h := congrArg (b.coord i ∘ₗ coeff R L m) hl
-  have hcoeff (x : ℤ × ι) : (b.coord i ∘ₗ coeff R L m)
-      (HahnSeries.single x.1 (1 : R) ⊗ₜ[R] b x.2) = if x = (m, i) then 1 else 0 := by
-    obtain ⟨n, j⟩ := x
-    by_cases hn : n = m
-    · simp [hn, Finsupp.single_apply, eq_comm]
-    · simp [HahnSeries.coeff_single_of_ne (Ne.symm hn), hn]
-  rw [Finsupp.apply_linearCombination, Finsupp.linearCombination_apply] at h
-  simp only [Function.comp_apply, hcoeff] at h
-  simpa using h
+  have : Module.Flat R L := have := Module.Free.of_basis b; inferInstance
+  have hX : LinearIndependent R fun m : ℤ ↦ (HahnSeries.single m (1 : R) : R⸨X⸩) := by
+    have hinj : Function.Injective (HahnSeries.ofFinsuppLinearMap (Γ := ℤ) (V := R) R) :=
+      fun f g hfg ↦ Finsupp.ext fun m ↦ by simpa using congrArg (HahnSeries.coeff · m) hfg
+    simpa [Function.comp_def] using
+      (Finsupp.basisSingleOne (R := R) (ι := ℤ)).linearIndependent.map' _
+        (LinearMap.ker_eq_bot.2 hinj)
+  exact hX.tmul_of_flat_right b.linearIndependent
 
 variable {R L} in
 /-- The polynomial currents of order below `N` are spanned by the monomial currents `tᵐ ⊗ bᵢ` with
@@ -365,6 +360,7 @@ variable {R L} in
 theorem truncSubmodule_eq_span_basis {ι : Type*} (b : Module.Basis ι R L) (N : ℤ) :
     truncSubmodule R L N = Submodule.span R (Set.range fun x : {x : ℤ × ι // x.1 < N} ↦
       HahnSeries.single x.val.1 (1 : R) ⊗ₜ[R] b x.val.2) := by
+  rw [truncSubmodule_def]
   refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
   · rintro _ ⟨m, hm, x, rfl⟩
     have hx : x ∈ Submodule.span R (Set.range b) := b.span_eq ▸ Submodule.mem_top
@@ -373,7 +369,7 @@ theorem truncSubmodule_eq_span_basis {ι : Type*} (b : Module.Basis ι R L) (N :
     rintro _ ⟨i, rfl⟩
     exact Submodule.subset_span ⟨⟨(m, i), hm⟩, rfl⟩
   · rintro _ ⟨x, rfl⟩
-    exact single_tmul_mem_truncSubmodule R L x.property 1 (b x.val.2)
+    exact Submodule.subset_span ⟨x.val.1, x.property, b x.val.2, rfl⟩
 
 variable {R L} in
 /-- **The monomial basis of the polynomial currents of order below `N`**: the currents `tᵐ ⊗ bᵢ`
