@@ -17,9 +17,10 @@ import Mathlib.Tactic.Group
 Let `ι : G →* H` be a homomorphism and `I` a subgroup of `G`. Let `τ` be an element of `H` that
 normalizes `ι(I)`, and let `σ` be an endomorphism of `H` such that `Ad(τ) ∘ σ` restricts to an
 endomorphism `σ'` of `G`. This file expresses the affine Deligne–Lusztig point loci of `(H, σ)` at
-level `ι(I)` for elements of the coset `ι(G) τ` by the loci of `(G, σ')` at level `I`. For
-injective `ι`, the part of the locus of `ι(w) τ` for `ι(b) τ` that lies in the image of `G` is the
-locus of `w` for `b`, and the other parts are translates of such loci, by change of framing.
+level `ι(I)` for elements of the coset `ι(G) τ` by the loci of `(G, σ')` at level `I`. If `I`
+contains the kernel of `ι`, then `G ⧸ I` embeds into `H ⧸ ι(I)`. The part of the locus of `ι(w) τ`
+for `ι(b) τ` that lies in its image is the locus of `w` for `b`, and the other parts are translates
+of such loci, by change of framing.
 
 The main example is the group `H = G(L)` of points of a reductive group over the completion of the
 maximal unramified extension of a local field. The kernel `G` of the Kottwitz homomorphism has a
@@ -50,11 +51,11 @@ namespace TauCeti.ADLV
 variable {G H : Type*} [Group G] [Group H] {ι : G →* H} {σ : H →* H} {σ' : G →* G}
   {I : Subgroup G} {τ : H}
 
-/-- **The loci on a translate of the image of `G`.** If the `σ`-twisted conjugate of `b` by `h`
-is `ι(b') τ`, then the coset of `h ι(g)` lies in the locus of `ι(w) τ` for `b` exactly when
-the coset of `g` lies in the locus of `w` for `b'`, with `σ` replaced by the restriction `σ'` of
-`Ad(τ) ∘ σ` to `G`. -/
-theorem mk_mul_mem_affineDeligneLusztigPoints_mul_iff (hι : Function.Injective ι)
+/-- **The loci on a translate of the image of `G`.** Suppose that `I` contains the kernel of `ι`.
+If the `σ`-twisted conjugate of `b` by `h` is `ι(b') τ`, then the coset of `h ι(g)` lies in the
+locus of `ι(w) τ` for `b` exactly when the coset of `g` lies in the locus of `w` for `b'`, with `σ`
+replaced by the restriction `σ'` of `Ad(τ) ∘ σ` to `G`. -/
+theorem mk_mul_mem_affineDeligneLusztigPoints_mul_iff (hι : ι.ker ≤ I)
     (hσ : ∀ g, ι (σ' g) = τ * σ (ι g) * τ⁻¹)
     (hτ : τ ∈ Subgroup.normalizer (I.map ι : Set H)) {b h : H} {b' : G}
     (hb : σ.twistedConjugate b h = ι b' * τ) (w g : G) :
@@ -64,8 +65,12 @@ theorem mk_mul_mem_affineDeligneLusztigPoints_mul_iff (hι : Function.Injective 
       σ.twistedConjugate b (h * ι x) ∈ DoubleCoset.doubleCoset (ι w * τ) (I.map ι) (I.map ι) ↔
         σ'.twistedConjugate b' x ∈ DoubleCoset.doubleCoset w I I := by
     rw [MonoidHom.twistedConjugate_mul_map_eq hσ hb,
-      DoubleCoset.mul_mem_doubleCoset_mul_iff_of_mem_normalizer hτ, Subgroup.coe_map,
-      DoubleCoset.mem_doubleCoset_image_iff hι]
+      DoubleCoset.mul_mem_doubleCoset_mul_iff_of_mem_normalizer hτ]
+    -- As `ι.ker ≤ I`, the map `I \ G / I → ι(I) \ H / ι(I)` induced by `ι` is injective.
+    simpa only [DoubleCoset.quotientMap_apply_mk, DoubleCoset.eq, DoubleCoset.mem_doubleCoset,
+      SetLike.mem_coe] using (DoubleCoset.quotientMap_injective (H := I) (K := I)
+        (Subgroup.comap_map_eq_self hι) rfl).eq_iff (a := DoubleCoset.mk I I w)
+          (b := DoubleCoset.mk I I (σ'.twistedConjugate b' x))
   rw [mem_affineDeligneLusztigPoints_iff, mem_affineDeligneLusztigPoints_iff]
   constructor
   · rintro ⟨h', hh', he⟩
@@ -79,7 +84,8 @@ theorem mk_mul_mem_affineDeligneLusztigPoints_mul_iff (hι : Function.Injective 
     simpa [mul_assoc] using Subgroup.mem_map_of_mem ι (QuotientGroup.eq.mp he)
 
 /-- The locus of `ι(w) τ` for `b` is nonempty exactly when some `σ`-twisted conjugate of `b` has
-the form `ι(b') τ` with a nonempty locus of `w` for `b'`. Here `ι` need not be injective. -/
+the form `ι(b') τ` with a nonempty locus of `w` for `b'`. No condition on the kernel of `ι` is
+needed. -/
 theorem affineDeligneLusztigPoints_mul_nonempty_iff
     (hσ : ∀ g, ι (σ' g) = τ * σ (ι g) * τ⁻¹)
     (hτ : τ ∈ Subgroup.normalizer (I.map ι : Set H)) (b : H) (w : G) :

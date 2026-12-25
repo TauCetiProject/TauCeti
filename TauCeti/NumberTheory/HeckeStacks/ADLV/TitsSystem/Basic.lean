@@ -125,10 +125,9 @@ permutation `gI ↦ bσ(g)I` is `w`. -/
 theorem mem_affineDeligneLusztigPoints_iff_weylDist {w : T.WeylGroup} {q : G ⧸ T.subgroupB} :
     q ∈ T.affineDeligneLusztigPoints (σ : G →* G) b w ↔
       T.weylDist q (ADLV.twistedTranslation σ hB b q) = w := by
-  induction q using QuotientGroup.induction_on with | _ g
-  rw [T.mk_mem_affineDeligneLusztigPoints_iff b fun x hx ↦ hB ▸ Subgroup.mem_map_of_mem _ hx,
-    ADLV.twistedTranslation_mk, weylDist_mk_eq_iff]
-  simp [mul_assoc]
+  obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective w
+  rw [affineDeligneLusztigPoints_mk, ADLV.mem_affineDeligneLusztigPoints_iff_relPosition σ hB,
+    weylDist_eq_mk_iff_relPosition]
 
 end Automorphism
 

@@ -28,6 +28,8 @@ and `TauCeti.TitsSystem.panelProj` is the resulting projection to the panel.
 ## Main declarations
 
 * `TauCeti.TitsSystem.weylDist`: the Weyl distance on `G ⧸ B`.
+* `TauCeti.TitsSystem.weylDist_eq_mk_iff_relPosition`: the Weyl distance is the index of Mathlib's
+  relative position `DoubleCoset.relPosition` in the Bruhat decomposition.
 * `TauCeti.TitsSystem.weylDist_eq_or_eq` and `TauCeti.TitsSystem.weylDist_eq_of_wordLength_lt`:
   the Weyl distance changes by at most a simple reflection when the first point moves in a panel.
   The versions ending in `_right` are for the second point.
@@ -60,21 +62,27 @@ that `g⁻¹ h` lies in the Bruhat cell `B w B`. It is the index of the double c
 noncomputable def weylDist (p q : G ⧸ T.subgroupB) : T.WeylGroup :=
   (T.existsUnique_mem_bruhatCell (DoubleCoset.relPosition p q).out).choose
 
+/-- The Weyl distance of two cosets is the class of `n ∈ N` exactly when their relative position is
+the double coset `B n B`. -/
+theorem weylDist_eq_mk_iff_relPosition {p q : G ⧸ T.subgroupB} {n : T.subgroupN} :
+    T.weylDist p q = QuotientGroup.mk n ↔
+      DoubleCoset.relPosition p q = DoubleCoset.mk T.subgroupB T.subgroupB n := by
+  have hspec := (T.existsUnique_mem_bruhatCell (DoubleCoset.relPosition p q).out).choose_spec
+  have hout : (DoubleCoset.relPosition p q).out ∈ T.bruhatCell (QuotientGroup.mk n) ↔
+      DoubleCoset.relPosition p q = DoubleCoset.mk T.subgroupB T.subgroupB n := by
+    conv_rhs => rw [← DoubleCoset.out_eq' (DoubleCoset.relPosition p q), eq_comm, DoubleCoset.eq]
+    simp only [bruhatCell_mk, DoubleCoset.mem_doubleCoset, SetLike.mem_coe]
+  rw [← hout]
+  exact ⟨fun h ↦ h ▸ hspec.1, fun h ↦ (hspec.2 _ h).symm⟩
+
 /-- The Weyl distance of `gB` and `hB` is `w` exactly when `g⁻¹ h ∈ B w B`. -/
 @[simp]
 theorem weylDist_mk_eq_iff {g h : G} {w : T.WeylGroup} :
     T.weylDist g h = w ↔ g⁻¹ * h ∈ T.bruhatCell w := by
-  have hex := T.existsUnique_mem_bruhatCell
-    (DoubleCoset.relPosition (g : G ⧸ T.subgroupB) (h : G ⧸ T.subgroupB)).out
-  have hiff : g⁻¹ * h ∈ T.bruhatCell w ↔
-      (DoubleCoset.relPosition (g : G ⧸ T.subgroupB) (h : G ⧸ T.subgroupB)).out ∈
-        T.bruhatCell w := by
-    obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective w
-    obtain ⟨b, hb, c, hc, hbc⟩ := DoubleCoset.mk_out_eq_mul T.subgroupB T.subgroupB (g⁻¹ * h)
-    rw [DoubleCoset.relPosition_mk_mk, hbc, bruhatCell_mk,
-      DoubleCoset.mul_mem_doubleCoset_iff_right hc, DoubleCoset.mul_mem_doubleCoset_iff hb]
-  rw [hiff]
-  exact ⟨fun hw ↦ hw ▸ hex.choose_spec.1, fun hw ↦ (hex.choose_spec.2 w hw).symm⟩
+  obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective w
+  rw [weylDist_eq_mk_iff_relPosition, DoubleCoset.relPosition_mk_mk, eq_comm, DoubleCoset.eq,
+    bruhatCell_mk]
+  simp only [DoubleCoset.mem_doubleCoset, SetLike.mem_coe]
 
 /-- The element `g⁻¹ h` lies in the Bruhat cell of the Weyl distance of `gB` and `hB`. -/
 theorem inv_mul_mem_bruhatCell_weylDist (g h : G) : g⁻¹ * h ∈ T.bruhatCell (T.weylDist g h) :=
