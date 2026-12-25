@@ -39,6 +39,10 @@ those of `F`.
   `Matrix.aroots_charpoly_pow` is the same statement for a square matrix.
 * `LinearMap.aeval_pow_finrank_eq_zero_of_splits`: if the characteristic polynomial splits over
   the base domain and `p` vanishes on each eigenvalue, then `p(f)` raised to the rank is zero.
+* `LinearMap.aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero`: a polynomial killing `f` vanishes at
+  every characteristic root of `f` in `S`.
+* `Matrix.mem_of_mem_roots_charpoly_of_aeval_eq_zero`: over an integral domain, the
+  characteristic roots of a matrix killed by `∏_{y ∈ μ} (X - y)` lie in `μ`.
 
 ## References
 
@@ -159,5 +163,19 @@ theorem aroots_charpoly_pow (A : Matrix n n R) (hA : (A.charpoly.map (algebraMap
     (r : ℕ) : (A ^ r).charpoly.aroots S = (A.charpoly.aroots S).map (· ^ r) := by
   rw [← charpoly_mulVecLin, ← charpoly_mulVecLin, mulVecLin_pow]
   exact LinearMap.aroots_charpoly_pow _ (by rwa [charpoly_mulVecLin]) r
+
+/-- Over an integral domain, the characteristic roots of a matrix `Z` killed by
+`∏_{y ∈ μ} (X - y)` lie in `μ`. -/
+theorem mem_of_mem_roots_charpoly_of_aeval_eq_zero [IsDomain R]
+    {Z : Matrix n n R} {μ : Multiset R} (h_kill : aeval Z (μ.map fun y ↦ X - C y).prod = 0)
+    {x : R} (hx : x ∈ Z.charpoly.roots) : x ∈ μ := by
+  -- read `Z` as the endomorphism `Z.mulVecLin` of `n → R`
+  have h := LinearMap.aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero (S := R) Z.mulVecLin
+    (p := (μ.map fun y ↦ X - C y).prod) ?_ (z := x) ?_
+  · simpa [eval_multiset_prod, Multiset.prod_eq_zero_iff, sub_eq_zero, eq_comm] using h
+  · have hZ : Z.mulVecLin = toLinAlgEquiv' Z :=
+      LinearMap.ext fun v ↦ by rw [toLinAlgEquiv'_apply, mulVecLin_apply]
+    rw [hZ, aeval_algEquiv, AlgHom.comp_apply, h_kill, map_zero]
+  · simpa [aroots_def, charpoly_mulVecLin] using hx
 
 end Matrix

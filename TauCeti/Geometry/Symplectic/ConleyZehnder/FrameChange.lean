@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder.FrameChange
 public import TauCeti.Geometry.Symplectic.ConleyZehnder
+public import TauCeti.Topology.Circle.Loop
 
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 
@@ -30,7 +31,8 @@ not change it either (`TauCeti.GLSymplectic.maslovIndex_eq_of_coe_eq_submatrix`)
   homotopies through loops, and is preserved by conjugation with a linear symplectomorphism
   (`TauCeti.SymplecticForm.maslovIndex_refl`, `maslovIndex_trans`, `maslovIndex_mul`,
   `maslovIndex_symm`, `maslovIndex_eq_of_homotopy`, `maslovIndex_map_conj`), each read from the
-  matrix law in a symplectic basis.
+  matrix law in a symplectic basis. For a loop given on the circle, the Maslov index does not
+  depend on the starting point (`TauCeti.SymplecticForm.maslovIndex_toBasedLoopAt`).
 * **Loops through a contractible space.** A loop of linear symplectic maps `t ↦ a(β t)` that
   factors through a continuous map `a` on a contractible space has Maslov index zero
   (`TauCeti.SymplecticForm.maslovIndex_map_eq_zero`): contracting the space contracts the loop
@@ -187,6 +189,28 @@ theorem maslovIndex_eq_of_homotopy {A B : V →L[ℝ] V} (g₀ : Path A A) (g₁
   · rw [ContinuousMap.coe_mk, matrixPath_apply]
     exact ω.toGLSymplectic_congr hb (congrArg ContinuousLinearMap.toLinearMap (h₁ t)) _ _
   · exact ω.toGLSymplectic_congr hb (congrArg ContinuousLinearMap.toLinearMap (hF₀₁ s)) _ _
+
+omit [FiniteDimensional ℝ V] in
+/-- A family `L` of linear symplectic maps parametrized by the circle, read as a loop started at
+any point `θ` of the circle, is a loop of linear symplectic maps. -/
+theorem apply_toBasedLoopAt_apply (L : C(Circle, V →L[ℝ] V))
+    (hL : ∀ w u v, ω (L w u) (L w v) = ω u v) (θ : Circle) (t : I) (u v : V) :
+    ω (L.toBasedLoopAt θ t u) (L.toBasedLoopAt θ t v) = ω u v := by
+  rw [ContinuousMap.toBasedLoopAt_apply]
+  exact hL _ u v
+
+/-- **The Maslov index of a loop on the circle does not depend on its starting point.** For a
+family `L` of linear symplectic maps parametrized by the circle, the loop `t ↦ L (θ e^(2πit))`
+started at `θ` has the Maslov index of the loop `t ↦ L (e^(2πit))` started at `1`. -/
+theorem maslovIndex_toBasedLoopAt (L : C(Circle, V →L[ℝ] V))
+    (hL : ∀ w u v, ω (L w u) (L w v) = ω u v) (θ : Circle) :
+    ω.maslovIndex (L.toBasedLoopAt θ) (ω.apply_toBasedLoopAt_apply L hL θ) =
+      ω.maslovIndex (L.toBasedLoopAt 1) (ω.apply_toBasedLoopAt_apply L hL 1) := by
+  obtain ⟨s, rfl⟩ := Circle.exp_surjective θ
+  -- Rotate the starting point back to `1` along `Circle.exp ((1 - r) s)`.
+  exact ω.maslovIndex_eq_of_homotopy _ _
+    ⟨fun p : I × I ↦ L (Circle.exp ((1 - p.1) * s) * TauCeti.unitToCircle p.2), by fun_prop⟩
+    (fun p ↦ hL _) (fun t ↦ by simp) (fun t ↦ by simp) (fun r ↦ by simp)
 
 /-- **Loops through a contractible space have Maslov index zero.** If `a` is a continuous family of
 linear symplectic maps of `(V, ω)` parametrized by a contractible space `Y`, the loop

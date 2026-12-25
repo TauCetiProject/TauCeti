@@ -410,6 +410,13 @@ theorem isOpenQuotientMap_finiteProjection : IsOpenQuotientMap (finiteProjection
   rw [h]
   exact isOpenQuotientMap_snd.comp (Homeomorph.isOpenQuotientMap _)
 
+/-- The projection of the adelic points onto the infinite points is an open quotient map. -/
+theorem isOpenQuotientMap_infiniteProjection : IsOpenQuotientMap (infiniteProjection R K H) := by
+  have h : ⇑(infiniteProjection R K H) = Prod.fst ∘ (prodContinuousMulEquiv R K H).toHomeomorph :=
+    funext fun x ↦ (congrArg Prod.fst (prodContinuousMulEquiv_apply x)).symm
+  rw [h]
+  exact isOpenQuotientMap_fst.comp (Homeomorph.isOpenQuotientMap _)
+
 variable (R K H)
 
 /-- The embedding `G(𝔸_{K,f}) → G(𝔸_K)`, `x ↦ (1, x)`, of a finite adelic point as the adelic point

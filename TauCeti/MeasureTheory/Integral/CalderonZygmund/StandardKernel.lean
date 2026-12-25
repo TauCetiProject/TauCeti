@@ -579,7 +579,7 @@ open MeasureTheory Metric Set TauCeti
 open scoped ENNReal NNReal
 
 variable {ι : Type*} [Fintype ι] {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- **The Calderón–Zygmund theorem** for an operator with a standard kernel. Let `T` be a bounded
 linear operator on `L²(ℝⁿ)` such that `T b x = ∫ K x y (b y) dy` for almost every `x` off any

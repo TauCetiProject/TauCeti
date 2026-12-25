@@ -149,7 +149,8 @@ theorem FourierMultiplierBound.integral {p : ℝ≥0∞} (hp : 1 ≤ p)
       fun x ↦ ∫ t, 𝓕⁻ (fun ξ ↦ m t ξ (g ξ)) x ∂μ :=
     funext (hm.fourierInv_integral_symbol_apply hB (.of_forall fun z ↦ hb z.1 z.2) hg)
   rw [heq]
-  refine (eLpNorm_integral_le_lintegral_eLpNorm hmeas hc hp).trans ?_
+  refine (eLpNorm_integral_le_lintegral_eLpNorm
+    (by simp [Measure.support_eq_univ]) hmeas hc hp).trans ?_
   calc
     _ ≤ ∫⁻ t, (C t : ℝ≥0∞) * eLpNorm (𝓕⁻ g) p volume ∂μ := by
       apply lintegral_mono_ae

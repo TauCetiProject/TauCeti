@@ -24,7 +24,8 @@ spaces in arbitrary universes.  Covering maps have it for every space
 (`TauCeti.HasHomotopyLiftingProperty.pullback`), restriction over a subset of the base
 (`TauCeti.HasHomotopyLiftingProperty.restrictPreimage`) and restriction to a subset of the total
 space closed under joining by paths (`TauCeti.HasHomotopyLiftingProperty.comp_subtypeVal`), and
-homotopy lifting of
+passes to postcomposition on mapping spaces out of a locally compact space `K` from the test space
+`A × K` (`TauCeti.HasHomotopyLiftingProperty.postcomp`); homotopy lifting of
 `U.restrictPreimage p` lifts homotopies valued in `U`
 (`TauCeti.HasHomotopyLiftingProperty.exists_lift_of_mem`); it depends on the space only up to
 homeomorphism (`Homeomorph.hasHomotopyLiftingProperty_iff`), passes from open subsets along open
@@ -263,6 +264,20 @@ theorem HasHomotopyLiftingProperty.of_isOpenEmbedding
     {e : A → A'} (he : Topology.IsOpenEmbedding e) :
     HasHomotopyLiftingProperty p A :=
   (h (Set.range e) he.isOpen_range).of_homeomorph he.toHomeomorph
+
+/-- **The homotopy lifting property for mapping spaces.** If `q` has the homotopy lifting property
+with respect to `A × K` and `K` is locally compact, then postcomposition with `q`, from `C(K, E)` to
+`C(K, B)`, has the homotopy lifting property with respect to `A`. -/
+theorem HasHomotopyLiftingProperty.postcomp {K : Type*} [TopologicalSpace K] [LocallyCompactSpace K]
+    {q : C(E, B)} (h : HasHomotopyLiftingProperty q (A × K)) :
+    HasHomotopyLiftingProperty (q.comp : C(K, E) → C(K, B)) A := by
+  intro f H hH
+  obtain ⟨G, hG, hG₀⟩ := h f.uncurry
+    (H.uncurry.comp ⟨fun x : I × A × K ↦ ((x.1, x.2.1), x.2.2), by fun_prop⟩)
+    fun a ↦ DFunLike.congr_fun (hH a.1) a.2
+  refine ⟨(G.comp ⟨fun x : (I × A) × K ↦ (x.1.1, x.1.2, x.2), by fun_prop⟩).curry,
+    funext fun x ↦ ContinuousMap.ext fun k ↦ congrFun hG (x.1, x.2, k),
+    fun a ↦ ContinuousMap.ext fun k ↦ hG₀ (a, k)⟩
 
 end TauCeti
 

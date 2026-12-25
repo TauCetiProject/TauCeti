@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LSeries.Dirichlet
 import TauCeti.Analysis.PSeries
 import TauCeti.NumberTheory.LSeries.Convergence
 import TauCeti.NumberTheory.LSeries.Twist
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # The Dirichlet series of Euler's totient
@@ -125,12 +126,7 @@ open Finset in
 theorem abs_tsum_totient_div_cube_sub_le (M : ℕ) :
     |∑' m : ℕ, (m.totient : ℝ) / m ^ 3 - ∑ m ∈ Icc 1 M, (m.totient : ℝ) / m ^ 3| ≤ 2 / (M + 1) := by
   have hs := summable_totient_div_cube
-  have hrange : ∑ m ∈ Icc 1 M, (m.totient : ℝ) / m ^ 3 =
-      ∑ m ∈ range (M + 1), (m.totient : ℝ) / m ^ 3 := by
-    rw [range_eq_Ico, sum_eq_sum_Ico_succ_bot (Nat.succ_pos M), Nat.succ_eq_add_one,
-      Ico_add_one_right_eq_Icc]
-    simp
-  rw [hrange, ← hs.sum_add_tsum_nat_add (M + 1), add_sub_cancel_left,
+  rw [← hs.sum_Icc_add_tsum_nat_add (by simp) M, add_sub_cancel_left,
     abs_of_nonneg (tsum_nonneg fun _ ↦ by positivity)]
   refine Real.tsum_le_of_sum_range_le (fun _ ↦ by positivity) fun n ↦ ?_
   calc ∑ i ∈ range n, ((i + (M + 1)).totient : ℝ) / ((i + (M + 1) : ℕ) : ℝ) ^ 3

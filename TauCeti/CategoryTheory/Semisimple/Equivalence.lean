@@ -46,8 +46,8 @@ theorem simpleMultiplicities_map_equivalence (e : C ≌ D) (X : C) :
         (e.functor.obj X) := by
   classical
   let _ := IsFiniteSemisimpleCategory.of_equivalence e
-  obtain ⟨ι, hι, f, hf, hbf, ⟨d⟩⟩ :=
-    IsFiniteSemisimpleCategory.exists_biproduct_simples X
+  obtain ⟨ι, hι, f, hf, hbf, ⟨d⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp
+    (IsFiniteSemisimpleCategory.isSemisimpleObject X)
   let := hι
   let := hf
   let := hbf
