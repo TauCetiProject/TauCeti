@@ -6,20 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Moments.Variance
-public import TauCeti.Combinatorics.SimpleGraph.Clique.TriangleCount
+public import TauCeti.Combinatorics.SimpleGraph.Clique.Triangle.Count
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
-import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Data.Finset.Powerset
-import TauCeti.Data.Finset.Sym
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Clique
+import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
-# Cliques and the triangle count of the binomial random graph
+# The triangle count of the binomial random graph
 
 On a finite vertex type of size `n`, a set `s` of vertices is a clique of `G(V, p)` with
-probability `p ^ C(#s, 2)`, one factor `p` for each pair of distinct vertices of `s`. Two sets `s`
-and `t` are both cliques with probability `p ^ (C(#s, 2) + C(#t, 2) - C(#(s ∩ t), 2))`, since the
-pairs that the two sets share are the pairs of `s ∩ t`.
-
+probability `p ^ C(#s, 2)`, and two sets `s` and `t` are both cliques with probability
+`p ^ (C(#s, 2) + C(#t, 2) - C(#(s ∩ t), 2))`
+(`SimpleGraph.binomialRandom_real_setOf_isClique_and_isClique`).
 For the triangle count `T`, with `q = p³`, this gives the mean `E T = C(n, 3) q` and the variance
 
   `Var T = C(n, 3) q (1 - q + 3 (n - 3) p² (1 - p))`.
@@ -30,10 +29,6 @@ covariance is `p⁵ - p⁶`; with itself the covariance is `q (1 - q)`.
 
 ## Main results
 
-* `SimpleGraph.binomialRandom_real_setOf_isClique`: a set of vertices is a clique with
-  probability `p ^ C(#s, 2)`;
-* `SimpleGraph.binomialRandom_real_setOf_isClique_and_isClique`: the probability that two sets
-  are both cliques;
 * `SimpleGraph.integral_triangleCount`: the mean of the triangle count;
 * `SimpleGraph.variance_triangleCount`: the variance of the triangle count, and
   `SimpleGraph.variance_triangleCount_pos`: it is positive for `n ≥ 3` and `0 < p < 1`.
@@ -52,48 +47,6 @@ namespace SimpleGraph
 
 variable {V : Type*} (p : I)
 
-/-- The pairs of distinct vertices of a finset are non-diagonal. -/
-private theorem coe_filter_sym2_not_isDiag_subset [DecidableEq V] (s : Finset V) :
-    (({e ∈ s.sym2 | ¬e.IsDiag} : Finset (Sym2 V)) : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ :=
-  fun e he ↦ by simpa using (Finset.mem_filter.1 he).2
-
-/-- A set `s` of vertices is a clique of `G(V, p)` with probability `p ^ C(#s, 2)`. -/
-theorem binomialRandom_real_setOf_isClique [Countable V] (s : Finset V) :
-    G(V, p).real {G | G.IsClique (s : Set V)} = (p : ℝ) ^ (#s).choose 2 := by
-  classical
-  have h := binomialRandom_real_setOf_subset_and_disjoint_edgeSet p
-    (coe_filter_sym2_not_isDiag_subset s) (B := ∅) (by simp) (Finset.disjoint_empty_right _)
-  rw [card_empty, pow_zero, mul_one, card_sym2_filter_not_isDiag] at h
-  rw [← h]
-  congr 1
-  ext G
-  simp [isClique_iff_filter_sym2_subset_edgeSet (s := s)]
-
-/-- Two sets `s` and `t` of vertices are both cliques of `G(V, p)` with probability
-`p ^ (C(#s, 2) + C(#t, 2) - C(#(s ∩ t), 2))`: the pairs shared by `s` and `t` are the pairs of
-`s ∩ t`. -/
-theorem binomialRandom_real_setOf_isClique_and_isClique [Countable V] [DecidableEq V]
-    (s t : Finset V) :
-    G(V, p).real {G | G.IsClique (s : Set V) ∧ G.IsClique (t : Set V)} =
-      (p : ℝ) ^ ((#s).choose 2 + (#t).choose 2 - (#(s ∩ t)).choose 2) := by
-  set E : Finset V → Finset (Sym2 V) := fun u ↦ {e ∈ u.sym2 | ¬e.IsDiag}
-  have hE : E s ∩ E t = E (s ∩ t) := by
-    simp only [E]
-    rw [sym2_inter, filter_inter_distrib]
-  have hset : {G : SimpleGraph V | G.IsClique (s : Set V) ∧ G.IsClique (t : Set V)} =
-      {G | ((E s ∪ E t : Finset (Sym2 V)) : Set (Sym2 V)) ⊆ G.edgeSet ∧
-        Disjoint ((∅ : Finset (Sym2 V)) : Set (Sym2 V)) G.edgeSet} := by
-    ext G
-    simp only [E, isClique_iff_filter_sym2_subset_edgeSet, coe_union, Set.union_subset_iff,
-      coe_empty, Set.empty_disjoint, and_true, Set.mem_ofPred_eq]
-  have hsub : ((E s ∪ E t : Finset (Sym2 V)) : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ := by
-    rw [coe_union]
-    exact Set.union_subset (coe_filter_sym2_not_isDiag_subset s)
-      (coe_filter_sym2_not_isDiag_subset t)
-  rw [hset, binomialRandom_real_setOf_subset_and_disjoint_edgeSet p hsub (by simp)
-    (Finset.disjoint_empty_right _), card_empty, pow_zero, mul_one, card_union, hE]
-  simp only [E, card_sym2_filter_not_isDiag]
-
 /-- The indicator that a set of vertices is a clique. -/
 private noncomputable abbrev cliqueIndicator (s : Finset V) : SimpleGraph V → ℝ :=
   {G | G.IsClique (s : Set V)}.indicator 1
@@ -109,9 +62,10 @@ private theorem covariance_cliqueIndicator [Finite V] [DecidableEq V] {s t : Fin
     (hs : #s = 3) (ht : #t = 3) :
     cov[cliqueIndicator s, cliqueIndicator t; G(V, p)] =
       (p : ℝ) ^ (6 - (#(s ∩ t)).choose 2) - (p : ℝ) ^ 6 := by
-  rw [covariance_eq_sub .of_discrete .of_discrete, integral_cliqueIndicator,
-    integral_cliqueIndicator, ← Set.inter_indicator_one, integral_indicator_one .of_discrete,
-    ← Set.ofPred_and, binomialRandom_real_setOf_isClique_and_isClique, hs, ht, ← pow_add]
+  rw [TauCeti.covariance_indicator_one MeasurableSet.of_discrete.nullMeasurableSet
+    MeasurableSet.of_discrete.nullMeasurableSet, ← Set.ofPred_and,
+    binomialRandom_real_setOf_isClique_and_isClique, binomialRandom_real_setOf_isClique,
+    binomialRandom_real_setOf_isClique, hs, ht, ← pow_add]
   norm_num
 
 variable [Fintype V]

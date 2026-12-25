@@ -21,6 +21,8 @@ approximated by normal and Poisson laws.
 
 * `SimpleGraph.triangleCount_eq_card_cliqueFinset`: the count is the number of `3`-cliques, for
   any decidability instances;
+* `SimpleGraph.triangleCount_eq_zero_iff`, `SimpleGraph.triangleCount_pos_iff`: the count vanishes
+  exactly when the graph is triangle-free;
 * `SimpleGraph.triangleCount_eq_sum_indicator`: the count is the sum over all three-element sets
   of vertices of the indicator that the set is a clique.
 -/
@@ -44,6 +46,16 @@ theorem triangleCount_eq_card_cliqueFinset [DecidableEq V] (G : SimpleGraph V)
   rw [triangleCount]
   -- the definition uses the classical decidability instances
   congr!
+
+/-- A finite graph has no triangles exactly when it is triangle-free. -/
+@[simp]
+theorem triangleCount_eq_zero_iff {G : SimpleGraph V} : G.triangleCount = 0 ↔ G.CliqueFree 3 := by
+  classical
+  rw [triangleCount_eq_card_cliqueFinset, card_eq_zero, cliqueFinset_eq_empty_iff]
+
+/-- A finite graph has a triangle exactly when it is not triangle-free. -/
+theorem triangleCount_pos_iff {G : SimpleGraph V} : 0 < G.triangleCount ↔ ¬G.CliqueFree 3 := by
+  rw [Nat.pos_iff_ne_zero, Ne, triangleCount_eq_zero_iff]
 
 /-- The number of triangles is the sum over the three-element sets of vertices of the indicator
 that the set is a clique. -/

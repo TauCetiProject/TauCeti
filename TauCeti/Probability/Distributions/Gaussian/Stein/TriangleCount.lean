@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Stein.DependencyGraph
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Data.Finset.Powerset
 import TauCeti.Data.Finset.Sym
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Clique
 
 /-!
 # Normal approximation of the triangle count of `G(n, p)`
@@ -72,13 +73,13 @@ private theorem integral_comp_centredTriangle (α : Triple V) (g : ℝ → ℝ) 
   have hA : G(V, p).real A = (p : ℝ) ^ 3 := by
     rw [binomialRandom_real_setOf_isClique, (mem_powersetCard.1 α.property).2]
     rfl
-  have hg : ∀ G, g (centredTriangle p α G) =
-      g (-(p : ℝ) ^ 3) + (g (1 - (p : ℝ) ^ 3) - g (-(p : ℝ) ^ 3)) * A.indicator 1 G := fun G ↦ by
-    by_cases hG : G ∈ A <;> simp [centredTriangle, A, hG]
-  rw [integral_congr_ae (.of_forall hg), integral_add (integrable_const _) .of_finite,
-    integral_const, integral_const_mul, integral_indicator_one .of_discrete, hA]
-  simp only [probReal_univ, one_smul]
-  ring
+  -- the indicator of `A` has the Bernoulli law with parameter `P(A) = q`
+  have hlaw := hasLaw_indicator_one_bernoulliMeasure (M := ℝ) (P := G(V, p))
+    (MeasurableSet.of_discrete (s := A)).nullMeasurableSet
+  have h := hlaw.integral_comp (f := fun x ↦ g (x - (p : ℝ) ^ 3))
+    (integrable_bernoulliMeasure _ _ _ _).aestronglyMeasurable
+  simp only [Function.comp_def, integral_bernoulliMeasure, hA, smul_eq_mul, zero_sub] at h
+  exact h
 
 /-- The triangle indicators are centred. -/
 private theorem integral_centredTriangle (α : Triple V) :
@@ -87,18 +88,6 @@ private theorem integral_centredTriangle (α : Triple V) :
   simp only [id_eq] at h
   rw [h]
   ring
-
-omit [Fintype V] in
-/-- Two finsets share a pair of distinct elements only if they share at least two elements. -/
-private theorem two_le_card_inter_of_not_disjoint [DecidableEq V] {s t : Finset V}
-    (h : ¬ Disjoint (pairs s) (pairs t)) : 2 ≤ #(s ∩ t) := by
-  have hst : pairs s ∩ pairs t = pairs (s ∩ t) := by
-    rw [pairs, pairs, pairs, sym2_inter, filter_inter_distrib]
-  rw [not_disjoint_iff_nonempty_inter, hst] at h
-  have h2 := h.card_pos
-  rw [card_sym2_filter_not_isDiag] at h2
-  by_contra hlt
-  exact h2.ne' (Nat.choose_eq_zero_of_lt (not_le.1 hlt))
 
 /-- The centred triangle indicators have the dependency graph joining two triangles that share an
 edge. This is the variable model on the independent edge indicators of `G(V, p)`. -/
@@ -143,7 +132,7 @@ private theorem card_neighbourhood_le [DecidableEq V] (α : Triple V) :
     · rw [inter_self, hα]
       norm_num
     · rw [inter_comm]
-      exact two_le_card_inter_of_not_disjoint (mem_filter.1 hβ).2
+      exact not_le.1 (mt disjoint_filter_sym2_not_isDiag_iff.2 (mem_filter.1 hβ).2)
   refine (card_le_card_of_injOn Subtype.val hmaps Subtype.val_injective.injOn).trans ?_
   -- a three-element set meets `α` in at least two points exactly when it meets it in two or three
   have hsplit : (S.filter fun u ↦ 2 ≤ #(u ∩ α.val)) ⊆

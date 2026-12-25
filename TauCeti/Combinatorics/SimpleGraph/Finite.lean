@@ -14,6 +14,7 @@ import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Sym.Card
 import TauCeti.Combinatorics.SimpleGraph.Basic
+import TauCeti.Data.Finset.Sym
 import TauCeti.Data.Multiset.Fintype
 
 /-!
@@ -361,7 +362,7 @@ theorem degree_induce_compl_singleton (G : SimpleGraph V) [DecidableRel G.Adj] {
 vertices are the `(#s).choose 2` pairs of distinct elements of `s`. -/
 theorem card_edgeFinset_top_inter_sym2 (s : Finset V) :
     #((⊤ : SimpleGraph V).edgeFinset ∩ s.sym2) = (#s).choose 2 := by
-  rw [← Sym2.card_image_offDiag, ← Sym2.filter_image_mk_not_isDiag, ← sym2_eq_image]
+  rw [← card_sym2_filter_not_isDiag]
   congr 1
   ext e
   simp [and_comm]
