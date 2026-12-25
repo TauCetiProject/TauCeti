@@ -38,6 +38,7 @@ are the partial derivatives of `S` in the coordinates
 
 ## Main results
 
+* `TauCeti.QFraming.mk_gamma`: `γ_s` is the identity modulo `JE`.
 * `TauCeti.QFraming.reducedDeriv_coord_self`, `TauCeti.QFraming.reducedDeriv_coord_of_ne`,
   `TauCeti.QFraming.lie_reducedDeriv_eq_zero`: `∂_s x_t = δ_st`, and the `∂_s` commute.
 * `TauCeti.QConnection.reducedNabla_smul`: the Leibniz rule `∇_s (f m) = f ∇_s m + ∂_s f m`.
@@ -66,6 +67,12 @@ theorem gamma_sub_mem_map (hq : q - 1 ∈ J) (s : ι) (f : E) :
   rw [← smul_coord_mul_qDeriv, Algebra.smul_def, mul_assoc]
   exact Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _ hq)
 
+/-- If `q - 1 ∈ J`, then `γ_s f ≡ f` modulo `JE`. -/
+@[simp]
+theorem mk_gamma (hq : q - 1 ∈ J) (s : ι) (f : E) :
+    Ideal.Quotient.mk (J.map (algebraMap D E)) (F.gamma s f) = Ideal.Quotient.mk _ f :=
+  Ideal.Quotient.eq.2 (F.gamma_sub_mem_map hq s f)
+
 variable (J) in
 /-- The **reduction modulo `JE`** of the `q`-derivative `∇_s`, for an ideal `J` of `D` containing
 `q - 1`: a derivation `∂_s` of `E / JE`. -/
@@ -73,10 +80,9 @@ def reducedDeriv (hq : q - 1 ∈ J) (s : ι) :
     Derivation D (E ⧸ J.map (algebraMap D E)) (E ⧸ J.map (algebraMap D E)) :=
   (Derivation.mk' ((Ideal.Quotient.mkₐ D (J.map (algebraMap D E))).toLinearMap ∘ₗ F.qDeriv s)
     fun f g ↦ by
-      have hγ : Ideal.Quotient.mk (J.map (algebraMap D E)) (F.gamma s f) = Ideal.Quotient.mk _ f :=
-        Ideal.Quotient.eq.2 (F.gamma_sub_mem_map hq s f)
       simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
-        qDeriv_mul, map_add, map_mul, hγ, Algebra.smul_def, Ideal.Quotient.algebraMap_eq]
+        qDeriv_mul, map_add, map_mul, F.mk_gamma hq, Algebra.smul_def,
+        Ideal.Quotient.algebraMap_eq]
       ring).liftQuotient _ fun f hf ↦ by
     have h := Submodule.smul_top_le_comap_smul_top J (F.qDeriv s)
     rw [Ideal.smul_top_eq_map] at h
@@ -147,10 +153,9 @@ theorem reducedNabla_smul (s : ι) (f : E ⧸ J.map (algebraMap D E))
     C.reducedNabla J s (f • m) = f • C.reducedNabla J s m + F.reducedDeriv J hq s f • m := by
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective f
   obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ m
-  have hγ : Ideal.Quotient.mk (J.map (algebraMap D E)) (F.gamma s f) = Ideal.Quotient.mk _ f :=
-    Ideal.Quotient.eq.2 (F.gamma_sub_mem_map hq s f)
-  rw [Module.Quotient.mk_smul_mk, reducedNabla_mk, reducedNabla_mk, QFraming.reducedDeriv_mk, ← hγ,
-    Module.Quotient.mk_smul_mk, Module.Quotient.mk_smul_mk, nabla_smul, Submodule.Quotient.mk_add]
+  rw [Module.Quotient.mk_smul_mk, reducedNabla_mk, reducedNabla_mk, QFraming.reducedDeriv_mk,
+    ← F.mk_gamma hq s f, Module.Quotient.mk_smul_mk, Module.Quotient.mk_smul_mk, nabla_smul,
+    Submodule.Quotient.mk_add]
 
 /-- **Flatness modulo `J`.** The reduced operators commute. -/
 theorem reducedNabla_comm (s t : ι) (m : M ⧸ J.map (algebraMap D E) • (⊤ : Submodule E M)) :
