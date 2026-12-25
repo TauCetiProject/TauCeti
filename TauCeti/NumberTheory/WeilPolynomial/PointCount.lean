@@ -10,6 +10,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Analysis.Normed.Ring.Multiset
 import TauCeti.Analysis.Normed.Ring.CyclicResultant
+import TauCeti.NumberTheory.WeilPolynomial.RealWeil
 
 /-!
 # Point counts determined by a Weil polynomial
@@ -40,6 +41,9 @@ polynomial of a curve of genus `g`, `n = 2 * g`.
 * `TauCeti.IsWeilPolynomial.virtualCurveCount_sub_sq_le`: the Weil bound for the curve counts.
 * `TauCeti.IsWeilPolynomial.abs_virtualAbvarCount_le`,
   `TauCeti.IsWeilPolynomial.le_abs_virtualAbvarCount`: the bounds for the abelian counts.
+* `TauCeti.IsWeilPolynomial.virtualAbvarCount_nonneg`,
+  `TauCeti.IsWeilPolynomial.virtualAbvarCount_mem_Icc`: for a symmetric Weil polynomial of genus
+  `g`, `(√q ^ r - 1) ^ (2 g) ≤ A_r ≤ (√q ^ r + 1) ^ (2 g)`.
 * `Polynomial.Monic.eq_of_one_lt_norm_of_virtualAbvarCount_eq`: monic integer polynomials whose
   complex roots have modulus greater than `1` are equal if their abelian counts agree for all
   `0 < r ≤ 2 ^ P.natDegree + 2 ^ Q.natDegree`.
@@ -210,6 +214,29 @@ theorem IsWeilPolynomial.le_abs_virtualAbvarCount {q : ℕ} (hP : IsWeilPolynomi
         rw [norm_one, norm_pow, hP.norm_eq_of_mem_aroots hα]
     _ ≤ ‖α ^ r - 1‖ := abs_norm_sub_norm_le _ _
     _ = ‖1 - α ^ r‖ := norm_sub_rev _ _
+
+/-- **The abelian counts are nonnegative.** If `P` is a Weil `q`-polynomial which is
+`q`-symmetric of genus `g`, then `0 ≤ A_r` for every `r`. -/
+theorem IsWeilPolynomial.virtualAbvarCount_nonneg {q g : ℕ} {P : ℤ[X]}
+    (hP : IsWeilPolynomial q P) (hs : IsWeilSymmetric q g P) (r : ℕ) :
+    0 ≤ virtualAbvarCount hP.monic r := by
+  rw [virtualAbvarCount_def]
+  exact (hP.weilPower r).eval_one_nonneg (hs.weilPower hP.monic r)
+
+/-- **The bounds for the abelian counts.** If `P` is a Weil `q`-polynomial which is
+`q`-symmetric of genus `g`, then `(√q ^ r - 1) ^ (2 g) ≤ A_r ≤ (√q ^ r + 1) ^ (2 g)` for
+every `r`. -/
+theorem IsWeilPolynomial.virtualAbvarCount_mem_Icc {q g : ℕ} {P : ℤ[X]}
+    (hP : IsWeilPolynomial q P) (hs : IsWeilSymmetric q g P) (r : ℕ) :
+    (virtualAbvarCount hP.monic r : ℝ) ∈
+      Set.Icc ((Real.sqrt q ^ r - 1) ^ (2 * g)) ((Real.sqrt q ^ r + 1) ^ (2 * g)) := by
+  have h0 : (0 : ℝ) ≤ virtualAbvarCount hP.monic r :=
+    Int.cast_nonneg (hP.virtualAbvarCount_nonneg hs r)
+  rw [← hs.natDegree_eq, Set.mem_Icc]
+  have hlo := hP.le_abs_virtualAbvarCount r
+  have hhi := hP.abs_virtualAbvarCount_le r
+  rw [abs_of_nonneg h0] at hlo hhi
+  exact ⟨hlo, hhi⟩
 
 /-- Two monic integer polynomials whose complex roots all have modulus greater than `1` are equal
 if their virtual abelian-variety counts agree for all `0 < r ≤ 2 ^ P.natDegree + 2 ^ Q.natDegree`.
