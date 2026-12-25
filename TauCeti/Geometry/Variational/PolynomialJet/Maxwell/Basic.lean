@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.Geometry.Variational.PolynomialJet.NoetherFirst
-import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.LinearAlgebra.Matrix.Symmetric.SumSwap
 
 /-!
@@ -182,17 +181,13 @@ theorem raisedFieldStrength_def (g : Matrix ι ι R) (μ ν : ι) :
 
 theorem raisedFieldStrength_swap (g : Matrix ι ι R) (μ ν : ι) :
     (raisedFieldStrength g ν μ : PolynomialJet R ι (ι ⊕ β)) = -raisedFieldStrength g μ ν := by
-  rw [raisedFieldStrength_def, raisedFieldStrength_def, Finset.sum_comm, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun b _ ↦ ?_
-  rw [fieldStrength_swap, smul_neg, mul_comm]
+  rw [raisedFieldStrength_def, raisedFieldStrength_def]
+  exact g.sum_sum_mul_smul_swap_of_skew fieldStrength_swap μ ν
 
 @[simp]
 theorem raisedFieldStrength_self (g : Matrix ι ι R) (μ : ι) :
     (raisedFieldStrength g μ μ : PolynomialJet R ι (ι ⊕ β)) = 0 :=
-  Finset.sum_sum_eq_zero_of_diag _ (fun a _ ↦ by simp) fun a _ b _ _ ↦ by
-    rw [fieldStrength_swap b a, smul_neg, mul_comm (g μ b), neg_add_cancel]
+  g.sum_sum_mul_smul_self_eq_zero_of_skew fieldStrength_swap fieldStrength_self μ
 
 /-- Exchanging the indices of `F^μν` in a sum of total derivatives over one of them changes its
 sign. -/
@@ -346,16 +341,32 @@ theorem evolutionaryDeriv_maxwellGauge_maxwellLagrangian [Invertible (2 : R)]
     evolutionaryDeriv (maxwellGauge ε) (maxwellLagrangian g) = 0 := by
   simp [maxwellLagrangian_def]
 
-/-- **The Noether identity** of the Maxwell equations: `∑_ν D_ν E^ν = 0`. The Euler expression is
-the current `∑_μ D_μ F^μν` of the alternating superpotential `F^μν`, so its total divergence
-vanishes. -/
-theorem sum_totalDeriv_euler_maxwellLagrangian [Invertible (2 : R)] {g : Matrix ι ι R}
-    (hg : g.IsSymm) :
+/-- The transpose of the field-strength operator produces a divergence-free current.
+This is the equality of the two mixed total derivatives of `p`. -/
+theorem sum_totalDeriv_linearizationTranspose_fieldStrength_eq_zero (i j : ι)
+    (p : PolynomialJet R ι (ι ⊕ β)) :
+    ∑ k, totalDeriv k (linearizationTranspose (fieldStrength i j) (Sum.inl k) p) = 0 := by
+  classical
+  simp only [linearizationTranspose_fieldStrength_inl, map_sub, apply_ite (totalDeriv _),
+    map_zero, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  rw [totalDeriv_comm, sub_self]
+
+/-- **The Noether identity** of the Maxwell equations. The divergence of the potential Euler
+expression vanishes even when the coefficient matrix is not symmetric. Each field-strength
+factor contributes a divergence-free term. -/
+theorem sum_totalDeriv_euler_maxwellLagrangian [Invertible (2 : R)] (g : Matrix ι ι R) :
     ∑ ν, totalDeriv ν (euler (Sum.inl ν) (maxwellLagrangian (β := β) g)) = 0 := by
-  simpa [totalDivergence_eq_sum, euler_inl_maxwellLagrangian hg] using
-    totalDivergence_superpotentialCurrent (U := raisedFieldStrength (β := β) g)
-      (fun μ ν ↦ by rw [raisedFieldStrength_swap g μ ν, add_neg_cancel])
-      (raisedFieldStrength_self g)
+  let D : PolynomialJet R ι (ι ⊕ β) →ₗ[R] PolynomialJet R ι (ι ⊕ β) :=
+    ∑ k, (totalDeriv k).toLinearMap.comp (euler (Sum.inl k))
+  have h (p : PolynomialJet R ι (ι ⊕ β)) :
+      D p = ∑ k, totalDeriv k (euler (Sum.inl k) p) := by
+    simp only [D, LinearMap.sum_apply, LinearMap.comp_apply, Derivation.coeFn_coe]
+  have hp (i j a b : ι) : D (fieldStrength i j * fieldStrength a b) = 0 := by
+    simp only [h, euler_mul, map_add, Finset.sum_add_distrib,
+      sum_totalDeriv_linearizationTranspose_fieldStrength_eq_zero, add_zero]
+  rw [← h]
+  simp only [maxwellLagrangian_def, raisedFieldStrength_def, Finset.mul_sum, mul_smul_comm,
+    map_smul, map_sum, hp, smul_zero, Finset.sum_const_zero]
 
 /-! ### The gauge current and its superpotential -/
 

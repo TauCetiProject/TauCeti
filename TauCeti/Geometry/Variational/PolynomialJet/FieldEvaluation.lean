@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Variational.PolynomialJet.Basic
+public import TauCeti.Geometry.Variational.PolynomialJet.Euler
 public import TauCeti.RingTheory.Derivation.Coordinates
+import TauCeti.Data.Finsupp.Multiset
 
 /-!
 # Evaluating polynomial jets along a field
@@ -87,6 +88,39 @@ theorem apply_fieldEval (i : ι) (hx : ∀ j, δ i (x j) = if i = j then 1 else 
     mul_apply_eq_comp, Derivation.coeFn_coe]
 
 end
+
+variable {R ι α B : Type*} [CommRing R] [Fintype ι] [CommRing B] [Algebra R B]
+
+open Classical in
+/-- Iterating the commuting derivations on an evaluated jet expression amounts to evaluating
+its iterated total derivative, when the coordinates are dual to the derivations. -/
+theorem multiIndexDeriv_fieldEval
+    (δ : ι → Derivation R B B) (hδ : ∀ i j, Commute (δ i : Module.End R B) (δ j))
+    (x : ι → B) (f : α → B) (hx : ∀ i j, δ i (x j) = if i = j then 1 else 0)
+    (I : ι →₀ ℕ) (p : PolynomialJet R ι α) :
+    multiIndexDeriv δ hδ I (fieldEval δ hδ x f p) =
+      fieldEval δ hδ x f (iteratedTotalDeriv I p) := by
+  induction I using Finsupp.induction_add_single_one with
+  | zero => simp
+  | add_single_one i I ih =>
+    rw [FunLike.coe_add, Finsupp.coe_single, multiIndexDeriv_add_single', mul_apply_eq_comp,
+      Derivation.coeFn_coe, ih, iteratedTotalDeriv_add_single_one, apply_fieldEval _ _ _ _ i (hx i)]
+
+open Classical in
+/-- Evaluating a formal transpose on a field solution gives zero. This applies to
+generators involving derivatives of the gauge parameter of arbitrary finite order. -/
+theorem fieldEval_linearizationTranspose_eq_zero
+    (δ : ι → Derivation R B B) (hδ : ∀ i j, Commute (δ i : Module.End R B) (δ j))
+    (x : ι → B) (hx : ∀ i j, δ i (x j) = if i = j then 1 else 0) (f : α → B)
+    (G : PolynomialJet R ι α) (a : α) {F : PolynomialJet R ι α}
+    (hF : fieldEval δ hδ x f F = 0) :
+    fieldEval δ hδ x f (linearizationTranspose G a F) = 0 := by
+  let T : Finset (ι →₀ ℕ) := G.vars.preimage _ (injective_field a).injOn
+  rw [linearizationTranspose_eq_sum G a F T fun I hI ↦
+    pderiv_eq_zero_of_notMem_vars (by simpa [T] using hI), map_sum]
+  refine Finset.sum_eq_zero fun I _ ↦ ?_
+  rw [map_smul, ← multiIndexDeriv_fieldEval δ hδ x f hx, map_mul, hF, mul_zero, map_zero,
+    smul_zero]
 
 end PolynomialJet
 

@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Variational.PolynomialJet.Electromagnetic.Source
+public import TauCeti.Geometry.Variational.PolynomialJet.Maxwell.Source
 public import TauCeti.Geometry.Variational.PolynomialJet.NoetherSecond
-import TauCeti.Data.Finsupp.Multiset
-import TauCeti.Geometry.Variational.PolynomialJet.FieldDegree
 import TauCeti.Geometry.Variational.PolynomialJet.NoetherFirst
 
 /-!
@@ -21,16 +19,16 @@ with the off-shell identity `∑ᵢ Dᵢ Eⁱ(L) = 0`.
 
 ## Main results
 
-* `PolynomialJet.sum_totalDeriv_euler_eq_zero_iff_maxwellGauge` specializes Noether II to
-  the gradient generator, for any potential Lagrangian in the joint algebra of potentials
-  and external currents.
+* `PolynomialJet.sum_totalDeriv_euler_eq_zero_iff_evolutionaryDeriv_maxwellGauge_mem_range`
+  specializes Noether II to the gradient generator, for a potential Lagrangian independent
+  of the auxiliary fields.
 * `PolynomialJet.sum_deriv_eq_zero_of_maxwellGauge` deduces current conservation on the
   sourced equation `E(L) = J`.
 * `PolynomialJet.sum_totalDeriv_euler_inl_sourcedMaxwellLagrangian` computes the off-shell
   defect of the identity after adding the coupling, without requiring metric symmetry.
-* `PolynomialJet.sum_totalDeriv_euler_eq_matter_iff` and
-  `PolynomialJet.sum_deriv_matterCurrent_eq_zero` treat dynamical matter separately. The
-  divergence is controlled by the matter equations through the full generator transpose.
+* `PolynomialJet.sum_totalDeriv_euler_eq_sum_linearizationTranspose_iff_mem_range_totalDivergence`
+  and `PolynomialJet.sum_deriv_neg_fieldEval_euler_eq_zero` identify the role of the matter
+  equations in a coupled system.
 
 The parameter is auxiliary when studying the vacuum density. It is not legitimate to
 treat the coupling `Jⁱ Aᵢ` itself as independent of the second group of coordinates.
@@ -60,23 +58,39 @@ theorem generatorTranspose_gradient [DecidableEq β] (b : β)
   by_cases h : c = b <;>
     simp [generatorTranspose_apply, iteratedTotalDeriv_single, h]
 
-/-- **Noether II for the potential.** Choose auxiliary field `b` for the formal gauge
-parameter. The potential density is independent of all auxiliary fields. -/
-theorem sum_totalDeriv_euler_eq_zero_iff_maxwellGauge (b : ι)
-    {L : PolynomialJet R ι (ι ⊕ ι)} (hL : L.IsWeightedHomogeneous (parameterWeight ι ι ι) 0) :
+/-- **Noether II for the potential.** If `L` is independent of all auxiliary fields then
+`∑ᵢ Dᵢ Eⁱ(L) = 0` exactly when its variation under `δAᵢ = Dᵢ χ` is a total divergence, with
+auxiliary field `b` as `χ`. Only this one parameter occurs, even for infinitely many labels. -/
+theorem sum_totalDeriv_euler_eq_zero_iff_evolutionaryDeriv_maxwellGauge_mem_range
+    (b : β) {L : PolynomialJet R ι (ι ⊕ β)}
+    (hL : L.IsWeightedHomogeneous (parameterWeight ι ι β) 0) :
     ∑ i, totalDeriv i (euler (Sum.inl i) L) = 0 ↔
       evolutionaryDeriv (maxwellGauge (X (Sum.inr (Sum.inr b, 0)))) L ∈
-        LinearMap.range (totalDivergence R ι (ι ⊕ ι)) := by
+        LinearMap.range (totalDivergence R ι (ι ⊕ β)) := by
   classical
-  let G (i : ι) : PolynomialJet R ι (ι ⊕ ι) := X (Sum.inr (Sum.inr b, Finsupp.single i 1))
-  have hG (i : ι) : (G i).IsWeightedHomogeneous (parameterWeight ι ι ι) 1 := by
-    simpa [G] using isWeightedHomogeneous_X R (parameterWeight ι ι ι)
-      (Sum.inr (Sum.inr b, Finsupp.single i 1))
-  have he : maxwellGauge (X (Sum.inr (Sum.inr b, 0))) = Sum.elim G 0 := by
-    funext a
-    cases a <;> simp [G]
-  rw [he, ← forall_generatorTranspose_euler_eq_zero_iff_mem_range_totalDivergence hG hL]
-  simp [G, generatorTranspose_gradient]
+  let ε : PolynomialJet R ι (ι ⊕ β) := X (Sum.inr (Sum.inr b, 0))
+  let P (i : ι) := euler (Sum.inl i) L
+  have hfin : Function.support (fun a ↦ maxwellGauge ε a * euler a L) ⊆
+      ↑(Finset.univ.map Function.Embedding.inl : Finset (ι ⊕ β)) := by
+    rintro (i | c) h
+    · simp
+    · simp at h
+  rw [evolutionaryDeriv_mem_range_totalDivergence_iff, finsum_eq_sum_of_support_subset _ hfin,
+    Finset.sum_map]
+  simp only [Function.Embedding.inl_apply, maxwellGauge_inl]
+  constructor
+  · intro h
+    refine ⟨Finsupp.equivFunOnFinite.symm (fun i ↦ ε * P i), ?_⟩
+    simp only [totalDivergence_eq_sum, Finsupp.coe_equivFunOnFinite_symm,
+      Derivation.leibniz, smul_eq_mul, Finset.sum_add_distrib, P, ← Finset.mul_sum, h,
+      mul_zero, zero_add]
+    exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
+  · rintro ⟨Θ, hΘ⟩
+    have hz (i : ι) :=
+      linearizationTranspose_inr_eq_zero_of_isWeightedHomogeneous_parameterWeight_zero
+        (isWeightedHomogeneous_parameterWeight_euler_inl hL i) b
+    have h := congrArg (euler (Sum.inr b)) hΘ.symm
+    simpa [ε, map_sum, euler_mul, hz, iteratedTotalDeriv_single, euler_totalDivergence] using h
 
 open Classical in
 /-- If the potential density is gauge invariant modulo a divergence, prescribing its
@@ -85,14 +99,14 @@ the coordinates are specified because `L` may depend explicitly on the base vari
 theorem sum_deriv_eq_zero_of_maxwellGauge {B : Type*} [CommRing B] [Algebra R B]
     (δ : ι → Derivation R B B) (hδ : ∀ i j, Commute (δ i : Module.End R B) (δ j))
     (x : ι → B) (hx : ∀ i j, δ i (x j) = if i = j then 1 else 0)
-    (A J : ι → B) (b : ι) {L : PolynomialJet R ι (ι ⊕ ι)}
-    (hL : L.IsWeightedHomogeneous (parameterWeight ι ι ι) 0)
+    (f : ι ⊕ β → B) (J : ι → B) (b : β) {L : PolynomialJet R ι (ι ⊕ β)}
+    (hL : L.IsWeightedHomogeneous (parameterWeight ι ι β) 0)
     (hg : evolutionaryDeriv (maxwellGauge (X (Sum.inr (Sum.inr b, 0)))) L ∈
-      LinearMap.range (totalDivergence R ι (ι ⊕ ι)))
-    (he : ∀ i, fieldEval δ hδ x (Sum.elim A J) (euler (Sum.inl i) L) = J i) :
+      LinearMap.range (totalDivergence R ι (ι ⊕ β)))
+    (he : ∀ i, fieldEval δ hδ x f (euler (Sum.inl i) L) = J i) :
     ∑ i, δ i (J i) = 0 := by
-  have h := congrArg (fieldEval δ hδ x (Sum.elim A J))
-    ((sum_totalDeriv_euler_eq_zero_iff_maxwellGauge b hL).mpr hg)
+  have h := congrArg (fieldEval δ hδ x f)
+    ((sum_totalDeriv_euler_eq_zero_iff_evolutionaryDeriv_maxwellGauge_mem_range b hL).mpr hg)
   simp only [map_sum, ← apply_fieldEval δ hδ x _ _ (hx _), he, map_zero] at h
   exact h
 
@@ -100,34 +114,14 @@ section Matter
 
 variable {α κ B : Type*} [CommRing B] [Algebra R B]
 
-open Classical in
-/-- Evaluating a formal transpose on a field solution gives zero. This applies to
-generators involving derivatives of the gauge parameter of arbitrary finite order. -/
-theorem fieldEval_linearizationTranspose_eq_zero
-    (δ : ι → Derivation R B B) (hδ : ∀ i j, Commute (δ i : Module.End R B) (δ j))
-    (x : ι → B) (hx : ∀ i j, δ i (x j) = if i = j then 1 else 0) (f : α → B)
-    (G : PolynomialJet R ι α) (a : α) {F : PolynomialJet R ι α}
-    (hF : fieldEval δ hδ x f F = 0) :
-    fieldEval δ hδ x f (linearizationTranspose G a F) = 0 := by
-  have hd (I : ι →₀ ℕ) (p : PolynomialJet R ι α) (hp : fieldEval δ hδ x f p = 0) :
-      fieldEval δ hδ x f (iteratedTotalDeriv I p) = 0 := by
-    induction I using Finsupp.induction_add_single_one with
-    | zero => simpa using hp
-    | add_single_one i I ih =>
-      rw [iteratedTotalDeriv_add_single_one, ← apply_fieldEval δ hδ x f i (hx i), ih, map_zero]
-  let T : Finset (ι →₀ ℕ) := G.vars.preimage _ (injective_field a).injOn
-  rw [linearizationTranspose_eq_sum G a F T fun I hI ↦
-    pderiv_eq_zero_of_notMem_vars (by simpa [T] using hI), map_sum]
-  refine Finset.sum_eq_zero fun I _ ↦ ?_
-  rw [map_smul, hd _ _ (by rw [map_mul, hF, mul_zero]), smul_zero]
-
 local notation "𝒫" => PolynomialJet R ι ((ι ⊕ κ) ⊕ Unit)
 
 /-- **Coupled Noether identity.** A gauge transformation acts on the potential by a
 gradient and on matter by `G`. For a gauge invariant matter density the divergence of
 its potential Euler expression is the transpose of `G` on the matter Euler expressions.
 This right hand side need not vanish off shell. -/
-theorem sum_totalDeriv_euler_eq_matter_iff [Fintype κ] (G : κ → 𝒫)
+theorem sum_totalDeriv_euler_eq_sum_linearizationTranspose_iff_mem_range_totalDivergence
+    [Fintype κ] (G : κ → 𝒫)
     (hG : ∀ a, (G a).IsWeightedHomogeneous (parameterWeight ι (ι ⊕ κ) Unit) 1)
     {L : 𝒫} (hL : L.IsWeightedHomogeneous (parameterWeight ι (ι ⊕ κ) Unit) 0) :
     (∑ i, totalDeriv i (euler (Sum.inl (Sum.inl i)) L)) =
@@ -183,11 +177,9 @@ private theorem exists_sum_totalDeriv_euler_eq_matter (G : κ → 𝒫)
         LinearMap.range (totalDivergence R ι ((ι ⊕ κ) ⊕ Unit))) :
     ∃ T : Finset κ, (∑ i, totalDeriv i (euler (Sum.inl (Sum.inl i)) L)) =
       ∑ a ∈ T, linearizationTranspose (G a) (Sum.inr ()) (euler (Sum.inl (Sum.inr a)) L) := by
-  have hz (a : ι ⊕ κ) : linearizationTranspose (euler (Sum.inl a) L) (Sum.inr ()) = 0 := by
-    apply linearizationTranspose_inr_eq_zero_of_isWeightedHomogeneous_parameterWeight_zero
-    rw [parameterWeight_eq_sumElim] at hL ⊢
-    exact isWeightedHomogeneous_sumElim_euler (Sum.elim 0 1) (Sum.inl a)
-      (by rwa [Sum.elim_inl, Pi.zero_apply, add_zero])
+  have hz (a : ι ⊕ κ) :=
+    linearizationTranspose_inr_eq_zero_of_isWeightedHomogeneous_parameterWeight_zero
+      (isWeightedHomogeneous_parameterWeight_euler_inl hL a) ()
   obtain ⟨T, Θ, hΘ⟩ := exists_finset_matter_variation G L hg
   have h := congrArg (euler (Sum.inr ())) hΘ.symm
   refine ⟨T, ?_⟩
@@ -198,7 +190,7 @@ open Classical in
 /-- The dynamical current `J = -E_A(L)` of a gauge invariant matter density is conserved
 when the matter equations hold. The matter variation may depend nonlinearly on the
 parameter jets. Neither a finite label type nor an equation for the potential is used. -/
-theorem sum_deriv_matterCurrent_eq_zero
+theorem sum_deriv_neg_fieldEval_euler_eq_zero
     (δ : ι → Derivation R B B) (hδ : ∀ i j, Commute (δ i : Module.End R B) (δ j))
     (x : ι → B) (hx : ∀ i j, δ i (x j) = if i = j then 1 else 0)
     (f : (ι ⊕ κ) ⊕ Unit → B) (G : κ → 𝒫)
@@ -241,19 +233,12 @@ theorem isWeightedHomogeneous_parameterWeight_maxwellLagrangian (g : Matrix ι �
   exact (mem_weightedHomogeneousSubmodule R _ _ _).mpr ((hf i j).mul (hr i j))
 
 /-- The off-shell divergence of the sourced Euler expression is minus the divergence of
-the external current. Noether II applies to the vacuum term even for a nonsymmetric matrix. -/
+the external current. The vacuum identity holds even for a nonsymmetric matrix. -/
 theorem sum_totalDeriv_euler_inl_sourcedMaxwellLagrangian (g : Matrix ι ι R) :
     ∑ j, totalDeriv j (euler (Sum.inl j) (sourcedMaxwellLagrangian g)) =
       -∑ j, totalDeriv j (X (Sum.inr (Sum.inr j, 0))) := by
-  cases isEmpty_or_nonempty ι with
-  | inl h => simp
-  | inr h =>
-    obtain ⟨b⟩ := h
-    have hid := (sum_totalDeriv_euler_eq_zero_iff_maxwellGauge b
-      (isWeightedHomogeneous_parameterWeight_maxwellLagrangian g)).mpr
-      ⟨0, by rw [map_zero, evolutionaryDeriv_maxwellGauge_maxwellLagrangian]⟩
-    simp only [sourcedMaxwellLagrangian_def, map_sub, euler_inl_maxwellSourcePairing,
-      Finset.sum_sub_distrib, hid, zero_sub]
+  simp only [sourcedMaxwellLagrangian_def, map_sub, euler_inl_maxwellSourcePairing,
+    Finset.sum_sub_distrib, sum_totalDeriv_euler_maxwellLagrangian, zero_sub]
 
 end
 

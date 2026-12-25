@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorField.Derivation
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Group.CompactSupport
 import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 
 /-!
@@ -29,13 +30,6 @@ open scoped ContDiff Manifold Distributions
 
 namespace TauCeti
 
-/-- Differentiation in a constant direction preserves compact support. -/
-theorem _root_.HasCompactSupport.lineDerivation {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : C^∞⟮𝓘(𝕜, E), E; 𝕜⟯}
-    (hf : HasCompactSupport f) (v : E) :
-    HasCompactSupport (TauCeti.lineDerivation 𝕜 v f) :=
-  hf.of_isClosed_subset (isClosed_tsupport _) (tsupport_lineDerivation_apply_subset v f)
-
 /-- A divergence in the smooth function algebra, written in any finite family of
 constant directions, is integrable and has zero integral for compactly supported data. -/
 theorem integral_sum_lineDerivation_eq_zero {E ι : Type*} [Fintype ι] [NormedAddCommGroup E]
@@ -55,6 +49,7 @@ theorem integral_sum_lineDerivation_eq_zero {E ι : Type*} [Fintype ι] [NormedA
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   let φ : 𝓓((⊤ : TopologicalSpace.Opens E), ℝ) :=
     ⟨f i, (f i).contMDiff.contDiff, hf i, Set.subset_univ _⟩
+  have hφ : ⇑φ = ⇑(f i) := rfl
   have hm := OpensMeasurableSpace.borel_le (X := E)
   have hs : MeasurableSingletonClass E := inferInstance
   have hr : μ.IsAddRightInvariant := inferInstance
@@ -71,8 +66,30 @@ theorem integral_sum_lineDerivation_eq_zero {E ι : Type*} [Fintype ι] [NormedA
     rw [show (x + ·) = (· + x) from funext (add_comm x), map_add_right_eq_self]
   have h := φ.integral_lineDeriv_eq_zero (μ := μ.trim hm) (by simp) (v i)
   simp_rw [(φ.contDiff.differentiable (by simp) _).lineDeriv_eq_fderiv] at h
+  rw [hφ] at h
   rw [integral_trim hm (lineDerivation ℝ (v i) (f i)).contMDiff.continuous.stronglyMeasurable]
   simp only [lineDerivation_apply_apply]
   exact h
+
+/-- Subtracting a divergence with compactly supported components leaves the integral
+unchanged. No integrability of `F` is needed for the totalized Bochner integral. -/
+theorem integral_sub_sum_lineDerivation {E ι : Type*} [Fintype ι] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : Measure E} [μ.IsAddLeftInvariant]
+    (v : ι → E) (F : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) {B : ι → C^∞⟮𝓘(ℝ, E), E; ℝ⟯}
+    (hB : ∀ i, HasCompactSupport (B i)) :
+    (∫ x, (F - ∑ i, lineDerivation ℝ (v i) (B i)) x ∂μ) = ∫ x, F x ∂μ := by
+  by_cases hμ : IsFiniteMeasureOnCompacts μ
+  case neg =>
+    exact (integral_eq_zero_of_not_isFiniteMeasureOnCompacts hμ
+      (ContMDiffMap.contMDiff _).continuous).trans
+      (integral_eq_zero_of_not_isFiniteMeasureOnCompacts hμ F.contMDiff.continuous).symm
+  obtain ⟨hd, hz⟩ := integral_sum_lineDerivation_eq_zero (μ := μ) v hB
+  simp only [ContMDiffMap.coe_sub, Pi.sub_apply]
+  by_cases hi : Integrable F μ
+  · rw [integral_sub hi hd, hz, sub_zero]
+  · have hn : ¬Integrable (fun x ↦ F x - (∑ i, lineDerivation ℝ (v i) (B i)) x) μ :=
+      fun h ↦ hi (by simpa only [Pi.add_def, sub_add_cancel] using h.add hd)
+    rw [integral_undef hi, integral_undef hn]
 
 end TauCeti

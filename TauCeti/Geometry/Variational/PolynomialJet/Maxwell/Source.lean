@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Variational.PolynomialJet.Maxwell
+public import TauCeti.Geometry.Variational.PolynomialJet.Maxwell.Basic
 public import TauCeti.Geometry.Variational.PolynomialJet.FieldEvaluation
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
@@ -19,8 +19,7 @@ The additional coordinates allow nonconstant currents and keep track of their de
 ## Main results
 
 * `PolynomialJet.euler_inl_sourcedMaxwellLagrangian`: the field equation from `L - Jⁱ Aᵢ`
-  is `Dᵢ Fⁱʲ = Jʲ`. Without the coupling the Euler operator gives just the vacuum equation,
-  as in the uncoupled density on p. 31 of the 62-page notes below.
+  is `Dᵢ Fⁱʲ = Jʲ`. Without the coupling the Euler operator gives the vacuum equation.
 * `PolynomialJet.evolutionaryDeriv_maxwellGauge_sourcedMaxwellLagrangian`: the gauge
   variation is `χ Dᵢ Jⁱ - Dᵢ (χ Jⁱ)`.
 * `PolynomialJet.fieldEval_euler_inl_sourcedMaxwellLagrangian` evaluates the Euler expression
@@ -31,9 +30,10 @@ This does not assert off-shell conservation of a current built out of dynamical 
 
 ## References
 
-* *Quantum Field Theory -UNSW.pdf* (62-page edition), p. 31, for the vacuum density.
-* *Quantum Field Theory - Borcherds.pdf* (121-page edition), pp. 46–48, for gauge
-  invariance and charge conservation.
+* *Quantum Field Theory* (handwritten lecture notes, 2001), physical pp. 46–48 of the
+  121-page scan catalogued as *Quantum Field Theory - Borcherds* in the
+  LocalVariationalFieldTheory roadmap, §3.9 and the source list. The scan concerns
+  gauge invariance and charge conservation.
 -/
 
 public section
@@ -55,11 +55,13 @@ theorem maxwellSourcePairing_def :
       ∑ i, X (Sum.inr (Sum.inr i, 0)) * X (Sum.inr (Sum.inl i, 0)) :=
   (rfl)
 
+@[simp]
 theorem euler_inl_maxwellSourcePairing (j : ι) :
     euler (Sum.inl j) (maxwellSourcePairing (R := R)) = X (Sum.inr (Sum.inr j, 0)) := by
   classical
   simp [maxwellSourcePairing, euler_mul]
 
+@[simp]
 theorem euler_inr_maxwellSourcePairing (j : ι) :
     euler (Sum.inr j) (maxwellSourcePairing (R := R)) = X (Sum.inr (Sum.inl j, 0)) := by
   classical
@@ -84,6 +86,7 @@ theorem euler_inl_sourcedMaxwellLagrangian {g : Matrix ι ι R} (hg : g.IsSymm) 
 
 /-- Varying the source itself would give `-Aⱼ`. This component is not imposed as a
 field equation when the source is fixed. -/
+@[simp]
 theorem euler_inr_sourcedMaxwellLagrangian (g : Matrix ι ι R) (j : ι) :
     euler (Sum.inr j) (sourcedMaxwellLagrangian g) = -X (Sum.inr (Sum.inl j, 0)) := by
   rw [sourcedMaxwellLagrangian, map_sub, euler_inr_maxwellLagrangian,
@@ -110,6 +113,7 @@ variable {B : Type*} [CommRing B] [Algebra R B]
 
 omit [Invertible (2 : R)] in
 /-- Evaluation of a field strength on a potential in a differential algebra. -/
+@[simp]
 theorem fieldEval_fieldStrength (f : ι ⊕ β → B) (i j : ι) :
     fieldEval δ hδ x f (fieldStrength i j) = δ i (f (Sum.inl j)) - δ j (f (Sum.inl i)) := by
   classical
@@ -145,7 +149,7 @@ theorem sum_deriv_eq_zero_of_maxwell (f : ι ⊕ β → B) (J : ι → B) (g : M
   simp_rw [hj, map_sum]
   refine Finset.sum_sum_eq_zero_of_diag _ (fun i _ ↦ by simp) fun i _ j _ _ ↦ ?_
   rw [raisedFieldStrength_swap g i j, map_neg, map_neg, map_neg,
-    show ∀ u, δ j (δ i u) = δ i (δ j u) from fun u ↦ LinearMap.congr_fun (hδ j i) u,
+    (hδ j i).derivation_apply,
     neg_add_cancel]
 
 end Evaluation

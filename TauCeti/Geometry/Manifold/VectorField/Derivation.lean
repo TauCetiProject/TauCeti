@@ -186,6 +186,13 @@ theorem tsupport_lineDerivation_apply_subset (v : E) (f : C^∞⟮𝓘(𝕜, E),
     tsupport (lineDerivation 𝕜 v f) ⊆ tsupport f :=
   tsupport_vectorFieldDerivation_apply_subset _ f
 
+/-- Differentiation in a constant direction preserves compact support. -/
+theorem _root_.HasCompactSupport.lineDerivation {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : C^∞⟮𝓘(𝕜, E), E; 𝕜⟯}
+    (hf : HasCompactSupport f) (v : E) :
+    HasCompactSupport (TauCeti.lineDerivation 𝕜 v f) :=
+  hf.of_isClosed_subset (isClosed_tsupport _) (tsupport_lineDerivation_apply_subset v f)
+
 /-- Directional derivatives of smooth functions commute, by the symmetry of second
 derivatives. -/
 theorem commute_lineDerivation {𝕜 : Type*} [RCLike 𝕜] {E : Type*} [NormedAddCommGroup E]
