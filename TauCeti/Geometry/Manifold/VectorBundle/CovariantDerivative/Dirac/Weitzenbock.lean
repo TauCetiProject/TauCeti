@@ -36,8 +36,13 @@ covariant derivative `∇²σ(u, v) = ∇_u ∇_v σ - ∇_{∇ᵀ_u v} σ`
 `∇_w (D σ) = ∑ᵢ c(eᵢ) ∇²σ(w, eᵢ)`
 
 (`CovariantDerivative.covariantDerivative_diracOperator_apply`), for every orthonormal basis
-`eᵢ` of `T_x M`. If moreover the torsion of `∇ᵀ` vanishes at `x` (for instance, `∇ᵀ` is the
-Levi-Civita connection) and `c` satisfies the Clifford relation `c(v)² = -⟪v, v⟫` at `x`, then
+`eᵢ` of `T_x M`. If the torsion of `∇ᵀ` vanishes at `x` and `T` is a vector field parallel at `x`,
+the Ricci identity turns this into the commutator `∇_T (D σ) - D (∇_T σ) = ∑ᵢ c(eᵢ) R(T, eᵢ) σ`
+(`CovariantDerivative.covariantDerivative_diracOperator_sub_diracOperator_covariantDerivative`),
+with `R` the curvature of `∇`.
+
+If moreover the torsion of `∇ᵀ` vanishes at `x` (for instance, `∇ᵀ` is the Levi-Civita connection)
+and `c` satisfies the Clifford relation `c(v)² = -⟪v, v⟫` at `x`, then
 splitting `∑ₖ ∑ᵢ c(eₖ) c(eᵢ) ∇²σ(eₖ, eᵢ)` into its symmetric and antisymmetric parts gives the
 **Weitzenböck formula** (the general Bochner–Lichnerowicz–Weitzenböck square formula)
 
@@ -85,6 +90,8 @@ at `x`, such as a geodesic frame: there the Clifford multiplications `c(eᵢ)` p
 * `CovariantDerivative.mdifferentiableAt_diracOperator`: `D σ` is differentiable where `c` is.
 * `CovariantDerivative.covariantDerivative_diracOperator_apply`:
   `∇_w (D σ) = ∑ᵢ c(eᵢ) ∇²σ(w, eᵢ)`.
+* `CovariantDerivative.covariantDerivative_diracOperator_sub_diracOperator_covariantDerivative`:
+  `∇_T (D σ) - D (∇_T σ) = ∑ᵢ c(eᵢ) R(T, eᵢ) σ` for a field `T` parallel at the point.
 * `CovariantDerivative.diracOperator_diracOperator_eq_roughLaplacian_add`: the Weitzenböck
   formula, in every orthonormal basis.
 * `CovariantDerivative.diracOperator_diracOperator_eq_roughLaplacian_add_sum_lt`: the same, with
@@ -405,6 +412,29 @@ theorem covariantDerivative_diracOperator_apply {ι : Type*} [Fintype ι]
     _ = ∑ i, c x (b i) (cov.secondCovariantDerivative covT σ x w (b i)) := by
         rw [LinearMap.BilinMap.metricTrace_eq_sum B b]
         simp [B]
+
+/-- **The commutator of the Dirac operator with the derivative along a parallel field is a
+curvature term.** Let `T` be a smooth vector field with `∇ᵀ T = 0` at `x`, where the torsion of `∇ᵀ`
+vanishes at `x`. Under the hypotheses of
+`CovariantDerivative.covariantDerivative_diracOperator_apply`, for every orthonormal basis `eᵢ` of
+`T_x M`,
+
+`∇_T (D σ) - D (∇_T σ) = ∑ᵢ c(eᵢ) R(T, eᵢ) σ`
+
+at `x`. -/
+theorem covariantDerivative_diracOperator_sub_diracOperator_covariantDerivative
+    [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I] (htor : covT.torsion x = 0)
+    {T : Π y : M, TangentSpace I y} (hT : CMDiff ∞ (T% T)) (hTx : covT T x = 0)
+    {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
+    cov (cov.diracOperator c σ) x (T x) - cov.diracOperator c (fun y ↦ cov σ y (T y)) x =
+      ∑ i, c x (b i) (cov.curvatureTensor x (T x) (b i) (σ x)) := by
+  -- Since `T` is parallel at `x`, `∇_u (∇_T σ) = ∇²σ(u, T)`; then apply the Ricci identity.
+  have h (u : TangentSpace I x) : cov (fun y ↦ cov σ y (T y)) x u =
+      cov.secondCovariantDerivative covT σ x u (T x) := by
+    rw [cov.secondCovariantDerivative_apply covT hσ x hT u, hTx, zero_apply, map_zero, sub_zero]
+  rw [covariantDerivative_diracOperator_apply cov c covT hcovT hσ hcd hcomp b,
+    cov.diracOperator_eq_sum c _ x b, ← Finset.sum_sub_distrib]
+  simp only [h, ← map_sub, cov.secondCovariantDerivative_sub_swap_of_torsion_eq_zero covT htor hσ]
 
 variable [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I] (htor : covT.torsion x = 0)
   (hcl : ∀ (v : TangentSpace I x) (s : V x), c x v (c x v s) = -⟪v, v⟫ • s)
