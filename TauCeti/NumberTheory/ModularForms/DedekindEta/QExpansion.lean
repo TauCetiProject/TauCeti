@@ -31,9 +31,6 @@ at period `24`.
 ## Main results
 
 * `TauCeti.ModularForm.etaQuotient_prime_eq_eulerFunction`: `f = q^m E(q)^a E(q^p)^b`.
-* `TauCeti.ModularForm.cuspFunction_etaQuotient_prime_eventuallyEq`: near `0` the cusp function
-  of `f` is `q ↦ q^m E(q)^a E(q^p)^b`; in particular it is analytic at `0`
-  (`TauCeti.ModularForm.analyticAt_cuspFunction_etaQuotient_prime`).
 * `TauCeti.ModularForm.qExpansion_etaQuotient_prime`: the `q`-expansion of `f` is
   `X^m P(X)^a P(X^p)^b`.
 * `TauCeti.ModularForm.qExpansion_discriminant`: the `q`-expansion of `Δ = η²⁴` is `X P(X)²⁴`.
@@ -45,7 +42,7 @@ at period `24`.
 public section
 
 open Complex PowerSeries
-open scoped LaurentSeries ModularForm Real Topology UpperHalfPlane
+open scoped LaurentSeries ModularForm Real UpperHalfPlane
 
 namespace TauCeti.ModularForm
 
@@ -85,27 +82,6 @@ theorem etaQuotient_prime_eq_eulerFunction (hp : p.Prime) (ha : r 1 = a) (hb : r
     eulerFunction_eq_tprod hq, eulerFunction_eq_tprod (norm_pow_lt_one hq hp.ne_zero), hq₁, hpow,
     ← hpre]
   ring
-
-/-- Near `q = 0` the cusp function of the eta quotient `η(τ)^a η(pτ)^b` of prime level, with
-`a + p b = 24 m`, is `q ↦ q^m E(q)^a E(q^p)^b`. -/
-theorem cuspFunction_etaQuotient_prime_eventuallyEq (hp : p.Prime) (ha : r 1 = a)
-    (hb : r p = b) (hm : a + p * b = 24 * m) :
-    UpperHalfPlane.cuspFunction 1 (fun τ : ℍ ↦ etaQuotient p r τ) =ᶠ[𝓝 0]
-      fun q ↦ q ^ m * (eulerFunction q ^ a * eulerFunction (q ^ p) ^ b) := by
-  rw [show (fun τ : ℍ ↦ etaQuotient p r τ) = fun τ : ℍ ↦
-      (fun q : ℂ ↦ q ^ m * (eulerFunction q ^ a * eulerFunction (q ^ p) ^ b))
-        (Function.Periodic.qParam 1 τ) from
-    funext (etaQuotient_prime_eq_eulerFunction hp ha hb hm)]
-  exact UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq one_pos
-    (analyticAt_pow_mul_eulerFunction p a b m).continuousAt
-
-/-- The cusp function of the eta quotient `η(τ)^a η(pτ)^b` of prime level, with
-`a + p b = 24 m`, is analytic at `0`. -/
-theorem analyticAt_cuspFunction_etaQuotient_prime (hp : p.Prime) (ha : r 1 = a)
-    (hb : r p = b) (hm : a + p * b = 24 * m) :
-    AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 (fun τ : ℍ ↦ etaQuotient p r τ)) 0 :=
-  (analyticAt_pow_mul_eulerFunction p a b m).congr
-    (cuspFunction_etaQuotient_prime_eventuallyEq hp ha hb hm).symm
 
 /-- **The `q`-expansion of an eta quotient of prime level.** For a prime `p` and natural exponents
 `r 1 = a` and `r p = b` with `a + p b = 24 m`, the `q`-expansion of `η(τ)^a η(pτ)^b` is
