@@ -30,8 +30,6 @@ universal property and the kernel identification of `TauCeti.CStarPullback`.
   the quotient `C_φ ⧸ ker fstHom ≅ A` are
   `CStarPullback.fstHom_surjective φ CStarCone.evalOne_surjective` and
   `CStarPullback.quotientKerFstHomEquiv φ CStarCone.evalOne_surjective` (with `_mk`).
-* `TauCeti.CStarMappingCone.map_comp_inl`: naturality of the map `J → C_φ`, `a ↦ (ι a, 0)`, for
-  `ι : J → A` with `φ ∘ ι = 0`. This map is `CStarPullback.inl CStarCone.evalOne ι`.
 * `TauCeti.CStarMappingCone.sectionCLM`, `sectionCP`: the isometric completely positive section
   `a ↦ (a, t ↦ t • φ a)` of the projection, and `sectionCLM_map_mul_eq_iff`: it is multiplicative
   on a pair `(a, b)` exactly when `φ (a * b) = 0`.
@@ -194,17 +192,6 @@ theorem map_comp_inr {ψ : C →⋆ₙₐ[ℂ] D} (α : A →⋆ₙₐ[ℂ] C) (
   ext g : 1
   refine CStarPullback.ext (by simp) ?_
   simpa using DFunLike.congr_fun (CStarSuspension.toCone_comp_map β).symm g
-
-/-- Naturality of `CStarPullback.inl` into mapping cones, for commuting squares `ψ ∘ α = β ∘ φ` and
-`α ∘ ι = ι' ∘ γ`. -/
-theorem map_comp_inl {J K : Type*} [NonUnitalNonAssocSemiring J] [Module ℂ J] [StarAddMonoid J]
-    [NonUnitalNonAssocSemiring K] [Module ℂ K] [StarAddMonoid K] {φ : A →⋆ₙₐ[ℂ] B} {ψ : C →⋆ₙₐ[ℂ] D}
-    (α : A →⋆ₙₐ[ℂ] C) (β : B →⋆ₙₐ[ℂ] D) (h : ψ.comp α = β.comp φ) {ι : J →⋆ₙₐ[ℂ] A}
-    {ι' : K →⋆ₙₐ[ℂ] C} (hι : φ.comp ι = 0) (hι' : ψ.comp ι' = 0) {γ : J →⋆ₙₐ[ℂ] K}
-    (hγ : α.comp ι = ι'.comp γ) :
-    (map α β h).comp (CStarPullback.inl CStarCone.evalOne ι hι) =
-      (CStarPullback.inl CStarCone.evalOne ι' hι').comp γ := by
-  rw [map, CStarPullback.map_comp_inl _ _ hι _ _ _ _ _ hι' hγ]
 
 /-- The norm of `(a, t ↦ t • φ a)` in the mapping cone is the norm of `a`. -/
 private theorem norm_mk_linear (a : A) :
