@@ -7,11 +7,10 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Finset.Card
+public import Mathlib.Data.Fintype.Basic
 
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Finset.Fin
 import Mathlib.Data.Finset.Sort
-import Mathlib.Order.Interval.Finset.Nat
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # Cutting a finite set into ordered blocks of given sizes
@@ -32,29 +31,22 @@ namespace Finset
 /-- **Ordered blocks of given sizes.** If `∑ i, s i ≤ #H`, then the finite set `H` has subsets
 `D i` with `s i` elements such that every element of `D i` is less than every element of `D j`
 whenever `i < j`. -/
-theorem exists_orderedBlocks_card_eq {ι α : Type*} [Fintype ι] [LinearOrder ι] [LinearOrder α]
-    (H : Finset α) (s : ι → ℕ) (hs : ∑ i, s i ≤ #H) :
-    ∃ D : ι → Finset α, (∀ i, D i ⊆ H) ∧ (∀ i, #(D i) = s i) ∧
+theorem exists_orderedBlocks_card_eq {α : Type*} [LinearOrder α] {m : ℕ} (H : Finset α)
+    (s : Fin m → ℕ) (hs : ∑ i, s i ≤ #H) :
+    ∃ D : Fin m → Finset α, (∀ i, D i ⊆ H) ∧ (∀ i, #(D i) = s i) ∧
       ∀ i j, i < j → ∀ a ∈ D i, ∀ b ∈ D j, a < b := by
-  classical
-  -- The block `i` occupies the positions from `P i` to `P i + s i` in the increasing list of `H`.
-  let P (i : ι) : ℕ := ∑ k with k < i, s k
-  have hP (i : ι) : P i + s i = ∑ k ∈ insert i ({k | k < i} : Finset ι), s k := by
-    rw [sum_insert (by simp), add_comm]
-  have hlt (i : ι) : ∀ k ∈ Ico (P i) (P i + s i), k < #H := fun k hk ↦
-    (mem_Ico.1 hk).2.trans_le <| (hP i).trans_le <|
-      (sum_le_sum_of_subset (subset_univ _)).trans hs
-  refine ⟨fun i ↦ ((Ico (P i) (P i + s i)).attachFin (hlt i)).map
-    (H.orderEmbOfFin rfl).toEmbedding, fun i a ha ↦ ?_, fun i ↦ by simp,
-    fun i j hij a ha b hb ↦ ?_⟩
-  · obtain ⟨k, -, rfl⟩ := mem_map.1 ha
-    exact H.orderEmbOfFin_mem rfl k
-  · obtain ⟨k, hk, rfl⟩ := mem_map.1 ha
-    obtain ⟨l, hl, rfl⟩ := mem_map.1 hb
-    rw [mem_attachFin, mem_Ico] at hk hl
-    have hle : P i + s i ≤ P j := (hP i).trans_le <| sum_le_sum_of_subset <|
-      insert_subset (by simpa using hij) fun k hk ↦ by
-        simpa using (mem_filter.1 hk).2.trans hij
-    exact (H.orderEmbOfFin rfl).strictMono (Fin.lt_def.2 (hk.2.trans_le (hle.trans hl.1)))
+  -- List the pairs `⟨i, k⟩` with `k < s i` lexicographically, and send each to the element of `H`
+  -- at its position.
+  let f (x : (i : Fin m) × Fin (s i)) : α :=
+    H.orderEmbOfFin rfl (Fin.castLE hs (finSigmaFinEquiv x))
+  have hf : Function.Injective f := (H.orderEmbOfFin rfl).injective.comp
+    ((Fin.castLE_injective hs).comp finSigmaFinEquiv.injective)
+  refine ⟨fun i ↦ univ.image fun k ↦ f ⟨i, k⟩, fun i ↦ image_subset_iff.2 fun k _ ↦
+    H.orderEmbOfFin_mem rfl _, fun i ↦ ?_, fun i j hij a ha b hb ↦ ?_⟩
+  · exact (card_image_of_injective _ (hf.comp sigma_mk_injective)).trans (card_fin _)
+  · obtain ⟨k, -, rfl⟩ := mem_image.1 ha
+    obtain ⟨l, -, rfl⟩ := mem_image.1 hb
+    exact (H.orderEmbOfFin rfl).strictMono <| (Fin.castLEOrderEmb hs).strictMono <|
+      finSigmaFinEquiv_lt_of_fst_lt hij
 
 end Finset

@@ -10,6 +10,8 @@ public import Mathlib.Algebra.FreeMonoid.Basic
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Finset.Union
 
+import TauCeti.Data.Multiset.Sort
+
 /-!
 # Ordered products over finite sets
 
@@ -70,8 +72,8 @@ theorem orderedProd_eq_prod_map_filter_finRange {n : ℕ} (a : Fin n → M) (A :
 set. -/]
 theorem orderedProd_eq_prod {M : Type*} [CommMonoid M] (a : ι → M) (A : Finset ι) :
     orderedProd a A = ∏ i ∈ A, a i := by
-  rw [orderedProd_def, Finset.prod_eq_multiset_prod, ← sort_eq A (· ≤ ·), Multiset.map_coe,
-    Multiset.prod_coe]
+  rw [orderedProd_def, Finset.prod_eq_multiset_prod]
+  exact Multiset.prod_map_sort (· ≤ ·) a A.val
 
 /-- The ordered product over the empty set is `1`. -/
 @[to_additive (attr := simp) /-- The ordered sum over the empty set is `0`. -/]
@@ -97,8 +99,8 @@ theorem orderedProd_const (x : M) (A : Finset ι) : orderedProd (fun _ ↦ x) A 
 
 /-- Monoid homomorphisms commute with ordered products. -/
 @[to_additive /-- Additive monoid homomorphisms commute with ordered sums. -/]
-theorem _root_.MonoidHom.map_orderedProd (f : M →* N) (a : ι → M) (A : Finset ι) :
-    f (orderedProd a A) = orderedProd (fun i ↦ f (a i)) A := by
+theorem map_orderedProd {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (f : F) (a : ι → M)
+    (A : Finset ι) : f (orderedProd a A) = orderedProd (fun i ↦ f (a i)) A := by
   simp [orderedProd_def, map_list_prod, Function.comp_def]
 
 /-- If every element of `A` is less than every element of `B`, then the ordered product over
@@ -107,9 +109,10 @@ theorem _root_.MonoidHom.map_orderedProd (f : M →* N) (a : ι → M) (A : Fins
 over `A ∪ B` is the sum of the ordered sums over `A` and over `B`. -/]
 theorem orderedProd_union (a : ι → M) {A B : Finset ι} (h : ∀ i ∈ A, ∀ j ∈ B, i < j) :
     orderedProd a (A ∪ B) = orderedProd a A * orderedProd a B := by
-  have hsort : (A ∪ B).sort = A.sort ++ B.sort :=
-    (sortedLT_sort _).eq_of_mem_iff (List.sortedLT_append.2 ⟨sortedLT_sort A, sortedLT_sort B,
-      by simpa using h⟩) fun i ↦ by simp
+  have hdisj : Disjoint A B := disjoint_left.2 fun i hA hB ↦ (h i hA i hB).false
+  have hsort : (A ∪ B).sort = A.sort ++ B.sort := by
+    rw [← disjUnion_eq_union A B hdisj]
+    exact Multiset.sort_add (· ≤ ·) fun i hi j hj ↦ (h i hi j hj).le
   simp [orderedProd_def, hsort]
 
 /-- The ordered product over a union of ordered blocks `D j`, `j ∈ J`, is the ordered product over
@@ -136,6 +139,8 @@ increasing order. -/
 theorem orderedProd_freeMonoid_of (A : Finset ι) :
     orderedProd FreeMonoid.of A = FreeMonoid.ofList A.sort := by
   rw [orderedProd_def, ← FreeMonoid.lift_ofList]
-  exact DFunLike.congr_fun (FreeMonoid.lift_restrict (MonoidHom.id (FreeMonoid ι))) _
+  simpa only [MonoidHom.coe_id, Function.id_comp, id_eq] using
+    DFunLike.congr_fun (FreeMonoid.lift_restrict (MonoidHom.id (FreeMonoid ι)))
+      (FreeMonoid.ofList A.sort)
 
 end TauCeti
