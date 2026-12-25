@@ -51,8 +51,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   valuation subring and in its nonunits is detected by any nonzero power.
 * `ValuationSubring.valuation_eq_one_iff_mem_and_inv_mem`: a nonzero element has valuation `1`
   exactly when it and its inverse lie in the valuation subring.
-* `ValuationSubring.exists_mk0_valuation_eq`: every unit of the value group is the valuation of
-  a nonzero element.
+* `ValuationSubring.exists_mk0_valuation_eq` and `ValuationSubring.unitsMap_valuation_surjective`:
+  every unit of the value group is the valuation of a nonzero element.
 * `Valuation.monotone_iff_valuationSubring`: monotonicity under `v` agrees with monotonicity under
   `v.valuationSubring.valuation`.
 * `Valuation.mulArchimedean_valueGroup_units_valuationSubring`: `MulArchimedean` on `Γ₀ˣ` transfers
@@ -217,6 +217,13 @@ theorem exists_mk0_valuation_eq {R : ValuationSubring K} (γ : R.ValueGroupˣ) :
     ∃ x : K, ∃ hx : x ≠ 0, Units.mk0 (R.valuation x) (by simpa using hx) = γ := by
   obtain ⟨x, hx⟩ := R.valuation_surjective γ
   exact ⟨x, (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero), Units.ext hx⟩
+
+/-- The valuation `Kˣ → Γ` onto the value group of a valuation subring is surjective. -/
+theorem unitsMap_valuation_surjective (R : ValuationSubring K) :
+    Function.Surjective (Units.map (R.valuation : K →* R.ValueGroup)) := by
+  intro γ
+  obtain ⟨x, hx, rfl⟩ := exists_mk0_valuation_eq γ
+  exact ⟨Units.mk0 x hx, Units.ext rfl⟩
 
 /-- Units of `O` are sent to units of every valuation subring `W` of `L` whose pullback along
 `f : K →+* L` contains `O`. -/
