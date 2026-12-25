@@ -119,6 +119,12 @@ theorem transition_apply {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (m : P.obj Λ) :
     P.transition h m = P.map 1 ((one_smul D.normalizer Λ).trans_le h) m :=
   (rfl)
 
+/-- The transition maps are linear over `O_B`. -/
+@[simp]
+theorem transition_action {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (a : D.order) (m : P.obj Λ) :
+    P.transition h (P.action Λ a m) = P.action Λ' a (P.transition h m) := by
+  simpa only [rep_apply] using (P.transition h).isIntertwining _ _ a m
+
 @[simp]
 theorem transition_refl {Λ : D.Lattice} (h : Λ ≤ Λ) (m : P.obj Λ) : P.transition h m = m := by
   rw [transition_apply, map_one]
@@ -248,7 +254,8 @@ theorem ofTransition_transition {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (m : obj �
   have key : t (h₁.trans h) (θ 1 Λ m) = t h m := by
     rw [← t_t h₁ h, t_θ 1 1 (by simp) h₁, _root_.map_one, one_apply_eq_self]
   refine (transition_apply _ h _).trans ?_
-  -- The map lying over `1` is `t _ ∘ₗ θ 1 Λ` by `ofTransition_map`.
+  -- The map lying over `1` is `t _ ∘ₗ θ 1 Λ` by `ofTransition_map`. The vector `m` is an element of
+  -- `obj Λ`, which is `(ofTransition ..).obj Λ` by definition only, so `rw` does not apply here.
   exact key
 
 /-- The periodicity isomorphisms of a system constructed from periodicity maps `θ` are the maps
@@ -261,7 +268,7 @@ theorem ofTransition_periodicity (b : D.normalizer) (Λ : D.Lattice) (m : obj Λ
     (ofTransition_transition obj action action_algebraMap t t_action t_t θ θ_action θ_t θ_θ t_θ
       le_rfl (θ b Λ m)).symm.trans (transition_refl _ _ _)
   refine (periodicity_apply _ b Λ _).trans ?_
-  -- The map lying over `b` is `t _ ∘ₗ θ b Λ` by `ofTransition_map`.
+  -- The map lying over `b` is `t _ ∘ₗ θ b Λ` by `ofTransition_map`, as in the previous proof.
   exact key
 
 end OfTransition
@@ -280,6 +287,13 @@ namespace Iso
 
 variable {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
   {T : PeriodicSystem.{u, w''} D R}
+
+/-- The components of an isomorphism of periodic systems are linear over `O_B`. -/
+@[simp]
+theorem equiv_action (e : P.Iso Q) (Λ : D.Lattice) (a : D.order) (m : P.obj Λ) :
+    e.equiv Λ (P.action Λ a m) = Q.action Λ a (e.equiv Λ m) := by
+  simpa only [rep_apply, Representation.Equiv.coe_toIntertwiningMap] using
+    (e.equiv Λ).toIntertwiningMap.isIntertwining _ _ a m
 
 /-- An isomorphism of periodic systems commutes with the transition maps. -/
 theorem equiv_transition (e : P.Iso Q) {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (m : P.obj Λ) :
@@ -351,6 +365,9 @@ variable (P : PeriodicSystem.{u, w} D R) (S : Type v) [CommRing S] [Algebra O S]
 @[expose, simps obj map]
 noncomputable def baseChange : D.PeriodicSystem S where
   obj Λ := S ⊗[R] P.obj Λ
+  -- The action is `(P.rep Λ).baseChange S`, with additivity. Each equation below is stated between
+  -- linear maps `f` and `g` on the tensor product `S ⊗[R] P.obj Λ`, in terms of this representation,
+  -- so that it can be checked on the tensors `1 ⊗ₜ m`.
   action Λ :=
     { toMonoidHom := (P.rep Λ).baseChange S
       map_zero' := by simp [Representation.baseChange_apply]
@@ -385,6 +402,7 @@ theorem baseChange_rep (Λ : D.Lattice) : (P.baseChange S).rep Λ = (P.rep Λ).b
 @[simp]
 theorem baseChange_action (Λ : D.Lattice) (a : D.order) :
     (P.baseChange S).action Λ a = (P.action Λ a).baseChange S :=
+  -- The left-hand side is `(P.rep Λ).baseChange S a` by `baseChange_rep`.
   Representation.baseChange_apply (P.rep Λ) a
 
 /-- The transition maps of the extension of scalars of a periodic system are the extensions of
@@ -416,6 +434,8 @@ variable {P} in
 @[expose, simps]
 noncomputable def Iso.baseChange {Q : PeriodicSystem.{u, w'} D R} (e : P.Iso Q) :
     (P.baseChange S).Iso (Q.baseChange S) where
+  -- The representations agree with `(P.rep Λ).baseChange S` and `(Q.rep Λ).baseChange S` by
+  -- definition (`baseChange_rep`), and the square is checked on the tensors `1 ⊗ₜ m`.
   equiv Λ := (e.equiv Λ).baseChange S
   equiv_map b Λ Λ' h := LinearMap.congr_fun
       (f := ((e.equiv Λ').baseChange S).toLinearMap ∘ₗ (P.map b h).baseChange S)
@@ -429,6 +449,8 @@ the composite. -/
 noncomputable def baseChangeTowerIso (T : Type*) [CommRing T] [Algebra O T] [Algebra R T]
     [Algebra S T] [IsScalarTower O R T] [IsScalarTower O S T] [IsScalarTower R S T] :
     ((P.baseChange S).baseChange T).Iso (P.baseChange T) where
+  -- The representations agree with `((P.rep Λ).baseChange S).baseChange T` and
+  -- `(P.rep Λ).baseChange T` by definition (`baseChange_rep`).
   equiv Λ := Representation.baseChangeTowerEquiv (P.rep Λ)
   equiv_map b Λ Λ' h := LinearMap.congr_fun
       (f := (Representation.baseChangeTowerEquiv (P.rep Λ')).toLinearMap ∘ₗ

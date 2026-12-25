@@ -91,6 +91,7 @@ theorem coe_latticeSystem_map (b : D.normalizer) {Λ Λ' : D.Lattice} (h : b •
   rfl
 
 /-- The transition maps between the lattices of an EL datum are the inclusions. -/
+@[simp]
 theorem latticeSystem_transition {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (v : Λ.toSubmodule) :
     D.latticeSystem.transition h v =
       Submodule.inclusion (Lattice.toSubmodule_le_toSubmodule.2 h) v :=
@@ -98,14 +99,23 @@ theorem latticeSystem_transition {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (v : Λ.t
     rw [coe_latticeSystem_map]
     simp
 
-/-- The cokernel of the transition map between two lattices `Λ' ⊆ Λ` is the quotient `Λ / Λ'`. -/
+/-- The periodicity isomorphism `Λ ≃ b Λ` of the lattices of an EL datum is multiplication by
+`b`. -/
+@[simp]
+theorem coe_latticeSystem_periodicity (b : D.normalizer) (Λ : D.Lattice) (v : Λ.toSubmodule) :
+    (D.latticeSystem.periodicity b Λ v : (b • Λ).toSubmodule).val = ((b : Bˣ) : B) • (v : V) :=
+  (congrArg Subtype.val (D.latticeSystem.periodicity_apply b Λ v)).trans
+    (D.coe_latticeSystem_map b le_rfl v)
+
+/-- The range of the transition map between two lattices `Λ' ⊆ Λ` is `Λ'`, viewed as a submodule of
+`Λ`. Hence its cokernel is `Λ / Λ'`. -/
 theorem range_latticeSystem_transition {Λ' Λ : D.Lattice} (h : Λ' ≤ Λ) :
     (D.latticeSystem.transition h).range.toSubmodule =
       Λ'.toSubmodule.submoduleOf Λ.toSubmodule := by
   have hi : (D.latticeSystem.transition h).toLinearMap =
       Submodule.inclusion (Lattice.toSubmodule_le_toSubmodule.2 h) :=
     LinearMap.ext (D.latticeSystem_transition h)
-  rw [Representation.IntertwiningMap.range_toSubmodule, hi]
+  rw [Representation.IntertwiningMap.range_toSubmodule, hi, Submodule.submoduleOf]
   exact Submodule.range_inclusion _ _ _
 
 /-- The standard periodic system `Λ ↦ R ⊗ Λ` over an `O`-algebra `R`. -/
@@ -147,6 +157,8 @@ theorem of_iso {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
 theorem baseChange {P : PeriodicSystem.{u, w} D R} (hP : P.IsLocallyStandard) (S : Type v)
     [CommRing S] [Algebra O S] [Algebra R S] [IsScalarTower O R S] :
     (P.baseChange S).IsLocallyStandard where
+  -- The representation `(P.baseChange S).rep Λ` is `(P.rep Λ).baseChange S` by definition
+  -- (`baseChange_rep`), and in the same way for the system of lattices.
   isLocallyIsomorphic_rep Λ :=
     ((hP.isLocallyIsomorphic_rep Λ).baseChange S).trans
       (.of_equiv (Representation.baseChangeTowerEquiv _))
@@ -162,6 +174,7 @@ end PeriodicSystem
 /-- The standard system `Λ ↦ R ⊗ Λ` satisfies the local conditions for a chain of modules. -/
 theorem isLocallyStandard_standard (R : Type u) [CommRing R] [Algebra O R] :
     (D.standard R).IsLocallyStandard where
+  -- The two representations agree by definition (`PeriodicSystem.baseChange_rep`).
   isLocallyIsomorphic_rep _ := .refl _
   isLocallyIsomorphic_quotient h := .of_equiv (D.latticeSystem.quotientBaseChangeEquiv R h.le)
 
@@ -206,8 +219,7 @@ theorem standardBaseChangeIso_equiv (S : Type v) [CommRing S] [Algebra O S] [Alg
     [IsScalarTower O R S] (Λ : D.Lattice) :
     (standardBaseChangeIso D R S).equiv Λ =
       Representation.baseChangeTowerEquiv (D.latticeSystem.rep Λ) :=
-  -- `standardBaseChangeIso` is `baseChangeTowerIso`, whose components are these equivalences.
-  (rfl)
+  D.latticeSystem.baseChangeTowerIso_equiv R S Λ
 
 end ModuleChain
 

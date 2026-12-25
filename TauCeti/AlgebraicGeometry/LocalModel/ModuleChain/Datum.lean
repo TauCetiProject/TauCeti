@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Group.Units.Conjugation
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.RingTheory.IntegralOrder.Maximal
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
+import TauCeti.Algebra.Module.Submodule.Pointwise
 
 /-!
 # EL data
@@ -88,30 +89,23 @@ abbrev normalizer : Subgroup Bˣ :=
   (Subalgebra.toSubmodule D.order).conjStabilizer
 
 /-- The lattices of an EL datum, as a type. -/
-@[expose] def Lattice : Type _ :=
-  D.lattices
+@[ext]
+structure Lattice where
+  /-- The `O`-submodule of `V` underlying a lattice of an EL datum. -/
+  toSubmodule : Submodule O V
+  /-- The submodule is a member of `𝓛`. -/
+  toSubmodule_mem : toSubmodule ∈ D.lattices
 
 namespace Lattice
 
 variable {D}
 
-/-- The `O`-submodule of `V` underlying a lattice of an EL datum. -/
-@[expose] def toSubmodule (Λ : D.Lattice) : Submodule O V :=
-  Subtype.val Λ
-
 theorem toSubmodule_injective : Function.Injective (toSubmodule : D.Lattice → Submodule O V) :=
-  Subtype.val_injective
-
-@[ext]
-theorem ext {Λ Λ' : D.Lattice} (h : Λ.toSubmodule = Λ'.toSubmodule) : Λ = Λ' :=
-  toSubmodule_injective h
-
-theorem toSubmodule_mem (Λ : D.Lattice) : Λ.toSubmodule ∈ D.lattices :=
-  Subtype.property Λ
+  fun _ _ ↦ Lattice.ext
 
 /-- The lattices of an EL datum are ordered by inclusion. -/
 instance : PartialOrder D.Lattice :=
-  inferInstanceAs (PartialOrder D.lattices)
+  .lift toSubmodule toSubmodule_injective
 
 /-- Any two lattices of an EL datum are comparable. -/
 noncomputable instance : LinearOrder D.Lattice where
@@ -124,7 +118,7 @@ theorem toSubmodule_le_toSubmodule {Λ Λ' : D.Lattice} :
   Iff.rfl
 
 instance : Nonempty D.Lattice :=
-  D.nonempty.to_subtype
+  D.nonempty.elim fun Λ hΛ ↦ ⟨⟨Λ, hΛ⟩⟩
 
 instance (Λ : D.Lattice) : Λ.toSubmodule.IsFullLattice K :=
   D.isFullLattice _ Λ.toSubmodule_mem
@@ -144,16 +138,17 @@ theorem toSubmodule_smul (b : D.normalizer) (Λ : D.Lattice) :
 
 /-- The units of `B` normalizing `O_B` act on the lattices of an EL datum, by `Λ ↦ b Λ`. -/
 instance : MulAction D.normalizer D.Lattice where
-  one_smul Λ := ext <| by rw [toSubmodule_smul, Subgroup.coe_one, one_smul]
-  mul_smul b c Λ := ext <| by simp only [toSubmodule_smul, Subgroup.coe_mul, mul_smul]
+  one_smul Λ := Lattice.ext <| by rw [toSubmodule_smul, Subgroup.coe_one, one_smul]
+  mul_smul b c Λ := Lattice.ext <| by simp only [toSubmodule_smul, Subgroup.coe_mul, mul_smul]
 
 /-- The normalizer of `O_B` acts on the lattices by order automorphisms. -/
 @[simp]
 theorem smul_le_smul_iff (b : D.normalizer) {Λ Λ' : D.Lattice} : b • Λ ≤ b • Λ' ↔ Λ ≤ Λ' := by
-  rw [← toSubmodule_le_toSubmodule, toSubmodule_smul, toSubmodule_smul, Units.smul_def,
-    Units.smul_def, Submodule.pointwise_smul_def, Submodule.pointwise_smul_def,
-    Submodule.map_le_map_iff_of_injective, toSubmodule_le_toSubmodule]
-  exact fun v w h ↦ (b : Bˣ).isUnit.smul_left_cancel.1 (by simpa using h)
+  rw [← toSubmodule_le_toSubmodule, toSubmodule_smul, toSubmodule_smul,
+    ← toSubmodule_le_toSubmodule (Λ := Λ)]
+  -- Here `Bˣ` acts on submodules through `B`, and in the lemma as a group acting on `V`. The two
+  -- actions agree by definition (`Units.smul_def`), but not syntactically, so `rw` does not apply.
+  exact Submodule.pointwise_smul_le_pointwise_smul_iff
 
 /-- The inclusion `b Λ ≤ Λ'` says that multiplication by `b` maps `Λ` into `Λ'`. -/
 theorem smul_le_iff {b : D.normalizer} {Λ Λ' : D.Lattice} :
@@ -188,9 +183,12 @@ def homothety (Λ : Submodule O V) [Λ.IsFullLattice K] : ELDatum O K K V where
   isChain := by
     have key (c c' : Kˣ) (h : IsLocalization.IsInteger O (↑c⁻¹ * c' : K)) : c' • Λ ≤ c • Λ := by
       obtain ⟨r, hr⟩ := h
-      rintro _ ⟨v, hv, rfl⟩
-      refine ⟨r • v, Λ.smul_mem r hv, ?_⟩
-      simp [← algebraMap_smul K r v, hr, smul_smul]
+      calc c' • Λ = c • (c⁻¹ * c') • Λ := by rw [← mul_smul, mul_inv_cancel_left]
+        _ = c • r • Λ :=
+          congrArg (c • ·) <| Submodule.units_smul_eq_smul_of_val_eq (by simpa using hr.symm) Λ
+        _ ≤ c • Λ :=
+          -- The action of `Kˣ` through `K` agrees by definition with the one in the lemma.
+          Submodule.pointwise_smul_le_pointwise_smul_iff.2 (Λ.smul_le_self_of_tower r)
     rintro _ ⟨c, rfl⟩ _ ⟨c', rfl⟩ -
     rcases ValuationRing.isInteger_or_isInteger O (↑c⁻¹ * c' : K) with h | h
     · exact .inr (key c c' h)
