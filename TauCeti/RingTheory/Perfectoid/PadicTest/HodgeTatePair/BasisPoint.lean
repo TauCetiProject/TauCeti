@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.PairAlg
+import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.HodgeTateMap
 
 /-!
 # Maps of pairs out of `(S, T ^ n)` and the basis points of `B_{S, T ^ n}`
@@ -38,19 +39,7 @@ namespace TauCeti.PadicTest.HodgeTatePair
 
 variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
 
-/-- The basis vector `e_i` of `ULift (Fin n) → T` corresponds to the basis vector `e_i` of
-`T ^ n`. -/
-theorem freeModuleULiftEquiv_single (P : HodgeTatePair p R) (i : Fin P.rank) :
-    P.freeModuleULiftEquiv (Pi.single (ULift.up i) 1) = Pi.single i 1 := by
-  ext j
-  rw [freeModuleULiftEquiv_apply]
-  by_cases h : j = i
-  · subst h
-    simp
-  · rw [Pi.single_eq_of_ne (fun h' ↦ h (congrArg ULift.down h')), Pi.single_eq_of_ne h]
-
 /-- The *basis point* `(b, (θ(b), e_i))` of `B_{S, T ^ n}`, for `b ∈ B_S`. -/
-@[expose]
 def basisPoint (c : PadicTest p R) {n : ℕ} (b : c.Thickening) (i : Fin n) :
     (⟨c, n⟩ : HodgeTatePair p R).pairRing :=
   ⟨(b, inl (c.thickeningProj b) + inr (Pi.single (ULift.up i) 1)), by

@@ -44,6 +44,23 @@ universe u
 
 open CategoryTheory Opposite TrivSqZeroExt WittVector TauCeti.FunctorOfPoints
 
+namespace TauCeti.FunctorOfPoints
+
+variable {k : Type u} [CommRing k] (W : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u)
+
+/-- The points of `W`, lifted to `Type (u + 1)`, the universe of the categories of tests and
+pairs. -/
+abbrev uliftPoints : CommAlgCat.{u} k ⥤ Type (u + 1) :=
+  opOp _ ⋙ W ⋙ uliftFunctor.{u + 1}
+
+/-- On maps, `uliftPoints W` acts as `W`. -/
+@[simp]
+lemma uliftPoints_map_up {A B : CommAlgCat.{u} k} (φ : A ⟶ B) (x : W.obj (op (op A))) :
+    (uliftPoints W).map φ (ULift.up x) = ULift.up (W.map φ.op.op x) :=
+  rfl
+
+end TauCeti.FunctorOfPoints
+
 namespace TauCeti.PadicTest.HodgeTatePair
 
 variable {p : ℕ} [Fact p.Prime] {R k : Type u} [CommRing R] [CommRing k]
@@ -53,43 +70,10 @@ variable {p : ℕ} [Fact p.Prime] {R k : Type u} [CommRing R] [CommRing k]
   (hτ : IsUnit (algebraMap R (Localization.Away (p : R)) (fontaineTheta R p τ)))
   (ρ : k →+* fontaineThickening R p 2)
 
-/-- The projection `B_{S,M} → T` is onto. -/
-theorem surjective_pairAlgToGeneric_app (P : HodgeTatePair p R) :
-    Function.Surjective ((pairAlgToGeneric hker hτ ρ).app P).hom := fun y ↦ by
-  obtain ⟨x, hx⟩ := P.pairRingToGeneric_surjective y
-  exact ⟨x, (pairAlgToGeneric_app_apply hker hτ ρ P x).trans hx⟩
-
-/-- The kernel of the projection `B_{S,M} → T` consists of nilpotent elements. -/
-theorem isNilpotent_of_pairAlgToGeneric_app_eq_zero (P : HodgeTatePair p R) (x : P.pairRing)
-    (hx : ((pairAlgToGeneric hker hτ ρ).app P).hom x = 0) : IsNilpotent x :=
-  ⟨2, by
-    rw [← Ideal.mem_bot, ← P.ker_pairRingToGeneric_sq_eq_bot]
-    exact Ideal.pow_mem_pow ((RingHom.mem_ker).2
-      ((pairAlgToGeneric_app_apply hker hτ ρ P x).symm.trans hx)) 2⟩
-
-/-- The kernel of the projection `B_{S,M} → T` is a nilpotent ideal. -/
-theorem isNilpotent_ker_pairAlgToGeneric_app (P : HodgeTatePair p R) :
-    IsNilpotent (RingHom.ker ((pairAlgToGeneric hker hτ ρ).app P).hom.toRingHom) := by
-  refine ⟨2, ?_⟩
-  rw [pow_two, Ideal.zero_eq_bot, eq_bot_iff, Ideal.mul_le]
-  intro x hx y hy
-  have hx' : P.pairRingToGeneric x = 0 :=
-    (pairAlgToGeneric_app_apply hker hτ ρ P x).symm.trans hx
-  have hy' : P.pairRingToGeneric y = 0 :=
-    (pairAlgToGeneric_app_apply hker hτ ρ P y).symm.trans hy
-  have h := Ideal.mul_mem_mul (RingHom.mem_ker.2 hx') (RingHom.mem_ker.2 hy')
-  rw [← pow_two, P.ker_pairRingToGeneric_sq_eq_bot] at h
-  exact h
-
 variable (W : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u)
 
-/-- The points of `W`, raised to the universe of the categories of tests and pairs. -/
-abbrev raisedPoints : CommAlgCat.{u} k ⥤ Type (u + 1) :=
-  opOp _ ⋙ W ⋙ uliftFunctor.{u + 1}
-
 /-- A point `z` of `W(B_{S,M})` whose image in `W(T)` is `W(ζ)` of the point of an étale chart
-is `W(χ)` of that point, for a lift `χ` of `ζ` to `B_{S,M}`: `z` lies in the open locus of the
-chart, since its image does and `B_{S,M} → T` is onto with nilpotent kernel. -/
+is `W(χ)` of that point, for a lift `χ` of `ζ` to `B_{S,M}`. -/
 theorem exists_map_pt_eq_of_pairAlgToGeneric {n : ℕ} (a : EtaleChart W n) {P : HodgeTatePair p R}
     {ζ : a.R ⟶ (forgetTest p R ⋙
       genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ)).obj P}
@@ -97,10 +81,13 @@ theorem exists_map_pt_eq_of_pairAlgToGeneric {n : ℕ} (a : EtaleChart W n) {P :
     (hz : W.map ((pairAlgToGeneric hker hτ ρ).app P).op.op z = W.map ζ.op.op a.pt) :
     ∃ χ : a.R ⟶ (pairAlg hker hτ ρ).obj P,
       W.map χ.op.op a.pt = z ∧ χ ≫ (pairAlgToGeneric hker hτ ρ).app P = ζ := by
+  -- `z` lies in the open locus of the chart, since its image does and `B_{S,M} → T` is onto with
+  -- nilpotent kernel
   have hzmem : z ∈ a.locus.obj (op (op ((pairAlg hker hτ ρ).obj P))) :=
     a.isOpenSubfunctor_locus.mem_of_map_mem ((pairAlgToGeneric hker hτ ρ).app P)
-      (surjective_pairAlgToGeneric_app hker hτ ρ P) (fun x hx ↦ mem_nilradical.2
-        (isNilpotent_of_pairAlgToGeneric_app_eq_zero hker hτ ρ P x (RingHom.mem_ker.1 hx)))
+      (pairAlgToGeneric_app_surjective hker hτ ρ P)
+      (fun x hx ↦ have ⟨m, hm⟩ := isNilpotent_ker_pairAlgToGeneric_app hker hτ ρ P
+        ⟨m, hm ▸ Ideal.pow_mem_pow hx m⟩)
       (hz ▸ a.mem_locus_obj_iff.2 ⟨ζ, rfl⟩)
   obtain ⟨χ, hχ⟩ := a.mem_locus_obj_iff.1 hzmem
   refine ⟨χ, hχ, a.map_injective ?_⟩
@@ -167,17 +154,17 @@ theorem hasUniversalPoints_pairAlgToGeneric
       (F := PadicTest.genericAddCommGrp p R ⋙ AddCommGrpCat.uliftFunctor.{u + 1, u})
       (F' := genericAddCommGrp p R ⋙ AddCommGrpCat.uliftFunctor.{u + 1, u})
       (forgetTest p R) (𝟙 _) (Y := genericAlgFunctor ((fontaineThickeningProj R p 2
-        two_ne_zero).comp ρ) ⋙ raisedPoints W) (Y' := pairAlg hker hτ ρ ⋙ raisedPoints W)
-      (Functor.whiskerRight (pairAlgToGeneric hker hτ ρ) (raisedPoints W)) := by
-  refine (Functor.hasUniversalPoints_iff _ _ _).2 fun c y ↦ ?_
-  obtain ⟨n, a, ha⟩ := hW _ y.down
+        two_ne_zero).comp ρ) ⋙ uliftPoints W) (Y' := pairAlg hker hτ ρ ⋙ uliftPoints W)
+      (Functor.whiskerRight (pairAlgToGeneric hker hτ ρ) (uliftPoints W)) := by
+  refine (Functor.hasUniversalPoints_iff _ _ _).2 fun c ⟨y⟩ ↦ ?_
+  obtain ⟨n, a, ha⟩ := hW _ y
   obtain ⟨ζ, hζ⟩ := a.mem_locus_obj_iff.1 ha
   -- Lift the values of the coordinates to `B_S`, add the basis vectors, and lift `ζ`.
   choose b hb using fun i ↦ c.thickeningProj_surjective (ζ.hom (a.coord i))
   obtain ⟨s, ⟨hsπ, hs⟩, -⟩ := RingHom.FormallyEtale.existsUnique_algHom_aeval
     (@Algebra.Etale.formallyEtale _ _ _ _ _ a.etale_aeval)
     (π := ((pairAlgToGeneric hker hτ ρ).app ⟨c, n⟩).hom)
-    (surjective_pairAlgToGeneric_app hker hτ ρ _) (isNilpotent_ker_pairAlgToGeneric_app hker hτ ρ _)
+    (pairAlgToGeneric_app_surjective hker hτ ρ _) (isNilpotent_ker_pairAlgToGeneric_app hker hτ ρ _)
     ζ.hom (fun i ↦ (basisPoint c (b i) i : (pairAlg hker hτ ρ).obj ⟨c, n⟩)) fun i ↦ by
       rw [pairAlgToGeneric_app_apply, pairRingToGeneric_apply, basisPoint_val_fst]
       exact hb i
@@ -186,36 +173,37 @@ theorem hasUniversalPoints_pairAlgToGeneric
     ext r
     rw [CommAlgCat.hom_comp]
     exact AlgHom.congr_fun hsπ r
-  refine ⟨⟨c, n⟩, ULift.up (W.map s'.op.op a.pt), 𝟙 c, ⟨?_, fun D z f hz ↦ ?_, ?_⟩⟩
-  · have key : W.map ((pairAlgToGeneric hker hτ ρ).app ⟨c, n⟩).op.op (W.map s'.op.op a.pt) =
-        y.down := by
+  refine ⟨⟨c, n⟩, ULift.up (W.map s'.op.op a.pt), 𝟙 c, ⟨?_, fun D ⟨z⟩ f hz ↦ ?_, ?_⟩⟩
+  · have key : W.map ((pairAlgToGeneric hker hτ ρ).app ⟨c, n⟩).op.op (W.map s'.op.op a.pt) = y := by
       rw [← hζ, ← hs'π]
       -- `(s' ≫ π).op.op` is `s'.op.op ≫ π.op.op` by definition of composition in `Cᵒᵖ`
       exact (Functor.map_comp_apply W s'.op.op _ a.pt).symm
-    exact (congrArg ULift.up key).trans
-      (Functor.map_id_apply (genericAlgFunctor _ ⋙ raisedPoints W) (X := c) y).symm
-  · have hz₀ : W.map ((pairAlgToGeneric hker hτ ρ).app D).op.op z.down =
-        W.map ((genericAlgFunctor _).map f).op.op y.down :=
-      congrArg ULift.down hz
-    have hz' : W.map ((pairAlgToGeneric hker hτ ρ).app D).op.op z.down =
+    rw [Functor.whiskerRight_app, uliftPoints_map_up, key]
+    exact (Functor.map_id_apply (genericAlgFunctor _ ⋙ uliftPoints W) (X := c) _).symm
+  · rw [Functor.whiskerRight_app, uliftPoints_map_up, Functor.comp_map (genericAlgFunctor _),
+      uliftPoints_map_up] at hz
+    have hz' : W.map ((pairAlgToGeneric hker hτ ρ).app D).op.op z =
         W.map (ζ ≫ (genericAlgFunctor _).map f).op.op a.pt := by
-      rw [hz₀, ← hζ, ← Functor.map_comp_apply, ← op_comp, ← op_comp]
+      rw [ULift.up.inj hz, op_comp, op_comp, Functor.map_comp_apply, hζ]
     have htest (g : (⟨c, n⟩ : HodgeTatePair p R) ⟶ D) :
-        𝟙 c ≫ (forgetTest p R).map g = g.testHom :=
-      Category.id_comp g.testHom
+        𝟙 c ≫ (forgetTest p R).map g = g.testHom := by
+      -- `(forgetTest p R).obj ⟨c, n⟩` is `c` by definition, so `𝟙 c` is the identity of the source
+      rw [forgetTest_map]
+      exact Category.id_comp _
     obtain ⟨g, ⟨hgz, hgf⟩, hg⟩ :=
       existsUnique_hom_map_pt_eq hker hτ ρ W a hb hs'π (fun i ↦ hs i) f hz'
     have hY (g : (⟨c, n⟩ : HodgeTatePair p R) ⟶ D) :
-        (pairAlg hker hτ ρ ⋙ raisedPoints W).map g (ULift.up (W.map s'.op.op a.pt)) =
-          ULift.up (W.map (s' ≫ (pairAlg hker hτ ρ).map g).op.op a.pt) :=
-      congrArg ULift.up (Functor.map_comp_apply W s'.op.op _ a.pt).symm
-    exact ⟨g, ⟨(hY g).trans (ULift.ext hgz), (htest g).trans hgf⟩, fun g' ⟨h₁, h₂⟩ ↦
-      hg g' ⟨congrArg ULift.down ((hY g').symm.trans h₁), (htest g').symm.trans h₂⟩⟩
-  · -- The coefficient map is the identity of `T`.
+        (pairAlg hker hτ ρ ⋙ uliftPoints W).map g (ULift.up (W.map s'.op.op a.pt)) =
+          ULift.up (W.map (s' ≫ (pairAlg hker hτ ρ).map g).op.op a.pt) := by
+      rw [Functor.comp_map (pairAlg hker hτ ρ), uliftPoints_map_up, op_comp, op_comp,
+        Functor.map_comp_apply]
+    exact ⟨g, ⟨(hY g).trans (congrArg ULift.up hgz), (htest g).trans hgf⟩, fun g' ⟨h₁, h₂⟩ ↦
+      hg g' ⟨ULift.up.inj ((hY g').symm.trans h₁), (htest g').symm.trans h₂⟩⟩
+  · -- The coefficient map is the identity of `T`: `forgetTest p R` sends `⟨c, n⟩` to `c`, and
+    -- `genericAddCommGrp p R` is `PadicTest.genericAddCommGrp p R` on tests, by definition.
     refine (congrArg Function.Bijective (funext fun x ↦ ?_)).mpr Function.bijective_id
     exact (ConcreteCategory.id_apply _).trans
-      ((congrArg (fun φ : AddCommGrpCat.of (ULift.{u + 1} c.GenericRing) ⟶ _ ↦ φ x)
-        ((PadicTest.genericAddCommGrp p R ⋙ AddCommGrpCat.uliftFunctor.{u + 1, u}).map_id c)).trans
-          (ConcreteCategory.id_apply x))
+      (Functor.map_id_apply (PadicTest.genericAddCommGrp p R ⋙ AddCommGrpCat.uliftFunctor)
+        (X := c) x)
 
 end TauCeti.PadicTest.HodgeTatePair
