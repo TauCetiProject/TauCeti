@@ -43,6 +43,7 @@ because `M ≤ N Y`.
 
 ## Main results
 
+* `TauCeti.hoffmannJorgensen_inter_le`: `P(M > 3 t + s, Y ≤ s) ≤ P(M > t) ^ 2`.
 * `TauCeti.hoffmannJorgensen`: the tail form.
 * `TauCeti.hoffmannJorgensen_lintegral_rpow_le`: the moment form.
 
@@ -128,8 +129,8 @@ private theorem exists_two_mul_lt_norm_sum_Ico {N j : ℕ} {s t : ℝ≥0} {ω :
 
 variable [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableAdd₂ E]
 
-/-- The good-λ estimate on the event `Y ≤ s` for measurable summands. -/
-private theorem hoffmannJorgensen_goodLambda_of_measurable (hX : ∀ i, Measurable (X i))
+/-- `TauCeti.hoffmannJorgensen_inter_le` for measurable summands. -/
+private theorem hoffmannJorgensen_inter_le_of_measurable (hX : ∀ i, Measurable (X i))
     (h_indep : iIndepFun X μ) (N : ℕ) (s t : ℝ≥0) :
     μ {ω | 3 * t + s < ((Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊) ∧
       ((Finset.range N).sup fun i ↦ ‖X i ω‖₊) ≤ s} ≤
@@ -182,9 +183,13 @@ private theorem hoffmannJorgensen_goodLambda_of_measurable (hX : ∀ i, Measurab
   simp only [measureReal_def] at key
   linarith
 
-/-- For an almost everywhere measurable independent family,
-`P(M > 3 t + s, Y ≤ s) ≤ P(M > t) ^ 2`. -/
-private theorem hoffmannJorgensen_goodLambda {N : ℕ} (hX : ∀ i < N, AEMeasurable (X i) μ)
+/-- **The Hoffmann-Jørgensen inequality** on the event that all summands are small. Let `X` be an
+independent family with values in a seminormed group, `N : ℕ`, and let `X i` be almost everywhere
+measurable for `i < N`. With `M = max_{k ≤ N} ‖∑ i < k, X i‖` and `Y = max_{i < N} ‖X i‖`, for all
+`s, t ≥ 0`, `P(M > 3 t + s, Y ≤ s) ≤ P(M > t) ^ 2`, where `P` is the outer measure. The tail form
+`TauCeti.hoffmannJorgensen` follows by adding `P(Y > s)`. With `s = t` this is the tail
+hypothesis of `TauCeti.lintegral_rpow_le_of_quadratic_tail` with `θ = 4`. -/
+theorem hoffmannJorgensen_inter_le {N : ℕ} (hX : ∀ i < N, AEMeasurable (X i) μ)
     (h_indep : iIndepFun X μ) (s t : ℝ≥0) :
     μ {ω | 3 * t + s < ((Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊) ∧
       ((Finset.range N).sup fun i ↦ ‖X i ω‖₊) ≤ s} ≤
@@ -205,7 +210,7 @@ private theorem hoffmannJorgensen_goodLambda {N : ℕ} (hX : ∀ i < N, AEMeasur
     hT.mono fun ω hω ↦ Finset.sup_congr rfl fun i hi ↦ by rw [hω i (Finset.mem_range.1 hi)]
   have hboth := (hM.preimage (Set.Ioi (3 * t + s))).inter (hY.preimage (Set.Iic s))
   refine (measure_congr hboth).le.trans ?_
-  refine (hoffmannJorgensen_goodLambda_of_measurable hYm hindY N s t).trans_eq ?_
+  refine (hoffmannJorgensen_inter_le_of_measurable hYm hindY N s t).trans_eq ?_
   exact congrArg (· ^ 2) (measure_congr (hM.preimage (Set.Ioi t))).symm
 
 /-- **The Hoffmann-Jørgensen inequality**, tail form. Let `X` be an independent family with
@@ -218,7 +223,7 @@ theorem hoffmannJorgensen {N : ℕ} (hX : ∀ i < N, AEMeasurable (X i) μ)
       μ {ω | t < (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊} ^ 2 +
         μ {ω | s < (Finset.range N).sup fun i ↦ ‖X i ω‖₊} := by
   refine (measure_le_inter_add_sdiff μ _ {ω | ((Finset.range N).sup fun i ↦ ‖X i ω‖₊) ≤ s}).trans
-    (add_le_add (hoffmannJorgensen_goodLambda hX h_indep s t) ?_)
+    (add_le_add (hoffmannJorgensen_inter_le hX h_indep s t) ?_)
   exact measure_mono fun ω hω ↦ lt_of_not_ge hω.2
 
 end Tail
@@ -254,7 +259,7 @@ theorem hoffmannJorgensen_lintegral_rpow_le {N : ℕ} (hX : ∀ i < N, AEMeasura
     (fun v _ ↦ ?_) fun hy ↦ ?_
   · have h4 : (4 : ℝ≥0∞) * v = ↑(3 * v + v) := by push_cast; ring
     simp only [h4, ENNReal.coe_lt_coe, ENNReal.coe_le_coe]
-    exact hoffmannJorgensen_goodLambda hX h_indep v v
+    exact hoffmannJorgensen_inter_le hX h_indep v v
   · -- `M ≤ N Y`, so `E M ^ p ≤ N ^ p E Y ^ p` is finite.
     have hN : (N : ℝ≥0∞) ^ p ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hp (ENNReal.natCast_ne_top N)
     have hAY (ω : Ω) : (((Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊ :
