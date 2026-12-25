@@ -77,6 +77,8 @@ of the chain, and that a chain of period one gives the Grassmannian of `O^h`
   transition.
 * `TauCeti.AlgebraicGeometry.existsUnique_mem_standardChainStep`: every basis vector is rescaled
   by exactly one transition of the period.
+* `TauCeti.AlgebraicGeometry.piScalarRight_baseChange_standardChainTransition`: the base change of
+  a transition to `A` is the diagonal matrix of the transition over `A`.
 * `TauCeti.AlgebraicGeometry.prod_ofFn_standardChainTransition`: the transitions around one
   period compose to multiplication by `π`.
 * `TauCeti.AlgebraicGeometry.standardLatticeInclusion_comp_standardChainTransition`: a transition
@@ -217,6 +219,18 @@ noncomputable def standardChainTransition (a : Fin r → Fin h) (i : Fin r) :
 theorem standardChainTransition_apply (a : Fin r → Fin h) (i : Fin r) (x : Fin h → R)
     (k : Fin h) : standardChainTransition R π a i x k = standardChainDiag π a i k * x k := by
   simp [standardChainTransition]
+
+/-- In the coordinates `A ⊗[R] R^h ≃ A^h`, the base change of a transition multiplies the
+coordinates by the diagonal entries of the transition over `A`. -/
+theorem piScalarRight_baseChange_standardChainTransition {A : Type*} [CommRing A] [Algebra R A]
+    (a : Fin r → Fin h) (i : Fin r) (x : A ⊗[R] (Fin h → R)) :
+    piScalarRight R A A (Fin h) ((standardChainTransition R π a i).baseChange A x) =
+      standardChainDiag (algebraMap R A π) a i * piScalarRight R A A (Fin h) x := by
+  induction x with
+  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, mul_add]
+  | tmul x v =>
+    ext k
+    by_cases hk : k ∈ standardChainStep a i <;> simp [hk, Algebra.smul_def, mul_assoc]
 
 /-- **Periodicity of the chain.** The transitions around one period,
 `π Λ_{a 0} ⊆ Λ_{a (r-1)} ⊆ ⋯ ⊆ Λ_{a 0}`, compose to multiplication by `π`. -/
