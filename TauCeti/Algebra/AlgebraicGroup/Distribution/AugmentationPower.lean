@@ -10,6 +10,7 @@ public import TauCeti.Algebra.TensorProduct.Ideal
 import TauCeti.Algebra.Algebra.Operations
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Convolution
 import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.Coalgebra.Basic
 
 /-!
 # Powers of the augmentation ideal under comultiplication
@@ -121,13 +122,13 @@ power of the augmentation ideal of `A ⊗ A`: the multiplication of a monoid sch
 identity of the product to the identity. -/
 theorem comul_mem_augmentationIdeal_pow {k : ℕ} {x : A} (hx : x ∈ AugmentationIdeal R A ^ k) :
     Coalgebra.comul (R := R) x ∈ AugmentationIdeal R (A ⊗[R] A) ^ k := by
-  refine (_root_.Bialgebra.comulAlgHom R A).apply_mem_augmentationIdeal_pow
-    (AlgHom.ext fun a ↦ ?_) hx
-  -- the counit of `A ⊗ A` is `ε ⊗ ε`, and `(ε ⊗ ε) (Δ a) = (ε ⊗ id) (a ⊗ 1)`
-  rw [AlgHom.comp_apply, _root_.Bialgebra.counitAlgHom_apply, _root_.Bialgebra.comulAlgHom_apply,
-    TensorProduct.counit_def, LinearMap.comp_apply, AlgebraTensorModule.map_eq,
-    ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply, Coalgebra.lTensor_counit_comul]
-  simp
+  -- the counit of `A ⊗ A` is `ε ⊗ ε` followed by the multiplication of `R`
+  have hε : (Coalgebra.counit : A ⊗[R] A →ₗ[R] R) =
+      LinearMap.mul' R R ∘ₗ TensorProduct.map Coalgebra.counit Coalgebra.counit :=
+    TensorProduct.ext' fun x y ↦ by simp [mul_comm]
+  exact (_root_.Bialgebra.comulAlgHom R A).apply_mem_augmentationIdeal_pow
+    (AlgHom.ext fun a ↦ (DFunLike.congr_fun hε _).trans
+      (Coalgebra.mul'_map_counit_counit_comul a)) hx
 
 /-- The comultiplication maps `I ^ (n + m + 1)` into `I ^ (n + 1) ⊗ A + A ⊗ I ^ (m + 1)`, where
 `I` is the augmentation ideal. -/

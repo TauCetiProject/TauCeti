@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 
 /-!
 # Convolution acts additively on cotangent spaces
@@ -99,13 +100,8 @@ theorem cotangentMap_comm_comul (b : B) :
   have h := cotangentMap_convMul
     (toConv (Algebra.TensorProduct.includeRight : B →ₐ[R] B ⊗[R] B))
     (toConv (Algebra.TensorProduct.includeLeft : B →ₐ[R] B ⊗[R] B)) (by simp) (by simp) b
-  -- the tensor swap is the product of the two inclusions in the opposite order
-  have hcomm : Algebra.TensorProduct.lift (Algebra.TensorProduct.includeRight : B →ₐ[R] B ⊗[R] B)
-      (Algebra.TensorProduct.includeLeft : B →ₐ[R] B ⊗[R] B) (fun _ _ ↦ .all ..) =
-      (Algebra.TensorProduct.comm R B B : B ⊗[R] B →ₐ[R] B ⊗[R] B) := by
-    ext <;> simp
-  simpa [AlgHom.convMul_apply, hcomm, ← Algebra.TensorProduct.comm_toLinearEquiv,
-    cotangentMap_comul, add_comm] using h
+  rw [HopfAlgebra.convMul_includeRight_includeLeft] at h
+  simpa [← Algebra.TensorProduct.comm_toLinearEquiv, cotangentMap_comul, add_comm] using h
 
 end Comul
 
