@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.NormInvariants
+import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
 /-!
 # Permutation representations inside a representation, on coinvariants
@@ -49,31 +50,29 @@ theorem coinvariantsMap_injective_of_ofMulAction [ρ.ker.FiniteIndex]
     exact MonoidAlgebra.single_left_injective one_ne_zero (hf h)
   let : MulAction (G ⧸ ρ.ker) X := compHom X (QuotientGroup.lift ρ.ker (toPermHom G X) hker)
   let σ : Representation k (G ⧸ ρ.ker) V := QuotientGroup.lift ρ.ker ρ le_rfl
-  let f' : (ofMulAction k (G ⧸ ρ.ker) X).IntertwiningMap σ :=
-    ⟨f.toLinearMap, fun q ↦ QuotientGroup.induction_on q f.isIntertwining'⟩
+  let q : G →* G ⧸ ρ.ker := QuotientGroup.mk' ρ.ker
+  have hq : Function.Surjective q := QuotientGroup.mk'_surjective _
+  have hσ : σ.comp q = ρ := QuotientGroup.lift_comp_mk' ρ.ker ρ le_rfl
+  -- The class of `g` acts on `X` as `g`, by definition of the lifted action.
+  have hπ : (ofMulAction k (G ⧸ ρ.ker) X).comp q = ofMulAction k G X := rfl
+  let f' : (ofMulAction k (G ⧸ ρ.ker) X).IntertwiningMap σ := ⟨f.toLinearMap, fun a ↦ by
+    obtain ⟨g, rfl⟩ := hq a
+    rw [← MonoidHom.comp_apply, ← MonoidHom.comp_apply, hσ, hπ]
+    exact f.isIntertwining' g⟩
   have := Fintype.ofFinite (G ⧸ ρ.ker)
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro c hc
   obtain ⟨c, rfl⟩ := Coinvariants.mk_surjective _ c
   rw [Coinvariants.map_mk, Coinvariants.mk_eq_zero] at hc
-  have hρ : Coinvariants.ker ρ ≤ Coinvariants.ker σ :=
-    Submodule.span_le.2 <| Set.range_subset_iff.2 fun p ↦
-      Coinvariants.sub_mem_ker (ρ := σ) (p.1 : G ⧸ ρ.ker) p.2
-  have hnorm : (ofMulAction k (G ⧸ ρ.ker) X).norm c = 0 := hf <| by
-    have h : σ.norm (f' c) = 0 := Coinvariants.ker_le_ker_norm σ (hρ hc)
-    rw [map_zero]
-    have hf' : f' ((ofMulAction k (G ⧸ ρ.ker) X).norm c) = σ.norm (f' c) := by
-      simp only [norm, LinearMap.sum_apply]
-      exact (map_sum f'.toLinearMap _ _).trans
-        (Finset.sum_congr rfl fun q _ ↦ f'.isIntertwining _ _ q c)
-    exact hf'.trans h
-  have hc' := ker_norm_ofMulAction_le_coinvariantsKer (G := G ⧸ ρ.ker)
-    (by rwa [← Nat.card_eq_fintype_card]) hnorm
-  rw [Coinvariants.mk_eq_zero]
-  refine Submodule.span_le.2 (Set.range_subset_iff.2 fun p ↦ ?_) hc'
-  obtain ⟨q, v⟩ := p
-  induction q using QuotientGroup.induction_on with
-  | H g => exact Coinvariants.sub_mem_ker (ρ := ofMulAction k G X) g v
+  have hc' : f' c ∈ Coinvariants.ker σ :=
+    coinvariantsKer_comp_le σ q ((congrArg Coinvariants.ker hσ).ge hc)
+  have hf' : f'.toLinearMap ∘ₗ (ofMulAction k (G ⧸ ρ.ker) X).norm = σ.norm ∘ₗ f'.toLinearMap :=
+    IsIntertwiningMap.comp_norm (e := MulEquiv.refl _) ⟨f'.isIntertwining⟩
+  have hnorm : (ofMulAction k (G ⧸ ρ.ker) X).norm c = 0 :=
+    hf <| ((LinearMap.congr_fun hf' c).trans (Coinvariants.ker_le_ker_norm σ hc')).trans
+      (map_zero f).symm
+  rw [Coinvariants.mk_eq_zero, ← hπ, coinvariantsKer_comp_of_surjective _ q hq]
+  exact ker_norm_ofMulAction_le_coinvariantsKer (by rwa [← Nat.card_eq_fintype_card]) hnorm
 
 /-- **Linear independence in coinvariants.** Let `G` permute a linearly independent family `e` of
 vectors of `ρ`. Then members of `e` from distinct `G`-orbits have linearly independent classes in
