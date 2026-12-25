@@ -99,6 +99,15 @@ lemma homologyZeroEquiv_homologyπ (z : (precyclicBar R A).hochschildComplex.cyc
     ← ConcreteCategory.comp_apply, h, ConcreteCategory.comp_apply]
   simp
 
+/-- The inverse of `homologyZeroEquiv` sends the class of `x` modulo commutators to the homology
+class of `x`, regarded as a cycle of degree zero. -/
+lemma homologyZeroEquiv_symm_mk (x : A) :
+    (homologyZeroEquiv R A).symm (Submodule.Quotient.mk x) =
+      ((precyclicBar R A).hochschildComplex.homologyπ 0).hom
+        ((precyclicBar R A).hochschildComplex.cycles₀Iso.inv.hom (tprod R fun _ ↦ x)) := by
+  rw [LinearEquiv.symm_apply_eq, homologyZeroEquiv_homologyπ,
+    ChainComplex.moduleCat_iCycles_cycles₀Iso_inv_apply, TensorPower.oneEquiv_tprod]
+
 /-- If a morphism of precyclic bar constructions acts in degree zero, modulo commutators, as a
 linear map `φ` of cyclic quotients, then it induces `φ` on Hochschild homology in degree zero. -/
 lemma homologyZeroEquiv_homologyMap {B : Type v} [NonUnitalRing B] [Module R B]

@@ -117,6 +117,16 @@ theorem cyclicQuotientMatrixTrace_mk [Ring k] [NonUnitalNonAssocRing A] [Module 
     cyclicQuotientMatrixTrace k A n (Submodule.Quotient.mk a) = Submodule.Quotient.mk a.trace := by
   rw [cyclicQuotientMatrixTrace, Submodule.mapQ_apply, traceLinearMap_apply]
 
+/-- `cyclicQuotientMatrixTrace` is natural in the algebra of entries. -/
+@[simp]
+theorem cyclicQuotientMatrixTrace_cyclicQuotientMap [Ring k] [NonUnitalNonAssocRing A] [Module k A]
+    {B : Type*} [NonUnitalNonAssocRing B] [Module k B] (f : A →ₙₐ[k] B)
+    (c : cyclicQuotient k (Matrix n n A)) :
+    cyclicQuotientMatrixTrace k B n (cyclicQuotientMap k f.mapMatrix c) =
+      cyclicQuotientMap k f (cyclicQuotientMatrixTrace k A n c) := by
+  obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+  simp [AddMonoidHom.map_trace]
+
 section Unital
 
 variable [NonAssocRing A]

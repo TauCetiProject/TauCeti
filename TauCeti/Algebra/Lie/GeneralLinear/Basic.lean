@@ -122,7 +122,9 @@ theorem mem_of_trace_eq_zero_of_single_mem {N : Submodule R (Matrix n n R)}
     rw [Subsingleton.elim A 0]
     exact zero_mem _
   obtain ⟨i₀⟩ := hne
-  rw [← sub_zero A, ← single_zero i₀ i₀, ← hA, sub_single_trace_eq_sum_sum]
+  have h := sub_single_trace_eq_sum_sum i₀ A
+  rw [hA, single_zero, sub_zero] at h
+  rw [h]
   refine Submodule.sum_mem _ fun p _ => Submodule.sum_mem _ fun q _ => ?_
   by_cases hpq : p = q
   · subst hpq

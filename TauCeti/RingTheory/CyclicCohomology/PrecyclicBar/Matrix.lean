@@ -59,7 +59,8 @@ precyclic modules have terms in the same category.
 * `TauCeti.quasiIso_cyclicMap_precyclicBarMatrixTrace`,
   `TauCeti.quasiIso_negativeCyclicMap_precyclicBarMatrixTrace`,
   `TauCeti.quasiIso_periodicCyclicMap_precyclicBarMatrixTrace`: the trace induces
-  quasi-isomorphisms of the cyclic, negative cyclic and periodic cyclic complexes.
+  quasi-isomorphisms of the cyclic, negative cyclic and periodic cyclic complexes. The instances
+  with `precyclicBarMap_single` in their names say the same for the corner embedding.
 * `TauCeti.homologyZeroEquiv_homologyMap_precyclicBarMatrixTrace`: on Hochschild homology in degree
   zero the trace induces the map `M_ι(A) / [M_ι(A), M_ι(A)] → A / [A, A]` given by the trace of
   matrices.
@@ -274,6 +275,24 @@ theorem quasiIso_mixedConeMap_precyclicBarMap_single :
     MixedComplex.quasiIso (ModuleCat R) (PrecyclicObject.mixedConeMap
       (precyclicBarMap (Matrix.singleNonUnitalAlgHom R (A := A) r))) :=
   PrecyclicObject.quasiIso_mixedConeMap _
+
+/-- The corner embedding induces a quasi-isomorphism of cyclic complexes. -/
+instance quasiIso_cyclicMap_precyclicBarMap_single :
+    QuasiIso (MixedComplex.cyclicMap (PrecyclicObject.mixedConeMap
+      (precyclicBarMap (Matrix.singleNonUnitalAlgHom R (A := A) r)))) :=
+  MixedComplex.quasiIso_cyclicMap (quasiIso_mixedConeMap_precyclicBarMap_single R A r)
+
+/-- The corner embedding induces a quasi-isomorphism of negative cyclic complexes. -/
+instance quasiIso_negativeCyclicMap_precyclicBarMap_single :
+    QuasiIso (MixedComplex.negativeCyclicMap (PrecyclicObject.mixedConeMap
+      (precyclicBarMap (Matrix.singleNonUnitalAlgHom R (A := A) r)))) :=
+  MixedComplex.quasiIso_negativeCyclicMap (quasiIso_mixedConeMap_precyclicBarMap_single R A r)
+
+/-- The corner embedding induces a quasi-isomorphism of periodic cyclic complexes. -/
+instance quasiIso_periodicCyclicMap_precyclicBarMap_single :
+    QuasiIso (MixedComplex.periodicCyclicMap (PrecyclicObject.mixedConeMap
+      (precyclicBarMap (Matrix.singleNonUnitalAlgHom R (A := A) r)))) :=
+  MixedComplex.quasiIso_periodicCyclicMap (quasiIso_mixedConeMap_precyclicBarMap_single R A r)
 
 end Unital
 
