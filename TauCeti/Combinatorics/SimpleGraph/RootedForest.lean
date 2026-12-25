@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
@@ -284,19 +285,12 @@ theorem notMem_of_mem_rootedForests_pair {F : Finset (Sym2 V)} (hF : F ∈ G.roo
   h ((mem_rootedForests.1 hF).2.2 a |>.unique ⟨by simp, .rfl⟩
     ⟨by simp, ((fromEdgeSet_adj _).2 ⟨he, h⟩).reachable⟩)
 
-omit [DecidableEq V] in
-/-- A connected graph spanned by a finite edge set has finitely many vertices. -/
-private theorem finite_of_connected_fromEdgeSet {F : Finset (Sym2 V)}
-    (h : (fromEdgeSet (F : Set (Sym2 V))).Connected) : Finite V :=
-  h.preconnected.finite_edgeSet_iff_finite.1 (by
-    rw [edgeSet_fromEdgeSet]
-    exact F.finite_toSet.subset Set.sdiff_subset)
-
 /-- **Deleting an edge of a spanning tree.** Deleting an edge `s(a, z)` from a spanning tree leaves
 a forest rooted at `{a, z}`. -/
 theorem erase_mem_rootedForests_pair {T : Finset (Sym2 V)} (hT : T ∈ G.spanningTrees)
     (he : s(a, z) ∈ T) : T.erase s(a, z) ∈ G.rootedForests {a, z} := by
-  have := finite_of_connected_fromEdgeSet (mem_spanningTrees.1 hT).2.connected
+  have := finite_of_preconnected_fromEdgeSet T.finite_toSet
+    (mem_spanningTrees.1 hT).2.connected.preconnected
   have := Fintype.ofFinite V
   have hT' := hT
   rw [← rootedForests_singleton a, mem_rootedForests_iff_card, card_singleton] at hT'
@@ -329,8 +323,8 @@ theorem insert_mem_spanningTrees {F : Finset (Sym2 V)} (hF : F ∈ G.rootedFores
     · exact hvr.mono hle
     · rw [mem_singleton.1 hr] at hvr
       exact (hvr.mono hle).trans hza.reachable
-  have := finite_of_connected_fromEdgeSet
-    ((connected_iff_exists_forall_reachable _).2 ⟨a, fun v => (hreach v).symm⟩)
+  have := finite_of_preconnected_fromEdgeSet (insert s(a, z) F).finite_toSet
+    ((connected_iff_exists_forall_reachable _).2 ⟨a, fun v => (hreach v).symm⟩).preconnected
   have := Fintype.ofFinite V
   rw [mem_rootedForests_iff_card, card_pair h.ne] at hF
   rw [← rootedForests_singleton a, mem_rootedForests_iff_card, card_insert_of_notMem hnotMem,
