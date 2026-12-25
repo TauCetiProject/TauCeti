@@ -35,6 +35,12 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
 
 * `Representation.mem_isotypicComponent_iff`: for irreducible `σ`, the isotypic component is
   Mathlib's `isotypicComponent` of the simple `k[G]`-module `σ.asModule`.
+* `Representation.exists_ne_zero_of_isotypicComponent_eq_top`: a nontrivial representation that is
+  its own `σ`-isotypic component receives a nonzero `G`-equivariant map from `σ`.
+* `Representation.isotypicComponent_eq_top_iff`: for irreducible `σ`, the isotypic component is
+  everything exactly when `ρ` is semisimple and isotypic of type `σ`.
+* `Representation.isotypicComponent_eq_top_of_injective`: a representation embedding into one that
+  is its own `σ`-isotypic component is its own `σ`-isotypic component.
 * `Representation.evalIntertwiningMap_injective`: for irreducible `σ` and `w ≠ 0`, evaluation at
   `w` embeds `Hom_G(σ, ρ)` into the isotypic component `V(σ)`.
 * `Representation.multiplicity_le_rank_isotypicComponent`: for irreducible `σ`, the multiplicity
@@ -90,6 +96,14 @@ theorem range_le_isotypicComponent (f : IntertwiningMap σ ρ) :
 theorem apply_mem_isotypicComponent (f : IntertwiningMap σ ρ) (w : W) :
     f w ∈ ρ.isotypicComponent σ :=
   range_le_isotypicComponent f ⟨w, rfl⟩
+
+/-- A nontrivial representation that is its own `σ`-isotypic component receives a nonzero
+`G`-equivariant map from `σ`. -/
+theorem exists_ne_zero_of_isotypicComponent_eq_top [Nontrivial V]
+    (h : ρ.isotypicComponent σ = ⊤) : ∃ f : IntertwiningMap σ ρ, f ≠ 0 := by
+  by_contra! H
+  have hbot : ρ.isotypicComponent σ ≤ ⊥ := (ρ.isotypicComponent_le_iff σ).2 fun f ↦ by simp [H f]
+  exact top_ne_bot (le_bot_iff.1 (h ▸ hbot))
 
 /-- The isotypic component is stable under `G`. -/
 theorem apply_mem_isotypicComponent_of_mem (g : G) {v : V} (hv : v ∈ ρ.isotypicComponent σ) :
@@ -172,6 +186,33 @@ theorem mem_isotypicComponent_iff [σ.IsIrreducible] {v : V} :
     · intro x y hx hy
       rw [map_add]
       exact add_mem hx hy
+
+open scoped MonoidAlgebra in
+/-- **A representation is its own `σ`-isotypic component exactly when it is semisimple and isotypic
+of type `σ`**, for irreducible `σ`: every simple `k[G]`-submodule of `ρ.asModule` is then isomorphic
+to `σ.asModule`. -/
+theorem isotypicComponent_eq_top_iff [σ.IsIrreducible] :
+    ρ.isotypicComponent σ = ⊤ ↔
+      ρ.IsSemisimpleRepresentation ∧ IsIsotypicOfType k[G] ρ.asModule σ.asModule := by
+  have htop : ρ.isotypicComponent σ = ⊤ ↔
+      _root_.isotypicComponent k[G] ρ.asModule σ.asModule = ⊤ := by
+    simp only [Submodule.eq_top_iff', mem_isotypicComponent_iff]
+    exact ρ.asModuleEquiv.symm.surjective.forall.symm
+  rw [htop, isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
+  refine ⟨fun h ↦ ⟨?_, .of_isotypicComponent_eq_top h⟩, fun ⟨_, h⟩ ↦
+    _root_.isotypicComponent_eq_top_iff.2 h⟩
+  have : IsSemisimpleModule k[G] (⊤ : Submodule k[G] ρ.asModule) := h ▸ inferInstance
+  exact .congr Submodule.topEquiv.symm
+
+/-- **Being isotypic of type `σ` passes to subrepresentations**: if `ρ` is its own `σ`-isotypic
+component, for irreducible `σ`, so is every representation that embeds into `ρ`. -/
+theorem isotypicComponent_eq_top_of_injective [σ.IsIrreducible] {V' : Type*} [AddCommGroup V']
+    [Module k V'] {τ : Representation k G V'} (f : IntertwiningMap τ ρ)
+    (hf : Function.Injective f) (h : ρ.isotypicComponent σ = ⊤) :
+    τ.isotypicComponent σ = ⊤ := by
+  obtain ⟨_, h⟩ := isotypicComponent_eq_top_iff.1 h
+  exact isotypicComponent_eq_top_iff.2 ⟨f.isSemisimpleRepresentation_of_injective hf,
+    h.of_injective (IntertwiningMap.equivLinearMapAsModule τ ρ f) hf⟩
 
 /-- For irreducible `σ`, evaluation at a nonzero vector is injective on `Hom_G(σ, ρ)`: a nonzero
 equivariant map from an irreducible representation is injective. -/

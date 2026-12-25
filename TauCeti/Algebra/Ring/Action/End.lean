@@ -94,6 +94,12 @@ theorem mapAlgEnd_apply_apply (G : Type*) [Monoid G] [MulSemiringAction G O]
 
 variable {G : Type*} [Group G] {S : Type*} [Semiring S] [MulSemiringAction G S]
 
+/-- A group element acts by the ring homomorphism underlying its automorphism. -/
+theorem toRingHom_eq_toRingEquiv (g : G) :
+    _root_.MulSemiringAction.toRingHom G S g =
+      (_root_.MulSemiringAction.toRingEquiv G S g : S →+* S) :=
+  RingHom.ext fun _ ↦ by simp
+
 /-- Membership in the kernel of the automorphism representation means acting trivially on every
 element. -/
 theorem mem_ker_toRingAut_iff {σ : G} :

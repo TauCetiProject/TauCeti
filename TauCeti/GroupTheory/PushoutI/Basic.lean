@@ -47,6 +47,8 @@ its amalgam with that dihedral group along `g = rⁿ`. For `n = 2`, `r² = ⁅r,
   identifies every pair of elements identified by some `φ j`.
 * `Monoid.PushoutI.not_injective_of`: if `φ i` is injective and `φ j` is not, then `G i` does not
   embed in the pushout.
+* `Monoid.PushoutI.existsUnique_comp_eq_of_bijective_lift`: the universal property of the pushout,
+  for a monoid that is identified with it by a bijective `Monoid.PushoutI.lift`.
 * `Monoid.PushoutI.base_range_le_of_range`: the image of `C` in the pushout lies in the image of
   every factor.
 * `Monoid.PushoutI.commute_of_base_of_mem_centralizer`: an element of a factor centralizing the
@@ -86,6 +88,21 @@ pushout of the maps `φ k : H →* G k`. -/
 theorem not_injective_of (hi : Function.Injective (φ i)) {j : ι}
     (hj : ¬ Function.Injective (φ j)) : ¬ Function.Injective (of (φ := φ) i) :=
   fun h => hj fun _ _ hxy => hi (apply_eq_apply_of_injective_of h hxy)
+
+/-- **The universal property of a monoid identified with a pushout.** If homomorphisms
+`f i : G i →* K` and `k : H →* K` that agree on `H` induce an isomorphism of the pushout with `K`,
+then homomorphisms `g i : G i →* M` that agree on `H` extend to a unique homomorphism `K →* M`. -/
+theorem existsUnique_comp_eq_of_bijective_lift [Nonempty ι] {K M : Type*} [Monoid K] [Monoid M]
+    {f : ∀ i, G i →* K} {k : H →* K} {hf : ∀ i, (f i).comp (φ i) = k}
+    (h : Function.Bijective (lift f k hf)) {g : ∀ i, G i →* M} {l : H →* M}
+    (hg : ∀ i, (g i).comp (φ i) = l) : ∃! χ : K →* M, ∀ i, χ.comp (f i) = g i := by
+  let e := MulEquiv.ofBijective _ h
+  have he (i : ι) (x : G i) : e (of i x) = f i x := lift_of f k hf x
+  refine ⟨(lift g l hg).comp e.symm.toMonoidHom, fun i ↦ MonoidHom.ext fun x ↦ ?_, fun χ hχ ↦ ?_⟩
+  · simp [← he]
+  · have : χ.comp e.toMonoidHom = lift g l hg := hom_ext_nonempty fun i ↦ MonoidHom.ext fun x ↦ by
+      simp [he, ← hχ]
+    exact MonoidHom.ext fun x ↦ by simp [← this]
 
 end Monoid
 
