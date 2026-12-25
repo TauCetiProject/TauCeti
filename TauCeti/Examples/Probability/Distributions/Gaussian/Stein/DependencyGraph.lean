@@ -278,24 +278,27 @@ private theorem integral_sum_some [Fintype κ] (hξ : iIndepFun ξ P)
     (fun a _ c _ hac ↦ hξ.indepFun ((Option.some_injective κ).ne hac)) (fun a _ ↦ hlaw (some a))
     (fun _ ↦ (1 : ℝ))
 
+/-- The sign `ζ` is independent of the sum `T = ∑ₐ ε a`. -/
+private theorem indepFun_none_sum_some [Fintype κ] (hξ : iIndepFun ξ P)
+    (hlaw : ∀ k, HasLaw (ξ k) rademacherMeasure P) :
+    IndepFun (ξ none) (fun ω ↦ ∑ a, ξ (some a) ω) P :=
+  (hξ.indepFun_none_some fun k ↦ (hlaw k).aemeasurable).comp (φ := id)
+    (ψ := fun z : κ → ℝ ↦ ∑ c, z c) measurable_id (by fun_prop)
+
 /-- **The variance.** `Var(∑ Xᵢ) = 2m`: the sum `(1 + ζ) T` with `T = ∑ₐ ε a` is centred, and
 `E (1 + ζ)² = 2`, `E T² = m`. -/
 theorem variance_sum_signPair [Fintype κ] (hξ : iIndepFun ξ P)
     (hlaw : ∀ k, HasLaw (ξ k) rademacherMeasure P) :
     variance (fun ω ↦ ∑ i, signPair ξ i ω) P = √(2 * Fintype.card κ) ^ 2 := by
+  have := (hlaw none).isProbabilityMeasure
   have hm (k : Option κ) : AEMeasurable (ξ k) P := (hlaw k).aemeasurable
-  obtain ⟨hT, hT2⟩ := integral_sum_some hξ hlaw
-  -- the sign `ζ` is independent of the sum `T = ∑ₐ ε a`
-  have hZT : IndepFun (ξ none) (fun ω ↦ ∑ a, ξ (some a) ω) P :=
-    (hξ.indepFun_none_some hm).comp (φ := id) (ψ := fun z : κ → ℝ ↦ ∑ c, z c) measurable_id
-      (by fun_prop)
+  obtain ⟨-, hT2⟩ := integral_sum_some hξ hlaw
+  have hZT := indepFun_none_sum_some hξ hlaw
   have hSm : AEMeasurable (fun ω ↦ ∑ i, signPair ξ i ω) P :=
     Finset.aemeasurable_fun_sum _ fun i _ ↦ aemeasurable_signPair hm i
   have hmean : ∫ ω, ∑ i, signPair ξ i ω ∂P = 0 := by
-    have h1 : IndepFun (fun ω ↦ 1 + ξ none ω) (fun ω ↦ ∑ a, ξ (some a) ω) P :=
-      hZT.comp (φ := fun x ↦ 1 + x) (ψ := id) (by fun_prop) measurable_id
-    simp_rw [sum_signPair]
-    rw [h1.integral_fun_mul_eq_mul_integral (by fun_prop) (by fun_prop), hT, mul_zero]
+    rw [integral_finsetSum _ fun i _ ↦ (memLp_signPair hlaw i).integrable (by norm_num)]
+    exact Finset.sum_eq_zero fun i _ ↦ integral_signPair hξ hlaw i
   rw [variance_of_integral_eq_zero hSm hmean, sq_sqrt (by positivity)]
   simp_rw [sum_signPair, mul_pow]
   have h2 : IndepFun (fun ω ↦ (1 + ξ none ω) ^ 2) (fun ω ↦ (∑ a, ξ (some a) ω) ^ 2) P :=
@@ -311,10 +314,7 @@ private theorem integral_abs_sum_signPair_le [Fintype κ] (hξ : iIndepFun ξ P)
   have := (hlaw none).isProbabilityMeasure
   have hm (k : Option κ) : AEMeasurable (ξ k) P := (hlaw k).aemeasurable
   obtain ⟨hT, hT2⟩ := integral_sum_some hξ hlaw
-  -- the sign `ζ` is independent of the sum `T = ∑ₐ ε a`
-  have hZT : IndepFun (ξ none) (fun ω ↦ ∑ a, ξ (some a) ω) P :=
-    (hξ.indepFun_none_some hm).comp (φ := id) (ψ := fun z : κ → ℝ ↦ ∑ c, z c) measurable_id
-      (by fun_prop)
+  have hZT := indepFun_none_sum_some hξ hlaw
   have hTL : MemLp (fun ω ↦ ∑ a, ξ (some a) ω) 2 P :=
     memLp_finsetSum _ fun a _ ↦ (hlaw (some a)).memLp_rademacherMeasure 2
   have hTvar : variance (fun ω ↦ ∑ a, ξ (some a) ω) P = Fintype.card κ := by
