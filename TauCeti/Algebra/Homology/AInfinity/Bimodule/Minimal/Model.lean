@@ -47,6 +47,11 @@ minimal bimodule.
 ## Main results
 
 * `TauCeti.AInfinityBimodule.isMinimal_minimalModel`: the minimal model is minimal.
+* `TauCeti.AInfinityBimodule.barDifferential_minimalModel`,
+  `TauCeti.AInfinityBimodule.barMap_minimalModelInclusion` and
+  `TauCeti.AInfinityBimodule.barMap_minimalModelProjection`: the bar differential of the minimal
+  model, and the bar maps of its inclusion and projection, are the transferred bar differential
+  and the inclusion and projection of the perturbed bar contraction.
 * `TauCeti.AInfinityBimodule.isQuasiIso_minimalModelInclusion` and
   `TauCeti.AInfinityBimodule.isQuasiIso_minimalModelProjection`: both morphisms are
   quasi-isomorphisms.
@@ -106,6 +111,18 @@ theorem minimalModel_grading :
       MM.grading.homology MM.isHomogeneous_differential MM.differential_comp_self_eq_zero :=
   transfer_grading ..
 
+/-- The bar differential of the minimal model is the transferred bar differential along the
+contraction onto cohomology; it determines all the operations `b_{i,j}` of the minimal model. -/
+@[simp]
+theorem barDifferential_minimalModel :
+    MM.minimalModel.barDifferential =
+      MM.transferBarDifferential (MM.grading.homologyContraction MM.isHomogeneous_differential
+          MM.differential_comp_self_eq_zero)
+        (MM.grading.isHomogeneous_homologyContraction_homotopy _ _)
+        (MM.grading.isHomogeneous_homologyContraction_incl _ _)
+        (MM.grading.isHomogeneous_homologyContraction_proj _ _) :=
+  barDifferential_transfer ..
+
 /-- The minimal model has zero unary operation. -/
 @[simp]
 theorem differential_minimalModel : MM.minimalModel.differential = 0 :=
@@ -121,6 +138,18 @@ noncomputable def minimalModelInclusion : AInfinityBimoduleHom MM.minimalModel M
   MM.transferInclusion _ (MM.grading.isHomogeneous_homologyContraction_homotopy _ _)
     (MM.grading.isHomogeneous_homologyContraction_incl _ _)
     (MM.grading.isHomogeneous_homologyContraction_proj _ _)
+
+/-- The bar map of the inclusion of the minimal model is the inclusion of the perturbed bar
+contraction; it determines all the components of the inclusion. -/
+@[simp]
+theorem barMap_minimalModelInclusion :
+    MM.minimalModelInclusion.barMap =
+      (MM.transferContraction (MM.grading.homologyContraction MM.isHomogeneous_differential
+          MM.differential_comp_self_eq_zero)
+        (MM.grading.isHomogeneous_homologyContraction_homotopy _ _)
+        (MM.grading.isHomogeneous_homologyContraction_incl _ _)
+        (MM.grading.isHomogeneous_homologyContraction_proj _ _)).incl :=
+  barMap_transferInclusion ..
 
 /-- The linear part of the inclusion of the minimal model is the inclusion of the contraction onto
 cohomology. -/
@@ -168,6 +197,18 @@ noncomputable def minimalModelProjection : AInfinityBimoduleHom MM MM.minimalMod
   MM.transferProjection _ (MM.grading.isHomogeneous_homologyContraction_homotopy _ _)
     (MM.grading.isHomogeneous_homologyContraction_incl _ _)
     (MM.grading.isHomogeneous_homologyContraction_proj _ _)
+
+/-- The bar map of the projection onto the minimal model is the projection of the perturbed bar
+contraction; it determines all the components of the projection. -/
+@[simp]
+theorem barMap_minimalModelProjection :
+    MM.minimalModelProjection.barMap =
+      (MM.transferContraction (MM.grading.homologyContraction MM.isHomogeneous_differential
+          MM.differential_comp_self_eq_zero)
+        (MM.grading.isHomogeneous_homologyContraction_homotopy _ _)
+        (MM.grading.isHomogeneous_homologyContraction_incl _ _)
+        (MM.grading.isHomogeneous_homologyContraction_proj _ _)).proj :=
+  barMap_transferProjection ..
 
 /-- The linear part of the projection onto the minimal model is the projection of the contraction
 onto cohomology. -/
