@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.Asymptotics.RegularVariation.Laplace
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
@@ -149,9 +150,7 @@ theorem laplaceTransform_eq_sub_mul_integral_tailFn (μ : Measure ℝ≥0) [IsFi
   have hexp : IntegrableOn (fun v ↦ Real.exp (-(t * v))) (Ioi 0) := by
     simpa only [neg_mul] using integrableOn_exp_mul_Ioi (neg_neg_of_pos ht) 0
   have hint : ∫ v in Ioi (0 : ℝ), Real.exp (-(t * v)) = t⁻¹ := by
-    simp only [← neg_mul]
-    rw [integral_exp_mul_Ioi (neg_neg_of_pos ht), mul_zero, Real.exp_zero, div_neg, neg_div,
-      neg_neg, one_div]
+    simpa only [neg_mul] using integral_Ioi_exp_neg_mul ht.le
   rw [laplaceTransform_eq_mul_integral_massFunction ht (integrable_exp_neg_mul μ ht.le)]
   simp only [tailFn_eq_sub_massFunction, sub_mul]
   rw [integral_sub (hexp.const_mul _)
