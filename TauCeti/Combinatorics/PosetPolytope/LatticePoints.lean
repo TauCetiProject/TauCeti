@@ -32,8 +32,8 @@ lattice points of the two dilates.
 * `TauCeti.transfer_mem_smul_chainPolytope_iff`: transfer matches the dilates of the two polytopes.
 * `TauCeti.ncard_intCast_mem_smul_orderPolytope`: the number of lattice points of
   `m • orderPolytope P` is the number of monotone maps `P →o Fin (m + 1)`.
-* `TauCeti.ncard_intCast_mem_smul_chainPolytope_eq`: the dilates of the two polytopes by a real
-  number `c ≥ 0` have equally many lattice points.
+* `TauCeti.ncard_intCast_mem_smul_chainPolytope_eq_orderPolytope`: the dilates of the two
+  polytopes by a real number `c ≥ 0` have equally many lattice points.
 * `TauCeti.ncard_intCast_mem_smul_chainPolytope`: the number of lattice points of
   `m • chainPolytope P` is the number of monotone maps `P →o Fin (m + 1)`.
 
@@ -134,7 +134,8 @@ theorem ncard_intCast_mem_smul_orderPolytope [Preorder P] (m : ℕ) :
 
 /-- **The order and chain polytopes have the same lattice-point counts**: for every real `c ≥ 0`,
 the dilates of the two polytopes by `c` contain equally many lattice points. -/
-theorem ncard_intCast_mem_smul_chainPolytope_eq [PartialOrder P] [Finite P] {c : ℝ} (hc : 0 ≤ c) :
+theorem ncard_intCast_mem_smul_chainPolytope_eq_orderPolytope [PartialOrder P] [Finite P]
+    {c : ℝ} (hc : 0 ≤ c) :
     {h : P → ℤ | (fun x ↦ (h x : ℝ)) ∈ c • chainPolytope P}.ncard =
       {h : P → ℤ | (fun x ↦ (h x : ℝ)) ∈ c • orderPolytope P}.ncard := by
   have hinj : Function.Injective fun (h : P → ℤ) x ↦ (h x : ℝ) := Int.cast_injective.comp_left
@@ -157,6 +158,7 @@ points as there are monotone maps from `P` to a chain with `m + 1` elements. -/
 theorem ncard_intCast_mem_smul_chainPolytope [PartialOrder P] [Finite P] (m : ℕ) :
     {h : P → ℤ | (fun x ↦ (h x : ℝ)) ∈ (m : ℝ) • chainPolytope P}.ncard =
       Nat.card (P →o Fin (m + 1)) := by
-  rw [ncard_intCast_mem_smul_chainPolytope_eq m.cast_nonneg, ncard_intCast_mem_smul_orderPolytope]
+  rw [ncard_intCast_mem_smul_chainPolytope_eq_orderPolytope m.cast_nonneg,
+    ncard_intCast_mem_smul_orderPolytope]
 
 end TauCeti
