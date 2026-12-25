@@ -17,10 +17,9 @@ contragredient actions of the absolute Galois group. The character action is alr
 continuous for the Krull topology and the discrete topology on the group. This file proves the
 corresponding statement for cocharacters.
 
-The key point is finite generation. Choose a finite generating family of the character group. The
-intersection of the open stabilizers of its generators fixes every character, hence fixes every
-functional on the character group under the contragredient action. This open subgroup therefore
-lies in the stabilizer of any prescribed cocharacter.
+The key point is finite generation of the character group: the contragredient of a finitely
+generated smooth representation is smooth, so every functional on the character group has an open
+stabilizer (`TauCeti.CommHopfAlgCat.isOpen_stabilizer_characterDualRepresentation`).
 
 ## Main declarations
 

@@ -45,18 +45,18 @@ on the restriction of `τ` to `E_K`, and satisfies `2 • m(τ) = w` when `K` ha
 
 ## Main results
 
-* `TauCeti.NumberField.le_fixedField_cmSubgroup_iff`: the subfields of the fixed field of
-  `cmSubgroup Ω` are the totally real and the CM subfields.
-* `TauCeti.NumberField.isCMField_of_le_fixedField_cmSubgroup`: a subfield of that fixed field
-  containing a CM field is CM.
-* `TauCeti.NumberField.isCMField_sup`: the compositum of two CM fields is CM.
 * `TauCeti.NumberField.maximalRealOrCMSubfield_eq_comap` and
   `TauCeti.NumberField.maximalRealOrCMIntermediateField_eq_comap`: `E_K` is the preimage of the
-  fixed field of `cmSubgroup Ω`.
+  fixed field of `cmSubgroup Ω`. For `K = Ω` it is that fixed field
+  (`TauCeti.NumberField.maximalRealOrCMIntermediateField_eq_fixedField`).
 * `TauCeti.NumberField.mem_maximalRealOrCMSubfield_iff`: the description of `E_K` through the
   complex conjugations of `Ω`.
-* `TauCeti.NumberField.le_maximalRealOrCMSubfield_iff`: a subfield lies in `E_K` if and only if
-  it is totally real or CM.
+* `TauCeti.NumberField.le_maximalRealOrCMSubfield_iff` and
+  `TauCeti.NumberField.le_maximalRealOrCMIntermediateField_iff`: a subfield lies in `E_K` if and
+  only if it is totally real or CM.
+* `TauCeti.NumberField.isCMField_of_le_maximalRealOrCMIntermediateField`: a subfield of `E_K`
+  containing a CM field is CM.
+* `TauCeti.NumberField.isCMField_sup`: the compositum of two CM fields is CM.
 * `TauCeti.NumberField.isCMField_maximalRealOrCMSubfield_iff_exists` and
   `TauCeti.NumberField.isCMField_maximalRealOrCMSubfield_iff_ne_maximalRealSubfield`: `E_K` is CM
   if and only if `K`
@@ -154,33 +154,6 @@ theorem mem_fixedField_cmSubgroup_iff {y : Ω} :
 
 end cmSubgroup
 
-section Compositum
-
-variable {Ω : Type*} [Field Ω] [CharZero Ω] [Normal ℚ Ω]
-
-/-- The subfields of the fixed field of `cmSubgroup Ω` are the subfields of `Ω` that are totally
-real or CM. -/
-theorem le_fixedField_cmSubgroup_iff {L : IntermediateField ℚ Ω} :
-    L ≤ fixedField (cmSubgroup Ω) ↔ IsTotallyReal L ∨ IsCMField L := by
-  rw [isTotallyReal_or_isCMField_iff (algebraMap L Ω)]
-  exact ⟨fun h c₁ h₁ c₂ h₂ x ↦ mem_fixedField_cmSubgroup_iff.1 (h x.property) c₁ h₁ c₂ h₂,
-    fun h x hx ↦ mem_fixedField_cmSubgroup_iff.2 fun c₁ h₁ c₂ h₂ ↦ h c₁ h₁ c₂ h₂ ⟨x, hx⟩⟩
-
-/-- A subfield of the fixed field of `cmSubgroup Ω` that contains a CM field is CM. -/
-theorem isCMField_of_le_fixedField_cmSubgroup {L L' : IntermediateField ℚ Ω} [IsCMField L]
-    (h : L ≤ L') (hL' : L' ≤ fixedField (cmSubgroup Ω)) : IsCMField L' := by
-  let := (IntermediateField.inclusion h).toRingHom.toAlgebra
-  have : IsTotallyComplex L' := isTotallyComplex_of_algebra L L'
-  exact (le_fixedField_cmSubgroup_iff.1 hL').resolve_left IsTotallyComplex.not_isTotallyReal
-
-/-- **The compositum of two CM fields is CM.** -/
-theorem isCMField_sup (L L' : IntermediateField ℚ Ω) [IsCMField L] [IsCMField L'] :
-    IsCMField ↥(L ⊔ L') :=
-  isCMField_of_le_fixedField_cmSubgroup le_sup_left <|
-    sup_le (le_fixedField_cmSubgroup_iff.2 (.inr ‹_›)) (le_fixedField_cmSubgroup_iff.2 (.inr ‹_›))
-
-end Compositum
-
 section Def
 
 variable (K : Type*) [Field K] [CharZero K]
@@ -276,6 +249,15 @@ theorem mem_maximalRealOrCMSubfield_iff_forall_mem_cmSubgroup (τ : K →+* Ω) 
   rw [maximalRealOrCMSubfield_eq_comap τ, Subfield.mem_comap]
   exact mem_fixedField_iff _ _
 
+variable (Ω) in
+/-- For `Ω` normal over `ℚ`, the largest totally real or CM subfield of `Ω` is the fixed field of
+`cmSubgroup Ω`. -/
+theorem maximalRealOrCMIntermediateField_eq_fixedField :
+    maximalRealOrCMIntermediateField Ω = fixedField (cmSubgroup Ω) := by
+  ext x
+  rw [mem_maximalRealOrCMIntermediateField, mem_fixedField_iff,
+    mem_maximalRealOrCMSubfield_iff_forall_mem_cmSubgroup (RingHom.id Ω), RingHom.id_apply]
+
 end Embedding
 
 /-- A fixed embedding of `K` into `AlgebraicClosure ℚ`, used to state results about `E_K` that do
@@ -289,6 +271,27 @@ theorem le_maximalRealOrCMSubfield_iff {F : Subfield K} :
     F ≤ maximalRealOrCMSubfield K ↔ IsTotallyReal F ∨ IsCMField F := by
   rw [maximalRealOrCMSubfield_eq_comap (toAlgebraicClosure K)]
   exact le_comap_iff _ F
+
+/-- An intermediate field of `K` over `ℚ` lies in `E_K` if and only if it is totally real or CM. -/
+theorem le_maximalRealOrCMIntermediateField_iff {L : IntermediateField ℚ K} :
+    L ≤ maximalRealOrCMIntermediateField K ↔ IsTotallyReal L ∨ IsCMField L :=
+  -- An intermediate field and its underlying subfield are by definition the same field.
+  le_maximalRealOrCMSubfield_iff (F := L.toSubfield)
+
+/-- A subfield of `E_K` that contains a CM field is CM. -/
+theorem isCMField_of_le_maximalRealOrCMIntermediateField {L L' : IntermediateField ℚ K}
+    [IsCMField L] (h : L ≤ L') (hL' : L' ≤ maximalRealOrCMIntermediateField K) : IsCMField L' := by
+  let := (IntermediateField.inclusion h).toRingHom.toAlgebra
+  have : IsTotallyComplex L' := isTotallyComplex_of_algebra L L'
+  exact (le_maximalRealOrCMIntermediateField_iff.1 hL').resolve_left
+    IsTotallyComplex.not_isTotallyReal
+
+/-- **The compositum of two CM fields is CM.** -/
+theorem isCMField_sup (L L' : IntermediateField ℚ K) [IsCMField L] [IsCMField L'] :
+    IsCMField ↥(L ⊔ L') :=
+  isCMField_of_le_maximalRealOrCMIntermediateField le_sup_left <|
+    sup_le (le_maximalRealOrCMIntermediateField_iff.2 (.inr ‹_›))
+      (le_maximalRealOrCMIntermediateField_iff.2 (.inr ‹_›))
 
 variable (K) in
 /-- `E_K` is totally real or CM. -/

@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Bas
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Continuous
 import TauCeti.RepresentationTheory.Dual
+import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 
 /-!
 # Functoriality of geometric character groups
@@ -261,16 +262,15 @@ group. For a torus this says that every cocharacter is defined over a finite ext
 theorem isOpen_stabilizer_characterDualRepresentation (H : _root_.CommHopfAlgCat.{u} k)
     [Module.Finite ℤ (additiveCharacterGroup H)] (mu : Module.Dual ℤ (additiveCharacterGroup H)) :
     IsOpen ((characterDualRepresentation H).stabilizer mu : Set (Field.absoluteGaloisGroup k)) := by
-  obtain ⟨s, hs⟩ : (⊤ : Submodule ℤ (additiveCharacterGroup H)).FG := Module.Finite.fg_top
-  -- The stabilizer contains the intersection of the stabilizers of finitely many generators.
-  refine Subgroup.isOpen_mono
-    (H₁ := ⨅ x ∈ s, MulAction.stabilizer (Field.absoluteGaloisGroup k) x) (fun sigma hsigma ↦ ?_) ?_
-  · refine Representation.mem_stabilizer.2 (LinearMap.ext_on hs fun x hx ↦ ?_)
-    have hx' : sigma ∈ MulAction.stabilizer (Field.absoluteGaloisGroup k) x := by
-      simpa only [Subgroup.mem_iInf] using Subgroup.mem_iInf.1 (Subgroup.mem_iInf.1 hsigma x) hx
-    rw [characterDualRepresentation_apply_apply, MulAction.mem_stabilizer_iff.1 (inv_mem hx')]
-  · simp only [Subgroup.coe_iInf]
-    exact s.finite_toSet.isOpen_biInter fun x _ ↦ stabilizer_additiveGroupLike_isOpen x
+  have : (Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
+      (geometricCharacterGroup H)).IsSmooth := ⟨fun x ↦ by
+    convert stabilizer_additiveGroupLike_isOpen x using 1
+    ext sigma
+    rw [SetLike.mem_coe, SetLike.mem_coe, Representation.mem_stabilizer,
+      MulAction.mem_stabilizer_iff, ofMulDistribMulAction_geometricCharacterGroup_apply_apply]⟩
+  rw [characterDualRepresentation, ← Representation.mem_smoothVectors_iff,
+    Representation.smoothVectors_dual_eq_top]
+  exact Subrepresentation.mem_top
 
 /-- The additive character map bundled as an intertwining map between the geometric-character
 representations. -/
