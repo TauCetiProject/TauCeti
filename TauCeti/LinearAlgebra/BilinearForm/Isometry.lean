@@ -18,7 +18,7 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
-import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Functoriality
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
 # The isometry group of a bilinear form
@@ -131,7 +131,7 @@ variable {R M M' : Type*} [CommSemiring R] [AddCommGroup M] [Module R M] [AddCom
 /-- An isometric embedding of a left-separating form is injective: a vector in its kernel pairs
 trivially with everything. -/
 theorem injective (ι : B →bᵢ B') (hB : B.SeparatingLeft) : Function.Injective ι :=
-  TauCeti.injective_of_separatingLeft_of_pairing B B' ι.toLinearMap ι.toLinearMap hB ι.map_app
+  hB.injective_of_pairing (f := ι.toLinearMap) ι.map_app
 
 end LinearMap.BilinForm.Isometry
 

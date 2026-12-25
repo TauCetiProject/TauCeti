@@ -13,7 +13,7 @@ import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Transvection.Basic
 import TauCeti.LinearAlgebra.Dimension.BaseChange
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
-import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Functoriality
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 import TauCeti.Order.Fin.Neg
 import TauCeti.RingTheory.Grassmannian.Dual
 import TauCeti.RingTheory.LocalRing.Localization
@@ -563,9 +563,8 @@ private theorem HasLift.of_apply_ne_zero (hs : ∀ k, s k.rev = c - 1 - s k)
   let h := x - Pi.single j 1
   have hj0 : h j = 0 := by simp [h, hx1]
   have hT (i : Fin r) : Function.Bijective (pivotShear (algebraMap A k π) s c j h i) := by
-    have hinj := injective_of_separatingLeft_of_pairing ω ω _
-      (pivotShear (algebraMap A k π) s c j h (c - i))
-      (isPerfPair_toBilin'_JAntidiag k).separatingLeft (toBilin'_pivotShear _ hs hj0 i)
+    have hinj := (isPerfPair_toBilin'_JAntidiag k).separatingLeft.injective_of_pairing
+      (toBilin'_pivotShear (algebraMap A k π) hs hj0 i)
     exact ⟨hinj, LinearMap.injective_iff_surjective.1 hinj⟩
   refine .of_comap_pivotShear hs hj0 (ih _ ⟨⟨fun i y hy ↦ ?_, fun i y hy z hz ↦ ?_⟩, fun i ↦ ?_⟩
     fun l hl i ↦ ?_) fun i ↦ (hT i).surjective
@@ -687,8 +686,7 @@ private theorem HasLift.of_deformation
       (single_mem_mapChain _ hjl i hx) (single_mem_mapChain _ hlj i hx)
   · rintro i _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
     rw [hform, hFK.eq_zero i x hx y hy]
-  · have hT := injective_of_separatingLeft_of_pairing ω ω T T
-      (isPerfPair_toBilin'_JAntidiag K).separatingLeft hform
+  · have hT := (isPerfPair_toBilin'_JAntidiag K).separatingLeft.injective_of_pairing hform
     exact (LinearEquiv.finrank_eq (Submodule.equivMapOfInjective T hT _)).symm.trans
       (((F i).finrank_span_image_comp (algebraMap k K)).trans (hF.finrank_eq i))
   · refine ⟨Pi.single a 1, Submodule.subset_span ⟨_, hS a ha i, funext fun l ↦ by

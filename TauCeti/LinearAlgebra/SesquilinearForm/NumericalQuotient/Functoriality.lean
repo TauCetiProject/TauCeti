@@ -42,9 +42,6 @@ commutative semirings.
 ## Main results
 
 * `TauCeti.numericalPairing_map_map`: compatible quotient maps preserve the numerical pairing.
-* `TauCeti.injective_of_separatingLeft_of_pairing` and
-  `TauCeti.injective_of_separatingRight_of_pairing`: one half of a pairing-preserving pair is
-  injective if the source pairing is separating on that side.
 * `TauCeti.leftNumericalMap_injective` and `TauCeti.rightNumericalMap_injective`: a map induced
   by one half of a pairing-preserving pair is injective.
 * `TauCeti.numericalPairing_equiv_equiv`: the equivalences induced by a pairing-preserving pair of
@@ -135,32 +132,6 @@ theorem map_rightRadical_eq (hf : Function.Surjective f) (hg : Function.Surjecti
     Submodule.map_comap_eq_of_surjective hg]
 
 end Radicals
-
-section Separating
-
-variable [CommSemiring R] [CommSemiring R₁] [CommSemiring R₂]
-variable [AddCommMonoid L'] [Module R₁ L'] [AddCommMonoid M'] [Module R₂ M']
-variable [AddCommMonoid P] [Module R P]
-variable {ρ : R₁ →+* R} {σ : R₂ →+* R}
-
-/-- If a pair of maps preserves a pairing and the source pairing is left-separating, then the left
-map is injective. -/
-theorem injective_of_separatingLeft_of_pairing [AddCommGroup L] [Module R₁ L] [AddCommMonoid M]
-    [Module R₂ M] (b : L →ₛₗ[ρ] M →ₛₗ[σ] P) (c : L' →ₛₗ[ρ] M' →ₛₗ[σ] P) (f : L →ₗ[R₁] L')
-    (g : M →ₗ[R₂] M') (hb : b.SeparatingLeft) (hpair : ∀ x y, c (f x) (g y) = b x y) :
-    Function.Injective f :=
-  (injective_iff_map_eq_zero f).2 fun x hx ↦ hb x fun y ↦ by
-    rw [← hpair, hx, LinearMap.map_zero₂]
-
-/-- If a pair of maps preserves a pairing and the source pairing is right-separating, then the
-right map is injective. -/
-theorem injective_of_separatingRight_of_pairing [AddCommMonoid L] [Module R₁ L] [AddCommGroup M]
-    [Module R₂ M] (b : L →ₛₗ[ρ] M →ₛₗ[σ] P) (c : L' →ₛₗ[ρ] M' →ₛₗ[σ] P) (f : L →ₗ[R₁] L')
-    (g : M →ₗ[R₂] M') (hb : b.SeparatingRight) (hpair : ∀ x y, c (f x) (g y) = b x y) :
-    Function.Injective g :=
-  (injective_iff_map_eq_zero g).2 fun y hy ↦ hb y fun x ↦ by rw [← hpair, hy, map_zero]
-
-end Separating
 
 section Quotients
 
