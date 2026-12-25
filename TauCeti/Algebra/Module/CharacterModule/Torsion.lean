@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.SModEq.Basic
+public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Module.CharacterModule
 import TauCeti.Algebra.Module.CharacterModule.MulOpposite
 
@@ -18,8 +19,18 @@ In the other direction, restriction to `M[I]` identifies `M⁺/IM⁺` with `M[I]
 `I` is finitely generated. These are the two finite-level comparisons used in passing
 between adic modules and discrete modules killed elementwise by powers of an ideal.
 
+For a single scalar `r`, characters with the same class in `M⁺/rM⁺` agree on every element of `M`
+killed by `r` (`CharacterModule.apply_eq_of_mk_eq`).
+
 The scalar action on characters is by precomposition. We use the exactness of this
 contravariant functor over commutative rings via `CharacterModule.exact_dual`.
+
+## Provenance
+
+`CharacterModule.apply_eq_of_mk_eq` is adapted from `New.RelationSetting.apply_eq_of_mkQ_eq` in
+`grh/src/Lib/ClassField/GreenbergWiles/RelationsModL.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -136,3 +147,14 @@ theorem Ideal.FG.torsionBySetDualEquiv_apply_mk {I : Ideal R} (hI : I.FG)
     (χ : CharacterModule M) (x : torsionBySet R M I) :
     torsionBySetDualEquiv M hI (Submodule.Quotient.mk χ) x = χ x :=
   (rfl)
+
+/-- Two characters of `M` that have the same image in `QuotSMulTop r (CharacterModule M)` agree on
+every element of `M` killed by `r`. -/
+theorem CharacterModule.apply_eq_of_mk_eq {r : R} (χ χ' : CharacterModule M)
+    (h_mk : (Submodule.Quotient.mk χ : QuotSMulTop r (CharacterModule M)) =
+      Submodule.Quotient.mk χ')
+    {a : M} (ha : r • a = 0) : χ a = χ' a := by
+  obtain ⟨η, -, hη⟩ :=
+    (mem_smul_pointwise_iff_exists _ _ _).mp ((Submodule.Quotient.eq _).mp h_mk)
+  have h_val : η (r • a) = χ a - χ' a := DFunLike.congr_fun hη a
+  rwa [ha, map_zero, eq_comm, sub_eq_zero] at h_val

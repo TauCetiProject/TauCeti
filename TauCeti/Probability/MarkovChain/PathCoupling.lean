@@ -155,22 +155,12 @@ theorem mixingTime_le_ceil_log_diam_sub_log_div (κ : Kernel S S) [IsMarkovKerne
     (hκ : ∀ x y, wassersteinEDist 1 (κ x) (κ y) ≤ c * edist x y) {α ε : ℝ} (hα : 0 < α)
     (hcα : (c : ℝ) ≤ Real.exp (-α)) (hε : 0 < ε) :
     κ.mixingTime π ε ≤ ⌈(Real.log (Metric.diam (univ : Set S)) - Real.log ε) / α⌉₊ := by
-  refine mixingTime_le_of_tvToStationary_le
-    ((κ.tvToStationary_le_pow_mul_diam hπ hone hκ _).trans ?_)
-  set D := Metric.diam (univ : Set S)
-  set t := ⌈(Real.log D - Real.log ε) / α⌉₊
-  have hD0 : 0 ≤ D := Metric.diam_nonneg
-  rcases hD0.eq_or_lt with hD | hD
-  · rw [← hD, mul_zero]
-    exact hε.le
-  -- After `t` steps, `exp (-α t) ≤ ε / D`.
-  have ht : Real.log D - Real.log ε ≤ α * t := (div_le_iff₀' hα).1 (Nat.le_ceil _)
-  calc (c : ℝ) ^ t * D ≤ Real.exp (-α) ^ t * D := by gcongr
-    _ = Real.exp (-(α * t)) * D := by rw [← Real.exp_natCast_mul]; ring_nf
-    _ ≤ Real.exp (-(Real.log D - Real.log ε)) * D := by gcongr
-    _ = ε := by
-        rw [neg_sub, Real.exp_sub, Real.exp_log hε, Real.exp_log hD]
-        field_simp
+  refine mixingTime_le_ceil_log_sub_log_div hα hε fun t ↦
+    (κ.tvToStationary_le_pow_mul_diam hπ hone hκ t).trans ?_
+  calc (c : ℝ) ^ t * Metric.diam (univ : Set S)
+      ≤ Real.exp (-α) ^ t * Metric.diam (univ : Set S) := by gcongr
+    _ = Metric.diam (univ : Set S) * Real.exp (-(α * t)) := by
+      rw [← Real.exp_natCast_mul, mul_neg, mul_comm (t : ℝ), mul_comm]
 
 end Bounded
 
