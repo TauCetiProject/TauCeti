@@ -71,7 +71,8 @@ standard lattice it is `TauCeti.ProjectiveLattice.HasQuotientTypeLE`.
 * `TauCeti.ProjectiveLattice.hasRelativePosition_iff_forall_not_hasRelativePositionLE`: the exact
   relative position in terms of the bounded ones.
 * `TauCeti.ProjectiveLattice.hasRelativePositionLE_natCast_iff_sum_min_le`,
-  `TauCeti.ProjectiveLattice.hasRelativePositionLE_standard_natCast_iff`: comparison with the type
+  `TauCeti.ProjectiveLattice.hasRelativePositionLE_standard_natCast_iff`,
+  `TauCeti.ProjectiveLattice.hasRelativePosition_standard_natCast_iff`: comparison with the type
   of the quotient.
 
 ## References
@@ -456,6 +457,14 @@ theorem hasRelativePositionLE_iff_isTypeLE {K : Type*} [Field K] [Algebra R K]
   simp only [hasRelativePositionLE_iff, Submodule.isTypeLE_iff,
     hasRelativePosition_iff_latticeElementaryDivisors_eq hϖ]
 
+/-- Over a discrete valuation ring with maximal ideal `𝔪`, if `Λ` and `Λ'` are in a natural relative
+position `a`, then `Λ ⧸ Λ'` is `∏ᵢ R ⧸ 𝔪 ^ aᵢ`. -/
+private theorem HasRelativePosition.nonempty_relQuotient_equiv_maximalIdeal {a : ι → ℕ}
+    (h : HasRelativePosition hξ (fun i ↦ (a i : ℤ)) Λ Λ') (hϖ : Irreducible ϖ) :
+    Nonempty (RelQuotient Λ Λ' ≃ₗ[R] ∀ i, R ⧸ IsLocalRing.maximalIdeal R ^ a i) :=
+  h.nonempty_relQuotient_equiv.map fun e ↦ e.trans (LinearEquiv.piCongrRight fun i ↦
+    Submodule.quotEquivOfEq _ _ (by rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow]))
+
 /-- **Bounded relative position and the quotient.** Over a discrete valuation ring with maximal
 ideal `𝔪`, let `Λ' ⊆ Λ` with `Λ ⧸ Λ' ≅ ∏ₗ R ⧸ 𝔪 ^ νₗ`. For natural `μ`, the lattices are in
 relative position at most `μ` exactly when `∑ᵢ μᵢ = ∑ₗ νₗ` and
@@ -471,10 +480,7 @@ theorem hasRelativePositionLE_natCast_iff_sum_min_le (hϖ : Irreducible ϖ) (hΛ
     rwa [ProjectiveLattice.smul_le_smul_iff, ← diagonal_zero hξ,
       diagonal_le_diagonal_iff hϖ.not_isUnit] at hΛ
   lift a to ι → ℕ using ha₀
-  obtain ⟨e⟩ := HasRelativePosition.nonempty_relQuotient_equiv ha
-  have e' : RelQuotient Λ Λ' ≃ₗ[R] ∀ i, R ⧸ IsLocalRing.maximalIdeal R ^ a i :=
-    e.trans (LinearEquiv.piCongrRight fun i ↦
-      Submodule.quotEquivOfEq _ _ (by rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow]))
+  obtain ⟨e'⟩ := ha.nonempty_relQuotient_equiv_maximalIdeal hϖ
   -- Both `f` and `e'` decompose `Λ ⧸ Λ'`, and the condition on the truncated sums depends only on
   -- this module: it says that a Demazure filtration of type `μ` exists. So `a` may replace `ν`.
   rw [ha.hasRelativePositionLE_iff_majorizes hϖ,
@@ -489,6 +495,23 @@ theorem hasRelativePositionLE_standard_natCast_iff (hϖ : Irreducible ϖ) {μ : 
       Λ.HasQuotientTypeLE μ :=
   let := IsFractionRing.toField R (K := K)
   (hasRelativePositionLE_iff_isTypeLE hϖ).trans isTypeLE_standard_iff_hasQuotientTypeLE
+
+/-- Over a discrete valuation ring, the standard lattice and `Λ` are in a natural relative position
+`μ` exactly when `Λ` has quotient type `μ`. -/
+theorem hasRelativePosition_standard_natCast_iff (hϖ : Irreducible ϖ) {μ : ι → ℕ} :
+    HasRelativePosition hξ (fun i ↦ (μ i : ℤ)) (standard R K ι) Λ ↔ Λ.HasQuotientType μ := by
+  refine ⟨fun h ↦ hasQuotientType_iff.mpr
+    ⟨h.hasRelativePositionLE.ge fun _ ↦ Int.natCast_nonneg _,
+      h.nonempty_relQuotient_equiv_maximalIdeal hϖ⟩, fun h ↦ ?_⟩
+  -- The position `a` is majorized by `μ`, and the quotient shows that it also majorizes `μ`.
+  obtain ⟨a, ha, haμ⟩ :=
+    (hasRelativePositionLE_standard_natCast_iff (hξ := hξ) hϖ).mpr h.hasQuotientTypeLE
+  lift a to ι → ℕ using haμ.le_apply fun _ ↦ Int.natCast_nonneg _
+  obtain ⟨hΛ, ⟨f⟩⟩ := hasQuotientType_iff.mp h
+  obtain ⟨hsum, hmin⟩ :=
+    (hasRelativePositionLE_natCast_iff_sum_min_le hϖ hΛ f).mp ha.hasRelativePositionLE
+  exact (ha.hasRelativePosition_iff_exists_perm hϖ).mpr (majorizes_both_iff_exists_perm.mp
+    ⟨haμ, majorizes_natCast_iff_forall_sum_min_le.mpr ⟨hsum.symm, hmin⟩⟩)
 
 end Fintype
 

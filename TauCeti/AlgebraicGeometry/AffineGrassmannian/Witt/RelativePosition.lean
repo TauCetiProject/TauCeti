@@ -57,8 +57,10 @@ of the ideals of those `ν`.
   the bounds which hold.
 * `TauCeti.AffineGrassmannian.hasWittRelativePosition_zero_iff`: over a perfect ring with
   `p = 0`, relative position zero is equality.
-* `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_standard_natCast_iff`: relative to the
-  standard lattice, a natural bound is a bound on the type of the quotient.
+* `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_standard_natCast_iff`,
+  `TauCeti.AffineGrassmannian.hasWittRelativePosition_standard_natCast_iff`: relative to the
+  standard lattice, a natural bound is a bound on the type of the quotient, and a natural relative
+  position is its type.
 * `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_standard_diagonal_iff`,
   `TauCeti.AffineGrassmannian.hasWittRelativePosition_standard_diagonal_iff`: the standard lattice
   and `diag(p^ν) W(A)^ι` over a nonzero ring with `p = 0`.
@@ -376,6 +378,17 @@ theorem hasWittRelativePositionLE_standard_natCast_iff {μ : ι → ℕ} :
   simp only [hasWittRelativePositionLE_iff, awayNatCastBaseChange_standard]
   exact forall₄_congr fun _ _ _ _ ↦ forall_congr' fun _ ↦
     hasRelativePositionLE_standard_natCast_iff (WittVector.irreducible p)
+
+/-- The standard lattice and `Λ` are in a natural relative position `μ` exactly when `Λ` has
+quotient type `μ` at every map to a perfect field. -/
+theorem hasWittRelativePosition_standard_natCast_iff {μ : ι → ℕ} :
+    HasWittRelativePosition (fun i ↦ (μ i : ℤ))
+        (standard (𝕎 A) (Localization.Away (p : 𝕎 A)) ι) Λ ↔
+      ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
+        (Λ.awayNatCastBaseChange (WittVector.map φ)).HasQuotientType μ := by
+  simp only [hasWittRelativePosition_iff, awayNatCastBaseChange_standard]
+  exact forall₄_congr fun _ _ _ _ ↦ forall_congr' fun _ ↦
+    hasRelativePosition_standard_natCast_iff (WittVector.irreducible p)
 
 /-- The standard lattice and `diag(p^ν) W(A)^ι` are in relative position `ν`. -/
 theorem hasWittRelativePosition_standard_diagonal (ν : ι → ℤ) :

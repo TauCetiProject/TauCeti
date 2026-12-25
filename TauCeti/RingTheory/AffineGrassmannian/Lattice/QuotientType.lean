@@ -23,7 +23,8 @@ the lattices `Λ ⊆ R^ι` whose quotient has type at most `μ` in the dominance
 (`TauCeti.ProjectiveLattice.HasQuotientTypeLE`): `∑ i, ν i = ∑ i, μ i` and
 `∑ i, min k (μ i) ≤ ∑ i, min k (ν i)` for every `k`. The second condition is dominance of the
 partitions with parts `μ` and `ν`, written in terms of their columns
-(`TauCeti.ProjectiveLattice.hasQuotientTypeLE_iff_dominates`).
+(`TauCeti.ProjectiveLattice.hasQuotientTypeLE_iff_dominates`). It also studies the lattices whose
+quotient has type exactly `μ` (`TauCeti.ProjectiveLattice.HasQuotientType`).
 
 For `R = W(k)`, the Witt vectors of a perfect field `k`, these lattices are the `k`-points of the
 closed Schubert bound `Gr_{≤μ}` of the Witt vector affine Grassmannian of `GL_n`, and for
@@ -33,6 +34,8 @@ closed Schubert bound `Gr_{≤μ}` of the Witt vector affine Grassmannian of `GL
 
 * `TauCeti.ProjectiveLattice.HasQuotientTypeLE μ Λ`: `Λ` lies in the standard lattice and the
   quotient has type at most `μ`.
+* `TauCeti.ProjectiveLattice.HasQuotientType μ Λ`: `Λ` lies in the standard lattice and the
+  quotient has type `μ`.
 
 ## Main results
 
@@ -52,6 +55,11 @@ closed Schubert bound `Gr_{≤μ}` of the Witt vector affine Grassmannian of `GL
   quotient type at most `μ` exactly when `ν` is at most `μ`.
 * `TauCeti.ProjectiveLattice.isTypeLE_standard_iff_hasQuotientTypeLE`: when `K` is the fraction
   field, it is the bound `Submodule.IsTypeLE` on the elementary divisors of the pair `(R^ι, Λ)`.
+* `TauCeti.ProjectiveLattice.hasQuotientType_iff_exists_demazureFiltration`: `Λ` has quotient type
+  `μ` exactly when the `𝔪`-adic filtration of the quotient is a Demazure filtration of type `μ`.
+* `TauCeti.ProjectiveLattice.HasQuotientTypeLE.not_hasQuotientType_iff`: a lattice of quotient type
+  at most `μ` which does not have quotient type `μ` has quotient type at most some `ν` strictly
+  below `μ`.
 
 ## References
 
@@ -196,6 +204,15 @@ theorem HasQuotientTypeLE.isBoundedBy (h : Λ.HasQuotientTypeLE μ) {m : ℕ} (h
   rwa [F.N_eq_bot_of_forall_le m hm, Submodule.mem_bot, ← Submodule.Quotient.mk_smul,
     Submodule.Quotient.mk_eq_zero] at h0
 
+/-- For a uniformizer `ϖ` of `R` which is invertible in `K`, the quotient of `R^ι` by the lattice
+`diag(ϖ^ν) R^ι` is `∏ i, R ⧸ 𝔪 ^ ν i`. -/
+private noncomputable def relQuotientDiagonalMaximalIdealEquiv [DecidableEq ι] {ϖ : R}
+    (hϖ : Irreducible ϖ) (hξ : IsUnit (algebraMap R K ϖ)) (ν : ι → ℕ) :
+    RelQuotient (standard R K ι) (diagonal (fun i ↦ (ν i : ℤ)) hξ) ≃ₗ[R]
+      ∀ i, R ⧸ maximalIdeal R ^ ν i :=
+  (relQuotientDiagonalEquiv ν hξ).trans (LinearEquiv.piCongrRight fun i ↦
+    Submodule.quotEquivOfEq _ _ (by rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow]))
+
 /-- **The type of a diagonal lattice.** For a uniformizer `ϖ` of `R` which is invertible in `K`, the
 quotient of `R^ι` by the lattice `diag(ϖ^ν) R^ι` is `∏ i, R ⧸ 𝔪 ^ ν i`, so this lattice has quotient
 type at most `μ` exactly when `μ` and `ν` have the same total and
@@ -205,8 +222,7 @@ theorem hasQuotientTypeLE_diagonal_iff [DecidableEq ι] {ϖ : R} (hϖ : Irreduci
     (diagonal (fun i ↦ (ν i : ℤ)) hξ).HasQuotientTypeLE μ ↔
       ∑ i, μ i = ∑ i, ν i ∧ ∀ k, ∑ i, min k (μ i) ≤ ∑ i, min k (ν i) :=
   hasQuotientTypeLE_iff_sum_min_le (diagonal_natCast_le_standard ν hξ)
-    ((relQuotientDiagonalEquiv ν hξ).trans (LinearEquiv.piCongrRight fun i ↦
-      Submodule.quotEquivOfEq _ _ (by rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow])))
+    (relQuotientDiagonalMaximalIdealEquiv hϖ hξ ν)
 
 /-- For a uniformizer `ϖ` of `R` which is invertible in `K`, the lattice `diag(ϖ^μ) R^ι` has
 quotient type at most `μ`. -/
@@ -248,5 +264,92 @@ theorem isTypeLE_standard_iff_hasQuotientTypeLE {K : Type*} [Field K] [Algebra R
         (by rw [ht.maximalIdeal_eq, Ideal.span_singleton_pow]))
   rw [hasQuotientTypeLE_iff_sum_min_le hΛ f, eq_comm]
   exact majorizes_natCast_iff_forall_sum_min_le
+
+section ExactType
+
+/-- A lattice `Λ` in `K^ι` *has quotient type* `μ : ι → ℕ` if it is contained in the standard
+lattice `R^ι` and `R^ι ⧸ Λ ≃ ∏ i, R ⧸ 𝔪 ^ μ i`. -/
+def HasQuotientType (μ : ι → ℕ) (Λ : ProjectiveLattice R K (ι → K)) : Prop :=
+  Λ ≤ standard R K ι ∧
+    Nonempty (RelQuotient (standard R K ι) Λ ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ μ i)
+
+/-- The defining condition of `TauCeti.ProjectiveLattice.HasQuotientType`. -/
+theorem hasQuotientType_iff : Λ.HasQuotientType μ ↔ Λ ≤ standard R K ι ∧
+    Nonempty (RelQuotient (standard R K ι) Λ ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ μ i) :=
+  Iff.rfl
+
+/-- A lattice of quotient type `μ` is contained in the standard lattice. -/
+theorem HasQuotientType.le_standard (h : Λ.HasQuotientType μ) : Λ ≤ standard R K ι :=
+  h.1
+
+/-- **Exact quotient type and Demazure filtrations.** A lattice `Λ ⊆ R^ι` has quotient type `μ`
+exactly when the `𝔪`-adic filtration of `R^ι ⧸ Λ` is a Demazure filtration of type `μ`. -/
+theorem hasQuotientType_iff_exists_demazureFiltration :
+    Λ.HasQuotientType μ ↔ Λ ≤ standard R K ι ∧
+      ∃ F : (maximalIdeal R).DemazureFiltration μ (RelQuotient (standard R K ι) Λ),
+        ∀ i, F.N i = maximalIdeal R ^ i • ⊤ :=
+  and_congr_right fun _ ↦
+    Ideal.DemazureFiltration.exists_forall_N_eq_maximalIdeal_pow_smul_top_iff.symm
+
+/-- A lattice of quotient type `μ` has quotient type at most `μ`. -/
+theorem HasQuotientType.hasQuotientTypeLE (h : Λ.HasQuotientType μ) : Λ.HasQuotientTypeLE μ :=
+  ⟨h.1, μ, h.2, rfl, fun _ ↦ le_rfl⟩
+
+/-- The standard lattice is the only lattice of quotient type zero. -/
+@[simp]
+theorem hasQuotientType_zero_iff : Λ.HasQuotientType (0 : ι → ℕ) ↔ Λ = standard R K ι := by
+  refine ⟨fun h ↦ hasQuotientTypeLE_zero_iff.mp h.hasQuotientTypeLE, fun h ↦ ?_⟩
+  obtain ⟨hΛ, ν, hf, hsum, -⟩ := hasQuotientTypeLE_zero_iff.mpr h
+  obtain rfl : ν = 0 := by simpa [funext_iff] using hsum
+  exact ⟨hΛ, hf⟩
+
+/-- **The exact type can be tested on any decomposition of the quotient.** If `Λ ⊆ R^ι` and
+`R^ι ⧸ Λ ≃ ∏ l, R ⧸ 𝔪 ^ ν l`, then `Λ` has quotient type `μ` exactly when
+`∑ i, min k (μ i) = ∑ l, min k (ν l)` for every `k`. -/
+theorem hasQuotientType_iff_sum_min_eq (hΛ : Λ ≤ standard R K ι) {κ : Type*} [Fintype κ]
+    {ν : κ → ℕ} (f : RelQuotient (standard R K ι) Λ ≃ₗ[R] ∀ l, R ⧸ maximalIdeal R ^ ν l) :
+    Λ.HasQuotientType μ ↔ ∀ k, ∑ i, min k (μ i) = ∑ l, min k (ν l) := by
+  have hlen : IsFiniteLength R (RelQuotient (standard R K ι) Λ) := length_ne_top_iff.mp <| by
+    rw [f.length_eq, IsDiscreteValuationRing.length_pi_quotient_pow_maximalIdeal]
+    exact ENat.natCast_ne_top _
+  rw [HasQuotientType, and_iff_right hΛ,
+    IsDiscreteValuationRing.nonempty_linearEquiv_pi_quotient_pow_iff_forall_length_eq hlen]
+  simp only [IsDiscreteValuationRing.length_quotient_pow_maximalIdeal_smul_top f, Nat.cast_inj,
+    eq_comm]
+
+/-- **The boundary of the locus of type at most `μ`.** Among the lattices of quotient type at most
+`μ`, those which do not have quotient type `μ` are those of quotient type at most `ν` for some
+`ν : ι → ℕ` strictly below `μ` in the dominance order. -/
+theorem HasQuotientTypeLE.not_hasQuotientType_iff (h : Λ.HasQuotientTypeLE μ) :
+    ¬ Λ.HasQuotientType μ ↔ ∃ ν : ι → ℕ, (∑ i, ν i = ∑ i, μ i ∧
+      (∀ k, ∑ i, min k (μ i) ≤ ∑ i, min k (ν i)) ∧ ∃ k, ∑ i, min k (μ i) < ∑ i, min k (ν i)) ∧
+        Λ.HasQuotientTypeLE ν := by
+  obtain ⟨hΛ, ν, ⟨f⟩, hsum, hmin⟩ := h
+  rw [hasQuotientType_iff_sum_min_eq hΛ f]
+  constructor
+  · intro h
+    obtain ⟨k, hk⟩ := not_forall.mp h
+    exact ⟨ν, ⟨hsum, hmin, k, (hmin k).lt_of_ne hk⟩,
+      HasQuotientType.hasQuotientTypeLE ⟨hΛ, ⟨f⟩⟩⟩
+  · rintro ⟨ν', ⟨-, -, k, hk⟩, hν'⟩ h
+    exact (hk.trans_le (((hasQuotientTypeLE_iff_sum_min_le hΛ f).mp hν').2 k)).ne (h k)
+
+/-- The lattice `diag(ϖ^ν) R^ι` has quotient type `μ` exactly when
+`∑ i, min k (μ i) = ∑ i, min k (ν i)` for every `k`. -/
+theorem hasQuotientType_diagonal_iff [DecidableEq ι] {ϖ : R} (hϖ : Irreducible ϖ)
+    (hξ : IsUnit (algebraMap R K ϖ)) {ν : ι → ℕ} :
+    (diagonal (fun i ↦ (ν i : ℤ)) hξ).HasQuotientType μ ↔
+      ∀ k, ∑ i, min k (μ i) = ∑ i, min k (ν i) :=
+  hasQuotientType_iff_sum_min_eq (diagonal_natCast_le_standard ν hξ)
+    (relQuotientDiagonalMaximalIdealEquiv hϖ hξ ν)
+
+/-- For a uniformizer `ϖ` of `R` which is invertible in `K`, the lattice `diag(ϖ^μ) R^ι` has
+quotient type `μ`. -/
+theorem hasQuotientType_diagonal [DecidableEq ι] {ϖ : R} (hϖ : Irreducible ϖ)
+    (hξ : IsUnit (algebraMap R K ϖ)) (μ : ι → ℕ) :
+    (diagonal (fun i ↦ (μ i : ℤ)) hξ).HasQuotientType μ :=
+  (hasQuotientType_diagonal_iff hϖ hξ).mpr fun _ ↦ rfl
+
+end ExactType
 
 end TauCeti.ProjectiveLattice
