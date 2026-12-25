@@ -62,11 +62,13 @@ of the Taylor–Wiles data by putting it into `S`.
 
 ## Main results
 
-* `TauCeti.GaloisRep.exists_frobeniusPrimeSet_forall_of_le_ker`: the places of a Chebotarev set
-  near `σ` satisfy the conditions of a Taylor–Wiles place, with the Frobenius eigenvalues of
-  `ρbar σ`.
-* `TauCeti.GaloisRep.exists_frobeniusPrimeSet_forall_explicitRes1_ne_zero`: moreover a class
-  detected by `σ` restricts to a nonzero class on every decomposition group above such a place.
+* `TauCeti.GaloisRep.exists_frobeniusPrimeSet_forall_of_le_ker`: for `σ` with trivial cyclotomic
+  character mod `p ^ N` and a small enough open subgroup `U`, every place `v ∤ p` of some Chebotarev
+  set has norm `≡ 1 (mod p ^ N)`, is unramified in `ρbar`, has the characteristic polynomial of
+  `ρbar σ` at its Frobenius lifts, and has a Frobenius lift in `σ U`.
+* `TauCeti.GaloisRep.exists_frobeniusPrimeSet_forall_explicitRes1_ne_zero`: for a class detected by
+  `σ`, every place `v ∤ p` of some Chebotarev set has the first three of these properties, and the
+  class restricts to a nonzero class on every decomposition group above `v`.
 * `TauCeti.GaloisRep.TaylorWilesDatum.exists_of_evalCoinvariants_ne_zero`: Taylor–Wiles data
   detecting a space of classes each of which is detected by some element.
 * `TauCeti.GaloisRep.TaylorWilesDatum.exists_of_range_eq_range_mapGL`: Taylor–Wiles data

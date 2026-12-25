@@ -301,9 +301,8 @@ theorem smul_eq_self_of_mem_ker_of_adZeroRepresentation {H M : Type*} [Group H] 
 
 /-- **`Ad(g) - 1` is never surjective on `ad⁰` in rank at least two.** For every `ρ : G →* GL n k`
 over a field `k`, with `n` nontrivial, and every `g`, the endomorphism `Ad(ρ g) - 1` of the
-trace-zero `n × n` matrices is not surjective. For `d` the cardinality of `n`, its kernel contains
-`d ρ(g) - tr ρ(g)`, and contains `1` if `d = 0` in `k` and every trace-zero matrix if `ρ g` is
-scalar, so it is nonzero. -/
+trace-zero `n × n` matrices is not surjective. In rank one the only trace-zero matrix is `0`, so there
+the endomorphism is surjective. -/
 theorem range_adZeroRepresentation_sub_one_ne_top {k : Type*} [Field k] [Nontrivial n]
     (ρ : G →* GL n k) (g : G) : LinearMap.range (adZeroRepresentation ρ g - 1) ≠ ⊤ := by
   intro h
@@ -316,7 +315,9 @@ theorem range_adZeroRepresentation_sub_one_ne_top {k : Type*} [Field k] [Nontriv
       rw [map_zero, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero]
       exact (adZeroRepresentation_apply_eq_self_iff ρ g _).2 hc
     exact congrArg Subtype.val h0
-  -- `d ρ(g) - tr ρ(g)` commutes with `ρ g` and has trace zero.
+  -- For `d` the cardinality of `n`, `d ρ(g) - tr ρ(g)` commutes with `ρ g` and has trace zero, so it
+  -- vanishes. If `d = 0` in `k`, then `1` is a nonzero trace-zero matrix commuting with `ρ g`;
+  -- otherwise `ρ g` is scalar and commutes with every matrix.
   have hd := hfix ((Fintype.card n : k) • (ρ g : Matrix n n k) - scalar n (trace (ρ g).val))
     (by simp) (((Commute.refl _).smul_right _).sub_right (scalar_commute _ (Commute.all _) _).symm)
   by_cases h0 : (Fintype.card n : k) = 0
