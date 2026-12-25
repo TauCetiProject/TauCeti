@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.SIdeles
 import TauCeti.NumberTheory.ClassFieldTheory.Global.OrdinaryUnits
 import TauCeti.NumberTheory.ClassFieldTheory.Global.SUnitsCohomology
-import TauCeti.NumberTheory.ClassFieldTheory.Global.Units.Basic
+import TauCeti.NumberTheory.ClassFieldTheory.Global.Units
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Support
 
 /-!

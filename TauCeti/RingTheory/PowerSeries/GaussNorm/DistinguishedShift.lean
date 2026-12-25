@@ -8,12 +8,24 @@ module
 public import TauCeti.RingTheory.PowerSeries.GaussNorm
 
 /-!
-# Shifting the distinguished degree of a power series
+# Shifting the first and last dominant degrees of a power series
 
-Using the coefficient shift `PowerSeries.coeff_X_pow_mul` and the Gauss-norm criterion
-`TauCeti.PowerSeries.gaussNorm_eq_of_forall_le`,
-`TauCeti.PowerSeries.IsDistinguished.X_pow_mul_iff` identifies the distinguished degree
-after multiplication by a power of `X`.
+For a power series over a seminormed ring, consider the first and last degrees at which
+the weighted coefficient norm attains a positive Gauss norm. At a positive radius `c`,
+multiplication by `X ^ k` increases each of these degrees by `k` whenever it exists.
+The criteria `TauCeti.PowerSeries.IsLowestDominant.X_pow_mul_iff` and
+`TauCeti.PowerSeries.IsDistinguished.X_pow_mul_iff` apply even when several degrees tie.
+
+By the coefficient shift `PowerSeries.coeff_X_pow_mul`, each weighted coefficient norm
+acquires a factor of `c ^ k` in its new degree (`PowerSeries.apply_coeff_X_pow_mul_mul_pow`).
+At any nonnegative radius, `PowerSeries.gaussNorm_X_pow_mul` gives the same factor
+for the Gauss norm, without a boundedness assumption.
+
+## References
+
+* For active indices of power series over valued fields, see M. Lazard,
+  *Les zéros d'une fonction analytique d'une variable sur un corps valué complet*,
+  Publications Mathématiques de l'IHÉS 14 (1962), §1.
 -/
 
 public section
@@ -26,34 +38,46 @@ variable {R : Type*} [SeminormedRing R] {c : ℝ} {s : ℕ} {f : PowerSeries R}
 
 /-- At a positive radius `c`, multiplying by `X ^ k` shifts the `IsDistinguished` degree
 from `s` to `s + k`. -/
-@[simp]
+@[simp↓]
 theorem IsDistinguished.X_pow_mul_iff (hc : 0 < c) (k : ℕ) :
     IsDistinguished c (s + k) (X ^ k * f) ↔ IsDistinguished c s f := by
-  have hk : 0 < c ^ k := pow_pos hc k
-  have hweight (n : ℕ) :
-      ‖(X ^ k * f).coeff (n + k)‖ * c ^ (n + k) = (‖f.coeff n‖ * c ^ n) * c ^ k := by
-    rw [coeff_X_pow_mul, pow_add, mul_assoc]
-  refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
-  · have hle (n : ℕ) : ‖f.coeff n‖ * c ^ n ≤ ‖f.coeff s‖ * c ^ s := by
-      simpa only [← hf.norm_coeff_mul_pow_eq, hweight, mul_le_mul_iff_of_pos_right hk]
-        using PowerSeries.le_gaussNorm norm c _ hf.hasGaussNorm (n + k)
-    refine ⟨(gaussNorm_eq_of_forall_le hle).symm, fun n hn ↦ ?_⟩
-    rw [gaussNorm_eq_of_forall_le hle]
-    simpa only [← hf.norm_coeff_mul_pow_eq, hweight, mul_lt_mul_iff_of_pos_right hk]
-      using hf.norm_coeff_mul_pow_lt (n + k) (by gcongr)
-  · have hle (n : ℕ) :
-        ‖(X ^ k * f).coeff n‖ * c ^ n ≤ ‖(X ^ k * f).coeff (s + k)‖ * c ^ (s + k) := by
-      by_cases hn : k ≤ n
-      · obtain ⟨m, rfl⟩ : ∃ m, n = m + k := ⟨n - k, (Nat.sub_add_cancel hn).symm⟩
-        simpa only [hweight, mul_le_mul_iff_of_pos_right hk, hf.norm_coeff_mul_pow_eq]
-          using PowerSeries.le_gaussNorm norm c _ hf.hasGaussNorm m
-      · rw [coeff_X_pow_mul', ite_eq_right hn, norm_zero, zero_mul]
-        positivity
-    refine ⟨(gaussNorm_eq_of_forall_le hle).symm, fun n hn ↦ ?_⟩
-    have hkn : k ≤ n := by omega
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + k := ⟨n - k, (Nat.sub_add_cancel hkn).symm⟩
-    rw [gaussNorm_eq_of_forall_le hle]
-    simpa only [hweight, mul_lt_mul_iff_of_pos_right hk, hf.norm_coeff_mul_pow_eq]
-      using hf.norm_coeff_mul_pow_lt m (by omega)
+  have hk := pow_pos hc k
+  have hweight := f.apply_coeff_X_pow_mul_mul_pow norm c k
+  have hG := f.gaussNorm_X_pow_mul (v := norm) norm_zero.le (norm_nonneg _) hc.le k
+  refine ⟨fun hf ↦ ⟨?_, fun n hn ↦ ?_⟩, fun hf ↦ ⟨?_, fun n hn ↦ ?_⟩⟩
+  · simpa only [hG, hweight, mul_left_inj' hk.ne'] using hf.norm_coeff_mul_pow_eq
+  · simpa only [hG, hweight, mul_lt_mul_iff_of_pos_right hk]
+      using hf.norm_coeff_mul_pow_lt (n + k) (Nat.add_lt_add_right hn k)
+  · rw [hG, hweight, hf.norm_coeff_mul_pow_eq]
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : k ≤ n)
+    rw [hG, hweight]
+    exact mul_lt_mul_of_pos_right (hf.norm_coeff_mul_pow_lt m (Nat.lt_of_add_lt_add_right hn)) hk
+
+/-- At a positive radius `c`, multiplication by `X ^ k` shifts the lowest dominant degree
+from `s` to `s + k`. -/
+@[simp↓]
+theorem IsLowestDominant.X_pow_mul_iff (hc : 0 < c) (k : ℕ) :
+    IsLowestDominant c (s + k) (X ^ k * f) ↔ IsLowestDominant c s f := by
+  have hk := pow_pos hc k
+  have hweight := f.apply_coeff_X_pow_mul_mul_pow norm c k
+  have hG := f.gaussNorm_X_pow_mul (v := norm) norm_zero.le (norm_nonneg _) hc.le k
+  constructor
+  · intro hf
+    refine ⟨?_, ?_, fun n hn ↦ ?_⟩
+    · simpa only [hG, mul_pos_iff_of_pos_right hk] using hf.gaussNorm_pos
+    · simpa only [hG, hweight, mul_left_inj' hk.ne']
+        using hf.norm_coeff_mul_pow_eq
+    · simpa only [hG, hweight, mul_lt_mul_iff_of_pos_right hk]
+        using hf.norm_coeff_mul_pow_lt (n + k) (Nat.add_lt_add_right hn k)
+  · intro hf
+    have hpos := (mul_pos hf.gaussNorm_pos hk).trans_eq hG.symm
+    refine ⟨hpos, ?_, fun n hn ↦ ?_⟩
+    · rw [hG, hweight, hf.norm_coeff_mul_pow_eq]
+    · rcases lt_or_ge n k with hnk | hnk
+      · simpa only [X_pow_dvd_iff.mp (dvd_mul_right _ f) n hnk, norm_zero, zero_mul] using hpos
+      · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hnk
+        rw [hG, hweight]
+        exact mul_lt_mul_of_pos_right
+          (hf.norm_coeff_mul_pow_lt m (Nat.lt_of_add_lt_add_right hn)) hk
 
 end TauCeti.PowerSeries

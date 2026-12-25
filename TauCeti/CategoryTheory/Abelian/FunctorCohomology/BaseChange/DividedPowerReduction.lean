@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.CommAlgCat.CompleteTorsionFree
+public import TauCeti.Algebra.Category.CommAlgCat.CompleteTorsionFree.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.CechDescent
 
 import Mathlib.Algebra.MvPolynomial.CommRing

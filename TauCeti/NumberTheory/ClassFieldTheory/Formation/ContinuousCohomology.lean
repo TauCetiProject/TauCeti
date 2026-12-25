@@ -23,7 +23,7 @@ Galois group.
 
 * `TauCeti.ClassFieldTheory.Formation.subsingleton_continuousCohomology_of_forall_ofOpenNormal`:
   the continuous `Hⁿ(G, A)` of a formation vanishes when `Hⁿ` of every layer `V ◁ G` vanishes.
-* `TauCeti.ClassFieldTheory.Formation.subsingleton_continuousCohomology_ofDiscreteModule_iff`: this
+* `Formation.subsingleton_continuousCohomology_ofDiscreteModule_iff_of_addEquiv`: this
   vanishing can be read on any discrete `G`-module identified with the module of the formation.
 
 ## References
@@ -120,7 +120,8 @@ theorem subsingleton_continuousCohomology_of_forall_ofOpenNormal (n : ℕ)
 /-- **Vanishing does not depend on the coefficient dictionary**: if a discrete `G`-module `M` is
 identified with the module `A` of a formation by an equivariant `e : M ≃+ A`, then `Hⁿ(G, M)`
 vanishes exactly when `Hⁿ(G, A)` does. -/
-theorem subsingleton_continuousCohomology_ofDiscreteModule_iff {M : Type} [AddCommGroup M]
+theorem subsingleton_continuousCohomology_ofDiscreteModule_iff_of_addEquiv
+    {M : Type} [AddCommGroup M]
     [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M] (e : M ≃+ F.toRep.V)
     (he : ∀ (g : G) (x : M), e (g • x) = F.toRep.ρ g (e x)) (n : ℕ) :
     Subsingleton (continuousCohomology n (ofDiscreteModule ℤ G M)) ↔

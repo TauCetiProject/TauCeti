@@ -58,9 +58,10 @@ does not enlarge the kernel. Conjugating an endomorphism by a linear equivalence
 dimension of its kernel, and a linear equivalence preserves a finite rank across universes
 (`LinearEquiv.rank_eq_natCast_iff`).
 The kernel of a surjection from a finite-dimensional space has dimension the difference of the
-dimensions, an endomorphism of a finite-dimensional space has kernel and cokernel of the same
-dimension, and the preimage of a submodule `p` inside another submodule `q` has the same
-`finrank` as the intersection `p ⊓ q` (`Submodule.finrank_comap_subtype`). The preimage of a
+dimensions, an endomorphism of a finite module over a ring with the rank–nullity property has
+kernel and cokernel of the same `finrank`, and the preimage of a submodule `p` inside another
+submodule `q` has the same `finrank` as the intersection `p ⊓ q`
+(`Submodule.finrank_comap_subtype`). The preimage of a
 finite-dimensional subspace `p` under a map `f` with finite-dimensional kernel has dimension
 `dim (range f ⊓ p) + dim (ker f)` (`LinearMap.finrank_comap`). An `R`-submodule of
 rank less than `ℵ₀` has finite-dimensional `K`-span over any division ring `K` receiving `R`
@@ -655,10 +656,11 @@ theorem finrank_ker_eq_sub_of_surjective {K : Type*} {M : Type v} {N : Type*} [R
   rw [(f.quotKerEquivOfSurjective hf).finrank_eq] at h
   omega
 
-/-- An endomorphism of a finite-dimensional vector space has kernel and cokernel of the same
-dimension. -/
-theorem finrank_quotient_range_eq_finrank_ker {K V : Type*} [DivisionRing K] [AddCommGroup V]
-    [Module K V] [FiniteDimensional K V] (T : V →ₗ[K] V) :
+/-- An endomorphism of a finite module over a ring with the rank–nullity property, such as a
+division ring or a commutative domain, has kernel and cokernel of the same `finrank`. -/
+theorem finrank_quotient_range_eq_finrank_ker {K : Type*} {V : Type v} [Ring K]
+    [HasRankNullity.{v} K] [StrongRankCondition K] [AddCommGroup V] [Module K V]
+    [Module.Finite K V] (T : V →ₗ[K] V) :
     Module.finrank K (V ⧸ range T) = Module.finrank K (ker T) := by
   have h₁ := Submodule.finrank_quotient_add_finrank (range T)
   have h₂ := T.finrank_range_add_finrank_ker
