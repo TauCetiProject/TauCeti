@@ -29,6 +29,7 @@ representing measures are proved, into the geometric one.
 * `IsCompact.eq_dirac_of_mem_extremePoints`: the only regular probability measure on `K` whose
   barycenter is an extreme point `x` is the Dirac measure at `x`. Here `K` need not be metrizable.
 * `TauCeti.isChoquetMaximal_dirac_iff`: the Dirac measure at `x` is maximal iff `x` is extreme.
+  Here too `K` need not be metrizable.
 
 ## References
 
@@ -146,19 +147,59 @@ theorem _root_.IsCompact.eq_dirac_of_mem_extremePoints [SeparatingDual ℝ V] (h
   exact Measure.eq_dirac_of_measure_singleton_eq_one
     ((prob_compl_eq_zero_iff (measurableSet_singleton x)).1 hcompl)
 
-/-- The Dirac measure at an extreme point of a compact metrizable convex set is maximal in the
-Choquet order, if the continuous linear functionals separate the points of `V`. -/
-private theorem isChoquetMaximal_dirac [SeparatingDual ℝ V] [MetrizableSpace K]
-    (hK : IsCompact K) (hKc : Convex ℝ K) {x : K} (hx : x.val ∈ K.extremePoints ℝ) :
-    IsChoquetMaximal (Measure.dirac x) := by
+/-- The Dirac measure at an extreme point of a compact convex set is maximal in the Choquet order,
+if the continuous linear functionals separate the points of `V`. -/
+private theorem isChoquetMaximal_dirac [SeparatingDual ℝ V] (hK : IsCompact K) (hKc : Convex ℝ K)
+    {x : K} (hx : x.val ∈ K.extremePoints ℝ) : IsChoquetMaximal (Measure.dirac x) := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  let := metrizableSpaceMetric K
+  have : T2Space V := SeparatingDual.t2Space (R := ℝ)
   refine isChoquetMaximal_iff.2 fun ν _ hν ↦ ?_
-  have : IsProbabilityMeasure ν := isProbabilityMeasure_iff_real.2 <| by
-    simpa using (hν.measureReal_univ_eq hKc).symm
-  have hdirac : ν = Measure.dirac x := hK.eq_dirac_of_mem_extremePoints hKc hx fun φ ↦ by
-    simpa using (hν.integral_strongDual_eq hKc φ).symm
-  exact hdirac ▸ .refl ν
+  -- Some regular measure `ρ` is above `ν`, and it is the Dirac measure at `x`.
+  obtain ⟨ρ, hρreg, hνρ, -⟩ :=
+    hK.exists_choquetLE_isGLB_integral hKc ν (f := 0) continuousOn_const
+  have hρ := hν.trans hνρ
+  have : IsProbabilityMeasure ρ := isProbabilityMeasure_iff_real.2 <| by
+    simpa using (hρ.measureReal_univ_eq hKc).symm
+  have hdirac : ρ = Measure.dirac x := hK.eq_dirac_of_mem_extremePoints hKc hx fun φ ↦ by
+    simpa using (hρ.integral_strongDual_eq hKc φ).symm
+  exact hdirac ▸ hνρ
+
+omit [TopologicalSpace V] [MeasurableSpace K] [BorelSpace K] in
+/-- For a linear functional `φ`, the function `φ ^ 2` is convex on every convex set. -/
+private theorem convexOn_apply_sq (hKc : Convex ℝ K) (φ : V →ₗ[ℝ] ℝ) :
+    ConvexOn ℝ K fun y ↦ φ y ^ 2 :=
+  ((even_two.convexOn_pow (𝕜 := ℝ)).comp_linearMap φ).subset (subset_univ K) hKc
+
+omit [MeasurableSpace K] [BorelSpace K] in
+/-- Let `T` be a set of continuous linear functionals that separates the points of `K`, and let
+`x ∈ K`. If for every `φ ∈ T` the value of `φ ^ 2` at `x` is the infimum of the values of its
+concave majorants on `K`, then `x` is an extreme point of `K`. -/
+private theorem mem_extremePoints_of_forall_exists_concaveOn_lt {T : Set (StrongDual ℝ V)}
+    (hT : ∀ a ∈ K, ∀ b ∈ K, a ≠ b → ∃ φ ∈ T, φ a ≠ φ b) {x : V} (hxK : x ∈ K)
+    (hx : ∀ φ ∈ T, ∀ ε > 0, ∃ g : V → ℝ, ConcaveOn ℝ K g ∧ (∀ y ∈ K, φ y ^ 2 ≤ g y) ∧
+      g x < φ x ^ 2 + ε) : x ∈ K.extremePoints ℝ := by
+  -- If `x` is a proper convex combination of `a ≠ b`, some `φ ∈ T` separates `a` from `b`, and
+  -- all concave majorants of `φ ^ 2` exceed it at `x` by at least `s * t * (φ a - φ b) ^ 2`.
+  refine mem_extremePoints_iff_left.2 ⟨hxK, fun a ha b hb hxab ↦ ?_⟩
+  by_contra hax
+  have hab : a ≠ b := by
+    rintro rfl
+    rw [openSegment_same, mem_singleton_iff] at hxab
+    exact hax hxab.symm
+  obtain ⟨s, t, hs, ht, hst, hx_eq⟩ := hxab
+  obtain ⟨φ, hφT, hφ⟩ := hT a ha b hb hab
+  have hpos : 0 < s * t * (φ a - φ b) ^ 2 :=
+    mul_pos (mul_pos hs ht) (sq_pos_of_ne_zero (sub_ne_zero.2 hφ))
+  obtain ⟨g, hg, hφg, hgx⟩ := hx φ hφT _ hpos
+  have hgab : s * g a + t * g b ≤ g x := hx_eq ▸ hg.2 ha hb hs.le ht.le hst
+  have hφx : φ x = s * φ a + t * φ b := by simp [← hx_eq]
+  have hident : (s * φ a + t * φ b) ^ 2 + s * t * (φ a - φ b) ^ 2 = s * φ a ^ 2 + t * φ b ^ 2 := by
+    obtain rfl : t = 1 - s := by linarith
+    ring
+  have ha' := mul_le_mul_of_nonneg_left (hφg a ha) hs.le
+  have hb' := mul_le_mul_of_nonneg_left (hφg b hb) ht.le
+  rw [hφx, hident] at hgx
+  linarith
 
 /-- A finite measure on a compact metrizable convex set `K` that is maximal in the Choquet order is
 carried by the extreme points of `K`, if the continuous linear functionals separate the points
@@ -172,37 +213,20 @@ private theorem IsChoquetMaximal.measure_notMem_extremePoints_eq_zero [Separatin
   obtain ⟨T, hT, hTU⟩ := isOpen_iUnion_countable
     (fun φ : StrongDual ℝ V ↦ {p : K × K | φ p.1 ≠ φ p.2})
     fun φ ↦ isOpen_ne_fun (by fun_prop) (by fun_prop)
-  have hsq : ∀ φ : StrongDual ℝ V, ConvexOn ℝ K fun y ↦ φ y ^ 2 := fun φ ↦
-    ((even_two.convexOn_pow (𝕜 := ℝ)).comp_linearMap φ.toLinearMap).subset (subset_univ K) hKc
   -- At almost every point, `φ ^ 2` is the infimum of its concave majorants for all `φ ∈ T`.
-  have hae := (ae_ball_iff hT).2 fun φ _ ↦ hμ.ae_exists_concaveOn_lt hK (hsq φ) (by fun_prop)
+  have hae := (ae_ball_iff hT).2 fun φ _ ↦
+    hμ.ae_exists_concaveOn_lt hK (convexOn_apply_sq hKc φ.toLinearMap)
+      (φ.continuous.pow 2).continuousOn
   refine ae_iff.1 ?_
   filter_upwards [hae] with x hx
-  -- If `x` is a proper convex combination of `a ≠ b`, some `φ ∈ T` separates `a` from `b`, and
-  -- all concave majorants of `φ ^ 2` exceed it at `x` by at least `s * t * (φ a - φ b) ^ 2`.
-  refine mem_extremePoints_iff_left.2 ⟨x.property, fun a ha b hb hxab ↦ ?_⟩
-  by_contra hax
-  have hab : a ≠ b := by
-    rintro rfl
-    rw [openSegment_same, mem_singleton_iff] at hxab
-    exact hax hxab.symm
-  obtain ⟨s, t, hs, ht, hst, hx_eq⟩ := hxab
-  obtain ⟨φ₀, hφ₀⟩ := SeparatingDual.exists_separating_of_ne (R := ℝ) hab
-  have hmem : ((⟨a, ha⟩, ⟨b, hb⟩) : K × K) ∈ ⋃ φ ∈ T, {p : K × K | φ p.1 ≠ φ p.2} :=
-    hTU ▸ mem_iUnion.2 ⟨φ₀, hφ₀⟩
-  obtain ⟨φ, hφT, hφ⟩ := mem_iUnion₂.1 hmem
-  have hpos : 0 < s * t * (φ a - φ b) ^ 2 :=
-    mul_pos (mul_pos hs ht) (sq_pos_of_ne_zero (sub_ne_zero.2 hφ))
-  obtain ⟨g, hg, -, hφg, hgx⟩ := hx φ hφT _ hpos
-  have hgab : s * g a + t * g b ≤ g x := hx_eq ▸ hg.2 ha hb hs.le ht.le hst
-  have hφx : φ x = s * φ a + t * φ b := by simp [← hx_eq]
-  have hident : (s * φ a + t * φ b) ^ 2 + s * t * (φ a - φ b) ^ 2 = s * φ a ^ 2 + t * φ b ^ 2 := by
-    obtain rfl : t = 1 - s := by linarith
-    ring
-  have ha' := mul_le_mul_of_nonneg_left (hφg a ha) hs.le
-  have hb' := mul_le_mul_of_nonneg_left (hφg b hb) ht.le
-  rw [hφx, hident] at hgx
-  linarith
+  refine mem_extremePoints_of_forall_exists_concaveOn_lt (T := T) (fun a ha b hb hab ↦ ?_)
+    x.property fun φ hφ ε hε ↦ ?_
+  · obtain ⟨φ₀, hφ₀⟩ := SeparatingDual.exists_separating_of_ne (R := ℝ) hab
+    have hmem : ((⟨a, ha⟩, ⟨b, hb⟩) : K × K) ∈ ⋃ φ ∈ T, {p : K × K | φ p.1 ≠ φ p.2} :=
+      hTU ▸ mem_iUnion.2 ⟨φ₀, hφ₀⟩
+    simpa using hmem
+  · obtain ⟨g, hg, -, hφg, hgx⟩ := hx φ hφ ε hε
+    exact ⟨g, hg, hφg, hgx⟩
 
 /-- **Maximal measures are carried by the extreme points.** Let `K` be a compact metrizable convex
 set in a real vector space whose continuous linear functionals separate points. A finite measure on
@@ -219,14 +243,17 @@ theorem isChoquetMaximal_iff_measure_notMem_extremePoints_eq_zero [SeparatingDua
   simpa using (isChoquetMaximal_iff_exists_concaveOn hK).1 (isChoquetMaximal_dirac hK hKc hx)
     f hf hfc ε hε
 
-/-- The Dirac measure at a point `x` of a compact metrizable convex set `K` is maximal in the
-Choquet order iff `x` is an extreme point of `K`, if the continuous linear functionals separate the
-points of `V`. -/
-theorem isChoquetMaximal_dirac_iff [SeparatingDual ℝ V] [MetrizableSpace K] (hK : IsCompact K)
-    (hKc : Convex ℝ K) {x : K} :
-    IsChoquetMaximal (Measure.dirac x) ↔ x.val ∈ K.extremePoints ℝ := by
-  let := metrizableSpaceMetric K
-  rw [isChoquetMaximal_iff_measure_notMem_extremePoints_eq_zero hK hKc,
-    ← ae_iff (p := fun y : K ↦ y.val ∈ K.extremePoints ℝ), ae_dirac_eq, eventually_pure]
+/-- The Dirac measure at a point `x` of a compact convex set `K` is maximal in the Choquet order iff
+`x` is an extreme point of `K`, if the continuous linear functionals separate the points of `V`. -/
+theorem isChoquetMaximal_dirac_iff [SeparatingDual ℝ V] (hK : IsCompact K) (hKc : Convex ℝ K)
+    {x : K} : IsChoquetMaximal (Measure.dirac x) ↔ x.val ∈ K.extremePoints ℝ := by
+  have : T2Space V := SeparatingDual.t2Space (R := ℝ)
+  refine ⟨fun h ↦ ?_, isChoquetMaximal_dirac hK hKc⟩
+  refine mem_extremePoints_of_forall_exists_concaveOn_lt (T := univ) (fun a _ b _ hab ↦ ?_)
+    x.property fun φ _ ε hε ↦ ?_
+  · simpa using SeparatingDual.exists_separating_of_ne (R := ℝ) hab
+  · obtain ⟨g, hg, -, hφg, hgx⟩ := (isChoquetMaximal_iff_exists_concaveOn hK).1 h _
+      (convexOn_apply_sq hKc φ.toLinearMap) (φ.continuous.pow 2).continuousOn ε hε
+    exact ⟨g, hg, hφg, by simpa using hgx⟩
 
 end TauCeti

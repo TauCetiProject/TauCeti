@@ -38,8 +38,10 @@ metrizability of `K`.
   mass.
 * `TauCeti.ChoquetLE.antisymm`: the relation is antisymmetric on the regular Borel measures of a
   compact convex set, if the continuous linear functionals separate the points of `V`.
-* `IsCompact.exists_choquetLE_isGLB_integral`: for continuous `f`, some measure above `μ` gives `f`
-  the infimum of `∫ g dμ` over the continuous concave `g ≥ f`.
+* `IsCompact.exists_choquetLE_isGLB_integral`: for continuous `f`, some regular measure above `μ`
+  gives `f` the infimum of `∫ g dμ` over the continuous concave `g ≥ f`.
+* `TauCeti.isChoquetMaximal_iff_forall_eq`: a regular measure is maximal iff no other regular
+  measure is above it, under the hypotheses of `TauCeti.ChoquetLE.antisymm`.
 * `TauCeti.isChoquetMaximal_iff_exists_concaveOn`: Mokobodzki's criterion.
 * `TauCeti.isChoquetMaximal_iff_ae_exists_concaveOn_lt`: the pointwise form of the criterion for
   second countable `K`. Here `μ` is maximal iff every continuous convex function is `μ`-almost
@@ -70,8 +72,8 @@ def ChoquetLE (μ ν : Measure K) : Prop :=
   ∀ f : V → ℝ, ConvexOn ℝ K f → ContinuousOn f K → ∫ y : K, f y ∂μ ≤ ∫ y : K, f y ∂ν
 
 /-- A measure on `K` is maximal in the Choquet order if every finite measure on `K` above it is
-also below it. On a compact metrizable convex set in a space whose continuous linear functionals
-separate points, a finite Borel measure is maximal iff no other finite measure is above it
+also below it. On a compact convex set in a space whose continuous linear functionals separate
+points, a regular Borel measure is maximal iff no other regular measure is above it
 (`TauCeti.isChoquetMaximal_iff_forall_eq`). -/
 def IsChoquetMaximal (μ : Measure K) : Prop :=
   ∀ ν : Measure K, IsFiniteMeasure ν → ChoquetLE μ ν → ChoquetLE ν μ
@@ -128,16 +130,6 @@ theorem ChoquetLE.antisymm [SeparatingDual ℝ V] [BorelSpace K] [μ.Regular] [�
     have hφc : ContinuousOn (fun y ↦ Real.exp (φ y)) K := by fun_prop
     exact (h _ hφ hφc).antisymm (h' _ hφ hφc)
 
-/-- On a compact metrizable convex set, a finite Borel measure is maximal in the Choquet order iff
-no other finite measure is above it, if the continuous linear functionals separate the points of
-`V`. -/
-theorem isChoquetMaximal_iff_forall_eq [SeparatingDual ℝ V] [TopologicalSpace.MetrizableSpace K]
-    [BorelSpace K] [IsFiniteMeasure μ] (hK : IsCompact K) (hKc : Convex ℝ K) :
-    IsChoquetMaximal μ ↔ ∀ ν : Measure K, IsFiniteMeasure ν → ChoquetLE μ ν → ν = μ := by
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  let := TopologicalSpace.metrizableSpaceMetric K
-  exact ⟨fun h ν _ hν ↦ (h ν ‹_› hν).antisymm hν hK hKc, fun h ν _ hν ↦ h ν ‹_› hν ▸ .refl ν⟩
-
 section Mokobodzki
 
 /-- For a finite measure `μ` on a compact convex set `K` and `f ∈ C(K, ℝ)`, some linear functional
@@ -185,13 +177,13 @@ private theorem exists_linearMap_le_integral_concaveOn [CompactSpace K] [OpensMe
   obtain ⟨L, hLN, hLf⟩ := exists_linearMap_le_sublinear_apply_eq N hN_smul hN_add f
   exact ⟨L, fun h g hg hgc hhg ↦ (hLN h).trans ((hS h).1 ⟨g, hg, hgc, hhg, rfl⟩), hLf ▸ hS f⟩
 
-/-- Let `f` be continuous on a compact convex set `K` and `μ` a finite measure on `K`. Some finite
+/-- Let `f` be continuous on a compact convex set `K` and `μ` a finite measure on `K`. Some regular
 measure `ν` above `μ` in the Choquet order has `∫ f dν` equal to the infimum of `∫ g dμ` over the
 continuous concave majorants `g` of `f` on `K`. -/
 theorem _root_.IsCompact.exists_choquetLE_isGLB_integral [T2Space K] [BorelSpace K]
     (hK : IsCompact K) (hKc : Convex ℝ K) (μ : Measure K) [IsFiniteMeasure μ] {f : V → ℝ}
     (hf : ContinuousOn f K) :
-    ∃ ν : Measure K, IsFiniteMeasure ν ∧ ChoquetLE μ ν ∧
+    ∃ ν : Measure K, ν.Regular ∧ ChoquetLE μ ν ∧
       IsGLB {r | ∃ g : V → ℝ, ConcaveOn ℝ K g ∧ ContinuousOn g K ∧ (∀ y ∈ K, f y ≤ g y) ∧
         ∫ y : K, g y ∂μ = r} (∫ y : K, f y ∂ν) := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
@@ -202,7 +194,7 @@ theorem _root_.IsCompact.exists_choquetLE_isGLB_integral [T2Space K] [BorelSpace
     simpa using hL (-h) (fun _ ↦ 0) (concaveOn_const _ hKc) continuousOn_const
       fun y ↦ neg_nonpos.2 (hh y)
   obtain ⟨ν, hνreg, hν⟩ := L.exists_regular_integral_eq hLpos
-  refine ⟨ν, inferInstance, fun h hh hhc ↦ ?_, ?_⟩
+  refine ⟨ν, hνreg, fun h hh hhc ↦ ?_, ?_⟩
   · -- `-h` is its own concave majorant, so `-∫ h dν = L (-h) ≤ -∫ h dμ`.
     let H : C(K, ℝ) := ⟨K.domRestrict h, hhc.domRestrict⟩
     have hle : L (-H) ≤ ∫ y : K, (-h) y ∂μ := hL (-H) (-h) hh.neg hhc.neg fun _ ↦ le_rfl
@@ -221,9 +213,10 @@ theorem isChoquetMaximal_iff_exists_concaveOn [T2Space K] [BorelSpace K] (hK : I
       ∃ g : V → ℝ, ConcaveOn ℝ K g ∧ ContinuousOn g K ∧ (∀ y ∈ K, f y ≤ g y) ∧
         ∫ y : K, g y ∂μ < ∫ y : K, f y ∂μ + ε := by
   refine ⟨fun hμ f hf hfc ε hε ↦ ?_, fun h ν _ hν f hf hfc ↦ ?_⟩
-  · obtain ⟨ν, hνfin, hμν, hglb⟩ := hK.exists_choquetLE_isGLB_integral hf.1 μ hfc
+  · have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+    obtain ⟨ν, hνreg, hμν, hglb⟩ := hK.exists_choquetLE_isGLB_integral hf.1 μ hfc
     have hlt : ∫ y : K, f y ∂ν < ∫ y : K, f y ∂μ + ε :=
-      (hμ ν hνfin hμν f hf hfc).trans_lt (lt_add_of_pos_right _ hε)
+      (hμ ν inferInstance hμν f hf hfc).trans_lt (lt_add_of_pos_right _ hε)
     obtain ⟨_, ⟨g, hg, hgc, hfg, rfl⟩, hgε⟩ := (isGLB_lt_iff hglb).1 hlt
     exact ⟨g, hg, hgc, hfg, hgε⟩
   · refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
@@ -352,5 +345,19 @@ theorem isChoquetMaximal_iff_ae_exists_concaveOn_lt [T2Space K] [SecondCountable
   exact ⟨v, hv, hvc, hfv, by linarith⟩
 
 end Mokobodzki
+
+/-- On a compact convex set, a regular Borel measure is maximal in the Choquet order iff no other
+regular measure is above it, if the continuous linear functionals separate the points of `V`. If the
+set is metrizable, every finite Borel measure on it is regular. -/
+theorem isChoquetMaximal_iff_forall_eq [SeparatingDual ℝ V] [BorelSpace K] [μ.Regular]
+    (hK : IsCompact K) (hKc : Convex ℝ K) :
+    IsChoquetMaximal μ ↔ ∀ ν : Measure K, ν.Regular → ChoquetLE μ ν → ν = μ := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have : T2Space V := SeparatingDual.t2Space (R := ℝ)
+  refine ⟨fun h ν _ hν ↦ (h ν inferInstance hν).antisymm hν hK hKc, fun h ν _ hν ↦ ?_⟩
+  -- A finite measure `ν` above `μ` need not be regular, but some regular measure is above `ν`.
+  obtain ⟨ρ, hρreg, hνρ, -⟩ :=
+    hK.exists_choquetLE_isGLB_integral hKc ν (f := 0) continuousOn_const
+  exact h ρ hρreg (hν.trans hνρ) ▸ hνρ
 
 end TauCeti
