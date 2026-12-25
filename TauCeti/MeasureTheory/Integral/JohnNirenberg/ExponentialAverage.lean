@@ -94,7 +94,8 @@ theorem setLAverage_exp_mul_norm_sub_setAverage_ball_le_two_of_bmoSeminorm_le
     (hf : LocallyIntegrable f μ) {M : ℝ≥0} (hM : bmoSeminorm f μ ≤ M) {ε : ℝ}
     (hε : 3 * 2 ^ (Fintype.card ι + 1) * ε * M ≤ Real.log 2) (c : ι → ℝ) (r : ℝ) :
     ⨍⁻ x in ball c r, ENNReal.ofReal (Real.exp (ε * ‖f x - ⨍ y in ball c r, f y ∂μ‖)) ∂μ ≤ 2 := by
-  refine setLAverage_exp_mul_le_two_of_forall_measure_lt_le (A := 2 ^ (Fintype.card ι + 1) * M)
+  refine Filter.EventuallyLE.setLAverage_exp_mul_le_two_of_forall_measure_lt_le
+    (A := 2 ^ (Fintype.card ι + 1) * M)
     (g := fun x => ‖f x - ⨍ y in ball c r, f y ∂μ‖)
     (ae_of_all _ fun _ => norm_nonneg _)
     (hf.aestronglyMeasurable.restrict.sub aestronglyMeasurable_const).norm.aemeasurable

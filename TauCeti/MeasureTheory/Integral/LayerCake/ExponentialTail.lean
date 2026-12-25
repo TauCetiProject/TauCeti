@@ -20,8 +20,8 @@ over `S`.
 
 * `TauCeti.measure_lt_le_two_mul_exp_of_forall_measure_lt_le`: geometric decay along the multiples
   of a level gives an exponential tail bound.
-* `TauCeti.setLAverage_exp_mul_le_two_of_forall_measure_lt_le`: exponential tail bounds make the
-  exponential average at most `2`.
+* `Filter.EventuallyLE.setLAverage_exp_mul_le_two_of_forall_measure_lt_le`: exponential tail bounds
+  make the exponential average at most `2`.
 -/
 
 public section
@@ -66,7 +66,8 @@ theorem measure_lt_le_two_mul_exp_of_forall_measure_lt_le {a : ℝ≥0}
 /-- **Exponential averages from exponential tails.** Let `g` be almost everywhere measurable and
 nonnegative on `S`, with `μ {x ∈ S : g x > s} ≤ 2 exp (-(log 2) s / a) μ(S)` for all `s > 0` and all
 `a > 0` with `a ≥ A`. If `3 σ A ≤ log 2`, then `⨍_S exp (σ g) ≤ 2`. -/
-theorem setLAverage_exp_mul_le_two_of_forall_measure_lt_le (hg0 : 0 ≤ᵐ[μ.restrict S] g)
+theorem _root_.Filter.EventuallyLE.setLAverage_exp_mul_le_two_of_forall_measure_lt_le
+    (hg0 : 0 ≤ᵐ[μ.restrict S] g)
     (hg : AEMeasurable g (μ.restrict S)) {A σ : ℝ} (hσ : 3 * σ * A ≤ Real.log 2)
     (h : ∀ a : ℝ, 0 < a → A ≤ a → ∀ s : ℝ, 0 < s →
       μ {x ∈ S | s < g x} ≤ ENNReal.ofReal (2 * Real.exp (-(Real.log 2 * s / a))) * μ S) :

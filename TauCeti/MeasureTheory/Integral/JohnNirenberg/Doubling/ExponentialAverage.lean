@@ -93,7 +93,8 @@ theorem setLAverage_exp_mul_norm_sub_setAverage_ball_le_two (hD : IsDoubling μ 
     (hσ : 6 * D ^ 3 * (1 + D ^ 2) * σ * M ≤ Real.log 2) (x₀ : X) (r₀ : ℝ) :
     ⨍⁻ x in ball x₀ r₀, ENNReal.ofReal (Real.exp (σ * ‖f x - ⨍ y in ball x₀ r₀, f y ∂μ‖)) ∂μ ≤
       2 := by
-  refine setLAverage_exp_mul_le_two_of_forall_measure_lt_le (A := 2 * D ^ 3 * (1 + D ^ 2) * M)
+  refine Filter.EventuallyLE.setLAverage_exp_mul_le_two_of_forall_measure_lt_le
+    (A := 2 * D ^ 3 * (1 + D ^ 2) * M)
     (g := fun x ↦ ‖f x - ⨍ y in ball x₀ r₀, f y ∂μ‖)
     (ae_of_all _ fun _ ↦ norm_nonneg _)
     (hf.restrict.sub aestronglyMeasurable_const).norm.aemeasurable
