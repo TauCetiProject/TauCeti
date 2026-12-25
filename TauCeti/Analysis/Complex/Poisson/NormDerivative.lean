@@ -13,10 +13,11 @@ import TauCeti.MeasureTheory.Integral.ContinuousMap
 /-!
 # Entropy dissipation along Poisson polynomials
 
-For strictly positive real trigonometric polynomials, the logarithm of the norm of
-`P_exp(-t) f` with a varying exponent is differentiable at every nonnegative time,
-with a right derivative at zero. Its derivative is the entropy term minus the
-pairing with the positive Fourier generator, whose symbol is `|n|`.
+For strictly positive real trigonometric polynomials `f`, the function
+`t ↦ log ‖u_t‖_{q(t)}` with `u_t = P_exp(-t) f` is differentiable within nonnegative
+times, with a right derivative at zero. Writing `L` for the positive Fourier generator,
+whose symbol is `|n|`, its derivative at `t` is
+`((q'/q²) Ent(u_t^q) - ∫ u_t^(q-1) P_exp(-t)(L f)) / ∫ u_t^q`, with `q = q(t)`.
 
 This identifies the two terms needed to combine logarithmic Sobolev and Markov
 form inequalities along the exponent path `q(t) = 1 + (p - 1) exp(2t)`.
@@ -43,11 +44,13 @@ namespace Finset
 
 open TauCeti
 
-/-- The entropy derivative of a Poisson polynomial with a varying exponent. The
-positive generator is applied to the initial polynomial before Poisson dilation.
-Positivity is needed only at the evaluation time. The derivative within nonnegative
-times includes the right derivative at zero. -/
-theorem hasDerivWithinAt_log_lpNorm_poissonDilation_sum_fourier
+/-- The derivative within `[0, ∞)` of `r ↦ log ‖P_exp(-r) f‖_{q(r)}` for the real
+trigonometric polynomial `f`, expressed through the entropy of `u_t^q(t)`, where
+`u_t = P_exp(-t) f`, and the pairing of `u_t^(q(t)-1)` with the positive generator,
+normalized by `∫ u_t^q(t)`. The positive generator, with symbol `|n|`, is applied to the
+initial polynomial before Poisson dilation. Positivity is needed only at the evaluation
+time. The derivative within nonnegative times includes the right derivative at zero. -/
+theorem hasDerivWithinAt_log_lpNorm_poissonDilation_re_sum_fourier
     (s : Finset ℤ) (a : ℤ → ℂ)
     {q : ℝ → ℝ} {q' t : ℝ} (hq : HasDerivAt q q' t) (hqt : 0 < q t) (ht : 0 ≤ t)
     (hpos : ∀ x : UnitAddCircle, 0 < poissonDilation (Real.exp (-t))
@@ -71,19 +74,9 @@ theorem hasDerivWithinAt_log_lpNorm_poissonDilation_sum_fourier
       poissonDilation (Real.exp (-r))
         (fun y : UnitAddCircle ↦ (∑ n ∈ s, b n * AddCircle.fourier n y).re) x =
       ∑ n ∈ s, Real.exp (-(n.natAbs : ℝ) * r) * (b n * AddCircle.fourier n x).re := by
-    have hi : Integrable (fun y : UnitAddCircle ↦ ∑ n ∈ s, b n * AddCircle.fourier n y)
-        AddCircle.haarAddCircle := (by fun_prop : Continuous _).integrable_of_compactSpace
-    have hc := Complex.reCLM.poissonDilation_comp (Real.exp_pos (-r)).le
-      (Real.exp_le_one_iff.mpr (neg_nonpos.mpr hr)) hi
-    simp only [Function.comp_def, Complex.reCLM_apply] at hc
-    rw [congrFun hc x,
-      poissonDilation_sum_fourier (Real.exp_pos (-r)).le
-        (Real.exp_le_one_iff.mpr (neg_nonpos.mpr hr)), ← Complex.reCLM_apply, map_sum]
-    simp only [Complex.reCLM_apply]
-    apply Finset.sum_congr rfl
-    intro n _
-    rw [neg_mul, ← mul_neg, Real.exp_natCast_mul, ← Complex.ofReal_pow]
-    rw [mul_comm (b n), mul_assoc, Complex.re_ofReal_mul]
+    rw [poissonDilation_re_sum_fourier (Real.exp_pos (-r)).le
+      (Real.exp_le_one_iff.mpr (neg_nonpos.mpr hr))]
+    simp only [neg_mul, ← mul_neg, Real.exp_natCast_mul]
   have hdg (r : ℝ) (x : UnitAddCircle) :
       HasDerivAt (fun v ↦ g (v, x)) (g' (r, x)) r := by
     convert HasDerivAt.fun_sum (u := s) (fun n _ ↦

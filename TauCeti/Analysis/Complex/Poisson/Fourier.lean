@@ -133,6 +133,21 @@ theorem poissonDilation_sum_fourier {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 
     poissonDilation_fourier hρ0 hρ1]
   exact (mul_assoc _ _ _).symm
 
+/-- Poisson dilation acts on the real part of a finite trigonometric polynomial by
+multiplying the real part of its frequency-`n` term by `ρ ^ |n|`. -/
+theorem poissonDilation_re_sum_fourier {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
+    (s : Finset ℤ) (a : ℤ → ℂ) :
+    poissonDilation ρ (fun x : UnitAddCircle ↦ (∑ n ∈ s, a n * AddCircle.fourier n x).re) =
+      fun x ↦ ∑ n ∈ s, ρ ^ n.natAbs * (a n * AddCircle.fourier n x).re := by
+  have hi : Integrable (fun y : UnitAddCircle ↦ ∑ n ∈ s, a n * AddCircle.fourier n y)
+      AddCircle.haarAddCircle := (by fun_prop : Continuous _).integrable_of_compactSpace
+  have hc := reCLM.poissonDilation_comp hρ0 hρ1 hi
+  simp only [Function.comp_def, reCLM_apply] at hc
+  ext x
+  rw [congrFun hc x, poissonDilation_sum_fourier hρ0 hρ1, re_sum]
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  rw [← ofReal_pow, mul_comm (a n), mul_assoc, re_ofReal_mul]
+
 /-- A Poisson-dilated trigonometric polynomial is smooth as a periodic function on the real
 line, including at the identity radius. -/
 theorem _root_.Finset.contDiff_poissonDilation_sum_fourier (s : Finset ℤ) (a : ℤ → ℂ)
