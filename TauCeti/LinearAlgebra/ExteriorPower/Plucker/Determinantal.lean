@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.Plucker
-public import Mathlib.Basic.Real.Basic
+public import Mathlib.Algebra.Order.Ring.Defs
 
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
@@ -26,11 +27,11 @@ of columns and every `x : E → ℝ`,
 
 At `x = 0` this says that the probability that a random basis contains `S` is the principal minor
 `det Q_{S, S}`, and other values of `x` give the probabilities of the mixed events in which some
-columns lie in the basis and others do not. The identity holds for every real `A`: when `M` is
-singular every maximal minor vanishes and both sides are `0`. Applied to the weighted grounded
-incidence matrix of a finite connected network (the row of one vertex removed, each column scaled
-by the square root of its conductance), it gives the joint law of the edges of the weighted
-uniform spanning tree.
+columns lie in the basis and others do not. The identity holds for every `A` over a linearly
+ordered field, such as `ℝ`: when `M` is singular every maximal minor vanishes and both sides are
+`0`. Applied to the weighted grounded incidence matrix of a finite connected network (the row of
+one vertex removed, each column scaled by the square root of its conductance), it gives the joint
+law of the edges of the weighted uniform spanning tree.
 
 Over any commutative ring in which `det M` is a unit, the weighted Cauchy–Binet formula and
 Sylvester's determinant identity give the multiplicative form
@@ -46,7 +47,8 @@ the identity for `x`, over every commutative ring in which `det M` is a unit.
   when `det (A Aᵀ)` is a unit.
 * `Matrix.sum_plucker_sq_mul_prod_eq_of_isUnit`: the determinantal identity over a commutative
   ring, for every `x`, when `det (A Aᵀ)` is a unit.
-* `Matrix.sum_plucker_sq_mul_prod_eq`: the determinantal identity for every real matrix.
+* `Matrix.sum_plucker_sq_mul_prod_eq`: the determinantal identity for every matrix over a linearly
+  ordered field, such as `ℝ`.
 
 ## References
 
@@ -101,8 +103,7 @@ theorem sum_plucker_sq_mul_prod_one_add_eq {R : Type*} [CommRing R] (A : Matrix 
   -- `Uᵀ (A Aᵀ)⁻¹ U` is the block of `Q` on `S`.
   have hQ : Uᵀ * (A * Aᵀ)⁻¹ * U =
       (Aᵀ * (A * Aᵀ)⁻¹ * A).submatrix (fun e : S ↦ (e : E)) (fun e : S ↦ (e : E)) := by
-    rw [submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_mul _ _ _ id _
-      Function.bijective_id, submatrix_id_id, transpose_submatrix]
+    rw [transpose_submatrix, submatrix_mul_mul_submatrix]
   simp_rw [← hprod, ← det_mul_diagonal_mul_transpose_eq_sum_plucker_sq,
     hsplit, det_add_mul _ _ hA, ← hQ, Matrix.mul_assoc]
 
@@ -132,8 +133,8 @@ private theorem map_det_mul_det {R R' : Type*} [CommRing R] [CommRing R'] (f : R
         diagonal fun e ↦ f (x e))).submatrix (fun e : S ↦ (e : E)) (fun e : S ↦ (e : E))).det := by
   have hinv : (A.map f * (A.map f)ᵀ)⁻¹ = (A * Aᵀ)⁻¹.map f := by
     rw [← transpose_map, ← Matrix.map_mul]
-    refine inv_eq_left_inv ?_
-    rw [← Matrix.map_mul, nonsing_inv_mul _ hA, Matrix.map_one _ f.map_zero f.map_one]
+    simpa only [← nonsing_inv_eq_ringInverse, RingHom.mapMatrix_apply] using
+      (((isUnit_iff_isUnit_det _).2 hA).map_ringInverse f.mapMatrix).symm
   rw [map_mul, det_map_mul_transpose_map, hinv]
   congr 1
   rw [RingHom.map_det, RingHom.mapMatrix_apply, ← submatrix_map, Matrix.map_add _ (map_add f),
@@ -201,12 +202,13 @@ theorem sum_plucker_sq_mul_prod_eq_of_isUnit {R : Type*} [CommRing R]
   rw [map_sum_plucker_sq_mul_prod, map_det_mul_det _ _ hAC, hA1] at h1
   simpa only [hy1] using h1
 
-/-- **The determinantal identity for projections.** For a real `p × E` matrix `A`, every set `S`
-of columns and every `x : E → ℝ`,
+/-- **The determinantal identity for projections.** For a `p × E` matrix `A` over a linearly
+ordered field `K` (such as `ℝ`), every set `S` of columns and every `x : E → K`,
 `∑_s pl_s(A)² ∏_{e ∈ S} ([e ∈ s] + x_e) = det (A Aᵀ) · det (Aᵀ (A Aᵀ)⁻¹ A + diag x)_{S, S}`,
 the sum running over the `p`-element sets `s` of columns and `pl_s(A)` being the maximal minor of
 `A` on `s`. No hypothesis on `A` is needed: when `A Aᵀ` is singular both sides are `0`. -/
-theorem sum_plucker_sq_mul_prod_eq (A : Matrix (Fin p) E ℝ) (S : Finset E) (x : E → ℝ) :
+theorem sum_plucker_sq_mul_prod_eq {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (A : Matrix (Fin p) E K) (S : Finset E) (x : E → K) :
     ∑ s : Set.powersetCard E p,
         plucker A.row s ^ 2 * ∏ e ∈ S, ((if e ∈ (s : Finset E) then 1 else 0) + x e) =
       (A * Aᵀ).det * ((Aᵀ * (A * Aᵀ)⁻¹ * A + diagonal x).submatrix

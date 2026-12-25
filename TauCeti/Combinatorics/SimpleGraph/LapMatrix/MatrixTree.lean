@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.IncMatrix.Minor
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Weighted
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.Order.Hom.PowersetCard
 
 /-!
@@ -147,8 +148,7 @@ private theorem det_submatrix_eq_sum_rootedForests (w : Sym2 V → K) (R : Finse
   have hB : (G.orientedIncMatrix O K * diagonal (fun d : O.carrier => w d.val.edge) *
       (G.orientedIncMatrix O K)ᵀ).submatrix (fun i => (e i).val) (fun i => (e i).val) =
         B * diagonal (fun d : O.carrier => w d.val.edge) * Bᵀ := by
-    rw [submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_mul _ _ _ id _
-      Function.bijective_id, submatrix_id_id, transpose_submatrix]
+    rw [transpose_submatrix, submatrix_mul_mul_submatrix]
   rw [← hL O, ← det_submatrix_equiv_self e, submatrix_submatrix, Function.comp_def, hB]
   -- `convert` reconciles the decidable-equality instance on the darts used by `diagonal`.
   convert (det_mul_diagonal_mul_transpose_eq_sum_plucker_sq B _).trans
