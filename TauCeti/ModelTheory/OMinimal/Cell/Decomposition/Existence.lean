@@ -17,6 +17,7 @@ import TauCeti.ModelTheory.OMinimal.Cell.Connected
 import TauCeti.ModelTheory.OMinimal.Monotonicity
 import TauCeti.ModelTheory.OMinimal.Topology
 import TauCeti.Order.Filter.Cofinite.Basic
+import TauCeti.Topology.Connected.Clopen
 import TauCeti.Topology.Frontier
 import TauCeti.Topology.LocallyClosed
 import TauCeti.Topology.Order.Monotone.JointContinuity
@@ -543,13 +544,10 @@ private theorem fiber_subset_or_disjoint {C : Set (Fin n → R)} {k : ℕ}
       rcases lt_or_ge i.castSucc j with hij | hij
       · exact (h₁ i hij).ne hi
       · exact (h₂ i hij).ne' hi
-    have hopen {V : Set R} (hV : frontier V = frontier (fiber A x)) : IsOpen (Subtype.val ⁻¹' V :
-        Set (fiber (cylinder C '' sectorSet (fun i => C.domRestrict (θ i)) j) x)) :=
-      isOpen_iff_eventually.2 fun t ht => continuous_subtypeVal.continuousAt.eventually
-        ((notMem_frontier_iff_eventually.1 fun h => hdisj t.property (hV ▸ h)).mono
-          fun _ hy => hy.2 ht)
-    exact ((hA.setOf_cons_mem x).subset_or_subset_of_ordConnected hord (hopen rfl)
-      (hopen (frontier_compl _)) (by simp)
+    have hclopen := isClopen_preimage_val_of_disjoint_frontier
+      (disjoint_right.2 fun _ => hdisj)
+    exact ((hA.setOf_cons_mem x).subset_or_subset_of_ordConnected hord hclopen.isOpen
+      (V := (fiber A x)ᶜ) (by simpa only [preimage_compl] using hclopen.compl.isOpen) (by simp)
         (disjoint_compl_right.mono inter_subset_right inter_subset_right)).imp_right
           fun h => disjoint_left.2 h
 
