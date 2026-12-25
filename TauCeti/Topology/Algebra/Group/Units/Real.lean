@@ -53,8 +53,7 @@ theorem mem_connectedComponent_iff_mul_pos_real {u v : ℝˣ} :
   -- The carrier of `Subgroup.connectedComponentOfOne ℝˣ` is `connectedComponent 1` by definition.
   have h1 : connectedComponent (1 : ℝˣ) = Units.posSubgroup ℝ :=
     congrArg SetLike.coe connectedComponentOfOne_real
-  rw [← mul_one u, ← smul_connectedComponent, Set.mem_smul_set_iff_inv_smul_mem, h1, smul_eq_mul,
-    SetLike.mem_coe, Units.mem_posSubgroup, Units.val_mul, Units.val_inv_eq_inv_val, mul_one,
-    mul_pos_iff, mul_pos_iff, _root_.inv_pos, _root_.inv_lt_zero]
+  rw [← mul_one u, ← smul_connectedComponent, Set.mem_smul_set_iff_inv_smul_mem, h1]
+  simp [mul_pos_iff]
 
 end Units

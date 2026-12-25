@@ -196,22 +196,20 @@ theorem Matrix.GeneralLinearGroup.continuous_prodEquiv_symm {n R S : Type*} [Fin
 theorem Matrix.GeneralLinearGroup.continuous_piEquiv {n ι : Type*} [Fintype n] [DecidableEq n]
     (R : ι → Type*) [∀ i, CommRing (R i)] [∀ i, TopologicalSpace (R i)] :
     Continuous (piEquiv (n := n) R) :=
-  -- `piEquiv` is by definition `Units.mapEquiv` of `Matrix.piRingEquiv` followed by
-  -- `MulEquiv.piUnits`, both continuous.
-  (ContinuousMulEquiv.piUnits (M := fun i ↦ Matrix n n (R i))).continuous.comp
-    (Continuous.units_map _ (continuous_pi fun i ↦
-      continuous_id.matrix_map (_root_.continuous_apply i)))
+  (continuous_pi fun i ↦ Continuous.generalLinearGroup_map (_root_.continuous_apply i)).congr
+    fun g ↦ funext fun i ↦ (piEquiv_apply_eq_map_eval R g i).symm
 
 /-- Assembling an invertible matrix over a product `Π i, R i` of commutative rings from its
 components, the inverse of `Matrix.GeneralLinearGroup.piEquiv`, is continuous for the units
 topologies. -/
 theorem Matrix.GeneralLinearGroup.continuous_piEquiv_symm {n ι : Type*} [Fintype n]
     [DecidableEq n] (R : ι → Type*) [∀ i, CommRing (R i)] [∀ i, TopologicalSpace (R i)] :
-    Continuous (piEquiv (n := n) R).symm :=
-  -- As for `continuous_piEquiv`, unfolding `piEquiv` to `Units.mapEquiv` and `MulEquiv.piUnits`.
-  (Continuous.units_map _ (continuous_matrix fun j k ↦ continuous_pi fun i ↦
-      ((_root_.continuous_apply i).matrix_elem j k))).comp
-    (ContinuousMulEquiv.piUnits (M := fun i ↦ Matrix n n (R i))).symm.continuous
+    Continuous (piEquiv (n := n) R).symm := by
+  refine Units.continuous_iff.2 ⟨continuous_matrix fun j k ↦ continuous_pi fun i ↦ ?_,
+    continuous_matrix fun j k ↦ continuous_pi fun i ↦ ?_⟩
+  · simpa using (Units.continuous_val.comp (_root_.continuous_apply i)).matrix_elem j k
+  · simpa [← map_inv] using (Units.continuous_coe_inv.comp
+      (_root_.continuous_apply (A := fun i ↦ GL n (R i)) i)).matrix_elem j k
 
 namespace Matrix.GeneralLinearGroup
 
