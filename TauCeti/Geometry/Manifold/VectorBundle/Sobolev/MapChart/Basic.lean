@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Sobolev.Map
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.TotalSpace
+import TauCeti.Data.Bundle.PartialEquiv
 import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
 import TauCeti.Geometry.Manifold.Sobolev.Map.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContinuousW1p
@@ -90,12 +90,12 @@ theorem exists_forall_mk_toSection_eq_symm (hn : 1 ≤ n)
     (hfΦ : ∀ x, (x, f x) ∈ Φ.target) :
     ∃ w : SobolevSection A volume p 1,
       ∀ x, TotalSpace.mk' F x (toSection w x) = Φ.symm (x, f x) := by
-  choose s hs using fun x ↦ Φ.exists_mk_eq_symm hproj (hfΦ x)
+  choose s hs using fun x ↦ Φ.toPartialEquiv.exists_mk_eq_symm hproj (hfΦ x)
   have hS : IsSobolevMap 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) p fun x ↦ TotalSpace.mk' F x (s x) := by
     simp only [hs]
     exact (isSobolevMap_id.prodMk hf).contMDiffOn_comp Φ.symm.contMDiffOn hn Φ.open_target hfΦ
   obtain ⟨hc, w, hw⟩ := (isSobolevMap_mk_iff_exists_represents A).1 hS
-  exact ⟨w, fun x ↦ by rw [← hs, eq_toSection hc hw]⟩
+  exact ⟨w, fun x ↦ by rw [← eq_toSection hc hw]; exact hs x⟩
 
 variable (Φ) in
 open scoped Classical in
@@ -114,7 +114,7 @@ def mapChart (h : HasContinuousRepresentatives A volume p 1) (hn : 1 ≤ n)
   target := {f | IsSobolevMap 𝓘(ℝ, E) J p f ∧ ∀ x, (x, f x) ∈ Φ.target}
   map_source' w hw := by
     refine ⟨isSobolevMap_snd_comp_toSection h hn hw, fun x ↦ ?_⟩
-    rw [Φ.prodMk_snd_apply_mk hproj (hw x)]
+    rw [Φ.toPartialEquiv.prodMk_snd_apply_mk hproj (hw x)]
     exact Φ.toPartialEquiv.map_source (hw x)
   map_target' f hf := by
     have hex := exists_forall_mk_toSection_eq_symm (A := A) hn hproj hf.1 hf.2
@@ -122,7 +122,7 @@ def mapChart (h : HasContinuousRepresentatives A volume p 1) (hn : 1 ≤ n)
     exact fun x ↦ hex.choose_spec x ▸ Φ.toPartialEquiv.map_target (hf.2 x)
   left_inv' w hw := by
     have hw' (x : M) : (x, (Φ (TotalSpace.mk' F x (toSection w x))).2) =
-        Φ (TotalSpace.mk' F x (toSection w x)) := Φ.prodMk_snd_apply_mk hproj (hw x)
+        Φ (TotalSpace.mk' F x (toSection w x)) := Φ.toPartialEquiv.prodMk_snd_apply_mk hproj (hw x)
     have hex : ∃ v : SobolevSection A volume p 1, ∀ x, TotalSpace.mk' F x (toSection v x) =
         Φ.symm (x, (Φ (TotalSpace.mk' F x (toSection w x))).2) :=
       ⟨w, fun x ↦ by rw [hw' x]; exact (Φ.toPartialEquiv.left_inv (hw x)).symm⟩

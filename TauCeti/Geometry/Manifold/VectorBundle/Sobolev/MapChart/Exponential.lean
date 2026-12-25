@@ -40,7 +40,10 @@ neighbourhood of `u(M)`
   `TauCeti.SobolevSection.expChart_target_of_forall_mem` when `u(M) ⊆ U`.
 * `TauCeti.SobolevSection.toSection_expChart_symm`: its inverse sends `f` to the section
   `x ↦ log_{u x} (f x)`, for the Riemannian logarithm.
-* `TauCeti.SobolevSection.expChart_zero`: it sends the zero section to `u`.
+* `TauCeti.SobolevSection.expChart_zero`, `TauCeti.SobolevSection.expChart_symm_self`: it sends the
+  zero section to `u`, and its inverse sends `u` to the zero section. These lie in its source and
+  target (`TauCeti.SobolevSection.zero_mem_expChart_source`,
+  `TauCeti.SobolevSection.mem_expChart_target_self`).
 * `TauCeti.SobolevSection.isOpen_expChart_source`: its source is open.
 * `TauCeti.SobolevSection.contDiffOn_expChart_trans_symm`: the transition map between the
   exponential charts at two smooth maps is smooth, on an open domain
@@ -161,6 +164,28 @@ theorem expChart_zero : expChart hu h hU hr 0 = u := by
   rw [expChart_apply]
   exact (congrArg (Manifold.riemannianExp J N (u x)) (congrFun (toSection_zero h) x)).trans
     (Manifold.riemannianExp_zero _)
+
+/-- If `u(M) ⊆ U` and `0 < r`, then the zero section lies in the source of the exponential chart. -/
+theorem zero_mem_expChart_source (huU : ∀ x, u x ∈ U) (hr₀ : 0 < r) :
+    0 ∈ (expChart (A := A) hu h hU hr).source := by
+  rw [expChart_source_of_forall_mem hu h hU hr huU]
+  intro x
+  exact ((congrArg (fun v : TangentSpace J (u x) ↦ ‖v‖) (congrFun (toSection_zero h) x)).trans
+    norm_zero).trans_lt hr₀
+
+/-- If `u(M) ⊆ U` and `0 < r`, then the centre `u` lies in the target of the exponential chart. -/
+theorem mem_expChart_target_self (huU : ∀ x, u x ∈ U) (hr₀ : 0 < r) :
+    ⇑u ∈ (expChart (A := A) hu h hU hr).target := by
+  simpa only [expChart_zero] using
+    (expChart hu h hU hr).map_source (zero_mem_expChart_source hu h hU hr huU hr₀)
+
+/-- If `u(M) ⊆ U` and `0 < r`, then the inverse of the exponential chart sends the centre `u` to the
+zero section. -/
+@[simp]
+theorem expChart_symm_self (huU : ∀ x, u x ∈ U) (hr₀ : 0 < r) :
+    (expChart (A := A) hu h hU hr).symm u = 0 := by
+  simpa only [expChart_zero] using
+    (expChart hu h hU hr).left_inv (zero_mem_expChart_source hu h hU hr huU hr₀)
 
 /-- The source of the exponential chart is open in the Banach space `W^{1,p}(u^* TN)`. -/
 theorem isOpen_expChart_source : IsOpen (expChart hu h hU hr).source := by
