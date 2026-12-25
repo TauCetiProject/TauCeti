@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 public import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.IsAlgClosed.Frobenius
 
 /-!
 # The finite subfields of a separably closed field of positive characteristic
@@ -136,37 +137,6 @@ theorem card_frobeniusFixedSubfield (hn : n ≠ 0) :
     rw [← Subfield.mem_toSubring, toSubring_frobeniusFixedSubfield])]
   exact natCard_frobeniusFixedSubring_of_splits K p hn hsplit
 
-/-- Over a separably closed field of characteristic `p`, for `n ≠ 0` and `k ≠ 0`, every element
-fixed by the `p ^ n`-power Frobenius is the trace `s + s ^ q + ⋯ + s ^ q ^ (k - 1)`, `q = p ^ n`,
-of an element `s` fixed by the `p ^ (n * k)`-power Frobenius. -/
-private theorem exists_mem_frobeniusFixedSubfield_sum_range_pow_eq_of_isSepClosed (hn : n ≠ 0)
-    {k : ℕ} (hk : k ≠ 0) {c : K} (hc : c ∈ frobeniusFixedSubfield K p n) :
-    ∃ s ∈ frobeniusFixedSubfield K p (n * k),
-      ∑ i ∈ Finset.range k, s ^ p ^ (n * i) = c := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  -- The polynomial `X + X ^ q + ⋯ + X ^ q ^ k - c` has derivative `1`, so it is separable and
-  -- has a root `s` in the separably closed field `K`.
-  have hzero (i : ℕ) : derivative (X ^ p ^ (n * (i + 1)) : K[X]) = 0 := by
-    rw [derivative_X_pow, (CharP.cast_eq_zero_iff K p _).mpr
-      (dvd_pow_self p (Nat.mul_ne_zero hn i.succ_ne_zero)), C_0, zero_mul]
-  have hder : derivative (∑ i ∈ Finset.range (k + 1), X ^ p ^ (n * i) - C c : K[X]) = 1 := by
-    simp [Finset.sum_range_succ', hzero]
-  obtain ⟨s, hs⟩ := IsSepClosed.exists_root
-    (∑ i ∈ Finset.range (k + 1), X ^ p ^ (n * i) - C c : K[X])
-    (fun h => one_ne_zero (hder.symm.trans
-      (derivative_of_natDegree_zero (natDegree_eq_of_degree_eq_some h))))
-    ((separable_def _).mpr (hder ▸ isCoprime_one_right))
-  have hsum : ∑ i ∈ Finset.range (k + 1), s ^ p ^ (n * i) = c := by
-    simpa [eval_finsetSum, sub_eq_zero] using hs
-  refine ⟨s, mem_frobeniusFixedSubfield.mpr ?_, hsum⟩
-  -- Raising the trace to the power `q` shifts its terms; the two ends are `s` and `s ^ q ^ k`.
-  have hshift : ∑ i ∈ Finset.range (k + 1), s ^ p ^ (n * (i + 1)) = c := by
-    rw [← mem_frobeniusFixedSubfield.mp hc, ← hsum, sum_pow_char_pow]
-    exact Finset.sum_congr rfl fun i _ => by rw [← pow_mul, ← pow_add, Nat.mul_succ]
-  have h := Finset.sum_range_succ (fun i => s ^ p ^ (n * i)) (k + 1)
-  rw [Finset.sum_range_succ' (fun i => s ^ p ^ (n * i)) (k + 1), hshift, hsum] at h
-  simpa using (add_left_cancel h).symm
-
 /-- The Frobenius-fixed subfield of a separably closed field is a copy of Mathlib's
 `GaloisField p n`, the two being finite fields of the same cardinality. The isomorphism is not
 canonical, which is why only its existence is recorded. -/
@@ -184,6 +154,29 @@ end IsSepClosed
 /-! ## The trace onto a finite subfield -/
 
 section Trace
+
+/-- Over an algebraically closed field of characteristic `p`, for `n ≠ 0` and `k ≠ 0`, every
+element fixed by the `p ^ n`-power Frobenius is the trace `s + s ^ q + ⋯ + s ^ q ^ (k - 1)`,
+`q = p ^ n`, of an element `s` fixed by the `p ^ (n * k)`-power Frobenius. -/
+private theorem exists_mem_frobeniusFixedSubfield_sum_range_pow_eq_of_isAlgClosed (K : Type*)
+    [Field K] [IsAlgClosed K] (p n : ℕ) [Fact p.Prime] [CharP K p] (hn : n ≠ 0)
+    {k : ℕ} (hk : k ≠ 0) {c : K} (hc : c ∈ frobeniusFixedSubfield K p n) :
+    ∃ s ∈ frobeniusFixedSubfield K p (n * k),
+      ∑ i ∈ Finset.range k, s ^ p ^ (n * i) = c := by
+  -- The trace is a nonzero combination of iterates of the `q`-power Frobenius, so it is surjective.
+  obtain ⟨s, hsum⟩ := surjective_sum_mul_iterateFrobenius (p := p) (Finset.range k)
+    (fun _ => (1 : K)) (Nat.pos_of_ne_zero hn)
+    ⟨0, Finset.mem_range.mpr (Nat.pos_of_ne_zero hk), one_ne_zero⟩ c
+  simp only [one_mul, iterateFrobenius_def] at hsum
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  refine ⟨s, mem_frobeniusFixedSubfield.mpr ?_, hsum⟩
+  -- Raising the trace to the power `q` shifts its terms; the two ends are `s` and `s ^ q ^ k`.
+  have hshift : ∑ i ∈ Finset.range (k + 1), s ^ p ^ (n * (i + 1)) = c := by
+    rw [← mem_frobeniusFixedSubfield.mp hc, ← hsum, sum_pow_char_pow]
+    exact Finset.sum_congr rfl fun i _ => by rw [← pow_mul, ← pow_add, Nat.mul_succ]
+  have h := Finset.sum_range_succ (fun i => s ^ p ^ (n * i)) (k + 1)
+  rw [Finset.sum_range_succ' (fun i => s ^ p ^ (n * i)) (k + 1), hshift, hsum] at h
+  simpa using (add_left_cancel h).symm
 
 variable (K : Type*) [Field K] (p n : ℕ) [ExpChar K p]
 
@@ -210,7 +203,7 @@ theorem exists_mem_frobeniusFixedSubfield_sum_range_pow_eq {k : ℕ}
   -- Solve the trace equation in an algebraic closure `Ω` of `K`.
   let Ω := AlgebraicClosure K
   have : CharP Ω p := charP_of_injective_algebraMap (algebraMap K Ω).injective p
-  obtain ⟨s, hs, hsum⟩ := exists_mem_frobeniusFixedSubfield_sum_range_pow_eq_of_isSepClosed Ω p n
+  obtain ⟨s, hs, hsum⟩ := exists_mem_frobeniusFixedSubfield_sum_range_pow_eq_of_isAlgClosed Ω p n
     (mul_ne_zero_iff.mp hnk).1 (mul_ne_zero_iff.mp hnk).2 (c := algebraMap K Ω c)
     (mem_frobeniusFixedSubfield.mpr (by rw [← map_pow, mem_frobeniusFixedSubfield.mp hc]))
   -- The image of the subfield of `K` with `q ^ k` elements is the one of `Ω`, so `s` lies in `K`.

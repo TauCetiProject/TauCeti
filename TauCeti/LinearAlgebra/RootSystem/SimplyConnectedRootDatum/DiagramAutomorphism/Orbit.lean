@@ -37,11 +37,14 @@ pairwise orthogonal, by Stembridge's Claim 4 applied to the rational root system
 two roots of one orbit is a root. In the excluded case `²A₂ₙ` the orbits `{α, ρ α}` with
 `α + ρ α` a root are exactly those with `⟨α, (ρ α)^∨⟩ ≠ 0`.
 
-The last section treats an orbit containing two roots `α` and `β` whose sum is a root. Then the
-type is `A₂ₙ`, which is simply laced, and `σ` is its chain reversal, an involution; and the sum of
-two roots exchanged by `ρ` is fixed by `ρ`
-(`TauCeti.DynkinType.diagramRootPerm_eq_self_of_root_eq_add`). These are the classes
-`{α, ρ α, α + ρ α}` of type `A₂` of the twisted root system of type `²A₂ₙ`.
+When one orbit contains two roots `α` and `β` whose sum is a root, the type is `A₂ₙ`, which is
+simply laced, and `σ` is its chain reversal, an involution; and the sum of two roots exchanged by
+`ρ` is fixed by `ρ` (`TauCeti.DynkinType.diagramRootPerm_eq_self_of_root_eq_add`). These are the
+classes `{α, ρ α, α + ρ α}` of type `A₂` of the twisted root system of type `²A₂ₙ`.
+
+The results on root sums under the iterates of `ρ` hold for every diagram symmetry, and for roots
+`α` and `β` that need not lie in one orbit: the iterates of `ρ` carry a root sum `γ = α + β` to
+the sum of the images, and when `ρ` fixes `γ` the orbits of `α` and `β` have the same length.
 
 ## Main results
 
@@ -291,6 +294,8 @@ theorem sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root (hσ : σ ∈ t.d
     ((root_add_root_mem_range_root_iff_of_sameCycle ht hσ h hne).mp hmem)
   refine Equiv.Perm.ext fun i => ?_
   rw [pow_two, Equiv.Perm.mul_apply, hrev, hrev, Fin.rev_rev, Equiv.Perm.one_apply]
+
+/-! ## Root sums under the iterates of the root permutation -/
 
 /-- **The iterates of the root permutation of a diagram symmetry preserve root sums.** If
 `γ = α + β` is a sum of roots, then `ρ^i γ = ρ^i α + ρ^i β` for every `i`. -/
