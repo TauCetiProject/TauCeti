@@ -205,7 +205,6 @@ theorem exists_isRepresenting_and_exists_cellChainSystem_isRepresenting_of_le_tw
               (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
               (fun x : criticalPoints 𝓘(ℝ, E) f ↦ hX.morseLatourCellBoundary c x) Γ ν := by
   obtain ⟨μ, hμ, S, hS⟩ := h.exists_isRepresenting_of_subsingleton_units hf hc hdense k
-    fun x y ↦ by have := hind x; omega
   exact ⟨μ, hμ, S, hS, h.exists_cellChainSystem_isRepresenting_of_le_two hf hc hdense k hind hμ hS⟩
 
 end Representing

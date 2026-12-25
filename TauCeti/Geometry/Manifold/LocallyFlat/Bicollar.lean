@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Geometry.Manifold.LocallyFlat.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Geometry.Manifold.CoordinateBall
+import TauCeti.Topology.Homeomorph.SetCongr
 import TauCeti.Topology.Homeomorph.Sigma
 
 /-!
@@ -355,19 +356,13 @@ theorem restrict (h : IsLocallyBicollared f) {U : Set N} (hU : IsOpen U) :
   have hR : IsOpen R := hU.preimage continuous_subtypeVal
   -- `W` and `R` are the two readings of `U ∩ V`, one as a subset of `U` and one as a subset of
   -- `V`; the homeomorphism between them only re-brackets the pair of membership proofs.
-  let e : W ≃ₜ R := {
-    toFun y := ⟨⟨y.val.val, y.property⟩, y.val.property⟩
-    invFun y := ⟨⟨y.val.val, y.property⟩, y.val.property⟩
-    left_inv _ := rfl
-    right_inv _ := rfl
-    continuous_toFun := by fun_prop
-    continuous_invFun := by fun_prop
-  }
+  let e : W ≃ₜ R := Homeomorph.Set.preimageValComm U V
   refine ⟨W, hW, hxV, ?_⟩
   -- Both routes out of `W` send `y` to `f y.1.1`: going through `V` reindexes the subtype and
   -- nothing else. Recording that as an equality of functions keeps the reindexing in view.
   have hcomp : ((f ∘ ((↑) : V → N)) ∘ ((↑) : R → V)) ∘ ⇑e = (f ∘ ((↑) : U → N)) ∘ ((↑) : W → U) :=
-    funext fun _ => rfl
+    funext fun y =>
+      congrArg (fun r : R => f r.val.val) (Homeomorph.Set.preimageValComm_apply U V y)
   exact hcomp ▸ (hb.restrict hR).comp_homeomorph e
 
 /-- Local bicollars are carried along by open embeddings of the ambient space. -/
