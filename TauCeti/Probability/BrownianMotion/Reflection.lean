@@ -16,8 +16,8 @@ import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Probability.Process.DyadicGrid.Continuous
 import TauCeti.Probability.Process.HittingTime
-import TauCeti.Probability.Process.HittingTime.Grid
 
 /-!
 # The reflection principle and running maximum of Brownian motion

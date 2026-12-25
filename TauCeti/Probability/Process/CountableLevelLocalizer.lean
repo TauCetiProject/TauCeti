@@ -42,7 +42,7 @@ sampling can therefore be applied without completing the filtration.
 ## Main results
 
 * `MeasureTheory.StronglyAdapted.exists_countable_range_isStoppingTime_between_level_hits`
-  constructs a stopping time with countable range between the hits of half a level and of the level.
+  constructs a stopping time with countable range between the hits of any two levels `a < C`.
 * `MeasureTheory.StronglyAdapted.exists_isLocalizingSequence_countable_range_level`
   constructs a native localizing sequence with countable ranges and centered stopped-path bounds.
 
@@ -70,16 +70,17 @@ section Real
 variable {X : ι → Ω → ℝ}
 
 /-- There is a countable-range stopping time on the raw filtration which, almost surely,
-lies between the continuous-path hits of half a positive level and that level. Path continuity
-is only almost sure; no stopping-time property of the comparison hits is asserted. -/
+lies between the continuous-path hits of two levels `a < C`, for instance `C / 2` and `C` if
+`0 < C`. Path continuity is only almost sure; no stopping-time property of the comparison hits is
+asserted. -/
 theorem exists_countable_range_isStoppingTime_between_level_hits
     (hX : StronglyAdapted ℱ X) (hc : ∀ᵐ ω ∂P, Continuous (X · ω))
-    {C : ℝ} (hC : 0 < C) :
+    {a C : ℝ} (haC : a < C) :
     ∃ ρ : Ω → WithTop ι, IsStoppingTime ℱ ρ ∧ (range ρ).Countable ∧
-      ∀ᵐ ω ∂P, Function.hittingAfter (X · ω) (Ici (C / 2)) ⊥ ≤ ρ ω ∧
+      ∀ᵐ ω ∂P, Function.hittingAfter (X · ω) (Ici a) ⊥ ≤ ρ ω ∧
         ρ ω ≤ Function.hittingAfter (X · ω) (Ici C) ⊥ := by
   have hXm (t : ι) : Measurable (X t) := (hX t).measurable.mono (ℱ.le t) le_rfl
-  obtain ⟨θ, -, hθ, hθlim⟩ := exists_seq_strictMono_tendsto' (half_lt_self hC)
+  obtain ⟨θ, -, hθ, hθlim⟩ := exists_seq_strictMono_tendsto' haC
   obtain ⟨σ, hσ, hσeq⟩ := TauCeti.Probability.exists_measurable_eq_hittingAfter_Ici hXm C ⊥
   -- The process is above each lower level at the hit of `C`.
   have hlevel (j : ℕ) : ∀ᵐ ω ∂P, ∀ t : ι, σ ω = t → X t ω ∈ Ioi (θ j) := by
@@ -90,7 +91,7 @@ theorem exists_countable_range_isStoppingTime_between_level_hits
     have hut : u = t := WithTop.coe_injective (hu.symm.trans hhit)
     exact (hθ j).2.trans_le (hut ▸ huc)
   -- Sample finely enough to detect the lower levels before that hit, up to summable errors.
-  obtain ⟨F, hF⟩ := TauCeti.exists_sampledHit_summable_misses (P := P.toFinite) hXm
+  obtain ⟨F, hF⟩ := TauCeti.exists_tsum_measure_lt_sampledHit_ne_top (P := P.toFinite) hXm
     (by simpa only [ae_toFinite] using hc.mono fun ω hω ↦ hω.isLeftContinuous) hσ
     (fun _ ↦ isOpen_Ioi) (fun j ↦ by simpa only [ae_toFinite] using hlevel j)
   have hle (j : ℕ) (ω : Ω) : Function.hittingAfter (X · ω) (Ici (θ j)) ⊥ ≤
@@ -99,7 +100,7 @@ theorem exists_countable_range_isStoppingTime_between_level_hits
       (TauCeti.hittingAfter_le_sampledHit fun _ _ ↦ bot_le)
   obtain ⟨ρ, hρ, hcount, heq⟩ := TauCeti.exists_countable_range_isStoppingTime_ae_eq_iInf
     (P := P.toFinite) (c := σ)
-    (fun j ↦ TauCeti.isStoppingTime_sampledHit hX.adapted measurableSet_Ioi (F j))
+    (fun j ↦ hX.adapted.isStoppingTime_sampledHit measurableSet_Ioi (F j))
     (fun j ↦ (TauCeti.finite_range_sampledHit X _ (F j)).countable)
     (by simpa only [ae_toFinite] using hc.mono fun ω hω ↦ (hσeq ω hω).symm ▸
       hω.tendsto_hittingAfter_Ici (fun j ↦ (hθ j).2.le) hθlim)
@@ -120,7 +121,7 @@ private theorem exists_monotone_level_stopping_times
         Function.hittingAfter (X · ω) (Ici (((n : ℝ) + 1) / 2)) ⊥ ≤ ρ n ω ∧
           ρ n ω ≤ Function.hittingAfter (X · ω) (Ici ((n : ℝ) + 1)) ⊥ := by
   have hex (n : ℕ) := hX.exists_countable_range_isStoppingTime_between_level_hits hc
-    (by positivity : (0 : ℝ) < (n : ℝ) + 1)
+    (half_lt_self (by positivity : (0 : ℝ) < (n : ℝ) + 1))
   choose η hη hcount hbounds using hex
   let ρ (n : ℕ) (ω : Ω) := (Finset.range (n + 1)).sup (fun j ↦ η j ω)
   have hmono (ω : Ω) : Monotone (ρ · ω) := fun i j hij ↦

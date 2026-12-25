@@ -34,9 +34,11 @@ almost surely.
 ## Main declarations
 
 * `TauCeti.sampledHit`: the first hit of a set along a finite set of times.
-* `TauCeti.isStoppingTime_sampledHit`: it is a stopping time.
-* `TauCeti.exists_sampledHit_summable_misses`: finite sampling sets for which the probabilities of
-  hitting later than a given random time are summable.
+* `TauCeti.sampledHit_eq_coe_iff`: its finite values are the least sampling times at which the
+  process lies in the set.
+* `MeasureTheory.Adapted.isStoppingTime_sampledHit`: it is a stopping time.
+* `TauCeti.exists_tsum_measure_lt_sampledHit_ne_top`: finite sampling sets for which the
+  probabilities of hitting later than a given random time have a finite sum.
 
 ## References
 
@@ -80,6 +82,36 @@ theorem sampledHit_eq_top_iff : sampledHit X s F ω = ⊤ ↔ ∀ u ∈ F, X u �
   refine forall₂_congr fun u _ ↦ ?_
   split_ifs with hu <;> simp [hu]
 
+/-- The sampled hit is the time `t` exactly when `t` is the least sampling time at which the process
+lies in the set. -/
+theorem sampledHit_eq_coe_iff :
+    sampledHit X s F ω = t ↔ t ∈ F ∧ X t ω ∈ s ∧ ∀ u ∈ F, X u ω ∈ s → t ≤ u := by
+  refine ⟨fun h ↦ ?_, fun ⟨htF, hts, hmin⟩ ↦
+    le_antisymm (sampledHit_le_iff.2 ⟨t, htF, le_rfl, hts⟩) ?_⟩
+  · have hmin (u : ι) (hu : u ∈ F) (hus : X u ω ∈ s) : t ≤ u :=
+      WithTop.coe_le_coe.1 (h ▸ sampledHit_le_iff.2 ⟨u, hu, le_rfl, hus⟩)
+    obtain ⟨u, hu, hut, hus⟩ := sampledHit_le_iff.1 h.le
+    obtain rfl := hut.antisymm (hmin u hu hus)
+    exact ⟨hu, hus, hmin⟩
+  · refine le_of_not_gt fun h ↦ ?_
+    obtain ⟨v, hv⟩ := WithTop.ne_top_iff_exists.1 h.ne_top
+    obtain ⟨u, hu, huv, hus⟩ := sampledHit_le_iff.1 hv.ge
+    exact ((hmin u hu hus).trans huv).not_gt (WithTop.coe_lt_coe.1 (hv ▸ h))
+
+/-- The sampled hit of a larger set comes no later. -/
+theorem sampledHit_set_antitone (X : ι → Ω → E) (F : Finset ι) (ω : Ω) :
+    Antitone fun s ↦ sampledHit X s F ω := fun s s' hs ↦ by
+  simp only [sampledHit_def]
+  refine Finset.inf_mono_fun fun u _ ↦ ?_
+  split_ifs with hu' hu hu
+  exacts [le_rfl, le_top, (hu' (hs hu)).elim, le_rfl]
+
+/-- The sampled hit along more sampling times comes no later. -/
+theorem sampledHit_finset_antitone (X : ι → Ω → E) (s : Set E) (ω : Ω) :
+    Antitone fun F ↦ sampledHit X s F ω := fun F F' hF ↦ by
+  simp only [sampledHit_def]
+  exact Finset.inf_mono hF
+
 /-- If all the sampling times are at least `a`, then the first hit after `a` precedes the sampled
 hit. No path regularity or measurability is needed. -/
 theorem hittingAfter_le_sampledHit {ι : Type*} [ConditionallyCompleteLinearOrder ι]
@@ -98,10 +130,7 @@ theorem finite_range_sampledHit (X : ι → Ω → E) (s : Set E) (F : Finset ι
   rintro _ ⟨ω, rfl⟩
   cases h : sampledHit X s F ω with
   | top => exact mem_insert _ _
-  | coe t =>
-    obtain ⟨u, huF, hut, hu⟩ := sampledHit_le_iff.1 h.le
-    refine mem_insert_of_mem _ ⟨u, huF, le_antisymm (WithTop.coe_le_coe.2 hut) (h ▸ ?_)⟩
-    exact sampledHit_le_iff.2 ⟨u, huF, le_rfl, hu⟩
+  | coe t => exact mem_insert_of_mem _ ⟨t, (sampledHit_eq_coe_iff.1 h).1, rfl⟩
 
 section Measurable
 
@@ -109,8 +138,9 @@ variable [MeasurableSpace E]
 
 /-- The first hit of a measurable set by an adapted process along finitely many times is a stopping
 time, without path regularity and without assumptions on the filtration. -/
-theorem isStoppingTime_sampledHit {m : MeasurableSpace Ω} {ℱ : Filtration ι m} (hX : Adapted ℱ X)
-    (hs : MeasurableSet s) (F : Finset ι) : IsStoppingTime ℱ (sampledHit X s F) := by
+theorem _root_.MeasureTheory.Adapted.isStoppingTime_sampledHit {m : MeasurableSpace Ω}
+    {ℱ : Filtration ι m} (hX : Adapted ℱ X) (hs : MeasurableSet s) (F : Finset ι) :
+    IsStoppingTime ℱ (sampledHit X s F) := by
   intro t
   have h : {ω | sampledHit X s F ω ≤ t} = ⋃ u ∈ F, ⋃ (_ : u ≤ t), X u ⁻¹' s := by
     ext ω
@@ -122,15 +152,8 @@ theorem isStoppingTime_sampledHit {m : MeasurableSpace Ω} {ℱ : Filtration ι 
 measurable at each time. -/
 theorem measurable_sampledHit {m : MeasurableSpace Ω} [TopologicalSpace ι] [OrderTopology ι]
     [SecondCountableTopology ι] (hX : ∀ t, Measurable (X t)) (hs : MeasurableSet s)
-    (F : Finset ι) : Measurable (sampledHit X s F) := by
-  classical
-  have h : sampledHit X s F =
-      F.inf fun u ω ↦ if X u ω ∈ s then (u : WithTop ι) else ⊤ := by
-    ext1 ω
-    rw [sampledHit_def, Finset.inf_apply]
-  rw [h]
-  exact Finset.inf_induction measurable_const (fun _ h₁ _ h₂ ↦ h₁.inf h₂)
-    fun u _ ↦ .ite (hX u hs) measurable_const measurable_const
+    (F : Finset ι) : Measurable (sampledHit X s F) :=
+  (Adapted.isStoppingTime_sampledHit (ℱ := Filtration.const ι m le_rfl) hX hs F).measurable'
 
 end Measurable
 
@@ -141,9 +164,9 @@ variable [TopologicalSpace ι] [OrderTopology ι] [TopologicalSpace E] {d : ℕ 
 /-- If a path is left-continuous at a time `t` at which it lies in an open set, then sampling along
 sufficiently many terms of a dense sequence detects the open set no later than time `t`. The
 sequence has to contain `t` if `t` is isolated on the left. -/
-theorem eventually_sampledHit_image_range_le [DecidableEq ι] (hd : DenseRange d)
-    (hiso : 𝓝[<] t = ⊥ → t ∈ range d) (hc : ContinuousWithinAt (X · ω) (Iio t) t)
-    (hs : s ∈ 𝓝 (X t ω)) :
+theorem _root_.DenseRange.eventually_sampledHit_image_range_le [DecidableEq ι]
+    (hd : DenseRange d) (hiso : 𝓝[<] t = ⊥ → t ∈ range d)
+    (hc : ContinuousWithinAt (X · ω) (Iio t) t) (hs : s ∈ 𝓝 (X t ω)) :
     ∀ᶠ n in atTop, sampledHit X s ((Finset.range n).image d) ω ≤ t := by
   obtain ⟨_, ⟨k, rfl⟩, hkt, hk⟩ : ∃ u ∈ range d, u ≤ t ∧ X u ω ∈ s :=
     Dense.exists_mem_Ici_apply_mem (ι := ιᵒᵈ) hd hiso hc hs
@@ -169,7 +192,7 @@ theorem tendsto_measure_lt_sampledHit_image_range [DecidableEq ι] (hX : ∀ t, 
     cases ht : σ ω with
     | top => simp
     | coe t =>
-      filter_upwards [eventually_sampledHit_image_range_le hd (hiso t) (hω t)
+      filter_upwards [hd.eventually_sampledHit_image_range_le (hiso t) (hω t)
         (hs.mem_nhds (hωs t ht))] with n hn
       simpa [ht] using hn
   simpa using tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure atTop .empty
@@ -179,7 +202,7 @@ theorem tendsto_measure_lt_sampledHit_image_range [DecidableEq ι] (hX : ∀ t, 
 of the open sets `U j` at time `σ` whenever `σ` is finite. Then there are finite sets `F j` of times
 such that the probabilities that the first hit of `U j` along `F j` comes after `σ` have a finite
 sum. In particular, the Borel–Cantelli lemma applies to these events. -/
-theorem exists_sampledHit_summable_misses (hX : ∀ t, Measurable (X t))
+theorem exists_tsum_measure_lt_sampledHit_ne_top (hX : ∀ t, Measurable (X t))
     (hc : ∀ᵐ ω ∂P, IsLeftContinuous (X · ω)) (hσ : Measurable σ) {U : ℕ → Set E}
     (hU : ∀ j, IsOpen (U j)) (hσU : ∀ j, ∀ᵐ ω ∂P, ∀ t : ι, σ ω = t → X t ω ∈ U j) :
     ∃ F : ℕ → Finset ι, ∑' j, P {ω | σ ω < sampledHit X (U j) (F j) ω} ≠ ∞ := by
@@ -191,14 +214,13 @@ theorem exists_sampledHit_summable_misses (hX : ∀ t, Measurable (X t))
       | top => rfl
       | coe t => exact isEmptyElim t
     simp [h]
-  obtain ⟨D, hDc, hD⟩ := TopologicalSpace.exists_countable_dense ι
-  obtain ⟨d, hdD⟩ := (hDc.union countable_setOfPred_isolated_left).exists_eq_range
-    (hD.nonempty.mono subset_union_left)
-  have hd : Dense (range d) := hdD ▸ hD.mono subset_union_left
+  obtain ⟨D, hDc, hD, hiso⟩ :=
+    TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem ιᵒᵈ
+  obtain ⟨d, rfl⟩ := hDc.exists_eq_range hD.nonempty
   have hmiss (j : ℕ) : ∃ n, P {ω | σ ω < sampledHit X (U j) ((Finset.range n).image d) ω} ≤
       (2⁻¹ : ℝ≥0∞) ^ j :=
-    ((tendsto_measure_lt_sampledHit_image_range hX hc hσ (hU j) (hσU j) hd
-      fun t ht ↦ hdD ▸ Or.inr ht).eventually_le_const (by simp [pos_iff_ne_zero])).exists
+    ((tendsto_measure_lt_sampledHit_image_range hX hc hσ (hU j) (hσU j) hD
+      hiso).eventually_le_const (by simp [pos_iff_ne_zero])).exists
   choose n hn using hmiss
   refine ⟨fun j ↦ (Finset.range (n j)).image d, ne_top_of_le_ne_top ?_ (tsum_le_tsum hn)⟩
   simp

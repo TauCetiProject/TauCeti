@@ -24,11 +24,14 @@ without greatest element. When moreover the time axis is second-countable, a cou
 exists, making open-set hitting times ambient-measurable for everywhere right-continuous processes
 and almost-everywhere measurable under almost-sure right-continuity.
 
-For a continuous path on a conditionally complete linear order with the order topology, the first
-hit of a closed upper level from any starting time is the supremum of the first strict hits of
-levels approaching it from below. Strict hits being hits of open sets, this makes closed level hits
-of real processes on a second-countable order with a least element ambient-measurable when all the
-paths are continuous, and almost-everywhere measurable when almost all of them are.
+For a continuous path on a conditionally complete linear order with a least element and the order
+topology, the first hit of a closed upper level from any starting time is the supremum of the first
+strict hits of levels approaching it from below. Strict hits being hits of open sets, if moreover
+the order is second-countable, then there is an ambient-measurable time which agrees with the closed
+level hit of a real process on every continuous path. The measurability of the closed hits
+themselves, when all or almost all paths are continuous, is
+`MeasureTheory.measurable_hittingAfter_of_isClosed` and
+`MeasureTheory.aemeasurable_hittingAfter_of_isClosed`, for any closed set.
 
 This distinction matters on raw filtrations: almost-sure continuity alone does not make a
 literal pathwise hitting time a stopping time. The measurable representative supplied here is
@@ -273,24 +276,6 @@ theorem exists_measurable_eq_hittingAfter_Ici (hX : ∀ t, Measurable (X t)) (c 
   refine ⟨fun ω ↦ ⨆ n, τ n ω, .iSup hτ, fun ω hω ↦ ?_⟩
   rw [hω.hittingAfter_Ici_eq_iSup hθc hθ]
   exact iSup_congr fun n ↦ heq n ω hω.isRightContinuous
-
-/-- Closed level hits of an everywhere-continuous process with measurable evaluations are
-ambient-measurable. -/
-theorem measurable_hittingAfter_Ici (hX : ∀ t, Measurable (X t))
-    (hc : ∀ ω, Continuous (fun t ↦ X t ω)) (c : ℝ) (a : ι) :
-    Measurable (fun ω ↦ Function.hittingAfter (X · ω) (Ici c) a) := by
-  obtain ⟨τ, hτ, heq⟩ := exists_measurable_eq_hittingAfter_Ici hX c a
-  have h : τ = fun ω ↦ Function.hittingAfter (X · ω) (Ici c) a := funext fun ω ↦ heq ω (hc ω)
-  rwa [h] at hτ
-
-/-- Closed level hits of a process with measurable evaluations and almost-surely continuous
-paths are almost-everywhere measurable, even on an incomplete ambient space. This does not
-assert the raw-filtration stopping-time property. -/
-theorem aemeasurable_hittingAfter_Ici {P : Measure Ω} (hX : ∀ t, Measurable (X t))
-    (hc : ∀ᵐ ω ∂P, Continuous (fun t ↦ X t ω)) (c : ℝ) (a : ι) :
-    AEMeasurable (fun ω ↦ Function.hittingAfter (X · ω) (Ici c) a) P := by
-  obtain ⟨τ, hτ, heq⟩ := exists_measurable_eq_hittingAfter_Ici hX c a
-  exact hτ.aemeasurable.congr (hc.mono fun ω hω ↦ heq ω hω)
 
 end Level
 
