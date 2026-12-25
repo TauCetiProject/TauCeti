@@ -10,6 +10,9 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.Algebra.CharP.LocalRing
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 public import TauCeti.Topology.Algebra.Valued.RootsOfUnity
+public import TauCeti.Data.ZMod.MonoidHomEquiv
+public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import TauCeti.FieldTheory.Minpoly.MultisetProd
 import TauCeti.Algebra.Group.End
@@ -76,6 +79,9 @@ Specializing the general local-field unramified-extension results in
   `PadicAlgCl p` with `p ∤ n` within norm `< 1` agree.
 * `AlgEquiv.pow_apply_eq_self_of_pow_prime_pow_sub_one_eq_one`: for every
   `σ ∈ Gal(PadicAlgCl p / ℚ_[p])`, `σ ^ f` fixes the `(p ^ f - 1)`-th roots of unity.
+* `TauCeti.PadicAlgCl.primePowPrimitiveRoot`: a chosen primitive `p ^ m`-th root of unity `ζ`.
+* `TauCeti.PadicAlgCl.zmodPowToUnits`: the injective map `ℤ/p^m → (PadicAlgCl p)ˣ`, `k ↦ ζ ^ k`,
+  which is Galois equivariant for the cyclotomic character (`zmodPowToUnits_map`).
 
 ## Provenance
 
@@ -267,3 +273,80 @@ theorem pow_apply_eq_self_of_pow_prime_pow_sub_one_eq_one {f : ℕ}
   rw [AlgEquiv.coe_pow, h]
 
 end AlgEquiv
+
+namespace TauCeti.PadicAlgCl
+
+variable {p : ℕ} [Fact p.Prime]
+
+variable (p) in
+/-- A primitive `p ^ m`-th root of unity in `PadicAlgCl p`, chosen once and for all. -/
+def primePowPrimitiveRoot (m : ℕ) : (PadicAlgCl p)ˣ :=
+  have : NeZero ((p ^ m : ℕ) : PadicAlgCl p) :=
+    ⟨Nat.cast_ne_zero.mpr (pow_ne_zero m (Fact.out : p.Prime).ne_zero)⟩
+  (IsUnit.of_pow_eq_one (HasEnoughRootsOfUnity.exists_isPrimitiveRoot (PadicAlgCl p)
+    (p ^ m)).choose_spec.pow_eq_one (pow_ne_zero m (Fact.out : p.Prime).ne_zero)).unit
+
+/-- `primePowPrimitiveRoot p m` is a primitive `p ^ m`-th root of unity. -/
+theorem isPrimitiveRoot_primePowPrimitiveRoot (m : ℕ) :
+    IsPrimitiveRoot (primePowPrimitiveRoot p m : PadicAlgCl p) (p ^ m) := by
+  have : NeZero ((p ^ m : ℕ) : PadicAlgCl p) :=
+    ⟨Nat.cast_ne_zero.mpr (pow_ne_zero m (Fact.out : p.Prime).ne_zero)⟩
+  rw [primePowPrimitiveRoot, IsUnit.unit_spec]
+  exact (HasEnoughRootsOfUnity.exists_isPrimitiveRoot (PadicAlgCl p) (p ^ m)).choose_spec
+
+/-- `primePowPrimitiveRoot p m` has order dividing `p ^ m`. -/
+theorem primePowPrimitiveRoot_pow (m : ℕ) : primePowPrimitiveRoot p m ^ (p ^ m) = 1 :=
+  Units.ext <| by
+    rw [Units.val_pow_eq_pow_val, Units.val_one]
+    exact (isPrimitiveRoot_primePowPrimitiveRoot m).pow_eq_one
+
+variable (p) in
+/-- The embedding `ℤ / p ^ m → (PadicAlgCl p)ˣ`, `k ↦ ζ ^ k`, for `ζ = primePowPrimitiveRoot p m`:
+`ℤ/p^m(1)` as the group of `p ^ m`-th roots of unity. -/
+def zmodPowToUnits (m : ℕ) : ZMod (p ^ m) →+ Additive (PadicAlgCl p)ˣ :=
+  ZMod.liftOfNsmulEqZero (Additive.ofMul (primePowPrimitiveRoot p m)) <| by
+    rw [← ofMul_pow, primePowPrimitiveRoot_pow, ofMul_one]
+
+/-- `zmodPowToUnits` sends the class of `k : ℤ` to `ζ ^ k`. -/
+@[simp]
+theorem zmodPowToUnits_intCast (m : ℕ) (k : ℤ) :
+    (zmodPowToUnits p m k).toMul = primePowPrimitiveRoot p m ^ k := by
+  rw [zmodPowToUnits, ZMod.liftOfNsmulEqZero_intCast, toMul_zsmul, toMul_ofMul]
+
+/-- `zmodPowToUnits` sends the class of `k : ℕ` to `ζ ^ k`. -/
+@[simp]
+theorem zmodPowToUnits_natCast (m k : ℕ) :
+    (zmodPowToUnits p m k).toMul = primePowPrimitiveRoot p m ^ k := by
+  rw [← Int.cast_natCast, zmodPowToUnits_intCast, zpow_natCast]
+
+/-- `zmodPowToUnits` is injective. -/
+theorem zmodPowToUnits_injective (m : ℕ) : Function.Injective (zmodPowToUnits p m) := by
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+  obtain ⟨k, rfl⟩ := ZMod.natCast_zmod_surjective x
+  have h := congrArg Additive.toMul hx
+  rw [zmodPowToUnits_natCast, toMul_zero] at h
+  have h' := (isPrimitiveRoot_primePowPrimitiveRoot (p := p) m).pow_eq_one_iff_dvd k
+  rw [← Units.val_pow_eq_pow_val, h, Units.val_one] at h'
+  exact (ZMod.natCast_eq_zero_iff k (p ^ m)).mpr (h'.mp rfl)
+
+/-- `zmodPowToUnits` is Galois equivariant: `σ` acts on `ℤ/p^m(1)` through the cyclotomic
+character. -/
+theorem zmodPowToUnits_map (σ : PadicAlgCl p ≃+* PadicAlgCl p) (m : ℕ) (x : ZMod (p ^ m)) :
+    Units.map σ (zmodPowToUnits p m x).toMul =
+      (zmodPowToUnits p m
+        (PadicInt.toZModPow m (cyclotomicCharacter (PadicAlgCl p) p σ : ℤ_[p]) * x)).toMul := by
+  obtain ⟨k, rfl⟩ := ZMod.natCast_zmod_surjective x
+  obtain ⟨c, hc⟩ := ZMod.natCast_zmod_surjective
+    (PadicInt.toZModPow m (cyclotomicCharacter (PadicAlgCl p) p σ : ℤ_[p]))
+  have hσ : σ (primePowPrimitiveRoot p m : PadicAlgCl p) =
+      (primePowPrimitiveRoot p m : PadicAlgCl p) ^ c := by
+    rw [cyclotomicCharacter.spec p σ _ (isPrimitiveRoot_primePowPrimitiveRoot m).pow_eq_one,
+      ← hc, ZMod.val_natCast]
+    conv_rhs => rw [← Nat.mod_add_div c (p ^ m), pow_add, pow_mul,
+      (isPrimitiveRoot_primePowPrimitiveRoot m).pow_eq_one, one_pow, mul_one]
+  rw [← hc, ← Nat.cast_mul, zmodPowToUnits_natCast, zmodPowToUnits_natCast]
+  ext
+  rw [Units.coe_map, Units.val_pow_eq_pow_val, map_pow, MonoidHom.coe_ofClass, hσ,
+    Units.val_pow_eq_pow_val, pow_mul]
+
+end TauCeti.PadicAlgCl

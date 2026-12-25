@@ -11,13 +11,12 @@ public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import Mathlib.RingTheory.Length
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
+public import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
+public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.Action
 
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.RepresentationTheory.PeriodRing.Cocycle.Comparison
-import TauCeti.Algebra.Group.Action.MulDistribMulAction
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Twist
-import TauCeti.RepresentationTheory.PeriodRing.ScalarCharacter
 
 /-!
 # Classes of Galois lattices, pairings and cup-orthogonal cocycles
@@ -29,20 +28,39 @@ Let `j : Γ →* Gal(PadicAlgCl p / ℚ_[p])`, and let `O` be a `ℤ_[p]`-algebr
 killing an inertia element (`TauCeti.GaloisRep.IsPotentiallyMaxAdmissible`,
 `TauCeti.GaloisRep.IsKilledBy`).
 
+These are the cochain-level forms of the objects of Bloch–Kato theory (Bloch and Kato,
+*L-functions and Tamagawa numbers of motives*, 1990). When `j` is an open embedding, the
+crystalline cocycles of `L` represent the classes of `H¹_f(Γ, L)`. For a pairing `P` of `Y`
+and `L` modulo `p ^ m`, `P.IsCupCoboundary a c` says that the cup product of the classes of `a`
+and `c` through the form of `P`, with values in `H²(Γ, μ_{p^m})`, vanishes. `cupOrthogonal`,
+`dualDefect` and `HasCupExponent` measure how far `H¹_f(Γ, L)` is from being orthogonal under
+these cup products to the `H¹_f(Γ, Y)` of the lattices `Y` of a class.
+
 ## Main definitions
 
 * `TauCeti.GaloisLattice.tateDual`, `TauCeti.GaloisLattice.tensor`: `Hom_O(L, O(1))` and `Y ⊗_O L`.
 * `TauCeti.GaloisLattice.crysCocycles`: the crystalline cocycles of a lattice, an `O`-submodule.
 * `TauCeti.GaloisLattice.InClass`: the class of lattices given by admissibility along a filter,
   allowed Hodge–Tate jumps and polynomials that kill inertia elements.
-* `TauCeti.GaloisLattice.Pairing`: an `O(1)`-valued form on `Y ⊗ L` whose coboundary is `p ^ m`
-  times a crystalline cocycle, with a `ℤ_[p]`-linear form on `O`.
+* `TauCeti.GaloisRep.cyclotomicRep`: `O(1)`, the action of `Γ` on `O` by the cyclotomic character.
+* `TauCeti.GaloisLattice.Pairing`: an `O(1)`-valued form on `Y ⊗ L`, equivariant modulo `p ^ m`,
+  with a `ℤ_[p]`-linear form on `O`.
 * `TauCeti.GaloisLattice.cupOrthogonal`: the functions `Γ → L` whose cup products with the
   crystalline cocycles of the lattices of a class are coboundaries.
 * `TauCeti.GaloisLattice.dualDefect`: the length of the crystalline cocycles of `L` modulo those in
   `cupOrthogonal`.
 * `TauCeti.GaloisLattice.HasCupExponent`: `p ^ e` carries the crystalline cocycles of `L` into
   `cupOrthogonal`.
+
+## Main results
+
+* `TauCeti.GaloisLattice.InClass.of_cyclotomic_pow`: a lattice on which `Γ` acts near `1` by a power
+  of the cyclotomic character lies in the classes with that jump.
+* `TauCeti.GaloisLattice.Pairing.exists_crysCocycle`: when `O` has no `p`-torsion, the coboundary of
+  the form of a pairing is `p ^ m` times a crystalline cocycle.
+* `TauCeti.GaloisLattice.Pairing.isCupCoboundary_iff`: the cup product cochain is the coboundary of
+  a locally constant `Γ → (PadicAlgCl p)ˣ`.
+* `TauCeti.GaloisLattice.hasCupExponent_zero_iff`: cup exponent `0` means dual defect `0`.
 
 ## Provenance
 
@@ -84,6 +102,36 @@ structure GaloisLattice (p : ℕ) [Fact p.Prime] (O : Type u) [CommRing O] [Alge
   /-- The `O`-linear action of `Γ`. -/
   ρ : Representation O Γ Carrier
 
+namespace GaloisRep
+
+variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [Algebra ℤ_[p] O] {Γ : Type*} [Group Γ]
+
+/-- The cyclotomic character `χ ∘ j` of `Γ`. -/
+noncomputable def cyclotomicCharacterComp (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :
+    Γ →* ℤ_[p]ˣ :=
+  (_root_.cyclotomicCharacter (PadicAlgCl p) p).comp
+    ((MulSemiringAction.toRingEquiv _ (PadicAlgCl p)).comp j)
+
+/-- The cyclotomic character of `Γ` at `γ` is that of `j γ`. -/
+theorem cyclotomicCharacterComp_apply (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (γ : Γ) :
+    cyclotomicCharacterComp j γ =
+      _root_.cyclotomicCharacter (PadicAlgCl p) p (j γ).toRingEquiv := by
+  simp [cyclotomicCharacterComp]
+
+variable (O) in
+/-- `O(1)`: the action of `Γ` on `O` by the cyclotomic character. -/
+noncomputable def cyclotomicRep (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :
+    Representation O Γ O :=
+  (Units.coeHom (Module.End O O)).comp
+    ((Units.map (algebraMap ℤ_[p] (Module.End O O)).toMonoidHom).comp (cyclotomicCharacterComp j))
+
+/-- `γ` acts on `O(1)` by multiplication by `χ(j γ)`. -/
+theorem cyclotomicRep_apply (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (γ : Γ) (x : O) :
+    GaloisRep.cyclotomicRep O j γ x = (cyclotomicCharacterComp j γ : ℤ_[p]) • x := by
+  simp [cyclotomicRep, Module.algebraMap_end_apply]
+
+end GaloisRep
+
 namespace GaloisLattice
 
 attribute [instance] addCommGroup moduleO moduleZp isScalarTower free finite
@@ -92,83 +140,20 @@ variable {p : ℕ} [Fact p.Prime] {O : Type u} [CommRing O] [Algebra ℤ_[p] O] 
 
 instance : CoeSort (GaloisLattice p O Γ) (Type u) := ⟨Carrier⟩
 
-/-- The cyclotomic character `χ ∘ j` of `Γ`. -/
-noncomputable def cyclotomicCharacter (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :
-    Γ →* ℤ_[p]ˣ :=
-  (_root_.cyclotomicCharacter (PadicAlgCl p) p).comp
-    ((MulSemiringAction.toRingEquiv _ (PadicAlgCl p)).comp j)
-
-/-- The cyclotomic character of `Γ` at `γ` is that of `j γ`. -/
-theorem cyclotomicCharacter_apply (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (γ : Γ) :
-    cyclotomicCharacter j γ = _root_.cyclotomicCharacter (PadicAlgCl p) p (j γ).toRingEquiv := by
-  simp [cyclotomicCharacter]
-
-variable (O) in
-/-- `O(1)`: the action of `Γ` on `O` by the cyclotomic character. -/
-noncomputable def cyclotomicRep (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :
-    Representation O Γ O :=
-  (Units.coeHom (Module.End O O)).comp
-    ((Units.map (algebraMap ℤ_[p] (Module.End O O)).toMonoidHom).comp (cyclotomicCharacter j))
-
-/-- `γ` acts on `O(1)` by multiplication by `χ(j γ)`. -/
-theorem cyclotomicRep_apply (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (γ : Γ) (x : O) :
-    cyclotomicRep O j γ x = (cyclotomicCharacter j γ : ℤ_[p]) • x := by
-  simp [cyclotomicRep, Module.algebraMap_end_apply]
-
 variable (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (Y L : GaloisLattice p O Γ)
 
 /-- The twisted dual `L^∨(1) = Hom_O(L, O(1))` of a lattice `L`. -/
 noncomputable abbrev tateDual : GaloisLattice p O Γ :=
-  ⟨L.Carrier →ₗ[O] O, L.ρ.linHom (cyclotomicRep O j)⟩
+  ⟨L.Carrier →ₗ[O] O, L.ρ.linHom (GaloisRep.cyclotomicRep O j)⟩
 
 /-- The tensor product `Y ⊗_O L` of two lattices, with the diagonal action of `Γ`. -/
 noncomputable abbrev tensor : GaloisLattice p O Γ :=
   ⟨Y.Carrier ⊗[O] L.Carrier, Y.ρ.tprod L.ρ⟩
 
-variable (p) in
-/-- A primitive `p ^ m`-th root of unity in `PadicAlgCl p`, chosen once and for all. -/
-noncomputable def primitiveRootPow (m : ℕ) : (PadicAlgCl p)ˣ :=
-  have : NeZero ((p ^ m : ℕ) : PadicAlgCl p) :=
-    ⟨Nat.cast_ne_zero.mpr (pow_ne_zero m (Fact.out : p.Prime).ne_zero)⟩
-  (IsUnit.of_pow_eq_one (HasEnoughRootsOfUnity.exists_isPrimitiveRoot (PadicAlgCl p)
-    (p ^ m)).choose_spec.pow_eq_one (pow_ne_zero m (Fact.out : p.Prime).ne_zero)).unit
-
-/-- `primitiveRootPow p m` is a primitive `p ^ m`-th root of unity. -/
-theorem isPrimitiveRoot_primitiveRootPow (m : ℕ) :
-    IsPrimitiveRoot (primitiveRootPow p m : PadicAlgCl p) (p ^ m) := by
-  have : NeZero ((p ^ m : ℕ) : PadicAlgCl p) :=
-    ⟨Nat.cast_ne_zero.mpr (pow_ne_zero m (Fact.out : p.Prime).ne_zero)⟩
-  rw [primitiveRootPow, IsUnit.unit_spec]
-  exact (HasEnoughRootsOfUnity.exists_isPrimitiveRoot (PadicAlgCl p) (p ^ m)).choose_spec
-
-variable (p) in
-/-- The embedding `ℤ / p ^ m → (PadicAlgCl p)ˣ`, `k ↦ ζ ^ k`, for `ζ = primitiveRootPow p m`. -/
-noncomputable def zmodPowToUnits (m : ℕ) : ZMod (p ^ m) →+ Additive (PadicAlgCl p)ˣ :=
-  ZMod.lift (p ^ m) ⟨zmultiplesHom _ (Additive.ofMul (primitiveRootPow p m)), by
-    have h : primitiveRootPow p m ^ (p ^ m) = 1 := Units.ext <| by
-      rw [Units.val_pow_eq_pow_val, Units.val_one]
-      exact (isPrimitiveRoot_primitiveRootPow m).pow_eq_one
-    rw [zmultiplesHom_apply, natCast_zsmul, ← ofMul_pow, h, ofMul_one]⟩
-
 section Classes
 
 open GaloisRep
 
-
-omit [Algebra ℤ_[p] O] in
-/-- `σ` multiplies the period `t` of `B_max` by the cyclotomic character `χ(σ)`. -/
-theorem _root_.TauCeti.GaloisRep.bMaxGaloisAction_period
-    (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
-    bMaxGaloisAction p σ (algebraMap (Perfectoid.BMaxPlus p (periodRootSystem p)) (BMax p)
-      (Perfectoid.toBMaxPlus p (periodRootSystem p)
-        (Perfectoid.bCrisPlusPeriod p (periodRootSystem p)))) =
-    algebraMap ℤ_[p] (BMax p) (_root_.cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val *
-      algebraMap (Perfectoid.BMaxPlus p (periodRootSystem p)) (BMax p)
-        (Perfectoid.toBMaxPlus p (periodRootSystem p)
-          (Perfectoid.bCrisPlusPeriod p (periodRootSystem p))) := by
-  rw [bMaxGaloisAction_apply, Perfectoid.BMaxAwayPeriod.mapMonoidHom_algebraMap,
-    PadicComplexInt.mapMonoidHom_toBMaxPlus_bCrisPlusPeriod
-      (isPrimitiveRootSystem_periodRootSystem p), map_mul, ← IsScalarTower.algebraMap_apply]
 
 /-- The crystalline cocycles of a lattice `L`: the cocycles `c : Γ → L` with `1 ⊗ c γ = γ y - y` in
 `B_max ⊗ L` for one `y` and all `γ`, where `Γ` acts on `B_max` through `j`
@@ -266,61 +251,41 @@ theorem InClass.isKilledBy (h : InClass j Y F K U) ⦃s : Γ⦄ ⦃Q : Polynomia
     IsKilledBy j (Y.ρ.restrictScalars ℤ_[p]) s 0 Q :=
   h.2.2 s Q hK hs
 
-/-- A lattice in the class along a filter `F` lies in the class along every smaller filter. -/
-theorem InClass.mono_filter {F' : Filter Γ} (h : InClass j Y F K U) (hF : F' ≤ F) :
-    InClass j Y F' K U := by
+/-- The classes are antitone in the filter and in the killing relation, and monotone in the
+sets of jumps. -/
+theorem InClass.mono {F' : Filter Γ} {K' : Γ → Polynomial O → Prop}
+    {U' : (O →+* ℂ_[p]) → Finset ℤ} (h : InClass j Y F K U) (hF : F' ≤ F)
+    (hK : ∀ s Q, K' s Q → K s Q) (hU : ∀ g, U g ⊆ U' g) : InClass j Y F' K' U' := by
   let := bMaxAction j
   have := smulCommClass_bMaxAction j
   exact ⟨(Y.ρ.restrictScalars ℤ_[p]).periodComparisonFilter_surjective_of_le
-    (sup_le_sup_left hF _) h.periodComparisonFilter_surjective, h.2⟩
+    (sup_le_sup_left hF _) h.periodComparisonFilter_surjective,
+    fun g hg u hu ↦ hU g (h.mem_of_hodgeTateJump_ne_zero hg hu),
+    fun s Q hKQ hs ↦ h.isKilledBy (hK s Q hKQ) hs⟩
 
 /-- A lattice in the class is potentially `B_max`-admissible. -/
 theorem InClass.isPotentiallyMaxAdmissible (h : InClass j Y F K U) :
     IsPotentiallyMaxAdmissible j (Y.ρ.restrictScalars ℤ_[p]) := by
   let := bMaxAction j
   have := smulCommClass_bMaxAction j
-  -- The potential periods are the periods fixed by almost all `γ` for `(𝓝 1).comap j`.
-  have hpp : (potentialPeriods j (Y.ρ.restrictScalars ℤ_[p]) : Set (BMax p ⊗[ℤ_[p]] Y)) =
-      (Y.ρ.restrictScalars ℤ_[p]).periodInvariantsFilter (BMax p) ℤ_[p] ((𝓝 1).comap j) := by
-    ext x
-    rw [SetLike.mem_coe, SetLike.mem_coe, mem_potentialPeriods_iff,
-      Representation.mem_periodInvariantsFilter_iff]
-    simp only [periodAction_bMaxAction_apply]
-  rw [isPotentiallyMaxAdmissible_iff_span_eq_top, hpp,
-    ← Representation.periodComparisonFilter_surjective_iff_span_eq_top]
-  exact (Y.ρ.restrictScalars ℤ_[p]).periodComparisonFilter_surjective_of_le le_sup_left
-    h.periodComparisonFilter_surjective
+  exact (isPotentiallyMaxAdmissible_iff_periodComparisonFilter_surjective j _).2
+    ((Y.ρ.restrictScalars ℤ_[p]).periodComparisonFilter_surjective_of_le le_sup_left
+      h.periodComparisonFilter_surjective)
 
-/-- If every `g : Γ` acts on `L` by `χ(j g) ^ c` and the image of `j` is open, then `L` lies in
-`InClass j L F ⊥ U` for every filter `F`, with `U = {-c}` at every ring map: the period `t ^ (-c)`
-of `B_max` shows that its periods span along every filter, its only Hodge–Tate jump is `-c`, and
-`⊥` imposes no killing condition. -/
-theorem InClass.of_cyclotomic_pow [Module.Finite ℤ_[p] O] (hj : Set.range j ∈ 𝓝 1)
+/-- Let the image of `j` be open and `O` be integral over `ℤ_[p]`. If almost all `g` for
+`(𝓝 1).comap j ⊔ F` act on `L` by `χ(j g) ^ c`, then `L` lies in `InClass j L F ⊥ U` for `U` the
+constant `{-c}`. -/
+theorem InClass.of_cyclotomic_pow [Algebra.IsIntegral ℤ_[p] O] (hj : Set.range j ∈ 𝓝 1)
     (F : Filter Γ) (c : ℤ)
-    (h_action : ∀ (g : Γ) (x : L), L.ρ g x = ((cyclotomicCharacter j g ^ c : ℤ_[p]ˣ) : ℤ_[p]) • x) :
+    (h_action : ∀ᶠ g in (𝓝 1).comap j ⊔ F, ∀ x : L,
+      L.ρ g x = ((GaloisRep.cyclotomicCharacterComp j g ^ c : ℤ_[p]ˣ) : ℤ_[p]) • x) :
     InClass j L F ⊥ (fun _ ↦ {-c}) := by
   refine ⟨?_, fun γ hγ u hu ↦ ?_, fun _ _ hK _ ↦ hK.elim⟩
-  · let := bMaxAction j
-    have := smulCommClass_bMaxAction j
-    -- `g` multiplies the period `t`, a unit of `B_max`, by `χ(j g)`; then `t ^ (-c)` is a period.
-    obtain ⟨t, ht⟩ := IsLocalization.Away.algebraMap_isUnit (S := BMax p)
-      (Perfectoid.toBMaxPlus p (periodRootSystem p)
-        (Perfectoid.bCrisPlusPeriod p (periodRootSystem p)))
-    have hz (g : Γ) : ((cyclotomicCharacter j g ^ c : ℤ_[p]ˣ) : ℤ_[p]) •
-        g • ((t ^ (-c) : (BMax p)ˣ) : BMax p) = ((t ^ (-c) : (BMax p)ˣ) : BMax p) := by
-      have h1 : g • (t : BMax p) =
-          (algebraMap ℤ_[p] (BMax p)).toMonoidHom (cyclotomicCharacter j g : ℤ_[p]) * t := by
-        rw [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, ht, bMaxAction_smul_def,
-          bMaxGaloisAction_period, cyclotomicCharacter_apply]
-      rw [TauCeti.smul_val_zpow_eq_map_zpow_mul _ h1, RingHom.toMonoidHom_eq_coe,
-        MonoidHom.coe_ofClass]
-      rw [Algebra.smul_def (A := BMax p) ((cyclotomicCharacter j g ^ c : ℤ_[p]ˣ) : ℤ_[p]),
-        ← mul_assoc, ← map_mul, ← Units.val_mul, ← zpow_add, add_neg_cancel,
-        zpow_zero, Units.val_one, map_one, one_mul]
-    exact Representation.periodComparisonFilter_surjective_of_smul_smul_eq (BMax p) ℤ_[p]
-      (t ^ (-c)).isUnit (Eventually.of_forall fun g x ↦ by
-        rw [Representation.restrictScalars_apply]
-        exact h_action g x) (Eventually.of_forall hz)
+  · exact (Perfectoid.maxAdmissibleAlong_iff_periodComparisonFilter_surjective _ _ j).1
+      (PadicComplexInt.maxAdmissibleAlong_of_cyclotomicCharacter_zpow
+        (isPrimitiveRootSystem_periodRootSystem p) j (h_action.mono fun g hg x ↦ by
+          rw [Representation.restrictScalars_apply, hg x,
+            GaloisRep.cyclotomicCharacterComp_apply]))
   · have : Nontrivial O := γ.domain_nontrivial
     -- the values of `γ` are integral over `ℚ_[p]`, hence fixed near `1`
     have hfix (r : O) : ∀ᶠ g in comap j (𝓝 1), j g • γ r = γ r := by
@@ -332,20 +297,20 @@ theorem InClass.of_cyclotomic_pow [Module.Finite ℤ_[p] O] (hj : Set.range j �
       exact (PadicComplex.mem_range_coe_iff_eventually_smul_eq.mp
         (PadicComplex.mem_range_coe_of_isIntegral hint)).comap j
     have hJ := PadicComplex.hasHodgeTateJumps_of_cyclotomic hj hfix
-      (fun g ↦ algebraMap ℤ_[p] O ((cyclotomicCharacter j g ^ c : ℤ_[p]ˣ) : ℤ_[p])) c
-      (Eventually.of_forall fun g ↦ by
-        rw [hγ, PadicComplex.twist_def, cyclotomicCharacter_apply])
-      (fun x ↦ Eventually.of_forall fun g ↦ by
-        rw [h_action]
+      (fun g ↦ algebraMap ℤ_[p] O ((GaloisRep.cyclotomicCharacterComp j g ^ c : ℤ_[p]ˣ) : ℤ_[p]))
+      c (Eventually.of_forall fun g ↦ by
+        rw [hγ, PadicComplex.twist_def, GaloisRep.cyclotomicCharacterComp_apply])
+      (fun x ↦ (h_action.filter_mono le_sup_left).mono fun g hg ↦ by
+        rw [hg x]
         exact (algebraMap_smul O _ x).symm)
     rw [PadicComplex.hasHodgeTateJumps_iff] at hJ
     rw [hJ u, Multiset.count_ne_zero] at hu
     exact Finset.mem_singleton.mpr (Multiset.eq_of_mem_replicate hu)
 
 variable (j Y) in
-/-- A pairing of `Y` and `L` modulo `p ^ m`: an `O`-linear form `ψ : Y ⊗ L → O(1)` whose
-coboundary is `p ^ m` times a crystalline cocycle of `(Y ⊗ L)^∨(1)`, together with a
-`ℤ_[p]`-linear form `f : O → ℤ_[p]`. -/
+/-- A pairing of `Y` and `L` modulo `p ^ m`: an `O`-linear form `ψ : Y ⊗ L → O(1)` whose reduction
+modulo `p ^ m` is `Γ`-equivariant, together with a `ℤ_[p]`-linear form `f : O → ℤ_[p]`. -/
+@[ext]
 structure Pairing where
   /-- The exponent `m` of the modulus `p ^ m`. -/
   exponent : ℕ
@@ -353,10 +318,8 @@ structure Pairing where
   integralForm : (tateDual j (tensor Y L)).Carrier
   /-- A `ℤ_[p]`-linear form `f : O → ℤ_[p]`. -/
   toZp : Module.Dual ℤ_[p] O
-  /-- A crystalline cocycle `c` of `(Y ⊗ L)^∨(1)`. -/
-  cocycle : crysCocycles j (tateDual j (tensor Y L))
-  /-- The coboundary of `ψ` is `p ^ m` times `c`. -/
-  pow_smul_cocycle (γ : Γ) : p ^ exponent • cocycle.val γ =
+  /-- `ψ` is equivariant modulo `p ^ m`: its coboundary is divisible by `p ^ m`. -/
+  exists_pow_smul_eq (γ : Γ) : ∃ φ, p ^ exponent • φ =
     (tateDual j (tensor Y L)).ρ γ integralForm - integralForm
 
 variable {L} (P : Pairing j Y L)
@@ -405,11 +368,13 @@ theorem Pairing.modPairing_padicInt_smul_right (c : ℤ_[p]) (y : Y) (l : L) :
 /-- `P.modPairing` is equivariant for the cyclotomic twist: `ψ` is invariant modulo `p ^ m`. -/
 theorem Pairing.modPairing_ρ (γ : Γ) (y : Y) (l : L) :
     P.modPairing (Y.ρ γ y) (L.ρ γ l) =
-      PadicInt.toZModPow P.exponent (cyclotomicCharacter j γ : ℤ_[p]) * P.modPairing y l := by
-  have h := LinearMap.congr_fun (P.pow_smul_cocycle γ) (Y.ρ γ y ⊗ₜ L.ρ γ l)
+      PadicInt.toZModPow P.exponent (GaloisRep.cyclotomicCharacterComp j γ : ℤ_[p]) *
+        P.modPairing y l := by
+  obtain ⟨φ, hφ⟩ := P.exists_pow_smul_eq γ
+  have h := LinearMap.congr_fun hφ (Y.ρ γ y ⊗ₜ L.ρ γ l)
   simp only [LinearMap.smul_apply, LinearMap.sub_apply, Representation.linHom_apply,
     Representation.tprod_apply, LinearMap.comp_apply, TensorProduct.map_tmul,
-    Representation.inv_self_apply, cyclotomicRep_apply] at h
+    Representation.inv_self_apply, GaloisRep.cyclotomicRep_apply] at h
   have h' := congrArg (fun x ↦ PadicInt.toZModPow P.exponent (P.toZp x)) h
   simp only [map_nsmul, map_sub, map_smul, smul_eq_mul, map_mul] at h'
   rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul, eq_comm, sub_eq_zero] at h'
@@ -418,10 +383,47 @@ theorem Pairing.modPairing_ρ (γ : Γ) (y : Y) (l : L) :
 
 
 
+/-- When `O` has no `p`-torsion, the coboundary of the form `ψ` of a pairing is `p ^ m` times a
+crystalline cocycle of `(Y ⊗ L)^∨(1)`. -/
+theorem Pairing.exists_crysCocycle [NoZeroSMulDivisors ℤ_[p] O] :
+    ∃ c ∈ crysCocycles j (tateDual j (tensor Y L)), ∀ γ, p ^ P.exponent • c γ =
+      (tateDual j (tensor Y L)).ρ γ P.integralForm - P.integralForm := by
+  choose c hc using P.exists_pow_smul_eq
+  have hp : ((p ^ P.exponent : ℕ) : ℤ_[p]) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (pow_ne_zero _ (Fact.out : p.Prime).ne_zero)
+  -- `p ^ m` is injective on `Hom_O(Y ⊗ L, O)`, as `O` has no `p`-torsion
+  have hinj (f : (tateDual j (tensor Y L)).Carrier) (hf : p ^ P.exponent • f = 0) : f = 0 := by
+    refine LinearMap.ext fun x ↦ ?_
+    have hx := LinearMap.congr_fun hf x
+    rw [LinearMap.smul_apply, LinearMap.zero_apply, ← Nat.cast_smul_eq_nsmul ℤ_[p]] at hx
+    exact (smul_eq_zero.mp hx).resolve_left hp
+  refine ⟨c, (mem_crysCocycles_iff j _).mpr ⟨?_, fun g h ↦ ?_⟩, hc⟩
+  · let := bMaxAction j
+    have := smulCommClass_bMaxAction j
+    -- `p` is a unit of `B_max`, which is a `ℚ_[p]`-algebra
+    have hunit : IsUnit (algebraMap ℤ_[p] (BMax p) ((p ^ P.exponent : ℕ) : ℤ_[p])) := by
+      rw [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (BMax p)]
+      exact (IsUnit.mk0 _ ((map_ne_zero_iff _ (IsFractionRing.injective ℤ_[p] ℚ_[p])).mpr hp)).map _
+    refine Representation.mem_periodCocycles_of_smul_eq_coboundary _ hunit
+      (v := P.integralForm) (funext fun γ ↦ ?_)
+    rw [Pi.smul_apply, Representation.coboundary_apply, Representation.restrictScalars_apply,
+      Nat.cast_smul_eq_nsmul, hc γ]
+  · rw [← sub_eq_zero]
+    refine hinj _ ?_
+    rw [smul_sub, smul_add, ← map_nsmul ((tateDual j (tensor Y L)).ρ g), hc, hc, hc, map_mul,
+      mul_apply_eq_comp, map_sub]
+    abel
+
 /-- The cup product cochain `(g, h) ↦ b(a(g), g c(h))` of `a : Γ → Y` and `c : Γ → L` under
-`b = P.modPairing`, with values in `(PadicAlgCl p)ˣ` through `zmodPowToUnits`. -/
+`b = P.modPairing`, with values in `(PadicAlgCl p)ˣ` through `PadicAlgCl.zmodPowToUnits`. -/
 noncomputable def Pairing.cupCochain (a : Γ → Y) (c : Γ → L) : Γ × Γ → Additive (PadicAlgCl p)ˣ :=
-  fun q ↦ zmodPowToUnits p P.exponent (P.modPairing (a q.1) (L.ρ q.1 (c q.2)))
+  fun q ↦ PadicAlgCl.zmodPowToUnits p P.exponent (P.modPairing (a q.1) (L.ρ q.1 (c q.2)))
+
+theorem Pairing.cupCochain_apply (a : Γ → Y) (c : Γ → L) (g h : Γ) :
+    P.cupCochain a c (g, h) =
+      PadicAlgCl.zmodPowToUnits p P.exponent (P.modPairing (a g) (L.ρ g (c h))) :=
+  -- by definition
+  (rfl)
 
 /-- The cup product cochain is additive in the second argument. -/
 theorem Pairing.cupCochain_add_right (a : Γ → Y) (c d : Γ → L) :
@@ -429,7 +431,20 @@ theorem Pairing.cupCochain_add_right (a : Γ → Y) (c d : Γ → L) :
   funext q
   simp [Pairing.cupCochain, P.modPairing_add_right]
 
+/-- The cup product cochain is additive in the first argument. -/
+theorem Pairing.cupCochain_add_left (a b : Γ → Y) (c : Γ → L) :
+    P.cupCochain (a + b) c = P.cupCochain a c + P.cupCochain b c := by
+  funext q
+  simp [Pairing.cupCochain, P.modPairing_add_left]
+
+/-- The cup product cochain vanishes for `a = 0`. -/
+@[simp]
+theorem Pairing.cupCochain_zero_left (c : Γ → L) : P.cupCochain 0 c = 0 := by
+  funext q
+  simp [Pairing.cupCochain, Pairing.modPairing]
+
 /-- The cup product cochain vanishes for `c = 0`. -/
+@[simp]
 theorem Pairing.cupCochain_zero_right (a : Γ → Y) : P.cupCochain a 0 = 0 := by
   funext q
   simp [Pairing.cupCochain]
@@ -442,17 +457,47 @@ theorem Pairing.cupCochain_smul_right (o : O) (a : Γ → Y) (c : Γ → L) :
 
 variable [TopologicalSpace Γ]
 
-/-- The cup product cochain `P.cupCochain a c` is the
-coboundary of a continuous cochain `Γ → (PadicAlgCl p)ˣ`. Here `Γ` acts on `(PadicAlgCl p)ˣ`
-through `j`, and `(PadicAlgCl p)ˣ` carries the discrete topology. -/
+/-- The cup product cochain `P.cupCochain a c` is the coboundary of a continuous cochain
+`Γ → (PadicAlgCl p)ˣ`. Here `Γ` acts on `(PadicAlgCl p)ˣ` through `j`, and `(PadicAlgCl p)ˣ`
+carries the discrete topology; see `Pairing.isCupCoboundary_iff`. -/
 def Pairing.IsCupCoboundary (a : Γ → Y) (c : Γ → L) : Prop :=
-  let : DistribSMul Γ (Additive (PadicAlgCl p)ˣ) :=
-    { smul γ := (Units.map (j γ).toRingEquiv.toMonoidHom).toAdditive
-      smul_zero γ := map_zero (Units.map (j γ).toRingEquiv.toMonoidHom).toAdditive
-      smul_add γ := map_add (Units.map (j γ).toRingEquiv.toMonoidHom).toAdditive }
+  let := MulSemiringAction.compHom (PadicAlgCl p) j
+  let : MulDistribMulAction Γ (PadicAlgCl p)ˣ := Units.mulDistribMulActionRight
   let : TopologicalSpace (Additive (PadicAlgCl p)ˣ) := ⊥
   have : DiscreteTopology (Additive (PadicAlgCl p)ˣ) := ⟨rfl⟩
   P.cupCochain a c ∈ ContCohomology.B2 Γ (Additive (PadicAlgCl p)ˣ)
+
+/-- `P.IsCupCoboundary a c` holds when the cup product cochain is the coboundary
+`(g, h) ↦ j(g)(b(h)) / b(g h) * b(g)` of a locally constant `b : Γ → (PadicAlgCl p)ˣ`. -/
+theorem Pairing.isCupCoboundary_iff (a : Γ → Y) (c : Γ → L) :
+    P.IsCupCoboundary a c ↔ ∃ b : Γ → (PadicAlgCl p)ˣ, IsLocallyConstant b ∧
+      ∀ g h, Units.map (j g).toRingEquiv.toMonoidHom (b h) / b (g * h) * b g =
+        (P.cupCochain a c (g, h)).toMul := by
+  let := MulSemiringAction.compHom (PadicAlgCl p) j
+  let : MulDistribMulAction Γ (PadicAlgCl p)ˣ := Units.mulDistribMulActionRight
+  let : TopologicalSpace (Additive (PadicAlgCl p)ˣ) := ⊥
+  have : DiscreteTopology (Additive (PadicAlgCl p)ˣ) := ⟨rfl⟩
+  -- `Γ` acts on `Additive (PadicAlgCl p)ˣ` through `j`, by definition of the actions above
+  have hsmul (g : Γ) (u : (PadicAlgCl p)ˣ) :
+      (g • Additive.ofMul u).toMul = Units.map (j g).toRingEquiv.toMonoidHom u :=
+    Units.ext (rfl)
+  have key (b : Γ → (PadicAlgCl p)ˣ) (g h : Γ) :
+      (g • Additive.ofMul (b h) - Additive.ofMul (b (g * h)) + Additive.ofMul (b g)).toMul =
+        Units.map (j g).toRingEquiv.toMonoidHom (b h) / b (g * h) * b g := by
+    rw [toMul_add, toMul_sub, hsmul, toMul_ofMul, toMul_ofMul]
+  unfold Pairing.IsCupCoboundary
+  rw [ContCohomology.mem_B2_iff']
+  constructor
+  · rintro ⟨b, hb, hbd⟩
+    refine ⟨fun g ↦ (b g).toMul, (IsLocallyConstant.iff_continuous b).2 hb |>.comp _,
+      fun g h ↦ ?_⟩
+    rw [← hbd g h]
+    -- `Additive.ofMul ∘ Additive.toMul` is the identity
+    exact (key _ g h).symm
+  · rintro ⟨b, hb, hbd⟩
+    refine ⟨fun g ↦ Additive.ofMul (b g), (hb.comp _).continuous, fun g h ↦ ?_⟩
+    refine Additive.toMul.injective ?_
+    rw [key, hbd g h]
 
 variable (j) in
 /-- The annihilator of a class `𝒬` of lattices under cup products: the `O`-module of functions
@@ -488,8 +533,8 @@ theorem mem_cupOrthogonal_iff {𝒬 : GaloisLattice p O Γ → Prop} {c : Γ →
   Iff.rfl
 
 variable (j) in
-/-- The defect on the dual side: the length over `O` of the crystalline cocycles of `L` modulo
-those in `cupOrthogonal j 𝒬 L`. -/
+/-- The dual defect of `L` for `𝒬`: the length over `O` of the crystalline cocycles of `L` modulo
+those orthogonal to `𝒬` under cup products. It is `0` exactly when all of them are orthogonal. -/
 noncomputable def dualDefect (𝒬 : GaloisLattice p O Γ → Prop) (L : GaloisLattice p O Γ) : ℕ∞ :=
   Module.length O
     (crysCocycles j L ⧸ (cupOrthogonal j 𝒬 L).comap (crysCocycles j L).subtype)
@@ -516,6 +561,14 @@ def HasCupExponent (𝒬 : GaloisLattice p O Γ → Prop) (L : GaloisLattice p O
 theorem hasCupExponent_iff {𝒬 : GaloisLattice p O Γ → Prop} {L : GaloisLattice p O Γ} {e : ℕ} :
     HasCupExponent j 𝒬 L e ↔ ∀ x ∈ crysCocycles j L, (p : O) ^ e • x ∈ cupOrthogonal j 𝒬 L := by
   rw [HasCupExponent]
+
+/-- Cup exponent `0` means dual defect `0`: then every crystalline cocycle of `L` is
+cup-orthogonal to `𝒬`. -/
+theorem hasCupExponent_zero_iff {𝒬 : GaloisLattice p O Γ → Prop} {L : GaloisLattice p O Γ} :
+    HasCupExponent j 𝒬 L 0 ↔ dualDefect j 𝒬 L = 0 := by
+  rw [hasCupExponent_iff, dualDefect_eq_zero_iff]
+  simp only [pow_zero, one_smul]
+  exact ⟨fun h x hx ↦ h x hx, fun h x hx ↦ h hx⟩
 
 /-- A larger power of `p` also carries the crystalline cocycles into `cupOrthogonal`. -/
 theorem HasCupExponent.mono {𝒬 : GaloisLattice p O Γ → Prop} {L : GaloisLattice p O Γ}
