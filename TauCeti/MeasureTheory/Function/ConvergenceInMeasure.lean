@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.Probability.Moments.Chebyshev
 
@@ -951,9 +952,8 @@ theorem tendsto_measure_compl_of_ae_eventually_mem {α ι : Type*} {mα : Measur
     {G : ι → Set α} (hG : ∀ i, MeasurableSet (G i))
     (hmem : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∈ G i) :
     Tendsto (fun i ↦ μ (G i)ᶜ) l (𝓝 0) := by
-  simpa using tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure (As := fun i ↦ (G i)ᶜ) l
-    MeasurableSet.empty (fun i ↦ (hG i).compl) <| hmem.mono fun x hx ↦ hx.mono fun i hi ↦ by
-      simp [hi]
+  simpa [measure_compl (hG _) (measure_ne_top μ _)] using ENNReal.Tendsto.sub tendsto_const_nhds
+    (TauCeti.tendsto_measure_of_ae_eventually_mem hmem) (.inl (measure_ne_top μ Set.univ))
 
 /-- On a finite measure space, fixed-threshold tail convergence to `0` of measurable `ℝ≥0∞`-valued
 errors transfers along any countably generated filter to another measurable error family that is
