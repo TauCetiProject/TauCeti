@@ -36,7 +36,7 @@ stack in groupoids for the fpqc and fppf topologies on schemes over `B`; nothing
   the automorphism group of the vector bundle.
 * `TauCeti.AlgebraicGeometry.vectorBundleStack_one`: for `n = 1` it is the Picard stack of `X`. The
   automorphism group of a point over `T` is then the group of global units of `T ×_B X`
-  (`TauCeti.AlgebraicGeometry.vectorBundleStack.unitsMulEquivAut`).
+  (`TauCeti.AlgebraicGeometry.vectorBundleStack.unitsGlobalSectionsMulEquivAut`).
 
 The fibre equivalence and its pullback comparisons follow those of the Picard pseudofunctor in
 `TauCeti.AlgebraicGeometry.LineBundle.PicardGroupoid.Pseudofunctor`, by Axel Delaval, Jie Xu and
@@ -78,65 +78,23 @@ theorem vectorBundleStack_one (X : Over B) :
 
 section Core
 
-/-! ### Pullback in the core of the pseudofunctor of vector bundles
+/-! ### Pullback along a morphism equal to an identity or a composite
 
-Base change and restriction are both pullback along a morphism of fibre products. The following
-lemmas treat the pullback along any morphism of schemes. -/
+The morphism of fibre products induced by an identity or a composite is an identity or a composite
+only up to a propositional equality, so the coherence laws of
+`Descent.vectorBundlePseudofunctorCoreEquivPullbackIso` are used in the following form. -/
 
 variable {W Y Z : Scheme.{u}}
 
-/-- The equivalences `Descent.vectorBundlePseudofunctorEquiv` take pullback in the core to pullback
-of vector bundles, on objects. -/
-private lemma core_equiv_functor_obj_map_obj (p : Y ⟶ Z)
-    (E : (Descent.vectorBundlePseudofunctor n).core.obj (.mk (op Z))) :
-    (Descent.vectorBundlePseudofunctorEquiv n Y).functor.core.obj
-        (((Descent.vectorBundlePseudofunctor n).core.map p.op.toLoc).toFunctor.obj E) =
-      (FiniteLocallyFreeSheaf.FixedRank.pullback p).core.obj
-        ((Descent.vectorBundlePseudofunctorEquiv n Z).functor.core.obj E) :=
-  -- An object of the core is by definition the underlying object, wrapped by `Core.mk`.
-  congrArg Core.mk (Descent.vectorBundlePseudofunctorEquiv_pullback_obj n p E.of)
-
-/-- The equivalences `Descent.vectorBundlePseudofunctorEquiv` take pullback in the core to pullback
-of vector bundles. -/
-private noncomputable def coreEquivPullbackIso (p : Y ⟶ Z) :
-    ((Descent.vectorBundlePseudofunctor n).core.map p.op.toLoc).toFunctor ⋙
-        (Descent.vectorBundlePseudofunctorEquiv n Y).functor.core ≅
-      (Descent.vectorBundlePseudofunctorEquiv n Z).functor.core ⋙
-        (FiniteLocallyFreeSheaf.FixedRank.pullback p).core :=
-  -- The core of a composite of functors is by definition the composite of the cores.
-  Iso.core (Descent.vectorBundlePseudofunctorEquivPullbackIso n p)
-
-/-- The morphism of vector bundles underlying a component of `coreEquivPullbackIso`. -/
-private lemma coreEquivPullbackIso_hom_app_iso_hom (p : Y ⟶ Z)
-    (E : (Descent.vectorBundlePseudofunctor n).core.obj (.mk (op Z))) :
-    ((coreEquivPullbackIso n p).hom.app E).iso.hom =
-      (Descent.vectorBundlePseudofunctorEquivPullbackIso n p).hom.app E.of := by
-  rw [coreEquivPullbackIso]
-  exact Iso.core_hom_app_iso_hom _ _
-
-/-- The components of `coreEquivPullbackIso` are equalities of objects. -/
-private lemma coreEquivPullbackIso_hom_app (p : Y ⟶ Z)
-    (E : (Descent.vectorBundlePseudofunctor n).core.obj (.mk (op Z))) :
-    (coreEquivPullbackIso n p).hom.app E = eqToHom (core_equiv_functor_obj_map_obj n p E) :=
-  Core.hom_ext <| by
-    rw [coreEquivPullbackIso_hom_app_iso_hom,
-      Descent.vectorBundlePseudofunctorEquivPullbackIso_hom_app, Core.eqToHom_iso, eqToIso.hom]
-
-/-- The components of the inverse of `coreEquivPullbackIso` are equalities of objects. -/
-private lemma coreEquivPullbackIso_inv_app (p : Y ⟶ Z)
-    (E : (Descent.vectorBundlePseudofunctor n).core.obj (.mk (op Z))) :
-    (coreEquivPullbackIso n p).inv.app E = eqToHom (core_equiv_functor_obj_map_obj n p E).symm := by
-  rw [← cancel_epi ((coreEquivPullbackIso n p).hom.app E), Iso.hom_inv_id_app,
-    coreEquivPullbackIso_hom_app, eqToHom_trans, eqToHom_refl]
-
-/-- `Descent.vectorBundlePseudofunctorEquivPullbackIso_id` in the core, at a morphism equal to an
+/-- `Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_id` at a morphism equal to an
 identity. -/
 private lemma coreEquivPullbackIso_id (e : Z ⟶ Z) (he : e = 𝟙 Z)
     (E : (Descent.vectorBundlePseudofunctor n).core.obj (.mk (op Z))) :
     (Descent.vectorBundlePseudofunctorEquiv n Z).functor.core.map
         (((Descent.vectorBundlePseudofunctor n).core.mapId' e.op.toLoc
           (by rw [he]; rfl)).hom.toNatTrans.app E) =
-      (coreEquivPullbackIso n e).hom.app E ≫ eqToHom (by rw [he, Functor.comp_obj]) ≫
+      (Descent.vectorBundlePseudofunctorCoreEquivPullbackIso n e).hom.app E ≫
+        eqToHom (by rw [he, Functor.comp_obj]) ≫
         ((FiniteLocallyFreeSheaf.FixedRank.pullbackId Z n).core ≪≫ Functor.coreId _).hom.app
           ((Descent.vectorBundlePseudofunctorEquiv n Z).functor.core.obj E) := by
   subst he
@@ -144,29 +102,21 @@ private lemma coreEquivPullbackIso_id (e : Z ⟶ Z) (he : e = 𝟙 Z)
       (Descent.vectorBundlePseudofunctor n).core.mapId (.mk (op Z)) :=
     Pseudofunctor.mapId'_eq_mapId _ _
   rw [hc, eqToHom_refl, Category.id_comp]
-  have hid (F : Core (FiniteLocallyFreeSheaf.FixedRank Z n)) :
-      (((FiniteLocallyFreeSheaf.FixedRank.pullbackId Z n).core.hom ≫ (Functor.coreId _).hom).app
-        F).iso.hom = (FiniteLocallyFreeSheaf.FixedRank.pullbackId Z n).hom.app F.of := by
-    simp
-  apply Core.hom_ext
-  simp only [coreCategory_comp_iso, Iso.trans_hom, coreEquivPullbackIso_hom_app_iso_hom,
-    Functor.core_map_iso_hom, Pseudofunctor.core_mapId_hom_app_iso_hom, hid]
-  -- The remaining objects of the core are images of `E`, whose underlying objects are by definition
-  -- the images of `E.of`.
-  exact Descent.vectorBundlePseudofunctorEquivPullbackIso_id n Z E.of
+  exact Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_id n Z E
 
-/-- `Descent.vectorBundlePseudofunctorEquivPullbackIso_comp` in the core, at a morphism equal to a
+/-- `Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_comp` at a morphism equal to a
 composite. -/
 private lemma coreEquivPullbackIso_comp (p : W ⟶ Y) (q : Y ⟶ Z) (r : W ⟶ Z) (hr : p ≫ q = r)
     (E : (Descent.vectorBundlePseudofunctor n).core.obj (.mk (op Z))) :
     (Descent.vectorBundlePseudofunctorEquiv n W).functor.core.map
         (((Descent.vectorBundlePseudofunctor n).core.mapComp' q.op.toLoc p.op.toLoc r.op.toLoc
           (by rw [← hr]; rfl)).hom.toNatTrans.app E) ≫
-      (coreEquivPullbackIso n p).hom.app
+      (Descent.vectorBundlePseudofunctorCoreEquivPullbackIso n p).hom.app
         (((Descent.vectorBundlePseudofunctor n).core.map q.op.toLoc).toFunctor.obj E) ≫
       (FiniteLocallyFreeSheaf.FixedRank.pullback p).core.map
-        ((coreEquivPullbackIso n q).hom.app E) =
-    (coreEquivPullbackIso n r).hom.app E ≫ eqToHom (by rw [hr, Functor.comp_obj]) ≫
+        ((Descent.vectorBundlePseudofunctorCoreEquivPullbackIso n q).hom.app E) =
+    (Descent.vectorBundlePseudofunctorCoreEquivPullbackIso n r).hom.app E ≫
+      eqToHom (by rw [hr, Functor.comp_obj]) ≫
       ((Functor.coreComp _ _).symm ≪≫
         (FiniteLocallyFreeSheaf.FixedRank.pullbackComp p q).core).inv.app
           ((Descent.vectorBundlePseudofunctorEquiv n Z).functor.core.obj E) := by
@@ -176,16 +126,7 @@ private lemma coreEquivPullbackIso_comp (p : W ⟶ Y) (q : Y ⟶ Z) (r : W ⟶ Z
         (Descent.vectorBundlePseudofunctor n).core.mapComp q.op.toLoc p.op.toLoc :=
     Pseudofunctor.mapComp'_eq_mapComp _ _ _
   rw [hc, eqToHom_refl, Category.id_comp]
-  have hcomp (F : Core (FiniteLocallyFreeSheaf.FixedRank Z n)) :
-      (((Functor.coreComp _ _).symm ≪≫
-        (FiniteLocallyFreeSheaf.FixedRank.pullbackComp p q).core).inv.app F).iso.hom =
-          (FiniteLocallyFreeSheaf.FixedRank.pullbackComp p q).inv.app F.of := by
-    simp
-  apply Core.hom_ext
-  simp only [coreCategory_comp_iso, Iso.trans_hom, coreEquivPullbackIso_hom_app_iso_hom,
-    Functor.core_map_iso_hom, Pseudofunctor.core_mapComp_hom_app_iso_hom, hcomp]
-  -- As in `coreEquivPullbackIso_id`, the objects of the core agree by definition.
-  exact Descent.vectorBundlePseudofunctorEquivPullbackIso_comp n p q E.of
+  exact Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_comp n p q E
 
 end Core
 
@@ -259,7 +200,7 @@ lemma objEquiv_functor_obj_map_obj (X : Over B) {T T' : Over B} (g : T' ⟶ T)
     (objEquiv n X T').functor.obj (((vectorBundleStack n X).map g.op.toLoc).toFunctor.obj E) =
       (FiniteLocallyFreeSheaf.FixedRank.pullback
         (((Over.fiberProduct B).obj X).map g)).core.obj ((objEquiv n X T).functor.obj E) :=
-  core_equiv_functor_obj_map_obj n _ E
+  Descent.vectorBundlePseudofunctorEquiv_functor_core_obj_map_obj n _ E
 
 /-- Base change of points along `g : T' ⟶ T` is pullback of vector bundles along
 `T' ×_B X ⟶ T ×_B X`. -/
@@ -268,21 +209,21 @@ noncomputable def mapObjEquivIso (X : Over B) {T T' : Over B} (g : T' ⟶ T) :
       (objEquiv n X T).functor ⋙
         (FiniteLocallyFreeSheaf.FixedRank.pullback
           (((Over.fiberProduct B).obj X).map g)).core :=
-  coreEquivPullbackIso n _
+  Descent.vectorBundlePseudofunctorCoreEquivPullbackIso n _
 
 /-- The base change comparison is an equality of underlying modules. -/
 @[simp]
 lemma mapObjEquivIso_hom_app (X : Over B) {T T' : Over B} (g : T' ⟶ T)
     (E : (vectorBundleStack n X).obj (.mk (op T))) :
     (mapObjEquivIso n X g).hom.app E = eqToHom (objEquiv_functor_obj_map_obj n X g E) :=
-  coreEquivPullbackIso_hom_app n _ E
+  Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_hom_app n _ E
 
 /-- The inverse base change comparison is an equality of underlying modules. -/
 @[simp]
 lemma mapObjEquivIso_inv_app (X : Over B) {T T' : Over B} (g : T' ⟶ T)
     (E : (vectorBundleStack n X).obj (.mk (op T))) :
     (mapObjEquivIso n X g).inv.app E = eqToHom (objEquiv_functor_obj_map_obj n X g E).symm :=
-  coreEquivPullbackIso_inv_app n _ E
+  Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_inv_app n _ E
 
 /-- The base change comparison identifies the unit comparison of the stack of vector bundles of
 rank `n` on `X` with that of pullback of vector bundles. The middle factor is the equality of the
@@ -326,7 +267,7 @@ lemma objEquiv_functor_obj_mappingRestrict_obj {N X : Over B} (i : N ⟶ X) (T :
           (.mk (op T))).toFunctor.obj E) =
       (FiniteLocallyFreeSheaf.FixedRank.pullback
         (((Over.fiberProduct B).map i).app T)).core.obj ((objEquiv n X T).functor.obj E) :=
-  core_equiv_functor_obj_map_obj n _ E
+  Descent.vectorBundlePseudofunctorEquiv_functor_core_obj_map_obj n _ E
 
 /-- Over `T`, restriction along a morphism `i : N ⟶ X` over `B` is pullback of vector bundles along
 `T ×_B N ⟶ T ×_B X`. -/
@@ -335,7 +276,7 @@ noncomputable def mappingRestrictObjEquivIso {N X : Over B} (i : N ⟶ X) (T : O
         (.mk (op T))).toFunctor ⋙ (objEquiv n N T).functor ≅
       (objEquiv n X T).functor ⋙
         (FiniteLocallyFreeSheaf.FixedRank.pullback (((Over.fiberProduct B).map i).app T)).core :=
-  coreEquivPullbackIso n _
+  Descent.vectorBundlePseudofunctorCoreEquivPullbackIso n _
 
 /-- The restriction comparison is an equality of underlying modules. -/
 @[simp]
@@ -343,7 +284,7 @@ lemma mappingRestrictObjEquivIso_hom_app {N X : Over B} (i : N ⟶ X) (T : Over 
     (E : (vectorBundleStack n X).obj (.mk (op T))) :
     (mappingRestrictObjEquivIso n i T).hom.app E =
       eqToHom (objEquiv_functor_obj_mappingRestrict_obj n i T E) :=
-  coreEquivPullbackIso_hom_app n _ E
+  Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_hom_app n _ E
 
 /-- The inverse restriction comparison is an equality of underlying modules. -/
 @[simp]
@@ -351,7 +292,7 @@ lemma mappingRestrictObjEquivIso_inv_app {N X : Over B} (i : N ⟶ X) (T : Over 
     (E : (vectorBundleStack n X).obj (.mk (op T))) :
     (mappingRestrictObjEquivIso n i T).inv.app E =
       eqToHom (objEquiv_functor_obj_mappingRestrict_obj n i T E).symm :=
-  coreEquivPullbackIso_inv_app n _ E
+  Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_inv_app n _ E
 
 /-- The restriction comparison identifies the unit comparison of restriction along the identity
 of `X` with that of pullback of vector bundles. The middle factor is the equality of the morphism
@@ -412,6 +353,14 @@ lemma autMulEquiv_apply_asIso (E : (vectorBundleStack n X).obj (.mk (op T))) (g 
   rw [autMulEquiv, MulEquiv.trans_apply, Core.autMulEquiv_apply_asIso,
     Functor.FullyFaithful.autMulEquivOfFullyFaithful_apply_asIso_hom]
 
+/-- The automorphism of a point corresponding to an automorphism of the vector bundle is the same
+morphism of modules. -/
+@[simp]
+lemma autMulEquiv_symm_apply_asIso_hom_iso_hom_hom_hom
+    (E : (vectorBundleStack n X).obj (.mk (op T))) (g : Aut ((objEquiv n X T).functor.obj E).of) :
+    ((autMulEquiv n E).symm g).asIso.hom.iso.hom.hom.hom = g.asIso.hom.hom.hom := by
+  rw [← objEquiv_functor_map_iso_hom_hom_hom, ← autMulEquiv_apply_asIso, MulEquiv.apply_symm_apply]
+
 /-- The automorphism group of a point of the stack of vector bundles of rank `n` on `X` over `T` is
 the automorphism group of the module underlying the corresponding vector bundle on `T ×_B X`. -/
 private noncomputable def autModuleMulEquiv (E : (vectorBundleStack n X).obj (.mk (op T))) :
@@ -430,7 +379,7 @@ private lemma autModuleMulEquiv_apply_asIso_hom (E : (vectorBundleStack n X).obj
 /-- **Automorphisms of points of the Picard stack.** The automorphism group of a point of
 `vectorBundleStack 1 X` over `T` is the group of global units of `T ×_B X`, acting by
 multiplication. -/
-noncomputable def unitsMulEquivAut (E : (vectorBundleStack 1 X).obj (.mk (op T))) :
+noncomputable def unitsGlobalSectionsMulEquivAut (E : (vectorBundleStack 1 X).obj (.mk (op T))) :
     Γ(pullback T.hom X.hom, ⊤)ˣ ≃* Aut E :=
   have : SheafOfModules.isInvertible _ ((objEquiv 1 X T).functor.obj E).of.obj.obj :=
     Scheme.Modules.isVectorBundleOfRank_one (X := pullback T.hom X.hom) ▸
@@ -439,15 +388,23 @@ noncomputable def unitsMulEquivAut (E : (vectorBundleStack 1 X).obj (.mk (op T))
 
 /-- The automorphism of a line bundle given by a global unit is multiplication by that unit. -/
 @[simp]
-lemma unitsMulEquivAut_apply_asIso_hom_iso_hom_hom_hom
+lemma unitsGlobalSectionsMulEquivAut_apply_asIso_hom_iso_hom_hom_hom
     (E : (vectorBundleStack 1 X).obj (.mk (op T))) (r : Γ(pullback T.hom X.hom, ⊤)ˣ) :
-    (unitsMulEquivAut E r).asIso.hom.iso.hom.hom.hom =
+    (unitsGlobalSectionsMulEquivAut E r).asIso.hom.iso.hom.hom.hom =
       Scheme.Modules.globalSectionsSmul (X := pullback T.hom X.hom) E.of.obj.obj r := by
-  rw [← autModuleMulEquiv_apply_asIso_hom, unitsMulEquivAut, MulEquiv.trans_apply,
+  rw [← autModuleMulEquiv_apply_asIso_hom, unitsGlobalSectionsMulEquivAut, MulEquiv.trans_apply,
     MulEquiv.apply_symm_apply, Scheme.Modules.unitsGlobalSectionsMulEquivAut_apply_hom]
   -- The two sides are multiplication by `r` on modules that agree by definition, by
   -- `objEquiv_functor_obj_of_obj_obj`.
   rfl
+
+/-- The automorphism of a line bundle is multiplication by the corresponding global unit. -/
+@[simp]
+lemma globalSectionsSmul_unitsGlobalSectionsMulEquivAut_symm
+    (E : (vectorBundleStack 1 X).obj (.mk (op T))) (g : Aut E) :
+    Scheme.Modules.globalSectionsSmul (X := pullback T.hom X.hom) E.of.obj.obj
+      ((unitsGlobalSectionsMulEquivAut E).symm g) = g.asIso.hom.iso.hom.hom.hom := by
+  rw [← unitsGlobalSectionsMulEquivAut_apply_asIso_hom_iso_hom_hom_hom, MulEquiv.apply_symm_apply]
 
 end Aut
 

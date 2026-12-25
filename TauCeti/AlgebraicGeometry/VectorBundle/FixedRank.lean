@@ -606,12 +606,8 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_one :
     Scheme.Modules.isVectorBundleOfRank X 1 = SheafOfModules.isInvertible X := by
   ext M
   rw [Scheme.Modules.isVectorBundleOfRank_iff]
-  refine ⟨fun ⟨h, hM⟩ ↦ (FiniteLocallyFreeSheaf.isInvertible_iff_forall_rank_eq_one ⟨M, h⟩).2
-    ((FiniteLocallyFreeSheaf.isConstantRank_iff _ 1).1 hM), fun h ↦ ?_⟩
-  have h' : Scheme.Modules.isFiniteLocallyFree X M :=
-    ((InvertibleSheaf.toFiniteLocallyFree X).obj ⟨M, h⟩).property
-  exact ⟨h', (FiniteLocallyFreeSheaf.isConstantRank_iff _ 1).2
-    ((FiniteLocallyFreeSheaf.isInvertible_iff_forall_rank_eq_one ⟨M, h'⟩).1 h)⟩
+  exact ⟨fun ⟨h, hM⟩ ↦ ((FiniteLocallyFreeSheaf.FixedRank.toInvertible X).obj ⟨⟨M, h⟩, hM⟩).property,
+    fun h ↦ ((InvertibleSheaf.toFixedRankOne X).obj ⟨M, h⟩).isVectorBundleOfRank_obj_obj⟩
 
 end IsVectorBundleOfRank
 
