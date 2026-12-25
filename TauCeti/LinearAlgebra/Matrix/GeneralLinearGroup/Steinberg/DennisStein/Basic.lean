@@ -44,6 +44,8 @@ relations D1–D3 that it needs are proved in
   maps to `1`.
 * `TauCeti.IndexedSteinbergGroup.dennisStein_eq_commutatorElement_h_h`: for a unit `r`, the word
   at `(i, j)` is the commutator `⁅h_{ik}(r), h_{ij}(1 - r s)⁆`.
+* `TauCeti.IndexedSteinbergGroup.dennisStein_eq_commutatorElement_of_mul_eq_zero`: for `r s = 0`
+  the word at `(i, j)` is the commutator `⁅x_{ji}(-s), x_{ij}(-r)⁆`.
 * `TauCeti.SteinbergGroup.dennisStein_eq_dennisStein`: in `St(R)` the word does not depend on the
   indices.
 * `TauCeti.coe_dennisSteinSymbol`: `⟨r, s⟩` is the word at any pair of distinct indices.
@@ -102,6 +104,14 @@ theorem dennisStein_zero_left {i j : ι} (hij : i ≠ j) (s : R) (hu : IsUnit (1
 theorem dennisStein_zero_right {i j : ι} (hij : i ≠ j) (r : R) (hu : IsUnit (1 - r * 0)) :
     dennisStein hij r 0 hu = 1 := by
   simp [dennisStein_def, ← x_add]
+
+/-- **A Dennis–Stein word with `r s = 0` is a commutator**:
+`⟨r, s⟩_{ij} = ⁅x_{ji}(-s), x_{ij}(-r)⁆`, since then `1 - r s = 1` and `h_{ij}(1) = 1`. -/
+theorem dennisStein_eq_commutatorElement_of_mul_eq_zero {i j : ι} (hij : i ≠ j) {r s : R}
+    (h : r * s = 0) (hu : IsUnit (1 - r * s)) :
+    dennisStein hij r s hu = ⁅x hij.symm (-s), x hij (-r)⁆ := by
+  have e : hu.unit = 1 := Units.ext (by simp [h])
+  simp [dennisStein_def, e, commutatorElement_def, x_inv]
 
 /-- **Naturality of the Dennis–Stein word**: a ring homomorphism `f` sends `⟨r, s⟩_{ij}` to
 `⟨f r, f s⟩_{ij}`. -/
