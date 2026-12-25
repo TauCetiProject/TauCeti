@@ -38,6 +38,8 @@ over subspaces.
   `U ⊓ H ⊔ R ∙ v = U`.
 * `CovBy.finrank_eq_finrank_inf_add_one`: if `H ⋖ W`, `U ≤ W` is finite-dimensional, and
   `¬U ≤ H`, then `Module.finrank K U = Module.finrank K ↥(U ⊓ H) + 1`.
+* `Submodule.covBy_iff_finrank_eq_add_one`: a finite-dimensional subspace `W` covers `U` exactly
+  when `U ≤ W` and `Module.finrank K W = Module.finrank K U + 1`.
 * `CovBy.sum_inf_eq_sum`: if `V` has only finitely many subspaces, reindexing a sum over subspaces
   `U ≤ W` containing `v` to a sum over subspaces `U ≤ H`.
 -/
@@ -120,3 +122,17 @@ theorem sum_inf_eq_sum {M : Type*} [AddCommMonoid M] [Fintype (Submodule K V)]
 end DivisionRing
 
 end CovBy
+
+/-- A finite-dimensional subspace `W` covers a subspace `U` exactly when it contains `U` and its
+dimension is larger by one. -/
+theorem Submodule.covBy_iff_finrank_eq_add_one {K V : Type*} [DivisionRing K] [AddCommGroup V]
+    [Module K V] {U W : Submodule K V} [Module.Finite K W] :
+    U ⋖ W ↔ U ≤ W ∧ Module.finrank K W = Module.finrank K U + 1 := by
+  refine ⟨fun h ↦ ⟨h.le, ?_⟩, fun ⟨hle, hdim⟩ ↦ ⟨lt_of_le_of_ne hle ?_, fun T hUT hTW ↦ ?_⟩⟩
+  · rw [h.finrank_eq_finrank_inf_add_one le_rfl h.lt.not_ge, inf_eq_right.mpr h.le]
+  · rintro rfl
+    omega
+  · have : Module.Finite K T := Submodule.finiteDimensional_of_le hTW.le
+    have := Submodule.finrank_lt_finrank_of_lt hUT
+    have := Submodule.finrank_lt_finrank_of_lt hTW
+    omega
