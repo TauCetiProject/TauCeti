@@ -316,6 +316,34 @@ theorem IsForestCode.sum_add_eq_length {w : List ℕ} {r : ℕ} (h : w.IsForestC
     w.sum + r = w.length :=
   lukasiewiczPath_length_eq_neg_iff.1 (isForestCode_iff.1 h).2
 
+/-- The last letter of a forest code for `r + 1` is `0`: the path makes a step down when it first
+reaches `-(r + 1)`. -/
+theorem IsForestCode.dropLast_append_zero {w : List ℕ} {r : ℕ} (h : w.IsForestCode (r + 1)) :
+    w.dropLast ++ [0] = w := by
+  obtain rfl | ⟨u, a, rfl⟩ := w.eq_nil_or_concat'
+  · simp at h
+  obtain ⟨hlt, hend⟩ := isForestCode_iff.1 h
+  have hu := hlt u.length (by simp)
+  rw [lukasiewiczPath_append_of_le_length le_rfl] at hu
+  rw [length_append, lukasiewiczPath_length_add_append, length_singleton,
+    lukasiewiczPath_cons_succ, lukasiewiczPath_zero] at hend
+  obtain rfl : a = 0 := by omega
+  simp
+
+/-- A word followed by the letter `0` is a forest code for `r + 1` exactly when its path stays at
+or above `-r` and ends at `-r`. -/
+theorem isForestCode_append_zero_iff {u : List ℕ} {r : ℕ} :
+    (u ++ [0]).IsForestCode (r + 1) ↔
+      (∀ j ≤ u.length, -(r : ℤ) ≤ u.lukasiewiczPath j) ∧ u.lukasiewiczPath u.length = -r := by
+  rw [isForestCode_iff, length_append, length_singleton]
+  refine and_congr (forall_congr' fun j ↦ ?_) ?_
+  · rw [Nat.lt_succ_iff]
+    refine imp_congr_right fun hj ↦ ?_
+    rw [lukasiewiczPath_append_of_le_length hj]
+    omega
+  · rw [lukasiewiczPath_length_add_append, lukasiewiczPath_cons_succ, lukasiewiczPath_zero]
+    omega
+
 /-- No forest code for `r` is a proper prefix of another one: the path reaches `-r` at the end of
 the shorter word, and only there. -/
 theorem IsForestCode.eq_of_prefix {u v : List ℕ} {r : ℕ} (hu : u.IsForestCode r)
