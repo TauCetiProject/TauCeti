@@ -120,17 +120,6 @@ private theorem exists_mk_of_eq_of_row_eq {n : ℕ} {g : GL (Fin n ⊕ Fin 1) R}
   dsimp only
   rwa [hof, ← map_inv, ← map_mul, hfac]
 
-/-- **Normalised right inverses.** A unimodular row `w` with `w₀ ≡ 1` modulo `I` has a right inverse
-congruent to `e₀`. -/
-private theorem exists_dotProduct_eq_one_of_sub_mem {n : ℕ} [NeZero n] {w : Fin n → R}
-    (hw : Module.IsUnimodular R w) (h₀ : w 0 - 1 ∈ I) :
-    ∃ b : Fin n → R, (∀ i, b i - (Pi.single 0 1 : Fin n → R) i ∈ I) ∧ w ⬝ᵥ b = 1 := by
-  obtain ⟨b, hb⟩ := Module.isUnimodular_pi_iff.1 hw
-  refine ⟨fun i ↦ (Pi.single 0 1 : Fin n → R) i + b i * (1 - w 0), fun i ↦ ?_, ?_⟩
-  · simpa using I.mul_mem_left (b i) _ (by simpa using neg_mem h₀ : 1 - w 0 ∈ I)
-  · simp only [dotProduct, mul_add, ← mul_assoc, Finset.sum_add_distrib, ← Finset.sum_mul, hb]
-    simp [Pi.single_apply]
-
 /-- **Row reduction modulo `I`.** A unimodular row `(a, d)` congruent to `(e₀, 0)` modulo `I` is
 taken to `(0, 1)` by an elementary matrix `E`, and `(e₀, 0)` by an elementary matrix `W` such that
 `W⁻¹ E` lies in `E_∞(R, I)`. -/
@@ -154,8 +143,9 @@ private theorem exists_vecMul_eq_of_sub_mem {n s : ℕ} [NeZero n] (hR : HasStab
     (by simpa using hd)
   have hc (i) : c i ∈ I := mem_asIdeal.1 (hc' i)
   simp only [Fin.snoc_castSucc, Fin.snoc_last] at hw'
-  obtain ⟨b, hb, hw⟩ := exists_dotProduct_eq_one_of_sub_mem (I := I) hw' <| by
-    simpa [add_sub_right_comm] using add_mem (ha 0) (I.mul_mem_right _ (c 0) hd)
+  obtain ⟨b, hb', hw⟩ := hw'.exists_dotProduct_eq_one_of_sub_one_mem (I := I.asIdeal) (i₀ := 0)
+    (by simpa [add_sub_right_comm] using add_mem (ha 0) (I.mul_mem_right _ (c 0) hd))
+  have hb (i) : b i - (Pi.single 0 1 : Fin n → R) i ∈ I := mem_asIdeal.1 (hb' i)
   refine ⟨upperBlockGL (replicateCol (Fin 1) (Pi.single 0 1)) *
       lowerBlockGL (replicateRow (Fin 1) (-Pi.single 0 1)), _, ?_, ?_,
     sumElim_vecMul_lowerBlockGL_mul_upperBlockGL_mul_lowerBlockGL hw⟩

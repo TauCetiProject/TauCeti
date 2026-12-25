@@ -165,6 +165,7 @@ variable {n I}
 
 /-- The class of a matrix of `SLₙ(A, I)` in `K₁(A, I)` is its class as a matrix of
 `GLₙ(A, I)`. -/
+@[simp]
 theorem coe_mkSL (g : (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) :
     (mkSL n I g : idealAlgebraicK1 I.toTwoSided) =
       idealAlgebraicK1.mkGL n I (SpecialLinearGroup.kerMapToGL _ g) :=
