@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.LambdaRing
-import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Sum
 
 /-!
@@ -124,29 +123,19 @@ private theorem isLambdaSubring_range_freeSpecialEmbedding :
     (freeSpecialAmbient ι).IsLambdaSubring (freeSpecialEmbedding ι).range :=
   range_freeSpecialEmbedding ι ▸ (isSpecial_freeSpecialAmbient ι).isLambdaSubring_closure_lambda _
 
-/-- The free ring is isomorphic to the image of the embedding. -/
-private def freeSpecialRangeEquiv :
-    MvPolynomial (ι × ℕ) ℤ ≃+* (freeSpecialEmbedding ι).range :=
-  RingEquiv.ofBijective (freeSpecialEmbedding ι).rangeRestrict
-    ⟨fun _ _ h => freeSpecialEmbedding_injective ι (congrArg Subtype.val h),
-      (freeSpecialEmbedding ι).rangeRestrict_surjective⟩
-
-private theorem coe_freeSpecialRangeEquiv_apply (p : MvPolynomial (ι × ℕ) ℤ) :
-    (freeSpecialRangeEquiv ι p : ∀ d : ℕ, MvPolynomial (ι × Fin d) ℤ) = freeSpecialEmbedding ι p :=
-  (rfl)
-
 /-- **The free special λ-ring on a type `ι`**: the pre-λ structure on the polynomial ring in
 variables `x_(i, r)`, for `i ∈ ι` and `r ∈ ℕ`, that is special and satisfies
 `λ^(r + 1) x_(i, 0) = x_(i, r)`. The free generators are the variables `x_(i, 0)`. -/
 def freeSpecial : PreLambdaStructure (MvPolynomial (ι × ℕ) ℤ) :=
   ((freeSpecialAmbient ι).restrict _ (isLambdaSubring_range_freeSpecialEmbedding ι)).map
-    (freeSpecialRangeEquiv ι).symm
+    (RingEquiv.ofLeftInverse (Function.leftInverse_invFun (freeSpecialEmbedding_injective ι))).symm
 
 private theorem freeSpecialEmbedding_lambda (n : ℕ) (p : MvPolynomial (ι × ℕ) ℤ) :
     freeSpecialEmbedding ι ((freeSpecial ι).lambda n p) =
       (freeSpecialAmbient ι).lambda n (freeSpecialEmbedding ι p) := by
-  rw [freeSpecial, map_lambda, RingEquiv.symm_symm, ← coe_freeSpecialRangeEquiv_apply,
-    RingEquiv.apply_symm_apply, coe_restrict_lambda, coe_freeSpecialRangeEquiv_apply]
+  have h := Function.leftInverse_invFun (freeSpecialEmbedding_injective ι)
+  rw [freeSpecial, map_lambda, RingEquiv.symm_symm, ← RingEquiv.ofLeftInverse_apply h,
+    RingEquiv.apply_symm_apply, coe_restrict_lambda, RingEquiv.ofLeftInverse_apply]
 
 /-- The embedding into the product of the polynomial rings, as a morphism. -/
 private def freeSpecialEmbeddingHom : PreLambdaHom (freeSpecial ι) (freeSpecialAmbient ι) where
