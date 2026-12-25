@@ -333,8 +333,8 @@ noncomputable def externalProductBlockKerEquiv (hK : K.IsEquivariant σ τ) :
       hK.kerRepresentation.toRepresentation :=
   (((Representation.Equiv.refl _).externalTensor (.refl _)).prodCongr
     (.externalTensor
-      (cokerRepresentationGraphSndEquiv hAπ hA hAd hπ₀u hπ₁u hRA).toRepresentationEquiv
-      (cokerRepresentationGraphSndEquiv hBρ hB hBd hρ₀u hρ₁u hRB).toRepresentationEquiv)).trans
+      (cokerRepresentationGraphSndEquiv hAπ hAd hπ₀u hπ₁u hRA).toRepresentationEquiv
+      (cokerRepresentationGraphSndEquiv hBρ hBd hρ₀u hρ₁u hRB).toRepresentationEquiv)).trans
     (externalProductBlockKerEquivTensorKerAdjoint hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u hρ₀u hρ₁u
       U U' hU hKeq hK)
 
@@ -351,14 +351,14 @@ theorem coe_externalProductBlockKerEquiv_apply_tmul (hK : K.IsEquivariant σ τ)
   simp [externalProductBlockKerEquiv]
 
 /-- **The cokernel of the external product block.** For an equivariant transport `K = U' K₀ U⁻¹` of
-the external product block `K₀` of `A` and `B`, all three operators having closed range,
+the external product block `K₀` of `A` and `B`, which have closed range,
 
 `coker K ≅ (coker A ⊠ ker B) ⊕ (ker A ⊠ coker B)`
 
 as representations of `G × H`, where the cokernels are those of `K`, `A` and `B` as intertwining
-maps on their graph spaces. -/
-noncomputable def externalProductBlockCokerEquiv (hK : K.IsEquivariant σ τ)
-    (hRK : _root_.IsClosed (LinearMap.range K.toFun : Set X₁)) :
+maps on their graph spaces. The range of `K` is then closed as well
+(`HilbertBasis.isClosed_range_arrowCongr_externalProductBlock`). -/
+noncomputable def externalProductBlockCokerEquiv (hK : K.IsEquivariant σ τ) :
     Representation.Equiv
       (((graphSndIntertwiningMap hAπ).cokerRepresentation.toRepresentation.externalTensor
           hBρ.kerRepresentation.toRepresentation).prod
@@ -367,31 +367,30 @@ noncomputable def externalProductBlockCokerEquiv (hK : K.IsEquivariant σ τ)
       (graphSndIntertwiningMap hK).cokerRepresentation.toRepresentation :=
   have hΓb := eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb
   have hΓc := eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hBd hc
-  have hcd : K.IsClosed ∧ Dense (K.domain : Set X₀) := hKeq ▸
-    ⟨(isClosed_externalProductBlock hΓb hΓc).arrowCongr U.toContinuousLinearEquiv
-      U'.toContinuousLinearEquiv,
+  have hKd : Dense (K.domain : Set X₀) := hKeq ▸
     (dense_arrowCongr_domain_iff U.toContinuousLinearEquiv _).2
-      (dense_externalProductBlock_domain hΓb hΓc)⟩
+      (dense_externalProductBlock_domain hΓb hΓc)
+  have hRK : _root_.IsClosed (LinearMap.range K.toFun : Set X₁) := hKeq ▸
+    isClosed_range_arrowCongr_externalProductBlock U U' hA hAd hB hBd hb hc hRA hRB
   have hσu := ((hπ₀u.externalTensorCompletion hρ₀u).withLpProd
     (hπ₁u.externalTensorCompletion hρ₁u)).of_linearIsometryEquiv_apply_eq U hU
   have hτu := ((hπ₁u.externalTensorCompletion hρ₀u).withLpProd
     (hπ₀u.externalTensorCompletion hρ₁u)).of_linearIsometryEquiv_apply_eq U' hU'
   (((Representation.Equiv.externalTensor
-        (cokerRepresentationGraphSndEquiv hAπ hA hAd hπ₀u hπ₁u hRA).toRepresentationEquiv
+        (cokerRepresentationGraphSndEquiv hAπ hAd hπ₀u hπ₁u hRA).toRepresentationEquiv
         (.refl _)).prodCongr
       ((Representation.Equiv.refl _).externalTensor
-        (cokerRepresentationGraphSndEquiv hBρ hB hBd hρ₀u hρ₁u hRB).toRepresentationEquiv)).trans
+        (cokerRepresentationGraphSndEquiv hBρ hBd hρ₀u hρ₁u hRB).toRepresentationEquiv)).trans
     (externalProductBlockKerAdjointEquiv hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u hρ₀u hρ₁u U U' hU'
-      hKeq (hK.adjoint hcd.2 hσu hτu))).trans
-    (cokerRepresentationGraphSndEquiv hK hcd.1 hcd.2 hσu hτu hRK).symm.toRepresentationEquiv
+      hKeq (hK.adjoint hKd hσu hτu))).trans
+    (cokerRepresentationGraphSndEquiv hK hKd hσu hτu hRK).symm.toRepresentationEquiv
 
 /-- The case of `HilbertBasis.externalProductBlockCokerEquiv_apply_tmul` for representatives in
 `ker A†` and `ker B†`. -/
 private theorem externalProductBlockCokerEquiv_apply_tmul_coe (hK : K.IsEquivariant σ τ)
-    (hRK : _root_.IsClosed (LinearMap.range K.toFun : Set X₁)) (v : A†.ker) (y : B.ker)
-    (x : A.ker) (w : B†.ker) :
+    (v : A†.ker) (y : B.ker) (x : A.ker) (w : B†.ker) :
     externalProductBlockCokerEquiv hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u hρ₀u hρ₁u U U' hU hU'
-        hKeq hRA hRB hK hRK
+        hKeq hRA hRB hK
         (Submodule.Quotient.mk (v : V₁) ⊗ₜ y, x ⊗ₜ Submodule.Quotient.mk (w : W₁)) =
       Submodule.Quotient.mk (U' (WithLp.toLp 2
         ((((v : V₁) ⊗ₜ[𝕜] (y : W₀) : V₁ ⊗[𝕜] W₀) : Completion (V₁ ⊗[𝕜] W₀)),
@@ -426,10 +425,9 @@ private theorem mem_range_of_eq_arrowCongr_externalProductBlock (p : A.domain) (
 `y ∈ ker B` and arbitrary `v` and `w`, to the class of `U' (v ⊗ y, x ⊗ w)`. -/
 @[simp]
 theorem externalProductBlockCokerEquiv_apply_tmul (hK : K.IsEquivariant σ τ)
-    (hRK : _root_.IsClosed (LinearMap.range K.toFun : Set X₁)) (v : V₁) (y : B.ker) (x : A.ker)
-    (w : W₁) :
+    (v : V₁) (y : B.ker) (x : A.ker) (w : W₁) :
     externalProductBlockCokerEquiv hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u hρ₀u hρ₁u U U' hU hU'
-        hKeq hRA hRB hK hRK (Submodule.Quotient.mk v ⊗ₜ y, x ⊗ₜ Submodule.Quotient.mk w) =
+        hKeq hRA hRB hK (Submodule.Quotient.mk v ⊗ₜ y, x ⊗ₜ Submodule.Quotient.mk w) =
       Submodule.Quotient.mk (U' (WithLp.toLp 2
         (((v ⊗ₜ[𝕜] (y : W₀) : V₁ ⊗[𝕜] W₀) : Completion (V₁ ⊗[𝕜] W₀)),
           (((x : V₀) ⊗ₜ[𝕜] w : V₀ ⊗[𝕜] W₁) : Completion (V₀ ⊗[𝕜] W₁))))) := by

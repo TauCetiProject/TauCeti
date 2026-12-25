@@ -33,9 +33,9 @@ representation ring of `G × H` is `ind_G P ⊠ ind_H Q`, the equivariant index 
 
 The equivalences are `HilbertBasis.lpSectionExternalProductBlockKerEquiv` and
 `HilbertBasis.lpSectionExternalProductBlockCokerEquiv`. Their hypotheses hold for elliptic
-operators: the realizations of `P` and `Q` and the graded tensor sum `D_P ⊗ 1 + Γ ⊗ D_Q` are
-Fredholm on their graph spaces, so `P`, `Q` and `K` have closed range, and the Hermitian dilations
-`D_P` and `D_Q` have compact resolvent, so finite-dimensional kernels.
+operators: the realizations of `P` and `Q` are Fredholm on their graph spaces, so they have closed
+range, and the Hermitian dilations `D_P` and `D_Q` have compact resolvent, so finite-dimensional
+kernels.
 
 ## Main result
 
@@ -246,20 +246,12 @@ theorem IsSectionClassicalElliptic.exists_equiv_ker_coker_lpSectionExternalProdu
   have hRQ := (hQe.isFredholm_graphSnd_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂
     hρψ₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' hφ₂ hχφ₂ hm₂ hQ).isClosed_range
   rw [range_graphSnd] at hRP hRQ
-  -- The external product block has closed range, since `D_P ⊗ 1 + Γ ⊗ D_Q` is Fredholm.
-  have hRK := (HilbertBasis.isFredholm_graphSnd_lpSectionExternalProductBlock
-    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hPd hv)
-    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hQd hw)
-    (hPe.isFredholm_graphSnd_gradedTensorSum_hermitianDilation hv hw hE hP hP' hP'e hPP' hm₀ hE₂ hQ
-      hQe hQ' hQ'e hQQ' hm₂₀)).isClosed_range
-  rw [range_graphSnd] at hRK
   exact ⟨⟨HilbertBasis.lpSectionExternalProductBlockKerEquiv hPc hPd hQc hQd hv hw hPG hQH hRP hRQ
       hK,
       HilbertBasis.coe_lpSectionExternalProductBlockKerEquiv_apply_tmul hPc hPd hQc hQd hv hw hPG
         hQH hRP hRQ hK⟩,
-    ⟨HilbertBasis.lpSectionExternalProductBlockCokerEquiv hPc hPd hQc hQd hv hw hPG hQH hRP hRQ hK
-      hRK,
+    ⟨HilbertBasis.lpSectionExternalProductBlockCokerEquiv hPc hPd hQc hQd hv hw hPG hQH hRP hRQ hK,
       HilbertBasis.lpSectionExternalProductBlockCokerEquiv_apply_tmul hPc hPd hQc hQd hv hw hPG hQH
-        hRP hRQ hK hRK⟩⟩
+        hRP hRQ hK⟩⟩
 
 end TauCeti

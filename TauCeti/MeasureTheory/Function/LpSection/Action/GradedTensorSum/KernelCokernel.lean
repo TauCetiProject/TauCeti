@@ -146,11 +146,6 @@ theorem coe_lpSectionExternalProductBlockKerEquiv_apply_tmul (x : A.ker) (y : B.
     lpSectionExternalProductBlock_eq_arrowCongr hRA hRB hK x y x' y').trans ?_
   simp
 
-variable (hRK : _root_.IsClosed
-  (LinearMap.range (b.lpSectionExternalProductBlock c lam mu).toFun : Set (WithLp 2
-    (LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ F₀') (ExternalTensor 𝕜 V₁ W₀) 2 (μ.prod ν) ×
-      LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ F₁') (ExternalTensor 𝕜 V₀ W₁) 2 (μ.prod ν)))))
-
 /-- **The cokernel of the external product block on `L²` sections**, as a representation of
 `G × H`:
 
@@ -170,7 +165,7 @@ def lpSectionExternalProductBlockCokerEquiv :
     (Ψ₀.isUnitary_lpSectionRepresentation hν) (Ψ₁.isUnitary_lpSectionRepresentation hν) _ _
     (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply hμ hν Φ₀ Ψ₀ Φ₁ Ψ₁)
     (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply hμ hν Φ₁ Ψ₀ Φ₀ Ψ₁)
-    lpSectionExternalProductBlock_eq_arrowCongr hRA hRB hK hRK
+    lpSectionExternalProductBlock_eq_arrowCongr hRA hRB hK
 
 /-- `HilbertBasis.lpSectionExternalProductBlockCokerEquiv` sends `([v] ⊗ y, x ⊗ [w])`, for
 `x ∈ ker A`, `y ∈ ker B` and arbitrary sections `v` and `w`, to the class of the pair of pointwise
@@ -178,7 +173,7 @@ tensor products `(v ⊠ y, x ⊠ w)`. -/
 @[simp]
 theorem lpSectionExternalProductBlockCokerEquiv_apply_tmul (v : LpSection 𝕜 F₁ V₁ 2 μ) (y : B.ker)
     (x : A.ker) (w : LpSection 𝕜 F₁' W₁ 2 ν) :
-    lpSectionExternalProductBlockCokerEquiv hA hAd hB hBd hb hc hAπ hBρ hRA hRB hK hRK
+    lpSectionExternalProductBlockCokerEquiv hA hAd hB hBd hb hc hAπ hBρ hRA hRB hK
         (Submodule.Quotient.mk v ⊗ₜ y, x ⊗ₜ Submodule.Quotient.mk w) =
       Submodule.Quotient.mk (WithLp.toLp 2
         (LpSection.prodTmul v (y : LpSection 𝕜 F₀' W₀ 2 ν),
@@ -188,7 +183,7 @@ theorem lpSectionExternalProductBlockCokerEquiv_apply_tmul (v : LpSection 𝕜 F
     (Ψ₀.isUnitary_lpSectionRepresentation hν) (Ψ₁.isUnitary_lpSectionRepresentation hν) _ _
     (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply hμ hν Φ₀ Ψ₀ Φ₁ Ψ₁)
     (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply hμ hν Φ₁ Ψ₀ Φ₀ Ψ₁)
-    lpSectionExternalProductBlock_eq_arrowCongr hRA hRB hK hRK v y x w).trans ?_
+    lpSectionExternalProductBlock_eq_arrowCongr hRA hRB hK v y x w).trans ?_
   simp
 
 end HilbertBasis

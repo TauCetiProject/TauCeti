@@ -256,8 +256,8 @@ theorem equivariantIndex_evenToOddIntertwiningMap_gradedTensorSum_of_hermitianDi
       (gradedTensorSumKerOddEquivOfHermitianDilation hA hAd hB hBd hb hc)
       (gradedTensorSumKerOddEquivOfHermitianDilation_externalTensor_prod_apply hA hAd hB hBd hb hc
         hAπ hBρ hπ₀u hπ₁u hρ₀u hρ₁u),
-    equivariantIndex_graphSndIntertwiningMap hAπ hA hAd hπ₀u hπ₁u hFA hπ₀ hπ₁,
-    equivariantIndex_graphSndIntertwiningMap hBρ hB hBd hρ₀u hρ₁u hFB hρ₀ hρ₁,
+    equivariantIndex_graphSndIntertwiningMap hAπ hAd hπ₀u hπ₁u hFA hπ₀ hπ₁,
+    equivariantIndex_graphSndIntertwiningMap hBρ hBd hρ₀u hρ₁u hFB hρ₀ hρ₁,
     contRepRing_of_prod, contRepRing_of_prod]
   simp only [_root_.map_sub, _root_.sub_apply]
   rw [contRepRingExternalTensor_of_ofContRepresentation _ _ hkA hkB,

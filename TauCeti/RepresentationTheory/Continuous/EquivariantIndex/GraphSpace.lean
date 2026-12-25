@@ -40,7 +40,7 @@ equivariant index on fixed Hilbert spaces into statements about the operators `A
   `H^m → L²`, so the equivariant index is constant along homotopies of elliptic operators
   continuous from `H^m` to `L²`.
 
-For any closed densely defined equivariant operator `f`, Fredholm on its graph space, the
+For any densely defined equivariant operator `f`, Fredholm on its graph space, the
 equivariant index is the class of the kernel of `f` minus the class of the kernel of its adjoint
 (`LinearPMap.equivariantIndex_graphSndIntertwiningMap`): the kernel of `f.graphSnd` is that of
 `f` through the first projection (`LinearPMap.kerRepresentationGraphSndEquiv`), and its cokernel
@@ -166,7 +166,7 @@ theorem isLocallyConstant_equivariantIndex_graphSndIntertwiningMap {X : Type*}
 
 end ContinuousLinearMap
 
-/-! ### The kernel of a closed operator and of its adjoint -/
+/-! ### The kernel of an operator and of its adjoint -/
 
 namespace LinearPMap
 
@@ -177,14 +177,14 @@ variable {𝕜 G E F : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [Norm
   [CompleteSpace F] {f : E →ₗ.[𝕜] F} {π : ContRepresentation 𝕜 G E}
   {ρ : ContRepresentation 𝕜 G F}
 
-/-- **The equivariant index of a closed operator** is the class of its kernel minus the class of
-the kernel of its adjoint. Let `f` be a closed densely defined operator commuting with strongly
+/-- **The equivariant index of an operator** is the class of its kernel minus the class of the
+kernel of its adjoint. Let `f` be a densely defined operator commuting with strongly
 continuous unitary representations `π` and `ρ` on Hilbert spaces, whose bounded realization
 `f.graphSnd` on its graph space is Fredholm. Then the equivariant index of the intertwining map
 `f.graphSnd` is `[ker f] - [ker f†]`, where `G` acts on `ker f` by restriction of `π` and on
 `ker f†` by restriction of `ρ`. The instance arguments, which hold for every such Fredholm `f`,
 are the ones needed to state the formula. -/
-theorem equivariantIndex_graphSndIntertwiningMap (hf : f.IsEquivariant π ρ) (hcl : f.IsClosed)
+theorem equivariantIndex_graphSndIntertwiningMap (hf : f.IsEquivariant π ρ)
     (hd : Dense (f.domain : Set E)) (hπu : π.IsUnitary) (hρu : ρ.IsUnitary)
     (hF : (graphSndIntertwiningMap hf).toContinuousLinearMap.IsFredholm)
     (hπ : ∀ v, Continuous fun g ↦ π g v)
@@ -199,7 +199,7 @@ theorem equivariantIndex_graphSndIntertwiningMap (hf : f.IsEquivariant π ρ) (h
     simpa only [toContinuousLinearMap_graphSndIntertwiningMap, range_graphSnd] using
       hF.isClosed_range
   let e := kerRepresentationGraphSndEquiv hf
-  let e' := cokerRepresentationGraphSndEquiv hf hcl hd hπu hρu hR
+  let e' := cokerRepresentationGraphSndEquiv hf hd hπu hρu hR
   exact (graphSndIntertwiningMap hf).equivariantIndex_eq_sub_of_linearEquiv hF _ hρ _ _ _ _
     e.toContinuousLinearEquiv.toLinearEquiv e.toContIntertwiningMap.isIntertwining
     e'.toContinuousLinearEquiv.toLinearEquiv e'.toContIntertwiningMap.isIntertwining
