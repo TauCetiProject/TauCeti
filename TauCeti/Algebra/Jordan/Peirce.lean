@@ -39,10 +39,11 @@ The base ring need only have `2` invertible; no unit in the algebra, inner produ
 finite dimension is required.
 
 The `1`-space of an idempotent `c` is closed under multiplication, and `c` is a unit for it:
-`TauCeti.Jordan.peirceOneSubalgebra` is this subalgebra, with its own commutative ring structure
-of unit `c`, even when the ambient algebra has no unit. It inherits the Jordan identity, formal
-reality and finite generation. In a unital algebra the `0`-space of `c` is the `1`-space of
-`1 - c` (`TauCeti.Jordan.peirceSpace_one_sub`), so it is the Peirce subalgebra of `1 - c`.
+`TauCeti.Jordan.peirceOneSubalgebra` is this subalgebra, with its own (non-associative)
+commutative ring structure, with unit `c`, even when the ambient algebra has no unit. It inherits
+the Jordan identity, formal reality and finite generation. In a unital algebra the `0`-space of `c`
+is the `1`-space of `1 - c` (`TauCeti.Jordan.peirceSpace_one_sub`), so it is the Peirce subalgebra
+of `1 - c`.
 
 The projection proofs are adapted from Bryan Ehrlich's euclidean-jordan,
 `EuclideanJordan/Peirce.lean`, `PeirceMul.lean` and `Orthogonal.lean` at a83407e4.
@@ -501,7 +502,7 @@ theorem mem_peirceOneSubalgebra {y : J} : y ∈ peirceOneSubalgebra R hc ↔ c *
 theorem self_mem_peirceOneSubalgebra : c ∈ peirceOneSubalgebra R hc :=
   (mem_peirceOneSubalgebra hc).mpr hc.eq
 
-/-- The Peirce subalgebra of `c` is a commutative ring with unit `c`. -/
+/-- The Peirce subalgebra of `c` is a non-associative commutative ring with unit `c`. -/
 instance : NonAssocCommRing (peirceOneSubalgebra R hc) where
   __ : NonUnitalNonAssocCommRing (peirceOneSubalgebra R hc) := inferInstance
   one := ⟨c, self_mem_peirceOneSubalgebra hc⟩
