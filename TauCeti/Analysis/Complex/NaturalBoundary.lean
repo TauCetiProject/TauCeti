@@ -34,7 +34,7 @@ Weierstrass theorem `TauCeti.exists_holomorphic_with_zero_orders`. The points of
 (`TauCeti.frequently_mem_inter_connectedComponentIn_of_forall_exists_dist_lt`). A function `F`
 meromorphic at `ξ` agreeing with `f` on `C` would have zeros of order one at these points, whereas
 near `ξ` every point other than `ξ` has meromorphic order `0` or `⊤` for `F`
-(`MeromorphicAt.eventually_meromorphicOrderAt_eq_zero_or_eq_top`). This is
+(`MeromorphicAt.eventually_meromorphicOrderAt_eq_zero_or_top`). This is
 `TauCeti.HasNaturalBoundary.of_forall_exists_dist_lt`, which applies to any function with a zero or
 pole of finite nonzero order at every point of such a set `S`.
 
@@ -132,7 +132,7 @@ theorem HasNaturalBoundary.of_forall_exists_dist_lt [CompleteSpace E] {f : ℂ �
   obtain ⟨y, ⟨hyS, hyC⟩, hy⟩ :=
     ((frequently_mem_inter_connectedComponentIn_of_forall_exists_dist_lt hS hξ
       (hU.mem_nhds hξU) hz).and_eventually
-        hF.eventually_meromorphicOrderAt_eq_zero_or_eq_top).exists
+        hF.eventually_meromorphicOrderAt_eq_zero_or_top).exists
   -- The local branch is open, so `F` and `f` have the same punctured germ at `y`.
   have hC : IsOpen (connectedComponentIn (U ∩ Ω) z) := (hU.inter hΩ).connectedComponentIn
   have hFfy : F =ᶠ[𝓝[≠] y] f := by

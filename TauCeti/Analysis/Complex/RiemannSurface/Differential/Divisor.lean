@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.ChartedSpace
 
 Let `ω` be a `1`-form on a Riemann surface `X` which is meromorphic at every point. Near each point
 its coefficient in a chart is a meromorphic function of one variable, whose zeros and poles are
-isolated (`MeromorphicAt.eventually_meromorphicOrderAt_eq_zero_or_eq_top`); so `ω` has order `0`
+isolated (`MeromorphicAt.eventually_meromorphicOrderAt_eq_zero_or_top`); so `ω` has order `0`
 or `⊤` away from a closed discrete set
 (`TauCeti.RiemannSurface.OneForm.setOf_order_eq_zero_or_top_mem_codiscrete`). When `X` is compact
 that set is finite, and the orders assemble into the **divisor**
@@ -59,7 +59,7 @@ theorem MeromorphicAt.eventually_order_eq_zero_or_top (hω : ω.MeromorphicAt x)
     ∀ᶠ y in 𝓝[≠] x, ω.order y = 0 ∨ ω.order y = ⊤ := by
   set c := chartAt ℂ x
   have hcx := mem_chart_source ℂ x
-  have hev := ((meromorphicAt_def ω x).1 hω).eventually_meromorphicOrderAt_eq_zero_or_eq_top
+  have hev := ((meromorphicAt_def ω x).1 hω).eventually_meromorphicOrderAt_eq_zero_or_top
   filter_upwards [(tendsto_chartAt_nhdsNE x).eventually hev,
     nhdsWithin_le_nhds (c.open_source.mem_nhds hcx)] with y hy hys
   rwa [order_eq_of_mem_maximalAtlas (chart_mem_maximalAtlas x) hys]
