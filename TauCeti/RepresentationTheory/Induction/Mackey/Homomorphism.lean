@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 public import TauCeti.RepresentationTheory.Induction.Basic
-import TauCeti.RepresentationTheory.Intertwining.DirectSum
+public import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 import Mathlib.Tactic.Group
 
 /-!
@@ -34,9 +34,10 @@ The decomposition follows from these two maps.
   `TauCeti.mackeyComapToH f s H`, `l ↦ s⁻¹ f(l) s`, to `H`.
 * `Rep.mackeyComapSummand`: the summand attached to `s`.
 * `Rep.mackeyComapInclusion`, `Rep.mackeyComapRetraction`: its inclusion into `Res_f (Ind_H^G A)`
-  and the retraction onto it. `Rep.mackeyComapInclusionNatTrans` is the inclusion as a natural
-  transformation.
-* `Rep.mackeyComapDecomposition`: **the Mackey decomposition along `f`**.
+  and the retraction onto it. `Rep.mackeyComapInclusionNatTrans` and
+  `Rep.mackeyComapRetractionNatTrans` are the two as natural transformations.
+* `Rep.mackeyComapDecomposition`: **the Mackey decomposition along `f`**, and
+  `Rep.mackeyComapDecompositionNatIso`: the decomposition as a natural isomorphism.
 
 ## Main results
 
@@ -224,13 +225,20 @@ theorem mackeyComapRetraction_hom_apply_mk (s : G) (A : Rep.{w} k H) (h : H) (l 
   (IndV.liftOfFamily_mk _ _ (retractionFamily_compat f s A) _ a).trans
     (LinearMap.congr_fun (retractionFamily_mul f s A h l) a)
 
+/-- The retraction onto the summand of `s` is zero on `⟦g ⊗ₜ a⟧` if `g` has no factorization
+`h s⁻¹ f(l)`. -/
+private theorem mackeyComapRetraction_hom_apply_mk_of_notMem (s : G) (A : Rep.{w} k H) {g : G}
+    (hg : ¬∃ p : H × L, g = p.1 * s⁻¹ * f p.2) (a : A) :
+    (mackeyComapRetraction f s A).hom (IndV.mk H.subtype A.ρ g a) = 0 :=
+  (IndV.liftOfFamily_mk _ _ (retractionFamily_compat f s A) _ a).trans
+    (by rw [retractionFamily_of_notMem f A hg, LinearMap.zero_apply])
+
 /-- The retraction onto the summand of `s` is zero on `⟦g ⊗ₜ a⟧` if `g⁻¹` and `s` lie in different
 double cosets. -/
 theorem mackeyComapRetraction_hom_apply_mk_of_ne (s : G) (A : Rep.{w} k H) {g : G}
     (hg : DoubleCoset.mk f.range H g⁻¹ ≠ DoubleCoset.mk f.range H s) (a : A) :
     (mackeyComapRetraction f s A).hom (IndV.mk H.subtype A.ρ g a) = 0 := by
-  refine (IndV.liftOfFamily_mk _ _ (retractionFamily_compat f s A) _ a).trans ?_
-  rw [retractionFamily_of_notMem f A, LinearMap.zero_apply]
+  refine mackeyComapRetraction_hom_apply_mk_of_notMem f s A ?_ a
   rintro ⟨⟨h, l⟩, rfl⟩
   exact hg (DoubleCoset.eq.mpr
     ⟨f l, ⟨l, rfl⟩, h, h.property, by simp [mul_assoc]⟩)
@@ -239,12 +247,11 @@ theorem mackeyComapRetraction_hom_apply_mk_of_ne (s : G) (A : Rep.{w} k H) {g : 
 @[reassoc (attr := simp)]
 theorem mackeyComapInclusion_mackeyComapRetraction (s : G) (A : Rep.{w} k H) :
     mackeyComapInclusion f s A ≫ mackeyComapRetraction f s A = 𝟙 _ := by
-  refine hom_ext (IntertwiningMap.ext (IndV.hom_ext _ _ fun l ↦ LinearMap.ext fun a ↦ ?_))
-  refine (congrArg (mackeyComapRetraction f s A).hom
-    (mackeyComapInclusion_hom_apply_mk f s A l a)).trans ?_
+  refine ind_hom_ext fun l a ↦ ?_
   have h := mackeyComapRetraction_hom_apply_mk f s A 1 l a
-  rw [Subgroup.coe_one, one_mul, inv_one, map_one] at h
-  exact h
+  rw [Subgroup.coe_one, one_mul, inv_one, map_one, one_apply_eq_self] at h
+  rw [hom_comp, IntertwiningMap.comp_apply, mackeyComapInclusion_hom_apply_mk, h, hom_id,
+    IntertwiningMap.id_apply]
 
 /-- The retraction onto the summand of `t` kills the summand of `s` if `s` and `t` lie in different
 double cosets. -/
@@ -252,9 +259,9 @@ double cosets. -/
 theorem mackeyComapInclusion_mackeyComapRetraction_of_ne {s t : G}
     (hst : DoubleCoset.mk f.range H s ≠ DoubleCoset.mk f.range H t) (A : Rep.{w} k H) :
     mackeyComapInclusion f s A ≫ mackeyComapRetraction f t A = 0 := by
-  refine hom_ext (IntertwiningMap.ext (IndV.hom_ext _ _ fun l ↦ LinearMap.ext fun a ↦ ?_))
-  refine (congrArg (mackeyComapRetraction f t A).hom
-    (mackeyComapInclusion_hom_apply_mk f s A l a)).trans ?_
+  refine ind_hom_ext fun l a ↦ ?_
+  rw [hom_comp, IntertwiningMap.comp_apply, mackeyComapInclusion_hom_apply_mk, zero_hom,
+    IntertwiningMap.coe_zero, Pi.zero_apply]
   refine mackeyComapRetraction_hom_apply_mk_of_ne f t A (fun h ↦ hst (Eq.trans ?_ h)) a
   exact DoubleCoset.eq.mpr ⟨(f l)⁻¹, ⟨l⁻¹, map_inv f l⟩, 1, H.one_mem, by simp⟩
 
@@ -276,26 +283,41 @@ noncomputable def mackeyComapInclusionNatTrans (s : G) :
     mackeyComapSummandFunctor.{u, v, w} k (H := H) f s ⟶ indFunctor k H.subtype ⋙ resFunctor f where
   app A := mackeyComapInclusion f s A
   naturality A B φ := by
-    refine hom_ext (IntertwiningMap.ext (IndV.hom_ext _ _ fun l ↦ LinearMap.ext fun a ↦ ?_))
-    -- Composition in `Rep` is sealed, so both sides are restated on the generator `⟦l ⊗ₜ a⟧`.
-    change (mackeyComapInclusion f s B).hom
-        ((indMap (TauCeti.mackeyComap f s H).subtype
-          ((resFunctor (TauCeti.mackeyComapToH f s H)).map φ)).hom
-          (IndV.mk (TauCeti.mackeyComap f s H).subtype
-            (A.ρ.comp (TauCeti.mackeyComapToH f s H)) l a)) =
-      (indMap H.subtype φ).hom ((mackeyComapInclusion f s A).hom
-        (IndV.mk (TauCeti.mackeyComap f s H).subtype
-          (A.ρ.comp (TauCeti.mackeyComapToH f s H)) l a))
-    have h₁ := indMap_hom_mk (TauCeti.mackeyComap f s H).subtype
-      ((resFunctor (TauCeti.mackeyComapToH f s H)).map φ) l a
-    have h₂ := mackeyComapInclusion_hom_apply_mk f s B l (φ.hom a)
-    have h₃ := indMap_hom_mk H.subtype φ (s⁻¹ * f l) a
-    rw [mackeyComapInclusion_hom_apply_mk f s A l a]
-    exact ((congrArg _ h₁).trans h₂).trans h₃.symm
+    refine ind_hom_ext fun l a ↦ ?_
+    simp only [hom_comp, IntertwiningMap.comp_apply, Functor.comp_map, indFunctor_map]
+    rw [mackeyComapInclusion_hom_apply_mk, resMap_hom_apply, indMap_hom_mk, indMap_hom_mk,
+      mackeyComapInclusion_hom_apply_mk, resMap_hom_apply]
 
 @[simp]
 theorem mackeyComapInclusionNatTrans_app (s : G) (A : Rep.{w} k H) :
     (mackeyComapInclusionNatTrans k H f s).app A = mackeyComapInclusion f s A :=
+  (rfl)
+
+/-- `Rep.ind_hom_ext` for morphisms out of the restriction of an induced representation. -/
+private theorem res_ind_hom_ext {A : Rep.{w} k H} {B : Rep.{max u v w} k L}
+    {φ ψ : res f (ind H.subtype A) ⟶ B}
+    (h : ∀ g a, φ.hom (IndV.mk H.subtype A.ρ g a) = ψ.hom (IndV.mk H.subtype A.ρ g a)) : φ = ψ :=
+  hom_ext (IntertwiningMap.ext (IndV.hom_ext H.subtype A.ρ fun g ↦ LinearMap.ext fun a ↦ h g a))
+
+variable (k H) in
+/-- The retraction onto the summand of `s` is natural in the representation of `H`. -/
+noncomputable def mackeyComapRetractionNatTrans (s : G) :
+    indFunctor k H.subtype ⋙ resFunctor f ⟶ mackeyComapSummandFunctor.{u, v, w} k (H := H) f s where
+  app A := mackeyComapRetraction f s A
+  naturality A B φ := by
+    refine res_ind_hom_ext f fun g a ↦ ?_
+    simp only [hom_comp, IntertwiningMap.comp_apply, Functor.comp_map, indFunctor_map]
+    rw [resMap_hom_apply, indMap_hom_mk]
+    by_cases hg : ∃ p : H × L, g = p.1 * s⁻¹ * f p.2
+    · obtain ⟨⟨h, l⟩, rfl⟩ := hg
+      rw [mackeyComapRetraction_hom_apply_mk, mackeyComapRetraction_hom_apply_mk, indMap_hom_mk,
+        resMap_hom_apply, hom_comm_apply]
+    · rw [mackeyComapRetraction_hom_apply_mk_of_notMem f s A hg,
+        mackeyComapRetraction_hom_apply_mk_of_notMem f s B hg, map_zero]
+
+@[simp]
+theorem mackeyComapRetractionNatTrans_app (s : G) (A : Rep.{w} k H) :
+    (mackeyComapRetractionNatTrans k H f s).app A = mackeyComapRetraction f s A :=
   (rfl)
 
 section Decomposition
@@ -330,13 +352,15 @@ private theorem retraction_sumToInd
   have h : (mackeyComapRetraction f (r i) A).hom.toLinearMap ∘ₗ (sumToInd f r A).hom.toLinearMap =
       DirectSum.component k ι M i := by
     refine DirectSum.linearMap_ext k fun j ↦ LinearMap.ext fun y ↦ ?_
-    refine (congrArg (mackeyComapRetraction f (r i) A).hom (sumToInd_lof f r A j y)).trans ?_
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+      IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_apply, sumToInd_lof,
+      ← IntertwiningMap.comp_apply, ← hom_comp]
     by_cases hj : j = i
     · subst hj
-      exact (congr($(mackeyComapInclusion_mackeyComapRetraction f (r j) A).hom y)).trans
-        (DirectSum.component.lof_self k (M := M) j y).symm
-    · exact (congr($(mackeyComapInclusion_mackeyComapRetraction_of_ne f (hr.ne hj) A).hom y)).trans
-        ((DirectSum.component.of k (M := M) i j y).trans (dite_eq_right hj)).symm
+      rw [mackeyComapInclusion_mackeyComapRetraction, DirectSum.component.lof_self]
+      exact id_apply _ y
+    · rw [mackeyComapInclusion_mackeyComapRetraction_of_ne f (hr.ne hj), DirectSum.component.of,
+        dite_eq_right hj, zero_hom, IntertwiningMap.coe_zero, Pi.zero_apply]
   exact LinearMap.congr_fun h x
 
 private theorem bijective_sumToInd
@@ -373,28 +397,56 @@ restriction of `Ind_H^G A` along `f` is the direct sum of the representations
 noncomputable def mackeyComapDecomposition
     (hr : Function.Bijective fun i ↦ DoubleCoset.mk f.range H (r i)) (A : Rep.{w} k H) :
     res f (ind H.subtype A) ≅ mackeyComapDirectSum f r A :=
-  haveI := (mono_iff_injective _).mpr (bijective_sumToInd f hr A).injective
-  haveI := (epi_iff_surjective _).mpr (bijective_sumToInd f hr A).surjective
-  haveI := isIso_of_mono_of_epi (sumToInd f r A)
+  haveI := (ConcreteCategory.isIso_iff_bijective (sumToInd f r A)).mpr (bijective_sumToInd f hr A)
   (asIso (sumToInd f r A)).symm
 
+private theorem mackeyComapDecomposition_inv
+    (hr : Function.Bijective fun i ↦ DoubleCoset.mk f.range H (r i)) (A : Rep.{w} k H) :
+    (mackeyComapDecomposition f hr A).inv = sumToInd f r A := by
+  rw [mackeyComapDecomposition, Iso.symm_inv, asIso_hom]
+
 /-- The inverse of the decomposition is the inclusion on each summand. -/
+@[simp]
 theorem mackeyComapDecomposition_inv_hom_apply_lof
     (hr : Function.Bijective fun i ↦ DoubleCoset.mk f.range H (r i)) (A : Rep.{w} k H) (i : ι)
     (x : mackeyComapSummand f (r i) A) :
     (mackeyComapDecomposition f hr A).inv.hom
         (DirectSum.lof k ι (fun i ↦ mackeyComapSummand f (r i) A) i x) =
-      (mackeyComapInclusion f (r i) A).hom x :=
-  sumToInd_lof f r A i x
+      (mackeyComapInclusion f (r i) A).hom x := by
+  rw [mackeyComapDecomposition_inv, sumToInd_lof]
 
 /-- The components of the decomposition are the retractions onto the summands. -/
+@[simp]
 theorem mackeyComapDecomposition_hom_hom_apply
     (hr : Function.Bijective fun i ↦ DoubleCoset.mk f.range H (r i)) (A : Rep.{w} k H) (i : ι)
     (x : res f (ind H.subtype A)) :
     (mackeyComapDecomposition f hr A).hom.hom x i = (mackeyComapRetraction f (r i) A).hom x := by
-  refine (retraction_sumToInd f hr.injective A i _).symm.trans
-    (congrArg (mackeyComapRetraction f (r i) A).hom ?_)
-  exact congr($((mackeyComapDecomposition f hr A).hom_inv_id).hom x)
+  rw [← retraction_sumToInd f hr.injective, ← mackeyComapDecomposition_inv f hr, inv_hom_apply]
+
+variable (k H r) in
+/-- The direct sum of the Mackey summands along `f`, as a functor of the representation of `H`. -/
+noncomputable abbrev mackeyComapDirectSumFunctor : Rep.{w} k H ⥤ Rep.{max u v w} k L :=
+  directSumFunctor fun i ↦ mackeyComapSummandFunctor k H f (r i)
+
+variable (k) in
+/-- **The Mackey decomposition along `f`, naturally in the representation of `H`.** -/
+noncomputable def mackeyComapDecompositionNatIso
+    (hr : Function.Bijective fun i ↦ DoubleCoset.mk f.range H (r i)) :
+    indFunctor.{w} k H.subtype ⋙ resFunctor f ≅ mackeyComapDirectSumFunctor k H f r :=
+  NatIso.ofComponents (mackeyComapDecomposition f hr) fun {A B} φ ↦ by
+    refine hom_ext (IntertwiningMap.ext (LinearMap.ext fun x ↦ DFinsupp.ext fun i ↦ ?_))
+    have h := congr($((mackeyComapRetractionNatTrans k H f (r i)).naturality φ).hom x)
+    simp only [hom_comp, IntertwiningMap.comp_apply, mackeyComapRetractionNatTrans_app] at h
+    simp only [IntertwiningMap.toLinearMap_apply, hom_comp, IntertwiningMap.comp_apply]
+    rw [mackeyComapDecomposition_hom_hom_apply, directSumFunctor_map_hom_apply,
+      mackeyComapDecomposition_hom_hom_apply, h]
+
+/-- The components of `Rep.mackeyComapDecompositionNatIso` are the decompositions. -/
+@[simp]
+theorem mackeyComapDecompositionNatIso_app
+    (hr : Function.Bijective fun i ↦ DoubleCoset.mk f.range H (r i)) (A : Rep.{w} k H) :
+    (mackeyComapDecompositionNatIso k f hr).app A = mackeyComapDecomposition f hr A :=
+  (rfl)
 
 end Decomposition
 

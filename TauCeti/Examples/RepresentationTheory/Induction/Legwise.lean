@@ -58,7 +58,7 @@ theorem finrank_legwiseInd_fuse_V (h : P.index = 2) :
 /-- The other lifts account for the remaining rank `4 - 2 = 2`. -/
 theorem finrank_ker_legwiseFusionRetraction_V (h : P.index = 2) :
     Module.finrank k (LinearMap.ker
-      (legwiseFusionRetraction p fuse_surjective (V k Q)).hom.toLinearMap) = 2 := by
+      ((legwiseFusionRetraction k p fuse_surjective).app (V k Q)).hom.toLinearMap) = 2 := by
   have : P.FiniteIndex := ⟨by simp [h]⟩
   rw [finrank_ker_legwiseFusionRetraction, h]
   simp
