@@ -29,6 +29,7 @@ words of semilength `n`, North steps being `U` and East steps `D`.
 * `TauCeti.DyckArea n`: sequences `a : Fin n → ℕ` with `a 0 = 0` and `a (j + 1) ≤ a j + 1`.
 * `TauCeti.DyckArea.toDyckWord`, `TauCeti.DyckArea.ofDyckWord`: the two directions of the
   correspondence with Dyck words, bundled as `TauCeti.DyckArea.equivDyckWord`.
+* `TauCeti.DyckArea.toFin`: the area sequence with values in `Fin n`.
 * `TauCeti.DyckArea.area`: the area `∑ j, a j` of the path.
 * `TauCeti.DyckArea.coarea`: the column `j - a j` of the `j`-th North step.
 * `TauCeti.DyckArea.touchComposition`: the composition of `n` cut at the rows of area `0`.
@@ -42,6 +43,10 @@ words of semilength `n`, North steps being `U` and East steps `D`.
 * `TauCeti.DyckArea.card_eq_catalan`: there are `catalan n` area sequences of size `n`.
 * `TauCeti.DyckArea.mem_touchComposition_boundaries_ofDyckWord`: the boundaries of the touch
   composition are exactly the diagonal points `(k, k)` visited by the path.
+* `TauCeti.DyckArea.touchComposition_eq_ones_iff` and
+  `TauCeti.DyckArea.touchComposition_eq_single_iff`: the touch composition has blocks of size one
+  exactly when the path stays on the diagonal, and a single block exactly when it touches the
+  diagonal only at its ends.
 
 ## Implementation notes
 
@@ -245,6 +250,11 @@ theorem toFun_eq_coe (a : DyckArea n) : a.toFun = ⇑a :=
 instance : DecidableEq (DyckArea n) := fun a b =>
   decidable_of_iff (⇑a = ⇑b) DFunLike.coe_fn_eq
 
+/-- The only area sequence of size `0` is the empty one. -/
+instance : Unique (DyckArea 0) where
+  default := ⟨Fin.elim0, fun j => j.elim0, fun i => i.elim0⟩
+  uniq _ := DyckArea.ext fun j => j.elim0
+
 /-- The bottom row of a Dyck path has area `0`. -/
 theorem apply_eq_zero_of_val_eq_zero (a : DyckArea n) {j : Fin n} (hj : j.val = 0) : a j = 0 :=
   a.toFun_eq_zero' j hj
@@ -269,6 +279,14 @@ theorem apply_le (a : DyckArea n) (j : Fin n) : a j ≤ j := by
     have := ih (by omega)
     simp only at *
     omega
+
+/-- The area sequence with values in `Fin n`: row `j` has at most `j < n` full cells. -/
+def toFin (a : DyckArea n) (j : Fin n) : Fin n :=
+  ⟨a j, (a.apply_le j).trans_lt j.isLt⟩
+
+@[simp]
+theorem val_toFin (a : DyckArea n) (j : Fin n) : (a.toFin j : ℕ) = a j :=
+  (rfl)
 
 private theorem validFrom_ofFn (a : DyckArea n) : ValidFrom 0 (List.ofFn a) := by
   rw [validFrom_iff, isChain_iff_getElem]
@@ -483,6 +501,32 @@ theorem length_touchComposition (a : DyckArea n) :
   rw [touchComposition_boundaries, Finset.card_insert_of_notMem (by simp [Fin.castSucc_ne_last]),
     Finset.card_map] at h
   omega
+
+/-- The touch composition is the composition into blocks of size one exactly when every row has
+area `0`, that is, when the path stays on the diagonal. -/
+theorem touchComposition_eq_ones_iff (a : DyckArea n) :
+    a.touchComposition = Composition.ones n ↔ ∀ j, a j = 0 := by
+  rw [Composition.eq_ones_iff_length, length_touchComposition]
+  conv_lhs => rhs; rw [← Fintype.card_fin n, ← Finset.card_univ]
+  rw [Finset.card_filter_eq_iff]
+  simp
+
+/-- The touch composition of a nonempty path is the composition with a single block exactly when
+the bottom row is the only row of area `0`, that is, when the path touches the diagonal only at
+its two ends. -/
+theorem touchComposition_eq_single_iff (a : DyckArea n) (hn : 0 < n) :
+    a.touchComposition = Composition.single n hn ↔ ∀ j, a j = 0 → j.val = 0 := by
+  rw [Composition.eq_single_iff_length, length_touchComposition, Finset.card_eq_one]
+  have h₀ : a ⟨0, hn⟩ = 0 := a.apply_eq_zero_of_val_eq_zero rfl
+  constructor
+  · rintro ⟨i, hi⟩ j hj
+    have hj' : j ∈ (Finset.univ.filter fun j => a j = 0) := by simpa using hj
+    have h₀' : (⟨0, hn⟩ : Fin n) ∈ (Finset.univ.filter fun j => a j = 0) := by simpa using h₀
+    rw [hi, Finset.mem_singleton] at hj' h₀'
+    rw [hj', ← h₀']
+  · intro h
+    refine ⟨⟨0, hn⟩, Finset.eq_singleton_iff_unique_mem.mpr ⟨by simpa using h₀, fun j hj => ?_⟩⟩
+    exact Fin.ext (h j (by simpa using hj))
 
 /-- Row `j` of a Dyck word has area `0` exactly when the path visits the diagonal point `(j, j)`,
 that is, some prefix of the word has `j` steps `U` and `j` steps `D`. -/
