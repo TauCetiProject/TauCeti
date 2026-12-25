@@ -74,7 +74,7 @@ theorem relation_eq_compMap_add (n : ℕ) :
         n := by
   refine MultilinearMap.ext fun a => LinearMap.ext fun m => ?_
   simp only [relation_apply, compMap_apply, _root_.add_apply, LinearMap.add_apply,
-    UngradedAInfinityRightModule.zero_act,
+    UngradedAInfinityRightModule.zero_act, Pi.zero_apply,
     _root_.zero_apply, LinearMap.zero_apply, map_zero, sum_const_zero, zero_add]
   abel
 
@@ -184,6 +184,14 @@ theorem relation_zero_zero_act [CharP R 2] (Mm : UngradedAInfinityRightModule d 
   rw [compMap_apply, h, relation_apply]
   simp
 
+/-- The relation of the operations of a module `M`, viewed as a family from `M` to the zero
+structure, vanishes: these are again the `A∞` relations. -/
+theorem relation_zero_right_act [CharP R 2] (Mm : UngradedAInfinityRightModule d M) :
+    relation Mm (0 : UngradedAInfinityRightModule d M) Mm.act = 0 := funext fun n => by
+  rw [relation_eq_compMap_add, relation_zero_zero_act, UngradedAInfinityRightModule.zero_act,
+    compMap_zero_left, add_zero]
+  exact add_self_eq_zero_of_charTwo R _
+
 /-- **The relation is a differential**: over a ring of characteristic two, the relation of the
 relation of any family of components vanishes. -/
 theorem relation_relation [CharP R 2] (hd : IsUngradedDGAlgebra d) (n : ℕ) :
@@ -226,9 +234,7 @@ theorem relation_eq_relation_zero_add {M₁ M₂ : Type*} [AddCommGroup M₁] [M
     (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M₁ →ₗ[R] M₂)) (n : ℕ) :
     relation M₁m M₂m φ n = relation M₁m 0 φ n + compMap M₂m.act φ n := by
   rw [relation_eq_compMap_add, relation_eq_compMap_add M₁m 0,
-    show (0 : UngradedAInfinityRightModule d M₂).act = 0 from
-      funext UngradedAInfinityRightModule.zero_act,
-    compMap_zero_left]
+    UngradedAInfinityRightModule.zero_act, compMap_zero_left]
   abel
 
 /-! ### Composite terms with a differential module -/

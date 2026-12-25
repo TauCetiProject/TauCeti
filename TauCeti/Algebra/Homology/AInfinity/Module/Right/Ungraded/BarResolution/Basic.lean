@@ -42,8 +42,9 @@ does (`TauCeti.UngradedAInfinityRightModuleHom.relation_relation`).
 
 A family `φ` of components on `M` extends to the family `E φ` on `B M` which appends its inputs to
 the word (`TauCeti.UngradedBarCarrier.extend`). Writing `∂` for the relation with values in the
-zero structure and `m` for the operations of `M`, one has `∂ (E φ) = E (∂ φ) + φ ∘ E m`. The
-relation with values in a module `M'` adds the composite terms `m' ∘ E φ` of its operations
+zero structure and `m` for the operations of `M`, one has `∂ (E φ) = E (∂ φ) + φ ∘ E m`
+(`TauCeti.UngradedAInfinityRightModule.relation_extend`). The relation with values in a module `M'`
+adds the composite terms `m' ∘ E φ` of its operations
 (`TauCeti.UngradedAInfinityRightModuleHom.relation_eq_relation_zero_add`). This gives the homotopy
 equivalence:
 
@@ -71,6 +72,8 @@ The section and the homotopy are not strictly unital. The quotient which repairs
 
 * `TauCeti.UngradedAInfinityRightModule.isUngradedDGRightModule_barDifferential`: the bar
   resolution is a differential right module.
+* `TauCeti.UngradedAInfinityRightModule.relation_extend`: the relation of the extension to the bar
+  resolution of a family of components on `M`.
 * `TauCeti.UngradedAInfinityRightModule.barAugmentation_comp_barSection`: the section is a section
   of the augmentation.
 
@@ -178,6 +181,12 @@ theorem extend_gen (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fi
     (k n : ℕ) (b : Fin k → A) (a : Fin (n + 1) → A) (m : M) :
     extend φ k b (gen R A M (n + 1) a m) = φ (n + 1 + k) (Fin.append a b) m := by
   simp [extend]
+
+/-- The extension of the zero family is zero. -/
+@[simp]
+theorem extend_zero (k : ℕ) :
+    extend (0 : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] V)) k = 0 :=
+  MultilinearMap.ext fun c => hom_ext fun n a m => by simp
 
 end UngradedBarCarrier
 
@@ -372,8 +381,8 @@ private theorem relation_sectionMap [CharP R 2] (hd : IsUngradedDGAlgebra d) (n 
       Mm.barDifferential (sectionMap n a m) + gen R A M n a m := by
   obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
   rw [sectionMap_seqBlock, barDifferential_gen_seqBlock, relation_seqBlock]
-  simp only [UngradedAInfinityRightModule.zero_act, _root_.zero_apply, LinearMap.zero_apply,
-    sum_const_zero, add_zero, zero_add, sectionMap_seqBlock]
+  simp only [UngradedAInfinityRightModule.zero_act, Pi.zero_apply, _root_.zero_apply,
+    LinearMap.zero_apply, sum_const_zero, add_zero, zero_add, sectionMap_seqBlock]
   set b' := Function.update b n 1 with hb'
   have hcomp : ∑ k ∈ range (n + 1 + 1), gen R A M (n + 1 - k) (seqBlock b' k (n + 1 - k))
         (Mm.act k (seqBlock b' 0 k) m) =
@@ -509,7 +518,7 @@ private theorem relation_extend_seqBlock
 /-- **The relation of an extension**, `∂ (E φ) = E (∂ φ) + φ ∘ E m`, writing `∂` for the relation
 with values in the zero structure. The terms of `E (∂ φ)` missing from `∂ (E φ)` are those in which
 an operation of `M` takes the whole word. -/
-private theorem relation_extend
+theorem relation_extend
     (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] V)) (k : ℕ) :
     relation (Mm.barResolution hd) 0 (extend φ) k =
       extend (relation Mm 0 φ) k + compMap φ (extend Mm.act) k := by
@@ -529,8 +538,8 @@ private theorem relation_extend
     rw [h, multilinearFamily_congr_seqBlock φ
       (show n + 1 + k - (n + 1 + j) = k - j by omega) fun _ _ => rfl]
   rw [_root_.add_apply, LinearMap.add_apply, hE, hC, relation_extend_seqBlock, relation_seqBlock]
-  simp only [UngradedAInfinityRightModule.zero_act, _root_.zero_apply, LinearMap.zero_apply,
-    sum_const_zero, add_zero, zero_add]
+  simp only [UngradedAInfinityRightModule.zero_act, Pi.zero_apply, _root_.zero_apply,
+    LinearMap.zero_apply, sum_const_zero, add_zero, zero_add]
   rw [show n + 1 + k + 1 = n + 1 + (k + 1) by omega, sum_range_add _ (n + 1) (k + 1),
     show n + 1 + k - 1 = n + k by omega]
   have h2 := add_self_eq_zero_of_charTwo R (∑ j ∈ range (k + 1), φ (n + 1 + k - (n + 1 + j))
@@ -564,15 +573,8 @@ private theorem relation_barSection (n : ℕ) :
 
 private theorem relation_barAugmentation (n : ℕ) :
     relation (Mm.barResolution hd) Mm (extend Mm.act) n = 0 := by
-  have h : relation Mm 0 Mm.act = 0 := funext fun n => by
-    rw [relation_eq_compMap_add, relation_zero_zero_act,
-      show (0 : UngradedAInfinityRightModule d M).act = 0 from
-        funext UngradedAInfinityRightModule.zero_act,
-      compMap_zero_left, add_zero]
-    exact add_self_eq_zero_of_charTwo R _
-  have h' : extend (0 : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A)
-      (M →ₗ[R] M)) n = 0 := MultilinearMap.ext fun c => hom_ext fun n a m => by simp
-  rw [relation_eq_relation_zero_add, relation_extend, h, h', zero_add]
+  rw [relation_eq_relation_zero_add, relation_extend, relation_zero_right_act, extend_zero,
+    zero_add]
   exact add_self_eq_zero_of_charTwo R _
 
 /-- The **section** `s : M → B M` of the bar resolution, the morphism of `A∞` modules
@@ -599,8 +601,9 @@ noncomputable def barAugmentation :
 private theorem barSection_map : (Mm.barSection hd).map = sectionMap :=
   rfl
 
-private theorem barAugmentation_map : (Mm.barAugmentation hd).map = extend Mm.act :=
-  rfl
+/-- The components of the augmentation are the extension of the operations of `M`. -/
+theorem barAugmentation_map : (Mm.barAugmentation hd).map = extend Mm.act :=
+  (rfl)
 
 /-- The components of the augmentation on generators. -/
 @[simp]

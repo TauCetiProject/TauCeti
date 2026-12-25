@@ -366,8 +366,9 @@ composite terms on that side. -/
         cases n <;> simp [ungradedStasheffComp_def, ungradedStasheffDiff_apply,
           ungradedStasheffMul_succ_apply] }
 
+/-- The operations of the zero structure, as a family, are zero. -/
 @[simp]
-theorem zero_act (n : ℕ) : (0 : UngradedAInfinityRightModule d M).act n = 0 :=
+theorem zero_act : (0 : UngradedAInfinityRightModule d M).act = 0 :=
   (rfl)
 
 /-! ### Submodules preserved by the operations -/
