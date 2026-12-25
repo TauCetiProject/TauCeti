@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.Sequence.Face
 public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.Topology.Order.Lattice
 public import Mathlib.Topology.Algebra.Ring.Real
+import TauCeti.Analysis.Convex.Sequence.Int.Regularity
 
 /-!
 # Regularity of supporting values
@@ -59,26 +60,8 @@ sequence the real supporting value is constant zero. No convexity or admissibili
 theorem concaveOn_supportingValue_toReal (a : ℕ → WithTop ℝ) :
     ConcaveOn ℝ {σ | supportingValue a σ ≠ ⊥}
       (fun σ => (supportingValue a σ).toReal) := by
-  obtain rfl | ha := eq_or_ne a ⊤
-  · simpa using concaveOn_const (0 : ℝ) (convex_setOf_supportingValue_ne_bot ⊤)
-  have hne : ∃ n, a n ≠ ⊤ := Function.ne_iff.mp ha
-  refine ⟨convex_setOf_supportingValue_ne_bot a, ?_⟩
-  intro x hx y hy u v hu hv huv
-  have htop (σ : ℝ) : supportingValue a σ ≠ ⊤ :=
-    ne_of_lt (supportingValue_lt_top_iff.mpr hne)
-  have hline (σ : ℝ) (hσ : supportingValue a σ ≠ ⊥) :=
-    coe_le_supportingValue_iff_untop₀.mp (EReal.coe_toReal_le hσ)
-  have hxy : supportingValue a (u • x + v • y) ≠ ⊥ :=
-    (convex_setOf_supportingValue_ne_bot a) hx hy hu hv huv
-  apply EReal.coe_le_coe_iff.mp
-  rw [EReal.coe_toReal (htop _) hxy]
-  apply coe_le_supportingValue_iff_untop₀.mpr
-  intro n hn
-  have hx' := hline x hx n hn
-  have hy' := hline y hy n hn
-  simp only [smul_eq_mul]
-  linarith [mul_le_mul_of_nonneg_left hx' hu, mul_le_mul_of_nonneg_left hy' hv,
-    congrArg (fun t : ℝ => t * (a n).untop₀) huv]
+  simpa only [intSupportingValue_extend] using
+    concaveOn_intSupportingValue_toReal (Function.extend ((↑) : ℕ → ℤ) a ⊤)
 
 /-- The real supporting value of any height sequence is continuous on the interior
 of the slopes where its supporting value is not negative infinity. -/
