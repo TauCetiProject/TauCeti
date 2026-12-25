@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
@@ -24,7 +25,9 @@ off `s` have infinite rank, so do those vanishing off `s \ t` or off `s ∩ t`
 (`MeasureTheory.Lp.not_finite_vanishingOn_compl_diff_or_inter`). It is the kernel of the
 cut-off to `s` (`MeasureTheory.Lp.mem_vanishingOn_iff_indicatorMultiplication_eq_zero`), and the
 cut-off to the complement of `s` lands in it
-(`MeasureTheory.Lp.indicatorMultiplication_compl_mem_vanishingOn`).
+(`MeasureTheory.Lp.indicatorMultiplication_compl_mem_vanishingOn`). For `p = 2`, sections
+vanishing on two sets that cover the space are orthogonal
+(`MeasureTheory.Lp.inner_eq_zero_of_mem_vanishingOn`).
 
 For a decreasing family of sets `s i`, the submodules `vanishingOn 𝕜 F p μ (s i)` increase, and a
 finitely generated submodule below their supremum lies below one of them. So if every section of a
@@ -77,6 +80,18 @@ theorem vanishingOn_union (s t : Set α) :
     vanishingOn 𝕜 F p μ (s ∪ t) = vanishingOn 𝕜 F p μ s ⊓ vanishingOn 𝕜 F p μ t := by
   ext η
   simp only [Submodule.mem_inf, mem_vanishingOn_iff, mem_union, or_imp, eventually_and]
+
+/-- `L²` sections vanishing on two sets that cover the space are orthogonal: their pointwise inner
+product vanishes. -/
+theorem inner_eq_zero_of_mem_vanishingOn {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] {s t : Set α} (hst : s ∪ t = univ) {f g : Lp E 2 μ}
+    (hf : f ∈ vanishingOn 𝕜 E 2 μ s) (hg : g ∈ vanishingOn 𝕜 E 2 μ t) : inner 𝕜 f g = 0 := by
+  rw [L2.inner_def]
+  refine integral_eq_zero_of_ae ?_
+  filter_upwards [Lp.mem_vanishingOn_iff.1 hf, Lp.mem_vanishingOn_iff.1 hg] with x hfx hgx
+  rcases (hst ▸ mem_univ x : x ∈ s ∪ t) with hx | hx
+  · simp [hfx hx]
+  · simp [hgx hx]
 
 /-- **Splitting along a null measurable set.** A section vanishing on `s` is the sum of its
 cut-offs to `tᶜ` and to `t`, which vanish on `s ∪ t` and on `s ∪ tᶜ`. -/

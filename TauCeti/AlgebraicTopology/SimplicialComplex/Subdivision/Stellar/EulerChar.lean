@@ -217,8 +217,8 @@ theorem StellarEquivalentUpToRelabeling.eulerChar_eq {L : PreAbstractSimplicialC
     (h : StellarEquivalentUpToRelabeling K L) : L.eulerChar = K.eulerChar := by
   apply h.induction_on
   · intro A B f g he
-    exact (eulerChar_map_of_injective B g g.injective).symm.trans
-      (he.eulerChar_eq.trans (eulerChar_map_of_injective A f f.injective))
+    exact (eulerChar_map_of_injOn g.injective.injOn).symm.trans
+      (he.eulerChar_eq.trans (eulerChar_map_of_injOn f.injective.injOn))
   · intro A
     rfl
   · intro A B ih

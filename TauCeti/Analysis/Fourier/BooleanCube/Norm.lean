@@ -60,12 +60,17 @@ lemma cubeNorm_def (p : ℝ) (f : (ι → ZMod 2) → ℝ) :
 lemma cubeNorm_nonneg (p : ℝ) (f : (ι → ZMod 2) → ℝ) : 0 ≤ cubeNorm p f :=
   rpow_nonneg (expect_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) _
 
+/-- For a nonnegative exponent, the cube norm is monotone in the mean of `|f| ^ p`. -/
+lemma cubeNorm_le_cubeNorm_of_expect_rpow_le {p : ℝ} (hp : 0 ≤ p) {f g : (ι → ZMod 2) → ℝ}
+    (h : 𝔼 x, |f x| ^ p ≤ 𝔼 x, |g x| ^ p) : cubeNorm p f ≤ cubeNorm p g := by
+  rw [cubeNorm_def, cubeNorm_def]
+  exact rpow_le_rpow (expect_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) h (inv_nonneg.2 hp)
+
 /-- For a nonnegative exponent, the cube norm is monotone in pointwise absolute values. -/
 lemma cubeNorm_mono {p : ℝ} (hp : 0 ≤ p) {f g : (ι → ZMod 2) → ℝ}
-    (h : ∀ x, |f x| ≤ |g x|) : cubeNorm p f ≤ cubeNorm p g := by
-  rw [cubeNorm_def, cubeNorm_def]
-  exact rpow_le_rpow (expect_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _)
-    (expect_le_expect fun x _ ↦ rpow_le_rpow (abs_nonneg _) (h x) hp) (inv_nonneg.2 hp)
+    (h : ∀ x, |f x| ≤ |g x|) : cubeNorm p f ≤ cubeNorm p g :=
+  cubeNorm_le_cubeNorm_of_expect_rpow_le hp
+    (expect_le_expect fun x _ ↦ rpow_le_rpow (abs_nonneg _) (h x) hp)
 
 /-- The `L^2` norm squared is the mean square. -/
 lemma cubeNorm_two_sq (f : (ι → ZMod 2) → ℝ) : cubeNorm 2 f ^ 2 = 𝔼 x, f x ^ 2 := by
