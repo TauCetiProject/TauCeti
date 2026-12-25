@@ -196,13 +196,11 @@ theorem intervalSum_mod_level (hχ : χ ≠ 1) (M : ℤ) (N : ℕ) :
 theorem sum_range_apply_add_eq_sum_image (hχ : χ ≠ 1) (x : ZMod q) (N : ℕ) :
     ∑ m ∈ range N, χ (x + m) =
       ∑ s ∈ (range (N % q)).image (fun k : ℕ ↦ (k : ZMod q)), χ (x + s) := by
-  have hinj : Set.InjOn (fun k : ℕ ↦ (k : ZMod q)) (range (N % q)) := fun a ha b hb hab ↦ by
-    have h := (ZMod.natCast_eq_natCast_iff' a b q).mp hab
-    rw [coe_range, Set.mem_Iio] at ha hb
+  have hinj : Set.InjOn (fun k : ℕ ↦ (k : ZMod q)) (range (N % q)) := by
     rcases q.eq_zero_or_pos with rfl | hq
-    · simpa using h
-    · rwa [Nat.mod_eq_of_lt (ha.trans (Nat.mod_lt _ hq)),
-        Nat.mod_eq_of_lt (hb.trans (Nat.mod_lt _ hq))] at h
+    · exact Nat.cast_injective.injOn
+    · exact (CharP.natCast_injOn_Iio (ZMod q) q).mono fun a ha ↦
+        (mem_range.1 (mem_coe.1 ha)).trans (Nat.mod_lt _ hq)
   have hI (n : ℕ) : χ.intervalSum ((x - 1).cast : ℤ) n = ∑ m ∈ range n, χ (x + m) := by
     simp [intervalSum_eq_sum_range]
   rw [sum_image hinj, ← hI, ← intervalSum_mod_level hχ, hI]
