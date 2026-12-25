@@ -16,8 +16,9 @@ heights, and its evolution is described by two operations on such measures (Duqu
 Le Gall, §1.2, p. 28).
 
 * The **erasure** `k_a μ` (`MeasureTheory.Measure.killTop`) removes mass `a` from the top of `μ`:
-  it is the finite measure with distribution function `k_a μ (-∞, r] = μ (-∞, r] ∧ (μ ℝ - a)`
-  (`MeasureTheory.Measure.killTop_apply_Iic`). It is `μ` for `a ≤ 0` and `0` for `a ≥ μ ℝ`.
+  for finite `μ`, it is the finite measure with distribution function
+  `k_a μ (-∞, r] = μ (-∞, r] ∧ (μ ℝ - a)` (`MeasureTheory.Measure.killTop_apply_Iic`). It is `μ`
+  for `a ≤ 0` and `0` for `a ≥ μ ℝ`.
 * The **concatenation** `[μ, ν] = μ + ν (· - H(μ))` (`MeasureTheory.Measure.concatMeasure`)
   stacks `ν` on top of `μ`, by translating it by the top `H(μ)` of `μ`
   (`MeasureTheory.Measure.topHeight`).
@@ -31,16 +32,17 @@ measure `μ`, the top of `[k_{-I_t} μ, ρ_t]`.
 
 This file proves the measure-theoretic properties of the two operations:
 
-* for a finite measure, the erasure is determined by its distribution function; it has total mass
-  `μ ℝ - a` (`MeasureTheory.Measure.killTop_apply_univ`), and it lies below `μ`
-  (`MeasureTheory.Measure.killTop_le`), so its top is at most that of `μ`;
+* the erasure has total mass `μ ℝ - a` (`MeasureTheory.Measure.killTop_apply_univ`); for a
+  finite measure, it is determined by its distribution function and lies below `μ`
+  (`MeasureTheory.Measure.killTop_le`), so when `μ` also has no mass above some level, its top
+  is at most that of `μ` (`MeasureTheory.Measure.topHeight_killTop_le`);
 * successive erasures add up (`MeasureTheory.Measure.killTop_killTop`);
-* the concatenation adds total masses and, for measures with bounded support, tops
+* the concatenation adds total masses and, for measures with no mass above some level, tops
   (`MeasureTheory.Measure.topHeight_concatMeasure`);
 * **the erasure rule** (`MeasureTheory.Measure.killTop_concatMeasure_of_le`,
-  `MeasureTheory.Measure.killTop_concatMeasure_of_ge`): for finite `μ` with bounded support and
-  finite `ν` carried by `[0, ∞)`, erasing mass `m` from `[μ, ν]` erases from `ν` first and then
-  from `μ`: `k_m [μ, ν] = [μ, k_m ν]` for `m ≤ ν ℝ`, and `k_m [μ, ν] = k_{m - ν ℝ} μ` for
+  `MeasureTheory.Measure.killTop_concatMeasure_of_ge`): for finite `μ` with no mass above some
+  level and finite `ν` carried by `[0, ∞)`, erasing mass `m` from `[μ, ν]` erases from `ν` first
+  and then from `μ`: `k_m [μ, ν] = [μ, k_m ν]` for `m ≤ ν ℝ`, and `k_m [μ, ν] = k_{m - ν ℝ} μ` for
   `m ≥ ν ℝ`. It is what makes the identity `ρ_{τ+t} = [k_{-I'_t} ρ_τ, ρ'_t]` compatible with a
   second restart.
 
@@ -251,7 +253,8 @@ private theorem concatMeasure_apply_Ioi_eq_zero (hμ : μ (Ioi h₀) = 0) (hν :
   exact ⟨measure_mono_null (Ioi_subset_Ioi (le_max_left _ _)) hμ,
     measure_mono_null (Ioi_subset_Ioi (le_sub_iff_add_le.2 (le_max_right _ _))) hν⟩
 
-/-- **The top of a concatenation** is the sum of the tops, for measures with bounded support. -/
+/-- **The top of a concatenation** is the sum of the tops, for measures with no mass above some
+level. -/
 theorem topHeight_concatMeasure (hμ : μ (Ioi h₀) = 0) (hν : ν (Ioi h₁) = 0) :
     (concatMeasure μ ν).topHeight = μ.topHeight + ν.topHeight := by
   refine le_antisymm (topHeight_le (add_nonneg (topHeight_nonneg μ) (topHeight_nonneg ν)) ?_) ?_
@@ -267,8 +270,8 @@ theorem topHeight_concatMeasure (hμ : μ (Ioi h₀) = 0) (hν : ν (Ioi h₁) =
 /-! ### The erasure rule -/
 
 /-- **The erasure rule**, for an erased mass at most the mass of the upper measure: erasing mass
-`m ≤ ν ℝ` from `[μ, ν]` erases it from `ν`, `k_m [μ, ν] = [μ, k_m ν]`. Here `μ` has bounded
-support and `ν` is carried by `[0, ∞)`. -/
+`m ≤ ν ℝ` from `[μ, ν]` erases it from `ν`, `k_m [μ, ν] = [μ, k_m ν]`. Here `μ` has no mass
+above some level and `ν` is carried by `[0, ∞)`. -/
 theorem killTop_concatMeasure_of_le [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (hμ : μ (Ioi h₀) = 0) (hν : ν (Iio 0) = 0) (hm : ENNReal.ofReal m ≤ ν univ) :
     killTop m (concatMeasure μ ν) = concatMeasure μ (killTop m ν) := by
@@ -283,7 +286,8 @@ theorem killTop_concatMeasure_of_le [IsFiniteMeasure μ] [IsFiniteMeasure ν]
 
 /-- **The erasure rule**, for an erased mass at least the mass of the upper measure: erasing mass
 `m ≥ ν ℝ` from `[μ, ν]` uses up `ν` and erases the rest from `μ`,
-`k_m [μ, ν] = k_{m - ν ℝ} μ`. Here `μ` has bounded support and `ν` is carried by `[0, ∞)`. -/
+`k_m [μ, ν] = k_{m - ν ℝ} μ`. Here `μ` has no mass above some level and `ν` is carried by
+`[0, ∞)`. -/
 theorem killTop_concatMeasure_of_ge [IsFiniteMeasure μ] (hμ : μ (Ioi h₀) = 0)
     (hν : ν (Iio 0) = 0) (hm : ν univ ≤ ENNReal.ofReal m) :
     killTop m (concatMeasure μ ν) = killTop (m - (ν univ).toReal) μ := by
