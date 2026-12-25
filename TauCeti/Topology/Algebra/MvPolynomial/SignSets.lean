@@ -62,8 +62,9 @@ does not meet the zero set of a polynomial lies in its positive set or in its ne
 theorem _root_.IsPreconnected.subset_posSet_or_subset_negSet {s : Set (σ → R)}
     (hs : IsPreconnected s) {f : MvPolynomial σ R} (h : Disjoint s (zeroSet f)) :
     s ⊆ posSet f ∨ s ⊆ negSet f :=
-  hs.subset_or_subset (isOpen_posSet f) (isOpen_negSet f) (disjoint_posSet_negSet f)
-    (h.subset_compl_right.trans_eq (compl_zeroSet f))
+  (hs.mapsTo_Ioi_or_Iio (continuous_eval f).continuousOn fun _ hx h0 =>
+    Set.disjoint_left.1 h hx (mem_zeroSet.2 h0)).imp
+    (fun hpos _ hx => mem_posSet.2 (hpos hx)) fun hneg _ hx => mem_negSet.2 (hneg hx)
 
 /-- Over a linearly ordered topological semiring whose order is closed, a preconnected set that
 meets the zero set of no member of a family of polynomials lies in one sign class of the family. -/

@@ -21,8 +21,8 @@ real power `a ^ (1 / n)`.
 
 * `Nat.cast_nthRoot_le_rpow_inv`: `Nat.nthRoot n a ≤ a ^ (1 / n)`.
 * `Nat.cast_nthRoot_factorial_mul_le`: `Nat.nthRoot n (n! * m) ≤ n * m ^ (1 / n)` for `n ≠ 0`.
-* `Nat.sum_range_cast_nthRoot_le`: for `n ≠ 0`, the numbers `Nat.nthRoot n (n! * 2 ^ j)` with
-  `j < J` sum to at most `3/2 * n ^ 2 * 2 ^ (J / n)`.
+* `Nat.sum_range_cast_nthRoot_factorial_mul_two_pow_le`: for `n ≠ 0`, the numbers
+  `Nat.nthRoot n (n! * 2 ^ j)` with `j < J` sum to at most `3/2 * n ^ 2 * 2 ^ (J / n)`.
 -/
 
 public section
@@ -53,7 +53,7 @@ theorem cast_nthRoot_factorial_mul_le (hn : n ≠ 0) (m : ℕ) :
 
 /-- For `n ≠ 0`, the integer parts of the `n`-th roots of `n! * 2 ^ j` with `j < J` sum to at
 most `3/2 * n ^ 2 * 2 ^ (J / n)`. -/
-theorem sum_range_cast_nthRoot_le (hn : n ≠ 0) (J : ℕ) :
+theorem sum_range_cast_nthRoot_factorial_mul_two_pow_le (hn : n ≠ 0) (J : ℕ) :
     ∑ j ∈ Finset.range J, (nthRoot n (n ! * 2 ^ j) : ℝ) ≤
       3 / 2 * (n : ℝ) ^ 2 * (2 : ℝ) ^ ((J : ℝ) / n) := by
   have hn0 : (0 : ℝ) < n := by positivity

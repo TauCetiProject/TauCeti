@@ -9,15 +9,15 @@ public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Measure.Count
 
 /-!
-# Counting measure under bijections and on finite sets
+# Counting measure under bijections and on measurable sets
 
 A bijection of countable types with measurable singletons preserves counting measure
 (`Equiv.measurePreserving_count`).
 
-In a space with measurable singletons, the counting measure on a finite set `s` gives every set `t`
-the number of points of `s` in `t` (`MeasureTheory.Measure.restrict_count_apply_of_finite`), so a
-bound on its mass in `t` by its total mass is a bound on that number by the number of points of `s`
-(`MeasureTheory.Measure.mul_ncard_inter_le_of_mul_restrict_count_le`).
+In a space with measurable singletons, the counting measure on a measurable set `s` gives every set
+`t` the number of points of `s` in `t` (`MeasureTheory.Measure.restrict_count_apply`). For a finite
+set `s`, a bound on its mass in `t` by its total mass is thus a bound on that number by the number
+of points of `s` (`MeasureTheory.Measure.mul_ncard_inter_le_of_mul_restrict_count_le`).
 
 ## References
 
@@ -37,14 +37,16 @@ theorem Equiv.measurePreserving_count {α β : Type*} [MeasurableSpace α] [Meas
   simp only [Measure.map_dirac' (measurable_of_countable e)]
   exact sum_comp_equiv e (fun b ↦ dirac b)
 
-/-- In a measurable space in which points are measurable, the counting measure on a finite set
-`s` gives each set `t`, measurable or not, the number of points of `s` that lie in `t`. -/
-theorem MeasureTheory.Measure.restrict_count_apply_of_finite {α : Type*} [MeasurableSpace α]
-    [MeasurableSingletonClass α] {s : Set α} (hs : s.Finite) (t : Set α) :
-    count.restrict s t = (s ∩ t).ncard := by
-  have hfin : (s ∩ t).Finite := hs.inter_of_left t
-  rw [restrict_apply' hs.measurableSet, Set.inter_comm, count_apply hfin.measurableSet,
-    ← hfin.cast_ncard_eq, ENat.toENNReal_coe]
+/-- In a measurable space in which points are measurable, the counting measure on a measurable set
+`s` gives each set `t`, measurable or not, the number of points of `s` that lie in `t`, which is
+`∞` when there are infinitely many. -/
+theorem MeasureTheory.Measure.restrict_count_apply {α : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] {s : Set α} (hs : MeasurableSet s) (t : Set α) :
+    count.restrict s t = (s ∩ t).encard := by
+  rw [restrict_apply' hs, Set.inter_comm]
+  rcases (s ∩ t).finite_or_infinite with h | h
+  · exact count_apply h.measurableSet
+  · rw [count_apply_infinite h, h.encard_eq, ENat.toENNReal_top]
 
 /-- In a measurable space in which points are measurable, let `S` be a finite set, `t` a set and
 `c` a natural number. If `c` times the mass that the counting measure on `S` gives to `t` is at
@@ -54,5 +56,6 @@ theorem MeasureTheory.Measure.mul_ncard_inter_le_of_mul_restrict_count_le {α : 
     [MeasurableSpace α] [MeasurableSingletonClass α] {S : Finset α} {t : Set α} {c : ℕ}
     (h : c * count.restrict (S : Set α) t ≤ count.restrict (S : Set α) Set.univ) :
     c * ((S : Set α) ∩ t).ncard ≤ S.card := by
-  rw [restrict_count_apply_of_finite S.finite_toSet, restrict_apply_univ, count_apply_finset] at h
+  rw [restrict_count_apply S.measurableSet, ← (S.finite_toSet.inter_of_left t).cast_ncard_eq,
+    restrict_apply_univ, count_apply_finset] at h
   exact_mod_cast h

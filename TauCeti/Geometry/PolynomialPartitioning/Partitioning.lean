@@ -36,8 +36,7 @@ The variables form any finite type `σ`, and `n` is its cardinality.
   `f 0, …, f (J - 1)`, with `f j` of total degree at most `D j`, each of whose sign classes
   carries at most the fraction `1 / 2 ^ J` of the mass of `μ`.
 * `MeasureTheory.Measure.exists_partitioning_polynomials`: the polynomial partitioning theorem,
-  with the
-  bound `3/2 * n ^ 2 * 2 ^ (J / n)` on the sum of the degrees, for `n ≥ 1`.
+  with the bound `3/2 * n ^ 2 * 2 ^ (J / n)` on the sum of the degrees, for `n ≥ 1`.
 * `Finset.exists_partitioning_polynomials_finset_of_lt_choose` and
   `Finset.exists_partitioning_polynomials_finset`: the same two statements for a finite set
   of points.
@@ -51,11 +50,11 @@ degree at most `D j` that bisects the restrictions of `μ` to the `2 ^ j` sign c
 which `f j` is positive or negative (`MvPolynomial.signClass_snoc`), so each carries at most half
 of the mass of the class that it lies in.
 
-For the bound on the degrees we take for `D j` the integer part of the `n`-th root of
-`n! * 2 ^ j`, which satisfies `2 ^ j < (n + D j choose n)` (`Nat.lt_add_nthRoot_choose`) and is at
-most `n * 2 ^ (j / n)`. By `Real.geom_sum_le_pow_div_log` with `x = 2 ^ (1 / n)` these degrees sum
-to at most `(n ^ 2 / log 2) * 2 ^ (J / n)`, and `1 / log 2 < 3 / 2`
-(`Nat.sum_range_cast_nthRoot_le`).
+For the bound on the degrees we take for `D j` the integer part of the `n`-th root of `n! * 2 ^ j`,
+which satisfies `2 ^ j < (n + D j choose n)` (`Nat.lt_add_nthRoot_factorial_mul_choose`) and is
+at most `n * 2 ^ (j / n)`. By `Real.geom_sum_le_pow_div_log` with `x = 2 ^ (1 / n)` these degrees
+sum to at most `(n ^ 2 / log 2) * 2 ^ (J / n)`, and `1 / log 2 < 3 / 2`
+(`Nat.sum_range_cast_nthRoot_factorial_mul_two_pow_le`).
 
 The statements for a finite set are those for the counting measure on it, by
 `MeasureTheory.Measure.mul_ncard_inter_le_of_mul_restrict_count_le`.
@@ -133,9 +132,8 @@ theorem _root_.Finset.exists_partitioning_polynomials_finset_of_lt_choose
     {J : ℕ} (hD : ∀ j < J, 2 ^ j < (Fintype.card σ + D j).choose (Fintype.card σ)) :
     ∃ f : Fin J → MvPolynomial σ ℝ, (∀ j, f j ≠ 0) ∧ (∀ j, (f j).totalDegree ≤ D j) ∧
       ∀ ε, 2 ^ J * ((S : Set (σ → ℝ)) ∩ signClass f ε).ncard ≤ #S := by
-  obtain ⟨f, hf0, hfD, hf⟩ :=
-    Measure.exists_partitioning_polynomials_of_lt_choose
-      (Measure.count.restrict (S : Set (σ → ℝ))) D hD
+  obtain ⟨f, hf0, hfD, hf⟩ := Measure.exists_partitioning_polynomials_of_lt_choose
+    (Measure.count.restrict (S : Set (σ → ℝ))) D hD
   exact ⟨f, hf0, hfD, fun ε =>
     Measure.mul_ncard_inter_le_of_mul_restrict_count_le (by exact_mod_cast hf ε)⟩
 
@@ -153,7 +151,7 @@ theorem _root_.MeasureTheory.Measure.exists_partitioning_polynomials (μ : Measu
       ∀ ε, 2 ^ J * μ (signClass f ε) ≤ μ univ := by
   obtain ⟨f, hf0, hfD, hf⟩ := Measure.exists_partitioning_polynomials_of_lt_choose μ
     (fun j => Nat.nthRoot (Fintype.card σ) ((Fintype.card σ)! * 2 ^ j))
-    fun j _ => Nat.lt_add_nthRoot_choose Fintype.card_ne_zero (2 ^ j)
+    fun j _ => Nat.lt_add_nthRoot_factorial_mul_choose Fintype.card_ne_zero (2 ^ j)
   refine ⟨f, hf0, ?_, hf⟩
   calc ∑ j, ((f j).totalDegree : ℝ)
       ≤ ∑ j : Fin J, (Nat.nthRoot (Fintype.card σ) ((Fintype.card σ)! * 2 ^ (j : ℕ)) : ℝ) :=
@@ -161,7 +159,7 @@ theorem _root_.MeasureTheory.Measure.exists_partitioning_polynomials (μ : Measu
     _ = ∑ j ∈ Finset.range J, (Nat.nthRoot (Fintype.card σ) ((Fintype.card σ)! * 2 ^ j) : ℝ) :=
         Fin.sum_univ_eq_sum_range
           (fun j => (Nat.nthRoot (Fintype.card σ) ((Fintype.card σ)! * 2 ^ j) : ℝ)) J
-    _ ≤ _ := Nat.sum_range_cast_nthRoot_le Fintype.card_ne_zero J
+    _ ≤ _ := Nat.sum_range_cast_nthRoot_factorial_mul_two_pow_le Fintype.card_ne_zero J
 
 /-- **The polynomial partitioning theorem** of Guth and Katz for finite sets. Let `σ` be a
 nonempty finite type with `n` elements and let `S` be a finite subset of `σ → ℝ`. For every `J`

@@ -62,8 +62,8 @@ for nonnegative `u` and `v`.
 * `Nat.sum_range_choose_mul_mul_le_two_pow_mul_sum`: such a binomial sum with `0 ≤ aᵢ ≤ B` and
   `0 ≤ bᵢ` is at most `2ᵏ B ∑_{j ≤ k} bⱼ` for `n ≤ k`.
 * `Nat.choose_succ_le_succ_mul`: `(m + 1).choose n ≤ (n + 1) * m.choose n` whenever `n ≤ m`.
-* `Nat.lt_add_nthRoot_choose`: `m < C(n + D, n)` for `n ≠ 0` and `D` the integer part of the
-  `n`-th root of `n! * m`.
+* `Nat.lt_add_nthRoot_factorial_mul_choose`: `m < C(n + D, n)` for `n ≠ 0` and `D` the integer
+  part of the `n`-th root of `n! * m`.
 -/
 
 public section
@@ -290,7 +290,7 @@ theorem Nat.choose_succ_le_succ_mul {m n : ℕ} (h : n ≤ m) :
 /-- For `n ≠ 0`, the integer part `D` of the `n`-th root of `n! * m` satisfies
 `m < (n + D choose n)`: there are more than `m` monomials of degree at most `D` in `n`
 variables. -/
-theorem Nat.lt_add_nthRoot_choose {n : ℕ} (hn : n ≠ 0) (m : ℕ) :
+theorem Nat.lt_add_nthRoot_factorial_mul_choose {n : ℕ} (hn : n ≠ 0) (m : ℕ) :
     m < (n + Nat.nthRoot n (n.factorial * m)).choose n := by
   refine Nat.lt_of_mul_lt_mul_left (a := n.factorial) ?_
   calc n.factorial * m < (Nat.nthRoot n (n.factorial * m) + 1) ^ n :=
