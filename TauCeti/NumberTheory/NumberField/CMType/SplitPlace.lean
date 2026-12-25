@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.PadicEmbedding
-public import TauCeti.NumberTheory.NumberField.CMField.Split.ImaginaryQuadratic
 public import TauCeti.NumberTheory.NumberField.CMType.Signature
 
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
@@ -44,6 +43,8 @@ Hodge cocharacter of a unitary similitude group is decomposed at a prime split i
 
 ## Main results
 
+* `TauCeti.CMType.star_ofPadicPrimes`: the complementary CM type is the one of the complementary
+  set of places.
 * `TauCeti.CMType.mem_ofSplitPlace`, `TauCeti.CMType.mem_ofSplitPlace_iff_comp_algebraMap`:
   `τ ∈ ⋃ᵢ Sᵢ` exactly when the prime of `ι ∘ τ` lies over `u`, or when `ι ∘ τ|_K` induces `u`.
 * `TauCeti.CMType.coe_ofSplitPlace`: `⋃ᵢ Sᵢ` is the union over the primes `𝔭ᵢ` of `E` over `u`
@@ -87,35 +88,64 @@ theorem mem_ofPadicPrimes {A : Set (HeightOneSpectrum (𝓞 E))}
     {τ : E →+* ℂ} : τ ∈ ofPadicPrimes ι p A hA ↔ (ι.comp τ).padicPrime p ∈ A :=
   Iff.rfl
 
+/-- **The CM type of the complementary set of places.** The complement of the CM type of `A` is
+the CM type of the complement of `A`. -/
+@[simp]
+theorem star_ofPadicPrimes {A : Set (HeightOneSpectrum (𝓞 E))}
+    {hA : ∀ v : HeightOneSpectrum (𝓞 E), (p : 𝓞 E) ∈ v.asIdeal → (v.conjPlace ∈ A ↔ v ∉ A)} :
+    star (ofPadicPrimes ι p A hA) = ofPadicPrimes ι p Aᶜ fun v hv ↦ not_congr (hA v hv) := by
+  ext τ
+  simp only [mem_star, mem_ofPadicPrimes, Set.mem_compl_iff]
+
 variable {K : Type*} [Field K] [NumberField K] [IsCMField K] [Algebra K E]
 
+variable {p} in
+/-- In an imaginary quadratic field, the places above `p` are a split place `u` and its conjugate,
+so such a place has conjugate `u` exactly when it is not `u`. -/
+private theorem conjPlace_mem_singleton_iff_of_natCast_mem (hK : Module.finrank ℚ K = 2)
+    {u v : HeightOneSpectrum (𝓞 K)} (hp : (p : 𝓞 K) ∈ u.asIdeal) (hu : u.conjPlace ≠ u)
+    (hv : (p : 𝓞 K) ∈ v.asIdeal) :
+    v.conjPlace ∈ ({u} : Set (HeightOneSpectrum (𝓞 K))) ↔
+      v ∉ ({u} : Set (HeightOneSpectrum (𝓞 K))) := by
+  rw [Set.mem_singleton_iff, Set.mem_singleton_iff]
+  have := TauCeti.NumberField.liesOver_under_int_of_natCast_mem v.isPrime.ne_top
+    u.isPrime.ne_top hv hp
+  rcases (eq_or_eq_conjPlace_of_finrank_eq_two hK u (Q := v.asIdeal)).imp
+    HeightOneSpectrum.ext HeightOneSpectrum.ext with rfl | rfl
+  · exact iff_of_false hu (not_not.mpr rfl)
+  · exact iff_of_true (conjPlace_conjPlace u) hu
+
+omit [NumberField E] [IsCMField E] in
 /-- **The CM type of a split place.** Let `K ⊆ E` be CM fields with `K` imaginary quadratic and
 `u` a finite place of `K` above `p` with `conj u ≠ u`. The complex embeddings `τ` of `E` such that
-the place of `ι ∘ τ` lies over `u` form a CM type: this is the union of the sets
-`Sᵢ = {τ | ι ∘ τ induces 𝔭ᵢ}` over the places `𝔭ᵢ` of `E` over `u` (`coe_ofSplitPlace`). -/
+`ι ∘ τ|_K` induces `u` form a CM type, induced from the CM type of `K` cut out by `u`. It is the
+union of the sets `Sᵢ = {τ | ι ∘ τ induces 𝔭ᵢ}` over the places `𝔭ᵢ` of `E` over `u`
+(`coe_ofSplitPlace`). -/
 def ofSplitPlace (hK : Module.finrank ℚ K = 2) (u : HeightOneSpectrum (𝓞 K))
     (hp : (p : 𝓞 K) ∈ u.asIdeal) (hu : u.conjPlace ≠ u) : CMType E :=
-  ofPadicPrimes ι p {v | v.under (𝓞 K) = u} fun v hv ↦
-    have := TauCeti.NumberField.liesOver_under_int_of_natCast_mem v.isPrime.ne_top
-      u.isPrime.ne_top hv hp
-    under_conjPlace_eq_iff_under_ne hK hu
+  (ofPadicPrimes ι p {u} fun _ hv ↦
+    conjPlace_mem_singleton_iff_of_natCast_mem hK hp hu hv).induced (algebraMap K E)
 
 variable {p} {hK : Module.finrank ℚ K = 2} {u : HeightOneSpectrum (𝓞 K)}
   {hp : (p : 𝓞 K) ∈ u.asIdeal} {hu : u.conjPlace ≠ u}
 
-/-- **Membership in the CM type of a split place.** A complex embedding `τ` of `E` lies in
-`ofSplitPlace ι p hK u hp hu` exactly when the place of `ι ∘ τ` lies over `u`. -/
-@[simp]
-theorem mem_ofSplitPlace {τ : E →+* ℂ} :
-    τ ∈ ofSplitPlace ι p hK u hp hu ↔ ((ι.comp τ).padicPrime p).under (𝓞 K) = u :=
-  Iff.rfl
-
+omit [NumberField E] [IsCMField E] in
 /-- A complex embedding `τ` of `E` lies in `ofSplitPlace ι p hK u hp hu` exactly when the
 restriction `ι ∘ τ|_K` induces `u`. -/
 theorem mem_ofSplitPlace_iff_comp_algebraMap {τ : E →+* ℂ} :
     τ ∈ ofSplitPlace ι p hK u hp hu ↔ (ι.comp (τ.comp (algebraMap K E))).padicPrime p = u := by
-  rw [← RingHom.comp_assoc, RingHom.padicPrime_comp_algebraMap, mem_ofSplitPlace]
+  rw [ofSplitPlace, mem_induced, mem_ofPadicPrimes, Set.mem_singleton_iff]
 
+omit [IsCMField E] in
+/-- **Membership in the CM type of a split place.** A complex embedding `τ` of `E` lies in
+`ofSplitPlace ι p hK u hp hu` exactly when the place of `ι ∘ τ` lies over `u`. -/
+@[simp]
+theorem mem_ofSplitPlace {τ : E →+* ℂ} :
+    τ ∈ ofSplitPlace ι p hK u hp hu ↔ ((ι.comp τ).padicPrime p).under (𝓞 K) = u := by
+  rw [mem_ofSplitPlace_iff_comp_algebraMap, ← RingHom.comp_assoc,
+    RingHom.padicPrime_comp_algebraMap]
+
+omit [IsCMField E] in
 /-- **The CM type of a split place is `⋃ᵢ Sᵢ`.** It is the union, over the finite places `𝔭ᵢ` of
 `E` over `u`, of the sets `Sᵢ` of complex embeddings `τ` such that `ι ∘ τ` induces `𝔭ᵢ`. -/
 theorem coe_ofSplitPlace :
@@ -126,22 +156,24 @@ theorem coe_ofSplitPlace :
   simp only [SetLike.mem_coe, mem_ofSplitPlace, Set.mem_iUnion, Set.mem_ofPred_eq,
     Subtype.exists, exists_prop, exists_eq_right']
 
+omit [NumberField E] [IsCMField E] in
 /-- **The CM type of the conjugate place.** Passing from the split place `u` to `conj u` replaces
 the CM type of `u` by the complementary CM type. -/
+@[simp]
 theorem star_ofSplitPlace :
     star (ofSplitPlace (E := E) ι p hK u hp hu) =
       ofSplitPlace (E := E) ι p hK u.conjPlace ((natCast_mem_asIdeal_conjPlace_iff u p).mpr hp)
         (conjPlace_conjPlace_ne hu) := by
-  ext τ
-  have := TauCeti.NumberField.liesOver_under_int_of_natCast_mem
-    ((ι.comp τ).padicPrime p).isPrime.ne_top u.isPrime.ne_top
-    ((ι.comp τ).natCast_p_mem_padicPrime p) hp
-  rw [mem_star, mem_ofSplitPlace, mem_ofSplitPlace]
-  rcases under_eq_or_under_eq_conjPlace hK u (v := (ι.comp τ).padicPrime p) with h | h <;>
-    rw [h]
-  · exact iff_of_false (not_not.mpr rfl) hu.symm
-  · exact iff_of_true hu rfl
+  rw [ofSplitPlace, ofSplitPlace, star_induced, star_ofPadicPrimes]
+  congr 1
+  ext σ
+  -- among the places of `K` above `p`, those different from `u` are those equal to `conj u`
+  rw [mem_ofPadicPrimes, mem_ofPadicPrimes, Set.mem_compl_iff,
+    Set.mem_singleton_iff (b := u.conjPlace), ← Function.Involutive.eq_iff conjPlace_conjPlace]
+  exact (conjPlace_mem_singleton_iff_of_natCast_mem hK hp hu
+    ((ι.comp σ).natCast_p_mem_padicPrime p)).symm
 
+omit [IsCMField E] in
 /-- **The signature dimension over the sets `Sᵢ`.** For a function `q` on the complex embeddings,
 the dimension `∑_{τ ∈ Φ} q(τ) q(conj τ)` computed over the CM type `Φ` of a split place `u` is the
 sum over the places `𝔭ᵢ` of `E` over `u` of the partial sums over the sets
@@ -150,14 +182,12 @@ theorem signatureDim_ofSplitPlace (q : (E →+* ℂ) → ℕ) :
     (ofSplitPlace (E := E) ι p hK u hp hu).signatureDim q =
       ∑ᶠ v : {v : HeightOneSpectrum (𝓞 E) // v.under (𝓞 K) = u},
         ∑ᶠ τ ∈ {τ : E →+* ℂ | (ι.comp τ).padicPrime p = v}, q τ * q (star τ) := by
-  have : Finite {v : HeightOneSpectrum (𝓞 E) // v.under (𝓞 K) = u} :=
-    ((primesAbove_finite (𝓞 K) (𝓞 E) (Set.finite_singleton u)).subset
-      (t := {v : HeightOneSpectrum (𝓞 E) | v.under (𝓞 K) = u})
-      fun v hv ↦ (mem_primesAbove_iff _ _ _ _).mpr hv).to_subtype
+  have : Finite {v : HeightOneSpectrum (𝓞 E) // v.under (𝓞 K) = u} := by
+    simpa only [under_eq_iff_liesOver] using finite_liesOver (𝓞 E) u
   have hdisj : Pairwise (Disjoint on fun v : {v : HeightOneSpectrum (𝓞 E) // v.under (𝓞 K) = u} ↦
-      {τ : E →+* ℂ | (ι.comp τ).padicPrime p = v}) := fun v w hvw ↦
-    Set.disjoint_left.mpr fun τ (hv : _ = v.val) (hw : _ = w.val) ↦
-      hvw (Subtype.ext (hv.symm.trans hw))
+      {τ : E →+* ℂ | (ι.comp τ).padicPrime p = v}) :=
+    (pairwise_disjoint_fiber fun τ : E →+* ℂ ↦ (ι.comp τ).padicPrime p).comp_of_injective
+      Subtype.val_injective
   rw [signatureDim_eq_finsum, coe_ofSplitPlace, finsum_mem_iUnion hdisj fun _ ↦ Set.toFinite _]
 
 end TauCeti.CMType

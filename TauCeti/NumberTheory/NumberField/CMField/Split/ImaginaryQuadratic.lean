@@ -19,9 +19,9 @@ conjugation, the places of `E` over `u` are therefore in bijection with the plac
 the rational prime below `u`, by contraction
 (`IsDedekindDomain.HeightOneSpectrum.underMaximalRealSubfieldEquiv`).
 
-For `E = F⁺K` and a rational prime `p = u · conj u` split in `K`, this is the decomposition
-`p 𝓞_E = ∏ᵢ 𝔭ᵢ · conj 𝔭ᵢ`, with the places `𝔭ᵢ` of `E` over `u` indexed by the places of `F⁺`
-over `p`, that underlies the local structure of a unitary group at a prime split in `K`.
+For a rational prime `p = u · conj u` split in `K`, the places of `E` over `p` are therefore the
+places `𝔭ᵢ` over `u` and their conjugates `conj 𝔭ᵢ`, with the `𝔭ᵢ` indexed by the places of `E⁺`
+over `p`. This underlies the local structure of a unitary group at a prime split in `K`.
 
 ## Main results
 
@@ -56,10 +56,8 @@ over `u` or over `conj u`. -/
 theorem under_eq_or_under_eq_conjPlace (hK : Module.finrank ℚ K = 2)
     (u : HeightOneSpectrum (𝓞 K)) {v : HeightOneSpectrum (𝓞 E)}
     [v.asIdeal.LiesOver (u.asIdeal.under ℤ)] :
-    v.under (𝓞 K) = u ∨ v.under (𝓞 K) = u.conjPlace := by
-  have : (v.asIdeal.under (𝓞 K)).LiesOver (u.asIdeal.under ℤ) :=
-    ⟨by rw [Ideal.under_under, ← Ideal.over_def v.asIdeal (u.asIdeal.under ℤ)]⟩
-  exact (eq_or_eq_conjPlace_of_finrank_eq_two hK u (Q := v.asIdeal.under (𝓞 K))).imp
+    v.under (𝓞 K) = u ∨ v.under (𝓞 K) = u.conjPlace :=
+  (eq_or_eq_conjPlace_of_finrank_eq_two hK u (Q := v.asIdeal.under (𝓞 K))).imp
     (fun h ↦ HeightOneSpectrum.ext h) (fun h ↦ HeightOneSpectrum.ext h)
 
 /-- **Conjugation exchanges the places above a split place and above its conjugate.** Let
@@ -88,7 +86,7 @@ noncomputable def underMaximalRealSubfieldEquiv (hK : Module.finrank ℚ K = 2)
     (fun v ↦ ⟨v.val.under (𝓞 (maximalRealSubfield E)),
       by
         obtain ⟨v, rfl⟩ := v
-        exact ⟨by rw [under_asIdeal, under_asIdeal, Ideal.under_under, Ideal.under_under]⟩⟩) <| by
+        exact Ideal.LiesOver.tower_bot v.asIdeal _ _⟩) <| by
     refine ⟨fun v v' h ↦ Subtype.ext ?_, fun w ↦ ?_⟩
     · -- two places of `E` over the same place of `E⁺` are equal or conjugate, and conjugate
       -- places lie over `u` and `conj u ≠ u`
@@ -101,8 +99,7 @@ noncomputable def underMaximalRealSubfieldEquiv (hK : Module.finrank ℚ K = 2)
       obtain ⟨w, hw⟩ := w
       obtain ⟨v₀, rfl⟩ := under_surjective (𝓞 (maximalRealSubfield E)) (𝓞 E) w
       have : v₀.asIdeal.LiesOver (u.asIdeal.under ℤ) :=
-        ⟨by rw [Ideal.over_def (v₀.under (𝓞 (maximalRealSubfield E))).asIdeal (u.asIdeal.under ℤ),
-          under_asIdeal, Ideal.under_under]⟩
+        .trans v₀.asIdeal (v₀.under (𝓞 (maximalRealSubfield E))).asIdeal _
       rcases under_eq_or_under_eq_conjPlace hK u (v := v₀) with h | h
       · exact ⟨⟨v₀, h⟩, rfl⟩
       · refine ⟨⟨v₀.conjPlace, ?_⟩, Subtype.ext (under_conjPlace v₀)⟩
