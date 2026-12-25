@@ -25,7 +25,7 @@ full right Hilbert `A`-module. Write `ℓ²(E)` for the Hilbert direct sum of co
 
 * `ℓ²(E)` contains the right self-module `A` as an orthogonally complemented summand
   (`CStarModule.IsFull.exists_isOrthogonallyComplemented_unitary_self`).
-* If `E` is countably generated, then `ℓ²(E) ≅ H_A`
+* If `E` is complete and countably generated, then `ℓ²(E) ≅ H_A`
   (`CStarModule.IsFull.nonempty_unitary_hilbertSum_standardModule`).
 
 These are the module-theoretic steps of the Brown–Green–Rieffel theorem.
@@ -57,13 +57,12 @@ open scoped MultiplierAlgebra WithCStarModule
 namespace CStarModule
 
 variable {A E : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Aᵐᵒᵖ E] [CStarModule Aᵐᵒᵖ E] [CompleteSpace E]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Aᵐᵒᵖ E] [CStarModule Aᵐᵒᵖ E]
 
 section StrictSum
 
 variable {ι : Type*} {x : ι → E}
 
-omit [CompleteSpace E] in
 /-- If `∑ i, ⟨x i, x i⟩_A * a = a`, then the inner squares of the family `(x i a)_i` sum to
 `star a * a`. -/
 private theorem hasSum_inner_smul_smul {a : A} (b : A)
@@ -74,7 +73,6 @@ private theorem hasSum_inner_smul_smul {a : A} (b : A)
   rw [inner_smul_left, inner_smul_right]
   exact unop_injective (by simp [mul_assoc])
 
-omit [CompleteSpace E] in
 /-- If the finite partial sums of `∑ i, ⟨x i, x i⟩_A` have norm at most `1` and the inner squares
 of `z` are summable, then `∑ i, ⟨x i, z i⟩_A` converges in norm. -/
 private theorem summable_inner_of_forall_norm_sum_le
@@ -107,19 +105,32 @@ theorem exists_adjointableMap_hilbertSum_of_hasSum_unop_inner_eq_one
     mem_hilbertSum_iff.mpr (hasSum_inner_smul_smul a (hx a)).summable
   have hsum (z : hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E) :
       Summable fun i ↦ inner Aᵐᵒᵖ (x i) (z i) := summable_inner_of_forall_norm_sum_le hx₁ z
-  let V : AdjointableMap Aᵐᵒᵖ A (hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E) :=
-    .ofAdjointPair (fun a ↦ ⟨_, hmem a⟩) (fun z ↦ unop (∑' i, inner Aᵐᵒᵖ (x i) (z i)))
-      fun a z ↦ by
-        rw [hilbertSum.inner_def, inner_mulOpposite]
-        refine Eq.trans (tsum_congr fun i ↦ ?_) ((hsum z).tsum_mul_right (op (star a)))
-        exact inner_smul_left
-  have hV (a : A) (i : ι) : V a i = op a • x i := by
-    simp only [V, AdjointableMap.ofAdjointPair_apply, hilbertSum.mk_apply]
-  refine ⟨V, V.adjoint_comp_self_eq_id_iff_inner_map_map.mpr fun a b ↦ ?_, hV, fun z ↦ ?_⟩
-  · simp only [hilbertSum.inner_def, hV]
+  let T (a : A) : hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E := ⟨_, hmem a⟩
+  let S (z : hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E) : A := unop (∑' i, inner Aᵐᵒᵖ (x i) (z i))
+  have hTS (a : A) (z : hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E) :
+      inner Aᵐᵒᵖ (T a) z = inner Aᵐᵒᵖ a (S z) := by
+    rw [hilbertSum.inner_def, inner_mulOpposite]
+    refine Eq.trans (tsum_congr fun i ↦ ?_) ((hsum z).tsum_mul_right (op (star a)))
+    exact inner_smul_left
+  have hT (a b : A) : inner Aᵐᵒᵖ (T a) (T b) = inner Aᵐᵒᵖ a b := by
+    rw [hilbertSum.inner_def]
     exact (hasSum_inner_smul_smul a (hx b)).tsum_eq
-  · have h : V.adjoint z = unop (∑' i, inner Aᵐᵒᵖ (x i) (z i)) := by
-      simp only [V, AdjointableMap.adjoint_ofAdjointPair, AdjointableMap.ofAdjointPair_apply]
+  -- `T` is isometric, so it is bounded, and then its adjoint `S` is
+  let L : A →L[ℂ] hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E :=
+    (isAdjointPair_inner_iff.mpr hTS).toLinearMapCStarModule.mkContinuous 1 fun a ↦ by
+      rw [one_mul, LinearMap.IsAdjointPair.toLinearMapCStarModule_apply]
+      exact (norm_eq_of_inner_self_eq (A := Aᵐᵒᵖ) (hT a a)).le
+  have hL (a : A) : L a = T a := LinearMap.IsAdjointPair.toLinearMapCStarModule_apply _ a
+  obtain ⟨V, hV⟩ : L ∈ Set.range (AdjointableMap.toContinuousLinearMap (A := Aᵐᵒᵖ)) :=
+    AdjointableMap.mem_range_toContinuousLinearMap_iff.mpr
+      ⟨S, fun a z ↦ by rw [hL, hTS]⟩
+  have hVT (a : A) : V a = T a := (DFunLike.congr_fun hV a).trans (hL a)
+  refine ⟨V, V.adjoint_comp_self_eq_id_iff_inner_map_map.mpr fun a b ↦ ?_, fun a i ↦ ?_,
+    fun z ↦ ?_⟩
+  · rw [hVT, hVT, hT]
+  · rw [hVT, hilbertSum.mk_apply]
+  · have h : V.adjoint z = S z := ext_inner_left (A := Aᵐᵒᵖ) fun a ↦ by
+      rw [V.adjoint_inner_right, hVT, hTS]
     rw [h]
     exact (hsum z).hasSum.map opAddEquiv.symm continuous_unop
 
@@ -166,10 +177,10 @@ theorem IsFull.exists_adjoint_comp_self_eq_id_standardModule_hilbertSum (hE : Is
     (hilbertSum.map _ _), U.adjoint_toAdjointableMap_comp_self, AdjointableMap.id_comp, hW]
 
 /-- **The countable Hilbert sum of a full countably generated module is the standard module.** Let
-`A` be a σ-unital C⋆-algebra and `E` a full, countably generated right Hilbert `A`-module. The
-Hilbert direct sum of countably many copies of `E` is unitarily isomorphic to the standard module
-`H_A = ℓ²(ℕ, A)`. -/
-theorem IsFull.nonempty_unitary_hilbertSum_standardModule (hE : IsFull Aᵐᵒᵖ E)
+`A` be a σ-unital C⋆-algebra and `E` a complete, full, countably generated right Hilbert `A`-module.
+The Hilbert direct sum of countably many copies of `E` is unitarily isomorphic to the standard
+module `H_A = ℓ²(ℕ, A)`. -/
+theorem IsFull.nonempty_unitary_hilbertSum_standardModule [CompleteSpace E] (hE : IsFull Aᵐᵒᵖ E)
     (hE' : IsCountablyGenerated Aᵐᵒᵖ E) (hA : ∃ h : A, CStarAlgebra.IsStrictlyPositive h) :
     Nonempty (CStarModuleUnitary Aᵐᵒᵖ (hilbertSum Aᵐᵒᵖ fun _ : ℕ ↦ E) (standardModule A)) := by
   obtain ⟨W, hW⟩ := hE.exists_adjoint_comp_self_eq_id_standardModule_hilbertSum hA

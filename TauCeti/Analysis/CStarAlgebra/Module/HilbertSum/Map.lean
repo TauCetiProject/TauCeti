@@ -20,8 +20,8 @@ type.
   (`TauCeti.hilbertSum.adjoint_comp_map_eq_id`).
 * `TauCeti.hilbertSum.reindex A E e`: relabelling along an equivalence `e : ι ≃ κ` is a module
   unitary.
-* `TauCeti.hilbertSum.sigmaUnitary A E`: for complete modules, the Hilbert direct sum over a sigma
-  type is the iterated Hilbert direct sum.
+* `TauCeti.hilbertSum.sigmaUnitary A E`: the Hilbert direct sum over a sigma type is the
+  iterated Hilbert direct sum.
 
 ## References
 
@@ -202,46 +202,15 @@ private theorem inner_toIterated (x y : hilbertSum A fun p : Σ i, κ i ↦ E p.
     ⟪toIterated x, toIterated y⟫_A = ⟪x, y⟫_A :=
   ((summable_inner x y).tsum_sigma).symm
 
-private theorem toIterated_single [DecidableEq ι] [∀ i, DecidableEq (κ i)] (i : ι) (k : κ i)
-    (v : E i k) :
-    toIterated (single A (fun p : Σ i, κ i ↦ E p.1 p.2) ⟨i, k⟩ v) =
-      single A (fun i ↦ hilbertSum A (E i)) i (single A (E i) k v) := by
-  refine ext fun j ↦ ext fun l ↦ ?_
-  change single A (fun p : Σ i, κ i ↦ E p.1 p.2) ⟨i, k⟩ v ⟨j, l⟩ = _
-  rcases eq_or_ne j i with rfl | hj
-  · rcases eq_or_ne l k with rfl | hl
-    · simp
-    · rw [single_apply_ne (by simpa using hl), single_apply_self, single_apply_ne hl]
-  · rw [single_apply_ne (by simp [hj]), single_apply_ne hj, zero_apply]
-
-variable [∀ i k, CompleteSpace (E i k)]
-
-/-- The range of `toIterated` is closed, since it preserves norms and its domain is complete, and it
-contains the generators of the iterated sum. -/
 private theorem toIterated_surjective :
-    Function.Surjective (toIterated : (hilbertSum A fun p : Σ i, κ i ↦ E p.1 p.2) → _) := by
-  classical
-  let U : (hilbertSum A fun p : Σ i, κ i ↦ E p.1 p.2) →ₗᵢ[ℂ]
-      hilbertSum A fun i ↦ hilbertSum A (E i) :=
-    { toFun := toIterated
-      map_add' _ _ := ext fun _ ↦ ext fun _ ↦ rfl
-      map_smul' _ _ := ext fun _ ↦ ext fun _ ↦ rfl
-      norm_map' x := CStarModule.norm_eq_of_inner_self_eq (A := A) (inner_toIterated x x) }
-  have hclosed :
-      IsClosed (U.toLinearMap.range : Set (hilbertSum A fun i ↦ hilbertSum A (E i))) := by
-    rw [LinearMap.coe_range]
-    exact U.isometry.isClosedEmbedding.isClosed_range
-  refine (LinearMap.range_eq_top (f := U.toLinearMap)).mp <|
-    eq_top_of_isClosed_of_single_mem hclosed fun i ↦ Submodule.eq_top_iff'.mp <|
-      eq_top_of_isClosed_of_single_mem
-        (N := U.toLinearMap.range.comap
-          (single A (fun i ↦ hilbertSum A (E i)) i).toContinuousLinearMap.toLinearMap)
-        (hclosed.preimage (single A (fun i ↦ hilbertSum A (E i)) i).continuous) fun k v ↦ ?_
-  exact ⟨_, toIterated_single i k v⟩
+    Function.Surjective (toIterated : (hilbertSum A fun p : Σ i, κ i ↦ E p.1 p.2) → _) := fun y ↦
+  ⟨⟨fun p ↦ y p.1 p.2, mem_hilbertSum_iff.mpr
+    ((CStarAlgebra.summable_sigma_of_nonneg fun _ ↦ CStarModule.inner_self_nonneg).mpr
+      ⟨fun i ↦ summable_inner_self (y i), summable_inner_self y⟩)⟩, rfl⟩
 
 variable (A E) in
-/-- For complete modules `E i k`, the Hilbert direct sum over the sigma type `Σ i, κ i` is the
-iterated Hilbert direct sum, by the module unitary that preserves coordinates. -/
+/-- The Hilbert direct sum over the sigma type `Σ i, κ i` is the iterated Hilbert direct
+sum, by the module unitary that preserves coordinates. -/
 noncomputable def sigmaUnitary :
     CStarModuleUnitary A (hilbertSum A fun p : Σ i, κ i ↦ E p.1 p.2)
       (hilbertSum A fun i ↦ hilbertSum A (E i)) :=

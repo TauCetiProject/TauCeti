@@ -11,13 +11,15 @@ import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 /-!
 # Series of nonnegative elements of a C⋆-algebra
 
-Two criteria for the convergence of series of nonnegative elements of a (possibly nonunital)
+Criteria for the convergence of series of nonnegative elements of a (possibly nonunital)
 C⋆-algebra `A`. The norm of `A` is monotone on nonnegative elements, but the terms of a convergent
 series of nonnegative elements need not have summable norms, so that the comparison test for
 absolutely convergent series does not apply.
 
 * `TauCeti.CStarAlgebra.summable_of_nonneg_of_le`: the comparison test. If `0 ≤ b i ≤ c i` and
   `∑ i, c i` converges in norm, so does `∑ i, b i`.
+* `TauCeti.CStarAlgebra.summable_sigma_of_nonneg`: a nonnegative family over a sigma type is
+  summable if and only if its iterated sums converge.
 * `TauCeti.CStarAlgebra.hasSum_mul_of_nonneg`: if the finite partial sums of the nonnegative family
   `b` have norm at most `1` and some of them approximate `a` in the form `(∑ i ∈ s, b i) * a`, then
   `∑ i, b i * a` converges to `a` along all finite sets of indices. The partial sums of `b` need not
@@ -50,6 +52,42 @@ theorem summable_of_nonneg_of_le {b c : ι → A} (hb : ∀ i, 0 ≤ b i) (hbc :
   refine ⟨s, fun t ht ↦ lt_of_le_of_lt ?_ (hs t ht)⟩
   exact CStarAlgebra.norm_le_norm_of_le_of_nonneg (Finset.sum_le_sum fun i _ ↦ hbc i)
     (Finset.sum_nonneg fun i _ ↦ hb i)
+
+/-- A family of nonnegative elements over a sigma type is summable if and only if each of its
+partial families `k ↦ b ⟨i, k⟩` is, and the sums of these are summable over `i`. -/
+theorem summable_sigma_of_nonneg {κ : ι → Type*} {b : (Σ i, κ i) → A} (hb : ∀ p, 0 ≤ b p) :
+    Summable b ↔ (∀ i, Summable fun k ↦ b ⟨i, k⟩) ∧ Summable fun i ↦ ∑' k, b ⟨i, k⟩ := by
+  classical
+  refine ⟨fun h ↦ ⟨h.sigma_factor, h.sigma⟩, fun ⟨hrow, hsum⟩ ↦ ?_⟩
+  rw [summable_iff_vanishing_norm] at hsum ⊢
+  intro ε hε
+  obtain ⟨S, hS⟩ := hsum (ε / 2) (by positivity)
+  have hδ : 0 < ε / 2 / (S.card + 1) := by positivity
+  choose t ht using fun i ↦ summable_iff_vanishing_norm.mp (hrow i) _ hδ
+  refine ⟨S.sigma t, fun u hu ↦ ?_⟩
+  -- group the terms of `u` by their first index
+  set I := u.image Sigma.fst
+  set r : ι → A := fun i ↦ ∑ k ∈ u.preimage (Sigma.mk i) sigma_mk_injective.injOn, b ⟨i, k⟩
+  have hur : ∑ p ∈ u, b p = ∑ i ∈ I, r i := by
+    rw [Finset.sum_sigma', Finset.sigma_image_fst_preimage_mk]
+  have hr (i : ι) : 0 ≤ r i := Finset.sum_nonneg fun k _ ↦ hb ⟨i, k⟩
+  have hrS : ∀ i ∈ S, ‖r i‖ ≤ ε / 2 / (S.card + 1) := fun i hi ↦ by
+    refine (ht i _ (Finset.disjoint_left.mpr fun k hk hkt ↦ ?_)).le
+    exact Finset.disjoint_left.mp hu (Finset.mem_preimage.mp hk) (Finset.mem_sigma.mpr ⟨hi, hkt⟩)
+  have hin : ‖∑ i ∈ I with i ∈ S, r i‖ ≤ ε / 2 := by
+    refine (norm_sum_le_of_le _ fun i hi ↦ hrS i (Finset.mem_filter.mp hi).2).trans ?_
+    rw [Finset.sum_const, nsmul_eq_mul, mul_div_left_comm]
+    refine mul_le_of_le_one_right (by positivity) ((div_le_one (by positivity)).mpr ?_)
+    have hcard : (I.filter (· ∈ S)).card ≤ S.card :=
+      Finset.card_le_card fun i hi ↦ (Finset.mem_filter.mp hi).2
+    exact_mod_cast hcard.trans S.card.le_succ
+  have hout : ‖∑ i ∈ I with i ∉ S, r i‖ < ε / 2 := by
+    refine (CStarAlgebra.norm_le_norm_of_le_of_nonneg
+      (Finset.sum_le_sum fun i _ ↦ (hrow i).sum_le_tsum _ fun k _ ↦ hb ⟨i, k⟩)
+      (Finset.sum_nonneg fun i _ ↦ hr i)).trans_lt (hS _ ?_)
+    exact Finset.disjoint_left.mpr fun i hi ↦ (Finset.mem_filter.mp hi).2
+  rw [hur, ← Finset.sum_filter_add_sum_filter_not I (· ∈ S)]
+  linarith [norm_add_le (∑ i ∈ I with i ∈ S, r i) (∑ i ∈ I with i ∉ S, r i)]
 
 /-- Let `b` be a family of nonnegative elements whose finite partial sums have norm at most `1`. If
 `a` is approximated by the products `(∑ i ∈ s, b i) * a` for some finite sets `s`, then

@@ -99,11 +99,15 @@ private theorem sum_cfcₙ_root_mul_mul {h : A} (hh : 0 ≤ h) (N : ℕ) :
     congr 1 with t
     rw [← add_mul, add_tsub_cancel_of_le (monotone_weight t N.le_succ)]
 
-/-- For `0 ≤ h` there are nonnegative elements `r n` of `A` for which the partial sums of
-`∑ n, r n * h * r n` are the squares of the elements `h * ((N + 1)⁻¹ + h)⁻¹`. -/
-theorem exists_seq_sum_mul_mul_eq {h : A} (hh : 0 ≤ h) :
+/-- There are nonnegative elements `r n` of `A` for which the partial sums of `∑ n, r n * h * r n`
+are the squares of the terms `h * ((N + 1)⁻¹ + h)⁻¹` of `strictlyPositiveApproximateUnit h`. (These
+terms are `0` unless `0 ≤ h`.) -/
+theorem exists_seq_sum_mul_mul_eq (h : A) :
     ∃ r : ℕ → A, (∀ n, 0 ≤ r n) ∧ ∀ N, ∑ n ∈ Finset.range (N + 1), r n * h * r n =
       strictlyPositiveApproximateUnit h N * strictlyPositiveApproximateUnit h N := by
+  by_cases hh : 0 ≤ h
+  swap
+  · exact ⟨0, fun _ ↦ le_rfl, fun N ↦ by simp [hh]⟩
   refine ⟨fun n ↦ cfcₙ (root n) h, fun n ↦ cfcₙ_nonneg_of_predicate, fun N ↦ ?_⟩
   have hc : Continuous fun t : ℝ≥0 ↦ t * (((N + 1 : ℕ) : ℝ≥0)⁻¹ + t)⁻¹ := by
     fun_prop (disch := intro; positivity)
@@ -126,7 +130,7 @@ theorem IsStrictlyPositive.exists_seq_tendsto_sum_mul_mul {h : A}
     (hh : CStarAlgebra.IsStrictlyPositive h) :
     ∃ r : ℕ → A, (∀ n, 0 ≤ r n) ∧ (∀ N, ‖∑ n ∈ Finset.range N, r n * h * r n‖ ≤ 1) ∧
       ∀ a : A, Tendsto (fun N ↦ (∑ n ∈ Finset.range N, r n * h * r n) * a) atTop (𝓝 a) := by
-  obtain ⟨r, hr, hsum⟩ := exists_seq_sum_mul_mul_eq hh.nonneg
+  obtain ⟨r, hr, hsum⟩ := exists_seq_sum_mul_mul_eq h
   have he (N : ℕ) := norm_strictlyPositiveApproximateUnit_le_one h N
   refine ⟨r, hr, fun N ↦ ?_, fun a ↦ ?_⟩
   · cases N with
