@@ -122,11 +122,8 @@ theorem map_fontaineTheta_eq (τ : A →+* A)
     (hconst : ∀ x : frobeniusFixedSubring (PreTilt A p) p f, PreTilt.map p τ x = x)
     (hz : τ (fontaineTheta A p c.z) = fontaineTheta A p c.z)
     {s : WittVector p (PreTilt A p)} (hs : s ∈ c.S) :
-    τ (fontaineTheta A p s) = fontaineTheta A p s := by
-  refine c.map_fontaineTheta_eq_of_commute τ (WittVector.map (PreTilt.map p τ))
-    (WittVector.theta_natural τ) (fun a ↦ ?_) hz hs
-  have hcomp : (PreTilt.map p τ).comp (frobeniusFixedSubring (PreTilt A p) p f).subtype =
-      (frobeniusFixedSubring (PreTilt A p) p f).subtype := RingHom.ext hconst
-  rw [← RingHom.comp_apply, ← WittVector.map_comp, hcomp]
+    τ (fontaineTheta A p s) = fontaineTheta A p s :=
+  c.map_fontaineTheta_eq_of_commute τ (WittVector.map (PreTilt.map p τ))
+    (WittVector.theta_natural τ) (WittVector.map_map_subtype_eq _ _ hconst) hz hs
 
 end TauCeti.Perfectoid.Chart

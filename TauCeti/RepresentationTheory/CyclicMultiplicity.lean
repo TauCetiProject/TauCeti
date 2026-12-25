@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Torsion.Cyclic
 public import TauCeti.Algebra.Order.BigOperators.ProperFace
 public import TauCeti.LinearAlgebra.Dimension.LinearMap
 public import TauCeti.LinearAlgebra.Quotient.SpanSingleton
@@ -28,6 +29,13 @@ the truncated differences vanishes, so no rank hypothesis is needed there.
 This is the dimension argument of Weibo Fu, *Sharp bounds for multiplicities
 of Bianchi modular forms*, arXiv:2201.11190v2, Theorem 3.2, with the
 small-coordinate strips included.
+
+`TauCeti.finrank_linearMap_le_sum_finrank_linearMap_quotSpanSingleton` bounds the dimension of maps
+out of a module by the sum of the principal cyclic Hom dimensions for a generating family.
+`Module.IsTorsion'.exists_isProperFaceBound_finrank_linearMap` transfers proper-face bounds
+for principal cyclic quotients by elements of a submonoid `S` to every finitely generated
+`S`-torsion module. Its coefficients are independent of the weight, as in the torsion case
+of Fu, §6, p. 23.
 -/
 
 public section
@@ -35,6 +43,30 @@ public section
 namespace TauCeti
 
 open Finset LinearMap Module
+
+section
+
+open _root_.Submodule
+
+variable {A M : Type*} [Ring A] [AddCommGroup M] [Module A M]
+
+/-- If the generators `x i` of `M` satisfy `δ i • x i = 0`, the dimension of `M →ₗ[A] V`
+over `K` is at most the sum of the dimensions of `(A ⧸ span A {δ i}) →ₗ[A] V`. -/
+theorem finrank_linearMap_le_sum_finrank_linearMap_quotSpanSingleton
+    (K V : Type*) [DivisionRing K] [AddCommGroup V] [Module A V] [Module K V]
+    [SMulCommClass A K V] [Module.Finite K V] {ι : Type*} [Fintype ι] {x : ι → M}
+    (hx : span A (Set.range x) = ⊤) (δ : ι → A) (hδ : ∀ i, δ i • x i = 0) :
+    finrank K (M →ₗ[A] V) ≤ ∑ i, finrank K ((A ⧸ span A {δ i}) →ₗ[A] V) := by
+  let P (i) := ker (DistribSMul.toLinearMap K V (δ i))
+  let ev : (M →ₗ[A] V) →ₗ[K] ∀ i, P i := LinearMap.pi fun i ↦
+    (applyₗ' K (x i)).codRestrict (P i) fun f ↦ by
+      simp [P, ← map_smul, hδ]
+  have hinj : Function.Injective ev := fun f g hfg ↦
+    LinearMap.ext_on_range hx fun i ↦ congrArg Subtype.val (congrFun hfg i)
+  simp_rw [(quotSpanSingletonLinearMapEquivKer K V _).finrank_eq]
+  exact (LinearMap.finrank_le_finrank_of_injective hinj).trans_eq (finrank_pi_fintype K)
+
+end
 
 variable {ι A : Type*} [Fintype ι] [DecidableEq ι] [Ring A] (K : Type*) [Field K]
 
@@ -86,3 +118,35 @@ theorem isProperFaceBound_finrank_linearMap_quotSpanSingleton
   simp [mul_assoc]
 
 end TauCeti
+
+open TauCeti Module
+
+/-- If the multiplicities of all principal cyclic quotients by elements of `S` have
+proper-face bounds, so do those of any fixed finitely generated `S`-torsion module. The
+coefficients can be taken nonnegative even if the original bounds have signed coefficients. -/
+theorem Module.IsTorsion'.exists_isProperFaceBound_finrank_linearMap
+    {A M : Type*} [Ring A] [AddCommGroup M] [Module A M] [Module.Finite A M]
+    {S : Submonoid A} (h : Module.IsTorsion' M S) (K : Type*) [DivisionRing K]
+    (R : Type*) [CommRing R] [LinearOrder R] [IsOrderedRing R]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (V : (ι → ℕ) → Type*) [∀ k, AddCommGroup (V k)]
+    [∀ k, Module K (V k)] [∀ k, Module A (V k)] [∀ k, SMulCommClass A K (V k)]
+    [∀ k, Module.Finite K (V k)]
+    (hb : ∀ a : S, ∃ c : Finset ι → R, IsProperFaceBound c
+      (fun k ↦ (finrank K ((A ⧸ Submodule.span A {(a : A)}) →ₗ[A] V k) : R))) :
+    ∃ c : Finset ι → R, (∀ s, 0 ≤ c s) ∧
+      IsProperFaceBound c (fun k ↦ (finrank K (M →ₗ[A] V k) : R)) := by
+  obtain ⟨n, x, δ, _, _, hx, hδ, _⟩ := h.exists_cyclic_filtration
+  choose c hc using fun i ↦ hb (δ i)
+  let d := ∑ i, c i
+  refine ⟨fun s ↦ |d s|, fun s ↦ abs_nonneg _, ?_⟩
+  apply IsProperFaceBound.mono (c := d) _ (fun s _ ↦ le_abs_self _)
+  rw [isProperFaceBound_iff]
+  intro k
+  rw [abs_of_nonneg (Nat.cast_nonneg _)]
+  have hle := finrank_linearMap_le_sum_finrank_linearMap_quotSpanSingleton K (V k) hx
+    (fun i ↦ (δ i : A)) hδ
+  refine (Nat.mono_cast hle).trans ?_
+  rw [Nat.cast_sum]
+  have hs := (IsProperFaceBound.sum (t := Finset.univ) (fun i _ ↦ hc i)).abs_le k
+  rw [Finset.sum_apply] at hs
+  exact (le_abs_self _).trans hs

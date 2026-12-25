@@ -105,6 +105,8 @@ theorem exists_quotientComap_rationalSubset_square {T : Finset A} {s : A}
           W.isRingOfIntegralElements.isPowerBounded_of_mem hQ hR hsW ≫ v =
         u ≫ presentationLimitPreAdicSpaceQuotientComap S P hP J hsheaf := by
   classical
+  -- The square of Huber pairs: the structure maps `A → A⟨T/s⟩` and `A ⧸ J → (A ⧸ J)⟨q(T)/q(s)⟩`
+  -- of the two completed localizations, for `q : A → A ⧸ J`, and the maps induced by `q`.
   let L := Localization.Away s
   let L' := Localization.Away (Ideal.Quotient.mk J s)
   let T' : Finset (A ⧸ J) := T.image (Ideal.Quotient.mk J)
@@ -132,11 +134,15 @@ theorem exists_quotientComap_rationalSubset_square {T : Finset A} {s : A}
     hden
   have hPloc' := (P.quotient J).completionLocalization_ringOfDefinition_le_rationalLocalizationPair
     (S.quotient J) hPq T' (Ideal.Quotient.mk J s) L' hden'
+  -- The structure presheaves of both localized pairs are sheaves.
   have hsY := isSheaf_presentationLimitPresheaf_rationalLocalizationPair P S hP T s L hden hT
     hsA
   have hsX := isSheaf_presentationLimitPresheaf_rationalLocalizationPair (P.quotient J)
     (S.quotient J) hPq T' (Ideal.Quotient.mk J s) L' hden' hTq hsheaf
+  -- The top side `A⟨T/s⟩ → (A ⧸ J)⟨q(T)/q(s)⟩` of the square.
   let π := P.completionLocQuotientPairHom J T s L hT' L' S hP hden
+  -- The two `_` after `hsX` are the vertical morphisms `v` and `u`: the comaps of the structure
+  -- maps `toCompletionLocHom` of `A⟨T/s⟩` and `(A ⧸ J)⟨q(T)/q(s)⟩`. The next two terms fix them.
   refine ⟨UniformSpace.Completion L, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance, inferInstance, Sloc, Ploc, hPloc, UniformSpace.Completion L',
     inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,

@@ -18,7 +18,7 @@ The group algebra `k[G]` of a group is a Hopf algebra whose antipode `S` is the 
 of inversion, `S(g) = g⁻¹` (`MonoidAlgebra.antipode_single`); it reverses products and squares
 to the identity. This file records how `S` interacts with the operations that move elements
 between group algebras: it commutes with mapping the coefficients along a ring homomorphism
-`k → K` and with transporting along an isomorphism of groups, it preserves the coefficient-sum
+`k → K` and with mapping along a homomorphism of groups, it preserves the coefficient-sum
 augmentation, and it fixes the character sum `∑_{h ∈ H} χ(h) h` of a character that takes the
 same value on `h` and `h⁻¹`.
 
@@ -31,9 +31,10 @@ the two factors of a Young symmetrizer, are both fixed by `S`.
 
 * `MonoidAlgebra.antipode_antipode` and `MonoidAlgebra.antipode_bijective`: the antipode is
   involutive, hence bijective.
-* `MonoidAlgebra.antipode_mapRingHom`, `MonoidAlgebra.antipode_mapAlgHom` and
-  `MonoidAlgebra.antipode_domCongr`: the antipode commutes with mapping the coefficients and with
-  transport along a group isomorphism.
+* `MonoidAlgebra.antipode_mapRingHom`, `MonoidAlgebra.antipode_mapAlgHom`,
+  `MonoidAlgebra.antipode_domCongr` and `MonoidAlgebra.antipode_mapDomain`: the antipode commutes
+  with mapping the coefficients, with transport along a group isomorphism and with mapping along a
+  group homomorphism.
 * `MonoidAlgebra.augmentation_antipode`: the antipode preserves the augmentation.
 * `TauCeti.antipode_subgroupCharSum`: the antipode fixes `∑_{h ∈ H} χ(h) h` when `χ(h⁻¹) = χ(h)`
   on `H`.
@@ -85,15 +86,23 @@ theorem antipode_mapAlgHom {R A B G : Type*} [CommSemiring R] [CommSemiring A] [
     HopfAlgebra.antipode B (mapAlgHom G f x) = mapAlgHom G f (HopfAlgebra.antipode A x) :=
   antipode_mapRingHom f.toRingHom x
 
+/-- The antipode commutes with mapping the group along a group homomorphism: inversion commutes
+with group homomorphisms. -/
+@[simp]
+theorem antipode_mapDomain {R A G H : Type*} [CommSemiring R] [Semiring A] [HopfAlgebra R A]
+    [Group G] [Group H] (f : G →* H) (x : MonoidAlgebra A G) :
+    HopfAlgebra.antipode R (mapDomain f x) = mapDomain f (HopfAlgebra.antipode R x) := by
+  induction x using induction_linear with
+  | zero => simp
+  | add x y hx hy => simp only [mapDomain_add, map_add, hx, hy]
+  | single g r => simp
+
 /-- The antipode commutes with transport along an isomorphism of groups. -/
 @[simp]
 theorem antipode_domCongr {R S A G H : Type*} [CommSemiring R] [CommSemiring S] [Semiring A]
     [HopfAlgebra R A] [Algebra S A] [Group G] [Group H] (e : G ≃* H) (x : MonoidAlgebra A G) :
-    HopfAlgebra.antipode R (domCongr S A e x) = domCongr S A e (HopfAlgebra.antipode R x) := by
-  induction x using induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | single g r => simp
+    HopfAlgebra.antipode R (domCongr S A e x) = domCongr S A e (HopfAlgebra.antipode R x) :=
+  antipode_mapDomain e.toMonoidHom x
 
 /-- The antipode of a group algebra preserves the augmentation: it only inverts the group
 elements, leaving the coefficients unchanged. This is `HopfAlgebra.counit_antipode` read through
