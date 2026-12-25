@@ -78,49 +78,23 @@ private lemma differentialCoordinateEquiv_symm_apply (f : X.functionField) :
     LinearEquiv.trans_apply, Module.Basis.equivFun_symm_apply]
   simp [kaehlerBasisOfSeparating_apply]
 
-private def differentialCoordinateApp (U : X.Opens) [Nonempty U] :
-    (X.relativeDifferentials k).val.obj (op U) ⟶ (Scheme.rationalFunctions X).val.obj (op U) :=
-  ModuleCat.ofHom (R := Γ(X, U)) (X := Γ(X.relativeDifferentials k, U))
-    (Y := Γ(Scheme.rationalFunctions X, U)) <|
-    (Scheme.rationalFunctionsEquiv U).symm.toLinearMap.comp
-    (((differentialCoordinateEquiv ht).restrictScalars Γ(X, U)).toLinearMap.comp
-      (rationalDifferential k U))
-
-private lemma differentialCoordinateApp_apply (U : X.Opens) [Nonempty U]
-    (s : Γ(X.relativeDifferentials k, U)) :
-    differentialCoordinateApp ht U s = (Scheme.rationalFunctionsEquiv U).symm
-      (differentialCoordinateEquiv ht (rationalDifferential k U s)) :=
-  (rfl)
-
-private lemma differentialCoordinateApp_naturality {U V : X.Opens}
-    [Nonempty U] [Nonempty V] (i : V ⟶ U) (s : Γ(X.relativeDifferentials k, U)) :
-    differentialCoordinateApp ht V ((X.relativeDifferentials k).presheaf.map i.op s) =
-      (Scheme.rationalFunctions X).presheaf.map i.op (differentialCoordinateApp ht U s) := by
-  apply (Scheme.rationalFunctionsEquiv V).injective
-  simp only [differentialCoordinateApp_apply, Scheme.rationalFunctionsEquiv_map,
-    LinearEquiv.apply_symm_apply, rationalDifferential_map]
-
 private def differentialCoordinateHom : X.relativeDifferentials k ⟶ Scheme.rationalFunctions X :=
-  Scheme.rationalFunctionsHom (X.relativeDifferentials k) (differentialCoordinateApp ht)
-    (fun i s ↦ differentialCoordinateApp_naturality ht i s)
+  Scheme.Modules.rationalFunctionsHomOfGenericFrame (X.relativeDifferentials k)
+    ((relativeDifferentialsGenericStalkEquiv k).trans (differentialCoordinateEquiv ht))
 
 private lemma differentialCoordinateHom_app (U : X.Opens) [Nonempty U]
     (s : Γ(X.relativeDifferentials k, U)) :
     Scheme.rationalFunctionsEquiv U ((differentialCoordinateHom ht).app U s) =
       differentialCoordinateEquiv ht (rationalDifferential k U s) := by
-  rw [differentialCoordinateHom, Scheme.rationalFunctionsHom_app]
-  exact (Scheme.rationalFunctionsEquiv U).apply_symm_apply _
+  rw [differentialCoordinateHom,
+    Scheme.Modules.rationalFunctionsEquiv_rationalFunctionsHomOfGenericFrame_app,
+    rationalDifferential_apply, LinearEquiv.trans_apply]
 
 private lemma differentialCoordinateHom_app_injective (U : X.Opens)
     [SheafOfModules.isInvertible X (X.relativeDifferentials k)] :
     Function.Injective ((differentialCoordinateHom ht).app U) := by
-  apply Scheme.rationalFunctionsHom_app_injective
-  intro U _ s s' h
-  apply rationalDifferential_injective k U
-  apply (differentialCoordinateEquiv ht).injective
-  simpa only [differentialCoordinateApp_apply ht U s, differentialCoordinateApp_apply ht U s',
-    LinearEquiv.apply_symm_apply] using
-    congrArg (Scheme.rationalFunctionsEquiv U) h
+  rw [differentialCoordinateHom]
+  exact Scheme.Modules.rationalFunctionsHomOfGenericFrame_app_injective _ _ U
 
 section Comparison
 
