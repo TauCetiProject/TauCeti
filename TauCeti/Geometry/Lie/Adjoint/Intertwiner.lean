@@ -33,9 +33,9 @@ keeps the representation `𝔤`, as a direct summand of `End V`, and forgets the
 
 ## Main results
 
-* `MonoidHom.map_lie_of_adjointContinuousLinearMap`,
-  `MonoidHom.map_lie_groupLieAlgebraMap_of_adjointContinuousLinearMap`: the two infinitesimal
-  equivariance identities.
+* `MonoidHom.apply_lie_eq_lie_groupLieAlgebraMap_of_adjointContinuousLinearMap`,
+  `MonoidHom.apply_lie_groupLieAlgebraMap_eq_lie_of_adjointContinuousLinearMap`: the two
+  infinitesimal equivariance identities.
 * `MonoidHom.groupLieAlgebraMap_eq_zero_of_forall_lie_eq_zero`: if `φ` is trivial on the kernel of
   `Ad`, then `dφ` vanishes on the centre of `𝔤`.
 * `TauCeti.Lie.exists_monoidHom_units_retract`: the homomorphism `Ad ⊕ 1`, with the equivariant
@@ -83,7 +83,8 @@ private theorem apply_mulInvariantExp_smul (hφ : ContMDiff I J ∞ φ) (X : Gro
 /-- **Infinitesimal equivariance, from `𝔤` to `𝔥`.** If a linear map `L : 𝔤 → 𝔥` intertwines the
 adjoint actions along a smooth homomorphism `φ : G → H`, `L (Ad(g) Y) = Ad(φ g) (L Y)`, then
 `L [X, Y] = [dφ X, L Y]`. -/
-theorem map_lie_of_adjointContinuousLinearMap (hφ : ContMDiff I J ∞ φ) (L : E →L[ℝ] E')
+theorem apply_lie_eq_lie_groupLieAlgebraMap_of_adjointContinuousLinearMap (hφ : ContMDiff I J ∞ φ)
+    (L : E →L[ℝ] E')
     (hL : ∀ (g : G) (Y : E), L (adjointContinuousLinearMap (I := I) g Y) =
       adjointContinuousLinearMap (I := J) (φ g) (L Y)) (X Y : GroupLieAlgebra I G) :
     L (⁅X, Y⁆ : GroupLieAlgebra I G) =
@@ -103,7 +104,7 @@ theorem map_lie_of_adjointContinuousLinearMap (hφ : ContMDiff I J ∞ φ) (L : 
 /-- **Infinitesimal equivariance, from `𝔥` to `𝔤`.** If a linear map `L : 𝔥 → 𝔤` intertwines the
 adjoint actions along a smooth homomorphism `φ : G → H`, `L (Ad(φ g) Z) = Ad(g) (L Z)`, then
 `L [dφ X, Z] = [X, L Z]`. -/
-theorem map_lie_groupLieAlgebraMap_of_adjointContinuousLinearMap (hφ : ContMDiff I J ∞ φ)
+theorem apply_lie_groupLieAlgebraMap_eq_lie_of_adjointContinuousLinearMap (hφ : ContMDiff I J ∞ φ)
     (L : E' →L[ℝ] E)
     (hL : ∀ (g : G) (Z : E'), L (adjointContinuousLinearMap (I := J) (φ g) Z) =
       adjointContinuousLinearMap (I := I) g (L Z)) (X : GroupLieAlgebra I G)
@@ -156,12 +157,12 @@ private def adProdUnits (I : ModelWithCorners ℝ E M) (G : Type*) [TopologicalS
   MonoidHom.toHomUnits
     { toFun g := (show E →L[ℝ] E from adjointContinuousLinearMap (I := I) g).prodMap
         (ContinuousLinearMap.id ℝ ℝ)
-      map_one' := by
-        rw [adjointContinuousLinearMap_one]
-        rfl
-      map_mul' g h := by
-        rw [adjointContinuousLinearMap_mul]
-        rfl }
+      map_one' := ContinuousLinearMap.ext fun x ↦ Prod.ext
+        (DFunLike.congr_fun (adjointContinuousLinearMap_one (I := I) (G := G)) x.1)
+        (ContinuousLinearMap.id_apply (R₁ := ℝ) x.2)
+      map_mul' g h := ContinuousLinearMap.ext fun x ↦ Prod.ext
+        (DFunLike.congr_fun (adjointContinuousLinearMap_mul (I := I) g h) x.1)
+        (ContinuousLinearMap.id_apply (R₁ := ℝ) x.2) }
 
 private theorem adProdUnits_apply (g : G) (x : E × ℝ) :
     (adProdUnits I G g : (E × ℝ) →L[ℝ] (E × ℝ)) x =
@@ -206,7 +207,7 @@ theorem exists_monoidHom_units_retract :
     fun g hg ↦ ?_, fun v ↦ ?_, fun g v ↦ ?_, fun g T ↦ ?_⟩
   · refine Units.ext (ContinuousLinearMap.ext fun x ↦ ?_)
     rw [adProdUnits_apply, hg]
-    rfl
+    exact Prod.mk.eta
   · rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply, hN, one_smul]
     rfl
   · refine ContinuousLinearMap.ext fun x ↦ ?_
@@ -215,7 +216,7 @@ theorem exists_monoidHom_units_retract :
   · have h : (adProdUnits I G g⁻¹ : (E × ℝ) →L[ℝ] (E × ℝ)) (0, 1) = (0, 1) :=
       Prod.ext (map_zero (adjointContinuousLinearMap (I := I) g⁻¹)) rfl
     refine (congrArg Prod.fst (hAd g T (0, 1))).trans ?_
-    rw [h]
-    rfl
+    rw [h, adProdUnits_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+      ContinuousLinearMap.coe_fst']
 
 end TauCeti.Lie

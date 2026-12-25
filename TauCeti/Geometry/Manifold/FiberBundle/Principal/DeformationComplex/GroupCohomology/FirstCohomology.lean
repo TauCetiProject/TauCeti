@@ -49,9 +49,9 @@ For the isomorphisms, the base and the model space of `𝔤` live in `Type`, bec
 * `TauCeti.PrincipalBundle.IsConnectionForm.nonempty_adCohomologyOne_equiv_H1`: the
   isomorphism for a connection with central curvature.
 * `TauCeti.PrincipalBundle.adFramedDeformationSpace.finiteDimensional_of_fg`,
-  `TauCeti.PrincipalBundle.adCohomologyOne.finiteDimensional_of_fg`: both spaces are
-  finite-dimensional when the fundamental group of the base is finitely generated, for instance
-  over a closed surface.
+  `TauCeti.PrincipalBundle.adCohomologyOne.finiteDimensional_of_fg`: for a connection with
+  central curvature, both spaces are finite-dimensional when the fundamental group of the base is
+  finitely generated, for instance over a closed surface.
 
 ## References
 
@@ -130,15 +130,15 @@ omit [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] in
 connection whose curvature is central, every bracket `[F_A(v, w), z]` being zero, over a connected
 σ-compact Hausdorff base. Then `H¹_A(B; ad P)` is isomorphic to the first cohomology of the
 fundamental group with coefficients in the adjoint holonomy representation of `A`
-(`TauCeti.PrincipalBundle.IsConnectionForm.centralHolonomyRepresentation`). -/
+(`TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation`). -/
 theorem nonempty_adCohomologyOne_equiv_H1
     (hF' : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :
     Nonempty (adCohomologyOne hβ hA ≃ₗ[ℝ]
-      groupCohomology.H1 (Rep.of (centralHolonomyRepresentation hβ hA hF' x₀ hx₀))) := by
+      groupCohomology.H1 (Rep.of (adHolonomyRepresentation hβ hA hF' x₀ hx₀))) := by
   obtain ⟨Ψ, hΨ⟩ := exists_adFramedDeformationSpace_equiv_cocycles₁ hβ hA hF' x₀ hx₀
   -- Both sides are the quotient of `T_fr` by the image of the coboundary of `𝔤`.
   have hker : LinearMap.ker (adFramedDeformationSpace.toCohomologyOne hβ hA x₀) = LinearMap.ker
-      ((groupCohomology.H1π (Rep.of (centralHolonomyRepresentation hβ hA hF' x₀ hx₀))).hom ∘ₗ
+      ((groupCohomology.H1π (Rep.of (adHolonomyRepresentation hβ hA hF' x₀ hx₀))).hom ∘ₗ
         Ψ.toLinearMap) := by
     ext c
     rw [← adFramedDeformationSpace.range_coboundary hβ hA x₀ hF', LinearMap.mem_ker]
@@ -168,34 +168,32 @@ variable {B : Type} {G : Type*}
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   {β : EG →L[ℝ] EG →L[ℝ] EG} {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
   [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
-  [T2Space B] [PathConnectedSpace B]
+  [T2Space B] [PathConnectedSpace B] [SigmaCompactSpace B]
   (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-  (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) {b₀ : B}
+  (hA : IsConnectionForm A) (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) {b₀ : B}
 
 include hF
 
 namespace adFramedDeformationSpace
 
 /-- **The framed deformation space is finite-dimensional over a base with finitely generated
-fundamental group**, for instance over a closed surface: the framed deformation space of a flat
-connection is then finite-dimensional. -/
+fundamental group**, for instance over a closed surface: the framed deformation space of a
+connection with central curvature, in particular of a flat connection, is then
+finite-dimensional. -/
 theorem finiteDimensional_of_fg [Group.FG (FundamentalGroup B b₀)] (x₀ : ManifoldTotalSpace G P)
     (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀) :
     FiniteDimensional ℝ (adFramedDeformationSpace hβ hA x₀) := by
   have : FiniteDimensional ℝ (GroupLieAlgebra IG G) := inferInstanceAs (FiniteDimensional ℝ EG)
-  have : LocallyPathConnectedSpace B := IB.locallyPathConnectedSpace_of_chartedSpace B
-  have : SemilocallySimplyConnectedSpace B := IB.semilocallySimplyConnectedSpace B
-  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
-  exact Module.Finite.of_injective _
-    (hA.adFramedDeformationSpaceToCocycles₁_injective hβ hF hp x₀ hx₀)
+  exact Module.Finite.equiv
+    (IsConnectionForm.exists_adFramedDeformationSpace_equiv_cocycles₁ hβ hA hF x₀ hx₀).choose.symm
 
 end adFramedDeformationSpace
 
 namespace adCohomologyOne
 
 /-- **The first cohomology is finite-dimensional over a base with finitely generated fundamental
-group**, for instance over a closed surface: `H¹_A(B; ad P)` is then finite-dimensional for a flat
-connection `A`. -/
+group**, for instance over a closed surface: `H¹_A(B; ad P)` is then finite-dimensional for a
+connection `A` with central curvature, in particular for a flat one. -/
 theorem finiteDimensional_of_fg (b₀ : B) [Group.FG (FundamentalGroup B b₀)] :
     FiniteDimensional ℝ (adCohomologyOne hβ hA) := by
   obtain ⟨x₀, hx₀⟩ := ManifoldTotalSpace.proj_surjective G P b₀

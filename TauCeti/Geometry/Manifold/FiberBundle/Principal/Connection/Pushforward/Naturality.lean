@@ -46,7 +46,7 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite Set
 open scoped ContDiff Manifold
-open TauCeti.ManifoldTotalSpace (fiberwiseMap proj)
+open TauCeti.ManifoldTotalSpace (fiberwiseMap proj proj_fiberwiseMap)
 
 namespace TauCeti.PrincipalBundle.IsConnectionForm
 

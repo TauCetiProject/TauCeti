@@ -11,7 +11,7 @@ public import TauCeti.GroupTheory.SurfaceGroup.Basic
 public import TauCeti.RepresentationTheory.InvariantForm
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Holonomy
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.CentralCurvature
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.FirstCohomology
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.SurfaceGroup
 
@@ -107,14 +107,14 @@ theorem finrank_add_finrank_of_orientable_of_isInvariantForm
       2 * g * finrank ℝ EG + finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) := by
   have : FiniteDimensional ℝ (GroupLieAlgebra IG G) := inferInstanceAs (FiniteDimensional ℝ EG)
   have : T2Space G := IG.t2Space_of_lieGroup ∞
-  let σ := IsConnectionForm.centralHolonomyRepresentation hβ hA hF x₀ hx₀
+  let σ := IsConnectionForm.adHolonomyRepresentation hβ hA hF x₀ hx₀
   obtain ⟨Ψ, -⟩ :=
     IsConnectionForm.exists_adFramedDeformationSpace_equiv_cocycles₁ hβ hA hF x₀ hx₀
   have h := Representation.finrank_cocycles₁_orientable_add_finrank_of_isInvariantForm
     (σ.comp (e : SurfaceGroup.Orientable g 0 →* FundamentalGroup B b₀))
-    ((IsConnectionForm.isInvariantForm_centralHolonomyRepresentation hβ hA hF x₀ hx₀ hΦ).comp _) hΦ'
+    ((IsConnectionForm.isInvariantForm_adHolonomyRepresentation hβ hA hF x₀ hx₀ hΦ).comp _) hΦ'
   rw [Representation.invariants_comp_of_surjective σ _ e.surjective,
-    IsConnectionForm.invariants_centralHolonomyRepresentation,
+    IsConnectionForm.invariants_adHolonomyRepresentation,
     ← hA.finrank_ker_adCovariantDeriv_eq hβ x₀,
     ← (groupCohomology.cocycles₁CompEquiv σ e).finrank_eq, ← Ψ.finrank_eq] at h
   -- The Lie algebra is the tangent space at `1`, which is the model space `EG` by definition.
@@ -155,13 +155,7 @@ theorem finrank_add_two_mul_finrank_of_orientable_of_isInvariantForm
   have : T2Space G := IG.t2Space_of_lieGroup ∞
   have : Group.FG (FundamentalGroup B b₀) :=
     Group.fg_of_surjective (f := e.toMonoidHom) e.surjective
-  obtain ⟨Ψ, -⟩ :=
-    IsConnectionForm.exists_adFramedDeformationSpace_equiv_cocycles₁ hβ hA hF x₀ hx₀
-  have : FiniteDimensional ℝ (GroupLieAlgebra IG G) := inferInstanceAs (FiniteDimensional ℝ EG)
-  have : FiniteDimensional ℝ (adFramedDeformationSpace hβ hA x₀) :=
-    Module.Finite.equiv Ψ.symm
-  have : FiniteDimensional ℝ (adCohomologyOne hβ hA) :=
-    Module.Finite.of_surjective _ (adFramedDeformationSpace.toCohomologyOne_surjective hβ hA x₀)
+  have := finiteDimensional_of_fg hβ hA hF b₀
   have h := adFramedDeformationSpace.finrank_add_finrank_of_orientable_of_isInvariantForm
     hβ hA hF e hΦ hΦ' x₀ hx₀
   have h' := adFramedDeformationSpace.finrank_add_finrank_ker_adCovariantDeriv_eq hβ hA x₀ hF

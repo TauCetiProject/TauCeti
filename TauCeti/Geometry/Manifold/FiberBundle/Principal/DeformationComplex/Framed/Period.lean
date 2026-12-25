@@ -37,9 +37,13 @@ in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`).
 * **Coboundaries.** For a connection with central curvature the coboundary `𝔤 → T_fr`,
   `v ↦ [d_A ξ]` with `ξ(x₀) = v` (`TauCeti.PrincipalBundle.adFramedDeformationSpace.coboundary`),
   is carried to the group coboundary `Ad(hol⁻¹) v - v`
-  (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod_coboundary`). So the periods
-  match the exact sequence `0 → 𝔤 / ev(H⁰_A) → T_fr → H¹_A → 0` with the sequence
-  `0 → 𝔤 / 𝔤^ρ → Z¹ → H¹ → 0` of group cohomology on the first map.
+  (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod_coboundary`). So for a flat
+  connection the periods match the exact sequence `0 → 𝔤 / ev(H⁰_A) → T_fr → H¹_A → 0` with the
+  sequence `0 → 𝔤 / 𝔤^ρ → Z¹ → H¹ → 0` of group cohomology on the first map. A connection with
+  central curvature has in general no holonomy representation `ρ`; its role is then played by the
+  adjoint holonomy representation `σ`
+  (`TauCeti.PrincipalBundle.IsConnectionForm.adHolonomyRepresentation`), and `𝔤^ρ` by the
+  invariants of `σ`.
 
 For a flat connection over a connected σ-compact Hausdorff base, when the base and the structure
 group are finite-dimensional and without boundary, the space `T_fr` is isomorphic to the space of

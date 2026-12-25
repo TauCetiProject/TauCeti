@@ -122,8 +122,8 @@ omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [FiniteDimensiona
   [IG.Boundaryless] in
 /-- **A flat connection has central curvature**: if `F_A = 0`, every bracket `[F_A(v, w), z]`
 vanishes. -/
-theorem gaugeCurvature_bracket_eq_zero (hF : gaugeCurvature β A = 0) (x : ManifoldTotalSpace G P)
-    (v : Fin 2 → TangentSpace (IB.prod IG) x) (z : EG) :
+theorem gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero (hF : gaugeCurvature β A = 0)
+    (x : ManifoldTotalSpace G P) (v : Fin 2 → TangentSpace (IB.prod IG) x) (z : EG) :
     β ((gaugeCurvature β A).val x v) z = 0 := by
   simp [hF]
 
