@@ -84,6 +84,8 @@ positive coroot is not merely positive but at least `1`, being a positive intege
 * `TauCeti.twoWeylVector_mem_openDominantChamber`: over a linearly ordered coefficient ring `2ρ`
   is strictly dominant, with no inverse of `2` needed; hence `TauCeti.openDominantChamber_nonempty`:
   the open dominant chamber has a point, the witness being `2ρ`.
+* `TauCeti.eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone`: a dominant weight `y` with `-y`
+  in the positive root cone is `0`, for a reduced root pairing that need not be a root system.
 * `TauCeti.add_weylVector_mem_openDominantChamber` and
   `TauCeti.weylVector_mem_openDominantChamber`: over a partially ordered domain the `ρ`-shift of a
   dominant weight is strictly dominant, and `ρ` itself is a regular weight. So
@@ -489,6 +491,40 @@ omit [CharZero R] in
 coroot, so it is strictly dominant. -/
 theorem openDominantChamber_nonempty : (openDominantChamber P b).Nonempty :=
   ⟨twoWeylVector P b, twoWeylVector_mem_openDominantChamber P b⟩
+
+omit [CharZero R] in
+/-- **A dominant weight in the negative of the positive root cone is zero**: if `y` is dominant and
+`-y` is a nonnegative integer combination of the simple roots, then `y = 0`. The sum `2ρ^∨` of the
+positive coroots pairs to `2` with every simple root and nonnegatively with every dominant weight,
+so it pairs to `0` with `-y` only when every coefficient of `-y` vanishes.
+
+This is the counterpart of `TauCeti.eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos` for a
+reduced root pairing that need not be a root system, such as a root datum whose roots do not span.
+The hypotheses are incomparable: that lemma needs `[P.IsRootSystem]` but not reducedness, while
+the pairing with `2ρ^∨` needs `P` and `P.flip` reduced but not `[P.IsRootSystem]`. -/
+theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone [P.flip.IsReduced] {y : M}
+    (hy : y ∈ dominantChamber P b) (hcone : -y ∈ posRootCone P b) : y = 0 := by
+  obtain ⟨c, hc⟩ := (mem_posRootCone P b).mp hcone
+  have hsimple (j : ι) (hj : j ∈ b.support) :
+      P.toLinearMap (P.root j) (twoWeylVector P.flip b.flip) = 2 :=
+    coroot'_twoWeylVector P.flip b.flip hj
+  have hnonneg : 0 ≤ P.toLinearMap y (twoWeylVector P.flip b.flip) := by
+    rw [twoWeylVector_def, map_sum]
+    refine Finset.sum_nonneg fun β hβ ↦ coroot'_nonneg_of_mem_posRoots P b hy ?_
+    rw [mem_posRootsFinset, mem_posRoots, Base.isPos_flip_iff] at hβ
+    exact (mem_posRoots P b β).mpr hβ
+  have hval : P.toLinearMap (-y) (twoWeylVector P.flip b.flip) =
+      2 * ∑ j ∈ b.support, (c j : R) := by
+    rw [hc, map_sum, LinearMap.sum_apply, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j hj ↦ ?_
+    rw [map_nsmul, LinearMap.smul_apply, hsimple j hj, nsmul_eq_mul, mul_comm]
+  have hsum : ∑ j ∈ b.support, (c j : R) = 0 := by
+    rw [map_neg, LinearMap.neg_apply] at hval
+    have : 0 ≤ ∑ j ∈ b.support, (c j : R) := Finset.sum_nonneg fun _ _ ↦ by positivity
+    linarith
+  have hc0 := (Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ Nat.cast_nonneg _).mp hsum
+  rw [← neg_neg y, hc, Finset.sum_eq_zero fun j hj ↦ by simp [Nat.cast_eq_zero.mp (hc0 j hj)],
+    neg_zero]
 
 end OrderedTwoWeylVector
 

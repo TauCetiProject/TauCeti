@@ -80,7 +80,7 @@ variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
 section Cone
 
 variable [LinearOrder R] [IsStrictOrderedRing R] [Invertible (2 : R)] [P.IsCrystallographic]
-  [P.IsReduced]
+  [P.IsReduced] [P.IsRootSystem]
 
 /-- **Minus a member of the positive root cone lies in the open dot chamber only if it is `0`.**
 

@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Algebra.Order.Star.Rat
-public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 import TauCeti.LinearAlgebra.Determinant.Basic
 public import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+public import TauCeti.LinearAlgebra.RootSystem.DynkinType
 
 /-!
 # Cartan matrices of finite type
@@ -18,17 +18,16 @@ matrix of a finite crystallographic root system is a generalized Cartan matrix t
 *symmetrizable with positive definite symmetrization*, and only finitely many combinatorial shapes
 of such a matrix exist. This file introduces the matrix-level condition, `TauCeti.IsFiniteType`,
 develops the tools that eliminate diagrams from the list, and proves that the Cartan matrix of a
-base of a finite crystallographic root pairing satisfies it, whether or not the roots span.
+base of a finite crystallographic root system satisfies it.
 
 Positive definiteness is asked for over `ℚ`, not over `ℤ`.
 `Matrix.posDef_map_intCast_iff` shows that positive definiteness over `ℤ` agrees with positive
 definiteness over `ℚ`, and the rational form is the one downstream arguments use, since a test
 vector produced by a diagram computation need not have integer entries. The symmetrizer `d` is
-likewise rational: for the Cartan matrix of a base it is the vector of inverse root lengths, which
-is integral only after clearing denominators. The symmetrization of that matrix is
-`RootPairing.Base.cartanMatrix_mul_diagonal_rootLength_posDef`, over `ℤ` and resting on
-`RootPairing.posRootForm_rootFormIn_posDef`. Mathlib's
-`RootPairing.Base.exists_cartanMatrix_mul_diagonal_posDef` is the case of a root system.
+likewise rational: it is the vector of inverse root lengths, which is integral only after clearing
+denominators. The symmetrization itself is not redone here: Mathlib packages it over `ℤ` as
+`RootPairing.Base.exists_cartanMatrix_diagonal_mul_posDef`, resting on
+`RootPairing.posRootForm_rootFormIn_posDef`.
 
 ## Main definitions
 
@@ -39,8 +38,6 @@ is integral only after clearing denominators. The symmetrization of that matrix 
 
 * `TauCeti.isFiniteType_of`: a constructor that does not ask for the symmetric vanishing pattern,
   which the symmetrizer already forces.
-* `Matrix.IsFiniteCartan.isFiniteType`: a matrix satisfying Mathlib's `Matrix.IsFiniteCartan` is of
-  finite type.
 * `TauCeti.isFiniteType_of_posDef_map_intCast`: the constructor for a generalized Cartan matrix
   whose rational cast is itself positive definite, with the constant-one symmetrizer. The
   simply-laced Cartan matrices are of this kind.
@@ -97,8 +94,9 @@ statements the classification runs on.
   elimination tool, and unlike `TauCeti.IsFiniteType.det_ne_zero` it does not ask the certificate to
   be a null vector, only to point away from the positive cone coordinatewise, so a single vector can
   rule out a whole family of diagrams.
-* `RootPairing.Base.isFiniteType_cartanMatrix`: **the Cartan matrix of a base of a finite
-  crystallographic root pairing is of finite type**.
+* `TauCeti.isFiniteType_cartanMatrix`: **the Cartan matrix of a base of a finite crystallographic
+  root system is of finite type**, and `TauCeti.HasCartanType.isFiniteType`: so is the standard
+  Cartan matrix of any Dynkin type realized by such a base.
 
 ## References
 
@@ -130,7 +128,7 @@ infinite path matrix on `ℕ` would satisfy it. Asking for it as a conjunct rath
 carrying an instance argument of their own.
 
 For finite `B` the Cartan matrices of finite root systems are exactly the matrices of this kind, up
-to irreducibility; `RootPairing.Base.isFiniteType_cartanMatrix` proves one direction. -/
+to irreducibility; `TauCeti.isFiniteType_cartanMatrix` proves one direction. -/
 def IsFiniteType (A : Matrix B B ℤ) : Prop :=
   Finite B ∧ A.IsGeneralizedCartan ∧
     ∃ d : B → ℚ, (∀ i, 0 < d i) ∧ (Matrix.of fun i j ↦ d i * (A i j : ℚ)).PosDef
@@ -152,19 +150,6 @@ theorem isFiniteType_of [Finite B] (h2 : ∀ i, A i i = 2) (hle : ∀ i j, i ≠
     have : ((A j i : ℤ) : ℚ) = 0 := by simpa [(hd j).ne'] using hsymm
     exact_mod_cast this
   exact ⟨‹Finite B›, ⟨h2, hle, fun i j ↦ ⟨hzero i j, hzero j i⟩⟩, d, hd, hpd⟩
-
-/-- **A finite-type Cartan matrix in the sense of Mathlib is of finite type.** Mathlib's
-`Matrix.IsFiniteCartan` asks for a positive integer symmetrizer and positive definiteness over `ℤ`,
-which `Matrix.posDef_map_intCast_iff` carries over to `ℚ`. The converse also holds:
-`TauCeti.isFiniteType_iff_isFiniteCartan`. -/
-theorem _root_.Matrix.IsFiniteCartan.isFiniteType [Fintype B] [DecidableEq B]
-    (h : A.IsFiniteCartan) : IsFiniteType A := by
-  obtain ⟨d, hd, hpd⟩ := h.exists_posDef
-  refine isFiniteType_of h.diag h.offDiag_nonpos (d := fun i ↦ d i)
-    (fun i ↦ Int.cast_pos.mpr (hd i)) ?_
-  convert (Matrix.posDef_map_intCast_iff (K := ℚ)).mpr hpd using 1
-  ext i j
-  simp [Matrix.diagonal_mul]
 
 /-- **A generalized Cartan matrix that is positive definite over `ℚ` is of finite type.** The
 symmetrizer is the constant-one vector, whose symmetrization of `A` is `A` itself read over `ℚ`;
@@ -781,57 +766,40 @@ theorem not_isFiniteType_doubleEdgeTriangle :
   revert h12
   decide
 
+section RootPairing
+
+variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {P : RootPairing ι R M N}
+
+/-- **The Cartan matrix of a base of a finite crystallographic root system is of finite type.** The
+symmetrizer is the vector of inverse root lengths for the canonical form.
+
+Reducedness is not assumed: positive definiteness of the canonical form does not need it. -/
+theorem isFiniteType_cartanMatrix [Finite ι] [CharZero R] [IsDomain R]
+    [P.IsRootSystem] [P.IsCrystallographic] (b : P.Base) :
+    IsFiniteType b.cartanMatrix := by
+  classical
+  -- Mathlib packages the positive definite symmetrization over `ℤ`, and
+  -- `Matrix.posDef_map_intCast_iff` carries it over `ℚ`.
+  obtain ⟨d, hd, hpd⟩ := b.exists_cartanMatrix_diagonal_mul_posDef
+  refine isFiniteType_of (fun i ↦ b.cartanMatrix_apply_same i)
+    (fun i j hij ↦ b.cartanMatrix_le_zero_of_ne i j hij)
+    (d := fun i ↦ (d i : ℚ)) (fun i ↦ by exact_mod_cast hd i) ?_
+  convert Matrix.posDef_map_intCast_iff (K := ℚ).2 hpd using 1
+  ext i j
+  simp [Matrix.diagonal_mul]
+
+/-- **The standard Cartan matrix of a Dynkin type realized by a base is of finite type.** This is
+the shape in which the finite-type condition eliminates candidate Dynkin types. -/
+theorem HasCartanType.isFiniteType [Finite ι] [CharZero R] [IsDomain R]
+    [P.IsRootSystem] [P.IsCrystallographic] {b : P.Base} {t : DynkinType}
+    (h : HasCartanType P b t) : IsFiniteType t.cartanMatrix := by
+  -- Relabelling by the inverse of the matching turns the standard matrix into a principal
+  -- submatrix - indeed a reindexing - of the Cartan matrix of the base.
+  obtain ⟨e, he⟩ := (hasCartanType_iff_reindex b t).mp h
+  rw [← he]
+  exact (isFiniteType_cartanMatrix b).submatrix e.symm.injective
+
+end RootPairing
+
 end TauCeti
-
-namespace RootPairing.Base
-
-open TauCeti
-
-variable {ι R M N : Type*} [CommRing R] [CharZero R] [IsDomain R]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-  {P : RootPairing ι R M N} [P.IsCrystallographic]
-
-/-- Scaling the columns of the Cartan matrix of a base by the root lengths of the canonical form
-gives a positive definite matrix: it is twice the Gram matrix of the form in the basis of simple
-roots of the span of the roots. The roots need not span the whole module.
-
-The proof adapts Mathlib's `RootPairing.Base.cartanMatrix_mul_diagonal_eq` and
-`RootPairing.Base.exists_cartanMatrix_mul_diagonal_posDef`, which assume `P.IsRootSystem`. -/
-theorem cartanMatrix_mul_diagonal_rootLength_posDef [Fintype ι] (b : P.Base)
-    [DecidableEq b.support] :
-    (b.cartanMatrix *
-      Matrix.diagonal fun i : b.support ↦ (P.posRootForm ℤ).rootLength i).PosDef := by
-  classical
-  let B := P.posRootForm ℤ
-  have hgram : b.cartanMatrix * Matrix.diagonal (fun i : b.support ↦ B.rootLength i) =
-      (2 : ℤ) • B.posForm.toMatrix b.toWeightBasisInt := by
-    ext i j
-    apply FaithfulSMul.algebraMap_injective ℤ R
-    simp only [Matrix.mul_diagonal, Matrix.smul_apply, LinearMap.BilinForm.toMatrix_apply,
-      smul_eq_mul, map_mul, algebraMap_cartanMatrixIn_apply, B.algebraMap_rootLength,
-      B.algebraMap_posForm, coe_toWeightBasisInt_apply]
-    simpa using (B.two_mul_apply_root_root i j).symm
-  rw [hgram]
-  refine Matrix.PosDef.smul ?_ two_pos
-  rw [← LinearMap.BilinForm.posDef_toQuadraticMap_iff_matrix _ _
-    (LinearMap.BilinForm.isSymm_iff.2 B.isSymm_posForm)]
-  simpa [B] using P.posRootForm_rootFormIn_posDef ℤ
-
-/-- **The Cartan matrix of a base of a finite crystallographic root pairing is of finite type.** The
-symmetrizer is the vector of root lengths for the canonical form, applied to the transpose.
-
-The roots and coroots need not span, so the root datum of a reductive group with a
-positive-dimensional centre is covered. Reducedness is not assumed either: positive definiteness of
-the canonical form on the span of the roots does not need it. -/
-theorem isFiniteType_cartanMatrix [Finite ι] (b : P.Base) : IsFiniteType b.cartanMatrix := by
-  classical
-  have := Fintype.ofFinite ι
-  have h : b.cartanMatrix.transpose.IsFiniteCartan :=
-    .mk_of_exists_posDef (fun i ↦ b.cartanMatrix_apply_same i)
-      (fun i j hij ↦ b.cartanMatrix_le_zero_of_ne j i hij.symm)
-      ⟨fun i ↦ (P.posRootForm ℤ).rootLength i, fun i ↦ (P.posRootForm ℤ).rootLength_pos i, by
-        simpa [Matrix.transpose_mul, Matrix.diagonal_transpose] using
-          b.cartanMatrix_mul_diagonal_rootLength_posDef.transpose⟩
-  simpa using h.isFiniteType.transpose
-
-end RootPairing.Base

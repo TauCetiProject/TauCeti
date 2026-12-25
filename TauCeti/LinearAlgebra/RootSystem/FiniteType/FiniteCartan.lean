@@ -53,6 +53,12 @@ theorem isFiniteType_iff_isFiniteCartan [Fintype B] [DecidableEq B] :
     convert hpd.smul hN using 1
     ext i j
     simp [Matrix.diagonal_mul, he, mul_assoc]
-  · exact Matrix.IsFiniteCartan.isFiniteType
+  · intro hM
+    obtain ⟨d, hd, hpd⟩ := hM.exists_posDef
+    refine isFiniteType_of hM.diag hM.offDiag_nonpos (d := fun i ↦ d i)
+      (fun i ↦ Int.cast_pos.mpr (hd i)) ?_
+    convert (Matrix.posDef_map_intCast_iff (K := ℚ)).mpr hpd using 1
+    ext i j
+    simp [Matrix.diagonal_mul]
 
 end TauCeti

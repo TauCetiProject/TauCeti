@@ -22,10 +22,9 @@ The symmetrizer is part of the data, because the parameters `q^(dᵢ)` of a quan
 algebra depend on it. A finite root datum always has one: the root lengths of Mathlib's
 canonical form `RootPairing.posRootForm`, by `RootPairing.RootPositiveForm.isSymmetrizer`.
 
-If `P` is finite, the datum is of finite type. This is the converse of
-`TauCeti.CartanDatum.IsFiniteType.toRootPairing`, which attaches a root datum with a base to a
-Cartan datum of finite type. The roots need not span `X`, so the root datum of a reductive group
-with a positive-dimensional centre is covered.
+The roots need not span `X`, so the root datum of a reductive group with a positive-dimensional
+centre is covered. In the other direction, `TauCeti.CartanDatum.IsFiniteType.toRootPairing` attaches
+a root datum with a base to a Cartan datum of finite type.
 
 ## Main definitions
 
@@ -40,7 +39,6 @@ with a positive-dimensional centre is covered.
   of the base, since `RootPairing.Base.cartanMatrix` has entries `⟨αᵢ, αⱼ^∨⟩`.
 * `RootPairing.Base.reflection_toCartanDatum`, `RootPairing.Base.coreflection_toCartanDatum`: its
   simple reflections are those of the root datum.
-* `RootPairing.Base.isFiniteType_toCartanDatum`: the datum of a finite root datum is of finite type.
 
 ## References
 
@@ -122,11 +120,5 @@ def toCartanDatumBaseEquiv : (b.toCartanDatum hd).BaseEquiv b where
 
 @[simp]
 theorem toCartanDatumBaseEquiv_apply (i : b.support) : b.toCartanDatumBaseEquiv hd i = i := (rfl)
-
-/-- **The Cartan datum of a finite root datum with a base is of finite type.** -/
-theorem isFiniteType_toCartanDatum [Finite ι] [DecidableEq b.support] :
-    (b.toCartanDatum hd).IsFiniteType := by
-  rw [CartanDatum.isFiniteType_iff_isFiniteType_cartan, cartan_toCartanDatum]
-  exact b.isFiniteType_cartanMatrix.transpose
 
 end RootPairing.Base

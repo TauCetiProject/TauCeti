@@ -10,6 +10,7 @@ public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.ImportanceSampling.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.InformationTheory.KullbackLeibler.Pinsker
 import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.ProductMeasure
@@ -41,7 +42,10 @@ entropy of `r` from the posterior is finite (`TauCeti.klDiv_inv_smul_ne_top`) an
   `elbo p r + KL(r ‖ (p Z)⁻¹ • p) = log p(Z)`.
 
 So the evidence lower bound lies below the log-evidence, with equality exactly when `r` is the
-posterior. The proposal `r` may vanish where `p` does not.
+posterior. The proposal `r` may vanish where `p` does not. By Pinsker's inequality the gap
+`log p(Z) - elbo p r` then controls how far expectations under `r` are from posterior
+expectations: for `f` bounded in norm by `C`, they differ by at most
+`C * √(2 * (log p(Z) - elbo p r))`.
 
 ## Main definitions
 
@@ -65,6 +69,9 @@ posterior. The proposal `r` may vanish where `p` does not.
 * `MeasureTheory.Measure.elbo_eq_log_iff`: equality holds exactly at the posterior.
 * `MeasureTheory.Measure.elbo_inv_smul_self`: at the posterior the evidence lower bound is the
   log-evidence.
+* `MeasureTheory.Measure.norm_integral_sub_integral_inv_smul_le_mul_sqrt_log_sub_elbo`: the gap
+  `log p(Z) - elbo p r` bounds the error of expectations under `r` as approximations of posterior
+  expectations.
 
 ## Implementation notes
 
@@ -247,6 +254,26 @@ theorem elbo_inv_smul_self (p : Measure Z) [IsFiniteMeasure p] :
     filter_upwards [llr_inv_smul_ae_eq (AbsolutelyContinuous.refl p), llr_self p] with z hz hz'
     rw [hz, hz', Pi.zero_apply, sub_zero]
   simp [elbo_eq_integral_llr, integral_congr_ae hconst]
+
+/-- **The gap of the evidence lower bound controls posterior expectations.** For a finite measure
+`p`, a probability measure `r ≪ p` with `log (dp/dr)` integrable under `r`, and a function bounded
+in norm by `C` almost everywhere for `p`, the integrals of the function against `r` and against
+the posterior `(p Z)⁻¹ • p` differ by at most `C * √(2 * (log p(Z) - elbo p r))`. So a
+proposal whose evidence lower bound is close to the log-evidence has expectations close to the
+posterior ones, uniformly over bounded functions. -/
+theorem norm_integral_sub_integral_inv_smul_le_mul_sqrt_log_sub_elbo [IsProbabilityMeasure r]
+    (hrp : r ≪ p) (hlog : Integrable (fun z ↦ Real.log (isWeight p r z)) r) {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : Z → E} {C : ℝ} (hf : AEStronglyMeasurable f p)
+    (hC : ∀ᵐ z ∂p, ‖f z‖ ≤ C) :
+    ‖∫ z, f z ∂r - ∫ z, f z ∂((p Set.univ)⁻¹ • p)‖ ≤
+      C * √(2 * (Real.log (p.real Set.univ) - elbo p r)) := by
+  have : NeZero p := ⟨measure_univ_pos.1 (hrp.pos_mono (measure_univ_pos.2 (NeZero.ne r)))⟩
+  have hKL : klDiv r ((p Set.univ)⁻¹ • p) ≤
+      ENNReal.ofReal (Real.log (p.real Set.univ) - elbo p r) := by
+    rw [← elbo_add_toReal_klDiv_eq_log hrp hlog, add_sub_cancel_left,
+      ENNReal.ofReal_toReal (klDiv_inv_smul_ne_top hrp (log_isWeight_eq_llr p r ▸ hlog))]
+  exact norm_integral_sub_integral_le_mul_sqrt_of_klDiv_le (hf.smul_measure _)
+    (ae_smul_measure hC _) hKL
 
 end Identity
 

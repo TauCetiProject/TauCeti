@@ -406,7 +406,7 @@ section RootPairing
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {P : RootPairing ι R M N} [Finite ι] [CharZero R] [IsDomain R]
-  [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible]
+  [P.IsRootSystem] [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible]
 
 attribute [local instance 2000] Classical.decEq
 
@@ -420,7 +420,7 @@ theorem existsUnique_dynkinType_of_isSimplyLaced_of_degree_eq_three (b : P.Base)
     ∃! t : DynkinType, t.Valid ∧ HasCartanType P b t := by
   have : Nonempty ι := ⟨c.val⟩
   obtain ⟨t, ⟨ht, e, he⟩, -⟩ :=
-    b.isFiniteType_cartanMatrix.existsUnique_dynkinType_of_isSimplyLaced_of_degree_eq_three
+    (isFiniteType_cartanMatrix b).existsUnique_dynkinType_of_isSimplyLaced_of_degree_eq_three
       (connected_diagramGraph_cartanMatrix b) hsl hc
   exact ((hasCartanType_iff b t).mpr ⟨e, he⟩).existsUnique_of_valid ht
 
