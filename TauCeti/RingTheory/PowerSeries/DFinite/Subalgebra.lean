@@ -21,8 +21,6 @@ is D-finite over `k` when `k` has positive characteristic and collects the D-fin
 
 ## Main results
 
-* `PowerSeries.iterate_derivative_eq_zero_of_natCast_eq_zero`: if a positive integer `p` vanishes
-  in `A`, then `(d⁄dX)^[p] = 0` on `A⟦X⟧`.
 * `PowerSeries.isDFinite_of_charP`: in characteristic `p`, every series is D-finite, since
   `(d⁄dX)^[p] = 0`.
 
@@ -37,15 +35,6 @@ public section
 open Polynomial
 
 namespace PowerSeries
-
-/-- If a positive integer `p` vanishes in `A`, then the `p`-th derivative of every series over
-`A` vanishes, since every coefficient of `f⁽ᵖ⁾` is a multiple of `p!`. -/
-theorem iterate_derivative_eq_zero_of_natCast_eq_zero {A : Type*} [CommSemiring A] {p : ℕ}
-    (hp : p ≠ 0) (hpA : (p : A) = 0) (f : A⟦X⟧) : (d⁄dX)^[p] f = 0 := by
-  ext n
-  obtain ⟨c, hc⟩ := Nat.factorial_dvd_ascFactorial (n + 1) p
-  obtain ⟨d, hd⟩ := Nat.dvd_factorial (Nat.pos_of_ne_zero hp) (le_refl p)
-  simp [coeff_iterate_derivative, hc, hd, hpA]
 
 variable {k K : Type*} [Field k] [CommRing K] [Algebra k K]
 
