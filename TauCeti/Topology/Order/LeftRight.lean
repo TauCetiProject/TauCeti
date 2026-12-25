@@ -75,6 +75,8 @@ generated when `s` is countable, even if the space is not first countable.
   point of `D ∩ [a, t]`.
 * `Dense.monotone_of_isRightContinuous`: a right-continuous function which is monotone on a dense
   set containing the points isolated on the right is monotone.
+* `Dense.monotoneOn_Icc_of_continuousWithinAt_Ioi`: the version on an interval `[a, b]`, where the
+  dense set is only used in `[a, b]` and has to be completed by `b`.
 * `TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem`: every second countable linear
   order with the order topology has a countable dense set containing the points isolated on the
   right.
@@ -389,6 +391,34 @@ theorem Dense.monotone_of_isRightContinuous {ι β : Type*} [LinearOrder ι] [To
   obtain ⟨d, hdD, htd, hd⟩ :=
     hD.exists_mem_Ici_apply_mem (hiso t) (hf t) (isClosed_Ici.isOpen_compl.mem_nhds h)
   exact hd (hleD hdD (hst.trans_le htd))
+
+/-- Let `D` be a dense set containing the points of `[a, b)` isolated on the right. A function into
+a preorder with closed rays which is right-continuous at every point of `[a, b)` is monotone on
+`[a, b]` if it is monotone on `D ∩ [a, b]` completed by `b`. The endpoint `b` has to be added
+because nothing is assumed on the right of `b`. -/
+theorem Dense.monotoneOn_Icc_of_continuousWithinAt_Ioi {ι β : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [ClosedIicTopology ι] [ClosedIciTopology ι] [Preorder β]
+    [TopologicalSpace β] [ClosedIicTopology β] [ClosedIciTopology β] {D : Set ι} (hD : Dense D)
+    {a b : ι} (hiso : ∀ t ∈ Ico a b, 𝓝[>] t = ⊥ → t ∈ D) {f : ι → β}
+    (hf : ∀ t ∈ Ico a b, ContinuousWithinAt f (Ioi t) t)
+    (hm : MonotoneOn f (insert b (D ∩ Icc a b))) : MonotoneOn f (Icc a b) := by
+  have hleD {s d : ι} (hs : a ≤ s) (hd : d ∈ insert b (D ∩ Icc a b)) (hsd : s < d) :
+      f s ≤ f d := by
+    have hdb : d ≤ b := by
+      rcases hd with rfl | hd
+      exacts [le_rfl, hd.2.2]
+    have hs' : s ∈ Ico a b := ⟨hs, hsd.trans_le hdb⟩
+    by_contra h
+    obtain ⟨e, heD, he, hed⟩ := hD.exists_mem_Ico_apply_mem (hiso s hs') hsd (hf s hs')
+      (isClosed_Iic.isOpen_compl.mem_nhds h)
+    exact hed (hm (.inr ⟨heD, hs.trans he.1, he.2.le.trans hdb⟩) hd he.2.le)
+  refine monotoneOn_iff_forall_lt.2 fun s hs t ht hst ↦ ?_
+  rcases ht.2.eq_or_lt with rfl | htb
+  · exact hleD hs.1 (mem_insert _ _) hst
+  by_contra h
+  obtain ⟨d, hdD, hd, hsd⟩ := hD.exists_mem_Ico_apply_mem (hiso t ⟨ht.1, htb⟩) htb
+    (hf t ⟨ht.1, htb⟩) (isClosed_Ici.isOpen_compl.mem_nhds h)
+  exact hsd (hleD hs.1 (.inr ⟨hdD, ht.1.trans hd.1, hd.2.le⟩) (hst.trans_le hd.1))
 
 /-- A second countable linear order with the order topology has a countable dense set containing
 every point isolated on the right, in particular the greatest element if there is one. -/

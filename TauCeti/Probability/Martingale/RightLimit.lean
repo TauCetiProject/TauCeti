@@ -10,6 +10,8 @@ public import TauCeti.Probability.Process.RightLimit
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Martingale.Convergence
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
+import TauCeti.Probability.Martingale.Quasimartingale
+import TauCeti.Probability.Martingale.TotallyBounded
 import TauCeti.Probability.Process.Filtration.RightCont
 import TauCeti.Topology.Order.LeftRight
 
@@ -29,19 +31,38 @@ right limits of `X` along `T` is a modification of `X`. Under the usual conditio
 and contains every time isolated on the right, and if almost every path of `X` has one-sided limits
 along `T` at all times simultaneously, this gives a càdlàg modification.
 
+The paths do have these limits. For a real submartingale this follows from the upcrossing
+inequality, which has no analogue in a Banach space. But the paths of `X` along `T` are almost
+surely relatively compact up to every time, so their convergence can be tested on the real
+submartingales `‖X - e‖`, for `e` in a countable set. Hence every martingale on a second countable
+linear order has a càdlàg modification under the usual conditions.
+
 ## Main results
 
 * `MeasureTheory.Martingale.ae_tendsto_condExp_rightCont`: the almost sure convergence as time
   decreases to `t` along a countable set.
 * `MeasureTheory.Martingale.rightLimWithin_ae_eq`: for a right-continuous filtration, the right
   limit at `t` is almost surely `X t`.
-* `MeasureTheory.Martingale.exists_isCadlag_ae_eq`: the càdlàg modification, under the conditions
-  above.
+* `MeasureTheory.Martingale.exists_isCadlag_ae_eq`: the càdlàg modification, for a given set `T`
+  along which the paths have one-sided limits.
+* `MeasureTheory.Martingale.exists_isCadlag_modification`: the càdlàg modification of an arbitrary
+  martingale with values in a Banach space.
 
 ## References
 
 * I. Karatzas, S. E. Shreve, *Brownian Motion and Stochastic Calculus*, Springer, 1991,
   Chapter 1, §1.3 (Continuous-Time Martingales).
+
+## Provenance
+
+The existence of the one-sided limits, by the relative compactness of the paths and the real
+submartingales `‖X - e‖`, and the statement of
+`MeasureTheory.Martingale.exists_isCadlag_modification` follow brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/StochasticIntegral/Quasimartingale/CadlagModificationBanach.lean` by Rémy Degenne,
+declaration `Martingale.exists_isCadlag_modification`. The proofs are not copied, and the set of
+times here need not have a least element.
 -/
 
 public section
@@ -152,5 +173,58 @@ theorem exists_isCadlag_ae_eq [ℱ.IsRightContinuous] [ℱ.IsComplete μ] (hX : 
   have hmod (t : ι) : Y t =ᵐ[μ] X t :=
     EventuallyEq.trans (hYX.mono fun ω hω ↦ hω t) (hX.rightLimWithin_ae_eq hT t)
   exact ⟨Y, hX.congr hY fun t ↦ (hmod t).symm, hcad, hmod⟩
+
+/-- Along a countable dense set of times, almost every path of a Banach-valued martingale has a
+limit on each side of every time. -/
+private theorem ae_forall_exists_tendsto_of_dense (hX : Martingale X ℱ μ) (hT : T.Countable)
+    (hTd : Dense T) :
+    ∀ᵐ ω ∂μ, ∀ t, (∃ y, Tendsto (X · ω) (𝓝[T ∩ Ioi t] t) (𝓝 y)) ∧
+      ∃ y, Tendsto (X · ω) (𝓝[T ∩ Iio t] t) (𝓝 y) := by
+  -- it is enough to consider the intervals with endpoints in the countable set `S`
+  let S : Set ι := T ∪ ({t | IsBot t} ∪ {t | IsTop t})
+  have hS : S.Countable :=
+    hT.union ((subsingleton_isBot ι).countable.union (subsingleton_isTop ι).countable)
+  have hSd : Dense S := hTd.mono subset_union_left
+  obtain ⟨D, hD, hlim⟩ := hX.exists_countable_ae_exists_tendsto_iff_forall_norm_sub hT
+  have hreg : ∀ᵐ ω ∂μ, ∀ r ∈ S, ∀ d ∈ S, ∀ e ∈ D,
+      ω ∈ TauCeti.regularitySet (T ∩ Ici r) (fun t ω ↦ ‖X t ω - e‖) d :=
+    (ae_ball_iff hS).2 fun r _ ↦ (ae_ball_iff hS).2 fun d _ ↦ (ae_ball_iff hD).2 fun e _ ↦
+      (hX.sub (martingale_const ℱ μ e)).submartingale_norm.ae_mem_regularitySet
+        (hT.mono inter_subset_left) inter_subset_right d
+  filter_upwards [hlim, hreg] with ω hω hR t
+  have hfam (r : ι) (e : E) := TauCeti.isRegularityFamily_regularitySet (T ∩ Ici r)
+    (fun t ω ↦ ‖X t ω - e‖)
+  constructor
+  · obtain ht | ht := (Ioi t).eq_empty_or_nonempty
+    · simp [ht]
+    obtain ⟨d, hdS, htd⟩ := hSd.exists_mem_open isOpen_Ioi ht
+    obtain ⟨r, hrS, hrt⟩ := hSd.exists_le' (fun _ hx ↦ .inr (.inl hx)) t
+    have hmem : T ∩ Iic d ∈ 𝓝[T ∩ Ioi t] t := by
+      filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds htd)]
+        with s hs hsd using ⟨hs.1, le_of_lt hsd⟩
+    refine (hω d _ hmem).2 fun e he ↦ ?_
+    have h := (hfam r e).exists_tendsto_nhdsGT htd (hR r hrS d hdS e he)
+    rwa [inter_assoc, inter_eq_right.2 (Ioi_subset_Ici hrt)] at h
+  · obtain ht | ht := (Iio t).eq_empty_or_nonempty
+    · simp [ht]
+    obtain ⟨r, hrS, hrt⟩ := hSd.exists_mem_open isOpen_Iio ht
+    obtain ⟨d, hdS, htd⟩ := hSd.exists_ge' (fun _ hx ↦ .inr (.inr hx)) t
+    have hmem : T ∩ Iic t ∈ 𝓝[T ∩ Iio t] t :=
+      mem_of_superset self_mem_nhdsWithin (inter_subset_inter_right T Iio_subset_Iic_self)
+    refine (hω t _ hmem).2 fun e he ↦ ?_
+    have h := (hfam r e).exists_tendsto_nhdsLT htd (hR r hrS d hdS e he)
+    rwa [inter_right_comm, nhdsWithin_inter_of_mem'
+      (mem_nhdsWithin_of_mem_nhds (Ici_mem_nhds hrt))] at h
+
+/-- **Càdlàg modification of a martingale.** Under the usual conditions, every martingale with
+values in a Banach space, indexed by a second countable linear order, has a modification which is a
+martingale and all of whose paths are càdlàg. -/
+theorem exists_isCadlag_modification [SecondCountableTopology ι] [ℱ.IsRightContinuous]
+    [ℱ.IsComplete μ] (hX : Martingale X ℱ μ) :
+    ∃ Y : ι → Ω → E, Martingale Y ℱ μ ∧ (∀ ω, IsCadlag (Y · ω)) ∧ ∀ t, Y t =ᵐ[μ] X t := by
+  obtain ⟨T, hT, hTd, hT'⟩ := TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem ι
+  have h := hX.ae_forall_exists_tendsto_of_dense hT hTd
+  exact hX.exists_isCadlag_ae_eq hT hTd hT' (h.mono fun _ hω t ↦ (hω t).1)
+    (h.mono fun _ hω t ↦ (hω t).2)
 
 end MeasureTheory.Martingale
