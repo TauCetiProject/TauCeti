@@ -116,6 +116,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   cocycle.
 * `morseDirectCochainCocycle_ν_eq_zero_of_chain_eq_zero`: the entry into a critical point of index
   `0` of `f₀` vanishes with the chain of `T`.
+* `isTranspose_barraudCorneaCochainCocycle`: the Barraud–Cornea cocycle is the transpose of the
+  cochain cocycle through the reversal of loops.
 * `barraudCorneaCochainCocycle_m_eq_zero_of_le`: the cochain cocycle runs up `f`.
 * `map_loopChainMap_barraudCorneaCochainCocycle`: the cochain cocycle is natural in the target.
 * `twistedCochainComplexXEquiv_dgMorseCochainPullbackHom_f`: the cochain pullback on the underlying
@@ -199,6 +201,21 @@ theorem barraudCorneaCochainCocycle_m
           (loopChainReversal Y y₀ R ((hX.barraudCorneaCocycle hf hdense hθ hc S).m x y))) := by
   rw [barraudCorneaCochainCocycle_def, TwistingCocycle.map_m, TwistingCocycle.transpose_m,
     map_neg, map_zsmul_unit, loopChainOpReversal_op]
+
+/-- **The Barraud–Cornea cocycle is the transpose of the cochain cocycle**, through the reversal of
+loops. -/
+theorem isTranspose_barraudCorneaCochainCocycle
+    (S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R) :
+    (hX.barraudCorneaCochainCocycle hf hdense hθ hc S).IsTranspose
+      (loopChainReversalLinearMap Y y₀ R) (hX.barraudCorneaCocycle hf hdense hθ hc S) :=
+  have h : (hX.barraudCorneaCocycle hf hdense hθ hc S).IsTranspose
+      (loopChainReversalLinearMap Y y₀ R) (hX.barraudCorneaCochainCocycle hf hdense hθ hc S) := by
+    rw [barraudCorneaCochainCocycle_def]
+    convert ((hX.barraudCorneaCocycle hf hdense hθ hc S).isTranspose_transpose
+      (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).map (loopChainOpReversal Y y₀ R)
+    funext a
+    rw [Function.comp_apply, loopChainOpReversal_op, loopChainReversalLinearMap_apply]
+  h.symm loopChainReversalLinearMap_loopChainReversalLinearMap
 
 /-- **The Barraud–Cornea cochain cocycle runs up `f`**: its entry from `y` to `x` vanishes unless
 `f y < f x`, since the trajectory spaces from `x` down to `y` are then empty. -/
