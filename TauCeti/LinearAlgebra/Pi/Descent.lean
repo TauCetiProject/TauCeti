@@ -53,7 +53,7 @@ theorem span_setOf_forall_apply_eq_eq_top (φ : V →ₗ[L] ι → L)
     Submodule.span L {v | ∀ (g : G) i, a g (φ v i) = φ v i} = ⊤ := by
   let : AddCommGroup V := Module.addCommMonoidToAddCommGroup L
   let ψ := (range φ).subtype
-  obtain ⟨c, hc⟩ := Dual.exists_bijective_pi_of_iInf_ker_eq_bot
+  obtain ⟨c, -, hc⟩ := Dual.exists_bijective_pi_of_iInf_ker_eq_bot
     (fun i ↦ LinearMap.proj i ∘ₗ ψ) (by
       rw [← ker_pi, pi_proj_comp]
       exact ker_eq_bot_of_injective (Submodule.injective_subtype _))

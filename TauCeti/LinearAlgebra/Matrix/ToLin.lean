@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Basis.Pi
 -- also the Mathlib file that `algEquivMatrix` itself lives in.
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 -- `Module.Free`, `Module.Finite` and `Module.finrank` occur in the statement, and
 -- `Module.finBasisOfFinrankEq`, which this import defines, in the body.
 public import Mathlib.LinearAlgebra.Dimension.Free
@@ -85,6 +86,10 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   matrix of `φ` applied to `x`.
 * `LinearMap.sum_toMatrix_mulVec_smul`: the vector whose coordinates are the matrix of `φ` applied
   to `x` is `φ (∑ j, x j • v j)`.
+* `LinearEquiv.inv_toMatrix_eq_toMatrix_symm`: in arbitrary bases, the inverse matrix of a linear
+  equivalence is the matrix of its inverse with the bases exchanged.
+* `LinearEquiv.symm_apply_eq_sum_inv_toMatrix_mulVec_smul`: a linear equivalence is inverted in
+  arbitrary domain and codomain bases by the inverse of its matrix.
 * `LinearMap.toLin'_toMatrix_comp_equivFun`, `LinearMap.equivFun_symm_comp_toLin'_toMatrix`, and
   `Function.Exact.toMatrix_mulVecLin`: the coordinate equivalences of two bases intertwine a linear
   map with its matrix, and transport exactness to the matrix map.
@@ -564,6 +569,28 @@ theorem map_toMatrix_mul_map_toMatrix_symm {R S V M ι κ : Type*} [CommSemiring
       (LinearMap.toMatrix b v T.symm.toLinearMap).map f = 1 := by
   rw [← Matrix.map_mul, ← LinearMap.toMatrix_comp, comp_symm, LinearMap.toMatrix_id,
     Matrix.map_one _ (map_zero f) (map_one f)]
+
+/-- The inverse of the matrix of a linear equivalence is the matrix of its inverse, with the
+domain and codomain bases exchanged. -/
+theorem inv_toMatrix_eq_toMatrix_symm {R V W ι : Type*} [CommRing R]
+    [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+    [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R V) (c : Module.Basis ι R W)
+    (e : V ≃ₗ[R] W) :
+    (LinearMap.toMatrix b c e.toLinearMap)⁻¹ =
+      LinearMap.toMatrix c b e.symm.toLinearMap :=
+  Matrix.inv_eq_right_inv (by
+    simpa using e.map_toMatrix_mul_map_toMatrix_symm b c (RingHom.id R))
+
+/-- A linear equivalence is inverted by its inverse matrix in arbitrary bases of its domain and
+codomain. -/
+theorem symm_apply_eq_sum_inv_toMatrix_mulVec_smul {R V W ι : Type*} [CommRing R]
+    [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+    [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R V) (c : Module.Basis ι R W)
+    (e : V ≃ₗ[R] W) (w : W) :
+    e.symm w =
+      ∑ k, ((LinearMap.toMatrix b c e.toLinearMap)⁻¹).mulVec (c.repr w) k • b k := by
+  rw [inv_toMatrix_eq_toMatrix_symm, LinearMap.sum_toMatrix_mulVec_smul]
+  simpa only [LinearEquiv.coe_toLinearMap] using congrArg e.symm (c.sum_repr w).symm
 
 /-- **Inverting a linear equivalence of coordinate vectors by its matrix.** Over a commutative
 semiring, the coordinates of `y` are recovered from `e y` by the matrix of `e⁻¹`, with entries

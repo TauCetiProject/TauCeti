@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.LaurentSeries.BoundedDenominators
 public import TauCeti.RingTheory.LaurentSeries.Ramified
 import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Analysis.Complex.TaylorSeries
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.RingTheory.LaurentSeries.Basic
@@ -62,7 +63,10 @@ expansion here of the function read in the scaling coordinate of the cusp.
   `TauCeti.UpperHalfPlane.laurentQExpansion_inv` and their companions: the field operations.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_aeval`: the expansion of a polynomial in `f`.
 * `TauCeti.UpperHalfPlane.orderTop_laurentQExpansion`: the order at `i∞`.
-* `TauCeti.UpperHalfPlane.laurentQExpansion_eq_zero_iff`: uniqueness of the expansion.
+* `TauCeti.UpperHalfPlane.laurentQExpansion_eq_zero_iff`: uniqueness of the cusp germ, and
+  `TauCeti.UpperHalfPlane.eq_zero_of_laurentQExpansion_eq_zero` and
+  `TauCeti.UpperHalfPlane.eq_of_laurentQExpansion_eq`: global uniqueness for holomorphic
+  functions, without a periodicity assumption.
 * `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg`: the
   cusp function is analytic at `0` exactly when the expansion has no negative powers of `q`.
 * `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion`: convergence near `i∞`.
@@ -670,6 +674,54 @@ theorem laurentQExpansion_eq_laurentQExpansion_iff (hh : 0 < h)
   filter_upwards [hq.eventually hzero] with τ hτ
   rw [eq_cuspFunction τ hh.ne' hper, Pi.sub_apply, sub_eq_zero] at hτ
   exact hτ
+
+/-- At positive width, a globally holomorphic function with meromorphic native cusp germ is zero
+when its full Laurent expansion is zero. No periodicity assumption is required. -/
+theorem eq_zero_of_laurentQExpansion_eq_zero (hh : 0 < h)
+    (hf : MeromorphicAt (cuspFunction h f) 0) (hfhol : MDiff f)
+    (hz : laurentQExpansion h f = 0) : f = 0 := by
+  have hzero : ∀ᶠ q in 𝓝[≠] (0 : ℂ), cuspFunction h f q = 0 :=
+    (laurentQExpansion_eq_zero_iff hf).mp hz
+  have hnear := eventually_nhdsNE_eventually_nhds_iff.mpr hzero
+  have hball : ∀ᶠ q : ℂ in 𝓝[≠] 0, ‖q‖ < 1 := by
+    filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq
+    exact mem_ball_zero_iff.mp hq
+  have ht : Tendsto Complex.ofReal (𝓝[>] 0) (𝓝[≠] 0) :=
+    by simpa using Complex.tendsto_ofReal_nhdsGT_nhdsNE 0
+  obtain ⟨r, ⟨hcusp, hq1⟩, hr⟩ :=
+    ((ht.eventually (hnear.and hball)).and self_mem_nhdsWithin).exists
+  have hq0 : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr.ne'
+  have hqslit : (r : ℂ) ∈ Complex.slitPlane := Complex.ofReal_mem_slitPlane.mpr hr
+  let z₀ := Periodic.invQParam h (r : ℂ)
+  have hz₀pos : 0 < z₀.im := Periodic.im_invQParam_pos_of_norm_lt_one hh hq1 hq0
+  have hcomp : ∀ᶠ q' in 𝓝 (r : ℂ), (f ∘ ofComplex) (Periodic.invQParam h q') = 0 := by
+    filter_upwards [hcusp, Complex.isOpen_slitPlane.mem_nhds hqslit]
+      with q' hq' hqslit'
+    have hq0' := Complex.slitPlane_ne_zero hqslit'
+    rw [Function.comp_apply, ← cuspFunction_of_ne_zero (h := h) hq0' f, hq']
+  have hlocal : f ∘ ofComplex =ᶠ[𝓝 z₀] 0 := by
+    rw [← UpperHalfPlane.map_invQParam_nhds h hh.ne' hqslit]
+    exact hcomp
+  let τ₀ : ℍ := ⟨z₀, hz₀pos⟩
+  have hcoe : Tendsto ((↑·) : ℍ → ℂ) (𝓝 τ₀) (𝓝 z₀) := by
+    simpa only [τ₀, UpperHalfPlane.coe_mk] using UpperHalfPlane.continuous_coe.tendsto τ₀
+  have hτ : f =ᶠ[𝓝 τ₀] 0 := by
+    filter_upwards [hcoe.eventually hlocal] with τ hτ
+    simpa only [Function.comp_apply, ofComplex_apply, Pi.zero_apply] using hτ
+  exact _root_.UpperHalfPlane.eq_zero_of_frequently hfhol
+    (hτ.filter_mono nhdsWithin_le_nhds).frequently
+
+/-- Holomorphic functions meromorphic at their native cusp germs are equal on the whole upper
+half-plane when their Laurent expansions agree. No periodicity assumption is required. -/
+theorem eq_of_laurentQExpansion_eq (hh : 0 < h)
+    (hf : MeromorphicAt (cuspFunction h f) 0) (hg : MeromorphicAt (cuspFunction h g) 0)
+    (hfhol : MDiff f) (hghol : MDiff g)
+    (hfg : laurentQExpansion h f = laurentQExpansion h g) : f = g := by
+  have hzero : laurentQExpansion h (f - g) = 0 := by
+    rw [laurentQExpansion_sub hf hg, hfg, sub_self]
+  have := eq_zero_of_laurentQExpansion_eq_zero hh (meromorphicAt_cuspFunction_sub hf hg)
+    (hfhol.sub hghol) hzero
+  exact sub_eq_zero.mp this
 
 /-! ### Changing the period -/
 
