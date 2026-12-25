@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Examples.Probability.GaltonWatson.LocalLimit.Basic
-public import TauCeti.Probability.GaltonWatson.LocalLimit.Forest
+public import TauCeti.Examples.Probability.GaltonWatson.LocalLimit
+public import TauCeti.Probability.GaltonWatson.SeveralAncestors
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.LocalLimit.FirstHit
 import TauCeti.Probability.LocalLimit.Stable.NormalAttraction
@@ -35,7 +35,9 @@ open MeasureTheory Measure ProbabilityTheory Filter Asymptotics TauCeti TauCeti.
 open unitInterval (half)
 open scoped NNReal Topology
 
-namespace TauCeti.Examples.GaltonWatsonLocalLimit
+namespace TauCeti.Examples.GaltonWatsonSeveralAncestors
+
+open GaltonWatsonLocalLimit
 
 /-! ### Geometric offspring -/
 
@@ -149,4 +151,4 @@ example {α β m : ℝ} {s : ℝ≥0} (hs : 0 < s) (ν : Measure ℕ) [IsProbabi
   have h := hn r (by simpa [← sub_eq_add_neg] using Nat.modEq_iff_dvd.1 hr)
   rwa [measureReal_def, bgwForestLaw_sum_vertexCount_eq_firstHit, ← measureReal_def]
 
-end TauCeti.Examples.GaltonWatsonLocalLimit
+end TauCeti.Examples.GaltonWatsonSeveralAncestors

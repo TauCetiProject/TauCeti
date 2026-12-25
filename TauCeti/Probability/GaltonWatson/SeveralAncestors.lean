@@ -9,13 +9,13 @@ public import TauCeti.Probability.Distributions.Levy.Gaussian
 public import TauCeti.Probability.GaltonWatson.Forest
 import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
 import TauCeti.Probability.Distributions.Gaussian.Basic
-import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
+import TauCeti.Probability.GaltonWatson.LocalLimit
 import TauCeti.Probability.GaltonWatson.TailBounds
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.LocalLimit.FirstHit
 
 /-!
-# Local limit theorems for the total progeny of Galton–Watson processes
+# The total progeny of Galton–Watson processes with several ancestors
 
 Let `ν` be an offspring law on `ℕ` of span `d`, mean `m` and variance `σ²`, and let `|F_r|` be the
 total number of vertices of `r` independent Bienaymé–Galton–Watson (BGW) trees with offspring law
