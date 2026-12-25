@@ -106,6 +106,12 @@ theorem lt_of_mem_descentSet {n : ℕ} {u : Fin n → L} {i : ℕ} (hi : i ∈ d
     i + 1 < n :=
   (mem_descentSet.mp hi).1
 
+/-- A word of length at most `1` has no descents. -/
+theorem descentSet_eq_empty_of_le_one {n : ℕ} (hn : n ≤ 1) (u : Fin n → L) : descentSet u = ∅ :=
+  Finset.eq_empty_of_forall_notMem fun i hi => by
+    have := lt_of_mem_descentSet hi
+    omega
+
 /-- A position `i` of a word `u` is a descent exactly when `u j < u i` for the next position
 `j = i + 1`. -/
 theorem mem_descentSet_iff_lt {n : ℕ} {u : Fin n → L} {i j : Fin n} (hij : (j : ℕ) = i + 1) :

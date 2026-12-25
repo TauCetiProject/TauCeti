@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.OfEdge
 import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 
@@ -86,8 +87,8 @@ theorem exists_homotopy_of_edge {u : (sliceModel X y : SSet.{u}) ⟶ B}
   let He : Homotopy (const (a.app _ (sliceModelVertex y)) : (sliceModel X y : SSet.{u}) ⟶ E)
       (const (b.app _ (sliceModelVertex y))) :=
     Homotopy.mk' (snd _ Δ[1] ≫ yonedaEquiv.symm e.edge)
-      (by rw [ι₀_snd_assoc, const_comp, Edge.yonedaEquiv_symm_edge_app_zero])
-      (by rw [ι₁_snd_assoc, const_comp, Edge.yonedaEquiv_symm_edge_app_one])
+      e.ι₀_snd_yonedaEquiv_symm_edge
+      e.ι₁_snd_yonedaEquiv_symm_edge
   have hHe : He.h ≫ p = fst _ Δ[1] ≫ const (u.app _ (sliceModelVertex y)) := by
     simp only [He, Homotopy.mk'_h, Category.assoc, yonedaEquiv_symm_comp, he,
       σ_zero_eq_yonedaEquiv_const, Equiv.symm_apply_apply, comp_const]

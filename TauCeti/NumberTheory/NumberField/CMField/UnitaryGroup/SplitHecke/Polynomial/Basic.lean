@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Filter.Cofinite
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Split-place Hecke polynomials and eigenforms for the finite adelic unitary group
@@ -60,8 +61,10 @@ is fixed by the elements of `K₀` trivial on `S`, and `v` has Hecke polynomial 
   `Representation.HasSplitHeckePolynomialAt.smul`,
   `Representation.HasSplitHeckePolynomialAt.map`,
   `Representation.HasSplitHeckePolynomialAt.map_semilinear`,
+  `Representation.HasSplitHeckePolynomialAt.of_map`,
   `Representation.HasSplitHeckePolynomialAt.apply_of_mem_supportedOn`: coefficient action and
-  stability under scalars, intertwiners of `ρ ∘ ι_w`, and group elements trivial at `{w, conj w}`.
+  stability under scalars, intertwiners of `ρ ∘ ι_w` (reflected by injective ones), and group
+  elements trivial at `{w, conj w}`.
 * `Representation.isSplitHeckeEigenform_iff`, `Representation.IsSplitHeckeEigenform.ne_zero`,
   `Representation.IsSplitHeckeEigenform.eventually`,
   `Representation.IsSplitHeckeEigenform.eventually_eq`: characteristic API and eventual uniqueness
@@ -70,8 +73,11 @@ is fixed by the elements of `K₀` trivial on `S`, and `v` has Hecke polynomial 
   `Representation.IsSphericalOff.apply_eq`,
   `Representation.IsSphericalOff.hasSplitHeckePolynomialAt`,
   `Representation.IsSphericalOff.mono`,
-  `Representation.IsSphericalOff.map`: characteristic API, monotonicity in `S` and stability under
-  injective intertwiners for `IsSphericalOff`.
+  `Representation.IsSphericalOff.map`, `Representation.IsSphericalOff.of_map`: characteristic API,
+  monotonicity in `S` and stability under injective intertwiners, in both directions, for
+  `IsSphericalOff`.
+* `Subrepresentation.isSphericalOff_toRepresentation_iff`: a vector of a subrepresentation is
+  spherical off `S` there exactly when it is in the ambient representation.
 * `Representation.IsSphericalOff.isSplitHeckeEigenform`: a vector spherical off a finite set is a
   split Hecke eigenform.
 
@@ -241,6 +247,20 @@ theorem HasSplitHeckePolynomialAt.map {W' : Type*} [AddCommMonoid W'] [Module A 
     (hP : ρ.HasSplitHeckePolynomialAt w hw v P) : ρ'.HasSplitHeckePolynomialAt w hw (L v) P := by
   simpa using hP.map_semilinear L hL
 
+/-- An injective linear map intertwining `ρ ∘ ι_w` and `ρ' ∘ ι_w` reflects
+`HasSplitHeckePolynomialAt`: if `L v` has Hecke polynomial `P` at `w`, so has `v`. -/
+theorem HasSplitHeckePolynomialAt.of_map {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W'} (L : W →ₗ[A] W')
+    (hL_inj : Function.Injective L)
+    (hL : ∀ (x : GL (Fin n) (w.adicCompletion E)) (y : W),
+      L (ρ (ofSplitPlace E (Fin n) w hw x) y) = ρ' (ofSplitPlace E (Fin n) w hw x) (L y))
+    (hP : ρ'.HasSplitHeckePolynomialAt w hw (L v) P) : ρ.HasSplitHeckePolynomialAt w hw v P := by
+  obtain ⟨hsph, t, rfl, ht⟩ := hP
+  refine ⟨?_, t, rfl, fun j ↦ hL_inj ?_⟩
+  · rw [mem_splitSphericalVectors_iff_mem_weightSpace, mem_weightSpace] at hsph ⊢
+    exact fun k ↦ hL_inj (by simpa [hL] using hsph k)
+  · rw [map_splitHeckeOperator_apply hw L hL j v, ht j, map_smul]
+
 /-- Elements of `G_f` trivial at `w` and `w.conjPlace` preserve `HasSplitHeckePolynomialAt`. -/
 theorem HasSplitHeckePolynomialAt.apply_of_mem_supportedOn
     {g : finiteAdelicUnitaryGroup E (Fin n)}
@@ -340,6 +360,24 @@ theorem IsSphericalOff.map {W' : Type*} [AddCommMonoid W'] [Module A W']
   isSphericalOff_iff.2 ⟨fun h ↦ hP.ne_zero (hL_inj (h.trans (map_zero L).symm)),
     fun g hg ↦ by rw [← hL, hP.apply_eq hg],
     fun _ hw hwS hwcS ↦ (hP.hasSplitHeckePolynomialAt hw hwS hwcS).map L fun _ ↦ hL _⟩
+
+/-- An injective linear map intertwining `ρ` and `ρ'` reflects `IsSphericalOff`: if `L v` is
+spherical off `S` with Hecke polynomials `P`, so is `v`. -/
+theorem IsSphericalOff.of_map {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W'}
+    (L : W →ₗ[A] W') (hL_inj : Function.Injective L)
+    (hL : ∀ (g : finiteAdelicUnitaryGroup E (Fin n)) (y : W), L (ρ g y) = ρ' g (L y))
+    (hP : ρ'.IsSphericalOff S (L v) P) : ρ.IsSphericalOff S v P :=
+  isSphericalOff_iff.2 ⟨fun h ↦ hP.ne_zero (by rw [h, map_zero]),
+    fun g hg ↦ hL_inj (by rw [hL, hP.apply_eq hg]),
+    fun _ hw hwS hwcS ↦ (hP.hasSplitHeckePolynomialAt hw hwS hwcS).of_map L hL_inj fun _ ↦ hL _⟩
+
+/-- A vector of a subrepresentation `U` of `ρ` is spherical off `S` with Hecke polynomials `P` in
+`U` exactly when it is in `ρ`. -/
+theorem _root_.Subrepresentation.isSphericalOff_toRepresentation_iff (U : Subrepresentation ρ)
+    {u : U.toSubmodule} : U.toRepresentation.IsSphericalOff S u P ↔ ρ.IsSphericalOff S u.val P :=
+  ⟨.map U.toSubmodule.subtype Subtype.val_injective U.coe_toRepresentation_apply,
+    .of_map U.toSubmodule.subtype Subtype.val_injective U.coe_toRepresentation_apply⟩
 
 /-- A vector spherical off a finite set `S` with Hecke polynomials `P` is a split Hecke eigenform
 for `P`. -/

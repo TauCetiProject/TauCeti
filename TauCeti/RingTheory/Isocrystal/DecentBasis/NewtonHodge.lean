@@ -11,6 +11,7 @@ import Mathlib.Algebra.GroupWithZero.Action.Units
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import Mathlib.LinearAlgebra.Prod
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
@@ -189,8 +190,7 @@ theorem mem_newtonHodgeVectors_mul (hπ : π ≠ 0) (hσπ : σ π = π)
     v ∈ Φ.newtonHodgeVectors F π (s * m) (k * m) := by
   obtain ⟨hv0, hN, hH⟩ := hv
   refine ⟨hv0, ?_, ?_⟩
-  · rw [iterate_mul_apply_eq_pow_smul Φ (by rw [map_zpow₀, hσπ]) hN m, ← zpow_natCast,
-      ← zpow_mul]
+  · exact LinearMap.iterate_mul_apply_eq_zpow_smul hσπ hN m
   · rw [birkhoffSum_filtrationJump_mul (zpow_ne_zero k hπ) hN, hH, mul_comm]
 
 /-- If `Φ` is injective and every nonzero vector has jump `h` for `F`, as for a filtration of a

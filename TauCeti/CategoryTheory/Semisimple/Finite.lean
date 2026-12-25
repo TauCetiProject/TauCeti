@@ -89,8 +89,10 @@ theorem finite_simpleClasses_of_faithful_leftAdjoint (F : C ⥤ D) [F.Faithful]
     intro h
     apply CategoryTheory.id_ne_zero S
     exact F.map_injective (h.eq_of_src (F.map (𝟙 S)) (F.map (0 : S ⟶ S)))
-  obtain ⟨T, hT, f, hf⟩ := exists_simple_hom_ne_zero hS
-  obtain ⟨g, hg⟩ := exists_nonzero_from_simple_iff_exists_nonzero_to_simple.mp ⟨f, hf⟩
+  obtain ⟨T, hT, f, hf⟩ := exists_simple_hom_ne_zero
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) hS
+  obtain ⟨g, hg⟩ := (exists_nonzero_from_simple_iff_exists_nonzero_to_simple
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _)).mp ⟨f, hf⟩
   let e := SimpleClasses.classOfReprIso T
   have hg' : g ≫ e.inv ≠ 0 := by simpa using hg
   refine ⟨SimpleClasses.classOf T, adj.homEquiv S _ (g ≫ e.inv), ?_⟩

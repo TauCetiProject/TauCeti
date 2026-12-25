@@ -24,8 +24,7 @@ import TauCeti.AlgebraicGeometry.Sites.Small
 import TauCeti.AlgebraicGeometry.Sites.Big.Frobenius
 import TauCeti.RingTheory.LocalRing.ArtinSchreier
 
-import TauCeti.Algebra.Polynomial.Monic
-import TauCeti.RingTheory.Etale.AdjoinRoot
+import TauCeti.RingTheory.Etale.ArtinSchreier
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.AlgebraicGeometry.Cover.MorphismProperty
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
@@ -52,7 +51,7 @@ neighbourhood. This identifies the kernel with the constant sheaf of prime-field
 
 public section
 
-open CategoryTheory Limits Polynomial Opposite
+open CategoryTheory Limits Opposite
 
 open AlgebraicGeometry
 
@@ -67,41 +66,15 @@ theorem exists_etale_specMap_artinSchreier_root (R : CommRingCat.{u}) (p : ℕ)
     (hchar : (p : R) = 0) (a : R) :
     ∃ (B : CommRingCat.{u}) (f : R ⟶ B), Etale (Spec.map f) ∧ Surjective (Spec.map f) ∧
       ∃ b : B, b ^ p - b = f a := by
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · exact ⟨R, 𝟙 R, by rw [Spec.map_id]; infer_instance, by rw [Spec.map_id]; infer_instance,
-      0, Subsingleton.elim _ _⟩
-  by_cases hp0 : p = 0
-  · subst p
-    exact ⟨R, 𝟙 R, by rw [Spec.map_id]; infer_instance, by rw [Spec.map_id]; infer_instance,
-      1 - a, by simp⟩
-  have hp : 1 < p := by
-    by_contra! h
-    obtain rfl : p = 1 := by omega
-    simp at hchar
-  let q : R[X] := X ^ p - X - C a
-  have hmonic : q.Monic := monic_X_pow_sub_X_sub_C a hp
-  let B := CommRingCat.of (AdjoinRoot q)
-  let f : R ⟶ B := CommRingCat.ofHom (algebraMap R B)
-  have hdeg : q.natDegree = p := by
-    dsimp [q]
-    rw [natDegree_sub_C, natDegree_X_pow_sub_X hp]
-  -- A monic polynomial of positive degree gives a free algebra of positive rank.
-  have : Module.Free R (AdjoinRoot q) := hmonic.free_adjoinRoot
-  have : Nontrivial (AdjoinRoot q) :=
-    Module.nontrivial_of_finrank_pos (by
-      rw [(AdjoinRoot.powerBasis' hmonic).finrank, AdjoinRoot.powerBasis'_dim, hdeg]
-      exact Nat.zero_lt_of_lt hp)
-  have : Algebra.IsStandardEtale R (AdjoinRoot q) :=
-    isStandardEtale_adjoinRoot_X_pow_sub_X_sub_C hp hchar a
+  obtain ⟨S, _, _, _, _, _, x, hx⟩ :=
+    TauCeti.exists_faithfullyFlat_finite_etale_forall_pow_sub_self_eq hchar (fun _ : Unit ↦ a)
+  let B := CommRingCat.of S
+  let f : R ⟶ B := CommRingCat.ofHom (algebraMap R S)
   have heta : Etale (Spec.map f) := (HasRingHomProperty.Spec_iff (P := @Etale)).mpr
     (RingHom.etale_algebraMap.mpr inferInstance)
   have hsurj : Surjective (Spec.map f) := ((flat_and_surjective_SpecMap_iff f).2
     (RingHom.faithfullyFlat_algebraMap_iff.2 inferInstance)).2
-  have hroot := (AdjoinRoot.aeval_eq (f := q) q).trans AdjoinRoot.mk_self
-  refine ⟨B, f, heta, hsurj, AdjoinRoot.root q, ?_⟩
-  -- The ring-category arrow is the algebra map into the adjoined-root ring.
-  change AdjoinRoot.root q ^ p - AdjoinRoot.root q = AdjoinRoot.of q a
-  exact sub_eq_zero.mp (by simpa [q] using hroot)
+  exact ⟨B, f, heta, hsurj, x (), hx ()⟩
 
 end CommRingCat
 

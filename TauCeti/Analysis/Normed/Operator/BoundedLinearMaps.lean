@@ -16,6 +16,8 @@ scalar action with `‖r • m‖ ≤ C * ‖r‖ * ‖m‖` (`TauCeti.continuou
 For an `R`-algebra `S`, a bound on the action makes the structure map bounded
 (`TauCeti.exists_norm_algebraMap_le_of_norm_smul_le`), and conversely a bound on the structure map
 makes the action bounded (`TauCeti.exists_norm_smul_le_of_norm_algebraMap_le`).
+A bounded scalar action on the target that commutes with its base field induces a bounded
+action on continuous semilinear maps (`ContinuousLinearMap.instIsBoundedSMul`).
 The evaluation action of bounded operators on a seminormed space is bounded
 (`ContinuousLinearMap.isBoundedSMul_apply`) and hence jointly continuous
 (`IsBoundedSMul.continuousSMul`), as is every submonoid such as the unitary group.
@@ -53,6 +55,25 @@ theorem TauCeti.continuousSMul_of_norm_smul_le {M : Type*} [SeminormedAddCommGro
     [Module R M]
     (h : ∃ C : ℝ≥0, ∀ (r : R) (m : M), ‖r • m‖ ≤ C * ‖r‖ * ‖m‖) : ContinuousSMul R M :=
   h.elim fun C hC ↦ ⟨(LinearMap.lsmul R M).continuous₂_of_bound C hC⟩
+
+/-- A bounded scalar action on the target that commutes with its base field induces a
+bounded action on continuous semilinear maps for the operator norm. -/
+instance ContinuousLinearMap.instIsBoundedSMul {𝕜 𝕜₂ R E F : Type*}
+    [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
+    {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ] [Zero R] [PseudoMetricSpace R] [DistribSMul R F]
+    [IsBoundedSMul R F] [SMulCommClass 𝕜₂ R F] : IsBoundedSMul R (E →SL[σ] F) where
+  dist_smul_pair' r f g := by
+    rw [dist_eq_norm, dist_eq_norm f g]
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
+    rw [sub_apply, smul_apply, smul_apply, ← dist_eq_norm, mul_assoc]
+    grw [dist_smul_pair, dist_eq_norm (f x), ← sub_apply, (f - g).le_opNorm]
+  dist_pair_smul' r s f := by
+    rw [dist_eq_norm, dist_zero_right]
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
+    rw [sub_apply, smul_apply, smul_apply, ← dist_eq_norm, mul_assoc]
+    grw [dist_pair_smul, dist_zero_right, f.le_opNorm]
 
 /-- The action of bounded operators on a seminormed space by evaluation is bounded:
 `‖f v‖ ≤ ‖f‖ * ‖v‖`. In particular it is jointly continuous, and so are the actions of the units
