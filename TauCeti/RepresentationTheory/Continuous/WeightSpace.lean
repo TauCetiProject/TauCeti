@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.ZpowInjective
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry.PurePoint
-import TauCeti.RepresentationTheory.Continuous.CharProjector
+import TauCeti.RepresentationTheory.Continuous.Char.Projector
 import TauCeti.RepresentationTheory.Continuous.Integrated.Basic
 import TauCeti.Topology.Circle.AddCircle
 
