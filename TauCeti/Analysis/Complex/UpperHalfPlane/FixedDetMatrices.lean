@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import TauCeti.LinearAlgebra.Matrix.FixedDetMatrices
+import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 
 /-!
 # Integral matrices of fixed determinant acting on the upper half-plane
@@ -66,17 +67,14 @@ it acts by the positive scaling `repsScale` followed by a real translation. -/
 theorem toGLReal_smul_eq_vadd_smul (hn : 0 < n) {A : FixedDetMatrix (Fin 2) ℤ n}
     (hA : A ∈ reps n) (τ : ℍ) :
     toGLReal hn.ne' A • τ = ((A.val 0 1 / A.val 1 1 : ℝ)) +ᵥ (repsScale hn hA • τ) := by
-  have hd : ((A.val 1 1 : ℝ) : ℂ) ≠ 0 := by
-    exact_mod_cast (pos_val_one_one_of_mem_reps hn hA).ne'
-  have hdet : 0 < (toGLReal hn.ne' A).det.val := by
-    rw [det_toGLReal]
-    exact_mod_cast hn
-  ext
-  rw [coe_smul_of_det_pos hdet, coe_vadd, coe_pos_real_smul, coe_repsScale]
-  simp only [num, denom, toGLReal_apply, hA.1, Int.cast_zero, Complex.ofReal_zero, zero_mul,
-    zero_add, Complex.real_smul, Complex.ofReal_div, Complex.ofReal_intCast]
-  push_cast at hd ⊢
-  field_simp
-  ring
+  have hc : 0 < toGLReal hn.ne' A 0 0 / toGLReal hn.ne' A 1 1 := by
+    rw [toGLReal_apply, toGLReal_apply, ← coe_repsScale hn hA]
+    exact (repsScale hn hA).property
+  have hscale : (⟨toGLReal hn.ne' A 0 0 / toGLReal hn.ne' A 1 1, hc⟩ : {x : ℝ // 0 < x}) =
+      repsScale hn hA := by
+    apply Subtype.ext
+    simp only [toGLReal_apply, coe_repsScale]
+  rw [UpperHalfPlane.smul_eq_vadd_smul_of_lowerLeft_eq_zero
+    (by simp only [toGLReal_apply, hA.1, Int.cast_zero]) hc, hscale, toGLReal_apply, toGLReal_apply]
 
 end FixedDetMatrices
