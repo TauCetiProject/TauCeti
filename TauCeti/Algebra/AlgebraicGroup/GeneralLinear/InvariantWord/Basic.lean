@@ -206,12 +206,12 @@ private theorem linearCombinationCharpolyCoeff_mem (c : Fin m → O) (i : ℕ) :
   refine mem_invariants.mpr ⟨fun {R S} f x ↦ ?_, fun R g x ↦ ?_⟩
   · have hx (j : Fin m) :
         pointsMulEquiv n ((InvariantWordAlgebra.points _ (fun _ ↦ 1) _).map f (x j)).left =
-          Matrix.GeneralLinearGroup.map (f.hom : R →+* S) (pointsMulEquiv n (x j).left) := :=
+          Matrix.GeneralLinearGroup.map (f.hom : R →+* S) (pointsMulEquiv n (x j).left) :=
       pointsMulEquiv_points_map_left f (x j)
     exact ((congrArg (fun M : Fin m → GL (Fin n) S ↦ (∑ j, c j • (M j).val).charpoly.coeff i)
       (funext hx)).trans (coeff_charpoly_sum_smul_map f.hom c _ i)).symm
   · have hx (j : Fin m) : pointsMulEquiv n (MulAut.conj (SemidirectProduct.inl g) (x j)).left =
-        pointsMulEquiv n g * pointsMulEquiv n (x j).left * (pointsMulEquiv n g)⁻¹ := :=
+        pointsMulEquiv n g * pointsMulEquiv n (x j).left * (pointsMulEquiv n g)⁻¹ :=
       pointsMulEquiv_conj_inl_left g (x j)
     exact (congrArg (fun M : Fin m → GL (Fin n) R ↦ (∑ j, c j • (M j).val).charpoly.coeff i)
       (funext hx)).trans

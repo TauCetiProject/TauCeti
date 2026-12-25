@@ -51,14 +51,10 @@ theorem pointsMulEquiv_points_map_left {R S : CommAlgCat.{a} k} (f : R ⟶ S)
 /-- Conjugation by a point of the normal factor conjugates the matrix of the normal coordinate. -/
 theorem pointsMulEquiv_conj_inl_left {R : CommAlgCat.{a} k}
     (g : (pointsFunctor (H := coordinateHopfAlgebra k d)).obj R)
-    (y : (points (pointsFunctor (H := coordinateHopfAlgebra k d))
-        (fun _ ↦ (1 : Q →* MulAut _)) hφ).obj R) :
+    (y : (pointsFunctor (H := coordinateHopfAlgebra k d)).obj R ⋊[(1 : Q →* MulAut _)] Q) :
     pointsMulEquiv d (MulAut.conj (SemidirectProduct.inl g) y).left =
-      pointsMulEquiv d g * pointsMulEquiv d y.left * (pointsMulEquiv d g)⁻¹ := by
-  -- `refine`, because `y` belongs to the semidirect product only after unfolding the `GrpCat`
-  -- carrier of `points`.
-  refine (congrArg (pointsMulEquiv d) (SemidirectProduct.conj_inl_left_of_one g y)).trans ?_
-  exact (map_mul (pointsMulEquiv d) _ _).trans
-    (congrArg₂ (· * ·) (map_mul _ _ _) (map_inv _ _))
+      pointsMulEquiv d g * pointsMulEquiv d y.left * (pointsMulEquiv d g)⁻¹ :=
+  (congrArg (pointsMulEquiv d) (SemidirectProduct.conj_inl_left_of_one g y)).trans
+    ((map_mul (pointsMulEquiv d) _ _).trans (congrArg₂ (· * ·) (map_mul _ _ _) (map_inv _ _)))
 
 end TauCeti.GeneralLinear
