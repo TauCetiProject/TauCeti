@@ -38,6 +38,7 @@ theorem natDegree_T_le (n : ℤ) : (T R n).natDegree ≤ n.natAbs := by
   exact natDegree_map_le.trans (natDegree_T ℤ n).le
 
 /-- The coefficient of `X ^ (n + 1)` in `T R (n + 1)` is `2 ^ n`, over every commutative ring. -/
+@[simp]
 theorem coeff_T_add_one_self (n : ℕ) : (T R (n + 1)).coeff (n + 1) = 2 ^ n := by
   have h := leadingCoeff_T ℤ (n + 1)
   rw [leadingCoeff, natDegree_T, show ((n : ℤ) + 1).natAbs = n + 1 by omega,

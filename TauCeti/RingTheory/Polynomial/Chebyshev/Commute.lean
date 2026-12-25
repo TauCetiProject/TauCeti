@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Comp.Commute
 import TauCeti.Algebra.Polynomial.Cubic.Basic
@@ -27,7 +26,11 @@ The Chebyshev polynomials of the first kind commute under composition, since
   `T n` is `X` for odd `n`.
 * A *chain* is a sequence `p₁, p₂, p₃, …` of pairwise commuting polynomials with `deg pⱼ = j`.
   Over a field in which `2` and `3` are nonzero, one linear change of variable turns a chain into
-  the powers `X ^ j` or into the Chebyshev polynomials `T j` (`Polynomial.exists_chain_eq`).
+  the powers `X ^ j` or into the Chebyshev polynomials `T j` (`Polynomial.exists_chain_eq`). It is
+  enough that every `pⱼ` commutes with `p₂`. More generally, if a quadratic polynomial commutes with
+  some cubic polynomial, one linear change of variable turns all nonconstant polynomials commuting
+  with it into powers of `X`, or all of them into Chebyshev polynomials
+  (`Polynomial.exists_comp_eq_X_pow_comp_or_chebyshev_T_comp`).
 
 For the first result, let `g` commute with `T n` and let `ζ` be the quotient of the leading
 coefficients of `g` and `T k`; it satisfies `ζ ^ (n - 1) = 1`. Then `ζ⁻¹ g` intertwines `T n` with
@@ -35,14 +38,16 @@ coefficients of `g` and `T k`; it satisfies `ζ ^ (n - 1) = 1`. Then `ζ⁻¹ g`
 `Polynomial.eq_and_eq_of_comp_eq_comp`, `ζ⁻¹ g = T k` and `ζ⁻¹ T n (ζ X) = T n`. The coefficient of
 `X ^ (n - 2)` in `T n` is not zero, so `ζ ^ 2 = 1`.
 
-For the second result, a linear change of variable turns `p₂` into `X ^ 2 + c`. A cubic polynomial
-commutes with `X ^ 2 + c` only for `c = 0` and `c = -2`, and `X ^ 2 - 2` is a rescaling of `T 2`.
-Since at most one polynomial of each degree commutes with a quadratic polynomial, `p₂` determines
-the chain.
+For the second result, a linear change of variable turns the quadratic polynomial `s` into
+`X ^ 2 + c`. A cubic polynomial commutes with `X ^ 2 + c` only for `c = 0` and `c = -2`, and
+`X ^ 2 - 2` is a rescaling of `T 2`. Since at most one polynomial of each positive degree commutes
+with a given quadratic polynomial, `s` determines all nonconstant polynomials commuting with it.
 
 ## Main results
 
 * `Polynomial.comp_chebyshev_T_eq_iff`: the polynomials commuting with `T n`.
+* `Polynomial.exists_comp_eq_X_pow_comp_or_chebyshev_T_comp`: the polynomials commuting with a
+  quadratic polynomial that commutes with some cubic polynomial.
 * `Polynomial.exists_chain_eq`: the classification of chains of commuting polynomials.
 
 ## References
@@ -59,14 +64,6 @@ namespace Polynomial
 open Chebyshev
 
 section Commutant
-
-/-- For odd `n`, `T n ∘ (-g) = -(T n ∘ g)`. -/
-private theorem T_comp_neg_of_odd {R : Type*} [CommRing R] {n : ℕ} (hn : Odd n) (g : R[X]) :
-    (T R n).comp (-g) = -(T R n).comp g := by
-  have hcomp (q : R[X]) : (T R n).comp q = (T R[X] n).eval q := by
-    rw [comp, eval₂_eq_eval_map, map_T]
-  rw [hcomp, hcomp, T_eval_neg, Int.negOnePow_odd _ (by exact_mod_cast hn)]
-  simp
 
 /-- The rescaling `ζ⁻¹ T n (ζ X)`, for `ζ ^ (n - 1) = 1`, agrees with `T n` in degrees `n` and
 `n - 1`. Here `n = m + 2`. -/
@@ -130,7 +127,7 @@ private theorem eq_or_eq_neg_of_comp_T_eq {K : Type*} [Field K] (h2 : (2 : K) �
       mul_comm (k - 1)] at h1
     exact mul_right_cancel₀ (pow_ne_zero _ h2) (h1.trans (one_mul _).symm)
   obtain ⟨hgT, hTT⟩ := eq_and_eq_of_comp_eq_comp (f := T K (m + 2 : ℕ)) (g := T K k)
-    (f' := C ζ⁻¹ * (T K (m + 2 : ℕ)).comp (C ζ * X)) (g' := C ζ⁻¹ * g)
+    (h := T K (m + 2 : ℕ)) (h' := C ζ⁻¹ * (T K (m + 2 : ℕ)).comp (C ζ * X)) (g' := C ζ⁻¹ * g)
     (by rwa [natDegree_T, Int.natAbs_natCast])
     (by
       rw [natDegree_T, Int.natAbs_natCast]
@@ -171,32 +168,18 @@ theorem comp_chebyshev_T_eq_iff {R : Type*} [CommRing R] [IsDomain R] (h2 : (2 :
     exact h'.imp (fun e ↦ map_injective φ hφ e) (And.imp_right fun e ↦ map_injective φ hφ e)
   · rintro (rfl | ⟨hodd, rfl⟩)
     · rw [← T_mul, ← T_mul, mul_comm]
-    · rw [neg_comp, T_comp_neg_of_odd hodd, ← T_mul, ← T_mul, mul_comm]
+    · -- `T n` is odd: `T n ∘ (-T k) = -(T n ∘ T k)`.
+      have hcomp (q : R[X]) : (T R n).comp q = (T R[X] n).eval q := by
+        rw [comp, eval₂_eq_eval_map, map_T]
+      rw [neg_comp, hcomp, T_eval_neg, Int.negOnePow_odd _ (by exact_mod_cast hodd), ← hcomp,
+        ← T_mul, ← T_mul, mul_comm]
+      simp
 
 end Commutant
 
 section Chain
 
 variable {F : Type*} [Field F]
-
-/-- A linear change of variable turns a quadratic polynomial into `X ^ 2 + c`, if `2 ≠ 0`. -/
-private theorem exists_comp_eq_X_sq_add_C_comp (h2 : (2 : F) ≠ 0) {s : F[X]}
-    (hs : s.natDegree = 2) :
-    ∃ (l : F[X]) (c : F), l.natDegree = 1 ∧ l.comp s = (X ^ 2 + C c).comp l := by
-  have ha : s.coeff 2 ≠ 0 := by
-    rw [← hs, coeff_natDegree]
-    exact leadingCoeff_ne_zero.mpr fun h0 ↦ by simp [h0] at hs
-  obtain ⟨b, hb⟩ : ∃ b, 2 * b = s.coeff 1 := ⟨_, mul_div_cancel₀ _ h2⟩
-  have hexp : s = C (s.coeff 2) * X ^ 2 + C (2 * b) * X + C (s.coeff 0) := by
-    rw [hb]
-    exact eq_quadratic_of_degree_le_two (natDegree_le_iff_degree_le.mp hs.le)
-  refine ⟨C (s.coeff 2) * X + C b, s.coeff 2 * s.coeff 0 + b - b ^ 2,
-    natDegree_linear ha, ?_⟩
-  generalize s.coeff 2 = a, s.coeff 0 = e at hexp
-  subst hexp
-  simp only [add_comp, sub_comp, pow_comp, mul_comp, C_comp, X_comp, map_add, map_sub,
-    map_mul, map_pow, map_ofNat]
-  ring
 
 /-- If a cubic polynomial commutes with `X ^ 2 + c`, then `c = 0` or `c = -2`. -/
 private theorem eq_zero_or_eq_neg_two_of_comp_eq (h2 : (2 : F) ≠ 0) (h3 : (3 : F) ≠ 0) {q : F[X]}
@@ -224,68 +207,69 @@ private theorem eq_zero_or_eq_neg_two_of_comp_eq (h2 : (2 : F) ≠ 0) (h3 : (3 :
   have hc : 3 * (c * (c + 2)) = 0 := by linear_combination -4 * hc2 + (2 * d + 3 * c - 2) * hc4
   exact (mul_eq_zero.mp ((mul_eq_zero.mp hc).resolve_left h3)).imp_right eq_neg_of_add_eq_zero_left
 
-/-- Transport along a linear change of variable `l`: if `l` turns the quadratic polynomial `s` into
-`t`, then it turns every polynomial `p` commuting with `s` into the polynomial of the same degree
-commuting with `t`. -/
-private theorem comp_eq_comp_of_comp_comm (h2 : (2 : F) ≠ 0) {l s t p q : F[X]}
-    (hl : l.natDegree = 1) (hs : s.natDegree = 2) (hst : l.comp s = t.comp l)
-    (hpq : p.natDegree = q.natDegree) (hp : p.natDegree ≠ 0) (hps : p.comp s = s.comp p)
-    (hqt : q.comp t = t.comp q) : l.comp p = q.comp l := by
-  obtain ⟨l', hl', hll', hl'l⟩ := exists_comp_eq_X_of_natDegree_eq_one hl
-  have hs' : s = l'.comp (t.comp l) := by rw [← hst, ← comp_assoc, hl'l, X_comp]
-  have hqs : (l'.comp (q.comp l)).comp s = s.comp (l'.comp (q.comp l)) := by
-    calc (l'.comp (q.comp l)).comp s = l'.comp ((q.comp t).comp l) := by
-          simp only [comp_assoc, hst]
-      _ = (l'.comp (t.comp l)).comp (l'.comp (q.comp l)) := by
-          rw [hqt]
-          simp only [comp_assoc]
-          rw [← comp_assoc l l', hll', X_comp]
-      _ = _ := by rw [← hs']
-  have := eq_of_comp_comm_of_natDegree_eq_two h2 hs
-    (by simp [natDegree_comp, hl, hl', hpq]) hp hps hqs
-  rw [this, ← comp_assoc, hll', X_comp]
-
-/-- **Chains of commuting polynomials.** Over a field in which `2` and `3` are nonzero, let
-`p 1, p 2, p 3, …` be pairwise commuting polynomials with `p j` of degree `j`. Then one linear
-change of variable `l` turns every `p j` into `X ^ j`, or turns every `p j` into the Chebyshev
-polynomial `T j`. -/
-theorem exists_chain_eq (h2 : (2 : F) ≠ 0) (h3 : (3 : F) ≠ 0) {p : ℕ → F[X]}
-    (hdeg : ∀ j, 1 ≤ j → (p j).natDegree = j)
-    (hcomm : ∀ i j, 1 ≤ i → 1 ≤ j → (p i).comp (p j) = (p j).comp (p i)) :
-    ∃ l : F[X], l.natDegree = 1 ∧ ((∀ j, 1 ≤ j → l.comp (p j) = (X ^ j).comp l) ∨
-      ∀ j, 1 ≤ j → l.comp (p j) = (T F j).comp l) := by
+/-- **Quadratic polynomials commuting with a cubic polynomial.** Over a field in which `2` and `3`
+are nonzero, let `s` be a quadratic polynomial that commutes with some cubic polynomial. Then one
+linear change of variable `l` turns every nonconstant polynomial `p` commuting with `s` into
+`X ^ deg p`, or turns every such `p` into the Chebyshev polynomial `T (deg p)`. -/
+theorem exists_comp_eq_X_pow_comp_or_chebyshev_T_comp (h2 : (2 : F) ≠ 0) (h3 : (3 : F) ≠ 0)
+    {s q : F[X]} (hs : s.natDegree = 2) (hq : q.natDegree = 3) (hqs : q.comp s = s.comp q) :
+    ∃ l : F[X], l.natDegree = 1 ∧
+      ((∀ p : F[X], p.natDegree ≠ 0 → p.comp s = s.comp p →
+        l.comp p = (X ^ p.natDegree).comp l) ∨
+      ∀ p : F[X], p.natDegree ≠ 0 → p.comp s = s.comp p →
+        l.comp p = (T F p.natDegree).comp l) := by
   have : NeZero (2 : F) := ⟨h2⟩
-  have hp2 : (p 2).natDegree = 2 := hdeg 2 one_le_two
-  obtain ⟨l, c, hl, hlc⟩ := exists_comp_eq_X_sq_add_C_comp h2 hp2
-  -- `l ∘ p 3 ∘ l⁻¹` is a cubic polynomial commuting with `X ^ 2 + c`.
+  obtain ⟨l, c, hl, hlc⟩ := exists_comp_eq_X_sq_add_C_comp hs (IsUnit.mk0 _ h2).dvd
+  -- `l ∘ q ∘ l⁻¹` is a cubic polynomial commuting with `X ^ 2 + c`.
   obtain ⟨l', hl', hll', hl'l⟩ := exists_comp_eq_X_of_natDegree_eq_one hl
   have hc : c = 0 ∨ c = -2 := by
-    refine eq_zero_or_eq_neg_two_of_comp_eq h2 h3 (q := l.comp ((p 3).comp l'))
-      (by simp [natDegree_comp, hl, hl', hdeg 3 (by omega)]) ?_
-    have hs : X ^ 2 + C c = l.comp ((p 2).comp l') := by
+    refine eq_zero_or_eq_neg_two_of_comp_eq h2 h3 (q := l.comp (q.comp l'))
+      (by simp [natDegree_comp, hl, hl', hq]) ?_
+    have hs' : X ^ 2 + C c = l.comp (s.comp l') := by
       rw [← comp_assoc, hlc, comp_assoc, hll', comp_X]
     have hcancel (r : F[X]) : l'.comp (l.comp r) = r := by rw [← comp_assoc, hl'l, X_comp]
-    rw [hs]
+    rw [hs']
     simp only [comp_assoc, hcancel]
-    rw [← comp_assoc (p 3), hcomm 3 2 (by omega) (by omega), comp_assoc]
+    rw [← comp_assoc q, hqs, comp_assoc]
+  -- If `l ∘ s = t ∘ l` and `r` commutes with `t`, then `l ∘ p` and `r ∘ l` both intertwine `s`
+  -- with `t`, so they are equal if `p` and `r` have the same degree.
+  have key {l t p r : F[X]} (hl : l.natDegree = 1) (hst : l.comp s = t.comp l)
+      (hp : p.natDegree ≠ 0) (hps : p.comp s = s.comp p) (hr : r.natDegree = p.natDegree)
+      (hrt : r.comp t = t.comp r) : l.comp p = r.comp l :=
+    eq_of_comp_eq_comp_of_natDegree_eq_two (t := t) h2 hs
+      (by rw [natDegree_comp, natDegree_comp, hr, mul_comm])
+      (by rwa [natDegree_comp, hl, one_mul])
+      (by rw [comp_assoc, hps, ← comp_assoc, hst, comp_assoc])
+      (by rw [comp_assoc, hst, ← comp_assoc, hrt, comp_assoc])
   obtain rfl | rfl := hc
-  · refine ⟨l, hl, .inl fun j hj ↦ ?_⟩
-    rw [C_0, add_zero] at hlc
-    refine comp_eq_comp_of_comp_comm h2 hl hp2 hlc (by rw [hdeg j hj, natDegree_X_pow])
-      (by rw [hdeg j hj]; omega) (hcomm j 2 hj one_le_two) ?_
+  · rw [C_0, add_zero] at hlc
+    refine ⟨l, hl, .inl fun p hp hps ↦ key hl hlc hp hps (natDegree_X_pow _) ?_⟩
     rw [X_pow_comp, X_pow_comp, ← pow_mul, ← pow_mul, mul_comm]
   · -- Rescaling by `2⁻¹` turns `X ^ 2 - 2` into `T 2 = 2 X ^ 2 - 1`.
     have hl2 : (C (2 : F)⁻¹ * l).natDegree = 1 := by rw [natDegree_C_mul (inv_ne_zero h2), hl]
-    refine ⟨C (2 : F)⁻¹ * l, hl2, .inr fun j hj ↦ ?_⟩
-    refine comp_eq_comp_of_comp_comm (t := T F (2 : ℕ)) h2 hl2 hp2 ?_
-      (by rw [hdeg j hj, natDegree_T, Int.natAbs_natCast]) (by rw [hdeg j hj]; omega)
-      (hcomm j 2 hj one_le_two) (by rw [← T_mul, ← T_mul, mul_comm])
+    refine ⟨C (2 : F)⁻¹ * l, hl2, .inr fun p hp hps ↦ key (t := T F (2 : ℕ)) hl2 ?_ hp hps
+      (by rw [natDegree_T, Int.natAbs_natCast]) (by rw [← T_mul, ← T_mul, mul_comm])⟩
     have h2C : (2 : F[X]) * C (2 : F)⁻¹ = 1 := by
       rw [← C_ofNat, ← C_mul, mul_inv_cancel₀ h2, C_1]
     rw [mul_comp, C_comp, hlc, Nat.cast_ofNat, T_two]
     simp only [add_comp, sub_comp, neg_comp, mul_comp, X_pow_comp, ofNat_comp, one_comp, map_neg,
       map_ofNat]
     linear_combination (-(C (2 : F)⁻¹ * l ^ 2) - 1) * h2C
+
+/-- **Chains of commuting polynomials.** Over a field in which `2` and `3` are nonzero, let
+`p 1, p 2, p 3, …` be polynomials with `p j` of degree `j`, each commuting with `p 2`. Then one
+linear change of variable `l` turns every `p j` into `X ^ j`, or turns every `p j` into the
+Chebyshev polynomial `T j`. In particular the `p j` commute pairwise. -/
+theorem exists_chain_eq (h2 : (2 : F) ≠ 0) (h3 : (3 : F) ≠ 0) {p : ℕ → F[X]}
+    (hdeg : ∀ j, 1 ≤ j → (p j).natDegree = j)
+    (hcomm : ∀ j, 1 ≤ j → (p j).comp (p 2) = (p 2).comp (p j)) :
+    ∃ l : F[X], l.natDegree = 1 ∧ ((∀ j, 1 ≤ j → l.comp (p j) = (X ^ j).comp l) ∨
+      ∀ j, 1 ≤ j → l.comp (p j) = (T F j).comp l) := by
+  obtain ⟨l, hl, h⟩ := exists_comp_eq_X_pow_comp_or_chebyshev_T_comp h2 h3 (hdeg 2 one_le_two)
+    (hdeg 3 (by omega)) (hcomm 3 (by omega))
+  have hdeg0 (j : ℕ) (hj : 1 ≤ j) : (p j).natDegree ≠ 0 := by rw [hdeg j hj]; omega
+  refine ⟨l, hl, h.imp (fun h j hj ↦ ?_) fun h j hj ↦ ?_⟩ <;>
+    simpa only [hdeg j hj] using h (p j) (hdeg0 j hj) (hcomm j hj)
 
 end Chain
 

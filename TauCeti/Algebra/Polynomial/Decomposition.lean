@@ -15,7 +15,8 @@ import Mathlib.Tactic.NormNum
 # Uniqueness of polynomial right components
 
 Two monic right components of the same positive degree, normalized to vanish at zero,
-are equal whenever their composites with nonconstant outer polynomials agree.
+are equal whenever their composites with outer polynomials agree and the degree of an outer
+polynomial is nonzero in the coefficient ring, which is a domain.
 Consequently arbitrary right components of the same positive degree differ by an affine
 change of variable. This is the polynomial rigidity used to recover parameters from
 composites, even when postcomposition introduces additional critical points.
@@ -30,9 +31,10 @@ of the outer polynomial is nonzero in the coefficient ring.
 * `Polynomial.natDegree_comp_sub_comp`: the degree of `f.comp p - f.comp q`, for distinct `p` and
   `q` of equal degree and equal leading coefficient, when the degree of `f` is nonzero in `R`.
 * `Polynomial.eq_of_comp_eq_comp_of_monic`: uniqueness of normalized right components,
-  over a characteristic-zero integral domain.
+  over a domain in which the degree of the outer polynomial is nonzero.
 * `Polynomial.eq_C_mul_add_C_of_comp_eq_comp`: the explicit affine relation between
-  arbitrary equal-degree right components over a characteristic-zero field.
+  arbitrary equal-degree right components over a field in which the degree of the outer polynomial
+  is nonzero.
 
 ## References
 
@@ -115,12 +117,12 @@ theorem natDegree_comp_sub_comp {f p q : R[X]} (hf : (f.natDegree : R) ≠ 0)
     (by omega : f.natDegree - 2 < f.natDegree - 1) hpos
   omega
 
-variable [CharZero R]
-
 /-- Monic right components of equal positive degree and equal constant coefficient are
-uniquely determined by a common composite with nonconstant outer polynomials. Only one
-outer polynomial needs to be assumed nonconstant. -/
-theorem eq_of_comp_eq_comp_of_monic {f g p q : R[X]} (hf : 0 < f.natDegree)
+uniquely determined by a common composite, if the degree of the outer polynomial is nonzero in `R`.
+This needs to be assumed for only one of the outer polynomials. It cannot be weakened to
+nonconstancy: over the field with two elements, `X ^ 2` and `X ^ 2 + X` are distinct, but
+`(X ^ 2 + X) ∘ X ^ 2 = X ^ 2 ∘ (X ^ 2 + X)`. -/
+theorem eq_of_comp_eq_comp_of_monic {f g p q : R[X]} (hf : (f.natDegree : R) ≠ 0)
     (hp : p.Monic) (hq : q.Monic) (hdeg : p.natDegree = q.natDegree)
     (hpdeg : 0 < p.natDegree) (hzero : p.coeff 0 = q.coeff 0)
     (heq : f.comp p = g.comp q) : p = q := by
@@ -144,7 +146,7 @@ theorem eq_of_comp_eq_comp_of_monic {f g p q : R[X]} (hf : 0 < f.natDegree)
     have hcoeff : (p - q).coeff 0 = 0 := by simp [hzero]
     rw [hcoeff, C_0] at hc
     exact hpq (sub_eq_zero.mp hc)
-  have h := natDegree_comp_sub_comp (Nat.cast_ne_zero.mpr hf.ne') hdeg
+  have h := natDegree_comp_sub_comp hf hdeg
     (hp.leadingCoeff.trans hq.leadingCoeff.symm) hpq
   have hexp : f.comp p - f.comp q = (g - f).comp q := by
     rw [sub_comp, heq]
@@ -156,12 +158,13 @@ theorem eq_of_comp_eq_comp_of_monic {f g p q : R[X]} (hf : 0 < f.natDegree)
 
 section Field
 
-variable {K : Type*} [Field K] [CharZero K]
+variable {K : Type*} [Field K]
 
 /-- Equal-degree nonconstant right components of a common polynomial composite differ by
-an affine transformation. The nonzero slope is the ratio of their leading coefficients. -/
+an affine transformation, if the degree of the outer polynomial is nonzero in the field. The
+nonzero slope is the ratio of their leading coefficients. -/
 theorem eq_C_mul_add_C_of_comp_eq_comp {f g p q : K[X]}
-    (hf : 0 < f.natDegree) (hp : 0 < p.natDegree)
+    (hf : (f.natDegree : K) ≠ 0) (hp : 0 < p.natDegree)
     (hdeg : p.natDegree = q.natDegree) (heq : f.comp p = g.comp q) :
     q = C (q.leadingCoeff / p.leadingCoeff) * p +
       C (q.coeff 0 - q.leadingCoeff / p.leadingCoeff * p.coeff 0) := by

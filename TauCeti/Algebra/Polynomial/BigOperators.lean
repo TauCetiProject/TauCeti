@@ -44,7 +44,8 @@ shows that `∑ j ∈ range n, C (d j) * X ^ j` has degree below `n`
 (`Polynomial.monic_X_pow_sub_sum`, `Polynomial.natDegree_X_pow_sub_sum`), bounds by `n` the degree
 of the polynomial `∑_{i ≤ n} fᵢ Xⁱ` with coefficient vector `f : Fin (n + 1) → R`
 (`Polynomial.natDegree_sum_fin_monomial_le`), and computes the top coefficient and the degree
-of geometric sums of mixed powers of equal-degree monic polynomials.
+of geometric sums of mixed powers of two polynomials of equal degree and equal leading coefficient
+(`Polynomial.coeff_geom_sum₂_mul_natDegree`, `Polynomial.natDegree_geom_sum₂`).
 
 The product of a list of monic polynomials is monic, of degree the sum of the degrees
 (`Polynomial.monic_prod_map`, `Polynomial.natDegree_prod_map`).

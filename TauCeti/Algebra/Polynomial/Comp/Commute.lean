@@ -23,19 +23,23 @@ the nonconstant polynomials commuting with `X ^ n`.
 The uniqueness compares degrees. If `g` and `g'` commute with `f` and have the same degree `k` and
 the same leading coefficient, then `(g' - g) ∘ f = f ∘ g' - f ∘ g`. For `g ≠ g'` and
 `d = deg (g' - g)`, the left side has degree `d n` and the right side has degree `(n - 1) k + d`, so
-`d = k`, although the leading terms of `g` and `g'` cancel. The same comparison applies when `g'`
-intertwines `f` with a polynomial `f'` that agrees with `f` in its two highest coefficients, and
-then it also shows `f' = f` (`Polynomial.eq_and_eq_of_comp_eq_comp`).
+`d = k`, although the leading terms of `g` and `g'` cancel. The same comparison applies when `g`
+intertwines `f` with a polynomial `h`, that is `g ∘ f = h ∘ g`, and `g'` intertwines `f` with a
+polynomial `h'` that agrees with `h` in its two highest coefficients, and then it also shows
+`h' = h` (`Polynomial.eq_and_eq_of_comp_eq_comp`).
 
 The hypothesis on `n` is needed: over a field with `p` elements every polynomial commutes with
 `X ^ p`.
 
 ## Main results
 
-* `Polynomial.eq_and_eq_of_comp_eq_comp`: the uniqueness of solutions `(g, f')` of
-  `g ∘ f = f' ∘ g` with given degree and leading coefficient of `g`, for `f'` near `f`.
+* `Polynomial.eq_and_eq_of_comp_eq_comp`: the uniqueness of solutions `(g, h)` of
+  `g ∘ f = h ∘ g` with given degree and leading coefficient of `g` and given two highest
+  coefficients of `h`.
 * `Polynomial.eq_of_comp_comm`: a polynomial commuting with `f` is determined by its degree and
   leading coefficient.
+* `Polynomial.eq_of_comp_eq_comp_of_natDegree_eq_two`: for a quadratic polynomial `s`, at most one
+  polynomial `p` of each positive degree satisfies `p ∘ s = t ∘ p`.
 * `Polynomial.eq_of_comp_comm_of_natDegree_eq_two`: at most one polynomial of each positive degree
   commutes with a given quadratic polynomial.
 * `Polynomial.comp_X_pow_eq_iff`: the polynomials commuting with `X ^ n`.
@@ -64,13 +68,18 @@ theorem leadingCoeff_pow_eq_of_comp_comm (h : g.comp f = f.comp g) (hf : f.natDe
     mul_left_comm] at key
   exact (mul_left_cancel₀ (hlc g hg) (mul_left_cancel₀ (hlc f hf) key)).symm
 
-/-- Let `g ∘ f = f ∘ g` and `g' ∘ f = f' ∘ g'`, where `g` and `g'` have the same positive degree and
-the same leading coefficient, and `f'` differs from `f` by a polynomial of degree less than
-`deg f - 1`. If `deg f` is nonzero in the domain `R`, then `g' = g` and `f' = f`. -/
-theorem eq_and_eq_of_comp_eq_comp {f' g' : R[X]} (hf : (f.natDegree : R) ≠ 0)
-    (hf' : (f' - f).natDegree < f.natDegree - 1) (hg : g.natDegree ≠ 0)
+/-- Let `g ∘ f = h ∘ g` and `g' ∘ f = h' ∘ g'`, where `g` and `g'` have the same positive degree and
+the same leading coefficient, and `h'` differs from `h` by a polynomial of degree less than
+`deg f - 1`. If `deg f` is nonzero in the domain `R`, then `g' = g` and `h' = h`. -/
+theorem eq_and_eq_of_comp_eq_comp {g' h h' : R[X]} (hf : (f.natDegree : R) ≠ 0)
+    (hh : (h' - h).natDegree < f.natDegree - 1) (hg : g.natDegree ≠ 0)
     (hdeg : g'.natDegree = g.natDegree) (hlc : g'.leadingCoeff = g.leadingCoeff)
-    (h : g.comp f = f.comp g) (h' : g'.comp f = f'.comp g') : g' = g ∧ f' = f := by
+    (hgf : g.comp f = h.comp g) (hgf' : g'.comp f = h'.comp g') : g' = g ∧ h' = h := by
+  have hfh : f.natDegree = h.natDegree := by
+    have hd := congrArg natDegree hgf
+    rw [natDegree_comp, natDegree_comp, mul_comm] at hd
+    exact Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hg) hd
+  rw [hfh] at hf hh
   have hgg : g' = g := by
     by_contra hne
     have hlow : (g' - g).natDegree < g.natDegree := by
@@ -78,21 +87,21 @@ theorem eq_and_eq_of_comp_eq_comp {f' g' : R[X]} (hf : (f.natDegree : R) ≠ 0)
       have hg0' : g' ≠ 0 := fun h0 ↦ hg (by rw [← hdeg, h0, natDegree_zero])
       refine natDegree_lt_natDegree (sub_ne_zero.mpr hne) (degree_sub_lt_right ?_ hg0 hlc)
       rw [degree_eq_natDegree hg0', degree_eq_natDegree hg0, hdeg]
-    have hexp : (g' - g).comp f = (f' - f).comp g' + (f.comp g' - f.comp g) := by
-      rw [sub_comp, sub_comp, h, h']
+    have hexp : (g' - g).comp f = (h' - h).comp g' + (h.comp g' - h.comp g) := by
+      rw [sub_comp, sub_comp, hgf, hgf']
       ring
     have hd := congrArg natDegree hexp
-    have hsmall : ((f' - f).comp g').natDegree < (f.comp g' - f.comp g).natDegree := by
+    have hsmall : ((h' - h).comp g').natDegree < (h.comp g' - h.comp g).natDegree := by
       rw [natDegree_comp, natDegree_comp_sub_comp hf hdeg hlc hne, hdeg]
-      exact Nat.lt_add_right _ (Nat.mul_lt_mul_of_pos_right hf' (Nat.pos_of_ne_zero hg))
+      exact Nat.lt_add_right _ (Nat.mul_lt_mul_of_pos_right hh (Nat.pos_of_ne_zero hg))
     rw [natDegree_add_eq_right_of_natDegree_lt hsmall, natDegree_comp,
-      natDegree_comp_sub_comp hf hdeg hlc hne, hdeg] at hd
-    obtain ⟨m, hm⟩ : ∃ m, f.natDegree = m + 1 := ⟨f.natDegree - 1, by omega⟩
+      natDegree_comp_sub_comp hf hdeg hlc hne, hdeg, hfh] at hd
+    obtain ⟨m, hm⟩ : ∃ m, h.natDegree = m + 1 := ⟨h.natDegree - 1, by omega⟩
     rw [hm, Nat.add_sub_cancel, mul_add_one, mul_comm] at hd
     exact hlow.ne (Nat.eq_of_mul_eq_mul_left (by omega) (Nat.add_right_cancel hd))
   refine ⟨hgg, ?_⟩
   subst hgg
-  exact comp_right_cancel (h'.symm.trans h) (Nat.pos_of_ne_zero hg)
+  exact comp_right_cancel (hgf'.symm.trans hgf) (Nat.pos_of_ne_zero hg)
 
 /-- Over a domain, let `f` have degree at least `2`, nonzero in the domain. Two polynomials of the
 same positive degree and the same leading coefficient that commute with `f` under composition are
@@ -104,17 +113,36 @@ theorem eq_of_comp_comm {p q : R[X]} (hf : 2 ≤ f.natDegree) (hf' : (f.natDegre
   (eq_and_eq_of_comp_eq_comp hf' (by rw [sub_self, natDegree_zero]; omega) (hdeg ▸ hp) hdeg hlc
     hqf hpf).1
 
+/-- **Polynomials intertwining two quadratics.** Over a domain in which `2 ≠ 0`, let `s` be a
+quadratic polynomial and `t` any polynomial. At most one polynomial `p` of each positive degree
+satisfies `p ∘ s = t ∘ p`. -/
+theorem eq_of_comp_eq_comp_of_natDegree_eq_two (h2 : (2 : R) ≠ 0) {s t p q : R[X]}
+    (hs : s.natDegree = 2) (hpq : p.natDegree = q.natDegree) (hp : p.natDegree ≠ 0)
+    (hps : p.comp s = t.comp p) (hqs : q.comp s = t.comp q) : p = q := by
+  have ht : t.natDegree = 2 := by
+    have hd := congrArg natDegree hps
+    rw [natDegree_comp, natDegree_comp, hs, mul_comm] at hd
+    exact (Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hp) hd).symm
+  have hlc0 (r : R[X]) (hr : r.natDegree ≠ 0) : r.leadingCoeff ≠ 0 :=
+    leadingCoeff_ne_zero.mpr fun h0 ↦ hr (by rw [h0, natDegree_zero])
+  -- The leading coefficient of `p` is determined by its degree and by `s` and `t`.
+  have hlc (r : R[X]) (hr : r.natDegree ≠ 0) (hrs : r.comp s = t.comp r) :
+      t.leadingCoeff * r.leadingCoeff = s.leadingCoeff ^ r.natDegree := by
+    have key := congrArg leadingCoeff hrs
+    rw [leadingCoeff_comp (by omega), leadingCoeff_comp hr, ht, sq, mul_left_comm] at key
+    exact (mul_left_cancel₀ (hlc0 r hr) key).symm
+  refine (eq_and_eq_of_comp_eq_comp (by rwa [hs, Nat.cast_ofNat])
+    (by rw [sub_self, natDegree_zero, hs]; omega) (hpq ▸ hp) hpq ?_ hqs hps).1
+  refine mul_left_cancel₀ (hlc0 t (by omega)) ?_
+  rw [hlc p hp hps, hlc q (hpq ▸ hp) hqs, hpq]
+
 /-- **Polynomials commuting with a quadratic.** Over a domain in which `2 ≠ 0`, at most one
 polynomial of each positive degree commutes with a given quadratic polynomial. In characteristic `2`
 this fails: over the field with two elements every polynomial commutes with `X ^ 2`. -/
 theorem eq_of_comp_comm_of_natDegree_eq_two (h2 : (2 : R) ≠ 0) {s p q : R[X]}
     (hs : s.natDegree = 2) (hpq : p.natDegree = q.natDegree) (hp : p.natDegree ≠ 0)
-    (hps : p.comp s = s.comp p) (hqs : q.comp s = s.comp q) : p = q := by
-  refine eq_of_comp_comm hs.ge (by rwa [hs, Nat.cast_ofNat]) hp hpq ?_ hps hqs
-  have hp' := leadingCoeff_pow_eq_of_comp_comm hps (by omega) hp
-  have hq' := leadingCoeff_pow_eq_of_comp_comm hqs (by omega) (hpq ▸ hp)
-  rw [hs, Nat.add_one_sub_one, pow_one] at hp' hq'
-  rw [hp', hq', hpq]
+    (hps : p.comp s = s.comp p) (hqs : q.comp s = s.comp q) : p = q :=
+  eq_of_comp_eq_comp_of_natDegree_eq_two h2 hs hpq hp hps hqs
 
 /-- **The commutant of `X ^ n`.** Over a domain in which `n ≠ 0`, for `n ≥ 2`, the polynomials of
 degree `k ≥ 1` commuting with `X ^ n` are the `ε X ^ k` with `ε ^ (n - 1) = 1`. -/
