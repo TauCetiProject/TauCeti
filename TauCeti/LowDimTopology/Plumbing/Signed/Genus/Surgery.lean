@@ -73,6 +73,35 @@ private noncomputable def torsionReading (R : Type*) [CommRing R] :
       Algebra.linearMap (Polynomial R) (PowerSeries R))
     (by simp [PowerSeries.algebraMap_apply']) ∘ₗ LinearMap.snd _ _ _
 
+/-- The base change `R⟦U⟧ ⊗ ℍ` of the lattice homology of the genus-one `(-1)`-vertex has a nonzero
+class killed by `U`: the generator of the summand `R[U] ⧸ (U)` of `ℍ`. -/
+private theorem exists_ne_zero_smul_eq_zero_genusLatticeHomology_oneVertexPlumbing
+    (R : Type*) [CommRing R] [Nontrivial R] :
+    ∃ z : PowerSeries R ⊗[Polynomial R] (oneVertexPlumbing (-1)).genusLatticeHomology
+          ⟨fun _ => 1, isCharacteristicVector_oneVertexPlumbing_neg_one_one⟩ (fun _ => 1) R,
+      z ≠ 0 ∧ (PowerSeries.X : PowerSeries R) • z = 0 := by
+  let L := genusLatticeHomologyOneVertexPlumbingNegOneGenusOneEquiv R
+  -- The generator of the summand `R[U] ⧸ (U)`, read in the base change of the lattice homology.
+  let y := L.symm (0, Submodule.Quotient.mk 1)
+  refine ⟨(1 : PowerSeries R) ⊗ₜ[Polynomial R] y, fun h => ?_, ?_⟩
+  · have h1 := congrArg (LinearMap.liftBaseChange (PowerSeries R) (torsionReading R ∘ₗ
+      L.toLinearMap)) h
+    rw [map_zero, LinearMap.liftBaseChange_tmul, one_smul] at h1
+    simp only [y, torsionReading, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply, LinearMap.snd_apply, Submodule.liftQSpanSingleton_apply,
+      Algebra.linearMap_apply, map_one, LinearMap.restrictScalars_apply, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero, Ideal.mem_span_singleton, PowerSeries.X_dvd_iff] at h1
+    exact one_ne_zero h1
+  · have hX : (Polynomial.X : Polynomial R) • y = 0 := by
+      rw [← map_smul]
+      simp [-Ideal.Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul]
+    -- The action of `X` on the base change is that of `X` on the lattice homology.
+    have hXz : (PowerSeries.X : PowerSeries R) • ((1 : PowerSeries R) ⊗ₜ[Polynomial R] y) =
+        1 ⊗ₜ ((Polynomial.X : Polynomial R) • y) := by
+      rw [← TensorProduct.smul_tmul, Algebra.smul_def, PowerSeries.algebraMap_apply']
+      simp [TensorProduct.smul_tmul']
+    rw [hXz, hX, tmul_zero]
+
 /-- **The lattice homology of the genus-one `(-1)`-vertex, base changed to `R⟦U⟧`, is not the
 homology of its completed surgery cone.** On the left is `R⟦U⟧ ⊗ ℍ` for the lattice homology `ℍ`
 with the genus-corrected weights of Némethi, and on the right the homology of the mapping cone of
@@ -90,28 +119,7 @@ theorem isEmpty_genusLatticeHomology_linearEquiv_homology_mappingCone_borromeanS
           (mappingCone_zero_zero_comp_self _)) := by
   refine ⟨fun F => ?_⟩
   let E := borromeanSurgeryConeMapHomologyEquiv R (ι := Fin 1) (n := -1) 1 (by norm_num) (by simp)
-  let L := genusLatticeHomologyOneVertexPlumbingNegOneGenusOneEquiv R
-  -- The generator of the summand `R[U] ⧸ (U)`, read in the base change of the lattice homology.
-  let y := L.symm (0, Submodule.Quotient.mk 1)
-  let z := (1 : PowerSeries R) ⊗ₜ[Polynomial R] y
-  have hz : (PowerSeries.X : PowerSeries R) • z = 0 := by
-    have hX : (Polynomial.X : Polynomial R) • y = 0 := by
-      rw [← map_smul]
-      simp [-Ideal.Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul]
-    -- The action of `X` on the base change is that of `X` on the lattice homology.
-    have hXz : (PowerSeries.X : PowerSeries R) • z = 1 ⊗ₜ ((Polynomial.X : Polynomial R) • y) := by
-      rw [← TensorProduct.smul_tmul, Algebra.smul_def, PowerSeries.algebraMap_apply']
-      simp [z, TensorProduct.smul_tmul']
-    rw [hXz, hX, tmul_zero]
-  have hz0 : z ≠ 0 := fun h => by
-    have h1 := congrArg (LinearMap.liftBaseChange (PowerSeries R) (torsionReading R ∘ₗ
-      L.toLinearMap)) h
-    rw [map_zero, LinearMap.liftBaseChange_tmul, one_smul] at h1
-    simp only [y, torsionReading, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.apply_symm_apply, LinearMap.snd_apply, Submodule.liftQSpanSingleton_apply,
-      Algebra.linearMap_apply, map_one, LinearMap.restrictScalars_apply, Submodule.mkQ_apply,
-      Submodule.Quotient.mk_eq_zero, Ideal.mem_span_singleton, PowerSeries.X_dvd_iff] at h1
-    exact one_ne_zero h1
+  obtain ⟨z, hz0, hz⟩ := exists_ne_zero_smul_eq_zero_genusLatticeHomology_oneVertexPlumbing R
   -- The homology of the surgery cone is free, so it has no nonzero class killed by `U`.
   refine hz0 (F.injective (E.injective (funext fun i => ?_)))
   have h := congrFun (congrArg (fun x => E (F x)) hz) i

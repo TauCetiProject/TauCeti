@@ -174,14 +174,10 @@ theorem borromeanSurgeryConeMap_comp_piMap_borromeanSurgeryCurveAction (n : ℤ)
         LinearMap.piMap (fun s : ℤ => borromeanSurgeryCurveAction R s e) =
       LinearMap.piMap (fun _ : ℤ => borromeanCurveAction R e) ∘ₗ
         borromeanSurgeryConeMap R ι n := by
-  refine LinearMap.ext fun a => funext fun t => ?_
-  have hv := LinearMap.congr_fun
-    (borromeanVerticalMap_comp_borromeanSurgeryCurveAction (R := R) t e) (a t)
-  have hh := LinearMap.congr_fun
-    (borromeanHorizontalMap_comp_borromeanSurgeryCurveAction (R := R) (t - n) e) (a (t - n))
-  simp only [LinearMap.comp_apply] at hv hh
-  simp only [LinearMap.comp_apply, borromeanSurgeryConeMap_eq_add, LinearMap.coe_piMap,
-    Pi.map_apply, map_add, hv, hh]
+  rw [borromeanSurgeryConeMap_def]
+  exact surgeryConeMap_comp_piMap
+    (fun s => borromeanVerticalMap_comp_borromeanSurgeryCurveAction s e)
+    (fun s => borromeanHorizontalMap_comp_borromeanSurgeryCurveAction s e)
 
 /-! ### The exterior algebra relations -/
 

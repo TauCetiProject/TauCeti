@@ -210,6 +210,15 @@ noncomputable def borromeanSurgeryConeMap (n : ℤ) :
     (B := fun _ : ℤ => Finset (ι ⊕ ι) → R⟦X⟧) (n := n)
     (borromeanVerticalMap R) (borromeanHorizontalMap R)
 
+/-- `𝔻` is the surgery cone map `TauCeti.surgeryConeMap` of the vertical maps `v_s` and the
+horizontal maps `h_s`. -/
+theorem borromeanSurgeryConeMap_def (n : ℤ) :
+    borromeanSurgeryConeMap R ι n =
+      surgeryConeMap (A := fun _ : ℤ => Finset (ι ⊕ ι) → R⟦X⟧)
+        (B := fun _ : ℤ => Finset (ι ⊕ ι) → R⟦X⟧) (n := n)
+        (borromeanVerticalMap R) (borromeanHorizontalMap R) := by
+  rfl
+
 /-- The component of `𝔻 a` at `t` is `v_t (a_t) + h_{t - n} (a_{t - n})`. -/
 theorem borromeanSurgeryConeMap_eq_add (n : ℤ) (a : ℤ → Finset (ι ⊕ ι) → R⟦X⟧) (t : ℤ) :
     borromeanSurgeryConeMap R ι n a t =
