@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.Lipschitz.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 public import Mathlib.LinearAlgebra.CliffordAlgebra.SpinGroup
 public import TauCeti.LinearAlgebra.CliffordAlgebra.VectorNormalizer.Action
+import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
 
 /-!
 # The Lipschitz group acting on its quadratic space by twisted conjugation
@@ -53,6 +54,8 @@ surjectivity results.
   twisted conjugation is `(-1) ^ r` times ordinary conjugation.
 * `CliffordAlgebra.unitι_mul_ι_mul_inv_eq_neg_ι_reflection`: ordinary conjugation by a vector is
   the negative of the reflection in its orthogonal hyperplane.
+* `CliffordAlgebra.equivOfIsometry_reflectionOrthogonal`: the automorphism of the Clifford algebra
+  induced by a reflection is `x ↦ v (involute x) v⁻¹`.
 * `CliffordAlgebra.lipschitzVectorAction_unitι`: **a vector acts by the reflection in its
   orthogonal hyperplane.** This is the identification of the generators referred to above.
 * `CliffordAlgebra.lipschitzVectorAction_map_app`: twisted conjugation by a Lipschitz
@@ -195,6 +198,26 @@ theorem unitι_mul_ι_mul_inv_eq_neg_ι_reflection (v m : M) [Invertible (Q v)] 
   have htwisted := twistedConj_ι_eq_reflection Q v (coe_unitι v) m
   rw [twistedConj_apply] at htwisted
   simpa only [neg_neg] using (congrArg Neg.neg (htwisted.symm.trans hsign)).symm
+
+omit [Invertible (2 : R)] in
+/-- **The automorphism of a reflection is a twisted conjugation**: the automorphism of the Clifford
+algebra induced by the reflection in a vector `v` of invertible norm is
+`x ↦ v (involute x) v⁻¹`. -/
+theorem equivOfIsometry_reflectionOrthogonal (v : M) [Invertible (Q v)]
+    (x : CliffordAlgebra Q) :
+    equivOfIsometry (QuadraticMap.orthogonalGroupEquivIsometryEquiv _
+        (QuadraticMap.reflectionOrthogonal Q v)) x =
+      (unitι Q v : CliffordAlgebra Q) * involute x *
+        (((unitι Q v)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) := by
+  induction x using CliffordAlgebra.induction with
+  | algebraMap r =>
+    rw [AlgEquiv.commutes, AlgHom.commutes, ← Algebra.commutes, mul_assoc, Units.mul_inv, mul_one]
+  | ι m =>
+    rw [involute_ι, mul_neg, neg_mul, unitι_mul_ι_mul_inv_eq_neg_ι_reflection, neg_neg,
+      equivOfIsometry_ι, QuadraticMap.coe_orthogonalGroupEquivIsometryEquiv,
+      QuadraticMap.coe_reflectionOrthogonal]
+  | mul x y hx hy => simp only [map_mul, hx, hy, mul_assoc, Units.inv_mul_cancel_left]
+  | add x y hx hy => simp only [map_add, hx, hy, mul_add, add_mul]
 
 /-- Twisted conjugation by a vector of invertible norm is the reflection in its orthogonal
 hyperplane. Only the value of the unit matters, so this is stated for an arbitrary unit whose value

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 import TauCeti.Data.Fintype.Fin
+import TauCeti.RepresentationTheory.IsPermutation
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Degrees
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 
@@ -43,8 +44,6 @@ invertible. The cases `n = 0` and `n = 1` are included: the invariant algebra is
 
 ## Main results
 
-* `Representation.ofMulAction_dual_dualBasis`: the contragredient action permutes the coordinate
-  functions.
 * `Representation.equivMvPolynomial_symmetricAlgebra_ofMulAction_dual`: on polynomials in the
   coordinates, `g` acts by renaming the variables along `g • ·`.
 * `Representation.mem_symmetricAlgebraInvariants_ofMulAction_dual_iff`: a polynomial function is
@@ -79,16 +78,6 @@ variable (K : Type*) [CommRing K]
 section MulAction
 
 variable {G σ : Type*} [Group G] [MulAction G σ] [Finite σ] [DecidableEq σ]
-
-/-- The contragredient of a permutation representation permutes the coordinate functions: `g`
-sends the coordinate `xᵢ` to `x_(g • i)`. -/
-theorem ofMulAction_dual_dualBasis (g : G) (i : σ) :
-    (ofMulAction K G σ).dual g ((MonoidAlgebra.basis σ K).dualBasis i) =
-      (MonoidAlgebra.basis σ K).dualBasis (g • i) := by
-  refine (MonoidAlgebra.basis σ K).ext fun j ↦ ?_
-  rw [dual_apply, Module.Dual.transpose_apply, LinearMap.comp_apply, basis_apply,
-    ofMulAction_single]
-  simp only [← basis_apply, Module.Basis.dualBasis_apply_self, inv_smul_eq_iff]
 
 /-- In the coordinates of a permutation representation, `g` acts on polynomial functions by
 renaming each variable `xᵢ` to `x_(g • i)`. -/

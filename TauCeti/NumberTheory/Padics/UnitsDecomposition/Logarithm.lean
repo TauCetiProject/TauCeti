@@ -54,6 +54,8 @@ At `p = 2` the modulus `q = 4` cannot be lowered to `2`: `-1` has order two, so
   `TauCeti.unitsPrincipal_le_unitsPrincipal_padicUnitsDepth_iff`: `1 + p^f ℤ_p ⊆ 1 + qℤ_p`
   exactly when `f ≥ k`.
 * `TauCeti.unitsPrincipalLogEquiv p`: the logarithm `1 + qℤ_p ≃ₜ* ℤ_p`, `u ↦ log u / q`.
+* `TauCeti.LogNormalization p`: a choice of group isomorphism, supplied by
+  `TauCeti.LogNormalization.nonempty`.
 * `TauCeti.padicUnitsGenerator p`: the unit `γ = exp q`, with
   `TauCeti.topologicalClosure_zpowers_padicUnitsGenerator`,
   `TauCeti.topologicallyGenerates_padicUnitsGenerator` (inside the subgroup `1 + qℤ_p`),
@@ -291,6 +293,21 @@ theorem coe_unitsPrincipalLogEquiv_symm_apply (s : Multiplicative ℤ_[p]) :
   rw [unitsPrincipalLogEquiv, ContinuousMulEquiv.symm_trans_apply,
     ContinuousMulEquiv.symm_trans_apply]
   exact coe_deepUnitExpLogEquiv_symm_apply _ _
+
+section
+
+variable {ℓ : ℕ} [Fact ℓ.Prime]
+
+variable (ℓ) in
+/-- A choice of logarithm on the torsion-free principal units. -/
+abbrev LogNormalization :=
+  unitsPrincipal ℓ (padicUnitsDepth ℓ) ≃* Multiplicative ℤ_[ℓ]
+
+/-- The normalized analytic logarithm supplies such a choice at every prime. -/
+theorem LogNormalization.nonempty : Nonempty (LogNormalization ℓ) :=
+  ⟨(unitsPrincipalLogEquiv ℓ).toMulEquiv⟩
+
+end
 
 /-! ### The generator `γ = exp q` -/
 

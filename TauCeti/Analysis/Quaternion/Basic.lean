@@ -15,9 +15,9 @@ This file develops basic facts about a real seminormed inner-product space with 
 right action by the quaternions. Right multiplication by quaternions scales inner products. For a
 unit vector in a seminormed module, it gives a linear isometry from the quaternions onto the
 corresponding quaternionic line, without requiring an inner product. The file also records the
-real dimension of a finite quaternionic coordinate space, finds unit vectors orthogonal to a
-quaternionic line in real dimension above four, and packages the standard basis
-`1, i, j, k` of the quaternions as an orthonormal basis.
+real dimension of a finite quaternionic coordinate space and its real coordinates, finds unit
+vectors orthogonal to a quaternionic line in real dimension above four, and packages the standard
+basis `1, i, j, k` of the quaternions as an orthonormal basis.
 
 ## Main declarations
 
@@ -33,10 +33,18 @@ quaternionic line in real dimension above four, and packages the standard basis
 * `TauCeti.finrank_piLp_quaternion`: a finite quaternionic coordinate space has real dimension
   four times the number of coordinates.
 * `TauCeti.finrank_piLp_quaternion_fin_succ`: `ℍᵏ⁺¹` has real dimension `(4k + 3) + 1`.
+* `TauCeti.quaternionPiLpRealCoords`: the real coordinates `ℍⁱ ≃L[ℝ] ℝ⁴ⁱ`, listing the
+  coordinates `re, imI, imJ, imK` of each quaternionic coordinate in turn, with
+  `TauCeti.quaternionPiLpRealCoords_apply` and `TauCeti.quaternionPiLpRealCoords_symm_apply`
+  computing it and its inverse.
 * `Quaternion.orthonormalBasisOneIJK`: the basis `1, i, j, k` of `ℍ` as an orthonormal basis.
-* `Quaternion.normSq_inv_norm_smul_star`, `Quaternion.mul_inv_norm_smul_star`: for nonzero `q`,
-  normalizing `star q` by `‖q‖⁻¹` gives a unit quaternion, and right multiplication by it sends any
-  `q` to the nonnegative real quaternion `‖q‖`.
+* `Quaternion.normSq_inv_norm_smul_star`, `Quaternion.norm_inv_norm_smul_star`,
+  `Quaternion.mul_inv_norm_smul_star`: for nonzero `q`, normalizing `star q` by `‖q‖⁻¹` gives a
+  unit quaternion, and right multiplication by it sends any `q` to the nonnegative real quaternion
+  `‖q‖`.
+* `Quaternion.mul_inv_norm_smul_star_mul`, `Quaternion.continuousAt_inv_norm_smul_star`: the unit
+  quaternion `‖q‖⁻¹ • star q` changes by `star c` on the left when `q` is multiplied on the right
+  by a unit quaternion `c`, and depends continuously on nonzero `q`.
 -/
 
 public section
@@ -84,6 +92,30 @@ theorem Quaternion.mul_inv_norm_smul_star (q : ℍ) :
   · have hn : ‖q‖ ≠ 0 := norm_ne_zero_iff.2 hq
     rw [mul_smul_comm, self_mul_star, normSq_eq_norm_mul_self, ← coe_mul_eq_smul, ← coe_mul,
       ← mul_assoc, inv_mul_cancel₀ hn, one_mul]
+
+/-- For any nonzero Hamilton quaternion `q`, `(‖q‖⁻¹ : ℝ) • star q` is a unit quaternion. -/
+theorem Quaternion.norm_inv_norm_smul_star {q : ℍ} (hq : q ≠ 0) :
+    ‖(‖q‖⁻¹ : ℝ) • star q‖ = 1 := by
+  rw [norm_smul, norm_star, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hq)]
+
+/-- Multiplying a Hamilton quaternion `q` on the right by a unit quaternion `c` multiplies
+`(‖q‖⁻¹ : ℝ) • star q` on the left by `c⁻¹ = star c`. -/
+theorem Quaternion.mul_inv_norm_smul_star_mul {c : ℍ} (hc : ‖c‖ = 1) (q : ℍ) :
+    c * ((‖q * c‖⁻¹ : ℝ) • star (q * c)) = (‖q‖⁻¹ : ℝ) • star q := by
+  have hcc : c * star c = 1 := by
+    rw [self_mul_star, normSq_eq_norm_mul_self, hc, mul_one, coe_one]
+  rw [norm_mul, hc, mul_one, star_mul, mul_smul_comm, ← mul_assoc, hcc, one_mul]
+
+/-- For a positive real number `r`, `(‖r‖⁻¹ : ℝ) • star r = 1` in the Hamilton quaternions. -/
+theorem Quaternion.inv_norm_smul_star_coe {r : ℝ} (hr : 0 < r) :
+    (‖(r : ℍ)‖⁻¹ : ℝ) • star (r : ℍ) = 1 := by
+  rw [norm_coe, Real.norm_of_nonneg hr.le, star_coe, ← coe_smul, smul_eq_mul,
+    inv_mul_cancel₀ hr.ne', coe_one]
+
+/-- `q ↦ (‖q‖⁻¹ : ℝ) • star q` is continuous at every nonzero Hamilton quaternion. -/
+theorem Quaternion.continuousAt_inv_norm_smul_star {q : ℍ} (hq : q ≠ 0) :
+    ContinuousAt (fun q : ℍ ↦ (‖q‖⁻¹ : ℝ) • star q) q :=
+  (continuous_norm.continuousAt.inv₀ (norm_ne_zero_iff.2 hq)).smul continuous_star.continuousAt
 
 namespace TauCeti
 
@@ -179,5 +211,38 @@ theorem finrank_piLp_quaternion_fin_succ (p : ℝ≥0∞) (k : ℕ) :
     finrank ℝ (PiLp p fun _ : Fin (k + 1) ↦ ℍ) = 4 * k + 3 + 1 := by
   rw [finrank_piLp_quaternion, Fintype.card_fin]
   omega
+
+/-- **The real coordinates of `ℍⁱ`**, for `m = 4i`: the vector `v` of
+`PiLp p (fun _ : Fin i ↦ ℍ)` goes to the real vector listing the four coordinates
+`re, imI, imJ, imK` of `v 0`, then those of `v 1`, and so on
+(`TauCeti.quaternionPiLpRealCoords_apply`). It is the coordinate isomorphism of the `ℝ`-basis
+`{eⱼ, i • eⱼ, j • eⱼ, k • eⱼ}` of `ℍⁱ`, indexed in this order. -/
+noncomputable def quaternionPiLpRealCoords (p : ℝ≥0∞) [Fact (1 ≤ p)] {i m : ℕ} (hm : 4 * i = m) :
+    (PiLp p fun _ : Fin i ↦ ℍ) ≃L[ℝ] (Fin m → ℝ) :=
+  (((QuaternionAlgebra.basisOneIJK (-1 : ℝ) 0 (-1)).smulTower (PiLp.basisFun p ℍ (Fin i))).reindex
+    ((Equiv.prodComm _ _).trans (finProdFinEquiv.trans (finCongr (by omega))))).equivFun
+    |>.toContinuousLinearEquiv
+
+/-- The coordinates `4j, 4j + 1, 4j + 2, 4j + 3` of `quaternionPiLpRealCoords p hm v` are the
+coordinates `re, imI, imJ, imK` of `v j`. -/
+@[simp]
+theorem quaternionPiLpRealCoords_apply (p : ℝ≥0∞) [Fact (1 ≤ p)] {i m : ℕ} (hm : 4 * i = m)
+    (v : PiLp p fun _ : Fin i ↦ ℍ) (j : Fin i) (a : Fin 4) :
+    quaternionPiLpRealCoords p hm v (Fin.cast (by omega) (finProdFinEquiv (j, a))) =
+      ![(v j).re, (v j).imI, (v j).imJ, (v j).imK] a := by
+  simp [quaternionPiLpRealCoords, Module.Basis.smulTower_repr]
+
+/-- The coordinate `j` of `(quaternionPiLpRealCoords p hm).symm x` is the quaternion whose
+coordinates `re, imI, imJ, imK` are the coordinates `4j, 4j + 1, 4j + 2, 4j + 3` of `x`. -/
+@[simp]
+theorem quaternionPiLpRealCoords_symm_apply (p : ℝ≥0∞) [Fact (1 ≤ p)] {i m : ℕ} (hm : 4 * i = m)
+    (x : Fin m → ℝ) (j : Fin i) :
+    (quaternionPiLpRealCoords p hm).symm x j =
+      ⟨x (Fin.cast (by omega) (finProdFinEquiv (j, (0 : Fin 4)))),
+        x (Fin.cast (by omega) (finProdFinEquiv (j, (1 : Fin 4)))),
+        x (Fin.cast (by omega) (finProdFinEquiv (j, (2 : Fin 4)))),
+        x (Fin.cast (by omega) (finProdFinEquiv (j, (3 : Fin 4))))⟩ := by
+  conv_rhs => rw [← (quaternionPiLpRealCoords p hm).apply_symm_apply x]
+  ext <;> simp
 
 end TauCeti

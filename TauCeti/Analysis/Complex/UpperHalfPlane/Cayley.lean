@@ -119,7 +119,7 @@ The real inverse coordinate API is adapted from Kitware DKPS
 public section
 
 open Bornology Complex Filter Metric Set Topology
-open scoped ContDiff
+open scoped ComplexConjugate ContDiff
 
 namespace TauCeti
 
@@ -132,6 +132,12 @@ theorem add_I_ne_zero_of_im_nonneg {z : ℂ} (hz : 0 ≤ z.im) : z + I ≠ 0 := 
 /-- The squared distances from `z` to `-i` and to `i` differ by `4 * z.im`. -/
 theorem norm_add_I_sq (z : ℂ) : ‖z + I‖ ^ 2 = ‖z - I‖ ^ 2 + 4 * z.im := by
   simp only [Complex.sq_norm, normSq_apply, add_re, add_im, sub_re, sub_im, I_re, I_im]
+  ring
+
+/-- The distance from `i` to `conj z` is the distance from `z` to `-i`. -/
+theorem norm_I_sub_conj (z : ℂ) : ‖I - conj z‖ = ‖z + I‖ := by
+  rw [← RCLike.norm_conj, map_sub, conj_conj, conj_I, ← norm_neg]
+  congr 1
   ring
 
 /-- On the closed upper half-plane, the denominator of the Cayley transform has norm at least
