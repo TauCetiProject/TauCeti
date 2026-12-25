@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Basic
 public import TauCeti.AlgebraicGeometry.Sites.Big.SmallZariski
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Quasicoherent
 public import TauCeti.AlgebraicGeometry.Sites.TopologyComparison
+public import TauCeti.CategoryTheory.Functor.KanExtension.Adjunction
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.Edge.Basic
 
 import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.Quasicoherent
@@ -126,9 +127,8 @@ theorem isZero_sheafHigherDirectImage_opensToEtale_etaleSheaf_succ (F : S.Module
   refine (TopCat.Presheaf.isZero_presheafToSheaf_obj_iff _).2 fun x U s hx ↦ ?_
   obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
     S.isBasis_affineOpens.exists_subset_of_mem_open hx U.isOpen
-  -- The underlying scheme of `(opensToEtale S).obj V` is the open subscheme `V`
-  -- (`opensToEtale_obj_left`), which is affine.
-  have : IsAffine ((opensToEtale S).obj V).left := hV
+  -- The underlying scheme of `(opensToEtale S).obj V` is the open subscheme `V`, which is affine.
+  have : IsAffine ((opensToEtale S).obj V).left := by rw [opensToEtale_obj_left]; exact hV
   have := subsingleton_H'_etaleSheaf_succ_of_isAffine q F ((opensToEtale S).obj V)
   exact ⟨V, hVU, hxV, Subsingleton.elim _ _⟩
 
