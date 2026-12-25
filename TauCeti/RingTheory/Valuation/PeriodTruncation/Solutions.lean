@@ -61,6 +61,12 @@ theorem mem_exactPeriodSolutions {x : ι → v.integer} :
       ∀ t, x t ^ p = (-(p : v.integer)) ^ w t * ∑ s, L s t * x s := by
   simp [exactPeriodSolutions, Matrix.mulVec_apply_eq_sum]
 
+/-- Membership in `Valuation.exactPeriodSolutions` in matrix-vector form:
+`x t ^ p = (-p) ^ w t * (Lᵀ *ᵥ x) t` for every `t`. -/
+theorem mem_exactPeriodSolutions_iff_mulVec {x : ι → v.integer} :
+    x ∈ v.exactPeriodSolutions p w L ↔ ∀ t, x t ^ p = (-(p : v.integer)) ^ w t * (Lᵀ *ᵥ x) t :=
+  Iff.rfl
+
 namespace PeriodTruncation
 
 variable [Fact p.Prime] {W : Type*} [CommRing W] {σ : W →+* W}
