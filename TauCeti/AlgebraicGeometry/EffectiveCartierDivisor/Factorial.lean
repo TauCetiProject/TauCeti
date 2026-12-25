@@ -16,6 +16,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import Mathlib.AlgebraicGeometry.Properties
 import Mathlib.RingTheory.Ideal.UFD
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
@@ -76,6 +77,10 @@ In the namespace `AlgebraicGeometry.Scheme.IdealSheafData`:
 * `AlgebraicGeometry.Scheme.Hom.isEffectiveCartier_ker_of_topologicalKrullDim_eq`: on an integral
   scheme of dimension `n + 1` locally of finite type over a field, with factorial local rings, the
   ideal sheaf of any integral closed subscheme of dimension `n` is an effective Cartier divisor;
+* `AlgebraicGeometry.Scheme.Hom.exists_codimensionOnePoint_specializes_map_of_specializes`: the
+  inverse image of a prime divisor under a morphism from a locally Noetherian integral scheme to
+  a locally Noetherian scheme with factorial local rings, if it does not contain the generic
+  point, has codimension-one components through each of its points;
 * `span_singleton_eq_prod_stalkIdeal_vanishingIdeal`: in the factorial local ring `𝒪_{X,x}` of a
   locally Noetherian integral scheme, a nonzero germ generates the product of the stalk ideals
   at `x` of the prime divisors `closure {η}` over the codimension-one generizations `η` of `x`,
@@ -376,3 +381,32 @@ theorem ofIdealTop_span_singleton_eq_prod_vanishingIdeal
 end Principal
 
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace AlgebraicGeometry.Scheme
+
+open TauCeti.AlgebraicGeometry (CodimensionOnePoint)
+
+/-- **Pulling back a prime divisor along a morphism.** Let `φ : X ⟶ P` be a morphism from a
+locally Noetherian integral scheme to a locally Noetherian scheme with factorial local rings, and
+let `z` be a codimension-one point of `P` that specializes to `φ x` but not to the image of the
+generic point of `X`. Then some codimension-one generization `w` of `x` maps into the closure of
+`z`. -/
+theorem Hom.exists_codimensionOnePoint_specializes_map_of_specializes
+    {X P : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X] [IsLocallyNoetherian P]
+    [∀ p : P, IsDomain (P.presheaf.stalk p)]
+    [∀ p : P, UniqueFactorizationMonoid (P.presheaf.stalk p)] (φ : X ⟶ P) {x : X}
+    (z : CodimensionOnePoint P) (hzx : (z : P) ⤳ φ x)
+    (hgen : ¬ (z : P) ⤳ φ (genericPoint X)) :
+    ∃ w : CodimensionOnePoint X, (w : X) ⤳ x ∧ (z : P) ⤳ φ w := by
+  -- The prime divisor `closure {z}` is an effective Cartier divisor, whose points are the
+  -- specializations of `z`.
+  let I := IdealSheafData.vanishingIdeal ⟨closure {(z : P)}, isClosed_closure⟩
+  have hmem (p : P) : p ∈ I.support ↔ (z : P) ⤳ p := by
+    rw [← SetLike.mem_coe, IdealSheafData.coe_support_vanishingIdeal, Closeds.coe_mk,
+      specializes_iff_mem_closure]
+  obtain ⟨w, hwx, hw⟩ := (IdealSheafData.isEffectiveCartier_vanishingIdeal_closure_singleton
+    z.property).exists_codimensionOnePoint_specializes_map_mem_support φ ((hmem _).mpr hzx)
+    (mt (hmem _).mp hgen)
+  exact ⟨w, hwx, (hmem _).mp hw⟩
+
+end AlgebraicGeometry.Scheme

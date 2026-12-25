@@ -1,0 +1,439 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Topology
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
+
+/-!
+# Continuous quantization between vector bundles by properly supported operators
+
+Let `M` be a manifold modelled on `ℝⁿ`, not necessarily compact, and `E`, `F` smooth complex vector
+bundles over `M`. A classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` is
+properly supported and its matrix entries `f ↦ χ ℓ(t' (P (f ψ t⁻¹ v)))` in all trivializations
+(`TauCeti.sectionEntry`) are classical pseudodifferential operators of order `m` on functions. The
+classical pseudodifferential operators of order `m` from `Γ(E)` to `Γ(F)` carry the coarsest
+topology for which all matrix entries are continuous, in the topology of the localized coefficient
+and remainder seminorms of the operators on functions
+(`TauCeti.sectionClassicalPseudodifferentialOperators.instTopologicalSpace`). They form a locally
+convex topological vector space.
+
+On a σ-compact manifold there is a linear map `Q` from the smooth positively homogeneous
+`Hom(E, F)`-valued symbols of degree `m` to these operators with `σ_m(Q(s)) = s`, such that a family
+`y ↦ Q(s y)` is continuous exactly when the readings of the symbols `s y` in all charts and
+trivializations are, in the `C^∞` seminorms on compact sets of positions times the unit sphere of
+frequencies
+(`TauCeti.exists_linearMap_sectionClassicalPrincipalSymbolLinearMap_eq_and_continuous_iff`). So
+every continuous family of principal symbols, for instance a homotopy of elliptic symbols, lifts to
+a continuous family of operators, starting at any prescribed operator `P₀` with the right principal
+symbol: take `P y = Q(s y) + P₀ - Q(s y₀)`
+(`TauCeti.exists_continuous_sectionClassicalPrincipalSymbolLinearMap_eq`).
+
+## The construction
+
+`Q` is the patched quantization `TauCeti.patchedSectionSymbolQuantization`, the locally finite sum
+
+`Q(s) u = ∑ᵢ ∑ⱼ ∑ₖ Q₀(sᵢⱼₖ) (θᵢ bₖ*(tᵢ u)) θᵢ t'ᵢ⁻¹ cⱼ`
+
+for the continuous quantization `Q₀` of scalar principal symbols
+(`TauCeti.exists_linearMap_classicalPrincipalSymbolLinearMap_eq_and_continuous_iff`) and the scalar
+readings `sᵢⱼₖ` of `s`. A matrix entry of the `(i, j, k)` term is `Q₀(sᵢⱼₖ)` multiplied on both
+sides by smooth functions, which is continuous in `Q₀(sᵢⱼₖ)`, and locally only finitely many `i`
+contribute.
+
+## Main results
+
+* `TauCeti.sectionClassicalPseudodifferentialOperators.continuous_iff`: a family of operators
+  between bundles is continuous exactly when all its matrix entries are.
+* `continuous_toSpanSingleton_comp_comp_cutoffFrameCoeff` and
+  `continuous_of_forall_apply_eq_finsum` (in the namespace
+  `TauCeti.sectionClassicalPseudodifferentialOperators`): scalar operators tensored with cut-off
+  frames, and locally finite sums, depend continuously on their terms.
+* `continuous_smul_left`, `continuous_comp_smul` and `continuous_smul_comp_smul_of_disjoint`
+  (in the same namespace): multiplication by a smooth function on either side is continuous, and
+  the off-diagonal pieces `f P g` of an operator, for `f` and `g` with disjoint supports, depend
+  continuously on it in every order.
+* `continuous_chartHomogeneousSymbol_sectionClassicalPrincipalSymbol` (in the same namespace): the
+  principal symbol depends continuously on the operator.
+* `TauCeti.continuous_patchedSectionSymbolQuantization`,
+  `TauCeti.exists_linearMap_sectionClassicalPrincipalSymbolLinearMap_eq_and_continuous_iff`: the
+  continuous linear quantization.
+* `TauCeti.exists_continuous_sectionClassicalPrincipalSymbolLinearMap_eq`: continuous lifts of
+  families of principal symbols, with a prescribed initial value.
+
+## References
+
+* R. B. Melrose, *Introduction to Microlocal Analysis*, §5.3, Proposition 5.2.
+* M. F. Atiyah and I. M. Singer, *The index of elliptic operators: I*, Ann. of Math. 87 (1968),
+  §5 (continuous families of symbols and operators).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Module OpenPartialHomeomorph Set TauCeti
+open scoped ContDiff Manifold Distributions Topology
+
+namespace TauCeti
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
+  [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
+  [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
+  [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  {m : ℝ}
+
+namespace sectionClassicalPseudodifferentialOperators
+
+/-! ### The topology -/
+
+/-- The topology of the classical pseudodifferential operators of order `m` between bundles: the
+coarsest one for which all matrix entries are continuous, in the topology of the localized
+coefficient and remainder seminorms of the operators of order `m` on functions. -/
+instance instTopologicalSpace :
+    TopologicalSpace
+      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+        m) :=
+  ⨅ (t : Trivialization V (π V E)) (_ : MemTrivializationAtlas t)
+    (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V)
+    (t' : Trivialization W (π W F)) (_ : MemTrivializationAtlas t')
+    (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ),
+    .induced (entry t ψ hψ v t' χ hχ ℓ) inferInstance
+
+instance instIsTopologicalAddGroup :
+    IsTopologicalAddGroup
+      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+        m) := by
+  refine isTopologicalAddGroup_iInf fun t ↦ isTopologicalAddGroup_iInf fun _ ↦
+    isTopologicalAddGroup_iInf fun ψ ↦ isTopologicalAddGroup_iInf fun hψ ↦
+    isTopologicalAddGroup_iInf fun v ↦ isTopologicalAddGroup_iInf fun t' ↦
+    isTopologicalAddGroup_iInf fun _ ↦ isTopologicalAddGroup_iInf fun χ ↦
+    isTopologicalAddGroup_iInf fun hχ ↦ isTopologicalAddGroup_iInf fun ℓ ↦
+    isTopologicalAddGroup_induced (entry t ψ hψ v t' χ hχ ℓ)
+
+/-- Addition is continuous. This is stated separately from `instIsTopologicalAddGroup`, whose
+addition comes from the additive group structure of the linear maps: instance search does not
+identify it with the addition of a submodule. -/
+instance instContinuousAdd :
+    ContinuousAdd
+      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+        m) :=
+  continuousAdd_iInf fun t ↦ continuousAdd_iInf fun _ ↦ continuousAdd_iInf fun ψ ↦
+    continuousAdd_iInf fun hψ ↦ continuousAdd_iInf fun v ↦ continuousAdd_iInf fun t' ↦
+    continuousAdd_iInf fun _ ↦ continuousAdd_iInf fun χ ↦ continuousAdd_iInf fun hχ ↦
+    continuousAdd_iInf fun ℓ ↦ continuousAdd_induced (entry t ψ hψ v t' χ hχ ℓ)
+
+instance instContinuousSMul :
+    ContinuousSMul ℂ
+      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+        m) :=
+  continuousSMul_iInf fun t ↦ continuousSMul_iInf fun _ ↦ continuousSMul_iInf fun ψ ↦
+    continuousSMul_iInf fun hψ ↦ continuousSMul_iInf fun v ↦ continuousSMul_iInf fun t' ↦
+    continuousSMul_iInf fun _ ↦ continuousSMul_iInf fun χ ↦ continuousSMul_iInf fun hχ ↦
+    continuousSMul_iInf fun ℓ ↦ continuousSMul_induced (entry t ψ hψ v t' χ hχ ℓ)
+
+instance instLocallyConvexSpace :
+    LocallyConvexSpace ℝ
+      (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+        m) :=
+  .iInf fun t ↦ .iInf fun _ ↦ .iInf fun ψ ↦ .iInf fun hψ ↦ .iInf fun v ↦ .iInf fun t' ↦
+    .iInf fun _ ↦ .iInf fun χ ↦ .iInf fun hχ ↦ .iInf fun ℓ ↦
+      .induced ((entry (m := m) t ψ hψ v t' χ hχ ℓ).restrictScalars ℝ)
+
+variable {X : Type*} [TopologicalSpace X]
+
+/-- **Continuous families of pseudodifferential operators between bundles.** A family of classical
+pseudodifferential operators of order `m` between bundles is continuous exactly when all its matrix
+entries are continuous families of operators on functions. -/
+theorem continuous_iff
+    {P : X → sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+      (F := F) m} :
+    Continuous P ↔ ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V)
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+      (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ),
+      Continuous fun y ↦ entry t ψ hψ v t' χ hχ ℓ (P y) := by
+  simp only [continuous_iInf_rng, continuous_induced_rng, Function.comp_def]
+
+/-- Each matrix entry depends continuously on the operator. -/
+theorem continuous_entry (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+    (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V)
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ) :
+    Continuous (entry (m := m) t ψ hψ v t' χ hχ ℓ) :=
+  continuous_iff.1 continuous_id t ψ hψ v t' χ hχ ℓ
+
+/-! ### Continuity of the operations -/
+
+/-- **Scalar operators tensored with cut-off frames are continuous.** For a cut-off frame
+coefficient `ρ ℓ(t u)` of the sections `u` of `E` and a smooth section `σ` of `F`, the operator
+`u ↦ A (ρ ℓ(t u)) σ` depends continuously on the scalar operator `A` of order `m`. -/
+theorem continuous_toSpanSingleton_comp_comp_cutoffFrameCoeff
+    (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+    (ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : tsupport ρ ⊆ t.baseSet) (ℓ : V →L[ℂ] ℂ)
+    (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    Continuous fun A : classicalPseudodifferentialOperators (n := n) (M := M) m ↦
+      (⟨_,
+        toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionClassicalPseudodifferentialOperators
+          A.property t ρ hρ ℓ σ⟩ :
+          sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+            m) := by
+  refine continuous_iff.2 fun t₀ _ ψ hψ v t' _ χ hχ ℓ' ↦ ?_
+  -- Each entry is `A` multiplied on both sides by smooth functions.
+  refine ((classicalPseudodifferentialOperators.continuous_mulLeft_comp
+    (t'.cutoffFrameCoeff χ hχ ℓ' σ)).comp
+      (classicalPseudodifferentialOperators.continuous_comp_mulLeft
+        (t.cutoffFrameCoeff ρ hρ ℓ (t₀.cutoffFrameSection ψ hψ v)))).congr fun A ↦ Subtype.ext ?_
+  rw [coe_entry_apply]
+  exact (sectionEntry_toSpanSingleton_comp_comp_cutoffFrameCoeff t₀ ψ hψ v t' χ hχ ℓ' A.val t ρ hρ
+    ℓ σ).symm
+
+/-- Multiplication on the left by a smooth function, `P ↦ g P`, is continuous. -/
+theorem continuous_smul_left (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
+        (W := W) (F := F) m ↦
+      (⟨_, smul_mem_sectionClassicalPseudodifferentialOperators P.property g⟩ :
+        sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+          m) := by
+  refine continuous_iff.2 fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_
+  -- Each entry of `g P` is the corresponding entry of `P` multiplied by `g` on the left.
+  refine ((classicalPseudodifferentialOperators.continuous_mulLeft_comp g).comp
+    (continuous_entry t ψ hψ v t' χ hχ ℓ)).congr fun P ↦ Subtype.ext ?_
+  simp only [Function.comp_apply, coe_entry_apply, sectionEntry_smul]
+
+/-- Multiplication on the right by a smooth function, `P ↦ P g`, is continuous. -/
+theorem continuous_comp_smul (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
+        (W := W) (F := F) m ↦
+      (⟨_, comp_smul_mem_sectionClassicalPseudodifferentialOperators P.property g⟩ :
+        sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+          m) := by
+  refine continuous_iff.2 fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_
+  -- Each entry of `P g` is the corresponding entry of `P` multiplied by `g` on the right.
+  refine ((classicalPseudodifferentialOperators.continuous_comp_mulLeft g).comp
+    (continuous_entry t ψ hψ v t' χ hχ ℓ)).congr fun P ↦ Subtype.ext ?_
+  simp only [Function.comp_apply, coe_entry_apply, sectionEntry_comp_smul]
+
+/-- **Off-diagonal pieces are continuous in every order.** If the smooth functions `f` and `g` have
+disjoint supports, then `P ↦ f P g` is continuous from the classical pseudodifferential operators of
+order `m` between bundles to those of any order `m'`. -/
+theorem continuous_smul_comp_smul_of_disjoint
+    {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hfg : Disjoint (tsupport f) (tsupport g))
+    (m' : ℝ) :
+    Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
+        (W := W) (F := F) m ↦
+      (⟨_,
+        sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
+          m' (smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators P.property hfg)⟩ :
+        sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+          m') := by
+  refine continuous_iff.2 fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_
+  -- Each entry of `f P g` is the off-diagonal piece `f A g` of the corresponding entry `A` of `P`.
+  refine ((classicalPseudodifferentialOperators.continuous_mulLeft_comp_comp_mulLeft_of_disjoint
+    hfg m').comp (continuous_entry t ψ hψ v t' χ hχ ℓ)).congr fun P ↦ Subtype.ext ?_
+  simp only [Function.comp_apply, coe_entry_apply, sectionEntry_smul_comp_smul]
+
+/-- **Locally finite sums of continuous families between bundles.** Let `Pᵢ(y)` be classical
+pseudodifferential operators of order `m` between bundles with outputs supported in the sets `Sᵢ` of
+a locally finite family, depending continuously on `y`. If `Q(y)` is a classical pseudodifferential
+operator of order `m` with `Q(y) = ∑ᵢ Pᵢ(y)`, then `Q(y)` depends continuously on `y`. -/
+theorem continuous_of_forall_apply_eq_finsum {ι : Type*} {S : ι → Set M} (hS : LocallyFinite S)
+    {P : X → ι → sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+      (F := F) m}
+    (hsupp : ∀ y i u, ((P y i).val u).tsupport ⊆ S i) (hP : ∀ i, Continuous fun y ↦ P y i)
+    {Q : X → sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+      (F := F) m}
+    (hQ : ∀ y u x, (Q y).val u x = ∑ᶠ i, (P y i).val u x) : Continuous Q := by
+  refine continuous_iff.2 fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_
+  refine classicalPseudodifferentialOperators.continuous_of_forall_apply_eq_finsum hS
+    (P := fun y i ↦ entry t ψ hψ v t' χ hχ ℓ (P y i)) (fun y i f ↦ ?_)
+    (fun i ↦ (continuous_entry t ψ hψ v t' χ hχ ℓ).comp (hP i)) fun y f x ↦ ?_
+  · have h : Function.support ((entry t ψ hψ v t' χ hχ ℓ (P y i)).val f) ⊆
+        {x | (P y i).val (f • t.cutoffFrameSection ψ hψ v) x ≠ 0} := fun x hx h ↦ hx (by simp [h])
+    exact (closure_mono h).trans (((P y i).val _).tsupport_def ▸ hsupp y i _)
+  · -- The entries of the sum are the sums of the entries.
+    have hlf (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+        LocallyFinite fun i ↦ {x | (P y i).val u x ≠ 0} :=
+      hS.subset fun i _ hz ↦ hsupp y i u (ContMDiffSection.mem_tsupport_of_ne_zero _ hz)
+    have h : (Q y).val = ContMDiffSection.locallyFiniteSum (fun i ↦ (P y i).val) hlf :=
+      LinearMap.ext fun u ↦ ContMDiffSection.ext fun x ↦ by
+        rw [hQ, ContMDiffSection.locallyFiniteSum_apply]
+    simp only [coe_entry_apply, h, sectionEntry_locallyFiniteSum_apply]
+
+variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
+
+/-- **The principal symbol depends continuously on the operator**: the reading of `σ_m(P)` in every
+pair of trivializations and every chart, localized by cutoffs, is a continuous function of the
+operator `P` between bundles, with values in the homogeneous symbols of degree `m`. -/
+theorem continuous_chartHomogeneousSymbol_sectionClassicalPrincipalSymbol
+    (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+    (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V)
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ)
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
+    Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
+        (W := W) (F := F) m ↦
+      e.chartHomogeneousSymbol he θ (mem_sectionHomogeneousCotangentSymbols_iff.1
+        (sectionClassicalPrincipalSymbolLinearMap n V E W F m P).property t ψ hψ v t' χ hχ ℓ) := by
+  -- The readings of `σ_m(P)` are the principal symbols of the entries of `P`.
+  have h (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+      (F := F) m) :
+      classicalPrincipalSymbolLinearMap n M m (entry t ψ hψ v t' χ hχ ℓ P) =
+        sectionSymbolReading n V E W F m t ψ hψ v t' χ hχ ℓ
+          (sectionClassicalPrincipalSymbolLinearMap n V E W F m P) :=
+    Subtype.ext <| funext₂ fun x ξ ↦ by
+      rw [coe_classicalPrincipalSymbolLinearMap_apply, coe_entry_apply,
+        classicalPrincipalSymbol_sectionEntry P.property, coe_sectionSymbolReading_apply,
+        coe_sectionClassicalPrincipalSymbolLinearMap_apply]
+  refine ((open classicalPseudodifferentialOperators in
+    continuous_chartHomogeneousSymbol_classicalPrincipalSymbol he θ).comp
+      (continuous_entry t ψ hψ v t' χ hχ ℓ)).congr fun P ↦ ?_
+  simp only [Function.comp_apply, h, chartHomogeneousSymbol_sectionSymbolReading]
+
+end sectionClassicalPseudodifferentialOperators
+
+/-! ### Continuity of the quantization of principal symbols -/
+
+section Quantization
+
+open sectionClassicalPseudodifferentialOperators
+
+variable [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] {X : Type*} [TopologicalSpace X]
+  {Q₀ : homogeneousCotangentSymbols n M m →ₗ[ℂ]
+    classicalPseudodifferentialOperators (n := n) (M := M) m}
+  {s : X → sectionHomogeneousCotangentSymbols n V E W F m}
+
+/-- **Quantizations over a common base set are continuous.** If the scalar quantizations of the
+readings `ρ(x) θ(x) ℓ(t'ₓ (s y (x, ξ) (t⁻¹ₓ v)))` of the symbols `s y` depend continuously on `y`,
+then so do the quantizations `TauCeti.frameSymbolQuantization` of the symbols `s y`. -/
+theorem continuous_frameSymbolQuantization
+    (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    (ρ θ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρF : tsupport ρ ⊆ t'.baseSet)
+    (hθE : tsupport θ ⊆ t.baseSet) (hθF : tsupport θ ⊆ t'.baseSet)
+    (hs : ∀ v ℓ, Continuous fun y ↦
+      Q₀ (sectionSymbolReading n V E W F m t θ hθE v t' ρ hρF ℓ (s y))) :
+    Continuous fun y ↦ frameSymbolQuantization Q₀ t t' ρ θ hρF hθE hθF (s y) := by
+  have h (j : Fin (finrank ℂ W)) (k : Fin (finrank ℂ V)) :=
+    (continuous_toSpanSingleton_comp_comp_cutoffFrameCoeff (m := m) t θ hθE
+      ((finBasis ℂ V).coord k).toContinuousLinearMap
+      (t'.cutoffFrameSection θ hθF (finBasis ℂ W j))).comp
+        (hs (finBasis ℂ V k) ((finBasis ℂ W).coord j).toContinuousLinearMap)
+  refine (continuous_finsetSum Finset.univ fun j _ ↦
+    continuous_finsetSum Finset.univ fun k _ ↦ h j k).congr fun y ↦ Subtype.ext ?_
+  simp [coe_frameSymbolQuantization_apply]
+
+/-- **The patched quantization between bundles is continuous.** If the scalar quantizations of the
+readings of the symbols `s y` in the trivializations `tᵢ` and `t'ᵢ` depend continuously on `y`, then
+so do the operators `Q(s y)`, for the patched quantization
+`TauCeti.patchedSectionSymbolQuantization`. -/
+theorem continuous_patchedSectionSymbolQuantization {ι : Type*}
+    (T : ι → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (T i)]
+    (T' : ι → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (T' i)]
+    (ρ θ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρF : ∀ i, tsupport (ρ i) ⊆ (T' i).baseSet)
+    (hθE : ∀ i, tsupport (θ i) ⊆ (T i).baseSet) (hθF : ∀ i, tsupport (θ i) ⊆ (T' i).baseSet)
+    (hθc : ∀ i, HasCompactSupport (θ i)) (hθf : LocallyFinite fun i ↦ tsupport (θ i))
+    (hs : ∀ i v ℓ, Continuous fun y ↦
+      Q₀ (sectionSymbolReading n V E W F m (T i) (θ i) (hθE i) v (T' i) (ρ i) (hρF i) ℓ (s y))) :
+    Continuous fun y ↦
+      patchedSectionSymbolQuantization Q₀ T T' ρ θ hρF hθE hθF hθc hθf (s y) :=
+  continuous_of_forall_apply_eq_finsum hθf
+    (fun y _ ↦ tsupport_frameSymbolQuantization_apply_subset Q₀ _ _ _ _ _ _ _ (s y))
+    (fun i ↦ continuous_frameSymbolQuantization (T i) (T' i) (ρ i) (θ i) (hρF i) (hθE i) (hθF i)
+      (hs i))
+    fun y ↦ patchedSectionSymbolQuantization_apply_apply Q₀ T T' ρ θ hρF hθE hθF hθc hθf (s y)
+
+variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [SigmaCompactSpace M]
+
+variable (n V E W F m) in
+/-- **A continuous linear quantization of principal symbols between bundles by properly supported
+operators.** On a σ-compact manifold, which need not be compact, there is a linear map `Q` from the
+smooth positively homogeneous `Hom(E, F)`-valued symbols of degree `m` on the cotangent bundle to
+the classical pseudodifferential operators of order `m` from `Γ(E)` to `Γ(F)` that inverts the
+principal symbol map, `σ_m(Q(s)) = s`, and is continuous with continuous inverse: a family
+`y ↦ Q(s y)` is continuous, in all localized coefficient and remainder seminorms, exactly when the
+readings of `s y` in all trivializations and charts, localized by cutoffs, are continuous families
+of homogeneous symbols, in the `C^∞` seminorms on compact sets of positions times the unit sphere of
+frequencies. -/
+theorem exists_linearMap_sectionClassicalPrincipalSymbolLinearMap_eq_and_continuous_iff :
+    ∃ Q : sectionHomogeneousCotangentSymbols n V E W F m →ₗ[ℂ]
+        sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F) m,
+      (∀ s, sectionClassicalPrincipalSymbolLinearMap n V E W F m (Q s) = s) ∧
+      ∀ {X : Type*} [TopologicalSpace X] {s : X → sectionHomogeneousCotangentSymbols n V E W F m},
+        Continuous (fun y ↦ Q (s y)) ↔
+          ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+            (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V)
+            (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+            (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ)
+            (e : OpenPartialHomeomorph M (CoordinateSpace n))
+            (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+            (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)),
+            Continuous fun y ↦ e.chartHomogeneousSymbol he θ
+              (mem_sectionHomogeneousCotangentSymbols_iff.1 (s y).property t ψ hψ v t' χ hχ ℓ) := by
+  obtain ⟨Q₀, hQ₀, hQ₀c⟩ :=
+    exists_linearMap_classicalPrincipalSymbolLinearMap_eq_and_continuous_iff n m M
+  obtain ⟨ρ, θ, hρF, hθE, hθF, hθc, hθf, hθρ, hρ⟩ :=
+    exists_finsum_eq_one_cutoff_eq_one_on_tsupport_subset_baseSet (n := n) V E W F
+  have hQ := sectionClassicalPrincipalSymbolLinearMap_patchedSectionSymbolQuantization Q₀
+    (trivializationAt V E) (trivializationAt W F) ρ θ hρF hθE hθF hθc hθf hQ₀ hθρ hρ
+  refine ⟨patchedSectionSymbolQuantization Q₀ (trivializationAt V E) (trivializationAt W F) ρ θ hρF
+    hθE hθF hθc hθf, hQ, fun {X _ s} ↦ ⟨fun h t _ ψ hψ v t' _ χ hχ ℓ e he θ ↦ ?_, fun h ↦ ?_⟩⟩
+  · -- The principal symbol depends continuously on the operator.
+    refine ((continuous_chartHomogeneousSymbol_sectionClassicalPrincipalSymbol t ψ hψ v t' χ hχ ℓ
+      he θ).comp h).congr fun y ↦ ?_
+    simp only [Function.comp_apply, hQ]
+  · exact continuous_patchedSectionSymbolQuantization _ _ ρ θ hρF hθE hθF hθc hθf fun x v ℓ ↦
+      hQ₀c.2 fun e he θ₀ ↦ by
+        simpa only [chartHomogeneousSymbol_sectionSymbolReading] using
+          h _ (θ x) (hθE x) v _ (ρ x) (hρF x) ℓ e he θ₀
+
+/-- **Continuous lifts of families of principal symbols between bundles, with a prescribed initial
+value.** On a σ-compact manifold, let `y ↦ s y` be a family of smooth positively homogeneous
+`Hom(E, F)`-valued symbols of degree `m` on the cotangent bundle whose readings in all
+trivializations and charts, localized by cutoffs, depend continuously on `y`, for instance a
+homotopy of elliptic symbols. Every classical pseudodifferential operator `P₀ : Γ(E) → Γ(F)` of
+order `m` with principal symbol `s y₀` extends to a continuous family of classical
+pseudodifferential operators `P y` of order `m` with principal symbols `s y` and `P y₀ = P₀`. It is
+`P y = Q(s y) + P₀ - Q(s y₀)` for the continuous linear quantization `Q` of
+`TauCeti.exists_linearMap_sectionClassicalPrincipalSymbolLinearMap_eq_and_continuous_iff`. -/
+theorem exists_continuous_sectionClassicalPrincipalSymbolLinearMap_eq
+    (hs : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V)
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+      (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ)
+      (e : OpenPartialHomeomorph M (CoordinateSpace n))
+      (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)),
+      Continuous fun y ↦ e.chartHomogeneousSymbol he θ
+        (mem_sectionHomogeneousCotangentSymbols_iff.1 (s y).property t ψ hψ v t' χ hχ ℓ))
+    {y₀ : X}
+    {P₀ : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+      m}
+    (hP₀ : sectionClassicalPrincipalSymbolLinearMap n V E W F m P₀ = s y₀) :
+    ∃ P : X → sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+        (F := F) m,
+      Continuous P ∧ (∀ y, sectionClassicalPrincipalSymbolLinearMap n V E W F m (P y) = s y) ∧
+        P y₀ = P₀ := by
+  obtain ⟨Q, hQ, hQc⟩ :=
+    exists_linearMap_sectionClassicalPrincipalSymbolLinearMap_eq_and_continuous_iff n V E W F m
+  have hQs : Continuous fun y ↦ Q (s y) := hQc.2 hs
+  refine ⟨fun y ↦ Q (s y) + (P₀ + (-1 : ℂ) • Q (s y₀)), hQs.add continuous_const, fun y ↦ ?_, ?_⟩
+  · simp only [map_add, map_smul, hQ, hP₀]
+    module
+  · module
+
+end Quantization
+
+end TauCeti
