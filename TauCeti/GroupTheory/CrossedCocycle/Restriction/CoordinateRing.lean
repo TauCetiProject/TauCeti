@@ -10,8 +10,9 @@ public import TauCeti.GroupTheory.CrossedCocycle.Coaction
 /-!
 # Restriction of crossed cocycles on coordinate rings
 
-Let a monoid `Q` act on a group functor `N` on commutative `k`-algebras, and let `f : Δ →* Δ'` be a
-homomorphism of monoids over `Q`. Suppose that `Spec A` and `Spec A'` represent the crossed cocycles
+Let a monoid `Q` act on a group functor `N` on commutative `k`-algebras, let `Δ` and `Δ'` be
+monoids over `Q`, and let `f : Δ → Δ'` be a map. The statements on the gauge action ask that `f`
+commutes with the maps to `Q`. Suppose that `Spec A` and `Spec A'` represent the crossed cocycles
 of `Δ` and of `Δ'` with values in `N`. A homomorphism `t : A → A'` corresponds to a morphism
 `Spec A' → Spec A`. This file treats the homomorphism `t` that corresponds to the restriction of
 crossed cocycles along `f`. The hypothesis on `t` is that it classifies the restriction of the
@@ -23,10 +24,8 @@ commutes with the gauge action.
 
 ## Main results
 
-* `TauCeti.crossedCocycleFunctor.homEquiv_comp_apply_of_homEquiv_apply_eq`: composition with `t` is
-  the restriction of crossed cocycles along `f`.
 * `TauCeti.crossedCocycleFunctor.surjective_of_homEquiv_apply_eq`: the restriction along a
-  surjective homomorphism is surjective on coordinate rings.
+  surjective map is surjective on coordinate rings.
 * `TauCeti.crossedCocycleFunctor.gaugeAction_coactAlgHom_comp`: the restriction is a homomorphism
   of comodule algebras for the gauge coactions.
 
@@ -57,24 +56,14 @@ variable {k : Type u} [CommRing k] {Q : Type v} [Monoid Q] (N : CommAlgCat.{a} k
   (e' : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η')
     fun _ _ f δ n ↦ hφ f (η' δ) n).CorepresentableBy A')
 
-variable {f : Δ →* Δ'} {t : A ⟶ A'}
+variable {f : Δ → Δ'} {t : A ⟶ A'}
   (ht : ∀ δ, DFunLike.coe (F := CrossedCocycle ((φ A').comp η)) (e.homEquiv t) δ =
     DFunLike.coe (F := CrossedCocycle ((φ A').comp η')) (e'.homEquiv (𝟙 A')) (f δ))
 
 include ht
 
-/-- If `t` classifies the restriction of the universal crossed cocycle along `f`, then composition
-with `t` is the restriction of crossed cocycles along `f`. -/
-theorem homEquiv_comp_apply_of_homEquiv_apply_eq {S : CommAlgCat.{a} k} (p : A' ⟶ S) (δ : Δ) :
-    DFunLike.coe (F := CrossedCocycle ((φ S).comp η)) (e.homEquiv (t ≫ p)) δ =
-      DFunLike.coe (F := CrossedCocycle ((φ S).comp η')) (e'.homEquiv p) (f δ) := by
-  refine (homEquiv_comp_apply _ _ _ e t p δ).trans ?_
-  refine (congrArg (N.map p) (ht δ)).trans ?_
-  refine (homEquiv_comp_apply _ _ _ e' (𝟙 A') p (f δ)).symm.trans ?_
-  rw [Category.id_comp]
-
-/-- **Restriction along a surjective homomorphism is a closed immersion.** Let `t : A ⟶ A'` classify
-the restriction of the universal crossed cocycle along a surjective homomorphism `f`. If the group
+/-- **Restriction along a surjective map is a closed immersion.** Let `t : A ⟶ A'` classify
+the restriction of the universal crossed cocycle along a surjective map `f`. If the group
 functor `N` preserves injective maps, for example if `N` is the functor of points of an affine
 group, then `t` is surjective. -/
 theorem surjective_of_homEquiv_apply_eq
@@ -125,12 +114,12 @@ theorem gaugeAction_act_comp {S : CommAlgCat.{a} k} (p : A' ⟶ S) (g : WithConv
   have hact : t ≫ CommAlgCat.ofHom ((gaugeAction N φ hφ ν η' e').act p.hom g) =
       CommAlgCat.ofHom ((gaugeAction N φ hφ ν η e).act (t ≫ p).hom g) :=
     e.homEquiv.injective <| CrossedCocycle.ext fun δ ↦ by
-      refine (homEquiv_comp_apply_of_homEquiv_apply_eq N φ hφ e e' ht _ δ).trans ?_
+      refine (homEquiv_comp_apply_of_homEquiv_apply_eq N _ _ _ _ e e' ht _ δ).trans ?_
       refine (congrArg (fun c : CrossedCocycle ((φ S).comp η') ↦ c (f δ))
         (homEquiv_gaugeAction_act N φ hφ ν η' e' p g)).trans ?_
       refine Eq.trans ?_ (congrArg (fun c : CrossedCocycle ((φ S).comp η) ↦ c δ)
         (homEquiv_gaugeAction_act N φ hφ ν η e (t ≫ p) g)).symm
-      exact key _ _ _ δ (homEquiv_comp_apply_of_homEquiv_apply_eq N φ hφ e e' ht p δ)
+      exact key _ _ _ δ (homEquiv_comp_apply_of_homEquiv_apply_eq N _ _ _ _ e e' ht p δ)
   exact congrArg CommAlgCat.Hom.hom hact
 
 /-- The restriction of crossed cocycles is compatible with the gauge coactions. -/
