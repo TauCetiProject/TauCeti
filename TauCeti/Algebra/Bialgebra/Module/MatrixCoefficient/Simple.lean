@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Semisimple.Burnside
 import TauCeti.Algebra.DirectSum.Module
 
 /-!
-# Matrix coefficients of non-isomorphic simple modules are linearly independent
+# Matrix coefficients of non-isomorphic split simple modules are linearly independent
 
 Let `A` be an algebra over a field `K` and `(Mᵢ)` a family of finite-dimensional `A`-modules. The
 matrix coefficients `c_{φ,m}(a) = φ (a • m)` of the `Mᵢ`, elements of the full linear dual
@@ -175,10 +175,12 @@ variable {K A ι : Type*} [Field K] [Ring A] [Algebra K A] {M : ι → Type*}
   [∀ i, AddCommGroup (M i)] [∀ i, Module K (M i)] [∀ i, Module A (M i)]
   [∀ i, IsScalarTower K A (M i)] [∀ i, FiniteDimensional K (M i)]
 
-/-- **Matrix coefficients of non-isomorphic simple modules are linearly independent.** For
-pairwise non-isomorphic finite-dimensional modules `Mᵢ` on which `A` acts through all of
-`End_K(Mᵢ)`, the matrix coefficient map `⨁ᵢ Mᵢ* ⊗ Mᵢ → A*` is injective. Each nonzero `Mᵢ` is then
-simple (`IsSimpleModule.of_lsmul_surjective`). -/
+/-- **Matrix coefficients of non-isomorphic absolutely simple (dense-action) modules are
+linearly independent.** For pairwise non-isomorphic finite-dimensional modules `Mᵢ` on which `A`
+acts through all of `End_K(Mᵢ)`, the matrix coefficient map `⨁ᵢ Mᵢ* ⊗ Mᵢ → A*` is injective.
+Each nonzero `Mᵢ` is then simple (`IsSimpleModule.of_lsmul_surjective`). Surjectivity of the
+action cannot be weakened to simplicity: `ℂ` is a simple module over the `ℝ`-algebra `ℂ`, but
+`ℂ* ⊗ ℂ` has real dimension `4` and the dual of `ℂ` only `2`. -/
 theorem directSumMatrixCoefficientTensor_injective_of_surjective [DecidableEq ι]
     (hM : Pairwise fun i j => IsEmpty (M i ≃ₗ[A] M j))
     (hs : ∀ i, Function.Surjective (Algebra.lsmul K K (M i) : A →ₐ[K] Module.End K (M i))) :
