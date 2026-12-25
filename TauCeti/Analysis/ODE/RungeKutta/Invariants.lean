@@ -42,6 +42,9 @@ that enter its symplecticity.
   `algStabMatrix = 0`, every step preserves every quadratic invariant `u ↦ B u u` of the field.
 * `TauCeti.ButcherTableau.norm_add_smul_sum_eq_of_isStage`: in particular, if
   `algStabMatrix = 0` and `⟪f t u, u⟫ = 0` for all `t`, `u`, every step preserves the norm.
+* `TauCeti.ButcherTableau.map_add_smul_increment` and
+  `TauCeti.ButcherTableau.bilin_add_smul_increment`: linear and quadratic invariants for the step
+  `y + h • T.increment f t y h`.
 * `TauCeti.ButcherTableau.algStabMatrix_eq_zero_iff`: Cooper's condition entrywise,
   `b i * A i j + b j * A j i = b i * b j`.
 
@@ -97,6 +100,29 @@ theorem bilin_add_smul_sum_eq_of_isStage (hT : T.algStabMatrix = 0) (B : E →�
   rw [T.bilin_add_smul_sum_eq, hT]
   simp only [hstage, Matrix.zero_apply, zero_smul, smul_zero, Finset.sum_const_zero, add_zero,
     sub_zero]
+
+/-- The step `y + h • T.increment f t y h` preserves every linear invariant of the field. The stage
+equations need not be solvable: if they do not have exactly one solution, the increment is `0` by
+convention. -/
+theorem map_add_smul_increment {F : Type*} [FunLike F E P] [LinearMapClass F ℝ E P]
+    (ℓ : F) (hℓ : ∀ t u, ℓ (f t u) = 0) (t h : ℝ) (y : E) :
+    ℓ (y + h • T.increment f t y h) = ℓ y := by
+  by_cases hk : ∃! k, T.IsStage f t y h k
+  · rw [increment_def]
+    exact map_add_smul_sum_eq_of_isStage ℓ hℓ (isStage_stages hk)
+  · simp [increment_def, stages_of_not_existsUnique hk]
+
+/-- If the algebraic-stability matrix of the tableau vanishes, the step
+`y + h • T.increment f t y h` preserves every quadratic invariant of the field. The stage equations
+need not be solvable: if they do not have exactly one solution, the increment is `0` by
+convention. -/
+theorem bilin_add_smul_increment (hT : T.algStabMatrix = 0) (B : E →ₗ[ℝ] E →ₗ[ℝ] P)
+    (hB : ∀ t u, B (f t u) u + B u (f t u) = 0) (t h : ℝ) (y : E) :
+    B (y + h • T.increment f t y h) (y + h • T.increment f t y h) = B y y := by
+  by_cases hk : ∃! k, T.IsStage f t y h k
+  · rw [increment_def]
+    exact bilin_add_smul_sum_eq_of_isStage hT B hB (isStage_stages hk)
+  · simp [increment_def, stages_of_not_existsUnique hk]
 
 /-- If the algebraic-stability matrix of the tableau vanishes and the field is orthogonal to the
 state, `⟪f t u, u⟫ = 0` for all `t` and `u`, every Runge–Kutta step preserves the norm:
