@@ -73,13 +73,11 @@ private theorem isGaloisGroup_and_finite :
       FaithfulSMul C B ∧ IsGaloisGroup H C B ∧ Module.Finite A C := by
   have : IsDomain A := (IsFractionRing.injective A K).isDomain _
   have : FaithfulSMul A M := .trans A K M
-  have : IsScalarTower A C B := .of_algebraMap_eq fun a ↦
-    _root_.IsIntegralClosure.algebraMap_injective B A M <| by
-      rw [← IsScalarTower.algebraMap_apply A B M, ← IsScalarTower.algebraMap_apply C B M,
-        IsScalarTower.algebraMap_apply C (fixedField H) M,
-        ← IsScalarTower.algebraMap_apply A C (fixedField H),
-        IsScalarTower.algebraMap_apply A K (fixedField H),
-        ← IsScalarTower.algebraMap_apply K (fixedField H) M, ← IsScalarTower.algebraMap_apply A K M]
+  have : IsScalarTower A (fixedField H) M := .to₁₃₄ A K (fixedField H) M
+  have : IsScalarTower A C M := .to₁₂₄ A C (fixedField H) M
+  have : FaithfulSMul B M := (faithfulSMul_iff_algebraMap_injective B M).mpr
+    (_root_.IsIntegralClosure.algebraMap_injective B A M)
+  have : IsScalarTower A C B := .to₁₂₃ A C B M
   obtain ⟨_, _⟩ := isGaloisGroup_fixedField_and_faithfulSMul (A := A) (B := B) H C
   exact ⟨inferInstance, (_root_.IsIntegralClosure.algebraMap_injective B A M).isDomain _,
     .tower_bot A B M, .of_isIntegralClosure Gal(M/K) A B K M, inferInstance, inferInstance,
@@ -106,7 +104,8 @@ theorem isEtaleAt_iff_forall_mem_of_eq_ker {Ω : Type*} [Ring Ω] [IsDomain Ω] 
     {q : Ideal C} [q.IsPrime] (hq : q = RingHom.ker (c.comp (algebraMap C B))) :
     Algebra.IsEtaleAt A q ↔ ∀ σ : Gal(M/K), (∀ x, c (σ • x) = c x) → σ ∈ H := by
   have := RingHom.ker_isPrime c
-  obtain rfl : q = (RingHom.ker c).under C := by rw [hq, ← RingHom.comap_ker]
+  obtain rfl : q = (RingHom.ker c).under C := by
+    rw [hq, ← RingHom.comap_ker, Ideal.under_def]
   rw [isEtaleAt_under_iff_inertia_le (K := K) H C, IsMemLE.le_iff_mem_imp_mem]
   simp only [RingHom.mem_inertia_ker_iff]
 

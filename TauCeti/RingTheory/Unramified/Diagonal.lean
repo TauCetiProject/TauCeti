@@ -117,25 +117,32 @@ theorem ext_of_isUnramifiedAt_of_forall_sub_mem {R S T : Type*} [CommRing R] [Co
     [q.IsPrime] [Algebra.IsUnramifiedAt R q] (Q : Ideal T) [Q.IsPrime] {f g : S →ₐ[R] T}
     (hq : Q.comap (f : S →+* T) ≤ q) (hfg : ∀ s, f s - g s ∈ Q) : f = g := by
   let i := IsScalarTower.toAlgHom R T (Localization.AtPrime Q)
-  have hi : Function.Injective i :=
-    IsLocalization.injective _ Q.primeCompl_le_nonZeroDivisors
+  have hi : Function.Injective i := by
+    rw [IsScalarTower.coe_toAlgHom']
+    exact IsLocalization.injective _ Q.primeCompl_le_nonZeroDivisors
   have hunit (k : S →ₐ[R] T) (hk : ∀ s, f s - k s ∈ Q) (y : q.primeCompl) :
       IsUnit (i.comp k y) := by
-    refine IsLocalization.map_units (Localization.AtPrime Q)
-      (⟨k y, fun hy ↦ y.property (hq ?_)⟩ : Q.primeCompl)
-    exact (Submodule.sub_mem_iff_left Q hy).mp (hk y)
+    have hy : k y ∈ Q.primeCompl := Ideal.mem_primeCompl_iff.mpr fun hy ↦
+      Ideal.mem_primeCompl_iff.mp y.property <| hq <| Ideal.mem_comap.mpr <| by
+        simpa using (Submodule.sub_mem_iff_left Q hy).mp (hk y)
+    rw [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom']
+    exact IsLocalization.map_units (Localization.AtPrime Q) (⟨k y, hy⟩ : Q.primeCompl)
   -- `f` and `g` extend to the localization at `q`, with values in the local ring of `T` at `Q`.
   let l (k : S →ₐ[R] T) (hk : ∀ s, f s - k s ∈ Q) :
       Localization.AtPrime q →ₐ[R] Localization.AtPrime Q := IsLocalization.liftAlgHom (hunit k hk)
   have hl (k : S →ₐ[R] T) (hk : ∀ s, f s - k s ∈ Q) (s : S) :
-      l k hk (algebraMap S _ s) = i (k s) := IsLocalization.lift_eq _ s
+      l k hk (algebraMap S _ s) = i (k s) := by
+    rw [IsLocalization.liftAlgHom_apply, IsLocalization.lift_eq,
+      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply]
   have key : l f (by simp) = l g hfg := by
     refine ext_of_quotient_eq R _
       (IsLocalRing.maximalIdeal (Localization.AtPrime Q))
       (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge ?_
-    refine IsLocalization.algHom_ext q.primeCompl (AlgHom.ext fun s ↦ Ideal.Quotient.eq.mpr ?_)
-    have := (IsLocalization.AtPrime.to_map_mem_maximal_iff (Localization.AtPrime Q) Q _).mpr (hfg s)
-    rwa [map_sub, ← IsScalarTower.coe_toAlgHom' R, ← hl f (by simp), ← hl g hfg] at this
+    refine AlgHom.toRingHom_injective <|
+      IsLocalization.ringHom_ext q.primeCompl (RingHom.ext fun s ↦ ?_)
+    simp only [RingHom.comp_apply, RingHom.coe_coe, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, hl]
+    rw [Ideal.Quotient.eq, ← map_sub, IsScalarTower.coe_toAlgHom']
+    exact (IsLocalization.AtPrime.to_map_mem_maximal_iff _ Q _).mpr (hfg s)
   exact AlgHom.ext fun s ↦ hi (by rw [← hl f (by simp), key, hl g hfg])
 
 /-- The diagonal idempotent of an essentially finite type, formally unramified algebra is the only

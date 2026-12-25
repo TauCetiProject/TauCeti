@@ -88,8 +88,8 @@ private theorem exists_forall_exists_pow_eq {φ : S →+* Ω} (h : (Set.range φ
   let := (Finite.isDomain_to_isField φ.range).toField
   obtain ⟨ζ, hζ⟩ := IsCyclic.exists_monoid_generator (α := φ.rangeˣ)
   obtain ⟨z, hz⟩ := (ζ : φ.range).property
-  refine ⟨z, fun h0 ↦ ζ.ne_zero (Subtype.ext (hz.symm.trans h0)), fun x hx ↦ ?_⟩
-  obtain ⟨n, hn⟩ := hζ (Units.mk0 ⟨φ x, x, rfl⟩ fun h0 ↦ hx congr(($h0 : Ω)))
+  refine ⟨z, fun h0 ↦ ζ.ne_zero (Subtype.ext (by rw [← hz, h0, Subring.coe_zero])), fun x hx ↦ ?_⟩
+  obtain ⟨n, hn⟩ := hζ (Units.mk0 ⟨φ x, x, rfl⟩ fun h0 ↦ hx (by simpa using congr(($h0 : Ω))))
   exact ⟨n, by simpa [hz] using congr(((($hn : φ.rangeˣ) : φ.range) : Ω))⟩
 
 /-- `RingHom.exists_forall_apply_ne` for a commutative source and maps with finite image. -/
@@ -130,22 +130,28 @@ private theorem exists_forall_apply_ne_of_finite_range {ι : Type*} [Finite ι] 
   let χ (o : Option ι) : S →+* Ω := o.elim φ ψ
   have hχ (o) : (Set.range (χ o)).Finite := by cases o; exacts [hφ, hψ _]
   let P : S →+* (Option ι → Ω) := RingHom.pi χ
+  let ev (o) : P.range →+* Ω := (Pi.evalRingHom _ o).comp P.range.subtype
+  -- By construction, evaluation at `o` on the image of `s` is `χ o s`, and an element of the image
+  -- is the function of its evaluations.
+  have hev (o s) : ev o (P.rangeRestrict s) = χ o s := rfl
+  have hext {a b : P.range} (hab : ∀ o, ev o a = ev o b) : a = b := Subtype.ext (funext hab)
   let : CommRing P.range :=
     { mul_comm := by
-        rintro ⟨_, x, rfl⟩ ⟨_, y, rfl⟩
-        refine Subtype.ext (funext fun o ↦ ?_)
+        rw [P.rangeRestrict_surjective.forall₂]
+        refine fun x y ↦ hext fun o ↦ ?_
         have : Finite (χ o).range := finite_coe_range (hχ o)
-        exact congr(($((Finite.isDomain_to_isField (χ o).range).mul_comm
-          ⟨χ o x, x, rfl⟩ ⟨χ o y, y, rfl⟩) : Ω)) }
-  let ev (o) : P.range →+* Ω := (Pi.evalRingHom _ o).comp P.range.subtype
-  have hrange (o) : (Set.range (ev o)).Finite := (hχ o).subset <| by
-    rintro _ ⟨⟨_, s, rfl⟩, rfl⟩
-    exact ⟨s, rfl⟩
-  obtain ⟨⟨_, s, rfl⟩, hs⟩ := exists_forall_apply_ne_of_commRing (φ := ev none)
-    (ψ := fun i ↦ ev (some i))
-    (fun i heq ↦ h i (RingHom.ext fun s ↦ congr($heq (P.rangeRestrict s)))) (hrange _)
-    fun _ ↦ hrange _
-  exact ⟨s, hs⟩
+        have := (Finite.isDomain_to_isField (χ o).range).mul_comm ((χ o).rangeRestrict x)
+          ((χ o).rangeRestrict y)
+        simpa only [map_mul, hev, Subring.coe_mul, coe_rangeRestrict] using congr(($this : Ω)) }
+  have hrange (o) : (Set.range (ev o)).Finite := by
+    rw [← P.rangeRestrict_surjective.range_comp, show ev o ∘ P.rangeRestrict = χ o from
+      funext (hev o)]
+    exact hχ o
+  have hne (i : ι) : ev (some i) ≠ ev none := fun heq ↦ h i <| RingHom.ext fun s ↦ by
+    simpa only [hev, χ, Option.elim_none, Option.elim_some] using congr($heq (P.rangeRestrict s))
+  obtain ⟨t, ht⟩ := exists_forall_apply_ne_of_commRing hne (hrange _) fun _ ↦ hrange _
+  obtain ⟨s, rfl⟩ := P.rangeRestrict_surjective t
+  exact ⟨s, fun i ↦ by simpa only [hev, χ, Option.elim_none, Option.elim_some] using ht i⟩
 
 /-- **Separating finitely many ring homomorphisms.** Let `φ` and finitely many `ψ i` be ring
 homomorphisms from a ring `S` to a domain, with `ψ i ≠ φ` for all `i`. Then a single element `s`
@@ -169,7 +175,8 @@ theorem exists_forall_apply_ne {ι : Type*} [Finite ι] (φ : S →+* Ω) {ψ : 
   have hφ : (Set.range φ).Finite := by
     obtain ⟨i, -⟩ := hcover' 0
     refine φ.finite_range_of_finiteIndex_eqLocus (h i).symm ?_
-    rw [show φ.eqLocus (ψ i) = (ψ i).eqLocus φ from Subring.ext fun _ ↦ eq_comm]
+    rw [show φ.eqLocus (ψ i) = (ψ i).eqLocus φ from
+      Subring.ext fun _ ↦ mem_eqLocus.trans (eq_comm.trans mem_eqLocus.symm)]
     exact i.property
   obtain ⟨s, hs⟩ := exists_forall_apply_ne_of_finite_range
     (fun i : {i // (E i).FiniteIndex} ↦ h i) hφ hψ

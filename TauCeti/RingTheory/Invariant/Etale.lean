@@ -9,9 +9,11 @@ public import Mathlib.RingTheory.Etale.Locus
 public import Mathlib.RingTheory.Invariant.Defs
 public import TauCeti.Algebra.Group.Subgroup.Actions
 public import TauCeti.RingTheory.Invariant.Basic
-public import TauCeti.RingTheory.Invariant.Localization
+public import TauCeti.RingTheory.Localization.Action
+import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.RingTheory.Etale.Locus
-import TauCeti.RingTheory.Etale.StandardEtale.Derivative
+import TauCeti.RingTheory.Etale.StandardEtale.Away
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.Invariant.PrimeAvoidance
 import TauCeti.RingTheory.RingHom.Separation
 import TauCeti.RingTheory.Unramified.Diagonal
@@ -40,6 +42,12 @@ over `R` where `a` differs from its other conjugates
 group gives two maps `S → C` over `R` which agree modulo `Q`, namely the inclusion and its composite
 with `g`. By unramifiedness they are equal, so `g` fixes `S` and lies in `H`.
 
+The standard étale algebra is given by the polynomial `f = ∏ᵢ (X - vᵢ(a))` and its derivative, for
+the finite family of `R`-algebra maps `vᵢ : S → C`, `s ↦ gᵢ • s`, indexed by the cosets `gᵢ H`. By
+Lagrange interpolation, for `s : S` the polynomial `∑ᵢ vᵢ(s) ∏_{j ≠ i} (X - vⱼ(a))` takes the value
+`vᵢ(s f'(a))` at `vᵢ(a)`, and being invariant it has coefficients in `R`. So `s f'(a)` is a
+polynomial in `a` over `R`, and `StandardEtalePair.etale_away_aeval_g` applies.
+
 For `H = 1` this says that `Spec C → Spec Cᴳ` is étale at the points with trivial inertia
 (`Ideal.isEtaleAt_of_inertia_eq_bot`), and that the action of `G` is free near such a point: there
 is an invariant `r` outside `Q` such that `G` acts freely on `C[1/r]`
@@ -56,6 +64,8 @@ in `k`, the displacement of `x` is `-2x` and that of `y` is `-2y`, so `k[x, y]` 
 
 ## Main results
 
+* `TauCeti.Algebra.IsInvariant.exists_etale_away`: the locus where an element is distinct from
+  its other conjugates is étale over the ring of invariants.
 * `Ideal.isEtaleAt_under_of_inertia_le`: if the inertia group of `Q` is contained in `H`, then
   `Cᴴ` is étale over `Cᴳ` at the prime below `Q`.
 * `Ideal.isEtaleAt_under_iff_inertia_le`, `Ideal.isUnramifiedAt_under_iff_inertia_le`: over a
@@ -84,9 +94,83 @@ in `k`, the displacement of `x` is `-2x` and that of `y` is `-2y`, so `k[x, y]` 
   an excellent normal domain.
 * J. Neukirch, *Algebraic Number Theory*, Chapter I, §9, Exercise 4, for the criterion over an
   ideal of the base.
+* J.-P. Serre, *Local Fields*, Chapter III, §6, Lemma 2 (Euler), for the interpolation formula.
 -/
 
 public section
+
+namespace TauCeti.Algebra.IsInvariant
+
+open Polynomial Lagrange
+
+variable {R S B G : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing B] [Algebra R B]
+  [Group G] [MulSemiringAction G B] [Algebra.IsInvariant R B G]
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] [MulAction G ι] (v : ι → S →ₐ[R] B)
+
+omit [Fintype ι] [DecidableEq ι] [Algebra.IsInvariant R B G] in
+variable {v} in
+/-- For a family `v` of maps permuted by `G`, translation by `g` permutes the polynomials
+`∏ᵢ (X - vᵢ(a))`. -/
+private theorem smul_nodal (hv : ∀ (g : G) i s, g • v i s = v (g • i) s) (a : S) {g : G}
+    {s t : Finset ι} (h : ∀ i, i ∈ s ↔ g • i ∈ t) :
+    g • nodal s (v · a) = nodal t (v · a) := by
+  simp only [nodal_eq, Finset.smul_prod', smul_sub, smul_X, smul_C, hv]
+  exact Finset.prod_equiv (MulAction.toPerm g) (by simpa using h) (by simp)
+
+include G in
+/-- For a family `v` of maps permuted by `G`, the interpolation polynomial
+`∑ᵢ vᵢ(s) ∏_{j ≠ i} (X - vⱼ(a))` has coefficients in the ring of invariants. -/
+private theorem exists_map_eq_sum_nodal (hv : ∀ (g : G) i s, g • v i s = v (g • i) s) (a s : S) :
+    ∃ p : R[X], p.map (algebraMap R B) =
+      ∑ i, C (v i s) * nodal (Finset.univ.erase i) (v · a) := by
+  refine (Polynomial.mem_lifts _).mp (mem_lifts (G := G) fun g ↦ ?_)
+  rw [Finset.smul_sum]
+  refine Fintype.sum_equiv (MulAction.toPerm g) _ _ fun i ↦ ?_
+  rw [smul_mul', smul_C, hv, smul_nodal hv a (t := Finset.univ.erase (g • i)) (by simp),
+    MulAction.toPerm_apply]
+
+include G in
+/-- **The étale locus of an element with distinct conjugates.** Let a group `G` act on `B` with
+ring of invariants `R ⊆ B`, and let `v i : S → B` be a finite family of `R`-algebra maps permuted
+by `G`, with `v i₀` injective. For every `a : S`, the product `∏_{i ≠ i₀} (v i₀ a - v i a)` is the
+image under `v i₀` of some `d : S` such that `S[1/d]` is étale over `R`. -/
+theorem exists_etale_away [FaithfulSMul R B] (hv : ∀ (g : G) i s, g • v i s = v (g • i) s)
+    {i₀ : ι} (hi₀ : Function.Injective (v i₀)) (a : S) :
+    ∃ d : S, v i₀ d = ∏ i ∈ Finset.univ.erase i₀, (v i₀ a - v i a) ∧
+      Algebra.Etale R (Localization.Away d) := by
+  have hR := FaithfulSMul.algebraMap_injective R B
+  -- The polynomial `∏ᵢ (X - vᵢ(a))` is invariant, so it comes from a monic `f` over `R`.
+  have hnod : nodal Finset.univ (v · a) ∈ lifts (algebraMap R B) :=
+    mem_lifts (G := G) fun g ↦ smul_nodal hv a (by simp)
+  obtain ⟨f, hf, -, hfm⟩ := lifts_and_natDegree_eq_and_monic hnod nodal_monic
+  have heval (p : R[X]) (i : ι) : v i (aeval a p) = (p.map (algebraMap R B)).eval (v i a) := by
+    rw [← aeval_algHom_apply, aeval_def, eval₂_eq_eval_map]
+  have hdf : v i₀ (aeval a (derivative f)) =
+      eval (v i₀ a) (nodal (Finset.univ.erase i₀) (v · a)) := by
+    rw [heval, ← derivative_map, hf]
+    exact eval_nodal_derivative_eval_node_eq (v := (v · a)) (Finset.mem_univ i₀)
+  let P : StandardEtalePair R := ⟨f, hfm, derivative f, 1, 0, 1, by simp⟩
+  refine ⟨aeval a (derivative f), by rw [hdf, eval_nodal],
+    P.etale_away_aeval_g (hi₀ ?_) (fun s ↦ ?_) fun p hp ↦ ⟨1, ?_⟩⟩
+  · rw [heval, hf, map_zero]
+    exact eval_nodal_at_node (v := (v · a)) (Finset.mem_univ i₀)
+  · -- `s * f'(a)` is the value at `a` of the interpolation polynomial.
+    obtain ⟨p, hp⟩ := exists_map_eq_sum_nodal v hv a s
+    refine ⟨p, 1, hi₀ ?_⟩
+    rw [pow_one, mul_comm, map_mul, hdf, heval, hp, eval_finsetSum, Finset.sum_eq_single i₀]
+    · simp
+    · intro i _ hi
+      rw [eval_mul, eval_nodal_at_node (v := (v · a)) (by simp [hi.symm]), mul_zero]
+    · simp
+  · -- `p` vanishes at every `vᵢ(a)`, so each summand `p * ∏_{j ≠ i} (X - vⱼ(a))` of `p * f'` is
+    -- divisible by `∏ⱼ (X - vⱼ(a))`.
+    rw [pow_one, mul_comm, ← map_dvd_map _ hR hfm, Polynomial.map_mul, ← derivative_map, hf,
+      derivative_nodal, Finset.mul_sum]
+    refine Finset.dvd_sum fun i _ ↦ ?_
+    rw [nodal_eq_mul_nodal_erase (Finset.mem_univ i)]
+    exact mul_dvd_mul_right (dvd_iff_isRoot.mpr (by rw [IsRoot.def, ← heval, hp, map_zero])) _
+
+end TauCeti.Algebra.IsInvariant
 
 namespace Ideal
 
@@ -206,7 +290,7 @@ theorem inertia_le_of_isUnramifiedAt_under [SMulCommClass G R C] [IsDomain C] [F
   let i : S →ₐ[R] C := IsScalarTower.toAlgHom R S C
   have key : (MulSemiringAction.toAlgHom R C g).comp i = i := by
     refine (TauCeti.Algebra.FormallyUnramified.ext_of_isUnramifiedAt_of_forall_sub_mem
-      (Q.under S) Q (f := i) le_rfl fun s ↦ ?_).symm
+      (Q.under S) Q (f := i) (by rw [IsScalarTower.coe_toAlgHom, Ideal.under_def]) fun s ↦ ?_).symm
     simpa [i] using neg_mem (Ideal.mem_inertia.mp hg (algebraMap S C s))
   -- The inertia group of the zero ideal is trivial, so `g` displaces some element of `S`.
   obtain ⟨s, hs⟩ := exists_smul_algebraMap_sub_notMem_of_inertia_le (S := S) H (⊥ : Ideal C)
@@ -227,7 +311,8 @@ private noncomputable def cosetHom (q : G ⧸ H) : S →ₐ[R] C :=
 
 private theorem cosetHom_mk (g : G) (s : S) : cosetHom R S C H g s = g • algebraMap S C s := by
   obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul H g
-  have : (h : G) • algebraMap S C s = algebraMap S C s := smul_algebraMap h s
+  have : (h : G) • algebraMap S C s = algebraMap S C s := by
+    rw [← Subgroup.smul_def, smul_algebraMap]
   simp [cosetHom, hh, mul_smul, this]
 
 private theorem smul_cosetHom (g : G) (q : G ⧸ H) (s : S) :
@@ -366,7 +451,7 @@ group is trivial, that is, such that no `g ≠ 1` acts trivially on `B ⧸ q`. T
 theorem isEtaleAt_of_inertia_eq_bot {R : Type*} [CommRing R] [Algebra R B] [SMulCommClass G R B]
     [Algebra.IsInvariant R B G] [FaithfulSMul R B] [Finite G] (q : Ideal B) [q.IsPrime]
     (hq : q.inertia G = ⊥) : Algebra.IsEtaleAt R q :=
-  isEtaleAt_under_of_inertia_le (S := B) ⊥ q hq.le
+  by simpa only [under_self] using isEtaleAt_under_of_inertia_le (S := B) ⊥ q hq.le
 
 /-- **The étale locus of a finite group quotient.** Let a finite group `G` act faithfully on a
 domain `B`, essentially of finite type over the ring `R` of invariants. Then `B` is étale over `R`
@@ -376,7 +461,6 @@ theorem isEtaleAt_iff_inertia_eq_bot {R : Type*} [CommRing R] [Algebra R B] [SMu
     [Algebra.IsInvariant R B G] [FaithfulSMul R B] [Finite G] [IsDomain B] [FaithfulSMul G B]
     [Algebra.EssFiniteType R B] (q : Ideal B) [q.IsPrime] :
     Algebra.IsEtaleAt R q ↔ q.inertia G = ⊥ := by
-  rw [← le_bot_iff]
-  exact isEtaleAt_under_iff_inertia_le (S := B) ⊥ q
+  simpa only [under_self, le_bot_iff] using isEtaleAt_under_iff_inertia_le (S := B) ⊥ q
 
 end Ideal

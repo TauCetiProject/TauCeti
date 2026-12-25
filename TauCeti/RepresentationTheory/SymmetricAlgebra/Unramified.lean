@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Operations
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Inertia
 public import Mathlib.RingTheory.Unramified.Locus
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.Invariant.Etale
 
 /-!
@@ -60,13 +61,14 @@ theorem isUnramifiedAt_quotient_pseudoreflectionSubgroup_of_height_eq_one
   -- Fix the ring instances explicitly to keep elaboration of the nested fixed algebras small.
   dsimp only
   intro P _ hP
-  refine Ideal.isUnramifiedAt_under_of_inertia_le (S := B) (R := A)
-    (⊥ : Subgroup (G ⧸ ρ.pseudoreflectionSubgroup)) P (le_of_eq ?_)
   -- Changing the scalar base of a fixed subalgebra leaves its carrier and ring operations
   -- unchanged; name that ideal to reuse the inertia theorem over the original coefficient field.
   let P' : Ideal (FixedPoints.subalgebra K (SymmetricAlgebra K (Module.Dual K V))
     ρ.pseudoreflectionSubgroup) := P
   have : P'.IsPrime := ‹P.IsPrime›
-  exact ρ.inertia_quotient_pseudoreflectionSubgroup_eq_bot hρ P' hP
+  have hP' : P.inertia (G ⧸ ρ.pseudoreflectionSubgroup) = ⊥ :=
+    ρ.inertia_quotient_pseudoreflectionSubgroup_eq_bot hρ P' hP
+  simpa only [Ideal.under_self] using
+    Ideal.isUnramifiedAt_under_of_inertia_le (S := B) (R := A) ⊥ P hP'.le
 
 end Representation

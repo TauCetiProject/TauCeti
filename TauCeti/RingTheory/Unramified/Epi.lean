@@ -35,22 +35,17 @@ and `R'` is needed. -/
 theorem of_range_le {R R' T : Type*} [CommRing R] [CommRing R'] [CommRing T] [Algebra R T]
     [Algebra R' T] [Algebra.FormallyUnramified R' T]
     (h : (algebraMap R' T).range ≤ (algebraMap R T).range) : Algebra.FormallyUnramified R T := by
-  refine iff_comp_injective.mpr fun B _ _ I hI f g hfg ↦ ?_
-  -- Two `R`-algebra maps `f, g : T → B` agree on the image of `R'`, so they are `R'`-algebra maps
-  -- for the `R'`-algebra structure on `B` given by `f`.
-  let := ((f : T →+* B).comp (algebraMap R' T)).toAlgebra
-  let f' : T →ₐ[R'] B :=
-    { (f : T →+* B) with commutes' _ := by simp [RingHom.algebraMap_toAlgebra] }
-  let g' : T →ₐ[R'] B :=
-    { (g : T →+* B) with
-      commutes' r := by
-        obtain ⟨s, hs⟩ := h ⟨r, rfl⟩
-        simp [RingHom.algebraMap_toAlgebra, ← hs] }
-  -- By definition, `f'` and `g'` have the same underlying functions as `f` and `g`.
-  have hf' (x : T) : f' x = f x := rfl
-  have hg' (x : T) : g' x = g x := rfl
-  have key : f' = g' := ext I ⟨2, hI⟩ fun x ↦ by rw [hf', hg']; exact congr($hfg x)
-  exact AlgHom.ext fun x ↦ by rw [← hf', key, hg']
+  -- Factor `R → T` through its image `A`, over which `T` is unramified since `R' → T` factors
+  -- through `A` as well.
+  let A := (algebraMap R T).range
+  let := (algebraMap R T).rangeRestrict.toAlgebra
+  let := ((algebraMap R' T).codRestrict A fun r ↦ h ⟨r, rfl⟩).toAlgebra
+  have : IsScalarTower R A T := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower R' A T := .of_algebraMap_eq fun _ ↦ rfl
+  have : FormallyUnramified A T := .of_restrictScalars R' A T
+  have : FormallyUnramified R A :=
+    .of_surjective (Algebra.ofId R A) (algebraMap R T).rangeRestrict_surjective
+  exact .comp R A T
 
 /-- An epi algebra is formally unramified: algebra maps out of it are determined by the structure
 map. -/

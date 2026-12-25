@@ -153,11 +153,12 @@ instance self (B G : Type*) [CommSemiring B] [Group G] [MulSemiringAction G B] :
 `R`, then a polynomial over `B` fixed by `G` lifts to a polynomial over `R`. -/
 theorem mem_lifts {R B G : Type*} [CommSemiring R] [Semiring B] [Algebra R B] [Group G]
     [MulSemiringAction G B] [Algebra.IsInvariant R B G] {p : B[X]} (hp : ∀ g : G, g • p = p) :
-    p ∈ lifts (algebraMap R B) :=
-  mem_lifts_of_forall_map_eq (S := Set.range (MulSemiringAction.toRingHom G B))
-    (fun c hc ↦ Algebra.IsInvariant.isInvariant (G := G) c fun g ↦ hc _ ⟨g, rfl⟩) <| by
-      rintro _ ⟨g, rfl⟩
-      rw [← smul_eq_map, hp]
+    p ∈ lifts (algebraMap R B) := by
+  refine mem_lifts_of_forall_map_eq (S := Set.range (MulSemiringAction.toRingHom G B))
+    (fun c hc ↦ Algebra.IsInvariant.isInvariant (G := G) c fun g ↦ ?_) ?_
+  · simpa using hc _ ⟨g, rfl⟩
+  · rintro _ ⟨g, rfl⟩
+    rw [← smul_eq_map, hp]
 
 variable (R B G : Type*) [CommRing R] [CommRing B] [Algebra R B] [Group G] [MulSemiringAction G B]
   [SMulCommClass G R B] [Algebra.IsInvariant R B G] [FaithfulSMul R B]
