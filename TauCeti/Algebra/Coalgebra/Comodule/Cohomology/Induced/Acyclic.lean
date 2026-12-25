@@ -103,30 +103,33 @@ theorem cohomologyInducedIsoOfRightAcyclic_zero_hom_comp_cohomologyZeroIso_hom
   let e : ind ⋙ fixC ≅ fixD := f.inducedCompFixedFunctorIso.{u, v, w, max u w y}
   let c := ind.rightDerivedCompObjIsoOfRightAcyclic fixC
     (fun I _ ↦ fixC.rightAcyclic_of_injective (ind.obj I)) hV 0
-  have hzero : fixC.toRightDerivedZero.app (ind.obj V) ≫ c.inv ≫
-      (NatIso.rightDerived e 0).hom.app V = e.hom.app V ≫ fixD.toRightDerivedZero.app V :=
-    ind.toRightDerivedZero_app_comp_rightDerivedCompObjIsoOfRightAcyclic_inv fixC
-      (fun I _ ↦ fixC.rightAcyclic_of_injective (ind.obj I)) e hV
   let a := rightDerivedFixedFunctorIso.{u, v, max w y} R C (ind.obj V) 0
   let b := rightDerivedFixedFunctorIso.{u, w, max v y} R D V 0
+  -- Give the components of `e` and the degree-zero comparisons the values of the fixed functors
+  -- as endpoints, so that the composites below match syntactically.
+  let eV : fixC.obj (ind.obj V) ⟶ fixD.obj V := e.hom.app V
+  let zC : cohomology.{u, v, max u v w y} R C (ind.obj V) 0 ≅ fixC.obj (ind.obj V) :=
+    cohomologyZeroIso.{u, v, max u v w y} R C (ind.obj V)
+  let zD : cohomology.{u, w, max u v w y} R D V 0 ≅ fixD.obj V :=
+    cohomologyZeroIso.{u, w, max u v w y} R D V
+  have hzero : fixC.toRightDerivedZero.app (ind.obj V) ≫ c.inv ≫
+      (NatIso.rightDerived e 0).hom.app V = eV ≫ fixD.toRightDerivedZero.app V :=
+    ind.toRightDerivedZero_app_comp_rightDerivedCompObjIsoOfRightAcyclic_inv fixC
+      (fun I _ ↦ fixC.rightAcyclic_of_injective (ind.obj I)) e hV
+  have hC : fixC.toRightDerivedZero.app (ind.obj V) ≫ a.hom ≫ zC.hom = 𝟙 _ :=
+    toRightDerivedZero_comp_rightDerivedFixedFunctorIso_hom_comp_cohomologyZeroIso_hom.{
+      u, v, max w y} R C (ind.obj V)
+  have hD : fixD.toRightDerivedZero.app V ≫ b.hom ≫ zD.hom = 𝟙 _ :=
+    toRightDerivedZero_comp_rightDerivedFixedFunctorIso_hom_comp_cohomologyZeroIso_hom.{
+      u, w, max v y} R D V
   apply (cancel_epi (fixC.toRightDerivedZero.app (ind.obj V) ≫ a.hom)).1
   rw [cohomologyInducedIsoOfRightAcyclic_hom]
   -- Transport the degree-zero square from derived invariants to cohomology.
   change (fixC.toRightDerivedZero.app (ind.obj V) ≫ a.hom) ≫
-      (a.inv ≫ c.inv ≫ (NatIso.rightDerived e 0).hom.app V ≫ b.hom) ≫
-        (cohomologyZeroIso.{u, w, max u v w y} R D V).hom =
-      (fixC.toRightDerivedZero.app (ind.obj V) ≫ a.hom) ≫
-        (cohomologyZeroIso.{u, v, max u v w y} R C (ind.obj V)).hom ≫ e.hom.app V
+      (a.inv ≫ c.inv ≫ (NatIso.rightDerived e 0).hom.app V ≫ b.hom) ≫ zD.hom =
+      (fixC.toRightDerivedZero.app (ind.obj V) ≫ a.hom) ≫ zC.hom ≫ eV
   simp only [Category.assoc, Iso.hom_inv_id_assoc]
-  rw [reassoc_of% hzero]
-  rw [show fixC.toRightDerivedZero.app (ind.obj V) ≫ a.hom ≫
-      (cohomologyZeroIso.{u, v, max u v w y} R C (ind.obj V)).hom ≫ e.hom.app V =
-      e.hom.app V from
-    (toRightDerivedZero_comp_rightDerivedFixedFunctorIso_hom_comp_cohomologyZeroIso_hom_assoc.{
-      u, v, max w y} R C (ind.obj V) _).trans (Category.id_comp _)]
-  exact congrArg (e.hom.app V ≫ ·)
-    (toRightDerivedZero_comp_rightDerivedFixedFunctorIso_hom_comp_cohomologyZeroIso_hom.{
-      u, w, max v y} R D V) |>.trans (Category.comp_id _)
+  rw [reassoc_of% hzero, reassoc_of% hC, hD, Category.comp_id]
 
 section Field
 

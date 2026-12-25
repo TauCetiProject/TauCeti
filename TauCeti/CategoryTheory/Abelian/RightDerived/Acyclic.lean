@@ -283,6 +283,12 @@ theorem toRightDerivedZero_app_comp_rightDerivedCompObjIsoOfRightAcyclic_inv
   let φ : K ⟶ (H.mapHomologicalComplex (.up ℕ)).obj I.cocomplex :=
     (Functor.mapHomologicalComplexCompIso (Iso.refl (F ⋙ G)) (.up ℕ)).hom.app I.cocomplex ≫
       (NatTrans.mapHomologicalComplex e.hom (.up ℕ)).app I.cocomplex
+  have hφ : φ.f 0 = e.hom.app (I.cocomplex.X 0) := by
+    simp only [φ, HomologicalComplex.comp_f, Functor.mapHomologicalComplexCompIso_hom_app_f,
+      Iso.refl_hom, NatTrans.id_app, NatTrans.mapHomologicalComplex_app_f]
+    -- The identity is on `(F ⋙ G).obj _`, but the composite goes through the degree-zero term
+    -- of `K`, so `simp` does not cancel it syntactically.
+    exact Category.id_comp _
   have hcomp : (F.rightDerivedCompObjIsoOfRightAcyclic G hFG hA 0).inv ≫
       (NatIso.rightDerived e 0).hom.app A ≫ (I.isoRightDerivedObj H 0).hom =
       (G.rightDerivedObjIsoOfAcyclicResolution ι hK 0).hom ≫
@@ -297,7 +303,6 @@ theorem toRightDerivedZero_app_comp_rightDerivedCompObjIsoOfRightAcyclic_inv
   -- Specialize the degree-zero formula for adapted resolutions to acyclic resolutions.
   change G.toRightDerivedZero.app (F.obj A) ≫ (G.rightDerivedObjIsoOfAcyclicResolution ι hK 0).hom =
     _ at hzero
-  -- Both maps into degree-zero cycles agree after inclusion into the degree-zero term.
   apply (cancel_mono (I.isoRightDerivedObj H 0).hom).1
   simp only [Category.assoc]
   rw [hcomp, reassoc_of% hzero, I.toRightDerivedZero_eq H]
@@ -305,15 +310,12 @@ theorem toRightDerivedZero_app_comp_rightDerivedCompObjIsoOfRightAcyclic_inv
     Iso.inv_hom_id, Category.comp_id, HomologicalComplex.homologyπ_naturality]
   rw [← Category.assoc, ← Category.assoc]
   congr 1
+  -- Both maps into degree-zero cycles agree after inclusion into the degree-zero term.
   apply (cancel_mono (((H.mapHomologicalComplex (.up ℕ)).obj I.cocomplex).iCycles 0)).1
   simp only [Category.assoc, HomologicalComplex.cyclesMap_i, HomologicalComplex.liftCycles_i_assoc,
-    InjectiveResolution.toRightDerivedZero'_comp_iCycles, φ, HomologicalComplex.comp_f,
-    Functor.mapHomologicalComplexCompIso_hom_app_f, Iso.refl_hom, NatTrans.id_app,
-    NatTrans.mapHomologicalComplex_app_f]
-  rw [show (CochainComplex.fromSingle₀Equiv _ _ ι).val = F.map (I.ι.f 0) from
-    F.mapResolutionι_f_zero I, ← Functor.comp_map]
-  exact (congrArg ((F ⋙ G).map (I.ι.f 0) ≫ ·)
-    (Category.id_comp (e.hom.app (I.cocomplex.X 0)))).trans (e.hom.naturality (I.ι.f 0))
+    InjectiveResolution.toRightDerivedZero'_comp_iCycles, hφ, ι]
+  rw [CochainComplex.fromSingle₀Equiv_apply_coe, F.mapResolutionι_f_zero I, ← Functor.comp_map]
+  exact e.hom.naturality (I.ι.f 0)
 
 include hFG in
 /-- Let `F` and `G` be left exact, and suppose that `F` sends injective objects to `G`-acyclic
