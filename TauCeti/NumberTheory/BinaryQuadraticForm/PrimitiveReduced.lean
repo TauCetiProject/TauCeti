@@ -49,8 +49,8 @@ the quadratic order of discriminant `-n`.
 * `TauCeti.BinaryQuadraticForm.nat_card_posDefProperClass`: so there are
   `#(primitiveReducedForms D)` such classes, and finitely many of them.
 * `TauCeti.BinaryQuadraticForm.sum_reducedForms_eq_sum_sum_primitiveReducedForms`: a sum over
-  the reduced forms of discriminant `-D` is a sum over the `g` with `g² ∣ D` and the primitive
-  reduced forms `f` of discriminant `-D / g²` of the summand at `g • f`.
+  `reducedForms D` (for `D ≠ 0`, the reduced forms of discriminant `-D`) is a sum over the `g` with
+  `g² ∣ D` and the primitive reduced forms `f` of discriminant `-D / g²` of the summand at `g • f`.
 * `TauCeti.BinaryQuadraticForm.sum_reducedFormWeight_primitiveReducedForms`: the weighted count of
   the primitive reduced forms of discriminant `-n` is `2 h / w`.
 * `TauCeti.hurwitzClassNumber_eq_sum_card_primitiveReducedForms`: the Hurwitz class number is
@@ -171,14 +171,17 @@ theorem nat_card_posDefProperClass : Nat.card (PosDefProperClass D) = #(primitiv
 
 /-! ### Imprimitive forms and the Hurwitz class number -/
 
-/-- **Reduced forms split by their content**: a sum over the reduced forms of discriminant `-D` is
-the sum, over the `g` with `g² ∣ D` and the primitive reduced forms `f` of discriminant `-D / g²`,
-of the summand at `g • f`. Each reduced form is `g • f` for its content `g` and its primitive part
-`f`, and for no other such pair. -/
+/-- **Reduced forms split by their content**: a sum over `reducedForms D` is the sum, over the `g`
+with `g² ∣ D` and the primitive reduced forms `f` of discriminant `-D / g²`, of the summand at
+`g • f`. For `D ≠ 0` the set `reducedForms D` consists of the reduced forms of discriminant `-D`,
+and each of them is `g • f` for its content `g` and its primitive part `f`, and for no other such
+pair. For `D = 0` both sides are `0`, since `reducedForms 0` is empty. -/
 theorem sum_reducedForms_eq_sum_sum_primitiveReducedForms {M : Type*} [AddCommMonoid M]
-    {D : ℕ} (hD : D ≠ 0) (φ : BinaryQuadraticForm ℤ → M) :
+    (D : ℕ) (φ : BinaryQuadraticForm ℤ → M) :
     ∑ f ∈ reducedForms D, φ f = ∑ g ∈ D.divisors with g ^ 2 ∣ D,
       ∑ f ∈ primitiveReducedForms (D / g ^ 2), φ ((g : ℤ) • f) := by
+  rcases eq_or_ne D 0 with rfl | hD
+  · simp
   have hm {g : ℕ} (hg : g ^ 2 ∣ D) : D / g ^ 2 ≠ 0 :=
     (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hD) hg)
       (Nat.pos_of_dvd_of_pos hg (Nat.pos_of_ne_zero hD))).ne'
@@ -217,13 +220,14 @@ theorem sum_reducedForms_eq_sum_sum_primitiveReducedForms {M : Type*} [AddCommMo
   · intro f _
     rw [natCast_zsmul, content_smul_primPart]
 
-/-- **Reduced forms counted by their content**: the number of reduced forms of discriminant `-D`
-is the sum over the `g` with `g² ∣ D` of the number of primitive reduced forms of discriminant
-`-D / g²`. -/
-theorem card_reducedForms {D : ℕ} (hD : D ≠ 0) :
+/-- **Reduced forms counted by their content**: the cardinality of `reducedForms D` is the sum over
+the `g` with `g² ∣ D` of the number of primitive reduced forms of discriminant `-D / g²`. For
+`D ≠ 0` it is the number of reduced forms of discriminant `-D`; for `D = 0` both sides are `0`,
+since `reducedForms 0` is empty. -/
+theorem card_reducedForms (D : ℕ) :
     #(reducedForms D) = ∑ g ∈ D.divisors with g ^ 2 ∣ D, #(primitiveReducedForms (D / g ^ 2)) := by
   simp only [card_eq_sum_ones]
-  exact sum_reducedForms_eq_sum_sum_primitiveReducedForms hD fun _ ↦ 1
+  exact sum_reducedForms_eq_sum_sum_primitiveReducedForms D fun _ ↦ 1
 
 /-- A primitive form of discriminant neither `-3` nor `-4` has weight `1`: the only primitive forms
 of another weight are `±(x² + y²)` and `±(x² + x y + y²)`. -/
@@ -276,7 +280,7 @@ theorem hurwitzClassNumber_eq_sum_card_primitiveReducedForms {D : ℕ} (hD : D �
     hurwitzClassNumber D = ∑ g ∈ D.divisors with g ^ 2 ∣ D,
       2 * #(primitiveReducedForms (D / g ^ 2)) /
         (if D / g ^ 2 = 3 then 6 else if D / g ^ 2 = 4 then 4 else 2 : ℚ) := by
-  rw [hurwitzClassNumber_of_ne_zero hD, sum_reducedForms_eq_sum_sum_primitiveReducedForms hD]
+  rw [hurwitzClassNumber_of_ne_zero hD, sum_reducedForms_eq_sum_sum_primitiveReducedForms]
   refine sum_congr rfl fun g hg ↦ ?_
   have hg0 : (g : ℤ) ≠ 0 := Int.natCast_ne_zero.2 (Nat.pos_of_mem_divisors (mem_filter.1 hg).1).ne'
   simp only [reducedFormWeight_smul hg0, sum_reducedFormWeight_primitiveReducedForms]
