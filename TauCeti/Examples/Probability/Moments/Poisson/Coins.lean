@@ -355,7 +355,8 @@ theorem map_cast_poissonMeasure_one_real_ge_six_lt :
 
 /-- The far upper-tail bound, applied to the Poisson law of mean `1` at `R = 6`. -/
 example : Po(ℝ, 1).real {x | 6 ≤ x} ≤ (2 : ℝ) ^ (-6 : ℝ) :=
-  (hasPoissonUpperMGF_id_map_cast_poissonMeasure 1).measureReal_ge_le_two_rpow_neg (by norm_num)
+  (HasLaw.id (μ := Po(ℝ, 1))).hasPoissonUpperMGF_map_cast_poissonMeasure
+    |>.measureReal_ge_le_two_rpow_neg (by norm_num)
 
 /-! ### The lower predicate forces nonnegativity -/
 
@@ -377,8 +378,8 @@ theorem not_hasPoissonLowerMGF_neg_one {Ω : Type*} {mΩ : MeasurableSpace Ω} (
 multiplicative bound at `δ = 1`. -/
 theorem map_cast_binomial_real_ge_two_mul_le (n : ℕ) (p : I) :
     Bin(ℝ, n, p).real {x | 2 * ((n : ℝ) * p) ≤ x} ≤ exp (-((n : ℝ) * p / 3)) := by
-  have h := (hasPoissonUpperMGF_id_map_cast_binomial n p).measureReal_ge_le_exp_neg_sq_mul_div_three
-    (δ := 1) zero_le_one le_rfl
+  have h := (HasLaw.id (μ := Bin(ℝ, n, p))).hasPoissonUpperMGF_map_cast_binomial
+    |>.measureReal_ge_le_exp_neg_sq_mul_div_three (δ := 1) zero_le_one le_rfl
   norm_num at h
   exact h
 
