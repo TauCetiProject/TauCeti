@@ -36,7 +36,7 @@ public section
 
 namespace TauCeti
 
-open Dynamics ExpGrowth Filter MeasureTheory MeasureTheory.Measure Set
+open Dynamics MeasureTheory MeasureTheory.Measure Set
 open scoped ENNReal Function SetRel
 
 variable {ι : Type*} [Fintype ι]
@@ -138,34 +138,5 @@ theorem coverMincard_toralEndomorphism_le_inv_volume_bowenBall_mulVec {r : ℝ}
   refine (coverMincard_dist_lt_two_mul_toENNReal_le_inv_measure_dynEntourage_ball
     volume (toralEndomorphism A).toAddMonoidHom (toralEndomorphism A).continuous hr n).trans ?_
   exact ENNReal.inv_le_inv.2 (volume_bowenBall_mulVec_le_toralEndomorphism A hr' hn)
-
-/-- A lower bound on the volume growth of small real Bowen balls bounds the topological
-entropy of the toral endomorphism from above. -/
-theorem coverEntropy_toralEndomorphism_le_of_expGrowthInf_volume_bowenBall_mulVec
-    {h : EReal}
-    (hV : ∀ r : ℝ, 0 < r → r ≤ 1 / 2 →
-      -h ≤ expGrowthInf fun n ↦ volume ((dynEntourage
-        (fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)
-        {p | dist p.1 p.2 < r} n).ball 0)) :
-    coverEntropy (toralEndomorphism A) univ ≤ h := by
-  refine (coverEntropy_eq_iSup_expGrowthSup_inv_measure_dynEntourage_ball
-    volume (toralEndomorphism A).toAddMonoidHom (toralEndomorphism A).continuous).trans_le ?_
-  refine iSup₂_le fun r hr ↦ ?_
-  let s := min r (1 / 2 : ℝ)
-  have hs : 0 < s := lt_min hr (by norm_num)
-  have hsr : s ≤ r := min_le_left _ _
-  have hs' : s ≤ 1 / 2 := min_le_right _ _
-  let b (n : ℕ) := volume ((dynEntourage
-    (fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)
-    {p | dist p.1 p.2 < s} n).ball 0)
-  have he : expGrowthSup b⁻¹ ≤ h := by
-    rw [expGrowthSup_inv]
-    simpa only [neg_neg] using EReal.neg_le_neg_iff.2 (hV s hs hs')
-  refine (expGrowthSup_eventually_monotone ?_).trans he
-  filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
-  apply ENNReal.inv_le_inv.2
-  refine (volume_bowenBall_mulVec_le_toralEndomorphism A hs' hn).trans (measure_mono ?_)
-  exact SetRel.ball_mono (dynEntourage_monotone _ n
-    (fun _ hp ↦ lt_of_lt_of_le hp hsr)) 0
 
 end TauCeti
