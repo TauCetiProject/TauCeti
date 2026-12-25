@@ -298,6 +298,13 @@ theorem trace_matrixGauge (g : Matrix.GeneralLinearGroup n A) (M : Matrix n n A)
     (D.matrixGauge g M).trace = M.trace - (D.matrixRightLogDeriv g).trace := by
   rw [matrixGauge_eq_conj_sub_matrixRightLogDeriv, Matrix.trace_sub, Matrix.trace_units_conj]
 
+/-- The gauge action depends only on the derivation as a map, not on its ring of scalars. -/
+@[simp]
+theorem matrixGauge_restrictScalars (S : Type*) [CommSemiring S] [Algebra S A]
+    [LinearMap.CompatibleSMul A A S R] (g : Matrix.GeneralLinearGroup n A) (M : Matrix n n A) :
+    (D.restrictScalars S).matrixGauge g M = D.matrixGauge g M := by
+  rw [matrixGauge_def, coe_restrictScalars, matrixGauge_def]
+
 @[simp]
 theorem matrixGauge_zero (g : Matrix.GeneralLinearGroup n A) :
     D.matrixGauge g 0 = -D.matrixRightLogDeriv g := by

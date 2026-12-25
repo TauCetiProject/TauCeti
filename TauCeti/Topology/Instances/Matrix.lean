@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.MvPolynomial
+public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.UniformSpace.Matrix
 public import TauCeti.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.TensorProduct
@@ -42,6 +43,9 @@ continuity under continuous addition and separately continuous multiplication
 (`Continuous.matrix_const_mul`, `Continuous.matrix_mul_const`), and the product of two
 matrix-valued functions continuous on a set is continuous there (`ContinuousOn.matrix_mul`). The
 Vandermonde matrix varies continuously with its nodes (`Continuous.matrix_vandermonde`).
+
+Matrices whose entries are continuous functions are equal when their values at every point are
+(`Matrix.ext_map_evalRingHom`).
 
 The same product topology gives entrywise control of a matrix-valued map into any pseudo-metric
 space near a point of continuity, again without a matrix norm
@@ -183,6 +187,12 @@ theorem continuousOn_matrix {X m n R : Type*} [TopologicalSpace X] [TopologicalS
 end TauCeti
 
 namespace Matrix
+
+/-- Matrices of continuous functions are equal when their values at every point are. -/
+theorem ext_map_evalRingHom {X m n A : Type*} [TopologicalSpace X] [NonAssocSemiring A]
+    [TopologicalSpace A] [IsTopologicalSemiring A] {M N : Matrix m n C(X, A)}
+    (h : ∀ x, M.map (FunLike.evalRingHom _ x) = N.map (FunLike.evalRingHom _ x)) : M = N :=
+  Matrix.ext fun i j ↦ ContinuousMap.ext fun x ↦ by simpa using congr_fun₂ (h x) i j
 
 /-- Reading a vector as a matrix with a single column, as a homeomorphism. Its inverse reads the
 single column of a matrix as a vector. -/
