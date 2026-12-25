@@ -142,6 +142,8 @@ obtained from the value of `l` at `x` by applying `σ` to the coefficients. -/
 theorem scalarConjCocharacter_smul (x : S ⊗[R] H) :
     l.scalarConjCocharacter σ (σ • x) =
       AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv (l x) := by
+  -- `inv_smul_smul` is about the action from `MulAction`, and `rw` does not unify that instance with
+  -- the direct `SMul` instance on the tensor product
   rw [scalarConjCocharacter, comp_apply, scalarConj_apply,
     show σ⁻¹ • σ • x = x from inv_smul_smul σ x]
   simpa using AddMonoidAlgebra.scalarTensorBialgEquiv_smul_symm σ (l x)

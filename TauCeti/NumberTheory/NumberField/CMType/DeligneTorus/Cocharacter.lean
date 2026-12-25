@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.CharacterLattice
 public import TauCeti.NumberTheory.NumberField.CMType.DeligneTorus.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Units
 import TauCeti.RingTheory.Etale.Reduced
 
 /-!
@@ -70,17 +71,16 @@ theorem cocharacter_one_tmul (x : Algebra.WeilRestriction ℚ E E[T;T⁻¹]) :
 
 /-- The restriction of `μ_Φ` to the coordinate algebra over `ℚ` is the point `h_Φ(T, 1)` over the
 Laurent polynomials. -/
-private theorem toConv_liftEquiv_symm_cocharacter {z : ℂ[T;T⁻¹]ˣ} (hz : (z : ℂ[T;T⁻¹]) = .T 1) :
+private theorem toConv_liftEquiv_symm_cocharacter :
     toConv ((AlgHom.liftEquiv ℚ ℂ (Algebra.WeilRestriction ℚ E E[T;T⁻¹]) ℂ[T;T⁻¹]).symm
         Φ.cocharacter.toAlgHom) =
       AlgHom.baseChangePointsMulEquiv.symm
-        (BialgHom.mapDomain Φ.deligneHom.hom (DeligneTorus.mu ℂ[T;T⁻¹] z)) := by
-  have hid : laurentEval (R := ℂ) z = AlgHom.id ℂ ℂ[T;T⁻¹] := by
-    ext
-    simp [hz]
+        (BialgHom.mapDomain Φ.deligneHom.hom
+          (DeligneTorus.mu ℂ[T;T⁻¹] (LaurentPolynomial.genericUnit ℂ))) := by
   refine WithConv.ofConv_injective <| AlgHom.ext fun x ↦ ?_
-  have hx := DeligneTorus.laurentEval_cocharacter_one_tmul Φ.deligneHom z (1 ⊗ₜ x)
-  rw [hid, AlgHom.id_apply, ← cocharacter_one_tmul] at hx
+  have hx := DeligneTorus.laurentEval_cocharacter_one_tmul Φ.deligneHom
+    (LaurentPolynomial.genericUnit ℂ) (1 ⊗ₜ x)
+  rw [LaurentPolynomial.laurentEval_genericUnit_apply, ← cocharacter_one_tmul] at hx
   rw [ofConv_toConv, AlgHom.liftEquiv_symm_apply, BialgHom.coe_toAlgHom, hx,
     AlgHom.baseChangePointsMulEquiv_symm_apply]
   exact (BialgHom.mapDomain_apply_apply _ _ _).symm
@@ -92,16 +92,16 @@ otherwise. -/
 theorem cocharacter_multiplicativeGroupCharacter (φ : E →+* ℂ) [Decidable (φ ∈ Φ)] :
     Φ.cocharacter (multiplicativeGroupCharacter (K := ℚ) φ.toRatAlgHom).val =
       if φ ∈ Φ then .T 1 else 1 := by
-  let z : ℂ[T;T⁻¹]ˣ := (LaurentPolynomial.isUnit_T 1).unit
   have h := apply_multiplicativeGroupCharacter φ.toRatAlgHom
     ((AlgHom.liftEquiv ℚ ℂ (Algebra.WeilRestriction ℚ E E[T;T⁻¹]) ℂ[T;T⁻¹]).symm
       Φ.cocharacter.toAlgHom)
-  rw [Φ.toConv_liftEquiv_symm_cocharacter (z := z) (IsUnit.unit_spec _),
-    multiplicativeGroupPoints_mapDomain_deligneHom, Equiv.apply_symm_apply,
-    BialgHom.coe_toAlgHom] at h
-  refine h.trans <| Eq.trans ?_ (Φ.liftEquiv_delignePoints_mu (R := ℂ[T;T⁻¹]) φ z)
+  have hμ := Φ.liftEquiv_delignePoints_mu φ (LaurentPolynomial.genericUnit ℂ)
+  rw [Φ.toConv_liftEquiv_symm_cocharacter, multiplicativeGroupPoints_mapDomain_deligneHom,
+    Equiv.apply_symm_apply, BialgHom.coe_toAlgHom] at h
+  rw [LaurentPolynomial.genericUnit_val] at hμ
+  refine h.trans <| Eq.trans ?_ hμ
   rw [Units.coe_map, MonoidHom.coe_ofClass]
-  generalize (Φ.delignePoints ℂ[T;T⁻¹] (DeligneTorus.mu ℂ[T;T⁻¹] z) : ℂ[T;T⁻¹] ⊗[ℚ] E) = y
+  generalize (Φ.delignePoints ℂ[T;T⁻¹] _ : ℂ[T;T⁻¹] ⊗[ℚ] E) = y
   induction y with
   | add y z hy hz => simp only [map_add, hy, hz]
   | tmul b w => simp [mul_comm]
@@ -156,7 +156,9 @@ theorem scalarConjCocharacter_cocharacter_eq_cocharacter_iff {Ψ : CMType E} {σ
 the automorphism `σ` of `ℂ`. -/
 @[simp]
 theorem cocharacter_smul_ringAut [StarCompCommute E] (σ : RingAut ℂ) (Φ : CMType E) :
-    (σ • Φ).cocharacter = Φ.cocharacter.scalarConjCocharacter (RingEquiv.toRatAlgEquiv σ) :=
-  (scalarConjCocharacter_cocharacter_eq_cocharacter_iff.2 fun _ ↦ comp_mem_smul_iff).symm
+    (σ • Φ).cocharacter = Φ.cocharacter.scalarConjCocharacter (RingEquiv.toRatAlgEquiv σ) := by
+  have hσ : ((RingEquiv.toRatAlgEquiv σ : ℂ ≃ₐ[ℚ] ℂ) : ℂ →+* ℂ) = (σ : ℂ →+* ℂ) := by ext; simp
+  refine (scalarConjCocharacter_cocharacter_eq_cocharacter_iff.2 fun φ ↦ ?_).symm
+  rw [hσ, comp_mem_smul_iff]
 
 end TauCeti.CMType
