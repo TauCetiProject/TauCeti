@@ -27,8 +27,10 @@ integrable against `N`. Then
 
 where the integrand on the right is integrable because `|exp (i y) - 1| ≤ 2 min (|y|, 1)`. No
 σ-finiteness of `Λ` is assumed. Applied to `u f` for real `u`, this is the characteristic
-function of `∫ f dN`; it gives the laws of compensated sums of the points of `N`, such as the
-compensated sums of the small jumps of a Lévy process.
+function of `∫ f dN`. When `f` is also `Λ`-integrable, multiplying by `exp (-i ∫ f dΛ)` gives the
+characteristic function of the compensated integral `∫ f dN - ∫ f dΛ`. For the jumps of a Lévy
+process this covers jumps of size in `(ε, 1]` for each `ε > 0`; the full compensated sum of the
+small jumps needs a further limit `ε → 0`.
 
 ## Main results
 
@@ -38,8 +40,8 @@ compensated sums of the small jumps of a Lévy process.
 ## Implementation notes
 
 A strongly measurable `f` with `∫ min (|f|, 1) dΛ < ∞` is finitely strongly measurable for `Λ`
-(`TauCeti.MeasureTheory.finStronglyMeasurable_of_lintegral_min_enorm_one_lt_top`), so it has
-simple approximants `sₖ` with support of finite intensity, converging pointwise to `f` with
+(`MeasureTheory.StronglyMeasurable.finStronglyMeasurable_of_lintegral_min_eNorm_one_lt_top`), so
+it has simple approximants `sₖ` with support of finite intensity, converging pointwise to `f` with
 `|sₖ| ≤ |f|` (`MeasureTheory.FinStronglyMeasurable.exists_simpleFunc_norm_le`). Being simple,
 they are bounded, so the finite-window formula `IsPoissonRandomMeasure.complexMGF_integral`
 applies to them. Since `f` is almost surely integrable against `N`
@@ -71,8 +73,7 @@ private theorem IsPoissonRandomMeasure.integral_cexp_integral_of_stronglyMeasura
   have := h.isProbabilityMeasure
   -- Simple approximants of `f` with support of finite intensity, dominated by `|f|`.
   obtain ⟨s, hsupp, hnorm, hlim⟩ :=
-    (MeasureTheory.finStronglyMeasurable_of_lintegral_min_enorm_one_lt_top hf hfin
-      ).exists_simpleFunc_norm_le
+    (hf.finStronglyMeasurable_of_lintegral_min_eNorm_one_lt_top hfin).exists_simpleFunc_norm_le
   -- The finite-window formula holds for each approximant.
   have hk (k : ℕ) : ∫ ω, cexp (I * ∫ x, s k x ∂N ω) ∂P =
       cexp (∫ x, (cexp (I * s k x) - 1) ∂Λ) := by
@@ -100,8 +101,8 @@ private theorem IsPoissonRandomMeasure.integral_cexp_integral_of_stronglyMeasura
 /-- **The characteristic functional of a Poisson random measure.** For a Poisson random measure
 `N` with intensity `Λ` and an almost everywhere strongly measurable `f : X → ℝ` with
 `∫ min (‖f‖, 1) dΛ < ∞`, `𝔼 exp (i ∫ f dN) = exp (∫ (exp (i f) - 1) dΛ)`. The integrand on the
-right is integrable (`TauCeti.MeasureTheory.integrable_cexp_I_mul_sub_one`). No σ-finiteness of
-`Λ` is needed. -/
+right is integrable (`MeasureTheory.AEStronglyMeasurable.integrable_cexp_I_mul_sub_one`). No
+σ-finiteness of `Λ` is needed. -/
 theorem IsPoissonRandomMeasure.integral_cexp_integral (h : IsPoissonRandomMeasure P N Λ)
     (hf : AEStronglyMeasurable f Λ) (hfin : ∫⁻ x, min ‖f x‖ₑ 1 ∂Λ < ∞) :
     ∫ ω, cexp (I * ∫ x, f x ∂N ω) ∂P = cexp (∫ x, (cexp (I * f x) - 1) ∂Λ) := by

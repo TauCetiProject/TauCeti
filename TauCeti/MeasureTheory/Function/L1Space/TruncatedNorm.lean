@@ -16,7 +16,7 @@ truncated integral is the integrability condition for integrals against a Poisso
 
 ## Main results
 
-* `TauCeti.MeasureTheory.integrable_min_norm_one`: `min (‖f‖, 1)` is integrable when
+* `MeasureTheory.AEStronglyMeasurable.integrable_min_norm_one`: `min (‖f‖, 1)` is integrable when
   `∫ min (‖f‖, 1) dμ < ∞`.
 -/
 
@@ -25,7 +25,7 @@ public section
 open MeasureTheory
 open scoped ENNReal
 
-namespace TauCeti.MeasureTheory
+namespace MeasureTheory.AEStronglyMeasurable
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
@@ -40,4 +40,4 @@ theorem integrable_min_norm_one {E : Type*} [SeminormedAddGroup E] {f : X → E}
   rw [Real.eNorm_of_nonneg (le_min (norm_nonneg _) zero_le_one), ENNReal.ofReal_min,
     ofReal_norm, ENNReal.ofReal_one]
 
-end TauCeti.MeasureTheory
+end MeasureTheory.AEStronglyMeasurable
