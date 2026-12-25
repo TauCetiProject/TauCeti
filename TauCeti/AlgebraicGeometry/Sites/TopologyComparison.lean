@@ -26,7 +26,11 @@ subschemes of `X`. Its direct image is the composite of the direct images throug
 (`AlgebraicGeometry.Scheme.etaleToZariskiPushforwardIsoComp`), so its inverse image, when the
 étale and Nisnevich sheafifications exist, is the composite of the two inverse images
 (`AlgebraicGeometry.Scheme.etaleToZariskiAdjunction`,
-`AlgebraicGeometry.Scheme.etaleToZariskiPullbackIso`).
+`AlgebraicGeometry.Scheme.etaleToZariskiPullbackIso`). The left Kan extension along
+`(opensToEtale X).op` is precomposition with `(etaleToOpens X).op`, so it preserves finite limits
+(`AlgebraicGeometry.Scheme.preservesFiniteLimits_lan_opensToEtale_op`), and Mathlib's pullback of
+sheaves along `opensToEtale X` is exact once Zariski and étale sheafification preserve finite
+limits, as for abelian sheaves.
 
 Likewise the restriction of a big fppf sheaf to the open subschemes of `X`
 (`AlgebraicGeometry.Scheme.fppfToZariskiPushforward X A`, the direct image along
@@ -50,6 +54,8 @@ functors compose on the nose.
 * `AlgebraicGeometry.Scheme.etaleToZariskiPushforwardIsoComp`: it factors through `X_Nis`.
 * `AlgebraicGeometry.Scheme.etaleToZariskiPullbackIso`: its inverse image is Mathlib's pullback of
   sheaves along `opensToEtale X`.
+* `AlgebraicGeometry.Scheme.preservesFiniteLimits_lan_opensToEtale_op`: the left Kan extension
+  along `(opensToEtale X).op` preserves finite limits, so that pullback is exact.
 * `AlgebraicGeometry.Scheme.fppfToZariskiPushforward`,
   `AlgebraicGeometry.Scheme.fppfToZariskiPushforwardIsoComp`: the comparison
   `(Sch/X)_fppf → X_Zar` factors through `a_X`, `X_ét` and `X_Nis`.
@@ -154,6 +160,23 @@ example [HasFiniteLimits A] [HasSheafify (smallEtaleTopology X) A]
   inferInstance
 
 end Pullback
+
+/-- The left Kan extension of presheaves along `(opensToEtale X).op` preserves finite limits: as
+`etaleToOpens X ⊣ opensToEtale X`, it is precomposition with `(etaleToOpens X).op`. By Mathlib's
+`CategoryTheory.Functor.sheafPullbackConstruction.preservesFiniteLimits`, the inverse image
+`(opensToEtale X).sheafPullback A` of `X_ét → X_Zar` is therefore exact whenever Zariski and étale
+sheafification preserve finite limits, without any condition on the Nisnevich topology. -/
+instance preservesFiniteLimits_lan_opensToEtale_op [HasFiniteLimits A]
+    [∀ F : X.Opensᵒᵖ ⥤ A, (opensToEtale X).op.HasLeftKanExtension F] :
+    PreservesFiniteLimits ((opensToEtale X).op.lan : (X.Opensᵒᵖ ⥤ A) ⥤ X.Etaleᵒᵖ ⥤ A) :=
+  preservesFiniteLimits_of_natIso
+    (((etaleToOpensAdjunction X).op.whiskerLeft A).leftAdjointUniq
+      ((opensToEtale X).op.lanAdjunction A))
+
+/- The inverse image of `X_ét → X_Zar` on abelian sheaves is exact. -/
+example : PreservesFiniteLimits ((opensToEtale X).sheafPullback AddCommGrpCat.{u}
+    (Opens.grothendieckTopology X) (smallEtaleTopology X)) :=
+  inferInstance
 
 /-! ### The comparison `(Sch/X)_fppf → X_Zar` -/
 
