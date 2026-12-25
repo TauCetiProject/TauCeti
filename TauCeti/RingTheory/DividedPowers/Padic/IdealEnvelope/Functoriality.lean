@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Completion
 public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Map
+public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.CompletedAugmentation
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Frobenius
 import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
@@ -125,6 +126,28 @@ theorem map_of (f : A →+* B) (hf : I ≤ J.comap f) (x : D) :
 theorem map_algebraMap (f : A →+* B) (hf : I ≤ J.comap f) (a : A) :
     map p f hf (algebraMap A Dhat a) = algebraMap B Ehat (f a) := by
   rw [map, mapOfMem_algebraMap]
+
+section Augmentation
+
+variable {T : Type*} [CommRing T] [IsAdicComplete (span {(p : T)}) T]
+  (f : A →+* T) (hf : I ≤ RingHom.ker f) (hp : IsRegular (p : T))
+
+/-- Extend a map killing the ideal by mapping to the completed envelope of the zero ideal
+and augmenting its presentation by zero. -/
+def augment : Dhat →+* T :=
+  letI : Algebra ℤ_[p] T := (f.comp (algebraMap ℤ_[p] A)).toAlgebra
+  ((RingHom.id T).augmentPeriodPDEnvelopeCompletion (ξ := 0) rfl hp).comp
+    ((presentation p (Ideal.span_singleton_zero (α := T)).symm).toRingHom.comp
+      (map p f (J := ⊥) (fun _ hx ↦
+        Ideal.mem_comap.mpr (Ideal.mem_bot.mpr (RingHom.mem_ker.mp (hf hx))))))
+
+@[simp]
+theorem augment_algebraMap (a : A) : augment p f hf hp (algebraMap A Dhat a) = f a := by
+  let : Algebra ℤ_[p] T := (f.comp (algebraMap ℤ_[p] A)).toAlgebra
+  simp [augment, IsScalarTower.algebraMap_apply T (periodPDEnvelope p T 0)
+    (periodPDEnvelopeCompletion p T 0)]
+
+end Augmentation
 
 /-- The map induced by a map of pairs preserves the completed divided powers. -/
 theorem isDPMorphism_map (f : A →+* B) (hf : I ≤ J.comap f) :

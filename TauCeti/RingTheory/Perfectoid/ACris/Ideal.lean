@@ -60,6 +60,18 @@ theorem galoisAction_apply (g : G) (x : ACris p R) :
     galoisAction p R g x = map p (ρ g) x :=
   TauCeti.MulSemiringAction.mapAlgEnd_apply_apply ..
 
+@[fun_prop]
+theorem continuous_galoisAction (g : G) : Continuous (galoisAction p R g) := by
+  rw [funext (galoisAction_apply p g)]
+  exact continuous_map p _
+
+/-- Fontaine's augmentation is equivariant for the induced action. -/
+@[simp]
+theorem theta_galoisAction (hp : IsRegular (p : R)) (g : G) (x : ACris p R) :
+    theta p hp (galoisAction p R g x) = g • theta p hp x := by
+  rw [galoisAction_apply, theta_map p hp hp]
+  rfl
+
 @[simp]
 theorem galoisAction_algebraMap (g : G) (w : W R) :
     galoisAction p R g (algebraMap (W R) (ACris p R) w) =
@@ -110,6 +122,13 @@ def unramifiedConstants : _root_.WittVector p k →+* ACris p R :=
 theorem unramifiedConstants_apply (x : _root_.WittVector p k) :
     unramifiedConstants p ι x = algebraMap (W R) (ACris p R)
       (_root_.WittVector.map ((PreTilt.wittVectorHomEquiv p k R).symm ι) x) := (rfl)
+
+/-- Fontaine's augmentation recovers the original Cohen inclusion. -/
+@[simp]
+theorem theta_unramifiedConstants (hp : IsRegular (p : R)) (x : _root_.WittVector p k) :
+    theta p hp (unramifiedConstants p ι x) = ι x := by
+  rw [unramifiedConstants_apply, theta_algebraMap, ← RingHom.comp_apply,
+    ← PreTilt.wittVectorHomEquiv_apply, Equiv.apply_symm_apply]
 
 /-- The integral coefficient map extends the canonical p-adic integer scalars. -/
 @[simp]
