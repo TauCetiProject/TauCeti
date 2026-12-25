@@ -41,8 +41,9 @@ averaging operator `f ↦ (x ↦ ∫ y, f y ∂κ x)` a contraction of every `L^
 and it preserves `μ`-integrals: `∫ x, ∫ y, f y ∂κ x ∂μ = ∫ x, f x ∂μ`. A measurable map that
 sends the rows of `κ` to the rows of a kernel `η` sends `κ`-invariant measures to `η`-invariant
 measures. A kernel whose rows have a symmetric density with respect to `π` satisfies detailed
-balance, and detailed balance with respect to a finite `π` makes the averaging operator symmetric
-on `L²(π)` and carries a law `f · π` to the law with the averaged density.
+balance. Detailed balance with respect to any `π` carries a law `f · π` to the law with the averaged
+density; when `π` is finite, it also makes the averaging operator of a Markov kernel symmetric on
+`L²(π)`.
 
 On a finite space, a finite invariant measure also satisfies the balance equation in real masses,
 `∑ x, π.real {x} * (κ x).real {y} = π.real {y}`. Summed against weights `w` on the target
@@ -343,8 +344,8 @@ theorem IsReversible.setLIntegral_comp {β : Type*} [MeasurableSpace β] {κ : K
   simp_rw [Pi.mul_apply, mul_comm]
 
 /-- Under a Markov kernel satisfying detailed balance with respect to a measure `π`, the
-law `h · π`, for an integrable `h` that is almost everywhere nonnegative, moves to
-`(x ↦ ∫ y, h y ∂κ x) · π`: the real density is averaged against the kernel. -/
+law `f · π`, for an integrable `f` that is almost everywhere nonnegative, moves to
+`(x ↦ ∫ y, f y ∂κ x) · π`: the real density is averaged against the kernel. -/
 theorem IsReversible.withDensity_ofReal_bind {κ : Kernel α α} [IsMarkovKernel κ]
     {π : Measure α} (h : κ.IsReversible π) {f : α → ℝ}
     (hf : Integrable f π) (hf0 : 0 ≤ᵐ[π] f) :
