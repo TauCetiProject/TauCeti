@@ -507,9 +507,11 @@ variable (F) in
 /-- The **homogeneous Besov space** `\dot B^s_{p,q}` built from the Littlewood–Paley partition of
 the bump function `φ`: the tempered distributions `u` whose weighted homogeneous blocks
 `2^{js} Pⱼ u`, `j ∈ ℤ`, are `Lᵖ` functions forming an `ℓ^q` sequence. An element stores both `u`
-and this sequence, which determine each other. For `1 ≤ q` it is a seminormed space with
-`‖u‖ = ‖(2^{js} ‖Pⱼ u‖_p)ⱼ‖_{ℓ^q}`, whose null space is formed by the distributions with spectrum
-at the origin (`TauCeti.HomogeneousBesovSpace.norm_eq_zero_iff`). -/
+and this sequence. The distribution `u` determines the sequence, while the sequence determines `u`
+only modulo distributions with spectrum at the origin
+(`TauCeti.HomogeneousBesovSpace.weightedBlocks_eq_zero_iff`). For `1 ≤ q` it is a seminormed space
+with `‖u‖ = ‖(2^{js} ‖Pⱼ u‖_p)ⱼ‖_{ℓ^q}`, whose null space is formed by the distributions with
+spectrum at the origin (`TauCeti.HomogeneousBesovSpace.norm_eq_zero_iff`). -/
 structure HomogeneousBesovSpace (φ : ContDiffBump (0 : E)) (s : ℝ) (p q : ℝ≥0∞)
     [Fact (1 ≤ p)] where
   /-- The underlying tempered distribution. -/
