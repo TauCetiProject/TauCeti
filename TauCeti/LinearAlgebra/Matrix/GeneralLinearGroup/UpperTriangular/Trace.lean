@@ -7,11 +7,8 @@ module
 
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.LinearAlgebra.Matrix.Trace
-public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
--- Non-public: the diagonals of trace `c` are the tuples of units with sum `c`.
-import TauCeti.FieldTheory.Finite.UnitsSum
 -- Non-public: the fibres of the diagonal projection have the size of its kernel.
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Card
@@ -19,11 +16,9 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 -- Non-public: `Matrix.trace_transvection_mul`.
 import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
--- Non-public: reindexing a matrix along an equivalence keeps its trace.
-import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
-# Invertible matrices with a given trace
+# The trace on the upper-triangular group and off it
 
 Let `K` be a field with `q` elements and `B` the group of upper-triangular matrices in `GLₙ(K)`.
 Away from `B` the trace is equidistributed: if a set `S` of invertible matrices is disjoint from `B`
@@ -34,7 +29,8 @@ row `s` to row `r` keeps `r` and `s`, and adds `x * g s r` to the trace.
 
 This applies to the double cosets `B P_w B` with `w ≠ 1` and to the complement of `B`. On `B`
 itself the trace depends only on the diagonal, a tuple of units, and it is not equidistributed. The
-two counts together give the number of invertible matrices of trace `c`.
+two counts are combined in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TraceCount`, which gives
+the number of invertible matrices of trace `c`.
 
 ## Main results
 
@@ -42,13 +38,6 @@ two counts together give the number of invertible matrices of trace `c`.
   disjoint from `B` and stable under upper-unitriangular matrices.
 * `TauCeti.natCard_mul_natCard_doubleCoset_trace_eq`: equidistribution on `B P_w B` for `w ≠ 1`.
 * `TauCeti.natCard_upperTriangularGroup_trace_eq`: the elements of trace `c` in `B`.
-* `TauCeti.natCard_mul_natCard_GL_trace_eq`, `TauCeti.natCard_mul_natCard_GL_trace_eq_zero`:
-  the elements of trace `c`, and of trace zero, in `GLₙ(K)`.
-* `TauCeti.sub_one_mul_natCard_GL_trace_eq_add`: all nonzero traces are equally frequent.
-* `Module.Basis.natCard_generalLinearGroup_trace_eq`: the same numbers count the linear
-  automorphisms with a given trace.
-* `TauCeti.natCard_mul_natCard_generalLinearGroup_trace_eq_zero`: the linear automorphisms of trace
-  zero.
 
 ## References
 
@@ -59,7 +48,7 @@ public section
 
 namespace TauCeti
 
-open Matrix Module
+open Matrix
 
 section Equidistribution
 
@@ -193,122 +182,6 @@ theorem natCard_upperTriangularGroup_trace_eq {m : Type*} [Fintype m] [LinearOrd
     (UpperTriangularGroup.diag_surjective (m := m) (R := R)) {x | ∑ i, (x i : R) = c}
   rw [natCard_ker_diag, mul_comm] at h
   exact (Nat.card_congr (Equiv.subtypeEquivRight fun g ↦ by simp [trace])).trans h
-
-section Count
-
-/-- The count of `natCard_mul_natCard_GL_trace_eq` for a linearly ordered index type, which gives
-a meaning to upper-triangular matrices: the trace is equidistributed off the upper-triangular group,
-and on it the trace is that of the diagonal. -/
-private theorem natCard_mul_natCard_GL_trace_eq_of_linearOrder {m : Type*} [Fintype m]
-    [LinearOrder m] {K : Type*} [Field K] [Finite K] [DecidableEq K] (c : K) :
-    (Nat.card K : ℤ) * Nat.card {g : GL m K // (g : Matrix m m K).trace = c} =
-      Nat.card (GL m K) + (-1) ^ Fintype.card m * (if c = 0 then (Nat.card K : ℤ) - 1 else -1) *
-        Nat.card K ^ (Fintype.card m).choose 2 := by
-  classical
-  set B := upperTriangularGroup m K
-  have hoff := natCard_mul_natCard_trace_eq_of_forall_mul_mem (S := (B : Set (GL m K))ᶜ)
-    (fun u hu g hg h ↦ hg ((Subgroup.mul_mem_cancel_left _
-      (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu)).mp h))
-    disjoint_compl_left c
-  have hon := natCard_upperTriangularGroup_trace_eq (m := m) c
-  have hdiag := natCard_mul_natCard_units_sum_eq (ι := m) c
-  have hcard : Nat.card B = (Nat.card K - 1) ^ Fintype.card m *
-      Nat.card K ^ (Fintype.card m).choose 2 := by
-    have h := UpperTriangularGroup.diag.natCard_preimage_of_surjective
-      (UpperTriangularGroup.diag_surjective (m := m) (R := K)) Set.univ
-    rwa [Set.preimage_univ, Nat.card_univ, Nat.card_univ, natCard_ker_diag, Nat.card_fun,
-      Nat.card_units, Nat.card_eq_fintype_card (α := m)] at h
-  have hGL : Nat.card B + Nat.card ((B : Set (GL m K))ᶜ : Set (GL m K)) = Nat.card (GL m K) := by
-    rw [← Nat.card_sum]
-    exact Nat.card_congr (Equiv.Set.sumCompl (B : Set (GL m K)))
-  have htrace : Nat.card {g : B // ((g : GL m K) : Matrix m m K).trace = c} +
-      Nat.card {g : GL m K // g ∈ (B : Set (GL m K))ᶜ ∧ (g : Matrix m m K).trace = c} =
-        Nat.card {g : GL m K // (g : Matrix m m K).trace = c} := by
-    rw [← Nat.card_congr (Equiv.sumCompl fun g : {g : GL m K // (g : Matrix m m K).trace = c} ↦
-      (g : GL m K) ∈ B), Nat.card_sum]
-    let P (g : GL m K) : Prop := (g : Matrix m m K).trace = c
-    have hcomm (Q : GL m K → Prop) : {g : GL m K // Q g ∧ P g} ≃ {g : Subtype P // Q g} :=
-      (Equiv.subtypeEquivRight fun _ ↦ and_comm).trans
-        (Equiv.subtypeSubtypeEquivSubtypeInter P Q).symm
-    exact congrArg₂ (· + ·)
-      (Nat.card_congr ((Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ B) P).trans (hcomm _)))
-      (Nat.card_congr (hcomm (· ∉ B)))
-  rw [← htrace, ← hGL, hcard, hon, ← hoff]
-  push_cast [Nat.cast_sub (Nat.card_pos (α := K))]
-  linear_combination (Nat.card K : ℤ) ^ (Fintype.card m).choose 2 * hdiag
-
-variable {m : Type*} [Fintype m] [DecidableEq m] {K : Type*} [Field K] [Finite K]
-
-/-- **The number of invertible matrices of trace `c`** over a field with `q` elements, multiplied by
-`q`, is `|GLₙ(K)| + (-1) ^ n * (q - 1) * q ^ (n.choose 2)` for `c = 0` and
-`|GLₙ(K)| - (-1) ^ n * q ^ (n.choose 2)` for `c ≠ 0`. -/
-theorem natCard_mul_natCard_GL_trace_eq [DecidableEq K] (c : K) :
-    (Nat.card K : ℤ) * Nat.card {g : GL m K // (g : Matrix m m K).trace = c} =
-      Nat.card (GL m K) + (-1) ^ Fintype.card m * (if c = 0 then (Nat.card K : ℤ) - 1 else -1) *
-        Nat.card K ^ (Fintype.card m).choose 2 := by
-  let e := (Fintype.equivFin m).reindexGL K
-  have he : {g : GL m K // (g : Matrix m m K).trace = c} ≃
-      {g : GL (Fin (Fintype.card m)) K //
-        (g : Matrix (Fin (Fintype.card m)) (Fin (Fintype.card m)) K).trace = c} :=
-    e.toEquiv.subtypeEquiv fun g ↦ by
-      have h := trace_reindex_self (Fintype.equivFin m) (g : Matrix m m K)
-      rw [reindex_apply] at h
-      simp [e, h]
-  rw [Nat.card_congr he, Nat.card_congr e.toEquiv, natCard_mul_natCard_GL_trace_eq_of_linearOrder,
-    Fintype.card_fin]
-
-/-- **The number of invertible matrices of trace zero** over a field with `q` elements, multiplied
-by `q`, is `|GLₙ(K)| + (-1) ^ n * (q - 1) * q ^ (n.choose 2)`. -/
-theorem natCard_mul_natCard_GL_trace_eq_zero :
-    (Nat.card K : ℤ) * Nat.card {g : GL m K // (g : Matrix m m K).trace = 0} =
-      Nat.card (GL m K) + (-1) ^ Fintype.card m * ((Nat.card K : ℤ) - 1) *
-        Nat.card K ^ (Fintype.card m).choose 2 := by
-  classical
-  simpa using natCard_mul_natCard_GL_trace_eq (m := m) (0 : K)
-
-/-- Every nonzero `c` is the trace of the same number of invertible matrices over a field with `q`
-elements: the invertible matrices of nonzero trace number `q - 1` times those of trace `c`. -/
-theorem sub_one_mul_natCard_GL_trace_eq_add {c : K} (hc : c ≠ 0) :
-    (Nat.card K - 1) * Nat.card {g : GL m K // (g : Matrix m m K).trace = c} +
-      Nat.card {g : GL m K // (g : Matrix m m K).trace = 0} = Nat.card (GL m K) := by
-  classical
-  have h := natCard_mul_natCard_GL_trace_eq (m := m) c
-  have h0 := natCard_mul_natCard_GL_trace_eq_zero (m := m) (K := K)
-  rw [ite_eq_right hc] at h
-  have hq : (Nat.card K : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  zify [Nat.card_pos (α := K)]
-  apply mul_left_cancel₀ hq
-  linear_combination ((Nat.card K : ℤ) - 1) * h + h0
-
-/-- The linear automorphisms with a given trace of a module with a finite basis are as many as the
-invertible matrices with that trace. -/
-theorem _root_.Module.Basis.natCard_generalLinearGroup_trace_eq {R V : Type*} [CommRing R]
-    [AddCommGroup V] [Module R V] (b : Basis m R V) (c : R) :
-    Nat.card {f : LinearMap.GeneralLinearGroup R V // LinearMap.trace R V f = c} =
-      Nat.card {g : GL m R // (g : Matrix m m R).trace = c} :=
-  Nat.card_congr <| ((Matrix.GeneralLinearGroup.toLin' b).toEquiv.subtypeEquiv fun g ↦ by
-    have h : (Matrix.GeneralLinearGroup.toLin' b g : V →ₗ[R] V) =
-        b.equivFun.symm.conj (g : Matrix m m R).mulVecLin := by
-      ext v
-      simp [Matrix.GeneralLinearGroup.toLin', Matrix.GeneralLinearGroup.toLin,
-        LinearEquiv.conj_apply]
-    rw [MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, h, LinearMap.trace_conj',
-      trace_mulVecLin_eq]).symm
-
-/-- **The number of linear automorphisms of trace zero** of an `n`-dimensional space over a field
-with `q` elements, multiplied by `q`, is
-`|GL(V)| + (-1) ^ n * (q - 1) * q ^ (n.choose 2)`. -/
-theorem natCard_mul_natCard_generalLinearGroup_trace_eq_zero (V : Type*) [AddCommGroup V]
-    [Module K V] [FiniteDimensional K V] :
-    (Nat.card K : ℤ) *
-        Nat.card {f : LinearMap.GeneralLinearGroup K V // LinearMap.trace K V f = 0} =
-      Nat.card (LinearMap.GeneralLinearGroup K V) +
-        (-1) ^ finrank K V * ((Nat.card K : ℤ) - 1) * Nat.card K ^ (finrank K V).choose 2 := by
-  rw [(finBasis K V).natCard_generalLinearGroup_trace_eq,
-    ← Nat.card_congr (Matrix.GeneralLinearGroup.toLin' (finBasis K V)).toEquiv,
-    natCard_mul_natCard_GL_trace_eq_zero, Fintype.card_fin]
-
-end Count
 
 end TauCeti
 
