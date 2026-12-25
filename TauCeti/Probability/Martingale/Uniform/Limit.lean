@@ -130,9 +130,6 @@ theorem exists_isCadlag_martingale_of_cauchySeq_Lp {p : ℝ≥0∞} [Fact (1 ≤
   obtain ⟨Y, hY, -, hlim, hunif, φ, hφ, hpath⟩ :=
     exists_isRightContinuous_martingale_of_cauchySeq_Lp hM
       (fun n ↦ (hc n).mono fun _ hω ↦ hω.isRightContinuous) hmem hcau
-  refine ⟨Y, hY, ?_, hlim, hunif, φ, hφ, hpath⟩
-  filter_upwards [hpath, ae_all_iff.2 hc] with ω hω hcω
-  exact (TauCeti.tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic hω).isCadlag
-    (Frequently.of_forall fun n ↦ hcω (φ n))
+  exact ⟨Y, hY, hunif.ae_isCadlag hc, hlim, hunif, φ, hφ, hpath⟩
 
 end MeasureTheory

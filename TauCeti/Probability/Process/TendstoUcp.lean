@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Topology.Order.Cadlag.UniformLimit
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
 
 /-!
 # Convergence of processes uniformly on compacts in probability
@@ -461,15 +462,8 @@ theorem TendstoUcp.ae_isCadlag (h : TendstoUcp P Y Z) (hY : ∀ n, ∀ᵐ ω ∂
     ∀ᵐ ω ∂P, IsCadlag (Z · ω) := by
   obtain ⟨φ, -, hφ⟩ := h.exists_subseq_ae_tendstoUniformlyOn
   filter_upwards [hφ, ae_all_iff.2 hY] with ω hω hYω
-  refine TendstoLocallyUniformly.isCadlag (F := fun k t ↦ Y (φ k) t ω) (p := atTop)
-    (fun s hs t ↦ ?_) (Frequently.of_forall fun k ↦ hYω (φ k))
-  -- every time has a neighbourhood of the form `Iic T`
-  obtain ⟨T, hT⟩ : ∃ T, Iic T ∈ 𝓝 t := by
-    by_cases ht : IsMax t
-    · exact ⟨t, by simp [ht.isTop.Iic_eq]⟩
-    · obtain ⟨T, hT⟩ := not_isMax_iff.1 ht
-      exact ⟨T, Iic_mem_nhds hT⟩
-  exact ⟨Iic T, hT, hω T s hs⟩
+  exact (tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic hω).isCadlag
+    (Frequently.of_forall fun k ↦ hYω (φ k))
 
 /-- **Completeness for the convergence uniformly on compacts in probability, for adapted càdlàg
 processes**: for a linearly ordered time index with closed intervals `Ici T` and countably generated
