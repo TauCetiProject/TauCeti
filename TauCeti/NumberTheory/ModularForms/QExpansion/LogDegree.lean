@@ -59,8 +59,8 @@ namespace TauCeti.UpperHalfPlane
 variable {x : ℝ} {μ : ℂ} {k : ℕ}
 
 /-- **Pointwise uniqueness of polynomial expansions.** Let `x ≠ 0` and let each `c m` satisfy
-`c m (x + τ) = μ c m (τ)` at the height of `τ` for `m < k`. If `∑_{m < k} τ' ^ m c m (τ')` vanishes at every translate
-`τ' = n x + τ`, `n : ℕ`, then `c m (τ) = 0` for every `m < k`. -/
+`c m (x + τ) = μ c m (τ)` at the height of `τ` for `m < k`. If `∑_{m < k} τ' ^ m c m (τ')`
+vanishes at every translate `τ' = n x + τ`, `n : ℕ`, then `c m (τ) = 0` for every `m < k`. -/
 theorem apply_eq_zero_of_forall_sum_pow_mul_eq_zero (hx : x ≠ 0) {c : ℕ → ℍ → ℂ}
     {τ : ℍ}
     (hc : ∀ m < k, ∀ τ' : ℍ, τ'.im = τ.im → c m (x +ᵥ τ') = μ * c m τ')
@@ -106,7 +106,8 @@ theorem eq_zero_of_sum_pow_mul_eq_zero (hx : x ≠ 0) {c : ℕ → ℍ → ℂ}
     (hc : ∀ m < k, ∀ τ, c m (x +ᵥ τ) = μ * c m τ)
     (h0 : ∀ τ : ℍ, ∑ m ∈ Finset.range k, (τ : ℂ) ^ m * c m τ = 0) {m : ℕ} (hm : m < k) :
     c m = 0 :=
-  funext fun _ ↦ apply_eq_zero_of_forall_sum_pow_mul_eq_zero hx (fun j hj τ _ ↦ hc j hj τ) (fun _ ↦ h0 _) hm
+  funext fun _ ↦
+    apply_eq_zero_of_forall_sum_pow_mul_eq_zero hx (fun j hj τ _ ↦ hc j hj τ) (fun _ ↦ h0 _) hm
 
 /-- **The coefficients of a polynomial expansion are unique.** For `x ≠ 0`, two polynomial
 expansions in `τ` of the same function with `μ`-quasi-periodic coefficients have the same
