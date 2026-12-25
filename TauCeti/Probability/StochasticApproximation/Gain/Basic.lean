@@ -182,12 +182,6 @@ theorem gainMatrix_diagonal (d : n → R) (γ : ℕ → R) (t i : ℕ) :
   · simp [gainMatrix_def, stepProduct_diagonal, mul_sum]
   · simp [gainMatrix_def, stepProduct_diagonal, hjl]
 
-/-- The step products of a scalar matrix `a • 1` are the scalar matrices of the products of the
-scalar steps `1 - γ k * a`. -/
-theorem stepProduct_smul_one (a : R) (γ : ℕ → R) (i m : ℕ) :
-    (a • 1 : Matrix n n R).stepProduct γ i m = (∏ k ∈ range m, (1 - γ (i + k) * a)) • 1 := by
-  rw [smul_one_eq_diagonal, stepProduct_diagonal, smul_one_eq_diagonal]
-
 /-- The gain matrices of a scalar matrix `a • 1` are scalar matrices. -/
 theorem gainMatrix_smul_one (a : R) (γ : ℕ → R) (t i : ℕ) :
     (a • 1 : Matrix n n R).gainMatrix γ t i =
