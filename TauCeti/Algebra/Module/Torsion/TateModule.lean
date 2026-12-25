@@ -51,6 +51,8 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
 * `TauCeti.TateModule.exact_map`: Tate modules are left exact. An exact sequence
   `0 → A → B → C` induces an exact sequence `0 → T_p A → T_p B → T_p C`
   (`TauCeti.TateModule.mapLinearMap_injective`, `TauCeti.TateModule.range_mapLinearMap_eq_ker`).
+  It is assembled from the exactness of each level `A[pⁿ] → B[pⁿ] → C[pⁿ]`
+  (`TauCeti.TateModule.exact_levelMap`).
 * `TauCeti.TateModule.continuous_iff`: a map into the Tate module is continuous exactly when
   all its finite-level components are locally constant.
 * `TauCeti.TateModule.continuous_map_apply`: a family of homomorphisms moving each torsion point
@@ -233,15 +235,19 @@ theorem levelMap_apply (f : A →+ B) (n : ℕ) (x : TateModuleLevel p A n) :
     (levelMap f n x : B) = f x :=
   (rfl)
 
+/-- The maps induced on torsion levels commute with the transition maps. -/
+theorem levelMap_tateModuleTransition (f : A →+ B) (n : ℕ) (x : TateModuleLevel p A (n + 1)) :
+    levelMap f n (tateModuleTransition p A n x) =
+      tateModuleTransition p B n (levelMap f (n + 1) x) :=
+  Subtype.ext (map_nsmul f p (x : A))
+
 /-- An additive homomorphism induces an additive homomorphism of Tate modules, componentwise. -/
 def map (f : A →+ B) : TateModule p A →+ TateModule p B :=
   (AddMonoidHom.pi fun n ↦ (levelMap (p := p) f n).comp (proj (p := p) n)).codRestrict
-    (tateModuleSubgroup p B) fun x n ↦ by
-      apply Subtype.ext
-      -- Coercing both torsion levels to their ambient groups exposes naturality of `nsmul`.
-      change p • f (proj (n + 1) x : A) = f (proj n x : A)
-      rw [← map_nsmul]
-      exact congrArg f (congrArg Subtype.val (proj_succ x n))
+    (tateModuleSubgroup p B) fun x ↦ mem_tateModuleSubgroup_iff.2 fun n ↦
+      -- The `n`-th component of the family is `levelMap f n (proj n x)` by definition of
+      -- `AddMonoidHom.pi` and `AddMonoidHom.comp`.
+      (levelMap_tateModuleTransition f n _).symm.trans (congrArg _ (proj_succ x n))
 
 /-- The map induced on Tate modules is computed componentwise. -/
 @[simp]
@@ -287,18 +293,26 @@ theorem mem_range_map_iff (f : A →+ B)
     exact ⟨proj n y, (proj_map f y n).symm⟩
   · intro hx
     choose y hy using hx
-    have hcompat (n : ℕ) : tateModuleTransition p A n (y (n + 1)) = y n := by
-      apply hf n
-      apply Subtype.ext
-      simp only [levelMap_apply, tateModuleTransition_apply, map_nsmul]
-      have hnext := congrArg Subtype.val (hy (n + 1))
-      have hnow := congrArg Subtype.val (hy n)
-      simp only [levelMap_apply] at hnext hnow
-      rw [hnext, hnow]
-      exact congrArg Subtype.val (proj_succ x n)
+    have hcompat (n : ℕ) : tateModuleTransition p A n (y (n + 1)) = y n :=
+      hf n (by rw [levelMap_tateModuleTransition, hy, hy, proj_succ])
     exact ⟨mk y hcompat, ext fun n ↦ by simpa only [proj_map, proj_mk] using hy n⟩
 
 variable {C : Type*} [AddCommGroup C] {f : A →+ B} {g : B →+ C}
+
+/-- For an exact sequence `0 → A → B → C`, the sequence `A[pⁿ] → B[pⁿ] → C[pⁿ]` of torsion levels
+is exact. -/
+theorem exact_levelMap (hfg : Function.Exact f g) (hf : Function.Injective f) (n : ℕ) :
+    Function.Exact (levelMap (p := p) f n) (levelMap (p := p) g n) := by
+  intro x
+  have h := exact_torsionByMap (r := ((p ^ n : ℕ) : ℤ)) (f := f.toIntLinearMap)
+    (g := g.toIntLinearMap) hfg hf x
+  simp only [Set.mem_range, Subtype.ext_iff, coe_torsionByMap_apply,
+    AddMonoidHom.coe_toIntLinearMap, ZeroMemClass.coe_zero] at h
+  simp only [Set.mem_range, Subtype.ext_iff, levelMap_apply, ZeroMemClass.coe_zero]
+  -- Mathlib defines `AddSubgroup.torsionBy A r` as `(Submodule.torsionBy ℤ A r).toAddSubgroup`.
+  -- Both existential binders therefore have the same carrier. After the application lemmas
+  -- above, their predicates differ only by the coercions of that carrier to `A`.
+  exact h.trans (exists_congr fun _ ↦ Iff.rfl)
 
 /-- For an exact sequence `0 → A → B → C`, the sequence `T_p A → T_p B → T_p C` is exact.
 Injectivity of the first map is `map_injective_of_injective`. -/
@@ -306,22 +320,11 @@ theorem exact_map (hfg : Function.Exact f g) (hf : Function.Injective f) :
     Function.Exact (map (p := p) f) (map (p := p) g) := by
   intro x
   rw [← AddMonoidHom.coe_range, SetLike.mem_coe,
-    mem_range_map_iff f fun n x y h ↦ injective_torsionByMap (r := ((p ^ n : ℕ) : ℤ))
-      (f := f.toIntLinearMap) hf (a₁ := x) (a₂ := y) (Subtype.ext <| by
-        simpa only [Subtype.ext_iff, levelMap_apply, coe_torsionByMap_apply,
-          AddMonoidHom.coe_toIntLinearMap] using h),
+    mem_range_map_iff f fun _ _ _ h ↦ Subtype.ext (hf (congrArg Subtype.val h)),
     TateModule.ext_iff]
   refine forall_congr' fun n ↦ ?_
   rw [proj_map, map_zero, AddMonoidHom.mem_range]
-  have h := exact_torsionByMap (r := ((p ^ n : ℕ) : ℤ)) (f := f.toIntLinearMap)
-    (g := g.toIntLinearMap) hfg hf (proj n x)
-  simp only [Set.mem_range, Subtype.ext_iff, coe_torsionByMap_apply,
-    AddMonoidHom.coe_toIntLinearMap, ZeroMemClass.coe_zero] at h
-  simp only [Subtype.ext_iff, levelMap_apply, ZeroMemClass.coe_zero]
-  -- Mathlib defines `AddSubgroup.torsionBy A r` as `(Submodule.torsionBy ℤ A r).toAddSubgroup`.
-  -- Both existential binders therefore have the same carrier. After the application lemmas
-  -- above, their predicates differ only by the coercions of that carrier to `A`.
-  exact h.trans (exists_congr fun _ ↦ Iff.rfl)
+  exact exact_levelMap hfg hf n (proj n x)
 
 end Map
 

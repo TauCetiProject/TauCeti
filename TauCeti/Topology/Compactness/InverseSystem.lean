@@ -216,4 +216,25 @@ theorem exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range (α : ∀ k,
 
 end Sequence
 
+/-- **Compatible families lift along a map of towers with finite fibres.** Let
+`α k : A (k + 1) → A k` and `β k : B (k + 1) → B k` be towers of types and `g k : A k → B k` maps
+commuting with the towers. Then a compatible family `b` in the tower `B` such that each fibre
+`g k ⁻¹' {b k}` is finite and nonempty is the image of a compatible family `a` in the tower
+`A`. -/
+theorem exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range_of_finite_preimage
+    {A B : ℕ → Type*} (α : ∀ k, A (k + 1) → A k) (β : ∀ k, B (k + 1) → B k) (g : ∀ k, A k → B k)
+    (hsq : ∀ k (a : A (k + 1)), g k (α k a) = β k (g (k + 1) a))
+    (b : ∀ k, B k) (hb : ∀ k, β k (b (k + 1)) = b k) (hgb : ∀ k, b k ∈ Set.range (g k))
+    (hfin : ∀ k, (g k ⁻¹' {b k}).Finite) :
+    ∃ a : ∀ k, A k, (∀ k, α k (a (k + 1)) = a k) ∧ ∀ k, g k (a k) = b k := by
+  let X : ℕ → Type _ := fun k ↦ ↥(g k ⁻¹' {b k})
+  have : ∀ k, Finite (X k) := fun k ↦ (hfin k).to_subtype
+  have : ∀ k, Nonempty (X k) := fun k ↦
+    let ⟨a, ha⟩ := hgb k
+    ⟨⟨a, ha⟩⟩
+  let γ : ∀ k, X (k + 1) → X k := fun k a ↦
+    ⟨α k a.val, by simp [hsq, Set.mem_singleton_iff.mp a.property, hb]⟩
+  obtain ⟨s, hs⟩ := exists_forall_map_succ_eq_of_finite γ
+  exact ⟨fun k ↦ (s k).val, fun k ↦ congrArg Subtype.val (hs k), fun k ↦ (s k).property⟩
+
 end TauCeti
