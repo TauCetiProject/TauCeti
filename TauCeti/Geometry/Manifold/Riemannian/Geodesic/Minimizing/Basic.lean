@@ -12,9 +12,8 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 import TauCeti.Geometry.Manifold.Riemannian.Restriction.Distance
 import Mathlib.Analysis.Normed.Module.Ray
-import TauCeti.Basic.ENNReal.Real
+import TauCeti.Analysis.Normed.Group.ENorm
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Topology.MetricSpace.Length
 
 /-!
 # Minimizing radial geodesics
@@ -47,15 +46,17 @@ In the namespace `TauCeti.Manifold`:
   `exp_p v` for a tangent vector `v` with `‖v‖ = dist p q`.
 * `image_riemannianExp_ball_of_ball_subset_expDomain`: if `exp_p` is defined on the tangent ball
   of radius `R`, it maps this ball onto the metric ball of radius `R`.
-* `dist_riemannianExp_smul_riemannianExp_smul`: along such a minimizing initial velocity, the
-  radial geodesic on `[0, 1]` travels at constant speed `dist p q` in the metric sense.
-* `dist_riemannianExp_smul_riemannianExp_smul_of_mem_Icc`: the same constant metric speed for
-  `s, t ∈ [0, a]` along a minimizing vector `a • v`.
-* `dist_riemannianExp_smul_eq_norm` and `dist_riemannianExp_smul_eq_norm_of_le`: shorter
-  radial segments in a minimizing direction are minimizing.
-* `riemannianEDist_riemannianExp_smul_eq_enorm_of_le` and
-  `edist_riemannianExp_smul_eq_enorm_of_le`: the same for the intrinsic distance, on any Riemannian
-  manifold, and for the extended distance of a Riemannian manifold.
+* `riemannianEDist_riemannianExp_smul_riemannianExp_smul_of_mem_Icc`: if the radial geodesic
+  `t ↦ exp_p (t • v)` minimizes up to time `a`, its points at times `s, t ∈ [0, a]` are at intrinsic
+  distance `‖(s - t) • v‖ₑ`, on any Riemannian manifold.
+* `riemannianEDist_riemannianExp_smul_eq_enorm_of_le`: shorter radial segments in a minimizing
+  direction are minimizing.
+* `edist_riemannianExp_smul_riemannianExp_smul_of_mem_Icc` and
+  `edist_riemannianExp_smul_eq_enorm_of_le`: the same for the extended distance, when it is the
+  Riemannian one.
+* `dist_riemannianExp_smul_riemannianExp_smul_of_mem_Icc` and
+  `dist_riemannianExp_smul_eq_norm_of_le`: the same for the distance, with the special cases
+  `dist_riemannianExp_smul_riemannianExp_smul` and `dist_riemannianExp_smul_eq_norm` on `[0, 1]`.
 * `isClosed_setOf_dist_riemannianExp_eq_norm`: if `exp_p` is everywhere defined, the tangent
   vectors `v` at `p` with `dist p (exp_p v) = ‖v‖` form a closed set.
 * `exists_isGeodesicCurveOn_Icc_pathELength_eq_edist`: **a minimizing geodesic segment joins `p`
@@ -313,94 +314,65 @@ theorem isClosed_setOf_dist_riemannianExp_eq_norm (ha : expDomain I M p = univ) 
     exact continuousOn_riemannianExp p
   exact isClosed_eq (continuous_const.dist hexp) continuous_norm
 
-/-- **Minimizing radial geodesics travel at constant metric speed.**  If
-`‖v‖ ≤ dist p (exp_p v)` (so that `v` lies in the domain of `exp_p` and equality holds, by
-`mem_expDomain_of_norm_le_dist` and `dist_riemannianExp_le`), then for all `s, t ∈ [0, 1]` the
-points `exp_p (s • v)` and `exp_p (t • v)` are at distance `|s - t| * ‖v‖`. -/
-theorem dist_riemannianExp_smul_riemannianExp_smul {v : TangentSpace I p}
-    (hmin : ‖v‖ ≤ dist p (riemannianExp I M p v)) {s t : ℝ}
-    (hs : s ∈ Icc (0 : ℝ) 1) (ht : t ∈ Icc (0 : ℝ) 1) :
-    dist (riemannianExp I M p (s • v)) (riemannianExp I M p (t • v)) = |s - t| * ‖v‖ := by
-  have hsub : Icc (0 : ℝ) 1 ⊆ geodesicInterval I M p v :=
-    ordConnected_geodesicInterval.out zero_mem_geodesicInterval
-      (mem_expDomain_iff.1 (mem_expDomain_of_norm_le_dist hmin))
-  have hlip (a b : ℝ) (ha : a ∈ Icc (0 : ℝ) 1) (hb : b ∈ Icc (0 : ℝ) 1) :
-      dist (riemannianExp I M p (a • v)) (riemannianExp I M p (b • v)) ≤ ‖v‖ * |a - b| := by
-    rw [riemannianExp_smul, riemannianExp_smul, ← Real.dist_eq]
-    exact lipschitzOnWith_maximalGeodesic.dist_le_mul _ (hsub ha) _ (hsub hb)
-  -- The radial geodesic obeys the affine bound, so going from `p` to `exp_p v` it is a geodesic
-  -- segment.
-  have hnorm : dist p (riemannianExp I M p v) = ‖v‖ := (dist_riemannianExp_le p v).antisymm hmin
-  have hgeo : IsGeodesicSegment (fun t ↦ riemannianExp I M p (t • v)) p (riemannianExp I M p v) :=
-    isGeodesicSegment_of_dist_le (by simp) (by simp) fun a ha b hb hab ↦ by
-      rw [hnorm, mul_comm, ← abs_of_nonneg (sub_nonneg.2 hab), abs_sub_comm]
-      exact hlip a b ha hb
-  rw [hgeo.dist_eq s hs t ht, hnorm]
-
-/-- **Subsegments of minimizing radial segments are minimizing.** If
-`dist p (exp_p v) = ‖v‖`, then `dist p (exp_p (t • v)) = ‖t • v‖` for every `t ∈ [0, 1]`. -/
-theorem dist_riemannianExp_smul_eq_norm {v : TangentSpace I p}
-    (hmin : dist p (riemannianExp I M p v) = ‖v‖) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    dist p (riemannianExp I M p (t • v)) = ‖t • v‖ := by
-  have h := dist_riemannianExp_smul_riemannianExp_smul hmin.ge
-    (left_mem_Icc.2 zero_le_one) ht
-  simpa [norm_smul, abs_of_nonneg ht.1] using h
-
-/-- **Minimizing radial geodesics travel at constant metric speed, rescaled form.** If
-`dist p (exp_p (a • v)) = ‖a • v‖`, then for all `s, t ∈ [0, a]` the points `exp_p (s • v)` and
-`exp_p (t • v)` are at distance `|s - t| * ‖v‖`. -/
-theorem dist_riemannianExp_smul_riemannianExp_smul_of_mem_Icc {v : TangentSpace I p}
-    {a s t : ℝ} (hmin : dist p (riemannianExp I M p (a • v)) = ‖a • v‖) (hs : s ∈ Icc 0 a)
-    (ht : t ∈ Icc 0 a) :
-    dist (riemannianExp I M p (s • v)) (riemannianExp I M p (t • v)) = |s - t| * ‖v‖ := by
-  rcases (hs.1.trans hs.2).eq_or_lt with rfl | ha
-  · simp [le_antisymm hs.2 hs.1, le_antisymm ht.2 ht.1]
-  -- `s • v` and `t • v` are the points at times `s / a` and `t / a` of the segment of `a • v`.
-  have h := dist_riemannianExp_smul_riemannianExp_smul hmin.ge
-    ⟨div_nonneg hs.1 ha.le, (div_le_one ha).2 hs.2⟩ ⟨div_nonneg ht.1 ha.le, (div_le_one ha).2 ht.2⟩
-  rw [smul_smul, smul_smul, div_mul_cancel₀ s ha.ne', div_mul_cancel₀ t ha.ne'] at h
-  rw [h, norm_smul, ← sub_div, abs_div, Real.norm_of_nonneg ha.le, abs_of_pos ha]
-  field_simp
-
-/-- **Shorter radial segments in a minimizing direction are minimizing.** If
-`dist p (exp_p (a • v)) = ‖a • v‖`, then `dist p (exp_p (b • v)) = ‖b • v‖` for every `b` with
-`0 ≤ b ≤ a`. -/
-theorem dist_riemannianExp_smul_eq_norm_of_le {v : TangentSpace I p} {a b : ℝ}
-    (hmin : dist p (riemannianExp I M p (a • v)) = ‖a • v‖)
-    (hb : 0 ≤ b) (hba : b ≤ a) :
-    dist p (riemannianExp I M p (b • v)) = ‖b • v‖ := by
-  simpa [norm_smul, abs_of_nonneg hb] using
-    dist_riemannianExp_smul_riemannianExp_smul_of_mem_Icc hmin
-      (left_mem_Icc.2 (hb.trans hba)) ⟨hb, hba⟩
-
 section Intrinsic
 
 variable {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
+/-- **Minimizing radial geodesics travel at constant speed for the intrinsic distance.** If
+`‖a • v‖ₑ ≤ riemannianEDist I p (exp_p (a • v))` (so that equality holds, by
+`riemannianEDist_riemannianExp_le`), then for all `s, t ∈ [0, a]` the points `exp_p (s • v)` and
+`exp_p (t • v)` are at distance `‖(s - t) • v‖ₑ`. -/
+theorem riemannianEDist_riemannianExp_smul_riemannianExp_smul_of_mem_Icc {p : M}
+    {v : TangentSpace I p} {a s t : ℝ}
+    (hmin : ‖a • v‖ₑ ≤ riemannianEDist I p (riemannianExp I M p (a • v)))
+    (hs : s ∈ Icc 0 a) (ht : t ∈ Icc 0 a) :
+    riemannianEDist I (riemannianExp I M p (s • v)) (riemannianExp I M p (t • v)) =
+      ‖(s - t) • v‖ₑ := by
+  wlog hst : s ≤ t generalizing s t
+  · rw [riemannianEDist_comm, this ht hs (le_of_not_ge hst), ← eNorm_neg, ← neg_smul, neg_sub]
+  have haJ : a ∈ geodesicInterval I M p v := mem_geodesicInterval_iff_smul_mem_expDomain.mpr
+    (mem_expDomain_of_enorm_le_riemannianEDist hmin)
+  have hJ {r : ℝ} (hr : r ∈ Icc 0 a) : r ∈ geodesicInterval I M p v :=
+    ordConnected_geodesicInterval.out zero_mem_geodesicInterval haJ hr
+  have hnorm {r : ℝ} (hr : 0 ≤ r) : ‖r • v‖ₑ = ‖v‖ₑ * ENNReal.ofReal r := by
+    rw [eNorm_smul, Real.eNorm_of_nonneg hr, mul_comm]
+  have hst' : riemannianEDist I (riemannianExp I M p (s • v)) (riemannianExp I M p (t • v)) ≤
+      ‖(t - s) • v‖ₑ :=
+    (riemannianEDist_riemannianExp_smul_le hst (hJ hs) (hJ ht)).trans_eq
+      (hnorm (sub_nonneg.2 hst)).symm
+  rw [← eNorm_neg, ← neg_smul, neg_sub]
+  refine hst'.antisymm ?_
+  -- The segments from `0` to `s` and from `t` to `a` are at most `s * ‖v‖ₑ` and `(a - t) * ‖v‖ₑ`
+  -- long, so by the triangle inequality the segment from `s` to `t` cannot be shortened.
+  have hsum : ‖a • v‖ₑ = ‖s • v‖ₑ + ‖(t - s) • v‖ₑ + ‖(a - t) • v‖ₑ := by
+    have h₁ := sub_nonneg.2 hst
+    have h₂ := sub_nonneg.2 ht.2
+    rw [hnorm (hs.1.trans hs.2), hnorm hs.1, hnorm h₁, hnorm h₂, ← mul_add, ← mul_add,
+      ← ENNReal.ofReal_add hs.1 h₁, ← ENNReal.ofReal_add (add_nonneg hs.1 h₁) h₂]
+    congr 2
+    ring
+  have hta : riemannianEDist I (riemannianExp I M p (t • v)) (riemannianExp I M p (a • v)) ≤
+      ‖(a - t) • v‖ₑ :=
+    (riemannianEDist_riemannianExp_smul_le ht.2 (hJ ht) haJ).trans_eq
+      (hnorm (sub_nonneg.2 ht.2)).symm
+  have htri := hmin.trans <| (riemannianEDist_triangle (y := riemannianExp I M p (t • v))).trans <|
+    add_le_add ((riemannianEDist_triangle (y := riemannianExp I M p (s • v))).trans
+      (add_le_add_left (riemannianEDist_riemannianExp_le p (s • v)) _)) hta
+  rw [hsum] at htri
+  exact ENNReal.le_of_add_le_add_left (by finiteness)
+    (ENNReal.le_of_add_le_add_right (by finiteness) htri)
+
 /-- **Shorter radial segments in a minimizing direction are minimizing, for the intrinsic
-distance.** If `riemannianEDist I p (exp_p (a • v)) = ‖a • v‖ₑ`, then
+distance.** If `‖a • v‖ₑ ≤ riemannianEDist I p (exp_p (a • v))`, then
 `riemannianEDist I p (exp_p (b • v)) = ‖b • v‖ₑ` for every `b` with `0 ≤ b ≤ a`. -/
 theorem riemannianEDist_riemannianExp_smul_eq_enorm_of_le {p : M} {v : TangentSpace I p} {a b : ℝ}
-    (hmin : riemannianEDist I p (riemannianExp I M p (a • v)) = ‖a • v‖ₑ)
+    (hmin : ‖a • v‖ₑ ≤ riemannianEDist I p (riemannianExp I M p (a • v)))
     (hb : 0 ≤ b) (hba : b ≤ a) :
     riemannianEDist I p (riemannianExp I M p (b • v)) = ‖b • v‖ₑ := by
-  have haJ : a ∈ geodesicInterval I M p v := mem_geodesicInterval_iff_smul_mem_expDomain.mpr
-    (mem_expDomain_of_enorm_le_riemannianEDist hmin.ge)
-  have hbJ := ordConnected_geodesicInterval.out zero_mem_geodesicInterval haJ ⟨hb, hba⟩
-  have hnorm {t : ℝ} (ht : 0 ≤ t) : ‖t • v‖ₑ = ENNReal.ofReal t * ‖v‖ₑ := by
-    rw [eNorm_smul, Real.eNorm_of_nonneg ht]
-  -- The rest of the segment is at most `(a - b) * ‖v‖ₑ` long, so by the triangle inequality the
-  -- segment up to time `b` cannot be shortened.
-  have htri := riemannianEDist_triangle (I := I) (x := p) (y := riemannianExp I M p (b • v))
-    (z := riemannianExp I M p (a • v))
-  rw [hmin, hnorm (hb.trans hba), ← ofReal_sub_add_ofReal hb hba, add_mul, add_comm,
-    ← hnorm hb] at htri
-  refine (riemannianEDist_riemannianExp_le p (b • v)).antisymm <|
-    ENNReal.le_of_add_le_add_right (by finiteness) (htri.trans (add_le_add_right ?_ _))
-  rw [mul_comm]
-  exact riemannianEDist_riemannianExp_smul_le hba hbJ haJ
+  simpa using riemannianEDist_riemannianExp_smul_riemannianExp_smul_of_mem_Icc hmin
+    (left_mem_Icc.2 (hb.trans hba)) ⟨hb, hba⟩
 
 end Intrinsic
 
@@ -411,16 +383,65 @@ variable {M : Type*} [EMetricSpace M] [ChartedSpace H M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M]
 
+/-- **Minimizing radial geodesics travel at constant speed for the extended distance.** If
+`‖a • v‖ₑ ≤ edist p (exp_p (a • v))`, then for all `s, t ∈ [0, a]` the points `exp_p (s • v)` and
+`exp_p (t • v)` are at extended distance `‖(s - t) • v‖ₑ`. -/
+theorem edist_riemannianExp_smul_riemannianExp_smul_of_mem_Icc {p : M} {v : TangentSpace I p}
+    {a s t : ℝ} (hmin : ‖a • v‖ₑ ≤ edist p (riemannianExp I M p (a • v))) (hs : s ∈ Icc 0 a)
+    (ht : t ∈ Icc 0 a) :
+    edist (riemannianExp I M p (s • v)) (riemannianExp I M p (t • v)) = ‖(s - t) • v‖ₑ := by
+  rw [IsRiemannianManifold.out (I := I)] at hmin ⊢
+  exact riemannianEDist_riemannianExp_smul_riemannianExp_smul_of_mem_Icc hmin hs ht
+
 /-- **Shorter radial segments in a minimizing direction are minimizing, for the extended
-distance.** If `edist p (exp_p (a • v)) = ‖a • v‖ₑ`, then `edist p (exp_p (b • v)) = ‖b • v‖ₑ` for
+distance.** If `‖a • v‖ₑ ≤ edist p (exp_p (a • v))`, then `edist p (exp_p (b • v)) = ‖b • v‖ₑ` for
 every `b` with `0 ≤ b ≤ a`. -/
 theorem edist_riemannianExp_smul_eq_enorm_of_le {p : M} {v : TangentSpace I p} {a b : ℝ}
-    (hmin : edist p (riemannianExp I M p (a • v)) = ‖a • v‖ₑ) (hb : 0 ≤ b) (hba : b ≤ a) :
+    (hmin : ‖a • v‖ₑ ≤ edist p (riemannianExp I M p (a • v))) (hb : 0 ≤ b) (hba : b ≤ a) :
     edist p (riemannianExp I M p (b • v)) = ‖b • v‖ₑ := by
   rw [IsRiemannianManifold.out (I := I)] at hmin ⊢
   exact riemannianEDist_riemannianExp_smul_eq_enorm_of_le hmin hb hba
 
 end EMetric
+
+/-- **Minimizing radial geodesics travel at constant metric speed, rescaled form.** If
+`dist p (exp_p (a • v)) = ‖a • v‖`, then for all `s, t ∈ [0, a]` the points `exp_p (s • v)` and
+`exp_p (t • v)` are at distance `|s - t| * ‖v‖`. -/
+theorem dist_riemannianExp_smul_riemannianExp_smul_of_mem_Icc {v : TangentSpace I p}
+    {a s t : ℝ} (hmin : dist p (riemannianExp I M p (a • v)) = ‖a • v‖) (hs : s ∈ Icc 0 a)
+    (ht : t ∈ Icc 0 a) :
+    dist (riemannianExp I M p (s • v)) (riemannianExp I M p (t • v)) = |s - t| * ‖v‖ := by
+  rw [← Real.norm_eq_abs, ← norm_smul]
+  exact edist_eq_eNorm_iff_dist_eq_norm.1 (edist_riemannianExp_smul_riemannianExp_smul_of_mem_Icc
+    (edist_eq_eNorm_iff_dist_eq_norm.2 hmin).ge hs ht)
+
+/-- **Minimizing radial geodesics travel at constant metric speed.**  If
+`‖v‖ ≤ dist p (exp_p v)` (so that `v` lies in the domain of `exp_p` and equality holds, by
+`mem_expDomain_of_norm_le_dist` and `dist_riemannianExp_le`), then for all `s, t ∈ [0, 1]` the
+points `exp_p (s • v)` and `exp_p (t • v)` are at distance `|s - t| * ‖v‖`. -/
+theorem dist_riemannianExp_smul_riemannianExp_smul {v : TangentSpace I p}
+    (hmin : ‖v‖ ≤ dist p (riemannianExp I M p v)) {s t : ℝ}
+    (hs : s ∈ Icc (0 : ℝ) 1) (ht : t ∈ Icc (0 : ℝ) 1) :
+    dist (riemannianExp I M p (s • v)) (riemannianExp I M p (t • v)) = |s - t| * ‖v‖ :=
+  dist_riemannianExp_smul_riemannianExp_smul_of_mem_Icc
+    (by simpa using (dist_riemannianExp_le p v).antisymm hmin) hs ht
+
+/-- **Shorter radial segments in a minimizing direction are minimizing.** If
+`dist p (exp_p (a • v)) = ‖a • v‖`, then `dist p (exp_p (b • v)) = ‖b • v‖` for every `b` with
+`0 ≤ b ≤ a`. -/
+theorem dist_riemannianExp_smul_eq_norm_of_le {v : TangentSpace I p} {a b : ℝ}
+    (hmin : dist p (riemannianExp I M p (a • v)) = ‖a • v‖)
+    (hb : 0 ≤ b) (hba : b ≤ a) :
+    dist p (riemannianExp I M p (b • v)) = ‖b • v‖ :=
+  edist_eq_eNorm_iff_dist_eq_norm.1 (edist_riemannianExp_smul_eq_enorm_of_le
+    (edist_eq_eNorm_iff_dist_eq_norm.2 hmin).ge hb hba)
+
+/-- **Subsegments of minimizing radial segments are minimizing.** If
+`dist p (exp_p v) = ‖v‖`, then `dist p (exp_p (t • v)) = ‖t • v‖` for every `t ∈ [0, 1]`. -/
+theorem dist_riemannianExp_smul_eq_norm {v : TangentSpace I p}
+    (hmin : dist p (riemannianExp I M p v) = ‖v‖) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+    dist p (riemannianExp I M p (t • v)) = ‖t • v‖ :=
+  dist_riemannianExp_smul_eq_norm_of_le (a := 1) (by simpa using hmin) ht.1 ht.2
 
 /-- **An everywhere-defined exponential map yields minimizing geodesics.**  If the exponential map
 at `p` is defined on all of `T_p M`, then every point `q` is joined to `p` by a geodesic segment

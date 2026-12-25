@@ -56,8 +56,15 @@ of `1`-Lipschitz rays relative to a set, a time domain and a cap are `TauCeti.ra
   least the injectivity radius.
 * `TauCeti.Manifold.cutTime_pos` and `TauCeti.Manifold.cutTime_zero`: every cut time is positive,
   and the cut time of the zero vector is infinite.
+* `TauCeti.Manifold.cutTime_eq_top_iff_forall_riemannianEDist`: the cut time is infinite exactly
+  when the radial geodesic minimizes at every nonnegative time.
+* `TauCeti.Manifold.smul_mem_expDomain_of_lt_cutTime` and
+  `TauCeti.Manifold.cutTime_le_of_notMem_expDomain`: the radial geodesic is defined before the cut
+  time, so a time at which it is not defined bounds the cut time.
 * `TauCeti.Manifold.mem_tangentCutLocus_iff`: a vector is in the tangent cut locus exactly when it
   lies in the exponential domain, is nonzero, and has length equal to the cut time of its direction.
+* `TauCeti.Manifold.zero_notMem_tangentCutLocus` and `TauCeti.Manifold.self_notMem_cutLocus`: the
+  zero vector is not in the tangent cut locus of `p`, and `p` is not in its own cut locus.
 * `TauCeti.Manifold.mem_cutLocus_iff`: a point belongs to the cut locus if it is the exponential
   image of a vector in the tangent cut locus.
 
@@ -166,13 +173,25 @@ theorem cutTime_smul {a : ℝ} (ha : 0 < a) :
     simpa only [← ENNReal.ofReal_mul ht', div_mul_cancel₀ _ ha.ne'] using
       mul_le_mul_left h (ENNReal.ofReal a)
 
-variable [I.Boundaryless] [T2Space M]
+variable [I.Boundaryless]
 
-/-- The radial geodesic of the zero vector is constant, so its cut time is infinite. -/
-@[simp] theorem cutTime_zero (p : M) : cutTime I M p 0 = ⊤ := by
-  refine ENNReal.eq_top_of_forall_nnreal_le fun r ↦ ?_
-  simpa using ofReal_le_cutTime_of_riemannianEDist_eq (I := I) (p := p) (v := 0) (t := r)
-    (by rw [smul_zero, riemannianExp_zero, riemannianEDist_self, eNorm_zero])
+/-- The radial geodesic is defined before the cut time. -/
+theorem smul_mem_expDomain_of_lt_cutTime (ht : 0 ≤ t) (h : ENNReal.ofReal t < cutTime I M p v) :
+    t • v ∈ expDomain I M p := by
+  obtain ⟨s, hs⟩ := lt_iSup_iff.mp h
+  obtain ⟨⟨-, hsmin⟩, hlt⟩ := lt_iSup_iff.mp hs
+  exact mem_geodesicInterval_iff_smul_mem_expDomain.mp <|
+    ordConnected_geodesicInterval.out zero_mem_geodesicInterval
+      (mem_geodesicInterval_iff_smul_mem_expDomain.mpr
+        (mem_expDomain_of_enorm_le_riemannianEDist hsmin.ge))
+      ⟨ht, ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg ht).mp hlt).le⟩
+
+/-- A nonnegative time at which the radial geodesic is not defined is at least the cut time. -/
+theorem cutTime_le_of_notMem_expDomain (ht : 0 ≤ t) (h : t • v ∉ expDomain I M p) :
+    cutTime I M p v ≤ ENNReal.ofReal t :=
+  le_of_not_gt fun hlt ↦ h (smul_mem_expDomain_of_lt_cutTime ht hlt)
+
+variable [T2Space M]
 
 /-- **The radial geodesic minimizes before the cut time.** -/
 theorem riemannianEDist_riemannianExp_smul_eq_of_lt_cutTime (ht : 0 ≤ t)
@@ -180,8 +199,21 @@ theorem riemannianEDist_riemannianExp_smul_eq_of_lt_cutTime (ht : 0 ≤ t)
     riemannianEDist I p (riemannianExp I M p (t • v)) = ‖t • v‖ₑ := by
   obtain ⟨s, hs⟩ := lt_iSup_iff.mp h
   obtain ⟨⟨-, hsmin⟩, hlt⟩ := lt_iSup_iff.mp hs
-  exact riemannianEDist_riemannianExp_smul_eq_enorm_of_le hsmin ht
+  exact riemannianEDist_riemannianExp_smul_eq_enorm_of_le hsmin.ge ht
     ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg ht).mp hlt).le
+
+/-- The cut time is infinite exactly when the radial geodesic minimizes at every nonnegative
+time. -/
+theorem cutTime_eq_top_iff_forall_riemannianEDist :
+    cutTime I M p v = ⊤ ↔
+      ∀ t : ℝ, 0 ≤ t → riemannianEDist I p (riemannianExp I M p (t • v)) = ‖t • v‖ₑ :=
+  ⟨fun h _ ht ↦ riemannianEDist_riemannianExp_smul_eq_of_lt_cutTime ht (h ▸ ENNReal.ofReal_lt_top),
+    fun h ↦ ENNReal.eq_top_of_forall_nnreal_le fun r ↦ by
+      simpa using ofReal_le_cutTime_of_riemannianEDist_eq (h r r.coe_nonneg)⟩
+
+/-- The radial geodesic of the zero vector is constant, so its cut time is infinite. -/
+@[simp] theorem cutTime_zero (p : M) : cutTime I M p 0 = ⊤ :=
+  cutTime_eq_top_iff_forall_riemannianEDist.mpr fun t _ ↦ by simp [riemannianEDist_self]
 
 /-- **The radial geodesic does not minimize past the cut time.** -/
 theorem riemannianEDist_riemannianExp_smul_lt_of_cutTime_lt
@@ -256,7 +288,7 @@ theorem cutTime_pos : 0 < cutTime I M p v :=
 domain, is nonzero, and has length equal to the cut time of its direction. -/
 theorem mem_tangentCutLocus_iff {w : TangentSpace I p} :
     w ∈ tangentCutLocus I M p ↔ w ∈ expDomain I M p ∧ w ≠ 0 ∧
-      cutTime I M p (NormedSpace.normalize w) = ENNReal.ofReal ‖w‖ := by
+      cutTime I M p (NormedSpace.normalize w) = ‖w‖ₑ := by
   constructor
   · rintro ⟨hdom, v, hv, hfin, rfl⟩
     have hT : 0 < (cutTime I M p v).toReal := ENNReal.toReal_pos cutTime_pos.ne' hfin
@@ -264,10 +296,15 @@ theorem mem_tangentCutLocus_iff {w : TangentSpace I p} :
       rw [norm_smul_of_nonneg hT.le, hv, mul_one]
     refine ⟨hdom, fun h ↦ hT.ne' (by simpa [h] using hnorm.symm), ?_⟩
     rw [NormedSpace.normalize_smul_of_pos hT, NormedSpace.normalize_eq_self_of_norm_eq_one hv,
-      hnorm, ENNReal.ofReal_toReal hfin]
+      ← ofReal_norm, hnorm, ENNReal.ofReal_toReal hfin]
   · rintro ⟨hdom, hw, h⟩
     refine ⟨hdom, NormedSpace.normalize w, NormedSpace.norm_normalize hw, by simp [h], ?_⟩
-    rw [h, ENNReal.toReal_ofReal (norm_nonneg w), NormedSpace.norm_smul_normalize]
+    rw [h, toReal_eNorm, NormedSpace.norm_smul_normalize]
+
+/-- The zero vector is not in the tangent cut locus. -/
+@[simp] theorem zero_notMem_tangentCutLocus (p : M) :
+    (0 : TangentSpace I p) ∉ tangentCutLocus I M p :=
+  fun h ↦ (mem_tangentCutLocus_iff.mp h).2.1 rfl
 
 /-- The radial geodesic to a vector of the tangent cut locus minimizes. -/
 theorem riemannianEDist_riemannianExp_eq_of_mem_tangentCutLocus {w : TangentSpace I p}
@@ -277,13 +314,20 @@ theorem riemannianEDist_riemannianExp_eq_of_mem_tangentCutLocus {w : TangentSpac
   exact riemannianEDist_riemannianExp_smul_eq_of_le_cutTime ENNReal.toReal_nonneg hdom
     (ENNReal.ofReal_toReal hfin).le
 
+/-- A point is not in its own cut locus. -/
+@[simp] theorem self_notMem_cutLocus (p : M) : p ∉ cutLocus I M p := by
+  rintro ⟨w, hw, hwp⟩
+  have h := riemannianEDist_riemannianExp_eq_of_mem_tangentCutLocus hw
+  rw [hwp, riemannianEDist_self] at h
+  exact (mem_tangentCutLocus_iff.mp hw).2.1 (eNorm_eq_zero.mp h.symm)
+
 end Intrinsic
 
-section EMetric
+section PseudoEMetric
 
 /-! ### Statements for the extended distance of a Riemannian manifold -/
 
-variable {M : Type*} [EMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+variable {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] {p : M} {v : TangentSpace I p} {t : ℝ}
@@ -300,13 +344,27 @@ theorem cutTime_le_iff_forall_edist {c : ℝ≥0∞} :
         ENNReal.ofReal t ≤ c := by
   simp only [cutTime_le_iff_forall_riemannianEDist, IsRiemannianManifold.out (I := I)]
 
-variable [I.Boundaryless]
+end PseudoEMetric
+
+section EMetric
+
+variable {M : Type*} [EMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M] [I.Boundaryless] {p : M} {v : TangentSpace I p} {t : ℝ}
 
 /-- The radial geodesic minimizes before the cut time. -/
 theorem edist_riemannianExp_smul_eq_of_lt_cutTime (ht : 0 ≤ t)
     (h : ENNReal.ofReal t < cutTime I M p v) :
     edist p (riemannianExp I M p (t • v)) = ‖t • v‖ₑ :=
   (IsRiemannianManifold.out _ _).trans (riemannianEDist_riemannianExp_smul_eq_of_lt_cutTime ht h)
+
+/-- The cut time is infinite exactly when the radial geodesic minimizes at every nonnegative
+time. -/
+theorem cutTime_eq_top_iff_forall_edist :
+    cutTime I M p v = ⊤ ↔
+      ∀ t : ℝ, 0 ≤ t → edist p (riemannianExp I M p (t • v)) = ‖t • v‖ₑ := by
+  simp only [cutTime_eq_top_iff_forall_riemannianEDist, IsRiemannianManifold.out (I := I)]
 
 /-- The radial geodesic does not minimize past the cut time. -/
 theorem edist_riemannianExp_smul_lt_of_cutTime_lt (h : cutTime I M p v < ENNReal.ofReal t) :
@@ -343,34 +401,48 @@ theorem edist_riemannianExp_eq_of_mem_tangentCutLocus {w : TangentSpace I p}
 
 end EMetric
 
-section Metric
+section PseudoMetric
 
 /-! ### Statements for the distance of a Riemannian manifold -/
 
-variable {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+variable {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] {p : M} {v : TangentSpace I p} {t : ℝ}
 
 /-- A time up to which the radial geodesic minimizes is at most the cut time. -/
-theorem ofReal_le_cutTime (h : dist p (riemannianExp I M p (t • v)) = ‖t • v‖) :
+theorem ofReal_le_cutTime_of_dist_eq (h : dist p (riemannianExp I M p (t • v)) = ‖t • v‖) :
     ENNReal.ofReal t ≤ cutTime I M p v :=
   ofReal_le_cutTime_of_edist_eq (edist_eq_eNorm_iff_dist_eq_norm.mpr h)
 
 /-- A bound for all nonnegative minimizing times is a bound for the cut time. -/
-theorem cutTime_le_iff {c : ℝ≥0∞} :
+theorem cutTime_le_iff_forall_dist {c : ℝ≥0∞} :
     cutTime I M p v ≤ c ↔
       ∀ t : ℝ, 0 ≤ t → dist p (riemannianExp I M p (t • v)) = ‖t • v‖ →
         ENNReal.ofReal t ≤ c := by
   simp only [cutTime_le_iff_forall_edist, edist_eq_eNorm_iff_dist_eq_norm]
 
-variable [I.Boundaryless]
+end PseudoMetric
+
+section Metric
+
+variable {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M] [I.Boundaryless] {p : M} {v : TangentSpace I p} {t : ℝ}
 
 /-- The radial geodesic minimizes before the cut time. -/
 theorem dist_riemannianExp_smul_eq_of_lt_cutTime (ht : 0 ≤ t)
     (h : ENNReal.ofReal t < cutTime I M p v) :
     dist p (riemannianExp I M p (t • v)) = ‖t • v‖ :=
   edist_eq_eNorm_iff_dist_eq_norm.mp (edist_riemannianExp_smul_eq_of_lt_cutTime ht h)
+
+/-- The cut time is infinite exactly when the radial geodesic minimizes at every nonnegative
+time. -/
+theorem cutTime_eq_top_iff_forall_dist :
+    cutTime I M p v = ⊤ ↔
+      ∀ t : ℝ, 0 ≤ t → dist p (riemannianExp I M p (t • v)) = ‖t • v‖ := by
+  simp only [cutTime_eq_top_iff_forall_edist, edist_eq_eNorm_iff_dist_eq_norm]
 
 /-- The radial geodesic does not minimize past the cut time. -/
 theorem dist_riemannianExp_smul_lt_of_cutTime_lt (h : cutTime I M p v < ENNReal.ofReal t) :

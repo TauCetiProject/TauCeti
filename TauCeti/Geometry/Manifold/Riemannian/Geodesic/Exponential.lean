@@ -221,17 +221,17 @@ end EMetric
 
 section Metric
 
-variable {M : Type*} [MetricSpace M] [ChartedSpace H M]
+variable {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 /-- A tangent vector `v` with `‖v‖ ≤ dist p (exp_p v)` lies in the domain of `exp_p`: off the
 domain `exp_p v` is the junk value `p`, which forces `v = 0`. -/
 theorem mem_expDomain_of_norm_le_dist {p : M} {v : TangentSpace I p}
-    (hmin : ‖v‖ ≤ dist p (riemannianExp I M p v)) : v ∈ expDomain I M p := by
-  by_contra hv
-  rw [riemannianExp_of_notMem_expDomain hv, dist_self, norm_le_zero_iff] at hmin
-  exact hv (hmin ▸ zero_mem_expDomain p)
+    (hmin : ‖v‖ ≤ dist p (riemannianExp I M p v)) : v ∈ expDomain I M p :=
+  mem_expDomain_of_enorm_le_edist (by
+    rw [← ofReal_norm, edist_dist]
+    exact ENNReal.ofReal_le_ofReal hmin)
 
 end Metric
 
