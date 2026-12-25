@@ -113,21 +113,9 @@ both sides are `0`. -/
 theorem coeff_dilationSum_eq_sum_expand {R : Type*} [CommRing R] (w : ℕ → R) (f : R⟦X⟧)
     (n : ℕ) : coeff n (dilationSum w f) =
       ∑ k ∈ range n, w (k + 1) * coeff n (expand (k + 1) k.succ_ne_zero f) := by
-  rw [coeff_dilationSum]
   simp only [coeff_expand, mul_ite, mul_zero]
-  rw [← sum_filter]
-  -- Reindex the divisors `k` of `n` by `k - 1`.
-  refine sum_nbij' (· - 1) (· + 1) (fun k hk => ?_) (fun k hk => ?_) (fun k hk => ?_)
-    (fun k _ => rfl) (fun k hk => ?_)
-  · obtain ⟨hkn, hn⟩ := Nat.mem_divisors.1 hk
-    have hk1 := Nat.pos_of_mem_divisors hk
-    have hle := Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hkn
-    simp only [mem_filter, mem_range, Nat.sub_add_cancel hk1]
-    exact ⟨by omega, hkn⟩
-  · simp only [mem_filter, mem_range] at hk
-    exact Nat.mem_divisors.2 ⟨hk.2, by omega⟩
-  · exact Nat.sub_add_cancel (Nat.pos_of_mem_divisors hk)
-  · simp only [Nat.sub_add_cancel (Nat.pos_of_mem_divisors hk)]
+  rw [coeff_dilationSum, Nat.divisors, sum_filter, range_eq_Ico,
+    sum_Ico_add' (fun k => if k ∣ n then w k * coeff (n / k) f else 0), zero_add]
 
 section Rat
 

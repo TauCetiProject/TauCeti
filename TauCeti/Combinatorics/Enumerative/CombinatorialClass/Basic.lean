@@ -187,12 +187,8 @@ theorem FiniteSizes.size_ne_zero (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (a : 
 
 /-- In a class with finite sizes, finitely many objects have size at most `d`. -/
 theorem FiniteSizes.finite_setOf_size_le (hA : A.FiniteSizes) (d : ℕ) :
-    {a | A.size a ≤ d}.Finite := by
-  have : {a | A.size a ≤ d} = ⋃ m ∈ Set.Iic d, {a | A.size a = m} := by
-    ext
-    simp
-  rw [this]
-  exact (Set.finite_Iic d).biUnion fun m _ => Set.finite_coe_iff.1 (hA m)
+    {a | A.size a ≤ d}.Finite :=
+  (Set.finite_Iic d).preimage' fun m _ => Set.finite_coe_iff.1 (hA m)
 
 /-! ### The atomic class -/
 

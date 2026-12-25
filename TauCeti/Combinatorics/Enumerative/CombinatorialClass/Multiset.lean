@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Basic
 public import TauCeti.RingTheory.PowerSeries.DilationSum
+import TauCeti.Data.Finset.Finsupp
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.PowerSeries.EulerTransform
 import TauCeti.RingTheory.PowerSeries.InvOneSubPow
 
@@ -94,22 +96,9 @@ private noncomputable def msetSizeEquiv (hA : A.FiniteSizes) (h0 : A.count 0 = 0
       ((hA.finite_setOf_size_le d).toFinset.weightedFinsuppAntidiag (sizePNat hA h0) d) := by
   classical
   refine Multiset.toFinsupp.toEquiv.subtypeEquiv fun M => ?_
-  set T := (hA.finite_setOf_size_le d).toFinset
-  -- A multiset with elements in `T` has size `∑_{a ∈ T} |a| · mult(a)`.
-  have hsum (hM : M.toFinset ⊆ T) :
-      A.mset.size M = ∑ a ∈ T, A.size a * (Multiset.toFinsupp M a : ℕ) := by
-    rw [size_mset, Finset.sum_multiset_map_count, sum_subset hM fun a _ ha => ?_]
-    · exact sum_congr rfl fun a _ => by rw [Multiset.toFinsupp_apply, smul_eq_mul, mul_comm]
-    · rw [Multiset.mem_toFinset, ← Multiset.count_eq_zero] at ha
-      rw [ha, zero_smul]
-  simp only [AddEquiv.toEquiv_eq_coe, EquivLike.coe_coe]
-  rw [mem_weightedFinsuppAntidiag, Multiset.toFinsupp_support]
-  simp only [sizePNat, PNat.mk_coe]
-  refine ⟨fun hM => ?_, fun ⟨hT, hM⟩ => (hsum hT).trans hM⟩
-  have hT : M.toFinset ⊆ T := fun a ha => by
-    rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ← hM]
-    exact Multiset.le_sum_of_mem (Multiset.mem_map_of_mem _ (Multiset.mem_toFinset.1 ha))
-  exact ⟨hT, (hsum hT).symm.trans hM⟩
+  rw [Finset.mem_weightedFinsuppAntidiag_iff_weight_eq (m := sizePNat hA h0)
+    fun a ha => (hA.finite_setOf_size_le d).mem_toFinset.2 ha, size_mset]
+  exact (Finsupp.weight_toFinsupp A.size M).congr_left.symm
 
 /-- The Euler product over `ℤ`, grouped by the positive sizes of the objects. -/
 private theorem hasProd_mset_int (hA : A.FiniteSizes) (h0 : A.count 0 = 0) :
