@@ -62,7 +62,7 @@ open DerivedDeRham GraphOfGroups TauCeti.groupCohomology
 
 section Complex
 
-variable {k : Type u} {Γ : Type v} [CommRing k] [Monoid Γ] {q : ℕ} {F τ : Γ}
+variable {k : Type u} {Γ : Type v} [Ring k] [Monoid Γ] {q : ℕ} {F τ : Γ}
   (h : F * τ = τ ^ q * F) (A : Rep.{w} k Γ)
 
 /-- The tame complex of a representation on a projective module, extended by zero to a complex
@@ -116,9 +116,15 @@ theorem tameComplexIsoDerivedCochains_hom_naturality :
     Q.map (HomologicalComplex.extendMap (tameComplexMap (of_true_mul_of_false e) φ)
         embeddingUpNat) ≫ (tameComplexIsoDerivedCochains e B).hom =
       (tameComplexIsoDerivedCochains e A).hom ≫ (derivedCochainsFunctor k Γ).map φ := by
-  let E := embeddingUpNat.extendFunctor (ModuleCat.{u} k)
-  exact (Q.map_comp _ _).symm.trans <| Eq.trans (congrArg Q.map <| (E.map_comp _ _).symm.trans <|
-    (congrArg E.map (tameComplexToCochains_naturality e φ)).trans (E.map_comp _ _)) (Q.map_comp _ _)
+  have h : Q.map (HomologicalComplex.extendMap (tameComplexMap (of_true_mul_of_false e) φ)
+      embeddingUpNat) ≫ Q.map (HomologicalComplex.extendMap (tameComplexToCochains e B)
+        embeddingUpNat) = Q.map (HomologicalComplex.extendMap (tameComplexToCochains e A)
+      embeddingUpNat) ≫ Q.map (HomologicalComplex.extendMap
+        (_root_.groupCohomology.cochainsMap (MonoidHom.id Γ) φ) embeddingUpNat) := by
+    rw [← Q.map_comp, ← Q.map_comp, ← HomologicalComplex.extendMap_comp,
+      ← HomologicalComplex.extendMap_comp, tameComplexToCochains_naturality]
+  rw [tameComplexIsoDerivedCochains_hom, tameComplexIsoDerivedCochains_hom]
+  exact h
 
 variable (A) in
 include e in

@@ -14,12 +14,12 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
 # The tame complex as a cochain complex
 
 Let `F` and `τ` be elements of a monoid `Γ` with `F * τ = τ ^ q * F`. For a representation `A` of
-`Γ` over a commutative ring `k`, this file bundles the complex `A → A × A → A` of
+`Γ` over a ring `k`, this file bundles the complex `A → A × A → A` of
 `TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Group` into a cochain complex
 `TauCeti.TameCohomology.tameComplex h A` of `k`-modules, functorially in `A`.
 
-When `Γ` is the tame group, with the presentation `F * τ * F⁻¹ = τ ^ q`, the tame complex is the
-complex `Hom(P, A)` for the free resolution `P` of length two of the trivial representation. So it
+When `k` is commutative and `Γ` is the tame group, with the presentation `F * τ * F⁻¹ = τ ^ q`, the
+tame complex is the complex `Hom(P, A)` for the free resolution `P` of length two of the trivial representation. So it
 is quasi-isomorphic to the complex of inhomogeneous cochains, naturally in `A`.
 
 ## Main declarations
@@ -48,7 +48,7 @@ open CategoryTheory Limits GraphOfGroups
 
 section Complex
 
-variable {k : Type u} {Γ : Type v} [CommRing k] [Monoid Γ] {q : ℕ} {F τ : Γ}
+variable {k : Type u} {Γ : Type v} [Ring k] [Monoid Γ] {q : ℕ} {F τ : Γ}
 
 /-- The terms `A`, `A × A`, `A`, `0`, `0`, … of the tame complex. -/
 abbrev tameComplexX (A : Rep.{w} k Γ) : ℕ → ModuleCat.{w} k
@@ -120,7 +120,7 @@ instance [Module.Projective k A] (n : ℕ) : Module.Projective k ((tameComplex h
 variable {A} {B : Rep.{w} k Γ} (φ : A ⟶ B)
 
 /-- The components `φ`, `φ × φ`, `φ`, `0`, `0`, … of the map of tame complexes induced by `φ`. -/
-def tameComplexMapF : ∀ n : ℕ, tameComplexX A n ⟶ tameComplexX B n
+private def tameComplexMapF : ∀ n : ℕ, tameComplexX A n ⟶ tameComplexX B n
   | 0 => ModuleCat.ofHom φ.hom.toLinearMap
   | 1 => ModuleCat.ofHom (φ.hom.toLinearMap.prodMap φ.hom.toLinearMap)
   | 2 => ModuleCat.ofHom φ.hom.toLinearMap
@@ -163,6 +163,7 @@ variable (k) in
 def tameComplexFunctor : Rep.{w} k Γ ⥤ CochainComplex (ModuleCat.{w} k) ℕ where
   obj A := tameComplex h A
   map φ := tameComplexMap h φ
+  -- In degrees at most two, both sides are the same linear maps by definition of `tameComplexMap`.
   map_id A := by
     ext n : 1
     match n with
@@ -199,26 +200,47 @@ private theorem linearYonedaObjXIso_zero_hom_apply (g : Rep.leftRegular k Γ ⟶
     (linearYonedaObjXIso e A 0).hom.hom g = g.hom (.single 1 1) :=
   (rfl)
 
+private theorem linearYonedaObjXIso_one_hom_apply (g : Rep.free k Γ Bool ⟶ A) :
+    (linearYonedaObjXIso e A 1).hom.hom g =
+      (g.hom (.single false (.single 1 1)), g.hom (.single true (.single 1 1))) :=
+  (rfl)
+
 private theorem linearYonedaObjXIso_comm : ∀ n : ℕ,
     (linearYonedaObjXIso e A n).hom ≫ tameComplexD q (e (.of true)) (e (.of false)) A n =
       ((projectiveResolution k e).complex.linearYonedaObj k A).d n (n + 1) ≫
         (linearYonedaObjXIso e A (n + 1)).hom
   | 0 => by
+    let f := generatorHom k (e (.of true)) (e (.of false)) ≫ Rep.augmentationι k Γ
     refine ModuleCat.hom_ext (LinearMap.ext fun (g : Rep.leftRegular k Γ ⟶ A) ↦ ?_)
-    have h : ((projectiveResolution k e).complex.linearYonedaObj k A).d 0 1 g =
-        (generatorHom k (e (.of true)) (e (.of false)) ≫ Rep.augmentationι k Γ) ≫ g :=
+    have h : ((projectiveResolution k e).complex.linearYonedaObj k A).d 0 1 g = f ≫ g :=
       (TauCeti.ChainComplex.linearYonedaObj_d_apply ..).trans
         (congrArg (· ≫ g) (projectiveResolution_complex_d_one_zero k e))
-    have hg (b : Bool) : A.ρ (bif b then e (.of true) else e (.of false)) (g.hom (.single 1 1)) -
-        g.hom (.single 1 1) = g.hom ((Rep.augmentationι k Γ).hom
-          ((generatorHom k (e (.of true)) (e (.of false))).hom (.single b (.single 1 1)))) := by
-      have hb : (generatorHom k (e (.of true)) (e (.of false))).hom (.single b (.single 1 1)) =
-          AugmentationIdeal.singleSub k Γ 1 (bif b then e (.of true) else e (.of false)) := by simp
-      rw [hb, AugmentationIdeal.ι_singleSub, map_sub, ← Rep.hom_comm_apply]
+    have hg (b : Bool) : (f ≫ g).hom (.single b (.single 1 1)) =
+        A.ρ (bif b then e (.of true) else e (.of false)) (g.hom (.single 1 1)) -
+          g.hom (.single 1 1) := by
+      have hb : f.hom (.single b (.single 1 1)) = (Rep.augmentationι k Γ).hom
+          (AugmentationIdeal.singleSub k Γ 1 (bif b then e (.of true) else e (.of false))) := by
+        simp [f]
+      rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, hb,
+        AugmentationIdeal.ι_singleSub, map_sub, ← Rep.hom_comm_apply]
       simp
-    exact (d₀_apply _ _ _).trans ((Prod.ext (hg false) (hg true)).trans
-      (congrArg (linearYonedaObjXIso e A 1).hom.hom h).symm)
-  | 1 => ModuleCat.hom_ext (LinearMap.ext fun g ↦ (leftRegularHomEquiv_d e A g).symm)
+    have key : d₀ (A.ρ (e (.of true))) (A.ρ (e (.of false))) (g.hom (.single 1 1)) =
+        ((f ≫ g).hom (.single false (.single 1 1)), (f ≫ g).hom (.single true (.single 1 1))) := by
+      rw [d₀_apply, hg, hg, Bool.cond_false, Bool.cond_true]
+    -- `key` is the goal after evaluation of `linearYonedaObjXIso`. The steps are given as terms: the
+    -- terms of `Hom(P, A)` are the types of `g` and `f ≫ g` only by unfolding, which blocks `rw`.
+    exact (congrArg (d₀ _ _) (linearYonedaObjXIso_zero_hom_apply e A g)).trans <| key.trans <|
+      (linearYonedaObjXIso_one_hom_apply e A (f ≫ g)).symm.trans
+        (congrArg (linearYonedaObjXIso e A 1).hom.hom h).symm
+  | 1 => by
+    refine ModuleCat.hom_ext (LinearMap.ext fun (g : Rep.free k Γ Bool ⟶ A) ↦ ?_)
+    have key : d₁ q (A.ρ (e (.of true))) (A.ρ (e (.of false)))
+        ((linearYonedaObjXIso e A 1).hom.hom g) = Rep.leftRegularHomEquiv A
+          (((projectiveResolution k e).complex.linearYonedaObj k A).d 1 2 g) := by
+      rw [linearYonedaObjXIso_one_hom_apply, leftRegularHomEquiv_d]
+    -- As above, `key` is the goal with `tameComplexD` in degree one written out; the component of
+    -- `linearYonedaObjXIso` in degree two is `Rep.leftRegularHomEquiv A` by definition.
+    exact key
   | _ + 2 => (ModuleCat.isZero_of_subsingleton (ModuleCat.of k PUnit)).eq_of_tgt _ _
 
 /-- The tame complex of a representation `A` is the complex `Hom(P, A)` for the free resolution `P`
@@ -261,6 +283,10 @@ theorem linearYonedaObjIsoTameComplex_hom_naturality :
   ext n : 1
   match n with
   | 0 | 1 | 2 =>
+    -- Both sides evaluate `g ≫ φ` at the basis vectors. For the right side this holds by definition:
+    -- the identifications are evaluations (`linearYonedaObjIsoTameComplex_hom_f_zero_apply` and the
+    -- lemmas after it) and the components of `tameComplexMap` apply `φ`. `rw` with these lemmas is
+    -- blocked, since the terms of the two complexes are the types in the lemmas only by unfolding.
     exact ModuleCat.hom_ext (LinearMap.ext fun g ↦
       congrArg ((linearYonedaObjIsoTameComplex e B).hom.f _).hom (hφ _ g))
   | n + 3 => exact (isZero_tameComplex_X _ B (by lia)).eq_of_tgt _ _

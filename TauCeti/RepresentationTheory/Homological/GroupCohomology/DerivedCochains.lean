@@ -49,4 +49,18 @@ def derivedCochainsHomologyNatIso (n : ℕ) :
     Functor.isoWhiskerLeft (_root_.groupCohomology.cochainsFunctor k G)
       (embeddingUpNat.extendFunctorCompHomologyFunctorIso (ModuleCat.{u} k) rfl)
 
+/-- The identification of the cohomology of `RΓ(G, A)` with `Hⁿ(G, A)` is the identification of the
+cohomology of an object of the derived category represented by a complex with the cohomology of that
+complex, followed by the comparison of the cohomology of the extension by zero with the cohomology
+of the inhomogeneous cochains. -/
+@[simp]
+theorem derivedCochainsHomologyNatIso_hom_app (n : ℕ) (A : Rep.{u} k G) :
+    (derivedCochainsHomologyNatIso k G n).hom.app A =
+      (homologyFunctorFactors (ModuleCat.{u} k) (n : ℤ)).hom.app
+          ((_root_.groupCohomology.inhomogeneousCochains A).extend embeddingUpNat) ≫
+        ((_root_.groupCohomology.inhomogeneousCochains A).extendHomologyIso
+          embeddingUpNat rfl).hom :=
+  -- The components of the whiskered isomorphisms are those of the two factors by definition.
+  congrArg (_ ≫ ·) (embeddingUpNat.extendFunctorCompHomologyFunctorIso_hom_app _ _ _)
+
 end TauCeti.groupCohomology

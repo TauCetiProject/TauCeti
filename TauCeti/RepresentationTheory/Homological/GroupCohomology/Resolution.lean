@@ -183,6 +183,10 @@ instance quasiIso_linearYonedaObjToInhomogeneousCochains
     (TauCeti.ChainComplex.homotopyEquivalences_linearYonedaFunctor_map k A
       ⟨ProjectiveResolution.homotopyEquiv (Rep.barResolution k G) P, rfl⟩)
   have h' : QuasiIso (groupCohomology.inhomogeneousCochainsIso A).inv := inferInstance
+  rw [linearYonedaObjToInhomogeneousCochains]
+  -- Instance search does not find `h` and `h'` for this composite, so they are given by hand: the
+  -- complex between the two maps is `linearYonedaFunctor k A` at the bar resolution in the first
+  -- map and `linearYonedaObj` in the second, and these agree only by unfolding.
   exact quasiIso_comp (hφ := h) (hφ' := h')
 
 variable {A} in

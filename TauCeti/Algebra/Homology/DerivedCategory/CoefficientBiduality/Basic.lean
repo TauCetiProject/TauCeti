@@ -64,6 +64,9 @@ local notation "S" => coefficientComplex R
 
 /-- Derived Hom into the coefficient ring in degree zero, as a contravariant functor on the
 derived category of modules. -/
+-- Expose the body so that its values are values of `derivedHom` by definition, as the statement of
+-- `derivedCoefficientDualQObjIso_hom` requires.
+@[expose]
 def derivedCoefficientDual : Dᵒᵖ ⥤ D :=
   (derivedHom R C).flip.obj ((DerivedCategory.singleFunctor C 0).obj (ModuleCat.of R R))
 
@@ -81,6 +84,17 @@ def derivedCoefficientDualQObjIso (K : CochainComplex (ModuleCat.{u} R) ℤ) [K.
   ((derivedHom R C).obj (op (Q.obj K))).mapIso
       ((singleFunctorIsoCompQ C 0).app (ModuleCat.of R R)) ≪≫
     derivedHomQObjIsoOfIsKProjective R K _
+
+/-- The comparison `derivedCoefficientDualQObjIso` is the identification of the coefficient ring in
+degree zero with the class of a complex, followed by the comparison of the derived Hom out of a
+K-projective complex with the linear Hom complex. -/
+theorem derivedCoefficientDualQObjIso_hom (K : CochainComplex (ModuleCat.{u} R) ℤ)
+    [K.IsKProjective] :
+    (derivedCoefficientDualQObjIso R K).hom =
+      ((derivedHom R C).obj (op (Q.obj K))).map
+          ((singleFunctorIsoCompQ C 0).hom.app (ModuleCat.of R R)) ≫
+        (derivedHomQObjIsoOfIsKProjective R K _).hom :=
+  (rfl)
 
 /-- Under the comparison with linear dual complexes, the derived dual of a map of K-projective
 complexes is induced by precomposition. -/

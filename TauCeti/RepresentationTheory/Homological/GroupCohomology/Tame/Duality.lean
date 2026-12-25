@@ -60,7 +60,7 @@ open CategoryTheory Limits Module Representation
 
 section Pairing
 
-variable {k M : Type*} [CommRing k] [AddCommGroup M] [Module k M] (q : ℕ) (F τ : End k M)
+variable {k M : Type*} [Semiring k] [AddCommGroup M] [Module k M] (q : ℕ) (F τ : End k M)
 
 /-- The endomorphism `(a, b) ↦ (T a + τ S b, - F a)` of `M × M`, where `S` is the sum of the `τ ^ i`
 for `i < q` and `T` is the sum of the `τ ^ (j + 1)` for `j < i < q`. It gives the duality pairing of
@@ -216,25 +216,25 @@ theorem dualityEquiv_comm : ∀ (i j : ℕ) (hij : i + (j + 1) = 2)
         (2 + j : ℤ).negOnePow • dualityEquiv h hF A i (j + 1) hij x
           (((tameComplex h A).d j (j + 1)).hom y)
   | 0, 1, _, n, x => by
-    have key : dualityEquiv h hF A 1 1 rfl
-        (((tameComplex h (Rep.twistedDual χ A)).d 0 1).hom n) x =
-          -dualityEquiv h hF A 0 2 rfl n (((tameComplex h A).d 1 2).hom x) := by
-      rw [tameComplex_d_zero_one, tameComplex_d_one_two]
-      exact (dualityEquiv_one_one_apply h hF A _ x).trans <|
-        (coprod_d₀_dualityMap A.ρ hF hτ n x).trans <| (neg_neg _).symm.trans <|
-          congrArg Neg.neg (dualityEquiv_zero_two_apply h hF A n _).symm
-    rw [Int.negOnePow_odd _ (by decide), Units.neg_smul, one_smul]
-    exact key
+    have key (n : Dual k A) (x : A × A) : dualityEquiv h hF A 1 1 rfl
+        (d₀ (A.ρ.dual.charTwist χ F) (A.ρ.dual.charTwist χ τ) n) x =
+          -dualityEquiv h hF A 0 2 rfl n (d₁ q (A.ρ F) (A.ρ τ) x) := by
+      rw [dualityEquiv_one_one_apply, dualityEquiv_zero_two_apply, neg_neg,
+        coprod_d₀_dualityMap A.ρ hF hτ]
+    rw [Int.negOnePow_odd _ (by decide), Units.neg_smul, one_smul, tameComplex_d_zero_one,
+      tameComplex_d_one_two]
+    -- `key` states the goal for elements of `Dual k A` and `A × A`, which are the terms of the tame
+    -- complexes by definition, but not syntactically; so `rw` applies only to `key`.
+    exact key n x
   | 1, 0, _, n, m => by
-    have key : dualityEquiv h hF A 2 0 rfl
-        (((tameComplex h (Rep.twistedDual χ A)).d 1 2).hom n) m =
-          dualityEquiv h hF A 1 1 rfl n (((tameComplex h A).d 0 1).hom m) := by
-      rw [tameComplex_d_zero_one, tameComplex_d_one_two]
-      exact (dualityEquiv_two_zero_apply h hF A _ m).trans <|
-        (neg_eq_iff_eq_neg.2 (d₁_dual_apply A.ρ h hF hτ n m)).trans
-          (dualityEquiv_one_one_apply h hF A n _).symm
-    rw [Int.negOnePow_even _ (by decide), one_smul]
-    exact key
+    have key (n : Dual k A × Dual k A) (m : A) : dualityEquiv h hF A 2 0 rfl
+        (d₁ q (A.ρ.dual.charTwist χ F) (A.ρ.dual.charTwist χ τ) n) m =
+          dualityEquiv h hF A 1 1 rfl n (d₀ (A.ρ F) (A.ρ τ) m) := by
+      rw [dualityEquiv_two_zero_apply, dualityEquiv_one_one_apply, d₁_dual_apply A.ρ h hF hτ,
+        neg_neg]
+    rw [Int.negOnePow_even _ (by decide), one_smul, tameComplex_d_zero_one, tameComplex_d_one_two]
+    -- As above, `key` is the goal with the terms of the tame complexes written out.
+    exact key n m
   | 0, 0, h, _, _ | 0, _ + 2, h, _, _ | 1, _ + 1, h, _, _ | _ + 2, _, h, _, _ =>
     absurd h (by lia)
 
@@ -272,24 +272,33 @@ theorem dualityEquiv_naturality : ∀ (i j : ℕ) (hij : i + j = 2)
       dualityEquiv h hF A i j hij (((tameComplexMap h (Rep.twistedDualMap χ φ)).f i).hom x) y =
         dualityEquiv h hF B i j hij x (((tameComplexMap h φ).f j).hom y)
   | 0, 2, _, n, m => by
+    have key (n : Dual k B) (m : A) : dualityEquiv h hF A 0 2 rfl
+        ((Rep.twistedDualMap χ φ).hom n) m = dualityEquiv h hF B 0 2 rfl n (φ.hom m) := by
+      rw [dualityEquiv_zero_two_apply, dualityEquiv_zero_two_apply, Rep.twistedDualMap_hom_apply]
     rw [tameComplexMap_f_zero, tameComplexMap_f_two]
-    exact (dualityEquiv_zero_two_apply h hF A _ m).trans <|
-      (congrArg Neg.neg (Rep.twistedDualMap_hom_apply χ φ n m)).trans
-        (dualityEquiv_zero_two_apply h hF B n _).symm
+    -- `key` states the goal for elements of `Dual k B` and `A`, which are the terms of the tame
+    -- complexes by definition, but not syntactically; so `rw` applies only to `key`.
+    exact key n m
   | 1, 1, _, n, x => by
-    refine (dualityEquiv_one_one_apply h hF A _ x).trans <| Eq.trans ?_
-      (dualityEquiv_one_one_apply h hF B n _).symm
+    have key (n : Dual k B × Dual k B) (x : A × A) : dualityEquiv h hF A 1 1 rfl
+        ((Rep.twistedDualMap χ φ).hom n.1, (Rep.twistedDualMap χ φ).hom n.2) x =
+          dualityEquiv h hF B 1 1 rfl n (φ.hom.toLinearMap.prodMap φ.hom.toLinearMap x) := by
+      rw [dualityEquiv_one_one_apply, dualityEquiv_one_one_apply,
+        ← map_dualityMap φ.hom.toLinearMap (φ.hom.isIntertwining' F) (φ.hom.isIntertwining' τ),
+        LinearMap.coprod_apply, LinearMap.coprod_apply, LinearMap.prodMap_apply,
+        Rep.twistedDualMap_hom_apply, Rep.twistedDualMap_hom_apply]
+      simp only [Representation.IntertwiningMap.toLinearMap_apply]
     rw [tameComplexMap_f_one, tameComplexMap_f_one]
-    refine (congrArg₂ (· + ·) (Rep.twistedDualMap_hom_apply χ φ n.1 _)
-      (Rep.twistedDualMap_hom_apply χ φ n.2 _)).trans ?_
-    exact congrArg (n.1.coprod n.2) (map_dualityMap φ.hom.toLinearMap (φ.hom.isIntertwining' F)
-      (φ.hom.isIntertwining' τ) x)
-  | 2, 0, _, (n : Dual k B), (m : A) => by
-    have hm : (Rep.twistedDualMap χ φ).hom n (A.ρ (F * τ) m) = n (B.ρ (F * τ) (φ.hom m)) := by
-      rw [Rep.twistedDualMap_hom_apply, Rep.hom_comm_apply]
+    -- As above, `key` is the goal with the terms of the tame complexes written out.
+    exact key n x
+  | 2, 0, _, n, m => by
+    have key (n : Dual k B) (m : A) : dualityEquiv h hF A 2 0 rfl
+        ((Rep.twistedDualMap χ φ).hom n) m = dualityEquiv h hF B 2 0 rfl n (φ.hom m) := by
+      rw [dualityEquiv_two_zero_apply, dualityEquiv_two_zero_apply, Rep.twistedDualMap_hom_apply,
+        Rep.hom_comm_apply]
     rw [tameComplexMap_f_zero, tameComplexMap_f_two]
-    exact (dualityEquiv_two_zero_apply h hF A _ m).trans <|
-      (congrArg Neg.neg hm).trans (dualityEquiv_two_zero_apply h hF B n _).symm
+    -- As above, `key` is the goal with the terms of the tame complexes written out.
+    exact key n m
   | 0, 0, h, _, _ | 0, 1, h, _, _ | 0, _ + 3, h, _, _ | 1, 0, h, _, _ | 1, _ + 2, h, _, _
   | 2, _ + 1, h, _, _ | _ + 3, _, h, _, _ => absurd h (by lia)
 

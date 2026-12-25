@@ -114,6 +114,7 @@ theorem linearDualXEquiv_extendShiftIsoLinearDual_hom_f_apply {n m : ℤ} (h : m
         (((extendShiftIsoLinearDual hs hK hL α comm).hom.f n).hom x) y =
       α i j hij ((L.extendXIso embeddingUpNat hi).hom.hom x)
         ((K.extendXIso embeddingUpNat hj).hom.hom y) :=
+  -- The components of `extendShiftIsoLinearDual` are by definition `extendShiftXIsoLinearDual`.
   extendShiftXIsoLinearDual_hom_apply hs hK hL α h hij hi hj x y
 
 /-- **Naturality of shifted duality.** If morphisms `φ : K ⟶ K'` and `ψ : L' ⟶ L` are transposes of
