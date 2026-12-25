@@ -137,14 +137,12 @@ private theorem coeff_sphereSum_one_mul_sphereSum (m : ℕ) (g : FreeGroup α) :
         (2 * Fintype.card α - if g = 1 then 0 else 1) •
           (if norm g + 1 = m then 1 else 0 : R) := by
   rw [coeff_sphereSum_one_mul]
-  simp_rw [coeff_sphereSum, norm_mk_singleton_mul,
-    apply_ite (fun k : ℕ ↦ if k = m then (1 : R) else 0)]
-  rw [Finset.sum_ite, sum_const, sum_const, card_filter_head?_toWord_eq]
-  congr 2
-  have h := card_filter_add_card_filter_not (s := (univ : Finset (α × Bool)))
-    (fun x ↦ g.toWord.head? = some (x.1, !x.2))
-  rw [card_filter_head?_toWord_eq, card_univ, Fintype.card_prod, Fintype.card_bool] at h
-  omega
+  simp_rw [coeff_sphereSum]
+  rw [sum_apply_norm_mk_singleton_mul (fun k : ℕ ↦ if k = m then (1 : R) else 0)]
+  by_cases hg : g = 1
+  · subst hg
+    simp
+  · simp [hg]
 
 /-- **The sphere recursion at radius one.** `A₁ * A₁ = A₂ + 2 |α|`: the closed walks of length
 two are the `2 |α|` steps out and back. -/
