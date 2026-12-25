@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.PreStabilit
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.CategoryTheory.GrothendieckGroup.Triangulated.Heart
 import TauCeti.CategoryTheory.Triangulated.Slicing.TStructure
+import TauCeti.CategoryTheory.Triangulated.StabilityCondition.LocalInjectivity
 import TauCeti.Data.Fin.PartialProd
 
 /-!
@@ -82,18 +83,13 @@ private lemma heartHeight_of (θ : ℝ) (X : (σ.slicing.tStructure θ).heart.Fu
         Complex.exp ((-(Real.pi * θ) : ℝ) * Complex.I)).im := by
   simp [heartHeight]
 
-/-- The phases of an object of `P((θ, θ + 1])` minus `θ` lie in `(0, 1]`, so its rotated central
-charge has nonnegative imaginary part. -/
+/-- An object of `P((θ, θ + 1])` has rotated central charge with nonnegative imaginary part. -/
 private lemma heartHeight_nonneg (θ : ℝ)
     (X : (σ.slicing.tStructure θ).heart.FullSubcategory) :
     0 ≤ σ.heartHeight θ (AbelianK0.of X) := by
-  have hX : σ.slicing.interval (Ioc θ (θ + 1)) X.obj := by simpa using X.property
-  let F := σ.slicing.hnFiltration X.obj
-  rw [heartHeight_of, σ.im_Z_mul_exp_eq_sum F]
-  refine Finset.sum_nonneg fun i _ ↦ mul_nonneg (norm_nonneg _) ?_
-  obtain ⟨h₁, h₂⟩ := (σ.slicing.interval_iff_forall_phase_mem F).1 hX i
-  exact Real.sin_nonneg_of_nonneg_of_le_pi (by nlinarith [Real.pi_pos])
-    (by nlinarith [Real.pi_pos])
+  rw [heartHeight_of]
+  exact σ.im_Z_mul_exp_nonneg_of_interval_Icc
+    (σ.slicing.interval_mono Ioc_subset_Icc_self _ (σ.slicing.interval_Ioc_obj X))
 
 /-- The number `h_θ(E)`: the imaginary part of the central charge, rotated by
 `exp (-iπθ)`, of the cohomology of `E` in degree zero for the heart `P((θ, θ + 1])`. -/
