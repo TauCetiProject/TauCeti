@@ -41,6 +41,8 @@ open: transitivity on the components at infinite level is read off at a single f
 
 * `MulAction.preconnectedSpace_orbitRelQuotient_iff`: the orbit space is preconnected exactly when
   the invariant clopen subsets of `X` are trivial.
+* `MulAction.preconnectedSpace_orbitRelQuotient_of_preconnectedSpace`: the orbit space of a
+  preconnected space is preconnected.
 * `MulAction.preconnectedSpace_orbitRelQuotient_prod`: if all orbits in `X` are dense and `Y` is
   preconnected, the orbit space of `X × Y` is preconnected.
 * `MulAction.exists_isClosed_isPreconnected_image_quotientMk_eq`: for a compact group, a closed
@@ -92,6 +94,11 @@ theorem preconnectedSpace_orbitRelQuotient_iff :
         ⟨g⁻¹, inv_smul_smul g x⟩]
     · exact hq.surjective.preimage_injective (he.trans preimage_empty.symm)
     · exact hq.surjective.preimage_injective (hu.trans preimage_univ.symm)
+
+/-- The orbit space of a preconnected space is preconnected, as the image of the quotient map. -/
+instance preconnectedSpace_orbitRelQuotient_of_preconnectedSpace [PreconnectedSpace X] :
+    PreconnectedSpace (orbitRel.Quotient G X) :=
+  Quotient.mk_surjective.denseRange.preconnectedSpace continuous_quot_mk
 
 /-- If every orbit of `G` on `X` is dense and `Y` is preconnected, the orbit space of the diagonal
 action on `X × Y` is preconnected, however disconnected `X` is. -/

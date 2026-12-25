@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.LocalToGlobal.Operations
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.LocalCrossSection
 public import TauCeti.Topology.Algebra.GroupAction.PrincipalPoints
 
+import TauCeti.Geometry.Lie.Adjoint.Representation.InvariantNeighborhood
 import TauCeti.Geometry.Lie.Subgroup.Torus.OrbitType
 import TauCeti.Geometry.Lie.Subgroup.Torus.Stabilizer
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
@@ -17,7 +18,6 @@ import TauCeti.Geometry.Manifold.Submersion.ConvexChart
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.PrincipalIsotropy
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Wall
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
-import TauCeti.RepresentationTheory.Continuous.InvariantNeighborhood
 
 /-!
 # Kirwan convexity near a principal point
@@ -42,11 +42,11 @@ cross-section along `𝔪`, and let `G_p` be the coadjoint stabilizer of `B p`, 
 translate `z` of `x` lies in `Y_p`, with `μ z = B p`. Let `𝔥` be the isotropy algebra of `z`.
 
 * **The isotropy algebra is constant.** Since `z` is principal, `G_p` preserves `𝔥`
-  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.adjointContinuousLinearMap_mem_isotropy`). A point
-  `y` of `Y_p` near `z` has its stabilizer in `G_p`, and that stabilizer is conjugate in `G_p` to a
-  subgroup of `G_z`, so to `G_z` as `z` is principal. Hence the isotropy algebra of `y` is `𝔥`. The
-  component `μ^ξ` for `ξ ∈ 𝔥` has zero derivative wherever `ξ` lies in the isotropy algebra, so
-  `μ^ξ` is constant on `Y_p` near `z`.
+  (`IsEquivariantMomentMap.adjointContinuousLinearMap_mem_isotropy_of_mem_principalPoints`, in the
+  namespace `TauCeti.SmoothTwoForm`). A point `y` of `Y_p` near `z` has its stabilizer in `G_p`, and
+  that stabilizer is conjugate in `G_p` to a subgroup of `G_z`, so to `G_z` as `z` is principal.
+  Hence the isotropy algebra of `y` is `𝔥`. The component `μ^ξ` for `ξ ∈ 𝔥` has zero derivative
+  wherever `ξ` lies in the isotropy algebra, so `μ^ξ` is constant on `Y_p` near `z`.
 * **The moment map of `Y_p` is a submersion onto a subspace.** Let `A ⊆ 𝔤` be the subspace of the
   elements `B`-orthogonal to `𝔪` and to `𝔥`. By the first step `μ y = B (p + f y)` for `y` in `Y_p`
   near `z`, with `f y ∈ A`. The image of the differential of `μ` at `z` is the annihilator of `𝔥`,
@@ -191,7 +191,8 @@ private theorem eventually_isotropy_eq (h : σ.IsEquivariantMomentMap μ)
       (hξ : ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy (z : M)) :
       adjointContinuousLinearMap (I := I) k ξ ∈
         (InfinitesimalAction.fundamental I G I' M).isotropy (z : M) :=
-    h.adjointContinuousLinearMap_mem_isotropy (hσ.nondegenerate_bilinFormAt _) hzP
+    h.adjointContinuousLinearMap_mem_isotropy_of_mem_principalPoints
+      (hσ.nondegenerate_bilinFormAt _) hzP
       (isConnected_stabilizer_coadjointRepresentation (I := I) _).isPreconnected (by rwa [hz]) hξ
   filter_upwards [hD.eventually_exists_apply_smul_eq hT hB hsep hF ht hX h hσ hp z hz,
     continuous_subtypeVal.continuousAt.preimage_mem_nhds (hU.mem_nhds hzU)]
@@ -201,6 +202,8 @@ private theorem eventually_isotropy_eq (h : σ.IsEquivariantMomentMap μ)
   have hleK : stabilizer G (k • (y : M)) ≤ K :=
     hD.stabilizer_le_of_apply_smul_eq hB hsep hF h (mul_mem hk' (inv_mem hk)) hpq
       (by rwa [mul_smul, inv_smul_smul])
+  -- The action of an element `⟨g, _⟩` of `K` is that of `g` (`Subgroup.mk_smul`, true by `rfl`),
+  -- so `g ∈ G_{k • y}` is membership of `⟨g, _⟩` in the stabilizer for `K`.
   have hle : stabilizer G (k • (y : M)) ≤ stabilizer G (z : M) := fun g hg ↦
     hkle (show (⟨g, hleK hg⟩ : K) ∈ stabilizer K ((⟨k, hk⟩ : K) • (y : M)) from hg)
   have hiso := isotropy_fundamental_eq_of_stabilizer_eq (I := I) (I' := I')
@@ -358,7 +361,8 @@ private theorem adjointContinuousLinearMap_mem_comap_dualAnnihilator
   rw [map_add]
   exact Submodule.add_mem_sup
     (forall_adjointContinuousLinearMap_mem_range_ad hB hsep p _ (inv_mem hk) _ hZ₁)
-    (h.adjointContinuousLinearMap_mem_isotropy (hσ.nondegenerate_bilinFormAt _) hzP
+    (h.adjointContinuousLinearMap_mem_isotropy_of_mem_principalPoints
+      (hσ.nondegenerate_bilinFormAt _) hzP
       (isConnected_stabilizer_coadjointRepresentation (I := I) _).isPreconnected
       (by rw [hz]; exact inv_mem hk) hZ₂)
 
@@ -366,8 +370,10 @@ omit [I.Boundaryless] [T2Space G] [CompactSpace G] [ConnectedSpace G] [T2Space M
 /-- **Linear images of the moment map of a cross-section.** Let `Y` be the symplectic cross-section
 of an equivariant moment map along a subspace `S` of `𝔤`, and let `z ∈ Y`. The differential at `z`
 of the restriction of `μ` to `Y` has as image the covectors annihilating `S` and the isotropy
-algebra of `z`. So if a linear map `L` from `𝔤*` maps these covectors onto a space `V`, then
-`f = L ∘ μ - c : Y → V` is open at `z` and has arbitrarily small convexity charts around `z`. -/
+algebra of `z`
+(`TauCeti.SmoothTwoForm.IsMomentMap.range_differential_comp_mfderiv_coe_crossSection`). So if a
+linear map `L` from `𝔤*` maps these covectors onto a space `V`, then `f = L ∘ μ - c : Y → V` is
+open at `z` and has arbitrarily small convexity charts around `z`. -/
 private theorem crossSection_map_nhds_and_isConvexChart (h : σ.IsEquivariantMomentMap μ)
     (hσ : σ.IsNondegenerate) {S : Submodule ℝ (GroupLieAlgebra I G)}
     (z : {x : M // x ∈ h.kirillovOpens S ∧ μ x ∈ S.dualAnnihilator})
@@ -391,22 +397,17 @@ private theorem crossSection_map_nhds_and_isConvexChart (h : σ.IsEquivariantMom
   have hsurj : Surjective (mfderiv 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, V) f z) := by
     intro v
     obtain ⟨ν, hν, rfl⟩ := hL v
-    rw [Submodule.dualAnnihilator_sup_eq, Submodule.mem_inf] at hν
-    obtain ⟨w, hw⟩ : ν ∈ LinearMap.range (h.differential z) :=
-      (h.range_differential (hσ.nondegenerate_bilinFormAt _)).ge hν.2
-    obtain ⟨u, hu⟩ := (h.range_mfderiv_coe_crossSection hreg hn z).ge
-      (show w ∈ S.dualAnnihilator.comap (h.differential z) by
-        rw [Submodule.mem_comap, hw]
-        exact hν.1)
+    obtain ⟨u, hu⟩ := (h.range_differential_comp_mfderiv_coe_crossSection hreg hn z
+      (hσ.nondegenerate_bilinFormAt _)).ge hν
     refine ⟨u, ?_⟩
     have hLd : HasMFDerivAt 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, V) (fun ν ↦ L ν - c)
         (LinearMap.toContinuousLinearMap (μ z)) L :=
       (L.hasFDerivAt.sub_const c).hasMFDerivAt
     have hd := hLd.comp z ((hμ.mdifferentiableAt (by simp)).hasMFDerivAt.comp z
       (hval.mdifferentiableAt (by simp)).hasMFDerivAt)
-    -- The chain rule, evaluated at `u`: `df_z u = L (dμ_z (dι_z u)) = L (dμ_z w) = L ν`.
-    exact congr($hd.mfderiv u).trans <| congrArg L <| (congrArg _ hu).trans <|
-      (h.toIsMomentMap.mfderiv_toContinuousLinearMap_apply _ w).trans (congrArg _ hw)
+    -- The chain rule, evaluated at `u`: `df_z u = L (dμ_z (dι_z u)) = L ν`.
+    exact congr($hd.mfderiv u).trans <| congrArg L <|
+      (h.toIsMomentMap.mfderiv_toContinuousLinearMap_apply _ _).trans (congrArg _ hu)
   refine ⟨hf.continuous, ?_, fun N hN ↦ ?_⟩
   · exact (isRegularPoint_iff.mpr hsurj).map_nhds_eq hf.contMDiffAt (by simp)
   · exact hf.contMDiffOn.exists_isConvexChart_subset_of_surjective_mfderiv isOpen_univ
@@ -466,27 +467,9 @@ private theorem exists_apply_eq_add (h : σ.IsEquivariantMomentMap μ)
     have hfy : L (e (μ y)) - P p = ⟨β (μ y) - p, hmem⟩ := by
       rw [hL, ← map_sub]
       exact hPA ⟨_, hmem⟩
-    exact (hBβ _).symm.trans (congrArg B ((add_sub_cancel _ _).symm.trans
-      (congrArg (fun a : A ↦ (p : GroupLieAlgebra I G) + a) hfy.symm)))
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space G] [ConnectedSpace G] [CompleteSpace E] in
-/-- The open convex neighbourhoods of `0` in the Lie algebra of a compact Lie group which are
-invariant under the adjoint action form a basis of the neighbourhoods of `0`. -/
-private theorem nhds_basis_isOpen_convex_forall_adjointContinuousLinearMap_mem :
-    (𝓝 (0 : GroupLieAlgebra I G)).HasBasis (fun O ↦ IsOpen O ∧ Convex ℝ O ∧ 0 ∈ O ∧
-      ∀ k : G, ∀ v ∈ O, adjointContinuousLinearMap (I := I) k v ∈ O) id := by
-  let : DistribMulAction G (GroupLieAlgebra I G) :=
-    DistribMulAction.compHom _ (adjointRepresentation ℝ I G)
-  -- The action of `k` is `Ad_k`, by definition.
-  have hsmul (k : G) (v : GroupLieAlgebra I G) :
-      k • v = adjointContinuousLinearMap (I := I) k v := adjointRepresentation_apply k v
-  -- The norm topology of the model space is the topology of the tangent space, by definition.
-  have : @ContinuousSMul G (GroupLieAlgebra I G) _ _
-      PseudoMetricSpace.toUniformSpace.toTopologicalSpace :=
-    ⟨continuous_adjointRepresentation_apply⟩
-  have hb := nhds_basis_isOpen_convex_forall_smul_mem (K := G) (V := GroupLieAlgebra I G) smul_zero
-  simp only [hsmul] at hb
-  exact hb
+    calc μ y = B (β (μ y)) := (hBβ _).symm
+      _ = B ((p : GroupLieAlgebra I G) + (β (μ y) - p)) := by rw [add_sub_cancel]
+      _ = _ := congrArg (fun a : A ↦ B ((p : GroupLieAlgebra I G) + a)) hfy.symm
 
 include hD hT hB hsep hF ht hX in
 /-- **Convexity charts of the chamber map on the cross-section.** Let `p` be a point of the closed

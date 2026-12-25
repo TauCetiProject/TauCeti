@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.ClosedCha
 
 import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType.Principal.Connected
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Principal
+import TauCeti.Topology.Algebra.GroupAction.ConnectedComponents
 
 /-!
 # Kirwan's convexity theorem
@@ -27,7 +28,7 @@ is for compact `M`, then
   (`TauCeti.IsRootPlaneDecomposition.convex_setOf_mem_closedChamber_apply_mem_range`): the
   intersection `μ(M) ∩ t*₊` is convex;
 * the fibres of `μ₊` are preconnected
-  (`TauCeti.IsRootPlaneDecomposition.isPreconnected_preimage_chamberMap_singleton_of_isProperMap`).
+  (`TauCeti.IsRootPlaneDecomposition.isPreconnected_preimage_coe_chamberMap_singleton`).
 
 **The proof.** The principal points of `M`, those near which the orbit type is constant, form a
 dense set (`ProperSMul.dense_principalPoints`), which is preconnected since `M` and `G` are
@@ -41,19 +42,19 @@ the convex sets `W ∩ ball q r`, so it is preconnected as well
 (`IsProperMap.isPreconnected_preimage_singleton_of_dense`).
 
 The theorems are stated for a proper chamber map on a connected, possibly noncompact, manifold.
-For compact `M` properness is `isProperMap_coe_chamberMap`. That the image is a polytope when `M` is
-compact is not proved here.
+For compact `M` the chamber map is proper since it is continuous
+(`TauCeti.IsRootPlaneDecomposition.continuous_chamberMap`, with `Continuous.isProperMap`). That the
+image is a polytope when `M` is compact is not proved here.
 
 ## Main results
 
 All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
-* `isProperMap_coe_chamberMap`: on a compact space the chamber map of a continuous map is proper.
 * `convex_range_chamberMap`: the image of a proper chamber map is convex.
 * `convex_setOf_mem_closedChamber_apply_mem_range`: the intersection of the image of `μ` with the
   closed Weyl chamber is convex.
-* `isPreconnected_preimage_chamberMap_singleton_of_isProperMap`: the fibres of a proper chamber map
-  are preconnected.
+* `isPreconnected_preimage_coe_chamberMap_singleton`: the fibres of a proper chamber map are
+  preconnected.
 
 ## References
 
@@ -93,37 +94,17 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {X : t} (hX : ∀ i, α i X ≠ 0) {M : Type*} [TopologicalSpace M]
   {μ : M → Dual ℝ (GroupLieAlgebra I G)}
 
-/-- **The chamber map of a compact space is proper.** For a continuous map `μ` from a compact space
-to `𝔤*`, with its module topology, the chamber map of `μ`, read in `t`, is proper. -/
-theorem isProperMap_coe_chamberMap [CompactSpace M]
-    [TopologicalSpace (Dual ℝ (GroupLieAlgebra I G))]
-    [IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G))] (hμ : Continuous μ) :
-    IsProperMap fun y ↦ ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t) := by
-  let : NormedAddCommGroup (GroupLieAlgebra I G) := inferInstanceAs (NormedAddCommGroup E)
-  exact (hD.continuous_chamberMap hT hB hsep hF ht hX hμ).subtypeVal.isProperMap
-
 variable [CompleteSpace E] {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   [CompleteSpace E'] [FiniteDimensional ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   [I'.Boundaryless] [T2Space M] [PreconnectedSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
   [MulAction G M] [ContMDiffSMul I I' ∞ G M] {σ : SmoothTwoForm I' M}
 
-variable (I I') in
-include I I' in
-omit [T2Space G] [CompleteSpace E] [CompleteSpace E'] in
-/-- The principal points of a smooth action of a compact connected Lie group on a connected manifold
-form a preconnected set, since the orbit space is connected. -/
-private theorem isPreconnected_principalPoints : IsPreconnected (principalPoints G M) := by
-  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  have : ProperSMul G M := properSMul_of_compactSpace G M
-  have : PreconnectedSpace (MulAction.orbitRel.Quotient G M) :=
-    Quotient.mk_surjective.denseRange.preconnectedSpace continuous_quot_mk
-  exact ProperSMul.isPreconnected_principalPoints I I'
-
 include hD hT hB hsep hF ht hX in
 /-- **Kirwan's convexity theorem.** Let a compact connected Lie group `G` act smoothly on a
 connected symplectic manifold `(M, σ)`, with equivariant momentum map `μ`, and let `μ₊` be its
 chamber map for a maximal torus `T`, assumed proper, as it is when `M` is compact
-(`isProperMap_coe_chamberMap`). Then the image of `μ₊` is a convex subset of `t`. -/
+(`continuous_chamberMap`, with `Continuous.isProperMap`). Then the image of `μ₊` is a convex subset
+of `t`. -/
 theorem convex_range_chamberMap (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
     (hproper : IsProperMap fun y ↦
       ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t)) :
@@ -131,7 +112,7 @@ theorem convex_range_chamberMap (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsS
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
   have : ProperSMul G M := properSMul_of_compactSpace G M
   exact hD.convex_range_chamberMap_of_isConvexChart hT hB hsep hF ht hX h hσ hproper
-    (isPreconnected_principalPoints I I')
+    (ProperSMul.isPreconnected_principalPoints I I')
     (ProperSMul.dense_principalPoints I I') fun _ hx ↦
       hD.exists_isConvexChart_coe_chamberMap_of_mem_principalPoints hT hB hsep hF ht hX h
         hσ.isNondegenerate hx
@@ -156,20 +137,24 @@ include hD hT hB hsep hF ht hX in
 smoothly on a connected symplectic manifold `(M, σ)`, with equivariant momentum map `μ`, and let
 `μ₊` be its chamber map for a maximal torus `T`, assumed proper, as it is when `M` is compact. Then
 all fibres of `μ₊` are preconnected. -/
-theorem isPreconnected_preimage_chamberMap_singleton_of_isProperMap
+theorem isPreconnected_preimage_coe_chamberMap_singleton
     (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
     (hproper : IsProperMap fun y ↦
       ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t)) (q : t) :
     IsPreconnected
       ((fun y ↦ ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t)) ⁻¹' {q}) := by
+  -- The tangent Lie algebra is the tangent space at the identity, definitionally the model space
+  -- `E`. Its norm makes `t` a normed space, in which the fibres and the balls are read.
   let : NormedAddCommGroup (GroupLieAlgebra I G) := inferInstanceAs (NormedAddCommGroup E)
   let : NormedSpace ℝ (GroupLieAlgebra I G) := inferInstanceAs (NormedSpace ℝ E)
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
+  -- The density of the open star is stated for a continuous `μ`, for a module topology on `𝔤*`,
+  -- which carries no topology instance of its own. Here it is the module topology itself.
   let : TopologicalSpace (Dual ℝ (GroupLieAlgebra I G)) := moduleTopology ℝ _
   have : IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
   have : ProperSMul G M := properSMul_of_compactSpace G M
-  have hP := isPreconnected_principalPoints I I' (G := G) (M := M)
+  have hP := ProperSMul.isPreconnected_principalPoints I I' (G := G) (M := M)
   have hPd := ProperSMul.dense_principalPoints I I' (G := G) (M := M)
   have hloc := fun x (hx : x ∈ principalPoints G M) ↦
     hD.exists_isConvexChart_coe_chamberMap_of_mem_principalPoints hT hB hsep hF ht hX h

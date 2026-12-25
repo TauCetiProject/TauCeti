@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType.Principal
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
 
+import TauCeti.Algebra.Lie.Coadjoint
 import TauCeti.Geometry.Lie.Adjoint.Normalizer
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 import TauCeti.Geometry.Lie.Subgroup.CartanChart
@@ -25,7 +26,8 @@ orbit type is constant (`TauCeti.MulAction.principalPoints`), at which `σ` is n
 connected.
 
 * The stabilizer `G_x` acts trivially on `𝔤_ν ⧸ 𝔤_x`: for `k ∈ G_x` and `ζ ∈ 𝔤_ν`, the element
-  `Ad_k ζ - ζ` lies in `𝔤_x` (`adjointContinuousLinearMap_sub_mem_isotropy`). By equivariance,
+  `Ad_k ζ - ζ` lies in `𝔤_x`
+  (`adjointContinuousLinearMap_sub_mem_isotropy_of_mem_principalPoints`). By equivariance,
   `dμ_x(v)` takes the value `dμ_x(d(k⁻¹ •) v)(ζ)` at `Ad_k ζ`. At a principal point `d(k⁻¹ •) v - v`
   is tangent to the orbit of `x` (`ProperSMul.exists_mem_orbitTangent_mfderiv_smul_eq_add`), and
   `dμ_x(ξ_M(x))(ζ) = ν ⁅ζ, ξ⁆ = 0`. So `Ad_k ζ - ζ` is killed by the image of `dμ_x`, whose
@@ -33,7 +35,8 @@ connected.
 * Differentiating along the one-parameter subgroups of `G_x` gives `⁅𝔤_x, 𝔤_ν⁆ ⊆ 𝔤_x`
   (`lie_mem_isotropy_of_mem_principalPoints`).
 * So the Lie algebra of `G_ν` lies in that of the normalizer of `𝔤_x`, and `Ad_k` preserves `𝔤_x`
-  for every `k ∈ G_ν` when `G_ν` is connected (`adjointContinuousLinearMap_mem_isotropy`).
+  for every `k ∈ G_ν` when `G_ν` is connected
+  (`adjointContinuousLinearMap_mem_isotropy_of_mem_principalPoints`).
 
 For the coadjoint orbit of `ν` every point is principal, and `𝔤_x = 𝔤_ν` at `x = ν`.
 
@@ -41,9 +44,11 @@ For the coadjoint orbit of `ν` every point is principal, and `𝔤_x = 𝔤_ν`
 
 All in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
-* `adjointContinuousLinearMap_sub_mem_isotropy`: `Ad_k ζ - ζ ∈ 𝔤_x` for `k ∈ G_x` and `ζ ∈ 𝔤_ν`.
+* `adjointContinuousLinearMap_sub_mem_isotropy_of_mem_principalPoints`: `Ad_k ζ - ζ ∈ 𝔤_x` for
+  `k ∈ G_x` and `ζ ∈ 𝔤_ν`.
 * `lie_mem_isotropy_of_mem_principalPoints`: `⁅𝔤_x, 𝔤_ν⁆ ⊆ 𝔤_x`.
-* `adjointContinuousLinearMap_mem_isotropy`: the connected group `G_ν` preserves `𝔤_x`.
+* `adjointContinuousLinearMap_mem_isotropy_of_mem_principalPoints`: the connected group `G_ν`
+  preserves `𝔤_x`.
 
 ## References
 
@@ -75,8 +80,8 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 point of a Hamiltonian space at which the form is nondegenerate, with `ν = μ x`. If `k` fixes `x`
 and `ζ` lies in the coadjoint isotropy algebra `𝔤_ν`, then `Ad_k ζ - ζ` lies in the isotropy
 algebra `𝔤_x`. -/
-theorem adjointContinuousLinearMap_sub_mem_isotropy (h : σ.IsEquivariantMomentMap μ) {x : M}
-    (hσ : (σ.bilinFormAt x).Nondegenerate) (hx : x ∈ principalPoints G M) {k : G}
+theorem adjointContinuousLinearMap_sub_mem_isotropy_of_mem_principalPoints
+    (h : σ.IsEquivariantMomentMap μ) {x : M} (hσ : (σ.bilinFormAt x).Nondegenerate) (hx : x ∈ principalPoints G M) {k : G}
     (hk : k ∈ stabilizer G x) {ζ : GroupLieAlgebra I G}
     (hζ : ζ ∈ lieAnnihilator ℝ (GroupLieAlgebra I G) (μ x)) :
     adjointContinuousLinearMap (I := I) k ζ - ζ ∈
@@ -97,13 +102,15 @@ theorem adjointContinuousLinearMap_sub_mem_isotropy (h : σ.IsEquivariantMomentM
     rw [← h₁, ← hvw]
     exact congrArg (fun y : M ↦ (h.differential y : E' →ₗ[ℝ] Dual ℝ (GroupLieAlgebra I G))
       (mfderiv I' I' (fun y : M ↦ k⁻¹ • y) x v) ζ) (mem_stabilizer_iff.mp hk')
-  -- `𝔤_ν` pairs to zero with the image under `dμ_x` of the orbit directions.
+  -- `𝔤_ν` pairs to zero with the image under `dμ_x` of the orbit directions:
+  -- `dμ_x(ξ_M(x))(ζ) = ⁅ξ, ν⁆ ζ = ν ⁅ζ, ξ⁆ = -⁅ζ, ν⁆ ξ = 0`.
   have hξ : h.differential x (InfinitesimalAction.fundamental I G I' M ξ x) ζ = 0 := by
+    have hζξ : μ x ⁅ξ, ζ⁆ = 0 := by
+      rw [← Dual.lie_apply_eq_apply_lie, (mem_lieAnnihilator ..).mp hζ, LinearMap.zero_apply]
     rw [h.differential_apply_of_momentCocycle_eq_zero (h.momentCocycle_eq_zero x),
-      Dual.lie_apply, ← lie_skew, map_neg, neg_neg, ← neg_eq_zero, ← Dual.lie_apply,
-      (mem_lieAnnihilator ..).mp hζ, LinearMap.zero_apply]
-  rw [← h.differential_apply, map_sub, hd, map_add, LinearMap.add_apply, hξ, add_zero, sub_self,
-    zero_apply]
+      Dual.lie_apply_eq_apply_lie, ← lie_skew, map_neg, hζξ, neg_zero]
+  rw [← h.differential_apply]
+  simp only [map_sub, hd, map_add, LinearMap.add_apply, hξ, add_zero, sub_self, zero_apply]
 
 /-- **The isotropy algebra of a principal point is an ideal of `𝔤_ν`.** Let `x` be a principal point
 of a Hamiltonian space at which the form is nondegenerate, with `ν = μ x`. Then
@@ -125,7 +132,7 @@ theorem lie_mem_isotropy_of_mem_principalPoints (h : σ.IsEquivariantMomentMap �
   have hd := (hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := I) ξ ζ).sub_const ζ
   have hS (t : ℝ) : tangentAd (I := I) (mulInvariantExp (I := I) (t • ξ)) ζ - ζ ∈ S := by
     rw [tangentAd_apply]
-    exact h.adjointContinuousLinearMap_sub_mem_isotropy hσ hx
+    exact h.adjointContinuousLinearMap_sub_mem_isotropy_of_mem_principalPoints hσ hx
       (mem_isotropy_fundamental_iff.mp hξ t) hζ
   refine (Submodule.isClosed_of_finiteDimensional S).mem_of_tendsto hd.tendsto_slope
     (Eventually.of_forall fun t ↦ ?_)
@@ -136,8 +143,8 @@ theorem lie_mem_isotropy_of_mem_principalPoints (h : σ.IsEquivariantMomentMap �
 point of a Hamiltonian space at which the form is nondegenerate, and suppose that the coadjoint
 stabilizer `G_ν` of `ν = μ x` is connected, as it is for a compact connected group. Then `Ad_k`
 preserves the isotropy algebra `𝔤_x` for every `k` in `G_ν`. -/
-theorem adjointContinuousLinearMap_mem_isotropy (h : σ.IsEquivariantMomentMap μ) {x : M}
-    (hσ : (σ.bilinFormAt x).Nondegenerate) (hx : x ∈ principalPoints G M)
+theorem adjointContinuousLinearMap_mem_isotropy_of_mem_principalPoints
+    (h : σ.IsEquivariantMomentMap μ) {x : M} (hσ : (σ.bilinFormAt x).Nondegenerate) (hx : x ∈ principalPoints G M)
     (hconn : IsPreconnected ((coadjointRepresentation ℝ I G).stabilizer (μ x) : Set G)) {k : G}
     (hk : k ∈ (coadjointRepresentation ℝ I G).stabilizer (μ x)) {ξ : GroupLieAlgebra I G}
     (hξ : ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x) :
