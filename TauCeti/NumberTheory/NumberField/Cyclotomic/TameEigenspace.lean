@@ -164,10 +164,10 @@ theorem cyclotomicClassEigenspace_one_eq_charEigenspace {K : Type*} [Field K] [N
         ((ω ^ i).comp (ZMod.unitsMap (dvd_pow_self p one_ne_zero))) := by
   ext x
   rw [mem_cyclotomicClassEigenspace_iff, Representation.mem_charEigenspace_iff]
-  refine ⟨fun h a ↦ ?_, fun h a ↦ h a⟩
+  refine ⟨fun h a ↦ ?_, fun h a ↦ by simpa using h a⟩
   have ha : a ∈ rootsOfUnity (p - 1) (ZMod (p ^ 1)) := by
     simpa [Nat.totient_prime (Fact.out : p.Prime)] using ZMod.pow_totient a
-  exact h ⟨a, ha⟩
+  simpa using h ⟨a, ha⟩
 
 /-- The tame `ω^i`-eigenspace is the intersection, over the `(p - 1)`-th roots of unity `a`
 modulo `p ^ r`, of the kernels of `σ_a - ω(a mod p)^i`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.NumberTheory.Cyclotomic.Stickelberger.Smoothing
 import TauCeti.Data.ZMod.OrderOf
+import TauCeti.GroupTheory.Exponent
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 
@@ -33,6 +34,8 @@ components of cyclotomic class groups.
 
 * `TauCeti.coe_lift_smoothedStickelberger_eq_generalizedBernoulli`: for `ω^i ≠ 1`, the value of
   `s_{p,b}` at `ω^i` is `(b - ω(b)^i) B_{1, ω^(-i)}` in `ℚ_p`.
+* `TauCeti.lift_smoothedStickelberger_eq_natCast_sub_mul`: the same identity in `ℤ_p`, for a
+  `p`-adic integer `B` equal to `B_{1, ω^(-i)}`.
 * `TauCeti.exists_isUnit_natCast_sub_zpow`: for `i ≢ 1` modulo `p - 1`, some `b` prime to `p`
   makes `b - ω(b)^i` a unit of `ℤ_p`.
 * `TauCeti.generalizedBernoulli_one_eq_zero_of_zpow_eq_one`: for `ω^i = 1`, `B_{1, ω^(-i)} = 0`.
@@ -55,28 +58,6 @@ namespace TauCeti
 
 variable {p : ℕ} [Fact p.Prime] {ω : (ZMod p)ˣ →* ℤ_[p]ˣ}
 
-/-- For `i ≢ 1` modulo `p - 1`, some unit modulo `p` is not fixed by `u ↦ u ^ i`. -/
-private theorem exists_zpow_ne_self {i : ℤ} (hi : ¬i ≡ 1 [ZMOD (p - 1 : ℕ)]) :
-    ∃ u : (ZMod p)ˣ, u ^ i ≠ u := by
-  by_contra! h
-  exact hi (Int.modEq_iff_dvd.2 (ZMod.exponent_units p ▸
-    Group.exponent_dvd_sub_iff_zpow_eq_zpow.2 fun u ↦ by rw [h u, zpow_one]))
-
-/-- A character lifting reduction modulo `p` reduces to `u ^ i` at `u` in every power `i`. -/
-private theorem toZMod_zpow (hω : ∀ a, PadicInt.toZMod (ω a : ℤ_[p]) = a) (u : (ZMod p)ˣ)
-    (i : ℤ) : PadicInt.toZMod ((ω u ^ i : ℤ_[p]ˣ) : ℤ_[p]) = ((u ^ i : (ZMod p)ˣ) : ZMod p) := by
-  have hu : Units.map (PadicInt.toZMod (p := p)).toMonoidHom (ω u) = u := Units.ext (hω u)
-  have h := Units.coe_map (PadicInt.toZMod (p := p)).toMonoidHom (ω u ^ i)
-  rw [map_zpow, hu] at h
-  simpa using h.symm
-
-/-- The inclusion `ℤ_p → ℚ_p` commutes with integer powers of units. -/
-private theorem coe_val_zpow (u : ℤ_[p]ˣ) (i : ℤ) :
-    (((u ^ i : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) = ((u : ℤ_[p]) : ℚ_[p]) ^ i := by
-  have h := Units.coe_map (PadicInt.Coe.ringHom (p := p)).toMonoidHom (u ^ i)
-  rw [map_zpow, Units.val_zpow_eq_zpow_val, Units.coe_map] at h
-  simpa using h.symm
-
 /-- **The `ω^i`-component of the positive smoothing.** Let `ω : (ZMod p)ˣ →* ℤ_pˣ` be a character
 with `ω^i ≠ 1`, and let `χ` be the Dirichlet character `ω^(-i)` modulo `p` with values in `ℚ_p`.
 For `b` prime to `p`, the value `∑_a ⌊b a₀ / p⌋ ω(a)^(-i)` of the smoothing `s_{p,b}` at `ω^i` is
@@ -94,22 +75,36 @@ theorem coe_lift_smoothedStickelberger_eq_generalizedBernoulli {i : ℤ} (hi : �
     MulChar.ofUnitHom ((Units.map (PadicInt.Coe.ringHom (p := p)).toMonoidHom).comp (ω ^ i))
   have hψ : ψ⁻¹ = χ := by
     ext a
-    rw [MulChar.inv_apply_eq_inv', hχ, coe_val_zpow, zpow_neg]
+    rw [MulChar.inv_apply_eq_inv', hχ, PadicInt.coe_units_zpow, zpow_neg]
     simp [ψ]
   have hne : ψ ≠ 1 := by
     refine fun h ↦ hi (MonoidHom.ext fun u ↦ Units.ext (PadicInt.ext ?_))
     have h1 : ψ u = 1 := by rw [h, MulChar.one_apply_coe]
-    simpa [ψ, coe_val_zpow] using h1
+    simpa [ψ, PadicInt.coe_units_zpow] using h1
   have hψb : ψ b = (((ω (ZMod.unitOfCoprime b hb) ^ i : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) := by
     rw [← ZMod.coe_unitOfCoprime b hb]
     simp only [ψ, MulChar.ofUnitHom_coe]
-    simp [coe_val_zpow]
+    simp [PadicInt.coe_units_zpow]
   rw [← hψb, ← hψ, ← lift_smoothedStickelberger_eq_generalizedBernoulli hne hb]
   -- Both sides are evaluations of the same element of `ℤ[(ZMod p)ˣ]`.
   induction smoothedStickelberger p b using MonoidAlgebra.induction_linear with
   | zero => simp
   | add x y hx hy => simp [hx, hy]
-  | single a n => simp [ψ, coe_val_zpow]
+  | single a n => simp [ψ, PadicInt.coe_units_zpow]
+
+/-- **The `ω^i`-component of the positive smoothing in `ℤ_p`.** Let `ω^i ≠ 1`, let `χ` be the
+Dirichlet character `ω^(-i)` modulo `p` with values in `ℚ_p`, and let `B` be a `p`-adic integer
+equal to `B_{1, χ}` in `ℚ_p`. For `b` prime to `p`, the value of the smoothing `s_{p,b}` at `ω^i` is
+`(b - ω(b)^i) B` in `ℤ_p`. -/
+theorem lift_smoothedStickelberger_eq_natCast_sub_mul {i : ℤ} (hi : ω ^ i ≠ 1)
+    {χ : DirichletCharacter ℚ_[p] p}
+    (hχ : ∀ a : (ZMod p)ˣ, χ a = (((ω a ^ (-i) : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p])) {B : ℤ_[p]}
+    (hB : (B : ℚ_[p]) = χ.generalizedBernoulli 1) {b : ℕ} (hb : b.Coprime p) :
+    lift ℤ ℤ_[p] (ZMod p)ˣ ((Units.coeHom ℤ_[p]).comp (ω ^ i)) (smoothedStickelberger p b) =
+      ((b : ℤ_[p]) - ((ω (ZMod.unitOfCoprime b hb) ^ i : ℤ_[p]ˣ) : ℤ_[p])) * B :=
+  PadicInt.ext <| by
+    rw [coe_lift_smoothedStickelberger_eq_generalizedBernoulli hi hχ hb, PadicInt.coe_mul, hB,
+      PadicInt.coe_sub, PadicInt.coe_natCast]
 
 /-- **A unit Euler factor.** For `ω` lifting reduction modulo `p` and `i ≢ 1` modulo `p - 1`,
 there is a `b` prime to `p` for which `b - ω(b)^i` is a unit of `ℤ_p`: its reduction modulo `p` is
@@ -118,13 +113,19 @@ theorem exists_isUnit_natCast_sub_zpow (hω : ∀ a, PadicInt.toZMod (ω a : ℤ
     (hi : ¬i ≡ 1 [ZMOD (p - 1 : ℕ)]) :
     ∃ (b : ℕ) (hb : b.Coprime p),
       IsUnit ((b : ℤ_[p]) - ((ω (ZMod.unitOfCoprime b hb) ^ i : ℤ_[p]ˣ) : ℤ_[p])) := by
-  obtain ⟨u, hu⟩ := exists_zpow_ne_self hi
+  -- `(ZMod p)ˣ` has exponent `p - 1`, so `u ↦ u ^ i` is not the identity.
+  obtain ⟨u, hu⟩ : ∃ u : (ZMod p)ˣ, u ^ i ≠ u := by
+    have h : MonoidHom.id (ZMod p)ˣ ^ i ≠ MonoidHom.id (ZMod p)ˣ ^ (1 : ℤ) := by
+      rwa [Ne, MonoidHom.zpow_eq_zpow_iff_of_injective Function.injective_id, ZMod.exponent_units]
+    simpa [DFunLike.ne_iff] using h
   have hu' : ZMod.unitOfCoprime _ (ZMod.val_coe_unit_coprime u) = u := Units.ext (by simp)
   refine ⟨(u : ZMod p).val, ZMod.val_coe_unit_coprime u, ?_⟩
-  rw [hu', ← not_not (a := IsUnit _), PadicInt.not_isUnit_iff_dvd,
-    ← PadicInt.toZMod_eq_zero_iff_dvd, map_sub, map_natCast, ZMod.natCast_zmod_val,
-    toZMod_zpow hω, sub_eq_zero]
-  exact fun h ↦ hu (Units.ext h).symm
+  rw [hu']
+  by_contra hd
+  -- Modulo `p`, the element `u - ω(u)^i = u - ω(u^i)` reduces to `u - u^i`, which is nonzero.
+  have h := (PadicInt.toZMod_eq_zero_iff_dvd _).mpr (PadicInt.not_isUnit_iff_dvd.mp hd)
+  rw [map_sub, map_natCast, ZMod.natCast_zmod_val, ← map_zpow, hω, sub_eq_zero] at h
+  exact hu (Units.ext h).symm
 
 /-- For `ω^i = 1`, the Dirichlet character `χ = ω^(-i)` modulo `p` is trivial, hence even, so its
 first generalized Bernoulli number vanishes. -/
@@ -151,8 +152,10 @@ theorem exists_coe_eq_generalizedBernoulli_one (hω : ∀ a, PadicInt.toZMod (ω
   obtain ⟨b, hb, hd⟩ := exists_isUnit_natCast_sub_zpow hω hi
   refine ⟨↑hd.unit⁻¹ *
     lift ℤ ℤ_[p] (ZMod p)ˣ ((Units.coeHom ℤ_[p]).comp (ω ^ i)) (smoothedStickelberger p b), ?_⟩
+  -- Dividing the smoothing scalar `(b - ω(b)^i) B_{1, χ}` by the unit `b - ω(b)^i`.
   rw [PadicInt.coe_mul, coe_lift_smoothedStickelberger_eq_generalizedBernoulli hi₀ hχ hb,
-    ← mul_assoc, ← PadicInt.coe_natCast, ← PadicInt.coe_sub, ← PadicInt.coe_mul, hd.val_inv_mul,
-    PadicInt.coe_one, one_mul]
+    ← mul_assoc]
+  norm_cast
+  rw [hd.val_inv_mul, PadicInt.coe_one, one_mul]
 
 end TauCeti

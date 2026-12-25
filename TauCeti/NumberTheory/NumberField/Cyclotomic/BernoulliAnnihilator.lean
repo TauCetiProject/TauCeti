@@ -93,18 +93,13 @@ theorem generalizedBernoulli_annihilates_cyclotomicClassEigenspace {ω : (ZMod p
   refine ⟨B, hB, fun x hx ↦ ?_⟩
   by_cases hi₀ : ω ^ i = 1
   · -- The character `ω^(-i)` is trivial, so `B = B_{1, χ} = 0`.
-    rw [show B = 0 from PadicInt.ext (by
-      rw [hB, generalizedBernoulli_one_eq_zero_of_zpow_eq_one hi₀ hχ, PadicInt.coe_zero]),
-      zero_smul]
+    have hB₀ : B = 0 := by simpa [generalizedBernoulli_one_eq_zero_of_zpow_eq_one hi₀ hχ] using hB
+    rw [hB₀, zero_smul]
   -- The smoothing `s_{p,b}` acts on `A^(i)` as `(b - ω(b)^i) B` with `b - ω(b)^i` a unit.
   obtain ⟨b, hb, hd⟩ := exists_isUnit_natCast_sub_zpow hω hi
   have h := lift_smul_eq_zero_of_mem_cyclotomicClassEigenspace
     (smoothedStickelberger_mem_stickelbergerIdeal hb) hx
-  have hs : lift ℤ ℤ_[p] (ZMod p)ˣ ((Units.coeHom ℤ_[p]).comp (ω ^ i)) (smoothedStickelberger p b) =
-      ((b : ℤ_[p]) - ((ω (ZMod.unitOfCoprime b hb) ^ i : ℤ_[p]ˣ) : ℤ_[p])) * B := by
-    refine PadicInt.ext ?_
-    rw [coe_lift_smoothedStickelberger_eq_generalizedBernoulli hi₀ hχ hb, PadicInt.coe_mul, hB,
-      PadicInt.coe_sub, PadicInt.coe_natCast]
-  rwa [hs, mul_smul, hd.smul_eq_zero] at h
+  rwa [lift_smoothedStickelberger_eq_natCast_sub_mul hi₀ hχ hB hb, mul_smul,
+    hd.smul_eq_zero] at h
 
 end TauCeti
