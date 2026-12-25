@@ -186,38 +186,6 @@ theorem subsingleton_groupCohomology_three_ofAlgebraAutOnUnits_iff :
 
 end FiniteExtension
 
-/-! ### Restriction on explicit `H²` -/
-
-section Restriction
-
-open TauCeti.ContCohomology
-
-variable {G : Type*} [Group G] [TopologicalSpace G] [ContinuousMul G] {M : Type*} [AddCommGroup M]
-  [TopologicalSpace M] [IsTopologicalAddGroup M] [DistribMulAction G M] [ContinuousSMul G M]
-
-/-- Restriction to `S` followed by pullback along the inclusion of `T ≤ S` is restriction to `T`. -/
-private theorem explicitMap2_subgroupInclusion_explicitRes2 {S T : Subgroup G} (h : T ≤ S)
-    (c : ContCohomology.H2 G M) :
-    explicitMap2 S M T M (ContinuousMonoidHom.subgroupInclusion h) (AddMonoidHom.id M)
-      continuous_id (fun _ _ ↦ rfl) (explicitRes2 G M S c) = explicitRes2 G M T c := by
-  rw [explicitRes2_eq_explicitMap2, explicitRes2_eq_explicitMap2, ← AddMonoidHom.comp_apply]
-  refine (DFunLike.congr_fun (explicitMap2_comp ..).symm _).trans ?_
-  exact DFunLike.congr_fun (explicitMap2_congr_of_eq _ _ _ _ _ _ _ _
-    (ContinuousMonoidHom.ext fun _ ↦ rfl) rfl) c
-
-/-- Restriction to `S` followed by pullback along a section `j : G → S` of the inclusion is the
-identity. Such a `j` exists exactly when `S` is the whole group. -/
-private theorem explicitMap2_explicitRes2_of_coe_apply_eq (S : Subgroup G) (j : G →ₜ* S)
-    (hj : ∀ g, (j g : G) = g) (c : ContCohomology.H2 G M) :
-    explicitMap2 S M G M j (AddMonoidHom.id M) continuous_id
-      (fun g m ↦ by simp [Subgroup.smul_def, hj g]) (explicitRes2 G M S c) = c := by
-  rw [explicitRes2_eq_explicitMap2, ← AddMonoidHom.comp_apply]
-  refine (DFunLike.congr_fun (explicitMap2_comp ..).symm _).trans ?_
-  exact DFunLike.congr_fun ((explicitMap2_congr_of_eq _ _ _ _ _ _ _ _
-    (ContinuousMonoidHom.ext hj) rfl).trans (explicitMap2_id _ _)) c
-
-end Restriction
-
 /-! ### The layers and the absolute Galois group -/
 
 section Absolute
@@ -319,7 +287,7 @@ theorem subsingleton_h3_unitsRep_of_numberField :
     exact explicitH2AddEquivContinuousCohomology_coeffMap _ _ _ (ideleClassMk K) z
   have := ((unitsFormation K).subsingleton_continuousCohomology_ofDiscreteModule_iff_of_addEquiv
     (unitsCoeffEquivUnitsFormation K) (unitsCoeffEquivUnitsFormation_smul K) 3).1 hU
-  exact subsingleton_continuousCohomology_unitsRep K 3
+  exact subsingleton_continuousCohomology_unitsRep_of_unitsFormation K 3
 
 end Absolute
 

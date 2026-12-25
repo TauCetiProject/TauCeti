@@ -25,7 +25,7 @@ finite layers.
 The coefficient object `unitsRep K` of the Brauer group and the module of `unitsFormation K` are the
 same group `(Kˢ)ˣ`, over two models of the absolute Galois group. The vanishing of the continuous
 cohomology passes from the second to the first in every degree
-(`subsingleton_continuousCohomology_unitsRep`).
+(`subsingleton_continuousCohomology_unitsRep_of_unitsFormation`).
 
 ## Main definitions
 
@@ -39,8 +39,8 @@ cohomology passes from the second to the first in every degree
 * `TauCeti.ClassFieldTheory.brInfl_H2π`: on the class of a layer cocycle, inflation is the Brauer
   class of the inflated cocycle on `G_K`.
 * `TauCeti.ClassFieldTheory.exists_brInfl_eq`: every Brauer class is inflated from a layer.
-* `TauCeti.ClassFieldTheory.subsingleton_continuousCohomology_unitsRep`: if `Hⁿ` of the module of
-  the units formation vanishes, then `Hⁿ(G_K, (Kˢ)ˣ) = 0`.
+* `TauCeti.ClassFieldTheory.subsingleton_continuousCohomology_unitsRep_of_unitsFormation`:
+  if `Hⁿ` of the module of the units formation vanishes, then `Hⁿ(G_K, (Kˢ)ˣ) = 0`.
 
 ## References
 
@@ -250,7 +250,7 @@ private theorem unitsFormationToUnitsRep_smul (g : Field.absoluteGaloisGroup K)
 
 /-- **Vanishing transfers from the units formation to `unitsRep K`**, along the restriction
 isomorphism `G_K ≃ₜ* Gal(Kˢ/K)` and the coefficient dictionary. This holds for every field `K`. -/
-theorem subsingleton_continuousCohomology_unitsRep (n : ℕ)
+theorem subsingleton_continuousCohomology_unitsRep_of_unitsFormation (n : ℕ)
     [Subsingleton (continuousCohomology n (unitsFormation K).module)] :
     Subsingleton (continuousCohomology n (unitsRep K)) := by
   have := (unitsFormation K).smooth.discreteTopology

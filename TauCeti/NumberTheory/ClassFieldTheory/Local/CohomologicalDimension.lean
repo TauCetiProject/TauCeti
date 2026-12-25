@@ -26,7 +26,7 @@ the units formation is `(Kˢ)ˣ` over `Gal(Kˢ/K)`, while `unitsRep K` is the sa
 on which it acts through the restriction isomorphism
 `TauCeti.absoluteGaloisGroupRestrictEquiv : G_K ≃ₜ* Gal(Kˢ/K)`; the two continuous cohomologies are
 compared along that isomorphism
-(`TauCeti.ClassFieldTheory.subsingleton_continuousCohomology_unitsRep`).
+(`TauCeti.ClassFieldTheory.subsingleton_continuousCohomology_unitsRep_of_unitsFormation`).
 
 This vanishing is one input of the cohomological dimension `cd_ℓ G_K = 2` of a finite extension of
 `ℚ_p`. For a finite extension `L/K`, the Kummer sequence `1 → μ_ℓ → (Lˢ)ˣ → (Lˢ)ˣ → 1` and the
@@ -61,6 +61,6 @@ theorem subsingleton_h3_unitsRep [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K] :
     Subsingleton (continuousCohomology 3 (unitsRep K)) :=
   have := (localClassFormation K).subsingleton_continuousCohomology_three
-  subsingleton_continuousCohomology_unitsRep K 3
+  subsingleton_continuousCohomology_unitsRep_of_unitsFormation K 3
 
 end TauCeti.ClassFieldTheory
