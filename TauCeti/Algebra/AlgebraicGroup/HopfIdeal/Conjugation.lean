@@ -43,6 +43,8 @@ ambient group.
 * `TauCeti.HopfIdeal.IsNormal.le_conjugate`: rational points normalize a normal closed subgroup.
 * `TauCeti.HopfIdeal.quotientConjugationEquiv`: the coordinate isomorphism between
   conjugate closed subgroups, with formulas in both directions.
+* `TauCeti.HopfIdeal.prop_quotient_conjugate_iff`: a property of affine groups that is invariant
+  under isomorphism holds for a closed subgroup exactly when it holds for its conjugates.
 * `TauCeti.HopfIdeal.quotientConjugationIso`: the same isomorphism in the category of finite-type
   commutative Hopf algebras.
 * `TauCeti.HopfIdeal.comap_conjugate`: the image of a conjugate is a conjugate of the image.
@@ -349,6 +351,14 @@ noncomputable def quotientConjugationEquiv (I J : HopfIdeal R H)
   _root_.CommHopfAlgCat.ofIso (CommHopfAlgCat.quotientIsoOfComapEq
     (_root_.CommHopfAlgCat.isoMk (HopfAlgebra.pointConjugationBialgEquiv g)) I
     ((conjugate_eq_comapOfSurjective I g).symm.trans hJ.symm))
+
+/-- An isomorphism-invariant property of commutative Hopf algebras holds for the coordinate algebra
+of a conjugate of a closed subgroup exactly when it holds for that of the subgroup. -/
+theorem prop_quotient_conjugate_iff
+    (P : CategoryTheory.ObjectProperty (_root_.CommHopfAlgCat.{v} R)) [P.IsClosedUnderIsomorphisms]
+    {H : _root_.CommHopfAlgCat.{v} R} (I : HopfIdeal R H) (g : WithConv (H →ₐ[R] R)) :
+    P (CommHopfAlgCat.quotient H (I.conjugate g)) ↔ P (CommHopfAlgCat.quotient H I) :=
+  P.prop_iff_of_iso (_root_.CommHopfAlgCat.isoMk (I.quotientConjugationEquiv _ g rfl))
 
 /-- The coordinate isomorphism of conjugation pulls back a function by point conjugation. -/
 @[simp]

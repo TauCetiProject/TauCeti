@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
+import TauCeti.Algebra.Coalgebra.Subcomodule.Finrank
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 
 /-!
@@ -271,27 +272,7 @@ instance instIsSimpleOrderSubcomodule :
   by_cases hm : m = 1
   · have hfin : Module.finrank k (Fin m → k) = 1 := by
       rw [Module.finrank_pi k, Fintype.card_fin, hm]
-    let hsimple : IsSimpleOrder (Submodule k (Fin m → k)) :=
-      is_simple_module_of_finrank_eq_one hfin
-    refine { exists_pair_ne := ?_, eq_bot_or_eq_top := ?_ }
-    · refine ⟨⊥, ⊤, fun h ↦ ?_⟩
-      have hone : (Pi.single (0 : Fin m) (1 : k) : Fin m → k) ∈
-          (⊥ : Subcomodule k (coordinateHopfAlgebra k m) (Fin m → k)) :=
-        h ▸ Subcomodule.mem_top _
-      rw [Subcomodule.mem_bot] at hone
-      simpa using congrFun hone (0 : Fin m)
-    · intro N
-      rcases hsimple.eq_bot_or_eq_top N.toSubmodule with hN | hN
-      · left
-        exact Subcomodule.ext fun x ↦ by
-          have hx : x ∈ N.toSubmodule ↔ x ∈ (⊥ : Submodule k (Fin m → k)) :=
-            SetLike.ext_iff.mp hN x
-          exact hx
-      · right
-        exact Subcomodule.ext fun x ↦ by
-          have hx : x ∈ N.toSubmodule ↔ x ∈ (⊤ : Submodule k (Fin m → k)) :=
-            SetLike.ext_iff.mp hN x
-          exact hx
+    exact Subcomodule.isSimpleOrder_of_finrank_eq_one hfin
   · refine Subcomodule.isSimpleOrder_of_transitive
       (Pi.single (0 : Fin m) (1 : k) : Fin m → k) ?_
       (fun (g : Matrix.SpecialLinearGroup (Fin m) k) w ↦

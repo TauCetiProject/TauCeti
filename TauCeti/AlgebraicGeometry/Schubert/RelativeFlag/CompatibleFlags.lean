@@ -24,6 +24,8 @@ The inverse restricts to the classifying map of the given flag followed by the c
 (`fromSpec_flagBundleSectionEquiv_symm_apply`). Its projection to each Grassmannian
 classifies the corresponding quotient (`fromSpec_flagBundleSectionEquiv_symm_apply_flagBundleπ`).
 Thus a compatible family of nested kernels determines a unique section with those affine flags.
+For a given section, `AlgebraicGeometry.Scheme.Hom.flagKernelData` is the quasi-coherent submodule
+of `E` formed by the kernels of one step.
 
 ## Sources
 
@@ -190,5 +192,11 @@ theorem fromSpec_flagBundleSectionEquiv_symm_apply_flagBundleπ (U : X.affineOpe
       toSchemeHom (((N.flag U).val i).baseChange Γ(X, U.val)) ≫ E.grassmannianι (q i) U := by
   rw [← sectionsFlag_flagBundleSectionEquiv_symm_apply N U]
   exact (Hom.toSchemeHom_baseChange_sectionsFlag_grassmannianι _ (Over.w _) U i).symm
+
+/-- The `i`th kernel of a section of the flag bundle, as a quasi-coherent submodule of `E`. -/
+abbrev _root_.AlgebraicGeometry.Scheme.Hom.flagKernelData (F : X ⟶ E.flagBundle q)
+    (hF : F ≫ E.flagBundleToBase q = 𝟙 X) (i : Fin n) : E.AffineSubmoduleData :=
+  E.flagStepData (fun U ↦ (F.sectionsFlag hF U).val i)
+    fun _ _ h ↦ F.toSubmodule_sectionsFlag_eq_span hF h i
 
 end AlgebraicGeometry.Scheme.Modules

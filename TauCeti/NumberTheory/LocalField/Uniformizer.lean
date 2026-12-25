@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
 
 /-!
 # Uniformizers of a nonarchimedean local field
@@ -15,6 +16,8 @@ This file records the uniformizer predicate for a nonarchimedean local field.  I
 on `Kˣ`, where the normalized valuation is defined.  The characterization below connects it with
 the irreducible elements of the ring of integers, the convention used by the local-fields
 infrastructure.
+
+A uniformizer is not `1` (`TauCeti.IsUniformizer.ne_one`).
 
 An element of `𝒪[K]` with the valuation of an irreducible element is itself irreducible
 (`TauCeti.irreducible_of_valuation_eq`); this does not need `K` to be a local field.
@@ -138,6 +141,15 @@ theorem exists_isUniformizer : ∃ π : Kˣ, IsUniformizer (K := K) π := by
   refine ⟨Units.mk0 (ϖ : K) (fun h => hϖ.ne_zero (Subtype.ext h)), ?_⟩
   exact (isUniformizer_iff_exists_irreducible K _).2 ⟨ϖ, hϖ, rfl⟩
 
+/-- A uniformizer is not `1`. -/
+theorem IsUniformizer.ne_one {π : Kˣ} (hπ : IsUniformizer K π) : (π : K) ≠ 1 := by
+  -- a uniformizer is irreducible in the ring of integers, so it is not `1`
+  obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible K π).1 hπ
+  intro h1
+  have hϖ1 : ϖ = 1 := Subtype.ext (by simp [hϖπ, h1])
+  rw [hϖ1] at hϖ
+  exact not_irreducible_one hϖ
+
 /-- A uniformizer has valuation `ValuativeRel.uniformizer K`. -/
 theorem IsUniformizer.valuation_eq {π : Kˣ} (hπ : IsUniformizer K π) :
     valuation K (π : K) = uniformizer K := by
@@ -204,20 +216,12 @@ theorem leAddSubgroup_uniformizer_zpow_antitone :
     uniformizer_zpow_anti h
 
 /-- Every compact subset of `K` lies in some fractional ideal `𝓂[K] ^ n`, the closed ball
-`{x | valuation K x ≤ uniformizer K ^ n}`: these balls are open, increase as `n` decreases, and
-cover `K`. -/
+`{x | valuation K x ≤ uniformizer K ^ n}`. -/
 theorem _root_.IsCompact.exists_subset_setOf_valuation_le_uniformizer_zpow {s : Set K}
     (hs : IsCompact s) : ∃ n : ℤ, s ⊆ {x | valuation K x ≤ uniformizer K ^ n} := by
-  let U : ℤ → Set K := fun n ↦ (valuation K).leAddSubgroup (uniformizer K ^ n)
-  have hU : Antitone U := leAddSubgroup_uniformizer_zpow_antitone K
-  have hcover : s ⊆ ⋃ n, U n := fun x _ ↦ by
-    rcases eq_or_ne x 0 with rfl | hx
-    · exact mem_iUnion.2 ⟨0, zero_mem ((valuation K).leAddSubgroup _)⟩
-    · exact mem_iUnion.2 ⟨_, (valuation_le_uniformizer_zpow_iff (Units.mk0 x hx) _).2 le_rfl⟩
-  simpa only [U, Valuation.coe_leAddSubgroup] using
-    hs.elim_directed_cover U (fun n ↦ AddSubgroup.isOpen_of_mem_nhds _
-      ((hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).mem_of_mem trivial)) hcover
-      hU.directed_le
+  obtain ⟨d, hd, h⟩ := hs.exists_ne_zero_forall_valuation_le
+  exact ⟨_, fun x hx ↦
+    (h x hx).trans ((valuation_le_uniformizer_zpow_iff (Units.mk0 d hd) _).2 le_rfl)⟩
 
 end LocalField
 

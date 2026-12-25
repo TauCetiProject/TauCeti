@@ -131,6 +131,16 @@ theorem simpleK_mem_gradedPiece (i : ι) : simpleK D q i ∈ gradedPiece D q 0 :
 theorem simpleKInv_mem_gradedPiece (i : ι) : simpleKInv D q i ∈ gradedPiece D q 0 :=
   simpleKInv_def D q i ▸ k_mem_gradedPiece (-D.simpleTorus i)
 
+/-- The torus map `K[Y] → U` takes values in degree `0`. -/
+theorem torusAlgHom_mem_gradedPiece (x : AddMonoidAlgebra K Y) :
+    torusAlgHom D q x ∈ gradedPiece D q 0 := by
+  induction x using AddMonoidAlgebra.induction_linear with
+  | zero => rw [map_zero]; exact zero_mem _
+  | add x y hx hy => rw [map_add]; exact add_mem hx hy
+  | single y c =>
+    rw [torusAlgHom_single]
+    exact Submodule.smul_mem _ _ (k_mem_gradedPiece y)
+
 /-- Multiplication respects `gradedPiece D q`, giving a graded monoid structure for all `q : K`. -/
 instance instGradedMonoid (D : CartanDatum ι X Y) (q : K) :
     SetLike.GradedMonoid (gradedPiece D q) :=
