@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.BaseChange.Cancel
 public import TauCeti.Algebra.Lie.Current.LeftIdeal
 public import TauCeti.Algebra.Lie.Derivation.Basic
 public import TauCeti.RingTheory.LaurentSeries.Derivative
@@ -65,6 +66,9 @@ the dual numbers, as in `TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.vectorFieldDerivation_one_apply` and
+  `TauCeti.CurrentAlgebra.cancelBaseChange_vectorFieldDerivation_one`: `d/dt` acts in the scalar
+  factor, also on the currents `S((t)) ⊗[S] (S ⊗[R] L)` over an `R`-algebra `S`.
 * `TauCeti.CurrentAlgebra.residuePairing_vectorFieldDerivation_add`: vector fields are skew for
   the residue pairing.
 * `TauCeti.CurrentAlgebra.residuePairing_eq_residueProductPairing`: the residue pairing is the
@@ -132,6 +136,28 @@ theorem vectorFieldDerivation_tmul (h f : R⸨X⸩) (x : L) :
     vectorFieldDerivation R L h (f ⊗ₜ x) = (h * LaurentSeries.derivative R f) ⊗ₜ x := by
   simp [vectorFieldDerivation, mul_smul, LaurentSeries.weightDerivation_intCastAddHom, ← mul_assoc,
     single_mul_single]
+
+/-- The translation `d/dt` of formal currents is `d/dt ⊗ L`, the derivation
+`TauCeti.relativeLaurentSeriesDerivation` in the scalar factor. -/
+theorem vectorFieldDerivation_one_apply (u : C) :
+    vectorFieldDerivation R L 1 u =
+      (relativeLaurentSeriesDerivation R R : R⸨X⸩ →ₗ[R] R⸨X⸩).rTensor L u := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, hu, hv]
+  | tmul f x => simp
+
+/-- The derivative `d/dt` of currents over `S` is `d/dt ⊗ L` on `S⸨t⸩ ⊗[R] L`. -/
+theorem cancelBaseChange_vectorFieldDerivation_one {S : Type*} [CommRing S] [Algebra R S]
+    (u : currentAlgebra S (S ⊗[R] L)) :
+    LieAlgebra.ExtendScalars.cancelBaseChange R S S⸨X⸩ L (vectorFieldDerivation S (S ⊗[R] L) 1 u) =
+      (relativeLaurentSeriesDerivation R S : S⸨X⸩ →ₗ[R] S⸨X⸩).rTensor L
+        (LieAlgebra.ExtendScalars.cancelBaseChange R S S⸨X⸩ L u) := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, hu, hv]
+  | tmul f x =>
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+  | tmul s x => simp
 
 /-- **Vector fields lower orders by one less than their own order.** If `h` has order at least
 `P` and `u` has order at least `N`, then `h u'` has order at least `P + N - 1`. -/
