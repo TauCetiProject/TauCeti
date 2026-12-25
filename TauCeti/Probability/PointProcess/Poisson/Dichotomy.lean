@@ -32,8 +32,9 @@ decreases to `0`, dominated convergence identifies the probability that `∫ ‖
   `g : X → ℝ≥0∞` with `∫ min (g, 1) dΛ = ∞`, almost surely `∫ g dN = ∞`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integrable_dichotomy`: the integrability
   dichotomy for an almost everywhere strongly measurable `f`.
-* `TauCeti.Probability.IsPoissonRandomMeasure.ae_integrableOn`: almost surely, a function is
-  integrable against a Poisson random measure on every measurable set of finite intensity.
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_integrableOn`: for a fixed measurable set `S`
+  with `Λ S < ∞` and a function `f` almost everywhere strongly measurable on `S`, almost surely
+  `f` is integrable on `S` against the Poisson random measure.
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_forall_integrableOn_snd_Ioc_prod`: for a Poisson
   random measure of intensity `ds ⊗ ν` on `ℝ≥0 × ℝ`, the marks in a set `B` with `ν B < ∞` are
   almost surely integrable on every bounded time window `(0, t] × B`.
@@ -183,10 +184,12 @@ theorem IsPoissonRandomMeasure.integrable_dichotomy (h : IsPoissonRandomMeasure 
     rw [hω, htop]
     exact lt_irrefl _
 
-/-- Almost surely, a function is integrable against a Poisson random measure on a measurable set
-of finite intensity. -/
+/-- For a fixed measurable set `S` of finite intensity and a function `f` that is almost
+everywhere strongly measurable on `S`, almost surely `f` is integrable on `S` against the Poisson
+random measure. The null set depends on `S`. -/
 theorem IsPoissonRandomMeasure.ae_integrableOn (h : IsPoissonRandomMeasure P N Λ) {f : X → E}
-    (hf : AEStronglyMeasurable f Λ) {S : Set X} (hS : MeasurableSet S) (hΛ : Λ S < ∞) :
+    {S : Set X} (hf : AEStronglyMeasurable f (Λ.restrict S)) (hS : MeasurableSet S)
+    (hΛ : Λ S < ∞) :
     ∀ᵐ ω ∂P, IntegrableOn f S (N ω) := by
   -- The truncated integrand `min (‖f‖ 1_S, 1)` is at most `1_S`.
   have hfin : ∫⁻ x, min ‖S.indicator f x‖ₑ 1 ∂Λ < ∞ :=
@@ -194,7 +197,8 @@ theorem IsPoissonRandomMeasure.ae_integrableOn (h : IsPoissonRandomMeasure P N �
           lintegral_mono fun x ↦ by by_cases hx : x ∈ S <;> simp [hx]
       _ = Λ S := lintegral_indicator_one hS
       _ < ∞ := hΛ
-  filter_upwards [(h.integrable_dichotomy (hf.indicator hS)).1 hfin] with ω hω
+  filter_upwards [(h.integrable_dichotomy
+    ((aestronglyMeasurable_indicator_iff hS).2 hf)).1 hfin] with ω hω
   exact (integrable_indicator_iff hS).1 hω
 
 /-- Almost surely, the marks of a Poisson random measure of intensity `ds ⊗ ν` are integrable on
