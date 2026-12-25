@@ -22,7 +22,7 @@ characteristic polynomial in `S`, is bounded on the diagonal uniformly in `S`.
 
 At a point `x` of bounded height `exists_tsum_norm_kernelTerm_le` bounds the whole sum. At
 a point of large height take a covered cusp `X` of the moved space `V · x`
-(`exists_covered_cusp_of_mul_firstMinimum_lt_one`) and split the sum. The points `γ` that move the
+(`exists_level_covered_cusp`) and split the sum. The points `γ` that move the
 span `A` of the columns of `X` are bounded by `exists_norm_partialKernel_sdiff_le`. The points that
 keep `A`, with characteristic polynomial in `S`, are a set invariant under the rational points of
 the unipotent radical of `A` (`partialKernel_charpolyPreimage_inter_mul_rationalEmbedding_mul`), so

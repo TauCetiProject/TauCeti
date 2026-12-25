@@ -29,8 +29,9 @@ Let `E` be a CM field, `V` a framed hermitian space over `E` of signature `s`, a
 a cusp kernel on the archimedean adelic unitary group `G_∞(s)`. A form of type `e` is a
 bounded automorphic function `F` with `R(e) F = F`. This file shows that such forms decay at the
 cusps, faster than every power of the height, and so make up a finite-dimensional space at each
-level. As a consequence, `R(e)F` is a form of type `e` for every automorphic `F`, bounded or not,
-along which `e` is integrable.
+level. As a consequence, `R(e)F` is a form of type `e` and level `K` for every measurable `F`,
+bounded or not, that is invariant under the rational points, right invariant under an open
+subgroup `K` of `G_f`, and along which `e` is integrable.
 
 The proof runs through a cusp: an adelic matrix `a` whose infinite components have totally
 isotropic columns, with its adelic unipotent radical `N = adelicUnipotentRadical s a`. The kernel
@@ -46,16 +47,16 @@ proportional to the inverse height.
 ## Main results
 
 * `TauCeti.IsIdempotentKernel.integral_mul_eq_zero_of_adelicUnipotentRadical`: an idempotent
-  kernel kills the functions on `G_∞(s)` invariant under the real points of `N`.
+  kernel kills the bounded continuous functions on `G_∞(s)` invariant under the real points of `N`.
 * `TauCeti.IsIdempotentKernel.norm_le_of_forall_dist_le_of_adelicUnipotentRadical`: a function
-  fixed by an idempotent kernel and left invariant under `Λ` is bounded on the infinite part by its
-  oscillation along `N`.
+  fixed by an idempotent kernel and left invariant under a cocompact discrete subgroup `Λ` of `N` is
+  bounded on the infinite part by its oscillation along `N`.
 * `TauCeti.IsCuspKernel.exists_norm_le_of_forall_exists_mul_mem_levelBox`: decay in a covered
   cusp, `‖F(1)‖ ≤ (δ / δ₀) ^ j T` for a function bounded by `T`.
 * `TauCeti.FramedHermitianSpace.exists_norm_le_of_covered_cusp`: the decay in a covered cusp of a
   framed space, for functions left invariant under the rational points of its radical.
-* `TauCeti.FramedHermitianSpace.exists_norm_mul_height_pow_le_of_isCuspKernel`: the forms of type
-  `e` and level `K` satisfy `‖F g‖ ht_V(g) ^ A ≤ ‖F‖ R`.
+* `TauCeti.FramedHermitianSpace.exists_norm_mul_height_pow_le_of_isCuspKernel`: for each `A` there
+  is `R` such that the forms of type `e` and level `K` satisfy `‖F g‖ ht_V(g) ^ A ≤ ‖F‖ R`.
 * `TauCeti.FramedHermitianSpace.hasRapidDecay_of_mem_formsOfType`: every form of type `e`, of any
   level, satisfies `V.HasRapidDecay`.
 * `TauCeti.FramedHermitianSpace.finiteDimensional_formsOfTypeOfLevel_of_isCuspKernel`: the forms of
