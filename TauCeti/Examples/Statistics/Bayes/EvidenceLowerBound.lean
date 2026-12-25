@@ -9,7 +9,7 @@ public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Bool
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.UniformOn
 import TauCeti.InformationTheory.KullbackLeibler.Finite
-import TauCeti.MeasureTheory.Measure.Smul
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # Evidence lower bounds on a two-point latent space
@@ -107,7 +107,9 @@ private theorem smul_self_posterior {Z : Type*} [MeasurableSpace Z] {q : Measure
     ((c • q) Set.univ)⁻¹ • c • q = q ∧ iwElbo (c • q) q k = Real.log c.toReal ∧
       Real.log ((c • q).real Set.univ) = Real.log c.toReal := by
   refine ⟨?_, iwElbo_smul_self q c hk, ?_⟩
-  · rw [inv_measure_univ_smul_smul q h0 htop, inv_measure_univ_smul_eq_self]
+  · simpa only [ProbabilityTheory.cond, restrict_univ] using
+      (ProbabilityTheory.cond_smul h0 htop q Set.univ).trans
+        (ProbabilityTheory.cond_univ q)
   · rw [measureReal_ennreal_smul_apply, probReal_univ, mul_one]
 
 /-- If `a ^ 2 < b` then `2⁻ᵏ log a < 2⁻⁽ᵏ⁺¹⁾ log b`: the comparison of two consecutive bounds of

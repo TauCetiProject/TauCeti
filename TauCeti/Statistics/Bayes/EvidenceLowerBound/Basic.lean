@@ -151,8 +151,9 @@ theorem iwElbo_eq_log_of_isWeight_ae_eq {p q : Measure Z} [IsProbabilityMeasure 
 
 /-- For a probability measure `q` and any `c`, the importance weight of the model `c • q` is
 `q`-almost everywhere `c`, so every bound `L_k` with `k ≥ 1` is `log c`. When `c ≠ 0, ∞`, the
-posterior of `c • q` is `q` (`MeasureTheory.Measure.inv_measure_univ_smul_smul`); for `c = 0` or
-`c = ∞` the weight is read in `ℝ` as `c.toReal = 0` and the value is the junk value `log 0 = 0`. -/
+posterior of `c • q` is `q` (`ProbabilityTheory.cond_smul` with the event `Set.univ`); for `c = 0`
+or `c = ∞` the weight is read in `ℝ` as `c.toReal = 0` and the value is the junk value
+`log 0 = 0`. -/
 theorem iwElbo_smul_self (q : Measure Z) [IsProbabilityMeasure q] (c : ℝ≥0∞) {k : ℕ}
     (hk : k ≠ 0) : iwElbo (c • q) q k = Real.log c.toReal := by
   have h := q.rnDeriv_withDensity (measurable_const (a := c))

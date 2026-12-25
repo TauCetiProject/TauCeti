@@ -9,10 +9,9 @@ public import Mathlib.MeasureTheory.Measure.Restrict
 public import Mathlib.MeasureTheory.Measure.CompleteLattice
 
 /-!
-# Scalar multiples of measures
+# Positivity of scalar multiples of measures
 
 If `a μ ≤ b μ` for a nonzero measure `μ` and a positive scalar `a`, then `b` is positive.
-Normalizing a measure by its total mass is unchanged by a scalar factor `c ≠ 0, ∞`.
 
 ## Main results
 
@@ -22,8 +21,6 @@ Normalizing a measure by its total mass is unchanged by a scalar factor `c ≠ 0
   `μ.restrict s` is at most `ν`, then `μ` gives measure zero to the part in `s` of a `ν`-null set.
 * `MeasureTheory.Measure.pos_of_smul_le_smul`: if `a μ ≤ b μ` for a nonzero measure `μ`, with
   `a > 0`, then `b > 0`.
-* `MeasureTheory.Measure.inv_measure_univ_smul_smul`: for `c ≠ 0, ∞`, the normalization
-  `((c • μ) univ)⁻¹ • c • μ` of `c • μ` is the normalization `(μ univ)⁻¹ • μ` of `μ`.
 -/
 
 public section
@@ -56,14 +53,6 @@ theorem pos_of_smul_le_smul {α : Type*} [MeasurableSpace α] {μ : Measure α} 
   refine pos_iff_ne_zero.2 fun h0 => hμ ?_
   rw [h0, zero_smul, Measure.nonpos_iff_eq_zero'] at h
   exact (Measure.ennreal_smul_eq_zero.mp h).resolve_left ha.ne'
-
-/-- Normalizing a measure by its total mass is unchanged by a scalar factor `c ≠ 0, ∞`:
-`((c • μ) univ)⁻¹ • c • μ = (μ univ)⁻¹ • μ`. No finiteness of `μ` is needed, since both sides are
-`0` when `μ univ = ∞`. -/
-theorem inv_measure_univ_smul_smul {α : Type*} [MeasurableSpace α] (μ : Measure α) {c : ℝ≥0∞}
-    (h0 : c ≠ 0) (htop : c ≠ ∞) : ((c • μ) univ)⁻¹ • c • μ = (μ univ)⁻¹ • μ := by
-  rw [smul_apply, smul_eq_mul, smul_smul, ENNReal.mul_inv (.inl h0) (.inl htop), mul_right_comm,
-    ENNReal.inv_mul_cancel h0 htop, one_mul]
 
 end Measure
 
