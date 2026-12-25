@@ -62,7 +62,8 @@ The standard examples are Pascal's triangle `[eᵗ, t]`, the Stirling array of t
 
 ## References
 
-* The definition and product computation are adapted from B. Braams,
+* The definition, the product computation and the proof of `TauCeti.expRiordanArray_X`, which
+  generalizes the proof for Pascal's triangle there, are adapted from B. Braams,
   [lean-COMB](https://github.com/bjbraams/lean-COMB), `COMB/RiordanArray/Exponential.lean`
   (commit `33abc96`). The generating function of the row polynomials is proved there over a field of
   characteristic zero, in `COMB/RiordanArray/Sheffer.lean`.
