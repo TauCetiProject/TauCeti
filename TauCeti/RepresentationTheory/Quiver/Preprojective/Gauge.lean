@@ -52,6 +52,8 @@ negates under reversal. The `-` sign in `ρ_ε` is exactly the antisymmetry of t
   preprojective relator, so the gauged algebras extend `TauCeti.preprojectiveAlgebra`.
 * `TauCeti.rescale_gaugedPreprojectiveRelator`: rescaling the arrows of `Q` by `u` and fixing their
   reverses carries `ρ_ε` to `ρ_{uε}`.
+* `TauCeti.rescale_preprojectiveRelator_of_mul_eq`: a rescaling of the doubled arrows which
+  multiplies every backtrack `a a*` and `a* a` by the same scalar `c` multiplies `ρ` by `c`.
 * `TauCeti.gaugedPreprojectiveAlgebraEquiv`: **gauge independence**, two labellings differing by
   units present isomorphic algebras.
 * `TauCeti.preprojectiveAlgebraEquivGauged`: every unit-valued gauge presents the preprojective
@@ -196,6 +198,24 @@ theorem rescale_gaugedPreprojectiveRelator [Fintype Q] [∀ i j : Q, Fintype (i 
     rescale (doubledLabelling k u) (gaugedPreprojectiveRelator k ε)
       = gaugedPreprojectiveRelator k (fun _ _ a => u a * ε a) := by
   simp [gaugedPreprojectiveRelator_def, ← smul_sub, smul_smul, mul_comm]
+
+/-- A rescaling of the doubled arrows which multiplies both arrows `a` and `a*` over each arrow of
+`Q` by labels with product `c` multiplies the preprojective relator by `c`: each backtrack `a a*`
+and `a* a` is multiplied by `c`. -/
+theorem rescale_preprojectiveRelator_of_mul_eq [Fintype Q] [∀ i j : Q, Fintype (i ⟶ j)]
+    (u : ∀ ⦃x y : Symmetrify Q⦄, (x ⟶ y) → k) (c : k)
+    (hu : ∀ ⦃i j : Q⦄ (a : i ⟶ j),
+      u (Symmetrify.of.map a) * u (Quiver.reverse (Symmetrify.of.map a)) = c) :
+    rescale u (preprojectiveRelator k Q) = c • preprojectiveRelator k Q := by
+  have hhead {i j : Q} (a : i ⟶ j) :
+      rescale u (headBacktrackElem k a) = c • headBacktrackElem k a := by
+    rw [← ofArrow_mul_ofArrow_reverse_eq_headBacktrackElem, map_mul, rescale_ofArrow,
+      rescale_ofArrow, smul_mul_smul, hu]
+  have htail {i j : Q} (a : i ⟶ j) :
+      rescale u (tailBacktrackElem k a) = c • tailBacktrackElem k a := by
+    rw [← ofArrow_reverse_mul_ofArrow_eq_tailBacktrackElem, map_mul, rescale_ofArrow,
+      rescale_ofArrow, smul_mul_smul, mul_comm, hu]
+  simp only [preprojectiveRelator_def, map_sum, map_sub, hhead, htail, Finset.smul_sum, smul_sub]
 
 end RescaleRelator
 
