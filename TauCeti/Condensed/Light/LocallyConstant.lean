@@ -59,6 +59,11 @@ instance LightCondMod.LocallyConstant.additive_functor (R : Type u) [Ring R] :
     (LightCondMod.LocallyConstant.functor R).Additive := by
   have : (LightCondMod.LocallyConstant.functor R ⋙
       sheafToPresheaf (coherentTopology LightProfinite.{u}) (ModuleCat R)).Additive :=
-    -- On sections, both sides postcompose a locally constant function pointwise.
-    ⟨fun {_ _ _ _} ↦ by ext; rfl⟩
+    ⟨fun {_ N _ _} ↦ by
+      -- On sections, coefficient maps act pointwise
+      -- (`ModuleCat.lightLocallyConstantSectionsEquiv_map_app_apply`).
+      ext ⟨S⟩ s : 4
+      apply (N.lightLocallyConstantSectionsEquiv S).injective
+      ext x
+      simp⟩
   exact Functor.additive_of_comp_faithful _ (sheafToPresheaf _ _)

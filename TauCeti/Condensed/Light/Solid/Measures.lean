@@ -25,9 +25,10 @@ It is a countable product `∏_J R` of discrete copies of `R`
 injection `J → ℕ`. When `R` is a quotient of `ℤ`, `∏_ℕ R` is a projective and finitely
 presentable light solid module, and therefore so is `lim_n R[S_n]`
 (`TauCeti.projective_lightSolidMeasures`, `TauCeti.isFinitelyPresentable_lightSolidMeasures`).
-This is the compact projectivity of the free light solid modules `ℤ■[S] = lim_n ℤ[S_n]` in
 Rodríguez Camargo, *Notes on Solid Geometry*,
-[Theorem 3.2.4](https://arxiv.org/abs/2603.03012v1).
+[Theorem 3.2.4](https://arxiv.org/abs/2603.03012v1), identifies `lim_n ℤ[S_n]` with the free
+light solid module `ℤ■[S]` and proves it compact projective. That identification, the universal
+property of `TauCeti.lightMeasuresUnit`, is not proved here.
 -/
 
 public section

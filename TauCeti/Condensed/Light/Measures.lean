@@ -238,24 +238,21 @@ end Lifts
 
 variable (R : Type u) [Ring R] (S : LightProfinite.{u})
 
-/-- The tower `n ↦ R[S_n]` of discrete free modules on the finite quotients of `S`. -/
+/-- The tower `n ↦ R[S_n]` of discrete free modules on the finite quotients of `S`. It is the
+composite `S.fintypeDiagram ⋙ FintypeCat.incl ⋙ ModuleCat.free R ⋙
+LightCondMod.LocallyConstant.functor R`, whose functoriality it reuses; its objects and maps are
+spelled out so that they unfold reducibly to `R[S_n]` and `Finsupp.lmapDomain`. -/
 noncomputable abbrev lightMeasuresDiagram : ℕᵒᵖ ⥤ LightCondMod.{u} R where
   obj n := (LightCondMod.LocallyConstant.functor R).obj
     (ModuleCat.of R (S.fintypeDiagram.obj n →₀ R))
   map f := (LightCondMod.LocallyConstant.functor R).map
     (ModuleCat.ofHom (Finsupp.lmapDomain R R (S.fintypeDiagram.map f)))
-  map_id n := by
-    rw [S.fintypeDiagram.map_id]
-    exact (congrArg (LightCondMod.LocallyConstant.functor R).map
-      (ModuleCat.hom_ext (Finsupp.lmapDomain_id R R))).trans (CategoryTheory.Functor.map_id _ _)
-  map_comp f g := by
-    have : ModuleCat.ofHom (Finsupp.lmapDomain R R (S.fintypeDiagram.map (f ≫ g))) =
-        ModuleCat.ofHom (Finsupp.lmapDomain R R (S.fintypeDiagram.map f)) ≫
-          ModuleCat.ofHom (Finsupp.lmapDomain R R (S.fintypeDiagram.map g)) := by
-      rw [S.fintypeDiagram.map_comp]
-      ext1
-      exact Finsupp.lhom_ext fun a b ↦ by simp
-    rw [this, Functor.map_comp]
+  map_id :=
+    (S.fintypeDiagram ⋙ FintypeCat.incl ⋙ ModuleCat.free R ⋙
+      LightCondMod.LocallyConstant.functor R).map_id
+  map_comp :=
+    (S.fintypeDiagram ⋙ FintypeCat.incl ⋙ ModuleCat.free R ⋙
+      LightCondMod.LocallyConstant.functor R).map_comp
 
 /-- The light condensed module `lim_n R[S_n]` of `R`-valued measures on a light profinite set
 `S`, the limit of the discrete free modules on its finite quotients. -/
@@ -292,11 +289,13 @@ noncomputable def lightMeasuresUnit : (free R).obj S.toCondensed ⟶ lightMeasur
 
 /-- At level `n`, the Dirac measure of a point `x` of `S` is the basis vector of `R[S_n]` at
 the image of `x` in `S_n`. -/
+@[simp]
 lemma lightMeasuresUnit_π_apply (n : ℕ) (x : S) :
     (ModuleCat.of R _).lightLocallyConstantSectionsEquiv S
-      (S.freeModuleHomEquiv (lightMeasuresUnit R S ≫ limit.π _ (op n))) x =
+      ((limit.π (lightMeasuresDiagram R S) (op n)).hom.app (op S)
+        (S.freeModuleHomEquiv (lightMeasuresUnit R S))) x =
         Finsupp.single (S.proj n x) 1 := by
-  rw [lightMeasuresUnit, limit.lift_π]
+  rw [← LightProfinite.freeModuleHomEquiv_postcomp, lightMeasuresUnit, limit.lift_π]
   dsimp only
   rw [AddEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
   -- `diracLevel` is the basis vector at `pr n x`, and `pr n x` is `S.proj n x`.
@@ -397,6 +396,13 @@ private noncomputable def coeff (n : ℕ) (x : ptsUpTo S n) :
     Finsupp.lmapDomain R R
       (S.fintypeDiagram.map (homOfLE (liftLevel_le_of_mem_ptsUpTo S x.property)).op)
 
+/-- Summing over the chosen points of level at most `n` is summing over the lift set `P_n`. -/
+private lemma sum_attach_ptsUpTo {M : Type*} [AddCommMonoid M] (n : ℕ) (f : S → M) :
+    ∑ x ∈ (ptsUpTo S n).attach, f x.val.val = ∑ x ∈ liftSet S n, f x := by
+  classical
+  rw [Finset.sum_attach (ptsUpTo S n) fun x ↦ f x.val, ptsUpTo,
+    Finset.sum_subtype_of_mem f fun x hx ↦ Set.mem_iUnion.mpr ⟨n, hx⟩]
+
 /-- Every element of `R[S_n]` is the sum of the measures contributed by the chosen points of
 level at most `n`, weighted by its coefficients at these points. -/
 private lemma sum_toSpanSingleton_comp_coeff (n : ℕ) :
@@ -412,16 +418,12 @@ private lemma sum_toSpanSingleton_comp_coeff (n : ℕ) :
     rw [fintypeDiagram_map_pr (homOfLE (liftLevel_le_of_mem_ptsUpTo S x.property)).op w]
   simp only [LinearMap.sum_apply, LinearMap.coe_comp, Function.comp_apply,
     LinearMap.toSpanSingleton_apply, hcoeff, ite_smul, zero_smul, LinearMap.id_apply]
-  rw [Finset.sum_attach (ptsUpTo S n) (fun x : Pts S ↦
-      if pr (liftLevel x.val) x.val = pr (liftLevel x.val) w then
-        b • Finsupp.mapDomain (pr n) (liftVec R x.val) else 0),
-    ptsUpTo, Finset.sum_subtype_of_mem (p := (· ∈ ⋃ n, (liftSet S n : Set S))) (fun x : S ↦
-      if pr (liftLevel x) x = pr (liftLevel x) w then
-        b • Finsupp.mapDomain (pr n) (liftVec R x) else 0)
-      fun x hx ↦ Set.mem_iUnion.mpr ⟨n, hx⟩,
-    ← Finset.sum_filter, ← Finset.smul_sum, ← Finsupp.mapDomain_finsetSum,
-    sum_liftVec_filter R n hw, Finsupp.mapDomain_single, Finsupp.smul_single, smul_eq_mul,
-    mul_one]
+  have h := sum_liftVec_filter R n hw
+  rw [Finset.sum_filter, ← sum_attach_ptsUpTo] at h
+  rw [← Finsupp.smul_single_one, ← Finsupp.mapDomain_single (f := pr n), ← h,
+    Finsupp.mapDomain_finsetSum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  split_ifs <;> simp
 
 private lemma toPi_ofPi : toPi R S ≫ ofPi R S = 𝟙 _ := by
   refine limit.hom_ext fun n ↦ ?_
@@ -447,34 +449,37 @@ private lemma toPi_ofPi : toPi R S ≫ ofPi R S = 𝟙 _ := by
   simp only [ModuleCat.hom_ofHom]
   exact sum_toSpanSingleton_comp_coeff R S n
 
+open Classical in
+/-- At the level of a chosen point `y`, the coefficient at `y` of the measure contributed by a
+chosen point `x` is `1` if `x = y` and `0` otherwise. -/
+private lemma ofPiTerm_comp_eval (x y : Pts S) :
+    ofPiTerm R S (liftLevel y.val) x ≫ (D).map (ModuleCat.ofHom (FunLike.evalLinearMap R
+      (S.fintypeDiagram.obj (op (liftLevel y.val)) →₀ R) (pr (liftLevel y.val) y.val))) =
+      Pi.π _ x ≫ (D).map (ModuleCat.ofHom
+        (LinearMap.toSpanSingleton R R (if x = y then 1 else 0))) := by
+  rcases le_or_gt (liftLevel x.val) (liftLevel y.val) with hxy | hxy
+  · rw [ofPiTerm, Category.assoc, ← Functor.map_comp, ← ModuleCat.ofHom_comp,
+      LinearMap.comp_toSpanSingleton, FunLike.evalLinearMap_apply,
+      mapDomain_pr_liftVec_apply R (liftSet_mono hxy (mem_liftSet_of_pts S x))
+        (mem_liftSet_of_pts S y) hxy]
+    simp only [Subtype.ext_iff]
+  · -- Below its level, the measure contributed by `x` vanishes, and `x ≠ y`.
+    rw [ofPiTerm_eq_zero R S hxy, Limits.zero_comp,
+      ite_eq_right fun h ↦ (h ▸ hxy).false, LinearMap.toSpanSingleton_zero,
+      ModuleCat.ofHom_zero, Functor.map_zero, Limits.comp_zero]
+
 private lemma ofPi_toPi : ofPi R S ≫ toPi R S = 𝟙 _ := by
-  classical
   refine Pi.hom_ext _ _ fun y ↦ ?_
   rw [Category.assoc, toPi, Pi.lift_comp_π, Category.id_comp, ← Category.assoc, ofPi,
     limit.lift_π]
   dsimp only
   rw [ofPiπ, Preadditive.sum_comp, Finset.sum_eq_single y]
-  · rw [ofPiTerm, Category.assoc, ← Functor.map_comp]
-    convert Category.comp_id _
-    convert (D).map_id _
-    ext1
-    rw [ModuleCat.hom_comp, ModuleCat.hom_ofHom, ModuleCat.hom_ofHom,
-      LinearMap.comp_toSpanSingleton, FunLike.evalLinearMap_apply,
-      mapDomain_pr_liftVec_apply R (mem_liftSet_of_pts S y) (mem_liftSet_of_pts S y) le_rfl,
-      ite_eq_left rfl]
-    ext
-    simp
-  · intro x hx hxy
-    rw [ofPiTerm, Category.assoc, ← Functor.map_comp]
-    convert Limits.comp_zero
-    rw [← Functor.map_zero]
-    congr 1
-    ext1
-    rw [ModuleCat.hom_comp, ModuleCat.hom_ofHom, ModuleCat.hom_ofHom,
-      LinearMap.comp_toSpanSingleton, FunLike.evalLinearMap_apply,
-      mapDomain_pr_liftVec_apply R ((mem_ptsUpTo S).mp hx) (mem_liftSet_of_pts S y)
-        (liftLevel_le_of_mem_ptsUpTo S hx), ite_eq_right (fun h ↦ hxy (Subtype.ext h))]
-    simp
+  · rw [ofPiTerm_comp_eval, ite_eq_left rfl,
+      show LinearMap.toSpanSingleton R R 1 = LinearMap.id from LinearMap.ext_ring (one_smul R 1),
+      ModuleCat.ofHom_id, CategoryTheory.Functor.map_id, Category.comp_id]
+  · intro x _ hxy
+    rw [ofPiTerm_comp_eval, ite_eq_right hxy,
+      LinearMap.toSpanSingleton_zero, ModuleCat.ofHom_zero, Functor.map_zero, Limits.comp_zero]
   · exact fun h ↦ absurd ((mem_ptsUpTo S).mpr (mem_liftSet_of_pts S y)) h
 
 /-- The light condensed module of measures on a light profinite set `S` is a countable product
