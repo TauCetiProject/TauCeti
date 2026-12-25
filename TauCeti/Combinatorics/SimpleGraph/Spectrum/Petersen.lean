@@ -65,10 +65,6 @@ theorem adjEigenvalues_petersenGraph
     petersenGraph.adjEigenvalues i =
       if (i : ℕ) = 0 then 3 else if (i : ℕ) ≤ 5 then 1 else -2 := by
   have h := petersenGraph_isSRGWith
-  -- The vertices `{0, 1}` and `{0, 2}` meet, so they are not adjacent.
-  have htop : petersenGraph ≠ ⊤ := fun heq ↦
-    (by decide : ¬petersenGraph.Adj ⟨{0, 1}, by decide⟩ ⟨{0, 2}, by decide⟩)
-      (heq ▸ (top_adj _ _).mpr (by decide))
   -- The discriminant is `(0 - 1)² + 4 (3 - 1) = 9 = 3²`, so the roots are `1` and `-2`.
   have hΔ : √(srgDiscriminant 3 0 1) = 3 := by
     rw [show srgDiscriminant 3 0 1 = 3 ^ 2 by norm_num [srgDiscriminant_def]]
@@ -81,12 +77,12 @@ theorem adjEigenvalues_petersenGraph
     norm_num
   -- The multiplicity formula reads `2 f · 3 = 9 · 3 - (6 - 9)`, so `f = 5`.
   have hf : petersenGraph.adjEigenMultiplicity (srgEigenvalueR 3 0 1) = 5 := by
-    have hspec := (h.adjEigenMultiplicity_spec one_pos htop).2.1
+    have hspec := (h.adjEigenMultiplicity_spec one_pos petersenGraph_ne_top).2.1
     rw [hΔ] at hspec
     norm_num at hspec
     exact_mod_cast (by linarith : (petersenGraph.adjEigenMultiplicity (srgEigenvalueR 3 0 1) : ℝ)
       = 5)
-  rw [h.adjEigenvalues_eq one_pos htop i, hf, hr, hs]
+  rw [h.adjEigenvalues_eq one_pos petersenGraph_ne_top i, hf, hr, hs]
   norm_num
 
 /-- **The adjacency spectrum of the Petersen graph**, as a multiset, is `3, 1⁵, (-2)⁴`. The sorted
