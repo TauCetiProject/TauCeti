@@ -106,9 +106,7 @@ private theorem tendstoInDistribution_gaussianReal_of_tendsto_charFun_sub_div
   -- The mean is `0` also when `X 0` is not integrable, where `P[X 0] = 0`.
   have hmean : ∫ x, x ∂μ = 0 := by
     rw [← hμ, integral_map hX0 (by fun_prop)]
-    by_cases hint : Integrable (X 0) P
-    · simp [integral_sub hint]
-    · simp [integral_undef hint]
+    simpa only [average_eq_integral] using integral_sub_average P (X 0)
   refine hindep.tendstoInDistribution_gaussianReal_of_tendsto_mul_charFun_sub_one hident fun t ↦ ?_
   have h := tendsto_mul_comp_div_sub_one (φ := charFun μ) (by simp) hℓ
     (by simpa [hmean] using hφ) ha haw t

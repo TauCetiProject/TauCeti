@@ -9,7 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Analysis.Asymptotics.RegularVariation.TruncatedMoment
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
-import TauCeti.MeasureTheory.Integral.Gamma
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.Probability.CentralLimitTheorem.SlowVariation
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.LocalLimit.Norming
@@ -139,11 +139,9 @@ theorem _root_.ProbabilityTheory.iIndepFun.localLimit_lattice_of_truncSecondMome
   -- A stable law of index `2` gives the bound `exp (-κ |t|)` for `1 ≤ |t| ≤ δ a n`.
   obtain ⟨δ, hδ, κ, hκ, hbound⟩ := hindep'.exists_norm_charFun_pow_le_exp hident'
     (isStableLawWithIndex_two_gaussianReal 0 hv) hconv one_half_lt_one
-  have hG : Integrable fun t : ℝ ↦ (Icc (-1 : ℝ) 1).indicator 1 t + Real.exp (-(κ * |t|)) := by
-    refine ((integrable_indicator_iff measurableSet_Icc).2
-      continuousOn_const.integrableOn_Icc).add ?_
-    simpa using (integrable_abs_rpow_mul_exp_neg_mul_abs_rpow_iff (q := 0) (b := κ)
-      one_pos).2 ⟨by norm_num, hκ⟩
+  have hG : Integrable fun t : ℝ ↦ (Icc (-1 : ℝ) 1).indicator 1 t + Real.exp (-(κ * |t|)) :=
+    ((integrable_indicator_iff measurableSet_Icc).2
+      continuousOn_const.integrableOn_Icc).add (integrable_exp_neg_mul_abs hκ)
   rw [← charFunDensity_gaussianReal]
   refine hindep.localLimit_lattice_of_tendstoInDistribution hident hspan ha hconv hδ hG ?_
   filter_upwards [hbound] with n hn t ht
