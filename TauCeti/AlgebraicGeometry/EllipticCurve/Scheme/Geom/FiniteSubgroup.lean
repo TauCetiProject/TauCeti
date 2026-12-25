@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.PointsDivisor
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
+import TauCeti.AlgebraicGeometry.Morphisms.Proper.Over
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
@@ -115,7 +116,6 @@ theorem IsFiberwiseInjective.exists_grpObj_isMonHom_pointsDivisor (hφ : E.IsFib
         exact ⟨hcovers, fun a ↦ inferInstance⟩ }
   have : IsFinite D.hom :=
     inferInstanceAs (IsFinite ((E.pointsDivisor φ).subschemeι ≫ E.structureMap))
-  have : IsProper (D ⊗ D).hom := by rw [Over.tensorObj_hom]; infer_instance
   have : IsSeparated (Over.mk E.structureMap).hom := inferInstanceAs (IsSeparated E.structureMap)
   -- The section cover detects the three subgroup equations: the unit lies on the divisor,
   -- and multiplication and inversion preserve it after restriction to the section charts.
