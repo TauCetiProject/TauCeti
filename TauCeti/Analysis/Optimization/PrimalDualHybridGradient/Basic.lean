@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Order.SaddlePoint
 public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import TauCeti.Analysis.Optimization.ProximalMap.Basic
 import Mathlib.Analysis.Convex.Jensen
@@ -51,8 +52,23 @@ sides of both inequalities are `⊤`, and they hold trivially.
 ## Main results
 
 * `TauCeti.saddleLagrangian_eq_coe`: the saddle function is real where `g` and `f⋆` are finite.
+* `TauCeti.saddleLagrangian_eq_bot`, `TauCeti.saddleLagrangian_eq_top_of_apply_eq_top` and
+  `TauCeti.saddleLagrangian_eq_top_of_forall_eq_top`: its infinite values, where `f⋆ y = ⊤`,
+  where `g x = ⊤` and `f⋆ y ≠ ⊤`, and where `f ≡ ⊤` and `g x ≠ ⊥`.
+* `TauCeti.isSaddlePointOn_saddleLagrangian_iff`: if each of `g`, `f` and `f⋆` is different from
+  `⊤` somewhere and `g a ≠ ⊥`, then `(a, b)` is a saddle point exactly when `g a` and `f⋆ b` are not
+  `⊤` and the saddle inequality holds wherever `g` and `f⋆` are not `⊤`.
+* `TauCeti.isSaddlePointOn_saddleLagrangian_iff_toReal`: the same for closed proper convex `g` and
+  `f⋆`, with the saddle inequality between real numbers.
+* `TauCeti.isSaddlePointOn_saddleLagrangian_of_not_closedProperConvex`: every point is a saddle
+  point if `f⋆` is not closed proper convex and `g` is never `⊥`.
 * `TauCeti.pdhgNormSq_nonneg`: the quadratic form is nonnegative when `τ σ ‖K‖² ≤ 1`.
-* `TauCeti.saddleLagrangian_pdhgStep_add_le`: the one-step inequality.
+* `TauCeti.mul_le_pdhgNormSq`: for `τ, σ > 0` the quadratic form is at least `(1 - τ σ ‖K‖²) / 2`
+  times the diagonal form `‖a‖² / τ + ‖b‖² / σ`.
+* `TauCeti.toReal_apply_pdhgStep_add_le` and `TauCeti.saddleLagrangian_pdhgStep_add_le`: the
+  one-step inequality, between real numbers and in `EReal`.
+* `TauCeti.pdhgNormSq_pdhgStep_add_le_of_isSaddlePointOn`: the squared distance to a saddle point
+  drops at each step by at least the squared length of the step.
 * `TauCeti.pdhg_gap_le`: the ergodic gap bound.
 
 ## References
@@ -98,12 +114,90 @@ theorem saddleLagrangian_eq_coe (K : X →L[ℝ] Y) {f : Y → EReal} {g : X →
   rw [saddleLagrangian_def, sub_eq_add_neg, EReal.coe_add, EReal.coe_add, EReal.coe_neg,
     EReal.coe_toReal hx hx', EReal.coe_toReal hy hy']
 
+/-- Where `f⋆ y = ⊤`, the saddle function `L(x, y)` is `⊥`, whatever the value `g x`. -/
+theorem saddleLagrangian_eq_bot (K : X →L[ℝ] Y) {f : Y → EReal} (g : X → EReal) (x : X) {y : Y}
+    (hy : fenchelConjugate (innerₗ Y) f y = ⊤) : saddleLagrangian K f g x y = ⊥ := by
+  rw [saddleLagrangian_def, hy, EReal.neg_top, EReal.add_bot]
+
+/-- Where `g x = ⊤` and `f⋆ y ≠ ⊤`, the saddle function `L(x, y)` is `⊤`. -/
+theorem saddleLagrangian_eq_top_of_apply_eq_top (K : X →L[ℝ] Y) {f : Y → EReal} {g : X → EReal}
+    {x : X} {y : Y} (hx : g x = ⊤) (hy : fenchelConjugate (innerₗ Y) f y ≠ ⊤) :
+    saddleLagrangian K f g x y = ⊤ := by
+  rw [saddleLagrangian_def, hx, EReal.coe_add_top,
+    EReal.top_add_of_ne_bot (EReal.neg_eq_bot_iff.not.2 hy)]
+
 /-- If `f` is identically `⊤`, then `f⋆` is identically `⊥`, so the saddle function is `⊤`
 wherever `g` is not `⊥`. -/
-private theorem saddleLagrangian_eq_top (K : X →L[ℝ] Y) {f : Y → EReal} {g : X → EReal}
+theorem saddleLagrangian_eq_top_of_forall_eq_top (K : X →L[ℝ] Y) {f : Y → EReal} {g : X → EReal}
     (hf : ∀ v, f v = ⊤) {x : X} (hx : g x ≠ ⊥) (y : Y) : saddleLagrangian K f g x y = ⊤ := by
   rw [saddleLagrangian_def, (fenchelConjugate_eq_bot_iff (innerₗ Y)).2 hf, EReal.neg_bot]
   exact EReal.add_top_of_ne_bot (EReal.add_ne_bot_iff.2 ⟨EReal.coe_ne_bot _, hx⟩)
+
+/-- **Saddle points of the saddle function.** Suppose that each of `g`, `f` and `f⋆` is different
+from `⊤` somewhere, and that `g a ≠ ⊥`. Then `(a, b)` is a saddle point of `L` on `X × Y`, that is
+`L(a, y) ≤ L(x, b)` for all `x` and `y`, exactly when `g a` and `f⋆ b` are not `⊤` and this
+inequality holds for all `x` and `y` with `g x ≠ ⊤` and `f⋆ y ≠ ⊤`. -/
+theorem isSaddlePointOn_saddleLagrangian_iff (K : X →L[ℝ] Y) {f : Y → EReal} {g : X → EReal}
+    (hg : ∃ x, g x ≠ ⊤) (hf : ∃ v, f v ≠ ⊤) (hf' : ∃ y, fenchelConjugate (innerₗ Y) f y ≠ ⊤)
+    {a : X} (ha : g a ≠ ⊥) {b : Y} :
+    IsSaddlePointOn Set.univ Set.univ (saddleLagrangian K f g) a b ↔
+      g a ≠ ⊤ ∧ fenchelConjugate (innerₗ Y) f b ≠ ⊤ ∧
+        IsSaddlePointOn {x | g x ≠ ⊤} {y | fenchelConjugate (innerₗ Y) f y ≠ ⊤}
+          (saddleLagrangian K f g) a b := by
+  obtain ⟨x₁, hx₁⟩ := hg
+  obtain ⟨v, hv⟩ := hf
+  obtain ⟨y₁, hy₁⟩ := hf'
+  have hbot := fenchelConjugate_ne_bot (innerₗ Y) hv
+  refine ⟨fun h ↦ ?_, fun ⟨_, hfb, h⟩ x _ y _ ↦ ?_⟩
+  · have h₁ := h x₁ (Set.mem_univ _) y₁ (Set.mem_univ _)
+    have hga : g a ≠ ⊤ := fun hga ↦ by
+      rw [saddleLagrangian_eq_top_of_apply_eq_top K hga hy₁, top_le_iff, saddleLagrangian_def] at h₁
+      exact EReal.add_ne_top (EReal.add_ne_top (EReal.coe_ne_top _) hx₁)
+        (EReal.neg_eq_top_iff.not.2 (hbot b)) h₁
+    refine ⟨hga, fun hfb ↦ ?_, fun x _ y _ ↦ h x (Set.mem_univ _) y (Set.mem_univ _)⟩
+    rw [saddleLagrangian_eq_bot K g x₁ hfb, saddleLagrangian_eq_coe K hga ha hy₁ (hbot y₁)] at h₁
+    exact EReal.coe_ne_bot _ (le_bot_iff.1 h₁)
+  · by_cases hx : g x = ⊤
+    · rw [saddleLagrangian_eq_top_of_apply_eq_top K hx hfb]
+      exact le_top
+    by_cases hy : fenchelConjugate (innerₗ Y) f y = ⊤
+    · rw [saddleLagrangian_eq_bot K g a hy]
+      exact bot_le
+    exact h x hx y hy
+
+/-- `TauCeti.isSaddlePointOn_saddleLagrangian_iff` for closed proper convex `g` and `f⋆`, with the
+saddle inequality between real numbers. -/
+theorem isSaddlePointOn_saddleLagrangian_iff_toReal {K : X →L[ℝ] Y} {f : Y → EReal} {g : X → EReal}
+    (hg : ClosedProperConvex g) (hf : ClosedProperConvex (fenchelConjugate (innerₗ Y) f))
+    {a : X} {b : Y} :
+    IsSaddlePointOn Set.univ Set.univ (saddleLagrangian K f g) a b ↔
+      g a ≠ ⊤ ∧ fenchelConjugate (innerₗ Y) f b ≠ ⊤ ∧
+        ∀ x, g x ≠ ⊤ → ∀ y, fenchelConjugate (innerₗ Y) f y ≠ ⊤ →
+          ⟪y, K a⟫ + (g a).toReal - (fenchelConjugate (innerₗ Y) f y).toReal ≤
+            ⟪b, K x⟫ + (g x).toReal - (fenchelConjugate (innerₗ Y) f b).toReal := by
+  have hv : ∃ v, f v ≠ ⊤ :=
+    not_forall.1 ((fenchelConjugate_eq_bot_iff (innerₗ Y)).not.1 (hf.ne_bot 0))
+  rw [isSaddlePointOn_saddleLagrangian_iff K hg.exists_ne_top hv hf.exists_ne_top (hg.ne_bot _)]
+  refine and_congr_right fun h₁ ↦ and_congr_right fun h₂ ↦
+    forall₂_congr fun x hx ↦ forall₂_congr fun y hy ↦ ?_
+  rw [saddleLagrangian_eq_coe K h₁ (hg.ne_bot _) hy (hf.ne_bot _),
+    saddleLagrangian_eq_coe K hx (hg.ne_bot _) h₂ (hf.ne_bot _), EReal.coe_le_coe_iff]
+
+/-- If `g` is never `⊥` and `f⋆` is not closed proper convex, then `f⋆` is constantly `⊥` or
+constantly `⊤`, so `L` is constant and every point is a saddle point. -/
+theorem isSaddlePointOn_saddleLagrangian_of_not_closedProperConvex (K : X →L[ℝ] Y) {f : Y → EReal}
+    {g : X → EReal} (hg : ∀ x, g x ≠ ⊥)
+    (hf : ¬ClosedProperConvex (fenchelConjugate (innerₗ Y) f)) (a : X) (b : Y) :
+    IsSaddlePointOn Set.univ Set.univ (saddleLagrangian K f g) a b := by
+  intro x _ y _
+  by_cases hv : ∀ v, f v = ⊤
+  · rw [saddleLagrangian_eq_top_of_forall_eq_top K hv (hg x)]
+    exact le_top
+  · obtain ⟨v, hv⟩ := not_forall.1 hv
+    have hy : fenchelConjugate (innerₗ Y) f y = ⊤ :=
+      by_contra fun hy ↦ hf (closedProperConvex_fenchelConjugate_innerₗ hv hy)
+    rw [saddleLagrangian_eq_bot K g a hy]
+    exact bot_le
 
 /-- The quadratic form `‖a‖² / τ + ‖b‖² / σ - 2 ⟪b, K a⟫` of `z = (a, b)`: the squared norm of
 the metric in which the primal–dual hybrid gradient method is a proximal-point method
@@ -114,6 +208,15 @@ noncomputable def pdhgNormSq (K : X →L[ℝ] Y) (τ σ : ℝ) (z : X × Y) : �
 /-- The defining formula of the primal–dual quadratic form. -/
 theorem pdhgNormSq_def (K : X →L[ℝ] Y) (τ σ : ℝ) (z : X × Y) :
     pdhgNormSq K τ σ z = ‖z.1‖ ^ 2 / τ + ‖z.2‖ ^ 2 / σ - 2 * ⟪z.2, K z.1⟫ := (rfl)
+
+/-- The expansion of the primal–dual quadratic form at a difference `z - w`. The cross term is twice
+the symmetric bilinear form of the primal–dual metric at `(z, w)`. -/
+theorem pdhgNormSq_sub (K : X →L[ℝ] Y) (τ σ : ℝ) (z w : X × Y) :
+    pdhgNormSq K τ σ (z - w) = pdhgNormSq K τ σ z + pdhgNormSq K τ σ w -
+      2 * (⟪z.1, w.1⟫ / τ + ⟪z.2, w.2⟫ / σ - ⟪z.2, K w.1⟫ - ⟪w.2, K z.1⟫) := by
+  simp only [pdhgNormSq_def, Prod.fst_sub, Prod.snd_sub, map_sub, norm_sub_sq_real,
+    inner_sub_left, inner_sub_right]
+  ring
 
 variable {K : X →L[ℝ] Y} {τ σ : ℝ}
 
@@ -135,6 +238,25 @@ theorem pdhgNormSq_nonneg (hτ : 0 < τ) (hσ : 0 < σ) (hK : τ * σ * ‖K‖ 
     _ ≤ (σ * ‖z.1‖ ^ 2 + τ * ‖z.2‖ ^ 2) / (τ * σ) := by
       rw [le_div_iff₀ (mul_pos hτ hσ)]
       exact hkey
+
+/-- For `τ, σ > 0` the primal–dual quadratic form is at least `(1 - τ σ ‖K‖²) / 2` times the
+diagonal form `‖z.1‖² / τ + ‖z.2‖² / σ`. When `τ σ ‖K‖² < 1` this factor is positive, so the
+primal–dual form is positive definite. -/
+theorem mul_le_pdhgNormSq (hτ : 0 < τ) (hσ : 0 < σ) (z : X × Y) :
+    (1 - τ * σ * ‖K‖ ^ 2) / 2 * (‖z.1‖ ^ 2 / τ + ‖z.2‖ ^ 2 / σ) ≤ pdhgNormSq K τ σ z := by
+  -- With `s = τ σ ‖K‖²` and `t = (1 + s) / 2`, the form with step sizes `τ / t` and `σ / t` is
+  -- nonnegative, since `s ≤ t²`.
+  set s := τ * σ * ‖K‖ ^ 2 with hs
+  have ht : 0 < (1 + s) / 2 := by
+    have : 0 ≤ s := by positivity
+    linarith
+  have hst : τ / ((1 + s) / 2) * (σ / ((1 + s) / 2)) * ‖K‖ ^ 2 ≤ 1 := by
+    rw [div_mul_div_comm, div_mul_eq_mul_div, ← hs, div_le_one (mul_pos ht ht)]
+    linarith [sq_nonneg (1 - s)]
+  have h := pdhgNormSq_nonneg (div_pos hτ ht) (div_pos hσ ht) hst z
+  rw [pdhgNormSq_def, div_div_eq_mul_div, div_div_eq_mul_div] at h
+  rw [pdhgNormSq_def]
+  linear_combination h
 
 /-- When `τ σ ‖K‖² ≤ 1`, the primal–dual quadratic form is at most twice the diagonal one. -/
 private theorem pdhgNormSq_le (hτ : 0 < τ) (hσ : 0 < σ) (hK : τ * σ * ‖K‖ ^ 2 ≤ 1)
@@ -187,10 +309,27 @@ theorem pdhgSeq_succ (z₀ : X × Y) (k : ℕ) :
     pdhgSeq K f g τ σ z₀ (k + 1) = pdhgStep K f g τ σ (pdhgSeq K f g τ σ z₀ k) :=
   Function.iterate_succ_apply' _ _ _
 
+/-- For closed proper convex `g` and `τ > 0`, the value of `g` at the primal part of a step is not
+`⊤`. -/
+theorem apply_pdhgStep_fst_ne_top (hg : ClosedProperConvex g) (hτ : 0 < τ) (z : X × Y) :
+    g (pdhgStep K f g τ σ z).1 ≠ ⊤ := by
+  rw [pdhgStep_fst]
+  exact apply_prox_ne_top hg hτ _
+
+/-- For closed proper convex `f⋆` and `σ > 0`, the value of `f⋆` at the dual part of a step is not
+`⊤`. -/
+theorem fenchelConjugate_pdhgStep_snd_ne_top
+    (hf : ClosedProperConvex (fenchelConjugate (innerₗ Y) f)) (hσ : 0 < σ) (z : X × Y) :
+    fenchelConjugate (innerₗ Y) f (pdhgStep K f g τ σ z).2 ≠ ⊤ := by
+  rw [pdhgStep_snd]
+  exact apply_prox_ne_top hf hσ _
+
 /-- The one-step inequality of the primal–dual hybrid gradient method, between real
-representatives: the gap `L(x⁺, y) - L(x, y⁺)` plus half the primal–dual quadratic form of
-`z⁺ - (x, y)` and of `z⁺ - z` is at most half the quadratic form of `z - (x, y)`. -/
-private theorem pdhgStep_toReal_le (hg : ClosedProperConvex g)
+representatives. Let `g` and `f⋆` be closed proper convex, `τ, σ > 0`, and `(x, y)` with `g x ≠ ⊤`
+and `f⋆ y ≠ ⊤`. For a step from `z` to `z⁺ = (x⁺, y⁺)`, the gap `L(x⁺, y) - L(x, y⁺)` plus half the
+primal–dual quadratic form of `z⁺ - (x, y)` and of `z⁺ - z` is at most half the quadratic form of
+`z - (x, y)`. -/
+theorem toReal_apply_pdhgStep_add_le (hg : ClosedProperConvex g)
     (hf : ClosedProperConvex (fenchelConjugate (innerₗ Y) f)) (hτ : 0 < τ) (hσ : 0 < σ)
     (z : X × Y) {x : X} (hx : g x ≠ ⊤) {y : Y} (hy : fenchelConjugate (innerₗ Y) f y ≠ ⊤) :
     (g (pdhgStep K f g τ σ z).1).toReal + ⟪y, K (pdhgStep K f g τ σ z).1⟫ -
@@ -235,17 +374,33 @@ theorem saddleLagrangian_pdhgStep_add_le (hg : ClosedProperConvex g) (hτ : 0 < 
       saddleLagrangian K f g x (pdhgStep K f g τ σ z).2 +
         ((pdhgNormSq K τ σ (z - (x, y)) / 2 : ℝ) : EReal) := by
   by_cases hf : ∀ v, f v = ⊤
-  · rw [saddleLagrangian_eq_top K hf (hg.ne_bot x), EReal.top_add_coe]
+  · rw [saddleLagrangian_eq_top_of_forall_eq_top K hf (hg.ne_bot x), EReal.top_add_coe]
     exact le_top
   obtain ⟨v, hv⟩ := not_forall.1 hf
   have hf' := closedProperConvex_fenchelConjugate_innerₗ hv hy
-  have h := pdhgStep_toReal_le (K := K) hg hf' hτ hσ z hx hy
-  have h₁ : g (pdhgStep K f g τ σ z).1 ≠ ⊤ := pdhgStep_fst z ▸ apply_prox_ne_top hg hτ _
-  have h₂ : fenchelConjugate (innerₗ Y) f (pdhgStep K f g τ σ z).2 ≠ ⊤ :=
-    pdhgStep_snd z ▸ apply_prox_ne_top hf' hσ _
-  rw [saddleLagrangian_eq_coe K h₁ (hg.ne_bot _) hy (hf'.ne_bot y),
-    saddleLagrangian_eq_coe K hx (hg.ne_bot x) h₂ (hf'.ne_bot _)]
+  have h := toReal_apply_pdhgStep_add_le (K := K) hg hf' hτ hσ z hx hy
+  rw [saddleLagrangian_eq_coe K (apply_pdhgStep_fst_ne_top hg hτ z) (hg.ne_bot _) hy
+      (hf'.ne_bot y),
+    saddleLagrangian_eq_coe K hx (hg.ne_bot x) (fenchelConjugate_pdhgStep_snd_ne_top hf' hσ z)
+      (hf'.ne_bot _)]
   norm_cast
+  linarith
+
+/-- **The distance to a saddle point drops at every step.** Let `g` and `f⋆` be closed proper
+convex, `τ, σ > 0` and `w` a saddle point of `L`. In the primal–dual quadratic form `‖·‖²_M`, that
+is `TauCeti.pdhgNormSq K τ σ`, a step from `z` to `z⁺` satisfies
+`‖z⁺ - w‖²_M + ‖z⁺ - z‖²_M ≤ ‖z - w‖²_M`. No bound on `τ σ ‖K‖²` is needed. -/
+theorem pdhgNormSq_pdhgStep_add_le_of_isSaddlePointOn (hg : ClosedProperConvex g)
+    (hf : ClosedProperConvex (fenchelConjugate (innerₗ Y) f)) (hτ : 0 < τ) (hσ : 0 < σ)
+    {w : X × Y} (hw : IsSaddlePointOn Set.univ Set.univ (saddleLagrangian K f g) w.1 w.2)
+    (z : X × Y) :
+    pdhgNormSq K τ σ (pdhgStep K f g τ σ z - w) +
+        pdhgNormSq K τ σ (pdhgStep K f g τ σ z - z) ≤ pdhgNormSq K τ σ (z - w) := by
+  obtain ⟨hx, hy, hw⟩ := (isSaddlePointOn_saddleLagrangian_iff_toReal hg hf).1 hw
+  have h := toReal_apply_pdhgStep_add_le (K := K) hg hf hτ hσ z hx hy
+  have hgap := hw (pdhgStep K f g τ σ z).1 (apply_pdhgStep_fst_ne_top hg hτ z)
+    (pdhgStep K f g τ σ z).2 (fenchelConjugate_pdhgStep_snd_ne_top hf hσ z)
+  rw [Prod.mk.eta] at h
   linarith
 
 /-- Along a run with `τ σ ‖K‖² ≤ 1`, the real gaps `L(xᵢ, y) - L(x, yᵢ)` of the iterates
@@ -268,7 +423,7 @@ private theorem sum_pdhgSeq_toReal_le (hg : ClosedProperConvex g)
     induction n with
     | zero => simp
     | succ n ih =>
-      have hstep := pdhgStep_toReal_le (K := K) hg hf hτ hσ (z n) hx hy
+      have hstep := toReal_apply_pdhgStep_add_le (K := K) hg hf hτ hσ (z n) hx hy
       have hpos := pdhgNormSq_nonneg hτ hσ hK (pdhgStep K f g τ σ (z n) - z n)
       rw [sum_Icc_succ_top (Nat.le_add_left 1 n)]
       simp only [hN, z, pdhgSeq_succ] at hstep ih ⊢
@@ -291,7 +446,7 @@ theorem pdhg_gap_le (hg : ClosedProperConvex g) (hτ : 0 < τ) (hσ : 0 < σ)
       saddleLagrangian K f g x ((k : ℝ)⁻¹ • ∑ i ∈ Icc 1 k, (pdhgSeq K f g τ σ z₀ i).2) +
         (((‖x - z₀.1‖ ^ 2 / τ + ‖y - z₀.2‖ ^ 2 / σ) / k : ℝ) : EReal) := by
   by_cases hf : ∀ v, f v = ⊤
-  · rw [saddleLagrangian_eq_top K hf (hg.ne_bot x), EReal.top_add_coe]
+  · rw [saddleLagrangian_eq_top_of_forall_eq_top K hf (hg.ne_bot x), EReal.top_add_coe]
     exact le_top
   obtain ⟨v, hv⟩ := not_forall.1 hf
   have hf' := closedProperConvex_fenchelConjugate_innerₗ hv hy
@@ -302,10 +457,10 @@ theorem pdhg_gap_le (hg : ClosedProperConvex g) (hτ : 0 < τ) (hσ : 0 < σ)
   -- The iterates `i ≥ 1` are proximal points, where `g` and `f⋆` are finite.
   have hgi : ∀ i ∈ Icc 1 k, g (z i).1 ≠ ⊤ := fun i hi ↦ by
     obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' (mem_Icc.1 hi).1
-    simpa only [z, pdhgSeq_succ, pdhgStep_fst] using apply_prox_ne_top hg hτ _
+    simpa only [z, pdhgSeq_succ] using apply_pdhgStep_fst_ne_top hg hτ _
   have hhi : ∀ i ∈ Icc 1 k, h (z i).2 ≠ ⊤ := fun i hi ↦ by
     obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' (mem_Icc.1 hi).1
-    simpa only [z, pdhgSeq_succ, pdhgStep_snd] using apply_prox_ne_top hf' hσ _
+    simpa only [z, pdhgSeq_succ] using fenchelConjugate_pdhgStep_snd_ne_top hf' hσ _
   -- By convexity, `g` and `f⋆` are finite at the averages and below the averaged values.
   have hk' : (0 : ℝ) < k := Nat.cast_pos.2 hk
   have hw₀ : ∀ i ∈ Icc 1 k, (0 : ℝ) ≤ (k : ℝ)⁻¹ := fun _ _ ↦ by positivity
