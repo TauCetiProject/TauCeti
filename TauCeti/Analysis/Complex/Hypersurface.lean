@@ -12,6 +12,7 @@ import TauCeti.Analysis.Analytic.Inverse
 import TauCeti.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Calculus.ImplicitFunction.Data
 import TauCeti.Analysis.Complex.Conformal.Rouche
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
@@ -156,13 +157,9 @@ theorem AnalyticOnNhd.exists_injOn_ball_eq_zero [CompleteSpace E]
     (ContinuousLinearMap.surjective_iff_ne_zero.mpr hne)
   obtain ⟨φ, s, he, hφ, hs, hi, hzero⟩ := eventually_zero_in_implicit_chart
     (hf p hp) hz (hg p hp) (eventually_of_mem (hU.mem_nhds hp) hsub) hr
-  have : Nontrivial (fderiv ℂ g p).ker := by
-    apply Submodule.nontrivial_iff_ne_bot.mpr
-    intro hk
-    have hle := (fderiv ℂ g p).toLinearMap.lift_rank_le_of_injective
-      (LinearMap.ker_eq_bot.mp hk)
-    exact hdim.not_ge (by simpa using hle)
-  obtain ⟨v, hv⟩ := exists_ne (0 : (fderiv ℂ g p).ker)
-  exact disc_of_parametrization hφ hs hi
+  obtain ⟨v, -, hv, hv0⟩ := Submodule.exists_mem_ker_ne_zero_of_rank_lt
+    (V := ⊤) (f := (fderiv ℂ g p).toLinearMap) (n := 1) (by simpa using hdim)
+    ((LinearMap.rank_le_range _).trans (by simp))
+  exact disc_of_parametrization (v := ⟨v, hv⟩) hφ hs hi
     ((hφ.continuousAt.eventually (eventually_mem_set.mpr (hU.mem_nhds (he.symm ▸ hp)))).and
-      hzero) hv
+      hzero) (fun h ↦ hv0 (congrArg Subtype.val h))
