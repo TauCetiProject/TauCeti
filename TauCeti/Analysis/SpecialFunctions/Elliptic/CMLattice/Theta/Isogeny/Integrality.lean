@@ -10,6 +10,8 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.IsogenyFormal
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.IntegralCoefficients
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Isogeny.Pullback
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Isogenies and torsion translates act integrally on CM theta series
@@ -35,7 +37,10 @@ Let `(L, t, a₁)` be a CM lattice for a squarefree `d ≡ 7 mod 8` (`PeriodPair
 Finally,
 `PeriodPair.IsCMLattice.exists_rescale_map_taylorSeries_twistedTranslate_translatedTheta_eq_pow_mul`
 shows that for `δ ≠ 0`, a degree-`N` self-isogeny `conj δ` of `L`, and `δ * v ∈ Λ`, rescaling
-`T_v θ` lies in `θ ^ N · 𝒪⟦y⟧`.
+`T_v θ` lies in `θ ^ N · 𝒪⟦y⟧`, and
+`PeriodPair.IsCMLattice.exists_prod_subst_twistedTranslate_eq_prod_pow_mul` takes the product of
+these statements along multivariate series `b i` without constant term:
+`∏ᵢ (T_{v i} θ)(conj δ · b i)` is `(∏ᵢ θ(b i)) ^ N` times a series over `𝒪` in the `y(b i)`.
 
 Over a field `K` of characteristic zero, let `h_c` be the homomorphism of formal group laws in
 the parameter `y` from `L` to `L'` with linear coefficient `c`
@@ -57,7 +62,11 @@ of [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Ap
 Copyright 2026 Anthropic, PBC), generalized to `PeriodPair.IsCMLattice` (squarefree `d ≡ 7 mod 8`)
 and any ultrametric normed field `K`. The integrality of `h_{ι a}` has no counterpart there: it
 combines the pullback of `y` above with the uniqueness of `h_c`
-(`PeriodPair.IsNormalizedPointed.toPowerSeries_ofCoeffOne_eq_of_subst_eq`).
+(`PeriodPair.IsNormalizedPointed.toPowerSeries_ofCoeffOne_eq_of_subst_eq`). The product over
+several series is adapted from `New.CMLattice.exists_prod_twistedTranslate_eq_thetaProd_mul` in
+`src/New/Derivatives/Vacuum/StandardDataProducts.lean` of leanprover-community/riemann-hypothesis
+(commit `bc0e48a9c6`, Apache 2.0, Copyright 2026 Anthropic, PBC), where the series `b i` are linear
+forms over `ℂ_[p]`.
 -/
 
 public section
@@ -221,6 +230,42 @@ theorem exists_rescale_map_taylorSeries_twistedTranslate_translatedTheta_eq_pow_
   simpa only [taylorSeries_comp_mul_left_zero
     (((ZLattice.sigmaSignData L.lattice).differentiable_twistedTranslate v
       (L.differentiable_translatedTheta t)).analyticAt 0), ← PowerSeries.rescale_map] using hres
+
+/-- **Products of torsion translates of `θ` under a CM self-isogeny.** Let `δ ≠ 0`, let `conj δ`
+be a degree-`N` self-isogeny of a CM lattice `L` (squarefree `d ≡ 7 mod 8`), and let `δ * v i ∈ Λ`
+for every `i`. For multivariate series `b i` without constant term, the product over `i` of the
+series of `T_{v i} θ` at `ι (conj δ) • b i` is `(∏ᵢ θ(b i)) ^ N` times a series over `𝒪` in the
+`y(b i)`. -/
+theorem exists_prod_subst_twistedTranslate_eq_prod_pow_mul (h : L.IsCMLattice d t a₁)
+    (hd : d % 8 = 7) (hsq : Squarefree d) (ι : ℂ →+* K) {δ : ℂ} {N : ℕ}
+    (hiso : ZLattice.IsIsogeny L.lattice L.lattice (conj δ) N) (hδ : δ ≠ 0) {σ τ : Type*}
+    [Fintype σ] {v : σ → ℂ} (hv : ∀ i, δ * v i ∈ L.lattice) {b : σ → MvPowerSeries τ K}
+    (hb : ∀ i, MvPowerSeries.constantCoeff (b i) = 0) :
+    ∃ H : MvPowerSeries σ (Subring.unitClosedBall K),
+      ∏ i, ((taylorSeries ((ZLattice.sigmaSignData L.lattice).twistedTranslate (v i)
+          (L.translatedTheta t)) 0).map ι).subst (ι (conj δ) • b i) =
+        (∏ i, ((taylorSeries (L.translatedTheta t) 0).map ι).subst (b i)) ^ N *
+          MvPowerSeries.subst (fun i ↦ ((taylorSeries (L.translatedY t a₁) 0).map ι).subst (b i))
+            H := by
+  have hY₀ := (h.isNormalizedPointed.isNormalizedCubicParametrization_taylorSeries.map
+    ι).constantCoeff_y
+  have hYs : HasSubst ((taylorSeries (L.translatedY t a₁) 0).map ι) :=
+    HasSubst.of_constantCoeff_zero' hY₀
+  have hbs (i : σ) : HasSubst (b i) := HasSubst.of_constantCoeff_zero (hb i)
+  have ha := h.isNormalizedPointed.hasSubst_subst_translatedY ι hb
+  -- On each factor, the series of `T_{v i} θ` at `ι (conj δ) z` is `θ ^ N` times `G i (y)`.
+  choose u hu heq using fun i ↦
+    h.exists_rescale_map_taylorSeries_twistedTranslate_translatedTheta_eq_pow_mul hd hsq ι hiso
+      hδ (hv i)
+  choose G hG using fun i ↦ mem_substSubring_iff.1 (hu i)
+  refine ⟨∏ i, PowerSeries.subst (MvPowerSeries.X i) (G i), ?_⟩
+  rw [← MvPowerSeries.coe_substAlgHom ha, map_prod, ← Finset.prod_pow,
+    ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [MvPowerSeries.coe_substAlgHom, subst_smul_eq_subst_rescale (hbs i), heq i,
+    subst_mul (hbs i), subst_pow (hbs i), ← hG i,
+    ← Algebra.algebraMap_ofSubring, subst_map_algebraMap hYs, subst_comp_subst_apply hYs (hbs i),
+    MvPowerSeries.subst_powerSeriesSubst ha (HasSubst.X i), MvPowerSeries.subst_X ha]
 
 /-- The formal group law of `y² + c x y = x³ + x` in the parameter `y` at `(0, 0)`. -/
 local notation "Ey[" c "]" =>

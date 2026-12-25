@@ -68,12 +68,14 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.star_eq_complexConj`: the star structure of a CM field is its complex
   conjugation, `TauCeti.NumberField.IsCMField.exists_star_ne_self`: it is not the identity, and
   `NumberField.IsCMField.complexConj_trans_complexConj`: it is an involution.
+* `NumberField.IsCMField.complexEmbedding_star`: a complex embedding sends `star x` to the complex
+  conjugate of its value at `x`.
 * `NumberField.IsCMField.mul_star_mem_maximalRealSubfield`: `x · conj x` lies in `K⁺`, and
   `TauCeti.NumberField.IsCMField.mul_complexConj_ne_neg_one`: it is never `-1`.
 * `NumberField.IsCMField.complexConj_algebraMap`: complex conjugations of CM fields are compatible
   along field extensions.
 * `NumberField.IsCMField.map_complexConj`: field homomorphisms of CM fields commute with complex
-  conjugation.
+  conjugation, and `NumberField.IsCMField.map_star` is the same statement for `star`.
 * `AlgEquiv.eq_one_or_eq_restrictScalars_complexConj`: the two automorphisms of an imaginary
   quadratic field.
 * `AlgEquiv.exists_restrictScalars_eq_or_complexConj_mul_eq`: the corresponding decomposition
@@ -190,6 +192,12 @@ conjugation. -/
 @[simp]
 theorem star_eq_complexConj (x : K) : star x = complexConj K x :=
   (rfl)
+
+variable {K} in
+/-- A complex embedding of a CM field sends the star of `x` to the complex conjugate of its value
+at `x`. -/
+theorem complexEmbedding_star (φ : K →+* ℂ) (x : K) : φ (star x) = star (φ x) := by
+  rw [star_eq_complexConj, complexEmbedding_complexConj, Complex.star_def]
 
 variable {K} in
 /-- `x · conj x` lies in the maximal real subfield. -/
@@ -337,6 +345,13 @@ theorem map_complexConj {K' : Type*} [Field K'] [CharZero K'] [IsCMField K']
     σ (complexConj K x) = complexConj K' (σ x) :=
   letI := σ.toAlgebra
   (complexConj_algebraMap K K' x).symm
+
+variable {K} in
+/-- **Field homomorphisms of CM fields commute with `star`.** For a homomorphism `σ : K →+* K'` of
+CM fields, `σ (star x) = star (σ x)`. -/
+protected theorem map_star {K' : Type*} [Field K'] [CharZero K'] [IsCMField K']
+    [Algebra.IsIntegral ℚ K'] (σ : K →+* K') (x : K) : σ (star x) = star (σ x) := by
+  rw [star_eq_complexConj, star_eq_complexConj, map_complexConj]
 
 /-- Complex conjugation of the ring of integers of a CM field is an involution. -/
 @[simp]

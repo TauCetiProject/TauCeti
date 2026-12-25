@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.Berge
 
 import TauCeti.Combinatorics.SetFamily.SetPairs
-import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.InducedCycle
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Complement
@@ -61,9 +61,14 @@ are minimal imperfect, and are not Berge, so not minimum imperfect.
   on some `Fin n` is minimum imperfect.
 * `SimpleGraph.isMinimalImperfect_cycleGraph_of_odd`: odd cycles on at least five vertices are
   minimal imperfect.
+* `SimpleGraph.IsMinimalImperfect.exists_iso_cycleGraph_of_degree_eq_two`: a minimal imperfect
+  graph with a vertex of degree two is an odd cycle on at least five vertices. This applies when
+  one side of a 2-join is a path with an internal vertex and no attachments to its interior.
 
 ## References
 
+* G. Cornuéjols, *The strong perfect graph conjecture*, §3, Corollary 3.3 (p. 552),
+  for the application to 2-joins.
 * M. Chudnovsky, N. Robertson, P. Seymour and R. Thomas, *The strong perfect graph theorem*,
   Annals of Mathematics 164 (2006), 51–229, p. 52, for minimum imperfect graphs.
 * N. Trotignon, *Perfect graphs: a survey*, arXiv:1301.5149, 2013, for minimal imperfect
@@ -205,6 +210,17 @@ theorem Iso.isMinimalImperfect_iff (e : G ≃g H) :
     G.IsMinimalImperfect ↔ H.IsMinimalImperfect :=
   ⟨fun h ↦ h.of_iso e, fun h ↦ h.of_iso e.symm⟩
 
+/-- An imperfect induced subgraph of a minimal imperfect graph is isomorphic to the
+whole graph. -/
+theorem IsMinimalImperfect.nonempty_iso_of_isIndContained (hG : G.IsMinimalImperfect)
+    (he : H ⊴ G) (hH : ¬H.IsPerfect) : Nonempty (G ≃g H) := by
+  obtain ⟨s, ⟨e⟩⟩ := isIndContained_iff_exists_iso_induce.mp he
+  have hs : s = Set.univ := by
+    by_contra h
+    exact hH (e.isPerfect_iff.mpr (hG.isPerfect_induce h))
+  subst s
+  exact ⟨G.induceUnivIso.symm.trans e.symm⟩
+
 /-- In a minimal imperfect graph `G`, the clique number and the independence number add up to
 less than the number of vertices: every vertex has at least `ω(G)` neighbours, and, since the
 complement is minimal imperfect too, at least `α(G)` non-neighbours. -/
@@ -310,6 +326,8 @@ theorem IsMinimalImperfect.indepNum_mul_cliqueNum_lt_natCard (hG : G.IsMinimalIm
   rw [hcard, ← Nat.card_eq_fintype_card] at this
   omega
 
+/-! ### Odd cycles -/
+
 /-- An odd cycle on at least five vertices is minimal imperfect: it is not perfect, and deleting a
 vertex leaves a path, which is bipartite. -/
 theorem isMinimalImperfect_cycleGraph_of_odd {n : ℕ} (hn : 5 ≤ n) (ho : Odd n) :
@@ -317,6 +335,25 @@ theorem isMinimalImperfect_cycleGraph_of_odd {n : ℕ} (hn : 5 ≤ n) (ho : Odd 
   refine isMinimalImperfect_iff_forall_compl_singleton.2
     ⟨not_isPerfect_cycleGraph_of_odd hn ho,
       fun v ↦ IsBipartite.isPerfect (colorable_induce_compl_singleton_cycleGraph v)⟩
+
+/-- A triangle-free minimal imperfect graph is an odd cycle on at least five vertices. -/
+theorem IsMinimalImperfect.exists_iso_cycleGraph_of_cliqueFree_three (hG : G.IsMinimalImperfect)
+    (htri : G.CliqueFree 3) : ∃ n, 5 ≤ n ∧ Odd n ∧ Nonempty (G ≃g cycleGraph n) := by
+  obtain ⟨n, hn, ho, he⟩ := htri.exists_odd_cycleGraph_isIndContained_of_not_isBipartite
+    (fun hb ↦ hG.not_isPerfect hb.isPerfect)
+  exact ⟨n, hn, ho, hG.nonempty_iso_of_isIndContained he (not_isPerfect_cycleGraph_of_odd hn ho)⟩
+
+/-- A minimal imperfect graph with a vertex of degree two is an odd cycle on at least
+five vertices. -/
+theorem IsMinimalImperfect.exists_iso_cycleGraph_of_degree_eq_two (hG : G.IsMinimalImperfect)
+    {v : V} [Fintype (G.neighborSet v)] (hv : G.degree v = 2) :
+    ∃ n, 5 ≤ n ∧ Odd n ∧ Nonempty (G ≃g cycleGraph n) := by
+  have := hG.finite
+  apply hG.exists_iso_cycleGraph_of_cliqueFree_three
+  intro s hs
+  have hcard := hs.isClique.card_le_cliqueNum.trans (hG.cliqueNum_le_degree v)
+  rw [hs.card_eq, hv] at hcard
+  omega
 
 /-! ### Minimum imperfect graphs -/
 

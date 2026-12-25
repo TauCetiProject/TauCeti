@@ -8,7 +8,8 @@ module
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
 public import TauCeti.FieldTheory.RatFunc.Basic
 public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
-public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
+public import TauCeti.FieldTheory.FunctionField.Divisor.Eval
+public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Residue
 
 /-!
 # Divisors of the rational function field
@@ -33,6 +34,9 @@ poles.
   The centres may be zero or repeated.
 * `TauCeti.Divisor.principal_irreducible`: `div p = P_(p) - (deg p) · P_∞` for `p` irreducible,
   and its special case `TauCeti.Divisor.principal_X`: `div x = P_(X) - P_∞`.
+* `Divisor.coe_inv_eval_ofPoint_sub_ofPoint_X` computes the inverse evaluation of the
+  coordinate on the difference of two closed points of equal degree. At rational points
+  the resulting ratio is the quotient of their coordinates.
 * `TauCeti.AlgebraicGeometry.WeilDivisor.degree_principal_irreducible`: the unweighted
   coefficient sum of `div p` is `1 - deg p`.
 * `TauCeti.Divisor.principal_X_sq_add_one`: `div (x ^ 2 + 1) = P_(X ^ 2 + 1) - 2 P_∞` when
@@ -204,5 +208,33 @@ theorem Divisor.degree_zeros_algebraMap {f : k[X]} (hf : f ≠ 0) :
     omega
   rw [hzp, Divisor.degree_poles_eq_max_natDegree]
   simp [z, RatFunc.num_algebraMap, RatFunc.denom_algebraMap]
+
+namespace Divisor
+
+/-- For two closed points of equal degree away from the endpoints, the signs cancel.
+The inverse evaluation for `[q] - [p]` is the constant term of `p` divided by that of `q`. -/
+theorem coe_inv_eval_ofPoint_sub_ofPoint_X {p q : k[X]}
+    (hp : Irreducible p) (hq : Irreducible q) (hpm : p.Monic) (hqm : q.Monic)
+    (hp0 : ¬ p ∣ X) (hq0 : ¬ q ∣ X) (hd : p.natDegree = q.natDegree) :
+    ((eval (WeilDivisor.ofPoint (Place.adicOfIrreducible hq) -
+      WeilDivisor.ofPoint (Place.adicOfIrreducible hp))
+        (Units.mk0 (RatFunc.X : RatFunc k) RatFunc.X_ne_zero))⁻¹ : kˣ).val =
+        p.coeff 0 / q.coeff 0 := by
+  rw [eval_sub, eval_ofPoint, eval_ofPoint, inv_div, Units.val_div_eq_div_val,
+    Place.coe_normResidueOrOne_adicOfIrreducible_X hp hpm hp0,
+    Place.coe_normResidueOrOne_adicOfIrreducible_X hq hqm hq0, hd,
+    mul_div_mul_left _ _ (by simp)]
+
+/-- In particular, the oriented ratio for the divisor `[b] - [a]` is `a / b`. -/
+theorem coe_inv_eval_ofPoint_adicOfIrreducible_X_sub_C_sub_ofPoint_X (a b : kˣ) :
+    ((eval (WeilDivisor.ofPoint (Place.adicOfIrreducible (irreducible_X_sub_C (b : k))) -
+      WeilDivisor.ofPoint (Place.adicOfIrreducible (irreducible_X_sub_C (a : k))))
+        (Units.mk0 (RatFunc.X : RatFunc k) RatFunc.X_ne_zero))⁻¹ : kˣ).val = (a : k) / b := by
+  have hn (u : kˣ) : ¬ (X - C (u : k)) ∣ X := by simp [dvd_iff_isRoot, IsRoot.def]
+  rw [coe_inv_eval_ofPoint_sub_ofPoint_X _ _ (monic_X_sub_C _) (monic_X_sub_C _)
+    (hn a) (hn b) (by simp)]
+  simp
+
+end Divisor
 
 end TauCeti

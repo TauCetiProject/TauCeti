@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
 public import TauCeti.RingTheory.Perfectoid.ACris.TateModule
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Logarithm.Galois
 
 /-!
 # Galois actions on crystalline plus rings
@@ -22,12 +23,19 @@ closure of the p-adics.
 
 The actions commute with Witt Frobenius and are natural for equivariant maps of
 untilts, including the identity with different choices of Fontaine kernel generator.
+The rational action is also packaged as a monoid homomorphism to ring endomorphisms
+(`TauCeti.Perfectoid.BCrisPlus.galoisRingEnd`) and as a `ℚ_p`-linear `MulSemiringAction`
+(`TauCeti.Perfectoid.BCrisPlus.mulSemiringAction`,
+`TauCeti.Perfectoid.BCrisPlus.smulCommClass_padic`).
 The generator need not be fixed. Fontaine's augmentation is equivariant on the
 integral ring.
 
 For the action of a Galois group over a base field inside the algebraic closure of the p-adics on
 the integers of the completed algebraic closure, both actions are multiplication by the cyclotomic
-character on the whole image of the Tate logarithm, independently of the kernel generator.
+character on the whole image of the Tate logarithm, independently of the kernel generator. In
+particular they multiply the period `t = log[ε]` of a compatible system `ε` of primitive `p`-power
+roots of unity by the cyclotomic character
+(`TauCeti.PadicComplexInt.galoisAction_bCrisPlusPeriod`).
 
 ## References
 
@@ -143,6 +151,37 @@ theorem galoisAction_wittFrobenius (g : G) (a : BCrisPlus p ξ) :
         (galoisAction hξ g a) := by
   rw [galoisAction_apply, galoisAction_apply, map_wittFrobenius]
 
+/-- The Galois action on the rational crystalline plus ring, as a monoid homomorphism to its ring
+endomorphisms. -/
+def galoisRingEnd : G →* (BCrisPlus p ξ →+* BCrisPlus p ξ) where
+  toFun g := (galoisAction hξ g : BCrisPlus p ξ →+* BCrisPlus p ξ)
+  map_one' := RingHom.ext fun _ ↦ by simp
+  map_mul' _ _ := RingHom.ext fun _ ↦ by simp
+
+/-- `galoisRingEnd` evaluates to `galoisAction`. -/
+@[simp]
+theorem galoisRingEnd_apply (g : G) (x : BCrisPlus p ξ) :
+    galoisRingEnd hξ g x = galoisAction hξ g x :=
+  (rfl)
+
+/-- The Galois action on the rational crystalline plus ring by ring endomorphisms. -/
+@[instance_reducible]
+def mulSemiringAction : MulSemiringAction G (BCrisPlus p ξ) :=
+  MulSemiringAction.compHom (BCrisPlus p ξ) (galoisRingEnd (G := G) hξ)
+
+/-- The action `mulSemiringAction` is `galoisAction`. -/
+theorem smul_def (g : G) (x : BCrisPlus p ξ) :
+    letI := mulSemiringAction (G := G) hξ
+    g • x = galoisAction hξ g x :=
+  (rfl)
+
+/-- The action `mulSemiringAction` is `ℚ_p`-linear. -/
+theorem smulCommClass_padic :
+    letI := mulSemiringAction (G := G) hξ
+    SMulCommClass G ℚ_[p] (BCrisPlus p ξ) :=
+  letI := mulSemiringAction (G := G) hξ
+  ⟨fun g c x ↦ by rw [smul_def, smul_def, map_smul]⟩
+
 end BCrisPlus
 
 end TauCeti.Perfectoid
@@ -187,3 +226,24 @@ theorem galoisAction_rationalTateLogarithm (g : PadicAlgCl p ≃ₐ[K] PadicAlgC
 end BCrisPlus
 
 end TauCeti.Perfectoid
+
+namespace TauCeti.PadicComplexInt
+
+open Perfectoid
+open scoped TauCeti.Perfectoid.ACris
+
+variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
+  [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)] {ε : PreTilt 𝓞_ℂ_[p] p}
+  (hε : ε.IsPrimitiveRootSystem)
+
+/-- `σ ∈ Gal(PadicAlgCl p / K)` multiplies the period `t = log[ε]` of `B⁺_cris` by the cyclotomic
+character `χ(σ)`. -/
+theorem galoisAction_bCrisPlusPeriod (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    BCrisPlus.galoisAction (ker_fontaineTheta_eq_span_xi hε) σ (bCrisPlusPeriod p ε) =
+      algebraMap ℤ_[p] (BCrisPlus p (xi p ε))
+        (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val * bCrisPlusPeriod p ε := by
+  rw [bCrisPlusPeriod_def, BCrisPlus.galoisAction_algebraMap, ACris.galoisAction_apply,
+    toRingHom_eq_galoisEquiv, ACris.map_def, map_cyclotomicLogarithm_galoisEquiv hε σ, map_mul,
+    ← IsScalarTower.algebraMap_apply]
+
+end TauCeti.PadicComplexInt

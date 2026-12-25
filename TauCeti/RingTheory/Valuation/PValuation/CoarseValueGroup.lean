@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Valuation.Away
 public import TauCeti.RingTheory.Valuation.PValuation.PadicallyClosed
 import Mathlib.Algebra.CharP.Algebra
-import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.FieldTheory.KummerPolynomial
 import TauCeti.RingTheory.Valuation.PValuation.FiniteExtension
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -154,35 +153,22 @@ p-rank `d`, then every element of the value group of `V[1/p]` is an `n`-th power
 `n ≠ 0`. -/
 theorem IsPadicallyClosed.surjective_pow_valueGroup_away (h : IsPadicallyClosed p d V) {n : ℕ}
     (hn : n ≠ 0) : Function.Surjective fun γ : (V.away p).ValueGroupˣ ↦ γ ^ n := by
-  induction n using Nat.recOnMul with
-  | zero => exact absurd rfl hn
-  | one => exact fun γ ↦ ⟨γ, pow_one γ⟩
-  | mul a b ha hb =>
-    obtain ⟨ha0, hb0⟩ := mul_ne_zero_iff.mp hn
-    simpa [Function.comp_def, pow_mul] using (hb hb0).comp (ha ha0)
-  | prime ℓ hℓ =>
-    -- Otherwise adjoin an `ℓ`-th root of an element `y` whose value is not an `ℓ`-th power.
-    intro γ
-    obtain ⟨y, hy⟩ := (V.away p).valuation_surjective γ
-    by_contra hne
-    simp only [not_exists] at hne
-    have hx (c : K) : (V.away p).valuation c ^ ℓ ≠ (V.away p).valuation y := by
-      intro hc
-      obtain ⟨u, hu⟩ := (exists_unit_eq_pow_iff (a := γ) (n := ℓ)).mpr ⟨_, (hc.trans hy).symm⟩
-      exact hne u hu.symm
-    have hroot (b : K) : b ^ ℓ ≠ y := fun hb ↦ hx b (by rw [← map_pow, hb])
-    have hirr := irreducible_X_pow_sub_C_of_prime hℓ hroot
-    have : Fact (Irreducible (X ^ ℓ - C y)) := ⟨hirr⟩
-    let pb := AdjoinRoot.powerBasis hirr.ne_zero
-    have : FiniteDimensional K (AdjoinRoot (X ^ ℓ - C y)) := pb.finite
-    have hL : finrank K (AdjoinRoot (X ^ ℓ - C y)) ≤ ℓ := by
-      rw [pb.finrank, AdjoinRoot.powerBasis_dim, natDegree_X_pow_sub_C]
-    obtain ⟨W, hW⟩ := V.exists_comap_eq (algebraMap K (AdjoinRoot (X ^ ℓ - C y)))
-    have hβ : AdjoinRoot.root (X ^ ℓ - C y) ^ ℓ = algebraMap K _ y := by
-      simpa only [AdjoinRoot.algebraMap_eq] using root_X_pow_sub_C_pow ℓ y
-    obtain ⟨c, hc⟩ := h.algebraMap_surjective_of_comap_eq _ W hW
-      (h.isPValuation.of_comap_eq_of_pow_eq hW hℓ hL (by rw [← map_pow, hβ]) hx)
-      (AdjoinRoot.root _)
-    exact hroot c ((algebraMap K (AdjoinRoot (X ^ ℓ - C y))).injective (by rw [map_pow, hc, hβ]))
+  refine (V.away p).surjective_pow_valueGroup_of_forall_prime_dvd hn fun ℓ hℓ _ y ↦ ?_
+  -- Otherwise adjoin an `ℓ`-th root of `y`, whose value is not an `ℓ`-th power.
+  by_contra! hx
+  have hroot (b : K) : b ^ ℓ ≠ y := fun hb ↦ hx b (by rw [← map_pow, hb])
+  have hirr := irreducible_X_pow_sub_C_of_prime hℓ hroot
+  have : Fact (Irreducible (X ^ ℓ - C y)) := ⟨hirr⟩
+  let pb := AdjoinRoot.powerBasis hirr.ne_zero
+  have : FiniteDimensional K (AdjoinRoot (X ^ ℓ - C y)) := pb.finite
+  have hL : finrank K (AdjoinRoot (X ^ ℓ - C y)) ≤ ℓ := by
+    rw [pb.finrank, AdjoinRoot.powerBasis_dim, natDegree_X_pow_sub_C]
+  obtain ⟨W, hW⟩ := V.exists_comap_eq (algebraMap K (AdjoinRoot (X ^ ℓ - C y)))
+  have hβ : AdjoinRoot.root (X ^ ℓ - C y) ^ ℓ = algebraMap K _ y := by
+    simpa only [AdjoinRoot.algebraMap_eq] using root_X_pow_sub_C_pow ℓ y
+  obtain ⟨c, hc⟩ := h.algebraMap_surjective_of_comap_eq _ W hW
+    (h.isPValuation.of_comap_eq_of_pow_eq hW hℓ hL (by rw [← map_pow, hβ]) hx)
+    (AdjoinRoot.root _)
+  exact hroot c ((algebraMap K (AdjoinRoot (X ^ ℓ - C y))).injective (by rw [map_pow, hc, hβ]))
 
 end TauCeti

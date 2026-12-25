@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DeltaRing.WittVector
-public import TauCeti.RingTheory.Perfectoid.Integral.PowerTorsion
 public import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 public import TauCeti.RingTheory.Prismatic.Prism
 import TauCeti.RingTheory.Prismatic.Orientation
+import TauCeti.RingTheory.Prismatic.Perfect
 import TauCeti.RingTheory.WittVector.Complete
 
 /-!
@@ -38,9 +38,8 @@ Lemma 4.8; `TauCeti.Prism.ainf`), perfect since `W(A♭)` is a perfect `δ`-ring
 So `(W(A♭), (ξ))` is the oriented prism `TauCeti.Prism.ofIsDistinguished` of `ξ`, whose ideal is
 `ker θ`.
 
-The prism is orientable, and bounded: `W(A♭) ⧸ ker θ ≃ A` and the `p`-power torsion of `A` is
-killed by `p`
-(`TauCeti.Perfectoid.IsIntegralPerfectoid.natCast_mul_eq_zero_of_natCast_pow_mul_eq_zero`).
+The prism is orientable and bounded, as every perfect prism is
+(`TauCeti.Prism.isOrientable_of_isPerfect`, `TauCeti.Prism.isBounded_of_isPerfect`).
 
 ## Main definitions
 
@@ -110,22 +109,13 @@ def ainf : Prism p (WittVector p (PreTilt A p)) where
 theorem ainf_ideal : (ainf p A).ideal = RingHom.ker (WittVector.fontaineTheta A p) :=
   (rfl)
 
-/-- The prism `(A_inf(A), ker θ)` is orientable: `ker θ` is principal. -/
-theorem isOrientable_ainf : (ainf p A).IsOrientable := by
-  rw [isOrientable_iff, ainf_ideal]
-  exact isPrincipal_ker_fontaineTheta
+/-- The prism `(A_inf(A), ker θ)` is orientable, as every perfect prism is. -/
+theorem isOrientable_ainf : (ainf p A).IsOrientable :=
+  isOrientable_of_isPerfect _ isPerfect_wittVector
 
-/-- **The prism `(A_inf(A), ker θ)` is bounded**: `W(A♭) ⧸ ker θ ≃ A`, whose `p`-power torsion
-is killed by `p`. -/
-theorem isBounded_ainf : (ainf p A).IsBounded := by
-  refine (isBounded_iff _).2 ⟨1, fun x ⟨m, hm⟩ ↦ ?_⟩
-  let e : WittVector p (PreTilt A p) ⧸ (ainf p A).ideal ≃+* A :=
-    RingHom.quotientKerEquivOfSurjective (surjective_fontaineTheta (p := p) (A := A))
-  apply e.injective
-  have h := congrArg e hm
-  rw [map_mul, map_pow, map_natCast, map_zero] at h
-  rw [map_mul, pow_one, map_natCast, map_zero]
-  exact natCast_mul_eq_zero_of_natCast_pow_mul_eq_zero h
+/-- **The prism `(A_inf(A), ker θ)` is bounded**, as every perfect prism is. -/
+theorem isBounded_ainf : (ainf p A).IsBounded :=
+  isBounded_of_isPerfect _ isPerfect_wittVector
 
 end Prism
 

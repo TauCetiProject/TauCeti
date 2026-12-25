@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Fpqc
 public import TauCeti.AlgebraicGeometry.Descent.ModuleDatum.PullFunctor
 public import TauCeti.AlgebraicGeometry.Descent.RelativelyAmple
+public import TauCeti.AlgebraicGeometry.LineBundle.SectionAlgebra
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 /-!
@@ -33,11 +34,23 @@ The descended polarisation commutes with base change. For `t : T ⟶ S`, the des
 relatively ample over `T` and is the invertible sheaf descended from the base-changed datum
 `φ.pullbackAlong t` (`TauCeti.DescentDatum.ModuleDatum.baseChangeDescentDataIso`).
 
+The section algebras of the polarisation and of the descended polarisation are related by base
+change. The quotient map `q : X ⟶ Y` is a base change of the flat `p`, and `q^* L' ≅ L`
+(`TauCeti.DescentDatum.ModuleDatum.pullbackIsoOfIsoDescentData`), so flat base change of section
+algebras (`TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionAlgebraBaseChangeIso`) identifies the
+section algebra `⨁ₙ (X ⟶ S')_* Symⁿ L` of the polarisation, with its multiplication, with the
+pullback along `p` of the section algebra `⨁ₙ (Y ⟶ S)_* Symⁿ L'` of the descended polarisation
+(`TauCeti.DescentDatum.ModuleDatum.pullbackSectionAlgebraIso`). The compatibility of this
+identification with the descent datum `φ` is not proved here. SGA 1, Exposé VIII, §7 uses this
+graded quasicoherent algebra; when the descended polarisation is relatively ample, the descended
+scheme is an open subscheme of its relative `Proj` (all of it when the scheme is proper).
+
 ## Main declarations
 
-* `TauCeti.DescentDatum.ModuleDatum.pullback_mk_eq_mk_of_iso_descentData`: an invertible sheaf on
-  `T` whose canonical descent datum along `q` is isomorphic to that of `φ` pulls back to the class
-  of the invertible sheaf carrying `φ`.
+* `TauCeti.DescentDatum.ModuleDatum.pullbackIsoOfIsoDescentData` and
+  `TauCeti.DescentDatum.ModuleDatum.pullback_mk_eq_mk_of_iso_descentData`: an invertible sheaf on
+  `T` whose canonical descent datum along `q` is isomorphic to that of `φ` pulls back to the
+  invertible sheaf carrying `φ`, and so to its class.
 * `exists_baseChange_hom_isIso_and_isRelativelyAmple_invertibleSheaf_of_isRelativelyAmple`, in
   `TauCeti.DescentDatum`: **polarised descent, with the polarisation**. The scheme descends, and
   its relatively ample invertible sheaf descends to a relatively ample invertible sheaf on the
@@ -45,6 +58,10 @@ relatively ample over `T` and is the invertible sheaf descended from the base-ch
 * `isRelativelyAmple_pullback_and_nonempty_iso_descentData_pullbackAlong`, in
   `TauCeti.DescentDatum`: **base change of the descended polarisation**. Base change along any
   `T ⟶ S` of the descended scheme and polarisation is the descent of the base-changed data.
+* `TauCeti.DescentDatum.ModuleDatum.pullbackSectionAlgebraIso`: **base change of the section
+  algebra**. The section algebra of the polarisation is the pullback of the section algebra of the
+  descended polarisation, as graded quasicoherent algebras (`pullbackSectionAlgebraIso_hom`); its
+  compatibility with the descent datum is not proved here.
 
 ## References
 
@@ -68,6 +85,37 @@ variable {S S' T : Scheme.{u}} {p : S' ⟶ S} {X : Over S'}
 local notation "pr₂" => pullback.snd p (X.hom ≫ p)
 
 /-- If the canonical descent datum along `q` of an invertible sheaf `L'` on `T` is isomorphic to
+the descent datum `φ.descentData hq` of an invertible sheaf `L` on `X`, then `q^* L' ≅ L`, by the
+component of that isomorphism on `X`. -/
+def ModuleDatum.pullbackIsoOfIsoDescentData {D : DescentDatum p X} {q : X.left ⟶ T}
+    {L : InvertibleSheaf X.left} (φ : D.ModuleDatum L.obj) (hq : IsPullback D.act pr₂ q q)
+    {L' : InvertibleSheaf T}
+    (e : (qcohPseudofunctor.toDescentData (fun _ : Unit ↦ q)).obj
+      ((InvertibleSheaf.toQuasicoherent T).obj L') ≅ φ.descentData hq) :
+    (InvertibleSheaf.pullback q).obj L' ≅ L :=
+  -- `InvertibleSheaf.toQuasicoherent` only forgets invertibility, so the underlying sheaf of its
+  -- value at `L'` is `L'.obj`.
+  ObjectProperty.isoMk _ (eqToIso (InvertibleSheaf.pullback_obj_obj q L') ≪≫
+    qcohPullbackIsoOfToDescentDataIso e () ≪≫ eqToIso (φ.descentData_obj_obj hq ()))
+
+/-- On underlying sheaves, `q^* L' ≅ L` is the component on `X` of the isomorphism of descent
+data. -/
+@[simp]
+lemma ModuleDatum.pullbackIsoOfIsoDescentData_hom_hom {D : DescentDatum p X} {q : X.left ⟶ T}
+    {L : InvertibleSheaf X.left} (φ : D.ModuleDatum L.obj) (hq : IsPullback D.act pr₂ q q)
+    {L' : InvertibleSheaf T}
+    (e : (qcohPseudofunctor.toDescentData (fun _ : Unit ↦ q)).obj
+      ((InvertibleSheaf.toQuasicoherent T).obj L') ≅ φ.descentData hq) :
+    (φ.pullbackIsoOfIsoDescentData hq e).hom.hom =
+      eqToHom (InvertibleSheaf.pullback_obj_obj q L') ≫ (e.hom.hom ()).hom ≫
+        eqToHom (φ.descentData_obj_obj hq ()) := by
+  rw [← qcohPullbackIsoOfToDescentDataIso_hom]
+  -- The hom of a composite of isomorphisms is the composite of their homs (`Iso.trans_hom`,
+  -- `eqToIso.hom`); `simp` does not apply them here, because the composite mixes the category
+  -- structures of `T.Modules` and of `SheafOfModules`.
+  rfl
+
+/-- If the canonical descent datum along `q` of an invertible sheaf `L'` on `T` is isomorphic to
 the descent datum `φ.descentData hq` of an invertible sheaf `L` on `X`, then `q^* L' ≅ L`: the
 class of `L` is the pullback of the class of `L'`. -/
 theorem ModuleDatum.pullback_mk_eq_mk_of_iso_descentData {D : DescentDatum p X} {q : X.left ⟶ T}
@@ -77,10 +125,7 @@ theorem ModuleDatum.pullback_mk_eq_mk_of_iso_descentData {D : DescentDatum p X} 
       ((InvertibleSheaf.toQuasicoherent T).obj L') ≅ φ.descentData hq) :
     LineBundleClass.pullback q (LineBundleClass.mk L') = LineBundleClass.mk L := by
   rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
-  -- `InvertibleSheaf.toQuasicoherent` only forgets invertibility, so the underlying sheaf of its
-  -- value at `L'` is `L'.obj`.
-  exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj q L') ≪≫
-    qcohPullbackIsoOfToDescentDataIso e () ≪≫ eqToIso (φ.descentData_obj_obj hq ())⟩
+  exact ⟨(ObjectProperty.ι _).mapIso (φ.pullbackIsoOfIsoDescentData hq e)⟩
 
 /-- **Polarised descent, with the polarisation.** Along a surjective, flat and quasi-compact
 `p : S' ⟶ S`, let `D` be a descent datum on `X ⟶ S'` and `L` a relatively ample invertible sheaf on
@@ -141,5 +186,46 @@ theorem isRelativelyAmple_pullback_and_nonempty_iso_descentData_pullbackAlong
     ModuleDatum.baseChangeDescentDataIso g t φ e⟩⟩
   rw [← LineBundleClass.pullback_mk]
   exact hL'.of_isPullback (IsPullback.of_hasPullback Y.hom t)
+
+/-- **The section algebra of the descended polarisation.** Let `g : Y ×_S S' ≅ X` make the
+descent datum `D` effective along a flat `p : S' ⟶ S`, and let `L'` be an invertible sheaf on `Y`
+descended from a module datum `φ` on an invertible sheaf `L` on `X`, compatible with `D`: the
+canonical descent datum of `L'` along the quotient map `X ≅ Y ×_S S' ⟶ Y` is isomorphic to
+`φ.descentData`. This is the output of
+`exists_baseChange_hom_isIso_and_isRelativelyAmple_invertibleSheaf_of_isRelativelyAmple`. Then
+the section algebra `⨁ₙ (X ⟶ S')_* Symⁿ L` of `L` is, as a graded quasicoherent algebra, the
+pullback along `p` of the section algebra `⨁ₙ (Y ⟶ S)_* Symⁿ L'` of `L'`, compatibly with the
+multiplications. It is flat base change of section algebras
+(`InvertibleSheaf.sectionAlgebraBaseChangeIso`) along the cartesian square of the quotient map,
+followed by the identification `q^* L' ≅ L` (`ModuleDatum.pullbackIsoOfIsoDescentData`). Its
+compatibility with the descent datum `φ` is not proved here. -/
+def ModuleDatum.pullbackSectionAlgebraIso [Flat p] {D : DescentDatum p X} {Y : Over S}
+    (g : Hom (baseChange p Y) D) [IsIso g.hom] {L : InvertibleSheaf X.left}
+    (φ : D.ModuleDatum L.obj) {L' : InvertibleSheaf Y.left}
+    (e : (qcohPseudofunctor.toDescentData
+      (fun _ : Unit ↦ CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).obj
+        ((InvertibleSheaf.toQuasicoherent Y.left).obj L') ≅ φ.descentData g.isPullback_act_snd)
+    [QuasiCompact Y.hom] [QuasiSeparated Y.hom] [QuasiCompact X.hom] [QuasiSeparated X.hom] :
+    (GradedQuasicoherentAlgebra.pullback p).obj ((InvertibleSheaf.sectionAlgebra Y.hom).obj L') ≅
+      (InvertibleSheaf.sectionAlgebra X.hom).obj L :=
+  InvertibleSheaf.sectionAlgebraBaseChangeIso g.isPullback_hom L' ≪≫
+    (InvertibleSheaf.sectionAlgebra X.hom).mapIso
+      (φ.pullbackIsoOfIsoDescentData g.isPullback_act_snd e)
+
+/-- The isomorphism `p^* A' ≅ A` of section algebras is flat base change of section algebras
+followed by the section algebra of `q^* L' ≅ L`. -/
+@[simp]
+lemma ModuleDatum.pullbackSectionAlgebraIso_hom [Flat p] {D : DescentDatum p X} {Y : Over S}
+    (g : Hom (baseChange p Y) D) [IsIso g.hom] {L : InvertibleSheaf X.left}
+    (φ : D.ModuleDatum L.obj) {L' : InvertibleSheaf Y.left}
+    (e : (qcohPseudofunctor.toDescentData
+      (fun _ : Unit ↦ CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).obj
+        ((InvertibleSheaf.toQuasicoherent Y.left).obj L') ≅ φ.descentData g.isPullback_act_snd)
+    [QuasiCompact Y.hom] [QuasiSeparated Y.hom] [QuasiCompact X.hom] [QuasiSeparated X.hom] :
+    (φ.pullbackSectionAlgebraIso g e).hom =
+      (InvertibleSheaf.sectionAlgebraBaseChangeIso g.isPullback_hom L').hom ≫
+        (InvertibleSheaf.sectionAlgebra X.hom).map
+          (φ.pullbackIsoOfIsoDescentData g.isPullback_act_snd e).hom :=
+  (rfl)
 
 end TauCeti.DescentDatum

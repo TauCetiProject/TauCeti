@@ -137,7 +137,7 @@ theorem primitiveRoot_pow_iff_dvd_localRootOfUnityOrder_of_finite
 
 end
 
-open IsNonarchimedeanLocalField
+open _root_.IsNonarchimedeanLocalField
 
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [ValuativeRel K]
   [TopologicalSpace K] [IsNonarchimedeanLocalField K]

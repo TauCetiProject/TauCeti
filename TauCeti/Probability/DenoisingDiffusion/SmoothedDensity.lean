@@ -306,7 +306,7 @@ theorem conv_multivariateGaussian_eq_withDensity_smoothedDensity [IsFiniteMeasur
   have htrans (x : EuclideanSpace ℝ ι) :
       (multivariateGaussian 0 (s ^ 2 • 1)).map (x + ·) =
         multivariateGaussian ((1 : ℝ) • x) (s ^ 2 • 1) := by
-    simpa using map_add_smul_multivariateGaussian 0 (Matrix.PosSemidef.one.smul (sq_nonneg s)) x 1
+    simpa using map_const_add_multivariateGaussian 0 (s ^ 2 • 1) x
   rw [← bind_multivariateGaussian_eq_withDensity_smoothedDensity hs, ← funext htrans,
     Measure.bind_map_add_eq_conv _ _ (f := fun x ↦ x) measurable_id', Measure.map_id']
 
@@ -387,8 +387,7 @@ theorem hasLaw_smoothedDensity [IsFiniteMeasure μ₀] {Ω : Type*} [MeasurableS
   have htrans (x : EuclideanSpace ℝ ι) :
       (multivariateGaussian 0 (s ^ 2 • 1)).map (c • x + ·) =
         multivariateGaussian (c • x) (s ^ 2 • 1) := by
-    simpa using map_add_smul_multivariateGaussian 0 (Matrix.PosSemidef.one.smul (sq_nonneg s))
-      (c • x) 1
+    simpa using map_const_add_multivariateGaussian 0 (s ^ 2 • 1) (c • x)
   have hlaw := hind.hasLaw_fun_add hcX hsZ
   rwa [← Measure.bind_map_add_eq_conv _ _ (measurable_const_smul c), funext htrans,
     bind_multivariateGaussian_eq_withDensity_smoothedDensity hs] at hlaw
@@ -881,7 +880,7 @@ theorem smoothedDensity_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Ma
   -- Scaling the data by `c` reduces to the signal level `1`, for the law `N(c • m, c² S)`.
   have hmap :
       (multivariateGaussian m S).map (c • ·) = multivariateGaussian (c • m) (c ^ 2 • S) := by
-    simpa only [zero_add] using map_add_smul_multivariateGaussian m hS 0 c
+    simpa only [zero_add] using map_add_smul_multivariateGaussian m S 0 c
   have hcS : (c ^ 2 • S).PosSemidef := hS.smul (sq_nonneg c)
   have hS' : (c ^ 2 • S + s ^ 2 • 1).PosDef := hcS.posDef_add_smul_one (by positivity)
   rw [← one_mul c, ← smoothedDensity_map_smul, hmap, one_mul]

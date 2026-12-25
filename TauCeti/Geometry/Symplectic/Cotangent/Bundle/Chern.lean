@@ -109,18 +109,17 @@ variable [FiniteDimensional ℝ E]
 
 /-- **The first Chern number of a cotangent bundle vanishes on tori.** For every almost complex
 structure `J` on `T*M` tamed by the canonical symplectic form `ω`, regarded at any smoothness level
-`n` and with any complex model fibre `G`, the clutching number of `(T(T*M), J)` vanishes on every
-map `u` of the torus, read as a map of the square agreeing on opposite edges. -/
+`n` and with any complex model fibre `G`, the torus clutching number of `(T(T*M), J)` vanishes on
+every map `u` of the square. -/
 theorem torusClutchingNumber_symplecticForm_eq_zero (G : Type*) [NormedAddCommGroup G]
     [NormedSpace ℂ G] [FiniteDimensional ℂ G]
     [Fact (Module.finrank ℝ (E × (E →L[ℝ] ℝ)) = 2 * Module.finrank ℂ G)]
     {J : SmoothAlmostComplexStructure (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (CotangentBundle I M)}
     (hJ : (symplecticForm I M).Tames J) (n : ℕ∞)
-    (u : C(Fin 2 → unitInterval, CotangentBundle I M)) (hR : ∀ t, u ![1, t] = u ![0, t])
-    (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    (u : C(Fin 2 → unitInterval, CotangentBundle I M)) :
     torusClutchingNumber G (J.toContMDiff n).toContinuousComplexStructure.Fiber u = 0 :=
   hJ.torusClutchingNumber_eq_zero_of_mpullback_eq_neg G n (fiberNeg I M)
-    mpullback_fiberNeg_symplecticForm (fiberNegHomotopy I M) u hR hT
+    mpullback_fiberNeg_symplecticForm (fiberNegHomotopy I M) u
 
 variable [T2Space M] [SigmaCompactSpace M]
 
@@ -147,10 +146,8 @@ theorem isSymplecticallyAtoroidal_symplecticForm :
     have : Fact (Module.finrank ℝ (E × (E →L[ℝ] ℝ)) = 2 * Module.finrank ℂ G) :=
       ⟨h.two_mul_finrank_euclideanSpace (u 0)⟩
     obtain ⟨J, hJ⟩ := h.exists_compatible
-    by_cases hu : (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]
-    · rw [h.torusChernNumber_eq_torusClutchingNumber G hJ.tames ⊤ u]
-      exact torusClutchingNumber_symplecticForm_eq_zero G hJ.tames ⊤ u hu.1 hu.2
-    · exact h.torusChernNumber_eq_zero_of_not_periodic hu
+    rw [h.torusChernNumber_eq_torusClutchingNumber G hJ.tames ⊤ u]
+    exact torusClutchingNumber_symplecticForm_eq_zero G hJ.tames ⊤ u
 
 /-- **Cotangent bundles are symplectically aspherical**: the symplectic area and the first Chern
 number of every sphere vanish. -/
