@@ -59,8 +59,9 @@ laws, which is why it is used in lower bounds involving many independent observa
 * `TauCeti.sqrt_sqHellinger_triangle`: the Hellinger distance `√(sqHellinger P Q)`, symmetric by
   `TauCeti.sqHellinger_comm`, satisfies the triangle inequality, so it is a metric on
   probability measures.
-* `TauCeti.hellingerAffinity_eq_zero_iff`, `TauCeti.sqHellinger_eq_two_iff`: the affinity
-  vanishes, and the squared distance is maximal, exactly for mutually singular measures.
+* `TauCeti.hellingerAffinity_eq_zero_iff`, `TauCeti.hellingerAffinity_pos_iff`,
+  `TauCeti.sqHellinger_eq_two_iff`: the affinity vanishes, and the squared distance is maximal,
+  exactly for mutually singular measures.
 
 ## References
 
@@ -361,6 +362,12 @@ theorem hellingerAffinity_eq_zero_iff {P Q : Measure X} [IsFiniteMeasure P] [IsF
   rw [Pi.zero_apply, Real.sqrt_eq_zero (by positivity), mul_eq_zero, ENNReal.toReal_eq_zero_iff,
     ENNReal.toReal_eq_zero_iff]
   simp [hPx, hQx]
+
+/-- The Hellinger affinity of two finite measures is positive exactly when they are not mutually
+singular. -/
+theorem hellingerAffinity_pos_iff {P Q : Measure X} [IsFiniteMeasure P] [IsFiniteMeasure Q] :
+    0 < hellingerAffinity P Q ↔ ¬ P ⟂ₘ Q := by
+  rw [← hellingerAffinity_eq_zero_iff, (hellingerAffinity_nonneg P Q).lt_iff_ne']
 
 /-- The squared Hellinger distance between probability measures takes its maximal value `2`
 exactly when the measures are mutually singular. -/
