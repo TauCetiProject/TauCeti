@@ -273,25 +273,20 @@ theorem exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant [CompactSpa
       (∀ a c, b a c = b c a) ∧ (∀ a, a ≠ 0 → 0 < b a a) ∧
         ∀ (g : G) (a c : GroupLieAlgebra I G),
           b (adjointContinuousLinearMap g a) (adjointContinuousLinearMap g c) = b a c := by
-  let : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
   obtain ⟨B, hsymm, hpos, hAd⟩ := exists_isSymm_bilinForm_Ad_invariant (I := I) (G := G)
-  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
-  let b := (B.compl₁₂ e.symm.toLinearMap e.symm.toLinearMap).toContinuousBilinearMap
-  have hb (a c : GroupLieAlgebra I G) : b a c = B (e.symm a) (e.symm c) := by
-    simp only [b, LinearMap.toContinuousBilinearMap_apply, LinearMap.compl₁₂_apply,
-      LieHom.coe_toLinearMap, LieEquiv.coe_toLieHom]
-  refine ⟨b, fun a c ↦ ?_, fun a ha ↦ ?_, fun g a c ↦ ?_⟩
-  · rw [hb, hb]
+  have he := (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint).surjective
+  refine ⟨tangentBilinForm B, he.forall₂.2 fun X Y ↦ ?_, he.forall.2 fun X hX ↦ ?_,
+    fun g ↦ he.forall₂.2 fun X Y ↦ ?_⟩
+  · rw [tangentBilinForm_leftInvariantDerivationEquivGroupLieAlgebra,
+      tangentBilinForm_leftInvariantDerivationEquivGroupLieAlgebra]
     exact hsymm.eq _ _
-  · rw [hb]
-    exact hpos _ (by simpa using ha)
-  · rw [hb, hb]
-    simp only [e, adjointContinuousLinearMap_apply,
-      leftInvariantDerivationLieEquivGroupLieAlgebra_symm_mfderiv_conjDiffeomorph]
-    rw [← continuousAdjointRepresentation_apply, ← continuousAdjointRepresentation_apply]
-    exact hAd.apply g (e.symm a) (e.symm c)
+  · rw [tangentBilinForm_leftInvariantDerivationEquivGroupLieAlgebra]
+    exact hpos X fun h ↦ hX (by rw [h, map_zero])
+  · rw [tangentBilinForm_adjointContinuousLinearMap,
+      tangentBilinForm_leftInvariantDerivationEquivGroupLieAlgebra,
+      ← continuousAdjointRepresentation_apply, ← continuousAdjointRepresentation_apply]
+    exact hAd.apply g X Y
 
 /-- **An invariant inner product on the Lie algebra of a compact Lie group.** The tangent Lie
 algebra of a compact Lie group has a symmetric, positive and hence left-separating bilinear form

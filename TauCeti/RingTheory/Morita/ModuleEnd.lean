@@ -59,9 +59,11 @@ laws is `homOfDual h φ (T s) = φ s • T` for every `A`-linear `T`
 ## Implementation notes
 
 Evaluation is the map `TauCeti.isotypicEval` already used for isotypic components of semisimple
-modules, where its injectivity is proved for `S` simple and finite-dimensional over an
-algebraically closed field (`TauCeti.isotypicEval_injective`). Here the hypothesis on `A` replaces
-these assumptions, and the inverse is written down directly: a finite projective
+modules, where its injectivity is proved over any field for `S` simple, of any dimension, whose
+`A`-linear endomorphisms are scalars (`TauCeti.isotypicEval_injective_of_surjective_algebraMap`).
+Here `k` need not be a field, and `S` is finite projective with `A → End_k S` bijective. Over a
+field, a nonzero such `S` is simple with scalar endomorphisms; the stronger hypothesis makes
+evaluation surjective as well. The inverse is written down directly: a finite projective
 `S` has a finite family with `∑ᵢ φᵢ(t) vᵢ = t`, because the identity of `S` lies in the range of
 Mathlib's `dualTensorHom` (`dualTensorHom_bijective`).
 

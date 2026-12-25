@@ -27,9 +27,9 @@ which is the tangent space of the fibre `π⁻¹(p)`. So the fibres of a submers
 nondegenerate critical points of `f` are Morse–Bott critical submanifolds of `f ∘ π`, of the index
 of `f` at the base point; the pointwise statements are in
 `TauCeti.Geometry.Manifold.Morse.Submersion`. The derivative `dπ` identifies the normal space of
-such a fibre with `T_p B` and carries the normal Hessian to the Hessian of `f` at `p`, so the
-negative normal spaces of `f ∘ π` along the fibre are the preimages of the negative spaces of the
-Hessian of `f` at `p`.
+such a fibre with `T_p B` and carries the normal Hessian to the Hessian of `f` at `p`, so a
+subspace of the normal space is negative definite for the normal Hessian of `f ∘ π` exactly when
+its image in `T_p B` is negative definite for the Hessian of `f` at `p`.
 
 For a smooth submersion between finite-dimensional boundaryless manifolds whose fibres over the
 critical points of a Morse function `f` are nonempty and connected, these fibres exhibit `f ∘ π` as
@@ -120,21 +120,26 @@ theorem isNondegenerateCriticalSubmanifold_comp
     -- The Hessian of `f` at `p` is injective, so `dπ v = 0` and `v` is tangent to `i`.
     exact hker s (hp'.isInvertible_criticalHessian.injective (hv.trans (map_zero _).symm))
 
-/-- **The normal Hessian of the pullback is the Hessian of the base.** Along a critical
-submanifold `i` of `f ∘ π` whose tangent spaces are the kernels of `dπ`, at a point where `π` is
-`C²` with onto derivative and maps `i s` to a critical point of `f` at which `f` is `C²`, the
-normal Hessian of `f ∘ π` is the critical Hessian of `f` at `π (i s)`, read through the
-identification `TauCeti.SmoothEmbedding.normalSpaceEquivOfSurjective` of the normal space with
-the tangent space of the base. In particular the negative normal spaces of `f ∘ π` along `i` are
-the preimages of the negative spaces of the Hessian of `f`. -/
+/-- **The normal Hessian of the pullback is the Hessian of the base.** Let `Z` and `B` be modelled
+without boundary, with `Z` a `C²` manifold, and let `i` be a `C^n` critical submanifold of `f ∘ π`
+with `n ≠ 0`. At a point `i s` where the derivative of `π` is onto with kernel the tangent space of
+the submanifold, `π` is `C²` and `f` is `C²` at `π (i s)`, the normal Hessian of `f ∘ π` is the
+critical Hessian of `f` at `π (i s)`, read through the identification
+`TauCeti.SmoothEmbedding.normalSpaceEquivOfSurjective` of the normal space with the tangent space
+of the base. The point `π (i s)` is critical for `f` because `i s` is critical for `f ∘ π`. In
+particular a subspace of the normal space at `s` is negative definite for the normal Hessian
+exactly when its image under this identification is negative definite for the Hessian of `f`. -/
 theorem IsCriticalSubmanifold.normalHessian_comp_apply [IsManifold I' 2 Z] (hn : n ≠ 0)
     (h : i.IsCriticalSubmanifold (f ∘ π)) (s : S) (hreg : IsRegularPoint I' I π (i s))
     (htan : i.isImmersion.tangentRange s hn = (mfderiv I' I π (i s)).ker)
     (hf : ContMDiffAt I 𝓘(ℝ) 2 f (π (i s))) (hπ : ContMDiffAt I' I 2 π (i s))
-    (hcrit : π (i s) ∈ criticalPoints I f) (a b : i.isImmersion.NormalSpace s hn) :
+    (a b : i.isImmersion.NormalSpace s hn) :
     h.normalHessian hn s a b =
       criticalHessian I f (π (i s)) (i.normalSpaceEquivOfSurjective s hn hreg htan a)
         (i.normalSpaceEquivOfSurjective s hn hreg htan b) := by
+  have hcrit : π (i s) ∈ criticalPoints I f :=
+    (hreg.mem_criticalPoints_comp_iff (hπ.mdifferentiableAt two_ne_zero)
+      (hf.mdifferentiableAt two_ne_zero)).1 (h.mem_criticalPoints s)
   obtain ⟨v, rfl⟩ := i.isImmersion.normalClass_surjective s hn a
   obtain ⟨w, rfl⟩ := i.isImmersion.normalClass_surjective s hn b
   rw [h.normalHessian_normalClass, normalSpaceEquivOfSurjective_normalClass,
