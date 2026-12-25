@@ -12,6 +12,7 @@ public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Tree.Plane.DepthFirstWalk
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Basic.Finite.Sigma
 import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
 import TauCeti.Data.Int.Interval
@@ -45,6 +46,7 @@ labelled trees satisfying this positivity condition (`TauCeti.wellLabelledTreeEq
   well-labellings of a plane tree.
 * `TauCeti.LabelledTree n`, `TauCeti.WellLabelledTree n`: labelled and well-labelled trees with
   `n` edges.
+* `TauCeti.labelledTreeEquivSigma n`: a labelled tree as a tree together with a labelling.
 * `TauCeti.PlaneTree.contourLabel t ℓ`: the labels read along the depth-first walk around `t`.
 * `TauCeti.PlaneTree.sumIncrements t δ`: the label function whose increments are `δ`.
 * `TauCeti.PlaneTree.labellingEquivIncrements t`: labellings of `t` as increments in `{-1, 0, 1}`
@@ -378,6 +380,15 @@ theorem natCard_labelling :
   rw [Nat.card_congr t.labellingEquivIncrements, Nat.card_fun, natCard_abs_le_one,
     Nat.card_eq_fintype_card, card_erase_nil]
 
+/-- A plane tree has finitely many labellings. -/
+instance finite_labelling : Finite {ℓ : List ℕ → ℤ // t.IsLabelling ℓ} :=
+  Nat.finite_of_card_ne_zero (by simp [natCard_labelling])
+
+/-- A plane tree has finitely many labellings with a given property. -/
+instance finite_labelling_and (P : (List ℕ → ℤ) → Prop) :
+    Finite {ℓ : List ℕ → ℤ // t.IsLabelling ℓ ∧ P ℓ} :=
+  .of_equiv _ (Equiv.subtypeSubtypeEquivSubtypeInter _ P)
+
 /-- The labellings of a plane tree with `n + 1` vertices correspond to the families of
 increments in `{-1, 0, 1}` indexed by `Fin n`. -/
 private noncomputable def labellingEquivFin {n : ℕ} (ht : t.size = n + 1) :
@@ -524,22 +535,45 @@ theorem labelledTree_def (n : ℕ) : LabelledTree n =
     {p : PlaneTree Unit × (List ℕ → ℤ) // p.1.size = n + 1 ∧ p.1.IsLabelling p.2} :=
   (rfl)
 
+/-- A labelled tree with `n` edges is a plane tree with `n + 1` vertices together with a labelling
+of this tree. -/
+def labelledTreeEquivSigma (n : ℕ) : LabelledTree n ≃
+    Σ t : {t : PlaneTree Unit // t.size = n + 1}, {ℓ : List ℕ → ℤ // t.val.IsLabelling ℓ} where
+  -- The ascription and `rfl` below unfold the `@[expose]` definition `LabelledTree n` to its
+  -- subtype, as recorded by `labelledTree_def`.
+  toFun x := ⟨⟨x.val.1, x.property.1⟩, ⟨x.val.2, x.property.2⟩⟩
+  invFun y := (⟨(y.1.val, y.2.val), y.1.property, y.2.property⟩ :
+    {p : PlaneTree Unit × (List ℕ → ℤ) // p.1.size = n + 1 ∧ p.1.IsLabelling p.2})
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- The first component is the underlying tree. -/
+@[simp] theorem labelledTreeEquivSigma_apply_fst_coe {n : ℕ} (x : LabelledTree n) :
+    ((labelledTreeEquivSigma n x).1 : PlaneTree Unit) = x.val.1 :=
+  (rfl)
+
+/-- The second component is the label function. -/
+@[simp] theorem labelledTreeEquivSigma_apply_snd_coe {n : ℕ} (x : LabelledTree n) :
+    ((labelledTreeEquivSigma n x).2 : List ℕ → ℤ) = x.val.2 :=
+  (rfl)
+
+/-- The labelled tree given by a tree and a labelling is the pair of the two. -/
+@[simp] theorem labelledTreeEquivSigma_symm_apply_val {n : ℕ}
+    (y : Σ t : {t : PlaneTree Unit // t.size = n + 1}, {ℓ : List ℕ → ℤ // t.val.IsLabelling ℓ}) :
+    ((labelledTreeEquivSigma n).symm y).val = (y.1.val, y.2.val) :=
+  (rfl)
+
 /-- There are `3 ^ n * catalan n` labelled trees with `n` edges: `catalan n` plane trees with
 `n + 1` vertices, each with `3 ^ n` labellings. -/
 theorem natCard_labelledTree (n : ℕ) : Nat.card (LabelledTree n) = 3 ^ n * catalan n := by
-  -- Split a labelled tree into its tree and its labelling, then trivialize the fibres. The
-  -- ascription and `rfl` below unfold the `@[expose]` definition `LabelledTree n` to its
-  -- subtype, as recorded by `labelledTree_def`.
-  let e : LabelledTree n ≃ Σ t : {t : PlaneTree Unit // t.size = n + 1},
-      {ℓ : List ℕ → ℤ // t.val.IsLabelling ℓ} :=
-    { toFun x := ⟨⟨x.val.1, x.property.1⟩, ⟨x.val.2, x.property.2⟩⟩
-      invFun y := (⟨(y.1.val, y.2.val), y.1.property, y.2.property⟩ :
-        {p : PlaneTree Unit × (List ℕ → ℤ) // p.1.size = n + 1 ∧ p.1.IsLabelling p.2})
-      left_inv _ := rfl
-      right_inv _ := rfl }
-  rw [Nat.card_congr (e.trans (Equiv.sigmaEquivProdOfEquiv fun t ↦
+  -- Split a labelled tree into its tree and its labelling, then trivialize the fibres.
+  rw [Nat.card_congr ((labelledTreeEquivSigma n).trans (Equiv.sigmaEquivProdOfEquiv fun t ↦
       PlaneTree.labellingEquivFin t.val t.property))]
   simp [Nat.card_fun, PlaneTree.natCard_abs_le_one, PlaneTree.card_planeTree_size, mul_comm]
+
+/-- There are finitely many labelled trees with `n` edges. -/
+instance finite_labelledTree (n : ℕ) : Finite (LabelledTree n) :=
+  .of_equiv _ (labelledTreeEquivSigma n).symm
 
 /-- Well-labelled trees with `n` edges: unlabelled plane trees with `n + 1` vertices together with
 a well-labelling. -/
@@ -573,6 +607,10 @@ def wellLabelledTreeEquiv (n : ℕ) :
   right_inv x := Subtype.ext <| Subtype.ext <| Prod.ext rfl <| congrArg Subtype.val
     (x.val.val.1.wellLabellingEquivPosLabelling.apply_symm_apply
       ⟨x.val.val.2, x.val.property.2, x.property⟩)
+
+/-- There are finitely many well-labelled trees with `n` edges. -/
+instance finite_wellLabelledTree (n : ℕ) : Finite (WellLabelledTree n) :=
+  .of_equiv _ (wellLabelledTreeEquiv n).symm
 
 /-- The labelled tree corresponding to a well-labelled tree has the same underlying tree. -/
 @[simp] theorem wellLabelledTreeEquiv_apply_val_fst (n : ℕ) (x : WellLabelledTree n) :
