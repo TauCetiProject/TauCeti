@@ -113,11 +113,12 @@ theorem tensorIdentity_hom_app [R.LaxMonoidal] [adj.IsMonoidal] (N : C) :
 
 /-- The forward component of the tensor identity is natural in the dualizable object. -/
 @[reassoc]
-theorem tensorIdentity_naturality_left [R.LaxMonoidal] [adj.IsMonoidal]
+theorem tensorIdentity_naturality_left
     {Z W Z' W' : D} [ExactPairing Z W] [ExactPairing Z' W']
     (f : Z ⟶ Z') (N : C) :
     f ▷ R.obj N ≫ (adj.tensorIdentity Z' W').hom.app N =
       (adj.tensorIdentity Z W).hom.app N ≫ R.map (L.map f ▷ N) := by
+  let := adj.rightAdjointLaxMonoidal
   rw [adj.tensorIdentity_hom_app Z' W', adj.tensorIdentity_hom_app Z W]
   exact adj.unit_app_tensor_comp_μ_naturality_left f N
 

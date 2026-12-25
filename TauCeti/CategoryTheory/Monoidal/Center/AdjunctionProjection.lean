@@ -72,9 +72,8 @@ theorem rightAdjointTensorUnitIso_hom (Z : Center C) :
 theorem rightAdjointProjectionIso_naturality_left {Z Z' : Center C}
     (f : Z ⟶ Z') (X : C) :
     f ▷ R.obj X ≫ (rightAdjointProjectionIso adj Z').hom.app X =
-      (rightAdjointProjectionIso adj Z).hom.app X ≫ R.map (f.f ▷ X) := by
-  let := adj.rightAdjointLaxMonoidal
-  exact adj.tensorIdentity_naturality_left f X
+      (rightAdjointProjectionIso adj Z).hom.app X ≫ R.map (f.f ▷ X) :=
+  adj.tensorIdentity_naturality_left f X
 
 /-- The natural isomorphism `tensorRight (R(𝟙)) ≅ Center.forget C ⋙ R`. -/
 def rightAdjointTensorUnitNatIso :
