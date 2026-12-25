@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.UniformRing
 public import Mathlib.Topology.Algebra.Valued.WithVal
 public import TauCeti.Topology.Algebra.Valued.WithVal
-import Mathlib.Topology.UniformSpace.CompleteSeparated
+import TauCeti.Topology.Algebra.UniformRing
 
 /-!
 # Completion of a valued field along a dense subfield
@@ -19,57 +19,17 @@ precision `w r` with `r ≠ 0`. Then `ι` induces an isomorphism of the completi
 
 ## Main definitions
 
-* `IsUniformInducing.completionRingEquiv`: a uniformly inducing ring map with dense range induces
-  an isomorphism of completions.
-* `Valuation.completionRingEquivOfDense`: the case of valued division rings.
+* `Valuation.completionRingEquivOfDense`: the isomorphism of completions.
+
+## Main results
+
+* `Valuation.isUniformInducing_withValMap`: a map of valued division rings with compatible
+  valuations and coinitial values is uniformly inducing.
 -/
 
 public section
 
 open Topology UniformSpace
-
-namespace IsUniformInducing
-
-variable {R S : Type*} [Ring R] [UniformSpace R] [IsTopologicalRing R] [IsUniformAddGroup R]
-  [Ring S] [UniformSpace S] [IsTopologicalRing S] [IsUniformAddGroup S] {f : R →+* S}
-
-private theorem isUniformInducing_mapRingHom (hf : IsUniformInducing f) :
-    IsUniformInducing (Completion.mapRingHom f hf.uniformContinuous.continuous) :=
-  Completion.isUniformInducing_extension ((Completion.isUniformInducing_coe _).comp hf)
-
-/-- A uniformly inducing ring map with dense range induces an isomorphism of completions. -/
-noncomputable def completionRingEquiv (hf : IsUniformInducing f) (hd : DenseRange f) :
-    Completion R ≃+* Completion S :=
-  have hc := hf.uniformContinuous.continuous
-  RingEquiv.ofBijective (Completion.mapRingHom f hc) <| by
-    have hΦ : IsUniformInducing (Completion.mapRingHom f hc) := isUniformInducing_mapRingHom hf
-    have hdense : DenseRange (Completion.mapRingHom f hc) := by
-      refine (Completion.denseRange_coe.comp hd (Completion.continuous_coe _)).mono ?_
-      rintro _ ⟨a, rfl⟩
-      exact ⟨a, Completion.mapRingHom_coe hc a⟩
-    refine ⟨hΦ.injective, ?_⟩
-    rw [← Set.range_eq_univ, ← hdense.closure_range]
-    exact (IsComplete.isClosed hΦ.isComplete_range).closure_eq.symm
-
-/-- The underlying function of `completionRingEquiv` is `Completion.map f`. -/
-theorem coe_completionRingEquiv (hf : IsUniformInducing f) (hd : DenseRange f) :
-    ⇑(hf.completionRingEquiv hd) = Completion.map f := by
-  -- `RingEquiv.ofBijective` and `Completion.mapRingHom` keep the underlying function
-  rfl
-
-/-- The isomorphism of completions is uniformly inducing. -/
-theorem isUniformInducing_completionRingEquiv (hf : IsUniformInducing f) (hd : DenseRange f) :
-    IsUniformInducing (hf.completionRingEquiv hd) := by
-  rw [coe_completionRingEquiv]
-  exact isUniformInducing_mapRingHom hf
-
-/-- The isomorphism of completions extends `f`. -/
-@[simp]
-theorem completionRingEquiv_coe (hf : IsUniformInducing f) (hd : DenseRange f) (a : R) :
-    hf.completionRingEquiv hd a = (f a : Completion S) :=
-  Completion.mapRingHom_coe hf.uniformContinuous.continuous a
-
-end IsUniformInducing
 
 namespace Valuation
 
@@ -78,10 +38,10 @@ variable {K L : Type*} [DivisionRing K] [DivisionRing L] {Γ₀ Λ₀ : Type*}
 
 variable (v : Valuation K Γ₀) (w : Valuation L Λ₀) (ι : K →+* L)
 
-/-- A map of valued fields with compatible valuations and dense image induces a uniform
-embedding of the underlying uniform spaces. -/
-theorem isUniformInducing_withValMap_of_dense (h : (w.comap ι).IsEquiv v)
-    (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
+/-- A map of valued division rings with compatible valuations is uniformly inducing when every
+nonzero value of `w` bounds the value of some nonzero element of `K` from above. -/
+theorem isUniformInducing_withValMap (h : (w.comap ι).IsEquiv v)
+    (hc : ∀ r : L, r ≠ 0 → ∃ a, a ≠ 0 ∧ w (ι a) ≤ w r) :
     IsUniformInducing (WithVal.map v w ι) := by
   refine AddMonoidHom.isUniformInducing_of_isInducing (f := WithVal.map v w ι)
     (IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr ?_)
@@ -89,18 +49,12 @@ theorem isUniformInducing_withValMap_of_dense (h : (w.comap ι).IsEquiv v)
   refine ((hasBasis_nhds_zero_withVal w).comap _).to_hasBasis (fun y hy ↦ ?_) fun a ha ↦ ?_
   · have hy' : y.ofVal ≠ 0 := fun h0 ↦
       hy (WithVal.ofVal_injective w (by rw [h0, WithVal.ofVal_zero]))
-    obtain ⟨a, ha⟩ := hd y.ofVal y.ofVal hy'
-    have hwa : w (ι a) = w y.ofVal := Valuation.map_eq_of_sub_lt _ ha
-    have ha0 : a ≠ 0 := by
-      rintro rfl
-      rw [map_zero, map_zero] at hwa
-      exact (w.ne_zero_iff.mpr hy') hwa.symm
+    obtain ⟨a, ha0, hwa⟩ := hc y.ofVal hy'
     refine ⟨WithVal.toVal v a, fun h0 ↦ ha0 (WithVal.toVal_injective v
       (by rw [h0, WithVal.toVal_zero])), fun x hx ↦ ?_⟩
     -- `WithVal.map v w ι x` is `WithVal.toVal w (ι x.ofVal)` by `WithVal.map_apply`
     change w (ι x.ofVal) < w y.ofVal
-    rw [← hwa]
-    exact h.lt_iff_lt.mpr hx
+    exact (h.lt_iff_lt.mpr hx).trans_le hwa
   · have ha' : a.ofVal ≠ 0 := fun h0 ↦
       ha (WithVal.ofVal_injective v (by rw [h0, WithVal.ofVal_zero]))
     refine ⟨WithVal.toVal w (ι a.ofVal), fun h0 ↦ ?_, fun x hx ↦ ?_⟩
@@ -132,7 +86,14 @@ induced by a map `ι : K →+* L` of valued fields with dense image. -/
 noncomputable def completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
     (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
     v.Completion ≃+* w.Completion :=
-  (isUniformInducing_withValMap_of_dense v w ι h hd).completionRingEquiv
+  have hc : ∀ r : L, r ≠ 0 → ∃ a, a ≠ 0 ∧ w (ι a) ≤ w r := fun r hr ↦ by
+    obtain ⟨a, ha⟩ := hd r r hr
+    have hwa : w (ι a) = w r := Valuation.map_eq_of_sub_lt _ ha
+    refine ⟨a, ?_, hwa.le⟩
+    rintro rfl
+    rw [map_zero, map_zero] at hwa
+    exact (w.ne_zero_iff.mpr hr) hwa.symm
+  (isUniformInducing_withValMap v w ι h hc).completionRingEquiv
     (denseRange_withValMap_of_dense v w ι hd)
 
 variable {v w ι}

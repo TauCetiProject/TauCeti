@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Ring.Ideal
 public import TauCeti.RingTheory.IntegralClosure.PowRelation
 public import TauCeti.Topology.Algebra.IsUniformGroup.Subring
 public import TauCeti.Topology.Algebra.Ring.Subring
+import TauCeti.Topology.Algebra.UniformRing
 
 /-!
 # Completions of nonarchimedean groups and rings
@@ -254,9 +255,8 @@ variable {A : Type*} [Ring A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologi
 /-- Completion preserves the uniform embedding of a subring into its ambient ring. -/
 theorem isUniformEmbedding_mapRingHom_subtype (G : Subring A) :
     IsUniformEmbedding (Completion.mapRingHom G.subtype (by fun_prop)) := by
-  exact (Completion.isUniformInducing_extension
-    ((Completion.isUniformInducing_coe A).comp
-      isUniformEmbedding_subtypeVal.isUniformInducing)).isUniformEmbedding
+  exact (IsUniformInducing.isUniformInducing_mapRingHom (f := G.subtype)
+    isUniformEmbedding_subtypeVal.isUniformInducing).isUniformEmbedding
 
 /-- The image of the completion of a subring is the closure of its image in the ambient
 completion. No openness or separation assumption on the original ring is needed. -/
