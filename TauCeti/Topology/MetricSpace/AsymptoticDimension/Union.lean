@@ -116,7 +116,9 @@ theorem asdim_union (s t : Set X) : asdim ↥(s ∪ t) = max (asdim s) (asdim t)
   · exact h ▸ le_top
   · obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 h
     rw [← hn]
-    simpa using hn.ge
+    have hs : AsdimLE s n := asdim_le_iff.1 ((le_max_left _ _).trans hn.ge)
+    have ht : AsdimLE t n := asdim_le_iff.1 ((le_max_right _ _).trans hn.ge)
+    exact asdim_le_iff.2 (hs.union ht)
 
 /-- The asymptotic dimension of a union indexed by a finite set is the largest asymptotic
 dimension of a member, and `0` for the empty union. -/

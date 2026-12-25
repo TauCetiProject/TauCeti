@@ -28,17 +28,16 @@ namespace TauCeti
 /-- The closed half-lines of the real line are isometric through negation and cover the line, so
 each has asymptotic dimension `1`. -/
 example : asdim (Iic (0 : ℝ)) = 1 ∧ asdim (Ici (0 : ℝ)) = 1 := by
-  have hle : asdim (Iic (0 : ℝ)) ≤ asdim (Ici (0 : ℝ)) :=
-    Isometry.asdim_le (f := fun x ↦ ⟨-x, neg_nonneg.2 x.property⟩) <|
-      Isometry.of_dist_eq fun x y ↦ by
-        rw [Subtype.dist_eq, Subtype.dist_eq, Real.dist_eq, Real.dist_eq, neg_sub_neg, abs_sub_comm]
-  have hge : asdim (Ici (0 : ℝ)) ≤ asdim (Iic (0 : ℝ)) :=
-    Isometry.asdim_le (f := fun x ↦ ⟨-x, neg_nonpos.2 x.property⟩) <|
-      Isometry.of_dist_eq fun x y ↦ by
-        rw [Subtype.dist_eq, Subtype.dist_eq, Real.dist_eq, Real.dist_eq, neg_sub_neg, abs_sub_comm]
+  have e : Iic (0 : ℝ) ≃ᵢ Ici (0 : ℝ) :=
+    { toFun x := ⟨-x, neg_nonneg.2 x.property⟩
+      invFun x := ⟨-x, neg_nonpos.2 x.property⟩
+      left_inv x := by simp
+      right_inv x := by simp
+      isometry_toFun := Isometry.of_dist_eq fun x y ↦ by
+        simp [Subtype.dist_eq, Real.dist_eq, neg_add_eq_sub, abs_sub_comm] }
   have h := asdim_union (Iic (0 : ℝ)) (Ici 0)
-  rw [Iic_union_Ici, asdim_univ, asdim_real, hge.antisymm hle, max_self] at h
-  exact ⟨h.symm, hge.antisymm hle ▸ h.symm⟩
+  rw [Iic_union_Ici, asdim_univ, asdim_real, e.asdim_eq, max_self] at h
+  exact ⟨e.asdim_eq.trans h.symm, h.symm⟩
 
 /-- The rational numbers, a dense subset of the real line, have asymptotic dimension `1`. -/
 example : asdim (range ((↑) : ℚ → ℝ)) = 1 :=
