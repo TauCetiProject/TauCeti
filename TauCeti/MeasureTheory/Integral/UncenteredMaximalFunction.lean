@@ -302,11 +302,9 @@ theorem ae_enorm_lt_top_of_uncenteredMaximalFunction_ne_top {f : X → F} {x₀ 
     (hf : AEMeasurable (fun x ↦ ‖f x‖ₑ) μ) (hball : ∀ r, μ (ball x₀ r) ≠ ∞)
     (hx₀ : uncenteredMaximalFunction μ f x₀ ≠ ∞) : ∀ᵐ x ∂μ, ‖f x‖ₑ < ∞ := by
   rw [← Measure.restrict_univ (μ := μ), ← iUnion_ball_nat_succ x₀, ae_restrict_iUnion_iff]
-  refine fun n ↦ ae_lt_top' hf.restrict fun hint ↦ hx₀ ?_
-  have hav := setLAverage_le_uncenteredMaximalFunction μ f
-    (mem_ball_self (by positivity) : x₀ ∈ ball x₀ ((n : ℝ) + 1))
-  rw [setLAverage_eq, hint, ENNReal.top_div_of_ne_top (hball _)] at hav
-  exact top_le_iff.1 hav
+  exact fun n ↦ ae_lt_top' hf.restrict <| ne_top_of_le_ne_top (ENNReal.mul_ne_top (hball _) hx₀)
+    (setLIntegral_ball_le_measure_mul_uncenteredMaximalFunction (hball _)
+      (mem_ball_self (by positivity)))
 
 /-- The uncentred maximal function is subadditive. Only the norm of the first summand need be
 measurable. -/
