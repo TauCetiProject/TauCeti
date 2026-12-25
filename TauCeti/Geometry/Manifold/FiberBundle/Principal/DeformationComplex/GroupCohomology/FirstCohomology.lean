@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.Basic
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.CentralCurvature
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 /-!
-# De Rham and group cohomology of a flat connection in degree one
+# De Rham and group cohomology in degree one
 
 Let `A` be a flat connection form on a smooth principal `G`-bundle `P → B` over a connected
 σ-compact Hausdorff base without boundary, with Lie algebra `𝔤`, and let `ρ : π₁(B, b₀) →* G` be the
@@ -28,7 +29,12 @@ framed deformation space `T_fr` with `Z¹(π₁(B, b₀); 𝔤_(Ad ρ))` and wit
 `T_fr → H¹_A` and `Z¹ → H¹`
 (`TauCeti.PrincipalBundle.IsConnectionForm.adCohomologyOneEquivH1_toCohomologyOne`).
 
-For the isomorphism, the base and the model space of `𝔤` live in `Type`, because
+For a connection whose curvature is only central, `H¹_A(B; ad P)` is isomorphic to the first group
+cohomology with values in the adjoint holonomy representation of `A`
+(`TauCeti.PrincipalBundle.IsConnectionForm.nonempty_adCohomologyOne_equiv_H1`), because both
+are the quotient of the framed deformation space by the image of the coboundary of `𝔤`.
+
+For the isomorphisms, the base and the model space of `𝔤` live in `Type`, because
 `groupCohomology.H1` takes the group and the coefficients in the universe of the coefficient ring
 `ℝ`. The finite-dimensionality results need only the base in `Type`.
 
@@ -40,6 +46,8 @@ For the isomorphism, the base and the model space of `𝔤` live in `Type`, beca
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.adCohomologyOneEquivH1_toCohomologyOne`: compatibility
   with the framed deformation space.
+* `TauCeti.PrincipalBundle.IsConnectionForm.nonempty_adCohomologyOne_equiv_H1`: the
+  isomorphism for a connection with central curvature.
 * `TauCeti.PrincipalBundle.adFramedDeformationSpace.finiteDimensional_of_fg`,
   `TauCeti.PrincipalBundle.adCohomologyOne.finiteDimensional_of_fg`: both spaces are
   finite-dimensional when the fundamental group of the base is finitely generated, for instance
@@ -116,6 +124,31 @@ theorem adCohomologyOneEquivH1_toCohomologyOne (c : adFramedDeformationSpace hβ
   obtain ⟨b, rfl⟩ := adFramedDeformationSpace.mk_surjective hβ hA x₀ c
   rw [adFramedDeformationSpace.toCohomologyOne_mk, adCohomologyOneEquivH1_mk,
     adFramedDeformationSpaceEquivCocycles₁_mk]
+
+omit [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] in
+/-- **De Rham and group cohomology agree in degree one for central curvature.** Let `A` be a
+connection whose curvature is central, every bracket `[F_A(v, w), z]` being zero, over a connected
+σ-compact Hausdorff base. Then `H¹_A(B; ad P)` is isomorphic to the first cohomology of the
+fundamental group with coefficients in the adjoint holonomy representation of `A`
+(`TauCeti.PrincipalBundle.IsConnectionForm.centralHolonomyRepresentation`). -/
+theorem nonempty_adCohomologyOne_equiv_H1
+    (hF' : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :
+    Nonempty (adCohomologyOne hβ hA ≃ₗ[ℝ]
+      groupCohomology.H1 (Rep.of (centralHolonomyRepresentation hβ hA hF' x₀ hx₀))) := by
+  obtain ⟨Ψ, hΨ⟩ := exists_adFramedDeformationSpace_equiv_cocycles₁ hβ hA hF' x₀ hx₀
+  -- Both sides are the quotient of `T_fr` by the image of the coboundary of `𝔤`.
+  have hker : LinearMap.ker (adFramedDeformationSpace.toCohomologyOne hβ hA x₀) = LinearMap.ker
+      ((groupCohomology.H1π (Rep.of (centralHolonomyRepresentation hβ hA hF' x₀ hx₀))).hom ∘ₗ
+        Ψ.toLinearMap) := by
+    ext c
+    rw [← adFramedDeformationSpace.range_coboundary hβ hA x₀ hF', LinearMap.mem_ker]
+    refine Iff.trans ?_ (groupCohomology.H1π_eq_zero_iff (Ψ c)).symm
+    refine exists_congr fun v ↦ ?_
+    rw [← hΨ, DFunLike.coe_fn_eq, Ψ.injective.eq_iff]
+  exact ⟨((LinearMap.quotKerEquivOfSurjective _
+    (adFramedDeformationSpace.toCohomologyOne_surjective hβ hA x₀)).symm.trans
+      (Submodule.quotEquivOfEq _ _ hker)).trans (LinearMap.quotKerEquivOfSurjective _
+        ((groupCohomology.H1π_surjective _).comp Ψ.surjective))⟩
 
 end TauCeti.PrincipalBundle.IsConnectionForm
 
