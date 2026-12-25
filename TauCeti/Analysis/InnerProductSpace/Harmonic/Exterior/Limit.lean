@@ -17,7 +17,7 @@ import TauCeti.Geometry.Euclidean.Inversion
 
 In dimension `n ≥ 3`, a function `u` harmonic on `{‖x‖ > R}` and bounded below or bounded above
 near infinity has a finite limit `c` there, and `u x - c = O(‖x‖ ^ (2 - n))`
-(`TauCeti.exists_tendsto_cocompact_of_isBoundedUnder`).
+(`TauCeti.exists_tendsto_cocompact_of_harmonicOnNhd_of_isBoundedUnder`).
 
 A bound on one side is needed: a nonzero linear function is harmonic and has no limit at infinity.
 The rate is attained by `‖x‖ ^ (2 - n)`.
@@ -88,7 +88,7 @@ private theorem exists_eventually_eq_add_of_isBoundedUnder_ge (hE : 3 ≤ finran
 /-- **The limit at infinity.** In dimension `n ≥ 3`, a function harmonic on `{‖x‖ > R}` and bounded
 below or bounded above near infinity has a finite limit `c` at infinity, and
 `u x - c = O(‖x‖ ^ (2 - n))`. -/
-theorem exists_tendsto_cocompact_of_isBoundedUnder (hE : 3 ≤ finrank ℝ E)
+theorem exists_tendsto_cocompact_of_harmonicOnNhd_of_isBoundedUnder (hE : 3 ≤ finrank ℝ E)
     (hu : HarmonicOnNhd u {x | R < ‖x‖})
     (hb : IsBoundedUnder (· ≥ ·) (cocompact E) u ∨ IsBoundedUnder (· ≤ ·) (cocompact E) u) :
     ∃ c : ℝ, Tendsto u (cocompact E) (𝓝 c) ∧
