@@ -357,6 +357,21 @@ theorem mem_formsOfTypeOfLevel_iff (K : Subgroup (finiteAdelicUnitaryGroup E ι)
   rw [formsOfTypeOfLevel, Submodule.mem_inf, Subrepresentation.mem_toSubmodule,
     mem_boundedAutomorphicFunctionsOfLevel_iff]
 
+/-- A form of type `e` has level `K` exactly when right translation by every `k ∈ K` fixes it. -/
+theorem val_mem_formsOfTypeOfLevel_iff (K : Subgroup (finiteAdelicUnitaryGroup E ι))
+    (v : (V.formsOfType μ e).toSubmodule) :
+    v.val ∈ V.formsOfTypeOfLevel μ e K ↔
+      ∀ k ∈ K, (V.formsOfType μ e).toRepresentation k v = v := by
+  rw [mem_formsOfTypeOfLevel_iff]
+  refine ⟨fun hv k hk ↦ Subtype.ext (BoundedAutomorphicFunction.ext fun g ↦ ?_),
+    fun h ↦ ⟨v.prop, fun k hk g ↦ ?_⟩⟩
+  · rw [Subrepresentation.coe_toRepresentation_apply, boundedAutomorphicRepresentation_apply]
+    exact hv.2 k hk g
+  · have := congrArg (fun F ↦ (F.val : V.BoundedAutomorphicFunction) g) (h k hk)
+    simp only [Subrepresentation.coe_toRepresentation_apply,
+      boundedAutomorphicRepresentation_apply] at this
+    exact this
+
 /-- **Rescaling the measure at a level.** For a scalar `c ≠ ∞`, the forms of type `e` and level `K`
 for the measure `c • μ` are the forms of type `c e` and level `K` for `μ`. -/
 theorem formsOfTypeOfLevel_smul_measure {c : ENNReal} (hc : c ≠ ⊤)

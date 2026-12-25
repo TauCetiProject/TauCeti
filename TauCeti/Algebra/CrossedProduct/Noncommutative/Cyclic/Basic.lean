@@ -10,6 +10,7 @@ public import TauCeti.Algebra.CrossedProduct.Noncommutative.Basic
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Complex.Module
 import TauCeti.Data.Nat.Carry
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # Cyclic crossed systems
@@ -50,12 +51,11 @@ variable {k : Type u} {S : Type v} [CommSemiring k] [Semiring S] [_root_.Algebra
 private theorem pow_apply_mul_pow_div {σ : S ≃ₐ[k] S} {n : ℕ} {b : S}
     (hσ : ∀ s, (σ ^ n) s * b = b * s) (i : ℕ) (s : S) :
     (σ ^ i) s * b ^ (i / n) = b ^ (i / n) * (σ ^ (i % n)) s := by
-  -- The product `(x, y) ↦ x y` intertwines `(x, y) ↦ (σ^n(x), b y)` with multiplication by `b`.
-  have h : Function.Semiconj (fun p : S × S ↦ p.1 * p.2) (Prod.map ⇑(σ ^ n) (b * ·)) (b * ·) :=
-    fun p ↦ by simp only [Prod.map_fst, Prod.map_snd, ← mul_assoc, hσ]
-  have h' := h.iterate_right (i / n) ((σ ^ (i % n)) s, 1)
-  simpa only [Prod.map_iterate, Prod.map_apply, mul_left_iterate, mul_one, ← AlgEquiv.coe_pow,
-    ← pow_mul, ← AlgEquiv.mul_apply, ← pow_add, Nat.div_add_mod] using h'
+  -- Multiplication by `b` is equivariant along `σ^n` for the action of `S` on itself.
+  have h := (iterate_smul_of_equivariant (S := (b * ·)) (d := ⇑(σ ^ n))
+    (fun v y ↦ by simp only [smul_eq_mul, ← mul_assoc, hσ]) ((σ ^ (i % n)) s) 1 (i / n)).symm
+  simpa only [smul_eq_mul, mul_left_iterate, mul_one, ← AlgEquiv.coe_pow,
+    ← pow_mul, ← AlgEquiv.mul_apply, ← pow_add, Nat.div_add_mod] using h
 
 variable (σ : S ≃ₐ[k] S) (n : ℕ) [NeZero n] (b : Sˣ) (hb : σ b = b)
   (hσ : ∀ s, (σ ^ n) s * b = b * s)
