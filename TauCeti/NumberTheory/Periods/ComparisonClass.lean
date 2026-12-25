@@ -167,9 +167,8 @@ theorem mk_eq_mk_iff_exists_forall (x y : (E ⊗[ℚ] ℂ)ˣ) :
     funext σ
     simpa using hu σ
 
-/-- Component classes can all be trivial while the simultaneous period class is nontrivial.
-For a field with two distinct embeddings, use a tuple equal to two at one embedding and one
-elsewhere. -/
+/-- If `E` has two distinct complex embeddings, there is a nontrivial simultaneous period class
+whose component at every embedding is trivial. -/
 theorem exists_ne_one_forall_component_eq_one [Nontrivial (E →ₐ[ℚ] ℂ)] :
     ∃ c : ComplexPeriodClass E, c ≠ 1 ∧ ∀ σ, component E σ c = 1 := by
   classical
@@ -177,6 +176,7 @@ theorem exists_ne_one_forall_component_eq_one [Nontrivial (E →ₐ[ℚ] ℂ)] :
   let e := TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPiOfSplits ℚ E ℂ
     (fun _ ↦ IsAlgClosed.splits _)
   let u : Eˣ := Units.mk0 2 (by norm_num)
+  -- Use the tuple that is two at σ and one at every other embedding.
   let v : (E →ₐ[ℚ] ℂ) → ℂˣ := fun φ ↦
     if φ = σ then Units.map (φ : E →* ℂ) u else 1
   let x : (E ⊗[ℚ] ℂ)ˣ := Units.map e.symm.toRingHom.toMonoidHom
