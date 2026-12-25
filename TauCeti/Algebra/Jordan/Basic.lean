@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Jordan.Basic
 public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.Algebra.Ring.IsFormallyReal
+public import Mathlib.RingTheory.NonUnitalSubsemiring.Defs
 public import TauCeti.Algebra.Regular.SMul
 import TauCeti.Algebra.Ring.IsFormallyReal
 
@@ -25,6 +26,9 @@ The commutation and annihilation laws at an idempotent,
 euclidean-jordan (https://github.com/ehrlich-b/euclidean-jordan),
 `EuclideanJordan/PeirceMul.lean` at a83407e4.
 
+A subsemiring without unit of a commutative Jordan ring is again a commutative Jordan ring
+(`NonUnitalSubsemiringClass.instIsCommJordan`), whatever unit of its own it may have.
+
 In a formally real Jordan ring, an element with `x ∘ (x ∘ x) = x ∘ x` is idempotent
 (`isIdempotentElem_of_mul_mul_self_eq_mul_self`): by the Jordan identity `(x² - x)²` vanishes.
 
@@ -35,6 +39,12 @@ In a formally real Jordan ring, an element with `x ∘ (x ∘ x) = x ∘ x` is i
 -/
 
 public section
+
+/-- A subsemiring without unit of a commutative Jordan ring is a commutative Jordan ring. -/
+instance NonUnitalSubsemiringClass.instIsCommJordan {S J : Type*}
+    [NonUnitalNonAssocCommSemiring J] [IsCommJordan J] [SetLike S J]
+    [NonUnitalSubsemiringClass S J] (s : S) : IsCommJordan s where
+  lmul_comm_rmul_rmul a b := Subtype.ext (IsCommJordan.lmul_comm_rmul_rmul (a : J) b)
 
 namespace TauCeti.Jordan
 
