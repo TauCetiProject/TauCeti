@@ -224,7 +224,11 @@ noncomputable def iteratedSlicePullbackIso :
       Over.pullback P ⊤ (X := Limits.pullback U.hom f) (pullback.fst U.hom f) :=
   -- both proofs hold because `Over.pullback_map_left` is a definitional equality
   NatIso.ofComponents (fun W ↦ Over.isoMk (pullbackRightPullbackFstIso U.hom f W.hom).symm
-      (CategoryTheory.Over.pullbackRightPullbackFstIso_inv_snd f U.hom W.toComma))
+      (pullback.hom_ext
+        ((Category.assoc _ _ _).trans <|
+          (pullbackRightPullbackFstIso_inv_snd_fst _ _ _).trans (pullback.lift_fst _ _ _).symm)
+        ((Category.assoc _ _ _).trans <|
+          (pullbackRightPullbackFstIso_inv_snd_snd _ _ _).trans (pullback.lift_snd _ _ _).symm)))
     (fun h ↦ Over.Hom.ext
       (CategoryTheory.Over.pullbackRightPullbackFstIso_inv_comp_pullback_map f U.hom
         ((Over.forget P ⊤ U.left).map h)).symm)
