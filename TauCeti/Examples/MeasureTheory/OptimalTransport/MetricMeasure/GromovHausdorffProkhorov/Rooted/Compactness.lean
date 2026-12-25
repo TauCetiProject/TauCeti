@@ -1,0 +1,115 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+import Mathlib.MeasureTheory.Measure.Prokhorov
+import TauCeti.Examples.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.TotallyBounded
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Compactness
+
+/-!
+# Examples: limits of roots
+
+Checks of the comparison between the rooted and the unrooted Gromov–Hausdorff–Prokhorov distances:
+the factor `2` lost when a root is chosen in the second space is attained, and roots may converge
+only along a subsequence. The rooted probability spaces with one compact carrier are sequentially
+compact, and spaces of more and more points at mutual distances `1` have no convergent subsequence,
+whatever their roots.
+-/
+
+open MeasureTheory Filter Set TauCeti TauCeti.Examples.GromovHausdorffProkhorov
+open scoped ENNReal Topology unitInterval
+
+/-- The factor `2` is attained: the interval `[-1, 1]` with its mass at `0` is at distance `1` from
+a point, and at rooted distance `2` when its root is the end `1`. -/
+example :
+    let o : Icc (-1 : ℝ) 1 := ⟨0, by simp⟩
+    let e : Icc (-1 : ℝ) 1 := ⟨1, by simp⟩
+    ghpEDist (Measure.dirac o) (Measure.dirac ()) = 1 ∧
+      ⨅ y₀, rootedGHPEDist (Measure.dirac o) (Measure.dirac ()) e y₀ = 2 := by
+  intro o e
+  have h1 : ghpEDist (Measure.dirac o) (Measure.dirac ()) ≤ 1 := by
+    have h := (ghpEDist_le_rootedGHPEDist _ _ _ _).trans
+      (rootedGHPEDist_dirac_dirac_le o ())
+    refine h.trans (max_le (iSup_le fun z ↦ ?_) (by simp))
+    rw [Subtype.edist_eq, edist_dist, Real.dist_eq, ENNReal.ofReal_le_one]
+    simpa [o] using abs_le.2 z.property
+  have h2 : 2 ≤ ⨅ y₀, rootedGHPEDist (Measure.dirac o) (Measure.dirac ()) e y₀ := by
+    refine le_iInf fun y₀ ↦ ?_
+    have h := iSup_edist_le_iSup_edist_add_rootedGHPEDist (Measure.dirac ()) (Measure.dirac o) y₀ e
+    rw [rootedGHPEDist_comm] at h
+    refine le_trans (le_iSup_of_le ⟨-1, by simp⟩ ?_) (h.trans_eq (by simp))
+    rw [Subtype.edist_eq, edist_dist, Real.dist_eq]
+    norm_num [e]
+  have h3 := (Measure.dirac o).iInf_rootedGHPEDist_le_two_mul_ghpEDist (Measure.dirac ()) e
+  refine ⟨h1.antisymm ?_, (h3.trans (by simpa using mul_le_mul_right h1 2)).antisymm h2⟩
+  simpa using (ENNReal.mul_le_mul_iff_right two_ne_zero ENNReal.ofNat_ne_top).1
+    ((mul_one (2 : ℝ≥0∞)).trans_le (h2.trans h3))
+
+/-- Passing to a subsequence is needed: when the root of `[0, 1]` alternates between `0` and the
+midpoint, the unrooted spaces are constant, but the rooted ones have no limit, compact or not. This
+holds for every measure on `[0, 1]`. -/
+example (μ : Measure I) {Y : Type*} [PseudoEMetricSpace Y] [MeasurableSpace Y] (ν : Measure Y)
+    (y : Y) :
+    ¬ Tendsto (fun n : ℕ ↦ rootedGHPEDist μ ν (if Even n then 0 else unitInterval.half) y)
+      atTop (𝓝 0) := by
+  intro h
+  -- The rooted distance to `(Y, y, ν)` would vanish for both roots, hence preserve the radius.
+  have h0 : rootedGHPEDist μ ν 0 y = 0 := by
+    have h' := h.comp (strictMono_mul_left_of_pos two_pos).tendsto_atTop
+    simpa [Function.comp_def] using h'
+  have h1 : rootedGHPEDist μ ν unitInterval.half y = 0 := by
+    have h' := h.comp ((strictMono_mul_left_of_pos two_pos).add_const 1).tendsto_atTop
+    simpa [Function.comp_def, Nat.even_add_one] using h'
+  have hle : ⨆ x, edist (0 : I) x ≤ ⨆ x, edist unitInterval.half x :=
+    calc ⨆ x, edist (0 : I) x ≤ ⨆ z, edist y z := by
+          simpa [rootedGHPEDist_comm ν μ, h0] using
+            iSup_edist_le_iSup_edist_add_rootedGHPEDist ν μ y 0
+      _ ≤ ⨆ x, edist unitInterval.half x := by
+          simpa [h1] using iSup_edist_le_iSup_edist_add_rootedGHPEDist μ ν unitInterval.half y
+  have hhalf : ⨆ x, edist unitInterval.half x ≤ ENNReal.ofReal 2⁻¹ := iSup_le fun x ↦ by
+    rw [edist_dist]
+    exact ENNReal.ofReal_le_ofReal
+      (by simpa [Subtype.dist_eq] using
+        Metric.mem_closedBall'.1 (unitInterval.eq_closedBall.subset x.property))
+  have hone : (1 : ℝ≥0∞) ≤ ENNReal.ofReal 2⁻¹ := by
+    simpa [edist_dist, Subtype.dist_eq] using (le_iSup _ (1 : I)).trans (hle.trans hhalf)
+  norm_num at hone
+
+/-- On one compact carrier, any sequence of roots and probability measures has a subsequence along
+which the rooted spaces converge to a rooted space on the same carrier. -/
+example {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
+    (x : ℕ → X) (μ : ℕ → ProbabilityMeasure X) :
+    ∃ (y : X) (ν : ProbabilityMeasure X) (φ : ℕ → ℕ), StrictMono φ ∧
+      Tendsto (fun n ↦ rootedGHPEDist (μ (φ n) : Measure X) (ν : Measure X) (x (φ n)) y)
+        atTop (𝓝 0) := by
+  obtain ⟨ν, φ, hφ, hν⟩ := CompactSpace.tendsto_subseq μ
+  have hLP := tendsto_iff_edist_tendsto_0.1
+    ((LevyProkhorov.continuous_ofMeasure_probabilityMeasure.tendsto ν).comp hν)
+  simp only [Function.comp_apply, LevyProkhorov.edist_probabilityMeasure_def] at hLP
+  have h : Tendsto (fun n ↦ ghpEDist (μ (φ n) : Measure X) (ν : Measure X)) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hLP (fun _ ↦ zero_le)
+      fun _ ↦ ghpEDist_le_levyProkhorovEDist _ _
+  obtain ⟨y, ψ, hψ, hy⟩ := h.exists_subseq_tendsto_rootedGHPEDist (x ∘ φ)
+  exact ⟨y, ν, φ ∘ ψ, hφ.comp hψ, hy⟩
+
+/-- For the rooted distance, the spaces of `n + 1` points at mutual distances `1` have no
+subsequence converging to a space with measurable open sets, whatever their roots and measures. -/
+example (x : ∀ n, Vertices (n + 1)) (μ : ∀ n, Measure (Vertices (n + 1))) {φ : ℕ → ℕ}
+    (hφ : StrictMono φ) {Y : Type*} [PseudoEMetricSpace Y] [MeasurableSpace Y]
+    [OpensMeasurableSpace Y] (ν : Measure Y) (y : Y) :
+    ¬ Tendsto (fun n ↦ rootedGHPEDist (μ (φ n)) ν (x (φ n)) y) atTop (𝓝 0) := by
+  intro h
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (h.eventually_lt_const (u := 1 / 2 / 2) (by simp))
+  have hlt : ghpEDist (μ (φ (N + 1))) (μ (φ N)) < 1 / 2 :=
+    calc ghpEDist (μ (φ (N + 1))) (μ (φ N))
+        ≤ rootedGHPEDist (μ (φ (N + 1))) (μ (φ N)) (x _) (x _) := ghpEDist_le_rootedGHPEDist _ _ _ _
+      _ ≤ rootedGHPEDist (μ (φ (N + 1))) ν (x _) y + rootedGHPEDist ν (μ (φ N)) y (x _) :=
+          rootedGHPEDist_triangle _ _ _ _ _ _
+      _ < 1 / 2 / 2 + 1 / 2 / 2 := by
+          rw [rootedGHPEDist_comm ν]
+          exact ENNReal.add_lt_add (hN _ N.le_succ) (hN _ le_rfl)
+      _ = 1 / 2 := ENNReal.add_halves _
+  exact (half_le_ghpEDist_vertices (Nat.succ_lt_succ (hφ N.lt_succ_self)) _ _).not_gt hlt
