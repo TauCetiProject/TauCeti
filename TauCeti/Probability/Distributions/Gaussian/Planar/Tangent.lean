@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Probability.Distributions.Gaussian.Cdf
+public import TauCeti.Probability.Distributions.Gaussian.Planar.HalfPlane
 public import TauCeti.Analysis.Convex.Strong
 import TauCeti.Probability.HasLaw
 
@@ -36,25 +36,6 @@ public section
 open Set MeasureTheory ProbabilityTheory
 
 namespace TauCeti.Probability
-
-private theorem measureReal_prod_gaussianReal_halfplane (b s : ℝ) :
-    ((gaussianReal 0 1).prod (gaussianReal 0 1)).real
-        {z : ℝ × ℝ | b * z.1 + z.2 ≤ s} =
-      cdf (gaussianReal 0 1) (s / √(1 + b ^ 2)) := by
-  have hX := gaussianReal_const_mul (measurePreserving_fst (μ := gaussianReal 0 1)
-    (ν := gaussianReal 0 1)).hasLaw b
-  have hY := (measurePreserving_snd (μ := gaussianReal 0 1)
-    (ν := gaussianReal 0 1)).hasLaw
-  have hi := indepFun_prod (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
-    (X := fun x : ℝ ↦ b * x) (Y := id) (by fun_prop) measurable_id
-  have hZ : HasLaw (fun z : ℝ × ℝ ↦ b * z.1 + z.2)
-      (gaussianReal 0 (NNReal.mk (b ^ 2) (sq_nonneg b) + 1))
-      ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
-    refine ⟨by fun_prop, ?_⟩
-    simpa only [mul_zero, mul_one, zero_add, Pi.add_def, id_eq] using
-      gaussianReal_add_gaussianReal_of_indepFun hi hX hY
-  rw [hZ.measureReal_le_eq_cdf, cdf_gaussianReal_eq_cdf_zero_one 0 (by positivity)]
-  simp only [sub_zero, NNReal.coe_add, NNReal.coe_mk, NNReal.coe_one, add_comm]
 
 /-- A set symmetric about the vertical axis and lying in a supporting half-plane has
 Gaussian mass at most `2 * Φ(u) - Φ(s)`, where `s` is the vertical intercept and
