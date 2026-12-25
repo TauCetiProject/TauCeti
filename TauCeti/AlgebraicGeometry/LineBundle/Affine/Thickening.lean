@@ -56,19 +56,3 @@ theorem pullback_bijective_of_isFirstOrderThickening (i : X ⟶ Y) [IsAffine Y]
   pullback_bijective_of_isNilpotent_ker i (IsFirstOrderThickening.isNilpotent_ker i)
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
-
-namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
-
-/-- Every line bundle lifts up to isomorphism through a nilpotent closed immersion into an
-affine scheme. -/
-theorem exists_lift_of_isNilpotent_ker {X S : Scheme.{u}} (i : X ⟶ S) [IsAffine S]
-    [IsClosedImmersion i] (hnil : IsNilpotent i.ker) (L : InvertibleSheaf X) :
-    ∃ N : InvertibleSheaf S, Nonempty ((Scheme.Modules.pullback i).obj N.obj ≅ L.obj) := by
-  obtain ⟨c, hc⟩ := (LineBundleClass.pullback_bijective_of_isNilpotent_ker i hnil).2
-    (LineBundleClass.mk L)
-  obtain ⟨N, rfl⟩ := LineBundleClass.mk_surjective c
-  refine ⟨N, ?_⟩
-  simpa only [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff,
-    InvertibleSheaf.pullback_obj_obj] using hc
-
-end TauCeti.AlgebraicGeometry.InvertibleSheaf
