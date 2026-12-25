@@ -524,25 +524,42 @@ private theorem cylinderQ_preimage_image_B_subset :
         ((cylinderQ : CutHalfCylinder → HalfCylinder) '' cylinderB) ⊆ cylinderB := by
   rw [cylinderB_eq, Set.preimage_image_preimage]
 
+private theorem cylinder_doubled_iff (x : HalfCylinder) :
+    (∃ y₁ y₂ : CutHalfCylinder, y₁ ≠ y₂ ∧ cylinderQ y₁ = x ∧ cylinderQ y₂ = x) ↔
+      x ∈ cylinderRay.finiteRay := by
+  rw [cylinder_finiteRay, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨y₁, y₂, hne, hq1, hq2⟩
+    by_contra hx
+    simp only [cylinderQ_apply, Prod.ext_iff] at hq1 hq2
+    obtain ⟨hq1', hr1⟩ := hq1
+    obtain ⟨hq2', hr2⟩ := hq2
+    have hf : AddCircle.ofUnitInterval (1 : ℝ) y₁.1 =
+        AddCircle.ofUnitInterval (1 : ℝ) y₂.1 := hq1'.trans hq2'.symm
+    rcases (AddCircle.ofUnitInterval_eq_ofUnitInterval_iff (p := 1)).mp hf with h | ⟨h, -⟩ | ⟨h, -⟩
+    · exact hne (Prod.ext h (hr1.trans hr2.symm))
+    · apply hx
+      rw [← hq1', h]
+      exact AddCircle.ofUnitInterval_zero
+    · apply hx
+      rw [← hq1', h]
+      exact AddCircle.ofUnitInterval_one
+  · intro hx
+    have hxpair : x = (0, x.2) := Prod.ext hx rfl
+    rw [hxpair]
+    refine ⟨(0, x.2), (1, x.2), ?_, ?_, ?_⟩
+    · intro h
+      have h' : ((0 : I) : ℝ) = ((1 : I) : ℝ) :=
+        congrArg (fun y : CutHalfCylinder => (y.1 : ℝ)) h
+      norm_num at h'
+    · exact cylinderQ_zero x.2
+    · exact cylinderQ_one x.2
+
 private theorem cylinderQ_injOn_compl_B :
     Set.InjOn (cylinderQ : CutHalfCylinder → HalfCylinder) cylinderBᶜ := by
   intro y₁ hy₁ y₂ _ hq
-  simp only [cylinderQ_apply, Prod.ext_iff] at hq
-  obtain ⟨hf, hr⟩ := hq
-  have h₁0 : y₁.1 ≠ 0 := by
-    intro h0
-    apply hy₁
-    rw [mem_cylinderB]
-    exact Or.inr (Or.inl h0)
-  have h₁1 : y₁.1 ≠ 1 := by
-    intro h1
-    apply hy₁
-    rw [mem_cylinderB]
-    exact Or.inr (Or.inr h1)
-  rcases (AddCircle.ofUnitInterval_eq_ofUnitInterval_iff (p := 1)).mp hf with h | ⟨h, -⟩ | ⟨h, -⟩
-  · exact Prod.ext h hr
-  · exact absurd h h₁0
-  · exact absurd h h₁1
+  by_contra hne
+  exact hy₁ (cylinderB_eq.ge (Or.inr ((cylinder_doubled_iff _).mp ⟨y₁, y₂, hne, rfl, hq.symm⟩)))
 
 private theorem cylinderQ_image_boundary :
     (cylinderQ : CutHalfCylinder → HalfCylinder) ''
@@ -602,37 +619,6 @@ private theorem cylinderRay_injective : Function.Injective cylinderRayFun := by
       have hEq : 1 - (t₁ : ℝ) = 1 - (t₂ : ℝ) := inv_injective hsub
       apply Subtype.ext
       linarith
-
-private theorem cylinder_doubled_iff (x : HalfCylinder) :
-    (∃ y₁ y₂ : CutHalfCylinder, y₁ ≠ y₂ ∧ cylinderQ y₁ = x ∧ cylinderQ y₂ = x) ↔
-      x ∈ cylinderRay.finiteRay := by
-  rw [cylinder_finiteRay, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨y₁, y₂, hne, hq1, hq2⟩
-    by_contra hx
-    simp only [cylinderQ_apply, Prod.ext_iff] at hq1 hq2
-    obtain ⟨hq1', hr1⟩ := hq1
-    obtain ⟨hq2', hr2⟩ := hq2
-    have hf : AddCircle.ofUnitInterval (1 : ℝ) y₁.1 =
-        AddCircle.ofUnitInterval (1 : ℝ) y₂.1 := hq1'.trans hq2'.symm
-    rcases (AddCircle.ofUnitInterval_eq_ofUnitInterval_iff (p := 1)).mp hf with h | ⟨h, -⟩ | ⟨h, -⟩
-    · exact hne (Prod.ext h (hr1.trans hr2.symm))
-    · apply hx
-      rw [← hq1', h]
-      exact AddCircle.ofUnitInterval_zero
-    · apply hx
-      rw [← hq1', h]
-      exact AddCircle.ofUnitInterval_one
-  · intro hx
-    have hxpair : x = (0, x.2) := Prod.ext hx rfl
-    rw [hxpair]
-    refine ⟨(0, x.2), (1, x.2), ?_, ?_, ?_⟩
-    · intro h
-      have h' : ((0 : I) : ℝ) = ((1 : I) : ℝ) :=
-        congrArg (fun y : CutHalfCylinder => (y.1 : ℝ)) h
-      norm_num at h'
-    · exact cylinderQ_zero x.2
-    · exact cylinderQ_one x.2
 
 private theorem cylinder_ray_mem_boundary_iff (t : I) (x : HalfCylinder)
     (h : (cylinderRay t : OnePoint HalfCylinder) = (↑x : OnePoint HalfCylinder)) :
