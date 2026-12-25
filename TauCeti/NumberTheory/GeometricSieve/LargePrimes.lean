@@ -58,8 +58,6 @@ For the others, `a mod p ∈ Y(𝔽_p)` gives `Gⱼ(a) ≡ 0 mod p` for every `j
   bound for pairs when the generic fibre has dimension at most `d`.
 * `TauCeti.GeometricSieve.exists_finite_and_ncard_pairs_large_prime_le`: the bound for pairs when
   `Y` has dimension at most `d + 1`.
-* `TauCeti.GeometricSieve.exists_finite_and_ncard_exists_large_prime_le`: the same bound for the
-  points `a` reducing into `Y(𝔽_p)` for at least one prime `p > r`.
 
 ## References
 
@@ -442,31 +440,5 @@ theorem exists_finite_and_ncard_pairs_large_prime_le [Finite ι] (I : Ideal (MvP
           ∀ f ∈ I, aeval (fun i ↦ (x.1 i : ZMod x.2)) f = 0}.ncard : ℝ) ≤ C * r ^ (d + 1) :=
   exists_finite_and_ncard_pairs_large_prime_le_of_ringKrullDim_map_le I
     (ringKrullDim_quotient_map_map_intCastRingHom_le I hd) hB
-
-/-- **The geometric sieve for large primes, counting points.** Let `Y = Spec (ℤ[ι] ⧸ I)` have Krull
-dimension at most `d + 1`, and let `B ⊆ ℝ^ι` be bounded. There is a constant `C` such that for
-every `r ≥ 1` the points `a ∈ r • B ∩ ℤ^ι` not in `Y(ℤ)` that reduce into `Y(𝔽_p)` for at least
-one prime `p > r` are finite in number, and number at most `C · r ^ (d + 1)`. -/
-theorem exists_finite_and_ncard_exists_large_prime_le [Finite ι] (I : Ideal (MvPolynomial ι ℤ))
-    {d : ℕ} (hd : ringKrullDim (MvPolynomial ι ℤ ⧸ I) ≤ d + 1)
-    {B : Set (ι → ℝ)} (hB : Bornology.IsBounded B) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ r : ℝ, 1 ≤ r →
-      {a : ι → ℤ | (fun i ↦ (a i : ℝ)) ∈ r • B ∧ (∃ f ∈ I, eval a f ≠ 0) ∧
-          ∃ p : ℕ, p.Prime ∧ r < p ∧ ∀ f ∈ I, aeval (fun i ↦ (a i : ZMod p)) f = 0}.Finite ∧
-      ({a : ι → ℤ | (fun i ↦ (a i : ℝ)) ∈ r • B ∧ (∃ f ∈ I, eval a f ≠ 0) ∧
-          ∃ p : ℕ, p.Prime ∧ r < p ∧ ∀ f ∈ I, aeval (fun i ↦ (a i : ZMod p)) f = 0}.ncard : ℝ) ≤
-        C * r ^ (d + 1) := by
-  obtain ⟨C, hC, h⟩ := exists_finite_and_ncard_pairs_large_prime_le I hd hB
-  refine ⟨C, hC, fun r hr ↦ ?_⟩
-  obtain ⟨hfin, hcard⟩ := h r hr
-  -- Every such point is the first coordinate of a counted pair.
-  have hsub : {a : ι → ℤ | (fun i ↦ (a i : ℝ)) ∈ r • B ∧ (∃ f ∈ I, eval a f ≠ 0) ∧
-      ∃ p : ℕ, p.Prime ∧ r < p ∧ ∀ f ∈ I, aeval (fun i ↦ (a i : ZMod p)) f = 0} ⊆
-      Prod.fst '' {x : (ι → ℤ) × ℕ | (fun i ↦ (x.1 i : ℝ)) ∈ r • B ∧ x.2.Prime ∧ r < x.2 ∧
-        (∃ f ∈ I, eval x.1 f ≠ 0) ∧ ∀ f ∈ I, aeval (fun i ↦ (x.1 i : ZMod x.2)) f = 0} := by
-    rintro a ⟨ha, hYZ, p, hp, hrp, hY⟩
-    exact ⟨(a, p), ⟨ha, hp, hrp, hYZ, hY⟩, rfl⟩
-  refine ⟨(hfin.image Prod.fst).subset hsub, (Nat.cast_le.mpr ?_).trans hcard⟩
-  exact (Set.ncard_le_ncard hsub (hfin.image Prod.fst)).trans (Set.ncard_image_le hfin)
 
 end TauCeti.GeometricSieve

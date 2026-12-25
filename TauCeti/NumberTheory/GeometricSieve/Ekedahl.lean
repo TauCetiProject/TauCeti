@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.GeometricSieve.LargePrimes
 public import TauCeti.NumberTheory.GeometricSieve.SmallPrimes
+public import TauCeti.RingTheory.MvPolynomial.StronglyDvd
 import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.MvPolynomial.Tower
@@ -286,6 +287,27 @@ theorem exists_ncard_exists_prime_dvd_eval_le_of_isRelPrime {f g : MvPolynomial 
     rw [aeval_intCast_eq_intCast_eval, ZMod.intCast_zmod_eq_zero_iff_dvd]
     simp only [map_add, map_mul]
     exact dvd_add (hf.mul_left _) (hg.mul_left _)
+  · exact (hB.smul₀ r).finite_setOf_intCast_mem.subset fun _ ha ↦ ha.1
+
+/-- If an integral polynomial is coprime over `ℚ` to one of its partial derivatives, the
+points where it is strongly divisible by the square of some prime above `M` satisfy the
+codimension-two sieve bound. -/
+theorem exists_ncard_exists_prime_stronglyDvdAt_le_of_isRelPrime
+    (f : MvPolynomial ι ℤ) (i : ι)
+    (hf : IsRelPrime (map (Int.castRingHom ℚ) f) (pderiv i (map (Int.castRingHom ℚ) f)))
+    (hB : Bornology.IsBounded B) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ r M : ℝ, 1 ≤ r → 1 < M →
+      ({a : ι → ℤ | (fun j ↦ (a j : ℝ)) ∈ r • B ∧
+        ∃ p : ℕ, p.Prime ∧ M < p ∧ f.StronglyDvdAt p ((p : ℤ) ^ 2) a}.ncard : ℝ) ≤
+        C * (r ^ Fintype.card ι / (M * Real.log M) + r ^ ((Fintype.card ι : ℝ) - 1)) := by
+  rw [pderiv_map] at hf
+  obtain ⟨C, hC, h⟩ := exists_ncard_exists_prime_dvd_eval_le_of_isRelPrime hf hB
+  refine ⟨C, hC, fun r M hr hM ↦ (Nat.cast_le.mpr (Set.ncard_le_ncard ?_ ?_)).trans
+    (h r M hr hM)⟩
+  · rintro a ⟨ha, p, hp, hMp, hs⟩
+    have hp0 : (p : ℤ) ≠ 0 := by exact_mod_cast hp.ne_zero
+    exact ⟨ha, p, hp, hMp, (dvd_pow_self _ (by decide : 2 ≠ 0)).trans hs.dvd_eval,
+      hs.dvd_eval_pderiv (IsRegular.of_ne_zero hp0).left i⟩
   · exact (hB.smul₀ r).finite_setOf_intCast_mem.subset fun _ ha ↦ ha.1
 
 end TauCeti.GeometricSieve
