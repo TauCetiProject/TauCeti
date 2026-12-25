@@ -331,6 +331,34 @@ lemma ordinaryPairQuotientFunctor_obj (P : TopPair.{u}) :
 lemma ordinaryPairQuotientFunctor_map {P Q : TopPair.{u}} (f : P ⟶ Q) :
     ordinaryPairQuotientFunctor.map f = ordinaryPairQuotientMap f := (rfl)
 
+/-- The collapse map is a map of pairs from the ambient space with its subspace to the pointed
+quotient with its basepoint. -/
+lemma mapsTo_ordinaryPairQuotientπ (P : TopPair.{u}) :
+    Set.MapsTo P.ordinaryPairQuotientπ (Set.range P.map) {P.ordinaryPairQuotientBasepoint} :=
+  fun x ↦ (P.ordinaryPairQuotientπ_eq_basepoint_iff x).2
+
+/-- The collapse map is a bijection from the complement of the subspace onto the complement of the
+basepoint. -/
+lemma bijOn_ordinaryPairQuotientπ (P : TopPair.{u}) :
+    Set.BijOn P.ordinaryPairQuotientπ (Set.range P.map)ᶜ {P.ordinaryPairQuotientBasepoint}ᶜ := by
+  refine ⟨fun x hx h ↦ hx ((P.ordinaryPairQuotientπ_eq_basepoint_iff x).1 h), fun x hx y _ h ↦
+    ((P.ordinaryPairQuotientπ_eq_iff x y).1 h).resolve_right fun h ↦ hx h.1, fun z hz ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := (P.exists_ordinaryPairQuotientπ_or_eq_basepoint z).resolve_right hz
+  exact ⟨x, fun hx ↦ hz ((P.ordinaryPairQuotientπ_eq_basepoint_iff x).2 hx), rfl⟩
+
+/-- The collapse map of `(X, B)` is a map of pairs to `X / B` with its basepoint. -/
+lemma mapsTo_ordinaryPairQuotientπ_ofSubset {X : TopCat.{u}} (B : Set X) :
+    Set.MapsTo (ofSubset B).ordinaryPairQuotientπ B {(ofSubset B).ordinaryPairQuotientBasepoint} :=
+  (ofSubset B).mapsTo_ordinaryPairQuotientπ.mono_left Subtype.range_coe.superset
+
+/-- The collapse map of `(X, B)` is a bijection from the complement of `B` onto the complement of
+the basepoint of `X / B`. -/
+lemma bijOn_ordinaryPairQuotientπ_ofSubset {X : TopCat.{u}} (B : Set X) :
+    Set.BijOn (ofSubset B).ordinaryPairQuotientπ Bᶜ
+      {(ofSubset B).ordinaryPairQuotientBasepoint}ᶜ := by
+  have h : Set.range (ofSubset B).map = B := Subtype.range_coe
+  simpa only [h] using (ofSubset B).bijOn_ordinaryPairQuotientπ
+
 section Homeomorph
 
 variable (P : TopPair.{u})

@@ -8,6 +8,9 @@ module
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
+public import TauCeti.Topology.Category.TopPair.Quotient
+
+import TauCeti.Topology.Category.TopPair
 
 /-!
 # Collapsing the complement of an open subspace onto the point at infinity
@@ -32,9 +35,8 @@ source of homotopies between collapse maps.
 * `TauCeti.onePointCollapse_apply`, `TauCeti.onePointCollapse_eq_infty_iff`: its values.
 * `TauCeti.onePointCollapse_eq_onePointCollapse_iff`: its fibres, for injective `e` and `g`.
 * `TauCeti.preimage_onePointCollapse`: the preimage of a set not containing `∞`.
-* `TauCeti.bijOn_onePointCollapse`, `TauCeti.onePointCollapse_surjective`: the collapse is a
-  bijection from the range of `e` onto `V` when `g` is bijective, and is surjective when `g` is
-  and `e` is not.
+* `TauCeti.bijOn_onePointCollapse`: the collapse is a bijection from the range of `e` onto `V` when
+  `g` is bijective.
 * `TauCeti.onePointCollapse_comp_of_comp_eq`: naturality of the collapse under maps pulling the
   range of `e` back into the range of another injection; reparametrization of the domain
   (`TauCeti.onePointCollapse_comp`) and transport along a bijection of `M`
@@ -42,9 +44,10 @@ source of homotopies between collapse maps.
 * `TauCeti.continuous_onePointCollapse`: continuity for an open embedding `e` into a Hausdorff
   space and a proper map `g`.
 * `TauCeti.continuous_onePointCollapse_slice`: continuity of a family of collapses.
-* `TauCeti.collapseClosed`, `TauCeti.isQuotientMap_collapseClosed`: the collapse of a closed
-  subset `Y` of `M` onto the point at infinity of the compactification of `M ∖ Y`, and its
-  identification with the quotient map `M → M/Y` for compact `M` and nonempty `Y`.
+* `TauCeti.collapseClosed`, `TauCeti.ordinaryPairQuotientHomeomorphOnePoint`: the collapse of a
+  closed subset `Y` of `M` onto the point at infinity of the compactification of `M ∖ Y`, and the
+  resulting identification of that compactification with the pointed quotient `M/Y` for compact `M`.
+* `IsClosed.t2Space_ordinaryPairQuotient`: for compact `M`, the pointed quotient `M/Y` is Hausdorff.
 
 ## References
 
@@ -136,16 +139,6 @@ theorem bijOn_onePointCollapse (he : Injective e) (hg : Bijective g) :
     obtain ⟨x, rfl⟩ := hg.2 v
     exact ⟨e x, mem_range_self x, onePointCollapse_apply he g x⟩
 
-/-- The collapse along an injective map `e` that is not surjective and a surjective map `g` is
-surjective. -/
-theorem onePointCollapse_surjective (he : Injective e) (he' : ¬ Surjective e)
-    (hg : Surjective g) : Surjective (onePointCollapse e g) := by
-  refine OnePoint.forall.2 ⟨?_, fun v ↦ ?_⟩
-  · obtain ⟨m, hm⟩ := not_forall.1 he'
-    exact ⟨m, onePointCollapse_of_notMem_range hm⟩
-  · obtain ⟨x, rfl⟩ := hg v
-    exact ⟨e x, onePointCollapse_apply he g x⟩
-
 /-- Postcomposing the collapse along `e` and `g` with the extension `OnePoint.map φ` of a map
 `φ : V → W` is the collapse along `e` and `φ ∘ g`. -/
 theorem map_onePointCollapse (he : Injective e) (φ : V → W) (m : M) :
@@ -235,8 +228,8 @@ variable [T2Space M] {Y : Set M}
 
 /-- The collapse of a closed subset `Y` of a Hausdorff space `M` onto the point at infinity of the
 one-point compactification of its complement: the identity on `M ∖ Y`, and `∞` on `Y`. When `M` is
-compact and `Y` is nonempty, this is the quotient map `M → M/Y`
-(`TauCeti.isQuotientMap_collapseClosed`). -/
+compact, this is the quotient map to the pointed quotient `M/Y`
+(`TauCeti.ordinaryPairQuotientHomeomorphOnePoint`). -/
 noncomputable def collapseClosed (hY : IsClosed Y) : C(M, OnePoint ↥Yᶜ) :=
   ⟨onePointCollapse Subtype.val id,
     continuous_onePointCollapse hY.isOpen_compl.isOpenEmbedding_subtypeVal isProperMap_id⟩
@@ -274,17 +267,51 @@ theorem _root_.IsClosed.t2Space_onePoint_compl [LocallyCompactSpace M] (hY : IsC
   have := hY.isOpen_compl.locallyCompactSpace
   inferInstance
 
-/-- For a nonempty closed subset `Y` of a compact Hausdorff space `M`, the collapse of `Y` is a
-quotient map. As its fibres are `Y` and the points of `M ∖ Y`, it exhibits the one-point
-compactification of `M ∖ Y` as the quotient `M/Y`. -/
-theorem isQuotientMap_collapseClosed [CompactSpace M] (hY : IsClosed Y) (hne : Y.Nonempty) :
-    IsQuotientMap (collapseClosed hY) := by
+section Compact
+
+variable [CompactSpace M] (hY : IsClosed Y)
+
+/-- For a closed subset `Y` of a compact Hausdorff space `M`, the collapse of `Y` identifies the
+pointed quotient `M/Y` with the one-point compactification of `M ∖ Y`. -/
+noncomputable def ordinaryPairQuotientHomeomorphOnePoint :
+    (TopPair.ofSubset (X := TopCat.of M) Y).ordinaryPairQuotient ≃ₜ OnePoint ↥Yᶜ :=
   have := hY.t2Space_onePoint_compl
-  refine (collapseClosed hY).continuous.isClosedMap.isQuotientMap (collapseClosed hY).continuous ?_
-  refine onePointCollapse_surjective Subtype.val_injective (fun h ↦ ?_) surjective_id
-  obtain ⟨y, hy⟩ := hne
-  obtain ⟨x, rfl⟩ := h y
-  exact x.property hy
+  TopPair.ordinaryPairQuotientHomeomorph (Y := TopCat.of (OnePoint ↥Yᶜ)) _
+    (TopCat.ofHom (collapseClosed hY)) ∞
+    (fun _ ↦ (collapseClosed_eq_infty_iff hY).trans
+      (Set.ext_iff.1 (TopPair.range_ofSubset_map (X := TopCat.of M) (B := Y)) _).symm)
+    (fun x _ hx h ↦ (bijOn_collapseClosed hY).injOn (fun hxY ↦ hx ⟨⟨x, hxY⟩, rfl⟩)
+      (fun hxY ↦ hx ⟨⟨x, (collapseClosed_eq_infty_iff hY).1
+        (h.trans ((collapseClosed_eq_infty_iff hY).2 hxY))⟩, rfl⟩) h)
+    fun _ hz ↦ let ⟨x, _, hx⟩ := (bijOn_collapseClosed hY).surjOn hz; ⟨x, hx⟩
+
+/-- The identification of `M/Y` with the one-point compactification of `M ∖ Y` carries the quotient
+map to the collapse of `Y`. -/
+@[simp]
+theorem ordinaryPairQuotientHomeomorphOnePoint_π (x : M) :
+    ordinaryPairQuotientHomeomorphOnePoint hY
+      ((TopPair.ofSubset (X := TopCat.of M) Y).ordinaryPairQuotientπ x) = collapseClosed hY x :=
+  have := hY.t2Space_onePoint_compl
+  TopPair.ordinaryPairQuotientHomeomorph_π (Y := TopCat.of (OnePoint ↥Yᶜ))
+    (TopPair.ofSubset (X := TopCat.of M) Y) (f := TopCat.ofHom (collapseClosed hY)) _ _ _ x
+
+/-- The identification of `M/Y` with the one-point compactification of `M ∖ Y` sends the basepoint
+to `∞`. -/
+@[simp]
+theorem ordinaryPairQuotientHomeomorphOnePoint_basepoint :
+    ordinaryPairQuotientHomeomorphOnePoint hY
+      (TopPair.ofSubset (X := TopCat.of M) Y).ordinaryPairQuotientBasepoint = ∞ :=
+  have := hY.t2Space_onePoint_compl
+  TopPair.ordinaryPairQuotientHomeomorph_basepoint _ _ _ _
+
+include hY in
+/-- The pointed quotient of a compact Hausdorff space by a closed subset is Hausdorff. -/
+theorem _root_.IsClosed.t2Space_ordinaryPairQuotient :
+    T2Space (TopPair.ofSubset (X := TopCat.of M) Y).ordinaryPairQuotient :=
+  have := hY.t2Space_onePoint_compl
+  (ordinaryPairQuotientHomeomorphOnePoint hY).symm.t2Space
+
+end Compact
 
 end Closed
 

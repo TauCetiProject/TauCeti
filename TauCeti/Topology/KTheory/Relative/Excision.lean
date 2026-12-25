@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Compactification.OnePoint.Collapse
+public import TauCeti.Topology.Category.TopPair
+public import TauCeti.Topology.Category.TopPair.Quotient
 public import TauCeti.Topology.KTheory.Relative.Exact
 public import TauCeti.Topology.KTheory.Relative.Pullback
 
 import TauCeti.CategoryTheory.GrothendieckGroup.Relative.Excision
+import TauCeti.Data.Set.Function
+import TauCeti.Topology.Compactification.OnePoint.Collapse
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.ClosedExtension
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.IdempotentComplete
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Patching
@@ -28,10 +31,9 @@ bijection from `X ∖ Y` onto `X' ∖ Y'`. This file proves that, for real or co
   is its reduced group, so `K(X, Y) ≅ Kred(X/Y)`
   (`TauCeti.RelativeTopologicalKZero.addEquivReducedQuotient`).
 
-In the second case `X/Y` is the one-point compactification of `X ∖ Y`, based at `∞`. For a nonempty
-`Y` this is the topological quotient (`TauCeti.isQuotientMap_collapseClosed`), and for empty `Y` it
-is `X` with a disjoint basepoint, which is the usual convention. The comparison is also stated for
-any compact Hausdorff based space `(Z, z₀)` with a map `X → Z` that sends `Y` to `z₀` and `X ∖ Y`
+In the second case `X/Y` is the pointed quotient `TopPair.ordinaryPairQuotient`. For empty `Y` it is
+`X` with a disjoint basepoint, which is the usual convention. The comparison is also stated for any
+compact Hausdorff based space `(Z, z₀)` with a map `X → Z` that sends `Y` to `z₀` and `X ∖ Y`
 bijectively onto `Z ∖ {z₀}` (`TauCeti.RelativeTopologicalKZero.addEquivReducedOfBijOn`). It turns
 the difference map `K(X, Y) → K⁰(X)` into pullback along `X → X/Y`, so exactness at `K⁰(X)` takes
 the classical form `Kred(X/Y) → K⁰(X) → K⁰(Y)`.
@@ -59,8 +61,8 @@ relative group of the restriction functor
   space, homotopy imposes no further relation.
 * `TauCeti.RelativeTopologicalKZero.pullback_bijective_of_bijOn`: excision.
 * `TauCeti.RelativeTopologicalKZero.exact_reduced_topologicalKZeroPullback`,
-  `TauCeti.RelativeTopologicalKZero.exact_topologicalKZeroPullback_collapseClosed`: exactness of
-  `Kred(X/Y) → K⁰(X) → K⁰(Y)`.
+  `TauCeti.RelativeTopologicalKZero.exact_topologicalKZeroPullback_ordinaryPairQuotientπ`:
+  exactness of `Kred(X/Y) → K⁰(X) → K⁰(Y)`.
 
 ## References
 
@@ -111,8 +113,9 @@ that is a bijection from `X ∖ Y` onto `X' ∖ Y'`. Then pullback `K(X', Y') �
 bijective. -/
 theorem pullback_bijective_of_bijOn (f : C(X, X')) (hf : Set.MapsTo f Y Y') (hY' : IsClosed Y')
     (hbij : Set.BijOn f Yᶜ Y'ᶜ) : Function.Bijective (pullback 𝕜 f hf) := by
-  have hY : IsClosed Y :=
-    (Set.ext fun _ ↦ hf.mem_iff hbij.mapsTo : f ⁻¹' Y' = Y) ▸ hY'.preimage f.continuous
+  have hY : IsClosed Y := by
+    rw [← hf.preimage_eq_of_mapsTo_compl hbij.mapsTo]
+    exact hY'.preimage f.continuous
   have hq : IsQuotientMap (Sum.elim f (Subtype.val : Y' → X')) := by
     refine (f.continuous.isClosedMap.sumElim hY'.isClosedMap_subtypeVal).isQuotientMap
       (f.continuous.sumElim continuous_subtypeVal) fun x ↦ ?_
@@ -154,6 +157,14 @@ theorem excisionAddEquiv_symm_pullback (f : C(X, X')) (hf : Set.MapsTo f Y Y') (
     (hbij : Set.BijOn f Yᶜ Y'ᶜ) (z : RelativeTopologicalKZero 𝕜 X' Y') :
     (excisionAddEquiv 𝕜 f hf hY' hbij).symm (pullback 𝕜 f hf z) = z :=
   (excisionAddEquiv 𝕜 f hf hY' hbij).symm_apply_apply z
+
+/-- Pulling back the image of a class under the inverse of the excision isomorphism returns the
+class. -/
+@[simp]
+theorem pullback_excisionAddEquiv_symm (f : C(X, X')) (hf : Set.MapsTo f Y Y') (hY' : IsClosed Y')
+    (hbij : Set.BijOn f Yᶜ Y'ᶜ) (z : RelativeTopologicalKZero 𝕜 X Y) :
+    pullback 𝕜 f hf ((excisionAddEquiv 𝕜 f hf hY' hbij).symm z) = z :=
+  (excisionAddEquiv 𝕜 f hf hY' hbij).apply_symm_apply z
 
 end Excision
 
@@ -215,9 +226,9 @@ theorem exact_reduced_topologicalKZeroPullback (p : C(X, Z)) (hp : Set.MapsTo p 
     (hbij : Set.BijOn p Yᶜ {z₀}ᶜ) :
     Function.Exact (fun a : TopologicalKZero.reduced 𝕜 z₀ ↦ TopologicalKZero.pullback 𝕜 p a)
       (TopologicalKZero.pullback 𝕜 (.subtypeVal Y)) := by
-  have hY : IsClosed Y :=
-    (Set.ext fun _ ↦ hp.mem_iff hbij.mapsTo : p ⁻¹' {z₀} = Y) ▸
-      isClosed_singleton.preimage p.continuous
+  have hY : IsClosed Y := by
+    rw [← hp.preimage_eq_of_mapsTo_compl hbij.mapsTo]
+    exact isClosed_singleton.preimage p.continuous
   have := isCompact_iff_compactSpace.1 hY.isCompact
   intro a
   rw [exact_toTopologicalKZero_topologicalKZeroPullback a]
@@ -226,58 +237,73 @@ theorem exact_reduced_topologicalKZeroPullback (p : C(X, Z)) (hp : Set.MapsTo p 
 
 end Quotient
 
-/-! ### The quotient as a one-point compactification -/
+/-! ### The pointed quotient of a pair -/
 
-section OnePoint
+section PairQuotient
 
-open OnePoint
+open TopPair
 
 variable (𝕜) in
 /-- **`K(X, Y)` is the reduced group of the quotient `X/Y`.** For a closed subspace `Y` of a compact
 Hausdorff space `X`, pullback along the collapse `X → X/Y` identifies `K(X, Y)` with the reduced
-`K⁰` of the quotient, based at the image of `Y`. The quotient is taken in the form of the one-point
-compactification of `X ∖ Y`, so that for `Y = ∅` it is `X` with a disjoint basepoint. -/
+`K⁰` of the pointed quotient, based at the image of `Y`. For `Y = ∅` the quotient is `X` with a
+disjoint basepoint. -/
 noncomputable def addEquivReducedQuotient (hY : IsClosed Y) :
-    RelativeTopologicalKZero 𝕜 X Y ≃+ TopologicalKZero.reduced 𝕜 (∞ : OnePoint ↥Yᶜ) :=
-  have := hY.t2Space_onePoint_compl
-  addEquivReducedOfBijOn 𝕜 (collapseClosed hY) (mapsTo_collapseClosed hY)
-    (bijOn_collapseClosed hY)
+    RelativeTopologicalKZero 𝕜 X Y ≃+
+      TopologicalKZero.reduced 𝕜 (ofSubset (X := TopCat.of X) Y).ordinaryPairQuotientBasepoint :=
+  have := hY.t2Space_ordinaryPairQuotient
+  addEquivReducedOfBijOn 𝕜 (ofSubset (X := TopCat.of X) Y).ordinaryPairQuotientπ.hom
+    (mapsTo_ordinaryPairQuotientπ_ofSubset _) (bijOn_ordinaryPairQuotientπ_ofSubset (X := .of X) Y)
 
-/-- On classes pulled back from `(X/Y, ∞)` the comparison is the one for the based space `X/Y`. -/
+/-- On classes pulled back from `(X/Y, Y/Y)` the comparison is the one for the based space
+`X/Y`. -/
 @[simp]
 theorem addEquivReducedQuotient_pullback (hY : IsClosed Y)
-    (z : RelativeTopologicalKZero 𝕜 (OnePoint ↥Yᶜ) {∞}) :
+    (z : RelativeTopologicalKZero 𝕜 (ofSubset (X := TopCat.of X) Y).ordinaryPairQuotient
+      {(ofSubset (X := TopCat.of X) Y).ordinaryPairQuotientBasepoint}) :
     addEquivReducedQuotient 𝕜 hY
-      (pullback 𝕜 (collapseClosed hY) (mapsTo_collapseClosed hY) z) = addEquivReduced 𝕜 ∞ z :=
-  have := hY.t2Space_onePoint_compl
-  addEquivReducedOfBijOn_pullback _ _ (bijOn_collapseClosed hY) z
+      (pullback 𝕜 (ofSubset (X := TopCat.of X) Y).ordinaryPairQuotientπ.hom
+        (mapsTo_ordinaryPairQuotientπ_ofSubset (X := .of X) Y) z) = addEquivReduced 𝕜 _ z :=
+  have := hY.t2Space_ordinaryPairQuotient
+  addEquivReducedOfBijOn_pullback (X := X)
+    (ofSubset (X := TopCat.of X) Y).ordinaryPairQuotientπ.hom _
+    (bijOn_ordinaryPairQuotientπ_ofSubset (X := .of X) Y) z
 
 /-- The inverse of the comparison is pullback of pairs along the collapse map. -/
 @[simp]
 theorem addEquivReducedQuotient_symm_apply (hY : IsClosed Y)
-    (a : TopologicalKZero.reduced 𝕜 (∞ : OnePoint ↥Yᶜ)) :
-    (addEquivReducedQuotient 𝕜 hY).symm a = pullback 𝕜 (collapseClosed hY)
-      (mapsTo_collapseClosed hY) ((addEquivReduced 𝕜 ∞).symm a) := (rfl)
+    (a : TopologicalKZero.reduced 𝕜
+      (ofSubset (X := TopCat.of X) Y).ordinaryPairQuotientBasepoint) :
+    (addEquivReducedQuotient 𝕜 hY).symm a =
+      pullback 𝕜 (ofSubset (X := TopCat.of X) Y).ordinaryPairQuotientπ.hom
+        (mapsTo_ordinaryPairQuotientπ_ofSubset (X := .of X) Y) ((addEquivReduced 𝕜 _).symm a) :=
+  (rfl)
 
 /-- Under the comparison, the difference map `K(X, Y) → K⁰(X)` is pullback along the collapse
 map. -/
 @[simp]
 theorem topologicalKZeroPullback_addEquivReducedQuotient (hY : IsClosed Y)
     (z : RelativeTopologicalKZero 𝕜 X Y) :
-    TopologicalKZero.pullback 𝕜 (collapseClosed hY) (addEquivReducedQuotient 𝕜 hY z) =
-      toTopologicalKZero 𝕜 X Y z :=
-  have := hY.t2Space_onePoint_compl
-  topologicalKZeroPullback_addEquivReducedOfBijOn _ _ (bijOn_collapseClosed hY) z
+    TopologicalKZero.pullback 𝕜 (ofSubset (X := TopCat.of X) Y).ordinaryPairQuotientπ.hom
+      (addEquivReducedQuotient 𝕜 hY z) = toTopologicalKZero 𝕜 X Y z :=
+  have := hY.t2Space_ordinaryPairQuotient
+  topologicalKZeroPullback_addEquivReducedOfBijOn (X := X)
+    (ofSubset (X := TopCat.of X) Y).ordinaryPairQuotientπ.hom _
+    (bijOn_ordinaryPairQuotientπ_ofSubset (X := .of X) Y) z
 
 /-- **The exact sequence `Kred(X/Y) → K⁰(X) → K⁰(Y)`** of a closed subspace `Y` of a compact
-Hausdorff space `X`, with the quotient in the form of the one-point compactification of `X ∖ Y`. -/
-theorem exact_topologicalKZeroPullback_collapseClosed (hY : IsClosed Y) :
-    Function.Exact (fun a : TopologicalKZero.reduced 𝕜 (∞ : OnePoint ↥Yᶜ) ↦
-      TopologicalKZero.pullback 𝕜 (collapseClosed hY) a)
-        (TopologicalKZero.pullback 𝕜 (.subtypeVal Y)) :=
-  have := hY.t2Space_onePoint_compl
-  exact_reduced_topologicalKZeroPullback _ (mapsTo_collapseClosed hY) (bijOn_collapseClosed hY)
+Hausdorff space `X`. -/
+theorem exact_topologicalKZeroPullback_ordinaryPairQuotientπ (hY : IsClosed Y) :
+    Function.Exact
+      (fun a : TopologicalKZero.reduced 𝕜
+          (ofSubset (X := TopCat.of X) Y).ordinaryPairQuotientBasepoint ↦
+        TopologicalKZero.pullback 𝕜 (ofSubset (X := TopCat.of X) Y).ordinaryPairQuotientπ.hom a)
+      (TopologicalKZero.pullback 𝕜 (.subtypeVal Y)) :=
+  have := hY.t2Space_ordinaryPairQuotient
+  exact_reduced_topologicalKZeroPullback (X := X)
+    (ofSubset (X := TopCat.of X) Y).ordinaryPairQuotientπ.hom
+    (mapsTo_ordinaryPairQuotientπ_ofSubset _) (bijOn_ordinaryPairQuotientπ_ofSubset (X := .of X) Y)
 
-end OnePoint
+end PairQuotient
 
 end TauCeti.RelativeTopologicalKZero
