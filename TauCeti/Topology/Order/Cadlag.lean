@@ -50,6 +50,8 @@ embedding (`Topology.IsInducing.isCadlag_comp_iff`).
 
 A càdlàg function into a preregular (R₁) space is continuous at `t` exactly when its left limit
 there is inseparable from its value (`IsCadlag.inseparable_leftLim_iff`).
+Near `t`, a càdlàg function takes its values in every common neighbourhood of its value and of its
+strict left limit at `t` (`IsCadlag.eventually_mem`).
 For a càdlàg path into a regular space, its strict left limit converges from the right to `f x`
 (`IsCadlag.tendsto_nhdsGT_leftLim`). Consequently, the first time at which a path or its left
 limit enters a closed set is attained whenever the path is right-continuous at that infimum and the
@@ -411,6 +413,15 @@ theorem exists_le_or_le_leftLim_iff_le_biSup {X α : Type*}
     (∃ t ≤ T, ε ≤ g t ∨ ε ≤ g.leftLim t) ↔ ε ≤ ⨆ t ≤ T, g t := by
   simpa only [sSup_image, mem_Iic] using
     hg.exists_le_or_le_leftLim_iff_le_sSup hT (OrderTop.bddAbove _) ε
+
+/-- Near `t`, a càdlàg function takes its values in every common neighbourhood of its value and of
+its strict left limit at `t`. -/
+theorem eventually_mem {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+    [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) {t : X} {U : Set Y}
+    (hl : U ∈ 𝓝 (f.leftLim t)) (hr : U ∈ 𝓝 (f t)) : ∀ᶠ s in 𝓝 t, f s ∈ U := by
+  rw [← nhdsLT_sup_nhdsGE, eventually_sup]
+  exact ⟨hf.tendsto_nhdsLT_leftLim t hl,
+    continuousWithinAt_Ioi_iff_Ici.1 (hf.isRightContinuous t) hr⟩
 
 end IsCadlag
 
