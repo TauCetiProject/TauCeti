@@ -48,11 +48,17 @@ the matrix `((1 + ‖t‖²) I - t tᵀ) / (1 + ‖t‖²)²`. -/
 def fubiniStudyMetric (t : EuclideanSpace ℝ ι) : Matrix ι ι ℝ :=
   ((1 + ‖t‖ ^ 2) ^ 2)⁻¹ • ((1 + ‖t‖ ^ 2) • (1 : Matrix ι ι ℝ) - vecMulVec t.ofLp t.ofLp)
 
+/-- `TauCeti.fubiniStudyMetric t` as a matrix: `((1 + ‖t‖²) I - t tᵀ) / (1 + ‖t‖²)²`. -/
+theorem fubiniStudyMetric_def (t : EuclideanSpace ℝ ι) :
+    fubiniStudyMetric t =
+      ((1 + ‖t‖ ^ 2) ^ 2)⁻¹ • ((1 + ‖t‖ ^ 2) • (1 : Matrix ι ι ℝ) - vecMulVec t.ofLp t.ofLp) :=
+  (rfl)
+
 /-- The entries of `TauCeti.fubiniStudyMetric`. -/
 theorem fubiniStudyMetric_apply (t : EuclideanSpace ℝ ι) (k l : ι) :
     fubiniStudyMetric t k l =
       ((1 + ‖t‖ ^ 2) * (if k = l then 1 else 0) - t k * t l) / (1 + ‖t‖ ^ 2) ^ 2 := by
-  simp only [fubiniStudyMetric, Matrix.smul_apply, Matrix.sub_apply, Matrix.one_apply,
+  simp only [fubiniStudyMetric_def, Matrix.smul_apply, Matrix.sub_apply, Matrix.one_apply,
     vecMulVec_apply, smul_eq_mul]
   ring
 
@@ -65,7 +71,7 @@ theorem det_fubiniStudyMetric (t : EuclideanSpace ℝ ι) :
   have h : c • (1 : Matrix ι ι ℝ) - vecMulVec t.ofLp t.ofLp =
       c • (1 - vecMulVec (c⁻¹ • t.ofLp) t.ofLp) := by
     rw [smul_sub, ← smul_vecMulVec, smul_smul, mul_inv_cancel₀ hc0, one_smul]
-  rw [fubiniStudyMetric, ← hc, h, det_smul, det_smul, det_one_sub_vecMulVec, dotProduct_smul,
+  rw [fubiniStudyMetric_def, ← hc, h, det_smul, det_smul, det_one_sub_vecMulVec, dotProduct_smul,
     EuclideanSpace.dotProduct_ofLp_self, smul_eq_mul, show ‖t‖ ^ 2 = c - 1 by rw [hc]; ring,
     inv_pow, ← pow_mul, pow_succ]
   field_simp
@@ -74,7 +80,7 @@ theorem det_fubiniStudyMetric (t : EuclideanSpace ℝ ι) :
 /-- The Fubini–Study metric in the affine chart is positive definite. -/
 theorem posDef_fubiniStudyMetric (t : EuclideanSpace ℝ ι) : (fubiniStudyMetric t).PosDef := by
   have hc : 0 < 1 + ‖t‖ ^ 2 := by positivity
-  rw [fubiniStudyMetric]
+  rw [fubiniStudyMetric_def]
   refine PosDef.smul ?_ (by positivity)
   have hinv : ((1 + ‖t‖ ^ 2) • (1 : Matrix ι ι ℝ))⁻¹ = (1 + ‖t‖ ^ 2)⁻¹ • 1 :=
     inv_eq_right_inv (by rw [smul_mul_smul, mul_inv_cancel₀ hc.ne', one_smul, mul_one])

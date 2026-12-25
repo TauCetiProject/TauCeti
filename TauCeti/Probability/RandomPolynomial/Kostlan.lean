@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.Calculus.ContDiff.MultiIndexMonomial
 public import TauCeti.Analysis.InnerProductSpace.FubiniStudy.Chart
+public import TauCeti.Data.Nat.Choose.Multinomial
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
@@ -39,17 +39,17 @@ positive definite with determinant `(1 + ‖t‖²)^{-(m+1)}`.
 ## Main results
 
 * `TauCeti.kostlanWeight_eq_factorial_div`: `wⱼ = d! / ((d - |j|)! j₁! ⋯ jₘ!)`.
-* `TauCeti.sum_multinomial_mul_prod_pow`: the multinomial theorem
-  `∑ⱼ wⱼ xʲ = (1 + x₁ + ⋯ + xₘ)^d` in this indexing, in any commutative semiring, and
-  `TauCeti.sum_kostlanWeight_mul_prod_pow`, its real form with the Kostlan weights.
+* `TauCeti.sum_kostlanWeight_mul_prod_pow`: the multinomial theorem
+  `∑ⱼ wⱼ xʲ = (1 + x₁ + ⋯ + xₘ)^d` with the Kostlan weights, the real form of
+  `TauCeti.sum_multinomial_mul_prod_pow`.
 * `TauCeti.sum_kostlanWeight_mul_monomial_mul_monomial`: `∑ⱼ wⱼ sʲ tʲ = (1 + ⟨s, t⟩)^d`.
 * `TauCeti.sum_kostlanWeight_mul_monomial_mul_fderiv` and
   `TauCeti.sum_kostlanWeight_mul_fderiv_mul_fderiv`: the first and mixed second derivatives of
   the kernel, as sums over the monomials.
 * `TauCeti.sum_kostlanWeight_mul_fderiv_mul_fderiv_sub_div`: the conditional covariance of the
   gradient is `q d M(t)`.
-* `TauCeti.covariance_sum_mul_monomial`: a random polynomial with coefficient law
-  `N(μ, diag w)` has covariance `(1 + ⟨s, t⟩)^d`.
+* `ProbabilityTheory.HasLaw.covariance_sum_mul_monomial_kostlanWeight`: a random polynomial
+  with coefficient law `N(μ, diag w)` has covariance `(1 + ⟨s, t⟩)^d`.
 
 ## References
 
@@ -85,64 +85,16 @@ theorem kostlanWeight_pos {m d : ℕ} (j : MultiIndex m d) : 0 < kostlanWeight j
   rw [kostlanWeight_def]
   exact_mod_cast Nat.multinomial_pos _ _
 
-private theorem sum_option_elim'_eq {m d : ℕ} (j : MultiIndex m d) :
-    ∑ i : Option (Fin m), (Option.elim' (d - ∑ k, (j.val k : ℕ)) fun k ↦ (j.val k : ℕ)) i = d := by
-  rw [Fintype.sum_option]
-  simp only [Option.elim'_none, Option.elim'_some]
-  have := j.property
-  omega
-
 /-- The factorial form of the Kostlan weight: `wⱼ = d! / ((d - |j|)! j₁! ⋯ jₘ!)`. -/
 theorem kostlanWeight_eq_factorial_div {m d : ℕ} (j : MultiIndex m d) :
     kostlanWeight j = (d.factorial : ℝ) /
       ((d - ∑ k, (j.val k : ℕ)).factorial * ∏ k, (j.val k : ℕ).factorial) := by
   have h := Nat.multinomial_spec (univ : Finset (Option (Fin m)))
     (Option.elim' (d - ∑ k, (j.val k : ℕ)) fun k ↦ (j.val k : ℕ))
-  rw [sum_option_elim'_eq, Fintype.prod_option] at h
+  rw [MultiIndex.sum_option_elim'_eq, Fintype.prod_option] at h
   simp only [Option.elim'_none, Option.elim'_some] at h
   rw [eq_div_iff (by positivity), kostlanWeight_def, mul_comm]
   exact_mod_cast h
-
-/-- **The multinomial theorem** indexed by multi-indices of degree at most `d`, in a commutative
-semiring: with `wⱼ` the multinomial coefficient of `d - |j|, j₁, …, jₘ`,
-`∑ⱼ wⱼ x₁ ^ j₁ ⋯ xₘ ^ jₘ = (1 + x₁ + ⋯ + xₘ)^d`. -/
-theorem sum_multinomial_mul_prod_pow {R : Type*} [CommSemiring R] {m d : ℕ} (x : Fin m → R) :
-    ∑ j : MultiIndex m d,
-      (Nat.multinomial univ (Option.elim' (d - ∑ k, (j.val k : ℕ)) fun k ↦ (j.val k : ℕ)) : R) *
-        ∏ k, x k ^ (j.val k : ℕ) = (1 + ∑ k, x k) ^ d := by
-  have h1 : 1 + ∑ k, x k = ∑ i : Option (Fin m), Option.elim' 1 x i := by
-    rw [Fintype.sum_option]; rfl
-  rw [h1, Finset.sum_pow_eq_sum_piAntidiag]
-  symm
-  have hle : ∀ κ ∈ piAntidiag (univ : Finset (Option (Fin m))) d,
-      ∑ k, κ (some k) ≤ d := by
-    intro κ hκ
-    rw [mem_piAntidiag, Fintype.sum_option] at hκ
-    omega
-  have hinv : ∀ κ ∈ piAntidiag (univ : Finset (Option (Fin m))) d,
-      (Option.elim' (d - ∑ k, κ (some k)) fun k ↦ κ (some k)) = κ := by
-    intro κ hκ
-    funext i
-    cases i with
-    | none =>
-      simp only [Option.elim'_none]
-      rw [mem_piAntidiag, Fintype.sum_option] at hκ
-      omega
-    | some k => rfl
-  refine Finset.sum_bij'
-    (fun κ hκ ↦ ⟨fun k ↦ ⟨κ (some k), Nat.lt_succ_of_le
-      ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_univ k)).trans (hle κ hκ))⟩, hle κ hκ⟩)
-    (fun j _ ↦ Option.elim' (d - ∑ k, (j.val k : ℕ)) fun k ↦ (j.val k : ℕ)) ?_ ?_ ?_ ?_ ?_
-  · intros; exact mem_univ _
-  · intro j _
-    simp only [mem_piAntidiag, sum_option_elim'_eq, ne_eq, mem_univ, implies_true, and_self]
-  · exact hinv
-  · intro j _
-    rfl
-  · intro κ hκ
-    rw [Fintype.prod_option]
-    simp only [Option.elim'_none, one_pow, one_mul, Option.elim'_some]
-    rw [hinv κ hκ]
 
 /-- **The multinomial theorem** with the Kostlan weights:
 `∑ⱼ wⱼ x₁ ^ j₁ ⋯ xₘ ^ jₘ = (1 + x₁ + ⋯ + xₘ)^d`. -/
@@ -253,7 +205,8 @@ theorem sum_kostlanWeight_mul_fderiv_mul_fderiv_sub_div (t : EuclideanSpace ℝ 
 /-- **The covariance of a Kostlan polynomial**: if the coefficient vector `a` has law
 `N(μ, diag w)`, `w` the Kostlan weights (a Kostlan polynomial has `μ = 0`), then
 `X t = ∑ⱼ aⱼ tʲ` has covariance `cov[X s, X t] = (1 + ⟨s, t⟩)^d`. -/
-theorem covariance_sum_mul_monomial {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+theorem _root_.ProbabilityTheory.HasLaw.covariance_sum_mul_monomial_kostlanWeight
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {μ : EuclideanSpace ℝ (MultiIndex m d)} {a : Ω → EuclideanSpace ℝ (MultiIndex m d)}
     (ha : HasLaw a (multivariateGaussian μ (diagonal kostlanWeight)) P)
     (s t : EuclideanSpace ℝ (Fin m)) :
