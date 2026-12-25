@@ -209,10 +209,12 @@ theorem isTranspose_barraudCorneaCochainCocycle
     (hX.barraudCorneaCochainCocycle hf hdense hθ hc S).IsTranspose
       (loopChainReversalLinearMap Y y₀ R) (hX.barraudCorneaCocycle hf hdense hθ hc S) :=
   have h : (hX.barraudCorneaCocycle hf hdense hθ hc S).IsTranspose
-      (loopChainReversalLinearMap Y y₀ R) (hX.barraudCorneaCochainCocycle hf hdense hθ hc S) :=
-    { ind_eq := fun _ ↦ rfl
-      m_eq := fun x y ↦ by
-        rw [barraudCorneaCochainCocycle_m, loopChainReversalLinearMap_apply] }
+      (loopChainReversalLinearMap Y y₀ R) (hX.barraudCorneaCochainCocycle hf hdense hθ hc S) := by
+    rw [barraudCorneaCochainCocycle_def]
+    convert ((hX.barraudCorneaCocycle hf hdense hθ hc S).isTranspose_transpose
+      (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).map (loopChainOpReversal Y y₀ R)
+    funext a
+    rw [Function.comp_apply, loopChainOpReversal_op, loopChainReversalLinearMap_apply]
   h.symm loopChainReversalLinearMap_loopChainReversalLinearMap
 
 /-- **The Barraud–Cornea cochain cocycle runs up `f`**: its entry from `y` to `x` vanishes unless

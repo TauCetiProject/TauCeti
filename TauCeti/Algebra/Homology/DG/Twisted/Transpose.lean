@@ -104,6 +104,9 @@ homotopic transposed continuation maps
   entries.
 * `TauCeti.TwistingCocycle.transpose_map`: transposition commutes with morphisms of differential
   graded algebras.
+* `TauCeti.TwistingCocycle.isTranspose_transpose`, `TauCeti.TwistingCocycle.IsTranspose.map`:
+  the transpose `mᵀ` is a transpose through `op`, and being a transpose is natural in the target
+  algebra.
 * `TauCeti.TwistingCocycle.twistedDifferential_transpose_single_apply`: the twisted differential of
   the transpose with coefficients in a left module, on homogeneous elementary tensors.
 * `TauCeti.ContinuationCocycle.transpose_refl`, `TauCeti.ContinuationCocycle.transpose_ofEq`,
@@ -287,6 +290,24 @@ theorem TwistingCocycle.IsTranspose.symm {r : A → A'} {m : TwistingCocycle �
   m_eq y x := by
     rw [h.m_eq, map_neg, map_zsmul_unit, hr, h.ind_eq, h.ind_eq, neg_sub_neg, smul_neg, neg_neg,
       smul_smul, Int.units_mul_self, one_smul]
+
+/-- **The transpose is a transpose**: `mᵀ` is the transpose of `m` through `op`. -/
+theorem TwistingCocycle.isTranspose_transpose {G : InternalGrading R A ℤ} [GradedAlgebra G.piece]
+    {d : A →ₗ[R] A} (m : TwistingCocycle G.piece d P ind) :
+    m.IsTranspose (GradedOpposite.op G) m.transpose where
+  ind_eq _ := rfl
+  m_eq _ _ := rfl
+
+/-- **Being a transpose is natural** in the target algebra: if `m'` is the transpose of `m` through
+`r`, then the image of `m'` under a morphism `f` of differential graded algebras is the transpose of
+`m` through `f ∘ r`. -/
+theorem TwistingCocycle.IsTranspose.map {B : Type uM} [Ring B] [Algebra R B]
+    {ℬ : ℤ → Submodule R B} {dB : B →ₗ[R] B} [GradedAlgebra 𝒜'] [GradedAlgebra ℬ]
+    {hA' : IsDGAlgebra 𝒜' dA'} {hB : IsDGAlgebra ℬ dB} {r : A → A'}
+    {m : TwistingCocycle 𝒜 dA P ind} {m' : TwistingCocycle 𝒜' dA' P ind'} (h : m.IsTranspose r m')
+    (f : DGAlgHom hA' hB) : m.IsTranspose (f ∘ r) (m'.map f) where
+  ind_eq := h.ind_eq
+  m_eq x y := by rw [map_m, h.m_eq, map_neg, map_zsmul_unit, Function.comp_apply]
 
 end IsTranspose
 
