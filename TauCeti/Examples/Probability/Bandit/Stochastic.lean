@@ -46,7 +46,7 @@ namespace TauCeti.Examples.BanditStochastic
 
 /-- The trajectory over three arms with arms `0, 1, 0, 0` and rewards `2, 5, 4, 7` in the rounds
 `0` to `3`. Every later round repeats round `3`. -/
-def traj (t : ℕ) : Fin 3 × ℝ :=
+private def traj (t : ℕ) : Fin 3 × ℝ :=
   if t = 0 then (0, 2) else if t = 1 then (1, 5) else if t = 2 then (0, 4) else (0, 7)
 
 -- Each check unfolds `pullCount`, `empMean` and `phaseSum` into sums over the first rounds.
@@ -102,16 +102,16 @@ example : empMean 1 1 traj = 0 := by
 /-! ### Means and gaps -/
 
 /-- The bandit with three Dirac arms at `1`, `3` and `3`. -/
-def diracArms : Fin 3 → ProbabilityMeasure ℝ :=
+private def diracArms : Fin 3 → ProbabilityMeasure ℝ :=
   ![diracProba 1, diracProba 3, diracProba 3]
 
 /-- The means of the three Dirac arms are their atoms. -/
-theorem mean_diracArms : mean diracArms = ![1, 3, 3] := by
+private theorem mean_diracArms : mean diracArms = ![1, 3, 3] := by
   ext a
   fin_cases a <;> simp [mean_def, diracArms, diracProba_toMeasure]
 
 /-- The largest mean of the three Dirac arms is `3`. -/
-theorem sup'_mean_diracArms : univ.sup' univ_nonempty (mean diracArms) = 3 := by
+private theorem sup'_mean_diracArms : univ.sup' univ_nonempty (mean diracArms) = 3 := by
   refine le_antisymm (sup'_le _ _ fun b _ ↦ ?_) ?_
   · fin_cases b <;> norm_num [mean_diracArms]
   · exact le_sup'_of_le _ (mem_univ 1) (by simp [mean_diracArms])
@@ -135,7 +135,7 @@ example {ι : Type*} {ν : ι → ProbabilityMeasure ℝ} {a : ι} {m : ℝ} {v 
   rw [mean_def, ha, integral_id_gaussianReal]
 
 /-- The Gaussian arms of location `0` and variances `1` and `9`. -/
-def gaussianArms : Fin 2 → ProbabilityMeasure ℝ :=
+private def gaussianArms : Fin 2 → ProbabilityMeasure ℝ :=
   ![⟨gaussianReal 0 1, inferInstance⟩, ⟨gaussianReal 0 9, inferInstance⟩]
 
 /-- The gaps of the Gaussian arms of location `0` and variances `1` and `9` are `0, 0`: a gap
@@ -151,7 +151,7 @@ example : gap gaussianArms = 0 := by
 /-! ### The regret after zero rounds -/
 
 /-- After `0` rounds both sides of the regret decomposition are `0`. -/
-example {ι : Type*} [MeasurableSpace ι] [MeasurableSingletonClass ι] [Countable ι] [Fintype ι]
+example {ι : Type*} [MeasurableSpace ι] [MeasurableSingletonClass ι] [Fintype ι]
     [Nonempty ι] [DecidableEq ι] (ν : ι → ProbabilityMeasure ℝ) (π : Policy ι) :
     regret ν π 0 = 0 ∧ ∑ a, gap ν a * ∫ ω, (pullCount a 0 ω : ℝ) ∂banditLaw ν π = 0 := by
   simp
@@ -167,18 +167,37 @@ def cauchyArms : Fin 2 → ProbabilityMeasure ℝ :=
 def zeroThenOne : Policy (Fin 2) :=
   Policy.deterministic 0 (fun _ _ ↦ 1) fun _ ↦ measurable_const
 
+/-- Arm `0` of `cauchyArms` has the standard Cauchy law. -/
+@[simp]
+theorem cauchyArms_zero : (cauchyArms 0 : Measure ℝ) = cauchyMeasure 0 1 := (rfl)
+
+/-- Arm `1` of `cauchyArms` has the Dirac law at `1`. -/
+@[simp]
+theorem cauchyArms_one : (cauchyArms 1 : Measure ℝ) = Measure.dirac 1 := by
+  simp [cauchyArms, diracProba_toMeasure]
+
+/-- The policy `zeroThenOne` plays arm `0` in round `0`. -/
+@[simp]
+theorem zeroThenOne_first : zeroThenOne.first = Measure.dirac 0 := by
+  rw [zeroThenOne, Policy.deterministic_first]
+
+/-- The policy `zeroThenOne` plays arm `1` in every round after round `0`, whatever the history. -/
+@[simp]
+theorem zeroThenOne_next (n : ℕ) :
+    zeroThenOne.next n = Kernel.deterministic (fun _ ↦ 1) measurable_const := by
+  rw [zeroThenOne, Policy.deterministic_next]
+
 /-- Arm `0` of `cauchyArms` has no finite mean. -/
 theorem not_integrable_cauchyArms_zero : ¬ Integrable (fun x ↦ x) (cauchyArms 0 : Measure ℝ) := by
-  intro h
-  have h' : Integrable (fun x : ℝ ↦ x) (cauchyMeasure 0 1) := by simpa [cauchyArms] using h
-  exact TauCeti.Probability.not_integrable_id_cauchyMeasure 0 one_ne_zero h'
+  rw [cauchyArms_zero]
+  exact TauCeti.Probability.not_integrable_id_cauchyMeasure 0 one_ne_zero
 
 /-- The Bochner integral gives arm `0` of `cauchyArms` the mean `0`; arm `1` has mean `1`. -/
 theorem mean_cauchyArms : mean cauchyArms = ![0, 1] := by
   ext a
   fin_cases a
   · simpa [mean_def] using integral_undef not_integrable_cauchyArms_zero
-  · simp [mean_def, cauchyArms, diracProba_toMeasure]
+  · simp [mean_def]
 
 /-- The largest mean of `cauchyArms` is `1`. -/
 theorem sup'_mean_cauchyArms : univ.sup' univ_nonempty (mean cauchyArms) = 1 := by
@@ -203,42 +222,39 @@ theorem ae_arm_zeroThenOne :
   filter_upwards [h] with ω hω
   exact ⟨by simpa using hω 0, fun t ↦ by simpa using hω (t + 1)⟩
 
-/-- Almost surely, every reward after round `0` is `1`: it is drawn from the Dirac arm `1`. -/
+/-- Every reward after round `0` has the Dirac law at `1`: it is drawn from arm `1`. -/
+theorem map_reward_succ_zeroThenOne (t : ℕ) :
+    (banditLaw cauchyArms zeroThenOne).map (fun ω ↦ (ω (t + 1)).2) = Measure.dirac 1 := by
+  have h := ae_arm_zeroThenOne
+  rw [banditLaw_def] at h ⊢
+  rw [envLaw_map_reward_of_ae_arm_eq _ _ (h.mono fun _ hω ↦ hω.2 t), rewardKernel_apply,
+    cauchyArms_one]
+
+/-- The reward of round `0` has the standard Cauchy law: it is drawn from arm `0`. -/
+theorem map_reward_zero_zeroThenOne :
+    (banditLaw cauchyArms zeroThenOne).map (fun ω ↦ (ω 0).2) = cauchyMeasure 0 1 := by
+  have h := ae_arm_zeroThenOne
+  rw [banditLaw_def] at h ⊢
+  rw [envLaw_map_reward_of_ae_arm_eq _ _ (h.mono fun _ hω ↦ hω.1), rewardKernel_apply,
+    cauchyArms_zero]
+
+/-- Almost surely, every reward after round `0` is `1`. -/
 theorem ae_reward_succ_zeroThenOne :
     ∀ᵐ ω ∂banditLaw cauchyArms zeroThenOne, ∀ t, (ω (t + 1)).2 = 1 := by
   refine ae_all_iff.2 fun t ↦ ?_
-  have hdirac : (rewardKernel cauchyArms 1 : Measure ℝ) = Measure.dirac 1 := by
-    simp [cauchyArms, diracProba_toMeasure]
-  -- The deviation `|X - 1|` of the reward from `1` on the event of arm `1` has expectation `0`.
-  have hint : Integrable (fun x : ℝ ↦ |x - 1|) (rewardKernel cauchyArms 1) := by
-    rw [hdirac]
-    exact integrable_dirac (by simp)
-  have hzero : ∫ ω, (if (ω (t + 1)).1 = 1 then |(ω (t + 1)).2 - 1| else 0)
-      ∂envLaw (fun _ ↦ rewardKernel cauchyArms) zeroThenOne = 0 := by
-    rw [integral_ite_arm (fun _ ↦ rewardKernel cauchyArms) zeroThenOne
-      (t := t + 1) (a := 1) hint.aestronglyMeasurable, hdirac]
-    simp
-  rw [integral_eq_zero_iff_of_nonneg (fun ω ↦ by dsimp only; split_ifs <;> simp)
-    (integrable_ite_arm (fun _ ↦ rewardKernel cauchyArms) zeroThenOne (t := t + 1) (a := 1)
-      hint)] at hzero
-  have harm := ae_arm_zeroThenOne
-  rw [banditLaw_def] at harm ⊢
-  filter_upwards [hzero, harm] with ω hω harm
-  simpa [harm.2 t, sub_eq_zero] using hω
+  have h : ∀ᵐ x ∂(banditLaw cauchyArms zeroThenOne).map (fun ω ↦ (ω (t + 1)).2), x = 1 := by
+    rw [map_reward_succ_zeroThenOne, ae_dirac_iff (measurableSet_singleton 1)]
+  exact ae_of_ae_map (measurable_snd.comp (measurable_pi_apply _)).aemeasurable h
 
 /-- The reward of round `0` is drawn from the Cauchy arm, so it is not integrable. -/
 theorem not_integrable_reward_zero_zeroThenOne :
     ¬ Integrable (fun ω ↦ (ω 0).2) (banditLaw cauchyArms zeroThenOne) := by
-  have hmap : (banditLaw cauchyArms zeroThenOne).map (fun ω ↦ ω 0) =
-      (cauchyArms 0 : Measure ℝ).map (Prod.mk 0) := by
-    rw [banditLaw_def, envLaw_map_eval_zero, zeroThenOne, Policy.deterministic_first,
-      Measure.dirac_compProd, rewardKernel_apply]
   intro h
-  have h' : Integrable Prod.snd ((banditLaw cauchyArms zeroThenOne).map (fun ω ↦ ω 0)) :=
-    (integrable_map_measure measurable_snd.aestronglyMeasurable
-      (measurable_pi_apply 0).aemeasurable).2 h
-  rw [hmap, (measurableEmbedding_prodMk_left 0).integrable_map_iff] at h'
-  exact not_integrable_cauchyArms_zero h'
+  have h' : Integrable id ((banditLaw cauchyArms zeroThenOne).map (fun ω ↦ (ω 0).2)) :=
+    (integrable_map_measure aestronglyMeasurable_id
+      (measurable_snd.comp (measurable_pi_apply 0)).aemeasurable).2 h
+  rw [map_reward_zero_zeroThenOne] at h'
+  exact TauCeti.Probability.not_integrable_id_cauchyMeasure 0 one_ne_zero h'
 
 /-- From one round on, the sum of the rewards is not integrable. -/
 theorem not_integrable_sum_reward_zeroThenOne {n : ℕ} (hn : 1 ≤ n) :
