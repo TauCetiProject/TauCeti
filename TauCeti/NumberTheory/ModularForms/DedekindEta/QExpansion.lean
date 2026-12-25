@@ -118,9 +118,8 @@ theorem qExpansion_etaQuotient_prime (hp : p.Prime) (ha : r 1 = a) (hb : r p = b
     analyticAt_eulerFunction_comp_pow p
   have hE₀ : AnalyticAt ℂ (eulerFunction : ℂ → ℂ) 0 := analyticAt_eulerFunction_zero
   have hEa : AnalyticAt ℂ ((eulerFunction : ℂ → ℂ) ^ a) 0 := hE₀.pow a
-  rw [UpperHalfPlane.qExpansion_eq_taylorSeries
-      (analyticAt_cuspFunction_etaQuotient_prime hp ha hb hm),
-    taylorSeries_congr (cuspFunction_etaQuotient_prime_eventuallyEq hp ha hb hm)]
+  rw [funext (etaQuotient_prime_eq_eulerFunction hp ha hb hm),
+    UpperHalfPlane.qExpansion_comp_qParam one_pos (analyticAt_pow_mul_eulerFunction p a b m)]
   -- the pointwise product in the `Pi.mul`/`Pi.pow` form of `taylorSeries_mul`/`taylorSeries_pow`
   rw [show (fun q : ℂ ↦ q ^ m * (eulerFunction q ^ a * eulerFunction (q ^ p) ^ b)) =
       (fun q : ℂ ↦ q) ^ m * ((eulerFunction : ℂ → ℂ) ^ a *
@@ -163,14 +162,13 @@ theorem laurentQExpansion_eta_div_pow {w : ℝ} (hw : 0 < w) {a : ℕ+} {b : ℕ
         LaurentSeries.expand ℂ a ((pentagonalSeries ℂ ^ b : ℂ⟦X⟧) : ℂ⸨X⸩) := by
   have hE := analyticAt_eulerFunction_zero (𝕜 := ℂ)
   have hEb : AnalyticAt ℂ ((eulerFunction : ℂ → ℂ) ^ b) 0 := hE.pow b
-  have hev := TauCeti.UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq hw hEb.continuousAt
-  have han := hEb.congr hev.symm
+  have han := TauCeti.UpperHalfPlane.analyticAt_cuspFunction_comp_qParam w hEb
   have h := TauCeti.UpperHalfPlane.laurentQExpansion_qParam_zpow_mul_pnat_mul hw
     ((TauCeti.UpperHalfPlane.periodic_qParam_comp_ofComplex (h := w)).comp
       ((eulerFunction : ℂ → ℂ) ^ b)) han.meromorphicAt a 1
   rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt han,
-    TauCeti.UpperHalfPlane.qExpansion_eq_taylorSeries han, taylorSeries_congr hev,
-    taylorSeries_pow hE, taylorSeries_eulerFunction] at h
+    TauCeti.UpperHalfPlane.qExpansion_comp_qParam hw hEb, taylorSeries_pow hE,
+    taylorSeries_eulerFunction] at h
   rw [← h]
   congr 1 with τ
   rw [eta_div_pow_eq_qParam_mul_eulerFunction_pow hw.le hab, zpow_one, Pi.pow_apply]

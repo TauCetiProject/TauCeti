@@ -59,19 +59,8 @@ private theorem modularLambda_div_sixteen_eq_euler {τ : ℂ} (hτ : 0 < τ.im) 
   rw [modularLambda_eq_mul_tprod hτ]
   set q := cexp (Real.pi * I * τ)
   have hq : ‖q‖ < 1 := TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr hτ
-  have hq₂ := norm_pow_lt_one hq two_ne_zero
-  have hq₄ := norm_pow_lt_one hq₂ two_ne_zero
-  have hne : eulerFunction (q ^ 2) ≠ 0 := by
-    rw [eulerFunction_eq_tprod hq₂]
-    exact tprod_one_sub_pow_ne_zero hq₂
-  have hodd := tprod_one_sub_pow_eq_tprod_one_sub_pow_odd_mul hq
-  rw [← eulerFunction_eq_tprod hq, ← eulerFunction_eq_tprod hq₂] at hodd
-  have heven := tprod_one_add_pow_mul_tprod_one_sub_pow hq₂
-  rw [← eulerFunction_eq_tprod hq₂, ← eulerFunction_eq_tprod hq₄] at heven
-  have heven' : (∏' n : ℕ, (1 + q ^ (2 * n + 2))) =
-      eulerFunction (q ^ 4) / eulerFunction (q ^ 2) := by
-    simpa only [← pow_mul, mul_add, mul_one] using (eq_div_iff hne).2 heven
-  rw [(eq_div_iff hne).2 hodd.symm, heven']
+  rw [tprod_one_sub_pow_odd_eq_eulerFunction_div hq,
+    tprod_one_add_pow_even_eq_eulerFunction_div hq]
   ring
 
 private def normalizedLambdaEuler : ℂ → ℂ :=
@@ -97,17 +86,12 @@ private theorem modularLambda_div_sixteen_eq_normalizedLambdaEuler (τ : ℍ) :
   simp only [Periodic.exp_pi_mul_I_mul_eq_qParam_two, normalizedLambdaEuler,
     Pi.mul_apply, Pi.pow_apply, Pi.inv_apply]
 
-private theorem cuspFunction_modularLambda_div_sixteen_eventuallyEq :
-    UpperHalfPlane.cuspFunction 2 (fun τ : ℍ ↦ modularLambda τ / 16) =ᶠ[𝓝 0]
-      normalizedLambdaEuler := by
-  simp only [modularLambda_div_sixteen_eq_normalizedLambdaEuler]
-  exact TauCeti.UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq (by norm_num)
-    analyticAt_normalizedLambdaEuler.continuousAt
-
 /-- The width-two cusp function of `λ / 16` is analytic at the origin. -/
 theorem analyticAt_cuspFunction_modularLambda_div_sixteen :
-    AnalyticAt ℂ (UpperHalfPlane.cuspFunction 2 (fun τ : ℍ ↦ modularLambda τ / 16)) 0 :=
-  analyticAt_normalizedLambdaEuler.congr cuspFunction_modularLambda_div_sixteen_eventuallyEq.symm
+    AnalyticAt ℂ (UpperHalfPlane.cuspFunction 2 (fun τ : ℍ ↦ modularLambda τ / 16)) 0 := by
+  simp only [modularLambda_div_sixteen_eq_normalizedLambdaEuler]
+  exact TauCeti.UpperHalfPlane.analyticAt_cuspFunction_comp_qParam 2
+    analyticAt_normalizedLambdaEuler
 
 private theorem taylorSeries_normalizedLambdaEuler :
     taylorSeries normalizedLambdaEuler 0 =
@@ -125,9 +109,8 @@ private theorem taylorSeries_normalizedLambdaEuler :
 theorem modularLambdaCoordinate_map_eq_qExpansion :
     modularLambdaCoordinate.toPowerSeries.map (Int.castRingHom ℂ) =
       UpperHalfPlane.qExpansion 2 (fun τ : ℍ ↦ modularLambda τ / 16) := by
-  rw [TauCeti.UpperHalfPlane.qExpansion_eq_taylorSeries
-    analyticAt_cuspFunction_modularLambda_div_sixteen,
-    taylorSeries_congr cuspFunction_modularLambda_div_sixteen_eventuallyEq,
+  simp only [modularLambda_div_sixteen_eq_normalizedLambdaEuler]
+  rw [TauCeti.UpperHalfPlane.qExpansion_comp_qParam two_pos analyticAt_normalizedLambdaEuler,
     taylorSeries_normalizedLambdaEuler]
 
 private theorem analyticAt_one_sub_sixteen_smul_normalizedLambdaEuler :
@@ -158,10 +141,8 @@ theorem modularLambdaCoordinate_mul_one_sub_sixteen_mul_map_eq_qExpansion :
     rw [Pi.mul_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
       ← modularLambda_div_sixteen_eq_normalizedLambdaEuler]
     ring
-  have hev := TauCeti.UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq (h := 2) (by norm_num)
-    hψ.continuousAt
-  rw [hfun, TauCeti.UpperHalfPlane.qExpansion_eq_taylorSeries (hψ.congr hev.symm),
-    taylorSeries_congr hev, taylorSeries_mul analyticAt_normalizedLambdaEuler
+  rw [hfun, TauCeti.UpperHalfPlane.qExpansion_comp_qParam two_pos hψ,
+    taylorSeries_mul analyticAt_normalizedLambdaEuler
       analyticAt_one_sub_sixteen_smul_normalizedLambdaEuler, taylorSeries_normalizedLambdaEuler,
     taylorSeries_one_sub_sixteen_smul_normalizedLambdaEuler, map_mul]
 
@@ -176,29 +157,12 @@ private theorem one_sub_modularLambda_eq_euler {τ : ℂ} (hτ : 0 < τ.im) :
   rw [one_sub_modularLambda_eq_tprod_div_tprod hτ]
   set q := cexp (Real.pi * I * τ)
   have hq : ‖q‖ < 1 := TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr hτ
-  have hq₂ := norm_pow_lt_one hq two_ne_zero
-  have hq₄ := norm_pow_lt_one hq₂ two_ne_zero
-  have hE₂ := eulerFunction_ne_zero hq₂
-  -- `E(q) = ∏ (1 - q^{2n+1}) E(q²)`
-  have hodd := tprod_one_sub_pow_eq_tprod_one_sub_pow_odd_mul hq
-  rw [← eulerFunction_eq_tprod hq, ← eulerFunction_eq_tprod hq₂] at hodd
-  -- Euler's identity `∏ (1 + qⁿ) ∏ (1 - q^{2n+1}) = 1`, with the first product split by parity
-  have hOPM := tprod_one_add_pow_mul_tprod_one_sub_pow_odd hq
-  rw [tprod_one_add_pow_eq_tprod_one_add_pow_odd_mul hq] at hOPM
-  have heven := tprod_one_add_pow_mul_tprod_one_sub_pow hq₂
-  rw [← eulerFunction_eq_tprod hq₂, ← eulerFunction_eq_tprod hq₄, ← pow_mul] at heven
-  generalize ∏' n : ℕ, (1 - q ^ (2 * n + 1)) = M at hodd hOPM ⊢
-  generalize ∏' n : ℕ, (1 + q ^ (2 * n + 1)) = O at hOPM ⊢
-  generalize ∏' n : ℕ, (1 + (q ^ 2) ^ (n + 1)) = P at hOPM heven
-  rw [show 2 * 2 = 4 by norm_num] at heven
-  have hO : O ≠ 0 := left_ne_zero_of_mul (left_ne_zero_of_mul_eq_one hOPM)
-  have hprod : (M * eulerFunction (q ^ 2)) ^ 2 * (P * eulerFunction (q ^ 2)) *
-      (eulerFunction (q ^ 2))⁻¹ ^ 3 = M ^ 2 * P := by
-    field_simp
-  have hMO : M / O = M ^ 2 * P := by
-    rw [div_eq_iff hO]
-    linear_combination (-M) * hOPM
-  rw [hodd, ← heven, hprod, hMO]
+  -- by Euler's identity `∏ (1 + q^{2n+1})` is the inverse of `∏ (1 + q^{2n+2}) ∏ (1 - q^{2n+1})`
+  have heuler := tprod_one_add_pow_odd_mul_tprod_one_add_pow_even_mul_tprod_one_sub_pow_odd hq
+  rw [mul_assoc] at heuler
+  rw [eq_inv_of_mul_eq_one_left heuler, tprod_one_sub_pow_odd_eq_eulerFunction_div hq,
+    tprod_one_add_pow_even_eq_eulerFunction_div hq, div_inv_eq_mul]
+  ring
 
 private def oneSubLambdaEuler : ℂ → ℂ :=
   (eulerFunction ^ 2 * (fun q : ℂ ↦ eulerFunction (q ^ 4)) *

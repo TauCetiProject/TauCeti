@@ -21,21 +21,21 @@ subgroup.
 
 This file proves the statement about denominators, for the branch
 `y_n(t) = t w_n(t ^ n)` in `t = q ^ (1 / n)`
-(`TauCeti.ModularForm.hasBoundedDenominators_modularLambdaMulOneSubRoot_iff`) and for the root
+(`TauCeti.ModularForm.hasBoundedDenominators_modularLambdaMulOneSubCoordinate_iff`) and for the root
 `w_n = (h / q) ^ (1 / n)`
 (`TauCeti.ModularForm.hasBoundedDenominators_modularLambdaMulOneSubUnit_iff`).
 In both cases a power of the series is integral, so by the root property of bounded denominators
 (`HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map`) the series has bounded
 denominators exactly when it is integral, which happens exactly when `n ∣ 24`
-(`TauCeti.ModularForm.forall_coeff_modularLambdaMulOneSubRoot_mem_range_iff`). The statement
+(`TauCeti.ModularForm.forall_coeff_modularLambdaMulOneSubCoordinate_mem_range_iff`). The statement
 that the branch is congruence exactly when `n ∣ 24` is not proved here.
 
 ## Main results
 
 * `TauCeti.ModularForm.hasBoundedDenominators_modularLambdaMulOneSubUnit_iff`: the root
   `w_n = (h / q) ^ (1 / n)` has bounded denominators exactly when `n ∣ 24`.
-* `TauCeti.ModularForm.hasBoundedDenominators_modularLambdaMulOneSubRoot_iff`: the branch `y_n` of
-  `h ^ (1 / n)` has bounded denominators exactly when `n ∣ 24`.
+* `TauCeti.ModularForm.hasBoundedDenominators_modularLambdaMulOneSubCoordinate_iff`: the branch
+  `y_n` of `h ^ (1 / n)` has bounded denominators exactly when `n ∣ 24`.
 
 ## References
 
@@ -63,11 +63,11 @@ theorem hasBoundedDenominators_modularLambdaMulOneSubUnit_iff (n : ℕ) [NeZero 
 leading term `t = q ^ (1 / n)`, where `h = λ (1 - λ) / 16`, has bounded denominators exactly when
 `n ∣ 24`. Since `y_n ^ n = h(t ^ n)` is integral, bounded denominators force `y_n` to be
 integral. -/
-theorem hasBoundedDenominators_modularLambdaMulOneSubRoot_iff (n : ℕ) [NeZero n] :
-    (HahnSeries.ofPowerSeries ℤ ℚ (modularLambdaMulOneSubRoot n)).HasBoundedDenominators ℤ ↔
+theorem hasBoundedDenominators_modularLambdaMulOneSubCoordinate_iff (n : ℕ) [NeZero n] :
+    (HahnSeries.ofPowerSeries ℤ ℚ (modularLambdaMulOneSubCoordinate n)).HasBoundedDenominators ℤ ↔
       n ∣ 24 := by
   rw [HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map (NeZero.ne n)
-    ((modularLambdaMulOneSubRoot_pow n).trans (map_expand _ _ _ _).symm),
-    forall_coeff_modularLambdaMulOneSubRoot_mem_range_iff]
+    ((modularLambdaMulOneSubCoordinate_pow n).trans (map_expand _ _ _ _).symm),
+    forall_coeff_modularLambdaMulOneSubCoordinate_mem_range_iff]
 
 end TauCeti.ModularForm

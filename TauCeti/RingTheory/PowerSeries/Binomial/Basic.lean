@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.PowerSeries.Binomial
 public import TauCeti.RingTheory.PowerSeries.Log.Basic
 
-import Mathlib.Algebra.Ring.Identities
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RingTheory.Binomial
@@ -534,22 +533,23 @@ theorem pow_eq_expand_X_mul_iff_of_nsmul_eq_one {f y : A⟦X⟧} (hf : constantC
   set u : A⟦X⟧ := mk fun k ↦ coeff (k + 1) y
   have hyu : y = X * u + C c := eq_X_mul_shift_add_const y
   have hu : constantCoeff u = 1 := by simp [u, hy]
-  -- the constant coefficient `c` is nilpotent, and `X ^ n ∣ y ^ n` gives `n c ∈ (c ^ 2)`
+  -- `y ^ n = X ^ n F` and its derivative give `X (n F y') = (n F + X F') y`, so `n c = 0`
   have hc : c = 0 := by
-    have hcn : c ^ n = 0 := by simpa [hn, c] using congrArg constantCoeff h
     have hr' : (n : A) * algebraMap R A r = 1 := by
       rw [← map_natCast (algebraMap R A), ← map_mul, ← nsmul_eq_mul, hr, map_one]
-    obtain ⟨k, hk⟩ := add_pow_expansion (X * u) (C c) n
-    have hcoeff : (n : A) * c + coeff (n - 1) k * c ^ 2 = 0 := by
-      have h' := congrArg (coeff (n - 1)) h
-      rw [hyu, hk, mul_pow, mul_pow, ← map_pow C, ← map_natCast C, map_add, map_add,
-        coeff_mul_C, coeff_mul_C, coeff_C_mul, coeff_X_pow_mul', coeff_X_pow_mul',
-        coeff_X_pow_mul'] at h'
-      simpa [hu, show ¬ n ≤ n - 1 by omega] using h'
-    have hnil : IsNilpotent (-(algebraMap R A r * coeff (n - 1) k) * c) :=
-      (Commute.all _ _).isNilpotent_mul_left ⟨n, hcn⟩
-    refine hnil.isUnit_one_sub.mul_left_eq_zero.mp ?_
-    linear_combination algebraMap R A r * hcoeff - c * hr'
+    have hF : constantCoeff (expand n hn f) = 1 := by simpa using hf
+    generalize expand n hn f = F at h hF
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
+    have h' := congrArg (d⁄dX ·) h
+    simp only [Derivation.leibniz, Derivation.leibniz_pow, derivative_X, smul_eq_mul,
+      nsmul_eq_mul, Nat.add_sub_cancel, mul_one] at h'
+    have hy' : X * (((m + 1 : ℕ) : A⟦X⟧) * F * d⁄dX y) =
+        (((m + 1 : ℕ) : A⟦X⟧) * F + X * d⁄dX F) * y :=
+      X_pow_mul_cancel (k := m) (by
+        linear_combination y * h' - ((m + 1 : ℕ) : A⟦X⟧) * d⁄dX y * h)
+    have hnc : ((m + 1 : ℕ) : A) * c = 0 := by
+      simpa [hF, c] using (congrArg constantCoeff hy').symm
+    linear_combination algebraMap R A r * hnc - c * hr'
   rw [hc, map_zero, add_zero] at hyu
   rw [hyu, mul_pow, X_pow_mul_inj] at h
   -- `u` and `f.binomialPow r` read in `X ^ n` are both the root of `f` read in `X ^ n`

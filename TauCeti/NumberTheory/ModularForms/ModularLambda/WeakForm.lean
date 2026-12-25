@@ -26,8 +26,8 @@ weak form on `Γ(2)`, and `τ ↦ -1 / τ` exchanges `λ` and `1 - λ`, so `h` i
 (`TauCeti.ModularForm.isWeakForm_modularLambda_mul_one_sub_div_sixteen`), the conjugate of
 `Γ₀(2)` containing `S`, and it vanishes nowhere on the upper half-plane. Calegari, Dimitrov and
 Tang describe `h` as a function of level `Γ₀(2)`; in the nome `q = exp (π i τ)` the translation
-`T ∈ Γ₀(2)` sends `q` to `-q` and changes the sign of `h = q + ⋯`, so the invariance group in this
-normalization is the theta group.
+`T ∈ Γ₀(2)` sends `q` to `-q`, so the leading term of `h = q + ⋯` becomes `-q` and `h` is not
+invariant under `T`. In this normalization the theta group takes the place of `Γ₀(2)`.
 
 ## Main results
 

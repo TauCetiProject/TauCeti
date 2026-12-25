@@ -173,27 +173,14 @@ theorem modularLambda_eq_mul_tprod {τ : ℂ} (hτ : 0 < τ.im) :
     field_simp
   rw [h, hexp, hP]
 
-/-- Euler's identity with `∏_{n ≥ 1} (1 + qⁿ)` split into its odd and even factors:
-`∏_{n ≥ 0} (1 + q^{2n+1}) ∏_{n ≥ 1} (1 + q^{2n}) ∏_{n ≥ 0} (1 - q^{2n+1}) = 1` for
-`q = e^{π i τ}`. -/
-private theorem tprod_one_add_mul_tprod_one_add_mul_tprod_one_sub {τ : ℂ} (hτ : 0 < τ.im) :
-    ((∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 1))) *
-      ∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 2))) *
-        ∏' n : ℕ, (1 - cexp (π * I * τ) ^ (2 * n + 1)) = 1 := by
-  set q := cexp (π * I * τ)
-  have hq : ‖q‖ < 1 := TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr hτ
-  have hE : ∏' n : ℕ, (1 + q ^ (2 * n + 2)) = ∏' n : ℕ, (1 + (q ^ 2) ^ (n + 1)) := by
-    simp only [← pow_mul, mul_add, mul_one]
-  rw [hE, ← tprod_one_add_pow_eq_tprod_one_add_pow_odd_mul hq]
-  exact tprod_one_add_pow_mul_tprod_one_sub_pow_odd hq
-
 /-- **The product formula for `λ` after Euler's identity**: with `q = e^{π i τ}`,
 `λ(τ) = 16 q (∏_{n ≥ 1} (1 + q^{2n}) / ∏_{n ≥ 1} (1 + q^{2n-1}))⁸` on the upper half-plane. -/
 theorem modularLambda_eq_mul_tprod_div_tprod {τ : ℂ} (hτ : 0 < τ.im) :
     modularLambda τ = 16 * cexp (π * I * τ) *
       ((∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 2))) /
         ∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 1))) ^ 8 := by
-  have heuler := tprod_one_add_mul_tprod_one_add_mul_tprod_one_sub hτ
+  have heuler := tprod_one_add_pow_odd_mul_tprod_one_add_pow_even_mul_tprod_one_sub_pow_odd
+    (TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr hτ)
   rw [modularLambda_eq_mul_tprod hτ, eq_inv_of_mul_eq_one_right heuler]
   field_simp [left_ne_zero_of_mul_eq_one heuler]
 
@@ -363,7 +350,8 @@ theorem one_sub_modularLambda_eq_tprod_div_tprod {τ : ℂ} (hτ : 0 < τ.im) :
     1 - modularLambda τ = ((∏' n : ℕ, (1 - cexp (π * I * τ) ^ (2 * n + 1))) /
       ∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 1))) ^ 8 := by
   have hτ₁ : 0 < (τ + 1).im := by simpa using hτ
-  have heuler := tprod_one_add_mul_tprod_one_add_mul_tprod_one_sub hτ
+  have heuler := tprod_one_add_pow_odd_mul_tprod_one_add_pow_even_mul_tprod_one_sub_pow_odd
+    (TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr hτ)
   have hq₀ : cexp (π * I * τ) ≠ 0 := Complex.exp_ne_zero _
   have hT := modularLambda_add_one hτ
   rw [eq_div_iff (sub_ne_zero.2 (modularLambda_ne_one hτ))] at hT
@@ -372,8 +360,7 @@ theorem one_sub_modularLambda_eq_tprod_div_tprod {τ : ℂ} (hτ : 0 < τ.im) :
   have hq : cexp (π * I * (τ + 1)) = -cexp (π * I * τ) := by
     rw [mul_add, mul_one, Complex.exp_add, Complex.exp_pi_mul_I, mul_neg_one]
   have hodd : ∏' n : ℕ, (1 - (-cexp (π * I * τ)) ^ (2 * n + 1)) =
-      ∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 1)) := tprod_congr fun n ↦ by
-    rw [(odd_two_mul_add_one n).neg_pow, sub_neg_eq_add]
+      ∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 1)) := tprod_congr (sub_neg_pow_odd 1 _)
   have heven : ∏' n : ℕ, (1 + (-cexp (π * I * τ)) ^ (2 * n + 2)) =
       ∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 2)) := tprod_congr fun n ↦ by
     rw [Even.neg_pow ⟨n + 1, by ring⟩]
@@ -399,7 +386,8 @@ theorem modularLambda_mul_one_sub_eq_mul_div_tprod {τ : ℂ} (hτ : 0 < τ.im) 
     modularLambda τ * (1 - modularLambda τ) =
       16 * cexp (π * I * τ) / (∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 1))) ^ 24 := by
   -- by Euler's identity the products in the two factors combine to a power of `∏ (1 + q^{2n+1})`
-  have heuler := tprod_one_add_mul_tprod_one_add_mul_tprod_one_sub hτ
+  have heuler := tprod_one_add_pow_odd_mul_tprod_one_add_pow_even_mul_tprod_one_sub_pow_odd
+    (TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr hτ)
   rw [one_sub_modularLambda_eq_tprod_div_tprod hτ, modularLambda_eq_mul_tprod_div_tprod hτ,
     eq_inv_of_mul_eq_one_right heuler]
   have hOP := left_ne_zero_of_mul_eq_one heuler

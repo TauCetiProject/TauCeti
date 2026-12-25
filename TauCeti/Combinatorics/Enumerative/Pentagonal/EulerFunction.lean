@@ -25,6 +25,10 @@ Positive power substitution expands every exponent of this series by the same fa
 * `TauCeti.eulerFunction_zero`, `TauCeti.eulerFunction_one`: the Euler function is one at zero, and
   zero at one, where its defining series diverges.
 * `TauCeti.eulerFunction_ne_zero`: the Euler function has no zero on the open unit ball.
+* `TauCeti.tprod_one_sub_pow_odd_eq_eulerFunction_div`,
+  `TauCeti.tprod_one_add_pow_even_eq_eulerFunction_div`: the products `∏_{n ≥ 0} (1 - x^{2n+1})` and
+  `∏_{n ≥ 1} (1 + x^{2n})` are the quotients `E(x) / E(x²)` and `E(x⁴) / E(x²)` of values of the
+  Euler function `E`.
 * `TauCeti.differentiableOn_eulerFunction`: the Euler function is differentiable there.
 * `TauCeti.analyticAt_eulerFunction_comp_pow`: every natural power substitution is analytic
   at zero, including the constant substitution with exponent zero.
@@ -64,6 +68,26 @@ theorem eulerFunction_ne_zero {K : Type*} [NormedField K] [CompleteSpace K] {x :
     (hx : ‖x‖ < 1) : eulerFunction x ≠ 0 := by
   rw [eulerFunction_eq_tprod hx]
   exact tprod_one_sub_pow_ne_zero hx
+
+/-- The product over the odd powers as a quotient of values of the Euler function `E`:
+`∏_{n ≥ 0} (1 - x^{2n+1}) = E(x) / E(x²)` for `‖x‖ < 1`. -/
+theorem tprod_one_sub_pow_odd_eq_eulerFunction_div {K : Type*} [NormedField K] [CompleteSpace K]
+    {x : K} (hx : ‖x‖ < 1) :
+    ∏' n : ℕ, (1 - x ^ (2 * n + 1)) = eulerFunction x / eulerFunction (x ^ 2) := by
+  have hx₂ := norm_pow_lt_one hx two_ne_zero
+  rw [eq_div_iff (eulerFunction_ne_zero hx₂), eulerFunction_eq_tprod hx,
+    eulerFunction_eq_tprod hx₂, tprod_one_sub_pow_eq_tprod_one_sub_pow_odd_mul hx]
+
+/-- The product over the positive even powers as a quotient of values of the Euler function `E`:
+`∏_{n ≥ 1} (1 + x^{2n}) = E(x⁴) / E(x²)` for `‖x‖ < 1`. -/
+theorem tprod_one_add_pow_even_eq_eulerFunction_div {K : Type*} [NormedField K] [CompleteSpace K]
+    {x : K} (hx : ‖x‖ < 1) :
+    ∏' n : ℕ, (1 + x ^ (2 * n + 2)) = eulerFunction (x ^ 4) / eulerFunction (x ^ 2) := by
+  have hx₂ := norm_pow_lt_one hx two_ne_zero
+  have h := tprod_one_add_pow_mul_tprod_one_sub_pow hx₂
+  rw [← eulerFunction_eq_tprod hx₂, ← eulerFunction_eq_tprod (norm_pow_lt_one hx₂ two_ne_zero)] at h
+  rw [eq_div_iff (eulerFunction_ne_zero hx₂)]
+  simpa only [← pow_mul, mul_add, mul_one] using h
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
 

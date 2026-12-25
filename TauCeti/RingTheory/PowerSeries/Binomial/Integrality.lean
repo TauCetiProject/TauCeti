@@ -151,10 +151,13 @@ theorem forall_coeff_binomialPow_inv_mem_range_iff_dvd {g : ℤ⟦X⟧} (hg₀ :
   refine ⟨fun h ↦ ?_, coeff_binomialPow_inv_mem_of_dvd hg₀'
     (fun k ↦ by rw [coeff_map]; exact RingHom.mem_range_self _ _)⟩
   obtain ⟨a, ha⟩ := h 1
-  rw [coeff_one_binomialPow hgm, coeff_one_pow, hg₀', coeff_map, smul_eq_mul,
-    one_pow, mul_one, inv_mul_eq_div, eq_div_iff (Nat.cast_ne_zero.mpr hn), eq_intCast,
-    eq_intCast] at ha
-  exact Int.natCast_dvd_natCast.mp
-    (hg₁.dvd_of_dvd_mul_right ⟨a, by rw [mul_comm (n : ℤ)]; exact_mod_cast ha.symm⟩)
+  -- the linear coefficient `m c / n` is the integer `a`
+  have hma : (m : ℤ) * coeff 1 g = a * n := by
+    have hn' : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+    simp only [coeff_one_binomialPow hgm, coeff_one_pow, hg₀', coeff_map, eq_intCast, one_pow,
+      mul_one, smul_eq_mul] at ha
+    field_simp at ha
+    exact_mod_cast ha.symm
+  exact Int.natCast_dvd_natCast.mp (hg₁.dvd_of_dvd_mul_right (hma ▸ dvd_mul_left _ _))
 
 end PowerSeries
