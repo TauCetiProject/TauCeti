@@ -21,7 +21,13 @@ With a proper star, a right unit `e` of `b` is a right unit of every `t` with `t
 (`StarOrderedRing.mul_eq_self_of_star_mul_self_le`). The map
 `z ↦ z - z e - e⋆ z + e⋆ z e`, which is `z ↦ (1 - e)⋆ z (1 - e)` written without a unit, is
 additive and sends `s⋆ s` to `(s - s e)⋆ (s - s e)`, so it is monotone; it sends `b` to `0` and
-`t⋆ t` to `(t - t e)⋆ (t - t e)`.
+`t⋆ t` to `(t - t e)⋆ (t - t e)`. Taking stars, a left unit of `b` is a left unit of every `t`
+with `t t⋆ ≤ b` (`StarOrderedRing.mul_eq_self_of_mul_star_self_le`).
+
+So for an idempotent `q`, every `u` with `u⋆ u ≤ q` and `u u⋆ ≤ q` lies in the corner `q R q`
+(`IsIdempotentElem.mul_mul_eq_self_of_le`), and `u u⋆ ≤ q` alone gives `u⋆ q u = u⋆ u`
+(`IsIdempotentElem.star_mul_mul_eq_star_mul_self`). No partial isometry is needed: for a
+partial isometry `u` these are statements about its initial and final projections.
 -/
 
 public section
@@ -80,3 +86,29 @@ theorem StarOrderedRing.mul_eq_self_of_star_mul_self_le {R : Type*} [NonUnitalRi
     rw [← neg_eq_of_add_eq_zero_left hΦb, neg_nonpos]
     exact hΦ hp
   exact (sub_eq_zero.mp (star_mul_self_eq_zero.mp (le_antisymm hle (star_mul_self_nonneg _)))).symm
+
+/-- In a star-ordered ring with a proper star, a left unit `e` of `b` is a left unit of every `t`
+with `t t⋆ ≤ b`. -/
+theorem StarOrderedRing.mul_eq_self_of_mul_star_self_le {R : Type*} [NonUnitalRing R]
+    [PartialOrder R] [StarRing R] [StarOrderedRing R] [IsProperStar R] {t b e : R}
+    (h : t * star t ≤ b) (hb : e * b = b) : e * t = t := by
+  have hb' : star b = b := (IsSelfAdjoint.of_nonneg ((mul_star_self_nonneg t).trans h)).star_eq
+  have := StarOrderedRing.mul_eq_self_of_star_mul_self_le (t := star t) (b := b) (e := star e)
+    (by rwa [star_star]) (by rw [← hb', ← star_mul, hb])
+  rw [← star_mul] at this
+  exact star_injective this
+
+/-- In a star-ordered ring with a proper star, an element `u` with `u⋆ u ≤ q` and `u u⋆ ≤ q` for an
+idempotent `q` lies in the corner `q R q`: `q * u * q = u`. -/
+theorem IsIdempotentElem.mul_mul_eq_self_of_le {R : Type*} [NonUnitalRing R] [PartialOrder R]
+    [StarRing R] [StarOrderedRing R] [IsProperStar R] {u q : R} (hq : IsIdempotentElem q)
+    (h₁ : star u * u ≤ q) (h₂ : u * star u ≤ q) : q * u * q = u := by
+  rw [StarOrderedRing.mul_eq_self_of_mul_star_self_le h₂ hq.eq,
+    StarOrderedRing.mul_eq_self_of_star_mul_self_le h₁ hq.eq]
+
+/-- In a star-ordered ring with a proper star, compressing an idempotent `q` with `u u⋆ ≤ q` by
+`u` gives `u⋆ u`: `star u * q * u = star u * u`. -/
+theorem IsIdempotentElem.star_mul_mul_eq_star_mul_self {R : Type*} [NonUnitalRing R]
+    [PartialOrder R] [StarRing R] [StarOrderedRing R] [IsProperStar R] {u q : R}
+    (hq : IsIdempotentElem q) (h : u * star u ≤ q) : star u * q * u = star u * u := by
+  rw [mul_assoc, StarOrderedRing.mul_eq_self_of_mul_star_self_le h hq.eq]

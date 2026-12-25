@@ -228,7 +228,7 @@ theorem exists_isCentralProjection_projectionSubequivalent (p q : M.Projection) 
     have huPI := ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1 hu
     have hu0 := eq_zero_of_maximal hp hq hv hvM hvp hqv hmax huPI.isStarProjection_star_mul_self
       huM (StarOrderedRing.mul_eq_self_of_star_mul_self_le (hue ▸ he'p) hp₁.isIdempotentElem.eq)
-      (huPI.mul_eq_self_of_mul_star_self_le hq₁ (huf ▸ hf'q))
+      (StarOrderedRing.mul_eq_self_of_mul_star_self_le (huf ▸ hf'q) hq₁.isIdempotentElem.eq)
     exact he'0 (by rw [← hue, hu0, star_zero, zero_mul])
   -- The central projection `z = 1 - c(p₁)` kills `p₁`, and `1 - z = c(p₁)` kills `q₁`.
   have hc := M.isCentralProjection_centralSupport p₁
