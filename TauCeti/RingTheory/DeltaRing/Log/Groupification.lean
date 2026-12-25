@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.MonoidLocalization.GrothendieckGroup
 public import TauCeti.RingTheory.DeltaRing.Log.MonoidFrobenius
-import TauCeti.RingTheory.WittVector.Truncated.NatCast
+import TauCeti.RingTheory.WittVector.Truncated.Units
 
 /-!
 # Extending `δ_log` to the group completion

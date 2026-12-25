@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.DeltaRing.WittSection
 public import TauCeti.RingTheory.Localization.Jacobson
 import TauCeti.RingTheory.DeltaRing.Frobenius.Jacobson
 import TauCeti.RingTheory.Jacobson.Submonoid
-import TauCeti.RingTheory.WittVector.Truncated.NatCast
+import TauCeti.RingTheory.WittVector.Truncated.Units
 
 /-!
 # The `δ`-structure on a localization
