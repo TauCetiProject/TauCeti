@@ -42,6 +42,7 @@ The two agree when the sign is `1` or `-1`, but not in general:
   `TauCeti.GradedCentralRing.braidingSign_mul_swap`: it is a sign function;
 * `TauCeti.GradedCentralRing.braidingSign_reverseBraiding`: reversing the braiding and exchanging
   the degrees inverts the sign;
+* `TauCeti.GradedCentralRing.braidingSign_comp`: additive braided functors preserve the sign;
 * `TauCeti.GradedCentralRing.coe_braidingSign_self`: the sign of a degree with itself is the scalar
   of the self-braiding;
 * `TauCeti.GradedCentralRing.of_mul_of_eq_sign_mul`: homogeneous elements commute up to the sign;
@@ -182,6 +183,19 @@ theorem coe_inv_braidingSign_self (m : M) :
     End.scalarRightHom_naturality_assoc]
   rw [map_mul, End.mul_asHom]
 
+/-- For a braided functor `F`, the sign of the family `φ ⋙ F` is the image of the sign of `φ`, read
+through the unit comparisons of `F`. -/
+theorem coe_braidingSign_comp {D : Type*} [Category* D] [MonoidalCategory D] [BraidedCategory D]
+    (F : C ⥤ D) [F.Braided] (m n : M) :
+    (braidingSign (φ ⋙ F) m n : End (𝟙_ D)) =
+      .of (Functor.LaxMonoidal.ε F ≫ F.map (braidingSign φ m n : End (𝟙_ C)).asHom ≫
+        Functor.OplaxMonoidal.η F) := by
+  symm
+  rw [eq_braidingSign_iff (φ ⋙ F) rfl (add_comm n m), Functor.discreteμ_comp,
+    Functor.discreteμ_comp, ← braiding_comp_discreteμ_comp_braidingSign φ rfl (add_comm n m),
+    F.map_comp, F.map_comp, F.map_scalarRightHom]
+  simp
+
 end Sign
 
 section Symmetric
@@ -245,6 +259,15 @@ section Braided
 
 variable [BraidedCategory C] (φ : Discrete M ⥤ C) [φ.Monoidal]
   [∀ m : M, IsInvertible (φ.obj ⟨m⟩)]
+
+/-- For an additive braided functor `F`, the sign of the family `φ ⋙ F` is the image of the sign of
+`φ` under the ring homomorphism `F.mapEndTensorUnit` between the central rings. -/
+theorem braidingSign_comp {D : Type*} [Category* D] [Preadditive D] [MonoidalCategory D]
+    [BraidedCategory D] (F : C ⥤ D) [F.Braided] [F.Additive] (m n : M) :
+    braidingSign (φ ⋙ F) m n = Units.map (F.mapEndTensorUnit : End (𝟙_ C) →* End (𝟙_ D))
+      (braidingSign φ m n) := by
+  ext
+  simp [coe_braidingSign_comp]
 
 omit [Preadditive C] in
 /-- For `f` of degree `m` and `g` of degree `n`, the product `f * g` is `braidingSign φ m n` times

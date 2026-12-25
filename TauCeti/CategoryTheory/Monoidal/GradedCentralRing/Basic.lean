@@ -29,8 +29,8 @@ commutative up to a sign function
 spectra are the targets of comparison maps from the Balmer spectrum.
 
 A scalar `r : End (𝟙_ C)` gives an element of degree zero, which acts on the homogeneous elements by
-composition. These elements are central. If `φ` is monoidal, they are all the elements of degree
-zero.
+composition. These elements are central. If the unit map `𝟙_ C ⟶ φ 0` is an isomorphism, for example
+if `φ` is monoidal, they are all the elements of degree zero.
 
 ## Main declarations
 
@@ -40,8 +40,8 @@ zero.
 * `TauCeti.GradedCentralRing.of_mul_of'`: the product of homogeneous elements;
 * `TauCeti.GradedCentralRing.scalarRingHom φ`: the ring homomorphism from the central ring
   `End (𝟙_ C)`;
-* `TauCeti.GradedCentralRing.gradeZeroRingEquiv φ`: for a monoidal functor `φ`, the central ring is
-  the degree-zero part;
+* `TauCeti.GradedCentralRing.gradeZeroRingEquiv φ`: if the unit map `𝟙_ C ⟶ φ 0` is an isomorphism,
+  the central ring is the degree-zero part;
 * `TauCeti.GradedCentralRing.map F φ`: functoriality along additive lax monoidal functors.
 
 ## References
@@ -139,6 +139,18 @@ lemma homMul_scalar_right (r : 𝟙_ C ⟶ 𝟙_ C) {m : M} (f : 𝟙_ C ⟶ φ.
     homMul_eq_comp_whiskerLeft, φ.whiskerLeft_discreteε_comp_discreteμ, Iso.inv_hom_id,
     Category.comp_id]
 
+/-- The unit map `𝟙_ C ⟶ φ 0` is a left unit for the product. -/
+@[simp]
+lemma homMul_discreteε_left {m : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) :
+    homMul φ (zero_add m) φ.discreteε f = f := by
+  simpa using homMul_scalar_left φ (𝟙 _) f
+
+/-- The unit map `𝟙_ C ⟶ φ 0` is a right unit for the product. -/
+@[simp]
+lemma homMul_discreteε_right {m : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) :
+    homMul φ (add_zero m) f φ.discreteε = f := by
+  simpa using homMul_scalar_right φ (𝟙 _) f
+
 /-- The name of the degree of `TauCeti.GradedCentralRing.homMul` does not matter in the graded
 monoid. -/
 lemma gradedMonoid_mk_homMul {m n k : M} (h : m + n = k) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩)
@@ -165,21 +177,28 @@ section Ring
 
 variable [AddMonoid M] (φ : Discrete M ⥤ C) [φ.LaxMonoidal]
 
+/-- The product of homogeneous elements is additive in the first factor. -/
+lemma add_homMul {m n k : M} (h : m + n = k) (f f' : 𝟙_ C ⟶ φ.obj ⟨m⟩) (g : 𝟙_ C ⟶ φ.obj ⟨n⟩) :
+    homMul φ h (f + f') g = homMul φ h f g + homMul φ h f' g := by
+  simp only [homMul_eq_comp_whiskerLeft, Preadditive.add_comp]
+
+/-- The product of homogeneous elements is additive in the second factor. -/
+lemma homMul_add {m n k : M} (h : m + n = k) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) (g g' : 𝟙_ C ⟶ φ.obj ⟨n⟩) :
+    homMul φ h f (g + g') = homMul φ h f g + homMul φ h f g' := by
+  simp only [homMul_eq_comp_whiskerRight, Preadditive.add_comp]
+
 /-- The homogeneous elements of the graded central ring form a graded ring. -/
 instance gRing : DirectSum.GRing fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩) :=
   DirectSum.gRingOfMul (A := fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩))
-    (fun m n ↦ AddMonoidHom.mk' (fun f ↦ AddMonoidHom.mk' (homMul φ rfl f)
-        fun _ _ ↦ by simp only [homMul_eq_comp_whiskerRight, Preadditive.add_comp])
-      fun _ _ ↦ by
-        ext
-        simp [homMul_eq_comp_whiskerLeft])
+    (fun _ _ ↦ AddMonoidHom.mk' (fun f ↦ AddMonoidHom.mk' (homMul φ rfl f) (homMul_add φ rfl f))
+      fun f f' ↦ AddMonoidHom.ext (add_homMul φ rfl f f'))
     φ.discreteε
     (fun f ↦ (gradedMonoid_mk_homMul φ (zero_add _) _ f).trans
       (congrArg (GradedMonoid.mk (A := fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) _)
-        (by simpa using homMul_scalar_left φ (𝟙 _) f)))
+        (homMul_discreteε_left φ f)))
     (fun f ↦ (gradedMonoid_mk_homMul φ (add_zero _) f _).trans
       (congrArg (GradedMonoid.mk (A := fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) _)
-        (by simpa using homMul_scalar_right φ (𝟙 _) f)))
+        (homMul_discreteε_right φ f)))
     (fun f g h ↦ (gradedMonoid_mk_homMul φ (add_assoc _ _ _) _ h).trans
       (congrArg (GradedMonoid.mk (A := fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) _)
         (homMul_assoc φ rfl rfl _ rfl f g h)))
@@ -294,10 +313,10 @@ end Ring
 
 section GradeZero
 
-variable [AddMonoid M] [DecidableEq M] (φ : Discrete M ⥤ C) [φ.Monoidal]
+variable [AddMonoid M] [DecidableEq M] (φ : Discrete M ⥤ C) [φ.LaxMonoidal] [IsIso φ.discreteε]
 
-/-- For a monoidal functor `φ`, the degree-zero part of the graded central ring is the central ring
-`End (𝟙_ C)`. -/
+/-- If the unit map `𝟙_ C ⟶ φ 0` is an isomorphism, for example if `φ` is a monoidal functor, the
+degree-zero part of the graded central ring is the central ring `End (𝟙_ C)`. -/
 noncomputable def gradeZeroRingEquiv : End (𝟙_ C) ≃+* grading φ 0 :=
   RingEquiv.ofBijective
     ((scalarRingHom φ).codRestrict (SetLike.GradeZero.subring (grading φ))
@@ -316,6 +335,17 @@ noncomputable def gradeZeroRingEquiv : End (𝟙_ C) ≃+* grading φ 0 :=
 @[simp]
 lemma coe_gradeZeroRingEquiv (r : End (𝟙_ C)) :
     (gradeZeroRingEquiv φ r : GradedCentralRing φ) = scalarRingHom φ r := (rfl)
+
+/-- The scalar of a morphism `f : 𝟙_ C ⟶ φ 0`, as an element of degree zero, is `f` followed by the
+inverse of the unit map. -/
+@[simp]
+lemma gradeZeroRingEquiv_symm_of (f : 𝟙_ C ⟶ φ.obj ⟨0⟩) :
+    (gradeZeroRingEquiv φ).symm
+        ⟨of φ 0 f, DirectSum.of_mem_summand (M := fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) 0 f⟩ =
+      .of (f ≫ inv φ.discreteε) := by
+  rw [RingEquiv.symm_apply_eq]
+  ext1
+  simp [scalarRingHom_apply]
 
 end GradeZero
 

@@ -323,6 +323,14 @@ instance isInvertible_obj {D : Type*} [Category* D] [MonoidalCategory D] (F : C 
   rw [isInvertible_iff_isUnit_toSkeleton, ← Skeleton.monoidHom_toSkeleton]
   exact ((isInvertible_iff_isUnit_toSkeleton X).mp ‹_›).map _
 
+/-- A monoidal functor `G` preserves the invertibility of a value of a functor `F`, which need not
+be monoidal. -/
+instance isInvertible_comp_obj {J D : Type*} [Category* J] [Category* D] [MonoidalCategory D]
+    (F : J ⥤ C) (G : C ⥤ D) [G.Monoidal] (j : J) [IsInvertible (F.obj j)] :
+    IsInvertible ((F ⋙ G).obj j) := by
+  rw [Functor.comp_obj]
+  infer_instance
+
 /-- Every object of the discrete monoidal category on a group is invertible. -/
 @[to_additive isInvertible_discrete_addGroup
 /-- Every object of the discrete monoidal category on an additive group is invertible. -/]

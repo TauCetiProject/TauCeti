@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Conj
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
 public import Mathlib.CategoryTheory.Monoidal.Linear
@@ -35,7 +36,8 @@ The action from the right is the monoid homomorphism `TauCeti.scalarRightHom Y` 
 endomorphisms of the unit to those of `Y`. It is natural in `Y`
 (`CategoryTheory.End.scalarRightHom_naturality`). On a tensor product it is the action on the
 right factor (`CategoryTheory.End.whiskerLeft_scalarRightHom`), and in a braided category also the
-action on the left factor (`CategoryTheory.End.scalarRightHom_whiskerRight`).
+action on the left factor (`CategoryTheory.End.scalarRightHom_whiskerRight`). Monoidal functors
+preserve it (`CategoryTheory.Functor.map_scalarRightHom`).
 
 `TauCeti.CirclesCommuteAt d X` records agreement of the two actions of a particular scalar `d`
 on a particular object `X`. These objects form a replete monoidal full subcategory: agreement
@@ -115,13 +117,13 @@ theorem leftUnitor_inv_scalar_whiskerRight_leftUnitor_hom [BraidedCategory C]
 `X ≅ X ⊗ 𝟙_ C ⟶ X ⊗ 𝟙_ C ≅ X`. In a preadditive category in which tensoring is additive, this is
 the component at `X` of `TauCeti.scalarRightRingHom`
 (`CategoryTheory.End.scalarRightRingHom_app_eq_scalarRightHom`). -/
-def scalarRightHom (X : C) : End (𝟙_ C) →* End X where
-  toFun r := .of ((ρ_ X).inv ≫ X ◁ r.asHom ≫ (ρ_ X).hom)
-  map_one' := by ext; simp
-  map_mul' r s := by ext; simp
+def scalarRightHom (X : C) : End (𝟙_ C) →* End X :=
+  (ρ_ X).conj.toMonoidHom.comp ((tensorLeft X).mapEnd (𝟙_ C))
 
 theorem scalarRightHom_apply_asHom (X : C) (r : End (𝟙_ C)) :
-    (scalarRightHom X r).asHom = (ρ_ X).inv ≫ X ◁ r.asHom ≫ (ρ_ X).hom := (rfl)
+    (scalarRightHom X r).asHom = (ρ_ X).inv ≫ X ◁ r.asHom ≫ (ρ_ X).hom := by
+  rw [scalarRightHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Iso.conj_apply_asHom,
+    Functor.mapEnd_apply_asHom, curriedTensor_obj_map]
 
 /-- A scalar acts on the unit as itself. -/
 @[simp]
@@ -159,6 +161,18 @@ theorem scalarRightHom_whiskerRight [BraidedCategory C] (r : End (𝟙_ C)) (X Y
     whiskerLeft_scalarRightHom, scalarRightHom_naturality]
 
 end CategoryTheory.End
+
+/-- A monoidal functor `F` takes the action of a scalar `r` on `X` to the action on `F.obj X` of the
+image of `r`, read through the unit comparisons of `F`. -/
+theorem CategoryTheory.Functor.map_scalarRightHom {C D : Type*} [Category* C] [MonoidalCategory C]
+    [Category* D] [MonoidalCategory D] (F : C ⥤ D) [F.Monoidal] (r : End (𝟙_ C)) (X : C) :
+    F.map (TauCeti.scalarRightHom X r).asHom =
+      (TauCeti.scalarRightHom (F.obj X)
+        (.of (LaxMonoidal.ε F ≫ F.map r.asHom ≫ OplaxMonoidal.η F))).asHom := by
+  simp only [TauCeti.scalarRightHom_apply_asHom, Functor.map_comp,
+    Functor.Monoidal.map_rightUnitor_inv, Functor.Monoidal.map_whiskerLeft,
+    Functor.Monoidal.map_rightUnitor, MonoidalCategory.whiskerLeft_comp, Category.assoc,
+    Functor.Monoidal.μ_δ_assoc]
 
 namespace TauCeti
 
