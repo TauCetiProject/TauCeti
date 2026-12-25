@@ -226,6 +226,7 @@ private theorem measure_closedOfMissed_inter_eq_empty [T1Space E] {T : Set E →
   have hbasis : (𝓝ˢ C).HasBasis (fun n ↦ C ⊆ interior (K n)) K :=
     (hasBasis_nhdsSet C).to_hasBasis' (fun W hW ↦ hB C W hC hW.1 hW.2)
       fun n hn ↦ subset_interior_iff_mem_nhdsSet.1 hn
+  have := hbasis.isCountablyGenerated
   obtain ⟨D, hD, hCD, hDC⟩ := hbasis.exists_antitone_iInter_eq
   let A (n : ℕ) : Set (ℕ → Bool) := FullShift.cylinder {D n} (fun _ ↦ true)
   have himp := ae_allTrue_imp hP
