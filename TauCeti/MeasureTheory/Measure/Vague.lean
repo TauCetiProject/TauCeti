@@ -155,12 +155,11 @@ variable {X ι : Type*} [MeasurableSpace X] [TopologicalSpace X] [OpensMeasurabl
 
 /-- **The open-set portmanteau criterion near the support of a function.** Let `U` be an open set
 of finite `μ`-measure. If `μ G ≤ liminf μs i G` for every open `G ⊆ U` and
-`limsup μs i U ≤ μ U`, then `∫ f ∂μs i → ∫ f ∂μ` along a countably generated filter, for every
-bounded continuous real function `f` vanishing outside `U`. The measures need not be finite, so
-this proves vague convergence of locally finite measures one compactly supported function at a
-time. -/
-theorem tendsto_integral_of_forall_isOpen_le_liminf_of_support_subset [l.IsCountablyGenerated]
-    {U : Set X} (hU : IsOpen U) (hμU : μ U ≠ ∞)
+`limsup μs i U ≤ μ U`, then `∫ f ∂μs i → ∫ f ∂μ` along any filter, for every bounded continuous
+real function `f` vanishing outside `U`. The measures need not be finite, so this proves vague
+convergence of locally finite measures one compactly supported function at a time. -/
+theorem tendsto_integral_of_forall_isOpen_le_liminf_of_support_subset {U : Set X}
+    (hU : IsOpen U) (hμU : μ U ≠ ∞)
     (h_open : ∀ G, IsOpen G → G ⊆ U → μ G ≤ liminf (fun i ↦ μs i G) l)
     (h_U : limsup (fun i ↦ μs i U) l ≤ μ U) (f : X →ᵇ ℝ) (hf : Function.support f ⊆ U) :
     Tendsto (fun i ↦ ∫ x, f x ∂μs i) l (𝓝 (∫ x, f x ∂μ)) := by
