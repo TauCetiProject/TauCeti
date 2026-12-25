@@ -44,6 +44,8 @@ nontrivial commutative `K`-algebra, have the same multiplicity: for `p` irreduci
   nonzero polynomial of degree at most three lies in the base field.
 * `IsSeparable.rootMultiplicity_map_minpoly_eq_one`: a separable element is a root of multiplicity
   one of its minimal polynomial.
+* `IsSeparable.nodup_aroots_of_irreducible`: an irreducible polynomial with a separable root has
+  no repeated roots in any field extension.
 * `TauCeti.rootMultiplicity_map_minpoly_eq_one_iff`: in a commutative domain over a field, an
   element is separable if and only if it is a root of multiplicity one of its minimal polynomial.
 * `Irreducible.rootMultiplicity_map_mul_natSepDegree`: every root of an irreducible polynomial `p`
@@ -166,6 +168,15 @@ theorem rootMultiplicity_map_minpoly_eq_one {K L : Type*} [CommRing K] [CommRing
   le_antisymm (rootMultiplicity_le_one_of_separable (Separable.map hy) y) <|
     (rootMultiplicity_pos ((minpoly.monic hy.isIntegral).map (algebraMap K L)).ne_zero).mpr <| by
       rw [IsRoot, eval_map_algebraMap, minpoly.aeval]
+
+/-- **An irreducible polynomial with a separable root has simple roots**: if `x` is separable over
+`K` and a root of an irreducible polynomial `p` over `K`, then `p` has no repeated roots in any
+field extension `L` of `K`. -/
+theorem nodup_aroots_of_irreducible {K E : Type*} [Field K] [Field E] [Algebra K E] {x : E}
+    (hx : IsSeparable K x) {p : K[X]} (hp : Irreducible p) (hpx : aeval x p = 0) (L : Type*)
+    [Field L] [Algebra K L] : (p.aroots L).Nodup := by
+  rw [IsSeparable, ← minpoly.eq_of_irreducible hp hpx] at hx
+  exact nodup_roots hx.of_mul_left.map
 
 end IsSeparable
 

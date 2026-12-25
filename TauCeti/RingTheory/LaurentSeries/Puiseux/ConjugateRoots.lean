@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LaurentSeries.Puiseux.FiniteExtension
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.FieldTheory.Separable.SimpleRoot
 
 /-!
 # Conjugate Puiseux roots of an irreducible polynomial
@@ -53,14 +55,6 @@ namespace TauCeti.puiseuxField
 
 variable {K : Type*} [Field K] {P : K⸨X⸩[X]}
 
-/-- A Puiseux root `η` of an irreducible polynomial `P` over `K⸨X⸩` generates an extension of
-`K⸨X⸩` of degree `deg P`. -/
-theorem finrank_adjoin_simple_eq_natDegree (hP : Irreducible P) {η : puiseuxField K}
-    (hη : aeval η P = 0) : Module.finrank K⸨X⸩ K⸨X⸩⟮η⟯ = P.natDegree := by
-  rw [adjoin.finrank ((isAlgebraic_laurentSeries K).isAlgebraic η).isIntegral,
-    ← minpoly.eq_of_irreducible hP hη,
-    natDegree_mul_C (inv_ne_zero (leadingCoeff_ne_zero.2 hP.ne_zero))]
-
 /-- A series `x` of level `d` which is a root of an irreducible polynomial of degree `d` over
 `K⸨X⸩` generates the level-`d` subfield `K⸨t ^ (1 / d)⸩` over `K⸨X⸩`. -/
 theorem adjoin_simple_eq_level_of_aeval_eq_zero (hP : Irreducible P) {d : ℕ+}
@@ -68,7 +62,7 @@ theorem adjoin_simple_eq_level_of_aeval_eq_zero (hP : Irreducible P) {d : ℕ+}
     K⸨X⸩⟮(x : puiseuxField K)⟯ = level K d := by
   have : FiniteDimensional K⸨X⸩ (level K d) := (levelPowerBasis K d).finite
   refine eq_of_le_of_finrank_eq (adjoin_simple_le_iff.2 x.property) ?_
-  rw [finrank_adjoin_simple_eq_natDegree hP hx, hd, level_finrank]
+  rw [IntermediateField.finrank_adjoin_simple_eq_natDegree hP hx, hd, level_finrank]
 
 /-- If `K` contains all roots of unity, then a Puiseux root of an irreducible polynomial of degree
 `d` over `K⸨X⸩` lies in level `n` exactly when `d ∣ n`. In particular level `d` is the least level
@@ -76,7 +70,7 @@ containing it. -/
 theorem mem_level_iff_natDegree_dvd [∀ n : ℕ+, HasEnoughRootsOfUnity K n] (hP : Irreducible P)
     {η : puiseuxField K} (hη : aeval η P = 0) {n : ℕ+} :
     η ∈ level K n ↔ P.natDegree ∣ n := by
-  rw [mem_level_iff_finrank_adjoin_dvd, finrank_adjoin_simple_eq_natDegree hP hη]
+  rw [mem_level_iff_finrank_adjoin_dvd, IntermediateField.finrank_adjoin_simple_eq_natDegree hP hη]
 
 /-- The Kummer automorphisms of level `d` permute the Puiseux roots in level `d` of a polynomial
 over `K⸨X⸩`. -/
@@ -151,8 +145,6 @@ theorem nodup_aroots_of_aeval_eq_zero {d : ℕ+} [NeZero ((d : ℕ) : K)] (hP : 
     {x : level K d} (hx : aeval (x : puiseuxField K) P = 0) :
     (P.aroots (puiseuxField K)).Nodup := by
   rw [aeval_coe, ZeroMemClass.coe_eq_zero] at hx
-  have hsep := Algebra.IsSeparable.isSeparable K⸨X⸩ x
-  rw [IsSeparable, ← minpoly.eq_of_irreducible hP hx] at hsep
-  exact nodup_roots (hsep.of_mul_left.map)
+  exact (Algebra.IsSeparable.isSeparable K⸨X⸩ x).nodup_aroots_of_irreducible hP hx _
 
 end TauCeti.puiseuxField
