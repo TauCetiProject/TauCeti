@@ -491,10 +491,7 @@ theorem nonempty_linearEquiv_iff_forall_length_eq {N : Type*} [AddCommGroup N] [
     Nonempty (M ≃ₗ[R] N) ↔ ∀ k : ℕ,
       length R (M ⧸ (maximalIdeal R ^ k • ⊤ : Submodule R M)) =
       length R (N ⧸ (maximalIdeal R ^ k • ⊤ : Submodule R N)) := by
-  refine ⟨fun ⟨f⟩ k ↦ ?_, fun h ↦ ?_⟩
-  · rw [length_quotient_pow_maximalIdeal_smul_top_eq_sum_map_min hM,
-      length_quotient_pow_maximalIdeal_smul_top_eq_sum_map_min hN,
-      elementaryDivisors_congr f]
+  refine ⟨fun ⟨f⟩ k ↦ length_quotient_smul_top_congr f _, fun h ↦ ?_⟩
   obtain ⟨n, d, hd, ⟨f⟩⟩ := exists_linearEquiv_pi_elementaryDivisors hM
   obtain ⟨m, e, he, ⟨g⟩⟩ := exists_linearEquiv_pi_elementaryDivisors hN
   have hd' (i) : 0 < d i :=
@@ -516,9 +513,8 @@ theorem nonempty_linearEquiv_pi_quotient_pow_iff_forall_length_eq (hM : IsFinite
     {ι : Type*} [Fintype ι] {e : ι → ℕ} :
     Nonempty (M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i) ↔
       ∀ k, length R (M ⧸ (maximalIdeal R ^ k • ⊤ : Submodule R M)) = (∑ i, min k (e i) : ℕ) := by
-  have h : IsFiniteLength R (∀ i, R ⧸ maximalIdeal R ^ e i) := by
-    rw [← length_ne_top_iff, length_pi_quotient_pow_maximalIdeal]
-    exact ENat.natCast_ne_top _
+  have h : IsFiniteLength R (∀ i, R ⧸ maximalIdeal R ^ e i) :=
+    .pi fun i ↦ isFiniteLength_quotient_maximalIdeal_pow (e i)
   rw [nonempty_linearEquiv_iff_forall_length_eq hM h]
   simp only [length_quotient_pow_maximalIdeal_smul_top (LinearEquiv.refl R _) (e := e)]
 
