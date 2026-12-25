@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupAction.Inertia
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rep
 public import TauCeti.CategoryTheory.Aut.CategoricalQuotient
 
@@ -24,14 +23,13 @@ problem exhibits `𝒫'` as the quotient `𝒫/H` when
 These are the conditions recorded by `ModuliProblem.KatzMazurQuotientData`. The universal property
 of `𝒫/H` among moduli problems is not part of the definition.
 
-If the action of `H` is free (`ModuliProblem.ActsFreely`), then `H` acts on every representing
-scheme `𝒫_{E/S}` with trivial inertia groups
-(`ModuliProblem.ActsFreely.inertia_schemeAction_eq_bot`).
-
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData P P' H`: data exhibiting `𝒫'` as
   the quotient of `𝒫` by an action of `H`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.descOfIsCategoricalQuotient`: the factorisation of an
+  invariant morphism through a morphism which is the categorical quotient on every representing
+  scheme.
 
 ## Main results
 
@@ -46,7 +44,7 @@ scheme `𝒫_{E/S}` with trivial inertia groups
 
 public section
 
-open CategoryTheory Opposite AlgebraicGeometry TauCeti.SchemeInertia
+open CategoryTheory AlgebraicGeometry
 
 universe u w
 
@@ -86,7 +84,8 @@ attribute [reassoc (attr := simp)] KatzMazurQuotientData.act_asIso_hom_comp_q
 
 section UniversalProperty
 
-variable {ρ : H →* Aut P} {D : P.RelRepData} {D' : P'.RelRepData} {q : P ⟶ P'}
+variable {P'' : ModuliProblem B} {ρ : H →* Aut P} {D : P.RelRepData} {D' : P'.RelRepData}
+  {q : P ⟶ P'}
   (hq : ∀ X : EllObj B, CategoryTheory.IsCategoricalQuotient (D.schemeAction ρ X)
     (D.mapRep D' q X).left)
 
@@ -101,49 +100,65 @@ theorem asIso_hom_comp_eq_of_isCategoricalQuotient_mapRep (h : H) : (ρ h).asIso
   rw [Over.comp_left, ← RelRepData.schemeAction_asIso_hom]
   exact (hq X).asIso_hom_comp h
 
+/-- Morphisms from a quotient computed on representing schemes to a relatively representable moduli
+problem are equal when their composites with the quotient morphism are. -/
+theorem hom_ext_of_isCategoricalQuotient_mapRep (D'' : P''.RelRepData) {a b : P' ⟶ P''}
+    (hab : q ≫ a = q ≫ b) : a = b := by
+  refine RelRepData.hom_ext_mapRep (D := D') (D' := D'') fun X ↦ Over.OverMorphism.ext ?_
+  refine (hq X).hom_ext ?_
+  rw [← Over.comp_left, ← Over.comp_left, RelRepData.mapRep_comp_mapRep,
+    RelRepData.mapRep_comp_mapRep, hab]
+
+omit hq in
+/-- An invariant morphism of moduli problems induces invariant morphisms of representing schemes. -/
+private theorem schemeAction_asIso_hom_comp_mapRep_left (D'' : P''.RelRepData) {φ : P ⟶ P''}
+    (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) (X : EllObj B) (h : H) :
+    (D.schemeAction ρ X h).asIso.hom ≫ (D.mapRep D'' φ X).left = (D.mapRep D'' φ X).left := by
+  rw [RelRepData.schemeAction_asIso_hom, ← Over.comp_left, RelRepData.mapRep_comp_mapRep, hφ]
+
+/-- The factorisation, over an object `X` of `Ell/B`, of the morphism of representing schemes
+induced by an invariant morphism. -/
+private noncomputable def repDesc (D'' : P''.RelRepData) (φ : P ⟶ P'')
+    (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) (X : EllObj B) : D'.rep X ⟶ D''.rep X :=
+  Over.homMk ((hq X).desc _ (schemeAction_asIso_hom_comp_mapRep_left D'' hφ X))
+    ((hq X).hom_ext (by rw [(hq X).comp_desc_assoc, Over.w, Over.w]))
+
+private theorem mapRep_comp_repDesc (D'' : P''.RelRepData) (φ : P ⟶ P'')
+    (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) (X : EllObj B) :
+    D.mapRep D' q X ≫ repDesc hq D'' φ hφ X = D.mapRep D'' φ X :=
+  Over.OverMorphism.ext ((hq X).comp_desc _ _)
+
+/-- The **factorisation of an invariant morphism** `φ : 𝒫 ⟶ 𝒫''` to a relatively representable
+moduli problem through a morphism `q : 𝒫 ⟶ 𝒫'` which is a categorical quotient by `H` on every
+representing scheme (`comp_descOfIsCategoricalQuotient`). -/
+noncomputable def descOfIsCategoricalQuotient (D'' : P''.RelRepData) (φ : P ⟶ P'')
+    (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) : P' ⟶ P'' :=
+  RelRepData.homOfRep D' D'' (repDesc hq D'' φ hφ) fun X Y f ↦ by
+    refine (hq X).hom_ext ?_
+    rw [← RelRepData.repBaseChange_mapRep_left_assoc, ← Over.comp_left, mapRep_comp_repDesc,
+      RelRepData.repBaseChange_mapRep_left, ← Category.assoc, ← Over.comp_left,
+      mapRep_comp_repDesc]
+
+/-- The factorisation of an invariant morphism composes with the quotient to that morphism. -/
+@[reassoc (attr := simp)]
+theorem comp_descOfIsCategoricalQuotient (D'' : P''.RelRepData) (φ : P ⟶ P'')
+    (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) :
+    q ≫ descOfIsCategoricalQuotient hq D'' φ hφ = φ := by
+  refine RelRepData.hom_ext_mapRep (D := D) (D' := D'') fun X ↦ ?_
+  rw [← RelRepData.mapRep_comp_mapRep (D' := D'), descOfIsCategoricalQuotient,
+    RelRepData.mapRep_homOfRep, mapRep_comp_repDesc]
+
 /-- **The universal property of a quotient computed on representing schemes**: if `q : 𝒫 ⟶ 𝒫'` is a
 categorical quotient by `H` on every representing scheme, every `H`-invariant morphism from `𝒫` to a
 relatively representable moduli problem factors uniquely through `q`. -/
-theorem existsUnique_comp_eq_of_isCategoricalQuotient_mapRep {P'' : ModuliProblem B}
-    (D'' : P''.RelRepData) (φ : P ⟶ P'') (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) :
-    ∃! ψ : P' ⟶ P'', q ≫ ψ = φ := by
-  have hinv (X : EllObj B) (h : H) :
-      (D.schemeAction ρ X h).asIso.hom ≫ (D.mapRep D'' φ X).left = (D.mapRep D'' φ X).left := by
-    rw [RelRepData.schemeAction_asIso_hom, ← Over.comp_left, RelRepData.mapRep_comp_mapRep, hφ]
-  let η (X : EllObj B) : D'.rep X ⟶ D''.rep X :=
-    Over.homMk ((hq X).desc _ (hinv X))
-      ((hq X).hom_ext (by rw [(hq X).comp_desc_assoc, Over.w, Over.w]))
-  have hη (X : EllObj B) : D.mapRep D' q X ≫ η X = D.mapRep D'' φ X :=
-    Over.OverMorphism.ext ((hq X).comp_desc _ (hinv X))
-  refine ⟨RelRepData.homOfRep D' D'' η fun X Y f ↦ ?_, ?_, fun ψ hψ ↦ ?_⟩
-  · refine (hq X).hom_ext ?_
-    rw [← RelRepData.repBaseChange_mapRep_left_assoc, ← Over.comp_left, hη,
-      RelRepData.repBaseChange_mapRep_left, ← Category.assoc, ← Over.comp_left, hη]
-  · refine RelRepData.hom_ext_mapRep (D := D) (D' := D'') fun X ↦ ?_
-    rw [← RelRepData.mapRep_comp_mapRep (D' := D'), RelRepData.mapRep_homOfRep, hη]
-  · refine RelRepData.hom_ext_mapRep (D := D') (D' := D'') fun X ↦ Over.OverMorphism.ext ?_
-    rw [RelRepData.mapRep_homOfRep]
-    exact (hq X).eq_desc _ (by rw [← Over.comp_left, RelRepData.mapRep_comp_mapRep, hψ])
+theorem existsUnique_comp_eq_of_isCategoricalQuotient_mapRep (D'' : P''.RelRepData) (φ : P ⟶ P'')
+    (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) : ∃! ψ : P' ⟶ P'', q ≫ ψ = φ :=
+  ⟨descOfIsCategoricalQuotient hq D'' φ hφ, comp_descOfIsCategoricalQuotient hq D'' φ hφ,
+    fun _ hψ ↦ hom_ext_of_isCategoricalQuotient_mapRep hq D''
+      (hψ.trans (comp_descOfIsCategoricalQuotient hq D'' φ hφ).symm)⟩
 
 end UniversalProperty
 
 end Monoid
-
-/-- A free action on a moduli problem induces actions with **trivial inertia groups** on its
-representing schemes: an element of the inertia group of a point `x` of `𝒫_{E/S}` fixes the
-`𝒫`-structure over the residue field of `x` which `x` classifies. -/
-theorem ActsFreely.inertia_schemeAction_eq_bot [Group H] {ρ : H →* Aut P}
-    (hρ : ActsFreely ρ) (D : P.RelRepData) (X : EllObj B) (x : (D.rep X).left) :
-    inertia (D.schemeAction ρ X) x = ⊥ := by
-  refine (Subgroup.eq_bot_iff_forall _).mpr fun h hh ↦ ?_
-  rw [mem_inertia, RelRepData.schemeAction_asIso_hom] at hh
-  let t : Over.mk ((D.rep X).left.fromSpecResidueField x ≫ (D.rep X).hom) ⟶ D.rep X :=
-    Over.homMk ((D.rep X).left.fromSpecResidueField x)
-  have ht : t ≫ D.mapRep D (ρ h).asIso.hom X = t := Over.OverMorphism.ext hh
-  refine actsFreely_iff.mp hρ (X := X.baseChangeFunctor.obj (Over.mk _)) ?_ h
-    ((D.representableBy X).homEquiv t) ?_
-  · simp only [EllObj.baseChangeFunctor_obj_base, Over.mk_left]
-    infer_instance
-  · rw [← RelRepData.homEquiv_comp_mapRep, ht]
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

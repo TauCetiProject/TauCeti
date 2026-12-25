@@ -34,6 +34,8 @@ order of `H` is needed, and no rigidifying moduli problem is used.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.freeQuotientRelRepData hD hρ`: its representing schemes
   `𝒫_{E/S}/H`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.freeQuotientπ hD hρ`: the projection `𝒫 ⟶ 𝒫/H`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.freeQuotientDesc hD hρ D'' φ hφ`: the morphism
+  `𝒫/H ⟶ 𝒫''` induced by an invariant morphism `φ : 𝒫 ⟶ 𝒫''`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.katzMazurQuotientDataOfFree hD hρ`: `𝒫/H` is a
   Katz–Mazur quotient.
 
@@ -244,13 +246,38 @@ theorem katzMazurQuotientDataOfFree_relRep' : (katzMazurQuotientDataOfFree hD h�
     freeQuotientRelRepData hD hρ :=
   (rfl)
 
+section UniversalProperty
+
+variable {P'' : ModuliProblem B}
+
+/-- Morphisms from `𝒫/H` to a relatively representable moduli problem are equal when their
+composites with the projection `𝒫 ⟶ 𝒫/H` are. -/
+theorem freeQuotient_hom_ext (D'' : P''.RelRepData) {a b : freeQuotient hD hρ ⟶ P''}
+    (hab : freeQuotientπ hD hρ ≫ a = freeQuotientπ hD hρ ≫ b) : a = b :=
+  hom_ext_of_isCategoricalQuotient_mapRep (isCategoricalQuotient_mapRep_freeQuotientπ hD hρ) D'' hab
+
+/-- The morphism `𝒫/H ⟶ 𝒫''` induced by an `H`-invariant morphism from `𝒫` to a relatively
+representable moduli problem `𝒫''`. -/
+noncomputable def freeQuotientDesc (D'' : P''.RelRepData) (φ : P ⟶ P'')
+    (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) : freeQuotient hD hρ ⟶ P'' :=
+  descOfIsCategoricalQuotient (isCategoricalQuotient_mapRep_freeQuotientπ hD hρ) D'' φ hφ
+
+/-- The projection `𝒫 ⟶ 𝒫/H` followed by the morphism induced by `φ` is `φ`. -/
+@[reassoc (attr := simp)]
+theorem freeQuotientπ_comp_freeQuotientDesc (D'' : P''.RelRepData) (φ : P ⟶ P'')
+    (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) :
+    freeQuotientπ hD hρ ≫ freeQuotientDesc hD hρ D'' φ hφ = φ :=
+  comp_descOfIsCategoricalQuotient _ D'' φ hφ
+
 /-- **The universal property of `𝒫/H`** (Katz–Mazur 7.1.3): every `H`-invariant morphism from `𝒫` to
 a relatively representable moduli problem factors uniquely through the projection `𝒫 ⟶ 𝒫/H`. -/
-theorem existsUnique_freeQuotientπ_comp_eq {P'' : ModuliProblem B} (D'' : P''.RelRepData)
-    (φ : P ⟶ P'') (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) :
+theorem existsUnique_freeQuotientπ_comp_eq (D'' : P''.RelRepData) (φ : P ⟶ P'')
+    (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) :
     ∃! ψ : freeQuotient hD hρ ⟶ P'', freeQuotientπ hD hρ ≫ ψ = φ :=
   existsUnique_comp_eq_of_isCategoricalQuotient_mapRep
     (isCategoricalQuotient_mapRep_freeQuotientπ hD hρ) D'' φ hφ
+
+end UniversalProperty
 
 /-! ### The projection is a torsor -/
 

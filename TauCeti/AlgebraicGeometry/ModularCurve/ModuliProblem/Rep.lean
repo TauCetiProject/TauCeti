@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.GroupAction.Inertia
 public import TauCeti.AlgebraicGeometry.ModularCurve.Simultaneous.Basic
 import TauCeti.CategoryTheory.Aut.Representable
 import TauCeti.CategoryTheory.Comma.Over.Pullback
@@ -33,7 +34,9 @@ constructions below are compared through this description.
   exactly one morphism of moduli problems (`ModuliProblem.RelRepData.homOfRep`,
   `ModuliProblem.RelRepData.hom_ext_mapRep`).
 * An action of a monoid on `𝒫` induces actions on the schemes `𝒫_{E/S}`
-  (`ModuliProblem.RelRepData.repAction`, `ModuliProblem.RelRepData.schemeAction`).
+  (`ModuliProblem.RelRepData.repAction`, `ModuliProblem.RelRepData.schemeAction`), with trivial
+  inertia groups if the action of a group on `𝒫` is free
+  (`ModuliProblem.ActsFreely.inertia_schemeAction_eq_bot`).
 
 ## Main definitions
 
@@ -55,7 +58,7 @@ constructions below are compared through this description.
 
 public section
 
-open CategoryTheory Limits MonoidalCategory Opposite AlgebraicGeometry
+open CategoryTheory Limits MonoidalCategory Opposite AlgebraicGeometry TauCeti.SchemeInertia
 
 universe u
 
@@ -178,8 +181,8 @@ theorem repBaseChange_eq_universalMap_base (f : X ⟶ Y) :
       map_baseChangeFunctor_map_universal,
       ← D.representableByPullback_homEquiv_repIsoPullback_hom f,
       representableByPullback_homEquiv]
-  rw [repBaseChange_def, ← Over.mapPullbackAdj_homEquiv_symm_left, h, EllObj.comp_base, EllObj.baseChangeFunctorIso_hom_app_base,
-    EllObj.baseChangeFunctor_map_base]
+  rw [repBaseChange_def, ← Over.mapPullbackAdj_homEquiv_symm_left, h, EllObj.comp_base,
+    EllObj.baseChangeFunctorIso_hom_app_base, EllObj.baseChangeFunctor_map_base]
   -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
   exact (Category.id_comp k.left).symm
 
@@ -428,5 +431,22 @@ theorem schemeAction_asIso_hom_comp_repBaseChange {H : Type*} [Monoid H] (ρ : H
   exact (repBaseChange_mapRep_left _ f).symm
 
 end RelRepData
+
+/-- A free action on a moduli problem induces actions with **trivial inertia groups** on its
+representing schemes: an element of the inertia group of a point `x` of `𝒫_{E/S}` fixes the
+`𝒫`-structure over the residue field of `x` which `x` classifies. -/
+theorem ActsFreely.inertia_schemeAction_eq_bot {H : Type*} [Group H] {ρ : H →* Aut P}
+    (hρ : ActsFreely ρ) (D : P.RelRepData) (X : EllObj B) (x : (D.rep X).left) :
+    inertia (D.schemeAction ρ X) x = ⊥ := by
+  refine (Subgroup.eq_bot_iff_forall _).mpr fun h hh ↦ ?_
+  rw [mem_inertia, RelRepData.schemeAction_asIso_hom] at hh
+  let t : Over.mk ((D.rep X).left.fromSpecResidueField x ≫ (D.rep X).hom) ⟶ D.rep X :=
+    Over.homMk ((D.rep X).left.fromSpecResidueField x)
+  have ht : t ≫ D.mapRep D (ρ h).asIso.hom X = t := Over.OverMorphism.ext hh
+  refine actsFreely_iff.mp hρ (X := X.baseChangeFunctor.obj (Over.mk _)) ?_ h
+    ((D.representableBy X).homEquiv t) ?_
+  · simp only [EllObj.baseChangeFunctor_obj_base, Over.mk_left]
+    infer_instance
+  · rw [← RelRepData.homEquiv_comp_mapRep, ht]
 
 end TauCeti.AlgebraicGeometry.ModuliProblem
