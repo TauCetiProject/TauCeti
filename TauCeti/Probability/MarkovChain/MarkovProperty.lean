@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.MarkovChain
 public import TauCeti.Probability.Process.PathLaw.ProcessShift
 public import TauCeti.Probability.Process.PathLaw.Filtration
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # The Markov property of a homogeneous chain at a fixed time
@@ -385,10 +386,8 @@ theorem _root_.MeasureTheory.Measure.setIntegral_preimage_shift_iterate_markovCh
   have h := TauCeti.MeasureTheory.integral_condExp_smul (f := S.indicator 1) (g := f)
     (Filtration.le _ n) ((integrable_const (1 : ℝ)).indicator hS) hf (heq ▸ hfi.indicator hS)
   calc ∫ x in S, f x ∂markovChainLaw ν κ
-      = ∫ x, S.indicator 1 x • f x ∂markovChainLaw ν κ := by
-        -- `(g • f) x` is `g x • f x` by definition of the pointwise action.
-        rw [← integral_indicator hS, ← heq]
-        rfl
+      = ∫ x, S.indicator 1 x • f x ∂markovChainLaw ν κ :=
+        (TauCeti.integral_indicator_one_smul (𝕜 := ℝ) hS).symm
     _ = ∫ x, (markovChainLaw ν κ)[S.indicator 1 | Filtration.piLE n] x • f x
           ∂markovChainLaw ν κ := h.symm
     _ = _ := integral_congr_ae
