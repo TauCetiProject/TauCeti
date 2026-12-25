@@ -285,7 +285,8 @@ theorem truncateHomologyι_truncateHomologyZeroDesc :
 /-- The homology of `K` in degree `1` is the kernel of the map from the homology of the truncation
 in degree `0` to `K.X 0` induced by the differential. -/
 noncomputable def truncateHomologyιIsKernel :
-    IsLimit (KernelFork.ofι (truncateHomologyι K 0) (truncateHomologyι_truncateHomologyZeroDesc K)) :=
+    IsLimit (KernelFork.ofι (truncateHomologyι K 0)
+      (truncateHomologyι_truncateHomologyZeroDesc K)) :=
   KernelFork.IsLimit.ofι' _ _ fun k hk ↦
     have l := KernelFork.IsLimit.lift' (K.homologyIsKernel 1 0 (by simp))
       (k ≫ (truncate.obj K).homologyι 0 ≫ (truncateOpcyclesIso K 0).hom)

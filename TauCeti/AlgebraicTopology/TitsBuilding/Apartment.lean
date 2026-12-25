@@ -37,7 +37,8 @@ module; this is not proved here.
 
 * `TauCeti.titsBuilding.apartmentChain`: the fundamental chain of an apartment.
 * `TauCeti.steinbergModule.apartmentClass`: the class of an apartment in the Steinberg module.
-* `TauCeti.steinbergModule.apartmentClass_eq_of_span_singleton_eq`: it depends only on the lines of the basis.
+* `TauCeti.steinbergModule.apartmentClass_eq_of_span_singleton_eq`: it depends only
+  on the lines of the basis.
 * `TauCeti.steinbergModule.apartmentClass_reindex`: permuting the basis multiplies it by the sign.
 * `TauCeti.steinbergModule.apartmentClass_congr_hom`: equivariance under semilinear equivalences.
 * `TauCeti.steinbergModule.representation_apartmentClass`: equivariance for the representation.
@@ -82,7 +83,8 @@ lemma apartmentChain_def (b : Basis (Fin (n + 1)) K V) :
 
 /-- The fundamental chain of an apartment depends only on the lines spanned by the basis
 vectors. -/
-lemma apartmentChain_eq_of_span_singleton_eq {b b' : Basis (Fin (n + 1)) K V} (h : ∀ i, K ∙ b i = K ∙ b' i) :
+lemma apartmentChain_eq_of_span_singleton_eq {b b' : Basis (Fin (n + 1)) K V}
+    (h : ∀ i, K ∙ b i = K ∙ b' i) :
     apartmentChain R b = apartmentChain R b' := by
   refine Finset.sum_congr rfl fun π _ ↦ ?_
   have : (b.reindex π).properFlag = (b'.reindex π).properFlag := by
@@ -107,7 +109,7 @@ lemma apartmentChain_map (b : Basis (Fin (n + 1)) K V) (e : V ≃ₛₗ[σ] W) :
     apartmentChain R b ≫ (SSet.augmentedChainComplexMap (congr e).hom R).f n =
       apartmentChain R (b.mapₛₗ e) := by
   simp only [apartmentChain_def, congr_hom, Preadditive.sum_comp, Preadditive.zsmul_comp,
-    nerve.ιChain_map_f]
+    nerve.ιChain_augmentedChainComplexMap_f]
   refine Finset.sum_congr rfl fun π _ ↦ ?_
   congr 2
   ext i : 3
@@ -173,7 +175,8 @@ lemma apartmentClass_homologyIso_hom (b : Basis (Fin (n + 1)) K V) (h : finrank 
   simp [apartmentClass]
 
 /-- The apartment class depends only on the lines spanned by the basis vectors. -/
-lemma apartmentClass_eq_of_span_singleton_eq {b b' : Basis (Fin (n + 1)) K V} (h : ∀ i, K ∙ b i = K ∙ b' i) :
+lemma apartmentClass_eq_of_span_singleton_eq {b b' : Basis (Fin (n + 1)) K V}
+    (h : ∀ i, K ∙ b i = K ∙ b' i) :
     apartmentClass R b = apartmentClass R b' := by
   simp only [apartmentClass, titsBuilding.apartmentChain_eq_of_span_singleton_eq R h]
 
@@ -237,8 +240,7 @@ of `e ∘ b`. -/
 lemma representation_apartmentClass {k : Type*} [CommRing k] {M : ModuleCat.{w} k}
     [HasCoproducts.{v} (ModuleCat.{w} k)] (e : V ≃ₗ[K] V) (b : Basis (Fin (n + 1)) K V) (r : M) :
     representation M e (apartmentClass M b r) = apartmentClass M (b.map e) r := by
-  have h : b.map e = b.mapₛₗ e := by ext; simp
-  rw [representation_apply, h, ← apartmentClass_congr_hom, ModuleCat.comp_apply]
+  rw [representation_apply, ← Basis.mapₛₗ_eq_map, ← apartmentClass_congr_hom, ModuleCat.comp_apply]
 
 end steinbergModule
 

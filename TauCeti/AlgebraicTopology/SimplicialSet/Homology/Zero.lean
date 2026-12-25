@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.HomologyZero
-
-import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 
 /-!
 # Vertex classes and the augmentation in degree zero
 
 Vertex classes generate zeroth simplicial homology and commute with induced maps. In particular,
-the augmentation is natural. These facts let the augmentation kernels form a functor and let a
+the augmentation is natural, and it is induced by the constant cochain with value `𝟙 R`
+(`SSet.homologyπ_homology₀ε`). These facts let the augmentation kernels form a functor and let a
 chosen vertex split the augmentation. Vertex classes and the augmentation are also natural in the
 coefficient object (`SSet.ιHomology₀_coefficient_naturality`,
 `SSet.homology₀ε_coefficient_naturality`).
@@ -84,6 +84,16 @@ lemma ιHomology₀_homologyMap (f : X ⟶ Y) (x : X _⦋0⦌) :
 lemma ιHomology₀_homology₀ε (x : X _⦋0⦌) :
     ιHomology₀ R x ≫ X.homology₀ε R = 𝟙 R := by
   simp [ιHomology₀]
+
+/-- The augmentation on chains induces the augmentation of zeroth homology. -/
+@[reassoc (attr := simp)]
+lemma homologyπ_homology₀ε (X : SSet.{w}) (R : C) :
+    (X.chainComplex R).homologyπ 0 ≫ X.homology₀ε R =
+      (X.chainComplex R).iCycles 0 ≫ X.constCochain (𝟙 R) := by
+  rw [← cancel_epi (X.chainComplex R).cycles₀Iso.inv]
+  ext x
+  rw [ιChainComplex_cycles₀Iso_inv_homologyπ_assoc, ιHomology₀_homology₀ε,
+    HomologicalComplex.iCyclesIso_inv_hom_id_assoc, ιChainComplex_constCochain]
 
 /-- The augmentation of zeroth homology commutes with maps of simplicial sets. -/
 @[reassoc (attr := simp)]

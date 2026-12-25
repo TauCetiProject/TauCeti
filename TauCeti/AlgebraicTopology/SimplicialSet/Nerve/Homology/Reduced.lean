@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Preorder
+import TauCeti.Data.Fin.SuccAbove
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # The augmented chain complex of the nerve of a preorder
@@ -22,7 +24,7 @@ omitting one element, also for chains with a single element.
 
 * `CategoryTheory.nerve.ιChain`: the inclusion of the summand of a chain.
 * `CategoryTheory.nerve.ιChain_d`: the differential of a chain.
-* `CategoryTheory.nerve.ιChain_map_f`: the effect of a monotone map.
+* `CategoryTheory.nerve.ιChain_augmentedChainComplexMap_f`: the effect of a monotone map.
 * `CategoryTheory.nerve.descChain`: the morphism out of the chains given by a family of morphisms.
 -/
 
@@ -73,7 +75,7 @@ lemma ιChain_d {n : ℕ} (s : Fin (n + 1) →o P) :
 
 /-- A monotone map sends a chain to its image. -/
 @[reassoc (attr := simp)]
-lemma ιChain_map_f {n : ℕ} (f : P →o Q) (s : Fin n →o P) :
+lemma ιChain_augmentedChainComplexMap_f {n : ℕ} (f : P →o Q) (s : Fin n →o P) :
     ιChain s ≫ (augmentedChainComplexMap (nerveMap f.monotone.functor) R).f n =
       ιChain (f.comp s) := by
   obtain _ | n := n <;> simp [ιChain_succ, ιChain_zero]
@@ -134,19 +136,13 @@ lemma d_chainCoord {P : Type w} [PartialOrder P] {n : ℕ} {t : Fin n →o P} (h
         0 := by
     rw [ιChain_chainCoord_of_ne, smul_zero]
     rintro rfl
-    obtain ⟨a, ha⟩ := Fin.exists_succAbove_eq hi.1.symm
-    obtain ⟨b, hb⟩ := Fin.exists_succAbove_eq hi.2.symm
-    have hab : a = b := ht.injective <| by simpa [ha, hb] using hj
-    exact j.castSucc_lt_succ.ne (by rw [← ha, ← hb, hab])
+    exact j.castSucc_lt_succ.ne
+      (Fin.eq_of_injective_comp_succAbove ht.injective hi.1.symm hi.2.symm hj)
   -- Omitting either of these two gives the same chain, with opposite signs.
   have heq : s.comp j.castSucc.succAboveOrderEmb.toOrderHom =
       s.comp j.succ.succAboveOrderEmb.toOrderHom := by
     ext i
-    obtain hi | rfl | hi := lt_trichotomy i j
-    · simp [Fin.succAbove_of_castSucc_lt, hi,
-        (Fin.castSucc_lt_castSucc_iff.2 hi).trans j.castSucc_lt_succ]
-    · simp [hj]
-    · simp [Fin.succAbove_of_le_castSucc, hi.le, hi]
+    simp [← Fin.swap_castSucc_succ_succAbove, Equiv.apply_swap_eq_self hj]
   simp only [ιChain_d_assoc, Preadditive.sum_comp, Preadditive.zsmul_comp, comp_zero]
   rw [Fintype.sum_eq_add _ _ j.castSucc_lt_succ.ne hne, heq]
   simp [pow_succ]

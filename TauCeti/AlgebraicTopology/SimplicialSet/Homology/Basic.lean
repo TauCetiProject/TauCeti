@@ -27,9 +27,9 @@ commutative ring, those with flat coefficients are flat. Simplicial chains with 
 coefficients are projective, both as modules and, for coefficients in any preadditive category with
 coproducts, as objects of that category.
 
-A morphism `e : R ⟶ M` defines the constant `0`-cochain `C₀(X; R) ⟶ M` with value `e` on every vertex
-(`SSet.constCochain`), which vanishes on boundaries. For `e = 𝟙 R` it is the augmentation of the
-chain complex.
+A morphism `e : R ⟶ M` defines the constant `0`-cochain `C₀(X; R) ⟶ M` with value `e` on every
+vertex (`SSet.constCochain`), which vanishes on boundaries. For `e = 𝟙 R` it is the augmentation of
+the chain complex.
 
 For a module `V` over a ring `k`, the simplicial `n`-chains
 `(X.chainComplex (ModuleCat.of k V)).X n` are the finitely supported functions from the

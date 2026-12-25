@@ -53,8 +53,9 @@ take `C := ModuleCat k` and `R := k`: then `Cₙ(X; k)` is the free `k`-module o
   carries classes with values in `ULift ℤ`, such as Euler and Chern classes, to integral cohomology
   `TopCat.integralCohomology`.
 * `TopCat.constSingularCocycle`: the cocycle of a space `X` given by the constant `0`-cochain
-  `SSet.constCochain` with value `e : R ⟶ M` on every vertex. For `e` the unit of a ring of coefficients, its class is the unit of the
-  cup product. Its class is preserved by pull-back along continuous maps
+  `SSet.constCochain` with value `e : R ⟶ M` on every vertex. For `e` the unit of a ring of
+  coefficients, its class is the unit of the cup product. Its class is preserved by
+  pull-back along continuous maps
   (`TopCat.singularCohomologyMap_homologyπ_constSingularCocycle`).
 
 ## References
