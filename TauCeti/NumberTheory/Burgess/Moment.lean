@@ -219,28 +219,20 @@ nonprincipal character `χ` modulo a prime `p`, every integer `r ≥ 1` and ever
 theorem burgess_moment_bound (hχ : χ ≠ 1) {r : ℕ} (hr : 1 ≤ r) {B : ℝ} (hB : 0 ≤ B) :
     ∑ x : ZMod p, ‖∑ b ∈ Icc 1 ⌊B⌋₊, χ (x + b)‖ ^ (2 * r) ≤
       (2 * r - 1)‼ * B ^ r * p + (2 * r - 1) * B ^ (2 * r) * √p := by
-  -- complete periods of `χ` sum to zero, so only `⌊B⌋₊ % p < p` distinct shifts remain
-  have hN : ⌊B⌋₊ % p < p := Nat.mod_lt _ (Fact.out : p.Prime).pos
-  have hinj : Set.InjOn (fun k : ℕ ↦ ((k + 1 : ℕ) : ZMod p)) (range (⌊B⌋₊ % p)) :=
-    fun m hm n hn h ↦ by
-      simp only [coe_range, Set.mem_Iio] at hm hn
-      have h' := congrArg ZMod.val h
-      rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at h'
-      omega
-  have hsum (x : ZMod p) : ∑ b ∈ Icc 1 ⌊B⌋₊, χ (x + b) =
-      ∑ s ∈ (range (⌊B⌋₊ % p)).image fun k : ℕ ↦ ((k + 1 : ℕ) : ZMod p), χ (x + s) := by
-    have h (n : ℕ) :
-        χ.intervalSum (x.val : ℤ) n = ∑ k ∈ range n, χ (x + ((k + 1 : ℕ) : ZMod p)) := by
-      simp [intervalSum_eq_sum_range, add_assoc, add_comm (1 : ZMod p)]
-    rw [sum_image hinj, ← h, intervalSum_mod_level hχ, h, ← Ico_add_one_right_eq_Icc,
-      sum_Ico_eq_sum_range]
-    simp [add_comm 1]
-  simp_rw [hsum]
+  -- complete periods of `χ` sum to zero, so only `⌊B⌋₊ % p` distinct shifts remain
+  set S := (range (⌊B⌋₊ % p)).image fun k : ℕ ↦ (k : ZMod p)
+  have hsum (x : ZMod p) : ∑ b ∈ Icc 1 ⌊B⌋₊, χ (x + b) = ∑ s ∈ S, χ (x + 1 + s) := by
+    rw [← sum_range_apply_add_eq_sum_image hχ, ← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range]
+    simp [add_assoc, add_comm (1 : ZMod p)]
+  -- the shift `x ↦ x + 1` permutes the outer sum
+  have hshift : ∑ x : ZMod p, ‖∑ s ∈ S, χ (x + 1 + s)‖ ^ (2 * r) =
+      ∑ x : ZMod p, ‖∑ s ∈ S, χ (x + s)‖ ^ (2 * r) :=
+    Equiv.sum_comp (Equiv.addRight (1 : ZMod p)) fun y ↦ ‖∑ s ∈ S, χ (y + s)‖ ^ (2 * r)
+  simp_rw [hsum, hshift]
   refine (MulChar.sum_norm_sum_apply_add_pow_le hχ _ hr).trans ?_
   rw [Nat.card_zmod]
-  have hS : (#((range (⌊B⌋₊ % p)).image fun k : ℕ ↦ ((k + 1 : ℕ) : ZMod p)) : ℝ) ≤ B := by
-    rw [card_image_of_injOn hinj, card_range]
-    exact (Nat.cast_le.2 (Nat.mod_le _ _)).trans (Nat.floor_le hB)
+  have hS : (#S : ℝ) ≤ B := (Nat.cast_le.2 (card_image_le.trans
+    ((card_range _).le.trans (Nat.mod_le _ _)))).trans (Nat.floor_le hB)
   have hr' : (0 : ℝ) ≤ 2 * r - 1 := by linarith [(by exact_mod_cast hr : (1 : ℝ) ≤ r)]
   gcongr
 

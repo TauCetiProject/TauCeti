@@ -234,11 +234,6 @@ theorem sum_norm_sum_apply_add_pow_four_lt_of_two_lt_orderOf (hχ : 2 < orderOf 
 /-! ### Characters of order `2` -/
 
 omit [Fintype F] in
-/-- A character of order `2` is its own inverse. -/
-private theorem inv_eq_self_of_orderOf_eq_two (hχ : orderOf χ = 2) : χ⁻¹ = χ :=
-  inv_eq_of_mul_eq_one_right (by rw [← sq, ← hχ, pow_orderOf_eq_one])
-
-omit [Fintype F] in
 /-- A character of order `2` does not see nonzero square factors. -/
 private theorem apply_sq_mul_of_orderOf_eq_two (hχ : orderOf χ = 2) {y : F} (hy : y ≠ 0)
     (z : F) : χ (y ^ 2 * z) = χ z := by
@@ -482,25 +477,6 @@ namespace DirichletCharacter
 
 variable {p : ℕ} [Fact p.Prime] {χ : DirichletCharacter ℂ p}
 
-/-- The residues of `0 ≤ k < h % p` modulo `p` are distinct. -/
-private theorem injOn_natCast_range_mod (h : ℕ) :
-    Set.InjOn (fun k : ℕ ↦ (k : ZMod p)) (range (h % p)) := by
-  intro m hm n hn hmn
-  have hlt (k : ℕ) (hk : k ∈ (range (h % p) : Set ℕ)) : k < p :=
-    (mem_range.mp hk).trans (Nat.mod_lt _ (Fact.out : p.Prime).pos)
-  have := congrArg ZMod.val hmn
-  simp only [ZMod.val_natCast, Nat.mod_eq_of_lt (hlt m hm), Nat.mod_eq_of_lt (hlt n hn)] at this
-  exact this
-
-/-- Complete periods of a nonprincipal `χ` modulo `p` sum to zero, so the sum over the shifts
-`0 ≤ m < h` is the sum over the `h % p` distinct shifts `0 ≤ m < h % p`. -/
-private theorem sum_range_apply_add_eq_sum_image (hχ : χ ≠ 1) (x : ZMod p) (h : ℕ) :
-    ∑ m ∈ range h, χ (x + m) =
-      ∑ s ∈ (range (h % p)).image (fun k : ℕ ↦ (k : ZMod p)), χ (x + s) := by
-  have hI (n : ℕ) : χ.intervalSum ((x - 1).val : ℤ) n = ∑ m ∈ range n, χ (x + m) := by
-    simp [intervalSum_eq_sum_range]
-  rw [sum_image (injOn_natCast_range_mod h), ← hI, ← intervalSum_mod_level hχ, hI]
-
 /-- A bound `f (|S|)` for the fourth moment over every nonempty set `S` of shifts, with `f`
 increasing on `[1, ∞)` and `f h > 0`, gives `W₂(h) < f h` for every `h ≥ 1`. -/
 private theorem sum_norm_sum_range_pow_four_lt_of_forall (hχ : χ ≠ 1) {f : ℝ → ℝ}
@@ -512,8 +488,7 @@ private theorem sum_norm_sum_range_pow_four_lt_of_forall (hχ : χ ≠ 1) {f : �
   rcases S.eq_empty_or_nonempty with hS | hS
   · simpa [hS] using hpos
   refine (hf S hS).trans_le (hmono (Nat.one_le_cast.mpr hS.card_pos) (Nat.one_le_cast.mpr hh) ?_)
-  rw [card_image_of_injOn (injOn_natCast_range_mod h), card_range]
-  exact Nat.cast_le.mpr (Nat.mod_le _ _)
+  exact Nat.cast_le.mpr (card_image_le.trans ((card_range _).le.trans (Nat.mod_le _ _)))
 
 /-- **McGown and Trudgian's fourth moment modulo `p`, order greater than `2`.** For a character `χ`
 of order greater than `2` modulo a prime `p` and every `h ≥ 1`,
