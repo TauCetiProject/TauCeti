@@ -91,9 +91,12 @@ private theorem plucker_sq_mul_prod_eq_ite (O : DoubledQuiver.Orientation G)
   -- The squared Plücker coordinate is the squared minor of `B` on the columns `T`.
   have hsq := det_submatrix_orientedIncMatrix_sq (K := K) e c
   rw [himage] at hsq
-  rw [plucker_apply, show (Matrix.of fun i j =>
-    ((G.orientedIncMatrix O K).submatrix (fun i => (e i).val) id).row i (c j)) =
-      (G.orientedIncMatrix O K).submatrix (fun i => (e i).val) c from rfl]
+  have hminor : plucker ((G.orientedIncMatrix O K).submatrix (fun i => (e i).val) id).row T =
+      ((G.orientedIncMatrix O K).submatrix (fun i => (e i).val) c).det := by
+    rw [plucker_apply]
+    refine congrArg det (ext fun i j => ?_)
+    simp only [of_apply, row_apply, submatrix_apply, id_eq, c]
+  rw [hminor]
   split_ifs at hsq ⊢ <;> linear_combination (∏ d ∈ T.val, w d.val.edge) * hsq
 
 /-- Summing the weights of the sets of `n - #R` chosen darts whose edges form a forest rooted at
