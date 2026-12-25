@@ -61,6 +61,8 @@ bases of determinantal and flag-minor algebras. For finite index types such as `
   matrix is nonzero for `n` nonempty.
 * `Matrix.aeval_det_submatrix_mvPolynomialX` and `Matrix.aeval_det_submatrix_pow_mvPolynomialX`:
   the minors of a matrix `Z`, and of `Z ^ j`, are evaluations of minors of the generic matrix.
+* `Matrix.eval_map_det_mvPolynomialX_pow`: the value of a power of the generic determinant at the
+  image of a matrix under a ring homomorphism.
 * `Matrix.eval_mvPolynomialX_pow_apply`: the entries of `Z ^ k` are evaluations of the entries
   of the `k`-th power of the generic matrix.
 * `Matrix.det_mvPolynomialX_mem_nonZeroDivisors`: the generic determinant is regular.
@@ -212,6 +214,16 @@ theorem aeval_det_submatrix_pow_mvPolynomialX [Fintype n] [DecidableEq n] (Z : M
     map_pow]
   exact congrArg (fun A : Matrix n n S ↦ ((A ^ j).submatrix r c).det)
     (mvPolynomialX_mapMatrix_aeval R Z)
+
+omit [Algebra R S] in
+/-- The value of a power of the generic determinant over `S` at the image of a matrix `Z` over `R`
+under a ring homomorphism `f : R →+* S` is the image of the power of `det Z`. -/
+theorem eval_map_det_mvPolynomialX_pow (f : R →+* S) (Z : Matrix l l R) (d : ℕ) :
+    eval (fun i ↦ f (Z i.1 i.2)) ((mvPolynomialX l l S).det ^ d) = f (Z.det ^ d) := by
+  have h : (of fun i j ↦ f (Z i j)) = f.mapMatrix Z := by
+    ext i j
+    rw [of_apply, RingHom.mapMatrix_apply, map_apply]
+  rw [map_pow, eval_det_mvPolynomialX, h, ← RingHom.map_det, map_pow]
 
 end Minors
 

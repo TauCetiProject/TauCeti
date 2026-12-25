@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.MvPolynomial
+import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.Polynomial
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
@@ -26,6 +28,10 @@ regular functions on `GLₙ`.
   the Zariski density of the invertible matrices, `MvPolynomial.eq_of_eval_eq_on_gl`, read
   through the determinant localization.
 
+* For a commutative `k`-algebra `A`, the value of an element of `A ⊗ O(GLₙ)` at the points of
+  `GL n k` is a polynomial in the matrix entries with coefficients in `A`, up to a power of the
+  determinant.
+
 Together these let identities between coordinate functions, such as the comultiplication of the
 matrix coefficients of a representation, be checked on matrices.
 
@@ -33,6 +39,8 @@ matrix coefficients of a representation, be checked on matrices.
 
 * `TauCeti.GeneralLinear.mem_rationalFunctions_iff_exists_generalLinearToPoint_apply_eq`: the
   rational functions on `GL n k` are the evaluations of coordinate functions.
+* `TauCeti.GeneralLinear.exists_eval_eq_det_pow_mul_lift`: a power of the determinant clears the
+  denominators of an element of `A ⊗ O(GLₙ)`.
 * `TauCeti.GeneralLinear.eq_of_forall_generalLinearToPoint_apply_eq`: over an infinite field,
   points of `GL n k` separate coordinate functions.
 * `TauCeti.GeneralLinear.tensor_eq_of_forall_lift_generalLinearToPoint_eq`: over an infinite
@@ -77,6 +85,38 @@ theorem mem_rationalFunctions_iff_exists_generalLinearToPoint_apply_eq
     rw [map_mul, map_pow, hx, generalLinearToPoint_det, generalLinearToPoint_coordinateRingMap,
       MvPolynomial.aeval_eq_eval] at h
     rw [mul_comm, h]
+
+/-- **Clearing denominators in `A ⊗ O(GLₙ)`**: the value of a tensor at the points of `GL n k` is a
+polynomial in the matrix entries with coefficients in `A`, up to a power of the determinant. -/
+theorem exists_eval_eq_det_pow_mul_lift {A : Type*} [CommRing A] [Algebra k A]
+    (z : A ⊗[k] coordinateHopfAlgebra k n) :
+    ∃ (d : ℕ) (P : MvPolynomial (Fin n × Fin n) A), ∀ g : GL (Fin n) k,
+      MvPolynomial.eval (fun i ↦ algebraMap k A (g.val i.1 i.2)) P =
+        algebraMap k A (g.val.det ^ d) * Algebra.TensorProduct.lift (AlgHom.id k A)
+          ((Algebra.ofId k A).comp (generalLinearToPoint n g).ofConv) (fun _ _ ↦ .all ..) z := by
+  induction z with
+  | tmul a h =>
+    obtain ⟨d, P, hP⟩ := exists_mul_det_genericMatrix_pow_eq k n h
+    refine ⟨d, MvPolynomial.C a * MvPolynomial.map (algebraMap k A) P, fun g ↦ ?_⟩
+    have hg := congr((generalLinearToPoint (R := k) n g).ofConv $hP)
+    simp only [map_mul, map_pow, generalLinearToPoint_det,
+      generalLinearToPoint_coordinateRingMap] at hg
+    have hmap : MvPolynomial.eval (fun i ↦ algebraMap k A (g.val i.1 i.2))
+        (MvPolynomial.map (algebraMap k A) P) =
+          algebraMap k A (MvPolynomial.aeval (fun ij : Fin n × Fin n ↦ g.val ij.1 ij.2) P) := by
+      rw [MvPolynomial.eval_map, ← MvPolynomial.aeval_def]
+      exact MvPolynomial.aeval_algebraMap_apply A _ P
+    rw [map_mul, hmap, ← hg]
+    simp only [MvPolynomial.eval_C, map_mul, Algebra.TensorProduct.lift_tmul, AlgHom.id_apply,
+      AlgHom.comp_apply, Algebra.ofId_apply]
+    ring
+  | add x y hx hy =>
+    obtain ⟨d, P, hP⟩ := hx
+    obtain ⟨e, Q, hQ⟩ := hy
+    refine ⟨d + e, (Matrix.mvPolynomialX (Fin n) (Fin n) A).det ^ e * P
+      + (Matrix.mvPolynomialX (Fin n) (Fin n) A).det ^ d * Q, fun g ↦ ?_⟩
+    simp only [map_add, map_mul, Matrix.eval_map_det_mvPolynomialX_pow, hP, hQ, pow_add]
+    ring
 
 /-- **Points of `GL n k` separate coordinate functions** over an infinite field: two elements of
 `O(GLₙ)` with the same value at every invertible matrix are equal. This is the Zariski density of
