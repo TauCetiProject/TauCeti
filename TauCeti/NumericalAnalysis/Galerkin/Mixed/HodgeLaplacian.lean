@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.Galerkin.CochainProjection
+import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Analysis.Normed.Group.Prod
 
 /-!
@@ -228,22 +229,10 @@ theorem infSup_restrict_mixedHodgeForm
       ‖(d₀.mixedHodgeForm d₁ x).comp (d₀.mixedHodgeSpace d₁ X Y).subtypeL‖ := by
   obtain ⟨y, hy, hnorm, htest⟩ := exists_mixedHodge_test hd hd₀ hlift hP x.property
   rw [Submodule.norm_coe] at htest hnorm
-  let L := (d₀.mixedHodgeForm d₁ x).comp (d₀.mixedHodgeSpace d₁ X Y).subtypeL
-  let D := 3 * (1 + C ^ 2) + 1
-  rw [inv_mul_le_iff₀ (by positivity)]
-  rcases (norm_nonneg x).eq_or_lt' with hx | hx
-  · rw [hx]
-    positivity
-  refine le_of_mul_le_mul_right ?_ hx
-  calc ‖x‖ * ‖x‖ = ‖x‖ ^ 2 := (sq _).symm
-    _ ≤ L ⟨y, hy⟩ := by
-      simpa only [L, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, Subtype.coe_mk]
-        using htest
-    _ ≤ ‖L ⟨y, hy⟩‖ := Real.le_norm_self _
-    _ ≤ ‖L‖ * ‖y‖ := by
-      simpa only [← Submodule.norm_coe, Subtype.coe_mk] using L.le_opNorm ⟨y, hy⟩
-    _ ≤ ‖L‖ * (D * ‖x‖) := mul_le_mul_of_nonneg_left hnorm (norm_nonneg L)
-    _ = D * ‖L‖ * ‖x‖ := by ring
+  refine ContinuousLinearMap.inv_mul_le_norm_of_sq_le (v := ⟨y, hy⟩) ?_ ?_
+  · simpa only [← Submodule.norm_coe, Subtype.coe_mk] using hnorm
+  · simpa only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, Subtype.coe_mk]
+      using htest
 
 /-- **Stability of the discrete mixed Hodge Laplacian from a bounded cochain projection**
 (Arnold, Theorem 5.4). A common upper bound `C` on the two products of a continuous Poincaré
