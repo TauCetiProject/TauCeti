@@ -147,9 +147,10 @@ theorem Submodule.finrank_le_finrank_baseChange_of_flat_quotient {R M : Type*} [
     have := Module.Finite.iff_fg.mpr h
     exact .equiv (Submodule.toBaseChange.toLinearEquiv S N).symm
   obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_finrank (R := R) (M := N) le_rfl
-  have hinj : Function.Injective (N.toBaseChange K) := fun x y hxy ↦
-    LinearMap.lTensor_injective_of_exact_of_flat N.mkQ N.mkQ_surjective _ N.injective_subtype
-      (LinearMap.exact_subtype_mkQ N) K congr($hxy)
+  have hinj : Function.Injective (N.toBaseChange K) :=
+    (N.subtype.baseChange K).injective_rangeRestrict_iff.mpr <|
+      LinearMap.lTensor_injective_of_exact_of_flat N.mkQ N.mkQ_surjective _ N.injective_subtype
+        (LinearMap.exact_subtype_mkQ N) K
   calc finrank R N ≤ finrank S (S ⊗[R] N) := by
         simpa using (Flat.linearIndependent_one_tmul (S := S) hv).fintype_card_le_finrank
     _ ≤ (⊤ : Submodule S (S ⊗[R] N)).spanFinrank :=

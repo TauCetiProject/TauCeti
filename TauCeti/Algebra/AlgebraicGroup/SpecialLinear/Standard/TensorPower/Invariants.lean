@@ -10,11 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.TensorPower.
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Smooth.Flat
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
 import TauCeti.Algebra.Coalgebra.Comodule.Fixed.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Flat
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Intertwiner
 
 /-!
@@ -30,6 +28,9 @@ This file does not prove the other inequality.
 
 ## Main results
 
+* `TauCeti.SpecialLinear.finrank_fixedSubcomodule_standardTensorPow_baseChange`: over an
+  `R`-algebra `K`, the invariants of `V^{⊗ m}` have the same rank as those of its base change from
+  `R`.
 * `TauCeti.SpecialLinear.finrank_fixedSubcomodule_standardTensorPow_le_of_charZero`: the comparison
   of the two dimensions.
 
@@ -51,13 +52,13 @@ attribute [local instance] standardComodule Comodule.tensor
 
 section BaseChange
 
-variable (R : Type u) (K : Type max u v) [CommRing R] [Field K] [Algebra R K] (n m : ℕ)
+variable (R : Type u) (K : Type max u v) [CommRing R] [CommRing K] [Algebra R K] (n m : ℕ)
 
 attribute [local instance] Comodule.baseChange
 
-/-- The invariants of a tensor power of the standard representation over `K` have the dimension of
-the invariants of the base change of the tensor power over `R`. -/
-private theorem finrank_fixedSubcomodule_standardTensorPow_baseChange :
+/-- The invariants of a tensor power of the standard representation over `K` have the same rank as
+the invariants of the base change to `K` of the tensor power over `R`. -/
+theorem finrank_fixedSubcomodule_standardTensorPow_baseChange :
     Module.finrank K (Comodule.fixedSubcomodule K (K ⊗[R] coordinateHopfAlgebra R n)
         (K ⊗[R] standardTensorPow R n m)).toSubmodule =
       Module.finrank K (Comodule.fixedSubcomodule K (coordinateHopfAlgebra K n)
@@ -66,18 +67,10 @@ private theorem finrank_fixedSubcomodule_standardTensorPow_baseChange :
   let b' := standardTensorPowBasis K n m
   let e := coordinateHopfAlgebraBaseChangeIso R K n
   have he : Function.Injective e.hom.hom := (ConcreteCategory.bijective_of_isIso e.hom).injective
-  have hcoeff (i j : Fin n) : e.hom.hom (1 ⊗ₜ Comodule.coefficientMatrix
-      (C := coordinateHopfAlgebra R n) (Pi.basisFun R (Fin n)) i j) = Comodule.coefficientMatrix
-      (C := coordinateHopfAlgebra K n) (Pi.basisFun K (Fin n)) i j := by
-    rw [coefficientMatrix_basisFun, coefficientMatrix_basisFun]
-    exact coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_genericMatrix R K n i j
   have hmat (i j : Fin m → Fin n) : e.hom.hom (Comodule.coefficientMatrix
       (C := K ⊗[R] coordinateHopfAlgebra R n) b i j) =
-        Comodule.coefficientMatrix (C := coordinateHopfAlgebra K n) b' i j := by
-    rw [Comodule.coefficientMatrix_baseChange, Matrix.map_apply, TensorProduct.mk_apply,
-      coefficientMatrix_standardTensorPowBasis, coefficientMatrix_standardTensorPowBasis,
-      ← Algebra.TensorProduct.includeRight_apply, map_prod, map_prod]
-    exact Finset.prod_congr rfl fun s _ ↦ hcoeff (i s) (j s)
+        Comodule.coefficientMatrix (C := coordinateHopfAlgebra K n) b' i j :=
+    coordinateHopfAlgebraBaseChangeIso_hom_coefficientMatrix R K n m i j
   have halg (c : K) : e.hom.hom (algebraMap K (K ⊗[R] coordinateHopfAlgebra R n) c) =
       algebraMap K (coordinateHopfAlgebra K n) c := AlgHomClass.commutes e.hom.hom c
   have key (y : (Fin m → Fin n) → K) :

@@ -159,7 +159,9 @@ theorem finrank_fixedSubcomodule_standardTensorPow_lt_of_pow_eq_zero {a : ℕ}
       v ∈ g.toLinearMap.semiInvariants 1 (standardTensorPow k 2 (6 * 2 ^ a - 2)) := by
     rw [LinearMap.mem_semiInvariants, Comodule.mem_fixedSubcomodule.mp hv, LinearMap.lTensor_tmul,
       AlgHom.toLinearMap_apply, map_one]
+  have hq : q.toAlgHom.toLinearMap = q.toCoalgHom.toLinearMap := LinearMap.ext fun z ↦ by simp
   have htq := (ht q.toAlgHom).mpr ⟨h₀, h₁⟩
+  rw [hq] at htq
   have htO : t ∉ Comodule.fixedSubcomodule k (coordinateHopfAlgebra k 2)
       (standardTensorPow k 2 (6 * 2 ^ a - 2)) := fun hmem ↦ by
     have : Nontrivial B := (Bialgebra.counitAlgHom k B).toRingHom.domain_nontrivial
@@ -170,7 +172,9 @@ theorem finrank_fixedSubcomodule_standardTensorPow_lt_of_pow_eq_zero {a : ℕ}
     simp at h
   refine (Submodule.finrank_lt_finrank_of_lt (t := q.toCoalgHom.toLinearMap.semiInvariants 1
     (standardTensorPow k 2 (6 * 2 ^ a - 2))) (lt_iff_le_and_exists_mem_notMem.mpr
-      ⟨fun v hv ↦ hle q.toAlgHom hv, t, htq, htO⟩)).trans_eq ?_
+      ⟨fun v hv ↦ hq ▸ hle q.toAlgHom hv, t, htq, htO⟩)).trans_eq ?_
+  -- The corestricted representation is the same module with the coaction `Comodule.Corestrict`, by
+  -- definition of `FGComoduleCat.corestrict`.
   exact congrArg (fun p : Submodule k _ ↦ Module.finrank k p)
     (LinearMap.semiInvariants_one_eq_fixedSubcomodule q.toCoalgHom _)
 

@@ -106,6 +106,8 @@ private noncomputable def twistBasis :
 private theorem coefficientMatrix_twistBasis :
     Comodule.coefficientMatrix (C := coordinateHopfAlgebra R 2) (twistBasis R) =
       (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R 2) (stdBasis R)).map (· ^ 2) := by
+  -- The Frobenius twist is the same module with the coaction `Comodule.Corestrict`, by definition of
+  -- `FGComoduleCat.corestrict`.
   refine (Comodule.coefficientMatrix_corestrict (stdBasis R)
     (frobeniusBialgHom R 2 2).toCoalgHom).trans ?_
   ext i j : 2

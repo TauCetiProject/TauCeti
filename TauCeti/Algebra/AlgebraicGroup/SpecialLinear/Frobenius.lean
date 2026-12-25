@@ -117,6 +117,8 @@ theorem semiInvariants_frobeniusTwist {A : Type v} [CommRing A] [Algebra R A]
     (M : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n)) :
     g.toLinearMap.semiInvariants 1 ((frobeniusTwist R p n).obj M) =
       (g.comp (frobeniusBialgHom R p n).toAlgHom).toLinearMap.semiInvariants 1 M :=
+  -- The Frobenius twist is the same module with the coaction `Comodule.Corestrict`, by definition of
+  -- `FGComoduleCat.corestrict`.
   LinearMap.semiInvariants_corestrict_eq_comp (frobeniusBialgHom R p n).toCoalgHom g.toLinearMap 1 M
 
 end TauCeti.SpecialLinear

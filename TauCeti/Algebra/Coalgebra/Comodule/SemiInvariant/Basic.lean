@@ -25,6 +25,8 @@ be an element of `D`. A vector `m` of a comodule `V` with coaction `ρ` is semi-
 * `LinearMap.semiInvariants`: the submodule of the semi-invariant vectors.
 * `LinearMap.semiInvariants_id` and `LinearMap.semiInvariants_corestrict`: the comparisons with
   group-like weight spaces before and after corestriction.
+* `LinearMap.semiInvariants_id_one`: the semi-invariants of weight one for the identity map are the
+  fixed vectors.
 * `LinearMap.semiInvariants_corestrict_eq_comp`: the semi-invariants of a corestricted comodule.
 * `LinearMap.semiInvariants_one_eq_fixedSubcomodule`: along a coalgebra morphism, the
   semi-invariants of weight one are the fixed vectors of the corestricted comodule.
@@ -71,16 +73,13 @@ theorem semiInvariants_id (c : GroupLike R C) (V : Type*) [AddCommMonoid V] [Mod
   ext m
   rw [mem_semiInvariants, GroupLike.mem_weightSpace, LinearMap.lTensor_id_apply]
 
-/-- Along a coalgebra morphism, semi-invariant vectors of a group-like weight are the weight
-space of the corestricted comodule. -/
-theorem semiInvariants_corestrict [Coalgebra R D] (f : C →ₗc[R] D) (g : GroupLike R D)
-    (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R C V] :
-    letI : Comodule R D V := Comodule.Corestrict f
-    f.toLinearMap.semiInvariants g.val V = g.weightSpace (M := V) := by
-  let _ : Comodule R D V := Comodule.Corestrict f
+/-- For the identity linear map, the semi-invariant vectors of weight one are the fixed vectors. -/
+theorem semiInvariants_id_one [One C] (V : Type*) [AddCommMonoid V] [Module R V]
+    [Comodule R C V] :
+    (LinearMap.id : C →ₗ[R] C).semiInvariants 1 V = (fixedSubcomodule R C V).toSubmodule := by
   ext m
-  rw [mem_semiInvariants, GroupLike.mem_weightSpace, Comodule.corestrict_coact,
-    Comodule.corestrictCoact_eq_lTensor, LinearMap.comp_apply]
+  rw [mem_semiInvariants, Subcomodule.mem_toSubmodule, mem_fixedSubcomodule,
+    LinearMap.lTensor_id_apply]
 
 /-- The semi-invariant vectors of a comodule corestricted along `φ` are the semi-invariant vectors
 along the composite with `φ`. -/
@@ -95,6 +94,15 @@ theorem semiInvariants_corestrict_eq_comp {E : Type*} [AddCommMonoid E] [Module 
     Comodule.corestrictCoact_eq_lTensor, LinearMap.lTensor_comp, LinearMap.comp_apply,
     LinearMap.comp_apply]
 
+/-- Along a coalgebra morphism, semi-invariant vectors of a group-like weight are the weight
+space of the corestricted comodule. -/
+theorem semiInvariants_corestrict [Coalgebra R D] (f : C →ₗc[R] D) (g : GroupLike R D)
+    (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R C V] :
+    letI : Comodule R D V := Comodule.Corestrict f
+    f.toLinearMap.semiInvariants g.val V = g.weightSpace (M := V) := by
+  let _ : Comodule R D V := Comodule.Corestrict f
+  rw [← semiInvariants_id, semiInvariants_corestrict_eq_comp, LinearMap.id_comp]
+
 /-- For a morphism of coalgebras `f`, the vectors which are semi-invariant along `f` of weight one
 are the fixed vectors of the corestricted comodule. -/
 theorem semiInvariants_one_eq_fixedSubcomodule [Coalgebra R D] [One D] (f : C →ₗc[R] D)
@@ -102,9 +110,7 @@ theorem semiInvariants_one_eq_fixedSubcomodule [Coalgebra R D] [One D] (f : C �
     letI : Comodule R D V := Comodule.Corestrict f
     f.toLinearMap.semiInvariants 1 V = (fixedSubcomodule R D V).toSubmodule := by
   let _ : Comodule R D V := Comodule.Corestrict f
-  ext m
-  rw [mem_semiInvariants, Subcomodule.mem_toSubmodule, mem_fixedSubcomodule,
-    Comodule.corestrict_coact, Comodule.corestrictCoact_eq_lTensor, LinearMap.comp_apply]
+  rw [← semiInvariants_id_one, semiInvariants_corestrict_eq_comp, LinearMap.id_comp]
 
 /-- In coordinates, a vector is semi-invariant of weight `g` along `f` exactly when the image under
 `f` of the coefficient matrix takes its coordinate vector `x` to `x • g`. -/
