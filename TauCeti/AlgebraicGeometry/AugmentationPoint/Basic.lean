@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+public import TauCeti.RingTheory.Spectrum.Prime.RingHom
 
 /-!
 # The spectrum point and section defined by an augmentation
@@ -69,32 +70,29 @@ variable {H : Type v} [CommRing H] [Algebra k H]
 variable (f : H →ₐ[k] k)
 
 /-- The point of `Spec H` defined by an augmentation `f : H →ₐ[k] k` to an integral domain: the
-contraction of the zero ideal of `k`. Its prime ideal is `ker f`. -/
+prime kernel `RingHom.kerPrimeSpectrum` of `f`, as a point of the spectrum scheme. -/
 def kernelPoint : Spec (CommRingCat.of H) :=
-  PrimeSpectrum.comap (f : H →+* k) ⊥
+  (f : H →+* k).kerPrimeSpectrum
 
 /-- The prime ideal of an augmentation point is the kernel of the augmentation. -/
 @[simp]
 theorem kernelPoint_asIdeal :
-    (kernelPoint f).asIdeal = RingHom.ker (f : H →+* k) := by
-  rw [kernelPoint, PrimeSpectrum.comap_asIdeal, PrimeSpectrum.asIdeal_bot,
-    RingHom.ker_eq_comap_bot]
+    (kernelPoint f).asIdeal = RingHom.ker (f : H →+* k) :=
+  RingHom.kerPrimeSpectrum_asIdeal _
 
 /-- A kernel point belongs to a basic open exactly when its defining homomorphism is
 nonzero on the defining element. -/
 @[simp]
 theorem kernelPoint_mem_basicOpen_iff (a : H) :
-    (kernelPoint f : PrimeSpectrum H) ∈ PrimeSpectrum.basicOpen a ↔ f a ≠ 0 := by
-  -- Expose ideal membership to bridge the scheme carrier and the prime-spectrum basic open.
-  change a ∉ (kernelPoint f).asIdeal ↔ f a ≠ 0
-  rw [kernelPoint_asIdeal, RingHom.mem_ker, AlgHom.coe_toRingHom]
+    (kernelPoint f : PrimeSpectrum H) ∈ PrimeSpectrum.basicOpen a ↔ f a ≠ 0 :=
+  RingHom.kerPrimeSpectrum_mem_basicOpen_iff _ a
 
 /-- Contracting a kernel point along an algebra homomorphism gives the kernel point of the
 composite algebra homomorphism. -/
 @[simp]
 theorem comap_kernelPoint {A : Type w} [CommRing A] [Algebra k A] (g : A →ₐ[k] H) :
     PrimeSpectrum.comap (g : A →+* H) (kernelPoint f) = kernelPoint (f.comp g) :=
-  PrimeSpectrum.comap_comp_apply (g : A →+* H) (f : H →+* k) ⊥
+  (RingHom.kerPrimeSpectrum_comp (f : H →+* k) (g : A →+* H)).symm
 
 /-- Contracting a kernel point along a ring homomorphism `φ` gives the kernel point of `f`, when
 `φ` carries `f` to the given augmentation up to an injective homomorphism `ι` of the base rings. -/

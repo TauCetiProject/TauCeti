@@ -282,7 +282,8 @@ theorem preimage_kerPrimeSpectrum_basicOpen (a : A) :
       (PrimeSpectrum.basicOpen a : Set (PrimeSpectrum A)) =
       basicZariskiOpen a := by
   ext φ
-  simp
+  rw [mem_basicZariskiOpen_iff]
+  exact RingHom.kerPrimeSpectrum_mem_basicOpen_iff _ a
 
 /-- Over a nontrivial semiring without zero divisors, `zariskiTopology` on `A →ₐ[k] R` for a
 commutative `k`-algebra `A` is the topology induced from `PrimeSpectrum.zariskiTopology` along the

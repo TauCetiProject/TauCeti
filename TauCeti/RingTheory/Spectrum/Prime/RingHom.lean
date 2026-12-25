@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 
 /-!
@@ -13,7 +14,10 @@ import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 
 A ring homomorphism from a commutative semiring into a nontrivial semiring without zero divisors has
 a prime kernel; `RingHom.kerPrimeSpectrum` is this kernel as a point of the prime spectrum of the
-source. Precomposing with a ring homomorphism contracts it (`RingHom.kerPrimeSpectrum_comp`).
+source. It lies in the basic open set of `a` exactly when the homomorphism does not vanish at `a`
+(`RingHom.kerPrimeSpectrum_mem_basicOpen_iff`), and precomposing with a ring homomorphism contracts
+it (`RingHom.kerPrimeSpectrum_comp`). For an augmentation of an algebra over a domain, this is the
+point `AlgHom.kernelPoint` of the spectrum scheme.
 
 `RingHom.primeSpectrumOrderIsoZeroLocusOfSurj_apply_coe` computes Mathlib's
 `Ideal.primeSpectrumOrderIsoZeroLocusOfSurj` as contraction.
@@ -44,6 +48,12 @@ theorem kerPrimeSpectrum_asIdeal (φ : A →+* R) : φ.kerPrimeSpectrum.asIdeal 
 theorem mem_kerPrimeSpectrum_asIdeal (φ : A →+* R) (a : A) :
     a ∈ φ.kerPrimeSpectrum.asIdeal ↔ φ a = 0 := by
   rw [kerPrimeSpectrum_asIdeal, RingHom.mem_ker]
+
+/-- The point `φ.kerPrimeSpectrum` lies in the basic open set of `a` if and only if `φ` does not
+vanish at `a`. -/
+theorem kerPrimeSpectrum_mem_basicOpen_iff (φ : A →+* R) (a : A) :
+    φ.kerPrimeSpectrum ∈ PrimeSpectrum.basicOpen a ↔ φ a ≠ 0 := by
+  rw [PrimeSpectrum.mem_basicOpen, mem_kerPrimeSpectrum_asIdeal]
 
 /-- The prime kernel of `φ.comp f` is the contraction along `f` of the prime kernel of `φ`. -/
 theorem kerPrimeSpectrum_comp {B : Type*} [CommSemiring B] (φ : A →+* R) (f : B →+* A) :
