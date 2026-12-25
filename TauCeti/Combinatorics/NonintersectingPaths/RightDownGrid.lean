@@ -33,10 +33,9 @@ from `a i` to `b i` with `det (h((b j).x - (a i).x; (a i).y, (b j).y))`
 (`TauCeti.RightDownGrid.disjointWeight_eq_det`); by the above this holds for monotone sources and
 sinks (`TauCeti.RightDownGrid.disjointWeight_eq_det_of_monotone`).
 
-With unit weights the path matrix counts paths, by lattice path counts
-(`TauCeti.RightDownGrid.pathMatrix_one_apply`), and the number of paths from `u` to `v` that avoid
-a finite set `S` is the determinant of the numbers of paths from the points `u`, `S` to the points
-`v`, `S` (`TauCeti.RightDownGrid.card_path_avoiding_eq_det`), a case of
+The number of paths from `u` to `v` that avoid a finite set `S` is the determinant of the
+numbers of paths from the points `u`, `S` to the points `v`, `S`
+(`TauCeti.RightDownGrid.card_path_avoiding_eq_det`), a case of
 `TauCeti.Quiver.card_path_avoiding_eq_det` for arbitrary quivers.
 
 Stanley permutes the sinks: his families of type `w` join the `i`-th source to the `w(i)`-th sink.
@@ -70,15 +69,6 @@ theorem pathMatrix_stepWeight_apply (R : Type*) [CommSemiring R] (a : ι → Rig
       intervalHsymm R ((b j).x - (a i).x) (a i).y (b j).y := by
   rw [pathMatrix_apply, finsum_path_weight]
 
-/-- With unit arrow weights, the entry `(i, j)` of the path matrix is the number of paths from
-`a i` to `b j`, the lattice path count of `(b j).x - (a i).x` right and `(a i).y - (b j).y` down
-steps. -/
-theorem pathMatrix_one_apply {R : Type*} [Semiring R] (a : ι → RightDownGrid)
-    (b : κ → RightDownGrid) (i : ι) (j : κ) :
-    pathMatrix (fun _ ↦ (1 : R)) a b i j =
-      latticePathCount ((b j).x - (a i).x) ((a i).y - (b j).y) := by
-  rw [TauCeti.Quiver.pathMatrix_one_apply, card_path]
-
 /-- **Monotone endpoints admit only the identity type.** If the sources `a i` and the sinks `b i`
 both move weakly right and weakly up as `i` grows, then for a permutation `σ ≠ 1` no family of
 paths from `a (σ i)` to `b i` is vertex-disjoint. -/
@@ -97,10 +87,11 @@ theorem not_isVertexDisjoint_of_monotone [LinearOrder ι] [Finite ι] {a b : ι 
 
 variable (R : Type*) [CommRing R]
 
-/-- **Stanley's determinant.** Suppose that for every permutation `σ ≠ 1` no family of paths from
-`a (σ i)` to `b i` is vertex-disjoint. Then the vertex-disjoint families of paths from `a i` to
-`b i` have total weight `det (h((b j).x - (a i).x; (a i).y, (b j).y))`, for the weight `x_j` on a
-right step at height `j`. -/
+/-- **Stanley's determinant** (Stanley, Theorem 2.7.1). Suppose that for every permutation
+`σ ≠ 1` no family of paths from `a (σ i)` to `b i` is vertex-disjoint. Then the vertex-disjoint
+families of paths from `a i` to `b i` have total weight
+`det (h((b j).x - (a i).x; (a i).y, (b j).y))`, for the weight `x_j` on a right step at
+height `j`. -/
 theorem disjointWeight_eq_det [Fintype ι] [DecidableEq ι] (a b : ι → RightDownGrid)
     (h : ∀ σ : Equiv.Perm ι, σ ≠ 1 → ∀ P : ∀ i, Path (a (σ i)) (b i), ¬IsVertexDisjoint P) :
     disjointWeight (stepWeight R) a b =
@@ -110,11 +101,11 @@ theorem disjointWeight_eq_det [Fintype ι] [DecidableEq ι] (a b : ι → RightD
   ext i j
   rw [pathMatrix_stepWeight_apply, Matrix.of_apply]
 
-/-- **Stanley's determinant for monotone endpoints** (Stanley, Theorem 2.7.1). If the sources
-`a i` and the sinks `b i` both move weakly right and weakly up as `i` grows, the vertex-disjoint
-families of paths from `a i` to `b i` have total weight
-`det (h((b j).x - (a i).x; (a i).y, (b j).y))`, for the weight `x_j` on a right step at
-height `j`. -/
+/-- **Stanley's determinant for monotone endpoints.** If the sources `a i` and the sinks `b i`
+both move weakly right and weakly up as `i` grows, the vertex-disjoint families of paths from `a i`
+to `b i` have total weight `det (h((b j).x - (a i).x; (a i).y, (b j).y))`, for the weight `x_j` on
+a right step at height `j`. Stanley names monotone endpoints, with strict inequalities, as an
+example of the hypothesis of his Theorem 2.7.1; here the monotonicity is weak. -/
 theorem disjointWeight_eq_det_of_monotone [Fintype ι] [LinearOrder ι] {a b : ι → RightDownGrid}
     (hax : Monotone fun i ↦ (a i).x) (hay : Monotone fun i ↦ (a i).y)
     (hbx : Monotone fun i ↦ (b i).x) (hby : Monotone fun i ↦ (b i).y) :
