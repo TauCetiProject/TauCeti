@@ -28,17 +28,17 @@ the compensator of a submartingale, for instance the predictable quadratic varia
 square-integrable martingale, a well-defined process.
 
 The uniqueness follows from a statement about martingales: if a martingale `N` is predictable and is
-the difference `A - B` of two processes with nondecreasing right-continuous paths, with `A`
-integrable, then `N` is constant in time. The filtration is assumed to be σ-finite, but no usual
-conditions are needed. The time index is any linear order with a bottom element, a second-countable
-order topology and compact closed intervals. It may have gaps, as `ℕ` does, and it may have a last
-element.
+the difference `A - B` of two processes with nondecreasing right-continuous paths, where the
+increments `A t - A ⊥` are integrable, then `N` is constant in time. The filtration is assumed to be
+σ-finite, but no usual conditions are needed. The time index is any linear order with a bottom
+element, a second-countable order topology and compact closed intervals. It may have gaps, as `ℕ`
+does, and it may have a last element.
 
 ## Main results
 
 * `MeasureTheory.Martingale.indist_initial_of_isStronglyPredictable_sub`: a predictable martingale
-  `A - B`, where `A` and `B` have nondecreasing right-continuous paths and `A` is integrable, is
-  indistinguishable from its initial value.
+  `A - B`, where `A` and `B` have nondecreasing right-continuous paths and the increments
+  `A t - A ⊥` are integrable, is indistinguishable from its initial value.
 * `MeasureTheory.Martingale.indist_of_isStronglyPredictable_sub`: if moreover `A` and `B` have
   almost surely the same initial value, then they are indistinguishable.
 * `MeasureTheory.doob_meyer_unique`, `MeasureTheory.doob_meyer_unique_of_integrable`: uniqueness of
@@ -96,7 +96,8 @@ right-continuous paths, vanishes almost surely at each time. -/
 private lemma Martingale.ae_eq_of_isStronglyPredictable_sub [SigmaFiniteFiltration P 𝓕]
     (hAB : Martingale (A - B) 𝓕 P) (hAB_pred : IsStronglyPredictable 𝓕 (A - B))
     (hA : ∀ t, Measurable (A t)) (hA_mono : ∀ ω, Monotone (A · ω))
-    (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hA_int : ∀ t, Integrable (A t) P)
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω))
+    (hA_int : ∀ t, Integrable (fun ω ↦ A t ω - A ⊥ ω) P)
     (hB_mono : ∀ ω, Monotone (B · ω)) (hB_rc : ∀ ω, IsRightContinuous (B · ω))
     (h_bot : A ⊥ =ᵐ[P] B ⊥) (b : ι) :
     A b =ᵐ[P] B b := by
@@ -104,7 +105,9 @@ private lemma Martingale.ae_eq_of_isStronglyPredictable_sub [SigmaFiniteFiltrati
   have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
   have hB (t : ι) : Measurable (B t) :=
     (hAB.stronglyMeasurable_of_sub (fun t ↦ (hA t).stronglyMeasurable) t).measurable
-  have hB_int (t : ι) : Integrable (B t) P := by simpa using (hA_int t).sub (hAB.integrable t)
+  have hB_int : Integrable (fun ω ↦ B b ω - B ⊥ ω) P :=
+    ((hA_int b).sub ((hAB.integrable b).sub (hAB.integrable ⊥))).congr
+      (ae_of_all _ fun ω ↦ by simp only [Pi.sub_apply]; ring)
   have hderiv : deriv (fun x : ℝ ↦ √(1 + x ^ 2)) = fun x ↦ x / √(1 + x ^ 2) :=
     funext fun x ↦ (Real.hasDerivAt_sqrt_one_add_sq x).deriv
   have hC1 : ContDiff ℝ 1 fun x : ℝ ↦ √(1 + x ^ 2) := Real.contDiff_sqrt_one_add_sq
@@ -120,11 +123,11 @@ private lemma Martingale.ae_eq_of_isStronglyPredictable_sub [SigmaFiniteFiltrati
     exact Real.abs_div_sqrt_sq_add_le_one zero_le_one _
   have hHm := hH.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod
   have hIA := Measure.integrable_setIntegral_Ioc_stieltjesMeasureOfMono hA hA_mono hA_rc
-    ((hA_int b).sub (hA_int ⊥)) hHm.aestronglyMeasurable hbound
+    (hA_int b) hHm.aestronglyMeasurable hbound
   have hIB := Measure.integrable_setIntegral_Ioc_stieltjesMeasureOfMono hB hB_mono hB_rc
-    ((hB_int b).sub (hB_int ⊥)) hHm.aestronglyMeasurable hbound
-  have heq := hAB.integral_setIntegral_Ioc_stieltjesMeasureOfMono_eq hA hA_mono hA_rc
-    (fun t ↦ (hA_int t).sub (hA_int ⊥)) hB_mono hB_rc hH hbound ⊥ b
+    hB_int hHm.aestronglyMeasurable hbound
+  have heq := hAB.integral_setIntegral_Ioc_stieltjesMeasureOfMono_eq hA hA_mono hA_rc hA_int
+    hB_mono hB_rc hH hbound ⊥ b
   -- The pathwise inequality, whose right side has expectation `0`.
   have hpath : ∀ᵐ ω ∂P, √(1 + (A b ω - B b ω) ^ 2) - 1 ≤
       (∫ t in Ioc ⊥ b, (A - B) t ω / √(1 + (A - B) t ω ^ 2) ∂stieltjesMeasureOfMono (A · ω))
@@ -146,17 +149,17 @@ private lemma Martingale.ae_eq_of_isStronglyPredictable_sub [SigmaFiniteFiltrati
   have hzero := (integral_eq_zero_iff_of_nonneg (fun ω ↦ hnonneg _) hint).1
     (hle.antisymm (integral_nonneg fun ω ↦ hnonneg _))
   filter_upwards [hzero] with ω hω
-  have h1 : √(1 + (A b ω - B b ω) ^ 2) = 1 := sub_eq_zero.1 hω
-  rw [Real.sqrt_eq_one] at h1
-  exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (by linarith))
+  have h1 : 1 + (A b ω - B b ω) ^ 2 = 1 := Real.sqrt_eq_one.1 (sub_eq_zero.1 hω)
+  exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (add_eq_left.1 h1))
 
 /-- Let `A` and `B` be processes with nondecreasing right-continuous paths and with almost surely
-the same initial value, with `A` integrable. If `A - B` is a predictable martingale, then `A` and
-`B` are indistinguishable. -/
+the same initial value, where the increments `A t - A ⊥` are integrable. If `A - B` is a predictable
+martingale, then `A` and `B` are indistinguishable. -/
 theorem Martingale.indist_of_isStronglyPredictable_sub [SigmaFiniteFiltration P 𝓕]
     (hAB : Martingale (A - B) 𝓕 P) (hAB_pred : IsStronglyPredictable 𝓕 (A - B))
     (hA : ∀ t, Measurable (A t)) (hA_mono : ∀ ω, Monotone (A · ω))
-    (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hA_int : ∀ t, Integrable (A t) P)
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω))
+    (hA_int : ∀ t, Integrable (fun ω ↦ A t ω - A ⊥ ω) P)
     (hB_mono : ∀ ω, Monotone (B · ω)) (hB_rc : ∀ ω, IsRightContinuous (B · ω))
     (h_bot : A ⊥ =ᵐ[P] B ⊥) :
     A ≡ᵐ[P] B :=
@@ -164,12 +167,13 @@ theorem Martingale.indist_of_isStronglyPredictable_sub [SigmaFiniteFiltration P 
     (hAB.ae_eq_of_isStronglyPredictable_sub hAB_pred hA hA_mono hA_rc hA_int hB_mono hB_rc h_bot)
 
 /-- A predictable martingale which is the difference `A - B` of two processes with nondecreasing
-right-continuous paths, with `A` integrable, is constant in time: it is indistinguishable from its
-initial value. -/
+right-continuous paths, where the increments `A t - A ⊥` are integrable, is constant in time: it is
+indistinguishable from its initial value. -/
 theorem Martingale.indist_initial_of_isStronglyPredictable_sub [SigmaFiniteFiltration P 𝓕]
     (hAB : Martingale (A - B) 𝓕 P) (hAB_pred : IsStronglyPredictable 𝓕 (A - B))
     (hA : ∀ t, Measurable (A t)) (hA_mono : ∀ ω, Monotone (A · ω))
-    (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hA_int : ∀ t, Integrable (A t) P)
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω))
+    (hA_int : ∀ t, Integrable (fun ω ↦ A t ω - A ⊥ ω) P)
     (hB_mono : ∀ ω, Monotone (B · ω)) (hB_rc : ∀ ω, IsRightContinuous (B · ω)) :
     A - B ≡ᵐ[P] fun _ ↦ (A - B) ⊥ := by
   -- Apply the previous theorem to `A` and `B + (A - B) ⊥`.
@@ -202,8 +206,8 @@ theorem doob_meyer_unique [SigmaFiniteFiltration P 𝓕] {M M' A A' : ι → Ω 
   borelize ι
   have hAA' : A ≡ᵐ[P] A' := Martingale.indist_of_isStronglyPredictable_sub (𝓕 := 𝓕)
     (h_sub ▸ hM'.sub hM) (hA.sub hA')
-    (fun t ↦ ((hA.stronglyAdapted t).mono (𝓕.le t)).measurable) hA_mono hA_rc hA_int
-    hA'_mono hA'_rc h_bot
+    (fun t ↦ ((hA.stronglyAdapted t).mono (𝓕.le t)).measurable) hA_mono hA_rc
+    (fun t ↦ (hA_int t).sub (hA_int ⊥)) hA'_mono hA'_rc h_bot
   refine ⟨hAA', ?_⟩
   filter_upwards [hAA'] with ω hω t
   have h_apply : M t ω + A t ω = M' t ω + A' t ω := congr_fun₂ h t ω
