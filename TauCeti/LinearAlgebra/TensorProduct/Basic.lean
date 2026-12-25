@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.RingTheory.TensorProduct.Basic
+import TauCeti.LinearAlgebra.Isomorphisms
+import TauCeti.RingTheory.Ideal.Colon
 
 /-!
 # Tensor-product naturality, contractions and trace identities
@@ -203,21 +205,13 @@ theorem baseChange_bijective_of_forall_smul_mem_range {R M N : Type*} [CommRing 
     (hker : ∀ m, f m = 0 → r • m = 0) (hrange : ∀ n, r • n ∈ range f)
     (A : Type*) [Semiring A] [Algebra R A] (hr : IsUnit (algebraMap R A r)) :
     Function.Bijective (f.baseChange A) := by
-  -- `g n = r • m` for any `m` with `f m = r • n`; both composites with `f` are `r * r`.
-  let g : N →ₗ[R] M := (f.ker.liftQ (r • LinearMap.id) fun m hm ↦ by simpa using hker m hm) ∘ₗ
-    f.quotKerEquivRange.symm.toLinearMap ∘ₗ (r • LinearMap.id).codRestrict (range f) hrange
-  have hg {n : N} {m : M} (h : f m = r • n) : g n = r • m := by
-    have : (r • LinearMap.id).codRestrict (range f) hrange n =
-        f.quotKerEquivRange (f.ker.mkQ m) := Subtype.ext (by simp [h])
-    simp only [g, comp_apply, this, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-      Submodule.mkQ_apply, Submodule.liftQ_apply]
-    simp
-  refine baseChange_bijective_of_comp_eq_smul (g := g) (r := r * r) (s := r * r)
-    (LinearMap.ext fun m ↦ ?_) (LinearMap.ext fun n ↦ ?_) A ?_ ?_
-  · simp [hg (map_smul f r m), mul_smul]
-  · obtain ⟨m, hm⟩ := hrange n
-    simp [hg hm, hm, mul_smul]
-  all_goals simpa using hr.mul hr
+  have hk : r ∈ Module.annihilator R (ker f) :=
+    Submodule.mem_annihilator.2 fun m hm ↦ hker m (mem_ker.1 hm)
+  have hc : r ∈ Module.annihilator R (N ⧸ range f) :=
+    Submodule.mem_annihilator_quotient_iff.2 hrange
+  refine baseChange_bijective_of_comp_eq_smul (g := f.scaledInverse hk hc) (r := r * r)
+    (s := r * r) (ext fun _ ↦ by simp) (ext fun _ ↦ by simp) A ?_ ?_ <;>
+  simpa using hr.mul hr
 
 /-- **Homomorphisms whose kernel and cokernel are killed by a natural number.** Let `f : M → N` be a
 homomorphism of abelian groups and let `n` be a natural number with `n • ker f = 0` and

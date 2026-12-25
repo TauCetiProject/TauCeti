@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.BlochGroup.Basic
 import Mathlib.Algebra.CharP.Two
 import TauCeti.Algebra.Field.Basic
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Algebra.Ring.Card
 
 /-!
@@ -367,9 +368,7 @@ theorem preBlochInvSubgroup_addSubgroupOf_eq_zmultiples [IsAddCyclic (preBloch F
     (h : preBlochInvSymbol (-1 : F) ≠ 0) {K : AddSubgroup (preBloch F)}
     (hK : preBlochInvSymbol (-1 : F) ∈ K) :
     (preBlochInvSubgroup F).addSubgroupOf K = AddSubgroup.zmultiples ⟨_, hK⟩ := by
-  rw [preBlochInvSubgroup_eq_zmultiples h]
-  ext z
-  simp [AddSubgroup.mem_addSubgroupOf, AddSubgroup.mem_zmultiples_iff, Subtype.ext_iff]
+  rw [preBlochInvSubgroup_eq_zmultiples h, AddSubgroup.zmultiples_eq_addSubgroupOf]
 
 /-- Let `F` have at least four elements. If `P(F)` is cyclic and `⟨-1⟩ ≠ 0`, every subgroup of
 `P(F)` that contains `⟨-1⟩` contains exactly two sums of inversion symbols, namely `0` and
