@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Projection.RankOne
-public import TauCeti.Analysis.ODE.CenterEquation.WeightedSpace
+public import TauCeti.Analysis.ODE.CenterEquation.SobolevSection
 
 /-!
 # The linearized operator of a degenerate end
@@ -58,6 +58,10 @@ bounded from `W_u` to `L_u`
   `TauCeti.DegenerateEndWeight.opNorm_linearizedCLM_le`: the same for `∂_s + B`.
 * `TauCeti.deriv_isBigO_of_apply_eq_neg_deriv`: the velocity controls its derivative when a bounded
   family sends it to minus its derivative.
+* `TauCeti.DegenerateEndWeight.coeFn_pointwiseCLM_apply_zero`,
+  `TauCeti.DegenerateEndWeight.intervalIntegral_inv_sqrt_weight_smul_linearizedCLM`: on the
+  continuous sections of the elements of `W_u`, the zeroth-order operator acts pointwise and
+  `∂_s + B` is the weak derivative plus `B`.
 * `TauCeti.exists_forall_tailWeight_mul_norm_starProjection_comp_le`: the longitudinal part of a
   symmetric family solved by the velocity is controlled by the tail weight.
 * `TauCeti.DegenerateEndWeight.exists_norm_weightedLpEmbedding_lineDerivOp_add_le_ofVelocity`,
@@ -203,6 +207,61 @@ theorem opNorm_linearizedCLM_le (hB : ContDiff ℝ ∞ B) {K : ℝ}
   rw [linearizedCLM_eq_add]
   linarith [norm_add_le (w.derivCLM q) (w.pointwiseCLM q hB), w.opNorm_derivCLM_le q hρ hP,
     w.opNorm_pointwiseCLM_le q hB hBK hPB]
+
+/-! ### The linearized operator on sections -/
+
+omit [CompleteSpace E] in
+/-- A class in `L^q`, divided by the continuous positive function `σ^{1/2}`, is locally
+integrable. -/
+theorem locallyIntegrable_inv_sqrt_weight_smul (g : Lp E q (volume : Measure ℝ)) :
+    LocallyIntegrable (fun s ↦ (√(w.weight s))⁻¹ • g s) volume :=
+  ((Lp.memLp g).locallyIntegrable Fact.out).continuous_smul
+    (w.contDiff_sqrt_weight.continuous.inv₀ fun s ↦ (w.sqrt_weight_pos s).ne')
+
+omit [CompleteSpace E] in
+/-- A class in `L^q`, divided by the continuous positive function `σ^{1/2}`, is integrable on
+bounded intervals. -/
+theorem intervalIntegrable_inv_sqrt_weight_smul (g : Lp E q (volume : Measure ℝ))
+    (a b : ℝ) : IntervalIntegrable (fun s ↦ (√(w.weight s))⁻¹ • g s) volume a b :=
+  ((w.locallyIntegrable_inv_sqrt_weight_smul q g).integrableOn_isCompact
+    isCompact_uIcc).intervalIntegrable
+
+/-- **The zeroth-order operator `B : W_u → L_u` acts pointwise on sections**: the first component of
+`B x` is the class of `σ^{1/2} B x`. -/
+theorem coeFn_pointwiseCLM_apply_zero (hB : ContDiff ℝ ∞ B) {K : ℝ} (hBK : ∀ s, ‖B s‖ ≤ K)
+    (hPB : ∀ s, w.weight s * ‖w.proj s ∘L B s‖ ≤ K * √(w.weight s)) (x : w.weightedSobolev q) :
+    (w.pointwiseCLM q hB x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0 =ᵐ[volume]
+      fun s ↦ √(w.weight s) • B s (w.evalCLM q s x) := by
+  rw [← weightedLpComponent_apply, ← ContinuousLinearMap.comp_apply]
+  refine w.coeFn_apply_eq_of_forall_toWeightedSobolev q _ (S := fun s ↦ √(w.weight s) • B s)
+    (fun ξ ↦ ?_) x
+  rw [ContinuousLinearMap.comp_apply, w.pointwiseCLM_toWeightedSobolev q hB hBK hPB,
+    weightedLpComponent_zero_toWeightedLp]
+  refine (TestFunction.coeFn_ambientToLp _).trans (.of_eq (funext fun s ↦ ?_))
+  simp
+
+/-- **The linearized operator `∂_s + B : W_u → L_u` in weak form.** The first component of
+`(∂_s + B) x`, divided by `σ^{1/2}`, integrates to the increment of the section of `x` plus the
+integral of `B x`. -/
+theorem intervalIntegral_inv_sqrt_weight_smul_linearizedCLM (hB : ContDiff ℝ ∞ B) {K : ℝ}
+    (hρ : ∀ s, |deriv (fun s ↦ √(w.weight s)) s| ≤ K * √(w.weight s))
+    (hP : ∀ s, w.weight s * ‖deriv w.proj s‖ ≤ K * √(w.weight s)) (hBK : ∀ s, ‖B s‖ ≤ K)
+    (hPB : ∀ s, w.weight s * ‖w.proj s ∘L B s‖ ≤ K * √(w.weight s)) (x : w.weightedSobolev q)
+    (a b : ℝ) :
+    ∫ s in a..b, (√(w.weight s))⁻¹ •
+      (w.linearizedCLM q hB x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0 s =
+        w.evalCLM q b x - w.evalCLM q a x + ∫ s in a..b, B s (w.evalCLM q s x) := by
+  rw [← w.intervalIntegral_inv_sqrt_weight_smul_derivCLM q hρ hP, ← intervalIntegral.integral_add]
+  · refine intervalIntegral.integral_congr_ae ?_
+    filter_upwards [Lp.coeFn_add
+        ((w.derivCLM q x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0)
+        ((w.pointwiseCLM q hB x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0),
+      w.coeFn_pointwiseCLM_apply_zero q hB hBK hPB x] with s h₁ h₂ _
+    rw [linearizedCLM_eq_add, add_apply, Submodule.coe_add, PiLp.add_apply, h₁]
+    simp only [Pi.add_apply, h₂, smul_add, smul_smul, inv_mul_cancel₀ (w.sqrt_weight_pos s).ne',
+      one_smul]
+  · exact w.intervalIntegrable_inv_sqrt_weight_smul q _ a b
+  · exact (hB.continuous.clm_apply (w.continuous_evalCLM_apply q x)).intervalIntegrable a b
 
 end DegenerateEndWeight
 

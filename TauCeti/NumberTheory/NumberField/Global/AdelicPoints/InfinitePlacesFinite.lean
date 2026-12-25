@@ -51,7 +51,7 @@ theorem coe_rationalSubgroupOfInfinitePlacesFinite :
 variable {R K H}
 
 /-- Every diagonal image lies in the rational subgroup. -/
-theorem diagonal_mem_rationalSubgroupOfInfinitePlacesFinite (x : WithConv (H →ₐ[K] K)) :
+theorem infinitePlacesFiniteContinuousMulEquiv_diagonal_mem (x : WithConv (H →ₐ[K] K)) :
     infinitePlacesFiniteContinuousMulEquiv R K H (diagonal R K H x) ∈
       rationalSubgroupOfInfinitePlacesFinite R K H := by
   rw [← SetLike.mem_coe, coe_rationalSubgroupOfInfinitePlacesFinite]
@@ -69,7 +69,7 @@ theorem mem_rationalSubgroupOfInfinitePlacesFinite_iff
 
 /-- Left invariance in product coordinates agrees with rational left invariance on
 the adelic group. -/
-theorem leftInvariant_rationalSubgroupOfInfinitePlacesFinite_iff {X : Type*}
+theorem forall_mem_rationalSubgroupOfInfinitePlacesFinite_mul_eq_iff {X : Type*}
     (f : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints R K H → X) :
     (∀ γ ∈ rationalSubgroupOfInfinitePlacesFinite R K H, ∀ g, f (γ * g) = f g) ↔
       ∀ x : WithConv (H →ₐ[K] K), ∀ y : AdelicPoints R K H,
@@ -78,7 +78,7 @@ theorem leftInvariant_rationalSubgroupOfInfinitePlacesFinite_iff {X : Type*}
   constructor
   · intro h x y
     rw [map_mul]
-    exact h _ (diagonal_mem_rationalSubgroupOfInfinitePlacesFinite x) _
+    exact h _ (infinitePlacesFiniteContinuousMulEquiv_diagonal_mem x) _
   · intro h γ hγ g
     rw [← SetLike.mem_coe, coe_rationalSubgroupOfInfinitePlacesFinite] at hγ
     obtain ⟨_, ⟨x, rfl⟩, rfl⟩ := hγ
