@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Data.Int.Cast.Lemmas
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Laurent polynomial maps and evaluation
@@ -71,6 +72,8 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
   case `n = -1`); `AlgHom.apply_laurentPolynomial_C_self` is the form for a ring mapping to itself.
 * `TauCeti.laurentEval_comp_mapDomainAlgHom_mulRight`: evaluating after `T ↦ Tⁿ` is evaluating
   at the `n`-th power.
+* `TauCeti.comp_laurentEval`: evaluation at a unit is natural in the target algebra;
+  `RingHom.map_laurentEval` is the form for a ring homomorphism and integral coefficients.
 * `TauCeti.laurentEval_eq_eval₂`: over a commutative target, this evaluation is Mathlib's
   `LaurentPolynomial.eval₂`.
 * `LaurentPolynomial.hom_eval₂`: a ring homomorphism commutes with `LaurentPolynomial.eval₂`.
@@ -353,6 +356,16 @@ theorem laurentEvalEquiv_symm_comp {B : Type*} [Semiring B] [Algebra R B]
 theorem comp_laurentEval {B : Type*} [Semiring B] [Algebra R B] (g : A →ₐ[R] B) (u : Aˣ) :
     g.comp (laurentEval u) = laurentEval (Units.map (g : A →* B) u) :=
   laurentEval_unique _ _ <| by simp
+
+/-- **A ring homomorphism commutes with the evaluation of integral Laurent polynomials**: it sends
+the value at `u` to the value at the image of `u`. The `ℤ`-algebra structures are arbitrary. For
+algebra homomorphisms and general coefficients see `TauCeti.comp_laurentEval`. -/
+@[simp]
+theorem _root_.RingHom.map_laurentEval {A B : Type*} [Ring A] [Ring B] [Algebra ℤ A] [Algebra ℤ B]
+    (f : A →+* B) (u : Aˣ) (p : ℤ[T;T⁻¹]) :
+    f (laurentEval u p) = laurentEval (Units.map (f : A →* B) u) p := by
+  have h : Units.map (f : A →* B) u = Units.map (f.toIntAlgHom' : A →* B) u := Units.ext (by simp)
+  rw [h, ← comp_laurentEval, AlgHom.comp_apply, RingHom.coe_toIntAlgHom']
 
 /-- **Evaluating after the involution `T ↦ T⁻¹` is evaluating at the inverse unit.** -/
 @[simp]

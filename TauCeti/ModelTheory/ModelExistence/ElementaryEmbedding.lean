@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.ModelExistence.AElementary
+public import TauCeti.ModelTheory.ModelExistence.DirectLimit
 public import TauCeti.ModelTheory.Infinitary.FirstOrderImage
 public import Mathlib.ModelTheory.ElementaryMaps
 
@@ -32,10 +33,15 @@ Mathlib's elementary embeddings enter arguments phrased with fragments.
   a fragment containing the first-order image, bundled as an elementary embedding.
 * `FirstOrder.Language.aElementary_firstOrder_iff`: an embedding is `A`-elementary for the
   first-order image exactly when it preserves and reflects every first-order formula.
+* `FirstOrder.Language.DirectLimit.elementaryOf`: **Tarski's elementary chain lemma** for
+  Mathlib's direct limits. When the transition embeddings of a directed system are elementary, so
+  is the canonical embedding of each stage into the direct limit.
 
 ## References
 
 * D. Marker, *Lectures on Infinitary Model Theory*, Cambridge University Press, 2016, Chapter 1.
+* K. Tent and M. Ziegler, *A Course in Model Theory*, Cambridge University Press, 2012,
+  Theorem 2.1.4 (the elementary chain lemma).
 -/
 
 public section
@@ -97,6 +103,40 @@ theorem aElementary_firstOrder_iff {f : N ↪[L] M} :
   ⟨fun h _ φ x => (h.toElementaryEmbedding le_rfl).map_formula φ x,
     -- the underlying embedding of `⟨f, h⟩` is `f` by structure eta
     fun h => (ElementaryEmbedding.aElementary_firstOrder ⟨f, h⟩ :)⟩
+
+namespace DirectLimit
+
+variable {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] {G : ι → Type*}
+  [∀ i, L.Structure (G i)] {f : ∀ i j, i ≤ j → G i ↪[L] G j}
+  [DirectedSystem G fun i j h => f i j h]
+
+/-- **Tarski's elementary chain lemma** (Tent–Ziegler, *A Course in Model Theory*,
+Theorem 2.1.4). When the transition embeddings of a directed system preserve and reflect every
+first-order formula, the canonical embedding of each stage into the direct limit is elementary. -/
+noncomputable def elementaryOf
+    (hf : ∀ i j hij ⦃n : ℕ⦄ (φ : L.Formula (Fin n)) (x : Fin n → G i),
+      φ.Realize (f i j hij ∘ x) ↔ φ.Realize x) (i : ι) :
+    G i ↪ₑ[L] DirectLimit G f :=
+  (aElementary_directLimit_of (fun i j hij => aElementary_firstOrder_iff.2 (hf i j hij)) i
+    |>.toElementaryEmbedding le_rfl)
+
+/-- The elementary embedding of a stage into the direct limit is the canonical embedding. -/
+@[simp]
+theorem coe_elementaryOf
+    (hf : ∀ i j hij ⦃n : ℕ⦄ (φ : L.Formula (Fin n)) (x : Fin n → G i),
+      φ.Realize (f i j hij ∘ x) ↔ φ.Realize x) (i : ι) :
+    ⇑(elementaryOf hf i) = DirectLimit.of L ι G f i :=
+  (rfl)
+
+/-- The underlying embedding of the elementary embedding of a stage is the canonical embedding. -/
+@[simp]
+theorem elementaryOf_toEmbedding
+    (hf : ∀ i j hij ⦃n : ℕ⦄ (φ : L.Formula (Fin n)) (x : Fin n → G i),
+      φ.Realize (f i j hij ∘ x) ↔ φ.Realize x) (i : ι) :
+    (elementaryOf hf i).toEmbedding = DirectLimit.of L ι G f i :=
+  (rfl)
+
+end DirectLimit
 
 end Language
 
