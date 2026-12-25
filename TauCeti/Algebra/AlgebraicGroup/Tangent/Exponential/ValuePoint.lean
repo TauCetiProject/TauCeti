@@ -39,6 +39,7 @@ arbitrary, and the condition is on `d` alone.
 * `TauCeti.Bialgebra.expValuePoint_add_of_lie_eq_zero` and
   `TauCeti.Bialgebra.expValuePoint_add_smul`: the additive law for commuting tangent vectors, and on
   a line.
+* `TauCeti.Bialgebra.expValuePoint_neg`: `exp (-d) = (exp d)⁻¹`.
 * `BialgHom.mapDomain_expValuePoint` and `AlgHom.mapValue_expValuePoint`: naturality.
 * `TauCeti.Bialgebra.expValuePoint_adDerivation`: equivariance for the adjoint action.
 * `TauCeti.Bialgebra.expValuePoint_inj`: the exponential is injective.
@@ -113,6 +114,7 @@ theorem expValuePoint_zero (h0) :
   simp only [map_zero, expPoint_zero, toConv_counitAlgHom]
 
 /-- **The exponential is injective** on the tangent vectors with locally nilpotent vector field. -/
+@[simp]
 theorem expValuePoint_inj {e : Derivation R H (CounitAlgebra R H A)} (he) :
     expValuePoint d hd = expValuePoint e he ↔ d = e := by
   refine ⟨fun h ↦ ?_, fun h ↦ by subst h; rfl⟩
@@ -140,8 +142,7 @@ theorem _root_.BialgHom.mapDomain_expValuePoint {K : Type*} [CommRing K] [_root_
   rw [f.baseChangePointsMulEquiv_mapDomain, baseChangePointsMulEquiv_expValuePoint,
     baseChangePointsMulEquiv_expValuePoint]
   simp only [f.tangentBaseChangeLieEquiv_derivationComp]
-  rw [BialgHom.mapDomain_apply, ofConv_toConv,
-    (Bialgebra.TensorProduct.map (BialgHom.id A A) f).expPoint_comp]
+  exact (Bialgebra.TensorProduct.map (BialgHom.id A A) f).mapDomain_toConv_expPoint _ hd _
 
 end Bialgebra
 
@@ -149,6 +150,20 @@ section HopfAlgebra
 
 variable {R H A : Type*} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H] [CommRing A]
   [Algebra R A] [Algebra ℚ (A ⊗[R] H)]
+
+/-- **The exponential of the opposite tangent vector** is the inverse point:
+`exp (-d) = (exp d)⁻¹`. -/
+@[simp]
+theorem expValuePoint_neg {d : Derivation R H (CounitAlgebra R H A)}
+    (hn : ∀ x : A ⊗[R] H, ∃ n,
+      (leftInvariantDerivation (tangentBaseChangeLieEquiv (-d)))^[n] x = 0) :
+    expValuePoint (-d) hn = (expValuePoint d (by
+      simpa only [map_neg, neg_neg] using
+        exists_iterate_leftInvariantDerivation_neg_eq_zero hn))⁻¹ := by
+  apply (AlgHom.baseChangePointsMulEquiv (k := R) (K := A) (A := H) (R := A)).injective
+  rw [baseChangePointsMulEquiv_expValuePoint, map_inv, baseChangePointsMulEquiv_expValuePoint]
+  simp only [map_neg]
+  exact toConv_expPoint_neg _ _ _
 
 /-- **The exponential is equivariant for the adjoint action**: `exp (Ad g d) = g * exp d * g⁻¹`
 for each `A`-valued point `g`. -/

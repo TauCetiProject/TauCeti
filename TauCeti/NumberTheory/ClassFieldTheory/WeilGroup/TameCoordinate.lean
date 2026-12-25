@@ -208,17 +208,6 @@ theorem coe_weilTameCoordinate_eq_add {Φ' : WeilGroup K} (hΦ' : weilDegree K �
 
 /-! ### The tame coordinate with values in a coefficient ring -/
 
-/-- The cocycle relation for the tame coordinate with values in an extension `E` of `ℚ_ℓ`. -/
-theorem algebraMap_weilTameCoordinate_mul (E : Type*) [Field E] [Algebra ℚ_[ℓ] E]
-    (w w' : WeilGroup K) :
-    algebraMap ℚ_[ℓ] E (weilTameCoordinate hℓ T hΦ (w * w')) =
-      algebraMap ℚ_[ℓ] E (weilTameCoordinate hℓ T hΦ w) +
-        (Nat.card 𝓀[K] : E) ^ (weilDegree K w).toAdd *
-          algebraMap ℚ_[ℓ] E (weilTameCoordinate hℓ T hΦ w') := by
-  simp only [weilTameCoordinate_mul, PadicInt.coe_add, PadicInt.coe_mul,
-    GaloisRep.coe_localCyclotomicCharacter_weilToAbsolute hℓ, map_add, map_mul, map_zpow₀,
-    map_natCast]
-
 /-- The cocycle relation for the tame coordinate with values in a commutative ring `Λ` that is an
 algebra over `ℚ_ℓ` and over a field `k` of characteristic zero: `τ(w w') = τ(w) + χ(w) τ(w')` for
 the character `χ(w) = q ^ deg w` with values in the units of `Λ`. -/
@@ -231,6 +220,17 @@ theorem algebraMap_weilTameCoordinate_mul_eq_add_weilUnramifiedHom_mul (k Λ : T
   rw [GaloisRep.weilUnramifiedHom_apply, coe_residueCardUnit_zpow K k Λ ℚ_[ℓ],
     weilTameCoordinate_mul, PadicInt.coe_add, PadicInt.coe_mul,
     GaloisRep.coe_localCyclotomicCharacter_weilToAbsolute hℓ, map_add, map_mul]
+
+/-- The cocycle relation for the tame coordinate with values in an extension `E` of `ℚ_ℓ`. -/
+theorem algebraMap_weilTameCoordinate_mul (E : Type*) [Field E] [Algebra ℚ_[ℓ] E]
+    (w w' : WeilGroup K) :
+    algebraMap ℚ_[ℓ] E (weilTameCoordinate hℓ T hΦ (w * w')) =
+      algebraMap ℚ_[ℓ] E (weilTameCoordinate hℓ T hΦ w) +
+        (Nat.card 𝓀[K] : E) ^ (weilDegree K w).toAdd *
+          algebraMap ℚ_[ℓ] E (weilTameCoordinate hℓ T hΦ w') := by
+  rw [algebraMap_weilTameCoordinate_mul_eq_add_weilUnramifiedHom_mul hℓ T hΦ ℚ_[ℓ] E,
+    GaloisRep.weilUnramifiedHom_apply, coe_residueCardUnit_zpow K ℚ_[ℓ] E E,
+    Algebra.algebraMap_self, RingHom.id_apply]
 
 /-- Each open subgroup of the Weil group has an element of inertia at which the tame coordinate with
 values in a commutative `ℚ_ℓ`-algebra `E` is a unit. -/

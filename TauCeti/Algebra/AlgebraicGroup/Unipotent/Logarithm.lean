@@ -374,9 +374,8 @@ theorem expValuePointEquiv_symm_mul_of_lie_eq_zero {g g' : WithConv (H →ₐ[k]
 @[simp]
 theorem expValuePointEquiv_neg (d : Derivation k H (Bialgebra.CounitAlgebra k H A)) :
     expValuePointEquiv hH A (-d) = (expValuePointEquiv hH A d)⁻¹ := by
-  have hd : ⁅-d, d⁆ = 0 := by rw [neg_lie, lie_self, neg_zero]
-  rw [eq_inv_iff_mul_eq_one, ← expValuePointEquiv_add_of_lie_eq_zero hH hd, neg_add_cancel,
-    expValuePointEquiv_zero]
+  rw [expValuePointEquiv_eq_expValuePoint, expValuePointEquiv_eq_expValuePoint,
+    Bialgebra.expValuePoint_neg]
 
 /-- The logarithm of the inverse of an `A`-point is the opposite tangent vector. -/
 @[simp]

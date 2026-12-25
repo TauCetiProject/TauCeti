@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.ValuePoint
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Semidirect
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 import TauCeti.Algebra.Polynomial.Degree.Map
@@ -26,8 +27,8 @@ The first result is that the left-invariant vector field of such a point `z` on 
 `G_A` is locally nilpotent. Each function on `G` lies in a finite-dimensional subcomodule `N` of
 `H`, and the coefficients of the characteristic polynomial of `z` on `N` are invariant polynomials.
 So this polynomial is a power of `X`, and `z` is nilpotent on `N` by the theorem of Cayley and
-Hamilton. This holds for every affine group, connected or not, over a field of any characteristic,
-and for coefficients `A` with nilpotent elements.
+Hamilton. The group `G` need not be connected or reductive, `k` can have any characteristic, and `A`
+can have nilpotent elements.
 
 Hence in characteristic zero the polynomial exponential is defined on the nilpotent cone, as a map
 to `G(A)`. It is injective, additive on lines, natural in `A` and `G`, and equivariant for the
@@ -40,8 +41,10 @@ semidirect product `G(A) ⋊ Θ`.
   nilpotent cone have locally nilpotent left-invariant vector fields.
 * `TauCeti.nilpotentConeExp`: the exponential on the nilpotent cone.
 * `TauCeti.nilpotentConeExp_add_smul`: the additive law on a line of the cone.
+* `TauCeti.nilpotentConeExp_neg` and `TauCeti.nilpotentConeExp_neg_smul`: `exp (-z) = (exp z)⁻¹`.
 * `TauCeti.nilpotentConeExp_inj`: the exponential is injective.
 * `TauCeti.nilpotentConeExp_endOfPoint`: equivariance for the adjoint action.
+* `TauCeti.endOfPoint_nilpotentConeExp_smul`: `exp (a z)` fixes `z` under the adjoint action.
 * `AlgHom.mapValue_nilpotentConeExp` and `BialgHom.mapDomain_nilpotentConeExp`: naturality.
 * `TauCeti.CommHopfAlgCat.inl_nilpotentConeExp_semidirectAdjoint`: equivariance for a semidirect
   product.
@@ -78,8 +81,9 @@ variable {M : Type*} [AddCommMonoid M] [Module k M] [Comodule k H M] {ι : Type*
 vector `z` is applied to each entry of the coefficient matrix. -/
 private noncomputable def tangentActionMatrix (b : Module.Basis ι k M) (z : A ⊗[k] 𝔤) :
     Matrix ι ι A :=
-  (Comodule.coefficientMatrix (C := H) b).map fun h ↦ Bialgebra.CounitAlgebra.algEquivSelf k H A
-    (Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := A) z h)
+  (Comodule.coefficientMatrix (C := H) b).map
+    ((Bialgebra.CounitAlgebra.algEquivSelf k H A).toLinearMap ∘ₗ
+      ↑(Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := A) z))
 
 /-- The matrix of polynomial functions on `𝔤` whose value at `z` is `tangentActionMatrix b z`. -/
 private noncomputable def genericTangentMatrix (b : Module.Basis ι k M) :
@@ -93,7 +97,8 @@ private theorem map_lift_genericTangentMatrix (b : Module.Basis ι k M) (z : A �
         (SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z)) = tangentActionMatrix b z := by
   ext p q
   simp only [genericTangentMatrix, tangentActionMatrix, Matrix.map_apply,
-    SymmetricAlgebra.lift_ι_apply]
+    SymmetricAlgebra.lift_ι_apply, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+    Derivation.coeFn_coe]
   generalize Comodule.coefficientMatrix (C := H) b p q = h
   induction z using TensorProduct.inductionOn with
   | add x y hx hy =>
@@ -109,24 +114,19 @@ private theorem charpoly_tangentActionMatrix_endOfPoint (b : Module.Basis ι k M
       (tangentActionMatrix b z).charpoly := by
   let C := Comodule.coefficientMatrix (C := H) b
   have hinv : C.map (toConv g)⁻¹.ofConv * C.map g = 1 := by
-    have h : (toConv (toConv g)⁻¹.ofConv.toLinearMap * toConv g.toLinearMap :
-        WithConv (H →ₗ[k] A)) = 1 :=
-      congrArg (fun f : WithConv (H →ₐ[k] A) ↦ toConv f.ofConv.toLinearMap)
-        (inv_mul_cancel (toConv g))
-    refine (Comodule.map_convMul_coefficientMatrix b (toConv (toConv g)⁻¹.ofConv.toLinearMap)
-      (toConv g.toLinearMap)).symm.trans ?_
-    rw [h]
-    ext p q
-    rw [Matrix.map_apply, LinearMap.convOne_apply, Comodule.counit_coefficientMatrix,
-      Matrix.one_apply, apply_ite (algebraMap k A), map_one, map_zero]
+    have h : C.map (toConv g)⁻¹.ofConv = (C.map (HopfAlgebra.antipode k)).map g := by
+      ext p q
+      simp only [Matrix.map_apply, WithConv.algHom_inv_apply]
+    rw [h, ← Matrix.map_mul, Comodule.map_antipode_mul_coefficientMatrix,
+      Matrix.map_one _ (map_zero g) (map_one g)]
   have h : tangentActionMatrix b (Comodule.endOfPoint 𝔤 g z) =
       C.map g * tangentActionMatrix b z * C.map (toConv g)⁻¹.ofConv := by
     have had := congrArg (fun f ↦ C.map f.ofConv)
       (Derivation.toConv_algEquivSelf_comp_adDerivation (toConv g)
         (Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := A) z))
     rw [Derivation.adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv] at had
-    simp only [Comodule.map_convMul_coefficientMatrix, C] at had
-    exact had
+    simpa only [tangentActionMatrix, C, Comodule.map_convMul_coefficientMatrix, ofConv_toConv,
+      AlgHom.coe_toLinearMap] using had
   rw [h, Matrix.charpoly_mul_comm, ← Matrix.mul_assoc, hinv, Matrix.one_mul]
 
 /-- A point of the nilpotent cone acts on a comodule of dimension `n` by a matrix with `n`-th power
@@ -173,27 +173,27 @@ private theorem leftInvariantDerivation_pow_one_tmul_basis {N : Subcomodule k H 
       have h := LinearMap.congr_fun (Subcomodule.subtype N).map_coact (b q)
       simp only [LinearMap.comp_apply, Comodule.coact_basis_eq_sum_coefficientMatrix, map_sum,
         TensorProduct.map_tmul, LinearMap.id_apply, Comodule.Hom.coe_toLinearMap,
-        Subcomodule.subtype_apply] at h
-      -- The coaction of the regular comodule is the comultiplication.
+        Subcomodule.subtype_apply, Comodule.instSelf_coact] at h
       exact h.symm
     rw [hD, Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul, hcomul, one_smul]
     simp only [tangentActionMatrix, map_sum, LinearMap.lTensor_tmul, TensorProduct.comm_tmul,
       TensorProduct.smul_tmul', smul_eq_mul, mul_one, Matrix.map_apply,
       LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe]
-  induction n generalizing q with
-  | zero => simp [Matrix.one_apply]
-  | succ n ih =>
-    rw [pow_succ, mul_apply_eq_comp, Derivation.coeFn_coe, hb, map_sum]
-    simp only [map_smul, ih, Finset.smul_sum, smul_smul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [pow_succ, Matrix.mul_apply, Finset.sum_smul]
-    exact Finset.sum_congr rfl fun r _ ↦ by rw [mul_comm]
+  have hrep : (tangentActionMatrix (H := H) b z).Represents (fun p ↦ (1 : A) ⊗ₜ[k] (b p : H))
+      D.toLinearMap :=
+    Matrix.represents_iff'.mpr fun q ↦ (hb q).symm
+  have hpow : (tangentActionMatrix (H := H) b z ^ n).Represents
+      (fun p ↦ (1 : A) ⊗ₜ[k] (b p : H)) (D.toLinearMap ^ n) := by
+    induction n with
+    | zero => simpa only [pow_zero] using Matrix.Represents.one
+    | succ n ih => simpa only [pow_succ] using ih.mul hrep
+  exact (Matrix.represents_iff'.mp hpow q).symm
 
 /-- **Points of the nilpotent cone have locally nilpotent vector fields.** Let `z` be an `A`-valued
-point of the nilpotent cone of an affine group `G = Spec H` over a field. The left-invariant vector
-field of the tangent vector `z` of the base change `G_A` is locally nilpotent. The group is
-arbitrary, and `A` can have nilpotent elements. -/
+point of the nilpotent cone of an affine group `G = Spec H` with finite-dimensional Lie algebra over
+a field `k`. The left-invariant vector field of the tangent vector `z` of the base change `G_A` is
+locally nilpotent. The group `G` need not be connected or reductive, `k` can have any
+characteristic, and `A` can have nilpotent elements. -/
 theorem exists_iterate_leftInvariantDerivation_eq_zero_of_mem_nilpotentConePoints
     {z : A ⊗[k] 𝔤} (hz : z ∈ nilpotentConePoints k H A) (x : A ⊗[k] H) :
     ∃ n, (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv
@@ -230,9 +230,10 @@ variable [CharZero k]
 private noncomputable abbrev ratAlgebraTensorProduct : Algebra ℚ (A ⊗[k] H) :=
   Algebra.compHom _ (algebraMap ℚ k)
 
-/-- **The exponential on the nilpotent cone.** For an affine group `G = Spec H` over a field `k` of
-characteristic zero and a commutative `k`-algebra `A`, the exponential sends an `A`-valued point `z`
-of the nilpotent cone of the Lie algebra of `G` to a point of `G(A)`. -/
+/-- **The exponential on the nilpotent cone.** For an affine group `G = Spec H` with
+finite-dimensional Lie algebra over a field `k` of characteristic zero, and for a commutative
+`k`-algebra `A`, the exponential sends an `A`-valued point `z` of the nilpotent cone of the Lie
+algebra of `G` to a point of `G(A)`. -/
 noncomputable def nilpotentConeExp (z : A ⊗[k] 𝔤) (hz : z ∈ nilpotentConePoints k H A) :
     WithConv (H →ₐ[k] A) :=
   letI := ratAlgebraTensorProduct (k := k) (H := H) (A := A)
@@ -267,6 +268,24 @@ theorem nilpotentConeExp_zero :
   let := ratAlgebraTensorProduct (k := k) (H := H) (A := A)
   simp only [nilpotentConeExp_eq_expValuePoint, map_zero, Bialgebra.expValuePoint_zero]
 
+/-- **The exponential of the opposite vector** is the inverse point: `exp (-z) = (exp z)⁻¹`. -/
+@[simp]
+theorem nilpotentConeExp_neg {z : A ⊗[k] 𝔤} (hz : -z ∈ nilpotentConePoints k H A) :
+    nilpotentConeExp (-z) hz =
+      (nilpotentConeExp z (neg_mem_nilpotentConePoints_iff.mp hz))⁻¹ := by
+  let := ratAlgebraTensorProduct (k := k) (H := H) (A := A)
+  simp only [nilpotentConeExp_eq_expValuePoint, map_neg, Bialgebra.expValuePoint_neg]
+
+/-- The exponential at the parameter `-a` on a line is the inverse point:
+`exp (-a • z) = (exp (a • z))⁻¹`. This is stated in addition to `nilpotentConeExp_neg` because
+`simp` cannot rewrite with `neg_smul` in `A ⊗ 𝔤`. -/
+@[simp]
+theorem nilpotentConeExp_neg_smul {a : A} {z : A ⊗[k] 𝔤}
+    (hz : -a • z ∈ nilpotentConePoints k H A) :
+    nilpotentConeExp (-a • z) hz = (nilpotentConeExp (a • z)
+      (neg_mem_nilpotentConePoints_iff.mp (_root_.neg_smul a z ▸ hz)))⁻¹ := by
+  simp only [_root_.neg_smul a z, nilpotentConeExp_neg]
+
 /-- **The exponential is injective on the nilpotent cone.** -/
 @[simp]
 theorem nilpotentConeExp_inj {z z' : A ⊗[k] 𝔤} (hz : z ∈ nilpotentConePoints k H A)
@@ -286,6 +305,29 @@ theorem nilpotentConeExp_endOfPoint {z : A ⊗[k] 𝔤} (hz : z ∈ nilpotentCon
   simp only [nilpotentConeExp_eq_expValuePoint,
     ← Derivation.adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv]
   exact Bialgebra.expValuePoint_adDerivation _ g _
+
+/-- Equivariance for the adjoint action on a line of the cone:
+`exp (a • Ad g z) = g * exp (a • z) * g⁻¹`. -/
+theorem nilpotentConeExp_smul_endOfPoint {z : A ⊗[k] 𝔤} (hz : z ∈ nilpotentConePoints k H A)
+    (a : A) (g : WithConv (H →ₐ[k] A)) :
+    nilpotentConeExp (a • Comodule.endOfPoint 𝔤 g.ofConv z)
+        (smul_mem_nilpotentConePoints a
+          ((AlgHom.endOfPoint_mem_nilpotentConePoints_iff _).mpr hz)) =
+      g * nilpotentConeExp (a • z) (smul_mem_nilpotentConePoints a hz) * g⁻¹ := by
+  simp only [← map_smul, nilpotentConeExp_endOfPoint (smul_mem_nilpotentConePoints a hz)]
+
+/-- **The point `exp (a • z)` fixes `z`** under the adjoint action. -/
+@[simp]
+theorem endOfPoint_nilpotentConeExp_smul {z : A ⊗[k] 𝔤} (hz : z ∈ nilpotentConePoints k H A)
+    (a : A) :
+    Comodule.endOfPoint 𝔤
+      (nilpotentConeExp (a • z) (smul_mem_nilpotentConePoints a hz)).ofConv z = z := by
+  refine (nilpotentConeExp_inj ((AlgHom.endOfPoint_mem_nilpotentConePoints_iff _).mpr hz) hz).mp ?_
+  -- `exp (a • z)` commutes with `exp z`, because `a + 1 = 1 + a`.
+  have h := nilpotentConeExp_add_smul hz a 1
+  rw [add_comm, nilpotentConeExp_add_smul hz 1 a] at h
+  simp only [one_smul] at h
+  rw [nilpotentConeExp_endOfPoint hz, ← h, mul_inv_cancel_right]
 
 /-- **The exponential on the cone is natural in the coefficient algebra.** -/
 theorem _root_.AlgHom.mapValue_nilpotentConeExp {B : Type*} [CommRing B] [Algebra k B]

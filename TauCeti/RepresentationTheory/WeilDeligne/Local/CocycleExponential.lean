@@ -136,13 +136,14 @@ variable (D : LocalCrossedWeilDeligneParameter K ρ η Λ)
 @[simp]
 theorem tameCocycle_apply (w : WeilGroup K) : D.tameCocycle hℓ T hΦ w =
     nilpotentConeExp (algebraMap ℚ_[ℓ] Λ (weilTameCoordinate hℓ T hΦ w) • D.monodromy)
-      (smul_mem_nilpotentConePoints _ D.monodromy_mem) * D.cocycle w :=
-  CrossedWeilDeligneParameter.expCocycle_apply _ D w
+      (smul_mem_nilpotentConePoints _ D.monodromy_mem) * D.cocycle w := by
+  rw [tameCocycle, CrossedWeilDeligneParameter.expCocycle_apply]
 
 /-- The crossed cocycle of a parameter `(c, N)` has exponential monodromy `N`. -/
 theorem hasExpMonodromy_tameCocycle : (D.tameCocycle hℓ T hΦ).HasExpMonodromy
-    (fun w ↦ algebraMap ℚ_[ℓ] Λ (weilTameCoordinate hℓ T hΦ w)) D.monodromy :=
-  CrossedWeilDeligneParameter.hasExpMonodromy_expCocycle _ D
+    (fun w ↦ algebraMap ℚ_[ℓ] Λ (weilTameCoordinate hℓ T hΦ w)) D.monodromy := by
+  rw [tameCocycle]
+  exact CrossedWeilDeligneParameter.hasExpMonodromy_expCocycle _ D
 
 /-- The crossed cocycle of a parameter `(c, 0)` is `c`. -/
 @[simp]
@@ -156,8 +157,8 @@ theorem tameCocycle_ofCocycle (c : CrossedCocycle ((pointsAction ρ Λ).comp η.
 `c` of `D`. -/
 @[simp]
 theorem tameCocycle_smul [DiscreteTopology Q] (h : WithConv (H →ₐ[k] Λ)) :
-    (h • D).tameCocycle hℓ T hΦ = h • D.tameCocycle hℓ T hΦ :=
-  CrossedWeilDeligneParameter.expCocycle_gauge _ D h
+    (h • D).tameCocycle hℓ T hΦ = h • D.tameCocycle hℓ T hΦ := by
+  rw [smul_eq_gauge, tameCocycle, tameCocycle, CrossedWeilDeligneParameter.expCocycle_gauge]
 
 /-- **Naturality in the coefficient algebra**, for a homomorphism `f` that is linear over `k` and
 over `ℚ_ℓ`. -/
@@ -166,11 +167,8 @@ theorem tameCocycle_mapAlgHom {Λ' : Type*} [CommRing Λ'] [Algebra k Λ'] [Alge
     (D.mapAlgHom f).tameCocycle hℓ T hΦ = (D.tameCocycle hℓ T hΦ).map (AlgHom.mapValue f)
       fun w ↦ mapValue_pointsAction ρ f (η w) := by
   ext1 w
-  have hsmul (a : Λ) : f.toLinearMap.rTensor (Module.Dual k (Bialgebra.CotangentSpace k H))
-      (a • D.monodromy) = f a • f.toLinearMap.rTensor _ D.monodromy := by
-    rw [LinearMap.rTensor_def, AlgHom.tensorProduct_map_smul]
   simp only [tameCocycle_apply, CrossedCocycle.map_apply, map_mul, AlgHom.mapValue_nilpotentConeExp,
-    cocycle_mapAlgHom, monodromy_mapAlgHom, hsmul, hf]
+    cocycle_mapAlgHom, monodromy_mapAlgHom, AlgHom.rTensor_toLinearMap_apply_smul, hf]
 
 variable [DiscreteTopology Q]
 
@@ -181,6 +179,7 @@ theorem tameCocycle_nilpotentConeExp_smul {Φ' : WeilGroup K} (hΦ' : weilDegree
         (-algebraMap ℚ_[ℓ] Λ (weilTameCoordinate hℓ T hΦ' Φ / (1 - Nat.card 𝓀[K])) • D.monodromy)
         (smul_mem_nilpotentConePoints _ D.monodromy_mem) • D).tameCocycle hℓ T hΦ' =
       D.tameCocycle hℓ T hΦ := by
+  rw [smul_eq_gauge, tameCocycle, tameCocycle]
   refine CrossedWeilDeligneParameter.expCocycle_gauge_nilpotentConeExp _ D _ fun w ↦ ?_
   rw [coe_weilTameCoordinate_eq_add hℓ T hΦ hΦ', weilUnramifiedHom_apply,
     coe_residueCardUnit_zpow K k Λ ℚ_[ℓ], map_add, map_mul, map_sub, map_one]
@@ -199,8 +198,8 @@ def tameCocycleEquiv : LocalCrossedWeilDeligneParameter K ρ η Λ ≃
 
 @[simp]
 theorem coe_tameCocycleEquiv_apply :
-    (tameCocycleEquiv hℓ T hΦ Λ ρ η D : CrossedCocycle _) = D.tameCocycle hℓ T hΦ :=
-  CrossedWeilDeligneParameter.coe_expCocycleEquiv_apply _ _ D
+    (tameCocycleEquiv hℓ T hΦ Λ ρ η D : CrossedCocycle _) = D.tameCocycle hℓ T hΦ := by
+  rw [tameCocycleEquiv, tameCocycle, CrossedWeilDeligneParameter.coe_expCocycleEquiv_apply]
 
 /-- The parameter of a crossed cocycle with exponential monodromy `N` has monodromy `N`. This is not
 a `simp` lemma: `N` occurs on the left side only in a proof, so `simp` cannot find it. -/

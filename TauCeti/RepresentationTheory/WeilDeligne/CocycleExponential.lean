@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.ConeExponential
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cone.Exponential
 public import TauCeti.RepresentationTheory.WeilDeligne.Crossed
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -41,7 +41,8 @@ construction for representations on a vector space is in
 
 * `TauCeti.CrossedCocycle.HasExpMonodromy`: a crossed cocycle with exponential monodromy.
 * `TauCeti.CrossedCocycle.HasExpMonodromy.unique`: the monodromy is unique.
-* `TauCeti.CrossedCocycle.hasExpMonodromy_mul_iff`: a multiple of `τ` rescales the monodromy.
+* `TauCeti.CrossedCocycle.hasExpMonodromy_mul_iff`: multiplying `τ` by a unit `a`
+  multiplies the monodromy by `a⁻¹`.
 * `TauCeti.CrossedCocycle.HasExpMonodromy.map` and `TauCeti.CrossedCocycle.HasExpMonodromy.smul`:
   change of coefficients and gauge.
 * `TauCeti.CrossedCocycle.HasExpMonodromy.semidirectAdjoint_eq_smul`: the equation
@@ -133,7 +134,9 @@ theorem hasExpMonodromy_zero_iff :
     c.HasExpMonodromy τ 0 ↔ ∃ U : OpenSubgroup W, ∀ w ∈ U, c w = 1 := by
   simp [hasExpMonodromy_iff]
 
-/-- **Rescaling.** A multiple of the function `τ` by a unit `a` rescales the monodromy by `a`. -/
+/-- **Rescaling.** A crossed cocycle has exponential monodromy `N` for `a * τ`, where `a` is a unit,
+exactly when it has exponential monodromy `a • N` for `τ`. So multiplying `τ` by `a` multiplies the
+monodromy by `a⁻¹`. -/
 theorem hasExpMonodromy_mul_iff (a : Λˣ) :
     c.HasExpMonodromy (fun w ↦ a * τ w) N ↔ c.HasExpMonodromy τ ((a : Λ) • N) := by
   have hiff : N ∈ 𝒩 ↔ (a : Λ) • N ∈ 𝒩 := ⟨smul_mem_nilpotentConePoints _, fun h ↦ by
@@ -149,9 +152,7 @@ theorem HasExpMonodromy.map {Λ' : Type*} [CommRing Λ'] [Algebra k Λ']
   obtain ⟨hN, U, hU⟩ := h
   refine ⟨f.rTensor_mem_nilpotentConePoints hN, U, fun w hw ↦ ?_⟩
   rw [CrossedCocycle.map_apply, hU w hw, AlgHom.mapValue_nilpotentConeExp]
-  have hsmul : f.toLinearMap.rTensor 𝔤 (τ w • N) = f (τ w) • f.toLinearMap.rTensor 𝔤 N := by
-    rw [LinearMap.rTensor_def, AlgHom.tensorProduct_map_smul]
-  simp only [hsmul]
+  simp only [AlgHom.rTensor_toLinearMap_apply_smul]
 
 end HasExpMonodromy
 
@@ -161,19 +162,6 @@ section Twist
 
 variable {ρ : Q →* Aut H} {η : W →* Q} {χ : W →* Λˣ} {τ : W → Λ}
   (hτ : ∀ w w', τ (w * w') = τ w + χ w * τ w')
-
-/-- A point `exp (a • N)` fixes `N`. -/
-private theorem semidirectAdjoint_inl_exp_smul {N : Λ ⊗[k] 𝔤} (hN : N ∈ 𝒩) (a : Λ) :
-    semidirectAdjoint ρ Λ (inl (nilpotentConeExp (a • N) (smul_mem_nilpotentConePoints a hN))) N =
-      N := by
-  refine (nilpotentConeExp_inj (mapsTo_semidirectAdjoint_nilpotentConePoints ρ _ hN) hN).mp ?_
-  apply inl_injective (φ := pointsAction ρ Λ)
-  rw [inl_nilpotentConeExp_semidirectAdjoint ρ _ hN, ← map_mul, ← map_inv, ← map_mul]
-  congr 1
-  have h := nilpotentConeExp_add_smul hN a 1
-  rw [add_comm, nilpotentConeExp_add_smul hN 1 a] at h
-  simp only [one_smul] at h
-  rw [← h, mul_inv_cancel_right]
 
 variable (c : CrossedCocycle ((pointsAction ρ Λ).comp η))
   {N : Λ ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H)} (hN : N ∈ nilpotentConePoints k H Λ)
@@ -214,7 +202,8 @@ theorem semidirectAdjoint_toSemidirectHom_expTwist (w : W) :
       inl (nilpotentConeExp (τ w • N) (smul_mem_nilpotentConePoints _ hN)) *
         c.toSemidirectHom w := by
     ext <;> simp
-  rw [h, map_mul, mul_apply_eq_comp, hc, _root_.map_smul, semidirectAdjoint_inl_exp_smul hN]
+  rw [h, map_mul, mul_apply_eq_comp, hc, _root_.map_smul, semidirectAdjoint_inl,
+    endOfPoint_nilpotentConeExp_smul hN]
 
 end Twist
 
@@ -235,11 +224,8 @@ theorem HasExpMonodromy.smul {c : CrossedCocycle ((pointsAction ρ Λ).comp (η 
   obtain ⟨V, hV⟩ := η.exists_openSubgroup_map_eq_one
   refine ⟨mapsTo_semidirectAdjoint_nilpotentConePoints ρ _ hN, U ⊓ V, fun w hw ↦ ?_⟩
   have hw := OpenSubgroup.mem_inf.mp hw
-  have hexp := inl_nilpotentConeExp_semidirectAdjoint ρ (inl g)
-    (smul_mem_nilpotentConePoints (τ w) hN)
-  simp only [_root_.map_smul, ← map_mul, ← map_inv, inl_inj] at hexp
-  rw [CrossedCocycle.smul_apply, hU w hw.1, hexp]
-  simp [hV w hw.2]
+  rw [CrossedCocycle.smul_apply, hU w hw.1]
+  simp [nilpotentConeExp_smul_endOfPoint hN, hV w hw.2]
 
 /-- **The relation `Ad (c w) (w • N) = χ w • N` is a consequence of exponential monodromy.** Let `Q`
 be discrete, let `τ (w * w') = τ w + χ w * τ w'`, and let each open subgroup contain an element `x`
@@ -253,11 +239,10 @@ theorem HasExpMonodromy.semidirectAdjoint_eq_smul
   obtain ⟨hN, U, hU⟩ := h
   obtain ⟨V, hV⟩ := η.exists_openSubgroup_map_eq_one
   -- Choose `x` near `1` such that `w * x * w⁻¹` is also near `1`.
-  obtain ⟨U', hU'⟩ : ∃ U' : OpenSubgroup W, ∀ x ∈ U', w * x * w⁻¹ ∈ U := by
-    refine ⟨⟨U.toSubgroup.comap (MulAut.conj w).toMonoidHom, U.isOpen.preimage ?_⟩, fun x hx ↦ hx⟩
-    exact (continuous_mul_const w⁻¹).comp (continuous_const_mul w)
-  obtain ⟨x, hx, hxτ⟩ := hτ0 (U ⊓ V ⊓ U')
-  simp only [OpenSubgroup.mem_inf] at hx
+  obtain ⟨x, hx, hxτ⟩ := hτ0 (U ⊓ V ⊓
+    U.comap (MulAut.conj w).toMonoidHom (IsTopologicalGroup.continuous_conj w))
+  simp only [OpenSubgroup.mem_inf, OpenSubgroup.mem_comap, MulEquiv.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass, MulAut.conj_apply] at hx
   -- On `U` the crossed cocycle is `exp (τ • N)`, so `τ` is additive there up to the annihilator of
   -- `N`. Hence `χ x` fixes `N`.
   have hχ : (χ x : Λ) • N = N := by
@@ -280,7 +265,7 @@ theorem HasExpMonodromy.semidirectAdjoint_eq_smul
   have hη : η (w * x * w⁻¹) = 1 := by simp [hV x hx.1.2]
   have hconj := inl_nilpotentConeExp_semidirectAdjoint ρ (c.toSemidirectHom w)
     (smul_mem_nilpotentConePoints (τ x) hN)
-  rw [← hs hx.1.1 (hV x hx.1.2), ← map_mul, ← map_inv, ← map_mul, hs (hU' x hx.2) hη] at hconj
+  rw [← hs hx.1.1 (hV x hx.1.2), ← map_mul, ← map_inv, ← map_mul, hs hx.2 hη] at hconj
   have := (nilpotentConeExp_inj _ _).mp (inl_injective hconj)
   rw [_root_.map_smul, hτx, mul_comm, mul_smul] at this
   exact hxτ.smul_left_cancel.mp this
@@ -326,10 +311,8 @@ theorem expCocycle_gauge [DiscreteTopology Q] (h : WithConv (H →ₐ[k] Λ)) :
     (D.gauge (fun h ↦ mapsTo_semidirectAdjoint_nilpotentConePoints ρ (inl h)) h).expCocycle hτ =
       h • D.expCocycle hτ := by
   ext1 w
-  have hexp := inl_nilpotentConeExp_semidirectAdjoint ρ (inl h)
-    (smul_mem_nilpotentConePoints (τ w) D.monodromy_mem)
-  simp only [_root_.map_smul, ← map_mul, ← map_inv, inl_inj] at hexp
-  simp only [expCocycle_apply, monodromy_gauge, cocycle_gauge, hexp, CrossedCocycle.smul_apply]
+  simp only [expCocycle_apply, monodromy_gauge, cocycle_gauge, semidirectAdjoint_inl,
+    nilpotentConeExp_smul_endOfPoint D.monodromy_mem, CrossedCocycle.smul_apply]
   simp only [mul_assoc, inv_mul_cancel_left, MonoidHom.comp_apply,
     ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
 
@@ -345,11 +328,12 @@ theorem expCocycle_gauge_nilpotentConeExp [DiscreteTopology Q] {τ' : W → Λ}
   have hN := D.monodromy_mem
   ext1 w
   have hw := mul_pointsAction_exp_smul D.cocycle hN D.apply_monodromy w (-b)
+  simp only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass] at hw
   simp only [expCocycle_apply, monodromy_gauge, cocycle_gauge, CrossedCocycle.smul_apply,
-    semidirectAdjoint_inl_exp_smul hN]
-  rw [← mul_assoc, mul_inv_eq_iff_eq_mul, ← mul_assoc, ← nilpotentConeExp_add_smul hN, mul_assoc]
-  refine Eq.trans ?_ (congrArg _ hw).symm
-  rw [← mul_assoc, ← nilpotentConeExp_add_smul hN]
+    semidirectAdjoint_inl, endOfPoint_nilpotentConeExp_smul hN, MonoidHom.comp_apply,
+    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
+  rw [← mul_assoc, mul_inv_eq_iff_eq_mul, ← mul_assoc, ← nilpotentConeExp_add_smul hN, mul_assoc,
+    hw, ← mul_assoc, ← nilpotentConeExp_add_smul hN]
   congr 2
   rw [hb]
   ring_nf
@@ -374,9 +358,9 @@ def ofExpMonodromy (h : c.HasExpMonodromy τ N) :
   cocycle := c.expTwist (τ := fun w ↦ -τ w) (fun w w' ↦ by rw [hτ]; ring) h.mem_nilpotentConePoints
     (h.semidirectAdjoint_eq_smul hτ hτ0)
   exists_openSubgroup := by
-    obtain ⟨hN, U, hU⟩ := h
+    obtain ⟨_, U, hU⟩ := hasExpMonodromy_iff.mp h
     refine ⟨U, fun w hw ↦ ?_⟩
-    rw [expTwist_apply, hU w hw, ← nilpotentConeExp_add_smul hN]
+    rw [expTwist_apply, hU w hw]
     simp
   monodromy := N
   monodromy_mem := h.mem_nilpotentConePoints
@@ -400,7 +384,6 @@ theorem expCocycle_ofExpMonodromy (h : c.HasExpMonodromy τ N) :
     (ofExpMonodromy hτ hτ0 h).expCocycle hτ = c := by
   ext1 w
   simp only [expCocycle_apply, monodromy_ofExpMonodromy, cocycle_ofExpMonodromy_apply]
-  rw [← mul_assoc, ← nilpotentConeExp_add_smul h.mem_nilpotentConePoints]
   simp
 
 /-- The parameter of the crossed cocycle of `D` is `D`, for each witness `h` of the exponential
@@ -413,8 +396,7 @@ theorem ofExpMonodromy_expCocycle
   obtain rfl : N = D.monodromy := h.unique (D.hasExpMonodromy_expCocycle hτ)
     hτ0
   refine CrossedWeilDeligneParameter.ext (CrossedCocycle.ext fun w ↦ ?_) rfl
-  rw [cocycle_ofExpMonodromy_apply, expCocycle_apply, ← mul_assoc,
-    ← nilpotentConeExp_add_smul D.monodromy_mem]
+  rw [cocycle_ofExpMonodromy_apply, expCocycle_apply]
   simp
 
 variable (Λ ρ η) in
