@@ -25,6 +25,11 @@ This file packages these contributions as the weights `w S m` of the abstract co
 `TauCeti.configurationCount`, a function of the image `S ⊆ X` and the multiplicity `m`, with the
 labels of the tori derived from the tori themselves rather than supplied as inputs.
 
+The label `(σ, i)` of a torus (`TauCeti.embeddedTorusLabel`) is meaningful only for the image of a
+framed torus (`TauCeti.NormallyFramedTorus`) with `σ ≠ 0`. The weights are defined for every
+square-zero torus: a label with `σ = 0` is given the series `f_(-, i)`, and a torus which is not
+the image of a framed torus has the default label `0`, hence the series `f_(-, 0)`.
+
 * `TauCeti.squareZeroTorusImages J B` is the set of images of embedded pseudoholomorphic tori,
   that is of embedded curves of genus one, of square zero for the intersection form `B`. Whether
   the image of a curve is such a torus is read off the curve itself
@@ -72,7 +77,7 @@ become consequences:
   `configurationCount_embeddedCurveWeight_eq_coeff_rayTorusWeightSeries`,
   `TauCeti.HomologicalOrientation.mk_configurationCount_embeddedCurveWeight_eq_tprod`,
   `TauCeti.HomologicalOrientation.`
-  `configurationCount_embeddedCurveWeight_eq_coeff_rayTorusWeightSeries_of_support_subset`).
+  `configurationCount_embeddedCurveWeight_eq_coeff_rayTorusWeightSeries_of_forall_support_subset`).
 * **Disjoint families.** For a family of pairwise disjoint images of positive period, finitely
   many below each cutoff, the generating series of the counts is the product of the local series
   at the monomials of the classes
@@ -169,7 +174,10 @@ open Classical in
 /-- The **local series** of an embedded image `S` in Taubes's count, for the signs `ε` of the
 ordinary components. On a square-zero torus image it is the series `f_(σ, i)` of the label
 `(σ, i)` of the torus (`TauCeti.embeddedTorusLabel`); on every other image it is `1 + ε S t`, so
-that an ordinary component occurs with multiplicity one only, with sign `ε S`. -/
+that an ordinary component occurs with multiplicity one only, with sign `ε S`. The label is
+meaningful only for the image of a framed torus with `σ ≠ 0`. If `σ = 0` the series is `f_(-, i)`,
+and a torus which is not the image of a framed torus has the default label `0`, hence the series
+`f_(-, 0)`. -/
 def embeddedCurveSeries (S : Set X) : PowerSeries ℤ :=
   if S ∈ squareZeroTorusImages J B then
     torusWeightSeries (decide ((embeddedTorusLabel J hE S).1 = 1)) (embeddedTorusLabel J hE S).2
@@ -213,7 +221,9 @@ theorem embeddedCurveWeight_zero (S : Set X) : embeddedCurveWeight J hE B ε S 0
     constantCoeff_embeddedCurveSeries]
 
 /-- **A square-zero torus has the weights of its label**, the torus weights
-`TauCeti.embeddedTorusWeight` read off its twisted normal operators. -/
+`TauCeti.embeddedTorusWeight`. The label `(σ, i)` is meaningful only for the image of a framed torus
+with `σ ≠ 0`. If `σ = 0` the weights are `w_(-, i)(m)`, and a torus which is not the image of a
+framed torus has the default label `0`, hence the weights `w_(-, 0)(m)`. -/
 @[simp]
 theorem embeddedCurveWeight_of_mem (hS : S ∈ squareZeroTorusImages J B) (m : ℕ) :
     embeddedCurveWeight J hE B ε S m = embeddedTorusWeight J hE S m := by
@@ -350,9 +360,8 @@ omit [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
   [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)] in
 /-- **Curves on a square-zero ray orthogonal to the canonical class are square-zero tori.** If
 `A₀ · A₀ = 0` and `⟨c₁(TX, J), A₀⟩ = 0`, for some orientation of the closed almost complex
-four-manifold `X`, and `n ↦ n • A₀` is injective, then every subset of class `m • A₀`, `m ≠ 0`, is
-a square-zero torus image: it is an embedded image, since every other subset has class `0`, of
-genus one by the adjunction formula. -/
+four-manifold `X`, and `k ↦ k • A₀` is injective, then every subset of class `n • A₀`, `n ≠ 0`, is
+a square-zero torus image: an embedded pseudoholomorphic image of genus one and square zero. -/
 theorem mem_squareZeroTorusImages_of_embeddedCurveClass_eq_nsmul
     (hA₀ : o.intersectionForm hE rfl A₀ A₀ = 0)
     (hκ : (((TopCat.of X).singularKronecker ℤ 2
@@ -360,11 +369,8 @@ theorem mem_squareZeroTorusImages_of_embeddedCurveClass_eq_nsmul
     (hinj : Function.Injective fun n : ℕ ↦ n • A₀) {S : Set X} {n : ℕ} (hn : n ≠ 0)
     (hcls : embeddedCurveClass J S = n • A₀) :
     S ∈ squareZeroTorusImages J (o.intersectionForm hE rfl) := by
-  have hS : IsEmbeddedPseudoholomorphicImage J S := by
-    by_contra hS
-    rw [embeddedCurveClass_of_not hS] at hcls
-    exact hn (hinj (hcls.symm.trans (zero_smul ℕ A₀).symm))
-  obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
+  obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1
+    (isEmbeddedPseudoholomorphicImage_of_embeddedCurveClass_eq_nsmul hinj hn hcls)
   rw [embeddedCurveClass_range] at hcls
   refine (C.range_mem_squareZeroTorusImages_iff).2
     ⟨C.genus_eq_one_of_homologyClass_eq_zsmul G' o hE hA₀ hκ (n := n) ?_, ?_⟩
@@ -389,8 +395,9 @@ private theorem embeddedCurveWeight_eq_torusWeight
 
 /-- **The ray count with Taubes's weights is the ray series of the labels.** Let `A₀ · A₀ = 0`
 and `⟨c₁(TX, J), A₀⟩ = 0`, with `n ↦ n • A₀` injective, and let `T` be a set of subsets of `X`,
-the subset `S` of class `m S • A₀`. Each member of `T` is a square-zero torus, with label
-`(σ S, i S)` read off its twisted normal operators (`TauCeti.embeddedTorusLabel`). The count in
+the subset `S` of class `m S • A₀`. Each member of `T` is a square-zero torus; let `(σ S, i S)` be
+its label (`TauCeti.embeddedTorusLabel`), which is meaningful only for the image of a framed torus
+with `σ S ≠ 0`; `σ S = 0` is read as the sign `-`, as in `TauCeti.embeddedCurveSeries`. The count in
 class `j • A₀` of the configurations supported in `T`, with the weights
 `TauCeti.embeddedCurveWeight`, is the `j`-th coefficient of the ray series
 `∏_(S ∈ s) f_(σ S, i S)(t ^ m S)`, for every finite subfamily `s` of `T` containing the members
@@ -439,7 +446,8 @@ supported in `T`, the count of all configurations of embedded curves in class `j
 weights `TauCeti.embeddedCurveWeight` is the `j`-th coefficient of the ray series
 `∏_(S ∈ s) f_(σ S, i S)(t ^ m S)` of the labels of the tori, for every finite subfamily `s` of `T`
 containing the members of class at most `j • A₀`. -/
-theorem configurationCount_embeddedCurveWeight_eq_coeff_rayTorusWeightSeries_of_support_subset
+theorem
+    configurationCount_embeddedCurveWeight_eq_coeff_rayTorusWeightSeries_of_forall_support_subset
     (hA₀ : o.intersectionForm hE rfl A₀ A₀ = 0)
     (hκ : (((TopCat.of X).singularKronecker ℤ 2
       (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber)).hom A₀).down = 0)
