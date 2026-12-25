@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Chain.Basic
 The ideal correspondence for a quotient identifies the heredity steps above
 the kernel with those in the quotient. The third isomorphism theorem identifies
 the rings in which projectivity of the layers is tested. Mapping and pulling
-back preserve the actual lists of layers, so no steps are lost.
+back preserve the length of the series, so no steps are lost.
 -/
 
 public section
@@ -39,22 +39,16 @@ theorem isHeredityStep_map_equiv_iff (e : A ≃+* B) :
   rw [map_equiv_eq_mapTwoSidedIdeal, map_equiv_eq_mapTwoSidedIdeal]
   exact e.mapTwoSidedIdeal.lt_iff_lt
 
-/-- A ring equivalence transports the endpoints and every layer of a heredity chain. -/
-@[simp]
-theorem isHeredityChain_map_equiv_iff (e : A ≃+* B) {l : List (TwoSidedIdeal A)} :
-    IsHeredityChain (I.map e) (J.map e) (l.map (map e)) ↔ IsHeredityChain I J l := by
-  refine isHeredityChain_map_iff (map e) ?_ (fun _ _ _ ↦ isHeredityStep_map_equiv_iff e)
-  rw [show map e = e.mapTwoSidedIdeal from funext (map_equiv_eq_mapTwoSidedIdeal e)]
-  exact e.mapTwoSidedIdeal.injective
-
 /-- A full heredity chain transfers along a ring equivalence. -/
 theorem _root_.RingEquiv.hasHeredityChain (e : A ≃+* B) (h : HasHeredityChain A) :
     HasHeredityChain B := by
-  obtain ⟨l, hl⟩ := hasHeredityChain_iff.mp h
-  refine hasHeredityChain_iff.mpr ⟨l.map (map e), ?_⟩
-  have hc := (isHeredityChain_map_equiv_iff e).mpr hl
-  rwa [map_equiv_eq_mapTwoSidedIdeal, map_equiv_eq_mapTwoSidedIdeal,
-    OrderIso.map_bot, OrderIso.map_top] at hc
+  obtain ⟨s, hs, ht⟩ := hasHeredityChain_iff.mp h
+  refine hasHeredityChain_iff.mpr ⟨s.map ⟨map e, fun h ↦
+    (isHeredityStep_map_equiv_iff e).mpr h⟩, ?_, ?_⟩
+  · rw [RelSeries.head_map, hs]
+    exact (map_equiv_eq_mapTwoSidedIdeal e ⊥).trans e.mapTwoSidedIdeal.map_bot
+  · rw [RelSeries.last_map, ht]
+    exact (map_equiv_eq_mapTwoSidedIdeal e ⊤).trans e.mapTwoSidedIdeal.map_top
 
 /-- Existence of a full heredity chain is invariant under ring equivalence. -/
 theorem _root_.RingEquiv.hasHeredityChain_iff (e : A ≃+* B) :
@@ -97,73 +91,72 @@ theorem isHeredityStep_comap_mk_iff :
   rw [← Quotient.comapMkRelIso_symm_apply, ← Quotient.comapMkRelIso_symm_apply] at h
   simpa only [e, OrderIso.symm_apply_apply, Quotient.comapMkRelIso_apply] using h.symm
 
-/-- A list in the quotient forms a heredity chain precisely when its
-termwise inverse image does. -/
-@[simp]
-theorem isHeredityChain_comap_mk_iff {l : List (TwoSidedIdeal (A ⧸ I))} :
-    IsHeredityChain (U.comap (Quotient.mk I)) (V.comap (Quotient.mk I))
-      (l.map (comap (Quotient.mk I))) ↔ IsHeredityChain U V l := by
-  refine isHeredityChain_map_iff _ ?_ (fun _ _ _ ↦ isHeredityStep_comap_mk_iff)
-  intro X Y h
-  apply (Quotient.comapMkRelIso I).injective
-  apply Subtype.ext
-  rwa [Quotient.comapMkRelIso_apply, Quotient.comapMkRelIso_apply]
-
-/-- Pulling a full chain back along the quotient map gives a chain from
-the kernel to the top ideal and conversely. -/
-@[simp]
-theorem isHeredityChain_comap_mk_bot_top_iff {l : List (TwoSidedIdeal (A ⧸ I))} :
-    IsHeredityChain I ⊤ (l.map (comap (Quotient.mk I))) ↔ IsHeredityChain ⊥ ⊤ l := by
-  have h := isHeredityChain_comap_mk_iff (I := I) (U := ⊥) (V := ⊤) (l := l)
-  rwa [Quotient.comap_mk_eq_iff_eq_bot.mpr rfl, Quotient.comap_mk_eq_top_iff.mpr rfl] at h
-
 end Lift
 
-variable {l : List (TwoSidedIdeal A)}
+/-- Descend a series modulo an ideal contained in its first term. -/
+-- Expose the length projection so callers can use the original Fin indices without casts.
+@[expose, simps length]
+def HereditySeries.quotient (s : HereditySeries A) (hi : I ≤ s.head) :
+    HereditySeries (A ⧸ I) where
+  length := s.length
+  toFun i := (s i).map (Quotient.mk I)
+  step i := (isHeredityStep_map_mk_iff (hi.trans (s.head_le i.castSucc))
+    (hi.trans (s.head_le i.succ))).mpr (s.step i)
 
-/-- Quotient a chain by an ideal below its starting point. -/
-theorem IsHeredityChain.map_mk (h : IsHeredityChain J K l) (hi : I ≤ J) :
-    IsHeredityChain (J.map (Quotient.mk I)) (K.map (Quotient.mk I))
-      (l.map (map (Quotient.mk I))) := by
-  induction l generalizing J with
-  | nil =>
-    rw [List.map_nil, isHeredityChain_nil_iff, isHeredityChain_nil_iff.mp h]
-  | cons M l ih =>
-    obtain ⟨e, ht⟩ := isHeredityChain_cons_iff.mp h
-    have hm := hi.trans e.lt.le
-    exact isHeredityChain_cons_iff.mpr
-      ⟨(isHeredityStep_map_mk_iff hi hm).mpr e, ih ht hm⟩
+/-- Each term descends to its image. -/
+@[simp]
+theorem HereditySeries.quotient_apply (s : HereditySeries A) (hi : I ≤ s.head)
+    (i : Fin (s.length + 1)) :
+    (s.quotient hi) i = (s i).map (Quotient.mk I) := rfl
 
-/-- Quotienting a chain by its initial ideal and lifting it back recovers
-every intermediate ideal, in the same order. -/
-theorem IsHeredityChain.comap_map_mk (h : IsHeredityChain I J l) :
-    (l.map (map (Quotient.mk I))).map (comap (Quotient.mk I)) = l := by
-  rw [List.map_map]
-  refine (List.map_congr_left (g := id) fun K hk ↦ ?_).trans (List.map_id _)
-  exact (TwoSidedIdeal.comap_map_mk K I).trans (sup_eq_left.mpr (h.lt_of_mem hk).le)
+/-- The first term descends to its image. -/
+@[simp]
+theorem HereditySeries.head_quotient (s : HereditySeries A) (hi : I ≤ s.head) :
+    (s.quotient hi).head = s.head.map (Quotient.mk I) := rfl
 
-/-- A chain from an ideal to the top descends to a full chain. -/
-theorem IsHeredityChain.quotient (h : IsHeredityChain I ⊤ l) :
-    IsHeredityChain ⊥ ⊤ (l.map (map (Quotient.mk I))) :=
-  isHeredityChain_comap_mk_bot_top_iff.mp (by rw [h.comap_map_mk]; exact h)
+/-- The last term descends to its image. -/
+@[simp]
+theorem HereditySeries.last_quotient (s : HereditySeries A) (hi : I ≤ s.head) :
+    (s.quotient hi).last = s.last.map (Quotient.mk I) := rfl
+
+/-- Lifting back recovers every term of the original series. -/
+theorem HereditySeries.comap_quotient_apply (s : HereditySeries A) (hi : I ≤ s.head)
+    (i : Fin (s.length + 1)) :
+    ((s.quotient hi) i).comap (Quotient.mk I) = s i := by
+  rw [quotient_apply, comap_map_mk, sup_eq_left.mpr (hi.trans (s.head_le i))]
 
 /-- Full chains in a quotient correspond to upper parts of chains in the ring,
 with the same number of layers. -/
-theorem exists_isHeredityChain_quotient_iff (I : TwoSidedIdeal A) (n : ℕ) :
-    (∃ l : List (TwoSidedIdeal (A ⧸ I)), IsHeredityChain ⊥ ⊤ l ∧ l.length = n) ↔
-      ∃ l, IsHeredityChain I ⊤ l ∧ l.length = n := by
+theorem exists_hereditySeries_quotient_iff (I : TwoSidedIdeal A) (n : ℕ) :
+    (∃ s : HereditySeries (A ⧸ I), s.head = ⊥ ∧ s.last = ⊤ ∧ s.length = n) ↔
+      ∃ s : HereditySeries A, s.head = I ∧ s.last = ⊤ ∧ s.length = n := by
   constructor
-  · rintro ⟨l, h, rfl⟩
-    exact ⟨_, isHeredityChain_comap_mk_bot_top_iff.mpr h, List.length_map _⟩
-  · rintro ⟨l, h, rfl⟩
-    exact ⟨_, h.quotient, List.length_map _⟩
+  · rintro ⟨s, hs, ht, rfl⟩
+    refine ⟨s.map ⟨comap (Quotient.mk I), fun h ↦ isHeredityStep_comap_mk_iff.mpr h⟩,
+      ?_, ?_, RelSeries.map_length ..⟩
+    · rw [RelSeries.head_map]
+      exact Quotient.comap_mk_eq_iff_eq_bot.mpr hs
+    · rw [RelSeries.last_map]
+      exact Quotient.comap_mk_eq_top_iff.mpr ht
+  · rintro ⟨s, hs, ht, rfl⟩
+    refine ⟨s.quotient hs.ge, ?_, ?_, HereditySeries.quotient_length ..⟩
+    · rw [HereditySeries.head_quotient, hs, ← Quotient.comap_mk_eq_iff_eq_bot,
+        comap_map_mk, sup_idem]
+    · rw [HereditySeries.last_quotient, ht, map_mk_eq_top_iff, top_sup_eq]
 
 /-- Existence of a full chain in a quotient is the existence of a chain
 from the kernel to the whole ring. -/
 theorem _root_.TauCeti.hasHeredityChain_quotient_iff :
-    HasHeredityChain (A ⧸ I) ↔ ∃ l, IsHeredityChain I ⊤ l := by
+    HasHeredityChain (A ⧸ I) ↔ ∃ s : HereditySeries A, s.head = I ∧ s.last = ⊤ := by
   rw [hasHeredityChain_iff]
-  exact ⟨fun ⟨_, h⟩ ↦ ⟨_, isHeredityChain_comap_mk_bot_top_iff.mpr h⟩,
-    fun ⟨_, h⟩ ↦ ⟨_, h.quotient⟩⟩
+  constructor
+  · rintro ⟨s, hs, ht⟩
+    obtain ⟨t, h, h', _⟩ :=
+      (exists_hereditySeries_quotient_iff I s.length).mp ⟨s, hs, ht, rfl⟩
+    exact ⟨t, h, h'⟩
+  · rintro ⟨s, hs, ht⟩
+    obtain ⟨t, h, h', _⟩ :=
+      (exists_hereditySeries_quotient_iff I s.length).mpr ⟨s, hs, ht, rfl⟩
+    exact ⟨t, h, h'⟩
 
 end TwoSidedIdeal

@@ -31,50 +31,52 @@ open TauCeti
 
 universe u
 
-variable {A : Type u} [Ring A] {I J : TwoSidedIdeal A}
-  {l : List (TwoSidedIdeal A)}
+variable {A : Type u} [Ring A]
 
 /-- A chain from `J` to the whole ring through `I` amounts to a chain from
 `J` to `I` and a full chain in the quotient by `I`. -/
-theorem exists_isHeredityChain_through_iff (J I : TwoSidedIdeal A) :
-    (∃ l, IsHeredityChain J ⊤ l ∧ I ∈ J :: l) ↔
-      (∃ a, IsHeredityChain J I a) ∧ HasHeredityChain (A ⧸ I) := by
+theorem exists_hereditySeries_through_iff (J I : TwoSidedIdeal A) :
+    (∃ s : HereditySeries A, s.head = J ∧ s.last = ⊤ ∧ I ∈ s) ↔
+      (∃ t : HereditySeries A, t.head = J ∧ t.last = I) ∧ HasHeredityChain (A ⧸ I) := by
   rw [hasHeredityChain_quotient_iff]
   constructor
-  · rintro ⟨l, h, hi⟩
-    obtain ⟨a, b, _, ha, hb⟩ := h.split_of_mem hi
-    exact ⟨⟨a, ha⟩, b, hb⟩
-  · rintro ⟨⟨a, ha⟩, b, hb⟩
-    refine ⟨a ++ b, ha.append hb, ?_⟩
-    rw [← List.cons_append]
-    exact List.mem_append_left _ ha.end_mem
-
-/-- Concatenate a lower chain and the lift of a quotient chain, with the
-quotient's initial zero ideal represented just once at the cut. -/
-theorem IsHeredityChain.append_quotient (h : IsHeredityChain J I l)
-    {r : List (TwoSidedIdeal (A ⧸ I))} (hr : IsHeredityChain ⊥ ⊤ r) :
-    IsHeredityChain J ⊤ (l ++ r.map (comap (Quotient.mk I))) :=
-  h.append (isHeredityChain_comap_mk_bot_top_iff.mpr hr)
-
-/-- The first ideal and upper chain of a nonempty full chain. -/
-theorem isHeredityChain_bot_top_cons_iff :
-    IsHeredityChain ⊥ ⊤ (I :: l) ↔ I ≠ ⊥ ∧ I.IsLeftHeredity ∧ IsHeredityChain I ⊤ l := by
-  rw [isHeredityChain_cons_iff, isHeredityStep_bot_iff, and_assoc]
+  · rintro ⟨s, hs, ht, i, rfl⟩
+    exact ⟨⟨s.take i, (s.head_take i).trans hs, s.last_take i⟩,
+      s.drop i, s.head_drop i, (s.last_drop i).trans ht⟩
+  · rintro ⟨⟨s, hs, hi⟩, t, hi', ht⟩
+    have h := hi.trans hi'.symm
+    refine ⟨s.smash t h, (RelSeries.head_smash h).trans hs,
+      (RelSeries.last_smash h).trans ht, ?_⟩
+    obtain ⟨i, he⟩ := s.last_mem
+    exact ⟨_, (RelSeries.smash_castLE h i).trans (he.trans hi)⟩
 
 /-- Chain recursion with the number of strict layers specified. The chosen
-ideal may be the whole ring, in which case the quotient chain is empty. -/
-theorem exists_isHeredityChain_length_succ_iff (A : Type u) [Ring A] (n : ℕ) :
-    (∃ l : List (TwoSidedIdeal A), IsHeredityChain ⊥ ⊤ l ∧ l.length = n + 1) ↔
+ideal may be the whole ring, in which case the quotient series has length zero. -/
+theorem exists_hereditySeries_length_succ_iff (A : Type u) [Ring A] (n : ℕ) :
+    (∃ s : HereditySeries A, s.head = ⊥ ∧ s.last = ⊤ ∧ s.length = n + 1) ↔
       ∃ I : TwoSidedIdeal A, I ≠ ⊥ ∧ I.IsLeftHeredity ∧
-        ∃ r : List (TwoSidedIdeal (A ⧸ I)), IsHeredityChain ⊥ ⊤ r ∧ r.length = n := by
+        ∃ t : HereditySeries (A ⧸ I), t.head = ⊥ ∧ t.last = ⊤ ∧ t.length = n := by
   constructor
-  · rintro ⟨_ | ⟨I, l⟩, h, hl⟩
-    · simp at hl
-    obtain ⟨hi, hh, ht⟩ := isHeredityChain_bot_top_cons_iff.mp h
-    exact ⟨I, hi, hh, _, ht.quotient, by simpa using hl⟩
-  · rintro ⟨I, hi, hh, r, hr, rfl⟩
-    exact ⟨_, isHeredityChain_bot_top_cons_iff.mpr
-      ⟨hi, hh, isHeredityChain_comap_mk_bot_top_iff.mpr hr⟩, by simp⟩
+  · rintro ⟨s, hs, ht, hn⟩
+    have hp : s.length ≠ 0 := hn.symm ▸ Nat.succ_ne_zero n
+    let t := s.tail hp
+    -- The first step joins the head to the head of the tail, as in cons_self_tail.
+    have e : IsHeredityStep s.head t.head := s.step ⟨0, Nat.pos_of_ne_zero hp⟩
+    rw [hs, isHeredityStep_bot_iff] at e
+    refine ⟨t.head, e.1, e.2, (exists_hereditySeries_quotient_iff t.head n).mpr
+      ⟨t, rfl, (s.last_tail hp).trans ht, ?_⟩⟩
+    simp [t, hn]
+  · rintro ⟨I, hi, hh, h⟩
+    obtain ⟨t, ht, ht', hn⟩ := (exists_hereditySeries_quotient_iff I n).mp h
+    have e : IsHeredityStep ⊥ t.head := by
+      rw [ht, isHeredityStep_bot_iff]
+      exact ⟨hi, hh⟩
+    exact ⟨t.cons ⊥ e, t.head_cons .., (t.last_cons ..).trans ht', by simp [hn]⟩
+
+/-- A zero-length full chain forces both endpoints to coincide. -/
+private theorem bot_eq_top_of_length_eq_zero (s : HereditySeries A)
+    (hs : s.head = ⊥) (ht : s.last = ⊤) (hn : s.length = 0) : (⊥ : TwoSidedIdeal A) = ⊤ :=
+  hs.symm.trans ((s.subsingleton_of_length_eq_zero hn s.head_mem s.last_mem).trans ht)
 
 /-- A nonzero ring admits a full chain if and only if a nonzero left heredity
 ideal can be removed leaving a quotient with a full chain. -/
@@ -83,13 +85,18 @@ theorem _root_.TauCeti.hasHeredityChain_iff_exists_isLeftHeredity [Nontrivial A]
       ∃ I : TwoSidedIdeal A, I ≠ ⊥ ∧ I.IsLeftHeredity ∧ HasHeredityChain (A ⧸ I) := by
   rw [hasHeredityChain_iff]
   constructor
-  · rintro ⟨_ | ⟨I, l⟩, h⟩
-    · exact (bot_ne_top (isHeredityChain_nil_iff.mp h)).elim
-    obtain ⟨hi, hh, ht⟩ := isHeredityChain_bot_top_cons_iff.mp h
-    exact ⟨I, hi, hh, hasHeredityChain_quotient_iff.mpr ⟨_, ht⟩⟩
-  · rintro ⟨I, hi, hh, hr⟩
-    obtain ⟨l, hl⟩ := hasHeredityChain_quotient_iff.mp hr
-    exact ⟨_, isHeredityChain_bot_top_cons_iff.mpr ⟨hi, hh, hl⟩⟩
+  · rintro ⟨s, hs, ht⟩
+    cases hn : s.length with
+    | zero => exact (bot_ne_top (bot_eq_top_of_length_eq_zero s hs ht hn)).elim
+    | succ n =>
+      obtain ⟨I, hi, hh, t, ht, ht', _⟩ :=
+        (exists_hereditySeries_length_succ_iff A n).mp ⟨s, hs, ht, hn⟩
+      exact ⟨I, hi, hh, hasHeredityChain_iff.mpr ⟨t, ht, ht'⟩⟩
+  · rintro ⟨I, hi, hh, h⟩
+    obtain ⟨t, ht, ht'⟩ := hasHeredityChain_iff.mp h
+    obtain ⟨s, hs, hs', _⟩ := (exists_hereditySeries_length_succ_iff A t.length).mpr
+      ⟨I, hi, hh, t, ht, ht', rfl⟩
+    exact ⟨s, hs, hs'⟩
 
 /-- To prove a property for rings with a full heredity chain, start with
 the zero ring and lift the property across one heredity layer at a time. -/
@@ -99,19 +106,21 @@ theorem _root_.TauCeti.HasHeredityChain.induction_on (h : HasHeredityChain A)
     (zero : ∀ (B : Type u) [Ring B] [Subsingleton B], motive B)
     (step : ∀ (B : Type u) [Ring B] (K : TwoSidedIdeal B), K ≠ ⊥ → K.IsLeftHeredity →
       HasHeredityChain (B ⧸ K) → motive (B ⧸ K) → motive B) : motive A := by
-  obtain ⟨l, hl⟩ := hasHeredityChain_iff.mp h
-  suffices ∀ n : ℕ, ∀ (B : Type u) [Ring B], (∃ r : List (TwoSidedIdeal B),
-      IsHeredityChain ⊥ ⊤ r ∧ r.length = n) → motive B from this l.length A ⟨l, hl, rfl⟩
+  obtain ⟨s, hs, ht⟩ := hasHeredityChain_iff.mp h
+  suffices ∀ n : ℕ, ∀ (B : Type u) [Ring B], (∃ t : HereditySeries B,
+      t.head = ⊥ ∧ t.last = ⊤ ∧ t.length = n) → motive B from
+    this s.length A ⟨s, hs, ht, rfl⟩
   intro n
   induction n with
   | zero =>
-    rintro B _ ⟨r, hr, hn⟩
-    rw [List.length_eq_zero_iff.mp hn, isHeredityChain_nil_iff] at hr
-    have := TwoSidedIdeal.subsingleton_iff.mp (subsingleton_of_bot_eq_top hr)
+    rintro B _ ⟨t, h₁, h₂, hn⟩
+    have := TwoSidedIdeal.subsingleton_iff.mp
+      (subsingleton_of_bot_eq_top (bot_eq_top_of_length_eq_zero t h₁ h₂ hn))
     exact zero B
   | succ n ih =>
     intro B _ hex
-    obtain ⟨K, hk, hh, r, hr, hn⟩ := (exists_isHeredityChain_length_succ_iff B n).mp hex
-    exact step B K hk hh (hasHeredityChain_iff.mpr ⟨r, hr⟩) (ih _ ⟨r, hr, hn⟩)
+    obtain ⟨K, hk, hh, t, h₁, h₂, hn⟩ := (exists_hereditySeries_length_succ_iff B n).mp hex
+    exact step B K hk hh (hasHeredityChain_iff.mpr ⟨t, h₁, h₂⟩)
+      (ih _ ⟨t, h₁, h₂, hn⟩)
 
 end TwoSidedIdeal

@@ -36,15 +36,6 @@ theorem isHeredityStep_op_iff : IsHeredityStep I.op J.op ↔ IsHeredityStep I J 
     RingEquiv.isLeftHeredity_map_equiv_iff, isLeftHeredity_op_iff]
   exact and_congr_left' opOrderIso.lt_iff_lt
 
-/-- Taking opposites gives exactly the heredity chains with opposite endpoints. -/
-@[simp]
-theorem isHeredityChain_op_iff {l : List (TwoSidedIdeal A)} :
-    IsHeredityChain I.op J.op (l.map op) ↔ IsHeredityChain I J l := by
-  refine isHeredityChain_map_iff (B := Aᵐᵒᵖ) op op_injective ?_
-  intro U V hu
-  have := Quotient.isSemilocalRing_of_le hu
-  exact isHeredityStep_op_iff
-
 end Semilocal
 
 variable [IsSemilocalRing A]
@@ -55,12 +46,24 @@ theorem _root_.TauCeti.hasHeredityChain_mulOpposite_iff :
     HasHeredityChain Aᵐᵒᵖ ↔ HasHeredityChain A := by
   have : IsSemilocalRing (A ⧸ (⊥ : TwoSidedIdeal A)) :=
     (Quotient.quotientBotEquiv A).symm.isSemilocalRing
+  have hop (U V : TwoSidedIdeal A) : IsHeredityStep U.op V.op ↔ IsHeredityStep U V := by
+    have := Quotient.isSemilocalRing_of_le (bot_le : ⊥ ≤ U)
+    exact isHeredityStep_op_iff
   rw [hasHeredityChain_iff, hasHeredityChain_iff]
   constructor
-  · rintro ⟨l, hl⟩
-    refine ⟨l.map unop, isHeredityChain_op_iff.mp ?_⟩
-    simpa [Function.comp_def] using hl
-  · rintro ⟨l, hl⟩
-    exact ⟨l.map op, by simpa only [op_bot, op_top] using isHeredityChain_op_iff.mpr hl⟩
+  · rintro ⟨s, hs, ht⟩
+    refine ⟨s.map ⟨unop, fun h ↦ (hop _ _).mp ?_⟩, ?_, ?_⟩
+    · rw [op_unop, op_unop]
+      exact h
+    · rw [RelSeries.head_map, hs]
+      exact unop_bot
+    · rw [RelSeries.last_map, ht]
+      exact unop_top
+  · rintro ⟨s, hs, ht⟩
+    refine ⟨s.map ⟨op, fun h ↦ (hop _ _).mpr h⟩, ?_, ?_⟩
+    · rw [RelSeries.head_map, hs]
+      exact op_bot
+    · rw [RelSeries.last_map, ht]
+      exact op_top
 
 end TwoSidedIdeal

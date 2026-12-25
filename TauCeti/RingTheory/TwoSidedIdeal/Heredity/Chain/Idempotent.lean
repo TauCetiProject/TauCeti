@@ -15,7 +15,7 @@ import TauCeti.RingTheory.TwoSidedIdeal.Idempotent
 Every ideal in a chain starting at an idempotent ideal is idempotent. For a semilocal ring
 each successive layer has a single nonzero idempotent generator in the
 corresponding quotient. The corner and its multiplication map give a test
-for a proposed list of layers and a recursive criterion for the whole ring.
+for a proposed strict series and a recursive criterion for the whole ring.
 
 ## References
 
@@ -30,23 +30,27 @@ namespace TwoSidedIdeal
 open TauCeti
 
 variable {A : Type*} [Ring A] {I J K : TwoSidedIdeal A}
-  {l : List (TwoSidedIdeal A)}
 
 /-- Idempotence propagates along the whole chain. -/
-theorem IsHeredityChain.asIdeal_mul_self (h : IsHeredityChain I J l)
-    (hi : I.asIdeal * I.asIdeal = I.asIdeal) : J.asIdeal * J.asIdeal = J.asIdeal := by
-  refine List.IsChain.induction (fun K : TwoSidedIdeal A ↦ K.asIdeal * K.asIdeal = K.asIdeal)
-    _ h.isChain ?_ (fun _ ↦ hi) J h.end_mem
-  intro U V e hu
-  exact asIdeal_mul_self_of_map_mk e.lt.le hu e.isLeftHeredity_map_mk.idempotent
+theorem HereditySeries.asIdeal_mul_self (s : HereditySeries A)
+    (hi : s.head.asIdeal * s.head.asIdeal = s.head.asIdeal) :
+    s.last.asIdeal * s.last.asIdeal = s.last.asIdeal := by
+  induction s using RelSeries.inductionOn' with
+  | singleton x => simpa using hi
+  | snoc p x hx ih =>
+    rw [RelSeries.head_snoc] at hi
+    rw [RelSeries.last_snoc]
+    exact asIdeal_mul_self_of_map_mk (IsHeredityStep.lt hx).le (ih hi)
+      (IsHeredityStep.isLeftHeredity_map_mk hx).idempotent
 
 /-- Every term is idempotent if the initial ideal is idempotent. For a chain
 starting at zero, use `isLeftHeredity_bot.idempotent`. -/
-theorem IsHeredityChain.asIdeal_mul_self_of_mem (h : IsHeredityChain I J l)
-    (hi : I.asIdeal * I.asIdeal = I.asIdeal) (hk : K ∈ I :: l) :
+theorem HereditySeries.asIdeal_mul_self_of_mem (s : HereditySeries A)
+    (hi : s.head.asIdeal * s.head.asIdeal = s.head.asIdeal) (hk : K ∈ s) :
     K.asIdeal * K.asIdeal = K.asIdeal := by
-  obtain ⟨_, _, _, ha, _⟩ := h.split_of_mem hk
-  exact ha.asIdeal_mul_self hi
+  obtain ⟨i, rfl⟩ := hk
+  rw [← s.last_take i]
+  exact HereditySeries.asIdeal_mul_self (s.take i) (by rwa [RelSeries.head_take])
 
 section Semilocal
 
@@ -71,21 +75,19 @@ theorem isHeredityStep_iff_exists_isIdempotentElem :
   · rintro ⟨e, he, _, hs, hc⟩
     exact ⟨e, he, hs, hc⟩
 
-/-- Check the idempotent criterion at precisely the adjacent pairs, including
-the first step from the prescribed starting ideal. -/
-theorem isHeredityChain_iff_forall_isIdempotentElem :
-    IsHeredityChain I J l ↔ (I :: l).getLast? = some J ∧
-      ∀ ⦃U V : TwoSidedIdeal A⦄ ⦃a b⦄, I :: l = a ++ U :: V :: b →
-        U < V ∧ ∃ (e : A ⧸ U) (he : IsIdempotentElem e), e ≠ 0 ∧
-          span {e} = V.map (Quotient.mk U) ∧ IsSemisimpleRing he.Corner ∧
-            Function.Bijective he.idealMul := by
-  rw [← List.isChain_iff_forall_rel_of_append_cons_cons, and_comm]
-  apply isHeredityChain_iff_isChain_of_step_iff
-  intro U V hu
-  have := Quotient.isSemilocalRing_of_le hu
-  exact isHeredityStep_iff_exists_isIdempotentElem
-
 end Semilocal
+
+/-- Test the adjacent layers of a strictly increasing series of ideals by
+idempotents in their respective quotients. -/
+theorem forall_isHeredityStep_iff_exists_isIdempotentElem (s : LTSeries (TwoSidedIdeal A))
+    [IsSemilocalRing (A ⧸ s.head)] :
+    (∀ i : Fin s.length, IsHeredityStep (s i.castSucc) (s i.succ)) ↔
+      ∀ i : Fin s.length, ∃ (e : A ⧸ s i.castSucc) (he : IsIdempotentElem e), e ≠ 0 ∧
+        span {e} = (s i.succ).map (Quotient.mk (s i.castSucc)) ∧ IsSemisimpleRing he.Corner ∧
+          Function.Bijective he.idealMul := by
+  refine forall_congr' fun i ↦ ?_
+  have := Quotient.isSemilocalRing_of_le (s.head_le i.castSucc)
+  rw [isHeredityStep_iff_exists_isIdempotentElem, and_iff_right (s.strictMono i.castSucc_lt_succ)]
 
 variable [IsSemilocalRing A]
 
