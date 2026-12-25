@@ -15,7 +15,6 @@ public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.MarkovChain.Occupation
 public import TauCeti.Probability.MarkovChain.Period
 import TauCeti.Algebra.BigOperators.Field
-import TauCeti.Probability.Kernel.Invariance
 
 /-!
 # A deterministic finite-cycle chain
@@ -386,15 +385,17 @@ theorem meanHittingTime_dirac_cycleKernel (x y : Fin n) :
 /-- From the uniform law, the finite cycle has mean hitting time `(n - 1) / 2` to every state. -/
 theorem meanHittingTime_uniformOn_cycleKernel (y : Fin n) :
     (cycleKernel n).meanHittingTime (uniformOn Set.univ) {y} = ENNReal.ofReal ((n - 1) / 2) := by
-  have hsum : ∑ x : Fin n, (((y - x).val : ℕ) : ℝ) = n * (n - 1) / 2 := by
-    rw [show ∑ x : Fin n, (((y - x).val : ℕ) : ℝ) = ∑ k : Fin n, ((k.val : ℕ) : ℝ) from
-      (Equiv.subLeft y).sum_comp fun k : Fin n => ((k.val : ℕ) : ℝ),
-      Fin.sum_univ_eq_sum_range fun k => (k : ℝ), Finset.sum_range_natCast]
-  rw [Kernel.meanHittingTime_uniformOn_univ fun x => meanHittingTime_dirac_cycleKernel n x y,
-    Fintype.card_fin, hsum]
-  congr 1
-  have hn : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
-  field_simp
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
+  have hsum : ((n : ℝ) - 1) / 2 = ((∑ x : Fin n, (y - x).val : ℕ) : ℝ) / n := by
+    rw [show ∑ x : Fin n, (y - x).val = ∑ k : Fin n, k.val from
+      (Equiv.subLeft y).sum_comp fun k : Fin n => k.val,
+      Fin.sum_univ_eq_sum_range fun k => k, Nat.cast_sum, Finset.sum_range_natCast,
+      eq_div_iff hn.ne']
+    ring
+  rw [Kernel.meanHittingTime_uniformOn_univ, hsum, ENNReal.ofReal_div_of_pos hn,
+    ENNReal.ofReal_natCast, ENNReal.ofReal_natCast, ENNReal.div_eq_inv_mul, Nat.cast_sum,
+    Fintype.card_fin]
+  simp only [meanHittingTime_dirac_cycleKernel]
 
 /-- Every state of the finite cycle is positive recurrent. -/
 @[simp] theorem cycleKernel_isPositiveRecurrent (x : Fin n) :

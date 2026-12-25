@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
-public import TauCeti.Probability.Kernel.Composition.Power
-public import TauCeti.Probability.Kernel.Matrix.Transition
 
 /-!
 # The real linear system for mean hitting times
@@ -185,20 +183,18 @@ theorem Invariant.forall_meanHittingTime_ne_top_iff [Finite S] {π : Measure S}
     (∀ x, κ.meanHittingTime π {x} ≠ ⊤) ↔ IsIrreducible Measure.count κ := by
   classical
   have := Fintype.ofFinite S
-  refine ⟨fun h => ?_, fun hirr x => ?_⟩
+  refine ⟨fun h => ?_, fun _ x => ?_⟩
   · rw [isIrreducible_count_iff_forall_reaches]
     by_contra! hred
     obtain ⟨x, y, hxy⟩ := hred
     by_cases hx : π {x} = 0
     · exact h x (meanHittingTime_eq_top_of_forall_pow_comp_eq_zero
-        (IsProbabilityMeasure.ne_zero π) (measurableSet_singleton x) fun n => by
-          rw [hπ.pow_comp, hx])
-    · refine h y (top_le_iff.1 ?_)
-      rw [meanHittingTime_eq_sum]
-      refine le_trans ?_ (Finset.single_le_sum (fun _ _ => zero_le) (Finset.mem_univ x))
-      rw [meanHittingTime_dirac_eq_top_of_not_reaches hxy, ENNReal.mul_top hx]
-  · have := hirr
-    rw [meanHittingTime_eq_sum]
+        (IsProbabilityMeasure.ne_zero π) fun n => by rw [hπ.pow_comp, hx])
+    · refine h y ?_
+      rw [meanHittingTime_eq_sum, ENNReal.sum_eq_top]
+      exact ⟨x, Finset.mem_univ x, by
+        rw [meanHittingTime_dirac_eq_top_of_not_reaches hxy, ENNReal.mul_top hx]⟩
+  · rw [meanHittingTime_eq_sum]
     exact ENNReal.sum_ne_top.2 fun y _ => ENNReal.mul_ne_top (measure_ne_top _ _)
       (meanHittingTime_dirac_ne_top (fun z => exists_pos_pow_apply_singleton z x) y)
 

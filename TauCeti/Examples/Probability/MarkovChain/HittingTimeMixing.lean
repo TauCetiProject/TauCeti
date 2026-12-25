@@ -28,7 +28,7 @@ This file evaluates both sides on small chains and shows that neither hypothesis
 * The lazy rotation of the cycle of length `20`, which stays put with probability `1/2` and
   otherwise steps clockwise, is not reversible. It has `E_π τ_x = 19`, so the bound would be `39`,
   while `t_mix(1/4) > 39`, because its transition matrix has the eigenvalue
-  `(1 + exp (2 π i / 20)) / 2`, whose `39`-th power has modulus greater than `1/2`.
+  `cos (π / 20) * exp (π i / 20)`, whose `39`-th power has modulus greater than `1/2`.
 
 ## References
 
@@ -78,15 +78,10 @@ theorem mixingTime_cycleWalk_four :
     rw [pow_one, tvDist_eq_tsum_abs_singleton, tsum_fintype]
     simp only [hrow, hmass]
     rw [← Equiv.sum_comp (Equiv.addLeft x)]
-    simp only [Equiv.coe_addLeft, left_eq_add, add_right_inj, sub_eq_add_neg,
-      show (-1 : ZMod 4) = 3 by decide]
-    rw [show (Finset.univ : Finset (ZMod 4)) = {0, 1, 2, 3} by decide,
-      Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_insert (by decide),
-      Finset.sum_singleton]
-    norm_num [show (1 : ZMod 4) ≠ 0 by decide, show (2 : ZMod 4) ≠ 0 by decide,
-      show (3 : ZMod 4) ≠ 0 by decide, show (1 : ZMod 4) ≠ 2 by decide,
-      show (1 : ZMod 4) ≠ 3 by decide,
-      show (3 : ZMod 4) ≠ 1 by decide, show (3 : ZMod 4) ≠ 2 by decide]
+    simp only [Equiv.coe_addLeft, left_eq_add, add_right_inj, sub_eq_add_neg]
+    -- At `x + k` for `k = 0, 1, 2, 3` the summand is `1/4`, `0`, `1/4`, `0`.
+    rw [show (Finset.univ : Finset (ZMod 4)) = {0, 1, 2, 3} by decide]
+    norm_num +decide [Finset.sum_insert]
   · have h0 : (cycleWalk 4 p).mixingTime (uniformOn Set.univ) (1 / 4) ≤ (0 : ℕ) := by
       rw [h, Nat.cast_zero]
     rw [Kernel.mixingTime_le_iff, Kernel.tvToStationary_zero] at h0
@@ -116,53 +111,47 @@ theorem exchange_isReversible_and_lt_mixingTime :
 
 /-! ### Reversibility is needed: the lazy rotation of the cycle of length twenty -/
 
-/-- The transition matrix of the lazy rotation of the cycle of length `20` has the complex
-eigenvalue `(1 + exp (2 π i / 20)) / 2`, whose `39`-th power has modulus greater than `1/2`. -/
+/-- The transition matrix of the lazy rotation of the cycle of length `20` has a complex eigenvalue
+`z ≠ 1` with `1 / 2 < ‖z‖ ^ 39`. The proof takes `z = cos (π / 20) * exp (π i / 20)`, which is
+`(1 + exp (2 π i / 20)) / 2`. -/
 theorem exists_mem_spectrum_lazyRotation :
     ∃ z ∈ spectrum ℂ ((cycleKernel 20).lazyKernel.transitionMatrix.map (algebraMap ℝ ℂ)),
       z ≠ 1 ∧ 1 / 2 < ‖z‖ ^ 39 := by
-  set ζ : ℂ := Complex.exp ((Real.pi / 10 : ℝ) * Complex.I) with hζ
-  have hnorm : ‖ζ‖ = 1 := Complex.norm_exp_ofReal_mul_I _
-  have hre : ζ.re = Real.cos (Real.pi / 10) := Complex.exp_ofReal_mul_I_re _
-  have hcos : 1 - 1 / 20 ≤ ζ.re := by
-    rw [hre]
-    have := Real.one_sub_sq_div_two_le_cos (x := Real.pi / 10)
-    nlinarith [Real.pi_lt_d2, Real.pi_pos]
-  have hlt : ζ.re < 1 := by
-    rw [hre, ← Real.cos_zero]
+  obtain ⟨θ, hθ⟩ : ∃ θ : ℝ, θ = Real.pi / 20 := ⟨_, rfl⟩
+  have hcos : 79 / 80 ≤ Real.cos θ := by
+    rw [hθ]
+    nlinarith [Real.one_sub_sq_div_two_le_cos (x := Real.pi / 20), Real.pi_lt_d2, Real.pi_pos]
+  have hlt : Real.cos θ < 1 := by
+    rw [← Real.cos_zero]
     exact Real.cos_lt_cos_of_nonneg_of_le_pi le_rfl (by linarith [Real.pi_pos])
-      (by positivity)
-  have hpow : ζ ^ (cycleKernel 20).period 0 = 1 := by
-    rw [cycleKernel_period, hζ, ← Complex.exp_natCast_mul, Complex.exp_eq_one_iff]
+      (by rw [hθ]; positivity)
+  -- `1 + exp (2 i θ) = 2 cos θ exp (i θ)`
+  have hexp : Complex.exp (θ * Complex.I) ^ 2 + 1 =
+      2 * (Real.cos θ : ℂ) * Complex.exp (θ * Complex.I) := by
+    rw [Complex.ofReal_cos, Complex.two_cos, add_mul, ← sq, ← Complex.exp_add, ← add_mul,
+      neg_add_cancel, zero_mul, Complex.exp_zero]
+  have hpow : (Complex.exp (θ * Complex.I) ^ 2) ^ (cycleKernel 20).period 0 = 1 := by
+    rw [cycleKernel_period, ← pow_mul, ← Complex.exp_natCast_mul, Complex.exp_eq_one_iff, hθ]
     exact ⟨1, by push_cast; ring⟩
   obtain ⟨v, hv, hzv⟩ := Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.1
     (Kernel.mem_spectrum_of_pow_period_eq_one 0 hpow)
-  refine ⟨2⁻¹ * (1 + ζ), Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨v, hv, ?_⟩, ?_, ?_⟩
+  have hnorm : ‖(Real.cos θ : ℂ) * Complex.exp (θ * Complex.I)‖ = Real.cos θ := by
+    rw [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real,
+      Real.norm_of_nonneg (by linarith)]
+  refine ⟨Real.cos θ * Complex.exp (θ * Complex.I),
+    Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨v, hv, ?_⟩,
+    fun h => hlt.ne (by rw [← hnorm, h, norm_one]), ?_⟩
   · have hmap : (cycleKernel 20).lazyKernel.transitionMatrix.map (algebraMap ℝ ℂ) =
         (2⁻¹ : ℂ) • (1 + (cycleKernel 20).transitionMatrix.map (algebraMap ℝ ℂ)) := by
       ext i j
       simp [Matrix.one_apply, apply_ite, mul_add]
-    rw [hmap, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, hzv, mul_smul, add_smul,
-      one_smul]
-  · intro h
-    have := congrArg Complex.re h
-    simp at this
-    linarith
-  · have hsq : ‖2⁻¹ * (1 + ζ)‖ ^ 2 = (1 + ζ.re) / 2 := by
-      have h1 : ζ.re * ζ.re + ζ.im * ζ.im = 1 := by
-        rw [← Complex.normSq_apply, Complex.normSq_eq_norm_sq, hnorm, one_pow]
-      rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
-      simp
-      linear_combination h1 / 4
-    have hle : ‖2⁻¹ * (1 + ζ)‖ ≤ 1 := by
-      refine (sq_le_one_iff₀ (norm_nonneg _)).1 ?_
-      rw [hsq]; linarith
-    calc (1 / 2 : ℝ) < (39 / 40) ^ 20 := by norm_num
-      _ ≤ (‖2⁻¹ * (1 + ζ)‖ ^ 2) ^ 20 := by
-        rw [hsq]
-        exact pow_le_pow_left₀ (by norm_num) (by linarith) 20
-      _ = ‖2⁻¹ * (1 + ζ)‖ ^ 40 := by rw [← pow_mul]
-      _ ≤ ‖2⁻¹ * (1 + ζ)‖ ^ 39 := pow_le_pow_of_le_one (norm_nonneg _) hle (by norm_num)
+    rw [hmap, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, hzv,
+      show (Real.cos θ : ℂ) * Complex.exp (θ * Complex.I) =
+        2⁻¹ * (1 + Complex.exp (θ * Complex.I) ^ 2) by linear_combination (-2⁻¹ : ℂ) * hexp,
+      mul_smul, add_smul, one_smul]
+  · rw [hnorm]
+    calc (1 / 2 : ℝ) < (79 / 80) ^ 39 := by norm_num
+      _ ≤ Real.cos θ ^ 39 := pow_le_pow_left₀ (by norm_num) hcos 39
 
 /-- **Reversibility is needed.** The lazy rotation of the cycle of length `20` stays at every state
 with probability `1/2` and leaves the uniform law invariant, but

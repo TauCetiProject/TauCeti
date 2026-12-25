@@ -34,7 +34,9 @@ and `y`.
 ## Main statements
 
 * `ProbabilityTheory.Kernel.meanHittingTime_dirac_eq`: `E_x τ_y = (Z y y - Z x y) / π(y)`.
-* `ProbabilityTheory.Kernel.meanHittingTime_stationary_eq`: `E_π τ_x = Z x x / π(x)`.
+* `ProbabilityTheory.Kernel.meanHittingTime_stationary_eq`: `E_π τ_x = Z x x / π(x)`; its form in
+  `ℝ` is `ProbabilityTheory.Kernel.toReal_meanHittingTime_stationary_eq`.
+* `ProbabilityTheory.Kernel.fundamentalMatrix_apply_self_nonneg`: `0 ≤ Z x x`.
 * `ProbabilityTheory.Kernel.sum_mul_meanHittingTime_eq_trace`: `∑ y, π(y) E_x τ_y = trace Z`.
 * `ProbabilityTheory.Kernel.meanHittingTime_cycle`: the cycle identity of a reversible chain.
 

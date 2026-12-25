@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.FundamentalMatrix
 public import TauCeti.Probability.MarkovChain.Mixing
-public import TauCeti.Probability.MarkovChain.Period
 import TauCeti.Probability.Kernel.Matrix.Spectral
-import TauCeti.Probability.MarkovChain.Equilibrium
-import TauCeti.Probability.MarkovChain.PoissonEquation.Mixing
+import TauCeti.Probability.MarkovChain.FundamentalMatrix.Series
 import TauCeti.Probability.MarkovChain.RelaxationTime
 
 /-!
@@ -72,16 +70,7 @@ theorem Invariant.hasSum_measureReal_pow_apply_singleton_self_sub [IsIrreducible
       (π.real {x} * (κ.meanHittingTime π {x}).toReal) := by
   classical
   have := Fintype.ofFinite S
-  have : Nonempty S := ⟨x⟩
-  -- The chain converges to `π` from each of the finitely many states, so `t_mix(1/4)` is finite.
-  have hev : ∀ᶠ t : ℕ in Filter.atTop, ∀ y, tvDist ((κ ^ t) y) π / 2 ≤ 1 / 4 :=
-    Filter.eventually_all.2 fun y => by
-      have h := (hπ.tendsto_tvDist_pow_comp hκ (Measure.dirac y)).div_const 2
-      simp only [Measure.dirac_bind (Kernel.measurable _), zero_div] at h
-      exact h.eventually_le_const (by norm_num)
-  obtain ⟨t, ht⟩ := hev.exists
-  have hZ := Matrix.hasSum_iff.1 (hasSum_transitionMatrix_pow_sub_stationaryMatrix hπ
-    (mixingTime_le_of_tvToStationary_le (tvToStationary_le_iff.2 ht))).2 x x
+  have hZ := Matrix.hasSum_iff.1 (hπ.hasSum_fundamentalMatrix hκ) x x
   simp only [transitionMatrix_pow_sub_stationaryMatrix_apply] at hZ
   rwa [toReal_meanHittingTime_stationary_eq hπ,
     mul_div_cancel₀ _ (hπ.measureReal_singleton_pos x).ne']
@@ -149,7 +138,7 @@ theorem IsReversible.mixingTime_le_ofReal_mul_iSup_meanHittingTime_add_one
             ENNReal.ofReal_toReal hM, ENNReal.ofReal_one]
   · push Not at htop
     obtain ⟨x, hx⟩ := htop
-    rw [top_le_iff.1 (hx.ge.trans (le_iSup (fun x => κ.meanHittingTime π {x}) x)),
+    rw [eq_top_mono (le_iSup (fun x => κ.meanHittingTime π {x}) x) hx,
       ENNReal.mul_top (ENNReal.ofReal_pos.2 hc).ne', top_add]
     exact le_top
 
