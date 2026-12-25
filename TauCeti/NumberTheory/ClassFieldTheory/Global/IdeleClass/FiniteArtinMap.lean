@@ -250,19 +250,12 @@ theorem surjective_finiteIdeleArtinMap : Function.Surjective (finiteIdeleArtinMa
 
 variable (K) in
 /-- **The Artin symbol of `L/K` on finite ideles is surjective.** For a finite normal extension
-`L/K` of number fields, every element of `Gal(L/K)^ab` is the restriction to `L` of the global
+`L/K` of a number field `K`, every element of `Gal(L/K)^ab` is the restriction to `L` of the global
 Artin symbol of a finite idele. -/
 theorem surjective_decompositionRestrict_comp_finiteIdeleArtinMap (L : Type*) [Field L]
-    [NumberField L] [Algebra K L] [Normal K L] :
-    Function.Surjective ((decompositionRestrict K K L).comp (finiteIdeleArtinMap K)) := by
-  -- In characteristic zero a normal extension is separable.
-  have : IsGalois K L := ⟨⟩
-  intro σ
-  obtain ⟨c, hc⟩ := surjective_globalArtinMap K L IsSepClosed.lift (.ofMul σ)
-  obtain ⟨a, ha⟩ := (range_finiteIdeleArtinMap K).ge ⟨c.toMul, rfl⟩
-  refine ⟨a, ?_⟩
-  rw [MonoidHom.comp_apply, ha, decompositionRestrict_absoluteGlobalArtinMap_apply, ofMul_toMul,
-    hc, toMul_ofMul]
+    [Algebra K L] [FiniteDimensional K L] [Normal K L] :
+    Function.Surjective ((decompositionRestrict K K L).comp (finiteIdeleArtinMap K)) :=
+  (decompositionRestrict_surjective K L).comp (surjective_finiteIdeleArtinMap K)
 
 variable (K) in
 /-- **Continuity of the Artin symbol of `L/K` on finite ideles.** For any finite normal extension
