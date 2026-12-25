@@ -32,7 +32,7 @@ variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
 /-- If some element acts by a single Jordan block, the representation is
 indecomposable. The block condition in dimension `n + 1` says that the nilpotent
 part still has nonzero `n`-th power. -/
-theorem Representation.isIndecomposableModule_of_isNilpotent_sub_smul_of_pow_ne_zero
+theorem Representation.isIndecomposableModule_asModule_of_isNilpotent_sub_smul_of_pow_ne_zero
     (ρ : Representation k G V) {g : G} {a : k} {n : ℕ} (hd : finrank k V = n + 1)
     (hnil : IsNilpotent (ρ g - a • 1)) (hne : (ρ g - a • 1) ^ n ≠ 0) :
     TauCeti.IsIndecomposableModule k[G] ρ.asModule := by
@@ -71,7 +71,7 @@ variable {ρ : Representation k G V}
 
 /-- Two proper subrepresentations cannot span an indecomposable representation of
 dimension at most two. -/
-theorem eq_top_or_eq_top_of_sup_eq_top_of_isIndecomposableModule [FiniteDimensional k V]
+theorem eq_top_or_eq_top_of_sup_eq_top_of_isIndecomposableModule_asModule [FiniteDimensional k V]
     (S T : Subrepresentation ρ) (hs : S ⊔ T = ⊤) (hd : finrank k V ≤ 2)
     (hind : TauCeti.IsIndecomposableModule k[G] ρ.asModule) : S = ⊤ ∨ T = ⊤ := by
   by_contra! h

@@ -49,7 +49,7 @@ local notation "κ" => ResidueField R
 /-- If a finite representation needs at most two generators over the local coefficient
 ring and its reduction is indecomposable, any surjection from a pair of representations
 is already surjective on one of the two summands. -/
-theorem surjective_comp_inl_or_surjective_comp_inr_of_isIndecomposableModule
+theorem surjective_comp_inl_or_surjective_comp_inr_of_isIndecomposableModule_asModule_baseChange
     [Module.Finite R L] (q : IntertwiningMap (ρ.prod σ) τ) (hq : Surjective q)
     (hd : finrank κ (κ ⊗[R] L) ≤ 2)
     (hind : TauCeti.IsIndecomposableModule κ[G] (τ.baseChange κ).asModule) :
@@ -64,7 +64,7 @@ theorem surjective_comp_inl_or_surjective_comp_inr_of_isIndecomposableModule
     simp only [range_toSubmodule, toLinearMap_baseChange, LinearMap.range_baseChange]
     rw [← Submodule.baseChange_sup, ← LinearMap.range_coprod, hsum,
       LinearMap.range_eq_top.mpr hq, Submodule.baseChange_top]
-  have h := Subrepresentation.eq_top_or_eq_top_of_sup_eq_top_of_isIndecomposableModule
+  have h := Subrepresentation.eq_top_or_eq_top_of_sup_eq_top_of_isIndecomposableModule_asModule
     _ _ htop hd hind
   -- Nakayama applied to the cokernel of the surviving coordinate.
   simp only [← surjective_iff_range_eq_top, coe_baseChange, ← LinearMap.range_eq_top,
@@ -100,8 +100,8 @@ theorem nonempty_equiv_of_exact_double [Module.Free R M] [Module.Free R L]
       rw [← he.linearMap_ker_eq, he'.linearMap_ker_eq]
       exact (LinearMap.bijective_comp_iff.mp hb').2.1.symm
     exact ⟨⟨(p.comp i).ofBijective hv⟩, ⟨(q.comp u).ofBijective hb⟩⟩
-  rcases q.surjective_comp_inl_or_surjective_comp_inr_of_isIndecomposableModule hq hd hind with
-    h | h
+  rcases q.surjective_comp_inl_or_surjective_comp_inr_of_isIndecomposableModule_asModule_baseChange
+      hq hd hind with h | h
   · exact lift (inl R ρ ρ) (snd R ρ ρ) h (snd_surjective ρ ρ) Exact.inl_snd
   · exact lift (inr R ρ ρ) (fst R ρ ρ) h (fst_surjective ρ ρ) Exact.inr_fst
 
