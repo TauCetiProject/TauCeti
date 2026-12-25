@@ -131,8 +131,7 @@ theorem coeFn_planarGreenKernelDiskL1 (c : ℂ) (R : ℝ) (y : ℂ) :
 `G(y, ·)`. -/
 theorem coeFn_planarGreenKernelDiskL1_of_mem_closedBall {y : ℂ} (hy : y ∈ closedBall c R) :
     planarGreenKernelDiskL1 c R y =ᵐ[volume.restrict (ball c R)] planarGreenKernelDisk c R y := by
-  filter_upwards [coeFn_planarGreenKernelDiskL1 c R y, ae_restrict_mem measurableSet_ball]
-    with x h hx
+  filter_upwards [coeFn_planarGreenKernelDiskL1 c R y] with x h
   rw [h]
   by_cases hyD : y ∈ ball c R
   · rw [indicator_of_mem hyD]
@@ -140,7 +139,7 @@ theorem coeFn_planarGreenKernelDiskL1_of_mem_closedBall {y : ℂ} (hy : y ∈ cl
     have hyR : ‖y - c‖ = R :=
       (mem_closedBall_iff_norm.1 hy).antisymm (not_lt.1 fun h ↦ hyD (mem_ball_iff_norm.2 h))
     rw [indicator_of_notMem hyD, Pi.zero_apply, planarGreenKernelDisk_comm,
-      planarGreenKernelDisk_eq_zero_of_norm_sub_eq (pos_of_mem_ball hx) hyR]
+      planarGreenKernelDisk_eq_zero_of_norm_sub_eq hyR]
 
 /-- Outside the open disc, `TauCeti.planarGreenKernelDiskL1 c R y` is zero. -/
 @[simp]

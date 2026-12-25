@@ -36,7 +36,10 @@ theorem exists_prime_degree_intermediateField (K : Type u) (L : Type v)
     [Nontrivial (L ≃ₐ[K] L)] :
     ∃ F : IntermediateField K L, IsGalois K F ∧ (finrank K F).Prime ∧
       finrank F L < finrank K L := by
-  obtain ⟨F, hF, hp⟩ := exists_isGalois_intermediateField_finrank_prime K L
+  have hL : finrank K L ≠ 1 := by
+    rw [← IsGalois.card_aut_eq_finrank]
+    exact Finite.one_lt_card.ne'
+  obtain ⟨F, hF, hp⟩ := exists_isGalois_finrank_prime_of_isSolvable K L hL
   refine ⟨F, hF, hp, ?_⟩
   rw [← Module.finrank_mul_finrank K F L]
   have := hp.two_le

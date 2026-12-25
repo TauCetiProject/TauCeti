@@ -135,17 +135,12 @@ theorem solvableByRad_eq_top_of_isSolvable {K L : Type*} [Field K] [Field L] [Al
     Module.finite_of_finrank_pos (Nat.pos_of_ne_zero fun h ↦ NeZero.ne n (zero_dvd_iff.1 (h ▸ hn)))
   set S := solvableByRad K L
   by_contra hS
-  -- `L / S` is a nontrivial solvable extension, so it contains a Galois extension `M / S` of prime
-  -- degree `p`, which is cyclic.
+  -- `L/S` is a nontrivial solvable extension, so it has a cyclic subextension `M/S` of prime
+  -- degree `p`.
   have : Group.IsSolvable Gal(L/S) := (fixingSubgroupEquiv S).isSolvable_congr.mp inferInstance
-  have : Nontrivial Gal(L/S) := by
-    rw [← Finite.one_lt_card_iff_nontrivial, IsGalois.card_aut_eq_finrank]
-    have := finrank_eq_one_iff_eq_top.not.mpr hS
-    have := finrank_pos (R := S) (M := L)
-    omega
-  obtain ⟨M, _, hp⟩ := exists_isGalois_intermediateField_finrank_prime S L
-  have : Fact (finrank S M).Prime := ⟨hp⟩
-  have : IsCyclic Gal(M/S) := isCyclic_of_prime_card (IsGalois.card_aut_eq_finrank S M)
+  obtain ⟨M, hM, hp⟩ :=
+    exists_isGalois_finrank_prime_of_isSolvable S L (finrank_eq_one_iff_eq_top.not.mpr hS)
+  have : IsCyclic Gal(M/S) := isCyclic_aut_of_prime_finrank hp
   -- `S` contains a primitive `p`-th root of unity, since `p ∣ [L : K] ∣ n`.
   have hpn : finrank S M ∣ n :=
     (Dvd.intro _ (finrank_mul_finrank S M L)).trans <|

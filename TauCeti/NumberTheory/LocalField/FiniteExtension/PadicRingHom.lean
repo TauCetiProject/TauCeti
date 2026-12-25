@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Basic
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.Topology.Algebra.Group.Neighborhood
+import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
 import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
@@ -42,6 +43,8 @@ equal.
   `ℚ_[p]`-algebra isomorphism.
 * `TauCeti.FinitePadicExtension.subsingleton_ringHom`: the structure map is the only ring
   homomorphism from `ℚ_[p]` to a finite extension of `ℚ_[p]`.
+* `TauCeti.subsingleton_ringHom_padic_of_finiteDimensional`: the same uniqueness for a domain
+  finite-dimensional over `ℚ_[p]`, which is automatically a field.
 
 ## References
 
@@ -208,3 +211,19 @@ instance subsingleton_ringHom : Subsingleton (ℚ_[p] →+* K) where
     rw [hf, hg]
 
 end TauCeti.FinitePadicExtension
+
+namespace TauCeti
+
+/-- There is only one ring homomorphism from `ℚ_[p]` to an integral domain finite-dimensional
+over `ℚ_[p]`. The domain is automatically a field and needs no given topology. -/
+theorem subsingleton_ringHom_padic_of_finiteDimensional (p : ℕ) [Fact p.Prime] (E : Type*)
+    [CommRing E] [IsDomain E] [Algebra ℚ_[p] E] [FiniteDimensional ℚ_[p] E] :
+    Subsingleton (ℚ_[p] →+* E) := by
+  let _ := fieldOfFiniteDimensional ℚ_[p] E
+  let _ := algebraicExtensionValuativeRel ℚ_[p] E
+  let _ := algebraicExtensionNormedFieldTopology ℚ_[p] E
+  have := finiteExtension_isNonarchimedeanLocalField ℚ_[p] E
+  have := algebraicExtension_valuativeExtension ℚ_[p] E
+  exact FinitePadicExtension.subsingleton_ringHom
+
+end TauCeti
