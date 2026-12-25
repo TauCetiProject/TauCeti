@@ -39,6 +39,8 @@ onto `A`. There `π` is a nonzerodivisor, so the ghost map is injective.
 * `TauCeti.RamifiedWittVector.frobenius_verschiebung`: `F (V x) = π x`.
 * `TauCeti.RamifiedWittVector.verschiebung_frobenius`: if `π` maps to `0` in `A`, then
   `V (F x) = π x`.
+* `TauCeti.RamifiedWittVector.coeff_algebraMap_pow_mul`: if `π` maps to `0` in `A`, the
+  coordinates of `π ^ n * x`.
 * `TauCeti.RamifiedWittVector.ringEquivWittVector_verschiebung`: for `π = q = p` the Verschiebung is
   Mathlib's `p`-typical `WittVector.verschiebung`.
 
@@ -177,6 +179,23 @@ theorem verschiebung_frobenius (hπ : algebraMap O A π = 0) (x : W A) :
   ext (_ | n) <;>
     simp [coeff_frobenius_of_algebraMap_eq_zero hπ, -frobenius_verschiebung,
       (Nat.card_pos (α := ResidueField O)).ne']
+
+/-- When `π = 0` in `A`, multiplication by `π ^ n` shifts the coordinates by `n` and raises them
+to the power `q ^ n`. -/
+theorem coeff_algebraMap_pow_mul (hπ : algebraMap O A π = 0) (n : ℕ) (x : W A) (i : ℕ) :
+    (algebraMap O (W A) π ^ n * x).coeff i = if i < n then 0 else x.coeff (i - n) ^ q ^ n := by
+  induction n generalizing i with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', mul_assoc, ← verschiebung_frobenius hπ]
+    cases i with
+    | zero => simp
+    | succ i =>
+      rw [verschiebung_coeff_succ, coeff_frobenius_of_algebraMap_eq_zero hπ, ih]
+      simp only [Nat.add_lt_add_iff_right, Nat.add_sub_add_right]
+      split
+      · exact zero_pow (Nat.card_pos (α := ResidueField O)).ne'
+      · rw [← pow_mul, ← pow_succ]
 
 /-- For uniformizer `p` and residue cardinality `p`, the Verschiebung of ramified Witt vectors is
 Mathlib's `p`-typical Verschiebung under the coordinate comparison `ringEquivWittVector`. -/

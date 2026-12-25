@@ -79,11 +79,6 @@ theorem linearExp_neg (hρ : Function.Injective ρ) (z : Fin k → ℝ) :
 
 include hρ
 
-theorem continuous_linearExp : Continuous (fun z ↦ linearExp ρ (B z)) := by
-  rw [hρ.isEmbedding.continuous_iff]
-  simp only [Function.comp_def, h.map_linearExp hρ.injective]
-  exact TauCeti.continuous_expUnit.comp B.continuous
-
 /-- Every exponential chart at the identity contains a neighborhood
 in the subgroup. -/
 theorem image_mem_nhds_one {r : ℝ} (hr : 0 < r) :

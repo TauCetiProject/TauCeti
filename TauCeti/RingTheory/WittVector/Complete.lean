@@ -270,13 +270,15 @@ theorem eq_bot_of_coeff_zero_eq_zero {I : Ideal (𝕎 R)}
 precomplete for the `(p, [ϖ])`-adic filtration. -/
 instance isPrecomplete_span_p_teichmuller (ϖ : R) [IsPrecomplete (span {ϖ}) R] :
     IsPrecomplete (span {(p : 𝕎 R), teichmuller p ϖ}) (𝕎 R) :=
-  .of_dvd_coeff ϖ WittVector.coeff (WittVector.mk p) (fun _ _ ↦ rfl)
-    (fun x y m n ↦ by
-      simpa only [mem_span_singleton] using forall_coeff_sub_mem_iff x y (span {ϖ ^ m}) n)
-    (fun _ _ _ hx _ hi ↦ pow_dvd_coeff_of_mem_span_p_teichmuller_pow hx hi)
+  .of_coeff_mem_pow (span {ϖ}) WittVector.coeff (WittVector.mk p) (fun _ _ ↦ rfl)
+    (fun x y m n ↦ forall_coeff_sub_mem_iff x y (span {ϖ} ^ m) n)
+    (fun _ _ _ hx _ hi ↦ by
+      simpa only [span_singleton_pow, mem_span_singleton] using
+        pow_dvd_coeff_of_mem_span_p_teichmuller_pow hx hi)
     fun n ↦ ⟨n * p ^ n, fun _ hx ↦ mem_span_p_teichmuller_pow_of_pow_dvd_coeff fun i hi ↦
       (pow_dvd_pow ϖ (Nat.mul_le_mul (Nat.sub_le n i)
-        (Nat.pow_le_pow_right hp.out.pos hi.le))).trans (hx i hi)⟩
+        (Nat.pow_le_pow_right hp.out.pos hi.le))).trans
+        (by simpa only [span_singleton_pow, mem_span_singleton] using hx i hi)⟩
 
 /-- If `R` is perfect of characteristic `p` and `ϖ`-adically complete, then `𝕎 R` is
 `(p, [ϖ])`-adically complete. -/
