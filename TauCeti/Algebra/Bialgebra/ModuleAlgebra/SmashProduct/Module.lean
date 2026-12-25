@@ -111,11 +111,15 @@ theorem includeA_smul (a : A) (m : M) : SmashProduct.includeA (μ := μ) a • m
 theorem includeH_smul (h : H) (m : M) : SmashProduct.includeH (μ := μ) h • m = h • m := by
   simp [SmashProduct.includeH_eq_pure]
 
+/-- A smash-product module whose `A`-action is compatible with `R` is compatible with `R` over
+`A # H`, since `R` acts on `A # H` through `A`. -/
+instance isScalarTower [Module R M] [IsScalarTower R A M] : IsScalarTower R (SmashProduct μ) M :=
+  IsScalarTower.of_algebraMap_smul fun r m => by
+    rw [← AlgHom.commutes (SmashProduct.includeA (μ := μ)) r, includeA_smul, algebraMap_smul]
+
 /-- An `R`-compatible `IsSmashModule` satisfies `IsCompatibleAction`. -/
 instance toIsCompatibleAction [Module R M] [IsScalarTower R A M] [IsScalarTower R H M] :
     μ.IsCompatibleAction M := by
-  let _ : IsScalarTower R (SmashProduct μ) M := IsScalarTower.of_algebraMap_smul fun r m => by
-    rw [← AlgHom.commutes (SmashProduct.includeA (μ := μ)) r, includeA_smul, algebraMap_smul]
   have hc := SmashProduct.smashCompatible_includeA_includeH.comp
     (Algebra.lsmul R (A := SmashProduct μ) R M)
   have hA : (Algebra.lsmul R (A := SmashProduct μ) R M).comp SmashProduct.includeA =
