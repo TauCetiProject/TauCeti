@@ -203,6 +203,17 @@ theorem heckeTensorAdjunction_counit_app_hom_tmul (hU : IsOpen (U : Set G))
   exact (DFunLike.congr_fun (heckeTensorAdjunction_homEquiv_symm_apply_hom A hU (𝟙 _)) _).trans
     (HeckeAlgebraLevel.tensorRepHomEquiv_symm_apply_tmul _ _ _ _)
 
+/-- The counit of `heckeTensorAdjunction A hU` sends `v ⊗ [U]` to `v`, where `[U]` is the basis
+vector of the coset `U`. Not a simp lemma, for the same reason as
+`TauCeti.SmoothRep.heckeTensorAdjunction_counit_app_hom_tmul`. -/
+theorem heckeTensorAdjunction_counit_app_hom_tmul_single_one (hU : IsOpen (U : Set G))
+    {V : SmoothRep.{max u v w} A G} (v : (heckeInvariantsFunctor A U).obj V) :
+    ((heckeTensorAdjunction A hU).counit.app V).hom.hom
+        (BalancedTensorProduct.tmul A _ v (MonoidAlgebra.single ((1 : G) : G ⧸ U) 1)) =
+      Subtype.val (p := (· ∈ invariants (V.obj.ρ.comp U.subtype))) v :=
+  (heckeTensorAdjunction_counit_app_hom_tmul A hU V v _).trans <|
+    (ofMulActionQuotientMapEquiv_symm_apply_single ..).trans (by simp)
+
 end Adjunction
 
 variable [SeparatelyContinuousMul G] [CompactSpace U]

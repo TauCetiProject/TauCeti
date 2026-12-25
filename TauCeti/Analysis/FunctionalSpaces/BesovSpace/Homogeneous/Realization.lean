@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.TemperedDistribution.VanishingAtLowFrequencies
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
 import TauCeti.Analysis.Distribution.Support
+import TauCeti.Data.ENNReal.Finrank
 
 /-!
 # Realisation of homogeneous Besov spaces in `𝓢'_h`
@@ -91,6 +92,13 @@ theorem realizationCondition_two_of_le (hs : s ≤ (Module.finrank ℝ E : ℝ) 
     RealizationCondition E s 2 q :=
   hs.lt_or_eq.imp (fun h ↦ by simpa [div_eq_mul_inv] using h)
     fun h ↦ ⟨by simp [h, div_eq_mul_inv], hq⟩
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The order `1` is below the critical order `n / 2` in dimension `n > 2`, so classes in
+`\dot B^1_{2,2}` are realised in `𝓢'_h`. -/
+theorem realizationCondition_one_two_two (hd : 2 < Module.finrank ℝ E) :
+    RealizationCondition E 1 2 2 :=
+  .inl (TauCeti.one_lt_finrank_mul_inv_toReal_two hd)
 
 /-- The representative in `𝓢'_h` of an element of `\dot B^s_{p,q}`, used to build
 `TauCeti.HomogeneousBesovSpace.realization`. -/

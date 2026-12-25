@@ -39,7 +39,7 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
 * `AddCircle.coe_eq_zero_iff_mem_one`: vanishing in `AddCircle (1 : ℚ)` is membership in
   `(1 : Submodule ℤ ℚ)`.
 * `AddCircle.coe_eq_zero_iff_den_eq_one`: vanishing in `AddCircle (1 : ℚ)` is having denominator
-  `1`.
+  `1`; in particular `AddCircle.coe_one_div_two_ne_zero`: the class of `1 / 2` is not zero.
 * `AddCircle.zsmul_coe_eq_zero`: an integer multiple of a rational number vanishes in
   `AddCircle (1 : ℚ)` once that multiple is an integer.
 * `AddCircle.coe_add_intCast`: adding an integer does not change a class in
@@ -71,8 +71,13 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
 * `AddCircle.eq_torsionBy_of_natCard_eq`: a subgroup of `AddCircle p` with `n` elements is the
   `n`-torsion; equivalently, `AddCircle.exists_eq_torsionBy` writes every finite subgroup as a
   torsion subgroup, and `AddCircle.isAddCyclic_of_finite` shows that it is cyclic.
+* `AddCircle.exists_addEquiv_torsionBy_coe_eq`: an injective homomorphism from a group with `n`
+  elements to `AddCircle p` is an isomorphism onto the `n`-torsion.
 * `AddCircle.exists_isCoprime_zsmul_eq_of_addOrderOf_eq`: two points of the same positive
   additive order are multiples of each other by an integer prime to that order.
+* `AddCircle.exists_apply_ofMul_eq_and_pow_eq_one_of_nsmul_eq_zero`: if a group `G` with an
+  injective homomorphism `S` to `AddCircle p` has an element of finite order divisible by `n`,
+  every point killed by `n` is `S h` for some `h` with `h ^ n = 1`.
 * `AddCircle.isCyclic_of_finite_multiplicative`: a finite subgroup of the multiplicative copy of a
   circle `𝕜 ⧸ p ℤ` over a characteristic-zero division ring is cyclic.
 * `AddCircle.torsionBy_le_torsionBy_iff` and `AddCircle.torsionBy_inj`: the torsion subgroups
@@ -138,6 +143,11 @@ theorem coe_eq_zero_iff_den_eq_one (q : ℚ) : (q : AddCircle (1 : ℚ)) = 0 ↔
     rw [zsmul_one] at hn
     rw [← hn, Rat.num_intCast]
   · exact fun h ↦ ⟨q.num, by rw [zsmul_one, h]⟩
+
+/-- The class of `1/2` in `ℚ/ℤ` is not zero. -/
+theorem coe_one_div_two_ne_zero : ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) ≠ 0 := by
+  rw [Ne, coe_eq_zero_iff_den_eq_one]
+  norm_num
 
 /-- The multiple `k • x` of a rational number vanishes in `ℚ/ℤ` as soon as it is the integer `c`.
 
@@ -354,6 +364,16 @@ theorem eq_torsionBy_of_natCard_eq (hn : (n : 𝕜) ≠ 0) {H : AddSubgroup (Add
   exact Nat.le_of_dvd (Nat.pos_of_ne_zero (by rintro rfl; exact hn Nat.cast_zero))
     (addOrderOf_dvd_of_nsmul_eq_zero (torsionBy.nsmul_iff.mp (coe_period_div_mem_torsionBy p)))
 
+/-- An injective homomorphism `f` from a group with `n` elements to `AddCircle p` is an isomorphism
+onto the `n`-torsion, whenever `n` is nonzero in `𝕜`. -/
+theorem exists_addEquiv_torsionBy_coe_eq (hn : (n : 𝕜) ≠ 0) {A : Type*} [AddGroup A]
+    (hA : Nat.card A = n) {f : A →+ AddCircle p} (hf : Function.Injective f) :
+    ∃ S : A ≃+ (AddCircle p)[(n : ℤ)], ∀ a, (S a : AddCircle p) = f a := by
+  have hrange : f.range = (AddCircle p)[(n : ℤ)] := eq_torsionBy_of_natCard_eq p hn
+    ((Nat.card_congr (AddMonoidHom.ofInjective hf).toEquiv).symm.trans hA)
+  refine ⟨(AddMonoidHom.ofInjective hf).trans (AddEquiv.addSubgroupCongr hrange), fun a ↦ ?_⟩
+  rw [AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply, AddMonoidHom.ofInjective_apply]
+
 end Torsion
 
 section FiniteSubgroups
@@ -383,6 +403,23 @@ theorem exists_isCoprime_zsmul_eq_of_addOrderOf_eq {u v : AddCircle p} (hu : 0 <
   obtain ⟨k, rfl⟩ := mem_zmultiples_iff.mp (huv ▸ mem_zmultiples v)
   exact ⟨k, Int.isCoprime_iff_gcd_eq_one.mpr
     (mem_zmultiples_zsmul_iff.mp (huv.symm ▸ mem_zmultiples u)), rfl⟩
+
+/-- Let `S` be an injective homomorphism from a group `G` to `AddCircle p`, and `g` an element of
+`G` of finite order divisible by `n`. Every point of `AddCircle p` killed by `n` is `S h` for some
+`h` with `h ^ n = 1`: a power `g'` of `g` has order `n`, so the multiples of `S g'` are the
+`n`-torsion (`AddCircle.eq_torsionBy_of_natCard_eq`). -/
+theorem exists_apply_ofMul_eq_and_pow_eq_one_of_nsmul_eq_zero {G : Type*} [Group G]
+    {S : Additive G →+ AddCircle p} (hS : Function.Injective S) {g : G} (hg : IsOfFinOrder g)
+    {n : ℕ} (hn : n ∣ orderOf g) {x : AddCircle p} (hx : n • x = 0) :
+    ∃ h : G, S (.ofMul h) = x ∧ h ^ n = 1 := by
+  have hg' : orderOf (g ^ (orderOf g / n)) = n := orderOf_pow_orderOf_div hg.orderOf_pos.ne' hn
+  have hH := eq_torsionBy_of_natCard_eq p
+    (Nat.cast_ne_zero.mpr (Nat.pos_of_dvd_of_pos hn hg.orderOf_pos).ne')
+    (H := zmultiples (S (.ofMul (g ^ (orderOf g / n)))))
+    (by rw [Nat.card_zmultiples, addOrderOf_injective S hS, addOrderOf_ofMul_eq_orderOf, hg'])
+  obtain ⟨k, rfl⟩ := mem_zmultiples_iff.mp (hH ▸ torsionBy.nsmul_iff.mpr hx)
+  refine ⟨(g ^ (orderOf g / n)) ^ k, by rw [ofMul_zpow, map_zsmul], ?_⟩
+  rw [← zpow_natCast, zpow_comm, zpow_natCast, orderOf_dvd_iff_pow_eq_one.mp hg'.dvd, one_zpow]
 
 end FiniteSubgroups
 

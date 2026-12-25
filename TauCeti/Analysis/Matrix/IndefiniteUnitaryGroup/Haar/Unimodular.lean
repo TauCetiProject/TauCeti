@@ -9,9 +9,9 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Basic
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Projective
 public import TauCeti.MeasureTheory.Group.ModularCharacter
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.MeasureTheory.Group.ModularCharacter.ProperMap
 import TauCeti.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
 # `U(p, q)` and `PU(p, q)` are unimodular
@@ -34,6 +34,8 @@ ball, with respect to which the covolume of a lattice is defined.
 * `Matrix.unitaryGroupOf.isMulRightInvariant_of_isHaarMeasure`: a Haar measure on `U(A)` is right
   invariant.
 * `Matrix.unitaryGroupOf.modularCharacter_eq_one`: the modular character of `U(A)` is trivial.
+* `Matrix.unitaryGroupOf.regular_of_isClosed`: for invertible `A`, a locally finite measure on a
+  closed subgroup of `U(A)` is regular.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.modularCharacter_eq_one`: `U(p, q)` is unimodular.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.modularCharacter_eq_one`: `PU(p, q)` is
   unimodular.
@@ -55,6 +57,20 @@ namespace Matrix.unitaryGroupOf
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
 
+/-- Locally finite measures on a closed subgroup `V` of the unitary group of an invertible complex
+matrix `A` are regular, as `V` is metrizable and σ-compact. -/
+theorem regular_of_isClosed (hA : IsUnit A) {V : Subgroup (unitaryGroupOf A)}
+    [IsClosed (V : Set (unitaryGroupOf A))] [MeasurableSpace V] [BorelSpace V] (ν : Measure V)
+    [IsLocallyFiniteMeasure ν] : ν.Regular := by
+  have : TopologicalSpace.PseudoMetrizableSpace (unitaryGroupOf A) :=
+    .subtype (X := GL n ℂ) (unitaryGroupOf A)
+  have : TopologicalSpace.PseudoMetrizableSpace V := .subtype (X := unitaryGroupOf A) V
+  have hV := (isClosedEmbedding_val hA).comp
+    (IsClosed.isClosedEmbedding_subtypeVal ‹IsClosed (V : Set (unitaryGroupOf A))›)
+  have : LocallyCompactSpace V := hV.locallyCompactSpace
+  have : SigmaCompactSpace V := hV.sigmaCompactSpace
+  infer_instance
+
 section Measure
 
 variable [MeasurableSpace (unitaryGroupOf A)] [BorelSpace (unitaryGroupOf A)]
@@ -63,7 +79,6 @@ variable [MeasurableSpace (unitaryGroupOf A)] [BorelSpace (unitaryGroupOf A)]
 on it is right invariant. -/
 theorem isMulRightInvariant_of_isHaarMeasure (hA : A.IsHermitian) (hA' : IsUnit A)
     (ν : Measure (unitaryGroupOf A)) [ν.IsHaarMeasure] : ν.IsMulRightInvariant := by
-  have := (isClosedEmbedding_val hA').locallyCompactSpace
   let μ : Measure (skewAdjoint.submodule ℝ (Matrix n n ℂ)) := addHaar
   have := isHaarMeasure_cayleyMeasure μ hA hA'
   have := isMulRightInvariant_cayleyMeasure μ hA hA'
@@ -73,8 +88,8 @@ end Measure
 
 /-- **The unitary group of a nondegenerate Hermitian form is unimodular**: its Haar measures are
 invariant under translations on both sides. -/
-theorem modularCharacter_eq_one [LocallyCompactSpace (unitaryGroupOf A)] (hA : A.IsHermitian)
-    (hA' : IsUnit A) : (modularCharacter : unitaryGroupOf A →* ℝ≥0) = 1 := by
+theorem modularCharacter_eq_one (hA : A.IsHermitian) (hA' : IsUnit A) :
+    (modularCharacter : unitaryGroupOf A →* ℝ≥0) = 1 := by
   borelize ↥(unitaryGroupOf A)
   have := isMulRightInvariant_of_isHaarMeasure hA hA' (haar : Measure (unitaryGroupOf A))
   exact modularCharacter_eq_one_of_isMulRightInvariant haar

@@ -14,6 +14,7 @@ import Mathlib.AlgebraicTopology.SimplicialSet.PushoutProduct
 import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Pairing
+import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Op
 
 /-!
 # Left and right anodyne extensions and pushout-products
@@ -79,14 +80,13 @@ lemma rightAnodyneExtensions_unionProd_ι {m : ℕ} (k : Fin (m + 2)) (hk : 0 < 
     -- The opposite reverses the face indices, which avoid the last face before reversal.
     subst hk'
     let e : (Δ[m + 1] ⊗ Δ[n] : SSet.{u}) ≅ opFunctor.obj (Δ[m + 1] ⊗ Δ[n]) :=
-      ((stdSimplex.opIso _).symm ⊗ᵢ (stdSimplex.opIso _).symm) ≪≫
-        Functor.Monoidal.μIso opFunctor _ _
+      (prodStdSimplex.opIso (m + 1) n).symm
     have hA : (Subcomplex.unionProd.{u} Λ[m + 1, (0 : Fin (m + 1)).castSucc] ∂Δ[n]).op.preimage
         e.hom =
         Subcomplex.unionProd.{u} Λ[m + 1, Fin.last (m + 1)] ∂Δ[n] := by
-      dsimp [e]
-      rw [Subcomplex.preimage_comp, Subcomplex.preimage_op_unionProd,
-        Subcomplex.preimage_unionProd, op_boundary, op_horn, Fin.rev_zero]
+      rw [Iso.symm_hom, prodStdSimplex.opIso_inv, Subcomplex.preimage_comp,
+        Subcomplex.preimage_op_unionProd, Subcomplex.preimage_unionProd, op_boundary, op_horn,
+        Fin.castSucc_zero, Fin.rev_zero]
     refine ((pairingCore (0 : Fin (m + 1)) n).pairing.op.ofIso e hA).rightAnodyneExtensions ?_
     rintro ⟨b, hb⟩ d hd
     obtain ⟨a, rfl⟩ := (Subcomplex.N.orderIsoOfIso e hA).symm.surjective b

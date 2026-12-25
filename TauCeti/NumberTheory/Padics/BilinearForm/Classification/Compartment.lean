@@ -18,6 +18,7 @@ import TauCeti.NumberTheory.Padics.BilinearForm.OddUnimodular
 import TauCeti.NumberTheory.Padics.BilinearForm.Oddity.Fusion
 import TauCeti.NumberTheory.Padics.BilinearForm.SignWalking
 import TauCeti.NumberTheory.Padics.BilinearForm.Unimodular
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.Order.Interval.Finset.Basic
 
@@ -34,6 +35,12 @@ This file proves that these two invariants are complete for a compartment
 (`LinearMap.BilinForm.IsJordanSplitting.exists_constituentSign_and_oddity_eq_on_Icc`): elementary
 moves inside `Finset.Icc c d` normalize the first splitting to match the signs and oddities of the
 second at every index in `Finset.Icc c d` without changing any constituent outside `Finset.Icc c d`.
+
+The finite-state check behind this also gives the local conditions on a single constituent: its
+oddity has the parity of its rank
+(`LinearMap.BilinForm.IsJordanSplitting.castHom_constituentOddity`), and if it is odd of rank two,
+its oddity is not `4` for the sign `+1` and not `0` for the sign `-1`
+(`LinearMap.BilinForm.IsJordanSplitting.constituentOddity_ne_of_finrank_eq_two`).
 
 ## References
 
@@ -438,6 +445,41 @@ private theorem isValidOdd_constituent_and_exists_mem (h : B.IsJordanSplitting 2
   refine ⟨hres.1, fun isThree hcan ↦ ?_⟩
   obtain ⟨x, hx, hmod⟩ := hres.2 isThree hcan
   exact ⟨x.val, x.property, C x x, hx, Eq.symm (by simpa using LinearMap.congr_fun₂ hC x x), hmod⟩
+
+/-- **The oddity of a constituent has the parity of its rank** (Conway–Sloane, Chapter 15,
+§7.6). A constituent of type II has oddity `0` and even rank. -/
+theorem IsJordanSplitting.castHom_constituentOddity (h : B.IsJordanSplitting 2 N) (hB : B.IsSymm)
+    (k : ℕ) :
+    ZMod.castHom (by decide : 2 ∣ 2 ^ 3) (ZMod 2) (h.constituentOddity hB k) =
+      finrank ℤ_[2] (N k) := by
+  by_cases heven : ∀ x ∈ N k, 2 * 2 ^ k ∣ B x x
+  · have := h.free k
+    obtain ⟨m, hm⟩ := h.even_finrank_of_isScaleEven hB
+      (mem_nonZeroDivisors_of_ne_zero two_ne_zero) PadicInt.not_isUnit_two
+      ((h.isScaleEven_restrict_iff k).mpr (by simpa only [pow_succ'] using heven))
+    rw [h.constituentOddity_of_even hB heven, map_zero, hm, Nat.cast_add, CharTwo.add_self_eq_zero]
+  have hv := (isValidOdd_constituent_and_exists_mem h hB heven).1
+  generalize finrank ℤ_[2] (N k) = n at hv
+  rw [← ZMod.natCast_mod n 2]
+  generalize h.constituentSignBool k = s at hv
+  generalize h.constituentOddity hB k = t at hv
+  unfold rankClass at hv
+  split_ifs at hv with h1 h2 h3
+  · subst h1; revert s t; decide
+  · subst h2; revert s t; decide
+  · rw [h3]; revert s t; decide
+  · rw [Nat.mod_two_ne_one.mp h3]; revert s t; decide
+
+/-- **An odd constituent of rank two** has oddity other than `4` if its sign is `+1` and other
+than `0` if its sign is `-1` (Conway–Sloane, Chapter 15, §7.6). -/
+theorem IsJordanSplitting.constituentOddity_ne_of_finrank_eq_two (h : B.IsJordanSplitting 2 N)
+    (hB : B.IsSymm) {k : ℕ} (hodd : ¬∀ x ∈ N k, 2 * 2 ^ k ∣ B x x)
+    (h2 : finrank ℤ_[2] (N k) = 2) :
+    h.constituentOddity hB k ≠ if h.constituentSignBool k then 0 else 4 := by
+  have hv := (isValidOdd_constituent_and_exists_mem h hB hodd).1
+  rw [h2] at hv
+  exact (by decide : ∀ s (t : ZMod (2 ^ 3)), isValidOdd (rankClass 2) s t = true →
+    t ≠ if s then 0 else 4) _ _ hv
 
 private theorem exists_move_odd_odd (h : B.IsJordanSplitting 2 N) (hB : B.IsSymm) {k : ℕ}
     (hodd0 : ¬∀ x ∈ N k, 2 * 2 ^ k ∣ B x x)

@@ -43,10 +43,11 @@ with the convention that the coordinate on a cell of measure zero is `0`, is a c
 `1 ≤ p₀, p₁ ≤ ∞`. When `p < ∞`, it sends a simple function `∑ i, 𝟙_{A i} x i` to
 `(μ(A i) ^ (1 / p) x i)ᵢ`. For every `p`, each value `x i` on a cell of positive measure lies in
 `[X₀, X₁]_θ`, with
-`μ(A i) ^ (1 / p) ‖x i‖_θ ≤ ‖f‖_{[L^{p₀}(X₀), L^{p₁}(X₁)]_θ}`. The reverse norm inequality for
-finite `ℓᵖ` sums, `‖(‖u i‖_θ)ᵢ‖_{ℓᵖ} ≤ ‖u‖_{[ℓ^{p₀}(X₀), ℓ^{p₁}(X₁)]_θ}`, is not proved here.
-Combined with it, the contraction would bound `‖f‖_{Lᵖ([X₀, X₁]_θ)}` by the interpolation norm of
-a simple function.
+`μ(A i) ^ (1 / p) ‖x i‖_θ ≤ ‖f‖_{[L^{p₀}(X₀), L^{p₁}(X₁)]_θ}`. For `0 < θ < 1` the reverse norm
+inequality for finite `ℓᵖ` sums, `‖(‖u i‖_θ)ᵢ‖_{ℓᵖ} ≤ ‖u‖_{[ℓ^{p₀}(X₀), ℓ^{p₁}(X₁)]_θ}`, is
+`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_toLp_piLpProj_le`. Combined with the
+contraction, it bounds `‖f‖_{Lᵖ([X₀, X₁]_θ)}` by the interpolation norm of a simple function `f`;
+this combination, the reverse inclusion for the Bochner couple, is not carried out here.
 
 ## Main declarations
 

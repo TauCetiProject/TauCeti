@@ -7,8 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Descent
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Sheaf.Pullback
-public import TauCeti.AlgebraicGeometry.Sites.Etale.LocallyConstant
+public import TauCeti.AlgebraicGeometry.Sites.Etale.LocallyConstant.Basic
 public import Mathlib.AlgebraicGeometry.RelativeGluing
+import TauCeti.AlgebraicGeometry.Cover.Directed
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
 import TauCeti.AlgebraicGeometry.Gluing.Relative
 import TauCeti.AlgebraicGeometry.Sites.Etale.Opens
@@ -237,36 +238,20 @@ section Cover
 variable (hF : ∀ s : S, ∃ V : S.Opens, s ∈ V ∧ ∃ X : FiniteEtaleScheme V,
   Nonempty ((toSheaf V).obj X ≅ (V.ι.smallEtalePullback (Type u)).obj F))
 
-/-- The open cover of `S` by the opens over which `F` is represented. -/
-private noncomputable def reprCover : S.OpenCover where
-  I₀ := ReprOpens F
-  X V := V.val
-  f V := V.val.ι
-  mem₀ := by
-    rw [presieve₀_mem_precoverage_iff]
-    refine ⟨fun s ↦ ?_, inferInstance⟩
-    obtain ⟨V, hs, hV⟩ := hF s
-    exact ⟨⟨V, hV⟩, by simpa using hs⟩
-
-private instance : Preorder (reprCover hF).I₀ := inferInstanceAs (Preorder (ReprOpens F))
-
+include hF in
 /-- The opens over which `F` is represented are stable under shrinking, so they form a basis of
-the topology of `S`, and the cover by them is locally directed by inclusion. -/
-private noncomputable instance : (reprCover hF).LocallyDirected :=
-  .ofIsBasisOpensRange (fun {V W} ↦ by
-      simp only [reprCover, Scheme.Opens.opensRange_ι]
-      exact Subtype.coe_le_coe.symm) <| by
-    rw [TopologicalSpace.Opens.isBasis_iff_nbhd]
-    intro U x hx
-    obtain ⟨V, hxV, hV⟩ := hF x
-    refine ⟨_, ⟨⟨U ⊓ V, IsRepresentedOver.mono hV inf_le_right⟩, rfl⟩, ?_, ?_⟩
-    all_goals simp only [reprCover, Scheme.Opens.opensRange_ι]
-    exacts [⟨hx, hxV⟩, inf_le_left]
+the topology of `S`. -/
+private theorem isBasis_isRepresentedOver :
+    TopologicalSpace.Opens.IsBasis {V : S.Opens | IsRepresentedOver F V} := by
+  rw [TopologicalSpace.Opens.isBasis_iff_nbhd]
+  intro U x hx
+  obtain ⟨V, hxV, hV⟩ := hF x
+  exact ⟨U ⊓ V, IsRepresentedOver.mono hV inf_le_right, ⟨hx, hxV⟩, inf_le_left⟩
 
-/-- The transition morphisms of `reprCover` are the inclusions of opens. -/
-private theorem reprCover_trans {V W : (reprCover hF).I₀} (f : V ⟶ W) :
-    (reprCover hF).trans f = S.homOfLE (leOfHom f) :=
-  (cancel_mono W.val.ι).mp (((reprCover hF).trans_map f).trans (S.homOfLE_ι _).symm)
+/-- The open cover of `S` by the opens over which `F` is represented, ordered by inclusion and
+locally directed. -/
+private noncomputable abbrev reprCover : S.OpenCover :=
+  Scheme.openCoverOfIsBasis (isBasis_isRepresentedOver hF)
 
 /-- The schemes representing `F` over the opens of `reprCover`, with the transition morphisms. -/
 private noncomputable def gluingFunctor : (reprCover hF).I₀ ⥤ Scheme.{u} where
@@ -280,7 +265,7 @@ private noncomputable def gluingNatTrans :
     gluingFunctor hF ⟶ (reprCover hF).functorOfLocallyDirected where
   app V := (repOver V).hom.left
   naturality V W f := by
-    rw [Scheme.Cover.functorOfLocallyDirected_map, reprCover_trans]
+    rw [Scheme.Cover.functorOfLocallyDirected_map, Scheme.openCoverOfIsBasis_trans]
     exact transition_left_comp (leOfHom f)
 
 /-- The relative gluing datum of the schemes representing `F` over the opens of `reprCover`. -/
@@ -288,7 +273,7 @@ private noncomputable def gluingData : (reprCover hF).RelativeGluingData where
   functor := gluingFunctor hF
   natTrans := gluingNatTrans hF
   equifibered V W f := by
-    rw [Scheme.Cover.functorOfLocallyDirected_map, reprCover_trans]
+    rw [Scheme.Cover.functorOfLocallyDirected_map, Scheme.openCoverOfIsBasis_trans]
     exact isPullback_transition (leOfHom f)
 
 /-- The structure morphisms of the glued pieces are those of the finite étale schemes chosen to

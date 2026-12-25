@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ReadsAt
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.LocalDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Integral
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.LocalDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 
@@ -58,6 +59,11 @@ rational vectors of `Hom(X, V)`, for instance a theta functional.
   theta kernel that define them.
 * `TauCeti.WeilData.thetaLarge_smul_left`, `TauCeti.WeilData.thetaSmall_smul_left`: they are
   homogeneous in the Fock vector.
+* `TauCeti.WeilData.thetaLarge_eq_localThetaIntegral`: the large theta integral is the theta
+  integral of a local datum (`TauCeti.WeilData.localThetaIntegral`).
+* `TauCeti.WeilData.thetaLarge_smul_right`, `TauCeti.WeilData.thetaLarge_add_right`: the large
+  theta integral is homogeneous in `f`, and additive on functions supported on matrices of full
+  row rank when `v` has finite moments and the measure on `[U(V)]` is finite.
 
 ## References
 
@@ -70,6 +76,8 @@ descends from https://github.com/lsernau/grh-lean). There the character is the o
 split tame character, `f` is any function on matrices and the theta functional is fixed; here
 `ν` is any automorphic character, `f` and `f'` are locally constant with compact support, as
 `TauCeti.WeilData.localDatum` requires, and the form `θ` and the measure are parameters.
+Additivity is adapted from `New.Exchange.exists_linear_thetaLarge` in
+`src/New/Determinant/Exchange/EquivariantDifference.lean` of the same repository.
 -/
 
 public section
@@ -152,6 +160,51 @@ theorem thetaLarge_smul_left {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
     W.thetaLarge h₄ h₇ ν hSf hS hθ μ (c • v) f = c • W.thetaLarge h₄ h₇ ν hSf hS hθ μ v f := by
   rw [thetaLarge_def, thetaLarge_def, localDatum_smul_right,
     FramedHermitianSpace.ThetaKernel.thetaIntegral_smul]
+
+/-- The large theta integral is the theta integral of a local datum, for the character
+`ν⁻¹ υ₁^{⌊n/2⌋}` and the measure `Γ_V.cutoffMeasure μ`. -/
+theorem thetaLarge_eq_localThetaIntegral {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (X.hom V).rationalVectors θ)
+    [MeasurableSpace (adelicUnitaryGroup E t)] (μ : Measure (adelicUnitaryGroup E t))
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s)))
+    (f : LocallyConstant.compactlySupported ℂ (r × n → ∀ w : S, w.val.adicCompletion E) ℂ) :
+    W.thetaLarge h₄ h₇ ν hSf hS hθ μ v f =
+      W.localThetaIntegral (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2)) h₄ h₇
+        hθ (V.rationalPoints.cutoffMeasure μ) hS (readsAt_restrictAt hSf) f v := by
+  rw [thetaLarge_def, localThetaIntegral_def]
+
+/-- The large theta integral is homogeneous in the function `f`. -/
+theorem thetaLarge_smul_right {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (X.hom V).rationalVectors θ)
+    [MeasurableSpace (adelicUnitaryGroup E t)] (μ : Measure (adelicUnitaryGroup E t)) (c : ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s)))
+    (f : LocallyConstant.compactlySupported ℂ (r × n → ∀ w : S, w.val.adicCompletion E) ℂ) :
+    W.thetaLarge h₄ h₇ ν hSf hS hθ μ v (c • f) = c • W.thetaLarge h₄ h₇ ν hSf hS hθ μ v f := by
+  rw [thetaLarge_eq_localThetaIntegral, thetaLarge_eq_localThetaIntegral,
+    localThetaIntegral_smul_left]
+
+/-- **The large theta integral is additive in the function**, on functions supported on the
+`r × n` matrices `x` over `E_S` with `L xᵀ = 1` for some `L`, for `S` nonempty, a Fock vector `v`
+of finite moments and a finite measure `Γ_V.cutoffMeasure μ`. -/
+theorem thetaLarge_add_right {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (X.hom V).rationalVectors θ)
+    [MeasurableSpace (adelicUnitaryGroup E t)] [OpensMeasurableSpace (adelicUnitaryGroup E t)]
+    (μ : Measure (adelicUnitaryGroup E t)) [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)]
+    (hne : S.Nonempty) {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))}
+    (hv : Fock.HasFiniteMoments v)
+    {f f' : LocallyConstant.compactlySupported ℂ (r × n → ∀ w : S, w.val.adicCompletion E) ℂ}
+    (hf : ∀ x, f.val x ≠ 0 →
+      ∃ L : Matrix r n (∀ w : S, w.val.adicCompletion E),
+        L * (Matrix.of (Function.curry x)).transpose = 1)
+    (hf' : ∀ x, f'.val x ≠ 0 →
+      ∃ L : Matrix r n (∀ w : S, w.val.adicCompletion E),
+        L * (Matrix.of (Function.curry x)).transpose = 1) :
+    W.thetaLarge h₄ h₇ ν hSf hS hθ μ v (f + f') =
+      W.thetaLarge h₄ h₇ ν hSf hS hθ μ v f + W.thetaLarge h₄ h₇ ν hSf hS hθ μ v f' := by
+  have : Nonempty S := hne.to_subtype
+  rw [thetaLarge_eq_localThetaIntegral, thetaLarge_eq_localThetaIntegral,
+    thetaLarge_eq_localThetaIntegral]
+  exact W.localThetaIntegral_add_left _ h₄ h₇ hθ _ hS _ hf hf' hv
 
 /-- The **small theta integral** `I_small(y, f')` on `U(X)(𝔸)`: the theta integral over `[U(U)]`,
 for the measure `Γ_U.cutoffMeasure μ` and the form `θ`, of the datum with real part `y`, the

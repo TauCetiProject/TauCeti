@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.ExteriorPower.BaseChange
 public import Mathlib.LinearAlgebra.ExteriorPower.WedgePairing
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
 -- The exterior algebra basis is used in the proofs of the signs for disjoint products.
@@ -28,13 +29,18 @@ For the basis-induced trivialisation `b.exteriorPowerFinrankEquiv`, the volume o
 `1`, so `e_s` and `e_t` pair to the shuffle sign of `s` when `s` and `t` are disjoint and zero
 otherwise (`exteriorPower.wedgePairing_exteriorPowerFinrankEquiv_apply`).
 The top exterior product `Module.Basis.topVector` of a basis indexed by `Fin n` is the wedge of
-the basis vectors, and the shuffle signs of a set of `k` indices and of its complement of `l`
-indices multiply to `(-1) ^ (k * l)`. Composing a complementary-degree wedge pairing,
-trivialised by a linear map on the top exterior power, with the exterior powers of an endomorphism
-scales it by the determinant of that endomorphism.
+the basis vectors; changing the basis multiplies it by the determinant of the new basis in the old
+one (`Module.Basis.topVector_eq_det_smul_topVector`), and extending scalars sends it to the top
+exterior product of the base-changed basis (`Module.Basis.baseChangeEquiv_tmul_topVector`). The
+shuffle signs of a set of `k` indices and of its complement of `l` indices multiply to
+`(-1) ^ (k * l)`. Composing a complementary-degree wedge pairing, trivialised by a linear map on
+the top exterior power, with the exterior powers of an endomorphism scales it by the determinant
+of that endomorphism.
 -/
 
 public section
+
+open scoped TensorProduct
 
 namespace exteriorPower
 
@@ -222,6 +228,34 @@ theorem _root_.Module.Basis.topVector_eq_ιMulti [Nontrivial R] {n : ℕ}
     funext i
     simp
   rw [b.topVector_eq_ιMulti_orderIso (Fin.castOrderIso h), he]
+
+/-- **Change of basis for the top exterior product**: for two finite linearly ordered bases `b`
+and `c`, listed in increasing order by `eb` and `ec`, the top exterior product of `c` is the
+determinant of `c` in the basis `b` times the top exterior product of `b`. -/
+theorem _root_.Module.Basis.topVector_eq_det_smul_topVector [Nontrivial R] {ι κ : Type*}
+    [LinearOrder ι] [Fintype ι] [LinearOrder κ] [Fintype κ]
+    (b : Module.Basis ι R M) (c : Module.Basis κ R M) (eb : Fin (Module.finrank R M) ≃o ι)
+    (ec : Fin (Module.finrank R M) ≃o κ) :
+    c.topVector = (b.reindex eb.symm.toEquiv).det (c ∘ ec) • b.topVector := by
+  have hb : ⇑(b.reindex eb.symm.toEquiv) = b ∘ eb := funext fun i ↦ by simp
+  rw [b.topVector_eq_ιMulti_orderIso eb, c.topVector_eq_ιMulti_orderIso ec, ← hb,
+    Module.Basis.exteriorPower_ιMulti_eq_det_smul]
+
+/-- **Base change of the top exterior product**: for a finite linearly ordered basis `b`, the
+identification `A ⊗[R] ⋀ⁿ M ≃ ⋀ⁿ (A ⊗[R] M)` of `exteriorPower.baseChangeEquiv` sends
+`1 ⊗ b.topVector` to the top exterior product of the base-changed basis `b.baseChange A`, read in
+the degree `finrank A (A ⊗[R] M) = n` through `h`. -/
+theorem _root_.Module.Basis.baseChangeEquiv_tmul_topVector [Nontrivial R] {ι : Type*}
+    [LinearOrder ι] [Fintype ι] (A : Type*) [CommRing A] [Algebra R A] [Nontrivial A]
+    (b : Module.Basis ι R M) (h : Module.finrank R M = Module.finrank A (A ⊗[R] M)) :
+    LinearEquiv.ofEq _ _ (congrArg (⋀[A]^· (A ⊗[R] M)) h)
+        (baseChangeEquiv R M A _ (1 ⊗ₜ[R] b.topVector)) = (b.baseChange A).topVector := by
+  set e := Fintype.orderIsoFinOfCardEq ι (Module.finrank_eq_card_basis b).symm
+  rw [b.topVector_eq_ιMulti_orderIso e, baseChangeEquiv_tmul_ιMulti, one_smul, ofEq_ιMulti h,
+    (b.baseChange A).topVector_eq_ιMulti_orderIso ((Fin.castOrderIso h.symm).trans e)]
+  congr 1
+  ext i
+  simp [Module.Basis.baseChange_apply]
 
 /-- The top vector of a basis indexed by `Fin n` is the ordered product of its vectors
 in the exterior algebra. -/

@@ -204,7 +204,8 @@ private theorem integral_sub_mul_comp_eq_zero (hW : IsIsonormal W P)
   -- The test functional `f (W e₀, …, W eₙ₋₁)` is `φ (W (∑ᵢ cᵢ eᵢ))` almost surely.
   have hae : (fun ω ↦ (S ω - S' ω) * φ (W (∑ i, c i • e i) ω)) =ᵐ[P] fun ω ↦
       S ω * f (wVec W (fun i : Fin n ↦ e i) ω) - S' ω * f (wVec W (fun i : Fin n ↦ e i) ω) := by
-    filter_upwards [hW.ae_eq_sum Finset.univ c fun i : Fin n ↦ e i] with ω hω
+    filter_upwards [hW.isLinearRandomField.apply_sum_smul Finset.univ c fun i : Fin n ↦ e i]
+      with ω hω
     rw [hω, ← sub_mul]
     simp [f, u, PiLp.inner_apply, mul_comm]
   rw [integral_congr_ae hae, integral_sub

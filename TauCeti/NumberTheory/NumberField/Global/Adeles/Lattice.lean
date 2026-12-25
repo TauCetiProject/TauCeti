@@ -76,6 +76,8 @@ The discriminant of a lattice, for a CM field, is in
 * `NumberField.FiniteAdeleRing.exists_span_col_mul_eq`: a submodule of finite index of the span of
   the columns of `B` is spanned by the columns of `B A`, with `[det A]` its index.
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank`: lattices of rank `r` in `𝔸_f^κ`.
+* `NumberField.FiniteAdeleRing.IsLatticeOfRank.map_mulVecLin`: a matrix over `E` with injective
+  `mulVec` maps lattices of rank `r` to lattices of rank `r`.
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.of_le`: sublattices of finite index.
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_le`: the bound on sums over
   sublattices.
@@ -98,6 +100,12 @@ The discriminant of a lattice, for a CM field, is in
   `d` are units of `𝔸_f`, at most `[det A] [d] ^ l` integral forms, pairwise incongruent modulo
   `d`, vanish modulo `d` on the sublattice with basis `m A` of a direct summand of corank `l` with
   basis `m`.
+* `NumberField.FiniteAdeleRing.IsLatticeOfRank.relIndex_ne_zero`: a lattice of rank `r` inside a
+  lattice of rank `r` has finite index.
+* `NumberField.FiniteAdeleRing.IsLatticeOfRank.of_le_of_le`: an `Ô`-submodule between two lattices
+  of rank `r` is a lattice of rank `r`; in particular
+  (`NumberField.FiniteAdeleRing.IsLatticeOfRank.of_le_of_col_mem`) an `Ô`-submodule of a lattice
+  of rank `r` that contains the columns of `x a`, with `x` over `E`.
 
 ## References
 
@@ -115,6 +123,12 @@ Adapted from the file `src/New/Spanning/RemainingTerms/Discriminants.lean` of gr
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_le` from
   `New.Filling.IsLatticeOfRank.tsum_submoduleIndex_inv_pow_le`.
 
+`NumberField.FiniteAdeleRing.IsLatticeOfRank.map_mulVecLin` is adapted from
+`New.Filling.IsLatticeOfRank.map_of_hasLeftInv` in the same file of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6`
+(https://github.com/leanprover-community/riemann-hypothesis); there `η` is square with a left
+inverse, here it may be rectangular with injective `mulVec`.
+
 `NumberField.FiniteAdeleRing.finite_and_ncard_le_genIndex_of_vecMul_eq_smul` is adapted from
 `New.Filling.encard_le_of_vecMul_mem_smul` in
 `src/New/Spanning/RemainingTerms/LatticesOfCorank.lean` of grh-lean (commit `72fead1`); there
@@ -127,6 +141,14 @@ in `src/New/Spanning/RemainingTerms/FrameParts.lean` of leanprover-community/rie
 `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, Copyright
 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean); there `B` has a left
 inverse and spans a saturated lattice.
+
+`NumberField.FiniteAdeleRing.IsLatticeOfRank.relIndex_ne_zero`,
+`NumberField.FiniteAdeleRing.IsLatticeOfRank.of_le_of_le` and
+`NumberField.FiniteAdeleRing.IsLatticeOfRank.of_le_of_col_mem` are adapted from the finiteness
+part of `New.Filling.sublatticeDiscriminant_mul_index_sq_le` in
+`src/New/Spanning/RemainingTerms/SiegelLemma.lean` of leanprover-community/riemann-hypothesis at
+`bc0e48a9c6` (same license and lineage); there the larger lattice is a saturated lattice and the
+smaller one is spanned by the columns of `x w` with `x` over `E` in the subspace.
 
 In grh-lean `E` is a CM field containing a primitive root of unity of order `5040`; nothing here
 needs either assumption.
@@ -348,6 +370,17 @@ theorem isLatticeOfRank_span_col {x : Matrix κ (Fin r) E} (hx : LinearIndepende
       (Set.range (x.map (algebraMap E 𝔸ᶠ[E]) * (a : Matrix (Fin r) (Fin r) 𝔸ᶠ[E])).col)) :=
   isLatticeOfRank_iff.2 ⟨x, a, hx, rfl⟩
 
+/-- **Images of lattices.** A matrix `η` over `E` with injective `mulVec` maps a lattice of rank
+`r` in `𝔸_f^κ` to a lattice of rank `r` in `𝔸_f^ι`. -/
+theorem IsLatticeOfRank.map_mulVecLin [Fintype κ] {ι : Type*}
+    {L : Submodule (integralAdeles (𝓞 E) E) (κ → 𝔸ᶠ[E])} (hL : IsLatticeOfRank r L)
+    {η : Matrix ι κ E} (hη : Function.Injective η.mulVec) :
+    IsLatticeOfRank r (L.map ((η.map (algebraMap E 𝔸ᶠ[E])).mulVecLin.restrictScalars
+      (integralAdeles (𝓞 E) E))) := by
+  obtain ⟨x, a, hx, rfl⟩ := isLatticeOfRank_iff.1 hL
+  rw [← span_col_mul, ← Matrix.mul_assoc, ← Matrix.map_mul]
+  exact isLatticeOfRank_span_col (linearIndependent_col_mul hx hη) a
+
 /-- For a submodule `M` of finite index of the `Ô`-span `L` of the columns of `x a`, there is
 `u ∈ GL_r(𝔸_f)` with `M = span(x (a u))` and `[det u] = [L : M]`. -/
 theorem exists_span_col_mul_eq_of_le {x : Matrix κ (Fin r) E} {a : GL (Fin r) 𝔸ᶠ[E]}
@@ -563,15 +596,9 @@ theorem genIndex_det_eq_relIndex_span_col_mul {B : Matrix κ n 𝔸ᶠ[E]}
       (Set.range (B * (u : Matrix n n 𝔸ᶠ[E])).col)).toAddSubgroup.relIndex
         (Submodule.span (integralAdeles (𝓞 E) E) (Set.range B.col)).toAddSubgroup := by
   -- Both spans are the images under `B` of the spans in `genIndex_det_eq_relIndex`.
-  let f := B.mulVecLin.restrictScalars (integralAdeles (𝓞 E) E)
-  have h_map (A : Matrix n n 𝔸ᶠ[E]) : Submodule.span (integralAdeles (𝓞 E) E)
-      (Set.range (B * A).col) = (Submodule.span (integralAdeles (𝓞 E) E)
-        (Set.range A.col)).map f := by
-    rw [Submodule.map_span, ← Set.range_comp]
-    exact congrArg (fun g ↦ Submodule.span _ (Set.range g)) (funext fun _ ↦ col_mul_eq_mulVec_col)
-  have hB_one := h_map 1
+  have hB_one := span_col_mul (T := integralAdeles (𝓞 E) E) B (1 : Matrix n n 𝔸ᶠ[E])
   rw [Matrix.mul_one] at hB_one
-  rw [genIndex_det_eq_relIndex hu, h_map, hB_one, Submodule.map_toAddSubgroup,
+  rw [genIndex_det_eq_relIndex hu, span_col_mul, hB_one, Submodule.map_toAddSubgroup,
     Submodule.map_toAddSubgroup, AddSubgroup.relIndex_map_map_of_injective _ _ hB]
 
 omit [DecidableEq n] in
@@ -596,6 +623,56 @@ theorem genIndex_pow_card_eq_relIndex_span_col_smul {B : Matrix κ n 𝔸ᶠ[E]}
     · simp)
   rwa [hu, Matrix.mul_smul, Matrix.mul_one, val_det_apply, hu, det_smul, det_one, mul_one,
     map_pow] at h
+
+/-- **Nested lattices of the same rank.** A lattice `M` of rank `r` inside a lattice `L` of rank
+`r` has finite index in `L`. -/
+theorem IsLatticeOfRank.relIndex_ne_zero [Finite κ]
+    {L M : Submodule (integralAdeles (𝓞 E) E) (κ → 𝔸ᶠ[E])} (hL : IsLatticeOfRank r L)
+    (hM : IsLatticeOfRank r M) (hML : M ≤ L) :
+    M.toAddSubgroup.relIndex L.toAddSubgroup ≠ 0 := by
+  obtain ⟨x, a, hx, rfl⟩ := isLatticeOfRank_iff.1 hL
+  obtain ⟨y, b, hy, rfl⟩ := isLatticeOfRank_iff.1 hM
+  have := Fintype.ofFinite κ
+  obtain ⟨k, hk⟩ := exists_mul_map_mul_eq_one_of_linearIndependent_col hx a
+  obtain ⟨l, hl⟩ := exists_mul_map_mul_eq_one_of_linearIndependent_col hy b
+  set B := x.map (algebraMap E 𝔸ᶠ[E]) * (a : Matrix (Fin r) (Fin r) 𝔸ᶠ[E])
+  -- The basis of `M` is `B U` with `U` integral, and `U` is invertible as `B U` has the left
+  -- inverse `l`.
+  obtain ⟨U, hU⟩ := exists_mul_map_eq_of_span_le hML
+  have h_left : l * B * U.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E]) = 1 := by
+    rw [Matrix.mul_assoc, hU, hl]
+  let u : GL (Fin r) 𝔸ᶠ[E] :=
+    ⟨U.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E]), l * B, mul_eq_one_comm.1 h_left, h_left⟩
+  -- The underlying matrix of the unit `u` is `U`, by `Units.val_mk`.
+  have hu : (u : Matrix (Fin r) (Fin r) 𝔸ᶠ[E]) =
+      U.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E]) :=
+    Units.val_mk _ _ _ _
+  have h_index := genIndex_det_eq_relIndex_span_col_mul (mulVec_injective_of_mul_eq_one hk)
+    (u := u) (Subalgebra.mem_matrix.2 fun i j ↦ (U i j).property)
+  rw [hu, hU] at h_index
+  have h_pos := genIndex_units_pos (det u)
+  rw [h_index] at h_pos
+  exact_mod_cast h_pos.ne'
+
+/-- **Lattices between lattices of the same rank.** An `Ô`-submodule `N` with `M ≤ N ≤ L`, for
+lattices `M` and `L` of rank `r`, is a lattice of rank `r`. -/
+theorem IsLatticeOfRank.of_le_of_le [Finite κ]
+    {L M N : Submodule (integralAdeles (𝓞 E) E) (κ → 𝔸ᶠ[E])} (hL : IsLatticeOfRank r L)
+    (hM : IsLatticeOfRank r M) (hMN : M ≤ N) (hNL : N ≤ L) : IsLatticeOfRank r N :=
+  hL.of_le hNL fun h ↦ hL.relIndex_ne_zero hM (hMN.trans hNL) <| by
+    rw [← AddSubgroup.relIndex_mul_relIndex _ _ _ (Submodule.toAddSubgroup_mono hMN)
+      (Submodule.toAddSubgroup_mono hNL), h, mul_zero]
+
+/-- **Lattices through the columns of a rational basis.** An `Ô`-submodule `N` of a lattice `L` of
+rank `r` that contains the columns of `x a`, for a `κ × r` matrix `x` over `E` with independent
+columns and `a ∈ GL_r(𝔸_f)`, is a lattice of rank `r`. -/
+theorem IsLatticeOfRank.of_le_of_col_mem [Finite κ]
+    {L N : Submodule (integralAdeles (𝓞 E) E) (κ → 𝔸ᶠ[E])} (hL : IsLatticeOfRank r L)
+    (hNL : N ≤ L) {x : Matrix κ (Fin r) E} (hx : LinearIndependent E x.col) (a : GL (Fin r) 𝔸ᶠ[E])
+    (hN : ∀ j, (x.map (algebraMap E 𝔸ᶠ[E]) * (a : Matrix (Fin r) (Fin r) 𝔸ᶠ[E])).col j ∈ N) :
+    IsLatticeOfRank r N :=
+  hL.of_le_of_le (isLatticeOfRank_span_col hx a) (Submodule.span_le.2 (Set.range_subset_iff.2 hN))
+    hNL
 
 end InvertibleMatrices
 

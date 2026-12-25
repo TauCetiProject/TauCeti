@@ -456,7 +456,7 @@ theorem HasUnitProOrder.subgroup [IsTopologicalGroup U] [CompactSpace U]
     [TotallyDisconnectedSpace U] (hU : HasUnitProOrder A U) (H : Subgroup U) :
     HasUnitProOrder A H := by
   intro V
-  obtain ⟨N, hNV⟩ := H.exists_openNormalSubgroup_comap_le V
+  obtain ⟨N, hNV⟩ := H.exists_openNormalSubgroup_comap_le V.toOpenSubgroup
   have hdvd₁ : Nat.card (H ⧸ V.toSubgroup) ∣
       Nat.card (H.map (QuotientGroup.mk' N.toSubgroup)) := by
     rw [← V.toSubgroup.index_eq_card, ← Subgroup.index_comap_subtype_eq_card_map]
