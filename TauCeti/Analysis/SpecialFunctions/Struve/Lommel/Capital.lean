@@ -42,8 +42,8 @@ the exceptional parameters is unspecified.
   in the slit plane.
 * `Complex.differentiable_lommelCapitalS`, `Complex.tendsto_lommelCapitalSFormula`: for `z ≠ 0`,
   `μ ↦ S_{μ,ν}(z)` is entire, and it is the limit of the formula at every `μ`.
-* `Complex.analyticAt_lommelCapitalS_orders`: for `z ≠ 0`, `S_{μ,ν}(z)` is jointly analytic in both
-  orders `(μ, ν)` on all of `ℂ × ℂ`.
+* `Complex.analyticAt_lommelCapitalS_param_order`: for `z ≠ 0`, `S_{μ,ν}(z)` is jointly analytic
+  in `(μ, ν)` on all of `ℂ × ℂ`.
 * `Complex.differentiable_lommelCapitalS_order`, `Complex.tendsto_lommelCapitalSFormula_order`: for
   `z ≠ 0`, `ν ↦ S_{μ,ν}(z)` is entire, and it is the limit of the formula at every `ν`.
 * `Complex.lommelCapitalS_neg`: the symmetry `S_{μ,−ν} = S_{μ,ν}` (DLMF 11.9.6).
@@ -208,26 +208,9 @@ theorem lommelCapitalS_neg (μ ν z : ℂ) : lommelCapitalS μ (-ν) z = lommelC
 /-! ### The order of the poles of `Γ(a) Γ(b)` -/
 
 open scoped Classical in
-/-- Near any `s₀`, `1/Γ(s)` is `(s − s₀)^m q(s)` with `q` analytic and nonzero at `s₀`, where
-`m = 1` if `s₀` is a pole of `Γ` and `m = 0` otherwise: the simple zeros of `1/Γ`
-(`Complex.analyticOrderAt_inv_Gamma_neg_nat`). -/
-private theorem exists_inv_Gamma_eq_sub_pow_mul (s₀ : ℂ) : ∃ q : ℂ → ℂ, AnalyticAt ℂ q s₀ ∧
-    q s₀ ≠ 0 ∧ ∀ᶠ s in 𝓝 s₀,
-      (Gamma s)⁻¹ = (s - s₀) ^ (if ∃ n : ℕ, s₀ = -n then 1 else 0) * q s := by
-  have hi := differentiable_one_div_Gamma.analyticAt s₀
-  split_ifs with h
-  · obtain ⟨n, hn⟩ := h
-    have hord : analyticOrderAt (fun s : ℂ => (Gamma s)⁻¹) s₀ = ↑(1 : ℕ) := by
-      rw [hn, Nat.cast_one, analyticOrderAt_inv_Gamma_neg_nat]
-    obtain ⟨q, hq, hq0, he⟩ := hi.analyticOrderAt_eq_natCast.mp hord
-    exact ⟨q, hq, hq0, he.mono fun s hs => by simpa only [pow_one, smul_eq_mul] using hs⟩
-  · simp only [not_exists] at h
-    exact ⟨fun s => (Gamma s)⁻¹, hi, inv_ne_zero (Gamma_ne_zero h),
-      Eventually.of_forall fun s => by rw [pow_zero, one_mul]⟩
-
-open scoped Classical in
 /-- Near any `μ₀`, `1/Γ(½(μ + c))` is `(μ − μ₀)^m q(μ)` with `q` analytic and nonzero at `μ₀`,
-where `m = 1` if `½(μ₀ + c)` is a pole of `Γ` and `m = 0` otherwise. -/
+where `m = 1` if `½(μ₀ + c)` is a pole of `Γ` and `m = 0` otherwise
+(`Complex.exists_inv_Gamma_eq_sub_pow_mul` at `s = ½(μ + c)`). -/
 private theorem exists_inv_Gamma_eq_pow_mul (c μ₀ : ℂ) : ∃ q : ℂ → ℂ, AnalyticAt ℂ q μ₀ ∧
     q μ₀ ≠ 0 ∧ ∀ᶠ μ in 𝓝 μ₀, (Gamma ((μ + c) / 2))⁻¹ =
       (μ - μ₀) ^ (if ∃ n : ℕ, (μ₀ + c) / 2 = -n then 1 else 0) * q μ := by
@@ -468,7 +451,7 @@ theorem tendsto_lommelCapitalSFormula (μ ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     nhdsWithin_le_nhds).congr' ((eventually_regular ν μ).mono fun _ h =>
       lommelCapitalS_eq_lommelCapitalSFormula h.1 h.2 z)
 
-/-! ### Holomorphy in both orders -/
+/-! ### Holomorphy in `(μ, ν)` -/
 
 open scoped Classical in
 /-- For `z ≠ 0` and any `(a₀, b₀)`, the numerator is `(a − a₀)^{m_a} (b − b₀)^{m_b} D(a, b)` with
@@ -486,11 +469,8 @@ private theorem exists_lommelNumerator_eq_sub_pow_mul {z : ℂ} (hz : z ≠ 0) (
   have hΔ₁z (G : ℂ × ℂ → ℂ) (a b : ℂ) : Δ₁ G (a, b) = dslope (fun w => G (w, b)) a₀ a := rfl
   have hΔ₁ (G : ℂ × ℂ → ℂ) (hG : ∀ q, AnalyticAt ℂ G q) (q : ℂ × ℂ) : AnalyticAt ℂ (Δ₁ G) q :=
     (hG q).dslope_fst (hG _)
-  have hΔ₂ (G : ℂ × ℂ → ℂ) (hG : ∀ q, AnalyticAt ℂ G q) (q : ℂ × ℂ) : AnalyticAt ℂ (Δ₂ G) q := by
-    have hsw : AnalyticAt ℂ (fun q : ℂ × ℂ => (q.2, q.1)) q := analyticAt_snd.prod analyticAt_fst
-    have hG' (r : ℂ × ℂ) : AnalyticAt ℂ (fun r : ℂ × ℂ => G (r.2, r.1)) r :=
-      (hG (r.2, r.1)).comp (f := fun r : ℂ × ℂ => (r.2, r.1)) (analyticAt_snd.prod analyticAt_fst)
-    exact ((hG' (q.2, q.1)).dslope_fst (hG' _)).comp (f := fun q : ℂ × ℂ => (q.2, q.1)) hsw
+  have hΔ₂ (G : ℂ × ℂ → ℂ) (hG : ∀ q, AnalyticAt ℂ G q) (q : ℂ × ℂ) : AnalyticAt ℂ (Δ₂ G) q :=
+    (hG q).dslope_snd (hG _)
   have hsl₁ (G : ℂ × ℂ → ℂ) (a b : ℂ) (h : G (a₀, b) = 0) : G (a, b) = (a - a₀) * Δ₁ G (a, b) := by
     simpa only [smul_eq_mul, h, sub_zero] using (sub_smul_dslope (fun w => G (w, b)) a₀ a).symm
   have hsl₂ (G : ℂ × ℂ → ℂ) (a b : ℂ) (h : G (a, b₀) = 0) : G (a, b) = (b - b₀) * Δ₂ G (a, b) := by
@@ -516,16 +496,6 @@ private theorem exists_lommelNumerator_eq_sub_pow_mul {z : ℂ} (hz : z ≠ 0) (
   · exact ⟨N, hN _, fun a b => by rw [hNz, pow_zero, pow_zero, one_mul, one_mul]⟩
 
 open scoped Classical in
-/-- The factor `(s − s₀)^m`, with `m = 1` if `s₀` is a pole of `Γ` and `m = 0` otherwise, is
-nonzero when `s` is not a pole of `Γ`. -/
-private theorem sub_pow_ite_ne_zero {s : ℂ} (s₀ : ℂ) (hs : ∀ n : ℕ, s ≠ -n) :
-    (s - s₀) ^ (if ∃ n : ℕ, s₀ = -n then 1 else 0) ≠ 0 := by
-  split_ifs with h
-  · obtain ⟨n, rfl⟩ := h
-    exact pow_ne_zero _ (sub_ne_zero.2 (hs n))
-  · exact (pow_zero _).trans_ne one_ne_zero
-
-open scoped Classical in
 /-- For `z ≠ 0`, near any `(μ₀, ν₀)` the formula agrees at the regular parameters with a function
 jointly analytic in `(μ, ν)` at `(μ₀, ν₀)`. -/
 private theorem exists_analyticAt_eq_lommelCapitalSFormula {z : ℂ} (hz : z ≠ 0) (p₀ : ℂ × ℂ) :
@@ -546,11 +516,11 @@ private theorem exists_analyticAt_eq_lommelCapitalSFormula {z : ℂ} (hz : z ≠
       (((hqA.comp hα).mul (hqB.comp hβ)).inv (mul_ne_zero hqA0 hqB0))).mul
       (hD.comp (f := fun p => (α p, β p)) (hα.prod hβ))
   filter_upwards [hα.continuousAt.eventually hA, hβ.continuousAt.eventually hB] with p ha hb h₁ h₂
-  -- At a regular `p`, neither `α p` nor `β p` is a pole, so the factors are nonzero.
-  have hxA := sub_pow_ite_ne_zero (α p₀)
-    fun n (h : (p.1 - p.2 + 1) / 2 = -n) => h₁ n (by linear_combination 2 * h)
-  have hxB := sub_pow_ite_ne_zero (β p₀)
-    fun n (h : (p.1 + p.2 + 1) / 2 = -n) => h₂ n (by linear_combination 2 * h)
+  -- At a regular `p`, neither `α p` nor `β p` is a pole, so `1/Γ` and its factors are nonzero.
+  have hxA := left_ne_zero_of_mul (ha ▸ inv_ne_zero (Gamma_ne_zero
+    fun n (h : (p.1 - p.2 + 1) / 2 = -n) => h₁ n (by linear_combination 2 * h)))
+  have hxB := left_ne_zero_of_mul (hb ▸ inv_ne_zero (Gamma_ne_zero
+    fun n (h : (p.1 + p.2 + 1) / 2 = -n) => h₂ n (by linear_combination 2 * h)))
   have hGA : Gamma (α p) = ((α p - α p₀) ^ (if ∃ n : ℕ, α p₀ = -n then 1 else 0) * qA (α p))⁻¹ :=
     by rw [← ha, inv_inv]
   have hGB : Gamma (β p) = ((β p - β p₀) ^ (if ∃ n : ℕ, β p₀ = -n then 1 else 0) * qB (β p))⁻¹ :=
@@ -563,15 +533,15 @@ private theorem exists_analyticAt_eq_lommelCapitalSFormula {z : ℂ} (hz : z ≠
         by ring
     _ = _ := by rw [inv_mul_cancel₀ hxA, inv_mul_cancel₀ hxB, mul_one, mul_one]
 
-/-- For `z ≠ 0`, the Lommel function `S_{μ,ν}(z)` is jointly analytic in its two orders `(μ, ν)`
-on all of `ℂ × ℂ`: the singularities of the formula DLMF 11.9.5 at the exceptional parameters are
-removable jointly in both orders. -/
-theorem analyticAt_lommelCapitalS_orders {z : ℂ} (hz : z ≠ 0) (p : ℂ × ℂ) :
+/-- For `z ≠ 0`, the Lommel function `S_{μ,ν}(z)` is jointly analytic in `(μ, ν)` on all of
+`ℂ × ℂ`: the singularities of the formula DLMF 11.9.5 at the exceptional parameters are removable
+jointly in `(μ, ν)`. -/
+theorem analyticAt_lommelCapitalS_param_order {z : ℂ} (hz : z ≠ 0) (p : ℂ × ℂ) :
     AnalyticAt ℂ (fun p : ℂ × ℂ => lommelCapitalS p.1 p.2 z) p := by
   obtain ⟨Φ, hΦ, hS⟩ := exists_analyticAt_eq_lommelCapitalSFormula hz p
   refine hΦ.congr ?_
   filter_upwards [hΦ.eventually_analyticAt, hS.eventually_nhds] with ⟨μ, ν⟩ hΦ' hS'
-  -- Along the first order, the formula tends both to `S_{μ,ν}(z)` and to `Φ (μ, ν)`.
+  -- Along `μ`, the formula tends both to `S_{μ,ν}(z)` and to `Φ (μ, ν)`.
   have hc : Continuous fun μ' : ℂ => (μ', ν) := continuous_id.prodMk continuous_const
   refine tendsto_nhds_unique ((hΦ'.continuousAt.tendsto.comp (hc.tendsto μ)).mono_left
     nhdsWithin_le_nhds |>.congr' ?_) (tendsto_lommelCapitalSFormula μ ν hz)
@@ -583,7 +553,7 @@ theorem analyticAt_lommelCapitalS_orders {z : ℂ} (hz : z ≠ 0) (p : ℂ × �
 order `ν` are removable. -/
 theorem differentiable_lommelCapitalS_order (μ : ℂ) {z : ℂ} (hz : z ≠ 0) :
     Differentiable ℂ fun ν => lommelCapitalS μ ν z := fun ν =>
-  ((analyticAt_lommelCapitalS_orders hz (μ, ν)).comp
+  ((analyticAt_lommelCapitalS_param_order hz (μ, ν)).comp
     (analyticAt_const.prod analyticAt_id)).differentiableAt
 
 /-- The exceptional values of the order `ν` are isolated: near any `ν₀`, every `ν ≠ ν₀` is
