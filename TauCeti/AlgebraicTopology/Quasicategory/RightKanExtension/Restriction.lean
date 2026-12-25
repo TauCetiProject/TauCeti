@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
 public import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
-import Mathlib.CategoryTheory.LiftingProperties.Limits
 import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Prism.Comma
 import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Strict
 import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
@@ -233,18 +232,7 @@ theorem hasLiftingProperty_boundary_restriction [Quasicategory B] [Quasicategory
 
 end rightKanExtensions
 
-variable [Quasicategory B] [Quasicategory D] (P : B _⦋0⦌ → Prop)
-
-omit [Quasicategory B] in
-/-- The comparison from the comma simplicial set of a full subcategory to the coslice lifts against
-boundary inclusions of positive dimension, since these are surjective on vertices. -/
-private lemma hasLiftingProperty_toCoslice (b : B _⦋0⦌) (n : ℕ) :
-    HasLiftingProperty ∂Δ[n + 1].ι (comma.toCoslice (B.fullEnhancedSubcategory P).ι b) := by
-  have := hasLiftingProperty_fullEnhancedSubcategory_ι P ∂Δ[n + 1].ι
-    fun x ↦ ⟨⟨x, by rw [boundary_obj_eq_univ 0 (n + 1)]; trivial⟩, rfl⟩
-  exact (comma.isPullback (B.fullEnhancedSubcategory P).ι b).hasLiftingProperty _
-
-variable {P}
+variable [Quasicategory B] [Quasicategory D] {P : B _⦋0⦌ → Prop}
 
 /-- At a vertex of a full subcategory of a quasicategory, the pointwise cone of every map to a
 quasicategory is a limit cone. -/
@@ -252,7 +240,7 @@ theorem isLimit_pointwiseCone_fullEnhancedSubcategory_ι (G : B ⟶ D) {b : B _�
     slice.IsLimit _ (comma.pointwiseCone (B.fullEnhancedSubcategory P).ι b G rfl) :=
   comma.isLimit_pointwiseCone_app (B.fullEnhancedSubcategory P).ι
     ⟨b, (mem_fullEnhancedSubcategory_obj_zero_iff _ _).2 hb⟩
-      (fun n ↦ hasLiftingProperty_toCoslice P _ n) G
+      (comma.hasLiftingProperty_boundary_toCoslice_fullEnhancedSubcategory_ι P b) G
 
 /-- For a full subcategory of a quasicategory and maps to a quasicategory, the pointwise condition
 only concerns the vertices outside the full subcategory. -/
@@ -277,7 +265,8 @@ theorem exists_forall_isLimit_pointwiseCone_fullEnhancedSubcategory_ι
     ∃ (G : B ⟶ D) (h : (B.fullEnhancedSubcategory P).ι ≫ G = F),
       ∀ b, slice.IsLimit _ (comma.pointwiseCone (B.fullEnhancedSubcategory P).ι b G h) :=
   exists_forall_isLimit_pointwiseCone _ F
-    (fun a ↦ comma.rlp_restrictIdVertex _ a (fun n ↦ hasLiftingProperty_toCoslice P _ n) F)
+    (fun a ↦ comma.rlp_restrictIdVertex _ a
+      (comma.hasLiftingProperty_boundary_toCoslice_fullEnhancedSubcategory_ι P _) F)
     fun b hb ↦ hF b fun h ↦ hb ⟨⟨b, (mem_fullEnhancedSubcategory_obj_zero_iff _ _).2 h⟩, rfl⟩
 
 namespace rightKanExtensions

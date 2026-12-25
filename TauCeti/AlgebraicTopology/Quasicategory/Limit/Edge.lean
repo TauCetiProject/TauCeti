@@ -23,9 +23,9 @@ initial exactly when `f` is an equivalence. Under the identification of iterated
 restriction of cocones `C_{f/} ⟶ C_{x/}` is a trivial fibration
 (`SSet.Edge.isEquivalence_iff_rlp_coslice_map`, in
 `TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian`). In particular the identity vertex
-of `C_{x/}` is initial (`SSet.coslice.isInitialVertex_idVertex`). If the edges of a cone at the two
-ends of an edge of the diagram are equivalences, then the diagram sends that edge to an equivalence
-(`SSet.slice.isEquivalence_map_of_isEquivalence_edge`).
+of `C_{x/}` is initial (`SSet.coslice.isInitialVertex_idVertex`). If the edges of a cone over a
+diagram in a quasicategory at the two ends of an edge of the diagram are equivalences, then the
+diagram sends that edge to an equivalence (`SSet.slice.isEquivalence_map_of_isEquivalence_edge`).
 
 ## References
 
@@ -186,8 +186,8 @@ lemma exists_isLimit_const [Quasicategory C] (x : C _⦋0⦌) :
   exact ⟨c, (isLimit_iff_isEquivalence_edge c _).2
     ((Edge.isEquivalence_iff_of_edge_eq hc).2 (Edge.isEquivalence_id x))⟩
 
-/-- If the edges of a cone at the two ends of an edge `e` of the diagram are equivalences, then the
-diagram sends `e` to an equivalence. -/
+/-- If the edges of a cone over a diagram in a quasicategory at the two ends of an edge `e` of the
+diagram are equivalences, then the diagram sends `e` to an equivalence. -/
 lemma isEquivalence_map_of_isEquivalence_edge [Quasicategory C] {p : K ⟶ C}
     (c : (slice p) _⦋0⦌) {x y : K _⦋0⦌} (e : K.Edge x y) (hx : (edge c x).IsEquivalence)
     (hy : (edge c y).IsEquivalence) : (e.map p).IsEquivalence := by

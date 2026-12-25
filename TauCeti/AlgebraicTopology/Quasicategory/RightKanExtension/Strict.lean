@@ -11,7 +11,6 @@ import TauCeti.AlgebraicTopology.Quasicategory.CategoricalFibration.Core
 import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.TerminalVertex
 import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
 import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Basic
-import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Interval
 import TauCeti.AlgebraicTopology.SimplicialSet.Join.Cylinder
 
 /-!
@@ -100,7 +99,10 @@ theorem isLimit_pointwiseCone {α : Homotopy (i ≫ G) F} (hα : IsRightKanExten
   have hc' := (isRightKanExtension_iff_forall α).1 hα b c hc
   -- The final end of this cone has an edge to the pointwise cone of `G'`, lying over the component
   -- of `β` at `b`.
-  let j : Δ[1] ⟶ Δ[0] ⊗ Δ[1] := lift (stdSimplex.isTerminalObj₀.from _) (𝟙 _)
+  let v : Δ[0] _⦋0⦌ := yonedaEquiv (𝟙 _)
+  let j : Δ[1] ⟶ Δ[0] ⊗ Δ[1] := lift (const v) (𝟙 _)
+  have hj : j = yonedaEquiv.symm (verticalEdge v) :=
+    yonedaEquiv.eq_symm_apply.2 (yonedaEquiv_lift_const_id v)
   let φ : Δ[1] ⟶ slice (comma.π i b ≫ F) := slice.homEquiv.symm
     ⟨join.map j (𝟙 _) ≫ join.leftCylinder Δ[0] (comma i b) ≫ Ψ, by simp [Ψ, ← h]⟩
   have hφ (k : Fin 2) : (slice.objEquiv ((slice (comma.π i b ≫ F)).δ k (yonedaEquiv φ))).val =
@@ -110,12 +112,14 @@ theorem isLimit_pointwiseCone {α : Homotopy (i ≫ G) F} (hα : IsRightKanExten
   have hφ₀ : (slice (comma.π i b ≫ F)).δ 1 (yonedaEquiv φ) =
       (comma.restrictEnd i α b).app _ c := by
     refine slice.objEquiv.injective (Subtype.ext ?_)
-    rw [hφ, δ_one_comp_lift_from_id, join.map_ι₀_id_leftCylinder_assoc,
+    rw [hφ, hj, stdSimplex.δ_comp_yonedaEquiv_symm, δ_one_verticalEdge, ← yonedaEquiv_symm_comp,
+      Equiv.symm_apply_apply, Category.id_comp, join.map_ι₀_id_leftCylinder_assoc,
       slice.objEquiv_map_app_coe, Equiv.apply_symm_apply, Category.comp_id,
       join.map_id_ι₁_rightCylinder_assoc]
   have hφ₁ : (slice (comma.π i b ≫ F)).δ 0 (yonedaEquiv φ) = comma.pointwiseCone i b G' h := by
     refine slice.objEquiv.injective (Subtype.ext ?_)
-    rw [hφ, δ_zero_comp_lift_from_id, join.map_ι₁_id_leftCylinder_assoc,
+    rw [hφ, hj, stdSimplex.δ_comp_yonedaEquiv_symm, δ_zero_verticalEdge, ← yonedaEquiv_symm_comp,
+      Equiv.symm_apply_apply, Category.id_comp, join.map_ι₁_id_leftCylinder_assoc,
       comma.objEquiv_pointwiseCone_coe, ι₁_comp_assoc, β.h₁]
   let e : (slice (comma.π i b ≫ F)).Edge _ _ := Edge.mk (yonedaEquiv φ) hφ₀ hφ₁
   have he : e.edge = yonedaEquiv φ := rfl

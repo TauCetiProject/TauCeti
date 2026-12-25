@@ -30,6 +30,8 @@ Equivalently, every simplex boundary whose first vertex is `x` extends to a simp
 projection `X_{x/} ⟶ X` from the coslice under `x` is a trivial fibration
 (`SSet.isInitialVertex_iff_rlp_monomorphisms_π`): it is the opposite of the projection from the
 slice of `Xᵒᵖ` over `x`, which is a trivial fibration exactly when `x` is terminal in `Xᵒᵖ`.
+It follows that the inclusion of an initial vertex is left anodyne
+(`SSet.IsInitialVertex.leftAnodyneExtensions_const`).
 
 Through the identification of the edges and `2`-simplices of `Xᵒᵖ` with those of `X`
 (`SSet.Edge.opEquiv`, `SSet.Edge.CompStruct.opEquiv`), the properties of terminal vertices give
@@ -46,8 +48,7 @@ Terminal vertices of `X` are the initial vertices of `Xᵒᵖ`
 (`CategoryTheory.nerve.opIso`), a vertex of the nerve of a category is initial exactly when it is
 an initial object (`CategoryTheory.nerve.isInitialVertex_iff`), and the first vertex of `Δ[n]` is
 initial (`SSet.stdSimplex.isInitialVertex_zero`). Every vertex of a terminal simplicial set, such
-as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`). The inclusion of an initial vertex is
-left anodyne (`SSet.IsInitialVertex.leftAnodyneExtensions_const`). A simplicial set with an initial
+as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`). A simplicial set with an initial
 vertex or a terminal vertex is weakly contractible (`SSet.IsInitialVertex.isWeaklyContractible`,
 `SSet.IsTerminalVertex.isWeaklyContractible`). Trivial fibrations preserve and reflect initial
 vertices and terminal vertices (`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`,

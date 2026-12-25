@@ -30,6 +30,8 @@ prism `P ⊗ Δ[n]` over the face opposite to the vertex `i`, along `(S ⊗ Δ[n
 
 * `SSet.prismLast_whiskerRight`, `SSet.prismLast_whiskerLeft_δ_zero`: the last end is compatible
   with maps of the base and with the face opposite to the vertex `0`.
+* `SSet.preimage_fstStdSimplexZeroIso_hom`: the part `(S ⊗ Δ[0]) ∪ (P ⊗ ∂Δ[0])` of the prism over
+  `Δ[0]` is the preimage of `S`.
 * `SSet.preimage_unionProd_horn`, `SSet.range_whiskerLeft_δ_sup_unionProd_horn`: the intersection
   and the union of the part over the horn with the prism over the missing face.
 * `SSet.isPushout_prismFace`: the gluing square.
@@ -75,6 +77,14 @@ lemma fstStdSimplexZeroIso_inv_eq_prismLast {P : SSet.{u}} :
   exact congrArg (CartesianMonoidalCategory.lift (𝟙 P)) (stdSimplex.isTerminalObj₀.hom_ext _ _)
 
 variable {P : SSet.{u}} (S : P.Subcomplex) {n : ℕ} (i : Fin (n + 2))
+
+/-- Under the projection `P ⊗ Δ[0] ≅ P`, a subcomplex `S` of `P` corresponds to the part
+`(S ⊗ Δ[0]) ∪ (P ⊗ ∂Δ[0])` of the prism over `Δ[0]`. -/
+lemma preimage_fstStdSimplexZeroIso_hom :
+    S.preimage (fstStdSimplexZeroIso P).hom = unionProd S ∂Δ[0] := by
+  ext d x
+  rw [mem_unionProd_iff, boundary_zero, fstStdSimplexZeroIso_hom]
+  exact ⟨Or.inr, fun h ↦ h.resolve_left (by simp)⟩
 
 /-- The part of a prism over a horn lies in its part over the boundary. -/
 lemma unionProd_horn_le_unionProd_boundary :

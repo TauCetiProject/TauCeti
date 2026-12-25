@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Edge
 public import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Comma
+import Mathlib.CategoryTheory.LiftingProperties.Limits
 import TauCeti.AlgebraicTopology.Quasicategory.Final.Colimit
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.ConeExtension
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Join
@@ -17,13 +19,16 @@ import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Join
 Let `i : A ⟶ B` be a map from a simplicial set to a quasicategory and `a` a vertex of `A`. The comma
 simplicial set `A ×_B B_{i a/}` has a vertex given by `a` and the identity of `i a`
 (`SSet.comma.idVertex`). If the projection to the coslice lifts against boundary inclusions of
-positive dimension, for instance if `i` is the inclusion of a full subcategory, then this vertex is
+positive dimension, for instance if `i` is the inclusion of a full subcategory
+(`SSet.comma.hasLiftingProperty_boundary_toCoslice_fullEnhancedSubcategory_ι`), then this vertex is
 initial. In this case the pointwise cone at `i a` of every map from `B` to a quasicategory is a
 limit cone, and restricting cones in a quasicategory over the comma diagram to the identity vertex
 (`SSet.comma.restrictIdVertex`) is a trivial fibration.
 
 ## Main results
 
+* `SSet.comma.hasLiftingProperty_boundary_toCoslice_fullEnhancedSubcategory_ι`: the lifting property
+  for the inclusion of a full subcategory.
 * `SSet.comma.isInitialVertex_idVertex`, `SSet.comma.rlp_restrictIdVertex`,
   `SSet.comma.isLimit_pointwiseCone_app`: the identity vertex is initial, with the two consequences
   above.
@@ -47,6 +52,15 @@ namespace SSet
 variable {A B C : SSet.{u}}
 
 namespace comma
+
+/-- The comparison from the comma simplicial set of a full subcategory to the coslice lifts against
+boundary inclusions of positive dimension, since these are surjective on vertices. -/
+lemma hasLiftingProperty_boundary_toCoslice_fullEnhancedSubcategory_ι (P : B _⦋0⦌ → Prop)
+    (b : B _⦋0⦌) (n : ℕ) :
+    HasLiftingProperty ∂Δ[n + 1].ι (toCoslice (B.fullEnhancedSubcategory P).ι b) := by
+  have := hasLiftingProperty_fullEnhancedSubcategory_ι P ∂Δ[n + 1].ι
+    fun x ↦ ⟨⟨x, by rw [boundary_obj_eq_univ 0 (n + 1)]; trivial⟩, rfl⟩
+  exact (isPullback (B.fullEnhancedSubcategory P).ι b).hasLiftingProperty _
 
 variable (i : A ⟶ B) (a : A _⦋0⦌)
 

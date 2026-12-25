@@ -21,8 +21,10 @@ a trivial fibration too. The proof is an induction on `n`: the union over `∂Δ
 from the union over the horn `Λ[n + 1, 0]`, whose inclusion into the prism is left anodyne, by
 gluing the prism over the face opposite to the vertex `0` (`SSet.isPushout_prismFace`).
 
-As a consequence, for a diagram on `(S ⊗ Δ[n + 1]) ∪ (P ⊗ ∂Δ[n + 1])` and a vertex `p` of `P` whose
-inclusion is left anodyne, cones restrict to the vertex `(p, 0)` by a trivial fibration.
+As a consequence, consider a diagram on `(S ⊗ Δ[n + 1]) ∪ (P ⊗ ∂Δ[n + 1])` in a quasicategory such
+that, over the last vertex of `Δ[n + 1]`, the restriction of cones from `P` to `S` is a trivial
+fibration, and a vertex `p` of `P` whose inclusion is left anodyne. Then cones over this diagram
+restrict to the vertex `(p, 0)` by a trivial fibration.
 
 ## Main results
 
@@ -67,12 +69,6 @@ private lemma leftAnodyneExtensions_unionProd_horn_ι (n : ℕ) :
     leftAnodyneExtensions (unionProd S Λ[n + 1, 0]).ι :=
   leftAnodyneExtensions_unionProd_ι _ _ (.horn_ι (Fin.last_pos))
 
-private lemma preimage_fstStdSimplexZeroIso_hom :
-    S.preimage (fstStdSimplexZeroIso P).hom = unionProd S ∂Δ[0] := by
-  ext d x
-  rw [mem_unionProd_iff, boundary_zero, fstStdSimplexZeroIso_hom]
-  exact ⟨Or.inr, fun h ↦ h.resolve_left (by simp)⟩
-
 variable [Quasicategory C]
 
 /-- **Cones over a prism.** Let `S` be a subcomplex of `P` and `Φ : P ⊗ Δ[n] ⟶ C` a diagram in a
@@ -86,7 +82,7 @@ theorem slice.rlp_map_unionProd_boundary_ι (n : ℕ) (Φ : P ⊗ Δ[n] ⟶ C)
   induction n with
   | zero =>
     let e := Subcomplex.isoOfPreimageEq (fstStdSimplexZeroIso P).symm
-      (preimage_fstStdSimplexZeroIso_hom (S := S))
+      (preimage_fstStdSimplexZeroIso_hom S)
     have he : e.hom ≫ (unionProd S ∂Δ[0]).ι = S.ι ≫ prismLast P 0 := by
       rw [Subcomplex.isoOfPreimageEq_hom_ι, Iso.symm_hom, fstStdSimplexZeroIso_inv_eq_prismLast]
     have : IsIso (prismLast P 0) := by
