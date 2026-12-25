@@ -17,7 +17,9 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 Constant-vector holomorphic contraction and its anticommutation with `∂bar` apply to smooth
 forms on complex normed spaces and their open subsets, in arbitrary dimension. The
 anticommutation of the ambient contraction `SmoothForm.holInterior` is the case of the whole
-space.
+space. As an application, the coefficients on constant vectors of a `∂bar`-closed form of type
+`(p,0)` on an open subset are holomorphic
+(`TauCeti.SmoothForm.IsOfType.mdifferentiable_apply_of_delBar_eq_zero`).
 -/
 
 public section
