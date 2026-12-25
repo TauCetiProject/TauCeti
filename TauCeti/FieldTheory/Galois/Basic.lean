@@ -36,7 +36,9 @@ This file collects extensions to `Mathlib/FieldTheory/Galois/Basic.lean`:
   a quantity alternating with the Galois action can be described uniformly in `σ` rather than by
   cases; `WeierstrassCurve.quadraticTwistPointEquiv_map_eq_quadraticCharacter_smul_map` is the
   intended consumer. Mathlib's `quadraticChar` is a different object — the Legendre symbol of a
-  finite field, not a character of a Galois group.
+  finite field, not a character of a Galois group. The quadratic character is injective
+  (`Algebra.IsQuadraticExtension.quadraticCharacter_injective`), so `Gal(L/K)` is cyclic
+  (`Algebra.IsQuadraticExtension.isCyclic_algEquiv`).
   For a separable quadratic extension, `Algebra.IsQuadraticExtension.quadraticCharacterEquiv`
   identifies the Galois group with the two signs.
 
@@ -57,7 +59,8 @@ repository's convention for adapted material, the upstream authorship is credite
 than in the copyright header. Only the results consumed downstream are adapted here;
 `AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow`, the three fixing-subgroup lemmas and
 `IsGalois.of_fieldRange_sup_fieldRange_eq_top` are additional results. The sign isomorphism
-and its evaluation lemmas build on the quadratic character here independently of FLT.
+and its evaluation lemmas, and the injectivity and cyclicity results, build on the quadratic
+character here independently of FLT.
 -/
 
 public section
@@ -257,6 +260,15 @@ theorem quadraticCharacter_eq_neg_one_iff {σ : L ≃ₐ[K] L} :
     quadraticCharacter K L σ = -1 ↔ σ ≠ 1 := by
   classical
   simp [quadraticCharacter]
+
+/-- The quadratic character is injective: only the identity goes to `1`. -/
+theorem quadraticCharacter_injective : Function.Injective (quadraticCharacter K L) :=
+  (injective_iff_map_eq_one _).2 fun _ ↦ (quadraticCharacter_eq_one_iff K L).1
+
+/-- The automorphism group of a quadratic extension is cyclic: the quadratic character embeds it
+into `ℤˣ`. In particular it is commutative. -/
+instance isCyclic_algEquiv : IsCyclic (L ≃ₐ[K] L) :=
+  isCyclic_of_injective _ (quadraticCharacter_injective K L)
 
 variable [Algebra.IsSeparable K L]
 
