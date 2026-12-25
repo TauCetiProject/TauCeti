@@ -96,6 +96,9 @@ expected products without any independence assumption.
 * `MeasureTheory.sq_lintegral_le`: lower-integral Cauchy–Schwarz inequality; if `f` and `g` are
   a.e. measurable and `h x ^ 2 ≤ f x * g x` almost everywhere with respect to `μ`, then
   `(∫⁻ x, h x ∂μ) ^ 2 ≤ (∫⁻ x, f x ∂μ) * (∫⁻ x, g x ∂μ)`.
+* `MeasureTheory.sq_lintegral_le_lintegral_sq_mul_measure_of_support_subset`: the lower-integral
+  Cauchy–Schwarz bound `(∫⁻ x, h x ∂μ) ^ 2 ≤ (∫⁻ x, h x ^ 2 ∂μ) * μ S` for `h` supported in
+  `S`, with no measurability of `h` or `S`.
 * `MeasureTheory.MemLp.sq_integral_eq_measureReal_univ_mul_integral_sq_iff`: for a finite measure
   `μ` and a real function `f` in `L²(μ)`, equality `(∫ f) ^ 2 = μ(univ) ∫ f ^ 2` in the
   Cauchy–Schwarz inequality against the constant function `1` holds exactly when `f` is a.e. equal
@@ -622,6 +625,29 @@ theorem sq_lintegral_le {Z : Type*} [MeasurableSpace Z] {μ : Measure Z} {f g h 
         lintegral_mono_ae (h_sq.mono fun _ hx ↦ ENNReal.sq_le_mul_iff.mp hx)
     _ ≤ (∫⁻ x, f x ∂μ) ^ (2 : ℝ)⁻¹ * (∫⁻ x, g x ∂μ) ^ (2 : ℝ)⁻¹ :=
         ENNReal.lintegral_mul_norm_pow_le hf hg (by positivity) (by positivity) (by norm_num)
+
+/-- **Cauchy–Schwarz inequality for a function supported in a set.** If `h` vanishes outside
+`S`, then `(∫⁻ x, h x ∂μ) ^ 2 ≤ (∫⁻ x, h x ^ 2 ∂μ) * μ S`. Neither `h` nor `S` need be
+measurable. -/
+theorem sq_lintegral_le_lintegral_sq_mul_measure_of_support_subset {Z : Type*}
+    [MeasurableSpace Z] {μ : Measure Z} {h : Z → ℝ≥0∞} {S : Set Z}
+    (hS : Function.support h ⊆ S) :
+    (∫⁻ x, h x ∂μ) ^ 2 ≤ (∫⁻ x, h x ^ 2 ∂μ) * μ S := by
+  -- Replace `h` by a measurable function below it with the same integral.
+  obtain ⟨g, hg, hgh, hint⟩ := exists_measurable_le_lintegral_eq μ h
+  have hle : ∀ x, g x ^ 2 ≤ g x ^ 2 * (toMeasurable μ S).indicator 1 x := fun x ↦ by
+    by_cases hx : x ∈ toMeasurable μ S
+    · simp [hx]
+    · have h0 : h x = 0 := Function.notMem_support.1 fun h ↦ hx (subset_toMeasurable μ S (hS h))
+      simp [nonpos_iff_eq_zero.1 (h0 ▸ hgh x)]
+  have hT := measurableSet_toMeasurable μ S
+  calc (∫⁻ x, h x ∂μ) ^ 2 = (∫⁻ x, g x ∂μ) ^ 2 := by rw [hint]
+    _ ≤ (∫⁻ x, g x ^ 2 ∂μ) * μ S := by
+        simpa [lintegral_indicator_one hT] using sq_lintegral_le (μ := μ)
+          (hg.pow_const 2).aemeasurable (measurable_one.indicator hT).aemeasurable (.of_forall hle)
+    _ ≤ (∫⁻ x, h x ^ 2 ∂μ) * μ S := by
+        gcongr with x
+        exact hgh x
 
 /-- **The equality case of the Cauchy–Schwarz inequality against a constant.** For a finite
 measure `μ` and a real function `f` in `L²(μ)`, `(∫ f) ^ 2 = μ(univ) ∫ f ^ 2` if and only if `f` is

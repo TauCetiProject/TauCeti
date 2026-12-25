@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.Prod
+import TauCeti.MeasureTheory.Group.Convolution.Support
 
 /-!
 # Convolution of scalar functions on a group
@@ -44,6 +45,10 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
 * `MeasureTheory.mconvolution_comp_mul_left`, `MeasureTheory.mconvolution_comp_mul_right`:
   convolution commutes with left translation of the first factor and with right translation of
   the second.
+* `MeasureTheory.support_mconvolution_subset`: the support of a convolution is contained in the
+  product of the supports of its factors.
+* `MeasureTheory.mconvolution_comp_inv_apply`: inversion exchanges the factors,
+  `((g ∘ ·⁻¹) ⋆ₘ[μ] (f ∘ ·⁻¹)) x = (f ⋆ₘ[μ] g) x⁻¹`, for a left-invariant measure.
 * `MeasureTheory.mconvolution_assoc_apply`: pointwise associativity
   `((f ⋆ₘ[ν] g) ⋆ₘ[μ] h) x = (f ⋆ₘ[ν] (g ⋆ₘ[μ] h)) x` when the triple product
   `(y, z) ↦ f y * g z * h ((y * z)⁻¹ * x)` is integrable on `ν.prod μ`, and
@@ -82,6 +87,7 @@ public section
 namespace MeasureTheory
 
 open Measure
+open scoped Pointwise
 
 variable {G 𝕜 : Type*} {mG : MeasurableSpace G} [RCLike 𝕜]
 
@@ -191,6 +197,18 @@ theorem mconvolution_comp_mul_left [MeasurableMul G] [μ.IsMulLeftInvariant] (x 
   simp only [mconvolution_def]
   rw [← integral_mul_left_eq_self (fun z ↦ f z * g (z⁻¹ * (x * y))) x]
   simp [mul_assoc]
+
+/-- The support of a convolution is contained in the product of the supports of its factors. -/
+theorem support_mconvolution_subset (f g : G → 𝕜) :
+    Function.support (f ⋆ₘ[μ] g) ⊆ Function.support f * Function.support g :=
+  TauCeti.support_integral_subset_mul μ fun _ _ h ↦ mul_ne_zero_iff.1 h
+
+/-- Inversion exchanges the factors of a convolution for a left-invariant measure:
+`((g ∘ ·⁻¹) ⋆ₘ[μ] (f ∘ ·⁻¹)) x = (f ⋆ₘ[μ] g) x⁻¹`. -/
+theorem mconvolution_comp_inv_apply [MeasurableMul G] [μ.IsMulLeftInvariant] (f g : G → 𝕜)
+    (x : G) : ((fun y ↦ g y⁻¹) ⋆ₘ[μ] fun y ↦ f y⁻¹) x = (f ⋆ₘ[μ] g) x⁻¹ := by
+  rw [mconvolution_def, mconvolution_def, ← integral_mul_left_eq_self _ x]
+  simp [mul_comm]
 
 variable [SFinite μ] [SFinite ν]
 

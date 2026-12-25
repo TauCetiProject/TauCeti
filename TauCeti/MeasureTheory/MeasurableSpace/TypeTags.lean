@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
+public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
-# Measurable singletons on the `Additive` and `Multiplicative` type tags
+# Measurable spaces on the `Additive` and `Multiplicative` type tags
 
 `Mathlib.MeasureTheory.MeasurableSpace.Constructions` equips the type tags `Additive α` and
 `Multiplicative α` with the σ-algebra of `α` (mapped along `Additive.ofMul` and
@@ -17,15 +17,19 @@ However, Mathlib does not register `MeasurableSingletonClass` on either type tag
 search does not find `MeasurableSingletonClass (Additive α)` or
 `MeasurableSingletonClass (Multiplicative α)` from `[MeasurableSingletonClass α]`.
 
-This file supplies both definitional transport instances at the measurable-space level, depending
-only on `Mathlib.MeasureTheory.MeasurableSpace.Constructions` without pulling in group or
-Haar-measure theory.
+This file supplies both definitional transport instances at the measurable-space level, without
+pulling in group or Haar-measure theory. It also records that `Multiplicative.ofAdd` is a
+measurable embedding.
 
 ## Main definitions
 
 * `Additive.instMeasurableSingletonClass`: `Additive α` inherits measurable singletons from `α`.
 * `Multiplicative.instMeasurableSingletonClass`: `Multiplicative α` inherits measurable singletons
   from `α`.
+
+## Main results
+
+* `TauCeti.measurableEmbedding_ofAdd`: `Multiplicative.ofAdd` is a measurable embedding.
 -/
 
 public section
@@ -45,3 +49,8 @@ instance instMeasurableSingletonClass {α : Type*} [MeasurableSpace α]
     [h : MeasurableSingletonClass α] : MeasurableSingletonClass (Multiplicative α) := h
 
 end Multiplicative
+
+/-- `Multiplicative.ofAdd` is a measurable embedding. -/
+theorem TauCeti.measurableEmbedding_ofAdd {α : Type*} [MeasurableSpace α] :
+    MeasurableEmbedding (Multiplicative.ofAdd : α → Multiplicative α) :=
+  MeasurableEquiv.multiplicative.measurableEmbedding
