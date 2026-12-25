@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.MvPolynomial.MahlerMeasure
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Integral.Pi
-import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 
 /-!
 # Landau's inequality in several variables

@@ -16,7 +16,9 @@ pseudo-gradient `X`. The compactified space of trajectories from `p` to `r` is r
 records of broken trajectories on a family of levels `c`
 (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectoryRecords`): the families of their points on
 these levels. This file shows that the realization does not depend on the levels, as long as they
-are dense between `f r` and `f p` and avoid the critical values.
+are dense between `f r` and `f p` and avoid the critical values. Such levels exist for every Morse
+function on a compact manifold (`TauCeti.IsMorse.exists_levels`, in
+`TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels`).
 
 A record `w` on the levels `c` determines the point of its broken trajectory on every level `a`
 (`TauCeti.IsAdaptedPseudoGradient.morseLevelPoint`), continuously in `w` and `a`. Reading these

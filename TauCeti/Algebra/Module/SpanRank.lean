@@ -16,10 +16,12 @@ For a finitely generated submodule, its least number of generators is at most `n
 when it has a generating family indexed by `Fin n`; a shorter family can be padded with
 zeros.
 
-If `p ≤ q` are submodules with `p` finitely generated, the `spanFinrank` of `q` is bounded by
-those of `p` and the image of `q` in `M ⧸ p`. When `q` is finitely generated, this bounds its
-least number of generators: generators of `p` together with lifts of generators of the image
-generate `q`. For a non-finitely-generated submodule, `spanFinrank` is defined to be `0`.
+If `f` is a linear map and `q` a submodule with `q ⊓ ker f` finitely generated, the
+`spanFinrank` of `q` is bounded by those of `q ⊓ ker f` and of the image of `q`; for `p ≤ q`
+and `f` the quotient map by `p`, these are `p` and the image of `q` in `M ⧸ p`. When `q` is
+finitely generated, this bounds its least number of generators: generators of `q ⊓ ker f`
+together with lifts of generators of the image generate `q`. For a non-finitely-generated
+submodule, `spanFinrank` is defined to be `0`.
 
 ## Main results
 
@@ -29,6 +31,9 @@ generate `q`. For a non-finitely-generated submodule, `spanFinrank` is defined t
   generators as the list's length.
 * `Submodule.spanFinrank_restrictScalars_eq`: restricting scalars along a surjective
   `algebraMap` preserves `spanFinrank`.
+* `Submodule.spanFinrank_le_spanFinrank_map_add_spanFinrank_inf_ker`: for a linear map `f` and a
+  submodule `q` with `q ⊓ ker f` finitely generated,
+  `q.spanFinrank ≤ (q.map f).spanFinrank + (q ⊓ ker f).spanFinrank`.
 * `Submodule.spanFinrank_le_spanFinrank_map_mkQ_add_spanFinrank`: for `p ≤ q` with `p`
   finitely generated, `q.spanFinrank ≤ (q.map p.mkQ).spanFinrank + p.spanFinrank`.
 
@@ -97,7 +102,45 @@ end Submodule
 
 namespace Submodule
 
-variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- **Generators through a linear map.** For a linear map `f` and a submodule `q` whose
+intersection with the kernel of `f` is finitely generated, `q.spanFinrank` is at most the sum of
+the `spanFinrank`s of the image `q.map f` and of `q ⊓ ker f`. When `q` is finitely generated, this
+is a generator bound: generators of `q ⊓ ker f` and lifts to `q` of generators of the image
+generate `q`. For non-finitely-generated `q`, `q.spanFinrank` is defined to be `0`. -/
+theorem spanFinrank_le_spanFinrank_map_add_spanFinrank_inf_ker (f : M →ₗ[R] N) {q : Submodule R M}
+    (hq : (q ⊓ LinearMap.ker f).FG) :
+    q.spanFinrank ≤ (q.map f).spanFinrank + (q ⊓ LinearMap.ker f).spanFinrank := by
+  classical
+  by_cases hqfg : q.FG
+  swap
+  · simp [spanFinrank_of_not_fg hqfg]
+  obtain ⟨t, ht, htspan⟩ := (hqfg.map f).exists_span_finset_card_eq_spanFinrank
+  obtain ⟨s, hs, hsspan⟩ := hq.exists_span_finset_card_eq_spanFinrank
+  -- lift every element of the image `q.map f` to an element of `q`
+  have hlift (y : N) (hy : y ∈ q.map f) : ∃ x ∈ q, f x = y := mem_map.1 hy
+  choose! g hgq hgf using hlift
+  have ht' (y : N) (hy : y ∈ t) : y ∈ q.map f := htspan ▸ subset_span hy
+  set L := span R (t.image g : Set M)
+  have hL : L ≤ q := span_le.2 fun x hx ↦ by
+    obtain ⟨y, hy, rfl⟩ := Finset.mem_coe.1 hx |> Finset.mem_image.1
+    exact hgq y (ht' y hy)
+  have hLmap : L.map f = q.map f := by
+    rw [map_span, Finset.coe_image, ← Set.image_comp, ← htspan]
+    exact congrArg (span R) (Set.EqOn.image_eq_self (f := f ∘ g) fun y hy ↦ hgf y (ht' y hy))
+  -- every `x ∈ q` differs from an element of `L` by an element of `q ⊓ ker f`
+  have hqle : q ≤ L ⊔ (q ⊓ LinearMap.ker f) := fun x hx ↦ by
+    obtain ⟨z, hz, hzx⟩ := mem_map.1 (hLmap ▸ mem_map_of_mem hx : f x ∈ L.map f)
+    exact mem_sup.2 ⟨z, hz, x - z, ⟨sub_mem hx (hL hz), by simp [hzx]⟩, add_sub_cancel _ _⟩
+  have hspan : span R (s ∪ t.image g : Finset M) = q := by
+    rw [Finset.coe_union, span_union, hsspan, sup_comm]
+    exact le_antisymm (sup_le hL inf_le_left) hqle
+  calc q.spanFinrank ≤ (s ∪ t.image g).card := hspan ▸
+        (spanFinrank_span_le_ncard_of_finite (Finset.finite_toSet _)).trans_eq
+          (Set.ncard_coe_finset _)
+    _ ≤ s.card + t.card := (Finset.card_union_le _ _).trans (by grw [Finset.card_image_le])
+    _ = _ := by omega
 
 /-- If `p ≤ q` are submodules with `p` finitely generated, then `q.spanFinrank` is at most the
 sum of the `spanFinrank`s of `p` and of the image of `q` in `M ⧸ p`. When `q` is finitely
@@ -105,25 +148,8 @@ generated, this is a generator bound: generators of `p` and lifts of generators 
 generate `q`. For non-finitely-generated `q`, `q.spanFinrank` is defined to be `0`. -/
 theorem spanFinrank_le_spanFinrank_map_mkQ_add_spanFinrank {p q : Submodule R M} (hpq : p ≤ q)
     (hp : p.FG) : q.spanFinrank ≤ (q.map p.mkQ).spanFinrank + p.spanFinrank := by
-  classical
-  by_cases hq : q.FG
-  swap
-  · simp [spanFinrank_of_not_fg hq]
-  obtain ⟨t, ht, htspan⟩ := (hq.map p.mkQ).exists_span_finset_card_eq_spanFinrank
-  obtain ⟨s, hs, hsspan⟩ := hp.exists_span_finset_card_eq_spanFinrank
-  let g : M ⧸ p → M := Function.surjInv p.mkQ_surjective
-  have hg : ∀ y, p.mkQ (g y) = y := Function.surjInv_eq p.mkQ_surjective
-  -- generators of `p` together with lifts of generators of the image of `q` generate `q`
-  have hspan : span R (s ∪ t.image g : Finset M) = q := by
-    have hlift : (span R (t.image g : Set M)).map p.mkQ = q.map p.mkQ := by
-      simp [← htspan, ← span_image, Set.image_image, hg]
-    have hsup := congrArg (comap p.mkQ) hlift
-    rw [comap_map_mkQ, comap_map_mkQ, sup_eq_right.mpr hpq] at hsup
-    rw [Finset.coe_union, span_union, hsspan, hsup]
-  calc q.spanFinrank ≤ (s ∪ t.image g).card := hspan ▸
-        (spanFinrank_span_le_ncard_of_finite (Finset.finite_toSet _)).trans_eq
-          (Set.ncard_coe_finset _)
-    _ ≤ s.card + t.card := (Finset.card_union_le _ _).trans (by grw [Finset.card_image_le])
-    _ = _ := by omega
+  have h : q ⊓ LinearMap.ker p.mkQ = p := by rw [ker_mkQ, inf_eq_right.2 hpq]
+  have := spanFinrank_le_spanFinrank_map_add_spanFinrank_inf_ker p.mkQ (q := q) (by rwa [h])
+  rwa [h] at this
 
 end Submodule

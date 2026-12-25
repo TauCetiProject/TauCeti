@@ -40,10 +40,11 @@ polynomial congruent to `X ^ d` modulo an ideal of small elements.
 Applied to the equation of integrality mapped into an `R`-algebra, the root bound shows that such
 an `f` which is at most `1` on the image of `R` is at most `1` on every element integral over `R`
 (`IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul_of_mul_le`). This is the common argument
-behind the bounds for nonarchimedean absolute values (`AbsoluteValue.apply_le_one_of_isIntegral`)
-and for power-multiplicative ultrametric seminorms (`IsUltrametricDist.norm_le_one_of_isIntegral`).
-Mathlib's `IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul` is the case of bundled ring
-seminorms with values in a strictly ordered semiring.
+behind the bounds for power-multiplicative ultrametric seminorms
+(`IsUltrametricDist.norm_le_one_of_isIntegral`). Mathlib's
+`IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul` is the case of bundled ring seminorms with
+values in a strictly ordered semiring, and Mathlib's `IsNonarchimedean.apply_le_one_of_isIntegral`
+the case of absolute values.
 
 For real-valued `f` with `f 0 = 0`, taking `(d - i)`-th roots gives the root bound
 `Polynomial.Monic.apply_le_iSup_apply_coeff_rpow_of_eval_eq_zero` over every ring, in

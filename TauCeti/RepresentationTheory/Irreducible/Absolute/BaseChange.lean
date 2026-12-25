@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import Mathlib.RingTheory.TensorProduct.Free
+import TauCeti.Algebra.MonoidAlgebra.Center
 import TauCeti.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.LinearAlgebra.Matrix.Spanning
 
@@ -24,6 +25,11 @@ absolute irreducibility is unchanged by extension of scalars to any field.
 
 * `Representation.isAbsolutelyIrreducible_baseChange_of_baseChange`: absolute irreducibility of one
   fibre of a representation on a finite free module passes to every field containing the ring.
+* `Representation.asAlgebraHom_eq_zero_or_eq_one_of_isAbsolutelyIrreducible_baseChange`: a central
+  idempotent of the monoid algebra over `A` acts as `0` or `1` when some fibre over a field
+  containing `A` is absolutely irreducible.
+* `Representation.asAlgebraHom_baseChange_mapRingHom_eq_one`: such an idempotent acting nontrivially
+  acts as the identity after every extension of scalars.
 * `Representation.isAbsolutelyIrreducible_baseChange_iff`: over a field, a representation is
   absolutely irreducible exactly when its extension of scalars to a field is.
 -/
@@ -67,6 +73,38 @@ theorem isAbsolutelyIrreducible_baseChange_of_baseChange [Module.Free A V] [Modu
   have h' := h.span_range_eq_top
   rw [span_range_baseChange_eq_top_iff (Module.Free.chooseBasis A V)] at h' ⊢
   exact TauCeti.span_range_algebraMap_comp_eq_top_of_span_eq_top h'
+
+/-- **Central idempotents act as `0` or `1`.** Let `ρ` be a representation of a monoid on a free
+module over a commutative ring `A` whose fibre over a field `K` containing `A` is absolutely
+irreducible. Then a central idempotent of `A[G]` acts on it as `0` or as `1`. -/
+theorem asAlgebraHom_eq_zero_or_eq_one_of_isAbsolutelyIrreducible_baseChange [Module.Free A V]
+    (K : Type*) [Field K] [Algebra A K] [FaithfulSMul A K]
+    (hρ : (baseChange K ρ).IsAbsolutelyIrreducible) {f : MonoidAlgebra A G}
+    (hf : IsIdempotentElem f) (hfc : f ∈ Subalgebra.center A (MonoidAlgebra A G)) :
+    ρ.asAlgebraHom f = 0 ∨ ρ.asAlgebraHom f = 1 := by
+  rcases asAlgebraHom_eq_zero_or_eq_one_of_span_range_eq_top hρ.span_range_eq_top
+    (hf.map (MonoidAlgebra.mapRingHom G (algebraMap A K)))
+    (MonoidAlgebra.mapRingHom_mem_center G (algebraMap A K) hfc) with h | h
+  · exact .inl ((LinearMap.baseChange_inj (R := A) (S := K) (M := V) (N := V)).1
+      (by rw [← asAlgebraHom_baseChange_mapRingHom, h, LinearMap.baseChange_zero]))
+  · exact .inr ((LinearMap.baseChange_inj (R := A) (S := K) (M := V) (N := V)).1
+      (by rw [← asAlgebraHom_baseChange_mapRingHom, h, LinearMap.baseChange_one]))
+
+/-- **A central idempotent acting nontrivially acts as `1` after every extension of scalars.** Let
+`ρ` be a representation of a monoid on a free module over a commutative ring `A` whose fibre over a
+field `K` containing `A` is absolutely irreducible. A central idempotent of `A[G]` that does not act
+on `ρ` as `0` acts as the identity on `B ⊗_A V` for every commutative `A`-algebra `B`. -/
+theorem asAlgebraHom_baseChange_mapRingHom_eq_one [Module.Free A V] (K : Type*) [Field K]
+    [Algebra A K] [FaithfulSMul A K] (hρ : (baseChange K ρ).IsAbsolutelyIrreducible)
+    {f : MonoidAlgebra A G} (hf : IsIdempotentElem f)
+    (hfc : f ∈ Subalgebra.center A (MonoidAlgebra A G)) (hfρ : ρ.asAlgebraHom f ≠ 0)
+    (B : Type*) [CommRing B] [Algebra A B] :
+    (baseChange B ρ).asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap A B) f) = 1 := by
+  have hone : ρ.asAlgebraHom f = 1 :=
+    (asAlgebraHom_eq_zero_or_eq_one_of_isAbsolutelyIrreducible_baseChange K hρ hf
+      hfc).resolve_left hfρ
+  rw [asAlgebraHom_baseChange_mapRingHom, hone, Module.End.one_eq_id, LinearMap.baseChange_id,
+    Module.End.one_eq_id]
 
 end Ring
 

@@ -36,7 +36,8 @@ integrable function, with uniqueness of measures with a given characteristic fun
 On `ℝ` the density is nonnegative, continuous and bounded by `(2π)⁻¹ * ∫ ‖φ‖` for every
 measure. Without integrability of `φ` the defining integral diverges and the density is zero, and
 it is also zero for a measure that is not finite, whose characteristic function vanishes
-(`MeasureTheory.Measure.charFunDensity_of_not_isFiniteMeasure`).
+(`MeasureTheory.Measure.charFunDensity_of_not_isFiniteMeasure`). It also vanishes for a point mass
+(`MeasureTheory.Measure.charFunDensity_dirac`).
 
 ## Main declarations
 
@@ -44,6 +45,8 @@ it is also zero for a measure that is not finite, whose characteristic function 
   characteristic function has density `(𝓕⁻ (φ ∘ ((-2π) • ·))).re`.
 * `MeasureTheory.Measure.charFunDensity`: the inversion density of a measure on `ℝ`.
 * `MeasureTheory.Measure.eq_withDensity_charFunDensity`: **the inversion theorem** on `ℝ`.
+* `MeasureTheory.Measure.charFunDensity_of_not_absolutelyContinuous`: the inversion density of a
+  measure that is not absolutely continuous with respect to Lebesgue measure is zero.
 * `MeasureTheory.Measure.charFunDensity_nonneg`, `MeasureTheory.Measure.continuous_charFunDensity`
   and `MeasureTheory.Measure.charFunDensity_le`: nonnegativity, continuity and the uniform bound.
 
@@ -83,7 +86,7 @@ theorem eq_withDensity_re_fourierInv_charFun {μ : Measure V} [IsFiniteMeasure �
   have hcont : Continuous F :=
     TauCeti.continuous_charFun_of_opensMeasurableSpace.comp (continuous_const_smul _)
   have := isFiniteMeasure_withDensity_ofReal
-    (TauCeti.integrable_fourierInv_of_posSemidef F hpd hint hcont).re.hasFiniteIntegral
+    (TauCeti.integrable_fourierInv_of_posSemidef F hpd hcont).re.hasFiniteIntegral
   refine TauCeti.Measure.ext_of_forall_integral_fourierAtom_eq fun v ↦ ?_
   rw [TauCeti.integral_fourierAtom_withDensity_re_fourierInv F hpd hint hcont v, hF]
 
@@ -141,6 +144,16 @@ theorem charFunDensity_of_not_integrable (h : ¬ Integrable (charFun μ))
     (x : ℝ) : charFunDensity μ x = 0 := by
   rw [charFunDensity_def, integral_undef ((integrable_cexp_mul_charFun_iff x).not.mpr h)]
   simp
+
+/-- The inversion density of a point mass vanishes: its characteristic function has modulus `1`. -/
+@[simp]
+theorem charFunDensity_dirac (c : ℝ) : charFunDensity (dirac c) = 0 := by
+  refine funext (charFunDensity_of_not_integrable fun h ↦ ?_)
+  have hnorm : (fun t ↦ ‖charFun (dirac c) t‖) = fun _ ↦ 1 := funext fun t ↦ by
+    simp only [charFun_dirac, Complex.norm_exp_ofReal_mul_I]
+  have h1 := h.norm
+  rw [hnorm, integrable_const_iff] at h1
+  simp [isFiniteMeasure_iff] at h1
 
 /-- The inversion density of a measure that is not finite vanishes, since its characteristic
 function does. -/
@@ -211,5 +224,17 @@ theorem eq_withDensity_charFunDensity [IsFiniteMeasure μ] (h : Integrable (char
     μ = volume.withDensity fun x ↦ ENNReal.ofReal (charFunDensity μ x) := by
   simp_rw [charFunDensity_eq_re_fourierInv]
   exact eq_withDensity_re_fourierInv_charFun h
+
+/-- The inversion density of a measure that is not absolutely continuous with respect to Lebesgue
+measure vanishes. If the measure is finite, its characteristic function is not integrable, since
+otherwise the inversion theorem would give it a density; if it is not finite, its characteristic
+function and its inversion density are zero by convention. -/
+@[simp]
+theorem charFunDensity_of_not_absolutelyContinuous (hμ : ¬ μ ≪ volume) : charFunDensity μ = 0 := by
+  by_cases hfin : IsFiniteMeasure μ
+  · refine funext (charFunDensity_of_not_integrable fun h ↦ hμ ?_)
+    rw [eq_withDensity_charFunDensity h]
+    exact withDensity_absolutelyContinuous _ _
+  · exact charFunDensity_of_not_isFiniteMeasure hfin
 
 end MeasureTheory.Measure

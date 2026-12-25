@@ -239,12 +239,8 @@ theorem blockDiagonalGL_mul_mul_inv_mem (g : ι → GL n R) {u : GL (n × ι) R}
 theorem blockDiagonalGL_mem_normalizer (g : ι → GL n R) :
     blockDiagonalGL n ι R g ∈
       Subgroup.normalizer (unitriangularSubgroup (Prod.snd : n × ι → ι) R : Set (GL (n × ι) R)) :=
-  by
-  refine Subgroup.mem_normalizer_iff.mpr fun u =>
-    ⟨blockDiagonalGL_mul_mul_inv_mem g, fun hu => ?_⟩
-  have := blockDiagonalGL_mul_mul_inv_mem g⁻¹ hu
-  simpa only [map_inv, inv_inv, mul_assoc, inv_mul_cancel_left, inv_mul_cancel, mul_one] using
-    this
+  blockTriangularGroup_le_normalizer_unitriangularSubgroup R Prod.snd <| by
+    simpa [mem_blockTriangularGroup_iff] using blockTriangular_blockDiagonal _
 
 namespace BlockUpperUnitriangularGroup
 

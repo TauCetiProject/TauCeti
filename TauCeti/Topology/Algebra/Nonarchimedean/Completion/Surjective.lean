@@ -59,7 +59,7 @@ private theorem image_closure_image_coe_mem_nhds {f : G →+ H} (hf : Continuous
   have hWbasis : (𝓝 (0 : Completion G)).HasAntitoneBasis fun n ↦ (W n : Set (Completion G)) :=
     ⟨by
       simpa only [hWcoe, coe_zero] using
-        hV.toHasBasis.hasBasis_of_isDenseInducing (isDenseInducing_coe (α := G)),
+        hV.toHasBasis.hasBasis_of_isDenseInducing (isDenseInducing_coe (X := G)),
       fun _ _ hmn ↦ by simpa only [hWcoe] using closure_mono (Set.image_mono (hV.antitone hmn))⟩
   -- `f` open makes each `f '' V n` an open subgroup of `H`, so the closure of its image is a
   -- neighbourhood of zero in the completion of `H`
@@ -95,7 +95,7 @@ theorem isOpenMap_completion [NonarchimedeanAddGroup G] [(𝓝 (0 : G)).IsCounta
   have hbasis : (𝓝 (0 : Completion G)).HasBasis (fun _ : ℕ ↦ True)
       fun n ↦ closure (((↑) : G → Completion G) '' (V n : Set G)) := by
     simpa only [coe_zero] using
-      hV.toHasBasis.hasBasis_of_isDenseInducing (isDenseInducing_coe (α := G))
+      hV.toHasBasis.hasBasis_of_isDenseInducing (isDenseInducing_coe (X := G))
   rw [IsTopologicalAddGroup.isOpenMap_iff_nhds_zero]
   intro S hS
   obtain ⟨n, -, hn⟩ := hbasis.mem_iff.mp hS
@@ -114,7 +114,7 @@ theorem surjective_completion [NonarchimedeanAddGroup G] [(𝓝 (0 : G)).IsCount
   have hcl : IsClosed ((F.range : AddSubgroup (Completion H)) : Set (Completion H)) :=
     AddSubgroup.isClosed_of_isOpen F.range (f.isOpenMap_completion hf hopen).isOpen_range
   have hdense : Dense ((F.range : AddSubgroup (Completion H)) : Set (Completion H)) := by
-    refine Dense.mono (fun y hy ↦ ?_) (denseRange_coe (α := H))
+    refine Dense.mono (fun y hy ↦ ?_) (denseRange_coe (X := H))
     obtain ⟨x, rfl⟩ := hy
     obtain ⟨g, rfl⟩ := hsurj x
     exact ⟨(g : Completion G), by rw [hF, AddMonoidHom.completion_coe]⟩
@@ -148,7 +148,7 @@ theorem ker_completion [NonarchimedeanAddGroup G] (f : G →+ H) (hf : Continuou
     set V : AddSubgroup G := (W : AddSubgroup (Completion G)).comap toCompl
     have hVopen : IsOpen (V : Set G) := W.isOpen.preimage (continuous_coe G)
     -- a point of `G` whose image lies in `x + W`
-    obtain ⟨_, hgW, g, rfl⟩ := (denseRange_coe (α := G)).inter_open_nonempty
+    obtain ⟨_, hgW, g, rfl⟩ := (denseRange_coe (X := G)).inter_open_nonempty
       ((fun w ↦ w - x) ⁻¹' W) (W.isOpen.preimage (continuous_sub_right x)) ⟨x, by simp⟩
     have hgW' : (g : Completion G) - x ∈ W := hgW
     -- `W` lies in the closure of the image of `V`, so the induced map carries it into the
@@ -156,7 +156,7 @@ theorem ker_completion [NonarchimedeanAddGroup G] (f : G →+ H) (hf : Continuou
     -- closure meets the image of `H` only in the image of `f '' V`
     have hWsub : (W : Set (Completion G)) ⊆ closure (((↑) : G → Completion G) '' (V : Set G)) := by
       intro w hw
-      refine closure_mono ?_ ((denseRange_coe (α := G)).open_subset_closure_inter W.isOpen hw)
+      refine closure_mono ?_ ((denseRange_coe (X := G)).open_subset_closure_inter W.isOpen hw)
       rintro _ ⟨hw', y, rfl⟩
       exact ⟨y, hw', rfl⟩
     have hfV : IsOpen ((V.map f : AddSubgroup H) : Set H) := by

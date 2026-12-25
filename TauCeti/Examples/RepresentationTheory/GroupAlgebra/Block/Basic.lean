@@ -28,8 +28,9 @@ Block idempotents (`TauCeti.IsBlockIdempotent`) of small group algebras, compute
   `3`-cycle), with sum `1` and product `0`; `1` is the only block of `𝔽₃[S₃]`.
 * **Lifts to `ℤ₂`**: the only block of `ℤ₂[1]` is `1`, although the maximal ideal `(2)` of `ℤ₂`
   is not nilpotent; the blocks `1 + r + r²` and `r + r²` of `𝔽₂[C₃]` lift to the blocks
-  `(1 + r + r²)/3` and `(2 - r - r²)/3` of `ℤ₂[C₃]`; the ordinary idempotents `(1 ± t)/2` are not
-  in `ℤ₂[C₂]`, whose only block is `1`.
+  `(1 + r + r²)/3` and `(2 - r - r²)/3` of `ℤ₂[C₃]`, and the blocks `1 + ρ + ρ²` and `ρ + ρ²` of
+  `𝔽₂[S₃]` lift to the blocks `(1 + ρ + ρ²)/3` and `(2 - ρ - ρ²)/3` of `ℤ₂[S₃]`; the
+  ordinary idempotents `(1 ± t)/2` are not in `ℤ₂[C₂]`, whose only block is `1`.
 
 The finite computations go through the criteria on coefficient functions
 `TauCeti.isBlockIdempotent_of_coeff` and `TauCeti.eq_of_isBlockIdempotent_of_coeff`, which `decide`
@@ -334,14 +335,15 @@ theorem isConj_s_iff (g : S₃) : IsConj g s ↔ g ≠ 1 ∧ g * g = 1 := by
   simp only [isConj_iff]
   decide +kernel
 
-/-- `1 + ρ + ρ²` is central in `𝔽₂[S₃]`. -/
-theorem one_add_of_ρ_add_of_ρ_sq_mem_center :
-    1 + of (ZMod 2) S₃ ρ + of (ZMod 2) S₃ (ρ ^ 2) ∈
-      Subalgebra.center (ZMod 2) (MonoidAlgebra (ZMod 2) S₃) := by
-  rw [← conjInvariants_top, mem_conjInvariants_iff_coeff]
-  simp only [Subgroup.mem_top, forall_const, coeff_add, add_apply, of_apply,
-    one_def, coeff_single, Finsupp.single_apply]
-  decide +kernel
+/-- `1 + ρ + ρ²` is central in `R[S₃]` for every commutative ring `R`. -/
+theorem one_add_of_ρ_add_of_ρ_sq_mem_center {R : Type*} [CommRing R] :
+    1 + of R S₃ ρ + of R S₃ (ρ ^ 2) ∈ Subalgebra.center R (MonoidAlgebra R S₃) := by
+  have h : 1 + of ℤ S₃ ρ + of ℤ S₃ (ρ ^ 2) ∈ Subalgebra.center ℤ (MonoidAlgebra ℤ S₃) := by
+    rw [← conjInvariants_top, mem_conjInvariants_iff_coeff]
+    simp only [Subgroup.mem_top, forall_const, coeff_add, add_apply, of_apply,
+      one_def, coeff_single, Finsupp.single_apply]
+    decide +kernel
+  simpa using mapRingHom_mem_center S₃ (Int.castRingHom R) h
 
 /-- `ρ + ρ²` is central in `𝔽₂[S₃]`. -/
 theorem of_ρ_add_of_ρ_sq_mem_center :
@@ -559,6 +561,80 @@ theorem isBlockIdempotent_smul_two_sub_r_sub_r_sq (hu : 3 * u = 1) :
   rw [← isBlockIdempotent_centerMapRingHom_toZMod_iff (G := C₃) (he.map toCenter),
     centerMapRingHom_toZMod_smul_two_sub_r_sub_r_sq hu]
   exact isBlockIdempotent_r_add_r_sq
+
+/-- The central element `u (1 + ρ + ρ²)` of `R[S₃]`, the multiple by `u` of the sum of the
+rotations. For `R = ℤ₂` and `u = 1/3` it is the block lifting the block `1 + ρ + ρ²` of
+`𝔽₂[S₃]`. -/
+noncomputable def smulRotationSumS₃ {R : Type*} [CommRing R] (u : R) :
+    Subalgebra.center R (MonoidAlgebra R S₃) :=
+  u • ⟨_, one_add_of_ρ_add_of_ρ_sq_mem_center⟩
+
+/-- `smulRotationSumS₃ u` is `u (1 + ρ + ρ²)`. -/
+theorem coe_smulRotationSumS₃ {R : Type*} [CommRing R] (u : R) :
+    (smulRotationSumS₃ u : MonoidAlgebra R S₃) =
+      u • (1 + of R S₃ ρ + of R S₃ (ρ ^ 2)) := by
+  rw [smulRotationSumS₃, Subalgebra.coe_smul]
+
+/-- A ring homomorphism `f` maps `u (1 + ρ + ρ²)` to `f(u) (1 + ρ + ρ²)`. -/
+theorem mapRingHom_smulRotationSumS₃ {A R : Type*} [CommRing A] [CommRing R] (f : A →+* R)
+    (u : A) : mapRingHom S₃ f (smulRotationSumS₃ u) =
+      f u • (1 + of R S₃ ρ + of R S₃ (ρ ^ 2)) := by
+  rw [coe_smulRotationSumS₃, mapRingHom_smul]
+  simp [of_apply]
+
+/-- `(1 + ρ + ρ²)/3` is idempotent, over every commutative ring in which `3` is invertible. -/
+theorem isIdempotentElem_smulRotationSumS₃ {R : Type*} [CommRing R] {u : R} (hu : 3 * u = 1) :
+    IsIdempotentElem (smulRotationSumS₃ u) := by
+  have h3 : of R S₃ ρ ^ 3 = 1 := by
+    rw [← map_pow, show (ρ : S₃) ^ 3 = 1 by decide, map_one]
+  refine Subtype.ext ?_
+  rw [Subalgebra.coe_mul, coe_smulRotationSumS₃, smul_mul_smul_comm, map_pow]
+  have hx : (1 + of R S₃ ρ + of R S₃ ρ ^ 2) * (1 + of R S₃ ρ + of R S₃ ρ ^ 2) =
+      (3 : R) • (1 + of R S₃ ρ + of R S₃ ρ ^ 2) := by
+    rw [ofNat_smul_eq_nsmul R 3]
+    linear_combination (norm := noncomm_ring) (1 + 1 + of R S₃ ρ) * h3
+  rw [hx, smul_smul]
+  congr 1
+  linear_combination u * hu
+
+/-- The reduction of `(1 + ρ + ρ²)/3 ∈ ℤ₂[S₃]` in `𝔽₂[S₃]` is the block `1 + ρ + ρ²`. -/
+theorem centerMapRingHom_toZMod_smulRotationSumS₃ (hu : 3 * u = 1) :
+    centerMapRingHom S₃ PadicInt.toZMod (smulRotationSumS₃ u) = blockOneS₃ := by
+  refine Subtype.ext ?_
+  rw [coe_centerMapRingHom, mapRingHom_smulRotationSumS₃, toZMod_eq_one hu, one_smul,
+    coe_blockOneS₃]
+
+/-- `(1 + ρ + ρ²)/3` is a block idempotent of `ℤ₂[S₃]`. -/
+theorem isBlockIdempotent_smulRotationSumS₃ (hu : 3 * u = 1) :
+    IsBlockIdempotent (smulRotationSumS₃ u) := by
+  rw [← isBlockIdempotent_centerMapRingHom_toZMod_iff (isIdempotentElem_smulRotationSumS₃ hu),
+    centerMapRingHom_toZMod_smulRotationSumS₃ hu]
+  exact isBlockIdempotent_blockOneS₃
+
+/-- `(2 - ρ - ρ²)/3 = 1 - (1 + ρ + ρ²)/3` in `ℤ₂[S₃]`. -/
+theorem smul_two_sub_ρ_sub_ρ_sq (hu : 3 * u = 1) :
+    u • (2 - of ℤ_[2] S₃ ρ - of ℤ_[2] S₃ (ρ ^ 2)) =
+      ((1 - smulRotationSumS₃ u : Subalgebra.center ℤ_[2] (MonoidAlgebra ℤ_[2] S₃)) :
+        MonoidAlgebra ℤ_[2] S₃) := by
+  have h : u • (3 : MonoidAlgebra ℤ_[2] S₃) = 1 := by
+    rw [Algebra.smul_def, ← map_ofNat (algebraMap ℤ_[2] (MonoidAlgebra ℤ_[2] S₃)), ← map_mul,
+      mul_comm, hu, map_one]
+  have hadd {R : Type} [Ring R] (x y : R) : 2 - x - y + (1 + x + y) = 3 := by
+    rw [← two_add_one_eq_three]
+    abel
+  rw [Subalgebra.coe_sub, Subalgebra.coe_one, coe_smulRotationSumS₃, eq_sub_iff_add_eq,
+    ← smul_add, hadd, h]
+
+/-- `1 - (1 + ρ + ρ²)/3 = (2 - ρ - ρ²)/3` is a block idempotent of `ℤ₂[S₃]`. -/
+theorem isBlockIdempotent_one_sub_smulRotationSumS₃ (hu : 3 * u = 1) :
+    IsBlockIdempotent (1 - smulRotationSumS₃ u) := by
+  refine (isBlockIdempotent_centerMapRingHom_toZMod_iff
+    (isIdempotentElem_smulRotationSumS₃ hu).one_sub).1 ?_
+  have h : centerMapRingHom S₃ PadicInt.toZMod (1 - smulRotationSumS₃ u) = blockTwoS₃ := by
+    refine (map_sub _ _ _).trans ?_
+    rw [map_one, centerMapRingHom_toZMod_smulRotationSumS₃ hu]
+    exact sub_eq_of_eq_add' blockOneS₃_add_blockTwoS₃.symm
+  exact h ▸ isBlockIdempotent_blockTwoS₃
 
 /-- The ordinary idempotents `(1 ± t)/2` of `ℚ₂[C₂]` are not in `ℤ₂[C₂]`: no `x ∈ ℤ₂[C₂]`
 satisfies `2 x = 1 + t` or `2 x = 1 - t`, since the coefficient of `1` would be `1/2`. -/

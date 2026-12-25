@@ -6,9 +6,8 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.Algebra.Category.Grp.Ulift
-public import Mathlib.Algebra.Group.Action.TransferInstance
-public import Mathlib.Algebra.Module.ULift
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.ContractedProduct
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.SheafIso
 public import TauCeti.CategoryTheory.Sites.ULift
 import TauCeti.CategoryTheory.Sites.CofinalSmallCovers
 
@@ -33,22 +32,9 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 
 /-- A torsor over the universe lift of its structure group, with lifted sections. -/
 def ulift (P : Torsor G) :
-    Torsor ((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G) where
-  sheaf := (sheafCompose J CategoryTheory.uliftFunctor.{w', w}).obj P.sheaf
-  mulAction U :=
-    inferInstanceAs (MulAction (ULift.{w'} (G.obj.obj U)) (ULift.{w'} (P.sheaf.obj.obj U)))
-  map_smul {_ _} f g p := ULift.ext (P.map_smul f g.down p.down)
-  coversTop := by
-    intro X
-    refine J.superset_covering ?_ (P.coversTop X)
-    rintro Y f ⟨U, ⟨g⟩⟩
-    exact ⟨⟨U.val, U.property.map ULift.up⟩, ⟨g⟩⟩
-  bijective U := by
-    let e : ULift.{w'} (G.obj.obj U) × ULift.{w'} (P.sheaf.obj.obj U) ≃
-        G.obj.obj U × P.sheaf.obj.obj U := Equiv.prodCongr Equiv.ulift Equiv.ulift
-    let e' : ULift.{w'} (P.sheaf.obj.obj U) × ULift.{w'} (P.sheaf.obj.obj U) ≃
-        P.sheaf.obj.obj U × P.sheaf.obj.obj U := Equiv.prodCongr Equiv.ulift Equiv.ulift
-    exact e'.symm.bijective.comp ((P.bijective U).comp e.bijective)
+    Torsor ((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G) :=
+  ofSections P ((sheafCompose J CategoryTheory.uliftFunctor.{w', w}).obj P.sheaf)
+    (fun _ ↦ Equiv.ulift) (fun _ ↦ MulEquiv.ulift) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
 
 /-- The underlying sheaf of a lifted torsor is obtained by lifting its sections. -/
 lemma ulift_sheaf (P : Torsor G) :
@@ -58,6 +44,13 @@ lemma ulift_sheaf (P : Torsor G) :
 def uliftSectionsEquiv (P : Torsor G) (U : Cᵒᵖ) :
     ULift.{w'} (P.sheaf.obj.obj U) ≃ P.ulift.{w'}.sheaf.obj.obj U :=
   Equiv.cast (congrArg (fun F : Sheaf J (Type (max w w')) ↦ F.obj.obj U) (ulift_sheaf P)).symm
+
+/-- The identification of lifted sections is the component of the equality of the underlying
+sheaf of the lifted torsor with the lifted sheaf. -/
+lemma uliftSectionsEquiv_eq_eqToHom_hom_app (P : Torsor G) (U : Cᵒᵖ)
+    (p : ULift.{w'} (P.sheaf.obj.obj U)) :
+    P.uliftSectionsEquiv U p = (eqToHom (ulift_sheaf P).symm).hom.app U p :=
+  (rfl)
 
 /-- Restriction of lifted sections is the lift of restriction of the original sections. -/
 @[simp]
@@ -134,59 +127,23 @@ private lemma sectionsEquiv_naturality
     sectionsEquiv e V (F.obj.map f p) = P.sheaf.obj.map f (sectionsEquiv e U p) :=
   e.hom.hom.naturality_apply f (ULift.up p : ULift.{w'} (F.obj.obj U))
 
-@[instance_reducible]
-private def sectionsMulAction
-    {P : Torsor ((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G)} {F : Sheaf J (Type w)}
-    (e : (sheafCompose J CategoryTheory.uliftFunctor.{w', w}).obj F ≅ P.sheaf) (U : Cᵒᵖ) :
-    MulAction (G.obj.obj U) (F.obj.obj U) :=
-  letI : MulAction (ULift.{w'} (G.obj.obj U)) (P.sheaf.obj.obj U) := P.mulAction U
-  letI : MulAction (G.obj.obj U) (P.sheaf.obj.obj U) :=
-    MulAction.compHom _ (MulEquiv.ulift.symm : G.obj.obj U ≃* ULift.{w'} _).toMonoidHom
-  Equiv.mulAction (G.obj.obj U) (sectionsEquiv e U)
-
-private lemma sectionsEquiv_smul
-    {P : Torsor ((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G)} {F : Sheaf J (Type w)}
-    (e : (sheafCompose J CategoryTheory.uliftFunctor.{w', w}).obj F ≅ P.sheaf)
-    (U : Cᵒᵖ) (g : G.obj.obj U) (p : F.obj.obj U) :
-    letI := sectionsMulAction e U
-    let g' : ((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G).obj.obj U := ULift.up g
-    sectionsEquiv e U (g • p) = g' • sectionsEquiv e U p :=
-  -- The transported action applies the inverse equivalence after acting by the lifted element.
-  (sectionsEquiv e U).apply_symm_apply _
-
-private def ofSections
-    (P : Torsor ((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G)) (F : Sheaf J (Type w))
-    (e : (sheafCompose J CategoryTheory.uliftFunctor.{w', w}).obj F ≅ P.sheaf) : Torsor G where
-  sheaf := F
-  mulAction := sectionsMulAction e
-  map_smul {_ _} f g p := (sectionsEquiv e _).injective (by
-    rename_i U V
-    simp only [sectionsEquiv_naturality, sectionsEquiv_smul]
-    exact P.map_smul f (ULift.up g) (sectionsEquiv e U p))
-  coversTop X := by
-    refine J.superset_covering ?_ (P.coversTop X)
-    rintro Y f ⟨U, ⟨g⟩⟩
-    exact ⟨⟨U.val, U.property.map (sectionsEquiv e _).symm⟩, ⟨g⟩⟩
-  bijective U := by
-    let a : G.obj.obj U × F.obj.obj U ≃
-        ULift.{w'} (G.obj.obj U) × P.sheaf.obj.obj U :=
-      Equiv.prodCongr Equiv.ulift.symm (sectionsEquiv e U)
-    let b := Equiv.prodCongr (sectionsEquiv e U) (sectionsEquiv e U)
-    have h := b.symm.bijective.comp ((P.bijective U).comp a.bijective)
-    -- The unchanged coordinate is written as a round trip through the section equivalence.
-    convert h using 1
-    funext x
-    exact Prod.ext rfl ((sectionsEquiv e U).symm_apply_apply x.2).symm
-
 /-- Every torsor over the lifted group comes by lifting a torsor over the original group. -/
 theorem exists_iso_ulift
     (P : Torsor ((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G)) :
     ∃ Q : Torsor G, Nonempty (Q.ulift.{w'} ≅ P) := by
   obtain ⟨F, ⟨e⟩⟩ :=
     (Sheaf.essImage_sheafCompose_uliftFunctor_iff.{w, w'} P.sheaf).2 (P.small_sections)
-  refine ⟨ofSections P F e, ⟨isoMk e fun U g p ↦ ?_⟩⟩
-  -- The lifted sections and group elements lower to the arguments of the transported action.
-  exact sectionsEquiv_smul e U g.down p.down
+  let k (U : Cᵒᵖ) :
+      G.obj.obj U ≃* ((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G).obj.obj U :=
+    MulEquiv.ulift.symm
+  let Q : Torsor G := ofSections P F (sectionsEquiv e) k (sectionsEquiv_naturality e)
+    (fun _ _ ↦ rfl)
+  refine ⟨Q, ⟨isoMk e fun U g p ↦ ?_⟩⟩
+  obtain ⟨p, rfl⟩ := (Q.uliftSectionsEquiv U).surjective p
+  rw [ulift_smul]
+  -- The lifted sections are identified with those of `F` by a reflexive cast.
+  exact (congrArg (sectionsEquiv e U) (ofSections_smul P F (sectionsEquiv e) k _ _ U g.down
+    p.down)).trans ((sectionsEquiv e U).apply_symm_apply _)
 
 private def uliftPreimageIso {P Q : Torsor G} (e : P.ulift.{w'} ≅ Q.ulift.{w'}) :
     P.sheaf ≅ Q.sheaf :=

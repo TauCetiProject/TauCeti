@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import Mathlib.Dynamics.Ergodic.Conservative
 public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Measure.OpenPos
+import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Order.CountableSeparating
 import TauCeti.Dynamics.ForwardOrbit
 import TauCeti.Topology.Sets.OuterInnerLimit
@@ -43,6 +46,11 @@ For any conservative map `T`, Poincaré recurrence also implies that any null-me
 `h` into a second-countable order-topological linear order with `[OpensMeasurableSpace β]`
 satisfying `h ≤ᵐ[μ] h ∘ T` is almost everywhere `T`-invariant
 (`MeasureTheory.Conservative.comp_ae_eq_of_ae_le_comp`).
+
+The inverse of a conservative automorphism is conservative when it is nonsingular
+(`MeasureTheory.Conservative.symm`), and the Birkhoff sums of a function that is positive almost
+everywhere diverge almost everywhere under a conservative map
+(`MeasureTheory.Conservative.ae_tendsto_birkhoffSum_atTop`).
 
 For a projection from a second-countable subspace, `Conservative.ae_exists_lift_return`
 gives recurrent lifts near every point of almost every fiber. The proof adapts
@@ -104,6 +112,30 @@ theorem exists_mem_frequently_iterate_mem_of_isOpen (hf : Conservative f μ) (hU
     (hU.measure_ne_zero μ hne)).exists
 
 end OpenPos
+
+/-- The inverse of a conservative automorphism is conservative, provided that it maps no set of
+positive measure into a null set. -/
+theorem symm {α : Type*} [MeasurableSpace α] {μ : Measure α} {e : α ≃ᵐ α} (he : Conservative e μ)
+    (hq : QuasiMeasurePreserving e.symm μ μ) : Conservative e.symm μ := by
+  refine ⟨hq, fun s hs h0 ↦ ?_⟩
+  obtain ⟨x, hx, m, hm, hmx⟩ := he.exists_mem_iterate_mem' hs h0
+  refine ⟨e^[m] x, hmx, m, hm, ?_⟩
+  rwa [Function.LeftInverse.iterate e.symm_apply_apply m x]
+
+/-- The Birkhoff sums of an almost everywhere positive function under a conservative map diverge
+almost everywhere. -/
+theorem ae_tendsto_birkhoffSum_atTop {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → α}
+    (hf : Conservative f μ) {g : α → ℝ} (hg : AEMeasurable g μ) (hpos : ∀ᵐ x ∂μ, 0 < g x) :
+    ∀ᵐ x ∂μ, Tendsto (fun n ↦ birkhoffSum f g n x) atTop atTop := by
+  have hrec (k : ℕ) := hf.ae_mem_imp_frequently_image_mem
+    (s := {x | 1 / ((k : ℝ) + 1) ≤ g x}) (nullMeasurableSet_le aemeasurable_const hg)
+  filter_upwards [ae_all_iff.2 hrec, hpos,
+    ae_all_iff.2 fun n ↦ (hf.toQuasiMeasurePreserving.iterate n).ae hpos] with x hx hx0 hxn
+  obtain ⟨k, hk⟩ := exists_nat_one_div_lt hx0
+  -- the terms do not tend to zero, so the partial sums diverge
+  refine (not_summable_iff_tendsto_nat_atTop_of_nonneg fun n ↦ (hxn n).le).1 fun hs ↦ ?_
+  exact hx k hk.le ((hs.tendsto_atTop_zero.eventually_lt_const Nat.one_div_pos_of_nat).mono
+    fun n ↦ not_le.2)
 
 /-- A null-measurable function `h` into a second-countable order-topological linear order with open
 sets measurable (`[OpensMeasurableSpace β]`) satisfying `h ≤ᵐ[μ] h ∘ T` under a conservative map

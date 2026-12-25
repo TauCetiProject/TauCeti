@@ -113,11 +113,16 @@ theorem isSmoothForm_compContinuousLinearMap_neg {k : ℕ} {n : WithTop ℕ∞} 
     IsSmoothForm I n (fun y ↦ (β y).compContinuousLinearMap (-J.toEndomorphism y)) :=
   hβ.compContinuousLinearMap ((-J.toEndomorphism).contMDiff.of_le hn)
 
+/-- The twisted differential of a `C^p` function is a `C^n` one-form when `n + 1 ≤ p`. -/
+theorem isSmoothForm_twistedDifferential_of_le {n p : WithTop ℕ∞} (hn : n ≤ ∞) (hnp : n + 1 ≤ p)
+    {g : M → ℝ} (hg : ContMDiff I 𝓘(ℝ) p g) : IsSmoothForm I n (J.twistedDifferential g) :=
+  ((isSmoothForm_mextDeriv (isSmoothForm_ofFunction_iff.2 hg) hnp).compContinuousLinearMap
+    (J.toEndomorphism.contMDiff.of_le hn)).smul (-2⁻¹)
+
 /-- The twisted differential of a `C¹` function is a continuous one-form. -/
 theorem isSmoothForm_twistedDifferential {g : M → ℝ} (hg : ContMDiff I 𝓘(ℝ) 1 g) :
     IsSmoothForm I 0 (J.twistedDifferential g) :=
-  ((isSmoothForm_ofFunction_iff.2 hg).continuous_mextDeriv.compContinuousLinearMap
-    (J.toEndomorphism.contMDiff.of_le (by simp))).smul (-2⁻¹)
+  J.isSmoothForm_twistedDifferential_of_le (by simp) (by simp) hg
 
 /-- **The twisted differential against a top-degree form.** On a manifold of dimension `1 + m`,
 `d^c_J g ∧ β = -(1 / 2) dg ∧ (-J)^* β`: precomposing with `J` moves `J` from `dg` onto `β` at the

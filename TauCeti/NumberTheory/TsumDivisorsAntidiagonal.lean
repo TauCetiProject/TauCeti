@@ -25,6 +25,8 @@ same equivalence `sigmaAntidiagonalEquivProd`.
 
 * `HasSum.sum_divisorsAntidiagonal`: regrouping a convergent double series by the product of
   the indices.
+* `HasSum.sum_divisorsAntidiagonal_mul_pow`: a convergent double series
+  `∑_{c, m ≥ 1} f(c, m) q^{c m}` as the power series `∑_n (∑_{c m = n} f(c, m)) qⁿ`.
 * `TauCeti.summable_mul_pow_mul`: for bounded `f` and `‖r‖ < 1`, the double series
   `∑_{c, m ≥ 1} f(c, m) r^{c m}` is summable.
 * `TauCeti.hasSum_sum_divisors_mul_pow`: for bounded `g` and `‖r‖ < 1`, the Lambert-type series
@@ -45,6 +47,24 @@ theorem HasSum.sum_divisorsAntidiagonal {f : ℕ → ℕ → α} {a : α}
   rw [Finset.univ_eq_attach]
   simpa [sigmaAntidiagonalEquivProd, divisorsAntidiagonalFactors] using
     (Finset.sum_attach _ fun x : ℕ × ℕ ↦ f x.1 x.2).symm
+
+/-- **A double series in `q^(c m)` as a power series in `q`.** If the family
+`(c, m) ↦ f c m q^(c m)` over pairs of positive integers sums to `a`, then so does the power
+series `∑_n (∑_{c m = n} f c m) qⁿ`, whose constant term is zero. -/
+theorem HasSum.sum_divisorsAntidiagonal_mul_pow {K : Type*} [Semiring K] [TopologicalSpace K]
+    {f : ℕ → ℕ → K} {q a : K}
+    (hf : HasSum (fun p : ℕ+ × ℕ+ ↦ f p.1 p.2 * q ^ ((p.1 : ℕ) * p.2)) a) :
+    HasSum (fun n : ℕ ↦ (∑ x ∈ n.divisorsAntidiagonal, f x.1 x.2) * q ^ n) a := by
+  refine (PNat.coe_injective.hasSum_iff fun n hn ↦ ?_).mp
+    ((hf.sum_divisorsAntidiagonal (f := fun c m ↦ f c m * q ^ (c * m))).congr_fun fun n ↦ ?_)
+  · -- only the term `n = 0` lies outside the positive integers, and it is an empty sum
+    obtain rfl : n = 0 := by
+      by_contra h
+      exact hn ⟨⟨n, Nat.pos_of_ne_zero h⟩, rfl⟩
+    simp
+  · -- every term of the `n`-th group carries `qⁿ`
+    rw [Function.comp_apply, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun x hx ↦ by rw [(Nat.mem_divisorsAntidiagonal.mp hx).1]
 
 namespace TauCeti
 
@@ -72,13 +92,9 @@ theorem hasSum_sum_divisors_mul_pow {K : Type*} [NormedRing K] [CompleteSpace K]
       ∑' c : ℕ, ∑' m : ℕ, g (m + 1) * r ^ ((c + 1) * (m + 1)) := by
     rw [hs.tsum_prod, tsum_pnat_eq_tsum_succ (f := fun c ↦ ∑' m : ℕ+, g m * r ^ (c * m))]
     exact tsum_congr fun c ↦ tsum_pnat_eq_tsum_succ (f := fun m ↦ g m * r ^ ((c + 1) * m))
-  -- group the double series by `n = c m`: every term of the `n`-th group carries `rⁿ`
-  have h : HasSum (fun n : ℕ+ ↦ (∑ m ∈ (n : ℕ).divisors, g m) * r ^ (n : ℕ))
-      (∑' p : ℕ+ × ℕ+, g p.2 * r ^ ((p.1 : ℕ) * p.2)) := by
-    convert hs.hasSum.sum_divisorsAntidiagonal (f := fun c m ↦ g m * r ^ (c * m)) using 2 with n
-    rw [← Nat.sum_divisorsAntidiagonal' fun _ m ↦ g m, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun x hx ↦ by rw [(Nat.mem_divisorsAntidiagonal.mp hx).1]
-  -- the term `n = 0` vanishes, so the series over `ℕ` is the series over `ℕ+`
-  simpa [hv] using (hasSum_pnat_iff (f := fun n ↦ (∑ m ∈ n.divisors, g m) * r ^ n)).mp h
+  -- group the double series by `n = c m`
+  rw [← hv]
+  simpa only [← Nat.sum_divisorsAntidiagonal' fun _ m ↦ g m] using
+    hs.hasSum.sum_divisorsAntidiagonal_mul_pow (f := fun _ m ↦ g m)
 
 end TauCeti

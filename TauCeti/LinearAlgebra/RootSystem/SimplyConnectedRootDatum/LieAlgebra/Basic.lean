@@ -265,6 +265,11 @@ def cartanBasis : Module.Basis (Fin t.rank) ℚ (t.cartanSubalgebra ht) :=
 @[simp] theorem coe_cartanBasis (i : Fin t.rank) :
     (t.cartanBasis ht i : t.lieAlgebra ht) = (t.lieBasis ht).h i := by simp [cartanBasis]
 
+/-- The `i`-th vector of that basis is the `i`-th Cartan generator, read as an element `h'` of the
+Cartan subalgebra. -/
+theorem cartanBasis_apply (i : Fin t.rank) : t.cartanBasis ht i = (t.lieBasis ht).h' i := by
+  rw [cartanBasis, LieAlgebra.Basis.cartanBasis_apply]
+
 /-- **The Cartan subalgebra has dimension the rank of the Dynkin diagram.** -/
 theorem finrank_cartanSubalgebra : Module.finrank ℚ (t.cartanSubalgebra ht) = t.rank := by
   simpa using (t.lieBasis ht).finrank_cartan

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 public import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
 public import TauCeti.Probability.Process.SkorokhodSpace.StepPath
+public import TauCeti.Probability.Process.SkorokhodSpace.TimeChange
 
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Interpolation
@@ -27,7 +29,8 @@ On such a horizon it suffices to interpolate the time changes at the endpoints o
 of small oscillation of the limit path. Conversely, a translation beyond a growing horizon
 turns locally small displacement into globally small displacement.
 
-The module also gives the J1 continuity of finite step paths with fixed jump times and proves
+The module also gives the J1 continuity of finite step paths, in their values for fixed jump times
+and jointly in their values and jump times when these are positive and distinct, and proves
 `TauCeti.Cadlag.tendsto_gridStepPath`: the grid paths defined in `StepPath` converge to the
 original path, using the same small-oscillation partition and interpolation machinery.
 
@@ -37,6 +40,13 @@ original path, using the same small-oscillation partition and interpolation mach
   changes with uniformly small displacement and aligned paths.
 * `TauCeti.Cadlag.tendsto_of_tendsto_orderIso`: pointwise convergence of the time changes suffices
   for the reverse implication.
+* `TauCeti.Cadlag.exists_orderIso_tendstoLocallyUniformly_of_tendsto`: time changes aligning
+  a J1-convergent family locally uniformly, with inverses tending uniformly to the identity.
+* `TauCeti.Cadlag.continuous_timeChange`: a fixed time change acts continuously.
+* `TauCeti.Cadlag.exists_orderIso_apply_eq_of_continuousAt`: time changes realizing J1
+  convergence can be chosen to fix a continuity time of the limit.
+* `TauCeti.Cadlag.continuousAt_finStepPath`: step paths depend jointly continuously on their jump
+  times and values, at positive distinct jump times.
 * `TauCeti.Cadlag.continuous_finStepPath`: fixed-jump step paths depend continuously on their
   finite-dimensional values.
 * `TauCeti.Cadlag.tendsto_gridStepPath`: convergence in J1 of approximations on the grid of
@@ -47,7 +57,7 @@ original path, using the same small-oscillation partition and interpolation mach
 * S. N. Ethier and T. G. Kurtz, *Markov Processes: Characterization and Convergence*, Wiley,
   1986, Chapter 3, Proposition 5.3 and Remark 5.4, pp. 119–120, and (7.4)–(7.6), pp. 127–128.
 * P. Billingsley, *Convergence of Probability Measures*, second edition, Wiley, 1999,
-  §12, Lemma 1, p. 122, and Theorem 16.1, p. 168.
+  §12, Lemma 1, p. 122, §16, Lemma 1, p. 167, and Theorem 16.1, p. 168.
 -/
 
 public section
@@ -87,6 +97,36 @@ theorem continuous_finStepPath {v : ℕ} (r : Fin v → ℝ≥0) :
   apply j1EDist_le_of_forall_edist_le
   intro t
   simp only [finStepPath_apply]
+  exact edist_le_pi_edist _ _ _
+
+/-- **Joint continuity of step paths.** At positive and distinct jump times `r`, the step path
+`finStepPath r a` depends J1-continuously on the pair `(r, a)`. Positivity cannot be dropped: the
+paths `1_{[1/n, ∞)}` do not converge to the constant path `1`. -/
+theorem continuousAt_finStepPath {v : ℕ} {r : Fin v → ℝ≥0} (hr0 : ∀ j, 0 < r j)
+    (hr : Function.Injective r) (a : Fin (v + 1) → E) :
+    ContinuousAt (fun q : (Fin v → ℝ≥0) × (Fin (v + 1) → E) ↦ finStepPath q.1 q.2) (r, a) := by
+  classical
+  -- The map sending `r j` to `q.1 j`, and fixing the other times.
+  let g (q : (Fin v → ℝ≥0) × (Fin (v + 1) → E)) : ℝ≥0 → ℝ≥0 := Function.extend r q.1 id
+  have hgr (q) (j) : g q (r j) = q.1 j := hr.extend_apply _ _ _
+  have hg0 (q) : g q 0 = 0 :=
+    Function.extend_apply' _ _ _ fun ⟨j, hj⟩ ↦ (hr0 j).ne' hj
+  obtain ⟨m, hm, hmg⟩ := (Finset.univ.image r).exists_tendsto_logSlope_eventually_eqOn
+    (f := g) (l := 𝓝 (r, a)) (Eventually.of_forall hg0) (by
+      simp only [Finset.forall_mem_image, hgr]
+      exact fun j _ ↦ ((continuous_apply j).comp continuous_fst).tendsto _)
+  refine tendsto_iff_exists_logSlope.2 ⟨m, hm, fun T ↦ ?_⟩
+  have ha : Tendsto (fun q : (Fin v → ℝ≥0) × (Fin (v + 1) → E) ↦ edist q.2 a)
+      (𝓝 (r, a)) (𝓝 0) := by
+    simpa using (tendsto_iff_edist_tendsto_0.1 (continuous_snd.tendsto (r, a)))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds ha
+    (Eventually.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hmg] with q hq
+  -- The time change `m q` moves the jump times `r` to `q.1`, so only the values differ.
+  have hmr : q.1 = fun j ↦ m q (r j) := funext fun j ↦ by
+    rw [hq (Finset.mem_coe.2 (Finset.mem_image_of_mem r (Finset.mem_univ j))), hgr]
+  refine iSup₂_le fun t _ ↦ ?_
+  rw [hmr, OrderIso.finStepPath_comp_apply, finStepPath_apply, finStepPath_apply]
   exact edist_le_pi_edist _ _ _
 
 section GridCell
@@ -145,34 +185,11 @@ theorem tendsto_gridStepPath (x : Cadlag E) :
   obtain ⟨v, p, hp0, hpT, -, hosc⟩ :=
     x.isCadlag.exists_partition_edist_lt hδ (T + 1)
   rw [bot_eq_zero'] at hp0
-  let F := Finset.univ.image p; let I := insert 0 F
-  let good (m : ℕ) := StrictMonoOn
-    (NNReal.ceilGrid m) I
-  -- The fallback gives every index the interpolation lemma's `StrictMonoOn` and `f m 0 = 0`,
-  -- and agrees with the ceiling-grid targets eventually.
-  let f (m : ℕ) (t : ℝ≥0) := if good m then
-    NNReal.ceilGrid m t else t
-  have hgood : ∀ᶠ m in atTop, good m := by
-    simpa only [good] using
-      Finset.eventually_strictMonoOn_ceilGrid I
-  have hf (m : ℕ) : StrictMonoOn (f m) (insert 0 (F : Set ℝ≥0)) :=
-    fun a ha b hb hab ↦ by
-      by_cases h : good m
-      · simp only [f, ite_eq_left h]
-        exact h (by simpa [I] using ha) (by simpa [I] using hb) hab
-      · simpa only [f, ite_eq_right h] using hab
-  have hflim (t : ℝ≥0) : Tendsto (fun m ↦ f m t) atTop (𝓝 t) := by
-    apply (NNReal.tendsto_ceilGrid_atTop t).congr'
-    filter_upwards [hgood] with m hm
-    simp only [f, ite_eq_left hm]
-  obtain ⟨r, hr, he⟩ := F.exists_tendsto_logSlope_eqOn_of_strictMonoOn (f := f) hf
-    (fun m ↦ by simp [f]) fun t _ ↦ hflim t
-  filter_upwards [hr.eventually_lt_const hε, hgood, ((tendsto_natCast_atTop_atTop
-    (R := ℝ≥0)).comp (tendsto_add_atTop_nat 1)).eventually_gt_atTop (T + 1)] with m hm hgm hn
+  obtain ⟨r, hr, he⟩ := (Finset.univ.image p).exists_tendsto_logSlope_eventually_eqOn
+    (f := NNReal.ceilGrid) (l := atTop) (by simp) fun t _ ↦ NNReal.tendsto_ceilGrid_atTop t
+  filter_upwards [hr.eventually_lt_const hε, he, ((tendsto_natCast_atTop_atTop
+    (R := ℝ≥0)).comp (tendsto_add_atTop_nat 1)).eventually_gt_atTop (T + 1)] with m hm hre hn
   refine ⟨r m, hm, lt_of_le_of_lt (iSup₂_le fun t ht ↦ ?_) hδε⟩
-  have hre : ∀ u ∈ Finset.univ.image p,
-      r m u = NNReal.ceilGrid m u := fun u hu ↦ by
-    simpa only [f, ite_eq_left hgm] using he m hu
   obtain ⟨j, s, hs, hval, htcell⟩ := exists_gridStepPath_eq_of_eqOn x T p hp0 hpT hn hre ht
   simpa only [hval] using (hosc j _ hs _ htcell).le
 
@@ -196,6 +213,20 @@ theorem tendsto_of_tendsto_orderIso {r : ι → ℝ≥0 ≃o ℝ≥0}
       (iSup₂_le_iff.1 hxi ((r i).symm (m i t)) hs)
   exact (edist_triangle _ _ _).trans ((add_le_add hxy hy).trans_eq (ENNReal.add_halves δ))
 
+/-- A fixed time change of the half-line acts continuously on the J1 space. -/
+theorem continuous_timeChange (c : ℝ≥0 ≃o ℝ≥0) :
+    Continuous fun x : Cadlag E ↦ x.timeChange c := by
+  refine continuous_iff_continuousAt.2 fun y ↦ ?_
+  obtain ⟨r, hr, hxr⟩ := tendsto_iff_exists_logSlope.1 (tendsto_id (x := 𝓝 y))
+  -- Conjugate the clocks aligning the paths by `c`.
+  refine tendsto_of_tendsto_orderIso (r := fun z ↦ (c.trans (r z)).trans c.symm)
+    (fun t ↦ ?_) fun T ↦ ?_
+  · simpa [Function.comp_def] using (c.symm.continuous.tendsto (c t)).comp
+      (OrderIso.tendsto_apply_of_tendsto_logSlope hr (c t))
+  · refine tendsto_nhds_bot_mono' (hxr (c T)) fun z ↦ iSup₂_le fun t ht ↦ ?_
+    simpa using le_iSup₂ (f := fun u (_ : u ∈ Iic (c T)) ↦ edist (z (r z u)) (y u)) (c t)
+      (c.monotone ht)
+
 /-- **J1 convergence on the half-line.** A family converges exactly when some time changes
 with globally vanishing displacement align the paths uniformly on every bounded horizon. -/
 theorem tendsto_iff_exists_orderIso :
@@ -211,9 +242,110 @@ theorem tendsto_iff_exists_orderIso :
     filter_upwards [he T] with i hi
     exact iSup_congr fun t ↦ iSup_congr fun ht ↦ by rw [hi ht]
   · rintro ⟨r, hr, hx⟩
-    refine tendsto_of_tendsto_orderIso (r := r) (fun t ↦ ?_) hx
-    rw [tendsto_iff_edist_tendsto_0]
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hr
-      (fun _ ↦ zero_le) fun i ↦ le_iSup (fun s ↦ edist (r i s) s) t
+    exact tendsto_of_tendsto_orderIso (r := r) (OrderIso.tendsto_apply_of_tendsto_iSup_edist hr) hx
+
+/-- **Aligning a J1-convergent family.** If `x i → y` in the J1 topology, some time changes `r i`
+align the paths, `x i ∘ r i → y` locally uniformly, while their inverses tend uniformly to the
+identity. The inverses allow removal of the time changes where the limit is continuous. -/
+theorem exists_orderIso_tendstoLocallyUniformly_of_tendsto (h : Tendsto x l (𝓝 y)) :
+    ∃ r : ι → ℝ≥0 ≃o ℝ≥0, TendstoUniformly (fun i ↦ ⇑(r i).symm) id l ∧
+      TendstoLocallyUniformly (fun i t ↦ x i (r i t)) y l := by
+  obtain ⟨r, hr, hx⟩ := tendsto_iff_exists_orderIso.1 h
+  refine ⟨r, ?_, ?_⟩
+  · rw [EMetric.tendstoUniformly_iff]
+    intro ε hε
+    filter_upwards [hr.eventually_lt_const hε] with i hi t
+    simpa only [OrderIso.apply_symm_apply, id_eq] using
+      (le_iSup (fun s ↦ edist (r i s) s) ((r i).symm t)).trans_lt hi
+  · refine tendstoLocallyUniformly_of_forall_exists_nhds fun t ↦
+      ⟨Iic (t + 1), Iic_mem_nhds (lt_add_one t), ?_⟩
+    rw [EMetric.tendstoUniformlyOn_iff]
+    intro ε hε
+    filter_upwards [(hx (t + 1)).eventually_lt_const hε] with i hi s hs
+    rw [edist_comm]
+    exact (le_iSup₂_of_le s hs le_rfl).trans_lt hi
+
+/-- If `x i ∘ m i → y` uniformly on bounded horizons, `y` is continuous at `s`, and `φ i` moves
+only times within `2 D i` of `s`, keeping them there, with `D i → 0`, then also
+`x i ∘ m i ∘ φ i → y` uniformly on bounded horizons. -/
+private theorem tendsto_iSup_edist_comp_of_window {s : ℝ≥0} {m φ : ι → ℝ≥0 ≃o ℝ≥0} {D : ι → ℝ}
+    (hxm : ∀ T : ℝ≥0, Tendsto (fun i ↦ ⨆ t ∈ Iic T, edist (x i (m i t)) (y t)) l (𝓝 0))
+    (hy : ContinuousAt y s) (hD : Tendsto D l (𝓝 0))
+    (hφ : ∀ i t, φ i t = t ∨ (dist t s ≤ 2 * D i ∧ dist (φ i t) s ≤ 2 * D i)) (T : ℝ≥0) :
+    Tendsto (fun i ↦ ⨆ t ∈ Iic T, edist (x i (m i (φ i t))) (y t)) l (𝓝 0) := by
+  -- Compare first with `y ∘ φ i`, then use continuity of `y` at `s`.
+  refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
+  obtain ⟨δ, hδ, hyδ⟩ := Metric.eventually_nhds_iff.1
+    (hy.eventually (Metric.eball_mem_nhds (y s) (ENNReal.half_pos (ENNReal.half_pos hε.ne').ne')))
+  filter_upwards [(hxm (T + s + 2)).eventually_le_const (ENNReal.half_pos hε.ne'),
+    hD.eventually_lt_const (lt_min one_pos (half_pos hδ))] with i hxi hDi
+  have hD1 : D i < 1 := hDi.trans_le (min_le_left _ _)
+  have hDδ : 2 * D i < δ := by linarith [hDi.trans_le (min_le_right _ _)]
+  refine iSup₂_le fun t ht ↦ ?_
+  have hφT : φ i t ≤ T + s + 2 := by
+    rcases hφ i t with h | ⟨-, hφt⟩
+    · rw [h]
+      exact (mem_Iic.1 ht).trans (by simp [add_assoc])
+    · have hle : (φ i t : ℝ) ≤ s + 2 := by
+        have := (le_abs_self _).trans ((NNReal.dist_eq (φ i t) s).symm.le.trans hφt)
+        linarith
+      rw [← NNReal.coe_le_coe]
+      push_cast
+      linarith [T.coe_nonneg]
+  have hyφ : edist (y (φ i t)) (y t) ≤ ε / 2 := by
+    rcases hφ i t with h | ⟨ht', hφt⟩
+    · simp [h]
+    have h₁ : edist (y (φ i t)) (y s) < ε / 2 / 2 := hyδ (hφt.trans_lt hDδ)
+    have h₂ : edist (y t) (y s) < ε / 2 / 2 := hyδ (ht'.trans_lt hDδ)
+    calc edist (y (φ i t)) (y t) ≤ edist (y (φ i t)) (y s) + edist (y t) (y s) :=
+          edist_triangle_right _ _ _
+      _ ≤ ε / 2 / 2 + ε / 2 / 2 := add_le_add h₁.le h₂.le
+      _ = ε / 2 := ENNReal.add_halves _
+  calc edist (x i (m i (φ i t))) (y t)
+      ≤ edist (x i (m i (φ i t))) (y (φ i t)) + edist (y (φ i t)) (y t) :=
+        edist_triangle _ _ _
+    _ ≤ ε / 2 + ε / 2 := add_le_add ((le_iSup₂ (f := fun u (_ : u ∈ Iic (T + s + 2)) ↦
+        edist (x i (m i u)) (y u)) (φ i t) hφT).trans hxi) hyφ
+    _ = ε := ENNReal.add_halves ε
+
+/-- **Time changes fixing a continuity time.** If `x i → y` in the J1 topology and `y` is
+continuous at `s`, the time changes realizing the convergence can be chosen to fix `s`. -/
+theorem exists_orderIso_apply_eq_of_continuousAt {s : ℝ≥0}
+    (hx : Tendsto x l (𝓝 y)) (hy : ContinuousAt y s) :
+    ∃ r : ι → ℝ≥0 ≃o ℝ≥0, (∀ i, r i s = s) ∧
+      Tendsto (fun i ↦ ⨆ t, edist (r i t) t) l (𝓝 0) ∧
+      ∀ T : ℝ≥0, Tendsto (fun i ↦ ⨆ t ∈ Iic T, edist (x i (r i t)) (y t)) l (𝓝 0) := by
+  obtain ⟨m, hm, hxm⟩ := tendsto_iff_exists_orderIso.1 hx
+  rcases eq_zero_or_pos s with rfl | hs
+  · exact ⟨m, fun i ↦ by simpa only [bot_eq_zero'] using (m i).map_bot, hm, hxm⟩
+  -- The clock `m i` sends `σ i` to `s`. Precompose it with a time change `φ i` sending `s` to
+  -- `σ i` and moving only times within `2 D i` of `s`, where `D i = dist (σ i) s → 0`.
+  set σ := fun i ↦ (m i).symm s
+  have hσ0 (i : ι) : 0 < σ i := by
+    have h0 : (m i).symm 0 = 0 := by simpa only [bot_eq_zero'] using (m i).symm.map_bot
+    simpa [σ, h0] using (m i).symm.strictMono hs
+  choose φ hφs hφ using fun i ↦ NNReal.exists_orderIso_apply_eq_of_pos hs (hσ0 i)
+  set D := fun i ↦ dist (σ i) s
+  have hD : Tendsto D l (𝓝 0) := by
+    refine tendsto_iff_dist_tendsto_zero.1 (tendsto_iff_edist_tendsto_0.2 ?_)
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hm (fun _ ↦ zero_le)
+      fun i ↦ ?_
+    rw [edist_comm]
+    simpa [σ] using le_iSup (fun t ↦ edist (m i t) t) (σ i)
+  have hφd (i : ι) (t : ℝ≥0) : edist (φ i t) t ≤ ENNReal.ofReal (4 * D i) := by
+    rcases hφ i t with h | ⟨ht, hφt⟩
+    · simp [h]
+    · rw [edist_dist]
+      refine ENNReal.ofReal_le_ofReal ((dist_triangle_right _ _ s).trans ?_)
+      simp only [D]
+      linarith
+  refine ⟨fun i ↦ (φ i).trans (m i), fun i ↦ by simp [hφs, σ], ?_, fun T ↦ ?_⟩
+  · have hlim : Tendsto (fun i ↦ (⨆ t, edist (m i t) t) + ENNReal.ofReal (4 * D i)) l (𝓝 0) := by
+      simpa using hm.add (ENNReal.tendsto_ofReal (hD.const_mul 4))
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
+      fun i ↦ iSup_le fun t ↦ ?_
+    refine (edist_triangle _ (φ i t) _).trans (add_le_add ?_ (hφd i t))
+    exact le_iSup (fun t ↦ edist (m i t) t) (φ i t)
+  simpa using tendsto_iSup_edist_comp_of_window hxm hy hD hφ T
 
 end TauCeti.Cadlag
