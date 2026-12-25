@@ -22,7 +22,7 @@ after `n` and after `n + 1` terms.
 Gevrey asymptotics of order `s` are stable under products and under the derivative
 `d/dx = exp(−ζ) d/dζ`, for every real `s`, and the map to the asymptotic series is compatible with
 both. The remainder of the product after `N` terms is `∑_{n<N} aₙ xⁿ R^g_{N−n} + R^f_N g`
-(`TauCeti.mul_sub_sum_range_cauchyProduct_eq`), which is bounded using the Gevrey bound on the
+(`TauCeti.mul_sub_sum_range_smul_sum_range_mul`), which is bounded using the Gevrey bound on the
 coefficients `aₙ`. The derivative of the remainder after `N + 1` terms is bounded by Cauchy's
 estimate on discs of a fixed radius `δ` in the coordinate `ζ`, that is of radius comparable to
 `|x|`, inside a slightly larger proper subsector.
@@ -32,10 +32,10 @@ estimate on discs of a fixed radius `δ` in the coordinate `ζ`, that is of radi
 * `TauCeti.IsGevreyAsymp.isGevrey`: a Gevrey asymptotic series is a Gevrey series.
 * `TauCeti.IsGevreyAsymp.mul`: products, in a normed algebra over `ℂ`, with the Cauchy product of
   the series.
-* `TauCeti.IsGevreyAsymp.exp_neg_mul_deriv`: the derivative `exp(−ζ) f′(ζ)` of a complex function,
-  with the series `(n + 1) aₙ₊₁`.
+* `TauCeti.IsGevreyAsymp.exp_neg_smul_deriv`: the derivative `exp(−ζ) f′(ζ)`, in a complete normed
+  space over `ℂ`, with the series `(n + 1) aₙ₊₁`.
 * `TauCeti.isGevreyAsymp_mul_deriv`: both statements for complex functions.
-* `TauCeti.mul_sub_sum_range_cauchyProduct_eq`: the remainder of a Cauchy product in `x = exp ζ`.
+* `TauCeti.mul_sub_sum_range_smul_sum_range_mul`: the remainder of a Cauchy product in `x = exp ζ`.
 
 ## References
 
@@ -88,13 +88,13 @@ theorem IsGevreyAsymp.isGevrey {s α β ρ : ℝ} {a : ℕ → E} {f : ℂ → E
 
 end NormedSpace
 
-section NormedAlgebra
+section Algebra
 
-variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℂ 𝔸]
+variable {𝔸 : Type*} [Ring 𝔸] [Algebra ℂ 𝔸]
 
 /-- The remainder after `N` terms of the Cauchy product of two series in `x = exp ζ`, at values
 `F` and `G`, is `∑_{n<N} aₙ xⁿ (G − ∑_{m<N−n} bₘ xᵐ) + (F − ∑_{n<N} aₙ xⁿ) G`. -/
-theorem mul_sub_sum_range_cauchyProduct_eq (a b : ℕ → 𝔸) (F G : 𝔸) (ζ : ℂ) (N : ℕ) :
+theorem mul_sub_sum_range_smul_sum_range_mul (a b : ℕ → 𝔸) (F G : 𝔸) (ζ : ℂ) (N : ℕ) :
     F * G - ∑ k ∈ range N, cexp (k * ζ) • ∑ i ∈ range (k + 1), a i * b (k - i) =
       ∑ n ∈ range N, cexp (n * ζ) • a n * (G - ∑ m ∈ range (N - n), cexp (m * ζ) • b m) +
         (F - ∑ n ∈ range N, cexp (n * ζ) • a n) * G := by
@@ -115,34 +115,11 @@ theorem mul_sub_sum_range_cauchyProduct_eq (a b : ℕ → 𝔸) (F G : 𝔸) (ζ
   simp only [mul_sub, sub_mul, sum_sub_distrib, sum_mul]
   abel
 
-/-- The bound on one term `aₙ xⁿ R_{N−n}` of the remainder of a Cauchy product, from a Gevrey bound
-on `aₙ` and a Gevrey remainder bound on `R_{N−n}`. -/
-private theorem norm_smul_mul_le {s Ca Aa C₂ A₂ : ℝ} {n N : ℕ} (hn : n ≤ N) (hAa : 1 ≤ Aa)
-    (hA₂ : 1 ≤ A₂) {u v : 𝔸} {ζ : ℂ} (hu : ‖u‖ ≤ Ca * Aa ^ n * (n ! : ℝ) ^ s)
-    (hv : ‖v‖ ≤ C₂ * A₂ ^ (N - n) * ((N - n)! : ℝ) ^ s * Real.exp ζ.re ^ (N - n)) :
-    ‖cexp (n * ζ) • u * v‖ ≤
-      Ca * C₂ * (Aa * A₂ * 2 ^ |s|) ^ N * (N ! : ℝ) ^ s * Real.exp ζ.re ^ N := by
-  have hCa : 0 ≤ Ca := nonneg_of_mul_nonneg_left
-    (nonneg_of_mul_nonneg_left ((norm_nonneg u).trans hu) (by positivity)) (by positivity)
-  have hC₂ : 0 ≤ C₂ := nonneg_of_mul_nonneg_left (nonneg_of_mul_nonneg_left
-    (nonneg_of_mul_nonneg_left ((norm_nonneg v).trans hv) (by positivity)) (by positivity))
-    (by positivity)
-  have hnorm : ‖cexp (n * ζ) • u‖ = Real.exp ζ.re ^ n * ‖u‖ := by
-    simp [norm_smul, Complex.norm_exp, Real.exp_natCast_mul]
-  have hfact := Real.factorial_rpow_mul_factorial_rpow_le hn s
-  calc _ ≤ Real.exp ζ.re ^ n * (Ca * Aa ^ n * (n ! : ℝ) ^ s) *
-        (C₂ * A₂ ^ (N - n) * ((N - n)! : ℝ) ^ s * Real.exp ζ.re ^ (N - n)) := by
-        refine (norm_mul_le _ _).trans ?_
-        rw [hnorm]
-        gcongr
-    _ = Ca * C₂ * (Aa ^ n * A₂ ^ (N - n)) * ((n ! : ℝ) ^ s * ((N - n)! : ℝ) ^ s) *
-        (Real.exp ζ.re ^ n * Real.exp ζ.re ^ (N - n)) := by ring
-    _ ≤ Ca * C₂ * (Aa ^ N * A₂ ^ N) * (((2 : ℝ) ^ |s|) ^ N * (N ! : ℝ) ^ s) *
-        Real.exp ζ.re ^ N := by
-        rw [← pow_add, Nat.add_sub_cancel' hn]
-        gcongr
-        exact Nat.sub_le N n
-    _ = _ := by rw [mul_pow, mul_pow]; ring
+end Algebra
+
+section NormedAlgebra
+
+variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℂ 𝔸]
 
 /-- **Products of Gevrey asymptotic functions.** If `f` and `g` are Gevrey asymptotic of order `s`
 to `∑ aₙ xⁿ` and `∑ bₙ xⁿ` on `logSector α β ρ`, then `f g` is Gevrey asymptotic of order `s` to
@@ -159,32 +136,47 @@ theorem IsGevreyAsymp.mul {s α β ρ : ℝ} {a b : ℕ → 𝔸} {f g : ℂ →
     (hf.isGevrey (by linarith) (hρ'.trans hρ)).exists_nonneg_one_le
   obtain ⟨C₁, A₁, hC₁, hA₁, h₁⟩ := hf.exists_bound_nonneg hα hβ hρ' hρ
   obtain ⟨C₂, A₂, hC₂, hA₂, h₂⟩ := hg.exists_bound_nonneg hα hβ hρ' hρ
-  set B := 2 * (Aa * A₂ * 2 ^ |s|)
-  have hB : 1 ≤ B := by
-    have : (1 : ℝ) ≤ 2 ^ |s| := Real.one_le_rpow (by norm_num) (abs_nonneg s)
-    have := one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le hAa hA₂) this
-    linarith
-  refine ⟨(Ca + C₁) * C₂, B * A₁, fun N ζ hre him ↦ ?_⟩
+  -- The Cauchy product of the real majorants of `aₙ` and of the remainders of `g` is Gevrey.
+  set u : ℕ → ℝ := fun n ↦ Ca * Aa ^ n * (n ! : ℝ) ^ s
+  set v : ℕ → ℝ := fun m ↦ C₂ * A₂ ^ m * (m ! : ℝ) ^ s
+  have hu : IsGevrey s u :=
+    isGevrey_iff.2 ⟨Ca, Aa, fun n ↦ (Real.norm_of_nonneg (by positivity)).le⟩
+  have hv : IsGevrey s v :=
+    isGevrey_iff.2 ⟨C₂, A₂, fun m ↦ (Real.norm_of_nonneg (by positivity)).le⟩
+  obtain ⟨C, A, hC, hA, huv⟩ := (hu.sum_range_mul hv).exists_nonneg_one_le
+  refine ⟨C + C₁ * C₂, A * A₁, fun N ζ hre him ↦ ?_⟩
+  rw [Pi.mul_apply, mul_sub_sum_range_smul_sum_range_mul, Real.exp_natCast_mul]
   set x := Real.exp ζ.re
-  have hg0 : ‖g ζ‖ ≤ C₂ := by simpa using h₂ 0 ζ hre him
-  have hN : ((N : ℕ) : ℝ) ≤ 2 ^ N := by exact_mod_cast N.lt_two_pow_self.le
-  rw [Pi.mul_apply, mul_sub_sum_range_cauchyProduct_eq, Real.exp_natCast_mul]
-  calc _ ≤ N * (Ca * C₂ * (Aa * A₂ * 2 ^ |s|) ^ N * (N ! : ℝ) ^ s * x ^ N) +
-        C₁ * A₁ ^ N * (N ! : ℝ) ^ s * x ^ N * C₂ := by
+  -- Each term of the remainder of the product is at most `x ^ N u n v (N - n)`.
+  have hterm (n : ℕ) (hn : n ≤ N) :
+      ‖cexp (n * ζ) • a n * (g ζ - ∑ m ∈ range (N - n), cexp (m * ζ) • b m)‖ ≤
+        x ^ N * (u n * v (N - n)) := by
+    have hnorm : ‖cexp (n * ζ) • a n‖ = x ^ n * ‖a n‖ := by
+      simp [norm_smul, Complex.norm_exp, Real.exp_natCast_mul, x]
+    have hx : x ^ N = x ^ n * x ^ (N - n) := by rw [← pow_add, Nat.add_sub_cancel' hn]
+    calc _ ≤ x ^ n * u n * (v (N - n) * x ^ (N - n)) := by
+          refine (norm_mul_le _ _).trans ?_
+          rw [hnorm]
+          exact mul_le_mul (mul_le_mul_of_nonneg_left (ha n) (by positivity))
+            (h₂ (N - n) ζ hre him) (norm_nonneg _) (by positivity)
+      _ = x ^ N * (u n * v (N - n)) := by rw [hx]; ring
+  -- The sum over `n < N` is part of the Cauchy product of the majorants at `N`.
+  have hsum : ∑ n ∈ range N, u n * v (N - n) ≤ C * A ^ N * (N ! : ℝ) ^ s :=
+    (sum_le_sum_of_subset_of_nonneg (range_subset_range.2 N.le_succ) fun _ _ _ ↦
+      by positivity).trans ((Real.le_norm_self _).trans (huv N))
+  calc _ ≤ x ^ N * (C * A ^ N * (N ! : ℝ) ^ s) + C₁ * A₁ ^ N * (N ! : ℝ) ^ s * x ^ N * C₂ := by
         refine norm_add_le_of_le ((norm_sum_le _ _).trans ?_) ((norm_mul_le _ _).trans ?_)
-        · simpa using sum_le_sum fun n hn ↦
-            norm_smul_mul_le (mem_range.1 hn).le hAa hA₂ (ha n) (h₂ (N - n) ζ hre him)
-        · exact mul_le_mul (h₁ N ζ hre him) hg0 (norm_nonneg _) (by positivity)
-    _ ≤ 2 ^ N * (Ca * C₂ * (Aa * A₂ * 2 ^ |s|) ^ N * (N ! : ℝ) ^ s * x ^ N) +
-        C₁ * A₁ ^ N * (N ! : ℝ) ^ s * x ^ N * C₂ := by gcongr
-    _ = Ca * C₂ * B ^ N * (N ! : ℝ) ^ s * x ^ N + C₁ * C₂ * A₁ ^ N * (N ! : ℝ) ^ s * x ^ N := by
-        rw [mul_pow 2]; ring
-    _ ≤ Ca * C₂ * (B * A₁) ^ N * (N ! : ℝ) ^ s * x ^ N +
-        C₁ * C₂ * (B * A₁) ^ N * (N ! : ℝ) ^ s * x ^ N := by
-        gcongr
-        · exact le_mul_of_one_le_right (by linarith) hA₁
-        · exact le_mul_of_one_le_left (by linarith) hB
-    _ = _ := by ring
+        · refine (sum_le_sum fun n hn ↦ hterm n (mem_range.1 hn).le).trans ?_
+          rw [← mul_sum]
+          exact mul_le_mul_of_nonneg_left hsum (by positivity)
+        · exact mul_le_mul (h₁ N ζ hre him) (by simpa using h₂ 0 ζ hre him) (norm_nonneg _)
+            (by positivity)
+    _ ≤ _ := by
+        have hF : 0 ≤ (N ! : ℝ) ^ s * x ^ N := by positivity
+        obtain ⟨h₀, h₀'⟩ : (0 : ℝ) ≤ A ∧ (0 : ℝ) ≤ A₁ := ⟨by linarith, by linarith⟩
+        nlinarith [mul_le_mul_of_nonneg_left (pow_le_pow_left₀ h₀ (le_mul_of_one_le_right h₀ hA₁) N)
+          (mul_nonneg hC hF), mul_le_mul_of_nonneg_left (pow_le_pow_left₀ h₀'
+            (le_mul_of_one_le_left h₀' hA) N) (mul_nonneg (mul_nonneg hC₁ hC₂) hF)]
 
 end NormedAlgebra
 
@@ -200,33 +192,38 @@ private theorem exists_pos_widen {α β ρ α' β' ρ' : ℝ} (hα : α < α') (
   exact ⟨δ, lt_min (lt_min (by linarith) (by linarith)) (by linarith), by linarith, by linarith,
     by linarith⟩
 
+section Deriv
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
 /-- The derivative of the remainder after `N + 1` terms, multiplied by `exp(−ζ)`, is the remainder
 of `exp(−ζ) f′` after `N` terms of the derived series. -/
-private theorem exp_neg_mul_sub_sum_range (a : ℕ → ℂ) (D ζ : ℂ) (N : ℕ) :
-    cexp (-ζ) * (D - ∑ n ∈ range (N + 1), cexp (n * ζ) * (n * 1) * a n) =
-      cexp (-ζ) * D - ∑ m ∈ range N, cexp (m * ζ) • (((m : ℂ) + 1) * a (m + 1)) := by
-  rw [sum_range_succ', mul_sub, mul_add, mul_sum]
+private theorem exp_neg_smul_sub_sum_range (a : ℕ → E) (D : E) (ζ : ℂ) (N : ℕ) :
+    cexp (-ζ) • (D - ∑ n ∈ range (N + 1), (cexp (n * ζ) * (n * 1)) • a n) =
+      cexp (-ζ) • D - ∑ m ∈ range N, cexp (m * ζ) • (((m : ℂ) + 1) • a (m + 1)) := by
+  rw [sum_range_succ', smul_sub, smul_add, smul_sum]
   have h1 : cexp (-ζ) * cexp ζ = 1 := by rw [← Complex.exp_add, neg_add_cancel, exp_zero]
-  have hm (m : ℕ) : cexp (-ζ) * (cexp ((m + 1 : ℕ) * ζ) * ((m + 1 : ℕ) * 1) * a (m + 1)) =
-      cexp (m * ζ) • (((m : ℂ) + 1) * a (m + 1)) := by
+  have hm (m : ℕ) : cexp (-ζ) • ((cexp ((m + 1 : ℕ) * ζ) * ((m + 1 : ℕ) * 1)) • a (m + 1)) =
+      cexp (m * ζ) • (((m : ℂ) + 1) • a (m + 1)) := by
     have hexp : cexp ((m + 1 : ℕ) * ζ) = cexp (m * ζ) * cexp ζ := by
       rw [← Complex.exp_add]
       push_cast
       ring_nf
-    rw [smul_eq_mul, hexp]
+    rw [smul_smul, smul_smul, hexp]
+    congr 1
     push_cast
-    linear_combination ((m + 1) * a (m + 1) * cexp (m * ζ)) * h1
-  simp only [hm, Nat.cast_zero, zero_mul, mul_zero, add_zero]
+    linear_combination ((m + 1) * cexp (m * ζ)) * h1
+  simp only [hm, Nat.cast_zero, zero_mul, mul_zero, zero_smul, smul_zero, add_zero]
 
 /-- **Derivatives of Gevrey asymptotic functions.** If `f` is Gevrey asymptotic of order `s` to
 `∑ aₙ xⁿ` on `logSector α β ρ`, then the derivative `exp(−ζ) f′(ζ)` in the coordinate
 `x = exp ζ` is Gevrey asymptotic of order `s` to the derived series `∑ (n + 1) aₙ₊₁ xⁿ`, for every
 real `s` (Loday-Richaud, Proposition 1.2.12). -/
-theorem IsGevreyAsymp.exp_neg_mul_deriv {s α β ρ : ℝ} {a : ℕ → ℂ} {f : ℂ → ℂ}
-    (hf : IsGevreyAsymp s a f α β ρ) :
-    IsGevreyAsymp s (fun n ↦ ((n : ℂ) + 1) * a (n + 1)) (fun ζ ↦ cexp (-ζ) * deriv f ζ)
+theorem IsGevreyAsymp.exp_neg_smul_deriv [CompleteSpace E] {s α β ρ : ℝ} {a : ℕ → E}
+    {f : ℂ → E} (hf : IsGevreyAsymp s a f α β ρ) :
+    IsGevreyAsymp s (fun n ↦ ((n : ℂ) + 1) • a (n + 1)) (fun ζ ↦ cexp (-ζ) • deriv f ζ)
       α β ρ := by
-  refine isGevreyAsymp_iff.2 ⟨(differentiable_exp.comp differentiable_neg).differentiableOn.mul
+  refine isGevreyAsymp_iff.2 ⟨(differentiable_exp.comp differentiable_neg).differentiableOn.smul
     (hf.differentiableOn.deriv isOpen_logSector), fun α' β' ρ' hα hβ hρ' hρ ↦ ?_⟩
   -- Discs of radius `δ` about points of the subsector lie in a larger proper subsector.
   obtain ⟨δ, hδ, hδα, hδβ, hδρ⟩ := exists_pos_widen hα hβ hρ' hρ
@@ -246,11 +243,11 @@ theorem IsGevreyAsymp.exp_neg_mul_deriv {s α β ρ : ℝ} {a : ℕ → ℂ} {f 
     obtain ⟨h₁, -, h₂, h₃⟩ := hnear w (mem_closedBall_iff_norm.1 hw)
     exact mem_logSector.2 ⟨by linarith, by linarith, by linarith⟩
   -- The remainder `R` after `N + 1` terms, its derivative at `ζ` and Cauchy's estimate for it.
-  set R : ℂ → ℂ := fun w ↦ f w - ∑ n ∈ range (N + 1), cexp (n * w) • a n
+  set R : ℂ → E := fun w ↦ f w - ∑ n ∈ range (N + 1), cexp (n * w) • a n
   have hsum : HasDerivAt (fun w ↦ ∑ n ∈ range (N + 1), cexp (n * w) • a n)
-      (∑ n ∈ range (N + 1), cexp (n * ζ) * (n * 1) * a n) ζ :=
-    HasDerivAt.fun_sum fun n _ ↦ (((hasDerivAt_id ζ).const_mul (n : ℂ)).cexp).mul_const (a n)
-  have hderiv : deriv R ζ = deriv f ζ - ∑ n ∈ range (N + 1), cexp (n * ζ) * (n * 1) * a n :=
+      (∑ n ∈ range (N + 1), (cexp (n * ζ) * (n * 1)) • a n) ζ :=
+    HasDerivAt.fun_sum fun n _ ↦ (((hasDerivAt_id ζ).const_mul (n : ℂ)).cexp).smul_const (a n)
+  have hderiv : deriv R ζ = deriv f ζ - ∑ n ∈ range (N + 1), (cexp (n * ζ) * (n * 1)) • a n :=
     ((hf.differentiableOn.differentiableAt (isOpen_logSector.mem_nhds
       (hball (mem_closedBall_self hδ.le)))).hasDerivAt.sub hsum).deriv
   have hcauchy : ‖deriv R ζ‖ ≤
@@ -263,7 +260,7 @@ theorem IsGevreyAsymp.exp_neg_mul_deriv {s α β ρ : ℝ} {a : ℕ → ℂ} {f 
     gcongr
     rw [← Real.exp_add]
     exact Real.exp_le_exp.2 h₂
-  rw [← exp_neg_mul_sub_sum_range, ← hderiv, norm_mul, Complex.norm_exp, neg_re, Real.exp_neg,
+  rw [← exp_neg_smul_sub_sum_range, ← hderiv, norm_smul, Complex.norm_exp, neg_re, Real.exp_neg,
     Real.exp_natCast_mul]
   have hfact := Real.factorial_succ_rpow_le N s
   have hx0 : x ≠ 0 := (Real.exp_pos _).ne'
@@ -277,6 +274,8 @@ theorem IsGevreyAsymp.exp_neg_mul_deriv {s α β ρ : ℝ} {a : ℕ → ℂ} {f 
         x ^ N := by gcongr
     _ = _ := by rw [mul_pow (A * Real.exp δ)]; ring
 
+end Deriv
+
 /-- **Products and derivatives of complex Gevrey asymptotic functions.** If `f` and `g` are Gevrey
 asymptotic of order `s` to `∑ aₙ xⁿ` and `∑ bₙ xⁿ` on `logSector α β ρ`, then `f g` is Gevrey
 asymptotic of order `s` to the Cauchy product and `exp(−ζ) f′(ζ)` to `∑ (n + 1) aₙ₊₁ xⁿ`, for
@@ -286,6 +285,6 @@ theorem isGevreyAsymp_mul_deriv {s α β ρ : ℝ} {a b : ℕ → ℂ} {f g : �
     IsGevreyAsymp s (fun n ↦ ∑ i ∈ Finset.range (n + 1), a i * b (n - i)) (f * g) α β ρ ∧
       IsGevreyAsymp s (fun n ↦ ((n : ℂ) + 1) * a (n + 1)) (fun ζ ↦ cexp (-ζ) * deriv f ζ)
         α β ρ :=
-  ⟨hf.mul hg, hf.exp_neg_mul_deriv⟩
+  ⟨hf.mul hg, by simpa only [smul_eq_mul] using hf.exp_neg_smul_deriv⟩
 
 end TauCeti
