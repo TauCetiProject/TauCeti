@@ -19,13 +19,15 @@ is, `f_* 𝒪_X ≅ 𝒪_Y^n`. Then the norm of a pulled-back line bundle is a p
 `Norm_f (f^* L) ≅ L^{⊗ n}`. By the projection formula, `f_* f^* L ≅ f_* 𝒪_X ⊗ L ≅ L^{⊕ n}`, whose
 determinant is `L^{⊗ n}`; the determinant of `f_* 𝒪_X ≅ 𝒪_Y^n` is trivial.
 
-The direct image is free in the case that matters for extension of scalars: if `f` is the base
-change of a finite locally free morphism `p : S' ⟶ Spec R` to a local ring `R`, along any
-`g : Y ⟶ Spec R`, then `f_* 𝒪_X ≅ g^* p_* 𝒪_{S'}` (affine base change), and `p_* 𝒪_{S'}` is free
-because `R` is local. In particular, for a scheme `Y` over a field `k` and a finite `k`-algebra
-`A`, the projection `π : Y_A = Y ×_k Spec A ⟶ Y` satisfies `Norm_π (π^* L) ≅ L^{⊗ [A : k]}`: on
-line-bundle classes, the norm after extension of scalars is multiplication by the degree, the
-identity `cor ∘ res = [A : k]` of restriction–corestriction arguments.
+The direct image is free in the cases that matter for extension of scalars: if `f` is the base
+change of a finite locally free morphism `p : S' ⟶ S` along `g : Y ⟶ S`, then
+`f_* 𝒪_X ≅ g^* p_* 𝒪_{S'}` (affine base change), so `f_* 𝒪_X` is free as soon as `p_* 𝒪_{S'}` is.
+This holds when `S = Spec R` with `R` local, and when `p` is `Spec A ⟶ Spec R` for a finite free
+`R`-algebra `A`. In particular, for a scheme `Y` over a ring `R` and a finite free `R`-algebra `A`
+(for instance a finite algebra over a field), the projection `π : Y_A = Y ×_R Spec A ⟶ Y`
+satisfies `Norm_π (π^* L) ≅ L^{⊗ rank_R A}`: on line-bundle classes, the norm after extension of
+scalars is multiplication by the degree, the identity `cor ∘ res = deg` of restriction–corestriction
+arguments.
 
 ## Main declarations
 
@@ -35,8 +37,8 @@ identity `cor ∘ res = [A : k]` of restriction–corestriction arguments.
   base change `f` of a finite locally free `p : S' ⟶ Spec R` with `R` local,
   `Norm_f (f^* c) = c ^ n`, where `n` is the rank of `p` at the closed point;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.norm_pullback_of_isPullback_specMap`: for the base
-  change `f : Y_A ⟶ Y` of `Spec A ⟶ Spec k`, with `A` a finite algebra over a field `k`,
-  `Norm_f (f^* c) = c ^ [A : k]`.
+  change `f : Y_A ⟶ Y` of `Spec A ⟶ Spec R`, with `A` a finite free algebra over a commutative
+  ring `R`, `Norm_f (f^* c) = c ^ rank_R A`.
 
 ## References
 
@@ -113,21 +115,24 @@ theorem norm_pullback_of_isPullback_of_isLocalRing (H : IsPullback g' f p g)
 end LocalBase
 
 variable {f} in
-/-- **The norm of a pullback along extension of scalars.** Let `A` be a finite algebra over a
-field `k`, and let `f : X ⟶ Y` be the base change of `Spec A ⟶ Spec k` along `g : Y ⟶ Spec k`,
-so that `X = Y ×_k Spec A`. Then `Norm_f (f^* c) = c ^ [A : k]` for every line-bundle class `c`
-on `Y`. -/
-theorem norm_pullback_of_isPullback_specMap {k A : Type u} [Field k] [CommRing A] [Algebra k A]
-    [Module.Finite k A] {g : Y ⟶ Spec (.of k)} {g' : X ⟶ Spec (.of A)}
-    (H : IsPullback g' f (Spec.map (CommRingCat.ofHom (algebraMap k A))) g)
-    (c : LineBundleClass Y) : norm f (pullback f c) = c ^ Module.finrank k A := by
-  have : IsLocalRing (CommRingCat.of k) := inferInstanceAs (IsLocalRing k)
-  have : IsFinite (Spec.map (CommRingCat.ofHom (algebraMap k A))) :=
-    (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
-  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap k A))) :=
-    Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
-  rw [norm_pullback_of_isPullback_of_isLocalRing H, Scheme.Hom.finrank_SpecMap_algebraMap,
-    Module.rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id]
+/-- **The norm of a pullback along extension of scalars.** Let `A` be a finite free algebra over
+a commutative ring `R`, and let `f : X ⟶ Y` be the base change of `Spec A ⟶ Spec R`
+along `g : Y ⟶ Spec R`, so that `X = Y ×_R Spec A`. Then `Norm_f (f^* c) = c ^ rank_R A` for
+every line-bundle class `c` on `Y`. -/
+theorem norm_pullback_of_isPullback_specMap {R A : Type u} [CommRing R] [CommRing A]
+    [Algebra R A] [Module.Finite R A] [Module.Free R A] {g : Y ⟶ Spec (.of R)}
+    {g' : X ⟶ Spec (.of A)} (H : IsPullback g' f (Spec.map (CommRingCat.ofHom (algebraMap R A))) g)
+    (c : LineBundleClass Y) : norm f (pullback f c) = c ^ Module.finrank R A := by
+  have := Module.finitePresentation_of_projective R A
+  obtain _ | _ := subsingleton_or_nontrivial R
+  · -- Over the zero ring, `A = 0` has a basis indexed by a point, and `finrank R A = 1`.
+    have := Module.subsingleton R A
+    rw [norm_pullback_of_iso_free f (pushforwardUnitIsoFreeOfIsPullback H
+      (pushforwardUnitSpecIsoFree (.ofRepr (.ofSubsingleton A (PUnit.{u + 1} →₀ R))))),
+      Nat.card_unique, Module.finrank_subsingleton]
+  · let b := Module.Free.chooseBasis R A
+    rw [norm_pullback_of_iso_free f (pushforwardUnitIsoFreeOfIsPullback H
+      (pushforwardUnitSpecIsoFree b)), Module.finrank_eq_nat_card_basis b]
 
 end
 
