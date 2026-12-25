@@ -188,34 +188,20 @@ private theorem isSheaf_of_bijective {F : (Clopens X)ᵒᵖ ⥤ Type w} (h2 : Bi
   intro W R hR x hx
   rw [Presieve.compatible_iff_sieveCompatible] at hx
   obtain ⟨t, htW⟩ := exists_finset_le_sup hR
-  let K : {V : Clopens X // ∃ h : V ≤ W, R (homOfLE h)} → Clopens X := Subtype.val
-  let y (i) : F.obj (op (K i)) := x (homOfLE i.property.choose) i.property.choose_spec
+  let p (M : Clopens X) : Prop := ∃ h : M ≤ W, R (homOfLE h)
+  have hp (M N : Clopens X) (h : N ≤ M) : p M → p N :=
+    fun ⟨hM, hRM⟩ => ⟨h.trans hM, R.downward_closed hRM (homOfLE h)⟩
+  let z (M : Clopens X) (h : p M) : F.obj (op M) := x (homOfLE h.choose) h.choose_spec
+  have hz (M N : Clopens X) (hM : p M) (hN : p N) (h : N ≤ M) : res F h (z M hM) = z N hN :=
+    (hx (homOfLE hM.choose) (homOfLE h) hM.choose_spec).symm
   have hG {a b c d : Clopens X} (h : Lattice.BicartSq a b c d) :=
     F.isPullback_of_bijective_map_sup h2 h
-  -- The member at `i`, restricted to a smaller clopen, is the member of the family at that clopen.
-  have hy : ∀ i (M : Clopens X) (hM : M ≤ W) (hR : R (homOfLE hM)) (hMi : M ≤ K i),
-      res F hMi (y i) = x (homOfLE hM) hR :=
-    fun i M _ _ hMi => (hx (homOfLE i.property.choose) (homOfLE hMi) i.property.choose_spec).symm
-  obtain ⟨s, hs⟩ := F.exists_forall_map_eq_of_finset h0 hG K y
-    (fun i j M hi hj => by
-      have hM : M ≤ W := hi.trans i.property.choose
-      have hRM : R (homOfLE hM) := R.downward_closed i.property.choose_spec (homOfLE hi)
-      exact (hy i M hM hRM hi).trans (hy j M hM hRM hj).symm)
-    t htW
-  have hamalg : x.IsAmalgamation s := by
-    intro M f hf
-    obtain ⟨hM, rfl⟩ : ∃ hM : M ≤ W, f = homOfLE hM := ⟨f.le, Subsingleton.elim _ _⟩
-    refine F.eq_of_forall_map_eq_of_finset h0 hG K t (hM.trans htW) fun i hi N hN hNi => ?_
-    exact (F.map_map_apply _ _ (homOfLE (hN.trans hM)).op s).trans <|
-      (hs i hi N (hN.trans hM) hNi).trans <|
-      (hy i N (hN.trans hM) (R.downward_closed hf (homOfLE hN)) hNi).trans
-        (hx _ (homOfLE hN) hf)
-  refine ⟨s, hamalg, fun s' hs' => ?_⟩
-  refine F.eq_of_forall_map_eq_of_finset h0 hG K t htW fun i _ N _ hNi => ?_
-  have h : res F i.property.choose s' = res F i.property.choose s :=
-    (hs' _ i.property.choose_spec).trans (hamalg _ i.property.choose_spec).symm
-  exact (F.map_map_apply (homOfLE i.property.choose).op (homOfLE hNi).op _ s').symm.trans <|
-    (congrArg (res F hNi) h).trans (F.map_map_apply _ _ _ s)
+  obtain ⟨s, hs, hu⟩ := F.existsUnique_forall_map_eq_of_finset h0 hG Subtype.val p z hz hp
+    (fun i => i.property) t htW
+  refine ⟨s, fun M f hf => ?_, fun s' hs' => hu s' fun M _ hM => ?_⟩
+  · obtain ⟨hM, rfl⟩ : ∃ hM : M ≤ W, f = homOfLE hM := ⟨f.le, Subsingleton.elim _ _⟩
+    exact hs M hM ⟨hM, hf⟩
+  · exact hs' (homOfLE hM.choose) hM.choose_spec
 
 variable {A : Type u'} [Category.{v} A]
 
@@ -261,20 +247,14 @@ theorem IsClopenSheaf.nonempty_isLimit_fan {P : (Clopens X)ᵒᵖ ⥤ A} (hP : I
     have h0 := hP.nonempty_isTerminal_coyoneda E
     have hG {a b c d : Clopens X} (h : Lattice.BicartSq a b c d) :=
       G.isPullback_of_bijective_map_sup (hP.bijectiveOnDisjoint_coyoneda E) h
-    obtain ⟨g, hg⟩ := G.exists_forall_map_eq_of_finset h0 hG U f (fun i j M hi hj => by
-      obtain rfl | hij := eq_or_ne i j
-      · rfl
-      obtain rfl : M = ⊥ := le_bot_iff.1 (hd hij hi hj)
-      have := Types.isTerminalEquivUnique _ h0.some
-      exact Subsingleton.elim (α := G.obj (op (⊥ : Clopens X))) _ _) Finset.univ le_rfl
-    have hfac (i : ι) : res G (Finset.le_sup (f := U) (Finset.mem_univ i)) g = f i :=
-      (hg i (Finset.mem_univ i) (U i) (Finset.le_sup (Finset.mem_univ i)) le_rfl).trans
-        (ConcreteCategory.congr_hom (G.map_id (op (U i))) (f i))
-    refine ⟨g, hfac, fun g' hg' => ?_⟩
-    refine G.eq_of_forall_map_eq_of_finset h0 hG U Finset.univ le_rfl fun i _ M _ hMi => ?_
-    have hi := Finset.le_sup (f := U) (Finset.mem_univ i)
-    exact (G.map_map_apply (homOfLE hi).op (homOfLE hMi).op _ g').symm.trans <|
-      (congrArg (res G hMi) ((hg' i).trans (hfac i).symm)).trans (G.map_map_apply _ _ _ g)
+    have hsheaf := (Presieve.isSheafFor_arrows_iff _ _).1 (G.isSheafFor_ofArrows h0 hG U
+      (fun i => homOfLE (Finset.le_sup (f := U) (Finset.mem_univ i))) le_rfl)
+    refine hsheaf f fun i j M gi gj _ => ?_
+    obtain rfl | hij := eq_or_ne i j
+    · rw [Subsingleton.elim gi gj]
+    obtain rfl : M = ⊥ := le_bot_iff.1 (hd hij (leOfHom gi) (leOfHom gj))
+    have := Types.isTerminalEquivUnique _ h0.some
+    exact Subsingleton.elim (α := G.obj (op (⊥ : Clopens X))) _ _
   choose lift hfac huniq using fun s : Fan fun i => P.obj (op (U i)) => glue s.pt s.proj
   exact ⟨Fan.IsLimit.mk _ lift hfac huniq⟩
 

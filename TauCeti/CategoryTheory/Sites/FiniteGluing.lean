@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+public import Mathlib.CategoryTheory.Sites.IsSheafFor
 public import Mathlib.Order.CompleteLattice.MulticoequalizerDiagram
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Order.BooleanAlgebra.Basic
 import Mathlib.CategoryTheory.Limits.Types.Products
+import TauCeti.CategoryTheory.Sites.IsSheafFor
 import TauCeti.CategoryTheory.Thin
 
 /-!
@@ -26,6 +28,9 @@ Boolean algebra, the pullback condition follows if `G` takes disjoint joins to p
   algebra.
 * `CategoryTheory.Functor.eq_of_forall_map_eq_of_finset`: uniqueness of gluing.
 * `CategoryTheory.Functor.exists_forall_map_eq_of_finset`: existence of gluing.
+* `CategoryTheory.Functor.existsUnique_forall_map_eq_of_finset`: a compatible family on a
+  down-closed set of elements glues uniquely.
+* `CategoryTheory.Functor.isSheafFor_ofArrows`: the sheaf condition for a finite cover.
 -/
 
 public section
@@ -157,5 +162,51 @@ theorem exists_forall_map_eq_of_finset (x : ∀ i, G.obj (op (K i)))
     · have hM' : M ≤ L ⊓ s.sup K := le_inf hM (hMi.trans (Finset.le_sup hi))
       exact (G.map_map_apply (homOfLE (inf_le_left : L ⊓ s.sup K ≤ L)).op (homOfLE hM').op _
         y).symm.trans ((congrArg (G.map (homOfLE hM').op) hy₂').trans (hy₂ i hi M hM' hMi))
+
+/-- **Gluing on a down-closed set.** Let `p` be closed under passing to smaller elements and let
+`x` be a family of elements on the `M` with `p M`, compatible under restriction. If `L` is covered
+by finitely many `K i` with `p (K i)`, then there is a unique element of `G(L)` which restricts to
+`x M` for every `M ≤ L` with `p M`. -/
+theorem existsUnique_forall_map_eq_of_finset (p : α → Prop) (x : ∀ M, p M → G.obj (op M))
+    (hx : ∀ (M N : α) (hM : p M) (hN : p N) (h : N ≤ M), G.map (homOfLE h).op (x M hM) = x N hN)
+    (hp : ∀ M N : α, N ≤ M → p M → p N) (hK : ∀ i, p (K i)) (s : Finset ι) {L : α}
+    (hL : L ≤ s.sup K) :
+    ∃! y : G.obj (op L), ∀ (M : α) (h : M ≤ L) (hM : p M), G.map (homOfLE h).op y = x M hM := by
+  obtain ⟨y, hy⟩ := exists_forall_map_eq_of_finset G hG₀ hG K (fun i ↦ x (K i) (hK i))
+    (fun i j M hi hj ↦ (hx _ _ _ (hp _ _ hi (hK i)) hi).trans (hx _ _ _ _ hj).symm) s hL
+  have hyx (M : α) (h : M ≤ L) (hM : p M) : G.map (homOfLE h).op y = x M hM :=
+    eq_of_forall_map_eq_of_finset G hG₀ hG K s (h.trans hL) fun i hi N hN hNi ↦
+      (G.map_map_apply (homOfLE h).op (homOfLE hN).op (homOfLE (hN.trans h)).op y).trans <|
+        (hy i hi N (hN.trans h) hNi).trans <|
+          (hx _ _ _ (hp _ _ hN hM) hNi).trans (hx M N hM _ hN).symm
+  refine ⟨y, hyx, fun y' hy' ↦ ?_⟩
+  refine eq_of_forall_map_eq_of_finset G hG₀ hG K s hL fun i _ M hM hMi ↦ ?_
+  have hpM : p M := hp _ _ hMi (hK i)
+  exact (hy' M hM hpM).trans (hyx M hM hpM).symm
+
+/-- **Finite gluing.** A presheaf of types with a terminal value at `⊥` which takes bicartesian
+squares to pullback squares is a sheaf for every finite family `K i ≤ L` covering `L`. -/
+theorem isSheafFor_ofArrows [Fintype ι] {L : α} (π : ∀ i, K i ⟶ L)
+    (hL : L ≤ Finset.univ.sup K) : (Presieve.ofArrows K π).IsSheafFor G := by
+  rw [Presieve.isSheafFor_arrows_iff]
+  intro x hx
+  -- compatibility is agreement on pairwise infima, hence on every element below two members
+  rw [show π = fun i ↦ homOfLE (leOfHom (π i)) from funext fun _ ↦ Subsingleton.elim _ _,
+    Presieve.Arrows.compatible_homOfLE_iff] at hx
+  have hx' (i j : ι) (M : α) (hi : M ≤ K i) (hj : M ≤ K j) :
+      G.map (homOfLE hi).op (x i) = G.map (homOfLE hj).op (x j) := by
+    rw [← G.map_map_apply (homOfLE (inf_le_left : K i ⊓ K j ≤ K i)).op (homOfLE (le_inf hi hj)).op
+        (homOfLE hi).op,
+      ← G.map_map_apply (homOfLE (inf_le_right : K i ⊓ K j ≤ K j)).op (homOfLE (le_inf hi hj)).op
+        (homOfLE hj).op]
+    exact congrArg _ (hx i j)
+  obtain ⟨y, hy⟩ := exists_forall_map_eq_of_finset G hG₀ hG K x hx' Finset.univ hL
+  refine ⟨y, fun i ↦ ?_, fun y' hy' ↦ ?_⟩
+  · exact (hy i (Finset.mem_univ i) (K i) (leOfHom (π i)) le_rfl).trans
+      (ConcreteCategory.congr_hom (G.map_id (op (K i))) (x i))
+  · refine eq_of_forall_map_eq_of_finset G hG₀ hG K Finset.univ hL fun i _ M hM hMi ↦ ?_
+    rw [hy i (Finset.mem_univ i) M hM hMi,
+      ← G.map_map_apply (homOfLE (leOfHom (π i))).op (homOfLE hMi).op (homOfLE hM).op y']
+    exact congrArg _ (hy' i)
 
 end CategoryTheory.Functor
