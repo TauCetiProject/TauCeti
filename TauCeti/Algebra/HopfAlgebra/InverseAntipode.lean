@@ -185,6 +185,7 @@ theorem sum_mul_inverseAntipode_tmul_eq
 /-- The inverse antipode reverses comultiplication: after comultiplication, swap the tensor
 factors and apply the inverse antipode to each of them, `Δ(S⁻¹(a)) = ∑ S⁻¹(a₂) ⊗ S⁻¹(a₁)`. This is
 the counterpart of `TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply`. -/
+@[simp]
 theorem comul_inverseAntipode (hS : Function.Bijective (antipode R : H →ₗ[R] H)) (a : H) :
     Coalgebra.comul (inverseAntipode hS a) =
       TensorProduct.map (inverseAntipode hS) (inverseAntipode hS)

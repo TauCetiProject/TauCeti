@@ -23,10 +23,11 @@ exactly the `A # H`-linear maps (Qi, Lemma 5.2).
 For a left integral `Λ` of `H`, every `Λ • g` is invariant, so `g ↦ Λ • g` sends `A`-linear maps
 to `A # H`-linear maps (`TauCeti.LeftModuleAlgebra.SmashProduct.integralSmul`), compatibly with
 pre- and postcomposition by `A # H`-linear maps, so the maps `Λ • g` form a two-sided ideal. For
-a nonzero integral, Qi (Lemma 5.4) identifies them with the hopfologically null-homotopic maps,
-those factoring through a module `X ⊗ H`, whose quotient gives the morphisms of the relative
-stable category `C(A, H)`; for the trivial module algebra `A = R` this is the description of the
-stable module category behind `TauCeti.HopfModuleCat.integralSmul`.
+a finite-dimensional Hopf algebra over a field and a nonzero left integral, Qi (Lemma 5.4)
+identifies them with the hopfologically null-homotopic maps, those factoring through a module
+`X ⊗ H`, whose quotient gives the morphisms of the relative stable category `C(A, H)`; for the
+trivial module algebra `A = R` this is the description of the stable module category behind
+`TauCeti.HopfModuleCat.integralSmul`.
 
 The submodule property rests on the inverse antipode reversing the coproduct,
 `Δ(S⁻¹(h)) = ∑ S⁻¹(h₂) ⊗ S⁻¹(h₁)` (`TauCeti.HopfAlgebra.comul_inverseAntipode`): for `A`-linear `g`,
@@ -227,8 +228,8 @@ variable (μ M N) in
 /-- For a left integral `Λ`, the `A # H`-linear map `Λ • g : M → N` attached to an `A`-linear map
 `g`, where `Λ` acts by Qi's action `(h • g)(m) = ∑ h₂ • g(S⁻¹(h₁) • m)`. It is `A # H`-linear
 because `h * Λ = ε(h) Λ`. Its image is a two-sided ideal (`integralSmul_comp`,
-`comp_integralSmul`), which for nonzero `Λ` Qi (Lemma 5.4) identifies with the hopfologically
-null-homotopic maps. -/
+`comp_integralSmul`), which, for a finite-dimensional Hopf algebra over a field and nonzero `Λ`,
+Qi (Lemma 5.4) identifies with the hopfologically null-homotopic maps. -/
 def integralSmul (hΛ : Λ ∈ leftIntegral R H) :
     (M →ₗ[A] N) →ₗ[R] (M →ₗ[SmashProduct μ] N) where
   toFun g := mkLinearMap (μ.relLinHomEquiv M N hS (Λ • (μ.relLinHomEquiv M N hS).symm g))
