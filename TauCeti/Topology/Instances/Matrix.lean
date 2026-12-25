@@ -41,8 +41,10 @@ A matrix-valued function is continuous on a set when each of its entries is
 (`TauCeti.continuousOn_matrix`). Left and right multiplication by a constant matrix preserve
 continuity under continuous addition and separately continuous multiplication
 (`Continuous.matrix_const_mul`, `Continuous.matrix_mul_const`), and the product of two
-matrix-valued functions continuous on a set is continuous there (`ContinuousOn.matrix_mul`). The
-Vandermonde matrix varies continuously with its nodes (`Continuous.matrix_vandermonde`).
+matrix-valued functions continuous on a set is continuous there (`ContinuousOn.matrix_mul`). So are
+the dot product of two vector-valued functions (`ContinuousOn.dotProduct`) and the product of a
+matrix-valued and a vector-valued function (`ContinuousOn.matrix_mulVec`). The Vandermonde matrix
+varies continuously with its nodes (`Continuous.matrix_vandermonde`).
 
 Matrices whose entries are continuous functions are equal when their values at every point are
 (`Matrix.ext_map_evalRingHom`).
@@ -509,6 +511,26 @@ theorem ContinuousOn.matrix_mul {X l m n R : Type*} [TopologicalSpace X] [Topolo
     {A : X → Matrix l m R} {B : X → Matrix m n R} {s : Set X} (hA : ContinuousOn A s)
     (hB : ContinuousOn B s) : ContinuousOn (fun x ↦ A x * B x) s :=
   (continuous_fst.matrix_mul continuous_snd).comp_continuousOn (hA.prodMk hB)
+
+open scoped Matrix in
+/-- The dot product of two vector-valued functions that are continuous on a set is continuous there,
+the `ContinuousOn` counterpart of Mathlib's `Continuous.dotProduct`. -/
+@[fun_prop]
+protected theorem ContinuousOn.dotProduct {X n R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    [Fintype n] [Mul R] [AddCommMonoid R] [ContinuousAdd R] [ContinuousMul R]
+    {v w : X → n → R} {s : Set X} (hv : ContinuousOn v s) (hw : ContinuousOn w s) :
+    ContinuousOn (fun x ↦ v x ⬝ᵥ w x) s :=
+  (continuous_fst.dotProduct continuous_snd).comp_continuousOn (hv.prodMk hw)
+
+open scoped Matrix in
+/-- The product of a matrix-valued and a vector-valued function that are continuous on a set is
+continuous there, the `ContinuousOn` counterpart of Mathlib's `Continuous.matrix_mulVec`. -/
+@[fun_prop]
+theorem ContinuousOn.matrix_mulVec {X m n R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    [Fintype n] [NonUnitalNonAssocSemiring R] [ContinuousAdd R] [ContinuousMul R]
+    {A : X → Matrix m n R} {v : X → n → R} {s : Set X} (hA : ContinuousOn A s)
+    (hv : ContinuousOn v s) : ContinuousOn (fun x ↦ A x *ᵥ v x) s :=
+  (continuous_fst.matrix_mulVec continuous_snd).comp_continuousOn (hA.prodMk hv)
 
 /-- The Vandermonde matrix of a continuous family of nodes is continuous. -/
 @[continuity, fun_prop]
