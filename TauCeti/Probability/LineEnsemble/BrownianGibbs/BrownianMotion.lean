@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.BrownianMotion.Bridge.Interval
 public import TauCeti.Probability.LineEnsemble.BrownianGibbs.Basic
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
-import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.CondExp
 
 /-!
@@ -119,15 +118,12 @@ theorem isBrownianGibbs_map_wienerMeasure [Subsingleton ι] (θ : ℝ) :
   obtain ⟨s, rfl⟩ : ∃ s : ℝ≥0, b = a + s :=
     ⟨(b - a).toNNReal, by rw [Real.coe_toNNReal _ (sub_nonneg.2 hab.le)]; ring⟩
   have hs : s ≠ 0 := by rintro rfl; simp at hab
-  let _ : Unique (Icc k l) := ⟨⟨⟨k, left_mem_Icc.2 hkl⟩⟩, fun _ ↦ Subsingleton.elim _ _⟩
   -- The block is a function of the end values, which are known outside the block, and of an
   -- independent standard Brownian bridge.
   let G (p : (ℝ × ℝ) × C(I, ℝ)) : ℝ :=
     F (bridgeEnsemble a (a + s) θ (fun _ ↦ p.1.1) (fun _ ↦ p.1.2) fun _ ↦ p.2)
   have hG : StronglyMeasurable G :=
-    (hF.comp ((continuous_uncurry_bridgeEnsemble (a : ℝ) (a + s) θ).comp
-      (f := fun p : (ℝ × ℝ) × C(I, ℝ) ↦ (((fun _ : Icc k l ↦ p.1.1), fun _ ↦ p.1.2), fun _ ↦ p.2))
-      (by fun_prop)).measurable).stronglyMeasurable
+    (hF.comp (Continuous.measurable (by fun_prop))).stronglyMeasurable
   have hle : (exteriorEvents k l (a : ℝ) (a + s)).comap (brownianLine (ι := ι) θ) ≤
       (inferInstance : MeasurableSpace C(ℝ≥0, ℝ)) :=
     (MeasurableSpace.comap_mono exteriorEvents_le).trans hX.comap_le
@@ -144,7 +140,8 @@ theorem isBrownianGibbs_map_wienerMeasure [Subsingleton ι] (θ : ℝ) :
   simp only [restrictLines_brownianLine θ]
   refine hcond.trans (ae_of_all _ fun ω ↦ ?_)
   have hlaw := (hasLaw_bridgeEnsemble a (a + s) θ (fun _ : Icc k l ↦ √θ * ω a)
-    fun _ ↦ √θ * ω (a + s)).comp (hasLaw_standardBrownianBridgePathOn a hs).pi_const_of_unique
+    fun _ ↦ √θ * ω (a + s)).comp (iIndepFun.hasLaw_pi
+      (fun _ ↦ hasLaw_standardBrownianBridgePathOn a hs) .of_subsingleton)
   have hend : Real.toNNReal ((a : ℝ) + s) = a + s := by rw [← NNReal.coe_add, Real.toNNReal_coe]
   simp only [resampledMeasure_of_subsingleton, brownianLine_apply, Real.toNNReal_coe, hend]
   rw [← hlaw.integral_comp hF.aestronglyMeasurable]

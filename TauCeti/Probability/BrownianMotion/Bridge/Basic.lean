@@ -218,7 +218,7 @@ theorem hasLaw_brownianBridge (hB : IsPreBrownianReal B P) (ht : t ≤ T) :
 
 /-- The bridge of the increments of a pre-Brownian motion from time `r` is uncorrelated with the
 values outside the open interval `(r, r + T)`. -/
-theorem covariance_brownianBridge_shift_eval (hB : IsPreBrownianReal B P) {r : ℝ≥0} (hs : s ≤ T)
+theorem covariance_brownianBridge_shift_eval_eq_zero (hB : IsPreBrownianReal B P) {r : ℝ≥0} (hs : s ≤ T)
     (ht : t ∉ Set.Ioo r (r + T)) :
     cov[brownianBridge (fun u ω ↦ B (r + u) ω - B r ω) T s, B t; P] = 0 := by
   have := hB.isGaussianProcess.isProbabilityMeasure
@@ -253,7 +253,7 @@ theorem indepFun_brownianBridge_shift (hB : IsPreBrownianReal B P) (r T : ℝ≥
     (Y := fun t : {t : ℝ≥0 // t ∉ Set.Ioo r (r + T)} ↦ B t) ?_
     (fun t ↦ ((hB.shift r).isGaussianProcess_brownianBridge T).aemeasurable t)
     (fun t ↦ hB.aemeasurable t)
-    (fun t u ↦ hB.covariance_brownianBridge_shift_eval t.property u.property)
+    (fun t u ↦ hB.covariance_brownianBridge_shift_eval_eq_zero t.property u.property)
   refine hB.isGaussianProcess.of_isGaussianProcess ?_
   rintro (t | t)
   · exact ⟨{r + t, r, r + T},

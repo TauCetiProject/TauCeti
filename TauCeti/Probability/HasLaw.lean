@@ -62,8 +62,6 @@ representations.
 * `ProbabilityTheory.HasLaw.isProbabilityMeasure_of_pi` — if a random vector has the product law
   `μ ^ ι` of a σ-finite `μ` under a probability measure and `ι` is nonempty, then `μ` is a
   probability measure;
-* `ProbabilityTheory.HasLaw.pi_const_of_unique` — over a one-element index type, the constant
-  family of a random variable with law `ν` has the product law `ν ^ κ`;
 * `MeasurableEquiv.hasLaw_map_iff` — laws transport in both directions along a measurable
   equivalence;
 * `ProbabilityTheory.HasLaw.ae` — almost-everywhere properties of a law transfer to any random
@@ -164,18 +162,6 @@ theorem _root_.ProbabilityTheory.HasLaw.isProbabilityMeasure_of_pi {Ω ι E : Ty
   rw [Measure.pi_univ, Finset.prod_const, Finset.card_univ] at h
   exact ⟨by rw [← ENNReal.pow_rpow_inv_natCast (Fintype.card_ne_zero (α := ι)) (μ Set.univ), h,
     ENNReal.one_rpow]⟩
-
-/-- Over a one-element index type, the constant family of a random variable with law `ν` has the
-product law `ν ^ κ`. -/
-theorem _root_.ProbabilityTheory.HasLaw.pi_const_of_unique {κ : Type*} [Unique κ]
-    [hκ : Fintype κ] (hT : HasLaw T ν μ) :
-    HasLaw (fun x (_ : κ) ↦ T x) (Measure.pi fun _ ↦ ν) μ := by
-  obtain rfl : hκ = Unique.fintype := Subsingleton.elim _ _
-  have h : (fun x (_ : κ) ↦ T x) = (MeasurableEquiv.funUnique κ Y).symm ∘ T := by
-    ext x i
-    simp [Subsingleton.elim i default]
-  rw [h]
-  exact (measurePreserving_funUnique ν κ).symm.hasLaw.comp hT
 
 /-- Transport by a measurable equivalence can be undone when identifying a law. -/
 theorem _root_.MeasurableEquiv.hasLaw_map_iff {Ω α β : Type*}

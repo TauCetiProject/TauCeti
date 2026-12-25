@@ -83,7 +83,7 @@ theorem bridgePath_right {a b : ℝ} (hab : a ≠ b) (θ x y : ℝ) {X : C(I, �
 /-- `bridgePath` is jointly continuous in the end values, the path on `[0, 1]` and the time. -/
 @[fun_prop]
 theorem continuous_uncurry_bridgePath (a b θ : ℝ) :
-    Continuous fun p : (ℝ × ℝ) × C(I, ℝ) × ℝ ↦ bridgePath a b θ p.1.1 p.1.2 p.2.1 p.2.2 := by
+    Continuous fun p : ℝ × ℝ × C(I, ℝ) × ℝ ↦ bridgePath a b θ p.1 p.2.1 p.2.2.1 p.2.2.2 := by
   simp only [bridgePath_apply]
   fun_prop
 
@@ -165,20 +165,12 @@ theorem bridgePath_standardBrownianBridgePathOn (θ : ℝ) {r s t : ℝ≥0} (ht
 bridge. -/
 theorem hasLaw_standardBrownianBridgePathOn (r : ℝ≥0) {s : ℝ≥0} (hs : s ≠ 0) :
     HasLaw (standardBrownianBridgePathOn r s) standardBrownianBridgeMeasure wienerMeasure := by
-  let shift (ω : C(ℝ≥0, ℝ)) : C(ℝ≥0, ℝ) := ⟨fun t ↦ ω (r + t) - ω r, by fun_prop⟩
-  let scale (ω : C(ℝ≥0, ℝ)) : C(ℝ≥0, ℝ) := ⟨fun t ↦ (√(s : ℝ))⁻¹ * ω (s * t), by fun_prop⟩
-  have hshift : Measurable shift := ContinuousMap.measurable_iff_eval.2 fun t ↦
-    (ContinuousMap.measurable_eval _).sub (ContinuousMap.measurable_eval _)
-  have hscale : Measurable scale := ContinuousMap.measurable_iff_eval.2 fun t ↦
-    (ContinuousMap.measurable_eval _).const_mul _
-  have hcomp : standardBrownianBridgePathOn r s = standardBrownianBridgePath ∘ scale ∘ shift := by
-    ext ω u
-    simp [shift, scale]
-    ring
-  rw [hcomp]
-  exact hasLaw_standardBrownianBridgePath.comp
-    (HasLaw.comp ⟨hscale.aemeasurable, map_scale_wienerMeasure hs⟩
-      ⟨hshift.aemeasurable, map_shift_wienerMeasure r⟩)
+  have hF : HasLaw (fun ω : C(ℝ≥0, ℝ) ↦
+      (⟨fun t ↦ (√(s : ℝ))⁻¹ * (ω (r + s * t) - ω r), by fun_prop⟩ : C(ℝ≥0, ℝ)))
+      wienerMeasure wienerMeasure :=
+    hasLaw_wienerMeasure_iff.2 ((isPreBrownianReal_eval_wienerMeasure.shift r).smul hs)
+  unfold standardBrownianBridgePathOn
+  exact hasLaw_standardBrownianBridgePath.comp hF
 
 /-- Under Wiener measure the path cut out of `[r, r + s]` is independent of the values outside the
 open interval `(r, r + s)`. -/

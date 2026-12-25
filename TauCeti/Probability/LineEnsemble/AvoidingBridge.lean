@@ -79,23 +79,20 @@ theorem bridgeEnsemble_apply (a b θ : ℝ) (x y : ι → ℝ) (X : ι → C(I, 
 /-- The configuration depends continuously on the end values and the paths it is built from. -/
 @[fun_prop]
 theorem continuous_uncurry_bridgeEnsemble (a b θ : ℝ) :
-    Continuous fun p : ((ι → ℝ) × (ι → ℝ)) × (ι → C(I, ℝ)) ↦
-      bridgeEnsemble a b θ p.1.1 p.1.2 p.2 := by
+    Continuous fun p : (ι → ℝ) × (ι → ℝ) × (ι → C(I, ℝ)) ↦
+      bridgeEnsemble a b θ p.1 p.2.1 p.2.2 := by
   refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
-  have h : Continuous fun p : ι × ((((ι → ℝ) × (ι → ℝ)) × (ι → C(I, ℝ))) × Icc a b) ↦
-      bridgePath a b θ (p.2.1.1.1 p.1) (p.2.1.1.2 p.1) (p.2.1.2 p.1) p.2.2 :=
-    continuous_prod_of_discrete_left.2 fun i ↦
-      (continuous_uncurry_bridgePath a b θ).comp
-        (f := fun p : (((ι → ℝ) × (ι → ℝ)) × (ι → C(I, ℝ))) × Icc a b ↦
-          ((p.1.1.1 i, p.1.1.2 i), (p.1.2 i, (p.2 : ℝ)))) (by fun_prop)
-  exact h.comp (f := fun p : (((ι → ℝ) × (ι → ℝ)) × (ι → C(I, ℝ))) × (ι × Icc a b) ↦
+  have h : Continuous fun p : ι × ((ι → ℝ) × (ι → ℝ) × (ι → C(I, ℝ))) × Icc a b ↦
+      bridgePath a b θ (p.2.1.1 p.1) (p.2.1.2.1 p.1) (p.2.1.2.2 p.1) p.2.2 :=
+    continuous_prod_of_discrete_left.2 fun i ↦ by dsimp only; fun_prop
+  exact h.comp (f := fun p : ((ι → ℝ) × (ι → ℝ) × (ι → C(I, ℝ))) × (ι × Icc a b) ↦
     (p.2.1, (p.1, p.2.2))) (by fun_prop)
 
 /-- The configuration depends continuously on the paths it is built from. -/
 @[fun_prop]
 theorem continuous_bridgeEnsemble (a b θ : ℝ) (x y : ι → ℝ) :
-    Continuous (bridgeEnsemble a b θ x y) :=
-  (continuous_uncurry_bridgeEnsemble a b θ).comp (Continuous.prodMk_right (x, y))
+    Continuous (bridgeEnsemble a b θ x y) := by
+  fun_prop
 
 /-- Every configuration with the prescribed end values is built from paths on `[0, 1]` that vanish
 at both ends. -/
@@ -302,7 +299,7 @@ theorem measurable_avoidingBridgeMeasure {α : Type*} [MeasurableSpace α] (a b 
     Measurable fun z ↦ avoidingBridgeMeasure a b θ (x z) (y z) (f z) (g z) := by
   have hL : Measurable fun p : α × (ι → C(I, ℝ)) ↦ bridgeEnsemble a b θ (x p.1) (y p.1) p.2 :=
     (continuous_uncurry_bridgeEnsemble a b θ).measurable.comp
-      (((hx.comp measurable_fst).prodMk (hy.comp measurable_fst)).prodMk measurable_snd)
+      ((hx.comp measurable_fst).prodMk ((hy.comp measurable_fst).prodMk measurable_snd))
   have hE : MeasurableSet {p : α × C(ι × Icc a b, ℝ) | p.2 ∈ avoidingEvent (f p.1) (g p.1)} :=
     isOpen_setOfPred_mem_avoidingEvent.measurableSet.preimage
       (((hf.comp measurable_fst).prodMk (hg.comp measurable_fst)).prodMk measurable_snd)

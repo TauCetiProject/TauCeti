@@ -128,11 +128,11 @@ theorem condExp_comap_ae_eq_comp_iff (hg : MeasurePreserving g μ ν) (hm : m �
   refine ⟨fun H ↦ ?_, fun H ↦ hpull.trans (hg.quasiMeasurePreserving.ae_eq_comp H)⟩
   have hnull := (integrable_condExp (μ := ν) (m := m) (f := f)).aestronglyMeasurable
     |>.nullMeasurableSet_eq_fun hh
-  have hpre : g ⁻¹' {x | (ν[f | m]) x = h x}ᶜ = {x | ¬((ν[f | m]) ∘ g) x = (h ∘ g) x} := by
-    ext x
-    simp
-  rw [Filter.EventuallyEq, ae_iff, ← Set.compl_ofPred, ← hg.measure_preimage hnull.compl, hpre]
-  exact ae_iff.1 (hpull.symm.trans H)
+  have hpre : g ⁻¹' {x | (ν[f | m]) x = h x} =ᵐ[μ] g ⁻¹' Set.univ := by
+    filter_upwards [hpull.symm.trans H] with x hx
+    simpa using hx
+  filter_upwards [(hg.preimage_ae_eq_preimage_iff hnull .univ).1 hpre] with x hx
+  simpa using hx.2 (Set.mem_univ x)
 
 end MeasureTheory.MeasurePreserving
 
