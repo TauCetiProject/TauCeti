@@ -10,11 +10,11 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Covariance
 
-import Mathlib.Probability.CentralLimitTheorem
-import Mathlib.Probability.StrongLaw
 import TauCeti.Analysis.Convex.FiniteMean
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
+import TauCeti.Probability.CentralLimitTheorem.Ratio
 import TauCeti.Probability.MonteCarlo.ControlVariate
+import TauCeti.Probability.StrongLaw
 
 /-!
 # Control variates with an estimated coefficient
@@ -130,18 +130,6 @@ private theorem inv_mul_sum_sub_mul_sub (a b : ℕ → ℝ) (n : ℕ) :
 
 variable {P : Measure Ω} {Q : Measure α} {f h : α → ℝ} {X : ℕ → Ω → α}
 
-/-- The strong law of large numbers for an integrable function of the samples. -/
-private theorem tendsto_mean_ae {g : α → ℝ} (hg : Integrable g Q)
-    (hX : ∀ i, HasLaw (X i) Q P) (hindep : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j) :
-    ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∑ i ∈ range n, g (X i ω)) atTop
-      (𝓝 (∫ x, g x ∂Q)) := by
-  have hgm (i : ℕ) : AEMeasurable g (P.map (X i)) := (hX i).map_eq ▸ hg.aemeasurable
-  have h := strong_law_ae_real (fun i ↦ g ∘ X i) ((hX 0).integrable_comp hg)
-    (fun i j hij ↦ (hindep hij).comp₀ (hX i).aemeasurable (hX j).aemeasurable (hgm i) (hgm j))
-    fun i ↦ ((hX i).identDistrib (hX 0)).comp_of_aemeasurable (hgm i)
-  rw [← (hX 0).integral_comp hg.aestronglyMeasurable]
-  simpa only [Function.comp_apply, div_eq_inv_mul] using h
-
 /-- **Strong consistency of the estimated control variate coefficient.** For square-integrable `f`
 and `h` and pairwise independent samples of law `Q`, the least-squares coefficient converges almost
 surely to the optimal coefficient `Cov(f, h) / Var h`. When `Var h = 0` both are `0`. -/
@@ -162,10 +150,11 @@ theorem tendsto_cvCoeffHat_ae [IsProbabilityMeasure Q] (hf : MemLp f 2 Q) (hh : 
     filter_upwards [eventually_gt_atTop 0] with n hn
     have hn' : (n : ℝ) ≠ 0 := by positivity
     simp [cvCoeffHat_def, hω, hn']
-  · filter_upwards [tendsto_mean_ae (hf.integrable one_le_two) hX hindep,
-      tendsto_mean_ae (hh.integrable one_le_two) hX hindep,
-      tendsto_mean_ae (hf.integrable_mul hh) hX hindep,
-      tendsto_mean_ae (hh.integrable_mul hh) hX hindep] with ω h1 h2 h3 h4
+  · filter_upwards [ae_tendsto_sampleMean_of_hasLaw hX hindep (hf.integrable one_le_two),
+      ae_tendsto_sampleMean_of_hasLaw hX hindep (hh.integrable one_le_two),
+      ae_tendsto_sampleMean_of_hasLaw hX hindep (hf.integrable_mul hh),
+      ae_tendsto_sampleMean_of_hasLaw hX hindep (hh.integrable_mul hh)] with ω h1 h2 h3 h4
+    simp only [smul_eq_mul] at h1 h2 h3 h4
     have hcov := h3.sub (h1.mul h2)
     have hvar := h4.sub (h2.mul h2)
     rw [← covariance_eq_sub hf hh] at hcov
@@ -179,29 +168,21 @@ theorem tendsto_cvCoeffHat_ae [IsProbabilityMeasure Q] (hf : MemLp f 2 Q) (hh : 
       mul_div_mul_left _ _ hn']
     simp only [sq]
 
-/-- The central limit theorem for the mean of a square-integrable function of the samples. -/
+/-- The central limit theorem for the mean of a square-integrable function of the samples: the case
+of unit weights of `tendstoInDistribution_sqrt_mul_sum_div_sum_sub`. -/
 private theorem tendstoInDistribution_sqrt_mul_mean_sub [IsProbabilityMeasure P]
-    {P' : Measure Ω'} [IsProbabilityMeasure P'] {g : α → ℝ} (hg : MemLp g 2 Q)
-    (hX : ∀ i, HasLaw (X i) Q P) (hindep : iIndepFun X P) {Y : Ω' → ℝ}
+    [IsProbabilityMeasure Q] {P' : Measure Ω'} [IsProbabilityMeasure P'] {g : α → ℝ}
+    (hg : MemLp g 2 Q) (hX : ∀ i, HasLaw (X i) Q P) (hindep : iIndepFun X P) {Y : Ω' → ℝ}
     (hY : HasLaw Y (gaussianReal 0 (variance g Q).toNNReal) P') :
     TendstoInDistribution
       (fun (n : ℕ) ω ↦ √(n : ℝ) * ((n : ℝ)⁻¹ * ∑ i ∈ range n, g (X i ω) - ∫ x, g x ∂Q)) atTop Y
       (fun _ ↦ P) P' := by
-  have hgm (i : ℕ) : AEMeasurable g (P.map (X i)) := (hX i).map_eq ▸ hg.aemeasurable
-  have hY' : HasLaw Y (gaussianReal 0 (variance (g ∘ X 0) P).toNNReal) P' := by
-    rwa [← variance_map (hgm 0) (hX 0).aemeasurable, (hX 0).map_eq]
-  refine (tendstoInDistribution_inv_sqrt_mul_sum_sub (X := fun i ↦ g ∘ X i) hY'
-    ((hX 0).memLp_comp hg) (hindep.comp₀ (fun _ ↦ g) (fun i ↦ (hX i).aemeasurable) hgm)
-    fun i ↦ ((hX i).identDistrib (hX 0)).comp_of_aemeasurable (hgm i)).congr
-      (fun n ↦ .of_forall fun ω ↦ ?_) .rfl
-  simp only [Function.comp_apply]
-  rw [show ∫ ω, g (X 0 ω) ∂P = ∫ x, g x ∂Q from (hX 0).integral_comp hg.aestronglyMeasurable]
-  rcases n.eq_zero_or_pos with rfl | hn
-  · simp
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hs : √(n : ℝ) ≠ 0 := (Real.sqrt_pos.2 hn').ne'
-  field_simp
-  rw [Real.sq_sqrt hn'.le]
+  have h := tendstoInDistribution_sqrt_mul_sum_div_sum_sub (a := g) (b := fun _ ↦ 1)
+    (μ := ∫ x, g x ∂Q) (Y := Y) (P' := P') (integrable_const 1) (by simp)
+    (by simpa only [mul_one, Pi.sub_def] using hg.sub (memLp_const (∫ x, g x ∂Q)))
+    (by simp [integral_sub (hg.integrable one_le_two) (integrable_const _)]) hX hindep
+    (by simpa only [mul_one, variance_sub_const hg.aestronglyMeasurable] using hY)
+  simpa [div_eq_inv_mul] using h
 
 /-- **Asymptotic normality of the regression estimator.** For square-integrable `f` and `h` and
 independent samples of law `Q`, the error of the regression estimator of `∫ f dQ` with the control

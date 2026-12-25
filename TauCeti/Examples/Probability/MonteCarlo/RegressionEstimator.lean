@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Independence.Basic
+public import TauCeti.Probability.Distributions.Uniform.Basic
 public import TauCeti.Probability.MonteCarlo.RegressionEstimator
 
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -34,22 +34,19 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- The uniform law on `[0, 1]`. -/
-local notation "𝒰" => (volume.restrict (Ioc (0 : ℝ) 1) : Measure ℝ)
+open Probability
 
-private instance : IsProbabilityMeasure 𝒰 := ⟨by simp⟩
-
-private theorem integral_uniform (g : ℝ → ℝ) : ∫ x, g x ∂𝒰 = ∫ x in (0 : ℝ)..1, g x :=
-  (intervalIntegral.integral_of_le zero_le_one).symm
-
-private theorem memLp_uniform {g : ℝ → ℝ} (hg : Continuous g) : MemLp g 2 𝒰 := by
+private theorem memLp_uniform {g : ℝ → ℝ} (hg : Continuous g) :
+    MemLp g 2 (uniformMeasure 0 1) := by
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (hg.continuousOn (s := Icc 0 1))
-  exact .of_bound hg.aestronglyMeasurable C
-    (ae_restrict_of_forall_mem measurableSet_Ioc fun x hx ↦ hC x (Ioc_subset_Icc_self hx))
+  rw [uniformMeasure_eq_smul]
+  exact MemLp.smul_measure (.of_bound hg.aestronglyMeasurable C
+    (ae_restrict_of_forall_mem measurableSet_Ioc fun x hx ↦ hC x (Ioc_subset_Icc_self hx)))
+    (by simp)
 
 /-- The variance of `e^U` for `U` uniform on `[0, 1]`. -/
-theorem variance_exp_uniform :
-    variance Real.exp 𝒰 = (Real.exp 1 ^ 2 - 1) / 2 - (Real.exp 1 - 1) ^ 2 := by
+theorem variance_exp_uniformMeasure :
+    variance Real.exp (uniformMeasure 0 1) = (Real.exp 1 ^ 2 - 1) / 2 - (Real.exp 1 - 1) ^ 2 := by
   have hm := memLp_uniform Real.continuous_exp
   have h2 : ∫ x in (0 : ℝ)..1, (Real.exp * Real.exp) x = (Real.exp 1 ^ 2 - 1) / 2 := by
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun x ↦ Real.exp x ^ 2 / 2)
@@ -57,36 +54,25 @@ theorem variance_exp_uniform :
         simp only [Pi.mul_apply]; push_cast; ring))
       ((Real.continuous_exp.mul Real.continuous_exp).intervalIntegrable _ _), Real.exp_zero]
     ring
-  rw [← covariance_self hm.aemeasurable, covariance_eq_sub hm hm, integral_uniform,
-    integral_uniform, h2, integral_exp, Real.exp_zero]
+  rw [← covariance_self hm.aemeasurable, covariance_eq_sub hm hm,
+    integral_uniformMeasure zero_le_one, integral_uniformMeasure zero_le_one, h2, integral_exp,
+    Real.exp_zero]
+  simp only [sub_zero, inv_one, one_smul]
   ring
 
-/-- The variance of a uniform variable on `[0, 1]`. -/
-theorem variance_id_uniform : variance id 𝒰 = 1 / 12 := by
-  have hm := memLp_uniform continuous_id
-  have h2 : ∫ x in (0 : ℝ)..1, (id * id : ℝ → ℝ) x = 1 / 3 := by
-    rw [show (id * id : ℝ → ℝ) = fun x ↦ x ^ 2 from funext fun x ↦ (sq x).symm, integral_pow]
-    norm_num
-  have h1 : ∫ x in (0 : ℝ)..1, (id x : ℝ) = 1 / 2 := by
-    simp only [id, integral_id]
-    norm_num
-  rw [← covariance_self hm.aemeasurable, covariance_eq_sub hm hm, integral_uniform,
-    integral_uniform, h2, h1]
-  norm_num
-
 /-- The covariance of `e^U` and `U` for `U` uniform on `[0, 1]`. -/
-theorem covariance_exp_id_uniform : covariance Real.exp id 𝒰 = (3 - Real.exp 1) / 2 := by
+theorem covariance_exp_id_uniformMeasure :
+    covariance Real.exp id (uniformMeasure 0 1) = (3 - Real.exp 1) / 2 := by
   have h2 : ∫ x in (0 : ℝ)..1, (Real.exp * (id : ℝ → ℝ)) x = 1 := by
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun x ↦ Real.exp x * (x - 1))
       (fun x _ ↦ ((Real.hasDerivAt_exp x).mul ((hasDerivAt_id x).sub_const 1)).congr_deriv (by
         simp only [Pi.mul_apply, id]; ring))
       ((Real.continuous_exp.mul continuous_id).intervalIntegrable _ _), Real.exp_zero]
     ring
-  have h1 : ∫ x in (0 : ℝ)..1, (id x : ℝ) = 1 / 2 := by
-    simp only [id, integral_id]
-    norm_num
   rw [covariance_eq_sub (memLp_uniform Real.continuous_exp) (memLp_uniform continuous_id),
-    integral_uniform, integral_uniform, integral_uniform, h2, h1, integral_exp, Real.exp_zero]
+    integral_uniformMeasure zero_le_one, integral_uniformMeasure zero_le_one, h2, integral_exp,
+    Real.exp_zero]
+  simp only [id, integral_id_uniformMeasure zero_lt_one, sub_zero, inv_one, one_smul]
   ring
 
 /-- **The exponential of a uniform variable, with the variable as control**: the scaled error of
@@ -94,26 +80,28 @@ the regression estimator of `e - 1` converges in law to the centered Gaussian of
 `(e² - 1)/2 - (e - 1)² - 3 (3 - e)²`. -/
 example {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω}
     [IsProbabilityMeasure P] {P' : Measure Ω'} [IsProbabilityMeasure P'] {U : ℕ → Ω → ℝ}
-    (hU : ∀ i, HasLaw (U i) 𝒰 P) (hindep : iIndepFun U P) {Y : Ω' → ℝ}
+    (hU : ∀ i, HasLaw (U i) (uniformMeasure 0 1) P) (hindep : iIndepFun U P) {Y : Ω' → ℝ}
     (hY : HasLaw Y (gaussianReal 0
       ((Real.exp 1 ^ 2 - 1) / 2 - (Real.exp 1 - 1) ^ 2 -
         3 * (3 - Real.exp 1) ^ 2).toNNReal) P') :
     TendstoInDistribution
       (fun (n : ℕ) ω ↦
-        √(n : ℝ) * (regressionEstimator 𝒰 Real.exp id U n ω - (Real.exp 1 - 1)))
+        √(n : ℝ) * (regressionEstimator (uniformMeasure 0 1) Real.exp id U n ω - (Real.exp 1 - 1)))
       atTop Y (fun _ ↦ P) P' := by
-  have h := tendstoInDistribution_regressionEstimator 𝒰 (memLp_uniform Real.continuous_exp)
-    (memLp_uniform continuous_id) hU hindep (Y := Y) (P' := P') (by
-      rw [variance_exp_uniform, variance_id_uniform, covariance_exp_id_uniform]
+  have h := tendstoInDistribution_regressionEstimator (uniformMeasure 0 1)
+    (memLp_uniform Real.continuous_exp) (memLp_uniform continuous_id) hU hindep
+    (Y := Y) (P' := P') (by
+      rw [variance_exp_uniformMeasure, variance_id_uniformMeasure zero_le_one,
+        covariance_exp_id_uniformMeasure]
       convert hY using 4
       ring)
-  rwa [integral_uniform, integral_exp, Real.exp_zero] at h
+  simpa [integral_uniformMeasure zero_le_one] using h
 
 /-- The asymptotic variance with the control is less than a sixtieth of the variance `Var e^U` of
 the plain average. -/
 example : 60 * ((Real.exp 1 ^ 2 - 1) / 2 - (Real.exp 1 - 1) ^ 2 - 3 * (3 - Real.exp 1) ^ 2) <
-    variance Real.exp 𝒰 := by
-  rw [variance_exp_uniform]
+    variance Real.exp (uniformMeasure 0 1) := by
+  rw [variance_exp_uniformMeasure]
   nlinarith [Real.exp_one_gt_d9, Real.exp_one_lt_d9]
 
 /-- **An affine function of the control is integrated exactly**: if `f = a + b h` and the control

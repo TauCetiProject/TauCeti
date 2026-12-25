@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.CentralLimitTheorem
-import Mathlib.Probability.StrongLaw
+import TauCeti.Probability.StrongLaw
 
 /-!
 # Central limit theorem for a ratio of sample sums
@@ -113,15 +113,9 @@ theorem tendstoInDistribution_sqrt_mul_sum_div_sum_sub
     ((hX 0).memLp_comp hg) (hind.comp₀ (fun _ ↦ g) (fun i ↦ (hX i).aemeasurable) hgm)
     (fun i ↦ ((hX i).identDistrib (hX 0)).comp_of_aemeasurable (hgm i))
   have hm : (∫ ω, g (X 0 ω) ∂P) = 0 := ((hX 0).integral_comp hg.aestronglyMeasurable).trans hc
-  have hbm (i : ℕ) : AEMeasurable b (P.map (X i)) := by
-    rw [(hX i).map_eq]
-    exact hb.aemeasurable
-  have hden := strong_law_ae_real (fun i ↦ b ∘ X i) ((hX 0).integrable_comp hb)
-    (fun i j hij ↦ (hind.indepFun hij).comp₀ (hX i).aemeasurable (hX j).aemeasurable (hbm i)
-      (hbm j)) (fun i ↦ ((hX i).identDistrib (hX 0)).comp_of_aemeasurable (hbm i))
   have hd : ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ B n ω / n) atTop (𝓝 (∫ x, b x ∂q)) := by
-    rw [← (hX 0).integral_comp hb.aestronglyMeasurable]
-    simpa only [B, Function.comp_apply] using hden
+    simpa only [B, smul_eq_mul, div_eq_inv_mul] using
+      ae_tendsto_sampleMean_of_hasLaw hX (fun _ _ hij ↦ hind.indepFun hij) hb
   apply tendstoInDistribution_sqrt_mul_div_sub_of_tendsto hb0 hA hB
     (tendstoInMeasure_of_tendsto_ae (fun n ↦ ((hB n).div_const _).aestronglyMeasurable) hd)
   simpa only [he, Function.comp_apply, hm, mul_zero, sub_zero] using h
