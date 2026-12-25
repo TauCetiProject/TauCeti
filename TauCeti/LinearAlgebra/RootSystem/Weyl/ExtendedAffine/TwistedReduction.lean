@@ -28,9 +28,10 @@ This file proves the first half of the theorem of He and Nie on elements of mini
 reflections that do not increase the length, to some `g` for which the affine map `h = g ∘ δ` has a
 point `p` in the closed fundamental alcove whose displacement `h p - p` is fixed by the linear part
 of `h` (`RootPairing.Base.exists_twistedReduces_linear_apply_sub_eq`). Such a point has minimal
-displacement among all points of `N`, and `hⁿ p = p + n (h p - p)`. Hence, if the twisted norm
-`g · σ g ⋯ σ^(n-1) g` is the translation by `x` and `δⁿ = 1`, then `h p - p = x / n` is the Newton
-point of `g` (`RootPairing.nsmul_apply_sub_eq_of_twistedNorm_eq_constVAdd`).
+displacement among all points of `N` (`RootPairing.corootForm_apply_sub_self_le`), and
+`hⁿ p = p + n (h p - p)`. Hence, if the twisted norm `g · σ g ⋯ σ^(n-1) g` is the translation by `x`
+and `δⁿ = 1`, then `h p - p = x / n` is the Newton point of `g`
+(`RootPairing.nsmul_apply_sub_eq_of_twistedNorm_eq_constVAdd`).
 
 When `f` is `σ`-straight, all steps preserve the length and `g` is `σ`-straight
 (`RootPairing.Base.exists_isStraight_linear_apply_sub_eq`).
@@ -56,9 +57,9 @@ open Set TauCeti
 
 namespace RootPairing
 
-/-! ### The displacement as a Newton point -/
+/-! ### Displacements fixed by the linear part -/
 
-section NewtonPoint
+section Displacement
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] {P : RootPairing ι R M N} {δ : P.Aut}
@@ -85,7 +86,34 @@ theorem nsmul_apply_sub_eq_of_twistedNorm_eq_constVAdd {g : P.extendedAffineWeyl
     AffineEquiv.constVAdd_apply] at h
   exact (vadd_right_cancel p h).symm
 
-end NewtonPoint
+/-- The linear part of `g ∘ δ`, for `g` in the extended affine Weyl group and an automorphism `δ`,
+preserves the coroot form. -/
+theorem corootForm_linear_mul_coweightAffineHom [Fintype ι] (g : P.extendedAffineWeylGroup)
+    (δ : P.Aut) (x y : N) :
+    P.CorootForm ((g.val * P.coweightAffineHom δ).linear x)
+      ((g.val * P.coweightAffineHom δ).linear y) = P.CorootForm x y := by
+  simp only [AffineEquiv.linear_mul, linear_coweightAffineHom, mul_apply_eq_comp]
+  rw [P.corootForm_apply_apply_of_mem_closure_range_coreflection
+    (P.mem_extendedAffineWeylGroup_iff.mp g.property).1, δ.corootForm_coweightEquiv_symm]
+
+/-- **The displacement is minimal.** If the linear part of `h = g ∘ δ` fixes the displacement
+`h p - p`, then `p` has the least displacement among all points, for the coroot form. -/
+theorem corootForm_apply_sub_self_le {ι R M N : Type*} [Fintype ι] [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    {P : RootPairing ι R M N} {δ : P.Aut} {g : P.extendedAffineWeylGroup} {p : N}
+    (hp : (g.val * P.coweightAffineHom δ).linear
+      ((g.val * P.coweightAffineHom δ) p - p) = (g.val * P.coweightAffineHom δ) p - p) (x : N) :
+    P.CorootForm ((g.val * P.coweightAffineHom δ) p - p) ((g.val * P.coweightAffineHom δ) p - p) ≤
+      P.CorootForm ((g.val * P.coweightAffineHom δ) x - x)
+        ((g.val * P.coweightAffineHom δ) x - x) := by
+  -- The coroot form of `P` is by definition the root form of `P.flip`.
+  have hnonneg (y : N) : 0 ≤ P.CorootForm y y := (P.flip.rootForm_self_sum_of_squares y).nonneg
+  simpa using apply_vsub_self_le_of_linear_apply_vsub_eq (Q := P.CorootForm.toQuadraticMap)
+    (h := (g.val * P.coweightAffineHom δ).toAffineMap) (by simpa using hnonneg)
+    (fun y ↦ by simpa using corootForm_linear_mul_coweightAffineHom g δ y y) (p := p)
+    (by simpa using hp) x
+
+end Displacement
 
 namespace Base
 
@@ -141,18 +169,6 @@ theorem extendedAffineLength_twistedConj_le (hδ : δ ∈ b.basedAut)
 
 /-! ### Reduction to minimal displacement -/
 
-omit [LinearOrder R] [IsStrictOrderedRing R] [Archimedean R] [Finite ι] [Nonempty ι]
-  [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] [DecidableEq ι] in
-/-- The linear part of `g ∘ δ`, for `g` in the extended affine Weyl group and an automorphism `δ`,
-preserves the coroot form. -/
-private lemma corootForm_linear_mul_coweightAffineHom [Fintype ι] (g : P.extendedAffineWeylGroup)
-    (δ : P.Aut) (x y : N) :
-    P.CorootForm ((g.val * P.coweightAffineHom δ).linear x)
-      ((g.val * P.coweightAffineHom δ).linear y) = P.CorootForm x y := by
-  simp only [AffineEquiv.linear_mul, linear_coweightAffineHom, mul_apply_eq_comp]
-  rw [P.corootForm_apply_apply_of_mem_closure_range_coreflection
-    (P.mem_extendedAffineWeylGroup_iff.mp g.property).1, δ.corootForm_coweightEquiv_symm]
-
 /-- **Reduction to minimal displacement.** Let `δ` be a based automorphism and `σ` the conjugation
 by it. Every element `f` of the extended affine Weyl group reduces, by `σ`-conjugations with affine
 simple reflections that do not increase the length, to an element `g` such that the linear part of
@@ -196,7 +212,8 @@ theorem exists_twistedReduces_linear_apply_sub_eq (hδ : δ ∈ b.basedAut)
     (Q := P.CorootForm.toQuadraticMap) P.flip.rootForm_posDef (f := φ)
     (v := fun k ↦ P.coroot (b.affineSimpleRootIndex k)) (z := z) (fun k ↦ P.flip.ne_zero _)
     (fun k x ↦ by
-      rw [LinearMap.BilinMap.polar_toQuadraticMap, P.corootForm_comm x, ← two_mul]
+      rw [LinearMap.BilinMap.polar_toQuadraticMap, P.corootForm_comm x, ← two_mul,
+        LinearMap.BilinMap.toQuadraticMap_apply]
       exact P.two_mul_corootForm_coroot_apply _ x)
     (fun k x ↦ by rw [affineSimpleReflection_apply, hroot, add_sub_cancel_right])
     (fun k ↦ by simpa [hroot] using hz k)
@@ -204,6 +221,7 @@ theorem exists_twistedReduces_linear_apply_sub_eq (hδ : δ ∈ b.basedAut)
       fun _ hg ↦ MonoidHom.TwistedReduces.length_le hg).image _)
     ⟨_, f, MonoidHom.TwistedReduces.refl f, rfl⟩ (by
       rintro _ ⟨g, -, rfl⟩ x
+      simp only [LinearMap.BilinMap.toQuadraticMap_apply]
       exact corootForm_linear_mul_coweightAffineHom g δ x x) hconj
   exact ⟨g, hg, p, hC ▸ hp, hgp⟩
 

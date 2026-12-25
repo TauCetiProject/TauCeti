@@ -530,7 +530,7 @@ def affineEquivStabilizerMulEquiv (a : P) :
   left_inv g := Subtype.ext <| AffineEquiv.ofLinearEquiv_linear_eq_self_iff.mpr <| by
     simpa only [MulAction.mem_stabilizer_iff, AffineEquiv.smul_def] using g.property
   right_inv e := AffineEquiv.linear_ofLinearEquiv e a a
-  map_mul' g h := AffineEquiv.linear_mul (g : P ≃ᵃ[k] P) h
+  map_mul' g h := by rw [Subgroup.coe_mul, AffineEquiv.linear_mul]
 
 variable {k}
 

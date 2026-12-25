@@ -86,7 +86,8 @@ def affineEquivSemidirectProductMulEquiv (a : P) :
       one_mul])
   map_mul' g h := SemidirectProduct.ext (Multiplicative.toAdd.injective (by
     simpa [vadd_vsub_assoc, add_comm] using
-      congrArg (· -ᵥ a) (g.apply_eq_linear_vsub_vadd a (h a)))) (linear_mul g h)
+      congrArg (· -ᵥ a) (g.apply_eq_linear_vsub_vadd a (h a)))) (by
+    rw [SemidirectProduct.mul_right, linear_mul])
 
 variable {K}
 

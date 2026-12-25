@@ -37,6 +37,8 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
   `v ↦ twistedNorm τ i c * τ^[i] v`.
 * `MonoidHom.map_twistedNorm`: a monoid homomorphism intertwining `τ` and `τ'` carries
   `twistedNorm τ` to `twistedNorm τ'`.
+* `MonoidHom.map_mul_pow_eq_map_twistedNorm_mul_pow`: `(f x * d) ^ n = f (N_n(x)) * d ^ n` when
+  conjugation by `d` implements `τ` through `f`.
 * `MonoidHom.map_twistedNorm_eq_pow`: a multiplicative map `f` with `f ∘ τ = f` takes
   `twistedNorm τ r x` to `f x ^ r`.
 * `MonoidHom.twistedNorm_eq_list_prod_iterate`: the ordered product of iterates.
@@ -60,8 +62,6 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
   `v ↦ twistedNorm τ n c * τ^[n] v * (twistedNorm τ n c)⁻¹`.
 * `MonoidHom.iterate_conj_comp_eq_iterate`: that inner twist and `τ` have the same `m * r`-th
   iterate when `τ^m` fixes `c` and `twistedNorm τ m c ^ r = 1`.
-* `MonoidHom.map_mul_pow_eq_map_twistedNorm_mul_pow`: `(f x * d) ^ n = f (N_n(x)) * d ^ n` when
-  conjugation by `d` implements `τ` through `f`.
 * `MonoidHom.twistedNorm_eq_prod_iterate`: in a commutative monoid, `twistedNorm τ p δ` equals
   `∏ i ∈ Finset.range p, τ^[i] δ`.
 * `MonoidHom.twistedNorm_ringHom_eq_prod_pow`: for a ring endomorphism `σ : R →+* R` of a
@@ -141,14 +141,25 @@ theorem map_twistedNorm (f : M →* N) {τ : M →* M} {τ' : N →* N}
   | zero => simp
   | succ p ih => rw [twistedNorm_succ, twistedNorm_succ, map_mul, h, ih]
 
+/-- If `d` implements `τ`, that is `d * f x = f (τ x) * d` for a homomorphism `f`, then the powers
+of `f x * d` are given by the twisted norms: `(f x * d) ^ n = f (N_n(x)) * d ^ n`. -/
+theorem map_mul_pow_eq_map_twistedNorm_mul_pow {τ : M →* M} {f : M →* N} {d : N}
+    (hd : ∀ x, d * f x = f (τ x) * d) (x : M) (n : ℕ) :
+    (f x * d) ^ n = f (τ.twistedNorm n x) * d ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', ih, twistedNorm_succ, map_mul, pow_succ']
+    simp only [mul_assoc]
+    rw [← mul_assoc d, hd, mul_assoc]
+
 /-- A multiplicative map `f` with `f (τ x) = f x` for all `x` takes the `r`-th twisted norm of `x`
 under `τ` to `f x ^ r`. -/
 theorem map_twistedNorm_eq_pow {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (f : F)
     {τ : M →* M} (h : ∀ x, f (τ x) = f x) (r : ℕ) (x : M) :
     f (twistedNorm τ r x) = f x ^ r := by
-  induction r with
-  | zero => simp
-  | succ r ih => rw [twistedNorm_succ, _root_.map_mul, h, ih, pow_succ']
+  simpa using (map_mul_pow_eq_map_twistedNorm_mul_pow (f := (f : M →* N)) (d := 1)
+    (fun y ↦ by simp [h]) x r).symm
 
 /-- The twisted norm is the ordered product of the first `n` iterates. -/
 theorem twistedNorm_eq_list_prod_iterate (τ : M →* M) (n : ℕ) (δ : M) :
@@ -281,18 +292,6 @@ theorem iterate_conj_comp_eq_iterate {G : Type*} [Group G] (τ : G →* G) {c : 
     (⇑((MulAut.conj c : G →* G).comp τ))^[m * r] = (⇑τ)^[m * r] :=
   funext fun v ↦ by
     rw [iterate_conj_comp_apply, twistedNorm_mul_eq_pow τ hc, hr, one_mul, inv_one, mul_one]
-
-/-- If `d` implements `τ`, that is `d * f x = f (τ x) * d` for a homomorphism `f`, then the powers
-of `f x * d` are given by the twisted norms: `(f x * d) ^ n = f (N_n(x)) * d ^ n`. -/
-theorem map_mul_pow_eq_map_twistedNorm_mul_pow {τ : M →* M} {f : M →* N} {d : N}
-    (hd : ∀ x, d * f x = f (τ x) * d) (x : M) (n : ℕ) :
-    (f x * d) ^ n = f (τ.twistedNorm n x) * d ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ', ih, twistedNorm_succ, map_mul, pow_succ']
-    simp only [mul_assoc]
-    rw [← mul_assoc d, hd, mul_assoc]
 
 /-- In a commutative monoid, the twisted norm equals `∏ i ∈ range p, τ^[i] δ`. -/
 theorem twistedNorm_eq_prod_iterate {C : Type*} [CommMonoid C] (τ : C →* C) (p : ℕ) (δ : C) :

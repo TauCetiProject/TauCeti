@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.Polyhedron.Extreme
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.Analysis.Convex.Polyhedron.QuadraticMinimum
 import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
+import TauCeti.LinearAlgebra.AffineSpace.Displacement
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
@@ -52,16 +53,6 @@ namespace TauCeti
 
 variable {R V κ : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup V]
   [Module R V] {B : LinearMap.BilinForm R V}
-
-/-- Conjugation by a reflection `s` fixing `p` reflects the displacement of `p`. -/
-private lemma conj_reflection_apply_sub {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
-    {f : Module.Dual R V} {c : R} {v p : V} {s : V ≃ᵃ[R] V} (hs : ∀ x, s x = x - (f x - c) • v)
-    (hp : f p = c) (h : V ≃ᵃ[R] V) :
-    (s * h * s⁻¹) p - p = (h p - p) - f (h p - p) • v := by
-  have hsp : s⁻¹ p = p := by
-    rw [AffineEquiv.inv_def, AffineEquiv.symm_apply_eq, hs, hp, sub_self, zero_smul, sub_zero]
-  simp only [AffineEquiv.coe_mul, Function.comp_apply, hsp, hs, map_sub, hp]
-  abel
 
 /-- At a point of a polyhedron where the direction of steepest descent of the displacement of `h`
 points into the polyhedron, that direction is zero if the displacement is minimal. -/
@@ -151,10 +142,11 @@ theorem exists_mem_polyhedron_linear_apply_sub_eq [FiniteDimensional R V] [Finit
       simp only [w, map_add, map_sub, hk] at hlt
       linarith
     have hw' : w (s k * h * (s k)⁻¹) = w h - f k (w h) • v k := by
-      simp only [w, conj_inv, conj_reflection_apply_sub (hs k) hk, map_add, add_smul]
+      simp only [w, conj_inv, conj_apply_sub_self_of_apply_eq_sub_smul (hs k) hk,
+        map_add, add_smul]
       abel
     have hle := hmax _ ⟨hmem, by
-      rw [conj_reflection_apply_sub (hs k) hk, ← LinearMap.BilinMap.toQuadraticMap_apply,
+      rw [conj_apply_sub_self_of_apply_eq_sub_smul (hs k) hk, ← LinearMap.BilinMap.toQuadraticMap_apply,
         QuadraticMap.apply_sub_smul_of_polar_eq_smul
           (by rw [QuadraticMap.polar_comm, hv, smul_eq_mul, mul_comm]),
         LinearMap.BilinMap.toQuadraticMap_apply, hhp]⟩
