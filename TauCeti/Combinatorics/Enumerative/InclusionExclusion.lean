@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Module.BigOperators
 public import Mathlib.Data.Fintype.Perm
-import Mathlib.Combinatorics.Enumerative.InclusionExclusion
-import Mathlib.Data.Fintype.Lattice
+public import Mathlib.Combinatorics.Enumerative.InclusionExclusion
+public import Mathlib.Data.Fintype.Lattice
 
 /-!
 # Inclusion-exclusion for surjections
