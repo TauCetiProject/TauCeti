@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Top
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Exact
-import TauCeti.LinearAlgebra.Multilinear.Quotient
 
 /-!
 # Determinants of exact sequences of finite projective modules
@@ -29,11 +28,12 @@ of the submodule first. It extends `TauCeti.exteriorPower.shortExactEquivOfBasis
 for modules with finite bases, to modules that need not be free, and agrees with it whenever both
 are defined.
 
-The value on wedges does not depend on the lifts. In fact, as soon as `⋀ⁿ⁺¹ M = 0`, the wedge
-`f m₁ ∧ ⋯ ∧ f mₙ ∧ z₁ ∧ ⋯ ∧ zᵣ` is unchanged when the `zⱼ` move by vectors in the image of `f`
-(`TauCeti.exteriorPower.ιMulti_append_eq_of_sub_mem_range`): moving any one of them adds a wedge
-with `n + 1` factors from the image of `f`. Such a wedge is the image of an element of
-`⋀ⁿ⁺¹ M = 0`.
+The value on wedges does not depend on the lifts. In fact, as soon as `⋀ⁿ⁺¹ f = 0`, for instance if
+`⋀ⁿ⁺¹ M = 0`, the wedge `f m₁ ∧ ⋯ ∧ f mₙ ∧ z₁ ∧ ⋯ ∧ zᵣ` is unchanged when the `zⱼ` move by vectors
+in the image of `f` (`LinearMap.ιMulti_append_eq_of_sub_mem_range`): moving any one of them adds a
+wedge of `n + 1` factors from the image of `f` and `r - 1` other factors. Up to sign, the `n + 1`
+factors come first, and their wedge vanishes, as the image of an element of `⋀ⁿ⁺¹ M` under
+`⋀ⁿ⁺¹ f = 0`.
 
 To construct the isomorphism, the sequence is split, `N ≃ M × P`, which is possible since `P` is
 projective. The exterior powers of `M` and `P` vanish above the degrees `n` and `r`, so the wedge
@@ -43,9 +43,6 @@ the isomorphism (`TauCeti.exteriorPower.shortExactEquivOfProjective_unique`).
 
 ## Main declarations
 
-* `TauCeti.exteriorPower.ιMulti_append_eq_of_sub_mem_range`: wedges with `n` factors from the
-  image of `f` followed by other factors depend on the other factors only modulo the image of `f`,
-  when `⋀ⁿ⁺¹ M = 0`.
 * `TauCeti.exteriorPower.shortExactEquivOfProjective`: the isomorphism `⋀ⁿ M ⊗ ⋀ʳ P ≃ ⋀ⁿ⁺ʳ N`.
 * `TauCeti.exteriorPower.shortExactEquivOfProjective_tmul_ιMulti`: its value on wedges, for
   arbitrary lifts, and `TauCeti.exteriorPower.shortExactEquivOfProjective_unique`: this value
@@ -76,61 +73,6 @@ namespace TauCeti.exteriorPower
 
 variable {R M N P : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
-
-section Lifts
-
-variable {n r : ℕ} [Subsingleton (⋀[R]^(n + 1) M)] (f : M →ₗ[R] N) (v : Fin n → M)
-
-/-- If `⋀ⁿ⁺¹ M = 0`, then `f v₁ ∧ ⋯ ∧ f vₙ ∧ f u = 0`, as the image of `v₁ ∧ ⋯ ∧ vₙ ∧ u`. -/
-private theorem ιMulti_comp_mul_ι_eq_zero (u : M) :
-    ExteriorAlgebra.ιMulti R n (f ∘ v) * ExteriorAlgebra.ι R (f u) = 0 := by
-  have hmem : ExteriorAlgebra.ιMulti R n v * ExteriorAlgebra.ι R u ∈ ⋀[R]^(n + 1) M :=
-    SetLike.mul_mem_graded (_root_.exteriorPower.ιMulti R n v).property
-      (ExteriorAlgebra.ι_mem_exteriorPower_one u)
-  have h0 : ExteriorAlgebra.ιMulti R n v * ExteriorAlgebra.ι R u = 0 :=
-    congrArg Subtype.val (Subsingleton.elim (⟨_, hmem⟩ : ⋀[R]^(n + 1) M) 0)
-  simpa using congrArg (ExteriorAlgebra.map f) h0
-
-/-- If `⋀ⁿ⁺¹ M = 0`, a wedge `f v₁ ∧ ⋯ ∧ f vₙ ∧ z₁ ∧ ⋯ ∧ zᵣ` in which some `zⱼ` lies in the
-image of `f` vanishes. -/
-private theorem ιMulti_comp_mul_ιMulti_eq_zero {z : Fin r → N} {j : Fin r}
-    (hj : z j ∈ LinearMap.range f) :
-    ExteriorAlgebra.ιMulti R n (f ∘ v) * ExteriorAlgebra.ιMulti R r z = 0 := by
-  obtain ⟨u, hu⟩ := hj
-  cases r with
-  | zero => exact j.elim0
-  | succ r =>
-    let g := (LinearMap.mulLeft R (ExteriorAlgebra.ιMulti R n (f ∘ v))).compAlternatingMap
-      (ExteriorAlgebra.ιMulti R (r + 1))
-    -- The claim when the factor from the image of `f` comes first.
-    have h0 (y : Fin (r + 1) → N) (hy : y 0 = f u) : g y = 0 := by
-      simp [g, ExteriorAlgebra.ιMulti_succ_apply, hy, ← mul_assoc,
-        ιMulti_comp_mul_ι_eq_zero f v u]
-    by_cases hj0 : j = 0
-    · subst hj0
-      exact h0 z hu.symm
-    · -- Otherwise move the factor `z j` to the front, at the cost of a sign.
-      have h := g.map_swap z (Ne.symm hj0)
-      rw [h0 _ (by simp [hu])] at h
-      simpa [g] using neg_eq_zero.mp h.symm
-
-/-- If `⋀ⁿ⁺¹ M = 0`, the wedge `f v₁ ∧ ⋯ ∧ f vₙ ∧ z₁ ∧ ⋯ ∧ zᵣ` depends on the `zⱼ` only modulo the
-image of `f`. -/
-theorem ιMulti_append_eq_of_sub_mem_range {z z' : Fin r → N}
-    (h : ∀ j, z' j - z j ∈ LinearMap.range f) :
-    _root_.exteriorPower.ιMulti R (n + r) (Fin.append (f ∘ v) z') =
-      _root_.exteriorPower.ιMulti R (n + r) (Fin.append (f ∘ v) z) := by
-  refine Subtype.ext ?_
-  simp only [_root_.exteriorPower.ιMulti_apply_coe, ← ExteriorAlgebra.ιMulti_mul_ιMulti]
-  let g := (LinearMap.mulLeft R (ExteriorAlgebra.ιMulti R n (f ∘ v))).compAlternatingMap
-    (ExteriorAlgebra.ιMulti R r)
-  -- `g` vanishes when some argument lies in the image of `f`, so it only depends on its arguments
-  -- modulo that image.
-  simpa [g] using g.toMultilinearMap.apply_eq_of_mkQ_eq (fun _ ↦ LinearMap.range f)
-    (fun m i x hx ↦ ιMulti_comp_mul_ιMulti_eq_zero f v (j := i) (by simpa using hx))
-    fun j ↦ (Submodule.Quotient.eq _).2 (h j)
-
-end Lifts
 
 section Projective
 
@@ -171,7 +113,7 @@ theorem shortExactEquivOfProjective_tmul_ιMulti (v : Fin n → M) (z : Fin r �
       Fin.cast rfl) = Fin.append (f ∘ v) (e.symm ∘ LinearMap.inr R M P ∘ q ∘ z) := by
     simp [Fin.comp_append, hfe, Function.comp_assoc]
   rw [hcomp]
-  refine ιMulti_append_eq_of_sub_mem_range f v fun j ↦ (he _).1 ?_
+  refine f.ιMulti_append_eq_of_sub_mem_range (Subsingleton.elim _ _) v fun j ↦ (he _).1 ?_
   have hqs : q (e.symm (0, q (z j))) = q (z j) := by simp [hqe]
   simp [hqs]
 
@@ -282,7 +224,7 @@ theorem shortExactEquivOfProjective_inl_snd (x : ⋀[R]^n M ⊗[R] ⋀[R]^r P) :
   refine (LinearMap.congr_fun (shortExactEquivOfProjective_unique _ _ _ hM hP
     (wedgeTensor R M P n r (n + r) rfl) fun v z ↦ ?_) x).symm
   rw [wedgeTensor_tmul_ιMulti, Fin.cast_refl, Function.comp_id]
-  exact ιMulti_append_eq_of_sub_mem_range (LinearMap.inl R M P) v fun j ↦
+  exact (LinearMap.inl R M P).ιMulti_append_eq_of_sub_mem_range (Subsingleton.elim _ _) v fun j ↦
     ⟨-(z j).1, by ext <;> simp⟩
 
 end Projective
