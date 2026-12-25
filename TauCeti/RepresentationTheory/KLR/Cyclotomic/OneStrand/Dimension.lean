@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.GradedModule.Basis
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Grading
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.GradedFinite
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.OneStrand.Basic
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
@@ -41,64 +41,10 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
 local notation "blockIdem" =>
   isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := 1) (Λ := Λ) (Finsupp.single c 1)
 
-private theorem oneStrandEquiv_corner_val_of_ne {j : I} (hj : j ≠ c)
-    (z : (blockIdem).Corner) :
-    oneStrandEquiv P Λ z.val j = 0 := by
-  have hz := congrArg (fun a ↦ oneStrandEquiv P Λ a j) ((blockIdem).mul_corner_val z)
-  simpa [map_mul, hj] using hz.symm
-
-/-- Evaluation at the colour of a one-strand block identifies it with its truncated
-polynomial factor. -/
-def oneStrandContentEquiv :
-    (blockIdem).Corner ≃ₐ[k] k[X] ⧸ Ideal.span {(X ^ Λ c : k[X])} := by
-  let f := (Pi.evalAlgHom k (fun i ↦ k[X] ⧸ Ideal.span {(X ^ Λ i : k[X])}) c).comp
-    (oneStrandEquiv P Λ).toAlgHom
-  have hf : f (mkAlgHom (contentIdempotent (n := 1) (Finsupp.single c 1))) = 1 := by
-    simp [f]
-  let g := (blockIdem).restrictCorner f hf
-  have hbij : Function.Bijective g := by
-    constructor
-    · intro x y hxy
-      apply Subtype.ext
-      apply (oneStrandEquiv P Λ).injective
-      funext j
-      by_cases hj : j = c
-      · subst j
-        simpa [g, f] using hxy
-      · rw [oneStrandEquiv_corner_val_of_ne P Λ c hj x,
-          oneStrandEquiv_corner_val_of_ne P Λ c hj y]
-    · intro p
-      let z := (oneStrandEquiv P Λ).symm (Pi.single c p)
-      refine ⟨(blockIdem).compressAlgHom k (isMulCentral_mkAlgHom_contentIdempotent _) z, ?_⟩
-      dsimp only [g]
-      rw [(blockIdem).restrictCorner_compressAlgHom]
-      simp [f, z]
-  exact AlgEquiv.ofBijective g hbij
-
-/-- On a block element the one-strand identification evaluates the corresponding component of
-the one-strand polynomial product. -/
-@[simp]
-theorem oneStrandContentEquiv_apply (x : (blockIdem).Corner) :
-    oneStrandContentEquiv P Λ c x = oneStrandEquiv P Λ x.val c := by
-  unfold oneStrandContentEquiv
-  exact (AlgEquiv.ofBijective_apply _ _ _).trans (IsIdempotentElem.restrictCorner_apply _ _ _ _)
-
-/-- The inverse one-strand identification embeds the truncated polynomial in its colour
-component of the product. -/
-@[simp]
-theorem oneStrandEquiv_val_oneStrandContentEquiv_symm
-    (p : k[X] ⧸ Ideal.span {(X ^ Λ c : k[X])}) :
-    oneStrandEquiv P Λ ((oneStrandContentEquiv P Λ c).symm p).val = Pi.single c p := by
-  let z := (oneStrandContentEquiv P Λ c).symm p
-  funext j
-  by_cases hj : j = c
-  · subst j
-    rw [Pi.single_eq_same, ← oneStrandContentEquiv_apply, AlgEquiv.apply_symm_apply]
-  · rw [oneStrandEquiv_corner_val_of_ne P Λ c hj z, Pi.single_eq_of_ne hj]
-
 /-- Bounded powers of the dot form a basis of the one-strand block. -/
 def oneStrandContentBasis [Nontrivial k] :
     Module.Basis (Fin (Λ c)) k (blockIdem).Corner :=
+  -- AdjoinRoot f is definitionally k[X] ⧸ Ideal.span {f}.
   (AdjoinRoot.rootPowBasis (monic_X_pow (Λ c)) (natDegree_X_pow (Λ c))).map
     (oneStrandContentEquiv P Λ c).symm.toLinearEquiv
 
@@ -108,8 +54,12 @@ theorem val_oneStrandContentBasis_apply [Nontrivial k] (a : Fin (Λ c)) :
     (oneStrandContentBasis P Λ c a).val =
       mkAlgHom (y (P := P) (0 : Fin 1) ^ (a : ℕ) * e (fun _ ↦ c)) := by
   have hb : oneStrandContentBasis P Λ c a = (oneStrandContentEquiv P Λ c).symm
-      (Ideal.Quotient.mk (Ideal.span {(X ^ Λ c : k[X])}) X ^ (a : ℕ)) :=
-    (Module.Basis.map_apply _ _ a).trans
+      (Ideal.Quotient.mk (Ideal.span {(X ^ Λ c : k[X])}) X ^ (a : ℕ)) := by
+    -- The quotient map in AdjoinRoot is Ideal.Quotient.mk for the defining ideal.
+    change oneStrandContentBasis P Λ c a =
+      (oneStrandContentEquiv P Λ c).symm (AdjoinRoot.mk (X ^ Λ c) X ^ (a : ℕ))
+    rw [AdjoinRoot.mk_X]
+    exact (Module.Basis.map_apply _ _ a).trans
       (congrArg (oneStrandContentEquiv P Λ c).symm (AdjoinRoot.rootPowBasis_apply _ _ a))
   apply (oneStrandEquiv P Λ).injective
   rw [hb, oneStrandEquiv_val_oneStrandContentEquiv_symm]
@@ -152,40 +102,30 @@ section Dimension
 
 variable {K : Type*} [Field K] (Q : Parameters A K) [Fact Q.IsHomogeneous]
 
-/-- The one-strand block has finite Laurent support, including at level zero. -/
-theorem hasFiniteLaurentSupport_oneStrandContentGradedPiece :
-    HasFiniteLaurentSupport K (fun p ↦ contentGradedPiece Q Λ (n := 1) (Finsupp.single c 1) p) := by
-  let := Module.Finite.of_basis (oneStrandContentBasis Q Λ c)
-  let G := InternalGrading.ofDecomposition
-    (contentGradedPiece Q Λ (n := 1) (Finsupp.single c 1))
-  have hg : G.piece = _ := InternalGrading.ofDecomposition_piece _
-  have hs := G.hasFiniteLaurentSupport
-  rw [hg] at hs
-  exact hs
-
 /-- The graded dimension of the one-strand block is the sum of the monomials of its
 bounded dot powers. -/
-theorem gradedDimension_oneStrandContentGradedPiece
-    (h : HasFiniteLaurentSupport K
-      (fun p ↦ contentGradedPiece Q Λ (n := 1) (Finsupp.single c 1) p)) :
-    gradedDimension K _ h = ∑ a : Fin (Λ c), T ((a : ℕ) • (2 * A.symmetrizer c : ℤ)) := by
+theorem gradedDimension_oneStrandContentGradedPiece :
+    gradedDimension K _
+        (hasFiniteLaurentSupport_contentGradedPiece Q Λ (n := 1) (Finsupp.single c 1)) =
+      ∑ a : Fin (Λ c), T ((a : ℕ) • (2 * A.symmetrizer c : ℤ)) := by
   let G := InternalGrading.ofDecomposition
     (contentGradedPiece Q Λ (n := 1) (Finsupp.single c 1))
   have hg : G.piece = _ := InternalGrading.ofDecomposition_piece _
   have hd := G.gradedDimension_eq_sum_basis (oneStrandContentBasis Q Λ c)
     (fun a ↦ (a : ℕ) • (2 * A.symmetrizer c : ℤ))
   rw [hg] at hd
-  exact hd (oneStrandContentBasis_mem_contentGradedPiece Q Λ c) h
+  exact hd (oneStrandContentBasis_mem_contentGradedPiece Q Λ c)
+    (hasFiniteLaurentSupport_contentGradedPiece Q Λ (n := 1) (Finsupp.single c 1))
 
 /-- Shifting the one-strand block by the normalized restriction shift at the highest weight
 gives graded dimension [Λ c] evaluated at T raised to the symmetrizer of c. -/
-theorem gradedDimension_oneStrandContentGradedPiece_normalized
-    (h : HasFiniteLaurentSupport K
-      (fun p ↦ contentGradedPiece Q Λ (n := 1) (Finsupp.single c 1) p)) :
+theorem gradedDimension_oneStrandContentGradedPiece_normalized :
     gradedDimension K _
-      (h.reindex_add (-(A.symmetrizer c * (1 - (Λ c : ℤ))))) =
+      ((hasFiniteLaurentSupport_contentGradedPiece Q Λ (n := 1) (Finsupp.single c 1)).reindex_add
+        (-(A.symmetrizer c * (1 - (Λ c : ℤ))))) =
         AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight (A.symmetrizer c : ℤ))
           (laurentQuantumInteger (Λ c)) := by
+  let h := hasFiniteLaurentSupport_contentGradedPiece Q Λ (n := 1) (Finsupp.single c 1)
   rw [gradedDimension_reindex_add h, neg_neg, gradedDimension_oneStrandContentGradedPiece,
     Finset.mul_sum, laurentQuantumInteger_natCast_eq_sum, ← Fin.sum_univ_eq_sum_range, map_sum]
   apply Finset.sum_congr rfl
