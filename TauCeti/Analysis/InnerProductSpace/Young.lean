@@ -22,6 +22,8 @@ equations with first-order terms.
 ## Main declarations
 
 * `TauCeti.two_mul_re_inner_le_add_mul_norm_sq`: the weighted Young inequality above.
+* `TauCeti.abs_two_mul_mul_re_inner_le`: the bound `|2 a re ⟪x, y⟫| ≤ ‖x‖ (ε a² + ε⁻¹ ‖y‖²)` for a
+  scalar `a`.
 * `TauCeti.two_mul_re_inner_le_of_norm_le_mul_add_norm`: if `‖b‖ ≤ β (1 + ‖x‖)`, then
   `2 re ⟪x, b⟫ ≤ 3 β (1 + ‖x‖²)`, the cross-term bound for a vector field with linear growth.
 -/
@@ -41,6 +43,19 @@ theorem two_mul_re_inner_le_add_mul_norm_sq (x y : F) {ε : ℝ} (hε : 0 < ε) 
     2 * re ⟪x, y⟫_𝕜 ≤ ε * ‖x‖ ^ 2 + ε⁻¹ * ‖y‖ ^ 2 :=
   (mul_le_mul_of_nonneg_left (re_inner_le_norm x y) zero_le_two).trans <| by
     simpa only [mul_assoc] using two_mul_le_add_mul_sq hε
+
+/-- **Young's inequality for a scalar multiple of an inner product**: for every weight `ε > 0`,
+`|2 a re ⟪x, y⟫| ≤ ‖x‖ (ε a² + ε⁻¹ ‖y‖²)`. It bounds a cross term by the quadratic form
+`ε a² + ε⁻¹ ‖y‖²` in the pair `(a, y)`. -/
+theorem abs_two_mul_mul_re_inner_le (a : ℝ) (x y : F) {ε : ℝ} (hε : 0 < ε) :
+    |2 * a * re ⟪x, y⟫_𝕜| ≤ ‖x‖ * (ε * a ^ 2 + ε⁻¹ * ‖y‖ ^ 2) := by
+  have h₁ : |re ⟪x, y⟫_𝕜| ≤ ‖x‖ * ‖y‖ := (abs_re_le_norm _).trans (norm_inner_le_norm x y)
+  have h₂ : 2 * |a| * ‖y‖ ≤ ε * a ^ 2 + ε⁻¹ * ‖y‖ ^ 2 := by
+    simpa only [sq_abs] using two_mul_le_add_mul_sq (a := |a|) (b := ‖y‖) hε
+  calc |2 * a * re ⟪x, y⟫_𝕜| = 2 * |a| * |re ⟪x, y⟫_𝕜| := by rw [abs_mul, abs_mul, abs_two]
+    _ ≤ 2 * |a| * (‖x‖ * ‖y‖) := by gcongr
+    _ = ‖x‖ * (2 * |a| * ‖y‖) := by ring
+    _ ≤ _ := by gcongr
 
 /-- **The cross term of a vector field with linear growth**: if `‖b‖ ≤ β (1 + ‖x‖)`, then
 `2 re ⟪x, b⟫ ≤ 3 β (1 + ‖x‖²)`. This follows from the Cauchy-Schwarz inequality and the unweighted
