@@ -86,6 +86,8 @@ summing these bounds controls the difference of the product integrals.
   or all coordinates of a product measure.
 * `TauCeti.integral_pi_comp_perm`: a function invariant under a permutation of the coordinates
   has the same integral under the product measure and under the product of the permuted factors.
+* `TauCeti.integral_sum_pi`: under a finite product of probability measures, the Bochner integral
+  of a sum of integrable coordinate functions is the sum of the coordinate integrals.
 * `TauCeti.ae_slice_pi_eq_zero`: for a binary kernel whose second-variable slices are a.e.
   integrable with integral zero, fixing one coordinate and integrating another against
   `Measure.pi μ` yields an a.e. integrable function with integral zero.
@@ -639,6 +641,16 @@ theorem integral_pi_comp_perm {ι β E : Type*} [Fintype ι] [MeasurableSpace β
   congr 1
   funext i
   exact (Equiv.piCongrLeft_apply_apply (fun _ ↦ β) σ x i).symm
+
+/-- Under a finite product of probability measures, the Bochner integral of a sum of integrable
+coordinate functions `x ↦ ∑ i, f i (x i)` is the sum of the coordinate integrals. -/
+theorem integral_sum_pi {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : ∀ i, Measure (α i)} [∀ i, IsProbabilityMeasure (μ i)]
+    {f : ∀ i, α i → E} (hf : ∀ i, Integrable (f i) (μ i)) :
+    ∫ x, ∑ i, f i (x i) ∂Measure.pi μ = ∑ i, ∫ y, f i y ∂μ i := by
+  rw [integral_finsetSum _ fun i _ ↦ integrable_comp_eval (hf i)]
+  exact Finset.sum_congr rfl fun i _ ↦ integral_comp_eval (hf i).aestronglyMeasurable
 
 section Replacement
 

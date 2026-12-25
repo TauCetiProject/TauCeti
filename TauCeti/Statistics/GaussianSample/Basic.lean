@@ -11,7 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.Constant
 public import TauCeti.Probability.Distributions.Gaussian.Isotropic
 public import TauCeti.Probability.Distributions.StudentT.ChiSquared
 
-import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Moments.Sample.Mean
@@ -131,33 +131,32 @@ theorem integral_sum_prodMk_sum_sq_pi_gaussianReal (m : ℝ) (v : ℝ≥0) :
     ∫ x : ι → ℝ, WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)
         ∂(Measure.pi fun _ : ι ↦ gaussianReal m v) =
       WithLp.toLp 2 (Fintype.card ι * m, Fintype.card ι * (v + m ^ 2)) := by
-  have h1 (i : ι) : Integrable (fun x : ι → ℝ ↦ x i) (Measure.pi fun _ : ι ↦ gaussianReal m v) :=
-    (measurePreserving_eval (fun _ : ι ↦ gaussianReal m v) i).integrable_comp_of_integrable
-      ((memLp_id_gaussianReal 1).integrable le_rfl)
-  have h2 (i : ι) :
-      Integrable (fun x : ι → ℝ ↦ x i ^ 2) (Measure.pi fun _ : ι ↦ gaussianReal m v) :=
-    (measurePreserving_eval (fun _ : ι ↦ gaussianReal m v) i).integrable_comp_of_integrable
-      (memLp_id_gaussianReal 2).integrable_sq
-  have hint1 : Integrable (fun x : ι → ℝ ↦ ∑ i, x i) (Measure.pi fun _ : ι ↦ gaussianReal m v) :=
-    integrable_finsetSum _ fun i _ ↦ h1 i
-  have hint2 :
-      Integrable (fun x : ι → ℝ ↦ ∑ i, x i ^ 2) (Measure.pi fun _ : ι ↦ gaussianReal m v) :=
-    integrable_finsetSum _ fun i _ ↦ h2 i
-  have hcomm :=
-    (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ ℝ).symm.toContinuousLinearMap.integral_comp_comm
-      (hint1.prodMk hint2)
-  rw [ContinuousLinearEquiv.coe_coe] at hcomm
-  simp only [WithLp.prodContinuousLinearEquiv_symm_apply] at hcomm
-  have heval1 (i : ι) : ∫ x : ι → ℝ, x i ∂(Measure.pi fun _ : ι ↦ gaussianReal m v) = m := by
-    simpa only [integral_id_gaussianReal] using
-      integral_eval (μ := fun _ : ι ↦ gaussianReal m v) (i := i)
-  have heval2 (i : ι) :
-      ∫ x : ι → ℝ, x i ^ 2 ∂(Measure.pi fun _ : ι ↦ gaussianReal m v) = v + m ^ 2 :=
-    (integral_comp_eval (μ := fun _ : ι ↦ gaussianReal m v) (i := i)
-      (f := fun y : ℝ ↦ y ^ 2) (by fun_prop)).trans (Probability.integral_sq_gaussianReal m v)
-  rw [hcomm, integral_pair hint1 hint2, integral_finsetSum _ fun i _ ↦ h1 i,
-    integral_finsetSum _ fun i _ ↦ h2 i]
-  simp [heval1, heval2, mul_add]
+  have h1 : Integrable (fun y : ℝ ↦ y) (gaussianReal m v) :=
+    (memLp_id_gaussianReal 1).integrable le_rfl
+  have h2 : Integrable (fun y : ℝ ↦ y ^ 2) (gaussianReal m v) :=
+    (memLp_id_gaussianReal 2).integrable_sq
+  have hT : Integrable (fun y : ℝ ↦ WithLp.toLp 2 (y, y ^ 2)) (gaussianReal m v) :=
+    (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ ℝ).symm.toContinuousLinearMap.integrable_comp
+      (h1.prodMk h2)
+  have hsum (x : ι → ℝ) :
+      WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2) = ∑ i, WithLp.toLp 2 (x i, x i ^ 2) := by
+    rw [← WithLp.toLp_sum]
+    congr 1
+    ext <;> simp [Prod.fst_sum, Prod.snd_sum]
+  have hsingle : ∫ y : ℝ, WithLp.toLp 2 (y, y ^ 2) ∂gaussianReal m v =
+      WithLp.toLp 2 (m, v + m ^ 2) := by
+    have hcomm :=
+      (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ ℝ).symm.toContinuousLinearMap.integral_comp_comm
+        (h1.prodMk h2)
+    rw [ContinuousLinearEquiv.coe_coe] at hcomm
+    simp only [WithLp.prodContinuousLinearEquiv_symm_apply] at hcomm
+    rw [hcomm, integral_pair h1 h2, integral_id_gaussianReal,
+      Probability.integral_sq_gaussianReal]
+  simp_rw [hsum]
+  rw [integral_sum_pi (μ := fun _ : ι ↦ gaussianReal m v) (fun _ ↦ hT)]
+  simp only [hsingle, Finset.sum_const, Finset.card_univ]
+  apply WithLp.ofLp_injective
+  ext <;> simp [nsmul_eq_mul, mul_add]
 
 end TauCeti
 

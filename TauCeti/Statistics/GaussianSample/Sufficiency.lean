@@ -61,12 +61,6 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
 
-private theorem measurable_toLp_sum_prodMk_sum_sq :
-    Measurable fun x : ι → ℝ ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2) :=
-  ((WithLp.prod_continuous_toLp 2 ℝ ℝ).comp
-    ((continuous_finsetSum _ fun i _ ↦ continuous_apply i).prodMk
-      (continuous_finsetSum _ fun i _ ↦ (continuous_apply i).pow 2))).measurable
-
 /-- For at least two independent Gaussian observations of positive variance, the event where the
 sample variance vanishes (`(∑ xᵢ)² = n ∑ xᵢ²`) has probability zero. -/
 private theorem measure_pi_gaussianReal_sq_sum_eq_zero (h2 : 2 ≤ Fintype.card ι) (m : ℝ)
@@ -93,7 +87,7 @@ private theorem isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal_nontrivi
     IsSufficientStatistic (fun θ ↦ Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ))
       (fun x : ι → ℝ ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) := by
   let T : (ι → ℝ) → WithLp 2 (ℝ × ℝ) := fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)
-  have hT : Measurable T := measurable_toLp_sum_prodMk_sum_sq
+  have hT : Measurable T := by fun_prop
   have hsuf_pos : IsSufficientStatistic
       (fun θ : ℝ × {w : ℝ≥0 // 0 < w} ↦ Measure.pi fun _ : ι ↦ gaussianReal θ.1 θ.2) T :=
     (volume : Measure (ι → ℝ)).isSufficientStatistic_exponentialFamilyMeasure hT
@@ -103,14 +97,9 @@ private theorem isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal_nontrivi
   obtain ⟨_, K₀, hK₀, hdis₀⟩ := isSufficientStatistic_def.mp hsuf_pos
   let B : Set (WithLp 2 (ℝ × ℝ)) :=
     {q | (WithLp.ofLp q).1 ^ 2 = (Fintype.card ι : ℝ) * (WithLp.ofLp q).2}
-  have hB : MeasurableSet B :=
-    measurableSet_eq_fun
-      ((measurable_fst.comp (WithLp.prod_continuous_ofLp 2 ℝ ℝ).measurable).pow_const 2)
-      (measurable_const.mul (measurable_snd.comp (WithLp.prod_continuous_ofLp 2 ℝ ℝ).measurable))
+  have hB : MeasurableSet B := measurableSet_eq_fun (by fun_prop) (by fun_prop)
   let d : WithLp 2 (ℝ × ℝ) → ι → ℝ := fun q _ ↦ (WithLp.ofLp q).1 / Fintype.card ι
-  have hd : Measurable d :=
-    Measurable.of_eval fun _ ↦
-      (measurable_fst.comp (WithLp.prod_continuous_ofLp 2 ℝ ℝ).measurable).div_const _
+  have hd : Measurable d := by fun_prop
   let K : Kernel (WithLp 2 (ℝ × ℝ)) (ι → ℝ) := Kernel.piecewise hB (Kernel.deterministic d hd) K₀
   refine isSufficientStatistic_def.mpr ⟨hT, K, inferInstance, fun θ ↦ ?_⟩
   by_cases hv : v θ = 0
@@ -142,14 +131,13 @@ theorem isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal {Θ : Type*} (m 
     IsSufficientStatistic (fun θ ↦ Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ))
       (fun x : ι → ℝ ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) := by
   rcases subsingleton_or_nontrivial ι with _ | _
-  · refine (isSufficientStatistic_id _).comp_of_ae_leftInverse measurable_toLp_sum_prodMk_sum_sq
-      (d := fun q _ ↦ (WithLp.ofLp q).1) (Measurable.of_eval fun _ ↦
-        measurable_fst.comp (WithLp.prod_continuous_ofLp 2 ℝ ℝ).measurable)
+  · have hT : Measurable fun x : ι → ℝ ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2) := by fun_prop
+    refine (isSufficientStatistic_id _).comp_of_ae_leftInverse hT
+      (d := fun q _ ↦ (WithLp.ofLp q).1) (by fun_prop)
       fun _ ↦ ae_of_all _ fun x ↦ by
         ext i
         simp only [Function.comp_apply, WithLp.ofLp_toLp]
-        rw [Finset.sum_eq_single i (fun j _ hj ↦ absurd (Subsingleton.elim j i) hj)
-          (fun h ↦ absurd (Finset.mem_univ i) h)]
+        exact Fintype.sum_subsingleton _ i
   · exact isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal_nontrivial m v
 
 /-- The canonical statistic `(∑ i, x i, ∑ i, x i ^ 2)` is complete for the two-parameter

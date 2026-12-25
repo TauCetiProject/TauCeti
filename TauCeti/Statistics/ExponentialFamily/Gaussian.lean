@@ -309,14 +309,9 @@ private theorem fun_toLp_sum_prodMk_sum_sq :
     (fun x : ι → ℝ ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) =
       fun x ↦ ∑ i, WithLp.toLp 2 (x i, x i ^ 2) := by
   funext x
-  apply WithLp.ofLp_injective
-  ext <;> simp [WithLp.ofLp_sum, Prod.fst_sum, Prod.snd_sum]
-
-private theorem measurable_toLp_sum_prodMk_sum_sq :
-    Measurable fun x : ι → ℝ ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2) :=
-  ((WithLp.prod_continuous_toLp 2 ℝ ℝ).comp
-    ((continuous_finsetSum _ fun i _ ↦ continuous_apply i).prodMk
-      (continuous_finsetSum _ fun i _ ↦ (continuous_apply i).pow 2))).measurable
+  rw [← WithLp.toLp_sum]
+  congr 1
+  ext <;> simp [Prod.fst_sum, Prod.snd_sum]
 
 /-- The two-parameter Gaussian exponential family on `ι → ℝ` with canonical statistic
 `(∑ i, x i, ∑ i, x i ^ 2)` is minimal if and only if `ι` is nonempty. -/
@@ -325,38 +320,18 @@ theorem isMinimalExponentialFamily_volume_sum_prodMk_sum_sq_iff :
     IsMinimalExponentialFamily (volume : Measure (ι → ℝ))
         (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) ↔
       Nonempty ι := by
-  rw [isMinimalExponentialFamily_iff]
   constructor
   · intro h
     by_contra! hempty
     have hne : WithLp.toLp 2 ((1 : ℝ), (0 : ℝ)) ≠ 0 := fun h0 ↦ by
       have := congrArg (fun z ↦ (WithLp.ofLp z).1) h0
       simp at this
-    exact h _ hne 0 (ae_of_all _ fun x ↦ by simp)
-  · rintro ⟨i₀⟩ u hu c hc
-    have hcont : Continuous fun x : ι → ℝ ↦ ⟪u, WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)⟫ := by
-      simp_rw [WithLp.prod_inner_apply, Real.inner_apply]
-      fun_prop
-    have heq : ∀ x : ι → ℝ, ⟪u, WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)⟫ = c :=
-      congrFun ((hcont.ae_eq_iff_eq volume continuous_const).mp hc)
-    classical
-    have h0 := heq 0
-    have h1 := heq (Pi.single (M := fun _ : ι ↦ ℝ) i₀ 1)
-    have hm1 := heq (Pi.single (M := fun _ : ι ↦ ℝ) i₀ (-1))
-    have hsq1 : ∑ i : ι, (Pi.single (M := fun _ : ι ↦ ℝ) i₀ 1 i) ^ 2 = 1 := by
-      rw [Finset.sum_eq_single i₀ (fun j _ hj ↦ by simp [Pi.single_eq_of_ne hj])
-        (fun h ↦ absurd (Finset.mem_univ i₀) h)]
-      simp
-    have hsqm1 : ∑ i : ι, (Pi.single (M := fun _ : ι ↦ ℝ) i₀ (-1) i) ^ 2 = 1 := by
-      rw [Finset.sum_eq_single i₀ (fun j _ hj ↦ by simp [Pi.single_eq_of_ne hj])
-        (fun h ↦ absurd (Finset.mem_univ i₀) h)]
-      simp
-    simp only [WithLp.prod_inner_apply, Real.inner_apply, Pi.zero_apply, zero_pow two_ne_zero,
-      Finset.sum_const_zero, mul_zero, add_zero, Finset.sum_pi_single', Finset.mem_univ,
-      ↓reduceIte, hsq1, hsqm1, mul_one, mul_neg] at h0 h1 hm1
-    apply hu
-    apply WithLp.ofLp_injective
-    ext <;> simp only [WithLp.ofLp_zero, Prod.fst_zero, Prod.snd_zero] <;> linarith
+    exact isMinimalExponentialFamily_iff.mp h _ hne 0 (ae_of_all _ fun x ↦ by simp)
+  · intro _
+    rw [volume_pi, fun_toLp_sum_prodMk_sum_sq,
+      isMinimalExponentialFamily_pi_const (volume : Measure ℝ)
+        (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2))]
+    exact isMinimalExponentialFamily_volume_prodMk_sq
 
 /-- Tilting Lebesgue measure on `ι → ℝ` by `η₁ ∑ xᵢ + η₂ ∑ xᵢ²` with `η₂ < 0` produces the i.i.d.
 Gaussian product law `N(-η₁ / (2 η₂), -(2 η₂)⁻¹)^ι`. -/
@@ -493,13 +468,13 @@ theorem interior_convexHull_support_map_volume_sum_prodMk_sum_sq :
   · have hmap : ((volume : Measure (ι → ℝ)).map
         (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2))) = Measure.dirac 0 := by
       rw [volume_pi, Measure.pi_of_empty _ (0 : ι → ℝ),
-        Measure.map_dirac' measurable_toLp_sum_prodMk_sum_sq]
+        Measure.map_dirac' (by fun_prop)]
       simp [← WithLp.toLp_zero, ← Prod.mk_zero_zero]
     rw [hmap, Measure.support_dirac, closure_singleton, convexHull_singleton, interior_singleton]
     ext q
     simp [sq_nonneg]
   set T : (ι → ℝ) → WithLp 2 (ℝ × ℝ) := fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)
-  have hT : Measurable T := measurable_toLp_sum_prodMk_sum_sq
+  have hT : Measurable T := by fun_prop
   have hne : (volume : Measure (ι → ℝ)).map T ≠ 0 :=
     (Measure.map_ne_zero_iff hT.aemeasurable).2 (NeZero.ne _)
   have hmin : IsMinimalExponentialFamily ((volume : Measure (ι → ℝ)).map T) id := by
@@ -542,9 +517,7 @@ theorem interior_convexHull_support_map_volume_prodMk_sq :
       (volume : Measure ℝ).map (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) := by
     have hmp : (volume : Measure (Unit → ℝ)).map (MeasurableEquiv.funUnique Unit ℝ) = volume :=
       (MeasureTheory.volume_preserving_funUnique Unit ℝ).map_eq
-    have hmeas : Measurable fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2) :=
-      ((WithLp.prod_continuous_toLp 2 ℝ ℝ).comp
-        (continuous_id.prodMk (continuous_id.pow 2))).measurable
+    have hmeas : Measurable fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2) := by fun_prop
     rw [← hmp, Measure.map_map hmeas (MeasurableEquiv.funUnique Unit ℝ).measurable]
     congr 1
     funext x
