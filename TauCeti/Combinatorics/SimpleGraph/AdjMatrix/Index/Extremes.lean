@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
-import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Copy
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.DynkinIndex
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Hong
@@ -149,14 +148,7 @@ theorem IsTree.largestEigenvalue_le (hG : G.IsTree) :
   have hcard : Fintype.card V = Fintype.card (Fin (Fintype.card V - 1)) + 1 := by
     rw [Fintype.card_fin, Nat.sub_add_cancel Fintype.card_pos]
   rw [nonempty_iso_completeBipartiteGraph_unit_iff_exists_eq_starGraph hcard]
-  have c := Classical.arbitrary V
-  refine ⟨c, ?_⟩
-  ext a b
-  rw [starGraph_adj, htop, top_adj]
-  refine ⟨fun hab ↦ ⟨hab, ?_⟩, And.left⟩
-  by_contra! hc
-  subst htop
-  exact hG.isAcyclic.not_adj_of_adj_of_adj (b := c) (by simpa using hc.1) (by simpa using hc.2.symm)
-    (by simpa using hab)
+  exact ⟨Classical.arbitrary V, eq_starGraph_of_isUniversal_of_cliqueFree_three
+    (eq_top_iff_forall_isUniversal.1 htop _) hG.isAcyclic.cliqueFree_three⟩
 
 end SimpleGraph
