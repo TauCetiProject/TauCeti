@@ -11,6 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
 import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Corestrict
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.Order.Hom.PowersetCard
 
 /-!
 # Weights of exterior powers and of determinant lines
@@ -29,6 +30,8 @@ are in `TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule`.
 ## Main declarations
 
 * `TauCeti.DiagonalizableGroup.ιMulti_mem_weightSpace_exteriorPower`: weights add on wedges.
+* `Module.Basis.exteriorPower_mem_diagonalizableGroupWeightSpace`: the weights of the basis of an
+  exterior power given by a basis of weight vectors.
 * `TauCeti.DiagonalizableGroup.detWeight`: the product of the weights of a subspace, with
   multiplicities. It is the product of the weights of any basis of weight vectors
   (`TauCeti.DiagonalizableGroup.detWeight_eq_prod`), and is computed for a sum of weight spaces in
@@ -88,6 +91,16 @@ theorem ιMulti_mem_weightSpace_exteriorPower (π : C →ₐc[R] MonoidAlgebra R
       rw [List.map_cons, List.prod_cons, map_mul, hv, ih, Algebra.TensorProduct.tmul_mul_tmul,
         MonoidAlgebra.single_mul_single, one_mul, List.map_cons, List.prod_cons]
   simpa [List.ofFn_eq_map, ← List.prod_ofFn] using hprod (List.finRange n)
+
+/-- In a basis of weight vectors of `V`, the wedge of the vectors indexed by a set `s` with `n`
+elements has weight `∏ i ∈ s, x i`. -/
+theorem _root_.Module.Basis.exteriorPower_mem_diagonalizableGroupWeightSpace
+    (π : C →ₐc[R] MonoidAlgebra R X) {ι : Type*} [LinearOrder ι] (b : Basis ι R V) {x : ι → X}
+    (hb : ∀ i, b i ∈ weightSpace V π.toCoalgHom (x i)) {n : ℕ} (s : Set.powersetCard ι n) :
+    b.exteriorPower n s ∈ weightSpace (⋀[R]^n V) π.toCoalgHom (∏ i ∈ s.val, x i) := by
+  rw [exteriorPower.basis_apply, exteriorPower.ιMulti_family,
+    ← Set.powersetCard.prod_comp_ofFinEmbEquiv_symm]
+  exact ιMulti_mem_weightSpace_exteriorPower π fun j ↦ hb _
 
 end Wedge
 
