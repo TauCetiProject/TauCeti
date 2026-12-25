@@ -21,10 +21,11 @@ Repeated passages are counted with multiplicity. Singleton paths have length zer
 
 `dirichletForm_le_of_edgeLoad_le` bounds the target Dirichlet form by `B` times the source
 form when an admissible flow has load at most `B` times each positive source conductance
-between distinct states. The direct paths `directPaths` route every transition between distinct
-states along itself; their load on a pair of distinct states is its target conductance, so a
-bound `Q'(x, y) ≤ β Q(x, y)` between the conductances gives `E' ≤ β E`
-(`dirichletForm_le_of_conductance_le`).
+between distinct states. The direct paths `TauCeti.Probability.directPaths` route every
+transition between distinct states along itself; they form a flow when every charged target
+transition is an edge of the source chain (`isPathFlow_directPaths`), and their load on a pair of
+distinct states is its target conductance (`edgeLoad_directPaths`). In these terms the comparison
+of conductances `dirichletForm_le_of_conductance_le` is the case of direct paths.
 
 On a finite space with measurable singletons, suppose a probability measure `π` charges
 two distinct states. When both measures are `π` and the target kernel redraws from `π`,
@@ -52,6 +53,22 @@ The definitions require no Markov, stationarity, reversibility, or probability h
 public section
 
 open MeasureTheory
+
+namespace TauCeti.Probability
+
+/-- The flow that routes every transition between distinct states along itself, and every state
+to itself through the one-point path. -/
+noncomputable def directPaths {S : Type*} [DecidableEq S] (x y : S) : List S →₀ ℝ :=
+  Finsupp.single (if x = y then [x] else [x, y]) 1
+
+/-- The direct paths route `(x, y)` through `[x]` if `x = y` and through `[x, y]` otherwise. -/
+theorem directPaths_def {S : Type*} [DecidableEq S] :
+    (directPaths : S → S → List S →₀ ℝ) =
+      fun x y => Finsupp.single (if x = y then [x] else [x, y]) 1 := (rfl)
+
+end TauCeti.Probability
+
+open TauCeti.Probability
 
 namespace ProbabilityTheory.Kernel
 
@@ -161,17 +178,6 @@ theorem IsPathFlow.single {κ κ' : Kernel S S} {π π' : Measure S}
     subst l
     exact ⟨hpaths x y hxy, by simp⟩
   · simp
-
-/-- The flow that routes every transition between distinct states along itself, and every state
-to itself through the one-point path. -/
-noncomputable def directPaths [DecidableEq S] (x y : S) : List S →₀ ℝ :=
-  Finsupp.single (if x = y then [x] else [x, y]) 1
-
-omit [MeasurableSpace S] in
-/-- The direct paths route `(x, y)` through `[x]` if `x = y` and through `[x, y]` otherwise. -/
-theorem directPaths_def [DecidableEq S] :
-    (directPaths : S → S → List S →₀ ℝ) =
-      fun x y => Finsupp.single (if x = y then [x] else [x, y]) 1 := (rfl)
 
 /-- Direct paths form a flow as soon as every charged transition of the target chain between
 distinct states is an edge of the source chain. -/
@@ -399,20 +405,6 @@ theorem dirichletForm_le_of_edgeLoad_le {κ κ' : Kernel S S} {π π' : Measure 
   have h := hroute.trans hload
   rw [henergy κ' π', henergy κ π] at h
   linarith
-
-/-- **Comparison along direct paths.** If `Q'(x, y) ≤ β Q(x, y)` for all distinct `x` and `y`,
-then routing every transition along itself gives `E' ≤ β E`. For one measure and `β = 1` this is
-`dirichletForm_le_of_offDiag_le`. -/
-theorem dirichletForm_le_of_conductance_le {κ κ' : Kernel S S} {π π' : Measure S} {β : ℝ}
-    (h : ∀ x y, x ≠ y → π'.real {x} * (κ' x).real {y} ≤ β * (π.real {x} * (κ x).real {y}))
-    (f : S → ℝ) : κ'.dirichletForm π' f ≤ β * κ.dirichletForm π f := by
-  classical
-  refine dirichletForm_le_of_edgeLoad_le (isPathFlow_directPaths fun x y hxy hpos => ?_)
-    (fun z w hzw _ => (edgeLoad_directPaths κ' π' hzw).trans_le (h z w hzw)) f
-  refine (mul_nonneg measureReal_nonneg measureReal_nonneg).lt_of_ne fun h0 => ?_
-  have := h x y hxy
-  rw [← h0, mul_zero] at this
-  exact this.not_gt hpos
 
 /-- **Canonical paths.** Let `π` be a probability measure on a finite space with measurable
 singletons that gives positive mass to two distinct states. If a flow routes pairs of

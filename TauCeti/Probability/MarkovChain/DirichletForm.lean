@@ -72,6 +72,8 @@ reversible chain and Cheeger's inequality.
   `γ Var_π f ≤ E(f)`.
 * `ProbabilityTheory.Kernel.exists_dirichletForm_div_variance_eq_spectralGap`: the infimum
   defining `γ` is attained.
+* `ProbabilityTheory.Kernel.dirichletForm_le_of_conductance_le`: a bound `Q'(x, y) ≤ β Q(x, y)`
+  between the conductances of distinct states gives `E' ≤ β E`.
 * `ProbabilityTheory.Kernel.dirichletForm_le_of_offDiag_le`: a kernel that moves between distinct
   states at least as often as another has the larger Dirichlet form.
 * `ProbabilityTheory.Kernel.dirichletForm_comp_le`: a `1`-Lipschitz map does not increase the
@@ -228,18 +230,36 @@ theorem dirichletForm_of_apply_eq_sum_smul {ι : Type*}
 theorem dirichletForm_neg : κ.dirichletForm π (-f) = κ.dirichletForm π f := by
   simpa using dirichletForm_smul κ π f (-1)
 
+/-- **Comparison of conductances.** If `Q'(x, y) ≤ β Q(x, y)` for all distinct `x` and `y`, where
+`Q(x, y) = π {x} κ(x, y)` and `Q'(x, y) = π' {x} κ'(x, y)`, then `E'(f) ≤ β E(f)` for every `f`.
+For one measure and `β = 1` this generalizes `dirichletForm_le_of_offDiag_le`, whose hypothesis
+bounds the kernels themselves rather than the conductances. -/
+theorem dirichletForm_le_of_conductance_le {κ κ' : Kernel S S} {π π' : Measure S} {β : ℝ}
+    (h : ∀ x y, x ≠ y → π'.real {x} * (κ' x).real {y} ≤ β * (π.real {x} * (κ x).real {y}))
+    (f : S → ℝ) : κ'.dirichletForm π' f ≤ β * κ.dirichletForm π f := by
+  rw [dirichletForm_def, dirichletForm_def, mul_div_assoc', Finset.mul_sum]
+  refine div_le_div_of_nonneg_right
+    (Finset.sum_le_sum fun x _ => ?_) zero_le_two
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun y _ => ?_
+  rcases eq_or_ne x y with rfl | hxy
+  · simp
+  · calc (f x - f y) ^ 2 * π'.real {x} * (κ' x).real {y}
+        = (f x - f y) ^ 2 * (π'.real {x} * (κ' x).real {y}) := by ring
+      _ ≤ (f x - f y) ^ 2 * (β * (π.real {x} * (κ x).real {y})) :=
+        mul_le_mul_of_nonneg_left (h x y hxy) (sq_nonneg _)
+      _ = β * ((f x - f y) ^ 2 * π.real {x} * (κ x).real {y}) := by ring
+
 /-- The Dirichlet form only sees the moves between distinct states: if `κ₂` moves from `x` to `y`
 at most as often as `κ₁` whenever `x ≠ y`, then `E₂(f) ≤ E₁(f)` for every `f`, where `E₁` and `E₂`
 are the Dirichlet forms of `κ₁` and `κ₂` with respect to the same measure. -/
 theorem dirichletForm_le_of_offDiag_le {κ₁ κ₂ : Kernel S S}
     (h : ∀ x y, x ≠ y → (κ₂ x).real {y} ≤ (κ₁ x).real {y}) :
     κ₂.dirichletForm π f ≤ κ₁.dirichletForm π f := by
-  rw [dirichletForm_def, dirichletForm_def]
-  refine div_le_div_of_nonneg_right
-    (Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ => ?_) zero_le_two
-  rcases eq_or_ne x y with rfl | hxy
-  · simp
-  · exact mul_le_mul_of_nonneg_left (h x y hxy) (by positivity)
+  refine (dirichletForm_le_of_conductance_le (β := 1) (fun x y hxy => ?_) f).trans_eq
+    (one_mul _)
+  rw [one_mul]
+  exact mul_le_mul_of_nonneg_left (h x y hxy) measureReal_nonneg
 
 /-- A `1`-Lipschitz map `φ` does not increase the Dirichlet form: `E(φ ∘ f) ≤ E(f)`. -/
 theorem dirichletForm_comp_le {φ : ℝ → ℝ} (hφ : LipschitzWith 1 φ) :
@@ -767,9 +787,8 @@ theorem spectralGap_bool (κ : Kernel Bool Bool) (π : Measure Bool) [IsProbabil
       rw [Measure.variance_bool, hp, zero_mul]
   · refine spectralGap_eq_of_dirichletForm_eq_mul_variance
       ⟨fun b => if b then 1 else 0, by simpa [Measure.variance_bool] using hp⟩ fun f => ?_
-    rw [dirichletForm_bool, Measure.variance_bool]
-    field_simp
-    rw [eq_div_iff hp]
+    rw [dirichletForm_bool, Measure.variance_bool, div_mul_eq_mul_div,
+      div_eq_div_iff two_ne_zero (mul_ne_zero two_ne_zero hp)]
     ring
 
 /-- **Comparison of spectral gaps.** Let `π` be invariant for the Markov kernel `κ`, and let `π'`

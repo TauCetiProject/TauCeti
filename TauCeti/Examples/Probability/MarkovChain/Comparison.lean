@@ -43,8 +43,10 @@ bound `ProbabilityTheory.Kernel.inv_le_spectralGap_of_edgeLoad_le`.
 * **The lazy walk on the triangle.** One-step paths give the constant `B = 4/3` in the
   canonical-path bound, and the resulting bound `γ ≥ 3/4` is an equality.
 * **Two charged states are needed for canonical paths.** For a point mass every `B > 0`
-  satisfies the load hypothesis while `γ` is the junk value `0`. The identity kernel on two
-  states admits no flow, and its gap is `0`.
+  satisfies the load hypothesis while `γ` is the junk value `0`.
+* **A chain with gap `0` admits no flow.** The identity kernel on two states under the uniform
+  law has spectral gap `0`, and no flow routes the chain that redraws from that law along its
+  paths.
 
 ## References
 
@@ -397,12 +399,13 @@ example [Fintype S] [MeasurableSingletonClass S] (κ : Kernel S S) (u : S) {B : 
     rw [hx.1, hx.2]
     exact IsChainPath.singleton κ _ u
   · rw [edgeLoad_single]
-    simp only [List.consecutivePairs, List.tail_cons, List.zip_nil_right, List.count_nil,
-      Nat.cast_zero, mul_zero, zero_mul, Finset.sum_const_zero]
-    exact (mul_pos hB hpos).le
+    refine le_of_eq_of_le ?_ (mul_pos hB hpos).le
+    simp [List.consecutivePairs]
   · rw [spectralGap_eq_zero_of_forall_variance_eq_zero fun f => ?_]
     · simpa using hB
     · exact variance_dirac u
+
+/-! ### A chain with gap `0` admits no flow -/
 
 /-- A path of the identity kernel stays at its starting state. -/
 private theorem eq_of_isChainPath_id {π : Measure S} [MeasurableSingletonClass S] :
