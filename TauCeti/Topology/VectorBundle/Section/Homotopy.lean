@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Ray
 public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.UnitInterval
+import Mathlib.Topology.Homotopy.Basic
 import TauCeti.Topology.ContinuousOn.Prod
 import TauCeti.Topology.FiberBundle.Pullback
 import TauCeti.Topology.VectorBundle.Section.Basic
@@ -112,37 +113,41 @@ theorem continuousOn_right (h : NonvanishingHomotopicOn F A V W) :
 /-- Homotopy through sections without zeros is transitive. -/
 theorem trans (h : NonvanishingHomotopicOn F A U V) (h' : NonvanishingHomotopicOn F A V W) :
     NonvanishingHomotopicOn F A U W := by
+  have hU := continuousOn_iff_continuous_domRestrict.1 h.continuousOn_left
+  have hV := continuousOn_iff_continuous_domRestrict.1 h.continuousOn_right
+  have hW := continuousOn_iff_continuous_domRestrict.1 h'.continuousOn_right
   obtain ⟨H, hH, hne, h₀, h₁⟩ := h
   obtain ⟨H', hH', hne', h₀', h₁'⟩ := h'
   rw [continuousOn_prod_univ_iff] at hH hH'
-  -- Run `H` at double speed on `[0, 1/2]` and then `H'` at double speed on `[1/2, 1]`.
-  let a (t : I) : I := projIcc 0 1 zero_le_one (2 * t)
-  let b (t : I) : I := projIcc 0 1 zero_le_one (2 * t - 1)
-  have ha : Continuous a := continuous_projIcc.comp (by fun_prop)
-  have hb : Continuous b := continuous_projIcc.comp (by fun_prop)
-  refine ⟨fun x t ↦ if (t : ℝ) ≤ 1 / 2 then H x (a t) else H' x (b t), ?_, fun x hx t ↦ ?_,
-    fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · refine continuousOn_prod_univ_iff.2 ?_
-    have hc : Continuous fun q : A × I ↦ if (q.2 : ℝ) ≤ 1 / 2
-        then (⟨q.1, H q.1 (a q.2)⟩ : TotalSpace F E) else ⟨q.1, H' q.1 (b q.2)⟩ := by
-      refine Continuous.if_le
-        (hH.comp (continuous_fst.prodMk (ha.comp continuous_snd)))
-        (hH'.comp (continuous_fst.prodMk (hb.comp continuous_snd)))
-        (by fun_prop) continuous_const fun q hq ↦ ?_
-      have ha₁ : a q.2 = 1 := projIcc_of_right_le _ (by rw [hq]; norm_num)
-      have hb₀ : b q.2 = 0 := projIcc_of_le_left _ (by rw [hq]; norm_num)
-      rw [ha₁, hb₀, h₁ _ q.1.property, h₀' _ q.1.property]
-    refine hc.congr fun q ↦ ?_
-    dsimp only
+  -- Concatenate the two families as homotopies of maps from `A` to the total space.
+  let K : ContinuousMap.Homotopy (⟨_, hU⟩ : C(A, TotalSpace F E)) ⟨_, hV⟩ :=
+    { toFun q := ⟨q.2, H q.2 q.1⟩
+      continuous_toFun := hH.comp continuous_swap
+      map_zero_left x := congrArg (TotalSpace.mk (x : X)) (h₀ x x.property)
+      map_one_left x := congrArg (TotalSpace.mk (x : X)) (h₁ x x.property) }
+  let K' : ContinuousMap.Homotopy (⟨_, hV⟩ : C(A, TotalSpace F E)) ⟨_, hW⟩ :=
+    { toFun q := ⟨q.2, H' q.2 q.1⟩
+      continuous_toFun := hH'.comp continuous_swap
+      map_zero_left x := congrArg (TotalSpace.mk (x : X)) (h₀' x x.property)
+      map_one_left x := congrArg (TotalSpace.mk (x : X)) (h₁' x x.property) }
+  refine ⟨fun x t ↦ if h : (t : ℝ) ≤ 1 / 2
+      then H x ⟨2 * t, (unitInterval.mul_pos_mem_iff zero_lt_two).2 ⟨t.property.1, h⟩⟩
+      else H' x ⟨2 * t - 1,
+        unitInterval.two_mul_sub_one_mem_iff.2 ⟨(not_le.1 h).le, t.property.2⟩⟩,
+    ?_, fun x hx t ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · refine continuousOn_prod_univ_iff.2 (((K.trans K').continuous.comp continuous_swap).congr
+      fun q ↦ (K.trans_apply K' q.swap).trans ?_)
+    dsimp only [Prod.fst_swap, Prod.snd_swap]
     split_ifs <;> rfl
   · dsimp only
     split_ifs
     exacts [hne x hx _, hne' x hx _]
-  · have ha₀ : a 0 = 0 := projIcc_of_le_left _ (by simp)
-    simpa [ha₀] using h₀ x hx
-  · have hb₁ : b 1 = 1 := projIcc_of_right_le _ (by norm_num)
-    have h2 : ¬ ((1 : I) : ℝ) ≤ 1 / 2 := by norm_num
-    simpa only [h2, ite_false, hb₁] using h₁' x hx
+  · simpa using h₀ x hx
+  · have h2 : ¬ ((1 : I) : ℝ) ≤ 1 / 2 := by norm_num
+    simp only [h2, dite_false]
+    convert h₁' x hx using 2
+    ext
+    norm_num
 
 /-- Homotopy over `A` only depends on the values over `A`. -/
 theorem congr (h : NonvanishingHomotopicOn F A V W) {V' W' : ∀ x, E x} (hV : ∀ x ∈ A, V x = V' x)

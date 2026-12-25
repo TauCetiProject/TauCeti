@@ -11,6 +11,7 @@ public import TauCeti.Topology.FiberBundle.Principal.Trivialization.Basic
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
+import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Topology.FiberBundle.Trivialization
 import TauCeti.Topology.VectorBundle.Associated.Circle.BallExtension
 import TauCeti.Topology.VectorBundle.Associated.Circle.Homotopy
@@ -127,7 +128,7 @@ theorem nonempty_equiv_of_nonempty_pullback_compl_ball_equiv [T2Space X]
     by_cases hx : x ∈ φ '' {x | ‖(x : E)‖ < 1}
     · have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
       have : PreconnectedSpace (closedBall (0 : E) 1) :=
-        isPreconnected_iff_preconnectedSpace.1 (convex_closedBall (0 : E) 1).isPreconnected
+        Subtype.preconnectedSpace isPreconnected_closedBall
       obtain ⟨v, hv⟩ := exists_norm_eq E zero_le_one
       let v' : closedBall (0 : E) 1 := ⟨v, mem_closedBall_zero_iff.2 hv.le⟩
       exact OrthonormalFrameLift.fiberOrientation_eq_of_isPreconnected det_toSpecialOrthogonal_pos

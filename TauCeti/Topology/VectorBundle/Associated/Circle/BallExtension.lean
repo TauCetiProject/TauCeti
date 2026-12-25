@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Topology.FiberBundle.Principal.Trivialization.Basic
+import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.Geometry.Sphere.LocallyPathConnected
 import TauCeti.Topology.Circle.Extension
@@ -60,10 +61,7 @@ theorem exists_continuous_section_extension_ball (hE : 2 < finrank ℝ E)
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
   have : ProperSpace E := FiniteDimensional.proper ℝ E
   have := nonempty_fiber_of_nonempty Circle L
-  have : CompactSpace (closedBall (0 : E) 1) :=
-    isCompact_iff_compactSpace.1 (isCompact_closedBall _ _)
-  have : ContractibleSpace (closedBall (0 : E) 1) :=
-    (convex_closedBall (0 : E) 1).contractibleSpace ⟨0, by simp⟩
+  have := contractibleSpace_closedBall (x := (0 : E)) zero_le_one
   -- The bundle is trivial over the ball.
   let f : C(closedBall (0 : E) 1, Y) := ⟨φ, hφ.continuous⟩
   obtain ⟨T⟩ := nonempty_globalTrivialization_of_contractibleSpace ((f : _ → Y) *ᵖ L)
