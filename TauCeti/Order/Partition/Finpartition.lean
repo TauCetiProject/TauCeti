@@ -55,11 +55,12 @@ the order hierarchy:
   `Finpartition.map_val_eq_sum_parts`), counting parts of equal size
   (`Finpartition.card_parts_eq_card_div`), the part through a point as an element of the parts
   (`Finpartition.partOf`), and `Finpartition.part` lemmas (monotonicity,
-  extensionality, interaction with `copy`, `⊤`, `⊥`, `⊓`, `restrict`, and `bind`), cardinality
-  bounds (`Finpartition.sum_sq_card_parts_le`), the fact that a set with at most two elements has
-  only the finest and coarsest partitions (`Finpartition.eq_bot_or_eq_top_of_card_le_two`),
-  injective maps into complements (`Finpartition.exists_injOn_mem_notMem`), and exact half-traces
-  for even-sized parts (`Finpartition.exists_two_mul_card_inter_eq`).
+  extensionality, comparison with `Finpartition.ofSetoid`, interaction with `copy`, `⊤`, `⊥`, `⊓`,
+  `restrict`, and `bind`), cardinality bounds (`Finpartition.sum_sq_card_parts_le`), the fact that a
+  set with at most two elements has only the finest and coarsest partitions
+  (`Finpartition.eq_bot_or_eq_top_of_card_le_two`), injective maps into complements
+  (`Finpartition.exists_injOn_mem_notMem`), and exact half-traces for even-sized parts
+  (`Finpartition.exists_two_mul_card_inter_eq`).
 * **Partial and linear orders:** in a partial order, describing a part via restriction below its
   greatest element when the required extrema exist (using its least element as the base point in
   the insertion formula); in a linear order, counting parts by their least or greatest elements.
@@ -73,6 +74,11 @@ the order hierarchy:
   or product can be grouped by the number of parts
   (`Finset.sum_finpartition_eq_sum_range_card_parts`,
   `Finset.prod_finpartition_eq_prod_range_card_parts`).
+
+`Finpartition.ofSetoid_eq_iff` generalizes `permCyclePartition_eq_iff` of
+`EnumerativeCombinatorics/ExponentialFormula/PermutationFormula.lean` in
+<https://github.com/AxiomMath/EnumerativeCombinatorics> (Apache-2.0, C. Defant), commit
+`21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, from the cycles of a permutation to any setoid.
 -/
 
 public section
@@ -798,6 +804,14 @@ theorem ext_of_part (h : ∀ a ∈ s, P.part a = Q.part a) : P = Q :=
     by_cases ha : a ∈ s
     · exact h a ha
     · rw [P.part_eq_empty.2 ha, Q.part_eq_empty.2 ha]
+
+/-- The partition of a finite type into the classes of a setoid `r` is `P` exactly when, for every
+point `x`, the points related to `x` are those of the part of `P` through `x`. -/
+theorem ofSetoid_eq_iff [Fintype α] {r : Setoid α} [DecidableRel r.r]
+    {P : Finpartition (univ : Finset α)} :
+    ofSetoid r = P ↔ ∀ x y, r x y ↔ y ∈ P.part x := by
+  refine ⟨fun h x y => by rw [← h, mem_part_ofSetoid_iff_rel], fun h => ?_⟩
+  exact ext_of_part fun x _ => Finset.ext fun y => mem_part_ofSetoid_iff_rel.trans (h x y)
 
 /-- A product over the parts of a finite partition of `s` splits off the factor of the part
 through a point `a` of `s`. -/
