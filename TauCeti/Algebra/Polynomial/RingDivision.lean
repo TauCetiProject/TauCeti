@@ -18,7 +18,9 @@ coprime when `a - b` is a unit. Substituting any polynomial `p` for `X` shows th
 `p - C b` are coprime as well (`Polynomial.isCoprime_sub_C_of_isUnit_sub`), for example the
 binomials `X ^ n - C a` and `X ^ n - C b`. More generally, over any commutative ring, `X - C a`
 is coprime to a polynomial `p` exactly when `p.eval a` is a unit
-(`Polynomial.isCoprime_X_sub_C_iff_isUnit_eval`).
+(`Polynomial.isCoprime_X_sub_C_iff_isUnit_eval`), and a product of such linear factors over a
+multiset `s` is coprime to `p` exactly when `p.eval a` is a unit for every `a ∈ s`
+(`Polynomial.isCoprime_multiset_prod_X_sub_C_iff`).
 
 Over a ring without zero divisors, if `p = a X + b` and `q = c X + d` are coprime polynomials with
 `max p.natDegree q.natDegree = 1`, then the determinant `a d - b c` of their coefficient matrix is
@@ -47,6 +49,15 @@ theorem isCoprime_X_sub_C_iff_isUnit_eval (p : R[X]) {a : R} :
   · rw [← modByMonic_add_div p (X - C a), IsCoprime.add_mul_left_right_iff,
       modByMonic_X_sub_C_eq_C_eval]
     exact isCoprime_one_right.of_isCoprime_of_dvd_right (isUnit_C.2 h).dvd
+
+/-- Over any commutative ring, the product of the linear factors `X - C a` over a multiset `s` is
+coprime to `p` exactly when `p.eval a` is a unit for every `a ∈ s`. -/
+@[simp]
+theorem isCoprime_multiset_prod_X_sub_C_iff (s : Multiset R) (p : R[X]) :
+    IsCoprime (s.map (X - C ·)).prod p ↔ ∀ a ∈ s, IsUnit (p.eval a) := by
+  induction s using Multiset.induction_on with
+  | empty => simpa using isCoprime_one_left
+  | cons a s ih => simp [IsCoprime.mul_left_iff, ih]
 
 /-- Over a ring without zero divisors, if `p` and `q` are coprime and
 `max p.natDegree q.natDegree = 1`, then `p.coeff 1 * q.coeff 0 - p.coeff 0 * q.coeff 1 ≠ 0`; for
