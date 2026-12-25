@@ -108,6 +108,16 @@ theorem IsContDiffCylinderOn.mono {a : ℝ × ℝ → ℝ} {f : ℝ × ℝ → M
   periodic_fst s hs := h.periodic_fst s (hST hs)
   periodic_snd s hs := h.periodic_snd s (hST hs)
 
+/-- The `ℝ`-component of a cylinder over the whole line is `C¹`. -/
+theorem IsContDiffCylinderOn.contDiff_fst {a : ℝ × ℝ → ℝ} {f : ℝ × ℝ → M}
+    (h : IsContDiffCylinderOn I a f univ) : ContDiff ℝ 1 a :=
+  contDiff_iff_contDiffAt.2 fun z ↦ h.contDiffAt z.1 (mem_univ _) z.2
+
+/-- The `M`-component of a cylinder over the whole line is `C²`. -/
+theorem IsContDiffCylinderOn.contMDiff_snd {a : ℝ × ℝ → ℝ} {f : ℝ × ℝ → M}
+    (h : IsContDiffCylinderOn I a f univ) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 f :=
+  fun z ↦ h.contMDiffAt z.1 (mem_univ _) z.2
+
 variable (I) in
 /-- `u = (a, f)` is a **holomorphic cylinder over `S`** for a family `J` of complex structures on
 the spaces `ℝ × T_x M`: it is a periodic cylinder over `S` with `∂_t u = J ∂_s u` at the points
