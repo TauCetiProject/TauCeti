@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.OptimalControl.HamiltonJacobiBellman
 import Mathlib.Analysis.Calculus.FDeriv.Norm
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
-import Mathlib.Analysis.Normed.Module.Normalize
+import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.Normed.Module.Dual.Basic
 
 /-!
 # Value functions with kinks
@@ -146,23 +147,17 @@ reachable ball has norm `‖x‖ + (T - t)`. -/
 theorem valueFunction_neg_min_norm [NeZero n] (ht : t ≤ T) (x : EuclideanSpace ℝ (Fin n)) :
     (problem (fun z ↦ -min ‖z‖ 1) T).valueFunction t x = -min (‖x‖ + (T - t)) 1 := by
   rw [valueFunction_eq ht, ← image_image (fun r ↦ -min r 1) norm]
-  refine ((monotone_id.min monotone_const).neg.map_isGreatest ⟨?_, ?_⟩).csInf_eq
-  · obtain ⟨e, he, hxe⟩ : ∃ e : EuclideanSpace ℝ (Fin n), ‖e‖ = 1 ∧ x = ‖x‖ • e := by
-      rcases eq_or_ne x 0 with h0 | h0
-      · obtain ⟨e, he⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin n)) zero_le_one
-        exact ⟨e, he, by simp [h0]⟩
-      · exact ⟨NormedSpace.normalize x, NormedSpace.norm_normalize h0,
-          (NormedSpace.norm_smul_normalize x).symm⟩
-    have hr : 0 ≤ ‖x‖ + (T - t) := add_nonneg (norm_nonneg x) (sub_nonneg.2 ht)
-    refine ⟨(‖x‖ + (T - t)) • e, ?_, ?_⟩
-    · rw [mem_closedBall_iff_norm]
-      nth_rw 2 [hxe]
-      rw [← sub_smul, add_sub_cancel_left, norm_smul, he, mul_one,
-        Real.norm_of_nonneg (sub_nonneg.2 ht)]
-    · rw [norm_smul, he, mul_one, Real.norm_of_nonneg hr]
-  · rintro _ ⟨z, hz, rfl⟩
+  have hle : ∀ z ∈ Metric.closedBall x (T - t), ‖z‖ ≤ ‖x‖ + (T - t) := fun z hz ↦ by
     rw [mem_closedBall_iff_norm] at hz
     linarith [norm_le_norm_add_norm_sub' z x]
+  obtain ⟨z, hz, hmax⟩ := (isCompact_closedBall x (T - t)).exists_isMaxOn
+    (Metric.nonempty_closedBall.2 (sub_nonneg.2 ht)) continuous_norm.continuousOn
+  have hxz : T - t + dist x 0 ≤ ‖z‖ := (closedBall_subset_closedBall_iff (sub_nonneg.2 ht)).1
+    fun w hw ↦ mem_closedBall_zero_iff.2 (hmax hw)
+  rw [dist_zero_right, add_comm] at hxz
+  have hgreatest : IsGreatest (norm '' Metric.closedBall x (T - t)) (‖x‖ + (T - t)) :=
+    ⟨⟨z, hz, (hle z hz).antisymm hxz⟩, forall_mem_image.2 hle⟩
+  exact ((monotone_id.min monotone_const).neg.map_isGreatest hgreatest).csInf_eq
 
 /-! ### The Hamilton–Jacobi–Bellman equation -/
 
@@ -185,15 +180,10 @@ theorem assumptions (hg : ∃ M, ∀ x, |g x| ≤ M) (hgL : ∃ K, LipschitzWith
 @[simp] theorem hamiltonian_eq : (problem g T).hamiltonian = fun _ p ↦ ‖p‖ := by
   ext x p
   rw [ControlProblem.hamiltonian_def]
-  refine csSup_eq_of_forall_le_of_forall_lt_exists_gt (image_nonempty.2 ⟨0, by simp⟩) ?_
-    fun r hr ↦ ?_
-  · rintro _ ⟨u, hu, rfl⟩
-    simpa using (neg_le_abs _).trans (p.unit_le_opNorm u (mem_closedBall_zero_iff.1 hu))
-  · obtain ⟨u, hu, hru⟩ := p.exists_lt_apply_of_lt_opNorm hr
-    rw [Real.norm_eq_abs] at hru
-    rcases le_total (p u) 0 with hpu | hpu
-    · exact ⟨_, ⟨u, by simpa using hu.le, rfl⟩, by simpa [abs_of_nonpos hpu] using hru⟩
-    · exact ⟨_, ⟨-u, by simpa using hu.le, rfl⟩, by simpa [abs_of_nonneg hpu] using hru⟩
+  have hlub : IsLUB ((fun u ↦ -p u) '' Metric.closedBall 0 1) ‖p‖ := isLUB_iff_le_iff.2 fun c ↦ by
+    simpa [mem_upperBounds] using
+      StrongDual.re_apply_add_mul_norm_le_iff (f := -p) (x := 0) (u := c) zero_le_one
+  simpa using hlub.sSup_eq
 
 /-- If the terminal cost is bounded and Lipschitz, the value function is a viscosity solution of
 `-∂ₜv + ‖Dₓv‖ = 0` on `(0, T) × ℝⁿ`. -/
