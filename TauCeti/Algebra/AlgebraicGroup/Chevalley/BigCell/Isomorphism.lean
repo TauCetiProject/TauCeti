@@ -46,8 +46,9 @@ coordinates are images of units too. These preimages define an inverse of `φ`.
   `O(Ω_D) ≃ O(U⁻ × T × U)`.
 * `ChevalleyDatum.isIso_specMap_bigCellParametrization`: multiplication `U⁻ × T × U → Ω_D` is an
   isomorphism of schemes over `ℤ`.
-* `ChevalleyDatum.mem_range_bigCellMul_iff_forall_isUnit_det`: over every commutative ring, a
-  point lies in the big cell exactly when its leading weight-block minors are units.
+* `ChevalleyDatum.mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp`: over every
+  commutative ring, a point lies in the big cell exactly when its leading weight-block minors are
+  units.
 
 ## References
 
@@ -290,7 +291,8 @@ instance isIso_specMap_bigCellParametrization :
 group is a product `v * t * u` with `v ∈ U⁻(A)`, `t ∈ T(A)` and `u ∈ U(A)` exactly when every
 leading principal minor at a boundary between the weight blocks, ordered by decreasing height, is a
 unit. -/
-theorem mem_range_bigCellMul_iff_forall_isUnit_det {A : Type*} [CommRing A] {g : D.points A} :
+theorem mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp {A : Type*} [CommRing A]
+    {g : D.points A} :
     g ∈ Set.range (D.bigCellMul A) ↔
       ∀ a : Fin (Nat.card (Set.range D.weight)),
         IsUnit (((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
