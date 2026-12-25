@@ -161,16 +161,14 @@ theorem mem_hgPath_of_succ_mem (h : (k + 1, l) ∈ π.hgPath i j) (he : π k l =
   | right i j he hm ih => grind [hgPath_of_right_mem]
   | stop i j he hm => grind [hgPath_of_right_notMem]
 
-/-- When a path from a cell of `μ` contains `(k, l + 1)` but not `(k, l)`, where the column `l` is
-not to the left of the start, the entry at `(k, l)` is strictly smaller than the entry
-at `(k, l + 1)`. -/
-theorem apply_lt_of_mem_hgPath_of_notMem (hm : (i, j) ∈ μ) (h : (k, l + 1) ∈ π.hgPath i j)
+/-- When a path contains `(k, l + 1)` but not `(k, l)`, where the column `l` is not to the left of
+the start, the entry at `(k, l)` is strictly smaller than the entry at `(k, l + 1)`. -/
+theorem apply_lt_of_mem_hgPath_of_notMem (h : (k, l + 1) ∈ π.hgPath i j)
     (h' : (k, l) ∉ π.hgPath i j) (hl : j ≤ l) : π k l < π k (l + 1) := by
   induction i, j using hgPath_induction π with
-  | up i j he ih =>
-    have := μ.up_left_mem i.le_succ le_rfl hm
-    grind [hgPath_succ_of_eq]
+  | up i j he ih => grind [hgPath_succ_of_eq]
   | right i j he hm' ih =>
+    have hm := μ.up_left_mem le_rfl j.le_succ hm'
     rw [hgPath_of_right_mem he hm'] at h h'
     have h : (k, l + 1) ∈ π.hgPath i (j + 1) := by grind
     obtain rfl | hl := hl.eq_or_lt
@@ -180,7 +178,7 @@ theorem apply_lt_of_mem_hgPath_of_notMem (hm : (i, j) ∈ μ) (h : (k, l + 1) �
         _ < π i j := (π.col_weak (i.sub_le 1) hm).lt_of_ne (he (k.zero_le.trans_lt hk))
         _ ≤ π i (j + 1) := π.row_weak j.le_succ hm'
         _ = π k (j + 1) := (apply_eq_of_mem_hgPath h).symm
-    · exact ih hm' h (by grind) hl
+    · exact ih h (by grind) hl
   | stop i j he hm => grind [hgPath_of_right_notMem]
 
 variable (π) in
@@ -366,10 +364,8 @@ private theorem ite_mem_hgStartPath_le_right (hm : (i, j + 1) ∈ μ) :
   have hle := π.row_weak j.le_succ hm
   obtain hj | hj := lt_or_ge j π.hgStartCol
   · simp [apply_eq_zero_of_lt_hgStartCol hj]
-  obtain rfl | h0 := eq_or_ne π 0
-  · simp
-  have := apply_lt_of_mem_hgPath_of_notMem (π := π) (k := i) (l := j)
-    (colLen_hgStartCol_sub_one_mem h0)
+  have : (i, j + 1) ∈ π.hgStartPath → (i, j) ∉ π.hgStartPath → π i j < π i (j + 1) :=
+    fun h h' => apply_lt_of_mem_hgPath_of_notMem h h' hj
   grind
 
 /-- Subtracting one along the path of a step preserves the inequality of vertical neighbors. -/
