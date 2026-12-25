@@ -28,8 +28,8 @@ with coefficients `F_ij = F (eᵢ ∧ eⱼ)`, in the normalisation used for Yang
 `Orientation.vectorFormInner_vectorFormHodgeStar_fin_four` of `⟨F, ⋆G⟩`, is that this density is
 `⟨F, ⋆F⟩` (`Orientation.wedgeDensity_eq_vectorFormInner_vectorFormHodgeStar`),
 hence `|F⁺|² - |F⁻|²`, and that its absolute value is at most `|F|²`, with equality exactly when
-`F⁺ = 0` or `F⁻ = 0`. The bound does not refer to an orientation and holds in every orthonormal
-frame. For a compact matrix structure group, `Ad(g)` preserves the pairing of
+`F⁺ = 0` or `F⁻ = 0`. The bound and its equality case hold in every orthonormal frame, of either
+orientation. For a compact matrix structure group, `Ad(g)` preserves the pairing of
 forms (`TauCeti.CompactMatrixStructureGroup.vectorFormInner_matrixAdjointRepresentation_comp`).
 
 The examples at the end fix the normalisation. For a nonzero `X`, the form
@@ -152,6 +152,7 @@ theorem wedgeDensity_eq_sub {B : LinearMap.BilinForm ℝ V} (hB : B.IsSymm)
     o.vectorFormInner_vectorFormHodgeStar_right_eq_sub even_two hkl]
 
 omit [Fact (finrank ℝ E = 4)] he in
+variable (e) in
 /-- **The pointwise Bogomol'nyi inequality in a frame**: for a symmetric positive semidefinite `B`
 and an orthonormal basis indexed by `Fin 4`, of either orientation, `|⋆⟨F ∧ F⟩| ≤ |F|²`. -/
 theorem abs_wedgeDensity_le {B : LinearMap.BilinForm ℝ V} (hB : B.IsSymm)
@@ -162,14 +163,22 @@ theorem abs_wedgeDensity_le {B : LinearMap.BilinForm ℝ V} (hB : B.IsSymm)
   rw [wedgeDensity_eq_vectorFormInner_vectorFormHodgeStar hE.symm rfl hB]
   exact abs_vectorFormInner_vectorFormHodgeStar_le _ even_two hE.symm hB' F
 
-/-- **The equality case of the Bogomol'nyi inequality in a positive frame**: for a symmetric
-positive definite `B`, `|⋆⟨F ∧ F⟩| = |F|²` exactly when `F⁺ = 0` or `F⁻ = 0`. -/
+omit he in
+variable (e) in
+/-- **The equality case of the Bogomol'nyi inequality in a frame**: for a symmetric positive
+definite `B` and an orthonormal basis indexed by `Fin 4`, of either orientation,
+`|⋆⟨F ∧ F⟩| = |F|²` exactly when `F⁺ = 0` or `F⁻ = 0`. -/
 theorem abs_wedgeDensity_eq_iff {B : LinearMap.BilinForm ℝ V} (hB : B.IsSymm)
     (hB' : B.toQuadraticMap.PosDef) (F : ⋀[ℝ]^2 E →ₗ[ℝ] V) :
     |B.wedgeDensity e F| = vectorFormInner B 2 F F ↔
       o.vectorFormSelfDualPart hkl F = 0 ∨ o.vectorFormAntiSelfDualPart hkl F = 0 := by
-  rw [o.wedgeDensity_eq_vectorFormInner_vectorFormHodgeStar hkl he hB]
-  exact o.abs_vectorFormInner_vectorFormHodgeStar_eq_iff even_two hkl hB' F
+  rcases e.toBasis.orientation_eq_or_eq_neg o with h | h
+  · rw [o.wedgeDensity_eq_vectorFormInner_vectorFormHodgeStar hkl h.symm hB]
+    exact o.abs_vectorFormInner_vectorFormHodgeStar_eq_iff even_two hkl hB' F
+  · have h' : e.toBasis.orientation = -o := by rw [h]; exact (neg_neg e.toBasis.orientation).symm
+    rw [(-o).wedgeDensity_eq_vectorFormInner_vectorFormHodgeStar hkl h' hB,
+      (-o).abs_vectorFormInner_vectorFormHodgeStar_eq_iff even_two hkl hB' F,
+      vectorFormSelfDualPart_neg_orientation, vectorFormAntiSelfDualPart_neg_orientation, or_comm]
 
 /-! ### Examples fixing the normalisation -/
 
@@ -226,17 +235,28 @@ theorem vectorFormAntiSelfDualPart_smulRight_innerₗ_ιMulti_zero_one (X : V) :
         ((2⁻¹ : ℝ) • (ιMulti ℝ 2 ![e 0, e 1] - ιMulti ℝ 2 ![e 2, e 3]))).smulRight X := by
   rw [vectorFormAntiSelfDualPart_smulRight_innerₗ, o.hodgeStar_ιMulti_zero_one hkl he]
 
-/-- **The strict example**: for `F = X e⁰ ∧ e¹`, `⟨F, ⋆F⟩ = 0`. For symmetric `B` this is the
-density `⋆⟨F ∧ F⟩`, so when `B (X, X) > 0` the Bogomol'nyi inequality
-`|⋆⟨F ∧ F⟩| ≤ |F|² = B (X, X)` is strict. -/
+omit he in
+variable (e) in
+/-- **The strict example**: for `F = X e⁰ ∧ e¹`, `⟨F, ⋆F⟩ = 0`, in a frame of either orientation.
+For symmetric `B` and a positive frame this is the density `⋆⟨F ∧ F⟩`, so when `B (X, X) > 0` the
+Bogomol'nyi inequality `|⋆⟨F ∧ F⟩| ≤ |F|² = B (X, X)` is strict. -/
 theorem vectorFormInner_smulRight_innerₗ_ιMulti_zero_one_vectorFormHodgeStar
     (B : LinearMap.BilinForm ℝ V) (X : V) :
     vectorFormInner B 2 ((innerₗ (⋀[ℝ]^2 E) (ιMulti ℝ 2 ![e 0, e 1])).smulRight X)
         (o.vectorFormHodgeStar hkl
           ((innerₗ (⋀[ℝ]^2 E) (ιMulti ℝ 2 ![e 0, e 1])).smulRight X)) = 0 := by
-  rw [vectorFormInner_smulRight_innerₗ_vectorFormHodgeStar_smulRight_innerₗ,
-    o.hodgeStar_ιMulti_zero_one hkl he, inner_ιMulti_two]
-  simp [e.inner_eq_ite]
+  have key (o' : Orientation ℝ E (Fin 4)) (ho' : e.toBasis.orientation = o') :
+      vectorFormInner B 2 ((innerₗ (⋀[ℝ]^2 E) (ιMulti ℝ 2 ![e 0, e 1])).smulRight X)
+        (o'.vectorFormHodgeStar hkl
+          ((innerₗ (⋀[ℝ]^2 E) (ιMulti ℝ 2 ![e 0, e 1])).smulRight X)) = 0 := by
+    rw [vectorFormInner_smulRight_innerₗ_vectorFormHodgeStar_smulRight_innerₗ,
+      o'.hodgeStar_ιMulti_zero_one hkl ho', inner_ιMulti_two]
+    simp [e.inner_eq_ite]
+  rcases e.toBasis.orientation_eq_or_eq_neg o with h | h
+  · exact key o h.symm
+  · have h' : e.toBasis.orientation = -o := by rw [h]; exact (neg_neg e.toBasis.orientation).symm
+    have := key (-o) h'
+    rwa [vectorFormHodgeStar_neg_orientation, map_neg, neg_eq_zero] at this
 
 end Orientation
 
