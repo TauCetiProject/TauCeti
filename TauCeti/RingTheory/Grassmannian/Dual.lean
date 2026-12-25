@@ -9,8 +9,10 @@ public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.LinearAlgebra.Dual.BaseChange
+public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 public import TauCeti.RingTheory.Grassmannian.Basic
 
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.Dual.Rank
 import TauCeti.Algebra.Module.Projective.Complement
 
@@ -66,6 +68,8 @@ functors underlying the isomorphism of Grassmannian schemes `G(k, M) ≅ G(l, M^
   `Module.Grassmannian.mem_baseChangeDualEquiv_symm_iff`: `baseChangeDualEquiv` and its inverse on
   points.
 * `Module.Grassmannian.baseChangeDualEquiv_map`: naturality of `baseChangeDualEquiv`.
+* `Module.Grassmannian.orthogonal_map`: naturality of the orthogonal for the base changes of a
+  perfect bilinear form.
 
 ## References
 
@@ -260,6 +264,34 @@ theorem baseChangeDualEquiv_symm_map (h : ∀ p, rankAtStalk (R := R) M p = k + 
     (f : A →ₐ[R] B) (K : G(l, A ⊗[R] Module.Dual R M; A)) :
     (baseChangeDualEquiv B h).symm (map f K) = map f ((baseChangeDualEquiv A h).symm K) := by
   rw [Equiv.symm_apply_eq, baseChangeDualEquiv_map, Equiv.apply_symm_apply]
+
+/-- **Naturality of the orthogonal.** Let `ω` be a perfect bilinear form on a finite free module
+`M` of constant rank `k + l`. For `f : A →ₐ[R] B` and `N ∈ G(k, A ⊗[R] M; A)`, the orthogonal of
+the base change of `N` for the base change of `ω` to `B` is the base change of the orthogonal of
+`N` for the base change of `ω` to `A`. -/
+theorem orthogonal_map [Module.Free R M] (ω : LinearMap.BilinForm R M) [ω.IsPerfPair]
+    (hA : ∀ p, rankAtStalk (R := A) (A ⊗[R] M) p = k + l)
+    (hB : ∀ p, rankAtStalk (R := B) (B ⊗[R] M) p = k + l) (f : A →ₐ[R] B)
+    (N : G(k, A ⊗[R] M; A)) :
+    (map f N).orthogonal hB (ω.baseChange B) = map f (N.orthogonal hA (ω.baseChange A)) := by
+  refine ((eq_orthogonal_iff hB _ _ _).2 fun x hx y hy ↦ ?_).symm
+  rw [map_toSubmodule_eq_span] at hx hy
+  -- both base changes are spanned by images, on which the base change of `ω` is natural
+  have himage : ∀ x ∈ f.toLinearMap.rTensor M '' N.toSubmodule, ω.baseChange B x y = 0 := by
+    rintro _ ⟨x, hx, rfl⟩
+    induction hy using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨y, hy, rfl⟩ := hy
+      rw [LinearMap.BilinForm.baseChange_rTensor_rTensor,
+        (mem_toSubmodule_orthogonal hA _ N).1 hy x hx, map_zero]
+    | zero => exact map_zero _
+    | add y z _ _ hy hz => rw [map_add, hy, hz, add_zero]
+    | smul c y _ hy => rw [map_smul, hy, smul_zero]
+  induction hx using Submodule.span_induction with
+  | mem x hx => exact himage x hx
+  | zero => rw [map_zero, LinearMap.zero_apply]
+  | add x z _ _ hx hz => rw [map_add, LinearMap.add_apply, hx, hz, add_zero]
+  | smul c x _ hx => rw [map_smul, LinearMap.smul_apply, hx, smul_zero]
 
 end BaseChange
 
