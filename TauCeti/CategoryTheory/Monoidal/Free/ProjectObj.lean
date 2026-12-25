@@ -114,6 +114,7 @@ theorem word_tensorUnit : (𝟙_ (FreeMonoidalCategory C)).word = [] := (rfl)
 theorem word_tensor (X Y : FreeMonoidalCategory C) : (X ⊗ Y).word = X.word ++ Y.word := (rfl)
 
 /-- Flattening after substituting tensor expressions concatenates their words in order. -/
+@[simp]
 theorem word_projectObj {C' : Type*} (h : C → FreeMonoidalCategory C')
     (X : FreeMonoidalCategory C) :
     (projectObj h X).word = X.word.flatMap (fun a ↦ (h a).word) := by

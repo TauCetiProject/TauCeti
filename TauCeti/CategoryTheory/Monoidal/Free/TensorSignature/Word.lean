@@ -100,11 +100,9 @@ theorem normalizeWordIso_tensor (A B : S.FreeMonoidal) :
   change (_ ⊗ₘ _) ≫
     (FreeMonoidalCategory.projectObjIsoListTensor FreeMonoidal.of (A.as ⊗ B.as)).hom = _
   simp only [FreeMonoidalCategory.projectObjIsoListTensor_tensor, Iso.trans_hom, tensorIso_hom]
-  -- The types of the composites use the computed word of a tensor.
-  erw [← Category.assoc, tensorHom_comp_tensorHom]
-  -- Reduce the homs of the composite isomorphisms and identify boundaryWord A and B
-  -- with the words of the underlying formal expressions.
-  rfl
+  simp only [boundaryWord, Iso.trans_hom]
+  exact (Category.assoc _ _ _).symm.trans
+    (congrArg (· ≫ _) (tensorHom_comp_tensorHom _ _ _ _))
 
 /-- The normalization functor acts on a morphism by changing its two parenthesized boundaries
 using `normalizeWordIso`. -/
@@ -280,7 +278,9 @@ variable {S} {T : TensorSignature.{u', v'}}
 
 namespace Substitution
 
-/-- Substitution flattens each substituted object in place, in the original port order. -/
+/-- Substitution flattens each substituted object in place, in the original port order.
+Use a pre-simp rule so that it fires before `toFunctor_obj`. -/
+@[simp↓]
 theorem boundaryWord_toFunctor_obj (σ : Substitution S T) (A : S.FreeMonoidal) :
     T.boundaryWord (σ.toFunctor.obj A) =
       List.flatMap (fun a ↦ T.boundaryWord (σ.obj a)) (S.boundaryWord A) := by
@@ -438,25 +438,22 @@ instance (σ : Substitution S T) (τ : Substitution T U) :
     NatTrans.IsMonoidal (C := no_index S.WordModel) (σ.toWordFunctorCompIso τ).hom := by
   have : NatTrans.IsMonoidal σ.toWordFunctorCompEvalIso.symm.hom :=
     inferInstanceAs (NatTrans.IsMonoidal σ.toWordFunctorCompEvalIso.inv)
-  have h₁ : NatTrans.IsMonoidal
-      (Functor.whiskerLeft S.wordModelEquiv.functor (eqToIso (toFunctor_comp σ τ)).hom ≫
-        (Functor.associator S.wordModelEquiv.functor σ.toFunctor τ.toFunctor).inv) :=
-    inferInstance
-  have h₂ : NatTrans.IsMonoidal
-      (Functor.whiskerRight σ.toWordFunctorCompEvalIso.symm.hom τ.toFunctor ≫
-        (Functor.associator σ.toWordFunctor T.wordModelEquiv.functor τ.toFunctor).hom) :=
-    inferInstance
-  have h₃ : NatTrans.IsMonoidal (Functor.whiskerRight
+  let first := Functor.whiskerRight
       ((Functor.whiskerLeft S.wordModelEquiv.functor (eqToIso (toFunctor_comp σ τ)).hom ≫
         (Functor.associator S.wordModelEquiv.functor σ.toFunctor τ.toFunctor).inv) ≫
         (Functor.whiskerRight σ.toWordFunctorCompEvalIso.symm.hom τ.toFunctor ≫
           (Functor.associator σ.toWordFunctor T.wordModelEquiv.functor τ.toFunctor).hom))
-      U.wordModelEquiv.inverse) := inferInstance
-  have h₄ : NatTrans.IsMonoidal
-      (Functor.associator σ.toWordFunctor (T.wordModelEquiv.functor ⋙ τ.toFunctor)
-        U.wordModelEquiv.inverse).hom := inferInstance
-  -- Supply monoidality of the two factors before unifying with the exposed composite functors.
-  exact @NatTrans.IsMonoidal.comp _ _ _ _ _ _ _ _ _ _ _ _ _ _ h₃ h₄
+      U.wordModelEquiv.inverse
+  let second := (Functor.associator σ.toWordFunctor (T.wordModelEquiv.functor ⋙ τ.toFunctor)
+    U.wordModelEquiv.inverse).hom
+  have : NatTrans.IsMonoidal first := by
+    dsimp only [first]
+    infer_instance
+  have : NatTrans.IsMonoidal second := by
+    dsimp only [second]
+    infer_instance
+  -- Compute the two components of the comparison before synthesizing monoidality.
+  exact NatTrans.IsMonoidal.comp (τ := first) second
 
 @[simp]
 theorem toWordFunctorCompIso_hom_app (σ : Substitution S T) (τ : Substitution T U)
@@ -470,9 +467,8 @@ theorem toWordFunctorCompIso_hom_app (σ : Substitution S T) (τ : Substitution 
     Functor.whiskerLeft_app, Functor.whiskerRight_app, eqToIso.hom, eqToHom_app, NatTrans.comp_app,
     Iso.symm_hom, Functor.associator_hom_app, Functor.associator_inv_app, Functor.map_comp,
     Category.comp_id]
-  -- With toWordFunctor unfolded in the indices, reduce the hom of the symmetric
-  -- comparison to the inverse of toWordFunctorCompEvalIso.
-  rfl
+  exact congrArg (fun f ↦ _ ≫ U.wordModelEquiv.inverse.map (τ.toFunctor.map f))
+    (congrArg (fun α ↦ α.app l) (Iso.symm_hom σ.toWordFunctorCompEvalIso))
 
 @[simp]
 theorem toWordFunctorCompIso_inv_app (σ : Substitution S T) (τ : Substitution T U)
@@ -487,9 +483,8 @@ theorem toWordFunctorCompIso_inv_app (σ : Substitution S T) (τ : Substitution 
     Functor.whiskerLeft_app, Functor.whiskerRight_app, eqToIso.inv, eqToHom_app, NatTrans.comp_app,
     Iso.symm_inv, Functor.associator_hom_app, Functor.associator_inv_app, Functor.map_comp,
     Category.id_comp]
-  -- With toWordFunctor unfolded in the indices, reduce the inverse of the symmetric
-  -- comparison to the hom of toWordFunctorCompEvalIso.
-  rfl
+  exact congrArg (fun f ↦ U.wordModelEquiv.inverse.map (τ.toFunctor.map f) ≫ _)
+    (congrArg (fun α ↦ α.app l) (Iso.symm_inv σ.toWordFunctorCompEvalIso))
 
 end Substitution
 

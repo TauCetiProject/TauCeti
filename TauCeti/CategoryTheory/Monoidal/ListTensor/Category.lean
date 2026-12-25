@@ -42,8 +42,8 @@ variable (X : ι → C)
 /-- Evaluate a word as its right-associated tensor product and a morphism as its underlying map. -/
 abbrev eval : ListTensorCategory X ⥤ C := inducedFunctor (listTensor X)
 
-instance : MonoidalCategoryStruct (ListTensorCategory X) where
-  tensorObj l m := List.append l m
+instance wordMonoidalCategoryStruct : MonoidalCategoryStruct (ListTensorCategory X) where
+  tensorObj := fun (l m : List ι) ↦ l ++ m
   whiskerLeft l {m n} f := InducedCategory.homMk
     ((listTensorAppendIso X l m).hom ≫ (listTensor X l ◁ f.hom) ≫
       (listTensorAppendIso X l n).inv)
@@ -71,25 +71,24 @@ def inducingData : Monoidal.InducingFunctorData (eval X) :=
       change (eval X).map (eqToHom (by exact List.append_assoc l m n)) = _
       rw [eqToHom_map]
       dsimp only [MonoidalCategoryStruct.tensorObj, MonoidalCategoryStruct.tensorUnit,
-        instMonoidalCategoryStruct, inducedFunctor_obj]
+        wordMonoidalCategoryStruct, inducedFunctor_obj]
       simp only [Iso.trans_hom, Iso.symm_inv, Iso.symm_hom, tensorIso_hom, Iso.refl_hom,
         tensorHom_id, id_tensorHom, Category.assoc]
-      -- The lemma uses list append notation while the tensor was unfolded to List.append.
-      erw [reassoc_of% listTensorAppendIso_hom_assoc X l m n]
+      rw [reassoc_of% listTensorAppendIso_hom_assoc X l m n]
       simp
     leftUnitor_eq := fun l ↦ by
       -- The strict structural map is transport along the corresponding list equality.
       change (eval X).map (eqToHom (by exact List.nil_append l)) = _
       rw [eqToHom_map]
       dsimp only [MonoidalCategoryStruct.tensorObj, MonoidalCategoryStruct.tensorUnit,
-        instMonoidalCategoryStruct, inducedFunctor_obj]
+        wordMonoidalCategoryStruct, inducedFunctor_obj]
       simp [tensorHom_def]
     rightUnitor_eq := fun l ↦ by
       -- The strict structural map is transport along the corresponding list equality.
       change (eval X).map (eqToHom (by exact List.append_nil l)) = _
       rw [eqToHom_map]
       dsimp only [MonoidalCategoryStruct.tensorObj, MonoidalCategoryStruct.tensorUnit,
-        instMonoidalCategoryStruct, inducedFunctor_obj]
+        wordMonoidalCategoryStruct, inducedFunctor_obj]
       simpa [tensorHom_def] using (listTensorAppendIso_nil_right_hom X l).symm }
 
 /-- The monoidal structure is strict on words, with morphism tensor transported by the
