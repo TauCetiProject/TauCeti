@@ -46,7 +46,8 @@ of measures.
   finite measure and the map that pushes it forward is measurable, with a probability-measure
   specialization.
 * `MeasureTheory.StronglyMeasurable.integral_probabilityMeasure` — integrating a fixed strongly
-  measurable function is strongly measurable in the probability measure.
+  measurable function is strongly measurable in the probability measure;
+  `MeasureTheory.StronglyMeasurable.integral_measure` is the same for all measures.
 * `MeasureTheory.measurableSet_isLocallyFiniteMeasure` and
   `MeasureTheory.measurableSet_isFiniteMeasureOnCompacts` — local finiteness is a measurable
   condition on measures on a weakly locally compact, σ-compact space.
@@ -186,6 +187,16 @@ theorem MeasureTheory.StronglyMeasurable.integral_probabilityMeasure {α E : Typ
     StronglyMeasurable fun P : ProbabilityMeasure α ↦ ∫ x, f x ∂(P : Measure α) := by
   simpa only [TauCeti.Probability.samplingKernel_apply] using
     hf.integral_kernel (κ := TauCeti.Probability.samplingKernel α)
+
+/-- Integrating a fixed strongly measurable function is strongly measurable in the measure, for
+the evaluation sigma-algebra on measures. Where the function is not integrable the integral is
+`0`, as in Mathlib. -/
+@[fun_prop]
+theorem MeasureTheory.StronglyMeasurable.integral_measure {α E : Type*}
+    [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E}
+    (hf : StronglyMeasurable f) :
+    StronglyMeasurable fun μ : Measure α ↦ ∫ x, f x ∂μ :=
+  hf.integral_kernel (κ := (⟨id, measurable_id⟩ : ProbabilityTheory.Kernel (Measure α) α))
 
 open Set
 
