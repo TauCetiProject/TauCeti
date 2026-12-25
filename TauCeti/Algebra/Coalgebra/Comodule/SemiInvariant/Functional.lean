@@ -110,8 +110,8 @@ theorem semiInvariantFunctionals_comp {B : Type*} [AddCommMonoid B] [Module R B]
       letI : Comodule R C V := Corestrict u
       f.semiInvariantFunctionals h V := by
   ext φ
-  simp only [mem_semiInvariantFunctionals, u.matrixCoefficient_corestrict]
-  rfl
+  simp only [mem_semiInvariantFunctionals, u.matrixCoefficient_corestrict, comp_apply,
+    CoalgHom.coe_toLinearMap]
 
 end LinearMap
 

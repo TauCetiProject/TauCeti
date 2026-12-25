@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Reindex
 public import TauCeti.Algebra.Bialgebra.BiInvariant
 
 /-!
-# The diagonal of a subgroup in a power of an affine group
+# The diagonal of a homomorphism `K → G` in a power of an affine group
 
 Let `G` be an affine group over `R` with coordinate Hopf algebra `H`, and let `K → G` be a
 homomorphism of affine groups, given by a morphism `p : H ⟶ D` of coordinate Hopf algebras. For a
@@ -72,11 +72,15 @@ noncomputable def diagonalBiInvariants : Subalgebra R (tensorPower R H I) :=
   ((diagonalHom p I).hom : tensorPower R H I →ₐ[R] D).biInvariants
 
 /-- The bi-invariance under the diagonal copy of `K`, as two equations for the comultiplication. -/
+@[simp]
 theorem mem_diagonalBiInvariants {c : tensorPower R H I} :
     c ∈ diagonalBiInvariants p I ↔
       (diagonalHom p I).hom.toLinearMap.lTensor _ (Coalgebra.comul (R := R) c) = c ⊗ₜ[R] 1 ∧
-        (diagonalHom p I).hom.toLinearMap.rTensor _ (Coalgebra.comul (R := R) c) = 1 ⊗ₜ[R] c :=
-  AlgHom.mem_biInvariants
+        (diagonalHom p I).hom.toLinearMap.rTensor _ (Coalgebra.comul (R := R) c) = 1 ⊗ₜ[R] c := by
+  rw [diagonalBiInvariants, AlgHom.mem_biInvariants]
+  -- The linear maps under the algebra map and under the coalgebra map of a bialgebra homomorphism
+  -- are equal by definition.
+  rfl
 
 /-- The pullback of functions along `G^J → G^I` preserves the bi-invariance under the diagonal copy
 of `K`. -/
@@ -84,7 +88,8 @@ theorem reindex_mem_diagonalBiInvariants (f : I → J) {c : tensorPower R H I}
     (hc : c ∈ diagonalBiInvariants p I) :
     (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom c ∈ diagonalBiInvariants p J := by
   rw [diagonalBiInvariants, ← iteratedTensorProductReindex_diagonalHom p f] at hc
-  exact AlgHom.map_mem_biInvariants _ hc
+  -- The bialgebra homomorphism of a composite is the composite of the homomorphisms by definition.
+  exact BialgHom.map_mem_biInvariants _ hc
 
 /-- The tuple of points of `G` that is constant with value the image of a point `a` of `K` is the
 image of `a` under the diagonal map `K → G^I`. -/
@@ -118,6 +123,7 @@ theorem apply_mul_mul_of_mem_diagonalBiInvariants (A : CommAlgCat.{v} R) {c : te
       ← iteratedTensorProductPointsMulEquiv_symm_const, ← map_mul, ← map_mul]
     -- The product of tuples is the product in each coordinate.
     rfl
+  rw [diagonalBiInvariants] at hc
   rw [h, BialgHom.mapDomain_apply, BialgHom.mapDomain_apply]
   exact AlgHom.convMul_convMul_apply_of_mem_biInvariants hc a.ofConv b.ofConv _
 
