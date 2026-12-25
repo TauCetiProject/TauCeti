@@ -39,7 +39,10 @@ with the triangle sums `α₁ = j₁ + j₂ + j₃`, `α₂ = j₁ + l₂ + l₃
 `α₄ = l₁ + l₂ + j₃` and the sums `β₁ = j₁ + j₂ + l₁ + l₂`, `β₂ = j₂ + j₃ + l₂ + l₃`,
 `β₃ = j₃ + j₁ + l₃ + l₁`. So Racah's formula depends on the `α_r` and `β_s` only, and it is
 symmetric in each of the two families. The first symmetry exchanges `α₃` and `α₄` and fixes the
-`β_s`; the second permutes `α₂, α₃, α₄` cyclically, and `β₁, β₂, β₃` as well.
+`β_s`; the second permutes `α₂, α₃, α₄` cyclically, and `β₁, β₂, β₃` as well. Together with the 24
+tetrahedral symmetries (`TauCeti.SU2.sixJ_swap_columns`, `TauCeti.SU2.sixJ_cycle_columns`,
+`TauCeti.SU2.sixJ_swap_rows`) they generate the group of order `144 = 4! · 3!` of all permutations
+of the `α_r` and of the `β_s` [Vilenkin–Klimyk, §8.4.3].
 
 The statements follow `DLMF/WignerSymbols/SixJValues.lean` (`wigner6j_regge₁`, `wigner6j_regge₂`)
 of B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), where the entries are rational
@@ -50,6 +53,9 @@ numbers. There too the product of the four triangle coefficients is combined int
 * NIST Digital Library of Mathematical Functions, 34.5.9–34.5.10, <https://dlmf.nist.gov/34.5>.
 * [Edmonds] A. R. Edmonds, *Angular Momentum in Quantum Mechanics*, Princeton University Press,
   1957, (6.3.7), p. 99.
+* T. Regge, *Simmetry properties of Racah's coefficients*, Nuovo Cimento 11 (1959), 116–117.
+* [Vilenkin–Klimyk] N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special
+  Functions*, Vol. 1, Kluwer, 1991, §8.4.3, p. 533.
 -/
 
 public section

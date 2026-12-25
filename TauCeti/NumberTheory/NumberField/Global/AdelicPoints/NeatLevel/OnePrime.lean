@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NeatLevel.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
+import TauCeti.Data.Nat.Prime.Basic
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Ultrametric
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TotallyDisconnected
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
@@ -34,6 +36,18 @@ point `γ` with `x⁻¹ γ x ∈ U`, conjugation by the component of `x` at `v` 
 eigenvalues, and neatness of `γ` does not depend on the algebraically closed field in which it is
 tested.
 
+For `GLₙ` this is Serre's lemma: the principal level `K(N) ≤ GLₙ(𝔸_{K,f})` with `N ⊆ p ^ e R` is
+neat (`TauCeti.AdelicPoints.isNeatLevel_comap_principalLevel`), and it is even adelically neat, in
+the common-local-torsion sense of Pink and Lan, on every set of places containing `v`
+(`TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_comap_principalLevel`). Here `p` may be zero in
+`K`, in which case `K(N)` is trivial. This covers the principal
+congruence subgroup of level a natural number `m ≥ 3` on every set of places containing a place
+above each prime factor of `m`
+(`TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_comap_principalLevel_span_natCast`). Level three is
+optimal: a principal level `K(N)` with `2 ∈ N` contains `-1`, so it is not adelically neat when
+`n ≥ 1` and `2` is nonzero in `K`
+(`TauCeti.AdelicPoints.not_isAdelicallyNeatSubgroup_comap_principalLevel_of_two_mem`).
+
 The matrices congruent to `1` modulo `p ^ e` are a neighbourhood of `1`, so for `G` of finite type
 every compact open level contains a neat level, which may be chosen normal and of finite index
 (`TauCeti.AdelicPoints.exists_isNeatLevel_le`), and every subgroup of `G(K)` commensurable with
@@ -42,11 +56,23 @@ index (`TauCeti.AdelicPoints.exists_isNeatLevel_le_of_commensurable`).
 
 ## Main declarations
 
+* `TauCeti.AdelicPoints.isNeat_pointsAction_closureLocalProjection_of_toMatrix_eq_one_add_smul`,
+  `TauCeti.AdelicPoints.isNeat_pointsAction_closureLocalProjection_of_forall_toMatrix_sub_one`: a
+  component at `v` in `1 + p ^ e M_n(𝒪_v)` acts neatly.
 * `TauCeti.AdelicPoints.isNeatLevel_of_toMatrix_eq_one_add_smul`: the congruence criterion at one
   prime, and `TauCeti.AdelicPoints.isNeatLevel_of_forall_toMatrix_sub_one`, its entrywise form.
 * `TauCeti.AdelicPoints.isNeatLevel_of_forall_pointToGeneralLinear_sub_one`,
   `TauCeti.AdelicPoints.isNeatLevel_comap_principalLevel`: the criterion for levels of `GLₙ`, and
   neatness of its principal levels, such as `K(3)` and `K(4)`.
+* `TauCeti.AdelicPoints.isNeat_pointsAction_closureLocalProjection_of_mem_comap_principalLevel`:
+  Serre's lemma at one place for the principal level `K(N)`, `N ⊆ p ^ e R`.
+* `TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_comap_principalLevel`,
+  `TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_comap_principalLevel_span_natCast`: principal
+  levels are adelically neat.
+* `TauCeti.AdelicPoints.finiteDiagonal_neg_one_mem_comap_principalLevel_of_two_mem`: a principal
+  level `K(N)` with `2 ∈ N` contains `-1`.
+* `TauCeti.AdelicPoints.not_isAdelicallyNeatSubgroup_comap_principalLevel_of_two_mem`: level two
+  is not adelically neat.
 * `TauCeti.AdelicPoints.exists_isNeatLevel_le_of_mem_asIdeal`,
   `TauCeti.AdelicPoints.exists_isNeatLevel_le`: every compact open level contains a neat compact
   open level that is normal and of finite index in it.
@@ -57,8 +83,14 @@ index (`TauCeti.AdelicPoints.exists_isNeatLevel_le_of_commensurable`).
 ## References
 
 * A. Borel, *Introduction aux groupes arithmétiques*, §17.1.
+* K.-W. Lan, *Arithmetic compactifications of PEL-type Shimura varieties*, London Math. Soc.
+  Monographs 36 (2013), Definition 1.4.1.8 and Remark 1.4.1.9.
 * J. S. Milne, *Introduction to Shimura varieties*, revision of 16 September 2017, §3,
   Proposition 3.5, p. 34 and §5, p. 58.
+* R. Pink, *Arithmetical compactification of mixed Shimura varieties*, Bonner Math. Schriften
+  209 (1990), §0.6.
+* J.-P. Serre, *Rigidité du foncteur de Jacobi d'échelon n ≥ 3*, appendix to Exp. 17 of
+  Séminaire Henri Cartan 13 (1960/61).
 -/
 
 public section
@@ -147,6 +179,28 @@ theorem isNeatLevel_of_toMatrix_eq_one_add_smul (L : Type*) [Field L] [Algebra K
     have ⟨_, hA⟩ := hU g hg
     isNeat_pointsAction_closureLocalProjection_of_toMatrix_eq_one_add_smul hp hpv hpK he b hA
 
+/-- **Congruence matrices at one place act neatly**, entry by entry. This is
+`TauCeti.AdelicPoints.isNeat_pointsAction_closureLocalProjection_of_toMatrix_eq_one_add_smul` with
+the congruence stated for each entry: in the basis `b` of `K_v ⊗ M`, every entry of the matrix of
+`g` at `v` differs from that of the identity matrix by an element of `p ^ e 𝒪_v`. -/
+theorem isNeat_pointsAction_closureLocalProjection_of_forall_toMatrix_sub_one
+    {M : FGComoduleCat.{u, u, u} K H} {v : HeightOneSpectrum R} {p e : ℕ} (hp : p.Prime)
+    (hpv : (p : R) ∈ v.asIdeal) (hpK : (p : K) ≠ 0) (he : 3 ≤ p ^ e) {n : Type*} [Fintype n]
+    [DecidableEq n] (b : Module.Basis n (v.adicCompletion K) (v.adicCompletion K ⊗[K] M))
+    {g : FiniteAdelicPoints R K H}
+    (hg : ∀ i j, ∃ a : v.adicCompletionIntegers K, LinearMap.toMatrix b b
+      (Comodule.endOfPoint M (finiteLocalProjection R K H v g).ofConv) i j -
+        (1 : Matrix n n (v.adicCompletion K)) i j = (p : v.adicCompletion K) ^ e * a) :
+    GeneralLinearGroup.IsNeat (GeneralLinearGroup.ofLinearEquiv
+      (Comodule.pointsAction M (closureLocalProjection R K H v g))) := by
+  choose A hA using hg
+  refine isNeat_pointsAction_closureLocalProjection_of_toMatrix_eq_one_add_smul hp hpv hpK he b
+    (A := Matrix.of A) ?_
+  ext i j : 1
+  rw [← sub_add_cancel (LinearMap.toMatrix b b _ i j) ((1 : Matrix n n (v.adicCompletion K)) i j),
+    hA i j, Matrix.map_add _ (map_add _), Matrix.map_one _ (map_zero _) (map_one _), add_comm]
+  simp
+
 /-- **A congruence at one prime forces neatness of a level**, entry by entry. This is
 `TauCeti.AdelicPoints.isNeatLevel_of_toMatrix_eq_one_add_smul` with the congruence stated for each
 entry: in the basis `b` of `K_v ⊗ M`, every entry of the matrix of `g ∈ U` at `v` differs from
@@ -160,14 +214,32 @@ theorem isNeatLevel_of_forall_toMatrix_sub_one (L : Type*) [Field L] [Algebra K 
     (hU : ∀ g ∈ U, ∀ i j, ∃ a : v.adicCompletionIntegers K, LinearMap.toMatrix b b
       (Comodule.endOfPoint M (finiteLocalProjection R K H v g).ofConv) i j -
         (1 : Matrix n n (v.adicCompletion K)) i j = (p : v.adicCompletion K) ^ e * a) :
-    IsNeatLevel L U := by
-  refine isNeatLevel_of_toMatrix_eq_one_add_smul L hM hp hpv hpK he b fun g hg ↦ ?_
-  choose A hA using hU g hg
-  refine ⟨Matrix.of A, ?_⟩
-  ext i j : 1
-  rw [← sub_add_cancel (LinearMap.toMatrix b b _ i j) ((1 : Matrix n n (v.adicCompletion K)) i j),
-    hA i j, Matrix.map_add _ (map_add _), Matrix.map_one _ (map_zero _) (map_one _), add_comm]
-  simp
+    IsNeatLevel L U :=
+  isNeatLevel_of_isNeat_closureLocalProjection L hM v fun g hg ↦
+    isNeat_pointsAction_closureLocalProjection_of_forall_toMatrix_sub_one hp hpv hpK he b (hU g hg)
+
+/-- **Congruence matrices of `GLₙ` at one place act neatly.** Let `v` be a finite place above a
+prime `p` that is nonzero in `K`, and `3 ≤ p ^ e`. If the component at `v` of `g ∈ GLₙ(𝔸_{K,f})` is
+a matrix in `1 + p ^ e M_n(𝒪_v)`, then it acts on the standard representation by a neat
+automorphism over the algebraic closure of `K_v`. -/
+theorem isNeat_pointsAction_closureLocalProjection_of_forall_pointToGeneralLinear_sub_one
+    {n : ℕ} {v : HeightOneSpectrum R} {p e : ℕ} (hp : p.Prime) (hpv : (p : R) ∈ v.asIdeal)
+    (hpK : (p : K) ≠ 0) (he : 3 ≤ p ^ e)
+    {g : FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)}
+    (hg : ∀ i j, ∃ a : v.adicCompletionIntegers K,
+      (GeneralLinear.pointToGeneralLinear n (finiteLocalProjection R K _ v g) :
+          Matrix (Fin n) (Fin n) (v.adicCompletion K)) i j -
+        (1 : Matrix (Fin n) (Fin n) (v.adicCompletion K)) i j =
+          (p : v.adicCompletion K) ^ e * a) :
+    letI := GeneralLinear.standardComodule K n
+    GeneralLinearGroup.IsNeat (GeneralLinearGroup.ofLinearEquiv (Comodule.pointsAction
+      (FGComoduleCat.of (R := K) (C := GeneralLinear.coordinateHopfAlgebra K n) (Fin n → K))
+      (closureLocalProjection R K _ v g))) := by
+  let _ := GeneralLinear.standardComodule K n
+  refine isNeat_pointsAction_closureLocalProjection_of_forall_toMatrix_sub_one hp hpv hpK he
+    ((Pi.basisFun K (Fin n)).baseChange (v.adicCompletion K)) fun i j ↦ ?_
+  rw [GeneralLinear.toMatrix_baseChange_basisFun_endOfPoint_standardComodule]
+  exact hg i j
 
 /-- **A congruence at one prime forces neatness of a level of `GLₙ`.** Let `v` be a finite place
 above a prime `p` that is nonzero in `K`, and `3 ≤ p ^ e`. A level `U ≤ GLₙ(𝔸_{K,f})` all of whose
@@ -181,41 +253,135 @@ theorem isNeatLevel_of_forall_pointToGeneralLinear_sub_one (L : Type*) [Field L]
           Matrix (Fin n) (Fin n) (v.adicCompletion K)) i j -
         (1 : Matrix (Fin n) (Fin n) (v.adicCompletion K)) i j =
           (p : v.adicCompletion K) ^ e * a) :
-    IsNeatLevel L U := by
+    IsNeatLevel L U :=
   let _ := GeneralLinear.standardComodule K n
-  refine isNeatLevel_of_forall_toMatrix_sub_one L (M := FGComoduleCat.of (Fin n → K))
-    (GeneralLinear.isFaithful_standardComodule K n) hp hpv hpK he
-    ((Pi.basisFun K (Fin n)).baseChange (v.adicCompletion K)) fun g hg i j ↦ ?_
-  rw [GeneralLinear.toMatrix_baseChange_basisFun_endOfPoint_standardComodule]
-  exact hU g hg i j
+  isNeatLevel_of_isNeat_closureLocalProjection L (GeneralLinear.isFaithful_standardComodule K n)
+    v fun g hg ↦
+      isNeat_pointsAction_closureLocalProjection_of_forall_pointToGeneralLinear_sub_one hp hpv
+        hpK he (hU g hg)
 
-/-- **Principal levels of `GLₙ` are neat.** Let `v` be a finite place above a prime `p` that is
-nonzero in `K`, and `3 ≤ p ^ e`. If the ideal `N` of `R` is contained in `p ^ e R`, then the
-principal level `K(N) ≤ GLₙ(𝔸_{K,f})` is neat over every field `L` over `K`. For instance `K(3)`
-and `K(4)` are neat when `3`, respectively `2`, is nonzero in `K` and lies in some prime of `R`. -/
+/-- **Serre's lemma at one place.** Let `v` be a finite place above a prime `p`, and `3 ≤ p ^ e`.
+If the ideal `N` of `R` is contained in `p ^ e R`, then the component at `v` of every element of
+the principal level `K(N) ≤ GLₙ(𝔸_{K,f})` acts on the standard representation by a neat
+automorphism over the algebraic closure of `K_v`. When `p` is zero in `K`, the level `K(N)` is
+trivial. -/
+theorem isNeat_pointsAction_closureLocalProjection_of_mem_comap_principalLevel {n : ℕ}
+    {v : HeightOneSpectrum R} {p e : ℕ} (hp : p.Prime) (hpv : (p : R) ∈ v.asIdeal)
+    (he : 3 ≤ p ^ e) {N : Ideal R} (hN : N ≤ Ideal.span {(p : R) ^ e})
+    {g : FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)}
+    (hg : g ∈ (FiniteAdeleRing.principalLevel K (Fin n) N).comap
+      (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) :
+    letI := GeneralLinear.standardComodule K n
+    GeneralLinearGroup.IsNeat (GeneralLinearGroup.ofLinearEquiv (Comodule.pointsAction
+      (FGComoduleCat.of (R := K) (C := GeneralLinear.coordinateHopfAlgebra K n) (Fin n → K))
+      (closureLocalProjection R K _ v g))) := by
+  rcases eq_or_ne (p : K) 0 with hpK | hpK
+  · -- In characteristic `p` the level is trivial, as `N ⊆ p ^ e R = 0`.
+    have hpR : (p : R) = 0 := IsFractionRing.injective R K (by simpa using hpK)
+    have he0 : e ≠ 0 := by
+      rintro rfl
+      simp at he
+    rw [hpR, zero_pow he0, Ideal.span_singleton_eq_bot.mpr rfl, le_bot_iff] at hN
+    rw [hN, Subgroup.mem_comap, FiniteAdeleRing.principalLevel_bot, Subgroup.mem_bot,
+      MulEquiv.coe_toMonoidHom, MulEquiv.map_eq_one_iff] at hg
+    rw [hg, map_one, map_one, GeneralLinearGroup.ofLinearEquiv_one]
+    exact GeneralLinearGroup.isNeat_one
+  refine isNeat_pointsAction_closureLocalProjection_of_forall_pointToGeneralLinear_sub_one hp hpv
+    hpK he fun i j ↦ ?_
+  obtain ⟨a, ha⟩ :=
+    FiniteAdeleRing.exists_apply_sub_one_eq_mul_of_mem_principalLevel hN hg v i j
+  exact ⟨a, by simpa using ha⟩
+
+/-- **Principal levels of `GLₙ` are neat.** Let `v` be a finite place above a prime `p`, and
+`3 ≤ p ^ e`. If the ideal `N` of `R` is contained in `p ^ e R`, then the principal level
+`K(N) ≤ GLₙ(𝔸_{K,f})` is neat over every field `L` over `K`. For instance `K(3)` and `K(4)` are
+neat when `3`, respectively `2`, lies in some prime of `R`. -/
 theorem isNeatLevel_comap_principalLevel (L : Type*) [Field L] [Algebra K L] (n : ℕ)
     {v : HeightOneSpectrum R} {p e : ℕ} (hp : p.Prime) (hpv : (p : R) ∈ v.asIdeal)
-    (hpK : (p : K) ≠ 0) (he : 3 ≤ p ^ e) {N : Ideal R} (hN : N ≤ Ideal.span {(p : R) ^ e}) :
+    (he : 3 ≤ p ^ e) {N : Ideal R} (hN : N ≤ Ideal.span {(p : R) ^ e}) :
     IsNeatLevel L ((FiniteAdeleRing.principalLevel K (Fin n) N).comap
-      (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) := by
-  refine isNeatLevel_of_forall_pointToGeneralLinear_sub_one L hp hpv hpK he fun g hg i j ↦ ?_
-  obtain ⟨hint, -, h⟩ := FiniteAdeleRing.mem_principalLevel_iff.mp hg
-  have hle : FiniteAdeleRing.completedIdeal K N ≤
-      Ideal.span {(p : FiniteAdeleRing.integralAdeles R K) ^ e} :=
-    (FiniteAdeleRing.completedIdeal_mono K hN).trans_eq
-      (by rw [FiniteAdeleRing.completedIdeal_span_singleton, map_pow, map_natCast])
-  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp (hle (h i j))
-  refine ⟨⟨(c : FiniteAdeleRing R K) v, FiniteAdeleRing.mem_integralAdeles.mp c.property v⟩, ?_⟩
-  -- Read the congruence modulo `p ^ e` in the integral finite adeles at the place `v`.
-  have hv := congrArg (fun z : FiniteAdeleRing.integralAdeles R K ↦
-    FiniteAdeleRing.proj K v (z : FiniteAdeleRing R K)) hc
-  have hone : (((1 : Matrix (Fin n) (Fin n) (FiniteAdeleRing.integralAdeles R K)) i j :
-      FiniteAdeleRing.integralAdeles R K) : FiniteAdeleRing R K) v =
-      (1 : Matrix (Fin n) (Fin n) (v.adicCompletion K)) i j := by
-    rcases eq_or_ne i j with rfl | hij <;> simp [*]
-  have hpow : ((p : FiniteAdeleRing R K) ^ e) v = (p : v.adicCompletion K) ^ e := by
-    rw [← FiniteAdeleRing.proj_apply, map_pow, map_natCast]
-  simpa [FiniteAdeleRing.proj_apply, hone, hpow] using hv
+      (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) :=
+  let _ := GeneralLinear.standardComodule K n
+  isNeatLevel_of_isNeat_closureLocalProjection L (GeneralLinear.isFaithful_standardComodule K n)
+    v fun _ hg ↦
+      isNeat_pointsAction_closureLocalProjection_of_mem_comap_principalLevel hp hpv he hN hg
+
+/-- If `2 ∈ N`, the principal level `K(N) ≤ GLₙ(𝔸_{K,f})` contains the diagonal image of the
+scalar `-1 ∈ GLₙ(K)`: this is the points-level form of
+`IsDedekindDomain.FiniteAdeleRing.neg_one_mem_principalLevel_of_two_mem`. -/
+theorem finiteDiagonal_neg_one_mem_comap_principalLevel_of_two_mem (n : ℕ) {N : Ideal R}
+    (h2 : (2 : R) ∈ N) :
+    finiteDiagonal R K _ (GeneralLinear.generalLinearToPoint (R := K) n (-1)) ∈
+      (FiniteAdeleRing.principalLevel K (Fin n) N).comap
+        (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom := by
+  rw [Subgroup.mem_comap]
+  convert FiniteAdeleRing.neg_one_mem_principalLevel_of_two_mem (K := K) (ι := Fin n) h2
+    using 1
+  ext i j
+  rcases eq_or_ne i j with rfl | hij
+  · simp [finiteDiagonal_def]
+  · simp [finiteDiagonal_def, hij]
+
+/-! ### Principal levels are adelically neat -/
+
+section AdelicallyNeat
+
+variable {L : Type*} [Field L] [Algebra K L]
+  (ι : ∀ v : HeightOneSpectrum R, L →ₐ[K] AlgebraicClosure (v.adicCompletion K))
+
+/-- **Principal congruence levels are adelically neat** (Serre's lemma). Let `T` be a set of finite
+places containing a place `v` above a prime `p`, and let `3 ≤ p ^ e`. If the ideal `N` of `R` is
+contained in `p ^ e R`, then the principal level `K(N) ≤ GLₙ(𝔸_{K,f})` is adelically neat on `T`,
+in the common-local-torsion sense of Pink and Lan, on the standard representation: the eigenvalues
+of the component at `v` of each of its elements already generate a torsion-free group. -/
+theorem isAdelicallyNeatSubgroup_comap_principalLevel {T : Set (HeightOneSpectrum R)} (n : ℕ)
+    {v : HeightOneSpectrum R} (hvT : v ∈ T) {p e : ℕ} (hp : p.Prime) (hpv : (p : R) ∈ v.asIdeal)
+    (he : 3 ≤ p ^ e) {N : Ideal R} (hN : N ≤ Ideal.span {(p : R) ^ e}) :
+    letI := GeneralLinear.standardComodule K n
+    IsAdelicallyNeatSubgroup
+      (FGComoduleCat.of (R := K) (C := GeneralLinear.coordinateHopfAlgebra K n) (Fin n → K)) ι T
+      ((FiniteAdeleRing.principalLevel K (Fin n) N).comap
+        (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) :=
+  isAdelicallyNeatSubgroup_def.mpr fun _ hg ↦ IsAdelicallyNeat.of_isNeat hvT
+    (isNeat_pointsAction_closureLocalProjection_of_mem_comap_principalLevel hp hpv he hN hg)
+
+/-- **The principal congruence subgroups of level `m ≥ 3` are adelically neat.** Let `m` be a
+natural number and let `T` be a set of finite places of `K` containing a place above every prime
+factor of `m`; for `R = ℤ`, this holds for all places away from a finite set of primes not dividing
+`m`. Then the principal level `K(m) ≤ GLₙ(𝔸_{K,f})` is adelically neat on `T` on the standard
+representation. This is the case `N = m R` of
+`TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_comap_principalLevel`. -/
+theorem isAdelicallyNeatSubgroup_comap_principalLevel_span_natCast
+    {T : Set (HeightOneSpectrum R)} (n : ℕ) {m : ℕ} (hm : 3 ≤ m)
+    (hT : ∀ ℓ : ℕ, ℓ.Prime → ℓ ∣ m → ∃ v ∈ T, (ℓ : R) ∈ v.asIdeal) :
+    letI := GeneralLinear.standardComodule K n
+    IsAdelicallyNeatSubgroup
+      (FGComoduleCat.of (R := K) (C := GeneralLinear.coordinateHopfAlgebra K n) (Fin n → K)) ι T
+      ((FiniteAdeleRing.principalLevel K (Fin n) (Ideal.span {(m : R)})).comap
+        (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) := by
+  obtain ⟨p, e, hp, he, hdvd⟩ := Nat.exists_prime_pow_dvd_of_three_le hm
+  obtain ⟨v, hvT, hv⟩ := hT p hp (Nat.dvd_of_pow_dvd (Nat.pos_of_ne_zero (by
+    rintro rfl
+    simp at he)) hdvd)
+  refine isAdelicallyNeatSubgroup_comap_principalLevel ι n hvT hp hv he ?_
+  rw [Ideal.span_singleton_le_span_singleton]
+  exact_mod_cast Nat.cast_dvd_cast (α := R) hdvd
+
+/-- **Level two is not adelically neat.** If `2 ∈ N` and `2 ≠ 0` in `L`, the principal level
+`K(N) ≤ GLₙ(𝔸_{K,f})`, `n ≥ 1`, is not adelically neat on the standard representation, on any set
+of places: it contains the diagonal image of the scalar `-1`. So the bound `3 ≤ p ^ e` in
+`TauCeti.AdelicPoints.isAdelicallyNeatSubgroup_comap_principalLevel` cannot be lowered. -/
+theorem not_isAdelicallyNeatSubgroup_comap_principalLevel_of_two_mem [NeZero (2 : L)]
+    {T : Set (HeightOneSpectrum R)} (n : ℕ) [NeZero n] {N : Ideal R} (h2 : (2 : R) ∈ N) :
+    letI := GeneralLinear.standardComodule K n
+    ¬IsAdelicallyNeatSubgroup
+      (FGComoduleCat.of (R := K) (C := GeneralLinear.coordinateHopfAlgebra K n) (Fin n → K)) ι T
+      ((FiniteAdeleRing.principalLevel K (Fin n) N).comap
+        (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) := fun hN ↦
+  not_isAdelicallyNeat_finiteDiagonal_neg_one (n := n) (isAdelicallyNeatSubgroup_def.mp hN _
+    (finiteDiagonal_neg_one_mem_comap_principalLevel_of_two_mem n h2))
+
+end AdelicallyNeat
 
 section Existence
 

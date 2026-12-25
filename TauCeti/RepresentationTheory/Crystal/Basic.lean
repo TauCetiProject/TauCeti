@@ -422,20 +422,12 @@ theorem f_apply : d.f i (ψ x) = (c.f i x).map ψ :=
   c.f_apply_eq_of_e_map d x (ψ.wt_apply x) (ψ.e_apply i)
 
 @[simp]
-theorem eIter_apply (n : ℕ) : d.eIter i n (ψ x) = (c.eIter i n x).map ψ := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-    rw [eIter_succ, eIter_succ, e_apply]
-    cases c.e i x <;> simp [ih]
+theorem eIter_apply (n : ℕ) : d.eIter i n (ψ x) = (c.eIter i n x).map ψ :=
+  Option.iterate_apply_eq_map (ψ.e_apply i) n x
 
 @[simp]
-theorem fIter_apply (n : ℕ) : d.fIter i n (ψ x) = (c.fIter i n x).map ψ := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-    rw [fIter_succ, fIter_succ, f_apply]
-    cases c.f i x <;> simp [ih]
+theorem fIter_apply (n : ℕ) : d.fIter i n (ψ x) = (c.fIter i n x).map ψ :=
+  Option.iterate_apply_eq_map (ψ.f_apply i) n x
 
 variable (c) in
 /-- The identity strict morphism. -/

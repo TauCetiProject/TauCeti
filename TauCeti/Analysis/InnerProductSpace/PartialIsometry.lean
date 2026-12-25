@@ -68,7 +68,9 @@ orthogonal projection onto `(ker u)ᗮ`, or merely some star projection.
   `ContinuousLinearMap.compression_mem_unitary`: compressing a unitary which, together with its
   adjoint, preserves the range gives a unitary.
 * `LinearMap.IsPartialIsometry.singularValues_eq`: the singular values of a finite-dimensional
-  partial isometry are `1`, repeated as often as its rank, followed by zeros.
+  partial isometry are `1`, repeated as often as its rank, followed by zeros, and
+  `LinearIsometry.singularValues_toLinearMap`: those of a linear isometry are `1`, repeated
+  `dim E` times.
 * `LinearMap.adjoint_comp_eq_zero_of_comp_adjoint_add_eq_id`: complementary final operators
   have orthogonal cross blocks if one block is a partial isometry.
 * `Submodule.exists_star_mul_self_eq_starProjection_and_starProjection_mul_eq_zero`: if `Kᗮ` is at
@@ -491,6 +493,14 @@ end LinearMap
 theorem LinearIsometry.isPartialIsometry_toLinearMap [FiniteDimensional 𝕜 E]
     [FiniteDimensional 𝕜 F] (f : E →ₗᵢ[𝕜] F) : f.toLinearMap.IsPartialIsometry := by
   rw [LinearMap.isPartialIsometry_iff, f.adjoint_comp_self', LinearMap.comp_id]
+
+/-- The singular values of a linear isometry between finite-dimensional inner product spaces are
+`1`, repeated `dim E` times, followed by zeros. -/
+theorem LinearIsometry.singularValues_toLinearMap [FiniteDimensional 𝕜 E]
+    [FiniteDimensional 𝕜 F] (f : E →ₗᵢ[𝕜] F) (i : ℕ) :
+    f.toLinearMap.singularValues i = if i < Module.finrank 𝕜 E then 1 else 0 := by
+  rw [f.isPartialIsometry_toLinearMap.singularValues_eq,
+    LinearMap.finrank_range_of_inj f.injective]
 
 namespace Submodule
 

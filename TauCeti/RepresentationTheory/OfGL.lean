@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -143,27 +144,31 @@ variable {ρ σ : Γ →* GL n A} (a : GL n A) (h : ∀ g, a * ρ g = σ g * a)
 /-- A single invertible matrix intertwining the actions gives an equivalence
 of the corresponding linear representations. -/
 def Equiv.ofGLIntertwiner : Equiv (ofGL ρ) (ofGL σ) := by
-  have he : IsIntertwiningMap (ofGL ρ) (ofGL σ) a.val.mulVecLin :=
-    (isIntertwiningMap_ofGL_comp_mulVecLin_iff ρ σ (MonoidHom.id Γ) (MonoidHom.id Γ) a.val).mpr
-      fun g ↦ congrArg Units.val (h g)
-  let f : LinearMap.GeneralLinearGroup A (n → A) :=
-    Units.mapEquiv Matrix.toLinAlgEquiv'.toMulEquiv a
-  exact Equiv.mk f.toLinearEquiv fun g ↦ LinearMap.ext fun v ↦ he.isIntertwining g v
+  have he : IsIntertwiningMap (ofGL ρ) (ofGL σ) a.val.mulVecLin := by
+    simpa only [MonoidHom.comp_id] using
+      (isIntertwiningMap_ofGL_comp_mulVecLin_iff ρ σ (.id Γ) (.id Γ) a.val).mpr
+        fun g ↦ congrArg Units.val (h g)
+  have ha : (TauCeti.matrixLinearEquiv a).toLinearMap = a.val.mulVecLin :=
+    LinearMap.ext fun v ↦ TauCeti.matrixGeneralLinearEquiv_apply a v
+  refine Equiv.mk (TauCeti.matrixLinearEquiv a) fun g ↦ LinearMap.ext fun v ↦ ?_
+  rw [ha, LinearMap.comp_apply, LinearMap.comp_apply, he.isIntertwining]
 
 @[simp]
 theorem Equiv.ofGLIntertwiner_apply (v : n → A) :
     Equiv.ofGLIntertwiner a h v = a.val *ᵥ v :=
-  (rfl)
+  TauCeti.matrixGeneralLinearEquiv_apply a v
 
 @[simp]
 theorem Equiv.ofGLIntertwiner_symm_apply (v : n → A) :
-    (Equiv.ofGLIntertwiner a h).symm v = (a⁻¹).val *ᵥ v :=
-  (rfl)
+    (Equiv.ofGLIntertwiner a h).symm v = (a⁻¹).val *ᵥ v := by
+  change (TauCeti.matrixLinearEquiv a)⁻¹ v = _
+  rw [← map_inv]
+  exact TauCeti.matrixGeneralLinearEquiv_apply a⁻¹ v
 
 @[simp]
 theorem Equiv.ofGLIntertwiner_toLinearMap :
     (Equiv.ofGLIntertwiner a h).toIntertwiningMap.toLinearMap = a.val.mulVecLin :=
-  (rfl)
+  LinearMap.ext fun v ↦ Equiv.ofGLIntertwiner_apply a h v
 
 end ChangeBasis
 
