@@ -54,21 +54,23 @@ theorem isBaseChange_span
     simp
   exact IsBaseChange.of_equiv (LinearEquiv.ofLinearMap f g hfg hgf) fun x ↦ by simp [f]
 
-/-- A vector lies in the span of a basis over an under-semiring exactly when all its
-coordinates lie in the image of that under-semiring. -/
-theorem mem_span_range_iff_forall_repr_mem
+/-- A vector is in the `A`-span of the `b i` with `i ∈ s` if and only if its coordinates are in the
+image of `A` and those outside `s` are `0`. -/
+theorem mem_span_image_iff_forall_repr_mem
     {A S M ι : Type*} [CommSemiring A] [Semiring S] [AddCommMonoid M]
     [Algebra A S] [Module S M] [Module A M] [IsScalarTower A S M]
-    (b : Basis ι S M) (x : M) :
-    x ∈ Submodule.span A (Set.range b) ↔ ∀ i, b.repr x i ∈ Set.range (algebraMap A S) := by
+    (b : Basis ι S M) (s : Set ι) {x : M} :
+    x ∈ Submodule.span A (b '' s) ↔
+      ∀ i, b.repr x i ∈ Set.range (algebraMap A S) ∧ (i ∉ s → b.repr x i = 0) := by
   constructor
   · intro hx i
+    refine ⟨?_, b.mem_span_image_iff_repr_eq_zero.1 (Submodule.span_le_restrictScalars A S _ hx) i⟩
     -- Identify the set range with the subsemiring carrier to use closure in span induction.
     rw [← RingHom.coe_rangeS, SetLike.mem_coe]
     classical
     induction hx using Submodule.span_induction with
     | mem _ hy =>
-      obtain ⟨j, rfl⟩ := hy
+      obtain ⟨j, -, rfl⟩ := hy
       rw [repr_self, Finsupp.single_apply]
       split_ifs
       exacts [one_mem _, zero_mem _]
@@ -79,30 +81,22 @@ theorem mem_span_range_iff_forall_repr_mem
       exact mul_mem (RingHom.mem_rangeS_self _ a) hx
   · intro h
     rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply]
-    refine Submodule.sum_mem _ fun i _ ↦ ?_
-    obtain ⟨a, ha⟩ := h i
+    refine Submodule.sum_mem _ fun i hi ↦ ?_
+    have his : i ∈ s := by_contra fun h' ↦ Finsupp.mem_support_iff.1 hi ((h i).2 h')
+    obtain ⟨a, ha⟩ := (h i).1
     dsimp only
     rw [← ha, algebraMap_smul]
-    exact Submodule.smul_mem _ a (Submodule.subset_span ⟨i, rfl⟩)
+    exact Submodule.smul_mem _ a (Submodule.subset_span ⟨i, his, rfl⟩)
 
-/-- A vector is in the `A`-span of the `b i` with `i ∈ s` if and only if its coordinates are in the
-image of `A` and those outside `s` are `0`. -/
-theorem mem_span_image_iff_forall_repr_mem
+/-- A vector lies in the span of a basis over an under-semiring exactly when all its
+coordinates lie in the image of that under-semiring. -/
+theorem mem_span_range_iff_forall_repr_mem
     {A S M ι : Type*} [CommSemiring A] [Semiring S] [AddCommMonoid M]
     [Algebra A S] [Module S M] [Module A M] [IsScalarTower A S M]
-    (b : Basis ι S M) (s : Set ι) {x : M} :
-    x ∈ Submodule.span A (b '' s) ↔
-      ∀ i, b.repr x i ∈ Set.range (algebraMap A S) ∧ (i ∉ s → b.repr x i = 0) := by
-  rw [forall_and, ← b.mem_span_range_iff_forall_repr_mem, ← b.mem_span_image_iff_repr_eq_zero]
-  refine ⟨fun hx ↦ ⟨Submodule.span_mono (Set.image_subset_range b s) hx,
-    Submodule.span_le_restrictScalars A S _ hx⟩, fun ⟨hA, hs⟩ ↦ ?_⟩
-  rw [mem_span_range_iff_forall_repr_mem] at hA
-  rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply]
-  refine Submodule.sum_mem _ fun i hi ↦ ?_
-  obtain ⟨a, ha⟩ := hA i
-  dsimp only
-  rw [← ha, algebraMap_smul]
-  exact Submodule.smul_mem _ a (Submodule.subset_span ⟨i, b.mem_span_image.1 hs hi, rfl⟩)
+    (b : Basis ι S M) (x : M) :
+    x ∈ Submodule.span A (Set.range b) ↔ ∀ i, b.repr x i ∈ Set.range (algebraMap A S) := by
+  simpa only [Set.image_univ, Set.mem_univ, not_true_eq_false, false_implies, and_true] using
+    b.mem_span_image_iff_forall_repr_mem (A := A) Set.univ (x := x)
 
 /-- The `A`-span of a family `v` lies in the `A`-span of a basis `b` exactly when every
 coordinate of `v` in `b`, that is every entry of the change-of-basis matrix from `b` to `v`, lies
