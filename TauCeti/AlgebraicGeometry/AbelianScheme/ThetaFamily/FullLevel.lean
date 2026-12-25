@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
+public import TauCeti.AlgebraicGeometry.AbelianScheme.GlobalSections
 public import TauCeti.AlgebraicGeometry.AbelianScheme.ThetaFamily.Basic
 public import TauCeti.AlgebraicGeometry.AbelianScheme.UnramifiedTorsion
 public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
@@ -239,7 +239,7 @@ theorem apply_apply_tensorPowProdSection_eq_smul_apply_apply_pullback {R : Type 
   have hs : P (Scheme.Modules.tensorPowProdSection (x.datum.coordinate ∘ i)) =
       Scheme.Modules.tensorPowProdSection ((Object.datum (X := X) (b ≫ x)).coordinate ∘ i) :=
     (hPc _).trans (congrArg _ (funext fun j ↦ hP₁c _))
-  have hK := (AbelianScheme.bijective_baseRingToGlobalSections
+  have hK := (AbelianScheme.baseRingToGlobalSections_bijective
     (Object.datum (X := X) (b ≫ x)).toAbelianScheme).2
   -- the instance arguments are anonymous, and the abelian schemes are pullbacks only up to
   -- definitional unfolding, so the structure maps are passed explicitly

@@ -7,11 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
-public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
-import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 
 /-!
 # Abelian schemes over a field are abelian varieties
@@ -45,8 +42,6 @@ local rings is irreducible.
   point of `Spec K` is zero.
 * `AbelianScheme.dim_toAbelianVariety_eq_zero_iff`: an abelian scheme over `Spec K` has dimension
   zero as an abelian variety exactly when its relative dimension vanishes.
-* `AbelianScheme.bijective_baseRingToGlobalSections`: the global functions on an abelian scheme
-  over `Spec K` are the constants.
 
 ## References
 
@@ -283,22 +278,6 @@ theorem dim_toAbelianVariety_eq_zero_iff (A : AbelianScheme (Spec (.of K))) (x :
   rw [← AbelianVariety.isIso_toOver_hom_iff,
     AbelianVariety.isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero,
     ofAbelianVariety_toAbelianVariety, Subsingleton.elim x (IsLocalRing.closedPoint K)]
-
-/-- **Global functions on an abelian variety are constant**: for an abelian scheme `A` over
-`Spec K`, the map from `K` to the global functions of `A` is bijective. -/
-theorem bijective_baseRingToGlobalSections (A : AbelianScheme (Spec (.of K))) :
-    Function.Bijective (Scheme.Modules.baseRingToGlobalSections K A.toOver.left) := by
-  have := A.isProper
-  have := A.smooth
-  have := A.geometricallyConnected
-  have : UniversallyClosed (A.toOver.left ↘ Spec (.of K)) :=
-    inferInstanceAs (UniversallyClosed A.toOver.hom)
-  have : GeometricallyReduced (A.toOver.left ↘ Spec (.of K)) :=
-    inferInstanceAs (GeometricallyReduced A.toOver.hom)
-  have : GeometricallyConnected (A.toOver.left ↘ Spec (.of K)) :=
-    inferInstanceAs (GeometricallyConnected A.toOver.hom)
-  exact Scheme.baseRingToGlobalSections_bijective_of_geometricallyReduced_of_geometricallyConnected
-    _ K
 
 end AbelianScheme
 
