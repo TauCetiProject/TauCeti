@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Galilean
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # The barotropic compressible Euler equations
@@ -84,16 +85,6 @@ structure IsSolution (e : BarotropicEquationOfState) (D : Set (ℝ × EuclideanS
 variable {e : BarotropicEquationOfState}
   {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)}
 
-/-- The derivative of a field `(ρ, v, s₀)` of constant entropy. -/
-private theorem fderivWithin_constEntropy_apply {q : ℝ × EuclideanSpace ℝ (Fin n)}
-    (hq : UniqueDiffWithinAt ℝ D q) (hU : DifferentiableWithinAt ℝ U D q) (s₀ : ℝ)
-    (y : ℝ × EuclideanSpace ℝ (Fin n)) :
-    fderivWithin ℝ (fun r ↦ ((U r).1, (U r).2, s₀)) D q y =
-      ((fderivWithin ℝ U D q y).1, (fderivWithin ℝ U D q y).2, 0) := by
-  have h := hU.hasFDerivWithinAt
-  rw [(h.fst.prodMk (h.snd.prodMk (hasFDerivWithinAt_const s₀ q D))).fderivWithin hq]
-  simp
-
 /-- **Barotropic solutions are full solutions of constant entropy.** For a barotropic law `p` and
 a constant `s₀`, the field `(ρ, v, s₀)` is a classical solution of the full Euler system for the
 law `P(ρ, s) = p(ρ)` exactly when `(ρ, v)` is a classical solution of the barotropic system. -/
@@ -102,14 +93,14 @@ theorem isSolution_toEquationOfState_iff (s₀ : ℝ) :
   constructor
   · intro h
     have hU : ContDiffOn ℝ 1 U D := h.contDiffOn.fst.prodMk h.contDiffOn.snd.fst
-    have hd (q) (hq : q ∈ D) := fderivWithin_constEntropy_apply (h.uniqueDiffOn q hq)
+    have hd (q) (hq : q ∈ D) := fderivWithin_prodMk_const_apply (h.uniqueDiffOn q hq)
       (hU.differentiableOn one_ne_zero q hq) s₀
     refine ⟨h.uniqueDiffOn, hU, fun q hq ↦ by simpa using h.mem_domain q hq,
       fun q hq ↦ ?_, fun q hq w ↦ ?_⟩
     · simpa only [hd q hq] using h.mass q hq
     · simpa only [hd q hq, toEquationOfState_pressure] using h.momentum q hq w
   · intro h
-    have hd (q) (hq : q ∈ D) := fderivWithin_constEntropy_apply (h.uniqueDiffOn q hq)
+    have hd (q) (hq : q ∈ D) := fderivWithin_prodMk_const_apply (h.uniqueDiffOn q hq)
       (h.contDiffOn.differentiableOn one_ne_zero q hq) s₀
     refine ⟨h.uniqueDiffOn, h.contDiffOn.fst.prodMk (h.contDiffOn.snd.prodMk contDiffOn_const),
       fun q hq ↦ by simpa using h.mem_domain q hq, fun q hq ↦ ?_, fun q hq w ↦ ?_, fun q hq ↦ ?_⟩
