@@ -26,7 +26,8 @@ operations on the function `f`.
 * `TauCeti.frameDeriv_sub`, `TauCeti.frameDerivWord_sub`: derivatives of a difference.
 * `TauCeti.frameDeriv_clm_comp`, `TauCeti.frameDerivWord_clm_comp`: derivatives commute with
   postcomposition with a continuous linear map.
-* `TauCeti.frameDeriv_const_smul`: derivatives commute with multiplication by a constant.
+* `TauCeti.frameDeriv_const_smul`, `TauCeti.frameDerivWord_const_smul`: derivatives commute with
+  multiplication by a constant.
 * `TauCeti.tsupport_frameDerivWord_subset`: iterated derivatives do not enlarge supports.
 -/
 
@@ -137,15 +138,20 @@ theorem frameDeriv_clm_comp (V : ι → Π x : M, TangentSpace I x) (j : ι) (L 
 theorem frameDeriv_const_smul {R : Type*} [Monoid R] [DistribMulAction R F] [SMulCommClass 𝕜 R F]
     [ContinuousConstSMul R F] (V : ι → Π x : M, TangentSpace I x) (j : ι) (c : R) {f : M → F}
     (hf : MDifferentiable I 𝓘(𝕜, F) f) :
-    frameDeriv I V j (c • f) = c • frameDeriv I V j f :=
-  frameDeriv_clm_comp V j (c • ContinuousLinearMap.id 𝕜 F) hf
+    frameDeriv I V j (c • f) = c • frameDeriv I V j f := by
+  have h (g : M → F) : ⇑(c • ContinuousLinearMap.id 𝕜 F) ∘ g = c • g := funext fun x ↦ by
+    rw [comp_apply, smul_apply, ContinuousLinearMap.id_apply, Pi.smul_apply]
+  rw [← h, frameDeriv_clm_comp V j _ hf, h]
+
+section Word
 
 variable [IsManifold I ∞ M]
+  (hV : ∀ j, ContMDiff I I.tangent ∞ (fun x ↦ (V j x : TangentBundle I M))) (w : List ι)
+include hV
 
 /-- Iterated derivatives of a sum of smooth functions along smooth vector fields. -/
-theorem frameDerivWord_add
-    (hV : ∀ j, ContMDiff I I.tangent ∞ (fun x ↦ (V j x : TangentBundle I M))) (w : List ι)
-    {f g : M → F} (hf : ContMDiff I 𝓘(𝕜, F) ∞ f) (hg : ContMDiff I 𝓘(𝕜, F) ∞ g) :
+theorem frameDerivWord_add {f g : M → F}
+    (hf : ContMDiff I 𝓘(𝕜, F) ∞ f) (hg : ContMDiff I 𝓘(𝕜, F) ∞ g) :
     frameDerivWord I V w (f + g) = frameDerivWord I V w f + frameDerivWord I V w g := by
   induction w with
   | nil => simp
@@ -155,9 +161,8 @@ theorem frameDerivWord_add
       ((hg.frameDerivWord hV w).mdifferentiable (by simp))
 
 /-- Iterated derivatives of a difference of smooth functions along smooth vector fields. -/
-theorem frameDerivWord_sub
-    (hV : ∀ j, ContMDiff I I.tangent ∞ (fun x ↦ (V j x : TangentBundle I M))) (w : List ι)
-    {f g : M → F} (hf : ContMDiff I 𝓘(𝕜, F) ∞ f) (hg : ContMDiff I 𝓘(𝕜, F) ∞ g) :
+theorem frameDerivWord_sub {f g : M → F}
+    (hf : ContMDiff I 𝓘(𝕜, F) ∞ f) (hg : ContMDiff I 𝓘(𝕜, F) ∞ g) :
     frameDerivWord I V w (f - g) = frameDerivWord I V w f - frameDerivWord I V w g := by
   induction w with
   | nil => simp
@@ -168,9 +173,7 @@ theorem frameDerivWord_sub
 
 /-- Iterated derivatives along smooth vector fields commute with postcomposition with a continuous
 linear map. -/
-theorem frameDerivWord_clm_comp
-    (hV : ∀ j, ContMDiff I I.tangent ∞ (fun x ↦ (V j x : TangentBundle I M))) (w : List ι)
-    (L : F →L[𝕜] F') {f : M → F} (hf : ContMDiff I 𝓘(𝕜, F) ∞ f) :
+theorem frameDerivWord_clm_comp (L : F →L[𝕜] F') {f : M → F} (hf : ContMDiff I 𝓘(𝕜, F) ∞ f) :
     frameDerivWord I V w (L ∘ f) = L ∘ frameDerivWord I V w f := by
   induction w with
   | nil => simp
@@ -178,9 +181,21 @@ theorem frameDerivWord_clm_comp
     simp only [frameDerivWord_cons, ih]
     exact frameDeriv_clm_comp V j L ((hf.frameDerivWord hV w).mdifferentiable (by simp))
 
+/-- Iterated derivatives along smooth vector fields commute with multiplication by a constant. -/
+theorem frameDerivWord_const_smul {R : Type*} [Monoid R] [DistribMulAction R F]
+    [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F] (c : R) {f : M → F}
+    (hf : ContMDiff I 𝓘(𝕜, F) ∞ f) :
+    frameDerivWord I V w (c • f) = c • frameDerivWord I V w f := by
+  induction w with
+  | nil => simp
+  | cons j w ih =>
+    rw [frameDerivWord_cons, ih, frameDerivWord_cons,
+      frameDeriv_const_smul V j c ((hf.frameDerivWord hV w).mdifferentiable (by simp))]
+
+end Word
+
 /-! ### Supports -/
 
-omit [IsManifold I ∞ M] in
 /-- Iterated derivatives along vector fields do not enlarge the topological support. -/
 theorem tsupport_frameDerivWord_subset (V : ι → Π x : M, TangentSpace I x) (w : List ι)
     (f : M → F) : tsupport (frameDerivWord I V w f) ⊆ tsupport f := by

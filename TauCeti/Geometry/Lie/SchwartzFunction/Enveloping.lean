@@ -210,8 +210,7 @@ theorem mem_schwartzSubmodule_iff_enveloping {f : C^∞⟮I, G; 𝓘(ℝ, ℂ), 
     exact ⟨C, fun g ↦ by simpa [F] using hC g⟩
   · obtain ⟨C, hC⟩ := h r _ _
     exact ⟨C, fun g ↦ by
-      rw [← norm_leftEnvelopingAction_prod_rightEnvelopingAction_prod w v f g]
-      exact hC g⟩
+      simpa only [← norm_leftEnvelopingAction_prod_rightEnvelopingAction_prod] using hC g⟩
 
 /-- **The topology through the enveloping algebra.** The seminorms
 `f ↦ sup_g H g ^ r * ‖L(u) R(u') f g‖`, for `r : ℕ` and `u`, `u'` in the enveloping algebra, define

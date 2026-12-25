@@ -411,8 +411,10 @@ theorem mfderiv_inv_mulRightInvariantVectorField (v : GroupLieAlgebra I G) (g : 
   have hid : (fun k : G => k⁻¹) ∘ (fun k : G => k⁻¹) = id := funext inv_inv
   have hc := mfderiv_comp_apply_of_eq g⁻¹ (hinv g) (hinv g⁻¹) (inv_inv g)
     (mulInvariantVectorField (-v) g⁻¹)
-  rw [hid, mfderiv_id] at hc
+  rw [hid, mfderiv_id, ContinuousLinearMap.id_apply] at hc
   rw [← Pi.neg_apply, ← mulInvariantVectorField_neg]
+  -- `h` is an equation in the tangent space at `g` and `hc` applies the derivative at `g` to a
+  -- vector in the tangent space at `(g⁻¹)⁻¹`. Both spaces are the model space `E`.
   exact (congrArg _ h.symm).trans hc.symm
 
 end GroupLieAlgebra

@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.UniformFilterBasis
 public import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Topology.Algebra.Group.Height
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 
 /-!
 # Schwartz functions on a Lie group relative to a height
@@ -336,10 +337,12 @@ theorem const_mem_schwartzSubmodule_iff (hH : ¬ BddAbove (range H)) (c : ℂ) :
     refine hH ⟨seminorm 1 [] [] (ofContMDiffMap _ hc) / ‖c‖, forall_mem_range.2 fun g ↦ ?_⟩
     rw [le_div_iff₀ (norm_pos_iff.2 h0)]
     have h := le_seminorm 1 [] [] (ofContMDiffMap _ hc) g
-    rw [pow_one, invariantDeriv_nil_nil, coe_ofContMDiffMap] at h
+    rw [pow_one, invariantDeriv_nil_nil, coe_ofContMDiffMap, ContMDiffMap.const_apply] at h
     exact h
   · rintro rfl
-    exact (schwartzSubmodule I H).zero_mem
+    rw [show (ContMDiffMap.const 0 : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) = 0 from
+      ContMDiffMap.ext fun _ ↦ by simp]
+    exact zero_mem _
 
 end LieSchwartzFunction
 

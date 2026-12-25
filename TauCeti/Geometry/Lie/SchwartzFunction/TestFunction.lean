@@ -70,24 +70,18 @@ def ofFixedSupport {C : Set G} (hC : IsCompact C) :
       have hp : Continuous p :=
         ((FixedSupport.withSeminorms I G C).continuous_seminorm w).comp T.continuous
       refine ⟨(B ^ r).toNNReal • p, hp.const_smul _, fun a g ↦ ?_⟩
-      have hD : invariantDeriv w v (FixedSupport.inclusion I G C a) =
-          leftDerivWord w (FixedSupport.inclusion I G C (T a)) := by
-        rw [coe_leftDerivWord, hT, invariantDeriv_def]
-      have h0 : 0 ≤ ((B ^ r).toNNReal • p) a := apply_nonneg _ _
       rw [LinearMap.comp_apply, toContMDiffMapₗ_apply, LieTestFunction.coe_toContMDiffMap]
       by_cases hg : g ∈ C
       · have hH : H g ^ r ≤ B ^ r :=
           pow_le_pow_left₀ (H.nonneg g) (hB (mem_image_of_mem H hg)) r
-        calc H g ^ r * ‖invariantDeriv w v (FixedSupport.inclusion I G C a) g‖
-            ≤ B ^ r * p a := by
-              rw [hD, Seminorm.comp_apply, FixedSupport.seminormFamily_apply]
-              exact mul_le_mul hH (norm_leftDerivWord_le w _ g) (norm_nonneg _)
-                ((pow_nonneg (H.nonneg g) r).trans hH)
-          _ ≤ _ := mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal _) (apply_nonneg _ _)
+        rw [invariantDeriv_def, ← hT, ← coe_leftDerivWord, smul_apply, NNReal.smul_def,
+          smul_eq_mul, Seminorm.comp_apply, FixedSupport.seminormFamily_apply]
+        exact mul_le_mul (hH.trans (Real.le_coe_toNNReal _)) (norm_leftDerivWord_le w _ g)
+          (norm_nonneg _) (NNReal.coe_nonneg _)
       · have h : invariantDeriv w v (FixedSupport.inclusion I G C a) g = 0 :=
           image_eq_zero_of_notMem_tsupport fun hg' ↦ hg <|
             FixedSupport.tsupport_inclusion_subset a (tsupport_invariantDeriv_subset w v _ hg')
-        simpa [h] using h0
+        simpa [h] using apply_nonneg ((B ^ r).toNNReal • p) a
 
 @[simp]
 theorem ofFixedSupport_apply {C : Set G} (hC : IsCompact C) (a : FixedSupport I G C) (g : G) :
@@ -141,11 +135,8 @@ variable (I H) in
 `TauCeti.LieSchwartzFunction.ofTestFunction`. -/
 private def toFixedSupportUniv : LieSchwartzFunction I H →ₗ[ℂ] FixedSupport I G (univ : Set G) where
   toFun f := FixedSupport.mk ⟨f, f.contMDiff, .of_compactSpace f⟩ (subset_univ _)
-  map_add' f f' := FixedSupport.ext <| LieTestFunction.ext fun g ↦ by
-    simp only [map_add, FixedSupport.inclusion_mk, LieTestFunction.coe_mk, add_apply]
-  map_smul' c f := FixedSupport.ext <| LieTestFunction.ext fun g ↦ by
-    simp only [map_smul, FixedSupport.inclusion_mk, LieTestFunction.coe_mk, smul_apply,
-      RingHom.id_apply]
+  map_add' f f' := FixedSupport.ext <| LieTestFunction.ext fun g ↦ by simp
+  map_smul' c f := FixedSupport.ext <| LieTestFunction.ext fun g ↦ by simp
 
 omit [FiniteDimensional ℝ E] in
 private theorem coe_inclusion_toFixedSupportUniv (f : LieSchwartzFunction I H) :
@@ -170,21 +161,19 @@ def testFunctionEquiv : LieTestFunction I G ≃L[ℂ] LieSchwartzFunction I H :=
   .ofContinuousLinearMap (ofTestFunction I H)
     { toLinearMap := FixedSupport.inclusion I G univ ∘ₗ toFixedSupportUniv I H
       cont := (FixedSupport.continuous_inclusion ⊤).comp continuous_toFixedSupportUniv }
-    (ContinuousLinearMap.ext fun f ↦ ext fun g ↦ (ofTestFunction_apply _ g).trans <|
-      congrFun (coe_inclusion_toFixedSupportUniv f) g)
-    (ContinuousLinearMap.ext fun a ↦ LieTestFunction.ext fun g ↦
-      (congrFun (coe_inclusion_toFixedSupportUniv (ofTestFunction I H a)) g).trans
-        (ofTestFunction_apply a g))
+    (ContinuousLinearMap.ext fun f ↦ ext fun g ↦ by simp [coe_inclusion_toFixedSupportUniv])
+    (ContinuousLinearMap.ext fun a ↦ LieTestFunction.ext fun g ↦ by
+      simp [coe_inclusion_toFixedSupportUniv])
 
 @[simp]
 theorem testFunctionEquiv_apply (a : LieTestFunction I G) (g : G) :
-    testFunctionEquiv I H a g = a g :=
-  ofTestFunction_apply a g
+    testFunctionEquiv I H a g = a g := by
+  rw [testFunctionEquiv, ContinuousLinearEquiv.coe_ofContinuousLinearMap, ofTestFunction_apply]
 
 @[simp]
 theorem testFunctionEquiv_symm_apply (f : LieSchwartzFunction I H) (g : G) :
-    (testFunctionEquiv I H).symm f g = f g :=
-  congrFun (coe_inclusion_toFixedSupportUniv f) g
+    (testFunctionEquiv I H).symm f g = f g := by
+  rw [← testFunctionEquiv_apply (H := H), ContinuousLinearEquiv.apply_symm_apply]
 
 end LieSchwartzFunction
 

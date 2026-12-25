@@ -272,14 +272,11 @@ instance instCompleteSpace [I.Boundaryless] : CompleteSpace (LieSchwartzFunction
   have hmem : (⟨h, hh.contMDiff⟩ : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) ∈ schwartzSubmodule I H := by
     refine mem_schwartzSubmodule.2 fun r w v ↦ ?_
     obtain ⟨N, hN⟩ := key r w v one_pos
-    refine ⟨seminorm r w v (u N) + 1, fun g ↦ ?_⟩
-    calc H g ^ r * ‖invariantDeriv w v h g‖
-        ≤ H g ^ r * (‖invariantDeriv w v (u N) g‖ +
-            ‖invariantDeriv w v (u N) g - invariantDeriv w v h g‖) :=
-          mul_le_mul_of_nonneg_left (norm_le_norm_add_norm_sub _ _) (pow_nonneg (H.nonneg g) r)
-      _ ≤ seminorm r w v (u N) + 1 := by
-          rw [mul_add]
-          exact add_le_add (le_seminorm r w v (u N) g) (hN N le_rfl g)
+    refine ⟨seminorm r w v (u N) + 1, fun g ↦ (mul_le_mul_of_nonneg_left
+      (norm_le_norm_add_norm_sub (invariantDeriv w v (u N) g) _)
+      (pow_nonneg (H.nonneg g) r)).trans ?_⟩
+    rw [mul_add]
+    exact add_le_add (le_seminorm r w v (u N) g) (hN N le_rfl g)
   let f : LieSchwartzFunction I H := ofContMDiffMap _ hmem
   have hf : ⇑f = h := coe_ofContMDiffMap _ hmem
   refine ⟨f, ((withSeminorms I H).tendsto_nhds _ _).2 fun i ε hε ↦ ?_⟩

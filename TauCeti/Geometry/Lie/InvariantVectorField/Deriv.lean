@@ -136,10 +136,8 @@ theorem frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm [Co
     (X Y : GroupLieAlgebra I G) {f : G → F} (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) :
     frameDeriv I mulRightInvariantVectorField X (frameDeriv I mulInvariantVectorField Y f) =
       frameDeriv I mulInvariantVectorField Y (frameDeriv I mulRightInvariantVectorField X f) := by
-  have hR := hf.frameDeriv (I := I) (M := G)
-    (V := mulRightInvariantVectorField) contMDiff_mulRightInvariantVectorField_infty X
-  have hL := hf.frameDeriv (I := I) (M := G)
-    (V := mulInvariantVectorField) contMDiff_mulInvariantVectorField_infty Y
+  have hR := hf.frameDeriv contMDiff_mulRightInvariantVectorField_infty X
+  have hL := hf.frameDeriv contMDiff_mulInvariantVectorField_infty Y
   funext g
   refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun L ↦ ?_
   -- After a real linear functional `L` this is the statement for the real function `L ∘ f`.
@@ -289,8 +287,11 @@ theorem invariantDeriv_clm_comp (L : F →L[ℝ] F') :
 /-- Iterated invariant derivatives commute with multiplication by a constant. -/
 theorem invariantDeriv_const_smul {R : Type*} [Monoid R] [DistribMulAction R F]
     [SMulCommClass ℝ R F] [ContinuousConstSMul R F] (c : R) :
-    invariantDeriv w v (c • f) = c • invariantDeriv w v f :=
-  invariantDeriv_clm_comp hf w v (c • ContinuousLinearMap.id ℝ F)
+    invariantDeriv w v (c • f) = c • invariantDeriv w v f := by
+  have hL := contMDiff_mulInvariantVectorField_infty (I := I) (G := G)
+  rw [invariantDeriv_def, frameDerivWord_const_smul hL v c hf,
+    frameDerivWord_const_smul contMDiff_mulRightInvariantVectorField_infty w c
+      (hf.frameDerivWord hL v), invariantDeriv_def]
 
 /-- Iterated left differentiation commutes with right differentiation:
 `L_w (R_Y f) = R_Y (L_w f)`. -/

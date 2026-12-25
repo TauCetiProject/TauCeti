@@ -113,10 +113,10 @@ private theorem exists_bound (k : ℤ) (r : ℕ) : ∃ C : ℝ, ∀ t : ℝˣ, h
     linear_combination -2 * ht
   have hk : |(t : ℝ) ^ k| ≤ (1 + s) ^ k.natAbs := by
     obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
-    · rw [zpow_natCast, abs_pow, Int.natAbs_natCast]
-      exact pow_le_pow_left₀ (abs_nonneg _) (by linarith [abs_nonneg ((t : ℝ)⁻¹)]) n
-    · rw [zpow_neg, zpow_natCast, ← inv_pow, abs_pow, Int.natAbs_neg, Int.natAbs_natCast]
-      exact pow_le_pow_left₀ (abs_nonneg _) (by linarith [abs_nonneg (t : ℝ)]) n
+    · simpa using pow_le_pow_left₀ (abs_nonneg (t : ℝ))
+        (show _ ≤ 1 + s by linarith [abs_nonneg (t : ℝ)⁻¹]) n
+    · simpa using pow_le_pow_left₀ (abs_nonneg (t : ℝ)⁻¹)
+        (show _ ≤ 1 + s by linarith [abs_nonneg (t : ℝ)]) n
   have hH : height t = 1 + s := by rw [height_apply, hs, add_assoc]
   calc height t ^ r * ‖f k t‖
       = (1 + s) ^ r * (|(t : ℝ) ^ k| * Real.exp (-Real.pi * (s ^ 2 - 2))) := by
@@ -164,9 +164,8 @@ def gaussian : LieSchwartzFunction 𝓘(ℝ, ℝ) height :=
 
 theorem gaussian_apply (t : ℝˣ) :
     gaussian t = Real.exp (-Real.pi * ((t : ℝ) ^ 2 + ((t : ℝ) ^ 2)⁻¹)) := by
-  have h : gaussian t = (F 0 t : ℂ) :=
-    (congrFun (LieSchwartzFunction.coe_ofContMDiffMap _ (f_mem 0)) t).trans (f_apply 0 t)
-  rw [h, F, zpow_zero, one_mul, zpow_neg, zpow_ofNat]
+  rw [gaussian, LieSchwartzFunction.coe_ofContMDiffMap, f_apply, F, zpow_zero, one_mul, zpow_neg,
+    zpow_ofNat]
 
 /-- The Gaussian on `ℝˣ` does not have compact support: it vanishes nowhere, and `ℝˣ` is not
 compact. -/

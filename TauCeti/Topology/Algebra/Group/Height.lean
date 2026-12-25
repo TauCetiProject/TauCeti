@@ -117,17 +117,12 @@ def ofMonoidHom [ContinuousInv G] {R : Type*} [NormedRing R] (ρ : G →* R) (h�
     GroupHeight G where
   toFun x := 1 + ‖ρ x‖ + ‖ρ x⁻¹‖
   continuous' := (continuous_const.add hρ.norm).add (hρ.comp continuous_inv).norm
-  one_le' x := by
-    rw [add_assoc]
-    exact le_add_of_nonneg_right (by positivity)
+  one_le' x := by linarith [norm_nonneg (ρ x), norm_nonneg (ρ x⁻¹)]
   exists_mul_le' := by
     refine ⟨1, fun x y ↦ ?_⟩
-    have h₁ : ‖ρ (x * y)‖ ≤ ‖ρ x‖ * ‖ρ y‖ := by
-      rw [map_mul]
-      exact norm_mul_le _ _
+    have h₁ : ‖ρ (x * y)‖ ≤ ‖ρ x‖ * ‖ρ y‖ := by simpa using norm_mul_le (ρ x) (ρ y)
     have h₂ : ‖ρ (x * y)⁻¹‖ ≤ ‖ρ x⁻¹‖ * ‖ρ y⁻¹‖ := by
-      rw [mul_inv_rev, map_mul, mul_comm ‖ρ x⁻¹‖]
-      exact norm_mul_le _ _
+      simpa [mul_comm] using norm_mul_le (ρ y⁻¹) (ρ x⁻¹)
     nlinarith [norm_nonneg (ρ x), norm_nonneg (ρ y), norm_nonneg (ρ x⁻¹), norm_nonneg (ρ y⁻¹),
       mul_nonneg (norm_nonneg (ρ x)) (norm_nonneg (ρ y⁻¹)),
       mul_nonneg (norm_nonneg (ρ x⁻¹)) (norm_nonneg (ρ y))]

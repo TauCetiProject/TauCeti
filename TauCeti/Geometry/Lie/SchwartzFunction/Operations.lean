@@ -119,13 +119,13 @@ def congrHeight (h : H'.PolyLE H) (h' : H.PolyLE H') :
 
 @[simp]
 theorem congrHeight_apply (h : H'.PolyLE H) (h' : H.PolyLE H') (f : LieSchwartzFunction I H)
-    (g : G) : congrHeight h h' f g = f g :=
-  ofPolyLE_apply h f g
+    (g : G) : congrHeight h h' f g = f g := by
+  rw [congrHeight, ContinuousLinearEquiv.coe_ofContinuousLinearMap, ofPolyLE_apply]
 
 @[simp]
 theorem congrHeight_symm (h : H'.PolyLE H) (h' : H.PolyLE H') :
-    (congrHeight (I := I) h h').symm = congrHeight h' h :=
-  (rfl)
+    (congrHeight (I := I) h h').symm = congrHeight h' h := by
+  rw [congrHeight, ContinuousLinearEquiv.symm_ofContinuousLinearMap, congrHeight]
 
 /-! ### Differentiation -/
 
@@ -361,8 +361,8 @@ def conj : LieSchwartzFunction I H →L⋆[ℂ] LieSchwartzFunction I H :=
 
 @[simp]
 theorem conj_apply (f : LieSchwartzFunction I H) (g : G) : conj f g = starRingEnd ℂ (f g) := by
-  rw [conj, coe_mkCLM]
-  exact ContMDiffMap.conj_apply _ _
+  rw [conj, coe_mkCLM, LinearMap.coe_mk, AddHom.coe_mk, ContMDiffMap.conj_apply,
+    coe_toContMDiffMap, starRingEnd_apply]
 
 @[simp]
 theorem conj_conj (f : LieSchwartzFunction I H) : conj (conj f) = f :=
