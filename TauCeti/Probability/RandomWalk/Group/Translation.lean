@@ -30,10 +30,12 @@ for the walk from the identity and transferred to every starting state in this w
 * `MeasureTheory.Measure.map_mul_left_markovChainLaw_multiplicativeWalk`: the image of the walk
   started from a law `ν` under left multiplication by `x` is the walk started from the translate
   of `ν`; `map_mul_left_markovChainLaw_multiplicativeWalk_dirac` is the case of a point start.
-* `MeasureTheory.Measure.pathTail_zero_or_one_markovChainLaw_multiplicativeWalk_dirac_iff`: on a
+* `Measure.forall_pathTail_markovChainLaw_multiplicativeWalk_dirac_eq_zero_or_one_iff`: on a
   group, the tail σ-algebra is trivial for the walk from `x` iff it is trivial from `y`.
-* `MeasureTheory.Measure.invariants_zero_or_one_markovChainLaw_multiplicativeWalk_dirac_iff`: the
+* `Measure.forall_invariants_markovChainLaw_multiplicativeWalk_dirac_eq_zero_or_one_iff`: the
   same for the shift-invariant σ-algebra.
+
+Each result has an additive form for `Measure.additiveWalk`.
 
 ## References
 
@@ -49,9 +51,9 @@ open MeasureTheory ProbabilityTheory TauCeti.Probability
 
 namespace MeasureTheory.Measure
 
-section Monoid
+section Semigroup
 
-variable {M : Type*} [MeasurableSpace M] [Monoid M] [MeasurableMul₂ M]
+variable {M : Type*} [MeasurableSpace M] [Semigroup M] [MeasurableMul₂ M]
 
 /-- **Translating the start of a random walk.** Left multiplication by `x` in every coordinate
 carries the walk with step law `μ` started from the law `ν` to the walk started from the
@@ -80,7 +82,7 @@ theorem map_mul_left_markovChainLaw_multiplicativeWalk_dirac (μ : Measure M)
       markovChainLaw (dirac (x * y)) μ.multiplicativeWalk := by
   rw [map_mul_left_markovChainLaw_multiplicativeWalk, map_dirac' (measurable_const_mul x)]
 
-end Monoid
+end Semigroup
 
 section Group
 
@@ -89,7 +91,11 @@ variable {G : Type*} [MeasurableSpace G] [Group G] [MeasurableMul₂ G]
 /-- Triviality of a σ-algebra `m` on path space passes from the walk started at `y` to the walk
 started at `x`, provided left multiplication in every coordinate pulls `m`-events back to
 `m`-events. -/
-private theorem zero_or_one_markovChainLaw_multiplicativeWalk_dirac_of
+@[to_additive markovChainLaw_additiveWalk_dirac_eq_zero_or_one_of_forall
+  /-- Triviality of a σ-algebra `m` on path space passes from the walk started at `y` to the walk
+  started at `x`, provided adding a constant in every coordinate pulls `m`-events back to
+  `m`-events. -/]
+private theorem markovChainLaw_multiplicativeWalk_dirac_eq_zero_or_one_of_forall
     {m : MeasurableSpace (ℕ → G)} (hm : m ≤ MeasurableSpace.pi)
     (hmul : ∀ g : G, Measurable[m, m] fun (ω : ℕ → G) n => g * ω n)
     (μ : Measure G) [IsProbabilityMeasure μ] {x y : G}
@@ -103,10 +109,14 @@ private theorem zero_or_one_markovChainLaw_multiplicativeWalk_dirac_of
     map_apply (by fun_prop) (hm A hA)]
   exact h _ (hmul _ hA)
 
-/-- **The tail σ-algebra of a random walk on a group does not depend on the start.** The path tail
-σ-algebra is trivial for the walk started from `x` exactly when it is trivial for the walk started
-from `y`. -/
-theorem pathTail_zero_or_one_markovChainLaw_multiplicativeWalk_dirac_iff (μ : Measure G)
+/-- **Triviality of the tail σ-algebra of a random walk on a group does not depend on the start.**
+The path tail σ-algebra is trivial for the walk started from `x` exactly when it is trivial for the
+walk started from `y`. -/
+@[to_additive forall_pathTail_markovChainLaw_additiveWalk_dirac_eq_zero_or_one_iff
+  /-- **Triviality of the tail σ-algebra of a random walk on an additive group does not depend on
+  the start.** The path tail σ-algebra is trivial for the walk started from `x` exactly when it is
+  trivial for the walk started from `y`. -/]
+theorem forall_pathTail_markovChainLaw_multiplicativeWalk_dirac_eq_zero_or_one_iff (μ : Measure G)
     [IsProbabilityMeasure μ] (x y : G) :
     (∀ A, MeasurableSet[pathTail G] A →
       markovChainLaw (dirac x) μ.multiplicativeWalk A = 0 ∨
@@ -118,13 +128,18 @@ theorem pathTail_zero_or_one_markovChainLaw_multiplicativeWalk_dirac_iff (μ : M
     tailProcess_le_ambient 0 fun k _ => measurable_pi_apply k
   have hmul (g : G) : Measurable[pathTail G, pathTail G] fun (ω : ℕ → G) n => g * ω n :=
     measurable_pathTail_of_semiconj (by fun_prop) fun _ => rfl
-  exact ⟨fun h _ hA => zero_or_one_markovChainLaw_multiplicativeWalk_dirac_of hm hmul μ h hA,
-    fun h _ hA => zero_or_one_markovChainLaw_multiplicativeWalk_dirac_of hm hmul μ h hA⟩
+  exact ⟨fun h _ hA =>
+      markovChainLaw_multiplicativeWalk_dirac_eq_zero_or_one_of_forall hm hmul μ h hA,
+    fun h _ hA => markovChainLaw_multiplicativeWalk_dirac_eq_zero_or_one_of_forall hm hmul μ h hA⟩
 
-/-- **The shift-invariant σ-algebra of a random walk on a group does not depend on the start.**
-The shift-invariant σ-algebra of path space is trivial for the walk started from `x` exactly when
-it is trivial for the walk started from `y`. -/
-theorem invariants_zero_or_one_markovChainLaw_multiplicativeWalk_dirac_iff (μ : Measure G)
+/-- **Triviality of the shift-invariant σ-algebra of a random walk on a group does not depend on
+the start.** The shift-invariant σ-algebra of path space is trivial for the walk started from `x`
+exactly when it is trivial for the walk started from `y`. -/
+@[to_additive forall_invariants_markovChainLaw_additiveWalk_dirac_eq_zero_or_one_iff
+  /-- **Triviality of the shift-invariant σ-algebra of a random walk on an additive group does not
+  depend on the start.** The shift-invariant σ-algebra of path space is trivial for the walk
+  started from `x` exactly when it is trivial for the walk started from `y`. -/]
+theorem forall_invariants_markovChainLaw_multiplicativeWalk_dirac_eq_zero_or_one_iff (μ : Measure G)
     [IsProbabilityMeasure μ] (x y : G) :
     (∀ A, MeasurableSet[MeasurableSpace.invariants (shift G)] A →
       markovChainLaw (dirac x) μ.multiplicativeWalk A = 0 ∨
@@ -136,8 +151,9 @@ theorem invariants_zero_or_one_markovChainLaw_multiplicativeWalk_dirac_iff (μ :
   have hmul (g : G) : Measurable[MeasurableSpace.invariants (shift G),
       MeasurableSpace.invariants (shift G)] fun (ω : ℕ → G) n => g * ω n :=
     MeasurableSpace.measurable_invariants_of_semiconj (by fun_prop) fun _ => rfl
-  exact ⟨fun h _ hA => zero_or_one_markovChainLaw_multiplicativeWalk_dirac_of hm hmul μ h hA,
-    fun h _ hA => zero_or_one_markovChainLaw_multiplicativeWalk_dirac_of hm hmul μ h hA⟩
+  exact ⟨fun h _ hA =>
+      markovChainLaw_multiplicativeWalk_dirac_eq_zero_or_one_of_forall hm hmul μ h hA,
+    fun h _ hA => markovChainLaw_multiplicativeWalk_dirac_eq_zero_or_one_of_forall hm hmul μ h hA⟩
 
 end Group
 
