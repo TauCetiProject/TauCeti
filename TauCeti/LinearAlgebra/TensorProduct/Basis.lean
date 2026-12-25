@@ -45,7 +45,7 @@ consists of pure tensors.
 * `Module.Basis.mem_span_rTensor_of_forall_rTensor_coord_mem`: for a basis of `B` over `A`, an
   element of `B ⊗[R] M` whose coordinates in `A ⊗[R] M` lie in a submodule `W` lies in the span of
   the image of `W`.
-* `TensorProduct.exists_basis_forall_eq_one_tmul`: a scalar extension to a division ring has a basis
+* `TauCeti.exists_basis_forall_eq_one_tmul`: a scalar extension to a division ring has a basis
   of elements `1 ⊗ m`.
 * `TensorProduct.forall_lTensor_eq_zero_iff_mem_range`: for projective `M`, the common kernel of
   the maps `1 ⊗ f_j` is `M ⊗ ⋂ ker f_j`.
@@ -306,18 +306,22 @@ theorem forall_lTensor_eq_zero_iff_mem_range [Module.Projective R M] (f : ι →
     rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp, h0, LinearMap.lTensor_zero,
       LinearMap.zero_apply]
 
+end TensorProduct
+
+namespace TauCeti
+
 /-- **The scalar extension of a module to a division ring `K` has a basis of elements `1 ⊗ m`**,
 since these elements span it. -/
 theorem exists_basis_forall_eq_one_tmul (R K M : Type*) [CommSemiring R] [DivisionRing K]
     [Algebra R K] [AddCommMonoid M] [Module R M] :
     ∃ (s : Set (K ⊗[R] M)) (b : Module.Basis s K (K ⊗[R] M)), ∀ i, ∃ m : M, b i = 1 ⊗ₜ m := by
   let := Module.addCommMonoidToAddCommGroup K (M := K ⊗[R] M)
-  have hspan := (TauCeti.span_one_tmul_eq_top (R := R) (A := K) (X := (id : M → M))
+  have hspan := (span_one_tmul_eq_top (R := R) (A := K) (X := (id : M → M))
     (by rw [Set.range_id, Submodule.span_univ])).ge
   exact ⟨_, .ofSpan hspan, fun i ↦
     (Module.Basis.ofSpan_subset hspan ⟨i, rfl⟩).imp fun _ ↦ Eq.symm⟩
 
-end TensorProduct
+end TauCeti
 
 namespace Submodule
 

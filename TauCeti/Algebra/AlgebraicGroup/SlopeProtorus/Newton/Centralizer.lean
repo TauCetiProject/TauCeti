@@ -30,10 +30,11 @@ form of `MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul`.
 Fix `π ≠ 0` in `L` with `σ π = π`; slopes are taken with respect to `π`. Suppose that `L ⊗[E] H`,
 for the coordinate ring `H` of `G`, is the direct sum of the slope spaces of `b ∘ (σ ⊗ id)`, so that
 the Newton morphism `ν_b : D → G` is defined over `L` (`TauCeti.SlopeProtorus.newtonHom`). The
-values of `ν_b` act on slope spaces by scalars. The operator `b ∘ (σ ⊗ id)` preserves the slope spaces, and so does every element of `J_b`. Therefore
-`ν_b` descends to a homomorphism `D → J_b` over `E`, whose image is central. This file constructs
-it on points, as a homomorphism `D(A) → J_b(A)` natural in the `E`-algebra `A`. It does not use a
-conjugate of `ν_b` which is defined over `E`.
+values of `ν_b` act on slope spaces by scalars. The operator `b ∘ (σ ⊗ id)` preserves the slope
+spaces, and so does every element of `J_b`. Therefore `ν_b` descends to a homomorphism `D → J_b`
+over `E`, whose image is central. This file constructs it on points, as a homomorphism
+`D(A) → J_b(A)` natural in the `E`-algebra `A`. It does not use a conjugate of `ν_b` which is
+defined over `E`.
 
 If a multiple `r ν_b` is a cocharacter `l` of `G` over `L`, then `l` descends in the same way to a
 central homomorphism `𝔾ₘ → J_b`, on points `Aˣ → J_b(A)`. If `G` is of finite type, such a multiple
@@ -172,7 +173,7 @@ theorem sigmaCentralizerHom_mem_center (z : WithConv (MonoidAlgebra E X →ₐ[E
   have hφ : IsScalarTower.toAlgHom E L (A ⊗[E] L) = includeRight :=
     AlgHom.ext fun a ↦ right_algebraMap_apply a
   -- The space `A ⊗[E] L` has a basis over `L` of elements `a ⊗ 1`, and `σ` fixes these.
-  obtain ⟨S, e, he⟩ := TensorProduct.exists_basis_forall_eq_one_tmul E L A
+  obtain ⟨S, e, he⟩ := exists_basis_forall_eq_one_tmul E L A
   refine Comodule.commute_of_endOfPoint_slopeSpace (τ := map (AlgHom.id E A) σ)
     (e.map (commRight E L A).toLinearEquiv) (fun j ↦ ?_)
     (fun a ↦ by simp [right_algebraMap_apply]) hs
