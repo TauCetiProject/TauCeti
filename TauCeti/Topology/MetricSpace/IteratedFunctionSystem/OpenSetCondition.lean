@@ -20,8 +20,8 @@ itself and whose images `F i '' U` are pairwise disjoint. This is the separation
 which the attractor of a similarity system has positive Hausdorff measure in its similarity
 dimension (the theorem of Moran and Hutchinson).
 
-The *strong open set condition* for a set `K`, in use the attractor
-(`TauCeti.IFS.StrongOpenSetCondition`), asks in addition that `U` meet `K`. It implies the open set
+The *strong open set condition* for a set `K` (in applications, the attractor of `F`), defined as
+`TauCeti.IFS.StrongOpenSetCondition`, asks in addition that `U` meet `K`. It implies the open set
 condition (`TauCeti.IFS.StrongOpenSetCondition.openSetCondition`).
 
 This file proves the facts about the open set condition that hold in every metric space.
@@ -73,9 +73,9 @@ theorem openSetCondition_iff :
   Iff.rfl
 
 variable (F) in
-/-- An iterated function system satisfies the *strong open set condition* for a set `K`, in use its
-attractor, if some open set `U` that meets `K` is sent into itself by every map, with pairwise
-disjoint images `F i '' U`. -/
+/-- An iterated function system satisfies the *strong open set condition* for a set `K` (in
+applications, the attractor of `F`) if some open set `U` that meets `K` is sent into itself by every
+map, with pairwise disjoint images `F i '' U`. -/
 def StrongOpenSetCondition (K : Set X) : Prop :=
   ∃ U : Set X, IsOpen U ∧ (U ∩ K).Nonempty ∧ (∀ i, MapsTo (F i) U U) ∧
     Pairwise (Disjoint on fun i ↦ F i '' U)
