@@ -169,18 +169,18 @@ over `Ell/B` is rigid exactly when its restriction to `Ell/B'` is. -/
 theorem isRigid_restrict_iff [Surjective p] [Flat p] : (P.restrict p).IsRigid ↔ P.IsRigid := by
   rw [isRigid_iff, isRigid_iff]
   refine ⟨fun h X σ hσ α hα ↦ ?_, fun h X σ hσ α hα ↦ ?_⟩
-  · -- base change `σ` to an arrow `σ'` over the identity, which fixes the pull-back of `α`
+  · -- the base change `σ'` of `σ` lies over the identity and fixes the pull-back of `α`
     let q := X.pullbackHom p
-    have hq : 𝟙 _ ≫ q.base = (q ≫ σ).base := by simp [hσ]
-    let σ' : X.pullback p ⟶ X.pullback p :=
-      EllObj.homOfMap (EllObj.Hom.lift q (q ≫ σ) (𝟙 _) hq)
-        (by rw [EllObj.Hom.lift_base]; exact Category.id_comp _)
-    have hσ' : (EllObj.map p).map σ' ≫ q = q ≫ σ := by
-      rw [EllObj.map_map_homOfMap, EllObj.Hom.lift_comp]
-    -- the identity in `lift_base` is typed over the base of `(EllObj.map p).obj (X.pullback p)`,
-    -- which is that of `X.pullback p` by definition (`EllObj.map_obj_base`)
-    have hb : σ'.base = 𝟙 _ :=
-      (EllObj.homOfMap_base _ _).trans (EllObj.Hom.lift_base q (q ≫ σ) (𝟙 _) hq)
+    let σ' : X.pullback p ⟶ X.pullback p := (EllObj.pullbackFunctor p).map σ
+    have hσ' : (EllObj.map p).map σ' ≫ q = q ≫ σ :=
+      EllObj.map_pullbackFunctor_map_comp_pullbackHom p σ
+    have hb : σ'.base = 𝟙 _ := by
+      have hq := congrArg EllObj.Hom.base hσ'
+      rw [EllObj.comp_base, EllObj.comp_base, EllObj.map_map_base, hσ,
+        EllObj.pullbackHom_base] at hq
+      -- the base of `X.pullback p` is the fibre product, by `EllObj.pullback_base`
+      exact pullback.hom_ext (hq.trans ((Category.comp_id _).trans (Category.id_comp _).symm))
+        (σ'.base_structureMap.trans (Category.id_comp _).symm)
     have h1 : σ' = 𝟙 _ := h σ' hb (P.map q.op α) <| by
       rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, ← Functor.map_comp_apply,
         ← op_comp, hσ', op_comp, Functor.map_comp_apply, hα]
@@ -190,11 +190,7 @@ theorem isRigid_restrict_iff [Surjective p] [Flat p] : (P.restrict p).IsRigid �
     have : Epi q.total := Flat.epi_of_flat_of_surjective _
     refine EllObj.hom_ext ((cancel_epi q.total).1 ?_)
     rw [← EllObj.comp_total, ← hσ', EllObj.id_total, Category.comp_id]
-  · have hσ' : (EllObj.map p).map σ = 𝟙 _ := h _ hσ α hα
-    have h := congrArg EllObj.Hom.total hσ'
-    rw [EllObj.map_map_total, EllObj.id_total] at h
-    -- `h` is typed with the curve of `(EllObj.map p).obj X`, which is that of `X` by definition
-    exact EllObj.hom_ext h
+  · exact (EllObj.map p).map_injective ((h _ hσ α hα).trans ((EllObj.map p).map_id X).symm)
 
 end ModuliProblem
 
