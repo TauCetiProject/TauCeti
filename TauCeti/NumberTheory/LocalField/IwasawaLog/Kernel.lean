@@ -62,8 +62,7 @@ theorem log_eq_zero_iff_mem_pPowerRootsOfUnity {u : Kˣ} (hu : u ∈ unitFiltrat
   have := charP_residueField K p
   rw [← finiteExtensionIwasawaLog_eq_log p hu,
     finiteExtensionIwasawaLog_eq_zero_iff p (unitFiltration_antitone (Nat.zero_le 1) hu)]
-  rw [← mem_torsion_unitFiltration_one_iff p ⟨u, hu⟩, CommGroup.mem_torsion,
-    ← Submonoid.isOfFinOrder_coe]
+  exact isOfFinOrder_iff_mem_pPowerRootsOfUnity p hu
 
 /-- The kernel of the `ℤ_[p]`-linear logarithm `TauCeti.principalUnitIwasawaLog` on `U(K,1)`
 is the group of `p`-power roots of unity of `K`, which lies in `U(K,1)` by
