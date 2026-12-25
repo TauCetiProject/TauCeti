@@ -34,6 +34,8 @@ interior of the domain of `Λ`, and it extends the bound from compact to closed 
 
 ## Main results
 
+* `TauCeti.Probability.convex_epigraph_of_tendsto_log_lintegral_exp`: a pointwise limit of
+  normalized log-moments at inverse speeds `ε` has a convex real epigraph.
 * `TauCeti.Probability.isExponentiallyTight_of_limsup_lintegral_exp_inner_le`: exponential
   moments of finite rate near `0` give exponential tightness in finite dimension.
 * `TauCeti.Probability.limsup_coe_mul_log_measure_le_legendreRate_of_isClosed`: the closed-set
@@ -56,6 +58,27 @@ open Filter Topology MeasureTheory Set TauCeti
 open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace TauCeti.Probability
+
+/-! ### Convexity of the limit -/
+
+section Seminormed
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E]
+
+/-- If the normalized log-moments `ε log ∫ exp (⟪t, x⟫ / ε) dμ` of measures `μ i` at inverse
+speeds `ε i` converge in `EReal` to `Λ t` for every `t` along a nontrivial filter, then `Λ` has a
+convex real epigraph. -/
+theorem convex_epigraph_of_tendsto_log_lintegral_exp {ι : Type*} {l : Filter ι} [l.NeBot]
+    {ε : ι → ℝ≥0} {μ : ι → Measure E} {Λ : E → EReal}
+    (hΛ : ∀ t, Tendsto (fun i ↦ ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (⟪t, x⟫ / ε i)) ∂μ i)) l (𝓝 (Λ t))) :
+    Convex ℝ {p : E × ℝ | Λ p.1 ≤ p.2} :=
+  convex_epigraph_of_tendsto (.of_forall fun i ↦ by
+    simpa only [inv_inv, div_eq_inv_mul] using
+      convex_epigraph_inv_mul_log_lintegral_exp (inv_nonneg.2 (ε i).coe_nonneg) (μ i)) hΛ
+
+end Seminormed
 
 section Normed
 

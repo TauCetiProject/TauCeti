@@ -40,8 +40,9 @@ therefore the sum over the jumps `∑ s ∈ (a, t], r (f(s-), f s)`, which conve
   along `atTop` on `Set.Iio s`. It is the limit from the left when `s` is a limit of earlier times,
   and the value of `f` at the predecessor of `s` when there is one, so that `f s - f(s-)` is the
   jump of `f` in continuous time and its increment in discrete time. The statements take a function
-  `g` with `g s = f(s-)` for `s ∈ (a, t]`. One exists by `IsCadlag.exists_tendsto_atTop_Iio`, and it
-  is `Function.leftLim f` when time is densely ordered (`IsCadlag.tendsto_atTop_Iio_leftLim`).
+  `g` with `g s = f(s-)` for `s ∈ (a, t]`. One exists by
+  `IsCadlag.exists_forall_tendsto_coe_Iio_atTop`, and it is `Function.leftLim f` when time is
+  densely ordered (`IsCadlag.tendsto_atTop_Iio_leftLim`).
 
 ## Main results
 

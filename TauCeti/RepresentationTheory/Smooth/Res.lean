@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Rep.Res
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import TauCeti.RepresentationTheory.Smooth.Abelian
 public import TauCeti.RepresentationTheory.Smooth.Category
 import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 
@@ -192,6 +193,16 @@ theorem resFunctorCompIso_inv_app_hom_hom_apply (φ : H →ₜ* G) (ψ : K →�
     (V : SmoothRep.{w} A G) (v : V.obj.V) :
     ((resFunctorCompIso A φ ψ).inv.app V).hom.hom v = v :=
   rfl
+
+/-- **Restriction preserves epimorphisms**, since it does not change the underlying linear map.
+Separately continuous multiplication on `G` makes the epimorphisms of `SmoothRep A G`
+surjective; nothing is needed of the multiplication of `H`. -/
+instance preservesEpimorphisms_resFunctor {A : Type u} [Ring A] [SeparatelyContinuousMul G]
+    (φ : H →ₜ* G) : (resFunctor.{w} A φ).PreservesEpimorphisms :=
+  have : (resFunctor.{w} A φ ⋙ ι A H).PreservesEpimorphisms := by
+    rw [resFunctor_comp_ι]
+    infer_instance
+  Functor.preservesEpimorphisms_of_preserves_of_reflects _ (ι A H)
 
 end SmoothRep
 
