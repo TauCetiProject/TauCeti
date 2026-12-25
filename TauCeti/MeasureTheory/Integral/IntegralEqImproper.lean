@@ -66,7 +66,9 @@ on the three pieces (`TauCeti.norm_integral_Ioi_le_of_three_pieces`).
 The integrals of a function integrable on a strip `ℝ × T` over the rectangles `[a i, b i] × T`
 converge to its integral over the strip as `a i → -∞` and `b i → ∞`
 (`TauCeti.tendsto_setIntegral_Icc_prod`). Likewise the rectangles `[a, b i] × T` exhaust the
-half-strip `[a, ∞) × T` as `b i → ∞` (`TauCeti.tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod`).
+half-strip `[a, ∞) × T` as `b i → ∞` (`TauCeti.tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod`),
+and the rectangles `[a i, b] × T` exhaust the half-strip `(-∞, b] × T` as `a i → -∞`
+(`TauCeti.tendsto_setIntegral_Icc_prod_setIntegral_Iic_prod`).
 
 If nonnegative functions `f` and `g` satisfy `∫_{φ i} f ≤ ∫_{φ i} g + e i` along an exhaustion `φ`
 with errors `e i → 0`, and `g` is integrable, then `f` is integrable with `∫ f ≤ ∫ g`
@@ -572,6 +574,23 @@ theorem tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod {ι β F : Type*} [Mea
   refine (hφ.integral_tendsto_of_countably_generated hf).congr fun i ↦ ?_
   rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
     inter_eq_left.2 (prod_mono Icc_subset_Ici_self subset_rfl)]
+
+/-- **Integrals over a negative half-strip are limits over its truncations.** Let `T` be measurable
+and `f` integrable on the half-strip `(-∞, b] × T`. If `a i → -∞` along a countably generated
+filter, the integrals of `f` over the rectangles `[a i, b] × T` converge to its integral over the
+half-strip. -/
+theorem tendsto_setIntegral_Icc_prod_setIntegral_Iic_prod {ι β F : Type*} [MeasurableSpace β]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure (ℝ × β)} {l : Filter ι}
+    [l.IsCountablyGenerated] {a : ι → ℝ} {b : ℝ} (ha : Tendsto a l atBot) {T : Set β}
+    (hT : MeasurableSet T) {f : ℝ × β → F} (hf : IntegrableOn f (Iic b ×ˢ T) μ) :
+    Tendsto (fun i ↦ ∫ z in Icc (a i) b ×ˢ T, f z ∂μ) l (𝓝 (∫ z in Iic b ×ˢ T, f z ∂μ)) := by
+  have hφ : AECover (μ.restrict (Iic b ×ˢ T)) l fun i ↦ Icc (a i) b ×ˢ T :=
+    aecover_restrict_of_ae_imp (measurableSet_Iic.prod hT) (ae_of_all _ fun z hz ↦
+      (ha.eventually_le_atBot z.1).mono fun _ h ↦ ⟨⟨h, hz.1⟩, hz.2⟩)
+      fun _ ↦ measurableSet_Icc.prod hT
+  refine (hφ.integral_tendsto_of_countably_generated hf).congr fun i ↦ ?_
+  rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
+    inter_eq_left.2 (prod_mono Icc_subset_Iic_self subset_rfl)]
 
 /-- **Integrability over a strip from bounded truncations.** Let `T ⊆ ℝ` be measurable and `f`
 nonnegative on the strip `ℝ × T` and integrable on each truncation `[-n, n] × T`. If the integrals

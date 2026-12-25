@@ -457,9 +457,8 @@ theorem IsNondegenerate.apply_eq_apply_zero_of_boundary_exact {E₀ H₀ N : Typ
     (hbd : ∀ t ∈ Icc (0 : ℝ) 1, u (cos (2 * π * t), sin (2 * π * t)) = i (c t)) {z : ℝ × ℝ}
     (hz : z.1 ^ 2 + z.2 ^ 2 ≤ 1) : u z = u 0 := by
   refine hω.apply_eq_apply_zero_of_pathIntegral_eq_zero hα hu J hJ hhol ?_ hz
-  rw [pathIntegral_congr_of_eqOn_uIoo (γ' := i ∘ c) fun t ht ↦
-      hbd t (Ioo_subset_Icc_self (by rwa [uIoo_of_le zero_le_one] at ht)),
-    pathIntegral_comp_eq_sub_of_mpullback_eq hi hf hL hc, hc₀₁, sub_self]
+  exact pathIntegral_eq_zero_of_eqOn_comp_of_mpullback_eq hi hf hL hc hc₀₁
+    (by rwa [uIcc_of_le zero_le_one])
 
 /-! ### Sphere bubbles in a weakly exact manifold -/
 
