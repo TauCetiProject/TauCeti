@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Distribution.SchwartzSpace.ApproximateIdentity
 import TauCeti.MeasureTheory.Integral.MaximalFunction.Nontangential
 import TauCeti.MeasureTheory.Integral.Radial.Shift
@@ -37,7 +36,7 @@ maximal function of `f`.
 
 public section
 
-open MeasureTheory Metric Module Set TauCeti
+open MeasureTheory Module Set TauCeti
 open ContinuousLinearMap (lsmul)
 open scoped Convolution ENNReal NNReal SchwartzMap
 
@@ -46,41 +45,6 @@ namespace SchwartzMap
 variable {𝕜 E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-
-private theorem exists_aemeasurable_minorant_eNorm_convolution_le {G W : Type*}
-    [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-    [NormedAddCommGroup W] [NormedSpace ℝ W] [NormedSpace 𝕜 W]
-    (μ : Measure E) [μ.IsAddHaarMeasure] (L : G →L[𝕜] F →L[𝕜] W)
-    {k : E → G} (hk : Continuous k) (f : E → F) (y : E) :
-    ∃ g : E → ℝ, AEMeasurable (fun z ↦ ‖g z‖ₑ) μ ∧ (∀ z, ‖g z‖ₑ ≤ ‖f z‖ₑ) ∧
-      ‖(k ⋆[L, μ] f) y‖ₑ ≤ ‖L‖ₑ * ∫⁻ t, ‖k t‖ₑ * ‖g (y - t)‖ₑ ∂μ := by
-  by_cases hh : Integrable (fun t ↦ L (k t) (f (y - t))) μ
-  · refine ⟨fun z ↦ ‖L (k (y - z)) (f z)‖ / (‖L‖ * ‖k (y - z)‖), ?_, fun z ↦ ?_, ?_⟩
-    · have h1 : AEMeasurable (fun z ↦ ‖L (k (y - z)) (f z)‖) μ := by
-        simpa only [Function.comp_def, sub_sub_cancel] using
-          hh.aestronglyMeasurable.norm.aemeasurable.comp_quasiMeasurePreserving
-            (Measure.measurePreserving_sub_left μ y).quasiMeasurePreserving
-      have h2 : Measurable (fun z ↦ ‖L‖ * ‖k (y - z)‖) :=
-        measurable_const.mul (hk.norm.measurable.comp (measurable_const.sub measurable_id))
-      exact (h1.div h2.aemeasurable).eNorm
-    · rw [← ofReal_norm, ← ofReal_norm, Real.norm_of_nonneg (by positivity)]
-      refine ENNReal.ofReal_le_ofReal ?_
-      by_cases hd : ‖L‖ * ‖k (y - z)‖ = 0
-      · simp [hd]
-      · exact (div_le_iff₀ (lt_of_le_of_ne (by positivity) (Ne.symm hd))).2
-          ((L.le_opNorm₂ (k (y - z)) (f z)).trans_eq (mul_comm _ _))
-    · rw [← lintegral_const_mul' _ _ eNorm_ne_top]
-      refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun t ↦ ?_)
-      by_cases hd : ‖L‖ * ‖k t‖ = 0
-      · have h0 : ‖L (k t) (f (y - t))‖ = 0 :=
-          le_antisymm ((L.le_opNorm₂ _ _).trans (by simp [hd])) (norm_nonneg _)
-        simp [← ofReal_norm, h0]
-      · simp only [← ofReal_norm]
-        rw [Real.norm_of_nonneg (by positivity), ← ENNReal.ofReal_mul (norm_nonneg _),
-          ← ENNReal.ofReal_mul (norm_nonneg _), ← mul_assoc]
-        simp only [sub_sub_cancel, mul_div_cancel₀ _ hd, le_rfl]
-  · exact ⟨fun _ ↦ 0, aemeasurable_const, fun _ ↦ by simp,
-      by simp [convolution_def, integral_undef hh]⟩
 
 /-- **Nontangential maximal bound for vector-valued Schwartz kernels.** For a Schwartz function
 `Φ : 𝓢(E, G)` on a real normed space `E` of finite dimension `n`, an additive Haar measure `μ`,
@@ -107,17 +71,19 @@ theorem exists_eNorm_convolution_dilate_le_eNorm_mul_maximalFunction {G W : Type
   refine ⟨(∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ).toNNReal, fun {c} hc {f x y} hxy ↦ ?_⟩
   have hc' : 0 < |c| := abs_pos.2 hc
   rw [ENNReal.coe_toNNReal hfin]
-  obtain ⟨g, hg_meas, hg_le, hconv⟩ := exists_aemeasurable_minorant_eNorm_convolution_le μ L
-    (|c ^ finrank ℝ E| • Φ.dilate hc).continuous f y
   -- The kernel `Φ_c` is the dilate by `|c|` of `z ↦ Φ (± z)`, with the sign of `c`.
-  have key := lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction_of_dist_le
-    (k := fun z ↦ Φ (c • |c|⁻¹ • z)) hρ (ae_of_all μ fun z ↦ (hle _).trans_eq (by
+  have hker : ⇑(|c ^ finrank ℝ E| • Φ.dilate hc) =
+      fun z ↦ (|c|⁻¹ ^ finrank ℝ E)⁻¹ • Φ (c • |c|⁻¹ • |c|⁻¹⁻¹ • z) := by
+    ext z
+    simp only [smul_apply, dilate_apply, abs_pow, inv_pow, inv_inv, inv_smul_smul₀ hc'.ne']
+  rw [hker]
+  exact eNorm_convolution_dilation_le_eNorm_mul_lintegral_mul_maximalFunction_of_dist_le L
+    (k := fun z ↦ Φ (c • |c|⁻¹ • z)) hρ
+    (Φ.continuous.comp (by fun_prop)).eNorm.measurable.aemeasurable
+    (ae_of_all μ fun z ↦ (hle _).trans_eq (by
       rw [norm_smul, norm_smul, norm_inv, Real.norm_eq_abs, Real.norm_eq_abs, abs_abs,
-        mul_inv_cancel_left₀ hc'.ne'])) hg_meas (inv_pos.2 hc')
-    (show dist y x ≤ α * |c|⁻¹ by rwa [← div_eq_mul_inv, le_div_iff₀' hc'])
-  refine hconv.trans <| mul_le_mul_right ((lintegral_congr fun z ↦ ?_).trans_le key) _ |>.trans <|
-    mul_le_mul_right (mul_le_mul_right (maximalFunction_mono_ae (.of_forall hg_le)) _) _
-  simp only [smul_apply, dilate_apply, abs_pow, inv_pow, inv_inv, inv_smul_smul₀ hc'.ne']
+        mul_inv_cancel_left₀ hc'.ne'])) (inv_pos.2 hc')
+    (by rwa [← div_eq_mul_inv, le_div_iff₀' hc'])
 
 /-- **Nontangential maximal bound for scalar Schwartz kernels.** For a scalar-valued Schwartz
 function `Φ : 𝓢(E, 𝕜)` on a real normed space `E` of finite dimension `n`, an additive Haar
