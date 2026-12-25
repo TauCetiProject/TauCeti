@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Order.Group.End
+import Mathlib.Order.Iterate
 
 /-!
 # Relation automorphisms as permutations
@@ -16,6 +17,9 @@ composition. This file records that forgetting to the underlying permutation, `R
 preserves the identity (`RelIso.toEquiv_one`) and multiplication (`RelIso.toEquiv_mul`). Together
 with `RelIso.toEquiv_injective`, this turns an identity between the underlying permutations into
 an identity between the automorphisms.
+
+An order automorphism of a linear order and its nonzero powers have the same fixed points
+(`OrderIso.pow_apply_eq_self_iff` and `OrderIso.zpow_apply_eq_self_iff`).
 -/
 
 public section
@@ -36,3 +40,28 @@ theorem toEquiv_mul (e₁ e₂ : r ≃r r) :
   rfl
 
 end RelIso
+
+namespace OrderIso
+
+variable {α : Type*} [LinearOrder α]
+
+/-- A nonzero natural power of an order automorphism of a linear order has the same fixed points as
+the automorphism. -/
+@[simp]
+theorem pow_apply_eq_self_iff (e : α ≃o α) {n : ℕ} (hn : n ≠ 0) {x : α} :
+    (e ^ n) x = x ↔ e x = x := by
+  rw [hom_coe_pow (fun e : α ≃o α ↦ ⇑e) RelIso.coe_one RelIso.coe_mul e n]
+  simpa using (Function.Commute.id_right (f := e)).iterate_pos_eq_iff_map_eq e.monotone
+    strictMono_id (Nat.pos_of_ne_zero hn) (x := x)
+
+/-- A nonzero integer power of an order automorphism of a linear order has the same fixed points as
+the automorphism. -/
+@[simp]
+theorem zpow_apply_eq_self_iff (e : α ≃o α) {n : ℤ} (hn : n ≠ 0) {x : α} :
+    (e ^ n) x = x ↔ e x = x := by
+  rcases Int.natAbs_eq n with h | h <;> rw [h]
+  · rw [zpow_natCast, pow_apply_eq_self_iff _ (Int.natAbs_ne_zero.2 hn)]
+  · rw [zpow_neg, zpow_natCast, ← pow_apply_eq_self_iff e (Int.natAbs_ne_zero.2 hn),
+      ← (e ^ n.natAbs).apply_eq_iff_eq, RelIso.apply_inv_self, eq_comm]
+
+end OrderIso
