@@ -37,6 +37,11 @@ abbrev GridIndex (enlarged : Bool) (r t i j : ℕ) :=
   Fin (r + enlarged.toNat) ⊕
     ((Fin i × Fin (t + enlarged.toNat)) ⊕ (Fin j × Fin (t - enlarged.toNat)))
 
+/-- Equality of grid indices is decidable. Instance search does not find this within its default
+size for a product of two grid index types, as in the coordinates of `Hom` between two nodes. -/
+instance (enlarged : Bool) (r t i j : ℕ) : DecidableEq (GridIndex enlarged r t i j) :=
+  inferInstanceAs (DecidableEq (Fin _ ⊕ ((Fin i × Fin _) ⊕ (Fin j × Fin _))))
+
 /-- The sign on a base index `n`: for `a = n + 1 - k` (truncated subtraction), the exponent
 of `-1` is `o + a + min (a - o) j`, where `o` is the offset. -/
 def gridBaseSign (k o j n : ℕ) : ℤˣ :=

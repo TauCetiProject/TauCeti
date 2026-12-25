@@ -5,162 +5,112 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import TauCeti.Probability.Process.SimpleProcess.MapTime
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Data.Finset.Max
-import TauCeti.Order.Monotone.Basic
-import TauCeti.Topology.Order.Grid
+public import TauCeti.Probability.Process.SimpleProcess.Basic
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.CountableMeasures
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.Probability.Process.SimpleProcess.Density
 
 /-!
-# Approximating simple processes from the right
+# Approximation by simple processes for countably many measures
 
-Let `Z` be a process with right-continuous paths, dominated by an integrable random variable, and
-let `V` be a simple process. If the endpoints of the intervals of `V`, stopped at a time `T`, are
-moved to the right in `[⊥, T]` by monotone maps `φ n` which converge pointwise to the identity on
-`[⊥, T]`, then the elementary integrals `(V.mapTime (φ n) _ ●[B] Z) T` converge to `(V ●[B] Z) T`,
-pointwise and in expectation. The moved processes satisfy the same bounds as `V`.
+Let `𝓕` be a filtration indexed by a linear order `ι` with a least element and a countable cofinal
+sequence, and let `ν k` be countably many finite measures on `ι × Ω`. A strongly predictable process
+`V` which is in `Lᵖ(ν k)` for every `k`, `1 ≤ p < ∞`, is approximated by a single sequence of simple
+processes `W n` in all the spaces `Lᵖ(ν k)`, at any prescribed rate: `‖W n - V‖ ≤ C k * ε n` in
+`Lᵖ(ν k)`, with a constant depending on `k` but not on `n`.
 
-The main application takes for `φ n` the map which rounds a time up to a finite grid `D n`. It
-shows that a bound on the expectations `E[(V ●[B] Z) T]`, uniform over the simple processes `V`
-bounded by `1`, only has to be proved for the `V` whose endpoints belong to one of the grids. On a
-grid, such expectations are controlled by discrete-time arguments. This is the passage from
-discrete to continuous time in the proof of the Bichteler–Dellacherie theorem by Beiglböck and
-Siorpaes.
+This is the approximation used to construct a stochastic integral `∫ V dX` of a process `V` which is
+square-integrable only locally. The measures `ν k` then control the integral up to the `k`-th time
+of a localizing sequence, and one sequence of simple processes serves all these times.
 
 ## Main statements
 
-* `TauCeti.SimpleProcess.tendsto_integral_mapTime_apply`: pointwise convergence of the elementary
-  integrals.
-* `TauCeti.SimpleProcess.tendsto_integral_integral_mapTime`: convergence of their expectations.
-* `TauCeti.SimpleProcess.integral_integral_le_of_forall_grid`: a bound on the expectations of the
-  elementary integrals of the simple processes bounded by `1` with endpoints in a grid extends to
-  all simple processes bounded by `1`.
+* `TauCeti.SimpleProcess.exists_seq_forall_eLpNorm_sub_le`: approximation at a prescribed rate in
+  all the spaces `Lᵖ(ν k)`.
+* `MeasureTheory.IsStronglyPredictable.exists_seq_simpleProcess_forall_lintegral_sub_le`: the case
+  `p = 2`, with the integrals `∫ ‖W n - V‖² dν k`.
+* `TauCeti.SimpleProcess.exists_seq_forall_tsum_eLpNorm_sub_ne_top`: approximation with summable
+  errors.
 
 ## References
 
-* M. Beiglböck, P. Siorpaes, *Riemann-integration and a new proof of the Bichteler–Dellacherie
-  theorem*, Stochastic Processes and their Applications 124 (2014), 1226–1235.
+* M. Métivier, *Semimartingales: a course on stochastic processes*, de Gruyter, 1982, §24.1,
+  Lemma 1.
 
 ## Provenance
 
-`integral_integral_le_of_forall_grid` is adapted from brownian-motion
-(https://github.com/RemyDegenne/brownian-motion), commit
+The approximation by one sequence for a weighted sum of the measures is adapted from
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
-`BrownianMotion/BichtelerDellacherie/Approximation.lean` by Rémy Degenne, declaration
-`integral_integral_le_of_forall_grid`. There the approximating processes are built on the
-intervals between consecutive endpoints of `V`; here the intervals of `V` are moved directly.
+`BrownianMotion/Integral/Construction.lean` by Rémy Degenne, declaration `exists_isApproxSeq`. There
+the exponent is `2` and the measures are those of a control process.
 -/
 
 public section
 
-noncomputable section
+open MeasureTheory Filter Function
+open scoped ENNReal
 
-open MeasureTheory Filter Topology
+namespace TauCeti.SimpleProcess
 
-namespace TauCeti
+variable {ι Ω E κ : Type*} [LinearOrder ι] [OrderBot ι] [(atTop : Filter ι).IsCountablyGenerated]
+  [TopologicalSpace ι] [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+  {mΩ : MeasurableSpace Ω} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {𝓕 : Filtration ι mΩ} [Countable κ] {ν : κ → Measure (ι × Ω)} [∀ k, IsFiniteMeasure (ν k)]
+  {V : ι → Ω → E}
 
-namespace SimpleProcess
+/-- **Approximation for countably many measures.** A strongly predictable process `V` which is in
+`Lᵖ(ν k)` for countably many finite measures `ν k`, `1 ≤ p < ∞`, is approximated by a sequence of
+simple processes in all the spaces `Lᵖ(ν k)`, at any prescribed rate `ε`. -/
+theorem exists_seq_forall_eLpNorm_sub_le {p : ℝ≥0∞} (hp_one : 1 ≤ p) (hp : p ≠ ∞)
+    (hV : IsStronglyPredictable 𝓕 V) (hV_mem : ∀ k, MemLp (uncurry V) p (ν k)) {ε : ℕ → ℝ≥0∞}
+    (hε : ∀ n, ε n ≠ 0) :
+    ∃ W : ℕ → SimpleProcess E 𝓕, ∀ k, ∃ C : ℝ≥0∞, C ≠ ∞ ∧
+      ∀ n, eLpNorm (uncurry ⇑(W n) - uncurry V) p (ν k) ≤ C * ε n := by
+  obtain ⟨μ, hμ, hVμ, hle⟩ := exists_isFiniteMeasure_memLp_forall_le_smul hp hV_mem
+  choose W hW using fun n ↦ exists_eLpNorm_sub_lt hp_one hp hV hVμ (hε n)
+  refine ⟨W, fun k ↦ ?_⟩
+  obtain ⟨c, hc, hck⟩ := hle k
+  refine ⟨c ^ (1 / p).toReal, ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg hc, fun n ↦ ?_⟩
+  rw [eLpNorm_sub_comm]
+  exact (eLpNorm_le_of_measure_le_smul hck).trans (mul_le_mul_right (hW n).le _)
 
-variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω}
-  {P : Measure Ω} {𝓕 : Filtration ι mΩ}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [NormedAddCommGroup G] [NormedSpace ℝ G] {B : E →L[ℝ] F →L[ℝ] G}
+/-- A strongly predictable process `V` with `∫ ‖V‖² dν k < ∞` for countably many finite measures
+`ν k` is approximated by a sequence of simple processes `W n` such that `∫ ‖W n - V‖² dν k` is at
+most `C k * ε n` for every `k` and `n`, with finite constants `C k`, for any prescribed positive
+sequence `ε`. In particular these integrals tend to zero for every `k` if `ε` does. -/
+theorem _root_.MeasureTheory.IsStronglyPredictable.exists_seq_simpleProcess_forall_lintegral_sub_le
+    (hV : IsStronglyPredictable 𝓕 V)
+    (hV_lt : ∀ k, ∫⁻ q, ‖V q.1 q.2‖ₑ ^ 2 ∂ν k < ∞) {ε : ℕ → ℝ≥0∞} (hε : ∀ n, ε n ≠ 0) :
+    ∃ W : ℕ → SimpleProcess E 𝓕, ∀ k, ∃ C : ℝ≥0∞, C ≠ ∞ ∧
+      ∀ n, ∫⁻ q, ‖W n q.1 q.2 - V q.1 q.2‖ₑ ^ 2 ∂ν k ≤ C * ε n := by
+  have hVm (k : κ) : AEStronglyMeasurable (uncurry V) (ν k) :=
+    (hV.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).aestronglyMeasurable
+  obtain ⟨W, hW⟩ := exists_seq_forall_eLpNorm_sub_le (ν := ν) (ε := fun n ↦ ε n ^ ((2 : ℕ)⁻¹ : ℝ))
+    one_le_two ENNReal.ofNat_ne_top hV
+    (fun k ↦ (hVm k).memLp_two_iff_lintegral_enorm_sq_lt_top.2 (hV_lt k)) (by simp [hε])
+  refine ⟨W, fun k ↦ ?_⟩
+  obtain ⟨C, hC, hCW⟩ := hW k
+  refine ⟨C ^ 2, ENNReal.pow_ne_top hC, fun n ↦ ?_⟩
+  have h := pow_le_pow_left₀ zero_le (hCW n) 2
+  rw [mul_pow, ENNReal.rpow_inv_natCast_pow two_ne_zero,
+    eLpNorm_two_sq_eq_lintegral (((W n).memLp 2 (ν k)).aestronglyMeasurable.sub (hVm k))] at h
+  simpa only [Pi.sub_apply, uncurry_def] using h
 
-section Tendsto
+/-- A strongly predictable process `V` which is in `Lᵖ(ν k)` for countably many finite measures
+`ν k`, `1 ≤ p < ∞`, is approximated by a sequence of simple processes with summable errors in all
+the spaces `Lᵖ(ν k)`. -/
+theorem exists_seq_forall_tsum_eLpNorm_sub_ne_top {p : ℝ≥0∞} (hp_one : 1 ≤ p) (hp : p ≠ ∞)
+    (hV : IsStronglyPredictable 𝓕 V) (hV_mem : ∀ k, MemLp (uncurry V) p (ν k)) :
+    ∃ W : ℕ → SimpleProcess E 𝓕,
+      ∀ k, ∑' n, eLpNorm (uncurry ⇑(W n) - uncurry V) p (ν k) ≠ ∞ := by
+  obtain ⟨W, hW⟩ := exists_seq_forall_eLpNorm_sub_le hp_one hp hV hV_mem (ε := fun n ↦ 2⁻¹ ^ n)
+    (by simp)
+  refine ⟨W, fun k ↦ ?_⟩
+  obtain ⟨C, hC, hCW⟩ := hW k
+  refine ne_top_of_le_ne_top (ENNReal.mul_ne_top hC (b := ∑' n : ℕ, 2⁻¹ ^ n) ?_)
+    ((tsum_le_tsum hCW).trans_eq ENNReal.tsum_mul_left)
+  exact (tsum_geometric_lt_top.2 (by simp)).ne
 
-variable [TopologicalSpace ι] {α : Type*} {l : Filter α} {φ : α → ι → ι} {T : ι}
-
-/-- **Pointwise approximation from the right**: if monotone maps `φ n` with values in `[⊥, T]` move
-the times of `[⊥, T]` to the right and converge pointwise to the identity on `[⊥, T]`, then for a
-right-continuous path of `X` the elementary integrals at `T` of the processes `V.mapTime (φ n) _`
-converge to the elementary integral of `V`. -/
-theorem tendsto_integral_mapTime_apply (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {ω : Ω}
-    (hX : IsRightContinuous (X · ω)) (hφ : ∀ n, Monotone (φ n)) (hφT : ∀ n s, φ n s ≤ T)
-    (hle : ∀ n, ∀ s ≤ T, s ≤ φ n s) (hlim : ∀ s ≤ T, Tendsto (φ · s) l (𝓝 s)) :
-    Tendsto (fun n ↦ (V.mapTime (φ n) (hφ n) ●[B] X) T ω) l (𝓝 ((V ●[B] X) T ω)) := by
-  have key (s : ι) : Tendsto (fun n ↦ X (φ n s) ω) l (𝓝 (X (min s T) ω)) := by
-    rcases le_total s T with hs | hs
-    · rw [min_eq_left hs]
-      exact (continuousWithinAt_Ioi_iff_Ici.1 (hX s)).tendsto.comp
-        (tendsto_nhdsWithin_iff.2 ⟨hlim s hs, .of_forall fun n ↦ hle n s hs⟩)
-    · have h (n : α) : φ n s = T := (hφT n s).antisymm ((hle n T le_rfl).trans (hφ n hs))
-      simpa only [h, min_eq_right hs] using tendsto_const_nhds
-  simp only [V.integral_mapTime_apply (hφ _) ((hφ _).le_apply_of_apply_lt_apply (hφT _) (hle _)),
-    min_eq_left (hφT _ _), integral_apply V X]
-  exact tendsto_finsetSum _ fun p _ ↦
-    ((B (V.value p ω)).continuous.tendsto _).comp ((key _).sub (key _))
-
-/-- **Approximation from the right, in expectation**: if monotone maps `φ n` with values in
-`[⊥, T]` move the times of `[⊥, T]` to the right and converge pointwise to the identity on
-`[⊥, T]`, and if `Z` has right-continuous paths and is dominated on `[⊥, T]` by an integrable
-function, then the expectations of the elementary integrals at `T` of the processes
-`V.mapTime (φ n) _` converge to the expectation of the elementary integral of `V`. -/
-theorem tendsto_integral_integral_mapTime [l.IsCountablyGenerated] (V : SimpleProcess E 𝓕)
-    {Z : ι → Ω → F} {g : Ω → ℝ} (hg : Integrable g P)
-    (hZ_meas : ∀ t ≤ T, AEStronglyMeasurable (Z t) P)
-    (hZ_le : ∀ t ≤ T, ∀ᵐ ω ∂P, ‖Z t ω‖ ≤ g ω) (hZ : ∀ᵐ ω ∂P, IsRightContinuous (Z · ω))
-    (hφ : ∀ n, Monotone (φ n)) (hφT : ∀ n s, φ n s ≤ T) (hle : ∀ n, ∀ s ≤ T, s ≤ φ n s)
-    (hlim : ∀ s ≤ T, Tendsto (φ · s) l (𝓝 s)) :
-    Tendsto (fun n ↦ ∫ ω, (V.mapTime (φ n) (hφ n) ●[B] Z) T ω ∂P) l
-      (𝓝 (∫ ω, (V ●[B] Z) T ω ∂P)) := by
-  obtain ⟨C, hC⟩ := V.exists_norm_value_le
-  refine tendsto_integral_filter_of_dominated_convergence
-    (fun ω ↦ ∑ _p ∈ V.value.support, ‖B‖ * C * (g ω + g ω)) (.of_forall fun n ↦ ?_)
-    (.of_forall fun n ↦ ?_) (integrable_finsetSum _ fun p _ ↦ (hg.add hg).const_mul _)
-    (hZ.mono fun ω hω ↦ V.tendsto_integral_mapTime_apply hω hφ hφT hle hlim)
-  · exact (integrable_integral_apply _ fun s hs ↦
-      hg.mono' (hZ_meas s hs) (hZ_le s hs)).aestronglyMeasurable
-  · have h_ae : ∀ᵐ ω ∂P, ∀ p ∈ V.value.support,
-        ‖Z (φ n p.2) ω‖ ≤ g ω ∧ ‖Z (φ n p.1) ω‖ ≤ g ω :=
-      (ae_ball_iff V.value.support.countable_toSet).2 fun p _ ↦
-        (hZ_le _ (hφT n _)).and (hZ_le _ (hφT n _))
-    filter_upwards [h_ae] with ω hω
-    rw [V.integral_mapTime_apply (hφ n) ((hφ n).le_apply_of_apply_lt_apply (hφT n) (hle n))]
-    refine norm_sum_le_of_le _ fun p hp ↦ ?_
-    rw [min_eq_left (hφT n _), min_eq_left (hφT n _)]
-    refine (B.le_opNorm₂ _ _).trans ?_
-    have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC p ω)
-    gcongr
-    · exact hC p ω
-    · exact (norm_sub_le _ _).trans (add_le_add (hω p hp).1 (hω p hp).2)
-
-end Tendsto
-
-/-- **Approximation of simple processes by simple processes on grids.** Let `Z` be a process with
-right-continuous paths, dominated on `[⊥, T]` by an integrable function (for instance a constant,
-if `P` is finite). Let `D n` be finite sets of times containing `T`, such that every interval
-`[t, b)` with `t ≤ T` contains a point of `D n` for `n` large; see `TauCeti.exists_grids`.
-If the expectations of the elementary integrals at `T` against `Z` of the simple processes
-bounded by `1` and with endpoints in one of the `D n` are at most `C`, then so is the expectation
-of `(V ●[B] Z) T` for every simple process `V` bounded by `1`.
-
-With `B` the evaluation, the `V` are the simple processes with values in the unit ball of the dual
-of the space of values of `Z`. -/
-theorem integral_integral_le_of_forall_grid [TopologicalSpace ι] [OrderTopology ι]
-    {B : E →L[ℝ] F →L[ℝ] ℝ} {Z : ι → Ω → F} {g : Ω → ℝ} {C : ℝ} {D : ℕ → Finset ι} {T : ι}
-    (hg : Integrable g P) (hZ_meas : ∀ t ≤ T, AEStronglyMeasurable (Z t) P)
-    (hZ_le : ∀ t ≤ T, ∀ᵐ ω ∂P, ‖Z t ω‖ ≤ g ω) (hZ : ∀ᵐ ω ∂P, IsRightContinuous (Z · ω))
-    (hTD : ∀ n, T ∈ D n)
-    (hD : ∀ t ≤ T, ∀ b, t < b → ∀ᶠ n in atTop, ∃ d ∈ D n, d ∈ Set.Ico t b)
-    (h : ∀ n, ∀ V : SimpleProcess E 𝓕, (∀ p ∈ V.value.support, p.1 ∈ D n ∧ p.2 ∈ D n) →
-      (∀ t ω, ‖V t ω‖ ≤ 1) → ∫ ω, (V ●[B] Z) T ω ∂P ≤ C)
-    (V : SimpleProcess E 𝓕) (hV : ∀ t ω, ‖V t ω‖ ≤ 1) :
-    ∫ ω, (V ●[B] Z) T ω ∂P ≤ C := by
-  choose φ hφ hφD using fun n ↦ exists_monotone_isLeast (hTD n)
-  have hφT (n : ℕ) (s : ι) : φ n s ≤ T := (hφD n s).2 ⟨hTD n, min_le_right _ _⟩
-  have hle (n : ℕ) (s : ι) (hs : s ≤ T) : s ≤ φ n s := by
-    simpa only [min_eq_left hs, Set.mem_Ici] using (hφD n s).1.2
-  have hlim (s : ι) (hs : s ≤ T) : Tendsto (φ · s) atTop (𝓝 s) :=
-    tendsto_of_forall_isLeast (D := fun n ↦ ↑(D n)) (hD s hs) fun n ↦ by
-      simpa only [min_eq_left hs] using hφD n s
-  refine le_of_tendsto' (V.tendsto_integral_integral_mapTime hg hZ_meas hZ_le hZ hφ hφT hle hlim)
-    fun n ↦ h n _ (fun q hq ↦ ?_) fun t ω ↦ ?_
-  · obtain ⟨p, -, rfl⟩ := exists_of_mem_support_value_mapTime hq
-    exact ⟨(hφD n _).1.1, (hφD n _).1.1⟩
-  · exact V.norm_mapTime_apply_le (hφ n) ((hφ n).le_apply_of_apply_lt_apply (hφT n) (hle n))
-      (fun t ↦ hV t ω) t
-
-end SimpleProcess
-
-end TauCeti
+end TauCeti.SimpleProcess

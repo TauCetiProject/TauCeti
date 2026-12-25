@@ -10,7 +10,6 @@ public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Multilinear.Family
-import TauCeti.RingTheory.Idempotents.Corner.Peirce
 
 /-!
 # Type `DA` bimodules and associativity of the box tensor product
@@ -975,35 +974,41 @@ structure IsIdemBalanced (idemA : Y → T) : Prop where
 
 variable {ιA} {X : Type*} [Fintype X] [DecidableEq X] (N : TypeDStructure dA ιA X) {idemA : Y → T}
 
-/-- For a balanced bimodule compatible with the right idempotents, over orthogonal idempotents,
-the coefficient on the inputs `ιA uᵢ * aᵢ * ιA vᵢ` vanishes unless `u₁ = idemA y`,
-`vₙ = idemA y'` and `vᵢ = uᵢ₊₁` in between. -/
-private theorem coeff_idem_mul_mul_idem_eq_zero (hb : P.IsIdemBalanced ιA idemA)
-    (hP : P.IsRightIdemCompatible ιA idemA) (hιι : ∀ s, ιA s * ιA s = ιA s)
-    (hιo : ∀ s t, s ≠ t → ιA s * ιA t = 0) {m : ℕ} (a : Fin (m + 1) → A)
-    (r : Fin (m + 1) → T × T) {y y' : Y} (hr : ¬((r 0).1 = idemA y ∧
-      (r (Fin.last m)).2 = idemA y' ∧ ∀ t : Fin m, (r t.castSucc).2 = (r t.succ).1)) :
-    P.coeff (m + 1) (fun t => ιA (r t).1 * a t * ιA (r t).2) y y' = 0 := by
-  by_cases h₀ : (r 0).1 = idemA y
-  · by_cases h₁ : (r (Fin.last m)).2 = idemA y'
-    · -- An inner step changes the idempotent: pass `ιA (r t).2` on to the next input.
-      obtain ⟨t, ht⟩ : ∃ t : Fin m, (r t.castSucc).2 ≠ (r t.succ).1 := by
-        by_contra! h
-        exact hr ⟨h₀, h₁, h⟩
-      have he : Function.update (fun t => ιA (r t).1 * a t * ιA (r t).2) t.castSucc
-          (ιA (r t.castSucc).1 * a t.castSucc * ιA (r t.castSucc).2 * ιA (r t.castSucc).2) =
-          fun t => ιA (r t).1 * a t * ιA (r t).2 := by
-        rw [mul_assoc _ (ιA _), hιι]
-        exact Function.update_eq_self _ _
-      rw [← he, hb.coeff_update_mul_idem, MultilinearMap.map_coord_zero _ t.succ (by
-        simp only [Function.update_self, ← mul_assoc, hιo _ _ ht, zero_mul]), Matrix.zero_apply]
-    · -- The last input meets the right idempotent of `y'`.
-      rw [← hP.coeff_update_last_mul, MultilinearMap.map_coord_zero _ (Fin.last m) (by
-        simp only [Function.update_self, mul_assoc, hιo _ _ h₁, mul_zero]), Matrix.zero_apply]
-  · -- The first input meets the right idempotent of `y`.
-    rw [← hb.coeff_update_zero_idem_mul, MultilinearMap.map_coord_zero _ 0 (by
-      simp only [Function.update_self, ← mul_assoc, hιo _ _ (Ne.symm h₀), zero_mul]),
-      Matrix.zero_apply]
+/-- For a balanced bimodule compatible with the right idempotents, the right factors of the inputs
+`ιA wᵢ₋₁ * aᵢ * ιA wᵢ` between the idempotents of a path ending at `idemA y'` can be left out: each
+of them passes on to the next input, which already carries it, and the last one is absorbed by the
+right idempotent of `y'`. -/
+private theorem coeff_idem_mul_mul_idem (hb : P.IsIdemBalanced ιA idemA)
+    (hP : P.IsRightIdemCompatible ιA idemA) (hιι : ∀ s, ιA s * ιA s = ιA s) {m : ℕ}
+    (a : Fin (m + 1) → A) (w : Fin (m + 2) → T) (y : Y) {y' : Y}
+    (hw : w (Fin.last (m + 1)) = idemA y') :
+    P.coeff (m + 1) (fun t => ιA (w t.castSucc) * a t * ιA (w t.succ)) y y' =
+      P.coeff (m + 1) (fun t => ιA (w t.castSucc) * a t) y y' := by
+  -- Leave out the right factors of any set `S` of inputs other than the last.
+  have key (S : Finset (Fin m)) :
+      P.coeff (m + 1) (fun t => ιA (w t.castSucc) * a t *
+        if t ∈ S.map Fin.castSuccEmb then 1 else ιA (w t.succ)) =
+      P.coeff (m + 1) (fun t => ιA (w t.castSucc) * a t * ιA (w t.succ)) := by
+    induction S using Finset.induction_on with
+    | empty => simp
+    | insert i S hi ih =>
+      rw [← ih]
+      set c : Fin (m + 1) → A := fun t => ιA (w t.castSucc) * a t *
+        if t ∈ (insert i S).map Fin.castSuccEmb then 1 else ιA (w t.succ) with hc
+      have hS : (fun t => ιA (w t.castSucc) * a t *
+          if t ∈ S.map Fin.castSuccEmb then 1 else ιA (w t.succ)) =
+          Function.update c i.castSucc (c i.castSucc * ιA (w i.castSucc.succ)) := by
+        funext t
+        obtain rfl | ht := eq_or_ne t i.castSucc
+        · simp [hc, hi]
+        · simp [hc, ht]
+      rw [hS, hb.coeff_update_mul_idem, Function.update_eq_self_iff.mpr]
+      simp only [hc, Fin.succ_castSucc, ← mul_assoc, hιι]
+  rw [← key Finset.univ, ← hP.coeff_update_last_mul _ (fun t => ιA (w t.castSucc) * a t)]
+  refine congrFun (congrFun (congrArg _ (funext fun t => ?_)) y) y'
+  cases t using Fin.lastCases with
+  | last => simp [hw]
+  | cast t => simp [(Fin.castSucc_lt_last t).ne]
 
 /-- In length zero, the sum over the constant paths of idempotents from `idemA y` to `idemA y'`
 is the coefficient of `δ¹₁` when the right idempotents of `y` and `y'` agree, and both vanish
@@ -1025,60 +1030,51 @@ private theorem sum_coeff_zero_idem_mul_mul_idem [Fintype T] [DecidableEq T]
 
 variable {P} in
 /-- **A balanced bimodule reads its inputs between the idempotents of a path.** For a type `DA`
-bimodule balanced over and compatible with the right idempotents `idemA`, over orthogonal
-idempotents `ιA s` of `A` summing to `1`, the coefficient of `δ¹_{n+1}(y, a₁, …, aₙ)` from `y` to
-`y'` is the sum, over the paths `idemA y = w₀, w₁, …, wₙ = idemA y'` of idempotents, of the
-coefficients on the inputs `ιA wᵢ₋₁ * aᵢ * ιA wᵢ`. In length zero the only path is constant, and
-`δ¹₁` vanishes between generators with different right idempotents. -/
+bimodule balanced over and compatible with the right idempotents `idemA`, over idempotents `ιA s` of
+`A` summing to `1`, the coefficient of `δ¹_{n+1}(y, a₁, …, aₙ)` from `y` to `y'` is the sum, over
+the paths `idemA y = w₀, w₁, …, wₙ = idemA y'` of idempotents, of the
+coefficients on the inputs `ιA wᵢ₋₁ * aᵢ * ιA wᵢ`. The idempotents need not be orthogonal. In length
+zero the only path is constant, and `δ¹₁` vanishes between generators with different right
+idempotents. -/
 theorem IsIdemBalanced.sum_coeff_idem_mul_mul_idem [Fintype T] [DecidableEq T]
     (hb : P.IsIdemBalanced ιA idemA) (hP : P.IsRightIdemCompatible ιA idemA)
-    (hιι : ∀ s, ιA s * ιA s = ιA s) (hsum : ∑ s, ιA s = 1)
-    (hιo : ∀ s t, s ≠ t → ιA s * ιA t = 0) (n : ℕ) (a : Fin n → A) (y y' : Y) :
+    (hιι : ∀ s, ιA s * ιA s = ιA s) (hsum : ∑ s, ιA s = 1) (n : ℕ) (a : Fin n → A) (y y' : Y) :
     ∑ w : Fin (n + 1) → T, (if w 0 = idemA y ∧ w (Fin.last n) = idemA y' then
       P.coeff n (fun t => ιA (w t.castSucc) * a t * ιA (w t.succ)) y y' else 0) =
       P.coeff n a y y' := by
   cases n with
   | zero => exact P.sum_coeff_zero_idem_mul_mul_idem hP a y y'
   | succ m =>
-    -- Expand every input along `1 = ∑ s, ιA s`, on the left and on the right.
-    have hexp : P.coeff (m + 1) a y y' = ∑ r : Fin (m + 1) → T × T,
-        P.coeff (m + 1) (fun t => ιA (r t).1 * a t * ιA (r t).2) y y' := by
-      have hco : CompleteOrthogonalIdempotents ιA := ⟨⟨hιι, fun s t h => hιo s t h⟩, hsum⟩
-      have ha : a = fun t => ∑ u : T × T, ιA u.1 * a t * ιA u.2 := funext fun t => by
-        rw [Fintype.sum_prod_type, hco.sum_sum_mul_mul]
-      have hsum' : P.coeff (m + 1) a = ∑ r : Fin (m + 1) → T × T,
-          P.coeff (m + 1) (fun t => ιA (r t).1 * a t * ιA (r t).2) := by
-        conv_lhs => rw [ha]
-        exact MultilinearMap.map_sum _ _
-      rw [hsum', Matrix.sum_apply]
-    -- Only the expansions along a path of idempotents from `idemA y` to `idemA y'` survive.
-    have hzero (r : Fin (m + 1) → T × T) (hr : ¬((r 0).1 = idemA y ∧
-        (r (Fin.last m)).2 = idemA y' ∧ ∀ t : Fin m, (r t.castSucc).2 = (r t.succ).1)) :
-        P.coeff (m + 1) (fun t => ιA (r t).1 * a t * ιA (r t).2) y y' = 0 :=
-      P.coeff_idem_mul_mul_idem_eq_zero hb hP hιι hιo a r hr
-    rw [hexp, ← Finset.sum_filter, ← Finset.sum_filter_of_ne fun r _ hr =>
-      not_not.mp fun h => hr (hzero r h)]
-    refine Finset.sum_nbij' (fun w t => (w t.castSucc, w t.succ))
-      (fun r => Fin.cons (idemA y) fun t => (r t).2) ?_ ?_ ?_ ?_ fun _ _ => rfl
-    · intro w hw
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw ⊢
-      exact ⟨hw.1, by rw [Fin.succ_last, hw.2], fun t => by rw [Fin.succ_castSucc]⟩
-    · intro r hr
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr ⊢
-      exact ⟨Fin.cons_zero _ _, by rw [← Fin.succ_last, Fin.cons_succ, hr.2.1]⟩
+    -- Expand the first input along `idemA y`, and the others along `1 = ∑ s, ιA s`.
+    have ha : Function.update a 0 (ιA (idemA y) * a 0) =
+        fun t => ∑ s ∈ if t = 0 then {idemA y} else Finset.univ, ιA s * a t := funext fun t => by
+      obtain rfl | ht := eq_or_ne t 0
+      · simp
+      · simp [ht, ← Finset.sum_mul, hsum]
+    rw [← hb.coeff_update_zero_idem_mul, ha, MultilinearMap.map_sum_finset, Matrix.sum_apply,
+      ← Finset.sum_filter]
+    refine Finset.sum_nbij' (fun w t => w t.castSucc) (fun r => Fin.snoc r (idemA y'))
+      ?_ ?_ ?_ ?_ ?_
     · intro w hw
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
-      funext t
-      cases t using Fin.cases with
-      | zero => exact hw.1.symm
-      | succ t => rfl
+      refine Fintype.mem_piFinset.mpr fun t => ?_
+      obtain rfl | ht := eq_or_ne t 0
+      · simpa using hw.1
+      · simp [ht]
     · intro r hr
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
+      have h₀ : r 0 = idemA y := by simpa using Fintype.mem_piFinset.mp hr 0
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      exact ⟨by rw [← Fin.castSucc_zero, Fin.snoc_castSucc, h₀], Fin.snoc_last _ _⟩
+    · intro w hw
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
+      rw [← hw.2]
+      exact Fin.snoc_init_self w
+    · intro r _
       funext t
-      refine Prod.ext ?_ (by simp only [Fin.cons_succ])
-      cases t using Fin.cases with
-      | zero => exact hr.1.symm
-      | succ t => rw [← Fin.succ_castSucc, Fin.cons_succ, hr.2.2 t]
+      exact Fin.snoc_castSucc _ _ _
+    · intro w hw
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
+      exact P.coeff_idem_mul_mul_idem hb hP hιι a w y hw.2
 
 /-- **The generators of `P ⊠ N` over the idempotents are closed under `δ¹`.** If `P` is compatible
 with right idempotents `idemA` and the idempotents of `A` are orthogonal, the coefficient of
