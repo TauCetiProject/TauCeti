@@ -503,6 +503,7 @@ theorem transitionFactor_trans {E₃ H₃ S₃ : Type*} [NormedAddCommGroup E₃
     hσ₃.crossingTime_flowOf hZ1 hc ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩, ← Real.exp_add,
     neg_add_rev, neg_neg, neg_add_cancel_left]
 
+-- Not a `simp` lemma: `transition_apply` rewrites the left-hand side.
 /-- The transition factor in the opposite direction is the inverse, along the transition. -/
 theorem transitionFactor_transition (s : S) :
     hσ'.transitionFactor hσ (hσ.transition hσ' hZ hc s) = (hσ.transitionFactor hσ' s)⁻¹ :=
