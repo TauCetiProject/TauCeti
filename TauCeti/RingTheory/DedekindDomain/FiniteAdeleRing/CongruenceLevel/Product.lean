@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Local.Level
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Determinant
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
@@ -238,12 +239,9 @@ theorem ofAdicCompletionGL_diagonal_mem_mixedLevel {v : HeightOneSpectrum R}
     (T : Set (HeightOneSpectrum R)) :
     ofAdicCompletionGL K v (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype
       (GeneralLinearGroup.diagonal ![u, 1])) ∈ mixedLevel K n T := by
-  have h : GeneralLinearGroup.diagonal ![u, 1] ∈
-      GL2K1 (maximalIdeal (v.adicCompletionIntegers K) ^ n v) :=
-    GL2K1.mem_iff.2 ⟨by simp, by simp⟩
   rw [ofAdicCompletionGL_mem_mixedLevel_iff]
-  exact ⟨localLevel1_le_localLevel0 K v _ (map_subtype_mem_localLevel1_iff.2 h),
-    fun _ ↦ map_subtype_mem_localLevel1_iff.2 h⟩
+  exact ⟨map_subtype_mem_localLevel0_iff.2 (GL2K0.diagGL_mem _ u),
+    fun _ ↦ map_subtype_mem_localLevel1_iff.2 (GL2K1.diagGL_mem _ u)⟩
 
 variable (K)
 
