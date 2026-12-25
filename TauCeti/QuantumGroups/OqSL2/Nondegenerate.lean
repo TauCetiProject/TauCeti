@@ -10,7 +10,7 @@ public import TauCeti.QuantumGroups.OqSL2.PairedAction
 import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.QuantumGroups.UqSl2.ComulPow
 import TauCeti.QuantumGroups.UqSl2.PBW
-import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 import Mathlib.LinearAlgebra.Vandermonde
 
 /-!
@@ -19,9 +19,7 @@ import Mathlib.LinearAlgebra.Vandermonde
 For `q - q⁻¹ ≠ 0` and a unit `β`, `TauCeti.UqSl2.hopfPairing hq β` pairs `U_q(sl₂)` with
 `O_q(SL₂)`. This file proves that the pairing is nondegenerate in the `O_q(SL₂)` argument exactly
 when `q` is not a root of unity: for a generic parameter, an element `f` with `⟨x, f⟩ = 0` for all
-`x` is zero. Equivalently, the presentation of `O_q(SL₂)` by the quantum matrix relations and the
-quantum determinant is a complete set of relations for the matrix coefficients of the
-`U_q(sl₂)`-modules of type `1` (Jantzen's §7.13, where this is stated without proof).
+`x` is zero.
 
 As a consequence, the paired action is fully faithful: a linear map between two
 `O_q(SL₂)`-comodules that intertwines the paired `U_q(sl₂)`-actions is a comodule morphism.
@@ -59,11 +57,11 @@ exponents `(j₀, k₀)`, and on `a^n b^j₀ c^k₀` it gives
 
 ## References
 
-* J. C. Jantzen, *Lectures on Quantum Groups*, Graduate Studies in Mathematics 6, AMS, 1996,
-  §7.12–7.13, for `k_q[SL₂]` as the algebra of matrix coefficients and the completeness of its
-  defining relations.
-* C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Section VII.4, for the duality
-  between `U_q(sl₂)` and `SL_q(2)`.
+* C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Springer, 1995,
+  Definition III.6.1 and equation (6.6), p. 62, for comodules and their morphisms;
+  Theorem VII.4.4, p. 153, for the Hopf duality between `U_q(sl₂)` and `SL_q(2)`.
+  Kassel uses left coactions; the coactions here are right coactions. His Hopf-duality theorem
+  supplies the pairing context, while this file proves injectivity and the intertwiner converse.
 -/
 
 public section
@@ -595,7 +593,7 @@ variable {M N : Type*} [AddCommMonoid M] [Module ℂ M] [Comodule ℂ (OqSL2 q) 
 
 /-- **Intertwiners are comodule morphisms.** For a generic parameter, a linear map between
 `O_q(SL₂)`-comodules that intertwines the paired `U_q(sl₂)`-actions is a comodule morphism. -/
-@[expose] noncomputable def ofPairedAction (hgen : IsGenericQuantumParameter q) (g : M →ₗ[ℂ] N)
+noncomputable def ofPairedAction (hgen : IsGenericQuantumParameter q) (g : M →ₗ[ℂ] N)
     (hg : ∀ x m, g (pairedAction hq β x m) = pairedAction hq β x (g m)) :
     Hom ℂ (OqSL2 q) M N := by
   let := Module.addCommMonoidToAddCommGroup ℂ (M := N)
@@ -609,14 +607,17 @@ variable {M N : Type*} [AddCommMonoid M] [Module ℂ M] [Comodule ℂ (OqSL2 q) 
 theorem ofPairedAction_toLinearMap (hgen : IsGenericQuantumParameter q) (g : M →ₗ[ℂ] N)
     (hg : ∀ x m, g (pairedAction hq β x m) = pairedAction hq β x (g m)) :
     (ofPairedAction hq β hgen g hg).toLinearMap = g := by
-  unfold ofPairedAction ofCoactComponent
-  rfl
+  let := Module.addCommMonoidToAddCommGroup ℂ (M := N)
+  let := Module.Free.of_divisionRing ℂ N
+  unfold ofPairedAction
+  apply ofCoactComponent_toLinearMap
+  intro x y h
+  exact hopfPairing_flip_injective hq β hgen (LinearMap.ext fun x => h x)
 
 @[simp]
 theorem ofPairedAction_apply (hgen : IsGenericQuantumParameter q) (g : M →ₗ[ℂ] N)
     (hg : ∀ x m, g (pairedAction hq β x m) = pairedAction hq β x (g m)) (m : M) :
     ofPairedAction hq β hgen g hg m = g m := by
-  change (ofPairedAction hq β hgen g hg).toLinearMap m = g m
-  rw [ofPairedAction_toLinearMap]
+  rw [← coe_toLinearMap, ofPairedAction_toLinearMap]
 
 end TauCeti.Comodule.Hom

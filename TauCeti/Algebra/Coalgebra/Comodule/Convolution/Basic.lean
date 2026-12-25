@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Basic
 public import TauCeti.Algebra.Coalgebra.Convolution
-public import TauCeti.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
 # The convolution algebra acts on a comodule
@@ -88,7 +88,7 @@ namespace Hom
 
 /-- A linear map commuting with a jointly separating family of coaction components is a comodule
 morphism. -/
-@[expose] noncomputable def ofCoactComponent [Module.Free R N] {ι : Type*}
+noncomputable def ofCoactComponent [Module.Projective R N] {ι : Type*}
     (φ : ι → C →ₗ[R] R) (hφ : ∀ {x y : C}, (∀ i, φ i x = φ i y) → x = y)
     (g : M →ₗ[R] N) (hg : ∀ i m, g (coactComponent (φ i) m) = coactComponent (φ i) (g m)) :
     Hom R C M N where
@@ -99,10 +99,18 @@ morphism. -/
         LinearMap.comp_id, ← coactComponent_apply, ← coactComponent_apply, hg]
 
 @[simp]
-theorem ofCoactComponent_toLinearMap [Module.Free R N] {ι : Type*}
+theorem ofCoactComponent_toLinearMap [Module.Projective R N] {ι : Type*}
     (φ : ι → C →ₗ[R] R) (hφ : ∀ {x y : C}, (∀ i, φ i x = φ i y) → x = y)
     (g : M →ₗ[R] N) (hg : ∀ i m, g (coactComponent (φ i) m) = coactComponent (φ i) (g m)) :
-    (ofCoactComponent φ hφ g hg).toLinearMap = g := rfl
+    (ofCoactComponent φ hφ g hg).toLinearMap = g := (rfl)
+
+/-- Evaluating the comodule morphism constructed from coaction components gives the supplied map. -/
+@[simp]
+theorem ofCoactComponent_apply [Module.Projective R N] {ι : Type*}
+    (φ : ι → C →ₗ[R] R) (hφ : ∀ {x y : C}, (∀ i, φ i x = φ i y) → x = y)
+    (g : M →ₗ[R] N) (hg : ∀ i m, g (coactComponent (φ i) m) = coactComponent (φ i) (g m))
+    (m : M) : ofCoactComponent φ hφ g hg m = g m := by
+  rw [← coe_toLinearMap, ofCoactComponent_toLinearMap]
 
 end Hom
 

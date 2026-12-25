@@ -25,8 +25,6 @@ consists of pure tensors.
   the right factor are contractions against its coordinate functionals.
 * `TensorProduct.tensor_eq_of_forall_tensorComponent_eq`: contractions against a projective right
   factor detect equality.
-* `TensorProduct.tensor_eq_of_forall_tensorComponent_family_eq`: a separating family of
-  functionals detects equality when the left factor is free.
 * `TensorProduct.tensor_eq_of_forall_dualDistrib_eq`: pure duals of two projective factors
   detect equality of tensors with values in any module.
 * `Submodule.tensor_mem_range_iff_forall_tensorComponent_mem`: contractions against a projective
@@ -125,28 +123,6 @@ theorem tensor_eq_of_forall_tensorComponent_eq [Module.Projective R N] {x y : M 
   have := congrArg (map LinearMap.id (Finsupp.linearCombination R id)) hmap
   simpa only [map_map, LinearMap.id_comp, hs, map_id,
     LinearMap.id_apply] using this
-
-/-- A jointly separating family of functionals on the right factor detects equality of tensors
-when the left factor is free. -/
-theorem tensor_eq_of_forall_tensorComponent_family_eq [Module.Free R M]
-    {ι : Type*} (φ : ι → Module.Dual R N)
-    (hφ : ∀ {x y : N}, (∀ i, φ i x = φ i y) → x = y) {x y : M ⊗[R] N}
-    (h : ∀ i, _root_.LinearMap.tensorComponent (φ i) x =
-      _root_.LinearMap.tensorComponent (φ i) y) : x = y := by
-  classical
-  let b := Module.Free.chooseBasis R M
-  have key : ∀ (i : ι) (v : M ⊗[R] N) (j : Module.Free.ChooseBasisIndex R M),
-      φ i (equivFinsuppOfBasisLeft b v j) =
-        b.repr (_root_.LinearMap.tensorComponent (φ i) v) j := by
-    intro i v j
-    induction v using TensorProduct.inductionOn with
-    | tmul m n => simp [mul_comm]
-    | add v w hv hw => simp [hv, hw]
-  apply (equivFinsuppOfBasisLeft b).injective
-  ext j
-  apply hφ
-  intro i
-  rw [key, key, h]
 
 /-- Pure duals of two projective modules jointly detect equality of tensors with values
 in any module. No projectivity is required of the value module. -/
