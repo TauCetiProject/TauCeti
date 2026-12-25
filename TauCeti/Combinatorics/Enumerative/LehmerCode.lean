@@ -272,10 +272,17 @@ theorem lehmerCode_lehmerCodeEquiv_symm (a : (i : Fin n) → Fin (n - i)) (i : F
     lehmerCode (lehmerCodeEquiv.symm a) i = a i := by
   rw [← val_lehmerCodeEquiv_apply, Equiv.apply_symm_apply]
 
-/-- A permutation of `Fin n` is determined by its Lehmer code. -/
-theorem lehmerCode_injective : Function.Injective fun σ : Perm (Fin n) ↦ lehmerCode σ :=
-  fun σ τ h ↦ lehmerCodeEquiv.injective <| funext fun i ↦ Fin.ext <| by
-    simpa using congrFun h i
+/-- A permutation of a finite linear order is determined by its Lehmer code. -/
+theorem lehmerCode_injective {ι : Type*} [Fintype ι] [LinearOrder ι] :
+    Function.Injective fun σ : Perm ι ↦ lehmerCode σ := by
+  -- Transport `σ` along the order isomorphism with `Fin n`, where `lehmerCodeEquiv` applies.
+  let e : ι ≃o Fin (Fintype.card ι) := (Fintype.orderIsoFinOfCardEq ι rfl).symm
+  have he (σ : Perm ι) (i : ι) : lehmerCode (e.toEquiv.permCongr σ) (e i) = lehmerCode σ i := by
+    rw [lehmerCode_apply, lehmerCode_apply]
+    exact (card_equiv e.toEquiv fun j ↦ by simp).symm
+  refine fun σ τ h ↦ e.toEquiv.permCongr.injective <| lehmerCodeEquiv.injective <|
+    funext <| e.surjective.forall.2 fun i ↦ Fin.ext ?_
+  simpa only [val_lehmerCodeEquiv_apply, he] using congrFun h i
 
 /-- **The inversion table as a bijection** from the permutations of `Fin n` onto the sequences `a`
 of natural numbers with `a i < n - i`, that is, `a i ≤ n - 1 - i`. -/
@@ -294,9 +301,9 @@ theorem inversionTable_inversionTableEquiv_symm (a : (i : Fin n) → Fin (n - i)
     (inversionTableEquiv.symm a).inversionTable i = a i := by
   rw [← val_inversionTableEquiv_apply, Equiv.apply_symm_apply]
 
-/-- A permutation of `Fin n` is determined by its inversion table. -/
-theorem inversionTable_injective :
-    Function.Injective (inversionTable : Perm (Fin n) → Fin n → ℕ) :=
+/-- A permutation of a finite linear order is determined by its inversion table. -/
+theorem inversionTable_injective {ι : Type*} [Fintype ι] [LinearOrder ι] :
+    Function.Injective (inversionTable : Perm ι → ι → ℕ) :=
   fun σ τ h ↦ inv_injective <| lehmerCode_injective <| by simpa only [inversionTable_def] using h
 
 end Equiv.Perm
