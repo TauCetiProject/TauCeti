@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Equivariant.Monoidal
-public import TauCeti.RepresentationTheory.RepresentationRing.Continuous
-public import TauCeti.Topology.Algebra.MulAction.Basic
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Equivariant.Restriction
+public import TauCeti.RepresentationTheory.RepresentationRing.Continuous.Restriction
+public import TauCeti.Topology.Algebra.MulAction.Discrete
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Continuous.Basic
@@ -27,6 +27,11 @@ The isomorphism is one of rings: the fibre functor takes the diagonal action on 
 the fibre of a tensor product as coordinates of a tensor of vectors (`TauCeti.piTensorEquiv`), and
 it takes the trivial line bundle to the trivial representation on `𝕜`
 (`TauCeti.EquivariantFiniteRankAtlas.pointFunctorTensorUnitIso`).
+
+The isomorphism `K_G(pt) ≃+* R(G)` is natural in `G`: it takes the restriction of `G`-vector
+bundles along a continuous homomorphism `φ : H →ₜ* G`
+(`TauCeti.EquivariantFiniteRankAtlas.resFunctor`) to the restriction `TauCeti.contRepRingRes` of
+representations (`TauCeti.EquivariantFiniteRankAtlas.splitK0PointEquiv_mapRingHom_resFunctor`).
 
 ## Main definitions
 
@@ -54,11 +59,13 @@ it takes the trivial line bundle to the trivial representation on `𝕜`
   over the point.
 * `TauCeti.EquivariantFiniteRankAtlas.pointRep_tensor`: on the fibre of a tensor product the group
   acts by the Kronecker product of its actions on the fibres of the factors.
+* `TauCeti.EquivariantFiniteRankAtlas.splitK0PointEquiv_mapRingHom_resFunctor`: naturality of
+  `K_G(pt) ≃+* R(G)` under restriction.
 
 ## References
 
 * G. Segal, *Equivariant K-theory*, Publ. Math. IHÉS 34 (1968), §2, for `K_G(pt) = R(G)` as
-  rings.
+  rings, and §1 for the restriction homomorphisms along `H → G`.
 * M. F. Atiyah, *K-Theory*, W. A. Benjamin (1967), §1.6.
 -/
 
@@ -68,7 +75,7 @@ open Bundle CategoryTheory MonoidalCategory ContRepresentation
 
 namespace TauCeti
 
-universe u v w
+universe u v w w'
 
 namespace EquivariantFiniteRankAtlas
 
@@ -372,6 +379,43 @@ theorem splitK0PointEquiv_symm_of (V : ContFDRep 𝕜 G) :
     (splitK0PointEquiv.{u} 𝕜 G).symm (SplitK0.of V) =
       SplitK0.of ((pointEquivalence.{u} 𝕜 G).inverse.obj V) :=
   SplitK0.mapEquiv_symm_of (pointEquivalence.{u} 𝕜 G) V
+
+/-! ### Naturality of `K_G(pt) ≃ R(G)` -/
+
+section Restriction
+
+variable {H : Type w'} [Monoid H] [TopologicalSpace H]
+
+omit [CompleteSpace 𝕜] in
+/-- Over a point, the fibre representation of the restriction of a `G`-vector bundle along `φ` is
+the restriction along `φ` of its fibre representation. -/
+theorem pointRep_res (A : EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1}) (φ : H →ₜ* G) (h : H) :
+    (A.res (φ := φ) fun _ _ ↦ rfl).pointRep h = A.pointRep (φ h) :=
+  -- The identification of the fibres of a bundle over a point is a transport along a definitional
+  -- equality, so the action is unchanged.
+  ContinuousLinearMap.ext fun v ↦ (pointRep_apply _ h v).trans <|
+    (act_res _ h PUnit.unit v).trans <|
+      (fiberCast_apply (R := 𝕜) (E := A.Fiber) _ _).trans (pointRep_apply A (φ h) v).symm
+
+/-- **`K_G(pt) ≃ R(G)` is natural in `G`**: restricting `G`-vector bundles over a point along a
+continuous homomorphism `φ : H →ₜ* G` corresponds to restricting representations along `φ`. -/
+theorem splitK0PointEquiv_mapRingHom_resFunctor (φ : H →ₜ* G)
+    (a : SplitK0.{max u v w} (EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1})) :
+    splitK0PointEquiv 𝕜 H (SplitK0.mapRingHom (resFunctor 𝕜 φ fun _ _ ↦ rfl) a) =
+      contRepRingRes 𝕜 φ (splitK0PointEquiv 𝕜 G a) := by
+  induction a using SplitK0.induction_on with
+  | zero => simp only [map_zero]
+  | of A =>
+    rw [SplitK0.mapRingHom_of, splitK0PointEquiv_of, splitK0PointEquiv_of, contRepRingRes_of,
+      resFunctor_obj]
+    exact SplitK0.of_congr <| ContFDRep.ofContRepresentationIso (LinearEquiv.refl 𝕜 _)
+        (fun h v ↦ DFunLike.congr_fun (pointRep_res A φ h) v) _
+        ((continuous_pointRep A).comp φ.continuous) ≪≫
+      (ContFDRep.resObjOfContRepresentationIso φ A.pointRep (continuous_pointRep A)).symm
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | neg a ha => simp only [map_neg, ha]
+
+end Restriction
 
 end EquivariantFiniteRankAtlas
 

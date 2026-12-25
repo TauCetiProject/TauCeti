@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Equivariant.Point
-public import TauCeti.RepresentationTheory.RepresentationRing.Continuous.Restriction
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Equivariant.Monoidal
+public import TauCeti.CategoryTheory.GrothendieckGroup.Monoidal.Basic
 
 /-!
 # Restriction of equivariant vector bundles along a homomorphism
@@ -26,12 +26,9 @@ bundle, by the identity on every fibre. Hence `TauCeti.SplitK0.mapRingHom` of it
 homomorphism `K_G(X) →+* K_H(X)` of equivariant `K`-theory. Restriction along the identity is the
 identity, and restriction along a composite is the composite of the restrictions.
 
-Over a point, `G`-vector bundles are continuous representations of `G`
-(`TauCeti.EquivariantFiniteRankAtlas.pointEquivalence`) and the ring isomorphism
-`TauCeti.EquivariantFiniteRankAtlas.splitK0PointEquiv : K_G(pt) ≃+* R(G)` takes the restriction of
-bundles to the restriction `TauCeti.contRepRingRes` of representations
-(`TauCeti.EquivariantFiniteRankAtlas.splitK0PointEquiv_mapRingHom_resFunctor`): the isomorphism
-`K_G(pt) ≃+* R(G)` is natural in `G`.
+Over a point, restriction corresponds to the restriction of representations, which makes the ring
+isomorphism `K_G(pt) ≃+* R(G)` natural in `G`; this is proved in
+`TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Equivariant.Point`.
 
 ## Main definitions
 
@@ -48,13 +45,11 @@ bundles to the restriction `TauCeti.contRepRingRes` of representations
 * `TauCeti.EquivariantFiniteRankAtlas.mapRingHom_resFunctor_id` and
   `TauCeti.EquivariantFiniteRankAtlas.mapRingHom_resFunctor_comp`: functoriality of restriction on
   equivariant `K`-theory.
-* `TauCeti.EquivariantFiniteRankAtlas.splitK0PointEquiv_mapRingHom_resFunctor`: naturality of
-  `K_G(pt) ≃+* R(G)` under restriction.
 
 ## References
 
 * G. Segal, *Equivariant K-theory*, Publ. Math. IHÉS 34 (1968), §1 and §2, for the restriction
-  homomorphisms `K_G(X) → K_H(X)` along `H → G` and `K_G(pt) = R(G)`.
+  homomorphisms `K_G(X) → K_H(X)` along `H → G`.
 -/
 
 public section
@@ -380,41 +375,6 @@ theorem mapRingHom_resFunctor_comp :
     exact SplitK0.of_congr (resCompIso hφ A hψ hφψ).symm
 
 end Functoriality
-
-/-! ### Naturality of `K_G(pt) ≃ R(G)` -/
-
-section Point
-
-/-- Over a point, the fibre representation of the restriction of a `G`-vector bundle along `φ` is
-the restriction along `φ` of its fibre representation. -/
-theorem pointRep_res (A : EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1}) (φ : H →ₜ* G) (h : H) :
-    (A.res (φ := φ) fun _ _ ↦ rfl).pointRep h = A.pointRep (φ h) :=
-  -- The identification of the fibres of a bundle over a point is a transport along a definitional
-  -- equality, so the action is unchanged.
-  ContinuousLinearMap.ext fun v ↦ (pointRep_apply _ h v).trans <|
-    (fiberCast_apply (R := 𝕜) (E := A.Fiber) _ _).trans (pointRep_apply A (φ h) v).symm
-
-variable [CompleteSpace 𝕜]
-
-/-- **`K_G(pt) ≃ R(G)` is natural in `G`**: restricting `G`-vector bundles over a point along a
-continuous homomorphism `φ : H →ₜ* G` corresponds to restricting representations along `φ`. -/
-theorem splitK0PointEquiv_mapRingHom_resFunctor (φ : H →ₜ* G)
-    (a : SplitK0.{max u v w} (EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1})) :
-    splitK0PointEquiv 𝕜 H (SplitK0.mapRingHom (resFunctor 𝕜 φ fun _ _ ↦ rfl) a) =
-      contRepRingRes 𝕜 φ (splitK0PointEquiv 𝕜 G a) := by
-  induction a using SplitK0.induction_on with
-  | zero => simp only [map_zero]
-  | of A =>
-    rw [SplitK0.mapRingHom_of, splitK0PointEquiv_of, splitK0PointEquiv_of, contRepRingRes_of,
-      resFunctor_obj]
-    exact SplitK0.of_congr <| ContFDRep.ofContRepresentationIso (LinearEquiv.refl 𝕜 _)
-        (fun h v ↦ DFunLike.congr_fun (pointRep_res A φ h) v) _
-        ((continuous_pointRep A).comp φ.continuous) ≪≫
-      (ContFDRep.resObjOfContRepresentationIso φ A.pointRep (continuous_pointRep A)).symm
-  | add a b ha hb => simp only [map_add, ha, hb]
-  | neg a ha => simp only [map_neg, ha]
-
-end Point
 
 end EquivariantFiniteRankAtlas
 

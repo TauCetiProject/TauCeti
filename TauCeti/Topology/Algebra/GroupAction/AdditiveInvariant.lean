@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Module.PUnit
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.Topology.Algebra.MulAction
 public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
-import TauCeti.Topology.Algebra.MulAction.Basic
+import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
 # Additive invariants of finite discrete monoid actions
