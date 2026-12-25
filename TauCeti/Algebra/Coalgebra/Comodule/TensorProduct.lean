@@ -451,6 +451,40 @@ theorem tensor_coact :
 
 namespace Hom
 
+/-- The associator as a comodule morphism. -/
+@[expose]
+noncomputable def assoc (M N P : Type*) [AddCommMonoid M] [Module R M] [Comodule R (C) M]
+    [AddCommMonoid N] [Module R N] [Comodule R (C) N]
+    [AddCommMonoid P] [Module R P] [Comodule R (C) P] :
+    Comodule.Hom R (C) ((M ⊗[R] N) ⊗[R] P) (M ⊗[R] (N ⊗[R] P)) where
+  toLinearMap := (TensorProduct.assoc R M N P).toLinearMap
+  map_coact := by
+    apply TensorProduct.ext_threefold
+    intro m n p
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      TensorProduct.assoc_tmul, Comodule.tensor_coact, Comodule.tensorCoact_tmul]
+    exact Comodule.tensorCombine_assoc (R := R) (C := C)
+      (Comodule.coact (R := R) (C := C) (M := M) m)
+      (Comodule.coact (R := R) (C := C) (M := N) n)
+      (Comodule.coact (R := R) (C := C) (M := P) p)
+
+/-- The underlying associator is the tensor product linear equivalence. -/
+@[simp]
+theorem assoc_toLinearMap (M N P : Type*) [AddCommMonoid M] [Module R M]
+    [Comodule R C M] [AddCommMonoid N] [Module R N] [Comodule R C N]
+    [AddCommMonoid P] [Module R P] [Comodule R C P] :
+    (assoc (R := R) (C := C) M N P).toLinearMap =
+      (TensorProduct.assoc R M N P).toLinearMap := rfl
+
+/-- The associator reassociates a simple triple tensor. -/
+@[simp]
+theorem assoc_tmul (M N P : Type*) [AddCommMonoid M] [Module R M]
+    [Comodule R C M] [AddCommMonoid N] [Module R N] [Comodule R C N]
+    [AddCommMonoid P] [Module R P] [Comodule R C P] (m : M) (n : N) (p : P) :
+    assoc (R := R) (C := C) M N P ((m ⊗ₜ[R] n) ⊗ₜ[R] p) = m ⊗ₜ[R] (n ⊗ₜ[R] p) :=
+  TensorProduct.assoc_tmul m n p
+
+
 variable {M' : Type y} {N' : Type z}
 variable [AddCommMonoid M'] [Module R M'] [Comodule R C M']
 variable [AddCommMonoid N'] [Module R N'] [Comodule R C N']

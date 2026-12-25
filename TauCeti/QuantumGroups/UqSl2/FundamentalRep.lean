@@ -128,6 +128,58 @@ theorem fundamentalRep_k : fundamentalRep q hq β (k q) = !![q, 0; 0, q⁻¹] :=
 theorem fundamentalRep_kInv : fundamentalRep q hq β (kInv q) = !![q⁻¹, 0; 0, q] := by
   simp [fundamentalRep, fundamentalTuple]
 
+section BasisVectors
+
+variable {q : ℂ} (hq : q - q⁻¹ ≠ 0) (β : ℂˣ)
+
+/-- The fundamental generator action on a standard coordinate vector. -/
+theorem fundamentalRep_e_mulVec_single_zero :
+    (fundamentalRep q hq β (e q)).mulVec (Pi.single 0 1 : Fin 2 → ℂ) = 0 := by
+  rw [fundamentalRep_e]; ext i; fin_cases i <;> simp [Matrix.mulVec]
+
+/-- The fundamental generator action on a standard coordinate vector. -/
+theorem fundamentalRep_e_mulVec_single_one :
+    (fundamentalRep q hq β (e q)).mulVec (Pi.single 1 1 : Fin 2 → ℂ) = (β : ℂ) • (Pi.single 0 1 :
+    Fin 2 → ℂ) := by
+  rw [fundamentalRep_e]; ext i; fin_cases i <;> simp [Matrix.mulVec]
+
+/-- The fundamental generator action on a standard coordinate vector. -/
+theorem fundamentalRep_f_mulVec_single_zero :
+    (fundamentalRep q hq β (f q)).mulVec (Pi.single 0 1 : Fin 2 → ℂ) = ((β⁻¹ : ℂˣ) : ℂ) • (Pi.single
+    1 1 : Fin 2 → ℂ) := by
+  rw [fundamentalRep_f]; ext i; fin_cases i <;> simp [Matrix.mulVec]
+
+/-- The fundamental generator action on a standard coordinate vector. -/
+theorem fundamentalRep_f_mulVec_single_one :
+    (fundamentalRep q hq β (f q)).mulVec (Pi.single 1 1 : Fin 2 → ℂ) = 0 := by
+  rw [fundamentalRep_f]; ext i; fin_cases i <;> simp [Matrix.mulVec]
+
+/-- The fundamental generator action on a standard coordinate vector. -/
+theorem fundamentalRep_k_mulVec_single_zero :
+    (fundamentalRep q hq β (k q)).mulVec (Pi.single 0 1 : Fin 2 → ℂ) = q • (Pi.single 0 1 : Fin 2 →
+    ℂ) := by
+  rw [fundamentalRep_k]; ext i; fin_cases i <;> simp [Matrix.mulVec]
+
+/-- The fundamental generator action on a standard coordinate vector. -/
+theorem fundamentalRep_k_mulVec_single_one :
+    (fundamentalRep q hq β (k q)).mulVec (Pi.single 1 1 : Fin 2 → ℂ) = q⁻¹ • (Pi.single 1 1 : Fin 2
+    → ℂ) := by
+  rw [fundamentalRep_k]; ext i; fin_cases i <;> simp [Matrix.mulVec]
+
+/-- The fundamental generator action on a standard coordinate vector. -/
+theorem fundamentalRep_kInv_mulVec_single_zero :
+    (fundamentalRep q hq β (kInv q)).mulVec (Pi.single 0 1 : Fin 2 → ℂ) = q⁻¹ • (Pi.single 0 1 : Fin
+    2 → ℂ) := by
+  rw [fundamentalRep_kInv]; ext i; fin_cases i <;> simp [Matrix.mulVec]
+
+/-- The fundamental generator action on a standard coordinate vector. -/
+theorem fundamentalRep_kInv_mulVec_single_one :
+    (fundamentalRep q hq β (kInv q)).mulVec (Pi.single 1 1 : Fin 2 → ℂ) = q • (Pi.single 1 1 : Fin 2
+    → ℂ) := by
+  rw [fundamentalRep_kInv]; ext i; fin_cases i <;> simp [Matrix.mulVec]
+
+end BasisVectors
+
 /-- For `β = 1` the fundamental representation is the action on the positive ladder module
 `L_1^+` in its ladder basis `v₀, v₁`. -/
 theorem fundamentalRep_one_eq_toMatrixAlgEquiv_basis [Fact (q ≠ 0)] :
@@ -276,5 +328,7 @@ def fundamentalLadderEquiv (q : ℂ) (hq : q - q⁻¹ ≠ 0) :
   rfl
 
 end
+
+
 
 end TauCeti.UqSl2
