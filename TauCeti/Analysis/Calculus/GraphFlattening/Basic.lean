@@ -36,7 +36,8 @@ both the shear and its inverse are `(1 + K)`-Lipschitz. Two shears differ pointw
 difference of their heights. These are the chart estimates used to
 transfer Sobolev trace and extension operators from a half-space to a domain with a graph
 boundary.
-The shear also preserves Lebesgue measure, requiring only continuity of `γ`.
+The shear also preserves Lebesgue measure, requiring only continuity of `γ`, and its inverse
+carries Lebesgue measure on the half-space to Lebesgue measure on the region above the graph.
 The homeomorphism uses Mathlib's `Equiv.prodShear` to translate each real fiber;
 the differential reuses `ContinuousLinearEquiv.skewProd`.
 
@@ -436,6 +437,16 @@ theorem measurePreserving_graphFlattening_symm (γ : E → ℝ) (hγ : Continuou
     MeasurePreserving (graphFlattening γ hγ).symm := by
   rw [graphFlattening_symm]
   exact measurePreserving_graphFlattening _ _
+
+/-- Inverse graph flattening carries Lebesgue measure on the half-space `{0 < t}` to Lebesgue
+measure on the region above the graph. -/
+theorem measurePreserving_graphFlattening_symm_restrict (φ : C(E, ℝ)) :
+    MeasurePreserving (graphFlattening φ φ.continuous).symm
+      (volume.restrict (normalHalfSpace (E := E) 0 : Set (WithLp 2 (ℝ × E))))
+      (volume.restrict (normalEpigraph φ : Set (WithLp 2 (ℝ × E)))) := by
+  rw [coe_normalHalfSpace_eq_preimage_graphFlattening_symm]
+  exact (measurePreserving_graphFlattening_symm φ φ.continuous).restrict_preimage
+    (normalEpigraph φ).isOpen.measurableSet
 
 end Volume
 
