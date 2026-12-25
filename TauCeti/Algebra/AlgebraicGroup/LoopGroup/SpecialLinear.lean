@@ -25,8 +25,9 @@ the group itself, the shape of family for which objectwise congruence invariance
 The positive loop `g` goes to the matrix `TauCeti.SpecialLinear.positiveLoopMatrixHom k R n g`
 of `SLₙ(R⸨t⸩)`, the coefficient inclusion `R⟦t⟧ → R⸨t⸩` applied to the entries of the matrix of
 `g`. This is the composite of the inclusion `L⁺G → LG` of positive loops into loops with the
-identification of loops with matrices (`TauCeti.SpecialLinear.pointsMulEquiv_positiveLoopToLoop`),
-and it is injective (`TauCeti.SpecialLinear.positiveLoopMatrixHom_injective`).
+identification of loops with matrices
+(`TauCeti.SpecialLinear.pointsMulEquiv_positiveLoopToLoop_app`), and it is injective
+(`TauCeti.SpecialLinear.positiveLoopMatrixHom_injective`).
 
 The congruence subgroup `Matrix.SpecialLinearGroup.congruenceLoopSubgroup R ι N` of
 `SL_ι(R⸨t⸩)`, for any finite index type `ι`, is the image under the coefficient inclusion of the
@@ -70,7 +71,7 @@ variable (k : Type u) [CommRing k] (R : Type w) [CommRing R] [Algebra k R] (n : 
 /-- The **matrix of a positive loop** of `SLₙ`: the positive loop `g ∈ SLₙ(R⟦t⟧)` as a matrix of
 `SLₙ(R⸨t⸩)`, by the coefficient inclusion `R⟦t⟧ → R⸨t⸩` applied to the entries of its matrix
 `pointsMulEquiv g`. It is also the image of `g` in the loop group, read as a matrix
-(`pointsMulEquiv_positiveLoopToLoop`). -/
+(`pointsMulEquiv_positiveLoopToLoop_app`). -/
 noncomputable def positiveLoopMatrixHom :
     WithConv (coordinateHopfAlgebra k n →ₐ[k] R⟦X⟧) →*
       Matrix.SpecialLinearGroup (Fin n) R⸨X⸩ :=
@@ -100,7 +101,7 @@ theorem coe_positiveLoopMatrixHom_apply (g : WithConv (coordinateHopfAlgebra k n
 /-- The matrix of a positive loop is the matrix of the loop it defines: `positiveLoopMatrixHom`
 is the inclusion `TauCeti.HopfAlgebra.positiveLoopToLoop` of positive loops into loops, followed
 by the identification `pointsMulEquiv` of loops of `SLₙ` with matrices over `R⸨t⸩`. -/
-theorem pointsMulEquiv_positiveLoopToLoop (R : CommAlgCat.{w} k)
+theorem pointsMulEquiv_positiveLoopToLoop_app (R : CommAlgCat.{w} k)
     (g : (HopfAlgebra.positiveLoopGroup k (coordinateHopfAlgebra k n)).obj R) :
     pointsMulEquiv (R := k) (A := R⸨X⸩) n
         ((HopfAlgebra.positiveLoopToLoop k (coordinateHopfAlgebra k n)).app R g) =
