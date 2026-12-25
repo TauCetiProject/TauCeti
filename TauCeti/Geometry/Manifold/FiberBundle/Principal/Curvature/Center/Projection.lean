@@ -288,6 +288,24 @@ theorem adCenterProjection_adCovariantExtDeriv (hA : IsConnectionForm A)
       (centerProjection_bracket hβ) A b
 
 omit [IB.Boundaryless] in
+/-- **The covariant derivative of a section with central values** is its exterior derivative on the
+total space, `d_A (p_𝔷 ξ) = d(p_𝔷 ξ)`, for every connection form `A`: the central values of `p_𝔷 ξ`
+bracket to zero with `A`. This is the degree-zero counterpart of
+`TauCeti.PrincipalBundle.coe_adCovariantExtDeriv_adCenterProjection`. -/
+theorem coe_adCovariantDeriv_adCenterProjection (hA : IsConnectionForm A)
+    (ξ : adTensorialForms G P IB IG 0) :
+    (adCovariantDeriv hβ hA (adCenterProjection G P IB IG 0 ξ) :
+        SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) =
+      mextDerivₗ (IB.prod IG) 0
+        (adCenterProjection G P IB IG 0 ξ :
+          SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) :=
+  Subtype.ext <| by
+  rw [coe_adCovariantDeriv, mextDerivₗ_apply]
+  refine gaugeCovariantDeriv_val_eq_mextDeriv β A fun x a ↦ ?_
+  rw [adCenterProjection_val_apply]
+  exact (hβ _ _).trans (Lie.lie_centerProjection a _)
+
+omit [IB.Boundaryless] in
 /-- **The central part intertwines the covariant derivatives of sections**:
 `p_𝔷 (d_A ξ) = d_A (p_𝔷 ξ)` for a section `ξ` of the adjoint bundle. Both sides are `d(p_𝔷 ξ)`:
 `p_𝔷` kills the bracket term `[A, ξ]`, and the central values of `p_𝔷 ξ` bracket to zero with
@@ -296,14 +314,10 @@ theorem adCenterProjection_adCovariantDeriv (hA : IsConnectionForm A)
     (ξ : adTensorialForms G P IB IG 0) :
     adCenterProjection G P IB IG 1 (adCovariantDeriv hβ hA ξ) =
       adCovariantDeriv hβ hA (adCenterProjection G P IB IG 0 ξ) :=
-  Subtype.ext <| Subtype.ext <| by
-  rw [coe_adCovariantDeriv, coe_adCenterProjection, coe_adCovariantDeriv,
+  Subtype.ext <| by
+  rw [coe_adCovariantDeriv_adCenterProjection, coe_adCenterProjection, coe_adCovariantDeriv,
     mapCoeff_gaugeCovariantDeriv_eq_mextDerivₗ (F := EG) β _ (centerProjection_bracket hβ),
-    mextDerivₗ_apply, ← coe_adCenterProjection]
-  -- The central values of `p_𝔷 ξ` bracket to zero with `A`.
-  refine (gaugeCovariantDeriv_val_eq_mextDeriv β A fun x a ↦ ?_).symm
-  rw [adCenterProjection_val_apply]
-  exact (hβ _ _).trans (Lie.lie_centerProjection a _)
+    ← coe_adCenterProjection]
 
 /-- **The central curvature on the total space.** The central part of the curvature is the
 exterior derivative of the central part of the connection form, `F^𝔷_A = d(p_𝔷 ∘ A)`: the
