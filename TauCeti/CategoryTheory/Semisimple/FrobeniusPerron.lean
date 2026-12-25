@@ -32,14 +32,14 @@ hypotheses give the same ring homomorphism (`TauCeti.SplitK0.eq_frobeniusPerronC
 
 The **Frobenius–Perron dimension** `TauCeti.frobeniusPerronDim k X` of an object `X` is the value
 of the character at the class of `X`. It is multiplicative on tensor products, additive on
-biproducts, `1` on the tensor unit, and invariant under taking duals, since the character is
-real and characters of the Grothendieck ring intertwine duality with complex conjugation
-(`TauCeti.SplitK0.ringHom_apply_dual`). It is the sum of the dimensions of the simple summands of
+biproducts, `1` on the tensor unit, and invariant under taking duals, since composing the
+character with duality gives a ring homomorphism which is again nonnegative on the simple classes.
+It is the sum of the dimensions of the simple summands of
 `X`, counted with multiplicity, so it is nonnegative and monotone along monomorphisms and
 epimorphisms. Since simple objects have positive dimension and every nonzero object has a simple
-subobject, the dimension vanishes exactly on zero objects. If the tensor product is moreover
-`k`-linear in each variable, a nonzero object `X` has dimension at least `1`, because the
-coevaluation embeds the unit into `X ⊗ Xᘁ`, whose dimension is the square of that of `X`.
+subobject, the dimension vanishes exactly on zero objects. A nonzero object `X` has dimension at
+least `1`, because the coevaluation embeds the unit into `X ⊗ Xᘁ`, whose dimension is the square
+of that of `X`.
 
 The **Frobenius–Perron dimension of the category**, `TauCeti.frobeniusPerronGlobalDim k C`, is the
 sum of the squared Frobenius–Perron dimensions of the simple classes. It is the Frobenius–Perron
@@ -67,8 +67,8 @@ counterpart of the global dimension of a pivotal structure, which it bounds in a
 * `TauCeti.frobeniusPerronDim_le_of_mono` and `TauCeti.frobeniusPerronDim_le_of_epi`: it is
   monotone along monomorphisms and epimorphisms.
 * `TauCeti.one_le_frobeniusPerronDim`, `TauCeti.frobeniusPerronDim_eq_zero_iff` and
-  `TauCeti.frobeniusPerronDim_pos_iff`: it is at least one on nonzero objects when the tensor
-  product is `k`-linear in each variable, and it vanishes exactly on zero objects.
+  `TauCeti.frobeniusPerronDim_pos_iff`: it is at least one on nonzero objects, and it vanishes
+  exactly on zero objects.
 * `TauCeti.frobeniusPerronGlobalDim k C`: the Frobenius–Perron dimension of the category, the sum
   of the squared Frobenius–Perron dimensions of the simple classes.
 
@@ -253,15 +253,27 @@ theorem frobeniusPerronDim_zero : frobeniusPerronDim k (0 : C) = 0 :=
 
 /-- A right dual has the same Frobenius–Perron dimension as the object. -/
 @[simp]
-theorem frobeniusPerronDim_rightDual [MonoidalLinear k C] (X : C) :
+theorem frobeniusPerronDim_rightDual (X : C) :
     frobeniusPerronDim k Xᘁ = frobeniusPerronDim k X := by
-  rw [← SplitK0.frobeniusPerronChar_of, ← SplitK0.dual_of,
-    SplitK0.ringHom_apply_dual k (SplitK0.frobeniusPerronChar k C), RCLike.conj_to_real,
-    SplitK0.frobeniusPerronChar_of]
+  -- Duality reverses products, so composed with the character it is again a character.
+  let χ : SplitK0 C →+* ℝ :=
+    { toFun := fun x ↦ SplitK0.frobeniusPerronChar k C (SplitK0.dual x)
+      map_one' := by rw [SplitK0.dual_one, map_one]
+      map_mul' := fun x y ↦ by rw [SplitK0.dual_mul, map_mul, mul_comm]
+      map_zero' := by rw [map_zero, map_zero]
+      map_add' := fun x y ↦ by rw [map_add, map_add] }
+  have hχ : χ = SplitK0.frobeniusPerronChar k C :=
+    SplitK0.eq_frobeniusPerronChar k fun S ↦ by
+      change 0 ≤ SplitK0.frobeniusPerronChar k C (SplitK0.dual (SplitK0.simpleBasis C S))
+      rw [SplitK0.dual_simpleBasis]
+      exact (SplitK0.frobeniusPerronChar_simpleBasis_pos k _).le
+  have h := DFunLike.congr_fun hχ (SplitK0.of X)
+  change SplitK0.frobeniusPerronChar k C (SplitK0.dual (SplitK0.of X)) = _ at h
+  rwa [SplitK0.dual_of, SplitK0.frobeniusPerronChar_of, SplitK0.frobeniusPerronChar_of] at h
 
 /-- A left dual has the same Frobenius–Perron dimension as the object. -/
 @[simp]
-theorem frobeniusPerronDim_leftDual [MonoidalLinear k C] (X : C) :
+theorem frobeniusPerronDim_leftDual (X : C) :
     frobeniusPerronDim k (ᘁX) = frobeniusPerronDim k X := by
   -- `X` and the chosen right dual of `ᘁX` are both right duals of `ᘁX`, hence isomorphic.
   rw [← frobeniusPerronDim_rightDual k (ᘁX)]
@@ -345,7 +357,7 @@ theorem frobeniusPerronDim_le_of_epi {X Y : C} (f : X ⟶ Y) [Epi f] :
     fun g h hgh ↦ (cancel_epi f).1 hgh
 
 /-- A nonzero object has Frobenius–Perron dimension at least one. -/
-theorem one_le_frobeniusPerronDim [MonoidalLinear k C] {X : C} (hX : ¬IsZero X) :
+theorem one_le_frobeniusPerronDim {X : C} (hX : ¬IsZero X) :
     1 ≤ frobeniusPerronDim k X := by
   -- The coevaluation is a nonzero morphism out of the simple unit, hence a monomorphism.
   have : Mono (η_ X Xᘁ) := CategoryTheory.mono_of_ne_zero_from_simple (coevaluation_ne_zero hX)
