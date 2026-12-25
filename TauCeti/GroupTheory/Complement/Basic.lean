@@ -41,6 +41,8 @@ and deduces the multiplicative and conjugation-twisted product laws for the two 
   multiplicative and the `N`-component satisfies the conjugation-twisted product law.
 * `Subgroup.isComplement'_zpowers_of_index_eq_two`: an element of order two outside a subgroup
   of index two generates a complement of it.
+* `Subgroup.exists_map_mul_eq_mul_and_map_one`: the right cosets of a subgroup have a normalized
+  choice of representatives that is compatible with left multiplication.
 -/
 
 public section
@@ -174,5 +176,13 @@ theorem isComplement'_zpowers_of_index_eq_two (hH : H.index = 2) {t : G} (ht : t
     · refine ⟨g * t, (mul_mem_iff_of_index_two hH).2 (iff_of_false hg ht), t, mem_zpowers t, ?_⟩
       dsimp only
       rw [mul_assoc, ← sq, ht2, mul_one]
+
+/-- There is a choice of representatives of the right cosets of a subgroup `H`, given by a map
+`r : G → H` with `r (h * x) = h * r x`, that is normalized by `r 1 = 1`. -/
+theorem exists_map_mul_eq_mul_and_map_one (H : Subgroup G) :
+    ∃ r : G → H, (∀ (h : H) (x : G), r (h * x) = h * r x) ∧ r 1 = 1 := by
+  obtain ⟨T, hT, h₁⟩ := H.exists_isComplement_right 1
+  exact ⟨fun x ↦ (hT.equiv x).1, fun h x ↦ by dsimp only; rw [hT.equiv_mul_left],
+    hT.equiv_fst_eq_one_of_mem_of_one_mem H.one_mem h₁⟩
 
 end Subgroup
