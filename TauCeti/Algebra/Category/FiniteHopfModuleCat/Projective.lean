@@ -87,12 +87,16 @@ theorem moduleProjective_of_projective (M : FiniteHopfModuleCat k H) [Projective
   apply Module.Projective.of_split s.hom.hom p.hom.hom
   rw [← hom_hom_comp, hs, hom_hom_id]
 
+variable {k H}
+
 /-- A finite-dimensional module over a finite-dimensional algebra is a projective object exactly
 when it is projective as a module. -/
-theorem projective_iff_moduleProjective (M : FiniteHopfModuleCat k H) :
+theorem projective_iff_moduleProjective {M : FiniteHopfModuleCat k H} :
     Projective M ↔ Module.Projective H M :=
   ⟨fun _ ↦ moduleProjective_of_projective k H M,
     fun _ ↦ projective_of_moduleProjective M⟩
+
+variable (k H)
 
 /-- Finite-dimensional modules over a finite-dimensional algebra have enough projectives. -/
 instance enoughProjectives : EnoughProjectives (FiniteHopfModuleCat k H) where
