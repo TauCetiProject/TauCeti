@@ -122,7 +122,7 @@ theorem exists_norm_iteratedFDeriv_le_of_analyticOnNhd_ball
     have hrρ : r < ρ := by dsimp [ρ]; linarith
     have hρR : ρ < R := by dsimp [ρ]; linarith
     obtain ⟨C, hC, hbound⟩ := ih hρR
-    refine ⟨2 * C / (ρ - r), by positivity, fun f M hf hM y hy ↦ ?_⟩
+    refine ⟨C / (ρ - r), by positivity, fun f M hf hM y hy ↦ ?_⟩
     have hsub : ball y (ρ - r) ⊆ ball c ρ :=
       ball_subset_ball' (by linarith [mem_closedBall.mp hy])
     have ha := hf.iteratedFDeriv_of_isOpen isOpen_ball k

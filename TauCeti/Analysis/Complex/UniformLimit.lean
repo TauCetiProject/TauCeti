@@ -11,11 +11,10 @@ public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
-import Mathlib.Analysis.Complex.Schwarz
+import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Compactness.LocallyCompact
-import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
 # Uniform limits of holomorphic maps on a complex normed space
@@ -34,7 +33,7 @@ produced by Montel's theorem in several variables.
 ## Main results
 
 * `TauCeti.norm_fderiv_le_of_forall_mem_ball_norm_le`: if `‖f‖ ≤ M` on `ball c r`, then
-  `‖fderiv ℂ f c‖ ≤ 2 * M / r`.
+  `‖fderiv ℂ f c‖ ≤ M / r`.
 * `TendstoUniformlyOn.differentiableOn`: a uniform limit of holomorphic maps on an open set is
   holomorphic.
 * `TendstoLocallyUniformlyOn.differentiableOn_of_locallyCompactSpace`: on a locally compact
@@ -67,12 +66,33 @@ variable {V E ι : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddC
 namespace TauCeti
 
 /-- **Cauchy's estimate on a ball in a complex normed space.** If `f` is holomorphic on
-`ball c r` and bounded there by `M`, then `‖fderiv ℂ f c‖ ≤ 2 * M / r`. -/
+`ball c r` and bounded there by `M`, then `‖fderiv ℂ f c‖ ≤ M / r`. -/
 theorem norm_fderiv_le_of_forall_mem_ball_norm_le {f : V → E} {c : V} {r M : ℝ}
     (hd : DifferentiableOn ℂ f (ball c r)) (hr : 0 < r) (hM : ∀ y ∈ ball c r, ‖f y‖ ≤ M) :
-    ‖fderiv ℂ f c‖ ≤ 2 * M / r :=
-  Complex.norm_fderiv_le_div_of_mapsTo_ball hd
-    (mapsTo_closedBall_of_forall_norm_le hM (mem_ball_self hr)) hr
+    ‖fderiv ℂ f c‖ ≤ M / r := by
+  have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM c (mem_ball_self hr))
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  have hv₀ : 0 < ‖v‖ := norm_pos_iff.mpr hv
+  -- Along the complex line through `c` in the direction `v` this is Cauchy's estimate on the discs
+  -- of radius less than `r / ‖v‖`.
+  have hmaps : MapsTo (fun t : ℂ ↦ c + t • v) (ball 0 (r / ‖v‖)) (ball c r) := fun t ht ↦ by
+    simpa [norm_smul, lt_div_iff₀ hv₀] using ht
+  have hline : HasDerivAt (fun t : ℂ ↦ c + t • v) v 0 := by
+    simpa using ((hasDerivAt_id (0 : ℂ)).smul_const v).const_add c
+  have hderiv : HasDerivAt (fun t : ℂ ↦ f (c + t • v)) (fderiv ℂ f c v) 0 := by
+    refine HasFDerivAt.comp_hasDerivAt (0 : ℂ) (l := f) ?_ hline
+    simpa using (hd.differentiableAt (ball_mem_nhds c hr)).hasFDerivAt
+  have hlim : Tendsto (fun ρ : ℝ ↦ M / ρ) (𝓝[<] (r / ‖v‖)) (𝓝 (M / (r / ‖v‖))) :=
+    (tendsto_const_nhds.div tendsto_id (div_pos hr hv₀).ne').mono_left nhdsWithin_le_nhds
+  rw [← hderiv.deriv, div_mul_eq_mul_div, ← div_div_eq_mul_div]
+  refine ge_of_tendsto hlim ?_
+  filter_upwards [Ioo_mem_nhdsLT (div_pos hr hv₀)] with ρ hρ
+  have hsub : closedBall (0 : ℂ) ρ ⊆ ball 0 (r / ‖v‖) := closedBall_subset_ball hρ.2
+  exact Complex.norm_deriv_le_of_forall_mem_sphere_norm_le hρ.1
+    ((hd.comp (by fun_prop) hmaps).diffContOnCl_ball hsub)
+    fun t ht ↦ hM _ (hmaps (hsub (sphere_subset_closedBall ht)))
 
 end TauCeti
 
@@ -100,7 +120,7 @@ theorem TendstoUniformlyOn.differentiableOn [CompleteSpace E] {l : Filter ι} [l
   have hcauchy : UniformCauchySeqOn (fun n => fderiv ℂ (F n)) l (ball x (R / 2)) := by
     intro u hu
     obtain ⟨ε, hε, hεu⟩ := mem_uniformity_dist.mp hu
-    have hδ : 0 < ε * (R / 2) / 4 := by positivity
+    have hδ : 0 < ε * (R / 2) / 2 := by positivity
     filter_upwards [hf.uniformCauchySeqOn _ (dist_mem_uniformity hδ), hF.prod_mk hF]
       with m hm hFm z hz
     have hd₁ := hFm.1.differentiableAt (hU.mem_nhds (hsub z hz (mem_ball_self hr)))
@@ -111,7 +131,7 @@ theorem TendstoUniformlyOn.differentiableOn [CompleteSpace E] {l : Filter ι} [l
     rw [fderiv_sub hd₁ hd₂] at hest
     refine hεu ?_
     rw [dist_eq_norm]
-    calc ‖fderiv ℂ (F m.1) z - fderiv ℂ (F m.2) z‖ ≤ 2 * (ε * (R / 2) / 4) / (R / 2) := hest
+    calc ‖fderiv ℂ (F m.1) z - fderiv ℂ (F m.2) z‖ ≤ ε * (R / 2) / 2 / (R / 2) := hest
       _ < ε := by field_simp; linarith
   -- By completeness, the derivatives converge pointwise, hence uniformly on the small ball.
   choose! g' hg' using fun z (hz : z ∈ ball x (R / 2)) =>
@@ -186,7 +206,7 @@ theorem _root_.Summable.summable_norm_fderiv_of_norm_le {F : ι → V → E} {U 
     (hF_le : ∀ i, ∀ y ∈ U, ‖F i y‖ ≤ u i) {x : V} (hx : x ∈ U) :
     Summable fun i ↦ ‖fderiv ℂ (F i) x‖ := by
   obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.mp hU x hx
-  exact ((hu.mul_left 2).div_const r).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun i ↦
+  exact (hu.div_const r).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun i ↦
     norm_fderiv_le_of_forall_mem_ball_norm_le ((hF i).mono hrU) hr fun y hy ↦ hF_le i y (hrU hy)
 
 /-- **Termwise differentiation of dominated series.** If holomorphic maps `F i` on an open subset
@@ -202,7 +222,7 @@ theorem _root_.Summable.hasFDerivAt_tsum_of_norm_le [CompleteSpace E] {F : ι �
   have hball {y : V} (hy : y ∈ ball x (r / 2)) : ball y (r / 2) ⊆ U :=
     (ball_half_subset y hy).trans hrU
   let _ : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ ℂ V
-  refine hasFDerivAt_tsum_of_isPreconnected ((hu.mul_left 2).div_const (r / 2)) isOpen_ball
+  refine hasFDerivAt_tsum_of_isPreconnected (hu.div_const (r / 2)) isOpen_ball
     (convex_ball x (r / 2)).isPreconnected (fun i y hy ↦ ?_) (fun i y hy ↦ ?_)
     (mem_ball_self hr2) (.of_norm_bounded hu fun i ↦ hF_le i x hx) (mem_ball_self hr2)
   · exact ((hF i).differentiableAt (hU.mem_nhds (hball hy (mem_ball_self hr2)))).hasFDerivAt
