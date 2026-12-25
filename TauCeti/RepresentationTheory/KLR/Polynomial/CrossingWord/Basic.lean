@@ -130,12 +130,9 @@ private theorem crossing_expansion [DecidableEq I] {A : SymmetrizableDatum I}
       neg_one_mul, transposition_eq_swap]
     rw [X_sub_X_mul_demazure]
     ring
-  · have hreg : IsRegular (rename ![strandSucc r, strand r] (F i j)) := by
-      have hQ := P.isRegular_rename_Q hij (strand_ne_strandSucc r).symm
-      rw [← hF i j hij, map_mul] at hQ
-      exact hQ.of_mul_left
-    refine ⟨1, rename ![strandSucc r, strand r] (F i j), 0,
-      isRegular_one, hreg, ?_⟩
+  · refine ⟨1, rename ![strandSucc r, strand r] (F i j), 0, isRegular_one,
+      P.isRegular_rename_of_mul_rename_swap_eq_Q (hF i j hij) hij
+        (strand_ne_strandSucc r).symm, ?_⟩
     intro f
     simp [polynomialCrossing_apply_of_ne _ hij, transposition_eq_swap]
 
