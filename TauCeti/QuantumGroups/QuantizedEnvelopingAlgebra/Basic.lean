@@ -56,12 +56,19 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
 * `TauCeti.QuantizedEnvelopingAlgebra.GeneratorTuple`, `lift`, `liftEquiv`, `hom_ext`, `induction`:
   universal property and generator induction; `GeneratorTuple` extends the tuples of the algebra
   without Serre relations by the vanishing of `J` in both halves.
+* `Submodule.smul_mem_of_quantizedEnvelopingAlgebra_generators`: a subspace of a module that is
+  stable under the generators is stable under the algebra. For the span of a set `s` it is enough
+  that they map `s` into the span: `TauCeti.QuantizedEnvelopingAlgebra.smul_mem_span_of_generators`.
 * `TauCeti.QuantizedEnvelopingAlgebra.ofWithoutSerre`: the quotient map from the algebra without
   Serre relations, `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre`, through which the torus and
   mixed relations and the toral commutation rules are transported.
 * `TauCeti.QuantizedEnvelopingAlgebra.rescale`, `chevalleyInvolution`, `reverseOpEquiv`, `map`:
   diagonal rescaling, Chevalley involution, word reversal, and maps along `CartanDatum.Hom`;
   `TauCeti.QuantizedEnvelopingAlgebra.reverse` is word reversal as a linear automorphism of `U`.
+* `TauCeti.QuantizedEnvelopingAlgebra.halfEquiv`: the isomorphism of half algebras along
+  `CartanDatum.Hom`, compatible with `map` by `map_negativeHalf` and `map_positiveHalf`.
+* `TauCeti.QuantizedEnvelopingAlgebra.k_mul_positiveHalf`, `positiveHalf_mul_k`: moving `K_y` past
+  an element of the positive half.
 
 The opposite-algebra construction of reversal follows the pattern of
 `TauCeti.KLR.QuiverHeckeAlgebra.reverseOpEquiv`.
@@ -70,8 +77,8 @@ The opposite-algebra construction of reversal follows the pattern of
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993, §3.1.
 * J. C. Jantzen, *Lectures on Quantum Groups*, Graduate Studies in Mathematics 6, AMS, 1996, Ch. 4.
-* S. Lentner, *Quantum groups and Nichols algebras acting on conformal field theories*, Adv. Math.
-  268 (2015), 247--316, Definition 3.2.
+* S. Lentner, *A Frobenius homomorphism for Lusztig's quantum groups for arbitrary roots of unity*,
+  Commun. Contemp. Math. 18 (2016), 1550040 (arXiv:1406.0865), Definition 3.2.
 -/
 
 public section
@@ -550,6 +557,24 @@ theorem k_mul_positiveHalf_mul_k_neg (y : Y)
       simp [conjK_apply, k_mul_e_mul_k_neg]
   exact DFunLike.congr_fun h v
 
+/-- Moving `K_y` to the right of an element `v(E)` of the positive half rescales each generator `θᵢ`
+in `v` by `q^⟨αᵢ, y⟩`. -/
+theorem k_mul_positiveHalf (y : Y)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    k D q y * positiveHalf D q v =
+      positiveHalf D q (halfScale _ (cartanBraiding_symm D q)
+        (fun i => q ^ D.pairing (D.root i) y) v) * k D q y := by
+  rw [← k_mul_positiveHalf_mul_k_neg, mul_assoc _ (k D q (-y)), k_neg_mul_k, mul_one]
+
+/-- Moving `K_y` to the left of an element `v(E)` of the positive half rescales each generator `θᵢ`
+in `v` by `q^⟨αᵢ, -y⟩`. -/
+theorem positiveHalf_mul_k (y : Y)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    positiveHalf D q v * k D q y =
+      k D q y * positiveHalf D q (halfScale _ (cartanBraiding_symm D q)
+        (fun i => q ^ D.pairing (D.root i) (-y)) v) := by
+  rw [← k_mul_positiveHalf_mul_k_neg, neg_neg, ← mul_assoc, ← mul_assoc, k_mul_k_neg, one_mul]
+
 /-- The commutator of a raising generator with an element of the negative half, in terms of
 the left and right skew derivatives of that element. -/
 theorem e_mul_negativeHalf_sub_negativeHalf_mul_e (i : ι)
@@ -806,6 +831,41 @@ theorem commute_of_commute_generators {z : QuantizedEnvelopingAlgebra D q}
     (s := Set.range (generator D q)) ?_ ?_).symm
   · rw [adjoin_range_generator]; exact Algebra.mem_top
   · rintro _ ⟨i | i | y, rfl⟩; exacts [(he i).symm, (hf i).symm, (hk y).symm]
+
+section Stable
+
+variable {D q} {M : Type*} [AddCommMonoid M] [Module K M]
+  [Module (QuantizedEnvelopingAlgebra D q) M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+
+/-- A `K`-subspace of a `QuantizedEnvelopingAlgebra D q`-module that is stable under all `e i`,
+`f i` and `k y` is stable under every element of `QuantizedEnvelopingAlgebra D q`. -/
+theorem _root_.Submodule.smul_mem_of_quantizedEnvelopingAlgebra_generators (W : Submodule K M)
+    (he : ∀ i, ∀ x ∈ W, e D q i • x ∈ W) (hf : ∀ i, ∀ x ∈ W, f D q i • x ∈ W)
+    (hk : ∀ y, ∀ x ∈ W, k D q y • x ∈ W) (u : QuantizedEnvelopingAlgebra D q) {x : M}
+    (hx : x ∈ W) : u • x ∈ W := by
+  refine W.smul_mem_of_mem_adjoin (s := Set.range (generator D q)) ?_
+    (adjoin_range_generator D q ▸ Algebra.mem_top) hx
+  rintro _ ⟨i | i | y, rfl⟩
+  · rw [generator_e]; exact he i
+  · rw [generator_f]; exact hf i
+  · rw [generator_k]; exact hk y
+
+/-- The `K`-span of a set `s` in a `QuantizedEnvelopingAlgebra D q`-module is stable under every
+element of `QuantizedEnvelopingAlgebra D q` if all `e i`, `f i` and `k y` map `s` into it. -/
+theorem smul_mem_span_of_generators {s : Set M}
+    (he : ∀ i, ∀ x ∈ s, e D q i • x ∈ Submodule.span K s)
+    (hf : ∀ i, ∀ x ∈ s, f D q i • x ∈ Submodule.span K s)
+    (hk : ∀ y, ∀ x ∈ s, k D q y • x ∈ Submodule.span K s) (u : QuantizedEnvelopingAlgebra D q)
+    {x : M} (hx : x ∈ Submodule.span K s) : u • x ∈ Submodule.span K s := by
+  have key (g : QuantizedEnvelopingAlgebra D q) (hg : ∀ x ∈ s, g • x ∈ Submodule.span K s) :
+      ∀ x ∈ Submodule.span K s, g • x ∈ Submodule.span K s := fun x hx => by
+    rw [← Algebra.lsmul_apply K K M]
+    exact (Submodule.map_span_le _ s _).mpr (by simpa only [Algebra.lsmul_apply] using hg)
+      (Submodule.mem_map_of_mem hx)
+  exact (Submodule.span K s).smul_mem_of_quantizedEnvelopingAlgebra_generators
+    (fun i => key _ (he i)) (fun i => key _ (hf i)) (fun y => key _ (hk y)) u hx
+
+end Stable
 
 /-- For a root-annihilating coweight `c ∈ Y` (`⟨αᵢ, c⟩ = 0` for all `i`), `K_c` commutes with every
 element of `QuantizedEnvelopingAlgebra D q`. -/
@@ -1082,6 +1142,47 @@ noncomputable def map (φ : CartanDatum.Hom D D') (q : K) :
     map (CartanDatum.Hom.id D) q = AlgHom.id K (QuantizedEnvelopingAlgebra D q) := by ext <;> simp
 theorem map_comp (ψ : CartanDatum.Hom D' D'') (φ : CartanDatum.Hom D D') (q : K) :
     map (ψ.comp φ) q = (map ψ q).comp (map φ q) := by ext <;> simp
+
+/-- A morphism of Cartan data identifies the half algebras of the two data, by `θᵢ ↦ θᵢ`: they are
+quotients of the free algebra by the same ideal. -/
+noncomputable def halfEquiv (φ : CartanDatum.Hom D D') (q : K) :
+    Half (cartanBraiding D q) (cartanBraiding_symm D q) ≃ₐ[K]
+      Half (cartanBraiding D' q) (cartanBraiding_symm D' q) :=
+  Ideal.quotientEquivAlgOfEq K <| Ideal.ext fun x => by
+    simp only [mem_halfIdeal, φ.cartanBraiding_eq]
+
+@[simp] theorem halfEquiv_halfMk (φ : CartanDatum.Hom D D') (q : K) (x : FreeAlgebra K ι) :
+    halfEquiv φ q (halfMk _ (cartanBraiding_symm D q) x) =
+      halfMk _ (cartanBraiding_symm D' q) x := by
+  simp only [halfEquiv, halfMk_def, Ideal.Quotient.mkₐ_eq_mk, Ideal.quotientEquivAlgOfEq_mk]
+
+@[simp] theorem halfEquiv_generator (φ : CartanDatum.Hom D D') (q : K) (i : ι) :
+    halfEquiv φ q (halfGenerator _ (cartanBraiding_symm D q) i) =
+      halfGenerator _ (cartanBraiding_symm D' q) i := by
+  rw [← halfMk_ι, halfEquiv_halfMk, halfMk_ι]
+
+/-- The identification of the half algebras commutes with the rescaling of the generators. -/
+@[simp] theorem halfEquiv_halfScale (φ : CartanDatum.Hom D D') (q : K) (c : ι → K)
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    halfEquiv φ q (halfScale _ _ c x) = halfScale _ _ c (halfEquiv φ q x) := by
+  have h : (halfEquiv φ q).toAlgHom.comp (halfScale _ _ c) =
+      (halfScale _ _ c).comp (halfEquiv φ q).toAlgHom :=
+    half_algHom_ext_generators _ _ fun i => by simp
+  exact DFunLike.congr_fun h x
+
+@[simp] theorem map_negativeHalf (φ : CartanDatum.Hom D D') (q : K)
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    map φ q (negativeHalf D q x) = negativeHalf D' q (halfEquiv φ q x) := by
+  have h : (map φ q).comp (negativeHalf D q) = (negativeHalf D' q).comp (halfEquiv φ q).toAlgHom :=
+    half_algHom_ext_generators _ _ fun i => by simp
+  exact DFunLike.congr_fun h x
+
+@[simp] theorem map_positiveHalf (φ : CartanDatum.Hom D D') (q : K)
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    map φ q (positiveHalf D q x) = positiveHalf D' q (halfEquiv φ q x) := by
+  have h : (map φ q).comp (positiveHalf D q) = (positiveHalf D' q).comp (halfEquiv φ q).toAlgHom :=
+    half_algHom_ext_generators _ _ fun i => by simp
+  exact DFunLike.congr_fun h x
 
 end Functoriality
 

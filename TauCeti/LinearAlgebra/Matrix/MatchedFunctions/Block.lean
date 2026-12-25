@@ -40,12 +40,16 @@ integral `y`, then pairing `O.blockColDatum χ f` with `L'` gives `#GL_b(O) * �
 * `Subring.sum_blockRowDatum_mul`, `Subring.sum_blockColDatum_mul`: over a finite ring `A`, pairing
   the block functions over a subring `O` with functions that transform by `χ ∘ det` reduces to a
   sum over `f`.
+* `MulChar.areMatrixPartners_top_blockRowFunction_of_mul_right`: if `f` is right invariant
+  under `GL b A`, the row block function of `f` is matched with `y ↦ χ (det y₁) * f y₂`.
 
 The block functions and their matching follow `New.Rows.blockRowDatum`,
 `New.Rows.blockColDatum` and `New.Rows.areMatched_block` in
 [lsernau/grh-lean, `New/Determinant/Exchange/MatchingPartners.lean` at `72fead1`][short-proof].
 
-`TauCeti.blockRowFunction` follows `New.Rows.fullDatum` in
+`TauCeti.blockRowFunction` follows `New.Rows.fullDatum`, and
+`MulChar.areMatrixPartners_top_blockRowFunction_of_mul_right` follows
+`New.Rows.areMatched_det_mul`, in
 `src/New/OneLift/ComparisonOperator/OneExchange.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean).
@@ -316,3 +320,27 @@ theorem sum_blockColDatum_mul (O : Subring A) [Fintype O] (χ : MulChar O C)
 end Pairing
 
 end Subring
+
+namespace MulChar
+
+variable {A C b a : Type*} [CommRing A] [CommMonoidWithZero C]
+  [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
+
+/-- **Block functions of right invariant functions are matched with products.** If `f` is
+invariant under right multiplication by `GL b A`, the row block function
+`x ↦ χ (det x₂) * f (x₂⁻¹ * x₁)` and the column function `y ↦ χ (det y₁) * f y₂` are partners
+for `χ⁻¹` over `⊤`. -/
+theorem areMatrixPartners_top_blockRowFunction_of_mul_right (χ : MulChar A C)
+    {f : Matrix a b A → C} (hf : ∀ (y : Matrix a b A) (γ : GL b A), f (y * γ.val) = f y) :
+    (⊤ : Subring A).AreMatrixPartners (χ⁻¹.domRestrict ⊤) (TauCeti.blockRowFunction χ f)
+      (fun y ↦ χ y.toRows₁.det * f y.toRows₂) := by
+  convert Subring.areMatrixPartners_top_blockData χ⁻¹ f using 2 with y
+  · rw [inv_inv]
+  · rw [inv_inv]
+    by_cases hy : IsUnit y.toRows₁.det
+    · -- `-(y₂ * y₁⁻¹)` is `y₂` times the invertible matrix `-y₁⁻¹`.
+      rw [← hf _ (-(GeneralLinearGroup.mk'' _ hy)⁻¹)]
+      simp
+    · simp [χ.map_nonunit hy]
+
+end MulChar

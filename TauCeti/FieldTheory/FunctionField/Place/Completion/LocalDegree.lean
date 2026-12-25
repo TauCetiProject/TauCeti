@@ -341,6 +341,56 @@ theorem linearIndependent_completionEmbedding_mul_pow (u : ι → P'.integers)
   exact hI.comp f fun p q h ↦ Subtype.ext <|
     congrArg (fun x : I × Fin (ramificationIdx F P') ↦ (x.1.val, x.2)) h
 
+/-- Every element `y` of `F̂'_{P'}` becomes integral after division by the image of a suitable
+nonzero element of `F̂_P`, namely a negative power of a uniformizer. -/
+theorem exists_ne_zero_div_completionExtension_mem_integers (y : P'.Completion) :
+    ∃ a : P.Completion, a ≠ 0 ∧
+      y / P.completionExtension P' hP a ∈ P'.completionPlace.integers := by
+  obtain ⟨ϖ, hϖ0, hϖ⟩ := P.completionPlace.exists_ne_zero_ord_eq 1
+  set E := P.completionExtension P' hP ϖ
+  have hE0 : E ≠ 0 := (map_ne_zero _).mpr hϖ0
+  have hE : P'.completionPlace.ord E = ramificationIdx F P' := by
+    simp [E, hϖ]
+  obtain ⟨N, hN⟩ : ∃ N : ℕ, y * E ^ N ∈ P'.completionPlace.integers := by
+    rcases eq_or_ne y 0 with rfl | hy
+    · exact ⟨0, by simp⟩
+    refine ⟨(P'.completionPlace.ord y).natAbs, ?_⟩
+    rw [mem_integers_iff_ord_nonneg, P'.completionPlace.ord_mul hy (pow_ne_zero _ hE0),
+      P'.completionPlace.ord_pow, hE]
+    have he : (1 : ℤ) ≤ ramificationIdx F P' := by exact_mod_cast ramificationIdx_pos F P'
+    rw [Int.natCast_natAbs]
+    nlinarith [neg_abs_le (P'.completionPlace.ord y), abs_nonneg (P'.completionPlace.ord y)]
+  exact ⟨(ϖ ^ N)⁻¹, inv_ne_zero (pow_ne_zero N hϖ0), by
+    rwa [map_inv₀, map_pow, div_inv_eq_mul]⟩
+
+/-- If `s` spans `𝒪̂_{P'}` over `𝒪̂_P` and `y / a ∈ 𝒪̂_{P'}` for a nonzero `a ∈ F̂_P`, then
+`y = ∑ a d_j s_j` with every `d_j ∈ 𝒪̂_P`. -/
+theorem exists_eq_linearCombination_of_div_mem_integers [Fintype ι]
+    (s : ι → P'.completionPlace.integers)
+    (hs : letI := P.completionIntegersExtensionAlgebra P' hP
+      Submodule.span P.completionPlace.integers (Set.range s) = ⊤)
+    {a : P.Completion} (ha : a ≠ 0) {y : P'.Completion}
+    (hy : y / P.completionExtension P' hP a ∈ P'.completionPlace.integers) :
+    letI := P.completionExtensionAlgebra P' hP
+    ∃ d : ι → P.completionPlace.integers,
+      y = Fintype.linearCombination P.Completion (fun j ↦ (s j : P'.Completion))
+        fun j ↦ a * d j := by
+  let _ := P.completionExtensionAlgebra P' hP
+  let _ := P.completionIntegersExtensionAlgebra P' hP
+  have hmem : (⟨_, hy⟩ : P'.completionPlace.integers) ∈
+      Submodule.span P.completionPlace.integers (Set.range s) := hs ▸ Submodule.mem_top
+  obtain ⟨d, hd⟩ := (Submodule.mem_span_range_iff_exists_fun _).mp hmem
+  have hd' := congrArg (fun z : P'.completionPlace.integers ↦ (z : P'.Completion)) hd
+  push_cast [Algebra.smul_def, coe_algebraMap_completionIntegersExtensionAlgebra] at hd'
+  have ha' : P.completionExtension P' hP a ≠ 0 := (map_ne_zero _).mpr ha
+  refine ⟨d, ?_⟩
+  calc y = P.completionExtension P' hP a * (y / P.completionExtension P' hP a) := by
+        field_simp
+    _ = _ := by
+        rw [← hd', Finset.mul_sum, Fintype.linearCombination_apply]
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        rw [Algebra.smul_def, algebraMap_completionExtensionAlgebra, map_mul, mul_assoc]
+
 /-- The expansion family spans the completion of `F'` at `P'` over the completion of `F` at
 `P`: a completed function becomes regular at `P'` after multiplication by a power of a
 uniformizer of `P`. -/
@@ -353,42 +403,16 @@ theorem span_completion_eq_top [Finite ι] (u : ι → P'.integers)
       P'.completionEmbedding ((u p.1 : F') * (t : F') ^ (p.2 : ℕ))) = ⊤ := by
   have := Fintype.ofFinite ι
   let _ := P.completionExtensionAlgebra P' hP
-  let _ := P.completionIntegersExtensionAlgebra P' hP
   rw [eq_top_iff]
   rintro x -
-  obtain ⟨π, hπ0, hπ⟩ := P.exists_ne_zero_ord_eq 1
-  set E := P.completionExtension P' hP (P.completionEmbedding π)
-  have hE0 : E ≠ 0 := (map_ne_zero _).mpr (by simpa using hπ0)
-  have hE : P'.completionPlace.ord E = ramificationIdx F P' := by
-    simp [E, ord_algebraMap_restrict k F P', hP, hπ]
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, x * E ^ N ∈ P'.completionPlace.integers := by
-    rcases eq_or_ne x 0 with rfl | hx
-    · exact ⟨0, by simp⟩
-    refine ⟨(P'.completionPlace.ord x).natAbs, ?_⟩
-    rw [mem_integers_iff_ord_nonneg, P'.completionPlace.ord_mul hx (pow_ne_zero _ hE0),
-      P'.completionPlace.ord_pow, hE]
-    have he : (1 : ℤ) ≤ ramificationIdx F P' := by exact_mod_cast ramificationIdx_pos F P'
-    rw [Int.natCast_natAbs]
-    nlinarith [neg_abs_le (P'.completionPlace.ord x), abs_nonneg (P'.completionPlace.ord x)]
-  have hy : (⟨_, hN⟩ : P'.completionPlace.integers) ∈ Submodule.span P.completionPlace.integers
-      (Set.range fun p : ι × Fin (ramificationIdx F P') ↦
-        P'.completionIntegersEmbedding (u p.1 * t ^ (p.2 : ℕ))) := by
-    rw [span_completionIntegers_eq_top P P' hP u hu ht]
-    exact Submodule.mem_top
-  obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun _).mp hy
-  have ha' := congrArg (fun z : P'.completionPlace.integers ↦ (z : P'.Completion)) ha
-  push_cast at ha'
-  have hx : x = ∑ p, ((P.completionEmbedding π ^ N)⁻¹ * (a p : P.Completion)) •
-      P'.completionEmbedding ((u p.1 : F') * (t : F') ^ (p.2 : ℕ)) := by
-    calc x = (E ^ N)⁻¹ * (x * E ^ N) := by field_simp
-      _ = _ := by
-        rw [← ha', Finset.mul_sum]
-        refine Finset.sum_congr rfl fun p _ ↦ ?_
-        rw [Algebra.smul_def, Algebra.smul_def, P.algebraMap_completionExtensionAlgebra P' hP,
-          Subring.coe_mul, coe_algebraMap_completionIntegersExtensionAlgebra]
-        simp [E, mul_assoc]
-  rw [hx]
-  exact Submodule.sum_mem _ fun p _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨p, rfl⟩)
+  obtain ⟨a, ha0, ha⟩ := exists_ne_zero_div_completionExtension_mem_integers P P' hP x
+  obtain ⟨d, rfl⟩ := exists_eq_linearCombination_of_div_mem_integers P P' hP
+    (fun p : ι × Fin (ramificationIdx F P') ↦
+      P'.completionIntegersEmbedding (u p.1 * t ^ (p.2 : ℕ)))
+    (span_completionIntegers_eq_top P P' hP u hu ht) ha0 ha
+  rw [Fintype.linearCombination_apply]
+  exact Submodule.sum_mem _ fun p _ ↦
+    Submodule.smul_mem _ _ (Submodule.subset_span ⟨p, by simp⟩)
 
 /-- The expansion family is also independent over the completed valuation ring below. -/
 theorem linearIndependent_completionIntegersEmbedding_mul_pow (u : ι → P'.integers)

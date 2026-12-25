@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.MeasureTheory.Function.UniformIntegrable
 public import TauCeti.Analysis.Optimization.StochasticGradientDescent
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.Convex.Function.Uniform
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.Probability.Martingale.RobbinsSiegmund
 import TauCeti.Topology.Algebra.InfiniteSum.Real
@@ -45,6 +47,13 @@ theorem turns them into statements about almost every path.
 * For a `μ`-strongly convex `K`-smooth `f` with `0 < μ` and `∑ n, η n = ∞`, the iterates converge
   almost surely to the minimizer, in any real Hilbert space: quadratic growth
   `μ / 2 * ‖y - xstar‖ ^ 2 ≤ f y - f xstar` forces the limit of `‖x n ω - xstar‖` to be `0`.
+* Steps tending to `0` are needed: if `η n` does not tend to `0`, the noise `g n - ∇ f (x n)` is
+  uniformly integrable in `L²` and its conditional variance is at least `τ ^ 2` with `τ ≠ 0`, then
+  the iterates do not converge almost surely, for any `f`. Along a convergent path the oracles
+  `g n = (η n)⁻¹ • (x n - x (n + 1))` would tend to `0` along indices with `ε ≤ |η n|`. On the
+  sets where `‖∇ f (x n)‖ ≤ R`, which are known at time `n` and, by Chebyshev's inequality for the
+  noise, carry half of the mass for large `R` and `n` along these indices, the second moment of
+  `g n` is at least `τ ^ 2` times their measure, while Vitali's convergence theorem sends it to `0`.
 
 ## Main statements
 
@@ -58,6 +67,11 @@ theorem turns them into statements about almost every path.
   functions.
 * `TauCeti.sgd_convex_ae_tendsto`: almost sure convergence to a minimizer in finite dimension.
 * `TauCeti.sgd_strongConvex_ae_tendsto`: almost sure convergence for strongly convex functions.
+* `TauCeti.IsSGD.not_ae_tendsto_oracle_zero`: along a sequence of times at which the noise is
+  nondegenerate and uniformly square integrable, the oracles do not tend to `0` almost surely.
+* `TauCeti.IsSGD.not_ae_tendsto_of_not_tendsto_step`: no almost sure convergence with
+  nondegenerate, uniformly square integrable noise and steps that do not tend to `0`, such as a
+  constant step.
 
 ## References
 
@@ -246,6 +260,135 @@ theorem ae_tendsto_norm_sub (h : IsSGD ℱ P f η σ x g) (hc : ConvexOn ℝ uni
     (hx : MemLp (x 0) 2 P) (hη : ∀ n, 0 ≤ η n) (hsq : Summable fun n ↦ η n ^ 2) :
     ∀ᵐ ω ∂P, ∃ l, Tendsto (fun n ↦ ‖x n ω - xstar‖) atTop (𝓝 l) :=
   (h.ae_summable_and_tendsto_of_convex hc hf hmin hx hη hsq).mono fun _ hω ↦ hω.2
+
+/-! ### Steps that do not tend to zero -/
+
+/-- Let the noise at the times `φ k` be uniformly integrable in `L²` and the oracles `g (φ k)` tend
+to `0` almost surely. On sets `A k` where `‖∇ f (x (φ k))‖ ≤ R`, the oracles are dominated by the
+noise plus `R`, so by Vitali's convergence theorem their norms there tend to `0` in `L²`. -/
+private theorem tendsto_eLpNorm_indicator_norm_oracle (h : IsSGD ℱ P f η σ x g) {φ : ℕ → ℕ}
+    (hξ : UnifIntegrable (fun k ω ↦ g (φ k) ω - ∇ f (x (φ k) ω)) 2 P) {R : ℝ} (hR : 0 ≤ R)
+    {A : ℕ → Set Ω} (hA : ∀ k, MeasurableSet (A k))
+    (hAR : ∀ k, ∀ᵐ ω ∂P, ω ∈ A k → ‖∇ f (x (φ k) ω)‖ ≤ R)
+    (hlim : ∀ᵐ ω ∂P, Tendsto (fun k ↦ g (φ k) ω) atTop (𝓝 0)) :
+    Tendsto (fun k ↦ eLpNorm ((A k).indicator fun ω ↦ ‖g (φ k) ω‖) 2 P) atTop (𝓝 0) := by
+  have hG (k : ℕ) : MemLp ((A k).indicator fun ω ↦ ‖g (φ k) ω‖) 2 P :=
+    (h.memLp_oracle (φ k)).norm.indicator (hA k).nullMeasurableSet
+  have hnorm : UnifIntegrable (fun k ω ↦ ‖g (φ k) ω - ∇ f (x (φ k) ω)‖) 2 P := by
+    refine unifIntegrable_iff.2 fun ε hε ↦ ?_
+    obtain ⟨δ, hδ, hb⟩ := unifIntegrable_iff.1 hξ ε hε
+    exact ⟨δ, hδ, fun i s hs ↦ (eLpNorm_mono ((h.memLp_oracle (φ i)).sub
+      (h.memLp_gradient (φ i))).aestronglyMeasurable.norm.restrict
+        fun ω ↦ (norm_norm _).le).trans (hb i s hs)⟩
+  have hui : UnifIntegrable (fun k ↦ (A k).indicator fun ω ↦ ‖g (φ k) ω‖) 2 P := by
+    refine (hnorm.add (unifIntegrable_const one_le_two ENNReal.ofNat_ne_top
+      (memLp_const R))).ae_mono (fun k ↦ (hG k).aestronglyMeasurable) fun k ↦ ?_
+    filter_upwards [hAR k] with ω hω
+    have hnn : 0 ≤ ‖g (φ k) ω - ∇ f (x (φ k) ω)‖ + R := add_nonneg (norm_nonneg _) hR
+    simp only [eNorm_le_iff_norm_le, Pi.add_apply, Real.norm_of_nonneg hnn]
+    by_cases hωA : ω ∈ A k
+    · simp only [indicator_of_mem hωA, norm_norm]
+      linarith [hω hωA, norm_le_insert' (g (φ k) ω) (∇ f (x (φ k) ω))]
+    · simpa [indicator_of_notMem hωA] using hnn
+  simpa using tendsto_Lp_finite_of_tendsto_ae one_le_two ENNReal.ofNat_ne_top
+    (fun k ↦ (hG k).aestronglyMeasurable) MemLp.zero hui (by
+      filter_upwards [hlim] with ω hω
+      refine squeeze_zero_norm (fun k ↦ ?_) (tendsto_zero_iff_norm_tendsto_zero.1 hω)
+      simpa using norm_indicator_le_norm_self (fun ω ↦ ‖g (φ k) ω‖) ω)
+
+/-- **Nondegenerate noise keeps the oracles away from `0`.** Along a sequence of times `φ k`, let
+the noise `g (φ k) - ∇ f (x (φ k))` of stochastic gradient descent be uniformly integrable in `L²`,
+with conditional variance at least `τ ^ 2`, `τ ≠ 0`. Then the oracles `g (φ k)` do not tend to `0`
+almost surely, whatever `f`, the steps and the noise at other times, which may vanish. On the sets
+where `‖∇ f (x (φ k))‖ ≤ R`, which are known at time `φ k` and carry at least half of the mass for
+large `R` and `k`, the oracle has second moment at least `τ ^ 2` times their measure, while Vitali's
+convergence theorem would send it to `0`. -/
+theorem not_ae_tendsto_oracle_zero [NeZero P] {τ : ℝ} {φ : ℕ → ℕ}
+    (h : IsSGD ℱ P f η σ x g) (hτ : τ ≠ 0)
+    (hvar : ∀ k, (fun _ ↦ τ ^ 2) ≤ᵐ[P]
+      P[fun ω ↦ ‖g (φ k) ω - ∇ f (x (φ k) ω)‖ ^ 2 | ℱ (φ k)])
+    (hξ : UnifIntegrable (fun k ω ↦ g (φ k) ω - ∇ f (x (φ k) ω)) 2 P) :
+    ¬ ∀ᵐ ω ∂P, Tendsto (fun k ↦ g (φ k) ω) atTop (𝓝 0) := by
+  intro hlim
+  obtain ⟨p, hpdef, hp⟩ : ∃ p, P.real univ = p ∧ 0 < p := ⟨_, rfl, measureReal_univ_pos⟩
+  -- For `R = 4 * |σ| + 1` the noise is at least `R / 2` on a set of measure at most `p / 4`.
+  obtain ⟨R, hR, hcheb⟩ : ∃ R : ℝ, 0 < R ∧
+      ∀ n, P.real {ω | R / 2 ≤ ‖g n ω - ∇ f (x n ω)‖} ≤ p / 4 := by
+    refine ⟨4 * |σ| + 1, by positivity, fun n ↦ (h.measureReal_noise_ge_le n
+      (by positivity)).trans ?_⟩
+    rw [hpdef, div_le_div_iff₀ (by positivity) (by norm_num)]
+    nlinarith [abs_nonneg σ, sq_abs σ]
+  -- So is the oracle `g (φ k)`, for large `k`.
+  have hsmall : ∀ᶠ k in atTop, P.real {ω | R / 2 ≤ ‖g (φ k) ω‖} ≤ p / 4 := by
+    have hmeas := tendstoInMeasure_iff_norm.1 (tendstoInMeasure_of_tendsto_ae
+      (fun k ↦ (h.memLp_oracle (φ k)).aestronglyMeasurable) hlim) (R / 2) (by positivity)
+    filter_upwards [((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hmeas).eventually_lt_const
+      (by positivity : (0 : ℝ) < p / 4)] with k hk
+    simpa [measureReal_def] using hk.le
+  -- The sets `A k` where `‖∇ f (x (φ k))‖ ≤ R` are known at time `φ k` and have measure at least
+  -- `p / 2` for large `k`, since `‖∇ f (x n)‖ ≤ ‖g n - ∇ f (x n)‖ + ‖g n‖`.
+  set A : ℕ → Set Ω := fun k ↦ {ω | ‖P[g (φ k) | ℱ (φ k)] ω‖ ≤ R}
+  have hA (k : ℕ) : MeasurableSet[ℱ (φ k)] (A k) :=
+    measurableSet_le stronglyMeasurable_condExp.norm.measurable measurable_const
+  have hlarge : ∀ᶠ k in atTop, p / 2 ≤ P.real (A k) := by
+    filter_upwards [hsmall] with k hk
+    have hsub : (A k)ᶜ ≤ᵐ[P] ({ω | R / 2 ≤ ‖g (φ k) ω - ∇ f (x (φ k) ω)‖} ∪
+        {ω | R / 2 ≤ ‖g (φ k) ω‖} : Set Ω) := by
+      filter_upwards [h.unbiased (φ k)] with ω hω hωA
+      simp only [A, mem_compl_iff, mem_ofPred_eq, not_le, hω] at hωA
+      by_contra hn
+      simp only [mem_union, mem_ofPred_eq, not_or, not_le] at hn
+      linarith [norm_le_insert' (∇ f (x (φ k) ω)) (g (φ k) ω),
+        norm_sub_rev (∇ f (x (φ k) ω)) (g (φ k) ω)]
+    have := (ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae hsub)).trans
+      (measureReal_union_le (μ := P) _ _)
+    rw [← measureReal_def, measureReal_compl (ℱ.le _ _ (hA k)), hpdef] at this
+    linarith [hcheb (φ k)]
+  have hL2 := h.tendsto_eLpNorm_indicator_norm_oracle hξ hR.le (fun k ↦ ℱ.le _ _ (hA k))
+    (fun k ↦ (h.unbiased (φ k)).mono fun ω hω hωA ↦ by simpa [A, hω] using hωA) hlim
+  -- On `A k` the second moment of the oracle is at least `τ ^ 2 * p / 2`, contradicting `hL2`.
+  have hle : ∀ᶠ k in atTop, ENNReal.ofReal √(τ ^ 2 * (p / 2)) ≤
+      eLpNorm ((A k).indicator fun ω ↦ ‖g (φ k) ω‖) 2 P := by
+    filter_upwards [hlarge] with k hk
+    rw [((h.memLp_oracle (φ k)).norm.indicator (ℱ.le _ _ (hA k)).nullMeasurableSet
+      ).eLpNorm_two_eq_ofReal_sqrt_integral]
+    gcongr
+    refine (mul_le_mul_of_nonneg_left hk (sq_nonneg τ)).trans
+      ((h.mul_measureReal_le_setIntegral_norm_oracle_sq (hvar k) (hA k)).trans_eq ?_)
+    rw [← integral_indicator (ℱ.le _ _ (hA k))]
+    congr 1 with ω
+    by_cases hω : ω ∈ A k <;> simp [hω]
+  exact (ENNReal.ofReal_pos.2 (Real.sqrt_pos.2 (by positivity))).not_ge (ge_of_tendsto hL2 hle)
+
+/-- **Steps that do not tend to `0` do not give almost sure convergence.** Let the steps `η n` of
+stochastic gradient descent not tend to `0`, for instance a constant step `η ≠ 0`. Let the noise
+`g n - ∇ f (x n)` be uniformly integrable in `L²`, for instance almost surely bounded by a constant,
+or identically distributed, and have conditional variance at least `τ ^ 2` with `τ ≠ 0`. Then it is
+not true that the iterates `x n ω` converge for almost every `ω`, whatever `f`. The conditional
+variance need not be constant: it may vary between `τ ^ 2` and the upper bound `σ ^ 2` of `IsSGD`.
+So the condition `∑ n, η n ^ 2 < ∞` of the almost sure convergence theorems cannot be dropped in
+favour of a constant step, however small. -/
+theorem not_ae_tendsto_of_not_tendsto_step [NeZero P] {τ : ℝ}
+    (h : IsSGD ℱ P f η σ x g) (hη : ¬ Tendsto η atTop (𝓝 0)) (hτ : τ ≠ 0)
+    (hvar : ∀ n, (fun _ ↦ τ ^ 2) ≤ᵐ[P] P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n])
+    (hξ : UnifIntegrable (fun n ω ↦ g n ω - ∇ f (x n ω)) 2 P) :
+    ¬ ∀ᵐ ω ∂P, ∃ l, Tendsto (fun n ↦ x n ω) atTop (𝓝 l) := by
+  intro hconv
+  -- Choose indices `φ k` with `ε ≤ |η (φ k)|`, for some `ε > 0`.
+  obtain ⟨ε, hε, hfreq⟩ : ∃ ε > 0, ∃ᶠ n in atTop, ε ≤ |η n| := by
+    simpa [Metric.tendsto_nhds, Filter.Frequently] using hη
+  obtain ⟨φ, hφ, hφη⟩ := extraction_of_frequently_atTop hfreq
+  -- Along a convergent path the oracles `g n = (η n)⁻¹ • (x n - x (n + 1))` tend to `0` along `φ`.
+  refine h.not_ae_tendsto_oracle_zero hτ (fun k ↦ hvar (φ k)) (hξ.comp φ) ?_
+  filter_upwards [hconv] with ω ⟨l, hl⟩
+  have hd : Tendsto (fun n ↦ ε⁻¹ * ‖x n ω - x (n + 1) ω‖) atTop (𝓝 0) := by
+    simpa using (hl.sub (hl.comp (tendsto_add_atTop_nat 1))).norm.const_mul ε⁻¹
+  refine tendsto_zero_iff_norm_tendsto_zero.2
+    (squeeze_zero (fun _ ↦ norm_nonneg _) (fun k ↦ ?_) (hd.comp hφ.tendsto_atTop))
+  rw [Function.comp_apply, h.step, sub_sub_cancel, norm_smul, Real.norm_eq_abs,
+    le_inv_mul_iff₀ hε]
+  gcongr
+  exact hφη k
 
 end IsSGD
 

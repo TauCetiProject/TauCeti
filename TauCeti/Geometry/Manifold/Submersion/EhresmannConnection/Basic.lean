@@ -116,6 +116,14 @@ namespace IsEhresmannConnection
 
 variable {f : P → B} {D : Π x : P, Submodule 𝕜 (TangentSpace I x)}
 
+/-- An Ehresmann connection of class `C^n` is of class `C^m` for `m ≤ n`. -/
+theorem of_le (hD : IsEhresmannConnection I J n f D) {m : ℕ∞ω} (hmn : m ≤ n) :
+    IsEhresmannConnection I J m f D where
+  mdifferentiable := hD.mdifferentiable
+  isCompl_ker := hD.isCompl_ker
+  surjective_mfderiv := hD.surjective_mfderiv
+  isContMDiffDistribution := hD.isContMDiffDistribution.of_le hmn
+
 /-- Restricting an Ehresmann connection over an open subset `U` of the base gives an Ehresmann
 connection on `f ⁻¹' U → U`. Under the tangent-space identifications of open submanifolds, the
 horizontal spaces are unchanged and still complement the kernel of the differential. -/
@@ -193,6 +201,12 @@ theorem eq_horizontalLift_iff {x : P} {v : TangentSpace J (f x)} {w : D x} :
     w = hD.horizontalLift x v ↔ mfderiv I J f x w = v := by
   refine ⟨fun h ↦ h ▸ hD.mfderiv_horizontalLift x v, fun h ↦ ?_⟩
   rw [← h, hD.horizontalLift_mfderiv]
+
+/-- The model space of the base is finite-dimensional as soon as the source is nonempty, being
+isomorphic to every horizontal space. -/
+theorem finiteDimensional_model (x : P) : FiniteDimensional 𝕜 F :=
+  have := hD.finiteDimensional x
+  (hD.horizontalLift x).symm.finiteDimensional
 
 /-- **A horizontal map of the dimension of the base projects with bijective differential.** Let `φ`
 be a map from a manifold modelled on a finite-dimensional space of the dimension of the base, whose

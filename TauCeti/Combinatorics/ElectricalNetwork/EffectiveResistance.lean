@@ -134,7 +134,7 @@ theorem laplacian_def : N.laplacian = WeightedGraph.laplacian (of N.cond) := (rf
 weight. -/
 @[simp]
 theorem laplacian_apply_self (x : V) : N.laplacian x x = N.weight x - N.cond x x := by
-  simp [laplacian_def, WeightedGraph.degree_def, weight_def]
+  simp [laplacian_def, WeightedGraph.degree_def, weight_eq_sum]
 
 /-- The off-diagonal entries of the Laplacian are the negated conductances. -/
 @[simp]
@@ -198,7 +198,7 @@ theorem laplacian_reweight_const (c : ℝ≥0) :
   by_cases h : x = y
   · subst y
     simp only [laplacian_apply_self, Matrix.smul_apply, smul_eq_mul, reweight_cond,
-      weight_def, ← Finset.mul_sum, mul_sub]
+      weight_eq_sum, ← Finset.mul_sum, mul_sub]
   · simp only [laplacian_apply_of_ne _ h, Matrix.smul_apply, smul_eq_mul, reweight_cond, mul_neg]
 
 /-! ### Principal submatrices of the Laplacian -/

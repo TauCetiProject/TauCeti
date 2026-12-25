@@ -50,6 +50,12 @@ theorem closure_range_eq_top (b : FreeGroupBasis ι H) : Subgroup.closure (Set.r
   rw [← FreeGroup.lift_surjective_iff_closure_range_eq_top, this]
   exact b.repr.symm.surjective
 
+/-- A homomorphism is surjective exactly when the images of a free basis generate the target. -/
+theorem surjective_iff_closure_range_eq_top {G : Type*} [Group G] (b : FreeGroupBasis ι H)
+    (f : H →* G) : Function.Surjective f ↔ Subgroup.closure (Set.range (f ∘ b)) = ⊤ := by
+  rw [Set.range_comp, ← MonoidHom.map_closure, b.closure_range_eq_top, ← MonoidHom.range_eq_map,
+    MonoidHom.range_eq_top]
+
 /-- If `f : FreeGroup α →* H` is surjective, a function on the basis `ι`, extended to a
 homomorphism on `H`, is determined by its values on the images of the elements of `α`. -/
 theorem injective_lift_comp {α : Type*} {f : FreeGroup α →* H} (b : FreeGroupBasis ι H)

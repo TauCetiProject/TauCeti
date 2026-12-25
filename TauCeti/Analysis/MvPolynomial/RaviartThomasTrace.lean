@@ -62,10 +62,32 @@ theorem normalComp_def (v : ι → MvPolynomial ι ℝ) (n x : EuclideanSpace �
     normalComp (v + w) n x = normalComp v n x + normalComp w n x := by
   simp [normalComp_def, mul_add, Finset.sum_add_distrib]
 
+/-- Negating a polynomial field negates its normal component. -/
+@[simp] theorem normalComp_neg (v : ι → MvPolynomial ι ℝ) (n x : EuclideanSpace ℝ ι) :
+    normalComp (-v) n x = -normalComp v n x := by
+  simp [normalComp_def]
+
+/-- The normal component preserves subtraction of polynomial fields. -/
+@[simp] theorem normalComp_sub (v w : ι → MvPolynomial ι ℝ) (n x : EuclideanSpace ℝ ι) :
+    normalComp (v - w) n x = normalComp v n x - normalComp w n x := by
+  simp only [sub_eq_add_neg, normalComp_add, normalComp_neg]
+
 /-- The normal component preserves scalar multiplication of polynomial fields. -/
 @[simp] theorem normalComp_smul (a : ℝ) (v : ι → MvPolynomial ι ℝ)
     (n x : EuclideanSpace ℝ ι) : normalComp (a • v) n x = a * normalComp v n x := by
   simp [normalComp_def, Finset.mul_sum, mul_left_comm]
+
+/-- Reversing the direction reverses the sign of the normal component. -/
+@[simp] theorem normalComp_neg_dir (v : ι → MvPolynomial ι ℝ) (n x : EuclideanSpace ℝ ι) :
+    normalComp v (-n) x = -normalComp v n x := by
+  simp [normalComp_def]
+
+/-- The normal component of a polynomial field is a continuous function of the point. -/
+theorem continuous_normalComp (v : ι → MvPolynomial ι ℝ) (n : EuclideanSpace ℝ ι) :
+    Continuous (normalComp v n) := by
+  simp only [funext (normalComp_def v n)]
+  exact continuous_finsetSum _ fun l _ ↦
+    continuous_const.mul ((v l).contDiff_polynomialEvalₗ (n := 0)).continuous
 
 /-- **Normal traces of Raviart–Thomas fields** (Ern and Guermond, Lemma 14.7): on every affine
 hyperplane `⟪n, x⟫ = c` of `EuclideanSpace ℝ ι`, the normal component `normalComp v n` of a field
