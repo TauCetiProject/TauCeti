@@ -40,7 +40,7 @@ group (`IsSl2Triple.exponents_eq`).
 basis `pᵢ` with `[2ρ^∨, pᵢ] = 2 dᵢ pᵢ` (`IsSl2Triple.exists_basis_ker_ad_e`). These are the
 directions of the slice `f + ker (ad e)`; coordinates in such a basis are the coefficients of the
 Drinfeld–Sokolov normal form
-(`TauCeti.existsUnique_mem_positiveNilradical_expGauge_eq_add_sum_tmul`).
+(`IsSl2Triple.existsUnique_mem_positiveNilradical_expGauge_eq_add_sum_tmul`).
 
 The exponents are also attached to a Dynkin type, as the explicit lists
 `TauCeti.DynkinType.exponents`. For type `A` the agreement of the two is
@@ -101,11 +101,12 @@ noncomputable def exponents
 variable (b) in
 /-- The dimension of the principal degree `k ≥ 1`, with the eigenvalue `2k` cast from `ℕ` as in
 `IsSl2Triple.count_highestWeights_add_finrank_eigenspace`. -/
-private theorem finrank_eigenspace_ad_twoWeylVector_flip_natCast_two_mul {k : ℕ} (hk : 1 ≤ k) :
+private theorem _root_.RootPairing.Base.finrank_eigenspace_ad_twoWeylVector_flip_natCast_two_mul
+    {k : ℕ} (hk : 1 ≤ k) :
     finrank K ((ad K L ((TauCeti.twoWeylVector (rootSystem H).flip b.flip : H) : L)).eigenspace
       ((2 * k : ℕ) : K)) = Nat.card {γ : H.root // b.height γ = k} := by
   have h : ((2 * k : ℕ) : K) = ((2 * k : ℤ) : K) := by norm_cast
-  rw [h, TauCeti.finrank_eigenspace_ad_twoWeylVector_flip_two_mul b (by omega)]
+  rw [h, b.finrank_eigenspace_ad_twoWeylVector_flip_two_mul (by omega)]
 
 variable (t : IsSl2Triple ((TauCeti.twoWeylVector (rootSystem H).flip b.flip : H) : L) e f)
 
@@ -152,14 +153,14 @@ theorem count_exponents_add_natCard_height {k : ℕ} (hk : 1 ≤ k) :
       Nat.card {γ : H.root // b.height γ = k} := by
   have h := t.count_highestWeights_add_finrank_eigenspace (K := K) (M := L) (2 * k)
   rwa [t.count_highestWeights_two_mul, ← ad_eq_toEnd, ← mul_add_one,
-    finrank_eigenspace_ad_twoWeylVector_flip_natCast_two_mul b hk,
-    finrank_eigenspace_ad_twoWeylVector_flip_natCast_two_mul b (by omega)] at h
+    b.finrank_eigenspace_ad_twoWeylVector_flip_natCast_two_mul hk,
+    b.finrank_eigenspace_ad_twoWeylVector_flip_natCast_two_mul (by omega)] at h
 
 /-- **The exponents are positive.** The degree-zero part of `ker (ad e)` vanishes, because `ad e`
 maps `H`, of dimension the number of simple roots, onto the span of the simple root spaces. -/
 theorem zero_notMem_exponents : 0 ∉ t.exponents := by
   -- the principal degree `1` has dimension the number of simple roots, which is `dim H`
-  have hsimple := finrank_eigenspace_ad_twoWeylVector_flip_natCast_two_mul b le_rfl
+  have hsimple := b.finrank_eigenspace_ad_twoWeylVector_flip_natCast_two_mul le_rfl
   simp only [Nat.cast_one, b.height_eq_one_iff] at hsimple
   rw [mul_one, Nat.card_eq_fintype_card, ← finrank_eq_card_basis b.toWeightBasis,
     Subspace.dual_finrank_eq] at hsimple
@@ -167,7 +168,7 @@ theorem zero_notMem_exponents : 0 ∉ t.exponents := by
   rw [mul_zero] at hcount
   have h := t.count_highestWeights_add_finrank_eigenspace (K := K) (M := L) 0
   rw [hcount, ← ad_eq_toEnd, zero_add, Nat.cast_zero,
-    TauCeti.eigenspace_ad_twoWeylVector_flip_zero, LieSubalgebra.finrank_toSubmodule] at h
+    b.eigenspace_ad_twoWeylVector_flip_zero, LieSubalgebra.finrank_toSubmodule] at h
   rw [← Multiset.count_eq_zero]
   omega
 

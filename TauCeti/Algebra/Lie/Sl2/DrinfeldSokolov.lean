@@ -62,12 +62,12 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 
 * `IsSl2Triple.ker_ad_e_le_layer_zero`: the centralizer of `e` has nonnegative weights.
 * `IsSl2Triple.map_ad_f_layer_two_sup_ker_ad_e`, `IsSl2Triple.disjoint_map_ad_f_ker_ad_e` and
-  `TauCeti.map_ad_f_positiveNilradical_sup_ker_ad_e`: the slice decomposition, which for a principal
-  triple reads `𝔟 = [f, 𝔫] ⊕ ker (ad e)`.
+  `IsSl2Triple.map_ad_f_positiveNilradical_sup_ker_ad_e`: the slice decomposition, which for a
+  principal triple reads `𝔟 = [f, 𝔫] ⊕ ker (ad e)`.
 * `IsSl2Triple.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e`: the normal form for an
   arbitrary `sl₂` triple.
 * `IsSl2Triple.existsUnique_mem_layer_two_expGauge_eq_add_sum_tmul` and
-  `TauCeti.existsUnique_mem_positiveNilradical_expGauge_eq_add_sum_tmul`: the normal form
+  `IsSl2Triple.existsUnique_mem_positiveNilradical_expGauge_eq_add_sum_tmul`: the normal form
   `δ + f + ∑ i, q i ⊗ p i` in coordinates for a basis `p` of `ker (ad e)`, with unique
   coefficients `q i`.
 * `IsSl2Triple.eq_of_expGauge_sub_expGauge_mem_ker_ad_e`: two gauge transforms of a connection that
@@ -441,9 +441,10 @@ theorem existsUnique_mem_positiveNilradical_expGauge_sub_mem_ker_ad_e
   rw [← ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical]
   exact t.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e δ ha
 
+variable {b} in
 /-- **The slice decomposition `𝔟 = [f, 𝔫] ⊕ ker (ad e)`** for a principal triple `(2ρ^∨, e, f)`:
 the sum of the two subspaces is `𝔟`. It is direct by `IsSl2Triple.disjoint_map_ad_f_ker_ad_e`. -/
-theorem map_ad_f_positiveNilradical_sup_ker_ad_e
+theorem _root_.IsSl2Triple.map_ad_f_positiveNilradical_sup_ker_ad_e
     (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f) :
     (positiveNilradical H b).toSubmodule.map (ad K 𝔤 f) ⊔ (ad K 𝔤 e).ker =
       (borelSubalgebra H b).toSubmodule := by
@@ -451,11 +452,12 @@ theorem map_ad_f_positiveNilradical_sup_ker_ad_e
     ← ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical,
     t.map_ad_f_layer_two_sup_ker_ad_e]
 
+variable {b} in
 /-- **Coordinates of the Drinfeld–Sokolov normal form, for a principal triple.** Let `p` be a basis
 of `ker (ad e)`. Every connection `δ + f + v` with `v ∈ B ⊗ 𝔟` is carried to a connection
 `δ + f + ∑ i, q i ⊗ p i` by the exponential gauge transformation of an `x ∈ B ⊗ 𝔫`, for exactly
 one `x` and one family `q` of elements of `B`. -/
-theorem existsUnique_mem_positiveNilradical_expGauge_eq_add_sum_tmul
+theorem _root_.IsSl2Triple.existsUnique_mem_positiveNilradical_expGauge_eq_add_sum_tmul
     (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f) {B : Type*}
     [CommRing B] [Algebra K B] (δ : Derivation K B B) {a : B ⊗[K] 𝔤}
     (ha : a - 1 ⊗ₜ f ∈ (borelSubalgebra H b).toSubmodule.baseChange B)
