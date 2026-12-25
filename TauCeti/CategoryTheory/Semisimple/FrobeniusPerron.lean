@@ -355,13 +355,16 @@ theorem one_le_frobeniusPerronDim [MonoidalLinear k C] {X : C} (hX : ¬IsZero X)
 
 /-- An object has Frobenius–Perron dimension zero exactly when it is a zero object. -/
 @[simp]
-theorem frobeniusPerronDim_eq_zero_iff [MonoidalLinear k C] (X : C) :
-    frobeniusPerronDim k X = 0 ↔ IsZero X :=
-  ⟨fun h ↦ by_contra fun hX ↦ by linarith [one_le_frobeniusPerronDim k hX],
-    frobeniusPerronDim_eq_zero_of_isZero k⟩
+theorem frobeniusPerronDim_eq_zero_iff (X : C) : frobeniusPerronDim k X = 0 ↔ IsZero X := by
+  refine ⟨fun h ↦ by_contra fun hX ↦ ?_, frobeniusPerronDim_eq_zero_of_isZero k⟩
+  -- A nonzero object has a simple subobject, whose dimension is positive.
+  obtain ⟨S, _, f, hf⟩ := exists_simple_hom_ne_zero
+    (IsFiniteSemisimpleCategory.isSemisimpleObject X) hX
+  have := CategoryTheory.mono_of_ne_zero_from_simple hf
+  exact ((frobeniusPerronDim_pos_of_simple k S).trans_le (frobeniusPerronDim_le_of_mono k f)).ne' h
 
 /-- An object has positive Frobenius–Perron dimension exactly when it is nonzero. -/
-theorem frobeniusPerronDim_pos_iff [MonoidalLinear k C] (X : C) :
+theorem frobeniusPerronDim_pos_iff (X : C) :
     0 < frobeniusPerronDim k X ↔ ¬IsZero X := by
   rw [(frobeniusPerronDim_nonneg k X).lt_iff_ne', Ne, frobeniusPerronDim_eq_zero_iff]
 
