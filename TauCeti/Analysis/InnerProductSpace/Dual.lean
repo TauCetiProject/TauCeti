@@ -39,6 +39,8 @@ No inner product instance on the algebraic dual is installed.
 * `InnerProductSpace.inner_toDual_symm_right`: `⟪x, (toDual 𝕜 E).symm q⟫ = conj (q x)`.
 * `InnerProductSpace.inner_toDual_symm_comp_inr`: for a functional `φ` on `F × E`,
   `⟪(toDual 𝕜 E).symm (φ ∘ inr), w⟫ = φ (0, w)`.
+* `InnerProductSpace.apply_eq_apply_zero_add_inner_toDual_symm_comp_inr`: for a functional `φ`
+  on `F × E`, `φ (a, w) = φ (a, 0) + ⟪(toDual 𝕜 E).symm (φ ∘ inr), w⟫`.
 * `InnerProductSpace.toDual_self_symm_apply`: on the scalar field,
   `(toDual 𝕜 𝕜).symm q = conj (q 1)`.
 * `InnerProductSpace.reRiesz`, `InnerProductSpace.re_inner_reRiesz`: for a complex isomorphism
@@ -151,6 +153,16 @@ theorem inner_toDual_symm_comp_inr {F : Type*} [NormedAddCommGroup F] [NormedSpa
     (φ : StrongDual 𝕜 (F × E)) (w : E) :
     inner 𝕜 ((toDual 𝕜 E).symm (φ.comp (ContinuousLinearMap.inr 𝕜 F E))) w = φ (0, w) := by
   rw [toDual_symm_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
+
+/-- A functional `φ` on `F × E` splits at `(a, w)` into its value at `(a, 0)` and the inner
+product with `w` of the vector representing its restriction `φ ∘ inr` to the second factor:
+`φ (a, w) = φ (a, 0) + ⟪(toDual 𝕜 E).symm (φ ∘ inr), w⟫`. -/
+theorem apply_eq_apply_zero_add_inner_toDual_symm_comp_inr {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] (φ : StrongDual 𝕜 (F × E)) (a : F) (w : E) :
+    φ (a, w) =
+      φ (a, 0) + inner 𝕜 ((toDual 𝕜 E).symm (φ.comp (ContinuousLinearMap.inr 𝕜 F E))) w := by
+  rw [inner_toDual_symm_comp_inr, ← map_add]
+  simp
 
 /-- On the scalar field itself, the vector `(toDual 𝕜 𝕜).symm q` representing a functional `q` is
 the conjugate `conj (q 1)` of its value at `1`. -/

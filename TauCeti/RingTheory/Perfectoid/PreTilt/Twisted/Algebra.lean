@@ -12,6 +12,8 @@ import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Perfect
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.Frobenius
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Polynomial.AdicEvaluation
 
 /-!
@@ -38,6 +40,8 @@ An `O`-algebra map `R → S` induces an `O`-algebra map of twisted pretilts
   pretilt through the residue field of `O`.
 * `TauCeti.TwistedPreTilt.coeffResidue`: the reduction modulo `π` of the `n`-th coordinate, as an
   `O`-algebra map.
+* `TauCeti.TwistedPreTilt.liftOfResidueField`: the lift to the twisted pretilt of an `O`-algebra
+  map from a perfect algebra to `R ⧸ π`.
 * `TauCeti.TwistedPreTilt.mapOfResidueField`: the `O`-algebra map of twisted pretilts induced by an
   `O`-algebra map of the underlying rings.
 
@@ -49,6 +53,7 @@ An `O`-algebra map `R → S` induces an `O`-algebra map of twisted pretilts
   reduces modulo `π` to that scalar.
 * `TauCeti.TwistedPreTilt.coeffResidue_surjective`: if Frobenius is surjective on `R ⧸ π`, so is
   the reduction of each coordinate.
+* `TauCeti.TwistedPreTilt.eq_liftOfResidueField`: uniqueness of the lift.
 * `TauCeti.TwistedPreTilt.coeff_mapOfResidueField`: if `g` carries `P` to `P'`, the induced map
   applies `g` to every coordinate.
 
@@ -147,6 +152,69 @@ coordinate of some compatible system. -/
 theorem coeffResidue_surjective (hF : Function.Surjective (frobenius (R ⧸ 𝔭) p)) (n : ℕ) :
     Function.Surjective (coeffResidue n : T →ₐ[O] R ⧸ 𝔭) :=
   (Perfection.coeff_surjective hF (n * f)).comp equivPerfection.surjective
+
+section Lift
+
+variable {A : Type*} [CommRing A] [Algebra O A] [CharP A p] [PerfectRing A p]
+
+/-- An `O`-algebra map `φ : A → R ⧸ π` from a perfect `O`-algebra `A` of characteristic `p` in
+which `π` vanishes lifts to the twisted pretilt: the image of `a` is the compatible system whose
+`n`-th coordinate reduces to `φ (a ^ (1 / q ^ n))` (`mk_coeff_liftOfResidueField`). It is the only
+lift of `φ` along the reduction of the zeroth coordinate (`eq_liftOfResidueField`). -/
+noncomputable def liftOfResidueField (hπ : algebraMap O A π = 0) (φ : A →ₐ[O] R ⧸ 𝔭) :
+    A →ₐ[O] T where
+  toRingHom := equivPerfection.symm.toRingHom.comp (Perfection.lift p A (R ⧸ 𝔭) φ)
+  commutes' a := ext_mk_coeff fun n ↦ by
+    have := FiniteField.charP_of_natCard_eq_prime_pow (Fact.out : Nat.card (ResidueField O) = p ^ f)
+    -- The scalars of `A` come from the residue field, which has trivial `q ^ n`-th roots.
+    have hker : maximalIdeal O ≤ RingHom.ker (algebraMap O A) := by
+      rw [(Fact.out : maximalIdeal O = Ideal.span {π}), Ideal.span_singleton_le_iff_mem]
+      exact hπ
+    have hroot := (residueFieldLift (algebraMap O A) hker).map_iterateFrobeniusEquiv_symm (p := p)
+      (n * f) (residue O a)
+    rw [FiniteField.iterateFrobeniusEquiv_symm_mul_apply Fact.out, residueFieldLift_residue]
+      at hroot
+    rw [mk_coeff_algebraMap_of_residueField]
+    simp [Perfection.coeff_lift_apply, ← hroot]
+
+/-- The `n`-th coordinate of the lift of `φ` at `a` reduces to `φ` of the `q ^ n`-th root of `a`. -/
+@[simp]
+theorem mk_coeff_liftOfResidueField (hπ : algebraMap O A π = 0) (φ : A →ₐ[O] R ⧸ 𝔭) (a : A)
+    (n : ℕ) : Ideal.Quotient.mk 𝔭 ((liftOfResidueField hπ φ a : T).coeff n) =
+      φ ((iterateFrobeniusEquiv A p (n * f)).symm a) := by
+  simp [liftOfResidueField, Perfection.coeff_lift_apply]
+
+/-- Reducing the zeroth coordinate of the lift of `φ` gives back `φ`. -/
+theorem coeffResidue_comp_liftOfResidueField (hπ : algebraMap O A π = 0) (φ : A →ₐ[O] R ⧸ 𝔭) :
+    (coeffResidue 0).comp (liftOfResidueField hπ φ : A →ₐ[O] T) = φ :=
+  AlgHom.ext fun a ↦ by simp
+
+/-- The lift of `φ` is the only `O`-algebra map to the twisted pretilt whose zeroth coordinate
+reduces to `φ`. -/
+theorem eq_liftOfResidueField (hπ : algebraMap O A π = 0) (φ : A →ₐ[O] R ⧸ 𝔭) {ψ : A →ₐ[O] T}
+    (h : (coeffResidue 0).comp ψ = φ) : ψ = liftOfResidueField hπ φ := by
+  have hzero (x : T) : Perfection.coeff (R ⧸ 𝔭) p 0 (equivPerfection x) = coeffResidue 0 x := by
+    simpa using coeff_equivPerfection x 0
+  have hψ : (equivPerfection : T ≃+* _).toRingHom.comp ψ.toRingHom =
+      equivPerfection.toRingHom.comp (liftOfResidueField hπ φ : A →ₐ[O] T).toRingHom :=
+    Perfection.hom_ext p fun a ↦ (hzero _).trans <|
+      (DFunLike.congr_fun (h.trans (coeffResidue_comp_liftOfResidueField hπ φ).symm) a).trans
+        (hzero _).symm
+  exact AlgHom.ext fun a ↦ equivPerfection.injective (RingHom.congr_fun hψ a)
+
+/-- If `φ : A → R ⧸ π` is bijective, then so is its lift to the twisted pretilt. -/
+theorem liftOfResidueField_bijective (hπ : algebraMap O A π = 0) {φ : A →ₐ[O] R ⧸ 𝔭}
+    (hφ : Function.Bijective φ) :
+    Function.Bijective (liftOfResidueField hπ φ : A →ₐ[O] T) := by
+  have : PerfectRing (R ⧸ 𝔭) p := (MulEquiv.ofBijective φ hφ).perfectRing p
+  have hT : Function.Bijective (coeffResidue 0 : T →ₐ[O] R ⧸ 𝔭) := by
+    convert (equivOfPerfectRing : T ≃+* R ⧸ 𝔭).bijective using 1
+    ext x
+    simp
+  rw [← hT.of_comp_iff', ← AlgHom.coe_comp, coeffResidue_comp_liftOfResidueField]
+  exact hφ
+
+end Lift
 
 section Map
 

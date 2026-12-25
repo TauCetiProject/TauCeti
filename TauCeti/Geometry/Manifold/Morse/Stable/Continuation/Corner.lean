@@ -146,7 +146,7 @@ private theorem exists_arc_source_snd [Countable ι] {x z : criticalPoints 𝓘(
           Subtype.val '' (α '' Ico 0 (1 / 2)) := by
   have := (h.finite_morseContinuationSpaceBoundary h₀ h₁ hf₀ (hf₁ := hf₁) (hφ.of_le (by simp))
     hc₀ hc₁ (hdense₀ z) (hdense₁ · r) hzr.le).to_subtype
-  have := h₀.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₀ (c := c₀) hxz
+  have := h₀.finite_coe_morseBrokenTrajectorySpace hf₀ (c := c₀) hxz
   -- Composition at the source after the isolated `a` is open on the unbroken configurations.
   exact exists_arc_snd_of_isCollared
     (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hφ hc₀ hc₁ hz hr hzr) (map_continuous _)
@@ -186,7 +186,7 @@ private theorem exists_arc_source_fst [Countable ι] {x z : criticalPoints 𝓘(
     (hφ.of_le (by simp)) hzr.le
   -- Composition at the source before the isolated `n` is open on the unbroken trajectories.
   exact exists_arc_fst_of_isCollared
-    (h₀.isCollared_morseBrokenTrajectorySpaceBoundary hf₀ hc₀ (hdense₀ x z) hxz) (map_continuous _)
+    (h₀.isCollared_morseBrokenTrajectorySpaceBoundary hf₀ hc₀ hdense₀ x z) (map_continuous _)
     ((isEmbedding_morseContinuationSpaceSourceComp hc₀ _ _ _).injective)
     (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z))
     (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl hc₀ hc₁ h₀ h₁
@@ -220,7 +220,7 @@ private theorem exists_arc_target_fst [Countable ι] {x : criticalPoints 𝓘(�
           Subtype.val '' (α '' Ico 0 (1 / 2)) := by
   have := (h.finite_morseContinuationSpaceBoundary h₀ h₁ hf₀ (hf₁ := hf₁) (hφ.of_le (by simp))
     hc₀ hc₁ (hdense₀ x) (hdense₁ · w) hxw.le).to_subtype
-  have := h₁.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₁ (c := c₁) hwr
+  have := h₁.finite_coe_morseBrokenTrajectorySpace hf₁ (c := c₁) hwr
   -- Composition at the target before the isolated `b` is open on the unbroken configurations.
   exact exists_arc_fst_of_isCollared
     (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hφ hc₀ hc₁ hx hw hxw) (map_continuous _)
@@ -260,7 +260,7 @@ private theorem exists_arc_target_snd [Countable ι] {x : criticalPoints 𝓘(�
     (hφ.of_le (by simp)) hxw.le
   -- Composition at the target after the isolated `n` is open on the unbroken trajectories.
   exact exists_arc_snd_of_isCollared
-    (h₁.isCollared_morseBrokenTrajectorySpaceBoundary hf₁ hc₁ (hdense₁ w r) hwr) (map_continuous _)
+    (h₁.isCollared_morseBrokenTrajectorySpaceBoundary hf₁ hc₁ hdense₁ w r) (map_continuous _)
     ((isEmbedding_morseContinuationSpaceTargetComp hc₁ _ _ _).injective)
     (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w r))
     (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl hc₀ hc₁ h₀ h₁
@@ -593,7 +593,7 @@ private theorem exists_openPartialHomeomorph_source_source [Countable ι]
       (a, hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ z z₂ r (a', n)) = v) :
     ∃ e : OpenPartialHomeomorph (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) ℝ,
       v ∈ e.source := by
-  have := h₀.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₀ (c := c₀) hxz
+  have := h₀.finite_coe_morseBrokenTrajectorySpace hf₀ (c := c₀) hxz
   have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁)
     (hφ.of_le (by simp)) hz₂r.le
   have hassoc := morseContinuationSpaceSourceComp_assoc hX₀ φ hX₁ hf₁ hc₀ x z z₂ r a a' n
@@ -649,8 +649,8 @@ private theorem exists_openPartialHomeomorph_source_target [Countable ι]
       (a, hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ z w r (n, b)) = v) :
     ∃ e : OpenPartialHomeomorph (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) ℝ,
       v ∈ e.source := by
-  have := h₀.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₀ (c := c₀) hxz
-  have := h₁.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₁ (c := c₁) hwr
+  have := h₀.finite_coe_morseBrokenTrajectorySpace hf₀ (c := c₀) hxz
+  have := h₁.finite_coe_morseBrokenTrajectorySpace hf₁ (c := c₁) hwr
   have hcomm :=
     morseContinuationSpaceTargetComp_sourceComp hX₀ φ hX₁ hf₁ hc₀ hc₁ x z w r a n b
   obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O₁, hO₁, hu₁, hαO⟩ :=
@@ -705,7 +705,7 @@ private theorem exists_openPartialHomeomorph_target_target [Countable ι]
       (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w₂ w₁ (n, b'), b) = v) :
     ∃ e : OpenPartialHomeomorph (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) ℝ,
       v ∈ e.source := by
-  have := h₁.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₁ (c := c₁) hw₁r
+  have := h₁.finite_coe_morseBrokenTrajectorySpace hf₁ (c := c₁) hw₁r
   have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁)
     (hφ.of_le (by simp)) hxw₂.le
   have hassoc := morseContinuationSpaceTargetComp_assoc hX₀ φ hX₁ hf₁ hc₁ x w₂ w₁ r n b' b

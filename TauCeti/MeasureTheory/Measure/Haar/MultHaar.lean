@@ -127,7 +127,19 @@ noncomputable def multHaar : Measure ℝ :=
 theorem multHaar_def :
     multHaar = (volume.restrict (Ioi (0 : ℝ))).withDensity fun t ↦ ENNReal.ofReal t⁻¹ := (rfl)
 
+/-- `dt / t` as a density with respect to Lebesgue measure on `ℝ`, using the indicator of
+`(0, ∞)` and `(ENNReal.ofReal t)⁻¹`. -/
+theorem multHaar_eq_withDensity_indicator :
+    multHaar =
+      volume.withDensity ((Ioi (0 : ℝ)).indicator fun t ↦ (ENNReal.ofReal t)⁻¹) := by
+  rw [multHaar_def, ← withDensity_indicator measurableSet_Ioi]
+  exact congrArg volume.withDensity (Set.indicator_congr fun _ ht ↦ ENNReal.ofReal_inv_of_pos ht)
+
 instance : SigmaFinite multHaar := by
+  rw [multHaar_def]
+  infer_instance
+
+instance : NullSingletonClass multHaar := by
   rw [multHaar_def]
   infer_instance
 
@@ -238,6 +250,21 @@ theorem multHaar_Ico_exp_add (s δ : ℝ) :
   · rw [Ico_eq_empty_of_le (Real.exp_le_exp.2 (by linarith)), measure_empty,
       ENNReal.ofReal_of_nonpos hδ.le]
 
+/-- `dt / t` gives an open interval `(a, b)` with `0 < a` and `0 < b` mass
+`ENNReal.ofReal (Real.log b - Real.log a)` (zero when `b ≤ a`). -/
+theorem multHaar_Ioo {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    multHaar (Ioo a b) = ENNReal.ofReal (Real.log b - Real.log a) := by
+  rw [measure_congr Ioo_ae_eq_Ico]
+  simpa [Real.exp_log ha, Real.exp_log hb] using
+    multHaar_Ico_exp_add (Real.log a) (Real.log b - Real.log a)
+
+/-- `dt / t` gives every open interval `(0, r)` with `0 < r` infinite mass. -/
+theorem multHaar_Ioo_zero {r : ℝ} (hr : 0 < r) : multHaar (Ioo 0 r) = ⊤ := by
+  have hpre : Real.exp ⁻¹' Ioo 0 r = Iio (Real.log r) := by
+    ext u
+    simp [Real.exp_pos, Real.lt_log_iff_exp_lt hr]
+  rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Ioo, hpre, Real.volume_Iio]
+
 /-- `dt / t` gives the interval `[1, e]` mass one. -/
 @[simp]
 theorem multHaar_Icc_one_exp_one : multHaar (Icc 1 (Real.exp 1)) = 1 := by
@@ -301,10 +328,6 @@ theorem exists_setLIntegral_Ioc_multHaar_ne_zero {ψ : ℝ → ℝ≥0∞} (hψ 
     fun n ↦ (lintegral_eq_zero_iff' hψ.restrict).1 (hcon n)
   rwa [iUnion_Ioc_eq_Ioi_self_iff.2 fun x _ ↦ exists_nat_ge x,
     multHaar_restrict_Ioi_of_nonpos le_rfl] at h
-
-instance : NullSingletonClass multHaar := by
-  rw [multHaar_def]
-  infer_instance
 
 /-- `dt / t` and Lebesgue measure on `(0, ∞)` have the same almost-everywhere filter. -/
 theorem ae_multHaar_eq_ae_volume_Ioi :

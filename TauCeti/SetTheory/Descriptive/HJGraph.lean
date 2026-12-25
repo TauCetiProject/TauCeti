@@ -7,6 +7,8 @@ module
 
 public import TauCeti.SetTheory.Descriptive.EZero
 public import TauCeti.SetTheory.Descriptive.GSGraph
+import Mathlib.Order.Filter.CountableSeparatingOn
+import Mathlib.Topology.Baire.LocallyCompactRegular
 
 /-!
 # The graphs `H_J` and Miller's even/odd choice on Cantor space
@@ -20,6 +22,14 @@ for `s ∈ J` and a common infinite tail `x : ℕ → Bool`. Its generated equiv
 words to extend coordinatewise to a member of `J`. `TauCeti.IsEvenOdd I J` pairs a dense set `I`
 with exactly one word of each even length and a dense pair set `J` with exactly one pair of each
 odd length, giving Miller's graphs `G₀(even) = gSGraph I` and `H₀(odd)`.
+
+When every pair of words extends coordinatewise to a member of `J`, the relation `eJ J` is
+generically ergodic: a set with the Baire property that is closed under the edges of
+`orientedHJ J` is meagre or comeagre. Otherwise the set would be comeagre in the cylinder of one
+word and its complement comeagre in the cylinder of another; a pair `s ∈ J` extending the two
+words gives an edge from the first cylinder to the second at a common tail, which is generic for
+both. Consequently a Borel map constant along the edges of `orientedHJ J` is constant on a
+comeagre set.
 
 ## Main definitions
 
@@ -43,10 +53,16 @@ odd length, giving Miller's graphs `G₀(even) = gSGraph I` and `H₀(odd)`.
   under even/odd length parities (in particular for an even/odd choice `(I, J)`), `orientedGS I`
   and `orientedHJ J` are disjoint.
 * `TauCeti.exists_isEvenOdd`: an even/odd choice exists.
+* `TauCeti.isMeagre_or_mem_residual_of_forall_orientedHJ`: generic ergodicity of `eJ J` for
+  dense `J` (Miller's Lemma 4).
+* `TauCeti.exists_eventuallyEq_const_of_forall_orientedHJ`: for dense `J`, a Borel map into a
+  countably separated space that is constant along the edges of `orientedHJ J` is constant on a
+  comeagre set (Miller's Proposition 3, for Borel maps).
 
 ## References
 
-* B. D. Miller, *Lecture III: the Harrington–Kechris–Louveau theorem* (2009), p. 2.
+* B. D. Miller, *Lecture III: the Harrington–Kechris–Louveau theorem* (2009), p. 2
+  (Lemma 4 and Proposition 3).
 -/
 
 public section
@@ -244,6 +260,58 @@ theorem disjoint_orientedGS_orientedHJ {I : Set (List Bool)} {J : Set (List Bool
   disjoint_orientedGS_orientedHJ_of_parity (fun _ hs => h.dense_J.length_eq hs) h.even_I h.odd_J
 
 end OrientedHJ
+
+section GenericErgodicity
+
+variable {J : Set (List Bool × List Bool)}
+
+/-- **Generic ergodicity of `E_J`** (Miller, Lemma 4). If every pair of words extends
+coordinatewise to a member of `J`, then every set with the Baire property that is closed under the
+edges of `orientedHJ J` is meagre or comeagre. In particular this holds for every `eJ J`-invariant
+set with the Baire property. -/
+theorem isMeagre_or_mem_residual_of_forall_orientedHJ
+    (hJ : ∀ r : List Bool × List Bool, ∃ s ∈ J, r.1 <+: s.1 ∧ r.2 <+: s.2)
+    {B : Set (ℕ → Bool)} (hB : BaireMeasurableSet B)
+    (hinv : ∀ ⦃y z⦄, (y, z) ∈ orientedHJ J → y ∈ B → z ∈ B) :
+    IsMeagre B ∨ B ∈ residual (ℕ → Bool) := by
+  refine or_iff_not_imp_left.2 fun hBm ↦ by_contra fun hBr ↦ ?_
+  -- `B` is comeagre in the cylinder of `w₁`, and `Bᶜ` in the cylinder of `w₂`.
+  obtain ⟨w₁, h₁⟩ := hB.exists_isMeagre_wordCylinder_sdiff hBm
+  obtain ⟨w₂, h₂⟩ := hB.compl.exists_isMeagre_wordCylinder_sdiff fun h ↦ hBr (compl_compl B ▸ h)
+  obtain ⟨s, hs, hs₁, hs₂⟩ := hJ (w₁, w₂)
+  have ha : wordCylinder (s.1 ++ [false]) ⊆ wordCylinder w₁ :=
+    (hs₁.trans (List.prefix_append _ _)).wordCylinder_subset
+  have hb : wordCylinder (s.2 ++ [true]) ⊆ wordCylinder w₂ :=
+    (hs₂.trans (List.prefix_append _ _)).wordCylinder_subset
+  -- A generic tail `x` puts `(s.1 ++ [false]) x` in `B` and `(s.2 ++ [true]) x` outside `B`.
+  have hM : IsMeagre (prependWord (s.1 ++ [false]) ⁻¹' (wordCylinder w₁ \ B) ∪
+      prependWord (s.2 ++ [true]) ⁻¹' (wordCylinder w₂ \ Bᶜ)) :=
+    (h₁.preimage_of_isOpenMap (continuous_prependWord _)
+      (isOpenEmbedding_prependWord _).isOpenMap).union
+      (h₂.preimage_of_isOpenMap (continuous_prependWord _)
+        (isOpenEmbedding_prependWord _).isOpenMap)
+  obtain ⟨x, hx⟩ := (dense_of_mem_residual hM).nonempty
+  rw [mem_compl_iff, mem_union, not_or] at hx
+  have hxB : prependWord (s.1 ++ [false]) x ∈ B :=
+    by_contra fun h ↦ hx.1 ⟨ha (prependWord_mem_wordCylinder _ x), h⟩
+  exact hx.2 ⟨hb (prependWord_mem_wordCylinder _ x),
+    not_not.2 (hinv (prependWord_mem_orientedHJ hs x) hxB)⟩
+
+/-- **Miller's Proposition 3**, for Borel maps. If every pair of words extends coordinatewise to a
+member of `J`, then every measurable map from Cantor space to a countably separated space that is
+constant along the edges of `orientedHJ J` is constant on a comeagre set. -/
+theorem exists_eventuallyEq_const_of_forall_orientedHJ
+    (hJ : ∀ r : List Bool × List Bool, ∃ s ∈ J, r.1 <+: s.1 ∧ r.2 <+: s.2)
+    {Y : Type*} [MeasurableSpace Y] [MeasurableSpace.CountablySeparated Y]
+    {g : (ℕ → Bool) → Y} (hg : Measurable g)
+    (hgJ : ∀ ⦃y z⦄, (y, z) ∈ orientedHJ J → g y = g z) :
+    ∃ y, g =ᶠ[residual (ℕ → Bool)] Function.const _ y :=
+  have : Nonempty Y := ⟨g fun _ ↦ false⟩
+  exists_eventuallyEq_const_of_forall_separating MeasurableSet fun _ hU ↦
+    (isMeagre_or_mem_residual_of_forall_orientedHJ hJ (hg hU).baireMeasurableSet
+      fun _ _ h hy ↦ by rwa [mem_preimage, ← hgJ h]).symm
+
+end GenericErgodicity
 
 section ExistsIsEvenOdd
 

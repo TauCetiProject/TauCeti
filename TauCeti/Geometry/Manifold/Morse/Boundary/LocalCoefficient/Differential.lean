@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient
 import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential
-import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
+import TauCeti.Geometry.Manifold.Morse.Stable.Broken.IndexTwo
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Slice
 import TauCeti.Topology.Order.OrderClosed
 import TauCeti.Topology.PathSpace.Moore.Comparison.Homotopic

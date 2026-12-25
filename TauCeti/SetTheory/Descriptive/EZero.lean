@@ -173,14 +173,9 @@ comeagre. -/
 theorem isMeagre_or_mem_residual_of_eZero_invariant (hB : BaireMeasurableSet B)
     (hinv : Quotient.mk eZero ⁻¹' (Quotient.mk eZero '' B) = B) :
     IsMeagre B ∨ B ∈ residual (ℕ → Bool) := by
-  obtain ⟨u, hu, hBu⟩ := hB.residualEq_isOpen
-  rcases u.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
-  · exact .inl <| mem_of_superset hBu.mem_iff fun y hy hyB => notMem_empty y (hy.1 hyB)
-  refine .inr ?_
-  -- `B` is comeagre in `u`, hence in a word cylinder inside `u`.
-  obtain ⟨w, -, hwu⟩ := exists_wordCylinder_subset_of_mem_nhds (hu.mem_nhds hx)
-  have hw : IsMeagre (wordCylinder w \ B) :=
-    mem_of_superset hBu.mem_iff fun y hy hyuB => hyuB.2 (hy.2 (hwu hyuB.1))
+  refine or_iff_not_imp_left.2 fun hBm => ?_
+  -- `B` is comeagre in a word cylinder.
+  obtain ⟨w, hw⟩ := hB.exists_isMeagre_wordCylinder_sdiff hBm
   -- Shorten the word one letter at a time.
   suffices ∀ w : List Bool, IsMeagre (wordCylinder w \ B) → IsMeagre Bᶜ by
     simpa [IsMeagre] using this _ hw

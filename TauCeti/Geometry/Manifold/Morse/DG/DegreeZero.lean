@@ -35,7 +35,7 @@ with local coefficients in the second page of its index spectral sequence.
 * **Between consecutive indices it is the Morse differential with monodromy.** Under the
   Morse–Smale condition, if `ind x = ind y + 1`, the trajectory space `L(x, y)` is a finite set
   of unbroken trajectories from `x` to `y`, one point for each unparametrized trajectory
-  (`IsAdaptedPseudoGradient.IsMorseSmale.finite_morseBrokenTrajectorySpace`,
+  (`IsAdaptedPseudoGradient.IsMorseSmale.finite_coe_morseBrokenTrajectorySpace`,
   `IsAdaptedPseudoGradient.IsMorseSmale.natCard_morseBrokenTrajectorySpace`). If every trajectory
   carries the coefficient `1` in the chain of `S`, the truncated entry is the sum of the classes
   of the loops `θ ∘ u` over the trajectories `u`, and its augmentation is the number of
@@ -211,7 +211,7 @@ theorem augmentation_loopChainToGroupAlgebra_barraudCorneaCocycle_m (h : hX.IsMo
   rw [loopChainToGroupAlgebra_barraudCorneaCocycle_m, map_finsuppSum]
   simp only [MonoidAlgebra.augmentation_single]
   -- Every trajectory has the coefficient `1`, so the augmentation counts them.
-  have := h.finite_morseBrokenTrajectorySpace_of_eq_add_one (c := c) hf hind
+  have := h.finite_coe_morseBrokenTrajectorySpace (c := c) hf hind
   rw [← NormalizedCubicalChain.augment_eq_sum_zeroEquiv,
     NormalizedCubicalChain.augment_eq_natCard_of_forall_zeroEquiv_eq_one _ hS,
     natCard_morseBrokenTrajectorySpace_of_eq_add_one hf hdense h hind]

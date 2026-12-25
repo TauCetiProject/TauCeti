@@ -128,7 +128,7 @@ theorem finite_morseContinuationSpaceBoundary (hφ : ContMDiff 𝓘(ℝ, E) 𝓘
     · exact finite_range _
     have hpz := h₀.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₀ a.property
     have hzr := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ ⟨d⟩
-    have := h₀.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₀ (c := c₀) (x := p) (z := z)
+    have := h₀.finite_coe_morseBrokenTrajectorySpace hf₀ (c := c₀) (x := p) (z := z)
       (by omega)
     have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) (p := z)
       (r := r) hφ (by omega)
@@ -141,7 +141,7 @@ theorem finite_morseContinuationSpaceBoundary (hφ : ContMDiff 𝓘(ℝ, E) 𝓘
     have hwr := h₁.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₁ b.property
     have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) (p := p)
       (r := w) hφ (by omega)
-    have := h₁.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₁ (c := c₁) (x := w) (z := r)
+    have := h₁.finite_coe_morseBrokenTrajectorySpace hf₁ (c := c₁) (x := w) (z := r)
       (by omega)
     exact finite_range _
 

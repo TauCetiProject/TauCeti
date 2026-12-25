@@ -65,13 +65,11 @@ empty unless `y` has smaller index than `x`
 * `IsAdaptedPseudoGradient.IsMorseSmale.morseBrokenTrajectorySpace_eq_morseTrajectoryRecords`,
   `IsAdaptedPseudoGradient.IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty`,
   `IsAdaptedPseudoGradient.IsMorseSmale.natCard_morseBrokenTrajectorySpace`,
-  `IsAdaptedPseudoGradient.IsMorseSmale.finite_morseBrokenTrajectorySpace`: between distinct
+  `IsAdaptedPseudoGradient.IsMorseSmale.finite_coe_morseBrokenTrajectorySpace`: between distinct
   points of consecutive index, a trajectory space is made of the records of unbroken
   trajectories, has empty boundary, is finite, and, when some level of `c` lies strictly between
-  the values at its ends, has as many points as there are unparametrized trajectories.
-* `IsAdaptedPseudoGradient.IsMorseSmale.finite_morseBrokenTrajectorySpace_of_eq_add_one`: the
-  same finiteness, as a `Finite` instance on the subtype; and the unbroken
-  trajectories are open in the trajectory space
+  the values at its ends, has as many points as there are unparametrized trajectories; and the
+  unbroken trajectories are open in the trajectory space
   (`isOpenEmbedding_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary_of_le_add_one` in the
   namespace `IsAdaptedPseudoGradient.IsMorseSmale`).
 * `IsAdaptedPseudoGradient.morseBrokenTrajectorySpace_eq_morseTrajectoryRecords_of_forall_notMem`,
@@ -319,34 +317,23 @@ theorem IsMorseSmale.natCard_morseBrokenTrajectorySpace (h : hX.IsMorseSmale)
   exact Nat.card_congr Φ.toEquiv
 
 /-- **Between consecutive indices a trajectory space is finite.** Under the Morse–Smale condition,
-for points `x` and `y` with `ind x = ind y + 1` the trajectory space from `x` to `y` is
+for points `x` and `z` with `ind x = ind z + 1` the trajectory space from `x` to `z` is
 finite: its points are records of unbroken trajectories, determined by their points on one level,
-and only finitely many trajectories from `x` to `y` cross a level. -/
-theorem IsMorseSmale.finite_morseBrokenTrajectorySpace (h : hX.IsMorseSmale)
-    (hf : IsMorse 𝓘(ℝ, E) f) {x y : M}
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1) :
-    (hX.morseBrokenTrajectorySpace c x y).Finite := by
-  have hxy : x ≠ y := fun hxy ↦ by rw [hxy] at hind; omega
-  rcases isEmpty_or_nonempty (c ⁻¹' Ioo (f y) (f x)) with hι | ⟨⟨i₀⟩⟩
-  · -- Without a level there is at most one record, the empty family.
-    exact Set.subsingleton_of_subsingleton.finite
-  · rw [h.morseBrokenTrajectorySpace_eq_morseTrajectoryRecords hf hxy hind.le]
-    obtain ⟨Φ, -⟩ := hX.exists_homeomorph_morseTrajectoryRecords
-      (c := (c ⁻¹' Ioo (f y) (f x)).domRestrict c) (fun i ↦ i.property) i₀
-    have : Finite (hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c)) :=
-      have := (h.finite_unstableSet_inter_stableSet_inter_level hf hind
-        ((c ⁻¹' Ioo (f y) (f x)).domRestrict c i₀)).to_subtype
-      .of_equiv _ Φ.toEquiv.symm
-    exact Set.toFinite _
-
-/-- **Between consecutive indices a trajectory space is a finite type.** For points `x` and `z`
-with `ind x = ind z + 1`, the space `L(x, z)` is finite
-(`IsMorseSmale.finite_morseBrokenTrajectorySpace`). -/
-theorem IsMorseSmale.finite_morseBrokenTrajectorySpace_of_eq_add_one (h : hX.IsMorseSmale)
+and only finitely many trajectories from `x` to `z` cross a level. -/
+theorem IsMorseSmale.finite_coe_morseBrokenTrajectorySpace (h : hX.IsMorseSmale)
     (hf : IsMorse 𝓘(ℝ, E) f) {x z : M}
     (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f z + 1) :
-    Finite (hX.morseBrokenTrajectorySpace c x z) :=
-  (h.finite_morseBrokenTrajectorySpace hf hxz).to_subtype
+    Finite (hX.morseBrokenTrajectorySpace c x z) := by
+  have hne : x ≠ z := fun hne ↦ by rw [hne] at hxz; omega
+  rcases isEmpty_or_nonempty (c ⁻¹' Ioo (f z) (f x)) with hι | ⟨⟨i₀⟩⟩
+  · -- Without a level there is at most one record, the empty family.
+    infer_instance
+  · rw [h.morseBrokenTrajectorySpace_eq_morseTrajectoryRecords hf hne hxz.le]
+    obtain ⟨Φ, -⟩ := hX.exists_homeomorph_morseTrajectoryRecords
+      (c := (c ⁻¹' Ioo (f z) (f x)).domRestrict c) (fun i ↦ i.property) i₀
+    have := (h.finite_unstableSet_inter_stableSet_inter_level hf hxz
+      ((c ⁻¹' Ioo (f z) (f x)).domRestrict c i₀)).to_subtype
+    exact .of_equiv _ Φ.toEquiv.symm
 
 namespace IsMorseSmale
 

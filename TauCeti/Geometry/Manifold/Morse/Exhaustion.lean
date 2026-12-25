@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import Mathlib.Order.Interval.Set.Infinite
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 
 /-!
 # Exhaustion by regular Morse sublevels
@@ -113,16 +114,9 @@ theorem IsMorse.exists_regular_sublevel_exhaustion (hf : IsMorse I f) (hp : IsPr
       (∀ n, IsRegularValue I 𝓘(ℝ) f (a n)) ∧ (∀ n, K n = f ⁻¹' Iic (a n)) ∧
       K 0 = ∅ ∧ ∀ n, (criticalPoints I f ∩ K n).Finite := by
   obtain ⟨a, hmono, htop, hreg, ha0⟩ := hf.exists_regular_levels hp hbdd
-  obtain ⟨b, hb⟩ := hbdd
-  have hcompact (n : ℕ) : IsCompact (f ⁻¹' Iic (a n)) := by
-    have heq : f ⁻¹' Iic (a n) = f ⁻¹' Icc b (a n) := by
-      ext x
-      simp [hb (mem_range_self x)]
-    rw [heq]
-    exact hp.isCompact_preimage isCompact_Icc
   let K : CompactExhaustion M :=
     { toFun := fun n ↦ f ⁻¹' Iic (a n)
-      isCompact' := hcompact
+      isCompact' := fun n ↦ hp.isCompact_preimage_Iic hbdd (a n)
       subset_interior_succ' := fun n ↦ ?_
       iUnion_eq' := ?_ }
   · have hK : ∀ n, K n = f ⁻¹' Iic (a n) := fun _ ↦ rfl

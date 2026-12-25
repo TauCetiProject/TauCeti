@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Yamabe.Bubble.Basic
-public import TauCeti.Analysis.Sobolev.Homogeneous.H1
+public import TauCeti.Analysis.Sobolev.Homogeneous.H1.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
