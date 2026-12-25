@@ -238,19 +238,17 @@ theorem integrable_bilin_subtype [OpensMeasurableSpace E] {𝕜 F₂ F₃ : Type
     (A := B ∘ f) (B.continuous.comp f.continuous).continuousOn
     (f.hasCompactSupport.comp_left (map_zero B)) (Set.subset_univ _)
 
-/-- For a locally integrable `f`, testing `f - c` against a test function `ψ` subtracts `c` times
-the integral of `ψ`. -/
-theorem integral_mul_sub_const [OpensMeasurableSpace E] {μ : Measure E}
-    [IsFiniteMeasureOnCompacts μ] (ψ : 𝓓^{n}(Ω, ℝ)) {f : E → ℝ} (hf : LocallyIntegrable f μ)
-    (c : ℝ) :
-    ∫ y, ψ y * (f y - c) ∂μ = (∫ y, ψ y * f y ∂μ) - (∫ y, ψ y ∂μ) * c := by
+/-- Testing a locally integrable Banach-valued function after subtracting a constant
+subtracts the constant scaled by the integral of the test function. -/
+theorem integral_smul_sub_const [OpensMeasurableSpace E] [CompleteSpace F] {μ : Measure E}
+    [IsFiniteMeasureOnCompacts μ] (ψ : 𝓓^{n}(Ω, ℝ)) {f : E → F} (hf : LocallyIntegrable f μ)
+    (c : F) :
+    ∫ y, ψ y • (f y - c) ∂μ = (∫ y, ψ y • f y ∂μ) - (∫ y, ψ y ∂μ) • c := by
   have hcont := ψ.contDiff.continuous
-  have hint : Integrable (fun y ↦ ψ y * f y) μ := by
-    simpa only [smul_eq_mul] using
-      hf.integrable_smul_left_of_hasCompactSupport hcont ψ.hasCompactSupport
-  simp only [mul_sub]
-  rw [integral_sub hint ((hcont.integrable_of_hasCompactSupport ψ.hasCompactSupport).mul_const c),
-    integral_mul_const]
+  have hint := hf.integrable_smul_left_of_hasCompactSupport hcont ψ.hasCompactSupport
+  simp only [smul_sub]
+  rw [integral_sub hint ((hcont.integrable_of_hasCompactSupport ψ.hasCompactSupport).smul_const c),
+    integral_smul_const]
 
 /-- Integrating against a test function on `Ω` only sees the integrand on `Ω`: if `g₁ = g₂` on `Ω`,
 then `∫ φ • g₁ ∂μ = ∫ φ • g₂ ∂μ`. -/

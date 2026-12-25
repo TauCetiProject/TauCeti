@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.Calculus.ContDiff.Scaling
 import TauCeti.Analysis.Distribution.TestFunction.Dilation
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.Translation
@@ -258,14 +259,12 @@ theorem IsRescaled.smul_mem_testBall (h : IsRescaled φ ψ x l) (hφ : φ ∈ te
     rw [mem_closedBall_zero_iff]
     rw [dist_eq_norm] at hdist
     linarith [norm_le_norm_add_norm_sub' y x]
-  · have hcd : ContDiff ℝ k φ := φ.contDiff.of_le (mod_cast le_top)
-    have hcd' : ContDiff ℝ k fun y ↦ φ (l⁻¹ • (y - x)) := by fun_prop
-    rw [hcoe, iteratedFDeriv_const_smul_apply hcd'.contDiffAt,
-      iteratedFDeriv_comp_sub (f := fun z ↦ φ (l⁻¹ • z)), iteratedFDeriv_comp_const_smul _ hcd]
-    simp only [norm_smul, norm_pow, norm_inv, Real.norm_of_nonneg hl, inv_pow]
-    rw [← mul_assoc (l ^ r)]
-    refine (mul_le_of_le_one_left (norm_nonneg _) ?_).trans (hφ.2 k hk _)
-    exact mul_inv_le_one_of_le₀ (pow_le_pow_of_le_one hl hl1 hk) (pow_nonneg hl k)
+  · have hcd : ContDiff ℝ k fun y ↦ φ (l⁻¹ • (y - x)) :=
+      (φ.contDiff.of_le (mod_cast le_top)).comp (by fun_prop : ContDiff ℝ k fun y ↦ l⁻¹ • (y - x))
+    rw [hcoe, iteratedFDeriv_const_smul_apply hcd.contDiffAt, norm_smul, norm_pow,
+      Real.norm_of_nonneg hl]
+    refine (mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one hl hl1 hk) (norm_nonneg _)).trans ?_
+    exact (pow_mul_norm_iteratedFDeriv_comp_inv_smul_sub φ hl' x k y).trans_le (hφ.2 k hk _)
 
 /-- A rescaling at a positive scale has the same integral as the original test function. -/
 theorem IsRescaled.integral_eq (h : IsRescaled φ ψ x l) (hl : 0 < l) :
@@ -368,7 +367,9 @@ private theorem abs_sub_mul_integral_le {f : EuclideanSpace ℝ (Fin m) → ℝ}
   rw [abs_mul, abs_of_pos (by positivity), inv_pow, inv_mul_le_iff₀ (by positivity)] at h2
   calc |f x - f y| * |∫ z, φ z|
       = |(∫ z, ψ z * (f z - f y)) - ∫ z, ψ z * (f z - f x)| := by
-        simp only [ψ.integral_mul_sub_const hf, hψx.integral_eq hd]
+        have hsub := fun c ↦ ψ.integral_smul_sub_const hf c
+        simp only [smul_eq_mul] at hsub
+        simp only [hsub, hψx.integral_eq hd]
         rw [← abs_mul]
         congr 1
         ring
@@ -400,7 +401,9 @@ private theorem exists_forall_abs_le_of_forall_abs_integral_mul_sub_le
     · have hdist : 1 < dist y x := not_le.1 fun h ↦ hy (closedBall_subset_cthickening hx 1 h)
       rw [indicator_of_notMem hy, hψ.apply_eq_zero hφ zero_le_one hdist, zero_mul, norm_zero]
   have hb := hC x hx φ hφ ψ hψ
-  rw [ψ.integral_mul_sub_const hf, hψ.integral_eq one_pos] at hb
+  have hsub := ψ.integral_smul_sub_const hf (f x)
+  simp only [smul_eq_mul] at hsub
+  rw [hsub, hψ.integral_eq one_pos] at hb
   calc |f x| * ∫ y, φ y = |(∫ y, φ y) * f x| := by
         rw [abs_mul, abs_of_pos hI]
         exact mul_comm _ _
