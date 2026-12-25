@@ -348,13 +348,12 @@ theorem toSection_fderiv_superposition_apply
   simpa only [ContinuousLinearMap.comp_apply, evalL_apply] using key
 
 variable (A) in
-omit [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
+omit [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
 /-- Superposition with the identity family, from `W^{1,p}(V)` to itself for one atlas `A`, is the
 identity. -/
 @[simp]
 theorem superposition_id (h : HasContinuousRepresentatives A μ p 1) (w : SobolevSection A μ p 1) :
     superposition A (fun _ v ↦ v) w = w := by
-  have : IsManifold 𝓘(ℝ, E) 1 M := .of_le (n := ∞) (by simp)
   have hw := chartValueL_ae_eq_coord_toSection h w
   exact eq_of_ae_eq_coord (represents_superposition_of_exists A ⟨w, hw⟩) hw
 
