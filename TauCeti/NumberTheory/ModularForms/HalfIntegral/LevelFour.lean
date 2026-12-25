@@ -286,7 +286,7 @@ private theorem constantTerms_surjective (hk : 2 ≤ k) :
 `Γ₀(4)` make up a space of dimension `⌊k/2⌋ - 1`: two less than Cohen's `⌊k/2⌋ + 1`, one
 Eisenstein dimension for each of the regular cusps `∞` and `0`. For `k ≤ 1` see
 `TauCeti.HalfIntegralForm.finrank_cuspSpace_four_of_le_one`. -/
-theorem finrank_cuspSpace_four (hk : 2 ≤ k) :
+theorem finrank_cuspSpace_four (k : ℕ) (hk : 2 ≤ k) :
     Module.finrank ℂ (cuspSpace k (Gamma0 4)) = k / 2 - 1 := by
   have h := LinearMap.finrank_range_add_finrank_ker (constantTerms k)
   rw [LinearMap.range_eq_top.mpr (constantTerms_surjective hk), finrank_top,
@@ -295,7 +295,7 @@ theorem finrank_cuspSpace_four (hk : 2 ≤ k) :
 
 /-- **There are no cusp forms of weight `1/2` or `3/2` on `Γ₀(4)`.** For `k ≤ 1` the space of
 forms is the line spanned by `θ^{2k+1}`, which is not a cusp form. -/
-theorem finrank_cuspSpace_four_of_le_one (hk : k ≤ 1) :
+theorem finrank_cuspSpace_four_of_le_one (k : ℕ) (hk : k ≤ 1) :
     Module.finrank ℂ (cuspSpace k (Gamma0 4)) = 0 := by
   have hne : cuspSpace k (Gamma0 4) ≠ ⊤ := fun h ↦
     not_isCuspForm_thetaPow k (mem_cuspSpace.mp (h ▸ Submodule.mem_top))

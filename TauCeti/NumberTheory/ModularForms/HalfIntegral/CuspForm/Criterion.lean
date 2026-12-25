@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.HalfIntegral.Fricke
 import TauCeti.NumberTheory.ModularForms.BoundedAtCusp
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Gamma1
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
-import TauCeti.NumberTheory.ModularForms.Cusps.ConstantTerm
+import TauCeti.NumberTheory.ModularForms.Cusps.ConstantTerm.Gamma1Four
 import TauCeti.NumberTheory.ModularForms.HalfIntegral.Product
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
 
@@ -20,22 +20,20 @@ Let `f` be a form of weight `k + 1/2` on a group `Γ ⊇ Γ₁(4)`. Its square `
 odd weight `2k + 1` on `Γ ∩ Γ₁(4)` (`TauCeti.HalfIntegralForm.mul_slash_of_mem_Gamma1`), and the
 cusp quotients of `f` tend to `0` exactly when the corresponding slashes of `f²` do
 (`TauCeti.HalfIntegralForm.isZeroAtImInfty_cuspQuotient_iff_mul_self_slash`). Every cusp of
-`Γ₁(4)` is `Γ₀(4)`-equivalent to `∞`, `0` or `1/2`.
+`Γ₁(4)` is `∞`, `0` or `A • ∞` with `c ≡ 2 (mod 4)` (`TauCeti.cuspOrbitOfSL2Z_Gamma1_four`).
 
 **The cusp `1/2` is irregular.** If the lower-left entry of `A ∈ SL(2, ℤ)` is `2` modulo `4`, then
-`A (-T) A⁻¹` lies in `Γ₁(4)` (`TauCeti.mul_neg_T_mul_inv_mem_Gamma1_four`), so the constant term
-of the odd-weight form `f²` at `A` equals its own negative and vanishes
-(`ModularForm.constantTermAt_eq_zero_of_odd`), and `f² ∣[2k+1] A → 0`
+the constant term of the odd-weight form `f²` on `Γ ∩ Γ₁(4)` at `A` vanishes
+(`ModularForm.constantTermAt_eq_zero_of_odd_of_Gamma1_four`), and `f² ∣[2k+1] A → 0`
 (`ModularForm.tendsto_translate_constantTermAt`). Hence the cusp quotient of `f` at `A` tends to
 `0`. Classically: the theta multiplier gives the cusp `1/2` the phase `κ = (2k+1)/4 ∉ ℤ`, so no
 constant term can occur there.
 
-**The cusp criterion.** Every `A ∈ SL(2, ℤ)` lies in `Γ₀(4) B T^m`, where `B = 1` when `4 ∣ c`,
-`B = (1 0; 2 1)` when `c ≡ 2 (mod 4)` and `B = S` when `c` is odd. The quotient
-`|f|² / |c z + d|^{2k+1}` does not change under `Γ₀(4) = ±Γ₁(4)` on the left
-(`TauCeti.mem_Gamma1_or_neg_mem_Gamma1_of_mem_Gamma0`) or `T` on the right. So vanishing at
-every cusp reduces to vanishing at `∞` and at `0`, and vanishing at `0` is vanishing of `W₄ f` at
-`∞`, since `W (w / 4) = S w`.
+**The cusp criterion.** If `A • ∞` is `Γ₁(4)`-equivalent to `B • ∞`, then `A = g⁻¹ B m` with
+`g ∈ Γ₁(4)` and `m` upper triangular (`Subgroup.cuspOrbitOfSL2Z_eq_iff`). The square `f²` does not
+change under `g⁻¹`, and an upper-triangular `m` preserves vanishing at `i∞`. So vanishing at every
+cusp reduces to vanishing at `∞` and at `0`, and vanishing at `0` is vanishing of `W₄ f` at `∞`,
+since `W (w / 4) = S w`.
 
 ## Main results
 
@@ -64,21 +62,6 @@ namespace HalfIntegralForm
 
 variable {k : ℕ} {Γ : Subgroup SL(2, ℤ)}
 
-/-! ### The action of `Γ₀(4)` on the square -/
-
-/-- For `γ ∈ Γ₀(4)` and `Γ ⊇ Γ₁(4)`, the square `F = f²` of a form of weight `k + 1/2` on `Γ`
-satisfies `F ∣ γ = ±F`, so `F ∣ (γ A)` vanishes at `i∞` exactly when `F ∣ A` does. -/
-private theorem isZeroAtImInfty_mul_self_slash_mul_iff (hΓ : Gamma1 4 ≤ Γ)
-    (f : HalfIntegralForm k Γ) {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 4) (A : SL(2, ℤ)) :
-    IsZeroAtImInfty ((⇑f * ⇑f) ∣[(k + k + 1 : ℤ)] (γ * A)) ↔
-      IsZeroAtImInfty ((⇑f * ⇑f) ∣[(k + k + 1 : ℤ)] A) := by
-  rw [SlashAction.slash_mul]
-  rcases mem_Gamma1_or_neg_mem_Gamma1_of_mem_Gamma0 (by decide) hγ with h | h
-  · rw [mul_slash_of_mem_Gamma1 f f (hΓ h) h]
-  · rw [← neg_neg γ, TauCeti.ModularForm.SL_slash_neg, mul_slash_of_mem_Gamma1 f f (hΓ h) h,
-      (show Odd (k + k + 1 : ℤ) from ⟨k, by ring⟩).neg_one_zpow, neg_one_smul,
-      SlashAction.neg_slash, isZeroAtImInfty_neg_iff]
-
 /-! ### The irregular cusp `1/2` -/
 
 /-- **The cusp `1/2` is irregular.** Let `f` be a form of weight `k + 1/2` on a group
@@ -92,15 +75,11 @@ theorem isZeroAtImInfty_of_emod_four_eq_two (hΓ : Gamma1 4 ≤ Γ) (f : HalfInt
   rw [isZeroAtImInfty_cuspQuotient_iff_mul_self_slash]
   have hc : ((A 1 0 : ℤ) : ZMod 4) = 2 := by
     rw [← ZMod.intCast_mod, Nat.cast_ofNat, hA, Int.cast_ofNat]
-  -- `A (-T) A⁻¹ ∈ Γ₁(4)` and `f²` is a form of odd weight on `Γ ∩ Γ₁(4)`, so its constant term
-  -- at `A` vanishes
-  have h := mul_neg_T_mul_inv_mem_Gamma1_four hc
+  -- `f²` is a form of odd weight on `Γ ∩ Γ₁(4)`, so its constant term at `A` vanishes
   have : (Γ ⊓ Gamma1 4).FiniteIndex := Subgroup.finiteIndex_of_le (le_inf hΓ le_rfl)
-  have h0 := constantTermAt_eq_zero_of_odd
-    (Subgroup.mem_map_of_mem _ (Subgroup.mem_inf.mpr ⟨hΓ h, h⟩))
-    (by simp [ModularGroup.coe_T]) (by simp [ModularGroup.coe_T]) ⟨k, by ring⟩ (f.mul f)
   have ht := tendsto_translate_constantTermAt A (f.mul f)
-  rw [h0, _root_.ModularForm.coe_translate, coe_mul] at ht
+  rw [_root_.ModularForm.constantTermAt_eq_zero_of_odd_of_Gamma1_four (le_inf hΓ le_rfl) hc
+    ⟨k, by ring⟩, _root_.ModularForm.coe_translate, coe_mul] at ht
   rw [ModularForm.SL_slash, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL]
   exact ht
 
@@ -112,39 +91,26 @@ private theorem isZeroAtImInfty_mul_self_slash (hΓ : Gamma1 4 ≤ Γ) (f : Half
     (hinf : IsZeroAtImInfty (⇑f * ⇑f))
     (h0 : IsZeroAtImInfty ((⇑f * ⇑f) ∣[(k + k + 1 : ℤ)] ModularGroup.S)) (A : SL(2, ℤ)) :
     IsZeroAtImInfty ((⇑f * ⇑f) ∣[(k + k + 1 : ℤ)] A) := by
-  have hdet := A.det_coe
-  rw [Matrix.det_fin_two] at hdet
-  have hc : A 1 0 % 4 = 0 ∨ A 1 0 % 4 = 2 ∨ A 1 0 % 2 = 1 := by omega
-  rcases hc with hc | hc | hc
-  · -- `A ∈ Γ₀(4)`
-    have hA : A ∈ Gamma0 4 := by
-      rw [Gamma0_mem, ZMod.intCast_zmod_eq_zero_iff_dvd]
-      omega
-    rw [← mul_one A, isZeroAtImInfty_mul_self_slash_mul_iff hΓ f hA, SlashAction.slash_one]
-    exact hinf
-  · exact (isZeroAtImInfty_cuspQuotient_iff_mul_self_slash _ A).mp
-      (isZeroAtImInfty_of_emod_four_eq_two hΓ f hc)
-  · -- `A = γ S T^m` with `m = c d` and `γ ∈ Γ₀(4)`
-    set m := A 1 0 * A 1 1
-    have hγ : A * (ModularGroup.S * ModularGroup.T ^ m)⁻¹ ∈ Gamma0 4 := by
-      rw [Gamma0_mem]
-      have h10 : (A * (ModularGroup.S * ModularGroup.T ^ m)⁻¹) 1 0 = A 1 0 * m - A 1 1 := by
-        rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_inv,
-          Matrix.adjugate_fin_two, Matrix.SpecialLinearGroup.coe_mul, ModularGroup.coe_T_zpow]
-        simp only [ModularGroup.coe_S, Matrix.mul_apply, Matrix.of_apply, Matrix.cons_val',
-          Matrix.cons_val_fin_one, Matrix.cons_val_one, Fin.sum_univ_two, Matrix.cons_val_zero,
-          one_mul, mul_one, add_zero, zero_mul, zero_add, neg_neg, mul_zero, mul_neg]
-        ring
-      obtain ⟨t, ht⟩ : ∃ t, A 1 0 = 2 * t + 1 := ⟨A 1 0 / 2, by omega⟩
-      rw [h10, ZMod.intCast_zmod_eq_zero_iff_dvd]
-      exact ⟨A 1 1 * (t * (t + 1)), by rw [show m = A 1 0 * A 1 1 from rfl, ht]; ring⟩
-    rw [show A = A * (ModularGroup.S * ModularGroup.T ^ m)⁻¹ * (ModularGroup.S *
-      ModularGroup.T ^ m) by group, isZeroAtImInfty_mul_self_slash_mul_iff hΓ f hγ,
-      SlashAction.slash_mul]
-    have h := tendsto_slash_atImInfty_of_upperTriangular (k + k + 1 : ℤ)
-      (mapGL ℝ (ModularGroup.T ^ m)) (by simp) h0
+  -- if `A • ∞` and `B • ∞` are `Γ₁(4)`-equivalent, then `A = g⁻¹ B m` with `g ∈ Γ₁(4)` and `m`
+  -- upper triangular, and `f²` is invariant under `g⁻¹`
+  have hB {B : SL(2, ℤ)} (hfB : IsZeroAtImInfty ((⇑f * ⇑f) ∣[(k + k + 1 : ℤ)] B))
+      (hBA : (Gamma1 4).cuspOrbitOfSL2Z B = (Gamma1 4).cuspOrbitOfSL2Z A) :
+      IsZeroAtImInfty ((⇑f * ⇑f) ∣[(k + k + 1 : ℤ)] A) := by
+    obtain ⟨g, hg, h10⟩ := ((Gamma1 4).cuspOrbitOfSL2Z_eq_iff B A).mp hBA
+    obtain ⟨m, hm, rfl⟩ : ∃ m : SL(2, ℤ), m 1 0 = 0 ∧ A = g⁻¹ * B * m := ⟨_, h10, by group⟩
+    rw [SlashAction.slash_mul, SlashAction.slash_mul,
+      mul_slash_of_mem_Gamma1 f f (hΓ (inv_mem hg)) (inv_mem hg)]
+    have h := tendsto_slash_atImInfty_of_upperTriangular (k + k + 1 : ℤ) (mapGL ℝ m)
+      (by simp [hm]) hfB
     rw [map_zero, zero_mul, zero_mul] at h
     rwa [ModularForm.SL_slash, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL]
+  rcases cuspOrbitOfSL2Z_Gamma1_four A with h | h | h
+  · exact hB (by rwa [SlashAction.slash_one]) h
+  · exact hB h0 h
+  · refine (isZeroAtImInfty_cuspQuotient_iff_mul_self_slash _ A).mp
+      (isZeroAtImInfty_of_emod_four_eq_two hΓ f ?_)
+    have := (ZMod.intCast_eq_intCast_iff' (A 1 0) 2 4).mp (by simpa using h)
+    omega
 
 /-- The weight-`2k+1` slash of `f²` by `S` is `(-i/2)^{2k+1}` times the square of `W₄ f`,
 evaluated at `w / 4`: since `W (w / 4) = S w`, both are `f(S w)² / w^{2k+1}` up to this factor. -/
