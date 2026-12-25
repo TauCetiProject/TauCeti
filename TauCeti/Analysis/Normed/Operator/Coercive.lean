@@ -12,6 +12,7 @@ import TauCeti.Analysis.Real.Sqrt
 /-!
 # Positivity of coercive bilinear forms
 
+A coercive form is nonnegative on the diagonal (`IsCoercive.apply_self_nonneg`), and
 `IsCoercive.apply_self_pos` extracts the strict diagonal positivity argument shared by
 `TauCeti.coerciveRiemannianMetric` and `IsCoercive.pos_of_forall_apply_eq_smul_inner`.
 It requires neither symmetry nor finite dimension. In particular a coercive form has trivial
@@ -40,6 +41,12 @@ open Filter
 open scoped Topology
 
 namespace IsCoercive
+
+/-- A coercive form is nonnegative on diagonal arguments. -/
+theorem apply_self_nonneg {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {B : E →L[ℝ] E →L[ℝ] ℝ} (hB : IsCoercive B) (v : E) : 0 ≤ B v v := by
+  obtain ⟨c, hc, h⟩ := hB
+  exact (mul_nonneg (mul_nonneg hc.le (norm_nonneg v)) (norm_nonneg v)).trans (h v)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {B : E →L[ℝ] E →L[ℝ] ℝ}

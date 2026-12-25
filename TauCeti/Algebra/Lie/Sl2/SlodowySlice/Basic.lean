@@ -171,8 +171,8 @@ theorem lie_mem_ker_ad_of_mem_slodowySlice {y : L} (hye : ⁅y, e⁆ = 0) (hyf :
     rw [← sub_eq_zero, ← lie_sub]
     exact mem_slodowySlice.1 hx
   have hfy : ⁅f, y⁆ = 0 := by rw [← lie_skew, hyf, neg_zero]
-  rw [LinearMap.mem_ker, ad_apply, leibniz_lie, hfy, zero_lie, zero_add, hfx, leibniz_lie, hyf,
-    zero_lie, zero_add, hye, lie_zero]
+  rw [LinearMap.mem_ker, ad_apply, lie_lie_comm_of_lie_eq_zero hfy, hfx,
+    lie_lie_comm_of_lie_eq_zero hyf, hye, lie_zero]
 
 end Slice
 

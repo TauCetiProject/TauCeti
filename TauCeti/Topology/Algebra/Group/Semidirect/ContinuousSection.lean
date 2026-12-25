@@ -169,6 +169,14 @@ def splittingEquiv (μ : Γ →* MulAut H) :
     (splittingEquiv μ s).val = (ContinuousLift.cocycle s).toSplitting :=
   CrossedCocycle.splittingEquiv_apply (ContinuousLift.cocycle s)
 
+@[simp] theorem splittingEquiv_symm_cocycle
+    (t : {t : (toGroupExtension μ).Splitting // Continuous t}) :
+    ContinuousLift.cocycle ((splittingEquiv μ).symm t) = t.val.toCrossedCocycle := by
+  exact CrossedCocycle.toSplitting_injective (α := μ) <|
+    (splittingEquiv_apply ((splittingEquiv μ).symm t)).symm.trans
+      ((congrArg Subtype.val ((splittingEquiv μ).apply_symm_apply t)).trans
+        (CrossedCocycle.toSplitting_toCrossedCocycle t.val).symm)
+
 end ContinuousSection
 
 end TauCeti.SemidirectProduct

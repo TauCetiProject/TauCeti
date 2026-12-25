@@ -28,6 +28,9 @@ A linear map from a finitely generated module to `P ⊗[R] Q` takes values in th
 for some finitely generated submodule `N` of `Q`. If a semiring `S` acts on `P`, commuting with `R`,
 this holds for `S`-linear maps from finitely generated `S`-modules.
 
+The values of an element of `M ⊗[R] N` at all linear maps `N → A` lie in one finitely generated
+submodule of `A ⊗[R] M` (`TensorProduct.exists_fg_forall_comm_lTensor_mem`).
+
 The tensor product of a finitely generated module with a finite module is a finite type.
 
 Along a faithfully flat extension of scalars, a Noetherian submodule of `L ⊗[K] M` has a finitely
@@ -131,5 +134,24 @@ theorem _root_.Submodule.finite_comap_mk_one {K L M : Type*} [CommRing K] [CommR
   have : Module.Finite L (L ⊗[K] A) :=
     Module.Finite.equiv (Submodule.toBaseChange.toLinearEquiv L A).symm
   exact Module.Finite.of_finite_tensorProduct_of_faithfullyFlat L
+
+/-- The values in `A ⊗[R] M` of a tensor `t : M ⊗[R] N` at all linear maps `φ : N → A` lie in one
+finitely generated submodule. -/
+theorem _root_.TensorProduct.exists_fg_forall_comm_lTensor_mem {R M N : Type*} (A : Type*)
+    [CommSemiring R] [Semiring A] [Algebra R A] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+    [Module R N] (t : M ⊗[R] N) :
+    ∃ P : Submodule A (A ⊗[R] M), P.FG ∧
+      ∀ φ : N →ₗ[R] A, TensorProduct.comm R M A (φ.lTensor M t) ∈ P := by
+  induction t with
+  | add x y hx hy =>
+    obtain ⟨P, hP, hx⟩ := hx
+    obtain ⟨Q, hQ, hy⟩ := hy
+    refine ⟨P ⊔ Q, hP.sup hQ, fun φ ↦ ?_⟩
+    rw [map_add, map_add]
+    exact Submodule.add_mem_sup (hx φ) (hy φ)
+  | tmul m n =>
+    refine ⟨.span A {(1 : A) ⊗ₜ[R] m}, Submodule.fg_span_singleton _, fun φ ↦ ?_⟩
+    rw [LinearMap.lTensor_tmul, TensorProduct.comm_tmul]
+    exact Submodule.mem_span_singleton.2 ⟨φ n, (TensorProduct.tmul_eq_smul_one_tmul _ _).symm⟩
 
 end TauCeti

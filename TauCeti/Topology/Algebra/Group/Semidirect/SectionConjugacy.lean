@@ -95,8 +95,9 @@ section Conjugation
 
 variable [IsTopologicalGroup H]
 
-/-- Conjugation at every argument by the same element `(x,1)`. Only the orbit map
-of this element along `η` needs to be continuous. -/
+/-- Conjugation at every argument by the same element `(x,1)`. For a topological group
+`H`, the only continuity required of the action is continuity of the orbit map
+`g ↦ β (η g) x`. Joint continuity is unnecessary. -/
 def conjugate (x : H) (hx : Continuous fun g ↦ β (η g) x)
     (s : ContinuousLift β η) : ContinuousLift β η :=
   equiv β η ⟨x • cocycle s, CrossedCocycle.continuous_smul (continuous_cocycle s) hx⟩
@@ -111,6 +112,21 @@ theorem conjugate_apply (x : H) (hx : Continuous fun g ↦ β (η g) x)
     (s : ContinuousLift β η) (g : Γ) :
     (conjugate x hx s).val g = inl x * s.val g * (inl x)⁻¹ := by
   apply SemidirectProduct.ext <;> simp [← map_inv]
+
+@[simp] theorem conjugate_one (h : Continuous fun g ↦ β (η g) 1) (s : ContinuousLift β η) :
+    conjugate 1 h s = s := by
+  apply ext
+  intro g
+  simp
+
+/-- Consecutive conjugations act by the product in the kernel, in left action order. -/
+theorem conjugate_conjugate (y : H) (hy : Continuous fun g ↦ β (η g) y)
+    (x : H) (hx : Continuous fun g ↦ β (η g) x) (s : ContinuousLift β η) :
+    conjugate y hy (conjugate x hx s) =
+      conjugate (y * x) ((hy.mul hx).congr fun g ↦ (map_mul _ _ _).symm) s := by
+  apply ext
+  intro g
+  simp [mul_assoc]
 
 /-- Restriction preserves the conjugating element. -/
 theorem conjugate_restrict (f : Δ →ₜ* Γ) (x : H)
@@ -202,6 +218,10 @@ theorem map_restrict (f : Δ →ₜ* Γ) (u : H →ₜ* J)
     ((ContinuousLift.conjugate x hx s).val g).left = x * (s.val g).left * (μ g x)⁻¹ :=
   ContinuousLift.conjugate_left x hx s g
 
+@[simp] theorem conjugate_one [IsTopologicalGroup H] (h : Continuous fun g ↦ μ g 1)
+    (s : ContinuousSection μ) : ContinuousLift.conjugate 1 h s = s :=
+  ContinuousLift.conjugate_one h s
+
 /-- Projection commutes with conjugation by the kernel. -/
 theorem project_conjugate [IsTopologicalGroup H] (x : H)
     (hx : Continuous fun g ↦ β (η g) x) (s : ContinuousSection (β.comp (η : Γ →* Q))) :
@@ -288,41 +308,39 @@ theorem classOf_eq_classOf_iff (s t : ContinuousLift β η) :
     classOf (conjugate x hx s) = classOf s :=
   ((classOf_eq_classOf_iff _ _).mpr ⟨x, fun g ↦ (conjugate_apply x hx s g).symm⟩).symm
 
-/-- Pulling back a class gives the class of the lift obtained by precomposition. -/
-@[simp] theorem restrict_classOf (f : Δ →ₜ* Γ) (s : ContinuousLift β η) :
-    Classes.map (ν := β.comp ((η.comp f) : Δ →* Q)) f (ContinuousMonoidHom.id H)
-      (fun _ _ ↦ rfl) (classOf s) = classOf (restrict f s) := by
+/-- A simultaneous change of source and coefficients acts on classes through the
+corresponding map in continuous nonabelian cohomology. -/
+theorem classOf_map_restrict (f : Δ →ₜ* Γ) (u : H →ₜ* J)
+    (hu : ∀ q x, u (β q x) = β' q (u x)) (s : ContinuousLift β η) :
+    classOf (map u hu (restrict f s)) =
+      Classes.map (ν := β'.comp ((η.comp f) : Δ →* Q)) f u
+        (fun g ↦ hu (η (f g))) (classOf s) := by
   let := MulDistribMulAction.compHom H (β.comp (η : Γ →* Q))
-  let := MulDistribMulAction.compHom H (β.comp ((η.comp f) : Δ →* Q))
+  let := MulDistribMulAction.compHom J (β'.comp ((η.comp f) : Δ →* Q))
   rw [classOf_def s, classOf_def]
   unfold Classes.map
-  refine (NonabelianH1.map_mk f (ContinuousMonoidHom.id H) (fun _ _ ↦ rfl) _).trans ?_
+  refine Eq.trans ?_ (NonabelianH1.map_mk f u (fun g ↦ hu (η (f g))) _).symm
   apply congrArg NonabelianH1.mk
   apply NonabelianH1.Cocycle.ext
   intro g
-  refine (NonabelianH1.Cocycle.map_apply f (ContinuousMonoidHom.id H)
-    (fun _ _ ↦ rfl) _ g).trans ?_
+  refine Eq.trans ?_ (NonabelianH1.Cocycle.map_apply f u (fun g ↦ hu (η (f g))) _ g).symm
   rw [NonabelianH1.Cocycle.coe_mk, NonabelianH1.Cocycle.coe_mk, cocycle_apply, cocycle_apply,
-    restrict_val]
+    map_left, restrict_val]
   simp
 
-/-- An equivariant homomorphism induces a map taking a lift's class to the class of
-the lift with the new coefficients. -/
-@[simp] theorem map_classOf (u : H →ₜ* J) (hu : ∀ q x, u (β q x) = β' q (u x))
+/-- The class of a lift obtained by precomposition is the pullback of its class. -/
+@[simp] theorem classOf_restrict (f : Δ →ₜ* Γ) (s : ContinuousLift β η) :
+    classOf (restrict f s) = Classes.map (ν := β.comp ((η.comp f) : Δ →* Q)) f
+      (ContinuousMonoidHom.id H) (fun _ _ ↦ rfl) (classOf s) := by
+  simpa only [map_id] using
+    classOf_map_restrict (β' := β) f (ContinuousMonoidHom.id H) (fun _ _ ↦ rfl) s
+
+/-- Changing coefficients induces the corresponding map of cohomology classes. -/
+@[simp] theorem classOf_map (u : H →ₜ* J) (hu : ∀ q x, u (β q x) = β' q (u x))
     (s : ContinuousLift β η) :
-    Classes.map (ν := β'.comp (η : Γ →* Q)) (ContinuousMonoidHom.id Γ) u
-      (fun g ↦ hu (η g)) (classOf s) = classOf (map u hu s) := by
-  let := MulDistribMulAction.compHom H (β.comp (η : Γ →* Q))
-  let := MulDistribMulAction.compHom J (β'.comp (η : Γ →* Q))
-  rw [classOf_def s, classOf_def]
-  unfold Classes.map
-  refine (NonabelianH1.map_mk (ContinuousMonoidHom.id Γ) u (fun g ↦ hu (η g)) _).trans ?_
-  apply congrArg NonabelianH1.mk
-  apply NonabelianH1.Cocycle.ext
-  intro g
-  refine (NonabelianH1.Cocycle.map_apply (ContinuousMonoidHom.id Γ) u
-    (fun g ↦ hu (η g)) _ g).trans ?_
-  simp
+    classOf (map u hu s) = Classes.map (ν := β'.comp (η : Γ →* Q)) (ContinuousMonoidHom.id Γ)
+      u (fun g ↦ hu (η g)) (classOf s) :=
+  classOf_map_restrict (ContinuousMonoidHom.id Γ) u hu s
 
 variable {A : Type*} [CommGroup A] [TopologicalSpace A]
 
@@ -364,13 +382,16 @@ open ContinuousLift (classOf)
       letI := MulDistribMulAction.compHom H μ
       NonabelianH1.mk (CrossedCocycle.continuousNonabelianCocycleEquiv (fun _ _ ↦ rfl) c) := by
   let := MulDistribMulAction.compHom H μ
-  have he : (ContinuousLift.equiv μ (ContinuousMonoidHom.id Γ)).symm (equiv μ c) = c := by
-    apply Subtype.ext
-    apply CrossedCocycle.ext
-    intro g
-    exact (ContinuousLift.equiv_symm_apply (equiv μ c) g).trans (equiv_apply_left c g)
-  exact congrArg (fun d ↦ NonabelianH1.mk
-    (CrossedCocycle.continuousNonabelianCocycleEquiv (α := μ) (fun _ _ ↦ rfl) d)) he
+  rw [ContinuousLift.classOf_def]
+  apply congrArg NonabelianH1.mk
+  apply NonabelianH1.Cocycle.ext
+  intro g
+  rw [NonabelianH1.Cocycle.coe_mk]
+  have he := (equiv_symm_val (equiv μ c)).symm.trans
+    (congrArg Subtype.val ((equiv μ).symm_apply_apply c))
+  exact (DFunLike.congr_fun he g).trans
+    (CrossedCocycle.continuousNonabelianCocycleEquiv_apply
+      (α := μ) (fun _ _ ↦ rfl) c g).symm
 
 /-- Projecting a section to a lift preserves its cohomology class. -/
 @[simp] theorem classOf_project (s : ContinuousSection (β.comp (η : Γ →* Q))) :
@@ -383,61 +404,78 @@ open ContinuousLift (classOf)
   simpa using (ContinuousLift.cocycle_apply s g).symm
 
 /-- Pullback of a section induces pullback in continuous nonabelian cohomology. -/
-@[simp] theorem restrict_classOf (f : Δ →ₜ* Γ) (s : ContinuousSection μ) :
-    Classes.map (μ := μ) (ν := μ.comp (f : Δ →* Γ)) f (ContinuousMonoidHom.id H)
-      (fun _ _ ↦ rfl) (classOf s) = classOf (restrict f s) := by
+@[simp] theorem classOf_restrict (f : Δ →ₜ* Γ) (s : ContinuousSection μ) :
+    classOf (restrict f s) = Classes.map (μ := μ) (ν := μ.comp (f : Δ →* Γ)) f
+      (ContinuousMonoidHom.id H) (fun _ _ ↦ rfl) (classOf s) := by
   rw [← classOf_project (β := μ) (η := f)]
-  exact (ContinuousLift.restrict_classOf f s).trans (congrArg
-    (classOf (β := μ) (η := f)) ((project μ f).apply_symm_apply (ContinuousLift.restrict f s)).symm)
-
-/-- The class of the underlying splitting agrees with equality of the cohomology classes
-of sections. -/
-theorem splittingEquiv_isConj_iff (s t : ContinuousSection μ) :
-    (toGroupExtension μ).IsConj (splittingEquiv μ s).val (splittingEquiv μ t).val ↔
-      (classOf s : Classes μ) = classOf t := by
-  rw [splittingEquiv_apply, splittingEquiv_apply]
-  exact (CrossedCocycle.isConj_toSplitting_iff (c := ContinuousLift.cocycle s)
-    (c' := ContinuousLift.cocycle t)).trans
-      ((ContinuousLift.classOf_eq_iff_exists_smul t s).symm.trans eq_comm)
+  exact (congrArg (classOf (β := μ) (η := f))
+    ((project μ f).apply_symm_apply (ContinuousLift.restrict f s))).trans
+      (ContinuousLift.classOf_restrict f s)
 
 open GroupExtension.ContinuousConjClasses (mk mk_eq_mk_iff)
 
-/-- The classes of continuous splittings of the extension identify with the classes
-of sections. This does not require joint continuity of the action. -/
+omit [TopologicalSpace H] [TopologicalSpace Γ] in
+private theorem conjAct_inr (μ : Γ →* MulAut H) (g : Γ) (x : H) :
+    μ g x = (toGroupExtension μ).conjAct (inr_splitting μ g) x := by
+  apply (toGroupExtension μ).inl_injective
+  rw [GroupExtension.inl_conjAct_comm, inr_splitting_apply]
+  simpa only [map_inv, toGroupExtension_inl] using inl_aut (φ := μ) g x
+
+omit [TopologicalSpace H] [TopologicalSpace Γ] in
+private theorem sectionDiff_inr_apply (t : (toGroupExtension μ).Splitting) (g : Γ) :
+    GroupExtension.sectionDiff t.toSection (inr_splitting μ).toSection g = (t g).left := by
+  have h := GroupExtension.inl_sectionDiff t.toSection (inr_splitting μ).toSection g
+  rw [toGroupExtension_inl] at h
+  simpa only [left_inl, mul_left, GroupExtension.Splitting.toSection_apply, inr_splitting_apply,
+    ← map_inv, left_inr, map_one, mul_one] using congrArg SemidirectProduct.left h
+
+private theorem continuous_iff_sectionDiff_inr (t : (toGroupExtension μ).Splitting) :
+    Continuous t ↔ Continuous (GroupExtension.sectionDiff t.toSection
+      (inr_splitting μ).toSection) := by
+  rw [SemidirectProduct.continuous_iff, funext (sectionDiff_inr_apply t)]
+  rw [and_iff_left_iff_imp]
+  exact fun _ ↦ continuous_id.congr fun g ↦ (right_splitting t g).symm
+
+/-- Classes of continuous splittings of the semidirect product extension identify with
+classes of sections via the difference with the canonical splitting. -/
 def classesEquiv (μ : Γ →* MulAut H) :
-    (toGroupExtension μ).ContinuousConjClasses ≃ Classes μ := by
-  let f : ∀ t : (toGroupExtension μ).Splitting, Continuous t → Classes μ :=
-    fun t ht ↦ classOf ((splittingEquiv μ).symm ⟨t, ht⟩)
-  refine Equiv.ofBijective (GroupExtension.ContinuousConjClasses.lift f ?_) ?_
-  · intro t u ht hu h
-    dsimp only [f]
-    apply (splittingEquiv_isConj_iff _ _).mp
-    rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-    exact h
-  constructor
-  · intro a b
-    induction a using GroupExtension.ContinuousConjClasses.induction_on with
-    | mk t ht =>
-      induction b using GroupExtension.ContinuousConjClasses.induction_on with
-      | mk u hu =>
-        rw [GroupExtension.ContinuousConjClasses.lift_mk,
-          GroupExtension.ContinuousConjClasses.lift_mk, mk_eq_mk_iff]
-        intro h
-        have h' := (splittingEquiv_isConj_iff
-          ((splittingEquiv μ).symm ⟨t, ht⟩) ((splittingEquiv μ).symm ⟨u, hu⟩)).mpr h
-        simpa using h'
-  · intro a
-    obtain ⟨s, rfl⟩ := ContinuousLift.classOf_surjective
-      (β := μ) (η := ContinuousMonoidHom.id Γ) a
-    refine ⟨mk (splittingEquiv μ s).val (splittingEquiv μ s).property, ?_⟩
-    rw [GroupExtension.ContinuousConjClasses.lift_mk]
-    exact congrArg (classOf (β := μ) (η := ContinuousMonoidHom.id Γ))
-      ((splittingEquiv μ).symm_apply_apply s)
+    (toGroupExtension μ).ContinuousConjClasses ≃ Classes μ :=
+  letI := MulDistribMulAction.compHom H μ
+  (inr_splitting μ).continuousNonabelianH1EquivOf (conjAct_inr μ) continuous_iff_sectionDiff_inr
 
 @[simp] theorem classesEquiv_mk (t : (toGroupExtension μ).Splitting) (ht : Continuous t) :
     classesEquiv μ (mk t ht) = classOf ((splittingEquiv μ).symm ⟨t, ht⟩) := by
-  unfold classesEquiv
-  exact GroupExtension.ContinuousConjClasses.lift_mk _ _ _ _
+  let := MulDistribMulAction.compHom H μ
+  rw [ContinuousLift.classOf_def]
+  refine ((inr_splitting μ).continuousNonabelianH1EquivOf_mk (conjAct_inr μ)
+    continuous_iff_sectionDiff_inr t ht).trans ?_
+  apply congrArg NonabelianH1.mk
+  apply NonabelianH1.Cocycle.ext
+  intro g
+  refine Eq.trans ?_ (DFunLike.congr_fun (splittingEquiv_symm_cocycle
+    (μ := μ) ⟨t, ht⟩) g).symm
+  exact ((inr_splitting μ).toCocycleOf_apply (conjAct_inr μ) t
+    ((continuous_iff_sectionDiff_inr t).mp ht) g).trans
+      ((sectionDiff_inr_apply t g).trans (t.toCrossedCocycle_apply g).symm)
+
+-- Use the class formula before simplifying the underlying splitting to a cocycle.
+@[simp↓] theorem classesEquiv_mk_splittingEquiv (s : ContinuousSection μ) :
+    classesEquiv μ (mk (splittingEquiv μ s).val (splittingEquiv μ s).property) = classOf s := by
+  rw [classesEquiv_mk, Subtype.coe_eta, Equiv.symm_apply_apply]
+
+@[simp] theorem classesEquiv_symm_classOf (s : ContinuousSection μ) :
+    (classesEquiv μ).symm (classOf s) =
+      mk (splittingEquiv μ s).val (splittingEquiv μ s).property :=
+  (classesEquiv μ).symm_apply_eq.mpr (classesEquiv_mk_splittingEquiv s).symm
+
+/-- Two sections give conjugate splittings exactly when their classes agree. -/
+theorem isConj_splittingEquiv_iff (s t : ContinuousSection μ) :
+    (toGroupExtension μ).IsConj (splittingEquiv μ s).val (splittingEquiv μ t).val ↔
+      (classOf s : Classes μ) = classOf t := by
+  rw [← mk_eq_mk_iff (ht := (splittingEquiv μ s).property)
+      (hu := (splittingEquiv μ t).property), ← (classesEquiv μ).injective.eq_iff,
+    classesEquiv_mk_splittingEquiv, classesEquiv_mk_splittingEquiv]
+  exact Iff.rfl
 
 end ContinuousSection
 

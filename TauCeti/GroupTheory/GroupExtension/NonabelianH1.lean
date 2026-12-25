@@ -172,6 +172,13 @@ noncomputable def toCocycleOf (t : S.Splitting)
   continuous_toFun := ht
   map_mul' := s.sectionDiff_mul hact t
 
+/-- Evaluating the cocycle computes the difference of the two splittings in the kernel.
+Use this explicitly for calculations in the kernel. In the extension, `inl_toCocycleOf`
+simplifies the image to a product in the middle group. -/
+theorem toCocycleOf_apply (t : S.Splitting) (ht : Continuous (sectionDiff t.toSection s.toSection))
+    (g : G) : s.toCocycleOf hact t ht g = sectionDiff t.toSection s.toSection g :=
+  (rfl)
+
 /-- The difference cocycle is characterized by the two splittings in the middle group. -/
 @[simp]
 theorem inl_toCocycleOf (t : S.Splitting) (ht : Continuous (sectionDiff t.toSection s.toSection))
@@ -375,6 +382,31 @@ theorem continuous_ofCocycle [ContinuousMul E] (hinl : Continuous S.inl) (hs : C
     (f : NonabelianH1.Cocycle G N) : Continuous (s.ofCocycle hact f) :=
   ((hinl.comp f.continuous).mul hs).congr fun g ↦ (s.ofCocycle_apply hact f g).symm
 
+/-- Classify continuous splittings by their difference with a reference splitting whenever
+continuity can be tested on this difference. For a semidirect product this uses the product
+topology alone, even if the action is discontinuous. -/
+noncomputable def continuousNonabelianH1EquivOf
+    (hp : ∀ t : S.Splitting, Continuous t ↔ Continuous (sectionDiff t.toSection s.toSection)) :
+    S.ContinuousConjClasses ≃ NonabelianH1 G N :=
+  s.nonabelianH1EquivOf hact (p := fun t ↦ Continuous t) hp
+
+@[simp]
+theorem continuousNonabelianH1EquivOf_mk
+    (hp : ∀ t : S.Splitting, Continuous t ↔ Continuous (sectionDiff t.toSection s.toSection))
+    (t : S.Splitting) (ht : Continuous t) :
+    s.continuousNonabelianH1EquivOf hact hp (ContinuousConjClasses.mk t ht) =
+      NonabelianH1.mk (s.toCocycleOf hact t ((hp t).mp ht)) :=
+  s.nonabelianH1EquivOf_mk hact hp ⟨t, ht⟩
+
+@[simp]
+theorem continuousNonabelianH1EquivOf_symm_mk
+    (hp : ∀ t : S.Splitting, Continuous t ↔ Continuous (sectionDiff t.toSection s.toSection))
+    (f : NonabelianH1.Cocycle G N) :
+    (s.continuousNonabelianH1EquivOf hact hp).symm (NonabelianH1.mk f) =
+      ContinuousConjClasses.mk (s.ofCocycle hact f)
+        ((hp _).mpr (s.sectionDiff_ofCocycle hact f ▸ f.continuous)) :=
+  s.nonabelianH1EquivOf_symm_mk hact hp f
+
 variable [IsTopologicalGroup E] (hinl : Topology.IsInducing S.inl) {s} (hs : Continuous s)
 
 omit [MulDistribMulAction G N] in
@@ -392,8 +424,7 @@ theorem continuous_sectionDiff_iff {t : S.Splitting} :
 The class of a continuous splitting `t` goes to the class of its difference cocycle
 `g ↦ t g * (s g)⁻¹`, and the class of `s` to the base point. -/
 noncomputable def continuousNonabelianH1Equiv : S.ContinuousConjClasses ≃ NonabelianH1 G N :=
-  s.nonabelianH1EquivOf hact (p := fun t ↦ Continuous t) fun _ ↦
-    (continuous_sectionDiff_iff hinl hs).symm
+  s.continuousNonabelianH1EquivOf hact fun _ ↦ (continuous_sectionDiff_iff hinl hs).symm
 
 @[simp]
 theorem continuousNonabelianH1Equiv_mk (t : S.Splitting) (ht : Continuous t) :
@@ -407,7 +438,7 @@ theorem continuousNonabelianH1Equiv_symm_mk (f : NonabelianH1.Cocycle G N) :
     (s.continuousNonabelianH1Equiv hact hinl hs).symm (NonabelianH1.mk f) =
       ContinuousConjClasses.mk (s.ofCocycle hact f)
         (s.continuous_ofCocycle hact hinl.continuous hs f) :=
-  s.nonabelianH1EquivOf_symm_mk hact _ f
+  s.continuousNonabelianH1EquivOf_symm_mk hact _ f
 
 /-- The class of the reference splitting goes to the base point. -/
 theorem continuousNonabelianH1Equiv_mk_self :
