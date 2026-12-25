@@ -13,7 +13,9 @@ public import TauCeti.RingTheory.LocalRing.FixedPoints.Basic
 import Mathlib.RingTheory.Invariant.Basic
 import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.RingTheory.Ideal.FixedPoint
 import TauCeti.RingTheory.Invariant.Basic
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.LocalRing.RingHom.Subalgebra
 
 /-!
@@ -27,12 +29,13 @@ When `G` is finite, `ResidueField B / ResidueField B^G` is integral
 characteristic zero it is automatically separable
 (`isSeparable_residueField_fixedPoints_subalgebra_of_charZero`).
 
-If a finite group acts trivially on a perfect residue field, then every residue class contains an
-invariant (`algebraMap_residueField_surjective_of_perfectField`). Perfectness cannot be dropped: on
-`k⟦y⟧` with `k = 𝔽_p(t)`, the automorphism `t ↦ t + y`, `y ↦ y` has order `p` and acts trivially on
-the residue field `k`, but the residues of its invariants form the subfield `𝔽_p(t ^ p)`. If the
-ring is Noetherian, it follows that an element of the group that acts trivially on the residue field
-and fixes generators of the maximal ideal acts trivially on the ring
+If the residue field is perfect and `G` is finite, then every residue class fixed by `G` contains an
+invariant (`isInvariant_residueField_of_perfectField`). If `G` acts trivially on the residue field,
+these are all residue classes (`algebraMap_residueField_surjective_of_perfectField`). Perfectness
+cannot be dropped: on `k⟦y⟧` with `k = 𝔽_p(t)`, the automorphism `t ↦ t + y`, `y ↦ y` has order `p`
+and acts trivially on the residue field `k`, but the residues of its invariants form the subfield
+`𝔽_p(t ^ p)`. If the ring is Noetherian, it follows that an element of the group that acts trivially
+on the residue field and fixes generators of the maximal ideal acts trivially on the ring
 (`smul_eq_self_of_span_range_eq_maximalIdeal`).
 -/
 
@@ -105,30 +108,37 @@ theorem isSeparable_residueField_fixedPoints_subalgebra_of_charZero (A B G : Typ
 
 section Perfect
 
-open Polynomial _root_.IsLocalRing
+open Polynomial TauCeti.MulSemiringAction _root_.IsLocalRing
 
 /-- **Invariant representatives of residue classes.** Let a finite group `G` act on a local ring `A`
-with perfect residue field, trivially on the residue field, and let every invariant of `G` come from
-`R`. Then `R` maps onto the residue field of `A`. -/
-theorem algebraMap_residueField_surjective_of_perfectField (R A G : Type*) [CommRing R]
-    [CommRing A] [IsLocalRing A] [Algebra R A] [Group G] [Finite G] [MulSemiringAction G A]
-    [Algebra.IsInvariant R A G] [PerfectField (ResidueField A)]
-    (hG : ∀ (g : G) (a : A), residue A (g • a) = residue A a) :
-    Function.Surjective (algebraMap R (ResidueField A)) := by
+with perfect residue field, and let every invariant of `G` come from `R`. Then every residue class
+fixed by `G` comes from `R`. -/
+theorem isInvariant_residueField_of_perfectField (R A G : Type*) [CommRing R] [CommRing A]
+    [IsLocalRing A] [Algebra R A] [Group G] [Finite G] [MulSemiringAction G A]
+    [Algebra.IsInvariant R A G] [PerfectField (ResidueField A)] :
+    Algebra.IsInvariant R (ResidueField A) G := by
   cases nonempty_fintype G
-  intro c
+  refine ⟨fun c hc ↦ ?_⟩
   obtain ⟨q, _⟩ := ExpChar.exists (ResidueField A)
   have := PerfectField.toPerfectRing (K := ResidueField A) q
   obtain ⟨e, hle, hne⟩ :=
     exists_natCast_choose_pow_ne_zero (ResidueField A) q (Fintype.card_ne_zero (α := G))
-  obtain ⟨b, hb⟩ := (bijective_iterateFrobenius (R := ResidueField A) (p := q) e).surjective
+  have hbij := bijective_iterateFrobenius (R := ResidueField A) (p := q) e
+  obtain ⟨b, hb⟩ := hbij.surjective
     (((-1) ^ q ^ e * ((Fintype.card G).choose (q ^ e) : ResidueField A))⁻¹ * c)
+  have hgb (g : G) : g • b = b := hbij.injective <| by
+    rw [iterateFrobenius_def] at hb
+    rw [iterateFrobenius_def, iterateFrobenius_def, ← smul_pow', hb]
+    have hn := map_natCast (MulSemiringAction.toRingHom G (ResidueField A) g)
+      ((Fintype.card G).choose (q ^ e))
+    rw [MulSemiringAction.toRingHom_apply] at hn
+    simp [smul_mul', hn, hc g]
   rw [iterateFrobenius_def] at hb
   obtain ⟨a, rfl⟩ := residue_surjective b
   obtain ⟨P, hP⟩ := Algebra.IsInvariant.charpoly_mem_lifts R A G a
   have hmap : (MulSemiringAction.charpoly G a).map (residue A) =
       (X + C (-residue A a)) ^ Fintype.card G := by
-    simp [← sub_eq_add_neg, MulSemiringAction.charpoly_eq, Polynomial.map_prod, hG]
+    simp [← sub_eq_add_neg, MulSemiringAction.charpoly_eq, Polynomial.map_prod, hgb]
   -- Up to a nonzero factor, this coefficient of the orbit polynomial of `a` reduces to `a ^ q ^ e`.
   refine ⟨P.coeff (Fintype.card G - q ^ e), ?_⟩
   calc algebraMap R (ResidueField A) (P.coeff (Fintype.card G - q ^ e))
@@ -140,6 +150,19 @@ theorem algebraMap_residueField_surjective_of_perfectField (R A G : Type*) [Comm
       rw [hb]
       field_simp
 
+/-- Let a finite group `G` act on a local ring `A` with perfect residue field, trivially on the
+residue field, and let every invariant of `G` come from `R`. Then `R` maps onto the residue field of
+`A`. -/
+theorem algebraMap_residueField_surjective_of_perfectField (R A G : Type*) [CommRing R]
+    [CommRing A] [IsLocalRing A] [Algebra R A] [Group G] [Finite G] [MulSemiringAction G A]
+    [Algebra.IsInvariant R A G] [PerfectField (ResidueField A)]
+    (hG : ∀ (g : G) (a : A), residue A (g • a) = residue A a) :
+    Function.Surjective (algebraMap R (ResidueField A)) := by
+  have := isInvariant_residueField_of_perfectField R A G
+  refine residue_surjective.forall.2 fun a ↦
+    Algebra.IsInvariant.isInvariant (G := G) (residue A a) fun g ↦ ?_
+  rw [← ResidueField.residue_smul, hG]
+
 /-- Let `g` be an element of a finite group acting on a Noetherian local ring `A` with perfect
 residue field. If `g` acts trivially on the residue field and fixes a family generating the maximal
 ideal, then `g` acts trivially on `A`. -/
@@ -148,37 +171,36 @@ theorem smul_eq_self_of_span_range_eq_maximalIdeal {A G ι : Type*} [CommRing A]
     [MulSemiringAction G A] {x : ι → A} (hx : Ideal.span (Set.range x) = maximalIdeal A) {g : G}
     (hg : ∀ a : A, residue A (g • a) = residue A a) (hfix : ∀ i, g • x i = x i) (a : A) :
     g • a = a := by
-  let J := Ideal.span (Set.range fun a : A ↦ g • a - a)
-  have hJ (a : A) : g • a - a ∈ J := Ideal.subset_span ⟨a, rfl⟩
-  -- As `g` fixes the `x i`, it moves the elements of the maximal ideal `𝔪` by elements of `𝔪 J`.
-  have hm {b : A} (hb : b ∈ maximalIdeal A) : g • b - b ∈ maximalIdeal A * J := by
-    rw [← hx] at hb
+  let J := fixedPointIdeal (Subgroup.zpowers g) A
+  have hfix' (h : Subgroup.zpowers g) (i : ι) : h • x i = x i :=
+    Subgroup.zpowers_le.2 (MulAction.mem_stabilizer_iff.2 (hfix i)) h.property
+  have hG (h : Subgroup.zpowers g) (a : A) : residue A (h • a) = residue A a :=
+    residue_eq_residue_iff.2 <| Ideal.mem_inertia.1 (Subgroup.zpowers_le.2
+      (Ideal.mem_inertia.2 fun a ↦ residue_eq_residue_iff.1 (hg a)) h.property) a
+  -- As the `x i` are fixed, elements of the maximal ideal `𝔪` are moved by elements of `𝔪 J`.
+  have hm (h : Subgroup.zpowers g) {b : A} (hb : b ∈ Ideal.span (Set.range x)) :
+      h • b - b ∈ maximalIdeal A * J := by
     induction hb using Submodule.span_induction with
-    | mem _ h => obtain ⟨i, rfl⟩ := h; simp [hfix i]
+    | mem _ hb => obtain ⟨i, rfl⟩ := hb; simp [hfix' h i]
     | zero => simp
     | add b c _ _ hb hc => rw [smul_add, add_sub_add_comm]; exact add_mem hb hc
     | smul c b hb' hb =>
-      rw [← Ideal.span, hx] at hb'
-      have : g • (c • b) - c • b = b * (g • c - c) + g • c * (g • b - b) := by
+      have : h • (c • b) - c • b = b * (h • c - c) + h • c * (h • b - b) := by
         rw [smul_eq_mul, smul_mul']
         ring
       rw [this]
-      exact add_mem (Ideal.mul_mem_mul hb' (hJ c)) (Ideal.mul_mem_left _ _ hb)
+      exact add_mem (Ideal.mul_mem_mul (hx.le hb') (smul_sub_mem_fixedPointIdeal h c))
+        (Ideal.mul_mem_left _ _ hb)
   -- Every element of `A` is the sum of an invariant and an element of `𝔪`, so `J ≤ 𝔪 J`.
-  have hle : J ≤ maximalIdeal A * J := by
-    refine Ideal.span_le.2 ?_
-    rintro _ ⟨a, rfl⟩
-    have hG (h : Subgroup.zpowers g) (a : A) : residue A (h • a) = residue A a := by
-      have hg' : g ∈ (maximalIdeal A).inertia G := fun a ↦ Ideal.Quotient.eq.1 (hg a)
-      exact Ideal.Quotient.eq.2 (Subgroup.zpowers_le.2 hg' h.property a)
+  have hle : J ≤ maximalIdeal A * J := fixedPointIdeal_le_iff.2 fun h a ↦ by
     obtain ⟨r, hr⟩ := algebraMap_residueField_surjective_of_perfectField
       (FixedPoints.subring A (Subgroup.zpowers g)) A _ hG (residue A a)
-    have hgr : g • (r : A) = r := r.property ⟨g, Subgroup.mem_zpowers g⟩
-    have hb : a - r ∈ maximalIdeal A := Ideal.Quotient.eq.1 hr.symm
-    simpa [smul_sub, hgr] using hm hb
+    rw [IsScalarTower.algebraMap_apply _ A (ResidueField A), ResidueField.algebraMap_eq] at hr
+    have hb := hm h (hx.ge (residue_eq_residue_iff.1 hr.symm))
+    rwa [smul_sub, smul_algebraMap, sub_sub_sub_cancel_right] at hb
   have hbot : J = ⊥ := Submodule.eq_bot_of_le_smul_of_le_jacobson _ _
     (IsNoetherian.noetherian J) hle (ringJacobson_eq_maximalIdeal A).ge
-  exact sub_eq_zero.1 ((Submodule.mem_bot A).1 (hbot ▸ hJ a))
+  exact fixedPointIdeal_eq_bot_iff.1 hbot ⟨g, Subgroup.mem_zpowers g⟩ a
 
 end Perfect
 

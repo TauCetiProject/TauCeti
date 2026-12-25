@@ -74,7 +74,7 @@ its residue field. Here neither finiteness of `S` nor Noetherianity of the invar
   `TauCeti.Algebra.IsInvariant.moduleFinite_of_perfectField`: a ring complete along a finitely
   generated stable ideal is finite over its invariants if its quotient by that ideal is, and a
   complete Noetherian local ring if its residue field is, in particular if the residue field is
-  perfect and the group acts trivially on it.
+  perfect.
 
 ## References
 
@@ -630,15 +630,26 @@ theorem moduleFinite_of_moduleFinite_residueField (R A G : Type*) [CommRing R] [
       (TauCeti.IsLocalRing.smul_mem_maximalIdeal_pow_iff g (n := 1) (x := a)).2
 
 /-- A complete Noetherian local ring `A` with perfect residue field is finite over the ring of
-invariants `R` of a finite group acting trivially on the residue field. -/
-theorem moduleFinite_of_perfectField {R A G : Type*} [CommRing R] [CommRing A]
+invariants `R` of a finite group. -/
+theorem moduleFinite_of_perfectField (R A G : Type*) [CommRing R] [CommRing A]
     [IsLocalRing A] [IsNoetherianRing A] [IsAdicComplete (maximalIdeal A) A]
     [PerfectField (ResidueField A)] [Algebra R A] [FaithfulSMul R A] [Group G] [Finite G]
-    [MulSemiringAction G A] [SMulCommClass G R A] [Algebra.IsInvariant R A G]
-    (hG : ∀ (g : G) (a : A), residue A (g • a) = residue A a) : Module.Finite R A :=
-  have := Module.Finite.of_surjective (Algebra.linearMap R (ResidueField A))
-    (algebraMap_residueField_surjective_of_perfectField R A G hG)
-  moduleFinite_of_moduleFinite_residueField R A G
+    [MulSemiringAction G A] [SMulCommClass G R A] [Algebra.IsInvariant R A G] :
+    Module.Finite R A := by
+  -- The residue field is finite over its subfield of invariants, onto which `R` maps.
+  let K := FixedPoints.subfield G (ResidueField A)
+  have hK (r : R) : algebraMap R (ResidueField A) r ∈ K := fun g ↦ by
+    rw [IsScalarTower.algebraMap_apply R A (ResidueField A), ResidueField.algebraMap_eq,
+      ← ResidueField.residue_smul, smul_algebraMap]
+  let _ : Algebra R K := ((algebraMap R (ResidueField A)).codRestrict K hK).toAlgebra
+  have : IsScalarTower R K (ResidueField A) := .of_algebraMap_eq fun _ ↦ rfl
+  have := isInvariant_residueField_of_perfectField R A G
+  have : Module.Finite R K := .of_surjective (Algebra.linearMap R K) fun c ↦ by
+    obtain ⟨r, hr⟩ := Algebra.IsInvariant.isInvariant (A := R) (G := G) (c : ResidueField A)
+      c.property
+    exact ⟨r, Subtype.ext hr⟩
+  have : Module.Finite R (ResidueField A) := .trans K _
+  exact moduleFinite_of_moduleFinite_residueField R A G
 
 /-- The ring of invariants of a finite group acting on a complete local ring is complete at its
 maximal ideal, if that ideal is finitely generated. -/

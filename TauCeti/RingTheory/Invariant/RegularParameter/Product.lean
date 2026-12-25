@@ -292,7 +292,7 @@ theorem free_of_pi [∀ i, Finite (H i)]
     (hfix : ∀ i j, j ≠ i → ∀ h : H i, (Pi.mulSingle i h : ∀ i, H i) • x j = x j) :
     Module.Free R A :=
   have : IsRegularLocalRing R := isRegularLocalRing_of_pi hG hx hfix
-  have : Module.Finite R A := moduleFinite_of_perfectField hG
+  have : Module.Finite R A := moduleFinite_of_perfectField R A (∀ i, H i)
   Algebra.free_of_isCohenMacaulay_of_finite R A IsRegularLocalRing.isCohenMacaulay
 
 end Pi
