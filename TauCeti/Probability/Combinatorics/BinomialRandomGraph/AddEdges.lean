@@ -160,7 +160,8 @@ theorem exists_isCoupling_map_cond_ae_le_binomialRandom {x : SimpleGraph V → �
     ext G
     exact hx G j
   have hxm : Measurable x := measurable_pi_iff.2 fun j => measurable_to_bool <| by
-    simpa [Set.preimage, hx] using measurableSet_setOf_subset_edgeSet (A j).to_countable
+    simpa [Set.preimage, hx] using
+      measurableSet_setOfPred.2 (measurable_const.subset measurable_edgeSet)
   have hy : MeasurableSet {y : ι → Bool | y i = true} :=
     measurableSet_eq_fun (measurable_pi_apply i) measurable_const
   rw [map_apply hxm hy, hpre] at hi
