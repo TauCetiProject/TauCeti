@@ -224,6 +224,16 @@ section Retraction
 
 variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] (ε : A →ₐ[R] R)
 
+/-- The scalars represent every class modulo the kernel of an augmentation. -/
+theorem mk_ker_comp_algebraMap_surjective :
+    Function.Surjective
+      ((Ideal.Quotient.mk (RingHom.ker (ε : A →+* R))).comp (algebraMap R A)) := by
+  intro z
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
+  refine ⟨ε x, ?_⟩
+  rw [RingHom.comp_apply, eq_comm, Ideal.Quotient.eq]
+  exact ε.sub_algebraMap_apply_mem_ker x
+
 /-- The augmentation projection is an `R`-linear retraction of the inclusion `ker ε → A`. -/
 @[simp]
 theorem augmentationProjection_comp_subtype :
@@ -378,16 +388,6 @@ include h in
 theorem dvd_iff_of_ker_eq_span (x : A) : t ∣ x ↔ ε x = 0 := by
   rw [← Ideal.mem_span_singleton, ← h, RingHom.mem_ker,
     AlgHom.coe_toRingHom]
-
-/-- The scalars represent every class modulo the kernel of an augmentation. -/
-theorem mk_ker_comp_algebraMap_surjective :
-    Function.Surjective
-      ((Ideal.Quotient.mk (RingHom.ker (ε : A →+* R))).comp (algebraMap R A)) := by
-  intro z
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
-  refine ⟨ε x, ?_⟩
-  rw [RingHom.comp_apply, eq_comm, Ideal.Quotient.eq]
-  exact ε.sub_algebraMap_apply_mem_ker x
 
 end CommRing
 

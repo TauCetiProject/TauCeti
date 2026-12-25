@@ -161,6 +161,16 @@ noncomputable def jetEquivOfKer (h : RingHom.ker (ε : A →+* R) = Ideal.span {
     ⇑(ε.jetEquivOfKer h ht n) = ⇑(evalJet R t n) := by
   exact AlgEquiv.coe_ofBijective _ _
 
+@[simp] theorem jetEquivOfKer_symm_evalJet (ht : IsLeftRegular t) (n : ℕ)
+    (x : AdjoinRoot (Polynomial.X ^ n : R[X])) :
+    (ε.jetEquivOfKer h ht n).symm (evalJet R t n x) = x :=
+  (ε.jetEquivOfKer h ht n).symm_apply_apply x
+
+@[simp] theorem evalJet_jetEquivOfKer_symm (ht : IsLeftRegular t) (n : ℕ)
+    (y : A ⧸ Ideal.span ({t ^ n} : Set A)) :
+    evalJet R t n ((ε.jetEquivOfKer h ht n).symm y) = y :=
+  (ε.jetEquivOfKer h ht n).apply_symm_apply y
+
 /-- The inverse jet equivalences commute with truncation to any smaller order. -/
 theorem algHomOfDvd_jetEquivOfKer_symm_mk (ht : IsLeftRegular t) {m n : ℕ}
     (hn : n ≤ m) (x : A) :
@@ -168,7 +178,7 @@ theorem algHomOfDvd_jetEquivOfKer_symm_mk (ht : IsLeftRegular t) {m n : ℕ}
       ((ε.jetEquivOfKer h ht m).symm (Ideal.Quotient.mk _ x)) =
         (ε.jetEquivOfKer h ht n).symm (Ideal.Quotient.mk _ x) := by
   rw [AlgEquiv.eq_symm_apply, coe_jetEquivOfKer, ← AdjoinRoot.factor_evalJet hn,
-    ← coe_jetEquivOfKer ε h ht m, AlgEquiv.apply_symm_apply, Ideal.Quotient.factor_mk]
+    evalJet_jetEquivOfKer_symm, Ideal.Quotient.factor_mk]
 
 /-- The inverse jet equivalence recovers the polynomial class by congruence. -/
 theorem jetEquivOfKer_symm_mk_eq_mk_iff (ht : IsLeftRegular t) (n : ℕ) (x : A) (p : R[X]) :
