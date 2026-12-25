@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Indexing
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.FilteredSpace.Map
-public import TauCeti.CategoryTheory.Subobject.Cokernel
 
 /-!
 # The cohomology spectral sequence of a filtered space with local coefficients
@@ -163,7 +162,7 @@ def cochainFiltrationSpectralSequenceMap :
     cochainFiltrationSpectralSequence L hX' ⟶ cochainFiltrationSpectralSequence K hX :=
   CochainComplex.decreasingFiltrationSpectralSequenceMap _ _
     (extendMap (cochainComplexPullbackMap g η) ComplexShape.embeddingUpNat)
-    fun p ↦ factors_cochainFiltration g hg η (p - 1)
+    fun p ↦ factors_cochainFiltration (p - 1) g (hg _) η
 
 /-- The morphism of spectral sequences over `g` and `η` is induced by the map
 `TauCeti.LocalCoefficientSystem.cochainComplexPullbackMap` of filtered complexes. -/
@@ -172,7 +171,7 @@ lemma cochainFiltrationSpectralSequenceMap_def :
       CochainComplex.decreasingFiltrationSpectralSequenceMap
         (antitone_cochainFiltration_sub_one L hX') (antitone_cochainFiltration_sub_one K hX)
         (extendMap (cochainComplexPullbackMap g η) ComplexShape.embeddingUpNat)
-        fun p ↦ factors_cochainFiltration g hg η (p - 1) :=
+        fun p ↦ factors_cochainFiltration (p - 1) g (hg _) η :=
   (rfl)
 
 /-- The identity of a filtered space induces the identity of its spectral sequence. -/
@@ -211,20 +210,21 @@ private lemma decreasingFiltrationGradedMap_comp_cokernelOfLEIsoOfEq_hom (p a b 
     CochainComplex.decreasingFiltrationGradedMap (antitone_cochainFiltration_sub_one L hX')
         (antitone_cochainFiltration_sub_one K hX)
         (extendMap (cochainComplexPullbackMap g η) ComplexShape.embeddingUpNat)
-        (fun p ↦ factors_cochainFiltration g hg η (p - 1)) p ≫
+        (fun p ↦ factors_cochainFiltration (p - 1) g (hg _) η) p ≫
       (Subobject.cokernelOfLEIsoOfEq (by rw [hb, add_sub_cancel_right]) (by rw [ha]) _
         (cochainFiltration_anti K (hX (by lia : a ≤ b)))).hom =
     (Subobject.cokernelOfLEIsoOfEq (by rw [hb, add_sub_cancel_right]) (by rw [ha]) _
         (cochainFiltration_anti L (hX' (by lia : a ≤ b)))).hom ≫
-      cochainFiltrationCokernelMap g hg η hX hX' (by lia : a ≤ b) := by
+      cochainFiltrationCokernelMap g (hg (a)) (hg b) η
+        (hX (by lia)) (hX' (by lia)) := by
   have e : (cochainFiltration K X (p - 1)).factorThru _
-      (factors_cochainFiltration g hg η (p - 1)) = cochainFiltrationMap g hg η (p - 1) := by
+      (factors_cochainFiltration (p - 1) g (hg _) η) = cochainFiltrationMap (p - 1) g (hg _) η := by
     rw [← cancel_mono (cochainFiltration K X (p - 1)).arrow, cochainFiltrationMap_arrow,
       Subobject.factorThru_arrow]
   have π₁ := CochainComplex.π_decreasingFiltrationGradedMap
     (hF := antitone_cochainFiltration_sub_one L hX')
     (hG := antitone_cochainFiltration_sub_one K hX) _
-    (fun p ↦ factors_cochainFiltration g hg η (p - 1)) p
+    (fun p ↦ factors_cochainFiltration (p - 1) g (hg _) η) p
   subst ha
   rw [← cancel_epi (cokernel.π _), reassoc_of% π₁,
     Subobject.π_cokernelOfLEIsoOfEq_hom, Subobject.π_cokernelOfLEIsoOfEq_hom_assoc,
@@ -233,12 +233,13 @@ private lemma decreasingFiltrationGradedMap_comp_cokernelOfLEIsoOfEq_hom (p a b 
 
 /-- Under the identifications of the graded pieces with the cochains of the pairs
 `(X p, X (p - 1))`, the morphism of graded pieces is induced by the map of pairs. -/
-private lemma decreasingFiltrationGradedMap_comp_cochainFiltrationGradedIso_hom (p a b : ℤ)
+@[reassoc]
+lemma decreasingFiltrationGradedMap_comp_cochainFiltrationGradedIso_hom (p a b : ℤ)
     (ha : a = p - 1) (hb : b = p) :
     CochainComplex.decreasingFiltrationGradedMap (antitone_cochainFiltration_sub_one L hX')
         (antitone_cochainFiltration_sub_one K hX)
         (extendMap (cochainComplexPullbackMap g η) ComplexShape.embeddingUpNat)
-        (fun p ↦ factors_cochainFiltration g hg η (p - 1)) p ≫
+        (fun p ↦ factors_cochainFiltration (p - 1) g (hg _) η) p ≫
       (cochainFiltrationGradedIso K hX p a b ha hb).hom =
     (cochainFiltrationGradedIso L hX' p a b ha hb).hom ≫
       extendMap (TopPair.directCochainComplexPullbackMap
@@ -248,6 +249,23 @@ private lemma decreasingFiltrationGradedMap_comp_cochainFiltrationGradedIso_hom 
   rw [cochainFiltrationGradedIso, cochainFiltrationGradedIso, Iso.trans_hom, Iso.trans_hom,
     decreasingFiltrationGradedMap_comp_cokernelOfLEIsoOfEq_hom_assoc g hg η hX hX' p a b ha hb,
     cochainFiltrationCokernelMap_comp_cochainFiltrationCokernelIso_hom, Category.assoc]
+  have he : filtrationPairMap (hX (by lia : a ≤ b)) (hX' (by lia : a ≤ b)) g (hg a) (hg b) =
+      filteredSpaceStepMap hX hX' g hg (by lia : a ≤ b) := by
+    apply TopPair.hom_ext_of_fst
+    ext x : 1
+    exact Subtype.ext ((filtrationPairMap_fst_apply _ _ g _ _ x).trans
+      (filteredSpaceStepMap_fst_apply _ _ g _ _ x).symm)
+  have hab : a ≤ b := by lia
+  have hc (f f' : TopPair.ofInclusion (hX hab) ⟶ TopPair.ofInclusion (hX' hab))
+      (e : f = f')
+      (w : TopPair.Hom.fst f ≫ (TopPair.ofSubset (X' b)).map = (TopPair.ofSubset (X b)).map ≫ g)
+      (w' : TopPair.Hom.fst f' ≫ (TopPair.ofSubset (X' b)).map = (TopPair.ofSubset (X b)).map ≫ g) :
+      TopPair.directCochainComplexPullbackMap f (pullbackSquareMap w η) =
+        TopPair.directCochainComplexPullbackMap f' (pullbackSquareMap w' η) := by
+    subst f'
+    rfl
+  rw [hc _ _ he (filtrationPairMap_fst_comp_ofSubset_map (hX hab) (hX' hab) g (hg a) (hg b))
+    (filteredSpaceStepMap_fst_comp_ofSubset_map hX hX' g hg hab)]
 
 /-- **The morphism of spectral sequences on the first page.** Under the identifications of the first
 pages with relative cohomology, the morphism of spectral sequences over `g` and `η` is, at `(p, q)`,
@@ -266,7 +284,7 @@ theorem cochainFiltrationSpectralSequenceFirstPageXIso_hom_naturality (p q a b :
   have e₁ := CochainComplex.decreasingFiltrationSpectralSequenceFirstPageXIso_hom_naturality
     (hF := antitone_cochainFiltration_sub_one L hX')
     (hG := antitone_cochainFiltration_sub_one K hX) _
-    (fun p ↦ factors_cochainFiltration g hg η (p - 1)) p q
+    (fun p ↦ factors_cochainFiltration (p - 1) g (hg _) η) p q
   have e₂ := congrArg (homologyMap · (p + q))
     (decreasingFiltrationGradedMap_comp_cochainFiltrationGradedIso_hom g hg η hX hX' p a b ha hb)
   simp only [homologyMap_comp] at e₂
@@ -283,7 +301,8 @@ theorem cochainFiltrationSpectralSequenceFirstPageXIso_hom_naturality (p q a b :
 then the induced morphism of spectral sequences is an isomorphism on every object of every page
 `r ≥ 1`. -/
 theorem isIso_cochainFiltrationSpectralSequenceMap_hom_f
-    (h : ∀ p : ℤ, QuasiIso (cochainFiltrationCokernelMap g hg η hX hX' (by lia : p - 1 ≤ p)))
+    (h : ∀ p : ℤ, QuasiIso (cochainFiltrationCokernelMap g (hg (p - 1)) (hg p) η
+        (hX (by lia)) (hX' (by lia))))
     (r : ℤ) (hr : 1 ≤ r) (pq : ℤ × ℤ) :
     IsIso (((cochainFiltrationSpectralSequenceMap g hg η hX hX').hom r hr).f pq) := by
   refine SpectralSequence.Hom.isIso_hom_f_of_le _ 1 le_rfl (fun pq ↦ ?_) r hr pq
@@ -291,7 +310,7 @@ theorem isIso_cochainFiltrationSpectralSequenceMap_hom_f
   have e₁ := CochainComplex.decreasingFiltrationSpectralSequenceFirstPageXIso_hom_naturality
     (hF := antitone_cochainFiltration_sub_one L hX')
     (hG := antitone_cochainFiltration_sub_one K hX) _
-    (fun p ↦ factors_cochainFiltration g hg η (p - 1)) p q
+    (fun p ↦ factors_cochainFiltration (p - 1) g (hg _) η) p q
   have e₂ := decreasingFiltrationGradedMap_comp_cokernelOfLEIsoOfEq_hom g hg η hX hX' p (p - 1) p
     rfl rfl
   rw [← Iso.eq_comp_inv] at e₁ e₂

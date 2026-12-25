@@ -142,7 +142,7 @@ variable {X}
 
 /-- For `X a ⊆ X b`, the inclusion of the cochains relative to `X b` into the cochains of `Y`
 factors through the inclusion `C*(Y, X b; L) ⟶ C*(Y, X a; L)` of the triple `(Y, X b, X a)`. -/
-@[reassoc]
+@[simp, reassoc]
 lemma extendMap_directCochainComplexTotalToOuter_comp_cochainFiltrationι {a b : ℤ}
     (hab : X a ⊆ X b) :
     extendMap ((TopTriple.ofSubset hab).directCochainComplexTotalToOuter L)
@@ -159,6 +159,20 @@ lemma cochainFiltration_anti {a b : ℤ} (hab : X a ⊆ X b) :
   Subobject.mk_le_mk_of_comm _
     (extendMap_directCochainComplexTotalToOuter_comp_cochainFiltrationι L hab)
 
+/-- Under the relative identifications the inclusion is induced by the triple of subsets. -/
+@[reassoc]
+lemma ofLE_comp_cochainFiltrationIso_hom {a b : ℤ} (hab : X a ⊆ X b) :
+    Subobject.ofLE _ _ (cochainFiltration_anti L hab) ≫ (cochainFiltrationIso L X a).hom =
+      (cochainFiltrationIso L X b).hom ≫
+        extendMap ((TopTriple.ofSubset hab).directCochainComplexTotalToOuter L)
+          ComplexShape.embeddingUpNat := by
+  apply (cancel_mono (cochainFiltrationι L X a)).mp
+  -- The outer and total pairs reduce to the corresponding pairs of subsets.
+  erw [Category.assoc, cochainFiltrationIso_hom_comp_cochainFiltrationι,
+    Subobject.ofLE_arrow, Category.assoc,
+    extendMap_directCochainComplexTotalToOuter_comp_cochainFiltrationι L hab,
+    cochainFiltrationIso_hom_comp_cochainFiltrationι]
+
 /-- An increasing family of subsets gives a decreasing filtration of cochains. -/
 lemma antitone_cochainFiltration (hX : Monotone X) : Antitone (cochainFiltration L X) :=
   fun _ _ h ↦ cochainFiltration_anti L (hX h)
@@ -171,9 +185,9 @@ lemma cochainFiltration_eq_top {a : ℤ} (ha : X a = ∅) : cochainFiltration L 
   have hz : cochainComplexPullback (TopPair.ofSubset (X a)).map L = 0 := by
     ext n c : 3
     exact cochainComplex_ext _ fun σ ↦ isEmptyElim (α := X a) (initialVertex σ).as
-  have : Epi ((TopPair.ofSubset (X a)).directCochainComplexι L) :=
-    ((TopPair.ofSubset (X a)).shortExact_directCochainComplexShortComplex L).exact.epi_f hz
-  have : IsIso ((TopPair.ofSubset (X a)).directCochainComplexι L) := isIso_of_mono_of_epi _
+  have : IsIso ((TopPair.ofSubset (X a)).directCochainComplexι L) :=
+    KernelFork.IsLimit.isIso_ι _
+      ((TopPair.ofSubset (X a)).isLimitKernelForkDirectCochainComplexι L) hz
   have : IsIso (cochainFiltrationι L X a) := by
     rw [cochainFiltrationι_def]
     infer_instance

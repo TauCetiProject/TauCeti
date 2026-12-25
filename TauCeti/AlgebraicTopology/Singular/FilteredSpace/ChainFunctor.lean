@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Comparison
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.TopColumn
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.FirstPage
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Naturality
-public import TauCeti.CategoryTheory.Subobject.Cokernel
 public import TauCeti.Topology.Category.TopPair
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Category.ModuleCat.Range

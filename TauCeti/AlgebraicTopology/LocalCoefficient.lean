@@ -855,3 +855,44 @@ end FiberRightAction
 end LocalCoefficientSystem
 
 end TauCeti
+
+open CategoryTheory
+
+
+namespace TauCeti.LocalCoefficientSystem
+
+variable {R : Type u} [Ring R] {Y Y' Y'' : TopCat.{v}} (g : Y ⟶ Y') (g' : Y' ⟶ Y'')
+  {K J : LocalCoefficientSystem.{u, v, w} R Y} {L N : LocalCoefficientSystem.{u, v, w} R Y'}
+  {P : LocalCoefficientSystem.{u, v, w} R Y''}
+
+section Square
+
+variable {g} {A A' : TopCat.{v}} {i : A ⟶ Y} {i' : A' ⟶ Y'} {r : A ⟶ A'}
+
+/-- For a commutative square `r ≫ i' = i ≫ g` of spaces, a map of coefficients `η : g*L ⟶ K`
+restricts to a map `r*(i'*L) ⟶ i*K` of the pulled back systems. -/
+def pullbackSquareMap (w : r ≫ i' = i ≫ g) (η : (pullback g.hom).obj L ⟶ K) :
+    (pullback r.hom).obj ((pullback i'.hom).obj L) ⟶ (pullback i.hom).obj K :=
+  eqToHom ((pullback_obj_comp r.hom i'.hom L).symm.trans
+      (congrArg (fun h : A ⟶ Y' ↦ (pullback h.hom).obj L) w)) ≫
+    (pullbackCompIso i.hom g.hom).hom.app L ≫ (pullback i.hom).map η
+
+/-- The restriction of `η` along a square is its pullback along `i`, after the identification of the
+two iterated pullbacks of `L` given by the square. -/
+lemma pullbackSquareMap_def (w : r ≫ i' = i ≫ g) (η : (pullback g.hom).obj L ⟶ K) :
+    pullbackSquareMap w η =
+      eqToHom ((pullback_obj_comp r.hom i'.hom L).symm.trans
+          (congrArg (fun h : A ⟶ Y' ↦ (pullback h.hom).obj L) w)) ≫
+        (pullbackCompIso i.hom g.hom).hom.app L ≫ (pullback i.hom).map η :=
+  (rfl)
+
+/-- The restriction of an isomorphism `g*L ⟶ K` along a square is an isomorphism. -/
+instance (w : r ≫ i' = i ≫ g) (η : (pullback g.hom).obj L ⟶ K) [IsIso η] :
+    IsIso (pullbackSquareMap w η) := by
+  rw [pullbackSquareMap]
+  infer_instance
+
+
+end Square
+
+end TauCeti.LocalCoefficientSystem

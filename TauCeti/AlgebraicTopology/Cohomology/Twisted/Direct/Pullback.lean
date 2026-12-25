@@ -360,3 +360,138 @@ lemma forgetCochains_map_cochainComplexPullback :
 end RestrictScalars
 
 end TauCeti.LocalCoefficientSystem
+
+open CategoryTheory
+open scoped Simplicial
+
+
+namespace TauCeti.LocalCoefficientSystem
+
+variable {R : Type u} [Ring R] {Y Y' Y'' : TopCat.{v}} (g : Y ⟶ Y') (g' : Y' ⟶ Y'')
+  {K J : LocalCoefficientSystem.{u, v, w} R Y} {L N : LocalCoefficientSystem.{u, v, w} R Y'}
+  {P : LocalCoefficientSystem.{u, v, w} R Y''}
+
+/-- The map `C*(Y'; L) ⟶ C*(Y; K)` of cochains with local coefficients induced by a continuous map
+`g : Y ⟶ Y'` and a morphism of local systems `η : g*L ⟶ K`: pull a cochain back along `g` and apply
+`η` to its values. -/
+def cochainComplexPullbackMap (η : (pullback g.hom).obj L ⟶ K) :
+    L.cochainComplex ⟶ K.cochainComplex :=
+  cochainComplexPullback g L ≫ cochainComplexCoefficientMap η
+
+/-- The map of cochains over `g` and `η` is pullback along `g` followed by the change of
+coefficients along `η`. -/
+lemma cochainComplexPullbackMap_def (η : (pullback g.hom).obj L ⟶ K) :
+    cochainComplexPullbackMap g η = cochainComplexPullback g L ≫ cochainComplexCoefficientMap η :=
+  (rfl)
+
+/-- For the identity of `g*L`, the map of cochains is pullback along `g`. -/
+@[simp]
+lemma cochainComplexPullbackMap_id_right :
+    cochainComplexPullbackMap g (𝟙 ((pullback g.hom).obj L)) = cochainComplexPullback g L := by
+  simp [cochainComplexPullbackMap_def]
+
+/-- The value on a simplex `σ` of the image of a cochain `c` is the image under `η` of the value of
+`c` on `g ∘ σ`. -/
+@[simp↓]
+lemma cochainComplexPullbackMap_eval (η : (pullback g.hom).obj L ⟶ K) (n : ℕ)
+    (c : L.cochainComplex.X n) (σ : (TopCat.toSSet.obj Y) _⦋n⦌) :
+    cochainComplexEval K n σ ((cochainComplexPullbackMap g η).f n c) =
+      η.app (initialVertex σ) (cochainComplexEval L n ((TopCat.toSSet.map g).app _ σ) c) := by
+  rw [cochainComplexPullbackMap_def, HomologicalComplex.comp_f, ModuleCat.comp_apply,
+    cochainComplexCoefficientMap_eval, cochainComplexPullback_eval]
+
+/-- Over the identity of `Y`, the map of cochains is the change of coefficients. -/
+@[simp]
+lemma cochainComplexPullbackMap_id_left (η : K ⟶ J) :
+    cochainComplexPullbackMap (𝟙 Y) ((pullbackIdIso Y).hom.app K ≫ η) =
+      cochainComplexCoefficientMap η := by
+  rw [cochainComplexPullbackMap_def, cochainComplexPullback_id, ← cochainComplexCoefficientMap_comp,
+    Iso.inv_hom_id_app_assoc]
+
+/-- Over the identity of `Y` and the canonical identification of `K` with its pullback, the map of
+cochains is the identity. -/
+@[simp]
+lemma cochainComplexPullbackMap_id :
+    cochainComplexPullbackMap (𝟙 Y) ((pullbackIdIso Y).hom.app K) = 𝟙 _ := by
+  simpa using cochainComplexPullbackMap_id_left (𝟙 K)
+
+/-- The composite of the maps of cochains over `g'` and `g` is the map over `g ≫ g'` and the
+composite of the maps of coefficients. -/
+@[reassoc]
+lemma cochainComplexPullbackMap_comp (η' : (pullback g'.hom).obj P ⟶ L)
+    (η : (pullback g.hom).obj L ⟶ K) :
+    cochainComplexPullbackMap g' η' ≫ cochainComplexPullbackMap g η =
+      cochainComplexPullbackMap (g ≫ g')
+        ((pullbackCompIso g.hom g'.hom).hom.app P ≫ (pullback g.hom).map η' ≫ η) := by
+  simp only [cochainComplexPullbackMap_def, Category.assoc, cochainComplexCoefficientMap_comp,
+    cochainComplexPullback_coefficient_naturality_assoc, cochainComplexPullback_comp_assoc]
+
+/-- The map of cochains over `g` and `η` followed by the change of coefficients along `θ` is the map
+over `g` and `η ≫ θ`. -/
+@[reassoc]
+lemma cochainComplexPullbackMap_comp_cochainComplexCoefficientMap (η : (pullback g.hom).obj L ⟶ K)
+    (θ : K ⟶ J) :
+    cochainComplexPullbackMap g η ≫ cochainComplexCoefficientMap θ =
+      cochainComplexPullbackMap g (η ≫ θ) := by
+  simp only [cochainComplexPullbackMap_def, Category.assoc, cochainComplexCoefficientMap_comp]
+
+/-- The change of coefficients along `θ` followed by the map of cochains over `g` and `η` is the map
+over `g` and the composite of `g*θ` with `η`. -/
+@[reassoc]
+lemma cochainComplexCoefficientMap_comp_cochainComplexPullbackMap (θ : N ⟶ L)
+    (η : (pullback g.hom).obj L ⟶ K) :
+    cochainComplexCoefficientMap θ ≫ cochainComplexPullbackMap g η =
+      cochainComplexPullbackMap g ((pullback g.hom).map θ ≫ η) := by
+  simp only [cochainComplexPullbackMap_def, cochainComplexCoefficientMap_comp,
+    cochainComplexPullback_coefficient_naturality_assoc]
+
+/-- **Naturality in the coefficients.** The maps of cochains over `g` commute with the changes of
+coefficients along `θ` on `Y'` and `θ'` on `Y` when the morphisms of local systems on `Y` do. -/
+@[reassoc]
+lemma cochainComplexPullbackMap_naturality {θ : N ⟶ L} {θ' : J ⟶ K}
+    {η : (pullback g.hom).obj L ⟶ K} {ζ : (pullback g.hom).obj N ⟶ J}
+    (h : (pullback g.hom).map θ ≫ η = ζ ≫ θ') :
+    cochainComplexCoefficientMap θ ≫ cochainComplexPullbackMap g η =
+      cochainComplexPullbackMap g ζ ≫ cochainComplexCoefficientMap θ' := by
+  rw [cochainComplexCoefficientMap_comp_cochainComplexPullbackMap,
+    cochainComplexPullbackMap_comp_cochainComplexCoefficientMap, h]
+
+variable {g} in
+/-- Equal maps of spaces induce the same map of cochains, after the identification of the pulled
+back systems. -/
+lemma cochainComplexPullbackMap_eqToHom_comp {f : Y ⟶ Y'} (h : f = g)
+    (η : (pullback g.hom).obj L ⟶ K) :
+    cochainComplexPullbackMap f (eqToHom (congrArg (fun h ↦ (pullback h.hom).obj L) h) ≫ η) =
+      cochainComplexPullbackMap g η := by
+  subst h
+  rw [eqToHom_refl, Category.id_comp]
+
+/-- If pullback along `g` is a quasi-isomorphism and `η` is an isomorphism, the map of cochains over
+`g` and `η` is a quasi-isomorphism. -/
+instance [QuasiIso (cochainComplexPullback g L)] (η : (pullback g.hom).obj L ⟶ K) [IsIso η] :
+    QuasiIso (cochainComplexPullbackMap g η) := by
+  rw [cochainComplexPullbackMap_def]
+  infer_instance
+
+section Square
+
+variable {g} {A A' : TopCat.{v}} {i : A ⟶ Y} {i' : A' ⟶ Y'} {r : A ⟶ A'}
+
+/-- **Naturality in commutative squares.** For a commutative square `r ≫ i' = i ≫ g` of spaces,
+restricting along `i'` and mapping over `r` is mapping over `g` and restricting along `i`. -/
+@[reassoc]
+lemma cochainComplexPullback_comp_cochainComplexPullbackMap_pullbackSquareMap (w : r ≫ i' = i ≫ g)
+    (η : (pullback g.hom).obj L ⟶ K) :
+    cochainComplexPullback i' L ≫ cochainComplexPullbackMap r (pullbackSquareMap w η) =
+      cochainComplexPullbackMap g η ≫ cochainComplexPullback i K := by
+  have h := cochainComplexPullback_comp_eqToHom w L
+    ((pullback_obj_comp r.hom i'.hom L).symm.trans
+      (congrArg (fun h : A ⟶ Y' ↦ (pullback h.hom).obj L) w))
+  rw [cochainComplexPullbackMap_def, cochainComplexPullbackMap_def, pullbackSquareMap_def,
+    cochainComplexCoefficientMap_comp, reassoc_of% h, cochainComplexCoefficientMap_comp,
+    cochainComplexPullback_comp_assoc, Category.assoc,
+    cochainComplexPullback_coefficient_naturality]
+
+end Square
+
+end TauCeti.LocalCoefficientSystem

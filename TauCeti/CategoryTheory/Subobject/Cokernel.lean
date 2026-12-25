@@ -61,10 +61,10 @@ noncomputable def cokernelOfLEMkIso {A B Q : C} (i : A ⟶ X) (j : B ⟶ X) [Mon
     (hg : IsColimit (CokernelCofork.ofπ g w))
     [HasCokernel (ofLE (Subobject.mk i) (Subobject.mk j) (mk_le_mk_of_comm f hf))] :
     cokernel (ofLE (Subobject.mk i) (Subobject.mk j) (mk_le_mk_of_comm f hf)) ≅ Q :=
-  haveI : HasCokernel f := ⟨_, hg⟩
-  cokernel.mapIso _ f (underlyingIso i) (underlyingIso j)
-      ((Iso.eq_comp_inv _).1 ((ofLE_mk_le_mk_of_comm f hf).trans (Category.assoc _ _ _).symm)) ≪≫
-    (colimit.isColimit _).coconePointUniqueUpToIso hg
+  CokernelCofork.mapIsoOfIsColimit (cokernelIsCokernel _) hg
+    (Arrow.isoMk (underlyingIso i) (underlyingIso j)
+      ((Iso.eq_comp_inv _).1 ((ofLE_mk_le_mk_of_comm f hf).trans
+        (Category.assoc _ _ _).symm)).symm)
 
 /-- The isomorphism `CategoryTheory.Subobject.cokernelOfLEMkIso` is induced by the cokernel
 projection `g : B ⟶ Q`. -/
@@ -73,10 +73,12 @@ lemma π_cokernelOfLEMkIso_hom {A B Q : C} (i : A ⟶ X) (j : B ⟶ X) [Mono i] 
     (f : A ⟶ B) (hf : f ≫ j = i) {g : B ⟶ Q} {w : f ≫ g = 0}
     (hg : IsColimit (CokernelCofork.ofπ g w))
     [HasCokernel (ofLE (Subobject.mk i) (Subobject.mk j) (mk_le_mk_of_comm f hf))] :
-    cokernel.π _ ≫ (cokernelOfLEMkIso i j f hf hg).hom = (underlyingIso j).hom ≫ g := by
-  have : HasCokernel f := ⟨_, hg⟩
-  rw [cokernelOfLEMkIso, Iso.trans_hom, cokernel.mapIso_hom, cokernel.π_desc_assoc,
-    Category.assoc]
-  exact congrArg (_ ≫ ·) (IsColimit.comp_coconePointUniqueUpToIso_hom _ _ WalkingParallelPair.one)
+    cokernel.π _ ≫ (cokernelOfLEMkIso i j f hf hg).hom = (underlyingIso j).hom ≫ g :=
+  CokernelCofork.π_mapOfIsColimit (CokernelCofork.ofπ g w) (cokernelIsCokernel
+    (ofLE (Subobject.mk i) (Subobject.mk j) (mk_le_mk_of_comm f hf)))
+    (show Arrow.mk (ofLE (Subobject.mk i) (Subobject.mk j) (mk_le_mk_of_comm f hf)) ≅
+        Arrow.mk f from Arrow.isoMk (underlyingIso i) (underlyingIso j)
+      ((Iso.eq_comp_inv _).1 ((ofLE_mk_le_mk_of_comm f hf).trans
+        (Category.assoc _ _ _).symm)).symm).hom
 
 end CategoryTheory.Subobject

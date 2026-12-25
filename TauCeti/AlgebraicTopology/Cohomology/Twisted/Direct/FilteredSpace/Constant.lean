@@ -165,7 +165,7 @@ lemma cochainFiltrationSpectralSequenceConstantIso_hom_naturality (hX : Monotone
         extendMap (cochainComplexPullbackMap g (pullbackConstantIso g.hom M).hom)
             ComplexShape.embeddingUpNat ≫
           extendMap (cochainComplexConstantIso Y M).hom ComplexShape.embeddingUpNat) := fun p ↦
-    Subobject.factors_comp_of_factors (factors_cochainFiltration g hg _ (p - 1))
+    Subobject.factors_comp_of_factors (factors_cochainFiltration (p - 1) g (hg _) _)
       (factors_singularCochainFiltration_cochainComplexConstantIso_hom M X (p - 1))
   have h₂ : ∀ p, (singularCochainFiltration (ModuleCat.of R R) R M X (p - 1)).Factors
       ((cochainFiltration ((constantFunctor Y').obj M) X' (p - 1)).arrow ≫
