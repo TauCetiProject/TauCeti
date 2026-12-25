@@ -229,3 +229,30 @@ theorem essSup_sub_essInf_nonneg_monotoneOn_ball {X : Type*} [PseudoMetricSpace 
 end Oscillation
 
 end TauCeti
+
+namespace MeasureTheory
+
+/-- For a measure `μ` on `ℝ` and `h ≥ 0`, the essential supremum of `ENNReal.ofReal` is at most
+`ENNReal.ofReal h` if and only if `μ` gives zero mass to `(h, ∞)`. -/
+theorem essSup_ofReal_le_ofReal_iff (μ : Measure ℝ) {h : ℝ} (hh : 0 ≤ h) :
+    essSup ENNReal.ofReal μ ≤ ENNReal.ofReal h ↔ μ (Set.Ioi h) = 0 := by
+  have h1 : essSup ENNReal.ofReal μ ≤ ENNReal.ofReal h ↔
+      ∀ᵐ x ∂μ, ENNReal.ofReal x ≤ ENNReal.ofReal h :=
+    ⟨fun hle ↦ (ae_le_essSup (μ := μ) (f := ENNReal.ofReal)).mono fun _ hx ↦ hx.trans hle,
+      essSup_le_of_ae_le _⟩
+  rw [h1, ae_iff]
+  have hset : {x : ℝ | ¬ ENNReal.ofReal x ≤ ENNReal.ofReal h} = Set.Ioi h := by
+    ext x
+    simp only [Set.mem_ofPred_eq, not_le, Set.mem_Ioi, ENNReal.ofReal_le_ofReal_iff hh]
+  rw [hset]
+
+/-- If a measure `μ` on `ℝ` has a null upper tail, then `essSup ENNReal.ofReal μ` is finite. -/
+theorem essSup_ofReal_ne_top {μ : Measure ℝ} (hμ : ∃ h, μ (Set.Ioi h) = 0) :
+    essSup ENNReal.ofReal μ ≠ ⊤ := by
+  obtain ⟨h, hh⟩ := hμ
+  have hle : essSup ENNReal.ofReal μ ≤ ENNReal.ofReal (max h 0) :=
+    (essSup_ofReal_le_ofReal_iff μ (le_max_right h 0)).2
+      (measure_mono_null (Set.Ioi_subset_Ioi (le_max_left h 0)) hh)
+  exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top hle
+
+end MeasureTheory

@@ -68,6 +68,9 @@ determines the measure outright.
   undoes squaring.
 * `MeasureTheory.Measure.map_sq_map_sqrt` — on the nonnegative half-line, squaring undoes
   taking square roots.
+* `MeasureTheory.Measure.neZero_of_measureReal_univ_pos` and
+  `MeasureTheory.Measure.isFiniteMeasure_of_measureReal_univ_pos` — `0 < μ.real Set.univ` implies
+  both `NeZero μ` and `IsFiniteMeasure μ`.
 -/
 
 public section
@@ -358,3 +361,24 @@ theorem ae_measureReal_preimage_ne_zero {X κ : Type*} {mX : MeasurableSpace X} 
   filter_upwards [ae_all_iff.mpr h] with x hx using hx (b x) rfl
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+/-- Normalizing a measure `μ` by `(μ Set.univ)⁻¹` divides its real-valued measure by
+`μ.real Set.univ`. -/
+theorem measureReal_inv_univ_smul_apply {α : Type*} [MeasurableSpace α]
+    (μ : Measure α) (s : Set α) :
+    ((μ Set.univ)⁻¹ • μ).real s = μ.real s / μ.real Set.univ := by
+  rw [measureReal_ennreal_smul_apply, ENNReal.toReal_inv, div_eq_inv_mul, ← measureReal_def]
+
+/-- A measure with positive real total mass is nonzero. -/
+theorem neZero_of_measureReal_univ_pos {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    (h : 0 < μ.real Set.univ) : NeZero μ :=
+  ⟨measure_univ_ne_zero.mp fun h0 ↦ by simp [measureReal_def, h0] at h⟩
+
+/-- A measure with positive real total mass is finite (since `ENNReal.toReal ⊤ = 0`). -/
+theorem isFiniteMeasure_of_measureReal_univ_pos {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    (h : 0 < μ.real Set.univ) : IsFiniteMeasure μ :=
+  ⟨lt_top_iff_ne_top.mpr fun htop ↦ by simp [measureReal_def, htop] at h⟩
+
+end MeasureTheory.Measure

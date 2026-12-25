@@ -71,6 +71,9 @@ longer windows linearly in their length, and so makes the measure locally finite
 * `MeasureTheory.Measure.measureReal_inter_Iio_add_one`,
   `MeasureTheory.Measure.measureReal_Iio_add_one`: for a finite measure on `ℕ`, moving the cut from
   `k` to `k + 1` adds the mass at `k`.
+* `MeasureTheory.Measure.measureReal_Iic_eq_Iio_add_singleton`,
+  `MeasureTheory.Measure.restrict_Iic_eq_Iio_add_singleton`: splitting `Iic a = Iio a ∪ {a}` for
+  real mass and measure restriction.
 -/
 
 public section
@@ -459,6 +462,41 @@ theorem measureReal_inter_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (A
 theorem measureReal_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (k : ℕ) :
     μ.real (Iio (k + 1)) = μ.real (Iio k) + μ.real {k} := by
   simpa using measureReal_inter_Iio_add_one μ univ k
+
+/-- Translating a measure on a partially ordered additive commutative group by `+ c` shifts the
+open upper ray `(h, ∞)` to `(h - c, ∞)`. -/
+theorem map_add_const_apply_Ioi {G : Type*} [AddCommGroup G] [PartialOrder G] [IsOrderedAddMonoid G]
+    [MeasurableSpace G] [MeasurableAdd G] (μ : Measure G) (c h : G) :
+    μ.map (· + c) (Ioi h) = μ (Ioi (h - c)) := by
+  change μ.map (MeasurableEquiv.addRight c) (Ioi h) = μ (Ioi (h - c))
+  rw [(MeasurableEquiv.addRight c).map_apply]
+  exact congrArg μ (Set.preimage_add_const_Ioi c h)
+
+/-- Translating a measure on a partially ordered additive commutative group by `+ c` shifts the
+closed lower ray `(-∞, h]` to `(-∞, h - c]`. -/
+theorem map_add_const_apply_Iic {G : Type*} [AddCommGroup G] [PartialOrder G] [IsOrderedAddMonoid G]
+    [MeasurableSpace G] [MeasurableAdd G] (μ : Measure G) (c h : G) :
+    μ.map (· + c) (Iic h) = μ (Iic (h - c)) := by
+  change μ.map (MeasurableEquiv.addRight c) (Iic h) = μ (Iic (h - c))
+  rw [(MeasurableEquiv.addRight c).map_apply]
+  exact congrArg μ (Set.preimage_add_const_Iic c h)
+
+/-- On a partially ordered measurable space with measurable singletons, if `μ (Iic a) ≠ ∞`, then
+`μ.real (Iic a) = μ.real (Iio a) + μ.real {a}`. -/
+theorem measureReal_Iic_eq_Iio_add_singleton {α : Type*} [PartialOrder α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] (μ : Measure α) (a : α) (h : μ (Iic a) ≠ ∞ := by finiteness) :
+    μ.real (Iic a) = μ.real (Iio a) + μ.real {a} := by
+  rw [← measureReal_union (disjoint_singleton_right.mpr (lt_irrefl _))
+    (measurableSet_singleton _) (measure_ne_top_of_subset Iio_subset_Iic_self h)
+    (measure_ne_top_of_subset (singleton_subset_iff.2 self_mem_Iic) h), Iio_union_right]
+
+/-- On a partially ordered measurable space with measurable singletons,
+`μ.restrict (Iic a) = μ.restrict (Iio a) + μ.restrict {a}`. -/
+theorem restrict_Iic_eq_Iio_add_singleton {α : Type*} [PartialOrder α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] (μ : Measure α) (a : α) :
+    μ.restrict (Iic a) = μ.restrict (Iio a) + μ.restrict {a} := by
+  rw [← Measure.restrict_union (disjoint_singleton_right.mpr (lt_irrefl _))
+    (measurableSet_singleton _), Iio_union_right]
 
 end Measure
 
