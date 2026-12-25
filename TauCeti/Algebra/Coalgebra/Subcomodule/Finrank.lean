@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import Mathlib.RingTheory.SimpleModule.Rank
 
 /-!
 # The dimension of a subcomodule
@@ -22,6 +23,8 @@ through this definitional equality to reach linear-algebra dimension lemmas stat
   submodule.
 * `TauCeti.Subcomodule.isAtom_of_finrank_eq_one`: over a field, a one-dimensional subcomodule is
   minimal among the nonzero subcomodules.
+* `TauCeti.Subcomodule.isSimpleOrder_of_finrank_eq_one`: a one-dimensional comodule over a field is
+  simple.
 -/
 
 public section
@@ -43,5 +46,13 @@ theorem isAtom_of_finrank_eq_one {k C M : Type*} [Field k] [AddCommMonoid C] [Mo
     [Coalgebra k C] [AddCommGroup M] [Module k M] [Comodule k C M] {N : Subcomodule k C M}
     (h : Module.finrank k N = 1) : IsAtom N :=
   isAtom_of_isAtom_toSubmodule (Submodule.isAtom_iff_finrank_eq_one.mpr h)
+
+/-- A one-dimensional comodule over a field is simple, whatever the coalgebra and the coaction. -/
+theorem isSimpleOrder_of_finrank_eq_one {k C M : Type*} [Field k] [AddCommMonoid C] [Module k C]
+    [Coalgebra k C] [AddCommGroup M] [Module k M] [Comodule k C M]
+    (h : Module.finrank k M = 1) : IsSimpleOrder (Subcomodule k C M) := by
+  have : IsSimpleModule k M := isSimpleModule_iff_finrank_eq_one.mpr h
+  have : Nontrivial (Subcomodule k C M) := nontrivial_iff.mpr (IsSimpleModule.nontrivial k M)
+  exact ⟨fun N ↦ (eq_bot_or_eq_top N.toSubmodule).imp toSubmodule_eq_bot.mp toSubmodule_eq_top.mp⟩
 
 end TauCeti.Subcomodule
