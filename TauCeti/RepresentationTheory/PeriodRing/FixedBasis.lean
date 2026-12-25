@@ -12,7 +12,7 @@ import TauCeti.LinearAlgebra.Basis.FixedBySemilinear
 import TauCeti.RepresentationTheory.PeriodRing.Filter.Basis
 
 /-!
-# Bases of invariant vectors over a regular period ring
+# Bases of invariant vectors over period fields and regular period rings
 
 Let `B` be a regular period ring for a monoid `G` (`TauCeti.IsRegularPeriodRing`), `W` a
 torsion-free `B`-module, and `σ g : W → W` (`g : G`) maps semilinear over the action of `g` on
@@ -23,6 +23,9 @@ field `E`, so in particular `c ∣ b`; this is the hypothesis of
 
 ## Main results
 
+* `Representation.periodComparison_surjective_iff_exists_basis_of_isField` shows that when
+  `B` is a field the comparison map is surjective exactly when `B ⊗[F] V` admits a `B`-basis
+  of `G`-invariant periods. This does not require `E` to be the whole fixed field of `B`.
 * `TauCeti.IsRegularPeriodRing.exists_basis_forall_apply_eq`: a basis of invariant vectors.
 * `Representation.exists_basis_mem_periodInvariants`,
   `Representation.periodComparison_surjective_iff_exists_basis`: for a regular period ring `B`,

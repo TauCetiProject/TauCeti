@@ -103,9 +103,7 @@ theorem isDegenerate_of_norm_charFun_eq_one (μ : Measure ℝ) [IsProbabilityMea
 total mass is then `‖charFun μ 0‖ = 1`. -/
 theorem isDegenerate_of_forall_norm_charFun_eq_one (μ : Measure ℝ)
     (h : ∀ t, ‖charFun μ t‖ = 1) : IsDegenerate μ := by
-  have h0 := h 0
-  rw [charFun_zero, Complex.norm_real, Real.norm_of_nonneg measureReal_nonneg] at h0
-  have : IsProbabilityMeasure μ := ⟨(ENNReal.toReal_eq_one_iff _).1 h0⟩
+  have : IsProbabilityMeasure μ := μ.norm_charFun_zero_eq_one_iff.1 (h 0)
   exact isDegenerate_of_norm_charFun_eq_one μ (h √2) (h 1) (by simpa using irrational_sqrt_two)
 
 /-- A measure on `ℝ` whose characteristic function has modulus one at nonzero frequencies
@@ -116,8 +114,7 @@ theorem isDegenerate_of_frequently_norm_charFun_eq_one (μ : Measure ℝ)
     isClosed_eq continuous_charFun_of_opensMeasurableSpace.norm continuous_const
   have h0 : ‖charFun μ 0‖ = 1 :=
     hclosed.mem_of_frequently_of_tendsto h (tendsto_id.mono_left nhdsWithin_le_nhds)
-  rw [charFun_zero, Complex.norm_real, Real.norm_of_nonneg measureReal_nonneg] at h0
-  have : IsProbabilityMeasure μ := ⟨(ENNReal.toReal_eq_one_iff _).1 h0⟩
+  have : IsProbabilityMeasure μ := μ.norm_charFun_zero_eq_one_iff.1 h0
   -- The frequencies at which the modulus is one form a subgroup, which is dense and closed.
   let S : AddSubgroup ℝ := AddSubgroup.ofSub {t | ‖charFun μ t‖ = 1} ⟨0, by simp⟩
     fun s hs t ht ↦ by

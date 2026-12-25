@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.PeriodRing.BaseChange
 public import TauCeti.RepresentationTheory.PeriodRing.FixedBasis
 public import TauCeti.RingTheory.Perfectoid.BDeRham.AlgebraicClosure
-import TauCeti.RepresentationTheory.PeriodRing.Filter.Basis
 
 /-!
 # The de Rham condition over the completed algebraic closure of ℚₚ
@@ -61,6 +60,8 @@ def IsDeRham : Prop :=
   letI := PadicAlgCl.smulCommClass_bDeRham p j
   Function.Surjective (ρ.periodComparison B ℚ_[p])
 
+/-- For the Galois action pulled back along `j`, the de Rham condition is
+surjectivity of the period comparison map over ℚₚ. -/
 theorem isDeRham_def :
     letI := MulSemiringAction.compHom B j
     letI := PadicAlgCl.smulCommClass_bDeRham p j

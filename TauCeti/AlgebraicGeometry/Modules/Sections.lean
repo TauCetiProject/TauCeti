@@ -64,7 +64,8 @@ Over an open `V`, the image of a morphism `φ : F ⟶ M` is closed under taking 
 its span (`Scheme.Modules.Hom.app_eq_zero_of_mem_span`). On an irreducible scheme, a morphism
 which is injective on sections near the generic point, out of a module whose restriction maps to
 opens containing the generic point are injective, is a monomorphism
-(`Scheme.Modules.Hom.mono_of_injective_app_of_genericPoint_mem`).
+(`Scheme.Modules.Hom.mono_of_injective_app_of_genericPoint_mem`). Conversely, on every scheme a
+monomorphism is injective on sections (`Scheme.Modules.Hom.app_injective_of_mono`).
 -/
 
 public section
@@ -555,6 +556,11 @@ lemma section_ext_of_isEmpty {M : X.Modules} {U : X.Opens} [hU : IsEmpty U]
   intro x hx
   exact (hU.false ⟨x, hx⟩).elim
 
+/-- The sections of a sheaf of modules over an empty open form a trivial group. -/
+instance subsingleton_sections_of_isEmpty (M : X.Modules) (U : X.Opens) [IsEmpty U] :
+    Subsingleton Γ(M, U) :=
+  ⟨section_ext_of_isEmpty⟩
+
 /-- For an open cover `U` of `X`, sections of an `𝒪_X`-module over `W` agree if their
 restrictions agree on every affine open `V ≤ W` contained in a member of the cover. -/
 theorem sections_ext_of_iSup_eq_top {ι : Type*} {U : ι → X.Opens} (hU : ⨆ i, U i = ⊤)
@@ -609,6 +615,13 @@ theorem Hom.mono_of_injective_app_of_genericPoint_mem [IrreducibleSpace X] {M N 
       (map_zero _).symm)
   · have : IsEmpty W := ⟨fun x ↦ hη ((genericPoint_specializes x.val).mem_open W.isOpen x.property)⟩
     exact section_ext_of_isEmpty a 0
+
+/-- A monomorphism of `𝒪_X`-modules is injective on sections over every open. -/
+theorem Hom.app_injective_of_mono {M N : X.Modules} (φ : M ⟶ N) [Mono φ] (U : X.Opens) :
+    Function.Injective (φ.app U) := by
+  have : Mono φ.mapPresheaf := (toPresheaf X).map_mono φ
+  simpa only [mapPresheaf_app] using
+    ConcreteCategory.injective_of_mono_of_preservesPullback (φ.mapPresheaf.app (op U))
 
 end AffineExt
 

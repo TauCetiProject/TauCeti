@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Polynomial.Laurent.Coeff
+import Mathlib.Order.Int.LeastGreatest
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.LinearMap.Ker
@@ -31,7 +32,9 @@ orthogonal idempotents, and `V` is the internal direct sum of the `Vₙ`
 
 The decreasing filtration `Fᵃ V` (`BialgHom.weightFiltration`) is the sum of the `Vₙ` for
 `n ≥ a`. It consists of the vectors whose lower components vanish
-(`BialgHom.mem_weightFiltration_iff`). On `Fᵃ V` the kernel of `pₐ` is `F^(a+1) V`
+(`BialgHom.mem_weightFiltration_iff`). A nonzero vector lies in `Fⁿ V` for its lowest weight `n`
+(`BialgHom.exists_cocharacterWeightProj_ne_zero_and_mem_weightFiltration`). On `Fᵃ V` the kernel
+of `pₐ` is `F^(a+1) V`
 (`BialgHom.cocharacterWeightProj_eq_zero_iff_of_mem_weightFiltration`).
 
 To test stability under a subgroup one needs to decompose coaction tensors as well as
@@ -353,6 +356,25 @@ theorem mem_weightFiltration_iff {a : ℤ} {v : V} :
     · exact l.cocharacterWeightSpace_le_weightFiltration V hi (l.cocharacterWeightProj_mem i v)
     · rw [h i hi]
       exact Submodule.zero_mem _
+
+/-- **A nonzero vector has a lowest weight**: a weight `n` at which its component is nonzero, such
+that it lies in the filtration step at `n`. -/
+theorem exists_cocharacterWeightProj_ne_zero_and_mem_weightFiltration {v : V} (hv : v ≠ 0) :
+    ∃ n, l.cocharacterWeightProj V n v ≠ 0 ∧ v ∈ l.weightFiltration V n := by
+  obtain ⟨s, hs⟩ := (l.eventually_sum_cocharacterWeightProj v).exists
+  have hsupp (m : ℤ) (hm : l.cocharacterWeightProj V m v ≠ 0) : m ∈ s := by
+    by_contra hms
+    refine hm ?_
+    rw [← hs, map_sum]
+    exact Finset.sum_eq_zero fun a ha ↦
+      l.cocharacterWeightProj_cocharacterWeightProj_of_ne (ne_of_mem_of_not_mem ha hms).symm v
+  obtain ⟨m, hm⟩ : ∃ m, l.cocharacterWeightProj V m v ≠ 0 := by
+    by_contra! h
+    exact hv (by rw [← hs]; exact Finset.sum_eq_zero fun a _ ↦ h a)
+  obtain ⟨b, hb⟩ := s.bddBelow
+  obtain ⟨n, hn, hmin⟩ := Int.exists_least_of_bdd
+    (P := fun m ↦ l.cocharacterWeightProj V m v ≠ 0) ⟨b, fun m hm ↦ hb (hsupp m hm)⟩ ⟨m, hm⟩
+  exact ⟨n, hn, l.mem_weightFiltration_iff.mpr fun m hm ↦ by_contra fun h ↦ (hmin m h).not_gt hm⟩
 
 /-- Every element of a filtration step is the sum of its weight `a` component and a vector
 in the next step. -/
