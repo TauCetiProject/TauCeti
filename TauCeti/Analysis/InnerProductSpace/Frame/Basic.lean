@@ -79,8 +79,8 @@ with eigenvalues assume `E` finite-dimensional.
   Parseval frame.
 * `TauCeti.norm_sum_mul_smul_le_sqrt`, `TauCeti.norm_sum_mul_smul_le_sqrt_mul`: the resulting
   bounds on weighted combinations.
-* `TauCeti.inner_eq_sum_mul_inner_mul_inner`, `TauCeti.sum_mul_norm_sq_eq_finrank`: a real
-  weighted decomposition `∑ᵢ cᵢ ⟪vᵢ, x⟫ vᵢ = x` expands inner products as `∑ᵢ cᵢ ⟪vᵢ, x⟫ ⟪vᵢ, y⟫`,
+* `TauCeti.inner_eq_sum_mul_inner_mul_inner`, `TauCeti.sum_mul_norm_sq_eq_finrank`: a weighted
+  decomposition `∑ᵢ cᵢ ⟪vᵢ, x⟫ vᵢ = x` expands inner products as `∑ᵢ cᵢ ⟪x, vᵢ⟫ ⟪vᵢ, y⟫`,
   and its weighted squared norms add up to the dimension.
 * `TauCeti.eigenvalues_frameOperator_eq_eigenvalues_gramOperator`: the two sorted spectra agree
   through the smaller dimension.
@@ -483,38 +483,38 @@ theorem norm_sum_mul_smul_le_sqrt_mul {u : ι → E} {c : ι → ℝ} (hc : ∀ 
   exact Real.sqrt_le_sqrt (Finset.sum_le_sum fun i _ ↦
     mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) (hb i) 2) (hc i))
 
-section Real
-
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {v : ι → F} {c : ι → ℝ}
-
 /-- **Pairing a weighted decomposition of the identity.** If `∑ᵢ cᵢ ⟪vᵢ, x⟫ vᵢ = x` for every
-`x`, then `⟪x, y⟫ = ∑ᵢ cᵢ ⟪vᵢ, x⟫ ⟪vᵢ, y⟫` for all `x` and `y`. -/
-theorem inner_eq_sum_mul_inner_mul_inner (hdec : ∀ x, ∑ i, c i • ⟪v i, x⟫_ℝ • v i = x)
-    (x y : F) : ⟪x, y⟫_ℝ = ∑ i, c i * ⟪v i, x⟫_ℝ * ⟪v i, y⟫_ℝ := by
+`x`, then `⟪x, y⟫ = ∑ᵢ cᵢ ⟪x, vᵢ⟫ ⟪vᵢ, y⟫` for all `x` and `y`. -/
+theorem inner_eq_sum_mul_inner_mul_inner {v : ι → E} {c : ι → ℝ}
+    (hdec : ∀ x, ∑ i, (c i : 𝕜) • ⟪v i, x⟫_𝕜 • v i = x) (x y : E) :
+    ⟪x, y⟫_𝕜 = ∑ i, (c i : 𝕜) * ⟪x, v i⟫_𝕜 * ⟪v i, y⟫_𝕜 := by
   conv_lhs => rw [← hdec x]
-  simp only [sum_inner, real_inner_smul_left, mul_assoc]
+  simp only [sum_inner, inner_smul_left, RCLike.conj_ofReal, inner_conj_symm, mul_assoc]
 
 /-- **The weights of a decomposition of the identity add up to the dimension.** If
-`∑ᵢ cᵢ ⟪vᵢ, x⟫ vᵢ = x` for every `x`, then `∑ᵢ cᵢ ‖vᵢ‖² = finrank ℝ F`: this is the trace of the
-identity. The decomposition forces `F` to be finite-dimensional. -/
-theorem sum_mul_norm_sq_eq_finrank (hdec : ∀ x, ∑ i, c i • ⟪v i, x⟫_ℝ • v i = x) :
-    ∑ i, c i * ‖v i‖ ^ 2 = finrank ℝ F := by
-  -- `F` is finite-dimensional, being spanned by the finitely many `v i`.
-  have : FiniteDimensional ℝ F := Module.Finite.of_surjective (Fintype.linearCombination ℝ v)
-    fun x ↦ ⟨fun i ↦ c i * ⟪v i, x⟫_ℝ, by
+`∑ᵢ cᵢ ⟪vᵢ, x⟫ vᵢ = x` for every `x`, then `∑ᵢ cᵢ ‖vᵢ‖² = finrank 𝕜 E`: this is the trace of the
+identity. The decomposition forces `E` to be finite-dimensional. -/
+theorem sum_mul_norm_sq_eq_finrank {v : ι → E} {c : ι → ℝ}
+    (hdec : ∀ x, ∑ i, (c i : 𝕜) • ⟪v i, x⟫_𝕜 • v i = x) :
+    ∑ i, c i * ‖v i‖ ^ 2 = finrank 𝕜 E := by
+  -- `E` is finite-dimensional, being spanned by the finitely many `v i`.
+  have : FiniteDimensional 𝕜 E := Module.Finite.of_surjective (Fintype.linearCombination 𝕜 v)
+    fun x ↦ ⟨fun i ↦ (c i : 𝕜) * ⟪v i, x⟫_𝕜, by
       simpa only [Fintype.linearCombination_apply, smul_smul] using hdec x⟩
-  let b := stdOrthonormalBasis ℝ F
+  let b := stdOrthonormalBasis 𝕜 E
   -- Expand `‖v i‖²` in `b`, then pair the decomposition of each `b k` with itself.
-  calc ∑ i, c i * ‖v i‖ ^ 2 = ∑ i, c i * ∑ k, ⟪v i, b k⟫_ℝ * ⟪v i, b k⟫_ℝ := by
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [← real_inner_self_eq_norm_sq, ← b.sum_inner_mul_inner]
-        exact congrArg _ (Finset.sum_congr rfl fun k _ ↦ by rw [real_inner_comm (v i) (b k)])
-    _ = ∑ k, ⟪b k, b k⟫_ℝ := by
-        simp only [Finset.mul_sum, ← mul_assoc, inner_eq_sum_mul_inner_mul_inner hdec (b _)]
-        exact Finset.sum_comm
-    _ = finrank ℝ F := by simp [b.orthonormal.1]
-
-end Real
+  have key : ((∑ i, c i * ‖v i‖ ^ 2 : ℝ) : 𝕜) = finrank 𝕜 E :=
+    calc ((∑ i, c i * ‖v i‖ ^ 2 : ℝ) : 𝕜)
+        = ∑ i, (c i : 𝕜) * ∑ k, ⟪v i, b k⟫_𝕜 * ⟪b k, v i⟫_𝕜 := by
+          push_cast
+          exact Finset.sum_congr rfl fun i _ ↦ by
+            rw [b.sum_inner_mul_inner, inner_self_eq_norm_sq_to_K]
+      _ = ∑ k, ⟪b k, b k⟫_𝕜 := by
+          simp only [Finset.mul_sum, inner_eq_sum_mul_inner_mul_inner hdec (b _) (b _)]
+          rw [Finset.sum_comm]
+          exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ by ring
+      _ = finrank 𝕜 E := by simp [b.orthonormal.1, inner_self_eq_norm_sq_to_K]
+  exact_mod_cast key
 
 /-! ### Adjoints in finite dimension -/
 

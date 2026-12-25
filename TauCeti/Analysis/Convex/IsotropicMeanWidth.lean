@@ -70,7 +70,9 @@ theorem inner_le_sum_mul_abs_inner (hc : ∀ i, 0 ≤ c i)
     (hdec : ∀ x, ∑ i, c i • ⟪v i, x⟫ • v i = x) {x : E}
     (hx : ∀ i, 0 < c i → |⟪v i, x⟫| ≤ 1) (u : E) :
     ⟪x, u⟫ ≤ ∑ i, c i * |⟪v i, u⟫| := by
-  calc ⟪x, u⟫ = ∑ i, c i * ⟪v i, x⟫ * ⟪v i, u⟫ := inner_eq_sum_mul_inner_mul_inner hdec x u
+  calc ⟪x, u⟫ = ∑ i, c i * ⟪v i, x⟫ * ⟪v i, u⟫ := by
+        simpa only [real_inner_comm x, RCLike.ofReal_real_eq_id, id_eq] using
+          inner_eq_sum_mul_inner_mul_inner (𝕜 := ℝ) hdec x u
     _ ≤ ∑ i, c i * |⟪v i, u⟫| := Finset.sum_le_sum fun i _ ↦ ?_
   rcases (hc i).eq_or_lt with h | h
   · simp [← h]
@@ -95,8 +97,8 @@ private theorem inner_eq_zero_or_eq_or_eq_neg (hv : ∀ i, ‖v i‖ = 1) (hc : 
     simpa [hv] using abs_real_inner_le_norm (v j) (v t)
   -- Pairing the decomposition of `v t` with `v t` gives `∑ j, c j ⟪v j, v t⟫² = 1`.
   have hsq : ∑ j, c j * ⟪v j, v t⟫ ^ 2 = 1 := by
-    simpa [real_inner_self_eq_norm_sq, hv t, mul_assoc, ← sq] using
-      (inner_eq_sum_mul_inner_mul_inner hdec (v t) (v t)).symm
+    simpa [real_inner_self_eq_norm_sq, hv t, real_inner_comm (v t), mul_assoc, ← sq] using
+      (inner_eq_sum_mul_inner_mul_inner (𝕜 := ℝ) hdec (v t) (v t)).symm
   -- Hence `∑ j, c j (|⟪v j, v t⟫| - ⟪v j, v t⟫²) ≤ 0`, a sum of nonnegative terms.
   have hnonneg (j : ι) : 0 ≤ c j * (|⟪v j, v t⟫| - ⟪v j, v t⟫ ^ 2) := by
     refine mul_nonneg (hc j) (sub_nonneg.2 ?_)
@@ -124,7 +126,7 @@ private theorem inner_eq_zero_or_eq_or_eq_neg (hv : ∀ i, ‖v i‖ = 1) (hc : 
 omit [Fintype ι] in
 /-- If any two unit vectors of positive weight are orthogonal or equal up to sign, then there is
 a finite orthonormal set `w` of vectors of positive weight such that every vector of positive
-weight is, up to sign, a vector of `w`: take `w` maximal. -/
+weight is, up to sign, a vector of `w`. -/
 private theorem exists_finset_orthonormal_cover [Finite ι] (hv : ∀ i, ‖v i‖ = 1)
     (hpair : ∀ i t, 0 < c i → 0 < c t → ⟪v i, v t⟫ = 0 ∨ v i = v t ∨ v i = -v t) :
     ∃ w : Finset E, (∀ y ∈ w, ∃ t, 0 < c t ∧ v t = y) ∧
@@ -137,6 +139,7 @@ private theorem exists_finset_orthonormal_cover [Finite ι] (hv : ∀ i, ‖v i�
   set F : Finset (Finset E) := A.powerset.filter fun w ↦
     ∀ a ∈ w, ∀ a' ∈ w, ⟪a, a'⟫ = if a = a' then 1 else 0 with hF
   have hmemA {a : E} : a ∈ A ↔ ∃ i, 0 < c i ∧ v i = a := by simp [hA]
+  -- Take `w` of maximal cardinality.
   obtain ⟨w, hwF, hwmax⟩ := F.exists_max_image Finset.card ⟨∅, by simp [hF]⟩
   rw [hF, Finset.mem_filter, Finset.mem_powerset] at hwF
   obtain ⟨hwA, hwon⟩ := hwF
@@ -224,9 +227,10 @@ theorem realSupportFunction_le_of_isotropic (hc : ∀ i, 0 ≤ c i)
   exact (realSupportFunction_le_iff hne ⟨_, forall_mem_image.2 hle⟩).2 hle
 
 /-- A set satisfying the constraints `|⟪v i, x⟫| ≤ 1` of a decomposition of the identity is
-bounded: it lies in the closed ball of radius `∑ i, |c i| ‖v i‖`. -/
+bounded. The weights `c i` may have any sign and the `v i` need not be unit vectors. -/
 theorem isBounded_of_isotropic (hdec : ∀ x, ∑ i, c i • ⟪v i, x⟫ • v i = x)
     (hS : ∀ i, ∀ x ∈ S, |⟪v i, x⟫| ≤ 1) : IsBounded S := by
+  -- `S` lies in the closed ball of radius `∑ i, |c i| ‖v i‖`.
   refine (isBounded_closedBall (x := (0 : E)) (r := ∑ i, |c i| * ‖v i‖)).subset fun x hx ↦ ?_
   rw [mem_closedBall_zero_iff, ← hdec x]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
@@ -264,38 +268,24 @@ private theorem realSupportFunction_eq_of_meanWidth_eq (hv : ∀ i, ‖v i‖ = 
     (hS : ∀ i, ∀ x ∈ S, |⟪v i, x⟫| ≤ 1)
     (h : meanWidth S = 2 * finrank ℝ E * sphereAbsMean (finrank ℝ E)) (y : E) :
     realSupportFunction S y = ∑ i, c i * |⟪v i, y⟫| := by
-  set g : E → ℝ := fun u ↦ ∑ i, c i * |⟪v i, u⟫| with hg
   have hbdd := isBounded_of_isotropic hdec hS
-  have hle := realSupportFunction_le_of_isotropic hc hdec hS
   have hsum : ∑ i, c i = finrank ℝ E := by
     simpa [hv] using sum_mul_norm_sq_eq_finrank hdec
-  -- The nonnegative continuous function `2 g - w_S` has integral zero over the sphere.
-  have hcont : Continuous fun u : sphere (0 : E) 1 ↦ 2 * g u - widthFunction S u :=
-    ((continuous_const.mul (continuous_sum_mul_abs_inner v c)).sub
-      (continuous_widthFunction hbdd)).comp continuous_subtypeVal
-  have hnonneg : 0 ≤ fun u : sphere (0 : E) 1 ↦ 2 * g u - widthFunction S u := fun u ↦ by
-    have h₁ := hle u
-    have h₂ := hle (-(u : E))
-    simp only [inner_neg_right, abs_neg] at h₂
-    simp only [Pi.zero_apply, widthFunction_def, sub_nonneg, hg]
+  have hcont := continuous_sum_mul_abs_inner v c
+  -- Both spherical averages equal `d m_d`, and `h_S ≤ ∑ i, c i |⟪v i, ·⟫|` pointwise.
+  have hint : ∫ u : sphere (0 : E) 1, realSupportFunction S u ∂uniformSphereMeasure E =
+      ∫ u : sphere (0 : E) 1, ∑ i, c i * |⟪v i, (u : E)⟫| ∂uniformSphereMeasure E := by
+    rw [meanWidth_eq_two_mul_integral_realSupportFunction hbdd] at h
+    simp only [integral_sum_mul_abs_inner_uniformSphereMeasure, hv, mul_one, hsum]
     linarith
-  have hint : ∫ u : sphere (0 : E) 1, 2 * g u - widthFunction S u ∂uniformSphereMeasure E = 0 := by
-    rw [integral_sub (Continuous.integrable_uniformSphereMeasure (g := fun u : E ↦ 2 * g u)
-      (continuous_const.mul (continuous_sum_mul_abs_inner v c)))
-      (integrable_widthFunction_uniformSphereMeasure hbdd), integral_const_mul,
-      ← meanWidth_def, h, hg, integral_sum_mul_abs_inner_uniformSphereMeasure]
-    simp only [hv, mul_one, hsum]
-    ring
-  have hzero := (Continuous.ae_eq_iff_eq _ hcont continuous_const).1
-    ((integral_eq_zero_iff_of_nonneg hnonneg
-      (hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))).1 hint)
-  -- On the sphere, `h_S(u) + h_S(-u) = 2 g(u)` with `h_S(±u) ≤ g(u)`, so `h_S(u) = g(u)`.
-  have hsphere (u : E) (hu : ‖u‖ = 1) : realSupportFunction S u = g u := by
-    have h₀ : 2 * g u - widthFunction S u = 0 := congrFun hzero ⟨u, mem_sphere_zero_iff_norm.2 hu⟩
-    have h₂ := hle (-u)
-    simp only [inner_neg_right, abs_neg] at h₂
-    rw [widthFunction_def] at h₀
-    exact le_antisymm (hle u) (by simp only [hg] at h₀ ⊢; linarith)
+  have hae := (integral_eq_iff_of_ae_le (integrable_realSupportFunction_uniformSphereMeasure hbdd)
+    hcont.integrable_uniformSphereMeasure
+    (ae_of_all _ fun u ↦ realSupportFunction_le_of_isotropic hc hdec hS u)).1 hint
+  -- Both sides are continuous, so they agree everywhere on the sphere.
+  have hsphere (u : E) (hu : ‖u‖ = 1) : realSupportFunction S u = ∑ i, c i * |⟪v i, u⟫| :=
+    congrFun ((Continuous.ae_eq_iff_eq _
+      ((continuous_realSupportFunction hbdd).comp continuous_subtypeVal)
+      (hcont.comp continuous_subtypeVal)).1 hae) ⟨u, mem_sphere_zero_iff_norm.2 hu⟩
   -- Both sides are positively homogeneous.
   rcases eq_or_ne y 0 with rfl | hy
   · simp
@@ -303,7 +293,7 @@ private theorem realSupportFunction_eq_of_meanWidth_eq (hv : ∀ i, ‖v i‖ = 
   have hy' : y = ‖y‖ • (‖y‖⁻¹ • y) := by rw [smul_smul, mul_inv_cancel₀ hny.ne', one_smul]
   rw [hy', realSupportFunction_smul_right _ hny.le, hsphere _ (by
     rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hny.ne'])]
-  simp only [hg, Finset.mul_sum, inner_smul_right, abs_mul, abs_norm]
+  simp only [Finset.mul_sum, inner_smul_right, abs_mul, abs_norm]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 /-- **Equality in the cube bound.** Let unit vectors `v i` and nonnegative weights `c i`
