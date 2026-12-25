@@ -39,7 +39,8 @@ The same holds for the handle slide over a curve oriented oppositely along the r
 `TauCeti.HeegaardRegionSystem.hatCoefficient_oppositeHandleSlide`).
 
 These coefficients are the part of the hat complex of the new diagram among old generators; the
-generators using the copies of the points of `α₂` are not treated here.
+generators using the copies of the points of `α₂` are treated in
+`TauCeti.LowDimTopology.Heegaard.HandleSlide.NewGenerator`.
 
 ## Main results
 

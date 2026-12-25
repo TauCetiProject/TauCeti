@@ -193,9 +193,10 @@ theorem riemannCurvatureNorm_eq_zero_of_finrank_le_one (x : M) (hd : finrank ℝ
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   have hdim : finrank ℝ (TangentSpace I x) ≤ 1 := by
     rwa [VectorBundle.finrank_eq ℝ E (TangentSpace I) x]
-  have hcurv := curvatureTensor_eq_zero_of_finrank_le_one (leviCivitaConnection I M) x hdim
+  have hcurv := curvatureTensor_eq_zero_of_finrank_le_one
+    (CovariantDerivative.leviCivitaConnection I M) x hdim
   simpa only [mul_zero] using riemannCurvatureNorm_le_finrank_sq_mul_of_norm_curvatureTensor_le
-    (leviCivitaConnection I M) x (C := 0)
+    (CovariantDerivative.leviCivitaConnection I M) x (C := 0)
       (fun u v w ↦ by simp [hcurv])
 
 open CovariantDerivative Module in
@@ -230,7 +231,7 @@ theorem IsConstantCurvatureTensor.riemannCurvatureNorm_sq
       (finrank ℝ E : ℝ) * ((finrank ℝ E - 1 : ℕ) : ℝ) * (2 * κ ^ 2) := by
   rw [g.riemannCurvatureNorm_def]
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  exact (leviCivitaConnection I M).riemannCurvatureNorm_sq_of_curvatureTensor_eq x
-    (h.curvatureTensor_eq g κ x)
+  exact (CovariantDerivative.leviCivitaConnection I M).riemannCurvatureNorm_sq_of_curvatureTensor_eq
+    x (h.curvatureTensor_eq g κ x)
 
 end Bundle.ContMDiffRiemannianMetric

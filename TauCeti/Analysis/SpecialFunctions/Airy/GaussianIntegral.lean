@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
-import Mathlib.Analysis.Analytic.IsolatedZeros
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Airy.RealIntegral
@@ -26,25 +26,20 @@ where the integral converges absolutely because `Re z^(1/2) > 0`.
   `t ↦ exp(-s t²) cos(t³/3)` is integrable on `ℝ`.
 * `TauCeti.airyAi_eq_gaussian_cos_integral`: DLMF 9.5.7.
 
-For `x = c² > 0` the improper cosine integral `π Ai(x) = ∫₀^∞ cos(t³/3 + x t) dt`
-(`TauCeti.airyAi_cos_integral`, DLMF 9.5.1) is written as half of
-`∫_{-∞}^∞ exp(i(v³/3 + x v)) dv`, and the line of integration is shifted to `Im v = c` by
-Cauchy's theorem on the rectangles `[-R, R] × [0, c]`, whose vertical sides vanish as `R → ∞`
-by dominated convergence. On the shifted line the integrand is
-`e^(-ζ) exp(-c t²) exp(i t³/3)`, which gives the formula on the positive axis; both sides are
-holomorphic on the slit plane, so they agree there by the identity theorem.
+For `x = c²` with `c > 0`, `TauCeti.integral_cexp_I_mul_cube_div_three_add_mul_add_mul_I`
+expresses `2π Ai(x)` as an integral on the line `Im v = c`. Pairing the values at `t + c i`
+and `-t + c i` gives twice the Gaussian-cosine integrand times `exp(-2c³/3)`.
+The identity theorem extends the formula from positive reals to the slit plane.
 
 ## References
 
 * NIST Digital Library of Mathematical Functions, §9.5(ii), <https://dlmf.nist.gov/9.5.ii>.
 
-The line shift and the continuation to the slit plane are adapted from B. Braams, `lean-DLMF`,
+The Gaussian reduction and continuation are adapted from B. Braams, `lean-DLMF`,
 <https://github.com/bjbraams/lean-DLMF>, file `DLMF/Airy/IntegralRepresentations.lean`
-(`IntegralRepresentation.gauss_real`, `IntegralRepresentation.gauss_rectangle`,
-`IntegralRepresentation.vertical_bound`, `IntegralRepresentation.oscillatory_shift`,
+(`IntegralRepresentation.gauss_real`, `IntegralRepresentation.oscillatory_shift`,
 `IntegralRepresentation.norm_gauss_cos_le`, `IntegralRepresentation.integrable_gauss_cos`,
-`airyAi_gaussian_cos_integral`); here the rectangle is closed by Mathlib's Cauchy theorem
-instead of a primitive, and the vertical sides by dominated convergence.
+`airyAi_gaussian_cos_integral`). The contour shift here comes from `Airy.RealIntegral`.
 -/
 
 public section
@@ -73,26 +68,6 @@ theorem integrable_cexp_neg_mul_sq_mul_cos_cube_div_three {s : ℂ} (hs : 0 < s.
 /-- The entire integrand `exp(i(v³/3 + x v))` of the cosine integral of `Ai`. -/
 private noncomputable def airyOsc (x : ℝ) (v : ℂ) : ℂ := cexp (I * (v ^ 3 / 3 + x * v))
 
-private theorem differentiable_airyOsc (x : ℝ) : Differentiable ℂ (airyOsc x) := by
-  unfold airyOsc
-  fun_prop
-
-/-- The modulus of `airyOsc x` at `s + y i`. -/
-private theorem norm_airyOsc (x s y : ℝ) :
-    ‖airyOsc x (s + y * I)‖ = Real.exp (-(s ^ 2 * y) + y ^ 3 / 3 - x * y) := by
-  rw [airyOsc, norm_exp]
-  congr 1
-  simp only [mul_re, I_re, I_im, add_im, div_ofNat_im, mul_im, ofReal_re, ofReal_im, add_re,
-    div_ofNat_re, zero_mul, one_mul, pow_succ, pow_zero, mul_one]
-  ring
-
-/-- `airyOsc x t + airyOsc x (-t) = 2 cos(t³/3 + x t)` on the real axis. -/
-private theorem airyOsc_add_airyOsc_neg (x t : ℝ) :
-    airyOsc x t + airyOsc x (-t : ℝ) = 2 * (Real.cos (t ^ 3 / 3 + x * t) : ℂ) := by
-  rw [airyOsc, airyOsc, ofReal_cos, Complex.cos]
-  push_cast
-  ring_nf
-
 /-- On the line `Im v = c`, with `x = c²`, the integrand is a Gaussian times a phase. -/
 private theorem airyOsc_add_airyOsc_neg_shift (c t : ℝ) :
     airyOsc (c ^ 2) (t + c * I) + airyOsc (c ^ 2) ((-t : ℝ) + c * I) =
@@ -108,78 +83,21 @@ private theorem airyOsc_add_airyOsc_neg_shift (c t : ℝ) :
   rw [e, e, Complex.cos, exp_add, exp_add, exp_add, exp_add]
   ring_nf
 
-/-- The vertical sides of the rectangle `[-R, R] × [0, c]` do not contribute as `R → ∞`. -/
-private theorem tendsto_integral_airyOsc_vertical {x c : ℝ} (hc : 0 ≤ c)
-    {s : ℝ → ℝ} (hs : Tendsto (fun R ↦ s R ^ 2) atTop atTop) :
-    Tendsto (fun R ↦ ∫ y in (0 : ℝ)..c, airyOsc x (s R + y * I)) atTop (𝓝 0) := by
-  have h := intervalIntegral.tendsto_integral_filter_of_dominated_convergence (μ := volume)
-    (f := fun _ ↦ (0 : ℂ)) (a := 0) (b := c) (l := atTop)
-    (F := fun R y ↦ airyOsc x (s R + y * I)) (fun y ↦ Real.exp (y ^ 3 / 3 - x * y))
-    (Eventually.of_forall fun R ↦ Continuous.aestronglyMeasurable
-      ((differentiable_airyOsc x).continuous.comp (by fun_prop)))
-    (Eventually.of_forall fun R ↦ Eventually.of_forall fun y hy ↦ ?_)
-    (Continuous.intervalIntegrable (by fun_prop) _ _) (Eventually.of_forall fun y hy ↦ ?_)
-  · simpa using h
-  · rw [uIoc_of_le hc] at hy
-    rw [norm_airyOsc]
-    refine Real.exp_le_exp.mpr ?_
-    nlinarith [mul_nonneg (sq_nonneg (s R)) hy.1.le]
-  · rw [uIoc_of_le hc] at hy
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    simp only [norm_airyOsc]
-    refine Real.tendsto_exp_atBot.comp ?_
-    have h1 := tendsto_atBot_add_const_right _ (y ^ 3 / 3 - x * y)
-      (hs.const_mul_atTop_of_neg (neg_lt_zero.mpr hy.1))
-    refine h1.congr fun R ↦ ?_
-    ring
-
-/-- The Gaussian integral of `Ai` at the positive real point `c²`: the line of the cosine
-integral `Im v = 0` is shifted to `Im v = c`. -/
+/-- The Gaussian integral of `Ai` at `c²` from the horizontal line at height `c > 0`. -/
 private theorem airyAi_ofReal_sq_eq {c : ℝ} (hc : 0 < c) :
     airyAi ((c ^ 2 : ℝ) : ℂ) = cexp (-(2 / 3 * (c : ℂ) ^ 3)) / π *
       ∫ t in Ioi (0 : ℝ), cexp (-(c : ℂ) * (t : ℂ) ^ 2) * Complex.cos ((t : ℂ) ^ 3 / 3) := by
-  set k : ℝ → ℂ := fun t ↦ cexp (-(c : ℂ) * (t : ℂ) ^ 2) * Complex.cos ((t : ℂ) ^ 3 / 3)
-  have hosc := (differentiable_airyOsc (c ^ 2)).continuous
-  have hrect (R : ℝ) : (∫ a in (-R)..R, airyOsc (c ^ 2) a) -
-      ∫ a in (-R)..R, airyOsc (c ^ 2) (a + c * I) =
-        -(I * ∫ y in (0 : ℝ)..c, airyOsc (c ^ 2) (R + y * I)) +
-          I * ∫ y in (0 : ℝ)..c, airyOsc (c ^ 2) ((-R : ℝ) + y * I) := by
-    have h := integral_boundary_rect_eq_zero_of_differentiableOn (airyOsc (c ^ 2))
-      ((-R : ℝ) : ℂ) (R + c * I) (differentiable_airyOsc _).differentiableOn
-    simp only [ofReal_re, ofReal_im, add_re, add_im, mul_re, mul_im, I_re, I_im, mul_zero,
-      mul_one, sub_zero, zero_add, add_zero, ofReal_zero, zero_mul, smul_eq_mul] at h
-    linear_combination h
-  have hbot : Tendsto (fun R : ℝ ↦ ∫ a in (-R)..R, airyOsc (c ^ 2) a) atTop
-      (𝓝 (2 * (π * airyAi ((c ^ 2 : ℝ) : ℂ)))) := by
-    have h := ((continuous_ofReal.tendsto _).comp (airyAi_cos_integral (c ^ 2))).const_mul 2
-    rw [Function.comp_def, ofReal_mul, Real.ofReal_real_airyAi] at h
-    refine h.congr fun R ↦ ?_
-    have e := intervalIntegral.integral_eq_integral_add_comp_neg
-      (R := R) (g := fun a : ℝ ↦ airyOsc (c ^ 2) a)
-      ((hosc.comp continuous_ofReal).intervalIntegrable _ _)
-    dsimp only at e ⊢
-    rw [e, ← intervalIntegral.integral_ofReal, ← intervalIntegral.integral_const_mul]
-    exact intervalIntegral.integral_congr fun a _ ↦ (airyOsc_add_airyOsc_neg _ a).symm
-  have htop : Tendsto (fun R : ℝ ↦ ∫ a in (-R)..R, airyOsc (c ^ 2) (a + c * I)) atTop
-      (𝓝 (2 * cexp (-(2 / 3 * (c : ℂ) ^ 3)) * ∫ t in Ioi (0 : ℝ), k t)) := by
-    have hk : Integrable k := integrable_cexp_neg_mul_sq_mul_cos_cube_div_three (by simpa using hc)
-    refine ((intervalIntegral_tendsto_integral_Ioi 0 hk.integrableOn tendsto_id).const_mul
-      _).congr fun R ↦ ?_
-    have e := intervalIntegral.integral_eq_integral_add_comp_neg
-      (R := R) (g := fun a : ℝ ↦ airyOsc (c ^ 2) (a + c * I))
-      ((hosc.comp (by fun_prop)).intervalIntegrable _ _)
-    dsimp only [id] at e ⊢
-    rw [e, ← intervalIntegral.integral_const_mul]
-    exact intervalIntegral.integral_congr fun a _ ↦ (airyOsc_add_airyOsc_neg_shift c a).symm
-  have hver := ((tendsto_integral_airyOsc_vertical (x := c ^ 2) hc.le (s := fun R ↦ R)
-    (tendsto_pow_atTop two_ne_zero)).const_mul I).neg.add
-    ((tendsto_integral_airyOsc_vertical (x := c ^ 2) hc.le (s := fun R ↦ -R)
-      (by simp)).const_mul I)
-  have h := tendsto_nhds_unique (hbot.sub htop) (hver.congr fun R ↦ (hrect R).symm)
-  simp only [mul_zero, neg_zero, add_zero] at h
+  have h := integral_cexp_I_mul_cube_div_three_add_mul_add_mul_I hc (c ^ 2)
+  rw [integral_eq_setIntegral_Ioi_add_comp_neg
+    (integrable_cexp_I_mul_cube_div_three_add_mul_add_mul_I hc (c ^ 2)),
+    Real.ofReal_real_airyAi] at h
+  change (∫ t in Ioi (0 : ℝ), airyOsc (c ^ 2) (t + c * I) +
+    airyOsc (c ^ 2) ((-t : ℝ) + c * I)) = _ at h
+  simp_rw [airyOsc_add_airyOsc_neg_shift] at h
+  rw [integral_const_mul] at h
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   rw [div_mul_eq_mul_div, eq_div_iff hπ]
-  linear_combination h / 2
+  linear_combination -h / 2
 
 /-- The Gaussian-cosine integral is holomorphic in `z` on the slit plane. -/
 private theorem analyticOnNhd_integral_gaussian_cos : AnalyticOnNhd ℂ (fun w : ℂ ↦
@@ -213,15 +131,8 @@ theorem airyAi_eq_gaussian_cos_integral {z : ℂ} (hz : z ∈ slitPlane) :
     refine DifferentiableOn.analyticOnNhd (fun w hw ↦ ?_) isOpen_slitPlane
     exact ((((differentiableAt_id.cpow_const hw).const_mul _).neg.cexp.div_const _).mul
       (analyticOnNhd_integral_gaussian_cos w hw).differentiableAt).differentiableWithinAt
-  have hlim : Tendsto (fun x : ℝ ↦ (x : ℂ)) (𝓝[>] 1) (𝓝[≠] 1) :=
-    continuous_ofReal.continuousWithinAt.tendsto_nhdsWithin fun x hx ↦ by
-      simpa using (show (1 : ℝ) < x from hx).ne'
-  refine AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq (f := airyAi)
-    (fun w _ ↦ differentiable_airyAi.analyticAt w) hG
-    (starConvex_one_slitPlane.isPathConnected one_mem_slitPlane).isConnected.isPreconnected
-    one_mem_slitPlane (hlim.frequently (Eventually.frequently ?_)) hz
-  filter_upwards [self_mem_nhdsWithin] with x (hx : 1 < x)
-  have hx0 : 0 < x := zero_lt_one.trans hx
+  refine AnalyticOnNhd.eqOn_slitPlane_of_ofReal_pos_eq (f := airyAi)
+    (fun w _ ↦ differentiable_airyAi.analyticAt w) hG (fun x hx0 ↦ ?_) hz
   have h := airyAi_ofReal_sq_eq (Real.sqrt_pos.mpr hx0)
   rw [Real.sq_sqrt hx0.le] at h
   have h12 := (ofReal_sqrt_eq_cpow hx0.le).symm

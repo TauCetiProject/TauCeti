@@ -37,7 +37,7 @@ Compactness enters only through Frostman's lemma.
 
 * `TauCeti.le_dimH_of_capacity_ne_zero`: a set of nonzero `s`-capacity has dimension at least `s`.
 * `TauCeti.capacity_ne_zero_of_lt_dimH`: a compact set has nonzero `t`-capacity for every
-  `t < dimH K`.
+  `t < dimH K`; so has a σ-compact set (`IsSigmaCompact.capacity_ne_zero_of_lt_dimH`).
 * `IsCompact.exists_isProbabilityMeasure_energy_lt_top`: a compact set of positive
   `s`-dimensional Hausdorff measure carries a probability measure of finite `t`-energy for every
   `t < s`.
@@ -97,6 +97,17 @@ theorem capacity_ne_zero_of_lt_dimH (hK : IsCompact K) {t : ℝ} (ht : ENNReal.o
   refine capacity_ne_zero_iff.2 ⟨μ[|K], this, ?_, ?_⟩
   · rw [cond_apply hK.measurableSet, inter_compl_self, measure_empty, mul_zero]
   · exact (energy_cond_le μ K t).trans_lt (ENNReal.div_lt_top hE (pow_ne_zero 2 hμK))
+
+/-- A σ-compact subset `A` of a finite-dimensional real normed space, for instance a closed one,
+has nonzero `t`-capacity for every real `t < dimH A`: one of its countably many compact pieces has
+dimension above `t`. -/
+theorem _root_.IsSigmaCompact.capacity_ne_zero_of_lt_dimH {A : Set E} (hA : IsSigmaCompact A)
+    {t : ℝ} (ht : ENNReal.ofReal t < dimH A) : capacity t A ≠ 0 := by
+  obtain ⟨K, hK, rfl⟩ := hA
+  rw [dimH_iUnion, lt_iSup_iff] at ht
+  obtain ⟨n, hn⟩ := ht
+  exact fun h ↦ TauCeti.capacity_ne_zero_of_lt_dimH (hK n) hn
+    (nonpos_iff_eq_zero.1 (h ▸ capacity_mono (subset_iUnion K n)))
 
 /-- For each `t < s`, a compact set of positive `s`-dimensional Hausdorff measure in a
 finite-dimensional real normed space carries a Borel probability measure of finite `t`-energy.

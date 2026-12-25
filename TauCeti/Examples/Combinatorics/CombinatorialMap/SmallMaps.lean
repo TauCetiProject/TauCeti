@@ -13,10 +13,10 @@ import TauCeti.Combinatorics.PermutationTriple.Decidable
 # Small combinatorial maps and their genus
 
 Maps on `Fin n` are read through the identity numbering, whose triple is computed by kernel
-evaluation: the single edge and the loop on two darts, two loops side by side (the figure eight),
-the map on the torus with one vertex and one face, and a single edge beside that torus map, which
-has Euler characteristic `2` without being planar. For the figure eight, the numbers of cells and
-the degrees of the faces are also computed.
+evaluation: the single edge and the loop on two darts, two parallel edges (the digon), two disjoint
+edges, two loops side by side (the figure eight), the map on the torus with one vertex and one
+face, and a single edge beside that torus map, which has Euler characteristic `2` without being
+planar. For the figure eight, the numbers of cells and the degrees of the faces are also computed.
 -/
 
 public section
@@ -54,8 +54,8 @@ theorem loop_σ : loop.σ = swap 0 1 := (rfl)
 /-- The edge involution of the loop exchanges its two darts. -/
 theorem loop_α : loop.α = swap 0 1 := (rfl)
 
--- The single edge is planar.
-example : singleEdge.IsPlanar := by
+/-- The single edge is planar. -/
+theorem isPlanar_singleEdge : singleEdge.IsPlanar := by
   rw [isPlanar_iff_ofTwo]
   decide +kernel
 
@@ -72,6 +72,18 @@ theorem isPlanar_loop : loop.IsPlanar := by
   α := swap 0 1 * swap 2 3
   α_involutive := by unfold Function.Involutive; decide
   α_free := by decide
+
+/-- The digon: two parallel edges `{0, 1}` and `{2, 3}` between two vertices, that of the darts `0`
+and `2` and that of the darts `1` and `3`. -/
+@[expose] def digon : CombinatorialMap (Fin 4) := ofFinFour (swap 0 2 * swap 1 3)
+
+/-- The digon is planar. -/
+theorem isPlanar_digon : digon.IsPlanar := by
+  rw [isPlanar_iff_ofTwo]
+  decide +kernel
+
+/-- Two disjoint edges `{0, 1}` and `{2, 3}`, with four vertices. -/
+@[expose] def twoEdges : CombinatorialMap (Fin 4) := ofFinFour 1
 
 /-- The figure eight: two loops side by side at one vertex, with rotation `(0 1 2 3)`. -/
 @[expose] def figureEight : CombinatorialMap (Fin 4) := ofFinFour (finRotate 4)

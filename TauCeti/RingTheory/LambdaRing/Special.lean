@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.ForwardDiff
+public import TauCeti.Algebra.Group.ForwardDiff.Basic
 public import TauCeti.RingTheory.LambdaRing.Adams
 public import TauCeti.RingTheory.LambdaRing.Binomial
 public import TauCeti.RingTheory.LambdaRing.LocallyConstant

@@ -27,6 +27,9 @@ functor of a monoidal category, often written `Aut_⊗(𝟭_C)`, is commutative,
 centre `CategoryTheory.CatCenter C` of all natural endomorphisms of `𝟭 C`. It is the group
 acting on the pivotal structures of a rigid monoidal category.
 
+Composites and inverses of monoidal natural isomorphisms are monoidal, as instances on the forward
+maps of `u ≪≫ v` and `u.symm`.
+
 A natural transformation between lax monoidal functors that is an epimorphism at the tensor unit
 and compatible with the tensorators is already monoidal: compatibility with the unit comparisons
 follows (`CategoryTheory.NatTrans.IsMonoidal.of_tensor`).
@@ -130,6 +133,16 @@ open MonoidalCategory Functor.LaxMonoidal
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
+
+/-- The composite of two monoidal natural isomorphisms is monoidal. -/
+instance {F G H : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] [H.LaxMonoidal] (u : F ≅ G) (v : G ≅ H)
+    [NatTrans.IsMonoidal u.hom] [NatTrans.IsMonoidal v.hom] : NatTrans.IsMonoidal (u ≪≫ v).hom :=
+  inferInstanceAs (NatTrans.IsMonoidal (u.hom ≫ v.hom))
+
+/-- The inverse of a monoidal natural isomorphism is monoidal. -/
+instance {F G : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] (u : F ≅ G) [NatTrans.IsMonoidal u.hom] :
+    NatTrans.IsMonoidal u.symm.hom :=
+  inferInstanceAs (NatTrans.IsMonoidal u.inv)
 
 open Functor.OplaxMonoidal in
 /-- A natural transformation between strong monoidal functors is monoidal if it commutes

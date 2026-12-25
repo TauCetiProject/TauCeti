@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Basic
-public import TauCeti.Statistics.Bayes.LinearGaussianMAP
+public import TauCeti.Statistics.Bayes.LinearGaussian.MAP
 public import TauCeti.Statistics.Bayes.Stability
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Topology.Algebra.Module.FiniteDimension

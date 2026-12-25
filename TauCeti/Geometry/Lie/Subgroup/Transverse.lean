@@ -93,7 +93,7 @@ theorem IsTangentFrame.exists_transverse_correction :
   let f (u) := linearExp ρ (B u)
   let θ (g : G) (u) := φ (u, (ρ g).val)
   let F (p : (Fin k → ℝ) × G) := f p.1 * p.2 * (f (θ p.2 p.1))⁻¹
-  have hf : Continuous f := h.continuous_linearExp hρ
+  have hf : Continuous f := TauCeti.continuous_linearExp hρ.isEmbedding B.continuous h.mem
   have hc : Continuous (fun g ↦ (ρ g).val) := Units.continuous_val.comp hρ.continuous
   refine ⟨r, hr, fun V hv ↦ ?_⟩
   have hD : ∀ᶠ g in 𝓝 (1 : G), ∀ u ∈ D, F (u, g) ∈ V := by

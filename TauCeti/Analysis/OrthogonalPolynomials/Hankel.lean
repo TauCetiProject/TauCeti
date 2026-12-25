@@ -255,7 +255,8 @@ theorem eval_monic_eq_det (hμ : IsOrthogonalityMeasure μ) (n : ℕ) (x : ℝ) 
 theorem alpha_eq_hankelDet (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
     alpha μ n = hankelDet' (moment id · μ) (n + 1) / hankelDet (moment id · μ) (n + 1) -
       hankelDet' (moment id · μ) n / hankelDet (moment id · μ) n := by
-  rw [← recB_monic, recB_eq_coeff hμ (isOrthogonal_monic hμ.integrable_pow),
+  rw [← recB_monic, recB_eq_coeff hμ.integrable_pow (isOrthogonal_monic hμ.integrable_pow)
+      (by simp [hμ.encard_support]),
     (monic_monic μ _).leadingCoeff, (monic_monic μ _).leadingCoeff, div_one, div_one,
     nextCoeff_monic_eq hμ.integrable_pow, nextCoeff_monic_eq hμ.integrable_pow]
   ring

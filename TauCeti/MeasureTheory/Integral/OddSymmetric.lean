@@ -23,8 +23,8 @@ In particular a law invariant under negation has mean zero. An even integrand in
 `[-R, R]` to twice its integral from `0` to `R`. Oddness and evenness are only needed almost
 everywhere; pointwise versions follow from `Filter.Eventually.of_forall`.
 
-These parity results need no integrability hypothesis. The
-substitution `t ↦ -t` is used in two ways
+The odd and even interval results and the negation-invariant-measure results need no integrability
+hypothesis. The substitution `t ↦ -t` is used in two ways
 (`intervalIntegral.integral_comp_neg`). On `[-R, R]`, which it carries to itself, it identifies the
 integral of `g` with that of `t ↦ g (-t)`; for odd `g` this is the negative of the original
 integral, and in a real vector space an element equal to its own negative is zero. On `0..R` it
@@ -39,6 +39,9 @@ On the whole line the same substitution folds the integral of `g` onto `(0, ∞)
 `∫ x, f x * k x = ∫ x in Ioi 0, (f x - f (-x)) * k x`
 (`MeasureTheory.integral_mul_eq_setIntegral_Ioi_of_odd`). Unlike the results above, these two
 require integrability (of `g`, respectively of `f * k`), since splitting the line at `0` uses it.
+For any `f` interval integrable over `(-H)..H` and `(-T)..T`, the integrals over these two intervals
+differ by `∫ t in T..H, (f (-t) + f t)`
+(`intervalIntegral.integral_sub_integral_eq_integral_comp_neg_add`).
 
 Dually, for a negation-invariant measure `μ`, the integral of an even function `φ` over
 `{y | 0 ≤ g y}`, for any almost-everywhere measurable odd `g : G → ℝ` with null zero locus, equals
@@ -53,12 +56,13 @@ functional has null kernel, yielding the half-space formula
 
 * `intervalIntegral.integral_eq_zero_of_odd` — `∫ t in -R..R, g t = 0` for almost-everywhere odd
   `g`.
-* `intervalIntegral.integral_eq_integral_add_comp_neg` — for interval-integrable `g`,
-  `∫ t in -R..R, g t = ∫ t in 0..R, (g t + g (-t))`.
 * `intervalIntegral.integral_eq_two_smul_of_even` — `∫ t in -R..R, g t = 2 • ∫ t in 0..R, g t` for
   almost-everywhere even `g`.
 * `intervalIntegral.integral_zero_neg_of_even` — `∫ t in 0..-R, g t = -∫ t in 0..R, g t` for
   almost-everywhere even `g`.
+* `intervalIntegral.integral_sub_integral_eq_integral_comp_neg_add` —
+  `(∫ t in -H..H, f t) - ∫ t in -T..T, f t = ∫ t in T..H, (f (-t) + f t)` for `f` interval
+  integrable over both symmetric intervals.
 * `MeasureTheory.integral_eq_zero_of_odd` — `∫ x, g x ∂μ = 0` for almost-everywhere odd `g`
   and a measure `μ` invariant under negation.
 * `MeasureTheory.setIntegral_eq_zero_of_odd` — `∫ x in s, g x ∂μ = 0` for almost-everywhere odd
@@ -103,23 +107,6 @@ theorem integral_zero_neg_of_even {E : Type*} [NormedAddCommGroup E] [NormedSpac
   rw [h, intervalIntegral.integral_symm]
 
 open MeasureTheory Set in
-/-- Split a symmetric interval at zero and reflect the first half onto the second. -/
-theorem integral_eq_integral_add_comp_neg {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {g : ℝ → E} {R : ℝ} (hg : IntervalIntegrable g volume (-R) R) :
-    ∫ t in (-R)..R, g t = ∫ t in (0 : ℝ)..R, (g t + g (-t)) := by
-  have h0 : (0 : ℝ) ∈ uIcc (-R) R := by
-    rw [mem_uIcc]
-    rcases le_total 0 R with h | h
-    · exact Or.inl ⟨neg_nonpos.mpr h, h⟩
-    · exact Or.inr ⟨h, neg_nonneg.mpr h⟩
-  have hl := hg.mono_set (uIcc_subset_uIcc left_mem_uIcc h0)
-  have hr := hg.mono_set (uIcc_subset_uIcc h0 right_mem_uIcc)
-  have hn : IntervalIntegrable (fun t ↦ g (-t)) volume 0 R := by
-    simpa only [neg_zero, neg_neg] using (IntervalIntegrable.iff_comp_neg (f := g)).mp hl.symm
-  rw [integral_add hr hn, integral_comp_neg, neg_zero, add_comm,
-    integral_add_adjacent_intervals hl hr]
-
-open MeasureTheory Set in
 /-- **An almost-everywhere even integrand integrates over `[-R, R]` to twice its integral from
 `0` to `R`.** Here `R : ℝ` is arbitrary, and no integrability hypothesis is needed: since
 `uIcc 0 R ⊆ uIcc (-R) R`, if `g` is not interval integrable from `0` to `R` then it is not
@@ -139,6 +126,27 @@ theorem integral_eq_two_smul_of_even {E : Type*} [NormedAddCommGroup E] [NormedS
     rcases le_total 0 R with hR | hR
     · exact Or.inl ⟨by linarith, hR⟩
     · exact Or.inr ⟨hR, by linarith⟩
+
+open MeasureTheory Set in
+/-- The integrals of `f` over `(-H)..H` and `(-T)..T` differ by the integral over `T..H` of the
+sum of the values at `-t` and `t`. Here `H` and `T` are arbitrary real numbers, and `f` is interval
+integrable over both symmetric intervals. -/
+theorem integral_sub_integral_eq_integral_comp_neg_add {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {H T : ℝ} (hH : IntervalIntegrable f volume (-H) H)
+    (hT : IntervalIntegrable f volume (-T) T) :
+    (∫ t in (-H)..H, f t) - ∫ t in (-T)..T, f t = ∫ t in T..H, (f (-t) + f t) := by
+  have h₀ (R : ℝ) : (0 : ℝ) ∈ uIcc (-R) R :=
+    mem_uIcc.2 ((le_total 0 R).imp (fun h ↦ ⟨by linarith, h⟩) fun h ↦ ⟨h, by linarith⟩)
+  have hleft {R : ℝ} (h : IntervalIntegrable f volume (-R) R) :
+      IntervalIntegrable f volume (-R) 0 :=
+    h.mono_set (uIcc_subset_uIcc left_mem_uIcc (h₀ R))
+  have hlow : IntervalIntegrable f volume (-T) (-H) := (hleft hT).trans (hleft hH).symm
+  have hneg : IntervalIntegrable (fun t ↦ f (-t)) volume T H := by
+    simpa only [neg_neg] using (IntervalIntegrable.iff_comp_neg (f := f)).1 hlow
+  -- Reflect the lower segment so both integrals run from `T` to `H`.
+  rw [intervalIntegral.integral_interval_sub_interval_comm hH hT hlow.symm,
+    intervalIntegral.integral_add hneg (hT.symm.trans (hlow.trans hH)),
+    intervalIntegral.integral_comp_neg, intervalIntegral.integral_symm T H, sub_neg_eq_add]
 
 end intervalIntegral
 

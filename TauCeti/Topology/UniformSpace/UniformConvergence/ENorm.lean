@@ -8,13 +8,15 @@ module
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.EMetricSpace.Basic
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Analysis.Normed.Group.ENorm
 
 /-!
 # Uniform convergence through the supremum of the extended norm
 
 A family of maps into a seminormed group converges uniformly on `s` exactly when the supremum
 over `s` of the extended norm of the difference tends to zero. This file records the forward
-direction, the form in which uniform convergence enters bounds on lower Lebesgue integrals.
+direction, the form in which uniform convergence enters bounds on lower Lebesgue integrals. The
+supremum over `s` of the extended norm of the maps then converges to that of the limit.
 -/
 
 public section
@@ -34,3 +36,11 @@ theorem TendstoUniformlyOn.tendsto_iSup_enorm_sub (h : TendstoUniformlyOn f f₀
   refine iSup₂_le fun x hx => ?_
   rw [← eDist_eq_eNorm_sub, edist_comm]
   exact (hi x hx).le
+
+/-- Uniform convergence on `s` makes the supremum over `s` of the extended norm of the maps tend to
+the supremum of the extended norm of the limit. -/
+theorem TendstoUniformlyOn.tendsto_iSup_eNorm (h : TendstoUniformlyOn f f₀ l s) :
+    Tendsto (fun i ↦ ⨆ x ∈ s, ‖f i x‖ₑ) l (𝓝 (⨆ x ∈ s, ‖f₀ x‖ₑ)) := by
+  have hd := h.tendsto_iSup_enorm_sub
+  simp only [iSup_subtype'] at hd ⊢
+  exact TauCeti.tendsto_iSup_eNorm_of_tendsto_iSup_eNorm_sub hd

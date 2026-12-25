@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Module.Ray
 public import Mathlib.Order.Interval.Set.ProjIcc
 import Mathlib.Analysis.Normed.Affine.Convex
 import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.Order.Interval.Set.Infinite
 
 /-!
 # Affine segments and membership criteria
@@ -53,6 +54,9 @@ affine line map reparametrizes `[[a, b]]` by `[0, 1]`.
 The norm bounds along segments, and the criterion that a segment avoids the origin, use only the
 triangle inequality, the homogeneity of the norm and the convexity of balls, so they are stated for
 a real seminormed space.
+
+A convex set with at least two points contains a segment, so it is infinite
+(`Convex.infinite_of_nontrivial`).
 
 The affine half-open segment result is also recorded here: in an additive commutative group with a
 module structure over a linear ordered field, it identifies the image of a scalar interval under
@@ -205,6 +209,18 @@ theorem image_comp_lineMap_uIcc_zero_one {α : Type*} (f : 𝕜 → α) (a b : �
 end UIcc
 
 end Set
+
+/-- A convex set with at least two points in a vector space over a linearly ordered field is
+infinite. -/
+theorem Convex.infinite_of_nontrivial {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] {s : Set E} (hs : Convex 𝕜 s)
+    (hn : s.Nontrivial) : s.Infinite := by
+  obtain ⟨x, hx, y, hy, hxy⟩ := hn
+  -- The segment between two distinct points is infinite and lies in `s`.
+  refine ((Set.Icc_infinite (zero_lt_one' 𝕜)).image
+    (AffineMap.lineMap_injective 𝕜 hxy).injOn).mono ?_
+  rintro _ ⟨t, ht, rfl⟩
+  exact hs.lineMap_mem hx hy ht
 
 namespace TauCeti
 
