@@ -113,7 +113,8 @@ theorem tendsto_integral_sizeConditionedLaw_poissonMeasure {r : ℝ≥0} (hr : r
       atTop (𝓝 (∫ T, g T ∂kestenLaw (poissonMeasure 1))) := by
   have hspan : (poissonMeasure 1).offspringSpan = 1 :=
     Nat.dvd_one.1 (offspringSpan_dvd (by simp [poissonMeasure_singleton, Real.exp_pos]))
-  simpa only [hspan, one_mul, TiltedLaw.sizeConditionedLaw_poissonMeasure hr] using
+  simpa only [hspan, one_mul, Probability.sizeConditionedLaw_poissonMeasure hr,
+    Probability.sizeConditionedLaw_poissonMeasure one_ne_zero] using
     tendsto_integral_sizeConditionedLaw (poissonMeasure 1)
       (by simp [offspringMean_def, Probability.lintegral_natCast_poissonMeasure])
       (by simp [poissonMeasure_singleton]) g

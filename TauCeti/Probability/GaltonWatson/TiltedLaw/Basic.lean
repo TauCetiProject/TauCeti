@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Distributions.Poisson.Basic
+import TauCeti.Probability.Distributions.Poisson.SizeBias
 
 /-!
 # The tilted law of a weight sequence
@@ -42,7 +43,8 @@ that identification needs simply generated laws and is not part of this file.
 * `TauCeti.Probability.tiltedLaw_eq_tilted`: for finite weights and `t > 0`, it is Mathlib's
   exponential tilt `Measure.tilted` of the weight measure `∑ w_k δ_k` by `k ↦ k log t`.
 * `TauCeti.Probability.tiltedLaw_inv_factorial`: the weights `1/k!` tilted at `r` give the
-  Poisson law of rate `r`.
+  Poisson law of rate `r`, and `TauCeti.Probability.offspringMean_tiltedLaw_inv_factorial`: its mean
+  is `r`.
 
 ## References
 
@@ -234,5 +236,10 @@ theorem tiltedLaw_inv_factorial (r : ℝ≥0) :
   congr 1
   rw [Real.exp_neg]
   ring
+
+/-- The weights `1/k!` tilted at `r` have mean `r`. -/
+theorem offspringMean_tiltedLaw_inv_factorial (r : ℝ≥0) :
+    (tiltedLaw (fun k ↦ (k ! : ℝ≥0∞)⁻¹) r).offspringMean = r := by
+  rw [tiltedLaw_inv_factorial, Measure.offspringMean_def, lintegral_natCast_poissonMeasure]
 
 end TauCeti.Probability

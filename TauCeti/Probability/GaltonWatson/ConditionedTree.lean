@@ -59,18 +59,24 @@ that do not see rotations into statements about independent numbers.
 * `TauCeti.Probability.sizeConditionedLaw_tiltedLaw_of_offspringMean_ne_zero`: the same
   identification for every tilted law of nonzero mean, in particular for a critical one (Janson,
   Remark 4.3).
-* `TauCeti.Probability.sizeConditionedLaw_geometric`: with geometric offspring of parameter
-  `0 < p < 1`, every plane tree with `n` vertices has mass `1 / catalan (n - 1)`; for `n ≥ 1`
-  these are the `catalan (n - 1)` plane trees with `n` vertices, and the law is uniform on them
-  (Janson, Example 9.1).
+* `TauCeti.Probability.sizeConditionedLaw_geometricMeasure`: with geometric offspring of parameter
+  `0 < p < 1`, the size-conditioned laws are the simply generated laws of the constant weights `1`.
+* `TauCeti.Probability.sizeConditionedLaw_geometricMeasure_singleton`: with geometric offspring of
+  parameter `0 < p < 1`, every plane tree with `n` vertices has mass `1 / catalan (n - 1)`; for
+  `n ≥ 1` these are the `catalan (n - 1)` plane trees with `n` vertices, and the law is uniform on
+  them (Janson, Example 9.1).
 * `TauCeti.Probability.sizeConditionedLaw_geometric_eq_uniformOn`: the same statement as an equality
   with the uniform law, including `n = 0`.
+* `TauCeti.Probability.sizeConditionedLaw_poissonMeasure`: with Poisson offspring of positive mean,
+  the size-conditioned laws are the simply generated laws of the weights `1 / k!`, whatever the mean
+  (Janson, Example 9.2).
 
 ## References
 
 * S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
   condensation*, arXiv:1112.0510v1 (2011), (2.3)–(2.6), p. 6, Lemmas 4.1 and 4.2, p. 10, (4.9),
-  p. 11, Remark 4.3, p. 12, Example 9.1, p. 26, and Corollary 14.4 and Theorem 14.5, p. 63.
+  p. 11, Remark 4.3, p. 12, Examples 9.1 and 9.2, pp. 26–27, and Corollary 14.4 and Theorem 14.5,
+  p. 63.
 * J. Pitman, *Combinatorial stochastic processes*, Lecture Notes in Math. 1875, Springer (2006),
   Exercise 6.1.1, p. 125.
 * I. Kortchemski, *random-trees-lean* v1.0.1: an earlier Lean formalization of these results for
@@ -341,13 +347,10 @@ theorem sizeConditionedLaw_tiltedLaw_of_offspringMean_ne_zero {w : ℕ → ℝ�
   exact ⟨(sizeConditionedLaw_tiltedLaw w ht hΦ0 hΦ n).1,
     (sizeConditionedLaw_tiltedLaw w ht hΦ0 hΦ n).2.1⟩
 
-/-- With geometric offspring of parameter `0 < p < 1`, the size-conditioned law at size `n` gives
-every plane tree with `n` vertices the mass `1 / catalan (n - 1)`. For `n ≥ 1` there are
-`catalan (n - 1)` such trees, so the law is uniform on them (Janson, Example 9.1); for `n = 0`
-there is no tree and the statement is vacuous, so no hypothesis `1 ≤ n` is needed. -/
-theorem sizeConditionedLaw_geometric {p : unitInterval} (hp : p ≠ 0) (hp' : p ≠ 1)
-    {n : ℕ} {t : TauCeti.PlaneTree Unit} (ht : t.size = n) :
-    (geometricMeasure p).sizeConditionedLaw n {t} = ((catalan (n - 1) : ℕ) : ℝ≥0∞)⁻¹ := by
+/-- With geometric offspring of parameter `0 < p < 1`, the size-conditioned law is the simply
+generated law of the constant weights `1`, which does not depend on `p` (Janson, Example 9.1). -/
+theorem sizeConditionedLaw_geometricMeasure {p : unitInterval} (hp : p ≠ 0) (hp' : p ≠ 1) (n : ℕ) :
+    (geometricMeasure p).sizeConditionedLaw n = PlaneTree.simplyGeneratedLaw (fun _ ↦ 1) n := by
   rw [Measure.sizeConditionedLaw_def]
   have hp_pos : 0 < (p : ℝ) :=
     unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)
@@ -360,7 +363,15 @@ theorem sizeConditionedLaw_geometric {p : unitInterval} (hp : p ≠ 0) (hp' : p 
     simp only [geometricMeasure_singleton_eq_ofReal_mul_pow hp, mul_one]
   rw [hw, PlaneTree.simplyGeneratedLaw_tilt (fun _ ↦ 1) ha ENNReal.ofReal_ne_top hb
     ENNReal.ofReal_ne_top n]
-  exact PlaneTree.simplyGeneratedLaw_one_singleton t ht
+
+/-- With geometric offspring of parameter `0 < p < 1`, the size-conditioned law at size `n` gives
+every plane tree with `n` vertices the mass `1 / catalan (n - 1)`. For `n ≥ 1` there are
+`catalan (n - 1)` such trees, so the law is uniform on them (Janson, Example 9.1); for `n = 0`
+there is no tree and the statement is vacuous, so no hypothesis `1 ≤ n` is needed. -/
+theorem sizeConditionedLaw_geometricMeasure_singleton {p : unitInterval} (hp : p ≠ 0) (hp' : p ≠ 1)
+    {n : ℕ} {t : TauCeti.PlaneTree Unit} (ht : t.size = n) :
+    (geometricMeasure p).sizeConditionedLaw n {t} = ((catalan (n - 1) : ℕ) : ℝ≥0∞)⁻¹ := by
+  rw [sizeConditionedLaw_geometricMeasure hp hp', PlaneTree.simplyGeneratedLaw_one_singleton t ht]
 
 /-- With geometric offspring of parameter `0 < p < 1`, the size-conditioned law at size `n` is the
 uniform law on the plane trees with `n` vertices. For `n = 0` there is no such tree and both sides
@@ -369,11 +380,24 @@ theorem sizeConditionedLaw_geometric_eq_uniformOn {p : unitInterval} (hp : p ≠
     (n : ℕ) :
     (geometricMeasure p).sizeConditionedLaw n =
       uniformOn {t : TauCeti.PlaneTree Unit | t.size = n} := by
-  rw [← PlaneTree.simplyGeneratedLaw_one_eq_uniformOn]
-  refine Measure.ext_of_singleton fun t ↦ ?_
-  by_cases ht : t.size = n
-  · rw [sizeConditionedLaw_geometric hp hp' ht, PlaneTree.simplyGeneratedLaw_one_singleton t ht]
-  · rw [Measure.sizeConditionedLaw_singleton, PlaneTree.simplyGeneratedLaw_singleton,
-      ite_eq_right ht, ite_eq_right ht]
+  rw [sizeConditionedLaw_geometricMeasure hp hp', PlaneTree.simplyGeneratedLaw_one_eq_uniformOn]
+
+/-- With Poisson offspring of mean `r ≠ 0`, the size-conditioned law is the simply generated law of
+the weights `1 / k!`, which does not depend on `r` (Janson, Example 9.2). For `r = 0` this fails at
+every size `n ≥ 2`, where the left side is zero (`sizeConditionedLaw_poissonMeasure_zero`). -/
+theorem sizeConditionedLaw_poissonMeasure {r : ℝ≥0} (hr : r ≠ 0) (n : ℕ) :
+    (poissonMeasure r).sizeConditionedLaw n =
+      PlaneTree.simplyGeneratedLaw (fun k ↦ (k ! : ℝ≥0∞)⁻¹) n := by
+  have h : (tiltedLaw (fun k ↦ (k ! : ℝ≥0∞)⁻¹) r).offspringMean ≠ 0 :=
+    (offspringMean_tiltedLaw_inv_factorial r).trans_ne (ENNReal.coe_ne_zero.2 hr)
+  rw [← tiltedLaw_inv_factorial, (sizeConditionedLaw_tiltedLaw_of_offspringMean_ne_zero h n).2]
+
+/-- The Poisson law of mean `0` is the point mass at `0`: its tree has one vertex, and the law
+conditioned on a size `n ≠ 1` is zero. -/
+theorem sizeConditionedLaw_poissonMeasure_zero {n : ℕ} (hn : n ≠ 1) :
+    (poissonMeasure 0).sizeConditionedLaw n = 0 := by
+  rw [Measure.sizeConditionedLaw_def, PlaneTree.simplyGeneratedLaw_eq_zero_iff]
+  exact Or.inl (PlaneTree.partitionFunction_eq_zero_of_forall_ne_zero_apply_eq_zero
+    (fun k hk ↦ by simp [hk]) hn)
 
 end TauCeti.Probability

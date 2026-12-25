@@ -38,6 +38,7 @@ So both counts are sums over `u` of the counts for `{ℓ}ᶜ` and `k` lowered by
   which every vertex `v` occurs `k v` times.
 * `SimpleGraph.card_isTree`: **Cayley's formula**. A nonempty finite type with `n` elements
   carries `n ^ (n - 2)` trees.
+* `SimpleGraph.card_prod_isTree`: it carries `n ^ (n - 1)` rooted trees.
 
 ## References
 
@@ -330,5 +331,15 @@ theorem card_isTree [Finite V] [Nonempty V] :
       (Fintype.one_lt_card_iff_nontrivial.2 hV)
     rw [Nat.card_congr φ, Nat.card_fun, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
       Fintype.card_fin]
+
+/-- A nonempty finite type with `n` elements carries `n ^ (n - 1)` rooted trees, that is, pairs of
+a root and a tree. -/
+theorem card_prod_isTree [Finite V] [Nonempty V] :
+    Nat.card {x : V × SimpleGraph V // x.2.IsTree} = Nat.card V ^ (Nat.card V - 1) := by
+  rw [Nat.card_congr ((Equiv.subtypeProdEquivSigmaSubtype fun (_ : V) (T : SimpleGraph V) ↦
+    T.IsTree).trans (Equiv.sigmaEquivProd _ _)), Nat.card_prod, card_isTree]
+  rcases Nat.exists_eq_succ_of_ne_zero (Nat.card_pos (α := V)).ne' with ⟨_ | n, hn⟩
+  · simp [hn]
+  · simp [hn, pow_succ']
 
 end SimpleGraph
