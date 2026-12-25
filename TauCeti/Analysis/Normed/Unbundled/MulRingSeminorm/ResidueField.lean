@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import TauCeti.Algebra.Order.AbsoluteValue.FractionRing
-public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.FractionField
 public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.Ker
 
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean

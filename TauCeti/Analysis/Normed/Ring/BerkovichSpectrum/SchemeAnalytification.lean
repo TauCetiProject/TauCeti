@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.ResidueField
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.Analytification
 public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.FractionField
-import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
 
 /-!
 # The Berkovich analytification of a scheme over a seminormed ring
@@ -154,13 +154,6 @@ theorem continuous_evalAt_top (f : Γ(X.left, ⊤)) :
 
 /-! ### The structure map to the Berkovich spectrum of the base -/
 
-/-- The image of `c : k` in `κ(x)` is the value at `x` of the global function `c` on `X`. -/
-private theorem algebraMap_residueField_apply (x : X.left) (c : k) :
-    algebraMap k (X.left.residueField x) c =
-      X.left.Γevaluation x (Scheme.Modules.baseRingToGlobalSections k X.left c) := by
-  rw [Scheme.algebraMap_residueField_eq_residue_comp_baseRingToStalk, RingHom.comp_apply,
-    Scheme.residue_baseRingToStalk]
-
 /-- The structure map `(X / k)^an → M(k)`, restricting a point `(x, |·|)` to `k` along
 `k → κ(x)`. -/
 noncomputable def toSpectrum : C(SchemeAnalytification X, Spectrum k) where
@@ -169,7 +162,7 @@ noncomputable def toSpectrum : C(SchemeAnalytification X, Spectrum k) where
   continuous_toFun := Spectrum.continuous_iff.mpr fun c ↦ by
     refine (continuous_evalAt_top (Scheme.Modules.baseRingToGlobalSections k X.left c)).congr
       fun y ↦ ?_
-    rw [Spectrum.coe_mk, MulRingSeminorm.comp_apply, algebraMap_residueField_apply]
+    rw [Spectrum.coe_mk, MulRingSeminorm.comp_apply, Scheme.algebraMap_residueField_apply]
 
 @[simp]
 theorem toSpectrum_apply (y : SchemeAnalytification X) (c : k) :
@@ -265,8 +258,9 @@ theorem map_injective : Function.Injective (map g) := by
   obtain rfl : x = x' := g.left.isOpenEmbedding.injective (congrArg point h)
   refine mk_eq_mk_iff.mpr (MulRingSeminorm.ext fun a ↦ ?_)
   obtain ⟨b, rfl⟩ := (ConcreteCategory.bijective_of_isIso (g.left.residueFieldMap x)).2 a
-  simp only [map, ContinuousMap.coe_mk, mk.injEq, heq_eq_eq, true_and] at h
-  simpa only [MulRingSeminorm.comp_apply] using DFunLike.congr_fun h b
+  -- Both points of `h` lie over `g x`, so `h` is an equality of seminorms on `κ(g x)`.
+  exact (map_seminorm_apply g ⟨x, p, hp⟩ b).symm.trans <|
+    (DFunLike.congr_fun (mk_eq_mk_iff.mp h) b).trans (map_seminorm_apply g ⟨x, p', hp'⟩ b)
 
 /-- A generating open set of `(X / k)^an` is the preimage of a generating open set of `(Y / k)^an`
 under the map induced by an open immersion `g`: the one defined by the image of the open set and
@@ -277,13 +271,12 @@ private theorem preimage_map_setOf_evalAt_mem (U : X.left.Opens) (f : Γ(X.left,
   ext y
   have hmem : g.left y.point ∈ g.left ''ᵁ U ↔ y.point ∈ U :=
     g.left.isOpenEmbedding.injective.mem_set_image
-  refine ⟨fun ⟨h, hf⟩ ↦ ⟨hmem.mp h, ?_⟩, fun ⟨h, hf⟩ ↦ ⟨hmem.mpr h, ?_⟩⟩
-  · have := g.left.residueFieldMap_evaluation_appIso_inv f y.point (hmem.mp h) h
-    dsimp only [evalAt, map, ContinuousMap.coe_mk] at hf ⊢
-    rwa [MulRingSeminorm.comp_apply, this] at hf
-  · have := g.left.residueFieldMap_evaluation_appIso_inv f y.point h (hmem.mpr h)
-    dsimp only [evalAt, map, ContinuousMap.coe_mk] at hf ⊢
-    rwa [MulRingSeminorm.comp_apply, this]
+  have heval (h : y.point ∈ U) (hg : (map g y).point ∈ g.left ''ᵁ U) :
+      evalAt (g.left ''ᵁ U) ((g.left.appIso U).inv f) (map g y) hg = evalAt U f y h :=
+    (map_seminorm_apply g y _).trans <|
+      congrArg y.seminorm (g.left.residueFieldMap_evaluation_appIso_inv f y.point h hg)
+  exact ⟨fun ⟨h, hf⟩ ↦ ⟨hmem.mp h, (heval _ h).subst hf⟩,
+    fun ⟨h, hf⟩ ↦ ⟨hmem.mpr h, (heval h _).symm.subst hf⟩⟩
 
 /-- The map induced by an open immersion of schemes over `Spec k` is an open embedding. -/
 theorem isOpenEmbedding_map : IsOpenEmbedding (map g) := by
@@ -304,17 +297,6 @@ section Spec
 
 variable {A : Type u} [CommRing A] [Algebra k A]
 
-/-- The structure map from `k` to the residue fields of `Spec A` is evaluation of `algebraMap`. -/
-private theorem algebraMap_residueField_spec
-    (𝔭 : (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k A)))).left) (c : k) :
-    algebraMap k
-        ((Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k A)))).left.residueField 𝔭) c =
-      (Spec (CommRingCat.of A)).Γevaluation 𝔭
-        ((Scheme.ΓSpecIso (CommRingCat.of A)).inv (algebraMap k A c)) :=
-  (algebraMap_residueField_apply 𝔭 c).trans <|
-    (congrArg _ (TauCeti.AlgebraicGeometry.Scheme.Modules.baseRingToGlobalSections_Spec_apply k
-      (CommRingCat.of A) c)).trans (Scheme.Spec.evaluation_algebraMap ⊤ 𝔭 trivial _)
-
 /-- The point `a ↦ |a(𝔭)|` of `TauCeti.AffineAnalytification k A` attached to a point `(𝔭, |·|)` of
 the analytification of the scheme `Spec A`. -/
 private noncomputable def toAffine
@@ -323,8 +305,9 @@ private noncomputable def toAffine
   ⟨y.seminorm.comp ((Scheme.ΓSpecIso (CommRingCat.of A)).inv ≫
       (Spec (CommRingCat.of A)).Γevaluation y.point).hom, fun c ↦ by
     rw [MulRingSeminorm.comp_apply]
-    exact (congrArg y.seminorm (algebraMap_residueField_spec y.point c)).symm.trans_le
-      (y.seminorm_algebraMap_le c)⟩
+    exact (congrArg y.seminorm
+      (Scheme.Spec.algebraMap_residueField_apply k (.of A) y.point c)).symm.trans_le
+        (y.seminorm_algebraMap_le c)⟩
 
 private theorem toAffine_apply
     (y : SchemeAnalytification (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k A)))))
@@ -357,7 +340,8 @@ private noncomputable def ofAffine (z : AffineAnalytification k A) :
   point := AffineAnalytification.toPrimeSpectrum z
   seminorm := residueSeminorm z _ (AffineAnalytification.mem_toPrimeSpectrum_asIdeal z)
   seminorm_algebraMap_le c :=
-    (congrArg (residueSeminorm z _ _) (algebraMap_residueField_spec _ c)).trans_le <|
+    (congrArg (residueSeminorm z _ _)
+      (Scheme.Spec.algebraMap_residueField_apply k (.of A) _ c)).trans_le <|
       (residueSeminorm_Γevaluation z _ _ _).trans_le (z.apply_algebraMap_le c)
 
 private theorem ofAffine_seminorm_Γevaluation (z : AffineAnalytification k A) (a : A) :
@@ -387,6 +371,22 @@ private theorem continuous_toAffine : Continuous (toAffine (k := k) (A := A)) :=
     (continuous_evalAt_top ((Scheme.ΓSpecIso (CommRingCat.of A)).inv a)).congr fun y ↦
       (toAffine_apply y a).symm
 
+/-- If a section `f` satisfies `f(y) h(y) ^ n = a(y)` at a point `y` with `h(y) ≠ 0`, then `|f(y)|`
+is the quotient of the values of `toAffine y` at `a` and `h ^ n`. -/
+private theorem evalAt_eq_toAffine_div {V : (Spec (CommRingCat.of A)).Opens}
+    {f : Γ(Spec (CommRingCat.of A), V)} {a h : A} {n : ℕ}
+    {y : SchemeAnalytification (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k A))))}
+    (hy : y.point ∈ V) (h0 : toAffine y h ≠ 0)
+    (hf : (Spec (CommRingCat.of A)).evaluation V y.point hy f *
+      (Spec (CommRingCat.of A)).Γevaluation y.point
+        ((Scheme.ΓSpecIso (CommRingCat.of A)).inv h) ^ n =
+      (Spec (CommRingCat.of A)).Γevaluation y.point
+        ((Scheme.ΓSpecIso (CommRingCat.of A)).inv a)) :
+    evalAt V f y hy = toAffine y a / toAffine y h ^ n := by
+  refine eq_div_of_mul_eq (pow_ne_zero n h0) ?_
+  rw [toAffine_apply, toAffine_apply, ← map_pow, ← map_mul]
+  exact congrArg y.seminorm hf
+
 /-- The image under `toAffine` of a generating open set of the analytification of the scheme
 `Spec A` is open: near each of its points the section is a fraction `a / h ^ n`, and the condition
 `|a| / |h| ^ n ∈ W` with `|h| ≠ 0` is open for pointwise convergence. -/
@@ -401,11 +401,7 @@ private theorem isOpen_image_toAffine (V : (Spec (CommRingCat.of A)).Opens)
     obtain ⟨hzV, hz⟩ := hf (ofAffine z).point
       (fun hmem ↦ hz0 ((AffineAnalytification.mem_toPrimeSpectrum_asIdeal z h).mp hmem))
     refine ⟨ofAffine z, ⟨hzV, ?_⟩, toAffine_ofAffine z⟩
-    have := congrArg (ofAffine z).seminorm hz
-    rw [map_mul, map_pow, ofAffine_seminorm_Γevaluation, ofAffine_seminorm_Γevaluation] at this
-    have hzW' : z a / z h ^ n ∈ W := hzW
-    convert hzW' using 1
-    exact eq_div_of_mul_eq (pow_ne_zero n hz0) this
+    rwa [evalAt_eq_toAffine_div hzV (by rwa [toAffine_ofAffine]) hz, toAffine_ofAffine]
   · exact ((AffineAnalytification.continuous_eval a).continuousOn.div
       ((AffineAnalytification.continuous_eval h).pow n).continuousOn
       fun z hz ↦ pow_ne_zero n hz).isOpen_inter_preimage
@@ -414,12 +410,7 @@ private theorem isOpen_image_toAffine (V : (Spec (CommRingCat.of A)).Opens)
     have hy0 : toAffine y h ≠ 0 := by
       rw [toAffine_apply]
       exact (map_ne_zero y.seminorm).mpr (Scheme.Spec.Γevaluation_eq_zero_iff.not.mpr hh)
-    have := congrArg y.seminorm hy
-    rw [map_mul, map_pow, ← toAffine_apply, ← toAffine_apply] at this
-    have hW' : toAffine y a / toAffine y h ^ n ∈ W := by
-      convert hyW using 1
-      exact (eq_div_of_mul_eq (pow_ne_zero n hy0) this).symm
-    exact ⟨hy0, hW'⟩
+    exact ⟨hy0, by rwa [evalAt_eq_toAffine_div hyV hy0 hy] at hyW⟩
 
 private theorem isInducing_toAffine : IsInducing (toAffine (k := k) (A := A)) := by
   refine ⟨le_antisymm (continuous_iff_le_induced.mp continuous_toAffine) ?_⟩
@@ -482,7 +473,7 @@ theorem toSpectrum_specHomeomorph
   Spectrum.ext fun c ↦ by
     rw [AffineAnalytification.toSpectrum_apply, toSpectrum_apply]
     exact (toAffine_apply y _).trans
-      (congrArg y.seminorm (algebraMap_residueField_spec y.point c)).symm
+      (congrArg y.seminorm (Scheme.Spec.algebraMap_residueField_apply k (.of A) y.point c)).symm
 
 end Spec
 
