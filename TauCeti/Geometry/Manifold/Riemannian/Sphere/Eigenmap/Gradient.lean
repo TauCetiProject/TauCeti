@@ -194,13 +194,13 @@ theorem sum_mvfderiv_mul_mvfderiv (x : Sₘ) (v w : TangentSpace (𝓡 m) x) :
     ∑ i, mvfderiv (𝓡 m) (toContinuousMap m d (b i)) x v *
         mvfderiv (𝓡 m) (toContinuousMap m d (b i)) x w =
       (d : ℝ) * (d + m - 1) * Fintype.card ι / (m * (volₘ).real univ) * ⟪v, w⟫_ℝ := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · obtain rfl : v = 0 := Subsingleton.elim (α := EuclideanSpace ℝ (Fin 0)) v 0
-    simp
-  obtain ⟨c, hc⟩ := exists_form_eq b hm x
   have hdim : finrank ℝ (TangentSpace (𝓡 m) x) = m := by
     rw [TauCeti.finrank_tangentSpace]
     simp
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · obtain rfl : v = 0 := finrank_zero_iff_forall_zero.mp hdim v
+    simp
+  obtain ⟨c, hc⟩ := exists_form_eq b hm x
   have htrace : c * m = (d : ℝ) * (d + m - 1) * Fintype.card ι / (volₘ).real univ := by
     have hh := congrArg (LinearMap.BilinMap.metricTrace (W := TangentSpace (𝓡 m) x) (N := ℝ)) hc
     simp only [map_smul, smul_eq_mul, LinearMap.BilinMap.metricTrace_inner, hdim] at hh
