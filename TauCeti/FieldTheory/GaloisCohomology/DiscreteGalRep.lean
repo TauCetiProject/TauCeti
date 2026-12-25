@@ -31,6 +31,10 @@ ring `R`:
   `galRepOfModuleEquiv_smul`, and `galRepOfModuleH0Equiv` / `H1Equiv` / `H2Equiv`.
 * `TauCeti.galRepOfModuleMap`: the morphism of an equivariant `R`-linear map, with
   `galRepOfModuleH1Equiv_explicitCoeff1` its effect on degree-one cohomology.
+* `TauCeti.map_smul_of_hom_galRepOfModule` and `TauCeti.resMap_galRepOfModuleH2Equiv`: for fields
+  `K` and `L` and corresponding homomorphisms `φ : G_L → G_K` and `ψ : Gal(Lˢ/L) → Gal(Kˢ/K)`, the
+  map under a morphism of coefficients along `φ` is equivariant along `ψ`, and in degree two
+  Mathlib's map `resMap` is the pullback along `ψ` on the explicit models.
 -/
 
 public noncomputable section
@@ -69,6 +73,12 @@ instance : DiscreteTopology (galRepOfModule R F M).V :=
 /-- The coefficient dictionary `M ≃+ (galRepOfModule R F M).V`. -/
 def galRepOfModuleEquiv : M ≃+ (galRepOfModule R F M).V :=
   AddEquiv.refl M
+
+/-- The coefficient dictionary commutes with the scalars. -/
+@[simp]
+theorem galRepOfModuleEquiv_map_smul (c : R) (x : M) :
+    galRepOfModuleEquiv R F M (c • x) = c • galRepOfModuleEquiv R F M x :=
+  (rfl)
 
 /-- Finiteness of `(galRepOfModule R F M).V` when `M` is finite. -/
 instance [Finite M] : Finite (galRepOfModule R F M).V :=
@@ -273,5 +283,112 @@ theorem galRepOfModuleH2Equiv_apply (x : H2 (AbsoluteGaloisGroup F) M) :
   rw [galRepOfModuleH2Equiv, AddEquiv.trans_apply, explicitMap2Equiv_apply]
 
 end Module
+
+section Naturality
+
+variable {K L : Type u} [Field K] [Field L]
+  {M : Type u} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+  [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
+
+attribute [local instance] TopRep.distribMulAction
+
+omit [ContinuousSMul (AbsoluteGaloisGroup K) M] in
+/-- Let `φ : G_L → G_K` be a homomorphism that corresponds to the map
+`ψ : Gal(Lˢ/L) → Gal(Kˢ/K)` under restriction to the separable closures. Let `F` be a morphism of
+coefficients along `φ` with underlying map `f : M → N`. Then `f` is equivariant along `ψ`. -/
+theorem map_smul_of_hom_galRepOfModule (R : Type*) [Ring R] [TopologicalSpace R] [Module R M]
+    [SMulCommClass (AbsoluteGaloisGroup K) R M] [ContinuousSMul R M]
+    {N : Type u} [AddCommGroup N] [Module R N] [TopologicalSpace N] [DiscreteTopology N]
+    [DistribMulAction (AbsoluteGaloisGroup L) N] [SMulCommClass (AbsoluteGaloisGroup L) R N]
+    [ContinuousSMul R N]
+    {φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K}
+    {ψ : AbsoluteGaloisGroup L → AbsoluteGaloisGroup K}
+    (hφψ : ∀ g : Field.absoluteGaloisGroup L,
+      absoluteGaloisGroupRestrictEquiv K (φ g) = ψ (absoluteGaloisGroupRestrictEquiv L g))
+    (F : TopRep.res φ (galRepOfModule R K M) ⟶ galRepOfModule R L N)
+    (f : M → N)
+    (hFf : ∀ m, F.hom (galRepOfModuleEquiv R K M m) = galRepOfModuleEquiv R L N (f m))
+    (g : AbsoluteGaloisGroup L) (m : M) :
+    f (ψ g • m) = g • f m := by
+  obtain ⟨h, rfl⟩ := (absoluteGaloisGroupRestrictEquiv L).surjective g
+  refine (galRepOfModuleEquiv R L N).injective ?_
+  rw [← hφψ, ← hFf, galRepOfModuleEquiv_smul, galRepOfModuleEquiv_smul, ← hFf]
+  exact (congrArg F.hom
+    (ContRepresentation.restrict_apply_apply (galRepOfModule R K M).ρ φ h _).symm).trans
+      (TopRep.hom_comm_apply F h _)
+
+/-- **Naturality of the comparison of the two models in degree two.** Let `φ : G_L → G_K` and
+`ψ : Gal(Lˢ/L) → Gal(Kˢ/K)` be continuous homomorphisms that correspond under restriction to the
+separable closures. Let `F` be a morphism of coefficients along `φ` with underlying additive map
+`f`. Then `resMap` of `F` on canonical continuous cohomology is the pullback along `ψ` and `f` on
+the explicit models. For a field extension `L/K` this applies to
+`φ = Field.absoluteGaloisGroup.map (algebraMap K L)` and `ψ = absoluteGaloisGroupMap τ` for an
+embedding `τ` as in `TauCeti.exists_absoluteGaloisGroupMap_eq_map`. -/
+theorem resMap_galRepOfModuleH2Equiv
+    (R : Type*) [Ring R] [TopologicalSpace R] [Module R M]
+    [SMulCommClass (AbsoluteGaloisGroup K) R M] [ContinuousSMul R M]
+    {N : Type u} [AddCommGroup N] [Module R N] [TopologicalSpace N] [DiscreteTopology N]
+    [DistribMulAction (AbsoluteGaloisGroup L) N] [SMulCommClass (AbsoluteGaloisGroup L) R N]
+    [ContinuousSMul R N] [ContinuousSMul (AbsoluteGaloisGroup L) N]
+    {φ : Field.absoluteGaloisGroup L →ₜ* Field.absoluteGaloisGroup K}
+    {ψ : AbsoluteGaloisGroup L →ₜ* AbsoluteGaloisGroup K}
+    (hφψ : ∀ g : Field.absoluteGaloisGroup L,
+      absoluteGaloisGroupRestrictEquiv K (φ g) = ψ (absoluteGaloisGroupRestrictEquiv L g))
+    (F : TopRep.res (φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K)
+      (galRepOfModule R K M) ⟶ galRepOfModule R L N)
+    (f : M →+ N)
+    (hFf : ∀ m, F.hom (galRepOfModuleEquiv R K M m) = galRepOfModuleEquiv R L N (f m))
+    (x : H2 (AbsoluteGaloisGroup K) M) :
+    (_root_.ContinuousCohomology.resMap φ F 2).hom (galRepOfModuleH2Equiv R K M x) =
+      galRepOfModuleH2Equiv R L N (explicitMap2 (AbsoluteGaloisGroup K) M
+        (AbsoluteGaloisGroup L) N ψ f continuous_of_discreteTopology
+        (map_smul_of_hom_galRepOfModule R
+          (φ := (φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K))
+          (ψ := ⇑ψ) hφψ F f hFf) x) := by
+  have hf := map_smul_of_hom_galRepOfModule R
+    (φ := (φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K)) (ψ := ⇑ψ) hφψ F f hFf
+  let X : TopRep R (Field.absoluteGaloisGroup K) := galRepOfModule R K M
+  let Y : TopRep R (Field.absoluteGaloisGroup L) := galRepOfModule R L N
+  have : ContinuousSMul (Field.absoluteGaloisGroup K) X.V :=
+    (isSmoothDiscrete_galRepOfModule R K M).continuousSMul
+  have : ContinuousSMul (Field.absoluteGaloisGroup L) Y.V :=
+    (isSmoothDiscrete_galRepOfModule R L N).continuousSMul
+  let eM : M ≃+ X.V := galRepOfModuleEquiv R K M
+  let eN : N ≃+ Y.V := galRepOfModuleEquiv R L N
+  let q : X.V →+ Y.V := (eN.toAddMonoidHom.comp f).comp eM.symm.toAddMonoidHom
+  have hF (m : X.V) : F.hom m = q m := by
+    obtain ⟨m, rfl⟩ := eM.surjective m
+    exact (hFf m).trans (congrArg (fun k ↦ eN (f k)) (eM.symm_apply_apply m).symm)
+  let r := (absoluteGaloisGroupRestrictEquiv K).toContinuousMonoidHom
+  let s := (absoluteGaloisGroupRestrictEquiv L).toContinuousMonoidHom
+  have h₀ (g : Field.absoluteGaloisGroup K) (m : M) : eM.toAddMonoidHom (r g • m) =
+      g • eM.toAddMonoidHom m :=
+    (galRepOfModuleEquiv_smul R K M g m).trans (TopRep.distribMulAction_smul _ g _).symm
+  have h₁ (g : Field.absoluteGaloisGroup L) (m : X.V) : q (φ g • m) = g • q m := by
+    rw [← hF, ← hF, TopRep.distribMulAction_smul, TopRep.distribMulAction_smul]
+    exact (congrArg F.hom (ContRepresentation.restrict_apply_apply X.ρ
+      (φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) g m).symm).trans
+        (TopRep.hom_comm_apply F g m)
+  have h₂ (g : Field.absoluteGaloisGroup L) (n : N) : eN.toAddMonoidHom (s g • n) =
+      g • eN.toAddMonoidHom n :=
+    (galRepOfModuleEquiv_smul R L N g n).trans (TopRep.distribMulAction_smul _ g _).symm
+  have hsplit := (explicitMap2_comp (AbsoluteGaloisGroup K) M (Field.absoluteGaloisGroup K) X.V
+    r eM.toAddMonoidHom continuous_of_discreteTopology h₀ (Field.absoluteGaloisGroup L) Y.V
+    φ q continuous_of_discreteTopology h₁).symm.trans <|
+    (explicitMap2_congr_of_eq (AbsoluteGaloisGroup K) M (Field.absoluteGaloisGroup L) Y.V
+      (r.comp φ) (ψ.comp s) (q.comp eM.toAddMonoidHom) (eN.toAddMonoidHom.comp f)
+      (hf := continuous_of_discreteTopology)
+      (hq := continuous_of_discreteTopology) (hφ := r.comp_map_smul φ eM.toAddMonoidHom q h₀ h₁)
+      (hψ := ψ.comp_map_smul s f eN.toAddMonoidHom hf h₂)
+      (ContinuousMonoidHom.ext hφψ)
+      (AddMonoidHom.ext fun m ↦ congrArg (fun k ↦ eN (f k)) (eM.symm_apply_apply m))).trans
+      (explicitMap2_comp (AbsoluteGaloisGroup K) M (AbsoluteGaloisGroup L) N
+        ψ f continuous_of_discreteTopology hf (Field.absoluteGaloisGroup L) Y.V
+        s eN.toAddMonoidHom continuous_of_discreteTopology h₂)
+  rw [galRepOfModuleH2Equiv_apply, galRepOfModuleH2Equiv_apply]
+  refine (X.explicitH2AddEquivContinuousCohomologyOfDiscrete_map Y φ F q hF _).trans ?_
+  exact congrArg Y.explicitH2AddEquivContinuousCohomologyOfDiscrete (DFunLike.congr_fun hsplit x)
+
+end Naturality
 
 end TauCeti
