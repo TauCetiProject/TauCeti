@@ -48,8 +48,8 @@ for the Shannon entropy of a probability measure in natural units, with `H(0) = 
 
 These bounds also hold for additive convolution on countable discrete additive monoids.
 For walks on groups, subadditivity and monotonicity underlie the limit formula for Avez
-entropy, the second one taking care of steps of infinite entropy, and concavity shows that the
-entropy increments of the walk converge to the Avez entropy.
+entropy, the second one taking care of steps of infinite entropy, and, when `H(μ) < ∞`, concavity
+shows that the entropy increments of the walk converge to the Avez entropy.
 
 The Kaimanovich–Vershik inequality is proved with conditional entropies, without cancelling
 `H(α)`, which may be infinite: for independent `A`, `B`, `C`, left cancellation gives

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.PartitionEntropy.Convolution
+import TauCeti.Analysis.SpecificLimits.Cesaro.ENNReal
 import TauCeti.Analysis.Subadditive
 
 /-!
@@ -173,49 +174,19 @@ theorem tendsto_avezEntropy [IsLeftCancelMul M] (μ : Measure M) [IsZeroOrProbab
 
 section Increment
 
-/-- For a probability measure (or the zero measure) of finite entropy on a countable discrete
-left-cancellative monoid, every entropy increment `H(μ^{*(m+1)}) - H(μ^{*m})` is at least the
-Avez entropy. -/
-theorem avezEntropy_le_countablePartitionEntropy_mconvolutionPower_succ_sub [IsLeftCancelMul M]
-    (μ : Measure M) [IsZeroOrProbabilityMeasure μ] (hμ : countablePartitionEntropy μ id ≠ ∞)
-    (m : ℕ) :
-    μ.avezEntropy ≤ countablePartitionEntropy (μ.mconvolutionPower (m + 1)) id -
-      countablePartitionEntropy (μ.mconvolutionPower m) id := by
-  set d := countablePartitionEntropy (μ.mconvolutionPower (m + 1)) id -
-    countablePartitionEntropy (μ.mconvolutionPower m) id
-  set C := countablePartitionEntropy (μ.mconvolutionPower m) id
-  have hanti := antitone_countablePartitionEntropy_mconvolutionPower_succ_sub μ
-  -- Increments after time `m` are at most `d`, so `H(μ^{*(m+k)}) ≤ C + k d`.
-  have hle (k : ℕ) : countablePartitionEntropy (μ.mconvolutionPower (m + k)) id ≤ C + k * d := by
-    induction k with
-    | zero => simp [C]
-    | succ k ih =>
-      calc countablePartitionEntropy (μ.mconvolutionPower (m + (k + 1))) id
-          ≤ (countablePartitionEntropy (μ.mconvolutionPower (m + k + 1)) id -
-              countablePartitionEntropy (μ.mconvolutionPower (m + k)) id) +
-            countablePartitionEntropy (μ.mconvolutionPower (m + k)) id := le_tsub_add
-        _ ≤ d + (C + k * d) := add_le_add (hanti (Nat.le_add_right m k)) ih
-        _ = C + (k + 1 : ℕ) * d := by push_cast; ring
-  -- Hence `h(μ) ≤ C / (m + k + 1) + d` for every `k`, and `C / (m + k + 1) → 0`.
-  have hbound (k : ℕ) : μ.avezEntropy ≤ C * ((m + k + 1 : ℕ) : ℝ≥0∞)⁻¹ + d := by
-    have hk : ((k + 1 : ℕ) : ℝ≥0∞) ≤ ((m + k + 1 : ℕ) : ℝ≥0∞) := by exact_mod_cast (by omega)
-    rw [← div_eq_mul_inv]
-    calc μ.avezEntropy
-        ≤ countablePartitionEntropy (μ.mconvolutionPower (m + k + 1)) id / (m + k + 1 : ℕ) :=
-          μ.avezEntropy_le_div (Nat.add_one_pos (m + k))
-      _ ≤ (C + (k + 1 : ℕ) * d) / (m + k + 1 : ℕ) := by gcongr; exact hle (k + 1)
-      _ = C / (m + k + 1 : ℕ) + (k + 1 : ℕ) * d / (m + k + 1 : ℕ) := ENNReal.add_div
-      _ ≤ C / (m + k + 1 : ℕ) + d := by
-        gcongr
-        refine ENNReal.div_le_of_le_mul ?_
-        rw [mul_comm]
-        gcongr
-  have hN : Tendsto (fun k : ℕ ↦ m + k + 1) atTop atTop :=
-    tendsto_atTop_mono (fun k ↦ (Nat.le_add_left k m).trans (Nat.le_add_right _ 1)) tendsto_id
-  have hlim : Tendsto (fun k : ℕ ↦ C * ((m + k + 1 : ℕ) : ℝ≥0∞)⁻¹ + d) atTop (𝓝 (C * 0 + d)) :=
-    (ENNReal.Tendsto.const_mul (ENNReal.tendsto_inv_nat_nhds_zero.comp hN)
-      (.inr (countablePartitionEntropy_mconvolutionPower_ne_top μ hμ m))).add tendsto_const_nhds
-  simpa using ge_of_tendsto' hlim hbound
+/-- `H(μ^{*(n+k)}) - H(μ^{*n})` telescopes into the `k` entropy increments after time `n`. -/
+private theorem countablePartitionEntropy_mconvolutionPower_add_sub_eq_sum [IsLeftCancelMul M]
+    (μ : Measure M) [IsZeroOrProbabilityMeasure μ] (n k : ℕ) :
+    countablePartitionEntropy (μ.mconvolutionPower (n + k)) id -
+      countablePartitionEntropy (μ.mconvolutionPower n) id =
+        ∑ j ∈ Finset.range k, (countablePartitionEntropy (μ.mconvolutionPower (n + j + 1)) id -
+          countablePartitionEntropy (μ.mconvolutionPower (n + j)) id) := by
+  have hmono := monotone_countablePartitionEntropy_mconvolutionPower μ
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Finset.sum_range_succ, ← ih, ← add_assoc, add_comm (_ - _ : ℝ≥0∞),
+      tsub_add_tsub_cancel (hmono (Nat.le_add_right _ _)) (hmono (Nat.le_add_right _ _))]
 
 /-- For a probability measure (or the zero measure) of finite entropy on a countable discrete
 left-cancellative monoid, the Avez entropy is the infimum of the entropy increments
@@ -223,9 +194,33 @@ left-cancellative monoid, the Avez entropy is the infimum of the entropy increme
 theorem avezEntropy_eq_iInf_countablePartitionEntropy_mconvolutionPower_succ_sub [IsLeftCancelMul M]
     (μ : Measure M) [IsZeroOrProbabilityMeasure μ] (hμ : countablePartitionEntropy μ id ≠ ∞) :
     μ.avezEntropy = ⨅ n : ℕ, (countablePartitionEntropy (μ.mconvolutionPower (n + 1)) id -
-      countablePartitionEntropy (μ.mconvolutionPower n) id) :=
-  le_antisymm (le_iInf (avezEntropy_le_countablePartitionEntropy_mconvolutionPower_succ_sub μ hμ))
-    (iInf_countablePartitionEntropy_mconvolutionPower_succ_sub_le_avezEntropy μ)
+      countablePartitionEntropy (μ.mconvolutionPower n) id) := by
+  -- `H(μ^{*n})` is the sum of the first `n` increments, which are antitone, so by Cesàro
+  -- `H(μ^{*n}) / n` tends to their infimum as well as to `h(μ)`.
+  have hsum (n : ℕ) : countablePartitionEntropy (μ.mconvolutionPower n) id =
+      ∑ j ∈ Finset.range n, (countablePartitionEntropy (μ.mconvolutionPower (j + 1)) id -
+        countablePartitionEntropy (μ.mconvolutionPower j) id) := by
+    simpa [countablePartitionEntropy_dirac] using
+      countablePartitionEntropy_mconvolutionPower_add_sub_eq_sum μ 0 n
+  have hc0 : countablePartitionEntropy (μ.mconvolutionPower (0 + 1)) id -
+      countablePartitionEntropy (μ.mconvolutionPower 0) id ≠ ∞ :=
+    ne_top_of_le_ne_top (by rwa [zero_add, mconvolutionPower_one]) tsub_le_self
+  refine tendsto_nhds_unique (tendsto_avezEntropy μ) ?_
+  exact (ENNReal.tendsto_sum_range_div_of_antitone
+    (antitone_countablePartitionEntropy_mconvolutionPower_succ_sub μ) hc0).congr fun n ↦ by
+      rw [← hsum]
+
+/-- For a probability measure (or the zero measure) of finite entropy on a countable discrete
+left-cancellative monoid, every entropy increment `H(μ^{*(m+1)}) - H(μ^{*m})` is at least the
+Avez entropy. -/
+theorem avezEntropy_le_countablePartitionEntropy_mconvolutionPower_succ_sub [IsLeftCancelMul M]
+    (μ : Measure M) [IsZeroOrProbabilityMeasure μ] (hμ : countablePartitionEntropy μ id ≠ ∞)
+    (m : ℕ) :
+    μ.avezEntropy ≤ countablePartitionEntropy (μ.mconvolutionPower (m + 1)) id -
+      countablePartitionEntropy (μ.mconvolutionPower m) id :=
+  (avezEntropy_eq_iInf_countablePartitionEntropy_mconvolutionPower_succ_sub μ hμ).trans_le
+    (iInf_le (fun n : ℕ ↦ countablePartitionEntropy (μ.mconvolutionPower (n + 1)) id -
+      countablePartitionEntropy (μ.mconvolutionPower n) id) m)
 
 /-- **Entropy increments converge to the Avez entropy.** For a probability measure (or the zero
 measure) of finite entropy on a countable discrete left-cancellative monoid, the increments
@@ -244,18 +239,8 @@ theorem tendsto_countablePartitionEntropy_mconvolutionPower_add_sub [IsLeftCance
     (k : ℕ) :
     Tendsto (fun n : ℕ ↦ countablePartitionEntropy (μ.mconvolutionPower (n + k)) id -
       countablePartitionEntropy (μ.mconvolutionPower n) id) atTop (𝓝 (k * μ.avezEntropy)) := by
-  have hmono := monotone_countablePartitionEntropy_mconvolutionPower μ
   -- Telescope the difference into `k` consecutive increments.
-  have htel (n : ℕ) : countablePartitionEntropy (μ.mconvolutionPower (n + k)) id -
-      countablePartitionEntropy (μ.mconvolutionPower n) id =
-        ∑ j ∈ Finset.range k, (countablePartitionEntropy (μ.mconvolutionPower (n + j + 1)) id -
-          countablePartitionEntropy (μ.mconvolutionPower (n + j)) id) := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [Finset.sum_range_succ, ← ih, ← add_assoc, add_comm (_ - _ : ℝ≥0∞),
-        tsub_add_tsub_cancel (hmono (Nat.le_add_right _ _)) (hmono (Nat.le_add_right _ _))]
-  simp_rw [htel]
+  simp_rw [countablePartitionEntropy_mconvolutionPower_add_sub_eq_sum μ _ k]
   have hj (j : ℕ) : Tendsto (fun n : ℕ ↦
       countablePartitionEntropy (μ.mconvolutionPower (n + j + 1)) id -
         countablePartitionEntropy (μ.mconvolutionPower (n + j)) id) atTop (𝓝 μ.avezEntropy) :=
