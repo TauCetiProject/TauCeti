@@ -69,6 +69,8 @@ an algebra are those of the whole algebra.
 * `Representation.isIrreducible_of_linearEquiv`: irreducibility transports along an
   equivariant linear equivalence.
 * `Representation.Equiv.isIrreducible`: the same for Mathlib's bundled `Representation.Equiv`.
+* `Representation.not_isIrreducible_prod`: a product of two nonzero representations is not
+  irreducible.
 * `Representation.IsIrreducible.nonempty_equiv_of_ne_zero`: a nonzero intertwining map between
   irreducible representations makes them equivalent.
 * `Representation.isIrreducible_toRepresentation_of_isAtom`: an atom of the lattice of
@@ -251,6 +253,19 @@ theorem IsIrreducible.nonempty_equiv_of_ne_zero {W : Type*} [AddCommGroup W] [Mo
     {ρ : Representation k G V} {σ : Representation k G W} [ρ.IsIrreducible] [σ.IsIrreducible]
     (f : IntertwiningMap ρ σ) (hf : f ≠ 0) : Nonempty (ρ.Equiv σ) :=
   ⟨f.ofBijective ((bijective_or_eq_zero f).resolve_right hf)⟩
+
+/-- **A product of two nonzero representations is not irreducible.** -/
+theorem not_isIrreducible_prod {W : Type*} [AddCommGroup W] [Module k W] [Nontrivial V]
+    [Nontrivial W] (ρ : Representation k G V) (σ : Representation k G W) :
+    ¬ (ρ.prod σ).IsIrreducible := by
+  intro h
+  -- The first projection kills the second factor, and it is not zero.
+  rcases IsIrreducible.injective_or_eq_zero (IntertwiningMap.fst k ρ σ) with hf | hf
+  · obtain ⟨w, hw⟩ := exists_ne (0 : W)
+    refine hw (congrArg Prod.snd (hf (a₁ := (0, w)) (a₂ := 0) ?_))
+    simp
+  · obtain ⟨v, hv⟩ := exists_ne (0 : V)
+    exact hv (by simpa using DFunLike.congr_fun hf (v, 0))
 
 /-- A subrepresentation that is an **atom** of the lattice of subrepresentations -- nonzero, with
 no subrepresentation strictly between it and zero -- carries an irreducible representation.  The
