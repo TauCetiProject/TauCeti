@@ -5,7 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.JointRegularity
+public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.ParameterJets
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.Basic
 public import TauCeti.Analysis.Normed.Operator.NormedSpace
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic

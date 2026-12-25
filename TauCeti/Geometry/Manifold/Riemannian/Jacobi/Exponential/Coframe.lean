@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Metric
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Parallel.Joint
-public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.ParameterJets
+public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.RadialFrame
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
