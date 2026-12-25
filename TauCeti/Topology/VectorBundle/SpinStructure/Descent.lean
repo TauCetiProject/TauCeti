@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Compactness.Paracompact
-public import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 public import TauCeti.Topology.FiberBundle.Principal.Trivialization.Basic
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian

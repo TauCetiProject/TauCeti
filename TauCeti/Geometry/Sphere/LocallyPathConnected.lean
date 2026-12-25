@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Analysis.Normed.Module.Ball.RadialEquiv
-import TauCeti.Topology.Connected.LocallyPathConnected
 
 /-!
 # Spheres in normed spaces are locally path-connected

@@ -82,20 +82,8 @@ theorem fiberOrientation_eq_of_isPreconnected {G' : Type*} [Group G'] [Topologic
     (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) {A : Set X} (hA : IsPreconnected A)
     {x y : X} (hx : x ∈ A) (hy : y ∈ A) (h : s.fiberOrientation o x = t.fiberOrientation o x) :
     s.fiberOrientation o y = t.fiberOrientation o y := by
-  have : PreconnectedSpace A := isPreconnected_iff_preconnectedSpace.1 hA
-  have : Nonempty X := ⟨x⟩
-  have hn : Fintype.card (Fin n) = finrank ℝ F := (Fintype.card_fin n).trans s.finrank_model.symm
-  let ι : C(A, X) := ⟨(↑), continuous_subtypeVal⟩
-  have hs (z : A) : (s.orientation hρ o).pullback ι z = s.fiberOrientation o z :=
-    (VectorBundleOrientation.pullback_apply ..).trans (s.orientation_apply hρ o z)
-  have ht (z : A) : (t.orientation hρ' o).pullback ι z = t.fiberOrientation o z :=
-    (VectorBundleOrientation.pullback_apply ..).trans (t.orientation_apply hρ' o z)
-  rcases VectorBundleOrientation.eq_or_eq_neg hn ((s.orientation hρ o).pullback ι)
-    ((t.orientation hρ' o).pullback ι) with h' | h'
-  · exact (hs ⟨y, hy⟩).symm.trans ((DFunLike.congr_fun h' _).trans (ht ⟨y, hy⟩))
-  · have hneg : s.fiberOrientation o x = -t.fiberOrientation o x :=
-      (hs ⟨x, hx⟩).symm.trans <| (DFunLike.congr_fun h' _).trans <|
-        (VectorBundleOrientation.neg_apply ..).trans (congrArg Neg.neg (ht ⟨x, hx⟩))
-    exact absurd (h.symm.trans hneg) (Module.Ray.ne_neg_self _)
+  simpa only [orientation_apply] using
+    (s.orientation hρ o).apply_eq_of_isPreconnected (t.orientation hρ' o) hA hx hy
+      (by simpa only [orientation_apply] using h)
 
 end TauCeti.OrthonormalFrameLift

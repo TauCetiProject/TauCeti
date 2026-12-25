@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Ray
 public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.VectorBundle.Constructions
 import TauCeti.Topology.ContinuousOn.Prod
-import TauCeti.Topology.FiberBundle.Pullback
 import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.Smul
 
