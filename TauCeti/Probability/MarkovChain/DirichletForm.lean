@@ -60,6 +60,8 @@ reversible chain and Cheeger's inequality.
 * `ProbabilityTheory.Kernel.dirichletBilinForm`: the bilinear Dirichlet form `E(f, g)`.
 * `ProbabilityTheory.Kernel.mul_dirichletForm_rpow_div_two_le_dirichletBilinForm`: the
   Stroock–Varopoulos inequality `4 (q - 1) / q² · E(g ^ (q / 2)) ≤ E(g, g ^ (q - 1))`.
+* `ProbabilityTheory.Kernel.dirichletBilinForm_sq_div_le_dirichletForm`: Picone's inequality
+  `E(f² / u, u) ≤ E(f)` for a nonnegative `u`.
 * `ProbabilityTheory.Kernel.Invariant.dirichletForm_eq_sum_sub_sum_mulVec`: for an invariant `π`,
   `E(f) = ⟨f, f⟩_π - ⟨f, P f⟩_π`.
 * `ProbabilityTheory.Kernel.IsReversible.dirichletBilinForm_eq_sum_sub_sum_mulVec`: for a
@@ -365,6 +367,32 @@ theorem mul_dirichletForm_rpow_div_two_le_dirichletBilinForm {g : S → ℝ} (hg
   gcongr (∑ x, ∑ y, ?_ * _ * _) / _ with x _ y _
   rw [mul_comm (g x - g y)]
   exact Real.mul_sq_rpow_div_two_sub_rpow_div_two_le (hg y) (hg x) hq
+
+/-- The two-point form of Picone's inequality. The hypotheses say that a fraction with denominator
+`0` is `0 / 0`. -/
+private theorem sq_div_sub_sq_div_mul_sub_le {a b s t : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (has : a = 0 → s = 0) (hbt : b = 0 → t = 0) :
+    (s ^ 2 / a - t ^ 2 / b) * (a - b) ≤ (s - t) ^ 2 := by
+  rcases ha.eq_or_lt with rfl | ha
+  · rcases hb.eq_or_lt with rfl | hb
+    · simp [has rfl, hbt rfl]
+    · simp [has rfl, hb.ne']
+  rcases hb.eq_or_lt with rfl | hb
+  · simp [hbt rfl, ha.ne']
+  have h : (s - t) ^ 2 - (s ^ 2 / a - t ^ 2 / b) * (a - b) = a * b * (s / a - t / b) ^ 2 := by
+    field_simp
+    ring
+  have : 0 ≤ a * b * (s / a - t / b) ^ 2 := by positivity
+  linarith
+
+/-- **Picone's inequality.** For a nonnegative function `u` and a function `f` vanishing wherever
+`u` does, `E(f² / u, u) ≤ E(f)`, for every kernel and every measure. -/
+theorem dirichletBilinForm_sq_div_le_dirichletForm {f u : S → ℝ} (hu : 0 ≤ u)
+    (hfu : ∀ x, u x = 0 → f x = 0) :
+    κ.dirichletBilinForm π (fun x => f x ^ 2 / u x) u ≤ κ.dirichletForm π f := by
+  rw [dirichletForm_def, dirichletBilinForm_apply]
+  gcongr (∑ x, ∑ y, ?_ * _ * _) / _ with x _ y _
+  exact sq_div_sub_sq_div_mul_sub_le (hu x) (hu y) (hfu x) (hfu y)
 
 end BilinForm
 
