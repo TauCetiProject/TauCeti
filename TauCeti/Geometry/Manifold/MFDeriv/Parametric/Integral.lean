@@ -109,17 +109,6 @@ theorem contMDiff_intervalIntegral {n : ℕ∞} [IsManifold I n M]
 
 section Slice
 
-/-- For a curve `γ`, the partial derivative at `(0, t)` of `(s, t) ↦ γ s` in the direction of `s`
-is the velocity of `γ` at `0`. -/
-private theorem mfderiv_comp_fst_apply_one_zero {γ : ℝ → M} (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ 0)
-    (t : ℝ) :
-    mfderiv 𝓘(ℝ, ℝ × ℝ) I (γ ∘ Prod.fst) ((0 : ℝ), t) (1, 0) = curveVelocity I γ 0 := by
-  have h : HasMFDerivAt 𝓘(ℝ, ℝ × ℝ) I (γ ∘ Prod.fst) ((0 : ℝ), t)
-      ((mfderiv 𝓘(ℝ, ℝ) I γ 0).comp (ContinuousLinearMap.fst ℝ ℝ ℝ)) :=
-    hγ.hasMFDerivAt.comp ((0 : ℝ), t) (hasFDerivAt_fst.hasMFDerivAt)
-  rw [h.mfderiv, curveVelocity_apply]
-  rfl
-
 variable [IsManifold I 1 M] [BoundarylessManifold I M]
 
 /-- For a jointly `C¹` time-dependent function `G` and a tangent vector `v`, the function
@@ -128,10 +117,8 @@ theorem continuous_mvfderiv_apply (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(�
     (x : M) (v : TangentSpace I x) : Continuous fun t ↦ mvfderiv I (G t) x v := by
   obtain ⟨γ, rfl, hγ, rfl⟩ := exists_contMDiff_curveVelocity_eq (n := 1) x
     BoundarylessManifold.isInteriorPoint v 0
-  have h := continuous_mvfderiv_apply_mfderiv hG (w := γ ∘ Prod.fst)
-    (hγ.comp contDiff_fst.contMDiff) 0
-  exact h.congr fun t ↦ congrArg (mvfderiv I (G t) (γ 0))
-    (mfderiv_comp_fst_apply_one_zero (hγ.mdifferentiableAt one_ne_zero) t)
+  simpa only [mfderiv_comp_fst_apply_one_zero] using
+    continuous_mvfderiv_apply_mfderiv hG (w := fun z ↦ γ z.1) (hγ.comp contDiff_fst.contMDiff) 0
 
 /-- **Differentiation under the integral on a manifold.** For a jointly `C¹` time-dependent
 function `G`, the differential of `x ↦ ∫_a^b G(t, x) dt` sends a tangent vector `v` to
@@ -143,14 +130,12 @@ theorem mvfderiv_intervalIntegral_apply
   -- Differentiate along a curve with velocity `v`.
   obtain ⟨γ, rfl, hγ, rfl⟩ := exists_contMDiff_curveVelocity_eq (n := 1) x
     BoundarylessManifold.isInteriorPoint v 0
-  have hd := hasDerivAt_intervalIntegral_apply_comp hG (w := γ ∘ Prod.fst)
+  have hd := hasDerivAt_intervalIntegral_apply_comp hG (w := fun z ↦ γ z.1)
     (hγ.comp contDiff_fst.contMDiff) 0 a b
   have hc := hasDerivAt_comp_curve
     (((contMDiff_intervalIntegral (n := 1) hG a b) (γ 0)).mdifferentiableAt one_ne_zero)
     (hasMFDerivAt_curveVelocity (hγ.mdifferentiableAt one_ne_zero))
-  refine (hc.unique hd).trans (intervalIntegral.integral_congr fun t _ ↦ ?_)
-  exact congrArg (mvfderiv I (G t) (γ 0))
-    (mfderiv_comp_fst_apply_one_zero (hγ.mdifferentiableAt one_ne_zero) t)
+  simpa only [mfderiv_comp_fst_apply_one_zero] using hc.unique hd
 
 end Slice
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Flow.Generator
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Dynamics.Flow.MFDeriv
@@ -13,6 +14,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Integral
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Time changes of flows on manifolds
@@ -70,7 +72,16 @@ theorem mfderiv_apply_comp_apply {E' H' N : Type*} [NormedAddCommGroup E'] [Norm
   rw [TauCeti.Manifold.curveVelocity_apply, mfderiv_orbit_apply_one] at hs
   exact hs
 
-variable [IsManifold I 1 M] {g ψ : Flow ℝ M} {h : M → ℝ}
+variable {g ψ : Flow ℝ M} {h : M → ℝ}
+
+/-- For a jointly `C^n` flow `g` and a nowhere vanishing `C^n` function `h`, the function
+`(t, x) ↦ 1 / h(g^t x)` is `C^n`. -/
+theorem contMDiff_uncurry_inv_comp {n : ℕ∞ω} (hg : ContMDiff (𝓘(ℝ).prod I) I n (uncurry g.toFun))
+    (hh : ContMDiff I 𝓘(ℝ) n h) (h0 : ∀ x, h x ≠ 0) :
+    ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry fun t x ↦ (h (g t x))⁻¹) :=
+  (hh.comp hg).inv₀ fun _ ↦ h0 _
+
+variable [IsManifold I 1 M]
 
 /-- **Orbits of a time change.** Let the generator of the flow `ψ` be `h X`, for the generator `X`
 of `g` and a continuous nowhere vanishing function `h`. Then `ψ` reaches `g^t x` from `x` at the
@@ -124,7 +135,7 @@ theorem tangentMap_intervalIntegral_inv
       ⟨g t x, mfderiv I I (g t) x v -
         (∫ s in 0..t, mvfderiv I (fun y ↦ (h (g s y))⁻¹) x v) • ψ.generator I (g t x)⟩ := by
   have hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry fun s y ↦ (h (g s y))⁻¹) :=
-    (hh.comp hg).inv₀ fun _ ↦ h0 _
+    contMDiff_uncurry_inv_comp hg hh h0
   have hσ : MDifferentiableAt I 𝓘(ℝ) (fun y ↦ ∫ s in 0..t, (h (g s y))⁻¹) x :=
     (TauCeti.Manifold.contMDiff_intervalIntegral (n := 1) hG 0 t).mdifferentiableAt one_ne_zero
   have heq : (fun y ↦ ψ (∫ s in 0..t, (h (g s y))⁻¹) y) = g t :=
@@ -142,7 +153,7 @@ theorem tangentMap_intervalIntegral_inv
     rfl
   -- Subtract `c h X` in the fibres.
   have hsub := congrArg (fun p : TangentBundle I M ↦
-    (⟨p.1, p.2 - c • ψ.generator I p.1⟩ : TangentBundle I M)) hd
+    (⟨p.proj, p.snd - c • ψ.generator I p.proj⟩ : TangentBundle I M)) hd
   simp only [tangentMap, add_sub_cancel_right] at hsub
   exact hsub.symm
 

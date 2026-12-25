@@ -201,6 +201,19 @@ variable (I g) in
   norm_stable_le _ hx := hx.elim
   norm_unstable_le _ hx := hx.elim
 
+/-- The derivative `Dg^t` maps the stable subspace at `x ∈ Λ` into the stable subspace at
+`g^t x`. -/
+theorem mfderiv_mem_stable (S : FlowHyperbolicSplitting I g Λ) {x : M} (hx : x ∈ Λ) (t : ℝ)
+    {v : TangentSpace I x} (hv : v ∈ S.stable x) : mfderiv I I (g t) x v ∈ S.stable (g t x) :=
+  S.map_stable x hx t ▸ Submodule.mem_map_of_mem hv
+
+/-- The derivative `Dg^t` maps the unstable subspace at `x ∈ Λ` into the unstable subspace at
+`g^t x`. -/
+theorem mfderiv_mem_unstable (S : FlowHyperbolicSplitting I g Λ) {x : M} (hx : x ∈ Λ) (t : ℝ)
+    {v : TangentSpace I x} (hv : v ∈ S.unstable x) :
+    mfderiv I I (g t) x v ∈ S.unstable (g t x) :=
+  S.map_unstable x hx t ▸ Submodule.mem_map_of_mem hv
+
 /-- The weak unstable and stable subspaces are complementary: `T_xM = (E^u_x ⊕ ℝX(x)) ⊕ E^s_x`. -/
 theorem isCompl_unstable_sup_span (S : FlowHyperbolicSplitting I g Λ) {x : M} (hx : x ∈ Λ) :
     IsCompl (S.unstable x ⊔ Submodule.span ℝ {g.generator I x}) (S.stable x) := by
