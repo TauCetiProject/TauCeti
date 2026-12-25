@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Completion
 public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import TauCeti.Analysis.InnerProductSpace.RankOne
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
@@ -65,6 +66,8 @@ These are the norm estimates behind the Hilbert–Schmidt class of operators: it
   `ContinuousLinearMap.hilbertSchmidtNorm_rankOne`: the rank-one operator
   `InnerProductSpace.rankOne 𝕜 x y = ⟪y, ·⟫ • x` has energy `‖x‖ₑ² ‖y‖ₑ²` and Hilbert–Schmidt
   norm `‖x‖ ‖y‖`.
+* `ContinuousLinearMap.hilbertSchmidtNorm_rankOneDivNormSq`: the normalized rank-one operator
+  `TauCeti.rankOneDivNormSq 𝕜 y x = ‖x‖⁻² ⟪x, ·⟫ • y` has Hilbert–Schmidt norm `‖y‖ / ‖x‖`.
 * `ContinuousLinearMap.hilbertSchmidtEnergy_id` and `ContinuousLinearMap.hilbertSchmidtNorm_id`:
   the identity has energy `#ι` in a Hilbert basis indexed by `ι`, and in finite dimension
   Hilbert–Schmidt norm `√(finrank 𝕜 E)`.
@@ -427,6 +430,15 @@ theorem hilbertSchmidtNorm_rankOne (x : F) (y : E) :
   rw [hilbertSchmidtNorm_eq_sqrt _ b, hilbertSchmidtEnergy_rankOne, ← mul_pow,
     ENNReal.toReal_pow, ENNReal.toReal_mul, toReal_eNorm, toReal_eNorm,
     Real.sqrt_sq (by positivity)]
+
+/-- **Normalized rank-one operators.** The Hilbert–Schmidt norm of
+`TauCeti.rankOneDivNormSq 𝕜 y x = ‖x‖⁻² ⟪x, ·⟫ • y` is `‖y‖ / ‖x‖`, equal to its operator norm
+(`TauCeti.norm_rankOneDivNormSq`). Both sides are `0` for `x = 0`. -/
+@[simp]
+theorem hilbertSchmidtNorm_rankOneDivNormSq (y : F) (x : E) :
+    (TauCeti.rankOneDivNormSq 𝕜 y x).hilbertSchmidtNorm = ‖y‖ / ‖x‖ := by
+  rw [← TauCeti.norm_rankOneDivNormSq (𝕜 := 𝕜), TauCeti.rankOneDivNormSq_def,
+    hilbertSchmidtNorm_smul, hilbertSchmidtNorm_rankOne, norm_smul, InnerProductSpace.norm_rankOne]
 
 /-- In finite dimension the identity has Hilbert–Schmidt norm `√(finrank 𝕜 E)`. (Completeness is
 automatic in finite dimension, `FiniteDimensional.completeSpace`, but is not an instance.) -/
