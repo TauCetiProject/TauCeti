@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Action.Coherence
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.CategoryTheory.Adjunction.Basic
+public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 
 /-!
 # Dual pairs acting by adjoint functors
@@ -25,11 +26,16 @@ If an object `Z` has a right (left) dual, its action functor is therefore a righ
 a rigid monoidal category every action functor preserves all limits and colimits, and the action
 is exact in the module variable.
 
+The induced adjunction also shows that acting by an object with a left dual preserves projective
+objects when the action of that dual preserves epimorphisms. In particular, every object of a
+left rigid monoidal category acts projective-object preservingly [EGNO, Exercise 7.5.2].
+
 ## References
 
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15],
-  Proposition 7.1.6 (the adjunction of `Z* ⊙ -` and `Z ⊙ -` over a rigid category) and
-  Exercise 7.3.2 (exactness of the action in the module variable).
+  Proposition 7.1.6 (the adjunction of `Z* ⊙ -` and `Z ⊙ -` over a rigid category),
+  Exercise 7.3.2 (exactness of the action in the module variable) and Exercise 7.5.2 (acting by
+  an object of a rigid category preserves projective objects).
 -/
 
 public section
@@ -165,5 +171,14 @@ action functor of `ᘁZ`. -/
 instance isLeftAdjoint_actionLeft (Z : C) [HasLeftDual Z] :
     (actionLeft M Z).IsLeftAdjoint :=
   (actionLeftAdjunction (M := M) (ᘁZ) Z).isLeftAdjoint
+
+/-- Acting by an object with a left dual preserves projective objects if the dual's action
+preserves epimorphisms. In particular, this holds over a left rigid monoidal category
+[EGNO, Exercise 7.5.2]. -/
+instance preservesProjectiveObjects_actionLeft (X : C) [HasLeftDual X]
+    [(actionLeft M (ᘁX)).PreservesEpimorphisms] :
+    (actionLeft M X).PreservesProjectiveObjects :=
+  Functor.preservesProjectiveObjects_of_adjunction_of_preservesEpimorphisms
+    (actionLeftAdjunction (M := M) (ᘁX) X)
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction
