@@ -8,27 +8,27 @@ module
 public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.SymbolGroup
 public import TauCeti.RingTheory.MilnorK.Grading
 public import TauCeti.RingTheory.MilnorK.Residue
+import TauCeti.NumberTheory.LocalField.NormResidueSymbol.MaxDivisible
 import TauCeti.RingTheory.MilnorK.Rigidity
 import TauCeti.RingTheory.MilnorK.UniqueDivisibility
 
 /-!
-# Divisibility of the norm-residue kernel away from the residue characteristic
+# Unique divisibility of the norm-residue kernel away from the residue characteristic
 
 Let `K` be a nonarchimedean local field with residue field `𝓀[K]` of cardinality `q`, and let `U(K)`
 be the kernel of the full norm-residue map `h_K : K₂(K) → μ(K)`. This file proves that `U(K)` is
 **uniquely `m`-divisible** for every natural number `m` that is invertible in `𝓀[K]`
 (`TauCeti.SymbolGroup.bijective_nsmul_normResidueKernel`). Since `h_K` is split surjective, it
-follows that `h_K` identifies the `m`-torsion of `K₂(K)` with that of `μ(K)`, and `K₂(K) / m` with
-`μ(K) / m`.
+follows that `h_K` identifies the `m`-torsion of `K₂(K)` with that of `μ(K)`.
 
+The group `U(K)` is divisible by every nonzero integer
+(`TauCeti.SymbolGroup.isDivisible_normResidueKernel`), so the point is that it has no `m`-torsion.
 The proof compares `h_K` with the tame residue `∂ : K₂(K) → 𝓀[K]ˣ`, for which the corresponding
 statement holds for every henselian discretely valued field with finite residue field
 (`Valuation.bijective_nsmul_ker_serreMap`). The kernel of `∂` is divisible by `q - 1`, so it lies in
 the kernel of the norm-residue map `K₂(K) → μ_{q-1}(K)`. Both kernels have index `q - 1`, hence they
 agree (`TauCeti.SymbolGroup.normResidueHom_natCard_residueField_sub_one_eq_zero_iff`), and they
-contain `U(K)`. So `U(K)` has no `m`-torsion. For the divisibility, let `x = m y` with
-`x ∈ U(K)` and `∂ y = 0`. Multiplication by `m` maps the finite group `h_K(ker ∂)` onto itself, so
-it is injective there, and `m h_K(y) = 0` gives `h_K(y) = 0`.
+contain `U(K)`. So `U(K)` has no `m`-torsion.
 
 In degrees `n ≥ 3` the whole group `K_nᴹ(K)` is uniquely `m`-divisible
 (`TauCeti.MilnorK.bijective_nsmul_degree_of_isNonarchimedeanLocalField`).
@@ -37,12 +37,9 @@ In degrees `n ≥ 3` the whole group `K_nᴹ(K)` is uniquely `m`-divisible
 
 * `TauCeti.SymbolGroup.normResidueHom_natCard_residueField_sub_one_eq_zero_iff`: the norm-residue
   map of degree `q - 1` and the tame residue have the same kernel on `K₂(K)`.
-* `TauCeti.SymbolGroup.eq_zero_of_mem_normResidueKernel_of_nsmul_eq_zero`,
-  `TauCeti.SymbolGroup.exists_mem_normResidueKernel_nsmul_eq` and
-  `TauCeti.SymbolGroup.bijective_nsmul_normResidueKernel`: `U(K)` has no `m`-torsion, is
-  `m`-divisible, and hence is uniquely `m`-divisible.
-* `TauCeti.SymbolGroup.exists_nsmul_eq_normResidueHom_iff`: a class in `K₂(K)` is divisible by `m`
-  exactly when its image in `μ(K)` is.
+* `TauCeti.SymbolGroup.eq_zero_of_mem_normResidueKernel_of_nsmul_eq_zero` and
+  `TauCeti.SymbolGroup.bijective_nsmul_normResidueKernel`: `U(K)` has no `m`-torsion, and hence is
+  uniquely `m`-divisible.
 * `TauCeti.SymbolGroup.bijOn_normResidueHom_nsmul_eq_zero`: the full norm-residue map identifies the
   `m`-torsion of `K₂(K)` with the `m`-torsion of `μ(K)`.
 * `TauCeti.MilnorK.bijective_nsmul_degree_of_isNonarchimedeanLocalField`: `K_nᴹ(K)` is uniquely
@@ -173,47 +170,18 @@ theorem eq_zero_of_mem_normResidueKernel_of_nsmul_eq_zero {m : ℕ} (hm : (m : �
       (by rw [← Submodule.coe_smul_of_tower, ← map_nsmul, hmx, map_zero, Submodule.coe_zero])
   simpa using h
 
-/-- **The norm-residue kernel is `m`-divisible** for `m` invertible in the residue field. -/
-theorem exists_mem_normResidueKernel_nsmul_eq {m : ℕ} (hm : (m : 𝓀[K]) ≠ 0)
-    {x : SymbolGroup K} (hx : x ∈ normResidueKernel K) : ∃ y ∈ normResidueKernel K, m • y = x := by
-  obtain ⟨t, ht⟩ := (valuation K).exists_ord_discreteNormalization_eq_one
-  let S : Set (Additive (rootsOfUnity (Nat.card (CommGroup.torsion Kˣ)) K)) :=
-    normResidueHom K _ '' {y | (valuation K).discreteNormalization.milnorResidue t ht
-      ((degreeTwoEquiv K).symm y) = 0}
-  -- Multiplication by `m` maps the finite set `S` onto itself, so it is injective on `S`.
-  have hsurj : Set.SurjOn (m • ·) S S := by
-    rintro _ ⟨y, hy, rfl⟩
-    obtain ⟨z, hz, rfl⟩ := exists_nsmul_eq_of_milnorResidue_eq_zero ht hm hy
-    exact ⟨_, ⟨z, hz, rfl⟩, (map_nsmul _ m z).symm⟩
-  have hinj : Set.InjOn (m • ·) S :=
-    (Set.toFinite S).injOn_of_encard_image_eq <|
-      (Set.encard_image_le _ S).antisymm (Set.encard_le_encard hsurj)
-  obtain ⟨y, hy, rfl⟩ := exists_nsmul_eq_of_milnorResidue_eq_zero ht hm
-    (milnorResidue_eq_zero_of_mem_normResidueKernel ht hx)
-  refine ⟨y, mem_normResidueKernel_iff.2 (hinj ⟨y, hy, rfl⟩ ⟨0, by simp, map_zero _⟩ ?_), rfl⟩
-  rw [mem_normResidueKernel_iff, map_nsmul] at hx
-  simpa using hx
-
 variable (K) in
 /-- **The norm-residue kernel is uniquely divisible away from the residue characteristic**: if `m`
 is invertible in the residue field of `K`, multiplication by `m` is bijective on `U(K)`. -/
 theorem bijective_nsmul_normResidueKernel {m : ℕ} (hm : (m : 𝓀[K]) ≠ 0) :
     Function.Bijective fun x : normResidueKernel K ↦ m • x := by
-  refine ⟨fun x y hxy ↦ sub_eq_zero.1 (Subtype.ext ?_), fun ⟨x, hx⟩ ↦ ?_⟩
-  · refine eq_zero_of_mem_normResidueKernel_of_nsmul_eq_zero hm (x - y).property ?_
-    exact congrArg Subtype.val ((smul_sub m x y).trans (sub_eq_zero.2 hxy))
-  · obtain ⟨y, hy, hyx⟩ := exists_mem_normResidueKernel_nsmul_eq hm hx
-    exact ⟨⟨y, hy⟩, Subtype.ext hyx⟩
-
-/-- For `m` invertible in the residue field, a class in `K₂(K)` is divisible by `m` exactly when its
-image under the full norm-residue map `K₂(K) → μ(K)` is. -/
-theorem exists_nsmul_eq_normResidueHom_iff {m : ℕ} (hm : (m : 𝓀[K]) ≠ 0) {x : SymbolGroup K} :
-    (∃ η, m • η = normResidueHom K (Nat.card (CommGroup.torsion Kˣ)) x) ↔ ∃ y, m • y = x := by
-  refine ⟨fun ⟨η, hη⟩ ↦ ?_, fun ⟨y, hy⟩ ↦ ⟨_, by rw [← hy, map_nsmul]⟩⟩
-  obtain ⟨z, rfl⟩ := normResidueHom_surjective η
-  obtain ⟨y, -, hy⟩ := exists_mem_normResidueKernel_nsmul_eq hm (x := x - m • z)
-    (by rw [mem_normResidueKernel_iff, map_sub, map_nsmul, hη, sub_self])
-  exact ⟨y + z, by rw [smul_add, hy, sub_add_cancel]⟩
+  have hm0 : m ≠ 0 := by
+    rintro rfl
+    simp at hm
+  refine ⟨fun x y hxy ↦ sub_eq_zero.1 (Subtype.ext ?_),
+    AddSubgroup.isDivisible_iff_surjective_nsmul.1 (isDivisible_normResidueKernel K) m hm0⟩
+  refine eq_zero_of_mem_normResidueKernel_of_nsmul_eq_zero hm (x - y).property ?_
+  exact congrArg Subtype.val ((smul_sub m x y).trans (sub_eq_zero.2 hxy))
 
 variable (K) in
 /-- For `m` invertible in the residue field, the full norm-residue map `K₂(K) → μ(K)` identifies the
