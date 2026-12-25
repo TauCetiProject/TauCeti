@@ -47,9 +47,9 @@ facts hold for every kernel that holds with weight `a` and moves by `κ` with we
 * `ProbabilityTheory.Kernel.isIrreducible_iff_of_apply_eq_smul_dirac_add_smul`: a kernel that
   holds with weight `a` and otherwise moves by `κ` with weight `b ≠ 0` is `φ`-irreducible exactly
   when `κ` is.
-* `ProbabilityTheory.Kernel.pow_smul_pow_apply_le_lazyKernel_pow_apply`,
-  `ProbabilityTheory.Kernel.lazyKernel_pow_apply_le_sum_pow_apply`: the `n`-step law of the lazy
-  kernel lies between `2⁻ⁿ κⁿ(x)` and `∑_{k ≤ n} κᵏ(x)`.
+* `ProbabilityTheory.Kernel.pow_smul_pow_apply_le_pow_apply_of_apply_eq_smul_dirac_add_smul`,
+  `ProbabilityTheory.Kernel.pow_apply_le_pow_smul_sum_pow_apply_of_apply_eq_smul_dirac_add_smul`:
+  the `n`-step law of such a kernel lies between `bⁿ κⁿ(x)` and `(a + b)ⁿ ∑_{k ≤ n} κᵏ(x)`.
 * `ProbabilityTheory.Kernel.isIrreducible_lazyKernel_iff`: the lazy kernel is `φ`-irreducible
   exactly when `κ` is.
 * `ProbabilityTheory.Kernel.comp_apply_eq_smul_dirac_add_smul`: kernels that stay put or move to
@@ -206,7 +206,7 @@ theorem pow_smul_pow_apply_le_pow_apply_of_apply_eq_smul_dirac_add_smul {κ η :
 weight `b` is dominated by `(a + b)ⁿ` times the sum of the laws of `κ` after at most `n` steps:
 `ηⁿ(x) ≤ (a + b)ⁿ ∑_{k ≤ n} κᵏ(x)` as measures. In particular `η` charges a set after `n` steps
 only if `κ` charges it after some `k ≤ n` steps. -/
-theorem pow_apply_le_sum_pow_apply_of_apply_eq_smul_dirac_add_smul {κ η : Kernel α α}
+theorem pow_apply_le_pow_smul_sum_pow_apply_of_apply_eq_smul_dirac_add_smul {κ η : Kernel α α}
     {a b : ℝ≥0∞} (hη : ∀ x, η x = a • Measure.dirac x + b • κ x) (n : ℕ) (x : α) :
     (η ^ n) x ≤ (a + b) ^ n • ∑ k ∈ Finset.range (n + 1), (κ ^ k) x := by
   rw [Measure.le_iff]
@@ -248,7 +248,7 @@ theorem isIrreducible_iff_of_apply_eq_smul_dirac_add_smul {φ : Measure α} {κ 
   simp only [isIrreducible_iff]
   refine forall₃_congr fun A _ _ => forall_congr' fun x => ⟨fun ⟨n, hn⟩ => ?_, fun ⟨n, hn⟩ => ?_⟩
   · have hsum :=
-      (pow_apply_le_sum_pow_apply_of_apply_eq_smul_dirac_add_smul hη n x A).trans_lt' hn
+      (pow_apply_le_pow_smul_sum_pow_apply_of_apply_eq_smul_dirac_add_smul hη n x A).trans_lt' hn
     rw [smul_apply, smul_eq_mul, CanonicallyOrderedAdd.mul_pos, _root_.sum_apply,
       Finset.sum_pos_iff] at hsum
     obtain ⟨-, k, -, hk⟩ := hsum
@@ -257,22 +257,6 @@ theorem isIrreducible_iff_of_apply_eq_smul_dirac_add_smul {φ : Measure α} {κ 
       (pow_smul_pow_apply_le_pow_apply_of_apply_eq_smul_dirac_add_smul hη n x A)⟩
     rw [smul_apply, smul_eq_mul]
     exact ENNReal.mul_pos (pow_ne_zero n hb) hn.ne'
-
-/-- The lazy chain follows every `n`-step path of `κ` with at least `2⁻ⁿ` of its weight, the
-weight of moving at every step: `2⁻ⁿ κⁿ(x) ≤ (lazyKernel κ)ⁿ(x)` as measures. -/
-theorem pow_smul_pow_apply_le_lazyKernel_pow_apply (κ : Kernel α α) (n : ℕ) (x : α) :
-    (2⁻¹ : ℝ≥0∞) ^ n • (κ ^ n) x ≤ (lazyKernel κ ^ n) x :=
-  pow_smul_pow_apply_le_pow_apply_of_apply_eq_smul_dirac_add_smul
-    (fun x => by rw [lazyKernel_apply, smul_add]) n x
-
-/-- The `n`-step law of the lazy chain is dominated by the sum of the laws of `κ` after at most
-`n` steps: `(lazyKernel κ)ⁿ(x) ≤ ∑_{k ≤ n} κᵏ(x)` as measures. In particular the lazy chain charges
-a set after `n` steps only if the chain of `κ` charges it after some `k ≤ n` steps. -/
-theorem lazyKernel_pow_apply_le_sum_pow_apply (κ : Kernel α α) (n : ℕ) (x : α) :
-    (lazyKernel κ ^ n) x ≤ ∑ k ∈ Finset.range (n + 1), (κ ^ k) x := by
-  simpa only [ENNReal.inv_two_add_inv_two, one_pow, one_smul] using
-    pow_apply_le_sum_pow_apply_of_apply_eq_smul_dirac_add_smul (κ := κ) (a := 2⁻¹) (b := 2⁻¹)
-      (fun x => by rw [lazyKernel_apply, smul_add]) n x
 
 /-- The lazy version of `κ` is `φ`-irreducible exactly when `κ` is, for every measure `φ` and
 every kernel `κ`: the lazy chain reaches a set from `x` in some number of steps exactly when the
