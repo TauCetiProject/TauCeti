@@ -23,7 +23,7 @@ namespace TauCeti.AlgebraicGeometry
 universe u
 
 private theorem exists_normalizationIso_of_isFractionRing (A B : Type u)
-    [CommRing A] [IsDomain A] [CommRing B] [IsIntegrallyClosed B]
+    [CommRing A] [CommRing B] [IsIntegrallyClosed B]
     [Algebra A B] [Algebra.IsIntegral A B] [IsFractionRing A (FractionRing B)]
     (F : Type u) [CommRing F] [Algebra A F] [IsFractionRing A F]
     (g : Spec (.of F) ⟶ Spec (.of A)) [QuasiCompact g] [QuasiSeparated g]
