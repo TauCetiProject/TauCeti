@@ -80,6 +80,7 @@ example {σ : Finset (Fin 2 ⊕ Fin 2)} (hσ : σ ∈ joinEdges) :
       have hUnion := (mem_closedStar_nonempty.mp hτ).2
       exact (hb (((manifoldBoundary joinEdges).isRelLowerSet_faces hUnion).2
         Finset.subset_union_right (joinEdges.isRelLowerSet_faces hσ).1)).elim
-    rw [hJ.manifoldBoundary_map_closedStar_of_notMem hσ hb, hB, map_bot, sup_bot]
+    rw [hJ.manifoldBoundary_map_closedStar_of_notMem hσ hb, hB,
+      PreAbstractSimplicialComplex.map_bot, sup_bot]
 
 end TauCeti.JoinOfEdges
