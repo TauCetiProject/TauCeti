@@ -31,6 +31,9 @@ for the Shannon entropy of a probability measure in natural units, with `H(0) = 
 * `MeasureTheory.Measure.monotone_countablePartitionEntropy_mconvolutionPower` deduces that
   the entropies of the convolution powers of a probability measure or the zero measure are
   nondecreasing.
+* `MeasureTheory.Measure.countablePartitionEntropy_mconv_add_conditionalPartitionEntropy` is
+  the chain-rule identity `H(ρ ∗ₘ σ) + H(X | XY) = H(ρ) + H(σ)` for independent `X ∼ ρ`,
+  `Y ∼ σ` on a left-cancellative monoid: the pair `(X, XY)` determines `(X, Y)`.
 * `MeasureTheory.Measure.countablePartitionEntropy_mconv_mconv_add_le_add` is the
   Kaimanovich–Vershik inequality `H(α ∗ₘ β ∗ₘ γ) + H(β) ≤ H(α ∗ₘ β) + H(β ∗ₘ γ)` for probability
   measures on a left-cancellative monoid, and
@@ -157,8 +160,11 @@ theorem monotone_countablePartitionEntropy_mconvolutionPower [IsLeftCancelMul M]
 /-- On a left-cancellative monoid, the entropy of a convolution of two probability measures plus
 the conditional entropy of the first factor given the product is the sum of their entropies:
 `H(ρ ∗ₘ σ) + H(X | XY) = H(ρ) + H(σ)` for independent `X ∼ ρ`, `Y ∼ σ`. -/
-@[to_additive]
-private theorem countablePartitionEntropy_mconv_add_conditionalPartitionEntropy
+@[to_additive
+  /-- On a left-cancellative additive monoid, the entropy of a convolution of two probability
+  measures plus the conditional entropy of the first summand given the sum is the sum of their
+  entropies: `H(ρ ∗ σ) + H(X | X + Y) = H(ρ) + H(σ)` for independent `X ∼ ρ`, `Y ∼ σ`. -/]
+theorem countablePartitionEntropy_mconv_add_conditionalPartitionEntropy
     [IsLeftCancelMul M] (ρ σ : Measure M) [IsProbabilityMeasure ρ] [IsProbabilityMeasure σ] :
     countablePartitionEntropy (ρ ∗ₘ σ) id +
         conditionalPartitionEntropy (ρ.prod σ) Prod.fst (fun p ↦ p.1 * p.2) =
