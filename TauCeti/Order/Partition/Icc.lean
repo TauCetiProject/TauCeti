@@ -25,6 +25,8 @@ convolutions of multiplicative functions on partition lattices are computed.
   `(b : Q.parts) → Finpartition {c ∈ P.parts | c ≤ b.val}`.
 * `Finpartition.bijOn_parts_iccOrderIso`, `Finpartition.sum_card_parts_iccOrderIso`: the parts of
   `T` correspond to the parts of the members of the family attached to `T`.
+* `Finpartition.prod_parts_iccOrderIso_apply`, `Finpartition.sum_parts_iccOrderIso_apply`: products
+  and sums over the parts of a member of that family.
 
 ## References
 
@@ -38,6 +40,8 @@ convolutions of multiplicative functions on partition lattices are computed.
   `inducedBlockPartition` in `EnumerativeCombinatorics/Definitions.lean`, of
   https://github.com/AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache-2.0), commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, which treats partitions of a finset.
+  `prod_parts_iccOrderIso_apply` generalizes a step of `apply_mul_apply_eq_prod_blockWeight` in
+  `EnumerativeCombinatorics/ExponentialFormula/MultiplicativeFunction.lean` of the same project.
 -/
 
 public section
@@ -210,6 +214,19 @@ theorem bijOn_parts_iccOrderIso (h : P ≤ Q) (T : Set.Icc P Q) (b : Q.parts) :
 theorem card_parts_iccOrderIso_apply (h : P ≤ Q) (T : Set.Icc P Q) (b : Q.parts) :
     #(iccOrderIso h T b).parts = #{d ∈ T.val.parts | d ≤ b.val} :=
   ((bijOn_parts_iccOrderIso h T b).finsetCard_eq _).symm
+
+/-- A product over the parts of the member at `b` of the family attached to `T` is a product over
+the parts `d` of `T` below `b`, whose factor at `d` is evaluated at the set of parts of `P` below
+`d`. -/
+@[to_additive /-- A sum over the parts of the member at `b` of the family attached to `T` is a sum
+over the parts `d` of `T` below `b`, whose term at `d` is evaluated at the set of parts of `P` below
+`d`. -/]
+theorem prod_parts_iccOrderIso_apply {M : Type*} [CommMonoid M] (h : P ≤ Q) (T : Set.Icc P Q)
+    (b : Q.parts) (φ : Finset α → M) :
+    ∏ u ∈ (iccOrderIso h T b).parts, φ u =
+      ∏ d ∈ T.val.parts with d ≤ b.val, φ {c ∈ P.parts | c ≤ d} := by
+  rw [parts_iccOrderIso_apply, prod_image]
+  exact (injOn_filter_le T.property.1).mono (coe_subset.2 (filter_subset _ _))
 
 /-- The numbers of parts of the members of the family attached to `T` add up to the number of parts
 of `T`. -/
