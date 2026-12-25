@@ -877,7 +877,8 @@ theorem laplaceBeltrami_add {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
 
 /-- The Laplace–Beltrami operator distributes over a finite sum of functions that are
 `C²` at the evaluation point. -/
-theorem laplaceBeltrami_sum_of_contMDiffAt {ι : Type*} (s : Finset ι) {f : ι → M → ℝ} {x : M}
+theorem _root_.ModelWithCorners.laplaceBeltrami_sum_of_contMDiffAt {ι : Type*} (s : Finset ι)
+    {f : ι → M → ℝ} {x : M}
     (hf : ∀ i ∈ s, ContMDiffAt I 𝓘(ℝ) 2 (f i) x) :
     laplaceBeltrami I (∑ i ∈ s, f i) x = ∑ i ∈ s, laplaceBeltrami I (f i) x := by
   classical

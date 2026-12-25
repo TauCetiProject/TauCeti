@@ -66,7 +66,7 @@ theorem le_of_laplaceBeltrami_nonneg_of_forall_mem_frontier_le
     {m : ℝ} (hm : ∀ x ∈ frontier U, w x ≤ m) {x : M} (hx : x ∈ closure U) : w x ≤ m :=
   have hφ : ContMDiff I 𝓘(ℝ) 2 (fun y ↦ ‖f y‖ ^ 2) :=
     (contDiff_norm_sq ℝ).contMDiff.comp h.contMDiff
-  TauCeti.Manifold.le_of_laplaceBeltrami_nonneg_of_forall_mem_frontier_le hUc hUint hwc
+  hUc.le_of_laplaceBeltrami_nonneg_of_forall_mem_frontier_le hUint hwc
     hφ.continuous.continuousOn hw (fun y _ ↦ hφ y) hΔ
     (fun y _ ↦ (h.contMDiff y).laplaceBeltrami_norm_sq_pos_of_immersionMeanCurvatureVector_eq_zero
       hE (.of_forall h.inner_eq_inner_mvfderiv) (h.meanCurvatureVector_eq_zero y)) hm hx
@@ -82,7 +82,7 @@ theorem ge_of_laplaceBeltrami_nonpos_of_forall_mem_frontier_ge
     {m : ℝ} (hm : ∀ x ∈ frontier U, m ≤ w x) {x : M} (hx : x ∈ closure U) : m ≤ w x :=
   have hφ : ContMDiff I 𝓘(ℝ) 2 (fun y ↦ ‖f y‖ ^ 2) :=
     (contDiff_norm_sq ℝ).contMDiff.comp h.contMDiff
-  TauCeti.Manifold.ge_of_laplaceBeltrami_nonpos_of_forall_mem_frontier_ge hUc hUint hwc
+  hUc.ge_of_laplaceBeltrami_nonpos_of_forall_mem_frontier_ge hUint hwc
     hφ.continuous.continuousOn hw (fun y _ ↦ hφ y) hΔ
     (fun y _ ↦ (h.contMDiff y).laplaceBeltrami_norm_sq_pos_of_immersionMeanCurvatureVector_eq_zero
       hE (.of_forall h.inner_eq_inner_mvfderiv) (h.meanCurvatureVector_eq_zero y)) hm hx

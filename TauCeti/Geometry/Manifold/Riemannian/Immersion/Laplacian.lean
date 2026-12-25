@@ -270,6 +270,8 @@ private theorem laplaceBeltrami_inner_sq {x : M} (hf : ContMDiffAt I 𝓘(ℝ, F
     have := ContMDiffAt.comp x
       ((contDiff_id.inner ℝ (contDiff_const (c := e))).contMDiff.contMDiffAt) hf
     simpa [Function.comp_def] using this
+  -- The mean curvature vector lies in `TangentSpace 𝓘(ℝ, F) (f x)`, which is `F` by definition; it
+  -- is read in `F` here, so that `real_inner_comm` can swap it with `e`.
   have hΔ : laplaceBeltrami I (fun y ↦ ⟪f y, e⟫_ℝ) x = finrank ℝ E *
       ⟪e, immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x⟫_ℝ :=
     (laplaceBeltrami_inner_eq_finrank_mul_inner_immersionMeanCurvatureVector hf hg e).trans
@@ -302,7 +304,7 @@ theorem _root_.ContMDiffAt.laplaceBeltrami_norm_sq_eq_mul_one_add_inner_immersio
   have hnorm (i) : ∑ k, ⟪mvfderiv I f x (b i), c k⟫_ℝ ^ 2 = 1 := by
     rw [c.sum_sq_inner_left, ← real_inner_self_eq_norm_sq, ← hg.self_of_nhds (b i) (b i),
       real_inner_self_eq_norm_sq, b.orthonormal.1 i, one_pow]
-  rw [hfun, laplaceBeltrami_sum_of_contMDiffAt I _ hsmooth]
+  rw [hfun, I.laplaceBeltrami_sum_of_contMDiffAt _ hsmooth]
   simp only [laplaceBeltrami_inner_sq hf hg, Finset.sum_add_distrib, ← Finset.mul_sum]
   -- Naming the mean-curvature vector in the ambient space fixes the inner-product instance
   -- for the orthonormal-basis identity.
@@ -322,12 +324,11 @@ theorem _root_.ContMDiffAt.laplaceBeltrami_norm_sq_eq_of_immersionMeanCurvatureV
       ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ)
     (hmin : immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x = 0) :
     laplaceBeltrami I (fun y ↦ ‖f y‖ ^ 2) x = 2 * finrank ℝ E := by
-  have hinner : ⟪f x,
-      immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x⟫_ℝ = 0 := by
-    rw [hmin]
-    exact inner_zero_right _
-  rw [hf.laplaceBeltrami_norm_sq_eq_mul_one_add_inner_immersionMeanCurvatureVector hg, hinner,
-    add_zero, mul_one]
+  -- The zero of `TangentSpace 𝓘(ℝ, F) (f x)` is the zero of `F`.
+  have hV : immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x = (0 : F) :=
+    hmin
+  rw [hf.laplaceBeltrami_norm_sq_eq_mul_one_add_inner_immersionMeanCurvatureVector hg, hV,
+    inner_zero_right, add_zero, mul_one]
 
 /-- At a minimal point of a positive-dimensional manifold, the squared norm is strictly
 subharmonic. -/
