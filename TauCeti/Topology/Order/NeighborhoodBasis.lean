@@ -18,7 +18,9 @@ in the original order, by applying `nhds_basis_Ioo'` in the order with endpoints
 `Set.Finite.exists_ordConnected_mem_nhds` gives a point an order-connected neighbourhood that
 avoids the other points of a finite set. `Filter.Eventually.exists_mem_Ioo_left` and
 `Filter.Eventually.exists_mem_Ioo_right` find a point of a given interval with a property that
-holds near one of its endpoints.
+holds near one of its endpoints. `TauCeti.exists_mem_Ico_eventually_le_nhds` and
+`TauCeti.exists_mem_Ioc_eventually_ge_nhds` bound a neighborhood of an endpoint of an interval by a
+point of the interval, in an order which need not be dense.
 -/
 
 open Filter Set
@@ -50,6 +52,22 @@ public theorem Filter.Eventually.exists_mem_Ioo_right {R : Type*} [LinearOrder R
   (Filter.Eventually.and (Ioo_mem_nhdsGT hxb) h).exists
 
 namespace TauCeti
+
+/-- If `a < c`, some point of `[a, c)` is an upper bound of a neighborhood of `a`. The point is `a`
+itself if `a ⋖ c`. -/
+public theorem exists_mem_Ico_eventually_le_nhds {R : Type*} [LinearOrder R] [TopologicalSpace R]
+    [ClosedIciTopology R] {a c : R} (hac : a < c) : ∃ d ∈ Ico a c, ∀ᶠ x in 𝓝 a, x ≤ d := by
+  by_cases h : a ⋖ c
+  · exact ⟨a, left_mem_Ico.2 hac, (eventually_lt_nhds hac).mono fun _ ↦ h.le_of_lt⟩
+  · obtain ⟨d, had, hdc⟩ := (not_covBy_iff hac).1 h
+    exact ⟨d, ⟨had.le, hdc⟩, eventually_le_nhds had⟩
+
+/-- If `c < b`, some point of `(c, b]` is a lower bound of a neighborhood of `b`. The point is `b`
+itself if `c ⋖ b`. -/
+public theorem exists_mem_Ioc_eventually_ge_nhds {R : Type*} [LinearOrder R] [TopologicalSpace R]
+    [ClosedIicTopology R] {b c : R} (hcb : c < b) : ∃ d ∈ Ioc c b, ∀ᶠ x in 𝓝 b, d ≤ x := by
+  obtain ⟨d, ⟨hbd, hdc⟩, hd⟩ := exists_mem_Ico_eventually_le_nhds (R := Rᵒᵈ) hcb.dual
+  exact ⟨d.ofDual, ⟨hdc, hbd⟩, hd⟩
 
 /-- In an order topology, intervals with optional lower and upper bounds form a neighborhood
 basis. A bound that does not strictly bound the center on the specified side is ignored. -/

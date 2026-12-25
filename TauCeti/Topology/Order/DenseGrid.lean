@@ -9,6 +9,7 @@ public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.Compact
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.Topology.Order.NeighborhoodBasis
 
 /-!
 # Grids which become dense in an ordered interval
@@ -85,22 +86,7 @@ theorem exists_seq_monotone_grid_mem_Ioo [OrderClosedTopology ι]
 end TauCeti
 
 variable {ι κ E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
-
-/-- If `a < c`, some point of `[a, c)` is an upper bound of a neighborhood of `a`. -/
-private theorem exists_mem_Ico_eventually_le_nhds {a c : ι} (hac : a < c) :
-    ∃ d ∈ Ico a c, ∀ᶠ x in 𝓝 a, x ≤ d := by
-  by_cases h : a ⋖ c
-  · exact ⟨a, left_mem_Ico.2 hac, (eventually_lt_nhds hac).mono fun _ ↦ h.le_of_lt⟩
-  · obtain ⟨d, had, hdc⟩ := (not_covBy_iff hac).1 h
-    exact ⟨d, ⟨had.le, hdc⟩, eventually_le_nhds had⟩
-
-/-- If `c < b`, some point of `(c, b]` is a lower bound of a neighborhood of `b`. -/
-private theorem exists_mem_Ioc_eventually_ge_nhds {b c : ι} (hcb : c < b) :
-    ∃ d ∈ Ioc c b, ∀ᶠ x in 𝓝 b, d ≤ x := by
-  obtain ⟨d, ⟨hbd, hdc⟩, hd⟩ := exists_mem_Ico_eventually_le_nhds (ι := ιᵒᵈ) hcb.dual
-  exact ⟨d.ofDual, ⟨hdc, hbd⟩, hd⟩
-
-variable [CompactIccSpace ι] [PseudoMetricSpace E] {f : ι → E} {S T : ι} {l : Filter κ}
+  [CompactIccSpace ι] [PseudoMetricSpace E] {f : ι → E} {S T : ι} {l : Filter κ}
   {n : κ → ℕ} {u : κ → ℕ → ι}
 
 /-- Let `f` be continuous on `[S, T]`, with equal values at the ends of every gap `a ⋖ b` of
@@ -136,8 +122,8 @@ theorem ContinuousOn.eventually_forall_dist_lt_of_grid (hf : ContinuousOn f (Icc
   · rfl
   refine hgap a ha b hb ⟨hlt, fun c hac hcb ↦ ?_⟩
   -- A point of the grid strictly between `a'` and `b'` would split the cell.
-  obtain ⟨a', ⟨haa', ha'c⟩, ha'⟩ := exists_mem_Ico_eventually_le_nhds hac
-  obtain ⟨b', ⟨hcb', hb'b⟩, hb'⟩ := exists_mem_Ioc_eventually_ge_nhds hcb
+  obtain ⟨a', ⟨haa', ha'c⟩, ha'⟩ := TauCeti.exists_mem_Ico_eventually_le_nhds hac
+  obtain ⟨b', ⟨hcb', hb'b⟩, hb'⟩ := TauCeti.exists_mem_Ioc_eventually_ge_nhds hcb
   have hgrid := (hdense a' ⟨ha.1.trans haa', (ha'c.trans hcb).le.trans hb.2⟩ b'
     ⟨ha.1.trans (hac.trans hcb').le, hb'b.trans hb.2⟩ ⟨c, ha'c, hcb'⟩).filter_mono hUl
   obtain ⟨k, ⟨j, hj, hja, hjb⟩, hk, hka, hkb⟩ :=
