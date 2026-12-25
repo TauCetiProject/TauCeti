@@ -85,6 +85,8 @@ disconnected network, even between two vertices of one component.
 * `TauCeti.ElectricalNetwork.voltage_nonneg` and
   `TauCeti.ElectricalNetwork.voltage_le_effResistance`: the voltage takes its values in
   `[0, R(a ↔ z)]`.
+* `TauCeti.ElectricalNetwork.cond_mul_effResistance_le_one`: `c(a, z) R(a ↔ z) ≤ 1`, so the
+  effective resistance between the ends of an edge is at most the inverse of its conductance.
 * `TauCeti.ElectricalNetwork.sub_eq_effResistance_of_laplacian_mulVec_eq`: on a preconnected
   network every potential with Laplacian `δ_a - δ_z` drops by `R(a ↔ z)` from `a` to `z`.
 * `TauCeti.ElectricalNetwork.dotProduct_inv_groundedLaplacian_mulVec`: **effective resistance
@@ -503,6 +505,22 @@ theorem voltage_le_effResistance (a z x : V) : N.voltage a z x ≤ N.effResistan
   rcases hb with rfl | rfl
   · rwa [effResistance_def]
   · exact hxb.trans ((N.voltage_apply_right _ _).trans_le (N.effResistance_nonneg _ _))
+
+/-- The normalized resistance of an edge is at most `1`: `c(a, z) R(a ↔ z) ≤ 1` for all vertices
+`a` and `z`. It is the current through the edge from `a` to `z` when a unit current flows from `a`
+to `z`. For `c(a, z) > 0` this is the bound `R(a ↔ z) ≤ 1 / c(a, z)`. -/
+theorem cond_mul_effResistance_le_one (a z : V) : N.cond a z * N.effResistance a z ≤ 1 := by
+  by_cases hN : N.graph.Connected
+  swap
+  · simp [N.effResistance_eq_zero_of_not_connected hN]
+  rcases eq_or_ne a z with rfl | ha
+  · simp
+  -- The currents from `a` to its neighbours are nonnegative and add up to `1`.
+  have h := single_le_sum (f := fun y => N.cond a y * (N.effResistance a z - N.voltage a z y))
+    (fun y _ => mul_nonneg (N.nonneg a y) (sub_nonneg.2 (N.voltage_le_effResistance a z y)))
+    (mem_univ z)
+  rw [effResistance_def, N.sum_cond_mul_voltage_sub_eq_one hN.preconnected ha] at h
+  simpa [effResistance_def] using h
 
 /-! ### Effective resistance through any grounding -/
 

@@ -128,8 +128,7 @@ theorem sum_rpow_le_of_le_sum_inter_nonempty
       le_antisymm ((h i).trans_eq (by rw [hs i, mul_zero])) (hx i)
     have hy₀ (i : Fin M.numCells) : y i = 0 :=
       (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hy j).1 (hs i) i (Finset.mem_filter.2
-        ⟨Finset.mem_univ _, by
-          rw [inter_self]; exact ⟨_, (M.cell i).point_mem_closedInterior 0⟩⟩)
+        ⟨Finset.mem_univ _, M.nonempty_closedInterior_inter_self i⟩)
     simp [hx₀, hy₀, Real.zero_rpow hr₀]
   have hcard (i : Fin M.numCells) : (Finset.univ.filter fun j ↦
       ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty).card ≤

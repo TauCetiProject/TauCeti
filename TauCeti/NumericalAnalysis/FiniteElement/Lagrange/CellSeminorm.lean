@@ -51,31 +51,20 @@ theorem exists_cellSeminorm_firstOrder_sub_le (k : ℕ) (σ : ℝ) :
             (Wkp.firstOrder s u - (M.lagrangeEquivW1p k p (M.lagrangeOfPolynomial k q)).val) ≤
           C * ((M.cell i).cellDiam ^ (s + 1) * Wkp.seminorm (s + 1) (s + 1) le_rfl
             (Wkp.restrictL (M.cellOpen_le_domainOpens i) (s + 1) u)) := by
-  choose C hC hBH using fun s ↦ exists_bramble_hilbert_of_cellDiam_le (d := d) (p := p) σ s
+  choose C hC happrox using fun s ↦ exists_polynomial_norm_sub_le (d := d) (p := p) σ s
   refine ⟨∑ s ∈ Finset.range (k + 1), 2 * C s,
     Finset.sum_nonneg fun s _ ↦ mul_nonneg zero_le_two (hC s), fun s hs M i hi u ↦ ?_⟩
-  obtain ⟨q, hq, w, hw, hwj⟩ := hBH s (M.cell i) hi
-    (Wkp.restrictL (M.cellOpen_le_domainOpens i) (s + 1) u)
-  let r : polynomialsDegLE (Fin d) k := ⟨q, polynomialsDegLE_mono _ hs hq⟩
+  obtain ⟨q, P, hP, h₀, h₁, -⟩ := happrox s (M.cell i) hi
+    (M.isCompact_domain.isBounded.subset M.domainOpens_subset_domain)
+    (M.cellOpen_le_domainOpens i) u
+  let r : polynomialsDegLE (Fin d) k := ⟨q, polynomialsDegLE_mono _ hs q.property⟩
   refine ⟨r, ?_⟩
-  -- The remainder on the cell is the first-order part of `w`.
-  have hfirst : W1p.restrictL (M.cellOpen_le_domainOpens i) (Wkp.firstOrder s u -
-      (M.lagrangeEquivW1p k p (M.lagrangeOfPolynomial k r)).val) = Wkp.firstOrder s w := by
-    refine W1p.ext_value_ae ?_
-    rw [map_sub]
-    filter_upwards [W1p.value_sub_ae (W1p.restrictL (M.cellOpen_le_domainOpens i)
-        (Wkp.firstOrder s u)) (W1p.restrictL (M.cellOpen_le_domainOpens i)
-          (M.lagrangeEquivW1p k p (M.lagrangeOfPolynomial k r)).val),
-      W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) (Wkp.firstOrder s u),
-      M.value_restrictL_lagrangeOfPolynomial_ae (p := p) r i, hw,
-      Wkp.value_restrictL_ae (M.cellOpen_le_domainOpens i) (s + 1) u] with x h₁ h₂ h₃ h₄ h₅
-    rw [h₁, Pi.sub_apply, h₂, h₃, Wkp.value_firstOrder, Wkp.value_firstOrder, h₄, h₅]
-  have h₀ := hwj 0 (Nat.zero_le _)
-  have h₁ := hwj 1 (by omega)
-  rw [Wkp.seminorm_zero_apply, Nat.sub_zero] at h₀
-  rw [Wkp.seminorm_one_apply, Nat.add_sub_cancel] at h₁
+  -- The Lagrange function of the polynomial is its Sobolev version `P` on the mesh domain.
+  have hr : (M.lagrangeEquivW1p k p (M.lagrangeOfPolynomial k r)).val = P :=
+    (M.coe_lagrangeEquivW1p_eq_iff _ P).2 (hP.trans (((M.eqOn_lagrangeOfPolynomial k r).symm.mono
+      M.domainOpens_subset_domain).aeEq_restrict M.domainOpens.isOpen.measurableSet))
   have h₁' := mul_le_mul_of_nonneg_left h₁ (M.cell i).cellDiam_nonneg
-  rw [cellSeminorm_apply, Affine.Simplex.cellSeminorm_apply, hfirst, Wkp.value_firstOrder]
+  rw [cellSeminorm_apply, Affine.Simplex.cellSeminorm_apply, hr]
   refine (add_le_add h₀ h₁').trans ?_
   refine le_trans (le_of_eq (by ring)) (mul_le_mul_of_nonneg_right
     (Finset.single_le_sum (f := fun s ↦ 2 * C s) (fun s _ ↦ mul_nonneg zero_le_two (hC s))
