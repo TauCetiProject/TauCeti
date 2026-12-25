@@ -34,6 +34,7 @@ and `tendsto_empiricalMeasure_apply_ae_forall` takes all of it.
 
 * `ConditionallyIIDWith.tendsto_average_ae` — the conditional strong law for a bounded measurable
   observable valued in a Banach space;
+* `ConditionallyIIDWith.tendsto_card_filter_div_ae` — the frequency of a fixed measurable set;
 * `ConditionallyIIDWith.tendsto_integral_empiricalMeasure_ae` — its reading through
   `empiricalMeasure`;
 * `ConditionallyIIDWith.tendsto_empiricalMeasure_apply_ae` and
@@ -141,6 +142,21 @@ theorem ConditionallyIIDWith.tendsto_average_ae [IsFiniteMeasure μ]
   filter_upwards [(ae_map_iff hmap
     (p := fun z : ProbabilityMeasure α × (ℕ → α) => z ∈ G) hGmeas).mp hjointae] with ω hω
   simpa only [hG, Set.mem_ofPred_eq] using hω
+
+/-- **The frequency of a measurable set.** For a conditionally i.i.d. process and a fixed
+measurable set `B`, the frequency `#{i < n | X i ∈ B} / n` converges almost surely to the mass that
+the directing measure gives to `B`. The null set depends on `B`. -/
+theorem ConditionallyIIDWith.tendsto_card_filter_div_ae [IsFiniteMeasure μ]
+    (h : ConditionallyIIDWith μ X ν) {B : Set α} [DecidablePred (· ∈ B)]
+    (hB : MeasurableSet B) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ => (Finset.card {i ∈ Finset.range n | X i ω ∈ B} : ℝ) / n)
+      atTop (𝓝 ((ν ω : Measure α).real B)) := by
+  have hbdd : ∀ x, ‖B.indicator (1 : α → ℝ) x‖ ≤ 1 := fun x => by
+    by_cases hx : x ∈ B <;> simp [hx]
+  filter_upwards [h.tendsto_average_ae (measurable_one.indicator hB) hbdd] with ω hω
+  rw [integral_indicator_one hB] at hω
+  refine hω.congr fun n => ?_
+  simp [Set.indicator_apply, div_eq_inv_mul]
 
 /-- **The conditional strong law, read through empirical measures.** The integral of a bounded
 measurable observable against the empirical measure of a conditionally i.i.d. process converges
