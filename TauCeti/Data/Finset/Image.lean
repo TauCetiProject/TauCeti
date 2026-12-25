@@ -23,9 +23,17 @@ import Mathlib.Data.Finset.BooleanAlgebra
   subtype embedding exactly when it satisfies the predicate and lies in the finset.
 * `Finset.image_univ_eq_univ_iff`: `Finset.univ.image f = Finset.univ` if and only if `f` is
   surjective.
+* `Finset.card_union_map_of_forall_notMem`, `Finset.union_map_injective_of_forall_notMem`: for an
+  embedding `e` mapping `T` away from `A`, the set `A ∪ e(T)` has cardinality `#A + #T`, and when
+  the range of `e` avoids `A` these sets determine `T`.
+* `Finset.card_filter_union_map_lt`: for an order embedding `e` mapping `T` away from `A`, the
+  elements of `A ∪ e(T)` below `e t` are those of `A` below `e t` and the images of those of `T`
+  below `t`.
 * `Finset.subset_union_image_of_forall_mem_or_mem`,
   `Finset.card_le_two_mul_card_of_forall_mem_or_mem`: if `c` is an involution and every element
   `w` of `s` has `w ∈ t` or `c w ∈ t`, then `s ⊆ t ∪ t.image c`, so `#s ≤ 2 * #t`.
+* `Finset.mem_union_image_add_iff_of_le`, `Finset.add_mem_union_image_add_iff`: membership in the
+  union `s ∪ (t + k)` of two finsets of natural numbers, with `s` in `[0, k]` and `t` in `[1, ∞)`.
 -/
 
 public section
@@ -33,6 +41,15 @@ public section
 namespace Finset
 
 variable {α β : Type*} [DecidableEq β]
+
+/-- Updating an injective enumeration at one index replaces its old value in the image. -/
+theorem image_univ_update [Fintype α] [DecidableEq α] {f : α → β} (i : α) (b : β)
+    (hf : Function.Injective f) :
+    univ.image (Function.update f i b) = insert b ((univ.image f).erase (f i)) := by
+  have hrest : (univ.erase i).image (Function.update f i b) = (univ.erase i).image f :=
+    image_congr fun _ hj ↦ Function.update_of_ne (mem_erase.mp hj).1 ..
+  conv_lhs => rw [← insert_erase (mem_univ i)]
+  rw [image_insert, Function.update_self, hrest, image_erase hf]
 
 /-- The image under `f` of the elements of `s` that `f` maps into `t` lies in `t`. -/
 theorem image_filter_mem_subset (f : α → β) (s : Finset α) (t : Finset β) :
@@ -55,6 +72,36 @@ theorem image_filter_mem_union_eq [DecidableEq α] {f : α → β} {s t : Finset
   · obtain ⟨a, ha, rfl⟩ := mem_image.1 hbs
     exact mem_union_left _ (mem_image_of_mem f (mem_filter.2 ⟨ha, hb⟩))
   · exact mem_union_right _ (ht ▸ mem_inter.2 ⟨hb, hbv⟩)
+
+/-- The union of `A` with the image of `T` under an embedding that maps `T` away from `A` has
+cardinality `#A + #T`. -/
+theorem card_union_map_of_forall_notMem {A : Finset β} {e : α ↪ β} {T : Finset α}
+    (hAe : ∀ t ∈ T, e t ∉ A) : #(A ∪ T.map e) = #A + #T := by
+  rw [card_union_of_disjoint, card_map]
+  exact disjoint_left.2 fun _ hx hx' ↦ by
+    obtain ⟨t, ht, rfl⟩ := mem_map.1 hx'
+    exact hAe t ht hx
+
+/-- For an order embedding `e` that maps `T` away from `A`, the elements of `A ∪ e(T)` below `e t`
+are those of `A` below `e t` and the images of those of `T` below `t`. -/
+theorem card_filter_union_map_lt [LinearOrder α] [LinearOrder β] {A : Finset β} {e : α ↪o β}
+    {T : Finset α} (hAe : ∀ s ∈ T, e s ∉ A) (t : α) :
+    #{b ∈ A ∪ T.map e.toEmbedding | b < e t} = #{a ∈ A | a < e t} + #{s ∈ T | s < t} := by
+  rw [filter_union, card_union_of_disjoint (disjoint_filter_filter (disjoint_left.2
+    fun _ hx hx' ↦ by
+      obtain ⟨s, hs, rfl⟩ := mem_map.1 hx'
+      exact hAe s hs hx)), filter_map, card_map]
+  congr 2
+  ext s
+  simp
+
+/-- For an embedding whose range avoids `A`, the set `A ∪ e(T)` determines `T`. -/
+theorem union_map_injective_of_forall_notMem {A : Finset β} {e : α ↪ β} (hAe : ∀ t, e t ∉ A) :
+    Function.Injective fun T : Finset α ↦ A ∪ T.map e := by
+  intro T T' h
+  ext t
+  have key (U : Finset α) : t ∈ U ↔ e t ∈ A ∪ U.map e := by simp [hAe t]
+  rw [key, key T', show A ∪ T.map e = A ∪ T'.map e from h]
 
 /-- An element lies in the image of a finset of a subtype under the subtype embedding exactly when
 it satisfies the predicate and, as an element of the subtype, lies in the finset. -/
@@ -89,5 +136,28 @@ theorem card_le_two_mul_card_of_forall_mem_or_mem {c : β → β} (hc : Function
     _ ≤ #t + #(t.image c) := card_union_le _ _
     _ ≤ #t + #t := Nat.add_le_add_left card_image_le _
     _ = 2 * #t := by omega
+
+section NatShift
+
+variable {s t : Finset ℕ} {i k : ℕ}
+
+/-- If `0 ∉ t`, then every element of `t + k` is greater than `k`, so a number `i ≤ k` lies in
+`s ∪ (t + k)` exactly when it lies in `s`. -/
+theorem mem_union_image_add_iff_of_le (ht : 0 ∉ t) (hi : i ≤ k) :
+    i ∈ s ∪ t.image (· + k) ↔ i ∈ s := by
+  rw [mem_union, or_iff_left]
+  intro h
+  obtain ⟨j, hj, rfl⟩ := mem_image.1 h
+  obtain rfl : j = 0 := by omega
+  exact ht hj
+
+/-- If every element of `s` is at most `k`, then for `0 < i` the number `i + k` lies in
+`s ∪ (t + k)` exactly when `i` lies in `t`. -/
+theorem add_mem_union_image_add_iff (hs : ∀ j ∈ s, j ≤ k) (hi : 0 < i) :
+    i + k ∈ s ∪ t.image (· + k) ↔ i ∈ t := by
+  rw [mem_union, or_iff_right fun h => by have := hs _ h; omega]
+  simp
+
+end NatShift
 
 end Finset

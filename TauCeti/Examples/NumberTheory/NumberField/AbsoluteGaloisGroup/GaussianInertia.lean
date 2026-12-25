@@ -11,7 +11,7 @@ import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.NumberTheory.Chebotarev.CyclotomicRamification
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Image
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 /-!

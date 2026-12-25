@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Gluing
 public import Mathlib.CategoryTheory.Sites.Descent.IsStack
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Restriction
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.CategoryTheory.Sites.Descent.DescentData
 import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 import Mathlib.CategoryTheory.Sites.Descent.Precoverage
@@ -250,38 +251,22 @@ private lemma datumHom_comm_of_pullbackHom (D E : modulesPseudofunctor.DescentDa
   rw [Category.assoc, datumHom_comp, hcomm a ha h₁]
   rw [Category.assoc, hcomm b hb h₂, ← Category.assoc, datumHom_comp]
 
-private def ofObjHomNative (M : S.Modules) {Y : Scheme.{u}} (q : Y ⟶ S) {i j : ι}
-    (a : Y ⟶ X i) (b : Y ⟶ X j) (ha : a ≫ p i = q) (hb : b ≫ p j = q) :
-    (Scheme.Modules.pullback a).obj ((Scheme.Modules.pullback (p i)).obj M) ⟶
-      (Scheme.Modules.pullback b).obj ((Scheme.Modules.pullback (p j)).obj M) :=
-  (Pseudofunctor.DescentData.ofObj (F := modulesPseudofunctor) (f := p) M).hom q a b ha hb
-
-private lemma ofObjHomNative_eq (M : S.Modules) {Y : Scheme.{u}} (q : Y ⟶ S) {i j : ι}
-    (a : Y ⟶ X i) (b : Y ⟶ X j) (ha : a ≫ p i = q) (hb : b ≫ p j = q) :
-    ofObjHomNative p M q a b ha hb =
-      (Scheme.Modules.pullbackComp a (p i)).hom.app M ≫
-        (Scheme.Modules.pullbackCongr ha).hom.app M ≫
-          (Scheme.Modules.pullbackCongr hb).inv.app M ≫
-            (Scheme.Modules.pullbackComp b (p j)).inv.app M := by
-  have h := Pseudofunctor.DescentData.ofObj_hom (F := modulesPseudofunctor) (f := p)
-    M Y q i j a b ha hb
-  have h₁ := modulesPseudofunctor_mapComp'_inv_toNatTrans_app (p i) a q ha M
-  have h₂ := modulesPseudofunctor_mapComp'_hom_toNatTrans_app (p j) b q hb M
-  exact h.trans ((congrArg₂ (fun f g ↦ f ≫ g) h₁ h₂).trans (Category.assoc _ _ _))
-
 private lemma pullbackHom_ofObj (M : S.Modules) {i j : ι} (a : X i ⟶ X j)
     (ha : a ≫ p j = p i) :
     pullbackHom p (Pseudofunctor.DescentData.ofObj (F := modulesPseudofunctor) M) a ha =
       (Scheme.Modules.pullbackComp a (p j)).hom.app M ≫
         (Scheme.Modules.pullbackCongr ha).hom.app M := by
-  have h : pullbackHom p (Pseudofunctor.DescentData.ofObj (F := modulesPseudofunctor) M) a ha =
-      ofObjHomNative p M (p i) a (𝟙 (X i)) ha (Category.id_comp _) ≫
-        (Scheme.Modules.pullbackId (X i)).hom.app ((Scheme.Modules.pullback (p i)).obj M) := rfl
-  rw [h, ofObjHomNative_eq]
-  simp only [Category.assoc]
-  rw [Scheme.Modules.pseudofunctor_right_unitality_app]
-  simp only [Scheme.Modules.pullbackCongr, eqToIso.inv, eqToHom_app]
-  erw [eqToHom_trans, eqToHom_refl, Category.comp_id]
+  have h : (Scheme.Modules.pullbackCompIsoOfCommSq
+        ⟨ha.trans (Category.id_comp (p i)).symm⟩).hom.app M ≫
+      (Scheme.Modules.pullbackId (X i)).hom.app ((Scheme.Modules.pullback (p i)).obj M) =
+      (Scheme.Modules.pullbackComp a (p j)).hom.app M ≫
+        (Scheme.Modules.pullbackCongr ha).hom.app M := by
+    rw [Scheme.Modules.pullbackCompIsoOfCommSq_hom_app, Category.assoc, Category.assoc,
+      Scheme.Modules.pseudofunctor_right_unitality_app]
+    simp [Scheme.Modules.pullbackCongr, eqToHom_app]
+  -- `pullbackHom` is the transition from `a` to `𝟙 (X i)`, followed by `pullbackId`.
+  exact (congrArg (· ≫ (Scheme.Modules.pullbackId (X i)).hom.app _)
+    (modulesPseudofunctor_toDescentData_obj_hom p (p i) ha (Category.id_comp _) M)).trans h
 
 private def homOfPullbackHom (D E : modulesPseudofunctor.DescentData p)
     (φ : ∀ i, datumObj p D i ⟶ datumObj p E i)
@@ -541,13 +526,6 @@ theorem exists_quasicoherentSheaf_descentIso
     (fun U ↦ (D.obj U).property) hcover
   exact ⟨⟨M, hM⟩, ⟨liftDatumIso (family P) D ⟨M, hM⟩ e⟩⟩
 
-private def openCover
-    (hcover : iSup (fun U : Index P ↦ U.val) = (⊤ : X.Opens)) : X.OpenCover :=
-  Scheme.Cover.mkOfCovers (Index P) (fun U ↦ U.val.toScheme) (family P) (fun x ↦ by
-    have hx : x ∈ ⨆ U : Index P, U.val := by rw [hcover]; trivial
-    obtain ⟨U, hx⟩ := TopologicalSpace.Opens.mem_iSup.mp hx
-    exact ⟨U, ⟨x, hx⟩, rfl⟩)
-
 /-- Restriction to a covering lower set of open subschemes is an equivalence with native
 quasi-coherent descent data. -/
 theorem isEquivalence_toDescentData_of_iSup_eq_top
@@ -555,7 +533,7 @@ theorem isEquivalence_toDescentData_of_iSup_eq_top
     (qcohPseudofunctor.toDescentData
       (fun U : {U : X.Opens // U ∈ P} ↦ U.val.ι)).IsEquivalence := by
   have h := qcohPseudofunctor.fullyFaithfulToDescentData (family P)
-    (Scheme.zariskiTopology_le_fpqcTopology X (openCover P hcover).mem_grothendieckTopology)
+    (Scheme.ofArrows_opens_mem_fpqcTopology (fun U : Index P ↦ U.val) hcover)
   have := h.full
   have := h.faithful
   have : (qcohPseudofunctor.toDescentData (family P)).EssSurj :=
@@ -599,7 +577,7 @@ instance isStack_zariskiTopology :
     apply Pseudofunctor.DescentData.isEquivalence_toDescentData_of_sieve_le qcohPseudofunctor
       (J := Scheme.fpqcTopology)
       (f' := family P)
-      (Scheme.zariskiTopology_le_fpqcTopology X (openCover P hcover).mem_grothendieckTopology)
+      (Scheme.ofArrows_opens_mem_fpqcTopology (fun U : Index P ↦ U.val) hcover)
     rw [Sieve.ofArrows_category, Sieve.ofArrows, Sieve.generate_le_iff]
     rintro _ _ ⟨U⟩
     exact U.property

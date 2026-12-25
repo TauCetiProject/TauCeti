@@ -5,8 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Basic
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
+public import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib.Algebra.Field.Subfield.Basic
+import Mathlib.Algebra.Polynomial.Eval.Defs
+import Mathlib.Algebra.Ring.Hom.InjSurj
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
 # Frobenius splittings and compatible ideals
@@ -26,6 +32,20 @@ with one fixed splitting; radical ideals alone need not have radical sums.
 The splitting descends to every compatible quotient. Perfect rings supply examples by
 inverse Frobenius; no perfection, finiteness or Noetherian hypothesis is used in the ideal
 theorems.
+
+Every field of characteristic `p` has a splitting, and a splitting `σ` of `R` gives one of the
+polynomial ring `R[X]`, which sends `c * X ^ (p * n)` to `σ c * X ^ n` and `c * X ^ n` to `0` if `p`
+does not divide `n`. An additive map of a domain with `φ (a ^ p * x) = a * φ x`, normalized at one
+or not, extends to the field of fractions.
+
+## Main declarations
+
+* `TauCeti.FrobeniusSplitting`: Frobenius splittings.
+* `TauCeti.FrobeniusSplitting.IsCompatible`: compatibility of an ideal with a splitting.
+* `TauCeti.FrobeniusSplitting.ofPerfect`: the splitting of a perfect ring.
+* `TauCeti.FrobeniusSplitting.nonempty_of_field`: every field of characteristic `p` has a splitting.
+* `TauCeti.FrobeniusSplitting.polynomial`: the splitting of `R[X]` given by a splitting of `R`.
+* `TauCeti.exists_map_pow_mul_and_map_algebraMap`: extension to the field of fractions.
 
 ## References
 
@@ -220,6 +240,133 @@ theorem ofPerfect_isCompatible_iff (I : Ideal R) :
 
 end Perfect
 
+/-- Every field of characteristic `p` has a Frobenius splitting. The field can have infinite degree
+over its subfield of `p`-th powers. -/
+theorem nonempty_of_field (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [CharP k p] :
+    Nonempty (FrobeniusSplitting k p) := by
+  -- A linear retraction of `k` onto its subfield of `p`-th powers, followed by the `p`-th root.
+  let k₀ := (frobenius k p).fieldRange
+  let e : k ≃+* k₀ := (frobenius k p).rangeRestrictFieldEquiv
+  obtain ⟨g, hg⟩ := (Algebra.linearMap k₀ k).exists_leftInverse_of_injective
+    (LinearMap.ker_eq_bot.mpr (algebraMap k₀ k).injective)
+  have hg1 : g 1 = 1 := by simpa using LinearMap.congr_fun hg 1
+  refine ⟨CharP.cast_eq_zero k p, e.symm.toAddMonoidHom.comp g.toAddMonoidHom, fun a x ↦ ?_, ?_⟩
+  · have h : a ^ p * x = e a • x := by
+      rw [Subfield.smul_def, RingHom.rangeRestrictFieldEquiv_apply_coe, frobenius_def, smul_eq_mul]
+    simp [h]
+  · simp [hg1]
+
+section Polynomial
+
+open Polynomial
+
+/-- The additive map underlying `TauCeti.FrobeniusSplitting.polynomial`. -/
+private noncomputable def polynomialAux : R[X] →+ R[X] :=
+  (lsum fun n ↦ if p ∣ n then
+    ((monomial (n / p)).toAddMonoidHom.comp σ.toAddMonoidHom).toNatLinearMap else 0).toAddMonoidHom
+
+private theorem polynomialAux_monomial (n : ℕ) (c : R) :
+    σ.polynomialAux (monomial n c) = if p ∣ n then monomial (n / p) (σ c) else 0 := by
+  simp only [polynomialAux, LinearMap.toAddMonoidHom_coe, lsum_apply]
+  rw [sum_monomial_index _ _ (by simp)]
+  split_ifs <;> simp
+
+private theorem polynomialAux_pow_mul (a x : R[X]) :
+    σ.polynomialAux (a ^ p * x) = a * σ.polynomialAux x := by
+  obtain _ | _ := subsingleton_or_nontrivial R
+  · exact Subsingleton.elim _ _
+  have hp : p.Prime := Fact.out
+  have : CharP R p := (CharP.charP_iff_prime_eq_zero hp).mpr σ.char_eq_zero
+  induction a using Polynomial.induction_on' with
+  | add a b ha hb => rw [add_pow_char, add_mul, map_add, ha, hb, add_mul]
+  | monomial m a =>
+    induction x using Polynomial.induction_on' with
+    | add x y hx hy => rw [mul_add, map_add, hx, hy, map_add, mul_add]
+    | monomial n c =>
+      simp only [monomial_pow, monomial_mul_monomial, polynomialAux_monomial, map_pow_mul,
+        Nat.dvd_add_right (dvd_mul_left p m)]
+      split_ifs
+      · rw [monomial_mul_monomial, mul_comm m p, Nat.mul_add_div hp.pos]
+      · rw [mul_zero]
+
+/-- The Frobenius splitting of the polynomial ring `R[X]` given by a splitting `σ` of `R`. It sends
+`c * X ^ (p * n)` to `σ c * X ^ n`, and `c * X ^ n` to `0` if `p` does not divide `n`. -/
+noncomputable def polynomial : FrobeniusSplitting R[X] p where
+  char_eq_zero := by rw [← map_natCast C, σ.char_eq_zero, map_zero]
+  toAddMonoidHom := σ.polynomialAux
+  map_pow_mul' := σ.polynomialAux_pow_mul
+  map_one' := by rw [← monomial_zero_one, polynomialAux_monomial]; simp
+
+/-- The value of the splitting of `R[X]` at a monomial. -/
+@[simp]
+theorem polynomial_monomial (n : ℕ) (c : R) :
+    σ.polynomial (monomial n c) = if p ∣ n then monomial (n / p) (σ c) else 0 :=
+  σ.polynomialAux_monomial n c
+
+/-- The splitting of `R[X]` extends that of `R`. -/
+@[simp]
+theorem polynomial_C (c : R) : σ.polynomial (C c) = C (σ c) := by
+  rw [← monomial_zero_left, polynomial_monomial]
+  simp
+
+end Polynomial
+
 end FrobeniusSplitting
+
+section FractionField
+
+variable {A K : Type*} [CommRing A] [Field K] [Algebra A K] [IsFractionRing A K]
+
+/-- An additive map `φ₀` of a domain `A` with `φ₀ (a ^ p * x) = a * φ₀ x` extends to an additive map
+of its field of fractions with the same property. -/
+theorem exists_map_pow_mul_and_map_algebraMap {p : ℕ} (hp : p ≠ 0) (φ₀ : A →+ A)
+    (hφ₀ : ∀ a x, φ₀ (a ^ p * x) = a * φ₀ x) :
+    ∃ φ : K →+ K, (∀ a x, φ (a ^ p * x) = a * φ x) ∧
+      ∀ a, φ (algebraMap A K a) = algebraMap A K (φ₀ a) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hp
+  have hinj := IsFractionRing.injective A K
+  have : IsDomain A := Function.Injective.isDomain (algebraMap A K) hinj
+  choose u v hv huv using IsFractionRing.div_surjective A (K := K)
+  let f (x : K) : K := algebraMap A K (φ₀ (u x * v x ^ n)) / algebraMap A K (v x)
+  -- The formula for `f` holds for every way of writing `x` as a fraction.
+  have hf (a b : A) (hb : b ≠ 0) : f (algebraMap A K a / algebraMap A K b) =
+      algebraMap A K (φ₀ (a * b ^ n)) / algebraMap A K b := by
+    generalize hx : algebraMap A K a / algebraMap A K b = x
+    have hvx : v x ≠ 0 := nonZeroDivisors.ne_zero (hv x)
+    have hvx' : algebraMap A K (v x) ≠ 0 := by simpa using hvx
+    have hb' : algebraMap A K b ≠ 0 := by simpa using hb
+    have h : u x * b = a * v x := by
+      rw [← huv x, div_eq_div_iff hb' hvx', ← map_mul, ← map_mul] at hx
+      exact (hinj hx).symm
+    rw [div_eq_div_iff hvx' hb', ← map_mul, ← map_mul, mul_comm _ b, mul_comm _ (v x), ← hφ₀,
+      ← hφ₀]
+    congr 2
+    linear_combination b ^ n * v x ^ n * h
+  have hadd (x y : K) : f (x + y) = f x + f y := by
+    have hvx := nonZeroDivisors.ne_zero (hv x)
+    have hvy := nonZeroDivisors.ne_zero (hv y)
+    have hvx' : algebraMap A K (v x) ≠ 0 := by simpa using hvx
+    have hvy' : algebraMap A K (v y) ≠ 0 := by simpa using hvy
+    have hx : x = algebraMap A K (u x * v y) / algebraMap A K (v x * v y) := by
+      rw [map_mul, map_mul, mul_div_mul_right _ _ hvy', huv]
+    have hy : y = algebraMap A K (u y * v x) / algebraMap A K (v x * v y) := by
+      rw [map_mul, map_mul, mul_comm (algebraMap A K (v x)), mul_div_mul_right _ _ hvx', huv]
+    have hxy : x + y = algebraMap A K (u x * v y + u y * v x) / algebraMap A K (v x * v y) := by
+      rw [map_add, add_div, ← hx, ← hy]
+    have h0 := mul_ne_zero hvx hvy
+    rw [hxy, hf _ _ h0, add_mul, map_add, map_add, add_div, ← hf _ _ h0, ← hf _ _ h0, ← hx, ← hy]
+  have hmul (a : A) (x : K) : f (algebraMap A K a ^ (n + 1) * x) = algebraMap A K a * f x := by
+    have hvx := nonZeroDivisors.ne_zero (hv x)
+    conv_lhs => rw [← huv x, ← mul_div_assoc, ← map_pow, ← map_mul, hf _ _ hvx, mul_assoc, hφ₀]
+    rw [map_mul, mul_div_assoc]
+  refine ⟨.mk' f hadd, fun a x ↦ ?_, fun a ↦ ?_⟩
+  · obtain ⟨b, c, hc, rfl⟩ := IsFractionRing.div_surjective A a
+    have hc' : algebraMap A K c ≠ 0 := by simpa using nonZeroDivisors.ne_zero hc
+    simp only [AddMonoidHom.mk'_apply]
+    rw [← mul_right_inj' hc', ← hmul, ← mul_assoc, ← mul_pow, ← mul_assoc,
+      mul_div_cancel₀ _ hc', hmul]
+  · simpa using hf a 1 one_ne_zero
+
+end FractionField
 
 end TauCeti

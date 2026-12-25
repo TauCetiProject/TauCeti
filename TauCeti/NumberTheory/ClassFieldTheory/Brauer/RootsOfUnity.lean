@@ -181,19 +181,23 @@ coefficients is essential: an arbitrary coefficient object, such as the zero mod
 `H²` isomorphic to `ℤ/n`. -/
 def h2EquivZModOfMuNRepIso (hn : IsUnit (n : F)) {T : GalRep n F} (e : muNRep n F ≅ T) :
     continuousCohomology 2 T ≃+ ZMod n :=
-  ((TauCeti.ContinuousCohomology.continuousCohomologyFunctor (ZMod n) _ 2).mapIso
+  ((continuousCohomologyFunctor (ZMod n) _ 2).mapIso
     e).toContinuousLinearEquiv.toLinearEquiv.toAddEquiv.symm.trans (h2MuEquivZMod F hn)
 
+-- The left-hand side is stated through `dsimp% only`: Mathlib's `continuousCohomologyFunctor` is
+-- an `abbrev`, which `simp` unfolds to a `homologyMap` before it looks a term up.
 open CategoryTheory in
 /-- The transported invariant of the image of a roots-of-unity class under the coefficient
 isomorphism is its roots-of-unity invariant. -/
 @[simp]
 theorem h2EquivZModOfMuNRepIso_coeffMap (hn : IsUnit (n : F)) {T : GalRep n F}
     (e : muNRep n F ≅ T) (x : continuousCohomology 2 (muNRep n F)) :
-    h2EquivZModOfMuNRepIso F hn e (TauCeti.ContinuousCohomology.coeffMap e.hom 2 x) =
+    h2EquivZModOfMuNRepIso F hn e
+        ((dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+          ((continuousCohomologyFunctor.{0, 0, 0} (ZMod n) _ 2).map e.hom)) x) =
       h2MuEquivZMod F hn x :=
   (h2MuEquivZMod F hn).congr_arg
-    (((TauCeti.ContinuousCohomology.continuousCohomologyFunctor (ZMod n) _ 2).mapIso
+    (((continuousCohomologyFunctor (ZMod n) _ 2).mapIso
       e).toContinuousLinearEquiv.toLinearEquiv.symm_apply_apply x)
 
 open CategoryTheory in
@@ -203,8 +207,10 @@ inverse roots-of-unity invariant. -/
 theorem h2EquivZModOfMuNRepIso_symm_apply (hn : IsUnit (n : F)) {T : GalRep n F}
     (e : muNRep n F ≅ T) (z : ZMod n) :
     (h2EquivZModOfMuNRepIso F hn e).symm z =
-      TauCeti.ContinuousCohomology.coeffMap e.hom 2 ((h2MuEquivZMod F hn).symm z) := by
-  rw [AddEquiv.symm_apply_eq, h2EquivZModOfMuNRepIso_coeffMap, AddEquiv.apply_symm_apply]
+      (continuousCohomologyFunctor _ _ 2).map e.hom ((h2MuEquivZMod F hn).symm z) := by
+  rw [AddEquiv.symm_apply_eq]
+  exact ((h2EquivZModOfMuNRepIso_coeffMap F hn e _).trans
+    (AddEquiv.apply_symm_apply _ z)).symm
 
 /-! ### Trivial coefficients -/
 

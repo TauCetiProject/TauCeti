@@ -477,11 +477,11 @@ open Floer
 
 variable {E G M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ⊤ M] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [IsManifold I (⊤ : ℕ∞) M] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SmoothTwoForm I M} {ω₀ : SymplecticForm V} {Hb : Puncture → ℝ → M → ℝ}
   {J₀ : SmoothAlmostComplexStructure I M} {Jb : Puncture → ℝ → SmoothAlmostComplexStructure I M}
 
-omit [FiniteDimensional ℝ E] [IsManifold I ⊤ M] [FiniteDimensional ℝ V] in
+omit [FiniteDimensional ℝ E] [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ V] in
 /-- The capping datum read in a chart `φ` of the target is `C³` jointly in the neck length
 `L > 4`, the point `z` of the capped plane and the chart coordinate `y`: it is the smooth datum on
 `ℝ × (ℂ × M)` composed with `(L, z, y) ↦ (L, (z, φ⁻¹ y))`. -/

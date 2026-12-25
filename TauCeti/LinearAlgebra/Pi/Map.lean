@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.Idempotents
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.LinearAlgebra.Quotient.Pi.Basic
+import TauCeti.Logic.Function.Basic
 
 /-!
 # Coordinatewise linear and semilinear maps
@@ -20,7 +21,8 @@ A semilinear map `f : M →ₛₗ[σ] N` acts on function spaces by applying `f`
 For a family of linear maps `f i : M i → N i`, the coordinatewise map
 `LinearMap.piMap f : (∀ i, M i) → (∀ i, N i)` acts on each coordinate separately, so two such
 maps compose coordinatewise (`LinearMap.piMap_comp_piMap`), and their composite vanishes when it
-vanishes at every coordinate (`LinearMap.piMap_comp_piMap_eq_zero`). Its kernel and
+vanishes at every coordinate (`LinearMap.piMap_comp_piMap_eq_zero`), and the powers of a
+coordinatewise endomorphism are coordinatewise (`LinearMap.piMap_pow`). Its kernel and
 its range are therefore the products of the kernels and of the ranges of the `f i`
 (`LinearMap.ker_piMap`, `LinearMap.range_piMap`), and it maps a product of submodules onto the
 product of their images (`LinearMap.piMap_map_pi`). This gives the kernel splitting
@@ -29,6 +31,8 @@ splitting `(∀ i, N i) ⧸ range (piMap f) ≃ ∀ i, N i ⧸ range (f i)` (`Li
 for any index type. In particular a finite family of maps with finite kernels and cokernels has a
 coordinatewise map with finite kernel and cokernel, and when these are free their ranks add
 (`LinearMap.finrank_ker_piMap`, `LinearMap.finrank_quotient_range_piMap`).
+A coordinatewise map augmented by coordinatewise conditions `piMap g` is bijective exactly when
+every augmented map `(f i).prod (g i)` is (`LinearMap.bijective_prod_piMap_iff`).
 
 A family of linear equivalences assembled coordinatewise is the coordinatewise map of the family
 (`LinearEquiv.toLinearMap_piCongrRight`). Read as a map over a smaller ring of scalars, it
@@ -223,6 +227,28 @@ theorem commute_single_comp_proj_piMap [DecidableEq ι] (f : ∀ i, Module.End R
     Commute (single R M i ∘ₗ proj i : Module.End R (∀ i, M i)) (piMap f) :=
   ((piMap_comp_single_comp_proj f i).trans (comp_assoc _ _ _).symm).symm
 
+/-- The powers of a coordinatewise endomorphism are coordinatewise. -/
+theorem piMap_pow (f : ∀ i, Module.End R (M i)) (n : ℕ) : piMap f ^ n = piMap fun i ↦ f i ^ n := by
+  induction n with
+  | zero => exact LinearMap.ext fun x ↦ funext fun i ↦ by simp [Module.End.one_eq_id]
+  | succ n ih =>
+    rw [pow_succ, ih]
+    exact LinearMap.ext fun x ↦ funext fun i ↦ by simp [pow_succ]
+
+/-! ### Augmented coordinatewise maps -/
+
+/-- **Bijectivity of a coordinatewise augmented map.** For maps `f i : M i → N i` and
+`g i : M i → V i`, the map `(piMap f).prod (piMap g) : (∀ i, M i) → (∀ i, N i) × (∀ i, V i)` is
+bijective exactly when every `(f i).prod (g i)` is: up to the regrouping
+`(∀ i, N i) × (∀ i, V i) ≃ ∀ i, N i × V i` it is the coordinatewise map of the
+`(f i).prod (g i)`. -/
+theorem bijective_prod_piMap_iff {V : ι → Type*} [∀ i, AddCommMonoid (V i)] [∀ i, Module R (V i)]
+    (g : ∀ i, M i →ₗ[R] V i) :
+    Function.Bijective ((piMap f).prod (piMap g)) ↔ ∀ i, Function.Bijective ((f i).prod (g i)) := by
+  have h : ⇑((piMap f).prod (piMap g)) =
+      Equiv.arrowProdEquivProdArrow ι N V ∘ Pi.map fun i ↦ ⇑((f i).prod (g i)) := rfl
+  rw [h, Equiv.comp_bijective, Pi.map_bijective]
+
 end Semiring
 
 section Ring
@@ -248,6 +274,32 @@ theorem cokerPiMapEquiv_mk (y : ∀ i, N i) :
 theorem cokerPiMapEquiv_symm_apply (y : ∀ i, N i) :
     (cokerPiMapEquiv f).symm (fun i ↦ Submodule.Quotient.mk (y i)) = Submodule.Quotient.mk y := by
   rw [LinearEquiv.symm_apply_eq, cokerPiMapEquiv_mk]
+
+section Quotient
+
+variable {V : Type*} [AddCommGroup V] [Module R V] (D : Submodule R V)
+  (P : V →ₗ[R] ∀ i, N i)
+  (hk : D = ker ((piMap f).range.mkQ.comp P))
+  (hf : Function.Surjective ((piMap f).range.mkQ.comp P))
+
+/-- A linear map inducing a surjection onto the cokernel of a coordinatewise map
+identifies the quotient by its kernel modulo the image with the product of cokernels. -/
+noncomputable def quotEquivPiCoker : (V ⧸ D) ≃ₗ[R] ∀ i, N i ⧸ range (f i) :=
+  ((Submodule.quotEquivOfEq _ _ hk).trans
+    (((piMap f).range.mkQ.comp P).quotKerEquivOfSurjective hf)).trans (cokerPiMapEquiv f)
+
+@[simp] theorem quotEquivPiCoker_mk (x : V) (i : ι) :
+    quotEquivPiCoker f D P hk hf (Submodule.Quotient.mk x) i =
+      Submodule.Quotient.mk (P x i) := by
+  simp [quotEquivPiCoker]
+
+@[simp] theorem quotEquivPiCoker_symm_apply (x : V) :
+    (quotEquivPiCoker f D P hk hf).symm (fun i ↦ Submodule.Quotient.mk (P x i)) =
+      Submodule.Quotient.mk x := by
+  rw [LinearEquiv.symm_apply_eq]
+  exact funext fun i ↦ (quotEquivPiCoker_mk f D P hk hf x i).symm
+
+end Quotient
 
 instance [Finite ι] [∀ i, Module.Finite R (N i ⧸ range (f i))] :
     Module.Finite R ((∀ i, N i) ⧸ range (piMap f)) :=

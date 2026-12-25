@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.Algebra.Star.PartialIsometry
+public import TauCeti.Data.Fin.Sum
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
@@ -52,6 +53,8 @@ conjugates `diag(1, 0)` to `diag(vv⋆, 1 - v⋆v)`
   `Matrix.specialUnitaryGroup.fromBlocksOne` for the trivial star.
 * `Matrix.UnitaryGroup.sum`: the block-diagonal sum `diag(U, V)` of two unitary matrices, as a
   group morphism `U(n) × U(m) →* U(n + m)`.
+* `Matrix.UnitaryGroup.blockDiagonal`: the block-diagonal embedding `diag(U k)` of a family of
+  unitary matrices, as a group morphism `U(m)^o →* U(m × o)`.
 * `Matrix.UnitaryGroup.prodBlockSucc`: the embedding `(c, B) ↦ diag(c, B)` of `U(1) × U(m)` in
   `U(m + 1)`.
 
@@ -60,6 +63,8 @@ conjugates `diag(1, 0)` to `diag(vv⋆, 1 - v⋆v)`
 * `Matrix.fromBlocks_zero_zero_mem_unitary_iff`,
   `Matrix.reindex_fromBlocks_zero_zero_mem_unitary_iff`: `diag(A, B)`, possibly reindexed,
   is unitary exactly when both `A` and `B` are.
+* `Matrix.blockDiagonal_mem_unitary_iff`: the block-diagonal matrix of a family of square blocks
+  is unitary exactly when every block is.
 * `IsStarPartialIsometry.fromBlocks_mem_unitary`,
   `IsStarPartialIsometry.fromBlocks_mul_fromBlocks_mul_star`: the unitary dilation
   `[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` of a partial isometry `v` conjugates `diag(1, 0)` to
@@ -81,6 +86,23 @@ open Fin
 namespace Matrix
 
 section Unitary
+
+section Semiring
+
+variable {α : Type*} [Semiring α] [StarRing α]
+
+/-- The block-diagonal matrix `diag(M k)` of a family of square blocks is unitary exactly when
+every block `M k` is unitary. -/
+@[simp]
+theorem blockDiagonal_mem_unitary_iff {m o : Type*} [Fintype m] [DecidableEq m] [Fintype o]
+    [DecidableEq o] {M : o → Matrix m m α} :
+    blockDiagonal M ∈ unitary (Matrix (m × o) (m × o) α) ↔
+      ∀ k, M k ∈ unitary (Matrix m m α) := by
+  simp only [Unitary.mem_iff, star_eq_conjTranspose, blockDiagonal_conjTranspose,
+    ← blockDiagonal_mul, ← blockDiagonal_one, blockDiagonal_inj, funext_iff, Pi.one_apply,
+    forall_and]
+
+end Semiring
 
 section Ring
 
@@ -252,25 +274,13 @@ section Succ
 
 variable {m : ℕ}
 
-private theorem finSumFinEquiv_trans_finCongr_symm_zero :
-    (finSumFinEquiv.trans (finCongr (add_comm 1 m))).symm 0 = Sum.inl 0 := by
-  rw [Equiv.symm_apply_eq]
-  ext
-  simp
-
-private theorem finSumFinEquiv_trans_finCongr_symm_succ (j : Fin m) :
-    (finSumFinEquiv.trans (finCongr (add_comm 1 m))).symm j.succ = Sum.inr j := by
-  rw [Equiv.symm_apply_eq]
-  ext
-  simp
-
 variable (α m) in
 /-- The **block-diagonal embedding** `(c, B) ↦ diag(c, B)` of `U(1) × U(m)` in `U(m + 1)`: the
 unitary scalar `c` occupies the corner indexed by `0`, and `B` the indices `Fin.succ`. It is the
-block matrix `Matrix.fromBlocks c 0 0 B`, reindexed along `Fin 1 ⊕ Fin m ≃ Fin (m + 1)`. -/
+block matrix `Matrix.fromBlocks c 0 0 B`, reindexed along
+`TauCeti.finOneSumEquivFinSucc m : Fin 1 ⊕ Fin m ≃ Fin (m + 1)`. -/
 def prodBlockSucc : unitary α × unitaryGroup (Fin m) α →* unitaryGroup (Fin (m + 1)) α where
-  toFun cB := ⟨reindex (finSumFinEquiv.trans (finCongr (add_comm 1 m)))
-      (finSumFinEquiv.trans (finCongr (add_comm 1 m)))
+  toFun cB := ⟨reindex (TauCeti.finOneSumEquivFinSucc m) (TauCeti.finOneSumEquivFinSucc m)
       (fromBlocks (diagonal fun _ ↦ (cB.1 : α)) 0 0 (cB.2 : Matrix _ _ α)),
     submatrix_equiv_mem_unitary.2 (fromBlocks_zero_zero_mem_unitary_iff.2
       ⟨diagonal_mem_unitary.2 (Pi.const_mem_unitary_iff.2 cB.1.property), cB.2.property⟩)⟩
@@ -284,8 +294,7 @@ def prodBlockSucc : unitary α × unitaryGroup (Fin m) α →* unitaryGroup (Fin
 
 theorem coe_prodBlockSucc (cB : unitary α × unitaryGroup (Fin m) α) :
     (prodBlockSucc α m cB : Matrix (Fin (m + 1)) (Fin (m + 1)) α) =
-      reindex (finSumFinEquiv.trans (finCongr (add_comm 1 m)))
-        (finSumFinEquiv.trans (finCongr (add_comm 1 m)))
+      reindex (TauCeti.finOneSumEquivFinSucc m) (TauCeti.finOneSumEquivFinSucc m)
         (fromBlocks (diagonal fun _ ↦ (cB.1 : α)) 0 0 (cB.2 : Matrix _ _ α)) :=
   (rfl)
 
@@ -299,29 +308,29 @@ theorem det_prodBlockSucc (cB : unitary α × unitaryGroup (Fin m) α) :
 @[simp]
 theorem prodBlockSucc_apply_zero_zero (cB : unitary α × unitaryGroup (Fin m) α) :
     (prodBlockSucc α m cB : Matrix (Fin (m + 1)) (Fin (m + 1)) α) 0 0 = cB.1 := by
-  rw [coe_prodBlockSucc, reindex_apply, submatrix_apply, finSumFinEquiv_trans_finCongr_symm_zero,
+  rw [coe_prodBlockSucc, reindex_apply, submatrix_apply, TauCeti.finOneSumEquivFinSucc_symm_zero,
     fromBlocks_apply₁₁, diagonal_apply_eq]
 
 @[simp]
 theorem prodBlockSucc_apply_zero_succ (cB : unitary α × unitaryGroup (Fin m) α) (j : Fin m) :
     (prodBlockSucc α m cB : Matrix (Fin (m + 1)) (Fin (m + 1)) α) 0 j.succ = 0 := by
-  rw [coe_prodBlockSucc, reindex_apply, submatrix_apply, finSumFinEquiv_trans_finCongr_symm_zero,
-    finSumFinEquiv_trans_finCongr_symm_succ, fromBlocks_apply₁₂]
+  rw [coe_prodBlockSucc, reindex_apply, submatrix_apply, TauCeti.finOneSumEquivFinSucc_symm_zero,
+    TauCeti.finOneSumEquivFinSucc_symm_succ, fromBlocks_apply₁₂]
   rfl
 
 @[simp]
 theorem prodBlockSucc_apply_succ_zero (cB : unitary α × unitaryGroup (Fin m) α) (i : Fin m) :
     (prodBlockSucc α m cB : Matrix (Fin (m + 1)) (Fin (m + 1)) α) i.succ 0 = 0 := by
-  rw [coe_prodBlockSucc, reindex_apply, submatrix_apply, finSumFinEquiv_trans_finCongr_symm_zero,
-    finSumFinEquiv_trans_finCongr_symm_succ, fromBlocks_apply₂₁]
+  rw [coe_prodBlockSucc, reindex_apply, submatrix_apply, TauCeti.finOneSumEquivFinSucc_symm_zero,
+    TauCeti.finOneSumEquivFinSucc_symm_succ, fromBlocks_apply₂₁]
   rfl
 
 @[simp]
 theorem prodBlockSucc_apply_succ_succ (cB : unitary α × unitaryGroup (Fin m) α) (i j : Fin m) :
     (prodBlockSucc α m cB : Matrix (Fin (m + 1)) (Fin (m + 1)) α) i.succ j.succ =
       (cB.2 : Matrix (Fin m) (Fin m) α) i j := by
-  rw [coe_prodBlockSucc, reindex_apply, submatrix_apply, finSumFinEquiv_trans_finCongr_symm_succ,
-    finSumFinEquiv_trans_finCongr_symm_succ, fromBlocks_apply₂₂]
+  rw [coe_prodBlockSucc, reindex_apply, submatrix_apply, TauCeti.finOneSumEquivFinSucc_symm_succ,
+    TauCeti.finOneSumEquivFinSucc_symm_succ, fromBlocks_apply₂₂]
 
 /-- The block-diagonal embedding of `U(1) × U(m)` in `U(m + 1)` is injective. -/
 theorem prodBlockSucc_injective : Function.Injective (prodBlockSucc α m) := by
@@ -355,13 +364,12 @@ theorem mem_range_prodBlockSucc_iff {A : unitaryGroup (Fin (m + 1)) α} :
           rw [mul_comm (A.val 0 0), hc, one_mul]
       _ = 0 := by rw [mul_assoc, h, mul_zero]
   let B : Matrix (Fin m) (Fin m) α := fun i j ↦ A.val i.succ j.succ
-  have hAB : A.val = reindex (finSumFinEquiv.trans (finCongr (add_comm 1 m)))
-      (finSumFinEquiv.trans (finCongr (add_comm 1 m)))
+  have hAB : A.val = reindex (TauCeti.finOneSumEquivFinSucc m) (TauCeti.finOneSumEquivFinSucc m)
       (fromBlocks (diagonal fun _ ↦ A.val 0 0) 0 0 B) := by
     ext p q
     refine Fin.cases ?_ (fun i ↦ ?_) p <;> refine Fin.cases ?_ (fun j ↦ ?_) q <;>
-      simp only [reindex_apply, submatrix_apply, finSumFinEquiv_trans_finCongr_symm_zero,
-        finSumFinEquiv_trans_finCongr_symm_succ, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
+      simp only [reindex_apply, submatrix_apply, TauCeti.finOneSumEquivFinSucc_symm_zero,
+        TauCeti.finOneSumEquivFinSucc_symm_succ, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
         fromBlocks_apply₂₁, fromBlocks_apply₂₂, diagonal_apply_eq] <;>
       first | rfl | exact hrow j | exact hA i
   have hB : B ∈ unitaryGroup (Fin m) α :=
@@ -411,6 +419,29 @@ theorem mem_range_sum_iff {U : unitaryGroup (n ⊕ m) α} :
     rw [← h₁₂, ← h₂₁, fromBlocks_toBlocks]
   obtain ⟨h₁, h₂⟩ := fromBlocks_zero_zero_mem_unitary_iff.1 (hU ▸ U.property)
   exact ⟨(⟨_, h₁⟩, ⟨_, h₂⟩), Subtype.ext hU.symm⟩
+
+variable {o : Type*} [Fintype o] [DecidableEq o]
+
+/-- The **block-diagonal embedding** `(U k)ₖ ↦ diag(U k)` of a family of unitary matrices, as a
+group morphism `U(m)^o →* U(m × o)`. -/
+def blockDiagonal : (o → unitaryGroup m α) →* unitaryGroup (m × o) α where
+  toFun U := ⟨Matrix.blockDiagonal fun k ↦ (U k : Matrix m m α),
+    blockDiagonal_mem_unitary_iff.2 fun k ↦ (U k).property⟩
+  map_one' := Subtype.ext blockDiagonal_one
+  map_mul' U V := Subtype.ext <| by simp [blockDiagonal_mul]
+
+/-- The value of the block-diagonal embedding is the block-diagonal matrix of the family. -/
+@[simp]
+theorem coe_blockDiagonal_apply (U : o → unitaryGroup m α) :
+    (blockDiagonal U : Matrix (m × o) (m × o) α) =
+      Matrix.blockDiagonal fun k ↦ (U k : Matrix m m α) :=
+  (rfl)
+
+/-- The block-diagonal embedding of unitary matrices is injective. -/
+theorem blockDiagonal_injective :
+    Function.Injective (blockDiagonal : (o → unitaryGroup m α) →* unitaryGroup (m × o) α) :=
+  fun U V h ↦ funext fun k ↦ Subtype.ext <| congrFun (blockDiagonal_inj.1 <| by
+    simpa only [coe_blockDiagonal_apply] using congrArg Subtype.val h) k
 
 end UnitaryGroup
 

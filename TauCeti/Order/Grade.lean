@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Order.Grade
+public import Mathlib.Order.RelSeries
 public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Data.Finset.Basic
+public import TauCeti.Order.Atoms.Finite
 public import TauCeti.Order.Pi
 
 import Mathlib.Data.Finset.Max
@@ -23,6 +25,12 @@ a saturated finite set, one in which two elements with nothing of the set strict
 related by `⋖`, the grade takes every intermediate value between the grades of two comparable
 elements of the set.
 
+Conversely, let `P` be strongly coatomic, for instance finite or with finite principal ideals. Then
+every function `ρ : P → ℕ` that vanishes on minimal elements and satisfies `ρ b = ρ a + 1` whenever
+`a ⋖ b` is a grading of `P` (`GradeMinOrder.ofCovBy`). Strict monotonicity of `ρ` is a conclusion,
+not a hypothesis: a function from `P` to a well-founded order is strictly monotone as soon as it
+increases along covers (`TauCeti.strictMono_of_covBy`).
+
 A finite product of naturally graded orders has the coordinate-sum grading `Pi.gradeOrder`, and
 a product of two of them has the grading `Prod.gradeOrder` by the sum of the two grades.
 In particular, for a product of finite chains this is the rank used to specify symmetric
@@ -31,15 +39,34 @@ maxima as an upper bound for this rank.
 
 ## Main results
 
+* `TauCeti.grade_eq_add_of_forall_covBy` gives the grade after a sequence of covers by adding
+  its length to the initial grade.
 * `Function.Injective.exists_embedding_grade_add_one_of_covBy`: an injective map sending each
   element to a cover restricts to an embedding into the next grade.
-
+* `TauCeti.strictMono_of_covBy`: a function from a strongly coatomic order to a well-founded order
+  is strictly monotone if it increases along covers.
+* `GradeMinOrder.ofCovBy`: the grading given by a function that vanishes on minimal elements and
+  rises by one along covers.
 * `Finset.exists_mem_grade_eq_of_covBy`: along a saturated finite set in an `ℕ`-graded order, the
   grade takes every value between the grades of two comparable elements.
 * `Pi.gradeOrder`, `Pi.gradeMinOrder`: the coordinate-sum grading of a finite product.
 * `Prod.gradeOrder`: the grading of a product of two graded orders by the sum of the grades.
 * `TauCeti.grade_piFin_le`: the grade of a product of finite chains is at most the sum of the
   coordinate maxima.
+* `RelSeries.grade_apply_of_covBy`: along a saturated chain `RelSeries {(a, b) | a ⋖ b}`, the
+  grade increases by one at each step.
+* `RelSeries.length_eq_grade_last_sub_grade_head`: the length of a saturated chain equals the
+  grade difference between its endpoints.
+* `LTSeries.grade_head_add_length_le_grade_last`: along a strict chain the grade rises at least by
+  its length.
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.1, p. 281.
+* `TauCeti.strictMono_of_covBy` and `GradeMinOrder.ofCovBy` are adapted from
+  `EnumerativeCombinatorics/Poset/Graded.lean` by Colin Defant in
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0).
 -/
 
 public section
@@ -48,6 +75,15 @@ public section
 theorem CovBy.grade_eq_add_one {α : Type*} [Preorder α] [GradeOrder ℕ α]
     {a b : α} (h : a ⋖ b) : grade ℕ b = grade ℕ a + 1 :=
   (Nat.covBy_iff_add_one_eq.mp (h.grade ℕ)).symm
+
+/-- The grade at the end of a saturated chain is the initial grade plus its length. -/
+theorem TauCeti.grade_eq_add_of_forall_covBy {α : Type*} [Preorder α] [GradeOrder ℕ α]
+    {p : ℕ → α} {n : ℕ}
+    (h : ∀ t < n, p t ⋖ p (t + 1)) : grade ℕ (p n) = grade ℕ (p 0) + n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [(h n (Nat.lt_succ_self n)).grade_eq_add_one, ih (fun t ht ↦ h t (by omega)), Nat.add_assoc]
 
 /-- An injective map sending each element of grade `i` to an element covering it restricts
 to an embedding into grade `i + 1` with the same underlying values. -/
@@ -59,6 +95,42 @@ theorem Function.Injective.exists_embedding_grade_add_one_of_covBy {α : Type*}
   have hgrade (x : {x : α // grade ℕ x = i}) : grade ℕ (f x) = i + 1 :=
     (hcover x).grade_eq_add_one.trans (congrArg (· + 1) x.property)
   exact ⟨Function.Embedding.codRestrict {y | grade ℕ y = i + 1} ⟨f, hf⟩ hgrade, fun _ ↦ rfl⟩
+
+section OfCovBy
+
+variable {P : Type*} [Preorder P] [IsStronglyCoatomic P]
+
+/-- In a strongly coatomic order, for instance one whose principal ideals are finite, a function
+to a well-founded order, for instance `ℕ`, that increases along every cover is strictly
+monotone. -/
+theorem TauCeti.strictMono_of_covBy {β : Type*} [Preorder β] [WellFoundedLT β] {ρ : P → β}
+    (hcov : ∀ a b, a ⋖ b → ρ a < ρ b) : StrictMono ρ := by
+  intro a b hab
+  induction hn : ρ b using WellFoundedLT.induction generalizing b with
+  | ind n ih =>
+    subst hn
+    obtain ⟨u, hub, hau⟩ := exists_covBy_le_of_gt hab
+    by_cases hua : u ≤ a
+    · exact hcov a b (hub.of_le_of_lt hua hab)
+    · exact (ih (ρ u) (hcov u b hub) (hau.lt_of_not_ge hua) rfl).trans (hcov u b hub)
+
+/-- The grading of a strongly coatomic order, for instance one whose principal ideals are finite,
+by a function that vanishes on minimal elements and rises by one along every cover. -/
+@[instance_reducible]
+def GradeMinOrder.ofCovBy (ρ : P → ℕ) (h0 : ∀ a, IsMin a → ρ a = 0)
+    (hcov : ∀ a b, a ⋖ b → ρ b = ρ a + 1) : GradeMinOrder ℕ P where
+  grade := ρ
+  grade_strictMono := TauCeti.strictMono_of_covBy fun a b h => by simp [hcov a b h]
+  covBy_grade a b h := Nat.covBy_iff_add_one_eq.2 (hcov a b h).symm
+  isMin_grade a ha := isMin_iff_eq_bot.2 (h0 a ha)
+
+/-- The grade function of `GradeMinOrder.ofCovBy ρ` is `ρ`. -/
+@[simp]
+theorem GradeMinOrder.grade_ofCovBy (ρ : P → ℕ) (h0 : ∀ a, IsMin a → ρ a = 0)
+    (hcov : ∀ a b, a ⋖ b → ρ b = ρ a + 1) (a : P) :
+    @grade ℕ P _ _ (GradeMinOrder.ofCovBy ρ h0 hcov).toGradeOrder a = ρ a := (rfl)
+
+end OfCovBy
 
 namespace Finset
 
@@ -205,4 +277,40 @@ theorem grade_piFin_le [Fintype ι] (x : (i : ι) → Fin (t i + 1)) : grade ℕ
   simp only [Pi.grade_eq_sum, Fin.grade_eq_val]
   exact Finset.sum_le_sum fun i _ ↦ Nat.le_of_lt_succ (x i).isLt
 
+
 end TauCeti
+
+namespace RelSeries
+
+/-- In an `ℕ`-graded preorder, the grade increases by one at each step of a saturated chain. -/
+theorem grade_apply_of_covBy {α : Type*} [Preorder α] [GradeOrder ℕ α]
+    (s : RelSeries {(a, b) : α × α | a ⋖ b}) (i : Fin (s.length + 1)) :
+    grade ℕ (s i) = grade ℕ s.head + i := by
+  let p : ℕ → α := fun k => if h : k < s.length + 1 then s ⟨k, h⟩ else s.head
+  have hcov : ∀ t < (i : ℕ), p t ⋖ p (t + 1) := fun t ht => by
+    have htm : t < s.length := by omega
+    have h1 : p t = s (⟨t, htm⟩ : Fin s.length).castSucc := dite_eq_left (by omega)
+    have h2 : p (t + 1) = s (⟨t, htm⟩ : Fin s.length).succ := dite_eq_left (by omega)
+    rw [h1, h2]
+    exact s.step ⟨t, htm⟩
+  have hi : p i = s i := dite_eq_left i.isLt
+  have h0 : p 0 = s.head := dite_eq_left (Nat.succ_pos s.length)
+  rw [← hi, ← h0]
+  exact TauCeti.grade_eq_add_of_forall_covBy hcov
+
+/-- In an `ℕ`-graded preorder, the length of a saturated chain equals the grade difference between
+its endpoints. -/
+theorem length_eq_grade_last_sub_grade_head {α : Type*} [Preorder α] [GradeOrder ℕ α]
+    (s : RelSeries {(a, b) : α × α | a ⋖ b}) :
+    s.length = grade ℕ s.last - grade ℕ s.head := by
+  have h := s.grade_apply_of_covBy (Fin.last _)
+  rw [RelSeries.apply_last, Fin.val_last] at h
+  omega
+
+end RelSeries
+
+/-- Along a strict chain in an order graded by `ℕ`, the grade rises at least by the length of the
+chain. -/
+theorem LTSeries.grade_head_add_length_le_grade_last {P : Type*} [Preorder P] [GradeOrder ℕ P]
+    (p : LTSeries P) : grade ℕ p.head + p.length ≤ grade ℕ p.last := by
+  simpa using LTSeries.head_add_length_le_nat (p.map (grade ℕ) grade_strictMono)

@@ -20,7 +20,9 @@ quasi-separated, and `AlgebraicGeometry.exists_appTop_map_eq_zero_of_isLimit` sa
 at a stage which vanishes on the limit vanishes at some later stage. This file proves both
 statements for finitely many opens at once, at one common stage. Applied to the same diagram,
 Mathlib's `AlgebraicGeometry.Scheme.exists_isAffine_of_isLimit` says that a quasi-compact open of
-a stage whose preimage in the limit is affine has affine preimage at some later stage.
+a stage whose preimage in the limit is affine has affine preimage at some later stage, and
+Mathlib's `AlgebraicGeometry.Scheme.exists_isQuasiAffine_of_isLimit` gives the same for
+quasi-affine preimages.
 
 ## Main definitions
 
@@ -33,6 +35,9 @@ a stage whose preimage in the limit is affine has affine preimage at some later 
 
 * `CategoryTheory.Limits.IsLimit.exists_forall_appTop_resLE_eq`: finitely many functions on the
   preimages in the limit of quasi-compact opens of a stage come from one common stage.
+* `CategoryTheory.Limits.IsLimit.exists_forall_appTop_resLE_eq_and_iSup_basicOpen_eq_top`:
+  if moreover the basic opens of finitely many functions on the preimage in the limit of a
+  quasi-compact open cover it, then so do those of the functions at the common stage.
 * `CategoryTheory.Limits.IsLimit.exists_forall_appTop_map_resLE_eq_zero`: finitely many functions
   on preimages of quasi-compact opens at a stage which vanish on the limit vanish at one common
   later stage.
@@ -40,6 +45,8 @@ a stage whose preimage in the limit is affine has affine preimage at some later 
   which are `1` on the limit.
 * `CategoryTheory.Limits.IsLimit.exists_isAffineOpen_map_preimage`: a quasi-compact open of a
   stage with affine preimage in the limit has affine preimage at some later stage.
+* `CategoryTheory.Limits.IsLimit.exists_isQuasiAffine_map_preimage`: the same with quasi-affine
+  in place of affine.
 -/
 
 public section
@@ -146,6 +153,33 @@ theorem exists_forall_appTop_resLE_eq [∀ i, QuasiSeparatedSpace (F.obj i)] (hc
     (((opensDiagram F i₀ (A x)).map (g x)).appTop (y x)) = v x
   rw [← hy x, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, (opensCone F c i₀ (A x)).w]
 
+/-- **Covering families of functions on a limit come from one stage.** For a cofiltered diagram
+`F` of quasi-separated schemes with affine transition morphisms and a limit cone `c`, finitely many
+functions on the preimage in the limit of a quasi-compact open `A` of a stage `i₀`, whose basic
+opens cover that preimage, are the pullbacks of functions on the preimage of `A` in one stage `j`
+over `i₀` whose basic opens cover the preimage of `A` there. -/
+theorem exists_forall_appTop_resLE_eq_and_iSup_basicOpen_eq_top
+    [∀ i, QuasiSeparatedSpace (F.obj i)] (hc : IsLimit c) {κ : Type*} [Finite κ]
+    {A : (F.obj i₀).Opens} (hA : IsCompact (A : Set (F.obj i₀)))
+    (v : κ → Γ((c.π.app i₀ ⁻¹ᵁ A : Scheme), ⊤))
+    (hv : ⨆ x, (c.π.app i₀ ⁻¹ᵁ A : Scheme).basicOpen (v x) = ⊤) :
+    ∃ (j : Over i₀) (y : κ → Γ((F.map j.hom ⁻¹ᵁ A : Scheme), ⊤)),
+      (∀ x, (opensConeResLE j A).appTop (y x) = v x) ∧
+        ⨆ x, (F.map j.hom ⁻¹ᵁ A : Scheme).basicOpen (y x) = ⊤ := by
+  have := compactSpace_opensDiagram_obj (F := F) hA
+  obtain ⟨j, y, hy⟩ := hc.exists_forall_appTop_resLE_eq (A := fun _ ↦ A) (fun _ ↦ hA) v
+  -- The basic opens of the `y x` cover the preimage of `A` at some later stage. The maps of
+  -- `opensCone F c i₀ A` and `opensDiagram F i₀ A` are `opensConeResLE` and `opensDiagramResLE`.
+  have h₁ : opensConeResLE (c := c) j A ⁻¹ᵁ
+      (⨆ x, (F.map j.hom ⁻¹ᵁ A : Scheme).basicOpen (y x)) = ⊤ := by
+    simp only [Scheme.Hom.preimage_iSup, Scheme.preimage_basicOpen_top, hy, hv]
+  obtain ⟨k, g, hg⟩ := exists_map_eq_top _ _ (isLimitOpensCone F c hc i₀ A) _ h₁
+  have h₂ : opensDiagramResLE g A ⁻¹ᵁ (⨆ x, (F.map j.hom ⁻¹ᵁ A : Scheme).basicOpen (y x)) = ⊤ :=
+    hg
+  refine ⟨k, fun x ↦ (opensDiagramResLE g A).appTop (y x), fun x ↦ ?_, ?_⟩
+  · rw [appTop_opensConeResLE_appTop_opensDiagramResLE, hy]
+  · simpa only [Scheme.Hom.preimage_iSup, Scheme.preimage_basicOpen_top] using h₂
+
 /-- **Finitely many functions vanishing on a limit vanish at one stage.** For a cofiltered diagram
 `F` of schemes with affine transition morphisms and a limit cone `c`, finitely many functions on
 the preimages at a stage `j` over `i₀` of quasi-compact opens `A x` of `i₀`, whose pullbacks to
@@ -198,6 +232,23 @@ theorem exists_isAffineOpen_map_preimage [∀ i, QuasiSeparatedSpace (F.obj i)] 
   have : IsAffine (opensCone F c i₀ A).pt := hA'
   obtain ⟨j, hj⟩ := Scheme.exists_isAffine_of_isLimit _ _ (isLimitOpensCone F c hc i₀ A)
   -- Likewise, the diagram object at `j` is the open subscheme `F.map j.hom ⁻¹ᵁ A`.
+  exact ⟨j.left, j.hom, hj⟩
+
+/-- **Quasi-affine preimages in a limit are quasi-affine at a finite stage.** For a cofiltered
+diagram `F` of quasi-separated schemes with affine transition morphisms and a limit cone `c`, a
+quasi-compact open `A` of a stage `i₀` whose preimage in the limit is quasi-affine has
+quasi-affine preimage in some stage `F j`, along `F.map f` for some `f : j ⟶ i₀`.
+Stacks, Lemma 32.4.12 (01Z5). -/
+theorem exists_isQuasiAffine_map_preimage [∀ i, QuasiSeparatedSpace (F.obj i)] (hc : IsLimit c)
+    {A : (F.obj i₀).Opens} (hA : IsCompact (A : Set (F.obj i₀)))
+    (hA' : (c.π.app i₀ ⁻¹ᵁ A).toScheme.IsQuasiAffine) :
+    ∃ (j : I) (f : j ⟶ i₀), (F.map f ⁻¹ᵁ A).toScheme.IsQuasiAffine := by
+  have := compactSpace_opensDiagram_obj (F := F) hA
+  have := quasiSeparatedSpace_opensDiagram_obj (F := F) A
+  -- The cone point and the diagram objects are the open subschemes `c.π.app i₀ ⁻¹ᵁ A` and
+  -- `F.map j.hom ⁻¹ᵁ A`.
+  have : (opensCone F c i₀ A).pt.IsQuasiAffine := hA'
+  obtain ⟨j, hj⟩ := Scheme.exists_isQuasiAffine_of_isLimit _ _ (isLimitOpensCone F c hc i₀ A)
   exact ⟨j.left, j.hom, hj⟩
 
 end CategoryTheory.Limits.IsLimit

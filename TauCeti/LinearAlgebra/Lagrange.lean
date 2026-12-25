@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.Tactic.ComputeDegree
+import Mathlib.Tactic.FieldSimp
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Order.Ring.Abs
+import TauCeti.Order.Fin.Interlacing
 
 /-!
 # Lagrange residue sums and derivative signs of nodal polynomials
@@ -28,14 +32,16 @@ commutative ring it records the signs of `p` above and below all the nodes and t
 signs of `p'(x i)` when the nodes are strictly monotone or antitone. In any linearly ordered
 commutative ring it states these signs, for non-strict inequalities and monotone or antitone
 nodes, as formulas for `|p(c)|`, `|p'(x i)|` and `|p'(x i) q(x i)|`, and bounds `p` and `p'` from
-the distances to the nodes.
+the distances to the nodes. In an ordered field, the Lagrange weights of `nodal univ y` at nodes
+`x` strictly interlaced by the `y i` are positive.
 For the nodes `Q ^ i`, `0 ≤ i < n`, in a commutative ring it computes `p(0)` and `p'(1)`, the
 values that give the order of `GL_n` over a field with `Q` elements.
 For nodes `v 0, …, v n` symmetric about `0` the nodal polynomial is even or odd according to the
 parity of the number `n + 1` of nodes.
 Over a field a Lagrange basis polynomial vanishes exactly when another label names the same
-node. Mapping coefficients along a ring homomorphism maps the nodes of nodal and Lagrange basis
-polynomials, so interpolation at real nodes can be computed over `ℂ`. Over a field the
+node, and adding its own label to the nodes does not change it. Mapping coefficients along a
+ring homomorphism maps the nodes of nodal and Lagrange basis polynomials, so interpolation at
+real nodes can be computed over `ℂ`. Over a field the
 interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z` satisfies
 `(X - z) q = 1 - p / p(z)`, which gives its interpolation error exactly.
 
@@ -53,8 +59,12 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   nodes and `deg F < #s`, `∑ i ∈ s, q(x i) F(x i) / (p'(x i) q(x i)) = F.coeff (#s - 1)`.
 * `Lagrange.eval_derivative_nodal_ne_zero` and `Lagrange.eval_nodal_eq_mul_eval_nodal_erase`:
   `p'(x i) ≠ 0` when `x i` differs from the other nodes, and `p(c) = (c - x i) p_i(c)`.
+* `Lagrange.eval_derivative_nodal_mul`: `(p q)'(x i) = p_i(x i) q(x i)` for a polynomial `q`.
 * `Lagrange.natDegree_nodal_erase` and `Lagrange.eval_nodal_erase_ne_zero`: `p_i` has degree
   `#s - 1`, and `p_i(x i) ≠ 0` when `x i` differs from the other nodes.
+* `Lagrange.degree_prod_sub_C_prod_coeff_mul_nodal_lt`: a product of `#s` polynomials of degree
+  at most one, minus `nodal s v` times the product of their coefficients of `X`, has degree less
+  than `#s`.
 * `Lagrange.eval_derivative_derivative_nodal`: at a node distinct from the others,
   `p''(x i) = 2 p'(x i) ∑ j ∈ s.erase i, (x i - x j)⁻¹`.
 * `Lagrange.neg_one_pow_card_mul_eval_nodal_eq_prod`,
@@ -70,7 +80,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   is nonnegative at and above all the nodes.
 * `Lagrange.pow_card_le_abs_eval_nodal`, `Lagrange.abs_eval_nodal_le` and
   `Lagrange.pow_card_sub_one_le_abs_eval_derivative_nodal`: bounds for `p` and `p'` from the
-  distances to the nodes.
+  distances to the nodes. `Lagrange.abs_prod_prod_erase_sub_le` bounds the product of all the
+  differences `v i - v j`, `i ≠ j`, from the distances between the nodes.
 * `Lagrange.neg_one_pow_mul_eval_derivative_nodal_pos_of_strictAnti` and
   `Lagrange.neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono`: positivity of
   `(-1) ^ i * (derivative (nodal univ x)).eval (x i)` and
@@ -83,10 +94,16 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   `|p'(x i) q(x i)|`.
 * `Lagrange.basis_eq_zero_iff`: over a field, `basis s v i = 0` exactly when some `j ∈ s`,
   `j ≠ i`, has `v j = v i`.
+* `Lagrange.basis_insert_self`: adding the label `i` to `s` leaves `basis s v i` unchanged.
+* `Lagrange.eval_basis`: the value of `basis s v i` at any point `z` is
+  `∏ j ∈ s.erase i, (z - v j) / (v i - v j)`.
 * `Lagrange.map_nodal` and `Lagrange.map_basis`: mapping coefficients along a ring homomorphism
   maps the nodes.
 * `Lagrange.eval_map_nodal` and `Lagrange.eval_map_basis`: with the nodes mapped, the value at
   the image of a point is the image of the value.
+* `Lagrange.eval_basis_id_self` and `Lagrange.eval_basis_id_of_ne`: `Lagrange.eval_basis_self`
+  and `Lagrange.eval_basis_of_ne` for nodes `s : Finset F` taken as themselves, stated at `μ`
+  rather than `id μ` so that they rewrite.
 * `Lagrange.X_sub_C_mul_interpolate_inv_sub`: for `v` injective on `s` and `z` not a node,
   `(X - C z) * interpolate s v (fun i ↦ (v i - z)⁻¹) = 1 - C (p(z))⁻¹ * p`.
 * `Lagrange.interpolate_pow_card`: for `v` injective on `s`,
@@ -94,6 +111,11 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   errs by exactly the nodal polynomial.
 * `Lagrange.modByMonic_nodal_eq_interpolate`: for `v` injective on `s`, the remainder
   `f %ₘ nodal s v` is the interpolant of `f` at the nodes.
+* `Lagrange.exists_map_eq_prod_prod_erase_sub_mul_eval_interpolate`: the product of all the
+  differences `v i - v j`, `i ≠ j`, clears the denominators of the values of the interpolant of
+  data coming from a commutative ring; for integer data,
+  `Lagrange.one_le_abs_prod_prod_erase_sub_mul_sub_eval_interpolate` deduces that a nonzero
+  interpolation error at an integer, times this product, is at least `1` in absolute value.
 * `Lagrange.eval_nodal_range_pow_at_zero` and `Lagrange.eval_derivative_nodal_range_pow_at_one`:
   for `p = ∏_{0 ≤ i < n} (X - Q ^ i)`, `p(0) = (-1) ^ n Q ^ binom(n, 2)`, and for `n = m + 1`,
   `p'(1) = (-1) ^ m ∏_{0 ≤ i < m} (Q ^ (i + 1) - 1)`.
@@ -105,11 +127,21 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   for `j < #s`, and its coefficients `Lagrange.sum_coeff_basis_mul_pow`: the coefficients of the
   Lagrange basis invert the Vandermonde matrix of the nodes, on both sides
   (`Lagrange.sum_range_coeff_basis_mul_pow`).
+* `Lagrange.sum_prod_mul_sub_div_sub_eq_geom_sum`: for distinct nodes, the coefficients
+  `∏_{k ≠ i} (t xᵢ - x_k) / (xᵢ - x_k)` of Macdonald's first difference operator sum to
+  `∑_{n < #s} tⁿ`.
+* `Lagrange.prod_sub_mul_div_one_sub_mul`: for distinct `y j` and `w yⱼ ≠ 1`, the partial
+  fraction expansion
+  `∏ⱼ (t - w yⱼ) / (1 - w yⱼ) = t ^ #u + (t - 1) ∑ⱼ A_j(y; t) w yⱼ / (1 - w yⱼ)` with
+  `A_j(y; t) = ∏_{k ≠ j} (t yⱼ - y_k) / (yⱼ - y_k)`.
 * `Lagrange.coeff_basis_card_sub_one` and `Lagrange.coeff_interpolate_card_sub_one`: the
   coefficient of `X ^ (#s - 1)` of a Lagrange basis polynomial is its nodal weight, and that of
   the interpolant is `∑ i ∈ s, r i * nodalWeight s v i`; no injectivity of the nodes is needed.
 * `Lagrange.nodalWeight_univ_succ` and `Lagrange.nodalWeight_univ_castSucc`: the nodal weights of
   nodes `x : Fin (n + 2) → F` in terms of those of `Fin.tail x` and of `Fin.init x`.
+* `Lagrange.nodalWeight_mul_eval_nodal_pos`: for nodes `y` strictly interlacing `x`,
+  `x (i + 1) < y i < x i`, the Lagrange weights `nodalWeight univ x j * (nodal univ y).eval (x j)`
+  of `nodal univ y` are positive.
 
 ## References
 
@@ -152,6 +184,14 @@ theorem eval_nodal_eq_mul_eval_nodal_erase [DecidableEq ι] {i : ι} (hi : i ∈
     (nodal s v).eval c = (c - v i) * (nodal (s.erase i) v).eval c := by
   rw [nodal_eq_mul_nodal_erase hi, eval_mul, eval_sub, eval_X, eval_C]
 
+/-- At a node `v i` of `p = nodal s v`, the derivative of a multiple `p q` is
+`p_i(v i) q(v i)`, for `p_i = nodal (s.erase i) v`. -/
+theorem eval_derivative_nodal_mul [DecidableEq ι] {i : ι} (hi : i ∈ s) (q : R[X]) :
+    (derivative (nodal s v * q)).eval (v i) =
+      (nodal (s.erase i) v).eval (v i) * q.eval (v i) := by
+  rw [derivative_mul, eval_add, eval_mul, eval_mul, eval_nodal_at_node hi, zero_mul, add_zero,
+    eval_nodal_derivative_eval_node_eq hi]
+
 /-- The nodal polynomial of the other nodes does not vanish at a node `v i` that differs from the
 other nodes. -/
 theorem eval_nodal_erase_ne_zero [Nontrivial R] [NoZeroDivisors R] [DecidableEq ι] {i : ι}
@@ -170,6 +210,21 @@ theorem eval_derivative_nodal_ne_zero [Nontrivial R] [NoZeroDivisors R] {i : ι}
 theorem natDegree_nodal_erase [Nontrivial R] [DecidableEq ι] {i : ι} (hi : i ∈ s) :
     (nodal (s.erase i) v).natDegree = #s - 1 := by
   rw [natDegree_nodal, card_erase_of_mem hi]
+
+/-- A product of `#s` polynomials of degree at most one, minus the multiple of `nodal s v` by the
+product of their coefficients of `X`, has degree less than `#s`. This is the degree hypothesis of
+`Lagrange.sum_eval_div_sub_mul_eval_derivative_nodal` for that difference. -/
+theorem degree_prod_sub_C_prod_coeff_mul_nodal_lt {κ : Type*} {u : Finset κ} {f : κ → R[X]}
+    (hf : ∀ j ∈ u, (f j).natDegree ≤ 1) (hcard : #u = #s) :
+    (∏ j ∈ u, f j - C (∏ j ∈ u, (f j).coeff 1) * nodal s v).degree < #s := by
+  nontriviality R
+  have hle : (∏ j ∈ u, f j).natDegree ≤ (nodal s v).natDegree := by
+    rw [natDegree_nodal, ← hcard]
+    exact (natDegree_prod_le _ _).trans ((sum_le_sum hf).trans (by simp))
+  have hc : (∏ j ∈ u, f j).coeff #s = ∏ j ∈ u, (f j).coeff 1 := by
+    rw [← hcard, ← coeff_prod_of_natDegree_le u f 1 hf, mul_one]
+  have h := nodal_monic.degree_sub_C_coeff_mul_lt hle
+  rwa [natDegree_nodal, hc] at h
 
 end Ring
 
@@ -390,6 +445,17 @@ theorem abs_eval_nodal_le {D : K} (hc : ∀ i ∈ s, |c - v i| ≤ D) :
   rw [eval_nodal, ← prod_const]
   exact (map_prod (absHom (α := K)) _ _).trans_le (prod_le_prod₀ (fun i _ ↦ abs_nonneg _) hc)
 
+/-- If any two nodes are at distance at most `D`, the product of all the differences `v i - v j`
+over ordered pairs of distinct indices has modulus at most `D ^ (#s * (#s - 1))`. -/
+theorem abs_prod_prod_erase_sub_le [DecidableEq ι] {D : K}
+    (hv : ∀ i ∈ s, ∀ j ∈ s, |v i - v j| ≤ D) :
+    |∏ i ∈ s, ∏ j ∈ s.erase i, (v i - v j)| ≤ D ^ (#s * (#s - 1)) := by
+  rw [pow_mul', ← prod_const (b := D ^ (#s - 1))]
+  refine (map_prod (absHom (α := K)) _ _).trans_le
+    (prod_le_prod₀ (fun i _ ↦ abs_nonneg _) fun i hi ↦ ?_)
+  rw [← eval_nodal, ← card_erase_of_mem hi]
+  exact abs_eval_nodal_le fun j hj ↦ hv i hi j (mem_of_mem_erase hj)
+
 /-- If the other nodes are at distance at least `D ≥ 0` from the node `v i`, the derivative of the
 nodal polynomial has modulus at least `D ^ (#s - 1)` at `v i`. -/
 theorem pow_card_sub_one_le_abs_eval_derivative_nodal {D : K} (hD : 0 ≤ D) {i : ι} (hi : i ∈ s)
@@ -497,7 +563,45 @@ theorem basis_eq_zero_iff : Lagrange.basis s v i = 0 ↔ ∃ j ∈ s, j ≠ i �
   simp only [Lagrange.basis, Finset.prod_eq_zero_iff, mem_erase, basisDivisor_eq_zero_iff]
   exact ⟨fun ⟨j, ⟨hji, hj⟩, h⟩ ↦ ⟨j, hj, hji, h.symm⟩, fun ⟨j, hj, hji, h⟩ ↦ ⟨j, ⟨hji, hj⟩, h.symm⟩⟩
 
+/-- Adding the label `i` to `s` does not change the Lagrange basis polynomial at `i`. -/
+@[simp]
+theorem basis_insert_self (s : Finset ι) (v : ι → F) (i : ι) :
+    Lagrange.basis (insert i s) v i = Lagrange.basis s v i := by
+  rw [Lagrange.basis, Lagrange.basis, erase_insert_eq_erase]
+
+/-- The value of the Lagrange basis polynomial of the node `v i` at any point `z`. -/
+theorem eval_basis (s : Finset ι) (v : ι → F) (i : ι) (z : F) :
+    (Lagrange.basis s v i).eval z = ∏ j ∈ s.erase i, (z - v j) / (v i - v j) := by
+  simp [Lagrange.basis, basisDivisor, eval_prod, div_eq_inv_mul]
+
 end Basis
+
+section IdNodes
+
+variable {F : Type*} [Field F] [DecidableEq F] {s : Finset F} {μ ν : F}
+
+/-- The Lagrange basis polynomial of a node takes the value `1` there: `Lagrange.eval_basis_self`
+for the identity node map, stated at `μ` rather than `id μ` so that it rewrites. -/
+@[simp]
+theorem eval_basis_id_self (hμ : μ ∈ s) : (Lagrange.basis s id μ).eval μ = 1 :=
+  eval_basis_self (Set.injOn_id _) hμ
+
+/-- The Lagrange basis polynomial of a node vanishes at the other nodes: `Lagrange.eval_basis_of_ne`
+for the identity node map, stated at `ν` rather than `id ν` so that it rewrites. -/
+@[simp]
+theorem eval_basis_id_of_ne (h : μ ≠ ν) (hν : ν ∈ s) : (Lagrange.basis s id μ).eval ν = 0 :=
+  eval_basis_of_ne (v := id) h hν
+
+/-- The value of the Lagrange basis polynomial of `μ` at a node `ν`: `1` if `ν = μ` and `0`
+otherwise. -/
+theorem eval_basis_id_of_mem (hν : ν ∈ s) :
+    (Lagrange.basis s id μ).eval ν = if ν = μ then 1 else 0 := by
+  split_ifs with h
+  · subst h
+    exact eval_basis_id_self hν
+  · exact eval_basis_id_of_ne (Ne.symm h) hν
+
+end IdNodes
 
 section Interpolate
 
@@ -545,6 +649,61 @@ theorem modByMonic_nodal_eq_interpolate (hv : Set.InjOn v s) (f : F[X]) :
 
 end Interpolate
 
+section ClearDenominators
+
+variable {ι F : Type*} [Field F] [DecidableEq ι] {s : Finset ι}
+
+/-- **Clearing the denominators of a Lagrange interpolant.** If the nodes, the values and the
+evaluation point come from a commutative ring `A` along `f : A →+* F`, then so does the value of the
+interpolant multiplied by the product of all the differences of nodes with distinct indices. If two
+nodes agree, that product is `0`. -/
+theorem exists_map_eq_prod_prod_erase_sub_mul_eval_interpolate {A : Type*} [CommRing A]
+    (f : A →+* F) (s : Finset ι) (v r : ι → A) (z : A) :
+    ∃ a : A, f a = (∏ i ∈ s, ∏ j ∈ s.erase i, (f (v i) - f (v j))) *
+      (interpolate s (fun i ↦ f (v i)) fun i ↦ f (r i)).eval (f z) := by
+  by_cases h0 : ∏ i ∈ s, ∏ j ∈ s.erase i, (f (v i) - f (v j)) = 0
+  · exact ⟨0, by rw [h0, zero_mul, map_zero]⟩
+  refine ⟨∑ i ∈ s, r i * (∏ j ∈ s.erase i, (z - v j)) *
+    ∏ k ∈ s.erase i, ∏ j ∈ s.erase k, (v k - v j), ?_⟩
+  rw [interpolate_apply, eval_finsetSum, Finset.mul_sum]
+  simp only [map_sum, map_mul, map_prod, map_sub]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hne := prod_ne_zero_iff.mp h0 i hi
+  rw [eval_mul, eval_C, Lagrange.eval_basis, ← Finset.mul_prod_erase s _ hi,
+    Finset.prod_div_distrib]
+  field_simp
+
+/-- **Interpolation errors at integers are not small.** Let the nodes be distinct integers, with
+integer values, and compare the interpolant at an integer with another integer value. The
+difference, multiplied by the product of all the differences of distinct nodes, is an integer; so
+it is at least `1` in absolute value unless it vanishes. -/
+theorem one_le_abs_prod_prod_erase_sub_mul_sub_eval_interpolate [LinearOrder F]
+    [IsStrictOrderedRing F] {v : ι → ℤ} (hv : Set.InjOn v s) {r : ι → F}
+    (hr : ∀ i ∈ s, ∃ k : ℤ, r i = k) {y : F} (hy : ∃ k : ℤ, y = k) {z : ℤ}
+    (hne : y ≠ (interpolate s (fun i ↦ (v i : F)) r).eval (z : F)) :
+    1 ≤ |(∏ i ∈ s, ∏ j ∈ s.erase i, ((v i : F) - v j)) *
+      (y - (interpolate s (fun i ↦ (v i : F)) r).eval (z : F))| := by
+  choose! k hk using hr
+  obtain ⟨m, rfl⟩ := hy
+  rw [interpolate_eq_of_values_eq_on r (fun i ↦ (k i : F)) hk] at hne ⊢
+  obtain ⟨a, ha⟩ := exists_map_eq_prod_prod_erase_sub_mul_eval_interpolate (Int.castRingHom F)
+    s v k z
+  simp only [eq_intCast] at ha
+  have hprod : (∏ i ∈ s, ∏ j ∈ s.erase i, ((v i : F) - v j)) ≠ 0 :=
+    prod_ne_zero_iff.mpr fun i hi ↦ prod_ne_zero_iff.mpr fun j hj ↦ sub_ne_zero.mpr fun h ↦
+      ne_of_mem_erase hj (hv (mem_of_mem_erase hj) hi (Int.cast_injective h.symm))
+  have hint : (∏ i ∈ s, ∏ j ∈ s.erase i, ((v i : F) - v j)) *
+      ((m : F) - (interpolate s (fun i ↦ (v i : F)) fun i ↦ (k i : F)).eval (z : F)) =
+        ((∏ i ∈ s, ∏ j ∈ s.erase i, (v i - v j)) * m - a : ℤ) := by
+    rw [mul_sub, ← ha]
+    push_cast
+    ring
+  have h0 := mul_ne_zero hprod (sub_ne_zero.mpr hne)
+  rw [hint] at h0 ⊢
+  exact_mod_cast Int.one_le_abs (by exact_mod_cast h0)
+
+end ClearDenominators
+
 section Aeval
 
 /-- Evaluating the Lagrange interpolation identity at an element `t` of a `K`-algebra `A`:
@@ -556,6 +715,15 @@ theorem sum_aeval_basis_mul_algebraMap_eval {ι K A : Type*} [DecidableEq ι] [F
     ∑ i ∈ s, aeval t (Lagrange.basis s x i) * algebraMap K A (f.eval (x i)) = aeval t f := by
   have h := congrArg (aeval t) (eq_interpolate hx hf).symm
   simpa [Lagrange.interpolate_apply, mul_comm] using h
+
+/-- At distinct nodes, each coefficient of a polynomial of degree less than the number
+of nodes is the weighted sum of its values. The weights are the corresponding coefficients
+of the Lagrange basis polynomials. -/
+theorem sum_coeff_basis_mul_eval {ι K : Type*} [DecidableEq ι] [Field K] {s : Finset ι}
+    {x : ι → K} (hx : Set.InjOn x s) {f : K[X]} (hf : f.degree < #s) (k : ℕ) :
+    ∑ i ∈ s, (Lagrange.basis s x i).coeff k * f.eval (x i) = f.coeff k := by
+  have h := congrArg (fun p : K[X] ↦ p.coeff k) (sum_aeval_basis_mul_algebraMap_eval hx hf X)
+  simpa only [aeval_X_left_apply, algebraMap_eq, finsetSum_coeff, coeff_mul_C] using h
 
 /-- Specializing `Lagrange.sum_aeval_basis_mul_algebraMap_eval` to `f = X ^ j` (`j < #s`):
 `∑ i ∈ s, aeval t (Lagrange.basis s x i) * algebraMap K A (x i) ^ j = t ^ j`. -/
@@ -573,10 +741,8 @@ are the coefficients of `∑ i ∈ s, basis s x i * C (x i) ^ m = X ^ m`. -/
 theorem sum_coeff_basis_mul_pow {ι K : Type*} [DecidableEq ι] [Field K] {s : Finset ι}
     {x : ι → K} (hx : Set.InjOn x s) {m : ℕ} (hm : m < #s) (n : ℕ) :
     ∑ i ∈ s, (Lagrange.basis s x i).coeff n * x i ^ m = if n = m then 1 else 0 := by
-  have h := congrArg (fun q : K[X] ↦ q.coeff n) (sum_aeval_basis_mul_algebraMap_pow hx X hm)
-  simp only [aeval_X_left_apply, algebraMap_eq, ← C_pow, finsetSum_coeff, coeff_mul_C,
-    coeff_X_pow] at h
-  exact h
+  simpa only [eval_pow, eval_X, coeff_X_pow] using
+    sum_coeff_basis_mul_eval hx (f := (X : K[X]) ^ m) (by simpa [degree_X_pow] using hm) n
 
 /-- **The Lagrange coefficients are a right inverse of the Vandermonde matrix.** For nodes
 distinct on `s` and `i, j ∈ s`, `∑_{n < #s} (basis s x j).coeff n * x i ^ n` is `1` if `i = j`
@@ -593,6 +759,74 @@ theorem sum_range_coeff_basis_mul_pow {ι K : Type*} [DecidableEq ι] [Field K] 
   · exact eval_basis_of_ne (Ne.symm hij) hi
 
 end Aeval
+
+section MacdonaldCoefficients
+
+variable {ι κ K : Type*} [Field K] [DecidableEq ι] [DecidableEq κ]
+
+/-- For distinct nodes `x i`, `i ∈ s`, the coefficients `∏_{k ≠ i} (t xᵢ - x_k) / (xᵢ - x_k)` of
+Macdonald's first difference operator sum to `1 + t + ⋯ + t^{#s - 1}`. -/
+theorem sum_prod_mul_sub_div_sub_eq_geom_sum {s : Finset ι} {x : ι → K} (hx : Set.InjOn x s)
+    (t : K) :
+    ∑ i ∈ s, ∏ k ∈ s.erase i, (t * x i - x k) / (x i - x k) = ∑ n ∈ range #s, t ^ n := by
+  have h (i : ι) (hi : i ∈ s) : ∏ k ∈ s.erase i, (t * x i - x k) / (x i - x k) =
+      ∑ n ∈ range #s, t ^ n * ((Lagrange.basis s x i).coeff n * x i ^ n) := by
+    rw [← eval_basis, eval_eq_sum_range' (n := #s)]
+    · exact sum_congr rfl fun n _ ↦ by ring
+    · rw [natDegree_basis hx hi]
+      exact Nat.sub_lt (card_pos.2 ⟨i, hi⟩) one_pos
+  rw [sum_congr rfl h, sum_comm]
+  refine sum_congr rfl fun n hn ↦ ?_
+  rw [← mul_sum, sum_coeff_basis_mul_pow hx (mem_range.1 hn)]
+  simp
+
+/-- **Partial fractions for Macdonald's kernel.** For distinct `y j`, `j ∈ u`, and `w` with
+`w yⱼ ≠ 1`, the rational function `∏ⱼ (t - w yⱼ) / (1 - w yⱼ)` of `w` is
+`t ^ #u + (t - 1) ∑ⱼ A_j(y; t) w yⱼ / (1 - w yⱼ)`, where
+`A_j(y; t) = ∏_{k ≠ j} (t yⱼ - y_k) / (yⱼ - y_k)`. -/
+theorem prod_sub_mul_div_one_sub_mul {u : Finset κ} {y : κ → K} (hy : Set.InjOn y u) (t : K)
+    {w : K} (hw : ∀ j ∈ u, w * y j ≠ 1) :
+    ∏ j ∈ u, (t - w * y j) / (1 - w * y j) = t ^ #u + (t - 1) *
+      ∑ j ∈ u, (∏ k ∈ u.erase j, (t * y j - y k) / (y j - y k)) * (w * y j / (1 - w * y j)) := by
+  rcases eq_or_ne w 0 with rfl | hw0
+  · simp
+  have hw' (j : κ) (hj : j ∈ u) : 1 - w * y j ≠ 0 := sub_ne_zero.2 (hw j hj).symm
+  have hc (j : κ) (hj : j ∈ u) : w⁻¹ ≠ y j := fun h ↦
+    hw j hj (by rw [← h, mul_inv_cancel₀ hw0])
+  have hc' (j : κ) (hj : j ∈ u) : w⁻¹ - y j ≠ 0 := sub_ne_zero.2 (hc j hj)
+  have hp : (nodal u y).eval w⁻¹ ≠ 0 := eval_nodal_not_at_node hc
+  have hdeg : (∏ k ∈ u, (C t * X - C (y k)) - C (t ^ #u) * nodal u y).degree < #u := by
+    have h := degree_prod_sub_C_prod_coeff_mul_nodal_lt (s := u) (v := y)
+      (f := fun k ↦ C t * X - C (y k)) (fun k _ ↦ by compute_degree) rfl
+    beta_reduce at h
+    rwa [show ∏ k ∈ u, (C t * X - C (y k) : K[X]).coeff 1 = t ^ #u by simp] at h
+  have key := sum_eval_div_sub_mul_eval_derivative_nodal hy hc hdeg
+  -- The left side is the value of `∏ₖ (t X - y k) / ∏ₖ (X - y k)` at `w⁻¹`.
+  have hprod : ∏ j ∈ u, (t - w * y j) / (1 - w * y j) =
+      (∏ k ∈ u, (C t * X - C (y k)) - C (t ^ #u) * nodal u y).eval w⁻¹ /
+        (nodal u y).eval w⁻¹ + t ^ #u := by
+    simp only [eval_sub, eval_mul, eval_C, eval_X, eval_prod, eval_nodal] at hp ⊢
+    rw [sub_div, mul_div_cancel_right₀ _ hp, sub_add_cancel, ← prod_div_distrib]
+    refine prod_congr rfl fun j hj ↦ ?_
+    have := hc' j hj
+    have := hw' j hj
+    field_simp
+  rw [hprod, ← neg_neg (_ / _), ← key, ← sum_neg_distrib, add_comm, mul_sum]
+  congr 1
+  refine sum_congr rfl fun j hj ↦ ?_
+  -- Each residue is `(t - 1) yⱼ / (yⱼ - w⁻¹)` times `A_j(y; t)`.
+  have hd : ∏ k ∈ u.erase j, (y j - y k) ≠ 0 := by
+    simpa only [eval_nodal] using eval_nodal_erase_ne_zero fun k hk hkj ↦ hy.ne hj hk hkj.symm
+  have := hc' j hj
+  have := hw' j hj
+  simp only [eval_sub, eval_mul, eval_C, eval_nodal_at_node hj, mul_zero, sub_zero]
+  simp only [eval_nodal_derivative_eval_node_eq hj, eval_nodal, eval_prod, eval_sub, eval_mul,
+    eval_C, eval_X]
+  rw [← mul_prod_erase u _ hj, prod_div_distrib,
+    show y j - w⁻¹ = -((1 - w * y j) / w) by field_simp; ring]
+  field_simp
+
+end MacdonaldCoefficients
 
 section NodalWeight
 
@@ -631,5 +865,31 @@ theorem nodalWeight_univ_castSucc {n : ℕ} (x : Fin (n + 2) → F) (i : Fin (n 
   simp [Fin.init, (Fin.castSucc_lt_last i).ne']
 
 end NodalWeight
+
+section InterlacingNodes
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] {n : ℕ}
+  {x : Fin (n + 1) → K} {y : Fin n → K}
+
+/-- If the nodes `y i` strictly interlace the nodes `x j`, that is, `x (i + 1) < y i < x i`, then
+the nodal weight of `x j` times the value of `nodal univ y` at `x j` is positive. These are the
+weights `q(x j) / ∏_{k ≠ j} (x j - x k)` of the Lagrange interpolation of `q = nodal univ y`. -/
+theorem nodalWeight_mul_eval_nodal_pos (hxy : ∀ i, x i.succ < y i ∧ y i < x i.castSucc)
+    (j : Fin (n + 1)) : 0 < nodalWeight univ x j * (nodal univ y).eval (x j) := by
+  have hx := TauCeti.strictAnti_right_of_strictInterlacing hxy
+  -- Pair the factor `x j - y i` of `q(x j)` with the factor `x j - x (j.succAbove i)`: both are
+  -- negative when `i < j` and positive otherwise.
+  rw [nodalWeight, ← compl_singleton, ← Fin.image_succAbove_univ,
+    prod_image Fin.succAbove_right_injective.injOn, eval_nodal, ← prod_mul_distrib]
+  refine prod_pos fun i _ ↦ ?_
+  rcases lt_or_ge i.castSucc j with h | h
+  · rw [Fin.succAbove_of_castSucc_lt _ _ h]
+    have h₁ : x j ≤ x i.succ := hx.antitone (Fin.castSucc_lt_iff_succ_le.1 h)
+    exact mul_pos_of_neg_of_neg (inv_lt_zero.2 (by linarith [hxy i])) (by linarith [hxy i])
+  · rw [Fin.succAbove_of_le_castSucc _ _ h]
+    have h₁ : x i.castSucc ≤ x j := hx.antitone h
+    exact mul_pos (inv_pos.2 (by linarith [hxy i])) (by linarith [hxy i])
+
+end InterlacingNodes
 
 end Lagrange

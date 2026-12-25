@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Pullback
 import TauCeti.AlgebraicGeometry.Blowup.Ample
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.IntersectionNumber.Blowup
 import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
@@ -55,15 +56,6 @@ local notation "eClass[" p "]" => blowupExceptionalClass I[p]
 variable [I[p].blowup.Over (Spec (.of k))] [π[p].IsOver (Spec (.of k))]
   [IsRegularLocalRing (X.presheaf.stalk p)]
 
-omit [X.Over (Spec (.of k))] [π[p].IsOver (Spec (.of k))]
-  [IsRegularLocalRing (X.presheaf.stalk p)] in
-private theorem intersectionNumber_exceptional_pullback (hp : IsClosed ({p} : Set X))
-    (a : LineBundleClass X) :
-    LineBundleClass.intersectionNumber k E[p].subschemeι (pullback π[p] a) = 0 := by
-  rw [LineBundleClass.intersectionNumber_def, pullback_comp,
-    pullback_exceptionalSubschemeι_comp_blowupToBase_eq_one I[p]
-      (Scheme.support_ker_fromSpecResidueField_of_isClosed hp), eulerDegree_one]
-
 section Projective
 
 variable [X.IsProjectiveOver k]
@@ -83,7 +75,8 @@ theorem classIntersectionNumber_exceptional_pullback_blowupToBase
   have hE := isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint p hp hdim
   have := hE.isIntegral_subscheme
   rw [blowupExceptionalClass_def, classIntersectionNumber_inv_mk_toInvertibleSheaf k E[p] _
-    hE.topologicalKrullDim_subscheme.le, intersectionNumber_exceptional_pullback k hp]
+    hE.topologicalKrullDim_subscheme.le,
+    intersectionNumber_comap_blowupToBase_subschemeι_pullback_eq_zero k hp]
 
 /-- The exceptional divisor of the blowup of a regular closed point of dimension two
 has square minus the residue degree of the centre. -/
@@ -136,7 +129,8 @@ theorem classIntersectionNumber_pointBlowup
   rw [hstep, classIntersectionNumber_comm _ (pullback π[p] b), hstep,
     classIntersectionNumber_pullback_of_isIso_app π[p] hΓ hR, classIntersectionNumber_comm b a,
     intersectionNumber_mul_of_isIntegral, intersectionNumber_zpow_of_isIntegral, hself]
-  simp only [intersectionNumber_exceptional_pullback k hp, mul_zero, add_zero, zero_add]
+  simp only [intersectionNumber_comap_blowupToBase_subschemeι_pullback_eq_zero k hp, mul_zero,
+    add_zero, zero_add]
   ring
 
 omit [IsRegularLocalRing (X.presheaf.stalk p)] in

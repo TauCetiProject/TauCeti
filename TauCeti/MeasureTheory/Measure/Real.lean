@@ -26,10 +26,14 @@ determines the measure outright.
 
 ## Main results
 
+* `MeasureTheory.Measure.bddAbove_abs_measureReal_sub` — the absolute differences of two finite
+  measures on any family of sets are bounded above;
 * `MeasureTheory.Measure.measureReal_le_sum_div_of_le` — a bound by a finite sum divided by a
   nonzero constant passes to real-valued measures when each summand is finite;
 * `MeasureTheory.Measure.measureReal_iUnion_fintype_le_card_mul` — a uniform bound on the real
   measures of a finite family gives a bound on the real measure of its union;
+* `MeasureTheory.Measure.sum_measureReal_sub_le_measureReal_iInter` — the first Bonferroni
+  lower bound for the real measure of a finite intersection;
 * `MeasureTheory.Measure.measureReal_eq_sum_indicator_one_mul` — on a finite space, the real
   mass of a set is the sum of the masses of its points;
 * `MeasureTheory.sum_measureReal_preimage_singleton_inter` — the measurable fibres of a map into
@@ -40,6 +44,9 @@ determines the measure outright.
   has positive weighted squared norm under a finite measure charging every point;
 * `MeasureTheory.measureReal_iUnion` — the real measure is countably additive on disjoint
   measurable families of sets of finite measure;
+* `MeasureTheory.isFiniteMeasure_of_measureReal_univ_ne_zero`,
+  `MeasureTheory.eq_zero_or_not_isFiniteMeasure_of_measureReal_univ_eq_zero` — a measure is finite
+  when its real total mass is nonzero, and `0` or infinite when it is `0`;
 * `TauCeti.volume_Ioc_inter_Ioo_of_le_of_le` — the portion of an interval inside a larger open
   interval keeps its full length;
 * `TauCeti.ae_measureReal_preimage_ne_zero` — for a finite measure, almost every point lies in a
@@ -66,6 +73,14 @@ open scoped Pointwise ENNReal
 
 namespace MeasureTheory.Measure
 
+/-- The absolute differences of two finite measures on any family of sets are bounded above. -/
+theorem bddAbove_abs_measureReal_sub {α ι : Type*} [MeasurableSpace α] (μ ν : Measure α)
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] (s : ι → Set α) :
+    BddAbove (range fun i ↦ |μ.real (s i) - ν.real (s i)|) := by
+  refine ⟨μ.real univ + ν.real univ, forall_mem_range.2 fun i ↦ (abs_sub _ _).trans ?_⟩
+  rw [abs_of_nonneg measureReal_nonneg, abs_of_nonneg measureReal_nonneg]
+  exact add_le_add (measureReal_mono (subset_univ _)) (measureReal_mono (subset_univ _))
+
 /-- The real measure of a finite union is at most the number of sets times a uniform bound
 on their real measures. -/
 theorem measureReal_iUnion_fintype_le_card_mul {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
@@ -73,6 +88,20 @@ theorem measureReal_iUnion_fintype_le_card_mul {Ω ι : Type*} [MeasurableSpace 
     μ.real (⋃ i, E i) ≤ Fintype.card ι * c := by
   refine (measureReal_iUnion_fintype_le E).trans ?_
   simpa using (Finset.sum_le_sum (fun i (_ : i ∈ Finset.univ) ↦ h i))
+
+/-- **The first Bonferroni lower bound.** For a finite measure `μ` and finitely many null
+measurable sets `s i`,
+`μ.real (⋂ i, s i) ≥ ∑ i, μ.real (s i) - (d - 1) * μ.real univ` with `d = Fintype.card ι`. -/
+theorem sum_measureReal_sub_le_measureReal_iInter {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
+    (μ : Measure Ω) [IsFiniteMeasure μ]
+    {s : ι → Set Ω} (hs : ∀ i, NullMeasurableSet (s i) μ) :
+    ∑ i, μ.real (s i) - ((Fintype.card ι : ℝ) - 1) * μ.real univ ≤ μ.real (⋂ i, s i) := by
+  have hunion := measureReal_iUnion_fintype_le (μ := μ) fun i ↦ (s i)ᶜ
+  rw [← compl_iInter, measureReal_compl₀ (NullMeasurableSet.iInter hs)] at hunion
+  have hsum : ∑ i, μ.real (s i)ᶜ = Fintype.card ι * μ.real univ - ∑ i, μ.real (s i) := by
+    rw [Fintype.sum_congr _ _ fun i ↦ measureReal_compl₀ (hs i)]
+    simp [Finset.sum_sub_distrib]
+  linarith
 
 /-- A bound by a finite sum of measures divided by a nonzero constant passes to real-valued
 measures when each summand is finite. -/
@@ -266,6 +295,20 @@ theorem measureReal_iUnion {ι : Type*} [Countable ι] {f : ι → Set Ω}
     μ.real (⋃ i, f i) = ∑' i, μ.real (f i) := by
   simp only [measureReal_def]
   rw [measure_iUnion hn hm, ENNReal.tsum_toReal_eq h]
+
+omit [Fintype A] in
+/-- A measure whose total mass is nonzero as a real number is finite. -/
+theorem isFiniteMeasure_of_measureReal_univ_ne_zero (h : μ.real univ ≠ 0) : IsFiniteMeasure μ :=
+  ⟨(ENNReal.toReal_ne_zero.1 h).2.lt_top⟩
+
+omit [Fintype A] in
+/-- A measure whose total mass is `0` as a real number is `0` or infinite. -/
+theorem eq_zero_or_not_isFiniteMeasure_of_measureReal_univ_eq_zero (h : μ.real univ = 0) :
+    μ = 0 ∨ ¬IsFiniteMeasure μ := by
+  by_cases hfin : IsFiniteMeasure μ
+  · rw [measureReal_eq_zero_iff, Measure.measure_univ_eq_zero] at h
+    exact .inl h
+  · exact .inr hfin
 
 end MeasureTheory
 

@@ -84,6 +84,15 @@ theorem derivedMap_injective (f : H ⟶ K) (hf : Function.Injective f.hom) :
   exact quotientMap_injective_of_comap_le _ _ f _
     (by rw [← HopfIdeal.comap_toIdeal, f.hom.comap_derivedDefiningIdeal_of_injective hf])
 
+/-- A schematically dominant homomorphism to a group equal to its derived subgroup stays
+schematically dominant after restriction to the derived subgroup of the source. -/
+theorem comp_mkQuotient_derivedDefiningIdeal_injective
+    (hH : derivedDefiningIdeal (R := k) H = ⊥) (f : H ⟶ K) (hf : Function.Injective f.hom) :
+    Function.Injective (f ≫ mkQuotient K (derivedDefiningIdeal (R := k) K)).hom := by
+  rw [← mkQuotient_comp_derivedMap, _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
+  refine (derivedMap_injective f hf).comp ((injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_)
+  rwa [mkQuotient_eq_zero_iff, hH, HopfIdeal.mem_bot] at hx
+
 /-- A schematically dominant homomorphism between finite-type affine groups over a field is
 surjective on the points of their derived subgroups valued in any algebraically closed
 extension field. -/

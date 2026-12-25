@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart.Basic
 import TauCeti.Analysis.Complex.CauchyRiemann.UniqueContinuation.VariableStructure
 import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 import TauCeti.Topology.Connected.Basic

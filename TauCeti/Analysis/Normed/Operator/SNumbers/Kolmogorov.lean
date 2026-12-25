@@ -22,7 +22,8 @@ field; its closed-unit-ball interpretation requires a densely normed field.
 
 We prove the norm, monotonicity, perturbation, ideal and rank laws, invariance under
 precomposition with normed quotient maps (`NormedAddGroupHom.IsQuotient`), so that the
-Kolmogorov numbers are surjective, the bound by approximation numbers, and the index laws: the
+Kolmogorov numbers are surjective, invariance under linear isometric changes of coordinates in
+the domain and the codomain, the bound by approximation numbers, and the index laws: the
 Kolmogorov numbers are additive, `d_{m+n}(S + T) ≤ dₘ(S) + dₙ(T)`, and multiplicative,
 `d_{m+n}(S T) ≤ dₘ(S) dₙ(T)`; with one index zero these recover the perturbation and
 postcomposition laws. The Kolmogorov numbers form an s-number sequence over every nontrivially
@@ -199,6 +200,38 @@ theorem kolmogorovNumber_comp_of_isQuotient (T : F →L[𝕜] G) {Q : E →L[�
     (hQ : Q.toNormedAddGroupHom.IsQuotient) (n : ℕ) :
     (T ∘L Q).kolmogorovNumber n = T.kolmogorovNumber n := by
   simp only [kolmogorovNumber_def, ← comp_assoc, opNNNorm_comp_of_isQuotient _ hQ]
+
+/-- Sandwiching an operator between linear isometries does not increase its Kolmogorov
+numbers. -/
+theorem kolmogorovNumber_comp_linearIsometry_le (T : F →L[𝕜] G) (e : E →ₗᵢ[𝕜] F)
+    (f : G →ₗᵢ[𝕜] H) (n : ℕ) :
+    (f.toContinuousLinearMap ∘L T ∘L e.toContinuousLinearMap).kolmogorovNumber n ≤
+      T.kolmogorovNumber n := by
+  refine (kolmogorovNumber_comp_comp_le _ T _ n).trans ?_
+  have he : ‖e.toContinuousLinearMap‖₊ ≤ 1 := mod_cast e.norm_toContinuousLinearMap_le
+  have hf : ‖f.toContinuousLinearMap‖₊ ≤ 1 := mod_cast f.norm_toContinuousLinearMap_le
+  calc ‖f.toContinuousLinearMap‖₊ * T.kolmogorovNumber n * ‖e.toContinuousLinearMap‖₊
+      ≤ 1 * T.kolmogorovNumber n * 1 := by gcongr
+    _ = T.kolmogorovNumber n := by rw [one_mul, mul_one]
+
+/-- Isometric changes of coordinates in the domain and the codomain preserve the Kolmogorov
+numbers. -/
+@[simp] theorem kolmogorovNumber_comp_linearIsometryEquiv (T : F →L[𝕜] G) (e : E ≃ₗᵢ[𝕜] F)
+    (f : G ≃ₗᵢ[𝕜] H) (n : ℕ) :
+    (f.toLinearIsometry.toContinuousLinearMap ∘L T ∘L
+        e.toLinearIsometry.toContinuousLinearMap).kolmogorovNumber n =
+      T.kolmogorovNumber n := by
+  refine le_antisymm (T.kolmogorovNumber_comp_linearIsometry_le _ _ n) ?_
+  have h := kolmogorovNumber_comp_linearIsometry_le
+    (f.toLinearIsometry.toContinuousLinearMap ∘L T ∘L e.toLinearIsometry.toContinuousLinearMap)
+    e.symm.toLinearIsometry f.symm.toLinearIsometry n
+  have heq : f.symm.toLinearIsometry.toContinuousLinearMap ∘L
+      (f.toLinearIsometry.toContinuousLinearMap ∘L T ∘L
+        e.toLinearIsometry.toContinuousLinearMap) ∘L
+      e.symm.toLinearIsometry.toContinuousLinearMap = T := by
+    ext x
+    simp
+  rwa [heq] at h
 
 /-- Every Kolmogorov number is bounded above by the corresponding approximation number. -/
 theorem kolmogorovNumber_le_singularValue (T : E →L[𝕜] F) (n : ℕ) :

@@ -7,22 +7,27 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.Algebra.MonoidAlgebra.Cyclic
 import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 import TauCeti.RepresentationTheory.Character.LinearIndependent
 import TauCeti.RepresentationTheory.CharacterTable.Values
+import TauCeti.RepresentationTheory.GroupAlgebra.Split.EnoughRootsOfUnity
 
 /-!
 # Linear independence of the irreducible Brauer characters
 
-Let `k` be an algebraically closed field of characteristic `p`, `G` a finite group, and
-`τ : rootsOfUnity m k ≃* rootsOfUnity m L` an identification of the `m`-th roots of unity of `k`
-with those of a field `L` of characteristic zero (the case of interest is `L = ℂ`), where `m` is
-divisible by the order of every `p`-regular element of `G`. Then the Brauer characters of pairwise
-inequivalent irreducible representations of `G` over `k` are linearly independent over `L` as
-functions on the `p`-regular elements (`TauCeti.linearIndependent_brauerCharacter`).
+Let `k` be a field of characteristic `p` containing a primitive `m`-th root of unity, `G` a finite
+group, and `τ : rootsOfUnity m k ≃* rootsOfUnity m L` an identification of the `m`-th roots of
+unity of `k` with those of a field `L` of characteristic zero (the case of interest is `L = ℂ`),
+where `m` is divisible by the order of every `p`-regular element of `G`. The field `k` need not be
+algebraically closed: it is a splitting field for `G`
+(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_hasEnoughRootsOfUnity`), and it contains
+the eigenvalues of the `p`-regular elements. Then the Brauer characters of pairwise inequivalent
+irreducible representations of `G` over `k` are linearly independent over `L` as functions on the
+`p`-regular elements (`TauCeti.linearIndependent_brauerCharacter`).
 
 The proof compares the Brauer character with the ordinary trace over `k`. Both are images of one
 element of the integral group ring `ℤ[μ_m(k)]` of the roots of unity: at a `p`-regular `g`, the sum
@@ -94,14 +99,14 @@ theorem ker_lift_rootsOfUnity_le [CharZero L] (τ : rootsOfUnity m k ≃* rootsO
   rw [map_mul, aeval_def, eval₂_eq_eval_map, map_cyclotomic, (hζk.isRoot_cyclotomic hn).eq_zero,
     zero_mul]
 
-/-- **The irreducible Brauer characters are linearly independent.** Let `k` be an algebraically
-closed field of characteristic `p`, `G` a finite group, and `τ` an identification of the `m`-th
-roots of unity of `k` with those of a field `L` of characteristic zero, where the order of every
-`p`-regular element of `G` divides `m`. Then the Brauer characters of pairwise inequivalent
-irreducible representations of `G` over `k` are linearly independent over `L` as functions on the
-`p`-regular elements of `G`. -/
-theorem linearIndependent_brauerCharacter {G : Type*} [Group G] [Finite G] [IsAlgClosed k]
-    [CharZero L] (p : ℕ) [Fact p.Prime] [CharP k p]
+/-- **The irreducible Brauer characters are linearly independent.** Let `k` be a field of
+characteristic `p` containing a primitive `m`-th root of unity, `G` a finite group, and `τ` an
+identification of the `m`-th roots of unity of `k` with those of a field `L` of characteristic
+zero, where the order of every `p`-regular element of `G` divides `m`. Then the Brauer characters
+of pairwise inequivalent irreducible representations of `G` over `k` are linearly independent over
+`L` as functions on the `p`-regular elements of `G`. -/
+theorem linearIndependent_brauerCharacter {G : Type*} [Group G] [Finite G]
+    [HasEnoughRootsOfUnity k m] [CharZero L] (p : ℕ) [Fact p.Prime] [CharP k p]
     (hdvd : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m)
     (τ : rootsOfUnity m k ≃* rootsOfUnity m L) {ι : Type*} {V : ι → Type*}
     [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)] [∀ i, FiniteDimensional k (V i)]
@@ -130,6 +135,10 @@ theorem linearIndependent_brauerCharacter {G : Type*} [Group G] [Finite G] [IsAl
     by_cases hx : x ^ m = 1
     · simp [red, f', hx, rootsOfUnityLift_of_pow_eq_one τ hx]
     · simp [red, f', hx, rootsOfUnityLift_of_pow_ne_one τ hx]
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot k m
+  have hsplit {i : ι} (g : {g : G // p.Coprime (orderOf g)}) : (ρ i g).charpoly.Splits :=
+    Module.End.splits_charpoly_of_pow_eq_one hζ (by
+      rw [← map_pow, orderOf_dvd_iff_pow_eq_one.mp (hdvd g g.property), map_one])
   -- The image in `k` is the trace: every root of the characteristic polynomial is an `m`-th root
   -- of unity, and the characteristic polynomial splits.
   have hf (i : ι) (g : {g : G // p.Coprime (orderOf g)}) : f (Φ i g) = (ρ i).character g := by
@@ -140,9 +149,11 @@ theorem linearIndependent_brauerCharacter {G : Type*} [Group G] [Finite G] [IsAl
     rw [map_multiset_sum, Multiset.map_map,
       Multiset.map_congr rfl fun x hx ↦ by rw [Function.comp_apply, hred x hx],
       Multiset.map_id', Representation.character,
-      Module.End.trace_eq_sum_roots_charpoly_of_splits (IsAlgClosed.splits _)]
+      Module.End.trace_eq_sum_roots_charpoly_of_splits (hsplit g)]
   have hk : LinearIndependent k fun i g ↦ f (Φ i g) := by
-    simpa only [hf] using linearIndependent_character_pRegular p ρ h
+    simpa only [hf] using linearIndependent_character_pRegular p ρ (fun i ↦
+      Representation.IsIrreducible.isAbsolutelyIrreducible_of_hasEnoughRootsOfUnity p hdvd
+        inferInstance) h
   simpa only [hf'] using hk.map_of_ker_le (f' := f') (ker_lift_rootsOfUnity_le τ)
 
 end TauCeti

@@ -18,7 +18,10 @@ coefficient at `a` to `s a` (summed on fibres). This file records that the power
 endomorphism `Finsupp.lmapDomain M R f` induced by `f : α → α` are induced by the iterates of
 `f`, together with injectivity results over a commutative semiring `R`. Over a ring,
 subtracting a transposition of the coordinates gives a multiple of the corresponding basis
-difference.
+difference. For coefficients in an additive group, the kernel of `Finsupp.lmapDomain M R f` is
+spanned by the differences of basis vectors whose indices `f` identifies. A linear map vanishing in
+some coordinate on the basis vectors indexed by a set `s` vanishes there on every push-forward of a
+finitely supported function on `s`.
 
 * For an injective inflationary shift `s : α → α` (`∀ a, a ≤ s a`) and `a + b = 1`, the
   combination `a • id + b • lmapDomain M R s` is injective when `M` is additively cancellative.
@@ -30,8 +33,12 @@ difference.
 
 * `Finsupp.lmapDomain_pow`: `lmapDomain M R f ^ n = lmapDomain M R f^[n]`.
 * `Finsupp.smul_id_add_smul_lmapDomain_injective`.
+* `Finsupp.ker_lmapDomain`: the kernel of `lmapDomain M R f` is spanned by the differences
+  `single a m - single b m` with `f a = f b`.
 * `Finsupp.smul_lmapDomain_comp_add_smul_lmapDomain_comp_injective_iff` and its corollary
   `Finsupp.smul_lmapDomain_comp_add_smul_lmapDomain_comp_injective`.
+* `LinearMap.apply_mapDomain_subtype_eq_zero`: a coordinate of a linear map vanishing on the basis
+  vectors indexed by `s` vanishes on the push-forwards of functions on `s`.
 -/
 
 public section
@@ -156,4 +163,53 @@ theorem sub_lmapDomain_swap_mem_span {R σ : Type*} [Ring R] [DecidableEq σ]
   · simp [lmapDomain_apply, mapDomain_equiv_apply, hi, hj,
       Equiv.swap_apply_of_ne_of_ne]
 
+/-- **The kernel of a relabelling.** For coefficients in an additive group `M`, the kernel of the
+linear map induced by an index map `f : α → β` is spanned by the differences
+`single a m - single b m` of two basis vectors with the same coefficient whose indices `f`
+identifies. -/
+theorem ker_lmapDomain {α β R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+    (f : α → β) :
+    LinearMap.ker (lmapDomain M R f) =
+      Submodule.span R {c | ∃ (a b : α) (m : M), f a = f b ∧ c = single a m - single b m} := by
+  classical
+  refine le_antisymm (fun c hc => ?_) (Submodule.span_le.2 ?_)
+  · rw [LinearMap.mem_ker, lmapDomain_apply] at hc
+    rcases isEmpty_or_nonempty α with hα | hα
+    · rw [Subsingleton.elim c 0]
+      exact zero_mem _
+    -- Relabel `c` along a representative `g a` of the fibre of `f` through each `a`: the result
+    -- is the image of `mapDomain f c = 0`, and `c` differs from it by a sum of basis differences.
+    let g : α → α := Function.invFun f ∘ f
+    have hg (a : α) : f a = f (g a) := (Function.invFun_eq ⟨a, rfl⟩).symm
+    have hgc : (c.sum fun a m => single (g a) m) = 0 := by
+      -- This sum is `mapDomain g c` by definition, and `g` factors through `f`.
+      change mapDomain g c = 0
+      rw [mapDomain_comp, hc, mapDomain_zero]
+    have hc' : c = c.sum fun a m => single a m - single (g a) m := by
+      rw [sum_sub, sum_single, hgc, sub_zero]
+    rw [hc']
+    exact Submodule.finsuppSum_mem _ _ _ _ fun a _ =>
+      Submodule.subset_span ⟨a, g a, c a, hg a, rfl⟩
+  · rintro _ ⟨a, b, m, hab, rfl⟩
+    simp [mapDomain_sub, hab]
+
 end Finsupp
+
+namespace LinearMap
+
+open Finsupp
+
+/-- If a linear map `f` between free modules has zero `j`-coefficient on the basis vector
+`single k 1` for every `k ∈ s`, then it has zero `j`-coefficient on the push-forward of every
+finitely supported function on `s`. -/
+theorem apply_mapDomain_subtype_eq_zero {α β R : Type*} [Semiring R]
+    (f : (α →₀ R) →ₗ[R] (β →₀ R)) {s : Set α} {j : β}
+    (h : ∀ k ∈ s, f (Finsupp.single k 1) j = 0)
+    (w : s →₀ R) : f (w.mapDomain (↑)) j = 0 := by
+  induction w using Finsupp.induction_linear with
+  | zero => simp
+  | add v w hv hw => rw [mapDomain_add, map_add, add_apply, hv, hw, add_zero]
+  | single k a =>
+    rw [mapDomain_single, ← smul_single_one, map_smul, smul_apply, h k k.property, smul_zero]
+
+end LinearMap

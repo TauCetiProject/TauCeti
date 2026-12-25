@@ -31,6 +31,10 @@ symmetric `P`.
 
 * `TauCeti.IsWeilSymmetric.coeff_zero_eq`: for symmetric `P`, `P.coeff 0 = q ^ g * leadingCoeff P`;
   `TauCeti.IsWeilSymmetric.coeff_zero_of_monic`: a monic symmetric `P` has constant term `q ^ g`.
+* `TauCeti.IsWeilSymmetric.eq_of_coeff_add_eq`: for `0 < q`, two `q`-symmetric polynomials of genus
+  `g` with equal coefficients in the degrees `g, …, 2 g` are equal;
+  `TauCeti.IsWeilSymmetric.eq_of_coeff_two_mul_sub_eq`: in the monic case, the coefficients of
+  `X ^ (2 g - j)` for `1 ≤ j ≤ g` suffice.
 * `TauCeti.IsWeilSymmetric.aeval_eq_pow_mul_aeval_add`: for `0 < q`, symmetric `P` and `x * y = q`
   in a commutative ring, `P(x) = x ^ g * h_P(x + y)`.
 * `TauCeti.IsWeilSymmetric.pow_mul_aeval_eq`: for symmetric `P` and `x * y = q`,
@@ -108,6 +112,36 @@ theorem IsWeilSymmetric.coeff_sub_eq (hq : 0 < q) (hP : IsWeilSymmetric q g P) {
   have hpow : (q : ℤ) ^ g = q ^ (g - i) * q ^ i := by rw [← pow_add, Nat.sub_add_cancel hi]
   rw [show 2 * g - (g - i) = g + i by omega, hpow, mul_assoc] at h
   exact mul_left_cancel₀ (pow_ne_zero _ (by exact_mod_cast hq.ne')) h
+
+/-- **A symmetric polynomial is determined by its upper half.** For `0 < q`, two `q`-symmetric
+polynomials of genus `g` with the same coefficient of `X ^ (g + i)` for every `i ≤ g` are
+equal. -/
+theorem IsWeilSymmetric.eq_of_coeff_add_eq {Q : ℤ[X]} (hq : 0 < q) (hP : IsWeilSymmetric q g P)
+    (hQ : IsWeilSymmetric q g Q) (h : ∀ i ≤ g, P.coeff (g + i) = Q.coeff (g + i)) : P = Q := by
+  ext n
+  rcases le_or_gt g n with hn | hn
+  · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hn
+    rcases le_or_gt i g with hi | hi
+    · exact h i hi
+    · rw [coeff_eq_zero_of_natDegree_lt (by rw [hP.natDegree_eq]; omega),
+        coeff_eq_zero_of_natDegree_lt (by rw [hQ.natDegree_eq]; omega)]
+  · obtain ⟨i, hi, rfl⟩ : ∃ i ≤ g, n = g - i := ⟨g - n, by omega, by omega⟩
+    rw [hP.coeff_sub_eq hq hi, hQ.coeff_sub_eq hq hi, h i hi]
+
+/-- **The coefficient prefix determines a monic symmetric polynomial.** For `0 < q`, two monic
+`q`-symmetric polynomials of genus `g` with the same coefficient of `X ^ (2 g - j)` for every
+`1 ≤ j ≤ g` are equal. -/
+theorem IsWeilSymmetric.eq_of_coeff_two_mul_sub_eq {Q : ℤ[X]} (hq : 0 < q)
+    (hP : IsWeilSymmetric q g P) (hQ : IsWeilSymmetric q g Q) (hPm : P.Monic) (hQm : Q.Monic)
+    (h : ∀ j, 1 ≤ j → j ≤ g → P.coeff (2 * g - j) = Q.coeff (2 * g - j)) : P = Q := by
+  refine hP.eq_of_coeff_add_eq hq hQ fun i hi ↦ ?_
+  rcases hi.eq_or_lt with rfl | hi'
+  · rw [← two_mul]
+    conv_lhs => rw [← hP.natDegree_eq]
+    conv_rhs => rw [← hQ.natDegree_eq]
+    rw [hPm.coeff_natDegree, hQm.coeff_natDegree]
+  · have key := h (g - i) (by omega) (by omega)
+    rwa [(by omega : 2 * g - (g - i) = g + i)] at key
 
 /-- **The real Weil polynomial has degree at most `g`.** -/
 theorem natDegree_realWeilPolynomial_le (q g : ℕ) (P : ℤ[X]) :

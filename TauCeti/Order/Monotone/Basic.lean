@@ -12,6 +12,8 @@ public import Mathlib.Logic.Pairwise
 public import Mathlib.Order.Bounds.Basic
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Order.Monotone.Defs
+import Mathlib.Order.SuccPred.IntervalSucc
+import Mathlib.Order.SuccPred.Nat
 
 /-!
 # Monotonicity on sets: point updates, grids and two-sided minima
@@ -34,13 +36,24 @@ above `f a` (`StrictMonoOn.image_Ioi_inter`).
 The consecutive intervals `[f i, f (i + 1)]`, `i < n`, of a grid `f` monotone through its last
 point `f n` follow one another: of two distinct ones, one ends before the other starts
 (`MonotoneOn.pairwise_succ_le_or_succ_le`). For a monotone `ℤ`-indexed sequence, a point strictly
-inside one of these intervals lies in no other (`Monotone.mem_Icc_iff_eq_of_mem_Ioo`).
+inside one of these intervals lies in no other (`Monotone.mem_Icc_iff_eq_of_mem_Ioo`). For a
+monotone `ℕ`-indexed sequence, a point between two of its values that is not itself a value lies
+strictly inside one of these intervals (`Monotone.exists_mem_Ioo_of_mem_Ioo`).
 
 A decreasing surjection of a closed interval `[a, b]` onto itself exchanges its endpoints
 (`Antitone.coe_apply_eq_left_of_surjective`, `Antitone.coe_apply_eq_right_of_surjective`).
 
 A strictly increasing family indexed by an order without a maximum lies strictly below exactly
-its upper bounds (`StrictMono.forall_lt_iff_mem_upperBounds_range`).
+its upper bounds (`StrictMono.forall_lt_iff_mem_upperBounds_range`), so it attains none of them
+(`StrictMono.notMem_range_of_mem_upperBounds`).
+
+An injective function is weakly increasing on every level set of a map `f` exactly when it is
+strictly increasing on every level set of `f`
+(`Function.Injective.forall_le_imp_le_iff_forall_lt_imp_lt`).
+
+If a map to a linear order is injective on every level set of `f`, so is every map that is strictly
+increasing along it on every level set of `f`
+(`Function.Injective.prodMk_of_forall_lt_imp_lt`).
 
 A monotone map applied coordinatewise is monotone on functions (`Monotone.comp_left`), so
 Mathlib's `Monotone.mapsTo_Icc`, `Monotone.map_isLeast` and `Monotone.map_isGreatest` apply to it:
@@ -49,9 +62,16 @@ it maps the box `Set.Icc l u` into `Set.Icc (f ∘ l) (f ∘ u)`, attaining both
 A monotone map sending every point to a nonzero element sends two points with a common lower
 bound to elements that meet (`Monotone.inf_ne_bot_of_exists_le_le`).
 
+For a monotone map `f`, `f x < f z` exactly when `x < z`, provided `z ≤ x` whenever `f z = f x`
+(`Monotone.lt_iff_lt_of_eq_imp_le`).
+
 A monotone map on an order with a least and a greatest element is constant as soon as it takes
 the same value at both, since every value lies between those two
 (`Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top`).
+
+Composing a function monotone or antitone on `[c, ∞)` with `x ↦ x ⊔ c` yields a globally monotone
+or antitone function (`MonotoneOn.comp_sup_right`, `AntitoneOn.comp_sup_right`), and dually for
+`(-∞, c]` and `x ↦ x ⊓ c` (`MonotoneOn.comp_inf_right`, `AntitoneOn.comp_inf_right`).
 
 A function on a linearly ordered domain that decreases on `s ∩ (-∞, a]` and increases
 on `s ∩ [a, ∞)` attains its global minimum on `s` at `a` (`TauCeti.le_of_antitoneOn_monotoneOn`),
@@ -75,16 +95,26 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   overlap at most at an endpoint.
 * `Monotone.mem_Icc_iff_eq_of_mem_Ioo`: a point strictly inside the interval `(a k, a (k + 1))`
   of a monotone `ℤ`-indexed sequence lies in `[a q, a (q + 1)]` exactly when `q = k`.
+* `Monotone.exists_mem_Ioo_of_mem_Ioo`: a point of `(f i, f j)` that is not a value of a
+  monotone sequence `f : ℕ → α` lies in a gap `(f l, f (l + 1))` with `i ≤ l < j`.
 * `Antitone.coe_apply_eq_left_of_surjective`, `Antitone.coe_apply_eq_right_of_surjective`: an
   antitone surjection of `[a, b]` onto itself sends `b` to `a` and `a` to `b`.
 * `StrictMono.forall_lt_iff_mem_upperBounds_range`: for `f` strictly monotone on an index order
   without a maximum, `f i < a` for all `i` exactly when `a` is an upper bound of `range f`.
+* `StrictMono.notMem_range_of_mem_upperBounds`: for such `f`, no upper bound of `range f` is a value
+  of `f`.
 * `IsCofinal.forall_of_antitone`: an antitone predicate true on a cofinal set is true everywhere.
 * `Monotone.comp_left`: a monotone map applied coordinatewise, `g ↦ f ∘ g`, is monotone.
 * `Monotone.inf_ne_bot_of_exists_le_le`: a monotone map into nonzero elements sends two points
   with a common lower bound to elements whose infimum is nonzero.
+* `Monotone.lt_iff_lt_of_eq_imp_le`: for `f` monotone, `f x < f z ↔ x < z` when `f z = f x`
+  forces `z ≤ x`.
 * `Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top`: a monotone map on an order with `⊥` and
   `⊤` is constant exactly when `f ⊥ = f ⊤`.
+* `MonotoneOn.comp_sup_right`, `AntitoneOn.comp_sup_right`: if `f` is monotone (antitone) on
+  `Ici c`, then `x ↦ f (x ⊔ c)` is monotone (antitone).
+* `MonotoneOn.comp_inf_right`, `AntitoneOn.comp_inf_right`: if `f` is monotone (antitone) on
+  `Iic c`, then `x ↦ f (x ⊓ c)` is monotone (antitone).
 * `TauCeti.le_of_antitoneOn_monotoneOn`: if `f` is antitone on `s ∩ Iic a` and monotone on
   `s ∩ Ici a` with `a ∈ s`, then `f a ≤ f x` for all `x ∈ s`.
 * `TauCeti.lt_of_strictAntiOn_strictMonoOn`: if `f` is strictly antitone on `s ∩ Iic a` and
@@ -96,6 +126,25 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
 public section
 
 open Function Set
+
+/-- An injective function `u` is weakly increasing on every level set of `f` exactly when it is
+strictly increasing on every level set of `f`. -/
+theorem Function.Injective.forall_le_imp_le_iff_forall_lt_imp_lt {ι α β : Type*} [PartialOrder ι]
+    [PartialOrder β] {u : ι → β} (hu : Function.Injective u) {f : ι → α} :
+    (∀ ⦃a b⦄, a ≤ b → f a = f b → u a ≤ u b) ↔ ∀ ⦃a b⦄, a < b → f a = f b → u a < u b :=
+  ⟨fun h _ _ hab heq ↦ (h hab.le heq).lt_of_ne (hu.ne hab.ne), fun h _ _ hab heq ↦
+    hab.eq_or_lt.elim (fun e ↦ e ▸ le_rfl) fun hlt ↦ (h hlt heq).le⟩
+
+/-- Let `l` be a map to a linear order that is injective on every level set of `f`. If `u` is
+strictly increasing along `l` on every level set of `f`, then `u` is injective on every level set
+of `f`. -/
+theorem Function.Injective.prodMk_of_forall_lt_imp_lt {ι α β γ : Type*} [LinearOrder β]
+    [Preorder γ] {f : ι → α} {l : ι → β} {u : ι → γ} (hl : Injective fun a ↦ (f a, l a))
+    (hu : ∀ a b, f a = f b → l a < l b → u a < u b) : Injective fun a ↦ (f a, u a) := fun a b h ↦ by
+  obtain ⟨hf, hab⟩ := Prod.ext_iff.1 h
+  refine hl (Prod.ext hf (le_antisymm (not_lt.1 fun hlt ↦ ?_) (not_lt.1 fun hlt ↦ ?_)))
+  · exact (hu b a hf.symm hlt).ne' hab
+  · exact (hu a b hf hlt).ne hab
 
 /-- An antitone predicate on a preorder holds everywhere if it holds on a cofinal set. -/
 theorem IsCofinal.forall_of_antitone {α : Type*} [Preorder α] {s : Set α} {p : α → Prop}
@@ -193,6 +242,18 @@ theorem Monotone.mem_Icc_iff_eq_of_mem_Ioo {α : Type*} [Preorder α] {a : ℤ �
   · exact (h.2.trans_lt ((ha (by omega)).trans_lt hx.1)).false
   · exact ((hx.2.trans_le (ha (by omega))).trans_le h.1).false
 
+/-- A point of `(f i, f j)` that is not a value of the monotone sequence `f : ℕ → α` lies strictly
+inside one of the intervals `(f l, f (l + 1))` with `i ≤ l < j`. -/
+theorem Monotone.exists_mem_Ioo_of_mem_Ioo {α : Type*} [LinearOrder α] {f : ℕ → α}
+    (hf : Monotone f) {i j : ℕ} {x : α} (hx : x ∈ Ioo (f i) (f j)) (hxf : ∀ m, f m ≠ x) :
+    ∃ l, i ≤ l ∧ l < j ∧ x ∈ Ioo (f l) (f (l + 1)) := by
+  have hx' : x ∈ ⋃ l ∈ Ico i j, Ioc (f l) (f (Order.succ l)) := by
+    rw [hf.biUnion_Ico_Ioc_map_succ i j]
+    exact Ioo_subset_Ioc_self hx
+  obtain ⟨l, hl, hxl⟩ := mem_iUnion₂.1 hx'
+  rw [Order.succ_eq_add_one] at hxl
+  exact ⟨l, hl.1, hl.2, hxl.1, hxl.2.lt_of_ne (hxf _).symm⟩
+
 /-- An antitone surjection of `[a, b]` onto itself sends `b` to `a`. -/
 theorem Antitone.coe_apply_eq_left_of_surjective {α : Type*} [PartialOrder α] {a b : α}
     {f : Icc a b → Icc a b} (hf : Antitone f) (hs : Surjective f) {y : Icc a b}
@@ -217,6 +278,13 @@ theorem StrictMono.forall_lt_iff_mem_upperBounds_range {α ι : Type*} [Preorder
   rw [mem_upperBounds, Set.forall_mem_range]
   exact ⟨fun h i => (h i).le, fun h i => let ⟨j, hj⟩ := exists_gt i; (hf hj).trans_le (h j)⟩
 
+/-- A strictly increasing family indexed by an order without a maximum attains none of its upper
+bounds. -/
+theorem StrictMono.notMem_range_of_mem_upperBounds {α ι : Type*} [Preorder α] [Preorder ι]
+    [NoMaxOrder ι] {f : ι → α} (hf : StrictMono f) {a : α} (ha : a ∈ upperBounds (Set.range f)) :
+    a ∉ Set.range f :=
+  fun ⟨i, hi⟩ => (hf.forall_lt_iff_mem_upperBounds_range.2 ha i).ne hi
+
 /-- A monotone map applied coordinatewise is monotone: `g ↦ f ∘ g` is monotone for the pointwise
 order on functions. -/
 theorem Monotone.comp_left {ι α β : Type*} [Preorder α] [Preorder β] {f : α → β}
@@ -231,6 +299,12 @@ theorem Monotone.inf_ne_bot_of_exists_le_le {α β : Type*} [Preorder α] [Semil
   obtain ⟨c, hca, hcb⟩ := h
   exact fun h' ↦ hf₀ c (le_bot_iff.1 (h' ▸ le_inf (hf hca) (hf hcb)))
 
+/-- For a monotone map `f`, `f x < f z` exactly when `x < z`, as long as `z ≤ x` whenever
+`f z = f x`. -/
+theorem Monotone.lt_iff_lt_of_eq_imp_le {α β : Type*} [LinearOrder α] [PartialOrder β]
+    {f : α → β} (hf : Monotone f) {x z : α} (h : f z = f x → z ≤ x) : f x < f z ↔ x < z :=
+  ⟨hf.reflect_lt, fun hxz => (hf hxz.le).lt_of_ne fun he => (h he.symm).not_gt hxz⟩
+
 /-- A monotone map on an order with a least and a greatest element is constant exactly when it
 takes the same value at `⊥` and at `⊤`. -/
 theorem Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top {α β : Type*} [Preorder α]
@@ -239,6 +313,26 @@ theorem Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top {α β : Type*} [Pre
   refine ⟨fun h ↦ h ⊥ ⊤, fun h a b ↦ ?_⟩
   have key (c : α) : f c = f ⊥ := hf.eq_of_ge_of_le h bot_le le_top
   rw [key a, key b]
+
+/-- If `f` is monotone on `[c, ∞)`, then `x ↦ f (x ⊔ c)` is monotone. -/
+theorem MonotoneOn.comp_sup_right {α β : Type*} [SemilatticeSup α] [Preorder β] {f : α → β}
+    {c : α} (hf : MonotoneOn f (Ici c)) : Monotone (fun x => f (x ⊔ c)) :=
+  fun _ _ h => hf le_sup_right le_sup_right (sup_le_sup_right h c)
+
+/-- If `f` is antitone on `[c, ∞)`, then `x ↦ f (x ⊔ c)` is antitone. -/
+theorem AntitoneOn.comp_sup_right {α β : Type*} [SemilatticeSup α] [Preorder β] {f : α → β}
+    {c : α} (hf : AntitoneOn f (Ici c)) : Antitone (fun x => f (x ⊔ c)) :=
+  fun _ _ h => hf le_sup_right le_sup_right (sup_le_sup_right h c)
+
+/-- If `f` is monotone on `(-∞, c]`, then `x ↦ f (x ⊓ c)` is monotone. -/
+theorem MonotoneOn.comp_inf_right {α β : Type*} [SemilatticeInf α] [Preorder β] {f : α → β}
+    {c : α} (hf : MonotoneOn f (Iic c)) : Monotone (fun x => f (x ⊓ c)) :=
+  fun _ _ h => hf inf_le_right inf_le_right (inf_le_inf_right c h)
+
+/-- If `f` is antitone on `(-∞, c]`, then `x ↦ f (x ⊓ c)` is antitone. -/
+theorem AntitoneOn.comp_inf_right {α β : Type*} [SemilatticeInf α] [Preorder β] {f : α → β}
+    {c : α} (hf : AntitoneOn f (Iic c)) : Antitone (fun x => f (x ⊓ c)) :=
+  fun _ _ h => hf inf_le_right inf_le_right (inf_le_inf_right c h)
 
 namespace TauCeti
 

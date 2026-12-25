@@ -31,11 +31,16 @@ and the **sign** `ε(g) = det g = ±1` is an integer. The rotation `r_θ = exp(�
 ## Main definitions
 
 * `TauCeti.orthogonalPhase g`: the phase `z(g) = g₀₀ - i g₁₀` of `g ∈ O(2)`.
-* `TauCeti.orthogonalSign g`: `det g = ±1`, as an integer.
+* `TauCeti.orthogonalSign g`: `det g = ±1`, as an integer, and `TauCeti.orthogonalSignHom`, the
+  same sign as a homomorphism `O(2) →* ℤˣ`.
+* `TauCeti.orthogonalSignChar δ`: the character `g ↦ (det g) ^ δ` of `O(2)` with values in `ℂˣ`,
+  for `δ ∈ ZMod 2`.
 * `TauCeti.orthogonalRotation θ`: the rotation `r_θ = exp(θJ)`, of phase `e^{iθ}`.
 
 ## Main results
 
+* `Matrix.transpose_mul_self_eq_smul_one_iff_fin_two`: the entry relations of a `2 × 2` matrix
+  `A` with `Aᵀ A` scalar.
 * `Matrix.apply_one_one_of_mem_orthogonalGroup_fin_two_of_det_eq_one` and its siblings: the
   entry relations of rotations and reflections.
 * `Matrix.eq_of_mem_orthogonalGroup_fin_two_of_det_eq_one`,
@@ -54,6 +59,7 @@ and the **sign** `ε(g) = det g = ±1` is an integer. The rotation `r_θ = exp(�
   elements.
 * `TauCeti.orthogonalRotation_zero`, `TauCeti.orthogonalRotation_add`,
   `TauCeti.orthogonalRotation_inv`: the rotations form a one-parameter subgroup of `O(2)`.
+* `TauCeti.norm_orthogonalPhase`: the phase has absolute value one.
 * `TauCeti.orthogonalPhase_mul`: `z(gh) = z(g) z(h) ^ (det g)`.
 * `TauCeti.orthogonalComplexMatrix_eq_of_det_eq_one`: the complex matrix of a rotation.
 -/
@@ -78,6 +84,19 @@ theorem ofReal_sq_add_ofReal_sq_of_mem_orthogonalGroup_fin_two {A : Matrix (Fin 
 theorem mul_add_mul_of_mem_orthogonalGroup_fin_two (hA : A ∈ orthogonalGroup (Fin 2) R) :
     A 0 0 * A 0 1 + A 1 0 * A 1 1 = 0 := by
   simpa [dotProduct, Fin.sum_univ_two] using col_dotProduct_col_of_mem_orthogonalGroup hA 0 1
+
+/-- **Orthogonal similitudes of size two.** For `A = !![a, b; c, d]`, `Aᵀ A` is the scalar matrix
+`u • 1` exactly when both columns have squared length `a² + c² = b² + d² = u` and are orthogonal,
+`ab + cd = 0`. -/
+theorem transpose_mul_self_eq_smul_one_iff_fin_two (u : R) :
+    Aᵀ * A = u • 1 ↔ A 0 0 * A 0 0 + A 1 0 * A 1 0 = u ∧ A 0 0 * A 0 1 + A 1 0 * A 1 1 = 0 ∧
+      A 0 1 * A 0 1 + A 1 1 * A 1 1 = u := by
+  rw [← Matrix.ext_iff]
+  simp only [Fin.forall_fin_two, Matrix.mul_apply, Fin.sum_univ_two, transpose_apply,
+    Matrix.smul_apply, Matrix.one_apply_eq, Matrix.one_apply_ne zero_ne_one,
+    Matrix.one_apply_ne one_ne_zero, smul_eq_mul, mul_one, mul_zero, mul_comm (A 0 1),
+    mul_comm (A 1 1)]
+  tauto
 
 /-- The `(1, 1)` entry of an orthogonal `2 × 2` matrix of determinant `1` is its `(0, 0)` entry. -/
 theorem apply_one_one_of_mem_orthogonalGroup_fin_two_of_det_eq_one
@@ -258,6 +277,13 @@ theorem orthogonalPhase_mul_conj (g : orthogonalGroup (Fin 2) ℝ) :
   rw [conj_orthogonalPhase, orthogonalPhase_def]
   linear_combination h - ((g : Matrix (Fin 2) (Fin 2) ℝ) 1 0 : ℂ) ^ 2 * I_sq
 
+/-- The phase has absolute value one. -/
+@[simp]
+theorem norm_orthogonalPhase (g : orthogonalGroup (Fin 2) ℝ) : ‖orthogonalPhase g‖ = 1 := by
+  have h := congrArg (fun w : ℂ ↦ ‖w‖) (orthogonalPhase_mul_conj g)
+  simp only [norm_mul, Complex.norm_conj, norm_one] at h
+  nlinarith [norm_nonneg (orthogonalPhase g)]
+
 /-- The phase is nonzero. -/
 theorem orthogonalPhase_ne_zero (g : orthogonalGroup (Fin 2) ℝ) : orthogonalPhase g ≠ 0 :=
   left_ne_zero_of_mul_eq_one (orthogonalPhase_mul_conj g)
@@ -321,6 +347,30 @@ theorem orthogonalSign_mul (g h : orthogonalGroup (Fin 2) ℝ) :
 @[simp]
 theorem orthogonalSign_one : orthogonalSign 1 = 1 :=
   orthogonalSign_of_det_eq_one (by simp)
+
+/-- The sign `g ↦ det g = ±1` of `O(2)`, as a homomorphism to `ℤˣ`. -/
+def orthogonalSignHom : orthogonalGroup (Fin 2) ℝ →* ℤˣ where
+  toFun g := ⟨orthogonalSign g, orthogonalSign g, orthogonalSign_mul_self g,
+    orthogonalSign_mul_self g⟩
+  map_one' := Units.ext orthogonalSign_one
+  map_mul' g h := Units.ext (orthogonalSign_mul g h)
+
+/-- The value of `TauCeti.orthogonalSignHom` is the sign. -/
+@[simp]
+theorem coe_orthogonalSignHom (g : orthogonalGroup (Fin 2) ℝ) :
+    (orthogonalSignHom g : ℤ) = orthogonalSign g :=
+  (rfl)
+
+/-- The character `g ↦ (det g) ^ δ` of `O(2)`, with values `±1` in `ℂˣ`: trivial for `δ = 0`, the
+determinant for `δ = 1`. -/
+def orthogonalSignChar (δ : ZMod 2) : orthogonalGroup (Fin 2) ℝ →* ℂˣ :=
+  (Units.map (Int.castRingHom ℂ : ℤ →* ℂ)).comp orthogonalSignHom ^ δ.val
+
+/-- The value of `TauCeti.orthogonalSignChar δ` at `g` is `(det g) ^ δ`. -/
+@[simp]
+theorem coe_orthogonalSignChar_apply (δ : ZMod 2) (g : orthogonalGroup (Fin 2) ℝ) :
+    (orthogonalSignChar δ g : ℂ) = (orthogonalSign g : ℂ) ^ δ.val := by
+  simp [orthogonalSignChar]
 
 /-- The reflection `A = diag(1, -1)` has phase `1`. -/
 @[simp]

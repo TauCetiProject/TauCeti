@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Idempotent
+public import Mathlib.Algebra.Group.Opposite
 public import Mathlib.Algebra.Group.Prod
 public import Mathlib.Data.Set.Finite.Basic
 
 /-!
 # Idempotents
+
+Passing to or from the multiplicative opposite preserves idempotents.
 
 An injective multiplicative map reflects idempotents (`IsIdempotentElem.map_iff`), and a pair of
 idempotents is an idempotent of the product (`IsIdempotentElem.prodMk`).
@@ -24,7 +27,9 @@ In a semigroup, an element `s` commuting with an idempotent `p` gives the elemen
 corner `p * M * p` (`IsIdempotentElem.mul_mul_mul_of_commute`), and `p * (s * p) = s * p`
 (`IsIdempotentElem.mul_mul_eq_mul_of_commute`). If `m * v = u`, `u * v = v` and `u` commutes with
 `v`, then `u` is idempotent (`IsIdempotentElem.of_mul_eq_of_mul_eq`); in a commutative semigroup,
-`u` and `v` are then determined by `m` and `u * m = m` (`TauCeti.eq_and_eq_of_mul_eq_of_mul_eq`).
+`u` and `v` are then determined by `m` and `u * m = m` (`TauCeti.eq_and_eq_of_mul_eq_of_mul_eq`),
+so every multiplicative map fixing `m` fixes `u` and `v`
+(`TauCeti.map_eq_self_and_map_eq_self_of_mul_eq_of_mul_eq`).
 
 If `x ^ n = x` in a monoid, then `x ^ (n - 1)` is idempotent
 (`TauCeti.isIdempotentElem_pow_sub_one_of_pow_eq_self`).
@@ -36,6 +41,16 @@ their product `f * g` (`Set.Finite.mul_ne_of_isIdempotentElem`).
 public section
 
 namespace IsIdempotentElem
+
+/-- An idempotent remains idempotent in the multiplicative opposite. -/
+protected theorem op {M : Type*} [Mul M] {e : M} (he : IsIdempotentElem e) :
+    IsIdempotentElem (MulOpposite.op e) := by
+  rw [IsIdempotentElem, ← MulOpposite.op_mul, he.eq]
+
+/-- An idempotent of the multiplicative opposite gives an idempotent of the original type. -/
+protected theorem unop {M : Type*} [Mul M] {e : Mᵐᵒᵖ} (he : IsIdempotentElem e) :
+    IsIdempotentElem (MulOpposite.unop e) := by
+  rw [IsIdempotentElem, ← MulOpposite.unop_mul, he.eq]
 
 section Semigroup
 
@@ -123,6 +138,15 @@ theorem eq_and_eq_of_mul_eq_of_mul_eq (hmv : m * v = u) (huv : u * v = v) (hum :
   calc v = m * v' * v := by rw [hmv', huv]
     _ = m * v * v' := mul_right_comm _ _ _
     _ = v' := by rw [hmv, huv']
+
+/-- In a commutative semigroup, let `m * v = u`, `u * v = v` and `u * m = m`. Then every
+multiplicative map `φ` fixing `m` fixes `u` and `v`, as these are determined by `m`. -/
+theorem map_eq_self_and_map_eq_self_of_mul_eq_of_mul_eq {F : Type*} [FunLike F M M]
+    [MulHomClass F M M] (hmv : m * v = u) (huv : u * v = v) (hum : u * m = m) {φ : F}
+    (hφ : φ m = m) : φ u = u ∧ φ v = v := by
+  obtain ⟨h1, h2⟩ := eq_and_eq_of_mul_eq_of_mul_eq hmv huv hum
+    (by rw [← hφ, ← map_mul, hmv]) (by rw [← map_mul, huv]) (by rw [← hφ, ← map_mul, hum])
+  exact ⟨h1.symm, h2.symm⟩
 
 end CommSemigroup
 

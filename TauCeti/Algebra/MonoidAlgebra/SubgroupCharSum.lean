@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Finite
 public import Mathlib.Algebra.MonoidAlgebra.Basic
+public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.Ideal.Span
 
@@ -94,6 +95,16 @@ theorem subgroupCharSum_coeff [DecidablePred (· ∈ H)] (g : G) :
   · simpa [← Subtype.coe_inj] using Fintype.sum_ite_eq (⟨g, hg⟩ : H) fun h : H => χ h
   · simp [fun h : H => (ne_of_mem_of_not_mem h.property hg).symm]
 
+/-- Changing coefficients of a subgroup character sum composes its character with the
+coefficient homomorphism. -/
+@[simp]
+theorem mapRingHom_subgroupCharSum {k' : Type*} [Semiring k'] (f : k →+* k') :
+    MonoidAlgebra.mapRingHom G f (subgroupCharSum χ H) =
+      subgroupCharSum (f.toMonoidHom.comp χ) H := by
+  classical
+  ext g
+  simp [apply_ite f]
+
 /-- Left multiplication by a member of `H` scales the character sum by `χ` of its inverse. -/
 @[simp]
 theorem single_mul_subgroupCharSum (p : H) :
@@ -153,7 +164,7 @@ theorem exists_mul_subgroupCharSum_one_eq_iff (x : MonoidAlgebra k G) :
         (MonoidAlgebra.single c.out (x.coeff c.out) *
           subgroupCharSum (1 : G →* k) H).coeff g =
             if c = QuotientGroup.mk g then x.coeff g else 0 := by
-      rw [MonoidAlgebra.coeff_single_mul_apply, subgroupCharSum_coeff, MonoidHom.one_apply,
+      rw [MonoidAlgebra.coeff_single_mul_apply, subgroupCharSum_coeff, one_apply,
         mul_ite, mul_one, mul_zero]
       have hmem : c.out⁻¹ * g ∈ H ↔ c = QuotientGroup.mk g := by
         rw [← QuotientGroup.eq, QuotientGroup.out_eq']
@@ -263,6 +274,15 @@ theorem groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum
       Ring.inverse (Nat.card P : k) • subgroupCharSum (1 : G →* k) P :=
   (rfl)
 
+variable {k} in
+/-- Multiplication by the subgroup order recovers the unnormalized sum when the order
+is invertible. -/
+theorem natCard_smul_groupAlgebraSubgroupAverage {P : Subgroup G} [Fintype P]
+    (hP : IsUnit (Nat.card P : k)) :
+    Nat.card P • groupAlgebraSubgroupAverage k P = subgroupCharSum (1 : G →* k) P := by
+  rw [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum,
+    ← Nat.cast_smul_eq_nsmul k, smul_smul, Ring.mul_inverse_cancel _ hP, one_smul]
+
 /-- The subgroup average has coefficient `Ring.inverse` of the subgroup order on the subgroup
 and zero elsewhere. -/
 @[simp]
@@ -307,7 +327,7 @@ theorem groupAlgebraSubgroupAverage_mul_of_forall_single_mul {P : Subgroup G} [F
     groupAlgebraSubgroupAverage k P * a = a := by
   rw [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum, smul_mul_assoc,
     subgroupCharSum_def, Finset.sum_mul]
-  simp only [MonoidHom.one_apply, one_smul, MonoidAlgebra.of_apply, ha, Finset.sum_const,
+  simp only [one_apply, one_smul, MonoidAlgebra.of_apply, ha, Finset.sum_const,
     Finset.card_univ, ← Nat.card_eq_fintype_card, ← Nat.cast_smul_eq_nsmul k]
   rw [smul_smul, Ring.inverse_mul_cancel _ hP, one_smul]
 

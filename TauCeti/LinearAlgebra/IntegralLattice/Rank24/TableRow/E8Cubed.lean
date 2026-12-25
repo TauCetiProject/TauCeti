@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.D8Plus.Isometry
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeE.Roots
 
 import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Covolume
+import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeE.OrthogonalSquare
 
 /-!
 # The table row `E₈³` and its 720-root shell
@@ -66,6 +67,7 @@ equivalence `TauCeti.e8CubedRootEquiv`, together with minimum `2` and kissing nu
   norm-`2` shell `niemeierE8Cubed.vectorsOfNorm 2`.
 * `TauCeti.minimum_niemeierE8Cubed`, `TauCeti.kissingNumber_niemeierE8Cubed`: minimum `2` and
   kissing number `720`.
+* `TauCeti.natCard_isometry_niemeierE8Cubed`: the isometry group has order `3! · 696729600³`.
 
 ## References
 
@@ -368,5 +370,17 @@ theorem kissingNumber_niemeierE8Cubed : niemeierE8Cubed.kissingNumber = 720 := b
   rw [IntegralLattice.kissingNumber_eq_representationNumber (by simp [minimum_niemeierE8Cubed]),
     minimum_niemeierE8Cubed, Nat.cast_ofNat]
   exact RootfulNiemeierType.representationNumber_lattice_two .e8Cubed
+
+/-! ### Automorphism group -/
+
+/-- **The isometry group of the table lattice `E₈³` has order
+`3! · 696729600³ = 2029289625631919702016000000`**, the order of the wreath product
+`O(E₈) ≀ S₃`: every isometry permutes the three `E₈` components and acts on each by an element of
+`W(E₈)`. -/
+theorem natCard_isometry_niemeierE8Cubed :
+    Nat.card (IntegralLattice.Isometry niemeierE8Cubed niemeierE8Cubed) = 6 * 696729600 ^ 3 := by
+  rw [IntegralLattice.Isometry.natCard_isometry_eq e8CubedSimpleRootIsometry,
+    IntegralLattice.natCard_isometry_coordinatePower_typeE₈RootLattice, Fintype.card_fin,
+    Nat.factorial_succ, Nat.factorial_two]
 
 end TauCeti

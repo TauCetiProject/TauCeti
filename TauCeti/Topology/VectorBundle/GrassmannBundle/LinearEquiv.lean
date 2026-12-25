@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.VectorBundle.GrassmannBundle.ImagePlane
 public import TauCeti.Topology.VectorBundle.GrassmannBundle.Map
 public import TauCeti.Topology.Grassmannian.LinearCongr
 import TauCeti.Topology.VectorBundle.Hom
@@ -26,13 +27,12 @@ of Grassmann bundles (`TauCeti.grassmannBundle.mapLinearEquiv`), fibrewise the m
 and for fibrewise linear isometries it is the conjugation map `TauCeti.grassmannBundle.map`
 (`TauCeti.grassmannBundle.mapLinearEquiv_toContinuousLinearEquiv`).
 
-When `f` is continuous and `L` is continuous in the coordinates of the bundles, the map is
-continuous (`TauCeti.grassmannBundle.continuous_mapLinearEquiv`). Read in the Gram–Schmidt charts
-of `G_k(E)` and `G_k(E')` (`Bundle.Trivialization.grassmannBundle`), given by local orthonormal
-frames `σ_x : V ≃ₗᵢ[ℝ] E_x` and `σ'_y : V' ≃ₗᵢ[ℝ] E'_y`, it is the image-plane map of the
-operators `σ'_{f x}⁻¹ L_x σ_x : V → V'`, which depend continuously on `x`, so its continuity is
-that of the image-plane map (`ContinuousAt.grassmannianMap`). Over a fixed base,
-`L` and the fibrewise inverses `L_x⁻¹` therefore give a homeomorphism `G_k(E) ≃ₜ G_k(E')`
+It is the image plane of `TauCeti.grassmannBundle.imagePlane`, which is defined at every plane
+because the `L_x` are injective (`TauCeti.grassmannBundle.mapLinearEquiv_eq_imagePlane`). So when
+both bundles have continuous fibre norms (`TauCeti.ContinuousFiberNorm`), `f` is continuous and `L`
+is continuous in the coordinates of the bundles, the map is continuous
+(`TauCeti.grassmannBundle.continuous_mapLinearEquiv`). Over a fixed base, `L` and the fibrewise
+inverses `L_x⁻¹` therefore give a homeomorphism `G_k(E) ≃ₜ G_k(E')`
 (`TauCeti.grassmannBundle.mapLinearEquivHomeomorph`). For two fibre metrics on one bundle, with
 `L_x` the identity, this is the canonical homeomorphism between the Grassmann bundles of the two
 metrics (`TauCeti.grassmannBundle.metricChangeHomeomorph` in
@@ -161,6 +161,16 @@ theorem mapLinearEquiv_toContinuousLinearEquiv (U : ∀ x, E x ≃ₗᵢ[ℝ] E'
     ((U x).grassmannianMap_toContinuousLinearEquiv ⟨P, mem_grassmannBundle.1 hP⟩)).trans
       ((U x).coe_grassmannianCongr_apply _)))
 
+/-- The induced map is the image plane of the fibre maps `L_x`, which are injective on every
+plane. -/
+theorem mapLinearEquiv_eq_imagePlane (p : grassmannBundle F E k) :
+    (mapLinearEquiv f L p : grassmannBundle F' E' k) =
+      imagePlane F' f (fun x ↦ (L x : E x →L[ℝ] E' (f x)))
+        ⟨p, (jacobian_pos (L p.val.proj).injective).ne'⟩ := by
+  refine Subtype.ext ?_
+  rw [coe_mapLinearEquiv_apply, coe_imagePlane_apply,
+    ContinuousLinearEquiv.coe_grassmannianMap_apply]
+
 /-- When every `L_x` multiplies inner products by the same constant `c²`, the induced
 map is conjugation: `(x, P) ↦ (f x, L_x P L_x⁻¹)`, since `P_{L_x (range P)} = L_x P L_x⁻¹`. -/
 theorem coe_mapLinearEquiv_of_inner_map_map {c : ℝ}
@@ -187,124 +197,14 @@ variable {B B' F F' : Type*} {E : B → Type*} {E' : B' → Type*}
   [ContinuousFiberNorm F E] [ContinuousFiberNorm F' E'] {k : ℕ}
   {f : B → B'} {L : ∀ x, E x ≃L[ℝ] E' (f x)}
 
-section Charts
-
-variable [FiniteDimensional ℝ F] [FiniteDimensional ℝ F'] {V V' : Type*}
-  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [NormedAddCommGroup V'] [InnerProductSpace ℝ V'] [FiniteDimensional ℝ V']
-  (φ : Trivialization F (π F E)) [φ.IsLinear ℝ]
-  (φ' : Trivialization F' (π F' E')) [φ'.IsLinear ℝ]
-  {ι ι' : Type*} [Fintype ι] [LinearOrder ι] [LocallyFiniteOrderBot ι]
-  [Fintype ι'] [LinearOrder ι'] [LocallyFiniteOrderBot ι']
-  (c : Module.Basis ι ℝ F) (b : OrthonormalBasis ι ℝ V)
-  (c' : Module.Basis ι' ℝ F') (b' : OrthonormalBasis ι' ℝ V')
-
-/-- The fibre maps `L_x`, read in the local orthonormal frames of `φ` and `φ'`: the operators
-`σ'_{f x}⁻¹ L_x σ_x : V → V'`. -/
-private def frameRead (L : ∀ x, E x ≃L[ℝ] E' (f x)) (x : B) : V ≃L[ℝ] V' :=
-  (φ.orthonormalFrameAt c b x).toContinuousLinearEquiv.trans
-    ((L x).trans (φ'.orthonormalFrameAt c' b' (f x)).symm.toContinuousLinearEquiv)
-
-/-- **The induced map in the Gram–Schmidt charts**: read in the charts of `G_k(E)` and `G_k(E')`
-given by the local orthonormal frames of `φ` and `φ'`, the induced map is the image-plane map of
-the operators `σ'_{f x}⁻¹ L_x σ_x`. -/
-private theorem grassmannBundle_mapLinearEquiv (L : ∀ x, E x ≃L[ℝ] E' (f x))
-    (p : grassmannBundle F E k) (hp : f (proj p) ∈ φ'.baseSet) :
-    φ'.grassmannBundle c' b' k (mapLinearEquiv f L p) =
-      (f p.val.proj, (frameRead φ φ' c b c' b' L p.val.proj).grassmannianMap k
-        (φ.grassmannBundle c b k p).2) := by
-  refine Prod.ext ?_ (Subtype.ext ?_)
-  · rw [Trivialization.coe_fst' _
-      (by rwa [Trivialization.grassmannBundle_baseSet, proj_mapLinearEquiv]),
-      proj_mapLinearEquiv, proj_apply]
-  have ht : (φ.grassmannBundle c b k p).2 =
-      (φ.orthonormalFrameAt c b p.val.proj).symm.grassmannianCongr k
-        ⟨p.val.snd, mem_grassmannBundle.1 p.property⟩ :=
-    Subtype.ext (by
-      rw [Trivialization.coe_grassmannBundle_apply_snd,
-        LinearIsometryEquiv.coe_grassmannianCongr_apply])
-  have hσ (U : V ≃ₗᵢ[ℝ] E p.val.proj) (Q : Euclidean.grassmannian ℝ (E p.val.proj) k) :
-      U.grassmannianCongr k (U.symm.grassmannianCongr k Q) = Q := by
-    rw [← LinearIsometryEquiv.grassmannianCongr_symm, Homeomorph.apply_symm_apply]
-  rw [ht, frameRead, ContinuousLinearEquiv.grassmannianMap_trans,
-    ContinuousLinearEquiv.grassmannianMap_trans,
-    LinearIsometryEquiv.grassmannianMap_toContinuousLinearEquiv,
-    LinearIsometryEquiv.grassmannianMap_toContinuousLinearEquiv, hσ,
-    Trivialization.coe_grassmannBundle_apply_snd,
-    LinearIsometryEquiv.coe_grassmannianCongr_apply, coe_mapLinearEquiv_apply]
-
-omit [FiniteDimensional ℝ F] [∀ b, FiniteDimensional ℝ (E b)] [∀ b, FiniteDimensional ℝ (E' b)]
-  [FiniteDimensional ℝ V'] in
-/-- The operators `σ'_{f x}⁻¹ L_x σ_x` depend continuously on `x` at `x₀` when `f` is continuous,
-`L` is continuous in coordinates at `x₀`, and `x₀`, `f x₀` lie in the base sets of the preferred
-charts `φ`, `φ'` of `E`, `E'` there. -/
-private theorem continuousAt_frameRead (hf : Continuous f) {L : ∀ x, E x ≃L[ℝ] E' (f x)} {x₀ : B}
-    (hL : ContinuousAt (fun x ↦ inCoordinates F E F' E' x₀ x (f x₀) (f x)
-      (L x : E x →L[ℝ] E' (f x))) x₀) :
-    ContinuousAt (fun x ↦ (frameRead (trivializationAt F E x₀) (trivializationAt F' E' (f x₀))
-      c b c' b' L x : V →L[ℝ] V')) x₀ := by
-  let φ := trivializationAt F E x₀
-  let φ' := trivializationAt F' E' (f x₀)
-  have hx₀ : x₀ ∈ φ.baseSet := mem_baseSet_trivializationAt F E x₀
-  have hfx₀ : f x₀ ∈ φ'.baseSet := mem_baseSet_trivializationAt F' E' (f x₀)
-  have hA := (φ.continuousOn_continuousLinearMapAt_comp_orthonormalFrameAt c b φ).continuousAt
-    ((φ.open_baseSet.inter φ.open_baseSet).mem_nhds ⟨hx₀, hx₀⟩)
-  have hC := ((φ'.continuousOn_orthonormalFrameAt_symm_comp_symmL c' b' φ').continuousAt
-    ((φ'.open_baseSet.inter φ'.open_baseSet).mem_nhds ⟨hfx₀, hfx₀⟩)).comp (f := f)
-      hf.continuousAt
-  refine (hC.clm_comp (hL.clm_comp hA)).congr ?_
-  filter_upwards [φ.open_baseSet.mem_nhds hx₀,
-    hf.continuousAt.preimage_mem_nhds (φ'.open_baseSet.mem_nhds hfx₀)] with x hx hfx
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  simp only [frameRead, inCoordinates, coe_comp, Function.comp_apply,
-    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply]
-  rw [Trivialization.symmL_continuousLinearMapAt _ hx,
-    Trivialization.symmL_continuousLinearMapAt _ hfx]
-
-end Charts
-
 /-- **The induced map of Grassmann bundles is continuous** when `f` is continuous and the fibre
 maps `L_x` are continuous in the coordinates of the bundles near each point. -/
 theorem continuous_mapLinearEquiv (hf : Continuous f)
     (hL : ∀ x₀, ContinuousAt (fun x ↦ inCoordinates F E F' E' x₀ x (f x₀) (f x)
       (L x : E x →L[ℝ] E' (f x))) x₀) :
-    Continuous (mapLinearEquiv f L : grassmannBundle F E k → grassmannBundle F' E' k) := by
-  refine continuous_iff_continuousAt.2 fun p₀ ↦ ?_
-  let x₀ := proj p₀
-  -- The model fibres are finite-dimensional, being isomorphic to fibres of `E` and `E'`.
-  have : FiniteDimensional ℝ F := (VectorBundle.continuousLinearEquivAt ℝ F E x₀).finiteDimensional
-  have : FiniteDimensional ℝ F' :=
-    (VectorBundle.continuousLinearEquivAt ℝ F' E' (f x₀)).finiteDimensional
-  let φ := trivializationAt F E x₀
-  let φ' := trivializationAt F' E' (f x₀)
-  let b := EuclideanSpace.basisFun (Fin (finrank ℝ F)) ℝ
-  let b' := EuclideanSpace.basisFun (Fin (finrank ℝ F')) ℝ
-  let t := φ.grassmannBundle (Module.finBasis ℝ F) b k
-  let t' := φ'.grassmannBundle (Module.finBasis ℝ F') b' k
-  let M := frameRead φ φ' (Module.finBasis ℝ F) b (Module.finBasis ℝ F') b' L
-  have hsrc : (mapLinearEquiv f L : grassmannBundle F E k → grassmannBundle F' E' k) ⁻¹'
-      t'.source ∈ 𝓝 p₀ := by
-    rw [t'.source_eq, Trivialization.grassmannBundle_baseSet, preimage_preimage]
-    simp only [proj_mapLinearEquiv]
-    exact (φ'.open_baseSet.preimage (hf.comp continuous_proj)).mem_nhds
-      (mem_baseSet_trivializationAt F' E' (f x₀))
-  rw [t'.toOpenPartialHomeomorph.continuousAt_iff_continuousAt_comp_left hsrc]
-  -- In the Gram–Schmidt charts, the induced map is the image-plane map of `M`.
-  refine ContinuousAt.congr (f := fun p : grassmannBundle F E k ↦
-    (f p.val.proj, (M p.val.proj).grassmannianMap k (t p).2)) ?_ ?_
-  rotate_left
-  · filter_upwards [hsrc] with p hp
-    refine (grassmannBundle_mapLinearEquiv φ φ' _ b _ b' L p ?_).symm
-    rwa [mem_preimage, t'.mem_source, Trivialization.grassmannBundle_baseSet,
-      proj_mapLinearEquiv] at hp
-  have hπ : Continuous fun p : grassmannBundle F E k ↦ p.val.proj :=
-    continuous_proj.congr proj_apply
-  refine (hf.continuousAt.comp hπ.continuousAt).prodMk ?_
-  exact ((continuousAt_frameRead _ b _ b' hf (hL x₀)).comp_of_eq hπ.continuousAt
-    (proj_apply p₀).symm).grassmannianMap
-    (continuous_snd.continuousAt.comp ((t.continuousAt (t.mem_source.2 (by
-      rw [Trivialization.grassmannBundle_baseSet]
-      exact mem_baseSet_trivializationAt F E x₀)))))
+    Continuous (mapLinearEquiv f L : grassmannBundle F E k → grassmannBundle F' E' k) :=
+  ((continuous_imagePlane hf hL).comp (continuous_id.subtype_mk _)).congr fun p ↦
+    (mapLinearEquiv_eq_imagePlane f L p).symm
 
 variable (k) in
 /-- **The homeomorphism of Grassmann bundles induced by fibrewise linear equivalences** over a

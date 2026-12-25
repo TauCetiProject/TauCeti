@@ -19,11 +19,13 @@ group of `F` by its unit group.  We realize the additive group as `Multiplicativ
 Mathlib's multiplicative semidirect product can be used directly.  An element `(b, a)` acts on
 `F` by `x ↦ b + a * x`.
 
-This file identifies the translation and linear-factor subgroups and proves that they are
-complementary, all over an arbitrary ring.  Over a ring without zero divisors, every nonidentity
-linear factor acts without nonidentity fixed points on the translations.  Over a division ring it
-also computes the cardinalities of the two factors.  Thus finite affine groups with at least three
-elements are Frobenius groups; their Frobenius kernels are identified in
+This file records the composition and inversion formulas and identifies the translation and
+linear-factor subgroups: the translations form the kernel of the linear-part homomorphism
+`SemidirectProduct.rightHom`, the linear factor is the stabilizer of `0`, of index `|F|`, and the
+two are complementary, all over an arbitrary ring.  Over a ring without zero divisors, every
+nonidentity linear factor acts without nonidentity fixed points on the translations.  Over a
+division ring it also computes the cardinalities of the two factors.  Thus finite affine groups
+with at least three elements are Frobenius groups; their Frobenius kernels are identified in
 `TauCeti.RepresentationTheory.FrobeniusGroup.Affine`.
 
 ## Main definitions and results
@@ -40,10 +42,18 @@ elements are Frobenius groups; their Frobenius kernels are identified in
   it sends the dilation by `a` to the dilation by `f a` (`TauCeti.AffineGroup.map_inr`).
 * `TauCeti.affineTranslationSubgroup` and `TauCeti.affineLinearSubgroup`: the two canonical
   factors.
+* `TauCeti.AffineGroup.zpow_translation`, `TauCeti.AffineGroup.mul_pow_translation` and
+  `TauCeti.AffineGroup.conj_mul_pow_translation` compute the displacements of powers of
+  translations and of products with a conjugate over any ring.
 * `TauCeti.AffineGroup.toAdd_mul_mul_inv_left` and `TauCeti.AffineGroup.mul_mul_inv_right`: over
   a commutative ring, `(a, u) (b, v) (a, u)⁻¹ = (u b + (1 - v) a, v)`.
 * `TauCeti.isComplement'_affineTranslationSubgroup_affineLinearSubgroup`: the two factors are
   complementary.
+* `TauCeti.affineTranslationSubgroup_eq_ker_rightHom`, `TauCeti.AffineGroup.stabilizer_zero`:
+  the translations are the kernel of the linear part, and the linear factor is the stabilizer
+  of `0`.
+* `TauCeti.card_affineGroup_eq_card_mul_card_units`: the affine group of any ring has order
+  `|F| |Fˣ|`; over a division ring this is `|F| (|F| - 1)` (`TauCeti.card_affineGroup`).
 * `TauCeti.normalCore_affineLinearSubgroup`: the linear factor has trivial normal core.
 * `TauCeti.fixedPointFree_conjNormal_affineTranslationSubgroup`: a nonidentity linear factor
   fixes no nonidentity translation.
@@ -72,6 +82,12 @@ def affineAction (F : Type*) [Ring F] : Fˣ →* MulAut (Multiplicative F) where
 theorem affineAction_apply_toAdd {F : Type*} [Ring F] (u : Fˣ) (x : Multiplicative F) :
     (affineAction F u x).toAdd = (u : F) * x.toAdd :=
   by simp [affineAction, DistribMulAction.toAddEquiv, Units.smul_def]
+
+/-- The inverse of multiplication by a unit `u` is multiplication by `u⁻¹`. -/
+@[simp]
+theorem affineAction_symm_apply_toAdd {F : Type*} [Ring F] (u : Fˣ) (x : Multiplicative F) :
+    ((affineAction F u).symm x).toAdd = ((u⁻¹ : Fˣ) : F) * x.toAdd := by
+  rw [← MulAut.inv_def, ← map_inv, affineAction_apply_toAdd]
 
 /-- The one-dimensional affine group `F ⋊ Fˣ`, with units acting on the additive group by
 multiplication. -/
@@ -171,6 +187,29 @@ theorem AffineGroup.smul_sub_smul {F : Type*} [Ring F] (g : AffineGroup F) (x y 
     g • x - g • y = (g.right : F) * (x - y) := by
   rw [AffineGroup.smul_def, AffineGroup.smul_def, mul_sub, add_sub_add_left_eq_sub]
 
+/-- The translation part of a composite: `(b, a) * (b', a') = (b + a b', a a')`, matching the
+composite `x ↦ b + a (b' + a' x)` of the affine maps. -/
+theorem AffineGroup.toAdd_mul_left {F : Type*} [Ring F] (g h : AffineGroup F) :
+    (g * h).left.toAdd = g.left.toAdd + (g.right : F) * h.left.toAdd := by
+  simp [SemidirectProduct.mul_left]
+
+/-- The translation part of an inverse: `(b, a)⁻¹ = (-(a⁻¹ b), a⁻¹)`. -/
+theorem AffineGroup.toAdd_inv_left {F : Type*} [Ring F] (g : AffineGroup F) :
+    g⁻¹.left.toAdd = -(((g.right⁻¹ : Fˣ) : F) * g.left.toAdd) := by
+  rw [SemidirectProduct.inv_left, affineAction_apply_toAdd, toAdd_inv, mul_neg]
+
+/-- An affine map sends `0` to its translation part. -/
+@[simp]
+theorem AffineGroup.smul_zero_eq_toAdd_left {F : Type*} [Ring F] (g : AffineGroup F) :
+    g • (0 : F) = g.left.toAdd := by
+  simp [AffineGroup.smul_def]
+
+/-- The linear part of an affine map is read off from its action as `g • 1 - g • 0`; together with
+`AffineGroup.smul_zero_eq_toAdd_left` this recovers both coordinates of `g` from its action. -/
+theorem AffineGroup.coe_right_eq_smul_one_sub_smul_zero {F : Type*} [Ring F]
+    (g : AffineGroup F) : (g.right : F) = g • (1 : F) - g • (0 : F) := by
+  rw [AffineGroup.smul_sub_smul, sub_zero, mul_one]
+
 /-- An affine map with nontrivial linear part `a` fixes exactly the point `(1 - a)⁻¹ b`. -/
 theorem AffineGroup.smul_eq_self_iff {F : Type*} [DivisionRing F] {g : AffineGroup F}
     (hg : g.right ≠ 1) {x : F} : g • x = x ↔ x = (1 - (g.right : F))⁻¹ * g.left.toAdd := by
@@ -184,6 +223,37 @@ theorem AffineGroup.existsUnique_smul_eq_self {F : Type*} [DivisionRing F] {g : 
     (hg : g.right ≠ 1) : ∃! x : F, g • x = x :=
   ⟨_, (AffineGroup.smul_eq_self_iff hg).mpr rfl,
     fun _ hx => (AffineGroup.smul_eq_self_iff hg).mp hx⟩
+
+namespace AffineGroup
+
+open SemidirectProduct Multiplicative
+
+variable {F : Type*} [Ring F] {x a : AffineGroup F}
+
+/-- An integral power of a translation multiplies its displacement by the exponent. -/
+theorem zpow_translation (ha : a.right = 1) (s : ℤ) :
+    a ^ s = inl (ofAdd ((s : F) * a.left.toAdd)) := by
+  simpa only [inl_left_of_right_eq_one ha, ← zsmul_eq_mul, ← toAdd_zpow, ofAdd_toAdd] using
+    (map_zpow (inl : Multiplicative F →* AffineGroup F) a.left s).symm
+
+/-- Composing a translation with a power of another adds the corresponding multiple
+of its displacement. -/
+theorem mul_pow_translation (hx : x.right = 1) (ha : a.right = 1) (m : ℕ) :
+    x * a ^ m = inl (ofAdd (x.left.toAdd + (m : F) * a.left.toAdd)) := by
+  rw [← zpow_natCast, zpow_translation ha, Int.cast_natCast]
+  ext <;> simp [hx]
+
+/-- Conjugating a translation and composing with a power of its `s`-th power multiplies
+its displacement by the sum of the linear part and `m * s`. -/
+theorem conj_mul_pow_translation (g : AffineGroup F) (ha : a.right = 1) (s : ℤ) (m : ℕ) :
+    g * a * g⁻¹ * (a ^ s) ^ m =
+      inl (ofAdd (((g.right : F) + (m : F) * (s : F)) * a.left.toAdd)) := by
+  have hc : g * a * g⁻¹ = inl (affineAction F g.right a.left) := by
+    rw [← mul_inl_mul_inv_of_comm, inl_left_of_right_eq_one ha]
+  rw [hc, zpow_translation ha, mul_pow_translation (right_inl _) (right_inl _)]
+  simp [add_mul, mul_assoc]
+
+end AffineGroup
 
 /-- **The conjugation formula, translation part.** Over a commutative ring, conjugating `(b, v)`
 by `(a, u)` gives the translation part `u b + (1 - v) a`. -/
@@ -250,13 +320,19 @@ theorem affineLinearSubgroup_def (F : Type*) [Ring F] :
     affineLinearSubgroup F = (SemidirectProduct.inr : Fˣ →* AffineGroup F).range :=
   (rfl)
 
+/-- The translation subgroup is the kernel of the linear-part homomorphism
+`SemidirectProduct.rightHom : AffineGroup F →* Fˣ`, which is surjective by
+`SemidirectProduct.rightHom_surjective`. -/
+theorem affineTranslationSubgroup_eq_ker_rightHom (F : Type*) [Ring F] :
+    affineTranslationSubgroup F = (SemidirectProduct.rightHom : AffineGroup F →* Fˣ).ker :=
+  SemidirectProduct.range_inl_eq_ker_rightHom
+
 /-- An affine transformation is a translation exactly when its linear coordinate is one. -/
 @[simp]
 theorem mem_affineTranslationSubgroup_iff {F : Type*} [Ring F] (g : AffineGroup F) :
     g ∈ affineTranslationSubgroup F ↔ g.right = 1 := by
-  unfold affineTranslationSubgroup
-  rw [SemidirectProduct.range_inl_eq_ker_rightHom]
-  rfl
+  rw [affineTranslationSubgroup_eq_ker_rightHom, MonoidHom.mem_ker,
+    SemidirectProduct.rightHom_eq_right]
 
 /-- An affine transformation lies in the linear factor exactly when its translation coordinate
 is zero. -/
@@ -287,9 +363,20 @@ theorem normalCore_affineLinearSubgroup (F : Type*) [Ring F] :
 
 /-- The translation subgroup of an affine group is normal. -/
 instance {F : Type*} [Ring F] : (affineTranslationSubgroup F).Normal := by
-  unfold affineTranslationSubgroup
-  rw [SemidirectProduct.range_inl_eq_ker_rightHom]
+  rw [affineTranslationSubgroup_eq_ker_rightHom]
   infer_instance
+
+/-- The stabilizer of `0` in the affine group is the linear factor. -/
+theorem AffineGroup.stabilizer_zero (F : Type*) [Ring F] :
+    MulAction.stabilizer (AffineGroup F) (0 : F) = affineLinearSubgroup F := by
+  ext g
+  simp
+
+/-- The linear factor has index `|F|` in the affine group: it is the stabilizer of a point for
+a transitive action on `F`. -/
+theorem index_affineLinearSubgroup (F : Type*) [Ring F] :
+    (affineLinearSubgroup F).index = Nat.card F := by
+  rw [← AffineGroup.stabilizer_zero, MulAction.index_stabilizer_of_transitive]
 
 /-- The translation and linear-factor subgroups of an affine group are complementary. -/
 theorem isComplement'_affineTranslationSubgroup_affineLinearSubgroup
@@ -312,29 +399,31 @@ theorem isComplement'_affineTranslationSubgroup_affineLinearSubgroup
 
 /-- The translation subgroup of an affine group has the same natural cardinality as the ring. -/
 theorem card_affineTranslationSubgroup (F : Type*) [Ring F] :
-    Nat.card (affineTranslationSubgroup F) = Nat.card F :=
-  (Nat.card_congr (MonoidHom.ofInjective
-      (f := (SemidirectProduct.inl : Multiplicative F →* AffineGroup F))
-      SemidirectProduct.inl_injective).toEquiv.symm).trans
-    (Nat.card_congr Multiplicative.toAdd)
+    Nat.card (affineTranslationSubgroup F) = Nat.card F := by
+  rw [affineTranslationSubgroup_eq_ker_rightHom, SemidirectProduct.card_ker_rightHom]
+  exact Nat.card_congr Multiplicative.toAdd
 
 /-- The linear factor of an affine group has the same natural cardinality as the unit group. -/
 theorem card_affineLinearSubgroup_eq_card_units (F : Type*) [Ring F] :
     Nat.card (affineLinearSubgroup F) = Nat.card Fˣ :=
-  Nat.card_congr (MonoidHom.ofInjective
-      (f := (SemidirectProduct.inr : Fˣ →* AffineGroup F))
-      SemidirectProduct.inr_injective).toEquiv.symm
+  Nat.card_range_of_injective (f := (SemidirectProduct.inr : Fˣ →* AffineGroup F))
+    SemidirectProduct.inr_injective
 
 /-- The linear factor of an affine group has natural cardinality one less than the ring. -/
 theorem card_affineLinearSubgroup (F : Type*) [DivisionRing F] :
     Nat.card (affineLinearSubgroup F) = Nat.card F - 1 :=
   (card_affineLinearSubgroup_eq_card_units F).trans (Nat.card_units F)
 
-/-- A one-dimensional affine group has natural cardinality `|F| (|F| - 1)`. -/
+/-- The one-dimensional affine group of a ring has natural cardinality `|F| |Fˣ|`. -/
+theorem card_affineGroup_eq_card_mul_card_units (F : Type*) [Ring F] :
+    Nat.card (AffineGroup F) = Nat.card F * Nat.card Fˣ := by
+  rw [SemidirectProduct.card, Nat.card_congr (Multiplicative.toAdd (α := F))]
+
+/-- The one-dimensional affine group of a division ring has natural cardinality
+`|F| (|F| - 1)`. -/
 theorem card_affineGroup (F : Type*) [DivisionRing F] :
     Nat.card (AffineGroup F) = Nat.card F * (Nat.card F - 1) := by
-  rw [SemidirectProduct.card, Nat.card_units]
-  rfl
+  rw [card_affineGroup_eq_card_mul_card_units, Nat.card_units]
 
 /-- A nonidentity element of the linear factor acts without nonidentity fixed points on the
 translation subgroup. -/

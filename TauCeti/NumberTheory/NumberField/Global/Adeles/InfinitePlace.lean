@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.NumberField.InfiniteAdeleRing
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
+import TauCeti.Data.Matrix.Basic
 
 /-!
 # The infinite adeles read in `ℂ` at an infinite place
@@ -36,6 +38,9 @@ adele with component `a` at every infinite place (`TauCeti.infiniteAdeleOfReal`)
   `ℂ` at the infinite places.
 * `Matrix.map_infiniteAdeleToComplex_of_infiniteAdeleHomeomorphPi_symm`: the matrix over `K_∞`
   with prescribed complex matrices at the infinite places has those images.
+* `Matrix.GeneralLinearGroup.exists_map_infiniteAdeleToComplex_eq`: for a totally complex `K`,
+  invertible complex matrices, one for each infinite place, are the images of an invertible matrix
+  over `K_∞`.
 -/
 
 public section
@@ -83,9 +88,9 @@ theorem _root_.Matrix.ext_map_infiniteAdeleToComplex {m n : Type*}
     {M N : Matrix m n (InfiniteAdeleRing K)}
     (h : ∀ w, M.map (infiniteAdeleToComplex K w) = N.map (infiniteAdeleToComplex K w)) :
     M = N :=
-  Matrix.ext fun i j ↦ funext fun w ↦
-    (InfinitePlace.Completion.isometry_extensionEmbedding w).injective <| by
-      simpa only [map_apply, infiniteAdeleToComplex_apply] using congr_fun₂ (h w) i j
+  Matrix.ext_of_map_injective_family (fun w ↦ infiniteAdeleToComplex K w)
+    (fun _ _ hab ↦ funext fun w ↦
+      (InfinitePlace.Completion.isometry_extensionEmbedding w).injective (congr_fun hab w)) h
 
 end ToComplex
 
@@ -166,6 +171,20 @@ theorem _root_.Matrix.map_infiniteAdeleToComplex_of_infiniteAdeleHomeomorphPi_sy
       (infiniteAdeleToComplex K w) = M w := by
   ext i j
   simp
+
+/-- For a totally complex field `K`, a family of invertible complex matrices, one for each infinite
+place, is the family of components of an invertible matrix over `K_∞`. -/
+theorem _root_.Matrix.GeneralLinearGroup.exists_map_infiniteAdeleToComplex_eq
+    {n : Type*} [Fintype n] [DecidableEq n] (a : InfinitePlace K → GL n ℂ) :
+    ∃ g : GL n (InfiniteAdeleRing K),
+      ∀ w, (g : Matrix n n (InfiniteAdeleRing K)).map (infiniteAdeleToComplex K w) = a w := by
+  refine ⟨(GeneralLinearGroup.piEquiv (n := n) fun w : InfinitePlace K ↦ w.Completion).symm
+    fun w ↦ (GeneralLinearGroup.mapEquiv n (InfinitePlace.Completion.ringEquivComplexOfIsComplex
+      (IsTotallyComplex.isComplex w))).symm (a w), fun w ↦ ?_⟩
+  ext i j
+  rw [Matrix.map_apply, infiniteAdeleToComplex_apply,
+    ← InfinitePlace.Completion.ringEquivComplexOfIsComplex_apply (IsTotallyComplex.isComplex w)]
+  simp [GeneralLinearGroup.piEquiv_symm_apply]
 
 end TotallyComplex
 

@@ -14,6 +14,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Reducing
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Map
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.OneAddSq
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Resolvent
+import TauCeti.Analysis.Normed.Operator.Resolvent.Unbounded
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
 
 /-!
@@ -66,12 +67,15 @@ range, the spectral subspace of `B`, reduces `A`, and the part of `A` in it is s
 `x₁ + x₂` with spectral support in `(-∞, c - δ]` and `[c + δ, ∞)`; the form bounds give
 `δ ‖xᵢ‖ ≤ ‖c xᵢ - A xᵢ‖`, and the two pieces are orthogonal, so `δ ‖x‖ ≤ ‖c x - A x‖`. Hence `c` is
 a resolvent point of the part of `A` in the spectral subspace, with resolvent of norm at most
-`δ⁻¹`.
+`δ⁻¹`. Taking `B = ℝ`, a real `t` around which `P_A` vanishes is a resolvent point of `A`;
+conversely the resolvent set is open, and `P_A` vanishes on resolvent points. So the spectrum of
+`A` is the support of `P_A`.
 
 ## Main declarations
 
 * `LinearPMap.spectralPVM A hA`: the spectral measure of a self-adjoint partial linear map, a
   projection-valued measure on `ℝ`.
+* `LinearPMap.spectralPVM_congr`: equal operators have equal spectral measures.
 * `LinearPMap.cayley_spectralPVM_proj_singleton_one`,
   `LinearPMap.cayley_diagMeasure_singleton_one`: the spectral measure of the Cayley transform
   does not charge the point `1`.
@@ -113,6 +117,9 @@ a resolvent point of the part of `A` in the spectral subspace, with resolvent of
   `IsSelfAdjoint.norm_resolvent_restrict_range_spectralPVM_proj_le`: under the same gap, with
   `δ > 0`, `c` is a resolvent point of the part of `A` in that spectral subspace, and the resolvent
   there has norm at most `δ⁻¹`.
+* `IsSelfAdjoint.ofReal_mem_continuousResolventSet_iff`, `IsSelfAdjoint.ofReal_mem_spectrum_iff`:
+  the spectrum of `A` is the support of its spectral measure, a real `t` lying in it exactly when
+  `P_A((t - ε, t + ε)) ≠ 0` for every `ε > 0`.
 
 ## References
 
@@ -160,6 +167,13 @@ mass of `U` (`LinearPMap.cayley_spectralPVM_proj_singleton_one`). -/
 def spectralPVM (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) : TauCeti.ProjValMeasure ℝ H :=
   haveI := hA.isStarNormal_cayley
   A.cayley.spectralPVM.map (fun w => inverseCayleyCoord w) (by fun_prop)
+
+/-- Equal self-adjoint partial linear maps have equal spectral measures. Use this to replace an
+operator by an equal one, since the proof of self-adjointness depends on the operator. -/
+theorem spectralPVM_congr {A B : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B)
+    (h : A = B) : A.spectralPVM hA = B.spectralPVM hB := by
+  subst h
+  rfl
 
 /-- The spectral measure of `A` is the pushforward of the spectral measure of its Cayley transform
 along the real inverse Cayley coordinate. -/
@@ -360,6 +374,18 @@ theorem _root_.IsSelfAdjoint.intertwines_iff_forall_commute_spectralPVM_proj
   · rw [intertwines_self_iff_commute_resolvent hI,
       ← hA.integral_spectralPVM_resolventSymbol (by simp : I.im ≠ 0)]
     exact ((A.spectralPVM hA).forall_commute_integral_iff X).2 (fun B hB ↦ (h B hB).symm) _
+
+/-- If the spectral PVM of `B` is the pushforward of that of `A` along a measurable map, then
+every bounded operator intertwining `A` also intertwines `B`. -/
+theorem _root_.IsSelfAdjoint.intertwines_of_spectralPVM_eq_map {A B : H →ₗ.[ℂ] H}
+    (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) {f : ℝ → ℝ} (hf : Measurable f)
+    (hmap : B.spectralPVM hB = (A.spectralPVM hA).map f hf) (X : H →L[ℂ] H)
+    (h : A.Intertwines A X) : B.Intertwines B X := by
+  have hc := (hA.intertwines_iff_forall_commute_spectralPVM_proj X).mp h
+  apply (hB.intertwines_iff_forall_commute_spectralPVM_proj X).mpr
+  intro C hC
+  rw [hmap, ProjValMeasure.map_proj]
+  exact hc _ _
 
 /-- **The spectral measure lives on the spectrum.** The spectral projection of a Borel set of real
 resolvent points of a self-adjoint partial linear map vanishes. -/
@@ -797,5 +823,35 @@ theorem _root_.IsSelfAdjoint.norm_resolvent_restrict_range_spectralPVM_proj_le
       (c : ℂ)‖ ≤ δ⁻¹ :=
   (hA.isSelfAdjoint_restrict_range_spectralPVM_proj B hB).norm_resolvent_le_of_norm_le hδ
     (mul_norm_le_norm_smul_sub_restrict_range_spectralPVM_proj hA hB hgap)
+
+/-! ### The spectrum as the support of the spectral measure -/
+
+/-- **Real resolvent points and the spectral measure.** A real number `t` is a resolvent point of
+a self-adjoint partial linear map `A` exactly when the spectral measure of `A` vanishes on some
+interval `(t - ε, t + ε)`. -/
+theorem _root_.IsSelfAdjoint.ofReal_mem_continuousResolventSet_iff (hA : IsSelfAdjoint A)
+    (t : ℝ) :
+    (t : ℂ) ∈ A.continuousResolventSet ↔
+      ∃ ε > 0, (A.spectralPVM hA).proj (Set.Ioo (t - ε) (t + ε)) measurableSet_Ioo = 0 := by
+  refine ⟨fun ht ↦ ?_, fun ⟨ε, hε, h0⟩ ↦ ?_⟩
+  · obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 A.isOpen_continuousResolventSet _ ht
+    refine ⟨ε, hε, hA.spectralPVM_proj_eq_zero_of_forall_mem_continuousResolventSet _
+      fun s hs ↦ hball ?_⟩
+    simp [Complex.dist_eq, ← Complex.ofReal_sub, abs_sub_lt_iff]
+    constructor <;> linarith [hs.1, hs.2]
+  · -- The whole space is the range of the spectral projection of `ℝ`, which has a gap at `t`.
+    refine hA.mem_continuousResolventSet_of_norm_le hε fun x ↦
+      hA.mul_norm_le_norm_smul_sub_of_mem_range_spectralPVM_proj MeasurableSet.univ ?_ ?_
+    · rwa [ProjValMeasure.proj_congr _ (Set.univ_inter _) _ measurableSet_Ioo]
+    · rw [ProjValMeasure.proj_univ]
+      exact ⟨x, rfl⟩
+
+/-- **The spectrum is the support of the spectral measure.** A real number `t` lies in the
+spectrum of a self-adjoint partial linear map `A` exactly when the spectral measure of `A` charges
+every interval `(t - ε, t + ε)`. -/
+theorem _root_.IsSelfAdjoint.ofReal_mem_spectrum_iff (hA : IsSelfAdjoint A) (t : ℝ) :
+    (t : ℂ) ∈ A.spectrum ↔
+      ∀ ε > 0, (A.spectralPVM hA).proj (Set.Ioo (t - ε) (t + ε)) measurableSet_Ioo ≠ 0 := by
+  simp [hA.ofReal_mem_continuousResolventSet_iff]
 
 end LinearPMap

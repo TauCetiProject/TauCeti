@@ -153,7 +153,7 @@ operation on the cocharacter lattice) corresponds to pointwise addition of coord
 theorem cocharEquiv_mul (ψ φ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ) :
     cocharEquiv (ψ * φ) = cocharEquiv ψ + cocharEquiv φ := by
   ext i
-  simp [MonoidHom.mul_apply, toAdd_mul]
+  simp [mul_apply, toAdd_mul]
 
 /-- The **cocharacter lattice `X_*(T)`** as a `ℤ`-module, bundled: the additive form of
 `cocharEquiv`, identifying `Additive (Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ)` (the
@@ -211,6 +211,11 @@ theorem dotPairing_apply (m : σ →₀ ℤ) (v : σ → ℤ) :
     dotPairing m v = m.sum fun i c => c * v i := by
   simp only [dotPairing, LinearMap.flip_apply, LinearEquiv.coe_toLinearMap, Finsupp.llift_apply,
     Finsupp.lift_apply, smul_eq_mul]
+
+/-- The dot-product pairing of `m` with the coordinate vector `Pi.single i n` is `mᵢ n`. -/
+theorem dotPairing_single [DecidableEq σ] (m : σ →₀ ℤ) (i : σ) (n : ℤ) :
+    dotPairing m (Pi.single i n) = m i * n := by
+  simp +contextual [Pi.single_apply]
 
 /-- **The dot-product pairing computes the character–cocharacter pairing.** For a character
 `ofAdd m` and a cocharacter `ψ` (with coordinates `cocharEquiv ψ`), the pairing

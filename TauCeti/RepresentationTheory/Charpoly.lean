@@ -7,11 +7,15 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.RepresentationTheory.Intertwining
+public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.AsModule
 import TauCeti.LinearAlgebra.Charpoly.Comp
 import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Trace.Exact
+import TauCeti.RepresentationTheory.AsAlgebraHom
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Characteristic polynomials of representations
@@ -34,11 +38,16 @@ eigenvalues of arithmetic and geometric Frobenius.
 
 * `Representation.Equiv.charpoly_apply_eq`, `Representation.Equiv.det_apply_eq`: invariance of
   the characteristic polynomial and of the determinant under isomorphism.
+* `Representation.Equiv.charpoly_asAlgebraHom_eq`: invariance under isomorphism of the
+  characteristic polynomial of an element of the monoid algebra.
 * `Representation.isUnit_det_apply`: a group element acts with a unit determinant.
 * `Representation.det_apply_eq_one`: over a ring whose only unit is `1`, such as `𝔽₂`, a group
   element acts with determinant `1`.
 * `Representation.detChar`: the determinant character `g ↦ det ρ(g)` of a representation of a
   group, valued in the units of the coefficient ring, with `Representation.detChar_trivial`.
+* `Representation.Equiv.detChar_eq`, `Representation.detChar_prod`,
+  `Representation.detChar_dual`: the determinant character is invariant under isomorphism,
+  multiplicative on products, and inverted by passing to the contragredient representation.
 * `Representation.charpoly_apply_mul_comm` and `Representation.charpoly_apply_conj`: cyclic and
   conjugation invariance.
 * `Representation.charpoly_prod_apply`: multiplicativity on products.
@@ -49,6 +58,10 @@ eigenvalues of arithmetic and geometric Frobenius.
   invariant submodule and its quotient.
 * `Representation.IntertwiningMap.charpoly_apply_eq_mul_of_exact`: multiplicativity along a short
   exact sequence of representations.
+* `Subrepresentation.charpoly_asAlgebraHom_eq_mul_quotient` and
+  `Subrepresentation.trace_asAlgebraHom_eq_add_quotient`: an element `x ∈ R[G]` acts on a
+  representation with the product of the characteristic polynomials, and the sum of the traces, of
+  its actions on a subrepresentation and on the quotient.
 * `Representation.charpoly_lsmul_asModule`, `Representation.charpoly_lsmul_asModule_of`: `a ∈ R[G]`
   acts on the `R[G]`-module `ρ.asModule` with the characteristic polynomial of `ρ.asAlgebraHom a`,
   and `g` with that of `ρ g`.
@@ -112,6 +125,11 @@ theorem detChar_comp {H : Type*} [Group H] (ρ : Representation R G V) (f : H �
   ext h
   simp only [coe_detChar_apply, MonoidHom.comp_apply]
 
+/-- Isomorphic representations have the same determinant character. -/
+theorem Equiv.detChar_eq {W : Type*} [AddCommGroup W] [Module R W] {ρ : Representation R G V}
+    {σ : Representation R G W} (φ : ρ.Equiv σ) : ρ.detChar = σ.detChar :=
+  MonoidHom.ext fun g => Units.ext (φ.det_apply_eq g)
+
 end DetChar
 
 variable {R G V W : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V]
@@ -124,6 +142,13 @@ variable [Monoid G] {ρ : Representation R G V} {σ : Representation R G W}
 /-- Isomorphic representations have the same characteristic polynomials. -/
 theorem Equiv.charpoly_apply_eq (φ : ρ.Equiv σ) (g : G) : (ρ g).charpoly = (σ g).charpoly := by
   rw [← φ.conj_apply_self g, LinearEquiv.charpoly_conj]
+
+/-- Isomorphic representations have the same characteristic polynomials on the monoid algebra:
+every `x ∈ R[G]` acts on both with the same characteristic polynomial. -/
+theorem Equiv.charpoly_asAlgebraHom_eq (φ : ρ.Equiv σ) (x : MonoidAlgebra R G) :
+    (ρ.asAlgebraHom x).charpoly = (σ.asAlgebraHom x).charpoly := by
+  rw [← φ.conjAlgEquiv_asAlgebraHom, LinearEquiv.conjAlgEquiv_apply, ← LinearMap.comp_assoc,
+    ← LinearEquiv.conj_apply, LinearEquiv.charpoly_conj]
 
 variable (ρ) in
 /-- Cyclic invariance of the characteristic polynomial:
@@ -227,6 +252,62 @@ theorem aroots_charpoly_dual_apply {S : Type*} [Field S] [Algebra R S] (g : G) :
     (ρ.dual g).charpoly.aroots S = ((ρ g).charpoly.aroots S).map (·⁻¹) := by
   rw [charpoly_dual_apply, aroots_charpoly_apply_inv]
 
+/-- The determinant character of a direct sum is the product of the determinant characters. -/
+@[simp]
+theorem detChar_prod (σ : Representation R G W) : (ρ.prod σ).detChar = ρ.detChar * σ.detChar :=
+  MonoidHom.ext fun g => Units.ext (LinearMap.det_prodMap (ρ g) (σ g))
+
+/-- The determinant character of the contragredient representation is the inverse of the
+determinant character. -/
+@[simp]
+theorem detChar_dual : ρ.dual.detChar = ρ.detChar⁻¹ :=
+  MonoidHom.ext fun g => Units.ext <| by
+    rw [coe_detChar_apply, dual_apply, ← LinearMap.dualMap_def, LinearMap.det_dualMap,
+      inv_apply, ← map_inv, coe_detChar_apply]
+
 end Group
 
 end Representation
+
+namespace Subrepresentation
+
+section Quotient
+
+variable {R G V : Type*} [CommRing R] [Monoid G] [AddCommGroup V] [Module R V]
+  {ρ : Representation R G V} (ρ' : Subrepresentation ρ)
+
+/-- **The trace on a subrepresentation and its quotient.** If a subrepresentation and its quotient
+are free and the representation is finite, the trace of the action of `x ∈ R[G]` is the sum of the
+traces of its actions on the subrepresentation and on the quotient. -/
+theorem trace_asAlgebraHom_eq_add_quotient [Module.Finite R V] [Module.Free R ρ'.toSubmodule]
+    [Module.Free R (V ⧸ ρ'.toSubmodule)] (x : MonoidAlgebra R G) :
+    LinearMap.trace R V (ρ.asAlgebraHom x) =
+      LinearMap.trace R _ (ρ'.toRepresentation.asAlgebraHom x) +
+        LinearMap.trace R _ (ρ'.quotient.asAlgebraHom x) := by
+  refine LinearMap.trace_eq_add_of_exact (Submodule.injective_subtype _)
+    (Submodule.mkQ_surjective _) (LinearMap.exact_subtype_mkQ _) ?_ ?_
+  · ext v
+    exact (ρ'.coe_toRepresentation_asAlgebraHom_apply x v).symm
+  · ext v
+    exact (ρ'.asAlgebraHom_quotient_mk x v).symm
+
+variable [Module.Free R V] [Module.Finite R V] [Module.Free R ρ'.toSubmodule]
+  [Module.Finite R ρ'.toSubmodule] [Module.Free R (V ⧸ ρ'.toSubmodule)]
+
+/-- **The characteristic polynomial on a subrepresentation and its quotient.** If a
+subrepresentation and its quotient are free, an element `x ∈ R[G]` acts on the representation with
+the product of the characteristic polynomials of its actions on the subrepresentation and on the
+quotient. -/
+theorem charpoly_asAlgebraHom_eq_mul_quotient (x : MonoidAlgebra R G) :
+    (ρ.asAlgebraHom x).charpoly =
+      (ρ'.toRepresentation.asAlgebraHom x).charpoly * (ρ'.quotient.asAlgebraHom x).charpoly := by
+  refine LinearMap.charpoly_eq_mul_of_exact (Submodule.injective_subtype _)
+    (Submodule.mkQ_surjective _) (LinearMap.exact_subtype_mkQ _) ?_ ?_
+  · ext v
+    exact (ρ'.coe_toRepresentation_asAlgebraHom_apply x v).symm
+  · ext v
+    exact (ρ'.asAlgebraHom_quotient_mk x v).symm
+
+end Quotient
+
+end Subrepresentation

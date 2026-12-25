@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.ResidueDegree
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # Rational points of a scheme over a base
@@ -40,11 +42,17 @@ fields and global functions over a field.
   `hom_ext_of_isIso_residueFieldMap`.
 * `eq_comp_comp_iff_of_section`: a field-valued point of `X` factors through a section exactly
   when its underlying point lies on the section.
+* `left_apply_eq_iff_comp_eq`: two sections, as morphisms from the unit of `Over S`, meet at a point
+  of `S` exactly when they agree over its residue field; over a field, sections which meet are equal
+  (`left_apply_eq_iff_eq`).
+* `disjoint_range_left_iff`: two sections have disjoint images exactly when they meet nowhere.
 * `isClosed_singleton_of_section`: over `Spec K`, the section gives a closed point of `X`.
 * `appTop_bijective_of_section`: if moreover `X` is integral and universally closed over `Spec K`,
   a `K`-rational point forces the global functions of `X` to be the constants, that is,
   `f.appTop : Γ(Spec K, ⊤) ⟶ Γ(X, ⊤)` is bijective. Mathlib's `isField_of_universallyClosed`
   makes `Γ(X, ⊤)` a field, and evaluation at the point is a retraction of `f.appTop`.
+* `exists_section_of_residueDegree_eq_one`: conversely, over `Spec K`, any point of residue
+  degree one is the image of a `K`-rational section.
 
 The divisor-level consequences live in `TauCeti.AlgebraicGeometry.RationalPoint.Degree`, which
 keeps the results here independent of Weil divisor theory. They are the geometric source of the
@@ -275,6 +283,60 @@ theorem eq_comp_comp_iff_of_section (hs : s ≫ f = 𝟙 S) {K : Type u} [Field 
     exact key _ h
   exact hom_ext_of_isIso_residueFieldMap (f := f) (by simp [hs]) h
 
+section Over
+
+/-! ### Sections as morphisms from the unit of the slice category -/
+
+open MonoidalCategory
+
+variable {G H : Over S}
+
+/-- Two sections of a scheme over `S` meet at `s` exactly when they have the same restriction to
+the spectrum of the residue field of `s`. -/
+theorem left_apply_eq_iff_comp_eq (x y : 𝟙_ (Over S) ⟶ G) (s : S) :
+    x.left s = y.left s ↔
+      (Over.homMk (S.fromSpecResidueField s) : Over.mk (S.fromSpecResidueField s) ⟶ 𝟙_ (Over S)) ≫
+          x =
+        (Over.homMk (S.fromSpecResidueField s) :
+          Over.mk (S.fromSpecResidueField s) ⟶ 𝟙_ (Over S)) ≫ y := by
+  obtain ⟨p⟩ : Nonempty (Spec (S.residueField s)) := inferInstance
+  have hp : S.fromSpecResidueField s p = s := Scheme.fromSpecResidueField_apply s p
+  have h : S.fromSpecResidueField s ≫ x.left = S.fromSpecResidueField s ≫ y.left ↔
+      x.left s = y.left s := by
+    have h := comp_eq_comp_iff_of_section (f := G.hom) (Over.w x) (Over.w y)
+      (S.fromSpecResidueField s) p
+    -- `x.left` starts at `(𝟙_ (Over S)).left`, which is `S` by definition of the slice category
+    exact h.trans (iff_of_eq (congrArg₂ (· = ·) (congrArg x.left hp) (congrArg y.left hp)))
+  exact h.symm.trans ⟨fun h ↦ Over.OverMorphism.ext h, fun h ↦ congrArg (·.left) h⟩
+
+/-- Two sections meet at `s` exactly when their images under a monomorphism over `S` do. -/
+theorem comp_left_apply_eq_iff_of_mono (f : G ⟶ H) [Mono f] (x y : 𝟙_ (Over S) ⟶ G) (s : S) :
+    (x ≫ f).left s = (y ≫ f).left s ↔ x.left s = y.left s := by
+  simp only [left_apply_eq_iff_comp_eq, ← Category.assoc, cancel_mono]
+
+/-- Two sections of a scheme over `S` have disjoint images exactly when they meet at no point of
+`S`. -/
+theorem disjoint_range_left_iff (x y : 𝟙_ (Over S) ⟶ G) :
+    Disjoint (Set.range x.left) (Set.range y.left) ↔ ∀ s : S, x.left s ≠ y.left s := by
+  rw [Set.disjoint_range_iff]
+  refine ⟨fun h s ↦ h s s, fun h s t hst ↦ ?_⟩
+  obtain rfl : s = t := by
+    have hst' := congrArg G.hom hst
+    rwa [section_apply (Over.w x), section_apply (Over.w y)] at hst'
+  exact h s hst
+
+/-- Over a field, two sections which meet are equal. -/
+theorem left_apply_eq_iff_eq {K : Type u} [Field K] {G : Over (Spec (.of K))}
+    (x y : 𝟙_ (Over (Spec (.of K))) ⟶ G) (s : Spec (.of K)) :
+    x.left s = y.left s ↔ x = y := by
+  -- `x.left` starts at `(𝟙_ (Over _)).left`, which is `Spec K` by definition of the slice category
+  have h := comp_eq_comp_iff_of_section (s₁ := x.left) (s₂ := y.left) (Over.w x) (Over.w y)
+    (𝟙 (Spec (.of K))) s
+  simp only [Category.id_comp, Scheme.Hom.id_base, TopCat.id_app] at h
+  exact h.symm.trans Over.OverMorphism.ext_iff.symm
+
+end Over
+
 /-! ### Stalk evaluation over a local ring -/
 
 section OverLocalRing
@@ -360,6 +422,22 @@ theorem appTop_bijective_of_section [IsIntegral X] [UniversallyClosed f]
   let := (isField_of_universallyClosed K f).toField
   have hinj : Function.Injective s.appTop := s.appTop.hom.injective
   exact ⟨Function.LeftInverse.injective hsf, fun a ↦ ⟨s.appTop a, hinj (hsf _)⟩⟩
+
+/-- A point of a scheme over a field `K` with residue degree one is the image of a `K`-rational
+section. -/
+theorem exists_section_of_residueDegree_eq_one {x : X} (h : f.residueDegree x = 1) :
+    ∃ σ : Spec (.of K) ⟶ X, σ ≫ f = 𝟙 (Spec (.of K)) ∧ σ (IsLocalRing.closedPoint K) = x := by
+  have : IsIso (f.residueFieldMap x) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr ((f.residueDegree_eq_one_iff x).mp h)
+  have : IsIso (Spec.map (f.residueFieldMap x)) := inferInstance
+  have hcomp : Spec.map (f.residueFieldMap x) ≫ (Spec (.of K)).fromSpecResidueField (f x) =
+      X.fromSpecResidueField x ≫ f :=
+    f.SpecMap_residueFieldMap_fromSpecResidueField x
+  have : IsIso (X.fromSpecResidueField x ≫ f) := hcomp ▸ inferInstance
+  refine ⟨inv (X.fromSpecResidueField x ≫ f) ≫ X.fromSpecResidueField x, by simp, ?_⟩
+  exact (Scheme.Hom.comp_apply (inv (X.fromSpecResidueField x ≫ f))
+    (X.fromSpecResidueField x) (IsLocalRing.closedPoint K)).trans
+    (X.fromSpecResidueField_apply x _)
 
 end OverField
 

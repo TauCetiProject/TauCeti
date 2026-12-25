@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Blowup.StrictTransform.Basic
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.IdealSheaf.Colon
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.IdealSheaf.Flat
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
 
 /-!
@@ -61,7 +62,7 @@ theorem ker_blowupMap_subschemeι_inf (A B : X.IdealSheafData) :
       (I.blowupMap A.subschemeι).ker ⊓ (I.blowupMap B.subschemeι).ker := by
   have := I.isOpenImmersion_compl_support_ι_comp_blowupToBase
   simp only [ker_blowupMap_subschemeι_eq_map_comap, ← comap_comp,
-    comap_inf_of_isOpenImmersion, map_inf]
+    comap_inf_of_flat, map_inf]
 
 /-- The meet of the strict-transform ideal and the exceptional ideal equals their product.
 This product cuts out the scheme-theoretic union of the strict transform and the exceptional

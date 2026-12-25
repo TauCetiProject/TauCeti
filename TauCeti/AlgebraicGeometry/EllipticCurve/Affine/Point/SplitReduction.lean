@@ -820,8 +820,8 @@ private theorem SplitNodal.exists_point [HenselianLocalRing v.valuationSubring]
   have hev : (X - C e * (1 - X) ^ 3 - C c : O[X]).eval c = -(e * (1 - c) ^ 3) := by
     simp only [eval_sub, eval_X, eval_mul, eval_C, eval_pow, eval_one]
     ring
-  obtain ⟨t, ht, -⟩ := Polynomial.exists_isRoot_sub_mem (J := maximalIdeal O)
-    (X - C e * (1 - X) ^ 3 - C c) (a₀ := c)
+  obtain ⟨t, ht, -⟩ := HenselianRing.exists_isRoot (I := maximalIdeal O)
+    (f := X - C e * (1 - X) ^ 3 - C c) (a₀ := c)
     (by rw [hev]; exact neg_mem ((maximalIdeal O).mul_mem_right _ he))
     (by
       apply IsUnit.map (Ideal.Quotient.mk (maximalIdeal O))
@@ -883,11 +883,9 @@ variable {F Γ₀ : Type*} [Field F] [LinearOrderedCommGroupWithZero Γ₀]
 
 /-- A root `α` of the monic quadratic `T² + a₁ T - a₂` is integral, as `a₁` and `a₂` are. -/
 private theorem valuation_le_one_of_isRoot {α : F} (hαr : α ^ 2 + W.a₁ * α - W.a₂ = 0) :
-    v α ≤ 1 := not_lt.1 fun h ↦ by
-  have := v.map_quadratic_eq_of_one_lt (valuation_a₁_le_one (W := W) v)
-    ((v.map_neg _).trans_le (valuation_a₂_le_one (W := W) v)) h
-  rw [← sub_eq_add_neg, hαr, map_zero] at this
-  exact pow_ne_zero 2 (zero_lt_one.trans h).ne' this.symm
+    v α ≤ 1 :=
+  v.le_one_of_root_quadratic (valuation_a₁_le_one (W := W) v)
+    ((v.map_neg _).trans_le (valuation_a₂_le_one (W := W) v)) (by rw [← sub_eq_add_neg, hαr])
 
 /-- The hypotheses of the main theorem put `W` in split nodal normal form, with `β = -a₁ - α`. -/
 private theorem splitNodal_of_isRoot [W.IsElliptic] (h₃ : W.a₃ = 0) (h₄ : W.a₄ = 0)

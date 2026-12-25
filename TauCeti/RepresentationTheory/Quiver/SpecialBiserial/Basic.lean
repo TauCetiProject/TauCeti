@@ -59,17 +59,80 @@ theorem HasTwoBranches.finite_hom (h : HasTwoBranches Q) (i j : Q) : Finite (i �
 
 variable [Finite Q]
 
+/-- Each arrow admits at most one successor whose composite survives modulo `I`. -/
+abbrev HasUniqueSuccessor [Semiring k] (I : Ideal (pathAlgebra k Q)) : Prop :=
+  ∀ {i j : Q} (a : i ⟶ j), Subsingleton {b : Σ l : Q, j ⟶ l |
+    (ofArrow b.2 : pathAlgebra k Q) * ofArrow a ∉ I}
+
+/-- Each arrow admits at most one predecessor whose composite survives modulo `I`. -/
+abbrev HasUniquePredecessor [Semiring k] (I : Ideal (pathAlgebra k Q)) : Prop :=
+  ∀ {i j : Q} (a : i ⟶ j), Subsingleton {b : Σ l : Q, l ⟶ i |
+    (ofArrow a : pathAlgebra k Q) * ofArrow b.2 ∉ I}
+
 /-- Each arrow admits at most one successor and at most one predecessor whose composite
 survives modulo `I`. This is Schroll's condition (S1) in Definition 1.2. -/
 structure HasUniqueContinuation [Semiring k] (I : Ideal (pathAlgebra k Q)) : Prop where
-  /-- At most one arrow can follow `a`. -/
-  successor : ∀ {i j : Q} (a : i ⟶ j),
-    Subsingleton {b : Σ l : Q, j ⟶ l |
-      (ofArrow b.2 : pathAlgebra k Q) * ofArrow a ∉ I}
-  /-- At most one arrow can precede `a`. -/
-  predecessor : ∀ {i j : Q} (a : i ⟶ j),
-    Subsingleton {b : Σ l : Q, l ⟶ i |
-      (ofArrow a : pathAlgebra k Q) * ofArrow b.2 ∉ I}
+  /-- At most one arrow can follow a given arrow. -/
+  successor : HasUniqueSuccessor I
+  /-- At most one arrow can precede a given arrow. -/
+  predecessor : HasUniquePredecessor I
+
+/-- Passing to a larger ideal can only remove possible successors and predecessors. -/
+theorem HasUniqueContinuation.mono [Semiring k] {I J : Ideal (pathAlgebra k Q)}
+    (h : HasUniqueContinuation I) (hle : I ≤ J) : HasUniqueContinuation J where
+  successor := by
+    intro i j a
+    refine ⟨fun b c => Subtype.ext ?_⟩
+    have he := (h.successor a).allEq
+      ⟨b.val, fun hb => b.property (hle hb)⟩ ⟨c.val, fun hc => c.property (hle hc)⟩
+    exact Subtype.mk.inj he
+  predecessor := by
+    intro i j a
+    refine ⟨fun b c => Subtype.ext ?_⟩
+    have he := (h.predecessor a).allEq
+      ⟨b.val, fun hb => b.property (hle hb)⟩ ⟨c.val, fun hc => c.property (hle hc)⟩
+    exact Subtype.mk.inj he
+
+open _root_.Quiver in
+/-- Suppose the relations lie in the arrow ideal and each vertex has at most two outgoing
+arrows. To contain all relations, a submodule need only contain the relations on single
+branches and the differences between elements on two distinct branches at one source. -/
+theorem restrictScalars_le_of_mem_span_ofArrow [CommRing k]
+    (hout : ∀ i : Q, ENat.card (Σ j : Q, i ⟶ j) ≤ 2)
+    {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided] (hi : I ≤ arrowIdeal k Q)
+    {S : Submodule k (pathAlgebra k Q)}
+    (hs : ∀ {i j : Q} (a : i ⟶ j) {x : pathAlgebra k Q},
+      x ∈ Ideal.span {ofArrow a} → x ∈ I → x ∈ S)
+    (hp : ∀ {i j l : Q} (a : i ⟶ j) (b : i ⟶ l),
+      (⟨i, j, a⟩ : Σ s t : Q, s ⟶ t) ≠ ⟨i, l, b⟩ → ∀ {x y : pathAlgebra k Q},
+      x ∈ Ideal.span {ofArrow a} → y ∈ Ideal.span {ofArrow b} → x - y ∈ I → x - y ∈ S) :
+    I.restrictScalars k ≤ S := by
+  let := Fintype.ofFinite Q
+  intro x hx
+  rw [Submodule.restrictScalars_mem] at hx
+  rw [← mul_one x, one_def, Finset.mul_sum]
+  refine S.sum_mem fun i _ ↦ ?_
+  have hxi := I.mul_mem_right (vertexIdempotent k i) hx
+  have hm := mul_vertexIdempotent_mem_iSup_span_ofArrow (hi hx) i
+  rcases (hout i).eq_or_lt with he | hl
+  · have hn : Nat.card (Σ j : Q, i ⟶ j) = 2 := by
+      rw [← ENat.toNat_card, he, ENat.toNat_ofNat]
+    obtain ⟨a, b, hab, hu⟩ := Nat.card_eq_two_iff.mp hn
+    rw [← iSup_univ, ← hu, iSup_pair] at hm
+    obtain ⟨u, hu, v, hv, heq⟩ := Submodule.mem_sup.mp hm
+    have hne : (⟨i, a⟩ : Σ s t : Q, s ⟶ t) ≠ ⟨i, b⟩ :=
+      fun h' ↦ hab (eq_of_heq (Sigma.mk.inj h').2)
+    rw [← heq, ← sub_neg_eq_add] at hxi ⊢
+    exact hp a.2 b.2 hne hu (Submodule.neg_mem _ hv) hxi
+  · have : Subsingleton (Σ j : Q, i ⟶ j) :=
+      (ENat.card_le_one_iff_subsingleton _).mp (Order.le_of_lt_succ hl)
+    rcases isEmpty_or_nonempty (Σ j : Q, i ⟶ j) with hem | hne
+    · rw [iSup_of_empty, Submodule.mem_bot] at hm
+      rw [hm]
+      exact S.zero_mem
+    · obtain ⟨a⟩ := hne
+      rw [ciSup_subsingleton a] at hm
+      exact hs a.2 hm hxi
 
 /-- A special biserial presentation has admissible relations and satisfies the branch and
 continuation bounds of Skowroński and Waschbüsch (see also Schroll, Definition 1.2). -/
