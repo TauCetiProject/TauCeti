@@ -20,8 +20,8 @@ moment of order `2 n` is the moment of order `n` of `μ`. This turns a Stieltjes
 
 ## Main results
 
-* `MeasureTheory.Integrable.sqrt_pow` transfers integrability of a single power to the same power
-  of the square root for a finite measure.
+* `MeasureTheory.Integrable.sqrt_pow`: for a finite measure, integrability of `f ^ n` for a real
+  function `f` gives integrability of `√f ^ n`.
 * `MeasureTheory.Measure.integrable_pow_sqrtSymmetrization_iff`,
   `MeasureTheory.Measure.integrable_pow_sqrtSymmetrization`: `x ^ n` is integrable against the
   symmetrization exactly when `√x ^ n` is integrable against the measure, so the symmetrization of
@@ -44,16 +44,19 @@ public section
 
 open MeasureTheory
 
-/-- For a finite measure, integrability of `x ^ n` implies integrability of `√x ^ n`. -/
-theorem MeasureTheory.Integrable.sqrt_pow {μ : Measure ℝ} [IsFiniteMeasure μ] {n : ℕ}
-    (hn : Integrable (fun x : ℝ ↦ x ^ n) μ) : Integrable (fun x ↦ √x ^ n) μ := by
-  refine ((integrable_const (1 : ℝ)).add hn.norm).mono' (by fun_prop) (.of_forall fun x ↦ ?_)
-  have h0 : 0 ≤ √x := Real.sqrt_nonneg x
+/-- For a finite measure and an almost everywhere strongly measurable real function `f`,
+integrability of `f ^ n` implies integrability of `√f ^ n`. -/
+theorem MeasureTheory.Integrable.sqrt_pow {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
+    [IsFiniteMeasure μ] {f : α → ℝ} {n : ℕ} (hf : AEStronglyMeasurable f μ)
+    (hn : Integrable (fun x ↦ f x ^ n) μ) : Integrable (fun x ↦ √(f x) ^ n) μ := by
+  refine ((integrable_const (1 : ℝ)).add hn.norm).mono'
+    ((Real.continuous_sqrt.comp_aestronglyMeasurable hf).pow n) (.of_forall fun x ↦ ?_)
+  have h0 : 0 ≤ √(f x) := Real.sqrt_nonneg _
   simp only [norm_pow, Real.norm_eq_abs, abs_of_nonneg h0, Pi.add_apply]
-  rcases le_total √x 1 with h1 | h1
+  rcases le_total √(f x) 1 with h1 | h1
   · exact (pow_le_one₀ h0 h1).trans (le_add_of_nonneg_right (by positivity))
-  · have hx : √x ≤ |x| := by
-      nlinarith [Real.sq_sqrt (Real.sqrt_pos.1 (one_pos.trans_le h1)).le, le_abs_self x]
+  · have hx : √(f x) ≤ |f x| := by
+      nlinarith [Real.sq_sqrt (Real.sqrt_pos.1 (one_pos.trans_le h1)).le, le_abs_self (f x)]
     exact (pow_le_pow_left₀ h0 hx n).trans (le_add_of_nonneg_left zero_le_one)
 
 namespace MeasureTheory.Measure
@@ -75,7 +78,7 @@ with a finite moment of order `n`. -/
 theorem integrable_pow_sqrtSymmetrization [IsFiniteMeasure μ] {n : ℕ}
     (hn : Integrable (fun x : ℝ ↦ x ^ n) μ) :
     Integrable (fun x : ℝ ↦ x ^ n) μ.sqrtSymmetrization :=
-  (integrable_pow_sqrtSymmetrization_iff n).2 hn.sqrt_pow
+  (integrable_pow_sqrtSymmetrization_iff n).2 (hn.sqrt_pow aestronglyMeasurable_id)
 
 /-- The moments of the square-root symmetrization, in terms of those of `√x`: the moment of
 order `n` is `(1 + (-1) ^ n) / 2 * ∫ √x ^ n ∂μ`. If `√x ^ n` is not integrable, both sides are
