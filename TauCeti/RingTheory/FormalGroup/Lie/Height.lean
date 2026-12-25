@@ -32,8 +32,9 @@ over its expansion `φ ↦ φ(X ^ q)` with basis `1, X, …, X ^ (q - 1)`
 rules out `p`-divisibility over any nontrivial commutative ring
 (`TauCeti.FormalLieGroup.not_isPDivisible_of_natCast_eq_zero`).
 
-In particular the multiplicative formal group `𝔾ₘ` is `p`-divisible of height one, since
-`[p](X) = X ^ p`, while the additive formal group `𝔾ₐ`, with `[p] = 0`, is not `p`-divisible.
+The same argument with `ψ = X` works over any commutative ring of prime characteristic `p`: there
+the multiplicative formal group `𝔾ₘ` is `p`-divisible of height one, since `[p](X) = X ^ p`, while
+the additive formal group `𝔾ₐ`, with `[p] = 0`, is not `p`-divisible.
 
 ## Main results
 
@@ -42,7 +43,7 @@ In particular the multiplicative formal group `𝔾ₘ` is `p`-divisible of heig
 * `FormalGroup.height_toFormalLieGroup_of_height_eq`: if `F` has finite height `h`, then
   `F.toFormalLieGroup` has height `h`.
 * `FormalGroup.isPDivisible_toFormalLieGroup_𝔾ₘ`, `FormalGroup.height_toFormalLieGroup_𝔾ₘ`:
-  `𝔾ₘ` is `p`-divisible of height one.
+  `𝔾ₘ` is `p`-divisible of height one over any commutative ring of prime characteristic `p`.
 * `FormalGroup.not_isPDivisible_toFormalLieGroup_of_nsmulSeries_eq_zero`: over a nontrivial
   commutative ring, `F.toFormalLieGroup` is not `p`-divisible when `[p]_F = 0`.
 * `FormalGroup.not_isPDivisible_toFormalLieGroup_𝔾ₐ`: `𝔾ₐ` is not `p`-divisible when `p = 0` in
@@ -83,64 +84,94 @@ theorem not_isPDivisible_toFormalLieGroup_𝔾ₐ [Nontrivial R] {p : ℕ} (hp :
     ¬ (𝔾ₐ : FormalGroup R).toFormalLieGroup.IsPDivisible p :=
   not_isPDivisible_toFormalLieGroup_of_nsmulSeries_eq_zero _ (nsmulSeries_𝔾ₐ_eq_zero hp)
 
+/-- If `[p]_F = ψ(X ^ q)`, then the pullback along `[p]` is substitution of `ψ` followed by the
+expansion `X ↦ X ^ q`. -/
+private theorem pullback_toMvPowerSeries_of_nsmulSeries_eq_expand {p q : ℕ} (hq : q ≠ 0)
+    {ψ : PowerSeries R} (hψ : PowerSeries.HasSubst ψ)
+    (hp : F.nsmulSeries p = PowerSeries.expand q hq ψ) (φ : PowerSeries R) :
+    (p : F.toFormalLieGroup.End).pullback (φ.toMvPowerSeries (coord F)) =
+      PowerSeries.toMvPowerSeries (coord F) (PowerSeries.expand q hq (φ.subst ψ)) := by
+  rw [pullback_natCast_toFormalLieGroup_toMvPowerSeries, hp, PowerSeries.expand_apply,
+    PowerSeries.expand_apply, PowerSeries.subst_comp_subst_apply hψ (.X_pow hq)]
+
+/-- If `[p]_F = ψ(X ^ q)` and substitution of `ψ` is bijective, then every series is uniquely
+`∑ j < q, [p]^*(c j) X ^ j`. -/
+private theorem bijective_sum_pullback_mul_X_pow {p q : ℕ} (hq : q ≠ 0)
+    {ψ : PowerSeries R} (hψ : PowerSeries.HasSubst ψ)
+    (hψb : Function.Bijective fun φ : PowerSeries R ↦ φ.subst ψ)
+    (hp : F.nsmulSeries p = PowerSeries.expand q hq ψ) :
+    Function.Bijective fun c : Fin q → MvPowerSeries (Fin F.toFormalLieGroup.dimension) R ↦
+      ∑ j, (p : F.toFormalLieGroup.End).pullback (c j) * MvPowerSeries.X (coord F) ^ (j : ℕ) := by
+  have : Subsingleton (Fin F.toFormalLieGroup.dimension) :=
+    Fin.subsingleton_iff_le_one.mpr (by simp)
+  let e := PowerSeries.toMvPowerSeries (R := R) (coord F)
+  have he : Function.Bijective e := PowerSeries.toMvPowerSeries_bijective _
+  -- Precomposed with `e`, the map is `e ∘ S ∘ (substitute ψ)`, `S` the expansion basis map.
+  have hcomp : (fun c : Fin q → MvPowerSeries (Fin F.toFormalLieGroup.dimension) R ↦
+      ∑ j, (p : F.toFormalLieGroup.End).pullback (c j) * MvPowerSeries.X (coord F) ^ (j : ℕ)) ∘
+        Pi.map (fun _ ↦ e) =
+      e ∘ (fun c : Fin q → PowerSeries R ↦
+        ∑ j : Fin q, PowerSeries.X ^ (j : ℕ) * PowerSeries.expand q hq (c j)) ∘
+          Pi.map fun _ φ ↦ φ.subst ψ := by
+    funext c₀
+    simp only [Function.comp_apply, Pi.map_apply, map_sum, map_mul, map_pow, e,
+      pullback_toMvPowerSeries_of_nsmulSeries_eq_expand F hq hψ hp,
+      PowerSeries.toMvPowerSeries_X, mul_comm]
+  refine (Function.Bijective.of_comp_iff _ (.piMap fun _ ↦ he)).mp ?_
+  rw [hcomp]
+  exact he.comp ((PowerSeries.bijective_sum_X_pow_mul_expand q hq).comp (.piMap fun _ ↦ hψb))
+
+section Multiplicative
+
+variable {p : ℕ} [Fact p.Prime] [CharP R p]
+
+/-- In characteristic `p`, every series is uniquely `∑ j < p, [p]^*(c j) X ^ j` for `𝔾ₘ`, since
+`[p](X) = X ^ p`. -/
+private theorem bijective_sum_pullback_mul_X_pow_𝔾ₘ :
+    Function.Bijective
+      fun c : Fin p → MvPowerSeries (Fin (𝔾ₘ : FormalGroup R).toFormalLieGroup.dimension) R ↦
+        ∑ j, (p : (𝔾ₘ : FormalGroup R).toFormalLieGroup.End).pullback (c j) *
+          MvPowerSeries.X (coord 𝔾ₘ) ^ (j : ℕ) := by
+  refine bijective_sum_pullback_mul_X_pow _ (Fact.out : p.Prime).ne_zero PowerSeries.HasSubst.X'
+    ?_ ?_
+  · simpa only [← PowerSeries.map_algebraMap_eq_subst_X, Algebra.algebraMap_self,
+      PowerSeries.map_id] using Function.bijective_id
+  · simpa using nsmulSeries_𝔾ₘ_eq_X_pow_of_charP (R := R) p 1
+
+/-- **`𝔾ₘ` is `p`-divisible** over a commutative ring of prime characteristic `p`. -/
+theorem isPDivisible_toFormalLieGroup_𝔾ₘ :
+    (𝔾ₘ : FormalGroup R).toFormalLieGroup.IsPDivisible p :=
+  (FormalLieGroup.isPDivisible_iff_exists_bijective _ p).mpr
+    ⟨_, _, bijective_sum_pullback_mul_X_pow_𝔾ₘ⟩
+
+/-- **`𝔾ₘ` has height one** over a commutative ring of prime characteristic `p`. -/
+@[simp]
+theorem height_toFormalLieGroup_𝔾ₘ :
+    (𝔾ₘ : FormalGroup R).toFormalLieGroup.height p = 1 := by
+  have hp : p.Prime := Fact.out
+  have : Nontrivial R := CharP.nontrivial_of_char_ne_one hp.ne_one
+  rw [FormalLieGroup.height_eq_of_bijective _ p bijective_sum_pullback_mul_X_pow_𝔾ₘ,
+    Nat.log_eq_one_iff'.mpr ⟨le_rfl, by nlinarith [hp.one_lt]⟩]
+
+end Multiplicative
+
 end CommRing
 
 variable {K : Type*} [Field K] {p : ℕ} [CharP K p] (F : FormalGroup K) [F.IsComm]
 
-section Prime
-
-variable [Fact p.Prime]
-
-/-- At finite height `h`, the pullback along `[p]` is substitution of the invertible height
-factor `ψ` followed by expansion `X ↦ X ^ (p ^ h)`. -/
-private theorem pullback_toMvPowerSeries_of_height_eq {h : ℕ} (hh : F.height p = h)
-    (φ : PowerSeries K) :
-    (p : F.toFormalLieGroup.End).pullback (φ.toMvPowerSeries (coord F)) =
-      PowerSeries.toMvPowerSeries (coord F)
-        (PowerSeries.expand (p ^ h) (pow_ne_zero h (Fact.out : p.Prime).ne_zero)
-          (φ.subst (F.heightFrobeniusIso hh).toHom.toPowerSeries)) := by
-  have hψ := (F.heightFrobeniusIso hh).toHom.hasSubst
-  have hX := PowerSeries.HasSubst.X_pow (R := K) (pow_ne_zero h (Fact.out : p.Prime).ne_zero)
-  -- `[p]_F = ψ(X ^ (p ^ h))`, so `φ([p]_F) = (φ ∘ ψ)(X ^ (p ^ h))`.
-  have hp : F.nsmulSeries p =
-      PowerSeries.expand (p ^ h) (pow_ne_zero h (Fact.out : p.Prime).ne_zero)
-        (F.heightFrobeniusIso hh).toHom.toPowerSeries := by
-    simpa [PowerSeries.X_subst, PowerSeries.expand_apply] using
-      F.subst_nsmulSeries_eq_subst_pow_heightFrobeniusIso hh (f := PowerSeries.X) (by simp)
-  rw [pullback_natCast_toFormalLieGroup_toMvPowerSeries, hp, PowerSeries.expand_apply,
-    PowerSeries.expand_apply, PowerSeries.subst_comp_subst_apply hψ hX]
-
 /-- At finite height `h`, every series is uniquely `∑ j < p ^ h, [p]^*(c j) X ^ j`. -/
-private theorem bijective_sum_pullback_mul_X_pow_of_height_eq {h : ℕ} (hh : F.height p = h) :
+private theorem bijective_sum_pullback_mul_X_pow_of_height_eq [Fact p.Prime] {h : ℕ}
+    (hh : F.height p = h) :
     Function.Bijective fun c : Fin (p ^ h) → MvPowerSeries (Fin F.toFormalLieGroup.dimension) K ↦
       ∑ j, (p : F.toFormalLieGroup.End).pullback (c j) * MvPowerSeries.X (coord F) ^ (j : ℕ) := by
   have hq := pow_ne_zero h (Fact.out : p.Prime).ne_zero
-  have : Subsingleton (Fin F.toFormalLieGroup.dimension) :=
-    Fin.subsingleton_iff_le_one.mpr (by simp)
-  let e := PowerSeries.toMvPowerSeries (R := K) (coord F)
-  have he : Function.Bijective e := PowerSeries.toMvPowerSeries_bijective _
-  let ψ := (F.heightFrobeniusIso hh).toHom.toPowerSeries
-  -- Substituting `ψ` is bijective, with inverse substituting the inverse series.
-  have hψ : Function.Bijective fun φ : PowerSeries K ↦ φ.subst ψ :=
-    Function.bijective_iff_has_inverse.mpr
+  refine F.bijective_sum_pullback_mul_X_pow hq (F.heightFrobeniusIso hh).toHom.hasSubst ?_ ?_
+  · -- Substituting `ψ` is bijective, with inverse substituting the inverse series.
+    exact Function.bijective_iff_has_inverse.mpr
       ⟨fun φ : PowerSeries K ↦ φ.subst (F.heightFrobeniusIso hh).invHom.toPowerSeries,
         congrFun (F.heightFrobeniusIso hh).left_inv, congrFun (F.heightFrobeniusIso hh).right_inv⟩
-  -- Precomposed with `e`, the map is `e ∘ S ∘ (substitute ψ)`, `S` the expansion basis map.
-  have hcomp : (fun c : Fin (p ^ h) → MvPowerSeries (Fin F.toFormalLieGroup.dimension) K ↦
-      ∑ j, (p : F.toFormalLieGroup.End).pullback (c j) * MvPowerSeries.X (coord F) ^ (j : ℕ)) ∘
-        Pi.map (fun _ ↦ e) =
-      e ∘ (fun c : Fin (p ^ h) → PowerSeries K ↦
-        ∑ j : Fin (p ^ h), PowerSeries.X ^ (j : ℕ) * PowerSeries.expand (p ^ h) hq (c j)) ∘
-          Pi.map fun _ φ ↦ φ.subst ψ := by
-    funext c₀
-    simp only [Function.comp_apply, Pi.map_apply, map_sum, map_mul, map_pow, e,
-      pullback_toMvPowerSeries_of_height_eq F hh, PowerSeries.toMvPowerSeries_X, ψ, mul_comm]
-  refine (Function.Bijective.of_comp_iff _ (.piMap fun _ ↦ he)).mp ?_
-  rw [hcomp]
-  exact he.comp ((PowerSeries.bijective_sum_X_pow_mul_expand (p ^ h) hq).comp
-    (.piMap fun _ ↦ hψ))
-
-end Prime
+  · simpa [PowerSeries.X_subst, PowerSeries.expand_apply] using
+      F.subst_nsmulSeries_eq_subst_pow_heightFrobeniusIso hh (f := PowerSeries.X) (by simp)
 
 /-- **Finite height gives `p`-divisibility.** If `F` has finite height `h`, then
 `F.toFormalLieGroup` is `p`-divisible. -/
@@ -173,16 +204,5 @@ theorem isPDivisible_toFormalLieGroup_iff :
   refine ⟨fun hdiv hh ↦ F.not_isPDivisible_toFormalLieGroup_of_height_eq_top hh hdiv, fun hh ↦ ?_⟩
   obtain ⟨h, hh⟩ := ENat.ne_top_iff_exists.mp hh
   exact F.isPDivisible_toFormalLieGroup_of_height_eq hh.symm
-
-/-- **`𝔾ₘ` is `p`-divisible** over a field of characteristic `p`. -/
-theorem isPDivisible_toFormalLieGroup_𝔾ₘ [Fact p.Prime] :
-    (𝔾ₘ : FormalGroup K).toFormalLieGroup.IsPDivisible p :=
-  isPDivisible_toFormalLieGroup_of_height_eq _ height_𝔾ₘ
-
-/-- **`𝔾ₘ` has height one** over a field of characteristic `p`. -/
-@[simp]
-theorem height_toFormalLieGroup_𝔾ₘ [Fact p.Prime] :
-    (𝔾ₘ : FormalGroup K).toFormalLieGroup.height p = 1 :=
-  height_toFormalLieGroup_of_height_eq _ height_𝔾ₘ
 
 end FormalGroup

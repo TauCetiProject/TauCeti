@@ -151,9 +151,11 @@ omit [DecidableEq σ] in
 /-- Viewing one-variable power series in the variable `i` is bijective when `i` is the only
 variable. -/
 theorem toMvPowerSeries_bijective [Subsingleton σ] (i : σ) :
-    Function.Bijective (toMvPowerSeries (R := R) i) :=
-  let _ : Unique σ := uniqueOfSubsingleton i
-  (MvPowerSeries.renameEquiv R (Equiv.ofUnique Unit σ)).bijective
+    Function.Bijective (toMvPowerSeries (R := R) i) := by
+  refine ⟨toMvPowerSeries_injective i, fun φ ↦ ⟨φ.rename fun _ ↦ (), ?_⟩⟩
+  have h : (fun _ : Unit ↦ i) ∘ (fun _ : σ ↦ ()) = id := Subsingleton.elim _ _
+  simp only [toMvPowerSeries_apply, MvPowerSeries.rename_rename, h, MvPowerSeries.rename_id,
+    AlgHom.id_apply]
 
 omit [DecidableEq σ] in
 /-- Substituting `χ(X_t)` for every variable `X_t` in a one-variable series `g` placed in the

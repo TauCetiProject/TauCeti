@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Data.Nat.Log
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.RingTheory.FormalGroup.Lie.End
+public import TauCeti.RingTheory.RingHom.Free
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.RingTheory.MvPowerSeries.Equiv
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.RingHom.Basis
 
 /-!
 # `p`-divisible formal Lie groups and their height
@@ -74,39 +75,16 @@ variable {R : Type*} [CommRing R] (F : FormalLieGroup R) (p : ℕ)
 as a module over itself through the pullback `[p]^* : φ ↦ φ([p](X))` along multiplication by
 `p`, is free of finite rank. -/
 def IsPDivisible : Prop :=
-  letI : Module (MvPowerSeries (Fin F.dimension) R) (MvPowerSeries (Fin F.dimension) R) :=
-    (p : F.End).pullback.toRingHom.toModule
-  Module.Free (MvPowerSeries (Fin F.dimension) R) (MvPowerSeries (Fin F.dimension) R) ∧
-    Module.Finite (MvPowerSeries (Fin F.dimension) R) (MvPowerSeries (Fin F.dimension) R)
+  (p : F.End).pullback.toRingHom.Free ∧ (p : F.End).pullback.toRingHom.Finite
 
 /-- The *height* of a commutative formal Lie group `F` at `p`: the base-`p` logarithm of the rank
 of its coordinate ring `R⟦X⟧` as a module over itself through `[p]^*`. When `F` is `p`-divisible
 of rank `p ^ h` with `p > 1`, this is `h`; it is `0` when the rank is not finite. -/
 noncomputable def height : ℕ :=
   letI : Module (MvPowerSeries (Fin F.dimension) R) (MvPowerSeries (Fin F.dimension) R) :=
-    (p : F.End).pullback.toRingHom.toModule
+    (p : F.End).pullback.toRingHom.toAlgebra.toModule
   Nat.log p (Module.finrank (MvPowerSeries (Fin F.dimension) R)
     (MvPowerSeries (Fin F.dimension) R))
-
-variable {F p} in
-/-- Series `bᵢ` such that every series is uniquely `∑ i, [p]^*(cᵢ) bᵢ` form a basis of the
-coordinate ring over itself through `[p]^*`. -/
-private noncomputable def basisOfBijective {r : ℕ}
-    {b : Fin r → MvPowerSeries (Fin F.dimension) R}
-    (hb : Function.Bijective fun c : Fin r → MvPowerSeries (Fin F.dimension) R ↦
-      ∑ i, (p : F.End).pullback (c i) * b i) :
-    letI : Module (MvPowerSeries (Fin F.dimension) R) (MvPowerSeries (Fin F.dimension) R) :=
-      (p : F.End).pullback.toRingHom.toModule
-    Module.Basis (Fin r) (MvPowerSeries (Fin F.dimension) R)
-      (MvPowerSeries (Fin F.dimension) R) :=
-  letI : Module (MvPowerSeries (Fin F.dimension) R) (MvPowerSeries (Fin F.dimension) R) :=
-    (p : F.End).pullback.toRingHom.toModule
-  .ofEquivFun (LinearEquiv.ofBijective
-    (Fintype.linearCombination (MvPowerSeries (Fin F.dimension) R) b) (by
-      convert hb using 1
-      funext c
-      rw [Fintype.linearCombination_apply]
-      exact Finset.sum_congr rfl fun i _ ↦ RingHom.toModule_smul _ (c i) (b i))).symm
 
 /-- **`p`-divisibility by a finite basis.** A formal Lie group `F` is `p`-divisible exactly when
 there are series `b₁, …, b_r` such that every series is uniquely of the form
@@ -116,9 +94,12 @@ theorem isPDivisible_iff_exists_bijective :
       Function.Bijective fun c : Fin r → MvPowerSeries (Fin F.dimension) R ↦
         ∑ i, (p : F.End).pullback (c i) * b i := by
   let _ : Module (MvPowerSeries (Fin F.dimension) R) (MvPowerSeries (Fin F.dimension) R) :=
-    (p : F.End).pullback.toRingHom.toModule
-  refine ⟨fun ⟨_, _⟩ ↦ ?_, fun ⟨r, b, hb⟩ ↦ ?_⟩
-  · -- Reindex a chosen basis by `Fin r`; its coordinate map is the displayed sum.
+    (p : F.End).pullback.toRingHom.toAlgebra.toModule
+  refine ⟨fun ⟨hfree, hfin⟩ ↦ ?_, fun ⟨r, b, hb⟩ ↦ ?_⟩
+  · have := (RingHom.free_iff _).mp hfree
+    have : Module.Finite (MvPowerSeries (Fin F.dimension) R) (MvPowerSeries (Fin F.dimension) R) :=
+      hfin
+    -- Reindex a chosen basis by `Fin r`; its coordinate map is the displayed sum.
     let B := (Module.Free.chooseBasis _ _).reindex
       (Fintype.equivFin (Module.Free.ChooseBasisIndex (MvPowerSeries (Fin F.dimension) R)
         (MvPowerSeries (Fin F.dimension) R)))
@@ -126,8 +107,10 @@ theorem isPDivisible_iff_exists_bijective :
     convert B.equivFun.symm.bijective using 1
     funext c
     rw [Module.Basis.equivFun_symm_apply]
-    exact Finset.sum_congr rfl fun i _ ↦ (RingHom.toModule_smul _ (c i) (B i)).symm
-  · exact ⟨.of_basis (basisOfBijective hb), .of_basis (basisOfBijective hb)⟩
+    exact Finset.sum_congr rfl fun i _ ↦ (RingHom.smul_toAlgebra _ (c i) (B i)).symm
+  · have hb' : Function.Bijective fun c : Fin r → MvPowerSeries (Fin F.dimension) R ↦
+        ∑ i, b i * (p : F.End).pullback.toRingHom (c i) := by simpa [mul_comm] using hb
+    exact ⟨.of_bijective_sum_mul b hb', .of_basis (RingHom.basisOfBijectiveSumMul _ b hb')⟩
 
 /-- **The height from a finite basis.** Over a nontrivial ring, if every series is uniquely of the
 form `∑ i, [p]^*(cᵢ) bᵢ` for `r` series `bᵢ`, then the height of `F` is `Nat.log p r`. -/
@@ -137,8 +120,9 @@ theorem height_eq_of_bijective [Nontrivial R] {r : ℕ}
       ∑ i, (p : F.End).pullback (c i) * b i) :
     F.height p = Nat.log p r := by
   let _ : Module (MvPowerSeries (Fin F.dimension) R) (MvPowerSeries (Fin F.dimension) R) :=
-    (p : F.End).pullback.toRingHom.toModule
-  rw [height, Module.finrank_eq_card_basis (basisOfBijective hb), Fintype.card_fin]
+    (p : F.End).pullback.toRingHom.toAlgebra.toModule
+  rw [height, Module.finrank_eq_card_basis (RingHom.basisOfBijectiveSumMul _ b
+    (by simpa [mul_comm] using hb)), Fintype.card_fin]
 
 variable {F}
 
@@ -154,16 +138,16 @@ private theorem pullback_eq_id_of_dimension_eq_zero (h : F.dimension = 0) :
 
 /-- **The zero-dimensional formal Lie group `Spf R` is `p`-divisible**: `[p]^*` is the identity,
 so the coordinate ring is free of rank one over itself. -/
-theorem isPDivisible_of_dimension_eq_zero (h : F.dimension = 0) : F.IsPDivisible p :=
-  (F.isPDivisible_iff_exists_bijective p).mpr ⟨1, fun _ ↦ 1, by
-    simpa [pullback_eq_id_of_dimension_eq_zero p h] using (Equiv.funUnique (Fin 1) _).bijective⟩
+theorem isPDivisible_of_dimension_eq_zero (h : F.dimension = 0) : F.IsPDivisible p := by
+  rw [IsPDivisible, pullback_eq_id_of_dimension_eq_zero p h]
+  exact ⟨.id _, .id _⟩
 
 /-- **The zero-dimensional formal Lie group `Spf R` has height zero.** -/
 theorem height_of_dimension_eq_zero (h : F.dimension = 0) : F.height p = 0 := by
   cases subsingleton_or_nontrivial R
   · -- Over the zero ring the coordinate ring is zero, of rank one by Mathlib's convention.
     let _ : Module (MvPowerSeries (Fin F.dimension) R) (MvPowerSeries (Fin F.dimension) R) :=
-      (p : F.End).pullback.toRingHom.toModule
+      (p : F.End).pullback.toRingHom.toAlgebra.toModule
     have : Subsingleton (MvPowerSeries (Fin F.dimension) R) :=
       inferInstanceAs (Subsingleton ((Fin F.dimension →₀ ℕ) → R))
     rw [height, Module.finrank_subsingleton, Nat.log_one_right]
@@ -210,19 +194,33 @@ private noncomputable def pullbackEquiv (f : Hom F G) (g : Hom G F) (hgf : g.com
   .ofAlgHom f.pullback g.pullback (by rw [← Hom.pullback_comp, hgf, Hom.pullback_id])
     (by rw [← Hom.pullback_comp, hfg, Hom.pullback_id])
 
+/-- The equivalence `pullbackEquiv` is the pullback along `f`. -/
+private theorem pullbackEquiv_apply (f : Hom F G) (g : Hom G F) (hgf : g.comp f = Hom.id F)
+    (hfg : f.comp g = Hom.id G) (φ : MvPowerSeries (Fin G.dimension) R) :
+    pullbackEquiv f g hgf hfg φ = f.pullback φ :=
+  AlgHom.congr_fun (AlgEquiv.toAlgHom_ofAlgHom _ _ _ _) φ
+
+/-- The pullback along an isomorphism of formal Lie groups is bijective. -/
+private theorem bijective_pullback (f : Hom F G) (g : Hom G F) (hgf : g.comp f = Hom.id F)
+    (hfg : f.comp g = Hom.id G) : Function.Bijective f.pullback :=
+  funext (pullbackEquiv_apply f g hgf hfg) ▸ (pullbackEquiv f g hgf hfg).bijective
+
 /-- `p`-divisibility transports along an isomorphism of formal Lie groups. -/
 private theorem IsPDivisible.of_comp_eq_id (f : Hom F G) (g : Hom G F)
     (hgf : g.comp f = Hom.id F) (hfg : f.comp g = Hom.id G) (hG : G.IsPDivisible p) :
     F.IsPDivisible p := by
-  obtain ⟨r, b, hb⟩ := (G.isPDivisible_iff_exists_bijective p).mp hG
-  let e := pullbackEquiv f g hgf hfg
-  have he (φ) : e φ = f.pullback φ := rfl
-  -- If the `bᵢ` form a basis for `G`, then the `f^*(bᵢ)` form a basis for `F`.
-  refine (F.isPDivisible_iff_exists_bijective p).mpr ⟨r, fun i ↦ f.pullback (b i), ?_⟩
-  convert e.bijective.comp (hb.comp (Function.Bijective.piMap fun _ ↦ e.symm.bijective)) using 1
-  funext c
-  simp only [Function.comp_apply, Pi.map_apply, he, map_sum, map_mul, pullback_pullback_natCast]
-  simp only [← he, AlgEquiv.apply_symm_apply]
+  have hf := bijective_pullback f g hgf hfg
+  have hg := bijective_pullback g f hfg hgf
+  -- `[p]_F = g ∘ [p]_G ∘ f`, so `[p]_F^* = f^* ∘ [p]_G^* ∘ g^*` with `f^*` and `g^*` bijective.
+  have hp : (p : F.End).pullback.toRingHom =
+      (f.pullback.toRingHom.comp (p : G.End).pullback.toRingHom).comp g.pullback.toRingHom := by
+    refine RingHom.ext fun φ ↦ ?_
+    have h : (p : F.End) = g.comp ((p : G.End).comp f) := by
+      rw [← Hom.comp_natCast, ← Hom.comp_assoc, hgf, Hom.id_comp]
+    simp [h]
+  rw [IsPDivisible, hp]
+  exact ⟨.comp (.of_bijective hg) (hG.1.comp (.of_bijective hf)),
+    .comp (.comp (.of_surjective _ hf.2) hG.2) (.of_surjective _ hg.2)⟩
 
 /-- **`p`-divisibility is invariant under isomorphism**: if `f : F → G` and `g : G → F` are
 mutually inverse homomorphisms of formal Lie groups, then `F` is `p`-divisible exactly when `G`
@@ -237,15 +235,15 @@ inverse homomorphisms of formal Lie groups, then `F` and `G` have the same heigh
 theorem height_eq_of_comp_eq_id (f : Hom F G) (g : Hom G F)
     (hgf : g.comp f = Hom.id F) (hfg : f.comp g = Hom.id G) : F.height p = G.height p := by
   let _ : Module (MvPowerSeries (Fin F.dimension) R) (MvPowerSeries (Fin F.dimension) R) :=
-    (p : F.End).pullback.toRingHom.toModule
+    (p : F.End).pullback.toRingHom.toAlgebra.toModule
   let _ : Module (MvPowerSeries (Fin G.dimension) R) (MvPowerSeries (Fin G.dimension) R) :=
-    (p : G.End).pullback.toRingHom.toModule
+    (p : G.End).pullback.toRingHom.toAlgebra.toModule
   let e := pullbackEquiv f g hgf hfg
   -- `f^*` is a bijection semilinear over itself for the two module structures.
   have hrank := rank_eq_of_equiv_equiv e e.toAddEquiv e.bijective fun c x ↦ by
-    refine (congrArg e (RingHom.toModule_smul _ c x)).trans ?_
-    refine Eq.trans ?_ (RingHom.toModule_smul _ (e c) (e x)).symm
-    exact (map_mul e _ _).trans (congrArg (· * e x) (pullback_pullback_natCast p f c))
+    refine (congrArg e (RingHom.smul_toAlgebra _ c x)).trans ?_
+    refine Eq.trans ?_ (RingHom.smul_toAlgebra _ (e c) (e x)).symm
+    simp [e, pullbackEquiv_apply, pullback_pullback_natCast]
   rw [height, height, Module.finrank, Module.finrank, hrank]
 
 end Iso
