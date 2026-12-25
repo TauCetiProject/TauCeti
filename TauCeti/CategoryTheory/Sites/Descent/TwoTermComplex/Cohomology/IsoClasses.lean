@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Sites.Descent.Gerbe.LocalCovers
 public import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe.Base
 public import TauCeti.CategoryTheory.Sites.Descent.TwoTermComplex.Cohomology.Basic
 public import TauCeti.CategoryTheory.Sites.Descent.TwoTermComplex.Picard
+public import TauCeti.CategoryTheory.Sites.SectionSheaf
 public import TauCeti.CategoryTheory.Sites.Whiskering
 
 /-!
@@ -44,12 +45,6 @@ noncomputable section
 universe w v u
 
 open CategoryTheory Limits Opposite Bicategory Pseudofunctor MonoidalCategory TauCeti.TwoTermComplex
-
-/-- The sheaf of sets underlying a sheaf of abelian groups, with sections lifted to the universe
-`max w v`, that of the morphisms of the fibres of the stacks `h¹/h⁰(K)`. -/
-abbrev CategoryTheory.Sheaf.sectionSheaf {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
-    (G : Sheaf J AddCommGrpCat.{w}) : Sheaf J (Type (max w v)) :=
-  (sheafCompose J uliftFunctor.{v, w}).obj ((sheafCompose J (forget AddCommGrpCat.{w})).obj G)
 
 namespace TauCeti.Stack.quotientGroupoidStack
 

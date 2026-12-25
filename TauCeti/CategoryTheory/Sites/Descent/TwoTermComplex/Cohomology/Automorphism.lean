@@ -23,8 +23,8 @@ of complexes. In other words the stack is banded by the sheaf `H⁰`
 map it induces on `H⁰`.
 
 For the unit of the Picard stack this identifies the sheaf of automorphisms of the unit with `H⁰`,
-naturally in `K` (`TauCeti.Stack.quotientGroupoidStack.unitAutomorphismIso`,
-`TauCeti.Stack.quotientGroupoidStack.unitAutomorphismIso_naturality`).
+naturally in `K` (`TauCeti.Stack.quotientGroupoidStack.tensorUnitAutomorphismIso`,
+`TauCeti.Stack.quotientGroupoidStack.tensorUnitAutomorphismIso_naturality`).
 
 The banding is constructed on the stack, not descended from `quotientGroupoid K`, because the fibres
 of `quotientGroupoid K` may live in smaller universes than those of the stack.
@@ -43,7 +43,6 @@ universe w v u
 
 open CategoryTheory Limits Opposite Bicategory Pseudofunctor MonoidalCategory TauCeti.TwoTermComplex
 open AddCommGrpCat (kerFunctor coe_kerFunctor_map_apply)
-open Sheaf (bandPresheaf bandPresheafMap)
 
 namespace TauCeti.Stack.quotientGroupoidStack
 
@@ -216,32 +215,31 @@ section Unit
 
 variable (J K U)
 
-/-- The unit of the Picard stack `h¹/h⁰(K)` over `U`, the zero section of `E¹`. -/
-abbrev unit : (quotientGroupoidStack K J).obj (.mk (op U)) :=
-  𝟙_ (Obj.{v} J (quotientGroupoid K) U)
-
 /-- **The automorphisms of the unit of `h¹/h⁰(K)` form the sheaf `H⁰`.** The sheaf of automorphisms
 of the unit over `U` (the underlying presheaf of `Pseudofunctor.automorphismGroup`) is the
 restriction of the cohomology sheaf `H⁰ = ker d` to `Over U`. -/
-def unitAutomorphismIso :
-    bandPresheaf.{w, v} (cohomologySheafZero J K) U ≅
-      (quotientGroupoidStack K J).automorphismPresheaf (unit J K U) :=
-  (banding J K).automorphismPresheafIso (unit J K U)
+def tensorUnitAutomorphismIso :
+    ((abelianSheafToGrpSheaf (J.over U)).obj ((cohomologySheafZero J K).over U)).obj ⋙
+        GrpCat.uliftFunctor.{v, w} ≅
+      (quotientGroupoidStack K J).automorphismPresheaf (tensorUnit J K U) :=
+  (banding J K).bandIsoAutomorphismPresheaf (tensorUnit J K U)
 
-/-- The isomorphism `unitAutomorphismIso` sends a section of `ker d` to translation of the pullback
-of the unit by it. -/
-@[simp]
-lemma unitAutomorphismIso_hom_app_asIso_hom (T : (Over U)ᵒᵖ)
+/-- The isomorphism `tensorUnitAutomorphismIso` sends a section of `ker d` to translation of the
+pullback of the unit by it. -/
+@[simp↓]
+lemma tensorUnitAutomorphismIso_hom_app_asIso_hom (T : (Over U)ᵒᵖ)
     (k : ULift.{v} (Multiplicative (K.obj (op T.unop.left)).hom.hom.ker)) :
-    (Aut.asIso ((unitAutomorphismIso J K U).hom.app T k)).hom =
+    (Aut.asIso ((tensorUnitAutomorphismIso J K U).hom.app T k)).hom =
       translate (Obj.pullObj T.unop.hom (𝟙_ (Obj.{v} J (quotientGroupoid K) U))) k.down.toAdd :=
-  congrArg (fun e ↦ (Aut.asIso e).hom) ((banding J K).automorphismPresheafIso_hom_app_apply _ T k)
+  congrArg (fun e ↦ (Aut.asIso e).hom)
+    ((banding J K).bandIsoAutomorphismPresheaf_hom_app_apply _ T k)
 
 variable {K} in
 /-- The comparison `mapFunctorε` of units, as an isomorphism from the unit of `h¹/h⁰(K')` to the
 image of the unit of `h¹/h⁰(K)` under the transformation induced by `φ : K ⟶ K'`. -/
-abbrev unitIso (φ : K ⟶ K') :
-    unit J K' U ≅ ((quotientGroupoidStackMap φ J).app (.mk (op U))).toFunctor.obj (unit J K U) :=
+abbrev mapFunctorεIso (φ : K ⟶ K') :
+    tensorUnit J K' U ≅
+      ((quotientGroupoidStackMap φ J).app (.mk (op U))).toFunctor.obj (tensorUnit J K U) :=
   letI e : 𝟙_ (Obj.{v} J (quotientGroupoid K') U) ≅
       Obj.mapObj (quotientGroupoidMap φ) (𝟙_ (Obj.{v} J (quotientGroupoid K) U)) :=
     asIso (mapFunctorε J U φ)
@@ -250,16 +248,19 @@ abbrev unitIso (φ : K ⟶ K') :
 variable {K} in
 /-- **Naturality of `H⁰`.** For a morphism `φ : K ⟶ K'` of complexes, the map from the automorphisms
 of the unit of `h¹/h⁰(K)` to those of the unit of `h¹/h⁰(K')`, given by the induced transformation
-and the comparison `unitIso` of units, is the map `H⁰(K) ⟶ H⁰(K')`. -/
-theorem unitAutomorphismIso_naturality (φ : K ⟶ K') :
-    (unitAutomorphismIso J K U).hom ≫
-      StrongTrans.automorphismPresheafMap (quotientGroupoidStackMap φ J) (unit J K U) ≫
-        ((quotientGroupoidStack K' J).automorphismPresheafIso (unitIso J U φ)).inv =
-      bandPresheafMap.{w, v} (cohomologySheafZeroMap J φ) U ≫ (unitAutomorphismIso J K' U).hom := by
+and the comparison `mapFunctorεIso` of units, is the map `H⁰(K) ⟶ H⁰(K')`. -/
+theorem tensorUnitAutomorphismIso_naturality (φ : K ⟶ K') :
+    (tensorUnitAutomorphismIso J K U).hom ≫
+      StrongTrans.automorphismPresheafMap (quotientGroupoidStackMap φ J) (tensorUnit J K U) ≫
+        ((quotientGroupoidStack K' J).automorphismPresheafIso (mapFunctorεIso J U φ)).inv =
+      Functor.whiskerRight ((abelianSheafToGrpSheaf (J.over U)).map
+        ((J.overPullback AddCommGrpCat U).map (cohomologySheafZeroMap J φ))).hom
+          GrpCat.uliftFunctor.{v, w} ≫ (tensorUnitAutomorphismIso J K' U).hom := by
   rw [← Category.assoc, Iso.comp_inv_eq, Category.assoc]
-  exact ((banding J K).automorphismPresheafIso_hom_comp_automorphismPresheafMap (banding J K')
-    (cohomologySheafZeroMap J φ) (quotientGroupoidStackMap φ J) (unit J K U)).trans
-    (congrArg (_ ≫ ·) ((banding J K').automorphismPresheafIso_hom_comp _).symm)
+  exact ((banding J K).bandIsoAutomorphismPresheaf_hom_comp_automorphismPresheafMap (banding J K')
+    (cohomologySheafZeroMap J φ) (quotientGroupoidStackMap φ J) (tensorUnit J K U)).trans
+    (congrArg (_ ≫ ·)
+      ((banding J K').bandIsoAutomorphismPresheaf_hom_comp_automorphismPresheafIso_hom _).symm)
 
 end Unit
 

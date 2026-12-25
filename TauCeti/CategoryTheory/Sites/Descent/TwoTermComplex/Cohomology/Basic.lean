@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Kernels
 public import TauCeti.Algebra.Category.Grp.ArrowKernel
 public import TauCeti.CategoryTheory.Sites.Descent.TwoTermComplex.Basic
 public import TauCeti.CategoryTheory.Sites.LocallyBijective
@@ -132,6 +133,7 @@ theorem isSheaf_cohomologyZero [(quotientGroupoid K).IsPrestack J] :
   apply Presheaf.isSheaf_of_isSheaf_comp _ _ (forget AddCommGrpCat)
   rw [isSheaf_iff_isSheaf_of_type]
   intro U R hR x hx
+  -- Sections of `cohomologyZero K` over `T` are by definition elements of `ker d` over `T`.
   obtain ⟨a, ha, hax⟩ := exists_ker_map_eq J hR
     (fun T g hg ↦ (show (K.obj (op T)).hom.hom.ker from x g hg).val)
     (fun T g hg ↦ (x g hg).property)
@@ -272,17 +274,14 @@ lemma cohomologySheafZeroι_comp : cohomologySheafZeroι d ≫ d = 0 :=
     (AddMonoidHom.ext fun a ↦ a.property)))
 
 /-- **`H⁰` is the kernel** of `d` in the category of abelian sheaves. -/
-def isLimitCohomologySheafZero :
+noncomputable def isLimitCohomologySheafZero :
     IsLimit (KernelFork.ofι (cohomologySheafZeroι d) (cohomologySheafZeroι_comp d)) :=
-  KernelFork.IsLimit.ofι _ _
-    (fun g hg ↦ ⟨{
-      app U := AddCommGrpCat.ofHom ((g.hom.app U).hom.codRestrict (d.hom.app U).hom.ker
-        fun a ↦ congr((($hg).hom.app U).hom a))
-      naturality _ _ f := AddCommGrpCat.hom_ext (AddMonoidHom.ext fun a ↦
-        Subtype.ext congr($(g.hom.naturality f).hom a)) }⟩)
-    (fun _ _ ↦ rfl)
-    (fun _ _ _ hm ↦ Sheaf.hom_ext_iff.2 (NatTrans.ext (funext fun U ↦ AddCommGrpCat.hom_ext
-      (AddMonoidHom.ext fun a ↦ Subtype.ext (congr((($hm).hom.app U).hom a))))))
+  -- Limits of sheaves are computed on sections, where the fork is Mathlib's `kernelCone`.
+  isLimitOfReflects (sheafToPresheaf J _) (evaluationJointlyReflectsLimits _ fun U ↦
+    (KernelFork.isLimitMapConeEquiv
+      (KernelFork.ofι (cohomologySheafZeroι d) (cohomologySheafZeroι_comp d))
+      (sheafToPresheaf J _ ⋙ (evaluation _ _).obj U)).symm
+      (AddCommGrpCat.kernelIsLimit (d.hom.app U)))
 
 variable [HasWeakSheafify J AddCommGrpCat.{w}]
 
@@ -302,28 +301,32 @@ lemma comp_cohomologySheafOneπ : d ≫ cohomologySheafOneπ d = 0 :=
   Sheaf.hom_ext_iff.2 (NatTrans.ext (funext fun _ ↦ AddCommGrpCat.hom_ext
     (AddMonoidHom.ext fun a ↦ toCohomologySheafOne_app_hom_apply_d J (ofHom d.hom) a)))
 
+/-- The projection `Q ⟶ Q ⧸ range d` onto the cohomology presheaf is a cokernel of `d : P ⟶ Q` in
+the category of abelian presheaves. -/
+private def isColimitToCohomologyOne {P Q : Cᵒᵖ ⥤ AddCommGrpCat.{w}} (d : P ⟶ Q) :
+    IsColimit (CokernelCofork.ofπ (f := d) (Z := cohomologyOne (ofHom d))
+      (toCohomologyOne (ofHom d)) (NatTrans.ext (funext fun U ↦
+        (AddCommGrpCat.cokernelCocone (d.app U)).condition))) :=
+  -- Colimits of presheaves are computed on sections, where the cofork is `cokernelCocone`.
+  evaluationJointlyReflectsColimits _ fun U ↦
+    (CokernelCofork.isColimitMapCoconeEquiv _ ((evaluation _ _).obj U)).symm
+      (AddCommGrpCat.cokernelIsColimit (d.app U))
+
 /-- **`H¹` is the cokernel** of `d` in the category of abelian sheaves. -/
 noncomputable def isColimitCohomologySheafOne :
     IsColimit (CokernelCofork.ofπ (cohomologySheafOneπ d) (comp_cohomologySheafOneπ d)) :=
+  letI h := isColimitToCohomologyOne d.hom
   -- A morphism `g : B ⟶ Z` with `d ≫ g = 0` factors through the presheaf cokernel.
-  have le_ker {Z : Sheaf J AddCommGrpCat.{w}} (g : B ⟶ Z) (hg : d ≫ g = 0) (U : Cᵒᵖ) :
-      (d.hom.app U).hom.range ≤ (g.hom.app U).hom.ker := by
-    rintro _ ⟨a, rfl⟩
-    exact congr((($hg).hom.app U).hom a)
-  letI desc {Z : Sheaf J AddCommGrpCat.{w}} (g : B ⟶ Z) (hg : d ≫ g = 0) :
-      cohomologyOne (ofHom d.hom) ⟶ Z.obj :=
-    { app U := AddCommGrpCat.ofHom (QuotientAddGroup.lift _ (g.hom.app U).hom (le_ker g hg U))
-      naturality U V f := AddCommGrpCat.hom_ext (QuotientAddGroup.addMonoidHom_ext _
-        (AddMonoidHom.ext fun b ↦ congr($(g.hom.naturality f).hom b))) }
+  letI c {Z : Sheaf J AddCommGrpCat.{w}} (g : B ⟶ Z) (hg : d ≫ g = 0) : CokernelCofork d.hom :=
+    CokernelCofork.ofπ g.hom congr(($hg).hom)
   CokernelCofork.IsColimit.ofπ _ _
-    (fun {Z} g hg ↦ ⟨sheafifyLift J (desc g hg) Z.property⟩)
-    (fun {Z} g hg ↦ Sheaf.hom_ext_iff.2 ((Category.assoc _ _ _).trans
+    (fun {Z} g hg ↦ ⟨sheafifyLift J (h.desc (c g hg)) Z.property⟩)
+    (fun g hg ↦ Sheaf.hom_ext_iff.2 ((Category.assoc _ _ _).trans
       ((congrArg (toCohomologyOne _ ≫ ·) (toSheafify_sheafifyLift J _ _)).trans
-        (NatTrans.ext (funext fun U ↦ AddCommGrpCat.hom_ext
-          (QuotientAddGroup.lift_comp_mk' _ _ (le_ker g hg U)))))))
-    (fun {Z} g hg m hm ↦ Sheaf.hom_ext_iff.2 (sheafifyLift_unique J _ _ _
-      (NatTrans.ext (funext fun U ↦ AddCommGrpCat.hom_ext (QuotientAddGroup.addMonoidHom_ext _
-        (AddMonoidHom.ext fun b ↦ congr((($hm).hom.app U).hom b)))))))
+        (h.fac (c g hg) .one))))
+    (fun g hg _ hm ↦ Sheaf.hom_ext_iff.2 (sheafifyLift_unique J _ _ _
+      (Cofork.IsColimit.hom_ext h (((Category.assoc _ _ _).symm.trans congr(($hm).hom)).trans
+        (h.fac (c g hg) .one).symm))))
 
 end OfHom
 

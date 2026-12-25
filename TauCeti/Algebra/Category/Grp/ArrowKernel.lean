@@ -22,7 +22,10 @@ elements of kernels and cosets.
 Mathlib's functors `CategoryTheory.Limits.ker` and `CategoryTheory.Limits.coker` on `Arrow C` are
 defined in every category with kernels and cokernels, by a choice of limits and colimits. Their
 values on a homomorphism of abelian groups are only isomorphic to `ker d` and to the quotient by
-`range d`.
+`range d`. For a single homomorphism `d`, Mathlib's `AddCommGrpCat.kernelCone` and
+`AddCommGrpCat.cokernelCocone` have the same subgroup and quotient group as their points, and
+`AddCommGrpCat.kernelIsLimit` and `AddCommGrpCat.cokernelIsColimit` give their universal
+properties; the functors of this file add the action of morphisms of arrows.
 -/
 
 public section

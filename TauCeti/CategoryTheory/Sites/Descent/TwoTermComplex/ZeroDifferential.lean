@@ -66,7 +66,7 @@ def cohomologySheafZeroInDegreeZeroIso (P : Sheaf J AddCommGrpCat.{w}) :
   (fullyFaithfulSheafToPresheaf J _).preimageIso (NatIso.ofComponents
     (fun _ ↦ AddEquiv.toAddCommGrpIso
       { toFun a := a.val
-        invFun a := ⟨a, rfl⟩
+        invFun a := ⟨a, Subsingleton.elim _ _⟩
         left_inv _ := rfl
         right_inv _ := rfl
         map_add' _ _ := rfl }) fun _ ↦ rfl)
@@ -88,12 +88,19 @@ lemma coe_cohomologySheafZeroInDegreeZeroIso_inv_hom_app_hom_apply (P : Sheaf J 
       ((cohomologySheafZeroInDegreeZeroIso P).inv.hom.app U).hom a).val = a :=
   (rfl)
 
+/-- The differential of the complex given by the zero morphism `P ⟶ Q` vanishes on sections. -/
+lemma ofHom_zero_obj_hom_apply (P Q : Sheaf J AddCommGrpCat.{w}) (U : Cᵒᵖ)
+    (a : ((ofHom (0 : P ⟶ Q).hom).obj U).left) :
+    ((ofHom (0 : P ⟶ Q).hom).obj U).hom.hom a = 0 :=
+  have h : (0 : P ⟶ Q).hom = 0 := (sheafToPresheaf J AddCommGrpCat.{w}).map_zero P Q
+  congr((($h).app U).hom a)
+
 /-- For the zero morphism `P ⟶ Q`, the identification `ofHomRight` of degree one with `Q` vanishes
 on the range of the differential. -/
 lemma ofHomRight_zero_app_hom_apply_d (P Q : Sheaf J AddCommGrpCat.{w}) (U : Cᵒᵖ)
     (a : ((ofHom (0 : P ⟶ Q).hom).obj U).left) :
-    ((ofHomRight (0 : P ⟶ Q).hom).app U).hom (((ofHom (0 : P ⟶ Q).hom).obj U).hom.hom a) = 0 :=
-  ofHomRight_app_hom_apply _ U _
+    ((ofHomRight (0 : P ⟶ Q).hom).app U).hom (((ofHom (0 : P ⟶ Q).hom).obj U).hom.hom a) = 0 := by
+  rw [ofHom_zero_obj_hom_apply, map_zero]
 
 end TauCeti.TwoTermComplex
 
@@ -134,8 +141,9 @@ lemma objEquiv_zeroFst_app_obj {U : C}
 /-- The morphism of complexes from `0 : P ⟶ Q` to `P ⟶ 0` which is the identity in degree zero. -/
 @[expose, simps]
 def zeroToInDegreeZero : ofHom (0 : P ⟶ Q).hom ⟶ inDegreeZero P.obj where
-  app U := Arrow.homMk (𝟙 _) 0 (by ext; rfl)
-  naturality _ _ _ := by ext <;> rfl
+  app U := Arrow.homMk (𝟙 _) 0 (by ext; exact Subsingleton.elim _ _)
+  naturality _ _ _ := Arrow.hom_ext _ _ ((Category.comp_id _).trans (Category.id_comp _).symm)
+    (by ext; exact Subsingleton.elim _ _)
 
 open scoped StrongTrans in
 /-- The second projection of the stack `[Q/P]` of the zero morphism `P ⟶ Q`, to the stack
@@ -187,7 +195,9 @@ private lemma exists_mapFunctor_map_eq {U : C}
       Obj.mapObj (quotientGroupoidMap (zeroToInDegreeZero P Q)) B) :
     ∃ φ : A ⟶ B, (Obj.mapFunctor J (quotientGroupoidMap (zeroToInDegreeZero P Q)) U).map φ = ψ := by
   refine ⟨homOfLabel (fun T i j a b h ↦ localLabel ψ a b h)
-    (fun T i j a b h ↦ (zero_add _).trans (map_sec_eq_of_attachedSection_eq e a b h))
+    (fun T i j a b h ↦
+      ((congrArg (· + _) (ofHom_zero_obj_hom_apply P Q _ (localLabel ψ a b h))).trans
+        (zero_add _)).trans (map_sec_eq_of_attachedSection_eq e a b h))
     (fun T i j a b h T' g ↦ map_localLabel ψ a b h g)
     (fun T i i' j j' a a' b b' h h' ha hb ↦ ?_), hom_ext fun T i j a b h ↦ ?_⟩
   · have h₁ := transition_add_localLabel ψ a a' b' ha h'
@@ -208,7 +218,8 @@ private lemma exists_attachedSection_eq {U : C} (s : Q.obj.obj (op U))
   let A : Obj.{v} J (quotientGroupoid (ofHom (0 : P ⟶ Q).hom)) U :=
     ofCocycle B.f B.mem (fun i ↦ (Q.obj.map (B.f i).op).hom s)
       (fun _ _ _ a b h ↦ transition B a b h)
-      (fun T i j a b h ↦ (zero_add _).trans (by
+      (fun T i j a b h ↦ ((congrArg (· + _)
+          (ofHom_zero_obj_hom_apply P Q _ (transition B a b h))).trans (zero_add _)).trans (by
         have e (k : B.ι) (c : T ⟶ B.X k) : (Q.obj.map c.op).hom ((Q.obj.map (B.f k).op).hom s) =
             (Q.obj.map (c ≫ B.f k).op).hom s := by simp
         exact (e i a).trans ((congrArg (fun q : T ⟶ U ↦ (Q.obj.map q.op).hom s) h).trans
