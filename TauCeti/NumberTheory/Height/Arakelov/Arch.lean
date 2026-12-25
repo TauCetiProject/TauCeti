@@ -33,11 +33,12 @@ and `height2` is invariant under scaling by `K^×` (`TauCeti.height2_smul`), the
 nonnegative and invariant under scaling; `TauCeti.absoluteHeight2_eq` identifies `height2` with
 the absolute Euclidean height `TauCeti.absoluteHeight2`.
 
-For a family of algebraic integers the finite terms are at most zero. So `arch f ≥ 0`
-(`TauCeti.arch_nonneg`), and adding the finite terms at any finite set of finite places bounds
-`log₂ height2 f` from above (`TauCeti.logb_height2_le_arch_add_sum`). These are the forms in
-which the archimedean size of an integral tensor enters bounds proved with the product formula,
-whose logarithmic form is `TauCeti.GlobalNumberFields.finsum_log_normAbs`.
+For a family of algebraic integers the finite terms are at most zero. So `arch f` plus the finite
+terms at any finite set of finite places bounds `log₂ height2 f` from above
+(`TauCeti.logb_height2_le_arch_add_sum`), and in particular `arch f ≥ 0`
+(`TauCeti.arch_nonneg`). These are the forms in which the archimedean size of an integral tensor
+enters bounds proved with the product formula, whose logarithmic form is
+`TauCeti.GlobalNumberFields.finsum_log_normAbs`.
 
 ## Main definitions
 
@@ -51,9 +52,9 @@ whose logarithmic form is `TauCeti.GlobalNumberFields.finsum_log_normAbs`.
   in terms of `archNorm` and `normAbs`.
 * `TauCeti.logb_height2`: `log₂ height2 f = arch f + ∑_{v finite} log₂ max_i |f i|_v`.
 * `TauCeti.arch_smul`: `arch (c • f) = ∑_w log₂ |c|_w + arch f`.
-* `TauCeti.arch_nonneg`: `arch f ≥ 0` for a family of algebraic integers.
 * `TauCeti.logb_height2_le_arch_add_sum`: for a family of algebraic integers and a finite set `S`
   of finite places, `log₂ height2 f ≤ arch f + ∑_{v ∈ S} log₂ max_i |f i|_v`.
+* `TauCeti.arch_nonneg`: `arch f ≥ 0` for a family of algebraic integers.
 
 ## References
 
@@ -140,25 +141,6 @@ theorem arch_smul {c : K} (hc : c ≠ 0) {f : κ → K} (hf : f ≠ 0) :
     logb_mul (InfinitePlace.pos_iff.mpr hc).ne' (InfinitePlace.archNorm_pos_iff.mpr hf).ne',
     normAbs_inr, logb_rpow_eq_mul_logb_of_pos (InfinitePlace.pos_iff.mpr hc), mul_add]
 
-/-- The archimedean size of a family of algebraic integers is nonnegative. For a nonzero entry
-`x`, `arch f` is at least `∑_w n_w log₂ |x|_w`, which is nonnegative by the product formula. -/
-theorem arch_nonneg {f : κ → K} (hf : ∀ i, IsIntegral ℤ (f i)) : 0 ≤ arch f := by
-  rcases eq_or_ne f 0 with rfl | hne
-  · simp
-  obtain ⟨i, hi : f i ≠ 0⟩ := Function.ne_iff.mp hne
-  obtain ⟨y, hy⟩ : ∃ y : 𝓞 K, algebraMap (𝓞 K) K y = f i :=
-    ⟨⟨f i, hf i⟩, RingOfIntegers.map_mk _ _⟩
-  have h := GlobalNumberFields.neg_sum_log_normAbs_inr_le_sum_log_normAbs_inl y ∅
-  simp only [sum_empty, neg_nonpos, hy, GlobalNumberFields.log_normAbs_inr] at h
-  rw [arch_def]
-  calc 0 ≤ (∑ w : InfinitePlace K, (w.mult : ℝ) / finrank ℚ K * log (w (f i))) / log 2 :=
-        div_nonneg h (log_nonneg one_le_two)
-    _ = ∑ w : InfinitePlace K, (w.mult : ℝ) / finrank ℚ K * logb 2 (w (f i)) := by
-        simp_rw [sum_div, mul_div_assoc, log_div_log]
-    _ ≤ _ := sum_le_sum fun w _ ↦ mul_le_mul_of_nonneg_left
-        (logb_le_logb_of_le one_lt_two (InfinitePlace.pos_iff.mpr hi)
-          (w.apply_le_archNorm f i)) (by positivity)
-
 /-- The Euclidean height as a product over the places: the infinite factors are
 `‖f‖_w ^ (mult w / [K : ℚ])`, and the finite factors are the largest degree-normalized absolute
 values `max_i |f i|_v`. -/
@@ -215,8 +197,7 @@ theorem logb_height2_le_arch_add_sum {f : κ → K} (hf : ∀ i, IsIntegral ℤ 
   have hle (v : HeightOneSpectrum (𝓞 K)) : logb 2 (⨆ i, normAbs (.inl v) (f i)) ≤ 0 := by
     refine logb_nonpos one_lt_two (Real.iSup_nonneg fun i ↦ normAbs_nonneg _ _) <|
       Real.iSup_le (fun i ↦ ?_) zero_le_one
-    obtain ⟨y, hy⟩ : ∃ y : 𝓞 K, algebraMap (𝓞 K) K y = f i :=
-      ⟨⟨f i, hf i⟩, RingOfIntegers.map_mk _ _⟩
+    obtain ⟨y, hy⟩ := (IsIntegralClosure.isIntegral_iff (A := 𝓞 K)).mp (hf i)
     rw [← hy, GlobalNumberFields.normAbs_apply]
     exact rpow_le_one (GlobalNumberFields.normalizedAbsValue_nonneg _ _)
       (GlobalNumberFields.normalizedAbsValue_inl_algebraMap_le_one v y) (by positivity)
@@ -229,5 +210,14 @@ theorem logb_height2_le_arch_add_sum {f : κ → K} (hf : ∀ i, IsIntegral ℤ 
   rw [logb_height2, finsum_eq_finsetSum_of_support_subset _ (s := S ∪ hfin.toFinset)
     fun v hv ↦ mem_union_right S (hfin.mem_toFinset.mpr hv)]
   exact add_le_add_right (sum_le_sum_of_subset_of_nonpos subset_union_left fun v _ _ ↦ hle v) _
+
+/-- The archimedean size of a family of algebraic integers is nonnegative. For a nonzero family it
+is at least the logarithmic Euclidean height (`TauCeti.logb_height2_le_arch_add_sum` with no finite
+places), which is nonnegative. -/
+theorem arch_nonneg {f : κ → K} (hf : ∀ i, IsIntegral ℤ (f i)) : 0 ≤ arch f := by
+  rcases eq_or_ne f 0 with rfl | hne
+  · exact arch_zero.ge
+  · simpa using (logb_nonneg one_lt_two (one_le_height2_of_ne_zero hne)).trans
+      (logb_height2_le_arch_add_sum hf ∅)
 
 end TauCeti
