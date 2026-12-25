@@ -373,7 +373,7 @@ private theorem exists_eq_gaussWeierstrass_of_one_lt (hT : 0 < T) (hc : 1 < 4 * 
       (by linarith [hs.2]) hcT x).symm
   have hcl : ClusterPt (G ρ) (𝓝 (u t x)) :=
     (hρ.map hG.continuousAt tendsto_map).mono (by rw [map_map]; exact hlim)
-  rw [← eq_of_nhds_neBot hcl, gaussWeierstrass_def,
+  rw [← eq_of_nhds_neBot hcl.neBot, gaussWeierstrass_def,
     TauCeti.MeasureTheory.integral_withDensity_ofReal hw hw₀]
   simp only [G, smul_eq_mul, mul_comm]
 

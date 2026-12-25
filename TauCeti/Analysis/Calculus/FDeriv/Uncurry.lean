@@ -27,9 +27,9 @@ derivative in the scalar variable `τ` is jointly continuous, then `↿U` is joi
 ## Main results
 
 * `TauCeti.hasStrictFDerivAt_uncurry_of_hasDerivAt_of_hasFDerivAt`: the strict derivative of `↿U`.
-* `TauCeti.continuous_uncurry_of_hasDerivAt_of_hasFDerivAt`: `↿U` is jointly continuous.
 * `TauCeti.continuousOn_uncurry_of_hasDerivAt`: `↿U` is jointly continuous on `S ×ˢ V` for open
   `S`, assuming only continuity in `x` and joint continuity of the derivative in `τ`.
+* `TauCeti.continuous_uncurry_of_hasDerivAt`: the global version, `↿U` is jointly continuous.
 -/
 
 public section
@@ -57,15 +57,6 @@ theorem hasStrictFDerivAt_uncurry_of_hasDerivAt_of_hasFDerivAt {p : 𝕜 × E}
   hasStrictFDerivAt_uncurry_coprod (f₁ := fun τ x ↦ ContinuousLinearMap.toSpanSingleton 𝕜 (g τ x))
     (hUt.mono fun _ h ↦ h.hasFDerivAt) hUx
     ((ContinuousLinearMap.toSpanSingletonLIE 𝕜 G).continuous.continuousAt.comp hg) hDU
-
-/-- A map `U τ x` with jointly continuous derivative in the scalar variable `τ` and jointly
-continuous Fréchet derivative in `x` is jointly continuous in `(τ, x)`. -/
-theorem continuous_uncurry_of_hasDerivAt_of_hasFDerivAt (hg : Continuous ↿g)
-    (hDU : Continuous ↿DU) (hUt : ∀ τ x, HasDerivAt (U · x) (g τ x) τ)
-    (hUx : ∀ τ x, HasFDerivAt (U τ) (DU τ x) x) : Continuous ↿U :=
-  continuous_iff_continuousAt.2 fun _ ↦
-    (hasStrictFDerivAt_uncurry_of_hasDerivAt_of_hasFDerivAt (.of_forall fun q ↦ hUt q.1 q.2)
-      (.of_forall fun q ↦ hUx q.1 q.2) hg.continuousAt hDU.continuousAt).continuousAt
 
 end Differentiable
 
@@ -107,6 +98,14 @@ theorem continuousOn_uncurry_of_hasDerivAt (hS : IsOpen S) (hU : ∀ τ ∈ S, C
   exact mem_of_superset (inter_mem (nhdsWithin_le_nhds
     (prod_mem_nhds (Metric.closedBall_mem_nhds τ₀ hr) hW)) self_mem_nhdsWithin)
     fun _ hz ↦ ⟨hz.1.1, hz.1.2, hz.2.2⟩
+
+/-- A map `U τ x` which is continuous in `x` for each `τ`, and has a jointly continuous derivative
+`g τ x` in the scalar variable `τ`, is jointly continuous in `(τ, x)`. -/
+theorem continuous_uncurry_of_hasDerivAt (hU : ∀ τ, Continuous (U τ))
+    (hUt : ∀ τ x, HasDerivAt (U · x) (g τ x) τ) (hg : Continuous ↿g) : Continuous ↿U := by
+  rw [← continuousOn_univ, ← Set.univ_prod_univ]
+  exact continuousOn_uncurry_of_hasDerivAt isOpen_univ (fun τ _ ↦ (hU τ).continuousOn)
+    (fun τ _ x _ ↦ hUt τ x) hg.continuousOn
 
 end Continuous
 
