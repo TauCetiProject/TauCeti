@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGene
 public import TauCeti.RingTheory.Valuation.ZariskiRiemann
 
 /-!
-# The Zariski–Riemann space `ZR(K/A)` is a Jacobson space
+# The Zariski–Riemann space `ZR(K/A)` and its closed points
 
 Let `K` be a field. A point of the valuation spectrum `Spv K` is determined by its valuation
 subring (`TauCeti.ValuationSpectrum.valuationSubring_valuation_injective`), so `Spv K` is the
@@ -32,7 +32,9 @@ subring contains `s`. This is the existence of closed points from
 Consequently `ZR(K/k)` is a Jacobson space: every nonempty locally closed subset contains a closed
 point. Sheaves on `ZR(K/k)` are therefore detected at closed points, by
 `TauCeti.Topology.Sheaves.Stalks.ClosedPoints`. The space `ZR(K/k)` is the underlying space of a
-compactified geometric point in the étale cohomology of diamonds.
+compactified geometric point in the étale cohomology of diamonds. For general `A` the space
+`ZR(K/A)` need not be Jacobson: for `A = ℤ_(p)` and `K = ℚ`, its generic point is open but not
+closed.
 
 ## Main definitions
 
@@ -43,8 +45,6 @@ compactified geometric point in the étale cohomology of diamonds.
 
 * `TauCeti.ValuationSpectrum.isTopologicalBasis_setOf_subset_valuationSubring`: over a field `K`,
   the sets of points whose valuation subring contains a finite set form a basis of `Spv K`.
-* `TauCeti.ValuationSpectrum.specializes_iff_valuationSubring_le`: over a field, `v ⤳ w` if and
-  only if the valuation subring of `w` is contained in that of `v`.
 * `TauCeti.ValuationSpectrum.zariskiRiemann.isClosed_singleton_iff_minimal`: the closed points of
   `ZR(K/A)` are the points whose valuation subring is minimal among those containing the image
   of `A`.
@@ -75,68 +75,35 @@ section Field
 
 variable {K : Type*} [Field K]
 
-/-- An element lies in the valuation subring of a point of `Spv K` if and only if its valuation is
-at most `1`. -/
-theorem mem_valuationSubring_iff_vle {w : Spv K} {x : K} :
-    x ∈ w.valuation.valuationSubring ↔ w.toValuativeRel.vle x 1 := by
-  rw [Valuation.mem_valuationSubring_iff, ← map_one w.valuation, valuation_le_iff]
-
-/-- Over a field, the basic open set `{v | v(f) ≤ v(s) ≠ 0}` with `s ≠ 0` is the set of points
-whose valuation subring contains `f / s`. -/
-theorem mem_basicOpen_iff_mul_inv_mem {w : Spv K} {f s : K} (hs : s ≠ 0) :
-    w ∈ basicOpen f s ↔ f * s⁻¹ ∈ w.valuation.valuationSubring := by
-  have hs' : w.valuation s ≠ 0 := (Valuation.ne_zero_iff _).mpr hs
-  rw [mem_basicOpen_iff, ← valuation_le_iff, ← valuation_le_iff, map_zero,
-    Valuation.mem_valuationSubring_iff, map_mul, map_inv₀, ← div_eq_mul_inv,
-    div_le_one₀ (pos_iff_ne_zero.mpr hs'), and_iff_left (not_le.mpr (pos_iff_ne_zero.mpr hs'))]
-
 /-- **A basis of the valuation spectrum of a field.** The sets of points of `Spv K` whose valuation
 subring contains a finite set `s ⊆ K` form a basis of the topology of `Spv K`. -/
 theorem isTopologicalBasis_setOf_subset_valuationSubring :
     IsTopologicalBasis (Set.range fun s : Finset K ↦
       {w : Spv K | (s : Set K) ⊆ w.valuation.valuationSubring}) := by
   classical
-  refine isTopologicalBasis_of_isOpen_of_nhds ?_ fun w U hwU hU ↦ ?_
-  · rintro _ ⟨s, rfl⟩
-    -- the set of points containing `s` is the finite intersection of the basic opens `v(t) ≤ 1`
-    have hs : {w : Spv K | (s : Set K) ⊆ w.valuation.valuationSubring} =
-        ⋂ t ∈ s, basicOpen t 1 := by
+  refine isTopologicalBasis_of_subbasis_of_finiteInter (le_antisymm ?_ ?_) ⟨⟨∅, by simp⟩, ?_⟩
+  · -- the set of points containing `s` is the rational open `{v | v(t) ≤ 1 for t ∈ s}`
+    refine le_generateFrom ?_
+    rintro _ ⟨s, rfl⟩
+    have hs : {w : Spv K | (s : Set K) ⊆ w.valuation.valuationSubring} = basicOpenFinset s 1 := by
       ext w
-      simp only [Set.mem_ofPred_eq, Set.mem_iInter, basicOpen_one_right, Set.subset_def,
-        SetLike.mem_coe, mem_valuationSubring_iff_vle]
-    exact (congrArg IsOpen hs).mpr (isOpen_biInter_finset fun t _ ↦ isOpen_basicOpen t 1)
-  -- induction on the generation of the topology by the basic opens
-  rw [instTopologicalSpace_eq_generateFrom] at hU
-  induction hU generalizing w with
-  | basic U hU =>
-    obtain ⟨f, s, rfl⟩ := hU
-    have hs : s ≠ 0 := by
-      rintro rfl
-      exact ((mem_basicOpen_iff _ _ _).mp hwU).2 (w.toValuativeRel.vle_refl 0)
-    refine ⟨_, ⟨{f * s⁻¹}, rfl⟩, ?_, fun v hv ↦ ?_⟩
-    · simpa using (mem_basicOpen_iff_mul_inv_mem hs).mp hwU
-    · exact (mem_basicOpen_iff_mul_inv_mem hs).mpr (by simpa using hv)
-  | univ => exact ⟨_, ⟨∅, rfl⟩, by simp, Set.subset_univ _⟩
-  | inter U V _ _ ihU ihV =>
-    obtain ⟨_, ⟨s, rfl⟩, hws, hsU⟩ := ihU w hwU.1
-    obtain ⟨_, ⟨t, rfl⟩, hwt, htV⟩ := ihV w hwU.2
-    refine ⟨_, ⟨s ∪ t, rfl⟩, ?_, fun v hv ↦ ?_⟩
-    · simpa [Set.union_subset_iff] using And.intro hws hwt
-    · simp only [Set.mem_ofPred_eq, Finset.coe_union, Set.union_subset_iff] at hv
-      exact ⟨hsU hv.1, htV hv.2⟩
-  | sUnion S _ ih =>
-    obtain ⟨U, hUS, hwU⟩ := hwU
-    obtain ⟨_, ⟨s, rfl⟩, hws, hsU⟩ := ih U hUS w hwU
-    exact ⟨_, ⟨s, rfl⟩, hws, hsU.trans (Set.subset_sUnion_of_mem hUS)⟩
-
-/-- **Specialization over a field is reverse inclusion of valuation subrings.** A point `v` of
-`Spv K` specializes to `w`, that is, `w` lies in the closure of `v`, if and only if the valuation
-subring of `w` is contained in that of `v`. -/
-theorem specializes_iff_valuationSubring_le {v w : Spv K} :
-    v ⤳ w ↔ w.valuation.valuationSubring ≤ v.valuation.valuationSubring := by
-  have h := ofValuation_valuation_specializes_iff (O := v.valuation.valuationSubring)
-    (W := w.valuation.valuationSubring)
-  rwa [ofValuation_valuationSubring_valuation, ofValuation_valuationSubring_valuation] at h
+      simp only [Set.mem_ofPred_eq, Set.subset_def, SetLike.mem_coe, mem_valuationSubring_iff_vle,
+        mem_basicOpenFinset_iff, w.toValuativeRel.not_vle_one_zero, not_false_eq_true, and_true]
+    exact (congrArg IsOpen hs).mpr (isOpen_basicOpenFinset s 1)
+  · -- a basic open is empty or the set of points containing one element
+    rw [instTopologicalSpace_eq_generateFrom]
+    refine le_generateFrom ?_
+    rintro _ ⟨f, s, rfl⟩
+    rcases eq_or_ne s 0 with rfl | hs
+    · have h : basicOpen f (0 : K) = ∅ :=
+        Set.eq_empty_of_forall_notMem fun w hw ↦
+          ((mem_basicOpen_iff _ _ _).mp hw).2 (w.toValuativeRel.vle_refl 0)
+      exact h ▸ @isOpen_empty _ (generateFrom _)
+    · refine isOpen_generateFrom_of_mem ⟨{f * s⁻¹}, ?_⟩
+      ext w
+      simp [mem_basicOpen_iff_mul_inv_mem hs, -mem_basicOpen_iff]
+  · rintro _ ⟨s, rfl⟩ _ ⟨t, rfl⟩
+    exact ⟨s ∪ t, by ext w; simp [Set.union_subset_iff]⟩
 
 end Field
 

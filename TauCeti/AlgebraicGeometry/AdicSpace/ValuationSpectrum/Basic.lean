@@ -35,6 +35,8 @@ We define the valuation spectrum `Spv A` following Wedhorn, *Adic Spaces*
   `TauCeti.ValuationSpectrum.comap_ofValuation_valuation` and
   `TauCeti.ValuationSpectrum.valuationSubring_valuation_comap` : over a field, a point is the
   point of its valuation subring, compatibly with pullback.
+* `TauCeti.ValuationSpectrum.mem_basicOpen_iff_mul_inv_mem` : over a field, the basic open set of
+  `f` and `s ≠ 0` consists of the points whose valuation subring contains `f / s`.
 * `TauCeti.ValuationSpectrum.valuationSubring_valuation_injective` and
   `TauCeti.ValuationSpectrum.comap_eq_comap_iff_valuationSubring_comap_eq` : over fields, points
   and their pullbacks are compared through valuation subrings.
@@ -508,6 +510,20 @@ theorem ofValuation_valuationSubring_valuation (w : Spv K) :
     ofValuation w.valuation.valuationSubring.valuation = w :=
   (ofValuation_eq_of_isEquiv
     (Valuation.isEquiv_valuation_valuationSubring w.valuation).symm).trans (ofValuation_valuation w)
+
+/-- An element lies in the valuation subring of a point of `Spv K` if and only if its valuation is
+at most `1`. -/
+theorem mem_valuationSubring_iff_vle {w : Spv K} {x : K} :
+    x ∈ w.valuation.valuationSubring ↔ w.toValuativeRel.vle x 1 := by
+  rw [Valuation.mem_valuationSubring_iff, ← map_one w.valuation, valuation_le_iff]
+
+/-- Over a field, the basic open set `{v | v(f) ≤ v(s) ≠ 0}` with `s ≠ 0` is the set of points
+whose valuation subring contains `f / s`. -/
+theorem mem_basicOpen_iff_mul_inv_mem {w : Spv K} {f s : K} (hs : s ≠ 0) :
+    w ∈ basicOpen f s ↔ f * s⁻¹ ∈ w.valuation.valuationSubring := by
+  have hs' : w.valuation s ≠ 0 := (Valuation.ne_zero_iff _).mpr hs
+  rw [mem_basicOpen_iff_valuation, and_iff_left hs', Valuation.mem_valuationSubring_iff, map_mul,
+    map_inv₀, ← div_eq_mul_inv, div_le_one₀ (pos_iff_ne_zero.mpr hs')]
 
 /-- Pulling back the valuation of a valuation subring along a field homomorphism gives the point
 of the pulled-back valuation subring. -/
