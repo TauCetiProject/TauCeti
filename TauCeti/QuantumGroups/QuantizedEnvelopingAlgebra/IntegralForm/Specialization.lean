@@ -435,22 +435,20 @@ theorem specializedToralValue_def (μ : X) (a : ToralIndex ι Y) :
 given by the image of `v`: `q^⟨μ, y⟩` at `K_y`, the value at `q` of `[⟨μ, y⟩ + c choose n]` at
 `[K_y; c choose n]`, and the value at `q^dᵢ` of `[⟨μ, hᵢ⟩ choose n]` at `[Kᵢ; 0 choose n]`. -/
 theorem specializedToralValue_eq_laurentEval (μ : X) {q : Rˣ}
-    (hq : q = laurentEvalEquiv.symm (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom) :
+    (hq : algebraMap ℤ[T;T⁻¹] R (T 1) = q) :
     specializedToralValue D R μ = Sum.elim (fun y => ((q ^ D.pairing μ y : Rˣ) : R))
       (Sum.elim (fun p => laurentEval (R := ℤ) q
           (signedLaurentQuantumBinomial (D.pairing μ p.1 + p.2.1) p.2.2))
         fun p => laurentEval (R := ℤ) (q ^ D.symmetrizer p.1)
           (signedLaurentQuantumBinomial (D.pairing μ (D.coroot p.1)) p.2)) := by
-  subst hq
   funext a
-  have hT := (laurentEvalEquiv_symm_apply (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom).symm
   rcases a with y | ⟨y, c, n⟩ | ⟨i, n⟩
-  · exact (algebraMap_eq_laurentEval _ hT _).trans (laurentEval_T _ _)
-  · exact algebraMap_eq_laurentEval _ hT _
+  · exact (algebraMap_eq_laurentEval _ hq _).trans (laurentEval_T _ _)
+  · exact algebraMap_eq_laurentEval _ hq _
   · refine (RingHom.map_laurentEval _ _ _).trans
       (congrArg (fun u => laurentEval (R := ℤ) u _) (Units.ext ?_))
-    rw [Units.coe_map, Units.val_pow_eq_pow_val, ← hT]
-    simp [← map_pow]
+    rw [Units.coe_map, Units.val_pow_eq_pow_val, ← hq, ← map_pow, T_pow]
+    simp
 
 /-- The values at the toral generators attached to the weight `μ` over a field, in terms of the
 image `laurentParameter K` of `v`. -/
@@ -460,9 +458,8 @@ theorem specializedToralValue_eq (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
           (signedLaurentQuantumBinomial (D.pairing μ p.1 + p.2.1) p.2.2))
         fun p => laurentEval (R := ℤ) (laurentParameterUnit K ^ D.symmetrizer p.1)
           (signedLaurentQuantumBinomial (D.pairing μ (D.coroot p.1)) p.2)) := by
-  have hq : laurentParameterUnit K = laurentEvalEquiv.symm (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom :=
-    Units.ext ((laurentParameter_def K).trans (laurentEvalEquiv_symm_apply _).symm)
-  rw [specializedToralValue_eq_laurentEval D K μ hq]
+  rw [specializedToralValue_eq_laurentEval D K μ
+    ((laurentParameter_def K).symm.trans (val_laurentParameterUnit K).symm)]
   simp only [Units.val_zpow_eq_zpow_val, val_laurentParameterUnit]
 
 end ToralValue
