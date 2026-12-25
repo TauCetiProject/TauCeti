@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Restriction
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SelmerStructure.Basic
+import TauCeti.GroupTheory.Index.NSmul
 
 /-!
 # The `m`-Selmer group and the Shafarevich–Tate group of an elliptic curve
@@ -65,6 +66,7 @@ of `TauCeti/AlgebraicGeometry/EllipticCurve/GaloisCohomology/Descent.lean` to th
 
 ## Main results
 
+* `WeierstrassCurve.card_selmerGroup_one`: the level-one Selmer group is trivial.
 * `WeierstrassCurve.mem_selmerGroup_iff_forall_torsionRes_mem_range_kummerMap`: the Selmer group
   is cut out by the images of the local Kummer maps.
 * `WeierstrassCurve.kummerMap_mem_selmerGroup`: Kummer classes of points of `E(K)` are Selmer.
@@ -72,6 +74,8 @@ of `TauCeti/AlgebraicGeometry/EllipticCurve/GaloisCohomology/Descent.lean` to th
   `WeierstrassCurve.exact_kummerSelmerMap_selmerShaMap` and
   `WeierstrassCurve.selmerShaMap_surjective`: the `m`-descent sequence
   `0 → E(K) ⧸ m E(K) → Sel_m → Sha[m] → 0` is exact.
+* `WeierstrassCurve.pow_rank_mul_card_ker_le_card_selmerGroup`: for `m` invertible in `K` and
+  `E(K)` finitely generated, a finite Selmer group has at least `m^rank · #E(K)[m]` elements.
 
 ## References
 
@@ -185,6 +189,13 @@ theorem mem_selmerGroup_iff {c : H1 (AbsoluteGaloisGroup K) (W.TorsionCoeff m)} 
     selmerStructure_localCondition, AddMonoidHom.mem_ker, mem_shafarevichTateGroup_iff,
     pointRes_torsionCoeffIncl]
 
+/-- The level-one Selmer group is trivial for every family of local conditions. -/
+@[simp↓]
+theorem card_selmerGroup_one : Nat.card (W.selmerGroup τ 1) = 1 := by
+  refine Nat.card_eq_one_iff_exists.mpr ⟨0, fun c ↦ Subtype.ext ?_⟩
+  simpa only [one_smul, ZeroMemClass.coe_zero] using
+    nsmul_H1_eq_zero (n := 1) (fun P ↦ AddSubgroup.torsionBy.nsmul P) c.val
+
 /-- Imposing the local conditions along a subfamily `τ ∘ f` of the localisations gives a larger
 `m`-Selmer group. -/
 theorem selmerGroup_le_comp {κ : Type*} (f : κ → ι) :
@@ -237,6 +248,17 @@ theorem coe_kummerSelmerMap
 /-- **`E(K) ⧸ m E(K)` injects into the Selmer group.** -/
 theorem kummerSelmerMap_injective : Function.Injective (W.kummerSelmerMap τ hm) :=
   fun _ _ h => W.kummerClassMap_injective m hm (congrArg Subtype.val h)
+
+include hm in
+/-- Let `W` be an elliptic curve over `K` with `E(K)` finitely generated, and let `m` be
+invertible in `K`. For any family of localisations whose `m`-Selmer group is finite, that
+group has at least `m^rank · #E(K)[m]` elements. -/
+theorem pow_rank_mul_card_ker_le_card_selmerGroup [AddGroup.FG W.toAffine.Point]
+    [Finite (W.selmerGroup τ m)] :
+    m ^ Module.finrank ℤ W.toAffine.Point * Nat.card (nsmulAddMonoidHom
+      (α := W.toAffine.Point) m).ker ≤ Nat.card (W.selmerGroup τ m) := by
+  rw [← AddSubgroup.index_range_nsmul_of_fg, AddSubgroup.index_eq_card]
+  exact Nat.card_le_card_of_injective _ (W.kummerSelmerMap_injective τ hm)
 
 omit [DecidableEq K] [W.IsElliptic] in
 variable (m) in

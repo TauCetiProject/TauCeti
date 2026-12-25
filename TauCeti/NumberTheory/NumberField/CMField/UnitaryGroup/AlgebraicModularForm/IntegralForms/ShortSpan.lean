@@ -252,7 +252,7 @@ theorem span_short_integralFormsOfLevel_eq_top_of_stabilizer_fixes (hK : IsUnita
     (hB : ∏ τ, (((n ! : ℝ) * (finrank ℚ E * n * N / 2 : ℝ) ^ n) ^ 2 *
       ((n : ℝ) * ((n : ℝ) * (finrank ℚ E * n * N / 2)) ^ 2) ^ (μ τ).card) ≤ B) :
     Submodule.span ℂ {f : (X).algebraicModularFormsOfLevel ρ K 1 |
-      (∀ (p : ℕ) [Fact p.Prime] (j : ℂ →+* ℂ_[p]), f ∈ Φ.integralFormsOfLevel μ e p j K) ∧
+      (∀ (p : ℕ) [Fact p.Prime] (j : ℂ →+* ℂ_[p]), f ∈ Φ.integralFormsOfLevel μ e p j K 1) ∧
       ∀ (σ : ℂ →+* ℂ) g, ‖star (σ ∘ (f.val.val g).coords) ⬝ᵥ
         (prodGramMatrix ℂ (fun _ ↦ n) μ *ᵥ (σ ∘ (f.val.val g).coords))‖ ≤ B} = ⊤ := by
   classical
@@ -310,7 +310,7 @@ theorem span_short_integralFormsOfLevel_eq_top (hK : IsUnitaryLevel K)
     (hB : ∏ τ, (((n ! : ℝ) * (finrank ℚ E * n * N / 2 : ℝ) ^ n) ^ 2 *
       ((n : ℝ) * ((n : ℝ) * (finrank ℚ E * n * N / 2)) ^ 2) ^ (μ τ).card) ≤ B) :
     Submodule.span ℂ {f : (X).algebraicModularFormsOfLevel ρ K 1 |
-      (∀ (p : ℕ) [Fact p.Prime] (j : ℂ →+* ℂ_[p]), f ∈ Φ.integralFormsOfLevel μ e p j K) ∧
+      (∀ (p : ℕ) [Fact p.Prime] (j : ℂ →+* ℂ_[p]), f ∈ Φ.integralFormsOfLevel μ e p j K 1) ∧
       ∀ (σ : ℂ →+* ℂ) g, ‖star (σ ∘ (f.val.val g).coords) ⬝ᵥ
         (prodGramMatrix ℂ (fun _ ↦ n) μ *ᵥ (σ ∘ (f.val.val g).coords))‖ ≤ B} = ⊤ := by
   refine Φ.span_short_integralFormsOfLevel_eq_top_of_stabilizer_fixes μ e hK

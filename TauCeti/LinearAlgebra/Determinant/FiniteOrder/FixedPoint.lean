@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Determinant
-public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import TauCeti.LinearAlgebra.End.FiniteOrder
 import TauCeti.LinearAlgebra.Matrix.Charpoly.DetSign

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
@@ -35,6 +36,8 @@ discrete valuation ring.
   is integral.
 * `Scheme.IdealSheafData.subschemeι_genericPoint_vanishingIdeal_closure_singleton`: the generic
   point of the reduced closure of `η` maps to `η`.
+* `Scheme.IdealSheafData.germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff`:
+  a global function restricts to zero on the reduced closure of `v` exactly when it vanishes at `v`.
 * `Scheme.IdealSheafData.mem_range_subschemeι_vanishingIdeal_closure_singleton_iff`: the reduced
   closure of `ξ` consists of the specializations of `ξ`.
 * `Scheme.IdealSheafData.mem_range_subschemeι_vanishingIdeal_compl_iff`: the reduced closed
@@ -165,6 +168,19 @@ theorem subschemeι_genericPoint_vanishingIdeal_closure_singleton (η : X) :
   rw [Set.image_univ, range_subschemeι, coe_support_vanishingIdeal, Closeds.coe_mk,
     closure_closure] at h
   exact h.eq isGenericPoint_closure
+
+/-- The restriction of a global function `f` to the reduced closure of `v` is zero exactly when `f`
+vanishes at `v`. -/
+theorem germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff {f : Γ(X, ⊤)} {v : X} :
+    Scheme.germToFunctionField _ ⊤
+      ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f) = 0 ↔
+        v ∉ X.basicOpen f := by
+  let W := (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme
+  let i : W ⟶ X := (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι
+  have h : genericPoint W ∈ W.basicOpen (i.appTop f) ↔ i (genericPoint W) ∈ X.basicOpen f := by
+    rw [← Scheme.preimage_basicOpen_top, Scheme.Hom.mem_preimage]
+  rw [subschemeι_genericPoint_vanishingIdeal_closure_singleton, W.mem_basicOpen_top] at h
+  exact (isUnit_iff_ne_zero.symm.trans h).not_right
 
 /-- A point `x` of `X` lies in the reduced closure of a point `ξ` if and only if `ξ ⤳ x`. -/
 theorem mem_range_subschemeι_vanishingIdeal_closure_singleton_iff (ξ x : X) :

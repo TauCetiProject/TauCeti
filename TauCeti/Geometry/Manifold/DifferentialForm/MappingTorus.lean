@@ -46,6 +46,9 @@ time.
 * `TauCeti.SmoothMappingTorus.isClosed_timeForm`,
   `TauCeti.SmoothMappingTorus.mpullback_mk_timeForm`: the time form is closed and vanishes on the
   fibers.
+* `TauCeti.SmoothMappingTorus.isSmoothForm_timeForm`,
+  `TauCeti.SmoothMappingTorus.mextDeriv_timeForm`: the time form is smooth of order `1` with
+  vanishing exterior derivative, the form in which period and primitive results take it.
 * `TauCeti.SmoothMappingTorus.mpullback_uncurry_mk_timeForm`: on `ℝ × M`, the time form is the
   differential of the real coordinate.
 * `TauCeti.SmoothMappingTorus.timeForm_apply_mfderiv_uncurry_mk`,
@@ -125,6 +128,14 @@ theorem timeForm_apply (y : SmoothMappingTorus φ) (v : Fin 1 → TangentSpace (
 /-- The time form of the mapping torus is closed. -/
 theorem isClosed_timeForm : (timeForm φ).IsClosed :=
   (AddCircle.isClosed_timeForm 1).mpullback _ _
+
+/-- The time form of the mapping torus is a smooth form of order `1`. -/
+theorem isSmoothForm_timeForm : IsSmoothForm (𝓘(ℝ).prod I) 1 (timeForm φ).val :=
+  (timeForm φ).isSmoothForm.of_le (by simp)
+
+/-- The exterior derivative of the time form of the mapping torus vanishes. -/
+theorem mextDeriv_timeForm : mextDeriv (timeForm φ).val = 0 :=
+  (SmoothForm.isClosed_def _).1 (isClosed_timeForm φ)
 
 /-- On `ℝ × M`, the time form is the differential `dt` of the real coordinate: its pullback along
 `(t, x) ↦ [t, x]` is the pullback of `dt` along the first projection. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.IdempotentRetract
 public import TauCeti.CategoryTheory.Preadditive.IdempotentKernel
-public import TauCeti.LinearAlgebra.End.OrdinaryProjection
+public import TauCeti.LinearAlgebra.End.OrdinaryProjection.Basic
 
 /-!
 # Ordinary parts of complexes of finite modules and their homology

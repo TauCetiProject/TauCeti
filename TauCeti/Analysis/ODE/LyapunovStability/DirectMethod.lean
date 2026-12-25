@@ -9,13 +9,15 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.ODE.LyapunovStability.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.ODE.APrioriBound
+import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.Analysis.ODE.Monotone
 import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Topology.Order.Sublevel
 
 /-!
-# Lyapunov's direct method: stability
+# Lyapunov's direct method: stability and exponential stability
 
 Let `f` be a continuously differentiable vector field on a finite-dimensional real normed space
 `E`, and `V : E → ℝ` a function, differentiable on a ball about `x₀`, that vanishes at `x₀`, is
@@ -34,11 +36,31 @@ in the open ball. Hence every solution on a bounded interval `[0, T)` stays in t
 radius `ρ`, and the a priori bound `ContDiff.exists_isIntegralCurveOn_Ici_of_isCompact` provides
 the forward solution that Lyapunov stability requires.
 
+If moreover `V` is squeezed between two multiples `a * dist x x₀ ^ 2` and `b * dist x x₀ ^ 2` of
+the squared distance to `x₀`, with `a > 0`, and its derivative along `f` is at most `-κ` times
+`V` for some `κ > 0`, then `TauCeti.isExponentiallyStable_of_lyapunov` shows that `x₀` is
+exponentially stable. Along a solution `γ` staying in the ball, the exponential decay estimate
+`TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul` gives `V (γ t) ≤ V (γ 0) * exp (-(κ * t))`, and
+the two quadratic bounds turn this into
+`dist (γ t) x₀ ≤ √(b / a) * exp (-(κ / 2 * t)) * dist (γ 0) x₀`.
+This is the form in which Lyapunov's indirect method yields exponential stability.
+
+When the derivative of `V` along `f` vanishes on the ball, `V` is a first integral: it is constant
+along every solution that stays in the ball. If moreover `V` takes values other than `V x₀`
+arbitrarily close to `x₀`, then `x₀` is not asymptotically stable
+(`TauCeti.not_isAsymptoticallyStable_of_fderiv_apply_eq_zero`): if `x₀` were Lyapunov stable,
+forward solutions from points close to `x₀` would stay in the ball, so `V` would be constant along
+them, and none from a point where `V` differs from `V x₀` could tend to `x₀`. So the hypotheses of
+Lyapunov's stability theorem alone do not imply asymptotic stability; the strict and
+Krasovskii–LaSalle criteria for it are in
+`TauCeti.Analysis.ODE.LyapunovStability.AsymptoticStability`.
+
 ## References
 
 * G. Teschl, *Ordinary Differential Equations and Dynamical Systems*, Graduate Studies in
   Mathematics 140, American Mathematical Society, 2012, Theorem 6.13 with Lemmas 6.11 and 6.12,
   and (6.40).
+* H. K. Khalil, *Nonlinear Systems*, 3rd ed., Prentice Hall, 2002, Theorem 4.10.
 -/
 
 public section
@@ -118,5 +140,88 @@ theorem isLyapunovStable_of_lyapunov [FiniteDimensional ℝ E] (hf : ContDiff �
     exact ⟨γ, mem_forwardSolutions_iff.mpr ⟨h₀, hγ⟩⟩
   · obtain ⟨h₀, hγ⟩ := mem_forwardSolutions_iff.mp hγ
     exact (htrap h₀ hγ t ht Icc_subset_Ici_self).trans hρε
+
+/-- **Lyapunov's exponential stability theorem.** Let `f` be a continuously differentiable vector
+field on a finite-dimensional real normed space, and let `V` be differentiable on the ball of
+radius `r > 0` about `x₀`, with `a * dist x x₀ ^ 2 ≤ V x ≤ b * dist x x₀ ^ 2` for some `a > 0` and
+`fderiv ℝ V x (f x) ≤ -(κ * V x)` for some `κ > 0` at every point `x` of the ball. Then `x₀` is
+exponentially stable.
+
+See Khalil, *Nonlinear Systems*, Theorem 4.10, which bounds the derivative of `V` along `f` by
+a negative multiple of `dist x x₀ ^ 2` instead; given the quadratic bounds on `V`, each of the
+two conditions implies the other with a different constant. -/
+theorem isExponentiallyStable_of_lyapunov [FiniteDimensional ℝ E] (hf : ContDiff ℝ 1 f)
+    (hr : 0 < r) (hV : DifferentiableOn ℝ V (ball x₀ r)) {a b κ : ℝ} (ha : 0 < a) (hκ : 0 < κ)
+    (hlow : ∀ x ∈ ball x₀ r, a * dist x x₀ ^ 2 ≤ V x)
+    (hup : ∀ x ∈ ball x₀ r, V x ≤ b * dist x x₀ ^ 2)
+    (hdec : ∀ x ∈ ball x₀ r, fderiv ℝ V x (f x) ≤ -(κ * V x)) :
+    IsExponentiallyStable f x₀ := by
+  have hV₀ : V x₀ = 0 := le_antisymm (by simpa using hup x₀ (mem_ball_self hr))
+    (by simpa using hlow x₀ (mem_ball_self hr))
+  have hVnonneg : ∀ x ∈ ball x₀ r, 0 ≤ V x := fun x hx ↦
+    (mul_nonneg ha.le (sq_nonneg _)).trans (hlow x hx)
+  -- Lyapunov stability gives forward solutions from a ball about `x₀` that stay in `ball x₀ r`.
+  have hstable : IsLyapunovStable f x₀ := isLyapunovStable_of_lyapunov hf hr hV hV₀
+    (fun x hx hne ↦ (mul_pos ha (pow_pos (dist_pos.2 hne) 2)).trans_le (hlow x hx))
+    fun x hx ↦ (hdec x hx).trans (neg_nonpos.2 (mul_nonneg hκ.le (hVnonneg x hx)))
+  obtain ⟨δ, hδ, hsol⟩ := isLyapunovStable_iff.mp hstable r hr
+  refine isExponentiallyStable_iff.mpr ⟨δ, hδ, √(b / a), κ / 2, half_pos hκ, fun x hx ↦
+    ⟨(hsol x hx).1, fun γ hγ t ht ↦ ?_⟩⟩
+  obtain ⟨h₀, hγc⟩ := mem_forwardSolutions_iff.mp hγ
+  have hball : ∀ s, 0 ≤ s → γ s ∈ ball x₀ r := fun s hs ↦ (hsol x hx).2 γ hγ s hs
+  -- Along `γ`, the derivative of `V ∘ γ` is at most `-κ` times its value, so `V ∘ γ` decays at
+  -- rate `κ`.
+  have hdecay : V (γ t) ≤ V x * Real.exp (-(κ * t)) := by
+    have h := le_mul_exp_of_hasDerivWithinAt_le_neg_mul (g := V ∘ γ)
+      (g' := fun s ↦ fderiv ℝ V (γ s) (f (γ s))) (T := 0) (lam := κ)
+      (hV.continuousOn.comp hγc.continuousOn hball)
+      (fun s hs ↦ (hV.differentiableAt (isOpen_ball.mem_nhds (hball s hs))).hasFDerivAt
+        |>.comp_hasDerivWithinAt s ((hγc s hs).mono (Ici_subset_Ici.2 hs)))
+      (fun s hs ↦ (hdec _ (hball s hs)).trans_eq (neg_mul _ _).symm) ht
+    simpa only [Function.comp_apply, h₀, sub_zero] using h
+  -- Comparing `V` with the squared distance at both ends gives the exponential bound.
+  set e := Real.exp (-(κ / 2 * t)) * dist x x₀
+  have he : 0 ≤ e := by positivity
+  have he2 : e ^ 2 = Real.exp (-(κ * t)) * dist x x₀ ^ 2 := by
+    rw [mul_pow, ← Real.exp_natCast_mul]
+    ring_nf
+  have hsq : dist (γ t) x₀ ^ 2 ≤ b / a * e ^ 2 := by
+    rw [he2, div_mul_eq_mul_div, le_div_iff₀ ha]
+    have h1 := hlow _ (hball t ht)
+    have h2 := hup x (h₀ ▸ hball 0 le_rfl)
+    nlinarith [Real.exp_pos (-(κ * t))]
+  calc dist (γ t) x₀ = √(dist (γ t) x₀ ^ 2) := (Real.sqrt_sq dist_nonneg).symm
+    _ ≤ √(b / a * e ^ 2) := Real.sqrt_le_sqrt hsq
+    _ = √(b / a) * Real.exp (-(κ / 2 * t)) * dist x x₀ := by
+      rw [Real.sqrt_mul' _ (sq_nonneg e), Real.sqrt_sq he, mul_assoc]
+
+/-- **A first integral rules out asymptotic stability.** Let `V` be differentiable on the ball of
+radius `r > 0` about `x₀`, with zero derivative `fderiv ℝ V x (f x)` along `f` at every point `x`
+of the ball, and let `V` take values other than `V x₀` at points arbitrarily close to `x₀`. Then
+`x₀` is not asymptotically stable: if `x₀` were Lyapunov stable, forward solutions from points
+close to `x₀` would stay in the ball, so `V` would be constant along them, and by continuity of `V`
+at `x₀` none from a point where `V` differs from `V x₀` could tend to `x₀`. This holds in every real
+normed space. -/
+theorem not_isAsymptoticallyStable_of_fderiv_apply_eq_zero (hr : 0 < r)
+    (hV : DifferentiableOn ℝ V (ball x₀ r)) (hconst : ∀ x ∈ ball x₀ r, fderiv ℝ V x (f x) = 0)
+    (hne : ∃ᶠ x in 𝓝 x₀, V x ≠ V x₀) : ¬ IsAsymptoticallyStable f x₀ := by
+  intro h
+  obtain ⟨hst, δ, hδ, hconv⟩ := isAsymptoticallyStable_iff.1 h
+  obtain ⟨η, hη, hstay⟩ := isLyapunovStable_iff.1 hst r hr
+  obtain ⟨x, hVx, hx⟩ := (hne.and_eventually (ball_mem_nhds x₀ (lt_min hη hδ))).exists
+  rw [lt_min_iff] at hx
+  obtain ⟨γ, hγ⟩ := (hconv x hx.2).1
+  obtain ⟨hγ0, hγc⟩ := mem_forwardSolutions_iff.1 hγ
+  have hmaps : ∀ t ∈ Ici (0 : ℝ), γ t ∈ ball x₀ r := fun t ht ↦ (hstay x hx.1).2 γ hγ t ht
+  -- `V` is constant along `γ`, since its derivative along `f` vanishes on the ball.
+  have heq : ∀ t ∈ Ici (0 : ℝ), V (γ t) = V x := fun t ht ↦ hγ0 ▸
+    isPreconnected_Ici.eq_of_hasDerivWithinAt_zero (f := V ∘ γ) (fun u hu ↦
+      ((hV.differentiableAt (isOpen_ball.mem_nhds (hmaps u hu))).hasFDerivAt.comp_hasDerivWithinAt
+        u (hγc u hu)).congr_deriv (hconst _ (hmaps u hu))) ht self_mem_Ici
+  -- But `V` along `γ` would tend to `V x₀`.
+  have hlim := (hV.continuousOn.continuousAt (ball_mem_nhds x₀ hr)).tendsto.comp
+    ((hconv x hx.2).2 γ hγ)
+  exact hVx (tendsto_nhds_unique (tendsto_const_nhds.congr'
+    ((eventually_ge_atTop 0).mono fun t ht ↦ (heq t ht).symm)) hlim)
 
 end TauCeti

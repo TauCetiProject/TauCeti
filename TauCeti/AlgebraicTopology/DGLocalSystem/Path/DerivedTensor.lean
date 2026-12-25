@@ -133,6 +133,23 @@ theorem pathFromChainAugmentationHom_mem {i : ℤ}
   rw [DGAlgHom.mem_bimoduleGrading_iff, bimoduleOf_symm_pathFromChainAugmentationHom]
   exact cubicalChainModuleAugmentation_mem hm
 
+/-- Two chains on the based path space of the same degree `i` have the same image under the
+augmentation `TauCeti.pathFromChainAugmentationHom` as soon as they have the same augmentation when
+`i = 0`: in every other degree both images vanish. -/
+theorem pathFromChainAugmentationHom_eq_of_augmentation_eq {i : ℤ}
+    {c₀ c₁ : cubicalChainModule (MoorePathFrom B b) H R}
+    (hc₀ : c₀ ∈ cubicalChainModuleGrading (MoorePathFrom B b) H R i)
+    (hc₁ : c₁ ∈ cubicalChainModuleGrading (MoorePathFrom B b) H R i)
+    (hε : i = 0 → cubicalChainModuleAugmentation (MoorePathFrom B b) H R c₀ =
+      cubicalChainModuleAugmentation (MoorePathFrom B b) H R c₁) :
+    pathFromChainAugmentationHom B b H R c₀ = pathFromChainAugmentationHom B b H R c₁ := by
+  refine (Bimodule.of _).symm.injective ?_
+  rw [bimoduleOf_symm_pathFromChainAugmentationHom, bimoduleOf_symm_pathFromChainAugmentationHom]
+  by_cases hi : i = 0
+  · exact hε hi
+  · rw [cubicalChainModuleAugmentation_eq_zero_of_mem hi hc₀,
+      cubicalChainModuleAugmentation_eq_zero_of_mem hi hc₁]
+
 /-- The augmentation of the based path chains vanishes on boundaries, so it commutes with the
 differentials. -/
 theorem pathFromChainAugmentationHom_differential

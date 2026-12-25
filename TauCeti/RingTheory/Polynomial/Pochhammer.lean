@@ -20,6 +20,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.RingTheory.Binomial
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Sequence
+import TauCeti.Algebra.Ring.Commutator
 
 /-!
 # Pochhammer polynomials
@@ -47,6 +48,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
   `x + 1` times the one of degree `m` at `x`.
 * `TauCeti.mul_descPochhammer_eval`: `x` times the falling factorial of degree `j` at `x` is the
   one of degree `j + 1` plus `j` times the one of degree `j`.
+* `TauCeti.pow_mul_pow_eq_descPochhammer_eval`: if `b a = a b + 1`, then `aⁿ bⁿ` is the falling
+  factorial of degree `n` at `a b`.
 * `TauCeti.descPochhammer_succ_smeval_of_sq_eq_zero`: at a square-zero element `ε`, the falling
   factorial of degree `n + 1` is `(-1) ^ n n! ε`.
 * `TauCeti.factorial_dvd_descPochhammer_eval`: the values of the falling factorial of degree `n`
@@ -206,6 +209,23 @@ theorem mul_descPochhammer_eval {R : Type*} [Ring R] (j : ℕ) (x : R) :
       exact ih.mul_right ((Commute.refl x).sub_right (Nat.cast_commute n x).symm)
   rw [descPochhammer_succ_eval, mul_sub, h.eq, (Nat.cast_commute j _).eq]
   exact (sub_add_cancel _ _).symm
+
+/-- **Normal ordering.** If `b a = a b + 1`, as for multiplication by a coordinate `a` and the
+derivative `b` with respect to it, then `aⁿ bⁿ` is the falling factorial
+`(a b) (a b - 1) ⋯ (a b - n + 1)` of the Euler operator `a b`. -/
+theorem pow_mul_pow_eq_descPochhammer_eval {R : Type*} [Ring R] {a b : R}
+    (h : b * a = a * b + 1) (n : ℕ) :
+    a ^ n * b ^ n = (descPochhammer R n).eval (a * b) := by
+  -- Moving `a b` past `aⁿ` shifts it by `n`.
+  have key (n : ℕ) : a * b * a ^ n = a ^ n * (a * b + n) := by
+    simpa using Associative.mul_pow_eq_pow_mul_add_nsmul (a := a * b) (x := a) (c := 1)
+      (by rw [mul_assoc, h]) (Commute.one_left a) n
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [eq_sub_of_add_eq (mul_descPochhammer_eval n (a * b)).symm, ← ih, ← mul_assoc (a * b), key]
+    simp only [pow_succ a, pow_succ' b, mul_add, add_mul, mul_assoc, (Nat.cast_commute n _).eq]
+    abel
 
 /-- The descending Pochhammer polynomial at a square-zero element keeps only its linear term:
 `ε (ε - 1) ⋯ (ε - n) = (-1) ^ n n! ε`. -/
