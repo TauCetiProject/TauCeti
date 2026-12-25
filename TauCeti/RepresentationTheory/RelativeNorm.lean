@@ -56,6 +56,8 @@ subgroup in the two degrees where Tate cohomology is not ordinary group cohomolo
   the sum over any transversal of `H`.
 * `Representation.relNorm_apply_of_forall_apply_eq`: on `G`-fixed vectors the relative norm is
   `[G : H] • ·`, over any semiring.
+* `Representation.map_relNorm_of_forall_apply_eq`: a linear map that is constant on the orbit of `x`
+  takes the value `[G : H] • φ x` at the relative norm of `x`.
 * `Representation.relNorm_apply_eq_relIndex_nsmul_relNorm_apply`,
   `Representation.inverse_index_smul_relNorm_apply_of_le`: along a tower `H' ≤ H`, on `H`-fixed
   vectors the relative norm of `H'` is `[H : H']` times the relative norm of `H`, so the relative
@@ -232,12 +234,18 @@ theorem relNorm_apply_eq_sum_of_bijective {ι : Type*} [Fintype ι] (f : ι → 
   exact (Fintype.sum_equiv (Equiv.ofBijective _ hf) _ _ fun i ↦
     ρ.apply_eq_apply_of_quotientGroup_mk_eq hx (QuotientGroup.out_eq' _).symm).symm
 
-/-- On `G`-fixed vectors the relative norm is multiplication by the index. -/
-theorem relNorm_apply_of_forall_apply_eq {x : V} (hx : ∀ g : G, ρ g x = x) :
-    relNorm ρ H x = H.index • x := by
-  rw [relNorm_apply, Finset.sum_congr rfl fun q _ => hx q.out,
+/-- A linear map `φ` that is constant on the orbit of `x` takes the value `[G : H] • φ x` at the
+relative norm of `x`. -/
+theorem map_relNorm_of_forall_apply_eq {W : Type*} [AddCommMonoid W] [Module R W] (φ : V →ₗ[R] W)
+    {x : V} (hφ : ∀ g : G, φ (ρ g x) = φ x) : φ (relNorm ρ H x) = H.index • φ x := by
+  rw [relNorm_apply, map_sum, Finset.sum_congr rfl fun q _ => hφ q.out,
     Finset.sum_const, Finset.card_univ]
   simp [Subgroup.index, Nat.card_eq_fintype_card]
+
+/-- On `G`-fixed vectors the relative norm is multiplication by the index. -/
+theorem relNorm_apply_of_forall_apply_eq {x : V} (hx : ∀ g : G, ρ g x = x) :
+    relNorm ρ H x = H.index • x :=
+  map_relNorm_of_forall_apply_eq ρ LinearMap.id hx
 
 /-- **The relative norm along a tower.** For subgroups `H' ≤ H` of finite index and an `H`-fixed
 vector `x`, the relative norm of `H'` is `[H : H']` times the relative norm of `H`: each coset of
