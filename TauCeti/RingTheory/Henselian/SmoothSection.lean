@@ -48,6 +48,8 @@ retract of a smooth `R`-algebra with free differentials
   arbitrary base `R` and a Henselian pair `(S, J)` under `R`.
 * `TauCeti.HenselianLocalRing.comp_surjective_of_smooth`: over a Henselian local ring, every
   residue-field point of a smooth algebra lifts to an `R`-point.
+* `TauCeti.HenselianLocalRing.comp_surjective_of_smooth_of_algebra`: the relative form, for a smooth
+  algebra over an arbitrary base `R` and a Henselian local `R`-algebra `S`.
 
 ## References
 
@@ -171,7 +173,9 @@ end TauCeti.HenselianRing
 
 namespace TauCeti.HenselianLocalRing
 
-open IsLocalRing
+open IsLocalRing TensorProduct
+
+section Henselian
 
 variable {R : Type u} [CommRing R] [HenselianLocalRing R]
   {A : Type v} [CommRing A] [Algebra R A] [Algebra.Smooth R A]
@@ -190,6 +194,24 @@ theorem comp_surjective_of_smooth :
   refine ⟨φ, AlgHom.ext fun a ↦ e.injective ?_⟩
   rw [AlgHom.comp_apply, Algebra.ofId_apply, AlgEquiv.commutes, Ideal.Quotient.algebraMap_eq]
   simpa using AlgHom.congr_fun hφ a
+
+end Henselian
+
+/-- The relative form of `comp_surjective_of_smooth`: for a Henselian local `R`-algebra `S` and a
+smooth `R`-algebra `A`, every `R`-algebra map from `A` to the residue field of `S` lifts to an
+`R`-algebra map to `S`. The base is arbitrary; `comp_surjective_of_smooth` is the case `S = R`. -/
+theorem comp_surjective_of_smooth_of_algebra {R : Type*} {S : Type u} {A : Type v} [CommRing R]
+    [CommRing S] [HenselianLocalRing S] [Algebra R S] [CommRing A] [Algebra R A]
+    [Algebra.Smooth R A] :
+    Function.Surjective
+      ((IsScalarTower.toAlgHom R S (ResidueField S)).comp :
+        (A →ₐ[R] S) → A →ₐ[R] ResidueField S) := by
+  intro ψ
+  -- Lift the `S`-algebra map `S ⊗[R] A → κ(S)` induced by `ψ`, and restrict the lift to `A`.
+  obtain ⟨φ, hφ⟩ := comp_surjective_of_smooth (R := S) (A := S ⊗[R] A)
+    (Algebra.TensorProduct.lift (Algebra.ofId S (ResidueField S)) ψ fun _ _ ↦ .all _ _)
+  refine ⟨(φ.restrictScalars R).comp Algebra.TensorProduct.includeRight, AlgHom.ext fun a ↦ ?_⟩
+  simpa using AlgHom.congr_fun hφ (1 ⊗ₜ[R] a)
 
 end TauCeti.HenselianLocalRing
 
