@@ -63,6 +63,9 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
 * `Matrix.GeneralLinearGroup.continuous_prodEquiv`,
   `Matrix.GeneralLinearGroup.continuous_prodEquiv_symm`: over commutative rings, Mathlib's
   isomorphism `GL n (R × S) ≃* GL n R × GL n S` and its inverse are continuous.
+* `Matrix.GeneralLinearGroup.continuous_piEquiv`,
+  `Matrix.GeneralLinearGroup.continuous_piEquiv_symm`: likewise for Mathlib's isomorphism
+  `GL n (Π i, R i) ≃* Π i, GL n (R i)` and its inverse.
 * `Matrix.GeneralLinearGroup.eventually_eq_one_of_retract`: a matrix representation that is a
   retract of one that is eventually trivial on a neighborhood of `1` in `H'` is eventually trivial
   on a neighborhood of `1` in `H`.
@@ -180,6 +183,28 @@ theorem Matrix.GeneralLinearGroup.continuous_prodEquiv_symm {n R S : Type*} [Fin
     Continuous (prodEquiv n R S).symm :=
   TauCeti.continuous_prodEquivGL_symm.congr fun p ↦ Units.ext <| by
     ext i j <;> simp
+
+/-- Taking the components of an invertible matrix over a product `Π i, R i` of commutative rings,
+`Matrix.GeneralLinearGroup.piEquiv`, is continuous for the units topologies. -/
+theorem Matrix.GeneralLinearGroup.continuous_piEquiv {n ι : Type*} [Fintype n] [DecidableEq n]
+    (R : ι → Type*) [∀ i, CommRing (R i)] [∀ i, TopologicalSpace (R i)] :
+    Continuous (piEquiv (n := n) R) :=
+  -- `piEquiv` is by definition `Units.mapEquiv` of `Matrix.piRingEquiv` followed by
+  -- `MulEquiv.piUnits`, both continuous.
+  (ContinuousMulEquiv.piUnits (M := fun i ↦ Matrix n n (R i))).continuous.comp
+    (Continuous.units_map _ (continuous_pi fun i ↦
+      continuous_id.matrix_map (_root_.continuous_apply i)))
+
+/-- Assembling an invertible matrix over a product `Π i, R i` of commutative rings from its
+components, the inverse of `Matrix.GeneralLinearGroup.piEquiv`, is continuous for the units
+topologies. -/
+theorem Matrix.GeneralLinearGroup.continuous_piEquiv_symm {n ι : Type*} [Fintype n]
+    [DecidableEq n] (R : ι → Type*) [∀ i, CommRing (R i)] [∀ i, TopologicalSpace (R i)] :
+    Continuous (piEquiv (n := n) R).symm :=
+  -- As for `continuous_piEquiv`, unfolding `piEquiv` to `Units.mapEquiv` and `MulEquiv.piUnits`.
+  (Continuous.units_map _ (continuous_matrix fun j k ↦ continuous_pi fun i ↦
+      ((_root_.continuous_apply i).matrix_elem j k))).comp
+    (ContinuousMulEquiv.piUnits (M := fun i ↦ Matrix n n (R i))).symm.continuous
 
 /-- **Retracts of continuous families of invertible matrices are continuous.** If `Q * P = 1` and
 `R x * P = P * r x` for every `x`, then `r x = Q * R x * P` and, multiplying by the inverses,

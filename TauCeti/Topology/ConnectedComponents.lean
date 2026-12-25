@@ -64,7 +64,8 @@ space by them.
 * `IsPreconnected.eq_connectedComponent_of_isClopen`: a preconnected clopen set is the connected
   component of each of its points.
 * `Homeomorph.image_connectedComponent`: a homeomorphism maps a connected component onto
-  the connected component of the image point.
+  the connected component of the image point, and `Homeomorph.connectedComponentsCongr`: so it
+  induces a homeomorphism of the spaces of connected components.
 * `TauCeti.frontier_connectedComponentIn_subset_compl_interior` and
   `TauCeti.frontier_connectedComponentIn_subset_compl`: in a locally connected space, a connected
   component of a set has its frontier outside the interior of that set (hence in the complement of
@@ -467,6 +468,19 @@ theorem image_connectedComponent {Y : Type*} [TopologicalSpace Y]
     (e : X ≃ₜ Y) (x : X) :
     e '' connectedComponent x = connectedComponent (e x) :=
   e.isQuotientMap.image_connectedComponent (fun y => by simpa using isConnected_singleton) x
+
+/-- A homeomorphism induces a homeomorphism of the spaces of connected components. -/
+noncomputable def connectedComponentsCongr {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) :
+    ConnectedComponents X ≃ₜ ConnectedComponents Y :=
+  e.isQuotientMap.isCoinducing.connectedComponentsHomeomorph fun y ↦ by
+    rw [← e.image_symm, Set.image_singleton]
+    exact isConnected_singleton
+
+/-- `Homeomorph.connectedComponentsCongr e` sends the component of `x` to that of `e x`. -/
+@[simp]
+theorem connectedComponentsCongr_mk {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) (x : X) :
+    e.connectedComponentsCongr (ConnectedComponents.mk x) = ConnectedComponents.mk (e x) :=
+  (rfl)
 
 end Homeomorph
 
