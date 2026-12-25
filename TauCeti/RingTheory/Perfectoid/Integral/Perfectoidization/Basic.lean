@@ -37,10 +37,10 @@ public section
 
 namespace TauCeti.Perfectoid
 
-universe u v
+universe u v w
 
-variable {p : ℕ} [Fact p.Prime] {R B C : Type u} [CommRing R] [CommRing B] [CommRing C]
-  [IsIntegralPerfectoid p R]
+variable {p : ℕ} [Fact p.Prime] {R C : Type u} {B : Type w} [CommRing R] [CommRing B]
+  [CommRing C] [IsIntegralPerfectoid p R]
 
 /-- **Surjectivity of perfectoidization** (Bhatt–Scholze, Theorem 7.4). Every perfectoidization
 of a quotient of an integral perfectoid ring is surjective. -/
@@ -71,7 +71,9 @@ theorem exists_surjective_perfectoidization (q : R →+* B) (hq : Function.Surje
   rcases subsingleton_or_nontrivial R with h | h
   · have := q.codomain_trivial
     have : IsIntegralPerfectoid p B := .of_subsingleton _ _
-    exact ⟨B, _, RingHom.id B, Function.bijective_id.surjective, .id⟩
+    have := uniqueOfSubsingleton (0 : B)
+    let e : B ≃+* PUnit.{u + 1} := .ofUnique
+    exact ⟨PUnit, _, e, e.surjective, by simpa using IsPerfectoidization.id.postcomp_ringEquiv e⟩
   have : Fact ¬IsUnit (p : R) := ⟨IsIntegralPerfectoid.not_isUnit_natCast⟩
   obtain ⟨ξ, -, hξ⟩ :=
     IsIntegralPerfectoid.exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := R)

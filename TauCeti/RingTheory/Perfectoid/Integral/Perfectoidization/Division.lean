@@ -53,9 +53,9 @@ private theorem existsUnique_comp_wittVector_map {R S T : Type*}
     PreTilt.wittVectorHomEquiv_apply, PreTilt.wittVectorHomEquiv_apply, theta_natural_comp,
     WittVector.map_comp, ← RingHom.comp_assoc, PreTilt.wittVectorHomEquiv_apply]
 
-universe u v
+universe u v w
 
-variable {R B S : Type u} [CommRing R] [CommRing B] [CommRing S]
+variable {R S : Type u} {B : Type w} [CommRing R] [CommRing B] [CommRing S]
   [IsIntegralPerfectoid p R] [Fact ¬IsUnit (p : R)] [PerfectRing S p]
 
 /-- An initial perfect coefficient ring solving the Witt vector divisibility conditions

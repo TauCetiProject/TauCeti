@@ -24,9 +24,9 @@ public section
 
 namespace TauCeti.Perfectoid
 
-universe u
+universe u v w
 
-variable {p : ℕ} [Fact p.Prime] {S B C D : Type u}
+variable {p : ℕ} [Fact p.Prime] {S : Type v} {B : Type w} {C D : Type u}
   [CommRing S] [CommRing B] [CommRing C] [CommRing D]
   {i : S →+* C} (hi : IsPerfectoidization.{u} p i)
   {q : S →+* B} (hq : Function.Surjective q)
