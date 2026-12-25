@@ -7,10 +7,14 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
+public import TauCeti.Algebra.Group.PowerClassGroup.QuotSMulTop
+public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.Algebra.CharZero.OrderOfNegOne
 import TauCeti.Algebra.Group.PowMonoidHom
+import TauCeti.Algebra.Module.ZMod.TensorProduct
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Torsion units of a number field
@@ -53,9 +57,13 @@ for an imaginary quadratic field, it is the index of `{±1}` in the units.
   `n`-th power in `(𝓞 K)ˣ` iff `n` is coprime to `torsionOrder K`.
 * `TauCeti.NumberField.Units.torsion_le_range_powMonoidHom_iff`: for a prime `p`, every torsion
   unit is a `p`-th power in `(𝓞 K)ˣ` iff `K` contains no primitive `p`-th root of unity.
+* `TauCeti.NumberField.Units.one_tmul_mk_ne_zero_of_zpowers_eq_torsion`: when `K` contains a
+  primitive `p`-th root of unity, a generator of the torsion units has a nonzero class modulo `p`.
 * `units_map_mapRingEquiv_mul_inv_pow_mem_range_powMonoidHom_of_mem_torsion` (in the same
   namespace): when `K` contains `n` distinct `n`-th roots of unity, a ring automorphism of `K` acts
   on torsion units modulo `n`-th powers through `modularCyclotomicCharacter`.
+* `IsPrimitiveRoot.coe_autToPow_eq_natCast_of_smul_eq_pow`: the cyclotomic character of an
+  automorphism of `K`, read off from its action on a generator of the torsion units.
 * `TauCeti.NumberField.Units.halfTorsionOrder`: half the number of roots of unity, in `ℚ`, with
   `2 * u = w` (`two_mul_halfTorsionOrder`), `0 < u` in a number field (`halfTorsionOrder_pos`)
   and `u ≠ w` (`halfTorsionOrder_ne_torsionOrder`).
@@ -73,7 +81,7 @@ for an imaginary quadratic field, it is the index of `{±1}` in the units.
 public section
 
 open NumberField NumberField.Units
-open scoped NumberField
+open scoped NumberField TensorProduct
 
 namespace TauCeti.NumberField.Units
 
@@ -160,6 +168,37 @@ theorem torsion_le_range_powMonoidHom_iff {p : ℕ} (hp : p.Prime) :
   refine ⟨fun h ↦ ?_, fun ⟨ζ, hζ⟩ ↦ dvd_torsionOrder_of_isPrimitiveRoot hζ⟩
   obtain ⟨μ, hμ⟩ := exists_isPrimitiveRoot_torsionOrder (K := K)
   exact ⟨_, hμ.pow (torsionOrder_pos K) (Nat.div_mul_cancel h).symm⟩
+
+/-- **The torsion units survive modulo `p`.** If `K` contains a primitive `p`-th root of unity, then
+a generator `μ` of the torsion units is not a `p`-th power, and its class in the units modulo `p`-th
+powers stays nonzero after extending scalars to a nontrivial ring `k` of characteristic `p`. -/
+theorem one_tmul_mk_ne_zero_of_zpowers_eq_torsion {k : Type*} [Ring k] [Nontrivial k] {p : ℕ}
+    [Fact p.Prime] [Algebra (ZMod p) k] {ζ : K} (hζ : IsPrimitiveRoot ζ p) {μ : (𝓞 K)ˣ}
+    (hμ : Subgroup.zpowers μ = torsion K) :
+    (1 : k) ⊗ₜ[ℤ] (Submodule.Quotient.mk (Additive.ofMul μ) :
+      QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)) ≠ 0 :=
+  one_tmul_ne_zero_of_nsmul_eq_zero
+    (fun y ↦ by
+      rw [← natCast_zsmul]
+      exact Module.mem_annihilator.1 (QuotSMulTop.mem_annihilator (Additive (𝓞 K)ˣ) (p : ℤ)) y)
+    fun h0 ↦ (torsion_le_range_powMonoidHom_iff Fact.out).1
+      (hμ ▸ Subgroup.zpowers_le.2 ((quotSMulTop_mk_eq_zero_iff p μ).1 h0)) ⟨ζ, hζ⟩
+
+omit [NumberField K] in
+/-- An automorphism of `K` that raises a generator of the torsion units to the power `n` has
+cyclotomic character `n` modulo `p`. -/
+theorem _root_.IsPrimitiveRoot.coe_autToPow_eq_natCast_of_smul_eq_pow {F : Type*} [Field F]
+    [Algebra F K] {p : ℕ} [NeZero p] {ζ : K} (hζ : IsPrimitiveRoot ζ p) {μ : (𝓞 K)ˣ}
+    (hμ : Subgroup.zpowers μ = torsion K) {g : K ≃ₐ[F] K} {n : ℕ} (hn : g • μ = μ ^ n) :
+    (hζ.autToPow F g : ZMod p) = n := by
+  rw [hζ.coe_autToPow_eq_natCast_iff]
+  let z : (𝓞 K)ˣ := (hζ.toInteger_isPrimitiveRoot.isUnit (NeZero.ne p)).unit
+  have hzζ : ((z : 𝓞 K) : K) = ζ := by rw [IsUnit.unit_spec, hζ.coe_toInteger]
+  have hz : z ∈ torsion K := (CommGroup.mem_torsion z).2 <| isOfFinOrder_iff_pow_eq_one.2
+    ⟨p, NeZero.pos p, (hζ.toInteger_isPrimitiveRoot.isUnit_unit (NeZero.ne p)).pow_eq_one⟩
+  obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.1 (hμ.ge hz)
+  have hgz : g • z = z ^ n := by rw [← hj, smul_zpow', hn, ← zpow_natCast, zpow_comm, zpow_natCast]
+  rw [← hzζ, ← algebraMap_smul_eq_apply, ← Units.coe_smul, hgz, Units.val_pow_eq_pow_val, map_pow]
 
 /-- When `K` contains `n` distinct `n`-th roots of unity, any ring automorphism `f : K ≃+* K` acts
 on every torsion unit `η` of `𝓞 K` modulo `n`-th powers by raising `η` to the modulo-`n`
