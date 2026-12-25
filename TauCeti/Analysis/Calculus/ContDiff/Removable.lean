@@ -21,7 +21,9 @@ near each of them it agrees off the point with a `Cⁿ` local model.
 An exceptional set `A` of any shape can be removed when the function vanishes on it and each of its
 derivatives, computed off `A`, is `o(y - x)` at the points `x` of `A`: the function is then smooth
 across `A` (`contDiffOn_of_isLittleO_iteratedFDeriv`), and all its derivatives vanish on `A`
-(`iteratedFDeriv_eq_zero_of_isLittleO`).
+(`iteratedFDeriv_eq_zero_of_isLittleO`). The step for a single derivative is that a map which
+vanishes on `U ∩ A` and is `o(y - x)` along `U \ A` has derivative zero at `x` within `U`
+(`hasFDerivWithinAt_zero_of_isLittleO`).
 -/
 
 public section
@@ -67,17 +69,16 @@ section Sets
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {A U : Set E}
 
-/-- A map vanishing on `U ∩ A` which is `o(y - x)` off `A` at a point `x` of `U ∩ A` has derivative
-zero at `x` within `U`. -/
-private theorem hasFDerivWithinAt_zero_of_isLittleO {g : E → F} (h0 : ∀ x ∈ U ∩ A, g x = 0) {x : E}
-    (hx : x ∈ U ∩ A) (hg : g =o[𝓝[Aᶜ] x] fun y ↦ y - x) :
-    HasFDerivWithinAt g (0 : E →L[𝕜] F) U x := by
-  rw [hasFDerivWithinAt_iff_isLittleO]
-  simp only [h0 x hx, sub_zero, zero_apply]
-  rw [← inter_union_compl U A, nhdsWithin_union]
-  refine IsLittleO.sup ((isLittleO_zero _ _).congr' ?_ EventuallyEq.rfl)
-    (hg.mono (nhdsWithin_mono x inter_subset_right))
-  filter_upwards [self_mem_nhdsWithin] with y hy using (h0 y hy).symm
+/-- A map vanishing on `U ∩ A` which is `o(y - x)` along `U \ A` at a point `x` of `U` has
+derivative zero at `x` within `U`. -/
+theorem hasFDerivWithinAt_zero_of_isLittleO {x : E} (hx : x ∈ U) (h0 : ∀ y ∈ U ∩ A, f y = 0)
+    (hf : f =o[𝓝[U \ A] x] fun y ↦ y - x) : HasFDerivWithinAt f (0 : E →L[𝕜] F) U x := by
+  have hU : f =o[𝓝[U] x] fun y ↦ y - x := by
+    rw [← inter_union_sdiff U A, nhdsWithin_union]
+    refine ((isLittleO_zero _ _).congr' ?_ EventuallyEq.rfl).sup hf
+    filter_upwards [self_mem_nhdsWithin] with y hy using (h0 y hy).symm
+  have hfx : f x = 0 := hU.isBigO.eq_zero_imp.self_of_nhdsWithin hx (sub_self x)
+  simpa [hasFDerivWithinAt_iff_isLittleO, hfx] using hU
 
 /-- If `f` vanishes on `A` and each of its derivatives off `A` is `o(y - x)` at every point `x` of
 `A` in the open set `U`, then all derivatives of `f` vanish on `A` in `U`. -/
@@ -89,8 +90,9 @@ theorem iteratedFDeriv_eq_zero_of_isLittleO (hU : IsOpen U) (h0 : ∀ x ∈ U �
     ext
     simp [h0 x hx]
   | succ n ih =>
-    have h := (hasFDerivWithinAt_zero_of_isLittleO (𝕜 := 𝕜) (fun _ ↦ ih) hx
-      (hlim x hx n)).hasFDerivAt (hU.mem_nhds hx.1)
+    have h := (hasFDerivWithinAt_zero_of_isLittleO (𝕜 := 𝕜) hx.1 (fun _ ↦ ih)
+      ((hlim x hx n).mono (nhdsWithin_mono x (sdiff_subset_compl U A)))).hasFDerivAt
+      (hU.mem_nhds hx.1)
     ext v
     simp [iteratedFDeriv_succ_apply_left, h.fderiv]
 
@@ -104,9 +106,9 @@ theorem contDiffOn_of_isLittleO_iteratedFDeriv (hU : IsOpen U)
   refine contDiffOn_of_differentiableOn fun n _ ↦ DifferentiableOn.congr (fun x hx ↦ ?_)
     fun x hx ↦ iteratedFDerivWithin_of_isOpen n hU hx
   by_cases hxA : x ∈ A
-  · exact (hasFDerivWithinAt_zero_of_isLittleO (𝕜 := 𝕜)
-      (fun _ hy ↦ iteratedFDeriv_eq_zero_of_isLittleO hU h0 hlim hy n) ⟨hx, hxA⟩
-      (hlim x ⟨hx, hxA⟩ n)).differentiableWithinAt
+  · have hlim' := (hlim x ⟨hx, hxA⟩ n).mono (nhdsWithin_mono x (sdiff_subset_compl U A))
+    exact (hasFDerivWithinAt_zero_of_isLittleO (𝕜 := 𝕜) hx (fun _ hy ↦
+      iteratedFDeriv_eq_zero_of_isLittleO hU h0 hlim hy n) hlim').differentiableWithinAt
   · exact ((hf x ⟨hx, hxA⟩).differentiableAt_iteratedFDeriv
       (by exact_mod_cast ENat.natCast_lt_top n)).differentiableWithinAt
 

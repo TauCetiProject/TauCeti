@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Removable
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Flat
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Multipliers of flat functions
@@ -68,27 +69,6 @@ structure IsFlatMultiplierOn (g : E → G) (A U : Set E) : Prop where
 
 variable {A B U W : Set E} {g g₁ : E → G}
 
-/-! ### The distance to the singular set -/
-
-omit [NormedSpace ℝ E] in
-/-- Near a point of `A`, off the closure of `A`, the distance to `A` lies in `(0, 1]`. -/
-private theorem eventually_infDist_mem_Ioc {x : E} (hx : x ∈ closure A) :
-    ∀ᶠ y in 𝓝[(closure A)ᶜ] x, infDist y A ∈ Ioc 0 1 := by
-  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (ball_mem_nhds x one_pos)] with y hyA hy
-  rw [← infDist_closure]
-  exact ⟨(isClosed_closure.notMem_iff_infDist_pos ⟨x, hx⟩).1 hyA,
-    (infDist_le_dist_of_mem hx).trans (mem_ball.1 hy).le⟩
-
-omit [NormedSpace ℝ E] in
-/-- Near a point of `A`, larger powers of `(infDist y A)⁻¹` dominate smaller ones. -/
-private theorem isBigO_inv_infDist_pow {x : E} (hx : x ∈ closure A) {M N : ℕ} (h : M ≤ N) :
-    (fun y ↦ (infDist y A)⁻¹ ^ M) =O[𝓝[(closure A)ᶜ] x] fun y ↦ (infDist y A)⁻¹ ^ N := by
-  refine IsBigO.of_bound 1 ?_
-  filter_upwards [eventually_infDist_mem_Ioc hx] with y hy
-  have := hy.1
-  rw [one_mul, Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
-  exact pow_le_pow_right₀ ((one_le_inv₀ hy.1).2 hy.2) h
-
 /-! ### Examples and closure properties -/
 
 /-- A smooth map is a multiplier along every set. -/
@@ -110,7 +90,7 @@ theorem exists_isBigO_forall_le (hg : IsFlatMultiplierOn g A U) {x : E} (hx : x 
       iteratedFDeriv ℝ i g =O[𝓝[(closure A)ᶜ] x] fun y ↦ (infDist y A)⁻¹ ^ N := by
   choose N hN using hg.exists_isBigO x hx
   exact ⟨(Finset.range (n + 1)).sup N, fun i hi ↦ (hN i).trans
-    (isBigO_inv_infDist_pow (subset_closure hx.2)
+    (isBigO_inv_infDist_pow ⟨x, hx.2⟩
       (Finset.le_sup (Finset.mem_range_succ_iff.2 hi)))⟩
 
 /-- A multiplier is smooth at the points off the closure of the singular set near a point of the
@@ -127,14 +107,9 @@ theorem mono (hg : IsFlatMultiplierOn g A U) (hAB : A ⊆ B) (hWU : W ⊆ U) :
   exists_isBigO x hx n := by
     by_cases hxA : x ∈ A
     · obtain ⟨N, hN⟩ := hg.exists_isBigO x ⟨hWU hx.1, hxA⟩ n
-      refine ⟨N, (hN.mono (nhdsWithin_mono x (compl_subset_compl.2 (closure_mono hAB)))).trans
-        (IsBigO.of_bound 1 ?_)⟩
-      filter_upwards [eventually_infDist_mem_Ioc (subset_closure hx.2)] with y hy
-      have hle : infDist y B ≤ infDist y A := infDist_le_infDist_of_subset hAB ⟨x, hxA⟩
-      have := hy.1
-      have := this.trans_le hle
-      rw [one_mul, Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
-      gcongr
+      exact ⟨N, (hN.mono (nhdsWithin_mono x (compl_subset_compl.2 (closure_mono hAB)))).trans
+        (isBigO_inv_pow_of_infDist_le (c := 1) ⟨x, hx.2⟩ (.of_forall fun y ↦ by
+          simpa using infDist_le_infDist_of_subset hAB ⟨x, hxA⟩) N)⟩
     · exact ⟨0, by simpa using (contDiffAt_infty.1 (hg.contDiffAt x ⟨hWU hx.1, hxA⟩)
         n).isBigO_iteratedFDeriv_one.mono nhdsWithin_le_nhds⟩
 
@@ -155,7 +130,7 @@ theorem add (hg : IsFlatMultiplierOn g A U) (hg₁ : IsFlatMultiplierOn g₁ A U
   exists_isBigO x hx n := by
     obtain ⟨N, hN⟩ := hg.exists_isBigO x hx n
     obtain ⟨M, hM⟩ := hg₁.exists_isBigO x hx n
-    have hxA := subset_closure hx.2
+    have hxA : A.Nonempty := ⟨x, hx.2⟩
     refine ⟨max N M, ((hN.trans (isBigO_inv_infDist_pow hxA (le_max_left N M))).add
       (hM.trans (isBigO_inv_infDist_pow hxA (le_max_right N M)))).congr' ?_ EventuallyEq.rfl⟩
     filter_upwards [hg.eventually_contDiffAt hU hx.1, hg₁.eventually_contDiffAt hU hx.1]
@@ -241,36 +216,24 @@ theorem comp_continuousLinearMap {φ : V → G} {B W : Set V} (hφ : IsFlatMulti
   exists_isBigO x hx n := by
     obtain ⟨N, hN⟩ := hφ.exists_isBigO (ℓ x) hx n
     -- moving `y` by `s (b - ℓ y)` reaches the fibre over `b`
-    have hdist (y : E) : infDist y (ℓ ⁻¹' B) ≤ (‖s‖ + 1) * infDist (ℓ y) B := by
-      rw [← div_le_iff₀' (by positivity), le_infDist ⟨ℓ x, hx.2⟩]
-      intro b hb
-      rw [div_le_iff₀' (by positivity)]
+    have hdist (y : E) : infDist y (ℓ ⁻¹' B) ≤ ‖s‖ * infDist (ℓ y) B := by
+      refine le_mul_infDist ⟨ℓ x, hx.2⟩ fun b hb ↦ ?_
       have hmem : y + s (b - ℓ y) ∈ ℓ ⁻¹' B := by simpa [hs _] using hb
       calc infDist y (ℓ ⁻¹' B)
           ≤ ‖s (b - ℓ y)‖ := by simpa using infDist_le_dist_of_mem (x := y) hmem
         _ ≤ ‖s‖ * dist (ℓ y) b := by rw [dist_comm, dist_eq_norm]; exact s.le_opNorm _
-        _ ≤ (‖s‖ + 1) * dist (ℓ y) b := by gcongr; linarith
     have hcl : ℓ ⁻¹' closure B ⊆ closure (ℓ ⁻¹' B) := fun y hy ↦
       (mem_closure_iff_infDist_zero ⟨x, hx.2⟩).2 <| infDist_nonneg.antisymm' <| by
         simpa [infDist_zero_of_mem_closure hy] using hdist y
     have hlim : Tendsto ℓ (𝓝[(closure (ℓ ⁻¹' B))ᶜ] x) (𝓝[(closure B)ᶜ] (ℓ x)) :=
       ℓ.continuous.continuousWithinAt.tendsto_nhdsWithin fun y hy h ↦ hy (hcl h)
-    refine ⟨N, ?_⟩
     have h1 : iteratedFDeriv ℝ n (fun y ↦ φ (ℓ y)) =O[𝓝[(closure (ℓ ⁻¹' B))ᶜ] x]
         fun y ↦ iteratedFDeriv ℝ n φ (ℓ y) :=
       IsBigO.of_bound (‖ℓ‖ ^ n) <| Eventually.of_forall fun y ↦ by
         rw [mul_comm]
         exact ℓ.norm_iteratedFDeriv_comp_right_le_of_rightInverse s hs φ y n
-    refine h1.trans ((hN.comp_tendsto hlim).trans (IsBigO.of_bound ((‖s‖ + 1) ^ N) ?_))
-    filter_upwards [eventually_infDist_mem_Ioc (subset_closure hx.2)] with y hy
-    have hpos := hy.1
-    have hinv : (infDist (ℓ y) B)⁻¹ ≤ (‖s‖ + 1) * (infDist y (ℓ ⁻¹' B))⁻¹ := calc
-      (infDist (ℓ y) B)⁻¹ = (‖s‖ + 1) * ((‖s‖ + 1) * infDist (ℓ y) B)⁻¹ := by field_simp
-      _ ≤ (‖s‖ + 1) * (infDist y (ℓ ⁻¹' B))⁻¹ := by gcongr; exact hdist y
-    have hnonneg : 0 ≤ (infDist (ℓ y) B)⁻¹ := inv_nonneg.2 infDist_nonneg
-    rw [Function.comp_apply, Real.norm_of_nonneg (by positivity),
-      Real.norm_of_nonneg (by positivity), ← mul_pow]
-    gcongr
+    exact ⟨N, h1.trans ((hN.comp_tendsto hlim).trans
+      (isBigO_inv_pow_of_infDist_le ⟨x, hx.2⟩ (.of_forall hdist) N))⟩
 
 end IsFlatMultiplierOn
 
@@ -289,9 +252,8 @@ private theorem isLittleO_iteratedFDeriv_smul (ha : IsFlatMultiplierOn a A U) (h
     (hflat : ∀ x ∈ U ∩ A, ∀ n, iteratedFDeriv ℝ n f x = 0) {x : E} (hx : x ∈ U ∩ A) (n : ℕ) :
     iteratedFDeriv ℝ n (fun y ↦ a y • f y) =o[𝓝[Aᶜ] x] fun y ↦ y - x := by
   obtain ⟨N, hN⟩ := ha.exists_isBigO_forall_le hx n
-  have hpos := eventually_infDist_mem_Ioc (subset_closure hx.2)
   have hC := ha.eventually_contDiffAt hU hx.1
-  rw [hA.closure_eq] at hN hpos hC
+  rw [hA.closure_eq] at hN hC
   have hUx := hU.mem_nhds hx.1
   have hfN (i : ℕ) : iteratedFDeriv ℝ i f =O[𝓝[Aᶜ] x] fun y ↦ infDist y A ^ (N + 2) :=
     (isBigO_iteratedFDeriv_infDist_pow ⟨x, hx.2⟩
@@ -304,8 +266,9 @@ private theorem isLittleO_iteratedFDeriv_smul (ha : IsFlatMultiplierOn a A U) (h
       (nhdsWithin_le_nhds <| by
         filter_upwards [hUx] with y hy using hf.contDiffAt (hU.mem_nhds hy))
       (by exact_mod_cast le_top) hN (fun i _ ↦ hfN i) fun _ _ ↦ EventuallyEq.isBigO ?_
-    filter_upwards [hpos] with y hy
-    rw [pow_add, ← mul_assoc, ← mul_pow, inv_mul_cancel₀ hy.1.ne', one_pow, one_mul]
+    filter_upwards [self_mem_nhdsWithin] with y hy
+    have hpos := (hA.notMem_iff_infDist_pos ⟨x, hx.2⟩).1 hy
+    rw [pow_add, ← mul_assoc, ← mul_pow, inv_mul_cancel₀ hpos.ne', one_pow, one_mul]
   have hle : (fun y ↦ infDist y A ^ 2) =O[𝓝[Aᶜ] x] fun y ↦ ‖y - x‖ ^ 2 :=
     IsBigO.of_bound 1 (Eventually.of_forall fun y ↦ by
       rw [one_mul, Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity),
