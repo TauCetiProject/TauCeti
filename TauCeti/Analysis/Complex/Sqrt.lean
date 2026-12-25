@@ -19,10 +19,11 @@ involving sums of principal roots. The file also records the values `√i = e^{�
 `(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}` of a real multiple of `i`
 (`Complex.ofReal_mul_I_cpow_one_half`), the splitting `√(r z) = √r √z`
 for real `r ≥ 0` and the identification of the real square root of `x ≥ 0` with the complex
-half-power `x ^ (1 / 2)` (also for numerals, `Complex.ofNat_cpow_one_half`), records that the
-real square root of a nonnegative real, cast to `ℂ`, squares back to it, proves the negation
-law `Complex.sqrt_neg` and inversion product law `Complex.sqrt_inv_mul_sqrt`, and packages the
-principal square root of a nonzero complex number as a unit, `Complex.sqrtUnit`. On the open
+half-power `x ^ (1 / 2)` (also for natural numbers and numerals, `Complex.natCast_cpow_one_half`,
+`Complex.ofNat_cpow_one_half`), records that the real square root of a nonnegative real, cast to
+`ℂ`, squares back to it, proves the negation law `Complex.sqrt_neg` and inversion product law
+`Complex.sqrt_inv_mul_sqrt`, and packages the principal square root of a nonzero complex number as
+a unit, `Complex.sqrtUnit`. On the open
 upper half-plane the principal square root lies in the open first quadrant
 (`Complex.sqrt_re_pos_iff`, `Complex.sqrt_im_pos`). A complex unit of absolute value one has a
 square root of absolute value one, `Complex.exists_sq_eq_and_star_mul_self_eq_one`.
@@ -65,6 +66,10 @@ theorem sqrt_eq_zero_iff {z : ℂ} : sqrt z = 0 ↔ z = 0 := by
 theorem ofReal_sqrt_eq_cpow {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ) = (x : ℂ) ^ (1 / 2 : ℂ) := by
   rw [Real.sqrt_eq_rpow, ofReal_cpow hx]
   norm_num
+
+/-- For a natural number `n`, `n ^ (1 / 2) = √n` as complex numbers. -/
+theorem natCast_cpow_one_half (n : ℕ) : (n : ℂ) ^ (1 / 2 : ℂ) = ((√(n : ℝ) : ℝ) : ℂ) := by
+  rw [ofReal_sqrt_eq_cpow n.cast_nonneg, ofReal_natCast]
 
 /-- For a numeral `n`, `n ^ (1 / 2) = √n` as complex numbers, for instance
 `(3 : ℂ) ^ (1 / 2 : ℂ) = √3`. -/

@@ -51,6 +51,9 @@ and an exponent `c : ℕ`, the *twist modulus* is the ideal
   to the lift tame part `D.chainTamePart ξ j` for `1 ≤ j ≤ 2 ^ D.e`.
 * `TauCeti.OneSidedBound.AdmissibleData.hasWeightTamePart_liftChar`: `μ_j⁰ ξ` has weight `-κ_j`
   and tame part `ω ^ j` times the residue characters of `ξ`.
+* `TauCeti.OneSidedBound.AdmissibleData.isTameFor_twistModulus_zpow_mul_chiM_pow_mul`: for
+  `1 ≤ j ≤ 2 ^ D.e`, `(υ ^ (-Δ) χ_M) ^ j ξ ^ j` with `Δ = 2 (3 ^ e') ^ 8` is tame for
+  `D.twistModulus ξ c` with weight `-j Δ` and tame part `D.chainTamePart ξ j`.
 
 ## Provenance
 
@@ -289,5 +292,34 @@ theorem hasWeightTamePart_liftChar {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁
   have h := ((D.hasWeightTamePart_untwistedLiftChar hυ j).extendTamePart hauxS).mul
     ((ξ.toTameCharacter.hasWeightTamePart (P.hostCMType s)).extendTamePart hξS)
   rwa [add_zero] at h
+
+/-- If `υ` has weight one and trivial tame part, then for `1 ≤ j ≤ 2 ^ D.e` and `c ≠ 0` the
+character `(υ ^ (-Δ) χ_M) ^ j ξ ^ j`, with `Δ = 2 (3 ^ e') ^ 8`, is tame for `D.twistModulus ξ c`
+with weight `-j Δ` and tame part `D.chainTamePart ξ j`. This character is `μ_{i+j}⁰ / μ_i⁰ · ξ ^ j`
+for every `i`, by `untwistedLiftChar_add_div_untwistedLiftChar`. -/
+theorem isTameFor_twistModulus_zpow_mul_chiM_pow_mul [DecidableEq (HeightOneSpectrum (𝓞 E))]
+    {υ : U →ₜ* Circle}
+    (hυ : (P.hostCMType s).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) 1 1 υ)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) {j : ℕ} (hj₁ : 1 ≤ j) (hj₂ : j ≤ 2 ^ D.e)
+    {c : ℕ} (hc : c ≠ 0) :
+    (P.hostCMType s).IsTameFor (D.twistModulus ξ c)
+      ((υ ^ (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))) * D.chiM) ^ j *
+        ξ.toTameCharacter.toContinuousMonoidHom ^ j)
+      (fun _ ↦ -((2 * j * ((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))
+      (tamePartCharacter (D.twistModulus ξ c)
+        (fun w hw ↦ (D.twistModulus_le_asIdeal_iff ξ hc w).mpr hw)
+        (fun w : (D.auxiliaryPrimePlaces ∪ ξ.modulus : Finset (HeightOneSpectrum (𝓞 E))) ↦
+          D.chainTamePart ξ j w.val)) := by
+  have h := ((D.hasWeightTamePart_zpow_mul_chiM_pow hυ j).extendTamePart
+      (S := D.auxiliaryPrimePlaces ∪ ξ.modulus) Finset.subset_union_left).mul
+    (((ξ.toTameCharacter.hasWeightTamePart (P.hostCMType s)).pow j).extendTamePart
+      Finset.subset_union_right)
+  rw [smul_zero, add_zero] at h
+  refine D.isTameFor_twistModulus_of_chainTamePart _ ξ hj₁ hj₂ hc ?_
+  convert h using 1
+  -- Both tame parts are `ω ^ j` at the auxiliary places and `ψ_w ^ j` at the places of `ξ`.
+  funext w
+  by_cases ha : w.val ∈ D.auxiliaryPrimePlaces <;> by_cases hm : w.val ∈ ξ.modulus <;>
+    simp [ha, hm, chainTamePart_def]
 
 end TauCeti.OneSidedBound.AdmissibleData

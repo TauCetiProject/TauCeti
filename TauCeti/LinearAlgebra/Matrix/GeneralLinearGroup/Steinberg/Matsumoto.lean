@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MilnorK.SteinbergPairing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Diagonal
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Monomial.Symbol
 
 /-!
 # The symbol homomorphism from the degree-two symbol group to `K₂`
@@ -19,10 +20,15 @@ diagonal subgroup of the Steinberg group is a product of Steinberg symbols
 (`TauCeti.AlgebraicK2.mem_symbolSubgroup_of_mem_diagonalSubgroup`), so it is in the range of the
 symbol homomorphism. Over a field, this is the symbol map in Matsumoto's theorem.
 
+The same construction in finite rank `n ≥ 3` gives a homomorphism from the symbol group to the
+center of `Stₙ(R)`, which is compatible with stabilization.
+
 ## Main definitions
 
 * `TauCeti.SymbolGroup.toAlgebraicK2`: for a commutative ring `R`, the homomorphism
   `SymbolGroup R →+ K₂(R)` sending `{x, y}` to the Steinberg symbol `{x, y}`.
+* `TauCeti.SymbolGroup.toCenterSteinberg`: the symbol homomorphism to the center of `Stₙ(R)`, for a
+  commutative ring `R` and `n ≥ 3`.
 
 ## Main results
 
@@ -33,6 +39,11 @@ symbol homomorphism. Over a field, this is the symbol map in Matsumoto's theorem
 * `TauCeti.SymbolGroup.mem_range_toAlgebraicK2_of_mem_diagonalSubgroup`: every element of
   `K₂(R)` in the diagonal subgroup is in the range of the symbol homomorphism.
 * `TauCeti.SymbolGroup.map_toAlgebraicK2`: the symbol homomorphism is natural in ring maps.
+* `TauCeti.SymbolGroup.stabilize_toCenterSteinberg`,
+  `TauCeti.SymbolGroup.ofFin_toCenterSteinberg`: the symbol homomorphisms in finite rank are
+  compatible with stabilization and with the symbol homomorphism to `K₂(R)`.
+* `TauCeti.SymbolGroup.map_toCenterSteinberg`: the symbol homomorphism in finite rank is natural in
+  ring maps.
 
 ## References
 
@@ -124,6 +135,82 @@ theorem mem_range_toAlgebraicK2_of_mem_diagonalSubgroup {x : AlgebraicK2 R}
     Additive.ofMul x ∈ (toAlgebraicK2 R).range := by
   rw [range_toAlgebraicK2, Additive.mem_toAddSubgroup, toMul_ofMul]
   exact AlgebraicK2.mem_symbolSubgroup_of_mem_diagonalSubgroup hx
+
+/-! ## The symbol homomorphism in finite rank -/
+
+section FiniteRank
+
+variable (R) {n : ℕ}
+
+private theorem isSteinbergPairing_center (hn : 3 ≤ n) :
+    IsSteinbergPairing fun a b : Rˣ ↦ Additive.ofMul
+      (⟨IndexedSteinbergGroup.symbol hn a b,
+        IndexedSteinbergGroup.symbol_mem_center hn (mul_comm' a b)⟩ :
+        Subgroup.center (IndexedSteinbergGroup (Fin n) R)) where
+  map_mul_left _ _ _ := congrArg Additive.ofMul
+    (Subtype.ext (IndexedSteinbergGroup.symbol_mul_left hn _ _ _))
+  map_mul_right _ _ _ := congrArg Additive.ofMul
+    (Subtype.ext (IndexedSteinbergGroup.symbol_mul_right hn _ _ _))
+  map_one_left _ := congrArg Additive.ofMul
+    (Subtype.ext (IndexedSteinbergGroup.symbol_one_left hn _))
+  map_one_right _ := congrArg Additive.ofMul
+    (Subtype.ext (IndexedSteinbergGroup.symbol_one_right hn _))
+  map_add_eq_one _ _ h := congrArg Additive.ofMul
+    (Subtype.ext (IndexedSteinbergGroup.symbol_of_add_eq_one hn h))
+
+/-- The symbol homomorphism in finite rank: for a commutative ring `R` and `n ≥ 3`, the homomorphism
+from the degree-two symbol group of `R` to the center of `Stₙ(R)` sending the symbol `{a, b}` to the
+Steinberg symbol `{a, b}`. -/
+def toCenterSteinberg (hn : 3 ≤ n) :
+    SymbolGroup R →+ Additive (Subgroup.center (IndexedSteinbergGroup (Fin n) R)) :=
+  (lift _ (isSteinbergPairing_center R hn)).toAddMonoidHom
+
+variable {R}
+
+/-- The symbol homomorphism in finite rank sends the symbol `{a, b}` to the Steinberg symbol
+`{a, b}`. -/
+@[simp]
+theorem coe_toCenterSteinberg_symbol (hn : 3 ≤ n) (a b : Rˣ) :
+    ((toCenterSteinberg R hn (symbol a b)).toMul : IndexedSteinbergGroup (Fin n) R) =
+      IndexedSteinbergGroup.symbol hn a b := by
+  have := lift_symbol _ (isSteinbergPairing_center R hn) a b
+  exact congrArg (fun x ↦ ((x : Additive (Subgroup.center _)).toMul :
+    IndexedSteinbergGroup (Fin n) R)) this
+
+/-- The symbol homomorphism in finite rank is natural in homomorphisms of commutative rings. -/
+@[simp]
+theorem map_toCenterSteinberg {S : Type*} [CommRing S] (f : R →+* S) (hn : 3 ≤ n)
+    (x : SymbolGroup R) :
+    IndexedSteinbergGroup.map f (toCenterSteinberg R hn x).toMul =
+      ((toCenterSteinberg S hn (map f x)).toMul : IndexedSteinbergGroup (Fin n) S) := by
+  induction x using induction_on with
+  | symbol a b =>
+    rw [coe_toCenterSteinberg_symbol, map_symbol, coe_toCenterSteinberg_symbol]
+    exact IndexedSteinbergGroup.map_symbol f hn a b
+  | add x y hx hy => simp [hx, hy]
+
+/-- The symbol homomorphisms in finite rank are compatible with stabilization. -/
+@[simp]
+theorem stabilize_toCenterSteinberg {m : ℕ} (hm : 3 ≤ m) (hmn : m ≤ n) (x : SymbolGroup R) :
+    SteinbergGroup.stabilize hmn (toCenterSteinberg R hm x).toMul =
+      ((toCenterSteinberg R (hm.trans hmn) x).toMul : IndexedSteinbergGroup (Fin n) R) := by
+  induction x using induction_on with
+  | symbol a b => simp
+  | add x y hx hy => simp [hx, hy]
+
+/-- The symbol homomorphism in finite rank becomes the symbol homomorphism to `K₂(R)` in the stable
+Steinberg group. -/
+@[simp]
+theorem ofFin_toCenterSteinberg (hn : 3 ≤ n) (x : SymbolGroup R) :
+    SteinbergGroup.ofFin R n (toCenterSteinberg R hn x).toMul =
+      ((toAlgebraicK2 R x).toMul : SteinbergGroup R) := by
+  induction x using induction_on with
+  | symbol a b =>
+    rw [coe_toCenterSteinberg_symbol, IndexedSteinbergGroup.ofFin_symbol hn (mul_comm' a b),
+      toAlgebraicK2_symbol, toMul_ofMul]
+  | add x y hx hy => simp [hx, hy]
+
+end FiniteRank
 
 end SymbolGroup
 

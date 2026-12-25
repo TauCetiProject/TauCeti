@@ -83,6 +83,10 @@ complete, and `σ` is continuous for the `v`-adic topology because its norm is a
   `E_v`, so it compares norms as the valuation of `E_v` does.
 * `RingHom.asIdeal_padicPrime_comp`, `RingHom.padicPrime_comp_ringEquiv`: the prime of `σ ∘ g`,
   for a field embedding (or isomorphism) `g`, is the contraction of the prime of `σ` along `g`.
+* `RingHom.liesOver_padicPrime_comp_algebraMap`: for number fields `K ⊆ L` in `Ω` and
+  `σ : Ω →+* F`, the prime of `L` induced by `σ` lies over the prime of `K` induced by `σ`.
+* `RingHom.adicCompletionAlgHom_adicCompletionExtension`: the extension of `σ` to the completion
+  `L_u`, restricted to `K_v` along `K_v → L_u`, is the extension of `σ` to `K_v`.
 
 ## References
 
@@ -365,5 +369,42 @@ theorem padicPrime_comp_ringEquiv {E' : Type*} [Field E'] [NumberField E'] (g : 
   refine HeightOneSpectrum.ext ?_
   rw [HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm, σ.asIdeal_padicPrime_comp p (g : E' →+* E)]
   rw [← RingOfIntegers.mapRingEquiv_toRingHom]
+
+section Tower
+
+variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
+  {Ω : Type*} [Semiring Ω] [Algebra K Ω] [Algebra L Ω] [IsScalarTower K L Ω] (σ : Ω →+* F)
+
+/-- For number fields `K ⊆ L` in `Ω` and `σ : Ω →+* F`, the prime of `L` induced by `σ` lies over
+the prime of `K` induced by `σ`. -/
+instance liesOver_padicPrime_comp_algebraMap :
+    ((σ.comp (algebraMap L Ω)).padicPrime p).asIdeal.LiesOver
+      ((σ.comp (algebraMap K Ω)).padicPrime p).asIdeal := by
+  rw [IsScalarTower.algebraMap_eq K L Ω, ← RingHom.comp_assoc]
+  exact ⟨(σ.comp (algebraMap L Ω)).asIdeal_padicPrime_comp p (algebraMap K L)⟩
+
+attribute [local instance] IsDedekindDomain.HeightOneSpectrum.finitePadicExtensionOfLiesOver
+
+/-- The extension of `σ` to the completion `L_u`, restricted to `K_v` along the extension of
+completions `K_v → L_u`, is the extension of `σ` to `K_v`. -/
+@[simp]
+theorem adicCompletionAlgHom_adicCompletionExtension
+    (x : ((σ.comp (algebraMap K Ω)).padicPrime p).adicCompletion K) :
+    (σ.comp (algebraMap L Ω)).adicCompletionAlgHom p
+        (HeightOneSpectrum.adicCompletionExtension K L _ _ x) =
+      (σ.comp (algebraMap K Ω)).adicCompletionAlgHom p x := by
+  have h := (σ.comp (algebraMap K Ω)).eq_adicCompletionExtension_of_continuous p
+    (f := ((σ.comp (algebraMap L Ω)).adicCompletionAlgHom p :
+      ((σ.comp (algebraMap L Ω)).padicPrime p).adicCompletion L →+* F).comp
+        (HeightOneSpectrum.adicCompletionExtension K L _ _))
+    (((σ.comp (algebraMap L Ω)).continuous_adicCompletionAlgHom p).comp
+      (HeightOneSpectrum.continuous_adicCompletionExtension K L _ _))
+    fun x ↦ by
+      rw [RingHom.comp_apply, HeightOneSpectrum.adicCompletionExtension_coe]
+      exact ((σ.comp (algebraMap L Ω)).adicCompletionAlgHom_algebraMap p _).trans
+        (congrArg σ (IsScalarTower.algebraMap_apply K L Ω x).symm)
+  exact (DFunLike.congr_fun h x).trans (by rw [RingHom.coe_adicCompletionAlgHom])
+
+end Tower
 
 end RingHom

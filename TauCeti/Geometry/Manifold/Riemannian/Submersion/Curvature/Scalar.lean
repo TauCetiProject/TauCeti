@@ -33,7 +33,9 @@ and the mixed terms add up to `2 |A|²`. Hence
 (`IsRiemannianSubmersion.scalarCurvature_eq_of_eventually_oneillT_eq_zero`). The middle term is the
 trace of the curvature of `M` over the vertical space. For totally geodesic fibres the Gauss
 equation identifies it with the scalar curvature of the fibre through `x`, which turns this into
-O'Neill's formula `Scal_M = Scal_N ∘ f + Scal_F - |A|²`; that identification is not made here.
+O'Neill's formula `Scal_M = Scal_N ∘ f + Scal_F - |A|²`
+(`TauCeti.IsRiemannianSubmersion.scalarCurvature_eq_add_scalarCurvature_sub_oneillANormSq`,
+in `TauCeti.Geometry.Manifold.Riemannian.Submersion.Curvature.Fiber`).
 This is the formula behind the scalar curvature `Scal_N + ε⁻² Scal_F - ε² |A|²` of a connection
 metric whose totally geodesic fibres are scaled by `ε²`.
 

@@ -8,7 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.StdBasis
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 public import TauCeti.LinearAlgebra.Pi.Map
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 
 /-!
 # The matrix of a semilinear map
@@ -40,6 +43,8 @@ the standard basis is `A`.
   Frobenius norm of `A` is the corresponding diagonal matrix.
 * `LinearMap.forall_map_apply_eq_iff_toMatrix_mul_eq`: a linear map with matrix `G` intertwines
   the semilinear maps with matrices `A` and `B` exactly when `G A = B σ(G)`.
+* `LinearMap.sum_companion_mulVec_smul`: if `Φ ^ (n + 1) w = ∑ aᵢ Φ ^ i w`, then `Φ` acts on the
+  linear combinations of `w, Φ w, …, Φ ^ n w` through the companion matrix with last column `a`.
 -/
 
 public section
@@ -102,6 +107,20 @@ theorem forall_map_apply_eq_iff_toMatrix_mul_eq [DecidableEq ι] {W κ : Type*} 
   have hcomp : g ∘ₛₗ Φ = Ψ ∘ₛₗ g := e.ext fun i ↦ f.ext_elem fun j ↦ by
     rw [comp_apply, comp_apply, ← hl, ← hr, h]
   exact LinearMap.congr_fun hcomp
+
+/-- If `Φ ^ (n + 1) w = ∑ aᵢ Φ ^ i w`, then the map `x ↦ ∑ xᵢ Φ ^ i w` intertwines `x ↦ C σ(x)` with
+`Φ`, where `C` is the companion matrix with last column `a`. If `w` is a cyclic vector, that is, if
+`w, Φ w, …, Φ ^ n w` is a basis of `V`, this is `Φ` in coordinates. -/
+theorem sum_companion_mulVec_smul {n : ℕ} {a : Fin (n + 1) → R} (Φ : V →ₛₗ[σ] V) {w : V}
+    (hw : ∑ i, a i • Φ^[i] w = Φ^[n + 1] w) (x : Fin (n + 1) → R) :
+    ∑ i, (Matrix.companion a).mulVec (σ ∘ x) i • Φ^[i] w = Φ (∑ i, x i • Φ^[i] w) := by
+  rw [map_sum, Fin.sum_univ_castSucc (n := n) (fun i ↦ Φ (x i • Φ^[i] w))]
+  simp only [map_smulₛₗ, ← iterate_succ_apply', Fin.val_castSucc, Fin.val_last]
+  rw [← hw, Finset.smul_sum, Fin.sum_univ_succ, Matrix.companion_mulVec_apply_zero,
+    Fin.sum_univ_succ (n := n) (fun i ↦ σ (x (Fin.last n)) • a i • Φ^[i] w)]
+  simp only [Matrix.companion_mulVec_apply_succ, Function.comp_apply, add_smul, mul_smul,
+    Finset.sum_add_distrib, Fin.val_succ, smul_comm (a _)]
+  exact add_left_comm ..
 
 end LinearMap
 

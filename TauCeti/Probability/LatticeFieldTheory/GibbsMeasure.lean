@@ -391,7 +391,7 @@ theorem IsAdmissible.gibbsMeasure_tilted_mul_sq (hρ : IsAdmissible ρ) (J : Sym
     gibbsMeasure J (ρ.tilted fun φ ↦ a * φ ^ 2) =
       (gibbsMeasure J ρ).tilted fun φ ↦ a * ∑ x, φ x ^ 2 := by
   have := hρ.isFiniteMeasure
-  rw [gibbsMeasure_def, gibbsMeasure_def, Measure.pi_tilted _ fun _ ↦ by fun_prop,
+  rw [gibbsMeasure_def, gibbsMeasure_def, Measure.pi_tilted,
     tilted_tilted (by simpa [mul_sum] using hρ.integrable_exp_mul_sum_sq a),
     tilted_tilted (partitionFunction_ne_top_iff.mp (hρ.partitionFunction_ne_top J))]
   congr 1
