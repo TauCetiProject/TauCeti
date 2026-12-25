@@ -32,8 +32,10 @@ object `M` of `D(R[X])` along `X ^ m - 1` by its derived completions along produ
   index of `a` and `b` acts invertibly on `M`
   (`TauCeti.isZero_derivedCompletionAt_cyclotomic_obj_derivedCompletionAt_cyclotomic_obj`).
   For distinct orders the index is `1` unless one is the other times a power of a prime `p`. On
-  derived `p`-complete objects, the completions along `Φ_{p ^ a * n}` and `Φ_{p ^ b * n}` agree
-  (`TauCeti.derivedCompletionAtCyclotomicPrimePowMulIso`).
+  derived `p`-complete objects, the completions along `Φ_{p ^ a * n}` and `Φ_{p ^ b * n}` agree:
+  each is complete along the other polynomial
+  (`TauCeti.derivedCompleteAt_powers_cyclotomic_prime_pow_mul_derivedCompletionAt_obj`), so
+  `TauCeti.derivedCompletionAtObjIso` identifies them, compatibly with the maps from `M`.
 
 When all overlaps vanish, the derived completion along `X ^ m - 1` is a direct sum.
 
@@ -199,29 +201,14 @@ theorem derivedCompleteAt_powers_cyclotomic_prime_pow_mul_iff (n a b : ℕ) :
   exact ⟨key b a, key a b⟩
 
 /-- The derived completion along `Φ_{p ^ a * n}` of a derived `p`-complete object is derived
-complete along `Φ_{p ^ b * n}`. -/
+complete along `Φ_{p ^ b * n}`. So the completions along `Φ_{p ^ a * n}` and `Φ_{p ^ b * n}` agree,
+by `TauCeti.derivedCompletionAtObjIso`. -/
 theorem derivedCompleteAt_powers_cyclotomic_prime_pow_mul_derivedCompletionAt_obj (n a b : ℕ) :
     derivedCompleteAt (powers (cyclotomic (p ^ b * n) R))
       ((derivedCompletionAt (powers (cyclotomic (p ^ a * n) R))).obj M) :=
   (derivedCompleteAt_powers_cyclotomic_prime_pow_mul_iff hp
     (derivedCompleteAt_derivedCompletionAt_obj_of_derivedCompleteAt _ _ hM) n b a).2
       (derivedCompleteAt_derivedCompletionAt_obj _ M)
-
-omit hp hM in
-/-- **Adjacent cyclotomic completions agree on `p`-complete objects.** For a derived `p`-complete
-`M`, this is the isomorphism between the derived completions of `M` along `Φ_{p ^ a * n}` and along
-`Φ_{p ^ b * n}`. By `TauCeti.derivedCompletionAt_hom_ext`, it is the only one compatible with the
-maps from `M` (`TauCeti.derivedCompletionAtUnit_app_comp_derivedCompletionAtObjIso_hom`).
-
-It is an abbreviation, so that the lemmas on `TauCeti.derivedCompletionAtObjIso` apply to it: it is
-the identity for `a = b`, its inverse exchanges `a` and `b`, the isomorphisms for `a`, `b` and for
-`b`, `c` compose to the one for `a`, `c`, and it is natural and compatible with restriction maps. -/
-abbrev derivedCompletionAtCyclotomicPrimePowMulIso (n a b : ℕ) :
-    (derivedCompletionAt (powers (cyclotomic (p ^ a * n) R))).obj M ≅
-      (derivedCompletionAt (powers (cyclotomic (p ^ b * n) R))).obj M :=
-  derivedCompletionAtObjIso
-    (derivedCompleteAt_powers_cyclotomic_prime_pow_mul_derivedCompletionAt_obj hp hM n a b)
-    (derivedCompleteAt_powers_cyclotomic_prime_pow_mul_derivedCompletionAt_obj hp hM n b a)
 
 /-- **Finite cyclotomic descent for `p`-complete objects.** Let `n` be prime to `p`, and let
 `i ≤ a`. The derived completion of a derived `p`-complete object along `X ^ (p ^ a * n) - 1` is the

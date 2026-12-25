@@ -698,8 +698,8 @@ def derivedCompletionAtCompIsoOfLESaturation {T : Submonoid A} (h : T ≤ S.satu
   have : IsIso α := NatIso.isIso_of_isIso_app α
   (asIso α).symm ≪≫ (derivedCompletionAt T).leftUnitor
 
-/-- The inverse of `derivedCompletionAtCompIsoOfLESaturation` is the completion at `T` of the unit of
-the completion at `S`. -/
+/-- The inverse of `derivedCompletionAtCompIsoOfLESaturation` is the completion at `T` of the unit
+of the completion at `S`. -/
 @[simp]
 theorem derivedCompletionAtCompIsoOfLESaturation_inv_app {T : Submonoid A}
     (h : T ≤ S.saturation.toSubmonoid) (M : DerivedCategory (ModuleCat.{u} A)) :
