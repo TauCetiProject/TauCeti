@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.Periodic.Conjugation
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Transference
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Algebra
-import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.Probability.Distributions.Gaussian.Complexification.Integral
 
 /-!
 # Real periodic Hilbert transforms
@@ -33,7 +33,7 @@ open Int (periodicHilbertSymbol)
 open GaussianComplexification renaming ofRealLI → gaussianReal
 open scoped ENNReal NNReal
 
-namespace ContinuousLinearMap
+namespace LinearMap
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (p ≠ ∞)]
@@ -42,9 +42,9 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X
 the identity, including on inputs with nonzero mean. -/
 theorem apply_apply_eq_const_integral_sub_of_real_periodicHilbert
     {a : ℝ} [Fact (0 < a)]
-    (H : Lp X p (haarAddCircle (T := a)) →L[ℝ]
+    (H : Lp X p (haarAddCircle (T := a)) →ₗ[ℝ]
       Lp X p (haarAddCircle (T := a)))
-    (T : Lp (GaussianComplexification p X) p (haarAddCircle (T := a)) →L[ℂ]
+    (T : Lp (GaussianComplexification p X) p (haarAddCircle (T := a)) →ₗ[ℂ]
       Lp (GaussianComplexification p X) p (haarAddCircle (T := a)))
     (hT : ∀ f n, AddCircle.fourierCoeff (T f) n =
       periodicHilbertSymbol n • AddCircle.fourierCoeff f n)
@@ -58,22 +58,25 @@ theorem apply_apply_eq_const_integral_sub_of_real_periodicHilbert
   have hmean : (∫ x, J f x ∂haarAddCircle) =
       gaussianReal (p := p) (∫ x, f x ∂haarAddCircle) := by
     rw [integral_congr_ae ((gaussianReal (p := p)).coeFn_compLpₗᵢ f)]
-    exact (gaussianReal (p := p)).toContinuousLinearMap.integral_comp_comm
-      ((Lp.memLp f).integrable Fact.out)
+    exact (gaussianReal (p := p)).integral_comp_comm _
   have hconst (x : X) : J (Lp.const p haarAddCircle x) =
       Lp.const p haarAddCircle (gaussianReal (p := p) x) := by
-    apply Lp.ext
-    filter_upwards [(gaussianReal (p := p)).coeFn_compLpₗᵢ (Lp.const p haarAddCircle x),
-      Lp.coeFn_const p haarAddCircle x,
-      Lp.coeFn_const p haarAddCircle (gaussianReal (p := p) x)] with t h₁ h₂ h₃
-    simp only [J, h₁, h₂, h₃, Function.const_apply]
+    rw [← indicatorConstLp_univ, ← indicatorConstLp_univ]
+    exact (gaussianReal (p := p)).compLpₗᵢ_indicatorConstLp .univ (measure_ne_top _ _) x
   apply J.injective
   calc
     J (H (H f)) = T (T (J f)) := by rw [hH, hH]
     _ = Lp.const p haarAddCircle (∫ x, J f x ∂haarAddCircle) - J f :=
-      T.toLinearMap.apply_apply_eq_const_integral_sub_of_periodicHilbert hT _
+      T.apply_apply_eq_const_integral_sub_of_periodicHilbert hT _
     _ = J (Lp.const p haarAddCircle (∫ x, f x ∂haarAddCircle) - f) := by
       rw [map_sub, hconst, hmean]
+
+end LinearMap
+
+namespace ContinuousLinearMap
+
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (p ≠ ∞)]
 
 /-- On real Banach-valued periodic `Lᵖ`, the Hilbert norm is unchanged when its inputs are
 restricted to have integral zero. The complex realization is specified by its Fourier
@@ -111,19 +114,9 @@ theorem norm_le_iff_mean_zero_of_real_periodicHilbert
   have hmean : ∫ x, f x ∂haarAddCircle = 0 := by
     simpa only [TauCeti.fourierCoeff_zero_eq_integral] using hf
   have hmem : f ∈ M.gaussianLp := by
-    simp only [Submodule.mem_gaussianLp, Lp.gaussianComplexificationEquiv_re,
-      Lp.gaussianComplexificationEquiv_im]
-    constructor
-    · simp only [M, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-        Set.setIntegralLp_apply, Measure.restrict_univ]
-      rw [GaussianComplexification.reCLM.integral_compLp,
-        GaussianComplexification.reCLM.integral_comp_comm ((Lp.memLp f).integrable Fact.out),
-        hmean, map_zero]
-    · simp only [M, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-        Set.setIntegralLp_apply, Measure.restrict_univ]
-      rw [GaussianComplexification.imCLM.integral_compLp,
-        GaussianComplexification.imCLM.integral_comp_comm ((Lp.memLp f).integrable Fact.out),
-        hmean, map_zero]
+    rw [Set.gaussianLp_ker_setIntegralLp Set.univ _]
+    simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
+      Set.setIntegralLp_apply, Measure.restrict_univ] using hmean
   have hb := B.gaussianComplexify.le_of_opNorm_le (by simpa using hB) ⟨f, hmem⟩
   rw [← hext] at hb
   exact hb
