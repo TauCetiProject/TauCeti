@@ -98,6 +98,18 @@ theorem _root_.AlgebraicGeometry.Scheme.embeddingGlobalSection_apply (σ : L →
       baseRingToGlobalSections (𝓞 K) S (RingOfIntegers.mapRingHom σ ℓ) := by
   rw [embeddingGlobalSection, embeddingRingHom_apply, RingHom.algebraMap_toAlgebra]
 
+/-- `TauCeti.NumberField.embeddingRingHom` on the functions on an open `U` of a scheme over `𝓞 K` is
+the restriction to `U` of the global function `σ(ℓ)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.embeddingRingHom_apply_eq_map_embeddingGlobalSection
+    (U : S.Opens) (σ : L →+* K) (ℓ : 𝓞 L) :
+    letI := S.algebraOfOver (𝓞 K) U
+    embeddingRingHom L K Γ(S, U) σ ℓ =
+      S.presheaf.map U.leTop.op (embeddingGlobalSection S σ ℓ) := by
+  let := S.algebraOfOver (𝓞 K) U
+  rw [embeddingRingHom_apply, embeddingGlobalSection_apply,
+    Scheme.algebraMap_eq_baseRingToStructurePresheaf_app, Scheme.baseRingToStructurePresheaf_app,
+    CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom]
+
 /-- Pulling back the global function `σ(ℓ)` along a morphism over `𝓞 K` gives `σ(ℓ)`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.appTop_embeddingGlobalSection {T : Scheme.{u}}
     [T.Over (Spec (.of (𝓞 K)))] (f : T ⟶ S) [f.IsOver (Spec (.of (𝓞 K)))] (σ : L →+* K) (ℓ : 𝓞 L) :

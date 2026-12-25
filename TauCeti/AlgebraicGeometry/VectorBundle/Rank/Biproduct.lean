@@ -5,22 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
+import TauCeti.AlgebraicGeometry.Modules.Products
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
 # The rank of a finite direct sum of finite locally free sheaves
 
-If an `𝒪_X`-module is the biproduct of a finite family `N i`, its sections over every open `U` are
-the product of the modules `Γ(N i, U)`. For finite locally free sheaves it follows that the rank of
-the biproduct at every point is the sum of the ranks. For two summands this is
-`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_biprod_apply`.
+The sections of a finite biproduct of `𝒪_X`-modules over an open are the product of the sections of
+the summands (`AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivPi`). For finite locally free
+sheaves it follows that the rank of the biproduct at every point is the sum of the ranks. For two
+summands this is `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_biprod_apply`.
 
-## Main declarations
+## Main result
 
-* `AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivPi`: the sections of a finite biproduct are
-  the product of the sections of the summands.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_apply_eq_sum_of_isBilimit`: the rank of a
   finite biproduct is the sum of the ranks.
 -/
@@ -30,48 +28,6 @@ public section
 open CategoryTheory Limits
 
 universe u
-
-noncomputable section
-
-namespace AlgebraicGeometry.Scheme.Modules
-
-variable {X : Scheme.{u}} {ι : Type*} [Fintype ι] {N : ι → X.Modules} {b : Bicone N}
-
-/-- The sections over `U` of a finite biproduct of `𝒪_X`-modules are the product of the sections of
-the summands, through the projections. -/
-def sectionsLinearEquivPi (hb : b.IsBilimit) (U : X.Opens) :
-    Γ(b.pt, U) ≃ₗ[Γ(X, U)] ∀ i, Γ(N i, U) where
-  toFun s i := (b.π i).app U s
-  map_add' s t := by ext i; simp
-  map_smul' r s := by ext i; simp
-  invFun t := ∑ i, (b.ι i).app U (t i)
-  left_inv s := by
-    -- Evaluate the identity `∑ i, π i ≫ ι i = 𝟙` at `s`.
-    let ev : (b.pt ⟶ b.pt) →+ Γ(b.pt, U) :=
-      { toFun f := f.app U s, map_zero' := by simp, map_add' f g := by simp }
-    simpa [ev, map_sum] using congrArg ev (IsBilimit.total hb)
-  right_inv t := by
-    classical
-    ext i
-    have h (j : ι) : (b.π i).app U ((b.ι j).app U (t j)) = if j = i then t i else 0 := by
-      rw [← ConcreteCategory.comp_apply, ← Hom.comp_app]
-      split_ifs with hij
-      · subst hij
-        simp
-      · simp [bicone_ι_π_ne b hij]
-    simp [map_sum, h]
-
-@[simp]
-theorem sectionsLinearEquivPi_apply (hb : b.IsBilimit) (U : X.Opens) (s : Γ(b.pt, U)) (i : ι) :
-    sectionsLinearEquivPi hb U s i = (b.π i).app U s :=
-  (rfl)
-
-@[simp]
-theorem sectionsLinearEquivPi_symm_apply (hb : b.IsBilimit) (U : X.Opens) (t : ∀ i, Γ(N i, U)) :
-    (sectionsLinearEquivPi hb U).symm t = ∑ i, (b.ι i).app U (t i) :=
-  (rfl)
-
-end AlgebraicGeometry.Scheme.Modules
 
 namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 

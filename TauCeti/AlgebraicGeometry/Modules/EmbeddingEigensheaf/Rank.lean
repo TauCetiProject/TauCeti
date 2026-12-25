@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.EmbeddingEigensheaf
 public import TauCeti.AlgebraicGeometry.Modules.RingAction.Free
+import TauCeti.AlgebraicGeometry.Modules.Products
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Frame
 import TauCeti.AlgebraicGeometry.VectorBundle.Rank.Biproduct
 import TauCeti.LinearAlgebra.Basis.Pi
@@ -42,6 +43,8 @@ no `M(σ)` has rank greater than one.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Modules.embeddingEigensheafπ_app_sectionsTensorAction`: the projection
+  `M ⟶ M(σ)` carries the action of `Γ(S, U) ⊗ 𝓞 L` on sections to multiplication through `σ`.
 * `AlgebraicGeometry.Scheme.Modules.sum_embeddingEigenRank_apply`: the ranks of the `M(σ)` add up to
   the rank of `M`.
 * `AlgebraicGeometry.Scheme.Modules.isTensorFreeAt_iff_forall_embeddingEigenRank_eq`: `M` is free of
@@ -99,35 +102,20 @@ theorem sectionsEmbeddingEquiv_symm_apply (U : S.Opens)
       ∑ σ, (embeddingEigensheafι hK hd act σ).app U (t σ) :=
   sectionsLinearEquivPi_symm_apply (embeddingEigensheafBiconeIsBilimit hK hd act) U t
 
-/-- The functions on an open `U` of a scheme over `𝓞 K`, as an `𝓞 K`-algebra. -/
-private abbrev sectionsAlgebra (K : Type u) [Field K] (S : Scheme.{u})
-    [S.Over (Spec (.of (𝓞 K)))] (U : S.Opens) : Algebra (𝓞 K) Γ(S, U) :=
-  ((S.presheaf.map U.leTop.op).hom.comp (baseRingToGlobalSections (𝓞 K) S)).toAlgebra
-
-omit [NumberField L] [CharZero K] in
-/-- Over an open `U`, the function `σ(ℓ)` is the restriction of the global function `σ(ℓ)`. -/
-private theorem embeddingRingHom_sectionsAlgebra (U : S.Opens) (σ : L →+* K) (ℓ : 𝓞 L) :
-    letI := sectionsAlgebra K S U
-    embeddingRingHom L K Γ(S, U) σ ℓ =
-      S.presheaf.map U.leTop.op (embeddingGlobalSection S σ ℓ) := by
-  let := sectionsAlgebra K S U
-  rw [embeddingRingHom_apply, embeddingGlobalSection_apply, RingHom.algebraMap_toAlgebra,
-    RingHom.comp_apply]
-
 /-- On sections over `U`, the projection `M ⟶ M(σ)` carries the action of `t : Γ(S, U) ⊗ 𝓞 L` to
 multiplication by `σ(t)`. -/
-private theorem embeddingEigensheafπ_app_sectionsTensorAction (σ : L →+* K) (U : S.Opens)
+theorem embeddingEigensheafπ_app_sectionsTensorAction (σ : L →+* K) (U : S.Opens)
     (t : Γ(S, U) ⊗[ℤ] 𝓞 L) (m : Γ(M, U)) :
-    letI := sectionsAlgebra K S U
+    letI := S.algebraOfOver (𝓞 K) U
     (embeddingEigensheafπ hK hd act σ).app U (sectionsTensorAction act U t m) =
       embeddingEval L K Γ(S, U) σ t • (embeddingEigensheafπ hK hd act σ).app U m := by
-  let := sectionsAlgebra K S U
+  let := S.algebraOfOver (𝓞 K) U
   induction t using TensorProduct.inductionOn with
   | tmul s ℓ =>
     have h := congrArg (fun f ↦ f.app U m) (act_comp_embeddingEigensheafπ hK hd act σ ℓ)
     simp only [Hom.comp_app, ConcreteCategory.comp_apply, globalSectionsSmul_app] at h
     rw [sectionsTensorAction_tmul_apply, Hom.app_smul, h, embeddingEval_tmul, mul_smul,
-      embeddingRingHom_sectionsAlgebra]
+      embeddingRingHom_apply_eq_map_embeddingGlobalSection]
     exact congrArg (s • ·) (Scheme.Modules.smul_apply _ _)
   | add s t hs ht => rw [map_add, LinearMap.add_apply, map_add, hs, ht, map_add, add_smul]
 
@@ -137,7 +125,7 @@ indexed by `ι`. -/
 theorem nonempty_basis_sectionsTensorModule_iff (U : S.Opens) (ι : Type*) :
     (letI := sectionsTensorModule act U; Nonempty (Module.Basis ι (Γ(S, U) ⊗[ℤ] 𝓞 L) Γ(M, U))) ↔
       ∀ σ, Nonempty (Module.Basis ι Γ(S, U) Γ(embeddingEigensheaf hK hd act σ, U)) := by
-  let := sectionsAlgebra K S U
+  let := S.algebraOfOver (𝓞 K) U
   let := sectionsTensorModule act U
   have hdU : IsUnit ((discr L : ℤ) : Γ(S, U)) := by
     simpa using hd.map (S.presheaf.map U.leTop.op).hom
@@ -199,7 +187,7 @@ theorem isTensorFreeAt_iff_forall_embeddingEigenRank_eq {r : ℕ} {x : S} :
   constructor
   · rintro ⟨U, hU, hxU, hb⟩ τ
     obtain ⟨b⟩ := (nonempty_basis_sectionsTensorModule_iff hK hd act U (Fin r)).1 hb τ
-    exact ((E τ).rank_apply_eq_card_of_basis_sections hU hxU b).trans (Nat.card_fin r)
+    exact ((E τ).rank_apply_eq_nat_card_of_basis_sections hU hxU b).trans (Nat.card_fin r)
   · intro h
     obtain ⟨U, hU, hxU, -, hb⟩ :=
       FiniteLocallyFreeSheaf.exists_isAffineOpen_basis_sections_pi E (W := ⊤) (x := x) trivial

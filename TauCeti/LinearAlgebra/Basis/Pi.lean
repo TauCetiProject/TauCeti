@@ -89,6 +89,32 @@ theorem piModule_apply (b : ∀ o, Basis ι (A o) (N o)) (i : ι) (o : η) :
   have := Fintype.ofFinite ι
   simp [piModule, Pi.single_apply, ite_apply]
 
+/-- If `e : A ≃+* ∀ o, R o` splits a semiring `A` as a finite product, a finitely supported family
+in `A` is a tuple of finitely supported families in the `R o`. -/
+private noncomputable def finsuppPiAddEquiv (ι : Type*) {A : Type*} {R : η → Type*} [Finite η]
+    [Semiring A] [∀ o, Semiring (R o)] (e : A ≃+* ∀ o, R o) : (ι →₀ A) ≃+ ∀ o, ι →₀ R o where
+  toFun f o := f.mapRange (fun a ↦ e a o) (by simp)
+  invFun g := .ofSupportFinite (fun i ↦ e.symm fun o ↦ g o i) <|
+    (Set.finite_iUnion fun o ↦ (g o).support.finite_toSet).subset fun i hi ↦ by
+      by_contra hg
+      have hg : (fun o ↦ g o i) = 0 := by simpa [funext_iff] using hg
+      simp [hg] at hi
+  left_inv f := by ext i; simp [Finsupp.ofSupportFinite_coe]
+  right_inv g := by ext o i; simp [Finsupp.ofSupportFinite_coe]
+  map_add' f g := by ext o i; simp
+
+@[simp]
+private theorem finsuppPiAddEquiv_apply {ι A : Type*} {R : η → Type*} [Finite η] [Semiring A]
+    [∀ o, Semiring (R o)] (e : A ≃+* ∀ o, R o) (f : ι →₀ A) (o : η) :
+    finsuppPiAddEquiv ι e f o = f.mapRange (fun a ↦ e a o) (by simp) :=
+  rfl
+
+@[simp]
+private theorem finsuppPiAddEquiv_symm_apply {ι A : Type*} {R : η → Type*} [Finite η] [Semiring A]
+    [∀ o, Semiring (R o)] (e : A ≃+* ∀ o, R o) (g : ∀ o, ι →₀ R o) (i : ι) :
+    (finsuppPiAddEquiv ι e).symm g i = e.symm fun o ↦ g o i :=
+  rfl
+
 /-- **Bases over a finite product of rings.** Let `e : A ≃+* ∀ o, R o` split a ring `A` as a finite
 product, and let `q` split an `A`-module `M` compatibly as a product of `R o`-modules `N o`. Then
 `M` has a basis over `A` indexed by `ι` if and only if every `N o` has one over `R o`. -/
@@ -96,20 +122,7 @@ theorem nonempty_iff_forall_nonempty_of_pi {ι A M : Type*} {R : η → Type*} [
     [∀ o, Semiring (R o)] [AddCommMonoid M] [Module A M] [∀ o, Module (R o) (N o)]
     (e : A ≃+* ∀ o, R o) (q : M ≃+ ∀ o, N o) (h : ∀ a m, q (a • m) = e a • q m) :
     Nonempty (Basis ι A M) ↔ ∀ o, Nonempty (Basis ι (R o) (N o)) := by
-  -- A finitely supported family in `A` is a tuple of finitely supported families in the `R o`.
-  let E : (ι →₀ A) ≃+ ∀ o, ι →₀ R o :=
-    { toFun f o := f.mapRange (fun a ↦ e a o) (by simp)
-      invFun g := .ofSupportFinite (fun i ↦ e.symm fun o ↦ g o i) <|
-        (Set.finite_iUnion fun o ↦ (g o).support.finite_toSet).subset fun i hi ↦ by
-          by_contra hg
-          have hg : (fun o ↦ g o i) = 0 := by simpa [funext_iff] using hg
-          simp [hg] at hi
-      left_inv f := by ext i; simp [Finsupp.ofSupportFinite_coe]
-      right_inv g := by ext o i; simp [Finsupp.ofSupportFinite_coe]
-      map_add' f g := by ext o i; simp }
-  have hE (f : ι →₀ A) (o : η) : E f o = f.mapRange (fun a ↦ e a o) (by simp) := rfl
-  have hE' (g : ∀ o, ι →₀ R o) (o : η) (i : ι) : e (E.symm g i) o = g o i := by
-    simpa [hE] using congr($(E.apply_symm_apply g) o i)
+  let E := finsuppPiAddEquiv ι e
   constructor
   · rintro ⟨b⟩
     -- In the coordinates `E` and `q`, taking linear combinations of the `b i` is the product over
@@ -117,7 +130,7 @@ theorem nonempty_iff_forall_nonempty_of_pi {ι A M : Type*} {R : η → Type*} [
     have hsq : q ∘ b.repr.symm =
         Pi.map (fun o ↦ ⇑(Finsupp.linearCombination (R o) fun i ↦ q (b i) o)) ∘ E := by
       ext a o
-      rw [Function.comp_apply, Function.comp_apply, Pi.map_apply, hE,
+      rw [Function.comp_apply, Function.comp_apply, Pi.map_apply, finsuppPiAddEquiv_apply,
         Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp)]
       simp [repr_symm_apply, Finsupp.linearCombination_apply, Finsupp.sum, h]
     have hbij := (Function.Bijective.of_comp_iff _ E.bijective).1
@@ -128,7 +141,7 @@ theorem nonempty_iff_forall_nonempty_of_pi {ι A M : Type*} {R : η → Type*} [
       (q.trans (AddEquiv.piCongrRight fun o ↦ (hb o).some.repr.toAddEquiv)).trans E.symm
     refine ⟨.ofRepr { T with map_smul' := fun a m ↦ E.injective ?_ }⟩
     ext o i
-    simp [T, h, hE, hE']
+    simp [T, E, h]
 
 end PiModule
 

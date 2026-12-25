@@ -110,7 +110,7 @@ theorem rank_apply_of_isTensorFreeAt [Module.Free ℤ R]
     (E : FiniteLocallyFreeSheaf S) {act : R →+* End E.obj} {r : ℕ} {x : S}
     (h : IsTensorFreeAt act r x) : E.rank x = Module.finrank ℤ R * r := by
   obtain ⟨U, hU, hxU, ⟨b⟩⟩ := h
-  rw [E.rank_apply_eq_card_of_basis_sections hU hxU
+  rw [E.rank_apply_eq_nat_card_of_basis_sections hU hxU
       (basisSectionsOfTensor act (Module.Free.chooseBasis ℤ R) b),
     Nat.card_prod, Nat.card_fin,
     Module.finrank_eq_nat_card_basis (Module.Free.chooseBasis ℤ R)]
