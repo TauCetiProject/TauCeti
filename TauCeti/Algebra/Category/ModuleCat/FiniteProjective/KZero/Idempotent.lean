@@ -23,7 +23,8 @@ file proves `objectCodeAddEquiv : IdempotentMonoid R ≃+ ObjectCode (FiniteProj
 identifies the group completions of `V(R)` with split projective `K₀` for right modules
 (`kZeroEquiv`, `kZeroEquiv_of_mk`, `kZeroEquiv_of_mk_one`, `exists_kZeroEquiv_sub_nsmul_eq`,
 `toKZero`, `toKZero_mk`, `toKZero_mk_one`, `map_toKZero`, `map_comp_kZeroEquiv`,
-`toKZero_mk_eq_toKZero_mk_iff`, `kZeroEquiv_sub_kZeroEquiv_eq_zero_iff`, `mem_mrange_toKZero_iff`,
+`toKZero_mk_eq_toKZero_mk_iff`, `toKZero_eq_toKZero_iff`, `exists_eq_toKZero_sub_toKZero`,
+`kZeroEquiv_sub_kZeroEquiv_eq_zero_iff`, `mem_mrange_toKZero_iff`,
 `toKZero_mk_sub_toKZero_mk_one_eq_classOf_of_linearEquiv`) and left modules via `opEquiv`
 (`splitK0Equiv`, `toSplitK0`, `splitK0Equiv_of_mk`), via `ofIdempotent` and
 `extendScalarsOfIdempotentIso`. The principal right ideal `eR` of an idempotent `e`
@@ -430,6 +431,21 @@ theorem kZeroEquiv_sub_kZeroEquiv_eq_zero_iff {ι κ : Type*} [Fintype ι] [Fint
       ∃ k : ℕ, IdempotentEquivalent (fromBlocks e 0 0 (1 : Matrix (Fin k) (Fin k) R))
         (fromBlocks f 0 0 (1 : Matrix (Fin k) (Fin k) R)) := by
   rw [sub_eq_zero, kZeroEquiv_of, kZeroEquiv_of, toKZero_mk_eq_toKZero_mk_iff]
+
+/-- Two elements of `V(R)` have the same class in `K₀(R)` iff they become equal after adding a
+common element of `V(R)`. -/
+theorem toKZero_eq_toKZero_iff {x y : IdempotentMonoid R} :
+    toKZero R x = toKZero R y ↔ ∃ z, x + z = y + z := by
+  rw [← kZeroEquiv_of, ← kZeroEquiv_of, (kZeroEquiv R).injective.eq_iff,
+    _root_.Algebra.GrothendieckAddGroup.of_eq_of_iff]
+
+/-- Every element of `K₀(R)` is a difference of the classes of two elements of `V(R)`. -/
+theorem exists_eq_toKZero_sub_toKZero (x : KZero R) :
+    ∃ a b : IdempotentMonoid R, x = toKZero R a - toKZero R b := by
+  obtain ⟨a, b, h⟩ :=
+    _root_.Algebra.GrothendieckAddGroup.exists_eq_sub_of ((kZeroEquiv R).symm x)
+  exact ⟨a, b, by rw [← kZeroEquiv_of, ← kZeroEquiv_of, ← map_sub, ← h,
+    AddEquiv.apply_symm_apply]⟩
 
 /-- **Algebraic positive cone of projective `K₀`.** The image submonoid of `IdempotentMonoid R` in
 `K₀(R)` consists precisely of the classes `[P]` of finitely generated projective right `R`-modules.

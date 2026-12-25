@@ -42,6 +42,8 @@ class `[eRⁿ]` of the image of an idempotent matrix `e` goes to the class `[f(e
 * `TauCeti.KZero.map_id`, `TauCeti.KZero.map_comp`: functoriality.
 * `TauCeti.KZero.map_of_finiteProjectiveModulesRegular`: `[R] ↦ [S]`.
 * `TauCeti.KZero.map_kZeroEquiv_of_mk`: `[eRⁿ] ↦ [f(e)Sⁿ]` for an idempotent matrix `e`.
+* `TauCeti.KZero.map_toKZero`: `K₀(f)` is induced by the map `V(f) : V(R) → V(S)` of idempotent
+  monoids.
 
 ## References
 
@@ -168,6 +170,14 @@ theorem map_kZeroEquiv_of_mk {ι : Type*} [Fintype ι] (f : R →+* S) {e : Matr
   rw [IdempotentMonoid.mk_eq_mk h, IdempotentMonoid.mk_eq_mk hf,
     map_kZeroEquiv_of_mk_fin f h.isIdempotentElem_right]
   simp only [submatrix_map]
+
+/-- **`K₀(f)` on the idempotent monoid**: it is induced by applying `f` to the entries of
+idempotent matrices. -/
+@[simp]
+theorem map_toKZero (f : R →+* S) (x : IdempotentMonoid R) :
+    map f (IdempotentMonoid.toKZero R x) =
+      IdempotentMonoid.toKZero S (IdempotentMonoid.map f.toNonUnitalRingHom x) := by
+  rw [map_eq_splitK0Map, IdempotentMonoid.map_toKZero]
 
 end KZero
 
