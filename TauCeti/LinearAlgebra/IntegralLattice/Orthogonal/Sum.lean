@@ -53,8 +53,8 @@ The radical is the product of the component radicals, and the signature is compo
   `O(L ⊕ M)`.
 * `TauCeti.IntegralLattice.Isometry.exists_eq_orthogonalSum`: an isometry `L ⊕ M → L' ⊕ M'`
   mapping `L` into `L'` and `M` into `M'` is an orthogonal sum of isometries.
-* `TauCeti.IntegralLattice.Isometry.exists_eq_orthogonalSum_of_map_range_eq`: the same, for an
-  isometry mapping the copy of `L` onto the copy of `L'` and the copy of `M` onto that of `M'`.
+* `TauCeti.IntegralLattice.Isometry.exists_eq_orthogonalSum_of_map_range_le`: the same, for an
+  isometry mapping the copy of `L` into the copy of `L'` and the copy of `M` into that of `M'`.
 
 ## References
 
@@ -844,24 +844,24 @@ theorem exists_eq_orthogonalSum
     carrierEquiv_fstIsometry, fstBlock_apply, hψ, orthogonalSumFst_orthogonalSumComm_carrierEquiv,
     ← carrierEquiv_orthogonalSumInl_eq φ h₁, ← carrierEquiv_orthogonalSumInr_eq φ h₂]
 
-/-- **An isometry of orthogonal sums mapping the summands onto the summands is an orthogonal sum of
-isometries.** If an isometry `φ : L ⊕ M → L' ⊕ M'` maps the copy of `L` onto the copy of `L'` and
-the copy of `M` onto the copy of `M'`, then `φ = f ⊕ g` for isometries `f : L → L'` and
+/-- **An isometry of orthogonal sums mapping the summands into the summands is an orthogonal sum of
+isometries.** If an isometry `φ : L ⊕ M → L' ⊕ M'` maps the copy of `L` into the copy of `L'` and
+the copy of `M` into the copy of `M'`, then `φ = f ⊕ g` for isometries `f : L → L'` and
 `g : M → M'`. -/
-theorem exists_eq_orthogonalSum_of_map_range_eq
-    (hA : (LinearMap.range (orthogonalSumInl L M)).map φ.carrierEquiv.toLinearMap =
+theorem exists_eq_orthogonalSum_of_map_range_le
+    (hA : (LinearMap.range (orthogonalSumInl L M)).map φ.carrierEquiv.toLinearMap ≤
       LinearMap.range (orthogonalSumInl L' M'))
-    (hC : (LinearMap.range (orthogonalSumInr L M)).map φ.carrierEquiv.toLinearMap =
+    (hC : (LinearMap.range (orthogonalSumInr L M)).map φ.carrierEquiv.toLinearMap ≤
       LinearMap.range (orthogonalSumInr L' M')) :
     ∃ (f : Isometry L L') (g : Isometry M M'), φ = f.orthogonalSum g := by
   refine φ.exists_eq_orthogonalSum (fun a ↦ ?_) (fun b ↦ ?_)
   · obtain ⟨a', ha'⟩ : φ.carrierEquiv (orthogonalSumInl L M a) ∈
         LinearMap.range (orthogonalSumInl L' M') :=
-      hA ▸ Submodule.mem_map_of_mem (LinearMap.mem_range_self _ a)
+      hA (Submodule.mem_map_of_mem (LinearMap.mem_range_self _ a))
     rw [← ha', orthogonalSumSnd_inl]
   · obtain ⟨b', hb'⟩ : φ.carrierEquiv (orthogonalSumInr L M b) ∈
         LinearMap.range (orthogonalSumInr L' M') :=
-      hC ▸ Submodule.mem_map_of_mem (LinearMap.mem_range_self _ b)
+      hC (Submodule.mem_map_of_mem (LinearMap.mem_range_self _ b))
     rw [← hb', orthogonalSumFst_inr]
 
 end Restrict

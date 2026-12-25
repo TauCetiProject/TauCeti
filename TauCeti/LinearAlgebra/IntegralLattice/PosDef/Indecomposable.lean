@@ -174,10 +174,10 @@ theorem mem_range_orthogonalSumHom {M : IntegralLattice W} (hL : L.IsPosDef) (hM
     (hLM : IsEmpty (Isometry L M)) (φ : Isometry (L.orthogonalSum M) (L.orthogonalSum M)) :
     φ ∈ (orthogonalSumHom L M).range := by
   rcases map_range_orthogonalSumInl_eq_or hL hM hLi hMi φ with ⟨hA, hC⟩ | ⟨hA, hC⟩
-  · obtain ⟨f, g, rfl⟩ := φ.exists_eq_orthogonalSum_of_map_range_eq hA hC
+  · obtain ⟨f, g, rfl⟩ := φ.exists_eq_orthogonalSum_of_map_range_le hA.le hC.le
     exact ⟨(f, g), orthogonalSumHom_apply L M (f, g)⟩
   -- An exchange of the summands followed by the commutativity isometry would give `L ≅ M`.
-  · obtain ⟨f, -, -⟩ := exists_eq_orthogonalSum_of_map_range_eq (φ.trans (orthogonalSumComm L M))
+  · obtain ⟨f, -, -⟩ := exists_eq_orthogonalSum_of_map_range_le (φ.trans (orthogonalSumComm L M))
       (by rw [carrierEquiv_trans, LinearEquiv.coe_trans, Submodule.map_comp, hA,
         map_range_orthogonalSumInr_orthogonalSumComm])
       (by rw [carrierEquiv_trans, LinearEquiv.coe_trans, Submodule.map_comp, hC,
@@ -192,7 +192,7 @@ private theorem mem_range_orthogonalSumHom_of_map_eq
     (hC : (LinearMap.range (orthogonalSumInr L L)).map φ.carrierEquiv.toLinearMap =
       LinearMap.range (orthogonalSumInr L L)) :
     φ ∈ (orthogonalSumHom L L).range := by
-  obtain ⟨f, g, rfl⟩ := φ.exists_eq_orthogonalSum_of_map_range_eq hA hC
+  obtain ⟨f, g, rfl⟩ := φ.exists_eq_orthogonalSum_of_map_range_le hA.le hC.le
   exact ⟨(f, g), orthogonalSumHom_apply L L (f, g)⟩
 
 /-- **An isometry of `L ⊕ L` preserves or exchanges the two summands.** For a positive definite
