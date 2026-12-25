@@ -122,9 +122,8 @@ theorem isStable_shift_iff {n : ℤ} : σ.IsStable (E⟦n⟧) ↔ σ.IsStable E 
     let e := (shiftEquiv C n).congrFullSubcategory (P := σ.slicing.P φ)
       (Q := σ.slicing.P (φ + n)) (by ext X; exact σ.slicing.shift_int_iff φ n X)
     simpa [← isStable_obj_iff_simple, e] using simple_obj_iff e.functor ⟨E, h⟩
-  refine ⟨fun hE ↦ ?_, fun hE ↦ (key _ hE.P_phiPlus).2 hE⟩
-  refine (key (σ.slicing.phiPlus (E⟦n⟧) - n) ?_).1 hE
-  rw [← σ.slicing.shift_int_iff _ n, sub_add_cancel]
+  refine ⟨fun hE ↦ (key (σ.slicing.phiPlus (E⟦n⟧) - n) ?_).1 hE, fun hE ↦ (key _ hE.P_phiPlus).2 hE⟩
+  rw [← σ.slicing.shift_P, prop_shift_iff]
   exact hE.P_phiPlus
 
 /-- **Schur's lemma for stable objects.** A morphism `E ⟶ E'` of stable objects, with the phase of
@@ -132,14 +131,14 @@ theorem isStable_shift_iff {n : ℤ} : σ.IsStable (E⟦n⟧) ↔ σ.IsStable E 
 theorem IsStable.isIso_iff_ne_zero (hE : σ.IsStable E) (hE' : σ.IsStable E')
     (h : σ.slicing.phiPlus E' ≤ σ.slicing.phiPlus E) (f : E ⟶ E') : IsIso f ↔ f ≠ 0 := by
   refine ⟨fun _ hf ↦ hE.not_isZero (IsZero.of_mono_eq_zero f hf), fun hf ↦ ?_⟩
-  obtain ⟨φ, hφ, _⟩ := id hE
-  obtain ⟨ψ, hψ, _⟩ := id hE'
-  rw [σ.slicing.phiPlus_eq_of_mem hE.not_isZero hφ,
-    σ.slicing.phiPlus_eq_of_mem hE'.not_isZero hψ] at h
   -- A nonzero morphism does not lower the phase, so `E` and `E'` lie in the same slice.
-  obtain rfl := h.antisymm (not_lt.1 fun hlt ↦ hf (σ.slicing.hom_eq_zero hlt hφ hψ f))
-  exact (isIso_hom_iff (homMk f : (⟨E, hφ⟩ : (σ.slicing.P ψ).FullSubcategory) ⟶ ⟨E', hψ⟩)).2
-    (isIso_of_hom_simple fun h0 ↦ hf congr(($h0).hom))
+  have hP := hE'.P_phiPlus
+  rw [h.antisymm (σ.slicing.le_phiPlus_of_hom_ne_zero hE.P_phiPlus hf)] at hP
+  let X : (σ.slicing.P (σ.slicing.phiPlus E)).FullSubcategory := ⟨E, hE.P_phiPlus⟩
+  let Y : (σ.slicing.P (σ.slicing.phiPlus E)).FullSubcategory := ⟨E', hP⟩
+  have : Simple X := isStable_obj_iff_simple.1 hE
+  have : Simple Y := isStable_obj_iff_simple.1 hE'
+  exact (isIso_hom_iff (homMk f : X ⟶ Y)).2 (isIso_of_hom_simple fun h0 ↦ hf congr(($h0).hom))
 
 /-- Two stable objects of the same phase are isomorphic or have no nonzero morphisms between
 them, in either direction. -/

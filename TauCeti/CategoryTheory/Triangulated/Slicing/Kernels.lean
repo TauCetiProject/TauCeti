@@ -75,25 +75,21 @@ largest part in `P φ` of the first vertex `W` of a distinguished triangle `W �
 instance (φ : ℝ) : HasKernels (s.P φ).FullSubcategory where
   has_limit {X Y} f := by
     obtain ⟨W, p, q, hT⟩ := distinguished_cocone_triangle₁ f.hom
-    -- `Y⟦-1⟧` lies in `P (φ - 1)`, so it receives no nonzero map from `P ψ` when `φ ≤ ψ`.
-    have hp {ψ : ℝ} (hψ : φ ≤ ψ) {A : C} (hA : s.P ψ A) :
-        Function.Injective fun u : A ⟶ W ↦ u ≫ p :=
-      Triangle.comp_mor₁_injective _ hT <| s.hom_eq_zero (φ₂ := φ + (-1 : ℤ))
-        (by push_cast; linarith) hA ((s.shift_int_iff φ (-1) Y.obj).2 Y.property)
-    -- `X` receives no nonzero map from a phase above `φ`, so neither does `W`.
-    have hW : s.interval (Iic φ) W := s.interval_iff.2 ⟨s.hnFiltration W, fun i ↦ by
-      have := NeZero.of_pos i.pos
-      refine ((s.hnFiltration W).phase_le_phase_zero i).trans (not_lt.1 fun hlt ↦ ?_)
-      obtain ⟨u, hu⟩ := s.exists_hom_from_factor_zero_ne_zero (s.hnFiltration W)
-      have hA := (s.hnFiltration W).mem_factor 0
-      exact hu (hp hlt.le hA ((s.hom_eq_zero hlt hA X.property _).trans zero_comp.symm))⟩
+    have hY : s.P (φ + (-1 : ℤ)) (Y.obj⟦(-1 : ℤ)⟧) := (s.shift_int_iff φ (-1) Y.obj).2 Y.property
+    -- The slice `P φ` has no nonzero map to `Y⟦-1⟧`, which lies in `P (φ - 1)`.
+    have hp {A : C} (hA : s.P φ A) : Function.Injective fun u : A ⟶ W ↦ u ≫ p :=
+      Triangle.comp_mor₁_injective _ hT (s.hom_eq_zero (by simp) hA hY)
+    -- `W` is an extension of `X` by `Y⟦-1⟧`, and both have their phases in `(-∞, φ]`.
+    have hW : s.interval (Iic φ) W :=
+      (s.interval (Iic φ)).ext_of_isTriangulatedClosed₂ _ (inv_rot_of_distTriang _ hT)
+        (s.P_le_interval (by simp) _ hY) (s.P_le_interval self_mem_Iic _ X.property)
     obtain ⟨K, k, hK, hk⟩ := s.exists_hom_comp_bijective_of_interval_Iic hW
     let ι : (⟨K, hK⟩ : (s.P φ).FullSubcategory) ⟶ X := homMk (k ≫ p)
     have hι : ι ≫ f = 0 := by
       ext
       simpa [ι] using congr(k ≫ $(comp_distTriang_mor_zero₁₂ _ hT))
     have : Mono ι := ⟨fun {A} a b h ↦ hom_ext _ <| (hk A.obj A.property).1 <|
-      hp le_rfl A.property <| by simpa [ι] using congr(($h).hom)⟩
+      hp A.property <| by simpa [ι] using congr(($h).hom)⟩
     refine ⟨⟨KernelFork.ofι ι hι, KernelFork.IsLimit.ofι' _ _ fun {A} g hg ↦ Classical.choice ?_⟩⟩
     obtain ⟨u, hu⟩ := Triangle.coyoneda_exact₂ _ hT g.hom congr(($hg).hom)
     obtain ⟨w, rfl⟩ := (hk A.obj A.property).2 u
