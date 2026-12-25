@@ -40,11 +40,6 @@ variable {K : Type*} [Field K] [CharZero K]
 
 /-! ### `S₃` -/
 
-omit [CharZero K] in
-/-- The standard character of `S₃` has degree `2`. -/
-theorem character_standard_one : (standardRepresentation K (Fin 3)).character 1 = (2 : ℕ) := by
-  simp
-
 /-- `S₃`, `p = 2`: the linear characters have defect `1`, the defect of the principal block. -/
 theorem characterDefect_two_linear (χ : S₃ →* Kˣ) :
     characterDefect 2 (fun g ↦ (χ g : K)) = 1 := by
@@ -52,7 +47,7 @@ theorem characterDefect_two_linear (χ : S₃ →* Kˣ) :
 
 theorem degreeValuation_two_standard :
     degreeValuation 2 (standardRepresentation K (Fin 3)).character = 1 := by
-  rw [degreeValuation_eq character_standard_one, Nat.prime_two.factorization_self]
+  rw [degreeValuation_eq (n := 2) (by simp), Nat.prime_two.factorization_self]
 
 /-- `S₃`, `p = 2`: the standard character has height `0` in its block `ρ + ρ²`, of defect `0`. The
 exponent `a - d = 1` is the exponent of `2` in its degree. -/
@@ -107,7 +102,7 @@ end Reduction
 theorem characterHeight_three_standard :
     characterHeight 3 (1 : MonoidAlgebra (ZMod 3) S₃)
       (standardRepresentation K (Fin 3)).character = 0 := by
-  rw [characterHeight_one, degreeValuation_eq character_standard_one,
+  rw [characterHeight_one, degreeValuation_eq (n := 2) (by simp),
     Nat.factorization_eq_zero_of_not_dvd (by decide)]
 
 /-! ### The dihedral group of order `8` -/
