@@ -10,7 +10,7 @@ public import TauCeti.QuantumGroups.OqSL2.PairedAction
 import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.QuantumGroups.UqSl2.ComulPow
 import TauCeti.QuantumGroups.UqSl2.PBW
-import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 import Mathlib.LinearAlgebra.Vandermonde
 
 /-!
@@ -94,27 +94,16 @@ private theorem IsTorus.mul {t t' : UqSl2 q} (ht : IsTorus t) (ht' : IsTorus t')
     (Commute.pow_pow (kInv_mul_k.trans k_mul_kInv.symm) b c).eq]
   simp only [mul_assoc]
 
-private theorem IsTorus.comul [Fact (q ≠ 0)] {t : UqSl2 q} (ht : IsTorus t) :
-    Coalgebra.comul (R := ℂ) t = t ⊗ₜ[ℂ] t := by
+private theorem IsTorus.isGroupLikeElem [Fact (q ≠ 0)] {t : UqSl2 q} (ht : IsTorus t) :
+    IsGroupLikeElem ℂ t := by
   obtain ⟨a, b, rfl⟩ := ht
-  rw [← Bialgebra.comulAlgHom_apply, map_mul, map_pow, map_pow, Bialgebra.comulAlgHom_apply,
-    Bialgebra.comulAlgHom_apply, comul_k, comul_kInv, Algebra.TensorProduct.tmul_pow,
-    Algebra.TensorProduct.tmul_pow, Algebra.TensorProduct.tmul_mul_tmul]
-
-private theorem fundamentalRep_torus (hq : q - q⁻¹ ≠ 0) (β : ℂˣ) (a b : ℕ) :
-    fundamentalRep q hq β (k q ^ a * kInv q ^ b) =
-      !![q ^ a * q⁻¹ ^ b, 0; 0, q⁻¹ ^ a * q ^ b] := by
-  rw [map_mul, map_pow, map_pow, fundamentalRep_k, fundamentalRep_kInv, ← Matrix.diagonal_vec2,
-    ← Matrix.diagonal_vec2, ← Matrix.diagonal_vec2, Matrix.diagonal_pow, Matrix.diagonal_pow,
-    Matrix.diagonal_mul_diagonal]
-  congr 1
-  ext i
-  fin_cases i <;> simp
+  exact (IsGroupLikeElem.pow ⟨counit_k q, comul_k q⟩).mul
+    (isGroupLikeElem_kInv q).pow
 
 private theorem IsTorus.fundamentalRep (hq : q - q⁻¹ ≠ 0) (β : ℂˣ) {t : UqSl2 q}
     (ht : IsTorus t) : ∃ x y : ℂ, fundamentalRep q hq β t = !![x, 0; 0, y] := by
   obtain ⟨a, b, rfl⟩ := ht
-  exact ⟨_, _, fundamentalRep_torus hq β a b⟩
+  exact ⟨_, _, by rw [fundamentalRep_torus, Matrix.diagonal_vec2]⟩
 
 /-! ### The PBW spans `M(r, s)` -/
 
@@ -141,7 +130,8 @@ private theorem comul_pbw [Fact (q ≠ 0)] {s r : ℕ} {t t' : UqSl2 q} (ht : Is
             (f q ^ u * (kInv q ^ (s - u) * t) * e q ^ (r - a) * t')) := by
   rw [← Bialgebra.comulAlgHom_apply, map_mul, map_mul, map_mul, Bialgebra.comulAlgHom_apply,
     Bialgebra.comulAlgHom_apply, Bialgebra.comulAlgHom_apply, Bialgebra.comulAlgHom_apply,
-    comul_f_pow, comul_e_pow, ht.comul, ht'.comul]
+    comul_f_pow, comul_e_pow, ht.isGroupLikeElem.comul_eq_tmul_self,
+    ht'.isGroupLikeElem.comul_eq_tmul_self]
   simp only [Finset.sum_mul, Finset.mul_sum, smul_mul_assoc, mul_smul_comm,
     Algebra.TensorProduct.tmul_mul_tmul, mul_assoc]
   refine Finset.sum_congr rfl fun a _ => ?_
@@ -198,34 +188,6 @@ private theorem PairingSupport.mul {S S' : ℕ → ℕ → Prop} {g g' : OqSL2 q
   | zero => simp
   | add x y _ _ hx hy => simp [map_add, hx, hy]
   | smul c x _ hx => simp [map_smul, hx]
-
-omit [Fact (q ≠ 0)] in
-private theorem fundamentalRep_e_pow (r : ℕ) :
-    fundamentalRep q hq β (e q ^ r) =
-      if r = 0 then 1 else if r = 1 then !![0, (β : ℂ); 0, 0] else 0 := by
-  rw [map_pow, fundamentalRep_e]
-  rcases r with _ | _ | r
-  · simp
-  · simp
-  · have h : !![0, (β : ℂ); 0, 0] * !![0, (β : ℂ); 0, 0] = 0 := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
-    rw [pow_succ, pow_succ, mul_assoc, h, mul_zero]
-    simp
-
-omit [Fact (q ≠ 0)] in
-private theorem fundamentalRep_f_pow (s : ℕ) :
-    fundamentalRep q hq β (f q ^ s) =
-      if s = 0 then 1 else if s = 1 then !![0, 0; ((β⁻¹ : ℂˣ) : ℂ), 0] else 0 := by
-  rw [map_pow, fundamentalRep_f]
-  rcases s with _ | _ | s
-  · simp
-  · simp
-  · have h : !![0, 0; ((β⁻¹ : ℂˣ) : ℂ), 0] * !![0, 0; ((β⁻¹ : ℂˣ) : ℂ), 0] = 0 := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
-    rw [pow_succ, pow_succ, mul_assoc, h, mul_zero]
-    simp
 
 omit [Fact (q ≠ 0)] in
 /-- The matrix entries of the fundamental representation on `F ^ s * t * E ^ r * t'`. -/
@@ -348,12 +310,6 @@ private theorem hopfPairing_pbw_mul {s r : ℕ} {t t' : UqSl2 q} (ht : IsTorus t
   rw [hopfPairing_mul_right, comul_pbw ht ht']
   simp [map_sum]
 
-private theorem counit_torus {t : UqSl2 q} (ht : IsTorus t) : Coalgebra.counit (R := ℂ) t = 1 := by
-  obtain ⟨a, b, rfl⟩ := ht
-  rw [← Bialgebra.counitAlgHom_apply]
-  simp only [map_mul, map_pow, Bialgebra.counitAlgHom_apply, counit_k, counit_kInv, one_pow,
-    mul_one]
-
 /-- `⟨t E^j t', b^j⟩ = [j]! (x β y)^j` for torus monomials `t = K^a K⁻¹^b`, `t' = K^c K⁻¹^d`. -/
 private theorem hopfPairing_torus_e_pow_b_pow (a b c d j : ℕ) :
     hopfPairing hq β (f q ^ 0 * (k q ^ a * kInv q ^ b) * e q ^ j * (k q ^ c * kInv q ^ d))
@@ -365,7 +321,8 @@ private theorem hopfPairing_torus_e_pow_b_pow (a b c d j : ℕ) :
   | zero =>
     rw [pow_zero, pow_zero, pow_zero, one_mul, mul_one, hopfPairing_one_right,
       ← Bialgebra.counitAlgHom_apply, map_mul, Bialgebra.counitAlgHom_apply,
-      Bialgebra.counitAlgHom_apply, counit_torus ht, counit_torus ht']
+      Bialgebra.counitAlgHom_apply, ht.isGroupLikeElem.counit_eq_one,
+      ht'.isGroupLikeElem.counit_eq_one]
     simp
   | succ j ih =>
     rw [pow_succ' (OqSL2.b q), hopfPairing_pbw_mul ht ht', Finset.sum_eq_single 1]
@@ -375,12 +332,9 @@ private theorem hopfPairing_torus_e_pow_b_pow (a b c d j : ℕ) :
       rw [quantumBinomial_one_right hq, Nat.cast_succ, hopfPairing_b, ← mul_assoc (k q ^ j),
         ← pow_add, map_mul, map_mul, fundamentalRep_torus, fundamentalRep_torus, fundamentalRep_e,
         quantumFactorial_succ]
-      simp only [inv_pow, Matrix.cons_mul, Nat.succ_eq_add_one, Nat.reduceAdd, Matrix.vecMul_cons,
-        Matrix.head_cons, Matrix.smul_cons, smul_eq_mul, mul_zero, Matrix.smul_empty,
-        Matrix.tail_cons, zero_smul, Matrix.empty_vecMul, add_zero, Matrix.symm_of, zero_add,
-        Matrix.empty_mul, Matrix.coe_rowEquiv, Matrix.row_of, Fin.isValue, Matrix.mul_apply,
-        Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_fin_one, Matrix.cons_val_zero,
-        Matrix.cons_val_one, Fin.sum_univ_two]
+      simp only [Nat.succ_eq_add_one, Nat.reduceAdd, inv_pow, Fin.isValue,
+        Matrix.mul_diagonal, Matrix.diagonal_mul, Matrix.cons_val_zero, Matrix.of_apply,
+        Matrix.cons_val', Matrix.cons_val_one, Matrix.cons_val_fin_one]
       have hq0 : q ≠ 0 := Fact.out
       rw [pow_add, pow_succ]
       field_simp
@@ -407,7 +361,7 @@ private theorem hopfPairing_f_pow_torus_c_pow (a b n : ℕ) :
   induction n with
   | zero =>
     rw [pow_zero, pow_zero, pow_zero, one_mul, mul_one, mul_one, hopfPairing_one_right,
-      counit_torus ht]
+      ht.isGroupLikeElem.counit_eq_one]
     simp
   | succ n ih =>
     rw [pow_succ (OqSL2.c q), hopfPairing_pbw_mul ht isTorus_one, zero_add, Finset.sum_range_one,
@@ -417,9 +371,9 @@ private theorem hopfPairing_f_pow_torus_c_pow (a b n : ℕ) :
         mul_one, Nat.add_sub_cancel, ih]
       rw [quantumBinomial_one_right hq, Nat.cast_succ, hopfPairing_c, kInv_pow_mul_torus, map_mul,
         fundamentalRep_torus, fundamentalRep_f, quantumFactorial_succ]
-      simp only [Units.val_inv_eq_inv_val, inv_pow, Fin.isValue, Matrix.mul_apply, Matrix.of_apply,
-        Matrix.cons_val', Matrix.cons_val_fin_one, Matrix.cons_val_one, Matrix.cons_val_zero,
-        Fin.sum_univ_two, mul_zero, add_zero]
+      simp only [Units.val_inv_eq_inv_val, inv_pow, Nat.succ_eq_add_one, Nat.reduceAdd,
+        Fin.isValue, Matrix.mul_diagonal, Matrix.of_apply, Matrix.cons_val',
+        Matrix.cons_val_zero, Matrix.cons_val_fin_one, Matrix.cons_val_one]
       have hq0 : q ≠ 0 := Fact.out
       rw [pow_add, pow_succ]
       field_simp
@@ -431,20 +385,20 @@ private theorem hopfPairing_f_pow_torus_c_pow (a b n : ℕ) :
 
 private theorem hopfPairing_torus_mul {t : UqSl2 q} (ht : IsTorus t) (g g' : OqSL2 q) :
     hopfPairing hq β t (g * g') = hopfPairing hq β t g * hopfPairing hq β t g' := by
-  rw [hopfPairing_mul_right, ht.comul]
+  rw [hopfPairing_mul_right, ht.isGroupLikeElem.comul_eq_tmul_self]
   simp
 
 private theorem hopfPairing_torus_pow {t : UqSl2 q} (ht : IsTorus t) (g : OqSL2 q) (m : ℕ) :
     hopfPairing hq β t (g ^ m) = hopfPairing hq β t g ^ m := by
   induction m with
-  | zero => simp [hopfPairing_one_right, counit_torus ht]
+  | zero => simp [hopfPairing_one_right, ht.isGroupLikeElem.counit_eq_one]
   | succ m ih => rw [pow_succ, hopfPairing_torus_mul ht, ih, pow_succ]
 
 private theorem hopfPairing_k_pow_a_pow_d_pow (p : ℕ) (n : ℤ) :
     hopfPairing hq β (k q ^ p) (OqSL2.a q ^ n.toNat * OqSL2.d q ^ (-n).toNat) = (q ^ n) ^ p := by
   have ht : IsTorus (k q ^ p) := isTorus_k_pow p
   have hk : fundamentalRep q hq β (k q ^ p) = !![q ^ p, 0; 0, q⁻¹ ^ p] := by
-    simpa using fundamentalRep_torus hq β p 0
+    simpa [Matrix.diagonal_vec2] using fundamentalRep_torus hq β p 0
   rw [hopfPairing_torus_mul ht, hopfPairing_torus_pow ht, hopfPairing_torus_pow ht,
     hopfPairing_a, hopfPairing_d, hk]
   obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg n
@@ -578,13 +532,6 @@ theorem hopfPairing_flip_injective (hgen : IsGenericQuantumParameter q) :
   have h₁ := congrFun hv (T.equivFin ⟨x₁, Finset.mem_filter.mpr ⟨hx₁, rfl⟩⟩)
   simp [W, Finsupp.mem_support_iff.mp hx₁, quantumFactorial_ne_zero hgen, hq0, β.ne_zero] at h₁
 
-omit [Fact (q ≠ 0)] in
-private theorem exists_kUnit_zpow (z : ℤ) :
-    ∃ a b : ℕ, ((kUnit q ^ z : (UqSl2 q)ˣ) : UqSl2 q) = k q ^ a * kInv q ^ b := by
-  obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg z
-  · exact ⟨m, 0, by simp [Units.val_pow_eq_pow_val, val_kUnit]⟩
-  · exact ⟨0, m, by simp [zpow_neg, ← inv_pow, Units.val_pow_eq_pow_val, val_inv_kUnit]⟩
-
 /-- **Degeneracy at roots of unity.** If `[n]_q! = 0`, then `b ^ n` pairs to zero with every
 element of `U_q(sl₂)`. -/
 theorem hopfPairing_b_pow_eq_zero {n : ℕ} (hn : quantumFactorial q n = 0)
@@ -616,22 +563,13 @@ unity `q ^ n = 1` with `n > 0`, the nonzero element `b ^ n` pairs to zero with e
 theorem hopfPairing_flip_injective_iff :
     Function.Injective (hopfPairing hq β).flip ↔ IsGenericQuantumParameter q := by
   refine ⟨fun hinj => ?_, hopfPairing_flip_injective hq β⟩
-  have hq0 : q ≠ 0 := Fact.out
-  by_contra hgen
-  rw [isGenericQuantumParameter_iff] at hgen
-  push Not at hgen
-  obtain ⟨n, hn, hqn⟩ := hgen hq0
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn.ne'
-  have hint : quantumInteger q ((m : ℤ) + 1) = 0 := by
-    rw [quantumInteger_eq_zero_iff hq0, mul_comm, zpow_mul, show ((m : ℤ) + 1) = ((m + 1 : ℕ) : ℤ)
-      by push_cast; ring, zpow_natCast, hqn, one_zpow]
-  have hfac : quantumFactorial q (m + 1) = 0 := by
-    rw [quantumFactorial_succ, hint, mul_zero]
-  have hb : OqSL2.b q ^ (m + 1) ≠ 0 := by
-    have := (OqSL2.monomialBasis q).ne_zero (((0 : ℕ) : ℤ), m + 1, 0)
+  refine forall_quantumFactorial_ne_zero_iff.mp fun n => ?_
+  intro hn
+  have hb : OqSL2.b q ^ n ≠ 0 := by
+    have := (OqSL2.monomialBasis q).ne_zero (((0 : ℕ) : ℤ), n, 0)
     rw [OqSL2.monomialBasis_apply, OqSL2.monomial_natCast] at this
     simpa using this
-  exact hb (hinj (LinearMap.ext fun y => by simpa using hopfPairing_b_pow_eq_zero hfac y))
+  exact hb (hinj (LinearMap.ext fun y => by simpa using hopfPairing_b_pow_eq_zero hn y))
 
 /-- For a generic parameter, an element of `N ⊗ O_q(SL₂)` is determined by its contractions with
 the functionals `⟨x, -⟩`, `x ∈ U_q(sl₂)`. -/
@@ -639,20 +577,11 @@ theorem tensor_eq_of_forall_tensorComponent_hopfPairing_eq (hgen : IsGenericQuan
     {N : Type*} [AddCommMonoid N] [Module ℂ N] {w w' : N ⊗[ℂ] OqSL2 q}
     (h : ∀ x, LinearMap.tensorComponent (hopfPairing hq β x) w =
       LinearMap.tensorComponent (hopfPairing hq β x) w') : w = w' := by
-  classical
   let := Module.addCommMonoidToAddCommGroup ℂ (M := N)
-  let bN := Module.Basis.ofVectorSpace ℂ N
-  have key : ∀ (x : UqSl2 q) (v : N ⊗[ℂ] OqSL2 q) (i : Module.Basis.ofVectorSpaceIndex ℂ N),
-      hopfPairing hq β x (TensorProduct.equivFinsuppOfBasisLeft bN v i) =
-        bN.repr (LinearMap.tensorComponent (hopfPairing hq β x) v) i := by
-    intro x v i
-    induction v using TensorProduct.inductionOn with
-    | tmul n g => simp [mul_comm]
-    | add v v' hv hv' => simp [hv, hv']
-  refine (TensorProduct.equivFinsuppOfBasisLeft bN).injective (Finsupp.ext fun i => ?_)
-  refine hopfPairing_flip_injective hq β hgen (LinearMap.ext fun x => ?_)
-  simp only [LinearMap.flip_apply]
-  rw [key, key, h]
+  let := Module.Free.of_divisionRing ℂ N
+  exact TensorProduct.tensor_eq_of_forall_tensorComponent_family_eq
+    (fun x => hopfPairing hq β x) (fun h => hopfPairing_flip_injective hq β hgen
+      (LinearMap.ext fun x => h x)) h
 
 end TauCeti.UqSl2
 
@@ -666,18 +595,28 @@ variable {M N : Type*} [AddCommMonoid M] [Module ℂ M] [Comodule ℂ (OqSL2 q) 
 
 /-- **Intertwiners are comodule morphisms.** For a generic parameter, a linear map between
 `O_q(SL₂)`-comodules that intertwines the paired `U_q(sl₂)`-actions is a comodule morphism. -/
-noncomputable def ofPairedAction (hgen : IsGenericQuantumParameter q) (g : M →ₗ[ℂ] N)
+@[expose] noncomputable def ofPairedAction (hgen : IsGenericQuantumParameter q) (g : M →ₗ[ℂ] N)
     (hg : ∀ x m, g (pairedAction hq β x m) = pairedAction hq β x (g m)) :
-    Hom ℂ (OqSL2 q) M N where
-  toLinearMap := g
-  map_coact := LinearMap.ext fun m =>
-    tensor_eq_of_forall_tensorComponent_hopfPairing_eq hgen fun x => by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.tensorComponent_map,
-        LinearMap.comp_id, ← pairedAction_apply, ← pairedAction_apply, hg]
+    Hom ℂ (OqSL2 q) M N := by
+  let := Module.addCommMonoidToAddCommGroup ℂ (M := N)
+  let := Module.Free.of_divisionRing ℂ N
+  exact ofCoactComponent (fun x => hopfPairing hq β x)
+    (fun h => hopfPairing_flip_injective hq β hgen (LinearMap.ext fun x => h x)) g
+    (fun x m => by rw [coactComponent_apply, coactComponent_apply, ← pairedAction_apply,
+      ← pairedAction_apply, hg])
+
+@[simp]
+theorem ofPairedAction_toLinearMap (hgen : IsGenericQuantumParameter q) (g : M →ₗ[ℂ] N)
+    (hg : ∀ x m, g (pairedAction hq β x m) = pairedAction hq β x (g m)) :
+    (ofPairedAction hq β hgen g hg).toLinearMap = g := by
+  unfold ofPairedAction ofCoactComponent
+  rfl
 
 @[simp]
 theorem ofPairedAction_apply (hgen : IsGenericQuantumParameter q) (g : M →ₗ[ℂ] N)
     (hg : ∀ x m, g (pairedAction hq β x m) = pairedAction hq β x (g m)) (m : M) :
-    ofPairedAction hq β hgen g hg m = g m := (rfl)
+    ofPairedAction hq β hgen g hg m = g m := by
+  change (ofPairedAction hq β hgen g hg).toLinearMap m = g m
+  rw [ofPairedAction_toLinearMap]
 
 end TauCeti.Comodule.Hom

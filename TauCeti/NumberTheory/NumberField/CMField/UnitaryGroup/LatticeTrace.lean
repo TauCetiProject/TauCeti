@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.FrameMatrix
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.RingTheory.Trace.RingHom
 
@@ -16,16 +17,24 @@ When the imaginary scalar of the Weil datum generates the extended absolute inve
 of the base field, the relative trace pairing of two Weil lattice vectors is a base integer.
 If the CM type consists of all extensions of a fixed base embedding, the Hermitian pairing in
 complex coordinates is the image of that integer. This gives base periods when computing
-translations of products of theta functions along a frame.
+translations of products of theta functions along a frame: if `Λ ⊂ ℂ` is stable under the base
+integers and `b * conj δ ∈ Λ`, then a row `(j, k)` of the frame matrix with `w j` and `γ k` in the
+Weil lattice sends the real image of `star δ • γ` into `Λ`
+(`TauCeti.WeilData.frameMatrix_mulVec_realImage_star_smul_mem`).
 
 The integral pairing is the one in `New.Parameters.sum_mul_conj_mem_quadInt` in
-`grh/src/New/Derivatives/Vacuum/TightFrames.lean` of lsernau/grh-lean (commit `72fead1`).
+`grh/src/New/Derivatives/Vacuum/TightFrames.lean` of lsernau/grh-lean (commit `72fead1`). The
+periods of the frame forms are adapted from `New.Parameters.mul_sum_mul_conj_mem_lattice` in
+`src/New/Derivatives/Vacuum/TightFrames.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0,
+descended from lsernau/grh-lean), generalized from the host of the prime-sum bound to arbitrary
+Weil data and from its CM lattice to any subgroup of `ℂ` stable under the base integers.
 -/
 
 public section
 
-open IsDedekindDomain.FiniteAdeleRing NumberField NumberField.IsCMField
-open scoped NumberField nonZeroDivisors
+open IsDedekindDomain.FiniteAdeleRing NumberField NumberField.IsCMField Matrix
+open scoped NumberField nonZeroDivisors ComplexConjugate
 
 namespace TauCeti.WeilData
 
@@ -52,5 +61,34 @@ theorem exists_apply_ringOfIntegers_eq_finsum_mul_star (W : WeilData Φ)
     _ = _ := by
       simpa only [map_mul, star_eq_complexConj, complexEmbedding_complexConj, Complex.star_def]
         using ι.apply_trace_eq_finsum (x * star y)
+
+/-- **Periods of the frame forms.** Suppose the imaginary scalar generates the extended absolute
+inverse different of the base and the CM type consists of all extensions of `ι : K →+* ℂ`. Let
+`Λ ⊂ ℂ` be stable under the base integers, let `b * conj (ι δ) ∈ Λ` for some `δ ∈ K`, and let
+`i = (j, k)` be a row index with `w j` and `γ k` in the Weil lattice. Then row `i` of the frame
+matrix at scale `b` sends the real image of `star δ • γ` into `Λ`. -/
+theorem frameMatrix_mulVec_realImage_star_smul_mem {n I : Type*} [Fintype n] [DecidableEq n]
+    (W : WeilData Φ)
+    (hbase : (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K)).extendedHom E (𝓞 E) =
+      FractionalIdeal.spanSingleton (𝓞 E)⁰ W.j)
+    (ι : K →+* ℂ) (hΦ : (Φ : Set (E →+* ℂ)) = {φ | φ.comp (algebraMap K E) = ι})
+    {Λ : Submodule ℤ ℂ} (hΛ : ∀ a : 𝓞 K, ∀ l ∈ Λ, ι (a : K) * l ∈ Λ)
+    {b : ℂ} {δ : K} (hb : b * conj (ι δ) ∈ Λ) {w : I → E} {γ : n → E} (i : I × n)
+    (hw : w i.1 ∈ (toFractionalIdeal W.α : FractionalIdeal (𝓞 E)⁰ E))
+    (hγ : γ i.2 ∈ (toFractionalIdeal W.α : FractionalIdeal (𝓞 E)⁰ E)) :
+    (W.frameMatrix n b w *ᵥ W.realImage (star (algebraMap K E δ) • γ)) i ∈ Λ := by
+  obtain ⟨j, k⟩ := i
+  obtain ⟨a, ha⟩ := W.exists_apply_ringOfIntegers_eq_finsum_mul_star hbase ι hΦ hγ hw
+  have hsum : ∑ τ, Φ.embedding τ ((star (algebraMap K E δ) • γ) k) *
+      conj (Φ.embedding τ (w j)) = conj (ι δ) * ι (a : K) := by
+    rw [ha, Φ.finsum_mem_eq_sum_embedding, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun τ _ ↦ ?_
+    have hτ : Φ.embedding τ (algebraMap K E δ) = ι δ := by
+      rw [← RingHom.comp_apply, (Set.ext_iff.mp hΦ _).mp (Φ.embedding_mem τ)]
+    rw [Pi.smul_apply, smul_eq_mul, map_mul, star_eq_complexConj, complexEmbedding_complexConj, hτ,
+      Complex.star_def]
+    ring
+  rw [frameMatrix_mulVec_realImage, hsum, ← mul_assoc, mul_comm]
+  exact hΛ a _ hb
 
 end TauCeti.WeilData
