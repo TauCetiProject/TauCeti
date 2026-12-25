@@ -129,6 +129,15 @@ lemma mappingRestrict_app (i : N ⟶ X) (T : LocallyDiscrete (Over B)ᵒᵖ) :
       F.map (((Over.fiberProduct B).map i).app T.as.unop).op.toLoc :=
   F.mapNatTrans_app _ T
 
+/-- Restriction along `i : N ⟶ X` commutes with pullback along `g : T' ⟶ T`, by the comparison
+isomorphism of `F` for the square of fibre products formed by `T' ×_B N` and `T ×_B X`. -/
+@[simp]
+lemma mappingRestrict_naturality (i : N ⟶ X) {T T' : LocallyDiscrete (Over B)ᵒᵖ} (g : T ⟶ T') :
+    (mappingRestrict F i).naturality g =
+      F.isoMapOfCommSq
+        (CommSq.mk ((NatTrans.op ((Over.fiberProduct B).map i)).naturality g.as)).toLoc :=
+  F.mapNatTrans_naturality _ g
+
 /-- Restriction along the identity is isomorphic to the identity, by the unit comparisons
 of `F`. -/
 noncomputable def mappingRestrictId (X : Over B) : mappingRestrict F (𝟙 X) ≅ 𝟙 (mapping F X) :=

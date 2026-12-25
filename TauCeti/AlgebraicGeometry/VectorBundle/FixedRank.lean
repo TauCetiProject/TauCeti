@@ -606,7 +606,8 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_one :
     Scheme.Modules.isVectorBundleOfRank X 1 = SheafOfModules.isInvertible X := by
   ext M
   rw [Scheme.Modules.isVectorBundleOfRank_iff]
-  exact ⟨fun ⟨h, hM⟩ ↦ ((FiniteLocallyFreeSheaf.FixedRank.toInvertible X).obj ⟨⟨M, h⟩, hM⟩).property,
+  exact ⟨fun ⟨h, hM⟩ ↦
+      ((FiniteLocallyFreeSheaf.FixedRank.toInvertible X).obj ⟨⟨M, h⟩, hM⟩).property,
     fun h ↦ ((InvertibleSheaf.toFixedRankOne X).obj ⟨M, h⟩).isVectorBundleOfRank_obj_obj⟩
 
 end IsVectorBundleOfRank

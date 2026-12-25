@@ -28,8 +28,8 @@ The fibre over a scheme `X` is the category `FiniteLocallyFreeSheaf.FixedRank X 
 (`TauCeti.AlgebraicGeometry.Descent.vectorBundlePseudofunctorEquiv`), and the pullback functors are
 those of `FiniteLocallyFreeSheaf.FixedRank`
 (`TauCeti.AlgebraicGeometry.Descent.vectorBundlePseudofunctorEquivPullbackIso`). The same holds on
-cores (`TauCeti.AlgebraicGeometry.Descent.vectorBundlePseudofunctorCoreEquivPullbackIso`). In rank one this is
-the stack of invertible modules
+cores (`TauCeti.AlgebraicGeometry.Descent.vectorBundlePseudofunctorCoreEquivPullbackIso`). In rank
+one this is the stack of invertible modules
 (`TauCeti.AlgebraicGeometry.Descent.vectorBundlePseudofunctor_one`).
 
 The construction follows that of the stack of invertible modules in
@@ -61,7 +61,8 @@ def isVectorBundleOfRank : qcohPseudofunctor.{u}.ObjectProperty where
     (Scheme.Modules.isVectorBundleOfRank T.as.unop n).inverseImage (isQuasicoherent.prop T).ι
 
 @[simp]
-lemma isVectorBundleOfRank_prop_iff (T : LocallyDiscrete Scheme.{u}ᵒᵖ) (M : qcohPseudofunctor.obj T) :
+lemma isVectorBundleOfRank_prop_iff (T : LocallyDiscrete Scheme.{u}ᵒᵖ)
+    (M : qcohPseudofunctor.obj T) :
     (isVectorBundleOfRank n).prop T M ↔ Scheme.Modules.isVectorBundleOfRank T.as.unop n M.obj :=
   Iff.rfl
 
@@ -142,7 +143,8 @@ lemma vectorBundlePseudofunctor_mapComp_inv_toNatTrans_app_hom_hom
 
 /-- Being a vector bundle of rank `n` is fpqc local: a quasi-coherent module is a vector bundle of
 rank `n` if its pullback along every arrow of an fpqc covering sieve is one. -/
-instance isLocal_isVectorBundleOfRank : (isVectorBundleOfRank.{u} n).IsLocal Scheme.fpqcTopology where
+instance isLocal_isVectorBundleOfRank :
+    (isVectorBundleOfRank.{u} n).IsLocal Scheme.fpqcTopology where
   prop_of_covering {_ M _} hR h :=
     have : M.obj.IsQuasicoherent := M.property
     (isVectorBundleOfRank_prop_iff n _ _).2 <|
@@ -398,6 +400,24 @@ theorem vectorBundlePseudofunctorCoreEquivPullbackIso_id (X : Scheme.{u})
   -- the images of `M.of`.
   exact vectorBundlePseudofunctorEquivPullbackIso_id n X M.of
 
+/-- `vectorBundlePseudofunctorCoreEquivPullbackIso_id` at a morphism equal to an identity,
+such as the image of an identity under a functor. -/
+theorem vectorBundlePseudofunctorCoreEquivPullbackIso_id' {X : Scheme.{u}} (e : X ⟶ X)
+    (he : e = 𝟙 X) (M : (vectorBundlePseudofunctor n).core.obj (.mk (op X))) :
+    (vectorBundlePseudofunctorEquiv n X).functor.core.map
+        (((vectorBundlePseudofunctor n).core.mapId' e.op.toLoc
+          (by rw [he]; rfl)).hom.toNatTrans.app M) =
+      (vectorBundlePseudofunctorCoreEquivPullbackIso n e).hom.app M ≫
+        eqToHom (by rw [he, Functor.comp_obj]) ≫
+        ((FiniteLocallyFreeSheaf.FixedRank.pullbackId X n).core ≪≫ Functor.coreId _).hom.app
+          ((vectorBundlePseudofunctorEquiv n X).functor.core.obj M) := by
+  subst he
+  have hc : (vectorBundlePseudofunctor n).core.mapId' (𝟙 X).op.toLoc rfl =
+      (vectorBundlePseudofunctor n).core.mapId (.mk (op X)) :=
+    Pseudofunctor.mapId'_eq_mapId _ _
+  rw [hc, eqToHom_refl, Category.id_comp]
+  exact vectorBundlePseudofunctorCoreEquivPullbackIso_id n X M
+
 /-- The comparison on cores identifies the composition comparison of the core of the pseudofunctor
 with that of pullback of finite locally free sheaves of rank `n`. -/
 theorem vectorBundlePseudofunctorCoreEquivPullbackIso_comp (f : X ⟶ Y) (g : Y ⟶ Z)
@@ -424,6 +444,31 @@ theorem vectorBundlePseudofunctorCoreEquivPullbackIso_comp (f : X ⟶ Y) (g : Y 
   -- As in `vectorBundlePseudofunctorCoreEquivPullbackIso_id`, the objects of the core agree by
   -- definition.
   exact vectorBundlePseudofunctorEquivPullbackIso_comp n f g M.of
+
+/-- `vectorBundlePseudofunctorCoreEquivPullbackIso_comp` at a morphism equal to a composite,
+such as the image of a composite under a functor. -/
+theorem vectorBundlePseudofunctorCoreEquivPullbackIso_comp' (f : X ⟶ Y) (g : Y ⟶ Z)
+    (h : X ⟶ Z) (hh : f ≫ g = h)
+    (M : (vectorBundlePseudofunctor n).core.obj (.mk (op Z))) :
+    (vectorBundlePseudofunctorEquiv n X).functor.core.map
+        (((vectorBundlePseudofunctor n).core.mapComp' g.op.toLoc f.op.toLoc h.op.toLoc
+          (by rw [← hh]; rfl)).hom.toNatTrans.app M) ≫
+      (vectorBundlePseudofunctorCoreEquivPullbackIso n f).hom.app
+        (((vectorBundlePseudofunctor n).core.map g.op.toLoc).toFunctor.obj M) ≫
+      (FiniteLocallyFreeSheaf.FixedRank.pullback f).core.map
+        ((vectorBundlePseudofunctorCoreEquivPullbackIso n g).hom.app M) =
+    (vectorBundlePseudofunctorCoreEquivPullbackIso n h).hom.app M ≫
+      eqToHom (by rw [hh, Functor.comp_obj]) ≫
+      ((Functor.coreComp _ _).symm ≪≫
+        (FiniteLocallyFreeSheaf.FixedRank.pullbackComp f g).core).inv.app
+          ((vectorBundlePseudofunctorEquiv n Z).functor.core.obj M) := by
+  subst hh
+  have hc : (vectorBundlePseudofunctor n).core.mapComp' g.op.toLoc f.op.toLoc
+      (f ≫ g).op.toLoc rfl =
+        (vectorBundlePseudofunctor n).core.mapComp g.op.toLoc f.op.toLoc :=
+    Pseudofunctor.mapComp'_eq_mapComp _ _ _
+  rw [hc, eqToHom_refl, Category.id_comp]
+  exact vectorBundlePseudofunctorCoreEquivPullbackIso_comp n f g M
 
 end Core
 

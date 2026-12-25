@@ -76,60 +76,6 @@ theorem vectorBundleStack_one (X : Over B) :
     vectorBundleStack 1 X = Pseudofunctor.mapping picardGroupoidPseudofunctor X := by
   rw [vectorBundleStack, Descent.vectorBundlePseudofunctor_one, picardGroupoidPseudofunctor_def]
 
-section Core
-
-/-! ### Pullback along a morphism equal to an identity or a composite
-
-The morphism of fibre products induced by an identity or a composite is an identity or a composite
-only up to a propositional equality, so the coherence laws of
-`Descent.vectorBundlePseudofunctorCoreEquivPullbackIso` are used in the following form. -/
-
-variable {W Y Z : Scheme.{u}}
-
-/-- `Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_id` at a morphism equal to an
-identity. -/
-private lemma coreEquivPullbackIso_id (e : Z ⟶ Z) (he : e = 𝟙 Z)
-    (E : (Descent.vectorBundlePseudofunctor n).core.obj (.mk (op Z))) :
-    (Descent.vectorBundlePseudofunctorEquiv n Z).functor.core.map
-        (((Descent.vectorBundlePseudofunctor n).core.mapId' e.op.toLoc
-          (by rw [he]; rfl)).hom.toNatTrans.app E) =
-      (Descent.vectorBundlePseudofunctorCoreEquivPullbackIso n e).hom.app E ≫
-        eqToHom (by rw [he, Functor.comp_obj]) ≫
-        ((FiniteLocallyFreeSheaf.FixedRank.pullbackId Z n).core ≪≫ Functor.coreId _).hom.app
-          ((Descent.vectorBundlePseudofunctorEquiv n Z).functor.core.obj E) := by
-  subst he
-  have hc : (Descent.vectorBundlePseudofunctor n).core.mapId' (𝟙 Z).op.toLoc rfl =
-      (Descent.vectorBundlePseudofunctor n).core.mapId (.mk (op Z)) :=
-    Pseudofunctor.mapId'_eq_mapId _ _
-  rw [hc, eqToHom_refl, Category.id_comp]
-  exact Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_id n Z E
-
-/-- `Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_comp` at a morphism equal to a
-composite. -/
-private lemma coreEquivPullbackIso_comp (p : W ⟶ Y) (q : Y ⟶ Z) (r : W ⟶ Z) (hr : p ≫ q = r)
-    (E : (Descent.vectorBundlePseudofunctor n).core.obj (.mk (op Z))) :
-    (Descent.vectorBundlePseudofunctorEquiv n W).functor.core.map
-        (((Descent.vectorBundlePseudofunctor n).core.mapComp' q.op.toLoc p.op.toLoc r.op.toLoc
-          (by rw [← hr]; rfl)).hom.toNatTrans.app E) ≫
-      (Descent.vectorBundlePseudofunctorCoreEquivPullbackIso n p).hom.app
-        (((Descent.vectorBundlePseudofunctor n).core.map q.op.toLoc).toFunctor.obj E) ≫
-      (FiniteLocallyFreeSheaf.FixedRank.pullback p).core.map
-        ((Descent.vectorBundlePseudofunctorCoreEquivPullbackIso n q).hom.app E) =
-    (Descent.vectorBundlePseudofunctorCoreEquivPullbackIso n r).hom.app E ≫
-      eqToHom (by rw [hr, Functor.comp_obj]) ≫
-      ((Functor.coreComp _ _).symm ≪≫
-        (FiniteLocallyFreeSheaf.FixedRank.pullbackComp p q).core).inv.app
-          ((Descent.vectorBundlePseudofunctorEquiv n Z).functor.core.obj E) := by
-  subst hr
-  have hc : (Descent.vectorBundlePseudofunctor n).core.mapComp' q.op.toLoc p.op.toLoc
-      (p ≫ q).op.toLoc rfl =
-        (Descent.vectorBundlePseudofunctor n).core.mapComp q.op.toLoc p.op.toLoc :=
-    Pseudofunctor.mapComp'_eq_mapComp _ _ _
-  rw [hc, eqToHom_refl, Category.id_comp]
-  exact Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_comp n p q E
-
-end Core
-
 namespace vectorBundleStack
 
 /-- The fibres of the stack of vector bundles of rank `n` on `X` are groupoids. This is not an
@@ -237,7 +183,8 @@ theorem mapObjEquivIso_id (X T : Over B) (E : (vectorBundleStack n X).obj (.mk (
         ((FiniteLocallyFreeSheaf.FixedRank.pullbackId (pullback T.hom X.hom) n).core ≪≫
           Functor.coreId _).hom.app ((objEquiv n X T).functor.obj E) := by
   rw [Pseudofunctor.mapping_mapId]
-  exact coreEquivPullbackIso_id n _ (((Over.fiberProduct B).obj X).map_id T) E
+  exact Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_id' n _
+    (((Over.fiberProduct B).obj X).map_id T) E
 
 /-- The base change comparison identifies the composition comparisons of the stack of vector bundles
 of rank `n` on `X` with those of pullback of vector bundles. The middle factor on the right is the
@@ -256,7 +203,8 @@ theorem mapObjEquivIso_comp (X : Over B) {T T' T'' : Over B} (h : T'' ⟶ T') (g
         (((Over.fiberProduct B).obj X).map h) (((Over.fiberProduct B).obj X).map g)).core).inv.app
           ((objEquiv n X T).functor.obj E) := by
   rw [Pseudofunctor.mapping_mapComp]
-  exact coreEquivPullbackIso_comp n _ _ _ (Functor.map_comp _ _ _).symm E
+  exact Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_comp' n _ _ _
+    (Functor.map_comp _ _ _).symm E
 
 /-- Over `T`, the fibre equivalences take restriction along `i : N ⟶ X` to pullback of vector
 bundles along `T ×_B N ⟶ T ×_B X`, on objects. -/
@@ -309,7 +257,8 @@ theorem mappingRestrictObjEquivIso_id (X T : Over B)
         ((FiniteLocallyFreeSheaf.FixedRank.pullbackId (pullback T.hom X.hom) n).core ≪≫
           Functor.coreId _).hom.app ((objEquiv n X T).functor.obj E) := by
   rw [Pseudofunctor.mappingRestrictId_hom_as_app]
-  exact coreEquivPullbackIso_id n _ (congrArg (NatTrans.app · T) ((Over.fiberProduct B).map_id X)) E
+  exact Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_id' n _
+    (congrArg (NatTrans.app · T) ((Over.fiberProduct B).map_id X)) E
 
 /-- The restriction comparison identifies the composition comparisons of restriction along
 `j : N' ⟶ N` and `i : N ⟶ X` with those of pullback of vector bundles. The middle factor on the
@@ -333,7 +282,8 @@ theorem mappingRestrictObjEquivIso_comp {N N' X : Over B} (j : N' ⟶ N) (i : N 
         (((Over.fiberProduct B).map j).app T) (((Over.fiberProduct B).map i).app T)).core).inv.app
           ((objEquiv n X T).functor.obj E) := by
   rw [Pseudofunctor.mappingRestrictComp_hom_as_app]
-  exact coreEquivPullbackIso_comp n _ _ _ (by rw [Functor.map_comp, NatTrans.comp_app]) E
+  exact Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_comp' n _ _ _
+    (by rw [Functor.map_comp, NatTrans.comp_app]) E
 
 section Aut
 
