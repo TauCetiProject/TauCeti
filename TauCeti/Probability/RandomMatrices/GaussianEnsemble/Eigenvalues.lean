@@ -68,15 +68,11 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
   `β = 1, 2` it has the law of the largest particle of the Gaussian beta gas.
 * `TauCeti.Probability.measurable_eigenvalues₀_gaussianEnsemble`: every ordered eigenvalue of
   `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array.
-* `TauCeti.Probability.l2_opNorm_gaussianEnsemble_sub_le`: the matrix
-  `TauCeti.Probability.gaussianEnsemble β n` is `√2 / √n`-Lipschitz in the Euclidean coordinates
-  of the array for the `L²` operator norm, by the Frobenius bound
-  `TauCeti.Probability.lipschitzWith_gaussianEnsemble`.
 * `TauCeti.Probability.lipschitzWith_eigenvalues₀_gaussianEnsemble` and
   `TauCeti.Probability.lipschitzWith_iSup_eigenvalues_gaussianEnsemble`: for every `β`, the
   ordered eigenvalues and the largest eigenvalue of `TauCeti.Probability.gaussianEnsemble β n`
   are `√2 / √n`-Lipschitz in the Euclidean coordinates of the array, by Weyl's perturbation
-  bound and the operator-norm bound above.
+  bound and the operator-norm bound `TauCeti.Probability.l2_opNorm_gaussianEnsemble_sub_le`.
 * `TauCeti.Probability.map_particleCount_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.integral_pow_particleCount_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.measureReal_gueMeasure_particleCount_orderedEigenvalues_eq_zero`: the GUE
@@ -337,20 +333,6 @@ theorem measurable_eigenvalues₀_gaussianEnsemble {β : ℕ} (k : Fin (Fintype.
     (measurable_gaussianEnsemble.subtype_mk (h := isHermitian_gaussianEnsemble β n))
 
 section Lipschitz
-
-open scoped Matrix.Norms.L2Operator in
-/-- In the Euclidean coordinates of the array `g`, the matrix `gaussianEnsemble β n g` is
-`√2 / √n`-Lipschitz for the `L²` operator norm, since the Frobenius norm of
-`TauCeti.Probability.lipschitzWith_gaussianEnsemble` dominates it. -/
-theorem l2_opNorm_gaussianEnsemble_sub_le (β n : ℕ) (x y : EuclideanSpace ℝ (Fin n × Fin n)) :
-    ‖gaussianEnsemble β n x.ofLp - gaussianEnsemble β n y.ofLp‖ ≤
-      (NNReal.sqrt 2 / NNReal.sqrt n : NNReal) * ‖x - y‖ := by
-  have hFrob : (open scoped Matrix.Norms.Frobenius in
-      ‖gaussianEnsemble β n x.ofLp - gaussianEnsemble β n y.ofLp‖) ≤
-        (NNReal.sqrt 2 / NNReal.sqrt n : NNReal) * ‖x - y‖ := by
-    open scoped Matrix.Norms.Frobenius in
-    exact lipschitzWith_iff_norm_sub_le.mp (lipschitzWith_gaussianEnsemble β n) x y
-  exact (l2_opNorm_le_frobenius_norm _).trans hFrob
 
 /-- Every ordered eigenvalue of `gaussianEnsemble β n g` is a `√2 / √n`-Lipschitz function of the
 Euclidean coordinates `g`. -/
