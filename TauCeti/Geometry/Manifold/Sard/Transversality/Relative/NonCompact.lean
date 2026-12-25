@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Sard.Transversality.Relative.Homotopy
 import TauCeti.Geometry.Manifold.Gluing.Boundary.Double.Envelope
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Transversality
 import TauCeti.Geometry.Manifold.SmoothApprox.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
 
 /-!
 # Relative transversality into non-compact targets
@@ -161,7 +159,7 @@ private theorem sup_range_mfderiv_comp_sourceOpens_eq_top (Φ : PartialDiffeomor
         (mfderiv IZ IP (Φ ∘ g ∘ Subtype.val) z)).range = ⊤ := by
   have hkz : k x = g z := Φ.toOpenPartialHomeomorph.injOn hkΦ z.property hxz
   exact (IsLocalDiffeomorphAt.sup_range_mfderiv_comp_subtypeVal_eq_top_iff hkz
-    (Φ.isLocalDiffeomorphAt _ _ _ hkΦ) hk (hg.mdifferentiableAt (by simp))).2 (htr hkz)
+    (Φ.isLocalDiffeomorphAt _ _ _ hkΦ) (by simp) hk (hg.mdifferentiableAt (by simp))).2 (htr hkz)
 
 /-- A map `k` into the source of `Φ` whose composite with `Φ` is transverse to `Φ ∘ g` on
 `sourceOpens Φ hg` is transverse to `g`. -/
@@ -177,8 +175,24 @@ private theorem sup_range_mfderiv_eq_top_of_comp_sourceOpens (Φ : PartialDiffeo
         (mfderiv IZ IN g z)).range = ⊤ := by
   have hz : g z ∈ Φ.source := hxz ▸ hkΦ
   exact (IsLocalDiffeomorphAt.sup_range_mfderiv_comp_subtypeVal_eq_top_iff (z := ⟨z, hz⟩) hxz
-    (Φ.isLocalDiffeomorphAt _ _ _ hkΦ) hk (hg.mdifferentiableAt (by simp))).1
+    (Φ.isLocalDiffeomorphAt _ _ _ hkΦ) (by simp) hk (hg.mdifferentiableAt (by simp))).1
     (htr ⟨z, hz⟩ (congrArg Φ hxz))
+
+/-- **The zero-dimensional case.** If the model space of `N` is zero-dimensional, every subspace
+of a tangent space of `N` is the whole space, so every transversality condition holds, and the
+relative smoothing theorem gives a smooth map homotopic to `f` relative to `C` within `D`. -/
+private theorem exists_contMDiff_homotopyRel_of_finrank_eq_zero [FiniteDimensional ℝ EX]
+    [IsManifold IX ∞ X] [T2Space X] [SigmaCompactSpace X] [IN.Boundaryless] [FiniteDimensional ℝ EN]
+    [IsManifold IN ∞ N] [T2Space N] (h0 : Module.finrank ℝ EN = 0) (f : C(X, N))
+    (hf : IsCompact (closure (range f))) {C U : Set X} (hC : IsClosed C) (hU : U ∈ 𝓝ˢ C)
+    (hfU : ContMDiffOn IX IN ∞ f U) {D : Set (N × N)} (hD : D ∈ 𝓝ˢ (diagonal N)) :
+    ∃ f' : C(X, N), ContMDiff IX IN ∞ f' ∧
+      (∀ (y : N) (S : Submodule ℝ (TangentSpace IN y)), S = ⊤) ∧
+      ∃ F : f.HomotopyRel f' C, ∀ t x, (F (t, x), f x) ∈ D := by
+  have : Subsingleton EN := Module.finrank_zero_iff.mp h0
+  obtain ⟨f', hf', F, hF⟩ :=
+    f.exists_contMDiff_homotopyRel_of_isCompact_closure_range ⊤ hf hC hU hfU hD
+  exact ⟨f', hf', fun _ _ ↦ Subsingleton.elim _ _, F, hF⟩
 
 section Main
 
@@ -210,13 +224,9 @@ theorem exists_contMDiff_homotopyRel_transverse_of_isCompact_closure_range [IX.B
       ∃ F : f.HomotopyRel f' C, ∀ t x, (F (t, x), f x) ∈ D := by
   obtain h0 | ⟨n, hn⟩ : Module.finrank ℝ EN = 0 ∨ ∃ n, Module.finrank ℝ EN = n + 1 :=
     (Nat.eq_zero_or_pos _).imp_right fun h ↦ ⟨_, (Nat.succ_pred_eq_of_pos h).symm⟩
-  · -- In dimension zero every transversality condition holds, and smoothing suffices.
-    have : Subsingleton EN := Module.finrank_zero_iff.mp h0
-    obtain ⟨f', hf', F, hF⟩ :=
-      f.exists_contMDiff_homotopyRel_of_isCompact_closure_range ⊤ hf hC hU hfU hD
-    refine ⟨f', hf', fun q _ _ ↦ ?_, F, hF⟩
-    have : Subsingleton (TangentSpace IN (f' q)) := ‹Subsingleton EN›
-    exact Subsingleton.elim _ _
+  · obtain ⟨f', hf', htop, F, hF⟩ :=
+      exists_contMDiff_homotopyRel_of_finrank_eq_zero h0 f hf hC hU hfU hD
+    exact ⟨f', hf', fun q _ _ ↦ htop _ _, F, hF⟩
   obtain ⟨P, _, _, _, _, _, Φ, hΦ⟩ := hf.exists_partialDiffeomorph_compactSpace (I := IN) hn
   have hfΦ (q : X) : f q ∈ Φ.source := hΦ (subset_closure (mem_range_self q))
   let u := sourceOpens Φ hg.continuous
@@ -276,13 +286,9 @@ theorem exists_contMDiff_homotopyRel_transverse_halfSpace_of_isCompact_closure_r
       ∃ F : f.HomotopyRel f' C, ∀ t x, (F (t, x), f x) ∈ D := by
   obtain h0 | ⟨n, hn⟩ : Module.finrank ℝ EN = 0 ∨ ∃ n, Module.finrank ℝ EN = n + 1 :=
     (Nat.eq_zero_or_pos _).imp_right fun h ↦ ⟨_, (Nat.succ_pred_eq_of_pos h).symm⟩
-  · -- In dimension zero every transversality condition holds, and smoothing suffices.
-    have : Subsingleton EN := Module.finrank_zero_iff.mp h0
-    obtain ⟨f', hf', F, hF⟩ :=
-      f.exists_contMDiff_homotopyRel_of_isCompact_closure_range ⊤ hf hC hU hfU hD
-    refine ⟨f', hf', fun x _ _ ↦ ?_, fun x _ _ ↦ ?_, F, hF⟩ <;>
-    · have : Subsingleton (TangentSpace IN (f' x)) := ‹Subsingleton EN›
-      exact Subsingleton.elim _ _
+  · obtain ⟨f', hf', htop, F, hF⟩ :=
+      exists_contMDiff_homotopyRel_of_finrank_eq_zero h0 f hf hC hU hfU hD
+    exact ⟨f', hf', fun _ _ _ ↦ htop _ _, fun _ _ _ ↦ htop _ _, F, hF⟩
   obtain ⟨P, _, _, _, _, _, Φ, hΦ⟩ := hf.exists_partialDiffeomorph_compactSpace (I := IN) hn
   have hfΦ (q : M) : f q ∈ Φ.source := hΦ (subset_closure (mem_range_self q))
   let u := sourceOpens Φ hg.continuous
@@ -355,13 +361,9 @@ theorem exists_contMDiff_homotopyRel_transverse_quadrant_of_isCompact_closure_ra
       one_ne_zero
   obtain h0 | ⟨n, hn⟩ : Module.finrank ℝ EN = 0 ∨ ∃ n, Module.finrank ℝ EN = n + 1 :=
     (Nat.eq_zero_or_pos _).imp_right fun h ↦ ⟨_, (Nat.succ_pred_eq_of_pos h).symm⟩
-  · -- In dimension zero every transversality condition holds, and smoothing suffices.
-    have : Subsingleton EN := Module.finrank_zero_iff.mp h0
-    obtain ⟨f', hf', F, hF⟩ :=
-      f.exists_contMDiff_homotopyRel_of_isCompact_closure_range ⊤ hf hC hU hfU hD
-    refine ⟨f', hf', fun _ x _ _ ↦ ?_, F, hF⟩
-    have : Subsingleton (TangentSpace IN (f' x)) := ‹Subsingleton EN›
-    exact Subsingleton.elim _ _
+  · obtain ⟨f', hf', htop, F, hF⟩ :=
+      exists_contMDiff_homotopyRel_of_finrank_eq_zero h0 f hf hC hU hfU hD
+    exact ⟨f', hf', fun _ _ _ _ ↦ htop _ _, F, hF⟩
   obtain ⟨P, _, _, _, _, _, Φ, hΦ⟩ := hf.exists_partialDiffeomorph_compactSpace (I := IN) hn
   have hfΦ (q : M) : f q ∈ Φ.source := hΦ (subset_closure (mem_range_self q))
   let u := sourceOpens Φ hg.continuous

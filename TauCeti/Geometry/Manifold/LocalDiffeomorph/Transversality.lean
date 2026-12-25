@@ -27,32 +27,32 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-variable {EX HX X EZ HZ Z EN HN N EP HP P : Type*}
-  [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX]
-  [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [TopologicalSpace HZ]
-  [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
-  [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
-  {IX : ModelWithCorners ℝ EX HX} {IZ : ModelWithCorners ℝ EZ HZ}
-  {IN : ModelWithCorners ℝ EN HN} {IP : ModelWithCorners ℝ EP HP}
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {EX HX X EZ HZ Z EN HN N EP HP P : Type*}
+  [NormedAddCommGroup EX] [NormedSpace 𝕜 EX] [TopologicalSpace HX]
+  [NormedAddCommGroup EZ] [NormedSpace 𝕜 EZ] [TopologicalSpace HZ]
+  [NormedAddCommGroup EN] [NormedSpace 𝕜 EN] [TopologicalSpace HN]
+  [NormedAddCommGroup EP] [NormedSpace 𝕜 EP] [TopologicalSpace HP]
+  {IX : ModelWithCorners 𝕜 EX HX} {IZ : ModelWithCorners 𝕜 EZ HZ}
+  {IN : ModelWithCorners 𝕜 EN HN} {IP : ModelWithCorners 𝕜 EP HP}
   [TopologicalSpace X] [ChartedSpace HX X] [TopologicalSpace Z] [ChartedSpace HZ Z]
   [TopologicalSpace N] [ChartedSpace HN N] [TopologicalSpace P] [ChartedSpace HP P]
+  {n : WithTop ℕ∞}
 
 /-- Following both maps by a local diffeomorphism at their common value does not change
 transversality. -/
 theorem _root_.IsLocalDiffeomorphAt.sup_range_mfderiv_comp_eq_top_iff {Φ : N → P} {h : X → N}
-    {g : Z → N} {x : X} {z : Z} (hz : h x = g z) (hΦ : IsLocalDiffeomorphAt IN IP ∞ Φ (h x))
-    (hh : MDifferentiableAt IX IN h x) (hg : MDifferentiableAt IZ IN g z) :
+    {g : Z → N} {x : X} {z : Z} (hz : h x = g z) (hΦ : IsLocalDiffeomorphAt IN IP n Φ (h x))
+    (hn : n ≠ 0) (hh : MDifferentiableAt IX IN h x) (hg : MDifferentiableAt IZ IN g z) :
     (mfderiv IX IP (Φ ∘ h) x).range ⊔
         (((tangentSpaceCast IP (Φ (g z)) (Φ (h x))).toContinuousLinearMap).comp
           (mfderiv IZ IP (Φ ∘ g) z)).range = ⊤ ↔
       (mfderiv IX IN h x).range ⊔
         (((tangentSpaceCast IN (g z) (h x)).toContinuousLinearMap).comp
           (mfderiv IZ IN g z)).range = ⊤ := by
-  have hΦ' : IsLocalDiffeomorphAt IN IP ∞ Φ (g z) := hz ▸ hΦ
-  rw [mfderiv_comp x (hΦ.mdifferentiableAt (by simp)) hh,
-    mfderiv_comp z (hΦ'.mdifferentiableAt (by simp)) hg]
+  have hΦ' : IsLocalDiffeomorphAt IN IP n Φ (g z) := hz ▸ hΦ
+  rw [mfderiv_comp x (hΦ.mdifferentiableAt hn) hh, mfderiv_comp z (hΦ'.mdifferentiableAt hn) hg]
   -- Over the common value, the casts are identities and both differentials of `Φ` agree.
-  have key : ∀ y y' : N, y' = y → ∀ A : TangentSpace IZ z →L[ℝ] TangentSpace IN y',
+  have key : ∀ y y' : N, y' = y → ∀ A : TangentSpace IZ z →L[𝕜] TangentSpace IN y',
       ((tangentSpaceCast IP (Φ y') (Φ y)).toContinuousLinearMap).comp
           ((mfderiv IN IP Φ y').comp A) =
         (mfderiv IN IP Φ y).comp (((tangentSpaceCast IN y' y).toContinuousLinearMap).comp A) := by
@@ -61,14 +61,14 @@ theorem _root_.IsLocalDiffeomorphAt.sup_range_mfderiv_comp_eq_top_iff {Φ : N �
     rfl
   rw [key _ _ hz.symm, ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.toLinearMap_comp,
     LinearMap.range_comp, LinearMap.range_comp, ← Submodule.map_sup,
-    ← hΦ.mfderivToContinuousLinearEquiv_coe (by simp)]
-  exact Submodule.map_eq_top_iff (e := (hΦ.mfderivToContinuousLinearEquiv (by simp)).toLinearEquiv)
+    ← hΦ.mfderivToContinuousLinearEquiv_coe hn]
+  exact Submodule.map_eq_top_iff (e := (hΦ.mfderivToContinuousLinearEquiv hn).toLinearEquiv)
 
 /-- Transversality to `Φ ∘ g` restricted to an open subset `u` of `Z`, at a point of `u`, is
 transversality to `g`, when `Φ` is a local diffeomorphism at the common value. -/
 theorem _root_.IsLocalDiffeomorphAt.sup_range_mfderiv_comp_subtypeVal_eq_top_iff {Φ : N → P}
     {h : X → N} {g : Z → N} {u : Opens Z} {x : X} {z : u} (hz : h x = g z)
-    (hΦ : IsLocalDiffeomorphAt IN IP ∞ Φ (h x)) (hh : MDifferentiableAt IX IN h x)
+    (hΦ : IsLocalDiffeomorphAt IN IP n Φ (h x)) (hn : n ≠ 0) (hh : MDifferentiableAt IX IN h x)
     (hg : MDifferentiableAt IZ IN g z) :
     (mfderiv IX IP (Φ ∘ h) x).range ⊔
         (((tangentSpaceCast IP (Φ (g z)) (Φ (h x))).toContinuousLinearMap).comp
@@ -76,13 +76,12 @@ theorem _root_.IsLocalDiffeomorphAt.sup_range_mfderiv_comp_subtypeVal_eq_top_iff
       (mfderiv IX IN h x).range ⊔
         (((tangentSpaceCast IN (g z) (h x)).toContinuousLinearMap).comp
           (mfderiv IZ IN g z)).range = ⊤ := by
-  rw [← IsLocalDiffeomorphAt.sup_range_mfderiv_comp_eq_top_iff hz hΦ hh hg]
-  have hval : IsLocalDiffeomorphAt IZ IZ ∞ (Subtype.val : u → Z) z :=
+  rw [← IsLocalDiffeomorphAt.sup_range_mfderiv_comp_eq_top_iff hz hΦ hn hh hg]
+  have hval : IsLocalDiffeomorphAt IZ IZ 1 (Subtype.val : u → Z) z :=
     isLocalDiffeomorph_subtype_val z
   rw [show Φ ∘ g ∘ Subtype.val = (Φ ∘ g) ∘ (Subtype.val : u → Z) from rfl,
-    hval.mfderiv_comp (by simp), ← ContinuousLinearMap.comp_assoc,
-    ContinuousLinearMap.toLinearMap_comp (_ : TangentSpace IZ (z : Z) →L[ℝ] _),
-    LinearMap.range_comp_of_range_eq_top]
-  exact LinearMap.range_eq_top.mpr (hval.isInvertible_mfderiv (by simp)).surjective
+    ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp,
+    hval.range_mfderiv_comp (g := Φ ∘ g) one_ne_zero, ← LinearMap.range_comp,
+    ← ContinuousLinearMap.toLinearMap_comp]
 
 end TauCeti
