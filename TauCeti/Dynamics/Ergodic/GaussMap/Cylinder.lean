@@ -168,15 +168,15 @@ theorem mapsTo_gaussInverseWord {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :
   | nil => simpa using mapsTo_id _
   | cons a w ih =>
     intro y hy
-    have ha : 1 ≤ (a : ℝ) := Nat.one_le_cast.2 (hw a List.mem_cons_self)
     have hz := ih (fun b hb => hw b (List.mem_cons_of_mem a hb)) hy
     have hzD := gaussCylinder_subset_nil w hz
     have hzI : gaussInverseWord w y ∈ Ico (0 : ℝ) 1 := Ioo_subset_Ico_self hzD.1
+    have hI := mapsTo_gaussInverseWord_Ioo hw hy.1
+    rw [gaussInverseWord_cons] at hI
     rw [gaussInverseWord_cons, gaussCylinder_cons]
     refine ⟨⟨?_, gaussDigit_inv_natCast_add_zero a hzI⟩, ?_⟩
     · rw [gaussCylinder_nil]
-      exact ⟨⟨inv_pos.2 (by linarith [hzD.1.1]), inv_lt_one_of_one_lt₀ (by linarith [hzD.1.1])⟩,
-        (hzD.2.1.natCast_add a).inv⟩
+      exact ⟨hI, (hzD.2.1.natCast_add a).inv⟩
     · rw [mem_preimage, ← Int.cast_natCast, gaussMap_inv_intCast_add _ hzI]
       exact hz
 
@@ -263,7 +263,7 @@ theorem volume_gaussCylinder {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) :
   have hsub : uIoo (gaussInverseWord w 0) (gaussInverseWord w 1) ⊆ Ioo 0 1 :=
     uIoo_subset_Ioo hp hq
   rw [gaussCylinder_eq_inter_uIoo hw, gaussCylinder_nil, inter_right_comm,
-    inter_eq_right.2 hsub, measure_inter_conull, uIoo, Real.volume_Ioo, max_sub_min_eq_abs]
+    inter_eq_right.2 hsub, measure_inter_conull, Real.volume_uIoo]
   rw [compl_setOf_irrational]
   exact (countable_range _).measure_zero _
 

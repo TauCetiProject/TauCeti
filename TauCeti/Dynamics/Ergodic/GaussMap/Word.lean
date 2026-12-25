@@ -164,6 +164,27 @@ theorem gaussWordMatrix_cons_eq (a : ℕ) (w : List ℕ) :
   rw [gaussWordMatrix_cons, eta_fin_two (gaussWordMatrix w), mul_fin_two]
   simp
 
+/-- The top-left entry of the word matrix of `a :: w` is the bottom-left entry of that of `w`. -/
+theorem gaussWordMatrix_cons_apply_zero_zero (a : ℕ) (w : List ℕ) :
+    gaussWordMatrix (a :: w) 0 0 = gaussWordMatrix w 1 0 := by
+  rw [gaussWordMatrix_cons_eq]; rfl
+
+/-- The top-right entry of the word matrix of `a :: w` is the bottom-right entry of that
+of `w`. -/
+theorem gaussWordMatrix_cons_apply_zero_one (a : ℕ) (w : List ℕ) :
+    gaussWordMatrix (a :: w) 0 1 = gaussWordMatrix w 1 1 := by
+  rw [gaussWordMatrix_cons_eq]; rfl
+
+/-- The bottom-left entry of the word matrix of `a :: w`. -/
+theorem gaussWordMatrix_cons_apply_one_zero (a : ℕ) (w : List ℕ) :
+    gaussWordMatrix (a :: w) 1 0 = gaussWordMatrix w 0 0 + a * gaussWordMatrix w 1 0 := by
+  rw [gaussWordMatrix_cons_eq]; rfl
+
+/-- The bottom-right entry of the word matrix of `a :: w`. -/
+theorem gaussWordMatrix_cons_apply_one_one (a : ℕ) (w : List ℕ) :
+    gaussWordMatrix (a :: w) 1 1 = gaussWordMatrix w 0 1 + a * gaussWordMatrix w 1 1 := by
+  rw [gaussWordMatrix_cons_eq]; rfl
+
 /-- The determinant of the word matrix of `w` is `(-1) ^ w.length`. -/
 theorem det_gaussWordMatrix (w : List ℕ) : (gaussWordMatrix w).det = (-1) ^ w.length := by
   induction w with
@@ -192,8 +213,8 @@ private theorem gaussWordMatrix_rows {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) (h
     have ha : 1 ≤ (a : ℝ) := Nat.one_le_cast.2 (hw a List.mem_cons_self)
     have h00 := gaussWordMatrix_nonneg w 0 0
     have h10 := gaussWordMatrix_nonneg w 1 0
-    simp only [gaussWordMatrix_cons_eq, of_apply, cons_val', cons_val_zero, cons_val_one,
-      empty_val', cons_val_fin_one]
+    rw [gaussWordMatrix_cons_apply_zero_zero, gaussWordMatrix_cons_apply_zero_one,
+      gaussWordMatrix_cons_apply_one_zero, gaussWordMatrix_cons_apply_one_one]
     rcases eq_or_ne w [] with rfl | hw'
     · simp [ha]
     · obtain ⟨h0, h1, h2⟩ := ih (fun b hb => hw b (List.mem_cons_of_mem a hb)) hw'
@@ -242,9 +263,9 @@ theorem gaussInverseWord_eq_div {w : List ℕ} (hw : ∀ a ∈ w, 0 < a) {y : �
   | cons a w ih =>
     have hw' : ∀ b ∈ w, 0 < b := fun b hb => hw b (List.mem_cons_of_mem a hb)
     have hd := gaussWordMatrix_one_zero_mul_add_one_one_pos hw' hy
-    rw [gaussWordMatrix_cons_eq]
-    simp only [of_apply, cons_val', cons_val_zero, cons_val_one, empty_val', cons_val_fin_one]
-    rw [gaussInverseWord_cons, ih hw', add_div' _ _ _ hd.ne', inv_div]
+    rw [gaussWordMatrix_cons_apply_zero_zero, gaussWordMatrix_cons_apply_zero_one,
+      gaussWordMatrix_cons_apply_one_zero, gaussWordMatrix_cons_apply_one_one,
+      gaussInverseWord_cons, ih hw', add_div' _ _ _ hd.ne', inv_div]
     congr 1
     ring
 
