@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Divisor
 public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct
 import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Negative.TensorSections
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
 import TauCeti.Topology.VectorBundle.Dual
 
 /-!
@@ -60,7 +59,7 @@ local notation "DualLine" => fun D : List (X × Bool) ↦
 
 /-- Multiplication of opposite divisor coordinates is invariant under a change to
 any common preferred chart. -/
-theorem divisorCore_trivializationAt_mul (D : List (X × Bool)) {a z : X}
+theorem divisorCore_trivializationAt_mul_trivializationAt_opp (D : List (X × Bool)) {a z : X}
     (hz : z ∈ (trivializationAt ℂ (divisorCore D).Fiber a).baseSet)
     (v w : ℂ) :
     (trivializationAt ℂ (divisorCore D).Fiber a ⟨z, v⟩).2 *
@@ -77,12 +76,9 @@ theorem divisorCore_trivializationAt_mul (D : List (X × Bool)) {a z : X}
     have hz' : z ∈ (trivializationAt ℂ (divisorCore (Opp D)).Fiber a).baseSet := by
       rw [divisorCore_trivializationAt_baseSet_opp]
       exact hz.1
-    have h := signedPointTwistCore_trivializationAt_smul (x := x) (s := s) hz.1 v 1
-    have h' := signedPointTwistCore_trivializationAt_smul (x := x) (s := !s) hz' w 1
-    simp only [one_smul, mul_one, VectorBundleCore.trivializationAt,
-      VectorBundleCore.localTrivAt_apply_mk] at h h'
-    rw [List.map_cons, divisorCore_cons, divisorCore_cons]
-    refine (congrArg₂ (· * ·) h h').trans ?_
+    rw [List.map_cons, divisorCore_cons, divisorCore_cons,
+      (divisorCore D).signedPointTwistCore_chart hz.1 x v,
+      (divisorCore (Opp D)).signedPointTwistCore_chart hz' x w]
     rw [smul_eq_mul, smul_eq_mul, mul_mul_mul_comm, signedPointTwistFactor_not,
       signedPointTwistFactor_mul_swap hz.2 (mem_pointTwistBaseSet_decide x z), one_mul]
     exact ih hz.1
@@ -115,8 +111,11 @@ theorem contMDiff_divisorCoreDualEquiv (D : List (X × Bool)) :
   apply ContinuousLinearMap.ext
   intro v
   let e := trivializationAt ℂ (divisorCore D).Fiber a
-  have hv := divisorCore_trivializationAt_mul D h (e.symmL ℂ z v) w
+  have hv := divisorCore_trivializationAt_mul_trivializationAt_opp D h (e.symmL ℂ z v) w
   rw [← e.continuousLinearMapAt_apply_of_mem ℂ h, e.continuousLinearMapAt_symmL h] at hv
+  rw [ContinuousLinearMap.comp_apply, divisorCoreDualEquiv_apply D z w (e.symmL ℂ z v),
+    ContinuousLinearEquiv.coe_coe, ContinuousLinearMap.toSpanSingletonCLE_apply_apply,
+    smul_eq_mul]
   exact hv.symm
 
 open scoped TensorProduct
@@ -129,53 +128,6 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimension
 local notation "OppTw" => fun D : List (X × Bool) ↦
   fun z ↦ E z ⊗[ℂ] VectorBundleCore.Fiber (divisorCore (Opp D)) z
 local notation "DualTw" => fun D : List (X × Bool) ↦ fun z ↦ E z ⊗[ℂ] DualLine D z
-
-variable {D : List (X × Bool)}
-  [∀ z, TopologicalSpace (E z ⊗[ℂ] (divisorCore (D.map fun p ↦ (p.1, !p.2))).Fiber z)]
-  [∀ z, IsModuleTopology ℂ (E z ⊗[ℂ] (divisorCore (D.map fun p ↦ (p.1, !p.2))).Fiber z)]
-  [∀ z, TopologicalSpace (E z ⊗[ℂ] StrongDual ℂ ((divisorCore D).Fiber z))]
-  [∀ z, IsModuleTopology ℂ (E z ⊗[ℂ] StrongDual ℂ ((divisorCore D).Fiber z))]
-
-variable (F E D) in
-/-- Sections of E twisted by the opposite divisor identify with sections of E tensored
-with the dual divisor line, in every differentiability class. -/
-def divisorCoreDualTensorSectionEquiv :
-    Cₛ^n⟮𝓘(ℂ); ProjectiveTensor ℂ F ℂ, OppTw D⟯ ≃ₗ[ℂ]
-      Cₛ^n⟮𝓘(ℂ); ProjectiveTensor ℂ F (StrongDual ℂ ℂ), DualTw D⟯ := by
-  let e := fun z ↦ ContinuousLinearEquiv.refl ℂ (E z)
-  letI := VectorBundle.isTopologicalAddGroup ℂ F E
-  letI := VectorBundle.continuousSMul ℂ F E
-  let Φ := bundleTensorCongrDiffeomorph (IB := 𝓘(ℂ)) (n := n) (F₁ := F) (F₁' := F)
-    (F₂ := ℂ) (F₂' := StrongDual ℂ ℂ) e (divisorCoreDualEquiv D)
-    (contMDiff_id.congr fun _ ↦ rfl)
-    (contMDiff_divisorCoreDualEquiv D)
-  refine ContMDiffSection.mapEquiv
-    (fun z ↦ (bundleTensorCongr e (divisorCoreDualEquiv D) z).toLinearEquiv) ?_ ?_
-  · exact Φ.contMDiff.congr fun p ↦ by
-      dsimp only [Φ]
-      rw [bundleTensorCongrDiffeomorph_apply]
-      rfl
-  · exact Φ.symm.contMDiff.congr fun p ↦ by
-      dsimp only [Φ]
-      rw [bundleTensorCongrDiffeomorph_symm_apply]
-      rfl
-
-@[simp] theorem _root_.ContMDiffSection.divisorCoreDualTensorSectionEquiv_apply
-    (s : Cₛ^n⟮𝓘(ℂ); ProjectiveTensor ℂ F ℂ, OppTw D⟯) (z : X) :
-    divisorCoreDualTensorSectionEquiv F E D s z =
-      bundleTensorCongr (fun y ↦ ContinuousLinearEquiv.refl ℂ (E y))
-        (divisorCoreDualEquiv D) z (s z) := by
-  rw [divisorCoreDualTensorSectionEquiv, ContMDiffSection.mapEquiv_apply]
-  rfl
-
-@[simp] theorem _root_.ContMDiffSection.divisorCoreDualTensorSectionEquiv_symm_apply
-    (s : Cₛ^n⟮𝓘(ℂ); ProjectiveTensor ℂ F (StrongDual ℂ ℂ), DualTw D⟯) (z : X) :
-    (divisorCoreDualTensorSectionEquiv F E D).symm s z =
-      (bundleTensorCongr (fun y ↦ ContinuousLinearEquiv.refl ℂ (E y))
-        (divisorCoreDualEquiv D) z).symm (s z) := by
-  rw [divisorCoreDualTensorSectionEquiv, ContMDiffSection.mapEquiv_symm,
-    ContMDiffSection.mapEquiv_apply]
-  rfl
 
 variable (F E) in
 /-- If the holomorphic sections of E form a finite-dimensional space and the effective
@@ -193,12 +145,19 @@ theorem eventually_subsingleton_dualDivisorTwist [FiniteDimensional ℂ Cₛ^ω�
       [∀ z, IsModuleTopology ℂ (OppTw (d.map fun y ↦ (y, true)) z)],
       Subsingleton Cₛ^ω⟮𝓘(ℂ); ProjectiveTensor ℂ F ℂ, OppTw (d.map fun y ↦ (y, true))⟯ := by
     dsimp only
-    rw [List.map_map]
+    have hopp : Opp (d.map fun y ↦ (y, true)) = d.map fun y ↦ (y, false) := by
+      simp [Function.comp_def]
+    rw [hopp]
     exact @hm d hd
   let t : ∀ z, TopologicalSpace (OppTw (d.map fun y ↦ (y, true)) z) := fun _ ↦ moduleTopology ℂ _
   let ht : ∀ z, IsModuleTopology ℂ (OppTw (d.map fun y ↦ (y, true)) z) := fun _ ↦ ⟨rfl⟩
   have := @hneg t ht
-  let e := divisorCoreDualTensorSectionEquiv (n := ω) F E (d.map fun y ↦ (y, true))
+  let := VectorBundle.isTopologicalAddGroup ℂ F E
+  let := VectorBundle.continuousSMul ℂ F E
+  let e := ContMDiffSection.tensorCongrEquiv (IB := 𝓘(ℂ)) (n := ω) (F₁ := F) (F₁' := F)
+    (F₂ := ℂ) (F₂' := StrongDual ℂ ℂ) (fun z ↦ ContinuousLinearEquiv.refl ℂ (E z))
+    (divisorCoreDualEquiv (d.map fun y ↦ (y, true)))
+    (contMDiff_id.congr fun _ ↦ rfl) (contMDiff_divisorCoreDualEquiv _)
   exact e.symm.injective.subsingleton
 
 end TauCeti
