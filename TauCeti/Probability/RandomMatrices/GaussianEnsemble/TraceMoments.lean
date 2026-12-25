@@ -40,13 +40,12 @@ namespace TauCeti.Probability
 variable {ι : Type*} [Fintype ι] {n : ℕ}
 
 private def gueEntry (p : Fin n × Fin n) : (Fin n × Fin n → ℝ) →L[ℝ] ℂ where
-  toFun g := gaussianEnsemble 2 n g p.1 p.2
-  map_add' g h := by rw [gaussianEnsemble_add, Matrix.add_apply]
-  map_smul' c g := by rw [gaussianEnsemble_smul, Matrix.smul_apply, RingHom.id_apply]
-  cont := (continuous_gaussianEnsemble (β := 2) (n := n)).matrix_elem p.1 p.2
+  toLinearMap := entryLinearMap ℝ ℂ p.1 p.2 ∘ₗ (gaussianEnsembleCLM 2 n).toLinearMap
+  cont := (gaussianEnsembleCLM 2 n).continuous.matrix_elem p.1 p.2
 
 private theorem gueEntry_apply (p : Fin n × Fin n) (g : Fin n × Fin n → ℝ) :
-    gueEntry p g = gaussianEnsemble 2 n g p.1 p.2 := rfl
+    gueEntry p g = gaussianEnsemble 2 n g p.1 p.2 :=
+  congr($(coe_gaussianEnsembleCLM 2 n) g p.1 p.2)
 
 private theorem integral_gueEntry (p : Fin n × Fin n) :
     (∫ g, gueEntry p g ∂(Measure.pi fun _ : Fin n × Fin n ↦ gaussianReal 0 1)) = 0 := by

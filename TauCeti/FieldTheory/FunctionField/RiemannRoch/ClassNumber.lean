@@ -7,6 +7,8 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
+-- Proof-only: a nonempty fibre of a homomorphism is counted by the kernel.
+import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
 # The class number of a function field with a finite constant field
@@ -28,6 +30,8 @@ cardinality is the **class number** `h_F`.
 This is Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Lemma 5.1.1 and
 Proposition 5.1.3, the zeta-free half of his Section V.1: no zeta function, no functional
 equation, and no exactness hypothesis on the constant field.
+
+The divisor classes of a given degree are either none or as many as the class number.
 
 ⚠ `TauCeti.Divisor.classNumber` is **not** Mathlib's `FunctionField.classNumber`
 (`Mathlib/NumberTheory/ClassNumber/FunctionField.lean`), which is
@@ -55,6 +59,9 @@ proved here to the ideal class group of an arbitrary affine model.
   `TauCeti.Divisor.classNumber_pos` recording that the class number is then positive.
 * `TauCeti.Divisor.finite_preimage_degreeClass`: whenever `Cl⁰(F)` is finite, only finitely many
   divisor classes have degree in a given finite set of integers.
+* `TauCeti.Divisor.natCard_preimage_degreeClass_singleton`: if some divisor has degree `n`, there
+  are exactly `h_F` divisor classes of degree `n`;
+  `TauCeti.Divisor.preimage_degreeClass_singleton_eq_empty` covers the other case.
 
 ## References
 
@@ -212,6 +219,21 @@ theorem classNumber_def (hF : IsFunctionField k F) :
 theorem classNumber_pos (hF : IsFunctionField k F) [Finite k] : 0 < classNumber hF :=
   have := finite_ker_degreeClass hF
   Nat.card_pos
+
+/-- **There are `h_F` divisor classes of each attained degree**: the divisor classes of degree
+`deg D` form a coset of `Cl⁰(F)`. -/
+theorem natCard_preimage_degreeClass_singleton (hF : IsFunctionField k F) {D : Divisor k F}
+    {n : ℤ} (hD : degree D = n) : Nat.card (⇑(degreeClass hF) ⁻¹' {n}) = classNumber hF := by
+  rw [classNumber_def]
+  -- The preimage of `{n}` is by definition the subtype of the classes with `degreeClass hF c = n`.
+  exact (degreeClass hF).card_fiber_eq_card_ker ((degreeClass_divisorClass hF D).trans hD)
+
+/-- There is no divisor class of a degree that no divisor has. -/
+theorem preimage_degreeClass_singleton_eq_empty (hF : IsFunctionField k F) {n : ℤ}
+    (h : ∀ D : Divisor k F, degree D ≠ n) : ⇑(degreeClass hF) ⁻¹' {n} = ∅ := by
+  refine Set.eq_empty_of_forall_notMem fun c hc ↦ ?_
+  obtain ⟨D, rfl⟩ := (Place.orderSystem hF).divisorClass_surjective c
+  exact h D (by simpa using hc)
 
 end Divisor
 

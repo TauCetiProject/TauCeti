@@ -39,15 +39,10 @@ theorem normIdeal_comap_of_isPullback {X Y X' Y' : Scheme.{u}}
   let d' := I'.subschemeι ≫ f'
   have hs : IsPullback j d' d g := I.isPullback_subschemeMap_comap f H
   let M := (Modules.pushforward d).obj (𝟙_ I.subscheme.Modules)
-  have := Modules.isIso_pushforwardBaseChange_app_of_isAffineHom hs (𝟙_ I.subscheme.Modules)
-  let e : (Modules.pullback g).obj M ≅
-      (Modules.pushforward d').obj (𝟙_ I'.subscheme.Modules) :=
-    asIso ((Modules.pushforwardBaseChange hs.toCommSq).app (𝟙_ I.subscheme.Modules)) ≪≫
-      (Modules.pushforward d').mapIso (Modules.pullbackObjUnitIso j)
   have hm : M.IsFiniteType := Modules.isFiniteType_of_finite_sections M
     fun U hU ↦ Modules.finite_sections_pushforward _ d U hU
   rw [I.normIdeal_eq_fittingIdeal f, I'.normIdeal_eq_fittingIdeal f',
     ← Modules.fittingIdeal_pullback g M 0]
-  exact Modules.fittingIdeal_congr _ e 0
+  exact Modules.fittingIdeal_congr _ hs.pullbackPushforwardUnitIso 0
 
 end AlgebraicGeometry.Scheme.IdealSheafData

@@ -53,7 +53,8 @@ determinant of its restriction to the rows and columns indexed by a finite set o
 * `Matrix.pairMinor_mul`: Cauchy--Binet, expanding a minor of a product over the increasing pairs
   of the middle index type, with the sign form `Matrix.pairMinor_mul_nonneg`.
 * `Matrix.exists_eq_smul_one_of_pairMinor_eq_mul`: with at least three indices, a matrix whose
-  minors are a unit `r` times those of the identity is scalar, by a square root of `r`.
+  minors are a unit `r` times those of the identity is scalar, by a square root of `r`; over a
+  linear order the increasing pairs suffice (`Matrix.exists_eq_smul_one_of_pairMinor_lt_eq_mul`).
 * `Matrix.principalMinor_empty`, `Matrix.principalMinor_univ`: the empty principal minor is `1`,
   and the principal minor on all indices is the determinant.
 * `Matrix.principalMinor_mul_of_apply_eq_zero_right`,
@@ -68,7 +69,8 @@ determinant of its restriction to the rows and columns indexed by a finite set o
 * `Matrix.det_submatrix_eq_of_range_eq`: the minor along an injective map of index types depends
   only on the range of the map, and is the principal minor on that range.
 * `Matrix.det_toSquareBlock_eq_principalMinor`: the determinant of a diagonal block of a matrix is
-  a principal minor.
+  a principal minor, and by `Matrix.det_toSquareBlock_eq_det_submatrix` the minor along any
+  injective map onto the indices of the block.
 * `Matrix.principalMinor_transpose`, `Matrix.principalMinor_map`, `Matrix.principalMinor_smul`,
   `Matrix.principalMinor_mul_column`: principal minors under transposition, ring morphisms,
   scaling, and scaling of each row.
@@ -222,6 +224,29 @@ theorem exists_eq_smul_one_of_pairMinor_eq_mul [DecidableEq n] (hn : 3 ≤ ENat.
     simp [hsame]
   · simp [hoff k i hki, hki]
 
+/-- **A matrix whose increasing `2 × 2` minors are a unit multiple of those of the identity is
+scalar.** Over a linearly ordered index type with at least three elements, it suffices to compare
+the minors of `A` and of the identity on increasing pairs of rows and of columns to conclude, as in
+`Matrix.exists_eq_smul_one_of_pairMinor_eq_mul`, that `A = c • 1` with `c ^ 2 = r`. -/
+theorem exists_eq_smul_one_of_pairMinor_lt_eq_mul [LinearOrder n] (hn : 3 ≤ ENat.card n)
+    {A : Matrix n n R} {r : R} (hr : IsUnit r)
+    (hA : ∀ p q : n × n, p.1 < p.2 → q.1 < q.2 →
+      pairMinor A p q = r * pairMinor (1 : Matrix n n R) p q) :
+    ∃ c : R, c ^ 2 = r ∧ A = c • 1 := by
+  -- The minors on the other ordered pairs follow by antisymmetry and vanish on repeated indices.
+  refine exists_eq_smul_one_of_pairMinor_eq_mul hn hr fun ⟨a, b⟩ ⟨c, d⟩ ↦ ?_
+  rcases lt_trichotomy a b with hab | rfl | hab <;>
+    rcases lt_trichotomy c d with hcd | rfl | hcd <;>
+    try simp only [pairMinor_self_left, pairMinor_self_right, mul_zero]
+  · exact hA _ _ hab hcd
+  · rw [pairMinor_swap_right _ _ d c, pairMinor_swap_right (1 : Matrix n n R) _ d c,
+      hA _ _ hab hcd, mul_neg]
+  · rw [pairMinor_swap_left _ b a, pairMinor_swap_left (1 : Matrix n n R) b a, hA _ _ hab hcd,
+      mul_neg]
+  · rw [pairMinor_swap_left _ b a, pairMinor_swap_left (1 : Matrix n n R) b a,
+      pairMinor_swap_right _ _ d c, pairMinor_swap_right (1 : Matrix n n R) _ d c,
+      hA _ _ hab hcd, neg_neg, neg_neg]
+
 section Principal
 
 variable {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
@@ -266,6 +291,16 @@ theorem det_toSquareBlock_eq_principalMinor [Fintype ι] {α : Type*} [Decidable
     (A.toSquareBlock b x).det = A.principalMinor {i | b i = x} := by
   rw [principalMinor_def, toSquareBlock_def]
   exact det_submatrix_eq_of_range_eq Subtype.val_injective (by ext; simp) A
+
+/-- The determinant of the diagonal block of `M` where `b` takes the value `x` is the minor of `M`
+along any injective map `f` whose range is the set of indices `i` with `b i = x`. -/
+theorem det_toSquareBlock_eq_det_submatrix [Fintype ι] [Fintype κ] {α : Type*} [DecidableEq α]
+    {f : ι → κ} (hf : f.Injective) (M : Matrix κ κ R) {b : κ → α} {x : α}
+    (hb : ∀ i, b i = x ↔ i ∈ Set.range f) :
+    (M.toSquareBlock b x).det = (M.submatrix f f).det := by
+  rw [toSquareBlock_def]
+  convert (det_submatrix_eq_of_range_eq hf (s := {i | b i = x})
+    (Set.ext fun i ↦ (hb i).symm) M).symm
 
 /-- Principal minors are unchanged by transposition. -/
 @[simp]

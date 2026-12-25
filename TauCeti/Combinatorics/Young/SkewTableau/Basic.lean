@@ -996,6 +996,24 @@ theorem splitShape_le (T : SkewSemistandardYoungTableau inner outer) (d : ℕ) :
   rintro ⟨i, j⟩ hc
   exact (mem_splitShape.mp hc).1
 
+/-- The split shapes of a skew tableau grow with the letter at which it is split. -/
+theorem monotone_splitShape (T : SkewSemistandardYoungTableau inner outer) :
+    Monotone T.splitShape := fun _ _ hde ⟨_, _⟩ hc =>
+  mem_splitShape.mpr <| (mem_splitShape.mp hc).imp_right (Or.imp_right fun h => h.trans_le hde)
+
+/-- No entry is smaller than `0`, so the split shape at `0` is the inner diagram. -/
+@[simp]
+theorem splitShape_zero (T : SkewSemistandardYoungTableau inner outer) :
+    T.splitShape 0 = inner :=
+  le_antisymm (fun ⟨_, _⟩ hc => by simpa using (mem_splitShape.mp hc).2) (T.le_splitShape 0)
+
+/-- When every skew cell carries an entry smaller than `d`, the split shape at `d` is the outer
+diagram. -/
+theorem splitShape_eq_outer (T : SkewSemistandardYoungTableau inner outer) {d : ℕ}
+    (h : ∀ c ∈ outer.cells \ inner.cells, T c.1 c.2 < d) : T.splitShape d = outer :=
+  le_antisymm (T.splitShape_le d) fun ⟨i, j⟩ hc => mem_splitShape.mpr
+    ⟨hc, or_iff_not_imp_left.mpr fun hin => h (i, j) (by simpa [hin] using hc)⟩
+
 end SkewSemistandardYoungTableau
 
 namespace BoundedSkewSSYT

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
-public import Mathlib.CategoryTheory.Functor.Flat
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
 
 /-!

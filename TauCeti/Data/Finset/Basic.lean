@@ -18,6 +18,7 @@ import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Set.PowersetCard
 
 /-!
@@ -55,11 +56,19 @@ import TauCeti.Data.Set.PowersetCard
   deleting an existing element of an ordered finset in either order, deleting two distinct
   elements in either order, or inserting two distinct new elements in either order, gives
   opposite Koszul signs.
-* `Finset.card_filter_lt_add_card_filter_gt_add_one` splits a finset of a linear order at one of its
-  elements, and `Finset.filter_lt_subset_Ioo` and `Finset.filter_gt_subset_Ioo` place the two
-  halves of a finset inside an open interval between the split point and an endpoint;
+* `Finset.card_filter_lt_add_card_filter_gt_add_one` and
+  `Finset.card_filter_lt_add_card_filter_gt_of_notMem` split a finset of a linear order at one of
+  its elements or at a point outside it, and `Finset.filter_lt_subset_Ioo` and
+  `Finset.filter_gt_subset_Ioo` place the two halves of a finset inside an open interval between
+  the split point and an endpoint;
+  `Finset.filter_lt_subset_Ioo_of_subset_Ioi` and `Finset.filter_gt_subset_Ioi` are the versions
+  without an upper endpoint.
   `Finset.add_one_add_card_erase_eq_zero` and `Finset.neg_card_filter_lt_add_neg_card_filter_gt`
-  are the corresponding identities for an integer cancelling the cardinality of the finset.
+  are the corresponding identities for an integer cancelling the cardinality of the finset, and
+  `Finset.add_card_image_eq_zero_iff` compares this condition for a finset and its image under an
+  injective map.
+* `Finset.card_filter_apply_lt_add_card_filter_apply_gt_add_one` splits a finset at one of its
+  elements by the values of a key that is injective on it.
 * `Finset.card_filter_apply_lt_lt_card_filter_apply_lt`, `Finset.card_filter_apply_lt_lt_card`,
   `Finset.injOn_card_filter_apply_lt` and `Finset.exists_card_filter_apply_lt_eq` describe the
   positions `#{c ∈ s | f a < f c}` of the elements of a finset `s` in the decreasing order of a key
@@ -608,8 +617,7 @@ theorem sum_Icc_neg_one_pow_card_sub_card_left {α R : Type*} [DecidableEq α] [
   by_cases hst : s ⊆ t
   · have hdisj : ∀ u ∈ (t \ s).powerset, Disjoint s u := fun u hu =>
       disjoint_sdiff.mono_right (mem_powerset.1 hu)
-    rw [Icc_eq_image_powerset hst, sum_image fun u hu v hv huv => by
-      rw [← union_sdiff_cancel_left (hdisj u hu), huv, union_sdiff_cancel_left (hdisj v hv)]]
+    rw [sum_Icc_eq_sum_powerset_sdiff hst]
     have hcond : t \ s = ∅ ↔ s = t := by
       rw [sdiff_eq_empty_iff_subset]
       exact ⟨fun h => subset_antisymm hst h, fun h => h ▸ subset_rfl⟩
@@ -726,12 +734,29 @@ theorem card_filter_lt_add_card_filter_gt_add_one {α : Type*} [LinearOrder α] 
     ext x; simp only [mem_filter, mem_erase]; grind
   rw [h₁, h₂]
 
+/-- Splitting a finset of a linear order at a point outside it: the elements below it and the
+elements above it account for all of them. -/
+theorem card_filter_lt_add_card_filter_gt_of_notMem {α : Type*} [LinearOrder α] {s : Finset α}
+    {t : α} (ht : t ∉ s) : #{x ∈ s | x < t} + #{x ∈ s | t < x} = #s := by
+  rw [← card_filter_add_card_filter_not (s := s) (p := fun x ↦ x < t)]
+  congr 2
+  refine filter_congr fun x hx ↦ ?_
+  have : x ≠ t := fun h ↦ ht (h ▸ hx)
+  rw [not_lt]
+  exact ⟨le_of_lt, fun h ↦ lt_of_le_of_ne h this.symm⟩
+
 /-- If an integer `d` cancels the cardinality of a finset `s`, then `d + 1` cancels the cardinality
 of `s` with one of its elements removed. -/
 theorem add_one_add_card_erase_eq_zero {α : Type*} [DecidableEq α] {s : Finset α} {t : α}
     (ht : t ∈ s) {d : ℤ} (hd : d + #s = 0) : d + 1 + #(s.erase t) = 0 := by
   have := card_erase_add_one ht
   omega
+
+/-- An integer cancels the cardinality of the image of a finset under an injective map exactly when
+it cancels the cardinality of the finset. -/
+theorem add_card_image_eq_zero_iff {α β : Type*} [DecidableEq β] {f : α → β}
+    (hf : Function.Injective f) {s : Finset α} {d : ℤ} : d + #(s.image f) = 0 ↔ d + #s = 0 := by
+  rw [card_image_of_injective s hf]
 
 /-- If an integer `d` cancels the cardinality of a finset `s` of a linear order, then splitting `s`
 at one of its elements `t`, the negated cardinalities of the elements below and above `t` add up to
@@ -779,6 +804,15 @@ theorem exists_card_filter_apply_lt_eq [LinearOrder α] (hf : Set.InjOn f s) {j 
     (fun _ ha ↦ mem_coe.2 (mem_range.2 (card_filter_apply_lt_lt_card ha)))
     (injOn_card_filter_apply_lt hf) (by simp) (mem_coe.2 (mem_range.2 hj))
 
+/-- For keys `f` injective on `s` and `a ∈ s`, the elements of `s` with a smaller key than `a`,
+those with a larger key and `a` itself make up `s`. -/
+theorem card_filter_apply_lt_add_card_filter_apply_gt_add_one [LinearOrder α]
+    (hf : Set.InjOn f s) {a : ι} (ha : a ∈ s) :
+    #{c ∈ s | f c < f a} + #{c ∈ s | f a < f c} + 1 = #s := by
+  have h := card_filter_lt_add_card_filter_gt_add_one (mem_image_of_mem f ha)
+  rwa [filter_image, filter_image, card_image_of_injOn (hf.mono (filter_subset _ _)),
+    card_image_of_injOn (hf.mono (filter_subset _ _)), card_image_of_injOn hf] at h
+
 end Key
 
 /-- The elements of a finset inside `Ioo a b` that lie below `t` lie in `Ioo a t`. -/
@@ -794,6 +828,18 @@ theorem filter_gt_subset_Ioo {α : Type*} [Preorder α] [LocallyFiniteOrder α] 
   fun _ hx ↦ by
     rw [mem_filter] at hx
     exact mem_Ioo.2 ⟨hx.2, (mem_Ioo.1 (hs hx.1)).2⟩
+
+/-- The elements of a finset above `a` that lie below `t` lie in `Ioo a t`. -/
+theorem filter_lt_subset_Ioo_of_subset_Ioi {α : Type*} [Preorder α] [LocallyFiniteOrder α]
+    [LocallyFiniteOrderTop α] {a t : α} {s : Finset α} [DecidablePred (· < t)] (hs : s ⊆ Ioi a) :
+    {x ∈ s | x < t} ⊆ Ioo a t := fun _ hx ↦ by
+  rw [mem_filter] at hx
+  exact mem_Ioo.2 ⟨mem_Ioi.1 (hs hx.1), hx.2⟩
+
+/-- The elements of a finset that lie above `t` lie in `Ioi t`. -/
+theorem filter_gt_subset_Ioi {α : Type*} [Preorder α] [LocallyFiniteOrderTop α] (s : Finset α)
+    (t : α) [DecidablePred (t < ·)] : {x ∈ s | t < x} ⊆ Ioi t :=
+  fun _ hx ↦ mem_Ioi.2 (mem_filter.1 hx).2
 
 /-- Inserting an element `a` into a finset of elements above `a` makes `a` the minimum. -/
 theorem min'_insert_of_forall_le {α : Type*} [LinearOrder α] {a : α}

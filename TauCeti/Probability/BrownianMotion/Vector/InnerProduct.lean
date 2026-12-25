@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.NullMeasurable
 public import TauCeti.Probability.BrownianMotion.Vector.Basic
 
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
@@ -26,8 +27,11 @@ import TauCeti.Probability.Moments.Covariance.Basic
 
 Defines basis-free centered pre-Brownian (`IsPreBrownian`) and Brownian (`IsBrownian`) motion in a
 real inner-product space `E`, establishes equivalence with `IsPreBrownianVector`/`IsBrownianVector`
-in finite orthonormal bases (and projections onto arbitrary orthonormal families), derives Gaussian
-laws of projections and increments, proves invariance under `E ≃ₗᵢ[ℝ] F`, and treats `ξ + W`.
+in finite orthonormal bases (and projections onto arbitrary orthonormal families), shows that
+unit-norm coordinate combinations of an `IsPreBrownianVector` are scalar pre-Brownian, derives
+Gaussian laws of projections and increments and the real moments of the distance between two
+values of the path, proves invariance under `E ≃ₗᵢ[ℝ] F`, and treats
+`ξ + W`.
 
 ## References
 
@@ -478,6 +482,23 @@ theorem IsBrownianVector.isBrownian_sum_smul (hB : IsBrownianVector B P)
   ⟨hB.toIsPreBrownianVector.isPreBrownian_sum_smul b,
     (ae_all_iff.mpr hB.ae_continuous).mono fun _ _ ↦ by fun_prop⟩
 
+/-- A linear combination `∑ i, u i * B i` of the coordinates of a finite vector pre-Brownian
+motion, with coefficients of unit Euclidean norm, is a scalar pre-Brownian motion. -/
+theorem IsPreBrownianVector.isPreBrownianReal_sum_mul (hB : IsPreBrownianVector B P) {u : ι → ℝ}
+    (hu : ∑ i, u i ^ 2 = 1) : IsPreBrownianReal (fun t ω ↦ ∑ i, u i * B i t ω) P := by
+  -- Realize the coordinates in `EuclideanSpace ℝ ι`, where the combination is the projection
+  -- onto the unit vector `u`.
+  have hnorm : ‖WithLp.toLp 2 u‖ = 1 := by
+    simp [EuclideanSpace.norm_eq, hu]
+  have h := (hB.isPreBrownian_sum_smul
+    (EuclideanSpace.basisFun ι ℝ)).isPreBrownianReal_inner_of_norm_eq_one hnorm
+  have hinner : (fun t ω ↦
+      ⟪WithLp.toLp 2 u, ∑ i, B i t ω • EuclideanSpace.basisFun ι ℝ i⟫) =
+        fun t ω ↦ ∑ i, u i * B i t ω := by
+    funext t ω
+    simp only [inner_sum, inner_smul_right, EuclideanSpace.inner_basisFun_real, mul_comm]
+  rwa [hinner] at h
+
 /-- `IsPreBrownian W P` iff its coordinates in a finite orthonormal basis are pre-Brownian. -/
 theorem isPreBrownian_iff_isPreBrownianVector (b : OrthonormalBasis ι ℝ E) :
     IsPreBrownian W P ↔ IsPreBrownianVector (fun i t ω ↦ ⟪b i, W t ω⟫) P :=
@@ -545,6 +566,32 @@ theorem hasLaw_add_left_sub_of_le (hW : IsPreBrownian W P) (ξ : Ω → E) {s t 
     HasLaw (fun ω ↦ (ξ ω + W t ω) - (ξ ω + W s ω))
       ((stdGaussian E).map (fun x : E ↦ √((t - s : ℝ≥0) : ℝ) • x)) P := by
   simpa only [add_sub_add_left_eq_sub, Pi.sub_def] using hW.hasLaw_sub_of_le hst
+
+/-- **Real moments of the increments.** For every real `q`, the `q`-th power of the distance
+between `W t` and `W s` has expectation `edist t s ^ (q / 2)` times the corresponding moment
+`∫⁻ x, ‖x‖ₑ ^ q` of a standard Gaussian vector, both sides possibly infinite. At `s = t` both
+sides are `0 ^ q` times that moment. -/
+theorem lintegral_edist_rpow (hW : IsPreBrownian W P) (s t : ℝ≥0) (q : ℝ) :
+    ∫⁻ ω, edist (W t ω) (W s ω) ^ q ∂P =
+      edist t s ^ (q / 2) * ∫⁻ x, ‖x‖ₑ ^ q ∂stdGaussian E := by
+  wlog hst : s ≤ t generalizing s t
+  · simpa only [edist_comm] using this t s (le_of_not_ge hst)
+  have hmeas : Measurable fun x : E ↦ ‖x‖ₑ ^ q := by fun_prop
+  have hts : edist t s = ENNReal.ofReal ((t - s : ℝ≥0) : ℝ) := by
+    rw [edist_dist, NNReal.dist_eq, NNReal.coe_sub hst,
+      abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2 hst))]
+  calc ∫⁻ ω, edist (W t ω) (W s ω) ^ q ∂P = ∫⁻ ω, ‖(W t - W s) ω‖ₑ ^ q ∂P := by
+        simp only [eDist_eq_eNorm_sub, Pi.sub_apply]
+    _ = ∫⁻ x, ‖√((t - s : ℝ≥0) : ℝ) • x‖ₑ ^ q ∂stdGaussian E := by
+        rw [(hW.hasLaw_sub_of_le hst).lintegral_comp hmeas.aemeasurable,
+          lintegral_map hmeas (by fun_prop)]
+    _ = ∫⁻ x, edist t s ^ (q / 2) * ‖x‖ₑ ^ q ∂stdGaussian E := by
+        refine lintegral_congr fun x ↦ ?_
+        rw [eNorm_smul, ENNReal.mul_rpow_of_ne_top eNorm_ne_top eNorm_ne_top,
+          Real.eNorm_eq_ofReal (Real.sqrt_nonneg _), Real.sqrt_eq_rpow, hts,
+          ← ENNReal.ofReal_rpow_of_nonneg NNReal.zero_le_coe (by norm_num), ← ENNReal.rpow_mul]
+        ring_nf
+    _ = _ := lintegral_const_mul _ hmeas
 
 end IsPreBrownian
 

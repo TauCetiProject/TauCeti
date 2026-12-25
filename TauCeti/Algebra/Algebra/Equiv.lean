@@ -16,7 +16,7 @@ import TauCeti.Logic.Function.Iterate
 The underlying ring automorphism of an algebra automorphism turns the identity and product of
 `A ≃ₐ[R] A` into the identity and composition of ring equivalences
 (`AlgEquiv.toRingEquiv_one`, `AlgEquiv.toRingEquiv_mul`, `AlgEquiv.toRingEquiv_pow`,
-`AlgEquiv.orderOf_toRingEquiv`). For inverses, Mathlib's
+`AlgEquiv.toRingEquiv_pow_eq_one`, `AlgEquiv.orderOf_toRingEquiv`). For inverses, Mathlib's
 `AlgEquiv.aut_inv` and `AlgEquiv.symm_toRingEquiv` already apply. An algebra with no nontrivial
 automorphisms admits at most one isomorphism from any algebra
 (`AlgEquiv.subsingleton_of_subsingleton_aut`). A group homomorphism into the algebra
@@ -28,7 +28,8 @@ underlying a bijective algebra map and its inverse, both written as coerced alge
 automorphism and of its inverse cancel (`AlgEquiv.iterate_apply_iterate_symm_apply`,
 `AlgEquiv.iterate_symm_apply_iterate_apply`): these restate `Equiv.iterate_apply_iterate_symm_apply`
 and `Equiv.iterate_symm_apply_iterate_apply` with the coercions of `A ≃ₐ[R] A`, which `simp` and
-`rw` do not identify with those of `A ≃ A`.
+`rw` do not identify with those of `A ≃ A`. An automorphism that is an involution as a function
+squares to the identity (`AlgEquiv.mul_self_eq_one_of_involutive`).
 
 The remaining lemmas relate the action of an algebra automorphism on one factor to its action
 on a product or quotient with a fixed cancellable factor. An automorphism negating a nonzero
@@ -87,6 +88,12 @@ theorem toRingEquiv_pow (σ : A ≃ₐ[R] A) (n : ℕ) :
   simpa only [MulSemiringAction.toRingEquiv_algEquiv] using
     map_pow (MulSemiringAction.toRingEquiv (A ≃ₐ[R] A) A) σ n
 
+/-- The underlying ring automorphism of an algebra automorphism `σ` with `σ ^ n = 1` also has
+`n`-th power `1`. -/
+theorem toRingEquiv_pow_eq_one {σ : A ≃ₐ[R] A} {n : ℕ} (hσ : σ ^ n = 1) :
+    (σ : A ≃+* A) ^ n = 1 := by
+  rw [← toRingEquiv_pow, hσ, toRingEquiv_one, RingAut.one_eq_refl]
+
 /-- The multiplicative order of an algebra automorphism agrees with that of its underlying ring
 automorphism. -/
 @[simp]
@@ -99,6 +106,10 @@ theorem orderOf_toRingEquiv (σ : A ≃ₐ[R] A) : orderOf (σ : A ≃+* A) = or
 /-- Iterating an algebra automorphism by its group-theoretic order gives the identity. -/
 theorem iterate_orderOf_eq_id (σ : A ≃ₐ[R] A) : (σ : A → A)^[orderOf σ] = id :=
   (AlgEquiv.coe_pow σ _).symm.trans (congrArg DFunLike.coe (pow_orderOf_eq_one σ))
+
+/-- An algebra automorphism that is an involution as a function squares to the identity. -/
+theorem mul_self_eq_one_of_involutive {σ : A ≃ₐ[R] A} (hσ : Function.Involutive σ) : σ * σ = 1 :=
+  AlgEquiv.ext fun x ↦ by rw [mul_apply, hσ x, one_apply]
 
 /-- If an algebra `B` has no nontrivial automorphisms, then there is at most one isomorphism from
 any algebra onto `B`. -/

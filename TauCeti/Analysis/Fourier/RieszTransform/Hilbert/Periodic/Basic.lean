@@ -81,6 +81,11 @@ theorem conj_periodicHilbertSymbol (n : ℤ) :
     starRingEnd ℂ (periodicHilbertSymbol n) = -periodicHilbertSymbol n := by
   rcases lt_trichotomy n 0 with hn | rfl | hn <;> simp [*]
 
+/-- The periodic Hilbert symbol squares to `-1` at every nonzero frequency. -/
+theorem periodicHilbertSymbol_mul_self {n : ℤ} (hn : n ≠ 0) :
+    periodicHilbertSymbol n * periodicHilbertSymbol n = -1 := by
+  rcases hn.lt_or_gt with hn | hn <;> simp [hn]
+
 /-- The symbol form of **Cotlar's identity**: for a nonzero frequency `n`,
 `σ m σ n = 1 + σ (m + n) (σ m + σ n)` for the periodic Hilbert symbol `σ`. -/
 theorem periodicHilbertSymbol_mul_periodicHilbertSymbol (m : ℤ) {n : ℤ} (hn : n ≠ 0) :
