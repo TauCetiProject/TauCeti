@@ -36,7 +36,7 @@ Together these give the Cholesky factorization over `ℝ` or `ℂ`: writing `S =
 * `Matrix.PosDef.isLU_ldl` — the LDL decomposition `S = L D Lᴴ` is the LU factorization
   `S = L (D Lᴴ)`.
 * `Matrix.PosDef.gaussLower_eq_ldlLower`, `Matrix.PosDef.gaussReduced_eq_ldlDiag_mul`,
-  `Matrix.PosDef.gaussPivot_eq_ldlDiagEntries`, `Matrix.PosDef.gaussPivot_pos`: on a
+  `Matrix.PosDef.gaussPivot_eq_ldlDiagEntries`: on a
   positive-definite matrix, elimination computes the LDL decomposition, with positive pivots.
 -/
 
@@ -158,11 +158,6 @@ theorem gaussPivot_eq_ldlDiagEntries (hA : A.PosDef) (k : Fin n) :
     gaussPivot A k = LDL.diagEntries hA k := by
   rw [← gaussReduced_apply_self A k.isLt.le, gaussReduced_eq_ldlDiag_mul hA, LDL.diag,
     diagonal_mul, conjTranspose_apply, LDL.lower_apply_diag, star_one, mul_one]
-
-/-- The pivots of elimination without pivoting on a positive-definite matrix are positive. -/
-theorem gaussPivot_pos (hA : A.PosDef) (k : Fin n) : 0 < gaussPivot A k := by
-  rw [hA.gaussPivot_eq_ldlDiagEntries]
-  exact LDL.diagEntries_pos hA k
 
 end
 
