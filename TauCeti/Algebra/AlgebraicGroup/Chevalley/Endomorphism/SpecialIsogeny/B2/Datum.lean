@@ -134,7 +134,7 @@ theorem b2ElementarySpecialIsogeny_apply_apply (g : D.elementarySubgroup K) :
       D.frobenius 2 1 K g :=
   D.apply_apply_eq_frobenius_of_rootSubgroupPoints_pow b2SpecialRootPerm b2SpecialRootExponent
     (D.b2ElementarySpecialIsogeny_rootSubgroupPoints K) b2SpecialRootPerm_apply_apply
-    b2SpecialRootExponent_mul_b2SpecialRootExponent g
+    (fun γ => (b2SpecialRootExponent_mul_b2SpecialRootExponent γ).trans (pow_one 2).symm) g
 
 /-- **The exceptional isogeny is bijective over a perfect field**, since its square is the
 Frobenius, which is bijective on `E'_D(K)` when `x ↦ x ^ 2` is bijective on `K`. -/

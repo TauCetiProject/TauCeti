@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.SimplyConnected
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.QuotientSpecialIsogeny
 public import TauCeti.Algebra.Lie.F4.ShortRoot.Quotient.Pinning.Basic
@@ -14,7 +13,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Isogeny.Special
 public import TauCeti.LinearAlgebra.RootSystem.RootLength
 public import TauCeti.LinearAlgebra.RootSystem.SpecialNodePermutations
 import Mathlib.Algebra.Algebra.ZMod
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Perfect
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Comparison
 import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.CharacterMap
 import TauCeti.Algebra.Lie.F4.ShortRoot.Realization
@@ -32,7 +30,8 @@ constructs the **exceptional isogeny** `τ` of `E(K)`, the endomorphism with
 
 where `σ` is the special node permutation of `F₄`, which reverses the Dynkin diagram and so
 exchanges long and short simple roots, and `e_i` is `1` on the two long and `2` on the two short
-simple roots. Its square is the Frobenius `x ↦ x ^ 2`, and it is bijective when `K` is perfect.
+simple roots. The companion module `SpecialIsogeny.F4.Datum` proves that its square is the
+Frobenius `x ↦ x ^ 2` and that it is bijective when `K` is perfect.
 The odd powers of `τ` over an algebraic closure of `𝔽₂` are the Steinberg endomorphisms whose
 fixed points are the Ree groups `²F₄(2^(2m+1))`.
 
@@ -79,9 +78,6 @@ iterates of that carrier endomorphism.
   `TauCeti.DynkinType.isCharacterMap_f4ChevalleySpecialIsogeny`: `τ` acts on the torus through the
   weight map of `TauCeti.DynkinType.f4SpecialIsogeny`, that is, it pulls characters back by that
   weight map.
-* `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_apply_apply`: `τ ∘ τ` is the Frobenius.
-* `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_bijective`: `τ` is bijective over a perfect
-  field.
 * `TauCeti.DynkinType.f4ShortRootComparison_injective`,
   `TauCeti.DynkinType.f4ShortRootComparison_rootSubgroupPoints_simpleIndex`,
   `TauCeti.DynkinType.f4ShortRootComparison_rootSubgroupPoints_reflectionPerm_simpleIndex`,
@@ -93,11 +89,7 @@ iterates of that carrier endomorphism.
 
 ## Implementation notes
 
-The statements follow the type `B₂` API of `TauCeti.DynkinType.b2ChevalleySpecialIsogeny`. The
-proof that `τ ∘ τ` is the Frobenius adapts that of
-`TauCeti.DynkinType.ChevalleyDatum.b2ElementarySpecialIsogeny_apply_apply`, and bijectivity is
-deduced in both types from
-`TauCeti.DynkinType.ChevalleyDatum.bijective_of_apply_apply_eq_frobenius`.
+The statements follow the type `B₂` API of `TauCeti.DynkinType.b2ChevalleySpecialIsogeny`.
 
 ## References
 
@@ -125,7 +117,7 @@ variable {ht : F4.Valid} {K : Type} [Field K] [Algebra (ZMod 2) K]
 lattice. -/
 private theorem f4ShortRoot_weightLattice_eq :
     F4ShortRoot.chevalleyDatum.weightLattice = (F4.scChevalleyDatum ht).weightLattice :=
-  F4ShortRoot.chevalleyDatum_weightLattice.trans
+  F4ShortRoot.chevalleyDatum.weightLattice_F4.trans
     (scChevalleyDatum_weightLattice (t := F4) (ht := ht)).symm
 
 variable (ht K) in
@@ -370,8 +362,7 @@ characteristic two, this is the endomorphism `τ` of the elementary subgroup `E(
 connected Chevalley group `G_sc(F₄)` with `τ (x_{±α_i}(u)) = x_{±α_{σ i}}(u ^ e_i)`, where `σ`
 reverses the Dynkin diagram and `e_i` is `1` on the long and `2` on the short simple roots
 (`TauCeti.DynkinType.f4ChevalleySpecialIsogeny_simpleIndex` and
-`TauCeti.DynkinType.f4ChevalleySpecialIsogeny_reflectionPerm_simpleIndex`). Its square is the
-Frobenius `x ↦ x ^ 2` (`TauCeti.DynkinType.f4ChevalleySpecialIsogeny_apply_apply`). -/
+`TauCeti.DynkinType.f4ChevalleySpecialIsogeny_reflectionPerm_simpleIndex`). -/
 noncomputable def f4ChevalleySpecialIsogeny :
     (F4.scChevalleyDatum ht).elementarySubgroup K →*
       (F4.scChevalleyDatum ht).elementarySubgroup K :=
@@ -491,37 +482,6 @@ theorem isCharacterMap_f4ChevalleySpecialIsogeny :
       fun s' => Subtype.ext (F4.coe_scElementaryTorusPoints ht K s')
     rw [hT, hT]
     exact f4ChevalleySpecialIsogeny_torusPoints ht K s
-
-/-- **The square of the exceptional isogeny is the Frobenius**: `τ (τ g)` is the image of `g` under
-the Frobenius `x ↦ x ^ 2` of the matrix entries. -/
-@[simp]
-theorem f4ChevalleySpecialIsogeny_apply_apply
-    (g : (F4.scChevalleyDatum ht).elementarySubgroup K) :
-    (f4ChevalleySpecialIsogeny ht K (f4ChevalleySpecialIsogeny ht K g) :
-        (F4.scChevalleyDatum ht).points K) =
-      (F4.scChevalleyDatum ht).frobenius 2 1 K g := by
-  have h : (((F4.scChevalleyDatum ht).elementarySubgroup K).subtype.comp
-        ((f4ChevalleySpecialIsogeny ht K).comp (f4ChevalleySpecialIsogeny ht K))) =
-      ((F4.scChevalleyDatum ht).frobenius 2 1 K).comp
-        ((F4.scChevalleyDatum ht).elementarySubgroup K).subtype := by
-    refine (F4.scChevalleyDatum ht).elementarySubgroup_hom_ext K
-      (fun (i : Fin F4.rank) u => ?_) (fun (i : Fin F4.rank) u => ?_) <;>
-    · -- The exponents met at `i` and at the reversed node `i.rev` multiply to `2`.
-      have h2 : F4ShortRoot.isogenyExponent (.inl i) *
-          F4ShortRoot.isogenyExponent (.inl i.rev) = 2 :=
-        F4ShortRoot.isogenyExponent_mul_isogenyExponent_eq_two (.inl i)
-      rw [← ofAdd_toAdd u]
-      simp only [MonoidHom.comp_apply, f4ChevalleySpecialIsogeny_rootSubgroupPoints_simpleIndex,
-        f4ChevalleySpecialIsogeny_rootSubgroupPoints_reflectionPerm_simpleIndex,
-        Subgroup.coe_subtype, ChevalleyDatum.frobenius_rootSubgroupPoints, Fin.rev_rev,
-        ← pow_mul, h2, pow_one]
-  exact DFunLike.congr_fun h g
-
-/-- **The exceptional isogeny is bijective over a perfect field**, since its square is the
-Frobenius, which is bijective on `E(K)` when `x ↦ x ^ 2` is bijective on `K`. -/
-theorem f4ChevalleySpecialIsogeny_bijective [PerfectRing K 2] :
-    Function.Bijective (f4ChevalleySpecialIsogeny ht K) :=
-  ChevalleyDatum.bijective_of_apply_apply_eq_frobenius (f4ChevalleySpecialIsogeny_apply_apply ht K)
 
 end Isogeny
 

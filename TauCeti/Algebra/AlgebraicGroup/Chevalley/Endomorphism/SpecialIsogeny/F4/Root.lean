@@ -38,13 +38,14 @@ namespace TauCeti.DynkinType
 variable (ht : F4.Valid) (K : Type) [Field K] [CharP K 2]
 
 /-- The exceptional isogeny sends the simple Weyl representative at a node to the
-representative at the reversed node. -/
+representative at the reversed node, squaring the unit parameter on short simple roots. -/
 @[simp]
-theorem f4ChevalleySpecialIsogeny_weylElement_simpleIndex_one (i : Fin F4.rank) :
+theorem f4ChevalleySpecialIsogeny_weylElement_simpleIndex (i : Fin F4.rank) (s : Kˣ) :
     f4ChevalleySpecialIsogeny ht K
-        ⟨(F4.scChevalleyDatum ht).weylElement (F4.simpleIndex ht i) K 1,
+        ⟨(F4.scChevalleyDatum ht).weylElement (F4.simpleIndex ht i) K s,
           (F4.scChevalleyDatum ht).weylElement_mem_elementarySubgroup K _ _⟩ =
-      ⟨(F4.scChevalleyDatum ht).weylElement (F4.simpleIndex ht i.rev) K 1,
+      ⟨(F4.scChevalleyDatum ht).weylElement (F4.simpleIndex ht i.rev) K
+          (s ^ F4ShortRoot.isogenyExponent (.inl i)),
         (F4.scChevalleyDatum ht).weylElement_mem_elementarySubgroup K _ _⟩ := by
   let D := F4.scChevalleyDatum ht
   let f := (D.elementarySubgroup K).subtype.comp (f4ChevalleySpecialIsogeny ht K)
@@ -59,8 +60,8 @@ theorem f4ChevalleySpecialIsogeny_weylElement_simpleIndex_one (i : Fin F4.rank) 
     (fun u => by
       rw [inv_one, Units.val_one, one_mul]
       exact congrArg Subtype.val
-        (f4ChevalleySpecialIsogeny_rootSubgroupPoints_reflectionPerm_simpleIndex ht K i u)) 1
-  simpa only [one_pow, one_mul, f, MonoidHom.comp_apply, Subgroup.coe_subtype] using h
+        (f4ChevalleySpecialIsogeny_rootSubgroupPoints_reflectionPerm_simpleIndex ht K i u)) s
+  simpa only [one_mul, f, MonoidHom.comp_apply, Subgroup.coe_subtype] using h
 
 private theorem f4ChevalleySpecialIsogeny_geckWeylRootIndex (l : List (Fin F4.rank))
     (i : Fin F4.rank) (u : K) :
@@ -91,7 +92,7 @@ private theorem f4ChevalleySpecialIsogeny_geckWeylRootIndex (l : List (Fin F4.ra
   | cons j l ih =>
     dsimp only [D] at conj
     simp only [List.map_cons, geckWeylRootIndex_cons, conj, map_mul, map_inv,
-      f4ChevalleySpecialIsogeny_weylElement_simpleIndex_one, ih]
+      f4ChevalleySpecialIsogeny_weylElement_simpleIndex, one_pow, ih]
 
 -- Give the more explicit signed simple-root equations priority.
 /-- **The exceptional isogeny on every root element of F₄.** It exchanges root lengths,

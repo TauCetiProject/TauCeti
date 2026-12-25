@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.SpecialIsogeny.F4.Root
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Perfect
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Comparison
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Perfect
 
 /-!
 # The exceptional isogeny on the elementary subgroup of an F₄ datum
@@ -32,7 +32,9 @@ public section
 
 open Multiplicative
 
-namespace TauCeti.DynkinType.ChevalleyDatum
+namespace TauCeti.DynkinType
+
+namespace ChevalleyDatum
 
 variable {ht : F4.Valid} (D : ChevalleyDatum F4 ht) (K : Type) [Field K] [CharP K 2]
 
@@ -131,9 +133,10 @@ characters by the weight map of the special isogeny of the root datum. -/
         ⟨D.torusPoints K (D.fullWeightTorusRestriction K r),
           D.torusPoints_mem_elementarySubgroup_of_mem_range K _ ⟨r, rfl⟩⟩ := by
     apply Subtype.ext
-    rw [coe_elementaryComparisonEquiv_apply]
+    rw [coe_elementaryComparisonEquiv_apply, elementaryComparison_torusPoints]
     simpa only [scChevalleyDatum_fullWeightTorusRestriction] using
-      elementaryComparison_torusPoints_fullWeightTorusRestriction D h.le r
+      congrArg (D.torusPoints K)
+        ((F4.scChevalleyDatum ht).torusRestriction_fullWeightTorusRestriction D h.le r)
   rw [← he s, ← elementaryComparisonEquiv_f4ElementarySpecialIsogeny,
     f4ElementarySpecialIsogeny_scChevalleyDatum, f4ChevalleySpecialIsogeny_torusPoints]
   exact he _
@@ -145,11 +148,35 @@ Frobenius of the given datum. -/
       D.frobenius 2 1 K g :=
   D.apply_apply_eq_frobenius_of_rootSubgroupPoints_pow f4SpecialRootPerm f4SpecialRootExponent
     (D.f4ElementarySpecialIsogeny_rootSubgroupPoints K) f4SpecialRootPerm_apply_apply
-    f4SpecialRootExponent_mul_f4SpecialRootExponent g
+    (fun γ => (f4SpecialRootExponent_mul_f4SpecialRootExponent γ).trans (pow_one 2).symm) g
 
 /-- The exceptional isogeny on the elementary subgroup is bijective over a perfect field. -/
 theorem f4ElementarySpecialIsogeny_bijective [PerfectRing K 2] :
     Function.Bijective (D.f4ElementarySpecialIsogeny K) :=
   bijective_of_apply_apply_eq_frobenius (D.f4ElementarySpecialIsogeny_apply_apply K)
 
-end TauCeti.DynkinType.ChevalleyDatum
+end ChevalleyDatum
+
+/-! ## The simply connected datum -/
+
+variable (ht : F4.Valid) (K : Type) [Field K] [CharP K 2]
+
+/-- **The square of the exceptional isogeny is the Frobenius**: `τ (τ g)` is the image of `g` under
+the Frobenius `x ↦ x ^ 2` of the matrix entries. -/
+@[simp]
+theorem f4ChevalleySpecialIsogeny_apply_apply
+    (g : (F4.scChevalleyDatum ht).elementarySubgroup K) :
+    (f4ChevalleySpecialIsogeny ht K (f4ChevalleySpecialIsogeny ht K g) :
+        (F4.scChevalleyDatum ht).points K) =
+      (F4.scChevalleyDatum ht).frobenius 2 1 K g := by
+  simpa only [ChevalleyDatum.f4ElementarySpecialIsogeny_scChevalleyDatum] using
+    (F4.scChevalleyDatum ht).f4ElementarySpecialIsogeny_apply_apply K g
+
+/-- **The exceptional isogeny is bijective over a perfect field**, since its square is the
+Frobenius, which is bijective on `E(K)` when `x ↦ x ^ 2` is bijective on `K`. -/
+theorem f4ChevalleySpecialIsogeny_bijective [PerfectRing K 2] :
+    Function.Bijective (f4ChevalleySpecialIsogeny ht K) := by
+  simpa only [ChevalleyDatum.f4ElementarySpecialIsogeny_scChevalleyDatum] using
+    (F4.scChevalleyDatum ht).f4ElementarySpecialIsogeny_bijective K
+
+end TauCeti.DynkinType

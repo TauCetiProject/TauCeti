@@ -178,14 +178,6 @@ theorem elementaryComparison_torusPoints (s : Fin t.rank → Kˣ)
     (fun _ u => elementaryComparison_rootSubgroupPoints E h _ u) h s
     ((D.torusPoints_mem_elementarySubgroup_iff s).mp hs)
 
-/-- Comparison preserves the fundamental-weight coordinates of elementary torus points. -/
-theorem elementaryComparison_torusPoints_fullWeightTorusRestriction (s : Fin t.rank → Kˣ) :
-    elementaryComparison K E h
-        ⟨D.torusPoints K (D.fullWeightTorusRestriction K s),
-          D.torusPoints_mem_elementarySubgroup_of_mem_range K _ ⟨s, rfl⟩⟩ =
-      E.torusPoints K (E.fullWeightTorusRestriction K s) := by
-  rw [elementaryComparison_torusPoints, torusRestriction_fullWeightTorusRestriction]
-
 /-- **Uniqueness of the comparison**: a homomorphism from `E'_D(K)` that matches both signs of
 every simple root subgroup of `D` with the same root subgroup of `E` is the comparison. -/
 theorem eq_elementaryComparison (F : D.elementarySubgroup K →* E.points K)
