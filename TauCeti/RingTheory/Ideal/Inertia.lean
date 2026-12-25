@@ -46,7 +46,7 @@ public section
 /-- **The stabilizer of a point is the inertia group of its kernel.** An element `σ` lies in the
 inertia group of the kernel of a ring homomorphism `c` exactly when `c ∘ σ = c`. -/
 theorem RingHom.mem_inertia_ker_iff {G S T : Type*} [Group G] [Ring S] [MulSemiringAction G S]
-    [Semiring T] {c : S →+* T} {σ : G} : σ ∈ (ker c).inertia G ↔ ∀ x, c (σ • x) = c x := by
+    [Semiring T] (c : S →+* T) {σ : G} : σ ∈ (ker c).inertia G ↔ ∀ x, c (σ • x) = c x := by
   refine Ideal.mem_inertia.trans (forall_congr' fun x ↦ mem_ker.trans ⟨fun h ↦ ?_, fun h ↦ ?_⟩)
   · rw [← sub_add_cancel (σ • x) x, map_add, h, zero_add]
   · rw [sub_eq_add_neg, map_add, h, ← map_add, add_neg_cancel, map_zero]

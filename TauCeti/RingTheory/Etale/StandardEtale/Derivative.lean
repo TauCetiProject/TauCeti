@@ -9,7 +9,8 @@ public import Mathlib.RingTheory.Etale.StandardEtale
 public import Mathlib.RingTheory.Invariant.Defs
 import Mathlib.Algebra.Polynomial.GroupRingAction
 import Mathlib.Algebra.Polynomial.Lifts
-import TauCeti.LinearAlgebra.Lagrange
+import Mathlib.LinearAlgebra.Lagrange
+import TauCeti.RingTheory.Invariant.Basic
 
 /-!
 # Étale localizations at a root of a polynomial
@@ -27,14 +28,13 @@ family of `R`-algebra maps `vᵢ : S → B` permuted by a group `G` acting on `B
 one of which is injective. By Lagrange interpolation, for `s : S` the polynomial
 `∑ᵢ vᵢ(s) ∏_{j ≠ i} (X - vⱼ(a))` takes the value `vᵢ(s f'(a))` at `vᵢ(a)`, and being invariant it
 has coefficients in `R`. So `S` is étale over `R` where the conjugate `vᵢ₀(a)` differs from all
-others (`Algebra.IsInvariant.exists_etale_away`).
+others (`TauCeti.Algebra.IsInvariant.exists_etale_away`).
 
 ## Main results
 
 * `StandardEtalePair.etale_away_aeval_g`: a criterion for `S[1/g(a)]` to be étale over `R`.
-* `Algebra.IsInvariant.mem_lifts`: polynomials with invariant coefficients come from the base.
-* `Algebra.IsInvariant.exists_etale_away`: the locus where an element is distinct from its
-  other conjugates is étale over the ring of invariants.
+* `TauCeti.Algebra.IsInvariant.exists_etale_away`: the locus where an element is distinct from
+  its other conjugates is étale over the ring of invariants.
 
 ## References
 
@@ -46,7 +46,7 @@ public section
 
 open Polynomial Lagrange
 
-/-- **A criterion for `S[1/g(a)]` to be standard étale.** Let `P = (f, g)` be a standard étale pair
+/-- **A criterion for `S[1/g(a)]` to be étale.** Let `P = (f, g)` be a standard étale pair
 over `R`, and let `a` be a root of `f` in an `R`-algebra `S`. If every element of `S` multiplied by
 some power of `g(a)` is a polynomial in `a`, and every polynomial vanishing at `a` becomes a
 multiple of `f` after multiplication by some power of `g`, then `S[1/g(a)]` is étale over `R`. -/
@@ -69,18 +69,7 @@ theorem StandardEtalePair.etale_away_aeval_g {R S : Type*} [CommRing R] [CommRin
   rw [← hπ]
   exact .of_equiv (P.equivAwayAdjoinRoot.trans (.ofBijective _ hbij))
 
-namespace Algebra
-
-namespace IsInvariant
-
-/-- A polynomial over `B` whose coefficients are invariant under `G` comes from the ring `R` of
-invariants. -/
-theorem mem_lifts {R B G : Type*} [CommSemiring R] [Semiring B] [Algebra R B] [Group G]
-    [MulSemiringAction G B] [Algebra.IsInvariant R B G] {p : B[X]} (hp : ∀ g : G, g • p = p) :
-    p ∈ lifts (algebraMap R B) :=
-  (lifts_iff_coeff_lifts p).mpr fun n ↦ isInvariant (G := G) _ fun g ↦ by
-    conv_rhs => rw [← hp g]
-    simp
+namespace TauCeti.Algebra.IsInvariant
 
 variable {R S B G : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing B] [Algebra R B]
   [Group G] [MulSemiringAction G B] [Algebra.IsInvariant R B G]
@@ -149,6 +138,4 @@ theorem exists_etale_away [FaithfulSMul R B] (hv : ∀ (g : G) i s, g • v i s 
     rw [nodal_eq_mul_nodal_erase (Finset.mem_univ i)]
     exact mul_dvd_mul_right (dvd_iff_isRoot.mpr (by rw [IsRoot, ← heval, hp, map_zero])) _
 
-end IsInvariant
-
-end Algebra
+end TauCeti.Algebra.IsInvariant

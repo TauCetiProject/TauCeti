@@ -63,9 +63,9 @@ instance : Finite (G k) :=
 /-- A power series with vanishing odd coefficients is invariant. -/
 theorem mem_fixedPoints {f : k⟦X⟧} (hf : ∀ n, Odd n → coeff n f = 0) :
     f ∈ FixedPoints.subring k⟦X⟧ (G k) := by
-  rintro ⟨g, hg⟩
+  refine FixedPoints.mem_subring.mpr fun ⟨g, hg⟩ ↦ ?_
   rcases mem_G hg with rfl | rfl
-  · rfl
+  · rw [Subgroup.mk_smul, one_smul]
   · ext n
     rw [Subgroup.mk_smul, RingAut.smul_def, coeff_negVar]
     rcases n.even_or_odd with hn | hn
@@ -92,7 +92,7 @@ theorem inertia_span_X : (Ideal.span {(X : k⟦X⟧)}).inertia (G k) = ⊤ := by
   rw [Ideal.mem_span_singleton, X_dvd_iff, ← coeff_zero_eq_constantCoeff_apply, map_sub,
     sub_eq_zero]
   rcases mem_G hg with rfl | rfl
-  · rfl
+  · rw [Subgroup.mk_smul, one_smul]
   · rw [Subgroup.mk_smul, RingAut.smul_def, coeff_negVar, pow_zero, one_mul]
 
 local instance : (Ideal.span {(X : k⟦X⟧)}).IsPrime :=

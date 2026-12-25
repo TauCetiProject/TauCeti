@@ -7,13 +7,15 @@ module
 
 public import Mathlib.RingTheory.Etale.Locus
 public import Mathlib.RingTheory.Invariant.Defs
+public import TauCeti.Algebra.Group.Subgroup.Actions
+public import TauCeti.RingTheory.Invariant.Basic
 public import TauCeti.RingTheory.Invariant.Localization
 import TauCeti.RingTheory.Etale.Locus
 import TauCeti.RingTheory.Etale.StandardEtale.Derivative
-import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.Invariant.PrimeAvoidance
 import TauCeti.RingTheory.RingHom.Separation
 import TauCeti.RingTheory.Unramified.Diagonal
+import TauCeti.RingTheory.Unramified.Epi
 
 /-!
 # Invariant rings are étale away from the ramification locus
@@ -33,10 +35,10 @@ For the first statement, every `g` outside `H` displaces some element of `S` mod
 otherwise the maps `C → C ⧸ Q` given by `1` and by `g` would agree on `S`, hence differ by an
 element of `H` (`Ideal.exists_smul_algebraMap_sub_notMem_of_inertia_le`). A single `a : S` is then
 displaced by all these `g` at once (`RingHom.exists_forall_apply_ne`), and `S` is standard étale
-over `R` where `a` differs from its other conjugates (`Algebra.IsInvariant.exists_etale_away`). For
-the converse, an element `g` of the inertia group gives two maps `S → C` over `R` which agree modulo
-`Q`, namely the inclusion and its composite with `g`. By unramifiedness they are equal, so `g`
-fixes `S` and lies in `H`.
+over `R` where `a` differs from its other conjugates
+(`TauCeti.Algebra.IsInvariant.exists_etale_away`). For the converse, an element `g` of the inertia
+group gives two maps `S → C` over `R` which agree modulo `Q`, namely the inclusion and its composite
+with `g`. By unramifiedness they are equal, so `g` fixes `S` and lies in `H`.
 
 For `H = 1` this says that `Spec C → Spec Cᴳ` is étale at the points with trivial inertia
 (`Ideal.isEtaleAt_of_inertia_eq_bot`), and that the action of `G` is free near such a point: there
@@ -59,8 +61,11 @@ in `k`, the displacement of `x` is `-2x` and that of `y` is `-2y`, so `k[x, y]` 
 * `Ideal.isEtaleAt_under_iff_inertia_le`, `Ideal.isUnramifiedAt_under_iff_inertia_le`: over a
   domain with faithful action, and under a finiteness hypothesis, this is an equivalence, both for
   étaleness and for unramifiedness.
-* `Ideal.formallyEtale_iff_forall_isMaximal_inertia_le`: `Cᴴ` is formally étale over `Cᴳ` exactly
-  when `H` contains the inertia groups of all maximal ideals.
+* `Ideal.isUnramifiedIn_iff_forall_inertia_le_of_isInvariant`: in the same situation, an ideal
+  `p` of `Cᴳ` is unramified in `Cᴴ` exactly when `H` contains the inertia groups of all primes
+  above `p`.
+* `TauCeti.Algebra.IsInvariant.formallyEtale_iff_forall_isMaximal_inertia_le`: `Cᴴ` is formally
+  étale over `Cᴳ` exactly when `H` contains the inertia groups of all maximal ideals.
 * `Ideal.isEtaleAt_of_inertia_eq_bot`, `Ideal.isEtaleAt_iff_inertia_eq_bot`: the case `H = 1`.
 * `Ideal.exists_mem_fixedPoints_notMem_forall_mem_span_smul_sub`: at a prime with trivial
   inertia there is an invariant `r` outside the prime lying in every displacement ideal
@@ -77,6 +82,8 @@ in `k`, the displacement of `x` is `-2x` and that of `y` is `-2y`, so `k[x, y]` 
 * G. Böckle, M. Harris, C. Khare, J. A. Thorne, *`\hat G`-local systems on smooth projective curves
   are potentially automorphic*, Acta Math. 223 (2019), 1–111, Lemma 3.12, for intermediate covers of
   an excellent normal domain.
+* J. Neukirch, *Algebraic Number Theory*, Chapter I, §9, Exercise 4, for the criterion over an
+  ideal of the base.
 -/
 
 public section
@@ -243,7 +250,7 @@ theorem isEtaleAt_under_of_inertia_le [FaithfulSMul R C] (Q : Ideal C) [Q.IsPrim
     rw [cosetHom_mk, one_smul]
   -- Some `a : S` differs modulo `Q` from all its conjugates `g • a` with `g ∉ H`.
   obtain ⟨a, ha⟩ := RingHom.exists_forall_apply_ne
-    (φ := (Ideal.Quotient.mk Q).comp (algebraMap S C))
+    ((Ideal.Quotient.mk Q).comp (algebraMap S C))
     (ψ := fun q : {q : G ⧸ H // q ≠ (1 : G)} ↦
       (Ideal.Quotient.mk Q).comp (cosetHom R S C H q : S →+* C)) (by
     rintro ⟨q, hq⟩ heq
@@ -252,7 +259,7 @@ theorem isEtaleAt_under_of_inertia_le [FaithfulSMul R C] (Q : Ideal C) [Q.IsPrim
       (g := g) fun hg ↦ hq (QuotientGroup.eq.mpr (by simpa using hg))
     exact hs (Ideal.Quotient.eq.mp (by simpa [cosetHom_mk] using congr($heq s))))
   -- The product `d` of the differences is outside `Q`, and `S[1/d]` is étale over `R`.
-  obtain ⟨d, hd, _⟩ := Algebra.IsInvariant.exists_etale_away (cosetHom R S C H)
+  obtain ⟨d, hd, _⟩ := TauCeti.Algebra.IsInvariant.exists_etale_away (cosetHom R S C H)
     (smul_cosetHom H) (i₀ := ((1 : G) : G ⧸ H))
     (fun s t hst ↦ FaithfulSMul.algebraMap_injective S C (by simpa only [hone] using hst)) a
   refine Algebra.isEtaleAt_of_formallyEtale_away_of_notMem (f := d) _ ?_
@@ -272,30 +279,25 @@ theorem isUnramifiedAt_under_of_inertia_le (Q : Ideal C) [Q.IsPrime] (hQ : Q.ine
   -- `S` is étale at `Q ∩ S` over its subring `R'` of `G`-invariants, and the image of `R` in `S`
   -- contains `R'`.
   let R' : Subring S := (FixedPoints.subring C G).comap (algebraMap S C)
+  have hR' {s : S} : s ∈ R' ↔ ∀ g : G, g • algebraMap S C s = algebraMap S C s :=
+    Subring.mem_comap.trans FixedPoints.mem_subring
   have hmem {c : C} (hc : ∀ g : G, g • c = c) : ∃ r, algebraMap S C (algebraMap R S r) = c := by
     simpa only [← IsScalarTower.algebraMap_apply] using
       Algebra.IsInvariant.isInvariant (A := R) (G := G) c hc
+  have hC (s : R') : algebraMap R' C s = algebraMap S C s := by
+    rw [IsScalarTower.algebraMap_apply R' S C, Algebra.algebraMap_ofSubsemiring_apply]
   have : Algebra.IsInvariant R' C G := ⟨fun c hc ↦ by
     obtain ⟨r, rfl⟩ := hmem hc
-    exact ⟨⟨_, hc⟩, rfl⟩⟩
+    exact ⟨⟨_, hR'.mpr hc⟩, hC _⟩⟩
   have : SMulCommClass G R' C := ⟨fun g s c ↦ by
-    rw [Algebra.smul_def, Algebra.smul_def, smul_mul']
-    exact congr($(s.property g) * g • c)⟩
+    rw [Algebra.smul_def, Algebra.smul_def, smul_mul', hC, hR'.mp s.property]⟩
   have := isEtaleAt_under_of_inertia_le (R := R') (S := S) H Q hQ
-  have hle : R' ≤ (algebraMap R S).range := fun s hs ↦ by
-    obtain ⟨r, hr⟩ := hmem hs
-    exact ⟨r, FaithfulSMul.algebraMap_injective S C hr⟩
-  let := (Subring.inclusion hle).toAlgebra
-  have : IsScalarTower R' (algebraMap R S).range (Localization.AtPrime (Q.under S)) :=
-    .of_algebraMap_eq fun _ ↦ rfl
-  have := Algebra.FormallyUnramified.of_restrictScalars R' (algebraMap R S).range
-    (Localization.AtPrime (Q.under S))
-  let := (algebraMap R S).rangeRestrict.toAlgebra
-  have : Algebra.FormallyUnramified R (algebraMap R S).range :=
-    .of_surjective (Algebra.ofId R _) (algebraMap R S).rangeRestrict_surjective
-  have : IsScalarTower R (algebraMap R S).range (Localization.AtPrime (Q.under S)) :=
-    .of_algebraMap_eq fun r ↦ IsScalarTower.algebraMap_apply R S _ r
-  exact Algebra.FormallyUnramified.comp R (algebraMap R S).range _
+  refine Algebra.FormallyUnramified.of_range_le (R' := R') ?_
+  rintro _ ⟨s, rfl⟩
+  obtain ⟨r, hr⟩ := hmem (hR'.mp s.property)
+  refine ⟨r, ?_⟩
+  rw [IsScalarTower.algebraMap_apply R S, FaithfulSMul.algebraMap_injective S C hr,
+    IsScalarTower.algebraMap_apply R' S, Algebra.algebraMap_ofSubsemiring_apply]
 
 variable [IsDomain C] [FaithfulSMul G C] [Algebra.EssFiniteType R S]
 
@@ -307,6 +309,24 @@ is contained in `H`. -/
 theorem isUnramifiedAt_under_iff_inertia_le (Q : Ideal C) [Q.IsPrime] :
     Algebra.IsUnramifiedAt R (Q.under S) ↔ Q.inertia G ≤ H :=
   ⟨inertia_le_of_isUnramifiedAt_under H Q, isUnramifiedAt_under_of_inertia_le H Q⟩
+
+/-- **The stabilizer criterion for unramifiedness over an ideal of the base.** In the situation of
+`Ideal.isUnramifiedAt_under_iff_inertia_le`, an ideal `p` of `R` is unramified in `S` exactly when
+the inertia group in `G` of every prime of `C` above `p` is contained in `H`. The residue extensions
+may be inseparable. -/
+theorem isUnramifiedIn_iff_forall_inertia_le_of_isInvariant (p : Ideal R) :
+    Algebra.IsUnramifiedIn S p ↔ ∀ Q ∈ p.primesOver C, Q.inertia G ≤ H := by
+  constructor
+  · rintro h Q ⟨_, _⟩
+    have : (Q.under S).LiesOver p := LiesOver.tower_bot Q (Q.under S) p
+    exact (isUnramifiedAt_under_iff_inertia_le H Q).mp (h (Q.under S) inferInstance inferInstance)
+  · intro h q _ _
+    have : Algebra.IsIntegral S C := Algebra.IsInvariant.isIntegral S C H
+    obtain ⟨⟨Q, _, hQq⟩⟩ := q.nonempty_primesOver (S := C)
+    have : Q.LiesOver p := LiesOver.trans Q q p
+    simpa only [← over_def Q q] using
+      (isUnramifiedAt_under_iff_inertia_le (R := R) (S := S) H Q).mpr
+        (h Q ⟨inferInstance, inferInstance⟩)
 
 variable [FaithfulSMul R C]
 
@@ -322,7 +342,7 @@ theorem isEtaleAt_under_iff_inertia_le (Q : Ideal C) [Q.IsPrime] :
 /-- **The stabilizer criterion for étale intermediate rings.** In the situation of
 `Ideal.isEtaleAt_under_iff_inertia_le`, the ring `S` is formally étale over `R` exactly when the
 inertia groups in `G` of all maximal ideals of `C` are contained in `H`. -/
-theorem formallyEtale_iff_forall_isMaximal_inertia_le :
+theorem _root_.TauCeti.Algebra.IsInvariant.formallyEtale_iff_forall_isMaximal_inertia_le :
     Algebra.FormallyEtale R S ↔ ∀ Q : Ideal C, Q.IsMaximal → Q.inertia G ≤ H := by
   refine ⟨fun _ Q _ ↦ (isEtaleAt_under_iff_inertia_le (R := R) (S := S) H Q).mp inferInstance,
     fun h ↦ Algebra.etaleLocus_eq_univ_iff.mp (Set.eq_univ_of_forall fun q ↦ ?_)⟩
@@ -338,15 +358,6 @@ end Etale
 
 end Intermediate
 
-variable (B G) in
-/-- `B` is the ring of invariants of the trivial subgroup of `G`. -/
-private theorem isInvariant_bot : Algebra.IsInvariant B B (⊥ : Subgroup G) := ⟨fun b _ ↦ ⟨b, rfl⟩⟩
-
-variable (B G) in
-/-- The trivial subgroup of `G` acts on `B` by `B`-linear maps. -/
-private theorem smulCommClass_bot : SMulCommClass (⊥ : Subgroup G) B B :=
-  ⟨fun g b c ↦ by simp [Subsingleton.elim g 1]⟩
-
 /-- **The quotient by a finite group is étale at points with trivial inertia.** Let a finite
 group `G` act on a commutative ring `B`, and let `R → B` be injective with image the invariants
 `Bᴳ`, for instance `R = Bᴳ`. Then `B` is étale over `R` at every prime `q` of `B` whose inertia
@@ -354,10 +365,8 @@ group is trivial, that is, such that no `g ≠ 1` acts trivially on `B ⧸ q`. T
 `H = ⊥` of `Ideal.isEtaleAt_under_of_inertia_le`. -/
 theorem isEtaleAt_of_inertia_eq_bot {R : Type*} [CommRing R] [Algebra R B] [SMulCommClass G R B]
     [Algebra.IsInvariant R B G] [FaithfulSMul R B] [Finite G] (q : Ideal B) [q.IsPrime]
-    (hq : q.inertia G = ⊥) : Algebra.IsEtaleAt R q := by
-  have := isInvariant_bot B G
-  have := smulCommClass_bot B G
-  exact isEtaleAt_under_of_inertia_le (S := B) ⊥ q hq.le
+    (hq : q.inertia G = ⊥) : Algebra.IsEtaleAt R q :=
+  isEtaleAt_under_of_inertia_le (S := B) ⊥ q hq.le
 
 /-- **The étale locus of a finite group quotient.** Let a finite group `G` act faithfully on a
 domain `B`, essentially of finite type over the ring `R` of invariants. Then `B` is étale over `R`
@@ -367,8 +376,6 @@ theorem isEtaleAt_iff_inertia_eq_bot {R : Type*} [CommRing R] [Algebra R B] [SMu
     [Algebra.IsInvariant R B G] [FaithfulSMul R B] [Finite G] [IsDomain B] [FaithfulSMul G B]
     [Algebra.EssFiniteType R B] (q : Ideal B) [q.IsPrime] :
     Algebra.IsEtaleAt R q ↔ q.inertia G = ⊥ := by
-  have := isInvariant_bot B G
-  have := smulCommClass_bot B G
   rw [← le_bot_iff]
   exact isEtaleAt_under_iff_inertia_le (S := B) ⊥ q
 

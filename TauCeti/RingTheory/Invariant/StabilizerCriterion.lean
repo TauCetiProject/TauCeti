@@ -120,7 +120,7 @@ theorem etale_iff_forall_isMaximal_inertia_le :
     Algebra.Etale A C ↔ ∀ Q : Ideal B, Q.IsMaximal → Q.inertia Gal(M/K) ≤ H := by
   obtain ⟨_, _, _, _, _, _, _⟩ := isGaloisGroup_and_finite (K := K) A B H C
   have : FaithfulSMul Gal(M/K) B := IsGaloisGroup.faithful A
-  rw [← Ideal.formallyEtale_iff_forall_isMaximal_inertia_le (R := A) (S := C) H]
+  rw [← Algebra.IsInvariant.formallyEtale_iff_forall_isMaximal_inertia_le (R := A) (S := C) H]
   exact ⟨fun _ ↦ inferInstance, fun _ ↦
     { finitePresentation := Algebra.FinitePresentation.of_finiteType.mp inferInstance }⟩
 

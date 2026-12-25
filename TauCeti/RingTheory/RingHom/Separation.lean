@@ -55,7 +55,7 @@ variable {S Ω : Type*} [Ring S] [Ring Ω] [IsDomain Ω]
 
 /-- If two distinct ring homomorphisms to a domain agree on a subring of finite additive index,
 then the first of them, and by symmetry the second, has finite image. -/
-theorem finite_range_of_finiteIndex_eqLocus {φ ψ : S →+* Ω} (h : φ ≠ ψ)
+theorem finite_range_of_finiteIndex_eqLocus (φ : S →+* Ω) {ψ : S →+* Ω} (h : φ ≠ ψ)
     (hfin : (φ.eqLocus ψ).toAddSubgroup.FiniteIndex) : (Set.range φ).Finite := by
   let δ : S →+ Ω := (φ : S →+ Ω) - (ψ : S →+ Ω)
   have hδ (s : S) : δ s = φ s - ψ s := by simp [δ]
@@ -74,11 +74,17 @@ theorem finite_range_of_finiteIndex_eqLocus {φ ψ : S →+* Ω} (h : φ ≠ ψ)
   · rintro _ ⟨s, rfl⟩
     exact ⟨(δ (s * t), δ s), ⟨⟨_, rfl⟩, ⟨_, rfl⟩⟩, by simp [hδ, sub_mul, mul_sub]⟩
 
+/-- If a ring homomorphism has finite image, then its range is finite as a type. -/
+private theorem finite_coe_range {R T : Type*} [Ring R] [Ring T] {χ : R →+* T}
+    (h : (Set.range χ).Finite) : Finite χ.range := by
+  rw [← coe_range] at h
+  exact h.to_subtype
+
 /-- The nonzero values of a ring homomorphism to a domain with finite image are the powers of a
 single value. -/
 private theorem exists_forall_exists_pow_eq {φ : S →+* Ω} (h : (Set.range φ).Finite) :
     ∃ z, φ z ≠ 0 ∧ ∀ x, φ x ≠ 0 → ∃ n : ℕ, φ z ^ n = φ x := by
-  have : Finite φ.range := h
+  have : Finite φ.range := finite_coe_range h
   let := (Finite.isDomain_to_isField φ.range).toField
   obtain ⟨ζ, hζ⟩ := IsCyclic.exists_monoid_generator (α := φ.rangeˣ)
   obtain ⟨z, hz⟩ := (ζ : φ.range).property
@@ -91,7 +97,7 @@ private theorem exists_forall_apply_ne_of_commRing {S ι : Type*} [CommRing S] [
     {φ : S →+* Ω} {ψ : ι → S →+* Ω} (h : ∀ i, ψ i ≠ φ) (hφ : (Set.range φ).Finite)
     (hψ : ∀ i, (Set.range (ψ i)).Finite) : ∃ s, ∀ i, ψ i s ≠ φ s := by
   have hmax {χ : S →+* Ω} (hχ : (Set.range χ).Finite) : (ker χ).IsMaximal := by
-    have : Finite χ.range := hχ
+    have : Finite χ.range := finite_coe_range hχ
     exact Ideal.Quotient.maximal_of_isField _
       ((quotientKerEquivRange χ).toMulEquiv.isField (Finite.isDomain_to_isField χ.range))
   -- An element `b` in every `ker (ψ i) ≠ ker φ` with `φ b = 1`.
@@ -128,7 +134,7 @@ private theorem exists_forall_apply_ne_of_finite_range {ι : Type*} [Finite ι] 
     { mul_comm := by
         rintro ⟨_, x, rfl⟩ ⟨_, y, rfl⟩
         refine Subtype.ext (funext fun o ↦ ?_)
-        have : Finite (χ o).range := hχ o
+        have : Finite (χ o).range := finite_coe_range (hχ o)
         exact congr(($((Finite.isDomain_to_isField (χ o).range).mul_comm
           ⟨χ o x, x, rfl⟩ ⟨χ o y, y, rfl⟩) : Ω)) }
   let ev (o) : P.range →+* Ω := (Pi.evalRingHom _ o).comp P.range.subtype
@@ -144,24 +150,25 @@ private theorem exists_forall_apply_ne_of_finite_range {ι : Type*} [Finite ι] 
 /-- **Separating finitely many ring homomorphisms.** Let `φ` and finitely many `ψ i` be ring
 homomorphisms from a ring `S` to a domain, with `ψ i ≠ φ` for all `i`. Then a single element `s`
 of `S` satisfies `ψ i s ≠ φ s` for all `i`. -/
-theorem exists_forall_apply_ne {ι : Type*} [Finite ι] {φ : S →+* Ω} {ψ : ι → S →+* Ω}
+theorem exists_forall_apply_ne {ι : Type*} [Finite ι] (φ : S →+* Ω) {ψ : ι → S →+* Ω}
     (h : ∀ i, ψ i ≠ φ) : ∃ s, ∀ i, ψ i s ≠ φ s := by
   classical
   have := Fintype.ofFinite ι
   by_contra! hcov
   -- The equalizers `E i` cover `S`, and by Neumann's lemma those of finite index suffice.
   let E (i : ι) : AddSubgroup S := ((ψ i).eqLocus φ).toAddSubgroup
-  have hE {i s} : s ∈ E i ↔ ψ i s = φ s := Iff.rfl
+  have hE {i s} : s ∈ E i ↔ ψ i s = φ s :=
+    Subring.mem_toAddSubgroup.trans mem_eqLocus
   have hcover : ⋃ i ∈ (Finset.univ : Finset ι), (0 : S) +ᵥ (E i : Set S) = Set.univ :=
     Set.eq_univ_of_forall fun s ↦ by simpa [hE] using hcov s
   have hcover' (s : S) : ∃ i : {i // (E i).FiniteIndex}, ψ i s = φ s := by
     simpa [hE] using
       (Set.eq_univ_iff_forall.mp (AddSubgroup.leftCoset_cover_filter_finiteIndex hcover)) s
   have hψ (i : {i // (E i).FiniteIndex}) : (Set.range (ψ i)).Finite :=
-    finite_range_of_finiteIndex_eqLocus (h i) i.property
+    (ψ i).finite_range_of_finiteIndex_eqLocus (h i) i.property
   have hφ : (Set.range φ).Finite := by
     obtain ⟨i, -⟩ := hcover' 0
-    refine finite_range_of_finiteIndex_eqLocus (h i).symm ?_
+    refine φ.finite_range_of_finiteIndex_eqLocus (h i).symm ?_
     rw [show φ.eqLocus (ψ i) = (ψ i).eqLocus φ from Subring.ext fun _ ↦ eq_comm]
     exact i.property
   obtain ⟨s, hs⟩ := exists_forall_apply_ne_of_finite_range
