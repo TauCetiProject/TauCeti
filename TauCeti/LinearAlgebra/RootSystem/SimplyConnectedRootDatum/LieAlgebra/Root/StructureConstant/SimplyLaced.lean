@@ -41,13 +41,10 @@ theorem structureConstant_eq_one_or_eq_neg_one_of_isSimplyLaced (hs : t.IsSimply
     t.structureConstant ht α β = 1 ∨ t.structureConstant ht α β = -1 := by
   have hcomm := t.pairing_simplyConnectedRootDatum_comm ht hs
   obtain ⟨γ, hγ⟩ := id h
-  have hbot : (t.simplyConnectedRootDatum ht).chainBotCoeff α β = 0 := by
-    refine RootPairing.chainBotCoeff_eq_zero_iff.mpr (.inr ?_)
-    rintro ⟨δ, hδ⟩
-    -- If `β = α + δ` then `α` pairs to `1` with `β`, but it pairs to `-1` as `α + β` is a root.
-    have h₁ := RootPairing.pairing_eq_one_of_root_eq_add hcomm (sub_eq_iff_eq_add'.mp hδ.symm)
-    have h₂ := RootPairing.pairing_eq_neg_one_of_root_eq_add hcomm hγ
-    omega
+  -- All roots have the same length, so the root string of `α` through `β` starts at `β`.
+  have hbot := (t.simplyConnectedRootDatum ht).chainBotCoeff_eq_zero_of_add_of_length_eq
+    (fun _ => 1) (by simpa only [one_mul] using fun i j => hcomm j i) α β γ one_pos
+    (fun _ _ => by norm_num) rfl (hγ.trans (add_comm _ _))
   simpa [hbot] using structureConstant_eq_natCast_or_eq_neg_natCast h
 
 end TauCeti.DynkinType

@@ -527,23 +527,6 @@ private theorem pairing_comm_of_root_eq_add (β δ : Fin t.numRoots) :
     (t.simplyConnectedRootDatum ht).pairing β δ = (t.simplyConnectedRootDatum ht).pairing δ β :=
   t.pairing_simplyConnectedRootDatum_comm ht (isSimplyLaced_of_root_eq_add ht hσ hγ) β δ
 
-/-- In a simply laced type `α + γ = 2α + ρ α` is not a root. -/
-private theorem two_nsmul_root_add_root_notMem_of_root_eq_add :
-    2 • (t.simplyConnectedRootDatum ht).root α +
-      (t.simplyConnectedRootDatum ht).root (t.diagramRootPerm ht hσ α) ∉
-        Set.range (t.simplyConnectedRootDatum ht).root := by
-  rw [two_nsmul, add_assoc, ← hγ]
-  exact RootPairing.root_add_notMem_of_root_eq_add (pairing_comm_of_root_eq_add ht hσ hγ) hγ
-
-/-- In a simply laced type `ρ α + γ = α + 2 ρ α` is not a root. -/
-private theorem root_add_two_nsmul_root_notMem_of_root_eq_add :
-    (t.simplyConnectedRootDatum ht).root α +
-      2 • (t.simplyConnectedRootDatum ht).root (t.diagramRootPerm ht hσ α) ∉
-        Set.range (t.simplyConnectedRootDatum ht).root := by
-  rw [two_nsmul, ← add_assoc, ← hγ, add_comm]
-  exact RootPairing.root_add_notMem_of_root_eq_add (pairing_comm_of_root_eq_add ht hσ hγ)
-    (hγ.trans (add_comm _ _))
-
 /-- The symmetry `σ` is an involution, since two roots of one orbit have a root as their sum. -/
 private theorem sq_eq_one_of_root_eq_add : σ ^ 2 = 1 :=
   sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root ht hσ ⟨1, by simp⟩ ⟨γ, hγ⟩
@@ -598,8 +581,10 @@ noncomputable def unitarySubgroupEquivFixedSubgroupChevalleyGraphAutCompMapInfSu
   (t.scChevalleyDatum ht).unitarySubgroupEquivFixedSubgroupInfSubsystemPoints
     (fun u => t.chevalleyGraphAut_map_rootSubgroupPoints ht hσ φ α u)
     (chevalleyGraphAut_comp_map_rootSubgroupPoints_diagramRootPerm ht hσ hγ φ) hγ
-    (two_nsmul_root_add_root_notMem_of_root_eq_add ht hσ hγ)
-    (root_add_two_nsmul_root_notMem_of_root_eq_add ht hσ hγ)
+    (RootPairing.two_nsmul_root_add_root_notMem_of_root_eq_add
+      (pairing_comm_of_root_eq_add ht hσ hγ) hγ)
+    (RootPairing.root_add_two_nsmul_root_notMem_of_root_eq_add
+      (pairing_comm_of_root_eq_add ht hσ hγ) hγ)
     (chevalleyDiagramSign_mul_map_of_root_eq_add ht hσ hγ φ)
     ((t.chevalleyDiagramSign ht hσ α).isUnit.map (Int.castRingHom A))
     (isUnit_structureConstant_of_root_eq_add ht hσ hγ A)
@@ -664,8 +649,10 @@ theorem mem_fixedSubgroup_chevalleyGraphAut_comp_map_inf_subsystemPoints_iff_of_
   rw [(t.scChevalleyDatum ht).fixedSubgroup_inf_subsystemPoints_eq_map_unitarySubgroup
     (fun u => t.chevalleyGraphAut_map_rootSubgroupPoints ht hσ φ α u)
     (chevalleyGraphAut_comp_map_rootSubgroupPoints_diagramRootPerm ht hσ hγ φ) hγ
-    (two_nsmul_root_add_root_notMem_of_root_eq_add ht hσ hγ)
-    (root_add_two_nsmul_root_notMem_of_root_eq_add ht hσ hγ)
+    (RootPairing.two_nsmul_root_add_root_notMem_of_root_eq_add
+      (pairing_comm_of_root_eq_add ht hσ hγ) hγ)
+    (RootPairing.root_add_two_nsmul_root_notMem_of_root_eq_add
+      (pairing_comm_of_root_eq_add ht hσ hγ) hγ)
     (chevalleyDiagramSign_mul_map_of_root_eq_add ht hσ hγ φ)
     ((t.chevalleyDiagramSign ht hσ α).isUnit.map (Int.castRingHom A))
     (isUnit_structureConstant_of_root_eq_add ht hσ hγ A), Subgroup.mem_map]
@@ -832,11 +819,8 @@ theorem fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le
           ((t.scChevalleyDatum ht).rootSubgroupPoints β A).range⁆ := by
   have hcomm := t.pairing_simplyConnectedRootDatum_comm ht hs
   refine (t.scChevalleyDatum ht).fixedSubgroup_inf_range_rootSubgroupPoints_le_commutator hγ
-    ?_ ?_ ?_ ?_ isUnit_one ?_
-  · rw [two_nsmul, add_assoc, ← hγ]
-    exact RootPairing.root_add_notMem_of_root_eq_add hcomm hγ
-  · rw [two_nsmul, ← add_assoc, ← hγ, add_comm]
-    exact RootPairing.root_add_notMem_of_root_eq_add hcomm (hγ.trans (add_comm _ _))
+    (RootPairing.two_nsmul_root_add_root_notMem_of_root_eq_add hcomm hγ)
+    (RootPairing.root_add_two_nsmul_root_notMem_of_root_eq_add hcomm hγ) ?_ ?_ isUnit_one ?_
   · simpa only [hα] using
       t.map_range_rootSubgroupPoints_chevalleyGraphAut_comp_map_le ht hσ φ α
   · rcases structureConstant_eq_one_or_eq_neg_one_of_isSimplyLaced hs ⟨γ, hγ⟩ with h | h <;>
@@ -897,8 +881,8 @@ theorem fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le
   (D n).fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le_commutator_self
     ht hσ (isSimplyLaced_D n)
     (fun _ _ h hne => cartanMatrix_D_eq_zero_of_sameCycle (valid_D.mp ht) hσ h hne)
-    (fun _ hi =>
-      let ⟨_, hj, h⟩ := exists_apply_eq_and_cartanMatrix_D_eq_neg_one (valid_D.mp ht) hσ hσ2 hi
+    (fun i _ =>
+      let ⟨_, hj, h⟩ := exists_apply_eq_and_cartanMatrix_D_eq_neg_one (valid_D.mp ht) hσ hσ2 i
       exists_diagramRootPerm_eq_and_pairing_simpleIndex_eq_neg_one ht hσ hj h) hγ φ
 
 /-- **Root groups of the fixed roots in type `E₆`.** Let `F = γ_σ ∘ G(φ)` for a diagram symmetry

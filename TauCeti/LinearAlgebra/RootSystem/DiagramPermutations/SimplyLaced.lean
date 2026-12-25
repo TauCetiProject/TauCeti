@@ -38,10 +38,11 @@ the cycle-orthogonality dichotomy that governs diagram folding of irreducible ro
   the fork swap `TauCeti.graphPermD n` (`TauCeti.DynkinType.mem_diagramSymmetry_D_iff_of_five_le`).
 * **Type `E₆`**: a permutation preserves `CartanMatrix.E 6` if and only if it is `1` or
   `TauCeti.graphPermE6` (`TauCeti.DynkinType.mem_diagramSymmetry_E6_iff`).
-* **Fixed nodes**: in type `Dₙ` (`4 ≤ n`) for `σ` of order at most two, and in type `E₆`, every
+* **Fixed neighbours**: in type `Dₙ` (`4 ≤ n`) every node is joined to a node fixed by a diagram
+  symmetry `σ` of order at most two
+  (`TauCeti.DynkinType.exists_apply_eq_and_cartanMatrix_D_eq_neg_one`), and in type `E₆` every
   node fixed by a diagram symmetry `σ` is joined to a node fixed by `σ`
-  (`TauCeti.DynkinType.exists_apply_eq_and_cartanMatrix_D_eq_neg_one`,
-  `TauCeti.DynkinType.exists_apply_eq_and_cartanMatrix_E6_eq_neg_one`).
+  (`TauCeti.DynkinType.exists_apply_eq_and_cartanMatrix_E6_eq_neg_one`).
 * **Cycle orthogonality**: for any valid simply-laced type `t` and `σ ∈ t.diagramSymmetry`, either
   distinct nodes in the same `σ`-cycle have zero Cartan pairing, or `t = A (2 * m)` (`1 ≤ m`) and
   `σ = graphPermA (2 * m)`, in which case `{m - 1, m}` is the unique non-orthogonal `σ`-orbit
@@ -264,6 +265,14 @@ private theorem apply_stem_eq_of_mem_diagramSymmetry_D {n : ℕ} (hn : 5 ≤ n)
       omega
     exact Fin.ext (by simp only; omega)
 
+/-- For `5 ≤ n`, every diagram symmetry of `Dₙ` fixes every node `i` with `2 ≤ i`. -/
+private theorem apply_eq_self_of_mem_diagramSymmetry_D_of_two_le {n : ℕ} (hn : 5 ≤ n)
+    {σ : Equiv.Perm (Fin n)} (hσ : σ ∈ (D n).diagramSymmetry) (i : Fin n) (hi : 2 ≤ (i : ℕ)) :
+    σ i = i := by
+  have hd := apply_stem_eq_of_mem_diagramSymmetry_D hn hσ (i - 2) (by omega)
+  have hsub : (⟨2 + (i - 2), by omega⟩ : Fin n) = i := Fin.ext (by simp only; omega)
+  simpa only [hsub] using hd
+
 /-- A permutation of `Fin n` (`2 ≤ n`) fixing `2, …, n - 1` and `0` also fixes `1`. -/
 private theorem eq_one_of_apply_two_le_and_zero {n : ℕ} (hn : 2 ≤ n)
     {τ : Equiv.Perm (Fin n)} (hstem : ∀ i : Fin n, 2 ≤ (i : ℕ) → τ i = i)
@@ -281,10 +290,7 @@ type-`Dₙ` Cartan matrix if and only if it is the identity or the fork swap
 theorem mem_diagramSymmetry_D_iff_of_five_le {n : ℕ} (hn : 5 ≤ n) {σ : Equiv.Perm (Fin n)} :
     σ ∈ (D n).diagramSymmetry ↔ σ = 1 ∨ σ = graphPermD n (by omega) := by
   refine ⟨fun hσ ↦ ?_, ?_⟩
-  · have hstem (i : Fin n) (hi : 2 ≤ (i : ℕ)) : σ i = i := by
-      have hd := apply_stem_eq_of_mem_diagramSymmetry_D hn hσ (i - 2) (by omega)
-      have hsub : (⟨2 + (i - 2), by omega⟩ : Fin n) = i := Fin.ext (by simp only; omega)
-      simpa only [hsub] using hd
+  · have hstem := apply_eq_self_of_mem_diagramSymmetry_D_of_two_le hn hσ
     have hfork : (σ ⟨0, by omega⟩ : ℕ) = 0 ∨ (σ ⟨0, by omega⟩ : ℕ) = 1 := by
       by_contra h
       have hinj := σ.injective (hstem (σ ⟨0, by omega⟩) (by omega))
@@ -482,15 +488,15 @@ theorem cartanMatrix_E6_eq_zero_of_sameCycle {σ : Equiv.Perm (Fin 6)}
     · exact absurd rfl hne
     · fin_cases j <;> simp_all [cartanMatrix_E6, CartanMatrix.E]
 
-/-! ### Fixed nodes joined to fixed nodes -/
+/-! ### Nodes joined to fixed nodes -/
 
-/-- **Fixed nodes of a diagram symmetry of `Dₙ` of order at most two.** In type `Dₙ` with `4 ≤ n`,
-every node fixed by a diagram symmetry `σ` with `σ ^ 2 = 1` is joined in the Dynkin diagram to a
-node fixed by `σ`. The hypothesis `σ ^ 2 = 1` only restricts `D₄`, where a symmetry of order
-three fixes the central node `2` alone. -/
+/-- **Fixed neighbours for a diagram symmetry of `Dₙ` of order at most two.** In type `Dₙ` with
+`4 ≤ n`, every node is joined in the Dynkin diagram to a node fixed by a diagram symmetry `σ` with
+`σ ^ 2 = 1`. The hypothesis `σ ^ 2 = 1` only restricts `D₄`, where a symmetry of order three
+fixes the central node `2` alone. -/
 theorem exists_apply_eq_and_cartanMatrix_D_eq_neg_one {n : ℕ} (hn : 4 ≤ n)
-    {σ : Equiv.Perm (Fin n)} (hσ : σ ∈ (D n).diagramSymmetry) (hσ2 : σ ^ 2 = 1) {i : Fin n}
-    (hi : σ i = i) : ∃ j, σ j = j ∧ (D n).cartanMatrix i j = -1 := by
+    {σ : Equiv.Perm (Fin n)} (hσ : σ ∈ (D n).diagramSymmetry) (hσ2 : σ ^ 2 = 1) (i : Fin n) :
+    ∃ j, σ j = j ∧ (D n).cartanMatrix i j = -1 := by
   rcases eq_or_lt_of_le hn with rfl | hn5
   · have h2 : σ 2 = 2 := mem_diagramSymmetry_D4_iff.mp hσ
     by_cases hi2 : i = 2
@@ -500,11 +506,8 @@ theorem exists_apply_eq_and_cartanMatrix_D_eq_neg_one {n : ℕ} (hn : 4 ≤ n)
       obtain ⟨j, hj, hj2⟩ := key σ hσ2 h2
       exact ⟨j, hj, by fin_cases j <;> simp_all [cartanMatrix_D, CartanMatrix.D]⟩
     · exact ⟨2, h2, by fin_cases i <;> simp_all [cartanMatrix_D, CartanMatrix.D]⟩
-  · -- Both symmetries fix the stem, and every node is joined to a node of the stem.
-    have hstem (k : Fin n) (hk : 2 ≤ (k : ℕ)) : σ k = k := by
-      rcases (mem_diagramSymmetry_D_iff_of_five_le hn5).mp hσ with rfl | rfl
-      · rfl
-      · exact graphPermD_apply_of_ne_of_ne n (by omega) k (by omega) (by omega)
+  · -- Every symmetry fixes the stem, and every node is joined to a node of the stem.
+    have hstem := apply_eq_self_of_mem_diagramSymmetry_D_of_two_le hn5 hσ
     simp only [cartanMatrix_D, CartanMatrix.D_apply_eq_neg_one_iff]
     rcases lt_or_ge (i : ℕ) 2 with h | h
     · exact ⟨⟨2, by omega⟩, hstem _ le_rfl, .inr (.inl ⟨rfl, h⟩)⟩
