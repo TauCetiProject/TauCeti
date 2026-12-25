@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Inequalities.Opial.Beesack
 import Mathlib.Analysis.Calculus.Deriv.Shift
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Reparam
 
@@ -123,9 +122,7 @@ private theorem opial_split :
   have hdisj : Disjoint (Ioc 0 (h / 2)) (Ioc (h / 2) h) := Ioc_disjoint_Ioc_of_le le_rfl
   -- Reflect `(0, h / 2]` onto `[h / 2, h)`, which differs from `(h / 2, h]` by a null set.
   have hST : (fun y ↦ h - y) ⁻¹' Ico (h / 2) h = Ioc 0 (h / 2) := by
-    ext y
-    simp only [mem_preimage, mem_Ico, mem_Ioc]
-    constructor <;> intro hy <;> constructor <;> linarith [hy.1, hy.2]
+    rw [Set.preimage_const_sub_Ico, sub_self, sub_half]
   have hpres := Measure.measurePreserving_sub_left (volume : Measure ℝ) h
   have hemb := (MeasurableEquiv.subLeft h).measurableEmbedding
   have hrefl := hpres.setLIntegral_comp_preimage_emb hemb (fun x ↦ ‖f x * deriv f x‖ₑ)

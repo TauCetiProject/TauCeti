@@ -115,6 +115,47 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_and_sq_integral_le_
   simpa only [integral_congr_ae hfg, integral_congr_ae hf_sq, integral_congr_ae hg_sq]
     using sq_integral_mul_le_integral_sq_mul_integral_sq hf₂ hg₂
 
+/-- Equality in weighted Cauchy–Schwarz holds exactly when the product of the weight
+and the integrand is almost everywhere constant, with value `(∫ v) / (∫ w⁻¹)`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.sq_integral_eq_weighted_iff
+    {α : Type*} [MeasurableSpace α] {μ : Measure α} {v w : α → ℝ}
+    (hv : AEStronglyMeasurable v μ) (hpos : ∀ᵐ x ∂μ, 0 < w x)
+    (hE : Integrable (fun x ↦ w x * v x ^ 2) μ) (hinv : Integrable (fun x ↦ (w x)⁻¹) μ) :
+    (∫ x, v x ∂μ) ^ 2 = (∫ x, w x * v x ^ 2 ∂μ) * (∫ x, (w x)⁻¹ ∂μ) ↔
+      ∀ᵐ x ∂μ, w x * v x = (∫ t, v t ∂μ) / ∫ t, (w t)⁻¹ ∂μ := by
+  by_cases hμ : μ = 0
+  · simp [hμ]
+  have hL : (∫ x, (w x)⁻¹ ∂μ) ≠ 0 := by
+    intro hz
+    have ha := (integral_eq_zero_iff_of_nonneg_ae
+      (hpos.mono fun _ hx ↦ (inv_pos.mpr hx).le) hinv).mp hz
+    have hfalse : ∀ᵐ _ ∂μ, False :=
+      (hpos.and ha).mono fun _ hx ↦ (inv_pos.mpr hx.1).ne' hx.2
+    rw [Filter.eventually_false_iff_eq_bot, ae_eq_bot] at hfalse
+    exact hμ hfalse
+  have hi := (hv.integrable_and_sq_integral_le_weighted hpos hE hinv).1
+  let k := (∫ x, v x ∂μ) / ∫ x, (w x)⁻¹ ∂μ
+  have hexp : (fun x ↦ (w x * v x - k) ^ 2 / w x) =ᵐ[μ]
+      fun x ↦ w x * v x ^ 2 - 2 * k * v x + k ^ 2 * (w x)⁻¹ :=
+    hpos.mono fun x hx ↦ by
+      dsimp only
+      field_simp
+      ring
+  have hsub : Integrable (fun x ↦ w x * v x ^ 2 - 2 * k * v x) μ := hE.sub (hi.const_mul (2 * k))
+  have hint := (hsub.add (hinv.const_mul (k ^ 2))).congr hexp.symm
+  have hzero := integral_eq_zero_iff_of_nonneg_ae
+    (hpos.mono fun _ hx ↦ div_nonneg (sq_nonneg _) hx.le) hint
+  rw [integral_congr_ae hexp, integral_add hsub (hinv.const_mul _),
+    integral_sub hE (hi.const_mul _), integral_const_mul, integral_const_mul] at hzero
+  refine Iff.trans ?_ (hzero.trans ?_)
+  · unfold k
+    generalize (∫ x, (w x)⁻¹ ∂μ) = L at hL ⊢
+    field_simp
+    constructor <;> intro h <;> linarith
+  · apply Filter.eventually_congr
+    filter_upwards [hpos] with x hx
+    simp [div_eq_zero_iff, hx.ne', sub_eq_zero, k]
+
 /-- Cauchy--Schwarz for a real-valued set integral over a set of finite measure, in squared form.
 Only `f²` needs to be integrable on `S`. -/
 theorem sq_setIntegral_le_measureReal_mul_setIntegral_sq {Ω : Type*} [MeasurableSpace Ω]

@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
-public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
@@ -48,25 +46,31 @@ theorem enorm_mul_deriv_le_of_eq_zero (hf : AbsolutelyContinuousOnInterval f a b
   exact ENNReal.ofReal_le_ofReal
     (mul_le_mul_of_nonneg_right (abs_le_integral_abs_deriv_of_eq_zero hf hfa hx) (abs_nonneg _))
 
-/-- The second step of Mallows' proof: `∫ₐᵇ H |f'| = H(b)² / 2`. -/
-theorem lintegral_ofReal_integral_mul_abs_deriv_eq (hab : a ≤ b)
-    (hf : IntervalIntegrable (deriv f) volume a b) :
-    ∫⁻ x in Ioc a b, ENNReal.ofReal ((∫ t in a..x, |deriv f t|) * |deriv f x|) =
-      ENNReal.ofReal ((∫ t in a..b, |deriv f t|) ^ 2 / 2) := by
-  have hint : IntervalIntegrable (fun t ↦ |deriv f t|) volume a b := hf.abs
-  have hHH : ∫ x in a..b, (∫ t in a..x, |deriv f t|) * |deriv f x| =
-      (∫ t in a..b, |deriv f t|) ^ 2 / 2 := by
-    have h := hint.integral_mul_pow_integral 1
+end AbsolutelyContinuousOnInterval
+
+/-- The lower integral of a nonnegative function times its primitive is half the square
+of its integral. -/
+theorem IntervalIntegrable.lintegral_ofReal_integral_mul_eq {a b : ℝ} {g : ℝ → ℝ}
+    (hg : IntervalIntegrable g volume a b) (hab : a ≤ b)
+    (hn : 0 ≤ᵐ[volume.restrict (Ioc a b)] g) :
+    ∫⁻ x in Ioc a b, ENNReal.ofReal ((∫ t in a..x, g t) * g x) =
+      ENNReal.ofReal ((∫ t in a..b, g t) ^ 2 / 2) := by
+  have hHH : ∫ x in a..b, (∫ t in a..x, g t) * g x = (∫ t in a..b, g t) ^ 2 / 2 := by
+    have h := hg.integral_mul_pow_integral 1
     norm_num only [pow_one] at h
-    simp_rw [mul_comm _ |deriv f _|, h]
-  have hHi : IntervalIntegrable (fun x ↦ (∫ t in a..x, |deriv f t|) * |deriv f x|) volume a b :=
-    hint.continuousOn_mul (hint.absolutelyContinuousOnInterval_intervalIntegral
+    simp_rw [mul_comm _ (g _), h]
+  have hHi : IntervalIntegrable (fun x ↦ (∫ t in a..x, g t) * g x) volume a b :=
+    hg.continuousOn_mul (hg.absolutelyContinuousOnInterval_intervalIntegral
       left_mem_uIcc).continuousOn
-  rw [← hHH, intervalIntegral.integral_of_le hab, ofReal_integral_eq_lintegral_ofReal
-    ((intervalIntegrable_iff_integrableOn_Ioc_of_le hab).1 hHi)]
-  refine (ae_restrict_mem measurableSet_Ioc).mono fun x hx ↦ ?_
-  exact mul_nonneg (intervalIntegral.integral_nonneg hx.1.le fun t _ ↦ abs_nonneg _)
-    (abs_nonneg _)
+  rw [← hHH, intervalIntegral.integral_of_le hab, ofReal_integral_eq_lintegral_ofReal hHi.1]
+  filter_upwards [ae_restrict_mem measurableSet_Ioc, hn] with x hx hnx
+  rw [intervalIntegral.integral_of_le hx.1.le]
+  exact mul_nonneg (integral_nonneg_of_ae
+    (ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right hx.2) hn)) hnx
+
+namespace AbsolutelyContinuousOnInterval
+
+variable {f : ℝ → ℝ} {a b : ℝ}
 
 /-- **Mallows' bound.** If `f` is absolutely continuous on `[a, b]` and `f a = 0`, then
 `∫ₐᵇ |f f'| ≤ (∫ₐᵇ |f'|)² / 2`, the left side being a lower integral over `(a, b]`. -/
@@ -78,6 +82,7 @@ theorem lintegral_enorm_mul_deriv_le (hf : AbsolutelyContinuousOnInterval f a b)
   · simp [Ioc_eq_empty (not_lt.2 hab.le)]
   exact (setLIntegral_mono' measurableSet_Ioc fun _ hx ↦
     enorm_mul_deriv_le_of_eq_zero hf hfa (Ioc_subset_Icc_self hx)).trans_eq
-      (lintegral_ofReal_integral_mul_abs_deriv_eq hab hf.intervalIntegrable_deriv)
+      (hf.intervalIntegrable_deriv.abs.lintegral_ofReal_integral_mul_eq hab
+        (Eventually.of_forall fun _ ↦ abs_nonneg _))
 
 end AbsolutelyContinuousOnInterval
