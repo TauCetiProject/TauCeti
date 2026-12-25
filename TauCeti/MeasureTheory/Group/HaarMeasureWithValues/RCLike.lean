@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Real
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
 
 /-!
 # Integrals against scalar-valued Haar measures as Bochner integrals

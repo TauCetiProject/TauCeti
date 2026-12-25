@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Real
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
+import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
 
 /-!
 # Real-valued Haar measures from Haar measures
@@ -25,13 +26,6 @@ public section
 
 open MeasureTheory TopologicalSpace
 open scoped Pointwise
-
-/-- A compact open subgroup has nonzero real volume for every measure that is finite on compact sets
-and positive on nonempty open sets, in particular for a Haar measure. -/
-theorem OpenSubgroup.measureReal_ne_zero {G : Type*} [Group G] [TopologicalSpace G]
-    [MeasurableSpace G] (U : OpenSubgroup G) (hU : IsCompact (U : Set G)) (m : Measure G)
-    [IsFiniteMeasureOnCompacts m] [m.IsOpenPosMeasure] : m.real (U : Set G) ≠ 0 :=
-  (measureReal_ne_zero_iff hU.measure_lt_top.ne).2 (U.isOpen.measure_ne_zero m ⟨1, U.one_mem⟩)
 
 namespace TauCeti.HaarMeasureWithValues
 
