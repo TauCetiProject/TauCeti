@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Noetherian.Defs
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Ideal.Operations
+import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.Noetherian.Basic
 import Mathlib.RingTheory.TensorProduct.Finite
@@ -57,6 +58,8 @@ the base field.
   is finitely generated over `R`.
 * `Ideal.moduleFinite_quotient_pow`: the powers of a finitely generated ideal with module-finite
   quotient have module-finite quotients.
+* `Ideal.finite_map_mk_pow`: the ideals `I / I ^ s` of `R ⧸ I ^ s` are finite when `I` is a finitely
+  generated abelian group and `n I ⊆ I ^ 2` for some `n ≠ 0`.
 * `Ideal.fg_of_le_of_finite_quotient`: over a noetherian base, an ideal containing a finitely
   generated ideal with module-finite quotient is finitely generated.
 
@@ -302,3 +305,40 @@ theorem fg_of_le_of_finite_quotient {A R : Type*} [CommRing A] [CommRing R] [Alg
   rwa [Submodule.ker_mkQ, inf_eq_right.mpr hJI]
 
 end Ideal
+
+/-- **Finiteness of `I / I ^ s`.** Let `I` be an ideal of a commutative ring that is finitely
+generated as an abelian group, and suppose that `n I ⊆ I ^ 2` for some integer `n ≠ 0`. Then
+`n ^ s I ⊆ I ^ (s + 1)`, so the image `I / I ^ s` of `I` in `R ⧸ I ^ s` is finite for every `s`.
+The quotient `R ⧸ I` may be infinite. -/
+theorem Ideal.finite_map_mk_pow {R : Type*} [CommRing R] {I : Ideal R} [Module.Finite ℤ I]
+    {n : ℕ} (hn : n ≠ 0) (h : ∀ x ∈ I, (n : R) * x ∈ I ^ 2) (s : ℕ) :
+    Finite (I.map (Ideal.Quotient.mk (I ^ s))) := by
+  have key (s : ℕ) : Ideal.span {(n : R)} ^ s * I ≤ I ^ (s + 1) := by
+    induction s with
+    | zero => simp
+    | succ s ih =>
+      calc Ideal.span {(n : R)} ^ (s + 1) * I
+          = Ideal.span {(n : R)} ^ s * I * Ideal.span {(n : R)} := by ring
+        _ ≤ I ^ (s + 1) * Ideal.span {(n : R)} := Ideal.mul_mono_left ih
+        _ = I ^ s * (Ideal.span {(n : R)} * I) := by ring
+        _ ≤ I ^ s * I ^ 2 := Ideal.mul_mono_right (Ideal.span_singleton_mul_le_iff.2 h)
+        _ = I ^ (s + 1 + 1) := by ring
+  -- The reduction `I → I / I ^ s` is onto, and `n ^ s` kills its target.
+  let f : I →ₗ[ℤ] I.map (Ideal.Quotient.mk (I ^ s)) :=
+    (((Ideal.Quotient.mk (I ^ s)).toAddMonoidHom.comp I.toAddSubgroup.subtype).codRestrict
+      (I.map (Ideal.Quotient.mk (I ^ s))).toAddSubgroup
+      fun x ↦ Ideal.mem_map_of_mem _ x.property).toIntLinearMap
+  have hf (x : I) : (f x : R ⧸ I ^ s) = Ideal.Quotient.mk (I ^ s) x := rfl
+  have hsurj : Function.Surjective f := by
+    rintro ⟨y, hy⟩
+    obtain ⟨x, hx, rfl⟩ := (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).1 hy
+    exact ⟨⟨x, hx⟩, Subtype.ext (hf _)⟩
+  have := Module.Finite.of_surjective f hsurj
+  refine Module.finite_of_fg_torsion _ fun {y} ↦ ?_
+  obtain ⟨x, rfl⟩ := hsurj y
+  refine ⟨⟨(n ^ s : ℕ), mem_nonZeroDivisors_of_ne_zero (by exact_mod_cast pow_ne_zero s hn)⟩, ?_⟩
+  have hx : ((n ^ s : ℕ) : ℤ) • (x : R) ∈ I ^ s := by
+    simpa [zsmul_eq_mul] using Ideal.pow_le_pow_right s.le_succ
+      (key s (Ideal.mul_mem_mul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) s) x.property))
+  rw [Submonoid.mk_smul, ← map_zsmul]
+  exact Subtype.ext ((hf _).trans (Ideal.Quotient.eq_zero_iff_mem.2 hx))

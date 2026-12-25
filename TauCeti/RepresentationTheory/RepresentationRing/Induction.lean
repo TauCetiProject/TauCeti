@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Character
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Projection
-public import TauCeti.RepresentationTheory.RepresentationRing.Restriction
+public import TauCeti.RepresentationTheory.RepresentationRing.Finrank
 
 /-!
 # Induction is a homomorphism of modules over the representation ring
@@ -64,6 +64,7 @@ same caveat is recorded there.
   `Ind (x · Res y) = (Ind x) · y`; induction is a homomorphism of `R(G)`-modules.
 * `TauCeti.repRingCharacter_repRingInd`: the character of an induced virtual representation is the
   induced class function of its character.
+* `TauCeti.repRingFinrank_repRingInd`: induction multiplies the virtual dimension by the index.
 * `TauCeti.mem_repRingIndIdeal_iff`: membership in that ideal is being induced.
 
 ## References
@@ -110,6 +111,15 @@ theorem repRingCharacter_repRingInd (x : repRing k S) :
     (g := (Subgroup.indClassFunAddHom S).comp (repRingCharacter k S).toAddMonoidHom)
     fun A => by simp [Subgroup.indClassFun_ofFDRep_character]) x
   simpa using h
+
+/-- **Induction multiplies the virtual dimension by the index** of the subgroup. -/
+@[simp]
+theorem repRingFinrank_repRingInd (x : repRing k S) :
+    repRingFinrank k G (repRingInd k S x) = S.index * repRingFinrank k S x := by
+  have h := SplitK0.hom_ext (f := (repRingFinrank k G).toAddMonoidHom.comp (repRingInd k S))
+    (g := (AddMonoidHom.mulLeft (S.index : ℤ)).comp (repRingFinrank k S).toAddMonoidHom)
+    fun A => by simp
+  exact congr($h x)
 
 end Definition
 

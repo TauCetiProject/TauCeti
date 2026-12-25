@@ -39,6 +39,19 @@ to identify the kernels of the evaluations on `AdicCompletion I M` with the subm
   `R`-module `M`, the adic module topology on `AdicCompletion I M` is the initial topology of
   the evaluations into the discrete quotients `M ⧸ I ^ n • ⊤`.
 
+* `AdicCompletion.isClosedEmbedding_eval`: with this topology `AdicCompletion I M` is a closed
+  subspace of the product of the discrete quotients `M ⧸ I ^ n • ⊤`.
+
+* `AdicCompletion.isCompact_setOf_forall_eval_mem`,
+  `AdicCompletion.isCompact_setOf_forall_evalₐ_mem`: prescribing finitely many values in each of
+  these quotients cuts out a compact subset. The quotients themselves may be infinite.
+
+* `AdicCompletion.evalOneₐ_eq_zero_iff_forall`: the kernel of the projection onto `R ⧸ I` is the
+  inverse limit of the ideals `I / I ^ n`.
+
+* `AdicCompletion.ker_evalOneₐ`: for a finitely generated ideal, `I · AdicCompletion I R` is the
+  kernel of the projection onto `R ⧸ I`.
+
 ## References
 
 * N. Bourbaki, *Commutative Algebra*, Chapter III, §2, no. 12.
@@ -118,5 +131,89 @@ theorem t2Space_adicModuleTopology :
   by_contra! h
   exact hx <| IsHausdorff.haus' (I := I) x fun n ↦ SModEq.zero.mpr <|
     h _ ((I.hasBasis_nhds_zero_adicModule (M := AdicCompletion I M)).mem_of_mem (i := n) trivial)
+
+/-! ### Compactness -/
+
+/-- For a finitely generated ideal, the evaluations embed the completion as a closed subspace of
+the product of the discrete quotients `M ⧸ I ^ n • ⊤`: the compatible families. -/
+theorem isClosedEmbedding_eval (fg : I.FG) :
+    letI := I.adicModuleTopology (AdicCompletion I M)
+    letI (n : ℕ) : TopologicalSpace (M ⧸ (I ^ n • ⊤ : Submodule R M)) := ⊥
+    Topology.IsClosedEmbedding fun (x : AdicCompletion I M) (n : ℕ) ↦ eval I M n x := by
+  let := I.adicModuleTopology (AdicCompletion I M)
+  let (n : ℕ) : TopologicalSpace (M ⧸ (I ^ n • ⊤ : Submodule R M)) := ⊥
+  have (n : ℕ) : DiscreteTopology (M ⧸ (I ^ n • ⊤ : Submodule R M)) := ⟨rfl⟩
+  refine ⟨⟨⟨?_⟩, fun x y h ↦ ext fun n ↦ congrFun h n⟩, ?_⟩
+  · rw [adicModuleTopology_eq_iInf_induced_eval M fg, Pi.topologicalSpace, induced_iInf]
+    simp only [induced_compose, Function.comp_def]
+  · have : Set.range (fun (x : AdicCompletion I M) (n : ℕ) ↦ eval I M n x) =
+        ⋂ (m : ℕ) (n : ℕ) (h : m ≤ n), {f | transitionMap I M h (f n) = f m} := by
+      ext f
+      simp only [Set.mem_range, Set.mem_iInter, Set.mem_ofPred_eq]
+      exact ⟨by rintro ⟨x, rfl⟩ m n h; exact x.property h,
+        fun h ↦ ⟨⟨f, fun {m n} hmn ↦ h m n hmn⟩, rfl⟩⟩
+    rw [this]
+    exact isClosed_iInter fun m ↦ isClosed_iInter fun n ↦ isClosed_iInter fun h ↦
+      isClosed_eq (continuous_of_discreteTopology.comp (continuous_apply n)) (continuous_apply m)
+
+/-- For a finitely generated ideal, prescribing a finite set of values for every reduction cuts out
+a compact subset of the completion. -/
+theorem isCompact_setOf_forall_eval_mem (fg : I.FG)
+    {K : ∀ n : ℕ, Set (M ⧸ (I ^ n • ⊤ : Submodule R M))} (hK : ∀ n, (K n).Finite) :
+    @IsCompact _ (I.adicModuleTopology _) {x : AdicCompletion I M | ∀ n, eval I M n x ∈ K n} := by
+  let := I.adicModuleTopology (AdicCompletion I M)
+  let (n : ℕ) : TopologicalSpace (M ⧸ (I ^ n • ⊤ : Submodule R M)) := ⊥
+  convert (isClosedEmbedding_eval (M := M) fg).isCompact_preimage
+    (isCompact_univ_pi fun n ↦ (hK n).isCompact) using 1
+  ext x
+  simp
+
+/-- For a finitely generated ideal `I`, the kernel of the projection of the completion onto `R ⧸ I`
+is the extended ideal `I · AdicCompletion I R`. -/
+theorem ker_evalOneₐ (fg : I.FG) :
+    RingHom.ker (evalOneₐ I : AdicCompletion I R →+* R ⧸ I) =
+      I.map (algebraMap R (AdicCompletion I R)) := by
+  have h := ker_evalₐ_eq_map_pow fg 1
+  simp only [pow_one (I.map _), Ideal.map_pow] at h
+  rw [← h]
+  ext x
+  rw [RingHom.mem_ker, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe, ← factorₐ_evalₐ_one]
+  exact map_eq_zero_iff _ (Ideal.quotEquivOfEq (pow_one I)).injective
+
+/-- **The kernel of the projection onto `R ⧸ I` is the inverse limit of the `I / I ^ n`**: an
+element of the completion vanishes modulo `I` if and only if each of its reductions lies in the
+ideal `I / I ^ n` of `R ⧸ I ^ n`. -/
+theorem evalOneₐ_eq_zero_iff_forall {x : AdicCompletion I R} :
+    evalOneₐ I x = 0 ↔ ∀ n, evalₐ I n x ∈ I.map (Ideal.Quotient.mk (I ^ n)) := by
+  refine ⟨fun hx n ↦ ?_, fun h ↦ ?_⟩
+  · obtain rfl | hn := n.eq_zero_or_pos
+    · have : Subsingleton (R ⧸ I ^ 0) := Ideal.Quotient.subsingleton_iff.2 (by simp)
+      exact Subsingleton.elim 0 (evalₐ I 0 x) ▸ zero_mem _
+    obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (evalₐ I n x)
+    have hr₁ := evalOneₐ_eq_mk_of_evalₐ_one (evalₐ_eq_mk_of_le hn hr.symm)
+    rw [← hr]
+    exact Ideal.mem_map_of_mem _ (Ideal.Quotient.eq_zero_iff_mem.1 (hr₁.symm.trans hx))
+  · have h₁ : I.map (Ideal.Quotient.mk (I ^ 1)) = ⊥ := by
+      rw [Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker, pow_one]
+    have h₂ : evalₐ I 1 x = 0 := by simpa [h₁] using h 1
+    rw [← factorₐ_evalₐ_one, h₂, _root_.map_zero]
+
+/-- For a finitely generated ideal `I` of `R`, prescribing a finite set of values in every quotient
+`R ⧸ I ^ n` cuts out a compact subset of `AdicCompletion I R` for its adic topology. The quotients
+themselves may be infinite, in which case `AdicCompletion I R` is not compact. -/
+theorem isCompact_setOf_forall_evalₐ_mem (fg : I.FG) {K : ∀ n : ℕ, Set (R ⧸ I ^ n)}
+    (hK : ∀ n, (K n).Finite) :
+    @IsCompact _ (I.map (algebraMap R (AdicCompletion I R))).adicTopology
+      {x : AdicCompletion I R | ∀ n, evalₐ I n x ∈ K n} := by
+  rw [Ideal.adicTopology_map_algebraMap]
+  have e (n : ℕ) : (I ^ n • ⊤ : Ideal R) = I ^ n := by simp
+  convert isCompact_setOf_forall_eval_mem (M := R) fg
+    (K := fun n ↦ Ideal.quotEquivOfEq (e n) ⁻¹' K n)
+    fun n ↦ (hK n).preimage (RingEquiv.injective _).injOn using 1
+  ext x
+  refine forall_congr' fun n ↦ ?_
+  rw [Set.mem_preimage, ← factor_eval_eq_evalₐ I x (e n).le]
+  -- `Ideal.quotEquivOfEq` is the factor map.
+  rfl
 
 end AdicCompletion
