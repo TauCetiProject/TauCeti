@@ -6,64 +6,81 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.GroupTheory.Index.Comap
 
 /-!
 # Counting torsion in a quotient
 
-Let `H` be a subgroup of an additive commutative group `G`. The class of `x` in `G ⧸ H` is killed
-by `n` exactly when `n • x ∈ H`, so the preimage in `G` of the `n`-torsion of `G ⧸ H` has
-`#H · #(G ⧸ H)[n]` elements. If `H` is killed by `m`, that preimage lies in `G[m n]`, and if `H` is
-the whole `m`-torsion `G[m]` it is equal to `G[m n]`.
+Let `N` be a submodule of a module `M` over a commutative ring. The class of `x` in `M ⧸ N` is
+killed by `b` exactly when `b • x ∈ N`, so the preimage in `M` of the `b`-torsion of `M ⧸ N` has
+`#N · #(M ⧸ N)[b]` elements. If `N` is killed by `a`, that preimage lies in `M[a b]`, and if `N` is
+the whole `a`-torsion `M[a]` it is equal to `M[a b]`. The case of the ring `ℤ` is also stated for
+subgroups of an additive commutative group.
 
 ## Main results
 
-* `QuotientAddGroup.mk_mem_torsionBy_iff`: the class of `x` in `G ⧸ H` is `n`-torsion if and only if
-  `n • x ∈ H`.
-* `AddSubgroup.natCard_mul_natCard_torsionBy_quotient_le`: `#H · #(G ⧸ H)[n] ≤ #G[m n]` for
-  `H ≤ G[m]`, when `G[m n]` is finite.
-* `AddSubgroup.natCard_torsionBy_mul_natCard_torsionBy_quotient`:
-  `#G[m] · #(G ⧸ G[m])[n] = #G[m n]`.
+* `Submodule.natCard_mul_natCard_torsionBy_quotient_le`: `#N · #(M ⧸ N)[b] ≤ #M[a b]` for
+  `N ≤ M[a]`, when `M[a b]` is finite.
+* `Submodule.natCard_torsionBy_mul_natCard_torsionBy_quotient`:
+  `#M[a] · #(M ⧸ M[a])[b] = #M[a b]`.
+* `AddSubgroup.natCard_mul_natCard_torsionBy_quotient_le`,
+  `AddSubgroup.natCard_torsionBy_mul_natCard_torsionBy_quotient`: the same for subgroups of an
+  additive commutative group and integers.
 -/
 
 public section
 
-variable {G : Type*} [AddCommGroup G]
+namespace Submodule
 
-namespace QuotientAddGroup
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
-/-- The class of `x` in `G ⧸ H` is killed by `n` if and only if `n • x ∈ H`. -/
-theorem mk_mem_torsionBy_iff {H : AddSubgroup G} {n : ℤ} {x : G} :
-    (x : G ⧸ H) ∈ AddSubgroup.torsionBy (G ⧸ H) n ↔ n • x ∈ H :=
-  (Submodule.mem_torsionBy_iff _ _).trans <| by
-    rw [← mk_zsmul, eq_zero_iff]
+/-- The preimage in `M` of a submodule `K` of the quotient `M ⧸ N` has `#N · #K` elements. -/
+private theorem natCard_comap_mkQ (N : Submodule R M) (K : Submodule R (M ⧸ N)) :
+    Nat.card (K.comap N.mkQ) = Nat.card N * Nat.card K :=
+  AddSubgroup.natCard_comap_mk' (H := N.toAddSubgroup) K.toAddSubgroup
 
-end QuotientAddGroup
+/-- If `N` is killed by `a`, an element killed by `b` modulo `N` is killed by `a * b`:
+`#N · #(M ⧸ N)[b] ≤ #M[a b]`. -/
+theorem natCard_mul_natCard_torsionBy_quotient_le {N : Submodule R M} {a b : R}
+    [Finite (torsionBy R M (a * b))] (hN : N ≤ torsionBy R M a) :
+    Nat.card N * Nat.card (torsionBy R (M ⧸ N) b) ≤ Nat.card (torsionBy R M (a * b)) := by
+  rw [← natCard_comap_mkQ]
+  refine Nat.card_mono (Set.toFinite (torsionBy R M (a * b) : Set M)) fun x hx ↦
+    (mem_torsionBy_iff _ _).2 ?_
+  rw [mul_smul]
+  exact (mem_torsionBy_iff _ _).1 (hN (Quotient.mk_mem_torsionBy_iff.1 hx))
+
+/-- Modulo the whole `a`-torsion, the elements killed by `b` are the classes of the elements killed
+by `a * b`: `#M[a] · #(M ⧸ M[a])[b] = #M[a b]`. -/
+theorem natCard_torsionBy_mul_natCard_torsionBy_quotient (a b : R) :
+    Nat.card (torsionBy R M a) * Nat.card (torsionBy R (M ⧸ torsionBy R M a) b) =
+      Nat.card (torsionBy R M (a * b)) := by
+  rw [← natCard_comap_mkQ]
+  congr 2
+  ext x
+  rw [mem_comap, mkQ_apply, Quotient.mk_mem_torsionBy_iff, mem_torsionBy_iff, mem_torsionBy_iff,
+    mul_smul]
+
+end Submodule
 
 namespace AddSubgroup
+
+variable {G : Type*} [AddCommGroup G]
 
 /-- If `H` is killed by `m`, an element killed by `n` modulo `H` is killed by `m * n`:
 `#H · #(G ⧸ H)[n] ≤ #G[m n]`. -/
 theorem natCard_mul_natCard_torsionBy_quotient_le {H : AddSubgroup G} {m n : ℤ}
     [Finite (torsionBy G (m * n))] (hH : H ≤ torsionBy G m) :
-    Nat.card H * Nat.card (torsionBy (G ⧸ H) n) ≤ Nat.card (torsionBy G (m * n)) := by
-  rw [← natCard_comap_mk']
-  refine card_le_of_le fun x hx ↦ (Submodule.mem_torsionBy_iff _ _).2 ?_
-  rw [mul_smul]
-  exact (Submodule.mem_torsionBy_iff _ _).1 (hH (QuotientAddGroup.mk_mem_torsionBy_iff.1 hx))
+    Nat.card H * Nat.card (torsionBy (G ⧸ H) n) ≤ Nat.card (torsionBy G (m * n)) :=
+  have : Finite (Submodule.torsionBy ℤ G (m * n)) := ‹Finite (torsionBy G (m * n))›
+  Submodule.natCard_mul_natCard_torsionBy_quotient_le (N := H.toIntSubmodule) hH
 
 /-- Modulo the whole `m`-torsion, the elements killed by `n` are the classes of the elements killed
 by `m * n`: `#G[m] · #(G ⧸ G[m])[n] = #G[m n]`. -/
 theorem natCard_torsionBy_mul_natCard_torsionBy_quotient (m n : ℤ) :
     Nat.card (torsionBy G m) * Nat.card (torsionBy (G ⧸ torsionBy G m) n) =
-      Nat.card (torsionBy G (m * n)) := by
-  rw [← natCard_comap_mk']
-  congr 2
-  ext x
-  rw [mem_comap, QuotientAddGroup.mk'_apply,
-    QuotientAddGroup.mk_mem_torsionBy_iff]
-  exact (Submodule.mem_torsionBy_iff _ _).trans <| by
-    rw [← mul_smul]
-    exact (Submodule.mem_torsionBy_iff _ _).symm
+      Nat.card (torsionBy G (m * n)) :=
+  Submodule.natCard_torsionBy_mul_natCard_torsionBy_quotient (R := ℤ) (M := G) m n
 
 end AddSubgroup
