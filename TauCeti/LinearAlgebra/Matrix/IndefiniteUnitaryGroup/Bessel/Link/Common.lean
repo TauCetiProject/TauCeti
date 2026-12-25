@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Link.LinkedPart
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.LinkMetric
 
 /-!
 # The common link of two isometries
@@ -19,9 +20,12 @@ agree, and its corank in `X₀^γ` is at most the corank of `link γ ∩ link γ
 
 ## Main results
 
-All results below but `TauCeti.mem_besselCommonLink_iff_exists` assume that `diag(1_κ, N)` is
-anisotropic.
+The results from `TauCeti.mem_besselCommonLink_iff` on, except `TauCeti.besselCommonLink_le_inf`,
+assume that `diag(1_κ, N)` is anisotropic.
 
+* `TauCeti.ker_zRowBlockDiagonal_middleGram`: for `N ≠ 0`, the pairs without `z`-coordinates are
+  the kernel of two copies of the `z`-row of `diag(1_κ, -N)`.
+* `TauCeti.besselCommonLink_comm`: the common link is symmetric in `γ` and `γ'`.
 * `TauCeti.mem_besselCommonLink_iff`: `v` is in the common link exactly when `v ∈ X₀^γ` and
   `Υ_γ v = Υ_γ' v`.
 * `TauCeti.besselCommonLink_self`, `TauCeti.besselCommonLink_le_inf`: the common link of `γ` with
@@ -39,7 +43,7 @@ Adapted from `New.commonLink` (`src/New/Spanning/Unfolding/Terms.lean`) and from
 https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, Copyright
 2026 Anthropic, PBC), which descends from lsernau/grh-lean. The source states the condition on the
 `z`-coordinates as the kernel of two copies of the `z`-row of `diag(1_κ, -N)`; for `N ≠ 0` this is
-the space `besselPairZKer`.
+the space `besselPairZKer` (`TauCeti.ker_zRowBlockDiagonal_middleGram`).
 -/
 
 public section
@@ -64,6 +68,14 @@ theorem mem_besselPairZKer_iff {p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → K} :
     p ∈ besselPairZKer K κ ↔ p (.inl (.inr ())) = 0 ∧ p (.inr (.inr ())) = 0 := by
   simp only [besselPairZKer, Submodule.mem_inf, LinearMap.mem_ker, LinearMap.proj_apply]
 
+omit [StarRing K] in
+/-- For `N ≠ 0`, the pairs without `z`-coordinates are the kernel of the block diagonal matrix with
+the `z`-row of `diag(1_κ, -N)` in each copy. -/
+theorem ker_zRowBlockDiagonal_middleGram (hN : N ≠ 0) :
+    LinearMap.ker (zRowBlockDiagonal (middleGram (κ := κ) N)).mulVecLin = besselPairZKer K κ := by
+  ext p
+  simp [mem_besselPairZKer_iff, funext_iff, mulVec, dotProduct, Fintype.sum_sum_type, hN]
+
 variable (N) in
 /-- The *common link* of `γ` and `γ'`: the `X₀`-parts of the first vectors of the pairs that lie in
 the links of both `γ` and `γ'` and have no `z`-coordinates. -/
@@ -86,6 +98,13 @@ theorem mem_besselCommonLink_iff_exists
   · rintro ⟨p, hp, hp', hz, hv⟩
     refine ⟨p, ⟨⟨hp, hp'⟩, hz⟩, funext fun i ↦ ?_⟩
     simp only [LinearMap.funLeft_apply, Function.comp_apply, hv]
+
+/-- The common link is symmetric in `γ` and `γ'`. -/
+theorem besselCommonLink_comm (γ γ' : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :
+    besselCommonLink N γ γ' = besselCommonLink N γ' γ := by
+  rw [besselCommonLink, besselCommonLink, inf_comm (splitLink _ _)]
+
+section Anisotropic
 
 variable (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0)
   (γ γ' : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
@@ -131,15 +150,6 @@ theorem mem_besselCommonLink_iff {v : κ → K} :
 theorem besselCommonLink_self : besselCommonLink N γ γ = besselLinkedX₀ N γ :=
   Submodule.ext fun _ ↦ (mem_besselCommonLink_iff hpos γ γ).trans (and_iff_left rfl)
 
-/-- If the form of `X₀ ⊥ K z⁺` is anisotropic, the common link of `γ` and `γ'` lies in
-`X₀^γ ∩ X₀^γ'`. -/
-theorem besselCommonLink_le_inf :
-    besselCommonLink N γ γ' ≤ besselLinkedX₀ N γ ⊓ besselLinkedX₀ N γ' := fun v hv ↦ by
-  obtain ⟨h, heq⟩ := (mem_besselCommonLink_iff hpos γ γ').1 hv
-  refine ⟨h, mem_besselLinkedX₀_iff.2 ?_⟩
-  rw [← heq]
-  exact mem_besselLinkedX₀_iff.1 h
-
 /-- If the form of `X₀ ⊥ K z⁺` is anisotropic, the common link has the dimension of the space of
 pairs that lie in both links and have no `z`-coordinates. -/
 theorem finrank_besselCommonLink :
@@ -178,5 +188,20 @@ theorem finrank_besselLinkedX₀_add_finrank_inf_le :
   rw [← Submodule.finrank_sup_add_finrank_inf_eq,
     show L ⊓ besselPairZKer K κ ⊓ (L ⊓ L') = L ⊓ L' ⊓ besselPairZKer K κ by order]
   omega
+
+end Anisotropic
+
+/-- The common link of `γ` and `γ'` lies in `X₀^γ ∩ X₀^γ'`. If the form of `X₀ ⊥ K z⁺` is
+isotropic, both linked parts are `X₀`. -/
+theorem besselCommonLink_le_inf (γ γ' : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :
+    besselCommonLink N γ γ' ≤ besselLinkedX₀ N γ ⊓ besselLinkedX₀ N γ' := by
+  by_cases hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0
+  swap
+  · simp [besselLinkedX₀_eq_top_of_not_anisotropic hpos]
+  intro v hv
+  obtain ⟨h, heq⟩ := (mem_besselCommonLink_iff hpos γ γ').1 hv
+  refine ⟨h, mem_besselLinkedX₀_iff.2 ?_⟩
+  rw [← heq]
+  exact mem_besselLinkedX₀_iff.1 h
 
 end TauCeti

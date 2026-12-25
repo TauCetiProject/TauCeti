@@ -23,8 +23,8 @@ has `γ⁻¹ y` (`TauCeti.mem_besselFramePerp_iff_apply_eq_zero`); so `Υ_γ` se
 
 ## Main results
 
-All results but the definition of `X₀^γ` and the two results `X₀^γ = X₀` assume that
-`diag(1_κ, N)` is anisotropic.
+All results but the definition of `X₀^γ` and the results `X₀^γ = X₀` assume that `diag(1_κ, N)`
+is anisotropic.
 
 * `TauCeti.besselLinkIsometry_apply_of_mem_besselFramePerp`: `Υ_γ y₀ = (γ⁻¹ y)₀` for `y`
   orthogonal to `f` and `γ f`.
@@ -32,6 +32,8 @@ All results but the definition of `X₀^γ` and the two results `X₀^γ = X₀`
   for `y = γ f c` with products `(0, …, 0, c')` with `f`.
 * `TauCeti.besselLinkedX₀`, `TauCeti.range_besselFramePerpToMiddle`: the linked part of `X₀` is
   the image of `besselFramePerp` in `X₀`.
+* `TauCeti.besselLinkedX₀_eq_top_of_not_anisotropic`: if `diag(1_κ, N)` is isotropic, then
+  `X₀^γ = X₀`, as `Υ_γ = 1` by convention.
 * `TauCeti.finrank_besselLinkedX₀_add_one`,
   `TauCeti.finrank_besselLinkedX₀_add_one_of_besselFrameDiscriminant_ne_zero`: `X₀^γ` has
   codimension one in `X₀` when the joint Gram matrix of `f` and `γ f` is nonsingular, which for
@@ -129,6 +131,13 @@ theorem mem_besselLinkedX₀_iff {v : κ → K} :
   simp only [besselLinkedX₀, LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.inl_apply,
     LinearEquiv.coe_toLinearMap, LinearEquiv.sumUnitArrowEquivProd_symm_apply, LinearMap.proj_apply]
 
+/-- If the form of `X₀ ⊥ K z⁺` is isotropic, then `Υ_γ = 1` by convention, so `X₀^γ = X₀`. -/
+theorem besselLinkedX₀_eq_top_of_not_anisotropic
+    (hpos : ¬ ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0) :
+    besselLinkedX₀ N γ = ⊤ :=
+  Submodule.eq_top_iff'.2 fun v ↦ mem_besselLinkedX₀_iff.2 <| by
+    simp [besselLinkIsometry_of_not_anisotropic hpos]
+
 section Anisotropic
 
 variable (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0)
@@ -221,8 +230,7 @@ theorem besselLinkedX₀_eq_top_of_mulVec_eq {x x' : Fin (ϱ + 1) → K}
     (hx : x (Fin.last ϱ) ≠ 0) : besselLinkedX₀ N γ = ⊤ := by
   by_cases hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0
   swap
-  · refine Submodule.eq_top_iff'.2 fun v ↦ mem_besselLinkedX₀_iff.2 ?_
-    simp [besselLinkIsometry_of_not_anisotropic hpos]
+  · exact besselLinkedX₀_eq_top_of_not_anisotropic hpos
   have hN₀ : N ≠ 0 := (isLeftRegular_of_anisotropic_middleGram_neg hpos).ne_zero
   refine Submodule.eq_top_iff'.2 fun v ↦ mem_besselLinkedX₀_iff.2 ?_
   -- `Υ_γ v` is orthogonal to `Υ_γ (x'_z z⁺) = x_z z⁺`, as `v` is orthogonal to `z⁺`.
@@ -240,7 +248,7 @@ theorem BesselHasCellRank.besselLinkedX₀_eq_top {j : Fin (ϱ + 2)}
     (hdisc : besselFrameDiscriminant N ((γ : GL (BesselIndex ϱ κ) K) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) = 0) :
     besselLinkedX₀ N γ = ⊤ := by
-  have hj : (j : ℕ) ≤ ϱ := not_lt.1 fun hlt ↦ h.lt_iff_besselFrameDiscriminant_ne_zero.1 hlt hdisc
+  have hj := h.le_of_besselFrameDiscriminant_eq_zero hdisc
   obtain ⟨x, x', hxx', hx, -, -⟩ :=
     h.normOnePairOccursFrom.exists_mulVec_eq (b := Fin.last ϱ) (by simpa using hj)
   exact besselLinkedX₀_eq_top_of_mulVec_eq hxx' (left_ne_zero_of_mul_eq_one hx)
