@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.FieldTheory.IsRealClosed.Real
 public import TauCeti.Geometry.RealAlgebraic.CAD.Existence
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Image
-import TauCeti.Geometry.RealAlgebraic.Semialgebraic.OMinimal
-import TauCeti.ModelTheory.OMinimal.Cell.Decomposition.Existence
 
 /-!
 # Balls, closures and interiors of real semialgebraic sets
@@ -25,9 +22,10 @@ semialgebraic projections and its order topology, such as `ℝ` or any ordered r
   arbitrarily small open semialgebraic neighbourhoods of either kind.
 * The closure, interior and frontier of a semialgebraic set are semialgebraic, over any ordered
   ring with semialgebraic projections and its order topology.
-* Over a real closed field `R` with semialgebraic projections and its order topology, such as `ℝ`, a
-  semialgebraic subset of `R ^ n` with empty interior is nowhere dense. This holds for the definable
-  sets of every o-minimal structure on a dense linear order without endpoints. It fails for
+* The frontier of a semialgebraic set is nowhere dense, and a semialgebraic set with empty interior
+  is nowhere dense, for every index type `σ` and every order-closed topology on `R` in which
+  polynomials are continuous. Polynomial zero sets are closed and positivity sets are open, and the
+  sets with nowhere dense frontier are closed under complements and finite unions. Both fail for
   arbitrary sets, as the rationals in `ℝ` show.
 
 The ball statements only use the polynomial description of the two norms. The closure statement
@@ -53,6 +51,8 @@ then follow from closures by complements and differences.
 * `TauCeti.IsSemialgebraic.setOf_mem_interior_fiber`,
   `TauCeti.IsSemialgebraic.setOf_fiber_interior_nonempty`: interiors taken separately in the
   fibers of a semialgebraic family, and the parameters where these interiors are nonempty.
+* `TauCeti.IsSemialgebraic.isNowhereDense_frontier`: the frontier of a semialgebraic set is nowhere
+  dense.
 * `TauCeti.IsSemialgebraic.isNowhereDense_iff`: a semialgebraic set is nowhere dense exactly when
   its interior is empty.
 
@@ -260,12 +260,33 @@ theorem IsSemialgebraic.setOf_fiber_interior_nonempty [Finite τ]
 
 /-! ### Nowhere dense semialgebraic sets -/
 
-/-- Over a real closed field with semialgebraic projections and its order topology, such as `ℝ`, a
-semialgebraic set is nowhere dense exactly when its interior is empty. -/
-theorem IsSemialgebraic.isNowhereDense_iff {R : Type*} [Field R] [LinearOrder R]
-    [IsStrictOrderedRing R] [IsRealClosed R] [HasSemialgebraicProjections R] [TopologicalSpace R]
-    [OrderTopology R] {n : ℕ} {s : Set (Fin n → R)} (hs : IsSemialgebraic s) :
-    IsNowhereDense s ↔ _root_.interior s = ∅ :=
-  (OMinimalStructure.definable_semialgebraic_iff.2 hs).isNowhereDense_iff
+section OrderClosedTopology
+
+variable {R : Type*} [CommRing R] [LinearOrder R] [TopologicalSpace R] [OrderClosedTopology R]
+  [IsTopologicalSemiring R] {s : Set (σ → R)}
+
+/-- The frontier of a semialgebraic subset of `σ → R` is nowhere dense, for any index type `σ` and
+any order-closed topology on `R` in which polynomials are continuous. -/
+theorem IsSemialgebraic.isNowhereDense_frontier (hs : IsSemialgebraic s) :
+    IsNowhereDense (_root_.frontier s) := by
+  have hclosed {t : Set (σ → R)} (ht : IsClosed t) : IsNowhereDense (_root_.frontier t) :=
+    isClosed_frontier.isNowhereDense_iff.2 (interior_frontier ht)
+  refine hs.induction (fun p ↦ hclosed (isClosed_eq p.continuous_eval continuous_const))
+    (fun p ↦ ?_) (fun s _ hs ↦ by rwa [frontier_compl]) fun s t _ _ hs ht ↦
+      (hs.union ht).mono <| (frontier_union_subset s t).trans <|
+        union_subset_union inter_subset_left inter_subset_right
+  rw [← frontier_compl]
+  exact hclosed (isOpen_lt continuous_const p.continuous_eval).isClosed_compl
+
+/-- A semialgebraic subset of `σ → R` is nowhere dense exactly when its interior is empty, for any
+index type `σ` and any order-closed topology on `R` in which polynomials are continuous. -/
+theorem IsSemialgebraic.isNowhereDense_iff (hs : IsSemialgebraic s) :
+    IsNowhereDense s ↔ _root_.interior s = ∅ := by
+  refine ⟨fun h ↦ subset_empty_iff.1 (h ▸ interior_mono subset_closure), fun h ↦
+    hs.isNowhereDense_frontier.mono ?_⟩
+  rw [_root_.frontier, h, sdiff_empty]
+  exact subset_closure
+
+end OrderClosedTopology
 
 end TauCeti
