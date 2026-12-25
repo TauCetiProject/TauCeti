@@ -291,9 +291,7 @@ lemma cubeClass_pullback_fst_eq_one_iff (c : LineBundleClass G.left) :
   -- `π₃.left` is `(Over.forget _).map π₃`, the form in which instance search sees the isomorphism.
   have : IsIso π₃.left := inferInstanceAs (IsIso ((Over.forget _).map π₃))
   rw [cubeClass_pullback_fst s c, ← pullback_comp]
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, pullback_one]⟩
-  rw [← pullback_pullback_of_comp_eq_id (IsIso.inv_hom_id π₃.left)
-    (pullback (Limits.pullback.fst ((G ⊗ G) ⊗ G).hom s) c.cubeClass), h, pullback_one]
+  simpa only [pullbackEquiv_apply, asIso_hom] using (pullbackEquiv (asIso π₃.left)).map_eq_one_iff
 
 end BaseChange
 
