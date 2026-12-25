@@ -94,19 +94,18 @@ theorem natCard_addSubgroup_addEquiv_toGroup (hp : p.Prime) (lam nu : FinAbPGrou
             ((ofPartition nu.2).colLen i - (ofPartition nu.2).colLen (i + 1)) := by
   by_cases h : ofPartition nu.2 ≤ ofPartition lam.2
   swap
-  · -- If row `j` of `ν` is longer than that of `λ`, the factor at the last cell of that row is `0`.
-    rw [Nat.eq_zero_of_not_pos ((natCard_addSubgroup_addEquiv_toGroup_pos_iff hp).not.2 h)]
-    simp only [le_iff_forall_rowLen_le, not_forall, not_le] at h
-    obtain ⟨j, hj⟩ := h
-    have hle := (ofPartition nu.2).rowLen_anti 0 j j.zero_le
-    have hcol (μ : YoungDiagram) (i : ℕ) : j < μ.colLen i ↔ i < μ.rowLen j := by
-      rw [← mem_iff_lt_colLen, mem_iff_lt_rowLen]
-    obtain ⟨i, hi⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_zero_of_lt hj)
-    refine (prod_eq_zero (mem_range.2 (show i < N by omega)) ?_).symm
-    have hlast := hcol (ofPartition nu.2) i
-    have hnext := hcol (ofPartition nu.2) (i + 1)
-    have hlam := hcol (ofPartition lam.2) i
-    rw [gaussianBinomial_eq_zero_of_lt _ (by omega), mul_zero]
+  · rw [Nat.eq_zero_of_not_pos ((natCard_addSubgroup_addEquiv_toGroup_pos_iff hp).not.2 h)]
+    -- A factor of the surjection count vanishes: `ν'ᵢ₊₁ ≤ j < ν'ᵢ` and `λ'ᵢ ≤ j` for some `i, j`.
+    have h0 := Nat.eq_zero_of_not_pos ((surjCard_toGroup_pos_iff hp lam nu).not.2 h)
+    rw [surjCard_toGroup hp lam nu hN] at h0
+    obtain ⟨i, hi, h0⟩ := prod_eq_zero_iff.1 h0
+    obtain ⟨j, hj, h0⟩ :=
+      prod_eq_zero_iff.1 ((mul_eq_zero.1 h0).resolve_left (pow_ne_zero _ hp.ne_zero))
+    obtain ⟨hbj, hja⟩ := mem_Ico.1 hj
+    have hxj := (Nat.pow_le_pow_iff_right hp.one_lt).1 (Nat.sub_eq_zero_iff_le.1 h0)
+    refine (prod_eq_zero hi ?_).symm
+    rw [gaussianBinomial_eq_zero_of_lt _
+      ((Nat.sub_le_sub_right hxj _).trans_lt (Nat.sub_lt_sub_right hbj hja)), mul_zero]
   have : NeZero p := ⟨hp.ne_zero⟩
   have hpos : 0 < surjCard (toGroup p nu) (toGroup p nu) :=
     (surjCard_toGroup_pos_iff hp nu nu).2 le_rfl
