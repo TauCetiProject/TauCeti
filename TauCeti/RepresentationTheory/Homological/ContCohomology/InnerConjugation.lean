@@ -79,6 +79,9 @@ Every profinite group is compact, hence locally compact.
   homomorphisms `ψ = a⁻¹ φ a` agree after the action of `a` on coefficients
   (`TauCeti.ContinuousCohomology.resConjHom`), and so have the same kernel
   (`TauCeti.ContinuousCohomology.map_hom_apply_eq_zero_iff_of_conj`).
+* `TauCeti.ContinuousCohomology.resMap_hom_apply_eq_zero_iff_of_conj_comp`: for a triangle of
+  homomorphisms that commutes up to conjugation, restriction in two steps has the same kernel as
+  restriction in one step.
 
 ## References
 
@@ -487,5 +490,38 @@ theorem map_hom_apply_eq_zero_iff_of_conj (φ ψ : H →ₜ* G) (h : ∀ x, ψ x
       ((continuousCohomologyFunctor _ _ n).map (resConjHom X a h))).1.eq_iff' (map_zero _)]
 
 end Conjugate
+
+end TauCeti.ContinuousCohomology
+
+namespace TauCeti.ContinuousCohomology
+
+open _root_.ContinuousCohomology
+
+universe v w
+
+variable {k : Type*} [Ring k] [TopologicalSpace k] {G H J : Type v}
+  [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
+  [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+  [Group J] [TopologicalSpace J] [IsTopologicalGroup J]
+
+/-- **Restriction in two steps along a triangle that commutes up to conjugation.** Let `φ : H → G`,
+`ψ : J → H` and `χ : J → G` be continuous homomorphisms such that `χ` is the conjugate of `φ ∘ ψ` by
+an element `a` of `G`. Then a class of `Hⁿ(G, X)` restricts to zero along `χ` exactly when its
+restriction along `φ` restricts to zero along `ψ`. -/
+theorem resMap_hom_apply_eq_zero_iff_of_conj_comp (X : TopRep.{max v w} k G) (a : G)
+    (φ : H →ₜ* G) (ψ : J →ₜ* H) (χ : J →ₜ* G) (h : ∀ x, χ x = a⁻¹ * φ (ψ x) * a) {n : ℕ}
+    (x : continuousCohomology n X) :
+    (resMap χ (𝟙 (TopRep.res (χ : J →* G) X)) n).hom x = 0 ↔
+      (resMap ψ (𝟙 (TopRep.res (ψ : J →* H) (TopRep.res (φ : H →* G) X))) n).hom
+        ((resMap φ (𝟙 (TopRep.res (φ : H →* G) X)) n).hom x) = 0 := by
+  have hcomp : resMap φ (𝟙 (TopRep.res (φ : H →* G) X)) n ≫
+      resMap ψ (𝟙 (TopRep.res (ψ : J →* H) (TopRep.res (φ : H →* G) X))) n =
+      (resMap (X := X) (φ.comp ψ)
+        (𝟙 (TopRep.res (ψ : J →* H) (TopRep.res (φ : H →* G) X))) n :) :=
+    (resMap_comp (X := X) φ ψ (𝟙 _) (𝟙 _) n).symm.trans
+      (map_congr_of_hom_apply rfl _ _ (fun _ ↦ rfl) n)
+  have hx := congr(($hcomp).hom x)
+  exact (map_hom_apply_eq_zero_iff_of_conj X a (φ.comp ψ) χ h x).trans
+    ⟨fun h0 ↦ hx.trans h0, fun h0 ↦ hx.symm.trans h0⟩
 
 end TauCeti.ContinuousCohomology

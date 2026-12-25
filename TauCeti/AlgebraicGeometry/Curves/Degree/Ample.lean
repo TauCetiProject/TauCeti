@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Degree.Power
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
-import TauCeti.AlgebraicGeometry.Curves.Normalization
 
 /-!
 # Ample line bundles have positive degree on integral proper curves
@@ -23,12 +22,9 @@ every ample line bundle on `X` has positive Euler-characteristic degree
 The argument uses only the definition of ampleness. Some positive power `L^⊗n` has a global section
 `s` whose nonvanishing locus `X_s` is affine and nonempty. Since `X` has more than one point, it is
 not affine (`AlgebraicGeometry.IsAffineOpen.ne_top_of_universallyClosed`), so `s`
-vanishes somewhere. A nonzero section of a line bundle has nonnegative degree, and degree zero only
-when the line bundle is trivial
-(`TauCeti.AlgebraicGeometry.InvertibleSheaf.eulerDegree_eq_zero_iff_of_ne_zero`).
-On the trivial line bundle a section vanishes everywhere or nowhere, because the global functions
-on `X` form a field (`AlgebraicGeometry.isField_of_universallyClosed` and
-`InvertibleSheaf.nonvanishingLocus_eq_bot_or_eq_top_of_isField_of_mk_eq_one`).
+vanishes somewhere. A section of a line bundle of nonpositive degree vanishes everywhere
+or nowhere by
+`InvertibleSheaf.nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_nonpos`.
 Hence `n · deg L = deg L^⊗n > 0`.
 
 This is one direction of the ampleness criterion on a proper curve, for an integral curve: an ample
@@ -68,22 +64,13 @@ Then every ample line-bundle class on `X` has positive Euler-characteristic degr
 may be singular, and `k` is arbitrary. -/
 theorem IsAmple.eulerDegree_pos [Nontrivial X] {a : LineBundleClass X} (ha : a.IsAmple) :
     0 < eulerDegree k a := by
-  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
-    ((relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance)
   obtain ⟨x⟩ := (inferInstance : Nonempty X)
   obtain ⟨n, -, L, hL, s, hx, hs⟩ := ha.exists_isAffineOpen_nonvanishingLocus x
-  have hs₀ : s ≠ 0 := by
-    rintro rfl
-    simp at hx
   -- The section `s` vanishes somewhere, since its nonvanishing locus is affine but `X` is not.
   have hne : L.obj.nonvanishingLocus s ≠ ⊤ := hs.ne_top_of_universallyClosed (X ↘ Spec (.of k))
-  -- So `L` is not trivial, and its nonzero section gives it positive degree.
-  have hdeg : 0 < L.eulerDegree k := by
-    refine (L.eulerDegree_nonneg_of_ne_zero k s hs₀).lt_of_ne' fun h ↦ hne ?_
-    refine (InvertibleSheaf.nonvanishingLocus_eq_bot_or_eq_top_of_isField_of_mk_eq_one
-      (isField_of_universallyClosed k (X ↘ Spec (.of k)))
-      ((L.eulerDegree_eq_zero_iff_of_ne_zero k s hs₀).mp h) s).resolve_left fun hbot ↦ ?_
-    simp [hbot] at hx
+  have hdeg : 0 < L.eulerDegree k := not_le.mp fun h ↦
+    hne ((L.nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_nonpos k h s).resolve_left
+      fun hbot ↦ by simp [hbot] at hx)
   rw [← eulerDegree_mk, hL, eulerDegree_pow_of_isIntegral] at hdeg
   exact pos_of_mul_pos_right hdeg (Int.natCast_nonneg n)
 

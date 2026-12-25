@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LiftWeightCompatibility
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetLattice
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ConjFreeModulus
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.AutomorphicOfTame
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.ModulusIdeal
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.TameModulus
@@ -41,6 +42,9 @@ and an exponent `c : ℕ`, the *twist modulus* is the ideal
   by conjugation.
 * `TauCeti.OneSidedBound.AdmissibleData.twistModulus_le_asIdeal_iff`: for `c ≠ 0`, the primes
   dividing `D.twistModulus ξ c` are precisely `D.auxiliaryPrimePlaces ∪ ξ.modulus`.
+* `TauCeti.OneSidedBound.AdmissibleData.twistModulus_ne_bot`,
+  `TauCeti.OneSidedBound.AdmissibleData.isConjFree_ofIdeal_twistModulus`: the twist modulus is
+  nonzero, and the modulus with this finite part is conjugation-free.
 * `TauCeti.OneSidedBound.AdmissibleData.modulusNorm_mul_auxiliaryLevel_pow_mem_twistModulus`:
   the rational integer `ξ.modulusNorm * (D.p₀ * D.p₁) ^ c` lies in `D.twistModulus ξ c`.
 * `TauCeti.OneSidedBound.AdmissibleData.isTameFor_twistModulus_of_hasWeightTamePart`: if `1 ≤ m`
@@ -51,6 +55,9 @@ and an exponent `c : ℕ`, the *twist modulus* is the ideal
   to the lift tame part `D.chainTamePart ξ j` for `1 ≤ j ≤ 2 ^ D.e`.
 * `TauCeti.OneSidedBound.AdmissibleData.hasWeightTamePart_liftChar`: `μ_j⁰ ξ` has weight `-κ_j`
   and tame part `ω ^ j` times the residue characters of `ξ`.
+* `TauCeti.OneSidedBound.AdmissibleData.isTameFor_twistModulus_zpow_mul_chiM_pow_mul`: for
+  `1 ≤ j ≤ 2 ^ D.e`, `(υ ^ (-Δ) χ_M) ^ j ξ ^ j` with `Δ = 2 (3 ^ e') ^ 8` is tame for
+  `D.twistModulus ξ c` with weight `-j Δ` and tame part `D.chainTamePart ξ j`.
 
 ## Provenance
 
@@ -167,6 +174,42 @@ theorem modulusNorm_mul_auxiliaryLevel_pow_mem_twistModulus {m : ℕ}
     exact Ideal.absNorm_mem _
   rw [twistModulus_def, Nat.cast_mul, mul_comm (ξ.modulusNorm : 𝓞 E)]
   exact Ideal.mul_mem_mul hMc hQ
+
+/-- The twist modulus is nonzero: it contains the positive integer
+`ξ.modulusNorm * (D.p₀ * D.p₁) ^ c`. -/
+theorem twistModulus_ne_bot {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (c : ℕ) :
+    D.twistModulus ξ c ≠ ⊥ := by
+  intro h
+  have hmem := D.modulusNorm_mul_auxiliaryLevel_pow_mem_twistModulus ξ c
+  rw [h, Submodule.mem_bot, Nat.cast_eq_zero] at hmem
+  exact (Nat.mul_pos (MFoldTwist.modulusNorm_pos _)
+    (pow_pos (Nat.mul_pos D.prime_p₀.pos D.prime_p₁.pos) _)).ne' hmem
+
+/-- For `c ≠ 0`, the places of the modulus with finite part `D.twistModulus ξ c` are the auxiliary
+places of `D` together with the places in `ξ.modulus`. -/
+theorem mem_support_ofIdeal_twistModulus_iff [DecidableEq (HeightOneSpectrum (𝓞 E))] {m : ℕ}
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) {c : ℕ} (hc : c ≠ 0) (w : HeightOneSpectrum (𝓞 E)) :
+    w ∈ (Modulus.ofIdeal (D.twistModulus ξ c) (D.twistModulus_ne_bot ξ c)).support ↔
+      w ∈ D.auxiliaryPrimePlaces ∪ ξ.modulus := by
+  rw [Modulus.mem_support_iff, Modulus.ofIdeal_finitePart, Ideal.dvd_iff_le]
+  exact D.twistModulus_le_asIdeal_iff ξ hc w
+
+/-- The modulus with finite part `D.twistModulus ξ c` is conjugation-free: its places lie among the
+auxiliary places of `D` and the places of `ξ`, which contain no conjugate pair
+(`disjoint_union_complexConj_auxiliaryPrimePlaces`). -/
+theorem isConjFree_ofIdeal_twistModulus {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    (c : ℕ) : (Modulus.ofIdeal (D.twistModulus ξ c) (D.twistModulus_ne_bot ξ c)).IsConjFree := by
+  classical
+  -- A place dividing `D.twistModulus ξ c` divides `D.twistModulus ξ (c + 1)`.
+  have hsub (w : HeightOneSpectrum (𝓞 E)) (hw : D.twistModulus ξ c ≤ w.asIdeal) :
+      w ∈ (D.auxiliaryPrimePlaces : Set (HeightOneSpectrum (𝓞 E))) ∪ (ξ.modulus : Set _) := by
+    have hle : D.twistModulus ξ (c + 1) ≤ D.twistModulus ξ c := by
+      rw [twistModulus_def, twistModulus_def]
+      exact Ideal.mul_mono_left (Ideal.pow_le_pow_right c.le_succ)
+    rw [← Finset.coe_union]
+    exact Finset.mem_coe.mpr ((D.twistModulus_le_asIdeal_iff ξ c.succ_ne_zero w).mp (hle.trans hw))
+  exact Modulus.isConjFree_iff.mpr fun w hw hw' ↦ HeightOneSpectrum.conjPlace_notMem_of_disjoint
+    (D.disjoint_union_complexConj_auxiliaryPrimePlaces ξ) (hsub w hw) (hsub _ hw')
 
 /-- If `1 ≤ m`, `c ≠ 0`, and `ν` has weight `γ` and tame part
 `ψ * ξ.toTameCharacter.residueCharacterAt` on `D.auxiliaryPrimePlaces ∪ ξ.modulus` with `ψ`
@@ -289,5 +332,34 @@ theorem hasWeightTamePart_liftChar {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁
   have h := ((D.hasWeightTamePart_untwistedLiftChar hυ j).extendTamePart hauxS).mul
     ((ξ.toTameCharacter.hasWeightTamePart (P.hostCMType s)).extendTamePart hξS)
   rwa [add_zero] at h
+
+/-- If `υ` has weight one and trivial tame part, then for `1 ≤ j ≤ 2 ^ D.e` and `c ≠ 0` the
+character `(υ ^ (-Δ) χ_M) ^ j ξ ^ j`, with `Δ = 2 (3 ^ e') ^ 8`, is tame for `D.twistModulus ξ c`
+with weight `-j Δ` and tame part `D.chainTamePart ξ j`. This character is `μ_{i+j}⁰ / μ_i⁰ · ξ ^ j`
+for every `i`, by `untwistedLiftChar_add_div_untwistedLiftChar`. -/
+theorem isTameFor_twistModulus_zpow_mul_chiM_pow_mul [DecidableEq (HeightOneSpectrum (𝓞 E))]
+    {υ : U →ₜ* Circle}
+    (hυ : (P.hostCMType s).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) 1 1 υ)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) {j : ℕ} (hj₁ : 1 ≤ j) (hj₂ : j ≤ 2 ^ D.e)
+    {c : ℕ} (hc : c ≠ 0) :
+    (P.hostCMType s).IsTameFor (D.twistModulus ξ c)
+      ((υ ^ (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))) * D.chiM) ^ j *
+        ξ.toTameCharacter.toContinuousMonoidHom ^ j)
+      (fun _ ↦ -((2 * j * ((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))
+      (tamePartCharacter (D.twistModulus ξ c)
+        (fun w hw ↦ (D.twistModulus_le_asIdeal_iff ξ hc w).mpr hw)
+        (fun w : (D.auxiliaryPrimePlaces ∪ ξ.modulus : Finset (HeightOneSpectrum (𝓞 E))) ↦
+          D.chainTamePart ξ j w.val)) := by
+  have h := ((D.hasWeightTamePart_zpow_mul_chiM_pow hυ j).extendTamePart
+      (S := D.auxiliaryPrimePlaces ∪ ξ.modulus) Finset.subset_union_left).mul
+    (((ξ.toTameCharacter.hasWeightTamePart (P.hostCMType s)).pow j).extendTamePart
+      Finset.subset_union_right)
+  rw [smul_zero, add_zero] at h
+  refine D.isTameFor_twistModulus_of_chainTamePart _ ξ hj₁ hj₂ hc ?_
+  convert h using 1
+  -- Both tame parts are `ω ^ j` at the auxiliary places and `ψ_w ^ j` at the places of `ξ`.
+  funext w
+  by_cases ha : w.val ∈ D.auxiliaryPrimePlaces <;> by_cases hm : w.val ∈ ξ.modulus <;>
+    simp [ha, hm, chainTamePart_def]
 
 end TauCeti.OneSidedBound.AdmissibleData

@@ -56,6 +56,7 @@ read off from the graded tensor sum.
 * `LinearPMap.kerEquivKerInfEigenspaceOne`,
   `LinearPMap.kerAdjointEquivKerInfEigenspaceNegOne`: for the operator `K : E₀ → E₁` read from `D`
   through a splitting, `ker K` and `ker K†` are the even and odd parts of `ker D`.
+* `LinearPMap.isClosed_range_of_forall_mem_graph_iff`: `K` has closed range when `D` does.
 * `LinearPMap.isFredholm_graphSnd_of_forall_mem_graph_iff`: `K` is Fredholm on its graph space
   when `D` is.
 
@@ -232,6 +233,27 @@ theorem isClosed_of_forall_mem_graph_iff (hD : D.IsClosed) : K.IsClosed := by
   rw [LinearPMap.IsClosed, hgraph]
   exact hD.preimage (by fun_prop)
 
+include hΓ he hK in
+/-- **An operator read through a splitting has closed range** when `D` does and anticommutes with
+`Γ`, and `e` carries `Γ` to `1 ⊕ -1`: `y` lies in the range of `K` exactly when `e⁻¹ (0, y)` lies in
+the range of `D`. -/
+theorem isClosed_range_of_forall_mem_graph_iff
+    (hR : _root_.IsClosed (LinearMap.range D.toFun : Set E)) :
+    _root_.IsClosed (LinearMap.range K.toFun : Set E₁) := by
+  -- `y ∈ range K` exactly when `e⁻¹ (0, y) ∈ range D`, by the oddness of `e D e⁻¹`.
+  have hrange : (LinearMap.range K.toFun : Set E₁) =
+      (fun y ↦ e.symm (WithLp.toLp 2 (0, y))) ⁻¹' LinearMap.range D.toFun := by
+    ext y
+    simp only [SetLike.mem_coe, Set.mem_preimage, mem_range_iff]
+    refine ⟨fun ⟨x, hx⟩ ↦ ⟨_, (hK x y).1 hx⟩, fun ⟨z, hz⟩ ↦ ⟨(e z).fst, (hK _ y).2 ?_⟩⟩
+    have h : (e z, WithLp.toLp 2 (0, y)) ∈ (D.conj e.toContinuousLinearEquiv.toLinearEquiv).graph :=
+      mem_graph_conj_iff.2 (by simpa using hz)
+    have h' := (mem_graph_of_mem_graph_of_odd (withLpProdMap_id_neg_mem_graph_conj hΓ he) h).1
+    rw [mem_graph_conj_iff] at h'
+    exact h'
+  rw [hrange]
+  exact hR.preimage (by fun_prop)
+
 include he in
 /-- Following a splitting `e` carrying `Γ` to `1 ⊕ -1` by unitaries `U ⊕ U'` of the two parts gives
 a splitting carrying `Γ` to `1 ⊕ -1`. -/
@@ -347,7 +369,7 @@ include hΓ he hK in
 anticommute with `Γ` and be Fredholm on its graph space, let `e` carry `Γ` to `1 ⊕ -1`, and let
 `K` send `x` to `y` exactly when `D` sends `e⁻¹ (x, 0)` to `e⁻¹ (0, y)`. Then `K` is Fredholm on
 its graph space: its kernel and the kernel of its adjoint are the even and odd parts of `ker D`,
-and its range is closed, since `y` lies in it exactly when `e⁻¹ (0, y)` lies in the range of `D`. -/
+and its range is closed (`LinearPMap.isClosed_range_of_forall_mem_graph_iff`). -/
 theorem isFredholm_graphSnd_of_forall_mem_graph_iff (hD : IsSelfAdjoint D)
     (hF : D.graphSnd.IsFredholm) : K.graphSnd.IsFredholm := by
   obtain ⟨hker, hR⟩ := hD.isFredholm_graphSnd_iff.1 hF
@@ -355,21 +377,10 @@ theorem isFredholm_graphSnd_of_forall_mem_graph_iff (hD : IsSelfAdjoint D)
   -- `ker K` and `ker K†` are the even and odd parts of the finite-dimensional `ker D`.
   have := (kerEquivKerInfEigenspaceOne hΓ he hK hD).symm.finiteDimensional
   have := (kerAdjointEquivKerInfEigenspaceNegOne hΓ he hK hD).symm.finiteDimensional
-  -- `y ∈ range K` exactly when `e⁻¹ (0, y) ∈ range D`, by the oddness of `e D e⁻¹`.
-  have hrange : (LinearMap.range K.toFun : Set E₁) =
-      (fun y ↦ e.symm (WithLp.toLp 2 (0, y))) ⁻¹' LinearMap.range D.toFun := by
-    ext y
-    simp only [SetLike.mem_coe, Set.mem_preimage, mem_range_iff]
-    refine ⟨fun ⟨x, hx⟩ ↦ ⟨_, (hK x y).1 hx⟩, fun ⟨z, hz⟩ ↦ ⟨(e z).fst, (hK _ y).2 ?_⟩⟩
-    have h : (e z, WithLp.toLp 2 (0, y)) ∈ (D.conj e.toContinuousLinearEquiv.toLinearEquiv).graph :=
-      mem_graph_conj_iff.2 (by simpa using hz)
-    have h' := (mem_graph_of_mem_graph_of_odd (withLpProdMap_id_neg_mem_graph_conj hΓ he) h).1
-    rw [mem_graph_conj_iff] at h'
-    exact h'
   refine ContinuousLinearMap.IsFredholm.of_finite_ker_of_isClosed_range_of_finite_orthogonal _
     K.kerGraphSndEquiv.toLinearEquiv.symm.finiteDimensional ?_ ?_
-  · rw [K.range_graphSnd, hrange]
-    exact hR.preimage (by fun_prop)
+  · rw [K.range_graphSnd]
+    exact isClosed_range_of_forall_mem_graph_iff hΓ he hK hR
   · rwa [K.range_graphSnd,
       orthogonal_range_eq_ker_adjoint (dense_domain_of_forall_mem_graph_iff hΓ he hK hD)]
 

@@ -74,6 +74,8 @@ symbol of `P` evaluated at `df`. This file develops the algebraic theory:
 * `differentialOperators.restrictOfAlgebra`: precomposition with an `A`-linear map `M → M'`
   sends operators of order at most `m` over an `A`-algebra `B` to operators of order at most `m`
   over `A` (`comp_restrictScalars_mem_differentialOperators`).
+* `LinearMap.restrictScalars_comp_mem_differentialOperators`: postcomposition with an `A`-linear map
+  preserves the order bound.
 * `restrictScalars_mem_differentialOperators`: for a tower `R → S → A`, restricting the scalars
   of an `S`-linear operator to `R` preserves its order over `A`.
 * `smulCommutator_pow_comp_of_mem`: the top iterated commutators of a composition multiply,
@@ -483,6 +485,14 @@ theorem comp_mem_differentialOperators {P : N →ₗ[R] O} {Q : M →ₗ[R] N} {
     · rcases m with _ | m
       · simp [smulCommutator_eq_zero_of_mem_differentialOperators_zero hP a]
       · exact ih (smulCommutator_mem_differentialOperators hP a) hQ (by omega)
+
+/-- Postcomposing a differential operator with an `A`-linear map preserves its order bound. -/
+theorem _root_.LinearMap.restrictScalars_comp_mem_differentialOperators
+    (f : N →ₗ[A] O) {D : M →ₗ[R] N} {m : ℕ}
+    (hD : D ∈ differentialOperators R A M N m) :
+    f.restrictScalars R ∘ₗ D ∈ differentialOperators R A M O m := by
+  simpa using comp_mem_differentialOperators (f.restrictScalars_mem_differentialOperators_zero
+    (R := R)) hD
 
 variable (R A N) in
 /-- The differential operators on `N` form a filtered ring under composition. -/
