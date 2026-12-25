@@ -79,7 +79,7 @@ and a positive width in `Γ.strictPeriods`, for any integer weight.
 * `continuationQExpansionTerm`, `summable_norm_continuationQExpansionTerm`: the component terms
   and their normal convergence on compact subsets.
 * `positiveWeightOperator_continuationFunction`, `derivWronskian_continuationFunction`,
-  `pointwiseDifferentialExpression_coefficients_eq_zero`.
+  `eq_zero_of_sum_mul_iteratedDeriv_continuationFunction_eq_zero`.
 * `existsUnique_eqOn_sum_mul_continuationFunction_of_positiveWeightOperator_eq_zero`.
 
 ## References
@@ -773,7 +773,7 @@ theorem derivWronskian_continuationFunction_eq_zero_iff (k : ℕ) {h : ℍ → �
 /-- With pointwise `C^k` regularity (unneeded when `k = 0`) and `h τ ≠ 0`, no nonzero differential
 expression of order at most `k` annihilates all `k + 1` components at `τ`. Thus the order-`k + 1`
 operator `positiveWeightOperator` is minimal. -/
-theorem pointwiseDifferentialExpression_coefficients_eq_zero (k : ℕ) {h : ℍ → ℂ} (τ : ℍ)
+theorem eq_zero_of_sum_mul_iteratedDeriv_continuationFunction_eq_zero (k : ℕ) {h : ℍ → ℂ} (τ : ℍ)
     (hh : k = 0 ∨ ContDiffAt ℂ (k : ℕ) (↑ₕh) (τ : ℂ))
     (a : Fin (k + 1) → ℂ) (hτ : h τ ≠ 0)
     (ha : ∀ i : Fin (k + 1), ∑ r : Fin (k + 1),
