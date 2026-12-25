@@ -44,11 +44,16 @@ A decreasing surjection of a closed interval `[a, b]` onto itself exchanges its 
 (`Antitone.coe_apply_eq_left_of_surjective`, `Antitone.coe_apply_eq_right_of_surjective`).
 
 A strictly increasing family indexed by an order without a maximum lies strictly below exactly
-its upper bounds (`StrictMono.forall_lt_iff_mem_upperBounds_range`).
+its upper bounds (`StrictMono.forall_lt_iff_mem_upperBounds_range`), so it attains none of them
+(`StrictMono.notMem_range_of_mem_upperBounds`).
 
 An injective function is weakly increasing on every level set of a map `f` exactly when it is
 strictly increasing on every level set of `f`
 (`Function.Injective.forall_le_imp_le_iff_forall_lt_imp_lt`).
+
+If a map to a linear order is injective on every level set of `f`, so is every map that is strictly
+increasing along it on every level set of `f`
+(`Function.Injective.prodMk_of_forall_lt_imp_lt`).
 
 A monotone map applied coordinatewise is monotone on functions (`Monotone.comp_left`), so
 Mathlib's `Monotone.mapsTo_Icc`, `Monotone.map_isLeast` and `Monotone.map_isGreatest` apply to it:
@@ -96,6 +101,8 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   antitone surjection of `[a, b]` onto itself sends `b` to `a` and `a` to `b`.
 * `StrictMono.forall_lt_iff_mem_upperBounds_range`: for `f` strictly monotone on an index order
   without a maximum, `f i < a` for all `i` exactly when `a` is an upper bound of `range f`.
+* `StrictMono.notMem_range_of_mem_upperBounds`: for such `f`, no upper bound of `range f` is a value
+  of `f`.
 * `IsCofinal.forall_of_antitone`: an antitone predicate true on a cofinal set is true everywhere.
 * `Monotone.comp_left`: a monotone map applied coordinatewise, `g ↦ f ∘ g`, is monotone.
 * `Monotone.inf_ne_bot_of_exists_le_le`: a monotone map into nonzero elements sends two points
@@ -127,6 +134,17 @@ theorem Function.Injective.forall_le_imp_le_iff_forall_lt_imp_lt {ι α β : Typ
     (∀ ⦃a b⦄, a ≤ b → f a = f b → u a ≤ u b) ↔ ∀ ⦃a b⦄, a < b → f a = f b → u a < u b :=
   ⟨fun h _ _ hab heq ↦ (h hab.le heq).lt_of_ne (hu.ne hab.ne), fun h _ _ hab heq ↦
     hab.eq_or_lt.elim (fun e ↦ e ▸ le_rfl) fun hlt ↦ (h hlt heq).le⟩
+
+/-- Let `l` be a map to a linear order that is injective on every level set of `f`. If `u` is
+strictly increasing along `l` on every level set of `f`, then `u` is injective on every level set
+of `f`. -/
+theorem Function.Injective.prodMk_of_forall_lt_imp_lt {ι α β γ : Type*} [LinearOrder β]
+    [Preorder γ] {f : ι → α} {l : ι → β} {u : ι → γ} (hl : Injective fun a ↦ (f a, l a))
+    (hu : ∀ a b, f a = f b → l a < l b → u a < u b) : Injective fun a ↦ (f a, u a) := fun a b h ↦ by
+  obtain ⟨hf, hab⟩ := Prod.ext_iff.1 h
+  refine hl (Prod.ext hf (le_antisymm (not_lt.1 fun hlt ↦ ?_) (not_lt.1 fun hlt ↦ ?_)))
+  · exact (hu b a hf.symm hlt).ne' hab
+  · exact (hu a b hf hlt).ne hab
 
 /-- An antitone predicate on a preorder holds everywhere if it holds on a cofinal set. -/
 theorem IsCofinal.forall_of_antitone {α : Type*} [Preorder α] {s : Set α} {p : α → Prop}
@@ -259,6 +277,13 @@ theorem StrictMono.forall_lt_iff_mem_upperBounds_range {α ι : Type*} [Preorder
     (∀ i, f i < a) ↔ a ∈ upperBounds (Set.range f) := by
   rw [mem_upperBounds, Set.forall_mem_range]
   exact ⟨fun h i => (h i).le, fun h i => let ⟨j, hj⟩ := exists_gt i; (hf hj).trans_le (h j)⟩
+
+/-- A strictly increasing family indexed by an order without a maximum attains none of its upper
+bounds. -/
+theorem StrictMono.notMem_range_of_mem_upperBounds {α ι : Type*} [Preorder α] [Preorder ι]
+    [NoMaxOrder ι] {f : ι → α} (hf : StrictMono f) {a : α} (ha : a ∈ upperBounds (Set.range f)) :
+    a ∉ Set.range f :=
+  fun ⟨i, hi⟩ => (hf.forall_lt_iff_mem_upperBounds_range.2 ha i).ne hi
 
 /-- A monotone map applied coordinatewise is monotone: `g ↦ f ∘ g` is monotone for the pointwise
 order on functions. -/

@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
-import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.PowNeOne
 import TauCeti.GroupTheory.IsPerfect
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.FiniteQuotient
@@ -156,14 +156,10 @@ instance instSubsingletonMonoidHomUnits : Subsingleton (SpecialLinearGroup ι F 
     ⟨fun ψ ψ' ↦ (h ψ).trans (h ψ').symm⟩
   intro ψ
   cases finite_or_infinite F
-  · classical
-    have := Fintype.ofFinite F
-    have hcard : (Nat.card Fˣ : F) ≠ 0 := by
-      simpa [Nat.card_eq_fintype_card] using
-        FiniteField.card_cast_subgroup_card_ne_zero (⊤ : Subgroup Fˣ)
-    ext g
+  · ext g
     simpa using DFunLike.congr_fun
-      (((Units.coeHom F).comp ψ).eq_one_of_specialLinearGroup_of_card_units_cast_ne_zero hcard) g
+      (((Units.coeHom F).comp ψ).eq_one_of_specialLinearGroup_of_card_units_cast_ne_zero
+        (TauCeti.FiniteField.natCast_natCard_units_ne_zero F)) g
   · exact Subsingleton.elim ψ 1
 
 end Matrix.SpecialLinearGroup

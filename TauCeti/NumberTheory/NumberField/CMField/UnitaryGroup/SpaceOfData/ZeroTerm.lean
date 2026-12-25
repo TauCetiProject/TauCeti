@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSpl
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ThetaFunctional
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import TauCeti.Analysis.HeisenbergModel.ThetaFunctional.OrthogonalSum
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.WeilData
 
 /-!
@@ -395,9 +396,9 @@ theorem zeroTerm_of_isEmpty [IsEmpty n₀] (hθ₀ : θ₀ ≠ 0) :
   have hθv (v : W.spaceOfData s₀) : θ₀ v = v 0 * θ₀ (W.dataVacuum s₀) := by
     conv_lhs => rw [hv v]
     rw [map_smul, smul_eq_mul]
-  have hc : θ₀ (W.dataVacuum s₀) ≠ 0 := fun hc ↦ hθ₀ (ContinuousLinearMap.ext fun v ↦ by
-    rw [hθv, hc, mul_zero]
-    rfl)
+  have hc : θ₀ (W.dataVacuum s₀) ≠ 0 := by
+    rw [dataVacuum_eq]
+    exact apply_vacuum_ne_zero hθ₀
   have hL : D.HasZeroTermValues W μ θ θ₀
       (((θ₀ (W.dataVacuum s₀))⁻¹ • D.kMean W μ hθ).smulRight (W.dataVacuum s₀)) :=
     (hasZeroTermValues_iff _ _ _).2 fun f y ↦ by
@@ -629,10 +630,7 @@ theorem apply_zeroTerm_eq_quotientMean [IsProbabilityMeasure μ] [μ.IsAddRightI
     θ₀ (D.zeroTerm W μ θ θ₀ f) =
       (FramedHermitianSpace.standard E p).rationalVectors.range.quotientMean fun b ↦
         θ (W.dataHeisenbergRep s (D.kVec b) f) := by
-  have : μ.IsAddLeftInvariant := ⟨fun g ↦ by
-    simpa only [add_comm g] using map_add_right_eq_self μ g⟩
-  have : μ.IsAddHaarMeasure := Measure.isAddHaarMeasure_of_isCompact_nonempty_interior μ Set.univ
-    isCompact_univ (by simp) (by simp) (by simp)
+  have : μ.IsAddHaarMeasure := Measure.isAddHaarMeasure_of_isAddRightInvariant_of_compactSpace μ
   have h := D.apply_dataHeisenbergRep_zeroTerm W μ hθ h₄ h₇ hθ₀ f 0
   simp only [HeisenbergDatum.Representation.zero_apply, map_zero, zero_add] at h
   rw [AddSubgroup.quotientMean_eq_integral_out _ μ]

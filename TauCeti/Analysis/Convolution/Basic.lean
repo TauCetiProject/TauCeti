@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Group.Prod
 
@@ -35,6 +36,10 @@ convolution against a scalar kernel `ρ : G → 𝕜`: `ρ ⋆ (L ∘ f) = L (ρ
 `ρ ⋆ f` exists (`ContinuousLinearMap.convolution_lsmul_comp_comm`). This is the convolution form
 of `ContinuousLinearMap.integral_comp_comm`. It lets a mollification be moved through a continuous
 linear map, for instance to mollify the image of a function in a dual space.
+
+Convolution with a scalar kernel also preserves closed linear constraints: if `f` takes values
+almost everywhere in a closed submodule `C`, then `ρ ⋆ f` takes values in `C` everywhere, for every
+scalar kernel `ρ` (`MeasureTheory.convolution_mem_of_ae_mem`).
 
 Mollification by a nonnegative real kernel `ρ` of integral `1` supported in `ball 0 R` preserves
 one-sided bounds: a lower (upper) bound on `g` over `ball x₀ R` is a lower (upper) bound on
@@ -110,6 +115,8 @@ into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
   measure-preserving additive equivalence `e`.
 * `MeasureTheory.convolution_assoc_of_integrable_of_ae_norm_le`: pointwise associativity along
   compatible bilinear maps for two integrable fields and an essentially bounded function.
+* `MeasureTheory.convolution_mem_of_ae_mem`: if `f` lies almost everywhere in a closed submodule,
+  then `ρ ⋆ f` lies in it everywhere.
 * `ContinuousLinearMap.convolution_lsmul_comp_comm`: `ρ ⋆ (L ∘ f) = L (ρ ⋆ f)`.
 * `MeasureTheory.le_convolution_lsmul_of_forall_le` and
   `MeasureTheory.convolution_lsmul_le_of_forall_le`: one-sided bounds on a ball pass to the
@@ -397,6 +404,20 @@ theorem MeasurePreserving.convolution_eq_integral_comp {f f₀ : G → E} {g : G
   simp only [hx]
 
 end MeasurePreserving
+
+/-- **Convolution preserves a closed linear constraint.** If a function `f` takes values almost
+everywhere in a closed submodule `C`, then its convolution `ρ ⋆ f` with any scalar kernel `ρ` takes
+values in `C` at every point. At a point where the convolution integrand is not integrable, or if
+`F` is not complete, the convolution is `0`. -/
+theorem convolution_mem_of_ae_mem {𝕜 G F : Type*} [RCLike 𝕜] [AddGroup G] [MeasurableSpace G]
+    [MeasurableAdd₂ G] [MeasurableNeg G] {μ : Measure G} [SFinite μ] [μ.IsAddRightInvariant]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] (ρ : G → 𝕜) {C : Submodule 𝕜 F}
+    (hC : IsClosed (C : Set F)) {f : G → F} (hfC : ∀ᵐ s ∂μ, f s ∈ C) (t : G) :
+    (ρ ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] f) t ∈ C := by
+  rw [convolution_def]
+  refine integral_mem_of_isClosed hC ?_
+  filter_upwards [(quasiMeasurePreserving_sub_left_of_right_invariant μ t).ae hfC] with s hs
+  exact C.smul_mem (ρ s) hs
 
 end MeasureTheory
 

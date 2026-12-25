@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Curvature
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
 
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer

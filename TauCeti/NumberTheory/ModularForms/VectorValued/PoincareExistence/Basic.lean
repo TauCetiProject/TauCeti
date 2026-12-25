@@ -185,10 +185,10 @@ theorem poincareEigenSeed_T_zpow_smul {d : ℕ} (ρ : FullModularGroupRepresenta
 /-- Left translation by any integral power does not change the automorphy denominator. -/
 @[simp]
 theorem denom_T_zpow_mul (n : ℤ) (γ : SL(2, ℤ)) (τ : ℍ) :
-    denom (T ^ n * γ : SL(2, ℤ)) τ = denom γ τ := by
-  change denom (SpecialLinearGroup.mapGL ℝ (T ^ n * γ)) τ =
+    denom ((T : GL (Fin 2) ℝ) ^ n * (γ : GL (Fin 2) ℝ)) τ = denom (γ : GL (Fin 2) ℝ) τ := by
+  change denom (SpecialLinearGroup.mapGL ℝ T ^ n * SpecialLinearGroup.mapGL ℝ γ) τ =
     denom (SpecialLinearGroup.mapGL ℝ γ) τ
-  rw [Matrix.SpecialLinearGroup.denom_mapGL_mul (T ^ n) γ τ]
+  rw [← map_zpow, ← map_mul, Matrix.SpecialLinearGroup.denom_mapGL_mul (T ^ n) γ τ]
   rw [_root_.ModularGroup.denom_mapGL (T ^ n)]
   simp [coe_T_zpow]
 
@@ -299,8 +299,10 @@ theorem poincareTermAt_T_zpow_mul_of_covariant {d : ℕ}
     (hseed : ∀ (n : ℤ) (τ : ℍ), seed (T ^ n • τ) = ρ (T ^ n) (seed τ))
     (n : ℤ) (γ : SL(2, ℤ)) (τ : ℍ) :
     poincareTermAt ρ k seed (T ^ n * γ) τ = poincareTermAt ρ k seed γ τ := by
+  have hden : denom (T ^ n * γ : SL(2, ℤ)) τ = denom γ τ := by
+    simpa only [map_mul, map_zpow] using denom_T_zpow_mul n γ τ
   unfold poincareTermAt
-  rw [denom_T_zpow_mul, mul_smul, hseed]
+  rw [hden, mul_smul, hseed]
   congr 1
   rw [_root_.mul_inv_rev, map_mul]
   have hcancel (x : Fin d → ℂ) : ρ (T ^ n)⁻¹ (ρ (T ^ n) x) = x := by
@@ -666,7 +668,8 @@ theorem poincareCanonicalEigenSeries_isBoundedAtImInfty {d : ℕ}
     dsimp only [τ']
     rw [_root_.zpow_neg, inv_smul_smul]
   have hdenom : denom (T ^ (-n) : SL(2, ℤ)) τ' = 1 := by
-    simpa using denom_T_zpow_mul (-n) 1 τ'
+    simpa only [map_mul, map_zpow, map_one, mul_one, denom_one] using
+      denom_T_zpow_mul (-n) 1 τ'
   have hcov : F τ = ρ (T ^ (-n)) (F τ') := by
     calc
       F τ = F ((T ^ (-n)) • τ') := congrArg F hback

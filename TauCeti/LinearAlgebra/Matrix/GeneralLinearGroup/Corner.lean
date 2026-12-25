@@ -56,6 +56,8 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
   `TauCeti.transvectionUnit_zero_succ_eq_rightCornerGL`: an elementary matrix whose two indices
   avoid `0` is `R(e, 0)` for an elementary matrix `e` of size `n`, one of the last column is
   `L(1, y)`, and one of the first row is `R(1, p)`.
+* `TauCeti.transvectionWeylElement_succ_eq_rightCornerGL`: the same for the signed Weyl word
+  exchanging two indices other than `0`.
 * `TauCeti.leftCornerGL_mem_elementarySubgroup`, `TauCeti.rightCornerGL_mem_elementarySubgroup`:
   corner matrices with an elementary block are elementary.
 * `TauCeti.leftCornerGL_map`, `TauCeti.rightCornerGL_map`: compatibility with ring
@@ -65,7 +67,8 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
   conditions, and `TauCeti.leftCornerGL_mem_ker_map_quotientMk_iff`,
   `TauCeti.rightCornerGL_mem_ker_map_quotientMk_iff`,
   `TauCeti.leftCornerGL_mul_transvectionUnit_mem_ker_map_quotientMk_iff`: the same conditions
-  modulo an ideal.
+  modulo an ideal, and `TauCeti.exists_eq_mul_rightCornerGL_of_apply_zero_eq`: two matrices
+  congruent to the identity with the same first column differ by such a right corner matrix.
 * `TauCeti.det_leftCornerGL`, `TauCeti.det_rightCornerGL`: over a commutative ring the
   determinant of a corner matrix is that of its block.
 * `TauCeti.coe_leftCornerGL_mul_transvectionUnit_mul_rightCornerGL_last_zero`: the lower left
@@ -345,6 +348,16 @@ theorem transvectionUnit_succ_eq_rightCornerGL {i j : Fin n} (hij : i ≠ j) (t 
     simp [coe_transvectionUnit_eq_one_add_single, Matrix.one_apply, Matrix.single_apply,
       Fin.succ_ne_zero, (Fin.succ_ne_zero _).symm]
 
+/-- The signed Weyl word at two of the last `n` indices is the right corner matrix of the signed
+Weyl word of size `n` at those indices. -/
+theorem transvectionWeylElement_succ_eq_rightCornerGL {i j : Fin n} (hij : i ≠ j) :
+    transvectionWeylElement (A := A) (Fin.succ_injective n |>.ne hij) =
+      rightCornerGL (transvectionWeylElement hij) 0 := by
+  rw [transvectionWeylElement_def, transvectionWeylElement_def,
+    transvectionUnit_succ_eq_rightCornerGL hij, transvectionUnit_succ_eq_rightCornerGL hij.symm,
+    rightCornerGL_mul_rightCornerGL, rightCornerGL_mul_rightCornerGL]
+  simp
+
 /-- An elementary matrix in the last column is a left corner matrix with identity block. -/
 theorem transvectionUnit_castSucc_last_eq_leftCornerGL (i : Fin n) (t : A) :
     transvectionUnit (Fin.castSucc_ne_last i) t = leftCornerGL 1 (Pi.single i t) := by
@@ -519,6 +532,21 @@ theorem rightCornerGL_mem_ker_map_quotientMk_iff (b : GL (Fin n) R) (p : Fin n �
       b ∈ (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker ∧ ∀ j, p j ∈ I := by
   simp only [MonoidHom.mem_ker, GeneralLinearGroup.map,
     unitsMap_mapMatrix_rightCornerGL_eq_one_iff, Ideal.Quotient.eq_zero_iff_mem]
+
+/-- If `M` and `g` are congruent to the identity modulo `I` and have the same first column, then
+`g = M R(b, p)` for a right corner matrix `R(b, p)` congruent to the identity modulo `I`. -/
+theorem exists_eq_mul_rightCornerGL_of_apply_zero_eq {M g : GL (Fin (n + 1)) R}
+    (hM : M ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
+    (hg : g ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
+    (h : ∀ i, (M : Matrix (Fin (n + 1)) (Fin (n + 1)) R) i 0 =
+      (g : Matrix (Fin (n + 1)) (Fin (n + 1)) R) i 0) :
+    ∃ b ∈ (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker,
+      ∃ p : Fin n → R, (∀ j, p j ∈ I) ∧ g = M * rightCornerGL b p := by
+  obtain ⟨⟨b, p⟩, hbp⟩ := inv_mul_mem_range_uncurry_rightCornerGL_iff.2 h
+  rw [Function.uncurry_apply_pair] at hbp
+  obtain ⟨hb, hp⟩ := (rightCornerGL_mem_ker_map_quotientMk_iff I b p).1
+    (hbp ▸ mul_mem (inv_mem hM) hg)
+  exact ⟨b, hb, p, hp, by rw [hbp, mul_inv_cancel_left]⟩
 
 end Congruence
 

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.NonUnitalNonAssocAlgebra
 public import Mathlib.Algebra.Lie.Submodule
 public import Mathlib.RingTheory.Derivation.Lie
 import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
 # Derivations of a non-associative algebra
@@ -44,11 +45,15 @@ instances of it.
   `TauCeti.derivationLieAlgebra.apply_one_eq_zero`: a derivation of a unital algebra kills the
   unit; and `TauCeti.derivationLieAlgebra.apply_mul_eq_zero`: its constants are closed under
   multiplication.
+* `TauCeti.derivationLieAlgebra.pow_mem_of_nsmul_eq_zero`: in characteristic `p`, the `p`-th
+  power of a derivation is a derivation.
 * `TauCeti.ad_mem_derivationLieAlgebra_commutatorRing`: the adjoint action of a Lie algebra is by
   derivations -- the Jacobi identity in Leibniz form; and
   `TauCeti.ad_mem_derivationLieAlgebra`: the same for the commutator of an associative algebra.
 * `TauCeti.lie_innerDerivation`: the bracket `⁅D, ad z⁆` of a derivation with an inner derivation
   is the inner derivation `ad (D z)`.
+* `TauCeti.derivationLieAlgebraCongr_eq_add_innerDerivation`: an algebra automorphism `e` with
+  `e ∘ D = (D + ad c) ∘ e` conjugates the derivation `D` to `D + ad c`.
 * `TauCeti.derivationEquivDerivationLieAlgebra`: for a commutative associative algebra, `Der A` is
   Mathlib's `Derivation R A A` with its Lie structure.
 * `TauCeti.derivationLieAlgebraCommutatorRingEquivLieDerivation`: for a Lie algebra `L`, the
@@ -168,6 +173,15 @@ theorem apply_mul_eq_zero {D : derivationLieAlgebra R A} {x y : A}
 theorem ext {D E : derivationLieAlgebra R A}
     (h : ∀ x : A, (D : Module.End R A) x = (E : Module.End R A) x) : D = E :=
   Subtype.ext (LinearMap.ext h)
+
+/-- **The `p`-th power of a derivation in characteristic `p`.** If `p` is prime and `p • x = 0`
+for every `x : A`, then the `p`-th power of a derivation of `A` is again a derivation: in the
+general Leibniz rule `Module.End.pow_apply_mul_of_leibniz` every binomial coefficient
+`p choose i` with `0 < i < p` is divisible by `p`. Neither associativity nor commutativity of the
+multiplication is used. This is `Module.End.pow_leibniz_of_nsmul_eq_zero` for derivations. -/
+theorem pow_mem_of_nsmul_eq_zero (D : derivationLieAlgebra R A) {p : ℕ} [Fact p.Prime]
+    (hA : ∀ x : A, p • x = 0) : (D : Module.End R A) ^ p ∈ derivationLieAlgebra R A :=
+  mem_derivationLieAlgebra.2 (Module.End.pow_leibniz_of_nsmul_eq_zero (leibniz D) hA)
 
 end derivationLieAlgebra
 
@@ -364,6 +378,45 @@ theorem derivationLieAlgebraCongr_symm_apply (e : A ≃ₗ[R] B)
     LinearEquiv.symm_symm]
 
 end Congr
+
+section CongrInner
+
+variable {R : Type u} {A : Type v} [CommRing R] [Ring A] [Algebra R A]
+
+/-- If conjugating the derivation `δ` by an algebra automorphism `e` adds the inner derivation
+`ad c`, in the sense that `e ∘ δ = (δ + ad c) ∘ e`, then the automorphism of the Lie algebra of
+derivations induced by `e` sends `δ` to `δ + ad c`. -/
+theorem derivationLieAlgebraCongr_eq_add_innerDerivation {e : A ≃ₐ[R] A}
+    {δ : derivationLieAlgebra R A} {c : A}
+    (h : ∀ x, e ((δ : Module.End R A) x) = (δ : Module.End R A) (e x) + ⁅c, e x⁆) :
+    derivationLieAlgebraCongr e.toLinearEquiv (fun x y ↦ by simp) δ = δ + innerDerivation R c := by
+  ext x
+  simpa using h (e.symm x)
+
+/-- If conjugating the derivation `δ` by a ring automorphism `φ` adds the inner derivation `ad c`,
+then `δ` precomposed with `φ⁻¹` is `δ + ad c` followed by `φ⁻¹`. -/
+theorem derivationLieAlgebra.apply_ringEquiv_symm_apply {φ : A ≃+* A}
+    {δ : derivationLieAlgebra R A} {c : A}
+    (h : ∀ x, φ ((δ : Module.End R A) x) = (δ : Module.End R A) (φ x) + ⁅c, φ x⁆) (x : A) :
+    (δ : Module.End R A) (φ.symm x) =
+      φ.symm (((δ + innerDerivation R c : derivationLieAlgebra R A) : Module.End R A) x) := by
+  rw [RingEquiv.eq_symm_apply, h]
+  simp
+
+/-- If conjugating the derivation `δ` by a ring automorphism `φ` adds the inner derivation `ad c`,
+then conjugating `δ + ad f` by `φ` adds the inner derivation of `c + (φ f - f)`. -/
+theorem derivationLieAlgebra.ringEquiv_apply_add_innerDerivation_apply {φ : A ≃+* A}
+    {δ : derivationLieAlgebra R A} {c : A}
+    (h : ∀ x, φ ((δ : Module.End R A) x) = (δ : Module.End R A) (φ x) + ⁅c, φ x⁆)
+    (f x : A) :
+    φ (((δ + innerDerivation R f : derivationLieAlgebra R A) : Module.End R A) x) =
+      ((δ + innerDerivation R f : derivationLieAlgebra R A) : Module.End R A) (φ x) +
+        ⁅c + (φ f - f), φ x⁆ := by
+  simp only [AddMemClass.coe_add, LinearMap.add_apply, coe_innerDerivation, LieAlgebra.ad_apply,
+    map_add, h, Ring.lie_def, map_sub, map_mul, add_mul, mul_add, sub_mul, mul_sub]
+  abel
+
+end CongrInner
 
 section Commutative
 

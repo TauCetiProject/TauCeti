@@ -8,12 +8,14 @@ module
 public import Mathlib.LinearAlgebra.TensorPower.Basic
 public import TauCeti.LinearAlgebra.TensorPower.Basic
 public import TauCeti.RingTheory.PicardGroup.Contraction
+import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 
 /-!
-# Tensor powers of invertible modules
+# Indexed tensor products and tensor powers of invertible modules
 
-The tensor powers `⨂[R]^n M` of an invertible module `M` are invertible
-(`Module.Invertible.tensorPower`), and their class in the Picard group is the `n`-th power of the
+The tensor product `⨂[R] i, L i` of a finite family of invertible modules is invertible
+(`Module.Invertible.piTensorProduct`). In particular the tensor powers `⨂[R]^n M` of an invertible
+module `M` are invertible, and their class in the Picard group is the `n`-th power of the
 class of `M` (`CommRing.Pic.mk_tensorPower`). Pure tensors of an invertible module are controlled
 by diagonal tensors: if `ξ y` is the value of a functional on a vector, then
 `ξ y ^ n • (x₁ ⊗ ⋯ ⊗ xₙ) = (∏ ξ xᵢ) • (y ⊗ ⋯ ⊗ y)`
@@ -23,7 +25,8 @@ by diagonal tensors: if `ξ y` is the value of a functional on a vector, then
 
 * `Module.Invertible.apply_pow_card_smul_tprod`: `ξ y ^ n • ⨂ xᵢ = (∏ ξ xᵢ) • ⨂ y` in an
   invertible module.
-* `Module.Invertible.tensorPower`: tensor powers of an invertible module are invertible.
+* `Module.Invertible.piTensorProduct`: a finite tensor product of invertible modules is invertible;
+  tensor powers are the case of a constant family.
 * `CommRing.Pic.mk_tensorPower`: the class of `⨂[R]^n L` is the `n`-th power of the class of `L`.
 -/
 
@@ -37,6 +40,13 @@ variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 
 namespace Module.Invertible
 
+/-- The tensor product of a finite family of invertible modules is invertible. -/
+instance piTensorProduct {ι : Type*} [Finite ι] {L : ι → Type*} [∀ i, AddCommMonoid (L i)]
+    [∀ i, Module R (L i)] [∀ i, Module.Invertible R (L i)] : Module.Invertible R (⨂[R] i, L i) :=
+  PiTensorProduct.module_induction (motive := fun N _ _ ↦ Module.Invertible R N)
+    (fun e _ ↦ .congr e) (.congr ULift.moduleEquiv.symm) (fun _ _ ↦ inferInstance)
+    fun _ ↦ .congr ULift.moduleEquiv.symm
+
 variable [Module.Invertible R M]
 
 /-- In an invertible module, scaling a pure tensor `x₁ ⊗ ⋯ ⊗ xₙ` by `ξ y ^ n` gives a multiple of
@@ -47,12 +57,6 @@ theorem apply_pow_card_smul_tprod {ι : Type*} [Fintype ι] (ξ : Dual R M) (y :
         simp [MultilinearMap.map_smul_univ]
     _ = tprod R fun i ↦ ξ (x i) • y := by simp_rw [apply_smul_comm ξ y]
     _ = (∏ i, ξ (x i)) • tprod R fun _ : ι ↦ y := by simp [MultilinearMap.map_smul_univ]
-
-/-- Tensor powers of an invertible module are invertible. -/
-instance tensorPower (n : ℕ) : Module.Invertible R (⨂[R]^n M) := by
-  induction n with
-  | zero => exact .congr (isEmptyEquiv (Fin 0)).symm
-  | succ n ih => exact .congr (TauCeti.TensorPower.succEquiv R M n)
 
 end Module.Invertible
 

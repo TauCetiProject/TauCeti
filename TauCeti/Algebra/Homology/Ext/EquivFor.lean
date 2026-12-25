@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.Algebra.Homology.Ext.Total
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
+import TauCeti.Algebra.Homology.Ext.Map.NatTrans
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
@@ -16,10 +18,13 @@ import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 Let `F` be an object of an abelian category.
 
 * `CategoryTheory.IsExtEquivFor F α`: a morphism `α : X' ⟶ X` is an *equivalence for `F`* if
-  precomposition with `α` is bijective on `Extⁿ(-, F)` for every `n`. Such morphisms compose and
+  precomposition with `α` is bijective on `Extⁿ(-, F)` for every `n`; in degree `0`, every
+  morphism `X' ⟶ F` extends uniquely along `α` (`CategoryTheory.IsExtEquivFor.bijective_precomp`).
+  Such morphisms compose and
   satisfy two out of three, and the first map of a short exact sequence is an equivalence for `F`
   exactly when `Ext*(-, F)` vanishes on the third term
-  (`CategoryTheory.isExtEquivFor_iff_of_shortExact`).
+  (`CategoryTheory.isExtEquivFor_iff_of_shortExact`). A morphism between objects with vanishing
+  `Ext*(-, F)` is an equivalence for `F` (`CategoryTheory.isExtEquivFor_of_subsingleton`).
 * `CategoryTheory.IsExtEquivForBelow F n α`: the truncation of this notion below degree `n`, with
   the corresponding statements for composites and short exact sequences
   (`CategoryTheory.isExtEquivForBelow_iff_of_shortExact`).
@@ -28,6 +33,9 @@ Let `F` be an object of an abelian category.
   `CategoryTheory.ObjectProperty.IsClosedClass`).
 * For a monomorphism `g` and an exact functor `Φ` with `Ext*(Φ (cokernel g), F) = 0`, the image
   `Φ.map g` is an equivalence for `F` (`CategoryTheory.isExtEquivFor_map_of_mono`).
+* For a natural transformation `τ : 𝟭 ⟶ G` to an exact functor and retractions `r_K`, `r_M` of
+  `τ_K` and `τ_M`, every class `T ∈ Extⁿ(K, M)` satisfies `r_K ≫ T = G T ≫ r_M` when `τ_K` is an
+  equivalence for `M` (`CategoryTheory.Abelian.Ext.mk₀_comp_eq_mapExactFunctor_comp_mk₀`).
 
 The statements about short exact sequences are read off the contravariant long exact Ext
 sequence.
@@ -40,7 +48,10 @@ sequence.
   `src/Lib/Cohomology/Etale/BijectiveComparisons.lean` (`New.Variety.IsClosedClass`) and
   `src/Lib/General/Algebra/LongExactSequences.lean` (`New.Variety.isCohomEquiv_iff_subsingleton`);
   Apache 2.0, Copyright 2026 Anthropic, PBC. The statements are adapted from these declarations
-  and stated for an arbitrary abelian category.
+  and stated for an arbitrary abelian category. `Abelian.Ext.mk₀_comp_eq_mapExactFunctor_comp_mk₀`
+  abstracts the proof of `New.Variety.TorsionCoeff.tateAction_comm` in
+  `src/Lib/Cohomology/ProjectiveLine/ChernClass.lean`, as in leanprover-community/riemann-hypothesis
+  at `bc0e48a9c6`.
 -/
 
 public section
@@ -69,6 +80,16 @@ lemma IsExtEquivFor.bijective {α : X' ⟶ X} (h : IsExtEquivFor F α) (n : ℕ)
     Function.Bijective ((Ext.mk₀ α).precomp F (zero_add n)) :=
   h n
 
+/-- An equivalence `α : X' ⟶ X` for `F` induces a bijection `(X ⟶ F) → (X' ⟶ F)`, `g ↦ α ≫ g`,
+the bijection on `Ext⁰(-, F)` read through `Ext.mk₀`. -/
+lemma IsExtEquivFor.bijective_precomp {α : X' ⟶ X} (h : IsExtEquivFor.{t} F α) :
+    Function.Bijective fun g : X ⟶ F ↦ α ≫ g := by
+  have key : Ext.mk₀.{t} ∘ (fun g : X ⟶ F ↦ α ≫ g) =
+      (Ext.mk₀ α).precomp F (zero_add 0) ∘ Ext.mk₀ := funext fun g ↦ by
+    simp [Ext.precomp, Ext.bilinearComp_apply_apply]
+  rw [← (Ext.mk₀_bijective.{t} X' F).of_comp_iff', key]
+  exact (h.bijective 0).comp (Ext.mk₀_bijective X F)
+
 /-- A morphism `α` is an `Ext`-equivalence for `F` if and only if precomposition with `Ext.mk₀ α`
 is bijective in every degree. -/
 lemma isExtEquivFor_iff (α : X' ⟶ X) :
@@ -90,6 +111,11 @@ lemma isExtEquivFor_of_isIso (α : X' ⟶ X) [IsIso α] : IsExtEquivFor F α := 
     ⟨(Ext.mk₀ (inv α)).precomp F (zero_add n), fun x ↦ ?_, fun x ↦ ?_⟩ <;>
   simp only [Ext.precomp, Ext.bilinearComp_apply_apply,
     Ext.mk₀_comp_mk₀_assoc, IsIso.inv_hom_id, IsIso.hom_inv_id, Ext.mk₀_id_comp]
+
+/-- A morphism between objects whose `Ext` groups into `F` all vanish is an equivalence for `F`. -/
+lemma isExtEquivFor_of_subsingleton (α : X' ⟶ X) (hX : ∀ n, Subsingleton (Ext.{t} X F n))
+    (hX' : ∀ n, Subsingleton (Ext.{t} X' F n)) : IsExtEquivFor F α :=
+  (isExtEquivFor_iff α).2 fun n ↦ ⟨fun _ _ _ ↦ (hX n).elim _ _, fun _ ↦ ⟨0, (hX' n).elim _ _⟩⟩
 
 /-- Equivalences for `F` compose. -/
 lemma IsExtEquivFor.comp {α' : X'' ⟶ X'} {α : X' ⟶ X} (h' : IsExtEquivFor F α')
@@ -165,6 +191,20 @@ instance isClosedClass_forall_subsingleton_ext :
     have hb := isExtEquivFor_g_of_shortExact hS h₁
     exact forall_congr' fun n ↦ ⟨fun _ ↦ (hb n).1.subsingleton,
       fun _ ↦ (Equiv.ofBijective _ (hb n)).symm.subsingleton⟩
+
+/-- Let `τ : 𝟭 ⟶ G` be a natural transformation to an exact functor, and `r_K`, `r_M` retractions
+of `τ_K` and `τ_M`. If `τ_K` is an equivalence for `M`, every class `T ∈ Extⁿ(K, M)` commutes with
+the retractions: `r_K` followed by `T` is `G T` followed by `r_M`. -/
+theorem Abelian.Ext.mk₀_comp_eq_mapExactFunctor_comp_mk₀ {G : 𝒜 ⥤ 𝒜} [G.Additive]
+    [PreservesFiniteLimits G] [PreservesFiniteColimits G] (τ : 𝟭 𝒜 ⟶ G) {K M : 𝒜}
+    (hK : IsExtEquivFor.{t} M (τ.app K)) {rK : G.obj K ⟶ K} (hrK : τ.app K ≫ rK = 𝟙 K)
+    {rM : G.obj M ⟶ M} (hrM : τ.app M ≫ rM = 𝟙 M) {n : ℕ} (T : Ext.{t} K M n) :
+    (mk₀ rK).comp T (zero_add n) = (T.mapExactFunctor G).comp (mk₀ rM) (add_zero n) := by
+  -- Precomposition with `τ_K` is injective, and sends both sides to `T`.
+  apply (hK.bijective n).1
+  simp only [precomp, bilinearComp_apply_apply]
+  rw [mk₀_comp_mk₀_assoc, hrK, ← mapExactFunctor_comp_mk₀_comp, mk₀_comp_mk₀, hrM]
+  simp
 
 end IsExtEquivFor
 

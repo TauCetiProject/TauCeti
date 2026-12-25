@@ -243,7 +243,7 @@ private theorem norm_coeff_le_of_isDistinguished_one {g : washnitzerAlgebra (Opt
   have hgauss : Gt.gaussNorm norm 1 =
       ‖coeff ((0 : σ →₀ ℕ).optionElim s) (g : MvPowerSeries (Option σ) K)‖ := by
     rw [← hg.norm_coeff_mul_pow_eq, one_pow, mul_one,
-      norm_eq_norm_constantCoeff_of_norm_coeff_mul_prod_le fun t ht ↦ (hlt t ht).le, hcN]
+      norm_eq_norm_constantCoeff_of_forall_le fun t ht ↦ (hlt t ht).le, hcN]
   have hcoeff_le (m : ℕ) (t : σ →₀ ℕ) :
       ‖coeff (t.optionElim m) (g : MvPowerSeries (Option σ) K)‖ ≤ ‖PowerSeries.coeff m Gt‖ := by
     simpa [← hGt, hone] using MvPowerSeries.norm_coeff_mul_prod_le (PowerSeries.coeff m Gt) t

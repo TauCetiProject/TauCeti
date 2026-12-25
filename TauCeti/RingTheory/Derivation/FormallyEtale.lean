@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Etale.Kaehler
+import TauCeti.RingTheory.Derivation.Retraction
 
 /-!
 # Derivations along formally étale extensions
@@ -132,17 +133,15 @@ variable (T) in
 `Ω[S⁄R] → N` classifying `D` along `T ⊗[S] Ω[S⁄R] ≃ Ω[T⁄R]`. By
 `Derivation.eq_of_formallyUnramified` it is the only derivation of `T` agreeing with `D` on `S`. -/
 noncomputable def extendOfFormallyEtale (D : Derivation R S N) : Derivation R T N :=
-  haveI := IsScalarTower.to₁₃₄ R S T N
-  (D.liftKaehlerDifferential.liftBaseChange T ∘ₗ
-    (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale R S T).symm.toLinearMap).compDer
-    (KaehlerDifferential.D R T)
+  extendOfRetraction
+    (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale R S T).symm.toLinearMap D
 
 /-- The extension of `D` to the formally étale extension `T` agrees with `D` on the image
 of `S`. -/
 @[simp]
 theorem extendOfFormallyEtale_algebraMap (D : Derivation R S N) (s : S) :
     D.extendOfFormallyEtale T (algebraMap S T s) = D s := by
-  simp [extendOfFormallyEtale,
+  simp [extendOfFormallyEtale, extendOfRetraction_apply,
     KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale_symm_D_algebraMap]
 
 /-- The extension of `D` to `T` is the unique derivation of `T` agreeing with `D` on `S`. -/

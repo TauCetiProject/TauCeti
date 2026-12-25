@@ -170,17 +170,10 @@ theorem flatBundleCore_coordChange (i j y : X) (g : G) :
       ρ (hp.deckChange (surjInv hp.surjective i) (surjInv hp.surjective j) y) * g := by
   simp [flatBundleCore_def]
 
-/-- The fibres of the flat bundle carry the right action of `G` by right multiplication. -/
+/-- The right action of `G` on each flat bundle fibre multiplies its stored coordinate on the
+right. -/
 instance (b : X) : MulAction Gᵐᵒᵖ ((ρ.flatBundleCore hp).Fiber b) :=
-  inferInstanceAs (MulAction Gᵐᵒᵖ G)
-
-/-- The right action of `G` on the fibres of the flat bundle is right multiplication. The product
-is written with explicit types because the fibre `(ρ.flatBundleCore hp).Fiber b` is a type synonym
-of `G` that carries no multiplication of its own. -/
-@[simp]
-theorem flatBundleCore_op_smul {b : X} (g : G) (v : (ρ.flatBundleCore hp).Fiber b) :
-    MulOpposite.op g • v = @HMul.hMul G G G _ v g :=
-  rfl
+  (ρ.flatBundleCore hp).mulActionFiber Gᵐᵒᵖ b
 
 /-- The fibres of the flat bundle are nonempty. -/
 instance (b : X) : Nonempty ((ρ.flatBundleCore hp).Fiber b) :=
@@ -188,6 +181,7 @@ instance (b : X) : Nonempty ((ρ.flatBundleCore hp).Fiber b) :=
 
 /-- The flat bundle is a principal `G`-bundle. -/
 instance : PrincipalBundle G (ρ.flatBundleCore hp).Fiber :=
+  -- The flat core is glued by left translations. Both right actions use `mulActionFiber`.
   principalBundle_fiberBundleCoreOfGroupCocycle _ _ _ _ _ _ _
 
 /-- The preferred trivialization of the flat bundle at `b` is its chart indexed by `b`. -/
@@ -228,8 +222,8 @@ theorem preferredSection_flatBundleCore {i j y : X}
   rw [trivializationAt_flatBundleCore, trivializationAt_flatBundleCore, hij,
     FiberBundleCore.localTriv_symm_apply, FiberBundleCore.localTriv_symm_apply]
   refine congrArg (TotalSpace.mk y) ?_
-  rw [flatBundleCore_op_smul, flatBundleCore_coordChange, flatBundleCore_coordChange, smul_eq_mul,
-    mul_one, mul_one]
+  rw [FiberBundleCore.fiber_op_smul, unop_op, flatBundleCore_coordChange,
+    flatBundleCore_coordChange, smul_eq_mul, mul_one, mul_one]
 
 /-! ### The points of the flat bundle over the covering space -/
 
