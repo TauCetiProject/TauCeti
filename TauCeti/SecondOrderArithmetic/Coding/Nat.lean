@@ -26,7 +26,7 @@ depend on `RCA₀` arithmetic.
 
 * `TauCeti.SecondOrderArithmetic.L2.le_pair_left_nat`,
   `TauCeti.SecondOrderArithmetic.L2.le_pair_right_nat`, and
-  `TauCeti.SecondOrderArithmetic.L2.pair_inj_nat`: monotonicity and injectivity of quadratic
+  `TauCeti.SecondOrderArithmetic.L2.pair_inj_nat`: lower bounds and injectivity of quadratic
   pairing on `ℕ` [S, II.2.2].
 * `TauCeti.SecondOrderArithmetic.L2.exists_betaMem_iff_mem_finset`,
   `TauCeti.SecondOrderArithmetic.L2.IsCanonBeta.unique_nat`, and
@@ -56,12 +56,12 @@ open scoped TauCeti.SecondOrderArithmetic.L2
 
 section Pairing
 
-/-- Left monotonicity of quadratic pairing on `ℕ`: `i ≤ L2.pair i j` [S, II.2.2]. -/
+/-- Quadratic pairing on `ℕ` bounds its left argument: `i ≤ L2.pair i j` [S, II.2.2]. -/
 theorem le_pair_left_nat (i j : ℕ) : i ≤ pair i j := by
   rw [pair_eq]
   exact Nat.le_add_left i _
 
-/-- Right monotonicity of quadratic pairing on `ℕ`: `j ≤ L2.pair i j` [S, II.2.2]. -/
+/-- Quadratic pairing on `ℕ` bounds its right argument: `j ≤ L2.pair i j` [S, II.2.2]. -/
 theorem le_pair_right_nat (i j : ℕ) : j ≤ pair i j := by
   rw [pair_eq]
   nlinarith
@@ -154,6 +154,16 @@ end BetaCoding
 
 section SequenceCoding
 
+private theorem BetaMem.right_lt_nat {k m n i j : ℕ} (h : BetaMem k m n (pair i j)) : j < k :=
+  lt_of_le_of_lt (le_pair_right_nat i j) ((lt_iff ..).mp h.lt)
+
+private theorem IsCanonBeta.betaMem_of_seqAt_nat {s k m n i j : ℕ}
+    (hc : IsCanonBeta s k m n) (h : SeqAt s i j) : BetaMem k m n (pair i j) := by
+  rw [seqAt_iff] at h
+  obtain ⟨_, _, _, _, _, _, hc', hbm⟩ := h
+  obtain ⟨rfl, rfl, rfl⟩ := hc.unique_nat hc'
+  exact hbm
+
 /-- Every finite function `g : Fin l → ℕ` has a canonical sequence code `s` of length `l` on `ℕ`
 [S, II.2.6]. -/
 theorem exists_isSeqCode_of_fin (l : ℕ) (g : Fin l → ℕ) :
@@ -167,28 +177,25 @@ theorem exists_isSeqCode_of_fin (l : ℕ) (g : Fin l → ℕ) :
   have hns : n < s + 1 := Nat.lt_succ_of_le <|
     (le_pair_right_nat m n).trans (by rw [hs_eq]; exact le_pair_right_nat k _)
   have hseqAt : ∀ i j : ℕ, SeqAt s i j ↔ ∃ hi : i < l, j = g ⟨i, hi⟩ := fun i j => by
-    rw [seqAt_iff]
     constructor
-    · rintro ⟨k', _, m', _, n', _, hc', hbm⟩
-      obtain ⟨rfl, rfl, rfl⟩ := hcanon.unique_nat hc'
-      obtain ⟨a, -, ha⟩ := Finset.mem_image.mp ((hbeta _).mp hbm)
+    · intro h
+      obtain ⟨a, -, ha⟩ := Finset.mem_image.mp ((hbeta _).mp (hcanon.betaMem_of_seqAt_nat h))
       obtain ⟨rfl, rfl⟩ := pair_inj_nat.mp ha.symm
       exact ⟨a.isLt, rfl⟩
     · rintro ⟨hi, rfl⟩
-      exact ⟨k, by simpa using hks, m, by simpa using hms, n, by simpa using hns, hcanon,
+      exact (seqAt_iff ..).mpr ⟨k, by simpa using hks, m, by simpa using hms, n,
+        by simpa using hns, hcanon,
         (hbeta _).mpr (Finset.mem_image.mpr ⟨⟨i, hi⟩, Finset.mem_univ _, rfl⟩)⟩
   refine ⟨s, (isSeqCode_iff ..).mpr
     ⟨k, by simpa using hks, m, by simpa using hms, n, by simpa using hns, hcanon, ?_, ?_⟩, hseqAt⟩
   · intro p _ hbm
     obtain ⟨a, -, rfl⟩ := Finset.mem_image.mp ((hbeta p).mp hbm)
-    exact ⟨a.val, by simp, g a,
-      by simpa using lt_of_le_of_lt (le_pair_right_nat _ _) ((lt_iff ..).mp hbm.lt), rfl⟩
+    exact ⟨a.val, by simp, g a, by simpa using hbm.right_lt_nat, rfl⟩
   · intro i hi
     have hi' : i < l := by simpa using hi
     have hbm : BetaMem k m n (pair i (g ⟨i, hi'⟩)) :=
       (hbeta _).mpr (Finset.mem_image.mpr ⟨⟨i, hi'⟩, Finset.mem_univ _, rfl⟩)
-    have hjk : g ⟨i, hi'⟩ < k := lt_of_le_of_lt (le_pair_right_nat _ _) ((lt_iff ..).mp hbm.lt)
-    refine ⟨g ⟨i, hi'⟩, by simpa using hjk, hbm, fun j' _ hbm' => ?_⟩
+    refine ⟨g ⟨i, hi'⟩, by simpa using hbm.right_lt_nat, hbm, fun j' _ hbm' => ?_⟩
     obtain ⟨a, -, ha⟩ := Finset.mem_image.mp ((hbeta _).mp hbm')
     obtain ⟨h1, h2⟩ := pair_inj_nat.mp ha.symm
     have hEq : a = ⟨i, hi'⟩ := Fin.ext h1.symm
@@ -198,11 +205,9 @@ theorem exists_isSeqCode_of_fin (l : ℕ) (g : Fin l → ℕ) :
 theorem IsSeqCode.seqAt_lt_len_nat {s l i j : ℕ} (hs : IsSeqCode s l) (h : SeqAt s i j) :
     i < l := by
   rw [isSeqCode_iff] at hs
-  rw [seqAt_iff] at h
   obtain ⟨k, _, m, _, n, _, hc, hdom, -⟩ := hs
-  obtain ⟨k', _, m', _, n', _, hc', hbm⟩ := h
-  obtain ⟨rfl, rfl, rfl⟩ := hc.unique_nat hc'
-  obtain ⟨i', hi', _, _, hp⟩ := hdom _ (by simpa using (lt_iff ..).mp hbm.lt) hbm
+  have hbm := hc.betaMem_of_seqAt_nat h
+  obtain ⟨i', hi', _, _, hp⟩ := hdom _ hbm.lt hbm
   obtain ⟨rfl, -⟩ := pair_inj_nat.mp hp
   simpa using hi'
 
@@ -211,16 +216,12 @@ theorem IsSeqCode.seqAt_unique_nat {s l i j j' : ℕ} (hs : IsSeqCode s l)
     (h1 : SeqAt s i j) (h2 : SeqAt s i j') : j = j' := by
   have hi : i < l := hs.seqAt_lt_len_nat h1
   rw [isSeqCode_iff] at hs
-  rw [seqAt_iff] at h1 h2
   obtain ⟨k, _, m, _, n, _, hc, -, hfun⟩ := hs
-  obtain ⟨k₁, _, m₁, _, n₁, _, hc₁, hbm₁⟩ := h1
-  obtain ⟨k₂, _, m₂, _, n₂, _, hc₂, hbm₂⟩ := h2
-  obtain ⟨rfl, rfl, rfl⟩ := hc.unique_nat hc₁
-  obtain ⟨rfl, rfl, rfl⟩ := hc.unique_nat hc₂
+  have hbm₁ := hc.betaMem_of_seqAt_nat h1
+  have hbm₂ := hc.betaMem_of_seqAt_nat h2
   obtain ⟨_, _, _, huniq⟩ := hfun i (by simpa using hi)
-  have hj1 : j < k := lt_of_le_of_lt (le_pair_right_nat _ _) ((lt_iff ..).mp hbm₁.lt)
-  have hj2 : j' < k := lt_of_le_of_lt (le_pair_right_nat _ _) ((lt_iff ..).mp hbm₂.lt)
-  exact (huniq j (by simpa using hj1) hbm₁).trans (huniq j' (by simpa using hj2) hbm₂).symm
+  exact (huniq j (by simpa using hbm₁.right_lt_nat) hbm₁).trans
+    (huniq j' (by simpa using hbm₂.right_lt_nat) hbm₂).symm
 
 /-- The length `l` of a coded sequence `s` on `ℕ` satisfies `l ≤ s`. -/
 theorem IsSeqCode.len_le_nat {s l : ℕ} (hs : IsSeqCode s l) : l ≤ s := by
@@ -251,8 +252,7 @@ theorem IsBinarySeqCode.eq_zero_or_one_nat {s l i j : ℕ} (hs : IsBinarySeqCode
   have hj : j < s + 1 := by
     rw [seqAt_iff] at h
     obtain ⟨k, hk, _, _, _, _, _, hbm⟩ := h
-    have hks : k < s + 1 := by simpa using hk
-    exact lt_of_le_of_lt (le_pair_right_nat _ _) (lt_trans ((lt_iff ..).mp hbm.lt) hks)
+    exact hbm.right_lt_nat.trans (by simpa using hk)
   simpa using hs.2 i (by simpa using hi) j (by simpa using hj) h
 
 end SequenceCoding

@@ -139,10 +139,6 @@ variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
 theorem models_WKL0_iff : M ⊨ WKL0 ↔ M ⊨ RCA0 ∧ M.ModelsWKL := by
   rw [WKL0_def, Theory.model_union_iff, Theory.model_singleton_iff, M.satisfies_WKL]
 
-/-- Every model of `WKL₀` satisfies `RCA₀`. -/
-theorem models_RCA0_of_models_WKL0 (hM : M ⊨ WKL0) : M ⊨ RCA0 :=
-  (models_WKL0_iff.mp hM).1
-
 /-- Every model of `WKL₀` satisfies `ModelsWKL`. -/
 theorem modelsWKL_of_models_WKL0 (hM : M ⊨ WKL0) : M.ModelsWKL :=
   (models_WKL0_iff.mp hM).2

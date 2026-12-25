@@ -226,15 +226,17 @@ theorem stdModel_models_WKL : stdModel ⊨ WKL := by
     have hsCode := ((L2.isBinarySeqCode_iff ..).mp hsBin).1
     refine ⟨s, hsT, hsCode, fun i j hi => ?_⟩
     have hi' : i < k := by simpa using hi
-    have hgi : ((g k).val ⟨i, hi'⟩).val = fVal i := by
-      have h := congrArg (fun x : α (i + 1) => (x.val (Fin.last i)).val) (hg hi')
-      simpa [π, fVal, Fin.castLE] using h
+    have hgi : (g k).val ⟨i, hi'⟩ = (g (i + 1)).val (Fin.last i) := by
+      have h : (g k).val ((Fin.last i).castLE hi') = (g (i + 1)).val (Fin.last i) :=
+        congrFun (congrArg Subtype.val (hg hi')) (Fin.last i)
+      rwa [Fin.castLE_mk] at h
     constructor
     · rintro ⟨_, hij⟩
       obtain ⟨rfl, rfl⟩ := L2.pair_inj_nat.mp hij
-      simpa [hgi] using hsAgree ⟨i, hi'⟩
+      exact (congrArg (L2.SeqAt s i ·.val) hgi).mp (hsAgree ⟨i, hi'⟩)
     · intro hsij
-      exact ⟨i, by rw [← hgi, hsCode.seqAt_unique_nat hsij (hsAgree ⟨i, hi'⟩)]⟩
+      exact ⟨i, congrArg (L2.pair i)
+        ((hsCode.seqAt_unique_nat hsij (hsAgree ⟨i, hi'⟩)).trans (congrArg Fin.val hgi))⟩
   · obtain ⟨rfl, rfl⟩ := L2.pair_inj_nat.mp hij
     have hlt : fVal i < 2 := ((g (i + 1)).val (Fin.last i)).isLt
     simp only [L2.zero_eq, L2.one_eq]
@@ -274,8 +276,7 @@ private theorem isInfiniteBinaryTree_allZeroBinTree {M : SecondOrder.Model ℕ}
     exact ⟨s, ⟨k, hbin, fun i hi => (hseqAt i 0).mpr ⟨hi, rfl⟩⟩, hbin⟩
 
 /-- Any canonical sequence code `s` of the length-2 zero sequence decomposes as
-`L2.pair k (L2.pair m n)` with `5 ≤ L2.pair m n`, since both `β`-parameters `m` and `n` must be
-positive to exclude `L2.pair 0 1 = 1`. -/
+`L2.pair k (L2.pair m n)` with `5 ≤ L2.pair m n`. -/
 private theorem exists_pair_ge_five_of_seqCode_two_zeros {s : ℕ} (hs : L2.IsSeqCode s 2)
     (h00 : L2.SeqAt s 0 0) (h10 : L2.SeqAt s 1 0) :
     ∃ k m n : ℕ, s = L2.pair k (L2.pair m n) ∧ 5 ≤ L2.pair m n := by
@@ -284,6 +285,7 @@ private theorem exists_pair_ge_five_of_seqCode_two_zeros {s : ℕ} (hs : L2.IsSe
   have hk_gt : 1 < k := by
     have h2 : L2.pair 1 0 < k := (L2.lt_iff ..).mp hbm10.lt
     simp [L2.pair_eq] at h2; omega
+  -- Both `β`-parameters `m` and `n` must be positive to exclude `L2.pair 0 1 = 1`.
   have hnot_beta1 : ¬ L2.BetaMem k m n 1 := fun hbm1 => by
     have h01 : L2.SeqAt s 0 1 := (L2.seqAt_iff ..).mpr
       ⟨k, hk, m, hm, n, hn, hc, by simpa [L2.pair_eq] using hbm1⟩
@@ -316,7 +318,8 @@ theorem exists_not_models_WKL_omegaModel :
   rw [Model.modelsWKL_iff] at hWKL
   obtain ⟨f, hf⟩ := hWKL T (isInfiniteBinaryTree_allZeroBinTree T.mem_sets)
   rw [CodedSet.isPath_iff, CodedSet.isNatPath_iff] at hf
-  have hfT : (f : Set ℕ) = allZeroBinTree := by simpa [M] using f.coe_mem_sets
+  have hfT : (f : Set ℕ) = allZeroBinTree :=
+    Set.mem_singleton_iff.mp ((mem_sets_omegaModel ..).mp f.coe_mem_sets)
   obtain ⟨s₂, hs₂T, hs₂Code, -⟩ := hf.1.2 2
   have hs₂_mem : s₂ ∈ allZeroBinTree := (CodedSet.mem_mk _ s₂).mp hs₂T
   have hs₂f : s₂ ∈ f := SetLike.mem_coe.mp (hfT.symm ▸ hs₂_mem)

@@ -193,41 +193,38 @@ section Formulas
 
 variable {α : Type u'} {β : Type v'}
 
+private theorem realize_liftAt_succ_snoc {N : Type w} [L2.Structure N] {n k : ℕ}
+    {t : L2.Term (α ⊕ Fin n)} {v : α → N} {xs : Fin (n + k) → N} {x : N} :
+    (t.liftAt (k + 1) n).realize (Sum.elim v (Fin.snoc xs x)) =
+      (t.liftAt k n).realize (Sum.elim v xs) := by
+  rw [Term.realize_liftAt_self (k := k + 1), Term.realize_liftAt_self (k := k),
+    Fin.snoc_comp_castAdd]
+
 private theorem realize_liftAt_two_snoc {N : Type w} [L2.Structure N] {n : ℕ}
     {t : L2.Term (α ⊕ Fin n)} {v : α → N} {xs : Fin n → N} {x₁ x₂ : N} :
     (t.liftAt 2 n).realize (Sum.elim v (Fin.snoc (Fin.snoc xs x₁) x₂)) =
-      t.realize (Sum.elim v xs) := by
-  rw [Term.realize_liftAt_self (k := 2), Fin.snoc_comp_castAdd (m := 1),
-    Fin.snoc_comp_castAdd (m := 0)]
-  rfl
+      t.realize (Sum.elim v xs) :=
+  (realize_liftAt_succ_snoc (k := 1)).trans Term.realize_liftAt_one_snoc
 
 private theorem realize_liftAt_three_snoc {N : Type w} [L2.Structure N] {n : ℕ}
     {t : L2.Term (α ⊕ Fin n)} {v : α → N} {xs : Fin n → N} {x₁ x₂ x₃ : N} :
     (t.liftAt 3 n).realize (Sum.elim v (Fin.snoc (Fin.snoc (Fin.snoc xs x₁) x₂) x₃)) =
-      t.realize (Sum.elim v xs) := by
-  rw [Term.realize_liftAt_self (k := 3), Fin.snoc_comp_castAdd (m := 2),
-    Fin.snoc_comp_castAdd (m := 1), Fin.snoc_comp_castAdd (m := 0)]
-  rfl
+      t.realize (Sum.elim v xs) :=
+  (realize_liftAt_succ_snoc (k := 2)).trans realize_liftAt_two_snoc
 
 private theorem realize_liftAt_four_snoc {N : Type w} [L2.Structure N] {n : ℕ}
     {t : L2.Term (α ⊕ Fin n)} {v : α → N} {xs : Fin n → N} {x₁ x₂ x₃ x₄ : N} :
     (t.liftAt 4 n).realize
         (Sum.elim v (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc xs x₁) x₂) x₃) x₄)) =
-      t.realize (Sum.elim v xs) := by
-  rw [Term.realize_liftAt_self (k := 4), Fin.snoc_comp_castAdd (m := 3),
-    Fin.snoc_comp_castAdd (m := 2), Fin.snoc_comp_castAdd (m := 1),
-    Fin.snoc_comp_castAdd (m := 0)]
-  rfl
+      t.realize (Sum.elim v xs) :=
+  (realize_liftAt_succ_snoc (k := 3)).trans realize_liftAt_three_snoc
 
 private theorem realize_liftAt_five_snoc {N : Type w} [L2.Structure N] {n : ℕ}
     {t : L2.Term (α ⊕ Fin n)} {v : α → N} {xs : Fin n → N} {x₁ x₂ x₃ x₄ x₅ : N} :
     (t.liftAt 5 n).realize
         (Sum.elim v (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc xs x₁) x₂) x₃) x₄) x₅)) =
-      t.realize (Sum.elim v xs) := by
-  rw [Term.realize_liftAt_self (k := 5), Fin.snoc_comp_castAdd (m := 4),
-    Fin.snoc_comp_castAdd (m := 3), Fin.snoc_comp_castAdd (m := 2),
-    Fin.snoc_comp_castAdd (m := 1), Fin.snoc_comp_castAdd (m := 0)]
-  rfl
+      t.realize (Sum.elim v xs) :=
+  (realize_liftAt_succ_snoc (k := 4)).trans realize_liftAt_four_snoc
 
 /-- Bounded `Σ⁰₀` formula expressing `L2.BetaMem k m nr i`. -/
 def betaMemFormula {n s : ℕ} (k m nr i : L2.Term (α ⊕ Fin n)) :
