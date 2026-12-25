@@ -335,15 +335,13 @@ theorem coe_cyclesEnd (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ a, d (f 
 additive endomorphism of `h.Cohomology`. -/
 def cohomologyEnd (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ a, d (f a) = f (d a)) :
     h.Cohomology →+ h.Cohomology :=
-  -- `Ideal.Quotient I` is definitionally `QuotientAddGroup.Quotient I.toAddSubgroup`,
-  -- so `QuotientAddGroup.lift` descends an additive map on cycles to `Cohomology`.
-  QuotientAddGroup.lift h.boundaries.asIdeal.toAddSubgroup
-    ((Ideal.Quotient.mk h.boundaries.asIdeal).toAddMonoidHom.comp (h.cyclesEnd f hf))
-    fun z hz ↦ by
-      rw [AddMonoidHom.mem_ker, AddMonoidHom.comp_apply, RingHom.toAddMonoidHom_eq_coe,
-        AddMonoidHom.coe_ofClass, h.quotientMk_eq_zero_iff, h.mem_boundaries]
+  -- `Ideal.Quotient I` is definitionally `QuotientAddGroup.Quotient I.toAddSubgroup`, so
+  -- `QuotientAddGroup.map` descends an additive map preserving boundaries to `Cohomology`.
+  QuotientAddGroup.map h.boundaries.asIdeal.toAddSubgroup h.boundaries.asIdeal.toAddSubgroup
+    (h.cyclesEnd f hf) fun z hz ↦ by
       obtain ⟨a, ha⟩ := h.mem_boundaries.mp (TwoSidedIdeal.mem_asIdeal.mp hz)
-      exact ⟨f a, by rw [hf, ha, coe_cyclesEnd]⟩
+      exact TwoSidedIdeal.mem_asIdeal.mpr
+        (h.mem_boundaries.mpr ⟨f a, by rw [hf, ha, coe_cyclesEnd]⟩)
 
 /-- On the cohomology class of a cycle `z`, `h.cohomologyEnd f hf` applies `h.cyclesEnd f hf`. -/
 @[simp]
@@ -352,7 +350,8 @@ theorem cohomologyEnd_mk (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ a, d 
     h.cohomologyEnd f hf (Ideal.Quotient.mk h.boundaries.asIdeal z) =
       Ideal.Quotient.mk h.boundaries.asIdeal (h.cyclesEnd f hf z) :=
   -- `Ideal.Quotient.mk I z` is definitionally `QuotientAddGroup.mk z`.
-  QuotientAddGroup.lift_mk (N := h.boundaries.asIdeal.toAddSubgroup) _ z
+  QuotientAddGroup.map_mk (N := h.boundaries.asIdeal.toAddSubgroup)
+    (M := h.boundaries.asIdeal.toAddSubgroup) _ _ z
 
 /-- `h.cohomologyEnd` depends only on the additive endomorphism, not the commutation proof. -/
 theorem cohomologyEnd_congr (h : IsDGAlgebra 𝒜 d) {f g : A →+ A}
@@ -461,7 +460,7 @@ theorem cohomologyEnd_iterate (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ 
   | succ n ih =>
     -- The `n`-fold iterate of `f` as an additive map.
     obtain ⟨e, he⟩ : ∃ e : A →+ A, ⇑e = f^[n] :=
-      ⟨AddMonoidHom.mk' f^[n] (iterate_map_add f n), by ext; simp⟩
+      ⟨(show AddMonoid.End A from f) ^ n, AddMonoid.End.coe_pow _ _ n⟩
     have hsemi : Function.Semiconj d f f := hf
     have hde (a : A) : d (e a) = e (d a) := by rw [he, hsemi.iterate_right n a]
     have hg' : g = f.comp e :=

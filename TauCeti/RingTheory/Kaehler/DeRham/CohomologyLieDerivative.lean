@@ -266,15 +266,12 @@ theorem smul_deRhamCohomologyLieDeriv (c : k) {δ : Derivation k S S}
     (x : (isDGAlgebra R S).Cohomology) :
     (c • δ).deRhamCohomologyLieDeriv (D_smul_algebraMap_eq_zero c hδ) x =
       (algebraMap k R c) • δ.deRhamCohomologyLieDeriv hδ x := by
-  have hsmul : ((c • δ).deRhamLieDeriv (D_smul_algebraMap_eq_zero c hδ)).toAddMonoidHom =
-      algebraMap k R c • (δ.deRhamLieDeriv hδ).toAddMonoidHom :=
-    AddMonoidHom.ext fun a ↦ by
-      simpa [algebraMap_smul R] using LinearMap.congr_fun (smul_deRhamLieDeriv c hδ) a
-  have heq :=
-    ((isDGAlgebra R S).cohomologyEnd_congr
-      (extDeriv_deRhamLieDeriv (c • δ) (D_smul_algebraMap_eq_zero c hδ)) _ hsmul).trans
-    ((isDGAlgebra R S).cohomologyEnd_smul (algebraMap k R c) _ (extDeriv_deRhamLieDeriv δ hδ))
-  exact DFunLike.congr_fun heq x
+  have h : c • δ = algebraMap R S (algebraMap k R c) • δ := by
+    ext s
+    simp [← IsScalarTower.algebraMap_apply k R S, algebraMap_smul S]
+  rw [deRhamCohomologyLieDeriv_congr _
+    (D_algebraMap_smul_algebraMap_eq_zero (algebraMap k R c) hδ) h]
+  exact algebraMap_smul_deRhamCohomologyLieDeriv (algebraMap k R c) hδ x
 
 -- The high priority makes `simp` try this rule before the generic `map_smul`, whose search for a
 -- semilinear structure on this additive map runs out of heartbeats.
