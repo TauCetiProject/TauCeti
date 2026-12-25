@@ -506,7 +506,6 @@ theorem exists_analyticAt_cuspFunction_exponentGauge_discriminant_pow_mul {r : �
   rw [← UpperHalfPlane.orderTop_laurentQExpansion hf] at hk
   refine ⟨k, le_trans (WithTop.coe_le_coe.mpr ?_) hk⟩
   have hN : (1 : ℤ) ≤ N := by exact_mod_cast NeZero.one_le
-  have hk0 : (0 : ℤ) ≤ k := Nat.cast_nonneg k
   push_cast
   nlinarith
 
@@ -605,7 +604,7 @@ theorem tendsto_discriminant_div_qParam_atImInfty :
     TauCeti.UpperHalfPlane.tendsto_div_qParam_atImInfty one_pos
       (SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
         one_mem_strictPeriods_SL)
-      (by simpa only [CuspForm.coe_discriminant] using
+      (by simpa only [CuspForm.coe_discriminant, Nat.cast_one] using
         (analyticAt_cuspFunction_discriminant (N := 1)).differentiableAt)
       discriminant_qExpansion_coeff_zero
 
