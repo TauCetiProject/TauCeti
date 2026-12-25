@@ -15,6 +15,7 @@ import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Subdifferential.Bounded
 import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
 import TauCeti.Analysis.Convex.Subgradient.Image
+import TauCeti.Topology.Algebra.Module.AddSMul
 import TauCeti.Topology.Semicontinuity.CompactInfimum
 
 /-!
@@ -177,9 +178,8 @@ theorem isGreatest_dirDeriv_iSup (hK : IsCompact K) (hne : K.Nonempty)
   -- It is active, as convexity along the segment from `x` to `x + d` shows when `s ↓ 0`.
   have hact : φ x t = f x := by
     refine ((hφ x).le_iSup_of_mem hK ht).antisymm ?_
-    have hlim (a b : ℝ) : Tendsto (fun s : ℝ ↦ a + s * b) (𝓝[>] 0) (𝓝 a) :=
-      ((by fun_prop : Continuous fun s : ℝ ↦ a + s * b).tendsto' 0 a (by simp)).mono_left
-        nhdsWithin_le_nhds
+    have hlim (a b : ℝ) : Tendsto (fun s : ℝ ↦ a + s * b) (𝓝[>] 0) (𝓝 a) := by
+      simpa only [smul_eq_mul] using tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) a b
     refine le_of_tendsto_of_tendsto (hlim (f x) c) (hlim (φ x t) (φ (x + d) t - φ x t)) ?_
     filter_upwards [Ioo_mem_nhdsGT (zero_lt_one (α := ℝ))] with s hs
     have hcv := EReal.coe_le_coe_iff.1 <|
@@ -293,8 +293,9 @@ theorem subdifferential_topDualPairing_flip_iSup_eq_convexHull (hK : IsCompact K
     ← biUnion_of_singleton ((fun t ↦ fderiv ℝ (φ · t) x) '' _), biUnion_image]
   congr 1
   refine iUnion₂_congr fun t ht ↦ ?_
-  exact subdifferential_eq_singleton_of_hasFDerivAt (hconv t ht.1).convex_epigraph_coe
-    (fun _ ↦ EReal.coe_ne_bot _) (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)
+  exact subdifferential_topDualPairing_flip_eq_singleton_of_hasFDerivAt
+    (hconv t ht.1).convex_epigraph_coe (fun _ ↦ EReal.coe_ne_bot _)
+    (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)
     (by simpa only [EReal.toReal_coe] using (hd t ht.1 ht.2).hasFDerivAt)
 
 end Normed
@@ -362,12 +363,13 @@ theorem hasGradientAt_iSup (hK : IsCompact K) (hne : K.Nonempty)
     HasGradientAt (fun y ↦ ⨆ t : K, φ y t) g x := by
   have hf := hK.convexOn_iSup hne hconv fun y _ ↦ hφ y
   have hsub : subdifferential (innerₗ E) (fun y ↦ ((⨆ t : K, φ y t : ℝ) : EReal)) x = {g} := by
-    have himg : (fun t ↦ gradient (φ · t) x) '' {t | t ∈ K ∧ φ x t = ⨆ s : K, φ x s} = {g} := by
-      obtain ⟨t, ht⟩ := (hφ x).exists_mem_eq_iSup hK hne
-      refine eq_singleton_iff_unique_mem.2 ⟨⟨t, ht, (hg t ht.1 ht.2).gradient⟩, ?_⟩
-      exact forall_mem_image.2 fun t ht ↦ (hg t ht.1 ht.2).gradient
+    have heq : EqOn (fun t ↦ gradient (φ · t) x) (fun _ ↦ g)
+        {t | t ∈ K ∧ φ x t = ⨆ s : K, φ x s} := fun t ht ↦ (hg t ht.1 ht.2).gradient
+    have hact : {t | t ∈ K ∧ φ x t = ⨆ s : K, φ x s}.Nonempty :=
+      (hφ x).exists_mem_eq_iSup hK hne
     rw [hK.subdifferential_iSup_eq_convexHull hne hconv hφ
-      fun t ht hact ↦ (hg t ht hact).differentiableAt, himg, convexHull_singleton]
+      fun t ht hact ↦ (hg t ht hact).differentiableAt, heq.image_eq, hact.image_const,
+      convexHull_singleton]
   simpa only [EReal.toReal_coe] using (hasGradientAt_toReal_iff_subdifferential_eq_singleton
     hf.convex_epigraph_coe (fun _ ↦ EReal.coe_ne_bot _) (by simp)).2 hsub
 

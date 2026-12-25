@@ -279,9 +279,9 @@ theorem convexOn_sum {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] 
 /-- **A pointwise supremum of convex functions is convex.** If the functions `f i` of a nonempty
 family are convex on `s` and the family is bounded above at each point of `s`, then
 `x ↦ ⨆ i, f i x` is convex on `s`. -/
-theorem convexOn_ciSup {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E]
-    [SMul 𝕜 E] [AddCommMonoid β] [ConditionallyCompleteLattice β] [IsOrderedAddMonoid β]
-    [Module 𝕜 β] [PosSMulMono 𝕜 β] [Nonempty ι] {f : ι → E → β} {s : Set E}
+theorem convexOn_ciSup {𝕜 E β : Type*} {ι : Sort*} [Semiring 𝕜] [PartialOrder 𝕜]
+    [AddCommMonoid E] [SMul 𝕜 E] [AddCommMonoid β] [ConditionallyCompleteLattice β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulMono 𝕜 β] [Nonempty ι] {f : ι → E → β} {s : Set E}
     (hf : ∀ i, ConvexOn 𝕜 s (f i)) (hbdd : ∀ x ∈ s, BddAbove (range fun i ↦ f i x)) :
     ConvexOn 𝕜 s fun x ↦ ⨆ i, f i x := by
   refine ⟨(hf (Classical.arbitrary ι)).1, fun x hx y hy a b ha hb hab ↦ ciSup_le fun i ↦ ?_⟩
