@@ -9,6 +9,8 @@ public import Mathlib.FieldTheory.PrimitiveElement
 public import Mathlib.FieldTheory.Relrank
 public import TauCeti.FieldTheory.Galois.FixedField
 
+import Mathlib.FieldTheory.Galois.Infinite
+
 /-!
 # Fixed fields of subgroups of finite index
 
@@ -56,6 +58,8 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
   `[U : V]`.
 * `IntermediateField.relfinrank_fixedField_eq_relIndex`: for closed `V ≤ U`, the degree is
   `[U : V]`.
+* `IntermediateField.relIndex_fixingSubgroup_eq_relfinrank`: for `E ≤ L` in a Galois extension
+  `M / K`, the index of `Gal(M/L)` in `Gal(M/E)` is `[L : E]`.
 
 ## References
 
@@ -361,6 +365,15 @@ theorem relfinrank_fixedField_eq_relIndex (hVU : V ≤ U) (hV : (fixedField V).f
   · rw [Module.finrank_of_infinite_dimensional hfin, eq_comm]
     by_contra h
     exact hfin (finiteDimensional_fixedField_of_relIndex_ne_zero hVU h)
+
+/-- **The index of the subgroup fixing a larger field is the degree**: for intermediate fields
+`E ≤ L` of a Galois extension `M / K`, not necessarily finite, `[Gal(M/E) : Gal(M/L)] = [L : E]`.
+Both sides are `0` if `L / E` is infinite. -/
+theorem relIndex_fixingSubgroup_eq_relfinrank [IsGalois K M] {E L : IntermediateField K M}
+    (h : E ≤ L) : L.fixingSubgroup.relIndex E.fixingSubgroup = E.relfinrank L := by
+  rw [← relfinrank_fixedField_eq_relIndex (fixingSubgroup_le h)
+    (by rw [InfiniteGalois.fixedField_fixingSubgroup]),
+    InfiniteGalois.fixedField_fixingSubgroup, InfiniteGalois.fixedField_fixingSubgroup]
 
 end FiniteIndex
 
