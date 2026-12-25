@@ -397,8 +397,9 @@ noncomputable def schemeAction (D : P.RelRepData) {H : Type*} [Monoid H] (ρ : H
     (X : EllObj B) : H →* Aut (D.rep X).left :=
   ((Over.forget X.base).mapAut (D.rep X)).comp (D.repAction ρ X)
 
+-- Not a `simp` lemma, so that lemmas on an action on a scheme, such as the invariance of the
+-- projection to its quotient, apply to `schemeAction`.
 /-- An element acts on the scheme `𝒫_{E/S}` by the morphism induced by its action on `𝒫`. -/
-@[simp]
 theorem schemeAction_asIso_hom {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : EllObj B) (h : H) :
     (D.schemeAction ρ X h).asIso.hom = (mapRep D D (ρ h).asIso.hom X).left := by
   rw [schemeAction, MonoidHom.comp_apply, Functor.mapAut_apply_asIso, Functor.mapIso_hom,
@@ -406,7 +407,6 @@ theorem schemeAction_asIso_hom {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : E
 
 /-- The inverse of an element acts on the scheme `𝒫_{E/S}` by the morphism induced by its inverse on
 `𝒫`. -/
-@[simp]
 theorem schemeAction_asIso_inv {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : EllObj B) (h : H) :
     (D.schemeAction ρ X h).asIso.inv = (mapRep D D (ρ h).asIso.inv X).left := by
   rw [schemeAction, MonoidHom.comp_apply, Functor.mapAut_apply_asIso, Functor.mapIso_inv,

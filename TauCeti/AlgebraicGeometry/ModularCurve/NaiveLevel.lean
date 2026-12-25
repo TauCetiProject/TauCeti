@@ -143,10 +143,9 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelEquiv_gammaNaiveToGammaOneNaive_app_apply`:
   the point projection `[Γ(N)] ⟶ [Γ₁(N)]` restricts a naive `[Γ(N)]`-structure along
   `z ↦ (0, z)`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.eq_one_of_naiveLevelAction_hom_app_eq_self` and
-  `TauCeti.AlgebraicGeometry.ModuliProblem.eq_one_of_gammaNaiveAction_hom_app_eq_self`: the actions
-  are free over a nonempty base; for `[Γ(N)]` this is
-  `TauCeti.AlgebraicGeometry.ModuliProblem.actsFreely_gammaNaiveAction`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.actsFreely_naiveLevelAction` and
+  `TauCeti.AlgebraicGeometry.ModuliProblem.actsFreely_gammaNaiveAction`: the actions are free, that
+  is, over a nonempty base only the identity fixes a structure.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelEquiv_gammaNaiveAction_hom_app_apply`: the
   structure `(P, Q)ᵀ · g` sends `(x, y)` to `(dx - cy) P + (ay - bx) Q` for `g = !![a, b; c, d]`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveEquiv_gammaNaiveAction_hom_app_fst_torsionι`
@@ -311,9 +310,8 @@ theorem naiveLevelEquiv_naiveLevelAction_inv_app (σ : (MulAut A)ᵐᵒᵖ) (X :
 /-- **The action of the automorphisms of `A` on naive `A`-structures is free.** Over a nonempty
 base, an automorphism of `A` fixing a naive `A`-structure is the identity, because a naive
 structure is injective. Over the empty base every automorphism fixes the unique structure. -/
-theorem eq_one_of_naiveLevelAction_hom_app_eq_self {X : EllObj B} [Nonempty X.base]
-    {σ : (MulAut A)ᵐᵒᵖ} {α : (naiveLevel B A).obj (op X)}
-    (h : (naiveLevelAction B A σ).asIso.hom.app (op X) α = α) : σ = 1 := by
+theorem actsFreely_naiveLevelAction : ActsFreely (naiveLevelAction B A) := by
+  refine actsFreely_iff.mpr fun X _ σ α h ↦ ?_
   have h' := congrArg (fun α ↦ (naiveLevelEquiv X α).val) h
   simp only [naiveLevelEquiv_naiveLevelAction_hom_app] at h'
   refine MulOpposite.unop_injective (MulEquiv.ext fun a ↦ (naiveLevelEquiv X α).property.injective
@@ -574,22 +572,17 @@ theorem naiveLevelEquiv_gammaNaiveAction_inv_app (g : (GL (Fin 2) (ZMod N))ᵐ�
         (zmodProdMulAutEquiv N (adjugateTranspose g.unop)).symm.toMonoidHom :=
   naiveLevelEquiv_naiveLevelAction_inv_app _ X α
 
-/-- The naive `[Γ(N)]`-structures are acted on freely by `GL₂(ℤ/Nℤ)` over a nonempty base. -/
-theorem eq_one_of_gammaNaiveAction_hom_app_eq_self {X : EllObj B} [Nonempty X.base]
-    {g : (GL (Fin 2) (ZMod N))ᵐᵒᵖ} {α : (gammaNaive B N).obj (op X)}
-    (h : (gammaNaiveAction B N g).asIso.hom.app (op X) α = α) : g = 1 := by
+/-- **`GL₂(ℤ/Nℤ)` acts freely on naive full level-`N` structures**, by change of basis. -/
+theorem actsFreely_gammaNaiveAction : ActsFreely (gammaNaiveAction B N) := by
+  refine actsFreely_iff.mpr fun X hX g α h ↦ ?_
   rw [gammaNaiveAction_apply] at h
   -- the automorphisms of `(ℤ/Nℤ)²` act freely, so `adj(g)ᵀ = 1`
   have hρ : adjugateTranspose g.unop = 1 :=
     (zmodProdMulAutEquiv N).map_eq_one_iff.mp
-      ((MulOpposite.op_eq_one_iff _).mp (eq_one_of_naiveLevelAction_hom_app_eq_self h))
+      ((MulOpposite.op_eq_one_iff _).mp (actsFreely_iff.mp actsFreely_naiveLevelAction hX _ α h))
   -- and the adjugate transpose is an involution in size two
   rw [← MulOpposite.unop_eq_one_iff,
     ← adjugateTranspose_adjugateTranspose (Fintype.card_fin 2) g.unop, hρ, map_one]
-
-/-- **`GL₂(ℤ/Nℤ)` acts freely on naive full level-`N` structures**, by change of basis. -/
-theorem actsFreely_gammaNaiveAction : ActsFreely (gammaNaiveAction B N) :=
-  actsFreely_iff.mpr fun _ _ _ _ ↦ eq_one_of_gammaNaiveAction_hom_app_eq_self
 
 variable (B) in
 /-- **The point projection is invariant under `Γ₁`.** A matrix `g = !![a, b; c, d]` of
