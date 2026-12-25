@@ -39,7 +39,7 @@ theorem val_mem_ofUnits_iff (u : Mˣ) : (u : M) ∈ S.ofUnits ↔ u ∈ S :=
 
 /-- Multiplying on the left by an element of `S.ofUnits` preserves membership in `S.ofUnits` in
 both directions. -/
-theorem mul_mem_ofUnits_iff_left (hx : x ∈ S.ofUnits) : x * y ∈ S.ofUnits ↔ y ∈ S.ofUnits := by
+theorem mul_mem_ofUnits_cancel_left (hx : x ∈ S.ofUnits) : x * y ∈ S.ofUnits ↔ y ∈ S.ofUnits := by
   refine ⟨fun h ↦ ?_, mul_mem hx⟩
   obtain ⟨u, hu, rfl⟩ := S.exists_mem_ofUnits_val_eq hx
   obtain ⟨w, hw, hw'⟩ := S.exists_mem_ofUnits_val_eq h
@@ -48,7 +48,7 @@ theorem mul_mem_ofUnits_iff_left (hx : x ∈ S.ofUnits) : x * y ∈ S.ofUnits �
 
 /-- Multiplying on the right by an element of `S.ofUnits` preserves membership in `S.ofUnits` in
 both directions. -/
-theorem mul_mem_ofUnits_iff_right (hy : y ∈ S.ofUnits) : x * y ∈ S.ofUnits ↔ x ∈ S.ofUnits := by
+theorem mul_mem_ofUnits_cancel_right (hy : y ∈ S.ofUnits) : x * y ∈ S.ofUnits ↔ x ∈ S.ofUnits := by
   refine ⟨fun h ↦ ?_, fun h ↦ mul_mem h hy⟩
   obtain ⟨u, hu, rfl⟩ := S.exists_mem_ofUnits_val_eq hy
   obtain ⟨w, hw, hw'⟩ := S.exists_mem_ofUnits_val_eq h
@@ -58,7 +58,7 @@ theorem mul_mem_ofUnits_iff_right (hy : y ∈ S.ofUnits) : x * y ∈ S.ofUnits �
 /-- If `-1 ∈ S`, then `S.ofUnits` is stable under negation. -/
 theorem neg_mem_ofUnits_iff [HasDistribNeg M] (hneg : (-1 : Mˣ) ∈ S) :
     -x ∈ S.ofUnits ↔ x ∈ S.ofUnits := by
-  rw [← mul_mem_ofUnits_iff_left ((val_mem_ofUnits_iff _).2 hneg)]
+  rw [← mul_mem_ofUnits_cancel_left ((val_mem_ofUnits_iff _).2 hneg)]
   simp
 
 end Monoid
@@ -112,7 +112,7 @@ since `1 - x⁻¹ = -(1 - x) * x⁻¹`. -/
 theorem mem_ofUnits_of_one_sub_mem {K : Type*} [DivisionRing K] {S : Subgroup Kˣ}
     (hneg : (-1 : Kˣ) ∈ S) {x : K} (hx : x ≠ 0) (h : 1 - x ∈ S.ofUnits)
     (h' : 1 - x⁻¹ ∈ S.ofUnits) : x ∈ S.ofUnits := by
-  rw [← inv_mem_ofUnits_iff, ← mul_mem_ofUnits_iff_left ((neg_mem_ofUnits_iff hneg).2 h)]
+  rw [← inv_mem_ofUnits_iff, ← mul_mem_ofUnits_cancel_left ((neg_mem_ofUnits_iff hneg).2 h)]
   rwa [neg_sub, sub_mul, mul_inv_cancel₀ hx, one_mul]
 
 end Subgroup

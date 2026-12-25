@@ -74,17 +74,17 @@ theorem mem_ofUnits_principalUnitGroup_iff (A : ValuationSubring K) {x : K} :
       ((A.mem_principalUnitGroup_iff (Units.mk0 x hx)).2 h) (Units.val_mk0 hx)
 
 /-- If the principal units of `A` lie in `S`, then `1 + z ∈ S` whenever `v z < 1`. -/
-theorem one_add_mem_ofUnits {A : ValuationSubring K} {S : Subgroup Kˣ}
+theorem one_add_mem_ofUnits (A : ValuationSubring K) {S : Subgroup Kˣ}
     (hS : A.principalUnitGroup ≤ S) {z : K} (hz : A.valuation z < 1) : 1 + z ∈ S.ofUnits :=
   Subgroup.ofUnits_mono hS (by simpa using hz)
 
 /-- If the principal units of `A` lie in `S`, then `1 - z ∈ S` whenever `v z < 1`. -/
-theorem one_sub_mem_ofUnits {A : ValuationSubring K} {S : Subgroup Kˣ}
+theorem one_sub_mem_ofUnits (A : ValuationSubring K) {S : Subgroup Kˣ}
     (hS : A.principalUnitGroup ≤ S) {z : K} (hz : A.valuation z < 1) : 1 - z ∈ S.ofUnits :=
   Subgroup.ofUnits_mono hS (by simpa using hz)
 
 /-- If the units of `A` lie in `H`, then an element outside `H` does not have valuation `1`. -/
-theorem valuation_ne_one_of_notMem {A : ValuationSubring K} {H : Subgroup Kˣ}
+theorem valuation_ne_one_of_notMem (A : ValuationSubring K) {H : Subgroup Kˣ}
     (hH : A.unitGroup ≤ H) {x : K} (hx : x ∉ H.ofUnits) : A.valuation x ≠ 1 :=
   fun h ↦ hx (Subgroup.ofUnits_mono hH (A.mem_ofUnits_unitGroup_iff.2 h))
 
