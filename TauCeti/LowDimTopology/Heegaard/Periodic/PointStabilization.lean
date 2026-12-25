@@ -40,7 +40,8 @@ combinatorial form of this equivalence on the incidence data `TauCeti.HeegaardRe
   `Σ - β` and the periodic domains have rank at most `b - 1`, the point-stabilization domains span
   them
   (`closure_range_pointStabilizationDomain_eq_periodicDomains_of_finrank_le`, in the namespace
-  `TauCeti.HeegaardRegionSystem`).
+  `TauCeti.HeegaardRegionSystem`). These hypotheses force every component to contain a
+  basepoint, so the diagram is balanced.
   In a balanced diagram this rank condition is also necessary
   (`TauCeti.HeegaardRegionSystem.closure_range_pointStabilizationDomain_eq_periodicDomains_iff`).
 
@@ -196,7 +197,9 @@ theorem finrank_closure_range_pointStabilizationDomain
 `b - 1`.** Suppose that every component of `Σ - α` and every component of `Σ - β` contains at most
 one basepoint, that the surface is connected, and that the periodic domains form a lattice of rank
 at most `b - 1`, where `b` is the number of basepoints. Then they are exactly the combinations of
-the point-stabilization domains. Components without a basepoint are allowed. -/
+the point-stabilization domains. No covering condition is assumed, but this is not a more general
+setting than a balanced diagram: with connectedness, the rank bound forces every component of
+`Σ - α` and of `Σ - β` to contain a basepoint. -/
 theorem closure_range_pointStabilizationDomain_eq_periodicDomains_of_finrank_le
     (hα : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
     (hβ : ∀ z z', H.SameBetaComponent (H.basepoint z) (H.basepoint z') → z = z')

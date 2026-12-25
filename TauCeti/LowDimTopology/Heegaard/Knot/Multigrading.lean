@@ -52,7 +52,8 @@ multiplicity vector, and the multigrading is integral
 The condition `H₂(Y; ℤ) = 0` takes the combinatorial form that the periodic domains of
 `(Σ, α, β, w)` have rank at most `ℓ' - 1`, that is `b₁(Y) = 0`
 (`TauCeti.HeegaardRegionSystem.periodicComponentAlexanderValues_eq_bot_of_finrank_le`). That
-result only needs each component of `Σ - α` and of `Σ - β` to contain at most one `w`.
+result asks each component of `Σ - α` and of `Σ - β` to contain at most one `w`; on a connected
+surface the rank condition then forces exactly one, so `(Σ, α, β, w)` is balanced.
 
 * A term `∏_b X_b ^ m b · y` of the full multi-pointed differential of `x`
   (`TauCeti.LowDimTopology.Heegaard.Knot.Full.Basic`) has
@@ -163,11 +164,13 @@ theorem periodicComponentAlexanderValues_eq_bot_of_forall_mem_closure {W : Type*
 /-- **The Alexander multigrading of a link in a rational homology sphere is integral**, with the
 condition `b₁(Y) = 0` stated as a rank. Let `ι` pick out the `w`'s of a link diagram, on a
 connected surface, such that every component of `Σ - α` and every component of `Σ - β` contains at
-most one `w`, as in a balanced diagram `(Σ, α, β, w)`. Suppose that the domains of the components
+most one `w`. Suppose that the domains of the components
 through the `w`'s have vanishing Alexander multiplicity vectors, as when each of them contains
 exactly one `w` and one `z`, both on the same component of the link. If the periodic domains of
 `(Σ, α, β, w)` have rank at most the number of `w`'s minus one, then the periodic values vanish.
-Connectedness is the condition that a domain without boundary is constant. -/
+Connectedness is the condition that a domain without boundary is constant. Together with the rank
+bound it forces each component to contain exactly one `w`, so `(Σ, α, β, w)` is a balanced
+diagram. -/
 theorem periodicComponentAlexanderValues_eq_bot_of_finrank_le {W : Type*}
     [Fintype W] {ι : W → Basepoint}
     (hα : ∀ i j, H.SameAlphaComponent (H.basepoint (ι i)) (H.basepoint (ι j)) → i = j)
