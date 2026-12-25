@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.PDE.HeatKernel.AppellTransform
 import TauCeti.Analysis.PDE.Parabolic.Widder.Representation
-import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Nonnegative ancient solutions of the heat equation on the line
@@ -51,8 +51,8 @@ All declarations are in the `TauCeti.PDE` namespace.
 
 * `existsUnique_eq_integral_exp_of_nonneg`: **Widder's representation of nonnegative ancient
   solutions**.
-* `exists_forall_eq_const_of_forall_le`: the **Liouville theorem** for ancient solutions which are
-  bounded below, and bounded above on one time slice.
+* `exists_forall_eq_const_of_hasDerivAt_iteratedDeriv_two_of_forall_le`: the **Liouville theorem**
+  for ancient solutions which are bounded below, and bounded above on one time slice.
 
 ## References
 
@@ -74,14 +74,13 @@ variable {u : ℝ → ℝ → ℝ} {t x : ℝ}
 /-! ### The kernel and the change of variables -/
 
 /-- The heat kernel at the point `(-1/t, -x/t - y)` is the kernel at `(-1/t, -x/t)` times
-`exp(x(y/2) + t(y/2)²)`. -/
+`exp(x(y/2) + t(y/2)²)`: both are the Appell transform of `exp(x(y/2) + t(y/2)²)` there. -/
 private theorem heatKernel_neg_inv_sub (ht : t ≠ 0) (x y : ℝ) :
     heatKernel (-t⁻¹) (-x / t - y) =
       heatKernel (-t⁻¹) (-x / t) * exp (x * (y / 2) + t * (y / 2) ^ 2) := by
-  rw [heatKernel_real_apply, heatKernel_real_apply, mul_assoc _ (exp _), ← exp_add]
-  congr 2
-  field_simp
-  ring
+  have h := appellTransform_exp (y / 2) (-t⁻¹) (-x / t)
+  rw [appellTransform_neg_inv _ ht, mul_div_cancel₀ y two_ne_zero] at h
+  rw [← h, mul_comm x, mul_comm t]
 
 /-- The change of variables `y ↦ y / 2` as a measurable equivalence. -/
 private noncomputable def halve : ℝ ≃ᵐ ℝ :=
@@ -156,7 +155,8 @@ theorem existsUnique_eq_integral_exp_of_nonneg (hnn : ∀ ⦃r⦄, r ∈ Iio 0 �
   have hneg {s : ℝ} (hs : s ∈ Ioi 0) : -s⁻¹ ∈ Iio 0 := neg_lt_zero.2 (inv_pos.2 hs)
   -- A nonnegative solution is jointly smooth, so its Appell transform is a smooth solution.
   have hsm : ContDiffOn ℝ 2 (Function.uncurry u) (Iio 0 ×ˢ univ) :=
-    (contDiffOn_uncurry_of_nonneg isOpen_Iio hcd hheat hreg hnn).of_le (by simp)
+    (contDiffOn_uncurry_of_hasDerivAt_iteratedDeriv_two_of_nonneg isOpen_Iio hcd hheat hreg
+      hnn).of_le (by simp)
   have hw : ContDiffOn ℝ 2 (Function.uncurry (appellTransform u)) (Ioi 0 ×ˢ univ) :=
     (contDiffOn_appellTransform_uncurry hsm).mono fun _ hp ↦ ⟨hp.1, hneg hp.1, mem_univ _⟩
   have hopen : IsOpen (Ioi (0 : ℝ) ×ˢ (univ : Set ℝ)) := isOpen_Ioi.prod isOpen_univ
@@ -181,32 +181,21 @@ concentrated at `0`. -/
 private theorem ae_eq_zero_of_forall_integral_exp_le {α : Measure ℝ} {C : ℝ}
     (hα : ∀ x, Integrable (fun z ↦ exp (x * z + t * z ^ 2)) α)
     (hC : ∀ x, ∫ z, exp (x * z + t * z ^ 2) ∂α ≤ C) : ∀ᵐ z ∂α, z = 0 := by
-  have hpt (x z : ℝ) : x ^ 2 * (z ^ 2 * exp (t * z ^ 2)) ≤
-      exp (x * z + t * z ^ 2) + exp (-x * z + t * z ^ 2) := by
-    have h := one_add_sq_div_two_le_cosh (x * z)
-    rw [cosh_eq] at h
-    rw [exp_add, exp_add, neg_mul]
-    nlinarith [exp_pos (t * z ^ 2)]
-  have hnn (z : ℝ) : 0 ≤ z ^ 2 * exp (t * z ^ 2) := by positivity
-  have hint : Integrable (fun z ↦ z ^ 2 * exp (t * z ^ 2)) α :=
-    ((hα 1).add (hα (-1))).mono' (by fun_prop) (ae_of_all _ fun z ↦ by
-      simpa only [Real.norm_of_nonneg (hnn z), one_pow, one_mul, Pi.add_apply] using hpt 1 z)
-  have hbound (x : ℝ) : x ^ 2 * ∫ z, z ^ 2 * exp (t * z ^ 2) ∂α ≤ 2 * C := by
-    rw [← integral_const_mul]
-    refine (integral_mono (hint.const_mul _) ((hα x).add (hα (-x))) (hpt x)).trans ?_
-    simp only [Pi.add_apply]
-    rw [integral_add (hα x) (hα (-x))]
-    linarith [hC x, hC (-x)]
-  -- A nonnegative number `I` with `x² I ≤ 2C` for every `x` is zero.
-  have hzero : ∫ z, z ^ 2 * exp (t * z ^ 2) ∂α = 0 := by
-    refine le_antisymm ?_ (integral_nonneg hnn)
-    by_contra! hI
-    obtain ⟨n, hn⟩ := exists_nat_gt (2 * C / ∫ z, z ^ 2 * exp (t * z ^ 2) ∂α)
-    rw [div_lt_iff₀ hI] at hn
-    have h1 := hbound (n + 1)
-    nlinarith [mul_nonneg (by positivity : (0 : ℝ) ≤ n ^ 2 + n + 1) hI.le]
-  filter_upwards [(integral_eq_zero_iff_of_nonneg hnn hint).1 hzero] with z hz
-  simpa [(exp_pos _).ne'] using hz
+  have hm : Measurable fun z : ℝ ↦ ENNReal.ofReal (exp (t * z ^ 2)) := by fun_prop
+  have hsmul (x z : ℝ) : (ENNReal.ofReal (exp (t * z ^ 2))).toReal • exp (x * z) =
+      exp (x * z + t * z ^ 2) := by
+    rw [ENNReal.toReal_ofReal (exp_pos _).le, smul_eq_mul, exp_add, mul_comm]
+  have hfin : ∀ᵐ z ∂α, ENNReal.ofReal (exp (t * z ^ 2)) < ⊤ := ae_of_all _ fun _ ↦ by simp
+  -- The integrals are the moment-generating function of `α` weighted by `exp(tz²)`.
+  have h := ae_eq_zero_of_forall_mgf_le (X := id) (C := C)
+    (μ := α.withDensity fun z ↦ ENNReal.ofReal (exp (t * z ^ 2)))
+    (fun x ↦ (integrable_withDensity_iff_integrable_smul' hm hfin).2 <| by
+      simpa only [id, hsmul] using hα x)
+    (fun x ↦ by
+      rw [ProbabilityTheory.mgf, integral_withDensity_eq_integral_toReal_smul hm hfin]
+      simpa only [id, hsmul] using hC x)
+  exact (withDensity_absolutelyContinuous' hm.aemeasurable
+    (ae_of_all _ fun z ↦ by simp [exp_pos])).ae_le h
 
 include hcd hheat hreg in
 /-- **Liouville theorem for ancient solutions of the heat equation.** Let `u` be a solution of
@@ -215,8 +204,8 @@ bounded below, and bounded above on one time slice `{t₀} × ℝ`, `t₀ < 0`, 
 
 The bound on the slice cannot be dropped, as `u = exp(x + t)` shows. Neither can the lower bound:
 Tychonoff's solution, translated in time by `t₀`, vanishes for `t ≤ t₀` but is not constant. -/
-theorem exists_forall_eq_const_of_forall_le {m M t₀ : ℝ} (ht₀ : t₀ < 0)
-    (hm : ∀ ⦃r⦄, r ∈ Iio 0 → ∀ y, m ≤ u r y) (hM : ∀ y, u t₀ y ≤ M) :
+theorem exists_forall_eq_const_of_hasDerivAt_iteratedDeriv_two_of_forall_le {m M t₀ : ℝ}
+    (ht₀ : t₀ < 0) (hm : ∀ ⦃r⦄, r ∈ Iio 0 → ∀ y, m ≤ u r y) (hM : ∀ y, u t₀ y ≤ M) :
     ∃ c, ∀ t < 0, ∀ x, u t x = c := by
   have hD (r y : ℝ) : iteratedDeriv 2 (fun z ↦ -m + u r z) y = iteratedDeriv 2 (u r) y :=
     iteratedDeriv_const_add two_pos (-m)

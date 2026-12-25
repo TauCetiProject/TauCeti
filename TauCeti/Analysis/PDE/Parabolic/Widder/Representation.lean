@@ -57,7 +57,7 @@ All declarations are in the `TauCeti.PDE` namespace.
   earlier slices.
 * `existsUnique_eq_gaussWeierstrass_of_nonneg`: **Widder's representation theorem**.
 * `existsUnique_eq_gaussWeierstrass_Ioi_of_nonneg`: the representation theorem on `(0, ∞) × ℝ`.
-* `contDiffOn_uncurry_of_nonneg`: nonnegative solutions are smooth.
+* `contDiffOn_uncurry_of_hasDerivAt_iteratedDeriv_two_of_nonneg`: nonnegative solutions are smooth.
 
 ## References
 
@@ -493,7 +493,7 @@ theorem existsUnique_eq_gaussWeierstrass_Ioi_of_nonneg
 /-- **Nonnegative solutions of the heat equation are smooth.** Let `J` be an open set of times and
 let `u` be a nonnegative solution of `∂ₜu = ∂ₓ²u` on `J × ℝ` which is `C²` in space with `∂ₓ²u`
 jointly continuous. Then `u` is jointly smooth on `J × ℝ`. -/
-theorem contDiffOn_uncurry_of_nonneg {J : Set ℝ} (hJ : IsOpen J)
+theorem contDiffOn_uncurry_of_hasDerivAt_iteratedDeriv_two_of_nonneg {J : Set ℝ} (hJ : IsOpen J)
     (hcd : ∀ ⦃r⦄, r ∈ J → ∀ y, ContDiffAt ℝ 2 (u r) y)
     (hheat : ∀ ⦃r⦄, r ∈ J → ∀ y,
       HasDerivAt (fun q ↦ u q y) (iteratedDeriv 2 (u r) y) r)
