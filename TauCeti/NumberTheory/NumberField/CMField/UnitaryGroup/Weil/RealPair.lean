@@ -36,6 +36,10 @@ components of `(h, g)` with weights `(γ, -γ′)`.
 
 * `TauCeti.realPairWeil_mk_one_eq`: the action of the first group does not depend on the weight of
   the second.
+* `TauCeti.realPairWeil_one_mk_eq`: the action of the second group does not depend on the weight
+  of the first.
+* `TauCeti.realPairWeil_add_left`: changing the weight of the second group by `δ` multiplies the
+  action of `(x, y)` by `∏_w det(Φ_w y_w)^{δ_w}`.
 * `TauCeti.continuous_realPairWeil`: the action is jointly continuous.
 * `TauCeti.innerSL_realPairWeil`: the action preserves the bounded positive definite form.
 * `TauCeti.Fock.HasFiniteMoments.realPairWeil`: the action preserves finite moments.
@@ -82,6 +86,9 @@ fixes the exponents and the weights; here they satisfy one equation for each pla
 `TauCeti.realPairWeil_tateVector_eq_self` is adapted from `New.Exchange.realPairWeil_tateVector` in
 `grh/src/Lib/SiegelWeil/Tower/TestVector.lean` of `lsernau/grh-lean` (commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+`TauCeti.realPairWeil_add_left` is adapted from `New.Exchange.realPairWeil_target_eq_smul` in
+`grh/src/Lib/Weil/MixedModel/TargetZeroTerm.lean` of `lsernau/grh-lean`, same commit.
 -/
 
 public noncomputable section
@@ -115,6 +122,23 @@ theorem realPairWeil_apply (p : infiniteAdelicUnitaryGroup E s × infiniteAdelic
 theorem realPairWeil_mk_one_eq (δ : InfinitePlace E → ℤ) (x : infiniteAdelicUnitaryGroup E s) :
     realPairWeil Φ s s' γ γ' (x, 1) = realPairWeil Φ s s' δ γ' (x, 1) := by
   simp [realPairWeil_apply, piPairWeil_def, piPairCharacter_apply, pairCharacter_apply]
+
+/-- The action of the second group alone does not depend on the weight `γ′` of the first group. -/
+theorem realPairWeil_one_mk_eq (δ : InfinitePlace E → ℤ) (y : infiniteAdelicUnitaryGroup E s') :
+    realPairWeil Φ s s' γ γ' (1, y) = realPairWeil Φ s s' γ δ (1, y) := by
+  simp [realPairWeil_apply, piPairWeil_def, piPairCharacter_apply, pairCharacter_apply]
+
+/-- **Changing the weight of the second group** multiplies the action of `(x, y)` by
+`∏_w det(Φ_w y_w)^{δ_w}`: `ω_{γ + δ, γ′}(x, y) = ∏_w det(Φ_w y_w)^{δ_w} · ω_{γ, γ′}(x, y)`. -/
+theorem realPairWeil_add_left (δ : InfinitePlace E → ℤ) (x : infiniteAdelicUnitaryGroup E s)
+    (y : infiniteAdelicUnitaryGroup E s') :
+    realPairWeil Φ s s' (γ + δ) γ' (x, y) =
+      ((∏ w, Matrix.GeneralLinearGroup.det (fockUnitaryAt Φ w s' y : GL n' ℂ) ^ δ w : ℂˣ) : ℂ) •
+        realPairWeil Φ s s' γ γ' (x, y) := by
+  simp only [realPairWeil_apply, piPairWeil_def, piPairCharacter_apply, pairCharacter_apply,
+    smul_smul, Pi.add_apply, _root_.zpow_add, ← Units.val_mul, ← Finset.prod_mul_distrib]
+  congr 3
+  exact funext fun w ↦ by rw [mul_comm (_ ^ γ w), mul_assoc]
 
 /-- The real Weil action is jointly continuous in the pair and the Fock vector. -/
 @[fun_prop]

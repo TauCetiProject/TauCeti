@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.Topology.Sets.Opens
 
@@ -45,6 +45,9 @@ Jacobian enters coefficient formulas after a change of variables.
 * `TauCeti.of_derivMatrix_eq_toEuclideanLin_symm`: for finite source dimension,
   `Matrix.of (derivMatrix F t)` is `Matrix.toEuclideanLin.symm (fderiv ℝ F t).toLinearMap`.
 * `TauCeti.of_derivMatrix_comp`: chain rule for the Jacobian matrix of a composition `F₂ ∘ F₁`.
+* `DifferentiableAt.toLp_derivMatrix_apply_eq_gradient`: where `F` is differentiable, row `i` of
+  `derivMatrix F t` is the gradient of the `i`-th component of `F`; elsewhere `derivMatrix F t = 0`
+  (`TauCeti.derivMatrix_zero_of_not_differentiableAt`).
 * `TauCeti.det_derivMatrix`: the determinant of `derivMatrix F t` equals `(fderiv ℝ F t).det`.
 * `TauCeti.fderiv_derivMatrix_symm`: symmetry of the mixed partials of `F`: the derivative of
   `fun y => derivMatrix F y r j₁` in direction `j₂` equals that of
@@ -56,7 +59,7 @@ Jacobian enters coefficient formulas after a change of variables.
 public section
 
 open Set TopologicalSpace
-open scoped Topology
+open scoped Gradient Topology
 
 namespace TauCeti
 
@@ -127,6 +130,22 @@ theorem of_derivMatrix_comp {ι κ μ : Type*} [DecidableEq ι] [Fintype κ] [De
     congrFun (Matrix.ofLp_toLpLin 2 2 (Matrix.toEuclideanLin.symm D) v) m
 
 variable {n : ℕ}
+
+/-- Where `F` is not differentiable, its Jacobian matrix is zero. -/
+theorem derivMatrix_zero_of_not_differentiableAt
+    {F : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {t : EuclideanSpace ℝ (Fin n)}
+    (h : ¬ DifferentiableAt ℝ F t) : derivMatrix F t = 0 := by
+  ext i j
+  simp [fderiv_zero_of_not_differentiableAt h]
+
+/-- Where `F` is differentiable, row `i` of its Jacobian matrix is the gradient of the `i`-th
+component of `F`. -/
+theorem _root_.DifferentiableAt.toLp_derivMatrix_apply_eq_gradient
+    {F : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {t : EuclideanSpace ℝ (Fin n)}
+    (h : DifferentiableAt ℝ F t) (i : Fin n) :
+    WithLp.toLp 2 (derivMatrix F t i) = ∇ (fun y => F y i) t := by
+  ext j
+  simp [gradient_apply_eq_fderiv_apply_single, h.fderiv_piLp_apply]
 
 /-- Mixed partial derivatives of `u` commute at any point `x` where `u` is differentiable in a
 neighborhood and `fderiv ℝ u` is differentiable at `x`. -/

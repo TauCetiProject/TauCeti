@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Vertex.Module.Ordinary.Basic
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Algebra.Vertex.Module.Identities
 import TauCeti.RingTheory.Binomial
 import Mathlib.Tactic.FastInstance
 import Mathlib.Tactic.Module
@@ -39,6 +40,9 @@ The coefficient convention is that of `TauCeti.FormalVertexAxioms.WeakModule`: t
 
 * `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator`: intertwining operators, with
   their `K`-vector space structure.
+
+* `TauCeti.FormalVertexAxioms.WeakModule.toIntertwiningOperator`: a weak module field
+  as an intertwining operator of type `(M; V M)`.
 
 ## Main results
 
@@ -320,5 +324,108 @@ theorem mode_mem_weightSpace {α β : K} {x : M} {y : N} (hx : x ∈ B.weightSpa
   module
 
 end IntertwiningOperator
+
+/-! ### The module state-field correspondence as an intertwining operator
+
+The construction follows the module-intertwiner construction in Lean_VOA by Fedor K. Popov
+and contributors (Apache 2.0), in the ModuleY section of Intertwining/Huang/Intertwining.lean
+at commit 72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1.
+-/
+
+variable (B : A.WeakModule M)
+
+private def stateFieldMode : K → V →ₗ[K] M →ₗ[K] M :=
+  Function.extend (Int.cast : ℤ → K)
+    (fun n ↦ (LinearMap.proj n).comp (VertexOperator.ncoeff.comp B.field)) 0
+
+private theorem stateFieldMode_intCast (n : ℤ) (a : V) :
+    B.stateFieldMode (n : K) a = (B.field a)[[n]] := by
+  rw [stateFieldMode, Int.cast_injective.extend_apply]
+  rfl
+
+private theorem stateFieldMode_eq_zero {r : K} (h : ¬ ∃ n : ℤ, (n : K) = r) :
+    B.stateFieldMode r = 0 :=
+  Function.extend_apply' _ _ _ h
+
+private theorem stateFieldMode_add_intCast_eq_zero {r : K}
+    (h : ¬ ∃ n : ℤ, (n : K) = r) (n : ℤ) : B.stateFieldMode (r + n) = 0 := by
+  apply B.stateFieldMode_eq_zero
+  rintro ⟨k, hk⟩
+  exact h ⟨k - n, by rw [Int.cast_sub, hk, add_sub_cancel_right]⟩
+
+private theorem stateFieldMode_truncation (a : V) (x : M) (r : K) :
+    ∃ d : ℕ, ∀ i : ℕ, d ≤ i → B.stateFieldMode (r + i) a x = 0 := by
+  by_cases h : ∃ n : ℤ, (n : K) = r
+  · obtain ⟨n, rfl⟩ := h
+    obtain ⟨d, hd⟩ := (B.field a).exists_forall_ncoeff_add_apply_eq_zero x n
+    refine ⟨d, fun i hi ↦ ?_⟩
+    rw [← Int.cast_natCast, ← Int.cast_add, B.stateFieldMode_intCast]
+    exact hd i hi
+  · refine ⟨0, fun i _ ↦ ?_⟩
+    rw [← Int.cast_natCast, B.stateFieldMode_add_intCast_eq_zero h]
+    simp
+
+variable [HasUniqueDiv V]
+
+private theorem stateFieldMode_translation (r : K) (a : V) (x : M) :
+    B.stateFieldMode r (A.adjointWeakModule.L (-1) a) x =
+      (-r) • B.stateFieldMode (r - 1) a x := by
+  by_cases h : ∃ n : ℤ, (n : K) = r
+  · obtain ⟨n, rfl⟩ := h
+    rw [A.L_adjointWeakModule, A.L_neg_one_eq_translation, ← Int.cast_one, ← Int.cast_sub,
+      B.stateFieldMode_intCast, B.stateFieldMode_intCast, B.ncoeff_field_translation,
+      LinearMap.smul_apply, ← Int.cast_neg, Int.cast_smul_eq_zsmul K]
+  · have hprev : B.stateFieldMode (r - 1) = 0 := by
+      simpa only [Int.cast_neg, Int.cast_one, sub_eq_add_neg] using
+        B.stateFieldMode_add_intCast_eq_zero h (-1)
+    simp only [B.stateFieldMode_eq_zero h, hprev, LinearMap.zero_apply, smul_zero]
+
+private theorem stateFieldMode_jacobi (a b : V) (x : M) (m n : ℤ) (r : K) :
+    (∑ᶠ i : ℕ, Ring.choose m i • B.stateFieldMode (m + r - i)
+      (((A.adjointWeakModule.field a)[[n + i]]) b) x) =
+    ∑ᶠ i : ℕ, ((-1 : ℤ) ^ i * Ring.choose n i) •
+      (((B.field a)[[m + n - i]]) (B.stateFieldMode (r + i) b x) -
+        (n.negOnePow : ℤ) • B.stateFieldMode (n + r - i) b (((B.field a)[[m + i]]) x)) := by
+  by_cases h : ∃ k : ℤ, (k : K) = r
+  · obtain ⟨k, rfl⟩ := h
+    have hshift (s : ℤ) (i : ℕ) :
+        (s : K) + (k : K) - i = ((s + k - i : ℤ) : K) := by
+      rw [Int.cast_sub, Int.cast_add, Int.cast_natCast]
+    have hadd (i : ℕ) : (k : K) + i = ((k + i : ℤ) : K) := by
+      rw [Int.cast_add, Int.cast_natCast]
+    simpa only [hshift, hadd, B.stateFieldMode_intCast,
+      FormalVertexAxioms.adjointWeakModule_field] using B.jacobi a b x m n k
+  · have hshift (s : ℤ) (i : ℕ) : B.stateFieldMode ((s : K) + r - i) = 0 := by
+      rw [add_comm (s : K) r, add_sub_assoc, ← Int.cast_natCast, ← Int.cast_sub]
+      exact B.stateFieldMode_add_intCast_eq_zero h _
+    have hadd (i : ℕ) : B.stateFieldMode (r + i) = 0 := by
+      rw [← Int.cast_natCast]
+      exact B.stateFieldMode_add_intCast_eq_zero h _
+    simp only [hshift, hadd, LinearMap.zero_apply, map_zero, smul_zero, sub_zero, finsum_zero]
+
+/-- A weak module's state-field correspondence is an intertwining operator of type
+(M; V M). Its integer modes are the module field's normalized coefficients, and its
+nonintegral modes vanish. -/
+def toIntertwiningOperator : IntertwiningOperator A.adjointWeakModule B B where
+  mode := B.stateFieldMode
+  exists_forall_mode_add_eq_zero := B.stateFieldMode_truncation
+  mode_L_neg_one := B.stateFieldMode_translation
+  jacobi := B.stateFieldMode_jacobi
+
+/-- At an integral index the module intertwiner acts by the corresponding state mode. -/
+@[simp] theorem toIntertwiningOperator_mode_intCast (n : ℤ) (a : V) :
+    B.toIntertwiningOperator.mode (n : K) a = (B.field a)[[n]] :=
+  B.stateFieldMode_intCast n a
+
+/-- At a nonintegral index every coefficient of the module intertwiner vanishes. -/
+theorem toIntertwiningOperator_mode_eq_zero {r : K} (h : ¬ ∃ n : ℤ, (n : K) = r) :
+    B.toIntertwiningOperator.mode r = 0 :=
+  B.stateFieldMode_eq_zero h
+
+/-- Evaluating the module intertwiner on the vacuum at mode −1 gives the identity. -/
+@[simp] theorem toIntertwiningOperator_mode_neg_one_vacuum :
+    B.toIntertwiningOperator.mode (-1 : K) A.vacuum = 1 := by
+  rw [← Int.cast_one, ← Int.cast_neg, B.toIntertwiningOperator_mode_intCast]
+  simp
 
 end TauCeti.FormalVertexAxioms.WeakModule
