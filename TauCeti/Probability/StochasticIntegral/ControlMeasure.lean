@@ -112,8 +112,9 @@ namespace Measure
 /-- The **control measure** `ν_τ(C) = E[A_{τ-} ∫_{(⊥, τ)} 1_C(s, ω) dA_s(ω)]` on `ι × Ω` of a
 process `A` at a random time `τ`: the Doléans measure of `A` for the measure on `Ω` with density
 `A_{τ-}` with respect to `P`, restricted to the stochastic interval `]]⊥, τ[[`. The formula holds if
-`P` is s-finite, `A` has measurable values and nondecreasing right-continuous paths and `τ` is
-measurable (`controlMeasure_apply`, `lintegral_controlMeasure`). -/
+the closed intervals of `ι` are compact, `P` is s-finite, `A` has measurable values and
+nondecreasing right-continuous paths and `τ` is measurable (`controlMeasure_apply`,
+`lintegral_controlMeasure`). -/
 def controlMeasure (P : Measure Ω) (A : ι → Ω → ℝ) (τ : Ω → WithTop ι) : Measure (ι × Ω) :=
   ((P.withDensity (leftValue A τ)).doleansMeasureOfMono A).restrict (stochIoo (fun _ ↦ ⊥) τ)
 
