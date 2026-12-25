@@ -82,7 +82,8 @@ private instance (m κ₀ : ℝ) : IsMarkovKernel (meanKernel m κ₀) :=
   ⟨fun τ ↦ by rw [meanKernel_apply]; infer_instance⟩
 
 /-- The normal–gamma law is the composition-product of the Gamma law of the precision and any
-s-finite kernel `κ` that gives the Gaussian law of the mean at almost every precision. -/
+s-finite kernel `κ` that gives the Gaussian law of the mean at almost every precision. The kernel
+must be s-finite as a whole, also at `τ ≤ 0`: otherwise `⊗ₘ` is zero by definition. -/
 theorem normalGammaMeasure_eq_compProd {m κ₀ α β : ℝ} {κ : Kernel ℝ ℝ} [IsSFiniteKernel κ]
     (hκ : ∀ᵐ τ ∂gammaMeasure α β, κ τ = gaussianReal m ((κ₀ * τ)⁻¹).toNNReal) :
     normalGammaMeasure m κ₀ α β = gammaMeasure α β ⊗ₘ κ := by
@@ -187,7 +188,7 @@ theorem measurable_normalGammaMeasure :
     Kernel.IsSFiniteKernel.withDensity _ fun _ _ ↦ by rw [gammaPDF]; exact ENNReal.ofReal_ne_top
   let η : Kernel ((ℝ × ℝ × ℝ × ℝ) × ℝ) ℝ :=
     ⟨fun q ↦ gaussianReal q.1.1 ((q.1.2.1 * q.2)⁻¹).toNNReal, by fun_prop⟩
-  have : IsMarkovKernel η := ⟨fun q ↦ instIsProbabilityMeasureGaussianReal _ _⟩
+  have : IsMarkovKernel η := ⟨fun q ↦ by rw [Kernel.coe_mk]; infer_instance⟩
   convert (κ ⊗ₖ η).measurable with p
   rw [Kernel.compProd_apply_eq_compProd_sectR, Kernel.withDensity_apply _ hf, Kernel.const_apply,
     ← gammaMeasure]

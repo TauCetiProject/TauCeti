@@ -54,11 +54,11 @@ open Probability
 
 variable {ι : Type*} [Fintype ι] {m κ₀ α β : ℝ}
 
-/-- If `m'` and `d` complete the square in the exponents, the normal–gamma density times the
+/-- If `m'` and `0 ≤ d` complete the square in the exponents, the normal–gamma density times the
 likelihood of the observations `x` is, at positive precisions, a nonnegative multiple of the
-normal–gamma density with mean `m'` and rate `β + d / 2`. -/
+normal–gamma density with mean `m'` and rate `β + d / 2`, for `0 < κ₀`, `0 < α` and `0 < β`. -/
 private theorem exists_gammaPDFReal_mul_prod_eq (hκ₀ : 0 < κ₀) (hα : 0 < α) (hβ : 0 < β)
-    {m' d : ℝ} (x : ι → ℝ)
+    {m' d : ℝ} (hd : 0 ≤ d) (x : ι → ℝ)
     (hsq : ∀ μ, κ₀ * (μ - m) ^ 2 + ∑ i, (x i - μ) ^ 2 =
       (κ₀ + Fintype.card ι) * (μ - m') ^ 2 + d) :
     ∃ c : ℝ, 0 ≤ c ∧ ∀ τ, 0 < τ → ∀ μ,
@@ -66,10 +66,6 @@ private theorem exists_gammaPDFReal_mul_prod_eq (hκ₀ : 0 < κ₀) (hα : 0 < 
           ∏ i, gaussianPDFReal μ (τ⁻¹).toNNReal (x i) =
         c * (gammaPDFReal (α + Fintype.card ι / 2) (β + d / 2) τ *
           gaussianPDFReal m' (((κ₀ + Fintype.card ι) * τ)⁻¹).toNNReal μ) := by
-  have hd : 0 ≤ d := by
-    have h := hsq m'
-    rw [sub_self, zero_pow two_ne_zero, mul_zero, zero_add] at h
-    exact h ▸ by positivity
   set n : ℕ := Fintype.card ι with hn
   have hκ : 0 < κ₀ + n := by positivity
   have hG : 0 < Real.Gamma (α + n / 2) := Real.Gamma_pos_of_pos (by positivity)
@@ -105,7 +101,7 @@ private theorem exists_gammaPDFReal_mul_prod_eq (hκ₀ : 0 < κ₀) (hα : 0 < 
 
 /-- The `ℝ≥0∞`-valued form of `exists_gammaPDFReal_mul_prod_eq`. -/
 private theorem exists_gammaPDF_mul_prod_eq (hκ₀ : 0 < κ₀) (hα : 0 < α) (hβ : 0 < β)
-    {m' d : ℝ} (x : ι → ℝ)
+    {m' d : ℝ} (hd : 0 ≤ d) (x : ι → ℝ)
     (hsq : ∀ μ, κ₀ * (μ - m) ^ 2 + ∑ i, (x i - μ) ^ 2 =
       (κ₀ + Fintype.card ι) * (μ - m') ^ 2 + d) :
     ∃ c : ℝ≥0∞, ∀ τ, 0 < τ → ∀ μ,
@@ -113,13 +109,36 @@ private theorem exists_gammaPDF_mul_prod_eq (hκ₀ : 0 < κ₀) (hα : 0 < α) 
           ∏ i, gaussianPDF μ (τ⁻¹).toNNReal (x i) =
         c * (gammaPDF (α + Fintype.card ι / 2) (β + d / 2) τ *
           gaussianPDF m' (((κ₀ + Fintype.card ι) * τ)⁻¹).toNNReal μ) := by
-  obtain ⟨c, hc, h⟩ := exists_gammaPDFReal_mul_prod_eq hκ₀ hα hβ x hsq
+  obtain ⟨c, hc, h⟩ := exists_gammaPDFReal_mul_prod_eq hκ₀ hα hβ hd x hsq
   refine ⟨ENNReal.ofReal c, fun τ hτ μ ↦ ?_⟩
   simp only [gammaPDF, gaussianPDF_def]
   rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ gaussianPDFReal_nonneg _ _ _,
     ← ENNReal.ofReal_mul' (gaussianPDFReal_nonneg _ _ _),
     ← ENNReal.ofReal_mul' (Finset.prod_nonneg fun i _ ↦ gaussianPDFReal_nonneg _ _ _),
     h τ hτ, ENNReal.ofReal_mul hc, ENNReal.ofReal_mul' (gaussianPDFReal_nonneg _ _ _)]
+
+/-- The claimed posterior kernel: at the observations `x`, the normal–gamma law with the updated
+parameters. -/
+private def normalGammaKernel (m κ₀ α β : ℝ) : Kernel (ι → ℝ) (ℝ × ℝ) where
+  toFun x := normalGammaMeasure ((κ₀ * m + ∑ i, x i) / (κ₀ + Fintype.card ι))
+    (κ₀ + Fintype.card ι) (α + Fintype.card ι / 2) (β + ((∑ i, x i ^ 2) + κ₀ * m ^ 2 -
+      (κ₀ * m + ∑ i, x i) ^ 2 / (κ₀ + Fintype.card ι)) / 2)
+  measurable' := by fun_prop
+
+private theorem normalGammaKernel_apply (m κ₀ α β : ℝ) (x : ι → ℝ) :
+    normalGammaKernel m κ₀ α β x =
+      normalGammaMeasure ((κ₀ * m + ∑ i, x i) / (κ₀ + Fintype.card ι)) (κ₀ + Fintype.card ι)
+        (α + Fintype.card ι / 2) (β + ((∑ i, x i ^ 2) + κ₀ * m ^ 2 -
+          (κ₀ * m + ∑ i, x i) ^ 2 / (κ₀ + Fintype.card ι)) / 2) :=
+  rfl
+
+private theorem isMarkovKernel_normalGammaKernel (hκ₀ : 0 ≤ κ₀) (hα : 0 < α) (hβ : 0 < β) :
+    IsMarkovKernel (normalGammaKernel (ι := ι) m κ₀ α β) := by
+  refine ⟨fun x ↦ ?_⟩
+  have hd := Finset.sum_sq_add_mul_sq_sub_div_nonneg Finset.univ x hκ₀ m
+  rw [Finset.card_univ] at hd
+  rw [normalGammaKernel_apply]
+  exact isProbabilityMeasure_normalGammaMeasure _ _ (by positivity) (by linarith)
 
 /-- **The normal–gamma conjugate update.** Let `0 < κ₀`, `0 < α` and `0 < β`, let the prior on pairs
 `(τ, μ)` be the normal–gamma law with parameters `m`, `κ₀`, `α`, `β`, and let the likelihood at
@@ -138,20 +157,15 @@ theorem posterior_normalGammaMeasure (hκ₀ : 0 < κ₀) (hα : 0 < α) (hβ : 
         (β + ((∑ i, x i ^ 2) + κ₀ * m ^ 2 -
           (κ₀ * m + ∑ i, x i) ^ 2 / (κ₀ + Fintype.card ι)) / 2) := by
   have hκ : 0 < κ₀ + Fintype.card ι := by positivity
-  have hd (x : ι → ℝ) : 0 ≤ (∑ i, x i ^ 2) + κ₀ * m ^ 2 -
-      (κ₀ * m + ∑ i, x i) ^ 2 / (κ₀ + Fintype.card ι) := by
-    rw [← Finset.card_univ, Finset.sum_sq_add_mul_sq_sub_div _ _ (by positivity)]
-    positivity
-  choose c hc using fun x : ι → ℝ ↦ exists_gammaPDF_mul_prod_eq hκ₀ hα hβ x fun μ ↦ by
+  choose c hc using fun x : ι → ℝ ↦ exists_gammaPDF_mul_prod_eq hκ₀ hα hβ
+    (by simpa only [Finset.card_univ] using
+      Finset.sum_sq_add_mul_sq_sub_div_nonneg Finset.univ x hκ₀.le m) x fun μ ↦ by
     simpa only [Finset.card_univ] using
       Finset.mul_sub_sq_add_sum_sub_sq Finset.univ x (w := κ₀) (by positivity) m μ
-  let η : Kernel (ι → ℝ) (ℝ × ℝ) :=
-    ⟨fun x ↦ normalGammaMeasure ((κ₀ * m + ∑ i, x i) / (κ₀ + Fintype.card ι))
-      (κ₀ + Fintype.card ι) (α + Fintype.card ι / 2) (β + ((∑ i, x i ^ 2) + κ₀ * m ^ 2 -
-        (κ₀ * m + ∑ i, x i) ^ 2 / (κ₀ + Fintype.card ι)) / 2), by fun_prop⟩
-  have : IsMarkovKernel η := ⟨fun x ↦ isProbabilityMeasure_normalGammaMeasure _ _ (by positivity)
-    (add_pos_of_pos_of_nonneg hβ (div_nonneg (hd x) zero_le_two))⟩
-  suffices h : η =ᵐ[L ∘ₘ π] L†π from h.mono fun x hx ↦ hx.symm
+  have := isMarkovKernel_normalGammaKernel (ι := ι) (m := m) hκ₀.le hα hβ
+  suffices h : normalGammaKernel m κ₀ α β =ᵐ[L ∘ₘ π] L†π by
+    filter_upwards [h] with x hx
+    rw [← hx, normalGammaKernel_apply]
   have hpdf (m κ₀ α β : ℝ) : Measurable fun p : ℝ × ℝ ↦
       gammaPDF α β p.1 * gaussianPDF m ((κ₀ * p.1)⁻¹).toNNReal p.2 :=
     ((measurable_gammaPDF α β).comp measurable_fst).mul (by fun_prop)
@@ -159,7 +173,8 @@ theorem posterior_normalGammaMeasure (hκ₀ : 0 < κ₀) (hα : 0 < α) (hβ : 
       ∏ i, gaussianPDF p.2 (p.1⁻¹).toNNReal (x i)) := by fun_prop
   refine ae_eq_posterior_of_mul_eq_mul (ρ := volume) (q := c) (hpdf m κ₀ α β).aemeasurable
     hlik.aemeasurable (hπ.trans (normalGammaMeasure_eq_withDensity m hκ₀ α β)) ?_
-    (.of_forall fun x ↦ normalGammaMeasure_eq_withDensity _ hκ _ _) (.of_forall fun x ↦ ?_)
+    (.of_forall fun x ↦ (normalGammaKernel_apply m κ₀ α β x).trans
+      (normalGammaMeasure_eq_withDensity _ hκ _ _)) (.of_forall fun x ↦ ?_)
   · -- The likelihood has a density at the positive precisions, that is, at almost every parameter.
     have hpos : ∀ᵐ p ∂π, 0 < p.1 := hπ ▸ ae_pos_fst_normalGammaMeasure m κ₀ α β
     filter_upwards [hL, hpos] with p hLp hp

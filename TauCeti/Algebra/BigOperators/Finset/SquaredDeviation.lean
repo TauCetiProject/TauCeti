@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 public import Mathlib.Basic.Real.Basic
+import Mathlib.Algebra.BigOperators.Option
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -18,9 +19,11 @@ import TauCeti.Algebra.BigOperators.Field
 The sum of squared deviations splits into the sum at the mean and the squared excess, over any
 field of characteristic zero. Over `ℝ` the mean therefore minimizes the sum of squared deviations,
 and on a nonempty set only the mean does. Each squared deviation is bounded by the total
-`∑ yⱼ ^ 2 - (∑ yⱼ) ^ 2 / card s` (`Finset.sq_sub_mean_le`). With one further point `m` of weight
-`w` the same completion of the square holds around the weighted mean `(w m + ∑ t i) / (w + n)`, for
-`n` points `t i`.
+`∑ yⱼ ^ 2 - (∑ yⱼ) ^ 2 / card s` (`Finset.sq_sub_mean_le`). For weights with nonzero sum, over any
+field, `Finset.sum_mul_sub_sq_eq_of_sum_ne_zero` completes the square around the weighted mean. For
+nonnegative weights in a linearly ordered field the remaining term is nonnegative
+(`Finset.sum_mul_sq_sub_sq_sum_mul_div_nonneg`). Both are specialized to points `t i` of weight one
+and one further point `m` of weight `w`.
 -/
 
 public section
@@ -47,25 +50,50 @@ theorem sum_sq_sub_mean {ι R : Type*} [Field R] [CharZero R] (s : Finset ι) (t
   simp only [mul_add, ← mul_assoc, mul_inv_cancel₀ hcard, one_mul] at hscaled
   rw [hscaled, add_comm]
 
-/-- **Completing the square with a weighted point.** The squared deviations from `c` of the points
-`t i`, `i ∈ s`, and of a point `m` of weight `w` add up to the total weight `w + card s` times the
-squared deviation of `c` from the weighted mean, plus a term free of `c`. -/
+/-- **Completing the square with arbitrary weights.** If the weights `w i`, `i ∈ s`, have nonzero
+sum, the weighted squared deviations of the points `t i` from `c` add up to the total weight times
+the squared deviation of `c` from the weighted mean, plus a term free of `c`. -/
+theorem sum_mul_sub_sq_eq_of_sum_ne_zero {ι R : Type*} [Field R] (s : Finset ι) {w : ι → R}
+    (hw : ∑ i ∈ s, w i ≠ 0) (t : ι → R) (c : R) :
+    ∑ i ∈ s, w i * (t i - c) ^ 2 =
+      (∑ i ∈ s, w i) * (c - (∑ i ∈ s, w i * t i) / ∑ i ∈ s, w i) ^ 2 +
+        (∑ i ∈ s, w i * t i ^ 2 - (∑ i ∈ s, w i * t i) ^ 2 / ∑ i ∈ s, w i) := by
+  have h : ∑ i ∈ s, w i * (t i - c) ^ 2 =
+      ∑ i ∈ s, w i * t i ^ 2 - 2 * c * ∑ i ∈ s, w i * t i + (∑ i ∈ s, w i) * c ^ 2 := by
+    rw [mul_sum, sum_mul, ← sum_sub_distrib, ← sum_add_distrib]
+    exact sum_congr rfl fun i _ ↦ by ring
+  rw [h]
+  field_simp
+  ring
+
+/-- For nonnegative weights the term free of `c` in `Finset.sum_mul_sub_sq_eq_of_sum_ne_zero` is
+nonnegative, over any linearly ordered field. If the weights sum to zero, the quotient is zero by
+convention. -/
+theorem sum_mul_sq_sub_sq_sum_mul_div_nonneg {ι R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] (s : Finset ι) {w : ι → R} (hw : ∀ i ∈ s, 0 ≤ w i) (t : ι → R) :
+    0 ≤ ∑ i ∈ s, w i * t i ^ 2 - (∑ i ∈ s, w i * t i) ^ 2 / ∑ i ∈ s, w i := by
+  have hterm (i : ι) : w i * t i ^ 2 = (w i * t i) ^ 2 / w i := by
+    rw [mul_pow, sq (w i), mul_div_right_comm, mul_self_div_self]
+  simp only [hterm]
+  rw [sum_sq_div_sub_sq_sum_div s fun i _ hi ↦ by rw [hi, zero_mul]]
+  exact sum_nonneg fun i hi ↦ div_nonneg (sq_nonneg _) (hw i hi)
+
+/-- **Completing the square with a weighted point.** If `w + card s ≠ 0`, the squared deviations
+from `c` of the points `t i`, `i ∈ s`, and of a point `m` of weight `w` add up to `w + card s` times
+the squared deviation of `c` from the weighted mean, plus a term free of `c`. -/
 theorem mul_sub_sq_add_sum_sub_sq {ι R : Type*} [Field R] (s : Finset ι) (t : ι → R) {w : R}
     (hw : w + s.card ≠ 0) (m c : R) :
     w * (c - m) ^ 2 + ∑ i ∈ s, (t i - c) ^ 2 =
       (w + s.card) * (c - (w * m + ∑ i ∈ s, t i) / (w + s.card)) ^ 2 +
         ((∑ i ∈ s, t i ^ 2) + w * m ^ 2 - (w * m + ∑ i ∈ s, t i) ^ 2 / (w + s.card)) := by
-  have h : ∑ i ∈ s, (t i - c) ^ 2 =
-      (∑ i ∈ s, t i ^ 2) - 2 * c * (∑ i ∈ s, t i) + s.card * c ^ 2 := by
-    simp only [sub_sq, sum_add_distrib, sum_sub_distrib, sum_const, nsmul_eq_mul, mul_sum]
-    simp only [mul_right_comm]
-  rw [h]
-  field_simp
-  ring
+  rw [sub_sq_comm c m, add_comm (∑ i ∈ s, t i ^ 2)]
+  simpa using sum_mul_sub_sq_eq_of_sum_ne_zero (insertNone s) (w := fun o ↦ o.elim w 1)
+    (by simpa using hw) (fun o ↦ o.elim m t) c
 
-/-- The term free of `c` in `Finset.mul_sub_sq_add_sum_sub_sq` is the sum of the squared deviations
-of the `n` points from their mean, plus `w n / (w + n)` times the squared distance from that mean
-to `m`. This also holds for `n = 0`, where the mean is defined as zero. -/
+/-- In characteristic zero and for `w + n ≠ 0`, the term free of `c` in
+`Finset.mul_sub_sq_add_sum_sub_sq` is the sum of the squared deviations of the `n` points from their
+mean, plus `w n / (w + n)` times the squared distance from that mean to `m`. This also holds for
+`n = 0`, where the mean is defined as zero. -/
 theorem sum_sq_add_mul_sq_sub_div {ι R : Type*} [Field R] [CharZero R] (s : Finset ι) (t : ι → R)
     {w : R} (hw : w + s.card ≠ 0) (m : R) :
     (∑ i ∈ s, t i ^ 2) + w * m ^ 2 - (w * m + ∑ i ∈ s, t i) ^ 2 / (w + s.card) =
@@ -81,6 +109,16 @@ theorem sum_sq_add_mul_sq_sub_div {ι R : Type*} [Field R] [CharZero R] (s : Fin
   rw [← sub_eq_iff_eq_add'.2 h]
   field_simp
   ring
+
+/-- For a weight `0 ≤ w` the term free of `c` in `Finset.mul_sub_sq_add_sum_sub_sq` is nonnegative,
+over any linearly ordered field. This includes the empty set with `w = 0`, where the quotient is
+zero by convention. -/
+theorem sum_sq_add_mul_sq_sub_div_nonneg {ι R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] (s : Finset ι) (t : ι → R) {w : R} (hw : 0 ≤ w) (m : R) :
+    0 ≤ (∑ i ∈ s, t i ^ 2) + w * m ^ 2 - (w * m + ∑ i ∈ s, t i) ^ 2 / (w + s.card) := by
+  rw [add_comm (∑ i ∈ s, t i ^ 2)]
+  simpa using sum_mul_sq_sub_sq_sum_mul_div_nonneg (insertNone s) (w := fun o ↦ o.elim w 1)
+    (forall_mem_insertNone.2 ⟨hw, fun _ _ ↦ zero_le_one⟩) fun o ↦ o.elim m t
 
 /-- The mean minimizes the sum of squared deviations, even for an empty set. -/
 theorem sum_sq_sub_mean_le {ι : Type*} (s : Finset ι) (t : ι → ℝ) (c : ℝ) :
