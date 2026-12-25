@@ -50,13 +50,14 @@ namespace TauCeti.FiniteField
 
 open Polynomial
 
-variable (K : Type*) {A : Type*} [Field K] [Finite K] [CommRing A] [Algebra K A]
+variable (K : Type*) {A : Type*} [Field K] [Finite K] [CommSemiring A] [Algebra K A]
 
 /-- For `i` a power of the number of elements of a finite field `K`, the map `a ↦ a ^ i` is
 `K`-linear on every commutative `K`-algebra. -/
 theorem isLinearMap_pow_of_mem_powers {i : ℕ} (hi : i ∈ Submonoid.powers (Nat.card K)) :
     IsLinearMap K fun a : A ↦ a ^ i := by
   have := Fintype.ofFinite K
+  let _ : CommRing A := (algebraMap K A).commSemiringToCommRing
   obtain ⟨j, rfl⟩ := hi
   -- The map is the `j`-th iterate of the Frobenius over `K`.
   have h_eq : (fun a : A ↦ a ^ Nat.card K ^ j) = ⇑(FiniteField.frobeniusAlgHom K A ^ j) :=
@@ -70,6 +71,7 @@ theorem isLinearMap_pow_iff_mem_powers [IsDomain A] [Infinite A] {i : ℕ} :
     IsLinearMap K (fun a : A ↦ a ^ i) ↔ i ∈ Submonoid.powers (Nat.card K) := by
   refine ⟨fun h ↦ ?_, isLinearMap_pow_of_mem_powers K⟩
   have := Fintype.ofFinite K
+  let _ : CommRing A := (algebraMap K A).commSemiringToCommRing
   obtain ⟨p, _, n, hp, hK⟩ := FiniteField.card' K
   have : Fact p.Prime := ⟨hp⟩
   have : CharP A p := charP_of_injective_algebraMap (algebraMap K A).injective p

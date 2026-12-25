@@ -16,7 +16,7 @@ import TauCeti.FieldTheory.Finite.LinearPow
 # Linearized polynomials over finite fields
 
 Let `q` be the number of elements of a finite field `K` and let the coefficients of a
-`q`-polynomial `L` (`Polynomial.IsLinearized`) lie in a commutative ring `F`. Then `L` defines a
+`q`-polynomial `L` (`Polynomial.IsLinearized`) lie in a commutative semiring `F`. Then `L` defines a
 `K`-linear map on every commutative `F`-algebra that is also a `K`-algebra. So the roots of `L` in
 an extension form a `K`-subspace. Suppose now that `F` is a `K`-algebra. Since `L(X + β) = L(X)`
 for a root `β`, all roots have the same multiplicity, that of the root `0`. If `F` is finite, then
@@ -55,13 +55,13 @@ namespace Polynomial
 
 section FiniteField
 
-variable {K F A : Type*} [Field K] [Finite K] [CommRing A]
+variable {K F A : Type*} [Field K] [Finite K]
 
 namespace IsLinearized
 
 section Semiring
 
-variable [CommSemiring F] [Algebra F A] [Algebra K A] {L : F[X]}
+variable [CommSemiring F] [CommSemiring A] [Algebra F A] [Algebra K A] {L : F[X]}
 
 /-- **Additivity**: for `q = |K|`, a `q`-polynomial `L` over a commutative semiring `F`
 satisfies `L(β + γ) = L(β) + L(γ)` in every commutative `F`-algebra that is also a `K`-algebra. -/
@@ -88,7 +88,7 @@ theorem aeval_smul (hL : IsLinearized (Nat.card K) L) (c : K) (β : A) :
 
 /-- The `K`-linear map `β ↦ L(β)` of a commutative algebra `A` over both `K` and `F` defined by a
 `q`-polynomial `L` over `F`, where `q = |K|`. -/
-noncomputable def aevalLinearMap (hL : IsLinearized (Nat.card K) L) (A : Type*) [CommRing A]
+noncomputable def aevalLinearMap (hL : IsLinearized (Nat.card K) L) (A : Type*) [CommSemiring A]
     [Algebra F A] [Algebra K A] : A →ₗ[K] A where
   toFun β := aeval β L
   map_add' := hL.aeval_add
@@ -100,9 +100,39 @@ theorem aevalLinearMap_apply (hL : IsLinearized (Nat.card K) L) (β : A) :
     hL.aevalLinearMap A β = aeval β L :=
   (rfl)
 
+omit [Algebra K A] in
+/-- **Translation by a root**: for `q = |K|`, `L(X + β) = L(X)` for a root `β` of a `q`-polynomial
+`L` over a commutative `K`-algebra. -/
+theorem map_comp_X_add_C [Algebra K F] (hL : IsLinearized (Nat.card K) L) {β : A}
+    (hβ : aeval β L = 0) :
+    (L.map (algebraMap F A)).comp (X + C β) = L.map (algebraMap F A) := by
+  let _ : Algebra K A := ((algebraMap F A).comp (algebraMap K F)).toAlgebra
+  rw [comp_eq_aeval, aeval_map_algebraMap, hL.aeval_add, ← algebraMap_eq,
+    aeval_algebraMap_apply, hβ, map_zero, add_zero, aeval_X_left_eq_map]
+
+/-- **Equal multiplicities**: for `q = |K|`, every root of a `q`-polynomial `L` over a commutative
+`K`-algebra `F` in a commutative ring containing `F` has multiplicity `natTrailingDegree L`. -/
+theorem rootMultiplicity_eq_natTrailingDegree [Algebra K F] {A : Type*} [CommRing A] [Algebra F A]
+    [FaithfulSMul F A] (hL : IsLinearized (Nat.card K) L) {β : A} (hβ : aeval β L = 0) :
+    (L.map (algebraMap F A)).rootMultiplicity β = L.natTrailingDegree := by
+  rw [Polynomial.rootMultiplicity_eq_natTrailingDegree, hL.map_comp_X_add_C hβ]
+  exact natTrailingDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective F A) L
+
+/-- **Permutation criterion**: for `q = |K|`, a `q`-polynomial over a finite commutative `K`-algebra
+`F` is a permutation polynomial of `F` exactly when `0` is its only root in `F`. -/
+theorem isPermutationPolynomial_iff [Algebra K F] [Finite F] (hL : IsLinearized (Nat.card K) L) :
+    IsPermutationPolynomial L ↔ ∀ β : F, L.eval β = 0 → β = 0 := by
+  let _ : CommRing F := (algebraMap K F).commSemiringToCommRing
+  have h : (fun β : F ↦ L.eval β) = hL.aevalLinearMap F := by
+    ext β
+    rw [aevalLinearMap_apply, coe_aeval_eq_eval]
+  rw [Polynomial.isPermutationPolynomial_iff, ← Finite.injective_iff_bijective, h,
+    injective_iff_map_eq_zero]
+  simp only [← h]
+
 end Semiring
 
-variable [CommRing F] [Algebra F A] {L : F[X]}
+variable [CommRing F] {L : F[X]}
 
 /-- **The roots form a subspace**: for `q = |K|`, the roots of a nonzero `q`-polynomial over a
 commutative ring `F` in a domain `E` that contains `F` and `K` form a `K`-subspace of `E`. -/
@@ -112,30 +142,10 @@ theorem exists_submodule_eq_rootSet (hL : IsLinearized (Nat.card K) L) (hL0 : L 
   refine ⟨(hL.aevalLinearMap E).ker, Set.ext fun β ↦ ?_⟩
   simp [mem_rootSet_of_injective (FaithfulSMul.algebraMap_injective F E) hL0]
 
-section
-
-variable [Algebra K F]
-
-/-- **Translation by a root**: for `q = |K|`, `L(X + β) = L(X)` for a root `β` of a `q`-polynomial
-`L` over a commutative `K`-algebra. -/
-theorem map_comp_X_add_C (hL : IsLinearized (Nat.card K) L) {β : A} (hβ : aeval β L = 0) :
-    (L.map (algebraMap F A)).comp (X + C β) = L.map (algebraMap F A) := by
-  let _ : Algebra K A := ((algebraMap F A).comp (algebraMap K F)).toAlgebra
-  rw [comp_eq_aeval, aeval_map_algebraMap, hL.aeval_add, ← algebraMap_eq,
-    aeval_algebraMap_apply, hβ, map_zero, add_zero, aeval_X_left_eq_map]
-
-/-- **Equal multiplicities**: for `q = |K|`, every root of a `q`-polynomial `L` over a commutative
-`K`-algebra `F` in a commutative ring containing `F` has multiplicity `natTrailingDegree L`. -/
-theorem rootMultiplicity_eq_natTrailingDegree [FaithfulSMul F A]
-    (hL : IsLinearized (Nat.card K) L) {β : A} (hβ : aeval β L = 0) :
-    (L.map (algebraMap F A)).rootMultiplicity β = L.natTrailingDegree := by
-  rw [Polynomial.rootMultiplicity_eq_natTrailingDegree, hL.map_comp_X_add_C hβ]
-  exact natTrailingDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective F A) L
-
 /-- **The number of roots**: if a `q`-polynomial `L`, with `q = |K|`, splits in a domain `E`
 containing `F`, then its number of distinct roots in `E` times its trailing degree is its degree. -/
-theorem natTrailingDegree_mul_ncard_rootSet {E : Type*} [CommRing E] [IsDomain E] [Algebra F E]
-    [FaithfulSMul F E] (hL : IsLinearized (Nat.card K) L)
+theorem natTrailingDegree_mul_ncard_rootSet [Algebra K F] {E : Type*} [CommRing E] [IsDomain E]
+    [Algebra F E] [FaithfulSMul F E] (hL : IsLinearized (Nat.card K) L)
     (hs : (L.map (algebraMap F E)).Splits) :
     L.natTrailingDegree * (L.rootSet E).ncard = L.natDegree := by
   classical
@@ -153,19 +163,6 @@ theorem natTrailingDegree_mul_ncard_rootSet {E : Type*} [CommRing E] [IsDomain E
       (Finset.sum_eq_card_nsmul hmult).symm
     _ = P.roots.card := P.sum_rootMultiplicity_roots_toFinset_eq_card_roots
     _ = L.natDegree := hs.natDegree_eq_card_roots.symm.trans (natDegree_map_eq_of_injective hinj L)
-
-/-- **Permutation criterion**: for `q = |K|`, a `q`-polynomial over a finite commutative `K`-algebra
-`F` is a permutation polynomial of `F` exactly when `0` is its only root in `F`. -/
-theorem isPermutationPolynomial_iff [Finite F] (hL : IsLinearized (Nat.card K) L) :
-    IsPermutationPolynomial L ↔ ∀ β : F, L.eval β = 0 → β = 0 := by
-  have h : (fun β : F ↦ L.eval β) = hL.aevalLinearMap F := by
-    ext β
-    rw [aevalLinearMap_apply, coe_aeval_eq_eval]
-  rw [Polynomial.isPermutationPolynomial_iff, ← Finite.injective_iff_bijective, h,
-    injective_iff_map_eq_zero]
-  simp only [← h]
-
-end
 
 end IsLinearized
 
