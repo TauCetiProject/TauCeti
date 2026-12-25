@@ -106,7 +106,6 @@ theorem exists_loopAdjoint_transvection_eq_exp_ad [Algebra ℚ R] [Module ℚ (c
       IsNilpotent (ad R⸨X⸩ C x) ∧
       ∀ u, loopAdjoint R _ ((pointsMulEquiv (R := R) (A := R⸨X⸩) n).symm
           (SpecialLinearGroup.transvection hij f)) u = IsNilpotent.exp (ad R⸨X⸩ C x) u := by
-  let _ : Algebra ℚ R⸨X⸩ := Algebra.compHom _ (algebraMap ℚ R)
   let _ : Module ℚ (Derivation R (coordinateHopfAlgebra R n)
       (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R n) R⸨X⸩)) :=
     Module.compHom _ (algebraMap ℚ R⸨X⸩)
