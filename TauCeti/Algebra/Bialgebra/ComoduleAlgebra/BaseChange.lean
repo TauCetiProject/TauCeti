@@ -327,6 +327,32 @@ theorem galoisMap_baseChange_self_bijective {R : Type u} {H : Type v} [CommSemir
       fun r ↦ (coinvariants R H H).algebraMap_mem r)) :=
   galoisMap_baseChange_bijective B' _ galoisMap_self_bijective
 
+variable {B'} in
+/-- If a homomorphism `φ : A → A'` of comodule algebras exhibits `A'` as the base change of `A`
+along `B → B'`, then the equivalence `B' ⊗[B] A ≃ A'` intertwines the coactions. -/
+theorem coact_algEquiv_of_isBaseChange {A' : Type z} [CommSemiring A'] [Algebra R A']
+    [ComoduleAlgebra R H A'] [Algebra B A'] [IsScalarTower R B A'] [Algebra B' A']
+    [IsScalarTower B B' A'] [IsScalarTower R B' A']
+    (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A)
+    (hB' : ∀ b : B', algebraMap B' A' b ∈ coinvariants R H A') (φ : A →ₐ[B] A')
+    (hφ : ∀ a, Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map (φ.restrictScalars R) (AlgHom.id R H)
+        (Comodule.coact (R := R) (C := H) a)) (h : IsBaseChange B' φ.toLinearMap) (x : B' ⊗[B] A) :
+    letI := baseChange B' hB
+    Comodule.coact (R := R) (C := H) (h.algEquiv x) =
+      Algebra.TensorProduct.map ((h.algEquiv : B' ⊗[B] A →ₐ[B'] A').restrictScalars R)
+        (AlgHom.id R H) (Comodule.coact (R := R) (C := H) x) := by
+  let := baseChange B' hB
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul b a =>
+    rw [IsBaseChange.algEquiv_tmul, Algebra.smul_def, ComoduleAlgebra.coact_mul,
+      mem_coinvariants.mp (hB' b)]
+    simp only [hφ, coact_baseChange, baseChangeCoact_tmul]
+    induction Comodule.coact (R := R) (C := H) a with
+    | add x y hx hy => simp only [map_add, mul_add, TensorProduct.tmul_add, hx, hy]
+    | tmul x y => simp [Algebra.smul_def]
+
 end Semiring
 
 section Ring
@@ -376,33 +402,6 @@ theorem galoisMap_baseChange_bijective_iff
   let := baseChange B' hB
   rw [Function.Bijective, Function.Bijective, galoisMap_baseChange_injective_iff,
     galoisMap_baseChange_surjective_iff]
-
-omit [Module.FaithfullyFlat B B'] in
-variable {B'} in
-/-- If a homomorphism `φ : A → A'` of comodule algebras exhibits `A'` as the base change of `A`
-along `B → B'`, then the equivalence `B' ⊗[B] A ≃ A'` intertwines the coactions. -/
-theorem coact_algEquiv_of_isBaseChange {A' : Type z} [CommRing A'] [Algebra R A']
-    [ComoduleAlgebra R H A'] [Algebra B A'] [IsScalarTower R B A'] [Algebra B' A']
-    [IsScalarTower B B' A'] [IsScalarTower R B' A']
-    (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A)
-    (hB' : ∀ b : B', algebraMap B' A' b ∈ coinvariants R H A') (φ : A →ₐ[B] A')
-    (hφ : ∀ a, Comodule.coact (R := R) (C := H) (φ a) =
-      Algebra.TensorProduct.map (φ.restrictScalars R) (AlgHom.id R H)
-        (Comodule.coact (R := R) (C := H) a)) (h : IsBaseChange B' φ.toLinearMap) (x : B' ⊗[B] A) :
-    letI := baseChange B' hB
-    Comodule.coact (R := R) (C := H) (h.algEquiv x) =
-      Algebra.TensorProduct.map ((h.algEquiv : B' ⊗[B] A →ₐ[B'] A').restrictScalars R)
-        (AlgHom.id R H) (Comodule.coact (R := R) (C := H) x) := by
-  let := baseChange B' hB
-  induction x with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul b a =>
-    rw [IsBaseChange.algEquiv_tmul, Algebra.smul_def, ComoduleAlgebra.coact_mul,
-      mem_coinvariants.mp (hB' b)]
-    simp only [hφ, coact_baseChange, baseChangeCoact_tmul]
-    induction Comodule.coact (R := R) (C := H) a with
-    | add x y hx hy => simp only [map_add, mul_add, TensorProduct.tmul_add, hx, hy]
-    | tmul x y => simp [Algebra.smul_def]
 
 variable {B'} in
 /-- **Descent of the Galois property along an arbitrary base change.** Let `B'` be faithfully flat

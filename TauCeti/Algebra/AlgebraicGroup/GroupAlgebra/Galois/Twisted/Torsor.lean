@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Hopf
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Twisted
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.BaseChange
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GaloisDescent
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.OfInjective
+import TauCeti.RingTheory.TensorProduct.Injective
 
 /-!
 # The torsor of a crossed cocycle
@@ -32,6 +33,8 @@ There is no finite-generation assumption on `M` and no restriction on the charac
   `groupAlgebraInvariants rho` on the twisted invariants.
 * `TauCeti.GaloisDescent.mapOfCompatibleSMul_map_coact_groupAlgebraTwistedInvariants`: this
   coaction is the comultiplication of `L[Multiplicative M]`.
+* `TauCeti.GaloisDescent.injective_mapOfCompatibleSMul_map_val`: this comparison with the tensor
+  square over `L` is injective.
 * `TauCeti.GaloisDescent.bijective_galoisMap_groupAlgebraTwistedInvariants`: the Galois map of the
   twisted invariants over `k` is bijective.
 
@@ -77,6 +80,25 @@ private theorem splitTensorEquiv_tmul (z : L ⊗[k] H) (h : H) :
       groupAlgebraInvariantsBaseChangeEquiv rho z ⊗ₜ[L] (h : A) := by
   simp [splitTensorEquiv]
 
+/-- Let `f` act on the trivial torsor and `g` on `L[Multiplicative M]`, such that `f` sends
+`a ⊗ h` to `b • g h` for every `h`. Then `f ⊗ id` on the coaction of `a ⊗ h` is `b` times
+`g ⊗ id` on the comultiplication of `h`. -/
+private theorem splitTensorEquiv_rTensor_coact_tmul (f : L ⊗[k] H →ₗ[k] L ⊗[k] H)
+    (g : A →ₗ[L] A) (a b : L)
+    (hfg : ∀ h : H, groupAlgebraInvariantsBaseChangeEquiv rho (f (a ⊗ₜ h)) = b • g h) (h : H) :
+    splitTensorEquiv rho (f.rTensor H (Comodule.coact (R := k) (C := H) (a ⊗ₜ[k] h))) =
+      b • g.rTensor A (Coalgebra.comul (R := L) (h : A)) := by
+  have key (t : H ⊗[k] H) : splitTensorEquiv rho
+      (f.rTensor H ((Algebra.TensorProduct.assoc k k L L H H).symm (a ⊗ₜ t))) =
+      b • g.rTensor A (groupAlgebraInvariantsTensorEquiv rho t : A ⊗[L] A) := by
+    induction t with
+    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy, AddMemClass.coe_add,
+        smul_add]
+    | tmul x y => simp [splitTensorEquiv_tmul, TensorProduct.smul_tmul', hfg]
+  rw [ComoduleAlgebra.coact_baseChange, ComoduleAlgebra.baseChangeCoact_tmul, key,
+    Comodule.instSelf_coact, groupAlgebraInvariantsTensorEquiv_comul,
+    groupAlgebraInvariantsComul_apply]
+
 /-- Under `splitTensorEquiv` the coaction of the trivial torsor is the comultiplication. -/
 private theorem splitTensorEquiv_coact (z : L ⊗[k] H) :
     splitTensorEquiv rho (Comodule.coact (R := k) (C := H) z) =
@@ -84,28 +106,27 @@ private theorem splitTensorEquiv_coact (z : L ⊗[k] H) :
   induction z with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a h =>
-    have key (t : H ⊗[k] H) : splitTensorEquiv rho
-        ((Algebra.TensorProduct.assoc k k L L H H).symm (a ⊗ₜ t)) =
-        a • (groupAlgebraInvariantsTensorEquiv rho t : A ⊗[L] A) := by
-      induction t with
-      | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy, AddMemClass.coe_add,
-          smul_add]
-      | tmul x y => simp [splitTensorEquiv_tmul, TensorProduct.smul_tmul']
-    rw [ComoduleAlgebra.coact_baseChange, ComoduleAlgebra.baseChangeCoact_tmul, key,
-      Comodule.instSelf_coact, groupAlgebraInvariantsTensorEquiv_comul,
-      groupAlgebraInvariantsComul_apply, groupAlgebraInvariantsBaseChangeEquiv_tmul, map_smul]
+    rw [groupAlgebraInvariantsBaseChangeEquiv_tmul, map_smul]
+    simpa using splitTensorEquiv_rTensor_coact_tmul (rho := rho) LinearMap.id LinearMap.id a a
+      (fun h ↦ by simp) h
 
 /-- The twisted action on the trivial torsor. -/
-private noncomputable def splitTwistedAction (σ : L ≃ₐ[k] L) : L ⊗[k] H ≃ₐ[k] L ⊗[k] H :=
-  (((groupAlgebraInvariantsBaseChangeEquiv rho).restrictScalars k).trans
-    (groupAlgebraTwistedAction c σ)).trans
-      ((groupAlgebraInvariantsBaseChangeEquiv rho).symm.restrictScalars k)
+private noncomputable def splitTwistedAction : (L ≃ₐ[k] L) →* (L ⊗[k] H ≃ₐ[k] L ⊗[k] H) :=
+  (AlgEquiv.autCongr
+    ((groupAlgebraInvariantsBaseChangeEquiv rho).restrictScalars k).symm).toMonoidHom.comp
+      (groupAlgebraTwistedAction c)
 
 /-- The action `splitTwistedAction` is the twisted action, read in `L[Multiplicative M]`. -/
 private theorem baseChangeEquiv_splitTwistedAction (σ : L ≃ₐ[k] L) (z : L ⊗[k] H) :
     groupAlgebraInvariantsBaseChangeEquiv rho (splitTwistedAction c σ z) =
       groupAlgebraTwistedAction c σ (groupAlgebraInvariantsBaseChangeEquiv rho z) := by
-  simp [splitTwistedAction]
+  simp [splitTwistedAction, AlgEquiv.autCongr_apply]
+
+/-- The twisted action on the trivial torsor is semilinear over `L`. -/
+private theorem splitTwistedAction_smul (σ : L ≃ₐ[k] L) (a : L) (z : L ⊗[k] H) :
+    splitTwistedAction c σ (a • z) = σ a • splitTwistedAction c σ z := by
+  apply (groupAlgebraInvariantsBaseChangeEquiv rho).injective
+  simp only [baseChangeEquiv_splitTwistedAction, map_smul, groupAlgebraTwistedAction_smul]
 
 omit [FiniteDimensional k L] [IsGalois k L] in
 /-- On `a • h` with `h` invariant, the twisted action moves `a` and twists `h`. -/
@@ -124,20 +145,12 @@ private theorem coact_splitTwistedAction (σ : L ≃ₐ[k] L) (z : L ⊗[k] H) :
   induction z with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a h =>
-    have key (t : H ⊗[k] H) : splitTensorEquiv rho ((splitTwistedAction c σ).toLinearMap.rTensor H
-        ((Algebra.TensorProduct.assoc k k L L H H).symm (a ⊗ₜ t))) =
-        σ a • (MonoidAlgebra.charTwist (c σ)⁻¹).toLinearMap.rTensor A
-          (groupAlgebraInvariantsTensorEquiv rho t : A ⊗[L] A) := by
-      induction t with
-      | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy, AddMemClass.coe_add,
-          smul_add]
-      | tmul x y => simp [splitTensorEquiv_tmul, TensorProduct.smul_tmul',
-          baseChangeEquiv_splitTwistedAction, twistedAction_smul_coe,
-          -groupAlgebraTwistedAction_smul]
-    rw [ComoduleAlgebra.coact_baseChange, ComoduleAlgebra.baseChangeCoact_tmul, key,
-      Comodule.instSelf_coact, groupAlgebraInvariantsTensorEquiv_comul,
-      groupAlgebraInvariantsComul_apply, groupAlgebraInvariantsBaseChangeEquiv_tmul,
-      twistedAction_smul_coe, map_smul, MonoidAlgebra.comul_charTwist]
+    rw [splitTensorEquiv_rTensor_coact_tmul (splitTwistedAction c σ).toLinearMap
+      (MonoidAlgebra.charTwist (c σ)⁻¹).toLinearMap a (σ a) (fun h ↦ by
+        simp [baseChangeEquiv_splitTwistedAction, twistedAction_smul_coe,
+          -groupAlgebraTwistedAction_smul]),
+      groupAlgebraInvariantsBaseChangeEquiv_tmul, twistedAction_smul_coe, map_smul,
+      MonoidAlgebra.comul_charTwist]
 
 /-- The inclusion of the twisted invariants in the trivial torsor. -/
 private noncomputable def toSplit : groupAlgebraTwistedInvariants c →ₐ[k] L ⊗[k] H :=
@@ -153,21 +166,34 @@ private theorem baseChangeEquiv_toSplit (x : groupAlgebraTwistedInvariants c) :
 private theorem toSplit_injective : Function.Injective (toSplit c) :=
   (groupAlgebraInvariantsBaseChangeEquiv rho).symm.injective.comp Subtype.val_injective
 
+/-- The image of `toSplit` consists of the fixed points of the twisted action. -/
+private theorem mem_range_toSplit_iff (z : L ⊗[k] H) :
+    z ∈ (toSplit c).range ↔ ∀ σ, splitTwistedAction c σ z = z := by
+  constructor
+  · intro h σ
+    obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).mp h
+    apply (groupAlgebraInvariantsBaseChangeEquiv rho).injective
+    rw [baseChangeEquiv_splitTwistedAction]
+    rw [baseChangeEquiv_toSplit]
+    exact (mem_groupAlgebraTwistedInvariants_iff c _).mp x.property σ
+  · intro hz
+    refine ⟨⟨groupAlgebraInvariantsBaseChangeEquiv rho z,
+      (mem_groupAlgebraTwistedInvariants_iff c _).mpr fun σ ↦ ?_⟩, ?_⟩
+    · rw [← baseChangeEquiv_splitTwistedAction, hz]
+    · exact (groupAlgebraInvariantsBaseChangeEquiv rho).injective (baseChangeEquiv_toSplit c _)
+
 /-- The coaction of the trivial torsor preserves the image of `toSplit`. -/
 private theorem coact_toSplit_mem (x : groupAlgebraTwistedInvariants c) :
     Comodule.coact (R := k) (C := H) (toSplit c x) ∈
       (Algebra.TensorProduct.map (toSplit c) (AlgHom.id k H)).range := by
   refine ComoduleAlgebra.coact_mem_range_map_of_forall_apply_eq
     (fun σ ↦ ⟨(splitTwistedAction c σ).toLinearMap, LinearMap.ext fun z ↦
-      (coact_splitTwistedAction c σ z).symm⟩) (toSplit c) (fun z hz ↦ ?_) fun σ ↦ ?_
-  · refine ⟨⟨groupAlgebraInvariantsBaseChangeEquiv rho z,
-      (mem_groupAlgebraTwistedInvariants_iff c _).mpr fun σ ↦ ?_⟩, ?_⟩
-    · exact (baseChangeEquiv_splitTwistedAction c σ z).symm.trans (congrArg _ (hz σ))
-    · exact (groupAlgebraInvariantsBaseChangeEquiv rho).injective (baseChangeEquiv_toSplit c _)
-  · apply (groupAlgebraInvariantsBaseChangeEquiv rho).injective
-    refine (baseChangeEquiv_splitTwistedAction c σ _).trans ?_
-    rw [baseChangeEquiv_toSplit]
-    exact (mem_groupAlgebraTwistedInvariants_iff c _).mp x.property σ
+      (coact_splitTwistedAction c σ z).symm⟩) (toSplit c)
+    (fun z hz ↦ (mem_range_toSplit_iff c z).mpr fun σ ↦ ?_) fun σ ↦ ?_
+  · simpa only [Comodule.Hom.coe_mk, AlgEquiv.toLinearMap_apply] using hz σ
+  · simpa only [Comodule.Hom.coe_mk, AlgEquiv.toLinearMap_apply] using
+      (mem_range_toSplit_iff c (toSplit c x)).mp
+        ((AlgHom.mem_range _).mpr ⟨x, rfl⟩) σ
 
 /-- The twisted invariants are a right comodule algebra over the invariant Hopf algebra
 `groupAlgebraInvariants rho`: the affine group with this coordinate algebra acts on the right of
@@ -189,8 +215,20 @@ private theorem coact_toSplit (x : groupAlgebraTwistedInvariants c) :
     Comodule.coact (R := k) (C := H) (toSplit c x) =
       Algebra.TensorProduct.map (toSplit c) (AlgHom.id k H)
         (Comodule.coact (R := k) (C := H) x) :=
+  -- The instance on the twisted invariants is by definition
+  -- `ComoduleAlgebra.ofInjective (toSplit c)`, for the base-change structure `splitInst`.
   ((congrArg _ (ComoduleAlgebra.coact_ofInjective (toSplit c) (toSplit_injective c)
     (coact_toSplit_mem c) x)).trans (ComoduleAlgebra.map_coactOfInjective _ _ _ x)).symm
+
+/-- `toSplit ⊗ id`, read in the tensor square of `L[Multiplicative M]` over `L`, is the map induced
+by the two inclusions. -/
+private theorem splitTensorEquiv_map_toSplit (t : groupAlgebraTwistedInvariants c ⊗[k] H) :
+    splitTensorEquiv rho (Algebra.TensorProduct.map (toSplit c) (AlgHom.id k H) t) =
+      Algebra.TensorProduct.mapOfCompatibleSMul L k k A A
+        (Algebra.TensorProduct.map (groupAlgebraTwistedInvariants c).val (H).val t) := by
+  induction t with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul x h => simp [splitTensorEquiv_tmul, baseChangeEquiv_toSplit]
 
 /-- The coaction on the twisted invariants is the comultiplication of `L[Multiplicative M]`: both
 agree in the tensor square of `L[Multiplicative M]` over `L`. -/
@@ -200,10 +238,19 @@ theorem mapOfCompatibleSMul_map_coact_groupAlgebraTwistedInvariants
         (Algebra.TensorProduct.map (groupAlgebraTwistedInvariants c).val (H).val
           (Comodule.coact (R := k) (C := H) x)) =
       Coalgebra.comul (R := L) (x : A) := by
-  rw [← baseChangeEquiv_toSplit c x, ← splitTensorEquiv_coact, coact_toSplit]
-  induction Comodule.coact (R := k) (C := H) x with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul x h => simp [splitTensorEquiv_tmul, baseChangeEquiv_toSplit]
+  rw [← splitTensorEquiv_map_toSplit, ← coact_toSplit, splitTensorEquiv_coact,
+    baseChangeEquiv_toSplit]
+
+/-- The comparison map from `B ⊗[k] H` to the tensor square of `L[Multiplicative M]` over `L`,
+for the twisted invariants `B`, is injective. So
+`mapOfCompatibleSMul_map_coact_groupAlgebraTwistedInvariants` determines the coaction on `B`. -/
+theorem injective_mapOfCompatibleSMul_map_val :
+    Function.Injective fun t : groupAlgebraTwistedInvariants c ⊗[k] H ↦
+      Algebra.TensorProduct.mapOfCompatibleSMul L k k A A
+        (Algebra.TensorProduct.map (groupAlgebraTwistedInvariants c).val (H).val t) := by
+  simp only [← splitTensorEquiv_map_toSplit]
+  exact (splitTensorEquiv rho).injective.comp
+    (Algebra.TensorProduct.map_id_injective (toSplit c) (toSplit_injective c))
 
 /-- **The twisted invariants are the coordinate algebra of a torsor.** The Galois map
 `x ⊗ y ↦ (x ⊗ 1) coact(y)` of the twisted invariants `B` over `k` is bijective, so
@@ -212,13 +259,12 @@ coordinate algebra `groupAlgebraInvariants rho`. As `B` is a nonzero algebra ove
 faithfully flat over `k`. -/
 theorem bijective_galoisMap_groupAlgebraTwistedInvariants :
     Function.Bijective (ComoduleAlgebra.galoisMap (R := k) k fun r ↦
-      (ComoduleAlgebra.coinvariants k H (groupAlgebraTwistedInvariants c)).algebraMap_mem r) := by
-  refine (ComoduleAlgebra.galoisMap_bijective_iff_of_isBaseChange (B' := L) _
+      (ComoduleAlgebra.coinvariants k H (groupAlgebraTwistedInvariants c)).algebraMap_mem r) :=
+  ComoduleAlgebra.galoisMap_bijective_of_fixedPoints
     (ComoduleAlgebra.algebraMap_mem_coinvariants_baseChange fun r ↦
-      (ComoduleAlgebra.coinvariants k H H).algebraMap_mem r) (toSplit c) (coact_toSplit c) ?_).mp
-      (ComoduleAlgebra.galoisMap_baseChange_self_bijective L)
-  refine IsBaseChange.of_equiv ((groupAlgebraTwistedInvariantsBaseChangeEquiv c).trans
-    (groupAlgebraInvariantsBaseChangeEquiv rho).symm).toLinearEquiv fun x ↦ ?_
-  simp [toSplit]
+      (ComoduleAlgebra.coinvariants k H H).algebraMap_mem r)
+    (splitTwistedAction c) (splitTwistedAction_smul c) (toSplit c) (toSplit_injective c)
+    (mem_range_toSplit_iff c) (coact_toSplit c)
+    (ComoduleAlgebra.galoisMap_baseChange_self_bijective L)
 
 end TauCeti.GaloisDescent
