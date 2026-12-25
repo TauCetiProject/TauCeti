@@ -71,6 +71,6 @@ theorem isGreatest_charFun_extension_radius :
   · rintro R ⟨f, hf, hφ⟩
     by_contra! hR
     exact lt_irrefl (1 : ℝ) (integrable_exp_mul_abs_iff.mp
-      (hf.integrable_exp_mul_abs_of_charFun_eventuallyEq hφ hR))
+      (integrable_exp_mul_abs_of_charFun_eventuallyEq hφ hf hR))
 
 end TauCeti.Examples.Laplace
