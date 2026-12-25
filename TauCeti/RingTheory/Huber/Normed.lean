@@ -411,25 +411,12 @@ acting contractively by multiplication. This is the closed unit ball when `‖1�
 still a subring when the norm has `‖1‖ > 1`. -/
 theorem exists_isOpen_isBounded_subring (R : Type*) [SeminormedRing R] [IsUltrametricDist R] :
     ∃ R₀ : Subring R, IsOpen (R₀ : Set R) ∧ IsBounded (R₀ : Set R) := by
-  let R₀ : Subring R :=
-    { carrier := {a | ∀ x : R, ‖a * x‖ ≤ ‖x‖}
-      zero_mem' := by simp
-      one_mem' := by simp
-      add_mem' := fun ha hb x ↦ by
-        rw [add_mul]
-        exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le (ha x) (hb x))
-      neg_mem' := fun ha x ↦ by simpa using ha x
-      mul_mem' := fun ha hb x ↦ by
-        rw [mul_assoc]
-        exact (ha _).trans (hb x) }
-  have hball : Metric.ball (0 : R) 1 ⊆ R₀ := by
-    intro a ha x
-    exact (norm_mul_le a x).trans
-      (mul_le_of_le_one_left (norm_nonneg x) (mem_ball_zero_iff.mp ha).le)
-  refine ⟨R₀, R₀.toAddSubgroup.isOpen_of_mem_nhds
+  have hball : Metric.ball (0 : R) 1 ⊆ Subring.leftContractive R := fun _ ha ↦
+    Subring.mem_leftContractive_of_norm_le_one (mem_ball_zero_iff.mp ha).le
+  refine ⟨Subring.leftContractive R, (Subring.leftContractive R).toAddSubgroup.isOpen_of_mem_nhds
     (Filter.mem_of_superset (Metric.ball_mem_nhds 0 zero_lt_one) hball),
     (isBounded_closedBall_zero ‖(1 : R)‖).subset fun a ha ↦ mem_closedBall_zero_iff.mpr ?_⟩
-  simpa using ha 1
+  simpa using Subring.mem_leftContractive.mp ha 1
 
 /-- **An ultrametric seminormed commutative ring with a unit of norm less than one is a Tate
 ring.** The subring of elements acting contractively (`exists_isOpen_isBounded_subring`) is open
