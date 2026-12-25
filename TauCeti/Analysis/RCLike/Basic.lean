@@ -73,6 +73,36 @@ namespace RCLike
 
 open ComplexConjugate
 
+/-- A ring homomorphism between real or complex scalar fields that preserves real parts
+preserves norms. -/
+theorem _root_.RingHom.norm_map_of_re {K K' : Type*} [RCLike K] [RCLike K']
+    (f : K →+* K') (hre : ∀ z, re (f z) = re z) (z : K) : ‖f z‖ = ‖z‖ := by
+  have hsq := hre (z * z)
+  rw [map_mul, mul_re, mul_re, hre] at hsq
+  have hnorm := norm_sq_eq_def (z := f z)
+  rw [hre] at hnorm
+  nlinarith [norm_sq_eq_def (z := z), norm_nonneg (f z), norm_nonneg z]
+
+/-- A ring equivalence preserving real parts identifies scalar fields with the same norm
+of the imaginary unit. -/
+theorem _root_.RingEquiv.nnNorm_I_eq_of_re {K K' : Type*} [RCLike K] [RCLike K']
+    (e : K ≃+* K') (hre : ∀ z, RCLike.re (e z) = RCLike.re z) :
+    ‖(RCLike.I : K')‖₊ = ‖(RCLike.I : K)‖₊ := by
+  have hiff : (RCLike.I : K') = 0 ↔ (RCLike.I : K) = 0 := by
+    constructor
+    · intro h
+      apply e.injective
+      apply RCLike.ext
+      · simpa using hre (RCLike.I : K)
+      · simp [RCLike.im_eq_zero h]
+    · intro h
+      apply e.symm.injective
+      apply RCLike.ext
+      · simpa using (hre (e.symm (RCLike.I : K'))).symm
+      · simp [RCLike.im_eq_zero h]
+  apply NNReal.eq
+  simp only [coe_nnNorm, RCLike.norm_I, hiff]
+
 variable {K : Type*} [RCLike K]
 
 /-- A real number cast to `K` has the same extended norm as in `ℝ`: the cast form of
