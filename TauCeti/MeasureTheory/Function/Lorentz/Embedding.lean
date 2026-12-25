@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lorentz.Space
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Function.Lorentz.Distribution
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 
 /-!
@@ -16,7 +17,8 @@ On a probability space, the normalized Lorentz gauge `‖f‖_{q,1} / q` is boun
 `lorentzEmbeddingConstant q r * ‖f‖_r` for `1 ≤ q < r < ∞`. This is the quantitative
 embedding used to restrict operators bounded on `L^{q,1}` to `L^r`: the inclusion
 `MeasureTheory.Lp.toLorentz` of `L^r(μ; E)` into the Lorentz space `L^{q,1}(μ; E)` has norm at
-most `q * lorentzEmbeddingConstant q r`.
+most `q * lorentzEmbeddingConstant q r`. The same bound holds for the tail integral
+`∫₀^∞ μ {‖f‖ > t} ^ (1 / q) dt`, the distribution form of the normalized gauge.
 
 ## References
 
@@ -134,6 +136,22 @@ theorem eLorentzNorm_div_le_lorentzEmbeddingConstant_mul_eLpNorm
   calc _ ≤ eLpNorm f (ENNReal.ofReal r) μ * ENNReal.ofReal (q * lorentzEmbeddingConstant q r) :=
         hholder.trans (mul_le_mul' hR (weight_integral hq hqr hr).le)
     _ = _ := by rw [ENNReal.ofReal_mul hq.le]; ring
+
+/-- On a probability space, the tail integral `∫₀^∞ μ {‖f‖ > t} ^ (1 / q) dt`, which is the
+normalized Lorentz gauge `‖f‖_{q,1} / q` of an a.e. strongly measurable function, is at most
+`lorentzEmbeddingConstant q r * ‖f‖_r`. No measurability or finiteness hypothesis is required. -/
+theorem setLIntegral_measure_rpow_le_lorentzEmbeddingConstant_mul_eLpNorm
+    [ContinuousENorm ε] [IsProbabilityMeasure μ] {q r : ℝ}
+    (hq : 0 < q) (hqr : q < r) (hr : 1 < r) :
+    ∫⁻ t in Ioi (0 : ℝ), μ {x | ENNReal.ofReal t < ‖f x‖ₑ} ^ (1 / q) ≤
+      ENNReal.ofReal (lorentzEmbeddingConstant q r) * eLpNorm f (ENNReal.ofReal r) μ := by
+  by_cases hf : AEStronglyMeasurable f μ; swap
+  · rw [eLpNorm_of_not_aestronglyMeasurable hf,
+      ENNReal.mul_top (ENNReal.ofReal_pos.mpr (lorentzEmbeddingConstant_pos hq hqr hr)).ne']
+    exact le_top
+  rw [(ENNReal.eq_div_iff (ENNReal.ofReal_pos.mpr hq).ne' ENNReal.ofReal_ne_top).2
+    (eLorentzNorm_one_eq_lintegral_distribution hf hq).symm]
+  exact eLorentzNorm_div_le_lorentzEmbeddingConstant_mul_eLpNorm hq hqr hr
 
 /-- On a probability space, an `L^r` function belongs to `L^{q,1}` for `0 < q < r` and `r > 1`. -/
 theorem _root_.MeasureTheory.MemLp.memLorentz_one [ContinuousENorm ε] [IsProbabilityMeasure μ]
