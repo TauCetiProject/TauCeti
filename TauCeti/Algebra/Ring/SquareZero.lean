@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Cast.Basic
@@ -36,6 +37,8 @@ are `(1 + x) ^ n = 1 + n • x`.
 * `TauCeti.one_sub_mul_one_add_of_mul_self_eq_zero`,
   `TauCeti.one_add_mul_one_sub_of_mul_self_eq_zero`: `(1 ∓ x) (1 ± x) = 1` when `x * x = 0`, so
   `1 + x` is a unit with inverse `1 - x`.
+* `TauCeti.oneAddSmulUnit`: for a square-zero scalar `e`, the units `1 + e • b` multiply
+  by adding their parameters (`TauCeti.oneAddSmulUnit_mul`).
 * `TauCeti.val_zpow_of_val_eq_one_add_of_sq_eq_zero`: a unit `u = 1 + x` with `x ^ 2 = 0` has
   integer powers `u ^ n = 1 + n • x`.
 -/
@@ -112,5 +115,40 @@ theorem val_zpow_of_val_eq_one_add_of_sq_eq_zero [Ring A] {u : Aˣ} {x : A}
   | negSucc m =>
     rw [zpow_negSucc, ← inv_pow, Units.val_pow_eq_pow_val, hinv,
       one_add_pow_of_sq_eq_zero (by rw [neg_sq, hx]), negSucc_zsmul, smul_neg]
+
+section
+
+variable {K : Type*} [Mul K] [Zero K] [Ring A] [SMulWithZero K A]
+  [IsScalarTower K K A] [IsScalarTower K A A] [SMulCommClass K A A] {e : K} (he : e * e = 0)
+
+/-- The unit `1 + e • b` with inverse `1 - e • b` for a square-zero scalar `e`. -/
+def oneAddSmulUnit (b : A) : Aˣ :=
+  have hs : (e • b) * (e • b) = 0 := by rw [smul_mul_smul_comm, he, zero_smul]
+  ⟨1 + e • b, 1 - e • b, one_add_mul_one_sub_of_mul_self_eq_zero hs,
+    one_sub_mul_one_add_of_mul_self_eq_zero hs⟩
+
+@[simp]
+theorem oneAddSmulUnit_val (b : A) : (oneAddSmulUnit he b : A) = 1 + e • b := by
+  simp [oneAddSmulUnit]
+
+@[simp]
+theorem oneAddSmulUnit_inv_val (b : A) : (↑(oneAddSmulUnit he b)⁻¹ : A) = 1 - e • b := by
+  simp [oneAddSmulUnit]
+
+@[simp]
+theorem oneAddSmulUnit_zero : oneAddSmulUnit he (0 : A) = 1 := by
+  apply Units.ext
+  simp
+
+/-- Multiplication adds the parameters in reverse order, as in composition of left actions. -/
+theorem oneAddSmulUnit_mul (b c : A) :
+    oneAddSmulUnit he c * oneAddSmulUnit he b = oneAddSmulUnit he (b + c) := by
+  apply Units.ext
+  have hadd : e • (b + c) = e • b + e • c := by
+    simpa only [smul_mul_assoc, one_mul] using mul_add (e • (1 : A)) b c
+  rw [Units.val_mul, oneAddSmulUnit_val, oneAddSmulUnit_val, oneAddSmulUnit_val,
+    one_add_mul, mul_add, mul_one, smul_mul_smul_comm, he, zero_smul, add_zero, add_assoc, hadd]
+
+end
 
 end TauCeti

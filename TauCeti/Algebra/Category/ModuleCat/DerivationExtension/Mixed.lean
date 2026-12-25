@@ -47,14 +47,27 @@ noncomputable abbrev mixedRestriction : ModuleCat.{w} B ⥤ ModuleCat.{w} B :=
     restrictScalars (firstOrderAlgEquiv e he D).symm.toRingHom ⋙
     restrictScalars (firstOrderAlgEquiv f hf E).symm.toRingHom
 
+private theorem commutator_toRingHom (X Y : B ≃ₐ[K] B) :
+    (⁅X, Y⁆ : B ≃ₐ[K] B).toRingHom =
+      X.toRingHom.comp (Y.toRingHom.comp (X.symm.toRingHom.comp Y.symm.toRingHom)) := by
+  ext a
+  -- The underlying ring maps act by the algebra equivalences.
+  simp only [commutatorElement_def, AlgEquiv.aut_inv, RingHom.comp_apply]
+  exact (show (X * Y * X.symm * Y.symm) a = X (Y (X.symm (Y.symm a))) by
+    simp only [AlgEquiv.mul_apply])
+
 /-- The four restrictions act through the positive mixed bracket on the original module. -/
 @[simp↓]
 theorem mixedRestriction_smul (M : ModuleCat B) (a : B) (x : M) :
     a • (show (mixedRestriction he hf D E).obj M from x) =
       (a + (e * f) • (⁅D, E⁆ : derivationLieAlgebra K B).val a) • x := by
-  -- Successive restrictions compose the four ring homomorphisms on the same carrier.
-  change ⁅firstOrderAlgEquiv e he D, firstOrderAlgEquiv f hf E⁆ a • x = _
-  rw [commutatorElement_firstOrderAlgEquiv, firstOrderAlgEquiv_apply]
+  let X := firstOrderAlgEquiv e he D
+  let Y := firstOrderAlgEquiv f hf E
+  -- Restriction acts on M by evaluating the composite ring map, from right to left.
+  change (X.toRingHom.comp (Y.toRingHom.comp
+    (X.symm.toRingHom.comp Y.symm.toRingHom))) a • x = _
+  rw [← commutator_toRingHom, commutatorElement_firstOrderAlgEquiv e he hf D E]
+  exact congrArg (fun z : B => z • x) (firstOrderAlgEquiv_apply _ _ _ a)
 
 /-- The compositor from the positive bracket restriction to the four twists. -/
 noncomputable def mixedRestrictionIso :
@@ -65,9 +78,7 @@ noncomputable def mixedRestrictionIso :
   let Y := firstOrderAlgEquiv f hf E
   let g := X.symm.toRingHom.comp Y.symm.toRingHom
   restrictScalarsComp' (Y.toRingHom.comp g) X.toRingHom _ (by
-    rw [← commutatorElement_firstOrderAlgEquiv e he hf D E]
-    -- Multiplication of algebra automorphisms composes their underlying ring maps.
-    rfl) ≪≫
+    rw [← commutatorElement_firstOrderAlgEquiv e he hf D E, commutator_toRingHom]) ≪≫
   Functor.isoWhiskerLeft _ (restrictScalarsComp g Y.toRingHom ≪≫
     Functor.isoWhiskerLeft _ (restrictScalarsComp Y.symm.toRingHom X.symm.toRingHom))
 
@@ -149,6 +160,18 @@ theorem mixedRestrictionInnerIso_inv_app_apply (b c : B)
     ((mixedRestrictionIso he hf D' E').inv.app M x)
   exact mixedRestrictionIso_conjugate_apply he hf D' E' D E M x hp
 
+-- Evaluate four successive left actions on the original carrier.
+private theorem restrictedActions (X Y Z : B →+* B) (a b c d : B) (M : ModuleCat B) (x : M) :
+    a • (show M from b • (show (restrictScalars X).obj M from
+      c • (show (restrictScalars Y).obj ((restrictScalars X).obj M) from
+        d • (show (restrictScalars Z).obj
+          ((restrictScalars Y).obj ((restrictScalars X).obj M)) from x)))) =
+      (a * X (b * Y (c * Z d))) • x := by
+  -- The restricted carriers all reduce to M. Combine adjacent actions at each level.
+  erw [restrictScalars.smul_def' Z (M := (restrictScalars Y).obj ((restrictScalars X).obj M)),
+    ← mul_smul c, restrictScalars.smul_def' Y (M := (restrictScalars X).obj M),
+    ← mul_smul b, restrictScalars.smul_def' X (M := M), ← mul_smul a]
+
 /-- The bracket comparison is the horizontal composite of the four individual flow cells. -/
 theorem mixedRestrictionInnerIso_eq_hcomp (b c : B)
     (h : D' = D + innerDerivation K b) (k : E' = E + innerDerivation K c) :
@@ -170,19 +193,15 @@ theorem mixedRestrictionInnerIso_eq_hcomp (b c : B)
   erw [ModuleCat.comp_apply, restrictScalars.map_apply,
     firstOrderInverseRestrictionInnerIso_hom_app_apply,
     firstOrderInverseRestrictionInnerIso_hom_app_apply]
-  -- Read each successive scalar action in the preceding restricted module.
-  have aux (y : M) :
-      (1 + (e * f) • (D.val c - E.val b + ⁅b, c⁆)) • y =
-        (1 + e • b) • firstOrderAlgEquiv e he D (1 + f • c) •
-          firstOrderAlgEquiv e he D (firstOrderAlgEquiv f hf E (1 - e • b)) •
-          firstOrderAlgEquiv e he D (firstOrderAlgEquiv f hf E
-            ((firstOrderAlgEquiv e he D).symm (1 - f • c))) • y := by
-    rw [← mixedInner_product he hf D E]
-    simp only [map_mul, mul_smul]
-  exact aux x
+  -- The underlying ring maps evaluate by the corresponding algebra equivalences.
+  have ha := restrictedActions (firstOrderAlgEquiv e he D).toRingHom
+    (firstOrderAlgEquiv f hf E).toRingHom (firstOrderAlgEquiv e he D).symm.toRingHom
+    (1 + e • b) (1 + f • c) (1 - e • b) (1 - f • c) M x
+  exact (congrArg (fun z : B => z • (show M from x)) (mixedInner_product he hf D E b c)).symm.trans
+    ha.symm
 
 /-- The comparison square with the bracket compositor commutes. -/
-theorem mixedRestrictionIso_trans_innerIso (b c : B)
+theorem mixedRestrictionIso_trans_mixedRestrictionInnerIso (b c : B)
     (h : D' = D + innerDerivation K b) (k : E' = E + innerDerivation K c) :
     mixedRestrictionIso.{w} he hf D E ≪≫ mixedRestrictionInnerIso he hf b c h k =
       firstOrderRestrictionInnerIso (e := e * f) (by rw [mul_mul_mul_comm, he, zero_mul])
@@ -200,9 +219,9 @@ theorem mixedRestrictionInnerIso_zero (D E : derivationLieAlgebra K B) :
   intro x
   -- The four restrictions preserve the underlying carrier of M.
   erw [mixedRestrictionInnerIso_hom_app_apply]
-  have hx (y : M) : (1 + (e * f) • (D.val 0 - E.val 0 + ⁅(0 : B), (0 : B)⁆)) • y = y := by
-    simp
-  exact hx x
+  change (1 + (e * f) • (D.val 0 - E.val 0 + ⁅(0 : B), (0 : B)⁆)) • (show M from x) = x
+  simp only [map_zero, sub_self, lie_self, add_zero, smul_zero]
+  exact one_smul B (show M from x)
 
 /-- The mixed comparison is functorial in successive changes of both representatives. -/
 theorem mixedRestrictionInnerIso_trans (b c u v : B)
@@ -220,6 +239,6 @@ theorem mixedRestrictionInnerIso_trans (b c u v : B)
   simp only [mixedRestrictionInnerIso, Iso.trans_assoc, Iso.self_symm_id_assoc]
   rw [← Iso.trans_assoc (firstOrderRestrictionInnerIso _ _ _),
     firstOrderRestrictionInnerIso_trans]
-  congr 3
+  simp only [hc]
 
 end TauCeti.derivationLieAlgebra

@@ -159,7 +159,8 @@ theorem firstOrderAlgEquiv_innerDerivation_apply (b x : B) :
   abel
 
 variable {e} {D E : derivationLieAlgebra K B} in
-/-- Multiplication by `1 + e b` intertwines the two positive first-order restrictions. -/
+/-- If `E = D + ad b`, multiplication by `1 + e • b` intertwines the first-order automorphisms
+of `D` and `E`. -/
 theorem firstOrderAlgEquiv_intertwine (b : B) (h : E = D + innerDerivation K b) (x : B) :
     (1 + e • b) * firstOrderAlgEquiv e he D x =
       firstOrderAlgEquiv e he E x * (1 + e • b) := by
