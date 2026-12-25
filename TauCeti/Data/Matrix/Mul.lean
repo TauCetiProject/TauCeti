@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Algebra.Star.Basic
+public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.Matrix.Mul
 import Mathlib.Algebra.Module.BigOperators
-import Mathlib.Data.Matrix.Basic
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
@@ -53,7 +53,8 @@ Sandwiching a matrix over an `R`-algebra between two matrices with entries in `R
 are `R`-linear combinations of the entries of the middle factor, so an `R`-linear map applied to the
 entries commutes with the sandwich; in particular this describes a scalar change of basis
 `Pᵀ * u * Qᵀ` in coordinates. Over a star algebra the entrywise adjoint of such a sandwich is the
-sandwich of `u.map star` between the conjugate scalar matrices. If `U * V = 1` over a
+sandwich of `u.map star` between the conjugate scalar matrices, and rescaling a matrix `F` over a
+commutative star semiring keeps `F * F.map star` scalar. If `U * V = 1` over a
 commutative semiring, then the images of the transposes along a ring homomorphism multiply to `1`
 in the reverse order, and if `B * A = 1`, then the images of `B` and `A` along a ring homomorphism
 cancel on vectors.
@@ -138,6 +139,7 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   `Matrix.map_map_algebraMap_mul_mul_map_algebraMap_eq_mul`: the conditions `x.map ψ = 1` and
   `x.map ψ = x.map f * x.map g`, satisfied by the counit and the comultiplication on a matrix of
   coefficients, survive the change of basis `x ↦ P * x * Q` when `P` and `Q` are inverse.
+* `Matrix.smul_mul_map_star_mem_range_scalar`: rescaling keeps `F * F.map star` scalar.
 * `Matrix.map_mul_map_eq_one`: a left inverse stays one after an entrywise ring homomorphism.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
@@ -575,6 +577,20 @@ theorem star_map_algebraMap_mul_mul_map_algebraMap_apply {R A l m n o : Type*} [
   simp only [map_algebraMap_mul_mul_map_algebraMap_apply, star_sum, star_smul, star_mul',
     map_apply]
 
+/-- Rescaling keeps `F * F.map star` scalar: `(c • F) * (c • F).map star` is
+`(c * star c) • (F * F.map star)`. -/
+theorem smul_mul_map_star_mem_range_scalar {R n : Type*} [CommSemiring R] [StarRing R] [Fintype n]
+    [DecidableEq n] {F : Matrix n n R} (hF : F * F.map star ∈ Set.range (scalar n)) (c : R) :
+    (c • F) * (c • F).map star ∈ Set.range (scalar n) := by
+  obtain ⟨d, hd⟩ := hF
+  refine ⟨c * star c * d, ?_⟩
+  have hmap : (c • F).map star = star c • F.map star := by
+    ext i j
+    simp
+  rw [hmap, Matrix.smul_mul, Matrix.mul_smul, ← hd, smul_smul]
+  ext i j
+  simp [scalar_apply, diagonal_apply, mul_assoc]
+
 /-- Applying an `R`-linear map `ψ` between `R`-algebras entrywise to `P * u * Q`, for `P` and `Q`
 with entries in `R`, only changes the middle factor `u`: the matrix analogue of
 `LinearMap.map_algebraMap_mul` and `LinearMap.map_mul_algebraMap`. This covers in particular
@@ -598,10 +614,10 @@ theorem map_mul_map_eq_one {R S F m : Type*} [NonAssocSemiring R] [NonAssocSemir
 /-- If an `R`-linear map `ψ` into an `R`-algebra sends the entries of a square matrix `x` to the
 identity matrix, then it does so for `P * x * Q` whenever the scalar matrices satisfy `P * Q = 1`.
 This is how a counit `ε(x_ij) = δ_ij` survives a scalar change of basis. -/
-theorem map_map_algebraMap_mul_mul_map_algebraMap_eq_one {R B C F m : Type*} [CommSemiring R]
+theorem map_map_algebraMap_mul_mul_map_algebraMap_eq_one {R B C F l m : Type*} [CommSemiring R]
     [Semiring B] [Algebra R B] [Semiring C] [Algebra R C] [FunLike F B C] [LinearMapClass F R B C]
-    [Fintype m] [DecidableEq m] (ψ : F) {P Q : Matrix m m R} {x : Matrix m m B}
-    (hx : x.map ψ = 1) (hPQ : P * Q = 1) :
+    [DecidableEq l] [Fintype m] [DecidableEq m] (ψ : F) {P : Matrix l m R} {Q : Matrix m l R}
+    {x : Matrix m m B} (hx : x.map ψ = 1) (hPQ : P * Q = 1) :
     (P.map (algebraMap R B) * x * Q.map (algebraMap R B)).map ψ = 1 := by
   rw [map_map_algebraMap_mul_mul_map_algebraMap, hx, Matrix.mul_one,
     map_mul_map_eq_one P (algebraMap R C) hPQ]
@@ -611,11 +627,12 @@ of its images `x.map f * x.map g` under two `R`-linear maps, then the same holds
 `P * x * Q` whenever the scalar matrices satisfy `Q * P = 1`. For the comultiplication of a
 bialgebra and the two tensor inclusions this says that the matrix coproduct
 `Δ(x_ij) = ∑ k, x_ik ⊗ x_kj` survives a scalar change of basis. -/
-theorem map_map_algebraMap_mul_mul_map_algebraMap_eq_mul {R B C F G H m : Type*}
+theorem map_map_algebraMap_mul_mul_map_algebraMap_eq_mul {R B C F G H l m : Type*}
     [CommSemiring R] [Semiring B] [Algebra R B] [Semiring C] [Algebra R C] [FunLike F B C]
     [LinearMapClass F R B C] [FunLike G B C] [LinearMapClass G R B C] [FunLike H B C]
-    [LinearMapClass H R B C] [Fintype m] [DecidableEq m] (ψ : F) (f : G) (g : H)
-    {P Q : Matrix m m R} {x : Matrix m m B} (hx : x.map ψ = x.map f * x.map g) (hQP : Q * P = 1) :
+    [LinearMapClass H R B C] [Fintype l] [Fintype m] [DecidableEq m] (ψ : F) (f : G) (g : H)
+    {P : Matrix l m R} {Q : Matrix m l R} {x : Matrix m m B} (hx : x.map ψ = x.map f * x.map g)
+    (hQP : Q * P = 1) :
     (P.map (algebraMap R B) * x * Q.map (algebraMap R B)).map ψ =
       (P.map (algebraMap R B) * x * Q.map (algebraMap R B)).map f *
         (P.map (algebraMap R B) * x * Q.map (algebraMap R B)).map g := by

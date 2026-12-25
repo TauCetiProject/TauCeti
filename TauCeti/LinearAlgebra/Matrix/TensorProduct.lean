@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Bialgebra.Basic
 public import Mathlib.RingTheory.MatrixAlgebra
 public import Mathlib.LinearAlgebra.Matrix.Reindex
 public import Mathlib.LinearAlgebra.Matrix.Unique
@@ -30,6 +31,9 @@ matrix algebras, the algebra homomorphisms that tensor a matrix by the identity 
   (`Matrix.kroneckerOneStarAlgHom_injective`, `Matrix.oneKroneckerStarAlgHom_injective`).
 * `Matrix.map_includeLeft_mul_map_includeRight_apply`: the product of a matrix over `A` and a
   matrix over `B`, both read in `A ⊗[R] B`, has entries `∑ k, M i k ⊗ₜ N k j`.
+* `Matrix.map_tensorMap_comp_comulAlgHom`: if the coproduct of a square matrix `x` over a bialgebra
+  is its matrix coproduct `Δ(x_ij) = ∑ k, x_ik ⊗ x_kj`, then following it by `f ⊗ f`, for an
+  algebra morphism `f`, gives the matrix coproduct of `x.map f`.
 -/
 
 public section
@@ -204,5 +208,20 @@ theorem map_includeLeft_mul_map_includeRight_apply {R A B l m n : Type*} [CommSe
   simp only [Matrix.mul_apply, map_apply, Algebra.TensorProduct.includeLeft_apply,
     Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
     one_mul]
+
+/-- If the coproduct of a square matrix `x` over an `R`-bialgebra is its matrix coproduct
+`Δ(x_ij) = ∑ k, x_ik ⊗ x_kj`, then following the coproduct by `f ⊗ f`, for an `R`-algebra morphism
+`f`, gives the matrix coproduct of the image `x.map f`. -/
+theorem map_tensorMap_comp_comulAlgHom {R A B n : Type*} [CommSemiring R] [Semiring A]
+    [Bialgebra R A] [Semiring B] [Algebra R B] [Fintype n] (f : A →ₐ[R] B) {x : Matrix n n A}
+    (hx : x.map (Bialgebra.comulAlgHom R A) =
+      x.map (Algebra.TensorProduct.includeLeft (S := R)) *
+        x.map Algebra.TensorProduct.includeRight) :
+    x.map ((Algebra.TensorProduct.map f f).comp (Bialgebra.comulAlgHom R A)) =
+      (x.map f).map (Algebra.TensorProduct.includeLeft (S := R)) *
+        (x.map f).map Algebra.TensorProduct.includeRight := by
+  ext i j
+  simpa [Matrix.mul_apply] using
+    congrArg (Algebra.TensorProduct.map f f) (congrFun (congrFun hx i) j)
 
 end Matrix
