@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
+public import TauCeti.LinearAlgebra.Matrix.CornerBlockSucc
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.SpecialOrthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
 
@@ -38,11 +39,16 @@ this transported form and hyperboloid.
 
 * `TauCeti.RealHyperbolic.lorentz`, `hyperboloid`, `basePoint`, `hyperbolicDist`: the Lorentz form,
   `ℍⁿ`, `o` and `d`.
+* `TauCeti.RealHyperbolic.lorentzMatrix n`: the matrix `J = diag(1, -1, …, -1)` of the Lorentz
+  form, `[x, y] = xᵀ J y`; `forall_lorentz_mulVec_eq_iff`: a matrix `M` preserves the form exactly
+  when `Mᵀ J M = J`.
 * `TauCeti.RealHyperbolic.lorentzGroup n`: the group `SO₀(n, 1)`, with the membership criterion
   `mem_lorentzGroup_of_lorentz_mulVec` (form preservation and `(g o)₀ > 0`) and its action on
   `hyperboloid n`.
 * `TauCeti.RealHyperbolic.rotationSubgroup n`, `orbitMap n`: `K` and the orbit map `g ↦ g o`;
-  `rotationSubgroup_eq_stabilizer`: `K` is the stabilizer of `o` for the action on `ℍⁿ`.
+  `rotationSubgroup_eq_stabilizer`: `K` is the stabilizer of `o` for the action on `ℍⁿ`;
+  `mem_rotationSubgroup_iff_orbitMap_succ`: `g ∈ K` exactly when the spatial coordinates of `g o`
+  vanish.
 * `TauCeti.RealHyperbolic.exists_orbitMap_eq`: `SO₀(n, 1)` acts transitively on `ℍⁿ`, registered
   as a `MulAction.IsPretransitive` instance.
 * `TauCeti.RealHyperbolic.hyperbolicDist_mulVec`, `hyperbolicDist_smul`: `d(gx, gy) = d(x, y)`.
@@ -172,6 +178,57 @@ theorem lorentz_self_eq_minkowskiNormSq {n : ℕ} (x : Fin (n + 1) → ℝ) :
   rw [lorentz, minkowskiForm_apply_self, minkowskiNormSq_def]
   ring
 
+/-! ### The matrix of the Lorentz form -/
+
+/-- The matrix `J = diag(1, -1, …, -1)` of the Lorentz form. -/
+def lorentzMatrix (n : ℕ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
+  diagonal (Fin.cons 1 fun _ ↦ -1)
+
+/-- The defining formula of `lorentzMatrix`. -/
+theorem lorentzMatrix_def (n : ℕ) :
+    lorentzMatrix n = diagonal (Fin.cons 1 fun _ ↦ -1) := by
+  rw [lorentzMatrix]
+
+/-- `J = diag(1, -1)` in blocks of sizes `1` and `n`. -/
+theorem lorentzMatrix_eq_cornerBlockSucc (n : ℕ) : lorentzMatrix n = cornerBlockSucc 1 (-1) := by
+  rw [lorentzMatrix_def, ← cornerBlockSucc_diagonal, ← diagonal_one, diagonal_neg]
+
+/-- `J` fixes the time coordinate and changes the sign of the spatial coordinates. -/
+@[simp]
+theorem lorentzMatrix_mulVec_cons {n : ℕ} (a : ℝ) (v : Fin n → ℝ) :
+    lorentzMatrix n *ᵥ Fin.cons a v = Fin.cons a (-v) := by
+  rw [lorentzMatrix_eq_cornerBlockSucc, cornerBlockSucc_mulVec_cons, one_mul, neg_mulVec,
+    one_mulVec]
+
+/-- `J` is symmetric. -/
+@[simp]
+theorem transpose_lorentzMatrix (n : ℕ) : (lorentzMatrix n)ᵀ = lorentzMatrix n := by
+  rw [lorentzMatrix_def, diagonal_transpose]
+
+/-- `J² = 1`. -/
+@[simp]
+theorem lorentzMatrix_mul_self (n : ℕ) : lorentzMatrix n * lorentzMatrix n = 1 := by
+  simp [lorentzMatrix_eq_cornerBlockSucc]
+
+/-- `J` is the matrix of the Lorentz form: `[x, y] = xᵀ J y`. -/
+theorem lorentz_eq_dotProduct_lorentzMatrix_mulVec {n : ℕ} (x y : Fin (n + 1) → ℝ) :
+    lorentz x y = x ⬝ᵥ lorentzMatrix n *ᵥ y := by
+  rw [← Fin.cons_self_tail x, ← Fin.cons_self_tail y, lorentzMatrix_mulVec_cons]
+  simp only [lorentz_def, dotProduct, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
+    Pi.neg_apply, mul_neg, Finset.sum_neg_distrib, sub_eq_add_neg]
+
+/-- A matrix `M` preserves the Lorentz form exactly when `Mᵀ J M = J`. -/
+theorem forall_lorentz_mulVec_eq_iff {n : ℕ} {M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} :
+    (∀ x y, lorentz (M *ᵥ x) (M *ᵥ y) = lorentz x y) ↔
+      Mᵀ * lorentzMatrix n * M = lorentzMatrix n := by
+  have h (x y : Fin (n + 1) → ℝ) :
+      lorentz (M *ᵥ x) (M *ᵥ y) = x ⬝ᵥ (Mᵀ * lorentzMatrix n * M) *ᵥ y := by
+    rw [lorentz_eq_dotProduct_lorentzMatrix_mulVec, ← vecMul_transpose, ← dotProduct_mulVec,
+      mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc]
+  simp_rw [h, lorentz_eq_dotProduct_lorentzMatrix_mulVec, ext_iff_mulVec]
+  refine ⟨fun H y ↦ dotProduct_eq _ _ fun x ↦ ?_, fun H x y ↦ by rw [H]⟩
+  rw [dotProduct_comm, H, dotProduct_comm]
+
 /-! ### The hyperboloid and the base point -/
 
 /-- The hyperboloid model `ℍⁿ = {x | [x, x] = 1, x₀ > 0}`: the preimage of
@@ -207,6 +264,11 @@ theorem basePoint_zero (n : ℕ) : basePoint n 0 = 1 := by
 @[simp]
 theorem basePoint_succ (n : ℕ) (i : Fin n) : basePoint n i.succ = 0 := by
   simp [basePoint_def, Fin.succ_ne_zero]
+
+/-- The base point in terms of time and space: `o = (1, 0)`. -/
+theorem basePoint_eq_cons (n : ℕ) : basePoint n = Fin.cons 1 0 := by
+  ext i
+  cases i using Fin.cases <;> simp
 
 /-- The first spatial coordinate of the base point vanishes. -/
 @[simp]
@@ -445,6 +507,18 @@ theorem orbitMap_eq_orbitMap_iff {n : ℕ} {g h : lorentzGroup n} :
     orbitMap n g = orbitMap n h ↔ g⁻¹ * h ∈ rotationSubgroup n := by
   rw [rotationSubgroup, MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff, orbitMap_eq_smul,
     orbitMap_eq_smul, eq_comm]
+
+/-- `K` consists of the `g` for which the spatial coordinates of `g o` vanish. -/
+theorem mem_rotationSubgroup_iff_orbitMap_succ {n : ℕ} {g : lorentzGroup n} :
+    g ∈ rotationSubgroup n ↔ ∀ i : Fin n, orbitMap n g i.succ = 0 := by
+  rw [mem_rotationSubgroup_iff, ← orbitMap_def]
+  refine ⟨fun h i ↦ by rw [h, basePoint_succ], fun h ↦ ?_⟩
+  have hg := orbitMap_mem_hyperboloid n g
+  obtain ⟨h1, h0⟩ := mem_hyperboloid.mp hg
+  simp only [lorentz_def, h, mul_zero, Finset.sum_const_zero, sub_zero] at h1
+  refine ((lorentz_eq_one_iff (basePoint_mem_hyperboloid n) hg).mp ?_).symm
+  rw [lorentz_basePoint_left]
+  nlinarith
 
 /-! ### Transitivity -/
 

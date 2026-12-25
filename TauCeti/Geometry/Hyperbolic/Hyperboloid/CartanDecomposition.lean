@@ -31,12 +31,12 @@ negative `t` are needed there.
 
 ## Main definitions and results
 
-* `TauCeti.RealHyperbolic.lorentzMatrix n`: the matrix `J` of the Lorentz form;
-  `forall_lorentz_mulVec_eq_iff`: `M` preserves the form exactly when `Mᵀ J M = J`.
 * `TauCeti.RealHyperbolic.rotationEquiv n`: the isomorphism `A ↦ diag(1, A)` of topological groups
-  of `SO(n)` onto `K`; `K` is a compact space.
+  of `SO(n)` onto `K`, with `coe_rotationEquiv` and `coe_rotationEquiv_symm`; `K` is a compact
+  space.
 * `TauCeti.RealHyperbolic.cartanInvolution n`: the Cartan involution `θ`, with
-  `coe_cartanInvolution_eq_mul_mul` (`θ(g) = J g J`), `cartanInvolution_eq_self_iff`
+  `coe_cartanInvolution_eq_mul_mul` (`θ(g) = J g J`, where `J = lorentzMatrix n`),
+  `cartanInvolution_symm` (`θ⁻¹ = θ`), `cartanInvolution_eq_self_iff`
   (`θ(g) = g` exactly for `g ∈ K`) and `cartanInvolution_boost` (`θ(a_t) = a_{-t}`).
 * `TauCeti.RealHyperbolic.exists_smul_orbitMap_boost_eq`,
   `exists_smul_orbitMap_boost_hyperbolicDist_eq`: polar coordinates on `ℍⁿ`.
@@ -58,75 +58,7 @@ open Matrix
 
 namespace TauCeti.RealHyperbolic
 
-/-! ### The matrix of the Lorentz form -/
-
-/-- The base point in terms of time and space: `o = (1, 0)`. -/
-theorem basePoint_eq_cons (n : ℕ) : basePoint n = Fin.cons 1 0 := by
-  ext i
-  cases i using Fin.cases <;> simp
-
-/-- The matrix `J = diag(1, -1, …, -1)` of the Lorentz form. -/
-def lorentzMatrix (n : ℕ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
-  diagonal (Fin.cons 1 fun _ ↦ -1)
-
-/-- The defining formula of `lorentzMatrix`. -/
-theorem lorentzMatrix_def (n : ℕ) :
-    lorentzMatrix n = diagonal (Fin.cons 1 fun _ ↦ -1) := by
-  rw [lorentzMatrix]
-
-/-- `J = diag(1, -1)` in blocks of sizes `1` and `n`. -/
-theorem lorentzMatrix_eq_cornerBlockSucc (n : ℕ) : lorentzMatrix n = cornerBlockSucc 1 (-1) := by
-  rw [lorentzMatrix_def, ← cornerBlockSucc_diagonal, ← diagonal_one, diagonal_neg]
-
-/-- `J` fixes the time coordinate and changes the sign of the spatial coordinates. -/
-@[simp]
-theorem lorentzMatrix_mulVec_cons {n : ℕ} (a : ℝ) (v : Fin n → ℝ) :
-    lorentzMatrix n *ᵥ Fin.cons a v = Fin.cons a (-v) := by
-  rw [lorentzMatrix_eq_cornerBlockSucc, cornerBlockSucc_mulVec_cons, one_mul, neg_mulVec,
-    one_mulVec]
-
-/-- `J` is symmetric. -/
-@[simp]
-theorem transpose_lorentzMatrix (n : ℕ) : (lorentzMatrix n)ᵀ = lorentzMatrix n := by
-  rw [lorentzMatrix_def, diagonal_transpose]
-
-/-- `J² = 1`. -/
-@[simp]
-theorem lorentzMatrix_mul_self (n : ℕ) : lorentzMatrix n * lorentzMatrix n = 1 := by
-  simp [lorentzMatrix_eq_cornerBlockSucc]
-
-/-- `J` is the matrix of the Lorentz form: `[x, y] = xᵀ J y`. -/
-theorem lorentz_eq_dotProduct_lorentzMatrix_mulVec {n : ℕ} (x y : Fin (n + 1) → ℝ) :
-    lorentz x y = x ⬝ᵥ lorentzMatrix n *ᵥ y := by
-  rw [← Fin.cons_self_tail x, ← Fin.cons_self_tail y, lorentzMatrix_mulVec_cons]
-  simp only [lorentz_def, dotProduct, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
-    Pi.neg_apply, mul_neg, Finset.sum_neg_distrib, sub_eq_add_neg]
-
-/-- A matrix `M` preserves the Lorentz form exactly when `Mᵀ J M = J`. -/
-theorem forall_lorentz_mulVec_eq_iff {n : ℕ} {M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} :
-    (∀ x y, lorentz (M *ᵥ x) (M *ᵥ y) = lorentz x y) ↔
-      Mᵀ * lorentzMatrix n * M = lorentzMatrix n := by
-  have h (x y : Fin (n + 1) → ℝ) :
-      lorentz (M *ᵥ x) (M *ᵥ y) = x ⬝ᵥ (Mᵀ * lorentzMatrix n * M) *ᵥ y := by
-    rw [lorentz_eq_dotProduct_lorentzMatrix_mulVec, ← vecMul_transpose, ← dotProduct_mulVec,
-      mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc]
-  simp_rw [h, lorentz_eq_dotProduct_lorentzMatrix_mulVec, ext_iff_mulVec]
-  refine ⟨fun H y ↦ dotProduct_eq _ _ fun x ↦ ?_, fun H x y ↦ by rw [H]⟩
-  rw [dotProduct_comm, H, dotProduct_comm]
-
 /-! ### The rotation subgroup is `SO(n)` -/
-
-/-- `K` consists of the `g` for which the spatial coordinates of `g o` vanish. -/
-theorem mem_rotationSubgroup_iff_orbitMap_succ {n : ℕ} {g : lorentzGroup n} :
-    g ∈ rotationSubgroup n ↔ ∀ i : Fin n, orbitMap n g i.succ = 0 := by
-  rw [mem_rotationSubgroup_iff, ← orbitMap_def]
-  refine ⟨fun h i ↦ by rw [h, basePoint_succ], fun h ↦ ?_⟩
-  have hg := orbitMap_mem_hyperboloid n g
-  obtain ⟨h1, h0⟩ := mem_hyperboloid.mp hg
-  simp only [lorentz_def, h, mul_zero, Finset.sum_const_zero, sub_zero] at h1
-  refine ((lorentz_eq_one_iff (basePoint_mem_hyperboloid n) hg).mp ?_).symm
-  rw [lorentz_basePoint_left]
-  nlinarith
 
 /-- `diag(1, A)` preserves the Lorentz form exactly when `A` is orthogonal. -/
 theorem forall_lorentz_cornerBlockSucc_mulVec_eq_iff {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} :
@@ -186,9 +118,9 @@ noncomputable def rotationEquiv (n : ℕ) :
   left_inv A := Subtype.ext (submatrix_succ_succ_cornerBlockSucc 1 A.val)
   right_inv g := Subtype.ext <| Subtype.ext <| Subtype.ext <|
     cornerBlockSucc_submatrix_of_mem_rotationSubgroup g.property
-  map_mul' A B := Subtype.ext <| Subtype.ext <| Subtype.ext <|
-    (by simp : cornerBlockSucc 1 (A.val * B.val) =
-      cornerBlockSucc 1 A.val * cornerBlockSucc 1 B.val)
+  map_mul' A B := Subtype.ext <| Subtype.ext <| Subtype.ext <| by
+    rw [Subgroup.coe_mul, Subgroup.coe_mul, SpecialLinearGroup.coe_mul]
+    simp only [Submonoid.coe_mul, cornerBlockSucc_mul_cornerBlockSucc, mul_one]
   continuous_toFun := Topology.IsInducing.subtypeVal.continuous_iff.mpr <|
     continuous_lorentzGroup_iff.mpr <| continuous_const.matrix_cornerBlockSucc continuous_subtypeVal
   continuous_invFun := by fun_prop
@@ -198,6 +130,13 @@ noncomputable def rotationEquiv (n : ℕ) :
 theorem coe_rotationEquiv {n : ℕ} (A : specialOrthogonalGroup (Fin n) ℝ) :
     ((rotationEquiv n A : lorentzGroup n) : SpecialLinearGroup (Fin (n + 1)) ℝ).val =
       cornerBlockSucc 1 A.val :=
+  (rfl)
+
+/-- The inverse of `rotationEquiv n` sends `g ∈ K` to the lower right block of its matrix. -/
+@[simp]
+theorem coe_rotationEquiv_symm {n : ℕ} (g : rotationSubgroup n) :
+    ((rotationEquiv n).symm g).val =
+      (g.val : SpecialLinearGroup (Fin (n + 1)) ℝ).val.submatrix Fin.succ Fin.succ :=
   (rfl)
 
 /-- The rotation given by `A ∈ SO(n)` fixes the time coordinate and acts by `A` on the spatial
@@ -291,6 +230,12 @@ theorem cartanInvolution_cartanInvolution {n : ℕ} (g : lorentzGroup n) :
     cartanInvolution n (cartanInvolution n g) = g :=
   (cartanInvolution n).left_inv g
 
+/-- `θ` is its own inverse. -/
+@[simp]
+theorem cartanInvolution_symm (n : ℕ) : (cartanInvolution n).symm = cartanInvolution n :=
+  ContinuousMulEquiv.ext fun g ↦
+    (cartanInvolution n).symm_apply_eq.mpr (cartanInvolution_cartanInvolution g).symm
+
 /-- The fixed points of `θ` are the elements of `K`. -/
 @[simp]
 theorem cartanInvolution_eq_self_iff {n : ℕ} {g : lorentzGroup n} :
@@ -360,7 +305,7 @@ theorem exists_smul_orbitMap_boost_eq (n : ℕ) {x : Fin (n + 1 + 1) → ℝ}
       linarith
     rw [one_smul, orbitMap_boost, hc, Real.sinh_arsinh]
     ext i
-    fin_cases i <;> rfl
+    fin_cases i <;> simp
   | succ n =>
     obtain ⟨k, hk, hkx⟩ := exists_smul_orbitMap_boost_hyperbolicDist_eq n hx
     exact ⟨k, hk, _, hkx⟩
