@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 public import TauCeti.GroupTheory.FinitelyPresentedGroup
 import TauCeti.GroupTheory.Index.Map
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Discretization
@@ -57,10 +58,7 @@ theorem isFinitelyPresented_quotient_map_ofWild (hΔ : Δ ≤ (weilToTameQuotien
   have hf : Function.Surjective f :=
     QuotientGroup.lift_surjective_of_surjective _ _ (toTame_surjective hΔ) hN
   -- The kernel of `f` is the image of wild inertia, which is finite since `P` is open.
-  have : CompactSpace (wildInertiaSubgroup K) :=
-    isCompact_iff_compactSpace.1 (isClosed_wildInertiaSubgroup K).isCompact
-  have : Finite (wildInertiaSubgroup K ⧸ P) := Subgroup.quotient_finite_of_isOpen P hP
-  have : P.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have : P.FiniteIndex := Field.absoluteGaloisGroup.finiteIndex_of_isOpen P hP
   let g := (QuotientGroup.mk' (P.map (ofWild Δ))).comp (ofWild Δ)
   have hker : f.ker = g.range := by
     rw [QuotientGroup.ker_lift, ← range_ofWild, MonoidHom.map_range]
