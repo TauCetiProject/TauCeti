@@ -128,7 +128,7 @@ theorem IsLiouvilleDomain.liouvilleBoundaryTime_flowOf_of_mem_frontier [IsManifo
 
 namespace IsLiouvilleCompletion
 
-variable [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless]
+variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [I.Boundaryless]
   {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
 
 /-! ### The boundary time -/
@@ -143,6 +143,7 @@ exactly from its boundary time on.** For `x` off the skeleton of a completion of
 `ψ_{-t}(x) ∈ W` exactly when `τ(x) ≤ t`. -/
 theorem flowOf_neg_mem_iff (hx : x ∉ liouvilleSkeleton Z) :
     flowOf Z (-t) x ∈ W ↔ liouvilleBoundaryTime Z W x ≤ t := by
+  have := h.finiteDimensional x
   set A := {t : ℝ | flowOf Z (-t) x ∈ W}
   -- Some forward time `t₀` takes `x` out of `W`, so `-t₀` bounds `A` below, since `A` is closed
   -- upwards.
@@ -166,6 +167,7 @@ time.** For `x` off the skeleton of a completion of `W`, `ψ_{-t}(x)` lies on th
 exactly when `t` is the boundary time of `x`. -/
 theorem liouvilleBoundaryTime_eq_iff (hx : x ∉ liouvilleSkeleton Z) :
     liouvilleBoundaryTime Z W x = t ↔ flowOf Z (-t) x ∈ frontier W := by
+  have := h.finiteDimensional x
   rw [h.isClosed.frontier_eq]
   refine ⟨?_, fun ⟨hW, hint⟩ ↦ ?_⟩
   · rintro rfl
@@ -205,6 +207,7 @@ theorem existsUnique_flowOf_mem_frontier (hx : x ∉ liouvilleSkeleton Z) :
 skeleton. -/
 theorem liouvilleBoundaryTime_flowOf (hx : x ∉ liouvilleSkeleton Z) (s : ℝ) :
     liouvilleBoundaryTime Z W (flowOf Z s x) = liouvilleBoundaryTime Z W x + s := by
+  have := h.finiteDimensional x
   have hsx := (flowOf_mem_liouvilleSkeleton_iff ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
     (h.isCompleteVectorField hZ) s).not.2 hx
   rw [h.liouvilleBoundaryTime_eq_iff hZ hsx, h.flowOf_flowOf hZ, neg_add, neg_add_cancel_right]
@@ -220,6 +223,7 @@ theorem liouvilleBoundaryTime_of_mem_frontier (hy : y ∈ frontier W) :
 /-- **On the cylindrical end the boundary time is the logarithm of the radial coordinate.** -/
 theorem liouvilleBoundaryTime_eq_log_liouvilleRadialCoordinate (hx : x ∉ interior W) :
     liouvilleBoundaryTime Z W x = Real.log (liouvilleRadialCoordinate Z W x) :=
+  have := h.finiteDimensional x
   (h.liouvilleBoundaryTime_eq_iff hZ (h.notMem_liouvilleSkeleton_of_notMem_interior hZ hx)).2
     (h.flowOf_neg_log_liouvilleRadialCoordinate_mem_frontier hZ hx)
 
@@ -227,6 +231,7 @@ theorem liouvilleBoundaryTime_eq_log_liouvilleRadialCoordinate (hx : x ∉ inter
 point of the skeleton in the Liouville domain at all times. -/
 theorem liouvilleBoundaryTime_of_mem_liouvilleSkeleton (hx : x ∈ liouvilleSkeleton Z) :
     liouvilleBoundaryTime Z W x = 0 := by
+  have := h.finiteDimensional x
   rw [liouvilleBoundaryTime_def, ← Real.sInf_univ]
   congr 1
   refine eq_univ_of_forall fun t ↦ ?_
@@ -267,6 +272,7 @@ theorem liouvilleBoundaryTime_neg_iff :
 /-- **The boundary time is smooth off the skeleton.** -/
 theorem contMDiffAt_liouvilleBoundaryTime (hx : x ∉ liouvilleSkeleton Z) :
     ContMDiffAt I 𝓘(ℝ) (⊤ : ℕ∞) (liouvilleBoundaryTime Z W) x := by
+  have := h.finiteDimensional x
   -- Flow for a time `s` after which `x` lies in the cylindrical end; there `τ = log r`.
   set s := |liouvilleBoundaryTime Z W x| + 1
   have hsx : flowOf Z s x ∉ W := by
@@ -298,6 +304,7 @@ theorem continuousOn_liouvilleBoundaryTime :
 trajectory, is smooth there. -/
 theorem contMDiffAt_flowOf_neg_liouvilleBoundaryTime (hx : x ∉ liouvilleSkeleton Z) :
     ContMDiffAt I I (⊤ : ℕ∞) (fun x' ↦ flowOf Z (-liouvilleBoundaryTime Z W x') x') x :=
+  have := h.finiteDimensional x
   contMDiffAt_flowOf_comp le_top (h.contMDiff_of_interior_eq hZ)
     (h.contMDiffAt_liouvilleBoundaryTime hZ hx).neg contMDiffAt_id
     ((h.isCompleteVectorField hZ).mem_flowDomain _ _)
@@ -311,9 +318,10 @@ off the skeleton (`TauCeti.IsLiouvilleCompletion.contMDiffAt_liouvilleBoundaryTi
 `TauCeti.IsLiouvilleCompletion.contMDiffAt_flowOf_neg_liouvilleBoundaryTime`). -/
 theorem bijOn_flowOf_prod_frontier :
     BijOn (fun p : ℝ × M ↦ flowOf Z p.1 p.2) (univ ×ˢ frontier W) (liouvilleSkeleton Z)ᶜ := by
-  refine ⟨fun p hp ↦ (flowOf_mem_liouvilleSkeleton_iff
-    ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) (h.isCompleteVectorField hZ) p.1).not.2
-    (h.notMem_liouvilleSkeleton_of_mem_frontier hZ hp.2),
+  refine ⟨fun p hp ↦
+    have := h.finiteDimensional p.2
+    (flowOf_mem_liouvilleSkeleton_iff ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
+      (h.isCompleteVectorField hZ) p.1).not.2 (h.notMem_liouvilleSkeleton_of_mem_frontier hZ hp.2),
     h.injOn_flowOf_prod_frontier hZ, fun x hx ↦ ?_⟩
   refine ⟨(liouvilleBoundaryTime Z W x, flowOf Z (-liouvilleBoundaryTime Z W x) x),
     ⟨mem_univ _, h.flowOf_neg_liouvilleBoundaryTime_mem_frontier hZ hx⟩, ?_⟩
@@ -328,7 +336,6 @@ section Parametrization
 
 variable {S : Type*} {ι : S → M}
 
-omit [FiniteDimensional ℝ E] in
 /-- **The flow-out of a parametrized boundary covers the complement of the skeleton.** Let `M` be
 a completion of the Liouville domain `W`, with Liouville flow `ψ`, and let `ι : S → M` be a map
 onto the boundary of `W`. Then the points `ψₜ(ι s)`, `t ∈ ℝ`, are exactly the points off the
@@ -337,7 +344,6 @@ theorem range_flowOf_comp (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hιW : range ι = frontier W) :
     range (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) = (liouvilleSkeleton Z)ᶜ := by
   ext x
-  have := h.finiteDimensional x
   refine ⟨?_, fun hx ↦ ?_⟩
   · rintro ⟨p, rfl⟩
     exact (h.bijOn_flowOf_prod_frontier hZ).mapsTo (x := (p.1, ι p.2))

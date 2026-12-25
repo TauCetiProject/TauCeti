@@ -130,6 +130,7 @@ section Projection
 
 variable {E₁ H₁ N : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [TopologicalSpace H₁]
   {K : ModelWithCorners ℝ E₁ H₁} [TopologicalSpace N] [ChartedSpace H₁ N] {g : N → M}
+  {m : ℕ∞}
 
 omit [TopologicalSpace N] in
 /-- The class of `x` in the ideal contact boundary is the class of its projection to a section. -/
@@ -141,27 +142,28 @@ private theorem idealContactBoundaryMk_comp_eq (hgZ : ∀ n, g n ∉ liouvilleSk
   funext n
   rw [comp_apply, idealBoundaryDiffeomorph_apply, idealContactBoundaryMk_projection]
 
-/-- **The projection to the ideal contact boundary is smooth**, for the charts of every section,
-tested on a smooth map `g : N → M` which avoids the skeleton. -/
-theorem contMDiff_idealContactBoundaryMk_comp (hg : ContMDiff K I (⊤ : ℕ∞) g)
+/-- **The projection to the ideal contact boundary is smooth**, for the charts of every section: its
+composite with a `C^m` map `g : N → M` which avoids the skeleton is `C^m`. -/
+theorem contMDiff_idealContactBoundaryMk_comp (hg : ContMDiff K I m g)
     (hgZ : ∀ n, g n ∉ liouvilleSkeleton Z) :
     letI := hσ.chartedSpace hZ hc
-    ContMDiff K J (⊤ : ℕ∞) fun n ↦ (.mk ⟨g n, hgZ n⟩ : IdealContactBoundary Z) := by
+    ContMDiff K J m fun n ↦ (.mk ⟨g n, hgZ n⟩ : IdealContactBoundary Z) := by
   let := hσ.chartedSpace hZ hc
   rw [hσ.idealContactBoundaryMk_comp_eq hZ hc hgZ]
-  exact (hσ.idealBoundaryDiffeomorph hZ hc).contMDiff.comp
+  exact ((hσ.idealBoundaryDiffeomorph hZ hc).contMDiff.of_le (by exact_mod_cast le_top)).comp
     (hσ.contMDiff_projection_comp hZ hc hg hgZ)
 
 /-- **Smooth maps out of the ideal contact boundary**: a function constant along the trajectories
-induces a smooth map on the ideal contact boundary, for the charts of a section, exactly when it is
-smooth along the section. -/
+induces a `C^m` map on the ideal contact boundary, for the charts of a section, exactly when it is
+`C^m` along the section. -/
 theorem contMDiff_lift_iff {f : ↥(liouvilleSkeleton Z)ᶜ → N}
     {hf : ∀ (x y : ↥(liouvilleSkeleton Z)ᶜ) (t : ℝ), flowOf Z t x = y → f x = f y} :
     letI := hσ.chartedSpace hZ hc
-    ContMDiff J K (⊤ : ℕ∞) (lift f hf) ↔
-      ContMDiff J K (⊤ : ℕ∞) fun s ↦ f ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩ := by
+    ContMDiff J K m (lift f hf) ↔
+      ContMDiff J K m fun s ↦ f ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩ := by
   let := hσ.chartedSpace hZ hc
-  rw [← (hσ.idealBoundaryDiffeomorph hZ hc).contMDiff_comp_diffeomorph_iff le_rfl]
+  rw [← (hσ.idealBoundaryDiffeomorph hZ hc).contMDiff_comp_diffeomorph_iff
+    (by exact_mod_cast le_top)]
   simp only [comp_def, idealBoundaryDiffeomorph_apply, lift_mk]
 
 end Projection

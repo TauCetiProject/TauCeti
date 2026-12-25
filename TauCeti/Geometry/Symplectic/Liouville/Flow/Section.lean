@@ -382,13 +382,14 @@ theorem symplectizationPartialDiffeomorph_symm_apply [Nonempty S] {x : M}
 
 variable {E₁ H₁ N : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [TopologicalSpace H₁]
   {K : ModelWithCorners ℝ E₁ H₁} [TopologicalSpace N] [ChartedSpace H₁ N] {g : N → M}
+  {m : ℕ∞}
 
 include hZ hc in
-/-- The crossing time and the projection to a section are smooth off the skeleton, tested on a
-smooth map `g : N → M` which avoids the skeleton. -/
-theorem contMDiff_crossingTime_prodMk_projection_comp (hg : ContMDiff K I (⊤ : ℕ∞) g)
+/-- The crossing time and the projection to a section are smooth off the skeleton: their composites
+with a `C^m` map `g : N → M` which avoids the skeleton are `C^m`. -/
+theorem contMDiff_crossingTime_prodMk_projection_comp (hg : ContMDiff K I m g)
     (hgZ : ∀ n, g n ∉ liouvilleSkeleton Z) :
-    ContMDiff K (𝓘(ℝ).prod J) (⊤ : ℕ∞)
+    ContMDiff K (𝓘(ℝ).prod J) m
       fun n ↦ (hσ.crossingTime ⟨g n, hgZ n⟩, hσ.projection ⟨g n, hgZ n⟩) := by
   intro n
   have : Nonempty S := ⟨hσ.projection ⟨g n, hgZ n⟩⟩
@@ -396,22 +397,25 @@ theorem contMDiff_crossingTime_prodMk_projection_comp (hg : ContMDiff K I (⊤ :
   have hΦ : ContMDiffAt I (𝓘(ℝ).prod J) (⊤ : ℕ∞) Φ.symm (g n) :=
     Φ.symm.contMDiffOn.contMDiffAt (Φ.open_target.mem_nhds
       (by rw [symplectizationPartialDiffeomorph_target]; exact hgZ n))
-  refine (hΦ.comp n (hg n)).congr_of_eventuallyEq (.of_forall fun n' ↦ ?_)
+  refine ((hΦ.of_le (by exact_mod_cast le_top)).comp n (hg n)).congr_of_eventuallyEq
+    (.of_forall fun n' ↦ ?_)
   rw [comp_apply, PartialDiffeomorph.symm_toPartialEquiv,
     hσ.symplectizationPartialDiffeomorph_symm_apply hZ hc (hgZ n')]
 
 include hZ hc in
-/-- The projection to a section is smooth off the skeleton. -/
-theorem contMDiff_projection_comp (hg : ContMDiff K I (⊤ : ℕ∞) g)
+/-- The projection to a section is smooth off the skeleton: its composite with a `C^m` map
+`g : N → M` which avoids the skeleton is `C^m`. -/
+theorem contMDiff_projection_comp (hg : ContMDiff K I m g)
     (hgZ : ∀ n, g n ∉ liouvilleSkeleton Z) :
-    ContMDiff K J (⊤ : ℕ∞) fun n ↦ hσ.projection ⟨g n, hgZ n⟩ :=
+    ContMDiff K J m fun n ↦ hσ.projection ⟨g n, hgZ n⟩ :=
   contMDiff_snd.comp (hσ.contMDiff_crossingTime_prodMk_projection_comp hZ hc hg hgZ)
 
 include hZ hc in
-/-- The crossing time of a section is smooth off the skeleton. -/
-theorem contMDiff_crossingTime_comp (hg : ContMDiff K I (⊤ : ℕ∞) g)
+/-- The crossing time of a section is smooth off the skeleton: its composite with a `C^m` map
+`g : N → M` which avoids the skeleton is `C^m`. -/
+theorem contMDiff_crossingTime_comp (hg : ContMDiff K I m g)
     (hgZ : ∀ n, g n ∉ liouvilleSkeleton Z) :
-    ContMDiff K 𝓘(ℝ) (⊤ : ℕ∞) fun n ↦ hσ.crossingTime ⟨g n, hgZ n⟩ :=
+    ContMDiff K 𝓘(ℝ) m fun n ↦ hσ.crossingTime ⟨g n, hgZ n⟩ :=
   contMDiff_fst.comp (hσ.contMDiff_crossingTime_prodMk_projection_comp hZ hc hg hgZ)
 
 include hσ hZ hc in
@@ -424,13 +428,13 @@ theorem isOpen_compl_liouvilleSkeleton : IsOpen (liouvilleSkeleton Z)ᶜ := by
 include hZ hc in
 /-- The projection to a section is continuous on the complement of the skeleton. -/
 theorem continuous_projection : Continuous hσ.projection :=
-  (hσ.contMDiff_projection_comp hZ hc (contMDiff_subtypeVal
+  (hσ.contMDiff_projection_comp hZ hc (m := 0) (contMDiff_subtypeVal
     (U := ⟨_, hσ.isOpen_compl_liouvilleSkeleton hZ hc⟩)) fun x ↦ x.property).continuous
 
 include hZ hc in
 /-- The crossing time of a section is continuous on the complement of the skeleton. -/
 theorem continuous_crossingTime : Continuous hσ.crossingTime :=
-  (hσ.contMDiff_crossingTime_comp hZ hc (contMDiff_subtypeVal
+  (hσ.contMDiff_crossingTime_comp hZ hc (m := 0) (contMDiff_subtypeVal
     (U := ⟨_, hσ.isOpen_compl_liouvilleSkeleton hZ hc⟩)) fun x ↦ x.property).continuous
 
 /-! ### The transition between two sections -/

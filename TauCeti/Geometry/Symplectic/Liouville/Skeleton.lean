@@ -229,7 +229,7 @@ end Dilation
 
 namespace IsLiouvilleCompletion
 
-variable [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless]
+variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [I.Boundaryless]
   {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M}
 
 /-- **Compact sets are absorbed by the forward flow images of the domain.** Let `M` be a completion
@@ -239,6 +239,9 @@ all large `T`. In particular, if `W'` is a second Liouville domain whose complet
 theorem eventually_subset_image_flowOf (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) {K : Set M} (hK : IsCompact K) :
     ∀ᶠ T in atTop, K ⊆ flowOf Z T '' W := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨x, -⟩
+  · simp
+  have := h.finiteDimensional x
   -- The radial coordinate `r` is continuous, so it is bounded on `K` by some `c`, and
   -- `{r ≤ e^T} = ψ_T(W)` for `T ≥ 0`.
   obtain ⟨c, hc⟩ := (hK.image (h.continuous_liouvilleRadialCoordinate hZ)).bddAbove
@@ -253,6 +256,7 @@ under the forward Liouville flow. -/
 private theorem tendsto_flowOf_cocompact (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) {t₀ : ℝ} (hx : flowOf Z t₀ x ∉ W) :
     Tendsto (fun t ↦ flowOf Z t x) atTop (cocompact M) := by
+  have := h.finiteDimensional x
   -- From time `t₀` on, the radial coordinate of the trajectory is `e^(t - t₀) r(ψ_{t₀} x)` with
   -- `r(ψ_{t₀} x) > 1`, so it tends to `+∞`, and `r` is continuous.
   have h1 := (h.one_lt_liouvilleRadialCoordinate_iff hZ).2 hx
@@ -282,8 +286,9 @@ among the Liouville domains whose completion is `M`. -/
 theorem liouvilleSkeleton_eq_iInter_image (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) :
     liouvilleSkeleton Z = ⋂ t > (0 : ℝ), flowOf Z (-t) '' W := by
-  obtain ⟨ψ, hψ⟩ := h.exists_flow_eq hZ
   ext x
+  have := h.finiteDimensional x
+  obtain ⟨ψ, hψ⟩ := h.exists_flow_eq hZ
   simp only [mem_iInter₂, h.mem_liouvilleSkeleton_iff hZ, funext (hψ _),
     ψ.image_eq_preimage_symm, neg_neg, mem_preimage]
   refine ⟨fun hx t ht ↦ hx t ht.le, fun hx t ht ↦ ?_⟩
@@ -306,6 +311,9 @@ theorem notMem_liouvilleSkeleton_iff (h : IsLiouvilleCompletion ω α W)
 /-- **The skeleton of a completion is compact.** -/
 theorem isCompact_liouvilleSkeleton (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) : IsCompact (liouvilleSkeleton Z) := by
+  rcases (liouvilleSkeleton Z).eq_empty_or_nonempty with h0 | ⟨x, -⟩
+  · exact h0 ▸ isCompact_empty
+  have := h.finiteDimensional x
   obtain ⟨ψ, hψ⟩ := h.exists_flow_eq hZ
   have hsk : liouvilleSkeleton Z = ⋂ t ∈ Ici (0 : ℝ), flowOf Z t ⁻¹' W := by
     ext x
@@ -327,16 +335,13 @@ theorem liouvilleSkeleton_subset_interior (h : IsLiouvilleCompletion ω α W)
     ((h.mem_liouvilleSkeleton_iff hZ).1 hx 1 zero_le_one) one_pos
   rwa [h.flowOf_flowOf hZ, neg_add_cancel, flowOf_zero Z] at this
 
-omit [FiniteDimensional ℝ E] in
 /-- Points outside the interior of the Liouville domain of a completion, in particular its
 boundary points, lie off the skeleton. -/
 theorem notMem_liouvilleSkeleton_of_notMem_interior (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∉ interior W) :
     x ∉ liouvilleSkeleton Z :=
-  have := h.finiteDimensional x
   fun hx' ↦ hx (h.liouvilleSkeleton_subset_interior hZ hx')
 
-omit [FiniteDimensional ℝ E] in
 /-- The boundary points of the Liouville domain of a completion lie off the skeleton. -/
 theorem notMem_liouvilleSkeleton_of_mem_frontier (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∈ frontier W) :
