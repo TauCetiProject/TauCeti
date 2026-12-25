@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
@@ -91,6 +92,8 @@ integrability hypotheses on `Ω`.
   weakly on `Ω`, tested against test functions, then on every open `B ⊆ Ω` on which `a` is
   essentially bounded and `f` is square integrable it satisfies `a(u, v) = ∫_B f v` for every
   `v ∈ H¹₀(B)`, with no integrability of `f` on all of `Ω`.
+* `TauCeti.PDE.forall_energyFormH1_restrictL_eq_setIntegral_of_continuousOn`: the same for `a` and
+  `f` continuous on `Ω`, on every open `B` with compact closure in `Ω`.
 * `TauCeti.PDE.forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner`: the
   same for `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` with `f, G - c ∈ L²(B)` for a constant `c`, in the integral
   form `a(u, v) = ∫_B f v - ∫_B ⟪-(G - c), ∇v⟫`.
@@ -886,6 +889,25 @@ theorem forall_energyFormH1_restrictL_eq_setIntegral {B : Opens (EuclideanSpace 
   -- On `B`, the `L²` inner product with `f` is the integral against `f`.
   exact integral_congr_ae (hf.coeFn_toLp.mono fun x hx => by
     simp [hx, RCLike.inner_apply, mul_comm])
+
+/-- If `a` and `f` are continuous on `Ω`, the weak equation `-∂ᵢ(aⁱʲ ∂ⱼu) = f` on `Ω`, tested
+against test functions, holds against all of `H¹₀(B)` on every open `B` with compact closure in `Ω`.
+This is `forall_energyFormH1_restrictL_eq_setIntegral` with its integrability hypotheses on `B`
+replaced by continuity on `Ω`. -/
+theorem forall_energyFormH1_restrictL_eq_setIntegral_of_continuousOn
+    {B : Opens (EuclideanSpace ℝ ι)} (hB : IsCompact (closure (B : Set (EuclideanSpace ℝ ι))))
+    (hBΩ : closure (B : Set (EuclideanSpace ℝ ι)) ⊆ Omega)
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} (ha : ∀ i j, ContinuousOn (fun x => a x i j) Omega)
+    {f : EuclideanSpace ℝ ι → ℝ} (hf : ContinuousOn f Omega) {u : W1p mu Omega 2}
+    (hu : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      ∫ x in Omega, f x * φ x ∂mu) (v : W1p0 mu B 2) :
+    energyFormH1 a 0 0 (W1p.restrictL (SetLike.coe_subset_coe.1 (subset_closure.trans hBΩ)) u)
+        (v : W1p mu B 2) = ∫ x in B, f x * W1p.value (v : W1p mu B 2) x ∂mu :=
+  forall_energyFormH1_restrictL_eq_setIntegral _
+    (memLp_energyIntegrand_of_continuousOn hB
+      ((continuousOn_pi.2 fun i => continuousOn_pi.2 fun j => ha i j).mono hBΩ)
+      continuousOn_const continuousOn_const) hu
+    ((hf.mono hBΩ).memLp_restrict_of_subset_isCompact hB B.isOpen.measurableSet subset_closure 2) v
 
 /-- The weak equation `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` on `Ω`, tested against test functions, holds on
 every open `B ⊆ Ω` against all of `H¹₀(B)` in integral form, with `G` shifted by any constant `c`:
