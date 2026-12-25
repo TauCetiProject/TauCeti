@@ -7,14 +7,18 @@ module
 
 public import TauCeti.Probability.Distributions.Binomial.Basic
 public import TauCeti.Probability.Moments.Poisson.Chernoff
+public import TauCeti.Probability.Moments.Poisson.MGF
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Chernoff bounds for the binomial law
 
 The moment generating function `(1 - p + p e^s)^N` of `B ~ Bin(N, p)` is at most
-`exp (N p (e^s - 1))`, that of the Poisson law of the same mean. The Chernoff bounds of
-`TauCeti.Probability.Moments.Poisson.Chernoff` therefore apply: for real `t`,
+`exp (N p (e^s - 1))`, that of the Poisson law of the same mean, for every real `s`; so the
+identity has both Poisson moment bounds `TauCeti.Probability.HasPoissonUpperMGF` and
+`TauCeti.Probability.HasPoissonLowerMGF` with parameter `N p` under `Bin(ℝ, N, p)`, and every
+multiplicative tail bound of `TauCeti.Probability.Moments.Poisson.Tail` applies to it. The
+Chernoff bounds of `TauCeti.Probability.Moments.Poisson.Chernoff` also apply: for real `t`,
 
 * `P(B ≥ t) ≤ (m / t)^t e^(t - m)` whenever `N p ≤ m ≤ t`;
 * `P(B ≤ t) ≤ (m / t)^t e^(t - m)` whenever `0 ≤ t ≤ m ≤ N p`.
@@ -32,6 +36,9 @@ bound over many windows of Bernoulli trials.
 
 * `TauCeti.Probability.mgf_id_map_cast_binomial_le`: the Poisson domination of the moment
   generating function;
+* `TauCeti.Probability.hasPoissonUpperMGF_id_map_cast_binomial`,
+  `TauCeti.Probability.hasPoissonLowerMGF_id_map_cast_binomial`: the two Poisson moment bounds
+  with parameter `N p`;
 * `TauCeti.Probability.binomial_real_ge_le_rpow_mul_exp`,
   `TauCeti.Probability.binomial_real_le_le_rpow_mul_exp`: the upper and lower Chernoff bounds;
 * `TauCeti.Probability.binomial_real_ge_exp_one_mul_le_exp_neg`,
@@ -60,6 +67,20 @@ theorem mgf_id_map_cast_binomial_le (N : ℕ) (p : unitInterval) (s : ℝ) :
   gcongr
   · nlinarith [p.property.2, mul_nonneg p.property.1 (exp_pos s).le]
   · exact add_one_le_exp _
+
+/-- Under the real binomial law `Bin(ℝ, N, p)` the identity has the upper Poisson moment bound
+with parameter `N p`. -/
+theorem hasPoissonUpperMGF_id_map_cast_binomial (N : ℕ) (p : unitInterval) :
+    HasPoissonUpperMGF id (N * p) Bin(ℝ, N, p) :=
+  hasPoissonUpperMGF_iff.2 fun s _ ↦
+    ⟨integrable_map_cast_binomial _, mgf_id_map_cast_binomial_le N p s⟩
+
+/-- Under the real binomial law `Bin(ℝ, N, p)` the identity has the lower Poisson moment bound
+with parameter `N p`. -/
+theorem hasPoissonLowerMGF_id_map_cast_binomial (N : ℕ) (p : unitInterval) :
+    HasPoissonLowerMGF id (N * p) Bin(ℝ, N, p) :=
+  hasPoissonLowerMGF_iff.2 fun s _ ↦
+    ⟨integrable_map_cast_binomial _, mgf_id_map_cast_binomial_le N p s⟩
 
 /-- An event about the real value of a binomial count has the same mass under `Bin(N, p)` as the
 corresponding real event under `Bin(ℝ, N, p)`. -/
