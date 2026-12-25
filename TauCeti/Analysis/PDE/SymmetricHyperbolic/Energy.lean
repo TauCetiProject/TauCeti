@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import Mathlib.Analysis.Calculus.TangentCone.Prod
-import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
@@ -147,39 +145,6 @@ theorem LinearSystem.IsClassicalSolution.energy_identity {S : LinearSystem n N}
     (fun j ↦ differentiableAt_entry_snd (hA j))
     (hu.differentiableAt_time ht x) (hu.differentiableAt_space ht x) hS0 hS, hu.apply_eq ht x]
 
-/-- For a classical solution `u`, every directional derivative of `u` in `(t, x)`, taken within the
-closed slab, is continuous on the closed slab. -/
-private theorem continuousOn_fderivWithin_uncurry_apply {S : LinearSystem n N}
-    {F u : ℝ → EuclideanSpace ℝ (Fin n) → (Fin N → ℝ)} {T : ℝ} (hu : S.IsClassicalSolution F T u)
-    (hT : 0 < T) (v : ℝ × EuclideanSpace ℝ (Fin n)) :
-    ContinuousOn (fun p ↦ fderivWithin ℝ (uncurry u) (Icc 0 T ×ˢ univ) p v) (Icc 0 T ×ˢ univ) :=
-  (hu.contDiffOn.continuousOn_fderivWithin ((uniqueDiffOn_Icc hT).prod uniqueDiffOn_univ)
-    le_rfl).clm_apply continuousOn_const
-
-/-- The source of a classical solution agrees on the open slab with a function continuous on the
-closed slab, when the coefficients are jointly continuous: there `F = S.apply u`, and the first
-derivatives of `u` extend continuously to the closed slab. -/
-theorem LinearSystem.IsClassicalSolution.exists_continuousOn_eq_source {S : LinearSystem n N}
-    {F u : ℝ → EuclideanSpace ℝ (Fin n) → (Fin N → ℝ)} {T : ℝ} (hu : S.IsClassicalSolution F T u)
-    (hA0 : Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.A0 p.1 p.2)
-    (hA : ∀ j, Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.A j p.1 p.2)
-    (hB : Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.B p.1 p.2) :
-    ∃ G : ℝ → EuclideanSpace ℝ (Fin n) → (Fin N → ℝ),
-      ContinuousOn (uncurry G) (Icc 0 T ×ˢ univ) ∧ ∀ t ∈ Ioo 0 T, G t = F t := by
-  rcases le_or_gt T 0 with hT | hT
-  · exact ⟨0, continuousOn_const, fun t ht ↦ absurd (ht.1.trans ht.2) hT.not_gt⟩
-  let D := fderivWithin ℝ (uncurry u) (Icc 0 T ×ˢ univ)
-  have hD := continuousOn_fderivWithin_uncurry_apply hu hT
-  refine ⟨fun t x ↦ S.A0 t x *ᵥ D (t, x) (1, 0) +
-      (∑ j, S.A j t x *ᵥ D (t, x) (0, EuclideanSpace.single j 1)) + S.B t x *ᵥ u t x,
-    ((hA0.continuousOn.matrix_mulVec (hD _)).add (continuousOn_finsetSum _ fun j _ ↦
-      (hA j).continuousOn.matrix_mulVec (hD _))).add
-      (hB.continuousOn.matrix_mulVec hu.contDiffOn.continuousOn),
-    fun t ht ↦ funext fun x ↦ ?_⟩
-  rw [← hu.apply_eq ht x, S.apply_eq_fderiv_uncurry (hu.differentiableAt_uncurry ht x)]
-  simp only [D, fderivWithin_of_mem_nhds
-    (prod_mem_nhds (Icc_mem_nhds ht.1 ht.2) Filter.univ_mem)]
-
 /-! ### The integrated energy identity -/
 
 section Integrated
@@ -205,7 +170,7 @@ private noncomputable def energyDensityDeriv (S : LinearSystem n N)
 private theorem continuousOn_timeDeriv (hu : S.IsClassicalSolution F T u) (hT : 0 < T) :
     ContinuousOn (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ timeDeriv u T p.1 p.2)
       (Icc 0 T ×ˢ univ) :=
-  continuousOn_fderivWithin_uncurry_apply hu hT (1, 0)
+  hu.continuousOn_fderivWithin_uncurry_apply hT (1, 0)
 
 private theorem hasDerivAt_timeDeriv (hu : S.IsClassicalSolution F T u) {t : ℝ}
     (ht : t ∈ Ioo 0 T) (x : EuclideanSpace ℝ (Fin n)) :

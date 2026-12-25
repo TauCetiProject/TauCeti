@@ -10,11 +10,14 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.TangentCone.Prod
+import Mathlib.Analysis.Calculus.TangentCone.Real
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Linear symmetric hyperbolic systems
@@ -25,7 +28,8 @@ coefficients and a uniform positive lower bound for the time coefficient. A clas
 is jointly `C¹` on the closed time slab and satisfies the forced equation on its interior.
 Symmetric hyperbolicity makes the time coefficient positive definite, and a change of unknown
 `u = P v` yields the expression with coefficients `A0 * P`, `A j * P` and a collected
-zeroth-order coefficient.
+zeroth-order coefficient. If the coefficients are continuous, the source of a classical solution
+extends continuously from the open slab to the closed one.
 
 ## References
 
@@ -379,6 +383,37 @@ theorem contDiff_space (hu : S.IsClassicalSolution F T u) (ht : t ∈ Ioo 0 T) :
   contDiff_iff_contDiffAt.2 fun x ↦
     (hu.contDiffOn.contDiffAt (prod_mem_nhds (Icc_mem_nhds ht.1 ht.2) Filter.univ_mem)).comp x
       (contDiffAt_const.prodMk contDiffAt_id)
+
+/-- For a classical solution `u`, every directional derivative of `u` in `(t, x)`, taken within the
+closed slab, is continuous on the closed slab. -/
+theorem continuousOn_fderivWithin_uncurry_apply (hu : S.IsClassicalSolution F T u) (hT : 0 < T)
+    (v : ℝ × EuclideanSpace ℝ (Fin n)) :
+    ContinuousOn (fun p ↦ fderivWithin ℝ (uncurry u) (Icc 0 T ×ˢ univ) p v) (Icc 0 T ×ˢ univ) :=
+  (hu.contDiffOn.continuousOn_fderivWithin ((uniqueDiffOn_Icc hT).prod uniqueDiffOn_univ)
+    le_rfl).clm_apply continuousOn_const
+
+/-- The source of a classical solution agrees on the open slab with a function continuous on the
+closed slab, when the coefficients are jointly continuous: there `F = S.apply u`, and the first
+derivatives of `u` extend continuously to the closed slab. -/
+theorem exists_continuousOn_eq_source (hu : S.IsClassicalSolution F T u)
+    (hA0 : Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.A0 p.1 p.2)
+    (hA : ∀ j, Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.A j p.1 p.2)
+    (hB : Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.B p.1 p.2) :
+    ∃ G : ℝ → EuclideanSpace ℝ (Fin n) → (Fin N → ℝ),
+      ContinuousOn (uncurry G) (Icc 0 T ×ˢ univ) ∧ ∀ t ∈ Ioo 0 T, G t = F t := by
+  rcases le_or_gt T 0 with hT | hT
+  · exact ⟨0, continuousOn_const, fun t ht ↦ absurd (ht.1.trans ht.2) hT.not_gt⟩
+  let D := fderivWithin ℝ (uncurry u) (Icc 0 T ×ˢ univ)
+  have hD := hu.continuousOn_fderivWithin_uncurry_apply hT
+  refine ⟨fun t x ↦ S.A0 t x *ᵥ D (t, x) (1, 0) +
+      (∑ j, S.A j t x *ᵥ D (t, x) (0, EuclideanSpace.single j 1)) + S.B t x *ᵥ u t x,
+    ((hA0.continuousOn.matrix_mulVec (hD _)).add (continuousOn_finsetSum _ fun j _ ↦
+      (hA j).continuousOn.matrix_mulVec (hD _))).add
+      (hB.continuousOn.matrix_mulVec hu.contDiffOn.continuousOn),
+    fun t ht ↦ funext fun x ↦ ?_⟩
+  rw [← hu.apply_eq ht x, S.apply_eq_fderiv_uncurry (hu.differentiableAt_uncurry ht x)]
+  simp only [D, fderivWithin_of_mem_nhds
+    (prod_mem_nhds (Icc_mem_nhds ht.1 ht.2) Filter.univ_mem)]
 
 /-- Adding classical solutions adds their forcing terms. -/
 theorem add (hu : S.IsClassicalSolution F T u) (hv : S.IsClassicalSolution G T v) :
