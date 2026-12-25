@@ -196,14 +196,11 @@ theorem _root_.LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_cartan_of_m
     (hy : y ∈ rootSpaceSpan H S) : Φ x y = 0 := by
   have hx₀ : x ∈ rootSpace H (0 : H → K) := by
     rwa [rootSpace_zero_eq, LieSubalgebra.mem_toLieSubmodule]
-  rw [rootSpaceSpan_eq_iSup] at hy
-  refine LieSubmodule.iSup_induction _ (motive := fun y ↦ Φ x y = 0) hy (fun β y hy ↦ ?_)
-    (by simp) fun y y' h h' ↦ by simp [h, h']
-  -- The action of `H` on `L` is the restriction of the adjoint action.
-  have hH : Φ.lieInvariant H := fun t ↦ hΦ t
-  refine hH.apply_eq_zero_of_mem_genWeightSpace_of_add_ne_zero hx₀ hy fun h0 ↦ ?_
-  rw [zero_add] at h0
-  exact (Finset.mem_filter.1 (β : H.root).property).2 h0
+  refine (hΦ.lieSubalgebra H).apply_eq_zero_of_mem_genWeightSpaceSpan_of_add_ne_zero
+    (genWeightSpace_le_genWeightSpaceSpan (Set.mem_singleton _) hx₀) hy ?_
+  rintro _ rfl _ ⟨β, -, rfl⟩
+  rw [zero_add]
+  exact H.isNonZero_coe_root β
 
 /-- An invariant form pairs the root spaces and the Cartan subalgebra to zero. -/
 theorem _root_.LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_rootSpaceSpan_of_mem_cartan
@@ -291,19 +288,12 @@ root spaces of `S` and of `T` to zero. -/
 theorem _root_.LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_rootSpaceSpan_of_neg_notMem
     (hΦ : Φ.lieInvariant L) {S T : Set H.root} {x y : L} (hx : x ∈ rootSpaceSpan H S)
     (hy : y ∈ rootSpaceSpan H T) (h : ∀ α ∈ S, -α ∉ T) : Φ x y = 0 := by
-  rw [rootSpaceSpan_eq_iSup] at hx hy
-  refine LieSubmodule.iSup_induction _ (motive := fun x ↦ Φ x y = 0) hx (fun α x hx ↦ ?_)
-    (by simp) fun x x' h h' ↦ by simp [h, h']
-  refine LieSubmodule.iSup_induction _ (motive := fun y ↦ Φ x y = 0) hy (fun β y hy ↦ ?_)
-    (by simp) fun y y' h h' ↦ by simp [h, h']
-  -- The action of `H` on `L` is the restriction of the adjoint action.
-  have hH : Φ.lieInvariant H := fun t ↦ hΦ t
-  refine hH.apply_eq_zero_of_mem_genWeightSpace_of_add_ne_zero hx hy fun h0 ↦ h α α.property ?_
-  convert β.property
-  refine Subtype.ext ?_
-  rw [IsKilling.val_neg_root]
-  exact LieModule.Weight.ext fun z ↦ by
-    simpa using (eq_neg_of_add_eq_zero_right (congrFun h0 z)).symm
+  refine (hΦ.lieSubalgebra H).apply_eq_zero_of_mem_genWeightSpaceSpan_of_add_ne_zero hx hy ?_
+  rintro _ ⟨α, hα, rfl⟩ _ ⟨β, hβ, rfl⟩ h0
+  have hβα : β = -α := Subtype.ext <| by
+    rw [IsKilling.val_neg_root]
+    exact Weight.ext fun z ↦ eq_neg_of_add_eq_zero_right (congrFun h0 z)
+  exact h α hα (hβα ▸ hβ)
 
 variable (b : (IsKilling.rootSystem H).Base)
 
@@ -930,7 +920,7 @@ nondegenerate invariant form. -/
 theorem orthogonal_positiveNilradical_eq_borelSubalgebra (hΦ : Φ.lieInvariant L)
     (hnd : Φ.SeparatingRight) :
     Φ.orthogonal (positiveNilradical H b).toSubmodule = (borelSubalgebra H b).toSubmodule := by
-  refine le_antisymm (fun x hx ↦ ?_) fun x hx y hy ↦
+  refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦ LinearMap.BilinForm.mem_orthogonal_iff.2 fun y hy ↦
     hΦ.apply_eq_zero_of_mem_positiveNilradical_of_mem_borelSubalgebra b hy hx
   -- The component `g` of `x` in the negative nilradical is orthogonal to the whole of `L`.
   obtain ⟨g, hg, y, hy, rfl⟩ := exists_mem_negativeNilradical_add_mem_borelSubalgebra H b x

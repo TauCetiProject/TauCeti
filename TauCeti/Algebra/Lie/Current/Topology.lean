@@ -171,8 +171,8 @@ theorem continuous_linearMap [Module.Finite R L] {L' : Type*} [AddCommGroup L'] 
   rw [ContinuousAt, map_zero, (hasBasis_nhds_zero R L).tendsto_iff (hasBasis_nhds_zero R L')]
   exact fun N _ ↦ ⟨N - M, trivial, fun u hu ↦ by simpa using hM _ u hu⟩
 
-/-- The order topology is Hausdorff over a free coefficient module. -/
-instance instT2Space [Module.Free R L] : T2Space (currentAlgebra R L) := by
+/-- The order topology is Hausdorff over a projective coefficient module. -/
+instance instT2Space [Module.Projective R L] : T2Space (currentAlgebra R L) := by
   refine IsTopologicalAddGroup.t2Space_of_zero_sep fun u hu ↦ ?_
   have hu' : u ∉ ⨅ N, orderSubmodule R L N := by simpa using hu
   obtain ⟨N, hN⟩ : ∃ N, u ∉ orderSubmodule R L N := by

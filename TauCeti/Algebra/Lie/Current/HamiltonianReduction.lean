@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Current.AffinePoisson
 public import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
 public import TauCeti.Algebra.Lie.Weights.Borel
 public import TauCeti.RingTheory.Poisson.Reduction
+import TauCeti.Topology.Algebra.Algebra.Subalgebra
 import TauCeti.Topology.Algebra.Ring.Ideal
 
 /-!
@@ -168,6 +169,7 @@ theorem self_mem_levelSet : A₀ ∈ levelSet κ 𝔫 A₀ := by
 `d + A₀ dt` exactly when every coefficient of `A - A₀` is orthogonal to `𝔫`. -/
 theorem mem_levelSet_iff_forall_coeff :
     A ∈ levelSet κ 𝔫 A₀ ↔ ∀ n, ∀ x ∈ 𝔫, κ (coeff k L n (A - A₀)) x = 0 := by
+  rw [mem_levelSet_iff]
   refine ⟨fun h n x hx ↦ ?_, fun h x hx ↦ ?_⟩
   · simpa [residueProductPairing_single_tmul_right] using
       h _ (LieSubalgebra.tmul_mem_baseChange (HahnSeries.single (-1 - n) 1) hx)
@@ -180,9 +182,10 @@ theorem mem_levelSet_iff_forall_coeff :
     rw [residueProductPairing_apply_eq_coeff_baseChange,
       LinearMap.mem_ker.1 (hle (LieSubalgebra.mem_baseChange_iff.1 hx)), HahnSeries.coeff_zero]
 
-/-- **The level set is an affine space.** If `L ⧸ 𝔫^⊥` is free, for instance over a field, then
-`d + A dt` lies in the level set through `d + A₀ dt` exactly when `A - A₀` lies in `𝔫^⊥((t))`. -/
-theorem mem_levelSet_iff_sub_mem [Module.Free k (L ⧸ κ.orthogonal 𝔫.toSubmodule)]
+/-- **The level set is an affine space.** If `L ⧸ 𝔫^⊥` is projective, for instance over a field,
+then `d + A dt` lies in the level set through `d + A₀ dt` exactly when `A - A₀` lies in
+`𝔫^⊥((t))`. -/
+theorem mem_levelSet_iff_sub_mem [Module.Projective k (L ⧸ κ.orthogonal 𝔫.toSubmodule)]
     (hκs : κ.IsSymm) :
     A ∈ levelSet κ 𝔫 A₀ ↔ A - A₀ ∈ (κ.orthogonal 𝔫.toSubmodule).baseChange k⸨X⸩ := by
   simp only [mem_levelSet_iff_forall_coeff, mem_baseChange_iff_forall_coeff_mem,
@@ -213,23 +216,25 @@ theorem levelIdeal_def :
 /-- The ideal of the level set is closed. -/
 theorem isClosed_levelIdeal :
     IsClosed (levelIdeal b κ 𝔫 A₀ : Set (LaurentCoordinateAlgebra ι k)) := by
-  rw [levelIdeal_def, Ideal.coe_closure]
-  exact isClosed_closure
+  rw [levelIdeal_def]
+  exact Ideal.isClosed_coe_closure _
 
 variable {κ 𝔫 A₀}
 
 /-- The constraint functions of the currents in `𝔫` lie in the ideal of the level set. -/
 theorem constraint_mem_levelIdeal {x : currentAlgebra k L} (hx : x ∈ 𝔫.baseChange k⸨X⸩) :
-    constraint b κ A₀ x ∈ levelIdeal b κ 𝔫 A₀ :=
-  subset_closure (Ideal.subset_span ⟨x, hx, rfl⟩)
+    constraint b κ A₀ x ∈ levelIdeal b κ 𝔫 A₀ := by
+  rw [levelIdeal_def]
+  exact Ideal.le_closure _ (Ideal.subset_span ⟨x, hx, rfl⟩)
 
 /-- The ideal of the level set is the least closed ideal containing the constraint functions of the
 currents in `𝔫`. -/
 theorem levelIdeal_le_iff {J : Ideal (LaurentCoordinateAlgebra ι k)}
     (hJ : IsClosed (J : Set (LaurentCoordinateAlgebra ι k))) :
-    levelIdeal b κ 𝔫 A₀ ≤ J ↔ ∀ x ∈ 𝔫.baseChange k⸨X⸩, constraint b κ A₀ x ∈ J :=
-  ⟨fun h _ hx ↦ h (constraint_mem_levelIdeal b hx), fun h ↦
-    closure_minimal (Ideal.span_le.2 (Set.image_subset_iff.2 h)) hJ⟩
+    levelIdeal b κ 𝔫 A₀ ≤ J ↔ ∀ x ∈ 𝔫.baseChange k⸨X⸩, constraint b κ A₀ x ∈ J := by
+  rw [levelIdeal_def, Ideal.closure_le_iff hJ, Ideal.span_le, Set.subset_def,
+    Set.forall_mem_image]
+  simp only [SetLike.mem_coe]
 
 /-- **The zeros of the ideal of the level set** are the connections in the level set. -/
 theorem levelIdeal_le_ker_evalConnection_iff {A : currentAlgebra k L} :
@@ -244,7 +249,7 @@ theorem levelIdeal_le_ker_evalConnection_iff {A : currentAlgebra k L} :
 theorem evalConnection_eq_zero_of_mem_levelIdeal {A : currentAlgebra k L}
     (hA : A ∈ levelSet κ 𝔫 A₀) {g : LaurentCoordinateAlgebra ι k}
     (hg : g ∈ levelIdeal b κ 𝔫 A₀) : evalConnection b κ A g = 0 :=
-  (levelIdeal_le_ker_evalConnection_iff b).2 hA hg
+  RingHom.mem_ker.1 ((levelIdeal_le_ker_evalConnection_iff b).2 hA hg)
 
 variable (κ 𝔫 A₀) in
 /-- The ideal of the level set is proper. -/
@@ -257,7 +262,7 @@ theorem levelIdeal_eq_of_mem_levelSet {A : currentAlgebra k L} (hA : A ∈ level
     levelIdeal b κ 𝔫 A = levelIdeal b κ 𝔫 A₀ := by
   rw [levelIdeal_def, levelIdeal_def, Set.image_congr fun x hx ↦ ?_]
   have h : residueProductPairing k L κ A x = residueProductPairing k L κ A₀ x := by
-    simpa [sub_eq_zero] using hA x hx
+    simpa [sub_eq_zero] using mem_levelSet_iff.1 hA x hx
   simp [constraint_apply, h]
 
 /-! ### Coisotropy and the gauge action -/
@@ -303,6 +308,7 @@ theorem isCoisotropic_levelIdeal_iff_add_mem_levelSet {A : currentAlgebra k L}
       ∀ x ∈ 𝔫.baseChange k⸨X⸩,
         A + (vectorFieldDerivation k L 1 x + ⁅A, x⁆) ∈ levelSet κ 𝔫 A₀ := by
   rw [isCoisotropic_levelIdeal_iff b hκ hκs hA]
+  simp only [mem_levelSet_iff] at hA ⊢
   refine forall₂_congr fun x _ ↦ forall₂_congr fun y hy ↦ ?_
   simp only [add_sub_right_comm, map_add, LinearMap.add_apply, hA y hy, zero_add]
 
@@ -334,7 +340,8 @@ def evalReduced {A : currentAlgebra k L} (hA : A ∈ levelSet κ 𝔫 A₀) :
     (affinePoisson b hκ hκs).ReducedAlgebra (levelIdeal b κ 𝔫 A₀) →ₐ[k] k :=
   Ideal.Quotient.liftₐ _ ((evalConnection b κ A).comp (Subalgebra.val _)) fun g hg ↦ by
     rw [AlgHom.comp_apply]
-    exact evalConnection_eq_zero_of_mem_levelIdeal b hA hg
+    exact evalConnection_eq_zero_of_mem_levelIdeal b hA
+      ((affinePoisson b hκ hκs).mem_under_normalizer_iff.1 hg)
 
 /-- The value of the class of a function is the value of the function. -/
 @[simp]
@@ -345,13 +352,21 @@ theorem evalReduced_mk {A : currentAlgebra k L} (hA : A ∈ levelSet κ 𝔫 A�
   -- `Ideal.Quotient.liftₐ` evaluates at a class through the underlying ring homomorphism.
   exact (Ideal.Quotient.liftₐ_apply _ _ _ _).trans (Ideal.Quotient.lift_mk _ _ _)
 
+/-- Evaluation of the reduced algebra at a connection in the level set is continuous, for any
+topology on the coefficients. -/
+theorem continuous_evalReduced [TopologicalSpace k] {A : currentAlgebra k L}
+    (hA : A ∈ levelSet κ 𝔫 A₀) : Continuous (evalReduced b hκ hκs hA) := by
+  refine (QuotientRing.isOpenQuotientMap_mk _).isQuotientMap.continuous_iff.2 ?_
+  simp only [Function.comp_def, evalReduced_mk]
+  exact (continuous_evalConnection b κ A).comp continuous_subtypeVal
+
 /-- The reduced algebra of a level set is nonzero. -/
-theorem nontrivial_reducedAlgebra_levelIdeal [Nontrivial k] :
+instance nontrivial_reducedAlgebra_levelIdeal [Nontrivial k] :
     Nontrivial ((affinePoisson b hκ hκs).ReducedAlgebra (levelIdeal b κ 𝔫 A₀)) :=
   (evalReduced b hκ hκs (self_mem_levelSet κ 𝔫 A₀) : _ →+* k).domain_nontrivial
 
 /-- The reduced algebra of a level set is Hausdorff. -/
-theorem t2Space_reducedAlgebra_levelIdeal :
+instance t2Space_reducedAlgebra_levelIdeal :
     T2Space ((affinePoisson b hκ hκs).ReducedAlgebra (levelIdeal b κ 𝔫 A₀)) :=
   PoissonBracket.t2Space_reducedAlgebra _ _ (isClosed_levelIdeal b κ 𝔫 A₀)
 

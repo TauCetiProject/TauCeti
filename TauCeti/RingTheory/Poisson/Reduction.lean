@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Ring.Ideal
 public import TauCeti.RingTheory.Derivation.Quotient.Basic
 public import TauCeti.RingTheory.Poisson.Basic
 import TauCeti.Topology.Algebra.Algebra.Subalgebra
+import TauCeti.Topology.Algebra.Ring.Ideal
 
 /-!
 # Reduction of Poisson brackets by ideals
@@ -44,11 +45,14 @@ the bracket is jointly continuous, so is the reduced bracket for the quotient to
 ## Main results
 
 * `TauCeti.PoissonBracket.reduction_mk_mk`: the bracket of classes is the class of the bracket.
+* `TauCeti.PoissonBracket.isPoissonHom_quotient_iff`,
+  `TauCeti.PoissonBracket.isPoissonHom_reduction_iff`: a homomorphism out of the quotient, or out of
+  the reduced algebra, is Poisson exactly when its composite with the projection is.
 * `TauCeti.PoissonBracket.mem_normalizer_span_iff`,
   `TauCeti.PoissonBracket.mem_normalizer_closure_span_iff`: membership in the normalizer is tested
   on generators, or on topological generators.
-* `TauCeti.PoissonBracket.isCoisotropic_iff_le_normalizer`: coisotropic ideals are those contained
-  in their normalizers.
+* `TauCeti.PoissonBracket.isCoisotropic_iff_subset_normalizer`: coisotropic ideals are those
+  contained in their normalizers.
 * `TauCeti.PoissonBracket.continuous_reduction`: joint continuity of the reduced bracket.
 
 ## References
@@ -61,7 +65,8 @@ public section
 
 namespace TauCeti.PoissonBracket
 
-variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (π : PoissonBracket R A)
+variable {R A B : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+  (π : PoissonBracket R A) {ρ : PoissonBracket R B}
 
 /-! ### Subalgebras and quotients -/
 
@@ -84,6 +89,13 @@ theorem coe_restrict_apply (S : Subalgebra R A) (hS : ∀ a ∈ S, ∀ b ∈ S, 
 theorem isPoissonHom_val (S : Subalgebra R A) (hS : ∀ a ∈ S, ∀ b ∈ S, π a b ∈ S) :
     IsPoissonHom (π.restrict S hS) π S.val :=
   isPoissonHom_iff.2 fun _ _ ↦ by simp
+
+/-- A homomorphism into a subalgebra which is closed under the bracket is Poisson exactly when its
+composite with the inclusion is. -/
+theorem isPoissonHom_restrict_iff {S : Subalgebra R A} {hS : ∀ a ∈ S, ∀ b ∈ S, π a b ∈ S}
+    {f : B →ₐ[R] S} :
+    IsPoissonHom ρ (π.restrict S hS) f ↔ IsPoissonHom ρ π (S.val.comp f) := by
+  simp [isPoissonHom_iff, Subtype.ext_iff]
 
 section Quotient
 
@@ -126,6 +138,12 @@ theorem quotient_mk_mk (a b : A) :
 /-- The quotient map by a Poisson ideal is a Poisson homomorphism. -/
 theorem isPoissonHom_mkₐ : IsPoissonHom π (π.quotient I hI) (Ideal.Quotient.mkₐ R I) :=
   isPoissonHom_iff.2 fun _ _ ↦ by simp
+
+/-- **The universal property of the quotient bracket**: a homomorphism out of the quotient by a
+Poisson ideal is Poisson exactly when its composite with the quotient map is. -/
+theorem isPoissonHom_quotient_iff {f : A ⧸ I →ₐ[R] B} :
+    IsPoissonHom (π.quotient I hI) ρ f ↔ IsPoissonHom π ρ (f.comp (Ideal.Quotient.mkₐ R I)) := by
+  simp [isPoissonHom_iff, Ideal.Quotient.mk_surjective.forall]
 
 end Quotient
 
@@ -189,7 +207,7 @@ def IsCoisotropic : Prop := ∀ a ∈ I, ∀ b ∈ I, π a b ∈ I
 theorem isCoisotropic_iff : π.IsCoisotropic I ↔ ∀ a ∈ I, ∀ b ∈ I, π a b ∈ I := .rfl
 
 /-- An ideal is coisotropic exactly when it is contained in its normalizer. -/
-theorem isCoisotropic_iff_le_normalizer :
+theorem isCoisotropic_iff_subset_normalizer :
     π.IsCoisotropic I ↔ (I : Set A) ⊆ π.normalizer I :=
   ⟨fun h b hb a ha ↦ h a ha b hb, fun h a ha _ hb ↦ h hb a ha⟩
 
@@ -197,7 +215,7 @@ variable {π} in
 /-- The elements of a coisotropic ideal lie in its normalizer. -/
 theorem IsCoisotropic.mem_normalizer (h : π.IsCoisotropic I) {b : A} (hb : b ∈ I) :
     b ∈ π.normalizer I :=
-  π.isCoisotropic_iff_le_normalizer.1 h hb
+  π.isCoisotropic_iff_subset_normalizer.1 h hb
 
 /-- Coisotropy can be tested on generators of the ideal. -/
 theorem isCoisotropic_span_iff {s : Set A} :
@@ -227,8 +245,8 @@ variable [IsTopologicalRing A]
 the elements of the closure. -/
 private theorem apply_mem_closure (hπ : ∀ a, Continuous (π a)) {b : A}
     (h : ∀ a ∈ I, π a b ∈ I.closure) {a : A} (ha : a ∈ I.closure) : π a b ∈ I.closure := by
-  have hc : IsClosed {a | π b a ∈ I.closure} :=
-    (I.coe_closure ▸ isClosed_closure : IsClosed (I.closure : Set A)).preimage (hπ b)
+  have hc : IsClosed {a | π b a ∈ I.closure} := I.isClosed_coe_closure.preimage (hπ b)
+  rw [← SetLike.mem_coe, Ideal.coe_closure] at ha
   rw [← π.apply_skew]
   exact neg_mem (hc.closure_subset_iff.2 (fun a ha ↦ by
     simpa [← π.apply_skew a b] using h a ha) ha)
@@ -237,7 +255,7 @@ private theorem apply_mem_closure (hπ : ∀ a, Continuous (π a)) {b : A}
 ideal can be tested on topological generators of the ideal. -/
 theorem mem_normalizer_closure_span_iff (hπ : ∀ a, Continuous (π a)) {s : Set A} {b : A} :
     b ∈ π.normalizer (Ideal.span s).closure ↔ ∀ a ∈ s, π a b ∈ (Ideal.span s).closure :=
-  have hs : s ⊆ (Ideal.span s).closure := Ideal.subset_span.trans subset_closure
+  have hs : s ⊆ (Ideal.span s).closure := Ideal.span_le.1 (Ideal.le_closure _)
   ⟨fun h a ha ↦ h a (hs ha),
     fun h _ ha ↦ π.apply_mem_closure hπ (fun _ ↦ π.apply_mem_of_mem_span hs h) ha⟩
 
@@ -246,7 +264,7 @@ on topological generators of the ideal. -/
 theorem isCoisotropic_closure_span_iff (hπ : ∀ a, Continuous (π a)) {s : Set A} :
     π.IsCoisotropic (Ideal.span s).closure ↔
       ∀ a ∈ s, ∀ b ∈ s, π a b ∈ (Ideal.span s).closure := by
-  have hs : s ⊆ (Ideal.span s).closure := Ideal.subset_span.trans subset_closure
+  have hs : s ⊆ (Ideal.span s).closure := Ideal.span_le.1 (Ideal.le_closure _)
   refine ⟨fun h a ha b hb ↦ h a (hs ha) b (hs hb), fun h a ha b hb ↦ ?_⟩
   refine (π.mem_normalizer_closure_span_iff hπ).2 (fun a ha ↦ ?_) a ha
   rw [← π.apply_skew]
@@ -266,13 +284,18 @@ variable (I : Ideal A)
 coisotropic ideal it is `N(I) / I`. -/
 abbrev ReducedAlgebra : Type _ := π.normalizer I ⧸ I.under (π.normalizer I)
 
+variable {I} in
+/-- The ideal `I ∩ N(I)` of the normalizer consists of the elements which lie in `I`. -/
+theorem mem_under_normalizer_iff {b : π.normalizer I} :
+    b ∈ I.under (π.normalizer I) ↔ (b : A) ∈ I := by
+  rw [Ideal.mem_under, Subalgebra.algebraMap_apply]
+
 /-- **The reduced Poisson bracket** on `N(I) / (I ∩ N(I))`, with `{[a], [b]} = [{a, b}]`. -/
 def reduction : PoissonBracket R (π.ReducedAlgebra I) :=
   (π.restrict (π.normalizer I) fun _ ha _ ↦ π.apply_mem_normalizer ha).quotient _
     fun a b hb ↦ by
-      rw [Ideal.mem_comap, Subalgebra.algebraMap_apply] at hb ⊢
-      rw [coe_restrict_apply]
-      rw [← π.apply_skew]
+      rw [mem_under_normalizer_iff] at hb ⊢
+      rw [coe_restrict_apply, ← π.apply_skew]
       exact neg_mem (a.property b hb)
 
 /-- The reduced bracket of two classes is the class of the bracket. -/
@@ -283,6 +306,20 @@ theorem reduction_mk_mk (a b : π.normalizer I) :
   rw [reduction, quotient_mk_mk]
   congr 1
   exact Subtype.ext (π.coe_restrict_apply _ _ a b)
+
+/-- The projection from the normalizer to the reduced algebra is a Poisson homomorphism. -/
+theorem isPoissonHom_mkₐ_reduction :
+    IsPoissonHom (π.restrict (π.normalizer I) fun _ ha _ ↦ π.apply_mem_normalizer ha)
+      (π.reduction I) (Ideal.Quotient.mkₐ R _) :=
+  π.restrict _ _ |>.isPoissonHom_mkₐ _ _
+
+/-- **The universal property of the reduced bracket**: a homomorphism out of the reduced algebra is
+Poisson exactly when its composite with the projection from the normalizer is. -/
+theorem isPoissonHom_reduction_iff {f : π.ReducedAlgebra I →ₐ[R] B} :
+    IsPoissonHom (π.reduction I) ρ f ↔
+      IsPoissonHom (π.restrict (π.normalizer I) fun _ ha _ ↦ π.apply_mem_normalizer ha) ρ
+        (f.comp (Ideal.Quotient.mkₐ R _)) :=
+  π.restrict _ _ |>.isPoissonHom_quotient_iff _ _
 
 /-- A jointly continuous Poisson bracket induces a jointly continuous bracket on the reduced
 algebra. -/
@@ -298,8 +335,10 @@ theorem continuous_reduction [TopologicalSpace A] [IsTopologicalRing A]
 /-- The reduced algebra of a closed ideal is Hausdorff. -/
 theorem t2Space_reducedAlgebra [TopologicalSpace A] [IsTopologicalRing A]
     (hI : IsClosed (I : Set A)) : T2Space (π.ReducedAlgebra I) :=
+  have h : (I.under (π.normalizer I) : Set (π.normalizer I)) = Subtype.val ⁻¹' (I : Set A) :=
+    Set.ext fun _ ↦ π.mem_under_normalizer_iff
   have : IsClosed (I.under (π.normalizer I) : Set (π.normalizer I)) :=
-    hI.preimage continuous_subtypeVal
+    h ▸ hI.preimage continuous_subtypeVal
   have : T3Space (π.ReducedAlgebra I) := Submodule.t3_quotient_of_isClosed _
   inferInstance
 

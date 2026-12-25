@@ -68,7 +68,7 @@ theorem isInducing_tensorProductToHahnModule :
 
 /-- Tensor currents embed uniformly into vector-valued Laurent series. In particular, this
 comparison preserves and reflects Cauchy filters. -/
-theorem isUniformEmbedding_tensorProductToHahnModule [Module.Free R V] :
+theorem isUniformEmbedding_tensorProductToHahnModule [Module.Projective R V] :
     IsUniformEmbedding (_root_.HahnModule.tensorProductToHahnModule ℤ R V) where
   toIsUniformInducing := AddMonoidHom.isUniformInducing_of_isInducing
     (isInducing_tensorProductToHahnModule R V)

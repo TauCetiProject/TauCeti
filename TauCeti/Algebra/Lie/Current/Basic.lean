@@ -39,7 +39,7 @@ needed for these statements: in infinite dimension, the tensor product still onl
 contains finite sums of scalar series times vectors. It need not contain every
 `L`-valued Laurent series. When `L` is finite, free or not, every coefficient family vanishing
 below some order is the coefficient family of a current. The coefficients also detect the currents
-`W((t))` in a submodule `W` with free quotient `L ⧸ W`.
+`W((t))` in a submodule `W` with projective quotient `L ⧸ W`.
 
 Polynomial currents embed through `LieAlgebra.ExtendScalars.map` and the existing
 Laurent-polynomial inclusion. Their coefficients agree with Mathlib's
@@ -130,9 +130,9 @@ theorem _root_.HahnModule.coeff_tensorProductToHahnModule {V : Type*}
   | add u v hu hv =>
     simp only [map_add, HahnModule.of_symm_add, HahnSeries.coeff_add, hu, hv]
 
-/-- Coefficients determine a formal current over a free coefficient module. -/
+/-- Coefficients determine a formal current over a projective coefficient module. -/
 @[ext]
-theorem ext [Module.Free R L] {u v : currentAlgebra R L}
+theorem ext [Module.Projective R L] {u v : currentAlgebra R L}
     (h : ∀ n, coeff R L n u = coeff R L n v) : u = v := by
   apply HahnModule.tensorProductToHahnModule_injective
   ext n
@@ -149,8 +149,8 @@ theorem coeff_baseChange {V : Type*} [AddCommGroup V] [Module R V] (f : L →ₗ
 
 variable {R L} in
 /-- A formal current lies in the extension of scalars of a submodule `W` exactly when all its
-coefficients lie in `W`, provided that `L ⧸ W` is free. -/
-theorem mem_baseChange_iff_forall_coeff_mem {W : Submodule R L} [Module.Free R (L ⧸ W)]
+coefficients lie in `W`, provided that `L ⧸ W` is projective. -/
+theorem mem_baseChange_iff_forall_coeff_mem {W : Submodule R L} [Module.Projective R (L ⧸ W)]
     {u : currentAlgebra R L} : u ∈ W.baseChange R⸨X⸩ ↔ ∀ n, coeff R L n u ∈ W := by
   rw [← W.ker_mkQ, ← LinearMap.ker_baseChange_of_surjective _ _ W.mkQ_surjective,
     LinearMap.mem_ker]
@@ -209,9 +209,9 @@ theorem orderSubmodule_antitone : Antitone (orderSubmodule R L) := by
   rintro u ⟨f, x, hf, rfl⟩
   exact tmul_mem_orderSubmodule R L M ((WithTop.coe_le_coe.mpr hMN).trans hf) x
 
-/-- The order filtration is separated over a free coefficient module. -/
+/-- The order filtration is separated over a projective coefficient module. -/
 @[simp]
-theorem iInf_orderSubmodule [Module.Free R L] :
+theorem iInf_orderSubmodule [Module.Projective R L] :
     ⨅ N, orderSubmodule R L N = ⊥ := by
   apply le_antisymm _ bot_le
   intro u hu
