@@ -10,6 +10,7 @@ public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Data.Set.Card
 import TauCeti.Data.Nat.Set
 import TauCeti.Data.Set.Function
+import TauCeti.Data.Set.Pairwise
 import TauCeti.Data.Set.Prod
 import TauCeti.Logic.Function.Fiber
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -34,6 +35,9 @@ repeat each term `n` times, such as the singular values of a block sum of `n` co
 
 The range of a family has at most as many elements as its index type (`Set.encard_range_le`).
 
+A pair `(m, n)` in `ℕ∞` is the pair of cardinalities of a set and of its complement exactly when
+`m + n = ENat.card α` (`Set.exists_encard_eq_and_encard_compl_eq_iff`).
+
 Adding a fresh element to a set removes one element from its complement
 (`Set.encard_compl_insert_add_one`), and removing two distinct elements of a finite set lowers its
 `Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`). A set of naturals containing `0` has one more
@@ -46,7 +50,11 @@ by the arguments that `φ` maps into that fibre, provided `φ` is injective on t
 and the fibre of `Sigma.fst` over `x` has `encard` equal to `ENat.card (Y x)`
 (`Set.encard_setOf_sigma_fst_eq`). For a map injective on `s`, the fibre of `s` over `y` has
 one element when `y` is a value of the map on `s` and none otherwise
-(`Set.InjOn.encard_inter_preimage_singleton`).
+(`Set.InjOn.encard_inter_preimage_singleton`). When the fibre is covered by pairwise disjoint
+subsets of `s` on each of which the map is injective and takes the value `y`, it has as many
+elements as there are subsets (`Set.encard_inter_preimage_singleton_eq_of_cover`). In particular,
+a set covered by pairwise disjoint nonempty subsets with at most one element each has as many
+elements as there are subsets (`Set.encard_eq_of_pairwiseDisjoint_subsingleton_cover`).
 
 A property read off the same function on both copies of `ι` in `ι ⊕ ι` holds on twice as many
 indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordinate of `α × β` holds
@@ -124,7 +132,11 @@ finite set `T` has cardinality `(if P then 1 else 0) + ∑ a ∈ hT.toFinset, (S
 (`Set.ncard_nil_union_biUnion_cons`).
 
 The preimage of a finite set `S` with finite fibres is counted fibrewise as
-`∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`).
+`∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`), and
+so are the points of a set `s` over `S`
+(`Set.ncard_inter_preimage_eq_sum_ncard_inter_preimage_singleton`). When
+the points of a set `s` over each point of a set `t` number `k`, those over `t` number
+`k * #t` (`Set.ncard_inter_preimage_eq_mul_ncard`).
 
 The `Set.encard` of a union of pairwise disjoint sets indexed by a finset is the sum of their
 `Set.encard`s (`Finset.set_encard_biUnion`), the equality case of Mathlib's
@@ -178,6 +190,38 @@ theorem encard_compl_insert_add_one {α : Type*} {s : Set α} {x : α} (hx : x �
     (insert x s)ᶜ.encard + 1 = sᶜ.encard := by
   rw [← encard_sdiff_singleton_add_one (mem_compl hx), insert_eq, compl_union, sdiff_eq,
     inter_comm]
+
+/-- **Cardinalities of a set and of its complement.** A pair `(m, n)` of extended natural numbers
+is the pair of cardinalities of some set and of its complement exactly when `m + n` is the
+cardinality of the type. -/
+theorem exists_encard_eq_and_encard_compl_eq_iff {α : Type*} {m n : ℕ∞} :
+    (∃ s : Set α, s.encard = m ∧ sᶜ.encard = n) ↔ m + n = ENat.card α := by
+  refine ⟨fun ⟨s, hs, hsc⟩ => hs ▸ hsc ▸ encard_add_encard_compl s, fun h => ?_⟩
+  -- When `m` is finite, take a set of `m` elements; its complement then has `n` elements.
+  have hfin : ∀ {m n : ℕ∞}, m ≠ ⊤ → m + n = ENat.card α →
+      ∃ s : Set α, s.encard = m ∧ sᶜ.encard = n := by
+    intro m n hm h
+    obtain ⟨s, -, hs⟩ :=
+      exists_subset_encard_eq (le_self_add.trans_eq (h.trans (encard_univ α).symm))
+    refine ⟨s, hs, (ENat.addLECancellable_of_ne_top hm).inj_right.1 ?_⟩
+    rw [h, ← hs, encard_add_encard_compl]
+  rcases ne_or_eq m ⊤ with hm | rfl
+  · exact hfin hm h
+  rcases ne_or_eq n ⊤ with hn | rfl
+  · obtain ⟨t, ht, htc⟩ := hfin hn ((add_comm n ⊤).trans h)
+    exact ⟨tᶜ, htc, by rw [compl_compl, ht]⟩
+  -- Both are infinite: split the image of an embedding of `ℕ` into even and odd places.
+  have : _root_.Infinite α := ENat.card_eq_top.1 (by simpa using h.symm)
+  let f := _root_.Infinite.natEmbedding α
+  have hinj (k : ℕ) : Function.Injective fun i : ℕ => f (2 * i + k) :=
+    f.injective.comp fun i j hij => by simpa using hij
+  refine ⟨range fun i => f (2 * i + 0), ?_, top_le_iff.1 ?_⟩
+  · rw [(hinj 0).encard_range, ENat.card_eq_top_of_infinite]
+  · rw [← ENat.card_eq_top_of_infinite (α := ℕ), ← (hinj 1).encard_range]
+    refine encard_le_encard ?_
+    rintro _ ⟨i, rfl⟩ ⟨j, hij⟩
+    have := f.injective hij
+    omega
 
 /-- Removing two distinct elements of a finite set lowers its cardinality by two. -/
 theorem ncard_sdiff_pair_add_two {α : Type*} {s : Set α} {x y : α} (hxy : x ≠ y) (hx : x ∈ s)
@@ -663,15 +707,77 @@ theorem InjOn.encard_inter_preimage_singleton {α β : Type*} {f : α → β} {s
   rw [← (hf.mono inter_subset_left).encard_image, image_inter_preimage]
   by_cases hy : y ∈ f '' s <;> simp [hy]
 
+/-- **Counting a fibre by a cover.** If the solutions of `f t = y` in `s` are covered by pairwise
+disjoint sets `U x ⊆ s`, `x ∈ Z`, on each of which `f` is injective and takes the value `y`, then
+there are as many solutions as points of `Z`. -/
+theorem encard_inter_preimage_singleton_eq_of_cover {ι α β : Type*} {f : α → β} {s : Set α}
+    {Z : Set ι} {U : ι → Set α} {y : β} (hUs : ∀ x ∈ Z, U x ⊆ s)
+    (hinj : ∀ x ∈ Z, InjOn f (U x)) (hU : Z.PairwiseDisjoint U) (hy : ∀ x ∈ Z, y ∈ f '' U x)
+    (hcov : ∀ t ∈ s, f t = y → ∃ x ∈ Z, t ∈ U x) : (s ∩ f ⁻¹' {y}).encard = Z.encard := by
+  rcases Z.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
+  · simpa [eq_empty_iff_forall_notMem] using hcov
+  have : Nonempty α := (hy x₀ hx₀).nonempty
+  choose! φ hφU hφy using hy
+  have hbij : BijOn φ Z (s ∩ f ⁻¹' {y}) :=
+    hU.bijOn (fun x hx ↦ ⟨hUs x hx (hφU x hx), hφy x hx⟩) hφU
+      (fun x hx t ht htx ↦ hinj x hx htx (hφU x hx) (ht.2.trans (hφy x hx).symm))
+      fun t ht ↦ hcov t ht.1 ht.2
+  rw [← hbij.image_eq, hbij.injOn.encard_image]
+
+/-- **Counting a set by a cover by singletons.** If `s` is covered by pairwise disjoint sets
+`U x ⊆ s`, `x ∈ Z`, each with exactly one element, then `s` has as many elements as `Z`. -/
+theorem encard_eq_of_pairwiseDisjoint_subsingleton_cover {ι α : Type*} {s : Set α} {Z : Set ι}
+    {U : ι → Set α} (hUs : ∀ x ∈ Z, U x ⊆ s) (hsub : ∀ x ∈ Z, (U x).Subsingleton)
+    (hU : Z.PairwiseDisjoint U) (hne : ∀ x ∈ Z, (U x).Nonempty)
+    (hcov : ∀ t ∈ s, ∃ x ∈ Z, t ∈ U x) : s.encard = Z.encard := by
+  simpa using encard_inter_preimage_singleton_eq_of_cover (f := fun _ : α ↦ ()) (y := ()) hUs
+    (fun x hx ↦ (hsub x hx).injOn _) hU (fun x hx ↦ let ⟨t, ht⟩ := hne x hx; ⟨t, ht, rfl⟩)
+    fun t ht _ ↦ hcov t ht
+
+/-- The number of points of `s` over a finite set `S`, with finitely many over each point of `S`,
+is the sum over `S` of the numbers of points of `s` over each point. -/
+theorem ncard_inter_preimage_eq_sum_ncard_inter_preimage_singleton {α β : Type*} (f : α → β)
+    (s : Set α) {S : Set β} (hS : S.Finite) (hf : ∀ y ∈ S, (s ∩ f ⁻¹' {y}).Finite) :
+    (s ∩ f ⁻¹' S).ncard = ∑ y ∈ hS.toFinset, (s ∩ f ⁻¹' {y}).ncard := by
+  have hpair : S.PairwiseDisjoint fun y ↦ s ∩ f ⁻¹' {y} := fun y _ z _ hyz ↦
+    (Disjoint.preimage f (disjoint_singleton.2 hyz)).mono inter_subset_right inter_subset_right
+  rw [← Set.biUnion_preimage_singleton f S, inter_iUnion₂, hS.ncard_biUnion hf hpair,
+    finsum_mem_eq_finite_toFinset_sum _ hS]
+
 /-- The cardinality of the preimage of a finite set `S` with finite fibres is the sum of the
 cardinalities of the fibres over `S`. -/
 theorem ncard_preimage_eq_sum_ncard_preimage_singleton {α β : Type*} (f : α → β)
     {S : Set β} (hS : S.Finite) (hf : ∀ y ∈ S, (f ⁻¹' {y}).Finite) :
     (f ⁻¹' S).ncard = ∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard := by
-  have hpair : S.PairwiseDisjoint fun y => f ⁻¹' {y} := fun y _ z _ hyz =>
-    Disjoint.preimage f (disjoint_singleton.2 hyz)
-  rw [← Set.biUnion_preimage_singleton f S, hS.ncard_biUnion hf hpair,
-    finsum_mem_eq_finite_toFinset_sum _ hS]
+  simpa only [univ_inter] using
+    ncard_inter_preimage_eq_sum_ncard_inter_preimage_singleton f univ hS (by simpa using hf)
+
+/-- If the points of `s` over each point of a set `t` number `k`, then the points of `s` over `t`
+number `k * #t`. Both sides are zero when `t` is infinite. -/
+theorem ncard_inter_preimage_eq_mul_ncard {α β : Type*} (f : α → β) (s : Set α) {t : Set β}
+    {k : ℕ} (h : ∀ y ∈ t, (s ∩ f ⁻¹' {y}).ncard = k) :
+    (s ∩ f ⁻¹' t).ncard = k * t.ncard := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · -- A point of `s` over `t` would lie in a finite nonempty fibre, of `ncard` zero.
+    rw [zero_mul]
+    by_contra hne
+    obtain ⟨x, hxs, hxt⟩ := nonempty_of_ncard_ne_zero hne
+    have hfin := (finite_of_ncard_ne_zero hne).subset
+      (inter_subset_inter_right s (preimage_mono (singleton_subset_iff.mpr hxt)))
+    exact ((ncard_pos hfin).mpr ⟨x, hxs, rfl⟩).ne' (h _ hxt)
+  have hne (y : β) (hy : y ∈ t) : (s ∩ f ⁻¹' {y}).ncard ≠ 0 := (h y hy).trans_ne hk
+  by_cases ht : t.Finite
+  swap
+  · -- Every point of `t` has a point of `s` over it, so there are infinitely many of these.
+    rw [Infinite.ncard ht, mul_zero]
+    refine Infinite.ncard fun hfin ↦ ht ((hfin.image f).subset fun y hy ↦ ?_)
+    obtain ⟨x, hxs, hxy⟩ := nonempty_of_ncard_ne_zero (hne y hy)
+    rw [mem_preimage, mem_singleton_iff] at hxy
+    exact ⟨x, ⟨hxs, mem_preimage.mpr (hxy ▸ hy)⟩, hxy⟩
+  · rw [ncard_inter_preimage_eq_sum_ncard_inter_preimage_singleton f s ht
+        fun y hy ↦ finite_of_ncard_ne_zero (hne y hy),
+      Finset.sum_congr rfl fun y hy ↦ h y ((Finite.mem_toFinset ht).mp hy), Finset.sum_const,
+      smul_eq_mul, ncard_eq_toFinset_card t ht, mul_comm]
 
 end Set
 

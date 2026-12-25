@@ -11,13 +11,17 @@ public import Mathlib.Analysis.Normed.Ring.Finite
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 
+import TauCeti.Analysis.Normed.Field.Ultra
+
 /-!
 # Distances from roots of unity to one
 
 In an ultrametric normed field, primitive roots of the same order have the same distance
-from one. Factoring the cyclotomic polynomial at one therefore computes a power of that
-distance. In prime order `p`, this gives `‖ζ - 1‖ ^ (p - 1) = ‖p‖`, the identity used to
-compute the radius of cyclotomic translations in p-adic analysis.
+from one, so factoring the cyclotomic polynomial at one computes a power of that distance
+(`IsPrimitiveRoot.norm'_sub_one_eq` and `IsPrimitiveRoot.norm'_sub_one_pow_totient`, in
+`TauCeti.RingTheory.RootsOfUnity.Ultrametric`). In prime order `p`, this gives
+`‖ζ - 1‖ ^ (p - 1) = ‖p‖`, the identity used to compute the radius of cyclotomic translations in
+p-adic analysis.
 
 More generally, the cyclotomic polynomial of order `p ^ (k + 1)` takes the value `p` at one, and
 that of an order other than one and a prime power takes the value one. So a primitive root of
@@ -40,16 +44,17 @@ field it lies in the valuation ring (`TauCeti.mem_integer_of_sq_eq_neg_one`).
 
 ## Main results
 
-* `IsPrimitiveRoot.norm_sub_one_pow_totient`: `‖ζ - 1‖ ^ φ(n)` is the norm of the value of the
-  `n`th cyclotomic polynomial at one.
-* `IsPrimitiveRoot.norm'_sub_one_pow_totient_prime_pow` (in
-  `TauCeti.RingTheory.RootsOfUnity.Ultrametric`): in order `p ^ (k + 1)` it is `‖p‖`.
+* `IsPrimitiveRoot.norm'_sub_one_pow_totient` (in `TauCeti.RingTheory.RootsOfUnity.Ultrametric`):
+  `‖ζ - 1‖ ^ φ(n)` is the norm of the value of the `n`th cyclotomic polynomial at one, and
+  `IsPrimitiveRoot.norm'_sub_one_pow_totient_prime_pow`: in order `p ^ (k + 1)` it is `‖p‖`.
 * `IsPrimitiveRoot.norm_sub_one_eq_one_of_ne_pow`: if `‖p‖ < 1`, a primitive root whose order is
   not a power of `p` lies at distance one from one.
 * `IsPrimitiveRoot.norm_natCast_le_norm_sub_one_pow`: if `‖p‖ < 1`, then
   `‖p‖ ≤ ‖ζ - 1‖ ^ (p - 1)` for every primitive root of order `n ≠ 1`.
 * `IsOfFinOrder.eq_one_of_norm_sub_one_pow_lt`: a root of unity with
   `‖ζ - 1‖ ^ (p - 1) < ‖p‖` is one.
+* `IsOfFinOrder.norm_sub_eq_one_iff`: if `p` is a prime with `‖p‖ < 1`, two roots of unity `x, y`
+  lie at distance `1` if and only if `x ^ p ^ u ≠ y ^ p ^ u` for all `u : ℕ`.
 * `TauCeti.norm_eq_one_of_sq_eq_neg_one`, `TauCeti.mem_integer_of_sq_eq_neg_one`: a square root
   of `-1` has norm one and lies in the valuation ring.
 
@@ -65,48 +70,18 @@ namespace IsPrimitiveRoot
 variable {K : Type*} [NormedField K] [IsUltrametricDist K]
 variable {n : ℕ} [NeZero n] {ζ ξ : K}
 
-/-- Primitive roots of the same nonzero order have equal distance from one in an
-ultrametric normed field. -/
-theorem norm_sub_one_eq (hζ : IsPrimitiveRoot ζ n) (hξ : IsPrimitiveRoot ξ n) :
-    ‖ζ - 1‖ = ‖ξ - 1‖ := by
-  have hle {a b : K} (ha : IsPrimitiveRoot a n) (hb : IsPrimitiveRoot b n) :
-      ‖b - 1‖ ≤ ‖a - 1‖ := by
-    obtain ⟨i, _, rfl⟩ := ha.eq_pow_of_pow_eq_one hb.pow_eq_one
-    have hnorm := (ha.isOfFinOrder (NeZero.ne n)).norm_eq_one
-    simpa using TauCeti.norm_prod_sub_prod_le (s := Finset.range i)
-      (f := fun _ => a) (g := fun _ => (1 : K)) (M := 1)
-      (norm_nonneg (a - 1)) (by simp [hnorm]) (by simp) (by simp)
-  exact le_antisymm (hle hξ hζ) (hle hζ hξ)
-
-/-- Evaluating the cyclotomic polynomial at one computes a power of the distance from
-a primitive root to one. -/
-theorem norm_sub_one_pow_totient (hζ : IsPrimitiveRoot ζ n) :
-    ‖ζ - 1‖ ^ n.totient = ‖(Polynomial.cyclotomic n K).eval 1‖ := by
-  classical
-  rw [Polynomial.cyclotomic_eq_prod_X_sub_primitiveRoots hζ,
-    Polynomial.eval_prod, norm_prod]
-  simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
-  calc
-    ‖ζ - 1‖ ^ n.totient = ∏ _ ∈ primitiveRoots n K, ‖ζ - 1‖ := by
-      rw [Finset.prod_const, hζ.card_primitiveRoots]
-    _ = ∏ ξ ∈ primitiveRoots n K, ‖1 - ξ‖ := by
-      apply Finset.prod_congr rfl
-      intro ξ hξ
-      exact (hζ.norm_sub_one_eq ((mem_primitiveRoots (NeZero.pos n)).mp hξ)).trans
-        (norm_sub_rev ξ 1)
-
 /-- In prime order, the `(p - 1)`st power of the distance from a primitive root to one
 is the norm of `p`. This includes order two and requires no completeness hypothesis. -/
 theorem norm_sub_one_pow_prime_sub_one {p : ℕ} [Fact p.Prime]
     (hζ : IsPrimitiveRoot ζ p) : ‖ζ - 1‖ ^ (p - 1) = ‖(p : K)‖ := by
   simpa [Nat.totient_prime (Fact.out : p.Prime), Polynomial.eval_one_cyclotomic_prime]
-    using hζ.norm_sub_one_pow_totient
+    using hζ.norm'_sub_one_pow_totient (NeZero.ne p)
 
 /-- A primitive root whose order is neither one nor a prime power lies at distance one from
 one, since the cyclotomic polynomial of such an order takes the value one at one. -/
 theorem norm_sub_one_eq_one_of_not_isPrimePow (hζ : IsPrimitiveRoot ζ n) (hn1 : n ≠ 1)
     (hn : ¬IsPrimePow n) : ‖ζ - 1‖ = 1 := by
-  have h := hζ.norm_sub_one_pow_totient
+  have h := hζ.norm'_sub_one_pow_totient (NeZero.ne n)
   rw [Polynomial.eval_one_cyclotomic_of_not_isPrimePow hn1 hn, norm_one] at h
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (Nat.totient_pos.2 (NeZero.pos n)).ne').1 h
 
@@ -161,6 +136,35 @@ theorem IsOfFinOrder.eq_one_of_norm_sub_one_pow_lt {K : Type*} [NormedField K]
   by_contra hne
   exact ((IsPrimitiveRoot.orderOf ζ).norm_natCast_le_norm_sub_one_pow hp hpK
     (by rwa [Ne, orderOf_eq_one_iff])).not_gt h
+
+/-- If a prime `p` has norm less than one in a normed field `K`, then two roots of unity `x, y : K`
+lie at distance `1` if and only if `x ^ p ^ u ≠ y ^ p ^ u` for all `u : ℕ`. The condition on `p`
+makes `K` ultrametric.
+
+Adapted from `New.Selmer.norm_pow_sub_pow_eq_one` in
+`grh/src/New/Congruences/GaloisRepresentations/RowsAndColumnsFromLabels.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem IsOfFinOrder.norm_sub_eq_one_iff {K : Type*} [NormedField K] {p : ℕ} (hp : p.Prime)
+    (hpK : ‖(p : K)‖ < 1) {x y : K} (hx : IsOfFinOrder x) (hy : IsOfFinOrder y) :
+    ‖x - y‖ = 1 ↔ ∀ u : ℕ, x ^ p ^ u ≠ y ^ p ^ u := by
+  have : IsUltrametricDist K :=
+    IsUltrametricDist.isUltrametricDist_of_norm_natCast_le_one hp.one_lt hpK.le
+  have hy0 : y ≠ 0 := hy.isUnit.ne_zero
+  have hpow (n : ℕ) : (x / y) ^ n = 1 ↔ x ^ n = y ^ n := by
+    rw [div_pow, div_eq_one_iff_eq (pow_ne_zero n hy0)]
+  have hnorm : ‖x / y - 1‖ = ‖x - y‖ := by
+    rw [div_sub_one hy0, norm_div, hy.norm_eq_one, div_one]
+  rw [← hnorm]
+  refine ⟨fun h1 u hu ↦ ?_, fun hne ↦ ?_⟩
+  · have h := TauCeti.norm_one_add_pow_prime_pow_sub_one (fun z n _ ↦ norm_pow z n) hp hpK h1.ge u
+    simp [(hpow _).2 hu, h1] at h
+  · have hyu : IsOfFinOrder hy.unit := Units.isOfFinOrder_val.1 hy
+    have hxy : IsOfFinOrder (x / y) := by
+      simpa [div_eq_mul_inv] using hx.mul (Units.isOfFinOrder_val.2 hyu.inv)
+    have : NeZero (orderOf (x / y)) := ⟨hxy.orderOf_pos.ne'⟩
+    exact (IsPrimitiveRoot.orderOf (x / y)).norm_sub_one_eq_one_of_ne_pow hp hpK fun u hu ↦
+      hne u ((hpow _).1 (hu ▸ pow_orderOf_eq_one (x / y)))
 
 namespace TauCeti
 

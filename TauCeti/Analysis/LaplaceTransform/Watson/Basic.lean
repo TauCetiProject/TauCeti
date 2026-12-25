@@ -12,8 +12,8 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.LaplaceTransform.Basic
+import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.LaplaceTransform.Remainder
-import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 
 /-!
@@ -37,7 +37,7 @@ DLMF's sense when `Re α_s` is strictly increasing, which makes `fun s z => z ^ 
 `Asymptotics.IsAsymptoticScale`; on the real line the theorem is stated without that hypothesis,
 and then it is only this family of remainder bounds and the coefficients need not be unique.
 
-The terms are Gamma integrals, `Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos`, so the
+The terms are Laplace transforms of powers, `TauCeti.hasLaplace_cpow_sub_one`, so the
 remainder after `N` terms is the Laplace integral of `q(t) - ∑_{s<N} c_s t^{α_s - 1}`
 (`Asymptotics.integral_cexp_neg_mul_mul_sub_sum_eq`). That integral is `O((re z)^{-Re α_N})` as
 `re z → +∞`, by `TauCeti.isBigO_integral_cexp_neg_mul_smul` of
@@ -96,21 +96,14 @@ theorem integral_cexp_neg_mul_mul_sub_sum_eq {q : ℝ → ℂ} {α c : ℕ → �
     (hz : 0 < z.re) :
     (∫ t in Ioi (0 : ℝ), cexp (-(z * t)) * q t) - ∑ s ∈ range N, z ^ (-α s) • (Gamma (α s) * c s) =
       ∫ t in Ioi (0 : ℝ), cexp (-(z * t)) • (q t - ∑ s ∈ range N, c s * (t : ℂ) ^ (α s - 1)) := by
-  -- the Laplace transforms of `q` and of the Gamma terms `t^{α_s - 1}`
   have hLq : HasLaplace q z (∫ t in Ioi (0 : ℝ), cexp (-(z * t)) * q t) := by
     have hσ' : IntegrableOn (fun t : ℝ => cexp (-(σ : ℂ) * t) • q t) (Ioi 0) :=
       hint.congr_fun (fun t _ => by simp [Complex.real_smul]) measurableSet_Ioi
     exact HasLaplace.intro (integrable_cexp_neg_mul_smul_of_re_le hσ'
       ((ae_restrict_mem measurableSet_Ioi).mono fun _ ht => le_of_lt ht) (by simpa using hσ))
       (setIntegral_congr_fun measurableSet_Ioi fun t _ => by simp)
-  have hLs (s : ℕ) (hs : s < N) :
-      HasLaplace (fun t : ℝ => (t : ℂ) ^ (α s - 1)) z (Gamma (α s) * z ^ (-α s)) := by
-    refine HasLaplace.intro ((integrableOn_cpow_mul_exp_neg_mul_Ioi (hα s hs) hz).congr_fun
-      (fun t _ => by simp [mul_comm]) measurableSet_Ioi) ?_
-    rw [← integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos (hα s hs) hz]
-    exact setIntegral_congr_fun measurableSet_Ioi fun t _ => by simp [mul_comm]
   have hL := (hLq.sub (hasLaplace_sum (u := range N) fun s hs =>
-    (hLs s (mem_range.mp hs)).const_smul (c s))).integral_eq
+    (hasLaplace_cpow_sub_one (hα s (mem_range.mp hs)) hz).const_smul (c s))).integral_eq
   have hsum : ∑ s ∈ range N, z ^ (-α s) • (Gamma (α s) * c s) =
       ∑ s ∈ range N, c s • (Gamma (α s) * z ^ (-α s)) :=
     sum_congr rfl fun s _ => by

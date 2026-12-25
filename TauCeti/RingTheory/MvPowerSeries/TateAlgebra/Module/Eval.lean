@@ -63,6 +63,8 @@ the finite set `𝔽_p`.
 
 * `TauCeti.MvPowerSeries.IsRestrictedFamily.hasSum_familyEval`: in the closed polydisc, the value
   is the sum of the convergent series `∑ₜ xᵗ • a t`.
+* `TauCeti.MvPowerSeries.familyEval_unit`: in one variable, the value at `w` is
+  `∑ₙ wⁿ • a(Xⁿ)`.
 * `TauCeti.MvPowerSeries.norm_familyEval_le`: the value is bounded by any bound of the weighted
   coefficient norms.
 * `TauCeti.MvPowerSeries.IsRestrictedFamily.Gauss.norm_familyEval_le` and
@@ -128,6 +130,12 @@ theorem familyEval_comp_equivMapDomain {τ : Type*} (e : σ ≃ τ) (x : τ → 
     familyEval (x ∘ e) (a ∘ Finsupp.equivMapDomain e) = familyEval x a := by
   rw [familyEval_def, familyEval_def, ← (Finsupp.equivCongrLeft e).tsum_eq]
   simp [Finsupp.prod_equivMapDomain]
+
+/-- In one variable, the value at `w` is the sum `∑ₙ wⁿ • a(Xⁿ)` over the exponents `n : ℕ`. -/
+theorem familyEval_unit (w : R) (a : (Unit →₀ ℕ) → E) :
+    familyEval (fun _ ↦ w) a = ∑' n, w ^ n • a (Finsupp.single () n) := by
+  rw [familyEval_def, ← (Finsupp.uniqueEquiv ()).symm.tsum_eq]
+  simp
 
 end Eval
 

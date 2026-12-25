@@ -212,9 +212,8 @@ theorem signedMorseBoundaryAt_comp_signedMorseBoundaryAt_eq_zero_iff :
       ext r
       rw [signedMorseBoundary_apply, Finsupp.sum, FunLike.coe_zero, Pi.zero_apply]
       refine Finset.sum_eq_zero fun q hq ↦ ?_
-      have hpq : hX.signedMorseBoundaryCoeff 𝔬 p q ≠ 0 := fun hpq ↦ Finsupp.mem_support_iff.1 hq
-        (by rw [signedMorseBoundary_single_apply, hpq, Int.cast_zero, mul_zero])
-      have := morseIndex_eq_add_one_of_signedMorseBoundaryCoeff_ne_zero hpq
+      have := morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero
+        (Finsupp.mem_support_iff.1 hq)
       rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by omega), Int.cast_zero,
         mul_zero]
     · -- A critical point of index `n + 2` is a graded chain, and its boundary is graded too.

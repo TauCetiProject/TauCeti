@@ -125,6 +125,8 @@ a fixed vector is linear in these coordinates (`TauCeti.markedLineValue`).
   marked points of a marked line.
 * `TauCeti.injective_markedPoints`: the marked points `[0 : 1]`, `[1 : 1]` and `[1 : 0]` of `ℙ¹`
   are pairwise distinct.
+* `TauCeti.apply_ne_zero_pair_of_ne_zero`: a nonzero linear map on `K²` vanishes at no more than
+  one of the three marked points.
 
 ## References
 
@@ -537,6 +539,25 @@ theorem injective_markedPoints :
        have h₀ := congrFun ha 0
        have h₁ := congrFun ha 1
        simp_all)
+
+/-- A nonzero linear map on `K²` vanishes at no more than one of the three marked points
+`[0 : 1]`, `[1 : 1]` and `[1 : 0]`, since any two of them span `K²`. -/
+theorem apply_ne_zero_pair_of_ne_zero {A : (Fin 2 → K) →ₗ[K] V} (hA : A ≠ 0) :
+    (A (Pi.single 1 1) ≠ 0 ∧ A 1 ≠ 0) ∨ (A (Pi.single 1 1) ≠ 0 ∧ A (Pi.single 0 1) ≠ 0) ∨
+      (A 1 ≠ 0 ∧ A (Pi.single 0 1) ≠ 0) := by
+  have h1 := A.map_single_one_one_eq_sub
+  -- If both columns of `A` vanish, then so does `A`.
+  have hzero (h₀ : A (Pi.single 0 1) = 0) (h₁ : A (Pi.single 1 1) = 0) : False :=
+    hA ((Pi.basisFun K (Fin 2)).ext fun i ↦ by fin_cases i <;> simp [h₀, h₁])
+  by_contra h
+  simp only [not_or, not_and_or, not_not] at h
+  obtain ⟨h₁, h₂, h₃⟩ := h
+  by_cases ha : A (Pi.single 1 1) = 0
+  · rcases h₃ with h₃ | h₃
+    · exact hzero (by rwa [ha, h₃, zero_sub, zero_eq_neg] at h1) ha
+    · exact hzero h₃ ha
+  · have hb : A (Pi.single 0 1) = 0 := h₂.resolve_left ha
+    exact ha (by rw [h1, h₁.resolve_left ha, hb, sub_zero])
 
 /-! ### Homogeneous coordinates of marked lines of `ℙⁿ` -/
 

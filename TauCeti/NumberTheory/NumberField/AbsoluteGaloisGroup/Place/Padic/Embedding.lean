@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubring
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.AlgClEmbedding
+import TauCeti.Algebra.CharP.Quotient
 
 /-!
 # Places of the algebraic closure induced by embeddings into `PadicAlgCl p`
@@ -33,6 +34,11 @@ prescribed place above `v` by the transitivity of the Galois action on places.
   prime induced by `e` on `K`.
 * `ValuationSubring.LiesOver.exists_comap_integerValuationSubring_eq`: every place of
   `AlgebraicClosure K` above `v` is such a pullback.
+* `ValuationSubring.LiesOver.exists_padicEmbedding`: moreover, for `p` the residue characteristic
+  of `v`, the embedding can be taken to induce `v` on `K`.
+* `ValuationSubring.exists_padicEmbedding_of_liesOver`: for a prime `Q` of
+  `integralClosure (𝓞 K) (AlgebraicClosure K)` over `v`, produces an embedding into
+  `PadicAlgCl (ringChar (𝓞 K ⧸ v.asIdeal))` inducing both `Q.valuationSubringAtPrime` and `v`.
 
 ## Provenance
 
@@ -125,6 +131,40 @@ theorem LiesOver.exists_comap_integerValuationSubring_eq
     (MulSemiringAction.toRingHom (AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K)
       (AlgebraicClosure K) τ⁻¹), ?_⟩
   rw [hτ, ValuationSubring.pointwise_smul_eq_comap, ValuationSubring.comap_comap]
+
+/-- **Every place above `v` comes from a `p`-adic embedding inducing `v`.** A place `A` of the
+algebraic closure of `K` above a finite place `v` is the pullback of `integerValuationSubring p`
+along an embedding `e : AlgebraicClosure K →+* PadicAlgCl p` inducing `v` on `K`, for `p` the
+residue characteristic of `v`. -/
+theorem LiesOver.exists_padicEmbedding {A : ValuationSubring (AlgebraicClosure K)}
+    (h : A.LiesOver v) :
+    ∃ (p : ℕ) (_ : Fact p.Prime) (e : AlgebraicClosure K →+* PadicAlgCl p),
+      p = ringChar (𝓞 K ⧸ v.asIdeal) ∧ (PadicAlgCl.integerValuationSubring p).comap e = A ∧
+        (e.comp (algebraMap K (AlgebraicClosure K))).padicPrime p = v := by
+  have : Fact (ringChar (𝓞 K ⧸ v.asIdeal)).Prime := ⟨CharP.prime_ringChar _⟩
+  have hpv := (Ideal.ringChar_quotient_dvd_iff (I := v.asIdeal) _).1 dvd_rfl
+  obtain ⟨e, he⟩ := h.exists_comap_integerValuationSubring_eq _ hpv
+  exact ⟨_, this, e, rfl, he,
+    LiesOver.unique _ (he ▸ liesOver_comap_integerValuationSubring _ e rfl) h⟩
+
+/-- **Every prime `Q` over `v` comes from a `p`-adic embedding of `AlgebraicClosure K`.**
+For a prime `Q` of `integralClosure (𝓞 K) (AlgebraicClosure K)` lying over `v`, where
+`p = ringChar (𝓞 K ⧸ v.asIdeal)`, there is an embedding `e : AlgebraicClosure K →+* PadicAlgCl p`
+pulling `integerValuationSubring p` back to `Q.valuationSubringAtPrime (AlgebraicClosure K)` and
+inducing `v` on `K`. -/
+theorem exists_padicEmbedding_of_liesOver {K : Type*} [Field K] [NumberField K]
+    (v : HeightOneSpectrum (𝓞 K)) (Q : Ideal (integralClosure (𝓞 K) (AlgebraicClosure K)))
+    [Q.IsPrime] [Q.LiesOver v.asIdeal] :
+    letI : Fact (ringChar (𝓞 K ⧸ v.asIdeal)).Prime := ⟨CharP.prime_ringChar _⟩
+    ∃ e : AlgebraicClosure K →+* PadicAlgCl (ringChar (𝓞 K ⧸ v.asIdeal)),
+      (PadicAlgCl.integerValuationSubring (ringChar (𝓞 K ⧸ v.asIdeal))).comap e =
+        Q.valuationSubringAtPrime (AlgebraicClosure K) ∧
+      (e.comp (algebraMap K (AlgebraicClosure K))).padicPrime (ringChar (𝓞 K ⧸ v.asIdeal)) = v := by
+  have hL : (Q.valuationSubringAtPrime (AlgebraicClosure K)).LiesOver v := by
+    rw [ValuationSubring.LiesOver, Ideal.over_def Q v.asIdeal]
+    exact Ideal.isCenteredAt_valuationSubringAtPrime.under
+  obtain ⟨_, _, e, rfl, he⟩ := hL.exists_padicEmbedding
+  exact ⟨e, he⟩
 
 end ValuationSubring
 

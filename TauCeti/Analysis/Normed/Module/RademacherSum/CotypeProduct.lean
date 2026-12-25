@@ -15,7 +15,9 @@ If the cotype-two inequalities at lengths `m` and `n` hold with constants `A` an
 the inequality at length `m * n` holds with constant `A * B`. Iterating gives the
 constant `C ^ k` at length `n ^ k` from a bound `C` at length `n`.
 These are the block estimates used to propagate a strict finite cotype gain to larger
-lengths. The statements use real signs, also when the vectors belong to a complex space.
+lengths. Padding with zero vectors transfers a cotype-two inequality to families indexed
+by any finite type embedding into the original one, in particular to shorter lengths.
+The statements use real signs, also when the vectors belong to a complex space.
 No scalar structure or completeness on the target is required.
 
 The product estimate is stated for arbitrary finite index types, including empty ones.
@@ -95,5 +97,18 @@ theorem norm_toLp_two_le_pow_mul_rademacherSecondMoment {n : ℕ} {C : ℝ} (hC 
       (pow_nonneg hC k) hC ih h (x ∘ e)
     simpa only [rademacherSecondMoment_comp_equiv, PiLp.norm_toLp_comp_equiv,
       pow_succ] using hprod
+
+/-- A cotype-two estimate for families indexed by `ι` also holds for families indexed
+by any `κ` embedding into `ι`, with the same constant: pad the family with zero vectors. -/
+theorem norm_toLp_two_le_mul_rademacherSecondMoment_of_embedding {C : ℝ} (f : κ ↪ ι)
+    (h : ∀ x : ι → E, ‖WithLp.toLp 2 x‖ ≤ C * rademacherSecondMoment x) (x : κ → E) :
+    ‖WithLp.toLp 2 x‖ ≤ C * rademacherSecondMoment x := by
+  have hnorm : ‖WithLp.toLp 2 (Function.extend f x 0)‖ = ‖WithLp.toLp 2 x‖ := by
+    have hext := funext (LinearIsometry.piLpExtendByZero_apply_ofLp 2 ℤ E f (WithLp.toLp 2 x))
+    rw [WithLp.ofLp_toLp] at hext
+    rw [← hext, WithLp.toLp_ofLp]
+    exact (LinearIsometry.piLpExtendByZero 2 ℤ E f).norm_map _
+  simpa only [hnorm, rademacherSecondMoment_extend_zero f.injective] using
+    h (Function.extend f x 0)
 
 end TauCeti

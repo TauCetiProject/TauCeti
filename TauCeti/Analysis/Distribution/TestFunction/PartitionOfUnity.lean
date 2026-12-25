@@ -29,8 +29,10 @@ near its support whose own support still has `W` as a neighbourhood
 orders have a common cutoff of any order equal to one near the union of their supports
 (`TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union`). A family of tests on different
 open sets admits a family of cutoffs equal to one on the respective supports
-(`TestFunction.exists_forall_eq_one_of_mem_tsupport`). These results hold in infinite dimension
-because every test function is then zero (`TestFunction.eq_zero_of_not_finiteDimensional`).
+(`TestFunction.exists_forall_eq_one_of_mem_tsupport`). Iterating, it admits nested families of
+cutoffs, each equal to one near the support of the previous one
+(`TestFunction.exists_nested_cutoffs`). These results hold in infinite dimension because every
+test function is then zero (`TestFunction.eq_zero_of_not_finiteDimensional`).
 
 In finite dimension, let `K ⊆ Ω` be compact and `W` any neighbourhood of `K`. The following
 constructions give tests on `Ω` supported in `W`, even when `W` extends outside `Ω`.
@@ -349,6 +351,18 @@ theorem exists_forall_eq_one_of_mem_tsupport {ι : Type*} {Ω : ι → Opens E} 
   choose χ _ hχ _ using fun i ↦
     (ψ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := n) Filter.univ_mem
   exact ⟨χ, fun i ↦ (hχ i).self_of_nhdsSet⟩
+
+/-- A family of test functions `φᵢ` on open sets `Ωᵢ` has nested cutoff test functions on `Ωᵢ`:
+`ψᵢ` equal to one near the support of `φᵢ`, `ψ₁ᵢ` equal to one near the support of `ψᵢ`, and
+`θᵢ` equal to one on the support of `ψ₁ᵢ`. -/
+theorem exists_nested_cutoffs {ι : Type*} {Ω : ι → Opens E} {m : ℕ∞} (φ : ∀ i, 𝓓^{m}(Ω i, F)) :
+    ∃ ψ ψ₁ θ : ∀ i, 𝓓^{n}(Ω i, ℝ), (∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1) ∧
+      (∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ψ₁ i y = 1) ∧ ∀ i, ∀ y ∈ tsupport (ψ₁ i), θ i y = 1 := by
+  choose ψ _ hψ _ using fun i ↦ (φ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := n) Filter.univ_mem
+  choose ψ₁ _ hψ₁ _ using fun i ↦
+    (ψ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := n) Filter.univ_mem
+  obtain ⟨θ, hθ⟩ := exists_forall_eq_one_of_mem_tsupport (n := n) ψ₁
+  exact ⟨ψ, ψ₁, θ, hψ, hψ₁, hθ⟩
 
 /-- A test function `ψ` is a test-function multiple of any function `φ` that is nonzero and
 `C^n` at each point of the closed support of `ψ`. -/
