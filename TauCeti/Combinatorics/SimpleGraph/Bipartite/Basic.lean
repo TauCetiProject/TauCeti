@@ -48,7 +48,7 @@ the colour of every vertex; a permutation doing the latter matches the two colou
 graph has an even number of vertices (`TauCeti.two_mul_card_filter_eq_true`). A cycle graph has a
 two-colouring exactly when it has an even number of vertices or a single vertex; on a cycle, which
 of the two happens is read off the parity of the number of steps the endomorphism moves a single
-vertex.
+vertex. Deleting any vertex of a cycle graph leaves a graph with a two-colouring.
 
 Deleting one part of a bipartite graph isolates every vertex of the other part, so it leaves at
 least as many connected components as the other part has vertices; this is how an unbalanced
@@ -97,6 +97,10 @@ two shorter closed walks, one of them of odd length.
   additive group, a nonzero function whose values add to zero along every edge exists exactly
   when some connected component is bipartite; its sign is a proper `2`-colouring of each
   component where it does not vanish.
+* `SimpleGraph.Colorable.dist_ne_of_adj`: in a `2`-colourable graph, adjacent vertices lie at
+  different distances from every vertex of their component, and
+  `SimpleGraph.Colorable.dist_eq_dist_add_one_of_adj_of_reachable`: these distances differ by
+  exactly `1`.
 * `SimpleGraph.Coloring.eq_or_eq_recolorOfEquiv_boolNot`: on a preconnected graph, two
   `Bool`-colourings agree or differ by exchanging the colours.
 * `SimpleGraph.Coloring.forall_apply_eq_or_forall_apply_eq_not`: on a preconnected graph, an
@@ -106,6 +110,8 @@ two shorter closed walks, one of them of odd length.
   `k`-regular (`SimpleGraph.isRegularOfDegree_completeBipartiteGraph`).
 * `SimpleGraph.isBipartite_cycleGraph_iff`: a cycle graph is bipartite exactly when it has an even
   number of vertices or a single vertex.
+* `SimpleGraph.colorable_induce_compl_singleton_cycleGraph`: deleting a vertex from a cycle graph
+  leaves a bipartite graph.
 * `SimpleGraph.Coloring.cycleGraph_apply_add_eq_iff_even_val`,
   `SimpleGraph.Coloring.cycleGraph_forall_apply_eq_iff_even_val_apply_zero` and
   `SimpleGraph.Coloring.cycleGraph_forall_apply_eq_not_iff_odd_val_apply_zero`: colours alternate
@@ -305,6 +311,25 @@ theorem isBipartite_cycleGraph_iff {n : ℕ} : (cycleGraph n).IsBipartite ↔ Ev
   · rintro (h | rfl)
     · exact IsBipartite.cycleGraph_of_even h
     · exact (colorable_of_fintype _).mono (by simp)
+
+/-- Deleting a vertex `v` from a cycle graph leaves a bipartite graph: colour each remaining vertex
+`x` by the parity of the number of steps forward from `v` to `x`. -/
+theorem colorable_induce_compl_singleton_cycleGraph {n : ℕ} (v : Fin n) :
+    ((cycleGraph n).induce {v}ᶜ).Colorable 2 := by
+  let f : ({v}ᶜ : Set (Fin n)) → Bool := fun x ↦ decide
+    ((if (x : Fin n).val < v.val then (x : Fin n).val + n - v.val else (x : Fin n).val - v.val) %
+      2 = 0)
+  refine (Coloring.mk f fun {a b} hab ↦ ?_).colorable.mono (by simp)
+  have ha : (a : Fin n) ≠ v := a.property
+  have hb : (b : Fin n) ≠ v := b.property
+  rcases eq_or_ne n 1 with rfl | hn
+  · exact absurd (Subsingleton.elim _ _) ha
+  rw [induce_adj, TauCeti.cycleGraph_adj_iff_val hn] at hab
+  rw [Fin.ne_iff_vne] at ha hb
+  have := (a : Fin n).isLt
+  have := (b : Fin n).isLt
+  simp only [f, ne_eq, decide_eq_decide]
+  split_ifs <;> omega
 
 /-- A closed sequence `f 0, f 1, …, f k = f 0` of odd length `k` whose consecutive terms are
 adjacent contains a cycle graph of odd length at least three. If a vertex repeats at positions
@@ -598,6 +623,25 @@ theorem Coloring.eq_of_dist_eq_two {G : SimpleGraph V} (c : G.Coloring Bool) {p 
   have := (c.even_dist_iff (Reachable.of_dist_ne_zero (u := p) (v := q) (by rw [h]; decide))).1
     (by rw [h]; decide)
   simpa using this
+
+/-- In a `2`-colourable graph, two adjacent vertices `v` and `w`, with `v` reachable from `x`, lie
+at different distances from `x`. -/
+theorem Colorable.dist_ne_of_adj {G : SimpleGraph V} (hG : G.Colorable 2) {x v w : V}
+    (h : G.Adj v w) (hr : G.Reachable x v) : G.dist x v ≠ G.dist x w := by
+  let c : G.Coloring Bool := G.recolorOfEquiv finTwoEquiv hG.some
+  intro hd
+  have hv := c.even_dist_iff hr
+  rw [hd, c.even_dist_iff (hr.trans h.reachable)] at hv
+  exact c.valid h (by rw [Bool.eq_iff_iff]; tauto)
+
+/-- In a `2`-colourable graph, the distances from `u` of two adjacent vertices `v` and `w`, with `v`
+reachable from `u`, differ by exactly `1`. -/
+theorem Colorable.dist_eq_dist_add_one_of_adj_of_reachable {G : SimpleGraph V}
+    (hG : G.Colorable 2) (u : V) {v w : V} (hadj : G.Adj v w) (hreach : G.Reachable u v) :
+    G.dist u v = G.dist u w + 1 ∨ G.dist u w = G.dist u v + 1 := by
+  have hne := hG.dist_ne_of_adj hadj hreach
+  have := hadj.diff_dist_adj (u := u)
+  omega
 
 end SimpleGraph
 

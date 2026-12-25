@@ -400,7 +400,7 @@ noncomputable def leftInvariant : AdditiveInvariant rels (PresentedK0 s →+ G) 
   map_iso _ _ e := hom_ext fun Y => by
     simpa only [lift_of, rightInvariant_obj] using a.map_iso₁ e Y
   map_rel r hr := hom_ext fun Y => by
-    simpa only [freeLift_eval, lift_of, rightInvariant_obj, AddMonoidHom.zero_apply] using
+    simpa only [freeLift_eval, lift_of, rightInvariant_obj, zero_apply] using
       a.map_rel₁ r hr Y
 
 /-- At a first object, `leftInvariant` is the lift of the corresponding `rightInvariant`. -/

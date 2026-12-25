@@ -23,9 +23,10 @@ Such contractions extract coordinates and test tensor identities, supporting com
 arguments about coactions and weight spaces. The file also proves the tensor identity that makes
 the Casimir element of a trace commute with multiplication, and writes every tensor as a sum of
 pure tensors over a finite spanning family of the right factor. It also expands pure tensors
-with a multiset sum in one factor, and pure tensors of two finite linear combinations. Finally,
-it shows that a scalar action which can be moved across `M ⊗[R] N` can also be moved across
-`M ⊗[R] (N ⊗[K] P)`.
+with a multiset sum in one factor, and pure tensors of two finite linear combinations. It
+shows that a scalar action which can be moved across `M ⊗[R] N` can also be moved across
+`M ⊗[R] (N ⊗[K] P)`. Finally, it computes the iterates of the tensor product of two semilinear
+endomorphisms on pure tensors and on pure tensors of eigenvectors.
 
 ## Main declarations
 
@@ -47,6 +48,8 @@ it shows that a scalar action which can be moved across `M ⊗[R] N` can also be
 * `LinearMap.tmul_mem_ker_rTensor`: tensoring an element of the kernel of `f` with any `w` gives
   an element of the kernel of `f ⊗ 𝟙`.
 * `TauCeti.tensorProductMulLeft`: multiply the first two algebra factors in `S ⊗ (S ⊗ M)`.
+* `TauCeti.tensorProductMap_toLinearMap_eq_smul`: for a monoid that acts on `M` by linear maps, the
+  map that an element induces on the first factor of a tensor product is its action.
 * `LinearMap.tensorComponent`: contraction against the right factor of a tensor product.
 * `LinearMap.lTensor_smulRight_apply`: the rank-one endomorphism `u ↦ φ u • n` acting on the
   right factor is contraction against `φ` followed by `· ⊗ n`.
@@ -101,6 +104,9 @@ it shows that a scalar action which can be moved across `M ⊗[R] N` can also be
 * `TensorProduct.map_sub_left` and `TensorProduct.map_sub_right`, with their applied forms
   `TensorProduct.map_sub_left_apply` and `TensorProduct.map_sub_right_apply`: the tensor product of
   linear maps is subtractive in each factor.
+* `TensorProduct.iterate_map_tmul`: the iterates of the tensor product of two semilinear
+  endomorphisms act factorwise on pure tensors, and `TensorProduct.iterate_map_tmul_eq_smul`: a
+  pure tensor of eigenvectors of their iterates is an eigenvector.
 
 ## References
 
@@ -237,6 +243,14 @@ theorem rTensor_add_lTensor_comp_rTensor_comp_self_of_comp_self_eq_id (b τ : N 
     (b.rTensor P + d.lTensor N ∘ₗ τ.rTensor P) ∘ₗ (b.rTensor P + d.lTensor N ∘ₗ τ.rTensor P) =
       (b ∘ₗ b).rTensor P + (d ∘ₗ d).lTensor N := by
   rw [rTensor_add_lTensor_comp_rTensor_comp_self b τ d hodd, hτ, rTensor_id, comp_id]
+
+/-- Tensoring `f` with `P` and then with `T` is, up to the exchange of the two factors, tensoring
+`f` with `T` and then with `P`. -/
+theorem lTensor_lTensor_comm (f : M →ₗ[R] N) (P T : Type*) [AddCommMonoid P] [Module R P]
+    [AddCommMonoid T] [Module R T] :
+    (f.lTensor P).lTensor T = (TensorProduct.leftComm R P T N).toLinearMap ∘ₗ
+      (f.lTensor T).lTensor P ∘ₗ (TensorProduct.leftComm R T P M).toLinearMap := by
+  ext; simp
 
 end Naturality
 
@@ -521,6 +535,17 @@ theorem subsingleton_tensor_of_lTensor_eq_zero {R M N κ : Type*} [CommSemiring 
 end LinearMap
 
 namespace TensorProduct
+
+/-- Tensoring the identity with the identity intertwines two equal linear maps.
+Specifying `M` lets `exact` apply this identity to a colinearity goal for distinct bundled
+comodules whose carriers are both definitionally `M`. -/
+theorem map_refl_id_comp_of_eq {R₀ C₀ M : Type*} [CommSemiring R₀]
+    [AddCommMonoid C₀] [Module R₀ C₀] [AddCommMonoid M] [Module R₀ M]
+    {ρ σ : M →ₗ[R₀] TensorProduct R₀ M C₀} (h : ρ = σ) :
+    TensorProduct.map (LinearEquiv.refl R₀ M).toLinearMap LinearMap.id ∘ₗ ρ =
+      σ ∘ₗ (LinearEquiv.refl R₀ M).toLinearMap := by
+  subst h
+  simp
 
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   [AddCommMonoid N] [Module R N]
@@ -809,6 +834,18 @@ end TensorProduct
 
 namespace TauCeti
 
+attribute [local instance] SMulCommClass.symm in
+/-- Let a monoid act on the `R`-module `M` by `R`-linear maps. The map that its element `g` induces
+on the first factor of `M ⊗[R] N` is the action of `g`. -/
+theorem tensorProductMap_toLinearMap_eq_smul {R G M N : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [AddCommMonoid N] [Module R N] [Monoid G] [DistribMulAction G M]
+    [SMulCommClass G R M] (g : G) (x : M ⊗[R] N) :
+    TensorProduct.map (DistribSMul.toLinearMap R M g) LinearMap.id x = g • x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul m n =>
+    rw [TensorProduct.map_tmul, smul_tmul', DistribSMul.toLinearMap_apply, LinearMap.id_apply]
+  | add x y hx hy => rw [map_add, hx, hy, TensorProduct.smul_add]
+
 variable {R : Type*} [CommSemiring R] (S M : Type*) [Semiring S] [Algebra R S]
   [AddCommMonoid M] [Module R M]
 
@@ -864,6 +901,28 @@ theorem map_sub_right_apply [AddCommGroup P] [Module R P] [AddCommGroup Q] [Modu
     (f : M →ₗ[R] P) (g₁ g₂ : N →ₗ[R] Q) (z : M ⊗[R] N) :
     map f (g₁ - g₂) z = map f g₁ z - map f g₂ z := by
   rw [map_sub_right, LinearMap.sub_apply]
+
+section Iterate
+
+variable {σ : R →+* R}
+
+/-- The iterates of the tensor product `Φ ⊗ Φ'` of two `σ`-semilinear endomorphisms act factorwise
+on pure tensors. -/
+@[simp]
+theorem iterate_map_tmul (Φ : M →ₛₗ[σ] M) (Φ' : N →ₛₗ[σ] N) (n : ℕ) (x : M) (y : N) :
+    (map Φ Φ')^[n] (x ⊗ₜ[R] y) = Φ^[n] x ⊗ₜ[R] Φ'^[n] y := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [Function.iterate_succ_apply', ih, map_tmul]
+
+/-- **Tensor products of eigenvectors.** If `Φ ^ n x = α • x` and `Φ' ^ n y = β • y`, then
+`(Φ ⊗ Φ') ^ n (x ⊗ y) = (α * β) • (x ⊗ y)`. -/
+theorem iterate_map_tmul_eq_smul {Φ : M →ₛₗ[σ] M} {Φ' : N →ₛₗ[σ] N} {n : ℕ} {x : M} {y : N}
+    {α β : R} (hx : Φ^[n] x = α • x) (hy : Φ'^[n] y = β • y) :
+    (map Φ Φ')^[n] (x ⊗ₜ[R] y) = (α * β) • (x ⊗ₜ[R] y) := by
+  rw [iterate_map_tmul, hx, hy, smul_tmul_smul]
+
+end Iterate
 
 end TensorProduct
 

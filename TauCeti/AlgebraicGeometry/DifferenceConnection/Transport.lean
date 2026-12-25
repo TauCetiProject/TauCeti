@@ -61,7 +61,8 @@ lemma isoCompPullbackComp_enlarge_hom {I' : X.IdealSheafData}
   -- Rewriting the sheaf alone would change the endpoints of the dependent isomorphism.
   change ((enlargeIso σ h E).hom ≫
       (pullbackComp (Scheme.Opens.ι I'.support.compl) σ).hom.app E.sheaf).hom = _
-  simp only [isoCompPullbackComp_hom, enlargeIso_hom, pullbackTransport_hom,
+  simp only [isoCompPullbackComp_hom, enlargeIso_hom_eq_restrictOpenHom,
+    FiniteLocallyFreeSheaf.restrictOpenHom_def, pullbackTransport_hom,
     ObjectProperty.FullSubcategory.comp_hom, Iso.trans_hom, Iso.symm_hom, Iso.trans_inv,
     Iso.symm_inv, eqToIso.hom, eqToIso.inv, eqToHom_app, ObjectProperty.eqToHom_hom,
     pullbackComp_app_hom_hom, pullbackComp_inv_app_hom, FiniteLocallyFreeSheaf.pullback_map_hom,

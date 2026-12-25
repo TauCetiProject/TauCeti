@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.BigOperators
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Polynomial.Div
 import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Tactic.Abel
 
@@ -42,11 +43,14 @@ shows that `∑ j ∈ range n, C (d j) * X ^ j` has degree below `n`
 (`Polynomial.degree_sum_C_mul_X_pow_lt`), so that `Xⁿ` minus it is monic of degree `n`
 (`Polynomial.monic_X_pow_sub_sum`, `Polynomial.natDegree_X_pow_sub_sum`), bounds by `n` the degree
 of the polynomial `∑_{i ≤ n} fᵢ Xⁱ` with coefficient vector `f : Fin (n + 1) → R`
-(`Polynomial.natDegree_sum_fin_monomial_le`), and computes the degree
+(`Polynomial.natDegree_sum_fin_monomial_le`), and computes the top coefficient and the degree
 of geometric sums of mixed powers of equal-degree monic polynomials.
 
 The product of a list of monic polynomials is monic, of degree the sum of the degrees
 (`Polynomial.monic_prod_map`, `Polynomial.natDegree_prod_map`).
+
+A product of linear factors `X + C x` over a multiset `m` has degree at most the cardinality of
+`m` (`Polynomial.natDegree_multiset_prod_X_add_C_le`).
 
 A finite product of powers `(X - a i) ^ m i` of linear factors is monic of degree `∑ i, m i`, and
 a power of a linear factor splits off a product of linear factors over a multiset in which its
@@ -54,7 +58,11 @@ root occurs often enough, and `∏_{a ∈ D} (X - a)` evaluates to `∏_{a ∈ D
 points of `D` by `-a` or multiplying them by `u` translates or scales this product
 (`Polynomial.multiset_prod_X_sub_C_map_sub`, `Polynomial.multiset_prod_X_sub_C_map_mul_comp`).
 Without zero divisors, a nonzero constant multiple of `∏_{i ∈ s} (X - r i)` has exactly the
-roots `r i` with `i ∈ s` (`TauCeti.isRoot_C_mul_prod_X_sub_C_iff`).
+roots `r i` with `i ∈ s` (`TauCeti.isRoot_C_mul_prod_X_sub_C_iff`). Over any commutative ring,
+every `a ∈ s` is a root of `∏_{a ∈ s} (X - a)`, and a ring homomorphism maps this product to the
+product over the images (`Polynomial.map_multiset_prod_X_sub_C`). Along a homomorphism `f` into a
+domain, every root has the image of some `a ∈ s`
+(`Polynomial.exists_mem_map_eq_of_isRoot_multiset_prod_X_sub_C`).
 
 It also records that the image of a finite product of polynomials under a ring homomorphism into a
 ring without zero divisors has degree the sum of the factors' degrees when each factor's image is
@@ -171,6 +179,34 @@ theorem eval_multiset_prod_X_sub_C (D : Multiset R) (z : R) :
     (D.map fun a ↦ X - C a).prod.eval z = (D.map fun a ↦ z - a).prod := by
   simp [eval_multiset_prod, Multiset.map_map]
 
+/-- The image of a product of linear factors under a ring homomorphism is the product of the linear
+factors at the images. -/
+theorem map_multiset_prod_X_sub_C {S : Type*} [CommRing S] (f : R →+* S) (s : Multiset R) :
+    ((s.map fun a ↦ X - C a).prod).map f = ((s.map f).map fun a ↦ X - C a).prod := by
+  rw [Polynomial.map_multiset_prod, Multiset.map_map, Multiset.map_map]
+  exact congrArg Multiset.prod (Multiset.map_congr rfl fun a _ ↦ by simp)
+
+/-- Every element of `s` is a root of `∏_{a ∈ s} (X - a)`, over any commutative ring. -/
+theorem isRoot_multiset_prod_X_sub_C_of_mem {s : Multiset R} {b : R} (hb : b ∈ s) :
+    ((s.map fun a ↦ X - C a).prod).IsRoot b :=
+  dvd_iff_isRoot.1 (Multiset.dvd_prod (Multiset.mem_map_of_mem _ hb))
+
+section Map
+
+variable {K : Type*} [CommRing K] [IsDomain K] (f : R →+* K)
+
+/-- **Images of roots.** If `f` maps into a domain, then a root of
+`∏_{a ∈ s} (X - a)` has the same image under `f` as some element of `s`. -/
+theorem exists_mem_map_eq_of_isRoot_multiset_prod_X_sub_C {s : Multiset R}
+    {b : R} (hb : ((s.map fun a ↦ X - C a).prod).IsRoot b) : ∃ a ∈ s, f b = f a := by
+  have h := congrArg f hb.eq_zero
+  rw [eval_multiset_prod_X_sub_C, map_zero, map_multiset_prod, Multiset.prod_eq_zero_iff,
+    Multiset.map_map] at h
+  obtain ⟨a, ha, h0⟩ := Multiset.mem_map.1 h
+  exact ⟨a, ha, sub_eq_zero.1 (by simpa using h0)⟩
+
+end Map
+
 /-- Moving the points of `s` by `-a` translates the product `∏_{b ∈ s} (X - b)`: the product over
 the moved points is the Taylor shift `P(X + a)` of the original product `P`. -/
 theorem multiset_prod_X_sub_C_map_sub (s : Multiset R) (a : R) :
@@ -264,6 +300,17 @@ theorem coeff_prod [DecidableEq ι] (f : ι → R[X]) (n : ℕ) (s : Finset ι) 
   rw [← coeff_coe, ← coeToPowerSeries.ringHom_apply, map_prod, PowerSeries.coeff_prod]
   simp only [coeToPowerSeries.ringHom_apply, coeff_coe]
 
+/-- A product of linear factors `X + C x` over a multiset `m` has degree at most the cardinality
+of `m`. -/
+theorem natDegree_multiset_prod_X_add_C_le (m : Multiset R) :
+    (m.map fun x ↦ X + C x).prod.natDegree ≤ m.card := by
+  refine (natDegree_multiset_prod_le _).trans <|
+    (Multiset.sum_le_card_nsmul _ 1 fun n hn ↦ ?_).trans (by simp)
+  obtain ⟨f, hf, rfl⟩ := Multiset.mem_map.mp hn
+  obtain ⟨x, -, rfl⟩ := Multiset.mem_map.mp hf
+  rw [natDegree_add_C]
+  exact natDegree_X_le
+
 section ProductGrouping
 
 variable [DecidableEq R] (s : Finset ι)
@@ -283,34 +330,51 @@ theorem prod_X_add_C_eq_pow_card_filter_mul_prod_filter_ne (f : ι → R) (a : R
 
 end ProductGrouping
 
+section GeomSum
+
+variable {S : Type*} [Semiring S] {p q : S[X]}
+
+/-- Each mixed power `p ^ i * q ^ (n - 1 - i)`, `i < n`, of two monic polynomials of equal
+degree `g` has degree `(n - 1) g`. -/
+private theorem natDegree_pow_mul_pow_of_mem_range (hp : p.Monic) (hq : q.Monic)
+    (hdeg : p.natDegree = q.natDegree) {n i : ℕ} (hi : i ∈ range n) :
+    (p ^ i * q ^ (n - 1 - i)).natDegree = (n - 1) * p.natDegree := by
+  rw [(hp.pow i).natDegree_mul (hq.pow _), hp.natDegree_pow, hq.natDegree_pow, ← hdeg, ← add_mul]
+  have := mem_range.mp hi
+  congr 1
+  omega
+
+/-- The geometric sum of mixed powers of two polynomials `p` and `q` with `deg q ≤ deg p = g` has
+degree at most `(n - 1) g`. -/
+theorem natDegree_geom_sum₂_le (hdeg : q.natDegree ≤ p.natDegree) (n : ℕ) :
+    (∑ i ∈ range n, p ^ i * q ^ (n - 1 - i)).natDegree ≤ (n - 1) * p.natDegree :=
+  natDegree_sum_le_of_forall_le _ _ fun i hi ↦ by
+    refine (natDegree_mul_le_of_le natDegree_pow_le (natDegree_pow_le_of_le _ hdeg)).trans ?_
+    rw [← add_mul]
+    have := mem_range.mp hi
+    gcongr
+    omega
+
+/-- The geometric sum of mixed powers of two monic polynomials of equal degree `g` has
+coefficient `n` in degree `(n - 1) g`, since each of its `n` terms is monic of that degree. -/
+theorem coeff_geom_sum₂_mul_natDegree (hp : p.Monic) (hq : q.Monic)
+    (hdeg : p.natDegree = q.natDegree) (n : ℕ) :
+    (∑ i ∈ range n, p ^ i * q ^ (n - 1 - i)).coeff ((n - 1) * p.natDegree) = n := by
+  rw [finsetSum_coeff, sum_congr rfl fun i hi ↦ natDegree_pow_mul_pow_of_mem_range hp hq hdeg hi ▸
+      ((hp.pow i).mul (hq.pow _)).coeff_natDegree, sum_const, card_range, nsmul_one]
+
 /-- The geometric sum of mixed powers of two monic polynomials of equal degree has the
 expected degree in characteristic zero. -/
-theorem natDegree_geom_sum₂ {S : Type*} [Semiring S] [CharZero S]
-    {p q : S[X]} (hp : p.Monic) (hq : q.Monic)
+theorem natDegree_geom_sum₂ [CharZero S] (hp : p.Monic) (hq : q.Monic)
     (hdeg : p.natDegree = q.natDegree) (n : ℕ) :
     (∑ i ∈ range n, p ^ i * q ^ (n - 1 - i)).natDegree = (n - 1) * p.natDegree := by
   rcases n.eq_zero_or_pos with rfl | hn
   · simp
-  have hd (i : ℕ) (hi : i ∈ range n) :
-      (p ^ i * q ^ (n - 1 - i)).natDegree = (n - 1) * p.natDegree := by
-    rw [(hp.pow i).natDegree_mul (hq.pow _), hp.natDegree_pow,
-      hq.natDegree_pow, ← hdeg, ← add_mul]
-    congr 1
-    have := mem_range.mp hi
-    omega
-  apply natDegree_eq_of_le_of_coeff_ne_zero
-  · exact natDegree_sum_le_of_forall_le _ _ fun i hi ↦ (hd i hi).le
-  · have hc : (∑ i ∈ range n, p ^ i * q ^ (n - 1 - i)).coeff
-        ((n - 1) * p.natDegree) = (n : S) := by
-      rw [finsetSum_coeff]
-      trans ∑ _ ∈ range n, (1 : S)
-      · apply sum_congr rfl
-        intro i hi
-        rw [← hd i hi]
-        exact ((hp.pow i).mul (hq.pow _)).coeff_natDegree
-      · simp
-    rw [hc]
-    exact_mod_cast hn.ne'
+  refine natDegree_eq_of_le_of_coeff_ne_zero (natDegree_geom_sum₂_le hdeg.ge n) ?_
+  rw [coeff_geom_sum₂_mul_natDegree hp hq hdeg n]
+  exact_mod_cast hn.ne'
+
+end GeomSum
 
 /-- **Common denominator for a finite linear combination of polynomial fractions.** Given finite
 families `a : ι → K` and `p q : ι → K[X]` over a semifield `K` with `q i ≠ 0` on `s : Finset ι`,

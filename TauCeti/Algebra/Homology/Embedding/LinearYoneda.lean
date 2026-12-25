@@ -26,7 +26,7 @@ it is natural in `X` (`ChainComplex.linearYonedaObjExtendIso_hom_naturality`).
 In particular, for `e.f i = i'` the cohomology of `Hom(X.extend e, Y)` in degree `i'` is the
 cohomology of `Hom(X, Y)` in degree `i` (`ChainComplex.linearYonedaObjExtendHomologyIso`). For
 instance, placing a chain complex indexed by `ℕ` `n` degrees higher
-(`ComplexShape.embeddingDownNatAdd n`) places its cochain complex of morphisms into `Y` `n`
+(`ComplexShape.embeddingDownAdd n`) places its cochain complex of morphisms into `Y` `n`
 degrees higher too, so that cohomology in degree `q + n` of the former is cohomology in degree
 `q` of the latter. This is
 how a chain-level identification of one complex with a shift of another, such as the cap product
@@ -204,7 +204,7 @@ lemma linearYonedaObjExtendIso_hom_naturality {X X' : ChainComplex C α} (φ : X
 /-- **Cohomology of morphisms out of an extended chain complex.** For an embedding `e` of complex
 shapes and `e.f i = i'`, the cohomology in degree `i'` of the complex of morphisms from
 `X.extend e` into `Y` is the cohomology in degree `i` of the complex of morphisms from `X` into
-`Y`. For `e = ComplexShape.embeddingDownNatAdd n`, which places `X` `n` degrees higher, this
+`Y`. For `e = ComplexShape.embeddingDownAdd n`, which places `X` `n` degrees higher, this
 identifies the cohomology in degree `q + n` with that in degree `q`. -/
 def linearYonedaObjExtendHomologyIso (X : ChainComplex C α)
     (e : (ComplexShape.down α).Embedding (ComplexShape.down β)) {i : α} {i' : β}

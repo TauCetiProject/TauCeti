@@ -72,10 +72,7 @@ theorem matrixCoefficient_counit_comp_subtype [Module.Flat R C]
     (N : Subcomodule R C C) (n : N) :
     matrixCoefficient (R := R) (C := C)
       ((Coalgebra.counit (R := R) (A := C)).comp (SMulMemClass.subtype N)) n = n := by
-  rw [← Subcomodule.subtype_toLinearMap]
-  rw [← matrixCoefficient_map (Subcomodule.subtype N)
-    (Coalgebra.counit (R := R) (A := C)) n]
-  simp
+  rw [← Subcomodule.subtype_toLinearMap, matrixCoefficient_counit_comp, Subcomodule.subtype_apply]
 
 /-- Every element of a coalgebra is a matrix coefficient of the regular comodule.
 

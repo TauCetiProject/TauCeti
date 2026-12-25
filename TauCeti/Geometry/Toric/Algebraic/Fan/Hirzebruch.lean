@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.Algebraic.Ray.Face
+public import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
 
 /-!
 # The fan of a Hirzebruch surface
@@ -390,5 +390,36 @@ theorem isComplete_hirzebruch (hi : IsIntegralLattice i) : (hirzebruch b k hi).I
         fin_cases j <;> simp [hp, hq']
 
 end Fan
+
+variable (hi : IsIntegralLattice i)
+
+/-- The ray of the Hirzebruch fan `Fan.hirzebruch b k hi` corresponding to index `j : Fin 4`. -/
+noncomputable def hirzebruchRay (b : Module.Basis (Fin 2) ℤ N) (k : ℤ) (j : Fin 4) :
+    (Fan.hirzebruch b k hi).Ray :=
+  have hmem : hirzebruchCone b k i {j} ∈ (Fan.hirzebruch b k hi).cones :=
+    (Fan.mem_hirzebruch_cones b k hi).mpr
+      ⟨{j}, by fin_cases j <;> simp [hirzebruchAdmissible_iff], rfl⟩
+  Fan.Ray.ofHullSingleton (Φ := Fan.hirzebruch b k hi) hmem
+    (v := i (hirzebruchGenerator b k j)) (by
+      exact (linearIndepOn_hirzebruchGenerator b k (hi.linearIndependent_basis b)
+        (S := {j}) (by fin_cases j <;> simp [hirzebruchAdmissible_iff])).ne_zero
+          (Set.mem_singleton j))
+    (by simp [hirzebruchCone_def])
+
+@[simp] theorem hirzebruchRay_toCone_val (b : Module.Basis (Fin 2) ℤ N) (k : ℤ) (j : Fin 4) :
+    (hirzebruchRay hi b k j).toCone.val = hirzebruchCone b k i {j} := by
+  unfold hirzebruchRay; exact Fan.Ray.toCone_ofHullSingleton _ _ _
+
+theorem hirzebruchRay_injective (b : Module.Basis (Fin 2) ℤ N) (k : ℤ) :
+    Function.Injective (hirzebruchRay hi b k) := by
+  intro j l he
+  have hc := congrArg (fun ρ : (Fan.hirzebruch b k hi).Ray ↦ ρ.toCone.val) he
+  rw [hirzebruchRay_toCone_val, hirzebruchRay_toCone_val] at hc
+  exact Set.singleton_injective ((hirzebruchCone_inj b k (hi.linearIndependent_basis b)
+    (S := {j}) (by fin_cases j <;> simp [hirzebruchAdmissible_iff])).mp hc)
+
+@[simp] theorem hirzebruchRay_inj (b : Module.Basis (Fin 2) ℤ N) (k : ℤ) {j l : Fin 4} :
+    hirzebruchRay hi b k j = hirzebruchRay hi b k l ↔ j = l :=
+  (hirzebruchRay_injective hi b k).eq_iff
 
 end TauCeti.Toric

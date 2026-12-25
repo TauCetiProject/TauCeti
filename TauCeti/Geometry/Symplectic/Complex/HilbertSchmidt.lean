@@ -19,6 +19,11 @@ import Mathlib.Tactic.Ring
 For orthogonal almost complex structures `J` and `K`, the projection
 `A ↦ ½ (A + K ∘ A ∘ J)` is self-adjoint for the real Hilbert–Schmidt pairing.
 A complex-antilinear map therefore pairs identically against a map and its antilinear part.
+In particular `|A|² - 2 |∂bar A|² = ∑ᵢ ⟪K (A eᵢ), A (J eᵢ)⟫` in every orthonormal basis
+`eᵢ`, the Hilbert–Schmidt norm being `|A|² = ⟪A, A⟫_HS` and `∂bar A = ½ (A + K ∘ A ∘ J)`: since
+`|A|² = |∂A|² + |∂bar A|²`, the left side is `|∂A|² - |∂bar A|²`, and the right side pairs the
+rotation of `A` with `A` along the complex lines of the source. Integrated over a manifold this is
+the pointwise part of the Kähler identity for sections of a Hermitian line.
 In real source dimension two the pairing of two complex-antilinear maps is twice their
 pairing on any unit vector. This factor two cancels the projection's factor one half.
 
@@ -31,6 +36,8 @@ complete. The self-adjoint identity includes source dimension zero.
   self-adjointness of the complex-antilinear projection.
 * `TauCeti.IsComplexAntilinear.hilbertSchmidtInner_complexAntilinearPart_right`:
   pairing against an antilinear map.
+* `TauCeti.AlmostComplexStructure.hilbertSchmidtInner_self_sub_two_mul_complexAntilinearPart`:
+  `|A|² - 2 |∂bar A|² = ∑ᵢ ⟪K (A eᵢ), A (J eᵢ)⟫`.
 * `TauCeti.IsComplexAntilinear.hilbertSchmidtInner_eq_two_mul_inner_apply`:
   the factor-two formula in real dimension two.
 * `TauCeti.IsComplexAntilinear.hilbertSchmidtInner_complexAntilinearPart_eq_inner_apply`:
@@ -105,6 +112,37 @@ theorem IsComplexAntilinear.hilbertSchmidtInner_complexAntilinearPart_right
     ext v
     simp only [LinearMap.coe_toContinuousLinearMap', coe_coe]
   rw [← J.hilbertSchmidtInner_complexAntilinearPart_left_eq_right K hJ hK η A, hfix]
+
+variable (J K) in
+/-- **`|A|² - 2 |∂bar A|²` along complex lines.** For orthogonal almost complex structures `J`
+and `K`, the Hilbert–Schmidt norms of a real-linear map `A` and of its complex-antilinear part
+`∂bar A = ½ (A + K ∘ A ∘ J)` satisfy `|A|² - 2 |∂bar A|² = ∑ᵢ ⟪K (A eᵢ), A (J eᵢ)⟫` in every
+orthonormal basis `eᵢ` of the source. Since `|A|² = |∂A|² + |∂bar A|²`, the left side is
+`|∂A|² - |∂bar A|²`. -/
+theorem AlmostComplexStructure.hilbertSchmidtInner_self_sub_two_mul_complexAntilinearPart
+    (hJ : ∀ u v, ⟪J u, J v⟫_ℝ = ⟪u, v⟫_ℝ)
+    (hK : ∀ u v, ⟪K u, K v⟫_ℝ = ⟪u, v⟫_ℝ) (A : W →L[ℝ] V) {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ W) :
+    hilbertSchmidtInner A A -
+        2 * hilbertSchmidtInner
+          (complexAntilinearPart J.toLinearMap K.toLinearMap A.toLinearMap).toContinuousLinearMap
+          (complexAntilinearPart J.toLinearMap K.toLinearMap A.toLinearMap).toContinuousLinearMap =
+      ∑ i, ⟪K (A (b i)), A (J (b i))⟫_ℝ := by
+  set D := (complexAntilinearPart J.toLinearMap K.toLinearMap A.toLinearMap).toContinuousLinearMap
+  have hD : IsComplexAntilinear J.toLinearMap K.toLinearMap D.toLinearMap := by
+    simpa [D] using
+      isComplexAntilinear_complexAntilinearPart J.square_neg K.square_neg A.toLinearMap
+  -- `|∂bar A|² = ⟪∂bar A, A⟫_HS`, since the antilinear projection is self-adjoint and idempotent.
+  rw [hD.hilbertSchmidtInner_complexAntilinearPart_right hJ hK A,
+    hilbertSchmidtInner_comm, hilbertSchmidtInner_eq_sum _ _ b, hilbertSchmidtInner_eq_sum _ _ b,
+    Finset.mul_sum, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [D, LinearMap.coe_toContinuousLinearMap', complexAntilinearPart_apply, coe_coe,
+    real_inner_smul_left, inner_add_left]
+  have hskew : ⟪K (A (J (b i))), A (b i)⟫_ℝ = -⟪A (J (b i)), K (A (b i))⟫_ℝ :=
+    K.bilinForm_apply_left_eq_neg_apply_right (g := innerₗ V) hK _ _
+  rw [hskew, real_inner_comm (A (J (b i)))]
+  ring
 
 /-- In real source dimension two, the Hilbert–Schmidt pairing of two complex-antilinear maps
 is twice their real target pairing on any unit source vector, for orthogonal `J` and `K`. -/

@@ -57,8 +57,8 @@ noncomputable def cohomologyCosyzygyIso (n : ℕ) :
       cohomology.{u, v, max v w} R H V (n + 2) :=
   (map_cochainComplexFunctor_shortExact (shortExact_cosyzygySequence V)).δIso
     (n + 1) (n + 2) rfl
-    (isZero_cohomology_succ_cofree.{u, v, w} R H V n)
-    (isZero_cohomology_succ_cofree.{u, v, w} R H V (n + 1))
+    (isZero_cohomology_succ_cofree.{u, v, max v w} R H V n)
+    (isZero_cohomology_succ_cofree.{u, v, max v w} R H V (n + 1))
 
 /-- The forward map of `cohomologyCosyzygyIso` is the connecting map. -/
 @[simp]

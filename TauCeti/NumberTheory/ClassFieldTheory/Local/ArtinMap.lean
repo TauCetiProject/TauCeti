@@ -507,7 +507,7 @@ theorem artinMap_congr (e : K ≃+* K') (he : Continuous e)
   let iota : K →ₐ[K'] SeparableClosure K' := (Algebra.ofId K' (SeparableClosure K')).comp eA.symm
   -- Along `iota`, `absoluteGaloisGroupExtend` is conjugation by `e'` up to an inner automorphism,
   -- and the norm of `K/K'` is `e`, so `artinMap_norm` gives the claim.
-  obtain ⟨γ, hγ⟩ := exists_absoluteGaloisGroupExtend_eq_conj K' K iota e' he'
+  obtain ⟨γ, -, hγ⟩ := exists_absoluteGaloisGroupExtend_eq_conj K' K iota e' he'
   have hnorm : Algebra.normUnits K' x = Units.map e.toMonoidHom x := by
     ext
     rw [Algebra.coe_normUnits, ← eA.apply_symm_apply (x : K), Algebra.norm_eq_of_algEquiv,

@@ -197,10 +197,10 @@ theorem mk_eq_mk_iff_action_eq_and_index_eq {a : P → ℝ} {m : P → ℤ}
   have ha' : ∀ (g : S) (p : P), a (g +ᵥ p) = PeriodGroup.area ω c g + a p := by
     simpa only [PeriodGroup.area_mk] using ha
   have hm' : ∀ (g : S) (p : P), m (g +ᵥ p) = ((2 : ℤ) • PeriodGroup.chern ω c) g + m p := by
-    simpa only [AddMonoidHom.zsmul_apply, PeriodGroup.chern_mk, smul_eq_mul] using hm
+    simpa only [smul_apply, PeriodGroup.chern_mk, smul_eq_mul] using hm
   -- `lift_mk` holds by definition, so the torsor statement for the lifts is the claim.
   exact eq_iff_action_eq_and_index_eq (lift_vadd _ a ha')
-    (fun γ D => by simpa only [AddMonoidHom.zsmul_apply, smul_eq_mul] using lift_vadd _ m hm' γ D)
+    (fun γ D => by simpa only [smul_apply, smul_eq_mul] using lift_vadd _ m hm' γ D)
 
 end CapClass
 
@@ -289,7 +289,7 @@ theorem add_sub_add_two_mul_chern_neg_productClass_vadd_fst [VAdd (PeriodGroup �
         4 * PeriodGroup.chern ω c γ := by
   have key := add_sub_add_map_neg_productClass_vadd_fst ((2 : ℤ) • PeriodGroup.chern ω c)
     (f₂ := m₂) (f₀ := m₀) hglue₁ (by simpa using hm₁) γ D₁ D₂ D₀
-  simp only [AddMonoidHom.zsmul_apply, Int.zsmul_eq_mul, two_nsmul] at key
+  simp only [smul_apply, Int.zsmul_eq_mul, two_nsmul] at key
   linarith
 
 variable [AddTorsor (PeriodGroup ω c) C₁] [AddTorsor (PeriodGroup ω c) C₂]
@@ -343,7 +343,7 @@ theorem add_sub_add_two_mul_chern_productClass_eq {m₁ : C₁ → ℤ} {m₂ : 
       m₁ D₁' + m₂ D₂' - m₀ D₀' + 2 * PeriodGroup.chern ω c (productClass glue D₁' D₂' D₀') := by
   have key := add_sub_add_map_productClass_eq ((2 : ℤ) • PeriodGroup.chern ω c) hglue₁ hglue₂
     (by simpa using hm₁) (by simpa using hm₂) (by simpa using hm₀) D₁ D₁' D₂ D₂' D₀ D₀'
-  simpa only [AddMonoidHom.zsmul_apply, Int.zsmul_eq_mul] using key
+  simpa only [smul_apply, Int.zsmul_eq_mul] using key
 
 end Product
 

@@ -8,10 +8,12 @@ module
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
+import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Data.Finsupp.Single
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Topology.Order.Cadlag
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # Simple processes and the elementary integral
@@ -41,6 +43,8 @@ semimartingales extend.
 
 * `TauCeti.SimpleProcess E 𝓕`: simple processes with values in `E`.
 * `TauCeti.SimpleProcess.toFun`: the process of a simple process (a coercion).
+* `TauCeti.SimpleProcess.piecewise`: the pasting of two simple processes along an event known
+  before their intervals start.
 * `TauCeti.SimpleProcess.integral B V X`: the elementary integral `V ●[B] X`.
 * `TauCeti.SimpleProcess.integralEval V X`: the elementary integral `V ●L X` of an
   operator-valued simple process, paired with `X` by evaluation.
@@ -52,16 +56,33 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.coe_add`, `coe_smul`: the coercion to processes is linear.
 * `TauCeti.SimpleProcess.integral_add_left`, `integral_add_right`, …: the elementary integral is
   bilinear in the simple process and in the integrator.
+* `TauCeti.SimpleProcess.integral_ite_le_apply`: the elementary integral against a process with one
+  jump `ξ` at a time `s > ⊥` is `1_{s ≤ t} B (V s) ξ`.
 * `TauCeti.SimpleProcess.integral_apply_congr`: `(V ●[B] X) t ω` depends only on the path of `X`
   at `ω` up to time `t`.
+* `TauCeti.SimpleProcess.integral_apply_sub_integral_apply_eq_sum`: the increments of the elementary
+  integral over `(s, t]` only involve the increments of `X` inside `(s, t]`.
 * `TauCeti.SimpleProcess.stoppedProcess_integral`: the elementary integral commutes with
   stopping at any random time.
 * `TauCeti.SimpleProcess.stronglyAdapted_integral`,
   `TauCeti.SimpleProcess.isRightContinuous_integral`: the elementary integral of an adapted
   (resp. right-continuous) process is adapted (resp. right-continuous).
+* `TauCeti.SimpleProcess.tendsto_nhdsLT_integral`: if the path of `X` tends to `l` from the left of
+  `t`, the path of `V ●[B] X` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`.
+* `TauCeti.SimpleProcess.isCadlag_integral`, `TauCeti.SimpleProcess.continuous_integral`: the
+  elementary integral of a process with càdlàg (resp. continuous) paths has càdlàg
+  (resp. continuous) paths.
+* `TauCeti.SimpleProcess.memLp_integral_apply`: if `X s` is in `L^p` for every `s ≤ t`, so is
+  `(V ●[B] X) t`; `TauCeti.SimpleProcess.integrable_integral_apply` is the case `p = 1`, and
+  `TauCeti.SimpleProcess.memLp_integral_apply_sub` is the version for increments.
 * `TauCeti.SimpleProcess.isStronglyPredictable`: simple processes are strongly predictable.
+* `TauCeti.SimpleProcess.integral_apply_eq_sum_range`: on `ℕ`, the elementary integral at time `t`
+  is `∑_{k < t} B (V (k + 1)) (X (k + 1) - X k)`.
 * `TauCeti.SimpleProcess.integral_ofNat_apply`: on `ℕ`, the elementary integral is the discrete
   martingale transform `∑_{k < min n t} B (W (k + 1)) (X (k + 1) - X k)`.
+* `TauCeti.SimpleProcess.integral_real_ofNat`, `integral_real_ofNat_apply`,
+  `integral_real_ofNat_apply_self`: for real heights and a real integrator, this is the transform
+  `∑_{k < min n t} W (k + 1) (X (k + 1) - X k)` of `MeasureTheory.Submartingale.sum_mul_sub'`.
 
 ## References
 
@@ -76,6 +97,13 @@ The definitions of `SimpleProcess`, of its vector space structure, of `toFun`, `
 integral is written with `min` rather than with a process stopped at a constant time, and the
 heights of `ofNat` are a finite sum of single intervals. The statements and proofs about them
 were written for this file from the mathematics.
+
+The same repository has prior formalizations, by Rémy Degenne, of properties of the elementary
+integral: `BrownianMotion/StochasticIntegral/ElementaryIntegralJump.lean` proves the existence of
+its left limits and its jump formula (compare `exists_tendsto_nhdsLT_integral` and
+`tendsto_nhdsLT_integral`), and `BrownianMotion/StochasticIntegral/ElementaryIntegral.lean` proves
+that the integral of a martingale is a martingale, including its integrability (compare
+`memLp_integral_apply`). The proofs here were written independently of those files.
 -/
 
 public section
@@ -83,6 +111,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Topology
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -266,6 +295,16 @@ theorem apply_of_ne_bot (V : SimpleProcess E 𝓕) {t : ι} (ht : t ≠ ⊥) (ω
     V t ω = ∑ p ∈ V.value.support, (Set.Ioc p.1 p.2).indicator (fun _ ↦ V.value p ω) t := by
   rw [coe_apply, Set.indicator_of_notMem ht, zero_add]
 
+/-- Away from `⊥`, the value of a simple process at `ω` only depends on the heights at `ω`. -/
+theorem apply_congr_of_ne_bot {𝓖 : Filtration ι mΩ} {V : SimpleProcess E 𝓕}
+    {W : SimpleProcess E 𝓖} {t : ι} {ω : Ω} (ht : t ≠ ⊥)
+    (h : ∀ p, V.value p ω = W.value p ω) : V t ω = W t ω := by
+  classical
+  rw [apply_of_ne_bot _ ht, apply_of_ne_bot _ ht]
+  refine Finset.sum_congr_of_eq_on_inter (fun p _ hp ↦ ?_) (fun p _ hp ↦ ?_) fun p _ _ ↦ by rw [h p]
+  · simp [h p, Finsupp.notMem_support_iff.1 hp]
+  · simp [← h p, Finsupp.notMem_support_iff.1 hp]
+
 @[simp]
 theorem coe_zero : ⇑(0 : SimpleProcess E 𝓕) = 0 := by
   ext t ω
@@ -311,6 +350,64 @@ theorem exists_norm_coe_le (V : SimpleProcess E 𝓕) : ∃ C, ∀ t ω, ‖V t 
     rw [← nsmul_eq_mul]
     exact Finset.sum_le_card_nsmul _ _ _ fun p _ ↦
       (norm_indicator_le_norm_self _ _).trans (h p ω)
+
+/-! ### Pasting along an event -/
+
+section Piecewise
+
+variable {s : ι} {S : Set Ω} [∀ ω, Decidable (ω ∈ S)]
+
+/-- **Pasting** of two simple processes `V` and `W` whose intervals start at or after `s`, along an
+event `S` known at time `s`: the heights are those of `V` on `S` and those of `W` outside of `S`.
+The value at `⊥` is `0`, since `S` need not be known at time `⊥`. -/
+def piecewise (hS : MeasurableSet[𝓕 s] S) (V W : SimpleProcess E 𝓕)
+    (hV : ∀ p ∈ V.value.support, s ≤ p.1) (hW : ∀ p ∈ W.value.support, s ≤ p.1) :
+    SimpleProcess E 𝓕 where
+  valueBot := 0
+  value := Finsupp.zipWith (fun f g ↦ S.piecewise f g) (S.piecewise_same (0 : Ω → E))
+    V.value W.value
+  le_of_mem_support_value p hp := by
+    classical
+    exact (Finset.mem_union.1 (Finsupp.support_zipWith hp)).elim
+      (V.le_of_mem_support_value p) (W.le_of_mem_support_value p)
+  stronglyMeasurable_valueBot := stronglyMeasurable_zero
+  stronglyMeasurable_value' p hp := by
+    classical
+    exact (V.stronglyMeasurable_value p).piecewise
+      (𝓕.mono ((Finset.mem_union.1 (Finsupp.support_zipWith hp)).elim (hV p) (hW p)) _ hS)
+      (W.stronglyMeasurable_value p)
+  bounded_valueBot := ⟨0, by simp⟩
+  bounded_value := by
+    obtain ⟨C, hC⟩ := V.exists_norm_value_le
+    obtain ⟨D, hD⟩ := W.exists_norm_value_le
+    refine ⟨max C D, fun p _ ω ↦ ?_⟩
+    by_cases hω : ω ∈ S
+    · simpa [hω] using Or.inl (hC p ω)
+    · simpa [hω] using Or.inr (hD p ω)
+
+variable (hS : MeasurableSet[𝓕 s] S) {V W : SimpleProcess E 𝓕}
+  (hV : ∀ p ∈ V.value.support, s ≤ p.1) (hW : ∀ p ∈ W.value.support, s ≤ p.1)
+
+@[simp] theorem valueBot_piecewise : (piecewise hS V W hV hW).valueBot = 0 := (rfl)
+
+@[simp] theorem value_piecewise (p : ι × ι) :
+    (piecewise hS V W hV hW).value p = S.piecewise (V.value p) (W.value p) := (rfl)
+
+/-- The intervals of the pasting of `V` and `W` are intervals of `V` or of `W`. -/
+theorem support_value_piecewise_subset [DecidableEq ι] :
+    (piecewise hS V W hV hW).value.support ⊆ V.value.support ∪ W.value.support :=
+  Finsupp.support_zipWith
+
+/-- Away from `⊥`, the process of the pasting of `V` and `W` is that of `V` on the event and that of
+`W` outside of it. -/
+theorem piecewise_apply_of_ne_bot {t : ι} (ht : t ≠ ⊥) :
+    piecewise hS V W hV hW t = S.piecewise (V t) (W t) := by
+  ext ω
+  by_cases hω : ω ∈ S
+  · simpa [hω] using apply_congr_of_ne_bot ht fun p ↦ by simp [hω]
+  · simpa [hω] using apply_congr_of_ne_bot ht fun p ↦ by simp [hω]
+
+end Piecewise
 
 end SimpleProcess
 
@@ -451,12 +548,44 @@ theorem integral_sub_const_right (V : SimpleProcess E 𝓕) (X : ι → Ω → F
   ext t ω
   simp [integral_apply]
 
+/-! #### Integrators with one jump -/
+
+/-- The elementary integral against the process `t ↦ 1_{s ≤ t} ξ`, for `⊥ < s`. -/
+theorem integral_ite_le_apply (V : SimpleProcess E 𝓕) {s : ι} (hs : ⊥ < s) (ξ : Ω → F) (t : ι)
+    (ω : Ω) :
+    (V ●[B] fun t ω ↦ if s ≤ t then ξ ω else 0) t ω = if s ≤ t then B (V s ω) (ξ ω) else 0 := by
+  rw [integral_apply]
+  split_ifs with hst
+  · rw [V.apply_of_ne_bot hs.ne', map_sum, FunLike.coe_sum, Finset.sum_apply]
+    refine Finset.sum_congr rfl fun q hq ↦ ?_
+    -- The increment over `(q.1, q.2]` is `ξ` if this interval contains `s`, and `0` otherwise.
+    have hle := V.le_of_mem_support_value q hq
+    by_cases h1 : q.1 < s
+    · by_cases h2 : s ≤ q.2 <;> simp [h1, h2, hst, h1.not_ge]
+    · simp [h1, hst, not_lt.1 h1, (not_lt.1 h1).trans hle]
+  · simp [hst]
+
 /-! #### Pathwise dependence -/
 
 /-- `(V ●[B] X) t ω` depends only on the path of `X` at `ω` on `[⊥, t]`. -/
 theorem integral_apply_congr (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} {t : ι} {ω : Ω}
     (h : ∀ s ≤ t, X s ω = Y s ω) : (V ●[B] X) t ω = (V ●[B] Y) t ω := by
   simp only [integral_apply, h _ (min_le_right _ t)]
+
+/-- The increment of the elementary integral over `(s, t]` is the sum, over the intervals
+`(a, b]` of `V`, of the heights paired with the increments of `X` between `s ⊔ (a ⊓ t)` and
+`s ⊔ (b ⊓ t)`, the end points of the part of `(a, b]` in `(s, t]`. -/
+theorem integral_apply_sub_integral_apply_eq_sum (V : SimpleProcess E 𝓕) (X : ι → Ω → F) {s t : ι}
+    (hst : s ≤ t) (ω : Ω) :
+    (V ●[B] X) t ω - (V ●[B] X) s ω = ∑ p ∈ V.value.support,
+      B (V.value p ω) (X (max s (min p.2 t)) ω - X (max s (min p.1 t)) ω) := by
+  have key (a : ι) : X (min a t) ω - X (min a s) ω = X (max s (min a t)) ω - X s ω := by
+    rcases le_total a s with h | h
+    · simp [min_eq_left h, min_eq_left (h.trans hst), max_eq_left h]
+    · rw [min_eq_right h, max_eq_right (le_min h hst)]
+  simp only [integral_apply, ← Finset.sum_sub_distrib, ← map_sub]
+  refine Finset.sum_congr rfl fun p _ ↦ congrArg _ ?_
+  rw [sub_sub_sub_comm, key, key, sub_sub_sub_cancel_right]
 
 /-- The elementary integral at a fixed time and `ω` is continuous for the pointwise convergence
 of the paths of the integrator. -/
@@ -523,6 +652,98 @@ theorem isRightContinuous_integral [TopologicalSpace ι] [OrderClosedTopology ι
   exact tendsto_finsetSum _ fun p _ ↦
     ((hmin p.2).sub (hmin p.1)).continuous_comp (B (V.value p ω)).continuous t
 
+/-- **Left limits of the elementary integral.** If the path of `X` at `ω` tends to `l` from the
+left of `t`, then the path of `V ●[B] X` at `ω` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`
+from the left of `t`: the jump of the integral at `t` is the height of `V` at `t` paired with the
+jump of `X`. These are topological left limits, so on a discrete index such as `ℕ` the statement
+is vacuous. -/
+theorem tendsto_nhdsLT_integral [TopologicalSpace ι] [ClosedIicTopology ι]
+    (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t : ι} {ω : Ω} {l : F}
+    (hX : Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
+    Tendsto ((V ●[B] X) · ω) (𝓝[<] t) (𝓝 ((V ●[B] X) t ω - B (V t ω) (X t ω - l))) := by
+  rcases eq_or_ne t ⊥ with rfl | ht
+  · simp
+  -- the limit of each term is computed by `Filter.Tendsto.comp_min_const_nhdsLT`
+  have hterm (p : ι × ι) : Tendsto (fun s ↦ B (V.value p ω) (X (min p.2 s) ω - X (min p.1 s) ω))
+      (𝓝[<] t) (𝓝 (B (V.value p ω)
+        ((if t ≤ p.2 then l else X p.2 ω) - if t ≤ p.1 then l else X p.1 ω))) := by
+    simp only [min_comm p.2, min_comm p.1]
+    exact ((B (V.value p ω)).continuous.tendsto _).comp
+      ((hX.comp_min_const_nhdsLT p.2).sub (hX.comp_min_const_nhdsLT p.1))
+  suffices hlim : (V ●[B] X) t ω - B (V t ω) (X t ω - l) = ∑ p ∈ V.value.support,
+      B (V.value p ω) ((if t ≤ p.2 then l else X p.2 ω) - if t ≤ p.1 then l else X p.1 ω) by
+    rw [hlim]
+    simp only [integral_apply]
+    exact tendsto_finsetSum _ fun p _ ↦ hterm p
+  rw [integral_apply, V.apply_of_ne_bot ht, map_sum, sum_apply,
+    ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  have hp12 := V.le_of_mem_support_value p hp
+  -- the three positions of `t` with respect to the interval `(p.1, p.2]`
+  rcases le_or_gt t p.1 with h1 | h1
+  · simp [h1, h1.trans hp12]
+  rcases le_or_gt t p.2 with h2 | h2
+  · simp only [min_eq_right h2, min_eq_left h1.le, ite_eq_left h2, ite_eq_right (not_le.mpr h1),
+      Set.indicator_of_mem (Set.mem_Ioc.mpr ⟨h1, h2⟩), ← map_sub]
+    abel_nf
+  · simp [min_eq_left h1.le, min_eq_left h2.le, not_le.mpr h1, not_le.mpr h2]
+
+/-- If the path of `X` at `ω` has a left limit at `t`, so does the path of `V ●[B] X`. -/
+theorem exists_tendsto_nhdsLT_integral [TopologicalSpace ι] [ClosedIicTopology ι]
+    (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t : ι} {ω : Ω}
+    (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
+    ∃ l, Tendsto ((V ●[B] X) · ω) (𝓝[<] t) (𝓝 l) :=
+  let ⟨_, hl⟩ := hX
+  ⟨_, V.tendsto_nhdsLT_integral hl⟩
+
+/-- If the paths of `X` are càdlàg, so are the paths of `V ●[B] X`. -/
+theorem isCadlag_integral [TopologicalSpace ι] [OrderClosedTopology ι]
+    (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {ω : Ω} (hX : IsCadlag (X · ω)) :
+    IsCadlag ((V ●[B] X) · ω) where
+  isRightContinuous := V.isRightContinuous_integral hX.isRightContinuous
+  tendsto_nhdsLT t := V.exists_tendsto_nhdsLT_integral (hX.tendsto_nhdsLT t)
+
+/-- If the paths of `X` are continuous, so are the paths of `V ●[B] X`. -/
+theorem continuous_integral [TopologicalSpace ι] [ContinuousInf ι]
+    (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {ω : Ω} (hX : Continuous (X · ω)) :
+    Continuous ((V ●[B] X) · ω) := by
+  have hmin (s : ι) : Continuous fun t ↦ X (min s t) ω :=
+    hX.comp (continuous_const.inf continuous_id)
+  simp only [integral_apply]
+  exact continuous_finsetSum _ fun p _ ↦
+    (B (V.value p ω)).continuous.comp ((hmin p.2).sub (hmin p.1))
+
+/-- If `X s` is in `L^p` for every `s ≤ t`, so is `(V ●[B] X) t`. -/
+theorem memLp_integral_apply (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t : ι} {p : ℝ≥0∞}
+    {P : Measure Ω} (hX : ∀ s ≤ t, MemLp (X s) p P) : MemLp ((V ●[B] X) t) p P := by
+  obtain ⟨C, hC⟩ := V.exists_norm_value_le
+  rw [integral_eq_sum]
+  refine memLp_finsetSum' _ fun q _ ↦ ?_
+  have hY := (hX _ (min_le_right q.2 t)).sub (hX _ (min_le_right q.1 t))
+  have hv := ((V.stronglyMeasurable_value q).mono (𝓕.le _)).aestronglyMeasurable (μ := P)
+  exact B.memLp_of_bilin p (memLp_top_of_bound hv C (Eventually.of_forall (hC q))) hY
+
+/-- If the increments `X u - X s` are in `L^p` for every `u` in `[s, t]`, so is the increment
+`(V ●[B] X) t - (V ●[B] X) s`. The values of `X` need not be in `L^p`. -/
+theorem memLp_integral_apply_sub (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {s t : ι} {p : ℝ≥0∞}
+    {P : Measure Ω} (hst : s ≤ t) (hX : ∀ u, s ≤ u → u ≤ t → MemLp (X u - X s) p P) :
+    MemLp ((V ●[B] X) t - (V ●[B] X) s) p P := by
+  -- The integrator `Y`, frozen before `s` and centered at `X s`, gives the same increment.
+  let Y (u : ι) : Ω → F := X (max s u) - X s
+  have hY (u : ι) (hu : u ≤ t) : MemLp (Y u) p P := hX _ (le_max_left _ _) (max_le hst hu)
+  have h : (V ●[B] X) t - (V ●[B] X) s = (V ●[B] Y) t - (V ●[B] Y) s := by
+    ext ω
+    simp only [Pi.sub_apply, V.integral_apply_sub_integral_apply_eq_sum _ hst, Y,
+      max_eq_right (le_max_left s _), sub_sub_sub_cancel_right]
+  rw [h]
+  exact (V.memLp_integral_apply hY).sub (V.memLp_integral_apply fun u hu ↦ hY u (hu.trans hst))
+
+/-- If `X s` is integrable for every `s ≤ t`, so is `(V ●[B] X) t`. -/
+theorem integrable_integral_apply (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t : ι}
+    {P : Measure Ω} (hX : ∀ s ≤ t, Integrable (X s) P) : Integrable ((V ●[B] X) t) P :=
+  memLp_one_iff_integrable.1 <| V.memLp_integral_apply fun s hs ↦
+    memLp_one_iff_integrable.2 (hX s hs)
+
 /-! #### Predictability -/
 
 /-- Every simple process is strongly predictable. -/
@@ -545,6 +766,24 @@ theorem isStronglyPredictable (V : SimpleProcess E 𝓕) : IsStronglyPredictable
 section Nat
 
 variable {𝓕 : Filtration ℕ mΩ}
+
+/-- On `ℕ`, the elementary integral of a simple process is the discrete stochastic integral
+`∑_{k < t} B (V (k + 1)) (X (k + 1) - X k)`. -/
+theorem integral_apply_eq_sum_range (V : SimpleProcess E 𝓕) (X : ℕ → Ω → F) (t : ℕ) (ω : Ω) :
+    (V ●[B] X) t ω = ∑ k ∈ Finset.range t, B (V (k + 1) ω) (X (k + 1) ω - X k ω) := by
+  refine (Finset.sum_range_induction _ (fun k ↦ (V ●[B] X) k ω)
+    (by simpa only [Nat.bot_eq_zero, Pi.zero_apply] using congrFun (V.integral_bot X) ω)
+    t fun k _ ↦ ?_).symm
+  rw [← sub_eq_iff_eq_add', V.integral_apply_sub_integral_apply_eq_sum X k.le_succ,
+    V.apply_of_ne_bot (by simp : k + 1 ≠ ⊥), map_sum, _root_.sum_apply]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  have hp := V.le_of_mem_support_value p hp
+  by_cases h : k + 1 ∈ Set.Ioc p.1 p.2
+  · rw [Set.indicator_of_mem h, show max k (min p.2 (k + 1)) = k + 1 by grind,
+      show max k (min p.1 (k + 1)) = k by grind]
+  · rw [Set.indicator_of_notMem h,
+      show max k (min p.2 (k + 1)) = max k (min p.1 (k + 1)) by grind]
+    simp
 
 omit [NormedSpace ℝ E] in
 /-- The heights of `ofNat W n` at `p`: `W (k + 1)` at `(k, k + 1)` for `k < n`, and `0`
@@ -640,6 +879,38 @@ theorem integral_ofNat_apply (X : ℕ → Ω → F) (t : ℕ) (ω : Ω) :
     rw [min_eq_right (hk.trans k.le_succ), min_eq_right hk, sub_self, map_zero]
 
 end Nat
+
+/-! ### Real simple processes on `ℕ` -/
+
+section RealNat
+
+variable {𝓕 : Filtration ℕ mΩ} (W : ℕ → Ω → ℝ) (n : ℕ)
+  (hW0 : StronglyMeasurable[𝓕 0] (W 0))
+  (hW : ∀ k < n, StronglyMeasurable[𝓕 k] (W (k + 1))) {C : ℝ} (hC : ∀ k ≤ n, ∀ ω, ‖W k ω‖ ≤ C)
+
+/-- On `ℕ`, the elementary integral of the real simple process `ofNat W n` against a real process
+`X` is the discrete martingale transform `∑_{k < min n t} W (k + 1) ω (X (k + 1) ω - X k ω)`. -/
+theorem integral_real_ofNat_apply (X : ℕ → Ω → ℝ) (t : ℕ) (ω : Ω) :
+    (ofNat W n hW0 hW hC ● X) t ω =
+      ∑ k ∈ Finset.range (min n t), W (k + 1) ω * (X (k + 1) ω - X k ω) := by
+  simp [integral_ofNat_apply]
+
+/-- On `ℕ`, the elementary integral of the real simple process `ofNat W n` against a real process
+`X` is the discrete martingale transform `t ↦ ∑_{k < min n t} W (k + 1) (X (k + 1) - X k)`. -/
+theorem integral_real_ofNat (X : ℕ → Ω → ℝ) :
+    (ofNat W n hW0 hW hC ● X) =
+      fun t ↦ ∑ k ∈ Finset.range (min n t), W (k + 1) * (X (k + 1) - X k) := by
+  ext t ω
+  simp [integral_real_ofNat_apply]
+
+/-- On `ℕ`, at time `n` the elementary integral of the real simple process `ofNat W n` against a
+real process `X` is the discrete martingale transform `∑_{k < n} W (k + 1) (X (k + 1) - X k)`,
+as in `MeasureTheory.Submartingale.sum_mul_sub'`. -/
+theorem integral_real_ofNat_apply_self (X : ℕ → Ω → ℝ) :
+    (ofNat W n hW0 hW hC ● X) n = ∑ k ∈ Finset.range n, W (k + 1) * (X (k + 1) - X k) := by
+  simp only [integral_real_ofNat, min_self]
+
+end RealNat
 
 end SimpleProcess
 

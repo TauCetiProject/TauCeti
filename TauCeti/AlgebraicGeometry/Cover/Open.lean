@@ -25,6 +25,8 @@ A morphism into a binary coproduct `A ⨿ B` factors through `A` or through `B` 
 open cover of its source. Lifts along a jointly monic pair glue along an open cover. Morphisms of
 `S`-schemes, and of their base changes, are determined by their restrictions to an open cover of
 `S`.
+Morphisms out of a scheme are determined by their restrictions to the spectra of the members of
+a cover by affine opens.
 
 ## Main results
 
@@ -44,6 +46,13 @@ open cover of its source. Lifts along a jointly monic pair glue along an open co
   `Y` agree once they agree on the restrictions `Y ×_S 𝒰.X i ⟶ Y` to an open cover `𝒰` of `S`.
 * `AlgebraicGeometry.Scheme.OpenCover.pullback_hom_ext_of_counit`: the same for morphisms out of
   a base change `Y ×_S η`, tested on the base changes of the restrictions of `Y`.
+* `AlgebraicGeometry.Scheme.openCoverOfIsOpenCover_fst_comp_eq_snd_comp`: morphisms out of the
+  members `U i` of a cover by opens satisfy the gluing condition of `Scheme.Cover.glueMorphisms`
+  once they agree on the intersections `U i ⊓ U j`.
+* `AlgebraicGeometry.Scheme.hom_ext_of_isOpenCover_fromSpec`: morphisms out of a scheme `Y` agree
+  once they agree on `Spec Γ(Y, U i)` for a family of affine opens `U i` covering `Y`.
+* `AlgebraicGeometry.Scheme.hom_ext_of_fromSpec`: morphisms out of a scheme `Y` agree once they
+  agree on `Spec Γ(Y, U)` for every affine open `U` of `Y`.
 -/
 
 public section
@@ -176,6 +185,44 @@ theorem pullback_hom_ext_of_counit {η S : Scheme.{u}} (𝒰 : S.OpenCover.{v}) 
   rw [← hm, Category.assoc, Category.assoc, ← Over.comp_left, ← Over.comp_left, h i]
 
 end AlgebraicGeometry.Scheme.OpenCover
+
+namespace AlgebraicGeometry.Scheme
+
+/-- **Gluing along opens.** Morphisms `f i : U i ⟶ Z` out of the members of a cover of `X` by opens
+satisfy the compatibility condition of `Scheme.Cover.glueMorphisms`, stated on the fibre products
+of the cover, once they agree on the intersections `U i ⊓ U j`. -/
+theorem openCoverOfIsOpenCover_fst_comp_eq_snd_comp {X Z : Scheme.{u}} {ι : Type*}
+    {U : ι → X.Opens} (hU : TopologicalSpace.IsOpenCover U) (f : ∀ i, (U i).toScheme ⟶ Z)
+    (h : ∀ i j, X.homOfLE (inf_le_left : U i ⊓ U j ≤ U i) ≫ f i =
+      X.homOfLE (inf_le_right : U i ⊓ U j ≤ U j) ≫ f j) (i j : ι) :
+    pullback.fst ((X.openCoverOfIsOpenCover U hU).f i) ((X.openCoverOfIsOpenCover U hU).f j) ≫ f i =
+      pullback.snd ((X.openCoverOfIsOpenCover U hU).f i)
+        ((X.openCoverOfIsOpenCover U hU).f j) ≫ f j := by
+  -- `isPullback_opens_inf` is stated for the inclusions `(U i).ι`. The map of the cover at `i` is
+  -- `(U i).ι` by definition, but its source object depends on the cover, which blocks `rw`.
+  change pullback.fst (U i).ι (U j).ι ≫ f i = pullback.snd (U i).ι (U j).ι ≫ f j
+  rw [← cancel_epi (isPullback_opens_inf (U i) (U j)).isoPullback.hom,
+    IsPullback.isoPullback_hom_fst_assoc, IsPullback.isoPullback_hom_snd_assoc]
+  exact h i j
+
+/-- Morphisms out of a scheme `Y` agree when they agree on `Spec Γ(Y, U i)` for a family of affine
+opens `U i` covering `Y`. -/
+theorem hom_ext_of_isOpenCover_fromSpec {Y Z : Scheme.{u}} {f g : Y ⟶ Z} {ι : Type*}
+    {U : ι → Y.affineOpens} (hU : TopologicalSpace.IsOpenCover fun i ↦ (U i).val)
+    (h : ∀ i, (U i).property.fromSpec ≫ f = (U i).property.fromSpec ≫ g) : f = g := by
+  refine (Y.openCoverOfIsOpenCover _ hU).hom_ext _ _ fun i ↦ ?_
+  have hi : (U i).val.ι ≫ f = (U i).val.ι ≫ g := by
+    rw [← (U i).property.isoSpec_hom_fromSpec, Category.assoc, Category.assoc, h i]
+  -- The map of the cover at `i` is `(U i).ι`; the dependent source object blocks `rw`.
+  exact Scheme.openCoverOfIsOpenCover_f Y _ hU i ▸ hi
+
+/-- Morphisms out of a scheme `Y` agree when they agree on `Spec Γ(Y, U)` for every affine open
+`U` of `Y`. -/
+theorem hom_ext_of_fromSpec {Y Z : Scheme.{u}} {f g : Y ⟶ Z}
+    (h : ∀ U : Y.affineOpens, U.property.fromSpec ≫ f = U.property.fromSpec ≫ g) : f = g :=
+  hom_ext_of_isOpenCover_fromSpec Y.isBasis_affineOpens.isOpenCover h
+
+end AlgebraicGeometry.Scheme
 
 namespace TauCeti.AlgebraicGeometry.Spec
 

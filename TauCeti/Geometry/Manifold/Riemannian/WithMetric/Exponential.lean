@@ -99,13 +99,9 @@ theorem norm_mfderiv_diffeomorphWithMetric_rescale_const
         ∞).mfderivToContinuousLinearEquiv (by simp) x v‖ = √c * ‖v‖ := by
   set g_c := g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc
   refine (sq_eq_sq₀ (norm_nonneg _) (by positivity)).1 ?_
-  rw [mul_pow, Real.sq_sqrt hc.le, ← real_inner_self_eq_norm_sq,
-    ← real_inner_self_eq_norm_sq, inner_def, inner_def]
-  dsimp only [g_c]
-  rw [ContMDiffRiemannianMetric.rescale_inner]
-  congr 1
-  exact congr_mfderiv_ofWithMetric_diffeomorphWithMetric g_c ∞ (by simp)
-    (fun b u ↦ g.inner b u u) x v
+  rw [mul_pow, Real.sq_sqrt hc.le, Diffeomorph.mfderivToContinuousLinearEquiv_apply,
+    norm_sq_mfderiv_diffeomorphWithMetric g_c (by simp), norm_sq_eq_inner,
+    ContMDiffRiemannianMetric.rescale_inner]
 
 /-- Exponential-domain transport under `diffeomorphWithMetric` for constant metric rescaling. -/
 theorem mfderiv_diffeomorphWithMetric_rescale_const_mem_expDomain

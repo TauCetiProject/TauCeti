@@ -23,7 +23,8 @@ which is closed, this turns bounds on the gauge into membership in a dilate of t
 body, the gauge is also positive away from `0` (`ConvexBody.gauge_pos_iff`). The gauge of the
 preimage of a set under a linear map is the gauge of the set at the image point
 (`LinearMap.gauge_preimage`). The gauge of an absorbent convex set is a convex function on the
-whole space (`Convex.convexOn_gauge`).
+whole space (`Convex.convexOn_gauge`). The gauge of a closed absorbent set star-shaped about zero
+is lower semicontinuous (`IsClosed.lowerSemicontinuous_gauge`).
 
 ## References
 
@@ -101,6 +102,29 @@ theorem Convex.convexOn_gauge {E : Type*} [AddCommGroup E] [Module ℝ E] {s : S
   calc gauge s (a • x + b • y) ≤ gauge s (a • x) + gauge s (b • y) := gauge_add_le hc hs _ _
     _ = a • gauge s x + b • gauge s y := by
       rw [gauge_smul_of_nonneg ha, gauge_smul_of_nonneg hb]
+
+/-- The gauge of a closed absorbent set `T` that is star-shaped about zero, in a real topological
+vector space, is lower semicontinuous: for `r ≥ 0` the set `{x | gauge T x ≤ r}` is the
+intersection of the closed sets `r' • T`, `r' > r`. -/
+theorem IsClosed.lowerSemicontinuous_gauge {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [ContinuousConstSMul ℝ E] {T : Set E} (hT : IsClosed T)
+    (hc : StarConvex ℝ 0 T) (ha : Absorbent ℝ T) : LowerSemicontinuous (gauge T) := by
+  refine lowerSemicontinuous_iff_isClosed_preimage.2 fun r ↦ ?_
+  rcases lt_or_ge r 0 with hr | hr
+  · have : gauge T ⁻¹' Set.Iic r = ∅ :=
+      Set.eq_empty_of_forall_notMem fun x hx ↦ hr.not_ge <| (gauge_nonneg x).trans hx
+    rw [this]
+    exact isClosed_empty
+  · have : gauge T ⁻¹' Set.Iic r = ⋂ (r' : ℝ) (_ : r < r'), r' • T := by
+      ext x
+      simp only [Set.mem_preimage, Set.mem_Iic, Set.mem_iInter]
+      refine ⟨fun h r' hr' ↦ ?_, fun h ↦ le_of_forall_gt_imp_ge_of_dense fun r' hr' ↦
+        gauge_le_of_mem (hr.trans hr'.le) (h r' hr')⟩
+      by_contra hx
+      exact (h.trans_lt hr').not_ge (le_gauge_of_notMem hc (ha x) hx)
+    rw [this]
+    exact isClosed_iInter fun r' ↦ isClosed_iInter fun hr' ↦
+      hT.smul_of_ne_zero (hr.trans_lt hr').ne'
 
 /-- For a convex body `K` with `0` in its interior and `0 < t`, the gauge of `x` is at most `t`
 exactly when `x` lies in the dilate `t • K`. -/

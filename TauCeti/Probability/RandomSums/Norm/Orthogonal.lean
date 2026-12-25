@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Probability.RandomSums.Norm
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -23,7 +24,12 @@ product space has second moment `‖ξ‖₂² ∑ᵢ ‖xᵢ‖²`, where `‖�
 `lawNorm ν 2 x = ‖ξ‖₂ ‖x‖_ℓ²` of the random norm, and `MeasureTheory.integral_norm_sum_smul_sq`
 gives the underlying integral identity. A repeated vector spans a single line, so the
 same identity holds for repeated vectors in every normed space
-(`MeasureTheory.Measure.lawNorm_two_const`).
+(`MeasureTheory.Measure.lawNorm_two_const`). For a law with second absolute moment one the random
+norm at moment two is the Euclidean norm `√(∑ᵢ ‖xᵢ‖²)` itself
+(`MeasureTheory.Measure.lawNorm_two_eq_ofReal_sqrt`).
+With function coefficients, `MeasureTheory.eLpNorm_lawNorm_two_smul` identifies the spatial
+`L²` norm of this random `L²` norm with the `ℓ²` norm of the individual spatial `L²` norms,
+times the scalar law’s `L²` norm (the square root of its second moment).
 
 The coefficient field is `ℝ` or `ℂ`, the law is any centered probability measure with finite
 second moment, and no completeness of the target is required.
@@ -93,13 +99,9 @@ theorem lawNorm_two_const {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E
     (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (x : E) :
     lawNorm ν 2 (fun _ : ι ↦ x) =
       eLpNorm id 2 ν * ENNReal.ofReal ‖WithLp.toLp 2 (fun _ : ι ↦ x)‖ := by
-  have hsum : (fun z : ι → 𝕜 ↦ ∑ i, z i • x) = fun z ↦ (∑ i, z i • (1 : 𝕜)) • x := by
-    simp [Finset.sum_smul]
-  have hm : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, z i • (1 : 𝕜))
-      (Measure.pi fun _ : ι ↦ ν) :=
-    (hν.sum_smul_pi fun _ ↦ (1 : 𝕜)).aestronglyMeasurable
-  rw [lawNorm_def, hsum, hm.eLpNorm_smul_const, ← lawNorm_def, lawNorm_two_eq hν h0, mul_assoc,
-    ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
+  rw [show lawNorm ν 2 (fun _ : ι ↦ x) = lawNorm ν 2 (fun _ : ι ↦ (1 : 𝕜) • x) by simp,
+    lawNorm_smul_const, lawNorm_two_eq hν h0, mul_assoc, ← ofReal_norm,
+    ← ENNReal.ofReal_mul (norm_nonneg _)]
   congr 2
   have h1 := PiLp.norm_toLp_const (ι := ι) (p := 2) ENNReal.ofNat_ne_top (1 : 𝕜)
   have hx := PiLp.norm_toLp_const (ι := ι) (p := 2) ENNReal.ofNat_ne_top x
@@ -107,6 +109,42 @@ theorem lawNorm_two_const {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E
   rw [← Function.const_def] at hx
   rw [h1, hx]
 
+/-- For a centred law with second absolute moment one, the random norm at moment two of a tuple
+in an inner product space is its Euclidean norm `√(∑ᵢ ‖xᵢ‖²)`. The law may be taken with respect
+to any Borel σ-algebra on `𝕜`. -/
+theorem lawNorm_two_eq_ofReal_sqrt [MeasurableSpace 𝕜] [BorelSpace 𝕜] {ν : Measure 𝕜}
+    [IsProbabilityMeasure ν] (h0 : ∫ z, z ∂ν = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (x : ι → H) :
+    ν.lawNorm 2 x = ENNReal.ofReal √(∑ i, ‖x i‖ ^ 2) := by
+  -- `lawNorm_two_eq` is stated for the Borel σ-algebra `RCLike.measurableSpace`.
+  obtain rfl : ‹MeasurableSpace 𝕜› = RCLike.measurableSpace :=
+    BorelSpace.measurable_eq.trans (@BorelSpace.measurable_eq 𝕜 _ RCLike.measurableSpace _).symm
+  have hmem : MemLp id 2 ν := (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2
+    (by simpa using Integrable.of_integral_ne_zero (h2 ▸ one_ne_zero))
+  rw [lawNorm_two_eq hmem h0, hmem.eLpNorm_two_eq_ofReal_sqrt_integral]
+  simp only [PiLp.norm_eq_of_L2, id_eq, h2, Real.sqrt_one, ENNReal.ofReal_one, one_mul]
+
 end Measure
+
+/-- **Orthogonality with function coefficients.** The spatial `L²` norm of the random
+`L²` norm in an inner product space is the scalar law’s `L²` norm (the square root of its second
+moment) times the `ℓ²` norm of the individual spatial `L²` norms. The spatial measure is arbitrary,
+and the functions need only be almost everywhere strongly measurable; infinite norms are allowed. -/
+theorem eLpNorm_lawNorm_two_smul {Ω H : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace ι] [MeasurableSingletonClass ι]
+    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {μ : Measure Ω}
+    (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0)
+    {f : ι → Ω → 𝕜} (hf : ∀ i, AEStronglyMeasurable (f i) μ) (x : ι → H) :
+    eLpNorm (fun ω ↦ ν.lawNorm 2 (fun i ↦ f i ω • x i)) 2 μ =
+      eLpNorm id 2 ν * eLpNorm (fun i ↦ eLpNorm (f i) 2 μ * ‖x i‖ₑ) 2 Measure.count := by
+  classical
+  have hF : AEStronglyMeasurable
+      (fun ω ↦ WithLp.toLp 2 (fun i ↦ f i ω • x i)) μ :=
+    AEStronglyMeasurable.of_eval_piLp fun i ↦ (hf i).smul_const (x i)
+  simp_rw [Measure.lawNorm_two_eq hν h0, ofReal_norm]
+  rw [eLpNorm_const_mul_ennreal hF.eNorm.aestronglyMeasurable, eLpNorm_eNorm _ hF,
+    ← eLpNorm_count_eLpNorm_eval_piLp]
+  congr 2
+  funext i
+  exact (hf i).eLpNorm_smul_const (x i) 2
 
 end MeasureTheory

@@ -45,6 +45,8 @@ isocrystals) is developed.
   inside its algebraic closure.
 * `TauCeti.MaxUnramifiedCompletion.unramifiedFrobenius E`: the arithmetic Frobenius of `E^{ur}/E`.
 * `TauCeti.MaxUnramifiedCompletion.Breve E`: the completion of `E^{ur}`.
+* `TauCeti.MaxUnramifiedCompletion.unramifiedExtensionEmbedding E n`: the embedding of the
+  unramified extension `E_n` into `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.galAction`: the action of `Gal(E^{ur}/E)` on `Breve E` by
   continuous extension.
 * `TauCeti.MaxUnramifiedCompletion.frobenius E`: the arithmetic Frobenius `σ` of `Breve E`.
@@ -60,6 +62,8 @@ isocrystals) is developed.
   root `ζ ∈ E^{ur}` of a polynomial `X^{q^n} − X` with `n ≠ 0`; this is the arithmetic, not the
   geometric, normalization. `frobenius_symm_coe_pow_natCard_of_pow_natCard_pow_eq_self` gives
   `σ⁻¹(ζ^q) = ζ`.
+* `TauCeti.MaxUnramifiedCompletion.frobenius_unramifiedExtensionEmbedding`: `σ` restricts to the
+  arithmetic Frobenius of `E_n / E`.
 * `TauCeti.MaxUnramifiedCompletion.frobenius_ne_one`: `σ` is not the identity.
 * `TauCeti.MaxUnramifiedCompletion.breveValuativeExtension`,
   `TauCeti.MaxUnramifiedCompletion.breveIsNontrivial`: the valuation of `Breve E` extends that of
@@ -76,7 +80,7 @@ isocrystals) is developed.
 public section
 noncomputable section
 
-open ValuativeRel UniformSpace
+open ValuativeRel UniformSpace IntermediateField
 
 namespace TauCeti.MaxUnramifiedCompletion
 
@@ -143,6 +147,23 @@ instance breveValuativeExtension : ValuativeExtension E (Breve E) :=
 /-- The valuation of `Breve E` is nontrivial. -/
 instance breveIsNontrivial : IsNontrivial (Breve E) :=
   .of_valuativeExtension E
+
+/-- The embedding of the unramified extension `E_n = unramifiedExtension E (AlgebraicClosure E) n`
+into `Breve E`, through `E^{ur}`. For `n ≠ 0` the field `E_n` has degree `n` over `E`, and `E_0` is
+`E` itself. -/
+def unramifiedExtensionEmbedding (n : ℕ) :
+    unramifiedExtension E (AlgebraicClosure E) n →ₐ[E] Breve E :=
+  (IsScalarTower.toAlgHom E (Unramified E) (Breve E)).comp
+    (inclusion (unramifiedExtension_le_maximalUnramifiedExtension E (AlgebraicClosure E) n))
+
+/-- The embedding of `E_n` into `Breve E` is the inclusion into `E^{ur}`, followed by the map into
+the completion. -/
+theorem unramifiedExtensionEmbedding_apply (n : ℕ)
+    (x : unramifiedExtension E (AlgebraicClosure E) n) :
+    unramifiedExtensionEmbedding E n x =
+      ((inclusion (unramifiedExtension_le_maximalUnramifiedExtension E (AlgebraicClosure E) n) x :
+        Unramified E) : Breve E) :=
+  (rfl)
 
 /-! ### The Galois action on `Breve E` -/
 
@@ -230,6 +251,27 @@ theorem continuous_frobenius : Continuous (frobenius E) :=
 theorem frobenius_symm_coe (x : Unramified E) :
     (frobenius E).symm (x : Breve E) = ((unramifiedFrobenius E).symm x : Breve E) :=
   galAction_symm_coe _ x
+
+section UnramifiedExtension
+
+variable {n : ℕ} [ValuativeRel (unramifiedExtension E (AlgebraicClosure E) n)]
+  [TopologicalSpace (unramifiedExtension E (AlgebraicClosure E) n)]
+  [IsNonarchimedeanLocalField (unramifiedExtension E (AlgebraicClosure E) n)]
+  [ValuativeExtension E (unramifiedExtension E (AlgebraicClosure E) n)]
+
+attribute [local instance] isUnramified_unramifiedExtension
+
+/-- **The arithmetic Frobenius of `Breve E` restricts to the arithmetic Frobenius of `E_n / E`**,
+for any structure of nonarchimedean local field on `E_n` compatible with `E`. -/
+@[simp]
+theorem frobenius_unramifiedExtensionEmbedding
+    (x : unramifiedExtension E (AlgebraicClosure E) n) :
+    frobenius E (unramifiedExtensionEmbedding E n x) =
+      unramifiedExtensionEmbedding E n (frobeniusAlgEquiv (K := E) x) := by
+  rw [unramifiedExtensionEmbedding_apply, unramifiedExtensionEmbedding_apply, frobenius_coe]
+  exact congrArg _ (Subtype.ext (coe_maximalUnramifiedFrobenius_apply_of_mem x.property))
+
+end UnramifiedExtension
 
 /-- **The equation of Frobenius on `Breve E`.** Frobenius raises every root `ζ ∈ E^{ur}` of
 `X^{q^n} − X`, for `n ≠ 0`, to the `q`-th power, where `q` is the cardinality of the residue

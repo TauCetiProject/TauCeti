@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Category.Basic
 public import Mathlib.Topology.Category.TopCat.Basic
@@ -35,7 +35,8 @@ extension under these maps.
   vertex map, used to identify polyhedra under relabeling.
 * `PreAbstractSimplicialComplex.SimplicialMap.realizationMap`: the induced continuous map.
 * `PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph`: the homeomorphism induced by
-  mutually inverse simplicial maps.
+  mutually inverse simplicial maps; in barycentric coordinates it is precomposition with the
+  inverse vertex map (`PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph_val`).
 * `TauCeti.OrderedSimplicialComplexCat.realization`: geometric realization as a functor to
   `TopCat`.
 
@@ -130,6 +131,18 @@ theorem map_comap {f : α ↪ β} (x : StandardSimplex (σ.image f)) : map (coma
     obtain ⟨a, -, rfl⟩ := Finset.mem_image.mp (support_subset x hb)
     exact mem_range_self a
 
+/-- **Reindexing along an injective vertex map.** A combination of vectors over the image simplex
+with barycentric coordinates `x` is the combination over the original simplex with the pulled back
+coordinates. -/
+theorem sum_image_smul_eq_sum_comap_smul {N : Type*} [AddCommMonoid N] [Module ℝ N] {f : α ↪ β}
+    (x : StandardSimplex (σ.image f)) (F : β → N) :
+    ∑ a : σ.image f, x.val a • F a = ∑ a : σ, (comap (f := f) x).val a • F (f a) := by
+  rw [Finset.sum_coe_sort (σ.image f) fun a => x.val a • F a,
+    Finset.sum_image fun a _ a' _ haa' => f.injective haa',
+    ← Finset.sum_coe_sort σ fun a => x.val (f a) • F (f a)]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [comap_val, Finsupp.comapDomain_apply]
+
 /-- Affine pullback between coordinate simplices is continuous, including on empty simplices. -/
 theorem continuous_comap (f : α ↪ β) :
     Continuous (fun x : StandardSimplex (σ.image f) => comap (f := f) x) := by
@@ -149,6 +162,15 @@ theorem comap_lineMap {f : α ↪ β} (b x : StandardSimplex (σ.image f)) (t : 
   apply Subtype.ext
   ext a
   simp [AffineMap.lineMap_apply_module]
+
+/-- Pushing coordinates forward along a vertex map carries a segment in a closed simplex to the
+segment between the pushed forward endpoints. -/
+@[simp]
+theorem map_lineMap (b x : StandardSimplex σ) (f : α → β) (t : unitInterval) :
+    map (lineMap b x t) f = lineMap (map b f) (map x f) t := by
+  apply Subtype.ext
+  simp only [map_val, coe_lineMap, AffineMap.lineMap_apply_module, Finsupp.mapDomain_add,
+    Finsupp.mapDomain_smul]
 
 end AbstractSimplicialComplex.StandardSimplex
 
@@ -281,14 +303,41 @@ theorem realizationHomeomorph_apply
     (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) (x : Realization K) :
     f.realizationHomeomorph g hgf hfg x = f.realizationMap x := (rfl)
 
-/-- The inverse of the realization homeomorphism is the inverse simplicial realization map. -/
-@[simp]
+/-- The inverse of the realization homeomorphism is the inverse simplicial realization map. It is
+not a simp lemma: simp rewrites the inverse with `realizationHomeomorph_symm` and then applies
+`realizationHomeomorph_apply`. -/
 theorem realizationHomeomorph_symm_apply
     (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
     (g : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
     (hgf : g.comp f = id K.toPreAbstractSimplicialComplex)
     (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) (x : Realization L) :
     (f.realizationHomeomorph g hgf hfg).symm x = g.realizationMap x := (rfl)
+
+/-- The inverse of the realization homeomorphism is the realization homeomorphism of the inverse
+simplicial maps. -/
+@[simp]
+theorem realizationHomeomorph_symm
+    (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
+    (g : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
+    (hgf : g.comp f = id K.toPreAbstractSimplicialComplex)
+    (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) :
+    (f.realizationHomeomorph g hgf hfg).symm = g.realizationHomeomorph f hfg hgf := (rfl)
+
+/-- In barycentric coordinates, the realization of a simplicial isomorphism is precomposition
+with the inverse vertex map. -/
+theorem realizationHomeomorph_val
+    (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
+    (g : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
+    (hgf : g.comp f = id K.toPreAbstractSimplicialComplex)
+    (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) (x : Realization K) :
+    ((f.realizationHomeomorph g hgf hfg x).val : β → ℝ) =
+      Pi.compRightL ℝ (fun _ : α ↦ ℝ) g (x.val : α → ℝ) := by
+  ext b
+  have hb : f (g b) = b := by simpa using DFunLike.congr_fun hfg b
+  rw [realizationHomeomorph_apply, realizationMap_val, Pi.compRightL_apply]
+  conv_lhs => rw [← hb]
+  exact Finsupp.mapDomain_apply_of_injective
+    (TauCeti.PreAbstractSimplicialComplex.SimplicialMap.injective_of_comp_eq_id f g hgf) _ _
 
 /-- The realization of a simplicial map with a simplicial right inverse is surjective. -/
 theorem realizationMap_surjective
@@ -372,6 +421,20 @@ theorem mem_range_realizationMap_ofMapLE_iff {α β : Type*} [DecidableEq β]
     · simpa only [Finset.coe_image] using hx
     · simpa only [SimplicialMap.realizationMap_val, SimplicialMap.coe_ofMapLE,
         faceInclusion_val, Finsupp.lmapDomain_apply] using hxy
+
+/-- For an injective vertex map `f` relabelling `K` into `L`, a point of the closed simplex on the
+image of a face `σ` of `K` is the image under the relabelling of the point of the closed simplex
+of `σ` with the pulled back barycentric coordinates. -/
+theorem realizationMap_ofMapLE_faceInclusion_comap {α β : Type*} [DecidableEq β]
+    {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β} {f : α ↪ β}
+    (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex)
+    {σ : Finset α} (hσ : σ ∈ K) (z : StandardSimplex (σ.image f)) :
+    (SimplicialMap.ofMapLE f h).realizationMap
+        (faceInclusion K ⟨σ, hσ⟩ (StandardSimplex.comap (f := f) z)) =
+      faceInclusion L ⟨σ.image f, h (mem_map_iff.mpr ⟨σ, hσ, rfl⟩)⟩ z := by
+  apply Subtype.ext
+  rw [SimplicialMap.realizationMap_val, faceInclusion_val, faceInclusion_val,
+    SimplicialMap.coe_ofMapLE, ← StandardSimplex.map_val, StandardSimplex.map_comap]
 
 end TauCeti.PreAbstractSimplicialComplex.SimplicialMap
 

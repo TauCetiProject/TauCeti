@@ -176,4 +176,125 @@ noncomputable def dualFacePerm (hf : ∀ u, (b u.1).dualFacet u.2 = (b (τ u).1)
 
 end Flags
 
+variable {𝕜 E P : Type*} {J : P → Type*}
+
+section Face
+
+variable [Semiring 𝕜] [AddCommMonoid E] [Module 𝕜 E] (b : ∀ p, Basis (J p) 𝕜 E)
+
+/-- The intersection of the smallest closed faces through `x` in the chambers containing
+it. For a point outside all chambers the intersection is the whole dual space. -/
+def dualFaceAt [LE 𝕜] (x : Dual 𝕜 E) : Set (Dual 𝕜 E) :=
+  ⋂ p, ⋂ (_ : ∀ i, 0 ≤ x (b p i)), (b p).dualFace {i | x (b p i) = 0}
+
+/-- A functional belongs to the intersection if and only if it belongs to the
+face cut out by the zero coordinates of `x` in every chamber containing `x`. -/
+@[simp low] theorem mem_dualFaceAt_iff [LE 𝕜] {x y : Dual 𝕜 E} :
+    y ∈ dualFaceAt b x ↔ ∀ p, (∀ i, 0 ≤ x (b p i)) →
+      y ∈ (b p).dualFace {i | x (b p i) = 0} := Set.mem_iInter₂
+
+@[simp] theorem mem_dualFaceAt_self [LE 𝕜] (x : Dual 𝕜 E) : x ∈ dualFaceAt b x :=
+  (mem_dualFaceAt_iff b).mpr fun p hp ↦ (b p).mem_dualFace_iff.mpr ⟨fun _ hi ↦ hi, hp⟩
+
+/-- A closed chamber face contains `dualFaceAt b x` exactly when it contains `x`. -/
+@[simp] theorem dualFaceAt_subset_dualFace_iff [LE 𝕜] {p : P} {s : Set (J p)} {x : Dual 𝕜 E} :
+    dualFaceAt b x ⊆ (b p).dualFace s ↔ x ∈ (b p).dualFace s := by
+  refine ⟨fun h ↦ h (mem_dualFaceAt_self b x), fun hx y hy ↦ ?_⟩
+  obtain ⟨hz, hp⟩ := (b p).mem_dualFace_iff.mp hx
+  obtain ⟨hz', hp'⟩ := (b p).mem_dualFace_iff.mp ((mem_dualFaceAt_iff b).mp hy p hp)
+  exact (b p).mem_dualFace_iff.mpr ⟨fun i hi ↦ hz' i (hz i hi), hp'⟩
+
+end Face
+
+section Sign
+
+variable [Ring 𝕜] [PartialOrder 𝕜] [IsOrderedAddMonoid 𝕜] [PosMulStrictMono 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] (b : ∀ p, Basis (J p) 𝕜 E)
+
+/-- If each basis vector of each chamber containing `x` has coordinates of one sign
+in the basis at `p`, that chamber alone determines the intersection. -/
+theorem dualFaceAt_eq {p : P} {x : Dual 𝕜 E} (hx : ∀ i, 0 ≤ x (b p i))
+    (hs : ∀ q, (∀ i, 0 ≤ x (b q i)) → ∀ j,
+      (∀ i, 0 ≤ (b p).repr (b q j) i) ∨ ∀ i, (b p).repr (b q j) i ≤ 0) :
+    dualFaceAt b x = (b p).dualFace {i | x (b p i) = 0} := by
+  refine Set.Subset.antisymm (Set.iInter₂_subset p hx) fun y hy ↦
+    (mem_dualFaceAt_iff b).mpr fun q hq ↦ ?_
+  have h j := (b p).apply_of_mem_dualFace_of_repr_sign hx hy (hs q hq j)
+  exact (b q).mem_dualFace_iff.mpr ⟨fun j hj ↦ (h j).2 hj, fun j ↦ (h j).1 (hq j)⟩
+
+end Sign
+
+section Normals
+
+variable [Semiring 𝕜] [AddCommMonoid E] [Module 𝕜 E] [Fintype P]
+  [∀ p, Fintype (J p)] (b : ∀ p, Basis (J p) 𝕜 E)
+
+open scoped Classical in
+/-- The distinct normal spaces of closed chamber faces, computed in the primal space. -/
+noncomputable def dualFaceNormals : Finset (Submodule 𝕜 E) :=
+  Finset.univ.image fun u : Σ p, Set (J p) ↦ span 𝕜 (b u.1 '' u.2)
+
+@[simp] theorem mem_dualFaceNormals {W : Submodule 𝕜 E} :
+    W ∈ dualFaceNormals b ↔ ∃ p, ∃ s : Set (J p), span 𝕜 (b p '' s) = W := by
+  simp [dualFaceNormals, Sigma.exists]
+
+end Normals
+
+section Active
+
+variable [CommRing 𝕜] [PartialOrder 𝕜] [IsOrderedRing 𝕜] [PosMulStrictMono 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] (b : ∀ p, Basis (J p) 𝕜 E)
+
+/-- Under sign coherence among the chambers containing `x`, a face of the chamber
+at `p` with the active normal space at `x` is exactly `dualFaceAt b x`. -/
+theorem dualFaceAt_eq_of_normal_eq {p : P} {s : Set (J p)} {x : Dual 𝕜 E}
+    (hs : ∀ q, (∀ i, 0 ≤ x (b q i)) → ∀ j,
+      (∀ i, 0 ≤ (b p).repr (b q j) i) ∨ ∀ i, (b p).repr (b q j) i ≤ 0)
+    (hx : ∀ i, 0 ≤ x (b p i))
+    (he : (span 𝕜 ((b p).dualFace s)).dualCoannihilator = span 𝕜 (b p '' {i | x (b p i) = 0})) :
+    dualFaceAt b x = (b p).dualFace s := by
+  rw [dualFaceAt_eq b hx hs]
+  rcases subsingleton_or_nontrivial 𝕜 with h𝕜 | h𝕜
+  · ext y
+    simp [Subsingleton.elim y 0]
+  rw [dualFace_inj]
+  rw [dualCoannihilator_span_dualFace] at he
+  ext i
+  rw [← (b p).self_mem_span_image, ← he, self_mem_span_image]
+
+variable [Fintype P] [∀ p, Fintype (J p)]
+
+/-- If the basis vectors in a face normal space `W` have coordinates of one sign in the
+basis at `p`, the active span at `x` in that chamber contains `W` whenever `x` annihilates it. -/
+theorem le_span_of_mem_dualFaceNormals {p : P} {x : Dual 𝕜 E} {W : Submodule 𝕜 E}
+    (hs : ∀ q j, b q j ∈ W →
+      (∀ i, 0 ≤ (b p).repr (b q j) i) ∨ ∀ i, (b p).repr (b q j) i ≤ 0)
+    (hx : ∀ i, 0 ≤ x (b p i)) (hW : W ∈ dualFaceNormals b) (hw : x ∈ W.dualAnnihilator) :
+    W ≤ span 𝕜 (b p '' {i | x (b p i) = 0}) := by
+  obtain ⟨q, s, rfl⟩ := (mem_dualFaceNormals b).mp hW
+  rw [← (b p).dualCoannihilator_span_dualFace]
+  apply span_le.mpr
+  rintro _ ⟨j, hj, rfl⟩
+  have hj' : b q j ∈ span 𝕜 (b q '' s) := subset_span (Set.mem_image_of_mem _ hj)
+  rw [coe_dualCoannihilator_span]
+  exact fun y hy ↦ ((b p).apply_of_mem_dualFace_of_repr_sign hx hy (hs q j hj')).2
+    ((mem_dualAnnihilator x).mp hw _ hj')
+
+end Active
+
+section Fiber
+
+variable [CommSemiring 𝕜] [Preorder 𝕜] [ZeroLEOneClass 𝕜] [AddCommMonoid E] [Module 𝕜 E]
+  [Fintype P] [∀ p, Fintype (J p)] [∀ p, DecidableEq (J p)]
+  (b : ∀ p, Basis (J p) 𝕜 E)
+
+/-- A chamber presentation of `D` places its normal space among the face normals. -/
+theorem normal_mem_dualFaceNormals {D : Set (Dual 𝕜 E)}
+    (hD : Nonempty (DualFaceFiber b D)) : (span 𝕜 D).dualCoannihilator ∈ dualFaceNormals b := by
+  obtain ⟨u⟩ := hD
+  rw [← u.property, dualCoannihilator_span_dualFace]
+  exact (mem_dualFaceNormals b).mpr ⟨_, _, rfl⟩
+
+end Fiber
+
 end Module.Basis

@@ -200,7 +200,7 @@ theorem mates_vertical_pathBiequivalence_unitEquiv_naturality :
             (leftAdjointDoubleCategory.verticalRepresentation B).GeneratorBicategory).mapEquivalence
           (leftAdjointDoubleCategory.verticalRepresentation B).pathBiequivalence.unitEquiv)
       (((representedMatesDoubleIso B).hom.verticalGeneratorPseudofunctor.toPseudofunctor
-            |>.precomposition
+            |>.precomp
           (verticalRepresentation B).GeneratorBicategory).mapEquivalence
         (verticalRepresentation B).pathBiequivalence.unitEquiv) :=
   (representedMatesDoubleIso B).hom.vertical.pathBiequivalence_unitEquiv_naturality
@@ -211,7 +211,7 @@ theorem mates_vertical_pathBiequivalence_counitEquiv_naturality :
     HEq (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory.toPseudofunctor.postcomposition
           (leftAdjointDoubleCategory B).transpose.HorizontalBicategory).mapEquivalence
           (leftAdjointDoubleCategory.verticalRepresentation B).pathBiequivalence.counitEquiv)
-      (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory.toPseudofunctor.precomposition
+      (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory.toPseudofunctor.precomp
         (rightAdjointDoubleCategory B).transpose.HorizontalBicategory).mapEquivalence
         (verticalRepresentation B).pathBiequivalence.counitEquiv) := by
   have h := (representedMatesDoubleIso B).hom.vertical.pathBiequivalence_counitEquiv_naturality

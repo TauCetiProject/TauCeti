@@ -312,7 +312,7 @@ theorem isCompactOperator_restrictBaseL_compLpL (hι : IsCompactOperator ι)
     exact isCompactOperator_zero
   -- Otherwise the restriction is a limit of the compact step approximations.
   refine isClosed_setOfPred_isCompactOperator.closure_subset ?_
-  refine (Metric.mem_closure_iff (α := WeakDerivStep volume Omega p base →L[ℝ]
+  refine (Metric.mem_closure_iff (X := WeakDerivStep volume Omega p base →L[ℝ]
     Lp H p (volume.restrict (Ioo a b)))).2 fun ε hε ↦ ?_
   obtain ⟨N, hN⟩ := exists_nat_gt ((b - a) / ε)
   have hN0 : 0 < N := by

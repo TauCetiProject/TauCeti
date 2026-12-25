@@ -13,8 +13,10 @@ public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 # Compact supports in relative CW complexes
 
 A compact subset of a relative CW complex meets only finitely many open cells outside the
-base; in particular, in a Hausdorff ambient space the closure of every open cell meets only
-finitely many open cells (`TauCeti.finite_setOf_nonempty_closure_openCell_inter_openCell`).
+base, so off the base it lies in finitely many closed cells
+(`TauCeti.exists_finite_inter_subset_union_iUnion_closedCell_of_isCompact`); in particular, in a
+Hausdorff ambient space the closure of every open cell meets only finitely many open cells
+(`TauCeti.finite_setOf_nonempty_closure_openCell_inter_openCell`).
 Consequently every compact subset lies in a skeleton of finite dimension, even when the complex is
 infinite-dimensional. The base itself need not be compact or finite-dimensional. So the preimages
 of the skeleta under a continuous map into the complex absorb every compact set
@@ -98,6 +100,18 @@ theorem finite_setOf_nonempty_closure_openCell_inter_openCell (n : ℕ) (i : cel
     {a : Σ m, cell C m | (closure (openCell n i) ∩ openCell a.1 a.2).Nonempty}.Finite := by
   rw [closure_openCell_eq_closedCell]
   exact finite_setOf_nonempty_inter_openCell_of_isCompact isCompact_closedCell
+
+/-- A compact subset of the ambient space meets a relative CW complex, off its base, inside
+finitely many closed cells: those of the open cells it meets. -/
+theorem exists_finite_inter_subset_union_iUnion_closedCell_of_isCompact {K : Set X}
+    (hK : IsCompact K) :
+    ∃ I : Set (Σ n, cell C n), I.Finite ∧ K ∩ C ⊆ D ∪ ⋃ a ∈ I, closedCell a.1 a.2 := by
+  refine ⟨_, finite_setOf_nonempty_inter_openCell_of_isCompact hK, ?_⟩
+  rintro x ⟨hxK, hxC⟩
+  rw [← union_iUnion_openCell_eq_complex (C := C)] at hxC
+  refine hxC.imp id fun hxC ↦ ?_
+  obtain ⟨n, i, hxi⟩ := by simpa only [mem_iUnion] using hxC
+  exact mem_iUnion₂.2 ⟨⟨n, i⟩, ⟨x, hxK, hxi⟩, openCell_subset_closedCell n i hxi⟩
 
 /-- Every compact subset of a relative CW complex is contained in a skeleton of finite
 relative dimension. The skeleton contains the entire base, so no restriction on the base is

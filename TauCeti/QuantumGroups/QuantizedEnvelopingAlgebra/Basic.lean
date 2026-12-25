@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Presentation
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
+import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
@@ -47,19 +48,29 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   `normalizedF`, `kUnitsHom`: generators, normalized root operators, and toral units.
 * `TauCeti.QuantizedEnvelopingAlgebra.positiveHalf`, `negativeHalf`, `torusAlgHom`: the algebra
   maps from `f`, `θᵢ ↦ Eᵢ` and `θᵢ ↦ Fᵢ`, and from the group algebra `K[Y]`, `e_y ↦ K_y`.
+* `TauCeti.QuantizedEnvelopingAlgebra.conjK`: conjugation by `K_y`, as an algebra automorphism.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_succ_mul_f_sub`: the rank-one
   commutator `[Eᵢ^(m+1), Fᵢ] = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`, and
   `TauCeti.QuantizedEnvelopingAlgebra.e_mul_f_pow_succ_sub`:
   `[Eᵢ, Fᵢⁿ⁺¹] = [n + 1]ᵢ Fᵢⁿ (qᵢ^(-n) Kᵢ - qᵢ^n Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_mul_quantumDividedPower_f_of_ne`: the
+  divided powers of `Eᵢ` and `Fⱼ` commute for `i ≠ j`.
 * `TauCeti.QuantizedEnvelopingAlgebra.GeneratorTuple`, `lift`, `liftEquiv`, `hom_ext`, `induction`:
   universal property and generator induction; `GeneratorTuple` extends the tuples of the algebra
   without Serre relations by the vanishing of `J` in both halves.
+* `Submodule.smul_mem_of_quantizedEnvelopingAlgebra_generators`: a subspace of a module that is
+  stable under the generators is stable under the algebra. For the span of a set `s` it is enough
+  that they map `s` into the span: `TauCeti.QuantizedEnvelopingAlgebra.smul_mem_span_of_generators`.
 * `TauCeti.QuantizedEnvelopingAlgebra.ofWithoutSerre`: the quotient map from the algebra without
   Serre relations, `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre`, through which the torus and
   mixed relations and the toral commutation rules are transported.
 * `TauCeti.QuantizedEnvelopingAlgebra.rescale`, `chevalleyInvolution`, `reverseOpEquiv`, `map`:
   diagonal rescaling, Chevalley involution, word reversal, and maps along `CartanDatum.Hom`;
   `TauCeti.QuantizedEnvelopingAlgebra.reverse` is word reversal as a linear automorphism of `U`.
+* `TauCeti.QuantizedEnvelopingAlgebra.halfEquiv`: the isomorphism of half algebras along
+  `CartanDatum.Hom`, compatible with `map` by `map_negativeHalf` and `map_positiveHalf`.
+* `TauCeti.QuantizedEnvelopingAlgebra.k_mul_positiveHalf`, `positiveHalf_mul_k`: moving `K_y` past
+  an element of the positive half.
 
 The opposite-algebra construction of reversal follows the pattern of
 `TauCeti.KLR.QuiverHeckeAlgebra.reverseOpEquiv`.
@@ -68,8 +79,8 @@ The opposite-algebra construction of reversal follows the pattern of
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993, §3.1.
 * J. C. Jantzen, *Lectures on Quantum Groups*, Graduate Studies in Mathematics 6, AMS, 1996, Ch. 4.
-* S. Lentner, *Quantum groups and Nichols algebras acting on conformal field theories*, Adv. Math.
-  268 (2015), 247--316, Definition 3.2.
+* S. Lentner, *A Frobenius homomorphism for Lusztig's quantum groups for arbitrary roots of unity*,
+  Commun. Contemp. Math. 18 (2016), 1550040 (arXiv:1406.0865), Definition 3.2.
 -/
 
 public section
@@ -279,11 +290,6 @@ theorem f_mul_k (y : Y) (i : ι) :
     f D q i * k D q y = q ^ D.pairing (D.root i) y • (k D q y * f D q i) := by
   simpa using congrArg (ofWithoutSerre D q) (WithoutSerre.f_mul_k D q y i)
 
-omit [DecidableEq ι] in
-private theorem zpow_neg_pairing_simpleTorus (i j : ι) :
-    q ^ (-D.pairing (D.root j) (D.simpleTorus i)) = (q ^ D.symmetrizer i) ^ (-D.cartan i j) := by
-  rw [zpow_neg, zpow_pairing_simpleTorus, ← zpow_neg]
-
 theorem simpleK_mul_e (i j : ι) : simpleK D q i * e D q j =
     (q ^ D.symmetrizer i) ^ D.cartan i j • (e D q j * simpleK D q i) := by
   rw [simpleK_def, k_mul_e, zpow_pairing_simpleTorus]
@@ -343,6 +349,15 @@ theorem e_mul_f_sub_f_mul_e_of_ne {i j : ι} (hij : i ≠ j) :
 
 theorem commute_e_f {i j : ι} (hij : i ≠ j) : Commute (e D q i) (f D q j) :=
   sub_eq_zero.mp (e_mul_f_sub_f_mul_e_of_ne D q hij)
+
+variable {D q} in
+/-- For `i ≠ j` the divided powers of `Eᵢ` and `Fⱼ` commute, in any parameters. -/
+theorem quantumDividedPower_e_mul_quantumDividedPower_f_of_ne {i j : ι} (hij : i ≠ j)
+    (q' q'' : K) (a b : ℕ) :
+    quantumDividedPower q' (e D q i) a * quantumDividedPower q'' (f D q j) b =
+      quantumDividedPower q'' (f D q j) b * quantumDividedPower q' (e D q i) a :=
+  (((commute_e_f D q hij).quantumDividedPower_left q' a).symm.quantumDividedPower_left q''
+    b).symm.eq
 
 /-- Combined `Eᵢ`--`Fⱼ` commutator formula. -/
 theorem e_mul_f_sub_f_mul_e (i j : ι) :
@@ -437,17 +452,27 @@ theorem quantumDividedPower_e_succ_mul_f_sub (i : ι) (m : ℕ)
       -hc1 • ((qi - qi⁻¹)⁻¹ • (quantumDividedPower qi (e D q i) (m + 1) * simpleK D q i)) +
       hc2 • ((qi - qi⁻¹)⁻¹ • (quantumDividedPower qi (e D q i) (m + 1) * simpleKInv D q i))
 
-/-- `Kᵢ Fᵢⁿ = qᵢ^(-2n) Fᵢⁿ Kᵢ`. -/
-theorem simpleK_mul_f_pow (i : ι) (n : ℕ) :
-    simpleK D q i * f D q i ^ n =
-      ((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ n • (f D q i ^ n * simpleK D q i) :=
-  mul_pow_of_mul_eq_smul_mul (by rw [simpleK_mul_f, D.cartan_apply_self]) n
+/-- `Kᵢ Fⱼⁿ = qᵢ^(-n aᵢⱼ) Fⱼⁿ Kᵢ`. -/
+theorem simpleK_mul_f_pow (i j : ι) (n : ℕ) :
+    simpleK D q i * f D q j ^ n =
+      ((q ^ D.symmetrizer i) ^ (-D.cartan i j)) ^ n • (f D q j ^ n * simpleK D q i) :=
+  mul_pow_of_mul_eq_smul_mul (simpleK_mul_f D q i j) n
 
-/-- `Kᵢ⁻¹ Fᵢⁿ = qᵢ^(2n) Fᵢⁿ Kᵢ⁻¹`. -/
-theorem simpleKInv_mul_f_pow (i : ι) (n : ℕ) :
-    simpleKInv D q i * f D q i ^ n =
-      ((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ n • (f D q i ^ n * simpleKInv D q i) :=
-  mul_pow_of_mul_eq_smul_mul (by rw [simpleKInv_mul_f, D.cartan_apply_self]) n
+/-- `Kᵢ⁻¹ Fⱼⁿ = qᵢ^(n aᵢⱼ) Fⱼⁿ Kᵢ⁻¹`. -/
+theorem simpleKInv_mul_f_pow (i j : ι) (n : ℕ) :
+    simpleKInv D q i * f D q j ^ n =
+      ((q ^ D.symmetrizer i) ^ D.cartan i j) ^ n • (f D q j ^ n * simpleKInv D q i) :=
+  mul_pow_of_mul_eq_smul_mul (simpleKInv_mul_f D q i j) n
+
+/-- `K_y Fᵢⁿ = q^(-n⟨αᵢ, y⟩) Fᵢⁿ K_y`. -/
+theorem k_mul_f_pow (y : Y) (i : ι) (n : ℕ) :
+    k D q y * f D q i ^ n = (q ^ (-D.pairing (D.root i) y)) ^ n • (f D q i ^ n * k D q y) :=
+  mul_pow_of_mul_eq_smul_mul (k_mul_f D q y i) n
+
+/-- `Fᵢⁿ K_y = q^(n⟨αᵢ, y⟩) K_y Fᵢⁿ`. -/
+theorem f_pow_mul_k (y : Y) (i : ι) (n : ℕ) :
+    f D q i ^ n * k D q y = (q ^ D.pairing (D.root i) y) ^ n • (k D q y * f D q i ^ n) :=
+  pow_mul_of_mul_eq_smul_mul (f_mul_k D q y i) n
 
 end RankOne
 
@@ -501,20 +526,19 @@ noncomputable def negativeHalf :
     negativeHalf D q (halfGenerator _ (cartanBraiding_symm D q) i) = f D q i := by
   rw [← halfMk_ι, negativeHalf_halfMk, FreeAlgebra.lift_ι_apply]
 
-/-- Conjugation `u ↦ K_y u K_(-y)` as an algebra endomorphism. -/
-private noncomputable def conjK (y : Y) :
-    QuantizedEnvelopingAlgebra D q →ₐ[K] QuantizedEnvelopingAlgebra D q where
-  toFun u := k D q y * u * k D q (-y)
-  map_one' := by simp
-  map_mul' u v := by
-    simp only [mul_assoc]; rw [← mul_assoc (k D q (-y)), k_neg_mul_k, one_mul]
-  map_zero' := by simp
-  map_add' u v := by simp [mul_add, add_mul]
-  commutes' c := by
-    simp [Algebra.algebraMap_eq_smul_one]
+/-- Conjugation `u ↦ K_y u K_(-y)` as an algebra automorphism. -/
+noncomputable def conjK (y : Y) :
+    QuantizedEnvelopingAlgebra D q ≃ₐ[K] QuantizedEnvelopingAlgebra D q :=
+  MulSemiringAction.toAlgEquiv K _ (ConjAct.toConjAct (kUnitsHom D q (.ofAdd y)))
 
-private theorem conjK_apply (y : Y) (u : QuantizedEnvelopingAlgebra D q) :
-    conjK D q y u = k D q y * u * k D q (-y) := (rfl)
+@[simp] theorem conjK_apply (y : Y) (u : QuantizedEnvelopingAlgebra D q) :
+    conjK D q y u = k D q y * u * k D q (-y) := by
+  simp [conjK, ConjAct.units_smul_def]
+
+/-- The inverse of conjugation by `K_y` is conjugation by `K_(-y)`. -/
+@[simp] theorem conjK_symm (y : Y) : (conjK D q y).symm = conjK D q (-y) := by
+  ext u
+  simp [AlgEquiv.symm_apply_eq, mul_assoc]
 
 /-- Conjugating the positive half by `K_y` rescales each generator `θᵢ` by `q^⟨αᵢ, y⟩`. -/
 theorem k_mul_positiveHalf_mul_k_neg (y : Y)
@@ -522,12 +546,30 @@ theorem k_mul_positiveHalf_mul_k_neg (y : Y)
     k D q y * positiveHalf D q v * k D q (-y) =
       positiveHalf D q (halfScale _ (cartanBraiding_symm D q)
         (fun i => q ^ D.pairing (D.root i) y) v) := by
-  have h : (conjK D q y).comp (positiveHalf D q) =
+  have h : (conjK D q y).toAlgHom.comp (positiveHalf D q) =
       (positiveHalf D q).comp (halfScale _ (cartanBraiding_symm D q)
         (fun i => q ^ D.pairing (D.root i) y)) :=
     half_algHom_ext_generators _ _ fun i => by
-      simp [conjK_apply, k_mul_e_mul_k_neg]
-  exact DFunLike.congr_fun h v
+      simp [k_mul_e_mul_k_neg]
+  simpa only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, conjK_apply] using DFunLike.congr_fun h v
+
+/-- Moving `K_y` to the right of an element `v(E)` of the positive half rescales each generator `θᵢ`
+in `v` by `q^⟨αᵢ, y⟩`. -/
+theorem k_mul_positiveHalf (y : Y)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    k D q y * positiveHalf D q v =
+      positiveHalf D q (halfScale _ (cartanBraiding_symm D q)
+        (fun i => q ^ D.pairing (D.root i) y) v) * k D q y := by
+  rw [← k_mul_positiveHalf_mul_k_neg, mul_assoc _ (k D q (-y)), k_neg_mul_k, mul_one]
+
+/-- Moving `K_y` to the left of an element `v(E)` of the positive half rescales each generator `θᵢ`
+in `v` by `q^⟨αᵢ, -y⟩`. -/
+theorem positiveHalf_mul_k (y : Y)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    positiveHalf D q v * k D q y =
+      k D q y * positiveHalf D q (halfScale _ (cartanBraiding_symm D q)
+        (fun i => q ^ D.pairing (D.root i) (-y)) v) := by
+  rw [← k_mul_positiveHalf_mul_k_neg, neg_neg, ← mul_assoc, ← mul_assoc, k_mul_k_neg, one_mul]
 
 /-- The commutator of a raising generator with an element of the negative half, in terms of
 the left and right skew derivatives of that element. -/
@@ -555,9 +597,8 @@ theorem e_mul_f_pow_succ_sub (i : ι) (n : ℕ) :
           (q ^ D.symmetrizer i) ^ (n : ℤ) • simpleKInv D q i)) := by
   have h := e_mul_negativeHalf_sub_negativeHalf_mul_e D q i
     (halfMk _ (cartanBraiding_symm D q) (FreeAlgebra.ι K i ^ (n + 1)))
-  rw [halfRemove_halfMk, halfRemoveRight_halfMk, freeRemoveRight_eq_star, star_pow,
-    FreeAlgebra.star_ι, freeRemove_ι_pow_succ, FreeAlgebra.star_smul, star_pow,
-    FreeAlgebra.star_ι] at h
+  simp only [halfRemove_halfMk, halfRemoveRight_halfMk, freeRemoveRight_eq_star, star_pow,
+    FreeAlgebra.star_ι, freeRemove_ι_pow_succ, FreeAlgebra.star_smul] at h
   simp only [negativeHalf_halfMk, map_pow, map_smul, FreeAlgebra.lift_ι_apply,
     cartanBraiding_self] at h
   rw [h]
@@ -568,8 +609,8 @@ theorem e_mul_f_pow_succ_sub (i : ι) (n : ℕ) :
     rw [← sum_range_pow_two_mul_eq_pow_mul_quantumInteger hq1]
     exact Finset.sum_congr rfl fun m _ => (pow_mul _ _ _).symm
   rw [hs]
-  simp only [mul_smul_comm, smul_mul_assoc, simpleK_mul_f_pow, mul_sub, smul_sub, smul_smul,
-    zpow_neg, zpow_natCast]
+  simp only [mul_smul_comm, smul_mul_assoc, simpleK_mul_f_pow, D.cartan_apply_self, mul_sub,
+    smul_sub, smul_smul, zpow_neg, zpow_natCast]
   match_scalars
   · have ht := ne_zero_of_sub_inv_ne_zero hq1
     generalize q ^ D.symmetrizer i = t at ht ⊢
@@ -613,6 +654,17 @@ theorem range_negativeHalf : (negativeHalf D q).range = Algebra.adjoin K (Set.ra
   simpa only [← Set.range_comp, Function.comp_def, negativeHalf_generator] using
     (Algebra.adjoin_image_eq_range (negativeHalf D q)
       (adjoin_range_halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q))).symm
+
+/-- Every element of `U⁻` is a linear combination of `F`-words `Fᵢ₁ ⋯ Fᵢₙ`. -/
+theorem negativeHalf_mem_span_list_prod_f
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    negativeHalf D q x ∈ Submodule.span K (Set.range fun w : List ι => (w.map (f D q)).prod) := by
+  have hx : negativeHalf D q x ∈ Algebra.adjoin K (Set.range (f D q)) :=
+    range_negativeHalf D q ▸ ⟨x, rfl⟩
+  rw [← Subalgebra.mem_toSubmodule, Algebra.adjoin_eq_span, ← FreeMonoid.mrange_lift] at hx
+  refine Submodule.span_mono ?_ hx
+  rintro _ ⟨w, rfl⟩
+  exact ⟨w.toList, (FreeMonoid.lift_apply _ _).symm⟩
 
 /-- The image of `f → U`, `θᵢ ↦ Eᵢ`, is the subalgebra `U⁺` generated by the `Eᵢ`. -/
 theorem range_positiveHalf : (positiveHalf D q).range = Algebra.adjoin K (Set.range (e D q)) := by
@@ -747,6 +799,15 @@ theorem adjoin_range_generator :
   rw [h, AlgHom.range_eq_top]
   exact mkAlgHom_surjective D q
 
+variable (K) in
+/-- At `q = 0`, where all `Eᵢ` and `Fᵢ` vanish, the group algebra of `Y` maps onto `U_q(D)`. -/
+theorem torusAlgHom_zero_surjective : Function.Surjective (torusAlgHom D (0 : K)) := by
+  rw [← AlgHom.range_eq_top, eq_top_iff, ← adjoin_range_generator, Algebra.adjoin_le_iff]
+  rintro _ ⟨i | i | y, rfl⟩
+  · exact ⟨0, by rw [map_zero, ← e_def, e_zero]⟩
+  · exact ⟨0, by rw [map_zero, ← f_def, f_zero]⟩
+  · exact ⟨.single y 1, (torusAlgHom_single D 0 y 1).trans (by rw [one_smul, k_def])⟩
+
 /-- Induction principle on `QuantizedEnvelopingAlgebra D q`: a predicate holding on scalars and on
 all generators `e i`, `f i`, `k y`, and closed under addition and multiplication, holds everywhere.
 -/
@@ -775,6 +836,41 @@ theorem commute_of_commute_generators {z : QuantizedEnvelopingAlgebra D q}
     (s := Set.range (generator D q)) ?_ ?_).symm
   · rw [adjoin_range_generator]; exact Algebra.mem_top
   · rintro _ ⟨i | i | y, rfl⟩; exacts [(he i).symm, (hf i).symm, (hk y).symm]
+
+section Stable
+
+variable {D q} {M : Type*} [AddCommMonoid M] [Module K M]
+  [Module (QuantizedEnvelopingAlgebra D q) M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+
+/-- A `K`-subspace of a `QuantizedEnvelopingAlgebra D q`-module that is stable under all `e i`,
+`f i` and `k y` is stable under every element of `QuantizedEnvelopingAlgebra D q`. -/
+theorem _root_.Submodule.smul_mem_of_quantizedEnvelopingAlgebra_generators (W : Submodule K M)
+    (he : ∀ i, ∀ x ∈ W, e D q i • x ∈ W) (hf : ∀ i, ∀ x ∈ W, f D q i • x ∈ W)
+    (hk : ∀ y, ∀ x ∈ W, k D q y • x ∈ W) (u : QuantizedEnvelopingAlgebra D q) {x : M}
+    (hx : x ∈ W) : u • x ∈ W := by
+  refine W.smul_mem_of_mem_adjoin (s := Set.range (generator D q)) ?_
+    (adjoin_range_generator D q ▸ Algebra.mem_top) hx
+  rintro _ ⟨i | i | y, rfl⟩
+  · rw [generator_e]; exact he i
+  · rw [generator_f]; exact hf i
+  · rw [generator_k]; exact hk y
+
+/-- The `K`-span of a set `s` in a `QuantizedEnvelopingAlgebra D q`-module is stable under every
+element of `QuantizedEnvelopingAlgebra D q` if all `e i`, `f i` and `k y` map `s` into it. -/
+theorem smul_mem_span_of_generators {s : Set M}
+    (he : ∀ i, ∀ x ∈ s, e D q i • x ∈ Submodule.span K s)
+    (hf : ∀ i, ∀ x ∈ s, f D q i • x ∈ Submodule.span K s)
+    (hk : ∀ y, ∀ x ∈ s, k D q y • x ∈ Submodule.span K s) (u : QuantizedEnvelopingAlgebra D q)
+    {x : M} (hx : x ∈ Submodule.span K s) : u • x ∈ Submodule.span K s := by
+  have key (g : QuantizedEnvelopingAlgebra D q) (hg : ∀ x ∈ s, g • x ∈ Submodule.span K s) :
+      ∀ x ∈ Submodule.span K s, g • x ∈ Submodule.span K s := fun x hx => by
+    rw [← Algebra.lsmul_apply K K M]
+    exact (Submodule.map_span_le _ s _).mpr (by simpa only [Algebra.lsmul_apply] using hg)
+      (Submodule.mem_map_of_mem hx)
+  exact (Submodule.span K s).smul_mem_of_quantizedEnvelopingAlgebra_generators
+    (fun i => key _ (he i)) (fun i => key _ (hf i)) (fun y => key _ (hk y)) u hx
+
+end Stable
 
 /-- For a root-annihilating coweight `c ∈ Y` (`⟨αᵢ, c⟩ = 0` for all `i`), `K_c` commutes with every
 element of `QuantizedEnvelopingAlgebra D q`. -/
@@ -884,6 +980,22 @@ noncomputable def chevalleyInvolution :
     chevalleyInvolution D q (positiveHalf D q z) = negativeHalf D q z := by
   rw [← chevalleyInvolution_negativeHalf, chevalleyInvolution_chevalleyInvolution]
 
+/-- The Chevalley involution carries `u` into `U⁻` if and only if `u ∈ U⁺`. -/
+theorem chevalleyInvolution_mem_range_negativeHalf_iff
+    {u : QuantizedEnvelopingAlgebra D q} :
+    chevalleyInvolution D q u ∈ (negativeHalf D q).range ↔ u ∈ (positiveHalf D q).range := by
+  simp only [AlgHom.mem_range]
+  refine exists_congr fun x => ?_
+  rw [← chevalleyInvolution_positiveHalf, (chevalleyInvolution D q).injective.eq_iff]
+
+/-- The Chevalley involution carries `u` into `U⁺` if and only if `u ∈ U⁻`. -/
+theorem chevalleyInvolution_mem_range_positiveHalf_iff
+    {u : QuantizedEnvelopingAlgebra D q} :
+    chevalleyInvolution D q u ∈ (positiveHalf D q).range ↔ u ∈ (negativeHalf D q).range := by
+  simp only [AlgHom.mem_range]
+  refine exists_congr fun x => ?_
+  rw [← chevalleyInvolution_negativeHalf, (chevalleyInvolution D q).injective.eq_iff]
+
 noncomputable section Reversal
 
 open MulOpposite
@@ -974,6 +1086,11 @@ theorem reverse_apply (x : U) : reverse D q x = unop (reverseOpEquiv D q x) := (
 @[simp] theorem reverse_simpleKInv (i : ι) : reverse D q (simpleKInv D q i) = simpleK D q i := by
   simp [reverse_apply]
 
+/-- The anti-involution `reverse` commutes with taking divided powers. -/
+@[simp] theorem reverse_quantumDividedPower (p : K) (x : U) (n : ℕ) :
+    reverse D q (quantumDividedPower p x n) = quantumDividedPower p (reverse D q x) n := by
+  simp [reverse_apply]
+
 @[simp] theorem reverse_reverse (x : U) : reverse D q (reverse D q x) = x := by
   simp [reverse_apply]
 
@@ -981,6 +1098,17 @@ theorem reverse_involutive : Function.Involutive (reverse D q) := reverse_revers
 
 @[simp] theorem reverse_symm : (reverse D q).symm = reverse D q :=
   LinearEquiv.ext fun x => (reverse D q).symm_apply_eq.2 (reverse_reverse D q x).symm
+
+variable {D q} in
+/-- Word reversal preserves the subalgebra generated by a set if it sends every element of the set
+into this subalgebra. -/
+theorem reverse_mem_adjoin {s : Set U} (hs : ∀ x ∈ s, reverse D q x ∈ Algebra.adjoin K s) {x : U}
+    (hx : x ∈ Algebra.adjoin K s) : reverse D q x ∈ Algebra.adjoin K s := by
+  induction hx using Algebra.adjoin_induction with
+  | mem x hx => exact hs x hx
+  | algebraMap c => rw [reverse_algebraMap]; exact Subalgebra.algebraMap_mem _ c
+  | add x y _ _ hx hy => rw [map_add]; exact Subalgebra.add_mem _ hx hy
+  | mul x y _ _ hx hy => rw [reverse_mul]; exact Subalgebra.mul_mem _ hy hx
 
 end Reversal
 
@@ -1035,6 +1163,74 @@ noncomputable def map (φ : CartanDatum.Hom D D') (q : K) :
     map (CartanDatum.Hom.id D) q = AlgHom.id K (QuantizedEnvelopingAlgebra D q) := by ext <;> simp
 theorem map_comp (ψ : CartanDatum.Hom D' D'') (φ : CartanDatum.Hom D D') (q : K) :
     map (ψ.comp φ) q = (map ψ q).comp (map φ q) := by ext <;> simp
+
+/-- A morphism of Cartan data identifies the half algebras of the two data, by `θᵢ ↦ θᵢ`: they are
+quotients of the free algebra by the same ideal. -/
+noncomputable def halfEquiv (φ : CartanDatum.Hom D D') (q : K) :
+    Half (cartanBraiding D q) (cartanBraiding_symm D q) ≃ₐ[K]
+      Half (cartanBraiding D' q) (cartanBraiding_symm D' q) :=
+  Ideal.quotientEquivAlgOfEq K <| Ideal.ext fun x => by
+    simp only [mem_halfIdeal, φ.cartanBraiding_eq]
+
+@[simp] theorem halfEquiv_halfMk (φ : CartanDatum.Hom D D') (q : K) (x : FreeAlgebra K ι) :
+    halfEquiv φ q (halfMk _ (cartanBraiding_symm D q) x) =
+      halfMk _ (cartanBraiding_symm D' q) x := by
+  simp only [halfEquiv, halfMk_def, Ideal.Quotient.mkₐ_eq_mk, Ideal.quotientEquivAlgOfEq_mk]
+
+@[simp] theorem halfEquiv_generator (φ : CartanDatum.Hom D D') (q : K) (i : ι) :
+    halfEquiv φ q (halfGenerator _ (cartanBraiding_symm D q) i) =
+      halfGenerator _ (cartanBraiding_symm D' q) i := by
+  rw [← halfMk_ι, halfEquiv_halfMk, halfMk_ι]
+
+/-- The identification of the half algebras commutes with the rescaling of the generators. -/
+@[simp] theorem halfEquiv_halfScale (φ : CartanDatum.Hom D D') (q : K) (c : ι → K)
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    halfEquiv φ q (halfScale _ _ c x) = halfScale _ _ c (halfEquiv φ q x) := by
+  have h : (halfEquiv φ q).toAlgHom.comp (halfScale _ _ c) =
+      (halfScale _ _ c).comp (halfEquiv φ q).toAlgHom :=
+    half_algHom_ext_generators _ _ fun i => by simp
+  exact DFunLike.congr_fun h x
+
+@[simp] theorem map_negativeHalf (φ : CartanDatum.Hom D D') (q : K)
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    map φ q (negativeHalf D q x) = negativeHalf D' q (halfEquiv φ q x) := by
+  have h : (map φ q).comp (negativeHalf D q) = (negativeHalf D' q).comp (halfEquiv φ q).toAlgHom :=
+    half_algHom_ext_generators _ _ fun i => by simp
+  exact DFunLike.congr_fun h x
+
+@[simp] theorem map_positiveHalf (φ : CartanDatum.Hom D D') (q : K)
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    map φ q (positiveHalf D q x) = positiveHalf D' q (halfEquiv φ q x) := by
+  have h : (map φ q).comp (positiveHalf D q) = (positiveHalf D' q).comp (halfEquiv φ q).toAlgHom :=
+    half_algHom_ext_generators _ _ fun i => by simp
+  exact DFunLike.congr_fun h x
+
+/-- The map of a morphism of Cartan data restricts to `K[φ]` on the torus. -/
+@[simp] theorem map_torusAlgHom (φ : CartanDatum.Hom D D') (q : K) (a : AddMonoidAlgebra K Y) :
+    map φ q (torusAlgHom D q a) = torusAlgHom D' q
+      (AddMonoidAlgebra.mapDomainAlgHom K K φ.toLinearMap.toAddMonoidHom a) := by
+  induction a using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | single y r => simp
+
+/-- The image of `map φ q` is generated by the `Eᵢ`, the `Fᵢ` and the `K_y'` with `y'` in the image
+of `φ`. -/
+theorem range_map (φ : CartanDatum.Hom D D') (q : K) : (map φ q).range =
+    Algebra.adjoin K (Set.range (e D' q) ∪ Set.range (f D' q) ∪
+      k D' q '' (LinearMap.range φ.toLinearMap)) := by
+  rw [← Algebra.map_top, ← adjoin_range_generator, AlgHom.map_adjoin]
+  congr 1
+  ext x
+  constructor
+  · rintro ⟨_, ⟨i | i | y, rfl⟩, rfl⟩
+    · exact Or.inl (Or.inl ⟨i, by rw [← e_def, map_e]⟩)
+    · exact Or.inl (Or.inr ⟨i, by rw [← f_def, map_f]⟩)
+    · exact Or.inr ⟨_, ⟨y, rfl⟩, by rw [← k_def, map_k]⟩
+  · rintro ((⟨i, rfl⟩ | ⟨i, rfl⟩) | ⟨_, ⟨y, rfl⟩, rfl⟩)
+    · exact ⟨_, ⟨.e i, rfl⟩, by rw [← e_def, map_e]⟩
+    · exact ⟨_, ⟨.f i, rfl⟩, by rw [← f_def, map_f]⟩
+    · exact ⟨_, ⟨.k y, rfl⟩, by rw [← k_def, map_k]⟩
 
 end Functoriality
 

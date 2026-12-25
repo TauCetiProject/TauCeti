@@ -34,7 +34,8 @@ preconnected graph whose degrees are at most `k`, a nonempty finite set missing 
 contains a vertex with fewer than `k` neighbours in it: the greedy step of colouring arguments.
 
 The *conjugate degree sequence* is `d*ᵢ = #{x | i ≤ d(x)}`, the conjugate partition of the degree
-sequence. Its sum over `i = 1, …, n` is twice the number of edges of a graph on `n` vertices.
+sequence. Its partial sums are `d*₁ + ⋯ + d*ₜ = ∑ₓ min(t, d(x))`, and its sum over
+`i = 1, …, n` is twice the number of edges of a graph on `n` vertices.
 
 For any vertex `v` of a finite graph, splitting the degree sum `∑ u, d(u) = 2m` along the
 closed neighbourhood of `v` yields the identity
@@ -48,6 +49,9 @@ over any commutative ring (`SimpleGraph.sum_neighborFinset_degree_add_sum_compl`
 ## Main results
 
 * `SimpleGraph.sum_conjDegree`: the conjugate degrees sum to twice the number of edges.
+* `SimpleGraph.sum_conjDegree_eq_sum_min`: `d*₁ + ⋯ + d*ₜ = ∑ₓ min(t, d(x))`.
+* `SimpleGraph.conjDegree_eq_card`: `d*_q = #K` when exactly the vertices of `K` have degree at
+  least `q`.
 * `SimpleGraph.conjDegree_compl_add`: `d*ᵢ(Gᶜ) + d*ⱼ(G) = n` whenever `i + j = n`.
 * `SimpleGraph.conjDegree_induce_compl_singleton_of_isIsolated`: deleting an isolated vertex
   does not change the conjugate degrees `d*ᵢ` for `i ≥ 1`.
@@ -65,6 +69,8 @@ over any commutative ring (`SimpleGraph.sum_neighborFinset_degree_add_sum_compl`
   outside `s`, in `G` and in `Gᶜ`, number `#s` together.
 * `SimpleGraph.IsRegularOfDegree.succ_le_card`: a `k`-regular graph with a vertex has at
   least `k + 1` vertices.
+* `SimpleGraph.Connected.isRegularOfDegree_one_iff`: a connected graph is regular of degree one
+  exactly when it has two vertices.
 * `SimpleGraph.card_filter_adj_le_degree`, `SimpleGraph.card_filter_adj_lt_degree`: a vertex has
   at most its degree many neighbours in a finite set `s`, and fewer when it has a neighbour
   outside `s`; `SimpleGraph.card_filter_adj_add_card_filter_adj_le_degree` bounds its neighbours
@@ -116,7 +122,7 @@ theorem exists_injective_adj_ne_of_lt_degree {V : Type*} {G : SimpleGraph V} {v 
     ∃ c : Fin k → V, Function.Injective c ∧ (∀ i, G.Adj v (c i)) ∧ ∀ i, c i ≠ x := by
   classical
   have hk : k ≤ ((G.neighborFinset v).erase x).card := by
-    have := Finset.pred_card_le_card_erase (s := G.neighborFinset v) (a := x)
+    have := Finset.card_sub_one_le_card_erase (s := G.neighborFinset v) (a := x)
     rw [card_neighborFinset_eq_degree] at this
     omega
   obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le
@@ -190,6 +196,32 @@ theorem IsRegularOfDegree.succ_le_card {V : Type*} {G : SimpleGraph V} [Fintype 
     [DecidableRel G.Adj] {k : ℕ} (h : G.IsRegularOfDegree k) (v : V) :
     k + 1 ≤ Fintype.card V :=
   h.degree_eq v ▸ G.degree_lt_card_verts v
+
+open Set in
+/-- A connected graph is regular of degree one exactly when it has two vertices. -/
+theorem Connected.isRegularOfDegree_one_iff {V : Type*} {G : SimpleGraph V} [G.LocallyFinite]
+    (hG : G.Connected) :
+    G.IsRegularOfDegree 1 ↔ Nat.card V = 2 := by
+  constructor
+  · intro h
+    obtain ⟨v⟩ := hG.nonempty
+    obtain ⟨w, hvw, hw⟩ := degree_eq_one_iff_existsUnique_adj.mp (h v)
+    obtain ⟨v', -, hv'⟩ := degree_eq_one_iff_existsUnique_adj.mp (h w)
+    -- The edge `vw` is closed under adjacency, so it contains every vertex.
+    have huniv : ({v, w} : Set V) = univ := eq_univ_of_forall fun x ↦
+      (hG.preconnected v x).imp_of_adj (p := (· ∈ ({v, w} : Set V))) (by
+        rintro a b hab (rfl | rfl)
+        · exact .inr (hw b hab)
+        · exact .inl ((hv' b hab).trans (hv' v hvw.symm).symm)) (.inl rfl)
+    rw [← ncard_univ, ← huniv, ncard_pair hvw.ne]
+  · intro h v
+    have : Finite V := Nat.finite_of_card_ne_zero (by omega)
+    have : Nontrivial V := Finite.one_lt_card_iff_nontrivial.mp (by omega)
+    have h1 := hG.preconnected.degree_pos_of_nontrivial v
+    have h2 := ncard_lt_card (s := G.neighborSet v) fun hv ↦
+      G.irrefl ((G.mem_neighborSet v v).mp (hv ▸ mem_univ v))
+    rw [ncard_neighborSet, h] at h2
+    omega
 
 open Finset in
 /-- A vertex has at most its degree many neighbours in a finite set `s`. -/
@@ -332,14 +364,34 @@ theorem conjDegree_antitone : Antitone G.conjDegree := fun _ _ hij ↦
 theorem conjDegree_le_card (i : ℕ) : G.conjDegree i ≤ Fintype.card V :=
   card_le_univ _
 
+/-- If the vertices of `K` have degree at least `q` and the other vertices degree less than `q`,
+then the conjugate degree `d*_q` is `#K`. -/
+theorem conjDegree_eq_card {K : Finset V} {q : ℕ} (hin : ∀ v ∈ K, q ≤ G.degree v)
+    (hout : ∀ v ∉ K, G.degree v < q) : G.conjDegree q = #K := by
+  rw [conjDegree_def]
+  congr 1
+  ext v
+  simp only [mem_filter, mem_univ, true_and]
+  exact ⟨fun hv ↦ by_contra fun hvK ↦ (hout v hvK).not_ge hv, hin v⟩
+
+/-- The sum `d*₁ + ⋯ + d*ₜ` of the first `t` conjugate degrees is `∑ₓ min(t, d(x))`. -/
+theorem sum_conjDegree_eq_sum_min (t : ℕ) :
+    ∑ i ∈ range t, G.conjDegree (i + 1) = ∑ x, min t (G.degree x) := by
+  simpa only [conjDegree_def, ← Nat.lt_iff_add_one_le] using
+    (sum_min_eq_sum_range_card_filter_lt univ (fun x ↦ G.degree x) t).symm
+
+/-- The sum of the first `t` conjugate degrees is twice the number of edges once `t` is at least
+`n - 1`, for a graph on `n` vertices: then `d*ᵢ = 0` for `i > t`. -/
+theorem sum_conjDegree_of_card_le_add_one {t : ℕ} (ht : Fintype.card V ≤ t + 1) :
+    ∑ i ∈ range t, G.conjDegree (i + 1) = 2 * #G.edgeFinset := by
+  rw [← G.sum_degrees_eq_twice_card_edges, sum_conjDegree_eq_sum_min]
+  exact sum_congr rfl fun x _ ↦ min_eq_right (by have := G.degree_lt_card_verts x; omega)
+
 /-- **The conjugate degrees sum to twice the number of edges**: `∑_{i = 1}^n d*ᵢ = 2m` for a
 graph with `n` vertices and `m` edges. -/
 theorem sum_conjDegree :
-    ∑ i ∈ range (Fintype.card V), G.conjDegree (i + 1) = 2 * #G.edgeFinset := by
-  rw [← G.sum_degrees_eq_twice_card_edges]
-  simpa only [conjDegree_def, ← Nat.lt_iff_add_one_le,
-    min_eq_right (G.degree_lt_card_verts _).le] using
-    (sum_min_eq_sum_range_card_filter_lt univ (fun x ↦ G.degree x) (Fintype.card V)).symm
+    ∑ i ∈ range (Fintype.card V), G.conjDegree (i + 1) = 2 * #G.edgeFinset :=
+  G.sum_conjDegree_of_card_le_add_one (Nat.le_succ _)
 
 variable [DecidableEq V] in
 /-- Deleting an isolated vertex `x` does not change the conjugate degrees `d*ᵢ` for `i ≥ 1`. -/

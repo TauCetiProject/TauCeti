@@ -19,6 +19,7 @@ cancel except at `m = 0`.
 ## Main statements
 
 * `Int.ite_lt_zero_eq_sign`: for `x ≠ 0`, `(if x < 0 then -1 else 1) = x.sign`.
+* `Int.sign_eq_units_iff`: for a unit `u` and `x ≠ 0`, `x.sign = u` exactly when `0 ≤ u * x`.
 * `Int.sign_sub_mul_add_sign`: for `|a| < M`, the signs of `a - m * M` and `m` cancel, except
   at `m = 0`, where their sum is `a.sign`.
 -/
@@ -37,6 +38,12 @@ theorem ite_lt_zero_eq_sign {x : ℤ} (hx : x ≠ 0) :
   rcases hx.lt_or_gt with h | h
   · rw [Int.sign_eq_neg_one_of_neg h, ite_eq_left h]
   · rw [Int.sign_eq_one_of_pos h, ite_eq_right h.not_gt]
+
+/-- For a unit `u` of `ℤ` and a nonzero integer `x`, `x.sign = u` exactly when `0 ≤ u * x`. -/
+theorem sign_eq_units_iff {u : ℤˣ} {x : ℤ} (hx : x ≠ 0) :
+    x.sign = (u : ℤ) ↔ 0 ≤ (u : ℤ) * x := by
+  rcases units_eq_one_or u with rfl | rfl <;> rcases hx.lt_or_gt with h | h <;>
+    simp [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, h.le, h.not_ge]
 
 /-- For `|a| < M`, the signs of `a - m * M` and of `m` cancel, except at `m = 0`, where their
 sum is `a.sign`. -/
