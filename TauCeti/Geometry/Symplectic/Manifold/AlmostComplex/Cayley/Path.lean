@@ -64,8 +64,9 @@ between the pulled-back structures, for the pulled-back form.
 * `TauCeti.SmoothTwoForm.Compatible.cayley_almostComplexStructureAt_cayleyPath` and
   `TauCeti.SmoothTwoForm.Compatible.eq_cayleyPath_of_cayley_eq`: the Cayley coordinate of `J_t`
   relative to `J₀` at each point, which characterizes the path.
-* `TauCeti.SmoothTwoForm.Compatible.one_add_smul_mul_cayleyPath`: if `J₁` is the conjugate
-  `(1 + C)⁻¹ J₀ (1 + C)` at `x`, then `J_t` is the conjugate by `1 + smoothTransition t • C`.
+* `TauCeti.SmoothTwoForm.Compatible.one_add_smul_mul_cayleyPath`: if `C` anticommutes with `J₀`
+  at `x` and `J₁` is the conjugate `(1 + C)⁻¹ J₀ (1 + C)` there, then `J_t` is the conjugate by
+  `1 + smoothTransition t • C`.
 * `TauCeti.SmoothTwoForm.Compatible.cayleyPath_toEndomorphism_of_eq`: the path is constant at the
   points where `J₁ = J₀`.
 * `TauCeti.SmoothTwoForm.Compatible.tames_cayleyPath`: every `J_t` is tamed by `σ`.
@@ -259,7 +260,7 @@ theorem one_add_smul_mul_cayleyPath {x : M} {C : TangentSpace I x →L[ℝ] Tang
       J₀.toEndomorphism x * (1 + smoothTransition t • C) := by
   have ht := h₀.isNondegenerate.tames_iff.mp h₁ x
   rw [cayleyPath_toEndomorphism]
-  exact one_add_smul_mul_cayleyPathFormula (J₀.square_neg x) (J₁.square_neg x)
+  exact one_add_smul_mul_cayleyPathFormula (J₀.square_neg x)
     (SymplecticForm.Tames.isUnit_one_sub_mul_of_toLinearMap (V := E) (h₀.compatibleAt x).tames ht
       (J₀.almostComplexStructureAt_toLinearMap x).symm
       (J₁.almostComplexStructureAt_toLinearMap x).symm)

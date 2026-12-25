@@ -171,25 +171,9 @@ private theorem normalClass_sectionLinearization_const_smul
         v w) =
       θ • f.isImmersion.normalClass x hn (sectionLinearization (F := W →L[ℝ] W)
         (E := fun y : X ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y) I' _root_.id η (f x) v w) := by
-  have h := sectionLinearization_const_smul (F := W →L[ℝ] W) (IM := I') (b := _root_.id)
-    (E := fun y : X ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y) (s := η) (x := f x)
-    continuousAt_id θ
-  refine Eq.trans ?_ (map_smul (f.isImmersion.normalClass x hn) θ _)
-  exact congrArg _ (DFunLike.congr_fun (DFunLike.congr_fun h _) _)
-
-omit [IsZLattice ℝ Λ.toIntSubmodule] in
-/-- If the values of two operators on the constants `c` differ by `a c + b conj c`, then their
-coefficients differ by `a` and `b`. -/
-private theorem torusCoeff_eq_add_of_apply_const
-    {D D' : (ℂ ⧸ Λ → ℂ) → Π x : ℂ ⧸ Λ, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] ℂ} {a b : ℂ ⧸ Λ → ℂ}
-    (h : ∀ (c : ℂ) x, D' (fun _ ↦ c) x (1 : ℂ) = D (fun _ ↦ c) x (1 : ℂ) +
-      (a x * c + b x * conj c)) :
-    torusLinearCoeff D' = torusLinearCoeff D + a ∧ torusConjCoeff D' = torusConjCoeff D + b := by
-  refine ⟨funext fun x ↦ ?_, funext fun x ↦ ?_⟩
-  · rw [Pi.add_apply, torusLinearCoeff_apply, torusLinearCoeff_apply, h, h, map_one, conj_I]
-    linear_combination (b x - a x) / 2 * I_mul_I
-  · rw [Pi.add_apply, torusConjCoeff_apply, torusConjCoeff_apply, h, h, map_one, conj_I]
-    linear_combination (a x - b x) / 2 * I_mul_I
+  rw [ContMDiffSection.coe_smul, Pi.smul_def, sectionLinearization_const_smul (F := W →L[ℝ] W)
+    (E := fun y : X ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y) continuousAt_id θ,
+    smul_apply, smul_apply, map_smul]
 
 /-- **Realization of zeroth-order changes of the normal operator.** Let `f` be a pseudoholomorphic
 embedding of the torus for a structure `J` compatible with `σ`, with a smooth normal frame `e`. For
@@ -263,20 +247,20 @@ theorem exists_path_compatible_torusCoeff_eq_add (h₀ : σ.Compatible J)
     ext v
     simpa using (SymplecticForm.mem_compatibleTangentSpace.1 (hη y)).1 v
   have key (c : ℂ) (x : ℂ ⧸ Λ) := f.lineFrameOperator_const_apply_one_eq_add J hn hdim hJ hJ' he he'
-    (η := θ • η) (x := x) (c := c) (z := (θ : ℂ) * (a x * c + b x * conj c)) hee hval
+    (η := θ • η) (x := x) (c := c) (z := (θ • a) x * c + (θ • b) x * conj c) hee hval
     (by rw [ContMDiffSection.coe_smul, Pi.smul_apply, hη0, smul_zero])
     (fun y ↦ by
       rw [ContMDiffSection.coe_smul, Pi.smul_apply, smul_mul_assoc, hanti, mul_smul_comm, smul_neg])
     (Filter.Eventually.mono (nhds_le_nhdsSet (mem_range_self x) hJη) fun y hy ↦
       h₀.one_add_smul_mul_cayleyPath hJ₁σ.tames (hanti y) hy t)
     (by
-      rw [mul_smul, Complex.coe_smul]
+      rw [show (θ • a) x * c + (θ • b) x * conj c = (θ : ℂ) * (a x * c + b x * conj c) by
+        simp only [Pi.smul_apply, Complex.real_smul]; ring, mul_smul, Complex.coe_smul]
       exact (f.normalClass_sectionLinearization_const_smul hn θ x _ _).trans
         ((congrArg (θ • ·) (hηe x c)).trans (map_smul _ θ _).symm))
-  obtain ⟨hν, hμ⟩ := torusCoeff_eq_add_of_apply_const (a := θ • a) (b := θ • b) fun c x ↦
-    (key c x).trans (by simp only [Pi.smul_apply, Complex.real_smul]; ring)
   refine ⟨hJ', e', he', h₀.compatible_cayleyPath hJ₁σ t, hf',
-    fun y hy ↦ h₀.cayleyPath_toEndomorphism_of_eq hJ₁σ.tames (hJ₁U y hy) t, hval, ?_, hee, hν, hμ⟩
+    fun y hy ↦ h₀.cayleyPath_toEndomorphism_of_eq hJ₁σ.tames (hJ₁U y hy) t, hval, ?_, hee,
+    torusLinearCoeff_eq_add_of_apply_const key, torusConjCoeff_eq_add_of_apply_const key⟩
   exact (f.normalComplexStructure hn J' hdim hJ').contMDiff_section_fiberEquiv_symm ℂ
     (f.contMDiff_normalComplexStructure hn J' (by simp) hdim hJ')
     ((f.normalComplexStructure hn J hdim hJ).contMDiff_section_fiberEquiv ℂ

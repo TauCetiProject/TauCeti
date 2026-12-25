@@ -8,16 +8,12 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.Operator
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.LineFrame
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.TwistedKernel
-import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
-import Mathlib.Analysis.Convex.Contractible
-import TauCeti.AlgebraicTopology.UniversalCover.Torus.Cover
 import TauCeti.Geometry.Manifold.Algebra.Quotient.Tangent
-import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.Complex.Chart
-import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
+import TauCeti.Geometry.Manifold.Complex.CoveringLift
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Section.LineTrivialization
+import TauCeti.Topology.SeparatedMap
 
 /-!
 # Cauchy–Riemann operators nondegenerate on all finite covers of a torus
@@ -51,6 +47,8 @@ or not `X` is given as a quotient of `ℂ`.
 
 ## Main results
 
+* `TauCeti.IsNondegenerateOnFiniteCovers.eq_zero`: a real Cauchy–Riemann operator nondegenerate on
+  finite covers has no nonzero `C¹` section in its kernel.
 * `TauCeti.IsRealCauchyRiemannOperator.cauchyRiemannOperatorPullback_apply_lift`: the formula for
   `φ*D σ` in the coordinate of `σ` on the plane.
 * `TauCeti.IsRealCauchyRiemannOperator.cauchyRiemannOperatorPullback_eq_zero_iff`: `φ*D σ = 0`
@@ -89,41 +87,12 @@ variable {Λ : AddSubgroup ℂ} [DiscreteTopology Λ]
   {D : (Π x, V x) → Π x : ℂ ⧸ Λ, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
   {e : Π x, V x}
 
-/-- Let `ℓ` lift a map `p` through a locally injective map `φ`, and let `s` be a local right inverse
-of `p` near `p z` with `s (p z) = z`. Then `ℓ ∘ s` is a local left inverse of `φ` near `ℓ z`. -/
-private theorem eventually_lift_apply_eq {A B X : Type*} [TopologicalSpace A] [TopologicalSpace B]
-    [TopologicalSpace X] {φ : X → B} {ℓ : A → X} {p : A → B} {s : B → A} {z : A}
-    (hinj : IsLocallyInjective φ) (hℓ : ∀ z, φ (ℓ z) = p z) (hφ : ContinuousAt φ (ℓ z))
-    (hℓz : ContinuousAt ℓ z) (hs : ContinuousAt s (p z)) (hsz : s (p z) = z)
-    (hsr : ∀ᶠ y in 𝓝 (p z), p (s y) = y) : ∀ᶠ x in 𝓝 (ℓ z), ℓ (s (φ x)) = x := by
-  obtain ⟨U, hUo, hzU, hUi⟩ := hinj (ℓ z)
-  have hU := hUo.mem_nhds hzU
-  have hφc : Tendsto φ (𝓝 (ℓ z)) (𝓝 (p z)) := hℓ z ▸ hφ
-  have hsc : Tendsto s (𝓝 (p z)) (𝓝 z) := by simpa only [hsz] using hs.tendsto
-  filter_upwards [hU, (hℓz.tendsto.comp (hsc.comp hφc)) hU, hφc.eventually hsr] with x hx hx' hr
-  exact hUi hx' hx ((hℓ _).trans hr)
-
 section Lift
 
 variable {E' H X : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E' H} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X]
   {j : SmoothAlmostComplexStructure I X} {φ : C^∞⟮I, X; 𝓘(ℝ, ℂ), ℂ ⧸ Λ⟯}
   {σ : Π x, ((φ : X → ℂ ⧸ Λ) *ᵖ V) x} {ℓ : ℂ → X}
-
-omit [IsManifold I ∞ X] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ x, ContinuousSMul ℂ (V x)] [ContMDiffVectorBundle ∞ ℂ V 𝓘(ℝ, ℂ)] in
-/-- The coordinate of a section along `φ` in a smooth frame is differentiable where the section
-is. -/
-private theorem mdifferentiableAt_lineCoord_comp {φ : X → ℂ ⧸ Λ} {σ : Π x, V (φ x)}
-    (he : ∀ x, e x ≠ 0)
-    (hes : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ fun y ↦ TotalSpace.mk' ℂ y (e y)) {x : X}
-    (hσ : MDifferentiableAt I (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (fun x ↦ TotalSpace.mk' ℂ (φ x) (σ x)) x) :
-    MDifferentiableAt I 𝓘(ℝ, ℂ)
-      (fun x ↦ VectorBundle.lineCoord (finrank_self ℂ) (he (φ x)) (σ x)) x := by
-  have h := ((VectorBundle.lineSectionDiffeomorph (𝕜 := ℝ) (finrank_self ℂ) hes
-    he).symm.contMDiff.mdifferentiable (by simp) _).comp x hσ
-  simp only [Function.comp_def, VectorBundle.lineSectionDiffeomorph_symm_apply] at h
-  exact (Trivial.mdifferentiableAt_mk_iff.1 h).2
 
 /-- **The pullback operator on the plane.** Let `D` be a real Cauchy–Riemann operator on a line
 bundle over `ℂ ⧸ Λ`, equal to `∂bar + ν + μ conj` in the smooth frame `e`. Let `φ : X → ℂ ⧸ Λ` be
@@ -150,7 +119,8 @@ theorem IsRealCauchyRiemannOperator.cauchyRiemannOperatorPullback_apply_lift
   -- of the projection of the plane.
   let g : X → ℂ := fun x ↦ VectorBundle.lineCoord (finrank_self ℂ) (he (φ x)) (σ x)
   have hge (x : X) : g x • e (φ x) = σ x := VectorBundle.lineCoord_smul_self _ _ _
-  have hg : MDifferentiableAt I 𝓘(ℝ, ℂ) g (ℓ z) := mdifferentiableAt_lineCoord_comp he hes hσ
+  have hg : MDifferentiableAt I 𝓘(ℝ, ℂ) g (ℓ z) :=
+    VectorBundle.mdifferentiableAt_lineCoord_apply_comp (finrank_self ℂ) hes he (by simp) hσ
   have hq := Λ.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, ℂ)) (n := ∞) z
   let s := hq.localInverse
   have hsz : s (z : ℂ ⧸ Λ) = z := hq.localInverse_left_inv hq.localInverse_mem_target
@@ -165,7 +135,7 @@ theorem IsRealCauchyRiemannOperator.cauchyRiemannOperatorPullback_apply_lift
       rwa [Function.comp_apply, hsz]
     exact h2.comp _ (h1.comp _ hs)
   have hloc : ∀ᶠ x in 𝓝 (ℓ z), ℓ (s (φ x)) = x :=
-    eventually_lift_apply_eq hinj hℓ φ.contMDiff.continuous.continuousAt hℓz.continuousAt
+    hinj.eventually_lift_apply_eq hℓ φ.contMDiff.continuous.continuousAt hℓz.continuousAt
       hs.continuousAt hsz hq.localInverse_eventuallyEq_right
   have hce : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ))
       (fun y ↦ TotalSpace.mk' ℂ y (c y • e y)) (φ (ℓ z)) :=
@@ -216,11 +186,9 @@ theorem IsRealCauchyRiemannOperator.cauchyRiemannOperatorPullback_eq_zero_iff
   have hσ' : ContMDiff I (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 fun x ↦ TotalSpace.mk' ℂ (φ x) (σ x) :=
     (Pullback.contMDiff_mk_iff φ (φ.contMDiff.of_le (by simp))).1 hσ
   have hv : ContDiff ℝ 1
-      fun z ↦ VectorBundle.lineCoord (finrank_self ℂ) (he (φ (ℓ z))) (σ (ℓ z)) := by
-    have h := ((VectorBundle.lineSectionDiffeomorph (𝕜 := ℝ) (finrank_self ℂ) hes
-      he).symm.contMDiff.of_le (by simp)).comp (hσ'.comp hℓc)
-    simp only [Function.comp_def, VectorBundle.lineSectionDiffeomorph_symm_apply] at h
-    exact (Trivial.contMDiff_mk_iff.1 h).2.contDiff
+      fun z ↦ VectorBundle.lineCoord (finrank_self ℂ) (he (φ (ℓ z))) (σ (ℓ z)) :=
+    (VectorBundle.contMDiff_lineCoord_apply_comp (finrank_self ℂ) (hes.of_le (by simp)) he
+      (ψ := fun z ↦ φ (ℓ z)) (t := fun z ↦ σ (ℓ z)) (hσ'.comp hℓc)).contDiff
   have hℓd := hℓc.mdifferentiable one_ne_zero
   have key (z : ℂ) {w : TangentSpace I (ℓ z)} {u : ℂ} (hw : mfderiv I 𝓘(ℝ, ℂ) φ (ℓ z) w = u) :=
     hD.cauchyRiemannOperatorPullback_apply_lift he hes hφ hℓ (hℓd z) hinj
@@ -229,10 +197,10 @@ theorem IsRealCauchyRiemannOperator.cauchyRiemannOperatorPullback_eq_zero_iff
   refine ⟨fun h ↦ ⟨⟨hv.differentiable one_ne_zero, fun z ↦ ?_⟩, hv⟩, fun h ↦ ?_⟩
   · -- `dℓ 1` is a tangent vector with `dφ (dℓ 1) = 1`.
     have hd : mfderiv I 𝓘(ℝ, ℂ) φ (ℓ z) (mfderiv 𝓘(ℝ, ℂ) I ℓ z (1 : ℂ)) = (1 : ℂ) := by
-      have h1 := mfderiv_comp z (φ.contMDiff.mdifferentiableAt (by simp)) (hℓd z)
-      have h2 : φ ∘ ℓ = (QuotientAddGroup.mk : ℂ → ℂ ⧸ Λ) := funext hℓ
-      rw [h2, Λ.mfderiv_quotientMk] at h1
-      exact (congrArg (fun L : ℂ →L[ℝ] ℂ ↦ L 1) h1).symm
+      have h1 := mfderiv_comp_apply z (φ.contMDiff.mdifferentiableAt (by simp)) (hℓd z) (1 : ℂ)
+      have h2 : (φ : X → ℂ ⧸ Λ) ∘ ℓ = QuotientAddGroup.mk := funext hℓ
+      rw [h2, Λ.mfderiv_quotientMk_apply] at h1
+      exact h1.symm
     have hk := key z hd
     rw [h, show conj (1 : ℂ) = 1 from map_one _, mul_one] at hk
     exact (smul_eq_zero.1 hk.symm).resolve_right (he _)
@@ -240,18 +208,12 @@ theorem IsRealCauchyRiemannOperator.cauchyRiemannOperatorPullback_eq_zero_iff
     obtain ⟨z, rfl⟩ := hℓs x
     ext w
     refine (key z rfl).trans ?_
-    rw [h.1.2 z, zero_mul, zero_smul]
+    rw [h.1.2 z, zero_mul, zero_smul, Pi.zero_apply, zero_apply]
+    -- The two zeros lie in `V (φ (ℓ z))` and in the fibre of `φ*V` at `ℓ z`, which is the same
+    -- space by definition, but `rw` only closes goals up to reducible unfolding.
     rfl
 
 end Lift
-
-omit [DiscreteTopology Λ] [∀ x, Module ℝ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
-  [VectorBundle ℝ ℂ V] [ContMDiffVectorBundle ∞ ℂ V 𝓘(ℝ, ℂ)] in
-/-- A vector with coordinate zero in a line is zero. -/
-private theorem eq_zero_of_lineCoord_eq_zero {x : ℂ ⧸ Λ} {he : e x ≠ 0} {w : V x}
-    (h : VectorBundle.lineCoord (finrank_self ℂ) he w = 0) : w = 0 := by
-  rw [← VectorBundle.lineCoord_smul_self (finrank_self ℂ) he w, h, zero_smul]
 
 /-- An operator `D` on sections of a line bundle `V` over the torus `ℂ ⧸ Λ`, with values in
 one-forms, is **nondegenerate on finite covers** if, for every subgroup `Λ' ≤ Λ` of finite index
@@ -273,22 +235,73 @@ def IsNondegenerateOnFiniteCovers
           (fun x ↦ TotalSpace.mk' ℂ (E := (φ : ℂ ⧸ Λ' → ℂ ⧸ Λ) *ᵖ V) x (σ x)) →
         cauchyRiemannOperatorPullback ℂ (ofComplexManifold ℂ (ℂ ⧸ Λ')) φ D σ = 0 → σ = 0
 
-omit [DiscreteTopology Λ] in
-/-- Functions twisted by a sign character of a finite index subgroup `Λ'` of `Λ` are periodic for a
-smaller finite index subgroup, the kernel of the character. -/
-private theorem exists_le_relIndex_ne_zero_signTwisted_le {Λ' : AddSubgroup ℂ}
-    (h : Λ' ≤ Λ) (h0 : Λ'.relIndex Λ ≠ 0) (χ : Λ' →+ ZMod 2) :
-    ∃ Γ ≤ Λ, Γ.relIndex Λ ≠ 0 ∧
-      (signTwisted ℝ Λ'.subtype χ : Submodule ℝ (ℂ → ℂ)) ≤ signTwisted ℝ Γ.subtype 0 := by
-  have hle : χ.ker.map Λ'.subtype ≤ Λ' := AddSubgroup.map_subtype_le _
-  refine ⟨χ.ker.map Λ'.subtype, hle.trans h, ?_, fun v hv ↦ mem_signTwisted_zero.2 ?_⟩
-  · rw [← AddSubgroup.relIndex_mul_relIndex _ _ _ hle h]
-    refine mul_ne_zero ?_ h0
-    rw [AddSubgroup.relIndex, AddSubgroup.addSubgroupOf,
-      AddSubgroup.comap_map_eq_self_of_injective Λ'.subtype_injective, AddSubgroup.index_ker]
-    exact Nat.card_pos.ne'
-  · rintro ⟨_, g, hg, rfl⟩ z
-    simpa [AddMonoidHom.mem_ker.1 hg] using mem_signTwisted.1 hv ⟨g, by simp⟩ z
+omit [VectorBundle ℂ ℂ V] in
+/-- The defining condition of nondegeneracy on finite covers. -/
+theorem isNondegenerateOnFiniteCovers_def :
+    IsNondegenerateOnFiniteCovers D ↔
+      ∀ (Λ' : AddSubgroup ℂ) [DiscreteTopology Λ'] (h : Λ' ≤ Λ), Λ'.relIndex Λ ≠ 0 →
+        ∀ φ : C^∞⟮𝓘(ℝ, ℂ), ℂ ⧸ Λ'; 𝓘(ℝ, ℂ), ℂ ⧸ Λ⟯, ⇑φ = AddSubgroup.quotientMapOfLE h →
+          ∀ σ : Π x, ((φ : ℂ ⧸ Λ' → ℂ ⧸ Λ) *ᵖ V) x,
+            ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1
+              (fun x ↦ TotalSpace.mk' ℂ (E := (φ : ℂ ⧸ Λ' → ℂ ⧸ Λ) *ᵖ V) x (σ x)) →
+            cauchyRiemannOperatorPullback ℂ (ofComplexManifold ℂ (ℂ ⧸ Λ')) φ D σ = 0 → σ = 0 :=
+  Iff.rfl
+
+omit [VectorBundle ℂ ℂ V] in
+/-- **No kernel on the trivial cover.** A real Cauchy–Riemann operator `D` nondegenerate on finite
+covers has no nonzero `C¹` section in its kernel: this is the cover `Λ' = Λ`. -/
+theorem IsNondegenerateOnFiniteCovers.eq_zero (hN : IsNondegenerateOnFiniteCovers D)
+    (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ (ℂ ⧸ Λ)) D) {s : Π x, V x}
+    (hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 fun x ↦ TotalSpace.mk' ℂ x (s x))
+    (h : D s = 0) : s = 0 := by
+  -- Pull `s` back along the identity of `ℂ ⧸ Λ`, written as the projection of the cover `Λ ≤ Λ`.
+  let φ : C^∞⟮𝓘(ℝ, ℂ), ℂ ⧸ Λ; 𝓘(ℝ, ℂ), ℂ ⧸ Λ⟯ :=
+    ⟨AddSubgroup.quotientMapOfLE le_rfl,
+      (AddSubgroup.isLocalDiffeomorph_quotientMapOfLE Λ le_rfl).contMDiff⟩
+  have hφ : IsPseudoholomorphic (ofComplexManifold ℂ (ℂ ⧸ Λ)) (ofComplexManifold ℂ (ℂ ⧸ Λ)) φ := by
+    rw [isPseudoholomorphic_ofComplexManifold_iff]
+    exact (AddSubgroup.isLocalDiffeomorph_quotientMapOfLE (I := 𝓘(ℂ)) (n := ∞) Λ
+      le_rfl).contMDiff.mdifferentiable (by simp)
+  have hσ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1
+      (fun x ↦ TotalSpace.mk' ℂ (E := (φ : ℂ ⧸ Λ → ℂ ⧸ Λ) *ᵖ V) x (sectionPullback φ s x)) := by
+    refine (Pullback.contMDiff_mk_iff φ (φ.contMDiff.of_le (by simp))).2 ?_
+    simp only [sectionPullback_apply]
+    exact hs.comp (φ.contMDiff.of_le (by simp))
+  have h0 := hN Λ le_rfl (by rw [AddSubgroup.relIndex_self]; exact one_ne_zero) φ rfl _ hσ
+    (funext fun x ↦ by
+      rw [hD.cauchyRiemannOperatorPullback_sectionPullback (hφ.isPseudoholomorphicAt x)
+        (hs.mdifferentiable one_ne_zero _)]
+      ext v
+      rw [formPullback_apply, h, Pi.zero_apply, zero_apply, Pi.zero_apply, zero_apply]
+      -- The two zeros lie in `V (φ x)` and in the fibre of `φ*V` at `x`, which is the same space
+      -- by definition, but `rw` only closes goals up to reducible unfolding.
+      rfl)
+  have h1 (y : ℂ ⧸ Λ) : s (φ y) = 0 := by
+    rw [← sectionPullback_apply φ s y]
+    exact congrFun h0 y
+  funext x
+  -- `φ` is the identity, so every point is a value of `φ`.
+  obtain ⟨y, rfl⟩ : ∃ y, φ y = x := by
+    obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
+    exact ⟨z, AddSubgroup.quotientMapOfLE_apply_mk le_rfl z⟩
+  exact h1 y
+
+omit [DiscreteTopology Λ] [∀ x, Module ℝ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
+  [VectorBundle ℝ ℂ V] [ContMDiffVectorBundle ∞ ℂ V 𝓘(ℝ, ℂ)] in
+/-- A section `σ` along a map, read on the plane through a surjective lift `ℓ` invariant under
+`Λ'`, is zero if its coordinate solves an equation that has no nonzero `Λ'`-periodic solution. -/
+private theorem eq_zero_of_lift_of_inf_eq_bot (he : ∀ x, e x ≠ 0) {Y : Type*} {ψ : Y → ℂ ⧸ Λ}
+    {σ : Π y, V (ψ y)} {ℓ : ℂ → Y} (hℓs : Function.Surjective ℓ) {Λ' : AddSubgroup ℂ}
+    (hper : ∀ (g : Λ') z, ℓ (z + g) = ℓ z) {ν μ : ℂ → ℂ}
+    (hker : (fun z ↦ VectorBundle.lineCoord (finrank_self ℂ) (he (ψ (ℓ z))) (σ (ℓ z))) ∈
+      contDiffCauchyRiemannKernel ν μ)
+    (hbot : signTwisted ℝ Λ'.subtype 0 ⊓ contDiffCauchyRiemannKernel ν μ = ⊥) : σ = 0 := by
+  have h := (Submodule.eq_bot_iff _).1 hbot _ ⟨mem_signTwisted_zero.2 fun g z ↦
+    congrArg (fun y ↦ VectorBundle.lineCoord (finrank_self ℂ) (he (ψ y)) (σ y)) (hper g z), hker⟩
+  funext y
+  obtain ⟨z, rfl⟩ := hℓs y
+  exact EmbeddingLike.map_eq_zero_iff.1 (congrFun h z)
 
 namespace IsRealCauchyRiemannOperator
 
@@ -327,7 +340,7 @@ theorem isNondegenerateOnFiniteCovers_iff :
       (Λ'.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, ℂ)) (n := 1)).contMDiff hσ
   refine ⟨fun hN Λ' h h0 χ ↦ ?_, fun hN Λ' _ h h0 φ hφ σ hσ hσ0 ↦ ?_⟩
   · -- A twisted solution is periodic for a smaller lattice `Γ`, and descends to `ℂ ⧸ Γ`.
-    obtain ⟨Γ, hΓ, hΓ0, hle⟩ := exists_le_relIndex_ne_zero_signTwisted_le h h0 χ
+    obtain ⟨Γ, hΓ, hΓ0, hle⟩ := exists_le_relIndex_ne_zero_signTwisted_le (R := ℝ) (E := ℂ) h h0 χ
     refine (Submodule.eq_bot_iff _).2 fun v hv ↦ ?_
     have : DiscreteTopology Γ := .of_subset ‹DiscreteTopology Λ› hΓ
     let φ : C^∞⟮𝓘(ℝ, ℂ), ℂ ⧸ Γ; 𝓘(ℝ, ℂ), ℂ ⧸ Λ⟯ :=
@@ -350,13 +363,8 @@ theorem isNondegenerateOnFiniteCovers_iff :
     have h1 := hN Γ hΓ hΓ0 φ rfl σ hσ ((key hΓ rfl hσ).2 (by rw [hcoord]; exact hv.2))
     rw [← hcoord, h1]
     exact funext fun z ↦ map_zero _
-  · have hv := (key h hφ hσ).1 hσ0
-    have h1 := (Submodule.eq_bot_iff _).1 (hN Λ' h h0 0) _ ⟨mem_signTwisted_zero.2 fun g z ↦
-      congrArg (fun x ↦ VectorBundle.lineCoord (finrank_self ℂ) (he (φ x)) (σ x))
-        (QuotientAddGroup.mk_add_of_mem z g.property), hv⟩
-    funext x
-    obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
-    exact eq_zero_of_lineCoord_eq_zero (he := he (φ z)) (congrFun h1 z)
+  · exact eq_zero_of_lift_of_inf_eq_bot he QuotientAddGroup.mk_surjective
+      (fun g z ↦ QuotientAddGroup.mk_add_of_mem z g.property) ((key h hφ hσ).1 hσ0) (hN Λ' h h0 0)
 
 /-- **No kernel on any holomorphic covering with a finite fibre.** Let `D` be a real Cauchy–Riemann
 operator on a line bundle over `ℂ ⧸ Λ` with a smooth nowhere vanishing section, and suppose that `D`
@@ -375,33 +383,17 @@ theorem eq_zero_of_isCoveringMap (hN : IsNondegenerateOnFiniteCovers D) {X : Typ
     (he : ∀ x, e x ≠ 0) : σ = 0 := by
   funext x
   have hq := Λ.isAddQuotientCoveringMap_of_comm (isDiscrete_iff_discreteTopology.2 ‹_›)
-  obtain ⟨v, hv⟩ := QuotientAddGroup.mk_surjective (φ x)
-  obtain ⟨Λ', ℓ, hΛ', hℓ, -, -, hℓs, hper⟩ :=
-    hcov.exists_continuousMap_comp_eq_and_apply_eq_apply_iff hq hv.symm
-  obtain ⟨w, rfl⟩ := QuotientAddGroup.mk_surjective y
-  have hidx : Λ'.relIndex Λ ≠ 0 := hq.relIndex_ne_zero_of_finite hℓ hper hfin
   have hinj := hcov.isLocalHomeomorph.isLocallyInjective
-  -- The lift is holomorphic: `φ ∘ ℓ` is holomorphic and `φ` is locally injective.
-  have hℓd : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) ℓ := fun z ↦ by
-    obtain ⟨U, hUo, hzU, hUi⟩ := hinj (ℓ z)
-    refine mdifferentiableAt_of_comp_of_injOn ℓ.continuous.continuousAt
-      (.of_forall (isPseudoholomorphic_ofComplexManifold_iff.1 hφ))
-      ⟨U, hUo.mem_nhds hzU, hUi⟩ (.of_forall fun z' ↦ ?_)
-    rw [hℓ]
-    exact (Λ.isLocalDiffeomorph_quotientMk (I := 𝓘(ℂ)) (n := ⊤)).contMDiff.mdifferentiable
-      (by simp) z'
-  have hℓs' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 ℓ := by
-    simpa only [modelWithCornersSelf_restrictScalars] using
-      (hℓd.contMDiff (n := 1)).restrictScalars ℝ
-  have hker := (hD.cauchyRiemannOperatorPullback_eq_zero_iff he hes hφ hinj (congrFun hℓ) hℓs
-    hℓs' hσ).1 hσ0
-  have hz := (Submodule.eq_bot_iff _).1
-    ((hD.isNondegenerateOnFiniteCovers_iff he hes).1 hN Λ' hΛ' hidx 0) _
-    ⟨mem_signTwisted_zero.2 fun g z ↦
-      congrArg (fun x ↦ VectorBundle.lineCoord (finrank_self ℂ) (he (φ x)) (σ x))
-        ((hper z (z + g)).2 (by simp)).symm, hker⟩
-  obtain ⟨z, rfl⟩ := hℓs x
-  exact eq_zero_of_lineCoord_eq_zero (he := he (φ (ℓ z))) (congrFun hz z)
+  -- The holomorphic lift `ℓ : ℂ → X` of the projection, with periods `Λ'` of finite index.
+  obtain ⟨v, hv⟩ := QuotientAddGroup.mk_surjective (φ x)
+  obtain ⟨Λ', ℓ, hΛ', hidx, hℓ, -, hℓs, hper, -, hℓc⟩ :=
+    hcov.exists_mdifferentiable_lift_of_finite (isPseudoholomorphic_ofComplexManifold_iff.1 hφ) hq
+      ((Λ.isLocalDiffeomorph_quotientMk (I := 𝓘(ℂ)) (n := ⊤)).contMDiff.mdifferentiable (by simp))
+      hv.symm hfin
+  refine congrFun (eq_zero_of_lift_of_inf_eq_bot he hℓs
+    (fun g z ↦ ((hper z (z + g)).2 (by simp)).symm)
+    ((hD.cauchyRiemannOperatorPullback_eq_zero_iff he hes hφ hinj (congrFun hℓ) hℓs hℓc hσ).1 hσ0)
+    ((hD.isNondegenerateOnFiniteCovers_iff he hes).1 hN Λ' hΛ' hidx 0)) x
 
 end IsRealCauchyRiemannOperator
 

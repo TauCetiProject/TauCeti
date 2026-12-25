@@ -98,14 +98,14 @@ theorem exists_contMDiffMap_mvfderiv_eq_lineCoord (hf : IsClosed (range f)) :
       (he x) (((JN).fiberEquiv x).symm (f.isImmersion.normalClass x hn v)) := by
     simp [A, Manifold.IsImmersion.normalClassL_apply]
   have hq : ContMDiff (I.prod 𝓘(ℝ, V)) 𝓘(ℝ, ℂ) ∞
-      fun p : TotalSpace V ((f : M → X) *ᵖ (TangentSpace I')) ↦ A p.proj p.snd := by
-    have h := (VectorBundle.lineSectionDiffeomorph (𝕜 := ℝ) (finrank_self ℂ) hes he
-      ).symm.contMDiff.comp (((JN).contMDiff_totalSpace_fiberEquiv_symm ℂ
+      fun p : TotalSpace V ((f : M → X) *ᵖ (TangentSpace I')) ↦ A p.proj p.snd :=
+    (VectorBundle.contMDiff_lineCoord_apply_comp (finrank_self ℂ) hes he
+      (ψ := fun p : TotalSpace V ((f : M → X) *ᵖ (TangentSpace I')) ↦ p.proj)
+      (t := fun p ↦ ((JN).fiberEquiv p.proj).symm (f.isImmersion.normalClass p.proj hn p.snd))
+      (((JN).contMDiff_totalSpace_fiberEquiv_symm ℂ
         (f.contMDiff_normalComplexStructure hn J hm hdim hJ)).comp
           ((f.contMDiff_normalQuotientMap hn hm hdim).congr
-            fun p ↦ (f.normalQuotientMap_apply hn p).symm))
-    simp only [Function.comp_def, VectorBundle.lineSectionDiffeomorph_symm_apply] at h
-    exact (Trivial.contMDiff_mk_iff.1 h).2.congr fun p ↦ hAv p.proj p.snd
+            fun p ↦ (f.normalQuotientMap_apply hn p).symm))).congr fun p ↦ hAv p.proj p.snd
   have hA : ContMDiff I (I'.prod 𝓘(ℝ, V →L[ℝ] ℂ)) ∞ fun x ↦
       TotalSpace.mk' (V →L[ℝ] ℂ) (E := fun y : X ↦ TangentSpace I' y →L[ℝ] Trivial X ℂ y) (f x)
         (A x) := by

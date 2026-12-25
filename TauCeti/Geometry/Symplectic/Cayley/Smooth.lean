@@ -81,20 +81,22 @@ theorem map_cayleyPathFormula {S F : Type*} [Ring S] [Algebra ℝ S] [EquivLike 
   simp only [cayleyPathFormula_def, map_mul, map_add, map_one, map_smul, map_sub, map_ringInverse,
     map_cayleyFormula]
 
-/-- **The conjugation relation along the Cayley path.** Let `A` and `B` be square roots of `-1`. If
-`C` anticommutes with `A` and `(1 + C) B = A (1 + C)`, then the point `B_b` at parameter `b` of the
+/-- **The conjugation relation along the Cayley path.** Let `A` be a square root of `-1`. If `C`
+anticommutes with `A` and `(1 + C) B = A (1 + C)`, then the point `B_b` at parameter `b` of the
 Cayley segment from `A` to `B` satisfies `(1 + b C) B_b = A (1 + b C)`, provided that the two
 denominators of the segment are invertible. -/
 theorem one_add_smul_mul_cayleyPathFormula {A B C : R} {b : ℝ} (hA : A * A = -1)
-    (hB : B * B = -1) (hu : IsUnit (1 - A * B)) (hb : IsUnit (1 - b • cayleyFormula A B))
+    (hu : IsUnit (1 - A * B)) (hb : IsUnit (1 - b • cayleyFormula A B))
     (hC : C * A = -(A * C)) (h : (1 + C) * B = A * (1 + C)) :
     (1 + b • C) * cayleyPathFormula b A B = A * (1 + b • C) := by
+  -- `C (1 - A B) = -(1 + A B)`, so `C` is the Cayley coordinate of `B` relative to `A`.
   have hK : cayleyFormula A B = C := by
-    rw [← cayleyCoord_eq_cayleyFormula hA hB,
-      cayleyCoord_eq_iff ((isUnit_add_iff_isUnit_one_sub_mul hA).2 hu), mul_add, hC,
-      eq_neg_add_iff_add_eq, ← sub_eq_zero]
-    rw [← sub_eq_zero] at h
-    rw [← neg_eq_zero, ← h]
+    rw [cayleyFormula_def, ← neg_mul, eq_comm, Ring.eq_mul_inverse_iff_mul_eq _ _ _ hu,
+      ← sub_eq_zero]
+    have e : C * (1 - A * B) - -(1 + A * B) =
+        -((C * A + A * C) * B) + A * ((1 + C) * B - A * (1 + C)) + (A * A + 1) * (1 + C) := by
+      noncomm_ring
+    rw [e, hC, neg_add_cancel, sub_eq_zero.2 h, hA, neg_add_cancel]
     noncomm_ring
   rw [hK] at hb
   have hbC : b • C * A = -(A * (b • C)) := by rw [smul_mul_assoc, hC, mul_smul_comm, smul_neg]
