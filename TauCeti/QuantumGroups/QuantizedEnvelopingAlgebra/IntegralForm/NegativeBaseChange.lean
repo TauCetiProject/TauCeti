@@ -29,6 +29,8 @@ the relations between the `Fᵢ^(n)`, from a homomorphism over an `R`-algebra, a
 
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeMap_injective`: if `R` is contained in `S` and
   `U_A⁻` is flat over `ℤ[v, v⁻¹]`, the map `R ⊗ U_A⁻ → S ⊗ U_A⁻` is injective.
+* `TauCeti.QuantizedEnvelopingAlgebra.adjoin_range_negativeDividedF`: the `Fᵢ^(n)` generate
+  `R ⊗ U_A⁻`.
 * `TauCeti.QuantizedEnvelopingAlgebra.negative_algHom_ext`: homomorphisms from `R ⊗ U_A⁻` are
   determined by the images of the `Fᵢ^(n)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_negative_algHom_iff`: elements `bᵢₙ` of an
@@ -123,6 +125,19 @@ theorem negativeMap_injective [FaithfulSMul R S]
     ((Algebra.ofId R S).restrictScalars ℤ[T;T⁻¹]).toLinearMap
     (FaithfulSMul.algebraMap_injective R S)
 
+/-- The `Fᵢ^(n)` generate `R ⊗ U_A⁻`. -/
+theorem adjoin_range_negativeDividedF :
+    Algebra.adjoin R (Set.range fun p : ι × ℕ => negativeDividedF D R p.1 p.2) = ⊤ := by
+  have h {U : Subalgebra ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D
+      (laurentParameter (FractionRing ℤ[T;T⁻¹])))} {s} (hU : U = Algebra.adjoin _ s) :
+      Algebra.adjoin ℤ[T;T⁻¹] (((↑) : U → _) ⁻¹' s) = ⊤ := by
+    subst hU
+    exact Algebra.adjoin_adjoin_coe_preimage
+  refine top_le_iff.1 ((Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _
+    (h (integralFormNegative_def D _))).ge.trans (Algebra.adjoin_mono ?_))
+  rintro _ ⟨⟨_, _⟩, ⟨p, rfl⟩, rfl⟩
+  exact ⟨p, negativeDividedF_def D R p.1 p.2⟩
+
 /-- The words in the divided powers `Fᵢ^(n)`, as a map from a free algebra. -/
 noncomputable def negativeWord : FreeAlgebra R (ι × ℕ) →ₐ[R] NegativeBaseChange D R :=
   FreeAlgebra.lift R fun p => negativeDividedF D R p.1 p.2
@@ -135,15 +150,7 @@ theorem negativeWord_ι (i : ι) (n : ℕ) :
 /-- The words in the `Fᵢ^(n)` span `R ⊗ U_A⁻`. -/
 theorem negativeWord_surjective : Function.Surjective (negativeWord D R) := by
   rw [← AlgHom.range_eq_top, negativeWord, ← Algebra.adjoin_range_eq_range_freeAlgebra_lift]
-  have h {U : Subalgebra ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D
-      (laurentParameter (FractionRing ℤ[T;T⁻¹])))} {s} (hU : U = Algebra.adjoin _ s) :
-      Algebra.adjoin ℤ[T;T⁻¹] (((↑) : U → _) ⁻¹' s) = ⊤ := by
-    subst hU
-    exact Algebra.adjoin_adjoin_coe_preimage
-  refine top_le_iff.1 ((Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _
-    (h (integralFormNegative_def D _))).ge.trans (Algebra.adjoin_mono ?_))
-  rintro _ ⟨⟨_, _⟩, ⟨p, rfl⟩, rfl⟩
-  exact ⟨p, negativeDividedF_def D R p.1 p.2⟩
+  exact adjoin_range_negativeDividedF D R
 
 /-- Algebra homomorphisms from `R ⊗ U_A⁻` are determined by the images of the `Fᵢ^(n)`. -/
 theorem negative_algHom_ext {B : Type*} [Semiring B] [Algebra R B]
