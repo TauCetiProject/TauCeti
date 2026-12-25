@@ -12,6 +12,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Distribution.TemperateGrowth
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Parametric.Decay
 
@@ -47,6 +49,8 @@ the Gaussian exponents of the coherent states bounds the moments of `Φ`.
   prescribed values.
 * `TauCeti.Fock.MixedModel.exists_hasFiniteMoments_slice_eq`: Fock vectors of finite moments with
   prescribed values.
+* `TauCeti.Fock.MixedModel.exists_hasFiniteMoments_slice_eq_of_hasFiniteMoments`: every Fock
+  vector of finite moments is the value at any given point of one.
 
 ## Provenance
 
@@ -60,7 +64,11 @@ https://github.com/lsernau/grh-lean), at commit `bc0e48a9c6`, file
 `New.Fock.lintegral_fockMoment_realHeisenbergOp_fourier_ne_top`,
 `New.Fock.realHeisenberg_β_eq_fourierChar`,
 `New.Fock.MixedModel.integral_slice_realHeisenbergOp_fourier`,
-`New.Fock.MixedModel.exists_isSchwartzVector_slice_eq`).
+`New.Fock.MixedModel.exists_isSchwartzVector_slice_eq`). The value at a point follows the bump
+function argument of `exists_realTargetZeroTerm_eq` in
+`grh/src/Lib/Weil/MixedModel/TargetZeroTerm.lean` of grh-lean
+(https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 ## References
 
@@ -413,6 +421,19 @@ theorem exists_hasFiniteMoments_slice_eq {τ : (p → ℂ) → ℂ} (hτ : ContD
   congr 1
   rw [Complex.exp_neg]
   field_simp
+
+/-- **Every vector of finite moments is a value**: for a Fock vector `ξ` with finite moments and a
+point `x` there is a Fock vector `Φ` with finite moments whose value at `x` in the mixed model is
+`ξ`. -/
+theorem exists_hasFiniteMoments_slice_eq_of_hasFiniteMoments (x : p → ℂ) {ξ : FockSpace ε}
+    (hξ : HasFiniteMoments ξ) : ∃ Φ : FockSpace ε', HasFiniteMoments Φ ∧ h.slice x Φ = ξ := by
+  let β : ContDiffBump x := default
+  obtain ⟨Φ, hΦ, h_slice⟩ := h.exists_hasFiniteMoments_slice_eq (τ := fun y ↦ (β y : ℂ))
+    (ofRealCLM.contDiff.comp β.contDiff) (β.hasCompactSupport.comp_left ofReal_zero)
+    (u := fun _ ↦ 1) (fun _ _ ↦ contDiff_const) hξ
+  refine ⟨Φ, hΦ, ?_⟩
+  rw [h_slice, β.apply_center, ofReal_one, one_smul, map_one, ContinuousLinearMap.one_def,
+    ContinuousLinearMap.id_apply]
 
 end MixedModel
 
