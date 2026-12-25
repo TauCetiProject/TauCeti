@@ -8,12 +8,13 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.PointsDivisor
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.ClosedSubgroup.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.CommGrp
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.CategoryTheory.Comma.Over.StrictInitial
 import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
 import TauCeti.Data.ZMod.FinEquiv
@@ -81,7 +82,9 @@ Following `EllipticCurveGeom.mulBy`, the group law on points of `E` is written m
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isRelativeEffectiveCartier_multiplesDivisor`:
   `[P] + ⋯ + [NP]` is a relative effective Cartier divisor on `E` over `S`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.coe_support_multiplesDivisor`: the support of
-  `[P] + ⋯ + [NP]` is the union of the images of `P, …, NP`.
+  `[P] + ⋯ + [NP]` is the union of the images of `P, …, NP`. Over a field, a rational point on it
+  is one of `P, …, NP`
+  (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_eq_pow_of_mem_support_multiplesDivisor`).
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.ker_comap_leftTranslation_hom`: translation by
   `Q` pulls the divisor `[x]` of a point back to `[x - Q]`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfExactOrder.pow_eq_one`: a point of exact order
@@ -95,6 +98,8 @@ Following `EllipticCurveGeom.mulBy`, the group law on points of `E` is written m
   exact order `N`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isOfExactOrder_one_iff`: the only point of exact
   order one is the zero section.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isEmpty_of_isOfExactOrder_zero`: a point of exact
+  order zero exists only over the empty scheme.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_pointsPullback`: the divisor
   `[P] + ⋯ + [NP]` commutes with base change.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfExactOrder.pointsPullback`: points of exact
@@ -212,6 +217,20 @@ theorem multiplesDivisor_zero (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) :
     E.multiplesDivisor P 0 = ⊤ := by
   simp [multiplesDivisor]
 
+/-- **No point has exact order zero over a nonempty base**: the divisor of the first zero multiples
+is empty, and the unit of a group structure on it would be a section of it over `S`. -/
+theorem isEmpty_of_isOfExactOrder_zero {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
+    (h : E.IsOfExactOrder P 0) : IsEmpty S := by
+  obtain ⟨_, -⟩ := isOfExactOrder_def.mp h
+  have : IsEmpty (E.multiplesDivisor P 0).subscheme := by
+    rw [multiplesDivisor_zero]
+    infer_instance
+  -- the unit of the group structure on the divisor is a section of it over the base of the unit
+  -- object of `Over S`, which is `S`
+  have h := Function.isEmpty (β := (E.multiplesDivisor P 0).subscheme)
+    (η[Over.mk ((E.multiplesDivisor P 0).subschemeι ≫ E.structureMap)]).left
+  rwa [Over.tensorUnit_left] at h
+
 /-- `[P] + ⋯ + [(N + 1)P]` is `[P] + ⋯ + [NP]` plus `[(N + 1)P]`. -/
 theorem multiplesDivisor_succ (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) (N : ℕ) :
     E.multiplesDivisor P (N + 1) =
@@ -269,6 +288,19 @@ theorem coe_support_multiplesDivisor (P : 𝟙_ (Over S) ⟶ Over.mk E.structure
       ⋃ a < N, Set.range (P ^ (a + 1)).left := by
   ext
   simp [multiplesDivisor_eq_pointsDivisor, coe_support_pointsDivisor, Fin.exists_iff]
+
+/-- Over a field, every point of `E` on the divisor `[P] + ⋯ + [NP]` is one of `P, 2P, …, NP`. -/
+theorem exists_eq_pow_of_mem_support_multiplesDivisor {K : Type u} [Field K]
+    {E : EllipticCurveGeom (Spec (.of K))}
+    {P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap} {N : ℕ}
+    (x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap)
+    (p : Spec (.of K)) (hx : x.left p ∈ ((E.multiplesDivisor P N).support : Set E.carrier)) :
+    ∃ a < N, x = P ^ (a + 1) := by
+  rw [coe_support_multiplesDivisor] at hx
+  simp only [Set.mem_iUnion, Set.mem_range] at hx
+  obtain ⟨a, ha, q, hq⟩ := hx
+  rw [Subsingleton.elim (α := Spec (.of K)) q p] at hq
+  exact ⟨a, ha, (left_apply_eq_iff_eq _ _ _).mp hq.symm⟩
 
 /-! ### Translating divisors of points -/
 

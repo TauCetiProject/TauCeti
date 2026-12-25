@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
+import Mathlib.LinearAlgebra.LeftExact
 
 /-!
 # Comultiplication as a convolution product
@@ -61,6 +62,8 @@ injective.
   product of the values.
 * `IsGroupLikeElem.evalConv`: evaluation at a group-like element, as a homomorphism of
   convolution algebras into the coefficients.
+* `CoalgHom.mem_range_convPrecomp_iff_of_surjective`: the linear maps which factor through a
+  surjective coalgebra homomorphism are those vanishing on its kernel.
 * `TauCeti.Coalgebra.comul_eq_convMul_includeLeft_includeRight`: comultiplication as the
   convolution product of the two tensor inclusions.
 * `TauCeti.Bialgebra.comulPoint_eq_include_mul`: the corresponding identity for the
@@ -194,6 +197,26 @@ theorem evalConv_apply (hm : IsGroupLikeElem R m) (f : WithConv (M →ₗ[R] C))
   (rfl)
 
 end IsGroupLikeElem
+
+/-- The range of precomposition with a surjective coalgebra homomorphism consists of the linear maps
+vanishing on its kernel. -/
+theorem CoalgHom.mem_range_convPrecomp_iff_of_surjective {R A C D : Type*} [CommRing R]
+    [Ring A] [Algebra R A] [AddCommGroup C] [Module R C] [Coalgebra R C]
+    [AddCommGroup D] [Module R D] [Coalgebra R D]
+    {f : C →ₗc[R] D} (hf : Function.Surjective f) {φ : WithConv (C →ₗ[R] A)} :
+    φ ∈ (f.convPrecomp (A := A)).range ↔
+      LinearMap.ker (f : C →ₗ[R] D) ≤ LinearMap.ker φ.ofConv := by
+  rw [LinearMap.le_ker_iff_comp_subtype_eq_zero, ← LinearMap.lcomp_apply' (S := R),
+    LinearMap.exact_lcomp_of_exact_of_surjective A
+      (LinearMap.exact_subtype_ker_map (f : C →ₗ[R] D)) hf,
+    AlgHom.mem_range, Set.mem_range]
+  constructor
+  · rintro ⟨ψ, rfl⟩
+    exact ⟨ψ.ofConv, by ext; simp⟩
+  · rintro ⟨ψ, hψ⟩
+    refine ⟨toConv ψ, ?_⟩
+    ext x
+    simp [← hψ]
 
 namespace TauCeti
 
