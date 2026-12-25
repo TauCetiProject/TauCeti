@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Fourier.PhaseGroup
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakLaplacianLp
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Bottom
+public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Bound
 public import TauCeti.MeasureTheory.Function.Lp.MaximalMultiplication.Basic
 public import Mathlib.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
@@ -47,6 +48,8 @@ evolution.
 * `TauCeti.mem_graph_freeHamiltonian_iff_weakLaplacianLp`: the same against test functions, so that
   `-2m H₀` is the `L²` Laplacian `TauCeti.weakLaplacianLp`, the generator of the heat semigroup.
 * `TauCeti.mem_domain_freeHamiltonian_iff_memSobolev`: for `m ≠ 0`, the domain is `H²(E; F)`.
+* `TauCeti.isRelativelyBounded_freeHamiltonian`: the free Hamiltonian of mass `m'` is bounded
+  relative to that of mass `m ≠ 0`, with constants `0` and `|m / m'|`.
 * `TauCeti.isSelfAdjoint_freeHamiltonian`: `H₀` is self-adjoint.
 * `TauCeti.freeHamiltonian_eq_stoneGenerator`: `H₀` is the Stone generator of the unitary group
   `TauCeti.phaseGroup` with phase `ξ ↦ 4π² ‖ξ‖² / (2m)`, that is, `-laplacianSymbol / (2m)`.
@@ -205,6 +208,28 @@ theorem domain_freeHamiltonian_eq (hm : m ≠ 0) {m' : ℝ} (hm' : m' ≠ 0) :
     (freeHamiltonian (E := E) F m).domain = (freeHamiltonian F m').domain :=
   SetLike.ext fun _ ↦ (mem_domain_freeHamiltonian_iff_memSobolev hm).trans
     (mem_domain_freeHamiltonian_iff_memSobolev hm').symm
+
+/-- **Changing the mass rescales the free Hamiltonian**: on the domain at mass `m ≠ 0`, the operator
+of mass `m'` is `m / m'` times that of mass `m`. So it is relatively bounded with constants `0` and
+`|m / m'|`. -/
+theorem isRelativelyBounded_freeHamiltonian (hm : m ≠ 0) (m' : ℝ) :
+    (freeHamiltonian (E := E) F m').IsRelativelyBounded (freeHamiltonian F m) 0 |m / m'| := by
+  have key (u : (freeHamiltonian (E := E) F m).domain) :
+      ((u : Lp F 2 (volume : Measure E)), ((m / m' : ℝ) : ℂ) • freeHamiltonian F m u) ∈
+        (freeHamiltonian F m').graph := by
+    rw [mem_graph_freeHamiltonian_iff, FourierTransform.fourier_smul]
+    filter_upwards [Lp.coeFn_smul ((m / m' : ℝ) : ℂ)
+      (𝓕 (freeHamiltonian F m u) : Lp F 2 (volume : Measure E)),
+      coeFn_fourier_freeHamiltonian u] with ξ h₁ h₂
+    have hs : m / m' * (4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m)) =
+        4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m') := by
+      rcases eq_or_ne m' 0 with rfl | hm'
+      · simp
+      · field_simp
+    rw [h₁, Pi.smul_apply, h₂, smul_smul, ← Complex.ofReal_mul, hs]
+  refine ⟨fun u hu ↦ LinearPMap.mem_domain_of_mem_graph (key ⟨u, hu⟩), fun u ↦ ?_⟩
+  rw [(freeHamiltonian F m').mem_graph_snd_inj ((freeHamiltonian F m').mem_graph _) (key u) rfl,
+    norm_smul, Complex.norm_real, Real.norm_eq_abs, zero_mul, zero_add]
 
 /-- A Schwartz function and its Laplacian, divided by `-2m`, form a pair on the graph. For `m = 0`
 both the operator and `(-2m)⁻¹` are zero. -/

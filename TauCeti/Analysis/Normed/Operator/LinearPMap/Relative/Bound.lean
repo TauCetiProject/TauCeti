@@ -36,6 +36,7 @@ and scalar multiplication.
 
 * `LinearPMap.IsRelativelyBounded V A a b`: `V` is `A`-bounded with constants `a, b`.
 * `LinearPMap.IsRelativelyBounded.mono`: increasing the constants.
+* `LinearPMap.IsRelativelyBounded.trans`: relative bounds compose.
 * `LinearPMap.IsRelativelyBounded.domain_add`: the domain of `A + V` is the domain of `A`.
 * `LinearPMap.IsRelativelyBounded.norm_sub_apply_le`: the relative bound for a difference.
 * `LinearPMap.IsRelativelyBounded.tendsto_apply`: an `A`-bounded `V` is continuous for the graph
@@ -83,6 +84,17 @@ theorem mono (h : V.IsRelativelyBounded A a b) (ha : a ≤ a') (hb : b ≤ b') :
     V.IsRelativelyBounded A a' b' where
   domain_le := h.domain_le
   norm_apply_le x := (h.norm_apply_le x).trans (by gcongr)
+
+/-- Relative bounds compose: if `V` is `A`-bounded with constants `a, b` and `A` is `B`-bounded
+with constants `a', b'`, then `V` is `B`-bounded with constants `a + b * a', b * b'`. -/
+theorem trans {U H : Type*} [Ring U] {ρ : R →+* U} [SeminormedAddCommGroup H] [Module U H]
+    {B : E →ₛₗ.[ρ] H} (h : V.IsRelativelyBounded A a b) (hA : A.IsRelativelyBounded B a' b')
+    (hb : 0 ≤ b) : V.IsRelativelyBounded B (a + b * a') (b * b') where
+  domain_le := hA.domain_le.trans h.domain_le
+  norm_apply_le x := by
+    have h₁ := h.norm_apply_le ⟨x, hA.domain_le x.property⟩
+    have h₂ := mul_le_mul_of_nonneg_left (hA.norm_apply_le x) hb
+    linarith
 
 /-- A relative bound with constants `a, b` bounds `‖V x‖` by `(|a| + |b|)` times the larger of
 `‖x‖` and `‖A x‖`. -/

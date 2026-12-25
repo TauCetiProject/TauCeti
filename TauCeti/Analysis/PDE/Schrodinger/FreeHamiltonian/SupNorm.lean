@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Schrodinger.FreeHamiltonian.Basic
-import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
 
 /-!
 # The supremum norm on the domain of the free Hamiltonian
@@ -54,49 +53,35 @@ open scoped ENNReal FourierTransform SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
-  [CompleteSpace F]
+  [CompleteSpace F] {m : ℝ}
 
-/-- In dimension less than four the square of `(1 + ‖ξ‖²)⁻¹` is integrable. -/
-private theorem integrable_inv_one_add_norm_sq_sq (hd : finrank ℝ E < 4) :
-    Integrable (fun ξ : E ↦ ((1 + ‖ξ‖ ^ 2)⁻¹) ^ 2) := by
-  have h := integrable_rpow_neg_one_add_norm_sq (E := E) (μ := volume) (r := 4)
-    (by exact_mod_cast hd)
-  refine h.congr (ae_of_all _ fun ξ ↦ ?_)
-  have h₀ : (0 : ℝ) ≤ 1 + ‖ξ‖ ^ 2 := by positivity
-  have h₂ : (-4 / 2 : ℝ) = -((2 : ℕ) : ℝ) := by norm_num
-  dsimp only
-  rw [h₂, Real.rpow_neg h₀, Real.rpow_natCast, inv_pow]
+/-- In dimension less than four `(1 + ‖ξ‖²)⁻¹` is square integrable. -/
+private theorem memLp_inv_one_add_norm_sq (hd : finrank ℝ E < 4) :
+    MemLp (fun ξ : E ↦ (1 + ‖ξ‖ ^ 2)⁻¹) 2 volume := by
+  have hd' : (finrank ℝ E : ℝ) < 2 * 2 := by
+    norm_num
+    exact_mod_cast hd
+  simpa only [neg_div, div_self (two_ne_zero' ℝ), Real.rpow_neg_one] using
+    memLp_rpow_neg_one_add_norm_sq (V := E) volume hd'
 
 variable (E) in
 /-- The `L²` norm of `(1 + ‖ξ‖²)⁻¹`. -/
-private def weightNorm : ℝ := √(∫ ξ : E, ((1 + ‖ξ‖ ^ 2)⁻¹) ^ 2)
+private def weightNorm : ℝ := (eLpNorm (fun ξ : E ↦ (1 + ‖ξ‖ ^ 2)⁻¹) 2 volume).toReal
 
-private theorem weightNorm_nonneg : 0 ≤ weightNorm E := Real.sqrt_nonneg _
-
-/-- In dimension `d < 4` the function `(1 + ‖ξ / R‖²)⁻¹` is square integrable. -/
-private theorem memLp_weight (hd : finrank ℝ E < 4) {R : ℝ} (hR : 0 < R) :
-    MemLp (fun ξ : E ↦ (1 + ‖R⁻¹ • ξ‖ ^ 2)⁻¹) 2 volume := by
-  have hc : Continuous fun ξ : E ↦ (1 + ‖R⁻¹ • ξ‖ ^ 2)⁻¹ :=
-    Continuous.inv₀ (by fun_prop) fun ξ ↦ by positivity
-  rw [memLp_two_iff_integrable_sq hc.aestronglyMeasurable]
-  exact (integrable_inv_one_add_norm_sq_sq hd).comp_smul (inv_ne_zero hR.ne')
+private theorem weightNorm_nonneg : 0 ≤ weightNorm E := ENNReal.toReal_nonneg
 
 /-- The `L²` norm of `(1 + ‖ξ / R‖²)⁻¹` is `R^(d/2)` times that of `(1 + ‖ξ‖²)⁻¹`. -/
 private theorem eLpNorm_weight (hd : finrank ℝ E < 4) {R : ℝ} (hR : 0 < R) :
     eLpNorm (fun ξ : E ↦ (1 + ‖R⁻¹ • ξ‖ ^ 2)⁻¹) 2 volume =
       ENNReal.ofReal (weightNorm E * R ^ ((finrank ℝ E : ℝ) / 2)) := by
-  rw [(memLp_weight hd hR).eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top]
-  have h : ∫ ξ : E, ‖(1 + ‖R⁻¹ • ξ‖ ^ 2)⁻¹‖ ^ (2 : ℝ≥0∞).toReal =
-      R ^ finrank ℝ E * ∫ ξ : E, ((1 + ‖ξ‖ ^ 2)⁻¹) ^ 2 := by
-    rw [← smul_eq_mul, ← Measure.integral_comp_inv_smul_of_nonneg volume
-      (fun ξ : E ↦ ((1 + ‖ξ‖ ^ 2)⁻¹) ^ 2) hR.le]
-    refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
-    dsimp only
-    rw [ENNReal.toReal_ofNat, Real.rpow_ofNat, Real.norm_eq_abs, sq_abs]
-  have hR' : √(R ^ finrank ℝ E) = R ^ ((finrank ℝ E : ℝ) / 2) := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hR.le, mul_one_div]
-  rw [h, ENNReal.toReal_ofNat, ← one_div, ← Real.sqrt_eq_rpow,
-    Real.sqrt_mul (pow_nonneg hR.le _), hR', mul_comm, weightNorm]
+  rw [Measure.eLpNorm_comp_inv_smul volume (fun ξ : E ↦ (1 + ‖ξ‖ ^ 2)⁻¹) hR.ne' 2, abs_of_pos hR,
+    ENNReal.toReal_ofNat, mul_comm, ENNReal.ofReal_mul weightNorm_nonneg, weightNorm,
+    ENNReal.ofReal_toReal (memLp_inv_one_add_norm_sq hd).eLpNorm_ne_top]
+
+/-- In dimension `d < 4` the function `(1 + ‖ξ / R‖²)⁻¹` is square integrable. -/
+private theorem memLp_weight (hd : finrank ℝ E < 4) {R : ℝ} (hR : 0 < R) :
+    MemLp (fun ξ : E ↦ (1 + ‖R⁻¹ • ξ‖ ^ 2)⁻¹) 2 volume :=
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (eLpNorm_weight hd hR ▸ ENNReal.ofReal_lt_top)
 
 /-- The Fourier transform of `u - Δu / (4π²R²)` is `(1 + ‖ξ / R‖²) 𝓕 u`, so `𝓕 u` is the product
 of `(1 + ‖ξ / R‖²)⁻¹` and of a function in `L²`. -/
@@ -126,9 +111,10 @@ private theorem fourier_ae_eq_weight_smul {R : ℝ} (hR : 0 < R)
 
 /-- **The Fourier transform of a function in `H²` is integrable** in dimension less than four. -/
 theorem integrable_fourier_of_mem_domain_freeHamiltonian (hd : finrank ℝ E < 4)
-    {u : Lp F 2 (volume : Measure E)} (hu : u ∈ (freeHamiltonian F (1 / 2)).domain) :
-    Integrable (𝓕 u : Lp F 2 (volume : Measure E)) :=
-  memLp_one_iff_integrable.1 <|
+    (hm : m ≠ 0) {u : Lp F 2 (volume : Measure E)} (hu : u ∈ (freeHamiltonian F m).domain) :
+    Integrable (𝓕 u : Lp F 2 (volume : Measure E)) := by
+  rw [domain_freeHamiltonian_eq hm one_half_pos.ne'] at hu
+  exact memLp_one_iff_integrable.1 <|
     (MemLp.smul (r := 1) (memLp_weight hd one_pos) (Lp.memLp _)).ae_eq
       (fourier_ae_eq_weight_smul one_pos ⟨u, hu⟩).symm
 
@@ -159,22 +145,6 @@ private theorem eLpNorm_one_fourier_le (hd : finrank ℝ E < 4) {R : ℝ} (hR : 
           ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top G)]
     _ ≤ _ := ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hG hK)
 
-/-- If the Fourier transform of `u ∈ L²` is integrable, the supremum norm of `u` is at most the
-`L¹` norm of its Fourier transform. -/
-private theorem eLpNorm_top_le_eLpNorm_one_fourier {u : Lp F 2 (volume : Measure E)}
-    (hu : Integrable (𝓕 u : Lp F 2 (volume : Measure E))) :
-    eLpNorm u ∞ volume ≤ eLpNorm (𝓕 u : Lp F 2 (volume : Measure E)) 1 volume := by
-  have h : ⇑u =ᵐ[volume] 𝓕⁻ ⇑(𝓕 u : Lp F 2 (volume : Measure E)) := by
-    have := hu.coeFn_fourierInv_toLp (Lp.memLp _)
-    rwa [Lp.toLp_coeFn, FourierTransform.fourierInv_fourier_eq] at this
-  rw [eLpNorm_exponent_top (Lp.aestronglyMeasurable u),
-    eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _),
-    ← ofReal_integral_norm_eq_lintegral_eNorm hu]
-  refine eLpNormEssSup_le_of_ae_bound (h.mono fun x hx ↦ ?_)
-  rw [hx, Real.fourierInv_eq]
-  refine (norm_integral_le_integral_norm _).trans (le_of_eq ?_)
-  simp only [Circle.norm_smul]
-
 /-- **The supremum norm on `H²`, with a parameter.** In dimension `d < 4` there is a constant `K`
 with `‖u‖∞ ≤ K R^(d/2) (‖u‖₂ + ‖Δu‖₂ / (4π²R²))` for every `u` in the domain of `-Δ` and every
 `R > 0`. -/
@@ -185,14 +155,15 @@ theorem exists_eLpNorm_top_le_of_mem_domain_freeHamiltonian (hd : finrank ℝ E 
           (‖(u : Lp F 2 (volume : Measure E))‖ +
             ‖freeHamiltonian F (1 / 2) u‖ / (4 * Real.pi ^ 2 * R ^ 2))) :=
   ⟨weightNorm E, weightNorm_nonneg, fun _ hR u ↦
-    (eLpNorm_top_le_eLpNorm_one_fourier
-      (integrable_fourier_of_mem_domain_freeHamiltonian hd u.property)).trans
+    (Lp.eLpNorm_top_le_eLpNorm_one_fourier
+      (integrable_fourier_of_mem_domain_freeHamiltonian hd one_half_pos.ne' u.property)).trans
       (eLpNorm_one_fourier_le hd hR u)⟩
 
 /-- **Functions in `H²` are essentially bounded** in dimension less than four. -/
-theorem memLp_top_of_mem_domain_freeHamiltonian (hd : finrank ℝ E < 4)
-    {u : Lp F 2 (volume : Measure E)} (hu : u ∈ (freeHamiltonian F (1 / 2)).domain) :
+theorem memLp_top_of_mem_domain_freeHamiltonian (hd : finrank ℝ E < 4) (hm : m ≠ 0)
+    {u : Lp F 2 (volume : Measure E)} (hu : u ∈ (freeHamiltonian F m).domain) :
     MemLp u ∞ volume := by
+  rw [domain_freeHamiltonian_eq hm one_half_pos.ne'] at hu
   obtain ⟨K, -, hK⟩ := exists_eLpNorm_top_le_of_mem_domain_freeHamiltonian (F := F) hd
   exact (memLp_iff_eLpNorm_of_pos (by simp)).2
     ((hK 1 one_pos ⟨u, hu⟩).trans_lt ENNReal.ofReal_lt_top)
@@ -224,6 +195,8 @@ theorem exists_eLpNorm_top_le_rpow_mul_rpow_freeHamiltonian (hd : finrank ℝ E 
   set b := ‖freeHamiltonian F (1 / 2) u‖
   have ha₀ : 0 ≤ a := norm_nonneg _
   have hb₀ : 0 ≤ b := norm_nonneg _
+  have hKu (R : ℝ) (hR : 0 < R) : eLpNorm (u : Lp F 2 (volume : Measure E)) ∞ volume ≤
+      ENNReal.ofReal (K * R ^ (d / 2) * (a + b / (4 * Real.pi ^ 2 * R ^ 2))) := hK R hR u
   -- For `u = 0` the left-hand side is zero.
   rcases ha₀.eq_or_lt with ha | ha
   · have hu : eLpNorm (u : Lp F 2 (volume : Measure E)) ∞ volume = 0 := by
@@ -234,9 +207,7 @@ theorem exists_eLpNorm_top_le_rpow_mul_rpow_freeHamiltonian (hd : finrank ℝ E 
   rcases hb₀.eq_or_lt with hb | hb
   · rcases hd₀.eq_or_lt with h₀ | h₀
     · -- In dimension zero the choice `R = 1` suffices.
-      refine (hK 1 one_pos u).trans (ENNReal.ofReal_le_ofReal ?_)
-      change K * 1 ^ (d / 2) * (a + b / (4 * Real.pi ^ 2 * 1 ^ 2)) ≤
-        K * (1 + (4 * Real.pi ^ 2)⁻¹) * a ^ (1 - d / 4) * b ^ (d / 4)
+      refine (hKu 1 one_pos).trans (ENNReal.ofReal_le_ofReal ?_)
       rw [← hb, ← h₀]
       simp only [zero_div, Real.rpow_zero, sub_zero, Real.rpow_one, add_zero, mul_one]
       have : 0 ≤ K * (4 * Real.pi ^ 2)⁻¹ * a := by positivity
@@ -244,11 +215,11 @@ theorem exists_eLpNorm_top_le_rpow_mul_rpow_freeHamiltonian (hd : finrank ℝ E 
     · -- If `Δu = 0`, let `R` tend to zero.
       refine (eq_zero_of_forall_le_ofReal_mul_rpow (half_pos h₀) (K := K) (a := a)
         fun R hR ↦ ?_).trans_le zero_le
-      have := hK R hR u
-      rwa [show ‖freeHamiltonian F (1 / 2) u‖ = 0 from hb.symm, zero_div, add_zero] at this
+      have := hKu R hR
+      rwa [← hb, zero_div, add_zero] at this
   -- Otherwise take `R² = ‖Δu‖₂ / ‖u‖₂`.
   have hq : 0 < b / a := div_pos hb ha
-  refine (hK √(b / a) (Real.sqrt_pos.2 hq) u).trans (ENNReal.ofReal_le_ofReal (le_of_eq ?_))
+  refine (hKu √(b / a) (Real.sqrt_pos.2 hq)).trans (ENNReal.ofReal_le_ofReal (le_of_eq ?_))
   have h₁ : √(b / a) ^ (d / 2) = a ^ (-(d / 4)) * b ^ (d / 4) := by
     rw [Real.sqrt_eq_rpow, ← Real.rpow_mul hq.le, show 1 / 2 * (d / 2) = d / 4 by ring,
       Real.div_rpow hb.le ha.le, Real.rpow_neg ha.le, div_eq_inv_mul]
@@ -256,9 +227,7 @@ theorem exists_eLpNorm_top_le_rpow_mul_rpow_freeHamiltonian (hd : finrank ℝ E 
     rw [sub_eq_add_neg, Real.rpow_add ha, Real.rpow_one]
   have h₃ : b / (4 * Real.pi ^ 2 * (b / a)) = (4 * Real.pi ^ 2)⁻¹ * a := by
     field_simp
-  rw [h₁, h₂, Real.sq_sqrt hq.le]
-  change K * (a ^ (-(d / 4)) * b ^ (d / 4)) * (a + b / (4 * Real.pi ^ 2 * (b / a))) = _
-  rw [h₃]
+  rw [h₁, h₂, Real.sq_sqrt hq.le, h₃]
   ring
 
 /-- **The Gagliardo–Nirenberg inequality for the distributional Laplacian.** In dimension `d < 4`

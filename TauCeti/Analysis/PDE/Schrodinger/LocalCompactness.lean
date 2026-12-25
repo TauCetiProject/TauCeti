@@ -187,15 +187,16 @@ private theorem isRelativelyCompact_maximalMultiplication_of_memLp_two (hd : fin
     (y := ⟨u, hdom u.property⟩) rfl).symm
 
 /-- **Potentials in `L² + L^∞` whose bounded part vanishes at infinity are compact relative to
-`-Δ`**, in dimension less than four. -/
+the free Hamiltonian** `H₀ = -Δ / (2m)`, for every `m ≠ 0`, in dimension less than four. -/
 theorem isRelativelyCompact_maximalMultiplication_add_freeHamiltonian (hd : finrank ℝ E < 4)
-    {V₂ Vb : E → ℂ} (h₂ : MemLp V₂ 2 volume) (hb : MemLp Vb ∞ volume)
+    (hm : m ≠ 0) {V₂ Vb : E → ℂ} (h₂ : MemLp V₂ 2 volume) (hb : MemLp Vb ∞ volume)
     (hb₀ : VanishesAtInfinity Vb volume) :
     (Lp.maximalMultiplication (E := F) 2 volume (V₂ + Vb)).IsRelativelyCompact
-      (freeHamiltonian F (1 / 2)) :=
-  ((isRelativelyCompact_maximalMultiplication_of_memLp_two hd h₂).add
-    (isRelativelyCompact_maximalMultiplication_freeHamiltonian one_half_pos.ne' hb hb₀)).mono_left
-      (Lp.le_maximalMultiplication_add _ _)
+      (freeHamiltonian F m) :=
+  (((isRelativelyCompact_maximalMultiplication_of_memLp_two hd h₂).of_isRelativelyBounded
+    (isRelativelyBounded_freeHamiltonian hm (1 / 2))).add
+      (isRelativelyCompact_maximalMultiplication_freeHamiltonian hm hb hb₀)).mono_left
+        (Lp.le_maximalMultiplication_add _ _)
 
 /-- **The resolvents of `-Δ + V₂ + V_b` and `-Δ` differ by a compact operator** at every common
 point of the resolvent sets, for real `V₂ ∈ L²` and `V_b ∈ L^∞` with `V_b` vanishing at infinity,
@@ -212,7 +213,7 @@ theorem isCompactOperator_resolvent_schrodingerOperator_add_sub (hd : finrank �
   have hb₀' : VanishesAtInfinity (fun x ↦ (Vb x : ℂ)) volume :=
     hb₀.mono (.of_forall fun x ↦ (Complex.norm_real _).le)
   have h := isRelativelyCompact_maximalMultiplication_add_freeHamiltonian (F := F) hd
-    (V₂ := fun x ↦ (V₂ x : ℂ)) (Vb := fun x ↦ (Vb x : ℂ)) h₂.ofReal hb.ofReal hb₀'
+    one_half_pos.ne' (V₂ := fun x ↦ (V₂ x : ℂ)) (Vb := fun x ↦ (Vb x : ℂ)) h₂.ofReal hb.ofReal hb₀'
   have hV : (fun x ↦ (V₂ x : ℂ)) + (fun x ↦ (Vb x : ℂ)) = fun x ↦ ((V₂ + Vb) x : ℂ) := by
     ext x
     simp
