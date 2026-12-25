@@ -16,20 +16,26 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.SkewDerivat
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 /-!
-# The positive part of the integral form at a simple root
+# The halves of the integral form at a simple root
 
 Let `A = ℤ[v, v⁻¹]`, let `U_A^+` be the positive part of Lusztig's integral form, and let `U'_A` be
 the subalgebra of the elements of `U_A^+` that are killed by the skew derivative `Rᵢ`. If the
 parameter `vᵢ` is not a root of unity, every element of `U_A^+` is a sum `∑ sₙ Eᵢ^(n)` for unique
 `sₙ ∈ U'_A`. So `U_A^+` is the direct sum of the `U'_A Eᵢ^(n)`, and right multiplication by `Eᵢ^(n)`
-is injective on `U'_A`. No basis of `U'_A` over `A` is used, so the decomposition passes to every
-`A`-algebra by base change.
+is injective on `U'_A`. The same holds for the negative part `U_A^-` and the `Fᵢ^(n)`. No basis of
+`U'_A` over `A` is used, so the decomposition passes to every `A`-algebra by base change; this is
+stated for `U_A^-`.
 
 ## Main definitions
 
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositiveKer`: the subalgebra `U'_A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositiveDecomposition`: the linear equivalence
   `⨁ₙ U'_A ≃ U_A^+`, `(sₙ) ↦ ∑ sₙ Eᵢ^(n)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.integralFormNegativeKer`,
+  `TauCeti.QuantizedEnvelopingAlgebra.integralFormNegativeDecomposition`: the same for `U_A^-` and
+  the `Fᵢ^(n)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.integralFormNegativeDecompositionBaseChange`: the
+  decomposition of `R ⊗ U_A^-` for an `A`-algebra `R`.
 
 ## References
 
@@ -88,7 +94,7 @@ private theorem eq_zero_of_sum_eq_zero {i : ι}
     refine sum_congr rfl fun n _ => ?_
     simp [quantumDividedPower_def]
   have h1 := eq_zero_of_sum_mul_halfGenerator_pow_eq_zero
-    (fun n => (isRegular_of_ne_zero (geom_sum_cartanBraiding_self_ne_zero hi n)).left)
+    (fun n => (IsRegular.of_ne_zero (geom_sum_cartanBraiding_self_ne_zero hi n)).left)
     (fun n => by rw [map_smul, hs n, smul_zero]) h0 hn
   exact (smul_eq_zero.1 h1).resolve_left (inv_ne_zero (quantumFactorial_ne_zero hi n))
 
