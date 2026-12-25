@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 import Mathlib.Combinatorics.SimpleGraph.Star
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
@@ -20,8 +21,10 @@ applies for instance to a weighted adjacency matrix and the adjacency matrix of 
 
 Irreducibility can be read off the positive entries as well. An entrywise nonnegative matrix is
 irreducible when its positive entries contain a directed cycle through all indices
-(`Matrix.isIrreducible_of_forall_pos_add_one`), or, on at least two indices, the arrows in both
-directions between one index and every other (`Matrix.isIrreducible_of_forall_ne_pos`).
+(`Matrix.isIrreducible_of_forall_pos_add_one`), or, on at least two indices, both orientations of
+every edge of a connected simple graph (`Matrix.isIrreducible_of_connected`). For a star graph this
+asks for the arrows in both directions between one index and every other
+(`Matrix.isIrreducible_of_forall_ne_pos`).
 -/
 
 public section
@@ -73,14 +76,20 @@ theorem isIrreducible_of_forall_pos_add_one {m : ℕ} [NeZero m] {A : Matrix (Fi
   have := key (j - i - 1).val
   rwa [Nat.cast_succ, Fin.cast_val_eq_self, sub_add_cancel, add_sub_cancel] at this
 
+/-- An entrywise nonnegative matrix on at least two indices is irreducible if its entries at all
+pairs of adjacent vertices of some connected simple graph are positive. -/
+theorem isIrreducible_of_connected {n : Type*} [Nontrivial n] {A : Matrix n n R}
+    {G : SimpleGraph n} (hA : ∀ i j, 0 ≤ A i j) (hG : G.Connected)
+    (h : ∀ i j, G.Adj i j → 0 < A i j) : A.IsIrreducible :=
+  (isIrreducible_iff_forall_transGen hA).mpr fun i j ↦
+    Relation.TransGen.mono h _ _ (SimpleGraph.connected_iff_forall_transGen_adj.mp hG i j)
+
 /-- An entrywise nonnegative matrix on at least two indices is irreducible if the entries in both
 directions between one index `c` and every other index are positive. -/
 theorem isIrreducible_of_forall_ne_pos {n : Type*} [Nontrivial n] {A : Matrix n n R}
     (hA : ∀ i j, 0 ≤ A i j) (c : n) (h : ∀ i, i ≠ c → 0 < A i c ∧ 0 < A c i) :
     A.IsIrreducible := by
-  refine (isIrreducible_iff_forall_transGen hA).mpr fun i j ↦ Relation.TransGen.mono
-    (fun a b hab ↦ ?_) _ _
-    (SimpleGraph.connected_iff_forall_transGen_adj.mp (SimpleGraph.connected_starGraph c) i j)
+  refine isIrreducible_of_connected hA (SimpleGraph.connected_starGraph c) fun a b hab ↦ ?_
   obtain ⟨hne, rfl | rfl⟩ := SimpleGraph.starGraph_adj.mp hab
   · exact (h b hne.symm).2
   · exact (h a hne).1
