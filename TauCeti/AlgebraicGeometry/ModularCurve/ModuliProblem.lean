@@ -246,6 +246,13 @@ theorem isPullback (f : X ⟶ Y) :
   refine .of_iso_pullback ⟨?_⟩ ((Over.forget _).mapIso (D.repIsoPullback f)) rfl h
   rw [repBaseChange_def, Category.assoc, pullback.condition, ← h, Category.assoc]
 
+/-- The morphism of representing schemes induced by an arrow `f` of `Ell/B` lies over the morphism
+of bases of `f`. -/
+@[reassoc (attr := simp)]
+theorem repBaseChange_comp_hom (f : X ⟶ Y) :
+    D.repBaseChange f ≫ (D.rep Y).hom = (D.rep X).hom ≫ f.base :=
+  (D.isPullback f).w
+
 /-- A property of morphisms of schemes which is stable under base change propagates from the
 representing morphism over `Y` to the representing morphism over `X`, along any arrow
 `X ⟶ Y` of `Ell/B`. -/

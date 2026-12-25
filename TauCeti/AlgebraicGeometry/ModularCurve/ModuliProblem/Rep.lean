@@ -414,7 +414,7 @@ theorem schemeAction_asIso_inv {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : E
 
 variable (D) in
 /-- The action on `𝒫_{E/S}` is an action over `S`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem schemeAction_asIso_hom_comp_hom {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : EllObj B)
     (h : H) : (D.schemeAction ρ X h).asIso.hom ≫ (D.rep X).hom = (D.rep X).hom := by
   rw [schemeAction_asIso_hom]

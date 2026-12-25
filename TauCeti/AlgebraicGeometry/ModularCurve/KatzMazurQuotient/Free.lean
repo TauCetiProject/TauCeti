@@ -127,7 +127,7 @@ theorem quotientFunctor_map_quotientToBase {X Y : EllObj B} (f : X ⟶ Y) :
     (quotientFunctor ρ hD).map f ≫ D.quotientToBase ρ Y = D.quotientToBase ρ X ≫ f.base := by
   refine InvariantQuotient.hom_ext (hD.hasInvariantAffineCover_of_isAffineHom ρ X) ?_
   rw [InvariantQuotient.projection_map_assoc, projection_quotientToBase,
-    projection_quotientToBase_assoc, (D.isPullback f).w]
+    projection_quotientToBase_assoc, repBaseChange_comp_hom]
 
 variable {ρ} (hρ : ActsFreely ρ)
 
