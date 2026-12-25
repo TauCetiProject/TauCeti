@@ -9,17 +9,19 @@ public import TauCeti.RepresentationTheory.KLR.Presentation
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.Algebra.Algebra.Spectrum.GeneralizedIdempotents
+import TauCeti.Algebra.Polynomial.RingDivision
 
 /-!
 # Recovering quiver Hecke weight idempotents from affine dots
 
-In a representation with nilpotent dots, suppose each affine coordinate acts on a sequence
-idempotent by its residue scalar plus a colour-dependent multiple of the dot. If distinct
-residue scalars differ by units, evaluating suitable polynomials in these coordinates
-recovers the sequence idempotents. Under these hypotheses, if all affine slopes are units,
-the affine coordinates generate the same subalgebra as the images of the dots and sequence
-idempotents. Algebra homomorphisms agreeing on the affine coordinates therefore agree on
-the images of the dots and sequence idempotents.
+Suppose we have a representation in an algebra `B` with nilpotent dots, and each affine coordinate
+acts on a sequence idempotent by its residue scalar plus a colour-dependent multiple of the dot.
+If the residue scalars of any two distinct colours at each position differ by a unit, evaluating
+suitable polynomials in these coordinates recovers the sequence idempotents. If, in addition,
+all affine slopes are units, the affine coordinates generate the same subalgebra as the images of
+the dots and sequence idempotents. By this subalgebra equality, two algebra homomorphisms
+out of `B` that agree on the affine coordinates also agree on the images of the dots and
+sequence idempotents.
 
 This recovers the weight idempotents in the affine dot coordinates of Brundan and
 Kleshchev, *Blocks of cyclotomic Hecke algebras and Khovanov–Lauda algebras*,
@@ -52,7 +54,7 @@ namespace QuiverHeckeAlgebra
 selectors in the affine dot coordinates recovers the image of the selected sequence
 idempotent. The selectors must be congruent to one at the selected residue power and zero at
 every other residue power in each coordinate. The affine slopes can be arbitrary. -/
-theorem prod_aeval_affine_eq_map_e (f : QuiverHeckeAlgebra P n →ₐ[k] B)
+theorem prod_ofFn_aeval_eq_map_e (f : QuiverHeckeAlgebra P n →ₐ[k] B)
     (x : Fin n → B) (a b : Fin n → I → k) (N : Fin n → I → ℕ)
     (hx : ∀ r i, x r * f (e i) = a r (i r) • f (e i) + b r (i r) • (f (y r) * f (e i)))
     (hN : ∀ r i, f (y r) ^ N r (i r) * f (e i) = 0) (j : Fin n → I) (p : Fin n → k[X])
@@ -66,10 +68,11 @@ theorem prod_aeval_affine_eq_map_e (f : QuiverHeckeAlgebra P n →ₐ[k] B)
       (fun r i ↦ by simp only [id_eq, affine_pow_mul_map_e f r i (hx r i), hN, smul_zero])
       j p hp (List.finRange n) List.mem_finRange
 
-/-- If dots act nilpotently on the sequence idempotents, distinct residue scalars at each
-position differ by units, and all affine slopes are units, the affine dots generate the same
-subalgebra of `B` as the images under `f` of the dots and sequence idempotents. -/
-theorem adjoin_range_affine_eq (f : QuiverHeckeAlgebra P n →ₐ[k] B)
+/-- If dots act nilpotently on the sequence idempotents, the residue scalars of any two distinct
+colours at each position differ by a unit, and all affine slopes are units, the affine dots
+generate the same subalgebra of `B` as the images under `f` of the dots and sequence idempotents. -/
+theorem adjoin_range_eq_adjoin_range_comp_e_union_range_comp_y
+    (f : QuiverHeckeAlgebra P n →ₐ[k] B)
     (x : Fin n → B) (a : Fin n → I → k) (b : Fin n → I → kˣ) (N : Fin n → I → ℕ)
     (hx : ∀ r i, x r * f (e i) =
       a r (i r) • f (e i) + (b r (i r) : k) • (f (y r) * f (e i)))
@@ -91,7 +94,7 @@ theorem adjoin_range_affine_eq (f : QuiverHeckeAlgebra P n →ₐ[k] B)
     have hei (i : Fin n → I) : f (e i) ∈ S := by
       choose p hp using fun r ↦ exists_X_sub_C_pow_dvd_sub_one_and_forall_dvd (a r) (N r) (i r)
         (fun d hd ↦ ha r hd)
-      rw [← prod_aeval_affine_eq_map_e f x a (fun r c ↦ (b r c : k)) N hx hN i p hp,
+      rw [← prod_ofFn_aeval_eq_map_e f x a (fun r c ↦ (b r c : k)) N hx hN i p hp,
         List.ofFn_eq_map]
       refine S.list_prod_mem fun _ hz ↦ ?_
       obtain ⟨r, -, rfl⟩ := List.mem_map.mp hz

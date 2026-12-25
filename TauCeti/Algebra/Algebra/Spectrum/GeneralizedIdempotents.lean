@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-import Mathlib.Algebra.Polynomial.RingDivision
-import Mathlib.RingTheory.Ideal.Operations
 import TauCeti.Algebra.BigOperators.GroupWithZero.List
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # Polynomial recovery of generalized weight idempotents
@@ -28,42 +27,7 @@ public section
 
 namespace Polynomial
 
-variable {R : Type*} [CommRing R] {κ : Type*}
-
-/-- If the chosen root differs by a unit from every other root, there is a polynomial
-congruent to one modulo the chosen linear factor power and zero modulo the others.
-The congruences depend only on the roots and exponents. -/
-theorem exists_X_sub_C_pow_dvd_sub_one_and_forall_dvd [Finite κ]
-    (a : κ → R) (N : κ → ℕ) (c : κ) (ha : ∀ d, d ≠ c → IsUnit (a d - a c)) :
-    ∃ p : R[X], (X - C (a c)) ^ N c ∣ p - 1 ∧
-      ∀ d, d ≠ c → (X - C (a d)) ^ N d ∣ p := by
-  classical
-  let := Fintype.ofFinite κ
-  let J (d : κ) : Ideal R[X] := Ideal.span {(X - C (a d)) ^ N d}
-  have hcop : IsCoprime (⨅ d ∈ Finset.univ.erase c, J d) (J c) :=
-    (Ideal.isCoprime_biInf fun d hd ↦
-      ((Ideal.isCoprime_span_singleton_iff _ _).2
-        (isCoprime_X_sub_C_of_isUnit_sub (ha d (Finset.ne_of_mem_erase hd))).pow).symm).symm
-  obtain ⟨p, hp, q, hq, heq⟩ := Ideal.isCoprime_iff_exists.mp hcop
-  refine ⟨p, Ideal.mem_span_singleton.mp ?_, fun d hd ↦ Ideal.mem_span_singleton.mp ?_⟩
-  · rw [← heq, sub_add_cancel_left]
-    exact (J c).neg_mem hq
-  · exact Ideal.mem_iInf.mp (Ideal.mem_iInf.mp hp d) (Finset.mem_erase.mpr ⟨hd, Finset.mem_univ _⟩)
-
-variable {B : Type*} [Ring B] [Algebra R B]
-
-/-- A polynomial congruent to a scalar modulo a linear factor power acts by that scalar
-on any right factor killed by the corresponding power of the shifted coordinate. -/
-theorem aeval_mul_eq_of_sub_pow_mul_eq_zero (x z : B) (a t : R) (N : ℕ) (p : R[X])
-    (hp : (X - C a) ^ N ∣ p - C t)
-    (hN : (x - algebraMap R B a) ^ N * z = 0) :
-    aeval x p * z = algebraMap R B t * z := by
-  obtain ⟨q, hq⟩ := hp
-  have hkill : aeval x ((X - C a) ^ N) * z = 0 := by simpa using hN
-  rw [mul_comm] at hq
-  have h := congrArg (fun f : R[X] ↦ aeval x f * z) hq
-  simpa only [map_sub, sub_mul, aeval_C, map_mul, mul_assoc, hkill, mul_zero, sub_eq_zero]
-    using h
+variable {R : Type*} [CommRing R] {κ : Type*} {B : Type*} [Ring B] [Algebra R B]
 
 /-- When right factors with distinct joint weights sum to one, a product of polynomials
 selecting a joint weight recovers its factor. In each coordinate the corresponding shifted

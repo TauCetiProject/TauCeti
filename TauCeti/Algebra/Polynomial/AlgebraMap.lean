@@ -203,6 +203,21 @@ theorem aeval_eq_aeval_of_dvd_sub {R A : Type*} [CommRing R] [Ring A] [Algebra R
   rw [← sub_eq_zero, ← map_sub]
   exact aeval_eq_zero_of_dvd_aeval_eq_zero h hr
 
+/-- A polynomial congruent to a scalar modulo a linear factor power acts by that scalar
+on any right factor killed by the corresponding power of the shifted coordinate. -/
+theorem aeval_mul_eq_of_sub_pow_mul_eq_zero {R : Type*} [CommRing R]
+    {B : Type*} [Ring B] [Algebra R B]
+    (x z : B) (a t : R) (N : ℕ) (p : R[X])
+    (hp : (X - C a) ^ N ∣ p - C t)
+    (hN : (x - algebraMap R B a) ^ N * z = 0) :
+    aeval x p * z = algebraMap R B t * z := by
+  obtain ⟨q, hq⟩ := hp
+  have hkill : aeval x ((X - C a) ^ N) * z = 0 := by simpa using hN
+  rw [mul_comm] at hq
+  have h := congrArg (fun f : R[X] ↦ aeval x f * z) hq
+  simpa only [map_sub, sub_mul, aeval_C, map_mul, mul_assoc, hkill, mul_zero, sub_eq_zero]
+    using h
+
 /-- Evaluating `1 - C c * P` at `u` satisfies `1 - aeval u (1 - C c * P) = c • aeval u P`. -/
 theorem one_sub_aeval_one_sub_C_mul {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
     (u : A) (c : R) (P : R[X]) :
