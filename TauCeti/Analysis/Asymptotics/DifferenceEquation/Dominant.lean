@@ -164,7 +164,7 @@ private theorem exists_eventually_solution_near {f g u : ℕ → ℂ} {q θ B : 
       _ = 4 * B / (θ - q) * (∑' i : ℕ, (((i : ℝ) + 1) ^ 2)⁻¹) *
           (‖u (j + n₀)‖ * (((j + n₀ : ℕ) : ℝ) ^ N)⁻¹) := by ring
 
-/-! ### Comparisons with a solution equivalent to `ρⁿ n^α` -/
+/-! ### Comparisons with sequences of size `ρⁿ n^α` -/
 
 /-- If `u n ∼ ρⁿ n^α` and `g n → g₀` with `‖g₀‖ < q ‖ρ‖²`, then
 `‖g k‖ ‖u k‖ ≤ q ‖u (k + 2)‖` for large `k`. The strict inequality forces `ρ ≠ 0`. -/
@@ -191,34 +191,32 @@ theorem eventually_norm_mul_norm_le_of_isEquivalent_pow_mul_cpow {E : Type*}
   exact ((div_lt_iff₀ (norm_pos_iff.2 hu₂)).1 hlt).le
 
 /-- If `ρⁿ n^α = O(u n)` and `r k = O(‖ρ‖ᵏ k^{Re α} φ k)` with `φ k ≥ 0` for large `k`, then
-`‖r k‖ ≤ B φ k ‖u (k + 2)‖` for some `B ≥ 0` and all large `k`. For `ρ = 0` the bound on `r` makes
-it vanish for large `k`. -/
+`‖r k‖ ≤ B φ k ‖u (k + 2)‖` for some `B ≥ 0` and all large `k`. For `ρ = 0` the bound on `r` gives
+`‖r k‖ ≤ 0` for large `k`, so `B = 0` works. -/
 theorem exists_eventually_norm_le_mul_norm_of_isBigO_pow_mul_cpow {E : Type*} [Norm E]
     {u : ℕ → ℂ} {r : ℕ → E} {φ : ℕ → ℝ} {ρ α : ℂ}
     (hu : (fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α) =O[atTop] u) (hφ : ∀ᶠ k in atTop, 0 ≤ φ k)
     (hr : r =O[atTop] fun k : ℕ ↦ ‖ρ‖ ^ k * (k : ℝ) ^ α.re * φ k) :
     ∃ B, 0 ≤ B ∧ ∀ᶠ k in atTop, ‖r k‖ ≤ B * φ k * ‖u (k + 2)‖ := by
-  obtain ⟨C, hC0, hC⟩ := hr.exists_nonneg
-  rcases eq_or_ne ρ 0 with rfl | hρ
-  · refine ⟨0, le_rfl, ?_⟩
-    filter_upwards [hC.bound, eventually_ne_atTop 0] with k hk hk0
-    simpa [hk0] using hk
-  obtain ⟨D, hD0, hD⟩ := hu.exists_nonneg
-  refine ⟨C * (((‖ρ‖ ^ 2)⁻¹ + 1) * D), by positivity, ?_⟩
-  -- `‖ρ‖ᵏ k^{Re α}` is comparable with the norm of `ρⁿ n^α` at `n = k + 2`.
-  have hs := tendsto_div_norm_add_of_isEquivalent_pow_mul_cpow hρ
-    (IsEquivalent.refl (u := fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α)) 2
-  filter_upwards [hC.bound, hφ, hs.eventually (eventually_le_nhds (lt_add_one _)),
-    (tendsto_add_atTop_nat 2).eventually hD.bound,
-    (tendsto_add_atTop_nat 2).eventually (eventually_pow_mul_cpow_ne_zero α hρ)]
-    with k hk hφk hsk hDk hP
-  rw [Real.norm_of_nonneg (mul_nonneg (by positivity) hφk)] at hk
-  have hle : ‖ρ‖ ^ k * (k : ℝ) ^ α.re ≤ ((‖ρ‖ ^ 2)⁻¹ + 1) * (D * ‖u (k + 2)‖) :=
-    ((div_le_iff₀ (norm_pos_iff.2 hP)).1 hsk).trans
-      (mul_le_mul_of_nonneg_left hDk (by positivity))
-  calc ‖r k‖ ≤ C * (‖ρ‖ ^ k * (k : ℝ) ^ α.re * φ k) := hk
-    _ ≤ C * (((‖ρ‖ ^ 2)⁻¹ + 1) * (D * ‖u (k + 2)‖) * φ k) := by gcongr
-    _ = C * (((‖ρ‖ ^ 2)⁻¹ + 1) * D) * φ k * ‖u (k + 2)‖ := by ring
+  have hP : (fun k : ℕ ↦ ‖ρ‖ ^ k * (k : ℝ) ^ α.re) =O[atTop] fun k ↦ u (k + 2) := by
+    rcases eq_or_ne ρ 0 with rfl | hρ
+    · have h0 : (fun k : ℕ ↦ ‖(0 : ℂ)‖ ^ k * (k : ℝ) ^ α.re) =ᶠ[atTop] fun _ ↦ (0 : ℝ) := by
+        filter_upwards [eventually_ne_atTop 0] with k hk
+        simp [hk]
+      exact h0.trans_isBigO (isBigO_zero _ _)
+    -- `‖ρ‖ᵏ k^{Re α}` is comparable with the norm of `ρⁿ n^α` at `n = k + 2`.
+    have hs := tendsto_div_norm_add_of_isEquivalent_pow_mul_cpow hρ
+      (IsEquivalent.refl (u := fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α)) 2
+    refine (isBigO_of_div_tendsto_nhds ?_ _ hs).of_norm_right.trans
+      (hu.comp_tendsto (tendsto_add_atTop_nat 2))
+    filter_upwards [(tendsto_add_atTop_nat 2).eventually (eventually_pow_mul_cpow_ne_zero α hρ)]
+      with k hk h
+    exact absurd (norm_eq_zero.1 h) hk
+  obtain ⟨B, hB, h⟩ := (hr.trans (hP.norm_right.mul (isBigO_refl φ atTop))).exists_nonneg
+  refine ⟨B, hB, ?_⟩
+  filter_upwards [h.bound, hφ] with k hk hφk
+  rw [norm_mul, norm_norm, Real.norm_of_nonneg hφk] at hk
+  exact hk.trans_eq (by ring)
 
 /-! ### Solutions to a given order -/
 
