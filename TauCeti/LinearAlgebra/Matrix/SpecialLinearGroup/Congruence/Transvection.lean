@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Extend
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Transvections in principal congruence subgroups of `SLι`
@@ -33,11 +34,13 @@ conjugation by elementary matrices kills every such transvection.
   homomorphism on `SLι(A, I)` invariant under conjugation by elementary matrices kills the
   transvections of `SLι(A, I)` that have a third index;
   `TauCeti.map_transvectionKer_eq_one_of_three_le_card` finds that index when `3 ≤ card ι`.
+* `TauCeti.map_eq_one_of_coe_eq_transvectionUnit_of_three_le_card`: the same for a homomorphism on
+  `GLι(A, I)`.
 -/
 
 public section
 
-open Matrix (SpecialLinearGroup)
+open Matrix (GeneralLinearGroup SpecialLinearGroup)
 
 namespace Matrix.SpecialLinearGroup
 
@@ -81,7 +84,7 @@ end Function.Embedding
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Type*} [CommRing A] {I : Ideal A}
-  {C : Type*} [Group C]
+  {C : Type*} [MulOneClass C]
 
 /-- **Relative transvections are killed.** A homomorphism on `SLι(A, I)` invariant under
 conjugation by elementary matrices kills the transvection `eᵢⱼ(t)`, `t ∈ I`, provided there is a
@@ -106,7 +109,7 @@ theorem map_transvectionKer_eq_one
     rw [← mul_one t, ← commutatorElement_transvectionUnit hil hlj hij, mul_one,
       commutatorElement_def]
     group
-  rw [h, map_mul, hκ _ hy, map_inv, mul_inv_cancel]
+  rw [h, map_mul, hκ _ hy, ← map_mul, mul_inv_cancel, map_one]
 
 /-- **Relative transvections are killed** when `ι` has at least three elements, so that a third
 index is always available for `TauCeti.map_transvectionKer_eq_one`. -/
@@ -135,5 +138,24 @@ theorem map_eq_one_of_coe_eq_transvection
       SpecialLinearGroup.apply_mem_of_mem_ker_map_quotientMk g.property hij
   rw [show g = SpecialLinearGroup.transvectionKer hij ht from Subtype.ext hg]
   exact map_transvectionKer_eq_one hκ hij hil hlj ht
+
+/-- **Relative elementary matrices are killed**, for the general linear group: when `ι` has at
+least three elements, a homomorphism on `GLι(A, I)` invariant under conjugation by elementary
+matrices kills every elementary matrix `eᵢⱼ(t)` of `GLι(A, I)`. -/
+theorem map_eq_one_of_coe_eq_transvectionUnit_of_three_le_card (hι : 3 ≤ Fintype.card ι)
+    {κ : (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker →* C}
+    (hκ : ∀ e ∈ elementarySubgroup ι A,
+      ∀ x x' : (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker,
+        (x' : GL ι A) = e * x * e⁻¹ → κ x' = κ x)
+    {i j : ι} (hij : i ≠ j) {t : A} (x : (GeneralLinearGroup.map (Ideal.Quotient.mk I)).ker)
+    (hx : (x : GL ι A) = transvectionUnit hij t) : κ x = 1 := by
+  have ht : t ∈ I := by
+    simpa [hx, Matrix.one_apply_ne hij] using
+      (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 x.property i j
+  have h := map_transvectionKer_eq_one_of_three_le_card hι
+    (κ := κ.comp (SpecialLinearGroup.kerMapToGL _)) (fun y hy g ↦ hκ _ hy _ _ (by simp)) hij ht
+  rwa [MonoidHom.comp_apply, show SpecialLinearGroup.kerMapToGL _
+    (SpecialLinearGroup.transvectionKer hij ht) = x from Subtype.ext (by
+      simp [hx, toGL_transvection_eq_transvectionUnit])] at h
 
 end TauCeti
