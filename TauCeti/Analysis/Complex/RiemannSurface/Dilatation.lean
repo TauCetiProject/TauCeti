@@ -173,6 +173,8 @@ theorem pointwiseDilatation_eq_one_iff {x : X}
     rw [Orientation.orientedJacobian_self]
     exact isOrientationPreservingAt_complexManifoldOrientation_iff_det_pos.mp hf
   rw [f.pointwiseDilatation_eq_innerDistortion hf]
+  -- For the real self-model, the tangent fibres are definitionally ℂ, so both the inner
+  -- distortion and the conjugate coefficient use the same linear map A.
   change Complex.orientation.innerDistortion Complex.orientation A = 1 ↔ A.conjCoeff = 0
   rw [Complex.orientation.innerDistortion_eq_one_iff_outerDistortion_eq_one, le_antisymm_iff,
     and_iff_left (Complex.orientation.one_le_outerDistortion Complex.orientation hJ)]

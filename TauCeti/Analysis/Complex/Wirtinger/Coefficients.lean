@@ -189,10 +189,15 @@ theorem conjCoeff_mul_comp_comp_mul {F : ℂ →ₗ[ℝ] ℂ} {μ : ℂ}
     (hF : F.conjCoeff = μ * F.complexCoeff) (a b : ℂ) :
     ((mul ℝ ℂ b).comp (F.comp (mul ℝ ℂ a))).conjCoeff =
       (conj a / a * μ) * ((mul ℝ ℂ b).comp (F.comp (mul ℝ ℂ a))).complexCoeff := by
-  have hphase : conj a / a * a = conj a :=
-    div_mul_cancel_of_imp fun ha ↦ by rw [ha, map_zero]
-  simp only [conjCoeff_comp, complexCoeff_comp, conjCoeff_mul, complexCoeff_mul,
-    map_zero, zero_mul, mul_zero, add_zero, zero_add, hF]
+  have hmul (c : ℂ) : mul ℝ ℂ c = (TauCeti.wirtingerPartsCLM c 0 : ℂ →ₗ[ℝ] ℂ) := by
+    ext z
+    simp [TauCeti.wirtingerPartsCLM_apply, mul_comm]
+  have hphase : conj a / a * a = conj a := by
+    by_cases ha : a = 0
+    · simp [ha]
+    · exact div_mul_cancel₀ _ ha
+  simp only [hmul, conjCoeff_comp, complexCoeff_comp, conjCoeff_wirtingerPartsCLM,
+    complexCoeff_wirtingerPartsCLM, map_zero, zero_mul, mul_zero, add_zero, zero_add, hF]
   linear_combination -b * μ * F.complexCoeff * hphase
 
 /-- Pre- and postcomposing a real-linear planar map with nonzero complex multiplications

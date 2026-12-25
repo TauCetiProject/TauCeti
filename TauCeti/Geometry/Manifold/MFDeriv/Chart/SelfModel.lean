@@ -33,7 +33,7 @@ theorem ContMDiffAt.contDiffAt_chartAt_comp_comp_chartAt_symm
     {n : WithTop ℕ∞} {f : M → M'} {x : M}
     (hf : ContMDiffAt 𝓘(𝕜, E) 𝓘(𝕜, E') n f x) :
     ContDiffAt 𝕜 n (chartAt E' (f x) ∘ f ∘ (chartAt E x).symm) (chartAt E x x) := by
-  simpa only [TauCeti.writtenInExtChartAt_eq_chartAt_comp,
+  simpa only [TauCeti.writtenInExtChartAt_eq_chartAt_comp_comp_chartAt_symm,
     TauCeti.extChartAt_model_apply_eq_chartAt_apply] using hf.contDiffAt_writtenInExtChartAt
 
 /-- For identity models, a map that is differentiable at `x` is differentiable in the
@@ -41,7 +41,7 @@ preferred charts at `x` and `f x`. -/
 theorem MDifferentiableAt.differentiableAt_chartAt_comp_comp_chartAt_symm
     {f : M → M'} {x : M} (hf : MDifferentiableAt 𝓘(𝕜, E) 𝓘(𝕜, E') f x) :
     DifferentiableAt 𝕜 (chartAt E' (f x) ∘ f ∘ (chartAt E x).symm) (chartAt E x x) := by
-  simpa only [TauCeti.writtenInExtChartAt_eq_chartAt_comp,
+  simpa only [TauCeti.writtenInExtChartAt_eq_chartAt_comp_comp_chartAt_symm,
     TauCeti.extChartAt_model_apply_eq_chartAt_apply] using hf.differentiableAt_writtenInExtChartAt
 
 /-- For identity models, the Fréchet derivative of a differentiable map in the preferred charts
@@ -50,5 +50,5 @@ theorem MDifferentiableAt.fderiv_chartAt_comp_comp_chartAt_symm {f : M → M'} {
     (hf : MDifferentiableAt 𝓘(𝕜, E) 𝓘(𝕜, E') f x) :
     fderiv 𝕜 (chartAt E' (f x) ∘ f ∘ (chartAt E x).symm) (chartAt E x x) =
       mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E') f x := by
-  simpa only [TauCeti.writtenInExtChartAt_eq_chartAt_comp,
+  simpa only [TauCeti.writtenInExtChartAt_eq_chartAt_comp_comp_chartAt_symm,
     TauCeti.extChartAt_model_apply_eq_chartAt_apply] using hf.fderiv_writtenInExtChartAt

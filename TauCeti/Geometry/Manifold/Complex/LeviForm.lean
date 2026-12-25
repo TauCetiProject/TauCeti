@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Manifold.Morse.Hessian
 import Mathlib.Geometry.Manifold.Algebra.SMul
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.SelfModel
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -309,11 +308,16 @@ theorem manifoldLeviForm_comp_apply (hu : ContMDiffAt 𝓘(ℝ, F) 𝓘(ℝ) 2 u
   let G : E → F := chartAt F (g x) ∘ g ∘ (chartAt E x).symm
   have hx' : (chartAt E x).symm (chartAt E x x) = x :=
     (chartAt E x).left_inv (mem_chart_source E x)
-  have hG : ContDiffAt ℂ 2 G (chartAt E x x) := hg.contDiffAt_chartAt_comp_comp_chartAt_symm
+  have hG : ContDiffAt ℂ 2 G (chartAt E x x) := hg.contDiffAt_writtenInExtChartAt
   have hGx : G (chartAt E x x) = chartAt F (g x) (g x) := by
     simp only [G, Function.comp_apply, hx']
-  have hD : fderiv ℂ G (chartAt E x x) = mfderiv 𝓘(ℂ, E) 𝓘(ℂ, F) g x :=
-    (hg.mdifferentiableAt (by norm_num)).fderiv_chartAt_comp_comp_chartAt_symm
+  have hD : fderiv ℂ G (chartAt E x x) = mfderiv 𝓘(ℂ, E) 𝓘(ℂ, F) g x := by
+    rw [(hg.mdifferentiableAt (by norm_num)).mfderiv_abuse]
+    have hcoord : writtenInExtChartAt 𝓘(ℂ, E) 𝓘(ℂ, F) x g = G := by
+      ext z
+      rfl
+    rw [hcoord, modelWithCornersSelf_coe, Set.range_id, fderivWithin_univ,
+      TauCeti.extChartAt_model_apply_eq_chartAt_apply]
   have hcomp : (u ∘ g) ∘ (chartAt E x).symm =ᶠ[𝓝 (chartAt E x x)]
       (u ∘ (chartAt F (g x)).symm) ∘ G := by
     have hcont : Tendsto (g ∘ (chartAt E x).symm) (𝓝 (chartAt E x x)) (𝓝 (g x)) := by

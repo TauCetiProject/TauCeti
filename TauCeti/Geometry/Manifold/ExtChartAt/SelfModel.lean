@@ -16,8 +16,8 @@ preferred extended chart at a point is the preferred chart, as a partial equival
 `TauCeti.extChartAt_model_symm_eq_chartAt_symm` and
 `TauCeti.extChartAt_model_apply_eq_chartAt_apply`, which compare the underlying functions.
 
-`TauCeti.writtenInExtChartAt_eq_chartAt_comp` expresses a map between two such manifolds in
-their ordinary preferred charts.
+`TauCeti.writtenInExtChartAt_eq_chartAt_comp_comp_chartAt_symm` expresses a map between two such
+manifolds in their ordinary preferred charts.
 -/
 
 public section
@@ -40,7 +40,7 @@ variable {E' N' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
 
 /-- For identity models, the preferred extended chart expression uses the preferred charts
 at `x` and `f x`. -/
-theorem writtenInExtChartAt_eq_chartAt_comp (x : N) (f : N → N') :
+theorem writtenInExtChartAt_eq_chartAt_comp_comp_chartAt_symm (x : N) (f : N → N') :
     writtenInExtChartAt 𝓘(𝕜, E) 𝓘(𝕜, E') x f =
       chartAt E' (f x) ∘ f ∘ (chartAt E x).symm := by
   funext z
