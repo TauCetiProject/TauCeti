@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ConcreteCategory.Representable
+public import Mathlib.CategoryTheory.RepresentedBy
 public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.CategoryTheory.ShrinkYoneda
 public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
-import Mathlib.CategoryTheory.RepresentedBy
 
 /-!
 # Consequences of the Yoneda lemma
@@ -87,7 +87,8 @@ corepresented by its algebra.
   test object gives lifts through the morphism between representing objects.
 * `CategoryTheory.Functor.RepresentableBy.ofFull`: a presheaf which is empty outside the essential
   image of a full functor `L` is represented by `L.obj X` as soon as its restriction along `L` is
-  represented by `X`.
+  represented by `X`; `CategoryTheory.Functor.IsRepresentedBy.of_full` is the statement that the
+  universal element of the restriction is universal.
 * `CategoryTheory.Functor.RepresentableBy.ofShrink`: transport a representation of a presheaf with
   shrunken values back to the original presheaf, with computation rule
   `CategoryTheory.Functor.RepresentableBy.ofShrink_homEquiv_apply`.
@@ -340,7 +341,10 @@ private theorem map_map_op_homEquiv_id (R : (L.op ⋙ F).RepresentableBy X) {Z :
     F.map (L.map g).op (R.homEquiv (𝟙 X)) = R.homEquiv g := by
   rw [R.homEquiv_eq g, Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op]
 
-private theorem isRepresentedBy_homEquiv_id
+/-- Let `L : C ⥤ D` be full and let `F` be a presheaf on `D` which is empty outside the essential
+image of `L`. If the restriction of `F` along `L` is represented by `X`, then its universal element,
+as an element of `F` at `L.obj X`, is universal for `F`. -/
+theorem _root_.CategoryTheory.Functor.IsRepresentedBy.of_full
     (hF : ∀ Y, Nonempty (F.obj (op Y)) → L.essImage Y) (R : (L.op ⋙ F).RepresentableBy X) :
     F.IsRepresentedBy (X := L.obj X) (R.homEquiv (𝟙 X)) := by
   refine ⟨fun {Y} ↦ ?_⟩
@@ -373,7 +377,7 @@ element of the restriction (`ofFull_homEquiv_apply`). -/
 noncomputable def ofFull (hF : ∀ Y, Nonempty (F.obj (op Y)) → L.essImage Y)
     (R : (L.op ⋙ F).RepresentableBy X) :
     F.RepresentableBy (L.obj X) :=
-  (isRepresentedBy_homEquiv_id hF R).representableBy
+  (IsRepresentedBy.of_full hF R).representableBy
 
 /-- The representation `ofFull` sends `f : Y ⟶ L.obj X` to the pull-back along `f` of the
 universal element. -/

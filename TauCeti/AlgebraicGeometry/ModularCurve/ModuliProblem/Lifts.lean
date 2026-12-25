@@ -79,7 +79,6 @@ noncomputable def classifyingSection : 𝟙_ (Over X.base) ⟶ D'.rep X :=
 
 /-- The section `classifyingSection D' β` classifies the pull-back of `β` along the identity of the
 base. -/
-@[simp]
 theorem homEquiv_classifyingSection : (D'.representableBy X).homEquiv (classifyingSection D' β) =
     Q.map (X.baseChangeFunctorHom (𝟙_ (Over X.base))).op β :=
   (D'.representableBy X).homEquiv.apply_symm_apply _
@@ -201,6 +200,7 @@ theorem app_universalLift : φ.app _ (D.universalLift D' φ β) =
 
 /-- The lift of `β` attached to a point `k` of the scheme of lifts is the pull-back of the universal
 lift along `k`. -/
+@[simp]
 theorem map_universalLift {T : Over X.base} (k : T ⟶ D.lifts D' φ β) :
     P.map (X.baseChangeFunctor.map k).op (D.universalLift D' φ β) =
       (D.liftsEquiv D' φ β T k).val := by
