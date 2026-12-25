@@ -68,6 +68,13 @@ variable {G : Type*} [AddCommGroup G]
 theorem natCard_mul_natCard_torsionBy_quotient_le {H : AddSubgroup G} {m n : ℤ}
     [Finite (torsionBy G (m * n))] (hH : H ≤ torsionBy G m) :
     Nat.card H * Nat.card (torsionBy (G ⧸ H) n) ≤ Nat.card (torsionBy G (m * n)) :=
+  -- This is the submodule statement for `R = ℤ` and `N = H.toIntSubmodule`, by definitional
+  -- unfolding. `AddSubgroup.torsionBy G k` is defined as
+  -- `(Submodule.torsionBy ℤ G k).toAddSubgroup`, which has the same elements; this is also what
+  -- lets the `Finite` instance below be reused as is. `G ⧸ H.toIntSubmodule` is defined as the
+  -- quotient `G ⧸ H`, and on it the `ℤ`-action of `Submodule.Quotient.module` agrees
+  -- definitionally with that of `AddCommGroup.toIntModule`, so the two `n`-torsion subgroups of
+  -- the quotient coincide.
   have : Finite (Submodule.torsionBy ℤ G (m * n)) := ‹Finite (torsionBy G (m * n))›
   Submodule.natCard_mul_natCard_torsionBy_quotient_le (N := H.toIntSubmodule) hH
 
@@ -76,6 +83,8 @@ by `m * n`: `#G[m] · #(G ⧸ G[m])[n] = #G[m n]`. -/
 theorem natCard_torsionBy_mul_natCard_torsionBy_quotient (m n : ℤ) :
     Nat.card (torsionBy G m) * Nat.card (torsionBy (G ⧸ torsionBy G m) n) =
       Nat.card (torsionBy G (m * n)) :=
+  -- The submodule statement for `R = ℤ`, by the definitional unfoldings explained in the proof of
+  -- `natCard_mul_natCard_torsionBy_quotient_le`, with `N = Submodule.torsionBy ℤ G m`.
   Submodule.natCard_torsionBy_mul_natCard_torsionBy_quotient (R := ℤ) (M := G) m n
 
 end AddSubgroup

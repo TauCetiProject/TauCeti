@@ -190,6 +190,10 @@ theorem map_subtype_comap_mkQ_map_mkQ_comap_subtype {p N q : Submodule R M} (hp 
 /-- The preimage in `M` of a submodule `K` of the quotient `M ⧸ N` has `#N · #K` elements. -/
 theorem natCard_comap_mkQ (N : Submodule R M) (K : Submodule R (M ⧸ N)) :
     Nat.card (K.comap N.mkQ) = Nat.card N * Nat.card K :=
+  -- This is the group statement for `N.toAddSubgroup`, by definitional unfolding: `M ⧸ N` is
+  -- defined as the quotient `M ⧸ N.toAddSubgroup`, `N.mkQ` agrees with `QuotientAddGroup.mk'`
+  -- on elements, so `K.comap N.mkQ` and `K.toAddSubgroup.comap (QuotientAddGroup.mk' _)` have
+  -- the same carrier, and a submodule has the same elements as its underlying subgroup.
   AddSubgroup.natCard_comap_mk' (H := N.toAddSubgroup) K.toAddSubgroup
 
 end Quotient
