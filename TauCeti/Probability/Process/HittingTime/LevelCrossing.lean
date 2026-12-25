@@ -10,10 +10,10 @@ public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LeftRightLim
 public import TauCeti.Probability.Process.HittingTime.Progressive
 public import TauCeti.Probability.Process.StopIndicator
-import Mathlib.Topology.Order.LeftRightNhds
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Probability.Process.Progressive
+import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
 # Localization of càdlàg processes at level crossings
@@ -32,8 +32,9 @@ it is stopped. For an arbitrary process, let `ρ` be the infimum of the times at
 least `K`. Up to time `t`, the process stopped at `ρ` is bounded in norm by `max K 0`, plus the norm
 of its value at `ρ` if `ρ ≤ t` (`MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`). No bound on
 the jumps is assumed: the value at `ρ` may exceed `K`. For a càdlàg path whose jumps are at most `c`
-in norm, that value is at most `K + c`, and so the process `1_{σ > ⊥} X^σ` is bounded by `K + c` at
-all times for every random time `σ ≤ ρ`
+in norm, that value is at most `K + c` if `⊥ < ρ < ⊤`; if `ρ = ⊥`, it is the initial value, which
+may be larger. Let `K ≥ 0` and let `σ ≤ ρ` be a random time. The indicator in `1_{σ > ⊥} X^σ`
+removes the paths with `σ = ⊥`, and so this process is bounded by `K + c` at all times
 (`MeasureTheory.norm_stopIndicator_le_add_of_le_leastGE`). Here the jump at a time `t` with an
 immediate predecessor `s` is the increment from `s` to `t`, and at the other times it is the
 difference with the left limit.
@@ -68,22 +69,6 @@ public section
 
 open Filter Set
 open scoped ENNReal Topology
-
-/-- If a càdlàg function is bounded in norm by `K` strictly before `t`, and its jump at `t` is at
-most `c` in norm, then its value at `t` is bounded by `K + c`. The jump at `t` is the increment from
-the immediate predecessor of `t` if there is one, and the difference with the left limit
-otherwise. -/
-theorem IsCadlag.norm_le_add_of_forall_lt {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
-    [OrderTopology ι] [SeminormedAddCommGroup E] {f : ι → E} (hf : IsCadlag f) {t : ι} {K c : ℝ}
-    (ht : ¬IsBot t) (hK : ∀ s < t, ‖f s‖ ≤ K) (hcov : ∀ s, s ⋖ t → ‖f t - f s‖ ≤ c)
-    (hlim : ‖f t - Function.leftLim f t‖ ≤ c) : ‖f t‖ ≤ K + c := by
-  by_cases h : ∃ s, s ⋖ t
-  · obtain ⟨s, hs⟩ := h
-    exact norm_le_norm_add_norm_sub' (f t) (f s) |>.trans (add_le_add (hK s hs.lt) (hcov s hs))
-  · have : (𝓝[<] t).NeBot := ⟨fun h' ↦ (nhdsLT_eq_bot_iff.1 h').elim ht h⟩
-    have hle : ‖Function.leftLim f t‖ ≤ K :=
-      le_of_tendsto (hf.tendsto_nhdsLT_leftLim t).norm (eventually_mem_nhdsWithin.mono hK)
-    exact norm_le_norm_add_norm_sub' (f t) _ |>.trans (add_le_add hle hlim)
 
 namespace MeasureTheory
 

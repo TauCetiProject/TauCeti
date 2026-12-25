@@ -27,15 +27,17 @@ stopping times `τ n`, almost surely nondecreasing and tending to `⊤`, such th
 are the integrators of the `L²` theory of stochastic integration. The time index is a linear order
 with a least element and the order topology, so discrete time and compact intervals are allowed.
 
-The indicator of `{τ n > ⊥}` allows initial values which are not integrable: an `ℱ ⊥`-measurable
-random variable is always a locally square-integrable martingale, as a process constant in time.
+The indicator of `{τ n > ⊥}` allows initial values which are not integrable: for a finite measure,
+an `ℱ ⊥`-measurable random variable is a locally square-integrable martingale, as a process constant
+in time.
 
-The main theorem is a criterion on the jumps. Under the usual conditions, let `X` be a local
-martingale with càdlàg stages, and suppose that almost surely all its jumps are bounded in norm by a
-random variable `ξ`. Stopping `X` when its norm reaches the level `n` gives a martingale bounded by
-`n + ξ`, since the path is bounded by `n` strictly before that time. Hence `X` is locally square
-integrable as soon as `ξ` is in `L²`, in particular if the jumps are bounded by a constant or if
-there are none.
+The main theorem is a criterion on the jumps, for a finite measure and under the usual conditions.
+Let `X` be a local martingale with càdlàg stages and localizing sequence `τ`, and suppose that
+almost surely all its jumps are bounded in norm by a random variable `ξ`. Let `ρ n` be the minimum
+of `τ n` and the first time at which the norm of `X` reaches the level `n`. Then
+`1_{ρ n > ⊥} X^{ρ n}` is a martingale bounded by `n + ξ`: it is zero on the paths with `ρ n = ⊥`,
+and the others are bounded by `n` strictly before `ρ n`. Hence `X` is locally square integrable as
+soon as `ξ` is in `L²`, in particular if the jumps are bounded by a constant or if there are none.
 
 The jump of a path at a time `t` with an immediate predecessor `s` (`s ⋖ t`) is its increment from
 `s` to `t`; at the other times it is the difference with the left limit `Function.leftLim`. A bound
@@ -50,8 +52,8 @@ ordered; in the second one, `Function.leftLim f t = f t` if `t` is not approache
 
 * `TauCeti.IsLocallySquareIntegrable.neg`, `.const_smul`, `.continuousLinearMap_comp`: images by
   linear maps.
-* `MeasureTheory.StronglyMeasurable.isLocallySquareIntegrable_const_fun`: constant processes with an
-  `ℱ ⊥`-measurable value.
+* `MeasureTheory.StronglyMeasurable.isLocallySquareIntegrable_const_fun`: for a finite measure,
+  processes constant in time with an `ℱ ⊥`-measurable value.
 * `TauCeti.IsLocallySquareIntegrable.sub_initialValue`: subtraction of the initial value.
 * `TauCeti.IsLocallySquareIntegrable.congr`: an adapted process with càdlàg paths indistinguishable
   from a locally square-integrable martingale is one.
@@ -63,7 +65,7 @@ ordered; in the second one, `Function.leftLim f t = f t` if `t` is not approache
   jumps are bounded by a random variable in `L²` is locally square integrable. The case of a
   constant is `ProbabilityTheory.Locally.isLocallySquareIntegrable_of_jump_le`, and
   `MeasureTheory.Martingale.isLocallySquareIntegrable_of_jump_le` for martingales.
-* `ProbabilityTheory.Locally.isLocallySquareIntegrable_of_continuous`: a local martingale without
+* `ProbabilityTheory.Locally.isLocallySquareIntegrable_of_jump_eq_zero`: a local martingale without
   jumps is locally square integrable.
 
 ## References
@@ -77,8 +79,8 @@ ordered; in the second one, `Function.leftLim f t = f t` if `t` is not approache
 The definition of `IsLocallySquareIntegrable` is that of brownian-motion
 (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2025 Rémy Degenne: file
-`BrownianMotion/StochasticIntegral/SquareIntegrable.lean` by Rémy Degenne. The proofs were written
-for this file.
+`BrownianMotion/StochasticIntegral/SquareIntegrable.lean` by Rémy Degenne, with code by Etienne
+Marion and Yongxi Lin. The proofs were written for this file.
 -/
 
 public section
@@ -169,11 +171,9 @@ theorem sub_initialValue [SigmaFiniteFiltration μ ℱ] (hX : IsLocallySquareInt
   have hbot := (martingale_const_fun ℱ μ (hZ.martingale.stronglyMeasurable ⊥)
     (hZ.martingale.integrable ⊥)).isSquareIntegrable_of_eLpNorm_le (fun _ ↦ .const)
       (hZ.memLp_two ⊥).eLpNorm_ne_top fun _ ↦ le_rfl
-  convert hZ.sub hbot using 1
-  ext t ω
-  simp only [Pi.sub_apply, stopIndicator_bot, stopIndicator_apply, Set.indicator_apply,
-    Set.mem_ofPred_eq]
-  split_ifs <;> simp
+  have h := hZ.sub hbot
+  rw [stopIndicator_bot, ← stopIndicator_const, ← stopIndicator_sub] at h
+  exact h
 
 end Algebra
 
@@ -188,10 +188,9 @@ theorem congr [CompleteSpace E] [SecondCountableTopology ι]
   refine IsSquareIntegrable.congr (hX.stopIndicator_localSeq n) (fun t ↦ ?_)
     (isStable_iff_stopIndicator.1 ℱ.isStable_isCadlag Y hc _ hτ) fun t ↦
       (h.stopIndicator _).mono fun ω hω ↦ hω t
-  rw [stopIndicator_eq_indicator]
-  exact (((hY.isStronglyProgressive_of_isRightContinuous fun ω ↦
-    (hc ω).isRightContinuous).stoppedProcess hτ).stronglyAdapted t).indicator
-      (ℱ.mono bot_le _ (hτ.measurableSet_gt ⊥))
+  exact (isStable_iff_stopIndicator.1 ℱ.isStable_isStronglyProgressive Y
+    (hY.isStronglyProgressive_of_isRightContinuous fun ω ↦ (hc ω).isRightContinuous) _
+      hτ).stronglyAdapted t
 
 end IsLocallySquareIntegrable
 
@@ -283,7 +282,7 @@ theorem isLocallySquareIntegrable_of_jump_le
 /-- Under the usual conditions, a local martingale with càdlàg stages and without jumps is a locally
 square-integrable martingale. That there are no jumps means that almost every path is continuous and
 takes the same value at two consecutive times; the latter is void when time is densely ordered. -/
-theorem isLocallySquareIntegrable_of_continuous
+theorem isLocallySquareIntegrable_of_jump_eq_zero
     (hX : Locally (fun Y ↦ Martingale Y ℱ μ ∧ ∀ ω, IsCadlag (Y · ω)) ℱ X μ)
     (hcov : ∀ᵐ ω ∂μ, ∀ s t, s ⋖ t → X s ω = X t ω) (hcont : ∀ᵐ ω ∂μ, Continuous (X · ω)) :
     IsLocallySquareIntegrable X ℱ μ :=

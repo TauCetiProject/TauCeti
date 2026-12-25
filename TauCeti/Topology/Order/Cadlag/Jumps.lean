@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Defs
 public import Mathlib.Topology.Sequences
 public import TauCeti.Topology.Order.Cadlag.OscillationExit
+import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Order.OrderIsoNat
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import Mathlib.Topology.Order.Compact
+import Mathlib.Topology.Order.LeftRightNhds
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Topology.EMetricSpace.Truncated
 import TauCeti.Topology.Sequences
@@ -32,6 +35,8 @@ facts that make the Skorokhod space of càdlàg paths workable.
   `IsCadlag.finite_setOf_dist_leftLim_ge`: if `f` has a limit at infinity, only finitely many
   times in all carry a jump of size at least `ε > 0`;
   `IsCadlag.countable_setOf_dist_leftLim_pos`: the jump times form a countable set.
+* `IsCadlag.norm_le_add_of_forall_lt`: a path bounded in norm by `K` strictly before a time which is
+  not least, with a jump of norm at most `c` at that time, is bounded by `K + c` there.
 * `IsCadlag.eventually_edist_lt`: near a time `t`, any two values of `f` are closer than any bound
   exceeding the jump of `f` at `t`.
 * `IsCadlag.tendsto_subseq`: along any sequence of times in a compact set, the values of `f`
@@ -42,8 +47,9 @@ facts that make the Skorokhod space of càdlàg paths workable.
 The jump statements take the time domain to be a conditionally complete linear order with a
 bottom element, such as `ℝ≥0`, and read off the jumps from the iterated oscillation exit times
 `TauCeti.oscillationExit`: a jump of size at least `2ε` can only occur at an `ε`-oscillation
-exit time (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`). The exception is
-`IsCadlag.eventually_edist_lt`, which needs only a linear order with the order topology.
+exit time (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`). The exceptions are
+`IsCadlag.norm_le_add_of_forall_lt` and `IsCadlag.eventually_edist_lt`, which need only a linear
+order with the order topology.
 
 ## References
 
@@ -209,6 +215,28 @@ theorem dist_leftLim_le (hf : IsCadlag f) (hg : IsCadlag g) {T : X} {C : ℝ}
     exact h s (hs.le.trans ht)
 
 end LeftLimitBound
+
+section NormBound
+
+variable {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+  [SeminormedAddCommGroup E] {f : X → E}
+
+/-- Let `t` be a time which is not least. If a càdlàg function is bounded in norm by `K` strictly
+before `t`, and its jump at `t` is at most `c` in norm, then its value at `t` is bounded by `K + c`.
+The jump at `t` is the increment from the immediate predecessor of `t` if there is one, and the
+difference with the left limit otherwise. -/
+theorem norm_le_add_of_forall_lt (hf : IsCadlag f) {t : X} {K c : ℝ} (ht : ¬IsBot t)
+    (hK : ∀ s < t, ‖f s‖ ≤ K) (hcov : ∀ s, s ⋖ t → ‖f t - f s‖ ≤ c)
+    (hlim : ‖f t - f.leftLim t‖ ≤ c) : ‖f t‖ ≤ K + c := by
+  by_cases h : ∃ s, s ⋖ t
+  · obtain ⟨s, hs⟩ := h
+    exact norm_le_norm_add_norm_sub' (f t) (f s) |>.trans (add_le_add (hK s hs.lt) (hcov s hs))
+  · have : (𝓝[<] t).NeBot := ⟨fun h' ↦ (nhdsLT_eq_bot_iff.1 h').elim ht h⟩
+    have hle : ‖f.leftLim t‖ ≤ K :=
+      le_of_tendsto (hf.tendsto_nhdsLT_leftLim t).norm (eventually_mem_nhdsWithin.mono hK)
+    exact norm_le_norm_add_norm_sub' (f t) _ |>.trans (add_le_add hle hlim)
+
+end NormBound
 
 section Oscillation
 
