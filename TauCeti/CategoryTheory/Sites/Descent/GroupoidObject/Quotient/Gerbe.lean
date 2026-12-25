@@ -27,8 +27,10 @@ relative gerbes.
 
 * `TauCeti.Stack.quotient.map J F`: the strong transformation `[X/R] ⟶ [X'/R']`, compatible with
   identities and composites (`TauCeti.Stack.quotient.mapId`, `TauCeti.Stack.quotient.mapComp`).
-* `TauCeti.Stack.quotient.isLocallyEssSurj_map`: it is locally essentially surjective if `X ⟶ X'` is
-  locally surjective.
+* `TauCeti.Stack.quotient.mapIsoOfHomotopy`: the 2-morphism `map J F ≅ map J F'` induced by a
+  homotopy from `F` to `F'`.
+* `TauCeti.Stack.quotient.isLocallyEssSurj_map`: `map J F` is locally essentially surjective if
+  `X ⟶ X'` is locally surjective.
 * `TauCeti.Stack.quotient.isRelativeGerbe_toPseudofunctorMap`: being a relative gerbe descends from
   the quotient stacks to the prestacks.
 * `TauCeti.Stack.quotient.isRelativeGerbe_terminal_lift`: `[X/R]` is a relative gerbe over the
@@ -82,6 +84,52 @@ def mapComp {G'' : GroupoidObject.{w} C} [(toPseudofunctor.{max (w + 1) u v} G''
 /-- The strong transformation between the quotient stacks extends the one between the prestacks. -/
 def unitCompMapIso : unit J G ≫ map J F ≅ F.toPseudofunctorMap ≫ unit J G' :=
   toStackificationCompStackificationMapIso.{w, w, w} J F.toPseudofunctorMap
+
+section Homotopy
+
+variable {F} {F' : Hom G G'}
+
+/-- The 2-morphism between the morphisms of quotient stacks `[X/R] ⟶ [X'/R']` induced by a
+homotopy: the stackification of the modification between the prestacks. -/
+def mapIsoOfHomotopy (η : Homotopy F F') : map J F ≅ map J F' :=
+  (stackificationMapFunctor.{w} J _ _).mapIso η.toPseudofunctorMapIso
+
+/-- The constant homotopy induces the identity 2-morphism. -/
+@[simp]
+lemma mapIsoOfHomotopy_refl (F : Hom G G') : mapIsoOfHomotopy J (Homotopy.refl F) = Iso.refl _ := by
+  rw [mapIsoOfHomotopy, Homotopy.toPseudofunctorMapIso_refl, Functor.mapIso_refl]
+  -- both sides agree, but the type of the equation is stated with `map J F`, which is
+  -- `(stackificationMapFunctor J _ _).obj F.toPseudofunctorMap` by definition (`map_def`,
+  -- `stackificationMapFunctor_obj`)
+  rfl
+
+/-- The inverse homotopy induces the inverse 2-morphism. -/
+@[simp]
+lemma mapIsoOfHomotopy_symm (η : Homotopy F F') :
+    mapIsoOfHomotopy J η.symm = (mapIsoOfHomotopy J η).symm := by
+  rw [mapIsoOfHomotopy, mapIsoOfHomotopy, Homotopy.toPseudofunctorMapIso_symm,
+    Functor.mapIso_symm]
+  -- the types of both sides unfold `map` as in `mapIsoOfHomotopy_refl`
+  rfl
+
+/-- The composite of two homotopies induces the composite of the 2-morphisms. -/
+@[simp]
+lemma mapIsoOfHomotopy_trans {F'' : Hom G G'} (η : Homotopy F F') (θ : Homotopy F' F'') :
+    mapIsoOfHomotopy J (η.trans θ) = mapIsoOfHomotopy J η ≪≫ mapIsoOfHomotopy J θ := by
+  rw [mapIsoOfHomotopy, mapIsoOfHomotopy, mapIsoOfHomotopy, Homotopy.toPseudofunctorMapIso_trans,
+    Functor.mapIso_trans]
+  -- the types of both sides unfold `map` as in `mapIsoOfHomotopy_refl`
+  rfl
+
+/-- The 2-morphism `mapIsoOfHomotopy J η` extends the modification between the prestacks given by
+the homotopy `η`. -/
+@[reassoc]
+lemma precomp_map_mapIsoOfHomotopy_hom_comp_unitCompMapIso_hom (η : Homotopy F F') :
+    (precomp _ (unit J G)).map (mapIsoOfHomotopy J η).hom ≫ (unitCompMapIso J F').hom =
+      (unitCompMapIso J F).hom ≫ (postcomp _ (unit J G')).map η.toPseudofunctorMapIso.hom :=
+  toStackificationCompStackificationMapIso_naturality.{w, w, w} J η.toPseudofunctorMapIso.hom
+
+end Homotopy
 
 /-- If `X ⟶ X'` is locally surjective, then `[X/R] ⟶ [X'/R']` is locally essentially surjective. -/
 instance isLocallyEssSurj_map [Presheaf.IsLocallySurjective J F.homX] :

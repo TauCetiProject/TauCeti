@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.ModelTheory.AutGroup
 public import TauCeti.ModelTheory.RelationalConfiguration.Relabel
 public import TauCeti.MeasureTheory.Constructions.Polish.Analytic
 public import Mathlib.GroupTheory.GroupAction.Blocks
@@ -82,7 +83,10 @@ configurations that is equivariant for the logic action is isomorphism invariant
 * `TauCeti.RelationalConfiguration.analyticSet_iUnion_smul` — on a countable carrier the
   saturation of an analytic set under the logic action is analytic, for every language;
 * `TauCeti.RelationalConfiguration.mem_stabilizer_iff` — the stabilizer of a configuration is the
-  automorphism group of its decoded structure.
+  automorphism group of its decoded structure;
+* `FirstOrder.Language.autGroup_eq_stabilizer` — for a relational language, the automorphism group
+  `FirstOrder.Language.autGroup L M` is the stabilizer of the configuration of `M` under the logic
+  action.
 
 ## References
 
@@ -439,3 +443,17 @@ theorem mem_stabilizer_iff (c : RelationalConfiguration L V) (σ : Equiv.Perm V)
       simpa [Equiv.Perm.inv_def] using h R x
 
 end TauCeti.RelationalConfiguration
+
+namespace FirstOrder.Language
+
+variable {L : Language.{u, v}} {M : Type w} [L.Structure M]
+
+open TauCeti.RelationalConfiguration in
+/-- For a relational language, the automorphism group of `M` is the stabilizer of the relational
+configuration of `M` under the logic action of `Equiv.Perm M`. -/
+theorem autGroup_eq_stabilizer [L.IsRelational] :
+    L.autGroup M = MulAction.stabilizer (Equiv.Perm M) (ofStructure L M) := by
+  ext σ
+  rw [mem_stabilizer_iff, toStructure_ofStructure, mem_autGroup_iff_forall_relMap]
+
+end FirstOrder.Language

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.MinimalAxioms
-public import TauCeti.Algebra.Group.CrossedModule.Equivariant
+public import TauCeti.Algebra.Group.CrossedModule.Braiding
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ExactSequence
 public import TauCeti.Topology.Algebra.Group.CrossedModule
 
@@ -36,6 +36,11 @@ With the map `Hᴳ → H⁰(G, T → H)`, `h ↦ (h, 1)`, and the map `H⁰(G, T
 is exact, and the fibres of `H⁰(G, T → H) → H¹(G, T)` are the orbits of `Hᴳ` acting by left
 multiplication.
 
+The group `H⁰(G, T → H)` need not be commutative, even when the kernel and cokernel of `∂` are
+commutative. It is commutative when the crossed module carries a braiding compatible with the
+action of `G` (`TauCeti.CrossedModule.Braiding`), as do `G_sc → G_ad` and two-term complexes of
+commutative groups.
+
 ## Main definitions
 
 * `TauCeti.CrossedModule.ZeroCocycle G M`: the group of `0`-cocycles of `G` with values in the
@@ -52,6 +57,8 @@ multiplication.
 * `TauCeti.CrossedModule.H0.toH1Equiv`: `H⁰(G, T → H) ≃ H¹(G, T)` for trivial `H`.
 * `TauCeti.CrossedModule.H0.mulEquivOfIsGroupExtension`: `H⁰(G, T → H) ≃* Qᴳ` when
   `1 → T → H → Q → 1` is a short exact sequence of `G`-groups.
+* `TauCeti.CrossedModule.H0.commGroupOfBraiding`: the commutative group structure on
+  `H⁰(G, T → H)` of a crossed module with a compatible braiding.
 
 ## Main results
 
@@ -62,6 +69,8 @@ multiplication.
   `Hᴳ`-orbits; in particular `TauCeti.CrossedModule.H0.toH1_eq_one_iff` gives exactness at
   `H⁰(G, T → H)`.
 * `TauCeti.CrossedModule.H0.mem_range_toH1_iff`: exactness at `H¹(G, T)`.
+* `TauCeti.CrossedModule.H0.mul_comm_of_braiding`: `H⁰(G, T → H)` is commutative when the crossed
+  module has a braiding compatible with the action of `G`.
 
 ## Implementation notes
 
@@ -462,6 +471,32 @@ theorem mem_range_toH1_iff [TopologicalSpace H] {c : NonabelianH1 G T} :
       exact (z * _).boundary_cocycle g⟩
   · rintro ⟨h, hh⟩
     exact ⟨mk ⟨h, u, fun g ↦ by simpa using hh g⟩, rfl⟩
+
+section Braiding
+
+/-- **`H⁰` of a braided crossed module is commutative**: if the crossed module `M : T → H` has a
+braiding compatible with the action of `G`, then `H⁰(G, T → H)` is a commutative group. For
+`0`-cocycles `(h, u)` and `(k, v)`, the product `(k, v) * (h, u)` is the twist of
+`(h, u) * (k, v)` by the braiding `{k⁻¹, h⁻¹}`. -/
+theorem mul_comm_of_braiding (B : M.Braiding) [B.IsEquivariant G] (x y : H0 G M) :
+    x * y = y * x := by
+  induction x using induction_on with | mk z =>
+  induction y using induction_on with | mk z' =>
+  rw [← map_mul, ← map_mul, mk_eq_mk_iff]
+  refine ⟨B z'.elem⁻¹ z.elem⁻¹, by simp [mul_assoc], Cocycle.ext fun g ↦ ?_⟩
+  have hsmul (w : ZeroCocycle G M) : g • w.elem⁻¹ = M.boundary (w.cocycle g)⁻¹ * w.elem⁻¹ := by
+    rw [smul_inv', ZeroCocycle.smul_elem, mul_inv_rev, map_inv]
+  simp only [Cocycle.twist_apply, ZeroCocycle.mul_cocycle_apply,
+    Braiding.IsEquivariant.smul_apply, hsmul, Braiding.apply_boundary_mul_boundary_mul]
+  simp only [inv_inv, map_inv]
+  group
+
+/-- The **commutative group structure** on `H⁰(G, T → H)` of a crossed module with a braiding
+compatible with the action of `G`, extending the group structure of `H⁰(G, T → H)`. -/
+abbrev commGroupOfBraiding (B : M.Braiding) [B.IsEquivariant G] : CommGroup (H0 G M) where
+  mul_comm := mul_comm_of_braiding B
+
+end Braiding
 
 end Equivariant
 

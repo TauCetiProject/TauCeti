@@ -147,8 +147,8 @@ private theorem primitiveTwistLevel_eq_and_coe_primitiveTwist
   · exact ⟨h.1.symm, h.2.symm⟩
   · ext u
     have he := DFunLike.congr_fun hu (unitsMap (dvd_mul_left M N) u)
-    simp only [MonoidHom.mul_apply, MonoidHom.pow_apply, MonoidHom.comp_apply,
-      MonoidHom.one_apply] at he ⊢
+    simp only [mul_apply, pow_apply, MonoidHom.comp_apply,
+      one_apply] at he ⊢
     rw [he, mul_one]
 
 /-- The primitive twist by a quadratic self-twist has the original level. -/
@@ -190,7 +190,7 @@ theorem sq_eq_one_of_coe_primitiveTwist_eq [NeZero M]
   ext u
   obtain ⟨v, rfl⟩ := ZMod.unitsMap_surjective hML u
   have hv := DFunLike.congr_fun hχ v
-  rw [MonoidHom.mul_apply, mul_eq_left] at hv
+  rw [mul_apply, mul_eq_left] at hv
   simpa [pow_two] using congrArg Units.val hv
 
 /-- Existence of a quadratic self-twist is equivalent to having a nonprincipal quadratic

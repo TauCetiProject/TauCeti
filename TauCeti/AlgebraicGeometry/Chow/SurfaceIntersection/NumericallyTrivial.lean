@@ -8,8 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.NumericalClassGroup
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
-import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Chow.DivisorClass
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Restriction
@@ -26,8 +25,8 @@ On a scheme `X` over a field `k`, two notions of numerical equivalence of line-b
 available. `Chow.NumericallyEquivalent k X a b` asks that `a` and `b` have the same surface
 intersection number `Chow.classIntersectionNumber` with every line-bundle class, while
 `LineBundleClass.NumericallyTrivial k x (a⁻¹ * b)` asks that `a` and `b` have the same degree on
-every integral closed curve of `X`. On an integral projective surface whose local rings are unique
-factorization domains, for instance a smooth projective surface, the two agree.
+every integral closed curve of `X`. On an integral proper surface whose local rings are unique
+factorization domains, for instance a smooth proper surface, the two agree.
 
 The comparison rests on two facts. An integral closed curve `C` of such a surface is an effective
 Cartier divisor, and the surface intersection of a class with the class `𝒪_X(C)` of `C` is the
@@ -40,10 +39,10 @@ torsion-freeness.
 
 ## Main results
 
-* `Chow.numericallyEquivalent_iff_numericallyTrivial`: on an integral projective surface with
+* `Chow.numericallyEquivalent_iff_numericallyTrivial`: on an integral proper surface with
   factorial local rings, `a ≡ b` for the surface pairing exactly when `a⁻¹ * b` has degree zero on
   every integral closed curve; `Chow.numericallyEquivalent_iff_numericallyTrivial_of_smooth`
-  specializes it to smooth projective surfaces.
+  specializes it to smooth proper surfaces.
 * `Chow.Num.equivNumericalClasses`: the corresponding identification of `Chow.Num k X` with
   `LineBundleClass X ⧸ LineBundleClass.numericallyTrivialClasses k (X ↘ Spec k)`.
 * `Chow.numericallyEquivalent_pow_pow_iff`: torsion-freeness of numerical equivalence, `aⁿ ≡ bⁿ`
@@ -67,11 +66,12 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.Chow
 
-variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
+variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+  [IsProper (X ↘ Spec (.of k))]
 
 variable [IsIntegral X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
 
-/-- A class of degree zero on every integral closed curve of an integral projective surface with
+/-- A class of degree zero on every integral closed curve of an integral proper surface with
 factorial local rings has surface intersection zero with every class: it pairs to zero with the
 class of each prime divisor, and these classes generate the Picard group. -/
 private lemma classIntersectionNumber_eq_zero_of_numericallyTrivial
@@ -81,33 +81,30 @@ private lemma classIntersectionNumber_eq_zero_of_numericallyTrivial
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   have hX₂ : topologicalKrullDim X = ((2 : ℕ) : WithBot ℕ∞) := by exact_mod_cast hX
   -- The pairing with each prime divisor `closure {η}` is the degree of `t` on it, which vanishes.
-  have hprime (η : CodimensionOnePoint X) : classIntersectionNumber k X t
-      (LineBundleClass.mk
-        (isEffectiveCartier_vanishingIdeal_closure_singleton η.property).toInvertibleSheaf)⁻¹ =
-      0 := by
+  have hprime (η : CodimensionOnePoint X) :
+      classIntersectionNumber k X t (LineBundleClass.primeDivisorClass η) = 0 := by
     let I := vanishingIdeal (⟨closure {(η : X)}, isClosed_closure⟩ : Closeds X)
     have hη : (η : X) ∈ pointsOfDimension X 1 := by
       simpa using (coheight_eq_one_iff_mem_pointsOfDimension k hX₂).1 η.property
     have hC : topologicalKrullDim I.subscheme = 1 := by
       exact_mod_cast topologicalKrullDim_subscheme_vanishingIdeal_closure_of_mem_pointsOfDimension
         (d := 1) hη
-    rw [classIntersectionNumber_comm,
+    rw [LineBundleClass.primeDivisorClass_def, classIntersectionNumber_comm,
       classIntersectionNumber_inv_mk_toInvertibleSheaf k I _ hC.le]
     exact ht.intersectionNumber_eq_zero I.subschemeι (over_eq_subschemeι_comp I) hC
-  -- Hence the pairing with `t` vanishes on the classes of all Weil divisors.
-  let f : SchemeWeilDivisor X →+ ℤ :=
-    (classIntersectionForm k hX.le (Additive.ofMul t)).toAddMonoidHom.comp
-      (Scheme.CartierDivisor.weilToLineBundleClassHom X)
-  have hf : f = 0 := Finsupp.addHom_ext fun η n ↦ by
-    simp only [f, AddMonoidHom.coe_comp, Function.comp_apply,
-      Scheme.CartierDivisor.weilToLineBundleClassHom_single, map_zsmul,
-      LinearMap.toAddMonoidHom_coe, classIntersectionForm_apply, toMul_ofMul, hprime η, smul_zero,
-      AddMonoidHom.zero_apply]
-  obtain ⟨D, hD⟩ := Scheme.CartierDivisor.weilToLineBundleClassHom_surjective
-    (X := X) (Additive.ofMul c)
-  simpa [f, hD] using DFunLike.congr_fun hf D
+  -- Hence the pairing with `t` vanishes on the subgroup they generate, which is everything.
+  have hc : c ∈ Subgroup.closure (Set.range (LineBundleClass.primeDivisorClass (X := X))) := by
+    rw [LineBundleClass.closure_range_primeDivisorClass]
+    trivial
+  induction hc using Subgroup.closure_induction with
+  | mem _ h =>
+    obtain ⟨η, rfl⟩ := h
+    exact hprime η
+  | one => exact classIntersectionNumber_one_right t
+  | mul a b _ _ ha hb => rw [classIntersectionNumber_mul_right k hX.le, ha, hb, add_zero]
+  | inv a _ ha => rw [classIntersectionNumber_inv_right k hX.le, ha, neg_zero]
 
-/-- **Numerical equivalence on a surface is tested on curves.** On an integral projective scheme
+/-- **Numerical equivalence on a surface is tested on curves.** On an integral proper scheme
 of dimension two over `k` whose local rings are unique factorization domains, two line-bundle
 classes have the same surface intersection number with every class exactly when they have the same
 degree on every integral closed curve, that is, when `a⁻¹ * b` is numerically trivial. -/
@@ -129,7 +126,7 @@ theorem numericallyEquivalent_iff_numericallyTrivial (hX : topologicalKrullDim X
     rw [← mul_inv_cancel_left a b, classIntersectionNumber_mul_left k hX.le,
       classIntersectionNumber_eq_zero_of_numericallyTrivial k hX h, add_zero]
 
-/-- **Numerically trivial classes on a surface.** On an integral projective scheme of dimension two
+/-- **Numerically trivial classes on a surface.** On an integral proper scheme of dimension two
 over `k` with factorial local rings, a class has surface intersection zero with every class exactly
 when it has degree zero on every integral closed curve. -/
 theorem numericallyEquivalent_one_iff_numericallyTrivial (hX : topologicalKrullDim X = 2)
@@ -138,7 +135,7 @@ theorem numericallyEquivalent_one_iff_numericallyTrivial (hX : topologicalKrullD
   rw [numericallyEquivalent_iff_numericallyTrivial k hX, mul_one,
     LineBundleClass.numericallyTrivial_inv_iff]
 
-/-- **Torsion-freeness of numerical equivalence.** On an integral projective scheme of dimension
+/-- **Torsion-freeness of numerical equivalence.** On an integral proper scheme of dimension
 two over `k` with factorial local rings, `aⁿ` and `bⁿ` are numerically equivalent for some `n ≠ 0`
 exactly when `a` and `b` are. -/
 theorem numericallyEquivalent_pow_pow_iff (hX : topologicalKrullDim X = 2) {n : ℕ} (hn : n ≠ 0)
@@ -150,7 +147,7 @@ theorem numericallyEquivalent_pow_pow_iff (hX : topologicalKrullDim X = 2) {n : 
 
 namespace Num
 
-/-- On an integral projective scheme of dimension two over `k` with factorial local rings, the
+/-- On an integral proper scheme of dimension two over `k` with factorial local rings, the
 line-bundle classes modulo numerical equivalence for the surface pairing are the numerical group
 `Num(X/k) = Pic X ⧸ Pic^τ(X/k)` of classes modulo those of degree zero on every integral closed
 curve. -/
@@ -187,8 +184,8 @@ theorem equivNumericalClasses_symm_mk (hX : topologicalKrullDim X = 2) (a : Line
 end Num
 
 omit [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)] in
-/-- **Numerical equivalence on a smooth projective surface is tested on curves.** On an integral
-projective scheme smooth of relative dimension two over `k`, two line-bundle classes have the same
+/-- **Numerical equivalence on a smooth proper surface is tested on curves.** On an integral
+proper scheme smooth of relative dimension two over `k`, two line-bundle classes have the same
 surface intersection number with every class exactly when `a⁻¹ * b` has degree zero on every
 integral closed curve. -/
 theorem numericallyEquivalent_iff_numericallyTrivial_of_smooth

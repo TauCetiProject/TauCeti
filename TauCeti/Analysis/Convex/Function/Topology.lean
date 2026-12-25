@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.FunctionTopology
 public import Mathlib.Analysis.Convex.Topology
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.OrderClosed
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
@@ -25,8 +26,14 @@ This is the closedness of the set of convex functions (`isClosed_setOfPred_conve
 functions that are only known to converge on `s`. In particular, a pointwise summable series of
 convex functions is convex (`TauCeti.convexOn_tsum`).
 
+The contact set of an affine function with a continuous function, restricted to a compact
+subset of their domain, is compact (`IsCompact.inter_affineContact`).
+
 A function convex on `s` and continuous on `closure s` remains convex on that closure
 (`ConvexOn.closure_of_continuousOn`).
+
+A convex function that attains its maximum over a set at an interior point of the set is constant
+on it (`ConvexOn.eq_of_isMaxOn_of_mem_interior`).
 
 A convex function on `(0, ∞)` bounded above by `L` stays convex when extended by the value `L` at
 `0` (`ConvexOn.apply_mul_le_of_forall_le`), as the limit of convex combinations approaching `0`.
@@ -41,6 +48,38 @@ public section
 open Set Filter
 
 open scoped Topology
+
+/-- **Strong maximum principle for convex functions.** A function convex on `s` whose maximum over
+`s` is attained at an interior point of `s` is constant on `s`. -/
+theorem ConvexOn.eq_of_isMaxOn_of_mem_interior {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul 𝕜 E] [AddCommGroup β] [LinearOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulStrictMono 𝕜 β] {s : Set E} {f : E → β} {x y : E}
+    (hf : ConvexOn 𝕜 s f) (hx : x ∈ interior s) (hmax : IsMaxOn f s x) (hy : y ∈ s) :
+    f y = f x := by
+  -- Extend the segment from `y` to `x` a little beyond `x`, to a point `x + t • (x - y)` of `s`.
+  have hcont : Tendsto (fun t : 𝕜 => x + t • (x - y)) (𝓝[>] 0) (𝓝 x) :=
+    (Continuous.tendsto' (by fun_prop) _ _ (by simp)).mono_left nhdsWithin_le_nhds
+  obtain ⟨t, hz, ht : 0 < t⟩ :=
+    ((hcont.eventually_mem (mem_interior_iff_mem_nhds.1 hx)).and self_mem_nhdsWithin).exists
+  refine (hmax hy).antisymm (hf.le_left_of_right_le hy hz
+    ⟨t / (1 + t), 1 / (1 + t), by positivity, by positivity, by field_simp; ring, ?_⟩ (hmax hz))
+  match_scalars <;> field_simp
+  ring
+
+/-- The part of an affine contact set in a compact subset of the domain is compact. -/
+theorem IsCompact.inter_affineContact {E : Type*} [TopologicalSpace E] [T2Space E]
+    [AddCommGroup E] [Module ℝ E] {Ω s : Set E} {u : E → ℝ} (hs : IsCompact s) (hsΩ : s ⊆ Ω)
+    (huc : ContinuousOn u Ω) (ℓ : E →L[ℝ] ℝ) (c : ℝ) :
+    IsCompact (s ∩ {y ∈ Ω | u y = ℓ y + c}) := by
+  have heq : s ∩ {y ∈ Ω | u y = ℓ y + c} = {y ∈ s | u y = ℓ y + c} := by
+    ext y
+    simp only [mem_inter_iff, mem_ofPred_eq, and_congr_right_iff]
+    exact fun hy => and_iff_right (hsΩ hy)
+  rw [heq]
+  exact hs.of_isClosed_subset
+    (hs.isClosed.isClosed_eq (huc.mono hsΩ) (ℓ.continuous.add continuous_const).continuousOn)
+    (fun _ hy => hy.1)
 
 namespace TauCeti
 

@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Operations
+public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Localization.Module
 public import Mathlib.Topology.Algebra.FilterBasis
 public import Mathlib.Topology.Algebra.LinearTopology
@@ -43,7 +45,10 @@ with `I` infinite and the product topology, for instance, `f M` contains no open
 not open. Indeed, if `Ω ⊆ f M` were an open lattice, the open set `{m | f m / ℓ ∈ Ω}`
 (`TauCeti.IsOpenLattice.isOpen_setOf_mk'_mem`) would be a neighbourhood of zero, hence contain a
 coordinate vector `e_i`. Then `f e_i / ℓ ∈ f M`, so `e_i ∈ ℓM` because `M` is torsion-free, which
-is false.
+is false. If instead the multiples `s • M` for `s ∈ S` are open in `M`, as for the `S`-adic
+topology, then `f M` is an open lattice (`TauCeti.isOpenLattice_range`), hence open
+(`TauCeti.isOpen_range_latticeTopology`), and the `s • f M` form a basis of neighbourhoods of zero
+when the `s • M` do (`Filter.HasBasis.nhds_zero_latticeTopology_smul_range`).
 
 ## Main definitions
 
@@ -52,11 +57,16 @@ is false.
 
 ## Main results
 
+* `TauCeti.isOpenLattice_range`, `TauCeti.isOpen_range_latticeTopology`: the image of `M` is an
+  open lattice, hence open, when the multiples `s • M` are open.
+* `Filter.HasBasis.nhds_zero_latticeTopology_smul_range`: if the `s • M` are a basis of
+  neighbourhoods of zero in `M`, then the `s • f(M)` are one in `V`.
 * `TauCeti.hasBasis_nhds_zero_latticeTopology`, `TauCeti.isTopologicalAddGroup_latticeTopology`,
   `TauCeti.isLinearTopology_latticeTopology`: the contract of `latticeTopology`, to be used in
   place of unfolding the definition.
 * `TauCeti.continuous_mk'_latticeTopology`, `TauCeti.continuous_latticeTopology`: the maps
   `m ↦ f m / s` and `f` are continuous.
+* `TauCeti.IsOpenLattice.isOpen`: an open lattice is open for the lattice topology.
 * `TauCeti.isOpenLattice_iff`: the open lattices are the open `R`-submodules absorbing `V`.
 * `TauCeti.continuousSMul_latticeTopology`: `V` is a topological `K`-module.
 * `TauCeti.continuous_of_continuous_comp_latticeTopology`: a `K`-linear map out of `V` is
@@ -137,14 +147,34 @@ theorem isOpen_comap_mk'LinearMap (h : IsOpenLattice S f Ω) (s : S) :
   exact h.isOpen_setOf_mk'_mem s
 
 /-- An `R`-submodule containing an open lattice is an open lattice. -/
-theorem mono [IsTopologicalAddGroup M] (h : IsOpenLattice S f Ω) (hle : Ω ≤ Ω') :
+theorem mono [SeparatelyContinuousAdd M] (h : IsOpenLattice S f Ω) (hle : Ω ≤ Ω') :
     IsOpenLattice S f Ω' where
   exists_smul_mem v := (h.exists_smul_mem v).imp fun _ hs ↦ hle hs
   isOpen_setOf_mk'_mem s := by
     rw [← IsLocalizedModule.coe_comap_mk'LinearMap]
-    exact Submodule.isOpen_mono (Submodule.comap_mono hle) (h.isOpen_comap_mk'LinearMap s)
+    exact AddSubgroup.isOpen_mono (Submodule.toAddSubgroup_mono (Submodule.comap_mono hle))
+      (h.isOpen_comap_mk'LinearMap s)
 
 end IsOpenLattice
+
+/-- **The image of `M` is an open lattice** in its localization `f : M → V` at `S`, provided the
+multiples `s • M` for `s ∈ S` are open in `M` (for instance for the `S`-adic topology). -/
+theorem isOpenLattice_range [SeparatelyContinuousAdd M]
+    (hM : ∀ s : S, IsOpen ((Ideal.span {(s : R)} • ⊤ : Submodule R M) : Set M)) :
+    IsOpenLattice S f (LinearMap.range f) where
+  exists_smul_mem v := by
+    obtain ⟨⟨m, s⟩, rfl⟩ := IsLocalizedModule.mk'_surjective S f v
+    exact ⟨s, IsLocalizedModule.mk'_cancel' f m s ▸ LinearMap.mem_range_self f m⟩
+  isOpen_setOf_mk'_mem s := by
+    -- the submodule `{m | f m / s ∈ f M}` contains `s • M`, since `f (s • m) / s = f m`
+    rw [← IsLocalizedModule.coe_comap_mk'LinearMap]
+    refine AddSubgroup.isOpen_mono (H₁ := (Ideal.span {(s : R)} • ⊤ : Submodule R M).toAddSubgroup)
+      (H₂ := ((LinearMap.range f).comap (IsLocalizedModule.mk'LinearMap f s)).toAddSubgroup)
+      (Submodule.toAddSubgroup_mono (Submodule.smul_le.2 fun r hr m _ ↦ ?_)) (hM s)
+    obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hr
+    rw [Submodule.mem_comap, IsLocalizedModule.mk'LinearMap_apply, mul_smul, ← Submonoid.smul_def,
+      IsLocalizedModule.mk'_smul, IsLocalizedModule.mk'_cancel]
+    exact (LinearMap.range f).smul_mem a (LinearMap.mem_range_self f m)
 
 variable (S f)
 
@@ -184,6 +214,14 @@ theorem isLinearTopology_latticeTopology : @IsLinearTopology R V _ _ _ (latticeT
   @IsLinearTopology.mk_of_hasBasis R V _ _ _ (latticeTopology S f) _ _ _ _ _ _ _
     (hasBasis_nhds_zero_latticeTopology S f)
 
+variable {S f} in
+/-- An open lattice is open for the lattice topology. No continuity assumption on `M` is needed. -/
+theorem IsOpenLattice.isOpen {Ω : Submodule R V} (h : IsOpenLattice S f Ω) :
+    IsOpen[latticeTopology S f] (Ω : Set V) :=
+  let _ := latticeTopology S f
+  have := isTopologicalAddGroup_latticeTopology S f
+  Ω.toAddSubgroup.isOpen_of_mem_nhds ((hasBasis_nhds_zero_latticeTopology S f).mem_of_mem h)
+
 /-- For every `s ∈ S`, the map `m ↦ f m / s` from `M` to `V` with the lattice topology is
 continuous. -/
 theorem continuous_mk'_latticeTopology [IsTopologicalAddGroup M] (s : S) :
@@ -208,10 +246,43 @@ theorem isOpenLattice_iff [IsTopologicalAddGroup M] {Ω : Submodule R V} :
     IsOpenLattice S f Ω ↔
       (∀ v, ∃ s : S, s • v ∈ Ω) ∧ IsOpen[latticeTopology S f] (Ω : Set V) := by
   let _ := latticeTopology S f
-  have := isTopologicalAddGroup_latticeTopology S f
-  refine ⟨fun h ↦ ⟨h.exists_smul_mem, Ω.toAddSubgroup.isOpen_of_mem_nhds
-    ((hasBasis_nhds_zero_latticeTopology S f).mem_of_mem h)⟩, fun ⟨h, hΩ⟩ ↦ ⟨h, fun s ↦ ?_⟩⟩
+  refine ⟨fun h ↦ ⟨h.exists_smul_mem, h.isOpen⟩, fun ⟨h, hΩ⟩ ↦ ⟨h, fun s ↦ ?_⟩⟩
   exact hΩ.preimage (continuous_mk'_latticeTopology S f s)
+
+section Adic
+
+variable {S f} [SeparatelyContinuousAdd M]
+
+/-- **The image of `M` is open** in its localization `f : M → V` at `S` with the lattice topology,
+provided the multiples `s • M` for `s ∈ S` are open in `M` (for instance for the `S`-adic
+topology). -/
+theorem isOpen_range_latticeTopology
+    (hM : ∀ s : S, IsOpen ((Ideal.span {(s : R)} • ⊤ : Submodule R M) : Set M)) :
+    IsOpen[latticeTopology S f] (Set.range f) := by
+  rw [← LinearMap.coe_range]
+  exact (isOpenLattice_range hM).isOpen
+
+/-- **The lattice topology of an adic module.** If the submodules `s • M` with `s ∈ S` form a
+basis of neighbourhoods of zero in `M`, as for the `S`-adic topology, then the submodules
+`s • f(M)` form a basis of neighbourhoods of zero in the localization `V` with the lattice
+topology. -/
+theorem _root_.Filter.HasBasis.nhds_zero_latticeTopology_smul_range
+    (hM : (𝓝 (0 : M)).HasBasis (fun _ : S ↦ True) fun s ↦ ((s : R) • ⊤ : Submodule R M)) :
+    (@nhds V (latticeTopology S f) 0).HasBasis (fun _ : S ↦ True)
+      fun s ↦ ((s : R) • LinearMap.range f : Submodule R V) := by
+  have hOpen (s : S) : IsOpen ((Ideal.span {(s : R)} • ⊤ : Submodule R M) : Set M) := by
+    rw [Submodule.ideal_span_singleton_smul]
+    exact AddSubgroup.isOpen_of_mem_nhds (((s : R) • ⊤ : Submodule R M).toAddSubgroup)
+      (hM.mem_of_mem trivial)
+  refine (hasBasis_nhds_zero_latticeTopology S f).to_hasBasis (fun Ω hΩ ↦ ?_)
+    fun s _ ↦ ⟨_, (isOpenLattice_range hOpen).smul s, subset_rfl⟩
+  -- the open preimage `f⁻¹(Ω)` contains some `s • M`, so `Ω` contains `s • f(M)`
+  obtain ⟨s, -, hs⟩ := hM.mem_iff.1 (hΩ.isOpen_preimage.mem_nhds (by simp))
+  refine ⟨s, trivial, ?_⟩
+  rw [LinearMap.range_eq_map, ← Submodule.map_pointwise_smul]
+  exact Submodule.map_le_iff_le_comap.2 hs
+
+end Adic
 
 section ScalarExtension
 

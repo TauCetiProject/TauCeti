@@ -189,10 +189,9 @@ measure, `x ↦ P(z, x) h(x)` is integrable for every pole `z`. -/
 theorem integrable_upperHalfPlanePoissonKernel_smul {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {h : ℝ → E} (hh : Integrable h upperHalfPlanePoissonMeasure) (z : ℂ) :
     Integrable fun x ↦ upperHalfPlanePoissonKernel z x • h x :=
-  integrable_smul_of_integrable_withDensity_enorm
-    ((isPoissonFinite_withDensity_enorm hh).integrable_upperHalfPlanePoissonKernel z)
-    (measurable_upperHalfPlanePoissonKernel z).aestronglyMeasurable
+  (ContinuousLinearMap.lsmul ℝ ℝ).integrable_comp₂_of_integrable_withDensity_eNorm
     (aestronglyMeasurable_of_integrable_upperHalfPlanePoissonMeasure hh)
+    ((isPoissonFinite_withDensity_enorm hh).integrable_upperHalfPlanePoissonKernel z)
 
 /-- **The Poisson integral of a difference**: `P[h - g] = P[h] - P[g]` for `h, g ∈ L¹(Π)`. -/
 theorem upperHalfPlanePoissonIntegralFun_sub {h g : ℝ → ℂ}
@@ -283,11 +282,10 @@ measure and `z` off the real axis, `x ↦ (1 / (x - z) - x / (1 + x ^ 2)) h(x)` 
 theorem integrable_subtractedResolventKernel_mul {h : ℝ → ℂ}
     (hh : Integrable h upperHalfPlanePoissonMeasure) {z : ℂ} (hz : z.im ≠ 0) :
     Integrable fun x ↦ subtractedResolventKernel z x * h x :=
-  integrable_smul_of_integrable_withDensity_enorm
+  (ContinuousLinearMap.mul ℂ ℂ).integrable_comp₂_of_integrable_withDensity_eNorm
+    (aestronglyMeasurable_of_integrable_upperHalfPlanePoissonMeasure hh)
     (integrable_subtractedResolventKernel
       ((isPoissonFinite_iff_lintegral_lt_top _).1 (isPoissonFinite_withDensity_enorm hh)) hz)
-    (measurable_subtractedResolventKernel z).aestronglyMeasurable
-    (aestronglyMeasurable_of_integrable_upperHalfPlanePoissonMeasure hh)
 
 /-- **The Poisson integral is the real part of the Schwarz integral**: `Re S[h] = P[h]` for a real
 function `h` integrable for the Poisson measure. On the real axis both sides vanish. -/

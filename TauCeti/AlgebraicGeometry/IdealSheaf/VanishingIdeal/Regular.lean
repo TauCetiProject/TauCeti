@@ -13,7 +13,11 @@ import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Localization.AtPrime.RegularParameters
 
 /-!
-# The ideal of a regular closed point
+# The ideal of the closure of a regular point
+
+On a locally Noetherian scheme, the reduced closure ideal of a point with regular local ring
+has weakly regular generators near the point. In positive dimension it has generators that
+remain weakly regular when one entry is moved to the front, preserving the other entries' order.
 
 On a locally Noetherian scheme, the ideal of a closed point whose local ring is a regular local
 ring of dimension `d` is regular of codimension `d`
@@ -36,6 +40,48 @@ open CategoryTheory RingTheory.Sequence
 
 variable {X : Scheme.{u}}
 
+/-- For a point on a locally Noetherian scheme whose local ring is regular of dimension `d`, its
+reduced closure ideal has a weakly regular generating list of length `d` on some affine
+neighbourhood. -/
+theorem exists_affineOpen_vanishingIdeal_closure_singleton_ideal_eq_ofList
+    [IsLocallyNoetherian X] {p : X} [IsRegularLocalRing (X.presheaf.stalk p)] {d : ℕ}
+    (hdim : ringKrullDim (X.presheaf.stalk p) = d) :
+    ∃ U : X.affineOpens, p ∈ U.val ∧ ∃ rs : List Γ(X, U), rs.length = d ∧
+      IsWeaklyRegular Γ(X, U) rs ∧
+        (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).ideal U = Ideal.ofList rs := by
+  obtain ⟨U, hU, hpU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top p)
+  let P := (hU.primeIdealOf ⟨p, hpU⟩).asIdeal
+  let := X.presheaf.algebra_section_stalk ⟨p, hpU⟩
+  have : IsLocalization.AtPrime (X.presheaf.stalk p) P := hU.isLocalization_stalk ⟨p, hpU⟩
+  have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  obtain ⟨r, hr, hparams⟩ := Ideal.exists_notMem_ofList_eq_map_of_isRegularLocalRing P
+    (X.presheaf.stalk p) hdim
+  have := hU.isLocalization_basicOpen r
+  obtain ⟨rs, hlen, hspan, hrs⟩ := hparams Γ(X, X.basicOpen r)
+  have hV : (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).ideal
+      (X.affineBasicOpen (U := ⟨U, hU⟩) r) = Ideal.ofList rs := by
+    rw [hspan, ← (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).map_ideal_basicOpen ⟨U, hU⟩ r,
+      vanishingIdeal_closure_singleton_ideal p ⟨U, hU⟩ hpU,
+      ← Scheme.algebraMap_section_basicOpen]
+  have hpV := (hU.mem_basicOpen_iff_notMem_primeIdealOf ⟨p, hpU⟩ r).mpr hr
+  exact ⟨X.affineBasicOpen (U := ⟨U, hU⟩) r, hpV, rs, hlen, hrs, hV⟩
+
+/-- For a point `ξ` on a locally Noetherian scheme with regular local ring of dimension `m + 1`,
+the reduced ideal sheaf of `closure {ξ}` is generated on some affine open neighbourhood `U` by
+a tuple `s` of length `m + 1` such that placing any entry first yields a weakly regular sequence. -/
+theorem exists_affineOpen_vanishingIdeal_closure_singleton_and_isWeaklyRegular_cons_succAbove
+    [IsLocallyNoetherian X] {ξ : X}
+    [IsRegularLocalRing (X.presheaf.stalk ξ)] {m : ℕ}
+    (hdim : ringKrullDim (X.presheaf.stalk ξ) = ((m + 1 : ℕ) : WithBot ℕ∞)) :
+    ∃ U : X.affineOpens, ξ ∈ U.val ∧ ∃ s : Fin (m + 1) → Γ(X, U),
+      Ideal.ofList (List.ofFn s) = (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).ideal U ∧
+        ∀ i : Fin (m + 1), IsWeaklyRegular Γ(X, U) (s i :: List.ofFn (s ∘ i.succAbove)) := by
+  obtain ⟨U, hξU, rs, hlen, hrs, hIU⟩ :=
+    exists_affineOpen_vanishingIdeal_closure_singleton_ideal_eq_ofList hdim
+  have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian U
+  exact exists_ofList_eq_ideal_of_isWeaklyRegular U hξU rs hlen hrs hIU
+    (vanishingIdeal_closure_singleton_ideal ξ U hξU).le
+
 /-- On a locally Noetherian scheme, the ideal of a closed point whose local ring is a regular
 local ring of dimension `d` is regular of codimension `d`. -/
 theorem isLocallyRegular_vanishingIdeal_closure_singleton [IsLocallyNoetherian X] {p : X}
@@ -47,26 +93,12 @@ theorem isLocallyRegular_vanishingIdeal_closure_singleton [IsLocallyNoetherian X
   rw [← SetLike.mem_coe, coe_support_vanishingIdeal, TopologicalSpace.Closeds.coe_mk,
     hp.closure_eq, Set.mem_singleton_iff] at hy
   subst hy
-  obtain ⟨U, hU, hpU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top y)
-  let P := (hU.primeIdealOf ⟨y, hpU⟩).asIdeal
-  let := X.presheaf.algebra_section_stalk ⟨y, hpU⟩
-  have : IsLocalization.AtPrime (X.presheaf.stalk y) P := hU.isLocalization_stalk ⟨y, hpU⟩
-  have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
-  obtain ⟨r, hr, hparams⟩ := Ideal.exists_notMem_ofList_eq_map_of_isRegularLocalRing P
-    (X.presheaf.stalk y) hdim
-  have := hU.isLocalization_basicOpen r
-  obtain ⟨rs, hlen, hspan, hrs⟩ := hparams Γ(X, X.basicOpen r)
-  have hV : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).ideal
-      (X.affineBasicOpen (U := ⟨U, hU⟩) r) = Ideal.ofList rs := by
-    rw [hspan, ← (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).map_ideal_basicOpen ⟨U, hU⟩ r,
-      vanishingIdeal_closure_singleton_ideal y ⟨U, hU⟩ hpU,
-      ← Scheme.algebraMap_section_basicOpen]
-  have hpV : y ∈ X.basicOpen r := (X.mem_basicOpen r y hpU).mpr
-    ((IsLocalization.AtPrime.isUnit_to_map_iff (X.presheaf.stalk y) P r).mpr hr)
+  obtain ⟨U, hyU, rs, hlen, hrs, hV⟩ :=
+    exists_affineOpen_vanishingIdeal_closure_singleton_ideal_eq_ofList hdim
   have hprime : (Ideal.ofList rs).IsPrime := by
-    rw [← hV, vanishingIdeal_closure_singleton_ideal y _ hpV]
+    rw [← hV, vanishingIdeal_closure_singleton_ideal y U hyU]
     exact PrimeSpectrum.isPrime _
-  refine ⟨X.affineBasicOpen (U := ⟨U, hU⟩) r, hpV, rs, hlen, ⟨hrs, ?_⟩, hV⟩
+  refine ⟨U, hyU, rs, hlen, ⟨hrs, ?_⟩, hV⟩
   rw [Ideal.smul_eq_mul, Ideal.mul_top]
   exact fun h ↦ hprime.ne_top h.symm
 

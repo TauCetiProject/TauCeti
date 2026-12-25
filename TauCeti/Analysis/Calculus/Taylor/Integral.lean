@@ -38,19 +38,19 @@ remainder bound `TauCeti.abs_sub_taylorWithinEval_le` along the segment `[0, 1]`
   `s ↦ f (x + s • y)` has derivative `fderiv 𝕜 (fderiv 𝕜 f) (x + t • y) y y` at `t`.
 * `ContDiffAt.deriv_deriv_comp_add_smul` and `ContDiffAt.deriv_deriv_deriv_comp_add_smul`: the
   second and third derivatives of `s ↦ f (x + s • y)` at `t` in curried `fderiv` form.
-* `TauCeti.deriv_deriv_quadratic_add_line`: adding `c / 2 * t ^ 2` to an affine-line
-  restriction adds `c` to its second derivative at zero.
+* `TauCeti.hasDerivAt_deriv_quadratic_add_line`, `TauCeti.deriv_deriv_quadratic_add_line`:
+  adding `c / 2 * t ^ 2` to an affine-line restriction adds `c` to its second derivative, at any
+  parameter and at zero respectively.
 * `ContDiffAt.iteratedDeriv_comp_add_smul`: the `n`-th derivative of `s ↦ f (x + s • y)` at `t`
   is `iteratedFDeriv 𝕜 n f (x + t • y) (fun _ ↦ y)`.
 * `TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le`: Taylor's remainder bound of order `n` along a
   segment `[x, x + y]` between arbitrary real normed spaces.
-* `TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le_of_norm_sub_le`: for a complete target, the
-  order-`(m + 1)` Taylor remainder along `[x, x + y]` is at most `B / (m + 1)!` when the top
-  derivative applied to `y` stays within `B` of its value at `x`, by the integral form of the
-  remainder.
+* `TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le_of_norm_sub_le`: the order-`n` Taylor remainder
+  along `[x, x + y]` is at most `B / n!` when the top derivative applied to `y` stays within `B` of
+  its value at `x`, by the integral form of the remainder, for an arbitrary target space.
 * `TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le_of_holderWith`: for a `C^n` map whose `n`-th
   derivative is `α`-Hölder with constant `C`, the order-`n` Taylor remainder is at most
-  `C ‖y‖ ^ (n + α) / n!`, for an arbitrary target space, by pairing with a unit functional.
+  `C ‖y‖ ^ (n + α) / n!`.
 * `ContDiffAt.isBigO_sub_sum_iteratedFDeriv` and `ContDiffAt.isBigO_sub_taylor_three`: asymptotic
   `O(‖x' - x‖ ^ (n + 1))` and third-order `O(‖x' - x‖ ^ 4)` Taylor expansions at a point.
 -/
@@ -120,6 +120,27 @@ open Filter
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
+/-- Adding `c / 2 * s ^ 2` to the restriction of `f` to the line through `x` in direction `v`
+adds `c` to its second derivative at every parameter `t`. Differentiability of `f` is needed only
+near `x + t • v`, and differentiability of its Fréchet derivative only at `x + t • v`. -/
+theorem TauCeti.hasDerivAt_deriv_quadratic_add_line {f : E → ℝ} {x v : E} {t : ℝ}
+    (hf : ∀ᶠ y in 𝓝 (x + t • v), DifferentiableAt ℝ f y)
+    (hf' : DifferentiableAt ℝ (fderiv ℝ f) (x + t • v)) (c : ℝ) :
+    HasDerivAt (deriv fun s : ℝ ↦ f (x + s • v) + c / 2 * s ^ 2)
+      (fderiv ℝ (fderiv ℝ f) (x + t • v) v v + c) t := by
+  have hpoly (s : ℝ) : HasDerivAt (fun s : ℝ ↦ c / 2 * s ^ 2) (c * s) s := by
+    convert (hasDerivAt_pow 2 s).const_mul (c / 2) using 1; ring
+  have htend : Tendsto (fun s : ℝ ↦ x + s • v) (𝓝 t) (𝓝 (x + t • v)) :=
+    (continuous_const.add (continuous_id.smul continuous_const)).tendsto t
+  have heq : deriv (fun s : ℝ ↦ f (x + s • v) + c / 2 * s ^ 2) =ᶠ[𝓝 t]
+      fun s ↦ deriv (fun r : ℝ ↦ f (x + r • v)) s + c * s := by
+    filter_upwards [htend.eventually hf] with s hs
+    have hd : DifferentiableAt ℝ (fun r : ℝ ↦ f (x + r • v)) s :=
+      hs.comp s (by fun_prop)
+    simpa only [Pi.add_apply, (hpoly s).deriv] using deriv_fun_add hd (hpoly s).differentiableAt
+  exact ((hf'.hasDerivAt_deriv_comp_add_smul hf).add
+    (by simpa using (hasDerivAt_id t).const_mul c)).congr_of_eventuallyEq heq
+
 /-- Adding `c / 2 * t ^ 2` to the restriction of `f` to the line through `x` in direction `v`
 adds `c` to its second derivative at zero. Differentiability of `f` is needed only near `x`,
 and differentiability of its Fréchet derivative only at `x`. -/
@@ -128,24 +149,10 @@ theorem TauCeti.deriv_deriv_quadratic_add_line {f : E → ℝ} {x : E}
     (hf' : DifferentiableAt ℝ (fderiv ℝ f) x) (v : E) (c : ℝ) :
     deriv (deriv (fun t : ℝ ↦ f (x + t • v) + c / 2 * t ^ 2)) 0 =
       fderiv ℝ (fderiv ℝ f) x v v + c := by
-  have hline : HasDerivAt (deriv fun t : ℝ ↦ f (x + t • v))
-      (fderiv ℝ (fderiv ℝ f) x v v) 0 := by
-    have hfd : DifferentiableAt ℝ (fderiv ℝ f) (x + (0 : ℝ) • v) := by
-      simpa only [zero_smul, add_zero] using hf'
-    simpa only [zero_smul, add_zero] using
-      hfd.hasDerivAt_deriv_comp_add_smul (by simpa only [zero_smul, add_zero] using hf)
-  have hpoly (t : ℝ) : HasDerivAt (fun s : ℝ ↦ c / 2 * s ^ 2) (c * t) t := by
-    convert (hasDerivAt_pow 2 t).const_mul (c / 2) using 1; ring
-  have htend : Tendsto (fun t : ℝ ↦ x + t • v) (𝓝 0) (𝓝 x) :=
-    Continuous.tendsto' (by fun_prop) 0 x (by simp)
-  have heq : deriv (fun t : ℝ ↦ f (x + t • v) + c / 2 * t ^ 2) =ᶠ[𝓝 (0 : ℝ)]
-      fun t ↦ deriv (fun s : ℝ ↦ f (x + s • v)) t + c * t := by
-    filter_upwards [htend.eventually hf] with t ht
-    have hd : DifferentiableAt ℝ (fun s : ℝ ↦ f (x + s • v)) t :=
-      ht.comp t (by fun_prop)
-    simpa only [Pi.add_apply, (hpoly t).deriv] using deriv_fun_add hd (hpoly t).differentiableAt
-  rw [heq.deriv_eq]
-  exact (hline.add (by simpa using (hasDerivAt_id (0 : ℝ)).const_mul c)).deriv
+  simpa only [zero_smul, add_zero] using
+    (TauCeti.hasDerivAt_deriv_quadratic_add_line (f := f) (x := x) (v := v) (t := 0)
+      (by simpa only [zero_smul, add_zero] using hf)
+      (by simpa only [zero_smul, add_zero] using hf') c).deriv
 
 end QuadraticLine
 
@@ -202,12 +209,9 @@ theorem TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le {f : E → F} {x y : E} {
   rw [htaylor, abs_of_nonneg (norm_nonneg rem)] at hbound
   simpa using hbound
 
-/-- **Taylor remainder bound from the oscillation of the top derivative.** If `f`, with values in
-a complete space, is `C^(m + 1)` at each point of the segment from `x` to `x + y`, and along that
-segment the top derivative
-`D^(m + 1) f (x + t • y) (y, …, y)` stays within `B` of its value at `x`, then the order-`(m + 1)`
-Taylor polynomial of `f` at `x` approximates `f (x + y)` with error at most `B / (m + 1)!`. -/
-theorem TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le_of_norm_sub_le [CompleteSpace F]
+/-- The bound `TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le_of_norm_sub_le` for a complete target
+and a positive order, from the integral form of the remainder. -/
+private theorem norm_map_add_sub_sum_iteratedFDeriv_succ_le_of_norm_sub_le [CompleteSpace F]
     {f : E → F} {x y : E} {m : ℕ}
     (hf : ∀ t ∈ Set.Icc (0 : ℝ) 1, ContDiffAt ℝ (m + 1) f (x + t • y)) {B : ℝ}
     (hB : ∀ t ∈ Set.Icc (0 : ℝ) 1, ‖iteratedFDeriv ℝ (m + 1) f (x + t • y) (fun _ => y) -
@@ -257,6 +261,46 @@ theorem TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le_of_norm_sub_le [CompleteS
         push_cast
         field_simp
 
+/-- **Taylor remainder bound from the oscillation of the top derivative.** If `f` is `C^n` at each
+point of the segment from `x` to `x + y`, and along that segment the top derivative
+`D^n f (x + t • y) (y, …, y)` stays within `B` of its value at `x`, then the order-`n` Taylor
+polynomial of `f` at `x` approximates `f (x + y)` with error at most `B / n!`, without any
+completeness assumption on the target space. -/
+theorem TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le_of_norm_sub_le {f : E → F} {x y : E} {n : ℕ}
+    (hf : ∀ t ∈ Set.Icc (0 : ℝ) 1, ContDiffAt ℝ n f (x + t • y)) {B : ℝ}
+    (hB : ∀ t ∈ Set.Icc (0 : ℝ) 1, ‖iteratedFDeriv ℝ n f (x + t • y) (fun _ => y) -
+      iteratedFDeriv ℝ n f x (fun _ => y)‖ ≤ B) :
+    ‖f (x + y) - ∑ k ∈ Finset.range (n + 1),
+        (k ! : ℝ)⁻¹ • iteratedFDeriv ℝ k f x (fun _ => y)‖ ≤ B / n ! := by
+  rcases n with _ | m
+  · simpa using hB 1 ⟨zero_le_one, le_rfl⟩
+  -- Pair the remainder with a unit functional `g`; the real-valued `g ∘ f` has a complete target.
+  set rem := f (x + y) - ∑ k ∈ Finset.range (m + 1 + 1),
+    (k ! : ℝ)⁻¹ • iteratedFDeriv ℝ k f x (fun _ => y)
+  obtain ⟨g, hg_norm, hg_rem⟩ := exists_dual_vector'' ℝ rem
+  replace hg_rem : g rem = ‖rem‖ := by simpa using hg_rem
+  have hgf {k : ℕ} (hk : k ≤ m + 1) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+      iteratedFDeriv ℝ k (g ∘ f) (x + t • y) (fun _ => y) =
+        g (iteratedFDeriv ℝ k f (x + t • y) (fun _ => y)) := by
+    rw [g.iteratedFDeriv_comp_left (hf t ht) (by exact_mod_cast hk),
+      ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply]
+  have hgf₀ {k : ℕ} (hk : k ≤ m + 1) :
+      iteratedFDeriv ℝ k (g ∘ f) x (fun _ => y) = g (iteratedFDeriv ℝ k f x (fun _ => y)) := by
+    simpa using hgf hk (Set.left_mem_Icc.2 zero_le_one)
+  have h := norm_map_add_sub_sum_iteratedFDeriv_succ_le_of_norm_sub_le (f := g ∘ f) (B := B)
+    (fun t ht => g.contDiff.contDiffAt.comp _ (hf t ht)) fun t ht => by
+      rw [hgf le_rfl ht, hgf₀ le_rfl, ← map_sub]
+      exact (g.le_opNorm _).trans
+        ((mul_le_mul hg_norm (hB t ht) (norm_nonneg _) zero_le_one).trans_eq (one_mul _))
+  have hg : g rem = (g ∘ f) (x + y) - ∑ k ∈ Finset.range (m + 1 + 1),
+      (k ! : ℝ)⁻¹ • iteratedFDeriv ℝ k (g ∘ f) x (fun _ => y) := by
+    rw [map_sub, map_sum, Function.comp_apply]
+    congr 1
+    refine Finset.sum_congr rfl fun k hk => ?_
+    rw [map_smul, hgf₀ (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))]
+  rw [← hg_rem, hg]
+  exact (Real.le_norm_self _).trans h
+
 /-- **Multivariate Taylor remainder bound for a Hölder top derivative.** If `f` is `C^n` and its
 `n`-th derivative is `α`-Hölder with constant `C`, then the order-`n` Taylor polynomial of `f` at
 `x` approximates `f (x + y)` with error at most `C * ‖y‖ ^ (n + α) / n!`, without any completeness
@@ -283,31 +327,7 @@ theorem TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le_of_holderWith {f : E → 
           rw [Real.rpow_add_of_nonneg (norm_nonneg y) n.cast_nonneg α.coe_nonneg,
             Real.rpow_natCast]
           ring
-  rcases n with _ | m
-  · simpa using hD 1 ⟨zero_le_one, le_rfl⟩
-  -- Pair the remainder with a unit functional `g`; the real-valued `g ∘ f` has a complete target.
-  set rem := f (x + y) - ∑ k ∈ Finset.range (m + 1 + 1),
-    (k ! : ℝ)⁻¹ • iteratedFDeriv ℝ k f x (fun _ => y)
-  obtain ⟨g, hg_norm, hg_rem⟩ := exists_dual_vector'' ℝ rem
-  replace hg_rem : g rem = ‖rem‖ := by simpa using hg_rem
-  have hgf {k : ℕ} (hk : k ≤ m + 1) (z : E) :
-      iteratedFDeriv ℝ k (g ∘ f) z (fun _ => y) = g (iteratedFDeriv ℝ k f z (fun _ => y)) := by
-    rw [g.iteratedFDeriv_comp_left hf.contDiffAt (by exact_mod_cast hk),
-      ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply]
-  have h := TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le_of_norm_sub_le (x := x) (y := y)
-    (fun _ _ => (g.contDiff.comp hf).contDiffAt) (B := C * ‖y‖ ^ (((m + 1 : ℕ) : ℝ) + α))
-    fun t ht => by
-      rw [hgf le_rfl, hgf le_rfl, ← map_sub]
-      exact (g.le_opNorm _).trans
-        ((mul_le_mul hg_norm (hD t ht) (norm_nonneg _) zero_le_one).trans_eq (one_mul _))
-  have hg : g rem = (g ∘ f) (x + y) - ∑ k ∈ Finset.range (m + 1 + 1),
-      (k ! : ℝ)⁻¹ • iteratedFDeriv ℝ k (g ∘ f) x (fun _ => y) := by
-    rw [map_sub, map_sum, Function.comp_apply]
-    congr 1
-    refine Finset.sum_congr rfl fun k hk => ?_
-    rw [map_smul, hgf (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))]
-  rw [← hg_rem, hg]
-  exact (Real.le_norm_self _).trans h
+  exact TauCeti.norm_map_add_sub_sum_iteratedFDeriv_le_of_norm_sub_le (fun _ _ => hf.contDiffAt) hD
 
 /-- **Taylor's theorem of order `n` with `O(‖x' - x‖ ^ (n + 1))` remainder.** If `f` is `C^(n + 1)`
 at `x`, then `f x' - ∑ k ≤ n, (k!)⁻¹ • D^k f(x)(x' - x, …, x' - x) = O(‖x' - x‖ ^ (n + 1))` as

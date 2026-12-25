@@ -111,7 +111,7 @@ theorem ideleClassRep_ρ_mk (σ : L ≃ₐ[K] L) (a : IdeleGroup (𝓞 L) L) :
         IdeleGroup (𝓞 L) L) : IdeleClassGroup (𝓞 L) L) :=
   (Rep.ofMulDistribMulAction_ρ_apply_apply σ _).trans <|
     congrArg (fun x : IdeleGroup (𝓞 L) L ↦ Additive.ofMul (x : IdeleClassGroup (𝓞 L) L))
-      (Units.ext ((coe_idele_smul σ a).trans (adeleGaloisAction_apply K L σ a)))
+      (idele_smul_eq_unitsMap_adeleEquiv σ a)
 
 /-! ### The maps -/
 

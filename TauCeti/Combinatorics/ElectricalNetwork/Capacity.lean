@@ -46,8 +46,10 @@ capacity.
   a probability measure when the capacity is positive.
 * `TauCeti.ElectricalNetwork.capacity_eq_dirichletEnergy`: the capacity is the Dirichlet energy of
   the equilibrium potential.
-* `TauCeti.ElectricalNetwork.capacity_comm` and `TauCeti.ElectricalNetwork.capacity_pos`: the
-  capacity is symmetric, and positive between disjoint nonempty sets of a preconnected network.
+* `TauCeti.ElectricalNetwork.capacity_comm` and
+  `TauCeti.ElectricalNetwork.capacity_pos_of_reachable`: the capacity between disjoint sets is
+  symmetric, and positive when a vertex of one can reach a vertex of the other;
+  `TauCeti.ElectricalNetwork.capacity_pos` is the case of a preconnected network.
 * `TauCeti.ElectricalNetwork.isLeast_dirichletEnergy_capacity`: **Dirichlet's principle for
   sets**, and `TauCeti.ElectricalNetwork.dirichletEnergy_eq_capacity_iff`: the equilibrium
   potential is its only minimizer.
@@ -55,14 +57,18 @@ capacity.
   and `TauCeti.ElectricalNetwork.capacity_le_of_cond_le`: monotonicity in the sets and Rayleigh's
   monotonicity law.
 * `TauCeti.ElectricalNetwork.capacity_singleton`: the capacity between two vertices is the
-  effective conductance.
+  effective conductance, and `TauCeti.ElectricalNetwork.hitBefore_singleton_div_capacity`: the
+  equilibrium potential between them divided by the capacity is the voltage of a unit current.
+* `TauCeti.ElectricalNetwork.dirichletGreen_apply`: **the Green function through capacities**,
+  `g_B x y = P_y(τ_x < τ_B) / cap({x}, B)` for the Green function
+  `g_B = TauCeti.ElectricalNetwork.dirichletGreen B` of the Dirichlet problem outside `B`.
 
 ## References
 
 * C. Landim, *Metastable Markov chains*, Probab. Surveys 16 (2019), 143–227, §14, (14.1), (14.2),
   (14.6), (14.7), (14.11) and Theorem 14.2.
 * A. Bovier, M. Eckhoff, V. Gayrard and M. Klein, *Metastability and low lying spectra in
-  reversible Markov chains*, Comm. Math. Phys. 228 (2002), 219–255, §2.
+  reversible Markov chains*, Comm. Math. Phys. 228 (2002), 219–255, §2 and Theorem 3.1.
 * R. Lyons and Y. Peres, *Probability on trees and networks*, Cambridge University Press, 2016,
   §2.2 and §2.4.
 -/
@@ -103,6 +109,53 @@ theorem capacity_singleton_left (x : V) (B : Finset V) :
     N.capacity {x} B = N.weight x * N.escapeProb {x} B x := by
   simp [capacity_def]
 
+open Matrix in
+/-- Outside `B`, the Laplacian of the equilibrium potential `P_·(τ_x < τ_B)` is `cap({x}, B)` at
+`x` and `0` elsewhere: the potential is harmonic outside `B ∪ {x}` and sends the current
+`cap({x}, B)` out of `x`. No connectivity is assumed. -/
+theorem laplacian_mulVec_hitBefore_singleton_comp_val [DecidableEq V] (x : {x // x ∉ B}) :
+    (N.laplacian *ᵥ N.hitBefore {(x : V)} B) ∘ Subtype.val =
+      N.capacity {(x : V)} B • Pi.single x 1 := by
+  funext w
+  rw [Function.comp_apply, Pi.smul_apply, smul_eq_mul]
+  by_cases hw : w = x
+  · subst hw
+    rw [laplacian_mulVec_apply, Pi.single_eq_same, mul_one, capacity_singleton_left,
+      ← sum_cond_mul_sub_hitBefore (Set.disjoint_singleton_left.2 w.property)
+        (Set.mem_singleton _)]
+  · rw [Pi.single_eq_of_ne hw, mul_zero,
+      ← harmonicAt_iff_laplacian_mulVec_apply_eq_zero]
+    exact harmonicAt_hitBefore (Set.mem_singleton_iff.not.2 (Subtype.coe_ne_coe.2 hw)) w.property
+
+open Matrix in
+/-- **The Green function through capacities.** If every vertex can reach `B`, as on a preconnected
+network with `B` nonempty, then for vertices `x` and `y` outside `B`,
+`g_B x y = P_y(τ_x < τ_B) / cap({x}, B)`. -/
+theorem dirichletGreen_apply [DecidableEq V] (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b)
+    (x y : {x // x ∉ B}) :
+    N.dirichletGreen B x y = N.hitBefore {(x : V)} B y / N.capacity {(x : V)} B := by
+  -- The column of `x` of `g_B`, scaled by `cap({x}, B)`, is the equilibrium potential.
+  have hcol := dirichletGreen_mulVec_laplacian_mulVec hB (f := N.hitBefore {(x : V)} B)
+    fun b hb => hitBefore_eq_zero_of_mem (Finset.mem_coe.2 hb)
+  rw [laplacian_mulVec_hitBefore_singleton_comp_val, mulVec_smul, mulVec_single_one] at hcol
+  have happ (w : {x // x ∉ B}) :
+      N.capacity {(x : V)} B * N.dirichletGreen B w x = N.hitBefore {(x : V)} B w :=
+    congrFun hcol w
+  -- At `x` the potential is `1`, so the capacity does not vanish.
+  have hcap : N.capacity {(x : V)} B ≠ 0 := by
+    intro h
+    have := happ x
+    rw [h, zero_mul, hitBefore_eq_one_of_mem_of_notMem (Set.mem_singleton _) x.property] at this
+    exact zero_ne_one this
+  rw [dirichletGreen_apply_comm, eq_div_iff hcap, mul_comm, happ]
+
+/-- The diagonal entries of the Green function are the inverse capacities:
+`g_B x x = 1 / cap({x}, B)` when every vertex can reach `B`. -/
+theorem dirichletGreen_apply_self [DecidableEq V] (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b)
+    (x : {x // x ∉ B}) : N.dirichletGreen B x x = (N.capacity {(x : V)} B)⁻¹ := by
+  rw [dirichletGreen_apply hB, hitBefore_eq_one_of_mem_of_notMem (Set.mem_singleton _) x.property,
+    one_div]
+
 /-- The capacity from the empty set vanishes. -/
 @[simp]
 theorem capacity_empty_left (B : Finset V) : N.capacity ∅ B = 0 := by
@@ -137,6 +190,13 @@ theorem equilibriumMeasure_eq_zero_of_capacity_eq_zero (h : N.capacity A B = 0) 
     N.equilibriumMeasure A B = 0 := by
   simp [equilibriumMeasure, h]
 
+/-- For a vertex `x` of nonzero capacity to `B`, the equilibrium measure on `{x}` is the point mass
+at `x`. -/
+theorem equilibriumMeasure_singleton_left (h : N.capacity {x} B ≠ 0) :
+    N.equilibriumMeasure {x} B = Measure.dirac x := by
+  rw [equilibriumMeasure, sum_singleton, coe_singleton, ← capacity_singleton_left, div_self h,
+    ENNReal.ofReal_one, one_smul]
+
 /-- The equilibrium measure is a probability measure when the capacity is positive. -/
 theorem isProbabilityMeasure_equilibriumMeasure (h : 0 < N.capacity A B) :
     IsProbabilityMeasure (N.equilibriumMeasure A B) := by
@@ -149,22 +209,32 @@ theorem isProbabilityMeasure_equilibriumMeasure (h : 0 < N.capacity A B) :
 
 /-! ### Capacity as energy -/
 
+open Matrix in
+/-- For disjoint `A` and `B`, the Laplacian pairing of the equilibrium potential
+`h = P_·(τ_A < τ_B)` with a potential `f` vanishing on `B` is
+`∑ x ∈ A, f x * (c x * P_x(τ_B < τ_A⁺))`: off `A ∪ B` the potential `h` is harmonic, and at a
+vertex of `A` it sends out the current `c x * P_x(τ_B < τ_A⁺)`. No connectivity is assumed. -/
+theorem dotProduct_laplacian_mulVec_hitBefore [DecidableEq V] (hAB : Disjoint A B) {f : V → ℝ}
+    (hf : ∀ x ∈ B, f x = 0) :
+    f ⬝ᵥ (N.laplacian *ᵥ N.hitBefore A B) =
+      ∑ x ∈ A, f x * (N.weight x * N.escapeProb A B x) := by
+  rw [dotProduct, ← sum_subset (subset_univ A) fun x _ hxA => ?_]
+  · refine sum_congr rfl fun x hx => ?_
+    rw [laplacian_mulVec_apply, sum_cond_mul_sub_hitBefore (disjoint_coe.2 hAB) hx]
+  · by_cases hxB : x ∈ B
+    · rw [hf x hxB, zero_mul]
+    · rw [(harmonicAt_iff_laplacian_mulVec_apply_eq_zero N).1
+        (harmonicAt_hitBefore (mem_coe.not.2 hxA) (mem_coe.not.2 hxB)), mul_zero]
+
 /-- **Capacity as energy.** For disjoint `A` and `B`, the capacity is the Dirichlet energy of the
 equilibrium potential `P_·(τ_A < τ_B)`. No connectivity is assumed. -/
 theorem capacity_eq_dirichletEnergy (hAB : Disjoint A B) :
     N.capacity A B = N.dirichletEnergy (N.hitBefore A B) := by
   classical
-  -- In `E(h) = ∑ x, h x * (L h) x`, the terms off `A` vanish: `h = 0` on `B`, and `L h = 0` off
-  -- `A ∪ B`. On `A`, `h = 1` and `L h` is the current `c x * P_x(τ_B < τ_A⁺)`.
-  rw [dirichletEnergy_eq_dotProduct, dotProduct, capacity_def,
-    ← sum_subset (subset_univ A) fun x _ hxA => ?_]
-  · refine sum_congr rfl fun x hx => ?_
-    rw [laplacian_mulVec_apply, sum_cond_mul_sub_hitBefore (disjoint_coe.2 hAB) hx,
-      hitBefore_eq_one_of_mem_of_disjoint (disjoint_coe.2 hAB) (mem_coe.2 hx), one_mul]
-  · by_cases hxB : x ∈ B
-    · rw [hitBefore_eq_zero_of_mem (mem_coe.2 hxB), zero_mul]
-    · rw [(harmonicAt_iff_laplacian_mulVec_apply_eq_zero N).1
-        (harmonicAt_hitBefore (mem_coe.not.2 hxA) (mem_coe.not.2 hxB)), mul_zero]
+  rw [dirichletEnergy_eq_dotProduct, capacity_def,
+    dotProduct_laplacian_mulVec_hitBefore hAB fun x hx => hitBefore_eq_zero_of_mem (mem_coe.2 hx)]
+  refine sum_congr rfl fun x hx => ?_
+  rw [hitBefore_eq_one_of_mem_of_disjoint (disjoint_coe.2 hAB) (mem_coe.2 hx), one_mul]
 
 /-- The equilibrium potentials `P_·(τ_A < τ_B)` and `P_·(τ_B < τ_A)` of disjoint sets have the same
 Dirichlet energy. On a component meeting `A ∪ B` they add up to `1`, and on any other component
@@ -192,19 +262,25 @@ theorem capacity_comm (hAB : Disjoint A B) : N.capacity A B = N.capacity B A := 
   rw [capacity_eq_dirichletEnergy hAB, capacity_eq_dirichletEnergy hAB.symm,
     dirichletEnergy_hitBefore_comm (disjoint_coe.2 hAB)]
 
-/-- **Positivity of the capacity.** On a preconnected network the capacity between disjoint
-nonempty sets is positive. -/
-theorem capacity_pos (hN : N.graph.Preconnected) (hAB : Disjoint A B) (hA : A.Nonempty)
-    (hB : B.Nonempty) : 0 < N.capacity A B := by
+/-- **Positivity of the capacity.** The capacity between disjoint sets is positive when some
+vertex of `A` can reach a vertex of `B`. -/
+theorem capacity_pos_of_reachable (hAB : Disjoint A B) {a b : V} (ha : a ∈ A) (hb : b ∈ B)
+    (hab : N.graph.Reachable a b) : 0 < N.capacity A B := by
   rw [capacity_eq_dirichletEnergy hAB]
   refine (N.dirichletEnergy_nonneg _).lt_of_ne' fun h => ?_
-  obtain ⟨a, ha⟩ := hA
-  obtain ⟨b, hb⟩ := hB
-  -- An equilibrium potential of zero energy would be constant, but it is `1` on `A`, `0` on `B`.
-  have hab := (N.dirichletEnergy_eq_zero_iff_of_preconnected hN).1 h a b
+  -- An equilibrium potential of zero energy would agree at `a` and `b`, but it is `1` on `A` and
+  -- `0` on `B`.
+  have hab := apply_eq_of_dirichletEnergy_eq_zero h hab
   rw [hitBefore_eq_one_of_mem_of_disjoint (disjoint_coe.2 hAB) (mem_coe.2 ha),
     hitBefore_eq_zero_of_mem (mem_coe.2 hb)] at hab
   exact one_ne_zero hab
+
+/-- On a preconnected network the capacity between disjoint nonempty sets is positive. -/
+theorem capacity_pos (hN : N.graph.Preconnected) (hAB : Disjoint A B) (hA : A.Nonempty)
+    (hB : B.Nonempty) : 0 < N.capacity A B :=
+  let ⟨a, ha⟩ := hA
+  let ⟨b, hb⟩ := hB
+  capacity_pos_of_reachable hAB ha hb (hN a b)
 
 /-! ### Dirichlet's principle for sets -/
 
@@ -281,5 +357,15 @@ theorem capacity_singleton [DecidableEq V] (hN : N.graph.Preconnected) {a z : V}
   have : Nontrivial V := ⟨a, z, ha⟩
   rw [capacity_singleton_left, coe_singleton, escapeProb_eq hN ha, mul_inv, ← mul_assoc,
     mul_inv_cancel₀ (N.weight_pos_of_preconnected hN a).ne', one_mul]
+
+/-- **The normalized equilibrium potential between two vertices is the voltage.** On a preconnected
+network, `P_x(τ_a < τ_z) / cap({a}, {z})` is the voltage at `x` of a unit current from `a` to `z`.
+For `a = z` both sides are `0`. -/
+theorem hitBefore_singleton_div_capacity [DecidableEq V] (hN : N.graph.Preconnected) (a z x : V) :
+    N.hitBefore {a} {z} x / N.capacity {a} {z} = N.voltage a z x := by
+  rcases eq_or_ne a z with rfl | ha
+  · simp
+  rw [hitBefore_singleton_eq_voltage_div hN, capacity_singleton hN ha, div_inv_eq_mul,
+    div_mul_cancel₀ _ (N.effResistance_pos hN ha).ne']
 
 end TauCeti.ElectricalNetwork

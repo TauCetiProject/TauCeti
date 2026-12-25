@@ -63,6 +63,8 @@ across distinct translates. Rounding `a` up to an integer `m ≤ 1 + a` then giv
 ## Main declarations
 
 * `MeasureTheory.Measure.modulusOfSmoothness`: the modulus of smoothness `ω_r(f, t)_p`.
+* `MeasureTheory.Measure.eLpNorm_fwdDiff_iter_restrict_le_modulusOfSmoothness`: a difference with
+  a step of norm at most `t`, measured on any set, is bounded by the modulus at `t`.
 * `MeasureTheory.Measure.modulusOfSmoothness_add_rpow_min_le`: `ρ`-subadditivity in `f`.
 * `MeasureTheory.Measure.modulusOfSmoothness_const_smul`,
   `MeasureTheory.Measure.modulusOfSmoothness_neg`: homogeneity in `f`.
@@ -237,6 +239,12 @@ variable {μ p r f}
 theorem eLpNorm_fwdDiff_iter_le_modulusOfSmoothness {h : G} (hh : ‖h‖ ≤ t) :
     eLpNorm (Δ_[h]^[r] f) p μ ≤ μ.modulusOfSmoothness p r f t :=
   le_iSup₂ (f := fun h (_ : ‖h‖ ≤ t) ↦ eLpNorm (Δ_[h]^[r] f) p μ) h hh
+
+/-- Each difference with a step of norm at most `t`, measured on any set `s`, is bounded by the
+modulus at `t`. -/
+theorem eLpNorm_fwdDiff_iter_restrict_le_modulusOfSmoothness {h : G} (hh : ‖h‖ ≤ t) (s : Set G) :
+    eLpNorm (Δ_[h]^[r] f) p (μ.restrict s) ≤ μ.modulusOfSmoothness p r f t :=
+  (eLpNorm_mono_measure _ restrict_le_self).trans (eLpNorm_fwdDiff_iter_le_modulusOfSmoothness hh)
 
 /-- The modulus at `t` is at most `c` exactly when every difference with a step of norm at most
 `t` is. -/

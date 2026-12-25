@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Basic
 public import TauCeti.Geometry.Manifold.Diffeomorph.Tangent
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
-import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 
 /-!
 # Tangent maps of Riemannian isometries
@@ -177,10 +177,8 @@ theorem continuousAt_inCoordinates_mfderivToLinearIsometryEquiv [IsManifold I 1 
       x₀ x (Φ x₀) (Φ x)
       ((Φ.mfderivToLinearIsometryEquiv x).toContinuousLinearEquiv :
         TangentSpace I x →L[ℝ] TangentSpace J (Φ x))) x₀ := by
-  have h := ((Φ.toDiffeomorph.contMDiff x₀).mfderiv_const (m := 0) (by simp)).continuousAt
-  refine h.congr (.of_forall fun x ↦ ?_)
-  simp only [inTangentCoordinates, coe_toDiffeomorph, id,
-    coe_toContinuousLinearEquiv_mfderivToLinearIsometryEquiv]
+  simp only [coe_toContinuousLinearEquiv_mfderivToLinearIsometryEquiv]
+  exact ((Φ.contMDiff x₀).of_le (by simp)).continuousAt_inCoordinates_mfderiv
 
 end TauCeti.RiemannianIsometry
 

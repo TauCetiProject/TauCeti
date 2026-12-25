@@ -39,6 +39,9 @@ jointly monic family `p : ∀ j, X' ⟶ X j` given a compatible morphism `v : M 
 additive versions (`TauCeti.CategoryTheory.AddModObj.ofJointlyMono`,
 `TauCeti.CategoryTheory.AddModObj.ofMono`, and their equivariance lemmas) apply to actions of
 additive monoid objects.
+
+The trivial monoid object `𝟙_ C` has exactly one action on every object
+(`TauCeti.CategoryTheory.ModObj.uniqueUnit`).
 -/
 
 public section
@@ -93,6 +96,23 @@ theorem mkIso_inv_hom {M N : Mod D A} (e : M.X ≅ N.X)
     (smul_hom : γ[A,M.X] ≫ e.hom = A ⊴ₗ e.hom ≫ γ[A,N.X]) :
     (mkIso e smul_hom).inv.hom = e.inv :=
   (rfl)
+
+/-- The internal-module forgetful functor is faithful on underlying morphisms. -/
+instance forget_faithful : (forget (D := D) A).Faithful where
+  map_injective {_ _} f g h := by
+    apply hom_ext
+    exact h
+
+/-- An invertible equivariant carrier has an equivariant inverse. -/
+instance forget_reflectsIsomorphisms : (forget (D := D) A).ReflectsIsomorphisms where
+  reflects f _ := by
+    let _ : IsIso f.hom := inferInstanceAs (IsIso ((forget (D := D) A).map f))
+    let e := mkIso (asIso f.hom) f.isModHom.smul_hom
+    have he : e.hom = f := by
+      apply hom_ext
+      simp only [e, mkIso_hom_hom, asIso_hom]
+    rw [← he]
+    infer_instance
 
 /-- Two `A`-module structures on the same object `X` with equal action maps give isomorphic objects
 of `Mod D A` via `𝟙 X`. -/
@@ -252,5 +272,14 @@ theorem ModObj.isModHom_ofMono (i : X' ⟶ X) [Mono i] (v : M ⊙ₗ X' ⟶ X')
     IsModHom M i :=
   letI := ModObj.ofMono i v hv
   ⟨hv⟩
+
+/-- The trivial monoid object has exactly one action on every object. -/
+instance ModObj.uniqueUnit (X : C) : Unique (ModObj (𝟙_ C) X) where
+  default := inferInstance
+  uniq h := by
+    refine ModObj.ext _ _ ?_
+    -- The unit of the trivial monoid object is the identity.
+    have h₁ : 𝟙 (𝟙_ C) ▷ X ≫ h.smul = (λ_ X).hom := h.one_smul
+    rwa [id_whiskerRight, Category.id_comp] at h₁
 
 end TauCeti.CategoryTheory

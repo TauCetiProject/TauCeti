@@ -43,10 +43,15 @@ which makes the components of index `k > 0` vanish on the image of `R`.
 * `TauCeti.HasseSchmidtDerivation R A B n`: the Hasse–Schmidt derivations of order `n : ℕ∞` from
   `A` to `B` over `R`.
 * `TauCeti.HasseSchmidtDerivation.zerothAlgHom`: the component `D 0`, an `R`-algebra map.
+* `AlgHom.toHasseSchmidtDerivation`: the constant Hasse–Schmidt derivation `(f, 0, 0, …)` of an
+  `R`-algebra map `f`, the constant jet or arc at `f`.
 * `TauCeti.HasseSchmidtDerivation.equivAlgHom`: Hasse–Schmidt derivations of order zero are the
   `R`-algebra maps `A → B`.
 * `TauCeti.HasseSchmidtDerivation.equivAlgHomPowerSeries`: Hasse–Schmidt derivations of infinite
   order are the `R`-algebra maps `A → B⟦u⟧`.
+* `TauCeti.HasseSchmidtDerivation.toAlgHomPolynomial`: a Hasse–Schmidt derivation of infinite
+  order such that each `a` is killed by all but finitely many components gives an `R`-algebra map
+  `A → B[u]`.
 * `TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot`: Hasse–Schmidt derivations of order `m`
   are the `R`-algebra maps `A → B[u]/(u^{m+1})`.
 * `TauCeti.HasseSchmidtDerivation.equivDerivation`: Hasse–Schmidt derivations of order one with
@@ -270,24 +275,66 @@ theorem _root_.AlgHom.compHasseSchmidtDerivation_apply {B' : Type*} [CommRing B'
 
 end Basic
 
+/-! ### Constant Hasse–Schmidt derivations -/
+
+variable (n) in
+/-- The **constant Hasse–Schmidt derivation** of order `n` of an `R`-algebra map `f : A → B`: its
+component of index `0` is `f`, and all others vanish. On points, it is the constant jet or arc at
+the point `f`, the composite of `f` with the inclusion of constants
+(`TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot_toHasseSchmidtDerivation_apply`,
+`TauCeti.HasseSchmidtDerivation.equivAlgHomPowerSeries_toHasseSchmidtDerivation_apply`). -/
+def _root_.AlgHom.toHasseSchmidtDerivation (f : A →ₐ[R] B) : HasseSchmidtDerivation R A B n where
+  toFun
+    | 0 => f.toLinearMap
+    | _ + 1 => 0
+  zeroth_map_one' := by simp
+  leibniz' k _ a b := by
+    -- In degree `k + 1` every term of the Leibniz sum has a factor of positive index.
+    cases k with
+    | zero => simp
+    | succ k => simp [Finset.Nat.antidiagonal_succ]
+  eq_zero_of_lt' k hk := by
+    cases k with
+    | zero => exact absurd hk not_lt_zero
+    | succ k => rfl
+
+@[simp]
+theorem _root_.AlgHom.toHasseSchmidtDerivation_apply (f : A →ₐ[R] B) (k : ℕ) (a : A) :
+    f.toHasseSchmidtDerivation n k a = if k = 0 then f a else 0 := by
+  cases k <;> rfl
+
+@[simp]
+theorem _root_.AlgHom.zerothAlgHom_toHasseSchmidtDerivation (f : A →ₐ[R] B) :
+    (f.toHasseSchmidtDerivation n).zerothAlgHom = f :=
+  AlgHom.ext fun _ ↦ rfl
+
+/-- The restriction of a constant Hasse–Schmidt derivation is constant. -/
+@[simp]
+theorem _root_.AlgHom.toHasseSchmidtDerivation_restrict (f : A →ₐ[R] B) {n' : ℕ∞} (h : n' ≤ n) :
+    (f.toHasseSchmidtDerivation n).restrict h = f.toHasseSchmidtDerivation n' := by
+  ext (_ | k) a <;> simp
+
+@[simp]
+theorem _root_.AlgHom.toHasseSchmidtDerivation_compAlgHom {A' : Type*} [CommSemiring A']
+    [Algebra R A'] (f : A →ₐ[R] B) (φ : A' →ₐ[R] A) :
+    (f.toHasseSchmidtDerivation n).compAlgHom φ = (f.comp φ).toHasseSchmidtDerivation n := by
+  ext; simp
+
+@[simp]
+theorem _root_.AlgHom.compHasseSchmidtDerivation_toHasseSchmidtDerivation {B' : Type*}
+    [CommRing B'] [Algebra R B'] (g : B →ₐ[R] B') (f : A →ₐ[R] B) :
+    g.compHasseSchmidtDerivation (f.toHasseSchmidtDerivation n) =
+      (g.comp f).toHasseSchmidtDerivation n := by
+  ext; simp [apply_ite g]
+
 /-! ### Order zero: algebra maps -/
 
 /-- **Hasse–Schmidt derivations of order zero are the `R`-algebra maps `A → B`**, through
-`D ↦ D 0`; the algebra map `f` gives the derivation with `D 0 = f` and `D k = 0` for `k > 0`. -/
+`D ↦ D 0`; the algebra map `f` gives the constant derivation, with `D 0 = f` and `D k = 0` for
+`k > 0`. -/
 def equivAlgHom : HasseSchmidtDerivation R A B 0 ≃ (A →ₐ[R] B) where
   toFun := zerothAlgHom
-  invFun f :=
-    { toFun
-        | 0 => f.toLinearMap
-        | _ + 1 => 0
-      zeroth_map_one' := by simp
-      leibniz' k hk a b := by
-        obtain rfl : k = 0 := by exact_mod_cast nonpos_iff_eq_zero.1 hk
-        simp
-      eq_zero_of_lt' k hk := by
-        cases k with
-        | zero => exact absurd hk (lt_irrefl 0)
-        | succ k => simp }
+  invFun f := f.toHasseSchmidtDerivation 0
   left_inv D := by
     ext (_ | k) a
     · simp
@@ -299,7 +346,14 @@ theorem equivAlgHom_apply (D : HasseSchmidtDerivation R A B 0) (a : A) :
     equivAlgHom D a = D 0 a := (rfl)
 
 @[simp]
-theorem equivAlgHom_symm_apply_zero (f : A →ₐ[R] B) (a : A) : equivAlgHom.symm f 0 a = f a := (rfl)
+theorem equivAlgHom_symm_apply (f : A →ₐ[R] B) :
+    equivAlgHom.symm f = f.toHasseSchmidtDerivation 0 := (rfl)
+
+/-- The algebra map of the constant derivation of order zero at `f` is `f`. -/
+@[simp]
+theorem equivAlgHom_toHasseSchmidtDerivation (f : A →ₐ[R] B) :
+    equivAlgHom (f.toHasseSchmidtDerivation 0) = f :=
+  f.zerothAlgHom_toHasseSchmidtDerivation
 
 /-! ### Infinite order: arcs -/
 
@@ -334,6 +388,13 @@ theorem coeff_equivAlgHomPowerSeries_apply (D : HasseSchmidtDerivation R A B ⊤
 theorem equivAlgHomPowerSeries_symm_apply (φ : A →ₐ[R] PowerSeries B) (k : ℕ) (a : A) :
     equivAlgHomPowerSeries.symm φ k a = PowerSeries.coeff k (φ a) := (rfl)
 
+/-- The constant Hasse–Schmidt derivation of infinite order of `f` is the constant arc at `f`. -/
+@[simp]
+theorem equivAlgHomPowerSeries_toHasseSchmidtDerivation_apply (f : A →ₐ[R] B) (a : A) :
+    equivAlgHomPowerSeries (f.toHasseSchmidtDerivation ⊤) a = PowerSeries.C (f a) := by
+  ext k
+  simp [PowerSeries.coeff_C]
+
 /-- `TauCeti.HasseSchmidtDerivation.equivAlgHomPowerSeries` is natural in the source. -/
 theorem equivAlgHomPowerSeries_compAlgHom {A' : Type*} [CommSemiring A'] [Algebra R A']
     (D : HasseSchmidtDerivation R A B ⊤) (f : A' →ₐ[R] A) :
@@ -348,6 +409,29 @@ theorem equivAlgHomPowerSeries_compHasseSchmidtDerivation {B' : Type*} [CommRing
       (PowerSeries.mapAlgHom g).comp (equivAlgHomPowerSeries D) := by
   ext a k
   simp [PowerSeries.mapAlgHom_apply]
+
+/-- **A locally finite Hasse–Schmidt derivation of infinite order as an algebra map to
+polynomials.** If each `a` is killed by all but finitely many components `D k`, then
+`a ↦ ∑ D k a • uᵏ` is an `R`-algebra map `A → B[u]`, the polynomial form of
+`TauCeti.HasseSchmidtDerivation.equivAlgHomPowerSeries`. -/
+noncomputable def toAlgHomPolynomial (D : HasseSchmidtDerivation R A B ⊤)
+    (hD : ∀ a, (Function.support fun k ↦ D k a).Finite) : A →ₐ[R] B[X] :=
+  AlgHom.ofLinearMap
+    { toFun a := AddMonoidAlgebra.ofCoeff (Finsupp.ofSupportFinite (fun k ↦ D k a) (hD a))
+      map_add' a b := AddMonoidAlgebra.ext <| Finsupp.ext fun k ↦ by
+        simp [Finsupp.ofSupportFinite_coe]
+      map_smul' r a := AddMonoidAlgebra.ext <| Finsupp.ext fun k ↦ by
+        simp [Finsupp.ofSupportFinite_coe] }
+    (AddMonoidAlgebra.ext <| Finsupp.ext fun k ↦ by
+      simp [Finsupp.ofSupportFinite_coe, Polynomial.coeff_one])
+    (fun a b ↦ AddMonoidAlgebra.ext <| Finsupp.ext fun k ↦ by
+      simp [Finsupp.ofSupportFinite_coe, Polynomial.coeff_mul, D.leibniz le_top])
+
+@[simp]
+theorem coeff_toAlgHomPolynomial_apply (D : HasseSchmidtDerivation R A B ⊤)
+    (hD : ∀ a, (Function.support fun k ↦ D k a).Finite) (a : A) (k : ℕ) :
+    (D.toAlgHomPolynomial hD a).coeff k = D k a := by
+  simp [toAlgHomPolynomial, Finsupp.ofSupportFinite_coe]
 
 /-! ### Finite order: jets -/
 
@@ -498,6 +582,14 @@ theorem equivAlgHomAdjoinRoot_restrict_top_apply (D : HasseSchmidtDerivation R A
   ext k
   simp [coeff_jetPolynomial, PowerSeries.coeff_trunc]
 
+/-- The constant Hasse–Schmidt derivation of order `m` of `f` is the constant jet at `f`. -/
+@[simp↓]
+theorem equivAlgHomAdjoinRoot_toHasseSchmidtDerivation_apply (f : A →ₐ[R] B) (a : A) :
+    equivAlgHomAdjoinRoot (f.toHasseSchmidtDerivation m) a =
+      algebraMap B (AdjoinRoot (X ^ (m + 1) : B[X])) (f a) := by
+  rw [equivAlgHomAdjoinRoot_apply, Finset.sum_eq_single 0 (fun k _ hk ↦ by simp [hk]) (by simp)]
+  simp
+
 /-- `TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot` is natural in the source. -/
 theorem equivAlgHomAdjoinRoot_compAlgHom {A' : Type*} [CommSemiring A'] [Algebra R A']
     (D : HasseSchmidtDerivation R A B m) (f : A' →ₐ[R] A) :
@@ -541,9 +633,11 @@ noncomputable def hasseDeriv : HasseSchmidtDerivation R R[X] R[X] ⊤ where
   leibniz' k _ f g := Polynomial.hasseDeriv_mul k f g
   eq_zero_of_lt' _ hk := absurd hk not_top_lt
 
+@[simp]
+theorem coe_hasseDeriv : ⇑(hasseDeriv R) = Polynomial.hasseDeriv := (rfl)
+
 variable {R}
 
-@[simp]
 theorem hasseDeriv_apply (k : ℕ) (f : R[X]) : hasseDeriv R k f = Polynomial.hasseDeriv k f := (rfl)
 
 end HasseDeriv

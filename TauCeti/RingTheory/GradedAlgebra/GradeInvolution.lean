@@ -35,8 +35,9 @@ algebras without choosing an integer lift of the grading.
   the action on the even and odd pieces.
 * `TauCeti.gradeInvolution_mem_iff`, `TauCeti.isHomogeneous_gradeInvolution`, and
   `TauCeti.decompose_gradeInvolution`: piece invariance and homogeneous component action.
-* `LinearMap.IsHomogeneous.gradeInvolution_apply`: parity-homogeneous linear maps
-  intertwine grade involutions up to sign.
+* `LinearMap.IsHomogeneous.gradeInvolution_apply`,
+  `LinearMap.IsHomogeneous.apply_gradeInvolution_pow`: parity-homogeneous linear maps
+  intertwine grade involutions and their powers up to sign.
 * `TauCeti.gradeInvolution_gradeInvolution`, `TauCeti.gradeInvolution_symm`, and
   `TauCeti.gradeInvolution_trans_self`: involutivity and self-composition identities.
 -/
@@ -240,6 +241,26 @@ theorem gradeInvolution_comp_proj (i : ZMod 2) :
   ext a
   simp [gradeInvolution_apply_of_mem (DirectSum.decompose 𝒜 a i).property, Units.smul_def]
 
+/-- A parity-homogeneous linear map of degree `j` intertwines the `n`-th powers of the grade
+involutions up to the sign `(-1) ^ (j * n)`. -/
+theorem _root_.LinearMap.IsHomogeneous.apply_gradeInvolution_pow
+    {R₁ R₂ S A B : Type*} [CommSemiring R₁] [CommSemiring R₂] [Semiring S]
+    [Ring A] [Ring B] [Algebra R₁ A] [Algebra R₂ B] [Module S A] [Module S B]
+    {𝒜 : ZMod 2 → Submodule R₁ A} {ℬ : ZMod 2 → Submodule R₂ B}
+    [GradedAlgebra 𝒜] [GradedAlgebra ℬ] {f : A →ₗ[S] B} {j : ZMod 2}
+    (hf : LinearMap.IsHomogeneous f 𝒜 ℬ j) (n : ℕ) (a : A) :
+    f (((gradeInvolution 𝒜 : A →ₐ[R₁] A) ^ n) a) =
+      ((-1 : ℤˣ) ^ (j * n)) • ((gradeInvolution ℬ : B →ₐ[R₂] B) ^ n) (f a) := by
+  induction a using DirectSum.Decomposition.inductionOn 𝒜 with
+  | zero => simp
+  | @homogeneous i a =>
+    -- The signs `(-1) ^ (j * n)` and `(-1) ^ ((i + j) * n)` combine to `(-1) ^ (i * n)`.
+    have key : ∀ i j m : ZMod 2, j * m + (i + j) * m = i * m := by decide
+    rw [gradeInvolution_pow_apply_of_mem a.property,
+      gradeInvolution_pow_apply_of_mem (hf.map_mem a.property), smul_smul, ← uzpow_add, key,
+      map_zsmul_unit]
+  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add, smul_add]
+
 /-- A parity-homogeneous linear map of degree `j` intertwines the grade involutions up to the sign
 `(-1) ^ j`. -/
 theorem _root_.LinearMap.IsHomogeneous.gradeInvolution_apply
@@ -249,13 +270,8 @@ theorem _root_.LinearMap.IsHomogeneous.gradeInvolution_apply
     [GradedAlgebra 𝒜] [GradedAlgebra ℬ] {f : A →ₗ[S] B} {j : ZMod 2}
     (hf : LinearMap.IsHomogeneous f 𝒜 ℬ j) (a : A) :
     gradeInvolution ℬ (f a) = ((-1 : ℤˣ) ^ j) • f (gradeInvolution 𝒜 a) := by
-  induction a using DirectSum.Decomposition.inductionOn 𝒜 with
-  | zero => simp
-  | @homogeneous i a =>
-    rw [gradeInvolution_apply_of_mem (hf.map_mem a.property),
-      gradeInvolution_apply_of_mem a.property, uzpow_add, mul_comm, mul_smul]
-    congr 1
-    simp only [Units.smul_def, map_zsmul]
-  | add x y hx hy => simp [hx, hy, smul_add]
+  have h := hf.apply_gradeInvolution_pow 1 a
+  simp only [pow_one, Nat.cast_one, mul_one, AlgEquiv.coe_toAlgHom] at h
+  rw [h, smul_smul, Int.units_mul_self, one_smul]
 
 end TauCeti

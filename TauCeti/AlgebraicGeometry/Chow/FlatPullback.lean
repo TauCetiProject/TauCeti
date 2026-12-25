@@ -5,14 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Chow.OpenRestriction
-public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Pullback
+public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.FlatPullback
+public import TauCeti.AlgebraicGeometry.Chow.Localization
 public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
-import TauCeti.AlgebraicGeometry.Fibers.Dimension
+import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
+import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.Topology.Sober
 
 /-!
-# Pullback of cycles along morphisms of pure relative dimension
+# Flat pullback on cycles and Chow groups
 
 Let `f` be a morphism over a field `k`, of pure relative dimension `n`, between schemes locally of
 finite type over `k`. A generic point `x` of a fibre satisfies `dim {x}⁻ = dim {f x}⁻ + n`
@@ -34,6 +39,26 @@ Theory*, §1.7.
   dimension zero, the pullback is the restriction `Chow.cyclesRestrict`; in particular
   `Chow.coe_cyclesPullback_id`.
 * `Chow.coe_cyclesPullback_comp`: functoriality `(g f)^* = f^* g^*` for `f` flat.
+* `Chow.RatEquivFamily.flatPullbackDiv` and `Chow.RatEquivFamily.cycle_flatPullbackDiv`: for `f`
+  flat of pure relative dimension `n` onto an integral scheme `W` of dimension `m + 1`, the flat
+  pullback `f^* div(r)` of a principal cycle is the cycle of a rational equivalence in dimension
+  `m + n`, supported on the reduced irreducible components of `X`.
+* `Chow.RatEquivFamily.flatPullback` and `Chow.RatEquivFamily.cycle_flatPullback_apply`: a
+  rational equivalence `F = (W_j, r_j)` on `Y` pulls back along `f` flat of pure relative dimension
+  `n` to a rational equivalence on `X` whose cycle is `Σ_j (g'_j)_* (f'_j)^* div(r_j)`, where
+  `f'_j : X ×_Y W_j ⟶ W_j` and `g'_j : X ×_Y W_j ⟶ X` are the base changes of `f` and of
+  `W_j ⟶ Y`. By base change along the closed immersions `W_j ⟶ Y`
+  (`AlgebraicGeometry.AlgebraicCycle.map_height_pullback_of_isClosedImmersion`), this is `f^*` of
+  the cycle of `F` (`Chow.RatEquivFamily.cycle_flatPullback`).
+* `Chow.cyclesPullback_mem_ratEquiv`: flat pullback preserves rational equivalence (Fulton,
+  *Intersection Theory*, Theorem 1.7;
+  [Stacks, Lemma 42.20.2](https://stacks.math.columbia.edu/tag/02S2)).
+* `Chow.ChowGroup.flatPullback k f n`: the flat pullback `CH_m(Y) →+ CH_{m+n}(X)`, with
+  `Chow.ChowGroup.flatPullback_eq_restrict` for open immersions,
+  `Chow.ChowGroup.flatPullback_id` and `Chow.ChowGroup.flatPullback_comp`.
+* `Chow.ChowGroup.flatPullback_pushforward`: flat pullback commutes with pushforward along closed
+  immersions in cartesian squares (the case of closed immersions of Fulton, *Intersection Theory*,
+  Proposition 1.7, and [Stacks, Lemma 42.15.1](https://stacks.math.columbia.edu/tag/02RG)).
 -/
 
 public section
@@ -141,6 +166,292 @@ lemma coe_cyclesPullback_comp {Z : Scheme.{u}} [Z.Over (Spec (.of k))]
     AlgebraicCycle.pullback_comp, AddMonoidHom.comp_apply]
 
 end OverField
+
+section RatEquiv
+
+open Scheme.IdealSheafData
+open TauCeti.AlgebraicGeometry.AlgebraicCycle (div)
+
+variable (k : Type u) [Field k]
+
+namespace RatEquivFamily
+
+section Div
+
+variable {X W : Scheme.{u}} [X.Over (Spec (.of k))] [W.Over (Spec (.of k))]
+  [LocallyOfFiniteType (X ↘ Spec (.of k))] [LocallyOfFiniteType (W ↘ Spec (.of k))]
+  [IsIntegral W]
+
+include k in
+/-- For `f : X ⟶ W` flat of pure relative dimension `n` onto an integral scheme of dimension
+`m + 1`, the reduced closure of a generic point of `X` has dimension `m + n + 1`. -/
+private lemma genericPoint_mem_pointsOfDimension (f : X ⟶ W) [Flat f]
+    [f.IsOver (Spec (.of k))] (n : ℕ) [PureRelativeDimension n f] {m : ℤ}
+    (hW : genericPoint W ∈ pointsOfDimension W (m + 1)) (ξ : genericPoints X) :
+    genericPoint (vanishingIdeal ⟨closure {ξ.val}, isClosed_closure⟩).subscheme ∈
+      pointsOfDimension (vanishingIdeal ⟨closure {ξ.val}, isClosed_closure⟩).subscheme
+        (m + n + 1) := by
+  obtain ⟨d, hd, hdm⟩ := mem_pointsOfDimension.mp hW
+  refine mem_pointsOfDimension.mpr ⟨d + n, ?_, by push_cast; omega⟩
+  -- A generic point of `X` is generic in its fibre, over the generic point of `W`.
+  have hg : f.IsFiberGenericPoint ξ.val :=
+    (f.isFiberGenericPoint_iff_forall_specializes _).mpr fun z _ hz ↦
+      TauCeti.mem_genericPoints_iff.mp ξ.property z hz
+  rw [← Scheme.Hom.height_apply_eq_height (vanishingIdeal _).subschemeι,
+    subschemeι_genericPoint_vanishingIdeal_closure_singleton,
+    height_eq_height_add_of_isFiberGenericPoint k f n hg,
+    (Flat.generalizingMap f).apply_eq_genericPoint_of_mem_genericPoints f.continuous ξ.property,
+    hd]
+  norm_cast
+
+/-- The rational equivalence on `X` whose cycle is the flat pullback `f^* div(r)` of a principal
+cycle (`RatEquivFamily.cycle_flatPullbackDiv`). Here `f : X ⟶ W` is flat of pure relative
+dimension `n` between schemes locally of finite type over a field `k`, `W` is integral of
+dimension `m + 1` and `r` is a nonzero rational function on `W`. The members are the reduced
+closures `V_ξ` of the generic points `ξ` of `X`, each mapping dominantly to `W`, with the rational
+functions `(f|_{V_ξ})^* r` raised to the lengths `ℓ(𝒪_{X,ξ})` of the generic local rings. -/
+noncomputable def flatPullbackDiv (f : X ⟶ W) [Flat f] [f.IsOver (Spec (.of k))] (n : ℕ)
+    [PureRelativeDimension n f] {m : ℤ} (hW : genericPoint W ∈ pointsOfDimension W (m + 1))
+    (r : W.functionFieldˣ) : RatEquivFamily X (m + n) where
+  ι := genericPoints X
+  W ξ := (vanishingIdeal ⟨closure {ξ.val}, isClosed_closure⟩).subscheme
+  i ξ := (vanishingIdeal ⟨closure {ξ.val}, isClosed_closure⟩).subschemeι
+  genericPoint_mem ξ := genericPoint_mem_pointsOfDimension k f n hW ξ
+  r ξ :=
+    haveI := f.isDominant_subschemeι_vanishingIdeal_closure_singleton_comp
+      (Flat.generalizingMap f) ξ.property
+    Units.map ((vanishingIdeal ⟨closure {ξ.val}, isClosed_closure⟩).subschemeι ≫
+      f).functionFieldMap.hom.toMonoidHom r ^
+        (Module.length (X.presheaf.stalk ξ.val) (X.presheaf.stalk ξ.val)).toNat
+  locallyFinite := by
+    simp_rw [range_subschemeι, coe_support_vanishingIdeal, Closeds.coe_mk]
+    have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+    exact Scheme.locallyFinite_closure_genericPoints
+
+/-- **Flat pullback of a principal cycle is rationally equivalent to zero** (Fulton, *Intersection
+Theory*, proof of Theorem 1.7). For `f : X ⟶ W` flat of pure relative dimension `n` between schemes
+locally of finite type over a field `k`, with `W` integral of dimension `m + 1`, and a nonzero
+rational function `r` on `W`, the cycle of `RatEquivFamily.flatPullbackDiv k f n hW r` is
+`f^* div(r)`. -/
+@[simp]
+theorem cycle_flatPullbackDiv [IsLocallyNoetherian X] [IsLocallyNoetherian W] (f : X ⟶ W) [Flat f]
+    [f.IsOver (Spec (.of k))] (n : ℕ) [PureRelativeDimension n f] {m : ℤ}
+    (hW : genericPoint W ∈ pointsOfDimension W (m + 1)) (r : W.functionFieldˣ) :
+    (flatPullbackDiv k f n hW r).cycle = AlgebraicCycle.pullback f (div r) := by
+  ext x
+  rw [cycle_apply, Scheme.Hom.pullback_div_apply k f n r x]
+  refine finsum_congr fun ξ : genericPoints X ↦ ?_
+  have : IsLocallyNoetherian (vanishingIdeal ⟨closure {ξ.val}, isClosed_closure⟩).subscheme :=
+    LocallyOfFiniteType.isLocallyNoetherian
+      (vanishingIdeal ⟨closure {ξ.val}, isClosed_closure⟩).subschemeι
+  by_cases hx : x ∈ Set.range (vanishingIdeal ⟨closure {ξ.val}, isClosed_closure⟩).subschemeι
+  · obtain ⟨y, rfl⟩ := hx
+    refine ((flatPullbackDiv k f n hW r).component_apply ξ y).trans ?_
+    rw [AlgebraicCycle.map_height_apply_of_isClosedImmersion, AlgebraicCycle.div_apply]
+    -- The rational function of the member at `ξ` is `r_ξ ^ ℓ(𝒪_{X,ξ})`, by definition.
+    simp only [flatPullbackDiv, Units.val_pow_eq_pow_val]
+    exact Scheme.ord_pow y _ _
+  · rw [(flatPullbackDiv k f n hW r).component_apply_eq_zero_of_notMem_range ξ hx,
+      AlgebraicCycle.map_apply_eq_zero_of_notMem_range _ _ _ _ hx, mul_zero]
+
+end Div
+
+section BaseChange
+
+/-! ### Flat pullback of a rational equivalence
+
+For a family `F` on `Y` and `f : X ⟶ Y` flat of pure relative dimension `n`, the members `W j` of
+`F` pull back to the closed subschemes `X ×_Y W j` of `X`, flat of pure relative dimension `n` over
+`W j`. On each of them `flatPullbackDiv` gives a family whose cycle is the pullback of `div (r j)`;
+pushed forward to `X` and glued, these form a family on `X`. -/
+
+variable {X Y : Scheme.{u}} [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))]
+  [LocallyOfFiniteType (X ↘ Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
+  {m : ℤ} (F : RatEquivFamily Y m)
+
+/-- A member `W j` of a family on a `k`-scheme `Y` is a `k`-scheme through `Y`. -/
+private noncomputable abbrev overMember (j : F.ι) : (F.W j).Over (Spec (.of k)) :=
+  ⟨F.i j ≫ Y ↘ Spec (.of k)⟩
+
+attribute [local instance] overMember
+
+omit [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))] in
+private lemma locallyOfFiniteType_member (j : F.ι) :
+    LocallyOfFiniteType (F.W j ↘ Spec (.of k)) :=
+  inferInstanceAs (LocallyOfFiniteType (F.i j ≫ Y ↘ Spec (.of k)))
+
+attribute [local instance] locallyOfFiniteType_member
+
+variable (f : X ⟶ Y) [f.IsOver (Spec (.of k))]
+
+omit [LocallyOfFiniteType (X ↘ Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
+  [f.IsOver (Spec (.of k))] in
+/-- The base change `X ×_Y W j` of a member `W j` is a `k`-scheme through `X`. -/
+private noncomputable abbrev overPullback (j : F.ι) : (pullback f (F.i j)).Over (Spec (.of k)) :=
+  ⟨pullback.fst f (F.i j) ≫ X ↘ Spec (.of k)⟩
+
+attribute [local instance] overPullback
+
+omit [Y.Over (Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))] [f.IsOver (Spec (.of k))] in
+private lemma locallyOfFiniteType_pullback (j : F.ι) :
+    LocallyOfFiniteType (pullback f (F.i j) ↘ Spec (.of k)) :=
+  inferInstanceAs (LocallyOfFiniteType (pullback.fst f (F.i j) ≫ X ↘ Spec (.of k)))
+
+omit [LocallyOfFiniteType (X ↘ Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))] in
+private lemma isOver_pullback_snd (j : F.ι) : (pullback.snd f (F.i j)).IsOver (Spec (.of k)) :=
+  ⟨by
+    -- Both structure morphisms are defined through `Y`, by `overMember` and `overPullback`.
+    change pullback.snd f (F.i j) ≫ F.i j ≫ Y ↘ Spec (.of k) =
+      pullback.fst f (F.i j) ≫ X ↘ Spec (.of k)
+    rw [← Category.assoc, ← pullback.condition, Category.assoc, comp_over]⟩
+
+attribute [local instance] locallyOfFiniteType_pullback isOver_pullback_snd
+
+/-- On the base change `X ×_Y W j`, the family of `flatPullbackDiv` for `X ×_Y W j ⟶ W j`. -/
+private noncomputable def baseChange [Flat f] (n : ℕ) [PureRelativeDimension n f] (j : F.ι) :
+    RatEquivFamily (pullback f (F.i j)) (m + n) :=
+  haveI := f.locallyOfFiniteType_of_isOver (Spec (.of k))
+  flatPullbackDiv k (pullback.snd f (F.i j)) n (F.genericPoint_mem j) (F.r j)
+
+/-- The rational equivalence on `X` pulled back from a rational equivalence `F` on `Y`, along
+`f : X ⟶ Y` flat of pure relative dimension `n` between schemes locally of finite type over a
+field `k`. For each member `W j` of `F`, the base change `X ×_Y W j ⟶ W j` is flat of pure
+relative dimension `n`, and the members over `W j` are the reduced closures of the generic points
+of `X ×_Y W j`, as in `RatEquivFamily.flatPullbackDiv`. Its cycle is the sum over `j` of the
+pushforwards to `X` of the flat pullbacks of `div (r j)` to `X ×_Y W j`
+(`RatEquivFamily.cycle_flatPullback_apply`). -/
+noncomputable def flatPullback [Flat f] (n : ℕ) [PureRelativeDimension n f] :
+    RatEquivFamily X (m + n) :=
+  glue (fun j ↦ (baseChange k F f n j).pushforward (pullback.fst f (F.i j)))
+    (fun j ↦ f ⁻¹' Set.range (F.i j)) (F.locallyFinite.preimage_continuous f.continuous)
+    fun j t ↦ by
+      rintro _ ⟨w, rfl⟩
+      rw [← Scheme.Pullback.range_fst]
+      -- The members of the pushforward are those of `baseChange k F f n j` followed by `fst`.
+      exact ⟨(baseChange k F f n j).i t w, (Scheme.Hom.comp_apply _ _ _).symm⟩
+
+/-- The cycle of the pullback `RatEquivFamily.flatPullback k F f n` of a rational equivalence
+`F = (W j, r j)` on `Y` along a flat morphism `f` of pure relative dimension `n` is
+`Σ_j (g'_j)_* (f'_j)^* div (r j)`, where `f'_j : X ×_Y W j ⟶ W j` and `g'_j : X ×_Y W j ⟶ X` are
+the base changes of `f` and of `W j ⟶ Y`. -/
+theorem cycle_flatPullback_apply [IsLocallyNoetherian X] [IsLocallyNoetherian Y] [Flat f]
+    (n : ℕ) [PureRelativeDimension n f] (x : X) :
+    haveI (j : F.ι) := LocallyOfFiniteType.isLocallyNoetherian (pullback.fst f (F.i j))
+    (F.flatPullback k f n).cycle x = ∑ᶠ j, AlgebraicCycle.map (pullback.fst f (F.i j))
+      height height (AlgebraicCycle.pullback (pullback.snd f (F.i j)) (div (F.r j))) x := by
+  have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
+  refine (cycle_glue_apply _ _ _ _ x).trans (finsum_congr fun j ↦ ?_)
+  have := LocallyOfFiniteType.isLocallyNoetherian (pullback.fst f (F.i j))
+  rw [cycle_pushforward, baseChange, cycle_flatPullbackDiv]
+
+/-- **The cycle of the flat pullback of a rational equivalence** is the flat pullback of its
+cycle. -/
+@[simp]
+theorem cycle_flatPullback [IsLocallyNoetherian X] [IsLocallyNoetherian Y] [Flat f] (n : ℕ)
+    [PureRelativeDimension n f] :
+    (F.flatPullback k f n).cycle = AlgebraicCycle.pullback f F.cycle := by
+  ext x
+  rw [cycle_flatPullback_apply, AlgebraicCycle.pullback_apply, cycle_apply, finsum_mul]
+  refine finsum_congr fun j ↦ ?_
+  have := LocallyOfFiniteType.isLocallyNoetherian (pullback.fst f (F.i j))
+  rw [AlgebraicCycle.map_height_pullback_of_isClosedImmersion
+    (IsPullback.of_hasPullback f (F.i j)), AlgebraicCycle.pullback_apply, component_def]
+
+end BaseChange
+
+end RatEquivFamily
+
+section ChowGroup
+
+variable {X Y : Scheme.{u}} [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))]
+  [LocallyOfFiniteType (X ↘ Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
+  [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
+
+/-- **Flat pullback preserves rational equivalence** (Fulton, *Intersection Theory*, Theorem 1.7).
+The pullback of a cycle rationally equivalent to zero, along a flat morphism of pure relative
+dimension `n`, is rationally equivalent to zero. -/
+theorem cyclesPullback_mem_ratEquiv (f : X ⟶ Y) [Flat f] [f.IsOver (Spec (.of k))] (n : ℕ)
+    [PureRelativeDimension n f] {m : ℤ} {α : cyclesOfDimension Y m} (hα : α ∈ RatEquiv Y m) :
+    cyclesPullback k f n α ∈ RatEquiv X (m + n) := by
+  obtain ⟨F, hF⟩ := mem_ratEquiv_iff.mp hα
+  exact mem_ratEquiv_iff.mpr ⟨F.flatPullback k f n, by
+    rw [F.cycle_flatPullback k f n, hF, coe_cyclesPullback]⟩
+
+namespace ChowGroup
+
+/-- **Flat pullback on Chow groups** `f^* : CH_m(Y) →+ CH_{m+n}(X)`, along a flat morphism of pure
+relative dimension `n` between schemes locally of finite type over a field. It is induced by
+`Chow.cyclesPullback`, so `f^*[V] = [f⁻¹(V)]` with the multiplicities of the components. -/
+noncomputable def flatPullback (f : X ⟶ Y) [Flat f] [f.IsOver (Spec (.of k))] (n : ℕ)
+    [PureRelativeDimension n f] {m : ℤ} : ChowGroup Y m →+ ChowGroup X (m + n) :=
+  lift (cycleClass.comp (cyclesPullback k f n)) fun _ hα ↦
+    cycleClass_eq_zero_iff.mpr (cyclesPullback_mem_ratEquiv k f n hα)
+
+/-- Flat pullback sends the class of a cycle to the class of its pullback. -/
+@[simp]
+lemma flatPullback_cycleClass (f : X ⟶ Y) [Flat f] [f.IsOver (Spec (.of k))] (n : ℕ)
+    [PureRelativeDimension n f] {m : ℤ} (α : cyclesOfDimension Y m) :
+    flatPullback k f n (cycleClass α) = cycleClass (cyclesPullback k f n α) :=
+  lift_cycleClass _ _ α
+
+/-- Flat pullback commutes with the identification of Chow groups in equal dimensions. -/
+@[simp]
+lemma flatPullback_congr (f : X ⟶ Y) [Flat f] [f.IsOver (Spec (.of k))] (n : ℕ)
+    [PureRelativeDimension n f] {m m' : ℤ} (h : m = m') (a : ChowGroup Y m) :
+    flatPullback k f n (congr h a) = congr (by rw [h]) (flatPullback k f n a) := by
+  subst h
+  simp
+
+/-- Along an open immersion, flat pullback of Chow groups is restriction. -/
+lemma flatPullback_eq_restrict (j : X ⟶ Y) [IsOpenImmersion j] [j.IsOver (Spec (.of k))] {m : ℤ}
+    (a : ChowGroup Y m) :
+    flatPullback k j 0 a = congr (by simp) (restrict k j a) := by
+  obtain ⟨α, rfl⟩ := cycleClass_surjective a
+  rw [flatPullback_cycleClass, restrict_cycleClass]
+  exact (congr_cycleClass _ (coe_cyclesPullback_eq_coe_cyclesRestrict j α).symm).symm
+
+/-- Flat pullback along the identity is the identity. -/
+lemma flatPullback_id {m : ℤ} (a : ChowGroup X m) :
+    flatPullback k (𝟙 X) 0 a = congr (by simp) a := by
+  rw [flatPullback_eq_restrict, restrict_id, AddMonoidHom.id_apply]
+
+/-- **Flat pullback is functorial**: `(g f)^* = f^* g^*` for flat morphisms `f : X ⟶ Y` and
+`g : Y ⟶ Z` of pure relative dimensions `n` and `n'`. The composite has pure relative dimension
+`d = n + n'` by `TauCeti.AlgebraicGeometry.PureRelativeDimension.comp_of_generalizingMap`. -/
+lemma flatPullback_comp {Z : Scheme.{u}} [Z.Over (Spec (.of k))]
+    [LocallyOfFiniteType (Z ↘ Spec (.of k))] [IsLocallyNoetherian Z] (f : X ⟶ Y) [Flat f]
+    [f.IsOver (Spec (.of k))] (g : Y ⟶ Z) [Flat g] [g.IsOver (Spec (.of k))] {n n' d : ℕ}
+    (hd : d = n + n') [PureRelativeDimension n f] [PureRelativeDimension n' g]
+    [PureRelativeDimension d (f ≫ g)] {m : ℤ} (a : ChowGroup Z m) :
+    flatPullback k (f ≫ g) d a =
+      congr (by rw [hd]; push_cast; ring) (flatPullback k f n (flatPullback k g n' a)) := by
+  obtain ⟨α, rfl⟩ := cycleClass_surjective a
+  simp only [flatPullback_cycleClass]
+  exact (congr_cycleClass _ (coe_cyclesPullback_comp f g n n' d α).symm).symm
+
+/-- **Flat pullback commutes with pushforward along closed immersions**: in a cartesian square
+with `g : Y' ⟶ Y` a closed immersion, `f^* g_* = g'_* f'^*`. This is the case of closed immersions
+of Fulton, *Intersection Theory*, Proposition 1.7, and
+[Stacks, Lemma 42.15.1](https://stacks.math.columbia.edu/tag/02RG). -/
+theorem flatPullback_pushforward {X' Y' : Scheme.{u}} [X'.Over (Spec (.of k))]
+    [Y'.Over (Spec (.of k))] [LocallyOfFiniteType (X' ↘ Spec (.of k))]
+    [LocallyOfFiniteType (Y' ↘ Spec (.of k))] [IsLocallyNoetherian X'] [IsLocallyNoetherian Y']
+    {g' : X' ⟶ X} {f' : X' ⟶ Y'} {f : X ⟶ Y} {g : Y' ⟶ Y} [IsClosedImmersion g]
+    [IsClosedImmersion g'] [Flat f] [Flat f'] [f.IsOver (Spec (.of k))]
+    [f'.IsOver (Spec (.of k))] (H : IsPullback g' f' f g) (n : ℕ) [PureRelativeDimension n f]
+    [PureRelativeDimension n f'] {m : ℤ} (b : ChowGroup Y' m) :
+    flatPullback k f n (pushforward g b) = pushforward g' (flatPullback k f' n b) := by
+  obtain ⟨β, rfl⟩ := cycleClass_surjective b
+  simp only [flatPullback_cycleClass, pushforward_cycleClass]
+  refine congrArg cycleClass (Subtype.ext ?_)
+  rw [coe_cyclesPullback, coe_cyclesPushforward, coe_cyclesPushforward, coe_cyclesPullback,
+    AlgebraicCycle.map_height_pullback_of_isClosedImmersion H]
+
+end ChowGroup
+
+end ChowGroup
+
+end RatEquiv
 
 end Chow
 

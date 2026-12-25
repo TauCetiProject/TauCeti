@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.LinearAlgebra.Quotient.Lift
 
 /-!
 # Products on the cohomology of cochain complexes of modules
@@ -29,7 +30,10 @@ intertwine two such products intertwine the products on cohomology
 up to coboundaries on cocycles, as provided by a cochain homotopy
 (`TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂_of_sub_mem_range`). Associativity up
 to coboundaries on cocycles, as provided by an associativity homotopy, is enough for associativity
-on cohomology (`TauCeti.CochainComplex.moduleCatHomologyMap₂_assoc_of_sub_mem_range`).
+on cohomology (`TauCeti.CochainComplex.moduleCatHomologyMap₂_assoc_of_sub_mem_range`), and
+commutativity up to coboundaries on cocycles, as provided by a commutativity homotopy such as
+Steenrod's cup-one product, for commutativity on cohomology
+(`TauCeti.CochainComplex.moduleCatHomologyMap₂_comm_of_sub_mem_range`).
 
 Connecting maps of short exact sequences are derivations of compatible products
 (`TauCeti.CochainComplex.δ_moduleCatHomologyMap₂`). If a product of the middle terms of three
@@ -65,6 +69,8 @@ multiplicatively filtered complex `K`, which is the connecting map of the sequen
   to coboundaries on cocycles.
 * `TauCeti.CochainComplex.moduleCatHomologyMap₂_comm`: two products of cochains related by
   `μ' b a = c • μ a b` induce products on cohomology related in the same way.
+* `TauCeti.CochainComplex.moduleCatHomologyMap₂_comm_of_sub_mem_range`: so does that relation up
+  to coboundaries on cocycles.
 * `TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂`: naturality under cochain maps
   intertwining the products.
 * `TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂_of_sub_mem_range`: so does naturality
@@ -168,50 +174,22 @@ private lemma homologyπ_moduleCatCyclesMap₂_toCycles_right {p q n : ℕ} (h :
   · rw [K₂.toCycles_eq_zero hiq]
     simp
 
-/-- The product with a fixed cocycle on the left, on cohomology. -/
-private def moduleCatHomologyMap₂Left (p q n : ℕ) (h : p + q = n) (a : K₁.cycles p) :
-    K₂.homology q ⟶ K₀.homology n :=
-  (CokernelCofork.IsColimit.desc' (K₂.homologyIsCokernel _ q rfl)
-    (ModuleCat.ofHom (moduleCatCyclesMap₂ μ hμ p q n h a) ≫ K₀.homologyπ n) (by
-      ext y
-      exact homologyπ_moduleCatCyclesMap₂_toCycles_right μ hμ h a _ y)).val
-
-private lemma moduleCatHomologyMap₂Left_homologyπ (p q n : ℕ) (h : p + q = n) (a : K₁.cycles p)
-    (b : K₂.cycles q) :
-    (moduleCatHomologyMap₂Left μ hμ p q n h a).hom ((K₂.homologyπ q).hom b) =
-      (K₀.homologyπ n).hom (moduleCatCyclesMap₂ μ hμ p q n h a b) :=
-  ConcreteCategory.congr_hom (CokernelCofork.IsColimit.desc' (K₂.homologyIsCokernel _ q rfl)
-    (ModuleCat.ofHom (moduleCatCyclesMap₂ μ hμ p q n h a) ≫ K₀.homologyπ n) _).property b
-
-/-- The product on the left with a cocycle, on cohomology, as a linear function of the cocycle. -/
-private def moduleCatHomologyMap₂Cycles (p q n : ℕ) (h : p + q = n) :
-    K₁.cycles p ⟶ ModuleCat.of R (K₂.homology q →ₗ[R] K₀.homology n) :=
-  ModuleCat.ofHom (X := K₁.cycles p)
-    { toFun a := (moduleCatHomologyMap₂Left μ hμ p q n h a).hom
-      map_add' a a' := LinearMap.ext fun β ↦ by
-        obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
-        simp only [moduleCatHomologyMap₂Left_homologyπ, map_add, LinearMap.add_apply]
-      map_smul' r a := LinearMap.ext fun β ↦ by
-        obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
-        simp only [moduleCatHomologyMap₂Left_homologyπ, LinearMap.smul_apply, RingHom.id_apply]
-        rw [map_smul, LinearMap.smul_apply, map_smul] }
-
-private lemma toCycles_comp_moduleCatHomologyMap₂Cycles (p q n : ℕ) (h : p + q = n) :
-    K₁.toCycles ((ComplexShape.up ℕ).prev p) p ≫ moduleCatHomologyMap₂Cycles μ hμ p q n h = 0 := by
-  ext y : 2
-  refine LinearMap.ext fun β ↦ ?_
-  obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
-  exact (moduleCatHomologyMap₂Left_homologyπ μ hμ p q n h _ b).trans
-    (homologyπ_moduleCatCyclesMap₂_toCycles_left μ hμ h _ y b)
-
 /-- **The product on cohomology** `Hᵖ(K₁) × H^q(K₂) → Hⁿ(K₀)`, `p + q = n`, of a family of products
 of cochains obeying the Leibniz rule: the class of the product of representing cocycles
 (`TauCeti.CochainComplex.moduleCatHomologyMap₂_homologyπ`). -/
 def moduleCatHomologyMap₂ (p q n : ℕ) (h : p + q = n) :
     K₁.homology p →ₗ[R] K₂.homology q →ₗ[R] K₀.homology n :=
-  (CokernelCofork.IsColimit.desc' (K₁.homologyIsCokernel _ p rfl)
-    (moduleCatHomologyMap₂Cycles μ hμ p q n h)
-    (toCycles_comp_moduleCatHomologyMap₂Cycles μ hμ p q n h)).val.hom
+  LinearMap.liftOfSurjective₂ (K₁.homologyπ p).hom (K₁.moduleCat_homologyπ_surjective p)
+    (K₂.homologyπ q).hom (K₂.moduleCat_homologyπ_surjective q)
+    ((moduleCatCyclesMap₂ μ hμ p q n h).compr₂ (K₀.homologyπ n).hom)
+    (by
+      intro a ha
+      obtain ⟨y, rfl⟩ := (K₁.moduleCat_homologyπ_eq_zero_iff rfl a).1 ha
+      exact LinearMap.ext fun b ↦ homologyπ_moduleCatCyclesMap₂_toCycles_left μ hμ h _ y b)
+    (by
+      intro b hb
+      obtain ⟨y, rfl⟩ := (K₂.moduleCat_homologyπ_eq_zero_iff rfl b).1 hb
+      exact LinearMap.ext fun a ↦ homologyπ_moduleCatCyclesMap₂_toCycles_right μ hμ h a _ y)
 
 /-- **The product on classes**: the product of the classes of two cocycles is the class of their
 product. -/
@@ -220,11 +198,7 @@ theorem moduleCatHomologyMap₂_homologyπ (p q n : ℕ) (h : p + q = n) (a : K�
     (b : K₂.cycles q) :
     moduleCatHomologyMap₂ μ hμ p q n h ((K₁.homologyπ p).hom a) ((K₂.homologyπ q).hom b) =
       (K₀.homologyπ n).hom (moduleCatCyclesMap₂ μ hμ p q n h a b) := by
-  have hfac := ConcreteCategory.congr_hom (CokernelCofork.IsColimit.desc'
-    (K₁.homologyIsCokernel _ p rfl) (moduleCatHomologyMap₂Cycles μ hμ p q n h)
-    (toCycles_comp_moduleCatHomologyMap₂Cycles μ hμ p q n h)).property a
-  rw [moduleCatHomologyMap₂, ← moduleCatHomologyMap₂Left_homologyπ]
-  exact LinearMap.congr_fun hfac _
+  rw [moduleCatHomologyMap₂, LinearMap.liftOfSurjective₂_apply, LinearMap.compr₂_apply]
 
 /-- **The product on classes of elements**: the product of the classes of two cocycles given as
 elements of the cochain modules is the class of their product. -/
@@ -377,6 +351,26 @@ variable
         (-1 : ℤ) ^ p • μ' p (q + 1) (n + 1) ((Nat.add_succ p q).trans (congrArg Nat.succ h)) b
           ((K₁.d q (q + 1)).hom a))
 
+/-- **Commutativity on cohomology, up to coboundaries.** If products of cochains
+`μ : K₁ × K₂ → K₀` and `μ' : K₂ × K₁ → K₀` are such that, for all cocycles `a` of degree `p` and
+`b` of degree `q`, the difference `μ' b a - c • μ a b` is a coboundary `d x`, then the induced
+products on cohomology satisfy `μ' β α = c • μ α β` on classes of the same degrees. This is the
+case when the two products are related by a cochain homotopy `H` of degree `-1`, such as
+Steenrod's cup-one product for the cup product, with `c = (-1) ^ (p q)`. The coboundary may be
+taken from any degree `k`; the differential `d k n` vanishes unless `k + 1 = n`. -/
+theorem moduleCatHomologyMap₂_comm_of_sub_mem_range {p q n : ℕ} (k : ℕ) (h : p + q = n) (c : R)
+    (hcomm : ∀ (a : K₁.X p) (b : K₂.X q), (K₁.d p (p + 1)).hom a = 0 →
+      (K₂.d q (q + 1)).hom b = 0 →
+      μ' q p n ((add_comm q p).trans h) b a - c • μ p q n h a b ∈ LinearMap.range (K₀.d k n).hom)
+    (α : K₁.homology p) (β : K₂.homology q) :
+    moduleCatHomologyMap₂ μ' hμ' q p n ((add_comm q p).trans h) β α =
+      c • moduleCatHomologyMap₂ μ hμ p q n h α β := by
+  obtain ⟨a, rfl⟩ := K₁.moduleCat_homologyπ_surjective p α
+  obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
+  obtain ⟨x, hx⟩ := hcomm ((K₁.iCycles p).hom a) ((K₂.iCycles q).hom b) (by simp) (by simp)
+  simp only [moduleCatHomologyMap₂_homologyπ, ← map_smul]
+  exact K₀.moduleCat_homologyπ_eq_of_iCycles_sub_eq_d x (by simp [hx])
+
 /-- **Commutativity on cohomology.** If products of cochains `μ : K₁ × K₂ → K₀` and
 `μ' : K₂ × K₁ → K₀` satisfy `μ' b a = c • μ a b` on cochains `a` of degree `p` and `b` of degree
 `q`, then the induced products on cohomology satisfy `μ' β α = c • μ α β` on classes of the same
@@ -386,13 +380,9 @@ theorem moduleCatHomologyMap₂_comm {p q n : ℕ} (h : p + q = n) (c : R)
       μ' q p n ((add_comm q p).trans h) b a = c • μ p q n h a b)
     (α : K₁.homology p) (β : K₂.homology q) :
     moduleCatHomologyMap₂ μ' hμ' q p n ((add_comm q p).trans h) β α =
-      c • moduleCatHomologyMap₂ μ hμ p q n h α β := by
-  obtain ⟨a, rfl⟩ := K₁.moduleCat_homologyπ_surjective p α
-  obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
-  simp only [moduleCatHomologyMap₂_homologyπ, ← map_smul]
-  congr 1
-  apply K₀.moduleCat_iCycles_injective
-  simp [hcomm]
+      c • moduleCatHomologyMap₂ μ hμ p q n h α β :=
+  moduleCatHomologyMap₂_comm_of_sub_mem_range μ hμ μ' hμ' n h c
+    (fun a b _ _ ↦ by simp [hcomm]) α β
 
 end Comm
 

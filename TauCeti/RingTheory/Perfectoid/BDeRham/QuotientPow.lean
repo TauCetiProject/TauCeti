@@ -44,6 +44,8 @@ its Fontaine kernel.
   `TauCeti.fontaineThickeningMap_bDeRhamPlusQuotientPowAlgEquiv`: naturality with respect to a
   ring homomorphism `f : R →+* S`, acting through `bDeRhamPlusMap p f` and
   `fontaineThickeningMap p n f`.
+* `TauCeti.evalₐ_eq_of_sub_mem_ker_fontaineThetaBDeRhamPlus_pow`: elements congruent modulo the
+  `n`-th power of Fontaine's kernel agree in the `n`-th Fontaine thickening.
 
 ## References
 
@@ -144,5 +146,37 @@ theorem fontaineThickeningMap_bDeRhamPlusQuotientPowAlgEquiv
   simp [evalₐ_bDeRhamPlusMap]
 
 end Naturality
+
+section Congruence
+
+variable {R : Type*} [CommRing R] (p : ℕ) [Fact p.Prime]
+  [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
+
+/-- Elements of `BDeRhamPlus R p` congruent modulo the `n`-th power of Fontaine's kernel have the
+same image in the `n`-th Fontaine thickening. -/
+theorem evalₐ_eq_of_sub_mem_ker_fontaineThetaBDeRhamPlus_pow {n : ℕ} {x y : BDeRhamPlus R p}
+    (h : x - y ∈ RingHom.ker (fontaineThetaBDeRhamPlus R p) ^ n) :
+    AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n x =
+      AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n y := by
+  -- `BDeRhamPlus R p` is by definition the adic completion on which `evalₐ` is defined.
+  let e : BDeRhamPlus R p →+* fontaineThickening R p n :=
+    (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n).toRingHom
+  suffices e (x - y) = 0 by rwa [map_sub, sub_eq_zero] at this
+  rcases eq_or_ne n 0 with rfl | hn
+  · obtain ⟨z, hz⟩ := Ideal.Quotient.mk_surjective (e (x - y))
+    rw [← hz, Ideal.Quotient.eq_zero_iff_mem, pow_zero, Ideal.one_eq_top]
+    exact Submodule.mem_top
+  have hle : (RingHom.ker (fontaineThetaBDeRhamPlus R p)).map e ≤
+      RingHom.ker (fontaineThickeningProj R p n hn) :=
+    Ideal.map_le_iff_le_comap.mpr fun z hz ↦ by
+      rw [RingHom.mem_ker] at hz
+      rw [Ideal.mem_comap, RingHom.mem_ker]
+      -- Unfolding `e` leaves the coercion of `AlgHom.toRingHom`, which applies the `AlgHom`.
+      simp only [e]
+      exact (fontaineThickeningProj_evalₐ p n hn z).trans hz
+  have h' := Ideal.pow_right_mono hle n (Ideal.map_pow e _ n ▸ Ideal.mem_map_of_mem e h)
+  rwa [ker_fontaineThickeningProj_pow_eq_bot, Ideal.mem_bot] at h'
+
+end Congruence
 
 end TauCeti

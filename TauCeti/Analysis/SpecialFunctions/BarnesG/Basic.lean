@@ -42,7 +42,8 @@ holds as an identity of entire functions on all of `ℂ`.
 
 ## Main definitions
 
-* `TauCeti.barnesG`: the Barnes `G`-function on `ℂ`, defined by its canonical Weierstrass product.
+* `TauCeti.barnesG`: the Barnes `G`-function on `ℂ`, defined by its canonical Weierstrass product
+  (`TauCeti.barnesG_def`; `TauCeti.barnesG_add_one_eq_tprod` writes it at `w + 1`).
 
 ## Main results
 
@@ -53,6 +54,7 @@ holds as an identity of entire functions on all of `ℂ`.
   precisely at `-n` (`n : ℕ`), with analytic order `n + 1` at `-n`.
 * `TauCeti.logDeriv_barnesG_one`, `TauCeti.logDeriv_barnesG_add_one`: logarithmic derivative of
   `barnesG` at `1` and away from the nonpositive integers.
+* `TauCeti.deriv_barnesG_one`, `TauCeti.hasDerivAt_barnesG_one`: `G'(1) = log(2π) / 2 - 1 / 2`.
 * `TauCeti.barnesG_one`, `TauCeti.barnesG_two`, `TauCeti.inv_Gamma_mul_barnesG_add_one`,
   `TauCeti.barnesG_add_one`: normalization and the Gamma recurrence, both in pole-cleared entire
   form on all of `ℂ` and in standard form for every nonzero `z : ℂ`.
@@ -65,7 +67,9 @@ holds as an identity of entire functions on all of `ℂ`.
 
 * E. W. Barnes, *The theory of the G-function*, Quart. J. Pure Appl. Math. **31** (1900), 264–314.
 * E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, 4th ed., §12.14.
-* [NIST DLMF, §5.17](https://dlmf.nist.gov/5.17).
+* [NIST DLMF, §5.17](https://dlmf.nist.gov/5.17), equations 5.17.1–5.17.3.
+* V. S. Adamchik, *Contributions to the theory of the Barnes function*, arXiv:math/0308086,
+  the canonical product (20) and Proposition 3.1.
 -/
 
 public section
@@ -92,6 +96,13 @@ theorem barnesG_def (z : ℂ) :
         Complex.exp (-(w * (w + 1)) / 2 - Real.eulerMascheroniConstant * w ^ 2 / 2) *
         ∏' k : ℕ, (1 + w / (k + 1)) ^ (k + 1) * Complex.exp (-w + w ^ 2 / (2 * (k + 1))) :=
   (rfl)
+
+/-- The canonical Weierstrass product of `barnesG`, written at `w + 1` (DLMF 5.17.3). -/
+theorem barnesG_add_one_eq_tprod (w : ℂ) :
+    barnesG (w + 1) = (2 * Real.pi : ℂ) ^ (w / 2) *
+      Complex.exp (-(w * (w + 1)) / 2 - Real.eulerMascheroniConstant * w ^ 2 / 2) *
+      ∏' k : ℕ, (1 + w / (k + 1)) ^ (k + 1) * Complex.exp (-w + w ^ 2 / (2 * (k + 1))) := by
+  simp only [barnesG_def, add_sub_cancel_right]
 
 private noncomputable def barnesPrefactor (w : ℂ) : ℂ :=
   (2 * Real.pi : ℂ) ^ (w / 2) *
@@ -586,6 +597,13 @@ theorem deriv_barnesG_one :
     deriv barnesG 1 = (Real.log (2 * Real.pi) : ℂ) / 2 - 1 / 2 := by
   have h := logDeriv_barnesG_one
   rwa [logDeriv_apply, barnesG_one, div_one] at h
+
+/-- `barnesG` has derivative `log(2π) / 2 - 1 / 2` at `1`. The formula of
+`logDeriv_barnesG_add_one` excludes `z = 0`: there `z * Complex.digamma z` is `0` for Mathlib's
+totalized `digamma`, not its limit `-1`, and the formula would give `log(2π) / 2 + 1 / 2`. -/
+theorem hasDerivAt_barnesG_one :
+    HasDerivAt barnesG ((Real.log (2 * Real.pi) : ℂ) / 2 - 1 / 2) 1 :=
+  deriv_barnesG_one ▸ (differentiable_barnesG 1).hasDerivAt
 
 /-- Away from the nonpositive integers, `logDeriv barnesG (z + 1)` equals
 `log(2π) / 2 + 1 / 2 - z + z * digamma z`. -/
