@@ -5,21 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.GroupWithZero.Action.Regular
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
-public import Mathlib.CategoryTheory.Limits.ConcreteCategory.Filtered
 public import TauCeti.Algebra.Homology.DieudonneComplex.Basic
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Colimits of Dieudonné complexes
 
 Colimits of Dieudonné complexes are computed on the underlying cochain complexes: the Frobenius
 maps of the terms of a diagram induce a Frobenius on the colimit of the underlying diagram of
-cochain complexes, and the result is a colimit of Dieudonné complexes. For filtered diagrams the
-elements of the colimit are described as usual: each comes from some term of the diagram, and two
-elements of a term agree in the colimit iff they agree in a later term. A filtered colimit of
-`p`-torsion-free Dieudonné complexes is therefore `p`-torsion-free.
+cochain complexes, and the result is a colimit of Dieudonné complexes. Statements about elements of
+filtered colimits of complexes, such as `HomologicalComplex.isColimit_exists_rep`, therefore apply
+to Dieudonné complexes through the forgetful functor.
 
 The case of sequences is used to construct the saturation of a Dieudonné complex.
 
@@ -29,17 +25,11 @@ The case of sequences is used to construct the saturation of a Dieudonné comple
   abelian groups have.
 * `TauCeti.DieudonneComplex.preservesColimitsOfShape_forget`: the forgetful functor to cochain
   complexes preserves them.
-* `TauCeti.DieudonneComplex.isColimit_exists_rep` and
-  `TauCeti.DieudonneComplex.isColimit_ι_eq_iff`: elements of a filtered colimit.
-* `TauCeti.DieudonneComplex.isSMulRegular_of_isColimit`: a filtered colimit of `p`-torsion-free
-  Dieudonné complexes is `p`-torsion-free.
-* `TauCeti.DieudonneComplex.isColimit_exists_rep_mem_decalageAddSubgroup`: an element of a
-  filtered colimit whose differential is divisible by `p` comes from such an element of a term.
 -/
 
 public section
 
-open CategoryTheory Limits CochainComplex
+open CategoryTheory Limits
 
 universe w v u
 
@@ -139,62 +129,6 @@ instance preservesColimitsOfShape_forget [HasColimitsOfShape J AddCommGrpCat.{u}
     PreservesColimitsOfShape J (forget.{u} p) where
   preservesColimit {G} := preservesColimit_of_preserves_colimit_cocone
     (isColimitColimitCocone (colimit.isColimit (G ⋙ forget p))) (colimit.isColimit (G ⋙ forget p))
-
-section Elements
-
-variable [IsFiltered J] [HasColimitsOfShape J AddCommGrpCat.{u}]
-  [PreservesColimitsOfShape J (CategoryTheory.forget AddCommGrpCat.{u})]
-  {c : Cocone G} (hc : IsColimit c)
-
-include hc
-
-omit [IsFiltered J] in
-/-- If the forgetful functor from abelian groups to types preserves colimits of shape `J`, for
-instance for small filtered `J`, then every element of a colimit of Dieudonné complexes of shape `J`
-comes from a term of the diagram. -/
-lemma isColimit_exists_rep {n : ℤ} (x : c.pt.X n) :
-    ∃ (j : J) (y : (G.obj j).X n), ((c.ι.app j).hom.f n).hom y = x :=
-  Concrete.isColimit_exists_rep _
-    (isColimitOfPreserves (forget p ⋙ HomologicalComplex.eval AddCommGrpCat.{u} (.up ℤ) n) hc) x
-
-/-- Two elements of a term of a filtered diagram of Dieudonné complexes agree in the colimit iff
-they agree in a later term. -/
-lemma isColimit_ι_eq_iff {j : J} {n : ℤ} (x y : (G.obj j).X n) :
-    ((c.ι.app j).hom.f n).hom x = ((c.ι.app j).hom.f n).hom y ↔
-      ∃ (k : J) (f : j ⟶ k), ((G.map f).hom.f n).hom x = ((G.map f).hom.f n).hom y :=
-  (isColimitOfPreserves
-    (forget p ⋙ HomologicalComplex.eval AddCommGrpCat.{u} (.up ℤ) n) hc).eq_iff' x y
-
-/-- A filtered colimit of `p`-torsion-free Dieudonné complexes is `p`-torsion-free. -/
-lemma isSMulRegular_of_isColimit (hG : ∀ j n, IsSMulRegular ((G.obj j).X n) p) (n : ℤ) :
-    IsSMulRegular (c.pt.X n) p := by
-  refine .of_right_eq_zero_of_smul fun x hx ↦ ?_
-  obtain ⟨j, x, rfl⟩ := isColimit_exists_rep hc x
-  rw [← map_nsmul, ← map_zero ((c.ι.app j).hom.f n).hom, isColimit_ι_eq_iff hc] at hx
-  obtain ⟨k, f, hf⟩ := hx
-  rw [← map_zero ((c.ι.app j).hom.f n).hom, isColimit_ι_eq_iff hc]
-  exact ⟨k, f, hG k n (by simpa using hf)⟩
-
-/-- An element of a filtered colimit of Dieudonné complexes whose differential is divisible by `p`
-comes from an element of some term whose differential is divisible by `p`. -/
-lemma isColimit_exists_rep_mem_decalageAddSubgroup {n : ℤ} {x : c.pt.X n}
-    (hx : x ∈ decalageAddSubgroup c.pt.toCochainComplex p n) :
-    ∃ (j : J) (y : (G.obj j).X n), y ∈ decalageAddSubgroup (G.obj j).toCochainComplex p n ∧
-      ((c.ι.app j).hom.f n).hom y = x := by
-  have hw {i j : J} (f : i ⟶ j) (m : ℤ) (y : (G.obj i).X m) :
-      ((c.ι.app j).hom.f m).hom (((G.map f).hom.f m).hom y) = ((c.ι.app i).hom.f m).hom y :=
-    ConcreteCategory.congr_hom (HomologicalComplex.congr_hom (congrArg Hom.hom (c.w f)) m) y
-  obtain ⟨z, hz⟩ := (mem_decalageAddSubgroup_iff _ _).1 hx
-  obtain ⟨i, x, rfl⟩ := isColimit_exists_rep hc x
-  obtain ⟨j, z, rfl⟩ := isColimit_exists_rep hc z
-  -- The relation `p • z = d x` holds after moving `x` and `z` to a common later term `k`.
-  rw [← hw (IsFiltered.leftToMax i j) n x, ← hw (IsFiltered.rightToMax i j) (n + 1) z,
-    HomologicalComplex.Hom.comm_apply, ← map_nsmul, isColimit_ι_eq_iff hc] at hz
-  obtain ⟨k, f, hf⟩ := hz
-  rw [map_nsmul, ← HomologicalComplex.Hom.comm_apply] at hf
-  exact ⟨k, _, (mem_decalageAddSubgroup_iff _ _).2 ⟨_, hf⟩, (hw f n _).trans (hw _ n x)⟩
-
-end Elements
 
 end DieudonneComplex
 

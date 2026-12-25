@@ -77,6 +77,11 @@ lemma decalage_F_apply {n : ℤ} (x : (M.decalage hM).X n) :
       congrArg Subtype.val (normalizedDecalageMap_f_apply hM _ _ n x)
     _ = (M.F n).hom x.val := toNormalizedDecalage_f_apply M hM n x.val
 
+/-- The differential of `E_p(M)` multiplied by `p` is the differential of `M`. -/
+lemma smul_decalage_d (i j : ℤ) (x : (M.decalage hM).X i) :
+    p • Subtype.val (((M.decalage hM).d i j).hom x) = (M.d i j).hom x.val :=
+  smul_normalizedDecalage_d hM i j x
+
 /-- The normalized décalage of a `p`-torsion-free Dieudonné complex is `p`-torsion-free. -/
 lemma isSMulRegular_decalage (n : ℤ) : IsSMulRegular ((M.decalage hM).X n) p :=
   isSMulRegular_normalizedDecalage hM n
@@ -132,6 +137,11 @@ noncomputable def decalageMap (f : M ⟶ N) : M.decalage hM ⟶ N.decalage hN wh
 lemma decalageMap_hom (f : M ⟶ N) :
     (decalageMap hM hN f).hom = normalizedDecalageMap hM hN f.hom :=
   (rfl)
+
+/-- The underlying element of `E_p(f) x` is `f x`. -/
+lemma decalageMap_f_apply (f : M ⟶ N) {n : ℤ} (x : (M.decalage hM).X n) :
+    Subtype.val (((decalageMap hM hN f).hom.f n).hom x) = (f.hom.f n).hom x.val :=
+  normalizedDecalageMap_f_apply hM hN f.hom n x
 
 @[simp]
 lemma decalageMap_id : decalageMap hM hM (𝟙 M) = 𝟙 _ :=

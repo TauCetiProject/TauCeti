@@ -322,6 +322,11 @@ variable (p) in
 abbrev Saturated : Type (u + 1) :=
   ObjectProperty.FullSubcategory (IsSaturated (M := ·) : ObjectProperty (DieudonneComplex.{u} p))
 
+/-- Being saturated is invariant under isomorphism of Dieudonné complexes. -/
+instance : ObjectProperty.IsClosedUnderIsomorphisms
+    (IsSaturated (M := ·) : ObjectProperty (DieudonneComplex.{u} p)) where
+  of_iso e hM := hM.of_iso e
+
 variable (p) in
 /-- The inclusion of saturated Dieudonné complexes into all Dieudonné complexes. -/
 abbrev saturatedInclusion : Saturated.{u} p ⥤ DieudonneComplex.{u} p :=

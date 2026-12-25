@@ -12,6 +12,8 @@ public import TauCeti.Algebra.Homology.DieudonneComplex.Colimits
 public import TauCeti.Algebra.Homology.DieudonneComplex.Decalage
 public import TauCeti.Algebra.Homology.DieudonneComplex.TorsionFreeQuotient
 import TauCeti.Algebra.Category.Grp.FilteredColimits
+import TauCeti.Algebra.Homology.CochainComplex.NormalizedDecalage.Colimits
+import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
 import TauCeti.CategoryTheory.ObjectProperty.Reflective
 
 /-!
@@ -173,10 +175,15 @@ variable (hc : IsColimit c)
 
 include hc
 
+/-- Every element of the colimit comes from an iterated décalage. -/
+private lemma exists_stageι_eq {n : ℤ} (z : c.pt.X n) :
+    ∃ (k : ℕ) (x : (M.iteratedDecalage hM k).val.X n), ((stageι c k).hom.f n).hom x = z :=
+  HomologicalComplex.isColimit_exists_rep (isColimitOfPreserves (forget p) hc) z
+
 private lemma stageι_f_apply_eq_zero_iff (k : ℕ) {n : ℤ} (x : (M.iteratedDecalage hM k).val.X n) :
     ((stageι c k).hom.f n).hom x = 0 ↔
       ∃ m, (⇑((M.iteratedDecalage hM k).val.F n).hom)^[m] x = 0 := by
-  have h := isColimit_ι_eq_iff hc (j := k) x 0
+  have h := HomologicalComplex.isColimit_ι_eq_iff (isColimitOfPreserves (forget p) hc) (j := k) x 0
   rw [map_zero] at h
   refine h.trans ⟨fun ⟨j, f, hf⟩ ↦ ?_, fun ⟨m, hm⟩ ↦
     ⟨k + m, homOfLE (Nat.le_add_right k m), ?_⟩⟩
@@ -187,14 +194,16 @@ private lemma stageι_f_apply_eq_zero_iff (k : ℕ) {n : ℤ} (x : (M.iteratedDe
 /-- The colimit of the iterated normalized décalages of a `p`-torsion-free Dieudonné complex is
 saturated. -/
 lemma isSaturated_of_isColimit_decalageSequence : c.pt.IsSaturated := by
-  refine ⟨isSMulRegular_of_isColimit hc fun k ↦ (M.iteratedDecalage hM k).property, fun n ↦
-    (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_, fun n z hz ↦ ?_⟩
-  · obtain ⟨k, x, rfl⟩ := isColimit_exists_rep hc z
+  have hc' := isColimitOfPreserves (forget p) hc
+  refine ⟨fun n ↦ HomologicalComplex.isSMulRegular_of_isColimit hc' fun k ↦
+    (M.iteratedDecalage hM k).property n, fun n ↦
+      (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_, fun n z hz ↦ ?_⟩
+  · obtain ⟨k, x, rfl⟩ := exists_stageι_eq hc z
     obtain ⟨m, hm⟩ := (stageι_f_apply_eq_zero_iff hc k _).1
       (((stageι c k).comm_F_apply n x).trans hz)
     exact (stageι_f_apply_eq_zero_iff hc k x).2
       ⟨m + 1, (Function.iterate_succ_apply _ _ _).trans hm⟩
-  · obtain ⟨k, x, hx, rfl⟩ := isColimit_exists_rep_mem_decalageAddSubgroup hc hz
+  · obtain ⟨k, x, hx, rfl⟩ := isColimit_exists_rep_mem_decalageAddSubgroup hc' hz
     exact ⟨((stageι c (k + 1)).hom.f n).hom ⟨x, hx⟩, F_stageι_succ_apply c k ⟨x, hx⟩⟩
 
 /-- An element of `M` vanishes in the colimit of the iterated normalized décalages iff it is
@@ -208,7 +217,7 @@ image of `M` by a power of the Frobenius. -/
 lemma exists_decalageSequenceι_eq_F_iterate {n : ℤ} (z : c.pt.X n) :
     ∃ (k : ℕ) (x : M.X n),
       ((decalageSequenceι c).hom.f n).hom x = (⇑(c.pt.F n).hom)^[k] z := by
-  obtain ⟨k, x, rfl⟩ := isColimit_exists_rep hc z
+  obtain ⟨k, x, rfl⟩ := exists_stageι_eq hc z
   refine ⟨k, ?_⟩
   induction k with
   | zero => exact ⟨x, rfl⟩
@@ -353,13 +362,6 @@ lemma saturationHomEquiv_symm_apply (hK : K.IsSaturated) (f : M ⟶ K) :
     (saturationHomEquiv hK).symm f = saturationDesc hK f :=
   (rfl)
 
-/-- The canonical morphism `M ⟶ Sat(M)` is an isomorphism iff `M` is saturated. -/
-lemma isIso_toSaturation_iff : IsIso M.toSaturation ↔ M.IsSaturated := by
-  refine ⟨fun _ ↦ M.isSaturated_saturation.of_iso (asIso M.toSaturation).symm, fun hM ↦
-    ⟨saturationDesc hM (𝟙 M), toSaturation_comp_saturationDesc hM _,
-      saturation_hom_ext M.isSaturated_saturation.injective_F ?_⟩⟩
-  rw [toSaturation_comp_saturationDesc_assoc, Category.id_comp, Category.comp_id]
-
 variable (M) in
 /-- For a `p`-torsion-free Dieudonné complex `M`, the saturation `Sat(M)` is the colimit of the
 sequence `M ⟶ E_p(M) ⟶ E_p(E_p(M)) ⟶ ⋯`. -/
@@ -467,6 +469,11 @@ noncomputable def saturationAdjunction :
 lemma saturationAdjunction_unit_app (M : DieudonneComplex.{u} p) :
     (saturationAdjunction p).unit.app M = M.toSaturation :=
   ObjectProperty.adjunctionOfBijectiveComp_unit_app (toSaturationNatTrans p) _ _ M
+
+/-- The canonical morphism `M ⟶ Sat(M)` is an isomorphism iff `M` is saturated. -/
+lemma isIso_toSaturation_iff : IsIso M.toSaturation ↔ M.IsSaturated := by
+  rw [← saturationAdjunction_unit_app]
+  exact ObjectProperty.isIso_unit_app_iff (saturationAdjunction p) M
 
 @[simp]
 lemma saturationAdjunction_counit_app_hom (K : Saturated.{u} p) :
