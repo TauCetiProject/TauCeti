@@ -34,6 +34,9 @@ the origin, and surjectivity onto a finite-dimensional space is an open conditio
 
 ## Main results
 
+* `TauCeti.eventually_mulInvariantLocalMul_zero_left`,
+  `TauCeti.eventually_mulInvariantLocalMul_zero_right`, `TauCeti.mulInvariantLocalMul_zero_zero`:
+  the origin is a two-sided identity of the local group law near the origin.
 * `TauCeti.exists_isOpen_mulInvariantLocalMul`: on an open neighbourhood of the origin the local
   group law is smooth, has surjective derivative, and exponentiates to the product of the
   exponentials.
@@ -71,6 +74,27 @@ theorem mulInvariantLocalMul_def (p : E × E) :
         (mulInvariantExp (I := I) (G := G) p.1 * mulInvariantExp (I := I) (G := G) p.2) :=
   (rfl)
 
+/-- The origin is a left identity of the local group law near the origin: `0 ∗ y = y`. -/
+theorem eventually_mulInvariantLocalMul_zero_left :
+    ∀ᶠ y in 𝓝 (0 : E), mulInvariantLocalMul I G (0, y) = y := by
+  have hexp0 : mulInvariantExp (I := I) (G := G) (0 : E) = 1 := mulInvariantExp_zero
+  filter_upwards [eventually_mulInvariantLog_exp (I := I) (G := G)] with y hy
+  simp only [mulInvariantLocalMul_def, hexp0, one_mul]
+  exact hy
+
+/-- The origin is a right identity of the local group law near the origin: `x ∗ 0 = x`. -/
+theorem eventually_mulInvariantLocalMul_zero_right :
+    ∀ᶠ x in 𝓝 (0 : E), mulInvariantLocalMul I G (x, 0) = x := by
+  have hexp0 : mulInvariantExp (I := I) (G := G) (0 : E) = 1 := mulInvariantExp_zero
+  filter_upwards [eventually_mulInvariantLog_exp (I := I) (G := G)] with x hx
+  simp only [mulInvariantLocalMul_def, hexp0, mul_one]
+  exact hx
+
+/-- The local group law sends the origin to the origin: `0 ∗ 0 = 0`. -/
+@[simp]
+theorem mulInvariantLocalMul_zero_zero : mulInvariantLocalMul I G ((0 : E), (0 : E)) = 0 :=
+  eventually_mulInvariantLocalMul_zero_left.self_of_nhds
+
 /-- Near the origin the local group law is smooth, has surjective derivative, and exponentiates to
 the product of the exponentials. -/
 theorem exists_isOpen_mulInvariantLocalMul :
@@ -98,10 +122,8 @@ theorem exists_isOpen_mulInvariantLocalMul :
   -- `0 ∗ y = y` near `0`; surjectivity of the derivative is an open condition.
   have hD0 : (fderiv ℝ (mulInvariantLocalMul I G) ((0 : E), (0 : E))).comp
       (ContinuousLinearMap.inr ℝ E E) = ContinuousLinearMap.id ℝ E := by
-    have hslice : (fun y : E ↦ mulInvariantLocalMul I G (0, y)) =ᶠ[𝓝 0] id := by
-      filter_upwards [eventually_mulInvariantLog_exp (I := I) (G := G)] with y hy
-      simp only [mulInvariantLocalMul_def, hexp0, one_mul]
-      exact hy
+    have hslice : (fun y : E ↦ mulInvariantLocalMul I G (0, y)) =ᶠ[𝓝 0] id :=
+      eventually_mulInvariantLocalMul_zero_left
     have hdiff : DifferentiableAt ℝ (mulInvariantLocalMul I G) ((0 : E), (0 : E)) :=
       (hsmooth.contDiffAt (hSopen.mem_nhds h0S)).differentiableAt (by simp)
     rw [← TauCeti.fderiv_slice_right hdiff, hslice.fderiv_eq, fderiv_id]
