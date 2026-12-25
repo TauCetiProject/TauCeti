@@ -13,10 +13,11 @@ import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Closed
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.EnergyCount
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.BrokenLimit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.WeaklyExact
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Regularity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.WeaklyExact
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Contractible
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.WeaklyExact
 import TauCeti.Geometry.Symplectic.Floer.Stationary
@@ -30,12 +31,15 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 Let `ω` be a nondegenerate two-form on a closed manifold `M` that is weakly exact, its integral over
 every sphere vanishing (`TauCeti.IsWeaklyExact`), as for the symplectic form of a closed
 symplectically aspherical manifold. Let `H_q` be smooth Hamiltonians of period one at the three ends
-`q` of `S = ℂ ∖ {0, 1}`, let `K` be the pair-of-pants perturbation built from them
-(`TauCeti.Floer.pairOfPantsPerturbation`), and let `J(z, ·)`, `z ∈ S`, be a smooth family of almost
-complex structures tamed by `ω` that does not depend on `s` far out on the ends. A **Floer pair of
-pants** with asymptotic loops `x_q` is a solution `u : S → M` of the Floer equation
-`(du - X_K)^{0,1} = 0` with finite energy, whose loops along every end `q` converge to `x_q`
-(`TauCeti.SmoothTwoForm.IsFloerPairOfPants`). This file studies the space of these maps
+`q` of `S = ℂ ∖ {0, 1}`, let `K` be a smooth perturbation on `S × M` which is `H_q(t) dt` far out on
+every end `q`, and let `J(z, ·)`, `z ∈ S`, be a smooth family of almost complex structures tamed by
+`ω` that does not depend on `s` far out on the ends. For instance, `K` is the pair-of-pants
+perturbation built from the `H_q` (`TauCeti.Floer.pairOfPantsPerturbation`), or a perturbation of it
+over a compact part of `S`, as used to achieve transversality.
+
+A **Floer pair of pants** with asymptotic loops `x_q` is a solution `u : S → M` of the Floer
+equation `(du - X_K)^{0,1} = 0` with finite energy, whose loops along every end `q` converge to
+`x_q` (`TauCeti.SmoothTwoForm.IsFloerPairOfPants`). This file studies the space of these maps
 (`TauCeti.SmoothTwoForm.floerPairOfPantsSpace`), with the compact-open topology of `C(S, M)`.
 
 All ends are read in the positive end charts `φ'_q` (`TauCeti.Floer.positiveEndChart`), where the
@@ -46,8 +50,9 @@ contractible.
 * **The ends.** The loops `x_q` are contractible one-periodic orbits of `H'_q`, also at the output,
   and the actions of the loops of `u` along the end `q` tend to `A(x_q)`.
 * **The energy.** The energy of `u` is `-∑_q A(x_q) - ∫_S R_K(u)`, where `R_K` is the curvature of
-  `K`. If `|H_q| ≤ B_q` it is at most `-∑_q A(x_q) + ∑_q B_q`. This bound is uniform on the
-  moduli space.
+  `K`. The integrals `∫_S R_K(u)` are at least `-C` for a constant `C` which does not depend on `u`,
+  so the energy is at most `-∑_q A(x_q) + C`, uniformly on the moduli space. For the pair-of-pants
+  perturbation of Hamiltonians with `|H_q| ≤ B_q` one can take `C = ∑_q B_q`.
 * **Convergence to broken configurations.** If the one-periodic orbits of the `H'_q` are
   nondegenerate, a sequence of Floer pairs of pants with asymptotic orbits `x_q` has a subsequence
   that converges locally uniformly on `S` to a Floer pair of pants, with asymptotic orbits `y_q`,
@@ -63,8 +68,8 @@ topological space, not as a manifold.
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
-* `IsFloerPairOfPants ω H J x u`: `u` is a Floer pair of pants with asymptotic loops `x`.
-* `floerPairOfPantsSpace ω H J x`: the set of these maps in `C(S, M)`.
+* `IsFloerPairOfPants ω K J x u`: `u` is a Floer pair of pants with asymptotic loops `x`.
+* `floerPairOfPantsSpace ω K J x`: the set of these maps in `C(S, M)`.
 
 ## Main results
 
@@ -82,6 +87,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `isCompact_floerPairOfPantsSpace` and
   `isCompact_floerPairOfPantsSpace_of_forall_notMem_Ioc`: compactness of the moduli space, if
   nothing can break off, and if there is an action gap.
+* `IsFloerPairOfPants.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le` and
+  `isCompact_floerPairOfPantsSpace_pairOfPantsPerturbation_of_forall_notMem_Ioc`: the energy bound
+  and compactness from an action gap for the pair-of-pants perturbation, with explicit constants.
 
 ## References
 
@@ -110,16 +118,16 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 /-- **Floer pairs of pants.** Let `S = ℂ ∖ {0, 1}`, read in real coordinates. The map
 `u : ℝ × ℝ → M` is a Floer pair of pants with asymptotic loops `x_q` at the three ends `q`, for the
-Hamiltonians `H_q` and the almost complex structures `J(z, ·)`, if on `S` it is `C¹`, solves the
-Floer equation `(du - X_K)^{0,1} = 0` of the pair-of-pants perturbation `K` of the `H_q`, and has
-finite energy, and if along every end the loops `t ↦ u(φ'_q(s, t))` converge to `x_q` as `s → ∞`,
-locally uniformly in `t`.
+perturbation `K` and the almost complex structures `J(z, ·)`, if on `S` it is `C¹`, solves the
+Floer equation `(du - X_K)^{0,1} = 0`, and has finite energy, and if along every end the loops
+`t ↦ u(φ'_q(s, t))` converge to `x_q` as `s → ∞`, locally uniformly in `t`.
 
 Every end is read in its positive end chart `φ'_q` (`TauCeti.Floer.positiveEndChart`), also the
-output end `∞`. So the loop `x_q` belongs to the end Hamiltonian `H'_q`
+output end `∞`. So if `K = H_q(t) dt` far out on the end `q`, as for
+`TauCeti.Floer.pairOfPantsPerturbation`, the loop `x_q` belongs to the end Hamiltonian `H'_q`
 (`TauCeti.Floer.positiveEndHamiltonian`): it is an orbit of `H_q` on the input ends `0` and `1`, and
 an orbit of `H_∞` run backwards on the output end. The values of `u` off `S` play no role. -/
-structure IsFloerPairOfPants (ω : SmoothTwoForm I M) (H : Puncture → ℝ → M → ℝ)
+structure IsFloerPairOfPants (ω : SmoothTwoForm I M) (K : ℂ → M → ℂ →L[ℝ] ℝ)
     (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)) (x : Puncture → ℝ → M)
     (u : ℝ × ℝ → M) : Prop where
   /-- The map is `C¹` on the pair of pants. -/
@@ -127,24 +135,24 @@ structure IsFloerPairOfPants (ω : SmoothTwoForm I M) (H : Puncture → ℝ → 
   /-- The map solves the Floer equation, `(du - X_K)^{0,1} = 0`, on the pair of pants. -/
   isComplexLinearMap : ∀ z ∈ thricePuncturedSphereReal,
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-      (ω.perturbedMFDeriv (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+      (ω.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I)
         u z).toLinearMap
   /-- The energy density is integrable over the pair of pants. -/
   integrableOn : IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) u)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u)
     thricePuncturedSphereReal
   /-- Along every end the loops converge to the loop of this end, locally uniformly in `t`. -/
   tendsto : ∀ q t, Tendsto (u ∘ positiveEndChart q) (atTop ×ˢ 𝓝 t) (𝓝 (x q t))
 
-variable {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
+variable {ω : SmoothTwoForm I M} {K : ℂ → M → ℂ →L[ℝ] ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {x y : Puncture → ℝ → M}
   {u u' : ℝ × ℝ → M}
 
 /-- Being a Floer pair of pants only depends on the values of the map on `S`. -/
-theorem IsFloerPairOfPants.congr (hu : IsFloerPairOfPants ω H J x u)
-    (h : EqOn u u' thricePuncturedSphereReal) : IsFloerPairOfPants ω H J x u' := by
+theorem IsFloerPairOfPants.congr (hu : IsFloerPairOfPants ω K J x u)
+    (h : EqOn u u' thricePuncturedSphereReal) : IsFloerPairOfPants ω K J x u' := by
   have hS := isOpen_thricePuncturedSphereReal
   refine ⟨hu.contMDiffOn_one.congr h.symm, fun z hz ↦ ?_, ?_, fun q t ↦ ?_⟩
   · exact ω.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _
@@ -156,54 +164,64 @@ theorem IsFloerPairOfPants.congr (hu : IsFloerPairOfPants ω H J x u)
     exact h (positiveEndChart_mem_thricePuncturedSphereReal hw.1)
 
 /-- The loops of a Floer pair of pants along an end converge pointwise to the loop of this end. -/
-theorem IsFloerPairOfPants.tendsto_apply (hu : IsFloerPairOfPants ω H J x u) (q : Puncture)
+theorem IsFloerPairOfPants.tendsto_apply (hu : IsFloerPairOfPants ω K J x u) (q : Puncture)
     (t : ℝ) : Tendsto (fun s ↦ u (positiveEndChart q (s, t))) atTop (𝓝 (x q t)) :=
   (hu.tendsto q t).comp (tendsto_id.prodMk tendsto_const_nhds)
 
 /-- The **moduli space of Floer pairs of pants** with asymptotic loops `x_q`: the set of continuous
 maps `S → M` which are Floer pairs of pants, with the compact-open topology of `C(S, M)`. The pair
 of pants has no automorphisms preserving its ends, so nothing is divided out. -/
-def floerPairOfPantsSpace (ω : SmoothTwoForm I M) (H : Puncture → ℝ → M → ℝ)
+def floerPairOfPantsSpace (ω : SmoothTwoForm I M) (K : ℂ → M → ℂ →L[ℝ] ℝ)
     (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)) (x : Puncture → ℝ → M) :
     Set C(thricePuncturedSphereReal, M) :=
-  {f | ∃ u : ℝ × ℝ → M, IsFloerPairOfPants ω H J x u ∧ ∀ z, f z = u z}
+  {f | ∃ u : ℝ × ℝ → M, IsFloerPairOfPants ω K J x u ∧ ∀ z, f z = u z}
 
 @[simp]
 theorem mem_floerPairOfPantsSpace {f : C(thricePuncturedSphereReal, M)} :
-    f ∈ floerPairOfPantsSpace ω H J x ↔
-      ∃ u : ℝ × ℝ → M, IsFloerPairOfPants ω H J x u ∧ ∀ z, f z = u z :=
+    f ∈ floerPairOfPantsSpace ω K J x ↔
+      ∃ u : ℝ × ℝ → M, IsFloerPairOfPants ω K J x u ∧ ∀ z, f z = u z :=
   Iff.rfl
 
 /-- A map `f : C(S, M)` lies in the moduli space exactly when an extension `u` of `f` to the plane,
 no matter which, is a Floer pair of pants. -/
 theorem mem_floerPairOfPantsSpace_iff_of_forall_apply_eq {f : C(thricePuncturedSphereReal, M)}
-    (h : ∀ z, f z = u z) : f ∈ floerPairOfPantsSpace ω H J x ↔ IsFloerPairOfPants ω H J x u :=
+    (h : ∀ z, f z = u z) : f ∈ floerPairOfPantsSpace ω K J x ↔ IsFloerPairOfPants ω K J x u :=
   ⟨fun ⟨_, hv, hfv⟩ ↦ hv.congr fun z hz ↦ (hfv ⟨z, hz⟩).symm.trans (h ⟨z, hz⟩), fun hu ↦ ⟨u, hu, h⟩⟩
 
 /-- The restriction of a Floer pair of pants to `S` is a point of the moduli space. -/
-theorem IsFloerPairOfPants.restrict_mem (hu : IsFloerPairOfPants ω H J x u) :
+theorem IsFloerPairOfPants.restrict_mem (hu : IsFloerPairOfPants ω K J x u) :
     (⟨thricePuncturedSphereReal.domRestrict u, hu.contMDiffOn_one.continuousOn.domRestrict⟩ :
-      C(thricePuncturedSphereReal, M)) ∈ floerPairOfPantsSpace ω H J x :=
+      C(thricePuncturedSphereReal, M)) ∈ floerPairOfPantsSpace ω K J x :=
   ⟨u, hu, fun _ ↦ rfl⟩
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
 
-/-- **Floer pairs of pants are smooth** on `S`, for smooth `H` and `J`, by elliptic regularity. -/
-theorem IsFloerPairOfPants.contMDiffOn (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H q)))
+/-- **Floer pairs of pants are smooth** on `S`, for smooth `K` and `J`, by elliptic regularity. -/
+theorem IsFloerPairOfPants.contMDiffOn (hω : ω.IsNondegenerate)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+        (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
     (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
       (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
-    (hu : IsFloerPairOfPants ω H J x u) :
+    (hu : IsFloerPairOfPants ω K J x u) :
     ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u thricePuncturedSphereReal :=
-  hω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation hH (ℓ := ⊤)
-    (by simpa using hHs) hJ isOpen_thricePuncturedSphereReal subset_rfl hu.contMDiffOn_one
-    hu.isComplexLinearMap
+  have hX (v : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤)
+    (fun z hz x ↦ hK z hz x v) α
+  ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_thricePuncturedSphereReal hJ
+    (hX 1) (hX Complex.I) hu.contMDiffOn_one hu.isComplexLinearMap
 
 section Closed
 
 variable [T2Space M] [CompactSpace M] {T₀ : ℝ}
+  {H : Puncture → ℝ → M → ℝ}
   {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-  (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val) (hH : ∀ q, Periodic (H q) 1)
+  (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+  (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
+  (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+  (hH : ∀ q, Periodic (H q) 1)
   (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H q)))
   (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
     (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
@@ -219,16 +237,16 @@ since they are the structures of `J` along a circle far out on the end `q`. -/
 private theorem endStructures : (∀ q α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α (Jq q))
       (univ ×ˢ (extChartAt I α).target)) ∧
     (∀ q t x, (hω.symplecticFormAt x).Tames (Jq q t x)) ∧ ∀ q, Periodic (Jq q) 1 := by
-  have hS (q : Puncture) (t : ℝ) : positiveEndChart q (max T₀ 1, t) ∈ thricePuncturedSphereReal :=
-    positiveEndChart_mem_thricePuncturedSphereReal (lt_max_of_lt_right one_pos)
-  have hJq (q : Puncture) (t : ℝ) : J (positiveEndChart q (max T₀ 1, t)) = Jq q t :=
-    funext fun x ↦ hJe q _ t x (le_max_left _ _)
-  refine ⟨fun q α ↦ ?_, fun q t x ↦ hJq q t ▸ hJt _ (hS q t) x,
-    fun q t ↦ by rw [← hJq, ← hJq, positiveEndChart_add_one]⟩
-  exact contDiffOn_almostComplexInChartAt_of_uncurry (J := fun (_ : ℝ) ↦ Jq q) (p := 0)
-    (contDiffOn_almostComplexInChartAt_of_contDiff_comp hJ
-      ((contDiff_positiveEndChart q _).comp (contDiff_const.prodMk contDiff_id)) (hS q)
-      (fun t x ↦ congrFun (hJq q t) x) α) fun w hw ↦ ⟨mem_univ _, hw.2⟩
+  have key (q : Puncture) := hω.contDiffOn_and_tames_and_periodic_of_comp
+    (J := fun _ : ℝ ↦ J) (C := {0}) (W := univ ×ˢ thricePuncturedSphereReal) (Jq := Jq q)
+    (prod_mono_left (subset_univ _))
+    (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ hw ↦ ⟨hw.1.2, hw.2⟩)
+    (fun _ _ ↦ hJt) (mem_singleton 0)
+    ((contDiff_positiveEndChart q _).comp (contDiff_const.prodMk contDiff_id))
+    (fun t ↦ positiveEndChart_mem_thricePuncturedSphereReal
+      (z := (max T₀ 1, t)) (lt_max_of_lt_right one_pos))
+    (positiveEndChart_add_one q _) fun t x ↦ hJe q _ t x (le_max_left _ _)
+  exact ⟨fun q ↦ (key q).1, fun q ↦ (key q).2.1, fun q ↦ (key q).2.2⟩
 
 include hJ₀ hJe in
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M] in
@@ -239,7 +257,7 @@ private theorem exists_smooth_endStructure (q : Puncture) (t : ℝ) :
     (positiveEndChart_mem_thricePuncturedSphereReal (lt_max_of_lt_right one_pos))
   exact ⟨J₀, fun x v ↦ by rw [← hJe q _ t x (le_max_left T₀ 1)]; exact h x v⟩
 
-include hω hωe hH hHs hJ hJt hJ₀ hJe
+include hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe
 
 /-- **The translated ends of Floer pairs of pants converge.** Let `u k` be smooth solutions of the
 Floer equation on `S`, of energy at most `A`, whose ends `q` have capped loops, and let `R k → ∞`.
@@ -247,10 +265,10 @@ Along a subsequence the translates by `R k` of the ends `q` converge locally uni
 Floer cylinder `v` of `H'_q` with finite energy and capped loops, and the actions of their loops
 converge to those of `v`. -/
 private theorem exists_subseq_tendsto_end {u : ℕ → ℝ × ℝ → M} {x : ℕ → Puncture → ℝ → M}
-    (hu : ∀ k, IsFloerPairOfPants ω H J (x k) (u k)) {A : ℝ}
+    (hu : ∀ k, IsFloerPairOfPants ω K J (x k) (u k)) {A : ℝ}
     (hA : ∀ k, ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u k) z ≤ A)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) (u k) z ≤ A)
     (q : Puncture) (hcap : ∀ k, ∃ w, IsCap I w fun t ↦ u k (positiveEndChart q (1, t)))
     {R : ℕ → ℝ} (hR : Tendsto R atTop atTop) :
     ∃ (φ : ℕ → ℕ) (v : ℝ × ℝ → M), StrictMono φ ∧ ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 v ∧
@@ -270,17 +288,16 @@ private theorem exists_subseq_tendsto_end {u : ℕ → ℝ × ℝ → M} {x : �
   have he₁ : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin N)) 1 e := he.of_le (by simp)
   obtain ⟨hJq, hJqt, hJqp⟩ := endStructures hω hJ hJt hJe
   have hJq₀ := exists_smooth_endStructure hJ₀ hJe
-  have hsm (k : ℕ) := (hu k).contMDiffOn hω hH hHs hJ
+  have hsm (k : ℕ) := (hu k).contMDiffOn hω hK hJ
   obtain ⟨-, hA0, hAl⟩ := hω.floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le
-    isOpen_thricePuncturedSphereReal.measurableSet (K := fun _ ↦ pairOfPantsPerturbation H)
+    isOpen_thricePuncturedSphereReal.measurableSet (K := fun _ ↦ K)
     (J := fun _ ↦ J) (fun _ ↦ hJt) (fun k ↦ (hu k).isComplexLinearMap)
     (fun k ↦ (hu k).integrableOn) hA
   obtain ⟨φ, v, hφ, hv, hvper, hconv, -, hd, hvfl, hvint, -⟩ :=
     hω.exists_tendstoLocallyUniformly_comp_positiveEndChart_subseq_of_isWeaklyExact hωe (hH q)
       ((hHs q).of_le (by norm_num)) (fun α ↦ (hJq q α).of_le (by norm_num)) (hJqt q) (hJqp q)
-      (hJq₀ q) he₁ hemb.injective (T₀ := max T₀ 2) (K := fun _ ↦ pairOfPantsPerturbation H)
-      (fun _ _ x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm
-        ((le_max_right _ _).trans hw) x)
+      (hJq₀ q) he₁ hemb.injective (T₀ := max T₀ 2) (K := fun _ ↦ K)
+      (fun _ w x hw ↦ hKH q w x ((le_max_left _ _).trans hw))
       (fun _ s t x hs ↦ hJe q s t x ((le_max_left _ _).trans hs)) hR hsm
       (fun k ↦ (hu k).isComplexLinearMap) hA0 hAl
   refine ⟨φ, v, hφ, hv, hvper, hvfl, hvint, fun z ↦ ?_, fun r ↦ ?_⟩
@@ -295,15 +312,16 @@ private theorem exists_subseq_tendsto_end {u : ℕ → ℝ × ℝ → M} {x : �
       (fun n s t ↦ by simp only [comp_apply, positiveEndChart_add_one])
       (fun n ↦ ⟨1, one_pos, hcap (φ n)⟩) (hR.comp hφ.tendsto_atTop) hv hvper hconv hd r
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M] hωe hH hHs hJ hJ₀ hJe in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M] hωe hK hKH hH hHs hJ hJ₀
+  hJe in
 /-- The energy of a Floer pair of pants is nonnegative. -/
 theorem IsFloerPairOfPants.setIntegral_floerEnergyDensity_nonneg
-    (hu : IsFloerPairOfPants ω H J x u) :
+    (hu : IsFloerPairOfPants ω K J x u) :
     0 ≤ ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) u z :=
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z :=
   (hω.floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le
-    isOpen_thricePuncturedSphereReal.measurableSet (K := fun _ ↦ pairOfPantsPerturbation H)
+    isOpen_thricePuncturedSphereReal.measurableSet (K := fun _ ↦ K)
     (J := fun _ ↦ J) (u := fun _ ↦ u) (fun _ ↦ hJt) (fun _ ↦ hu.isComplexLinearMap)
     (fun _ ↦ hu.integrableOn) fun _ ↦ le_rfl).2.1
 
@@ -313,19 +331,19 @@ variable (hx : ∀ q, q ≠ .inf → ∃ w, IsCap I w (x q))
 
 include hx
 
-omit [CompactSpace M] hωe hJt hJ₀ hJe in
+omit [CompactSpace M] hωe hKH hH hHs hJt hJ₀ hJe in
 /-- **The loops along all three ends are contractible**: if the asymptotic loops of a Floer pair of
 pants at the two input ends have caps, then so has its loop at every height `s ≥ 0` of every end,
 the output included. -/
-theorem IsFloerPairOfPants.exists_isCap_apply (hu : IsFloerPairOfPants ω H J x u) (q : Puncture)
+theorem IsFloerPairOfPants.exists_isCap_apply (hu : IsFloerPairOfPants ω K J x u) (q : Puncture)
     {s : ℝ} (hs : 0 ≤ s) : ∃ w, IsCap I w fun t ↦ u (positiveEndChart q (s, t)) :=
-  exists_isCap_comp_positiveEndChart (hu.contMDiffOn hω hH hHs hJ)
+  exists_isCap_comp_positiveEndChart (hu.contMDiffOn hω hK hJ)
     (fun r hr ↦ ⟨0, le_rfl, exists_isCap_comp_positiveEndChart_of_tendsto
-      (hu.contMDiffOn hω hH hHs hJ) hr (hx r hr) (hu.tendsto r)⟩) q hs
+      (hu.contMDiffOn hω hK hJ) hr (hx r hr) (hu.tendsto r)⟩) q hs
 
 /-- The ends of a Floer pair of pants: the asymptotic loops are contractible one-periodic orbits,
 and the actions of the end loops tend to theirs. -/
-private theorem IsFloerPairOfPants.ends_aux (hu : IsFloerPairOfPants ω H J x u) (q : Puncture) :
+private theorem IsFloerPairOfPants.ends_aux (hu : IsFloerPairOfPants ω K J x u) (q : Puncture) :
     x q ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 ∧
       (∃ w, IsCap I w (x q)) ∧
       Tendsto (fun s ↦ contractibleLoopAction ω.val (positiveEndHamiltonian H q)
@@ -339,9 +357,9 @@ private theorem IsFloerPairOfPants.ends_aux (hu : IsFloerPairOfPants ω H J x u)
         Tendsto (fun n ↦ contractibleLoopAction ω.val (positiveEndHamiltonian H q)
           fun t ↦ u (positiveEndChart q (R (φ n), t))) atTop
             (𝓝 (contractibleLoopAction ω.val (positiveEndHamiltonian H q) (x q))) := by
-    obtain ⟨φ, v, hφ, hv, hvper, hvfl, -, hpt, hact⟩ := exists_subseq_tendsto_end hω hωe hH hHs hJ
-      hJt hJ₀ hJe (u := fun _ ↦ u) (fun _ ↦ hu) (fun _ ↦ le_rfl) q
-      (fun _ ↦ hu.exists_isCap_apply hω hH hHs hJ hx q zero_le_one) hR
+    obtain ⟨φ, v, hφ, hv, hvper, hvfl, -, hpt, hact⟩ := exists_subseq_tendsto_end hω hωe hK hKH
+      hH hHs hJ hJt hJ₀ hJe (u := fun _ ↦ u) (fun _ ↦ hu) (fun _ ↦ le_rfl) q
+      (fun _ ↦ hu.exists_isCap_apply hω hK hJ hx q zero_le_one) hR
     have hvx (s t : ℝ) : v (s, t) = x q t := by
       refine tendsto_nhds_unique ((hpt (s, t)).comp (tendsto_id.prodMk tendsto_const_nhds)) ?_
       simpa [Function.comp_def] using (hu.tendsto_apply q t).comp
@@ -355,62 +373,68 @@ private theorem IsFloerPairOfPants.ends_aux (hu : IsFloerPairOfPants ω H J x u)
 
 /-- The asymptotic loops of a Floer pair of pants with contractible inputs are one-periodic orbits
 of the end Hamiltonians. -/
-theorem IsFloerPairOfPants.mem_periodicSolutions (hu : IsFloerPairOfPants ω H J x u)
+theorem IsFloerPairOfPants.mem_periodicSolutions (hu : IsFloerPairOfPants ω K J x u)
     (q : Puncture) :
     x q ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 :=
-  (hu.ends_aux hω hωe hH hHs hJ hJt hJ₀ hJe hx q).1
+  (hu.ends_aux hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx q).1
 
 /-- If the asymptotic orbits of a Floer pair of pants at the two inputs are contractible, then so is
 its asymptotic orbit at the output. -/
-theorem IsFloerPairOfPants.exists_isCap (hu : IsFloerPairOfPants ω H J x u) (q : Puncture) :
+theorem IsFloerPairOfPants.exists_isCap (hu : IsFloerPairOfPants ω K J x u) (q : Puncture) :
     ∃ w, IsCap I w (x q) :=
-  (hu.ends_aux hω hωe hH hHs hJ hJt hJ₀ hJe hx q).2.1
+  (hu.ends_aux hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx q).2.1
 
 /-- The actions of the loops of a Floer pair of pants along an end tend to the action of its
 asymptotic orbit there. -/
-theorem IsFloerPairOfPants.tendsto_contractibleLoopAction (hu : IsFloerPairOfPants ω H J x u)
+theorem IsFloerPairOfPants.tendsto_contractibleLoopAction (hu : IsFloerPairOfPants ω K J x u)
     (q : Puncture) :
     Tendsto (fun s ↦ contractibleLoopAction ω.val (positiveEndHamiltonian H q)
       fun t ↦ u (positiveEndChart q (s, t))) atTop
         (𝓝 (contractibleLoopAction ω.val (positiveEndHamiltonian H q) (x q))) :=
-  (hu.ends_aux hω hωe hH hHs hJ hJt hJ₀ hJe hx q).2.2
+  (hu.ends_aux hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx q).2.2
 
 /-- **The energy of a Floer pair of pants** is minus the sum of the actions of its asymptotic
 orbits, read in the positive end charts, minus the integrated curvature of the perturbation. -/
-theorem IsFloerPairOfPants.setIntegral_floerEnergyDensity (hu : IsFloerPairOfPants ω H J x u) :
+theorem IsFloerPairOfPants.setIntegral_floerEnergyDensity (hu : IsFloerPairOfPants ω K J x u) :
     ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) u z =
+        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z =
       -(∑ q, contractibleLoopAction ω.val (positiveEndHamiltonian H q) (x q)) -
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
-          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) z (u z) :=
-  hω.integral_floerEnergyDensity_eq_neg_sum_sub_of_tendsto_contractibleLoopAction hωe hH
-    (fun q ↦ (hHs q).of_le (by simp)) (hu.contMDiffOn hω hH hHs hJ)
-    (fun q _ ↦ ⟨0, le_rfl, hu.exists_isCap_apply hω hH hHs hJ hx q le_rfl⟩) hu.integrableOn
-    (hu.tendsto_contractibleLoopAction hω hωe hH hHs hJ hJt hJ₀ hJe hx)
+          (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z) :=
+  hω.integral_floerEnergyDensity_eq_neg_sum_sub_of_tendsto_contractibleLoopAction hωe
+    (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) hKH hH
+    (fun q ↦ (hHs q).of_le (by simp)) (hu.contMDiffOn hω hK hJ)
+    (fun q _ ↦ ⟨0, le_rfl, hu.exists_isCap_apply hω hK hJ hx q le_rfl⟩) hu.integrableOn
+    (hu.tendsto_contractibleLoopAction hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx)
 
-/-- **The energy bound for Floer pairs of pants.** If `|H_q| ≤ B q`, the energy of a Floer pair of
-pants is at most `∑ B q` minus the sum of the actions of its asymptotic orbits: it is bounded
+/-- **The energy bound for Floer pairs of pants.** If the integrated curvature of `K` along a Floer
+pair of pants is at least `-C`, then its energy is at most `C` minus the sum of the actions of its
+asymptotic orbits. Since `C` can be chosen uniformly in the map
+(`exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm`), the energy is bounded
 uniformly on each moduli space. -/
-theorem IsFloerPairOfPants.setIntegral_floerEnergyDensity_le {B : Puncture → ℝ}
-    (hB : ∀ q t x, |H q t x| ≤ B q) (hu : IsFloerPairOfPants ω H J x u) :
+theorem IsFloerPairOfPants.setIntegral_floerEnergyDensity_le (hu : IsFloerPairOfPants ω K J x u)
+    {C : ℝ} (hC : -C ≤ ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z)) :
     ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) u z ≤
-      -(∑ q, contractibleLoopAction ω.val (positiveEndHamiltonian H q) (x q)) + ∑ q, B q :=
-  hω.integral_floerEnergyDensity_le_neg_sum_add_sum_of_tendsto_contractibleLoopAction hωe hH
-    (fun q ↦ (hHs q).of_le (by simp)) hB (hu.contMDiffOn hω hH hHs hJ)
-    (fun q _ ↦ ⟨0, le_rfl, hu.exists_isCap_apply hω hH hHs hJ hx q le_rfl⟩) hu.integrableOn
-    (hu.tendsto_contractibleLoopAction hω hωe hH hHs hJ hJt hJ₀ hJe hx)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z ≤
+      -(∑ q, contractibleLoopAction ω.val (positiveEndHamiltonian H q) (x q)) + C := by
+  rw [hu.setIntegral_floerEnergyDensity hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx]
+  linarith
 
-/-- If a Floer pair of pants with asymptotic orbits `x_q` exists and `|H_q| ≤ B q`, then the actions
-of the `x_q`, read in the positive end charts, add up to at most `∑ B q`. -/
-theorem IsFloerPairOfPants.sum_contractibleLoopAction_le {B : Puncture → ℝ}
-    (hB : ∀ q t x, |H q t x| ≤ B q) (hu : IsFloerPairOfPants ω H J x u) :
-    ∑ q, contractibleLoopAction ω.val (positiveEndHamiltonian H q) (x q) ≤ ∑ q, B q := by
+/-- If a Floer pair of pants with asymptotic orbits `x_q` exists along which the integrated
+curvature of `K` is at least `-C`, then the actions of the `x_q`, read in the positive end charts,
+add up to at most `C`. -/
+theorem IsFloerPairOfPants.sum_contractibleLoopAction_le (hu : IsFloerPairOfPants ω K J x u)
+    {C : ℝ} (hC : -C ≤ ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z)) :
+    ∑ q, contractibleLoopAction ω.val (positiveEndHamiltonian H q) (x q) ≤ C := by
   linarith [hu.setIntegral_floerEnergyDensity_nonneg hω hJt,
-    hu.setIntegral_floerEnergyDensity_le hω hωe hH hHs hJ hJt hJ₀ hJe hx hB]
+    hu.setIntegral_floerEnergyDensity_le hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx hC]
 
 end Ends
 
@@ -420,10 +444,10 @@ finitely many `s`, to a map `w₀` whose loops converge to `a` as `s → -∞` a
 `w₀` agrees off these lines with a Floer trajectory `w` from `a` to `b`, and the translates converge
 to `w` everywhere, locally uniformly. -/
 private theorem exists_isFloerTrajectory_of_tendsto {u : ℕ → ℝ × ℝ → M}
-    {x : ℕ → Puncture → ℝ → M} (hu : ∀ k, IsFloerPairOfPants ω H J (x k) (u k)) {A : ℝ}
+    {x : ℕ → Puncture → ℝ → M} (hu : ∀ k, IsFloerPairOfPants ω K J (x k) (u k)) {A : ℝ}
     (hA : ∀ k, ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u k) z ≤ A)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) (u k) z ≤ A)
     (q : Puncture) (hcap : ∀ k, ∃ w, IsCap I w fun t ↦ u k (positiveEndChart q (1, t)))
     {R : ℕ → ℝ} (hR : Tendsto R atTop atTop) {w₀ : ℝ × ℝ → M} {B : Finset ℝ}
     (hw₀ : ∀ s ∉ B, ∀ t, Tendsto (fun k ↦ u k (positiveEndChart q ((s, t) + (R k, 0)))) atTop
@@ -440,7 +464,7 @@ private theorem exists_isFloerTrajectory_of_tendsto {u : ℕ → ℝ × ℝ → 
   -- Along every sequence of indices a further subsequence converges everywhere, to a limit that
   -- agrees with `w₀` off the lines.
   have key {n : ℕ → ℕ} (hn : Tendsto n atTop atTop) :=
-    exists_subseq_tendsto_end hω hωe hH hHs hJ hJt hJ₀ hJe (u := fun k ↦ u (n k))
+    exists_subseq_tendsto_end hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe (u := fun k ↦ u (n k))
       (fun k ↦ hu (n k)) (fun k ↦ hA (n k)) q (fun k ↦ hcap (n k)) (hR.comp hn)
   have heq {n : ℕ → ℕ} (hn : Tendsto n atTop atTop) {v : ℝ × ℝ → M}
       (hv : ∀ z, Tendsto (fun p : ℕ × (ℝ × ℝ) ↦
@@ -483,20 +507,20 @@ private theorem exists_isFloerTrajectory_of_tendsto {u : ℕ → ℝ × ℝ → 
 /-- **Convergence on the pair of pants.** Floer pairs of pants of energy at most `A` converge along
 a subsequence, locally uniformly on the whole of `S`, to a smooth solution of finite energy. -/
 private theorem exists_subseq_tendsto_core {u : ℕ → ℝ × ℝ → M} {x : ℕ → Puncture → ℝ → M}
-    (hu : ∀ k, IsFloerPairOfPants ω H J (x k) (u k)) {A : ℝ}
+    (hu : ∀ k, IsFloerPairOfPants ω K J (x k) (u k)) {A : ℝ}
     (hA : ∀ k, ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u k) z ≤ A) :
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) (u k) z ≤ A) :
     ∃ (φ : ℕ → ℕ) (v : ℝ × ℝ → M), StrictMono φ ∧
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v thricePuncturedSphereReal ∧
       (∀ z ∈ thricePuncturedSphereReal, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J z (v z)) (ω.perturbedMFDeriv
-          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+          (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I)
           v z).toLinearMap) ∧
       IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) v)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v)
         thricePuncturedSphereReal ∧
       ∀ z ∈ thricePuncturedSphereReal, Tendsto (fun p : ℕ × (ℝ × ℝ) ↦ u (φ p.1) p.2)
         (atTop ×ˢ 𝓝 z) (𝓝 (v z)) := by
@@ -506,22 +530,20 @@ private theorem exists_subseq_tendsto_core {u : ℕ → ℝ × ℝ → M} {x : �
   have hproj {D : Set (ℝ × ℝ × ℝ)} (hD : IsCompact D)
       (hDS : D ⊆ univ ×ˢ thricePuncturedSphereReal) :=
     hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le (hD.image continuous_snd)
-      (Ks := fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-      (Kt := fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+      (Ks := fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (Kt := fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I)
       (fun α ↦ (hJ α).continuousOn.mono (prod_mono (image_subset_iff.2 fun _ hz ↦ (hDS hz).2)
         subset_rfl))
       (forall_mem_image.2 fun _ hz ↦ hJt _ (hDS hz).2)
-      (forall_mem_image.2 fun _ hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hH
-        (fun q ↦ (hHs q).of_le (by simp)) (hDS hz).2 x 1)
-      (forall_mem_image.2 fun _ hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hH
-        (fun q ↦ (hHs q).of_le (by simp)) (hDS hz).2 x Complex.I) he₁
+      (forall_mem_image.2 fun _ hz x ↦ (hK _ (hDS hz).2 x 1).of_le (by simp))
+      (forall_mem_image.2 fun _ hz x ↦ (hK _ (hDS hz).2 x Complex.I).of_le (by simp)) he₁
   have hX (w : ℂ) (α : M) := contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (R := ℝ)
     (T := (univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target)
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH
-      (fun q ↦ (hHs q).of_le (by norm_num)) w α) fun _ hq ↦ ⟨hq.1.2, hq.2⟩
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2)
+      (fun z hz x ↦ (hK z hz x w).of_le (by norm_num)) α) fun _ hq ↦ ⟨hq.1.2, hq.2⟩
   obtain ⟨φ, hφ, -, -, -, v, -, hv, hconv, -, -, hvfl, hvint, -⟩ :=
     hω.exists_tendstoLocallyUniformlyOn_comp_subseq_of_cylindrical_of_isWeaklyExact hωe
-      (K := fun _ : ℝ ↦ pairOfPantsPerturbation H) (J := fun _ : ℝ ↦ J)
+      (K := fun _ : ℝ ↦ K) (J := fun _ : ℝ ↦ J)
       (W := univ ×ˢ thricePuncturedSphereReal) (C := {0}) (T₀ := max T₀ 2)
       (Jq := fun q t ↦ Jq q (q.endSign * t))
       (isOpen_univ.prod isOpen_thricePuncturedSphereReal) isCompact_singleton
@@ -534,11 +556,11 @@ private theorem exists_subseq_tendsto_core {u : ℕ → ℝ × ℝ → M} {x : �
       (fun D hD hDS ↦ by
         obtain ⟨-, -, B, -, h⟩ := hproj hD hDS
         exact ⟨B, fun z hz ↦ h _ (mem_image_of_mem _ hz)⟩)
-      (fun _ _ _ _ x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm
-        ((le_max_right _ _).trans hw) x) hH (fun q ↦ (hHs q).of_le (by norm_num))
+      (fun _ _ q w x hw ↦ hKH q w x ((le_max_left _ _).trans hw)) hH
+      (fun q ↦ (hHs q).of_le (by norm_num))
       (fun _ _ q s t x hs ↦ by
         rw [endChart_eq_positiveEndChart, hJe q s _ x ((le_max_left _ _).trans hs)])
-      he₁ hemb.injective (p := fun _ ↦ 0) (fun _ ↦ rfl) (fun k ↦ (hu k).contMDiffOn hω hH hHs hJ)
+      he₁ hemb.injective (p := fun _ ↦ 0) (fun _ ↦ rfl) (fun k ↦ (hu k).contMDiffOn hω hK hJ)
       (fun k ↦ (hu k).isComplexLinearMap) (fun k ↦ (hu k).integrableOn) hA
   exact ⟨φ, v, hφ, hv, hvfl, hvint, fun z hz ↦ hemb.isEmbedding.tendsto_nhds_iff.2 <|
     (isOpen_thricePuncturedSphereReal.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn
@@ -550,7 +572,7 @@ pants carry energy at least `δ > 0` between the heights `R k` and `R k + ℓ`, 
 loops at these heights converge to those of the loops of `w` at the heights `0` and `ℓ`, then `w`
 depends on `s`. -/
 private theorem exists_apply_ne_of_le_lintegral {u : ℕ → ℝ × ℝ → M} {x : ℕ → Puncture → ℝ → M}
-    (hu : ∀ k, IsFloerPairOfPants ω H J (x k) (u k)) (q : Puncture)
+    (hu : ∀ k, IsFloerPairOfPants ω K J (x k) (u k)) (q : Puncture)
     (hcap : ∀ k, ∃ w, IsCap I w fun t ↦ u k (positiveEndChart q (1, t))) {δ ℓ : ℝ} (hδ : 0 < δ)
     (hℓ : 0 < ℓ) {R : ℕ → ℝ} (hR : ∀ k, max T₀ 2 < R k)
     (hE : ∀ k, ENNReal.ofReal δ ≤ ∫⁻ z in Ioo (R k) (R k + ℓ) ×ˢ Icc 0 1,
@@ -568,10 +590,10 @@ private theorem exists_apply_ne_of_le_lintegral {u : ℕ → ℝ × ℝ → M} {
       contractibleLoopAction ω.val (positiveEndHamiltonian H q)
         fun t ↦ u k (positiveEndChart q (R k + ℓ, t)) := by
     obtain ⟨h₁, h₂, h₃⟩ := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart
-      (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm (H := H)
-        ((le_max_right T₀ _).trans hw) x) (hH q) ((hHs q).of_le (by simp))
-      (fun s t x hs ↦ hJe q s t x ((le_max_left _ _).trans hs)) (n := 2) (by norm_num)
-      (((hu k).contMDiffOn hω hH hHs hJ).of_le (by simp)) (hu k).isComplexLinearMap
+      (T₀ := max T₀ 2) (fun w x hw ↦ hKH q w x ((le_max_left _ _).trans hw)) (hH q)
+      ((hHs q).of_le (by simp)) (fun s t x hs ↦ hJe q s t x ((le_max_left _ _).trans hs))
+      (n := 2) (by norm_num)
+      (((hu k).contMDiffOn hω hK hJ).of_le (by simp)) (hu k).isComplexLinearMap
     have h := (hE k).trans (lintegral_mono_set (prod_mono_left Ioo_subset_Icc_self))
     rw [hω.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub_of_contMDiffOn
       hωe ((contMDiff_uncurry_positiveEndHamiltonian (hHs q)).of_le (by simp)) hJqt h₁ h₂
@@ -599,23 +621,25 @@ theorem exists_isFloerPairOfPants
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
     (hfl : ∀ z ∈ thricePuncturedSphereReal, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J z (u z)) (ω.perturbedMFDeriv
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I)
         u z).toLinearMap)
     (hint : IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) u)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u)
       thricePuncturedSphereReal) :
     ∃ y : Puncture → ℝ → M, (∀ q, y q ∈ periodicSolutions
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
-      IsFloerPairOfPants ω H J y u := by
+      IsFloerPairOfPants ω K J y u := by
   obtain ⟨N, e, he, hemb, hde⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
   have he₁ : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin N)) 1 e := he.of_le (by simp)
   obtain ⟨hJq, hJqt, hJqp⟩ := endStructures hω hJ hJt hJe
-  have hsm := hω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation hH
-    (ℓ := ⊤) (by simpa using hHs) hJ isOpen_thricePuncturedSphereReal subset_rfl hu hfl
+  have hX (v : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤)
+    (fun z hz x ↦ hK z hz x v) α
+  have hsm := ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_thricePuncturedSphereReal
+    hJ (hX 1) (hX Complex.I) hu hfl
   have hKH (q : Puncture) (w : ℂ) (x : M) (hw : max T₀ 2 ≤ q.endSign * (q.endCoord w).re) :=
-    pairOfPantsPerturbation_eq_smul_endAngularForm (H := H) ((le_max_right _ _).trans hw) x
+    hKH q w x ((le_max_left _ _).trans hw)
   have hend (q : Puncture) : ∃ y ∈ periodicSolutions
       (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
       ∀ t, Tendsto (u ∘ positiveEndChart q) (atTop ×ˢ 𝓝 t) (𝓝 (y t)) := by
@@ -656,13 +680,13 @@ of pants `u k` with asymptotic orbits `x_q` and bounded energy converge on `S` t
 pants `v` with asymptotic orbits `y_q`. Along a subsequence, every end `q` converges to a chain of
 Floer trajectories of `H'_q` from `y_q` to `x_q`, along which the action strictly decreases. -/
 private theorem exists_subseq_levels {u : ℕ → ℝ × ℝ → M}
-    (hu : ∀ k, IsFloerPairOfPants ω H J x (u k)) {A : ℝ}
+    (hu : ∀ k, IsFloerPairOfPants ω K J x (u k)) {A : ℝ}
     (hA : ∀ k, ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u k) z ≤ A)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) (u k) z ≤ A)
     {v : ℝ × ℝ → M} (hy : ∀ q, y q ∈ periodicSolutions
       (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1)
-    (hv : IsFloerPairOfPants ω H J y v)
+    (hv : IsFloerPairOfPants ω K J y v)
     (hconv : ∀ z ∈ thricePuncturedSphereReal, Tendsto (fun k ↦ u k z) atTop (𝓝 (v z))) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ q, ∃ (m : ℕ) (σ : Fin m → ℕ → ℝ) (γ : Fin (m + 1) → ℝ → M)
       (w : Fin m → C(ℝ × ℝ, M)), γ 0 = y q ∧ γ (Fin.last m) = x q ∧
@@ -678,29 +702,28 @@ private theorem exists_subseq_levels {u : ℕ → ℝ × ℝ → M}
   obtain ⟨hJq, hJqt, hJqp⟩ := endStructures hω hJ hJt hJe
   have hJq₀ := exists_smooth_endStructure hJ₀ hJe
   obtain ⟨-, hA0, hAl⟩ := hω.floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le
-    isOpen_thricePuncturedSphereReal.measurableSet (K := fun _ ↦ pairOfPantsPerturbation H)
+    isOpen_thricePuncturedSphereReal.measurableSet (K := fun _ ↦ K)
     (J := fun _ ↦ J) (fun _ ↦ hJt) (fun k ↦ (hu k).isComplexLinearMap)
     (fun k ↦ (hu k).integrableOn) hA
   obtain ⟨δ, ℓ, κ, hδ, key⟩ :=
     hω.exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart hH
       (fun q ↦ (hHs q).of_le (by norm_num)) (fun q α ↦ (hJq q α).of_le (by norm_num)) hJqt hJqp he₁
       hemb.injective (fun p ↦ injective_mvfderiv_iff.2 (hde p)) hnd
-  obtain ⟨φ, hφ, hlevels⟩ := key (T₀ := max T₀ 2) (K := fun _ ↦ pairOfPantsPerturbation H)
+  obtain ⟨φ, hφ, hlevels⟩ := key (T₀ := max T₀ 2) (K := fun _ ↦ K)
     (J := fun _ ↦ J)
-    (fun _ _ _ x hw ↦
-      pairOfPantsPerturbation_eq_smul_endAngularForm ((le_max_right _ _).trans hw) x)
+    (fun _ q w x hw ↦ hKH q w x ((le_max_left _ _).trans hw))
     (fun _ q s t x hs ↦ hJe q s t x ((le_max_left _ _).trans hs))
-    (fun k ↦ (hu k).contMDiffOn hω hH hHs hJ) (fun k ↦ (hu k).isComplexLinearMap) hA0 hAl
-    (fun q ↦ (hu 0).mem_periodicSolutions hω hωe hH hHs hJ hJt hJ₀ hJe hx q)
+    (fun k ↦ (hu k).contMDiffOn hω hK hJ) (fun k ↦ (hu k).isComplexLinearMap) hA0 hAl
+    (fun q ↦ (hu 0).mem_periodicSolutions hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx q)
     fun k q ↦ (hemb.continuous.tendsto _).comp ((hu k).tendsto_apply q 0)
   refine ⟨φ, hφ, fun q ↦ ?_⟩
   obtain ⟨m, σ, hσ, htop, hb, hheavy, -, γ, Z, w₀, hγm, hγ, hlev, hbase⟩ :=
     hlevels q strictMono_id
-  have hcap (k : ℕ) := (hu (φ k)).exists_isCap_apply hω hH hHs hJ hx q zero_le_one
+  have hcap (k : ℕ) := (hu (φ k)).exists_isCap_apply hω hK hJ hx q zero_le_one
   -- Every level extends to a Floer trajectory, which depends on `s`.
   have hw (i : Fin m) := by
     obtain ⟨-, -, -, -, hc, -, -, -, hbot, -, htop', -⟩ := hlev i
-    exact exists_isFloerTrajectory_of_tendsto hω hωe hH hHs hJ hJt hJ₀ hJe
+    exact exists_isFloerTrajectory_of_tendsto hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe
       (fun k ↦ hu (φ k)) (fun k ↦ hA (φ k)) q hcap (htop i) (w₀ := w₀ i)
       (B := (Z i).image Prod.fst) (fun s hs t ↦ hemb.isEmbedding.tendsto_nhds_iff.2 <|
         hc.tendsto_at (show ((s, t).1, Int.fract (s, t).2) ∉ Z i from fun h ↦
@@ -717,7 +740,7 @@ private theorem exists_subseq_levels {u : ℕ → ℝ × ℝ → M}
   · exact (hwT i).contractibleLoopAction_lt_of_exists_ne hω hωe
       (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) (periodic_positiveEndHamiltonian (hH q))
       (hJq q) (hJqp q) (hJqt q) (hJq₀ q) <|
-      exists_apply_ne_of_le_lintegral hω hωe hH hHs hJ hJt hJe (fun k ↦ hu (φ k)) q hcap
+      exists_apply_ne_of_le_lintegral hω hωe hK hKH hH hHs hJ hJt hJe (fun k ↦ hu (φ k)) q hcap
         (hδ q).1 (hδ q).2.1 (fun k ↦ ((le_max_left _ _).trans (lt_add_one _).le).trans_lt (hb i k))
         (hheavy i) (hwA i)
 
@@ -734,9 +757,9 @@ configuration:
 
 Locally uniform convergence is stated as convergence at `z` along `atTop ×ˢ 𝓝 z`. -/
 theorem exists_subseq_tendsto_isFloerPairOfPants {u : ℕ → ℝ × ℝ → M}
-    (hu : ∀ k, IsFloerPairOfPants ω H J x (u k)) :
+    (hu : ∀ k, IsFloerPairOfPants ω K J x (u k)) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ (y : Puncture → ℝ → M) (v : ℝ × ℝ → M),
-      IsFloerPairOfPants ω H J y v ∧ (∀ q, ∃ w, IsCap I w (y q)) ∧
+      IsFloerPairOfPants ω K J y v ∧ (∀ q, ∃ w, IsCap I w (y q)) ∧
       (∀ z ∈ thricePuncturedSphereReal,
         Tendsto (fun p : ℕ × (ℝ × ℝ) ↦ u (φ p.1) p.2) (atTop ×ˢ 𝓝 z) (𝓝 (v z))) ∧
       ∀ q, ∃ (m : ℕ) (σ : Fin m → ℕ → ℝ) (γ : Fin (m + 1) → ℝ → M) (w : Fin m → C(ℝ × ℝ, M)),
@@ -748,13 +771,15 @@ theorem exists_subseq_tendsto_isFloerPairOfPants {u : ℕ → ℝ × ℝ → M}
             (w i) ∧
           ∀ z, Tendsto (fun p : ℕ × (ℝ × ℝ) ↦
             u (φ p.1) (positiveEndChart q (p.2 + (σ i p.1, 0)))) (atTop ×ˢ 𝓝 z) (𝓝 (w i z)) := by
-  -- The energies are bounded, since the Hamiltonians are.
-  choose B hB using fun q ↦ (hH q).exists_bound_of_continuous_uncurry one_ne_zero (hHs q).continuous
-  have hA (k : ℕ) := (hu k).setIntegral_floerEnergyDensity_le hω hωe hH hHs hJ hJt hJ₀ hJe hx hB
+  -- The energies are bounded, since the integrated curvatures are.
+  obtain ⟨C, -, hC⟩ := hω.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
+    (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) hKH hH fun q ↦ (hHs q).of_le (by simp)
+  have hA (k : ℕ) := (hu k).setIntegral_floerEnergyDensity_le hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx
+    (neg_le_of_abs_le (hC (u k)))
   obtain ⟨φ, v, hφ, hv, hvfl, hvint, hconv⟩ :=
-    exists_subseq_tendsto_core hω hωe hH hHs hJ hJt hJ₀ hJe hu hA
-  obtain ⟨y, hy, hvy⟩ := exists_isFloerPairOfPants hω hH hHs hJ hJt hJe hnd hv hvfl hvint
-  obtain ⟨ψ, hψ, hlev⟩ := exists_subseq_levels hω hωe hH hHs hJ hJt hJ₀ hJe hnd hx
+    exists_subseq_tendsto_core hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hu hA
+  obtain ⟨y, hy, hvy⟩ := exists_isFloerPairOfPants hω hK hKH hH hHs hJ hJt hJe hnd hv hvfl hvint
+  obtain ⟨ψ, hψ, hlev⟩ := exists_subseq_levels hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hnd hx
     (fun k ↦ hu (φ k)) (fun k ↦ hA (φ k)) hy hvy
     fun z hz ↦ (hconv z hz).comp (tendsto_id.prodMk tendsto_const_nhds)
   refine ⟨φ ∘ ψ, hφ.comp hψ, y, v, hvy, fun q ↦ ?_,
@@ -765,7 +790,7 @@ theorem exists_subseq_tendsto_isFloerPairOfPants {u : ℕ → ℝ × ℝ → M}
   have hJq₀ := exists_smooth_endStructure hJ₀ hJe
   rw [← h0]
   cases m with
-  | zero => exact hm ▸ (hu 0).exists_isCap hω hωe hH hHs hJ hJt hJ₀ hJe hx q
+  | zero => exact hm ▸ (hu 0).exists_isCap hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx q
   | succ m =>
     exact (hw 0).1.exists_isCap_left hω hωe (contMDiff_uncurry_positiveEndHamiltonian (hHs q))
       (periodic_positiveEndHamiltonian (hH q)) (hJq q) (hJqp q) (hJqt q) (hJq₀ q)
@@ -778,8 +803,8 @@ pairs of pants with asymptotic orbits `x_q` is compact. -/
 theorem isCompact_floerPairOfPantsSpace
     (hbreak : ∀ y ≠ x, (∀ q, Relation.ReflTransGen (fun a b ↦ ∃ w : ℝ × ℝ → M,
         IsFloerTrajectory ω (positiveEndHamiltonian H q) (Jq q) a b w) (y q) (x q)) →
-      floerPairOfPantsSpace ω H J y = ∅) :
-    IsCompact (floerPairOfPantsSpace ω H J x) := by
+      floerPairOfPantsSpace ω K J y = ∅) :
+    IsCompact (floerPairOfPantsSpace ω K J x) := by
   have : MetrizableSpace M := Manifold.metrizableSpace I M
   let := metrizableSpaceMetric M
   have : LocallyCompactSpace thricePuncturedSphereReal :=
@@ -787,7 +812,7 @@ theorem isCompact_floerPairOfPantsSpace
   refine isCompact_iff_isSeqCompact.2 fun f hf ↦ ?_
   choose u hu hfu using hf
   obtain ⟨φ, hφ, y, v, hv, -, hconv, hlev⟩ :=
-    exists_subseq_tendsto_isFloerPairOfPants hω hωe hH hHs hJ hJt hJ₀ hJe hnd hx hu
+    exists_subseq_tendsto_isFloerPairOfPants hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hnd hx hu
   -- The limit has the asymptotic orbits `x`: otherwise the sequence would break.
   obtain rfl : y = x := by
     by_contra hne
@@ -801,20 +826,24 @@ theorem isCompact_floerPairOfPantsSpace
       hv.contMDiffOn_one.continuousOn).2 hconv).congr fun n z ↦ (hfu (φ n) z).symm
 
 /-- **Compactness from an action gap.** Under the hypotheses of `isCompact_floerPairOfPantsSpace`
-on the orbits, let `|H_q| ≤ B q`. If at no end `q` there is a contractible one-periodic orbit of
-`H'_q` whose action exceeds that of `x_q` and is at most `∑ B r` minus the sum of the actions of the
-other two `x_r`, then the moduli space of Floer pairs of pants with asymptotic orbits `x_q` is
-compact: the energy does not suffice for a trajectory to break off. -/
-theorem isCompact_floerPairOfPantsSpace_of_forall_notMem_Ioc {B : Puncture → ℝ}
-    (hB : ∀ q t x, |H q t x| ≤ B q)
+on the orbits, let `-C` be a lower bound on the integrated curvature of `K` along the maps of `S`
+into `M`. If at no end `q` there is a contractible one-periodic orbit of `H'_q` whose action exceeds
+that of `x_q` and is at most `C` minus the sum of the actions of the other two `x_r`, then the
+moduli space of Floer pairs of pants with asymptotic orbits `x_q` is compact: the energy does not
+suffice for a trajectory to break off. -/
+theorem isCompact_floerPairOfPantsSpace_of_forall_notMem_Ioc {C : ℝ}
+    (hC : ∀ u : ℝ × ℝ → M, ContinuousOn u thricePuncturedSphereReal →
+      -C ≤ ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z))
     (hgap : ∀ q, ∀ z ∈ periodicSolutions
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1, (∃ w, IsCap I w z) →
       contractibleLoopAction ω.val (positiveEndHamiltonian H q) z ∉
         Ioc (contractibleLoopAction ω.val (positiveEndHamiltonian H q) (x q))
-          (∑ r, B r - ∑ r ∈ Finset.univ.erase q,
+          (C - ∑ r ∈ Finset.univ.erase q,
             contractibleLoopAction ω.val (positiveEndHamiltonian H r) (x r))) :
-    IsCompact (floerPairOfPantsSpace ω H J x) := by
-  refine isCompact_floerPairOfPantsSpace hω hωe hH hHs hJ hJt hJ₀ hJe hnd hx fun y hne hyx ↦
+    IsCompact (floerPairOfPantsSpace ω K J x) := by
+  refine isCompact_floerPairOfPantsSpace hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hnd hx fun y hne hyx ↦
     eq_empty_of_forall_notMem ?_
   rintro f ⟨v, hv, -⟩
   obtain ⟨hJq, hJqt, hJqp⟩ := endStructures hω hJ hJt hJe
@@ -827,8 +856,9 @@ theorem isCompact_floerPairOfPantsSpace_of_forall_notMem_Ioc {B : Puncture → �
       contractibleLoopAction ω.val (positiveEndHamiltonian H r) (y r) := by
     rcases hy r with h | h
     exacts [h ▸ le_rfl, h.2.2.le]
-  have hsum := hv.sum_contractibleLoopAction_le hω hωe hH hHs hJ hJt hJ₀ hJe
-    (fun r hr ↦ (hy r).elim (fun h ↦ h ▸ hx r hr) fun h ↦ h.2.1) hB
+  have hsum := hv.sum_contractibleLoopAction_le hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe
+    (fun r hr ↦ (hy r).elim (fun h ↦ h ▸ hx r hr) fun h ↦ h.2.1)
+    (hC v hv.contMDiffOn_one.continuousOn)
   obtain ⟨q, hq⟩ := Function.ne_iff.1 hne
   obtain ⟨hper, hcap, hlt⟩ := (hy q).resolve_left hq
   refine hgap q (y q) hper hcap ⟨hlt, ?_⟩
@@ -836,6 +866,67 @@ theorem isCompact_floerPairOfPantsSpace_of_forall_notMem_Ioc {B : Puncture → �
   linarith [Finset.sum_le_sum fun r (_ : r ∈ Finset.univ.erase q) ↦ hle r]
 
 end Nondegenerate
+
+/-! ### The pair-of-pants perturbation
+
+The results above hold in particular for the perturbation `K` built from the `H_q`
+(`TauCeti.Floer.pairOfPantsPerturbation`), with every `T₀ ≥ 2`, by
+`TauCeti.Floer.contMDiffAt_uncurry_pairOfPantsPerturbation` and
+`TauCeti.Floer.pairOfPantsPerturbation_eq_smul_endAngularForm`. Its integrated curvature is bounded
+by the Hamiltonians, which makes the bounds explicit. -/
+
+section PairOfPantsPerturbation
+
+variable (hx : ∀ q, q ≠ .inf → ∃ w, IsCap I w (x q)) {B : Puncture → ℝ}
+  (hB : ∀ q t x, |H q t x| ≤ B q)
+
+include hx hB
+
+omit hK hKH in
+/-- **The energy bound for the pair-of-pants perturbation.** If `|H_q| ≤ B q`, the energy of a Floer
+pair of pants for the perturbation built from the `H_q` is at most `∑ B q` minus the sum of the
+actions of its asymptotic orbits. -/
+theorem IsFloerPairOfPants.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le
+    (hu : IsFloerPairOfPants ω (pairOfPantsPerturbation H) J x u) :
+    ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) u z ≤
+      -(∑ q, contractibleLoopAction ω.val (positiveEndHamiltonian H q) (x q)) + ∑ q, B q :=
+  hu.setIntegral_floerEnergyDensity_le (T₀ := max T₀ 2) hω hωe
+    (fun _ hz x v ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs hz x v)
+    (fun _ _ x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm ((le_max_right _ _).trans hw) x)
+    hH hHs hJ hJt hJ₀ (fun q s t x hs ↦ hJe q s t x ((le_max_left _ _).trans hs)) hx
+    (neg_le_of_abs_le (ω.abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le hH
+      (fun q ↦ (hHs q).of_le (by simp)) hB u _))
+
+omit hK hKH in
+/-- **Compactness from an action gap, for the pair-of-pants perturbation.** Suppose that the
+one-periodic orbits of the end Hamiltonians `H'_q` are nondegenerate, that the orbits `x_q` at the
+two inputs are contractible, and that `|H_q| ≤ B q`. If at no end `q` there is a contractible
+one-periodic orbit of `H'_q` whose action exceeds that of `x_q` and is at most `∑ B r` minus the sum
+of the actions of the other two `x_r`, then the moduli space of Floer pairs of pants for the
+perturbation built from the `H_q`, with asymptotic orbits `x_q`, is compact. -/
+theorem isCompact_floerPairOfPantsSpace_pairOfPantsPerturbation_of_forall_notMem_Ioc
+    (hnd : ∀ q, ∀ x ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1,
+      IsNondegenerateFixedPt I (timeDependentFlowOf
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 1) (x 0))
+    (hgap : ∀ q, ∀ z ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1, (∃ w, IsCap I w z) →
+      contractibleLoopAction ω.val (positiveEndHamiltonian H q) z ∉
+        Ioc (contractibleLoopAction ω.val (positiveEndHamiltonian H q) (x q))
+          (∑ r, B r - ∑ r ∈ Finset.univ.erase q,
+            contractibleLoopAction ω.val (positiveEndHamiltonian H r) (x r))) :
+    IsCompact (floerPairOfPantsSpace ω (pairOfPantsPerturbation H) J x) :=
+  isCompact_floerPairOfPantsSpace_of_forall_notMem_Ioc (T₀ := max T₀ 2) hω hωe
+    (fun _ hz x v ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs hz x v)
+    (fun _ _ x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm ((le_max_right _ _).trans hw) x)
+    hH hHs hJ hJt hJ₀ (fun q s t x hs ↦ hJe q s t x ((le_max_left _ _).trans hs)) hnd hx
+    (fun u _ ↦ neg_le_of_abs_le
+      (ω.abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le hH
+        (fun q ↦ (hHs q).of_le (by simp)) hB u _)) hgap
+
+end PairOfPantsPerturbation
 
 end Closed
 

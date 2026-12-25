@@ -88,9 +88,7 @@ private theorem exists_isLoopCylinder_of_isSmoothBasedCap
       fun t ht ↦ (hv.apply_zero ⟨t, ht.1, by linarith [ht.2]⟩).trans
         (pairOfPantsInputLoop_apply _ _ _)) t
   have hv₁ (t : ℝ) : v (1, t) = u (1 / 2, 0) :=
-    congrFun (Periodic.eq_of_eqOn_Ico (f := fun t ↦ v (1, t)) (g := fun _ ↦ u (1 / 2, 0))
-      (fun t ↦ hv.apply_add_one (1, t)) (fun _ ↦ rfl) one_pos 0 fun t ht ↦
-        hv.apply_one ⟨t, ht.1, by linarith [ht.2]⟩) t
+    hv.apply_one_eq_apply_zero (isSmoothBasedCap_refl _) t
   have hseam (s : ℝ) : v (smoothTransition (1 - s), 0) = u (1 / 2, 0) :=
     hv.apply_seam ⟨_, smoothTransition.nonneg _, smoothTransition.le_one _⟩
   refine ⟨fun z ↦ v (smoothTransition (1 - z.1), z.2), ⟨?_, fun z ↦ hv.apply_add_one (_, z.2),
@@ -160,6 +158,6 @@ theorem exists_isCap_comp_positiveEndChart
   · simpa [positiveEndChart_mk] using key hD₀
   · simpa [positiveEndChart_mk] using key hD₁
   · obtain ⟨w, hw⟩ := key (isLoopCylinder_pairOfPantsGluedDisc hu₂ hD₀ hD₁ h₀₁)
-    exact ⟨_, by simpa [positiveEndChart_mk] using hw.comp_prodMap_neg⟩
+    exact ⟨_, by simpa [positiveEndChart_mk] using hw.comp_prodMap_id_one_sub⟩
 
 end TauCeti.Floer
