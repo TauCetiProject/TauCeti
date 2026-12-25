@@ -115,10 +115,8 @@ private theorem tangentMatrix_surjective :
       (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R m) B) :=
     (HopfIdeal.quotientLieEquiv (B := B) (definingHopfIdeal R m)).symm ⟨d, hmem⟩
   refine ⟨e, Subtype.ext ?_⟩
-  have he : HopfIdeal.quotientLieHom (B := B) (definingHopfIdeal R m) e = d := by
-    rw [← HopfIdeal.quotientLieEquiv_apply_coe]
-    exact congrArg Subtype.val
-      ((HopfIdeal.quotientLieEquiv (B := B) (definingHopfIdeal R m)).apply_symm_apply ⟨d, hmem⟩)
+  have he : HopfIdeal.quotientLieHom (B := B) (definingHopfIdeal R m) e = d :=
+    HopfIdeal.quotientLieHom_quotientLieEquiv_symm _ ⟨d, hmem⟩
   simp only [tangentMatrix_apply_coe (R := R) (B := B), he, hd, Y, Matrix.submatrix_submatrix,
     Equiv.symm_comp_self, Matrix.submatrix_id_id]
 

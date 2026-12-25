@@ -99,7 +99,7 @@ private theorem exists_regular (T : SplitMaximalTorus k H r) :
         x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
   let π := T.coordinateMap.hom
   have hs := (Derivation.finite_nontrivialAdjointWeights π).insert 1
-  obtain ⟨e, he⟩ := hs.exists_splitTorus_derivation_injOn (K := k)
+  obtain ⟨e, he⟩ := hs.exists_splitTorus_derivation_injOn (R := k) (B := k)
   refine ⟨e, fun x hx ↦ ?_⟩
   rw [Derivation.adjointWeightSpace_eq_weightSpace,
     DiagonalizableGroup.weightSpace_eq_eigenspace_differential_of_injOn _ π e (fun y hy ↦ ?_) he

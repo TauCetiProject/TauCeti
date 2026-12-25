@@ -121,7 +121,8 @@ theorem characterDifferential_cocharacter [CommSemiring R] [Ring B] [Algebra R B
   simp
 
 variable (R B) in
-/-- The same integral pairing for the induced Lie algebra homomorphism. -/
+/-- Evaluate the pairing before simplification descends into the Lie algebra homomorphism.
+Otherwise the simplifier expands the character differential first and loses the pairing. -/
 @[simp↓]
 theorem characterDifferential_derivationCompLieHom_cocharacter
     [CommRing R] [CommRing B] [Algebra R B] (m : Additive X) (ψ : X →* Multiplicative ℤ) :
@@ -184,16 +185,13 @@ theorem exists_derivation_ne_zero [CharZero B] {x : Multiplicative (I →₀ ℤ
 
 end
 
-/-- **Some tangent vector of a split torus separates any finite set of characters** in
-characteristic zero. -/
-theorem _root_.Set.Finite.exists_splitTorus_derivation_injOn {K I : Type*} [CommRing K] [CharZero K]
-    {s : Set (Multiplicative (I →₀ ℤ))} (hs : s.Finite) :
-    ∃ d : Derivation K (MonoidAlgebra K (Multiplicative (I →₀ ℤ)))
-        (CounitAlgebra K (MonoidAlgebra K (Multiplicative (I →₀ ℤ))) K),
-      s.InjOn fun x ↦ CounitAlgebra.algEquivSelf K
-        (MonoidAlgebra K (Multiplicative (I →₀ ℤ))) K (d (MonoidAlgebra.single x 1)) := by
+-- Keep the covering argument independent of the algebra presenting the torus. In particular,
+-- the character lattice must be torsion free, but the coefficient ring may have additive torsion.
+private theorem exists_separating_vector {X V : Type*} [AddCommGroup X] [HasUniqueDiv X]
+    [Ring B] [AddCommMonoid V] [Module B V] (ev : X →+ Module.Dual B V) (he : Function.Injective ev)
+    {s : Set X} (hs : s.Finite) : ∃ v : V, s.InjOn fun x ↦ ev x v := by
   classical
-  let ev (x : Multiplicative (I →₀ ℤ)) := characterDifferential K K (Additive.ofMul x)
+  let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup B
   let P := {p : s × s // p.1 ≠ p.2}
   let H (p : P) := LinearMap.ker (ev p.val.1 - ev p.val.2)
   let := hs.to_subtype
@@ -211,15 +209,14 @@ theorem _root_.Set.Finite.exists_splitTorus_derivation_injOn {K I : Type*} [Comm
     let p : P := ⟨(⟨x, hx⟩, ⟨y, hy⟩), fun h ↦ hne (congrArg Subtype.val h)⟩
     refine Set.mem_iUnion₂.mpr ⟨p, Finset.mem_univ p, LinearMap.mem_ker.mpr ?_⟩
     rw [LinearMap.sub_apply, sub_eq_zero]
-    simpa only [ev, characterDifferential_apply, toMul_ofMul] using he
+    exact he
   obtain ⟨p, -, hp⟩ := Submodule.exists_finiteIndex_of_cover hcover
   -- Its index annihilates the difference, which is impossible in the character lattice.
   let L := (H p).toAddSubgroup
   apply p.prop
   apply Subtype.ext
-  apply Additive.ofMul.injective
   apply nsmul_right_injective hp.index_ne_zero
-  apply characterDifferential_injective K K
+  apply he
   rw [map_nsmul, map_nsmul]
   apply LinearMap.ext
   intro d
@@ -227,6 +224,21 @@ theorem _root_.Set.Finite.exists_splitTorus_derivation_injOn {K I : Type*} [Comm
   dsimp only [H] at hd
   rw [LinearMap.mem_ker, LinearMap.sub_apply, sub_eq_zero, map_nsmul, map_nsmul] at hd
   simpa only [LinearMap.smul_apply] using hd
+
+/-- **Some tangent vector of a split torus separates any finite set of characters** in
+characteristic zero. -/
+theorem _root_.Set.Finite.exists_splitTorus_derivation_injOn
+    [CommSemiring R] [Ring B] [Algebra R B] [CharZero B]
+    {s : Set (Multiplicative (I →₀ ℤ))} (hs : s.Finite) :
+    ∃ d : Derivation R A C,
+      s.InjOn fun x ↦ CounitAlgebra.algEquivSelf R A B (d (MonoidAlgebra.single x 1)) := by
+  obtain ⟨d, hd⟩ := exists_separating_vector (B := B) (V := Derivation R A C)
+    (characterDifferential R B (X := Multiplicative (I →₀ ℤ)))
+    (characterDifferential_injective R B) (hs.image Additive.ofMul)
+  refine ⟨d, fun x hx y hy h ↦ Additive.ofMul.injective (hd ?_ ?_ ?_)⟩
+  · exact Set.mem_image_of_mem Additive.ofMul hx
+  · exact Set.mem_image_of_mem Additive.ofMul hy
+  · simpa only [characterDifferential_apply, toMul_ofMul] using h
 
 section
 
@@ -269,10 +281,10 @@ private def coordinateDerivation (i : I) : Derivation R A C :=
 private theorem algEquivSelf_coordinateDerivation_single (i : I) (x : Multiplicative (I →₀ ℤ)) :
     CounitAlgebra.algEquivSelf R A B
       (coordinateDerivation (R := R) (B := B) i (MonoidAlgebra.single x 1)) = (x.toAdd i : B) := by
-  rw [coordinateDerivation, ← toMul_ofMul x, ← characterDifferential_apply,
-    characterDifferential_derivationCompLieHom_cocharacter, toMul_ofMul,
-    AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
-    Function.comp_apply, FunLike.evalAddMonoidHom_apply]
+  simpa only [coordinateDerivation, derivationCompLieHom_apply, characterDifferential_apply,
+    toMul_ofMul, AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
+    FunLike.evalAddMonoidHom_apply] using characterDifferential_cocharacter R B
+      (Additive.ofMul x) (FunLike.evalAddMonoidHom (I →₀ ℤ) i).toMultiplicative
 
 private theorem tangentCoordinates_coordinateDerivation [DecidableEq I] (i j : I) :
     tangentCoordinates (coordinateDerivation (R := R) (B := B) i) j =
@@ -287,7 +299,7 @@ private theorem tangentCoordinates_injective :
   apply derivation_ext
   intro i
   apply (CounitAlgebra.algEquivSelf R A B).injective
-  exact congrFun h i
+  simpa only [tangentCoordinates_apply] using congrFun h i
 
 private theorem tangentCoordinates_surjective [Finite I] :
     Function.Surjective (tangentCoordinates (R := R) (B := B) (I := I)) := by
@@ -310,8 +322,9 @@ theorem tangentLinearEquiv_apply [Finite I] (d : Derivation R A C) (i : I) :
     tangentLinearEquiv d i =
       CounitAlgebra.algEquivSelf R A B
         (d (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1)) := by
-  exact congrFun (LinearEquiv.ofBijective_apply tangentCoordinates
-    (hf := ⟨tangentCoordinates_injective, tangentCoordinates_surjective⟩) d) i
+  exact (congrFun (LinearEquiv.ofBijective_apply tangentCoordinates
+    (hf := ⟨tangentCoordinates_injective, tangentCoordinates_surjective⟩) d) i).trans
+      (tangentCoordinates_apply d i)
 
 /-- The tangent basis of a split torus, indexed by its coordinate cocharacters. -/
 def tangentBasis [Finite I] : Module.Basis I B (Derivation R A C) :=
