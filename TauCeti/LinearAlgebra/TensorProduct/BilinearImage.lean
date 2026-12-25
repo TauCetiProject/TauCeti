@@ -40,6 +40,15 @@ theorem map_map₂_tensorProductMk (L : Submodule R X) (M : Submodule R Y)
   rw [map_map₂, map₂_map_map]
   congr 1
 
+/-- Maps preserving the two submodules also preserve their tensor image. -/
+theorem map_mem_map₂_tensorProductMk {L : Submodule R X} {M : Submodule R Y}
+    {L' : Submodule R Z} {M' : Submodule R W} {f : X →ₗ[K] Z} {g : Y →ₗ[K] W}
+    (hf : ∀ x ∈ L, f x ∈ L') (hg : ∀ y ∈ M, g y ∈ M') :
+    ∀ z ∈ map₂ ((TensorProduct.mk K X Y).restrictScalars₁₂ R R) L M,
+      TensorProduct.map f g z ∈ map₂ ((TensorProduct.mk K Z W).restrictScalars₁₂ R R) L' M' :=
+  map_le_iff_le_comap.mp <| (map_map₂_tensorProductMk L M f g).trans_le <|
+    map₂_le_map₂ (map_le_iff_le_comap.mpr hf) (map_le_iff_le_comap.mpr hg)
+
 /-- The associator carries the iterated tensor image onto the other bracketing. -/
 theorem map_map₂_tensorProductMk_assoc (L : Submodule R X) (M : Submodule R Y) (N : Submodule R Z) :
     (map₂ ((TensorProduct.mk K (X ⊗[K] Y) Z).restrictScalars₁₂ R R)

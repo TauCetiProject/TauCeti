@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import TauCeti.Algebra.Category.Bilattice.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.BilinearImage
 
 /-!
 # Tensor products of bilattices
@@ -69,12 +68,8 @@ abbrev tensorObj (X Y : Bilattice.{v} R K) : Bilattice.{v} R K :=
 /-- The tensor product of two morphisms, acting on pure tensors componentwise. -/
 abbrev tensorHom (f : X ⟶ Y) (g : Z ⟶ W) : tensorObj X Z ⟶ tensorObj Y W :=
   ofHom (TensorProduct.map f.hom g.hom)
-    (map_le_iff_le_comap.mp <|
-      (map_map₂_tensorProductMk X.lattice₁ Z.lattice₁ f.hom g.hom).trans_le <|
-        map₂_le_map₂ (map_lattice₁_le f) (map_lattice₁_le g))
-    (map_le_iff_le_comap.mp <|
-      (map_map₂_tensorProductMk X.lattice₂ Z.lattice₂ f.hom g.hom).trans_le <|
-        map₂_le_map₂ (map_lattice₂_le f) (map_lattice₂_le g))
+    (map_mem_map₂_tensorProductMk f.apply_mem_lattice₁ g.apply_mem_lattice₁)
+    (map_mem_map₂_tensorProductMk f.apply_mem_lattice₂ g.apply_mem_lattice₂)
 
 end instMonoidalCategory
 
@@ -108,8 +103,18 @@ theorem tensorObj_lattice₂ (X Y : Bilattice.{v} R K) :
     (X ⊗ Y).lattice₂ = map₂ ((TensorProduct.mk K X Y).restrictScalars₁₂ R R)
       X.lattice₂ Y.lattice₂ := (rfl)
 
-@[simp]
 theorem tensorUnit_eq : 𝟙_ (Bilattice.{v} R K) = unit R K := (rfl)
+
+@[simp]
+theorem tensorUnit_lattice₁ : (𝟙_ (Bilattice.{v} R K)).lattice₁ = span R {1} := (rfl)
+
+@[simp]
+theorem tensorUnit_lattice₂ : (𝟙_ (Bilattice.{v} R K)).lattice₂ = span R {1} := (rfl)
+
+@[simp]
+theorem type_tensorUnit [IsDomain R] [IsDiscreteValuationRing R] :
+    (𝟙_ (Bilattice.{v} R K)).type = {0} := by
+  rw [tensorUnit_eq, type_unit]
 
 @[simp]
 theorem hom_tensorHom (f : X ⟶ Y) (g : Z ⟶ W) :
@@ -224,30 +229,6 @@ theorem type_tensorObj [IsDomain R] [IsDiscreteValuationRing R] (X Y : Bilattice
 
 /-! ### Exactness on both lattices -/
 
-/-- The first lattice of a tensor product realizes the tensor product of the first lattices
-naturally in both variables. -/
-theorem lattice₁Map_tensorHom_comp_tensorProductEquiv
-    [Module.Free R X.lattice₁] [Module.Free R Y.lattice₁] (f : X ⟶ Y) (g : Z ⟶ W) :
-    (f ⊗ₘ g).lattice₁Map ∘ₗ (X.lattice₁.tensorProductEquiv (K := K) Z.lattice₁).toLinearMap =
-      (Y.lattice₁.tensorProductEquiv (K := K) W.lattice₁).toLinearMap ∘ₗ
-        TensorProduct.map f.lattice₁Map g.lattice₁Map := by
-  refine TensorProduct.ext' fun x y ↦ Subtype.ext ?_
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-    tensorProductEquiv_tmul, Hom.coe_lattice₁Map_apply, hom_tensorHom, TensorProduct.map_tmul]
-  exact TensorProduct.map_tmul _ _ _ _
-
-/-- The second lattice of a tensor product realizes the tensor product of the second lattices
-naturally in both variables. -/
-theorem lattice₂Map_tensorHom_comp_tensorProductEquiv
-    [Module.Free R X.lattice₂] [Module.Free R Y.lattice₂] (f : X ⟶ Y) (g : Z ⟶ W) :
-    (f ⊗ₘ g).lattice₂Map ∘ₗ (X.lattice₂.tensorProductEquiv (K := K) Z.lattice₂).toLinearMap =
-      (Y.lattice₂.tensorProductEquiv (K := K) W.lattice₂).toLinearMap ∘ₗ
-        TensorProduct.map f.lattice₂Map g.lattice₂Map := by
-  refine TensorProduct.ext' fun x y ↦ Subtype.ext ?_
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-    tensorProductEquiv_tmul, Hom.coe_lattice₂Map_apply, hom_tensorHom, TensorProduct.map_tmul]
-  exact TensorProduct.map_tmul _ _ _ _
-
 /-- Surjectivity on the first lattice is preserved by tensor products. -/
 theorem surjective_lattice₁Map_tensorHom {f : X ⟶ Y} {g : Z ⟶ W}
     (hf : Function.Surjective f.lattice₁Map) (hg : Function.Surjective g.lattice₁Map) :
@@ -267,47 +248,33 @@ variable [IsDomain R] [ValuationRing R] {f : X ⟶ Y} {g : Y ⟶ Z}
 /-- Tensoring on the left by any bilattice preserves short exact sequences. -/
 theorem ShortExact.whiskerLeft (h : ShortExact f g) (W : Bilattice.{v} R K) :
     ShortExact (W ◁ f) (W ◁ g) := by
-  refine ⟨Module.Flat.lTensor_preserves_injective_linearMap _ h.injective,
-    lTensor_exact W h.exact h.surjective, LinearMap.lTensor_surjective W h.surjective,
+  obtain ⟨hi, he, hs, he₁, hs₁, he₂, hs₂⟩ := h
+  refine ⟨Module.Flat.lTensor_preserves_injective_linearMap _ hi,
+    lTensor_exact W he hs, LinearMap.lTensor_surjective W hs,
     ?_, ?_, ?_, ?_⟩
-  · rw [← id_tensorHom, ← id_tensorHom,
-      Function.Exact.iff_of_ladder_linearEquiv
-      (lattice₁Map_tensorHom_comp_tensorProductEquiv (𝟙 W) f)
-      (lattice₁Map_tensorHom_comp_tensorProductEquiv (𝟙 W) g)]
-    rw [lattice₁Map_id, ← LinearMap.lTensor_def, ← LinearMap.lTensor_def]
-    exact lTensor_exact W.lattice₁ h.exact_lattice₁Map h.surjective_lattice₁Map
+  · simp only [Hom.lattice₁Map_def] at he₁ hs₁ ⊢
+    exact exact_restrict_lTensor W.lattice₁ f.apply_mem_lattice₁ g.apply_mem_lattice₁ he₁ hs₁
   · exact surjective_lattice₁Map_tensorHom (f := (𝟙 W)) (g := g)
-      (by simp [Function.surjective_id]) h.surjective_lattice₁Map
-  · rw [← id_tensorHom, ← id_tensorHom,
-      Function.Exact.iff_of_ladder_linearEquiv
-      (lattice₂Map_tensorHom_comp_tensorProductEquiv (𝟙 W) f)
-      (lattice₂Map_tensorHom_comp_tensorProductEquiv (𝟙 W) g)]
-    rw [lattice₂Map_id, ← LinearMap.lTensor_def, ← LinearMap.lTensor_def]
-    exact lTensor_exact W.lattice₂ h.exact_lattice₂Map h.surjective_lattice₂Map
+      (by simp [Function.surjective_id]) hs₁
+  · simp only [Hom.lattice₂Map_def] at he₂ hs₂ ⊢
+    exact exact_restrict_lTensor W.lattice₂ f.apply_mem_lattice₂ g.apply_mem_lattice₂ he₂ hs₂
   · exact surjective_lattice₂Map_tensorHom (f := (𝟙 W)) (g := g)
-      (by simp [Function.surjective_id]) h.surjective_lattice₂Map
+      (by simp [Function.surjective_id]) hs₂
 
 /-- Tensoring on the right by any bilattice preserves short exact sequences. -/
 theorem ShortExact.whiskerRight (h : ShortExact f g) (W : Bilattice.{v} R K) :
     ShortExact (f ▷ W) (g ▷ W) := by
-  refine ⟨Module.Flat.rTensor_preserves_injective_linearMap _ h.injective,
-    rTensor_exact W h.exact h.surjective, LinearMap.rTensor_surjective W h.surjective,
+  obtain ⟨hi, he, hs, he₁, hs₁, he₂, hs₂⟩ := h
+  refine ⟨Module.Flat.rTensor_preserves_injective_linearMap _ hi,
+    rTensor_exact W he hs, LinearMap.rTensor_surjective W hs,
     ?_, ?_, ?_, ?_⟩
-  · rw [← tensorHom_id, ← tensorHom_id,
-      Function.Exact.iff_of_ladder_linearEquiv
-      (lattice₁Map_tensorHom_comp_tensorProductEquiv f (𝟙 W))
-      (lattice₁Map_tensorHom_comp_tensorProductEquiv g (𝟙 W))]
-    rw [lattice₁Map_id, ← LinearMap.rTensor_def, ← LinearMap.rTensor_def]
-    exact rTensor_exact W.lattice₁ h.exact_lattice₁Map h.surjective_lattice₁Map
+  · simp only [Hom.lattice₁Map_def] at he₁ hs₁ ⊢
+    exact exact_restrict_rTensor W.lattice₁ f.apply_mem_lattice₁ g.apply_mem_lattice₁ he₁ hs₁
   · exact surjective_lattice₁Map_tensorHom (f := g) (g := (𝟙 W))
-      h.surjective_lattice₁Map (by simp [Function.surjective_id])
-  · rw [← tensorHom_id, ← tensorHom_id,
-      Function.Exact.iff_of_ladder_linearEquiv
-      (lattice₂Map_tensorHom_comp_tensorProductEquiv f (𝟙 W))
-      (lattice₂Map_tensorHom_comp_tensorProductEquiv g (𝟙 W))]
-    rw [lattice₂Map_id, ← LinearMap.rTensor_def, ← LinearMap.rTensor_def]
-    exact rTensor_exact W.lattice₂ h.exact_lattice₂Map h.surjective_lattice₂Map
+      hs₁ (by simp [Function.surjective_id])
+  · simp only [Hom.lattice₂Map_def] at he₂ hs₂ ⊢
+    exact exact_restrict_rTensor W.lattice₂ f.apply_mem_lattice₂ g.apply_mem_lattice₂ he₂ hs₂
   · exact surjective_lattice₂Map_tensorHom (f := g) (g := (𝟙 W))
-      h.surjective_lattice₂Map (by simp [Function.surjective_id])
+      hs₂ (by simp [Function.surjective_id])
 
 end TauCeti.Bilattice

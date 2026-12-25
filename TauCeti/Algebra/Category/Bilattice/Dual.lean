@@ -113,7 +113,7 @@ theorem hom_rightAdjointMate (f : X ⟶ Y) : (fᘁ).hom = f.hom.dualMap := by
 
 /-- Under the integral evaluation pairing the map on the first dual lattice is the
 transpose of the map on the first lattice. -/
-theorem dualMap_comp_lattice₁Pairing (f : X ⟶ Y) :
+theorem dualMap_lattice₁Map_comp_dualLatticePairing (f : X ⟶ Y) :
     f.lattice₁Map.dualMap ∘ₗ (Y.lattice₁.dualLatticePairing K).toPerfPair.toLinearMap =
       (X.lattice₁.dualLatticePairing K).toPerfPair.toLinearMap ∘ₗ (fᘁ).lattice₁Map := by
   refine LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ IsFractionRing.injective R K ?_
@@ -123,7 +123,7 @@ theorem dualMap_comp_lattice₁Pairing (f : X ⟶ Y) :
 
 /-- Under the integral evaluation pairing the map on the second dual lattice is the
 transpose of the map on the second lattice. -/
-theorem dualMap_comp_lattice₂Pairing (f : X ⟶ Y) :
+theorem dualMap_lattice₂Map_comp_dualLatticePairing (f : X ⟶ Y) :
     f.lattice₂Map.dualMap ∘ₗ (Y.lattice₂.dualLatticePairing K).toPerfPair.toLinearMap =
       (X.lattice₂.dualLatticePairing K).toPerfPair.toLinearMap ∘ₗ (fᘁ).lattice₂Map := by
   refine LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ IsFractionRing.injective R K ?_
@@ -135,31 +135,40 @@ theorem dualMap_comp_lattice₂Pairing (f : X ⟶ Y) :
 order. The two integral sequences can split independently, with no common splitting required. -/
 theorem ShortExact.rightAdjointMate {f : X ⟶ Y} {g : Y ⟶ Z} (h : ShortExact f g) :
     ShortExact (gᘁ) (fᘁ) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  -- The two fields required of each integral sequence in ShortExact, transported
+  -- along the three perfect pairings.
+  have dualExact {A B C A' B' C' : Type v}
+      [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B] [AddCommGroup C] [Module R C]
+      [AddCommMonoid A'] [Module R A'] [AddCommMonoid B'] [Module R B']
+      [AddCommMonoid C'] [Module R C'] [Module.Projective R C]
+      {f : A →ₗ[R] B} {g : B →ₗ[R] C} {f' : B' →ₗ[R] A'} {g' : C' →ₗ[R] B'}
+      {eA : A' ≃ₗ[R] Module.Dual R A} {eB : B' ≃ₗ[R] Module.Dual R B}
+      {eC : C' ≃ₗ[R] Module.Dual R C}
+      (hf : Function.Injective f) (h : Function.Exact f g) (hg : Function.Surjective g)
+      (h₁ : f.dualMap ∘ₗ eB.toLinearMap = eA.toLinearMap ∘ₗ f')
+      (h₂ : g.dualMap ∘ₗ eC.toLinearMap = eB.toLinearMap ∘ₗ g') :
+      Function.Exact g' f' ∧ Function.Surjective f' := by
+    refine ⟨(Function.Exact.iff_of_ladder_linearEquiv h₂ h₁).mp ?_, ?_⟩
+    · simpa only [LinearMap.dualMap_eq_lcomp] using h.lcomp_of_surjective R hg
+    · have hs : Function.Surjective f.dualMap := by
+        rw [LinearMap.dualMap_eq_lcomp]
+        exact LinearMap.lcomp_surjective_of_exact_of_projective R hf h hg
+      apply Function.Surjective.of_comp_left _ eA.injective
+      rw [← LinearEquiv.coe_toLinearMap eA, ← LinearMap.coe_comp, ← h₁]
+      exact hs.comp eB.surjective
+  obtain ⟨he₁, hs₁⟩ := dualExact h.injective_lattice₁Map h.exact_lattice₁Map
+    h.surjective_lattice₁Map (dualMap_lattice₁Map_comp_dualLatticePairing f)
+    (dualMap_lattice₁Map_comp_dualLatticePairing g)
+  obtain ⟨he₂, hs₂⟩ := dualExact h.injective_lattice₂Map h.exact_lattice₂Map
+    h.surjective_lattice₂Map (dualMap_lattice₂Map_comp_dualLatticePairing f)
+    (dualMap_lattice₂Map_comp_dualLatticePairing g)
+  refine ⟨?_, ?_, ?_, he₁, hs₁, he₂, hs₂⟩
   · rw [hom_rightAdjointMate]
     exact LinearMap.dualMap_injective_of_surjective h.surjective
   · rw [hom_rightAdjointMate, hom_rightAdjointMate]
     exact h.exact.dualMap
   · rw [hom_rightAdjointMate]
     exact LinearMap.dualMap_surjective_of_injective h.injective
-  · rw [← Function.Exact.iff_of_ladder_linearEquiv (dualMap_comp_lattice₁Pairing g)
-      (dualMap_comp_lattice₁Pairing f), LinearMap.dualMap_eq_lcomp, LinearMap.dualMap_eq_lcomp]
-    exact h.exact_lattice₁Map.lcomp_of_surjective R h.surjective_lattice₁Map
-  · rw [← LinearMap.exact_zero_iff_surjective R,
-      ← Function.Exact.iff_of_ladder_linearEquiv (g₂₃ := 0) (e₃ := LinearEquiv.refl R R)
-        (dualMap_comp_lattice₁Pairing f) (by simp),
-      LinearMap.exact_zero_iff_surjective, LinearMap.dualMap_eq_lcomp]
-    exact LinearMap.lcomp_surjective_of_exact_of_projective R h.injective_lattice₁Map
-      h.exact_lattice₁Map h.surjective_lattice₁Map
-  · rw [← Function.Exact.iff_of_ladder_linearEquiv (dualMap_comp_lattice₂Pairing g)
-      (dualMap_comp_lattice₂Pairing f), LinearMap.dualMap_eq_lcomp, LinearMap.dualMap_eq_lcomp]
-    exact h.exact_lattice₂Map.lcomp_of_surjective R h.surjective_lattice₂Map
-  · rw [← LinearMap.exact_zero_iff_surjective R,
-      ← Function.Exact.iff_of_ladder_linearEquiv (g₂₃ := 0) (e₃ := LinearEquiv.refl R R)
-        (dualMap_comp_lattice₂Pairing f) (by simp),
-      LinearMap.exact_zero_iff_surjective, LinearMap.dualMap_eq_lcomp]
-    exact LinearMap.lcomp_surjective_of_exact_of_projective R h.injective_lattice₂Map
-      h.exact_lattice₂Map h.surjective_lattice₂Map
 
 end
 

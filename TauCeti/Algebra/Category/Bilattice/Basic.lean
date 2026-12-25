@@ -167,6 +167,12 @@ def Hom.lattice₁Map (f : X ⟶ Y) : X.lattice₁ →ₗ[R] Y.lattice₁ :=
 def Hom.lattice₂Map (f : X ⟶ Y) : X.lattice₂ →ₗ[R] Y.lattice₂ :=
   (f.hom.restrictScalars R).restrict f.apply_mem_lattice₂
 
+theorem Hom.lattice₁Map_def (f : X ⟶ Y) :
+    f.lattice₁Map = (f.hom.restrictScalars R).restrict f.apply_mem_lattice₁ := (rfl)
+
+theorem Hom.lattice₂Map_def (f : X ⟶ Y) :
+    f.lattice₂Map = (f.hom.restrictScalars R).restrict f.apply_mem_lattice₂ := (rfl)
+
 @[simp]
 theorem Hom.coe_lattice₁Map_apply (f : X ⟶ Y) (x : X.lattice₁) :
     (f.lattice₁Map x : Y) = f.hom x := (rfl)
@@ -182,6 +188,14 @@ theorem lattice₁Map_id (X : Bilattice.{w} R K) :
 @[simp]
 theorem lattice₂Map_id (X : Bilattice.{w} R K) :
     (𝟙 X : X ⟶ X).lattice₂Map = LinearMap.id := (rfl)
+
+@[simp]
+theorem lattice₁Map_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
+    (f ≫ g).lattice₁Map = g.lattice₁Map ∘ₗ f.lattice₁Map := (rfl)
+
+@[simp]
+theorem lattice₂Map_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
+    (f ≫ g).lattice₂Map = g.lattice₂Map ∘ₗ f.lattice₂Map := (rfl)
 
 /-- Surjectivity on the first lattice means its image is the entire target lattice. -/
 theorem surjective_lattice₁Map_iff {f : X ⟶ Y} :

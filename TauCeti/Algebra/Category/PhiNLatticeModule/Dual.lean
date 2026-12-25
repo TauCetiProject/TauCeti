@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.FiniteIsocrystal.Dual
 public import TauCeti.Algebra.Category.PhiNLatticeModule.Monoidal
 public import TauCeti.LinearAlgebra.Dual.BaseChange
 public import TauCeti.LinearAlgebra.Dual.Lattice
+import TauCeti.LinearAlgebra.TensorProduct.Pairing
 
 /-!
 # The dual of a `(φ, N)`-module with a lattice
@@ -216,21 +217,18 @@ theorem baseChange_contractLeft_mem_lattice_tensorUnit {z : B ⊗[L] (Module.Dua
 `A`-basis `fᵢ` of the lattice of `M`, it is `∑ fᵢ fᵢ^∨`, with `fᵢ^∨` the dual basis. -/
 theorem one_tmul_coevaluation_mem_lattice_tensorObj :
     (1 : B) ⊗ₜ[L] coevaluation L M 1 ∈ (M ⊗ dual M).lattice := by
-  classical
-  have : IsDomain A := IsDomain.of_faithfulSMul A B
-  let b := Module.Free.chooseBasis A M.lattice
-  let f := b.extendOfIsFullLattice B
   rw [coevaluation_apply_one_eq_coevaluationTensor,
     ← TauCeti.Module.Dual.distribBaseChange_symm_lTensor_coevaluationTensor (A := B),
-    f.coevaluationTensor_eq_sum, map_sum, map_sum]
-  refine sum_mem fun i _ => ?_
-  rw [LinearMap.lTensor_tmul]
-  refine distribBaseChange_symm_tmul_mem_lattice_tensorObj ?_ ?_
-  · rw [Module.Basis.extendOfIsFullLattice_apply]
-    exact (b i).property
-  · refine mem_map_of_mem ?_
-    rw [← Module.Basis.coe_dualBasis, ← Module.Basis.dualLatticeOfIsFullLattice_apply (K := B) b i]
-    exact (b.dualLatticeOfIsFullLattice B i).property
+    lattice_tensorObj, lattice_dual]
+  apply mem_map_of_mem
+  have h := M.lattice.coevaluation_one_mem_map₂_dualLattice (K := B)
+  rw [coevaluation_apply_one_eq_coevaluationTensor] at h
+  let e := (baseChangeEvaluationEquiv (R := L) (A := B) (M := M)).symm.toLinearMap
+  have he := map_map₂_tensorProductMk M.lattice (M.lattice.dualLattice B) LinearMap.id e
+  rw [LinearMap.restrictScalars_id, Submodule.map_id] at he
+  rw [LinearMap.lTensor_def]
+  apply he.le
+  exact mem_map_of_mem h
 
 /-- The dual `M^∨` is a right dual of `M`: the evaluation `M^∨ ⊗ M ⟶ 𝟙`, `ℓ ⊗ x ↦ ℓ x`, and the
 coevaluation `𝟙 ⟶ M ⊗ M^∨`, `1 ↦ ∑ eᵢ ⊗ eᵢ^∨`, are morphisms. The triangle identities are
