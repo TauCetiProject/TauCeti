@@ -11,6 +11,7 @@ import TauCeti.Topology.Algebra.Group.Units.Real
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.Topology.Connected.Pi
+import TauCeti.Topology.Connected.Sign
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -152,13 +153,8 @@ theorem mem_connectedComponent_detScalarEqLocus_iff (e : A ≃A[ℝ] (ι → ℝ
     y ∈ connectedComponent x ↔ 0 < (x.val.2 : ℝ) * (y.val.2 : ℝ) := by
   rcases isEmpty_or_nonempty ι with hι | hι
   · -- For `ι` empty, `A` is the zero ring, and `(g, t) ↦ t` identifies the pairs with `ℝˣ`, whose
-    -- identity component is the subgroup of positive units.
+    -- components are those of the units of either sign.
     have : Subsingleton A := e.injective.subsingleton
-    have hU (u v : ℝˣ) : v ∈ connectedComponent u ↔ 0 < (u : ℝ) * v := by
-      rw [← mul_one u, ← smul_connectedComponent, Set.mem_smul_set_iff_inv_smul_mem, mul_one]
-      change u⁻¹ * v ∈ Subgroup.connectedComponentOfOne ℝˣ ↔ _
-      rw [Units.connectedComponentOfOne_real, Units.mem_posSubgroup, Units.val_mul,
-        Units.val_inv_eq_inv_val, mul_pos_iff, mul_pos_iff, inv_pos, inv_lt_zero]
     let f : ℝˣ → (det.comp (MonoidHom.fst (GL n A) ℝˣ)).eqLocus
         ((Units.map (algebraMap ℝ A)).comp (MonoidHom.snd (GL n A) ℝˣ)) := fun t ↦
       ⟨(1, t), Subsingleton.elim _ _⟩
@@ -166,10 +162,10 @@ theorem mem_connectedComponent_detScalarEqLocus_iff (e : A ≃A[ℝ] (ι → ℝ
     have hfx (z : (det.comp (MonoidHom.fst (GL n A) ℝˣ)).eqLocus
         ((Units.map (algebraMap ℝ A)).comp (MonoidHom.snd (GL n A) ℝˣ))) : f z.val.2 = z :=
       Subtype.ext (Prod.ext (Subsingleton.elim _ _) rfl)
-    refine ⟨fun h ↦ (hU _ _).1 ?_, fun h ↦ ?_⟩
+    refine ⟨fun h ↦ Units.mem_connectedComponent_iff_mul_pos_real.1 ?_, fun h ↦ ?_⟩
     · exact (continuous_snd.comp continuous_subtypeVal).mapsTo_connectedComponent x h
     · rw [← hfx x, ← hfx y]
-      exact hf.mapsTo_connectedComponent _ ((hU _ _).2 h)
+      exact hf.mapsTo_connectedComponent _ (Units.mem_connectedComponent_iff_mul_pos_real.2 h)
   rw [← (Homeomorph.ofClass (detScalarContinuousMulEquivCommonDeterminant (n := n) e)).injective
       |>.mem_set_image,
     Homeomorph.image_connectedComponent, mem_connectedComponent_commonDeterminantSubgroup_iff]
@@ -189,16 +185,9 @@ theorem natCard_connectedComponents_detScalarEqLocus [Nonempty n] (e : A ≃A[�
       ((Units.map (algebraMap ℝ A)).comp (MonoidHom.snd (GL n A) ℝˣ)) := fun t ↦
     ⟨(GeneralLinearGroup.diagonal (Pi.mulSingle j₀ (Units.map (algebraMap ℝ A) t)), t),
       by simp [MonoidHom.mem_eqLocus]⟩
-  refine Nat.card_eq_two_iff.2 ⟨s 1, s (-1), ?_, Set.eq_univ_of_forall fun c ↦ ?_⟩
-  · rw [Ne, ConnectedComponents.coe_eq_coe', mem_connectedComponent_detScalarEqLocus_iff e]
-    norm_num [s]
-  obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
-  rw [Set.mem_insert_iff, Set.mem_singleton_iff, ConnectedComponents.coe_eq_coe',
-    ConnectedComponents.coe_eq_coe', mem_connectedComponent_detScalarEqLocus_iff e,
-    mem_connectedComponent_detScalarEqLocus_iff e]
-  rcases x.val.2.ne_zero.lt_or_gt with h | h
-  · exact Or.inr (by simpa [s] using h)
-  · exact Or.inl (by simpa [s] using h)
+  exact TauCeti.natCard_connectedComponents_eq_two_of_mem_connectedComponent_iff_mul_pos
+    (fun _ _ ↦ mem_connectedComponent_detScalarEqLocus_iff e) (a := s 1) (by simp [s])
+    (b := s (-1)) (by simp [s])
 
 /-! ### The common-determinant subgroup, counted -/
 
