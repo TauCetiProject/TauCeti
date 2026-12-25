@@ -18,7 +18,8 @@ the ambient type is injective exactly when `m` has no duplicates
 below the multiplicity of its value.
 
 The file also records that reindexing a family along a bijection preserves the multiset of its
-values (`Multiset.map_univ_val_eq_of_equiv`), and that every multiset of cardinality `n` is the
+values (`Multiset.map_univ_val_eq_of_equiv`, and `Multiset.coe_ofFn_comp_perm` for a permutation of
+the positions of a list), and that every multiset of cardinality `n` is the
 multiset of values of a family indexed by `Fin n` (`Multiset.exists_fin_univ_val_map_eq`).
 -/
 
@@ -34,6 +35,13 @@ theorem map_univ_val_eq_of_equiv {α β γ : Type*} [Fintype α] [Fintype β]
     Finset.univ.val.map f = Finset.univ.val.map g := by
   have hf : f = g ∘ e := funext h
   rw [hf, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+
+/-- Permuting the positions of a list `List.ofFn f` does not change its multiset of entries. The
+left-hand side is the form to which `simp` brings `Finset.univ.val.map (f ∘ σ)`. -/
+@[simp]
+theorem coe_ofFn_comp_perm {α : Type*} {n : ℕ} (f : Fin n → α) (σ : Equiv.Perm (Fin n)) :
+    (List.ofFn fun i ↦ f (σ i) : Multiset α) = List.ofFn f :=
+  coe_eq_coe.2 (σ.ofFn_comp_perm f)
 
 /-- **Every multiset is the multiset of values of a `Fin`-indexed family.** A multiset of
 cardinality `n` is the multiset of values of some `b : Fin n → α`. -/
