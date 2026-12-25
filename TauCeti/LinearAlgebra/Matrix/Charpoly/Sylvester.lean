@@ -54,8 +54,6 @@ Over a field the reordering therefore exists exactly where `det Λ ≠ 0`.
   correction, splitting every matrix uniquely as `D * M - M * D - N`.
 * `Matrix.existsUnique_mul_sub_mul_eq_of_isAlgClosed`: the same over an algebraically closed
   field, for matrices without a common eigenvalue.
-* `Matrix.charpoly_toSquareBlock_id`: for the partition into singletons the diagonal blocks are
-  `1 × 1`, with characteristic polynomials `X - M a a`.
 * `Matrix.charmatrix_mul_charmatrix_eq_add_inv`, `Matrix.charpoly_add_inv`,
   `Matrix.charpoly_sub_inv`: the reordering identity and the exchange of characteristic
   polynomials.
@@ -195,14 +193,6 @@ theorem existsUnique_mul_sub_mul_sub_eq_of_isCoprime_toBlock (hD : ∀ i j, p i 
       rw [← hW]
       simp [hN' i j hij]⟩
     simp [← hW]
-
-/-- For the partition of the indices into singletons, the diagonal block of `M` at `a` is the
-`1 × 1` matrix `M a a`, with characteristic polynomial `X - M a a`. -/
-theorem charpoly_toSquareBlock_id (M : Matrix n n R) (a : n) :
-    (M.toSquareBlock id a).charpoly = X - C (M a a) := by
-  let : Unique {i // id i = a} := ⟨⟨⟨a, rfl⟩⟩, fun i ↦ Subtype.ext i.property⟩
-  rw [charpoly, det_unique, charmatrix_apply_eq, toSquareBlock_def]
-  rfl
 
 end Blocks
 

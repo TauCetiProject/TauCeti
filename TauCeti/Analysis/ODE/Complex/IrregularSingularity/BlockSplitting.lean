@@ -55,6 +55,7 @@ the term `(k - r) T_{k-r}` then involves `T_k` itself
 * `TauCeti.isFormalGauge_iff_coeff`: the homological equation coefficient by coefficient.
 * `TauCeti.IsFormalGauge.map_constantCoeff_eq`: a gauge transformation with `T(0) = 1` relates
   systems with the same leading term.
+* `TauCeti.isFormalGauge_diagonal_iff`: the gauge equation between diagonal systems is entrywise.
 * `TauCeti.existsUnique_formalBlockSplitting`: the formal block splitting, over any commutative
   ring, for `r ≥ 1`.
 * `TauCeti.not_exists_formalBlockSplitting_rank_zero`: at `r = 0` the system `[[1, X], [0, 0]]`
@@ -164,6 +165,15 @@ theorem IsFormalGauge.map_constantCoeff_eq [DecidableEq ι] (h : IsFormalGauge r
   simp only [not_lt_zero, ↓reduceIte, HasAntidiagonal.antidiagonal_zero, sum_singleton,
     coeff_zero_eq_constantCoeff, hT, Matrix.mul_one, Matrix.one_mul] at h₀
   exact (sub_eq_zero.1 h₀.symm).symm
+
+/-- **The gauge equation between diagonal systems is entrywise.** The equation
+`X^(r+1) T′ = diag(a) T - T diag(b)` consists of the scalar equations
+`X^(r+1) Tᵢⱼ′ = (aᵢ - bⱼ) Tᵢⱼ`. -/
+theorem isFormalGauge_diagonal_iff [DecidableEq ι] {a b : ι → R⟦X⟧} :
+    IsFormalGauge r (diagonal a) (diagonal b) T ↔
+      ∀ i j, X ^ (r + 1) * d⁄dX (T i j) = (a i - b j) * T i j := by
+  simp only [isFormalGauge_iff, ← Matrix.ext_iff, Matrix.smul_apply, Matrix.map_apply,
+    Matrix.sub_apply, diagonal_mul, mul_diagonal, smul_eq_mul, sub_mul, mul_comm (T _ _)]
 
 end Gauge
 

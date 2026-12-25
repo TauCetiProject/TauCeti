@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.DualNumber
 public import TauCeti.Analysis.ODE.Complex.IrregularSingularity.BlockSplitting
-import TauCeti.Analysis.ODE.Complex.IrregularSingularity.LaurentClassification
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Sylvester
+public import TauCeti.Analysis.ODE.Complex.IrregularSingularity.LaurentClassification
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.RingTheory.PowerSeries.DifferentialEquation
 import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 
@@ -35,7 +35,7 @@ Uniqueness: for two solutions `(T, Λ)` and `(T', Λ')`, the matrix `M = T⁻¹ 
 transformation from `diag(Λ')` to `diag(Λ)` with `M(0) = 1`, that is
 `X^(r+1) Mᵢⱼ′ = (Λᵢ - Λ'ⱼ) Mᵢⱼ` entrywise. On the diagonal, the coefficients of `Λᵢ - Λ'ᵢ` of
 order at most `r` vanish one after another
-(`TauCeti.eq_zero_of_X_pow_mul_derivative_eq_coe_mul`), so `Λ = Λ'`. Then `M` is a self-gauge of
+(`PowerSeries.eq_zero_of_X_pow_mul_derivative_eq_coe_mul`), so `Λ = Λ'`. Then `M` is a self-gauge of
 the normal form, hence constant diagonal by its isotropy over the Laurent series
 (`TauCeti.laurentNormalForm_isotropy_iff`, which needs `r ≥ 1` and the differences `Λᵢ(0) - Λⱼ(0)`
 to be regular), and `M(0) = 1` gives `M = 1`.
@@ -46,9 +46,10 @@ to be regular), and `M(0) = 1` gives `M = 1`.
 
 ## Main results
 
-* `TauCeti.eq_zero_of_X_pow_mul_derivative_eq_coe_mul`: a scalar equation `X^(r+1) t′ = c t` with
-  `deg c ≤ r` and `t(0)` regular forces `c = 0`.
-* `TauCeti.isFormalGauge_diagonal_iff`: the gauge equation between diagonal systems is entrywise.
+* `TauCeti.map_ofPowerSeries_normalFormMatrix`: over the Laurent series, `normalFormMatrix Λ` is
+  `TauCeti.laurentNormalForm Λ`.
+* `TauCeti.isFormalGauge_normalFormMatrix_iff`: the gauge equation between normal forms is
+  entrywise.
 * `TauCeti.eq_of_isFormalGauge_normalFormMatrix`: two normal forms of degree at most `r` related by
   a gauge transformation with regular diagonal constant terms are equal.
 * `TauCeti.eq_one_of_isFormalGauge_normalFormMatrix`: a self-gauge `M` of a normal form with
@@ -81,50 +82,7 @@ namespace TauCeti
 
 variable {R ι : Type*}
 
-/-! ### Scalar equations -/
-
-section Scalar
-
-variable [CommSemiring R]
-
-/-- If `X^(r+1) t′ = c t` for a polynomial `c` of degree at most `r` and a power series `t` whose
-constant coefficient is not a zero divisor, then `c = 0`. -/
-theorem eq_zero_of_X_pow_mul_derivative_eq_coe_mul {r : ℕ} {c : R[X]} (hc : c.natDegree ≤ r)
-    {t : R⟦X⟧} (ht : IsLeftRegular (constantCoeff t)) (h : X ^ (r + 1) * d⁄dX t = (c : R⟦X⟧) * t) :
-    c = 0 := by
-  ext k
-  rw [Polynomial.coeff_zero]
-  rcases lt_or_ge r k with hk | hk
-  · exact Polynomial.coeff_eq_zero_of_natDegree_lt (hc.trans_lt hk)
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    have hk' := congrArg (coeff k) h
-    simp only [coeff_X_pow_mul', show ¬r + 1 ≤ k by omega, ↓reduceIte] at hk'
-    rw [coeff_mul, sum_eq_single (k, 0)] at hk'
-    · rw [Polynomial.coeff_coe, coeff_zero_eq_constantCoeff_apply, mul_comm] at hk'
-      exact ht (hk'.symm.trans (mul_zero _).symm)
-    · rintro ⟨i, j⟩ hij hne
-      rw [HasAntidiagonal.mem_antidiagonal] at hij
-      have hi : i < k := by
-        rcases Nat.eq_zero_or_pos j with rfl | hj
-        · exact absurd (by rw [Prod.mk.injEq]; omega) hne
-        · omega
-      rw [Polynomial.coeff_coe, ih i hi (by omega), zero_mul]
-    · simp
-
-end Scalar
-
 variable [CommRing R] {r : ℕ}
-
-/-- **The gauge equation between diagonal systems is entrywise.** The equation
-`X^(r+1) T′ = diag(a) T - T diag(b)` consists of the scalar equations
-`X^(r+1) Tᵢⱼ′ = (aᵢ - bⱼ) Tᵢⱼ`. -/
-theorem isFormalGauge_diagonal_iff [Fintype ι] [DecidableEq ι] {a b : ι → R⟦X⟧}
-    {T : Matrix ι ι R⟦X⟧} :
-    IsFormalGauge r (diagonal a) (diagonal b) T ↔
-      ∀ i j, X ^ (r + 1) * d⁄dX (T i j) = (a i - b j) * T i j := by
-  simp only [isFormalGauge_iff, ← Matrix.ext_iff, Matrix.smul_apply, Matrix.map_apply,
-    Matrix.sub_apply, diagonal_mul, mul_diagonal, smul_eq_mul, sub_mul, mul_comm (T _ _)]
 
 /-! ### Normal forms -/
 
@@ -159,7 +117,21 @@ theorem map_constantCoeff_normalFormMatrix (Λ : ι → R[X]) :
   rw [normalFormMatrix_def, diagonal_map (map_zero _)]
   simp only [Polynomial.constantCoeff_coe]
 
+/-- Over the Laurent series, the normal form `normalFormMatrix Λ` is `laurentNormalForm Λ`. -/
+@[simp]
+theorem map_ofPowerSeries_normalFormMatrix (Λ : ι → R[X]) :
+    (normalFormMatrix Λ).map (HahnSeries.ofPowerSeries ℤ R) = laurentNormalForm Λ := by
+  rw [normalFormMatrix_def, laurentNormalForm_def, diagonal_map (map_zero _)]
+
 variable [Fintype ι]
+
+/-- **The gauge equation between normal forms is entrywise.** The equation
+`X^(r+1) T′ = diag(Λ) T - T diag(Λ')` consists of the scalar equations
+`X^(r+1) Tᵢⱼ′ = (Λᵢ - Λ'ⱼ) Tᵢⱼ`. -/
+theorem isFormalGauge_normalFormMatrix_iff {Λ Λ' : ι → R[X]} {T : Matrix ι ι R⟦X⟧} :
+    IsFormalGauge r (normalFormMatrix Λ) (normalFormMatrix Λ') T ↔
+      ∀ i j, X ^ (r + 1) * d⁄dX (T i j) = ((Λ i - Λ' j : R[X]) : R⟦X⟧) * T i j := by
+  simp only [normalFormMatrix_def, isFormalGauge_diagonal_iff, Polynomial.coe_sub]
 
 /-- **Uniqueness of the normal form.** If a gauge transformation `M` carries the normal form
 `diag(Λ')` to the normal form `diag(Λ)`, both with entries of degree at most `r`, and the constant
@@ -169,11 +141,10 @@ theorem eq_of_isFormalGauge_normalFormMatrix {Λ Λ' : ι → R[X]} (hΛ : ∀ i
     (hΛ' : ∀ i, (Λ' i).natDegree ≤ r) {M : Matrix ι ι R⟦X⟧}
     (hM : ∀ i, IsLeftRegular (constantCoeff (M i i)))
     (h : IsFormalGauge r (normalFormMatrix Λ) (normalFormMatrix Λ') M) : Λ = Λ' := by
-  rw [normalFormMatrix_def, normalFormMatrix_def, isFormalGauge_diagonal_iff] at h
   funext i
-  refine sub_eq_zero.1 (eq_zero_of_X_pow_mul_derivative_eq_coe_mul
-    ((Polynomial.natDegree_sub_le _ _).trans (max_le (hΛ i) (hΛ' i))) (hM i) ?_)
-  rw [h i i, Polynomial.coe_sub]
+  exact sub_eq_zero.1 (eq_zero_of_X_pow_mul_derivative_eq_coe_mul
+    ((Polynomial.natDegree_sub_le _ _).trans (max_le (hΛ i) (hΛ' i))) (hM i)
+    (isFormalGauge_normalFormMatrix_iff.1 h i i))
 
 /-- **Rigidity of the normal form.** For `r ≥ 1`, over a ring with unique division by positive
 integers (for instance a `ℚ`-algebra), let the differences `Λᵢ(0) - Λⱼ(0)`, `i ≠ j`, of the
@@ -183,15 +154,19 @@ theorem eq_one_of_isFormalGauge_normalFormMatrix [HasUniqueDiv R] (hr : r ≠ 0)
     (hΛ : Pairwise fun i j ↦ IsLeftRegular ((Λ i).coeff 0 - (Λ j).coeff 0))
     {M : Matrix ι ι R⟦X⟧} (hM : M.map constantCoeff = 1)
     (h : IsFormalGauge r (normalFormMatrix Λ) (normalFormMatrix Λ) M) : M = 1 := by
-  rw [normalFormMatrix_def, isFormalGauge_diagonal_iff] at h
   -- Over the Laurent series, `M` is constant diagonal by the isotropy of the normal form.
-  have hL : ∀ i j, HahnSeries.single (1 : ℤ) (1 : R) ^ (r + 1) *
-      LaurentSeries.derivative R ((M i j : R⟦X⟧) : R⸨X⸩) =
-        (((Λ i - Λ j : R[X]) : R⟦X⟧) : R⸨X⸩) * (M i j : R⸨X⸩) := fun i j ↦ by
-    rw [← PowerSeries.coe_derivative, ← HahnSeries.ofPowerSeries_X, ← map_pow, ← map_mul, h,
-      map_mul, Polynomial.coe_sub]
+  have hL : HahnSeries.single (1 : ℤ) (1 : R) ^ (r + 1) •
+      (M.map (HahnSeries.ofPowerSeries ℤ R)).map (LaurentSeries.derivative R) =
+        laurentNormalForm Λ * M.map (HahnSeries.ofPowerSeries ℤ R) -
+          M.map (HahnSeries.ofPowerSeries ℤ R) * laurentNormalForm Λ := by
+    rw [← map_ofPowerSeries_normalFormMatrix, ← Matrix.map_mul, ← Matrix.map_mul,
+      ← Matrix.map_sub _ (map_sub _), ← isFormalGauge_iff.1 h]
+    ext i j
+    rw [Matrix.smul_apply, map_apply, map_apply, map_apply, Matrix.smul_apply, map_apply,
+      smul_eq_mul, smul_eq_mul, ← PowerSeries.coe_derivative, ← HahnSeries.ofPowerSeries_X,
+      ← map_pow, ← map_mul]
   obtain ⟨d, hd⟩ := (laurentNormalForm_isotropy_iff hr hΛ
-    (M.map (HahnSeries.ofPowerSeries ℤ R))).1 ((laurentNormalForm_gauge_iff Λ Λ _).2 hL)
+    (M.map (HahnSeries.ofPowerSeries ℤ R))).1 hL
   have hMd : M = diagonal fun i ↦ C (d i) := Matrix.ext fun i j ↦
     HahnSeries.ofPowerSeries_injective <| by
       rw [← map_apply (f := HahnSeries.ofPowerSeries ℤ R), hd]
@@ -284,8 +259,8 @@ theorem existsUnique_formalNormalForm [Algebra ℚ R] (hr : r ≠ 0) (A : Matrix
     rw [h.coeff_zero_eq hT, h.coeff_zero_eq hT]
     exact (hunit hij).isRegular.left
   have h1 : M = 1 := eq_one_of_isFormalGauge_normalFormMatrix hr hΛ₀ hM₀ hM
-  rw [Prod.mk.injEq, and_iff_left rfl, ← hgT, ← Matrix.mul_one (g : Matrix ι ι R⟦X⟧), ← h1,
-    ← Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.one_mul]
+  have hT'g : T' = g * M := (Units.mul_inv_cancel_left g T').symm
+  rw [Prod.mk.injEq, and_iff_left rfl, hT'g, h1, Matrix.mul_one, hgT]
 
 /-- **Formal normal form for a diagonalizable leading term.** Over a commutative `ℚ`-algebra `R`,
 let `r ≥ 1` and let `A` be a square matrix of power series whose constant term is `A(0) = P D P⁻¹`
@@ -313,18 +288,15 @@ theorem existsUnique_formalNormalForm_of_conj [Algebra ℚ R] (hr : r ≠ 0) (A 
       ext
       simp [Q]
     rw [isFormalGauge_iff, hd, smul_zero, eq_comm, sub_eq_zero]
-    simp only [A', ← Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-      Matrix.one_mul]
+    simp only [A', Matrix.mul_assoc, Units.mul_inv_cancel_left]
   have hA' : A'.map constantCoeff = diagonal D := by
-    simp only [A', Matrix.map_mul, hQ₀, hQ₀', hA, ← Matrix.mul_assoc, ← Units.val_mul,
-      inv_mul_cancel, Units.val_one, Matrix.one_mul]
-    rw [Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.mul_one]
+    simp only [A', Matrix.map_mul, hQ₀, hQ₀', hA, Matrix.mul_assoc, Units.inv_mul_cancel_left,
+      Units.inv_mul, Matrix.mul_one]
   have hiff (T : Matrix ι ι R⟦X⟧) (B : Matrix ι ι R⟦X⟧) :
       IsFormalGauge r A B (Q * T) ↔ IsFormalGauge r A' B T := by
     refine ⟨fun h ↦ ?_, hgauge.mul⟩
     have := hgauge.inv.mul h
-    rwa [← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-      Matrix.one_mul] at this
+    rwa [Units.inv_mul_cancel_left] at this
   have hA'ij (i j : ι) : constantCoeff (A' i j) = diagonal D i j := congrFun₂ hA' i j
   obtain ⟨⟨T₀, Λ⟩, ⟨hT₀, hΛ, h⟩, huniq⟩ := existsUnique_formalNormalForm hr A'
     (fun i j hij ↦ by rw [hA'ij, diagonal_apply_ne _ hij])
@@ -333,10 +305,10 @@ theorem existsUnique_formalNormalForm_of_conj [Algebra ℚ R] (hr : r ≠ 0) (A 
   rintro ⟨T, Λ'⟩ ⟨hT, hΛ', h'⟩
   dsimp only at hT hΛ' h'
   -- `Q⁻¹ T` is a normal-form gauge of `A'`.
-  have hQT : T = Q * (((Q⁻¹ : GL ι R⟦X⟧) : Matrix ι ι R⟦X⟧) * T) := by
-    rw [← Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.one_mul]
+  have hQT : T = Q * (((Q⁻¹ : GL ι R⟦X⟧) : Matrix ι ι R⟦X⟧) * T) :=
+    (Units.mul_inv_cancel_left Q T).symm
   have := huniq (((Q⁻¹ : GL ι R⟦X⟧) : Matrix ι ι R⟦X⟧) * T, Λ') ⟨by
-    rw [Matrix.map_mul, hQ₀', hT, ← Units.val_mul, inv_mul_cancel, Units.val_one], hΛ',
+    rw [Matrix.map_mul, hQ₀', hT, Units.inv_mul], hΛ',
     (hiff _ _).1 (by rwa [← hQT])⟩
   rw [Prod.mk.injEq] at this ⊢
   exact ⟨by rw [hQT, this.1], this.2⟩
@@ -360,8 +332,8 @@ theorem not_exists_formalNormalForm_dualNumber [Nontrivial R] :
     simpa using h.coeff_zero_eq hT₀ 1
   -- The equation of order `1` of the entry `(0, 1)`; multiplying it by `ε` gives `0 = ε`.
   have h₁ : 0 = DualNumber.eps * coeff 1 (T 0 1) + 1 := by
-    simpa [Finset.Nat.antidiagonal_succ, Matrix.mul_apply, Fin.sum_univ_two, hT, hΛ₁,
-      normalFormMatrix_def] using congrFun₂ (isFormalGauge_iff_coeff.1 h 1) 0 1
+    simpa [Finset.Nat.antidiagonal_succ, Matrix.mul_apply, Fin.sum_univ_two, hT, hΛ₁] using
+      congrFun₂ (isFormalGauge_iff_coeff.1 h 1) 0 1
   have h₂ := congrArg (DualNumber.eps * ·) h₁
   simp only [mul_zero, mul_add, ← mul_assoc, DualNumber.eps_mul_eps, zero_mul, zero_add,
     mul_one] at h₂
