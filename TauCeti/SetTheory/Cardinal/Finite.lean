@@ -59,6 +59,8 @@ ring.
   cardinality `k`.
 * `ENat.subsingleton_subtype_of_card_le_two`: excluding one of at most two elements leaves
   at most one element.
+* `ENat.three_le_card_of_ne`: a type with three distinct elements has extended cardinality at
+  least three.
 * `Finite.eq_or_eq_of_card_le_two`: two distinct elements exhaust a finite type of
   cardinality at most two.
 * `Fintype.sum_eq_add_of_natCard_le_two`: so a sum over such a type is the sum of the values at
@@ -322,6 +324,15 @@ theorem subsingleton_subtype_of_card_le_two {α : Type*} {P : α → Prop}
   have hcard : Nat.card α ≤ 2 := natCast_le_natCast.mp h
   exact Finite.card_le_one_iff_subsingleton.mp (Nat.le_of_lt_succ
     ((Finite.card_subtype_lt ha).trans_le hcard))
+
+/-- A type with three distinct elements has extended cardinality at least three. This is a converse
+of `ENat.exists_ne_ne_of_three_le`. -/
+theorem three_le_card_of_ne {α : Type*} {a b c : α} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+    3 ≤ ENat.card α := by
+  classical
+  have h : ({a, b, c} : Finset α).card = 3 :=
+    Finset.card_eq_three.2 ⟨a, b, c, hab, hac, hbc, rfl⟩
+  exact_mod_cast h ▸ Finset.card_le_enatCard ({a, b, c} : Finset α)
 
 end ENat
 

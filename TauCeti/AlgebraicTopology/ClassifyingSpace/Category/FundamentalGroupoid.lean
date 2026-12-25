@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.SingleObj
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.Homotopy.Lifting
-public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Basic
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.HomotopyGroup
 public import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Edge.Loop
 public import TauCeti.Geometry.Convex.ConvexSpace.PrefixSum
@@ -35,7 +35,8 @@ which `π₁(BC)` can be computed.
 
 The file also computes the effect of the map `BF` of a functor, and of a change of base point along
 an edge, on the loop which runs along the edge of an arrow `a : X ⟶ Y` and back along the edge of a
-parallel arrow `b`.
+parallel arrow `b`. Together these compute the homomorphism of first homotopy groups induced by a
+functor on such loops (`pi1MulEquivFundamentalGroup_classifyingSpaceHomotopyGroupHom`).
 
 ## The covering space behind the lift
 
@@ -502,6 +503,25 @@ theorem mapOfEq_map_comp_inv {D : Type u} [Category.{v} D] (F : C ⥤ D) {X Y : 
     exact Path.ext (by rw [Path.cast_coe, Path.cast_coe])
   exact (FundamentalGroup.mapOfEq_apply _ _ _).trans
     (congrArg (fun γ ↦ FundamentalGroup.fromPath (.mk γ)) key)
+
+/-- The homomorphism of first homotopy groups of a functor `F` and an arrow `f : F X ⟶ d` takes the
+loop along `a : X ⟶ Y` and back along `b : X ⟶ Y` to the loop along `a'` and back along `b'`, where
+`a'` and `b'` are arrows from `d` with `f ≫ a' = F a` and `f ≫ b' = F b`. -/
+theorem pi1MulEquivFundamentalGroup_classifyingSpaceHomotopyGroupHom {D : Type u}
+    [Category.{v} D] (F : C ⥤ D) {X Y : C} {d : D} (f : F.obj X ⟶ d) {a b : X ⟶ Y}
+    {a' b' : d ⟶ F.obj Y} (ha : f ≫ a' = F.map a) (hb : f ≫ b' = F.map b)
+    {z : HomotopyGroup (Fin 1) (classifyingSpace C) (vertex X)}
+    (hz : HomotopyGroup.pi1MulEquivFundamentalGroup z =
+      .of ((toFundamentalGroupoid C).map a ≫ Groupoid.inv ((toFundamentalGroupoid C).map b))) :
+    HomotopyGroup.pi1MulEquivFundamentalGroup (F.classifyingSpaceHomotopyGroupHom f z) =
+      .of ((toFundamentalGroupoid D).map a' ≫
+        Groupoid.inv ((toFundamentalGroupoid D).map b')) := by
+  rw [Functor.classifyingSpaceHomotopyGroupHom_apply,
+    pi1MulEquivFundamentalGroup_homotopyGroupTransport,
+    HomotopyGroup.pi1MulEquivFundamentalGroup_map, hz]
+  refine (congrArg _ (mapOfEq_map_comp_inv _ _ _)).trans ?_
+  rw [← ha, ← hb]
+  exact fundamentalGroupMulEquivOfPath_edge f a' b'
 
 end CategoryTheory.classifyingSpace
 
