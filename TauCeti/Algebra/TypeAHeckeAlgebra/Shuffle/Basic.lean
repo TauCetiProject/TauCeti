@@ -247,6 +247,15 @@ theorem restIndex_add_two_le_restIndex {S : ShuffleMask k l} {a b c : Fin (k + l
 def initial : ShuffleMask k l :=
   ⟨({x | (x : ℕ) < k} : Finset (Fin (k + l))), by rw [Fin.card_filter_val_lt]; omega⟩
 
+/-- With no rest strands, a mask selects every position. -/
+@[simp]
+theorem val_eq_univ (S : ShuffleMask k 0) : S.val = univ :=
+  eq_univ_of_card S.val (by simpa using S.property)
+
+instance : Unique (ShuffleMask k 0) where
+  default := initial
+  uniq S := Subtype.ext (S.val_eq_univ.trans (val_eq_univ initial).symm)
+
 /-- The selected positions of the initial mask are those less than `k`. -/
 @[simp]
 theorem mem_initial {x : Fin (k + l)} : x ∈ (initial : ShuffleMask k l).val ↔ (x : ℕ) < k := by
@@ -1021,9 +1030,7 @@ theorem shuffleRep_zero_rest_eq_indexCharacter {R U : Type*} [CommRing R]
   apply LinearMap.ext
   intro f
   funext S
-  have hS : S.val = Finset.univ :=
-    Finset.eq_univ_of_card S.val (by simpa using S.property)
-  exact shuffleRep_T_apply_of_mem_of_mem ρ (i := i) (S := S) (by simp [hS]) (by simp [hS]) f
+  exact shuffleRep_T_apply_of_mem_of_mem ρ (i := i) (S := S) (by simp) (by simp) f
 
 end Rep
 

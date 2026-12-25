@@ -405,8 +405,7 @@ end Nonempty
 theorem firstRestProj_zero_right [NeZero k] :
     (firstRestProj R U : Module.End R (ShuffleMask k 0 → U)) = 0 := by
   refine LinearMap.ext fun f ↦ funext fun S ↦ ?_
-  have hS : S.val = univ := eq_univ_of_card S.val (by simpa using S.property)
-  simp [hS]
+  simp
 
 /-- When `l = 0` (`0 < k`), every mask selects site `0`, so `firstSelectedProj` is `1`. -/
 @[simp]

@@ -190,10 +190,6 @@ private theorem finrank_range_shuffleRep_seminormalCentralIdempotent_zero
   by_cases hΛ : Λ = Nat.Partition.indiscrete k
   · rw [hχ.trans (ite_eq_left hΛ), map_one, ite_eq_left hΛ]
     subst Λ
-    have hM : ∀ S : ShuffleMask k 0, S.val = Finset.univ :=
-      fun S => Finset.eq_univ_of_card S.val (by simpa using S.property)
-    let : Unique (ShuffleMask k 0) := ⟨⟨ShuffleMask.initial⟩,
-      fun S => Subtype.ext ((hM S).trans (hM ShuffleMask.initial).symm)⟩
     have hν : (ofPartition ν).colLen 0 ≤ 1 := by
       rw [colLen_zero_ofPartition, (Nat.Partition.parts_eq_zero_iff ν).2 rfl]
       simp
