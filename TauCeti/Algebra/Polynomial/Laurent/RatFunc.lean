@@ -34,6 +34,8 @@ Let `K` be an integral domain. Since `RatFunc.X` is nonzero in the rational func
 * `TauCeti.isFractionRing_ratFunc_of_laurent`: equipped with `laurentToRatFunc K`, `RatFunc K` is
   a fraction field of `K[T;T⁻¹]`.
 * `TauCeti.laurentToRatFunc_injective`: `laurentToRatFunc K` is injective.
+* `Submodule.ratFunc_X_zpow_smul_mem_of_range_laurentToRatFunc`: a submodule over the image of
+  `laurentToRatFunc K` is stable under every integer power of `RatFunc.X`.
 -/
 
 public section
@@ -78,5 +80,14 @@ theorem laurentToRatFunc_injective : Function.Injective (laurentToRatFunc K) :=
   letI : Algebra K[T;T⁻¹] (RatFunc K) := (laurentToRatFunc K).toRingHom.toAlgebra
   haveI : IsFractionRing K[T;T⁻¹] (RatFunc K) := isFractionRing_ratFunc_of_laurent K
   IsFractionRing.injective K[T;T⁻¹] (RatFunc K)
+
+variable {K} in
+/-- In a `RatFunc K`-module, a submodule over the Laurent polynomials is stable under every integer
+power of `RatFunc.X`. -/
+theorem _root_.Submodule.ratFunc_X_zpow_smul_mem_of_range_laurentToRatFunc {V : Type*}
+    [AddCommGroup V] [Module (RatFunc K) V] (Q : Submodule (laurentToRatFunc K).range V) (n : ℤ)
+    {x : V} (hx : x ∈ Q) : (RatFunc.X : RatFunc K) ^ n • x ∈ Q := by
+  simpa only [Subalgebra.smul_def, laurentToRatFunc_T] using
+    Q.smul_mem ⟨laurentToRatFunc K (LaurentPolynomial.T n), AlgHom.mem_range_self _ _⟩ hx
 
 end TauCeti
