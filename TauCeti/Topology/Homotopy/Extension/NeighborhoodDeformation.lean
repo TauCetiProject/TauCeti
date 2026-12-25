@@ -103,6 +103,7 @@ theorem homotopyRel_apply {x : X} (N : NeighborhoodDeformation ({x} : Set X)) (p
   N.homotopy_apply p
 
 /-- The endpoint of a neighbourhood deformation of a point fixes the point. -/
+@[simp]
 theorem endpoint_self {x : X} (N : NeighborhoodDeformation ({x} : Set X)) : N.endpoint x = x :=
   N.mapsTo_deformation 1 (mem_singleton x)
 

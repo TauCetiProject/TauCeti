@@ -248,7 +248,7 @@ def filtrationPairSndIso (r : ℕ) :
 
 @[simp]
 theorem coe_filtrationPairSndIso_hom (r : ℕ) (w : filtration X x₀ r) :
-    ((filtrationPairSndIso X x₀ r).hom w).val = ⟨w, filtration_monotone r.le_succ w.2⟩ :=
+    ((filtrationPairSndIso X x₀ r).hom w).val = ⟨w, filtration_monotone r.le_succ w.property⟩ :=
   congrArg Subtype.val (Homeomorph.Set.preimageVal_symm_apply (filtration_monotone r.le_succ) w)
 
 @[simp]

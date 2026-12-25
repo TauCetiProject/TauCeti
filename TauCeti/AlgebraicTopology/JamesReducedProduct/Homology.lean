@@ -329,6 +329,7 @@ variable (X x₀) in
 carries the product topology, for which multiplication need not be continuous; the map is determined
 by its values on maps from compactly generated spaces
 (`TauCeti.JamesReducedProduct.singularHomologyFunctor_map_comp_filtrationProdHomologyMap`). -/
+@[expose]
 def filtrationProdHomologyMap (r n : ℕ) :
     ((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj
         (TopCat.of (filtration X x₀ r) ⊗ TopCat.of X) ⟶
@@ -351,8 +352,9 @@ theorem singularHomologyFunctor_map_comp_filtrationProdHomologyMap {r : ℕ} {Z 
       ((g z).1 : JamesReducedProduct X x₀) * letter (g z).2) (n : ℕ) :
     ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map g ≫
         filtrationProdHomologyMap X x₀ R r n =
-      ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map φ :=
-  singularHomologyFunctor_map_comp_singularHomologyMapOfGeneratedBy R _
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map φ := by
+  rw [filtrationProdHomologyMap]
+  exact singularHomologyFunctor_map_comp_singularHomologyMapOfGeneratedBy R _
     (X := TopCat.of (filtration X x₀ r) ⊗ TopCat.of X) _ g φ (fun z ↦ Subtype.ext
       ((coe_filtrationMulLetter_equiv_symm (g z)).trans (hφ z).symm)) n
 
@@ -366,6 +368,7 @@ theorem filtrationProdHomologyMap_naturality {Y : Type u} [TopologicalSpace Y] {
       filtrationProdHomologyMap X x₀ R r n ≫
         ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map
           (TopCat.ofHom (filtrationMap f hf (r + 1))) := by
+  rw [filtrationProdHomologyMap, filtrationProdHomologyMap]
   refine singularHomologyMapOfGeneratedBy_naturality R _
     (X := TopCat.of (filtration X x₀ r) ⊗ TopCat.of X)
     (X' := TopCat.of (filtration Y y₀ r) ⊗ TopCat.of Y) _ _ _ _ (fun z ↦ Subtype.ext ?_) n
@@ -380,6 +383,7 @@ variable (X x₀) in
 need not be continuous on `X`; the map on homology is determined by its values on maps from
 compactly generated spaces
 (`TauCeti.JamesReducedProduct.singularHomologyFunctor_map_comp_letterHomologyMap`). -/
+@[expose]
 def letterHomologyMap (n : ℕ) :
     ((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj (TopCat.of X) ⟶
       ((AlgebraicTopology.singularHomologyFunctor C n).obj R).obj
@@ -396,8 +400,9 @@ theorem singularHomologyFunctor_map_comp_letterHomologyMap {Z : TopCat.{u}}
     (φ : Z ⟶ TopCat.of (filtration X x₀ (0 + 1)))
     (hφ : ∀ z, (φ z : JamesReducedProduct X x₀) = letter (g z)) (n : ℕ) :
     ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map g ≫ letterHomologyMap X x₀ R n =
-      ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map φ :=
-  singularHomologyFunctor_map_comp_singularHomologyMapOfGeneratedBy R _ _ g φ
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map φ := by
+  rw [letterHomologyMap]
+  exact singularHomologyFunctor_map_comp_singularHomologyMapOfGeneratedBy R _ _ g φ
     (fun z ↦ Subtype.ext ((coe_filtrationLetter_equiv_symm (g z)).trans (hφ z).symm)) n
 
 /-- The letters on homology are natural in pointed maps. -/
@@ -408,6 +413,7 @@ theorem letterHomologyMap_naturality {Y : Type u} [TopologicalSpace Y] {y₀ : Y
         letterHomologyMap Y y₀ R n =
       letterHomologyMap X x₀ R n ≫ ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map
         (TopCat.ofHom (filtrationMap f hf (0 + 1))) := by
+  rw [letterHomologyMap, letterHomologyMap]
   refine singularHomologyMapOfGeneratedBy_naturality R _ _ _ _ _ (fun z ↦ Subtype.ext ?_) n
   exact (coe_filtrationLetter_equiv_symm _).trans ((coe_filtrationMap f hf _ _).trans
     ((congrArg (map f hf) (coe_filtrationLetter z)).trans (map_letter f hf _))).symm
@@ -421,6 +427,7 @@ theorem map_lift_one_comp_filtrationProdHomologyMap (n : ℕ) :
           TopCat.of X ⟶ TopCat.of (filtration X x₀ 0) ⊗ TopCat.of X) ≫
         filtrationProdHomologyMap X x₀ R 0 n =
       letterHomologyMap X x₀ R n := by
+  rw [filtrationProdHomologyMap, letterHomologyMap]
   refine (singularHomologyMapOfGeneratedBy_naturality R _ (X := TopCat.of X)
     (X' := TopCat.of (filtration X x₀ 0) ⊗ TopCat.of X) (TopCat.ofHom (filtrationLetter X x₀)) _ _
     (𝟙 _) (fun z ↦ Subtype.ext ?_) n).trans
@@ -570,8 +577,8 @@ theorem filtrationProdHomologyMap_comp_singularHomologyπ (r n : ℕ) :
         (filtrationPair X x₀ (r + 1)).singularHomologyπ R n =
       (filtrationProdPair X x₀ r).singularHomologyπ R n ≫
         (filtrationProdPairHomologyIso R h hx₀ r n).hom := by
-  rw [filtrationProdPairHomologyIso, Iso.trans_hom, Iso.symm_hom, asIso_hom,
-    filtrationProdCounitIso]
+  rw [filtrationProdHomologyMap, filtrationProdPairHomologyIso, Iso.trans_hom, Iso.symm_hom,
+    asIso_hom, filtrationProdCounitIso]
   exact TopPair.singularHomologyMapOfGeneratedBy_comp_singularHomologyπ
     R (fun K : CompHaus.{u} ↦ K) (X := TopCat.of (filtration X x₀ (r + 1)) ⊗ TopCat.of X)
     (B := filtrationProdSubspace X x₀ r) (TopCat.ofHom (filtrationMulLetter X x₀ (r + 1)))
@@ -700,8 +707,8 @@ theorem letterHomologyMap_comp_singularHomologyπ (n : ℕ) :
     letterHomologyMap X x₀ R n ≫ (filtrationPair X x₀ 0).singularHomologyπ R n =
       (TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomologyπ R n ≫
         (letterHomologyIso R h n).hom := by
-  rw [letterHomologyIso, Iso.trans_hom, Iso.symm_hom, TopPair.singularHomologyMapIso_hom,
-    letterPairIso_hom]
+  rw [letterHomologyMap, letterHomologyIso, Iso.trans_hom, Iso.symm_hom,
+    TopPair.singularHomologyMapIso_hom, letterPairIso_hom]
   exact TopPair.singularHomologyMapOfGeneratedBy_comp_singularHomologyπ
     R (fun K : CompHaus.{u} ↦ K) _ mapsTo_filtrationLetter n
 

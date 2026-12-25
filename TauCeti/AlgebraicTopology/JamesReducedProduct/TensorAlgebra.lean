@@ -95,6 +95,7 @@ variable (X x₀) in
 `H_*(J_r X; k) ⊗ H_*(X; k) ⟶ H_*(J_(r+1) X; k)` of graded modules: the Künneth map, with the
 identification `k ⊗ k ≅ k` of the coefficients, followed by the map `filtrationProdHomologyMap`
 induced by `(w, x) ↦ w * x`. -/
+@[expose]
 def homologyMulLetter (r : ℕ) :
     (gradedSingularHomology (ModuleCat.of k k)).obj (TopCat.of (filtration X x₀ r)) ⊗
         (gradedSingularHomology (ModuleCat.of k k)).obj (TopCat.of X) ⟶
