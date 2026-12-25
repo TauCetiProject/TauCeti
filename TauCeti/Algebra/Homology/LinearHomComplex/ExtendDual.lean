@@ -75,9 +75,9 @@ variable (comm : ∀ i j (h : i + (j + 1) = N) (x : L.X i) (y : K.X j),
 
 /-- **Shifted duality.** Let `K` and `L` be complexes of modules that are zero above degree `N`,
 with identifications of `Lⁱ` with the dual of `Kʲ` for `i + j = N`. Suppose that, for
-`i + j + 1 = N`, the differential `Lⁱ ⟶ Lⁱ⁺¹` is the transpose of the differential `Kʲ ⟶ Kʲ⁺¹` up to
-the sign `(-1)^(N + j)`. Then `L[N]` is the dual complex of `K`. The shift is by an integer `s` equal
-to `N`, so that it can be a numeral. -/
+`i + j + 1 = N`, the differential `Lⁱ ⟶ Lⁱ⁺¹` is the transpose of the differential `Kʲ ⟶ Kʲ⁺¹` up
+to the sign `(-1)^(N + j)`. Then `L[N]` is the dual complex of `K`. The shift is by an integer `s`
+equal to `N`, so that it can be a numeral. -/
 def extendShiftIsoLinearDual :
     (L.extend embeddingUpNat)⟦s⟧ ≅ linearDual R (K.extend embeddingUpNat) :=
   HomologicalComplex.Hom.isoOfComponents (extendShiftXIsoLinearDual hs hK hL α) (by
