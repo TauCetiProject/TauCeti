@@ -324,8 +324,9 @@ private theorem operCoordChange_mem_image (φ : FormalCoordinate R) {q : R⸨X�
   rw [relativeLaurentSeriesDerivation_apply, coe_ofPowerSeriesAlg, ← PowerSeries.coe_derivative,
     Derivation.restrictScalars_apply]
 
-/-- **Changes of coordinate preserve regular opers**: `q^φ` has no pole exactly when `q` has none,
-that is, `q^φ` comes from `R[[X]] ⊗ ker (ad e)` exactly when `q` does. -/
+/-- **Changes of coordinate preserve regular opers**: `q^φ` comes from `R[[X]] ⊗ ker (ad e)` exactly
+when `q` does. So, for a canonical representative `q ∈ R((X)) ⊗ ker (ad e)`, `q^φ` has no pole
+exactly when `q` has none. -/
 theorem operCoordChange_mem_image_iff {φ : FormalCoordinate R} {q : R⸨X⸩ ⊗[K] 𝔤} :
     t.operCoordChange hρ φ q ∈
         ExtendScalars.map (ofPowerSeriesAlg ℤ K : R⟦X⟧ →ₐ[K] R⸨X⸩) LieHom.id ''

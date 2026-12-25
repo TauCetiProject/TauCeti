@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Derivation.LogDeriv
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.RestrictScalars
+import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basic
@@ -48,6 +49,8 @@ transformations: `(exp x · a)^σ = exp (v^ρ σ(x)) · a^σ` (`TauCeti.connecti
 * `TauCeti.gradedPullback hρ σ v`: the homomorphism `z ↦ v^ρ(σ(z))` of Lie algebras from `B ⊗ 𝔤` to
   `B' ⊗ 𝔤`.
 * `TauCeti.connectionPullback hρ σ v δ'`: the map `a ↦ a^σ`.
+* `TauCeti.gradedLieDeriv ρ δ a`: the first-order part of `z ↦ v v^ρ(σ(z))` along the derivation
+  `a δ`.
 
 ## Main results
 
@@ -57,6 +60,9 @@ transformations: `(exp x · a)^σ = exp (v^ρ σ(x)) · a^σ` (`TauCeti.connecti
   coefficients.
 * `TauCeti.ofDerivation_gradedPullback`: the chain rule for `TauCeti.gradedPullback`.
 * `TauCeti.connectionPullback_expGauge`: compatibility with exponential gauge transformations.
+* `TauCeti.smul_gradedPullback_eq_add_smul_gradedLieDeriv`: the first-order part of the linear part
+  of the pullback, and `TauCeti.gradedLieDeriv_commutator`, that these maps represent the
+  derivations `a δ`.
 
 ## References
 
@@ -120,14 +126,10 @@ theorem gradedPullback_one_right (σ : B →ₐ[K] B') :
 theorem gradedPullback_gradedPullback (σ : B →ₐ[K] B') (v : B'ˣ) (τ : B' →ₐ[K] B'') (w : B''ˣ)
     (z : B ⊗[K] 𝔤) : gradedPullback hρ τ w (gradedPullback hρ σ v z) =
       gradedPullback hρ (τ.comp σ) (Units.map (τ : B' →* B'') v * w) z := by
-  induction z using TensorProduct.inductionOn_iSup hρ.submodule_iSup_eq_top with
-  | zero => simp only [map_zero]
-  | add y z hy hz => simp only [map_add, hy, hz]
-  | tmul j b x hx =>
-    simp only [gradedPullback_tmul_of_mem hρ _ _ hx, mul_zpow, ← map_zpow, map_mul, Units.val_mul,
-      Units.coe_map, MonoidHom.coe_ofClass, AlgHom.comp_apply]
-    congr 1
-    ring
+  rw [gradedPullback_apply, gradedPullback_apply, gradedPullback_apply,
+    ExtendScalars.map_gradingAut hρ, ← gradingAut_mul_apply, mul_comm]
+  simp only [ExtendScalars.map_apply, TensorProduct.map_map, ← AlgHom.comp_toLinearMap,
+    ← LieHom.toLinearMap_comp, LieHom.comp_id]
 
 /-- **Naturality of the graded pullback in the coefficients.** -/
 theorem map_gradedPullback {C C' : Type*} [CommRing C] [Algebra K C] [CommRing C'] [Algebra K C']
@@ -284,5 +286,69 @@ theorem connectionPullback_expGauge [Algebra ℚ K] {δ : Derivation K B B} {δ'
     (by rw [ofDerivation_gradedPullback hρ hσ, lie_neg, lie_smul, ← lie_skew, smul_neg,
           LinearMap.smul_apply, LieHom.coe_toLinearMap])
     hx (isNilpotent_ad_gradedPullback hρ σ v hx) a
+
+/-! ### The infinitesimal pullback -/
+
+/-- **The graded Lie derivative** along the derivation `a δ` of `B`, for `a ∈ B`: the linear map
+`z ↦ a δ(z) + δ(a) (z + [ρ, z])`. It is the first-order part of the linear part `z ↦ v v^ρ(σ(z))` of
+the rescaled pullback of connections (`TauCeti.smul_gradedPullback_eq_add_smul_gradedLieDeriv`). -/
+noncomputable def gradedLieDeriv (ρ : 𝔤) (δ : Derivation K B B) (a : B) :
+    B ⊗[K] 𝔤 →ₗ[K] B ⊗[K] 𝔤 :=
+  a • (Lie.Derivation.ofDerivation 𝔤 δ : B ⊗[K] 𝔤 →ₗ[K] B ⊗[K] 𝔤) +
+    δ a • (LinearMap.id + ad K (B ⊗[K] 𝔤) (1 ⊗ₜ ρ))
+
+theorem gradedLieDeriv_apply (ρ : 𝔤) (δ : Derivation K B B) (a : B) (z : B ⊗[K] 𝔤) :
+    gradedLieDeriv ρ δ a z =
+      a • Lie.Derivation.ofDerivation 𝔤 δ z + δ a • (z + ⁅(1 : B) ⊗ₜ[K] ρ, z⁆) := by
+  simp [gradedLieDeriv]
+
+/-- On `B ⊗ 𝔤_j` the graded Lie derivative is
+`u ⊗ x ↦ (a δ(u) + (j + 1) δ(a) u) ⊗ x`, the Lie derivative of a form of degree `j + 1`. -/
+theorem gradedLieDeriv_tmul_of_mem {j : ℤ} {x : 𝔤} (hx : x ∈ (ad K 𝔤 ρ).eigenspace (j : K))
+    (δ : Derivation K B B) (a u : B) :
+    gradedLieDeriv ρ δ a (u ⊗ₜ x) = (a * δ u + ((j + 1 : ℤ) : B) * (δ a * u)) ⊗ₜ x := by
+  have hlie : ⁅ρ, x⁆ = (j : K) • x := by simpa using hx
+  have hj : (u : B) ⊗ₜ[K] ((j : K) • x) = ((j : B) * u) ⊗ₜ x := by
+    rw [← TensorProduct.smul_tmul, Algebra.smul_def, map_intCast]
+  simp only [gradedLieDeriv_apply, ExtendScalars.bracket_tmul, one_mul, hlie, hj,
+    Lie.Derivation.ofDerivation_apply, LinearMap.rTensor_tmul, Derivation.coeFn_coe,
+    TensorProduct.smul_tmul', ← TensorProduct.add_tmul, smul_eq_mul]
+  congr 1
+  push_cast
+  ring
+
+/-- **The graded Lie derivatives represent the derivations `a δ`**, whose commutators are
+`[a δ, b δ] = (a δ(b) - b δ(a)) δ`. -/
+theorem gradedLieDeriv_commutator (ρ : 𝔤) (δ : Derivation K B B) (a b : B) (z : B ⊗[K] 𝔤) :
+    gradedLieDeriv ρ δ a (gradedLieDeriv ρ δ b z) -
+        gradedLieDeriv ρ δ b (gradedLieDeriv ρ δ a z) =
+      gradedLieDeriv ρ δ (a * δ b - b * δ a) z := by
+  have hρ' : Lie.Derivation.ofDerivation 𝔤 δ ((1 : B) ⊗ₜ[K] ρ) = 0 := by simp
+  simp only [gradedLieDeriv_apply, map_sub, map_add, Lie.Derivation.ofDerivation_leibniz,
+    LieDerivation.apply_lie_eq_add, hρ', zero_lie, add_zero, lie_add, lie_smul, Derivation.leibniz,
+    smul_eq_mul]
+  module
+
+/-- **The first-order part of the linear part of the pullback.** Let `ε ∈ B` satisfy `ε² = 0`. For
+`σ b = b + ε a δ(b)` and `v = 1 + ε δ(a)`, the map `z ↦ v v^ρ(σ(z))` is `z ↦ z + ε L z`, where `L`
+is the graded Lie derivative along `a δ`. -/
+theorem smul_gradedPullback_eq_add_smul_gradedLieDeriv [Module.Flat K B] {δ : Derivation K B B}
+    {σ : B →ₐ[K] B} {v : Bˣ} {ε a : B} (hε : ε ^ 2 = 0) (hσ : ∀ b, σ b = b + ε * (a * δ b))
+    (hv : (v : B) = 1 + ε * δ a) (z : B ⊗[K] 𝔤) :
+    (v : B) • gradedPullback hρ σ v z = z + ε • gradedLieDeriv ρ δ a z := by
+  have hx : (ε * δ a) ^ 2 = 0 := by rw [mul_pow, hε, zero_mul]
+  induction z using TensorProduct.inductionOn_iSup hρ.submodule_iSup_eq_top with
+  | zero => simp only [map_zero, smul_zero, add_zero]
+  | add y z hy hz => simp only [map_add, smul_add, hy, hz]; abel
+  | tmul j u x hx' =>
+    have hz : (v : B) * ((v ^ j : Bˣ) : B) = 1 + ((1 + j : ℤ) : B) * (ε * δ a) := by
+      rw [← Units.val_mul, ← zpow_one_add, val_zpow_of_val_eq_one_add_of_sq_eq_zero hv hx,
+        zsmul_eq_mul]
+    simp only [gradedPullback_tmul_of_mem hρ σ v hx', gradedLieDeriv_tmul_of_mem hx',
+      TensorProduct.smul_tmul', ← TensorProduct.add_tmul, smul_eq_mul, ← mul_assoc (v : B), hz,
+      hσ]
+    congr 1
+    push_cast
+    linear_combination ((1 + j) * δ a * a * δ u) * hε
 
 end TauCeti

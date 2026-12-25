@@ -30,8 +30,8 @@ eigenspaces at `j` and `j + q` coincide.
 * `Module.End.finite_ne_bot_eigenspace_intCast`: on a Noetherian module, only finitely many of
   them are nonzero.
 * `Module.End.subsingleton_of_isInternal_eigenspace_intCast_of_charP_pos` and
-  `Module.End.charZero_of_isInternal_eigenspace_intCast`: a nontrivial module that is the internal direct
-  sum of the eigenspaces at the integers forces characteristic zero.
+  `Module.End.charZero_of_isInternal_eigenspace_intCast`: a nontrivial module that is the internal
+  direct sum of the eigenspaces at the integers forces characteristic zero.
 -/
 
 public section

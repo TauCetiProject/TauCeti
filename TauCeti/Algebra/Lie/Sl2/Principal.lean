@@ -99,8 +99,8 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
 * `RootPairing.Base.twoWeylVector_flip_mem_dominantNeutralElements` and
   `RootPairing.Base.weightedDynkinDiagram_eq_two_iff`: the weighted Dynkin diagram of the principal
   triple is the constant labelling `2`, and it determines the neutral element `2ρ^∨`.
-* `TauCeti.isInternal_eigenspace_ad_inv_two_smul_twoWeylVector_flip_intCast`: the grading of `L` by the
-  integer eigenvalues of `ad ρ^∨`.
+* `TauCeti.isInternal_eigenspace_ad_inv_two_smul_twoWeylVector_flip_intCast`: the grading of `L` by
+  the integer eigenvalues of `ad ρ^∨`.
 * `IsSl2Triple.finrank_ker_ad_e_eq_finrank_cartan` and
   `IsSl2Triple.finrank_range_ad_e_add_finrank_cartan`: the nilpositive element of a triple with
   neutral element `2ρ^∨` has a centralizer of dimension `dim H`, and `[L, e]` has dimension

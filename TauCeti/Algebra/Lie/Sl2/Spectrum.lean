@@ -72,10 +72,10 @@ itself need not generate the ambient `L`.
 * `TauCeti.iSup_eigenspace_toEnd_intCast_eq_top` and
   `TauCeti.isInternal_eigenspace_toEnd_intCast`: the two halves combined — such a module is the
   internal direct sum of the eigenspaces at the *integers*.
-* `IsSl2Triple.isInternal_eigenspace_toEnd_inv_two_smul_intCast`: if `h` has no odd eigenvalues, the module
-  is also the internal direct sum of the eigenspaces of `h / 2` at the integers.
-* `IsSl2Triple.charZero_of_isInternal_eigenspace_ad_inv_two_smul_intCast`: such a grading of the Lie algebra
-  itself forces characteristic zero. The elements `e` and `f` have degrees `1` and `-1`
+* `IsSl2Triple.isInternal_eigenspace_toEnd_inv_two_smul_intCast`: if `h` has no odd eigenvalues, the
+  module is also the internal direct sum of the eigenspaces of `h / 2` at the integers.
+* `IsSl2Triple.charZero_of_isInternal_eigenspace_ad_inv_two_smul_intCast`: such a grading of the Lie
+  algebra itself forces characteristic zero. The elements `e` and `f` have degrees `1` and `-1`
   (`IsSl2Triple.e_mem_eigenspace_ad_inv_two_smul`,
   `IsSl2Triple.f_mem_eigenspace_ad_inv_two_smul`).
 * `IsSl2Triple.exists_pos_weight_of_span_eq_top`: if a module over a characteristic-zero domain is
