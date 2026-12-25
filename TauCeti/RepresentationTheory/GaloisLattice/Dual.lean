@@ -7,9 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.FreeModule.PID
-public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.RepresentationTheory.GaloisLattice.Basic
-public import TauCeti.RepresentationTheory.GaloisLattice.FiniteQuotient
+import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 
 /-!
 # Duals of integral Galois lattices
@@ -58,35 +57,18 @@ theorem galoisLatticeProperty_contragredient
   have : Module.Free ℤ (Module.Dual ℤ V) := inferInstance
   let _ : Module.Free ℤ W := Module.Free.of_equiv e.symm
   let _ : Module.Finite ℤ W := Module.Finite.equiv e.symm
-  -- `MulAction.stabilizer` needs an action on the carrier, while the hypotheses deliberately
-  -- retain the bundled representation form. This local action exposes exactly that map.
-  let _ : MulAction (Field.absoluteGaloisGroup k) W := {
-    smul σ w := τ σ w
-    one_smul w := by
-      change τ 1 w = w
-      rw [map_one, one_apply_eq_self]
-    mul_smul σ τ' w := by
-      change τ (σ * τ') w = τ σ (τ τ' w)
-      rw [map_mul, mul_apply_eq_comp]
-  }
+  have : ρ.IsSmooth := (Representation.isSmooth_iff _).2 fun x ↦ by
+    simpa only [Representation.coe_stabilizer] using hopen x
+  have : ρ.dual.IsSmooth :=
+    Representation.smoothVectors_eq_top_iff.1 Representation.smoothVectors_dual_eq_top
+  -- The equivariant injection `e` into the smooth representation `ρ.dual` makes `τ` smooth.
+  have : τ.IsSmooth := .of_injective (σ := ρ.dual)
+    (e.toLinearMap.intertwiningMap_of_isIntertwiningMap τ ρ.dual fun σ w ↦ LinearMap.ext fun x ↦ by
+      simp [he, Representation.dual_apply, Module.Dual.transpose_apply]) e.injective
   rw [galoisLatticeProperty_iff]
-  refine ⟨⟨inferInstance, inferInstance⟩, ?_⟩
-  intro w
-  -- Rewrite the continuity goal as openness of a subgroup so the open kernel of `ρ` can be
-  -- enlarged with `Subgroup.isOpen_mono`.
-  change IsOpen (↑(MulAction.stabilizer (Field.absoluteGaloisGroup k) w) :
-    Set (Field.absoluteGaloisGroup k))
-  apply Subgroup.isOpen_mono (H₁ := ρ.ker)
-  · intro σ hσ
-    rw [MulAction.mem_stabilizer_iff]
-    apply e.injective
-    apply LinearMap.ext
-    intro x
-    -- Expose the local action above before applying the stated equivariance formula for `e`.
-    change e (τ σ w) x = e w x
-    rw [he, (MonoidHom.mem_ker.mp (ρ.ker.inv_mem hσ) : ρ σ⁻¹ = 1)]
-    rfl
-  · exact Representation.isOpen_ker_of_finite ρ hopen
+  refine ⟨⟨inferInstance, inferInstance⟩, fun w ↦ ?_⟩
+  simpa only [Representation.coe_stabilizer] using
+    Representation.IsSmooth.isOpen_stabilizer (ρ := τ) w
 
 /-- The contragredient representation on the integral dual of a Galois lattice is again a
 Galois lattice. -/

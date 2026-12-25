@@ -75,6 +75,8 @@ FG-continuous functions with a linear or bilinear map that is a local variable; 
   generated open submodule.
 * `IsAdic.fgContinuous_iff`: over an `I`-adic ring, the topology on the finitely generated submodule
   is the `I`-adic one.
+* `IsAdic.fgContinuous_comp_iff_of_injective`: over a noetherian `I`-adic ring, FG-continuity can be
+  tested after an injective linear map.
 * `TauCeti.fgContinuous_iff_exists_sum_smul`: over a noetherian profinite ring, the FG-continuous
   functions are the finite sums `s ↦ ∑ i, c i s • m i` with `c i` continuous.
 * `TauCeti.fgContinuous_iff_isLocallyConstant_of_isOpen_torsionOf`: on a compact space, the
@@ -413,6 +415,31 @@ theorem _root_.IsAdic.fgContinuous_iff {R S M : Type*} [CommRing R] [Topological
   refine TauCeti.fgContinuous_iff.trans (exists₂_congr fun N _ ↦ and_congr_right fun hN ↦ ?_)
   have : Module.Finite R N := .of_fg hN
   rw [hI.adicModuleTopology_eq_moduleTopology]
+
+/-- Over a noetherian `I`-adic ring, FG-continuity can be tested after an injective linear map. -/
+theorem _root_.IsAdic.fgContinuous_comp_iff_of_injective {R S M M' : Type*} [CommRing R]
+    [TopologicalSpace R] [IsNoetherianRing R] [TopologicalSpace S] [AddCommGroup M] [Module R M]
+    [AddCommGroup M'] [Module R M'] {I : Ideal R} (hI : IsAdic I) {f : S → M} (φ : M →ₗ[R] M')
+    (hφ : Function.Injective φ) :
+    FGContinuous R (fun s ↦ φ (f s)) ↔ FGContinuous R f := by
+  refine ⟨fun hf ↦ ?_, fun hf ↦ hf.map φ⟩
+  obtain ⟨N, h, hN, hf⟩ := hI.fgContinuous_iff.1 hf
+  have : Module.Finite R N := .of_fg hN
+  -- `P` is the part of `N` in the range of `φ`; it is finitely generated because `R` is noetherian.
+  let P : Submodule R N := (LinearMap.range φ).comap N.subtype
+  let _ : TopologicalSpace N := I.adicModuleTopology N
+  let _ : TopologicalSpace P := I.adicModuleTopology P
+  have : IsModuleTopology R P := ⟨hI.adicModuleTopology_eq_moduleTopology⟩
+  -- By the Artin–Rees lemma, the `I`-adic topology of `P` is the subspace topology.
+  have hP : IsEmbedding P.subtype := P.isEmbedding_subtype_adicModuleTopology I
+  have hfP (s : S) : (⟨φ (f s), h s⟩ : N) ∈ P := by simp [P]
+  have hg : Continuous fun s ↦ (⟨_, hfP s⟩ : P) := hP.continuous_iff.2 hf
+  let ψ : P →ₗ[R] M := (LinearEquiv.ofInjective φ hφ).symm ∘ₗ
+    (N.subtype ∘ₗ P.subtype).codRestrict (LinearMap.range φ) fun x ↦
+      Submodule.mem_comap.1 x.property
+  have hψ (s : S) : ψ ⟨_, hfP s⟩ = f s := by
+    simp [ψ, LinearEquiv.symm_apply_eq, Subtype.ext_iff]
+  simpa only [hψ] using FGContinuous.of_continuous hg ψ
 
 /-- Over a noetherian profinite ring, the FG-continuous functions are the finite linear combinations
 of elements of the module with continuous coefficients. -/
