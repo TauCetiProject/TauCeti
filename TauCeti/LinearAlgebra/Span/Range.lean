@@ -15,7 +15,8 @@ For two families of the same finite size, one inclusion of spans suffices for eq
 if the smaller span comes from an independent family. For families in a submodule we
 also transport membership in a selected span to the ambient module. A semilinear map whose range
 spans its target vanishes only when the target is zero
-(`LinearMap.eq_zero_iff_subsingleton_of_span_range_eq_top`).
+(`LinearMap.eq_zero_iff_subsingleton_of_span_range_eq_top`). Replacing one member of a family
+by `x` gives the span of the other members together with `x` (`Submodule.span_range_update`).
 -/
 
 public section
@@ -59,3 +60,23 @@ theorem LinearMap.eq_zero_iff_subsingleton_of_span_range_eq_top {R R₂ M M₂ :
   have hbot : span R₂ (Set.range f) = ⊥ :=
     span_eq_bot.mpr fun _ ⟨m, hm⟩ ↦ hm ▸ congrArg (· m) hf
   exact (Submodule.subsingleton_iff R₂).mp (subsingleton_iff_bot_eq_top.mp (hbot.symm.trans h))
+
+/-- Replacing the member `f j` of a family by `x` gives the span of the other members together
+with `x`. -/
+theorem Submodule.span_range_update {R M ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [DecidableEq ι] (f : ι → M) (j : ι) (x : M) :
+    span R (Set.range (Function.update f j x)) =
+      span R (Set.range fun i : {i // i ≠ j} ↦ f i) ⊔ span R {x} := by
+  rw [← span_union]
+  congr 1
+  ext y
+  simp only [Set.mem_range, Set.mem_union, Set.mem_singleton_iff, Subtype.exists]
+  constructor
+  · rintro ⟨i, rfl⟩
+    by_cases hi : i = j
+    · subst hi
+      simp
+    · exact Or.inl ⟨i, hi, by simp [hi]⟩
+  · rintro (⟨i, hi, rfl⟩ | rfl)
+    · exact ⟨i, by simp [hi]⟩
+    · exact ⟨j, by simp⟩
