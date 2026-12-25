@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowerAlgebra.Grading
 public import TauCeti.RingTheory.PiTensorProduct.FiberwiseMul
-public import Mathlib.LinearAlgebra.PiTensorProduct.DirectSum
+public import TauCeti.LinearAlgebra.PiTensorProduct.Decomposition
 import TauCeti.RingTheory.PowerSeries.DividedPowerSequence
 
 /-!
@@ -184,82 +184,30 @@ section Grading
 
 variable (R M)
 
-private abbrev pieces (p : ι → ℕ) :=
-  ⨂[R] i, homogeneousSubmodule (R := R) (M := M i) (p i)
+open TauCeti.PiTensorProduct
 
-private abbrev layer (d : ℕ) :=
-  ⨁ p : {p : ι → ℕ // ∑ i, p i = d}, pieces R M p.val
-
--- First distribute the tensor product over all degrees, then group by total degree.
-private def allDegrees :
-    DividedPowerAlgebra R (⨁ i, M i) ≃ₗ[R] ⨁ d, layer R M d :=
-  let e : (⨂[R] i, DividedPowerAlgebra R (M i)) ≃ₗ[R] ⨁ p, pieces R M p :=
-    (PiTensorProduct.congr fun i ↦ DirectSum.decomposeLinearEquiv
-      (homogeneousSubmodule (R := R) (M := M i))).trans ofDirectSumEquiv
-  let σ := Equiv.sigmaFiberEquiv (fun p : ι → ℕ ↦ ∑ i, p i)
-  (directSumEquiv R M).toLinearEquiv.trans (e.trans
-    ((DirectSum.lequivCongrLeft R σ.symm).trans (DirectSum.sigmaLcurryEquiv R
-      (δ := fun d (p : {p : ι → ℕ // ∑ i, p i = d}) ↦ pieces R M p.val))))
-
-private theorem allDegrees_symm_lof_lof_tprod (d : ℕ) (p : {p : ι → ℕ // ∑ i, p i = d})
-    (x : ∀ i, homogeneousSubmodule (R := R) (M := M i) (p.val i)) :
-    (allDegrees R M).symm
-        (DirectSum.lof R _ _ d (DirectSum.lof R _ _ p (tprod R x))) =
-      ∏ i, map R (DirectSum.lof R ι M i) (x i) := by
-  apply (allDegrees R M).symm_apply_eq.mpr
-  rw [← directSumEquiv_symm_tprod, allDegrees, LinearEquiv.trans_apply,
-    AlgEquiv.toLinearEquiv_apply, AlgEquiv.apply_symm_apply, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, congr_tprod]
-  simp only [DirectSum.decomposeLinearEquiv_apply_coe, ofDirectSumEquiv_tprod_lof]
-  -- The reindexing equivalence sends the degree tuple back to the pair (d, p).
-  erw [LinearEquiv.trans_apply, DirectSum.lequivCongrLeft_lof R
-    (e := (Equiv.sigmaFiberEquiv fun p : ι → ℕ ↦ ∑ i, p i).symm) (M := pieces R M)
-    (k := ⟨d, p⟩) rfl (tprod R x) (tprod R x) rfl]
-  exact (DirectSum.sigmaCurry_of (δ := fun d (p : {p : ι → ℕ // ∑ i, p i = d}) ↦
-    pieces R M p.val) ⟨d, p⟩ _).symm
-
-private theorem allDegrees_symm_lof_mem (d : ℕ) (x : layer R M d) :
-    (allDegrees R M).symm (DirectSum.lof R _ _ d x) ∈
+/-- Multiplication along the summand inclusions identifies the total-degree piece of the
+tensor product with the corresponding homogeneous submodule of the divided power algebra. -/
+theorem map_totalDegreePiece_directSumEquiv_symm (d : ℕ) :
+    (totalDegreePiece ι (fun i ↦ homogeneousSubmodule (R := R) (M := M i)) d).map
+        (directSumEquiv R M).toLinearEquiv.symm.toLinearMap =
       homogeneousSubmodule (R := R) (M := ⨁ i, M i) d := by
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | add x y hx hy =>
-    rw [map_add, map_add]
-    exact Submodule.add_mem _ hx hy
-  | of p x =>
-    induction x using PiTensorProduct.induction_on with
-    | add x y hx hy =>
-      rw [map_add, map_add, map_add]
-      exact Submodule.add_mem _ hx hy
-    | smul_tprod r x =>
-      rw [← DirectSum.lof_eq_of R, map_smul, map_smul, map_smul, allDegrees_symm_lof_lof_tprod]
-      apply Submodule.smul_mem
-      obtain ⟨q, rfl⟩ := p
-      exact SetLike.prod_mem_graded
-        (homogeneousSubmodule (R := R) (M := ⨁ i, M i)) q _
-        (fun i _ ↦ map_mem_homogeneousSubmodule _ (x i).property)
-
-private def assemble (d : ℕ) : layer R M d →ₗ[R]
-    homogeneousSubmodule (R := R) (M := ⨁ i, M i) d :=
-  ((allDegrees R M).symm.toLinearMap ∘ₗ DirectSum.lof R _ _ d).codRestrict _
-    (allDegrees_symm_lof_mem R M d)
-
--- The direct sum of the assembly maps is the inverse of the regrouped decomposition.
--- Bijectivity can therefore be read off in every degree.
-private theorem assemble_bijective (d : ℕ) : Function.Bijective (assemble R M d) := by
-  have h : DirectSum.lmap (assemble R M) =
-      ((allDegrees R M).symm.trans (DirectSum.decomposeLinearEquiv
-        (homogeneousSubmodule (R := R) (M := ⨁ i, M i)))).toLinearMap := by
-    apply DirectSum.linearMap_ext
-    refine fun n ↦ LinearMap.ext fun x ↦ ?_
-    rw [LinearMap.comp_apply, DirectSum.lmap_lof, LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, DirectSum.decomposeLinearEquiv_apply,
-      DirectSum.decompose_of_mem _ (allDegrees_symm_lof_mem R M n x)]
-    rfl
-  have hb : Function.Bijective (DirectSum.lmap (assemble R M)) := by
-    rw [h]
-    exact LinearEquiv.bijective _
-  exact ⟨(DirectSum.lmap_injective _).mp hb.1 d, (DirectSum.lmap_surjective _).mp hb.2 d⟩
+  let ℳ := fun i ↦ homogeneousSubmodule (R := R) (M := M i)
+  let e := (directSumEquiv R M).toLinearEquiv.symm
+  let := ((isInternal_totalDegreePiece ℳ).map_linearEquiv e).chooseDecomposition
+  -- Inclusion suffices since both gradings are internal direct sums.
+  refine congrFun (DirectSum.Decomposition.eq_of_subset
+    (fun n ↦ (totalDegreePiece ι ℳ n).map e.toLinearMap)
+    (homogeneousSubmodule (R := R) (M := ⨁ i, M i)) ?_) d
+  intro n
+  suffices (totalDegreePiece ι ℳ n).map e.toLinearMap ≤
+      homogeneousSubmodule (R := R) (M := ⨁ i, M i) n from this
+  rw [Submodule.map_le_iff_le_comap, totalDegreePiece_le_iff]
+  rintro p x hx rfl
+  simp only [Submodule.mem_comap, e, LinearEquiv.coe_toLinearMap,
+    AlgEquiv.coe_symm_toLinearEquiv, directSumEquiv_symm_tprod]
+  exact SetLike.prod_mem_graded (homogeneousSubmodule (R := R) (M := ⨁ i, M i)) p _
+    (fun i _ ↦ map_mem_homogeneousSubmodule _ (hx i))
 
 /-- The degree-`d` divided powers of a finite direct sum, decomposed by multidegree.
 No flatness is required for divided powers. -/
@@ -267,7 +215,9 @@ def homogeneousDirectSumEquiv (d : ℕ) :
     homogeneousSubmodule (R := R) (M := ⨁ i, M i) d ≃ₗ[R]
       ⨁ p : {p : ι → ℕ // ∑ i, p i = d},
         ⨂[R] i, homogeneousSubmodule (R := R) (M := M i) (p.val i) :=
-  (LinearEquiv.ofBijective (assemble R M d) (assemble_bijective R M d)).symm
+  ((directSumEquiv R M).toLinearEquiv.symm.ofSubmodules _ _
+    (map_totalDegreePiece_directSumEquiv_symm R M d)).symm.trans
+      (totalDegreePieceEquiv (fun i ↦ homogeneousSubmodule (R := R) (M := M i)) d)
 
 /-- Reassembly multiplies the homogeneous elements of the individual summands. -/
 @[simp]
@@ -276,8 +226,10 @@ theorem coe_homogeneousDirectSumEquiv_symm_lof_tprod (d : ℕ)
     (x : ∀ i, homogeneousSubmodule (R := R) (M := M i) (p.val i)) :
     ((homogeneousDirectSumEquiv R M d).symm (DirectSum.lof R _ _ p (tprod R x)) :
         DividedPowerAlgebra R (⨁ i, M i)) =
-      ∏ i, map R (DirectSum.lof R ι M i) (x i) :=
-  allDegrees_symm_lof_lof_tprod R M d p x
+      ∏ i, map R (DirectSum.lof R ι M i) (x i) := by
+  rw [homogeneousDirectSumEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
+    LinearEquiv.ofSubmodules_apply, coe_totalDegreePieceEquiv_symm_lof_tprod,
+    AlgEquiv.coe_symm_toLinearEquiv, directSumEquiv_symm_tprod]
 
 /-- The component of multidegree `p` is obtained by splitting the algebra and taking the
 degree-`p i` projection in each factor. -/
@@ -287,27 +239,8 @@ theorem homogeneousDirectSumEquiv_apply (d : ℕ)
     homogeneousDirectSumEquiv R M d x p =
       PiTensorProduct.map (fun i ↦ TauCeti.homogeneousProj
         (homogeneousSubmodule (R := R) (M := M i)) (p.val i)) (directSumEquiv R M x) := by
-  have h : homogeneousDirectSumEquiv R M d x = allDegrees R M x d := by
-    obtain ⟨y, rfl⟩ := (homogeneousDirectSumEquiv R M d).symm.surjective x
-    have hy : ((homogeneousDirectSumEquiv R M d).symm y : DividedPowerAlgebra R (⨁ i, M i)) =
-        (allDegrees R M).symm (DirectSum.lof R _ _ d y) := by
-      rw [homogeneousDirectSumEquiv, LinearEquiv.symm_symm, LinearEquiv.ofBijective_apply,
-        assemble, LinearMap.codRestrict_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-    rw [LinearEquiv.apply_symm_apply, hy, LinearEquiv.apply_symm_apply, DirectSum.lof_apply]
-  rw [h, allDegrees, LinearEquiv.trans_apply, AlgEquiv.toLinearEquiv_apply]
-  generalize directSumEquiv R M x.val = z
-  induction z using PiTensorProduct.induction_on with
-  | add a b ha hb => rw [map_add, DirectSum.add_apply, DirectSum.add_apply, map_add, ha, hb]
-  | smul_tprod r y =>
-    rw [map_smul, DirectSum.smul_apply, DirectSum.smul_apply, map_smul,
-      LinearEquiv.trans_apply, LinearEquiv.trans_apply, congr_tprod, PiTensorProduct.map_tprod]
-    -- Regrouping by the degree sum evaluates at the underlying tuple.
-    have hproj := ofDirectSumEquiv_tprod_apply (R := R)
-      (fun i ↦ DirectSum.decomposeLinearEquiv
-        (homogeneousSubmodule (R := R) (M := M i)) (y i)) p.val
-    simp only [TauCeti.homogeneousProj_apply, DirectSum.decomposeLinearEquiv_apply]
-    simp only [DirectSum.decomposeLinearEquiv_apply] at hproj
-    exact congrArg (r • ·) hproj
+  rw [homogeneousDirectSumEquiv, LinearEquiv.trans_apply, totalDegreePieceEquiv_apply,
+    LinearEquiv.ofSubmodules_symm_apply, LinearEquiv.symm_symm, AlgEquiv.toLinearEquiv_apply]
 
 /-- Every multidegree of a divided power is the tensor of the corresponding divided powers
 of the components, with coefficient one. -/
