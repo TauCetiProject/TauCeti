@@ -165,15 +165,16 @@ theorem fiberProductFst_cohomologyMap_bijective (f : DGAlgHom hB hD) {g : DGAlgH
     obtain ⟨c, hc, hgc'⟩ := g.exists_d_eq_and_apply_eq hg hgc (map_zero dC) (c := f b)
       (by rw [f.map_d, hB.mem_cycles.1 hb, map_zero, map_zero])
     refine ⟨⟨(b, c), mem_fiberProduct.2 hgc'.symm⟩, ?_, by simp⟩
-    exact ((hB.prod hC).mem_cycles_restrict_iff _ _).2 (Prod.ext (hB.mem_cycles.1 hb) hc)
+    rw [(hB.prod hC).mem_cycles_restrict_iff, LinearMap.prodMap_apply, hB.mem_cycles.1 hb, hc,
+      Prod.mk_zero_zero]
   · -- If `b = dB b'`, then `c` is the boundary of some `c'` over `f b'`.
     rintro ⟨⟨b, c⟩, hbc⟩ hz ⟨b', hb'⟩
-    have hz' := ((hB.prod hC).mem_cycles_restrict_iff _ _).1 hz
+    rw [(hB.prod hC).mem_cycles_restrict_iff, LinearMap.prodMap_apply, Prod.mk_eq_zero] at hz
     rw [fiberProductFst_apply] at hb'
-    obtain ⟨c', hc', hgc'⟩ := g.exists_d_eq_and_apply_eq hg hgc (z := c)
-      (congrArg Prod.snd hz') (c := f b')
-      (by rw [f.map_d, hb']; exact mem_fiberProduct.1 hbc)
-    exact ⟨⟨(b', c'), mem_fiberProduct.2 hgc'.symm⟩, Subtype.ext (Prod.ext hb' hc')⟩
+    obtain ⟨c', hc', hgc'⟩ := g.exists_d_eq_and_apply_eq hg hgc (z := c) hz.2
+      (c := f b') (by rw [f.map_d, hb']; exact mem_fiberProduct.1 hbc)
+    exact ⟨⟨(b', c'), mem_fiberProduct.2 hgc'.symm⟩, Subtype.ext (by
+      rw [Subalgebra.coe_linearMapRestrict_apply, LinearMap.prodMap_apply, hb', hc'])⟩
 
 /-- If `g : C → D` is a surjective quasi-isomorphism, a morphism `A → B ×_D C` is a
 quasi-isomorphism as soon as its component `A → B` is one. -/

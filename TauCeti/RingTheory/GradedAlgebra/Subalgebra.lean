@@ -215,8 +215,7 @@ theorem isHomogeneous_adjoin {s : Set A} (hs : ∀ a ∈ s, SetLike.IsHomogeneou
 
 end Algebra
 
-/-- The equalizer of two homomorphisms of graded algebras is homogeneous, since both commute with
-taking homogeneous components. -/
+/-- The equalizer of two homomorphisms of graded algebras is homogeneous. -/
 theorem GradedAlgHom.isHomogeneous_equalizer {ι R A B : Type*} [DecidableEq ι] [AddMonoid ι]
     [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
     {𝒜 : ι → Submodule R A} {ℬ : ι → Submodule R B} [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
