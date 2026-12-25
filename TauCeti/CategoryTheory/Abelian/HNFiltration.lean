@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
 public import TauCeti.CategoryTheory.ObjectProperty.ContainsZero
+import Mathlib.Order.Interval.Finset.Nat
 
 /-!
 # Harder–Narasimhan filtrations in abelian categories
@@ -755,9 +756,7 @@ theorem image_phase_factor_ofShortExact :
     (fun i ↦ φ ((ofShortExact hS F G hφ h).factor i)) '' Set.Iio (ofShortExact hS F G hφ h).n =
       (fun i ↦ φ (F.factor i)) '' Set.Iio F.n ∪ (fun j ↦ φ (G.factor j)) '' Set.Iio G.n := by
   have hn : Set.Iio (F.n + G.n) = Set.Iio F.n ∪ (F.n + ·) '' Set.Iio G.n := by
-    ext i
-    simp only [Set.mem_union, Set.mem_Iio, Set.mem_image]
-    exact ⟨fun hi ↦ or_iff_not_imp_left.2 fun hi' ↦ ⟨i - F.n, by omega, by omega⟩, by omega⟩
+    simpa using congrArg ((↑) : Finset ℕ → Set ℕ) (Finset.range_add_eq_union F.n G.n)
   rw [ofShortExact_n, hn, Set.image_union, Set.image_image]
   exact congrArg₂ _ (Set.image_congr fun i hi ↦ phase_factor_ofShortExact_of_lt hS F G hφ h hi)
     (Set.image_congr fun j hj ↦ phase_factor_ofShortExact_add hS F G hφ h rfl hj)

@@ -49,6 +49,8 @@ when `Re λ ∉ ℤ`.
   `TauCeti.WeakPreStabilityCondition.Z_ne_zero_of_mem`: a nonzero object of a slice with central
   charge zero has integer phase; a nonzero object of a slice of non-integer phase has nonzero
   central charge.
+* `TauCeti.WeakPreStabilityCondition.Z_eq_norm_mul_exp_of_mem`: the central charge of an object of
+  `P(φ)` is `|Z(v[E])| · exp (iπφ)`.
 * `TauCeti.WeakPreStabilityCondition.P_intCast_and_Z_eq_zero_iff`: `P(n) ∩ {Z = 0} = A⁰(σ)[n − 1]`
   for every integer `n`.
 * `TauCeti.PreStabilityCondition.isZero_of_zeroCharge`,
@@ -110,6 +112,16 @@ theorem exists_eq_intCast_of_Z_eq_zero {φ : ℝ} (hE : σ.slicing.P φ E) (hE' 
 theorem Z_ne_zero_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) (hE' : ¬ IsZero E)
     (hφ : ∀ n : ℤ, φ ≠ n) : σ.Z (v (TriangulatedK0.of E)) ≠ 0 := fun hZ ↦
   (σ.exists_eq_intCast_of_Z_eq_zero hE hE' hZ).elim hφ
+
+/-- The central charge of an object `E` of the slice `P(φ)` is `|Z(v[E])| · exp (iπφ)`, also when it
+vanishes. -/
+theorem Z_eq_norm_mul_exp_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) :
+    σ.Z (v (TriangulatedK0.of E)) =
+      ‖σ.Z (v (TriangulatedK0.of E))‖ * Complex.exp (((Real.pi * φ : ℝ) : ℂ) * Complex.I) := by
+  by_cases hE' : IsZero E
+  · simp [TriangulatedK0.of_eq_zero_of_isZero hE']
+  obtain ⟨m, hm, -, h⟩ := σ.mem_ray φ E hE hE'
+  rw [h, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_of_nonneg hm]
 
 /-- The zero-charge part `A⁰(σ)` of a weak pre-stability condition: the objects of the slice `P 1`
 with central charge zero (compare BLMNPS, Definition 14.3, where `A⁰` is taken in the heart

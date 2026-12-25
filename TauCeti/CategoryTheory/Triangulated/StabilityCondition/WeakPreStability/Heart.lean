@@ -20,27 +20,22 @@ import TauCeti.CategoryTheory.Triangulated.Slicing.SubobjectPhases
 Let `C` be an essentially small triangulated category and `v : K₀(C) →+ Λ` a class map. Weak
 pre-stability conditions with respect to `v` correspond to pairs of a bounded t-structure `t` on
 `C`, with heart `A`, and an additive map `Z : Λ →+ ℂ` whose composite with `K₀(A) → K₀(C)` and `v`
-is a weak stability function on `A` with the Harder–Narasimhan property (BLMNPS, Lemma 14.4;
-Piyaratne–Toda, §2.1): `TauCeti.WeakPreStabilityCondition.equivWeakHeartPair`. When no nonzero
-object has charge zero, this is Bridgeland's description of pre-stability conditions
-(Bridgeland, Proposition 5.3). The pair records `Z` on `Λ`, and not only the weak stability function
-on `A`, which does not determine `Z` outside the image of `v`.
+is a weak stability function on `A` with the Harder–Narasimhan property (BLMNPS, Lemma 14.4):
+`TauCeti.WeakPreStabilityCondition.equivWeakHeartPair`. The slicing of a pair is that of
+Piyaratne–Toda, §2.1. When no nonzero object has charge zero, this is Bridgeland's description of
+pre-stability conditions (Bridgeland, Proposition 5.3). The pair records `Z` on `Λ`, and not only
+the weak stability function on `A`, which does not determine `Z` outside the image of `v`.
 
 A weak pre-stability condition `σ = (P, Z)` is sent to the t-structure of its slicing at `0`, with
-heart `A = P((0, 1])`, and to `Z`. The central charge of an object of `A` is the sum of those of its
-Harder–Narasimhan factors, each of which is zero or has argument in `(0, π]`, so `Z` is a weak
-stability function on `A`. For an object of `P((0, φ])` with `φ < 1` no factor has charge zero and
-the argument is at most `πφ`. Applied to subobjects, this shows that the nonzero objects of `P(φ)`
-are semistable of phase `φ`, for `φ < 1`; for `φ = 1` this is clear, as no phase exceeds `1`. So the
-filtrations of the objects of `A` in `C` are Harder–Narasimhan filtrations in `A`
-(`CategoryTheory.Triangulated.TStructure.exists_abelianHNFiltration`).
+heart `A = P((0, 1])`, and to `Z`. For `φ ∈ (0, 1]` the nonzero objects of `P(φ)` are the semistable
+objects of `A` of phase `φ`, so the filtrations of the objects of `A` in `C` are Harder–Narasimhan
+filtrations in `A`. A nonzero object of `P((0, φ])` with `φ < 1` has nonzero central charge, of
+argument at most `πφ` (`TauCeti.WeakPreStabilityCondition.arg_Z_mem_Ioc_of_interval`); in `P(1)`
+the central charge can vanish.
 
 In the other direction, a pair `(t, Z)` is sent to `Z` and to the slicing
 `CategoryTheory.Triangulated.TStructure.semistableSlicing` of the bounded t-structure `t`, for the
-semistable objects of `A` and their phases. This slicing has t-structure `t` at `0`. If the pair
-comes from `σ`, each slice of `σ` lies in the slice of the same phase of this slicing, so the two
-slicings are equal (`TauCeti.Slicing.eq_of_P_le`), and the semistable objects of `A` of slope `μ`
-are the nonzero objects of `P(φ(μ))`.
+semistable objects of `A` and their phases. This slicing has t-structure `t` at `0`.
 
 ## Main definitions
 
@@ -60,6 +55,8 @@ are the nonzero objects of `P(φ(μ))`.
 * `TauCeti.WeakHeartPair.tStructure_slicing`,
   `TauCeti.WeakPreStabilityCondition.toWeakHeartPair_slicing`: the two constructions are inverse to
   each other on t-structures and on slicings.
+* `TauCeti.WeakPreStabilityCondition.slicing_P_eq_semistableSlice`: the slices of `σ` are those
+  given by the semistable objects of its heart and their phases.
 * `TauCeti.WeakPreStabilityCondition.isSemistable_and_slope_eq_iff`: the semistable objects of the
   heart of slope `μ` are the nonzero objects of `P(φ(μ))`;
   `TauCeti.WeakPreStabilityCondition.isSemistable_and_phase_eq_iff` states this for phases.
@@ -79,11 +76,19 @@ are the nonzero objects of `P(φ(μ))`.
 * Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007),
   Proposition 5.3.
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
-  `0f72cbc2`, files `Heart/Equivalence.lean`, `Heart/EquivalenceReverse.lean` and
-  `Basic/ChargeRay.lean` of the folder
-  `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/` (MIT licence), for the weak
-  stability function `weakStabilityFunctionOnHeart` and the argument bound for its objects; the
-  statements and proofs here are redone on Tau Ceti's slicings and filtrations.
+  `0f72cbc2` (MIT licence), two files of the folder
+  `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/`. In `Heart/Equivalence.lean`,
+  `weakStabilityFunctionOnHeart` is followed by
+  `TauCeti.WeakPreStabilityCondition.heartWeakStabilityFunction`,
+  `charge_mem_upperHalfPlane_and_arg_le_phiPlus` by
+  `TauCeti.WeakPreStabilityCondition.arg_Z_mem_Ioc_of_interval`,
+  `weakStabilityFunctionOnHeart_isSemistable_iff` by
+  `TauCeti.WeakPreStabilityCondition.isSemistable_and_phase_eq_iff`, and
+  `weakStabilityFunctionOnHeart_zeroCharge_iff` by
+  `TauCeti.WeakPreStabilityCondition.zeroCharge_heartWeakStabilityFunction_iff`. In
+  `Basic/ChargeRay.lean`, `WeakStabilityFunction.ambientPhasePredicate_charge_ray` is the ray
+  condition for the slicing of a pair. The statements and proofs here are redone on Tau Ceti's
+  slicings and filtrations.
 -/
 
 public section
@@ -103,8 +108,9 @@ variable [IsTriangulated C] (t : TStructure C) (W : TriangulatedK0.{w} C →+ �
   (hW : ∀ X, t.heart X → W (TriangulatedK0.of X) ≠ 0 → 0 < (W (TriangulatedK0.of X)).arg)
 
 /-- The weak stability function on the heart of a t-structure `t` given by an additive map
-`W : K₀(C) →+ ℂ` that sends the objects of the heart into `ℍ ∪ {0}`: its central charge is the
-composite of `W` with the map `K₀(A) →+ K₀(C)` induced by the inclusion of the heart `A`. -/
+`W : K₀(C) →+ ℂ` whose value at each object of the heart is zero or has positive argument: its
+central charge is the composite of `W` with the map `K₀(A) →+ K₀(C)` induced by the inclusion of the
+heart `A`. -/
 noncomputable def weakStabilityFunction : WeakStabilityFunction.{w} t.heart.FullSubcategory where
   centralCharge := W.comp t.heartToTriangulatedK0
   arg_pos X hX := by
@@ -136,16 +142,6 @@ namespace WeakPreStabilityCondition
 variable (σ : WeakPreStabilityCondition v) {E : C}
 
 /-! ### Central charges of objects with phases in `(0, 1]` -/
-
-/-- The central charge of an object `E` of the slice `P(φ)` is `|Z(v[E])| · exp (iπφ)`, also when it
-vanishes. -/
-theorem Z_eq_norm_mul_exp_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) :
-    σ.Z (v (TriangulatedK0.of E)) =
-      ‖σ.Z (v (TriangulatedK0.of E))‖ * Complex.exp (((Real.pi * φ : ℝ) : ℂ) * Complex.I) := by
-  by_cases hE' : IsZero E
-  · simp [TriangulatedK0.of_eq_zero_of_isZero hE']
-  obtain ⟨m, hm, -, h⟩ := σ.mem_ray φ E hE hE'
-  rw [h, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_of_nonneg hm]
 
 /-- For `φ ∈ (-1, 1]`, the central charge of an object of the slice `P(φ)` is zero or has argument
 `πφ`. -/
@@ -288,6 +284,24 @@ theorem hasHNProperty_heartWeakStabilityFunction :
         σ.phase_heartWeakStabilityFunction_of_mem h h', ⟨Iso.refl _⟩⟩
   exact ⟨G⟩
 
+/-- The slices of `σ` are the slices given by the semistable objects of the heart `P((0, 1])` and
+their phases. -/
+theorem slicing_P_eq_semistableSlice : σ.slicing.P =
+    (σ.slicing.tStructure 0).semistableSlice σ.heartWeakStabilityFunction.IsSemistable
+      σ.heartWeakStabilityFunction.phase := by
+  rw [← (σ.slicing.tStructure 0).semistableSlicing_P (σ.slicing.bounded_tStructure 0)
+    (fun X _ _ ↦ σ.heartWeakStabilityFunction.phase_mem_Ioc X)
+    (σ.heartWeakStabilityFunction.hasHNProperty_phase_iff.2
+      σ.hasHNProperty_heartWeakStabilityFunction)]
+  refine congrArg Slicing.P (Slicing.eq_of_P_le 0 fun φ hφ X hX ↦ ?_)
+  rw [TStructure.semistableSlicing_P]
+  by_cases hX' : IsZero X
+  · exact ObjectProperty.prop_of_isZero _ hX'
+  have hX₀ := σ.slicing.P_le_heart_tStructure 0 (by simpa using hφ) _ hX
+  rw [← σ.phase_heartWeakStabilityFunction_of_mem (X := ⟨X, hX₀⟩) hX hX']
+  exact TStructure.semistableSlice_phase _ (X := ⟨X, hX₀⟩)
+    (σ.isSemistable_heartWeakStabilityFunction_of_mem hX hX')
+
 end WeakPreStabilityCondition
 
 /-! ### Pairs of a bounded t-structure and a central charge -/
@@ -306,7 +320,7 @@ structure WeakHeartPair where
   bounded (X : C) : t.bounded X
   /-- The central charge. -/
   Z : Λ →+ ℂ
-  /-- Every object of the heart has central charge in `ℍ ∪ {0}`. -/
+  /-- Every object of the heart has central charge zero or of positive argument. -/
   arg_pos (X : C) : t.heart X → Z (v (TriangulatedK0.of X)) ≠ 0 →
     0 < (Z (v (TriangulatedK0.of X))).arg
   /-- The weak stability function on the heart has the Harder–Narasimhan property. -/
@@ -405,7 +419,9 @@ noncomputable def toWeakHeartPair : WeakHeartPair v where
   bounded := σ.slicing.bounded_tStructure 0
   Z := σ.Z
   arg_pos _ := σ.arg_Z_pos_of_heart
-  hasHNProperty := σ.hasHNProperty_heartWeakStabilityFunction
+  hasHNProperty := by
+    rw [← heartWeakStabilityFunction_def]
+    exact σ.hasHNProperty_heartWeakStabilityFunction
 
 /-- The t-structure of the pair of a weak pre-stability condition is that of its slicing at `0`. -/
 @[simp]
@@ -417,26 +433,24 @@ lemma toWeakHeartPair_t : σ.toWeakHeartPair.t = σ.slicing.tStructure 0 :=
 lemma toWeakHeartPair_Z : σ.toWeakHeartPair.Z = σ.Z :=
   (rfl)
 
-/-- The slicing of the pair of a weak pre-stability condition is its slicing: each slice lies in the
-slice of the same phase given by the semistable objects of the heart, and slicings with this
-property are equal. -/
+/-- The slicing of the pair of a weak pre-stability condition is its slicing. -/
 @[simp]
-theorem toWeakHeartPair_slicing : σ.toWeakHeartPair.slicing = σ.slicing := by
-  refine (Slicing.eq_of_P_le fun ψ X hX ↦ ?_).symm
-  by_cases hX' : IsZero X
-  · exact (σ.toWeakHeartPair.slicing.P ψ).prop_of_isZero hX'
-  -- the shift of `X` by `n = 1 - ⌈ψ⌉` lies in the slice of phase `ψ + n ∈ (0, 1]`
-  have hn : ψ + (1 - ⌈ψ⌉ : ℤ) ∈ Ioc (0 : ℝ) 1 := by
-    push_cast
-    exact ⟨by linarith [Int.ceil_lt_add_one ψ], by linarith [Int.le_ceil ψ]⟩
-  have h := (σ.slicing.shift_int_iff ψ (1 - ⌈ψ⌉) X).2 hX
-  have h' := mt ((shiftFunctor C (1 - ⌈ψ⌉)).isZero_obj_iff_of_isEquivalence X).1 hX'
-  let Y : (σ.slicing.tStructure 0).heart.FullSubcategory :=
-    ⟨X⟦1 - ⌈ψ⌉⟧, σ.slicing.P_le_heart_tStructure 0 (by simpa using hn) _ h⟩
-  rw [WeakHeartPair.slicing_P, ← TStructure.semistableSlice_shift_iff _ _ _ ψ (1 - ⌈ψ⌉),
-    ← σ.phase_heartWeakStabilityFunction_of_mem (X := Y) h h']
-  exact TStructure.semistableSlice_phase _ (X := Y)
-    (σ.isSemistable_heartWeakStabilityFunction_of_mem h h')
+theorem toWeakHeartPair_slicing : σ.toWeakHeartPair.slicing = σ.slicing :=
+  -- by definition of `toWeakHeartPair`, the pair of `σ` has the t-structure of `σ.slicing` at `0`
+  -- and the weak stability function `σ.heartWeakStabilityFunction`
+  Slicing.ext (σ.toWeakHeartPair.slicing_P.trans σ.slicing_P_eq_semistableSlice.symm)
+
+/-- The weak pre-stability condition of the pair of `σ` is `σ`. -/
+@[simp]
+lemma toWeakHeartPair_toWeakPreStabilityCondition :
+    σ.toWeakHeartPair.toWeakPreStabilityCondition = σ := by
+  ext1 <;> simp
+
+/-- The pair of the weak pre-stability condition of a pair `p` is `p`. -/
+@[simp]
+lemma _root_.TauCeti.WeakHeartPair.toWeakPreStabilityCondition_toWeakHeartPair
+    (p : WeakHeartPair v) : p.toWeakPreStabilityCondition.toWeakHeartPair = p := by
+  ext1 <;> simp
 
 variable (v) in
 /-- **Weak pre-stability conditions and hearts** (BLMNPS, Lemma 14.4): weak pre-stability conditions
@@ -446,8 +460,8 @@ property. -/
 noncomputable def equivWeakHeartPair : WeakPreStabilityCondition v ≃ WeakHeartPair v where
   toFun := toWeakHeartPair
   invFun := WeakHeartPair.toWeakPreStabilityCondition
-  left_inv σ := WeakPreStabilityCondition.ext σ.toWeakHeartPair_slicing rfl
-  right_inv p := WeakHeartPair.ext p.tStructure_slicing rfl
+  left_inv := toWeakHeartPair_toWeakPreStabilityCondition
+  right_inv := WeakHeartPair.toWeakPreStabilityCondition_toWeakHeartPair
 
 /-- `equivWeakHeartPair` sends `σ` to `σ.toWeakHeartPair`. -/
 @[simp]
@@ -472,11 +486,8 @@ theorem isSemistable_and_phase_eq_iff {φ : ℝ} :
   refine ⟨fun ⟨hX, h⟩ ↦ ⟨mt (ObjectProperty.ι _).isZero_of_isZero_obj hX.not_isZero, ?_⟩,
     fun ⟨hX', hX⟩ ↦ ⟨σ.isSemistable_heartWeakStabilityFunction_of_mem hX hX',
       σ.phase_heartWeakStabilityFunction_of_mem hX hX'⟩⟩
-  -- the slice `P(φ)` is the slice of phase `φ` given by the semistable objects of the heart
-  have hP : σ.toWeakHeartPair.slicing.P φ X.obj := by
-    rw [WeakHeartPair.slicing_P, ← h]
-    exact TStructure.semistableSlice_phase _ hX
-  rwa [toWeakHeartPair_slicing] at hP
+  rw [slicing_P_eq_semistableSlice, ← h]
+  exact TStructure.semistableSlice_phase _ hX
 
 /-- **Semistable objects of the heart** (BLMNPS, Lemma 14.4): the semistable objects of the heart
 of slope `μ` are the nonzero objects of the slice `P(φ(μ))`. -/

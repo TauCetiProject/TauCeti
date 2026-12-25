@@ -15,8 +15,9 @@ For a slicing `s`, the subcategory `s.interval I` consists of objects whose Hard
 phases lie in `I`. For an interval it suffices to test the two extreme phases of a nonzero
 object. This gives extension closure, and for intervals of length at most one it also
 bounds the phases of the outer vertices of a distinguished triangle (Bridgeland's Lemma 3.4).
-The slice `s.P φ` is `s.interval {φ}`, so two slicings are equal when each slice of the first lies
-in the slice of the second of the same phase (`TauCeti.Slicing.eq_of_P_le`).
+The slice `s.P φ` is `s.interval {φ}`, so two slicings are equal when each slice of the first of
+phase in one interval `(c, c + 1]` lies in the slice of the second of the same phase
+(`TauCeti.Slicing.eq_of_P_le`).
 
 Cutting the phases along an upper set gives a distinguished triangle whose first term has
 phases in the upper set and whose last term has phases outside it. Cutting at `a`, with
@@ -137,13 +138,19 @@ theorem interval_singleton (φ : ℝ) : s.interval {φ} = s.P φ := by
   rw [s.interval_iff_of_ordConnected hE, s.P_iff_phiMinus_eq_and_phiPlus_eq hE]
   simp
 
-/-- Two slicings are equal as soon as each slice of the first lies in the slice of the second of
-the same phase. -/
-theorem eq_of_P_le {s t : Slicing C} (h : ∀ φ, s.P φ ≤ t.P φ) : s = t := by
-  refine Slicing.ext (funext fun φ ↦ (h φ).antisymm fun E hE ↦ ?_)
+/-- Two slicings are equal as soon as each slice of the first whose phase lies in one interval
+`(c, c + 1]` of length one lies in the slice of the second of the same phase. -/
+theorem eq_of_P_le {s t : Slicing C} (c : ℝ) (h : ∀ φ ∈ Ioc c (c + 1), s.P φ ≤ t.P φ) :
+    s = t := by
+  -- a phase `φ` is moved into `(c, c + 1]` by an integer, shifting the object
+  have hst (φ : ℝ) : s.P φ ≤ t.P φ := fun E hE ↦ by
+    obtain ⟨n, hn, -⟩ := existsUnique_add_zsmul_mem_Ioc one_pos φ c
+    rw [zsmul_one] at hn
+    exact (t.shift_int_iff φ n E).1 (h _ hn _ ((s.shift_int_iff φ n E).2 hE))
+  refine Slicing.ext (funext fun φ ↦ (hst φ).antisymm fun E hE ↦ ?_)
   obtain ⟨F⟩ := s.nonempty_hnFiltration E
   -- the filtration of `E` for `s` is one for `t`, so all its phases are `φ`
-  let G : HNFiltration t.P E := { F with mem_factor := fun i ↦ h _ _ (F.mem_factor i) }
+  let G : HNFiltration t.P E := { F with mem_factor := fun i ↦ hst _ _ (F.mem_factor i) }
   rw [← t.interval_singleton, t.interval_iff_forall_phase_mem G] at hE
   rw [← s.interval_singleton]
   exact s.interval_iff.2 ⟨F, hE⟩
