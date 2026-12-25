@@ -45,8 +45,9 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
 * `Matrix.GeneralLinearGroup.transposeContinuousMulEquiv`: transpose `GL n A ≃ₜ* (GL n A)ᵐᵒᵖ` as an
   isomorphism of topological groups.
 * `Matrix.GeneralLinearGroup.piContinuousMulEquiv`: a continuous `K`-algebra splitting
-  `e : A ≃A[K] (ι → K)` induces `GL n A ≃ₜ* (ι → GL n K)`, `Matrix.GeneralLinearGroup.mapEquiv`
-  followed by `Matrix.GeneralLinearGroup.piEquiv` as an isomorphism of topological groups.
+  `e : A ≃A[K] (∀ i, R i)` induces `GL n A ≃ₜ* (∀ i, GL n (R i))`,
+  `Matrix.GeneralLinearGroup.mapEquiv` followed by `Matrix.GeneralLinearGroup.piEquiv` as an
+  isomorphism of topological groups.
 
 ## Main results
 
@@ -214,8 +215,9 @@ theorem Matrix.GeneralLinearGroup.continuous_piEquiv_symm {n ι : Type*} [Fintyp
 
 namespace Matrix.GeneralLinearGroup
 
-variable {K A ι n : Type*} [CommRing K] [TopologicalSpace K] [CommRing A] [TopologicalSpace A]
-  [Algebra K A] [Fintype n] [DecidableEq n]
+variable {K A ι n : Type*} {R : ι → Type*} [CommSemiring K] [CommRing A] [TopologicalSpace A]
+  [Algebra K A] [∀ i, CommRing (R i)] [∀ i, TopologicalSpace (R i)] [∀ i, Algebra K (R i)]
+  [Fintype n] [DecidableEq n]
 
 /-- Change of scalars along a ring isomorphism `f` that is continuous,
 `Matrix.GeneralLinearGroup.mapEquiv n f`, is continuous for the units topologies. -/
@@ -225,42 +227,41 @@ theorem continuous_mapEquiv {R S : Type*} [CommRing R] [TopologicalSpace R] [Com
     (DFunLike.congr_fun (toMonoidHom_mapEquiv n f) g).symm
 
 /-- **A splitting of the coefficients splits the general linear group topologically.** A
-continuous `K`-algebra isomorphism `e : A ≃A[K] (ι → K)` induces an isomorphism of topological
-groups `GL n A ≃ₜ* (ι → GL n K)`, whose coordinate `i` changes scalars along the coordinate `i` of
-`e`. -/
-noncomputable def piContinuousMulEquiv (e : A ≃A[K] (ι → K)) : GL n A ≃ₜ* (ι → GL n K) where
-  toMulEquiv := (mapEquiv n (e : A ≃ₐ[K] (ι → K)).toRingEquiv).trans (piEquiv fun _ : ι ↦ K)
+continuous `K`-algebra isomorphism `e : A ≃A[K] (∀ i, R i)` induces an isomorphism of topological
+groups `GL n A ≃ₜ* (∀ i, GL n (R i))`, whose coordinate `i` changes scalars along the coordinate
+`i` of `e`. -/
+noncomputable def piContinuousMulEquiv (e : A ≃A[K] (∀ i, R i)) :
+    GL n A ≃ₜ* (∀ i, GL n (R i)) where
+  toMulEquiv := (mapEquiv n (e : A ≃ₐ[K] (∀ i, R i)).toRingEquiv).trans (piEquiv R)
   continuous_toFun := (continuous_piEquiv _).comp (continuous_mapEquiv _ e.continuous)
-  continuous_invFun :=
-    (continuous_mapEquiv _ e.symm.continuous).comp (continuous_piEquiv_symm fun _ : ι ↦ K)
+  continuous_invFun := (continuous_mapEquiv _ e.symm.continuous).comp (continuous_piEquiv_symm R)
 
 /-- As a group isomorphism, `piContinuousMulEquiv` is `mapEquiv` followed by `piEquiv`. -/
 @[simp]
-theorem toMulEquiv_piContinuousMulEquiv (e : A ≃A[K] (ι → K)) :
-    (piContinuousMulEquiv (n := n) e : GL n A ≃* (ι → GL n K)) =
-      (mapEquiv n (e : A ≃ₐ[K] (ι → K)).toRingEquiv).trans (piEquiv fun _ : ι ↦ K) :=
+theorem toMulEquiv_piContinuousMulEquiv (e : A ≃A[K] (∀ i, R i)) :
+    (piContinuousMulEquiv (n := n) e : GL n A ≃* (∀ i, GL n (R i))) =
+      (mapEquiv n (e : A ≃ₐ[K] (∀ i, R i)).toRingEquiv).trans (piEquiv R) :=
   (rfl)
 
 /-- The coordinate `i` of `piContinuousMulEquiv e g` is `g` with scalars changed along the
 coordinate `i` of `e`. -/
 @[simp]
-theorem piContinuousMulEquiv_apply (e : A ≃A[K] (ι → K)) (g : GL n A) (i : ι) :
-    piContinuousMulEquiv e g i =
-      map ((Pi.evalRingHom (fun _ : ι ↦ K) i).comp (e : A →+* (ι → K))) g :=
+theorem piContinuousMulEquiv_apply (e : A ≃A[K] (∀ i, R i)) (g : GL n A) (i : ι) :
+    piContinuousMulEquiv e g i = map ((Pi.evalRingHom R i).comp (e : A →+* (∀ i, R i))) g :=
   piEquiv_mapEquiv_apply_eq_map _ _ g i
 
 /-- The determinant of the coordinate `i` of `piContinuousMulEquiv e g` is the coordinate `i` of
 `e (det g)`. -/
-theorem val_det_piContinuousMulEquiv_apply (e : A ≃A[K] (ι → K)) (g : GL n A) (i : ι) :
-    (det (piContinuousMulEquiv e g i) : K) = e (det g : A) i := by
+theorem val_det_piContinuousMulEquiv_apply (e : A ≃A[K] (∀ i, R i)) (g : GL n A) (i : ι) :
+    (det (piContinuousMulEquiv e g i) : R i) = e (det g : A) i := by
   simp [Matrix.GeneralLinearGroup.map_det]
 
-/-- The inverse of `piContinuousMulEquiv e` reassembles a tuple over `ι → K` and changes scalars
-back along `e.symm`. -/
+/-- The inverse of `piContinuousMulEquiv e` reassembles a family over `∀ i, R i` and changes
+scalars back along `e.symm`. -/
 @[simp]
-theorem piContinuousMulEquiv_symm_apply (e : A ≃A[K] (ι → K)) (g : ι → GL n K) :
+theorem piContinuousMulEquiv_symm_apply (e : A ≃A[K] (∀ i, R i)) (g : ∀ i, GL n (R i)) :
     (piContinuousMulEquiv e).symm g =
-      mapEquiv n (e : A ≃ₐ[K] (ι → K)).toRingEquiv.symm ((piEquiv fun _ : ι ↦ K).symm g) :=
+      mapEquiv n (e : A ≃ₐ[K] (∀ i, R i)).toRingEquiv.symm ((piEquiv R).symm g) :=
   (rfl)
 
 end Matrix.GeneralLinearGroup
