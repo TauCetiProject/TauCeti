@@ -10,9 +10,9 @@ public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 public import TauCeti.Analysis.Convex.Intrinsic
 import Mathlib.Tactic.Linarith
-import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Convex.EffectiveDomain.Intrinsic
 import TauCeti.Analysis.Convex.Radial.Projection
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Continuity of convex and strongly convex functions
@@ -113,18 +113,14 @@ near each point is equicontinuous there. -/
 theorem equicontinuousOn_of_convexOn {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {Ω : Set E} {F : ι → E → ℝ} (hΩ : IsOpen Ω) (hF : ∀ i, ConvexOn ℝ Ω (F i))
     (hbd : ∀ x ∈ Ω, ∃ M, ∀ᶠ y in 𝓝 x, ∀ i, |F i y| ≤ M) : EquicontinuousOn F Ω := by
-  intro x hx U hU
+  refine equicontinuousOn_of_forall_holderOnWith one_pos fun x hx ↦ ?_
   obtain ⟨M, hM⟩ := hbd x hx
   obtain ⟨r, hr, h⟩ := Metric.eventually_nhds_iff_ball.1 (hM.and (hΩ.mem_nhds hx))
   have hL (i : ι) :
       LipschitzOnWith (2 * M / (r / 2)).toNNReal (F i) (Metric.ball x (r - r / 2)) :=
     ((hF i).subset (fun y hy ↦ (h y hy).2) (convex_ball x r)).lipschitzOnWith_of_abs_le
       (half_pos hr) fun y hy ↦ (h y hy).1 i
-  have hx' : Metric.ball x (r - r / 2) ∈ 𝓝 x := Metric.ball_mem_nhds x (by linarith)
-  have hU' := (LipschitzOnWith.uniformEquicontinuousOn F _ hL).equicontinuousOn x
-    (mem_of_mem_nhds hx') U hU
-  rw [nhdsWithin_eq_nhds.2 hx'] at hU'
-  exact nhdsWithin_le_nhds hU'
+  exact ⟨_, _, Metric.ball_mem_nhds x (by linarith), fun i ↦ (hL i).holderOnWith⟩
 
 section Continuity
 
