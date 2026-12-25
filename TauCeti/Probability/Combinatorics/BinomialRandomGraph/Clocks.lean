@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Independent edge clocks for binomial random graphs
@@ -36,6 +37,10 @@ uniform on `(s, 1]`, which has rung by time `t` with probability `q`. The same h
 prescribing any family of snapshots at times at most `s`
 (`TauCeti.RandomGraph.history_transition`), so the transition determines all finite-dimensional
 laws of the process.
+
+On a countable vertex type, almost surely all clocks lie strictly between zero and one and are
+distinct (`TauCeti.RandomGraph.ae_forall_mem_Ioo_clocks`,
+`TauCeti.RandomGraph.ae_injective_clocks`).
 
 ## References
 
@@ -106,6 +111,16 @@ theorem ae_ne_clocks [Countable V] (t : I) : ∀ᵐ U ∂clocks V, ∀ e, U e �
   refine ae_all_iff.2 fun e => ?_
   filter_upwards [(measurePreserving_eval_infinitePi (fun _ => volume) e).quasiMeasurePreserving.ae
     (Measure.ae_ne (volume : Measure I) t)] with U hU using hU
+
+/-- On a countable vertex type, almost surely no clock rings at time zero or at time one. -/
+theorem ae_forall_mem_Ioo_clocks [Countable V] : ∀ᵐ U ∂clocks V, ∀ e, U e ∈ Set.Ioo 0 1 := by
+  filter_upwards [ae_ne_clocks 0, ae_ne_clocks 1] with U h0 h1 e
+  exact ⟨unitInterval.pos_iff_ne_zero.2 (h0 e), unitInterval.lt_one_iff_ne_one.2 (h1 e)⟩
+
+/-- On a countable vertex type, almost surely no two clocks ring at the same time. -/
+theorem ae_injective_clocks [Countable V] : ∀ᵐ U ∂clocks V, Function.Injective U := by
+  rw [clocks_def]
+  exact Probability.ae_injective_infinitePi fun _ => volume
 
 /-- At each fixed time `t`, independent uniform edge clocks give the binomial graph
 law with parameter `t` on any countable vertex type. -/
