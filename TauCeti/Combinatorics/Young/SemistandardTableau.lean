@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.Young.SemistandardTableau
 public import TauCeti.Combinatorics.Young.Diagram
 
 import Mathlib.Basic.Finite.Prod
+import Mathlib.Data.Fintype.BigOperators
 
 /-!
 # Order properties of semistandard Young tableaux
@@ -32,7 +33,7 @@ these basic order facts about tableaux do not oblige a consumer to import that t
 * `TauCeti.BoundedSSYT`: the semistandard Young tableaux of a given shape whose entries lie below
   a given bound, that is, those written in a finite alphabet.
 * `TauCeti.finite_boundedSSYT`: the tableaux of a fixed shape written in a finite alphabet are
-  finite.
+  finite; `TauCeti.BoundedSSYT.card_le_pow`: there are at most `n ^ #μ` of them.
 * `TauCeti.BoundedSSYT.isEmpty_of_lt_colLen` and
   `TauCeti.BoundedSSYT.isEmpty_pi_of_not_forall_colLen_le`: a shape taller than its alphabet (or a
   family with one such shape) admits no tableau.
@@ -160,21 +161,31 @@ theorem val_highestWeight (μ : YoungDiagram) (hn : μ.colLen 0 ≤ n) :
 
 end BoundedSSYT
 
-/-- **Bounded semistandard tableaux of a fixed shape are finitely many**: such a tableau is
-determined by its restriction to the finitely many cells of `μ`, where it takes one of `n` values.
-Mathlib's `SemistandardYoungTableau μ` allows unbounded entries and is infinite for a nonempty
-`μ`, so the bound is what makes the count finite.  No relation between `n` and the number of rows
-of `μ` is needed: for a shape taller than `n` the type is empty, columns being strict. -/
-instance finite_boundedSSYT (n : ℕ) (μ : YoungDiagram) : Finite (BoundedSSYT n μ) := by
-  refine Finite.of_injective (β := μ.cells → Fin n)
-    (fun T x => ⟨T.val x.val.1 x.val.2, T.property _ _ ((YoungDiagram.mem_cells _).mp x.property)⟩)
-        ?_
+/-- A bounded semistandard tableau is determined by its entries in the cells of its shape. -/
+theorem BoundedSSYT.injective_entries (n : ℕ) (μ : YoungDiagram) :
+    Function.Injective fun (T : BoundedSSYT n μ) (x : μ.cells) ↦ (⟨T.val x.val.1 x.val.2,
+      T.property _ _ ((YoungDiagram.mem_cells _).mp x.property)⟩ : Fin n) := by
   rintro ⟨T, hT⟩ ⟨T', hT'⟩ h
   refine Subtype.ext (_root_.SemistandardYoungTableau.ext fun i c => ?_)
   by_cases hc : (i, c) ∈ μ
   · exact congrArg Fin.val (congrFun h ⟨(i, c), (YoungDiagram.mem_cells _).mpr hc⟩)
   · rw [T.zeros hc, T'.zeros hc]
 
+/-- **Bounded semistandard tableaux of a fixed shape are finitely many**: such a tableau is
+determined by its restriction to the finitely many cells of `μ`, where it takes one of `n` values.
+Mathlib's `SemistandardYoungTableau μ` allows unbounded entries and is infinite for a nonempty
+`μ`, so the bound is what makes the count finite.  No relation between `n` and the number of rows
+of `μ` is needed: for a shape taller than `n` the type is empty, columns being strict. -/
+instance finite_boundedSSYT (n : ℕ) (μ : YoungDiagram) : Finite (BoundedSSYT n μ) :=
+  Finite.of_injective _ (BoundedSSYT.injective_entries n μ)
+
 noncomputable instance (n : ℕ) (μ : YoungDiagram) : Fintype (BoundedSSYT n μ) := .ofFinite _
+
+/-- There are at most `n ^ #μ` bounded semistandard tableaux of shape `μ` with entries below `n`:
+a tableau is determined by its entries in the cells of `μ`. -/
+theorem BoundedSSYT.card_le_pow (n : ℕ) (μ : YoungDiagram) :
+    Fintype.card (BoundedSSYT n μ) ≤ n ^ μ.card := by
+  simpa [YoungDiagram.card] using
+    Fintype.card_le_of_injective _ (BoundedSSYT.injective_entries n μ)
 
 end TauCeti
