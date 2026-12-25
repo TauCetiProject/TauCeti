@@ -21,10 +21,11 @@ For a commutative ring `R` and an `R`-module `M`, the trivial square-zero extens
 `TrivSqZeroExt R M` is the ring `R ⊕ M` in which `M` is an ideal of square zero. As an `R`-module
 it is `R × M`.
 
-This file records the standard finiteness and dimension invariants: over a local ring `R` the
-extension is local and the inclusion of `R` is a local homomorphism; it is finite, respectively
-Noetherian, when `M` is finite (and `R` is Noetherian); and, being integral over `R`, it has the
-Krull dimension of `R`. Over a free module of finite rank `n` it is free of rank `n + 1`.
+Over a local ring `R` the extension is local and the inclusion of `R` is a local homomorphism.
+When `M` is finite, `TauCeti.Algebra.TrivSqZeroExt.Finite` gives finiteness over `R`. Here we
+deduce that the extension is Noetherian if `R` is Noetherian and `M` is finite. Integrality
+over `R` gives equality of Krull dimensions. Over a free module of finite rank `n` the
+extension is free of rank `n + 1`.
 
 Taking for `M` the residue field of a local ring `A` gives `A[z] ⧸ (z², 𝔪z)`, a finite local
 `A`-algebra with the dimension of `A` and of depth zero, which is not flat over `A` unless `A` is

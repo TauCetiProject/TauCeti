@@ -24,9 +24,10 @@ the action on the coefficients does, and it commutes with multiplication wheneve
 the coefficients does; the two laws lift separately. When the coordinatewise action is a module
 structure over a commutative semiring, together they make multiplication bilinear, which makes
 bilinear multiplication and convolution available with that module structure.
-The dual numbers are a finite module over their coefficient ring, so dual numbers over an
-Artinian ring are also Artinian, and dual numbers over a finite or free module are again finite
-or free.
+The general instance in `TauCeti.Algebra.TrivSqZeroExt.Finite` gives finiteness of the dual
+numbers over any base over which the coefficients form a finite module. Here we show that
+dual numbers over an Artinian ring are Artinian and that freeness of the coefficient module
+also passes to the dual numbers.
 Multiplication by `ε` is exact over any semiring, and the `ε`-part of `ε x` is the scalar part
 of `x` (`DualNumber.snd_eps_mul`). Over any ring, each element
 `1 + inr c` is a unit with inverse `1 - inr c`; these units multiply by adding the

@@ -13,7 +13,9 @@ import TauCeti.Data.Fin.Tuple.Basic
 /-!
 # Hochschild cochains with coefficients in the dual bimodule
 
-Use the scoped actions from `TauCeti.LinearAlgebra.Dual.Bimodule.Basic`.
+Let `A` be an algebra over a commutative semiring `R` and let `N` be an `R`-module. On the dual
+bimodule `A →ₗ[R] N`, the scoped instances of `TauCeti.LinearAlgebra.Dual.Bimodule.Basic` give
+the actions `(x • f) y = f (y * x)` and `(op x • f) y = f (x * y)`.
 
 Currying the first argument (`TauCeti.multilinearCurryFirstEquiv`) identifies the `N`-valued
 cochains in `n + 1` arguments, the degree-`n` cochains on which the Hochschild coboundary `b` of

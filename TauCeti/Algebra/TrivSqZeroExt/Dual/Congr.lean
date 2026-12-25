@@ -27,29 +27,51 @@ namespace AlgEquiv
 variable {k A B C : Type*} [CommSemiring k] [Semiring A] [Semiring B] [Semiring C]
   [Algebra k A] [Algebra k B] [Algebra k C]
 
+private def dualCongrLinearEquiv (e : A ≃ₐ[k] B) :
+    TrivSqZeroExt A (Dual k A) ≃ₗ[k] TrivSqZeroExt B (Dual k B) where
+  toFun x := inl (e x.fst) + inr (e.symm.toLinearEquiv.dualMap x.snd)
+  invFun y := inl (e.symm y.fst) + inr (e.toLinearEquiv.dualMap y.snd)
+  left_inv x := by
+    apply TrivSqZeroExt.ext
+    · simp
+    · exact LinearMap.ext fun a => by simp
+  right_inv y := by
+    apply TrivSqZeroExt.ext
+    · simp
+    · exact LinearMap.ext fun b => by simp
+  map_add' x y := by apply TrivSqZeroExt.ext <;> simp
+  map_smul' c x := by apply TrivSqZeroExt.ext <;> simp
+
+private theorem fst_dualCongrLinearEquiv (e : A ≃ₐ[k] B) (x : TrivSqZeroExt A (Dual k A)) :
+    (dualCongrLinearEquiv e x).fst = e x.fst := by
+  simp [dualCongrLinearEquiv]
+
+private theorem snd_dualCongrLinearEquiv (e : A ≃ₐ[k] B) (x : TrivSqZeroExt A (Dual k A)) :
+    (dualCongrLinearEquiv e x).snd = e.symm.toLinearEquiv.dualMap x.snd := by
+  simp [dualCongrLinearEquiv]
+
 /-- Transport the algebra coordinate by the isomorphism and pull the dual coordinate
 back along its inverse. Both actions are needed when the algebras are noncommutative. -/
 def trivSqZeroExtDualCongr (e : A ≃ₐ[k] B) :
     TrivSqZeroExt A (Dual k A) ≃ₐ[k] TrivSqZeroExt B (Dual k B) :=
-  AlgEquiv.ofLinearEquiv (e.toLinearEquiv.prodCongr e.symm.toLinearEquiv.dualMap) fun x y => by
+  AlgEquiv.ofLinearEquiv (dualCongrLinearEquiv e) fun x y => by
     apply TrivSqZeroExt.ext
-    · exact map_mul e x.fst y.fst
+    · simp only [fst_dualCongrLinearEquiv, fst_mul, map_mul]
     · refine LinearMap.ext fun b => ?_
-      -- The product equivalence acts on the underlying pair, whereas the goal uses
-      -- TrivSqZeroExt.snd. Expose precomposition to rewrite the two products.
-      change (x * y).snd (e.symm b) = _
-      rw [snd_mul_linearMap_apply, snd_mul_linearMap_apply]
-      -- prodCongr_apply cannot match the wrapped projections of the two inputs.
-      change _ = y.snd (e.symm (b * e x.fst)) + x.snd (e.symm (e y.fst * b))
+      rw [snd_dualCongrLinearEquiv, snd_mul_linearMap_apply,
+        fst_dualCongrLinearEquiv, fst_dualCongrLinearEquiv,
+        snd_dualCongrLinearEquiv, snd_dualCongrLinearEquiv]
       simp
 
 @[simp]
 theorem fst_trivSqZeroExtDualCongr (e : A ≃ₐ[k] B) (x : TrivSqZeroExt A (Dual k A)) :
-    (trivSqZeroExtDualCongr e x).fst = e x.fst := (rfl)
+    (trivSqZeroExtDualCongr e x).fst = e x.fst :=
+  fst_dualCongrLinearEquiv e x
 
 @[simp]
 theorem snd_trivSqZeroExtDualCongr (e : A ≃ₐ[k] B) (x : TrivSqZeroExt A (Dual k A)) :
-    (trivSqZeroExtDualCongr e x).snd = e.symm.toLinearEquiv.dualMap x.snd := (rfl)
+    (trivSqZeroExtDualCongr e x).snd = e.symm.toLinearEquiv.dualMap x.snd :=
+  snd_dualCongrLinearEquiv e x
 
 @[simp]
 theorem trivSqZeroExtDualCongr_inl (e : A ≃ₐ[k] B) (a : A) :
