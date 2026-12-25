@@ -34,7 +34,8 @@ theorem star_seminormalPathIdempotent
   let F := (starRingEnd K).eqLocusField (RingHom.id K)
   let r : Fˣ :=
     Units.mk0 ⟨q, RingHom.mem_eqLocusField.mpr hq.out⟩ (fun h => q.ne_zero (congrArg Subtype.val h))
-  have h : algebraMap F K r = q := rfl
+  have h : algebraMap F K r = q := by
+    rw [Subfield.algebraMap_ofSubfield, Subfield.subtype_apply, Units.val_mk0]
   have hr : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((r : F) ^ 2) d ≠ 0 := by
     intro d hd hdn
     apply (map_ne_zero (algebraMap F K)).mp
