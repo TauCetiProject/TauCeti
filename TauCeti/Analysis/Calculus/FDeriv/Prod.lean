@@ -134,6 +134,8 @@ submanifold is compared with the normal coordinate of a chart flattening it.
   the derivative of its first coordinate.
 * `TauCeti.fderivWithin_fst_apply`, `TauCeti.fderivWithin_snd_apply`: the derivative within a set
   of a coordinate of a map into a product is that coordinate of its derivative within the set.
+* `TauCeti.fderivWithin_prodMk_const_apply`: the derivative within a set of a map `f` into a product
+  with a constant third coordinate appended is that of `f` with `0` appended.
 * `TauCeti.fderiv_apply_of_fst_eventuallyEq`: a map of products preserving the first coordinate
   near a point has derivative `v ↦ (v.1, D v)`, with `D` the derivative of its second coordinate.
 * `HasDerivAt.hasFDerivAt_comp_snd`: a function `p ↦ x p.2` of a scalar second variable alone has
@@ -479,6 +481,17 @@ theorem fderivWithin_snd_apply {f : E → F × G} {s : Set E} (hs : UniqueDiffWi
     (hf : DifferentiableWithinAt 𝕜 f s a) (v : E) :
     fderivWithin 𝕜 (fun x ↦ (f x).2) s a v = (fderivWithin 𝕜 f s a v).2 := by
   simp [fderivWithin.snd hs hf]
+
+/-- Appending a constant third coordinate `c` to a map `f : E → F × G` appends `0` to its
+derivative within `s`. -/
+theorem fderivWithin_prodMk_const_apply {H : Type*} [NormedAddCommGroup H] [NormedSpace 𝕜 H]
+    {f : E → F × G} {s : Set E} (hs : UniqueDiffWithinAt 𝕜 s a)
+    (hf : DifferentiableWithinAt 𝕜 f s a) (c : H) (v : E) :
+    fderivWithin 𝕜 (fun x ↦ ((f x).1, (f x).2, c)) s a v =
+      ((fderivWithin 𝕜 f s a v).1, (fderivWithin 𝕜 f s a v).2, 0) := by
+  have h := hf.hasFDerivWithinAt
+  rw [(h.fst.prodMk (h.snd.prodMk (hasFDerivWithinAt_const c a s))).fderivWithin hs]
+  simp
 
 /-- The derivative of a map of products that preserves the first coordinate near `x` preserves
 that coordinate. Its second component is the derivative of the second coordinate function. -/
