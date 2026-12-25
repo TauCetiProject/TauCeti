@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.MvPolynomial.Additive
+import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 public import TauCeti.Algebra.SkewPolynomial.TwistedEval
 
 /-!
@@ -23,8 +24,8 @@ row vectors of twisted polynomials.
 
 ## Main statements
 
-* `SkewPolynomial.coeff_sum_twistedEval_X_right`: the coefficient of `x_i ^ p ^ n` in
-  `∑ⱼ v_j(x_j)` is the `n`-th coefficient of `v_i`.
+* `SkewPolynomial.coeff_sum_twistedEval_mvPolynomialX_right_single_pow`: the coefficient
+  of `x_i ^ p ^ n` in `∑ⱼ v_j(x_j)` is the `n`-th coefficient of `v_i`.
 * `SkewPolynomial.piEquivPPolynomial`: `v ↦ ∑ⱼ v_j(x_j)` is a bijection from the row vectors of
   twisted polynomials onto the p-polynomials.
 
@@ -49,36 +50,37 @@ variable {κ R : Type*} [CommSemiring R] {p : ℕ}
 @[simp]
 theorem isPPolynomial_twistedEval_X_right (f : SkewPolynomial R) (i : κ) :
     (twistedEval p f (MvPolynomial.X i : MvPolynomial κ R)).IsPPolynomial p := by
-  rw [isPPolynomial_iff_mem_span, twistedEval_def]
-  refine Submodule.sum_mem _ fun n _ ↦ ?_
-  rw [← Algebra.smul_def]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨(i, n), rfl⟩)
+  refine isPPolynomial_iff_mem_span.2 (Submodule.span_mono ?_
+    ((range_twistedEval p (MvPolynomial.X i)).subset ⟨f, rfl⟩))
+  rintro _ ⟨n, rfl⟩
+  exact ⟨(i, n), rfl⟩
 
 /-- For `p > 1`, the coefficient of `x_i ^ p ^ n` in the value `∑ aₘ x_j ^ p ^ m` of a twisted
 polynomial at the variable `x_j` is `aₙ` if `j = i`, and `0` otherwise. -/
-theorem coeff_twistedEval_X_right [DecidableEq κ] (hp : 1 < p) (f : SkewPolynomial R) (i j : κ)
-    (n : ℕ) :
+theorem coeff_twistedEval_mvPolynomialX_right_single_pow [DecidableEq κ] (hp : 1 < p)
+    (f : SkewPolynomial R) (i j : κ) (n : ℕ) :
     (twistedEval p f (MvPolynomial.X j : MvPolynomial κ R)).coeff (Finsupp.single i (p ^ n)) =
       if j = i then f.coeff n else 0 := by
-  have hp0 : p ≠ 0 := by omega
-  have hmon (m : ℕ) : Finsupp.single i (p ^ n) = Finsupp.single j (p ^ m) ↔ j = i ∧ m = n := by
-    simp [Finsupp.single_eq_single_iff, hp0, (Nat.pow_right_injective hp).eq_iff, eq_comm]
-  simp only [twistedEval_def, algebraMap_eq, MvPolynomial.coeff_sum, MvPolynomial.coeff_C_mul,
-    MvPolynomial.coeff_X_pow, hmon]
-  by_cases hji : j = i
-  · simp only [hji, true_and, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', ite_true]
-    exact ite_eq_left_iff.2 fun h ↦ (notMem_support_iff.1 h).symm
-  · simp [hji]
+  -- The value at `x_j` is the one-variable polynomial `∑ aₘ X ^ p ^ m`, renamed to `x_j`.
+  rw [← aeval_twistedEval_X_right p (MvPolynomial.X j : MvPolynomial κ R),
+    Polynomial.aeval_X_eq_toMvPolynomial]
+  split_ifs with hji
+  · rw [hji, Polynomial.coeff_toMvPolynomial_single, coeff_twistedEval_X_right_pow p hp]
+  · refine MvPolynomial.notMem_support_iff.1 fun h ↦ ?_
+    obtain ⟨m, -, hm⟩ := Polynomial.mem_support_toMvPolynomial.1 h
+    have hpn : p ^ n ≠ 0 := pow_ne_zero n (by omega)
+    simp_all [Finsupp.single_eq_single_iff]
 
 variable [Fintype κ]
 
 /-- For `p > 1`, the coefficient of `x_i ^ p ^ n` in `∑ⱼ v_j(x_j)` is the `n`-th coefficient of
 the twisted polynomial `v_i`. -/
-theorem coeff_sum_twistedEval_X_right (hp : 1 < p) (v : κ → SkewPolynomial R) (i : κ) (n : ℕ) :
+theorem coeff_sum_twistedEval_mvPolynomialX_right_single_pow (hp : 1 < p)
+    (v : κ → SkewPolynomial R) (i : κ) (n : ℕ) :
     (∑ j, twistedEval p (v j) (MvPolynomial.X j : MvPolynomial κ R)).coeff
       (Finsupp.single i (p ^ n)) = (v i).coeff n := by
   classical
-  simp [coeff_twistedEval_X_right hp]
+  simp [coeff_twistedEval_mvPolynomialX_right_single_pow hp]
 
 /-- The value `∑ⱼ v_j(x_j)` of a row vector of twisted polynomials is a p-polynomial. -/
 theorem isPPolynomial_sum_twistedEval_X_right (v : κ → SkewPolynomial R) :
@@ -92,7 +94,8 @@ theorem sum_twistedEval_X_right_injective (hp : 1 < p) :
     Function.Injective fun v : κ → SkewPolynomial R ↦
       ∑ j, twistedEval p (v j) (MvPolynomial.X j : MvPolynomial κ R) := by
   refine fun v w h ↦ funext fun i ↦ SkewPolynomial.ext_iff.2 fun n ↦ ?_
-  rw [← coeff_sum_twistedEval_X_right hp v, ← coeff_sum_twistedEval_X_right hp w]
+  rw [← coeff_sum_twistedEval_mvPolynomialX_right_single_pow hp v,
+    ← coeff_sum_twistedEval_mvPolynomialX_right_single_pow hp w]
   exact congrArg (fun q : MvPolynomial κ R ↦ q.coeff (Finsupp.single i (p ^ n))) h
 
 /-- Every p-polynomial in finitely many variables is the value `∑ⱼ v_j(x_j)` of a row vector of
@@ -138,7 +141,7 @@ theorem coeff_piEquivPPolynomial_symm_apply (hp : 1 < p)
     (f : {f : MvPolynomial κ R // f.IsPPolynomial p}) (i : κ) (n : ℕ) :
     ((piEquivPPolynomial hp).symm f i).coeff n =
       (f : MvPolynomial κ R).coeff (Finsupp.single i (p ^ n)) := by
-  rw [← coeff_sum_twistedEval_X_right hp, ← coe_piEquivPPolynomial_apply hp,
+  rw [← coeff_sum_twistedEval_mvPolynomialX_right_single_pow hp, ← coe_piEquivPPolynomial_apply hp,
     Equiv.apply_symm_apply]
 
 end SkewPolynomial

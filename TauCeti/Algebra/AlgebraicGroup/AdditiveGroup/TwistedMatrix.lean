@@ -38,6 +38,8 @@ the opposite order.
 * `TauCeti.AdditiveGroup.vectorGroupHom`: the algebra map `Sym(N) → Sym(M)` of a matrix.
 * `TauCeti.AdditiveGroup.vectorGroupHomEquiv`: the bijection between matrices over `R{F}` and
   bialgebra maps `Sym(N) → Sym(M)`.
+* `TauCeti.AdditiveGroup.vectorGroupHomAddEquiv`: the same bijection, as an isomorphism from the
+  additive group of matrices to the homomorphisms of vector groups under pointwise addition.
 * `TauCeti.AdditiveGroup.vectorGroupEndMulEquiv`: square matrices over `R{F}`, as a monoid, are
   opposite to the bialgebra endomorphisms of `Sym(M)`.
 
@@ -195,6 +197,32 @@ theorem coeff_vectorGroupHomEquiv_symm_apply (hR : (p : R) = 0) (b : Basis κ R 
     ((vectorGroupHomEquiv p hR b c).symm φ i j).coeff n =
       (equivMvPolynomial b (φ (ι R N (c i)))).coeff (Finsupp.single j (p ^ n)) := by
   simp [vectorGroupHomEquiv]
+
+/-- **The group of homomorphisms of vector groups is the additive group of matrices over `R{F}`.**
+Pointwise addition of homomorphisms `𝔾ₐ^κ → 𝔾ₐ^η` is convolution of bialgebra maps, written
+additively here, and it corresponds to addition of matrices under `vectorGroupHomEquiv`. -/
+def vectorGroupHomAddEquiv (hR : (p : R) = 0) (b : Basis κ R M) (c : Basis η R N) :
+    Matrix η κ (SkewPolynomial R) ≃+
+      Additive (WithConv (SymmetricAlgebra R N →ₐc[R] SymmetricAlgebra R M)) where
+  toEquiv := (vectorGroupHomEquiv p hR b c).trans
+    ((WithConv.equiv _).symm.trans Additive.ofMul)
+  map_add' A B := by
+    refine Additive.toMul.injective (WithConv.ext (BialgHom.coe_toAlgHom_injective ?_))
+    refine WithConv.toConv_injective ?_
+    simpa using toConv_vectorGroupHom_add p b c A B
+
+@[simp]
+theorem vectorGroupHomAddEquiv_apply (hR : (p : R) = 0) (b : Basis κ R M) (c : Basis η R N)
+    (A : Matrix η κ (SkewPolynomial R)) :
+    vectorGroupHomAddEquiv p hR b c A = .ofMul (toConv (vectorGroupHomEquiv p hR b c A)) :=
+  (rfl)
+
+@[simp]
+theorem vectorGroupHomAddEquiv_symm_apply (hR : (p : R) = 0) (b : Basis κ R M) (c : Basis η R N)
+    (φ : Additive (WithConv (SymmetricAlgebra R N →ₐc[R] SymmetricAlgebra R M))) :
+    (vectorGroupHomAddEquiv p hR b c).symm φ =
+      (vectorGroupHomEquiv p hR b c).symm φ.toMul.ofConv :=
+  (rfl)
 
 variable [MulSemiringAction (Multiplicative ℕ) R]
 
