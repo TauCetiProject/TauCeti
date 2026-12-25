@@ -55,6 +55,10 @@ For each model covector `v : G →L[ℝ] ℝ`, the corresponding component acts 
   bundle tests `TauCeti.BundleDistribution.ofSection_coe_add`),
   `TauCeti.BundleDistribution.ofSection_smul` and `TauCeti.BundleDistribution.ofSection_sum`; it
   only depends on the readings almost everywhere (`TauCeti.BundleDistribution.ofSection_congr_ae`).
+* `TauCeti.BundleDistribution.smulLeftDualCLM_ofSection_of_locallyIntegrableSection`: the product of
+  the distributional section of a locally integrable section `u` with a smooth function `f` is the
+  distributional section of `f u`; for smooth sections,
+  `TauCeti.BundleDistribution.smulLeftDualCLM_ofSection`.
 * `TauCeti.integralDensity_chartTestCLM`: the pairing with a test extended through a restriction
   of a preferred chart.
 * `TauCeti.chartDistributionCLM_ofSection_apply_apply`: the formula for each component when
@@ -418,6 +422,29 @@ theorem ofSection_sum {ι : Type*} (t : Finset ι) {u : ι → (x : M) → W x}
     simp_rw [Finset.sum_insert ha]
     rw [ofSection_add (hu a (Finset.mem_insert_self a t))
       (LocallyIntegrableSection.sum t hu'), ih hu']
+
+/-- The product of the distributional section of a locally integrable section `u` with a smooth
+function `f` is the distributional section of `f u`: `∫ φ (f u) = ∫ (f φ) (u)`. -/
+theorem smulLeftDualCLM_ofSection_of_locallyIntegrableSection (f : C^∞⟮I, M; ℝ⟯)
+    (hu : LocallyIntegrableSection I G u) :
+    BundleTest.smulLeftDualCLM f (ofSection I G u) = ofSection I G fun x ↦ f x • u x := by
+  ext φ
+  rw [BundleTest.smulLeftDualCLM_apply, ofSection_apply hu,
+    ofSection_apply (hu.continuous_smul f.contMDiff.continuous)]
+  congr 1
+  funext x
+  simp
+
+/-- The product of the distributional section of a smooth section `u` with a smooth function `f` is
+the distributional section of `f u`. -/
+@[simp]
+theorem smulLeftDualCLM_ofSection (f : C^∞⟮I, M; ℝ⟯) (u : Cₛ^∞⟮I; G, W⟯) :
+    BundleTest.smulLeftDualCLM f (ofSection I G u) = ofSection I G ⇑(f • u) := by
+  rw [smulLeftDualCLM_ofSection_of_locallyIntegrableSection f
+    (u.contMDiff.continuous.locallyIntegrableSection I)]
+  congr 1
+  funext x
+  simp
 
 end BundleDistribution
 
