@@ -35,6 +35,8 @@ an algebra homomorphism; it gives the comparisons used in Weierstrass division a
   `TauCeti.PowerSeries.isRestrictedSubring_le_of_abs_le` is the resulting containment of subrings.
 * `TauCeti.PowerSeries.isRestricted_polynomial`: every polynomial is restricted, in particular
   `X - a` (`TauCeti.PowerSeries.isRestricted_X_sub_C`).
+* `PowerSeries.IsRestricted.bddAbove_range_norm_coeff_succ_mul_pow`: the weighted coefficient norms
+  of positive degree are bounded above at a radius of restrictedness.
 * `PowerSeries.IsRestricted.summable_norm_coeff_mul_pow`: weighted coefficient norms are
   summable strictly inside the radius of restrictedness.
 * `PowerSeries.IsRestricted.mul_of_abs_lt`: over any normed ring, a product of series restricted
@@ -285,6 +287,12 @@ theorem IsRestricted.subring_abs (c : ℝ) :
   Subring.ext fun f ↦ by simp only [IsRestricted.mem_subring, isRestricted_abs_iff]
 
 end Subring
+
+/-- The weighted coefficient norms of positive degree of a series restricted at `c` are bounded
+above at the radius `c`. -/
+theorem IsRestricted.bddAbove_range_norm_coeff_succ_mul_pow (hf : f.IsRestricted c) :
+    BddAbove (Set.range fun m ↦ ‖coeff (m + 1) f‖ * c ^ (m + 1)) :=
+  ((tendsto_add_atTop_iff_nat 1).2 ((isRestricted_iff' _ _).1 hf)).bddAbove_range
 
 /-- The weighted coefficient norms of a restricted series are summable at every strictly
 smaller radius. No completeness or ultrametric hypothesis is needed. -/
