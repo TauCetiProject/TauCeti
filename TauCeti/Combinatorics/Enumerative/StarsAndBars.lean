@@ -72,19 +72,19 @@ def lengthSumEquivFinSum (n m : ℕ) :
   (Equiv.subtypeEquivRight fun _ ↦ by simp).trans <|
     (lengthSumMemEquivFinSum Set.univ (· = m) n).trans <| Equiv.subtypeEquivRight fun _ ↦ by simp
 
-/-- The forward projection is indexed lookup, by definition. -/
+/-- The forward projection is indexed lookup, by `List.lengthSumMemEquivFinSum_apply`. -/
 @[simp]
 theorem lengthSumEquivFinSum_apply (n m : ℕ)
     (w : {w : List ℕ // w.length = n ∧ w.sum = m}) (i : Fin n) :
     (lengthSumEquivFinSum n m w).val i = w.val[i.val]'(w.property.1.symm ▸ i.isLt) := by
-  rfl
+  simp [lengthSumEquivFinSum]
 
-/-- The inverse projection is `List.ofFn`, by definition. -/
+/-- The inverse projection is `List.ofFn`, by `List.lengthSumMemEquivFinSum_symm_apply`. -/
 @[simp]
 theorem lengthSumEquivFinSum_symm_apply (n m : ℕ)
     (f : {f : Fin n → ℕ // ∑ i, f i = m}) :
     ((lengthSumEquivFinSum n m).symm f).val = List.ofFn f.val := by
-  rfl
+  simp [lengthSumEquivFinSum]
 
 /-- Stars and bars counts natural-number words of length `n` and sum `m`. -/
 theorem card_length_sum_eq_choose (n m : ℕ) :
