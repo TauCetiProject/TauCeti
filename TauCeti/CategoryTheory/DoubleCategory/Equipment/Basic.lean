@@ -482,6 +482,58 @@ theorem Restriction.associator_vcomp_ofCompanionLeft_cell_vcomp_ofConjointRight_
     ← PseudoDoubleCategory.vcomp_assoc _ (rightUnitor (looseId a ⊙ m)) (leftUnitor m)
       (f₁₂ := h) (g₁₂ := g)]
 
+/-- Pasting the left companion restriction cell with a conjoint counit equals pasting the
+right conjoint restriction cell with the companion counit. -/
+theorem Restriction.ofCompanionLeft_cell_vcomp_conjoint_counit
+    {a x' x : D} {u : x' ⟶ x} {p : a ⟶ x} (U : Companion u) (P' : Conjoint p) :
+    vcomp (Restriction.ofCompanionLeft U P'.loose).cell P'.counit
+        (Category.comp_id u) (Category.id_comp p) =
+      vcomp (Restriction.ofConjointRight U.loose P').cell U.counit
+        (Category.id_comp u) (Category.comp_id p) := by
+  rw [Restriction.ofCompanionLeft_cell, Restriction.ofConjointRight_cell]
+  calc
+    vcomp (vcomp (hcomp U.counit (cellId P'.loose)) (leftUnitor P'.loose)
+          (Category.comp_id u) (Category.comp_id (𝟙 a)))
+        P'.counit (Category.comp_id u) (Category.id_comp p)
+      = vcomp (hcomp U.counit (cellId P'.loose))
+          (vcomp (leftUnitor P'.loose) P'.counit (Category.id_comp (𝟙 x)) (Category.id_comp p))
+          (Category.comp_id u) (Category.id_comp p) :=
+        PseudoDoubleCategory.vcomp_assoc _ _ _ (f₂₃ := 𝟙 x) (g₂₃ := p)
+    _ = vcomp (hcomp U.counit (cellId P'.loose))
+          (vcomp (hcomp (unitCell (𝟙 x)) P'.counit) (leftUnitor (looseId x))
+            (Category.comp_id (𝟙 x)) (Category.comp_id p))
+          (Category.comp_id u) (Category.id_comp p) := by
+        rw [← PseudoDoubleCategory.leftUnitor_naturality P'.counit]
+    _ = vcomp (hcomp U.counit P'.counit) (leftUnitor (looseId x))
+          (Category.comp_id u) (Category.comp_id p) := by
+        rw [← PseudoDoubleCategory.vcomp_assoc _ _ (leftUnitor (looseId x))
+            (f₁₂ := u) (g₁₂ := p),
+          PseudoDoubleCategory.unitCell_id x,
+          ← PseudoDoubleCategory.interchange (hf := Category.comp_id u)
+            (hg := Category.id_comp (𝟙 x)) (hh := Category.id_comp p),
+          PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp]
+    _ = vcomp (hcomp U.counit P'.counit) (rightUnitor (looseId x))
+          (Category.comp_id u) (Category.comp_id p) := by
+        rw [PseudoDoubleCategory.leftUnitor_looseId_eq_rightUnitor_looseId]
+    _ = vcomp (hcomp (cellId U.loose) P'.counit)
+          (vcomp (hcomp U.counit (unitCell (𝟙 x))) (rightUnitor (looseId x))
+            (Category.comp_id u) (Category.comp_id (𝟙 x)))
+          (Category.id_comp u) (Category.comp_id p) := by
+        rw [PseudoDoubleCategory.unitCell_id x,
+          ← PseudoDoubleCategory.vcomp_assoc _ _ (rightUnitor (looseId x))
+            (f₁₂ := u) (g₁₂ := p),
+          ← PseudoDoubleCategory.interchange (hf := Category.id_comp u)
+            (hg := Category.comp_id (𝟙 x)) (hh := Category.comp_id p),
+          PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id]
+    _ = vcomp (hcomp (cellId U.loose) P'.counit)
+          (vcomp (rightUnitor U.loose) U.counit (Category.id_comp u) (Category.id_comp (𝟙 x)))
+          (Category.id_comp u) (Category.comp_id p) := by
+        rw [PseudoDoubleCategory.rightUnitor_naturality U.counit]
+    _ = vcomp (vcomp (hcomp (cellId U.loose) P'.counit) (rightUnitor U.loose)
+          (Category.comp_id (𝟙 x')) (Category.comp_id p))
+        U.counit (Category.id_comp u) (Category.comp_id p) :=
+        (PseudoDoubleCategory.vcomp_assoc _ _ _ (f₁₂ := 𝟙 x') (g₁₂ := p)).symm
+
 /-- A conjoint `F` of `f : a ⟶ c` gives an extension of `m : Loose a b` along `(f, 𝟙 b)` with
 underlying loose arrow `F.loose ⊙ m`. Exposed so `loose` and `cell` types reduce definitionally. -/
 @[expose]
@@ -692,6 +744,47 @@ theorem Extension.ofConjointCompanion_cell_eq {a b c d : D} {f : a ⟶ c} {g : b
     TightOp.unop_hcomp, TightOp.unop_cellId, unop_id, unop_op] at h
   rw [← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b)] at h
   exact h
+
+/-- Pasting a two-sided companion–conjoint restriction cell with a two-sided conjoint–companion
+extension cell cancels the intermediate unitors. -/
+theorem Restriction.ofCompanionConjoint_cell_vcomp_ofConjointCompanion_cell
+    {a' b' a b x y : D} {h : a' ⟶ a} {k : b' ⟶ b} {p : a ⟶ x} {q : b ⟶ y}
+    (H : Companion h) (K' : Conjoint k) (P' : Conjoint p) (Q : Companion q) (m : Loose a b) :
+    vcomp (Restriction.ofCompanionConjoint H m K').cell
+        (Extension.ofConjointCompanion P' m Q).cell rfl rfl =
+      vcomp (hcomp (hcomp H.counit (cellId m)) K'.counit)
+        (hcomp (hcomp P'.unit (cellId m)) Q.unit) rfl rfl := by
+  suffices hcell :
+      vcomp
+          (vcomp (vcomp (hcomp (hcomp H.counit (cellId m)) K'.counit)
+              (rightUnitor (looseId a ⊙ m)) (Category.comp_id h) (Category.comp_id k))
+            (leftUnitor m) (Category.comp_id h) (Category.comp_id k))
+          (vcomp (vcomp (leftUnitorInv m) (rightUnitorInv (looseId a ⊙ m))
+              (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)))
+            (hcomp (hcomp P'.unit (cellId m)) Q.unit) (Category.id_comp p) (Category.id_comp q))
+          rfl rfl =
+        vcomp (hcomp (hcomp H.counit (cellId m)) K'.counit)
+          (hcomp (hcomp P'.unit (cellId m)) Q.unit) rfl rfl by
+    rw [Restriction.ofCompanionConjoint_cell_eq, Extension.ofConjointCompanion_cell_eq]
+    exact hcell
+  rw [PseudoDoubleCategory.vcomp_assoc
+      (vcomp (hcomp (hcomp H.counit (cellId m)) K'.counit) (rightUnitor (looseId a ⊙ m))
+        (Category.comp_id h) (Category.comp_id k))
+      (leftUnitor m) _ (f₂₃ := p) (g₂₃ := q),
+    ← PseudoDoubleCategory.vcomp_assoc (leftUnitor m)
+      (vcomp (leftUnitorInv m) (rightUnitorInv (looseId a ⊙ m))
+        (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)))
+      (hcomp (hcomp P'.unit (cellId m)) Q.unit) (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b),
+    ← PseudoDoubleCategory.vcomp_assoc (leftUnitor m) (leftUnitorInv m)
+      (rightUnitorInv (looseId a ⊙ m)) (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b),
+    PseudoDoubleCategory.leftUnitor_vcomp_inv, PseudoDoubleCategory.id_vcomp,
+    PseudoDoubleCategory.vcomp_assoc
+      (hcomp (hcomp H.counit (cellId m)) K'.counit) (rightUnitor (looseId a ⊙ m)) _
+      (f₂₃ := p) (g₂₃ := q),
+    ← PseudoDoubleCategory.vcomp_assoc (rightUnitor (looseId a ⊙ m))
+      (rightUnitorInv (looseId a ⊙ m)) (hcomp (hcomp P'.unit (cellId m)) Q.unit)
+      (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b),
+    PseudoDoubleCategory.rightUnitor_vcomp_inv, PseudoDoubleCategory.id_vcomp]
 
 /-- Reassociating the two-sided extension cell factors it as right then left extension. -/
 theorem Extension.ofConjointCompanion_cell_vcomp_associator {a b c d : D}
