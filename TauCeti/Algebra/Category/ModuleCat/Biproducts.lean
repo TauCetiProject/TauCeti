@@ -14,9 +14,10 @@ import Mathlib.RingTheory.Finiteness.Basic
 /-!
 # The carrier of a biproduct in `ModuleCat`
 
-For an additive functor `F` to modules, an element of `F.obj (⨁ f)` is the sum of the images of
-its components, and `F.obj (⨁ f)` is the product of the modules `F.obj (f j)`, so `F` has finitely
-generated value on a finite biproduct of objects with finitely generated values.
+For an additive functor `F` to modules and a finite biproduct `⨁ f`, an element of `F.obj (⨁ f)` is
+the sum of the images of its components, and `F.obj (⨁ f)` is the product of the modules
+`F.obj (f j)`, so `F` has finitely generated value on a finite biproduct of objects with finitely
+generated values.
 
 A finite biproduct in `ModuleCat A` is the dependent function type `∀ i, P i`, through its
 biproduct projections (Mathlib's `ModuleCat.biproductIsoPi` records this for index types in
@@ -45,12 +46,12 @@ finitely generated modules over an arbitrary ring is finitely generated
 ## Main results
 
 * `CategoryTheory.Functor.map_π_map_ι_apply`: the biproduct identity `ιₖ ≫ πⱼ = δₖⱼ` on elements of
-  the values of a functor to modules.
-* `CategoryTheory.Functor.sum_map_ι_map_π_apply`: for an additive functor `F` to modules, an
-  element of `F.obj (⨁ f)` is the sum of the images of its components.
-* `CategoryTheory.Functor.bijective_map_biproduct_π`: for an additive functor `F` to modules, the
-  projections identify `F.obj (⨁ f)` with the product of the `F.obj (f j)`. In particular an
-  element is determined by its images under the projections
+  the values of a functor to modules that preserves zero morphisms.
+* `CategoryTheory.Functor.sum_map_ι_map_π_apply`: for an additive functor `F` to modules and a
+  finite biproduct `⨁ f`, an element of `F.obj (⨁ f)` is the sum of the images of its components.
+* `CategoryTheory.Functor.bijective_map_biproduct_π`: for an additive functor `F` to modules and a
+  finite biproduct `⨁ f`, the projections identify `F.obj (⨁ f)` with the product of the
+  `F.obj (f j)`. In particular an element is determined by its images under the projections
   (`CategoryTheory.Functor.ext_map_π_apply`).
 * `CategoryTheory.Functor.finite_obj_biproduct`: such a functor has finitely generated value on a
   finite biproduct of objects with finitely generated values.

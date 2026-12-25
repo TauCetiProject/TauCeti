@@ -11,8 +11,9 @@ public import TauCeti.RingTheory.LambdaRing.Basic
 /-!
 # Pre-λ structures on split `K₀`
 
-Let `C` be a symmetric monoidal additive category, so that its split Grothendieck group
-`TauCeti.SplitK0 C` is a commutative ring. Suppose that every object `X` has classes
+Let `C` be a braided monoidal preadditive category with binary biproducts, whose tensor product is
+additive in each factor, so that its split Grothendieck group `TauCeti.SplitK0 C` is a commutative
+ring. Suppose that every object `X` has classes
 `l 0 X = 1`, `l 1 X = [X]`, `l 2 X`, … in `SplitK0 C`, depending only on the isomorphism class of
 `X`, with the sum formula
 
