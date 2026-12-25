@@ -12,15 +12,16 @@ import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.RingTheory.Finiteness.Finsupp
 
 /-!
-# The framed deformation space of a flat connection
+# The framed deformation space of a connection with central curvature
 
-Let `A` be a flat connection form on a smooth principal `G`-bundle `P → B`, with Lie algebra `𝔤`,
-and fix a point `x₀` of the total space. The *based* (or framed) gauge group consists of the gauge
+Let `A` be a connection form on a smooth principal `G`-bundle `P → B`, with Lie algebra `𝔤`, whose
+curvature is central: every bracket `[F_A(v, w), z]` vanishes, as it does for a flat connection. Fix
+a point `x₀` of the total space. The *based* (or framed) gauge group consists of the gauge
 transformations equal to `1` at `x₀`; its Lie algebra is the space of sections `ξ` of the adjoint
 bundle with `ξ(x₀) = 0`, the kernel of the evaluation map
 `TauCeti.PrincipalBundle.evalAdTensorialForms x₀ : Ω⁰(B; ad P) → 𝔤`, `ξ ↦ ξ(x₀)`. The first-order
-deformations of `A` among flat connections, modulo the infinitesimal based gauge action, form the
-**framed deformation space**
+deformations of `A` among the connections with the same curvature, modulo the infinitesimal based
+gauge action, form the **framed deformation space**
 
 `T_fr = ker (d_A : Ω¹ → Ω²) / d_A {ξ ∈ Ω⁰ | ξ(x₀) = 0}`
 
@@ -113,9 +114,9 @@ variable [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
 
 /-- The **framed deformation space** of a connection form `A` at a point `x₀` of the total space:
 the tensorial one-forms `b` with `d_A b = 0` modulo the covariant derivatives `d_A ξ` of the
-sections `ξ` of the adjoint bundle with `ξ(x₀) = 0`. For a flat connection, it is the space of
-first-order deformations of `A` among flat connections modulo the infinitesimal action of the gauge
-transformations equal to `1` at `x₀`. -/
+sections `ξ` of the adjoint bundle with `ξ(x₀) = 0`. For a connection with central curvature, it is
+the space of first-order deformations of `A` among the connections with the same curvature modulo
+the infinitesimal action of the gauge transformations equal to `1` at `x₀`. -/
 abbrev adFramedDeformationSpace (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G P) :
     Type _ :=
   LinearMap.ker (adCovariantExtDeriv hβ hA) ⧸
@@ -199,11 +200,11 @@ theorem toCohomologyOne_surjective : Surjective (toCohomologyOne hβ hA x₀) :=
 
 section Coboundary
 
-variable (hF : gaugeCurvature β A = 0)
+variable (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0)
 
-/-- The classes `[d_A ξ]` of the covariant derivatives of the sections of the adjoint bundle, for
-a flat connection. They vanish on the sections with `ξ(x₀) = 0`, so they factor through the
-evaluation at `x₀`, which gives the coboundary. -/
+/-- The classes `[d_A ξ]` of the covariant derivatives of the sections of the adjoint bundle, for a
+connection with central curvature. They vanish on the sections with `ξ(x₀) = 0`, so they factor
+through the evaluation at `x₀`, which gives the coboundary. -/
 private def mkAdCovariantDeriv :
     adTensorialForms G P IB IG 0 →ₗ[ℝ] adFramedDeformationSpace hβ hA x₀ :=
   mk hβ hA x₀ ∘ₗ (adCovariantDeriv hβ hA).codRestrict _
@@ -224,10 +225,11 @@ private theorem ker_evalAdTensorialForms_le_ker_mkAdCovariantDeriv :
 
 variable [FiniteDimensional ℝ EB] [T2Space B]
 
-/-- The **coboundary** `𝔤 → T_fr` of a flat connection into its framed deformation space: it
-sends `v ∈ 𝔤` to the class `[d_A ξ]` of the covariant derivative of any section `ξ` of the adjoint
-bundle with `ξ(x₀) = v` (`TauCeti.PrincipalBundle.adFramedDeformationSpace.coboundary_eval`).
-These are the infinitesimal gauge directions which the based gauge group does not see. -/
+/-- The **coboundary** `𝔤 → T_fr` of a connection with central curvature, in particular of a flat
+one, into its framed deformation space: it sends `v ∈ 𝔤` to the class `[d_A ξ]` of the covariant
+derivative of any section `ξ` of the adjoint bundle with `ξ(x₀) = v`
+(`TauCeti.PrincipalBundle.adFramedDeformationSpace.coboundary_eval`). These are the infinitesimal
+gauge directions which the based gauge group does not see. -/
 def coboundary : EG →ₗ[ℝ] adFramedDeformationSpace hβ hA x₀ :=
   (LinearMap.ker (evalAdTensorialForms IB IG x₀)).liftQ (mkAdCovariantDeriv hβ hA x₀ hF)
       (ker_evalAdTensorialForms_le_ker_mkAdCovariantDeriv hβ hA x₀ hF) ∘ₗ
@@ -320,7 +322,7 @@ theorem exact_coboundaryQuot_toCohomologyOne :
 /-! ### The dimension count -/
 
 include hF in
-/-- **The framed deformation space of a flat connection is finite-dimensional when
+/-- **The framed deformation space of a connection with central curvature is finite-dimensional when
 `H¹_A(B; ad P)` is**: it is an extension of `H¹_A` by the image of the finite-dimensional Lie
 algebra under the coboundary. -/
 theorem finiteDimensional [FiniteDimensional ℝ (adCohomologyOne hβ hA)] :
@@ -329,9 +331,9 @@ theorem finiteDimensional [FiniteDimensional ℝ (adCohomologyOne hβ hA)] :
     (toCohomologyOne_surjective hβ hA x₀)
 
 include hF in
-/-- **The dimension of the framed deformation space.** For a flat connection with
-finite-dimensional `H¹_A(B; ad P)`, `dim T_fr + dim ev(H⁰_A) = dim H¹_A + dim 𝔤`, where
-`ev(H⁰_A)` is the space of values at `x₀` of the parallel sections of the adjoint bundle. -/
+/-- **The dimension of the framed deformation space.** For a connection with central curvature and
+finite-dimensional `H¹_A(B; ad P)`, `dim T_fr + dim ev(H⁰_A) = dim H¹_A + dim 𝔤`, where `ev(H⁰_A)`
+is the space of values at `x₀` of the parallel sections of the adjoint bundle. -/
 theorem finrank_add_finrank_map_eq [FiniteDimensional ℝ (adCohomologyOne hβ hA)] :
     Module.finrank ℝ (adFramedDeformationSpace hβ hA x₀) +
         Module.finrank ℝ ((LinearMap.ker (adCovariantDeriv hβ hA)).map
@@ -347,9 +349,9 @@ theorem finrank_add_finrank_map_eq [FiniteDimensional ℝ (adCohomologyOne hβ h
   omega
 
 include hF in
-/-- **The dimension of the framed deformation space of a flat connection**, over a connected
-base and for finite-dimensional `H¹_A(B; ad P)`: `dim T_fr + dim H⁰_A = dim H¹_A + dim 𝔤`, where
-`H⁰_A` is the space of parallel sections of the adjoint bundle. So
+/-- **The dimension of the framed deformation space of a connection with central curvature**, over a
+connected base and for finite-dimensional `H¹_A(B; ad P)`: `dim T_fr + dim H⁰_A = dim H¹_A + dim 𝔤`,
+where `H⁰_A` is the space of parallel sections of the adjoint bundle. So
 `dim T_fr = dim H¹_A + dim 𝔤 - dim H⁰_A`. -/
 theorem finrank_add_finrank_ker_adCovariantDeriv_eq [PreconnectedSpace B] [T2Space G]
     [FiniteDimensional ℝ (adCohomologyOne hβ hA)] :

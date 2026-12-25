@@ -29,6 +29,8 @@ Smooth descent along the projection, which needs no submersion theory, is in
   of a `C^n` fibre bundle is a `C^n` submersion.
 * `TauCeti.ManifoldTotalSpace.isRegularValue_proj`: every base point is a regular value
   of the projection, without smoothness assumptions on the bundle's coordinate changes.
+* `TauCeti.ManifoldTotalSpace.surjective_mfderiv_proj_comp_fiberwiseMap`: the same for the
+  projection of the target bundle composed with a fibrewise map.
 
 ## References
 
@@ -103,6 +105,17 @@ theorem isRegularPoint_proj (x : ManifoldTotalSpace F E) :
     (Function.Surjective.of_comp (g := mfderiv IB (IB.prod IF) s x.proj) ?_)
   rw [← ContinuousLinearMap.coe_comp, ← hd, ContinuousLinearEquiv.coe_coe]
   exact (tangentSpaceCast IB _ _).surjective
+
+omit [IsManifold IB n B] [IsManifold IF n F] [ContMDiffFiberBundle n F E IB IF] in
+/-- The composite of a fibrewise map with the projection of the target bundle is the projection of
+the source bundle, so its derivative at every point is surjective. Smoothness of the bundle's
+coordinate changes is not needed. -/
+theorem surjective_mfderiv_proj_comp_fiberwiseMap {F' : Type*} {E' : B → Type*}
+    [TopologicalSpace (TotalSpace F' E')] (φ : ∀ b, E b → E' b) (x : ManifoldTotalSpace F E) :
+    Function.Surjective
+      (mfderiv (IB.prod IF) IB (proj F' E' ∘ fiberwiseMap (F := F) (F' := F') φ) x) := by
+  rw [proj_comp_fiberwiseMap]
+  exact TauCeti.isRegularPoint_iff.1 (isRegularPoint_proj IB IF x)
 
 variable (F E IB IF) in
 omit [IsManifold IB n B] [IsManifold IF n F] [ContMDiffFiberBundle n F E IB IF] in
