@@ -17,13 +17,13 @@ import Mathlib.RingTheory.Flat.EquationalCriterion
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
-import TauCeti.AlgebraicGeometry.Modules.Tilde.Pushforward
+public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pushforward
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.TargetLocal
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
-import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
+public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 
@@ -605,6 +605,18 @@ def pushforwardUnitIsoFreeOfIsPullback {S S' : Scheme.{u}} {p : S' ⟶ S} [IsFin
   (pushforward f).mapIso (pullbackUnitIso g').symm ≪≫ (pullbackPushforwardIso p H _).symm ≪≫
     (pullback g).mapIso e ≪≫ pullbackFreeIso g I
 
+/-- `pushforwardUnitIsoFreeOfIsPullback` is the direct image of the inverse of `g'^* 𝒪_{S'} ≅ 𝒪_X`,
+followed by the inverse of affine base change `g^* p_* ≅ f_* g'^*`, the pullback of `e` and
+`g^* 𝒪_S^I ≅ 𝒪_Y^I`. -/
+lemma pushforwardUnitIsoFreeOfIsPullback_def {S S' : Scheme.{u}} {p : S' ⟶ S} [IsFinite p]
+    [Flat p] [LocallyOfFinitePresentation p] {g : Y ⟶ S} {g' : X ⟶ S'} {f : X ⟶ Y} [IsFinite f]
+    [Flat f] [LocallyOfFinitePresentation f] (H : IsPullback g' f p g) {I : Type u} [Finite I]
+    (e : (pushforward p).obj (𝟙_ (FiniteLocallyFreeSheaf S')) ≅ free S I) :
+    pushforwardUnitIsoFreeOfIsPullback H e =
+      (pushforward f).mapIso (pullbackUnitIso g').symm ≪≫ (pullbackPushforwardIso p H _).symm ≪≫
+        (pullback g).mapIso e ≪≫ pullbackFreeIso g I :=
+  (rfl)
+
 /-- **The direct image of the structure sheaf along a finite free algebra is free.** If `b` is a
 basis of the `R`-algebra `A` indexed by `I`, then the direct image of `𝒪_{Spec A}` along
 `Spec A ⟶ Spec R` is the free sheaf on `I`: it is the sheaf associated with `A` regarded as an
@@ -620,6 +632,20 @@ def pushforwardUnitSpecIsoFree {R A : Type u} [CommRing R] [CommRing A] [Algebra
     (tilde.functor (CommRingCat.of R)).mapIso
       (ModuleCat.restrictScalarsAlgebraMapIso (R := R) (S := A) A ≪≫ b.repr.toModuleIso) ≪≫
     tildeFinsupp I ≪≫ eqToIso (free_obj (Spec (.of R)) I).symm)
+
+/-- `pushforwardUnitSpecIsoFree` identifies the direct image of `𝒪_{Spec A}` with the sheaf
+associated with `A` regarded as an `R`-module (`tildeRestrictScalarsIsoPushforward`), followed
+by the sheafification of `b.repr : A ≃ (I →₀ R)` and `tildeFinsupp`. -/
+lemma pushforwardUnitSpecIsoFree_hom {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
+    [_root_.Module.FinitePresentation R A] [_root_.Module.Free R A] {I : Type u} [Finite I]
+    (b : _root_.Module.Basis I R A) :
+    (pushforwardUnitSpecIsoFree b).hom = ObjectProperty.homMk (eqToHom (pushforward_obj_obj _ _) ≫
+      (tildeRestrictScalarsIsoPushforward (CommRingCat.ofHom (algebraMap R A))
+        (ModuleCat.of A A)).inv ≫
+      (tilde.functor (CommRingCat.of R)).map
+        (ModuleCat.restrictScalarsAlgebraMapIso (R := R) (S := A) A ≪≫ b.repr.toModuleIso).hom ≫
+      (tildeFinsupp I).hom ≫ eqToHom (free_obj (Spec (.of R)) I).symm) :=
+  (rfl)
 
 /-- **Over a local base, the direct image of the structure sheaf is free after base change.**
 Let `f : X ⟶ Y` be the base change of a finite, flat, locally finitely presented morphism

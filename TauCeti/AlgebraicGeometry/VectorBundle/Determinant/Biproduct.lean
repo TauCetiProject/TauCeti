@@ -63,11 +63,14 @@ theorem mk_det_biproduct {J : Type*} [Fintype J] (F : J → FiniteLocallyFreeShe
   have h := apply_biproduct_eq_sum (fun E ↦ Additive.ofMul (mk (det E)))
     (fun _ _ e ↦ congrArg Additive.ofMul
       (mk_eq_mk_iff.mpr ⟨(SheafOfModules.isInvertible X).ι.mapIso (detCongr e)⟩))
-    (fun _ hE ↦ congrArg Additive.ofMul (mk_det_eq_one_of_isZero (ι.map_isZero hE)))
-    (fun E F _ ↦ congrArg Additive.ofMul
-      (mk_det_of_shortExact ((ShortComplex.Splitting.ofHasBinaryBiproduct E F).map ι).shortExact))
+    (fun _ hE ↦ (congrArg Additive.ofMul (mk_det_eq_one_of_isZero (ι.map_isZero hE))).trans
+      ofMul_one)
+    (fun E F _ ↦ (congrArg Additive.ofMul (mk_det_of_shortExact
+      ((ShortComplex.Splitting.ofHasBinaryBiproduct E F).map ι).shortExact)).trans
+        (ofMul_mul _ _))
     F
-  exact congrArg Additive.toMul h
+  rw [← ofMul_prod] at h
+  exact Additive.ofMul.injective h
 
 /-- **The determinant of a direct sum is the product of the determinants.** If the underlying
 sheaf of modules of a finite locally free sheaf `E` is the direct sum of a finite family `F` of
