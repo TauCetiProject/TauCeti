@@ -31,14 +31,16 @@ The same isomorphism, read as an isomorphism of `UqSl2 q`-modules onto the contr
 `LadderModule.hopfDualEquiv`.
 
 Transposing the isomorphism `C` through the pivot `K⁻¹` gives back `C` up to a sign:
-`C(w)(K⁻¹ v) = ε (-ε)^m C(v)(w)` (`contragredientEquiv_apply_kInv_smul`). The proof applies
-Schur's lemma to the transpose followed by `C⁻¹` and reads off the scalar from the corner entries
-`C(v₀)(v_m) = 1` and `C(v_m)(v₀) = (-ε)^m q^m`. For `ε = 1` the sign is `(-1)^m`, and for
-`ε = -1` it is `-1` for every `m`.
+`C(w)(K⁻¹ v) = ε (-ε)^m C(v)(w)` (`contragredientEquiv_apply_kInv_smul`). Thus the
+pivot-twisted self-dual pairing is symmetric or antisymmetric according to this sign. For
+`ε = 1` the sign is `(-1)^m`, and for `ε = -1` it is `-1` for every `m`.
 
 ## References
 
 * A. Virelizier, *Quantum groups*, Sections 2.3--2.4, for the antipode convention.
+* C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Section III.5,
+  equation (5.6), for the contragredient, and Exercise VII.8.6 for the self-duality of the
+  simple modules. The pivotal sign is computed here from the ladder conventions.
 -/
 
 public noncomputable section
@@ -246,25 +248,16 @@ theorem hopfDualEquiv_symm_apply (hq : IsGenericQuantumParameter q)
 /-- The transpose of `contragredientEquiv` through the pivot, `v ↦ (w ↦ C(w)(K⁻¹ v))`, as a
 `UqSl2 q`-linear map into the contragredient module. -/
 private def pivotalTransposeHom (hq : IsGenericQuantumParameter q) :
-    LadderModule q m ε →ₗ[UqSl2 q] BialgebraModule.Dual ℂ (UqSl2 q) (LadderModule q m ε) where
-  toFun v := (BialgebraModule.dualEquiv ℂ (UqSl2 q) _).symm
-    ((contragredientEquiv hq).toLinearMap.dualMap (doubleDualEquiv q _ v))
-  map_add' v w := by simp
-  map_smul' a v := by
-    apply (BialgebraModule.dualEquiv ℂ (UqSl2 q) _).injective
-    ext w
-    have h := LinearMap.congr_fun
-      (contragredientEquiv_intertwines hq (HopfAlgebra.antipode ℂ a) w) (kInv q • v)
-    simp only [AlgHom.hopfDual_apply, antipode_antipode, ← smul_def] at h
-    simp only [RingHom.id_apply, LinearEquiv.apply_symm_apply, BialgebraModule.dualEquiv_smul_apply,
-      LinearMap.dualMap_apply, LinearEquiv.coe_toLinearMap, doubleDualEquiv_apply]
-    rw [h, mul_smul, mul_smul, smul_smul (k q), k_mul_kInv, one_smul]
+    LadderModule q m ε →ₗ[UqSl2 q] BialgebraModule.Dual ℂ (UqSl2 q) (LadderModule q m ε) :=
+  BialgebraModule.dualTranspose ℂ (UqSl2 q) (hopfDualEquiv hq).toLinearMap ∘ₗ
+    (BialgebraModule.unitEvalEquiv ℂ (UqSl2 q) (LadderModule q m ε) (kUnit q)⁻¹
+      (fun a => by simpa using antipode_antipode q a)).toLinearMap
 
 private theorem dualEquiv_pivotalTransposeHom_apply (hq : IsGenericQuantumParameter q)
     (v w : LadderModule q m ε) :
     BialgebraModule.dualEquiv ℂ (UqSl2 q) _ (pivotalTransposeHom hq v) w =
       contragredientEquiv hq w (kInv q • v) := by
-  simp [pivotalTransposeHom]
+  simp [pivotalTransposeHom, val_inv_kUnit]
 
 /-- **The pivotal transpose of the self-duality.** Transposing `C = contragredientEquiv` through
 the pivot `K⁻¹` multiplies it by the sign `ε (-ε)^m`: `C(w)(K⁻¹ v) = ε (-ε)^m C(v)(w)`. -/
