@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.CWModel
-import TauCeti.Geometry.Manifold.Morse.Generic.Inequalities
+import TauCeti.Geometry.Manifold.Morse.Generic.PartialSmooth
 
 /-!
 # Finite CW type of a regular sublevel
 
 A closed sublevel at a regular value of a smooth real function on a compact boundaryless
-manifold has finite CW type. The theorem `TauCeti.exists_isMorse_isRegularValue_sublevel_eq`
+manifold has finite CW type. It is enough that the function is continuous, and smooth on an open
+sublevel containing the closed one. The theorem `TauCeti.exists_isMorse_sublevel_eq_of_contMDiffOn`
 supplies a Morse function with the same regular sublevel. Its finite CW model is built upwards
 from an empty sublevel below the minimum.
 -/
@@ -46,15 +47,23 @@ private theorem IsMorse.finiteCWType_regularSublevel {g : M → ℝ} (hg : IsMor
     PEmpty.{u + 1} Homeomorph.empty.toHomotopyEquiv
   exact (e.symm.trans (Homeomorph.Set.univ W).symm.toHomotopyEquiv).finiteCWType
 
+/-- **Finite CW type of regular sublevels.** On a compact boundaryless manifold, let `f` be a
+continuous real function which is smooth on `{f < c}`. For every regular value `a < c` of `f`, the
+closed sublevel `{f ≤ a}` has finite CW type. -/
+theorem FiniteCWType.of_regularSublevel_of_contMDiffOn {f : M → ℝ} (hf : Continuous f) {a c : ℝ}
+    (hfc : ContMDiffOn I 𝓘(ℝ) ∞ f {x | f x < c}) (hac : a < c)
+    (ha : IsRegularValue I 𝓘(ℝ) f a) : FiniteCWType {x : M | f x ≤ a} := by
+  obtain ⟨g, hg, -, hgS⟩ :=
+    exists_isMorse_sublevel_eq_of_contMDiffOn hf hfc hac one_pos {a} (by simp) (by simpa using ha)
+  obtain ⟨hga, heq, -⟩ := hgS a (by simp)
+  have := hg.finiteCWType_regularSublevel hga
+  exact (Homeomorph.setCongr heq.symm).finiteCWType
+
 /-- The closed sublevel of a smooth real function on a compact boundaryless manifold, at any
 regular value, has finite CW type. -/
 theorem FiniteCWType.of_regularSublevel {f : M → ℝ}
     (hf : ContMDiff I 𝓘(ℝ) ∞ f) {c : ℝ} (hc : IsRegularValue I 𝓘(ℝ) f c) :
-    FiniteCWType {x : M | f x ≤ c} := by
-  obtain ⟨g, hg, -, hgS⟩ := exists_isMorse_isRegularValue_sublevel_eq
-    hf hf.continuous.isProperMap one_pos {c} (by simpa using hc)
-  obtain ⟨hgc, heq⟩ := hgS c (by simp)
-  have := hg.finiteCWType_regularSublevel hgc
-  exact (Homeomorph.setCongr heq.symm).finiteCWType
+    FiniteCWType {x : M | f x ≤ c} :=
+  .of_regularSublevel_of_contMDiffOn hf.continuous hf.contMDiffOn (lt_add_one c) hc
 
 end TauCeti

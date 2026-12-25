@@ -16,6 +16,7 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
 public import TauCeti.CategoryTheory.Sites.Whiskering
 import TauCeti.AlgebraicGeometry.Pullback.FieldValued
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
+import TauCeti.CategoryTheory.Sites.EpiMono
 import TauCeti.CategoryTheory.Sites.Subsheaf
 import TauCeti.CategoryTheory.Subfunctor.Image
 
@@ -100,6 +101,11 @@ locally constant.
 * `TauCeti.AlgebraicGeometry.range_relativePicardDegreeZeroFppfSheafι`,
   `TauCeti.AlgebraicGeometry.relativePicardDegreeZeroFppfSheafIso`: `Pic⁰` is the degree-zero
   Picard sheaf;
+* `TauCeti.AlgebraicGeometry.relativePicardDegreeZeroToFppfSheaf_app_bijective_of_bijective`:
+  bijectivity of the full sheafification comparison at a test scheme implies degree-zero
+  bijectivity there;
+* `TauCeti.AlgebraicGeometry.isIso_relativePicardDegreeZeroToFppfSheaf`: the degree-zero
+  presheaf is an fppf sheaf whenever the full Picard presheaf is an fppf sheaf;
 * `TauCeti.AlgebraicGeometry.relativePicardFppfSheafBaseChangeIso_hom_app_mem_relativePicardDegree`
   `FppfSubfunctor_iff`: base change of the components.
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor`
@@ -657,25 +663,22 @@ private lemma isSheaf_range_relativePicardDegreeZeroFppfSheafι :
   exact Presieve.isSheaf_iso _ (asIso (Subfunctor.toRange _))
     ((relativePicardDegreeZeroFppfSheaf f).isSheaf_obj_comp (forget AddCommGrpCat))
 
-/-- A section of `Pic⁰_{X/S}` that is the class of a line bundle lies in the image of the
-degree-zero Picard sheaf. -/
-private lemma relativePicardToFppfSheaf_app_mem_range_relativePicardDegreeZeroFppfSheafι
+/-- A line bundle whose fppf class belongs to `Pic⁰_{X/S}` gives a section of the degree-zero
+Picard presheaf. -/
+private lemma exists_relativePicardDegreeZeroAddPresheafι_app_eq
     {T : (Over S)ᵒᵖ} (a : LineBundleClass (pullback T.unop.hom f))
     (ha : (relativePicardToFppfSheaf f).app T (relativePicardAddPresheafMk f T a) ∈
       (relativePicardDegreeFppfSubfunctor f 0).obj T) :
-    (relativePicardToFppfSheaf f).app T (relativePicardAddPresheafMk f T a) ∈
-      (Subfunctor.range (Functor.whiskerRight (relativePicardDegreeZeroFppfSheafι f).hom
-        (forget AddCommGrpCat))).obj T := by
+    ∃ c, (relativePicardDegreeZeroAddPresheafι f).app T c =
+      relativePicardAddPresheafMk f T a := by
   rw [relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff] at ha
   have ha' : (QuotientGroup.mk a : (relativePicardPresheaf f).obj T) ∈
       (relativePicardDegreeZeroSubfunctor f).obj T :=
     (mem_relativePicardDegreeZeroSubfunctor_obj_iff f).2 ha
-  exact ⟨(relativePicardDegreeZeroToFppfSheaf f).app _
-    (relativePicardDegreeZeroAddPresheafAddEquiv f _
-      (Additive.ofMul (relativePicardDegreeZeroFunctor.mk f _ ha'))),
-    (relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf f _).trans
-      (congrArg _ (relativePicardDegreeZeroAddPresheafι_app_addEquiv_ofMul f _ a
-        (relativePicardDegreeZeroFunctorι_app_mk f _ ha')))⟩
+  exact ⟨relativePicardDegreeZeroAddPresheafAddEquiv f _
+    (Additive.ofMul (relativePicardDegreeZeroFunctor.mk f _ ha')),
+    relativePicardDegreeZeroAddPresheafι_app_addEquiv_ofMul f _ a
+      (relativePicardDegreeZeroFunctorι_app_mk f _ ha')⟩
 
 /-- **The degree-zero Picard sheaf is the component `Pic⁰_{X/S}`.** For a smooth proper
 geometrically connected family of curves, the inclusion `relativePicardDegreeZeroFppfSheafι` of
@@ -703,10 +706,11 @@ theorem range_relativePicardDegreeZeroFppfSheafι :
         (Presheaf.imageSieve_mem _ (relativePicardToFppfSheaf f) σ))
     rintro V h ⟨x, hx⟩
     obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective f _ x
-    have := relativePicardToFppfSheaf_app_mem_range_relativePicardDegreeZeroFppfSheafι f a
+    obtain ⟨c, hc⟩ := exists_relativePicardDegreeZeroAddPresheafι_app_eq f a
       (by rw [hx]; exact (relativePicardDegreeFppfSubfunctor f 0).map h.op hσ)
-    rw [hx] at this
-    exact this
+    exact ⟨(relativePicardDegreeZeroToFppfSheaf f).app _ c,
+      (relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf f c).trans
+        ((congrArg _ hc).trans hx)⟩
 
 /-- The degree-zero Picard sheaf maps bijectively onto `Pic⁰_{X/S}`: the corestriction of the
 inclusion `relativePicardDegreeZeroFppfSheafι`, a monomorphism with image `Pic⁰_{X/S}`, is an
@@ -751,6 +755,30 @@ lemma relativePicardDegreeZeroFppfSheafι_hom_app_relativePicardDegreeZeroFppfSh
     (relativePicardDegreeZeroFppfSheafι f).hom.app T
         ((relativePicardDegreeZeroFppfSheafIso f).inv.app T σ) = σ.val := by
   rw [← relativePicardDegreeZeroFppfSheafIso_hom_app_val, Iso.inv_hom_id_app_apply]
+
+/-- If the full fppf Picard comparison is bijective at a test scheme, its degree-zero
+comparison is bijective at that same test scheme. -/
+theorem relativePicardDegreeZeroToFppfSheaf_app_bijective_of_bijective {T : (Over S)ᵒᵖ}
+    (hPic : Function.Bijective ((relativePicardToFppfSheaf f).app T)) :
+    Function.Bijective ((relativePicardDegreeZeroToFppfSheaf f).app T) := by
+  refine ⟨relativePicardDegreeZeroToFppfSheaf_app_injective_of_injective f hPic.1, fun c ↦ ?_⟩
+  obtain ⟨b, hb⟩ := hPic.2 ((relativePicardDegreeZeroFppfSheafι f).hom.app T c)
+  obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective f T b
+  have hm := ((relativePicardDegreeZeroFppfSheafIso f).hom.app T c).property
+  rw [relativePicardDegreeZeroFppfSheafIso_hom_app_val, ← hb] at hm
+  obtain ⟨a₀, ha₀⟩ := exists_relativePicardDegreeZeroAddPresheafι_app_eq f a hm
+  refine ⟨a₀, Sheaf.injective_app_of_mono (relativePicardDegreeZeroFppfSheafι f) T ?_⟩
+  rw [relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf, ha₀, hb]
+
+/-- If the full relative Picard presheaf is already an fppf sheaf, so is its degree-zero
+presheaf. -/
+instance isIso_relativePicardDegreeZeroToFppfSheaf [IsIso (relativePicardToFppfSheaf f)] :
+    IsIso (relativePicardDegreeZeroToFppfSheaf f) := by
+  rw [NatTrans.isIso_iff_isIso_app]
+  intro T
+  rw [ConcreteCategory.isIso_iff_bijective]
+  exact relativePicardDegreeZeroToFppfSheaf_app_bijective_of_bijective f
+    (ConcreteCategory.bijective_of_isIso ((relativePicardToFppfSheaf f).app T))
 
 end DegreeZero
 
