@@ -28,7 +28,7 @@ built column by column.
 
 ## Main results
 
-* `TauCeti.exists_householder_isUpperHessenberg`: Householder reduction to upper Hessenberg form,
+* `Matrix.exists_householder_isUpperHessenberg`: Householder reduction to upper Hessenberg form,
   and to Hermitian tridiagonal form for Hermitian `A`.
 
 ## References
@@ -41,9 +41,9 @@ built column by column.
 
 public section
 
-namespace TauCeti
+namespace Matrix
 
-open Matrix Matrix.unitaryGroupOf
+open Matrix.unitaryGroupOf
 
 variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
 
@@ -143,4 +143,4 @@ theorem exists_householder_isUpperHessenberg (A : Matrix (Fin n) (Fin n) 𝕜) :
   · have hA' : (Qᴴ * A * Q).IsHermitian := isHermitian_conjTranspose_mul_mul Q hA
     exact ⟨hA', hA'.isTridiagonal_of_isUpperHessenberg hH⟩
 
-end TauCeti
+end Matrix
