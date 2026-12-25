@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Tiling
 public import Mathlib.Probability.UniformOn
-import TauCeti.Probability.UniformSampling
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import Mathlib.MeasureTheory.Measure.Real
 
 /-!
