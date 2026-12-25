@@ -185,8 +185,8 @@ theorem iIndepFun_bernoulliArray (hind : iIndepFun U μ) (n : ℕ) :
   exact (hind.precomp Nat.succ_injective).comp (fun _ ↦ bern (n : ℝ)⁻¹)
     fun _ ↦ measurable_bern _
 
-/-- If `U (j + 1)` is uniform on `[0, 1]`, then entry `j` of row `n` takes the value `1 - 1/n`
-with probability `1/n` and `-1/n` otherwise. -/
+/-- If `U (j + 1)` is uniform on `[0, 1]`, the mean of `φ` applied to entry `j` of row `n` is
+`n⁻¹ • φ (1 - n⁻¹) + (1 - n⁻¹) • φ (-n⁻¹)`. -/
 private lemma integral_comp_bernoulliArray {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E]
     (hlaw : ∀ j, HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ) (φ : ℝ → E) (n j : ℕ) :
