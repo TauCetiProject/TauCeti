@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Condensation.SumConditioning
+import TauCeti.Data.Fin.Swap
 
 /-!
 # Deleting the largest letter of a word
@@ -47,7 +48,7 @@ independent sample in total variation.
   of the maximum and the residual word on the event of a unique maximum.
 * `TauCeti.Condensation.sumCond_real_swapDrop_unique`: the exact identity
   `(sumCond μ n s).real {w | swapDrop w = u ∧ ∃! i, ∀ j, w j ≤ w i} =
-    residualWeight μ s u * (wordLaw μ (n - 1)).real {u}`.
+    residualWeight μ s u * (wordLaw μ (n - 1)).real {u}` for `0 < n`.
 
 ## References
 
@@ -145,12 +146,6 @@ theorem swapDrop_apply (w : Fin (n + 1) → α) (i : Fin n) :
     (swapDrop w : Fin n → α) i = w (Equiv.swap (firstMax w) (Fin.last n) i.castSucc) :=
   (rfl)
 
-/-- An index `l ≠ j` is not moved to the last position by the exchange of `j` with it. -/
-private theorem exists_castSucc_eq_swap {j l : Fin (n + 1)} (h : l ≠ j) :
-    ∃ i : Fin n, i.castSucc = Equiv.swap j (Fin.last n) l :=
-  Fin.exists_castSucc_eq.2 fun hl ↦ h <| by
-    rwa [Equiv.swap_apply_eq_iff, Equiv.swap_apply_right] at hl
-
 /-- Undo `swapDrop`: putting the removed letter back at the end and exchanging the last position
 with position `firstMax w` recovers the word. -/
 @[simp]
@@ -187,8 +182,7 @@ of `w`. -/
 theorem sum_swapDrop_add [AddCommMonoid α] (w : Fin (n + 1) → α) :
     ∑ i, (swapDrop w : Fin n → α) i + w (firstMax w) = ∑ i, w i := by
   have h := congrArg Multiset.sum (cons_map_swapDrop w)
-  rw [Multiset.sum_cons, add_comm] at h
-  exact h
+  rwa [Multiset.sum_cons, add_comm, Finset.sum_map_val, Finset.sum_map_val] at h
 
 /-- The removed letter of a word over `ℕ` is its sum minus the sum of the residual word. -/
 theorem apply_firstMax_eq_sum_sub_sum (w : Fin (n + 1) → ℕ) :
@@ -210,7 +204,7 @@ theorem existsUnique_le_iff_swapDrop_lt (w : Fin (n + 1) → α) :
     refine ⟨firstMax w, apply_le_apply_firstMax w, fun j hj ↦ ?_⟩
     by_contra hne
     -- The index `j ≠ firstMax w` is moved by the swap to an index of the residual word.
-    obtain ⟨i, hi⟩ := exists_castSucc_eq_swap hne
+    obtain ⟨i, hi⟩ := Fin.exists_castSucc_eq_swap_last.2 hne
     have hwi : (swapDrop w : Fin n → α) i = w j := by
       rw [swapDrop_apply, hi, Equiv.swap_apply_self]
     exact (h i).not_ge (hwi ▸ hj (firstMax w))
@@ -223,7 +217,7 @@ theorem firstMax_snoc_comp_swap (h : ∀ i, u i < d) (j : Fin (n + 1)) :
     firstMax (Fin.snoc (α := fun _ ↦ α) u d ∘ Equiv.swap j (Fin.last n)) = j := by
   refine firstMax_eq_of_lt fun l hl ↦ ?_
   simp only [Function.comp_apply, Equiv.swap_apply_left, Fin.snoc_last]
-  obtain ⟨i, hi⟩ := exists_castSucc_eq_swap hl
+  obtain ⟨i, hi⟩ := Fin.exists_castSucc_eq_swap_last.2 hl
   rw [← hi, Fin.snoc_castSucc]
   exact h i
 
