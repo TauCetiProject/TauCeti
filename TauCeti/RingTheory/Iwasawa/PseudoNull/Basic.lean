@@ -16,6 +16,7 @@ import Mathlib.RingTheory.LocalRing.Quotient
 import TauCeti.NumberTheory.Padics.PowerSeries.Ideal
 import TauCeti.RingTheory.Finiteness.Cardinality
 import TauCeti.RingTheory.Ideal.Height
+import TauCeti.RingTheory.KrullDimension.Integral
 
 /-!
 # Pseudo-null modules
@@ -52,6 +53,8 @@ dimension two with finite residue field.
 * `TauCeti.Iwasawa.IsPseudoNull.of_injective`, `TauCeti.Iwasawa.IsPseudoNull.of_surjective` and
   `TauCeti.Iwasawa.IsPseudoNull.of_exact`: over a noetherian ring, submodules, quotients and
   extensions of pseudo-null modules are pseudo-null.
+* `TauCeti.Iwasawa.IsPseudoNull.restrictScalars`: restriction of scalars along a finite ring
+  homomorphism preserves pseudo-nullity.
 * `TauCeti.Iwasawa.isPseudoNull_iff_exists_pow_le_annihilator`: over a two-dimensional noetherian
   local ring, a finitely generated module is pseudo-null iff a power of the maximal ideal kills it.
 * `TauCeti.Iwasawa.isPseudoNull_iff_finite`: over a noetherian local ring of dimension two with
@@ -187,6 +190,26 @@ theorem isPseudoNull_iff_of_exact [IsNoetherianRing A] {N P : Type*} [AddCommGro
     IsPseudoNull A N ↔ IsPseudoNull A M ∧ IsPseudoNull A P :=
   ⟨fun h ↦ ⟨h.of_injective f hf, h.of_surjective g hg⟩,
     fun h ↦ h.1.of_exact hfg hf hg h.2⟩
+
+/-- **Restriction of scalars preserves pseudo-nullity.** Along a finite algebra `A → B`, a
+pseudo-null `B`-module is pseudo-null over `A`. -/
+theorem IsPseudoNull.restrictScalars (A : Type*) {B M : Type*} [CommRing A] [CommRing B]
+    [Algebra A B] [Module.Finite A B] [AddCommGroup M] [Module A M] [Module B M]
+    [IsScalarTower A B M] (hM : IsPseudoNull B M) : IsPseudoNull A M := by
+  -- Lying over lifts any prime containing the `A`-annihilator to one containing the
+  -- `B`-annihilator, and incomparability bounds the height from below.
+  have := hM.finite
+  have : Module.Finite A M := .trans B M
+  rw [isPseudoNull_iff_annihilator]
+  intro 𝔭 h𝔭
+  have hle : (Module.annihilator B M).under A ≤ 𝔭.asIdeal := by
+    rw [Ideal.under_def, Module.comap_annihilator]
+    exact h𝔭
+  obtain ⟨𝔮, hI𝔮, h𝔮prime, h𝔮under⟩ :=
+    Ideal.exists_ideal_over_prime_of_isIntegral (S := B) 𝔭.asIdeal (Module.annihilator B M) hle
+  have hlt : 1 < 𝔮.height := (isPseudoNull_iff_annihilator.mp hM) ⟨𝔮, h𝔮prime⟩ hI𝔮
+  exact hlt.trans_le ((Ideal.height_le_height_under_of_isIntegral (R := A) 𝔮).trans_eq
+    (congrArg Ideal.height h𝔮under))
 
 section Local
 
