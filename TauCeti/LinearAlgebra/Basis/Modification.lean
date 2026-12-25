@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Basis.Submodule
+import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.RingTheory.Nakayama
 public import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.RingTheory.FiniteType
-import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.Data.Fintype.Sum
 
 /-!
@@ -77,8 +76,27 @@ noncomputable def modification (hz : IsRightRegular z) :
 @[simp]
 theorem coe_modification_apply (hz : IsRightRegular z) (i : ι) :
     (b.modification s z hz i : M) = (if i ∈ s then 1 else z) • b i := by
-  rw [modification, Basis.map_apply, Basis.span_apply]
+  rw [modification, Basis.map_apply, LinearEquiv.coe_ofEq_apply, Basis.span_apply]
   rfl
+
+/-- Coordinates of the inclusion are diagonal in the original and modified bases. -/
+theorem repr_coe_eq_mul_modification_repr (hz : IsRightRegular z)
+    (x : (span R (b '' s) ⊔ z • (⊤ : Submodule R M) : Submodule R M)) (i : ι) :
+    b.repr (x : M) i = (if i ∈ s then 1 else z) * (b.modification s z hz).repr x i := by
+  classical
+  let L := (span R (b '' s) ⊔ z • (⊤ : Submodule R M) : Submodule R M)
+  have he : (b.coord i).comp L.subtype =
+      (if i ∈ s then 1 else z) • (b.modification s z hz).coord i := by
+    apply (b.modification s z hz).ext
+    intro j
+    rw [LinearMap.comp_apply, LinearMap.smul_apply, Submodule.subtype_apply,
+      coe_modification_apply, map_smul, Basis.coord_apply, Basis.coord_apply,
+      Basis.repr_self, Basis.repr_self, Finsupp.single_apply]
+    by_cases h : i = j
+    · subst j
+      rfl
+    · simp [h]
+  exact DFunLike.congr_fun he x
 
 end Scaling
 
@@ -87,19 +105,6 @@ section Reduction
 variable {A N : Type*} [CommRing R] [CommRing A] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module A N] {σ : R →+* A} [RingHomSurjective σ]
   (f : M →ₛₗ[σ] N) (b : Basis ι A N)
-
-/-- Lift a basis along a semilinear map with small kernel. The prescribed lifts form
-a basis when the cardinality agrees with the rank of the source. -/
-theorem exists_lift_of_ker_le [Fintype ι] [Module.Finite R M]
-    {I : Ideal R} (hI : I ≤ Ring.jacobson R) (hk : f.ker ≤ I • (⊤ : Submodule R M))
-    (hr : Fintype.card ι = finrank R M) (v : ι → M) (hv : ∀ i, f (v i) = b i) :
-    ∃ e : Basis ι R M, ⇑e = v := by
-  have h : ⊤ ≤ span R (Set.range v) ⊔ f.ker := by
-    rw [← comap_map_eq, map_span, ← Set.range_comp, show f ∘ v = ⇑b from funext hv,
-      b.span_eq, comap_top]
-  have hs := le_of_le_smul_of_le_jacobson Finite.fg_top hI
-    (h.trans (sup_le_sup_left hk _))
-  exact ⟨basisOfTopLeSpanOfCardEqFinrank v hs hr, coe_basisOfTopLeSpanOfCardEqFinrank ..⟩
 
 /-- Lift a basis and simultaneously diagonalize the inclusion of the inverse image of
 a coordinate submodule. The diagonal entry is one along the specified submodule and
@@ -111,7 +116,8 @@ theorem exists_basis_comap_span_image [Fintype ι] [Module.Finite R M]
     ∃ (e : Basis ι R M) (d : Basis ι R ((span A (b '' s)).comap f)),
       (∀ i, f (e i) = b i) ∧ ∀ i, (d i : M) = (if i ∈ s then 1 else z) • e i := by
   choose v hv using fun i ↦ hf (b i)
-  obtain ⟨e, he⟩ := b.exists_lift_of_ker_le f (Ideal.span_le.mpr <| Set.singleton_subset_iff.mpr hj)
+  obtain ⟨e, he⟩ := b.exists_coe_eq_of_ker_le f
+    (Ideal.span_le.mpr <| Set.singleton_subset_iff.mpr hj)
     (by rw [hk, ideal_span_singleton_smul]) hr v hv
   have he' : ∀ i, f (e i) = b i := by rw [he]; exact hv
   have hp : (span A (b '' s)).comap f = span R (e '' s) ⊔ f.ker := by
@@ -119,14 +125,16 @@ theorem exists_basis_comap_span_image [Fintype ι] [Module.Finite R M]
     simp_rw [he']
   rw [hk] at hp
   refine ⟨e, (e.modification s z hz).map (LinearEquiv.ofEq _ _ hp.symm), he', fun i ↦ ?_⟩
-  rw [Basis.map_apply]
+  rw [Basis.map_apply, LinearEquiv.coe_ofEq_apply]
   exact e.coe_modification_apply s z hz i
 
 variable {κ : Type*} {P : Submodule A N}
 
-/-- A free submodule with free quotient determines a pair of bases for its inverse
-image under reduction. The quotient indices are exactly those with diagonal entry `z`. -/
-theorem exists_basis_comap_of_quotient [Nontrivial A] [Finite ι] [Finite κ]
+/-- Suppose `f` is surjective with kernel `z • ⊤`, where `z` is regular and lies in the
+Jacobson radical, and the ranks of `M` and `N` agree. Given bases `u` of `P` and `v` of `N ⧸ P`,
+there are a basis `e` of `M` lifting them and a basis `d` of the inverse image of `P` in which
+the inclusion is diagonal, with entries `1` on indices of `u` and `z` on indices of `v`. -/
+theorem exists_basis_comap_of_quotient
     [Module.Finite R M]
     (hf : Function.Surjective f) {z : R} (hz : IsRightRegular z)
     (hj : z ∈ Ring.jacobson R) (hk : f.ker = z • (⊤ : Submodule R M))
@@ -135,9 +143,26 @@ theorem exists_basis_comap_of_quotient [Nontrivial A] [Finite ι] [Finite κ]
       (∀ i, f (e (.inl i)) = u i) ∧ (∀ j, P.mkQ (f (e (.inr j))) = v j) ∧
       (∀ i, (d (.inl i) : M) = e (.inl i)) ∧ ∀ j, (d (.inr j) : M) = z • e (.inr j) := by
   classical
-  let := Fintype.ofFinite ι
-  let := Fintype.ofFinite κ
+  rcases subsingleton_or_nontrivial A with hA | hA
+  · have := Module.subsingleton A N
+    have := Module.subsingleton A (N ⧸ P)
+    have htop : (⊤ : Submodule R M) = ⊥ := by
+      apply eq_bot_of_le_smul_of_le_jacobson (Ideal.span {z}) _ Finite.fg_top
+      · rw [ideal_span_singleton_smul, ← hk]
+        exact fun _ _ ↦ LinearMap.mem_ker.mpr (Subsingleton.elim _ _)
+      · exact Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hj)
+    have : Subsingleton M := subsingleton_of_forall_eq 0 fun x ↦
+      (Submodule.mem_bot R).mp (htop ▸ (Submodule.mem_top : x ∈ (⊤ : Submodule R M)))
+    rcases subsingleton_or_nontrivial R with _ | _
+    · exact ⟨.ofRepr (.ofSubsingleton _ _), .ofRepr (.ofSubsingleton _ _),
+        fun _ ↦ Subsingleton.elim _ _, fun _ ↦ Subsingleton.elim _ _,
+        fun _ ↦ Subsingleton.elim _ _, fun _ ↦ Subsingleton.elim _ _⟩
+    rw [finrank_subsingleton, finrank_zero_of_subsingleton] at hr
+    exact absurd hr one_ne_zero
   let c := u.sumQuot v
+  have : Module.Finite A N := Module.Finite.of_surjective f hf
+  have : Finite (ι ⊕ κ) := Module.Finite.finite_basis c
+  let := Fintype.ofFinite (ι ⊕ κ)
   have hp : span A (c '' Set.range Sum.inl) = P := by
     rw [← Set.range_comp, show c ∘ Sum.inl = P.subtype ∘ u from funext (u.sumQuot_inl v),
       Set.range_comp, ← map_span, u.span_eq, Submodule.map_top, range_subtype]
@@ -145,13 +170,11 @@ theorem exists_basis_comap_of_quotient [Nontrivial A] [Finite ι] [Finite κ]
     ((finrank_eq_card_basis c).symm.trans hr) (Set.range Sum.inl)
   refine ⟨e, d.map (LinearEquiv.ofEq _ _ (congrArg (comap f) hp)),
     fun i ↦ (he _).trans (u.sumQuot_inl v i), fun j ↦ ?_, fun i ↦ ?_, fun j ↦ ?_⟩
-  · rw [he]
+  · rw [he, Submodule.mkQ_apply]
     exact u.sumQuot_inr v j
-  · rw [Basis.map_apply]
-    change (d (.inl i) : M) = _
+  · rw [Basis.map_apply, LinearEquiv.coe_ofEq_apply]
     simp [hd]
-  · rw [Basis.map_apply]
-    change (d (.inr j) : M) = _
+  · rw [Basis.map_apply, LinearEquiv.coe_ofEq_apply]
     simp [hd]
 
 end Reduction

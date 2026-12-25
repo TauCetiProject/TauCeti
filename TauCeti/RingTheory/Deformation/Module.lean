@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RingTheory.Deformation.Lift
 
+import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -181,18 +182,10 @@ theorem exists_basis (D : ModuleDeformation ρbar A) :
     rw [Module.finrank_eq_card_chooseBasisIndex, ← Module.finrank_fintype_fun_eq_card (R := k),
       Module.finrank_eq_card_basis (Module.Basis.mk (D.linearIndependent_reduction b) hspan)]
   choose e he using fun i : n ↦ D.surjective_reduction (Pi.single i 1)
-  have hspan' : ⊤ ≤ Submodule.span A.obj.left (Set.range e) := by
-    rw [top_le_iff, ← IsLocalRing.map_mkQ_eq_top, eq_top_iff]
-    rintro q -
-    obtain ⟨v, rfl⟩ := Submodule.mkQ_surjective _ q
-    choose a ha using A.augmentation_surjective
-    refine ⟨∑ i, a (D.reduction v i) • e i, Submodule.sum_mem _ fun i _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩), ?_⟩
-    rw [Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq,
-      ← reduction_eq_zero_iff, map_sub, LinearMap.map_sum_smul_eq_of_eq_single D.reduction he,
-      sub_eq_zero]
-    exact funext fun i ↦ ha _
-  exact ⟨basisOfTopLeSpanOfCardEqFinrank e hspan' hcard, fun i ↦ by simp [he]⟩
+  have : RingHomSurjective (A.augmentation : A.obj.left →+* k) := ⟨A.augmentation_surjective⟩
+  obtain ⟨d, hd⟩ := (Pi.basisFun k n).exists_coe_eq_of_ker_le D.reduction
+    (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge D.ker_reduction_le hcard e (by simpa using he)
+  exact ⟨d, by rw [hd]; exact he⟩
 
 /-- In a basis `e` lifting the standard basis of `kⁿ`, the reduction of a vector is the family of
 augmentations of its coordinates. -/
