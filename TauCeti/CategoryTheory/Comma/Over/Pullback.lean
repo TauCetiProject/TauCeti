@@ -74,7 +74,10 @@ base change is its composite with the first pullback projection
 morphisms out of `A` exactly when precomposition with the counit of `Over.map f ⊣ Over.pullback f`
 at `A` is (`CategoryTheory.Over.bijective_pullback_map_iff_bijective_counit_comp`), and two
 morphisms agree after base change along `f` exactly when they agree after precomposition with this
-counit (`CategoryTheory.Over.pullback_map_eq_map_iff_counit_comp_eq`).
+counit (`CategoryTheory.Over.pullback_map_eq_map_iff_counit_comp_eq`). In terms of the underlying
+morphisms, base change along `f` is bijective on morphisms `A ⟶ B` exactly when every morphism from
+the pullback of `A` to `B` over the base extends uniquely to `A`
+(`CategoryTheory.Over.bijective_pullback_map_iff_existsUnique_hom`).
 
 When the slice over `B` is cartesian closed, base change along `f : A ⟶ B` followed by the
 forgetful functor is a left adjoint
@@ -685,6 +688,24 @@ theorem bijective_pullback_map_iff_bijective_counit_comp {X Y : C} (f : X ⟶ Y)
     rw [Function.comp_apply, Adjunction.homEquiv_counit]
     exact ((mapPullbackAdj f).counit.naturality u).symm
   rw [key, (Equiv.bijective _).of_comp_iff']
+
+/-- Base change along `f` is bijective on morphisms `A ⟶ B` over `Y` exactly when every morphism
+over `Y` from the pullback of `A` along `f` to `B` extends uniquely to `A`. -/
+theorem bijective_pullback_map_iff_existsUnique_hom {X Y : C} (f : X ⟶ Y)
+    [HasPullbacksAlong f] (A B : Over Y) :
+    Function.Bijective ((pullback f).map : (A ⟶ B) → _) ↔
+      ∀ v : Limits.pullback A.hom f ⟶ B.left, v ≫ B.hom = pullback.fst _ _ ≫ A.hom →
+        ∃! g : A.left ⟶ B.left, g ≫ B.hom = A.hom ∧ pullback.fst _ _ ≫ g = v := by
+  rw [bijective_pullback_map_iff_bijective_counit_comp, Function.bijective_iff_existsUnique]
+  refine ⟨fun H v hv ↦ ?_, fun H v ↦ ?_⟩
+  · obtain ⟨g, hg, huniq⟩ := H (Over.homMk v (hv.trans pullback.condition))
+    refine ⟨g.left, ⟨Over.w g, by simpa using congr($(hg).left)⟩, fun g' hg' ↦ ?_⟩
+    have : Over.homMk g' hg'.1 = g := huniq _ (by ext1; simpa using hg'.2)
+    exact congr($(this).left)
+  · obtain ⟨g, ⟨hg, hgv⟩, huniq⟩ := H v.left ((Over.w v).trans pullback.condition.symm)
+    refine ⟨Over.homMk g hg, by ext1; simpa using hgv, fun g' hg' ↦ ?_⟩
+    ext1
+    exact huniq g'.left ⟨Over.w g', by simpa using congr($(hg').left)⟩
 
 /-- Two morphisms `A ⟶ B` agree after base change along `f` exactly when they agree after
 precomposition with the counit `(Over.map f).obj ((Over.pullback f).obj A) ⟶ A` of

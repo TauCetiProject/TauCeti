@@ -17,6 +17,11 @@ If a map `r : W ⟶ pullback f₁ f₂` has components `u` and `v`, and a map `l
 (`CategoryTheory.Limits.comp_eq_of_comp_eq_pullback_lift`). This extracts both components of a
 lifting problem into a pullback in one step.
 
+For a morphism `i : Y' ⟶ Y` over a monomorphism `ι : S' ⟶ S` through which `E ⟶ S` factors, a
+morphism `g` out of `Y'` which restricts to `v` along `r : Y' ×_{S'} E ⟶ Y ×_S E` agrees with `v` on
+every object mapping compatibly to `Y'` and to `Y ×_S E`
+(`CategoryTheory.Limits.pullback.comp_eq_comp_of_comp_fst_eq`).
+
 For a pullback square, `CategoryTheory.IsPullback.isIso_pullbackLift` shows that the canonical
 lift from its vertex to the chosen pullback is an isomorphism.
 
@@ -51,6 +56,26 @@ theorem comp_eq_of_comp_eq_pullback_lift {P W Y₁ Y₂ Z : C} {f₁ : Y₁ ⟶ 
     l ≫ u = b₁ ∧ l ≫ v = b₂ :=
   ⟨by rw [← hu, ← Category.assoc, h, pullback.lift_fst],
     by rw [← hv, ← Category.assoc, h, pullback.lift_snd]⟩
+
+/-- Let `i : Y' ⟶ Y` lie over a monomorphism `ι : S' ⟶ S` through which `j : E ⟶ S` factors as
+`j' ≫ ι = j`, and let `r : Y' ×_{S'} E ⟶ Y ×_S E` be the induced morphism. If `g : Y' ⟶ Z` restricts
+to `r ≫ v` on `Y' ×_{S'} E`, then `g` and `v : Y ×_S E ⟶ Z` agree on every object `T` mapping
+compatibly to `Y'` and to `Y ×_S E`. -/
+theorem pullback.comp_eq_comp_of_comp_fst_eq {S S' Y Y' E Z T : C} {f : Y ⟶ S} {j : E ⟶ S}
+    {f' : Y' ⟶ S'} {j' : E ⟶ S'} [HasPullback f j] [HasPullback f' j'] {ι : S' ⟶ S} [Mono ι]
+    {i : Y' ⟶ Y} (hj : j' ≫ ι = j) (hi : i ≫ f = f' ≫ ι) {r : pullback f' j' ⟶ pullback f j}
+    (hr₁ : r ≫ pullback.fst f j = pullback.fst f' j' ≫ i)
+    (hr₂ : r ≫ pullback.snd f j = pullback.snd f' j') {g : Y' ⟶ Z} {v : pullback f j ⟶ Z}
+    (hg : pullback.fst f' j' ≫ g = r ≫ v) {b : T ⟶ Y'} {c : T ⟶ pullback f j}
+    (hbc : c ≫ pullback.fst f j = b ≫ i) : b ≫ g = c ≫ v := by
+  let d : T ⟶ pullback f' j' := pullback.lift b (c ≫ pullback.snd f j) (by
+    rw [← cancel_mono ι, Category.assoc, ← hi, ← reassoc_of% hbc, pullback.condition,
+      Category.assoc, Category.assoc, hj])
+  have hd : d ≫ r = c := by
+    apply pullback.hom_ext
+    · rw [Category.assoc, hr₁, pullback.lift_fst_assoc, hbc]
+    · rw [Category.assoc, hr₂, pullback.lift_snd]
+  rw [← hd, Category.assoc, ← hg, pullback.lift_fst_assoc]
 
 /-- The comparison from a pullback square to the chosen pullback is an isomorphism. -/
 theorem _root_.CategoryTheory.IsPullback.isIso_pullbackLift {P X Y Z : C}
