@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 
@@ -84,8 +85,7 @@ theorem re_exp_div_one_sub_exp_sq_le {t θ : ℝ} (ht0 : 0 < t) (ht : t ≤ 1 / 
     ring
   have hA := (re_le_norm _).trans (norm_inv_one_sub_exp_le ht0 ht hθ1 hθ2)
   have hB : 0 ≤ ((1 + q)⁻¹).re := by
-    rw [inv_re]
-    refine div_nonneg ?_ (normSq_nonneg _)
+    refine inv_re_nonneg.2 ?_
     have := neg_le_of_abs_le ((abs_re_le_norm q).trans hq1.le)
     simp only [add_re, one_re]
     linarith
