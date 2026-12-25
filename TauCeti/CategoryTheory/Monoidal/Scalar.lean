@@ -145,14 +145,14 @@ theorem scalarRightHom_naturality (r : End (𝟙_ C)) {X Y : C} (f : X ⟶ Y) :
   rw [← rightUnitor_naturality, whisker_exchange_assoc, rightUnitor_inv_naturality_assoc]
 
 /-- A scalar acts on a tensor product through its action on the right factor. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 theorem whiskerLeft_scalarRightHom (r : End (𝟙_ C)) (X Y : C) :
     X ◁ (scalarRightHom Y r).asHom = (scalarRightHom (X ⊗ Y) r).asHom := by
   simp [scalarRightHom_apply_asHom]
 
 /-- In a braided category, a scalar acts on a tensor product through its action on the left
 factor. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 theorem scalarRightHom_whiskerRight [BraidedCategory C] (r : End (𝟙_ C)) (X Y : C) :
     (scalarRightHom X r).asHom ▷ Y = (scalarRightHom (X ⊗ Y) r).asHom := by
   rw [← cancel_mono (β_ X Y).hom, BraidedCategory.braiding_naturality_left,
