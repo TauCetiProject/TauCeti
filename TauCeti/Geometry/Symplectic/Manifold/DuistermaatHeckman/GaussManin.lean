@@ -50,8 +50,15 @@ so `Θ_e^*` and `Θ_{e'}^*` both equal the map induced by this common starting m
 Neither closedness nor nondegeneracy of `σ`, nor compactness of `M`, is used, and the presentation
 of the level `μ⁻¹(c₀)` plays no role beyond the common starting map of the two homotopies.
 
+The pushing step uses neither freeness nor properness of the actions on `P₀` and `P₁`
+(`TauCeti.SmoothTwoForm.IsMomentMap.exists_equivariant_homotopies_of_level_homotopies`), so it also
+applies to locally free levels, whose reduced spaces are orbifolds.
+
 ## Main results
 
+* `TauCeti.SmoothTwoForm.IsMomentMap.exists_equivariant_homotopies_of_level_homotopies`: the ends
+  of two level homotopies with the same starting map are equivariantly homotopic inside the end
+  level to one and the same map.
 * `TauCeti.SmoothTwoForm.IsMomentMap.equivOfDiffeomorph_orbitRelQuotientDiffeomorph_eq`: two
   level transports with the same starting map induce the same isomorphism between the de Rham
   cohomology groups of the reduced spaces.
@@ -123,7 +130,46 @@ private theorem exists_lift_flow_comp_homotopy {ψ : Flow ℝ M}
 variable [FiniteDimensional ℝ E] [LieGroup I ∞ G] [CompactSpace G] [T2Space G]
   [FiniteDimensional ℝ F] [IsManifold J ∞ M] [T2Space M] [BoundarylessManifold J M]
   [SigmaCompactSpace M] [ContMDiffSMul I J ∞ G M] {σ : SmoothTwoForm J M}
-  [FiniteDimensional ℝ E'] [I'.Boundaryless]
+
+/-- **Two level homotopies can be pushed into the end level.** Let a compact Lie group `G` act
+smoothly on `M` with a `G`-invariant moment map `μ`, proper when read in a basis `b` of `𝔤`, and
+let `dμ_x` be surjective wherever `μ x` lies on the segment from `c₀` to `c₁`. Let `i₁ : P₁ → M` be
+a `G`-equivariant smooth embedding whose image contains the level `μ⁻¹(c₁)`. The action of `G` on
+`P₀` and `P₁` need not be free or proper.
+
+Let `Φ, Φ' : P₀ × [0, 1] → M` be smooth `G`-equivariant homotopies along which `μ` moves linearly
+from `c₀` to `c₁`, starting at the same map and ending at `i₁ ∘ f` and `i₁ ∘ f'`. Then `f` and `f'`
+are the ends of smooth `G`-equivariant homotopies `L, L' : P₀ × [0, 1] → P₁` starting at the same
+map `P₀ → P₁`. -/
+theorem exists_equivariant_homotopies_of_level_homotopies
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ)
+    (hμG : ∀ (g : G) x, μ (g • x) = μ x) {ι : Type*} [Finite ι]
+    (b : Module.Basis ι ℝ (GroupLieAlgebra I G)) (hμp : IsProperMap fun x i ↦ μ x (b i))
+    (hreg : ∀ x, μ x ∈ segment ℝ c₀ c₁ → Surjective (h.differential x))
+    {i₁ : P₁ → M} (hi₁ : Manifold.IsSmoothEmbedding I' J ∞ i₁)
+    (hi₁G : ∀ (g : G) p, i₁ (g • p) = g • i₁ p) (hi₁μ : μ ⁻¹' {c₁} ⊆ range i₁)
+    {f f' : P₀ → P₁} {Φ Φ' : P₀ × Icc (0 : ℝ) 1 → M}
+    (hΦ : ContMDiff (I'.prod (𝓡∂ 1)) J ∞ Φ) (hΦ' : ContMDiff (I'.prod (𝓡∂ 1)) J ∞ Φ')
+    (hΦμ : ∀ p t, μ (Φ (p, t)) = c₀ + (t : ℝ) • (c₁ - c₀))
+    (hΦ'μ : ∀ p t, μ (Φ' (p, t)) = c₀ + (t : ℝ) • (c₁ - c₀))
+    (hΦG : ∀ (g : G) p t, Φ (g • p, t) = g • Φ (p, t))
+    (hΦ'G : ∀ (g : G) p t, Φ' (g • p, t) = g • Φ' (p, t)) (hΦ₀ : ∀ p, Φ' (p, 0) = Φ (p, 0))
+    (hΦ₁ : ∀ p, Φ (p, 1) = i₁ (f p)) (hΦ'₁ : ∀ p, Φ' (p, 1) = i₁ (f' p)) :
+    ∃ L L' : P₀ × Icc (0 : ℝ) 1 → P₁,
+      (ContMDiff (I'.prod (𝓡∂ 1)) I' ∞ L ∧ ContMDiff (I'.prod (𝓡∂ 1)) I' ∞ L') ∧
+      ((∀ (g : G) p t, L (g • p, t) = g • L (p, t)) ∧
+        ∀ (g : G) p t, L' (g • p, t) = g • L' (p, t)) ∧
+      (∀ p, L' (p, 0) = L (p, 0)) ∧ (∀ p, L (p, 1) = f p) ∧ ∀ p, L' (p, 1) = f' p := by
+  obtain ⟨ψ, hψ, hψμ, hψG⟩ := h.exists_equivariant_flow_apply_eq_add_smul hμG b hμp hreg
+  obtain ⟨L, hL, hLG, hL₀, hL₁⟩ :=
+    exists_lift_flow_comp_homotopy hψ hψμ hψG hi₁ hi₁G hi₁μ hΦ hΦμ hΦG hΦ₁
+  obtain ⟨L', hL', hL'G, hL'₀, hL'₁⟩ :=
+    exists_lift_flow_comp_homotopy hψ hψμ hψG hi₁ hi₁G hi₁μ hΦ' hΦ'μ hΦ'G hΦ'₁
+  -- `L (·, 0)` and `L' (·, 0)` agree because `i₁` is injective and `Φ`, `Φ'` start at the same map.
+  exact ⟨L, L', ⟨hL, hL'⟩, ⟨hLG, hL'G⟩,
+    fun p ↦ hi₁.isEmbedding.injective (by rw [hL'₀, hΦ₀, hL₀]), hL₁, hL'₁⟩
+
+variable [FiniteDimensional ℝ E'] [I'.Boundaryless]
   [IsManifold I' ∞ P₀] [ContMDiffSMul I I' ∞ G P₀] [ProperSMul G P₀] [IsCancelSMul G P₀]
   [IsManifold I' ∞ P₁] [ContMDiffSMul I I' ∞ G P₁] [ProperSMul G P₁] [IsCancelSMul G P₁]
 
@@ -163,17 +209,12 @@ theorem equivOfDiffeomorph_orbitRelQuotientDiffeomorph_eq
         (orbitRelQuotientDiffeomorph I I le_rfl (MulEquiv.refl G) e' he') k := by
   let _ := orbitRelQuotientChartedSpace I G I' P₀
   let _ := orbitRelQuotientChartedSpace I G I' P₁
-  obtain ⟨ψ, hψ, hψμ, hψG⟩ := h.exists_equivariant_flow_apply_eq_add_smul hμG b hμp hreg
-  obtain ⟨L, hL, hLG, hL₀, hL₁⟩ :=
-    exists_lift_flow_comp_homotopy hψ hψμ hψG hi₁ hi₁G hi₁μ hΦ hΦμ hΦG hΦ₁
-  obtain ⟨L', hL', hL'G, hL'₀, hL'₁⟩ :=
-    exists_lift_flow_comp_homotopy hψ hψμ hψG hi₁ hi₁G hi₁μ hΦ' hΦ'μ hΦ'G hΦ'₁
-  -- Both homotopies start at `f₀ := L (·, 0)`: `L' (·, 0)` agrees with it because `i₁` is
-  -- injective and `Φ`, `Φ'` start at the same map.
+  obtain ⟨L, L', ⟨hL, hL'⟩, ⟨hLG, hL'G⟩, hL'L, hL₁, hL'₁⟩ :=
+    h.exists_equivariant_homotopies_of_level_homotopies hμG b hμp hreg hi₁ hi₁G hi₁μ hΦ hΦ' hΦμ
+      hΦ'μ hΦG hΦ'G hΦ₀ hΦ₁ hΦ'₁
+  -- Both homotopies start at `f₀ := L (·, 0)`.
   let f₀ : P₀ →ₑ[MulEquiv.refl G] P₁ := ⟨fun p ↦ L (p, 0), fun g p ↦ hLG g p 0⟩
   have hf₀ : ContMDiff I' I' ∞ f₀ := hL.comp (contMDiff_id.prodMk contMDiff_const)
-  have hL'L (p : P₀) : L' (p, 0) = L (p, 0) :=
-    hi₁.isEmbedding.injective (by rw [hL'₀, hΦ₀, hL₀])
   refine LinearEquiv.toLinearMap_injective ?_
   rw [deRhamCohomology_equivOfDiffeomorph_orbitRelQuotientDiffeomorph_eq_map_of_homotopy
       (I := I) (I₂ := I) _ e he hf₀ hL hLG (fun _ ↦ rfl) hL₁ k,

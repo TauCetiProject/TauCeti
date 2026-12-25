@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 public import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.TransportationDistance.Basic
 public import TauCeti.Topology.MetricSpace.Thickening
+import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric.Coupling
 
 /-!
 # The Gromov–Prokhorov distance
@@ -453,10 +454,11 @@ theorem levyProkhorovEDist_map_inl_inr_le_of_isCoupling
     (hf : IsMetricCoupling f) (hπ : IsCoupling π μ ν)
     (h : π {z | δ ≤ f z.1 z.2} ≤ δ) :
     letI := hf.pseudoEMetricSpace
-    levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) ≤ δ :=
-  levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling hf
-    (fun _ ↦ hπ.measure_le_of_measure_setOf_le h)
-    (fun _ ↦ hπ.measure_le_of_measure_setOf_le_right h)
+    levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) ≤ δ := by
+  let := hf.pseudoEMetricSpace
+  refine (hπ.map measurable_inl measurable_inr).levyProkhorovEDist_le_of_measure_setOf_le ?_
+  rw [(MeasurableEmbedding.inl.prodMap MeasurableEmbedding.inr).map_apply]
+  simpa [hf.pseudoEMetricSpace_edist_inl_inr] using h
 
 /-- **Couplings bound the Gromov–Prokhorov distance.** If, for a metric coupling `f`, some coupling
 of the measures gives mass at most `δ` to the pairs at cross distance at least `δ`, then the
