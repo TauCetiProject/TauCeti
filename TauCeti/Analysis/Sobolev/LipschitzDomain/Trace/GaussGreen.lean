@@ -12,7 +12,6 @@ import TauCeti.Analysis.BoundedVariation.LipschitzDomain.OuterUnitNormal
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
-import TauCeti.Analysis.Sobolev.LipschitzDomain.Coordinates
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.IntegrationByParts
@@ -95,7 +94,8 @@ private theorem W1p.setIntegral_trace_fderiv_mul_value_add_inner_gradient_of_has
   have hR := (W1p.frontierTraceOfIsLipschitzDomain (mu := volume) hp hΩ hb
     ).continuous_integral_apply_mul (g := fun x ↦ ⟪φ x, (Ω : Set F).outerUnitNormal x⟫_ℝ) (by
       have : IsFiniteMeasure ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (Ω : Set F))) :=
-        ⟨by simpa using hΩ.euclideanSpace.euclideanHausdorffMeasure_frontier_lt_top hb⟩
+        isFiniteMeasure_restrict.2 (hΩ.euclideanHausdorffMeasure_frontier_lt_top
+          (hb.closure.subset frontier_subset_closure)).ne
       obtain ⟨C, hC⟩ := hφ.continuous.bounded_above_of_compact_support hφc
       refine .of_bound (hφ.continuous.aestronglyMeasurable.inner
         hΩ.aestronglyMeasurable_outerUnitNormal) C ?_

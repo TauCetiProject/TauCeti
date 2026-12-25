@@ -11,7 +11,6 @@ import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Perimeter
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
-import TauCeti.Analysis.Sobolev.LipschitzDomain.Coordinates
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 
 /-!
@@ -143,7 +142,7 @@ theorem ae_outerUnitNormal_eq_outerNormal (hΩ : Ω.IsLipschitzDomain E) (μ : M
     [μ.IsAddHaarMeasure] (U : Opens F) :
     ∀ᵐ x ∂μHE[finrank ℝ F - 1].restrict (frontier Ω ∩ U),
       Ω.outerUnitNormal x = outerNormal μ U Ω x := by
-  have hred := (hΩ.euclideanSpace.frontier_inter_ae_eq_reducedBoundary (μ := μ) U).mem_iff
+  have hred := (hΩ.frontier_inter_ae_eq_reducedBoundary (μ := μ) U).mem_iff
   filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_left
       hΩ.ae_exists_isLipschitzChartWith_differentiableAt,
     ae_restrict_mem (isClosed_frontier.measurableSet.inter U.isOpen.measurableSet),
@@ -176,7 +175,7 @@ theorem setIntegral_trace_fderiv_eq_setIntegral_inner_outerUnitNormal
     ∫ x in Ω, LinearMap.trace ℝ F (fderiv ℝ φ x : F →ₗ[ℝ] F) =
       ∫ x in frontier Ω, ⟪φ x, Ω.outerUnitNormal x⟫ ∂μHE[finrank ℝ F - 1] := by
   have h := hΩ.ae_outerUnitNormal_eq_outerNormal volume ⊤
-  have hdiv := hΩ.euclideanSpace.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal ⊤ hφ hφc
+  have hdiv := hΩ.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal ⊤ hφ hφc
     (subset_univ _)
   rw [Opens.coe_top, inter_univ] at h hdiv
   rw [hdiv]
@@ -195,8 +194,7 @@ theorem setIntegral_trace_fderiv_eq_setIntegral_inner_outerUnitNormal_of_isBound
       ∫ x in frontier Ω, ⟪φ x, Ω.outerUnitNormal x⟫ ∂μHE[finrank ℝ F - 1] := by
   have h := hΩ.ae_outerUnitNormal_eq_outerNormal volume ⊤
   rw [Opens.coe_top, inter_univ] at h
-  rw [hΩ.euclideanSpace.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded
-    hb hφ]
+  rw [hΩ.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded hb hφ]
   exact integral_congr_ae (h.mono fun x hx ↦ by simp only [hx])
 
 end Set.IsLipschitzDomain
