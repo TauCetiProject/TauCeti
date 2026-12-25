@@ -140,8 +140,10 @@ theorem IsInnerStationary.continuousAt_autocov_zero_iff (hX : IsInnerStationary 
     ContinuousAt (autocov X) 0 ↔ ContinuousAt X 0 := by
   refine ⟨fun h => ?_, fun h => (hX.continuous_of_continuousAt_zero h).autocov.continuousAt⟩
   have hsq (τ : ℝ) : ‖X τ - X 0‖ ^ 2 = 2 * (autocov X 0 - autocov X τ).re := by
-    rw [norm_sub_rev, norm_sub_sq (𝕜 := ℂ), hX.norm_apply_eq τ, ← autocov_def, autocov_zero,
-      sub_re, ← ofReal_pow, ofReal_re, RCLike.re_eq_complex_re]
+    have h0 : (autocov X 0).re = ‖X 0‖ ^ 2 := by simp [← ofReal_pow]
+    have h := norm_sub_sq (𝕜 := ℂ) (X 0) (X τ)
+    rw [hX.norm_apply_eq τ, ← autocov_def, RCLike.re_eq_complex_re] at h
+    rw [norm_sub_rev, h, sub_re, h0]
     ring
   have hlim : Filter.Tendsto (fun τ => 2 * (autocov X 0 - autocov X τ).re) (nhds 0) (nhds 0) := by
     simpa using (continuous_re.tendsto _).comp (h.tendsto.const_sub (autocov X 0)) |>.const_mul 2

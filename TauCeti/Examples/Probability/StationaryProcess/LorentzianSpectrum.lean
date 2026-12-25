@@ -76,10 +76,9 @@ theorem tendsto_periodogram_of_autocov_eq_exp [CompleteSpace E] (hα : 0 < α)
     (hX : autocov X = fun τ ↦ ((σ ^ 2 * Real.exp (-(α * |τ|)) : ℝ) : ℂ)) (ξ : ℝ) :
     Tendsto (fun T ↦ periodogram X T ξ) atTop
       (𝓝 (2 * α * σ ^ 2 / (α ^ 2 + (2 * π * ξ) ^ 2))) := by
-  have h := hs.tendsto_periodogram (continuousAt_of_autocov_eq_exp hs hX)
-    (integrable_autocov_of_exp hα hX) ξ
-  rw [fourier_autocov_of_exp hα hX] at h
-  exact tendsto_ofReal_iff.1 h
+  simpa only [fourier_autocov_of_exp hα hX, ofReal_re] using
+    hs.tendsto_periodogram (continuousAt_of_autocov_eq_exp hs hX)
+      (integrable_autocov_of_exp hα hX) ξ
 
 end
 
@@ -100,10 +99,9 @@ theorem autocov_expLp_cauchyMeasure (α : ℝ≥0) :
     ring
   · rw [abs_mul, abs_of_pos Real.two_pi_pos]
     push_cast
+    simp only [mul_zero, zero_mul, zero_sub, NNReal.coe_real_pi]
     congr 1
     field_simp
-    simp only [mul_zero, zero_mul, zero_sub, NNReal.coe_real_pi]
-    ring
 
 -- The hypotheses of the two theorems above are satisfied by this family, with `σ = 1`.
 example {α : ℝ≥0} (hα : 0 < α) (ξ : ℝ) :

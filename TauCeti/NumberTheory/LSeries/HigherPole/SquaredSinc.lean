@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Sinc
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import Mathlib.Analysis.Convolution
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Hat
@@ -48,6 +49,8 @@ controlled by boundary values of a Laplace transform on a compact segment only.
 * `squaredSinc_nonneg`, `squaredSinc_le`, `abs_squaredSinc_le`, `continuous_squaredSinc`,
   `integrable_squaredSinc`: positivity, the bounds `K_λ ≤ λ / π` and `|K_λ| ≤ |λ| / π`,
   continuity and integrability.
+* `integrable_squaredSinc_sub_prod`: joint integrability of the translates `K_λ(w - v)` in
+  `(v, w)`, for Lebesgue measure in `v` and a finite measure in `w`.
 * `squaredSinc_neg_left`, `squaredSinc_abs_left`, `squaredSinc_neg_right`: oddness in the
   bandwidth, the absolute-bandwidth formula `K_{|λ|} = |K_λ|`, and evenness in the kernel argument.
 * `squaredSinc_intCast_mul_pi_div`, `squaredSinc_pi_div`: `K_λ` vanishes at the nonzero multiples
@@ -192,6 +195,15 @@ theorem integrable_squaredSinc (ell : ℝ) : Integrable (squaredSinc ell) := by
     exact integrable_zero _ _ _
   rw [funext (squaredSinc_def ell)]
   exact (integrable_sinc_sq.comp_mul_left' hell).const_mul _
+
+/-- The translates `v ↦ K_λ(w - v)` of the kernel are jointly integrable in `(v, w)` when `w` is
+integrated against a finite measure. -/
+theorem integrable_squaredSinc_sub_prod (ν : Measure ℝ) [IsFiniteMeasure ν] (ell : ℝ) :
+    Integrable (fun p : ℝ × ℝ ↦ squaredSinc ell (p.2 - p.1)) (volume.prod ν) := by
+  have h := (integrable_const (μ := ν) (1 : ℝ)).convolution_integrand (ContinuousLinearMap.mul ℝ ℝ)
+    (integrable_squaredSinc ell)
+  refine h.congr (ae_of_all _ fun p ↦ ?_)
+  simp [← squaredSinc_neg_right ell (p.2 - p.1)]
 
 /-- **The kernel has total mass one.** -/
 theorem squaredSinc_mass (hell : 0 < ell) : ∫ v, squaredSinc ell v = 1 := by

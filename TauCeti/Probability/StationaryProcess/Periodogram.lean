@@ -215,14 +215,6 @@ theorem periodogram_eq_integral_squaredSinc (hX : IsInnerStationary ℂ X)
 
 /-! ### The periodogram as a function of the frequency -/
 
-/-- Translates of the Fejér kernel are jointly integrable for a finite measure of frequencies. -/
-private theorem integrable_squaredSinc_sub_prod (ν : Measure ℝ) [IsFiniteMeasure ν] (ell : ℝ) :
-    Integrable (fun p : ℝ × ℝ ↦ squaredSinc ell (p.2 - p.1)) (volume.prod ν) := by
-  refine (integrable_prod_iff' (Continuous.aestronglyMeasurable (by fun_prop))).2
-    ⟨ae_of_all _ fun η ↦ (integrable_squaredSinc ell).comp_sub_left η, ?_⟩
-  simp only [integral_sub_left_eq_self fun v ↦ ‖squaredSinc ell v‖]
-  exact integrable_const _
-
 /-- The periodogram is an integrable function of the frequency. -/
 theorem integrable_periodogram (hX : IsInnerStationary ℂ X) (hc : ContinuousAt X 0) (T : ℝ) :
     Integrable (periodogram X T) := by

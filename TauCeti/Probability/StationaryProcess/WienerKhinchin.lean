@@ -168,10 +168,11 @@ theorem tendsto_withDensity_periodogram (hX : IsInnerStationary ℂ X) (hc : Con
 
 /-- **The Wiener–Khinchin theorem, pointwise form.** If the autocovariance `C` of a stationary
 family continuous at `0` is integrable, the periodogram converges at every frequency `ξ` to the
-spectral density `𝓕 C ξ` as the observation window grows. -/
+spectral density `𝓕 C ξ`, which is real by `TauCeti.IsInnerStationary.fourier_autocov_eq_re`, as the
+observation window grows. -/
 theorem tendsto_periodogram (hX : IsInnerStationary ℂ X) (hc : ContinuousAt X 0)
     (hC : Integrable (autocov X)) (ξ : ℝ) :
-    Tendsto (fun T ↦ (periodogram X T ξ : ℂ)) atTop (𝓝 (𝓕 (autocov X) ξ)) := by
+    Tendsto (fun T ↦ periodogram X T ξ) atTop (𝓝 (𝓕 (autocov X) ξ).re) := by
   have hlim : Tendsto
       (fun T ↦ 𝓕 (fun τ : ℝ ↦ ((max 0 (1 - |τ| / T) : ℝ) : ℂ) * autocov X τ) ξ) atTop
       (𝓝 (𝓕 (autocov X) ξ)) := by
@@ -193,6 +194,7 @@ theorem tendsto_periodogram (hX : IsInnerStationary ℂ X) (hc : ContinuousAt X 
         simpa using (tendsto_const_nhds (x := (0 : ℝ))).max h
       simpa using ((continuous_ofReal.tendsto _).comp hw).mul_const (autocov X τ) |>.const_smul
         (cexp (↑(-2 * π * τ * ξ) * I))
+  rw [← tendsto_ofReal_iff, ← hX.fourier_autocov_eq_re]
   refine hlim.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with T hT
   exact (hX.periodogram_eq_fourier hc hT ξ).symm
