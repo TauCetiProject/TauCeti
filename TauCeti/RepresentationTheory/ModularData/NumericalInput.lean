@@ -95,6 +95,13 @@ theorem chargeMatrix_eq_one_iff : a.chargeMatrix = 1 ↔ a.dual = 1 := by
   rw [chargeMatrix_apply, Matrix.one_apply] at this
   simpa using this
 
+/-- For an involutive duality the charge conjugation matrix squares to the identity. -/
+theorem chargeMatrix_mul_self (h : Function.Involutive a.dual) :
+    a.chargeMatrix * a.chargeMatrix = 1 := by
+  have h1 : a.dual * a.dual = 1 := Equiv.ext h
+  rw [chargeMatrix, transpose_permMatrix, inv_eq_of_mul_eq_one_right h1, ← permMatrix_mul, h1,
+    permMatrix_one]
+
 variable [NeZero r]
 
 /-- The dimensions `d i = S 0 i`: the unit row of the raw `S`-matrix. -/
