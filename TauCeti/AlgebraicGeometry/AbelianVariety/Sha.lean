@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Exponent
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Galois
 public import TauCeti.NumberTheory.NumberField.Global.Places.Completion
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TateShafarevich
@@ -24,7 +26,10 @@ two agree because `H¹(K_v, A(Kˢ)) → H¹(K_v, A(K_vˢ))` is an isomorphism, w
 see Milne, *Arithmetic Duality Theorems*, I, Remark 3.10.
 
 A homomorphism `A ⟶ B` induces `Sha(A/K) → Sha(B/K)`, functorially and additively in the
-homomorphism, and `[n]` induces multiplication by `n`.
+homomorphism, and `[n]` induces multiplication by `n`. Consequently, if `ψ ∘ φ = [n]` then the
+kernel of `φ_*` is killed by `n`, so periods can be bounded along `φ`: if `e` kills `Sha(B/K)` then
+`n * e` kills `Sha(A/K)`. Every isogeny `φ` has such a `ψ`, with `n` its degree, so if `Sha(B/K)`
+has finite exponent and `φ : A ⟶ B` is an isogeny, then `Sha(A/K)` has finite exponent.
 
 ## Main definitions
 
@@ -38,10 +43,16 @@ homomorphism, and `[n]` induces multiplication by `n`.
   cohomology groups.
 * `AbelianVariety.uniqueShaTrivial`: the trivial abelian variety has `Sha = 0`.
 * `AbelianVariety.shaMap_mulBy`: `[n]` acts on `Sha(A/K)` as multiplication by `n`.
+* `AbelianVariety.ker_shaMap_le_torsionBy`: if `φ ≫ ψ = [n]`, the kernel of `φ_*` is killed by
+  `n`; `AbelianVariety.ker_shaMap_le_torsionBy_deg`: it is killed by the degree of `φ`.
+* `AbelianVariety.nsmul_sha_eq_zero_of_comp_eq_mulBy` and
+  `AbelianVariety.IsIsogeny.exponentExists_sha`: bounds on the exponent of `Sha(B/K)` give bounds
+  on that of `Sha(A/K)`.
 
 ## References
 
 * J. S. Milne, *Arithmetic Duality Theorems*, I, §3, Remark 3.10, and §6.
+* J. S. Milne, *Abelian Varieties*, version 2.0 (2008), Chapter I, Remark 8.6.
 -/
 
 public section
@@ -108,6 +119,7 @@ theorem shaMap_id : shaMap (𝟙 A) = .id A.sha := by
   exact ContinuousCohomology.tateShafarevichMap_id _ _ _
 
 /-- `Sha` is functorial in the abelian variety. -/
+@[simp]
 theorem shaMap_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
     shaMap (φ ≫ ψ) = (shaMap ψ).comp (shaMap φ) := by
   rw [shaMap, pointRepMap_comp]
@@ -134,6 +146,63 @@ theorem shaMap_mulBy (n : ℤ) (x : A.sha) : shaMap (mulBy A n) x = n • x :=
       TopModuleCat.hom_zsmul, AddSubgroup.coe_zsmul]
     exact congrArg (fun y : continuousCohomology 1 A.pointRep ↦ n • y)
       (ConcreteCategory.id_apply (x : continuousCohomology 1 A.pointRep))
+
+/-- An integer power of a homomorphism, for the pointwise group law, induces the corresponding
+multiple of its map on `Sha`. -/
+@[simp]
+theorem shaMap_zpow (φ : A ⟶ B) (n : ℤ) : shaMap (φ ^ n) = n • shaMap φ := by
+  simpa only [AddMonoidHom.mk'_apply, toMul_zsmul, toMul_ofMul] using
+    map_zsmul (AddMonoidHom.mk' (fun g : Additive (A ⟶ B) ↦ shaMap g.toMul)
+      fun g h ↦ shaMap_mul g.toMul h.toMul) n (Additive.ofMul φ)
+
+/-- The pointwise inverse of a homomorphism induces the negated map on `Sha`. -/
+@[simp]
+theorem shaMap_inv (φ : A ⟶ B) : shaMap φ⁻¹ = -shaMap φ := by
+  rw [← zpow_neg_one, shaMap_zpow, neg_one_zsmul]
+
+/-- If `φ ≫ ψ = [n]`, that is `ψ ∘ φ = [n]`, then `n` kills every class of `Sha(A/K)` that `φ_*`
+sends to zero. -/
+theorem zsmul_eq_zero_of_shaMap_eq_zero {φ : A ⟶ B} {ψ : B ⟶ A} {n : ℤ}
+    (h : φ ≫ ψ = mulBy A n) {x : A.sha} (hx : shaMap φ x = 0) : n • x = 0 := by
+  rw [← shaMap_mulBy, ← h, shaMap_comp, AddMonoidHom.comp_apply, hx, map_zero]
+
+/-- If `φ ≫ ψ = [n]`, the kernel of the map `φ_* : Sha(A/K) → Sha(B/K)` lies in the `n`-torsion of
+`Sha(A/K)`. -/
+theorem ker_shaMap_le_torsionBy {φ : A ⟶ B} {ψ : B ⟶ A} {n : ℤ} (h : φ ≫ ψ = mulBy A n) :
+    (shaMap φ).ker ≤ AddSubgroup.torsionBy A.sha n := fun _ hx ↦
+  (Submodule.mem_torsionBy_iff _ _).mpr (zsmul_eq_zero_of_shaMap_eq_zero h hx)
+
+/-- If `φ ≫ ψ = [n]` and `e` kills `Sha(B/K)`, then `n * e` kills `Sha(A/K)`. -/
+theorem nsmul_sha_eq_zero_of_comp_eq_mulBy {φ : A ⟶ B} {ψ : B ⟶ A} {n : ℕ}
+    (h : φ ≫ ψ = mulBy A n) {e : ℕ} (he : ∀ y : B.sha, e • y = 0) (x : A.sha) :
+    (n * e) • x = 0 := by
+  have hx : shaMap φ (e • x) = 0 := by rw [map_nsmul, he]
+  rw [mul_nsmul', ← natCast_zsmul, zsmul_eq_zero_of_shaMap_eq_zero h hx]
+
+/-- If `φ ≫ ψ = [n]` for some `n ≠ 0` and `Sha(B/K)` has finite exponent, so does `Sha(A/K)`. -/
+theorem exponentExists_sha_of_comp_eq_mulBy {φ : A ⟶ B} {ψ : B ⟶ A} {n : ℕ} (hn : n ≠ 0)
+    (h : φ ≫ ψ = mulBy A n) (hB : AddMonoid.ExponentExists B.sha) :
+    AddMonoid.ExponentExists A.sha := by
+  obtain ⟨e, he, hBe⟩ := hB
+  exact ⟨n * e, Nat.mul_pos (Nat.pos_of_ne_zero hn) he,
+    nsmul_sha_eq_zero_of_comp_eq_mulBy h hBe⟩
+
+/-- The kernel of the map `φ_* : Sha(A/K) → Sha(B/K)` is killed by the degree of `φ`. For an
+isogeny this is the quasi-inverse `ψ` with `φ ≫ ψ = [deg φ]`; any other homomorphism has degree
+zero, and the statement is empty. -/
+theorem ker_shaMap_le_torsionBy_deg (φ : A ⟶ B) :
+    (shaMap φ).ker ≤ AddSubgroup.torsionBy A.sha (deg φ) := by
+  by_cases hφ : IsIsogeny φ
+  · obtain ⟨ψ, h, -⟩ := hφ.exists_comp_eq_mulBy_deg
+    exact ker_shaMap_le_torsionBy h
+  · rw [(deg_eq_zero_iff φ).mpr hφ]
+    exact fun x _ ↦ (Submodule.mem_torsionBy_iff _ _).mpr (zero_smul ℤ x)
+
+/-- If `φ : A ⟶ B` is an isogeny and `Sha(B/K)` has finite exponent, so does `Sha(A/K)`. -/
+theorem IsIsogeny.exponentExists_sha {φ : A ⟶ B} (hφ : IsIsogeny φ)
+    (hB : AddMonoid.ExponentExists B.sha) : AddMonoid.ExponentExists A.sha := by
+  obtain ⟨ψ, h, -⟩ := hφ.exists_comp_eq_mulBy_deg
+  exact exponentExists_sha_of_comp_eq_mulBy (deg_pos hφ).ne' h hB
 
 /-- **The trivial abelian variety has trivial Tate–Shafarevich group.** -/
 instance uniqueShaTrivial : Unique (trivial K).sha where
