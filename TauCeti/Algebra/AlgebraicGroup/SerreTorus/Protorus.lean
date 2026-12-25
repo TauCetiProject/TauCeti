@@ -97,8 +97,7 @@ theorem levelMap_self (L : GaloisCMSubfield (AlgebraicClosure ℚ)) : levelMap L
 @[reassoc (attr := simp)]
 theorem levelMap_comp_levelMap {L L' L'' : GaloisCMSubfield (AlgebraicClosure ℚ)} (h : L ≤ L')
     (h' : L' ≤ L'') : levelMap L L' h ≫ levelMap L' L'' h' = levelMap L L'' (h.trans h') := by
-  rw [levelMap, levelMap, levelMap, ← normMap_comp]
-  exact congr(normMap _ _ $(AlgHom.ext (IntermediateField.inclusion_inclusion h h')))
+  rw [levelMap, levelMap, levelMap, ← normMap_comp, IntermediateField.inclusion_comp_inclusion]
 
 /-- The norm map `S^{L'} → S^L` sends the universal cocharacter attached to `L' ⊆ ℚ^al` to the one
 attached to `L ⊆ ℚ^al`. -/

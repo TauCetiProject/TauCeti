@@ -65,6 +65,7 @@ theorem exists_additiveCharacterMap_eq_of_directLimitι_eq {i : ι}
   simpa only [toMul_additiveCharacterMap_eq_mapGroupLike,
     _root_.CommHopfAlgCat.hom_ofHom] using hj
 
+omit [IsDirectedOrder ι] [Nonempty ι] in
 /-- The geometric character groups of an inverse system of affine groups form a directed system. -/
 instance directedSystem_additiveCharacterGroup :
     DirectedSystem (fun i ↦ additiveCharacterGroup (_root_.CommHopfAlgCat.of k (A i)))

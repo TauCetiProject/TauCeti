@@ -411,6 +411,7 @@ section BaseChange
 
 variable (K : Type*) [CommSemiring K] [Algebra R K]
 
+omit [IsDirectedOrder ι] [Nonempty ι] in
 /-- The scalar extensions `K ⊗ Aᵢ` of a directed system of bialgebras form a directed system. -/
 instance directedSystem_baseChange : DirectedSystem (fun i ↦ K ⊗[R] A i)
     fun i j h ↦ _root_.Bialgebra.TensorProduct.map (BialgHom.id K K) (f i j h) where
