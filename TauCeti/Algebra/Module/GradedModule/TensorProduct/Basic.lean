@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.Algebra.Module.GradedModule.Shift
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 public import TauCeti.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 
 /-!
@@ -50,6 +51,8 @@ degrees. This grading is used by tensor products of differential graded objects 
   span the tensor product.
 * `TauCeti.InternalGrading.piTensorProduct_ext`: linear maps from a finite tensor product agree
   when they agree on pure tensors of homogeneous elements.
+* `TauCeti.InternalGrading.tensorProduct_linearMap_ext`: linear maps on `M ⊗ N` agree if they agree
+  on tensors of homogeneous elements.
 * `LinearMap.IsHomogeneous.tensorProduct`: tensoring homogeneous maps adds their degrees.
 * `TauCeti.InternalGrading.isHomogeneous_assoc`,
   `TauCeti.InternalGrading.isHomogeneous_assoc_symm`, and
@@ -97,6 +100,20 @@ theorem piTensorProduct_ext (G : ∀ i, InternalGrading R (M i) ℤ)
   · exact h
 
 end PiTensorProduct
+
+section Ext
+
+variable {R M N P ι κ : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [AddCommMonoid P] [Module R P] [DecidableEq ι] [DecidableEq κ]
+
+/-- Linear maps on a tensor product of graded modules agree if they agree on tensors of homogeneous
+elements. -/
+theorem tensorProduct_linearMap_ext (G : InternalGrading R M ι) (H : InternalGrading R N κ)
+    {f g : M ⊗[R] N →ₗ[R] P}
+    (h : ∀ p q, ∀ x ∈ G.piece p, ∀ y ∈ H.piece q, f (x ⊗ₜ y) = g (x ⊗ₜ y)) : f = g :=
+  TensorProduct.ext (DirectSum.decompose_lhom_ext₂ G.piece H.piece h)
+
+end Ext
 
 section Pieces
 

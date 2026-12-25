@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
+public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointAction
@@ -46,6 +47,8 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
 * `TauCeti.Comodule.basePointsRepresentation` and
   `TauCeti.Comodule.basePointsRepresentation_apply_eq_tensorComponent`: the action of base-valued
   points on the original comodule, computed by contracting the coefficient leg of the coaction.
+* `TauCeti.Comodule.basePointsRepresentation_eq_convolutionAction`: the same action, read in the
+  convolution algebra of linear functionals on `H`.
 * `TauCeti.Comodule.basePointsRepresentation_apply_of_mem_weightSpace`: base-valued points act on
   a weight vector through the value of the point on its weight.
 * `TauCeti.Comodule.ofConv_zpow_matrixCoefficient_of_mem_eigenspace`: a matrix coefficient
@@ -138,6 +141,13 @@ theorem basePointsRepresentation_apply_eq_tensorComponent
   rw [basePointsRepresentation_apply, endOfPoint_tmul, one_smul, TensorProduct.lid_comm,
     LinearMap.tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
+/-- A base-valued point acts through the convolution action of its underlying linear map. -/
+theorem basePointsRepresentation_eq_convolutionAction (g : WithConv (H →ₐ[R] R)) :
+    basePointsRepresentation (H := H) M g =
+      convolutionAction (R := R) (C := H) (M := M) (toConv g.ofConv.toLinearMap) := by
+  ext m
+  rw [basePointsRepresentation_apply_eq_tensorComponent, convolutionAction_apply, ofConv_toConv]
+
 /-- Every subcomodule is stable under the action of base-valued points. -/
 theorem basePointsRepresentation_mem (N : Subcomodule R H M)
     (g : WithConv (H →ₐ[R] R)) {m : M} (hm : m ∈ N) :
@@ -189,6 +199,15 @@ theorem endOfPoint_mapValue_algebraOfId_tmul
     one_smul, endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation] at h
   rw [AlgHom.mapValue_apply, WithConv.ofConv_toConv, endOfPoint_tmul, ← h]
   simp [TensorProduct.smul_tmul']
+
+/-- A constant algebra-valued point acts by the scalar extension of the base-valued action. -/
+theorem endOfPoint_mapValue_algebraOfId
+    {A : Type*} [CommSemiring A] [Algebra R A] (g : WithConv (H →ₐ[R] R)) :
+    endOfPoint M (AlgHom.mapValue (Algebra.ofId R A) g).ofConv =
+      (basePointsRepresentation (H := H) M g).baseChange A := by
+  refine LinearMap.restrictScalars_injective R (TensorProduct.ext' fun a m ↦ ?_)
+  rw [LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply,
+    endOfPoint_mapValue_algebraOfId_tmul, LinearMap.baseChange_tmul]
 
 /-- Evaluating a matrix coefficient at a base-valued point pairs the functional with the
 point's action on the vector. -/

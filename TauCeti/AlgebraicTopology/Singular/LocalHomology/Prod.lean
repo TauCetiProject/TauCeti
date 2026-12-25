@@ -340,7 +340,11 @@ theorem span_singularHomologyKunnethPair_tmul_eq_top {x : X} {y : Y} {m n : ℕ}
     · infer_instance
     · exact (hX p hp).projective
   have := isIso_singularHomologyKunnethPair_of_projective k (A := ({x}ᶜ : Set (TopCat.of X)))
-    (B := ({y}ᶜ : Set (TopCat.of Y))) isOpen_compl_singleton isOpen_compl_singleton (m + n)
+    (B := ({y}ᶜ : Set (TopCat.of Y)))
+    (isIso_singularHomologyMap_prodExcisionMap_of_isOpen _ _ _
+      (range_ofSubset_map ▸ isOpen_compl_singleton (X := X))
+      (range_ofSubset_map ▸ isOpen_compl_singleton (X := Y)))
+    (m + n)
   have := GradedObject.Monoidal.isIso_ιTensorObj_of_isZero_left _
     (fun q ↦ localHomology (ModuleCat.of k k) ({y} : Set Y) q) hX n (m + n) rfl
   -- The tensor product of the generators generates the tensor product.

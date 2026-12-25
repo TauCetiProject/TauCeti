@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Topology.MetricSpace.Contracting
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.Convex.Cocoercive
@@ -25,10 +26,23 @@ constant `max (1 - η * μ) 0` (`StrongConvexOn.lipschitzWith_gradientStep`), an
 `k` steps by `(max (1 - η * μ) 0) ^ k` times the initial distance. For `0 < μ ≤ K` and
 `η = 2 / (μ + K)`, the factor per step is `(K - μ) / (K + μ)`.
 
+For a `μ`-strongly convex, `K`-smooth `f` and every real step size `η`, the gradient step is
+`max |1 - η * μ| |1 - η * K|`-Lipschitz (`StrongConvexOn.lipschitzWith_gradientStep_max`). For
+`0 < μ ≤ K`, `0 < η` and `η * K < 2` this constant is below `1`, so the gradient step is a
+contraction on the whole range of step sizes below `2 / K`
+(`StrongConvexOn.contractingWith_gradientStep`); its fixed point is the minimizer.
+
+For a `μ`-strongly convex, `K`-smooth `f` with `0 ≤ η` and `η * K ≤ 1`, a gradient step from `x`
+to `y` satisfies the descent inequality
+`2 * η * (f y - f u) ≤ (1 - η * μ) * ‖x - u‖ ^ 2 - ‖y - u‖ ^ 2` for every `u`
+(`StrongConvexOn.mul_apply_gradientStep_sub_le`). It drives the linear rate of Nesterov's
+constant-momentum scheme.
+
 For `0 ≤ μ` and `K`-smooth `f`, `TauCeti.gradientDescent_strongConvex_rate` bounds the
-squared distance to a minimizer under the same step restriction. Its factor per step is
+squared distance to a minimizer for `0 ≤ η` and `η * (μ + K) ≤ 2`. Its factor per step is
 `1 - 2 * η * μ * K / (μ + K)`. It lies in `[0, 1)` when `η`, `μ` and `K` are all positive
-and equals one if any of them vanishes.
+and equals one if any of them vanishes. `TauCeti.sq_le_pow_mul_sq_of_le_toNNReal_pow_mul` derives
+this squared-distance bound from the distance bound.
 
 Two step sizes give the rates in terms of the condition number `κ = K / μ`, which is defined
 for `0 < μ ≤ K`. For `0 ≤ μ ≤ K` with `0 < K`, the step `2 / (μ + K)` gives
@@ -55,6 +69,9 @@ satisfies `η * μ ≤ 1`.
 * H. Karimi, J. Nutini and M. Schmidt, *Linear convergence of gradient and
   proximal-gradient methods under the Polyak–Łojasiewicz condition*, ECML PKDD 2016,
   Theorem 1 (the objective rate at the step `1 / K`).
+* R. Grazzi, L. Franceschi, M. Pontil, S. Salzo, *On the iteration complexity of hypergradient
+  computation*, ICML 2020, Appendix B (the contraction constant `max |1 - η * μ| |1 - η * K|`,
+  stated for twice differentiable functions on `ℝᵈ`).
 * A. S. Dalalyan, *Further and stronger analogy between sampling and optimization: Langevin Monte
   Carlo and gradient descent*, COLT 2017, Lemma 1 (the one-step bound
   `StrongConvexOn.lipschitzWith_sub_smul`).
@@ -81,6 +98,33 @@ theorem _root_.StrongConvexOn.lipschitzWith_gradientStep
   refine hs.lipschitzWith_sub_smul (fun x ↦ ?_) hL hη hηK
   rw [hasFDerivAt_iff_hasGradientAt, InnerProductSpace.toDual_symm_innerSL]
   exact (hf x).hasGradientAt
+
+/-- **The gradient step is Lipschitz, every step size.** For a `μ`-strongly convex, `K`-smooth
+function and every real `η`, the gradient step with step size `η` is
+`max |1 - η * μ| |1 - η * K|`-Lipschitz. The modulus `μ` may be any real number. -/
+theorem _root_.StrongConvexOn.lipschitzWith_gradientStep_max (hs : StrongConvexOn Set.univ μ f)
+    (hf : LipschitzSmoothWith ℝ K f) (η : ℝ) :
+    LipschitzWith (max |1 - η * μ| |1 - η * K|).toNNReal (gradientStep f η) :=
+  LipschitzWith.of_dist_le_mul fun x y ↦ by
+    rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal _ (le_max_of_le_left (abs_nonneg _)),
+      gradientStep_def, gradientStep_def]
+    refine hs.norm_sub_smul_sub_le_max (fun x ↦ ?_) hf.lipschitzWith_gradient η x y
+    rw [hasFDerivAt_iff_hasGradientAt, InnerProductSpace.toDual_symm_innerSL]
+    exact (hf.differentiable x).hasGradientAt
+
+/-- **The gradient step is a contraction.** For a `μ`-strongly convex, `K`-smooth function with
+`0 < μ ≤ K`, and `0 < η` with `η * K < 2`, the gradient step with step size `η` is a contraction
+with constant `max |1 - η * μ| |1 - η * K|`. The constant cannot be improved: for
+`x ↦ (μ * x₁ ^ 2 + K * x₂ ^ 2) / 2` on `ℝ²` the gradient step is linear with eigenvalues
+`1 - η * μ` and `1 - η * K`. -/
+theorem _root_.StrongConvexOn.contractingWith_gradientStep (hs : StrongConvexOn Set.univ μ f)
+    (hf : LipschitzSmoothWith ℝ K f) (hμ : 0 < μ) (hμK : μ ≤ K) (hη : 0 < η) (hηK : η * K < 2) :
+    ContractingWith (max |1 - η * μ| |1 - η * K|).toNNReal (gradientStep f η) := by
+  have hημ : 0 < η * μ := mul_pos hη hμ
+  have hημK : η * μ ≤ η * K := mul_le_mul_of_nonneg_left hμK hη.le
+  refine ⟨?_, hs.lipschitzWith_gradientStep_max hf η⟩
+  rw [Real.toNNReal_lt_one]
+  exact max_lt (abs_lt.2 ⟨by linarith, by linarith⟩) (abs_lt.2 ⟨by linarith, by linarith⟩)
 
 /-- **The descent inequality for a strongly convex function.** Let `f` be globally `K`-smooth and
 `μ`-strongly convex on a set `s` containing `x` and `u`. For `0 ≤ η` with `η * K ≤ 1`, a gradient
@@ -114,6 +158,26 @@ theorem _root_.StrongConvexOn.norm_gradientDescent_sub_le
   simpa only [gradientDescent_def, Function.iterate_fixed hfix, NNReal.coe_pow] using
     lipschitzWith_iff_norm_sub_le.mp (hstep.iterate k) x₀ xstar
 
+/-- **Squaring a contraction bound.** For `0 ≤ μ`, `0 ≤ η` and `η * (μ + K) ≤ 2`, a bound
+`a ≤ (max (1 - η * μ) 0) ^ k * b` with `0 ≤ a` gives the squared bound
+`a ^ 2 ≤ (1 - 2 * η * μ * K / (μ + K)) ^ k * b ^ 2`. This converts the distance rate of a
+`max (1 - η * μ) 0`-Lipschitz step into the squared-distance rate. -/
+theorem sq_le_pow_mul_sq_of_le_toNNReal_pow_mul {a b : ℝ} {k : ℕ} (hμ : 0 ≤ μ) (hη : 0 ≤ η)
+    (hηK : η * (μ + K) ≤ 2) (ha : 0 ≤ a) (h : a ≤ ((1 - η * μ).toNNReal : ℝ) ^ k * b) :
+    a ^ 2 ≤ (1 - 2 * η * μ * K / (μ + K)) ^ k * b ^ 2 := by
+  -- For μ > 0 the difference of the factors is ημ²(2 - η(μ + K)) / (μ + K).
+  have hfactor : (1 - η * μ) ^ 2 ≤ 1 - 2 * η * μ * K / (μ + K) := by
+    rcases hμ.eq_or_lt with rfl | hμ
+    · simp
+    field_simp
+    linear_combination η * μ ^ 2 * hηK
+  refine (pow_le_pow_left₀ ha h 2).trans ?_
+  rw [mul_pow, pow_right_comm]
+  refine mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (sq_nonneg _) ?_ k) (sq_nonneg _)
+  refine le_trans ?_ hfactor
+  rw [sq_le_sq, NNReal.abs_eq]
+  exact Real.coe_toNNReal_le _
+
 /-- For a `μ`-strongly convex, `K`-smooth function with `0 ≤ μ` and minimizer `xstar`,
 gradient descent with `0 ≤ η` and `η * (μ + K) ≤ 2` bounds the squared distance to `xstar`
 by `(1 - 2 * η * μ * K / (μ + K)) ^ k` times the initial squared distance after `k` steps. -/
@@ -124,20 +188,8 @@ theorem gradientDescent_strongConvex_rate
       (1 - 2 * η * μ * K / (μ + K)) ^ k * ‖x₀ - xstar‖ ^ 2 := by
   have hz := ((isMinOn_univ_iff.mpr hmin).isLocalMin Filter.univ_mem).hasGradientAt_eq_zero
     hf.differentiable.differentiableAt.hasGradientAt
-  have hnorm := hs.norm_gradientDescent_sub_le hf.differentiable hf.lipschitzWith_gradient hz hη
-    hηK x₀ k
-  -- For μ > 0 the difference of the factors is ημ²(2 - η(μ + K)) / (μ + K).
-  have hfactor : (1 - η * μ) ^ 2 ≤ 1 - 2 * η * μ * K / (μ + K) := by
-    rcases hμ.eq_or_lt with rfl | hμ
-    · simp
-    field_simp
-    linear_combination η * μ ^ 2 * hηK
-  refine (pow_le_pow_left₀ (norm_nonneg _) hnorm 2).trans ?_
-  rw [mul_pow, pow_right_comm]
-  refine mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (sq_nonneg _) ?_ k) (sq_nonneg _)
-  refine le_trans ?_ hfactor
-  rw [sq_le_sq, NNReal.abs_eq]
-  exact Real.coe_toNNReal_le _
+  exact sq_le_pow_mul_sq_of_le_toNNReal_pow_mul hμ hη hηK (norm_nonneg _)
+    (hs.norm_gradientDescent_sub_le hf.differentiable hf.lipschitzWith_gradient hz hη hηK x₀ k)
 
 /-- **The rate of gradient descent with step `2 / (μ + K)`.** For a `μ`-strongly convex,
 `K`-smooth function with `0 ≤ μ ≤ K`, `0 < K` and minimizer `xstar`, gradient descent with step

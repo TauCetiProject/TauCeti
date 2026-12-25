@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure
+public import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Integrally closed models finite over `k[x]`
@@ -18,7 +19,9 @@ normal affine curve with function field `F`. If `A` is integral over `k[x]` for 
 (`TauCeti.restrictScalars_integralClosure_adjoin_eq_holomorphyRing`).
 
 This identifies `A` with the finite chart of the projective model of `F` built from `x`, and so
-places the affine curve `Spec A` inside the projective model of its function field.
+places the affine curve `Spec A` inside the projective model of its function field. When `A` is
+given as an algebra integral over `k[X]`, the integrality hypothesis for the image of `X` is found
+by instance search (`TauCeti.isIntegral_adjoin_algebraMap_X`).
 
 ## Main results
 

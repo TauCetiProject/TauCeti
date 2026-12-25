@@ -20,12 +20,15 @@ splitting of `V` with frame `k`, and `u` a column of the core of `D`. Let `A` an
 of `V` with frames `ι u` and `(ι u, k)`; so `u` is isotropic. For `f` continuous and left invariant
 under the rational points, this file computes the Fourier coefficient of `f` along `C` at the block
 diagonal matrix `0 ⊕ T`: it is the mean, over the centre of the unipotent radical of `A`, of the
-partial mean `f⁺` along `u`.
+partial mean `f⁺` along `u`. The coefficient is also invariant under the rational points of that
+radical.
 
 ## Main results
 
 * `TauCeti.IsotropicSplitting.centerCoeff_fromBlocks_eq_quotientMean_partialMean`:
   `f_{C, 0 ⊕ T}(g) = mean over z ∈ 𝔸 / E of f⁺(z_A(z) g)`.
+* `TauCeti.IsotropicSplitting.centerCoeff_fromBlocks_adelicUnipotent_map_mul`:
+  `f_{C, 0 ⊕ T}(n g) = f_{C, 0 ⊕ T}(g)` for the rational unipotent elements `n` of `A`.
 
 ## Attribution
 
@@ -33,7 +36,9 @@ The formula is `New.Space.Splitting.borderedCentreCoeff_eq_quotMean` in
 `src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean` of
 leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0), which descends from
 grh-lean (https://github.com/lsernau/grh-lean).
-There `C` is the composite of `A` with a splitting of its core.
+There `C` is the composite of `A` with a splitting of its core. The invariance under rational
+unipotent elements is a step of `New.Space.Splitting.borderedCentreCoeff_radicalElement_mul` in the
+same file.
 -/
 
 public section
@@ -176,6 +181,22 @@ theorem centerCoeff_fromBlocks_eq_quotientMean_partialMean (T : Matrix p p E)
     simpa using hper (z, y) (0, h) (AddSubgroup.mem_prod.mpr ⟨zero_mem _, hh⟩))
     (hcont.comp (continuous_const.prodMk continuous_id))]
   simp only [F, partialMean_def, centerCoeff_def, ← matrixProdTracePairing_apply]
+
+/-- **Invariance under rational unipotent elements.** Let `A` and `C` be splittings of the same
+space with frames `ι u` and `(ι u, k)`. For `f` continuous and left invariant under the rational
+points, the coefficient of `f` along `C` at `0 ⊕ T` is left invariant under the rational unipotent
+elements of `A`, since they act on the frame `(ι u, k)` by unipotent matrices fixing `0 ⊕ T`. -/
+theorem centerCoeff_fromBlocks_adelicUnipotent_map_mul (T : Matrix p p E) (ξ : Matrix n₁ Unit E)
+    (β : Matrix Unit Unit E) (g : adelicUnitaryGroup E s) :
+    C.centerCoeff (fromBlocks 0 0 0 T) f (A.adelicUnipotent hj
+      ((V₁.frame.1 : Matrix n₁ n₁ (InfiniteAdeleRing E))⁻¹ * ξ.map (algebraMap E _),
+        (V₁.frame.2 : Matrix n₁ n₁ 𝔸ᶠ[E])⁻¹ * ξ.map (algebraMap E _))
+      (β.map (algebraMap E _), β.map (algebraMap E _)) * g) =
+        C.centerCoeff (fromBlocks 0 0 0 T) f g := by
+  have hk := D.unipotent_mul_fromCols_of_k_eq hj hA ξ β
+  rw [← hC] at hk
+  rw [A.adelicUnipotent_eq_rationalEmbedding, C.centerCoeff_rationalEmbedding_mul hΓ hf hk]
+  simp [fromBlocks_conjTranspose, fromBlocks_multiply]
 
 end IsotropicSplitting
 

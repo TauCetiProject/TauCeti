@@ -356,20 +356,12 @@ theorem IsSectionClassicalElliptic.hodgeLaplacian_eq_sectionChartSobolevRealizat
     exact (hL.isFormalAdjoint g ⟨_, toLp_mem_domain_hodgeLaplacian (t := t) (hρ := hρ) (b := b)
       (t' := t') (hχ := hχ) (b' := b') (t'' := t'') (hσ := hσ) (b'' := b'') hμ hψ hρψ hφ hχφ hϑ
       hσϑ hP hP' hQ hQ' hPP' hQQ' hm u⟩).symm
-  refine LinearPMap.eq_of_le_of_isFormalAdjoint hL hR ⟨fun g hg ↦ ?_, fun g g' hgg' ↦ ?_⟩
-  · -- Elliptic regularity for weak solutions puts `g` in `H^{2m}(M; F)`.
-    obtain ⟨x, hx⟩ := hΔ.exists_sectionChartSobolevToLpSection_eq_of_forall_inner_eq hμ he' φ t' χ
-      hχ b' hφ hχφ h2m hF hD hDD (hweak ⟨g, hg⟩)
-    exact (mem_domain_sectionChartSobolevRealization_iff hμ he' φ t' χ hχ b' hφ hχφ he' φ t' χ hχ
-      b' hφ hχφ _ h2m).2 ⟨x, hx⟩
-  · -- Both values have the same inner products with the classes of smooth sections.
-    refine (ContMDiffSection.denseRange_toLp (I := 𝓘(ℝ, CoordinateSpace n)) 2 μ
-      ENNReal.ofNat_ne_top).eq_of_inner_left ℂ fun u ↦ ?_
-    have hu := hR g' ⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ
-      he' φ t' χ hχ b' hφ hχφ _ h2m u⟩
-    rw [sectionChartSobolevRealization_toLp hμ he' φ t' χ hχ b' hφ hχφ he' φ t' χ hχ b' hφ hχφ _
-      h2m hD u] at hu
-    rw [hu, ← hgg', hweak]
+  -- By elliptic regularity, weak solutions lie on the graph of the realization of `P P' + Q' Q`.
+  refine LinearPMap.eq_of_le_of_isFormalAdjoint hL hR (LinearPMap.le_of_le_graph ?_)
+  rintro ⟨f, f'⟩ hf
+  obtain ⟨g, rfl, rfl⟩ := (LinearPMap.mem_graph_iff _).1 hf
+  exact (hΔ.mem_graph_sectionChartSobolevRealization_iff_forall_inner_eq hμ he' φ t' χ hχ b' hφ hχφ
+    he' φ t' χ hχ b' hφ hχφ h2m hF hD hD hDD).2 (hweak g)
 
 /-- **The kernel of the realization of the Laplacian.** On a compact manifold modelled on `ℝⁿ`,
 with a finite measure `μ` that has a smooth positive density, let `E`, `F`, `G` be bundles with

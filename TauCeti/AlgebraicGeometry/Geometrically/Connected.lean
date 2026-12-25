@@ -53,6 +53,8 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
   point is geometrically connected.
 * `TauCeti.connectedSpace_of_connectedSpace_pullback`: a scheme over `S` is connected if its
   base change along some surjective morphism to `S` is.
+* `TauCeti.connectedSpace_pullback_of_isIso`: the base change of an isomorphism along a morphism
+  with connected source is connected.
 * `AlgebraicGeometry.GeometricallyConnected.of_comp_surjective`: if `f ≫ g` is geometrically
   connected and `f` is surjective, then `g` is geometrically connected. In particular a retract of
   a geometrically connected scheme over `S` is geometrically connected over `S`.
@@ -86,6 +88,12 @@ is `X`, as the projection `X ×_S S' ⟶ X` is surjective. -/
 theorem connectedSpace_of_connectedSpace_pullback {X S S' : Scheme.{u}} (p : X ⟶ S) (g : S' ⟶ S)
     [Surjective g] [ConnectedSpace ↥(pullback p g)] : ConnectedSpace X :=
   (pullback.fst p g).surjective.connectedSpace (Scheme.Hom.continuous _)
+
+/-- The base change `X ×_S Y` of an isomorphism `X ⟶ S` along `Y ⟶ S` is connected if `Y` is, as the
+projection `X ×_S Y ⟶ Y` is an isomorphism. -/
+instance connectedSpace_pullback_of_isIso {X Y S : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S) [IsIso f]
+    [ConnectedSpace Y] : ConnectedSpace ↥(pullback f g) :=
+  (pullback.snd f g).homeomorph.symm.surjective.connectedSpace (Homeomorph.continuous _)
 
 section TensorProduct
 

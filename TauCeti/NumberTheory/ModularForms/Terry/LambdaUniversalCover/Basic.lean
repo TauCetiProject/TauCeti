@@ -22,7 +22,7 @@ public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Gamma
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GammaTwo
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Gamma.Two
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Order

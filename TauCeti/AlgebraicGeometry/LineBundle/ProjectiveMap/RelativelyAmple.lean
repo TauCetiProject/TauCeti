@@ -27,7 +27,10 @@ If moreover `f` is universally closed, the immersion is closed, so `f` is projec
 `TauCeti.AlgebraicGeometry.IsProjective.exists_isRelativelyAmple`, this characterizes projective
 morphisms over a quasi-compact quasi-separated base as the proper morphisms carrying a relatively
 ample line bundle
-(`TauCeti.AlgebraicGeometry.isProjective_iff_isProper_and_exists_isRelativelyAmple`).
+(`TauCeti.AlgebraicGeometry.isProjective_iff_isProper_and_exists_isRelativelyAmple`). Every line
+bundle is relatively ample for an affine morphism, so in particular a finite morphism to a
+quasi-compact quasi-separated base is projective
+(`TauCeti.AlgebraicGeometry.IsProjective.of_isFinite`).
 
 The embedding is built from sections of one tensor power of `L` over the preimages of finitely many
 affine opens `Vⱼ` covering `S`. Over each `f⁻¹ Vⱼ`, ampleness gives, for every positive multiple of
@@ -213,5 +216,11 @@ theorem isProjective_iff_isProper_and_exists_isRelativelyAmple [CompactSpace S]
     IsProjective f ↔ IsProper f ∧ ∃ a : LineBundleClass X, a.IsRelativelyAmple f :=
   ⟨fun _ ↦ ⟨inferInstance, IsProjective.exists_isRelativelyAmple f⟩,
     fun ⟨_, _, ha⟩ ↦ IsProjective.of_isRelativelyAmple f ha⟩
+
+/-- **A finite morphism to a quasi-compact quasi-separated base is projective**: the structure
+sheaf is relatively ample for an affine morphism. -/
+instance IsProjective.of_isFinite [CompactSpace S] [QuasiSeparatedSpace S] (f : X ⟶ S)
+    [IsFinite f] : IsProjective f :=
+  IsProjective.of_isRelativelyAmple f (LineBundleClass.isRelativelyAmple_of_isAffineHom f 1)
 
 end TauCeti.AlgebraicGeometry

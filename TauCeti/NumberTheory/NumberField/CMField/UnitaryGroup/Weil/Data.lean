@@ -425,6 +425,11 @@ theorem realScale_sq (w : InfinitePlace E) : W.realScale w ^ 2 = (2 * π * w W.j
   rw [realScale_eq, ← Real.rpow_natCast, ← Real.rpow_mul h.le]
   norm_num [Real.rpow_neg_one]
 
+/-- The inverse real scale is `√(2π |j|_w)`. -/
+theorem inv_realScale (w : InfinitePlace E) : (W.realScale w)⁻¹ = √(2 * π * w W.j) := by
+  rw [realScale_eq, Real.rpow_neg (by positivity), inv_inv, Real.sqrt_eq_rpow]
+  norm_num
+
 /-- `|j|_w κ_w² = (2π)⁻¹`: the real scales normalise the infinite datum. -/
 theorem apply_j_mul_realScale_sq (w : InfinitePlace E) :
     w W.j * W.realScale w ^ 2 = (2 * π)⁻¹ := by
@@ -724,6 +729,15 @@ theorem frobeniusValue_def (ν : normOneIdeles (maximalRealSubfield E) E →ₜ*
           (Real.sqrt (Nat.card (𝓞 E ⧸ w.asIdeal))) ^ m :=
   (rfl)
 
+/-- The Frobenius value of the trivial character in rank `n` is `υ_w(ϖ)^{-n} q^{n/2}`. -/
+theorem frobeniusValue_one (n : ℕ) (w : HeightOneSpectrum (𝓞 E))
+    (ϖ : {u : (w.adicCompletion E)ˣ //
+      (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (u : w.adicCompletion E)}) :
+    D.frobeniusValue 1 n w ϖ =
+      ((D.υ.finiteComponent w ϖ.val : ℂˣ) : ℂ)⁻¹ ^ n *
+        (Real.sqrt (Nat.card (𝓞 E ⧸ w.asIdeal)) : ℂ) ^ n := by
+  rw [D.frobeniusValue_def, _root_.one_apply, Circle.coe_one, one_mul]
+
 /-- A Frobenius value is nonzero: each of its three factors is. -/
 theorem frobeniusValue_ne_zero (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) (m : ℕ)
     (w : HeightOneSpectrum (𝓞 E)) (ϖ : {u : (w.adicCompletion E)ˣ //
@@ -731,7 +745,6 @@ theorem frobeniusValue_ne_zero (ν : normOneIdeles (maximalRealSubfield E) E →
     D.frobeniusValue ν m w ϖ ≠ 0 := by
   rw [frobeniusValue_def]
   exact mul_ne_zero (mul_ne_zero (Circle.coe_ne_zero _)
-    (pow_ne_zero _ (inv_ne_zero (Units.ne_zero _)))) (pow_ne_zero _ (Complex.ofReal_ne_zero.mpr
-      (Real.sqrt_ne_zero'.mpr (Nat.cast_pos.mpr (Nat.pos_of_ne_zero w.natCard_quotient_ne_zero)))))
+    (pow_ne_zero _ (inv_ne_zero (Units.ne_zero _)))) (pow_ne_zero _ w.sqrt_natCard_quotient_ne_zero)
 
 end TauCeti.WeilData
