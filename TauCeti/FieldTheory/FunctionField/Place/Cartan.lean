@@ -20,6 +20,11 @@ The determinant records the sum of the Cartan exponents. For an integral matrix,
 of the determinant forces every exponent to vanish. An order-preserving embedding of fields
 preserves the ordered Cartan exponents. In particular, they are unchanged by simultaneous
 transport of a matrix and its place along a field equivalence.
+
+A one-coordinate diagonal factor contributes one signed exponent. Suppose dividing column
+`j` by `x` gives an integral isomorphism at `P`. Multiplying row `i` by `y` then moves the
+Smith type to a place `Q` where the original matrix was an integral isomorphism, provided
+`P.ord x = Q.ord y`, `Q.ord x = 0` and `P.ord y = 0`.
 -/
 
 public noncomputable section
@@ -138,5 +143,146 @@ theorem cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero
     (fun i j ↦ (P.integers.valuation_le_one_iff _).mpr (hmem i j)) ?_
   let d : P.integers := ⟨g.val.det, P.mem_integers_iff_ord_nonneg.mpr hord.ge⟩
   exact (P.integers.valuation_eq_one_iff d).mp ((P.isUnit_iff_ord_eq_zero g.det_ne_zero).mpr hord)
+
+open Matrix.GeneralLinearGroup
+
+local notation "D" => Matrix.GeneralLinearGroup.diagonal
+
+section
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] (P : Place K F) (i : ι) (x : Fˣ)
+
+/-- Entries are integral when the diagonal factors have nonnegative order. -/
+theorem diagGL_apply_mem_integers_of_ord_nonneg (d : ι → Fˣ) (hd : ∀ l, 0 ≤ P.ord (d l)) (j k : ι) :
+    (D d).val j k ∈ P.integers := by
+  rw [GeneralLinearGroup.coe_diagonal_apply]
+  exact (Matrix.diagonal_mem_matrix_iff (S := (P.integers : Set F))
+    (d := fun l ↦ ↑(d l)) (zero_mem P.integers)).mpr
+      (fun l ↦ P.mem_integers_iff_ord_nonneg.mpr (hd l)) j k
+
+/-- The order of the determinant drops by the order of the divisor of one column. -/
+theorem ord_det_mul_diagGL_mulSingle_inv (A : GL ι F) :
+    P.ord (A * (D (Pi.mulSingle i x))⁻¹).val.det = P.ord A.val.det - P.ord x := by
+  rw [← val_det_apply, map_mul, map_inv, det_diagGL_mulSingle, ← div_eq_mul_inv,
+    Units.val_div_eq_div_val, val_det_apply, P.ord_div A.det_ne_zero x.ne_zero]
+
+end
+
+variable (P : Place K F) (i : Fin n) (x : Fˣ)
+
+/-- An arbitrary diagonal of local units has trivial Smith type. -/
+theorem cartanExponents_diagGL_eq_zero_of_ord_eq_zero (d : Fin n → Fˣ)
+    (hd : ∀ j, P.ord (d j) = 0) : (D d).cartanExponents P.integers = 0 := by
+  apply P.cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero
+  · exact P.diagGL_apply_mem_integers_of_ord_nonneg d (fun j ↦ (hd j).ge)
+  · rw [← val_det_apply, det_diagGL]
+    exact ord_prod_eq_zero (fun j _ ↦ hd j)
+
+/-- A diagonal change in one coordinate by a local unit has trivial Smith type. -/
+theorem cartanExponents_diagGL_mulSingle_eq_zero_of_ord_eq_zero (hx : P.ord x = 0) :
+    (D (Pi.mulSingle i x)).cartanExponents P.integers = 0 := by
+  refine P.cartanExponents_diagGL_eq_zero_of_ord_eq_zero _ fun j ↦ ?_
+  by_cases h : j = i
+  · simpa [h] using hx
+  simp [h]
+
+/-- Any permutation sorting the entry orders computes the Smith type of the diagonal.
+In particular one can take `Tuple.sort` of the orders, including when some coincide. -/
+theorem cartanExponents_diagGL_of_monotone_comp (d : Fin n → Fˣ) (σ : Equiv.Perm (Fin n))
+    (hs : Monotone fun j ↦ P.ord (d (σ j))) :
+    (D d).cartanExponents P.integers = fun j ↦ P.ord (d (σ j)) := by
+  obtain ⟨t, ht⟩ := P.exists_isUniformizer
+  obtain ⟨ϖ, hϖ, hπ⟩ := P.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer ht
+  let π := Units.mk0 t ht.ne_zero
+  let a := fun j ↦ P.ord (d (σ j))
+  choose u hu using fun j ↦ P.exists_eq_zpow_mul_unit ht (d (σ j)).ne_zero
+  have he : D (d ∘ σ) = D (fun j ↦ π ^ a j) *
+      Matrix.GeneralLinearGroup.map (algebraMap P.integers F) (D u) := by
+    rw [map_diagGL, ← map_mul]
+    congr 1
+    funext j
+    apply Units.ext
+    rw [Pi.mul_apply, Units.val_mul, Units.val_zpow_eq_zpow_val]
+    exact hu j
+  rw [← cartanExponents_diagGL_comp_perm σ, he, cartanExponents_mul_map_right]
+  exact cartanExponents_diagGL_zpow hϖ hπ hs
+
+/-- A single diagonal factor contributes its order as the first exponent for a pole
+and the last exponent for a zero. All other exponents vanish. -/
+theorem cartanExponents_diagGL_mulSingle :
+    (D (Pi.mulSingle i x)).cartanExponents P.integers = fun j ↦
+      if (P.ord x < 0 ∧ j.val = 0) ∨ (0 ≤ P.ord x ∧ j.val + 1 = n) then P.ord x else 0 := by
+  let m := P.ord x
+  let k : Fin n := ⟨if m < 0 then 0 else n - 1, by have := i.isLt; split <;> omega⟩
+  let a : Fin n → ℤ := fun j ↦ if j = k then m else 0
+  have ha : Monotone a := by
+    intro b c h
+    simp only [a, k, Fin.ext_iff]
+    split_ifs <;> omega
+  have he : (fun j ↦ P.ord ((Pi.mulSingle k x : Fin n → Fˣ) j)) = a := by
+    funext j
+    by_cases hj : j = k <;> simp [hj, a, m]
+  rw [cartanExponents_diagGL_mulSingle_eq i k x]
+  refine Eq.trans (P.cartanExponents_diagGL_of_monotone_comp _ (Equiv.refl _) ?_) ?_
+  · simpa only [Equiv.refl_apply, he] using ha
+  simp only [Equiv.refl_apply, he]
+  funext j
+  simp only [a, k, Fin.ext_iff, m]
+  split_ifs <;> omega
+
+variable (j : Fin n) (Q : Place K F) (y : Fˣ) (A : GL (Fin n) F)
+
+/-- Two single-coordinate changes by local units preserve the Smith type. -/
+theorem cartanExponents_diagGL_mulSingle_mul_mul_inv_of_ord_eq_zero
+    (hx : P.ord x = 0) (hy : P.ord y = 0) :
+    (D (Pi.mulSingle i y) * A * (D (Pi.mulSingle j x))⁻¹).cartanExponents P.integers =
+      A.cartanExponents P.integers := by
+  have hi := P.cartanExponents_diagGL_mulSingle_eq_zero_of_ord_eq_zero j x hx
+  have hj := P.cartanExponents_diagGL_mulSingle_eq_zero_of_ord_eq_zero i y hy
+  rw [cartanExponents_mul_of_cartanExponents_eq_zero_right _
+      ((cartanExponents_inv_eq_zero_iff _).mpr hi),
+    cartanExponents_mul_of_cartanExponents_eq_zero_left hj]
+
+variable {P x j Q y A} in
+/-- Multiplication of row `i` by a local unit preserves the trivial type obtained by
+dividing column `j` by `x`. -/
+theorem cartanExponents_diagGL_mulSingle_mul_mul_inv_eq_zero
+    (hy : P.ord y = 0)
+    (hP : (A * (D (Pi.mulSingle j x))⁻¹).cartanExponents P.integers = 0) :
+    (D (Pi.mulSingle i y) * A * (D (Pi.mulSingle j x))⁻¹).cartanExponents P.integers = 0 := by
+  have hj := P.cartanExponents_diagGL_mulSingle_eq_zero_of_ord_eq_zero i y hy
+  rw [mul_assoc, cartanExponents_mul_of_cartanExponents_eq_zero_left hj, hP]
+
+variable {P x j Q y A} in
+/-- The modified matrix at `Q` has the original Smith type at `P` if the row factor
+at `Q` has the order of the removed column factor at `P`. -/
+theorem cartanExponents_diagGL_mulSingle_mul_mul_inv_eq
+    (hx : Q.ord x = 0) (he : P.ord x = Q.ord y)
+    (hP : (A * (D (Pi.mulSingle j x))⁻¹).cartanExponents P.integers = 0)
+    (hQ : A.cartanExponents Q.integers = 0) :
+    (D (Pi.mulSingle i y) * A * (D (Pi.mulSingle j x))⁻¹).cartanExponents Q.integers =
+      A.cartanExponents P.integers := by
+  have hi := Q.cartanExponents_diagGL_mulSingle_eq_zero_of_ord_eq_zero j x hx
+  have hA := cartanExponents_mul_of_cartanExponents_eq_zero_left hP (D (Pi.mulSingle j x))
+  rw [inv_mul_cancel_right] at hA
+  rw [hA, cartanExponents_mul_of_cartanExponents_eq_zero_right _
+      ((cartanExponents_inv_eq_zero_iff _).mpr hi),
+    cartanExponents_mul_of_cartanExponents_eq_zero_right _ hQ,
+    Q.cartanExponents_diagGL_mulSingle, P.cartanExponents_diagGL_mulSingle, he]
+
+/-- Dividing the distinguished column by `x` gives an integral isomorphism if the resulting
+entries are integral and the determinant of the original matrix has the order of `x`. -/
+theorem cartanExponents_mul_diagGL_mulSingle_inv_eq_zero
+    (hd : P.ord A.val.det = P.ord x)
+    (hi : ∀ j, A.val j i / x ∈ P.integers)
+    (ho : ∀ j k, k ≠ i → A.val j k ∈ P.integers) :
+    (A * (GeneralLinearGroup.diagonal (Pi.mulSingle i x))⁻¹).cartanExponents P.integers = 0 := by
+  apply P.cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero
+  · intro j k
+    rw [← map_inv, GeneralLinearGroup.coe_mul]
+    rw [GeneralLinearGroup.coe_diagonal_apply, Matrix.mul_diagonal]
+    by_cases h : k = i
+    · simpa [h, div_eq_mul_inv] using hi j
+    simpa [h] using ho j k h
+  · rw [P.ord_det_mul_diagGL_mulSingle_inv, hd, sub_self]
 
 end TauCeti.Place

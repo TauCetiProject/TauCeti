@@ -5,17 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.WithSeminorms
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Neighborhood
 
 /-!
 # Continuous linear maps on smooth sections have compact support
 
-All compact frame-coordinate derivative seminorms generate
-`ContMDiffSection.frameTopology` (`ContMDiffSection.withSeminorms_frameSeminormFamily`).
-Consequently Mathlib's `WithSeminorms` continuity criteria bound every continuous linear map
-from sections to a normed space by finitely many of these seminorms. Since each seminorm only
-sees a section near a compact subset of the base, such a map vanishes on every section which is
-zero near one fixed compact subset of the base. This is the support part of the
+Every neighbourhood of zero in `ContMDiffSection.frameTopology` contains all sections vanishing
+near some fixed compact set. Apply this to the preimage of the open unit ball under a continuous
+linear map to a normed space. Every scalar multiple of such a section also vanishes near that
+set, so its image must be zero. This is the support part of the
 identification of the continuous dual of smooth sections with compactly supported
 distributions.
 
@@ -29,7 +27,7 @@ public section
 noncomputable section
 
 open Bundle Set Filter Topology TopologicalSpace
-open scoped ContDiff Manifold TauCeti.ManifoldWeakWhitney
+open scoped ContDiff Manifold
 
 namespace ContMDiffSection
 
@@ -46,31 +44,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   [∀ i, MemTrivializationAtlas (e i)]
   (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet)
 
-/-- The points of the base represented by the compact coordinate set of a frame seminorm. -/
-private def frameSeminormSupport
-    (j : Σ i, Σ x : U i, {m : ℕ // m ≤ n} × Compacts (extChartAt I x).target) : Set M :=
-  Subtype.val '' ((extChartAt I j.2.1).symm ''
-    (Subtype.val '' (j.2.2.2 : Set (extChartAt I j.2.1).target)))
-
-omit [IsManifold I n M] in
-private theorem isCompact_frameSeminormSupport
-    (j : Σ i, Σ x : U i, {m : ℕ // m ≤ n} × Compacts (extChartAt I x).target) :
-    IsCompact (frameSeminormSupport (I := I) (n := n) U j) := by
-  unfold frameSeminormSupport
-  exact ((j.2.2.2.isCompact.image continuous_subtypeVal).image_of_continuousOn
-    ((continuousOn_extChartAt_symm j.2.1).mono (by rintro _ ⟨z, -, rfl⟩; exact z.property))).image
-    continuous_subtypeVal
-
-/-- A frame seminorm vanishes on a section which is zero near the points it represents. -/
-private theorem frameSeminormFamily_eq_zero
-    (j : Σ i, Σ x : U i, {m : ℕ // m ≤ n} × Compacts (extChartAt I x).target)
-    {s : Cₛ^n⟮I; F, V⟯}
-    (hs : ∀ᶠ y in 𝓝ˢ (frameSeminormSupport (I := I) (n := n) U j), s y = 0) :
-    frameSeminormFamily (I := I) (n := n) e U hU j s = 0 := by
-  obtain ⟨i, x, ⟨m, hm⟩, K⟩ := j
-  rw [frameSeminormFamily_apply]
-  exact (e i).chartDerivativeSeminorm_eq_zero_of_eventuallyEq_zero (hU i) x K m hm hs
-
 /-- **Continuous linear maps on smooth sections have compact support.** A linear map from
 sections to a normed space which is continuous for the compact derivative frame topology
 vanishes on every section which is zero near one fixed compact subset of the base. Neither a
@@ -80,18 +53,16 @@ theorem exists_isCompact_forall_eventually_eq_zero {G : Type*} [NormedAddCommGro
     (hf : let _ := frameTopology (I := I) (n := n) e U hU; Continuous f) :
     ∃ K : Set M, IsCompact K ∧ ∀ s : Cₛ^n⟮I; F, V⟯, (∀ᶠ y in 𝓝ˢ K, s y = 0) → f s = 0 := by
   let _ := frameTopology (I := I) (n := n) e U hU
-  obtain ⟨t, C, -, hC⟩ := Seminorm.bound_of_continuous
-    (withSeminorms_frameSeminormFamily (I := I) (n := n) e U hU)
-    ((normSeminorm 𝕜 G).comp f) (continuous_norm.comp hf)
-  refine ⟨⋃ j ∈ t, frameSeminormSupport (I := I) (n := n) U j,
-    t.isCompact_biUnion fun j _ ↦ isCompact_frameSeminormSupport (I := I) (n := n) U j,
-    fun s hs ↦ ?_⟩
-  have hsup : (t.sup (frameSeminormFamily (I := I) (n := n) e U hU)) s = 0 :=
-    le_antisymm (Seminorm.finset_sup_apply_le le_rfl fun j hj ↦
-      (frameSeminormFamily_eq_zero e U hU j (hs.filter_mono (nhdsSet_mono
-        (subset_biUnion_of_mem hj)))).le) (apply_nonneg _ _)
-  have h := hC s
-  rw [Seminorm.comp_apply, coe_normSeminorm, _root_.smul_apply, hsup, smul_zero] at h
-  exact norm_le_zero_iff.mp h
+  have hA : {s | ‖f s‖ < 1} ∈ 𝓝 (0 : Cₛ^n⟮I; F, V⟯) :=
+    (hf.norm.tendsto 0) (gt_mem_nhds (by simp))
+  obtain ⟨K, hK, hmem⟩ := exists_isCompact_forall_mem_of_mem_nhds_frameTopology e U hU hA
+  refine ⟨K, hK, fun s hs ↦ ?_⟩
+  by_contra hne
+  obtain ⟨c, hc⟩ := NormedField.exists_lt_norm 𝕜 (1 / ‖f s‖)
+  have hbound := hmem (c • s) (by
+    filter_upwards [hs] with y hy
+    simp [hy])
+  simp only [mem_ofPred_eq, map_smul, norm_smul] at hbound
+  exact ((div_lt_iff₀ (norm_pos_iff.mpr hne)).mp hc).not_ge hbound.le
 
 end ContMDiffSection

@@ -44,7 +44,8 @@ ideal is `m R`. By `TauCeti.Almost.BasicSetup.isAlmostPure_baseChange_iff` it me
   and if `g ∘ f` is almost pure, then so is `f`.
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.lTensor`,
   `TauCeti.Almost.BasicSetup.IsAlmostPure.rTensor`: almost purity is stable under tensoring with a
-  module.
+  module; `TauCeti.Almost.BasicSetup.IsAlmostPure.isAlmostZero_ker_rTensor`: the kernel of
+  `f ⊗[V] P` is almost zero for `P` in any universe.
 * `TauCeti.Almost.BasicSetup.isAlmostPure_of_forall_exists_comp_eq_smul_id`: a map with a
   retraction up to `ε`, for every `ε ∈ m`, is almost pure.
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.baseChange`,
@@ -198,6 +199,12 @@ theorem IsAlmostPure.rTensor {f : M →ₗ[V] N} (hf : S.IsAlmostPure f) (P : Ty
   rw [← LinearMap.comm_comp_lTensor_comp_comm_eq]
   exact (((TensorProduct.comm V P N).isPure.isAlmostPure S).comp (hf.lTensor P)).comp
     ((TensorProduct.comm V M P).isPure.isAlmostPure S)
+
+/-- If `f` is almost pure, then the kernel of `f ⊗[V] P` is almost zero for every module `P`, in
+any universe. -/
+theorem IsAlmostPure.isAlmostZero_ker_rTensor {f : M →ₗ[V] N} (hf : S.IsAlmostPure f) (P : Type*)
+    [AddCommGroup P] [Module V P] : S.IsAlmostZero (LinearMap.ker (f.rTensor P)) :=
+  (hf.rTensor P).isAlmostZero_ker
 
 /-- If for every `ε ∈ m` there is a map `p` with `p ∘ f = ε • id`, then `f` is almost pure. -/
 theorem isAlmostPure_of_forall_exists_comp_eq_smul_id

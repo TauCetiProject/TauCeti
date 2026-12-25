@@ -28,6 +28,9 @@ the real numbers, or completeness:
   `ℚ≥0`-module-valued functions (generalizing Mathlib's `Finset.expect_apply`, which requires a
   `CommSemiring`).
 
+* `TauCeti.sum_const_div_card`: the constant tuple whose value is the mean of a constant tuple `q`
+  is `q`.
+
 Preorder bounds for `Finset.expect` live in `TauCeti.Algebra.Order.BigOperators.Expect`.
 -/
 
@@ -76,6 +79,14 @@ theorem expect_apply {ι α : Type*} {π : α → Type*}
     {s : Finset ι} (f : ι → ∀ a, π a) (a : α) :
     (𝔼 i ∈ s, f i) a = 𝔼 i ∈ s, f i a :=
   map_expect (LinearMap.proj (R := ℚ≥0) (φ := π) a) f s
+
+/-- The mean of a constant tuple is its value. As an equality of tuples this holds for the empty
+index type as well. -/
+theorem sum_const_div_card {ι K : Type*} [Fintype ι] [Semifield K] [CharZero K] (q : K) :
+    (fun _ : ι ↦ (∑ _ : ι, q) / Fintype.card ι) = fun _ ↦ q := by
+  ext i
+  have : Nonempty ι := ⟨i⟩
+  rw [← Fintype.expect_eq_sum_div_card, Fintype.expect_const]
 
 /-- A product of finite expectations over finite types equals the expectation of the products over
 choice functions. This is the normalized form of Mathlib's `Fintype.prod_sum`. -/
