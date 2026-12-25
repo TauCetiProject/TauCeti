@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.RepresentationTheory.SU2.Cyclic
 import Mathlib.GroupTheory.Index
 import Mathlib.GroupTheory.Perm.Cycle.Type
+import TauCeti.GroupTheory.GroupAction.Orbit.TwoFixedPoints
 import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Pole
 import TauCeti.RepresentationTheory.SU2.InvariantAxis
 
@@ -24,7 +25,7 @@ in `SU(2)` to the concrete cyclic model `TauCeti.SU2.cyclicSubgroup n` of its or
 
 The argument passes through the rotation group. The image `p(H)` of `H` under the double cover
 `p : SU(2) → SO(3)` is a finite group of rotations of odd order, and such a group fixes each
-of its poles (`TauCeti.Matrix.SpecialOrthogonalGroup.stabilizer_eq_top_of_odd_card`), so all of
+of its poles (`TauCeti.stabilizer_eq_top_of_odd_natCard`), so all of
 `p(H)` fixes one axis. A finite subgroup of `SU(2)` whose rotations fix an axis is conjugate to
 the cyclic model of its order
 (`Subgroup.exists_conj_smul_eq_SU2_cyclicSubgroup_of_forall_toSO3_mulVec_eq_self`).
@@ -108,7 +109,8 @@ theorem exists_conj_smul_eq_SU2_cyclicSubgroup_of_odd_natCard (H : Subgroup SU2)
     obtain ⟨p⟩ := nonempty_poles_iff.mpr hK
     refine ⟨p, poles.coe_ne_zero p, fun h hh ↦ ?_⟩
     have hk : (⟨toSO3 h, H.mem_map_of_mem _ hh⟩ : K) ∈ stabilizer K p := by
-      rw [stabilizer_eq_top_of_odd_card hKodd p]
+      rw [TauCeti.stabilizer_eq_top_of_odd_natCard (fun _ ↦ card_fixedBy_poles)
+        poles.exists_ne_one_smul_eq hKodd p]
       exact mem_top _
     exact (poles.coe_smul_eq_mulVec _ p).symm.trans
       (congrArg Subtype.val (mem_stabilizer_iff.mp hk))
