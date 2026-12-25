@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Functoriality
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Frobenius
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.PadicInt
-import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
+import TauCeti.RingTheory.WittVector.PadicConstants
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
@@ -237,7 +237,7 @@ theorem wittFrobenius_algebraMap (x : W R) :
 theorem wittFrobenius_algebraMap_padicInt (a : ℤ_[p]) :
     wittFrobenius p (algebraMap ℤ_[p] (ACris p R) a) = algebraMap ℤ_[p] (ACris p R) a := by
   rw [IsScalarTower.algebraMap_apply ℤ_[p] (W R) (ACris p R), wittFrobenius_algebraMap]
-  exact congrArg _ (TauCeti.WittVector.frobenius_padicIntHom p (PreTilt R p) a)
+  rw [TauCeti.WittVector.algebraMap_eq_padicConstants, TauCeti.WittVector.frobenius_padicConstants]
 
 /-- Crystalline maps commute with Witt Frobenius. -/
 theorem map_wittFrobenius (f : R →+* S) (x : ACris p R) :
@@ -252,7 +252,8 @@ theorem map_algebraMap_padicInt (f : R →+* S) (a : ℤ_[p]) :
     map p f (algebraMap ℤ_[p] (ACris p R) a) = algebraMap ℤ_[p] (ACris p S) a := by
   rw [IsScalarTower.algebraMap_apply ℤ_[p] (W R) (A := ACris p R), map_algebraMap,
     IsScalarTower.algebraMap_apply ℤ_[p] (W S) (A := ACris p S)]
-  exact congrArg _ (TauCeti.WittVector.map_padicIntHom p (PreTilt.map p f) a)
+  rw [TauCeti.WittVector.algebraMap_eq_padicConstants, TauCeti.WittVector.map_padicConstants,
+    TauCeti.WittVector.algebraMap_eq_padicConstants]
 
 /-- Witt Frobenius agrees with the principal Frobenius in each presentation. -/
 @[simp]
@@ -501,7 +502,8 @@ theorem map_algebraMap_padicInt (hξ : RingHom.ker (θ R) = span {ξ})
       algebraMap ℤ_[p] (ACris.Principal p η) a := by
   rw [IsScalarTower.algebraMap_apply ℤ_[p] (W R) (A := ACris.Principal p ξ), map_algebraMap,
     IsScalarTower.algebraMap_apply ℤ_[p] (W S) (A := ACris.Principal p η)]
-  exact congrArg _ (TauCeti.WittVector.map_padicIntHom p (PreTilt.map p f) a)
+  rw [TauCeti.WittVector.algebraMap_eq_padicConstants, TauCeti.WittVector.map_padicConstants,
+    TauCeti.WittVector.algebraMap_eq_padicConstants]
 
 /-- The integral map intertwines the completed Witt Frobenius. -/
 theorem map_wittFrobenius (hξ : RingHom.ker (θ R) = span {ξ})
@@ -611,21 +613,14 @@ theorem theta_algebraMap (hp : IsRegular (p : R)) (x : W R) :
 /-- The canonical augmentation agrees with every principal presentation. -/
 @[simp]
 theorem theta_presentation (hξ : (fontaineKernel R) = span {ξ}) (hp : IsRegular (p : R))
-    (x : ACris p R) : Principal.theta p hξ hp (presentation p hξ x) = theta p hp x := by
-  have h : (Principal.theta p hξ hp).comp (presentation p hξ).toRingHom = theta p hp := by
-    apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway
-      (periodPDEnvelopeOfIdeal p (fontaineKernel R)) p hp.left
-    simp
-  exact RingHom.congr_fun h x
+    (x : ACris p R) : Principal.theta p hξ hp (presentation p hξ x) = theta p hp x :=
+  periodPDEnvelopeOfIdeal.Completion.augment_presentation p (θ R) le_rfl hp hξ x
 
 /-- The crystalline augmentation commutes with maps of untilts. -/
 theorem theta_map (hp : IsRegular (p : R)) (hq : IsRegular (p : S))
-    (f : R →+* S) (x : ACris p R) : theta p hq (map p f x) = f (theta p hp x) := by
-  have h : (theta p hq).comp (map p f) = f.comp (theta p hp) := by
-    apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway
-      (periodPDEnvelopeOfIdeal p (fontaineKernel R)) p hq.left
-    simp [_root_.WittVector.theta_natural]
-  exact RingHom.congr_fun h x
+    (f : R →+* S) (x : ACris p R) : theta p hq (map p f x) = f (theta p hp x) :=
+  periodPDEnvelopeOfIdeal.Completion.augment_map p (θ R) le_rfl hp (θ S) le_rfl hq (Wmap f)
+    (ker_fontaineTheta_le_comap (p := p) f) f (_root_.WittVector.theta_natural_comp f) x
 
 end ACris
 

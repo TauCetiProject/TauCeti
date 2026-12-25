@@ -147,6 +147,29 @@ theorem augment_algebraMap (a : A) : augment p f hf hp (algebraMap A Dhat a) = f
   simp [augment, IsScalarTower.algebraMap_apply T (periodPDEnvelope p T 0)
     (periodPDEnvelopeCompletion p T 0)]
 
+/-- The augmentation agrees with the principal augmentation in every presentation. -/
+theorem augment_presentation {ξ : A} (h : I = span {ξ}) (x : Dhat) :
+    f.augmentPeriodPDEnvelopeCompletion
+      (RingHom.mem_ker.mp (hf (I.span_singleton_le_iff_mem.mp h.ge))) hp (presentation p h x) =
+        augment p f hf hp x := by
+  refine RingHom.congr_fun (f := (f.augmentPeriodPDEnvelopeCompletion
+    (RingHom.mem_ker.mp (hf (I.span_singleton_le_iff_mem.mp h.ge))) hp).comp
+      (presentation p h).toRingHom) (g := augment p f hf hp) ?_ x
+  apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway D p hp.left
+  simp [IsScalarTower.algebraMap_apply A (periodPDEnvelope p A ξ)
+    (periodPDEnvelopeCompletion p A ξ)]
+
+/-- Augmentation is natural in a commuting square of maps of pairs. -/
+theorem augment_map {U : Type*} [CommRing U] [IsAdicComplete (span {(p : U)}) U]
+    (g : B →+* U) (hg : J ≤ RingHom.ker g) (hq : IsRegular (p : U))
+    (u : A →+* B) (hu : I ≤ J.comap u) (v : T →+* U) (h : g.comp u = v.comp f) (x : Dhat) :
+    augment p g hg hq (map p u hu x) = v (augment p f hf hp x) := by
+  have he : (augment p g hg hq).comp (map p u hu) = v.comp (augment p f hf hp) := by
+    apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway D p hq.left
+    simpa only [RingHom.comp_apply, map_algebraMap, augment_algebraMap] using
+      fun a ↦ RingHom.congr_fun h a
+  exact RingHom.congr_fun he x
+
 end Augmentation
 
 /-- The map induced by a map of pairs preserves the completed divided powers. -/

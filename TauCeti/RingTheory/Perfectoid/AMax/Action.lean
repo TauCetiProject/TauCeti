@@ -211,11 +211,10 @@ theorem mapMonoidHom_algebraMap_padicInt [Algebra ℤ_[p] (WittVector p S)] (g :
 /-- The action on `B⁺_max` fixes the image of `ℚ_p`. -/
 @[simp]
 theorem mapMonoidHom_algebraMap_padic [Algebra ℤ_[p] (WittVector p S)] (g : G) (c : ℚ_[p]) :
-    mapMonoidHom hG g (algebraMap ℚ_[p] (BMaxPlus p ε) c) = algebraMap ℚ_[p] (BMaxPlus p ε) c :=
-  -- A ring endomorphism fixing `ℤ_p` fixes its localization `ℚ_p`.
-  (({ toRingHom := mapMonoidHom hG g, commutes' := mapMonoidHom_algebraMap_padicInt hG g } :
-      BMaxPlus p ε →ₐ[ℤ_[p]] BMaxPlus p ε).extendScalarsOfIsLocalization ℚ_[p]
-    (Submonoid.powers (p : ℤ_[p]))).commutes c
+    mapMonoidHom hG g (algebraMap ℚ_[p] (BMaxPlus p ε) c) = algebraMap ℚ_[p] (BMaxPlus p ε) c := by
+  rw [mapMonoidHom_apply, map_def]
+  exact Localization.awayNatCastMap_algebraMap_of_isLocalization (R := ℤ_[p]) p
+    (AMax.mapMonoidHom hG g) (AMax.mapMonoidHom_algebraMap_padicInt hG g) c
 
 /-- The action on `B⁺_max` of a monoid `G` acting on `S` with `g • ξ ∈ (p, ξ)` for all `g`, by ring
 endomorphisms extending its action on `A_max`. -/

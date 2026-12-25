@@ -66,7 +66,7 @@ the Frobenius-image inclusions `φ(A_max) ⊆ ι(A_cris)` and `φ(B⁺_max) ⊆ 
   `TauCeti.Perfectoid.frobenius_toBMaxPlus`,
   `TauCeti.Perfectoid.range_frobenius_subset_range_toBMaxPlus`: rationalized comparison
   `B_cris⁺ →+* B⁺_max`, Frobenius compatibility, and `φ(B⁺_max) ⊆ ι(B_cris⁺)`.
-* `TauCeti.Perfectoid.frobeniusToACris_algebraMap_padicInt`,
+* `TauCeti.Perfectoid.frobeniusToACrisPrincipal_algebraMap_padicInt`,
   `TauCeti.Perfectoid.toBMaxPlus_algebraMap_padicInt`,
   `TauCeti.Perfectoid.frobeniusToBCrisPlusPrincipal_algebraMap_padicInt`:
   the comparison maps and Frobenius factorizations fix `ℤ_p`.
@@ -397,6 +397,56 @@ theorem range_frobenius_subset_range_toBMaxPlus :
   rintro _ ⟨y, rfl⟩
   exact ⟨frobeniusToBCrisPlusPrincipal p ε y, toBMaxPlus_frobeniusToBCrisPlusPrincipal p ε y⟩
 
+/-- `frobeniusToACrisPrincipal` fixes the image of `ℤ_p`. -/
+@[simp]
+theorem frobeniusToACrisPrincipal_algebraMap_padicInt (a : ℤ_[p]) :
+    frobeniusToACrisPrincipal p ε (algebraMap ℤ_[p] (AMax p ε) a) = algebraMap ℤ_[p] Dhat a :=
+  RingHom.congr_fun (PadicInt.ringHom_eq_of_isHausdorff
+    ((frobeniusToACrisPrincipal p ε).comp (algebraMap ℤ_[p] (AMax p ε))) (algebraMap ℤ_[p] Dhat)) a
+
+/-- `toBMaxPlus` fixes the image of `ℤ_p`. -/
+@[simp]
+theorem toBMaxPlus_algebraMap_padicInt (a : ℤ_[p]) :
+    toBMaxPlus p ε (algebraMap ℤ_[p] (Localization.Away (p : Dhat)) a) =
+      algebraMap ℤ_[p] (BMaxPlus p ε) a := by
+  rw [IsScalarTower.algebraMap_apply ℤ_[p] Dhat (Localization.Away (p : Dhat)),
+    toBMaxPlus_algebraMap, IsScalarTower.algebraMap_apply ℤ_[p] (WittVector p S) Dhat,
+    AlgHom.commutes, ← IsScalarTower.algebraMap_apply,
+    ← IsScalarTower.algebraMap_apply]
+
+/-- `frobeniusToBCrisPlusPrincipal` fixes the image of `ℤ_p`. -/
+@[simp]
+theorem frobeniusToBCrisPlusPrincipal_algebraMap_padicInt (a : ℤ_[p]) :
+    frobeniusToBCrisPlusPrincipal p ε (algebraMap ℤ_[p] (BMaxPlus p ε) a) =
+      algebraMap ℤ_[p] (Localization.Away (p : Dhat)) a := by
+  rw [IsScalarTower.algebraMap_apply ℤ_[p] (AMax p ε) (BMaxPlus p ε),
+    frobeniusToBCrisPlusPrincipal_algebraMap, frobeniusToACrisPrincipal_algebraMap_padicInt,
+    ← IsScalarTower.algebraMap_apply]
+
+section Untilt
+
+open scoped ACris
+
+variable {O : Type*} [CommRing O] [Fact ¬IsUnit (p : O)]
+
+/-- The comparison map `B⁺_cris → B⁺_max` fixes the image of `ℚ_p`. -/
+@[simp]
+theorem toBMaxPlus_algebraMap_padic (ε : PreTilt O p) (c : ℚ_[p]) :
+    toBMaxPlus p ε (algebraMap ℚ_[p] (BCrisPlus.Principal p (xi p ε)) c) =
+      algebraMap ℚ_[p] (BMaxPlus p ε) c :=
+  Localization.awayNatCastMap_algebraMap_of_isLocalization (R := ℤ_[p]) p
+    (toAMax p ε).toRingHom ((toAMax p ε).restrictScalars ℤ_[p]).commutes c
+
+/-- The Frobenius factorization `B⁺_max → B⁺_cris` fixes the image of `ℚ_p`. -/
+@[simp]
+theorem frobeniusToBCrisPlusPrincipal_algebraMap_padic (ε : PreTilt O p) (c : ℚ_[p]) :
+    frobeniusToBCrisPlusPrincipal p ε (algebraMap ℚ_[p] (BMaxPlus p ε) c) =
+      algebraMap ℚ_[p] (BCrisPlus.Principal p (xi p ε)) c :=
+  Localization.awayNatCastMap_algebraMap_of_isLocalization (R := ℤ_[p]) p
+    (frobeniusToACrisPrincipal p ε) (frobeniusToACrisPrincipal_algebraMap_padicInt p ε) c
+
+end Untilt
+
 section CrystallineCarrier
 
 open scoped ACris
@@ -489,6 +539,7 @@ theorem presentation_frobeniusToACris (x : AMax p e) :
   (ACris.presentation p he).apply_symm_apply _
 
 /-- The comparison back to the maximal ring recovers its Frobenius. -/
+@[simp]
 theorem toAMax_frobeniusToACris (x : AMax p e) :
     ACris.toAMax p he (frobeniusToACris p he x) = AMax.frobenius p e x := by
   rw [ACris.toAMax_def, presentation_frobeniusToACris, toAMax_frobeniusToACrisPrincipal]
@@ -513,6 +564,7 @@ theorem presentation_frobeniusToBCrisPlus (x : BMaxPlus p e) :
   simp
 
 /-- The rational comparison back to the maximal ring recovers its Frobenius. -/
+@[simp]
 theorem toBMaxPlus_frobeniusToBCrisPlus (x : BMaxPlus p e) :
     BCrisPlus.toBMaxPlus p he (frobeniusToBCrisPlus p he x) =
       BMaxPlus.frobenius p e x := by
@@ -529,62 +581,55 @@ theorem frobeniusToBCrisPlus_toBMaxPlus (x : BCrisPlus p R) :
     frobeniusToBCrisPlusPrincipal_toBMaxPlus]
   exact (BCrisPlus.presentation_wittFrobenius p he x).symm
 
+/-- The integral comparison intertwines the two Frobenius maps. -/
+theorem ACris.frobenius_toAMax (x : ACris p R) :
+    AMax.frobenius p e (ACris.toAMax p he x) = ACris.toAMax p he (ACris.wittFrobenius p x) := by
+  rw [← frobeniusToACris_toAMax p he, toAMax_frobeniusToACris]
+
+/-- The rational comparison intertwines the two Frobenius maps. -/
+theorem BCrisPlus.frobenius_toBMaxPlus (x : BCrisPlus p R) :
+    BMaxPlus.frobenius p e (BCrisPlus.toBMaxPlus p he x) =
+      BCrisPlus.toBMaxPlus p he (BCrisPlus.wittFrobenius p x) := by
+  rw [← frobeniusToBCrisPlus_toBMaxPlus p he, toBMaxPlus_frobeniusToBCrisPlus]
+
+@[simp]
+theorem frobeniusToACris_algebraMap_padicInt (a : ℤ_[p]) :
+    frobeniusToACris p he (algebraMap ℤ_[p] (AMax p e) a) = algebraMap ℤ_[p] (ACris p R) a := by
+  apply (ACris.presentation p he).injective
+  rw [presentation_frobeniusToACris, frobeniusToACrisPrincipal_algebraMap_padicInt,
+    ACris.presentation_algebraMap_padicInt]
+
+@[simp]
+theorem BCrisPlus.toBMaxPlus_algebraMap_padicInt (a : ℤ_[p]) :
+    BCrisPlus.toBMaxPlus p he (algebraMap ℤ_[p] (BCrisPlus p R) a) =
+      algebraMap ℤ_[p] (BMaxPlus p e) a := by
+  rw [BCrisPlus.toBMaxPlus_def, IsScalarTower.algebraMap_apply ℤ_[p] (ACris p R) (BCrisPlus p R),
+    BCrisPlus.presentation_algebraMap, ACris.presentation_algebraMap_padicInt,
+    ← IsScalarTower.algebraMap_apply, Perfectoid.toBMaxPlus_algebraMap_padicInt]
+
+@[simp]
+theorem BCrisPlus.toBMaxPlus_algebraMap_padic (a : ℚ_[p]) :
+    BCrisPlus.toBMaxPlus p he (algebraMap ℚ_[p] (BCrisPlus p R) a) =
+      algebraMap ℚ_[p] (BMaxPlus p e) a := by
+  rw [BCrisPlus.toBMaxPlus_def, BCrisPlus.presentation_algebraMap_padic,
+    Perfectoid.toBMaxPlus_algebraMap_padic]
+
+@[simp]
+theorem frobeniusToBCrisPlus_algebraMap_padicInt (a : ℤ_[p]) :
+    frobeniusToBCrisPlus p he (algebraMap ℤ_[p] (BMaxPlus p e) a) =
+      algebraMap ℤ_[p] (BCrisPlus p R) a := by
+  rw [IsScalarTower.algebraMap_apply ℤ_[p] (AMax p e) (BMaxPlus p e),
+    frobeniusToBCrisPlus_algebraMap, frobeniusToACris_algebraMap_padicInt,
+    ← IsScalarTower.algebraMap_apply]
+
+@[simp]
+theorem frobeniusToBCrisPlus_algebraMap_padic (a : ℚ_[p]) :
+    frobeniusToBCrisPlus p he (algebraMap ℚ_[p] (BMaxPlus p e) a) =
+      algebraMap ℚ_[p] (BCrisPlus p R) a :=
+  Localization.awayNatCastMap_algebraMap_of_isLocalization (R := ℤ_[p]) p
+    (frobeniusToACris p he) (frobeniusToACris_algebraMap_padicInt p he) a
+
 end CrystallineCarrier
-
-/-- `frobeniusToACrisPrincipal` fixes the image of `ℤ_p`. -/
-@[simp]
-theorem frobeniusToACrisPrincipal_algebraMap_padicInt (a : ℤ_[p]) :
-    frobeniusToACrisPrincipal p ε (algebraMap ℤ_[p] (AMax p ε) a) = algebraMap ℤ_[p] Dhat a :=
-  RingHom.congr_fun (PadicInt.ringHom_eq_of_isHausdorff
-    ((frobeniusToACrisPrincipal p ε).comp (algebraMap ℤ_[p] (AMax p ε))) (algebraMap ℤ_[p] Dhat)) a
-
-/-- `toBMaxPlus` fixes the image of `ℤ_p`. -/
-@[simp]
-theorem toBMaxPlus_algebraMap_padicInt (a : ℤ_[p]) :
-    toBMaxPlus p ε (algebraMap ℤ_[p] (Localization.Away (p : Dhat)) a) =
-      algebraMap ℤ_[p] (BMaxPlus p ε) a := by
-  rw [IsScalarTower.algebraMap_apply ℤ_[p] Dhat (Localization.Away (p : Dhat)),
-    toBMaxPlus_algebraMap, IsScalarTower.algebraMap_apply ℤ_[p] (WittVector p S) Dhat,
-    AlgHom.commutes, ← IsScalarTower.algebraMap_apply,
-    ← IsScalarTower.algebraMap_apply]
-
-/-- `frobeniusToBCrisPlusPrincipal` fixes the image of `ℤ_p`. -/
-@[simp]
-theorem frobeniusToBCrisPlusPrincipal_algebraMap_padicInt (a : ℤ_[p]) :
-    frobeniusToBCrisPlusPrincipal p ε (algebraMap ℤ_[p] (BMaxPlus p ε) a) =
-      algebraMap ℤ_[p] (Localization.Away (p : Dhat)) a := by
-  rw [IsScalarTower.algebraMap_apply ℤ_[p] (AMax p ε) (BMaxPlus p ε),
-    frobeniusToBCrisPlusPrincipal_algebraMap, frobeniusToACrisPrincipal_algebraMap_padicInt,
-    ← IsScalarTower.algebraMap_apply]
-
-section Untilt
-
-open scoped ACris
-
-variable {O : Type*} [CommRing O] [Fact ¬IsUnit (p : O)]
-
-/-- The comparison map `B⁺_cris → B⁺_max` fixes the image of `ℚ_p`. -/
-@[simp]
-theorem toBMaxPlus_algebraMap_padic (ε : PreTilt O p) (c : ℚ_[p]) :
-    toBMaxPlus p ε (algebraMap ℚ_[p] (BCrisPlus.Principal p (xi p ε)) c) =
-      algebraMap ℚ_[p] (BMaxPlus p ε) c :=
-  -- A ring map fixing `ℤ_p` fixes its localization `ℚ_p`.
-  (({ toRingHom := toBMaxPlus p ε, commutes' := toBMaxPlus_algebraMap_padicInt p ε } :
-      BCrisPlus.Principal p (xi p ε) →ₐ[ℤ_[p]] BMaxPlus p ε).extendScalarsOfIsLocalization ℚ_[p]
-    (Submonoid.powers (p : ℤ_[p]))).commutes c
-
-/-- The Frobenius factorization `B⁺_max → B⁺_cris` fixes the image of `ℚ_p`. -/
-@[simp]
-theorem frobeniusToBCrisPlusPrincipal_algebraMap_padic (ε : PreTilt O p) (c : ℚ_[p]) :
-    frobeniusToBCrisPlusPrincipal p ε (algebraMap ℚ_[p] (BMaxPlus p ε) c) =
-      algebraMap ℚ_[p] (BCrisPlus.Principal p (xi p ε)) c :=
-  -- A ring map fixing `ℤ_p` fixes its localization `ℚ_p`.
-  (({ toRingHom := frobeniusToBCrisPlusPrincipal p ε,
-      commutes' := frobeniusToBCrisPlusPrincipal_algebraMap_padicInt p ε } :
-      BMaxPlus p ε →ₐ[ℤ_[p]] BCrisPlus.Principal p (xi p ε)).extendScalarsOfIsLocalization ℚ_[p]
-    (Submonoid.powers (p : ℤ_[p]))).commutes c
-
-end Untilt
 
 section Naturality
 

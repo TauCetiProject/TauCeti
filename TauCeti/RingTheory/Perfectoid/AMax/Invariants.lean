@@ -11,18 +11,17 @@ public import TauCeti.RingTheory.Perfectoid.AMax.ACris
 /-!
 # Frobenius-fixed subrings of `A_max`, `B⁺_max`, and their localizations
 
-For a perfect ring `S` of characteristic `p` and `ε : S`,
-`TauCeti.RingTheory.Perfectoid.AMax.ACris` constructs the comparison maps
-`toAMax : A_cris →ₐ[W(S)] A_max` and `toBMaxPlus : B_cris⁺ →+* B⁺_max` together with the Frobenius
-factorizations `frobeniusToACrisPrincipal : A_max →+* A_cris` and
-`frobeniusToBCrisPlusPrincipal : B⁺_max →+* B_cris⁺`.
+Let `R` be a p-adically complete untilt with `p` a nonunit, and let `e : PreTilt R p`
+satisfy `ker θ = (xi p e)`. The maps `ACris.toAMax` and `BCrisPlus.toBMaxPlus` compare
+`ACris p R` and `BCrisPlus p R` with the maximal rings of this presentation.
+Their composites in either order with `frobeniusToACris` and `frobeniusToBCrisPlus`
+are the respective Frobenius maps. Thus `RingHom.eqLocusIdEquivOfFactor` identifies the
+integral and rational Frobenius-fixed subrings without assuming injectivity.
 
-Because `ι ∘ ψ = φ_max` and `ψ ∘ ι = φ_cris`, `RingHom.eqLocusIdEquivOfFactor` identifies the
-Frobenius-fixed subrings `A_cris^{φ=1} ≃+* A_max^{φ=1}` and `(B_cris⁺)^{φ=1} ≃+* (B⁺_max)^{φ=1}`
-with no injectivity assumption on `toAMax` or `toBMaxPlus`.
-
-More generally, for any element `t : Localization.Away (p : Dhat)` whose Frobenius image becomes a
-unit in `Localization.Away t`, the Frobenius factorization and Frobenius endomorphisms extend
+The `Away` section works with principal presentations over any perfect ring `S` of
+characteristic `p` and any `ε : S`. For any element `t : Localization.Away (p : Dhat)`
+whose Frobenius image becomes a unit in `Localization.Away t`, the Frobenius factorization
+and Frobenius endomorphisms extend
 uniquely to `Localization.Away t` and `Localization.Away (toBMaxPlus p ε t)` compatibly with
 `Localization.awayMap (toBMaxPlus p ε) t`, yielding a ring isomorphism between their
 Frobenius-fixed subrings.
@@ -33,12 +32,12 @@ Frobenius-fixed subrings.
   `TauCeti.Perfectoid.coe_aMaxFrobeniusEqLocusEquiv_apply`,
   `TauCeti.Perfectoid.coe_aMaxFrobeniusEqLocusEquiv_symm_apply`,
   `TauCeti.Perfectoid.map_aCrisFrobeniusEqLocus_toAMax`:
-  `A_cris^{φ=1} ≃+* A_max^{φ=1}` and `toAMax(A_cris^{φ=1}) = A_max^{φ=1}`.
+  `A_cris^{φ=1} ≃+* A_max^{φ=1}` and `ACris.toAMax(A_cris^{φ=1}) = A_max^{φ=1}`.
 * `TauCeti.Perfectoid.bMaxPlusFrobeniusEqLocusEquiv`,
   `TauCeti.Perfectoid.coe_bMaxPlusFrobeniusEqLocusEquiv_apply`,
   `TauCeti.Perfectoid.coe_bMaxPlusFrobeniusEqLocusEquiv_symm_apply`,
   `TauCeti.Perfectoid.map_bCrisPlusFrobeniusEqLocus_toBMaxPlus`:
-  `(B_cris⁺)^{φ=1} ≃+* (B⁺_max)^{φ=1}` and `toBMaxPlus((B_cris⁺)^{φ=1}) = (B⁺_max)^{φ=1}`.
+  `(B_cris⁺)^{φ=1} ≃+* (B⁺_max)^{φ=1}` and `BCrisPlus.toBMaxPlus((B_cris⁺)^{φ=1}) = (B⁺_max)^{φ=1}`.
 * `TauCeti.Perfectoid.frobeniusToBCrisAway`, `TauCeti.Perfectoid.frobeniusToBCrisAway_algebraMap`,
   `TauCeti.Perfectoid.bCrisAwayFrobenius`, `TauCeti.Perfectoid.bCrisAwayFrobenius_algebraMap`,
   `TauCeti.Perfectoid.bMaxAwayFrobenius`, `TauCeti.Perfectoid.bMaxAwayFrobenius_algebraMap`,

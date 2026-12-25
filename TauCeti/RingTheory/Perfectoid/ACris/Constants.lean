@@ -15,7 +15,8 @@ public import TauCeti.RingTheory.WittVector.FractionRing.Padic
 Given a Cohen inclusion `ι : W(k) → O`, the adjunction `PreTilt.wittVectorHomEquiv`
 gives a map from the perfect residue field to the tilt of `O`. Applying Witt vectors
 and passing to the completed divided-power envelope lifts `ι` through Fontaine's map.
-Inverting `p` gives the coefficient map from `K₀ = Frac W(k)` to `B_cris⁺`.
+The canonical lift to `ACris` agrees with the lift in every principal presentation.
+Inverting `p` there gives the coefficient map from `K₀ = Frac W(k)` to `B_cris⁺`.
 
 Naturality includes changes of kernel generator. In particular, automorphisms of
 `O` fixing the Cohen inclusion fix these coefficients, so the coefficients act
@@ -92,6 +93,65 @@ theorem map_unramifiedConstants (f : R →+* S) (x : _root_.WittVector p k) :
     ← PreTilt.map_comp_wittVectorHomEquiv_symm, _root_.WittVector.map_comp, RingHom.comp_apply]
 
 end ACris.Principal
+
+namespace ACris
+
+local notation:max "kerθ" A:max => RingHom.ker (_root_.WittVector.fontaineTheta A p)
+local notation:max "W" A:max => _root_.WittVector p (PreTilt A p)
+
+variable {ξ : _root_.WittVector p (PreTilt R p)}
+variable {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
+  (ι : _root_.WittVector p k →+* R)
+
+/-- The lift of a Cohen inclusion to the completed envelope of the full Fontaine kernel,
+via the tilt adjunction as in `TauCeti.Perfectoid.ACris.Principal.unramifiedConstants`. -/
+def unramifiedConstants : _root_.WittVector p k →+* ACris p R :=
+  (algebraMap (W R) (ACris p R)).comp
+    (_root_.WittVector.map ((PreTilt.wittVectorHomEquiv p k R).symm ι))
+
+theorem unramifiedConstants_apply (x : _root_.WittVector p k) :
+    unramifiedConstants p ι x = algebraMap (W R) (ACris p R)
+      (_root_.WittVector.map ((PreTilt.wittVectorHomEquiv p k R).symm ι) x) := (rfl)
+
+/-- Fontaine's augmentation recovers the original Cohen inclusion. -/
+@[simp]
+theorem theta_unramifiedConstants (hp : IsRegular (p : R)) (x : _root_.WittVector p k) :
+    theta p hp (unramifiedConstants p ι x) = ι x := by
+  rw [unramifiedConstants_apply, theta_algebraMap, ← RingHom.comp_apply,
+    ← PreTilt.wittVectorHomEquiv_apply, Equiv.apply_symm_apply]
+
+/-- The integral coefficient map extends the canonical p-adic integer scalars. -/
+@[simp]
+theorem unramifiedConstants_padicConstants (z : ℤ_[p]) :
+    unramifiedConstants p ι (TauCeti.WittVector.padicConstants p k z) =
+      algebraMap ℤ_[p] (ACris p R) z := by
+  rw [unramifiedConstants_apply, TauCeti.WittVector.map_padicConstants,
+    IsScalarTower.algebraMap_apply ℤ_[p] (W R) (ACris p R),
+    TauCeti.WittVector.algebraMap_eq_padicConstants]
+
+/-- Every principal presentation identifies the coefficient maps. -/
+@[simp]
+theorem presentation_unramifiedConstants (hξ : kerθ R = Ideal.span {ξ})
+    (x : _root_.WittVector p k) :
+    presentation p hξ (unramifiedConstants p ι x) =
+      Principal.unramifiedConstants p ξ ι x := by
+  rw [unramifiedConstants_apply, AlgEquiv.commutes, Principal.unramifiedConstants_apply]
+
+/-- Unramified constants are natural in the untilt. -/
+@[simp]
+theorem map_unramifiedConstants (f : R →+* S) (x : _root_.WittVector p k) :
+    map p f (unramifiedConstants p ι x) = unramifiedConstants p (f.comp ι) x := by
+  simp only [unramifiedConstants_apply, map_algebraMap,
+    ← PreTilt.map_comp_wittVectorHomEquiv_symm, _root_.WittVector.map_comp, RingHom.comp_apply]
+
+/-- Frobenius on the unramified constants is the coefficient Frobenius. -/
+@[simp]
+theorem wittFrobenius_unramifiedConstants (x : _root_.WittVector p k) :
+    wittFrobenius p (unramifiedConstants p ι x) =
+      unramifiedConstants p ι (_root_.WittVector.frobenius x) := by
+  simp only [unramifiedConstants_apply, wittFrobenius_algebraMap, _root_.WittVector.map_frobenius]
+
+end ACris
 
 namespace BCrisPlus.Principal
 
