@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.Line
 public import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.NumberTheory.BinaryQuadraticForm.NormalizedAction.Basic
-public import TauCeti.NumberTheory.BinaryQuadraticForm.ProjectiveZeros
+public import TauCeti.NumberTheory.BinaryQuadraticForm.ProjectiveZeros.Basic
 public import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
@@ -91,8 +91,7 @@ private theorem smul_normalizedAction_inv (Q : BinaryQuadraticForm ℤ)
   -- write both sides with `Q` as a quadratic map, which is homogeneous of degree two
   rw [eval_smul', eval_normalizedAction, ← toQuadraticMap_apply, eval_compAdjugate]
   -- `M⁻¹ = p⁻¹ adj(A)` scales the argument by `p⁻¹`, and `det M⁻¹ = p⁻¹`
-  rw [hinv, transpose_smul, smul_mulVec, QuadraticMap.map_smul]
-  simp only [map_inv, inv_inv, GeneralLinearGroup.val_det_apply, hdet, smul_eq_mul]
+  simp [hdet, hinv, smul_mulVec, QuadraticMap.map_smul, -toQuadraticMap_apply]
   field_simp
 
 /-- Reducing `Q ∘ adj(A)ᵀ` modulo `p` and evaluating at `(s, t)` evaluates `Q` modulo `p` at
