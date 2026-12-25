@@ -42,6 +42,8 @@ directed matrix-tree theorem.
 
 * `TauCeti.IsArborescence.apply_eq_self_iff`: the root is the only fixed point of an
   arborescence, so a loop is never one of its arcs.
+* `TauCeti.isArborescence_of_forall_lt`: a parent function fixing the root and strictly
+  decreasing a natural-valued height at every other vertex is an arborescence.
 * `TauCeti.exists_isArborescence_of_reflTransGen`: if every vertex reaches the root along a
   relation, a parent function can be chosen along that relation to form an arborescence.
 * `TauCeti.IsArborescence.reflTransGen`: conversely, if every arc of an arborescence lies in a
@@ -136,6 +138,18 @@ theorem IsArborescence.apply_apply_ne (hp : IsArborescence r p) {v : V} (hv : v 
   rw [heq] at hlt'
   omega
 
+/-- A parent function that fixes `r` and strictly decreases a natural-valued height `d` at every
+other vertex is an arborescence converging to `r`: iterating `p` from any vertex reaches `r`. -/
+theorem isArborescence_of_forall_lt {d : V → ℕ} (hr : p r = r)
+    (hd : ∀ v, v ≠ r → d (p v) < d v) : IsArborescence r p := by
+  refine ⟨hr, fun v ↦ ?_⟩
+  induction hn : d v using Nat.strong_induction_on generalizing v with
+  | ind n ih =>
+    by_cases hv : v = r
+    · exact ⟨0, hv⟩
+    · obtain ⟨k, hk⟩ := ih (d (p v)) (hn ▸ hd v hv) (p v) rfl
+      exact ⟨k + 1, by rw [iterate_succ_apply, hk]⟩
+
 /-- If every arc `v → p v` of an arborescence converging to `r` lies in a relation `s`, then
 every vertex reaches `r` along `s`. -/
 theorem IsArborescence.reflTransGen {s : V → V → Prop} (h : IsArborescence r p)
@@ -169,14 +183,8 @@ theorem exists_isArborescence_of_reflTransGen {s : V → V → Prop}
   let p (v : V) := if hv : v = r then r else (step v hv).choose
   have hp (v : V) (hv : v ≠ r) : s v (p v) ∧ d (p v) < d v := by
     simpa only [p, dite_eq_right hv] using (step v hv).choose_spec
-  refine ⟨p, ⟨by simp [p], ?_⟩, fun v hv ↦ (hp v hv).1⟩
-  intro v
-  induction hd : d v using Nat.strong_induction_on generalizing v with
-  | ind n ih =>
-    by_cases hv : v = r
-    · exact ⟨0, hv⟩
-    · obtain ⟨k, hk⟩ := ih (d (p v)) (hd ▸ (hp v hv).2) (p v) rfl
-      exact ⟨k + 1, by rw [iterate_succ_apply, hk]⟩
+  exact ⟨p, isArborescence_of_forall_lt (by simp [p]) fun v hv ↦ (hp v hv).2,
+    fun v hv ↦ (hp v hv).1⟩
 
 /-! ### Parent functions `V → Option V`
 
