@@ -58,15 +58,18 @@ example : ∑ k ∈ range 4, ((columnBoard ![1, 2, 4]).rookNumber k : ℤ[X]) *
   simp [Fin.prod_univ_three]
   norm_num
 
-/-- The square with rows `2, 2` and the diagram with rows `3, 1` are rook equivalent. -/
+/-- The square with rows `2, 2` and the diagram with column heights `3, 1`, whose rows are
+`2, 1, 1`, are rook equivalent. -/
 example (k : ℕ) : (columnBoard ![0, 2, 2]).rookNumber k = (columnBoard ![0, 1, 3]).rookNumber k :=
   (rookNumber_columnBoard_eq_iff (by decide) (by decide)).2 (by decide) k
 
-/-- The square with rows `2, 2` and the diagram with rows `2, 1, 1` are rook equivalent. -/
+/-- The square with rows `2, 2` and the diagram with column heights `2, 1, 1`, whose rows are
+`3, 1`, are rook equivalent. -/
 example (k : ℕ) : (columnBoard ![0, 2, 2]).rookNumber k = (columnBoard ![1, 1, 2]).rookNumber k :=
   (rookNumber_columnBoard_eq_iff (by decide) (by decide)).2 (by decide) k
 
-/-- The diagrams with rows `4` and `3, 1` have four cells each, but are not rook equivalent. -/
+/-- The diagrams with column heights `4` and `3, 1`, whose rows are `1, 1, 1, 1` and `2, 1, 1`, have
+four cells each, but are not rook equivalent. -/
 example : ¬ ∀ k, (columnBoard ![0, 4]).rookNumber k = (columnBoard ![1, 3]).rookNumber k := by
   rw [rookNumber_columnBoard_eq_iff (by decide) (by decide)]
   decide

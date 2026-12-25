@@ -326,8 +326,9 @@ theorem sum_rookNumber_filter_snd_ne_add (B : Finset (α × β)) {t : Finset β}
   have h := sum_rookNumber_filter_fst_ne_add (B.map (Equiv.prodComm α β).toEmbedding) (s := t)
     (by simpa using fun b a hab ↦ ht (a, b) hab) k
   have hfilter (b : β) : {d ∈ B.map (Equiv.prodComm α β).toEmbedding | d.1 ≠ b} =
-      {d ∈ B | d.2 ≠ b}.map (Equiv.prodComm α β).toEmbedding :=
-    filter_map
+      {d ∈ B | d.2 ≠ b}.map (Equiv.prodComm α β).toEmbedding := by
+    ext ⟨b', a'⟩
+    simp [and_comm]
   simpa only [hfilter, rookNumber_map_prodComm] using h
 
 /-- The column recurrence for a full column: if the column `b` of `B` has a cell in every row that
@@ -359,8 +360,9 @@ theorem rookNumber_succ_add_mul_eq_of_row (B : Finset (α × β)) {a : α}
   have h := rookNumber_succ_add_mul_eq_of_column (B.map (Equiv.prodComm α β).toEmbedding) (b := a)
     (by simpa using fun b a' hab ↦ ha (a', b) hab) k
   have hfilter : {d ∈ B.map (Equiv.prodComm α β).toEmbedding | d.2 ≠ a} =
-      {d ∈ B | d.1 ≠ a}.map (Equiv.prodComm α β).toEmbedding :=
-    filter_map
+      {d ∈ B | d.1 ≠ a}.map (Equiv.prodComm α β).toEmbedding := by
+    ext ⟨b', a'⟩
+    simp [and_comm]
   have himage : (B.map (Equiv.prodComm α β).toEmbedding).image Prod.fst = B.image Prod.snd := by
     simp [map_eq_image, image_image, Function.comp_def]
   simpa only [hfilter, himage, rookNumber_map_prodComm] using h

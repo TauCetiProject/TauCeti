@@ -20,9 +20,10 @@ A Ferrers board is a board whose columns, suitably ordered, have weakly increasi
 `b₀ ≤ b₁ ≤ ⋯ ≤ b_{m-1}` and are aligned at one end. Its rook numbers `r_k` are the coefficients of
 a polynomial with integer roots in the basis of the falling factorials
 `(x)_i = x (x - 1) ⋯ (x - i + 1)`: `∑_{k ≤ m} r_k (x)_{m-k} = ∏_{i < m} (x + b_i - i)`.
-Hence two Ferrers boards have the same rook numbers if and only if the multisets of the differences
-`b_i - i` agree. Both statements are proved for boards given by their column heights and for the
-boards of cells of Young diagrams.
+Hence two Ferrers boards with the same number `m` of columns (padding with columns of height `0` if
+necessary) have the same rook numbers if and only if the multisets of the differences `b_i - i`
+agree. Both statements are proved for boards given by their column heights and for the boards of
+cells of Young diagrams.
 
 ## Main definitions
 
@@ -140,28 +141,6 @@ theorem sum_rookNumber_mul_descPochhammer_columnBoard (R : Type*) [CommRing R] {
     rw [hstep (Nat.lt_succ_iff.1 (mem_range.1 hk)), C_sub, C_eq_natCast, C_eq_natCast]
     ring
 
-/-- Two sequences of natural numbers which vanish past `m` are equal if and only if the polynomials
-`∑_{k ≤ m} r_k (x)_{m-k}` agree, since the falling factorials are linearly independent. -/
-private theorem forall_eq_iff_sum_mul_descPochhammer_eq {r r' : ℕ → ℕ}
-    (hr : ∀ k, m < k → r k = 0) (hr' : ∀ k, m < k → r' k = 0) :
-    (∀ k, r k = r' k) ↔ ∑ k ∈ range (m + 1), (r k : ℤ[X]) * descPochhammer ℤ (m - k) =
-      ∑ k ∈ range (m + 1), (r' k : ℤ[X]) * descPochhammer ℤ (m - k) := by
-  refine ⟨fun h ↦ by simp only [h], fun h k ↦ ?_⟩
-  rcases lt_or_ge m k with hk | hk
-  · rw [hr k hk, hr' k hk]
-  rw [← sum_range_reflect, ← sum_range_reflect (fun k ↦ (r' k : ℤ[X]) * _)] at h
-  have hsub : ∀ i ∈ range (m + 1), m - (m + 1 - 1 - i) = i := by
-    intro i hi
-    have := mem_range.1 hi
-    omega
-  have h' : ∑ i ∈ range (m + 1), (r (m - i) : ℤ) • descPochhammer ℤ i =
-      ∑ i ∈ range (m + 1), (r' (m - i) : ℤ) • descPochhammer ℤ i := by
-    convert h using 1 <;> refine sum_congr rfl fun i hi ↦ ?_ <;>
-      rw [hsub i hi, Nat.add_sub_cancel, zsmul_eq_mul, Int.cast_natCast]
-  have := linearIndependent_iff'ₛ.1 (linearIndependent_descPochhammer ℤ) _ _ _ h' (m - k)
-    (mem_range.2 (by omega))
-  simpa [Nat.sub_sub_self hk] using this
-
 /-- **Rook equivalence of Ferrers boards**: two boards with `m` columns of weakly increasing heights
 have the same rook numbers if and only if the multisets of the differences `b i - i` are equal. -/
 theorem rookNumber_columnBoard_eq_iff {b b' : Fin m → ℕ} (hb : Monotone b) (hb' : Monotone b') :
@@ -173,10 +152,16 @@ theorem rookNumber_columnBoard_eq_iff {b b' : Fin m → ℕ} (hb : Monotone b) (
     rw [Multiset.map_map, Multiset.map_map]
     exact congrArg Multiset.prod (Multiset.map_congr rfl fun i _ ↦ by
       simp only [Function.comp_apply, C_neg, sub_neg_eq_add])
-  rw [forall_eq_iff_sum_mul_descPochhammer_eq (m := m)
-      (fun _ ↦ rookNumber_columnBoard_eq_zero_of_lt b)
-      (fun _ ↦ rookNumber_columnBoard_eq_zero_of_lt b'),
-    sum_rookNumber_mul_descPochhammer_columnBoard ℤ hb,
+  -- The rook numbers past `m` vanish, and the others are coefficients of falling factorials.
+  have hcoeff : (∀ k, (columnBoard b).rookNumber k = (columnBoard b').rookNumber k) ↔
+      ∀ k ≤ m, ((columnBoard b).rookNumber k : ℤ) = (columnBoard b').rookNumber k := by
+    refine ⟨fun h k _ ↦ congrArg _ (h k), fun h k ↦ ?_⟩
+    rcases le_or_gt k m with hk | hk
+    · exact Nat.cast_injective (h k hk)
+    · rw [rookNumber_columnBoard_eq_zero_of_lt b hk, rookNumber_columnBoard_eq_zero_of_lt b' hk]
+  rw [hcoeff, ← sum_C_mul_descPochhammer_sub_eq_iff]
+  simp only [map_natCast]
+  rw [sum_rookNumber_mul_descPochhammer_columnBoard ℤ hb,
     sum_rookNumber_mul_descPochhammer_columnBoard ℤ hb', hprod, hprod]
   refine ⟨fun h ↦ Multiset.map_injective neg_injective ?_, fun h ↦ by rw [h]⟩
   simpa only [roots_multiset_prod_X_sub_C] using congrArg roots h
@@ -209,10 +194,6 @@ theorem rookNumber_cells_eq_rookNumber_columnBoard (μ : YoungDiagram) {m : ℕ}
     · rintro ⟨c, i, hi, rfl, rfl⟩
       exact ⟨_, _, mem_iff_lt_rowLen.2 hi, rfl, rfl⟩
   rw [← rookNumber_map_prodComm, h, rookNumber_map_prodMap]
-
-private theorem monotone_rowLen_rev (μ : YoungDiagram) (m : ℕ) :
-    Monotone fun i : Fin m ↦ μ.rowLen i.rev :=
-  fun _ _ hij ↦ μ.rowLen_anti _ _ (Fin.rev_le_rev.2 hij)
 
 /-- **The Ferrers factorization** (Goldman–Joichi–White) for the cells of a Young diagram `μ` with
 at most `m` rows:
