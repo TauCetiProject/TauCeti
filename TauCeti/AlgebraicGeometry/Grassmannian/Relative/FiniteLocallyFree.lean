@@ -179,6 +179,7 @@ theorem toSchemeHopfIdealLocus_subschemeι :
 /-- `CategoryTheory.Over.toSchemeHopfIdealLocus` lies over `Spec Γ(X, U)`: followed by the
 structure morphism of the Hopf-ideal locus of `G(k, Γ(G ×_X Spec Γ(X, U), ⊤))`, it is the projection
 to `G(k, Γ(π_* 𝒪_G, U))` followed by its structure morphism. -/
+@[reassoc]
 theorem toSchemeHopfIdealLocus_toSpec : G.toSchemeHopfIdealLocus k U ≫
     (schemeHopfIdealLocus Γ(X, U.val) Γ(Limits.pullback G.hom U.property.fromSpec, ⊤)
       k).subschemeι ≫ toSpec _ _ k =

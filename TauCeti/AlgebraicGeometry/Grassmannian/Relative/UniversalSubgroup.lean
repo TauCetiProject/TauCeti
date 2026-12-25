@@ -19,6 +19,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 
 /-!
 # The universal subgroup over the Hopf-ideal locus of a relative Grassmannian
@@ -407,43 +408,18 @@ the fibre product of `G ⟶ X` and `L ⟶ X`. -/
 
 section Inclusion
 
-/-- The inclusion of the universal family over `L` into `G ×_X L`, as a morphism of schemes. -/
-private noncomputable def familyToPullback :
-    G.grassmannianHopfIdealLocusFamily k ⟶
-      Limits.pullback G.hom ((G.grassmannianHopfIdealLocus k).subschemeι ≫
-        Scheme.Modules.grassmannianToBase G.hom.pushforwardStructureAlgebra.X k) :=
-  pullback.lift (G.grassmannianHopfIdealLocusFamilyι k ≫
-      (G.hom.grassmannianUniversalIdeal k).subschemeι ≫ pullback.snd _ _)
-    (G.grassmannianHopfIdealLocusFamilyHom k) <| by
-      rw [Category.assoc, Category.assoc, ← pullback.condition]
-      exact (G.isPullback_grassmannianHopfIdealLocusFamily k).w_assoc _
-
-@[reassoc]
-private theorem familyToPullback_fst :
-    familyToPullback G k ≫ pullback.fst _ _ =
-      G.grassmannianHopfIdealLocusFamilyι k ≫ (G.hom.grassmannianUniversalIdeal k).subschemeι ≫
-        pullback.snd _ _ :=
-  pullback.lift_fst _ _ _
-
-@[reassoc]
-private theorem familyToPullback_snd :
-    familyToPullback G k ≫ pullback.snd _ _ = G.grassmannianHopfIdealLocusFamilyHom k :=
-  pullback.lift_snd _ _ _
-
-/-- The universal family is the base change of the universal quotient closed subscheme along
-`G ×_X L ⟶ G(k, π_* 𝒪_G) ×_X G`, so its inclusion into `G ×_X L` is a closed immersion. -/
-private instance : IsClosedImmersion (familyToPullback G k) :=
-  MorphismProperty.of_isPullback
-    (G.isPullback_grassmannianHopfIdealLocusFamily k).pullbackLift_pullbackLift_snd.flip
-    inferInstance
-
 /-- The inclusion of the universal family over the Hopf-ideal locus `L` into the base change
 `G ×_X L` of `G`, as a morphism over `L`. It is a closed immersion, and a homomorphism for the
 group structure on the universal family
 (`CategoryTheory.Over.isMonHom_grassmannianHopfIdealLocusFamilyToGrp`). -/
 noncomputable def grassmannianHopfIdealLocusFamilyToGrp :
     Over.mk (G.grassmannianHopfIdealLocusFamilyHom k) ⟶ (G.grassmannianHopfIdealLocusGrp k).X :=
-  Over.homMk (familyToPullback G k) (familyToPullback_snd G k)
+  Over.homMk (pullback.lift (G.grassmannianHopfIdealLocusFamilyι k ≫
+      (G.hom.grassmannianUniversalIdeal k).subschemeι ≫ pullback.snd _ _)
+    (G.grassmannianHopfIdealLocusFamilyHom k) <| by
+      rw [Category.assoc, Category.assoc, ← pullback.condition]
+      exact (G.isPullback_grassmannianHopfIdealLocusFamily k).w_assoc _)
+    (pullback.lift_snd _ _ _)
 
 /-- The component in `G` of the inclusion of the universal family into `G ×_X L` is the
 projection of the universal quotient closed subscheme to `G`. -/
@@ -454,7 +430,7 @@ theorem grassmannianHopfIdealLocusFamilyToGrp_left_fst :
           Scheme.Modules.grassmannianToBase G.hom.pushforwardStructureAlgebra.X k) =
       G.grassmannianHopfIdealLocusFamilyι k ≫ (G.hom.grassmannianUniversalIdeal k).subschemeι ≫
         pullback.snd _ _ :=
-  familyToPullback_fst G k
+  pullback.lift_fst _ _ _
 
 /-- The component in `L` of the inclusion of the universal family into `G ×_X L` is the
 projection of the universal family to `L`. -/
@@ -464,12 +440,16 @@ theorem grassmannianHopfIdealLocusFamilyToGrp_left_snd :
         pullback.snd G.hom ((G.grassmannianHopfIdealLocus k).subschemeι ≫
           Scheme.Modules.grassmannianToBase G.hom.pushforwardStructureAlgebra.X k) =
       G.grassmannianHopfIdealLocusFamilyHom k :=
-  familyToPullback_snd G k
+  pullback.lift_snd _ _ _
 
-/-- The inclusion of the universal family into `G ×_X L` is a closed immersion. -/
+/-- The inclusion of the universal family into `G ×_X L` is a closed immersion: the universal
+family is the base change of the universal quotient closed subscheme along
+`G ×_X L ⟶ G(k, π_* 𝒪_G) ×_X G`. -/
 instance isClosedImmersion_grassmannianHopfIdealLocusFamilyToGrp_left :
     IsClosedImmersion (G.grassmannianHopfIdealLocusFamilyToGrp k).left :=
-  inferInstanceAs (IsClosedImmersion (familyToPullback G k))
+  MorphismProperty.of_isPullback
+    (G.isPullback_grassmannianHopfIdealLocusFamily k).pullbackLift_pullbackLift_snd.flip
+    inferInstance
 
 end Inclusion
 
@@ -609,11 +589,9 @@ private theorem specIso_mul : μ[grpSpec G U].left ≫ specIso G U =
     pullback.map _ _ _ _ (specIso G U) (specIso G U) (𝟙 _) (specIso_w G U).symm
       (specIso_w G U).symm ≫
       μ[((hopfSpec (CommRingCat.of Γ(X, U.val))).obj (Opposite.op (CommHopfAlgCat.of Γ(X, U.val)
-        Γ(Limits.pullback G.hom U.property.fromSpec, ⊤)))).X].left := by
-  have h := congrArg Over.Hom.left (IsMonHom.mul_hom (CommRingCat.globalSectionsSpecIso
-    Γ(X, U.val) (Limits.pullback G.hom U.property.fromSpec)).hom.hom.hom)
-  rw [Over.comp_left, Over.comp_left, Over.tensorHom_left] at h
-  exact h
+        Γ(Limits.pullback G.hom U.property.fromSpec, ⊤)))).X].left :=
+  mul_hom_left (CommRingCat.globalSectionsSpecIso Γ(X, U.val)
+    (Limits.pullback G.hom U.property.fromSpec)).hom.hom.hom
 
 /-- The projection from `Spec H ×_{Spec R} L(H)` to `Spec H`. -/
 private noncomputable abbrev affFst : (schemeHopfIdealLocusGrp Γ(X, U.val)
