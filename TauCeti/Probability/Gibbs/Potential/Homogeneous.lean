@@ -17,13 +17,16 @@ line `ℤ` assigns one-site energy `φ₁ (ω i)` to each singleton `{i}`, bond 
 `φ₂ (ω i) (ω (i + 1))` to each nearest-neighbour pair `{i, i + 1}`, and zero energy to all other
 finite sets of sites (Georgii, Chapter 3, before Corollary (3.9)).
 
-Such a potential has finite range `1`, so it is automatically absolutely summable
+Such a potential is translation invariant (`TauCeti.homogeneousPotential_smul`) and has finite
+range `1`, so it is automatically absolutely summable
 (`TauCeti.isAbsSummable_homogeneousPotential`). Its Hamiltonian on a nonempty interval `Icc a b`
 is the sum of `φ₁ (ω i)` over `i ∈ Icc a b` and `φ₂ (ω i) (ω (i + 1))` over `i ∈ Icc (a - 1) b`
 (`TauCeti.hamiltonian_homogeneousPotential_Icc`). Over a finite spin space, its Gibbsian
-specification has at most one Gibbs probability measure
-(`TauCeti.subsingleton_gibbsMeasures_gibbsSpecification_homogeneousPotential`), by one-dimensional
-finite-range uniqueness (`TauCeti.Potential.subsingleton_gibbsMeasures_of_finiteRange_int`).
+specification is translation equivariant
+(`TauCeti.isEquivariant_gibbsSpecification_homogeneousPotential`) and has at most one Gibbs
+probability measure (`TauCeti.subsingleton_gibbsMeasures_gibbsSpecification_homogeneousPotential`),
+by one-dimensional finite-range uniqueness
+(`TauCeti.Potential.subsingleton_gibbsMeasures_of_finiteRange_int`).
 
 ## Main definitions
 
@@ -32,11 +35,16 @@ finite-range uniqueness (`TauCeti.Potential.subsingleton_gibbsMeasures_of_finite
 
 ## Main results
 
+* `TauCeti.homogeneousPotential_smul`: a homogeneous nearest-neighbour potential on `ℤ` is
+  translation invariant.
 * `TauCeti.isAbsSummable_homogeneousPotential`: every homogeneous nearest-neighbour potential
   on `ℤ` is absolutely summable.
 * `TauCeti.hamiltonian_homogeneousPotential_Icc`,
   `TauCeti.hamiltonian_homogeneousPotential_singleton`: explicit Hamiltonians on intervals and
   singletons.
+* `TauCeti.isEquivariant_gibbsSpecification_homogeneousPotential`: the Gibbsian specification of
+  a homogeneous nearest-neighbour potential on `ℤ` over a finite spin space is translation
+  equivariant.
 * `TauCeti.subsingleton_gibbsMeasures_gibbsSpecification_homogeneousPotential`: a homogeneous
   nearest-neighbour potential on `ℤ` over a finite spin space has at most one Gibbs probability
   measure.
@@ -127,6 +135,31 @@ theorem homogeneousPotential_eq_zero_of_one_lt_abs_sub (φ₁ : E → ℝ) (φ�
     rw [hk, Finset.mem_insert, Finset.mem_singleton] at hi hj
     rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;> simp at hij
 
+open scoped Pointwise in
+/-- A homogeneous nearest-neighbour potential on `ℤ` is translation invariant. -/
+theorem homogeneousPotential_smul (φ₁ : E → ℝ) (φ₂ : E → E → ℝ) (g : Multiplicative ℤ)
+    (B : Finset ℤ) (x : ℤ → E) :
+    homogeneousPotential φ₁ φ₂ (g • B) (fun i ↦ x (g⁻¹ • i)) = homogeneousPotential φ₁ φ₂ B x := by
+  have hsucc (g : Multiplicative ℤ) (i : ℤ) : g • (i + 1) = g • i + 1 := by
+    simp [← toAdd_vadd, add_assoc]
+  have hpair (g : Multiplicative ℤ) (i : ℤ) :
+      g • ({i, i + 1} : Finset ℤ) = {g • i, g • i + 1} := by
+    rw [Finset.smul_finset_insert, Finset.smul_finset_singleton, hsucc]
+  by_cases h₁ : ∃ i, B = {i}
+  · obtain ⟨i, rfl⟩ := h₁
+    rw [Finset.smul_finset_singleton, homogeneousPotential_singleton,
+      homogeneousPotential_singleton, inv_smul_smul]
+  by_cases h₂ : ∃ i, B = {i, i + 1}
+  · obtain ⟨i, rfl⟩ := h₂
+    rw [hpair, homogeneousPotential_pair, homogeneousPotential_pair, ← hsucc,
+      inv_smul_smul, inv_smul_smul]
+  push Not at h₁ h₂
+  rw [homogeneousPotential_eq_zero φ₁ φ₂ h₁ h₂, homogeneousPotential_eq_zero]
+  · intro i hi
+    exact h₁ (g⁻¹ • i) (by rw [← Finset.smul_finset_singleton, ← hi, inv_smul_smul])
+  · intro i hi
+    exact h₂ (g⁻¹ • i) (by rw [← hpair, ← hi, inv_smul_smul])
+
 /-- Every homogeneous nearest-neighbour potential on `ℤ` is absolutely summable. -/
 theorem isAbsSummable_homogeneousPotential (φ₁ : E → ℝ) (φ₂ : E → E → ℝ) :
     (homogeneousPotential φ₁ φ₂).IsAbsSummable :=
@@ -196,6 +229,14 @@ theorem hamiltonian_homogeneousPotential_singleton (φ₁ : E → ℝ) (φ₂ : 
   rw [← Finset.Icc_self i, hamiltonian_homogeneousPotential_Icc φ₁ φ₂ le_rfl ω,
     Finset.Icc_self, Finset.sum_singleton, hIcc, Finset.sum_pair (by omega : i - 1 ≠ i)]
   ring_nf
+
+/-- The Gibbsian specification of a homogeneous nearest-neighbour potential on `ℤ` over a finite
+spin space is translation equivariant. -/
+theorem isEquivariant_gibbsSpecification_homogeneousPotential [Finite E] [TopologicalSpace E]
+    [MeasurableSpace E] [MeasurableSingletonClass E] (φ₁ : E → ℝ) (φ₂ : E → E → ℝ) :
+    (Potential.gibbsSpecification (Multiplicative ℤ)
+      (isAbsSummable_homogeneousPotential φ₁ φ₂)).IsEquivariant :=
+  Potential.isEquivariant_gibbsSpecification _ (homogeneousPotential_smul φ₁ φ₂)
 
 /-- A homogeneous nearest-neighbour potential on `ℤ` over a finite spin space has at most one
 Gibbs probability measure. -/
