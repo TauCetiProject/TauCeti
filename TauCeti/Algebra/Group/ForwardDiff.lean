@@ -88,6 +88,9 @@ an integer.
   values of a polynomial of degree at most `d` is `d!` times the coefficient of `X ^ d`;
   `Polynomial.fwdDiff_iter_eval_natCast_of_natDegree_le` is its restriction to the sequence of
   values at natural numbers.
+* `Polynomial.fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt` and
+  `Polynomial.fwdDiff_iter_eval_intCast_eq_zero_of_natDegree_lt`: the differences of the values at
+  natural numbers and at integers vanish above the degree.
 * `Polynomial.exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero`: when `d!` is a unit,
   a sequence with vanishing forward difference of order `d + 1` is polynomial of degree at most `d`.
 * `Polynomial.eq_zero_of_eval_natCast_eq_zero`: over a commutative ring without additive
@@ -502,6 +505,16 @@ theorem fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt {R : Type*} [Ring R]
   funext n
   rw [fwdDiff_iter_eval_natCast_of_natDegree_le hp.le, coeff_eq_zero_of_natDegree_lt hp, mul_zero,
     Pi.zero_apply]
+
+/-- Forward differences of the values of a polynomial at the integers vanish above the natural
+degree. -/
+theorem fwdDiff_iter_eval_intCast_eq_zero_of_natDegree_lt {R : Type*} [Ring R]
+    {p : R[X]} {k : ℕ} (hp : p.natDegree < k) :
+    Δ_[1]^[k] (fun n : ℤ ↦ p.eval (n : R)) = 0 := by
+  funext n
+  have h := TauCeti.fwdDiff_iter_comp_addMonoidHom (Int.castAddHom R) p.eval 1 k n
+  simp only [Int.coe_castAddHom, Int.cast_one] at h
+  rw [h, fwdDiff_iter_eval_eq_zero_of_natDegree_lt hp, Pi.zero_apply, Pi.zero_apply]
 
 open Finset in
 /-- If `d!` is a unit and the forward difference of order `d + 1` of `f` vanishes, then `f`
