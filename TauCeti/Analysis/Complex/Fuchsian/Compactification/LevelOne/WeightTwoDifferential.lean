@@ -39,7 +39,6 @@ theorem weightTwoCuspCoeff_cuspDatumInfty (H : ℍ → ℂ) (q : ℂ) :
     simp [weightTwoCuspCoeff_def]
   · simp [weightTwoCuspCoeff_def, cuspDatumInfty_width, cuspDatumInfty_scaling,
       smulDeriv_one, UpperHalfPlane.cuspFunction_of_ne_zero, hq]
-    ring
 
 /-- A one-form on the compactified full modular-group quotient that is holomorphic in the
 interior has zero residue at its unique cusp. -/
