@@ -63,8 +63,8 @@ identifies the normal space of `s` with the fibre of `⨁ₗ 𝒪(d l)`.
 * `TauCeti.tangentRange_complexProjectiveZeroLocusEmbedding_eq_ker_projectiveDifferential`,
   `TauCeti.exact_mfderiv_subtypeVal_projectiveDifferential`: the tangent space of a smooth
   projective zero locus is the kernel of the projective differential.
-* `TauCeti.surjective_projectiveDifferential_of_mem`: the projective differential is onto at the
-  points of a smooth projective zero locus.
+* `TauCeti.surjective_projectiveDifferential_of_mem`: the projective differential is onto at a
+  point of the projective zero locus where the cone Jacobian has full rank.
 * `TauCeti.complexProjectiveZeroLocusNormalSpaceTwistSumEquiv`: its normal space is a fibre of
   `⨁ₗ 𝒪(d l)`.
 
@@ -338,15 +338,16 @@ theorem tangentRange_complexProjectiveZeroLocusEmbedding_eq_ker_projectiveDiffer
   -- The zero of the fibre of `⨁ₗ 𝒪(d l)` is that of its model fibre `κ → ℂ`.
   rfl
 
-include hp hs hrank in
-/-- **The projective differential is onto along a smooth projective zero locus.** At a point `z`
-of a relatively open subset `s` of the zero locus on which the cone Jacobian is surjective, the
-projective differential at `z` is surjective. -/
-theorem surjective_projectiveDifferential_of_mem (z : s) :
-    Function.Surjective (projectiveDifferential d p z) :=
+include hp in
+/-- **The projective differential is onto at a smooth point of a projective zero locus.** At a
+point `x` of the zero locus at which the cone Jacobian is surjective, the projective differential
+at `x` is surjective. -/
+theorem surjective_projectiveDifferential_of_mem {x : ℙ ℂ (Fin (n + 1) → ℂ)}
+    (hx : x ∈ complexProjectiveZeroLocus p)
+    (hxrank : Function.Surjective (jacobiMatrixAt p x.rep).mulVec) :
+    Function.Surjective (projectiveDifferential d p x) :=
   (surjective_projectiveDifferential_iff hp
-    ((mem_complexProjectiveZeroLocus_iff_eval_rep hp _).1 (hs.subset z.property).1)).2
-      (hrank z z.property)
+    ((mem_complexProjectiveZeroLocus_iff_eval_rep hp _).1 hx)).2 hxrank
 
 /-- **The tangent sequence of a smooth projective zero locus, with values in `⨁ₗ 𝒪(d l)`.** At a
 point `z` of a relatively open subset `s` of the zero locus on which the cone Jacobian is
@@ -360,10 +361,10 @@ theorem exact_mfderiv_subtypeVal_projectiveDifferential (z : s) :
     Function.Exact (mfderiv 𝓘(ℂ, Fin (n - Fintype.card κ) → ℂ) 𝓘(ℂ, Fin n → ℂ) Subtype.val z)
       (projectiveDifferential d p z) := by
   let := complexProjectiveZeroLocusChartedSpace hp hV hs hrank
-  intro u
-  rw [projectiveDifferential_apply hp _ u]
-  exact exact_mfderiv_subtypeVal_complexProjectiveZeroLocus hp hV hs hrank z
-    (mem_affineOpen_twistSumCore_indexAt (fun l ↦ (d l : ℤ)) _) u
+  refine LinearMap.exact_iff.2 ?_
+  rw [← tangentRange_complexProjectiveZeroLocusEmbedding_eq_ker_projectiveDifferential hp hV hs
+    hrank (r := 1) one_ne_zero z, Manifold.IsImmersion.tangentRange_def,
+    coe_complexProjectiveZeroLocusEmbedding]
 
 /-- **The normal space of a smooth projective zero locus is a fibre of `⨁ₗ 𝒪(d l)`.** At a point
 `z` of a relatively open subset `s` of the zero locus on which the cone Jacobian is surjective,
