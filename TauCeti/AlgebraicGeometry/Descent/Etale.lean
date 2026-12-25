@@ -20,15 +20,13 @@ import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 Closed immersions, immersions and quasi-compact morphisms descend along étale surjections: a
 morphism of schemes has one of these properties if its base change along some surjective étale
 morphism does. Étale morphisms are flat and locally of finite presentation, so this is a case of
-fppf descent (`CategoryTheory.MorphismProperty.descendsAlong_surjective_inf_etale`). Composites of
-étale surjections are étale surjections.
+fppf descent (`CategoryTheory.MorphismProperty.descendsAlong_surjective_inf_etale`).
 
 ## Main results
 
 * `AlgebraicGeometry.IsClosedImmersion.descendsAlong_surjective_inf_etale`,
   `AlgebraicGeometry.IsImmersion.descendsAlong_surjective_inf_etale` and
   `AlgebraicGeometry.QuasiCompact.descendsAlong_surjective_inf_etale`.
-* `AlgebraicGeometry.isStableUnderComposition_surjective_inf_etale`.
 -/
 
 public section
@@ -38,15 +36,6 @@ open CategoryTheory MorphismProperty
 namespace AlgebraicGeometry
 
 universe u
-
-/-- Étale surjections are stable under composition. -/
-instance isStableUnderComposition_surjective_inf_etale :
-    (@Surjective ⊓ @Etale : MorphismProperty Scheme.{u}).IsStableUnderComposition :=
-  -- Instance search does not find these parents of the `IsMultiplicative` instances of surjective
-  -- and étale morphisms.
-  have : IsStableUnderComposition @Surjective.{u} := IsMultiplicative.toIsStableUnderComposition
-  have : IsStableUnderComposition @Etale.{u} := IsMultiplicative.toIsStableUnderComposition
-  IsStableUnderComposition.inf
 
 /-- **Closed immersions descend along étale surjections.** -/
 instance IsClosedImmersion.descendsAlong_surjective_inf_etale :
