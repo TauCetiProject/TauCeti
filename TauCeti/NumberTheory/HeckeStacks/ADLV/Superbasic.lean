@@ -29,10 +29,11 @@ has an extended semi-module `(A(M), φ_M)` for `μ`
 (`TauCeti.ADLV.existsUnique_extendedSemiModule_of_mem`), and by
 `TauCeti.finite_extendedSemiModule` only finitely many occur for `m` coprime to `h`.
 
-Conversely, for `m` coprime to `h` every cyclic extended semi-module occurs: the monomial lattice of
-its semi-module (`TauCeti.ADLV.monomialLattice`) is a point with the prescribed leading indices and
-function `φ`. As the type of a semi-module can be any `μ` of sum `m` up to order, the locus of `ϖ^μ`
-meets the determinant-zero component exactly when `∑ μ_i = m`.
+Conversely, for `m` coprime to `h` every cyclic extended semi-module occurs: some point of the locus
+has the prescribed leading indices and function `φ`. The proof takes the monomial lattice
+(`TauCeti.ADLV.monomialLattice`) of its semi-module. As the type of a semi-module can be any `μ` of
+sum `m` up to order, the locus of `ϖ^μ` meets the determinant-zero component exactly when
+`∑ μ_i = m`.
 
 ## Main definitions
 
@@ -47,10 +48,11 @@ meets the determinant-zero component exactly when `∑ μ_i = m`.
   the determinant-zero component.
 * `TauCeti.ADLV.sum_eq_of_mem_affineDeligneLusztigPoints`: for any `m` and `h`, a point of the
   locus of `ϖ^μ` forces `∑ μ_i = m`.
-* `TauCeti.ADLV.exists_mem_affineDeligneLusztigPoints_of_isCyclic`: every cyclic extended
-  semi-module is the extended semi-module of a point of the determinant-zero component.
-* `TauCeti.ADLV.exists_mem_affineDeligneLusztigPoints_iff_sum_eq`: the locus of `ϖ^μ` meets the
-  determinant-zero component exactly when `∑ μ_i = m`.
+* `TauCeti.ADLV.exists_mem_affineDeligneLusztigPoints_of_isCyclic`: for `m` coprime to `h` and
+  `v(ϖ) = 1`, every cyclic extended semi-module is the extended semi-module of a point of the
+  determinant-zero component.
+* `TauCeti.ADLV.exists_mem_affineDeligneLusztigPoints_iff_sum_eq`: for `m` coprime to `h` and
+  `v(ϖ) = 1`, the locus of `ϖ^μ` meets the determinant-zero component exactly when `∑ μ_i = m`.
 
 ## References
 
@@ -154,10 +156,9 @@ theorem existsUnique_extendedSemiModule_of_mem (hσ : ∀ c, v (σ c) = v c)
       (hE.2.trans (hM.extendedSemiModule_φ hσ hσs hϖ hA).symm)⟩
 
 /-- **Every cyclic stratum has a point** ([Vie06, §4]). Let `σ` preserve `v`, let `v(ϖ) = 1` and
-let `m` be coprime to `h`. For a cyclic extended semi-module `E` for `μ`, the monomial lattice of
-`E.A` is `g O^h` for a point `g` of the locus of the superbasic element `b` and `ϖ^μ` in the
-determinant-zero component, whose set of leading indices is `E.A` and whose function `φ` is `E.φ`.
--/
+let `m` be coprime to `h`. For a cyclic extended semi-module `E` for `μ`, the locus of the
+superbasic element `b` and `ϖ^μ` has a point `g` in the determinant-zero component such that the
+lattice `g O^h` has set of leading indices `E.A` and function `φ` equal to `E.φ`. -/
 theorem exists_mem_affineDeligneLusztigPoints_of_isCyclic (hσ : ∀ c, v (σ c) = v c)
     (hϖ : v ϖ = 1) (hmh : m.Coprime h) {E : ExtendedSemiModule m h μ} (hE : E.IsCyclic) :
     ∃ g : GL (Fin h) K, v (g : Matrix (Fin h) (Fin h) K).det = 0 ∧
@@ -173,7 +174,7 @@ theorem exists_mem_affineDeligneLusztigPoints_of_isCyclic (hσ : ∀ c, v (σ c)
   -- The monomial lattice of `E.A` has Hodge type `μ`.
   obtain ⟨e, he⟩ := hE.exists_perm_comp_eq_semiModuleType hmh
   have hM₀ := hasHodgeType_monomialLattice hσ (AddValuation.ne_zero_of_map_eq_one hϖ)
-    (zero_le_one.trans_eq hϖ.symm) hA.toIsSemiModule hmh
+    (zero_le_one.trans_eq hϖ.symm) hA.nonempty hA.bddBelow hA.add_m_mem hmh
   have hM := hM₀.comp_perm e.symm
   rw [← he, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id] at hM
   obtain ⟨u, -, hu, -⟩ := hasHodgeType_iff.mp hM
@@ -196,8 +197,7 @@ theorem exists_mem_affineDeligneLusztigPoints_of_isCyclic (hσ : ∀ c, v (σ c)
       (by rwa [mulVecSemilinear_superbasicElement])
   · rw [hP]
     by_cases ha : a ∈ E.A
-    · rw [frobeniusDivisibility_monomialLattice hσ hϖ hA.toIsSemiModule ha,
-        E.isCyclic_iff.mp hE a ha]
+    · rw [frobeniusDivisibility_monomialLattice hσ hϖ ha, E.isCyclic_iff.mp hE a ha]
     · rw [frobeniusDivisibility_of_notMem (by rwa [hL]), (E.φ_eq_bot_iff a).mpr ha]
 
 /-- Let `σ` preserve `v` and let `v(ϖ) ≠ 0`. If the locus of the superbasic element of slope `m / h`

@@ -7,9 +7,10 @@ module
 
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.FrobeniusDivisibility
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.HodgeType
-public import TauCeti.NumberTheory.NumericalSemigroup.ExtendedSemiModule
+public import TauCeti.NumberTheory.NumericalSemigroup.SemiModule
 import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Data.Int.DivMod
+import TauCeti.Data.Int.LinearCongruence
 import TauCeti.RingTheory.Valuation.AddValuation
 
 /-!
@@ -42,15 +43,21 @@ cycle `b_0, …, b_{h-1}` and type `μ` (`TauCeti.semiModuleType m h A`), one ha
 
 ## Main results
 
+* `TauCeti.ADLV.indexVector_eq_single`: `e_c` is `ϖ ^ ⌊c / h⌋` times the standard basis vector at
+  the remainder of `c` modulo `h`.
 * `TauCeti.ADLV.leadingIndex_indexVector`: `e_c` has leading index `c`.
 * `TauCeti.ADLV.superbasicFrobenius_indexVector`: `b σ (e_c) = (σ(ϖ) / ϖ) ^ ⌊c / h⌋ e_{c + m}`.
 * `TauCeti.ADLV.monomialLattice_le_iff`: `M_A ⊆ N` exactly when `N` contains the `e_a`, `a ∈ A`.
-* `TauCeti.ADLV.mem_monomialLattice_iff`: the coordinate criterion for membership in `M_A`.
-* `TauCeti.ADLV.leadingIndices_monomialLattice`: `A(M_A) = A`.
+* `TauCeti.ADLV.mem_monomialLattice_iff`: the coordinate criterion for membership in `M_A`, for `A`
+  stable under adding `h`.
+* `TauCeti.ADLV.leadingIndices_monomialLattice`: `A(M_A) = A` for `A` stable under adding `h`.
 * `TauCeti.ADLV.superbasicFrobenius_mem_monomialLattice`: `M_A` is stable under `b σ` when `σ`
   preserves `v` and `A` is stable under adding `m`.
-* `TauCeti.ADLV.hasHodgeType_monomialLattice`: `M_A` has Hodge type the type of `A`.
-* `TauCeti.ADLV.frobeniusDivisibility_monomialLattice`: `φ_{M_A}` is the jump of `A` on `A`.
+* `TauCeti.ADLV.hasHodgeType_monomialLattice`: `M_A` has Hodge type the type of `A` when `σ`
+  preserves `v`, `m` is coprime to `h` and `A` is a semi-module, or just nonempty, bounded below and
+  stable under adding `m`.
+* `TauCeti.ADLV.frobeniusDivisibility_monomialLattice`: `φ_{M_A}` is the jump of `A` on `A` when
+  `σ` preserves `v`.
 
 ## References
 
@@ -78,6 +85,14 @@ noncomputable def indexVector (ϖ : K) (c : ℤ) : Fin h → K :=
 theorem indexVector_mul_add (ϖ : K) (q : ℤ) (j : Fin h) :
     indexVector h ϖ (h * q + j) = Pi.single j (ϖ ^ q) := by
   rw [mul_comm, ← Int.divModEquiv_symm_apply h (q, j), indexVector, Equiv.apply_symm_apply]
+
+/-- For every integer `c`, the vector `e_c` is `ϖ ^ ⌊c / h⌋` times the standard basis vector at the
+remainder of `c` modulo `h`. -/
+theorem indexVector_eq_single (ϖ : K) (c : ℤ) :
+    indexVector h ϖ c = Pi.single ⟨(c % h).toNat, (Int.toNat_lt_of_ne_zero (NeZero.ne h)).mpr
+      (Int.emod_lt_of_pos c (Int.natCast_pos.mpr (NeZero.pos h)))⟩ (ϖ ^ (c / (h : ℤ))) := by
+  rw [← indexVector_mul_add, Int.toNat_of_nonneg (Int.emod_nonneg c (NeZero.ne (h : ℤ))),
+    Int.mul_ediv_add_emod]
 
 /-- For `j < h`, the vector `e_j` is the standard basis vector. -/
 @[simp]
@@ -246,19 +261,17 @@ theorem leadingIndices_monomialLattice (hϖ : v ϖ = 1) (hA : ∀ a ∈ A, a + (
 private theorem exists_basis_indexVector (hϖ : ϖ ≠ 0) {d : Fin h → ℤ}
     (hd : Function.Injective fun i => d i % (h : ℤ)) :
     ∃ u : Basis (Fin h) K (Fin h → K), ∀ i, u i = indexVector h ϖ (d i) := by
-  have hmod (c : ℤ) : c % h = (Int.divModEquiv h c).2 :=
-    (Int.ediv_emod_of_mul_add_fin_eq (q := (Int.divModEquiv h c).1)
-      (by rw [mul_comm, ← Int.divModEquiv_symm_apply, Equiv.symm_apply_apply])).2
-  let r : Fin h → Fin h := fun i => (Int.divModEquiv h (d i)).2
-  have hr : Function.Injective r := fun i j hij => hd (by
-    simp only [r] at hij
-    simp only [hmod, hij])
-  let er := Equiv.ofBijective r (Finite.injective_iff_bijective.mp hr)
+  have hsingle (i : Fin h) : ∃ j : Fin h, d i % h = j ∧
+      indexVector h ϖ (d i) = Pi.single j (ϖ ^ (d i / (h : ℤ))) :=
+    ⟨_, (Int.toNat_of_nonneg (Int.emod_nonneg _ (NeZero.ne (h : ℤ)))).symm,
+      indexVector_eq_single ϖ (d i)⟩
+  choose r hmod hr using hsingle
+  have hinj : Function.Injective r := fun i j hij => hd (by simp only [hmod, hij])
+  let er := Equiv.ofBijective r (Finite.injective_iff_bijective.mp hinj)
   refine ⟨((Pi.basisFun K (Fin h)).reindex er.symm).unitsSMul
-    fun i => Units.mk0 (ϖ ^ (Int.divModEquiv h (d i)).1) (zpow_ne_zero _ hϖ), fun i => ?_⟩
+    fun i => Units.mk0 (ϖ ^ (d i / (h : ℤ))) (zpow_ne_zero _ hϖ), fun i => ?_⟩
   rw [Basis.unitsSMul_apply, Basis.reindex_apply, Equiv.symm_symm, Equiv.ofBijective_apply,
-    Pi.basisFun_apply, Units.smul_def, Units.val_mk0, indexVector, ← Pi.single_smul, smul_eq_mul,
-    mul_one]
+    Pi.basisFun_apply, Units.smul_def, Units.val_mk0, hr, ← Pi.single_smul, smul_eq_mul, mul_one]
 
 variable {m : ℕ} {σ : K →+* K}
 
@@ -289,14 +302,13 @@ theorem superbasicFrobenius_mem_monomialLattice (hσ : ∀ c, v (σ c) = v c)
     exact (AddValuation.mem_integer_toValuation_iff v).mp c.property
 
 /-- **The Hodge type of a monomial lattice** ([Vie06, §4]). Let `σ` preserve `v`, let `ϖ ≠ 0` have
-nonnegative valuation and let `m` be coprime to `h`. For a semi-module `A`, the monomial lattice
-`M_A` has Hodge type the type of `A` for the superbasic Frobenius `b σ`. -/
+nonnegative valuation and let `m` be coprime to `h`. For a nonempty set `A` bounded below and stable
+under adding `m`, for instance a semi-module, the monomial lattice `M_A` has Hodge type the type of
+`A` for the superbasic Frobenius `b σ`. -/
 theorem hasHodgeType_monomialLattice (hσ : ∀ c, v (σ c) = v c) (hϖ0 : ϖ ≠ 0) (hϖ : 0 ≤ v ϖ)
-    (hA : IsSemiModule m h A) (hmh : m.Coprime h) :
+    (hne : A.Nonempty) (hbdd : BddBelow A) (hA : ∀ a ∈ A, a + (m : ℤ) ∈ A) (hmh : m.Coprime h) :
     HasHodgeType v (superbasicFrobenius m σ ϖ) ϖ (semiModuleType m h A)
       (monomialLattice v h ϖ A) := by
-  have hh : 0 < h := Nat.pos_of_ne_zero (NeZero.ne h)
-  have hper := semiModuleCycle_periodic hA.nonempty hA.bddBelow hA.add_m_mem (h := h)
   obtain ⟨u, hu⟩ := exists_basis_indexVector hϖ0 (d := fun i : Fin h => semiModuleCycle m h A i)
     fun i j hij => Fin.ext (eq_of_semiModuleCycle_modEq hmh i.isLt j.isLt hij)
   -- The vectors `u_i = e_{b_i}` span `M_A`, as every element of `A` is some `b_i + n h`.
@@ -304,13 +316,17 @@ theorem hasHodgeType_monomialLattice (hσ : ∀ c, v (σ c) = v c) (hϖ0 : ϖ �
     refine le_antisymm (span_le.mpr ?_) (monomialLattice_le_iff.mpr ?_)
     · rintro _ ⟨i, rfl⟩
       rw [hu]
-      exact indexVector_mem_monomialLattice
-        (semiModuleCycle_mem hA.nonempty hA.bddBelow hA.add_m_mem i)
+      exact indexVector_mem_monomialLattice (semiModuleCycle_mem hne hbdd hA i)
     · intro a ha
-      obtain ⟨⟨i, n⟩, -, rfl⟩ := (hA.bijOn_semiModuleCycle_add_mul hh hmh).surjOn ha
-      dsimp only
-      rw [mul_comm, indexVector_add_mul hϖ0, ← hu]
-      refine AddValuation.smul_mem_of_nonneg ?_ (subset_span ⟨i, rfl⟩)
+      obtain ⟨i, hi, hmod⟩ := Int.exists_lt_add_mul_modEq m (NeZero.pos h)
+        (by rwa [Int.gcd_natCast_natCast]) (sInf A) a
+      replace hmod := (semiModuleCycle_modEq i).trans hmod
+      have hle := (isLeast_semiModuleCycle hne hbdd hA i).2 ⟨ha, hmod.symm⟩
+      obtain ⟨n, hn⟩ := hmod.dvd
+      lift n to ℕ using nonneg_of_mul_nonneg_right (hn ▸ sub_nonneg.mpr hle)
+        (Int.natCast_pos.mpr (NeZero.pos h))
+      rw [eq_add_of_sub_eq' hn, indexVector_add_mul hϖ0, ← hu ⟨i, hi⟩]
+      refine AddValuation.smul_mem_of_nonneg ?_ (subset_span ⟨_, rfl⟩)
       rw [zpow_natCast, v.map_pow]
       exact nsmul_nonneg hϖ n
   -- The second basis consists of the unit multiples `w_i u_{i+1}`, as
@@ -330,7 +346,8 @@ theorem hasHodgeType_monomialLattice (hσ : ∀ c, v (σ c) = v c) (hϖ0 : ϖ �
     rw [Basis.unitsSMul_apply, Units.smul_def, hwval]
   · have hnext : semiModuleCycle m h A (finRotate h i : ℕ) =
         semiModuleCycle m h A ((i : ℕ) + 1) := by
-      rw [← hper.map_mod_nat (i + 1), finRotate_apply, Fin.val_add, Fin.val_one', Nat.add_mod_mod]
+      rw [← (semiModuleCycle_periodic hne hbdd hA).map_mod_nat (i + 1), finRotate_apply,
+        Fin.val_add, Fin.val_one', Nat.add_mod_mod]
     have hcyc : semiModuleCycle m h A i + m =
         semiModuleCycle m h A ((i : ℕ) + 1) + h * (semiModuleType m h A i : ℤ) := by
       rw [semiModuleCycle_succ, semiModuleType_apply]
@@ -339,29 +356,42 @@ theorem hasHodgeType_monomialLattice (hσ : ∀ c, v (σ c) = v c) (hϖ0 : ϖ �
       superbasicFrobenius_indexVector, hcyc, indexVector_add_mul hϖ0, zpow_natCast, hnext,
       smul_comm, Units.smul_def, hwval]
 
-/-- **The function `φ` of a monomial lattice** ([Vie06, §4]). Let `σ` preserve `v`. At an
-element `a` of a semi-module `A`, Viehmann's function `φ_{M_A}` is the jump of `A` at `a`. -/
-theorem frobeniusDivisibility_monomialLattice (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1)
-    (hA : IsSemiModule m h A) {a : ℤ} (ha : a ∈ A) :
+/-- **The function `φ` of a monomial lattice** ([Vie06, §4]). Let `σ` preserve `v` and let
+`v(ϖ) = 1`. For any set `A`, for instance a semi-module, Viehmann's function `φ_{M_A}` at an element
+`a ∈ A` is the jump of `A` at `a`. -/
+theorem frobeniusDivisibility_monomialLattice (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) {a : ℤ}
+    (ha : a ∈ A) :
     frobeniusDivisibility v m σ ϖ (monomialLattice v h ϖ A) a = semiModuleJump m h A a := by
   have hϖ0 := AddValuation.ne_zero_of_map_eq_one hϖ
-  have hh : 0 < h := Nat.pos_of_ne_zero (NeZero.ne h)
-  have hL := leadingIndices_monomialLattice (v := v) hϖ hA.add_h_mem
-  have hbdd : BddBelow (leadingIndices v (monomialLattice v h ϖ A : Set (Fin h → K))) :=
-    hL.symm ▸ hA.bddBelow
-  refine le_antisymm ((frobeniusDivisibility_le_semiModuleJump hσ hϖ hbdd a).trans_eq
-    (by rw [hL])) <|
-    (coe_le_frobeniusDivisibility_iff hσ hϖ hbdd fun _ =>
-      superbasicFrobenius_mem_monomialLattice hσ hA.add_m_mem).mpr
-      ⟨indexVector h ϖ a, indexVector_mem_monomialLattice ha, leadingIndex_indexVector hϖ a, ?_⟩
-  set n := semiModuleJump m h A a
-  have hmem : a + m - n * h ∈ A := (add_sub_mul_mem_iff_le_semiModuleJump hh hA.bddBelow
-    hA.add_h_mem (hA.add_m_mem a ha) n).mpr le_rfl
-  -- `ϖ⁻ⁿ b σ (e_a)` is a unit multiple of `e_{a + m - n h} ∈ M_A`.
-  rw [superbasicFrobenius_indexVector, smul_comm,
-    show a + m = a + m - n * h + h * (n : ℤ) by ring, indexVector_add_mul hϖ0,
-    zpow_natCast, inv_smul_smul₀ (pow_ne_zero _ hϖ0)]
-  exact AddValuation.smul_mem_of_nonneg (AddValuation.map_div_zpow_of_map_eq (hσ ϖ) hϖ0 _).ge
-    (indexVector_mem_monomialLattice hmem)
+  -- `M_A` lies in `M_B`, for `B` the closure of `A` under adding `h`, so `A(M_A) ⊆ B`.
+  have hL {c : ℤ} (hc : c ∈ leadingIndices v (monomialLattice v h ϖ A : Set (Fin h → K))) :
+      ∃ k : ℕ, c - k * h ∈ A := by
+    let B : Set ℤ := {c | ∃ k : ℕ, c - k * h ∈ A}
+    have hB : ∀ b ∈ B, b + (h : ℤ) ∈ B := fun b ⟨k, hk⟩ => ⟨k + 1, by
+      rwa [Nat.cast_succ, add_one_mul, add_sub_add_right_eq_sub]⟩
+    have hle : monomialLattice v h ϖ A ≤ monomialLattice v h ϖ B :=
+      monomialLattice_le_iff.mpr fun b hb => indexVector_mem_monomialLattice ⟨0, by simpa using hb⟩
+    obtain ⟨x, hx, hxc⟩ := mem_leadingIndices.mp hc
+    have hcB := mem_leadingIndices.mpr ⟨x, hle hx, hxc⟩
+    rwa [leadingIndices_monomialLattice hϖ hB] at hcB
+  rw [frobeniusDivisibility_of_mem (mem_leadingIndices.mpr
+    ⟨_, indexVector_mem_monomialLattice ha, leadingIndex_indexVector hϖ a⟩), semiModuleJump_def]
+  refine congrArg _ (csSup_eq_csSup_of_forall_exists_le ?_ fun n hn =>
+    ⟨n, ⟨_, indexVector_mem_monomialLattice ha, leadingIndex_indexVector hϖ a, ?_⟩, le_rfl⟩)
+  · -- `ϖ⁻ⁿ b σ(x)` has leading index `a + m - n h`, which is `k h` above an element of `A`.
+    rintro n ⟨x, -, hxa, hx⟩
+    obtain ⟨k, hk⟩ := hL (mem_leadingIndices.mpr ⟨_, hx, by
+      rw [leadingIndex_inv_pow_smul_superbasicFrobenius hσ hϖ, hxa, ← WithTop.coe_add]⟩)
+    refine ⟨n + k, ?_, Nat.le_add_right n k⟩
+    rw [Set.mem_ofPred_eq]
+    convert hk using 1
+    push_cast
+    ring
+  · -- `ϖ⁻ⁿ b σ (e_a)` is a unit multiple of `e_{a + m - n h} ∈ M_A`.
+    rw [superbasicFrobenius_indexVector, smul_comm,
+      show a + m = a + m - n * h + h * (n : ℤ) by ring, indexVector_add_mul hϖ0,
+      zpow_natCast, inv_smul_smul₀ (pow_ne_zero _ hϖ0)]
+    exact AddValuation.smul_mem_of_nonneg (AddValuation.map_div_zpow_of_map_eq (hσ ϖ) hϖ0 _).ge
+      (indexVector_mem_monomialLattice hn)
 
 end TauCeti.ADLV
