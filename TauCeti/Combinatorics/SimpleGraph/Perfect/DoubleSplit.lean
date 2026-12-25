@@ -198,7 +198,7 @@ public theorem isPerfect_doubleSplitGraph : (doubleSplitGraph ε).IsPerfect := b
       intro j k hjk
       exact induce_adj.mpr ((doubleSplitGraph_adj_inr_inr ε).mpr
         (mt Subtype.ext ((top_adj j k).mp hjk)))
-    · -- The neighbours of a full left vertex form a transversal that it extends.
+    · -- A full left vertex extends the transversal clique formed by its right neighbours.
       push Not at hm
       obtain ⟨i, a, hx, hfull⟩ := hm
       obtain ⟨j₀⟩ := h
@@ -218,8 +218,8 @@ open TauCeti
 
 variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 
-/-- A double split graph is isomorphic to a double split construction with at least
-two left pairs and at least two right pairs. -/
+/-- A double split graph is isomorphic to a double split construction with finitely many
+pairs on each side and at least two pairs per side. -/
 public def IsDoubleSplit (G : SimpleGraph V) : Prop :=
   ∃ (m n : ℕ) (ε : Fin m → Fin n → Bool), 2 ≤ m ∧ 2 ≤ n ∧ Nonempty (G ≃g doubleSplitGraph ε)
 
@@ -228,7 +228,8 @@ public theorem isDoubleSplit_def :
       2 ≤ m ∧ 2 ≤ n ∧ Nonempty (G ≃g doubleSplitGraph ε) :=
   Iff.rfl
 
-/-- The construction belongs to the double split class when each side has at least two pairs. -/
+/-- The construction belongs to the double split class when each side has finitely many
+pairs and each has at least two. -/
 public theorem _root_.TauCeti.isDoubleSplit_doubleSplitGraph {m n : ℕ} (ε : Fin m → Fin n → Bool)
     (hm : 2 ≤ m) (hn : 2 ≤ n) : (doubleSplitGraph ε).IsDoubleSplit :=
   ⟨m, n, ε, hm, hn, ⟨Iso.refl⟩⟩
