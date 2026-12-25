@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.RepresentationTheory.Equiv
+public import TauCeti.RepresentationTheory.AsModule
 
 /-!
 # Representations with a freely permuted or monomial basis
@@ -28,6 +29,10 @@ permuted by `G` without scalars, so `ρ` is still equivalent to the free represe
 the generator `single i (single h 1)` corresponding to `ρ h (b ⟨i, 1⟩)`
 (`Representation.freeEquivOfMonomialBasis`).
 
+An equivalence `e` of the free representation on `ι` with `ρ` makes the `k[G]`-module of `ρ` free
+on `ι`: the basis vector at `i` of `Representation.asModuleBasisOfFreeEquiv e` is the image under
+`e` of the generator `single i (single 1 1)`.
+
 ## Main definitions
 
 * `Representation.freeEquivOfBasis`: a basis freely permuted by the action identifies the
@@ -38,6 +43,8 @@ the generator `single i (single h 1)` corresponding to `ρ h (b ⟨i, 1⟩)`
   that the group permutes the rescaled basis without scalars.
 * `Representation.freeEquivOfMonomialBasis`: a basis on which a group acts monomially and freely on
   the index set identifies the representation with the free representation on the labels.
+* `Representation.asModuleBasisOfFreeEquiv`: an equivalence with the free representation on `ι`
+  gives a `k[G]`-basis of the module of the representation, indexed by `ι`.
 -/
 
 public section
@@ -242,5 +249,51 @@ theorem freeEquivOfMonomialBasis_symm_basis (i : ι) (h : G) :
   rw [← hinv, ρ.self_inv_apply]
 
 end Monomial
+
+section AsModule
+
+variable {k G V ι : Type*} [CommSemiring k] [Monoid G] [AddCommMonoid V] [Module k V]
+  {ρ : Representation k G V}
+
+/-- The vector of `Representation.freeAsModuleBasis` at `i` is the generator
+`single i (single 1 1)` of the free representation. -/
+theorem asModuleEquiv_freeAsModuleBasis (i : ι) :
+    (free k G ι).asModuleEquiv (freeAsModuleBasis k G ι i) =
+      Finsupp.single i (MonoidAlgebra.single 1 1) :=
+  (rfl)
+
+/-- The coordinates of a vector in `Representation.freeAsModuleBasis` are its components in
+`ι →₀ k[G]`. -/
+@[simp]
+theorem freeAsModuleBasis_repr_apply (x : (free k G ι).asModule) :
+    (freeAsModuleBasis k G ι).repr x = (free k G ι).asModuleEquiv x :=
+  (rfl)
+
+/-- **The module of a representation equivalent to a free one is free.** An equivalence `e` of the
+free representation on `ι` with `ρ` gives a `k[G]`-basis of `ρ.asModule` indexed by `ι`, whose
+vector at `i` is the image under `e` of the generator `single i (single 1 1)`. -/
+def asModuleBasisOfFreeEquiv (e : (free k G ι).Equiv ρ) :
+    Module.Basis ι (MonoidAlgebra k G) ρ.asModule :=
+  (freeAsModuleBasis k G ι).map (TauCeti.Representation.asModuleLinearEquivOfEquiv e)
+
+/-- The vector of `Representation.asModuleBasisOfFreeEquiv e` at `i` is the image under `e` of the
+generator `single i (single 1 1)`. -/
+theorem asModuleEquiv_asModuleBasisOfFreeEquiv (e : (free k G ι).Equiv ρ) (i : ι) :
+    ρ.asModuleEquiv (asModuleBasisOfFreeEquiv e i) =
+      e (Finsupp.single i (MonoidAlgebra.single 1 1)) := by
+  rw [asModuleBasisOfFreeEquiv, Module.Basis.map_apply,
+    TauCeti.Representation.asModuleLinearEquivOfEquiv_apply, LinearEquiv.apply_symm_apply,
+    asModuleEquiv_freeAsModuleBasis]
+
+/-- The coordinates of a vector in `Representation.asModuleBasisOfFreeEquiv e` are the components
+of its image under `e.symm`. -/
+@[simp]
+theorem asModuleBasisOfFreeEquiv_repr_apply (e : (free k G ι).Equiv ρ) (x : ρ.asModule) :
+    (asModuleBasisOfFreeEquiv e).repr x = e.symm (ρ.asModuleEquiv x) := by
+  rw [asModuleBasisOfFreeEquiv, Module.Basis.map_repr, LinearEquiv.trans_apply,
+    TauCeti.Representation.asModuleLinearEquivOfEquiv_symm_apply, freeAsModuleBasis_repr_apply,
+    LinearEquiv.apply_symm_apply]
+
+end AsModule
 
 end Representation

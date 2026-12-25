@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SurfaceGroup.Prym.Deck
-public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.FreeOfBasis
 import Mathlib.GroupTheory.SemidirectProduct
 import TauCeti.Algebra.Group.Action.End
@@ -91,9 +90,9 @@ variable {g : ℕ} {G : Type*} [Group G] {φ : Orientable g 2 →* G}
 
 /-! ### Compact characters are determined by the lifts of the handle generators -/
 
-section Ring
+section Semiring
 
-variable (φ) (R : Type*) [Ring R]
+variable (φ) (R : Type*) [Semiring R]
 
 /-- If `φ` kills the handle generators, they lie in the kernel of `φ`. -/
 theorem sumElim_a_b_mem_ker (ha : ∀ i, φ (a g 2 i) = 1) (hb : ∀ i, φ (b g 2 i) = 1)
@@ -137,7 +136,13 @@ theorem eq_zero_of_mem_compactPrymCohomology_of_forall_isConj (ha : ∀ i, φ (a
     (mem_compactPrymCohomology_iff φ R).1 hf ⟨_, hz⟩ 0 n (IsConj.refl _), add_zero,
     zero_apply]
 
+end Semiring
+
 /-! ### Every assignment on the lifts comes from a compact character -/
+
+section Ring
+
+variable (φ) (R : Type*) [Ring R]
 
 section Existence
 
@@ -307,10 +312,11 @@ theorem compactPrymCohomologyEquiv_compactPrymDeckRepresentation (h : G)
 
 variable [Finite G]
 
-/-- For finite `G`, the `R`-basis of compact Prym cohomology dual to the lifts of the handle
-generators: the basis vector at `⟨j, h⟩` takes the value `1` on the lift of `hⱼ` to the sheet `h⁻¹`
-and `0` on the other lifts. The sheet is inverted so that the deck action permutes the basis by
-left multiplication (`compactPrymDeckRepresentation_compactPrymCohomologyBasis`). -/
+/-- If `φ` is surjective and kills the handle generators and `G` is finite, the `R`-basis of compact
+Prym cohomology dual to the lifts of the handle generators: the basis vector at `⟨j, h⟩` takes the
+value `1` on the lift of `hⱼ` to the sheet `h⁻¹` and `0` on the other lifts. The sheet is inverted
+so that the deck action permutes the basis by left multiplication
+(`compactPrymDeckRepresentation_compactPrymCohomologyBasis`). -/
 noncomputable def compactPrymCohomologyBasis :
     Module.Basis (Σ _ : Fin g ⊕ Fin g, G) R (compactPrymCohomology φ R) :=
   ((Pi.basis fun _ ↦ Pi.basisFun R G).reindex (Equiv.sigmaCongrRight fun _ ↦ Equiv.inv G)).map
@@ -363,8 +369,9 @@ variable (φ) (R : Type*) [CommRing R] [Finite G] (hφ : Function.Surjective φ)
   (ha : ∀ i, φ (a g 2 i) = 1) (hb : ∀ i, φ (b g 2 i) = 1)
 
 /-- **The compact Prym deck representation is the free representation on the handle
-generators.** For finite `G`, the generator `single j (single h 1)` corresponds to the basis
-vector `compactPrymCohomologyBasis φ R hφ ha hb ⟨j, h⟩`. -/
+generators.** Here `φ` is surjective and kills the handle generators, and `G` is finite. The
+generator `single j (single h 1)` corresponds to the basis vector
+`compactPrymCohomologyBasis φ R hφ ha hb ⟨j, h⟩`. -/
 noncomputable def freeEquivCompactPrymDeckRepresentation :
     (Representation.free R G (Fin g ⊕ Fin g)).Equiv (compactPrymDeckRepresentation φ R hφ) :=
   (compactPrymDeckRepresentation φ R hφ).freeEquivOfBasis (compactPrymCohomologyBasis φ R hφ ha hb)
@@ -400,26 +407,21 @@ theorem coeff_freeEquivCompactPrymDeckRepresentation_symm_apply (f : compactPrym
   (Representation.coeff_freeEquivOfBasis_symm_apply _ _ (Equiv.refl _) _ f j h).trans
     (compactPrymCohomologyBasis_repr_apply φ R hφ ha hb f j h)
 
-/-- **The integral regular module.** For finite `G`, the `R[G]`-module of the compact Prym deck
-representation is free on the handle generators. -/
+/-- **The integral regular module.** If `φ` is surjective and kills the handle generators and `G` is
+finite, the `R[G]`-module of the compact Prym deck representation is free on the handle
+generators. -/
 noncomputable def compactPrymAsModuleBasis :
     Module.Basis (Fin g ⊕ Fin g) (MonoidAlgebra R G)
       (compactPrymDeckRepresentation φ R hφ).asModule :=
-  (Representation.freeAsModuleBasis R G _).map
-    (TauCeti.Representation.asModuleLinearEquivOfEquiv
-      (freeEquivCompactPrymDeckRepresentation φ R hφ ha hb))
+  Representation.asModuleBasisOfFreeEquiv (freeEquivCompactPrymDeckRepresentation φ R hφ ha hb)
 
 /-- The basis vector of `compactPrymAsModuleBasis` at `j` is the basis vector of
 `compactPrymCohomologyBasis` dual to the lift of `hⱼ` to the sheet `1`. -/
-@[simp]
 theorem asModuleEquiv_compactPrymAsModuleBasis (j : Fin g ⊕ Fin g) :
     (compactPrymDeckRepresentation φ R hφ).asModuleEquiv (compactPrymAsModuleBasis φ R hφ ha hb j) =
       compactPrymCohomologyBasis φ R hφ ha hb ⟨j, 1⟩ := by
-  rw [compactPrymAsModuleBasis, Module.Basis.map_apply,
-    TauCeti.Representation.asModuleLinearEquivOfEquiv_apply, LinearEquiv.apply_symm_apply]
-  -- Mathlib has no evaluation lemma for `Representation.freeAsModuleBasis`; its vector at `j` is
-  -- `single j (single 1 1)` by definition.
-  exact (freeEquivCompactPrymDeckRepresentation_single φ R hφ ha hb j 1 1).trans (one_smul _ _)
+  rw [compactPrymAsModuleBasis, Representation.asModuleEquiv_asModuleBasisOfFreeEquiv,
+    freeEquivCompactPrymDeckRepresentation_single, one_smul]
 
 /-- The coordinates of a vector in `compactPrymAsModuleBasis` are the components of the
 corresponding element of the free representation. -/
@@ -427,14 +429,12 @@ corresponding element of the free representation. -/
 theorem compactPrymAsModuleBasis_repr_apply (x : (compactPrymDeckRepresentation φ R hφ).asModule) :
     (compactPrymAsModuleBasis φ R hφ ha hb).repr x =
       (freeEquivCompactPrymDeckRepresentation φ R hφ ha hb).symm
-        ((compactPrymDeckRepresentation φ R hφ).asModuleEquiv x) := by
-  rw [compactPrymAsModuleBasis, Module.Basis.map_repr, LinearEquiv.trans_apply,
-    TauCeti.Representation.asModuleLinearEquivOfEquiv_symm_apply]
-  -- The coordinates in `Representation.freeAsModuleBasis` are the vector itself, by definition.
-  rfl
+        ((compactPrymDeckRepresentation φ R hφ).asModuleEquiv x) :=
+  Representation.asModuleBasisOfFreeEquiv_repr_apply _ x
 
 include ha hb in
-/-- For finite `G`, the `R[G]`-module of the compact Prym deck representation is free. -/
+/-- If `φ` is surjective and kills the handle generators and `G` is finite, the `R[G]`-module of the
+compact Prym deck representation is free. -/
 theorem free_asModule_compactPrymDeckRepresentation :
     Module.Free (MonoidAlgebra R G) (compactPrymDeckRepresentation φ R hφ).asModule :=
   .of_basis (compactPrymAsModuleBasis φ R hφ ha hb)
