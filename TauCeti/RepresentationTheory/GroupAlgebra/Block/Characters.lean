@@ -59,6 +59,8 @@ idempotent `(2 - r - r²)/3` of `ℤ₂[C₃]`.
   `χ(b) ≠ 0`, exactly when `b e_χ = e_χ`.
 * `TauCeti.mapRingHom_eq_finsum_classFunctionIdempotent`: over a splitting field, `b` is the sum of
   the `e_χ` over `χ ∈ blockCharacters K b`.
+* `TauCeti.algebraMap_coeff_eq_finsum_blockCharacters`: over a splitting field, the image in `K` of
+  the coefficient of `b` at `g` is `|G|⁻¹ ∑ χ(1) χ(g⁻¹)`, over the same `χ`.
 * `TauCeti.blockCharacters_mul`, `TauCeti.blockCharacters_one_sub`: products of central idempotents
   correspond to intersections, and `1 - b` to the complement among the irreducible characters.
 * `TauCeti.blockCharacters_partition`: when `K` has characteristic zero and `O` embeds in `K`, the
@@ -69,7 +71,7 @@ idempotent `(2 - r - r²)/3` of `ℤ₂[C₃]`.
 
 ## References
 
-* A. Martínez, *Modular representation theory of finite groups*, Definition 2.1, p. 9, and
+* J. M. Martínez, *Modular representation theory of finite groups*, Definition 2.1, p. 9, and
   Theorems 2.11 and 2.12, p. 15.
 -/
 
@@ -106,6 +108,11 @@ variable (K b) in
 theorem blockCharacters_subset_irreducibleCharacters :
     blockCharacters K b ⊆ irreducibleCharacters K G :=
   fun _ ⟨n, ρ, hρ, hχ, _⟩ ↦ mem_irreducibleCharacters_iff.mpr ⟨n, ρ, hρ, hχ⟩
+
+/-- If `K[G]` is semisimple, for instance for a finite group `G` and `K` of characteristic zero,
+then an element `b` of `O[G]` has only finitely many characters. -/
+theorem finite_blockCharacters [IsSemisimpleRing K[G]] : (blockCharacters K b).Finite :=
+  (irreducibleCharacters K G).toFinite.subset (blockCharacters_subset_irreducibleCharacters K b)
 
 variable (O G K) in
 /-- Every irreducible character belongs to `1`. -/
@@ -303,8 +310,7 @@ theorem mapRingHom_eq_finsum_classFunctionIdempotent [CharZero K] [Fintype G]
   have : Invertible (Nat.card G : K) := invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
   have : NeZero (Nat.card G : K) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
   have hfin : {f : ClassFunction K G | (f : G → K) ∈ blockCharacters K (b : O[G])}.Finite :=
-    ((irreducibleCharacters K G).toFinite.subset
-      (blockCharacters_subset_irreducibleCharacters K _)).preimage Subtype.val_injective.injOn
+    finite_blockCharacters.preimage Subtype.val_injective.injOn
   rw [finsum_cond_eq_sum_of_cond_iff _ (t := hfin.toFinset) fun _ ↦
     by simp [hfin.mem_toFinset]]
   -- Compare the actions on an irreducible representation `σ`: `e_χ` acts as `1` if `χ` is the
@@ -333,6 +339,29 @@ theorem mapRingHom_eq_finsum_classFunctionIdempotent [CharZero K] [Fintype G]
   split_ifs with h
   · exact h
   · exact (asAlgebraHom_mapRingHom_eq_zero_or_eq_one hb hσ).resolve_right h
+
+/-- **The coefficients of a central idempotent.** Let `K` be a field of characteristic zero that
+splits `G`. The image in `K` of the coefficient at `g` of a central idempotent `b` of `O[G]` is
+`|G|⁻¹ ∑ χ(1) χ(g⁻¹)`, summed over the characters `χ` of `b`. -/
+theorem algebraMap_coeff_eq_finsum_blockCharacters [CharZero K] [Finite G]
+    (hK : ∀ V : FDRep K G, Simple V → Module.finrank K (V ⟶ V) = 1)
+    {b : Subalgebra.center O O[G]} (hb : IsIdempotentElem b) (g : G) :
+    algebraMap O K ((b : O[G]).coeff g) =
+      (Nat.card G : K)⁻¹ * ∑ᶠ χ ∈ blockCharacters K (b : O[G]), χ 1 * χ g⁻¹ := by
+  let _ := Fintype.ofFinite G
+  -- the characters of `b` are the underlying functions of a finite set `s` of class functions
+  let s : Set (ClassFunction K G) := Subtype.val ⁻¹' blockCharacters K (b : O[G])
+  have hfin : s.Finite := finite_blockCharacters.preimage Subtype.val_injective.injOn
+  have himg : Subtype.val '' s = blockCharacters K (b : O[G]) :=
+    (Subtype.image_preimage_val _ _).trans <| Set.inter_eq_right.2 fun χ hχ ↦ by
+      obtain ⟨n, ρ, -, rfl, -⟩ := mem_blockCharacters_iff.1 hχ
+      exact ClassFunction.mem_iff.2 ρ.char_conj
+  have h := congrArg (fun z : K[G] ↦ z.coeff g) (mapRingHom_eq_finsum_classFunctionIdempotent hK hb)
+  simp only [coeff_mapRingHom, ← Set.mem_preimage (s := blockCharacters K (b : O[G]))] at h
+  rw [← himg, finsum_mem_image Subtype.val_injective.injOn,
+    finsum_mem_eq_finite_toFinset_sum _ hfin, h, finsum_mem_eq_finite_toFinset_sum _ hfin,
+    coeff_sum, Finset.mul_sum]
+  simp [mul_assoc]
 
 end Split
 
