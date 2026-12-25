@@ -20,6 +20,12 @@ agreeing with `|·|` on `ℝ` is the complex norm (`AbsoluteValue.eq_norm_of_app
 most one absolute value on `ℂ` restricts to `|·|` on `ℝ`
 (`AbsoluteValue.eq_of_apply_ofReal_eq_abs`).
 
+Dually, a ring homomorphism into `ℂ` is determined by its absolute values up to complex
+conjugation: two ring homomorphisms `f g : R →+* ℂ` satisfy `‖f r‖ = ‖g r‖` for every `r` exactly
+when `g = f` or `g = conj ∘ f` (`RingHom.forall_norm_apply_eq_iff`). No hypothesis on `R` is
+needed: the norms of `f r`, `f r - 1` and `f (r + s)` already determine the real parts of the
+`f r` and the products of their imaginary parts.
+
 Because `Complex.I` has multiplicative order `4`, every absolute value on `ℂ` takes the value `1`
 at `Complex.I` (`AbsoluteValue.map_I`). Writing `w = w.re + w.im * I` then bounds `v w` by
 `2 * ‖w‖ ^ t`; applying this bound to all powers `w ^ n` eliminates the factor `2` and yields
@@ -95,6 +101,46 @@ theorem eq_of_apply_ofReal_eq_abs {v w : AbsoluteValue ℂ ℝ}
   rw [v.eq_norm_of_apply_ofReal hv, w.eq_norm_of_apply_ofReal hw]
 
 end AbsoluteValue
+
+namespace RingHom
+
+open scoped ComplexConjugate
+
+/-- Two ring homomorphisms into `ℂ` have the same absolute values exactly when they agree up to
+complex conjugation. -/
+theorem forall_norm_apply_eq_iff {R : Type*} [NonAssocRing R] {f g : R →+* ℂ} :
+    (∀ r, ‖f r‖ = ‖g r‖) ↔ g = f ∨ g = (starRingEnd ℂ).comp f := by
+  refine ⟨fun h ↦ ?_, by rintro (rfl | rfl) r <;> simp⟩
+  have hsq (r : R) : Complex.normSq (f r) = Complex.normSq (g r) := by
+    rw [Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq, h]
+  -- The norms of `f (r + s)` determine the real parts of the products `f r * conj (f s)`.
+  have hre (r s : R) : (f r * conj (f s)).re = (g r * conj (g s)).re := by
+    have := hsq (r + s)
+    rw [map_add f, map_add g, Complex.normSq_add, Complex.normSq_add, hsq r, hsq s] at this
+    linarith
+  have hre₁ (r : R) : (f r).re = (g r).re := by simpa using hre r 1
+  have him (r s : R) : (f r).im * (f s).im = (g r).im * (g s).im := by
+    have := hre r s
+    simp only [Complex.mul_re, Complex.conj_re, Complex.conj_im, hre₁] at this
+    linear_combination this
+  by_cases hfg : ∀ r, (f r).im = (g r).im
+  · exact .inl <| RingHom.ext fun r ↦ Complex.ext (hre₁ r).symm (hfg r).symm
+  -- Otherwise some `f r₀` is not real and `g r₀ = conj (f r₀)`, which forces `g = conj ∘ f`.
+  push Not at hfg
+  obtain ⟨r₀, hr₀⟩ := hfg
+  have h₀ : (g r₀).im = -(f r₀).im := by
+    have : ((f r₀).im - (g r₀).im) * ((f r₀).im + (g r₀).im) = 0 := by
+      linear_combination him r₀ r₀
+    rcases mul_eq_zero.1 this with h | h
+    · exact absurd (sub_eq_zero.1 h) hr₀
+    · linarith
+  have hne : (f r₀).im ≠ 0 := fun h ↦ hr₀ (by rw [h₀, h, neg_zero])
+  refine .inr <| RingHom.ext fun s ↦ Complex.ext ?_ ?_
+  · simp [hre₁]
+  · simp only [RingHom.comp_apply, Complex.conj_im]
+    exact mul_left_cancel₀ hne (by linear_combination him r₀ s + (g s).im * h₀)
+
+end RingHom
 
 /-! For `t > 1` no absolute value on `ℂ` can restrict to `|·| ^ t` on `ℝ`, since the triangle
 inequality fails already at `1 + 1`. -/
