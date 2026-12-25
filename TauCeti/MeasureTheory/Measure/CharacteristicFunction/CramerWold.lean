@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.MeasureTheory.Constructions.Projective
 
 import Mathlib.Analysis.InnerProductSpace.Completion
+import Mathlib.Analysis.RCLike.Extend
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.MeasureTheory.Measure.Comap
 
@@ -23,9 +24,9 @@ characteristic functions asks for a complete space; here `E` need not be complet
 measure on `E` is determined by its image in the completion.
 
 On a real inner product space it is enough to compare the images under the functionals
-`x ↦ ⟪x, t⟫_ℝ`, which are dense in the dual of the completion. On `ℂ`, regarded as a
-two-dimensional real inner product space, `⟪z, t⟫_ℝ = Re (conj t * z)`, so two finite measures on
-`ℂ` agree as soon as all their real projections `Re (w * ·)` have the same law. This identifies
+`x ↦ ⟪x, t⟫_ℝ`, which are dense in the dual of the completion. On `𝕜 = ℝ` or `ℂ`, every real-linear
+functional is the real part `re (w * ·)` of its `𝕜`-linear extension, so two finite measures on
+`𝕜` agree as soon as all their real projections `re (w * ·)` have the same law. This identifies
 complex laws, such as rotation-invariant laws, from the scalar laws of their real projections.
 
 ## Main results
@@ -34,8 +35,8 @@ complex laws, such as rotation-invariant laws, from the scalar laws of their rea
   space whose images under every continuous linear functional agree are equal.
 * `MeasureTheory.Measure.ext_of_map_inner`: two finite measures on a second-countable real inner
   product space whose images under every projection `x ↦ ⟪x, t⟫_ℝ` agree are equal.
-* `MeasureTheory.Measure.ext_of_map_re_mul`: two finite measures on `ℂ` whose images under every
-  real projection `z ↦ Re (w * z)` agree are equal.
+* `MeasureTheory.Measure.ext_of_map_re_mul`: two finite measures on an `RCLike` field `𝕜` whose
+  images under every real projection `z ↦ re (w * z)` agree are equal.
 * `MeasureTheory.Measure.ext_of_map_linearCombination`: two finite measures on `D → ℝ`, for an
   arbitrary set `D`, whose images under every finite linear combination of the coordinates agree
   are equal.
@@ -48,7 +49,6 @@ complex laws, such as rotation-invariant laws, from the scalar laws of their rea
 
 public section
 
-open ComplexConjugate
 open scoped RealInnerProductSpace
 
 namespace MeasureTheory.Measure
@@ -92,16 +92,19 @@ theorem ext_of_map_inner {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpa
   simp only [Function.comp_apply, charFun_map_eq_charFun_map_inner_one (hcoe _),
     UniformSpace.Completion.inner_coe, h]
 
-/-- **Cramér–Wold device on `ℂ`.** Two finite measures on `ℂ` are equal if, for every `w : ℂ`,
-their images under the real projection `z ↦ Re (w * z)` agree. -/
-theorem ext_of_map_re_mul {μ ν : Measure ℂ} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (h : ∀ w : ℂ, μ.map (fun z ↦ (w * z).re) = ν.map (fun z ↦ (w * z).re)) : μ = ν := by
-  refine ext_of_map_inner fun t ↦ ?_
-  -- The real inner product `⟪z, t⟫_ℝ` on `ℂ` is the projection `Re (conj t * z)`.
-  have hinner : (fun z : ℂ ↦ ⟪z, t⟫) = fun z ↦ (conj t * z).re := by
+/-- **Cramér–Wold device on `ℝ` or `ℂ`.** Two finite measures on an `RCLike` field `𝕜` are equal
+if, for every `w : 𝕜`, their images under the real projection `z ↦ re (w * z)` agree. -/
+theorem ext_of_map_re_mul {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+    {μ ν : Measure 𝕜} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (h : ∀ w : 𝕜, μ.map (fun z ↦ RCLike.re (w * z)) = ν.map (fun z ↦ RCLike.re (w * z))) :
+    μ = ν := by
+  refine ext_of_map_dual fun L ↦ ?_
+  -- `L` is the real part of its `𝕜`-linear extension `z ↦ z * a`, a real projection.
+  have hL : ⇑L = fun z ↦ RCLike.re (StrongDual.extendRCLike L 1 * z) := by
     funext z
-    simp [Complex.inner]
-  rw [hinner, h]
+    rw [mul_comm, ← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one,
+      StrongDual.re_extendRCLike_apply]
+  rw [hL, h]
 
 /-- **Cramér–Wold device on path space.** Two finite measures on `D → ℝ`, for an arbitrary index
 set `D`, are equal if their images under every finite linear combination `x ↦ ∑ t, a t * x t` of
