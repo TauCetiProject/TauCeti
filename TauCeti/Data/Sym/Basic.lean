@@ -19,7 +19,7 @@ import Mathlib.Data.List.FinRange
 import Mathlib.Data.Multiset.Sort
 import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Data.Finsupp.Multiset
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Basic lemmas for symmetric powers
@@ -42,6 +42,7 @@ orbits of the permutation action, by `Sym.ofFn_eq_ofFn_iff`. Nothing here is top
   postcomposition with `Sym.map`, and concatenation of ordered tuples with `Sym.append`.
 * `Sym.ofFn_eq_ofFn_iff`: two ordered tuples have the same underlying unordered tuple exactly when
   one is a reindexing of the other by a permutation.
+* `Sym.finite_setOf_ofFn_eq`: an unordered tuple has finitely many orderings.
 * `Sym.rel_coe_ofFn_iff`: an unordered tuple is matched to `ofFn f` by a relation, in the sense of
   `Multiset.Rel`, exactly when it is `ofFn g` for an ordered tuple `g` related to `f` entrywise.
 * `Sym.count_coe_ofFn`: the multiplicity of a value in an unordered tuple is the number of entries
@@ -208,6 +209,12 @@ theorem ofFn_eq_ofFn_iff {f g : Fin n → α} :
     rw [Fin.univ_val_map, Fin.univ_val_map, ← coe_ofFn, ← coe_ofFn, h]
   · rintro ⟨σ, rfl⟩
     exact (ofFn_comp_perm σ f).symm
+
+/-- An unordered tuple has finitely many orderings, also when the type of entries is infinite. -/
+theorem finite_setOf_ofFn_eq (s : Sym α n) : {f : Fin n → α | ofFn f = s}.Finite := by
+  rw [← Set.finite_coe_iff, Set.coe_ofPred]
+  simpa only [Fin.univ_val_map, ← coe_ofFn, coe_inj] using
+    Multiset.finite_subtype_map_univ_eq (X := Fin n) (s : Multiset α)
 
 /-! ### Matchings -/
 

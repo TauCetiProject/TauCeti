@@ -13,6 +13,7 @@ import TauCeti.AlgebraicTopology.ClassifyingSpace.Comparison
 import TauCeti.AlgebraicTopology.ClassifyingSpace.MapsToAspherical
 import TauCeti.AlgebraicTopology.EilenbergMacLane.Homotopic
 import TauCeti.AlgebraicTopology.EilenbergMacLane.WeakHomotopyEquivalence
+import TauCeti.AlgebraicTopology.FundamentalGroup.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Basic
 
 /-!
@@ -179,7 +180,7 @@ private theorem exists_isWeakHomotopyEquivalence_classifyingSpace_of_cwType {G :
   subst hcw
   -- `W` is aspherical, and `c` identifies its fundamental group with that of `X`.
   have hW : IsAspherical W w := (hc.isAspherical_iff w).2 hX
-  let ψ := MulEquiv.ofBijective (map c w) (mapOfEq_rfl c ▸ hc.mapOfEq_bijective rfl)
+  let ψ := MulEquiv.ofBijective (map c w) (hc.fundamentalGroup_map_bijective w)
   obtain ⟨e, γ, he⟩ :=
     (isEilenbergMacLaneSpaceOne_classifyingSpace G).isAspherical.exists_homotopyEquiv hW
       ((classifyingSpaceFundamentalGroupMulEquiv G).trans (eX.symm.trans ψ.symm))

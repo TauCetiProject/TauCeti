@@ -24,8 +24,9 @@ For an energy `U : S → ℝ` on a finite set, this file studies the Gibbs laws
 * **Concentration.** As `β → ∞`, the mass of each point tends to its mass under the uniform law
   on `argmin U` (`TauCeti.tendsto_gibbs_real_singleton`), so `π_β` converges in total variation
   to that uniform law (`TauCeti.tendsto_tvDist_gibbs_uniformOn`). With ties, the limit spreads
-  its mass evenly over all minimisers. The mean energy `∑ y, π_β{y} U y` tends to `⨅ y, U y`,
-  the least energy when `S` is nonempty and `0` otherwise
+  its mass evenly over all minimisers. As `β → -∞`, `π_β` concentrates in the same way on the
+  global maximisers (`TauCeti.tendsto_tvDist_gibbs_uniformOn_atBot`). The mean energy
+  `∑ y, π_β{y} U y` tends to `⨅ y, U y`, the least energy when `S` is nonempty and `0` otherwise
   (`TauCeti.tendsto_sum_gibbs_real_singleton_mul`).
 * **Monotonicity.** The mass of a minimiser is nondecreasing in `β` on all of `ℝ`
   (`TauCeti.gibbs_real_singleton_monotone`), and the mass of any other point is nonincreasing
@@ -111,6 +112,16 @@ theorem tendsto_tvDist_gibbs_uniformOn (U : S → ℝ) :
   · simp only [Measure.eq_zero_of_isEmpty, tvDist_self]
     exact tendsto_const_nhds
   exact tendsto_tvDist_of_tendsto_measureReal_singleton (tendsto_gibbs_real_singleton U)
+
+/-- **At large negative inverse temperature the Gibbs law concentrates on the global maximisers.**
+As `β → -∞`, the Gibbs law `π_β` converges in total variation to the uniform law on the set of
+global maximisers of `U`: the sign convention `exp (-β U)` puts the minimisers at `β → ∞`. -/
+theorem tendsto_tvDist_gibbs_uniformOn_atBot (U : S → ℝ) :
+    Tendsto (fun β ↦ tvDist (gibbs U β) (uniformOn {x | ∀ y, U y ≤ U x})) atBot (𝓝 0) := by
+  have h := (tendsto_tvDist_gibbs_uniformOn fun x ↦ -U x).comp tendsto_neg_atBot_atTop
+  simp only [neg_le_neg_iff] at h
+  refine h.congr fun β ↦ ?_
+  simp only [Function.comp_apply, gibbs_neg_right, neg_neg]
 
 end Concentration
 

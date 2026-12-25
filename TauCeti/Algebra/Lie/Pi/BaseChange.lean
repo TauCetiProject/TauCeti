@@ -71,12 +71,25 @@ theorem baseChangeEquiv_symm_apply_tmul (a : A) (x : ∀ i, L i) :
     (baseChangeEquiv R A L).symm (fun i ↦ a ⊗ₜ[R] x i) = a ⊗ₜ[R] x := by
   rw [← baseChangeEquiv_tmul, LieEquiv.symm_apply_apply]
 
-@[simp]
-theorem baseChangeEquiv_symm_single [DecidableEq ι] (i : ι) (a : A) (x : L i) :
-    (baseChangeEquiv R A L).symm (Pi.single i (a ⊗ₜ[R] x)) = a ⊗ₜ[R] Pi.single i x := by
+/-- Inclusion of a single factor under the inverse comparison is the scalar extension
+of the corresponding Lie algebra inclusion. -/
+theorem baseChangeEquiv_symm_single [DecidableEq ι] (i : ι) (y : A ⊗[R] L i) :
+    (baseChangeEquiv R A L).symm (Pi.single i y) = (LieHom.single R L i).baseChange A y := by
   let := Fintype.ofFinite ι
-  have h := congrArg (fun e ↦ LinearEquiv.symm e (Pi.single i (a ⊗ₜ[R] x)))
-    (toLinearEquiv_baseChangeEquiv R A L)
-  exact h.trans (TensorProduct.piRight_symm_single R A A L a i x)
+  rw [LieEquiv.symm_apply_eq]
+  have hs : (LieHom.single R L i : L i →ₗ[R] ∀ j, L j) = LinearMap.single R L i :=
+    LinearMap.ext fun x ↦ LieHom.single_apply i x
+  have h := LieHom.coe_baseChange A (LieHom.single R L i)
+  rw [hs] at h
+  change Pi.single i y = (baseChangeEquiv R A L).toLinearEquiv
+    (((LieHom.single R L i).baseChange A : _ →ₗ[A] _) y)
+  rw [toLinearEquiv_baseChangeEquiv, h]
+  exact (LinearMap.congr_fun
+    (TensorProduct.piRight_comp_baseChange_single (R := R) (M := L) A i) y).symm
+
+@[simp]
+theorem baseChangeEquiv_symm_single_tmul [DecidableEq ι] (i : ι) (a : A) (x : L i) :
+    (baseChangeEquiv R A L).symm (Pi.single i (a ⊗ₜ[R] x)) = a ⊗ₜ[R] Pi.single i x := by
+  rw [baseChangeEquiv_symm_single, LieHom.baseChange_tmul, LieHom.single_apply]
 
 end LieAlgebra.Pi

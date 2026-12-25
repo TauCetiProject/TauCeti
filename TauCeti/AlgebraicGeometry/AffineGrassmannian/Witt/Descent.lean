@@ -95,8 +95,9 @@ private theorem existsUnique_awayNatCastBaseChange_map_eq [CharP R p] [PerfectRi
     ∃! Λ₀ : ProjectiveLattice (WittVector p R) (Localization.Away (p : WittVector p R))
       (ι → Localization.Away (p : WittVector p R)),
       Λ₀.awayNatCastBaseChange (WittVector.map (algebraMap R S)) = Λ := by
-  let := (WittVector.map (p := p) (algebraMap R S)).toAlgebra
-  let := (WittVector.map (p := p) (algebraMap R (S ⊗[R] S))).toAlgebra
+  let := WittVector.mapAlgebra p R S
+  let := WittVector.mapAlgebra p R (S ⊗[R] S)
+  have hS := RingHom.congr_fun (WittVector.algebraMap_mapAlgebra (p := p) (R := R) (S := S))
   let i₁ : WittVector p S →ₐ[WittVector p R] WittVector p (S ⊗[R] S) :=
     { WittVector.map (algebraMap S (S ⊗[R] S)) with
       commutes' r := (RingHom.congr_fun (WittVector.map_comp _ _) r).symm }
@@ -106,10 +107,10 @@ private theorem existsUnique_awayNatCastBaseChange_map_eq [CharP R p] [PerfectRi
         congrArg (WittVector.map · r) (Algebra.TensorProduct.includeRight.comp_algebraMap) }
   have hfrobR := surjective_frobenius R p
   have hfrobS := surjective_frobenius S p
-  have := WittVector.faithfullyFlat_quotient_span_natCast p (R := R) (A := S) (fun _ ↦ rfl)
+  have := WittVector.faithfullyFlat_quotient_span_natCast p (R := R) (A := S) hS
     hfrobS hfrobR
   exact ProjectiveLattice.existsUnique_awayNatCastBaseChange_eq (i₁ := i₁) (i₂ := i₂)
-    (WittVector.bijective_quotSMulTop_map_productMap p (fun _ ↦ rfl) (fun _ ↦ rfl) hfrobS hfrobS
+    (WittVector.bijective_quotSMulTop_map_productMap p hS hS hfrobS hfrobS
       (fun _ ↦ rfl) (fun _ ↦ rfl)) Λ h
 
 end Ring
