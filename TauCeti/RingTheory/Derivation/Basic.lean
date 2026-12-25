@@ -58,6 +58,7 @@ image of `R` is `R`-linear (`Derivation.subRelative`). An `R`-algebra isomorphis
 ## Main results
 
 * `Derivation.map_ofNat`: a derivation vanishes on numeric literals.
+* `Derivation.map_invOf_ofNat`: a derivation vanishes on the inverse of a numeral.
 * `Derivation.restrictScalars_self`: an `R`-derivation, regarded as an `R`-derivation by restriction
   of scalars, is itself.
 * `Derivation.map_pow_eq_zero_of_natCast_eq_zero`: a derivation vanishes on `n`-th powers when
@@ -89,7 +90,6 @@ image of `R` is `R`-linear (`Derivation.subRelative`). An `R`-algebra isomorphis
 * `Derivation.smulIterCoeff_succ_one`: the coefficient of `D` in `(b • D)^[n + 1]`.
 * `Derivation.map_smulIterCoeff`: the coefficients are natural in the ring.
 * `Derivation.leibniz_ringInverse`: the derivative of `Ring.inverse a`.
-* `Derivation.map_invOf_ofNat`: a derivation vanishes on the inverse of a numeral.
 * `Derivation.leibniz_ringInverse_factorial_mul_pow_succ`: the derivative of the divided power
   `x ^ (j + 1) / (j + 1)!` when `D x = 1`.
 * `Derivation.squarefree_of_isUnit`: an element whose derivative is a unit is squarefree.
@@ -126,6 +126,14 @@ theorem mem_kerSubalgebra {a : A} : a ∈ D.kerSubalgebra ↔ D a = 0 :=
 @[simp]
 theorem map_ofNat (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n : A)) = 0 := by
   rw [← Nat.cast_ofNat, map_natCast]
+
+/-- A derivation vanishes on the inverse of an invertible numeral, such as `⅟2`. -/
+@[simp]
+theorem map_invOf_ofNat (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : A)] :
+    D ⅟(ofNat(n) : A) = 0 := by
+  have h : (ofNat(n) : A) • D ⅟(ofNat(n) : A) = 0 := by
+    simpa using (D.leibniz (ofNat(n) : A) ⅟(ofNat(n) : A)).symm
+  rw [← one_smul A (D _), ← invOf_mul_self (ofNat(n) : A), mul_smul, h, smul_zero]
 
 /-- Restricting the scalars of an `R`-derivation along the identity of `R` leaves it unchanged. -/
 @[simp]
@@ -443,12 +451,6 @@ theorem leibniz_ringInverse (D : Derivation R A M) (a : A) :
     simpa only [restrictScalars_apply] using
       (D.restrictScalars ℤ).leibniz_of_mul_eq_one (Ring.inverse_mul_cancel a ha)
   · simp [Ring.inverse_non_unit a ha]
-
-/-- A derivation vanishes on the inverse of an invertible numeral, such as `⅟2`. -/
-@[simp]
-theorem map_invOf_ofNat (D : Derivation R A M) (n : ℕ) [n.AtLeastTwo]
-    [Invertible (ofNat(n) : A)] : D ⅟(ofNat(n) : A) = 0 := by
-  rw [← Ring.inverse_invertible, leibniz_ringInverse, map_ofNat, smul_zero]
 
 end Ring
 
