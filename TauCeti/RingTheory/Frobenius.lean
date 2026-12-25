@@ -46,6 +46,8 @@ each of them, which again carries hypotheses of its own, such as those of
   by the `q ^ n`-th power map.
 * `AlgHom.IsArithFrobAt.mk_pow_apply` — the same for the `n`-th iterate of an arithmetic
   Frobenius `φ : S →ₐ[R] S`.
+* `IsArithFrobAt.sub_smul_mem` — an element congruent modulo `Q` to an element of the base is
+  congruent to its image under a Frobenius element.
 * `IsArithFrobAt.mul_of_mem_inertia` — a Frobenius element times an element of the inertia
   subgroup is again a Frobenius element.
 * `IsArithFrobAt.iff_mul_inv_mem_inertia` — given one Frobenius element at `Q`, the Frobenius
@@ -167,6 +169,14 @@ theorem _root_.AlgHom.IsArithFrobAt.mk_pow_apply {φ : S →ₐ[R] S} (H : φ.Is
   induction n with
   | zero => simp
   | succ n ih => rw [pow_succ', AlgHom.mul_apply, H.mk_apply, ih, ← pow_mul, pow_succ]
+
+/-- An element of `S` congruent modulo `Q` to an element of `R` is congruent modulo `Q` to its
+image under an arithmetic Frobenius at `Q`. -/
+theorem sub_smul_mem (H : IsArithFrobAt R σ Q) {r : R} {b : S} (h : algebraMap R S r - b ∈ Q) :
+    b - σ • b ∈ Q := by
+  have hσ : MulSemiringAction.toAlgHom R S σ (algebraMap R S r - b) ∈ Q := H.le_comap h
+  rw [map_sub, AlgHom.commutes, MulSemiringAction.toAlgHom_apply] at hσ
+  simpa only [sub_sub_sub_cancel_left] using Q.sub_mem hσ h
 
 /-- **A Frobenius times an inertia element is a Frobenius.** If `σ` is an arithmetic Frobenius at
 an ideal `Q` and `τ` lies in the inertia subgroup of `Q`, then `σ * τ` is again an arithmetic

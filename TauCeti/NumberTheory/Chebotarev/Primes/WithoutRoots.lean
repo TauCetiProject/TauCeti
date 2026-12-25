@@ -9,10 +9,11 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import TauCeti.NumberTheory.PrimeFactors.PolynomialValues
 import TauCeti.FieldTheory.GaloisGroups.Orbits
-import TauCeti.GroupTheory.FrobeniusKernel
+import TauCeti.GroupTheory.Subgroup.ConjugatesOfSet
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.Frobenius
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import TauCeti.RingTheory.Polynomial.ScaleRoots
 
@@ -54,18 +55,6 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] [NumberField K]
 
-omit [NumberField K] in
-/-- An algebraic integer congruent to a base integer is congruent to its Frobenius image. -/
-private theorem sub_smul_mem_of_isArithFrobAt {L : Type*} [Field L]
-    [Algebra K L] {σ : Gal(L/K)} {Q : Ideal (𝓞 L)} (hFrob : IsArithFrobAt (𝓞 K) σ Q)
-    {w : 𝓞 K} {b : 𝓞 L} (hw : algebraMap (𝓞 K) (𝓞 L) w - b ∈ Q) :
-    b - σ • b ∈ Q := by
-  have hσ : algebraMap (𝓞 K) (𝓞 L) w - σ • b ∈ Q := by
-    have h : MulSemiringAction.toAlgHom (𝓞 K) (𝓞 L) σ
-        (algebraMap (𝓞 K) (𝓞 L) w - b) ∈ Q := hFrob.le_comap hw
-    rwa [map_sub, AlgHom.commutes, MulSemiringAction.toAlgHom_apply] at h
-  simpa only [sub_sub_sub_cancel_left] using Q.sub_mem hσ hw
-
 /-- The monic case of `TauCeti.infinite_setOf_forall_eval_notMem`. -/
 private theorem infinite_setOf_forall_eval_notMem_of_monic {f : (𝓞 K)[X]} (hf : f.Monic)
     (hirr : Irreducible (f.map (algebraMap (𝓞 K) K))) (hdeg : 1 < f.natDegree) :
@@ -76,10 +65,12 @@ private theorem infinite_setOf_forall_eval_notMem_of_monic {f : (𝓞 K)[X]} (hf
   have : NumberField L := NumberField.of_module_finite K L
   have hsep : g.Separable := hirr.separable
   have : IsGalois K L := IsGalois.of_separable_splitting_field hsep
-  have := Gal.galActionAux_isPretransitive hirr
+  have : Fact (g.map (algebraMap K L)).Splits := ⟨SplittingField.splits g⟩
+  have : MulAction.IsPretransitive Gal(L/K) (g.rootSet L) :=
+    (isPretransitive_algEquiv_rootSet_iff_gal L).2 (Gal.galAction_isPretransitive g L hirr)
   have hcard : Fintype.card (g.rootSet L) = f.natDegree := by
     rw [card_rootSet_eq_natDegree hsep (SplittingField.splits g), hg, hf.natDegree_map]
-  obtain ⟨σ, hσ⟩ := exists_forall_smul_ne (G := g.Gal) (α := g.rootSet L) (by
+  obtain ⟨σ, hσ⟩ := exists_forall_smul_ne (G := Gal(L/K)) (α := g.rootSet L) (by
     rwa [Nat.card_eq_fintype_card, hcard])
   -- The roots `ι x` of `f` in `𝓞 L` enumerate its roots, so `f = ∏ (X - ι x)` over `𝓞 L`.
   have hint (x : g.rootSet L) : IsIntegral ℤ (x : L) :=
@@ -104,12 +95,11 @@ private theorem infinite_setOf_forall_eval_notMem_of_monic {f : (𝓞 K)[X]} (hf
   rw [← eval₂_at_apply, ← eval_map, hprod, eval_prod] at hwQ
   obtain ⟨x, -, hx⟩ := (Ideal.IsPrime.prod_mem_iff (hp := hQ)).1 hwQ
   have hwx : algebraMap (𝓞 K) (𝓞 L) w - ι x ∈ Q := by simpa using hx
-  have hι : (σ : Gal(L/K)) • ι x = ι (σ • x) := NumberField.RingOfIntegers.coe_injective <|
-    (NumberField.RingOfIntegers.coe_smul' (σ : Gal(L/K)) (ι x)).trans <|
-      (Gal.smul_eq_apply σ x).trans (Gal.coe_smul σ x).symm
+  have hι : σ • ι x = ι (σ • x) := NumberField.RingOfIntegers.coe_injective <|
+    (NumberField.RingOfIntegers.coe_smul' σ (ι x)).trans (rootSet.coe_smul σ x).symm
   have hdiff : ι x - ι (σ • x) ∈ Q := by
     rw [← hι]
-    exact sub_smul_mem_of_isArithFrobAt hFrob hwx
+    exact hFrob.sub_smul_mem hwx
   have hprodQ : (∏ y, ∏ z ∈ Finset.univ.erase y, (ι y - ι z)) ∈ Q := by
     refine (Ideal.IsPrime.prod_mem_iff (hp := hQ)).2 ⟨x, Finset.mem_univ _, ?_⟩
     exact (Ideal.IsPrime.prod_mem_iff (hp := hQ)).2

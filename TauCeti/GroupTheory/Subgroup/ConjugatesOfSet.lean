@@ -34,6 +34,8 @@ triangular matrices, which has infinite index.
 
 * `Subgroup.conjugatesOfSet_eq_univ_iff`: the conjugates of a finite-index subgroup `H` cover
   the group if and only if `H = ⊤`.
+* `TauCeti.exists_forall_smul_ne`: **Jordan's lemma**, a group acting transitively on a finite set
+  with more than one element has an element without fixed points.
 * `Group.mem_conjugatesOfSet_smul_iff`: the conjugates of a coset `a • K` are the conjugates of
   the elements `a * u`, `u ∈ K`.
 
@@ -41,6 +43,11 @@ triangular matrices, which has infinite index.
 
 * C. Jordan, *Recherches sur les substitutions*, J. Math. Pures Appl. 17 (1872), 351–367.
 * J.-P. Serre, *On a theorem of Jordan*, Bull. Amer. Math. Soc. 40 (2003), 429–440, Theorem 1.
+* S. Lang, *Algebra*, revised third edition, Springer, 2002, Chapter I, Exercise 15, p. 76.
+
+The group-action form of Jordan's lemma generalizes
+`POLY/Irreducibility/HilbertFrobenius.lean` of B. Braams, `lean-POLY`
+(<https://github.com/bjbraams/lean-POLY>), which treats a finite group.
 -/
 
 public section
@@ -97,6 +104,24 @@ theorem conjugatesOfSet_eq_univ_iff {H : Subgroup G} [H.FiniteIndex] :
   rwa [comap_map_eq, QuotientGroup.ker_mk', sup_eq_left.mpr H.normalCore_le, comap_top] at this
 
 end Subgroup
+
+open MulAction in
+/-- **Jordan's lemma**: a group acting transitively on a finite set with more than one element
+has an element without fixed points. The group `G` need not be finite. -/
+theorem TauCeti.exists_forall_smul_ne {G α : Type*} [Group G] [MulAction G α]
+    [IsPretransitive G α] (hα : 1 < Nat.card α) : ∃ g : G, ∀ a : α, g • a ≠ a := by
+  obtain ⟨a⟩ := Nat.card_pos_iff.mp (show 0 < Nat.card α by omega) |>.1
+  have hi := index_stabilizer_of_transitive G a
+  have : (stabilizer G a).FiniteIndex := ⟨by rw [hi]; omega⟩
+  have hne : stabilizer G a ≠ ⊤ := fun h ↦ by rw [h, Subgroup.index_top] at hi; omega
+  -- Some `g` has no conjugate in the stabilizer of `a`; if `g` fixed `c • a`, then `c⁻¹ * g * c`
+  -- would be one.
+  obtain ⟨g, hg⟩ := Set.ne_univ_iff_exists_notMem _ |>.mp
+    (mt Subgroup.conjugatesOfSet_eq_univ_iff.mp hne)
+  refine ⟨g, fun b hb ↦ hg ?_⟩
+  obtain ⟨c, rfl⟩ := exists_smul_eq G a b
+  refine Group.mem_conjugatesOfSet_iff.mpr ⟨c⁻¹ * g * c, ?_, isConj_iff.mpr ⟨c, by simp [mul_assoc]⟩⟩
+  rw [SetLike.mem_coe, mem_stabilizer_iff, mul_smul, mul_smul, hb, inv_smul_smul]
 
 namespace Group
 

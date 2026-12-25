@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.Complement
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import TauCeti.GroupTheory.TrivialIntersection
-import TauCeti.GroupTheory.Subgroup.ConjugatesOfSet
 
 /-!
 # The Frobenius kernel, its size, and the free action of the complement on it
@@ -98,8 +97,6 @@ everything and `⊥` has index `|G|`.
   `TauCeti.conjNormal_mem_frobeniusKernel_stabilizer_iff`: the kernel of a point stabilizer is the
   identity together with the elements fixing no point of the orbit, and for a transitive normal
   subgroup of a larger acting group it is invariant under conjugation by the larger group.
-* `TauCeti.exists_forall_smul_ne`: **Jordan's lemma**, a group acting transitively on a finite set
-  with more than one element has an element without fixed points.
 * `TauCeti.frobeniusKernel_inter_conj_smul_eq_singleton` and
   `TauCeti.frobeniusKernel_inter_eq_singleton`: the kernel meets every conjugate of `H`, and in
   particular `H` itself, exactly in the identity.
@@ -135,11 +132,6 @@ everything and `⊥` has index `|G|`.
 ## References
 
 * I. M. Isaacs, *Character Theory of Finite Groups*, Chapter 7, Section 7B.
-
-Jordan's lemma generalizes `POLY/Irreducibility/HilbertFrobenius.lean` of B. Braams,
-`lean-POLY` (<https://github.com/bjbraams/lean-POLY>); see also J.-P. Serre, *On a theorem of
-Jordan*, Bull. Amer. Math. Soc. 40 (2003), 429–440, and S. Lang, *Algebra*, revised third
-edition, Springer, 2002, Chapter I, Exercise 15, p. 76.
 -/
 
 public section
@@ -233,23 +225,6 @@ theorem mem_frobeniusKernel_stabilizer_iff_of_isPretransitive {α : Type*} [MulA
     g ∈ frobeniusKernel (MulAction.stabilizer G a) ↔ g = 1 ∨ ∀ x : α, g • x ≠ x := by
   simp only [mem_frobeniusKernel_stabilizer_iff, MulAction.orbit_eq_univ, Set.mem_univ,
     forall_const]
-
-open MulAction in
-/-- **Jordan's lemma**: a group acting transitively on a finite set with more than one element
-has an element without fixed points. The group `G` need not be finite. -/
-theorem exists_forall_smul_ne {G α : Type*} [Group G] [MulAction G α] [IsPretransitive G α]
-    (hα : 1 < Nat.card α) : ∃ g : G, ∀ a : α, g • a ≠ a := by
-  obtain ⟨a⟩ := Nat.card_pos_iff.mp (show 0 < Nat.card α by omega) |>.1
-  have hi := index_stabilizer_of_transitive G a
-  have : (stabilizer G a).FiniteIndex := ⟨by rw [hi]; omega⟩
-  have hne : stabilizer G a ≠ ⊤ := fun h ↦ by rw [h, Subgroup.index_top] at hi; omega
-  -- Some `g` has no conjugate in the stabilizer, so it lies in its Frobenius kernel.
-  obtain ⟨g, hg⟩ := Set.ne_univ_iff_exists_notMem _ |>.mp
-    (mt Subgroup.conjugatesOfSet_eq_univ_iff.mp hne)
-  refine ⟨g, (mem_frobeniusKernel_stabilizer_iff_of_isPretransitive.1
-    (by rw [frobeniusKernel_def]; exact Set.mem_union_right _ hg)).resolve_left ?_⟩
-  rintro rfl
-  exact hg (Group.subset_conjugatesOfSet (one_mem _))
 
 /-- Let `N` be a normal subgroup of `G`, and let `G` act on a type on which `N` is transitive.
 The Frobenius kernel of a point stabilizer of `N` is invariant under conjugation by the elements
