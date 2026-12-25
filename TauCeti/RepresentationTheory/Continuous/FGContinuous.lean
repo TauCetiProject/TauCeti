@@ -258,6 +258,14 @@ instance {Λ : Type*} [Ring Λ] [SMul R Λ] [AddCommGroup M] [Module R M] [Modul
     IsFGContinuous R ρ'.toRepresentation :=
   hρ.of_injective ρ'.subtype ρ'.subtype_injective
 
+/-- Over a noetherian profinite ring, the restriction of an FG-continuous representation to an
+invariant submodule is FG-continuous. -/
+instance {Λ : Type*} [Ring Λ] [SMul R Λ] [AddCommGroup M] [Module R M] [Module Λ M]
+    [IsScalarTower R Λ M] [SMulCommClass Λ R M] {ρ : Representation Λ W M}
+    [hρ : IsFGContinuous R ρ] (V : Submodule Λ M) (le_comap : ∀ g, V ≤ V.comap (ρ g)) :
+    IsFGContinuous R (ρ.subrepresentation V le_comap) :=
+  hρ.of_injective ⟨V.subtype, fun _ ↦ LinearMap.ext fun _ ↦ by simp⟩ V.subtype_injective
+
 /-- Over a noetherian profinite ring, the quotient of an FG-continuous representation by an
 invariant submodule is FG-continuous. -/
 instance {Λ : Type*} [Ring Λ] [SMul R Λ] [AddCommGroup M] [Module R M] [Module Λ M]
@@ -415,7 +423,7 @@ variable {R Λ W M : Type*} [TopologicalSpace R] [Semiring Λ] [Group W] [Topolo
 
 /-- A smooth representation on a finitely generated module is FG-continuous over every topological
 ring: an open subgroup acts trivially, so `g ↦ ρ g` is locally constant. -/
-theorem IsSmooth.isFGContinuous [SeparatelyContinuousMul W] [Semiring R] [AddCommMonoid M]
+instance IsSmooth.isFGContinuous [SeparatelyContinuousMul W] [Semiring R] [AddCommMonoid M]
     [Module Λ M] [Module R M] [SMulCommClass Λ R M] [Module.Finite Λ M] {ρ : Representation Λ W M}
     [hρ : IsSmooth ρ] : IsFGContinuous R ρ := by
   obtain ⟨U, hU, hUρ⟩ := hρ.exists_isOpen_forall_le_stabilizer
@@ -450,7 +458,7 @@ theorem isFGContinuous_iff_isSmooth_of_isOpen_torsionOf [SeparatelyContinuousMul
     [CompactlyCoherentSpace W] [Module.Finite Λ M] {ρ : Representation Λ W M}
     (h : ∀ m : M, IsOpen (Ideal.torsionOf R M m : Set R)) :
     IsFGContinuous R ρ ↔ IsSmooth ρ :=
-  ⟨fun hρ ↦ hρ.isSmooth_of_isOpen_torsionOf h, fun _ ↦ IsSmooth.isFGContinuous⟩
+  ⟨fun hρ ↦ hρ.isSmooth_of_isOpen_torsionOf h, fun _ ↦ inferInstance⟩
 
 end Smooth
 
