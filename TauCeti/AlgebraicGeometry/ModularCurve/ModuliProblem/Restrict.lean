@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.ChangeOfBase
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
 public import TauCeti.CategoryTheory.Adjunction.Representable
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Restriction of moduli problems along a morphism of base schemes
@@ -113,9 +114,9 @@ composite with the projection to `U` classifies the corresponding `P`-structure.
 theorem homEquiv_map_comp_pullbackHom {U : EllObj B} (R : P.RepresentableBy U)
     {P' : ModuliProblem B'} (e : P.restrict p ≅ P') {X : EllObj B'} (k : X ⟶ U.pullback p) :
     R.homEquiv ((EllObj.map p).map k ≫ U.pullbackHom p) =
-      e.inv.app (op X) (((restrictRepresentableBy p R).ofIso e).homEquiv k) :=
-  (restrictRepresentableBy_homEquiv p R k).symm.trans
-    (Iso.hom_inv_id_apply (e.app (op X)) _).symm
+      e.inv.app (op X) (((restrictRepresentableBy p R).ofIso e).homEquiv k) := by
+  rw [Functor.RepresentableBy.ofIso_homEquiv_apply, restrictRepresentableBy_homEquiv]
+  exact (Iso.hom_inv_id_app_apply e (op X) _).symm
 
 end ModuliProblem
 

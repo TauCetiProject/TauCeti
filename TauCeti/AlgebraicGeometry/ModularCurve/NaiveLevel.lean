@@ -251,6 +251,8 @@ problem of naive `A`-structures over `Ell/B`, along a morphism `q : B' ⟶ B`, i
 naive `A`-structures over `Ell/B'`. -/
 noncomputable def naiveLevelRestrictIso {B' : Scheme.{u}} (q : B' ⟶ B) :
     (naiveLevel B A).restrict q ≅ naiveLevel B' A :=
+  -- the two conditions coincide, since `EllObj.map q` does not change the base and the curve
+  -- (`EllObj.map_obj_base` and `EllObj.map_obj_curve`)
   homLevelRestrictIso (hp := EllObj.Hom.isFiberwiseInjective_pointsPullback)
     (hp' := EllObj.Hom.isFiberwiseInjective_pointsPullback) q fun _ _ ↦ Iff.rfl
 

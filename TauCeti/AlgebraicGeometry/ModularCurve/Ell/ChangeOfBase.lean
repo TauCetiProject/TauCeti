@@ -165,6 +165,9 @@ theorem map_map_homOfMap {X Y : EllObj B'} (k : (map p).obj X ⟶ (map p).obj Y)
 /-- The arrow to the base change of `Y` induced by an arrow `f` to `Y`. -/
 private noncomputable def pullbackLift {X : EllObj B'} {Y : EllObj B} (f : (map p).obj X ⟶ Y) :
     X ⟶ Y.pullback p :=
+  -- `Y.pullback p` lies over `B'` through the second projection of the fibre product, by
+  -- `pullback_base` and `pullback_structureMap`, and `(map p).obj X` has base `X.base`, by
+  -- `map_obj_base`
   homOfMap (Hom.lift (Y.pullbackHom p) f
       (pullback.lift (W := X.base) f.base X.structureMap f.base_structureMap)
       ((congrArg _ (pullbackHom_base p Y)).trans (pullback.lift_fst _ _ _)))
@@ -173,6 +176,9 @@ private noncomputable def pullbackLift {X : EllObj B'} {Y : EllObj B} (f : (map 
 
 private theorem map_pullbackLift_comp {X : EllObj B'} {Y : EllObj B} (f : (map p).obj X ⟶ Y) :
     (map p).map (pullbackLift p f) ≫ Y.pullbackHom p = f :=
+  -- `(map p).map (pullbackLift p f)` is the cartesian factorisation itself, by `map_map_homOfMap`,
+  -- which does not rewrite here because `pullbackLift` is typed with `X.base` for
+  -- `((map p).obj X).base`
   Hom.lift_comp _ _ _ _
 
 private theorem map_comp_pullbackHom_injective (X : EllObj B') (Y : EllObj B) :
@@ -184,6 +190,7 @@ private theorem map_comp_pullbackHom_injective (X : EllObj B') (Y : EllObj B) :
     -- `h'` is typed with the base of `(map p).obj X`, which is that of `X` by definition
     exact h'
   have hb' : k.base = k'.base :=
+    -- `(Y.pullback p).structureMap` is the second projection, by `pullback_structureMap`
     pullback.hom_ext hb (k.base_structureMap.trans k'.base_structureMap.symm)
   exact (map p).map_injective (hom_ext_of_comp (Y.pullbackHom p) h hb')
 
