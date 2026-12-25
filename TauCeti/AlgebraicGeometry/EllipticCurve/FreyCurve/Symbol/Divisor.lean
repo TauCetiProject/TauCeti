@@ -237,6 +237,21 @@ theorem pointU_eq_some :
 theorem pointNegU_eq_some :
     pointNegU u = .some (-u) (u ^ 2 - u) (nonsingular_of_sq_eq u (by ring)) := (rfl)
 
+/-- The point `(0, 0)` is its own negative. -/
+@[simp]
+theorem neg_pointZero : -pointZero u = pointZero u := by
+  simp [pointZero_eq_some, Point.neg_some, negY]
+
+/-- The point `(-1, 0)` is its own negative. -/
+@[simp]
+theorem neg_pointNegOne : -pointNegOne u = pointNegOne u := by
+  simp [pointNegOne_eq_some, Point.neg_some, negY]
+
+/-- The point `(-u², 0)` is its own negative. -/
+@[simp]
+theorem neg_pointNegSq : -pointNegSq u = pointNegSq u := by
+  simp [pointNegSq_eq_some, Point.neg_some, negY]
+
 /-- The point `-(u, u² + u) = (u, -(u² + u))`. -/
 theorem neg_pointU_eq_some :
     -pointU u = .some u (-(u ^ 2 + u)) (nonsingular_of_sq_eq u (by ring)) := by
@@ -308,11 +323,9 @@ theorem principal_freyV : Divisor.principal (isFunctionField _) (freyV u) =
       WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (pointZero u)).val -
       WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (pointNegOne u)).val +
       WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace 0).val := by
-  have hneg : -pointNegSq u = pointNegSq u := by
-    rw [pointNegSq, Point.neg_some, Point.some.injEq]
-    simp [negY]
   rw [freyV, Divisor.principal_div, principal_Y, principal_X_add u (u ^ 2)
-    (nonsingular_of_sq_eq u (a := -u ^ 2) (b := 0) (by ring)) (by ring), ← pointNegSq, hneg]
+    (nonsingular_of_sq_eq u (a := -u ^ 2) (b := 0) (by ring)) (by ring), ← pointNegSq,
+    neg_pointNegSq]
   module
 
 /-- **The divisor of `h`** is `((-1, 0)) + ((u, -(u² + u))) - ((-u, -(u² - u))) - (O)`. -/
