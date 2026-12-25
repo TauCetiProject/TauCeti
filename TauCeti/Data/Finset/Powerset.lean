@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.Powerset
+import Mathlib.Data.Finset.Preimage
 import Mathlib.Data.Finset.Prod
 
 /-!
-# Counting subsets by intersection size
+# Counting subsets by intersection size, and subsets of an image
 
 `Finset.card_filter_powersetCard_card_inter` counts the subsets of a fixed size meeting a
 marked set in exactly a prescribed number of points. Splitting a subset into its marked and
@@ -20,11 +21,20 @@ complement `U \ S` when `#U = a + b`. A subset `S` of `U` meets the complement i
 set `T` with at most as many elements (`Finset.inter_sdiff_nonempty_of_card_le`); in particular
 `Finset.inter_sdiff_nonempty_of_mem_powersetCard` says that `S ∈ powersetCard a U` meets the
 complement in `U` of any other `T ∈ powersetCard a U`.
+
+`Finset.powerset_map` describes the subsets of the image of `s` under an embedding as the images of
+the subsets of `s`.
 -/
 
 public section
 
 namespace Finset
+
+/-- The subsets of the image of `s` under an embedding are the images of the subsets of `s`. -/
+theorem powerset_map {α β : Type*} (f : α ↪ β) (s : Finset α) :
+    (s.map f).powerset = s.powerset.map (mapEmbedding f).toEmbedding := by
+  ext t
+  simp [subset_map_iff, eq_comm]
 
 variable {α : Type*} [DecidableEq α]
 

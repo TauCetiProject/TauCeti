@@ -214,7 +214,6 @@ private theorem exp_rightEdgeAngle (t : I) :
 private theorem rightEdgeAngle_one_sub_rightEdgeAngle_zero :
     rightEdgeAngle 1 - rightEdgeAngle 0 = (1 : ℤ) * (2 * Real.pi) := by
   have h := squareBoundaryDegree_mul_two_pi_eq_of_edges (Γ := squareTwist) (c := 1)
-    (continuousOn_squareCenterDirection.mul continuous_squarePhase.continuousOn)
     (fun s ↦ squareTwist_eq_one (.inr (.inl rfl))) (fun s ↦ squareTwist_eq_one (.inr (.inr rfl)))
     (fun t ↦ squareTwist_eq_one (.inl rfl)) (fun t ↦ rfl) continuous_rightEdgeAngle
     exp_rightEdgeAngle

@@ -8,7 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
+import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Borel conjugacy inside a closed overgroup
@@ -40,6 +44,12 @@ follow. The self-normalizing hypothesis holds for connected groups (Chevalley's 
 theorem); for the upper-triangular subgroup of `GLₙ₊₁` it is
 `GeneralLinear.UpperTriangular.conjugate_eq_self_iff`.
 
+Self-normalization of one Borel subgroup passes to all of them, since they are conjugate. Hence
+every closed subgroup `P` containing some Borel subgroup, in particular every parabolic subgroup,
+is its own normalizer on rational points: `g P g⁻¹ = P` exactly when `g ∈ P(k)`. Its conjugates
+`g P g⁻¹` are therefore indexed by the cosets `g P(k)`, and its rational points form a
+self-normalizing subgroup of `G(k)`.
+
 ## Main declarations
 
 * `HopfIdeal.IsBorelOverAlgClosed.exists_mem_quotientPointsSubgroup_conjugate_eq`: two Borel
@@ -49,12 +59,21 @@ theorem); for the upper-triangular subgroup of `GLₙ₊₁` it is
 * `HopfIdeal.IsBorelOverAlgClosed.conjugate_le_iff` and
   `HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_iff`: conjugation between overgroups of a
   self-normalizing Borel.
+* `HopfIdeal.IsBorelOverAlgClosed.mem_quotientPointsSubgroup_of_conjugate_eq_self`: if one Borel
+  subgroup is self-normalizing, so is every Borel subgroup.
+* `HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_le`,
+  `HopfIdeal.IsBorelOverAlgClosed.stabilizer_eq_quotientPointsSubgroup_of_le`,
+  `HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_conjugate_iff_of_le` and
+  `HopfIdeal.IsBorelOverAlgClosed.normalizer_quotientPointsSubgroup_of_le`: closed subgroups
+  containing a Borel subgroup are self-normalizing.
 
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), Theorem 17.9(b), and the Borel-conjugacy argument
   in the proof of Theorem 21.91.
 * J. E. Humphreys, *Linear Algebraic Groups*, GTM 21, §23.1 (the normalizer theorem).
+* J. S. Milne, *Algebraic Groups* (2017), Corollary 17.49 (parabolic subgroups are
+  self-normalizing).
 -/
 
 public section
@@ -144,6 +163,75 @@ theorem IsBorelOverAlgClosed.conjugate_eq_iff (hPB : P ≤ B) (hQB : Q ≤ B)
   obtain ⟨hPQ, hg⟩ := (hB.conjugate_le_iff hN hQB hPB).mp h.le
   rw [conjugate_eq_self_of_mem_quotientPointsSubgroup P hg] at h
   exact ⟨h, hg⟩
+
+/-- **Self-normalization passes to every Borel subgroup.** If the Borel subgroup `B` is its own
+normalizer on rational points, then so is every Borel subgroup `C`: a rational point `g` with
+`g C g⁻¹ = C` is a rational point of `C`. -/
+theorem IsBorelOverAlgClosed.mem_quotientPointsSubgroup_of_conjugate_eq_self
+    (hC : IsBorelOverAlgClosed k H C) {g : WithConv (H →ₐ[k] k)} (hg : C.conjugate g = C) :
+    g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj C (CommAlgCat.of k k) := by
+  -- Write `C = h B h⁻¹`; then `h⁻¹ g h` normalizes `B`, so it is a point of `B`.
+  obtain ⟨h, rfl⟩ := hB.exists_conjugate_eq hC
+  have hmem := hN (h⁻¹ * g * h) (by rw [conjugate_mul, conjugate_mul, hg, conjugate_inv_conjugate])
+  have hg' := (CommHopfAlgCat.mul_mul_inv_mem_conjugate_iff B h (h⁻¹ * g * h)).mpr hmem
+  simp only [mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one] at hg'
+  exact hg'
+
+/-- **Closed overgroups of Borel subgroups are self-normalizing.** If some Borel subgroup `B` is
+its own normalizer on rational points, then every closed subgroup `P` containing a Borel subgroup
+`C`, for instance every parabolic subgroup, is its own normalizer on rational points: a rational
+point fixes `P` under conjugation exactly when it is a rational point of `P`. The subgroup `C` need
+not be `B`, and `P` need not be reduced. -/
+theorem IsBorelOverAlgClosed.conjugate_eq_self_iff_of_le (hC : IsBorelOverAlgClosed k H C)
+    (hPC : P ≤ C) (g : WithConv (H →ₐ[k] k)) :
+    P.conjugate g = P ↔ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj P (CommAlgCat.of k k) :=
+  ((hC.conjugate_eq_iff (fun _ ↦ hB.mem_quotientPointsSubgroup_of_conjugate_eq_self hN hC)
+    hPC hPC).trans (and_iff_right rfl))
+
+/-- If some Borel subgroup is self-normalizing on rational points, the stabilizer of a closed
+subgroup containing a Borel subgroup, under conjugation by rational points, is its group of
+rational points. -/
+theorem IsBorelOverAlgClosed.stabilizer_eq_quotientPointsSubgroup_of_le
+    (hC : IsBorelOverAlgClosed k H C) (hPC : P ≤ C) :
+    MulAction.stabilizer (WithConv (H →ₐ[k] k)) P =
+      CommHopfAlgCat.quotientPointsSubgroup H.obj P (CommAlgCat.of k k) := by
+  ext g
+  rw [MulAction.mem_stabilizer_iff, smul_eq_conjugate, hB.conjugate_eq_self_iff_of_le hN hC hPC]
+
+/-- **Conjugates of a parabolic subgroup are indexed by cosets.** If some Borel subgroup is
+self-normalizing on rational points, two rational conjugates `g P g⁻¹` and `h P h⁻¹` of a closed
+subgroup `P` containing a Borel subgroup coincide exactly when `g⁻¹ h ∈ P(k)`. -/
+theorem IsBorelOverAlgClosed.conjugate_eq_conjugate_iff_of_le (hC : IsBorelOverAlgClosed k H C)
+    (hPC : P ≤ C) (g h : WithConv (H →ₐ[k] k)) :
+    P.conjugate g = P.conjugate h ↔
+      g⁻¹ * h ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj P (CommAlgCat.of k k) := by
+  rw [← smul_eq_conjugate, ← smul_eq_conjugate, TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer,
+    hB.stabilizer_eq_quotientPointsSubgroup_of_le hN hC hPC]
+
+/-- **Pointwise self-normalization of overgroups of Borel subgroups.** If some Borel subgroup is
+self-normalizing on rational points, a closed subgroup `P` containing a Borel subgroup, for instance
+a parabolic subgroup, satisfies `N_{G(k)}(P(k)) = P(k)`. This is a statement about the abstract
+group `G(k)`; `P` need not be reduced. -/
+theorem IsBorelOverAlgClosed.normalizer_quotientPointsSubgroup_of_le
+    (hC : IsBorelOverAlgClosed k H C) (hPC : P ≤ C) :
+    Subgroup.normalizer
+        (CommHopfAlgCat.quotientPointsSubgroup H.obj P (CommAlgCat.of k k) : Set _) =
+      CommHopfAlgCat.quotientPointsSubgroup H.obj P (CommAlgCat.of k k) := by
+  have : IsAlgClosed k := ((isBorelOverAlgClosed_iff k H B).mp hB).1
+  have : IsReduced (CommHopfAlgCat.quotient H.obj C) :=
+    ((smoothCommHopfAlgProperty_iff_geometricallyReduced k _).mp
+      ((isBorelOverAlgClosed_iff k H C).mp hC).2.prop.smooth).isReduced
+  -- Replace `P` by the Zariski closure `Q` of `P(k)`: it is reduced, has the same rational points,
+  -- and still contains the reduced subgroup `C`, whose points lie in `P(k)`.
+  let Q := vanishingIdeal (CommHopfAlgCat.quotientPointsSubgroup H.obj P (CommAlgCat.of k k))
+  have hQ : CommHopfAlgCat.quotientPointsSubgroup H.obj Q (CommAlgCat.of k k) =
+      CommHopfAlgCat.quotientPointsSubgroup H.obj P (CommAlgCat.of k k) :=
+    le_antisymm (CommHopfAlgCat.quotientPointsSubgroup_le_of_le H.obj
+      ((le_vanishingIdeal_iff _ P).mpr le_rfl) _) (le_quotientPointsSubgroup_vanishingIdeal _)
+  have hQC : Q ≤ C := le_of_quotientPointsSubgroup_le (K := k)
+    (hQ ▸ CommHopfAlgCat.quotientPointsSubgroup_le_of_le H.obj hPC _)
+  rw [← hQ, ← stabilizer_eq_normalizer_quotientPointsSubgroup,
+    hB.stabilizer_eq_quotientPointsSubgroup_of_le hN hC hQC]
 
 end SelfNormalizing
 

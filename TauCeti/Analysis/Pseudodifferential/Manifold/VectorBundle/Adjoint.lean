@@ -154,6 +154,8 @@ with the Hermitian metrics in place of the complex-bilinear pairings.
 * `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint`: on a
   σ-compact manifold of positive dimension, every classical pseudodifferential operator between
   bundles has a formal adjoint, which is a classical pseudodifferential operator of the same order.
+* `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_inner_eq`: the
+  same on a compact manifold for bundles with Hermitian metrics.
 * `TauCeti.IsSectionClassicalElliptic.exists_isSectionClassicalElliptic_isFormalAdjoint`: the
   formal adjoint of an elliptic operator is elliptic.
 
@@ -930,6 +932,29 @@ theorem inner_sectionClassicalPrincipalSymbol_eq_of_forall_integral_inner_eq
   apply Complex.ext
   · simpa only [inner_real_eq_re_inner ℂ, RCLike.re_to_complex] using h u w
   · rw [im_inner_eq_real_inner_I_smul, im_inner_eq_real_inner_I_smul, ← map_smul, h]
+
+/-- **Formal adjoints for Hermitian metrics exist.** On a compact manifold of positive dimension,
+every classical pseudodifferential operator `P : Γ(G) → Γ(G')` of order `m` between bundles with
+smooth Hermitian metrics has a formal adjoint `Q : Γ(G') → Γ(G)` for `μ` and these metrics,
+`∫ ⟪P u, v⟫_ℂ dμ = ∫ ⟪u, Q v⟫_ℂ dμ`, which is again classical of order `m`. -/
+theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_inner_eq
+    [NeZero n] [BorelSpace M] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G)
+    (hG' : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G')
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯,
+      Q ∈ sectionClassicalPseudodifferentialOperators m ∧
+        ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ := by
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G := hG
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G' := hG'
+  obtain ⟨Q, hQ, hPQ⟩ := exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint hμ
+    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I)
+    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I) hP
+  exact ⟨Q, hQ, (LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq hG hG').1 hPQ⟩
 
 end Hermitian
 

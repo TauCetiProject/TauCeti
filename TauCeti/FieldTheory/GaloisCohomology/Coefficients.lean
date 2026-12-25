@@ -93,6 +93,7 @@ are strictly larger than `Kˣ`.
   `𝔽_ℓ` for a prime `ℓ`.
 * `TauCeti.smul_kummerCoeff_eq_self`: the action on `μₙ` is trivial when `K` contains a primitive
   `n`th root of unity.
+* `TauCeti.map_smul_kummerCoeff`: every homomorphism `μₙ → μₘ` is Galois equivariant when `n ≠ 0`.
 * `TauCeti.mem_H0_unitsCoeff_iff`: a unit of `Kˢ` fixed by `G_K` comes from `Kˣ`.
 * `TauCeti.baseRootsOfUnityEquivInvariants`: the roots of unity of `K` identify with the
   Galois invariants of the roots of unity of `Kˢ`.
@@ -290,6 +291,14 @@ theorem kummerSequence_exact : Function.Exact (kummerCoeffIncl K n) (unitsCoeffP
     exact Additive.toMul.injective <| by
       simpa only [toMul_unitsCoeffPow, toMul_kummerCoeffIncl, toMul_zero] using
         (mem_rootsOfUnity n _).1 y.toMul.property
+
+variable {K n} in
+/-- **Every homomorphism `μₙ → μₘ` is Galois equivariant** when `n ≠ 0`: a Galois automorphism acts
+on `μₙ` as a power map, and the values of the homomorphism are `n`-th roots of unity. -/
+theorem map_smul_kummerCoeff [NeZero n] {m : ℕ} (φ : KummerCoeff K n →+ KummerCoeff K m)
+    (g : AbsoluteGaloisGroup K) (x : KummerCoeff K n) : φ (g • x) = g • φ x :=
+  congrArg Additive.ofMul <|
+    rootsOfUnity.map_smul_of_isCyclic (MonoidHom.toAdditive.symm φ) g x.toMul
 
 /-- **The `n`-th power map on the units of a separable closure is surjective** when `n` is
 invertible in `K`: `Xⁿ - a` is then separable, and `Kˢ` is separably closed. -/

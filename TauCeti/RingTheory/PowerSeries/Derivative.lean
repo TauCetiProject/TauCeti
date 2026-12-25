@@ -48,7 +48,11 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
 * `PowerSeries.iterate_derivative_subst`,
   `PowerSeries.constantCoeff_iterate_of_derivative_subst`: iteration and coefficient extraction
   for an operator intertwined with the derivative by substitution.
-* `PowerSeries.derivative_map`: the derivative commutes with change of coefficients.
+* `PowerSeries.coeff_eq_smul_constantCoeff_of_derivative_eq`: over a `ℚ`-algebra, the coefficients
+  of a family of power series on which an operator acts as the derivative.
+* `PowerSeries.derivative_map`: the derivative commutes with change of coefficients;
+  `PowerSeries.derivative_restrictScalars_mapAlgHom` is the form for the derivative as a
+  `k`-derivation and a `k`-algebra homomorphism.
 * `PowerSeries.derivative_rescale`: the chain rule `(f(a X))' = a f'(a X)` for rescaling.
 * `PowerSeries.rescale_X_mul_derivative`, `PowerSeries.evalNegHom_X_mul_derivative`: rescaling
   and negating the variable commute with the Euler operator `X * d⁄dX`.
@@ -132,6 +136,13 @@ variable {R S : Type*} [CommSemiring R] [CommSemiring S]
 theorem derivative_map (φ : R⟦X⟧) (f : R →+* S) : d⁄dX (map f φ) = map f (d⁄dX φ) := by
   ext n
   simp [coeff_derivative]
+
+/-- The derivative, as a `k`-derivation of power series over a `k`-algebra, commutes with change of
+coefficients along a `k`-algebra homomorphism. -/
+theorem derivative_restrictScalars_mapAlgHom {k : Type*} [CommSemiring k] [Algebra k R]
+    [Algebra k S] (φ : R →ₐ[k] S) (f : R⟦X⟧) :
+    d⁄dX.restrictScalars k (mapAlgHom φ f) = mapAlgHom φ (d⁄dX.restrictScalars k f) := by
+  simp only [Derivation.restrictScalars_apply, mapAlgHom_apply, derivative_map]
 
 /-- **The chain rule for rescaling**: the derivative of `f(a X)` is `a f'(a X)`. -/
 theorem derivative_rescale (φ : R⟦X⟧) (a : R) : d⁄dX (rescale a φ) = C a * rescale a (d⁄dX φ) := by
@@ -329,6 +340,17 @@ theorem constantCoeff_iterate_of_derivative_subst {a : R⟦X⟧} {D : R⟦X⟧ �
     rw [constantCoeff_eq, constantCoeff_subst_of_constantCoeff_zero ha,
       Algebra.algebraMap_self, RingHom.id_apply]
   rw [← hconst, ← iterate_derivative_subst hD, constantCoeff_iterate_derivative]
+
+/-- **Taylor's formula for a family of power series** `G c` over a `ℚ`-algebra on which an operator
+`T` acts as the derivative, `(G c)' = G (T c)`: the `n`-th coefficient of `G c` is the constant
+coefficient of `G (Tⁿ c)` divided by `n !`. -/
+theorem coeff_eq_smul_constantCoeff_of_derivative_eq [Algebra ℚ R] {C : Type*} {T : C → C}
+    {G : C → R⟦X⟧} (hG : ∀ c, d⁄dX (G c) = G (T c)) (c : C) (n : ℕ) :
+    coeff n (G c) = (n.factorial : ℚ)⁻¹ • constantCoeff (G (T^[n] c)) := by
+  have h : Function.Semiconj G T derivative := fun c ↦ (hG c).symm
+  rw [(h.iterate_right n).eq, constantCoeff_iterate_derivative, ← nsmul_eq_mul,
+    ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, inv_mul_cancel₀ (mod_cast n.factorial_ne_zero),
+    one_smul]
 
 /-- If `a' = w(a)`, substitution by `a` intertwines the weighted derivative `w d/dX` with the
 ordinary derivative. -/

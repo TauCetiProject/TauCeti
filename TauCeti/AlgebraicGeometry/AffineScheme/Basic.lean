@@ -251,6 +251,15 @@ theorem Scheme.toSpecΓ_SpecMap_eq_iff {Y : Scheme} {R : CommRingCat} {φ : R �
     rw [Spec.map_comp, ← Scheme.toSpecΓ_naturality_assoc, toSpecΓ_SpecMap_ΓSpecIso_inv,
       Category.comp_id]
 
+/-- A morphism `f : X ⟶ Spec R` from an affine scheme is the spectrum of its map of global
+sections, read through `X ≅ Spec Γ(X, ⊤)`, for the `R`-algebra structure of that map. -/
+theorem Scheme.Hom.isoSpec_hom_comp_specAlgebraMap {R : Type u} [CommRing R] {X : Scheme.{u}}
+    (f : X ⟶ Spec (.of R)) [IsAffine X] [Algebra R Γ(X, ⊤)]
+    (hf : algebraMap R Γ(X, ⊤) = ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom) :
+    X.isoSpec.hom ≫ Spec.algebraMap R Γ(X, ⊤) = f := by
+  rw [Scheme.isoSpec_hom]
+  exact Scheme.toSpecΓ_SpecMap_eq_iff.mpr (by rw [hf, CommRingCat.ofHom_hom])
+
 /-- If `j : P ⟶ Q` induces a monomorphism on global sections, morphisms from `Q` to an affine
 scheme are determined by their composites with `j`. -/
 theorem Scheme.Hom.eq_of_comp_eq_of_mono_appTop {P Q Z : Scheme.{u}} [IsAffine Z] (j : P ⟶ Q)

@@ -10,6 +10,7 @@ import Mathlib.Topology.Compactness.LocallyCompact
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Topology of open subgroups and their coset spaces
@@ -336,3 +337,14 @@ theorem isClosed_of_isOpen_subgroupOf {G : Type*} [Group G] [TopologicalSpace G]
     fun ⟨k, hk, hkg⟩ ↦ hkg ▸ Subgroup.mem_subgroupOf.mp hk⟩
 
 end Subgroup
+
+/-- Composing a homomorphism with any function gives a continuous map if the homomorphism
+is trivial on the intersection of its domain with an open subgroup. -/
+theorem MonoidHom.continuous_comp_of_openSubgroup {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {A Y : Type*} [Monoid A] [TopologicalSpace Y] {K : Subgroup G}
+    (θ : K →* A) (U : OpenSubgroup G) (hθ : ∀ u : K, (u : G) ∈ U → θ u = 1)
+    (f : A → Y) : Continuous fun u : K ↦ f (θ u) := by
+  have hle : U.toSubgroup.subgroupOf K ≤ θ.ker := hθ
+  have hker : IsOpen (θ.ker : Set K) := Subgroup.isOpen_mono hle
+    (U.isOpen.preimage continuous_subtypeVal)
+  exact ((θ.isLocallyConstant_of_isOpen_ker hker).comp f).continuous

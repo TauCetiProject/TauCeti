@@ -56,6 +56,9 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
 * `TauCeti.QuantizedEnvelopingAlgebra.GeneratorTuple`, `lift`, `liftEquiv`, `hom_ext`, `induction`:
   universal property and generator induction; `GeneratorTuple` extends the tuples of the algebra
   without Serre relations by the vanishing of `J` in both halves.
+* `Submodule.smul_mem_of_quantizedEnvelopingAlgebra_generators`: a subspace of a module that is
+  stable under the generators is stable under the algebra. For the span of a set `s` it is enough
+  that they map `s` into the span: `TauCeti.QuantizedEnvelopingAlgebra.smul_mem_span_of_generators`.
 * `TauCeti.QuantizedEnvelopingAlgebra.ofWithoutSerre`: the quotient map from the algebra without
   Serre relations, `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre`, through which the torus and
   mixed relations and the toral commutation rules are transported.
@@ -828,6 +831,41 @@ theorem commute_of_commute_generators {z : QuantizedEnvelopingAlgebra D q}
     (s := Set.range (generator D q)) ?_ ?_).symm
   · rw [adjoin_range_generator]; exact Algebra.mem_top
   · rintro _ ⟨i | i | y, rfl⟩; exacts [(he i).symm, (hf i).symm, (hk y).symm]
+
+section Stable
+
+variable {D q} {M : Type*} [AddCommMonoid M] [Module K M]
+  [Module (QuantizedEnvelopingAlgebra D q) M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+
+/-- A `K`-subspace of a `QuantizedEnvelopingAlgebra D q`-module that is stable under all `e i`,
+`f i` and `k y` is stable under every element of `QuantizedEnvelopingAlgebra D q`. -/
+theorem _root_.Submodule.smul_mem_of_quantizedEnvelopingAlgebra_generators (W : Submodule K M)
+    (he : ∀ i, ∀ x ∈ W, e D q i • x ∈ W) (hf : ∀ i, ∀ x ∈ W, f D q i • x ∈ W)
+    (hk : ∀ y, ∀ x ∈ W, k D q y • x ∈ W) (u : QuantizedEnvelopingAlgebra D q) {x : M}
+    (hx : x ∈ W) : u • x ∈ W := by
+  refine W.smul_mem_of_mem_adjoin (s := Set.range (generator D q)) ?_
+    (adjoin_range_generator D q ▸ Algebra.mem_top) hx
+  rintro _ ⟨i | i | y, rfl⟩
+  · rw [generator_e]; exact he i
+  · rw [generator_f]; exact hf i
+  · rw [generator_k]; exact hk y
+
+/-- The `K`-span of a set `s` in a `QuantizedEnvelopingAlgebra D q`-module is stable under every
+element of `QuantizedEnvelopingAlgebra D q` if all `e i`, `f i` and `k y` map `s` into it. -/
+theorem smul_mem_span_of_generators {s : Set M}
+    (he : ∀ i, ∀ x ∈ s, e D q i • x ∈ Submodule.span K s)
+    (hf : ∀ i, ∀ x ∈ s, f D q i • x ∈ Submodule.span K s)
+    (hk : ∀ y, ∀ x ∈ s, k D q y • x ∈ Submodule.span K s) (u : QuantizedEnvelopingAlgebra D q)
+    {x : M} (hx : x ∈ Submodule.span K s) : u • x ∈ Submodule.span K s := by
+  have key (g : QuantizedEnvelopingAlgebra D q) (hg : ∀ x ∈ s, g • x ∈ Submodule.span K s) :
+      ∀ x ∈ Submodule.span K s, g • x ∈ Submodule.span K s := fun x hx => by
+    rw [← Algebra.lsmul_apply K K M]
+    exact (Submodule.map_span_le _ s _).mpr (by simpa only [Algebra.lsmul_apply] using hg)
+      (Submodule.mem_map_of_mem hx)
+  exact (Submodule.span K s).smul_mem_of_quantizedEnvelopingAlgebra_generators
+    (fun i => key _ (he i)) (fun i => key _ (hf i)) (fun y => key _ (hk y)) u hx
+
+end Stable
 
 /-- For a root-annihilating coweight `c ∈ Y` (`⟨αᵢ, c⟩ = 0` for all `i`), `K_c` commutes with every
 element of `QuantizedEnvelopingAlgebra D q`. -/

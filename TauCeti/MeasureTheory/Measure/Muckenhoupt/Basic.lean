@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Integral.MeanInequalities.Weighted
 import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.PowerMean
 
 /-!
 # Muckenhoupt weights `A_p` and `A₁`
@@ -29,7 +30,16 @@ the **Muckenhoupt `A_p` constant** (`MeasureTheory.Measure.muckenhouptApConst`) 
 integral on every open ball (`MeasureTheory.Measure.IsMuckenhouptAp.setLIntegral_ball_lt_top`,
 `MeasureTheory.Measure.IsMuckenhouptA1.setLIntegral_ball_lt_top`), are invariant under a.e.
 equality, and contain every positive finite constant weight (with `1 < p`
-for `A_p`) when `μ` is finite on open balls. The reverse direction of Jones's factorization
+for `A_p`) when `μ` is finite on open balls.
+
+The classes are nested: if `1 < p ≤ q`, then `[w]_{A_q} ≤ [w]_{A_p}`
+(`MeasureTheory.Measure.muckenhouptApConst_le_of_exponent_le`) and `A_p ⊆ A_q`
+(`MeasureTheory.Measure.IsMuckenhouptAp.mono_exponent`). They are dual to each other: if `p` and
+`q` are Hölder conjugate, then `[w ^ (1 - q)]_{A_q} = [w]_{A_p} ^ (q - 1)`
+(`MeasureTheory.Measure.muckenhouptApConst_rpow_one_sub`), and `w ^ (1 - q) ∈ A_q` if and only if
+`w ∈ A_p` (`MeasureTheory.Measure.isMuckenhouptAp_rpow_one_sub_iff`).
+
+The reverse direction of Jones's factorization
 shows that if `w₀, w₁ ∈ A₁` and `1 < p`, then `w₀ * w₁ ^ (1 - p) ∈ A_p` with
 `[w₀ * w₁ ^ (1 - p)]_{A_p} ≤ [w₀]_{A₁} * [w₁]_{A₁} ^ (p - 1)`
 (`MeasureTheory.Measure.muckenhouptApConst_mul_rpow_one_sub_le`,
@@ -155,6 +165,54 @@ theorem setLAverage_mul_setLAverage_rpow_le_muckenhouptApConst (μ : Measure X) 
   rcases lt_or_ge 0 r with hr | hr
   · exact muckenhouptApConst_le_iff.1 le_rfl x r hr
   · simp [ball_eq_empty.2 hr]
+
+/-- **The `A_p` constants decrease in the exponent.** If `1 < p ≤ q`, then
+`[w]_{A_q} ≤ [w]_{A_p}` for every `w : X → ℝ≥0∞`, measurable or not. -/
+theorem muckenhouptApConst_le_of_exponent_le {q : ℝ} (hp : 1 < p) (hpq : p ≤ q)
+    (w : X → ℝ≥0∞) : μ.muckenhouptApConst q w ≤ μ.muckenhouptApConst p w := by
+  refine muckenhouptApConst_le_iff.2 fun x r _ ↦ (mul_le_mul_right ?_ _).trans
+    (setLAverage_mul_setLAverage_rpow_le_muckenhouptApConst μ p w x r)
+  -- The second factors are power means of `w⁻¹` on the ball, of orders `(q - 1)⁻¹ ≤ (p - 1)⁻¹`.
+  simpa only [ENNReal.inv_rpow, ← ENNReal.rpow_neg, inv_inv] using
+    laverage_rpow_rpow_inv_le_of_exponent_le (μ := μ.restrict (ball x r)) (u := fun z ↦ (w z)⁻¹)
+      (inv_pos.2 (sub_pos.2 (hp.trans_le hpq))) (inv_anti₀ (sub_pos.2 hp) (sub_le_sub_right hpq 1))
+
+/-- **The `A_p` classes are nested.** If `w ∈ A_p` and `p ≤ q`, then `w ∈ A_q`. -/
+theorem IsMuckenhouptAp.mono_exponent {q : ℝ} (hw : μ.IsMuckenhouptAp p w) (hpq : p ≤ q) :
+    μ.IsMuckenhouptAp q w :=
+  ⟨hw.one_lt.trans_le hpq, hw.aemeasurable, hw.ae_pos, hw.ae_lt_top, hw.measure_ball_lt_top,
+    (muckenhouptApConst_le_of_exponent_le hw.one_lt hpq w).trans_lt hw.const_lt_top⟩
+
+/-- **Duality of the `A_p` constant.** If `p` and `q` are Hölder conjugate, then
+`[w ^ (1 - q)]_{A_q} = [w]_{A_p} ^ (q - 1)` for every `w : X → ℝ≥0∞`, measurable or not. Here
+`1 - q = -(p - 1)⁻¹`, so `w ^ (1 - q)` is the dual weight in the definition of `[w]_{A_p}`. -/
+theorem muckenhouptApConst_rpow_one_sub {q : ℝ} (hpq : p.HolderConjugate q) (w : X → ℝ≥0∞) :
+    μ.muckenhouptApConst q (fun x ↦ w x ^ (1 - q)) = μ.muckenhouptApConst p w ^ (q - 1) := by
+  have hq := hpq.symm.sub_one_pos
+  have hmul : (p - 1) * (q - 1) = 1 := by linear_combination hpq.mul_eq_add
+  have hdual (z : X) : (w z ^ (1 - q)) ^ (-(q - 1)⁻¹) = w z := by
+    rw [← ENNReal.rpow_mul, ← neg_sub q 1, neg_mul_neg, mul_inv_cancel₀ hq.ne', ENNReal.rpow_one]
+  simp only [muckenhouptApConst_def, ENNReal.iSup_rpow_of_pos hq, hdual]
+  refine iSup_congr fun x ↦ iSup_congr fun r ↦ iSup_congr fun _ ↦ ?_
+  rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, ← ENNReal.rpow_mul, hmul, ENNReal.rpow_one,
+    inv_eq_of_mul_eq_one_right hmul, neg_sub, mul_comm]
+
+/-- **Duality of the `A_p` classes.** If `p` and `q` are Hölder conjugate, then the dual weight
+`w ^ (1 - q)` belongs to `A_q` if and only if `w` belongs to `A_p`. -/
+theorem isMuckenhouptAp_rpow_one_sub_iff {q : ℝ} (hpq : p.HolderConjugate q) :
+    μ.IsMuckenhouptAp q (fun x ↦ w x ^ (1 - q)) ↔ μ.IsMuckenhouptAp p w := by
+  suffices h : ∀ {a b : ℝ} {u : X → ℝ≥0∞}, a.HolderConjugate b → μ.IsMuckenhouptAp a u →
+      μ.IsMuckenhouptAp b (fun x ↦ u x ^ (1 - b)) by
+    have hmul : (1 - q) * (1 - p) = 1 := by linear_combination hpq.mul_eq_add
+    refine ⟨fun hσ ↦ ?_, h hpq⟩
+    simpa only [← ENNReal.rpow_mul, hmul, ENNReal.rpow_one] using h hpq.symm hσ
+  intro a b u hab hu
+  refine ⟨hab.symm.lt, hu.aemeasurable.pow_const _, ?_, ?_, hu.measure_ball_lt_top, ?_⟩
+  · filter_upwards [hu.ae_pos, hu.ae_lt_top] with x h0 ht using ENNReal.rpow_pos h0 ht.ne
+  · filter_upwards [hu.ae_pos, hu.ae_lt_top] with x h0 ht
+    exact (ENNReal.rpow_ne_top_of_ne_zero h0.ne' ht.ne).lt_top
+  · rw [muckenhouptApConst_rpow_one_sub hab]
+    exact ENNReal.rpow_lt_top_of_nonneg hab.symm.sub_one_pos.le hu.const_lt_top.ne
 
 /-- Every `A_p` weight has finite integral on every open ball. -/
 theorem IsMuckenhouptAp.setLIntegral_ball_lt_top (hw : μ.IsMuckenhouptAp p w) (x : X) (r : ℝ) :

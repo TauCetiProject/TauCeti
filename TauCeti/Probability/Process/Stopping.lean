@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.Topology.Order.Cadlag
 public import TauCeti.Topology.Order.WithTop
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Order.WithBot
 
@@ -307,10 +308,8 @@ theorem condExp_stopping_time_ae_eq_restrict_le_of_stronglyMeasurable (hτ : IsS
     (hf : StronglyMeasurable[hτ.measurableSpace] f) (hint : Integrable f μ) :
     μ[f | hσ.measurableSpace] =ᵐ[μ.restrict {ω | τ ω ≤ σ ω}] f := by
   have hA := hτ.measurableSet_le_stopping_time hσ
-  rw [ae_eq_restrict_iff_indicator_ae_eq (hτ.measurableSpace_le _ hA)]
-  refine (condExp_indicator hint (hτ.measurableSet_stopping_time_le hσ)).symm.trans ?_
-  refine (condExp_of_stronglyMeasurable hσ.measurableSpace_le ?_
-    (hint.indicator (hτ.measurableSpace_le _ hA))).eventuallyEq
+  refine condExp_ae_eq_restrict_of_aestronglyMeasurable_indicator hσ.measurableSpace_le hint
+    (hτ.measurableSet_stopping_time_le hσ) (StronglyMeasurable.aestronglyMeasurable ?_)
   refine StronglyMeasurable.stronglyMeasurable_of_measurableSpace_le_on hA
     (fun t ht ↦ ?_) (hf.indicator hA) (fun ω hω ↦ indicator_of_notMem hω _)
   rw [inter_comm, hτ.measurableSet_inter_le_iff hσ,

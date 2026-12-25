@@ -48,6 +48,8 @@ compatible ring isomorphisms of the bases and of the algebras.
   submodule `N` of a projective module under a base change are the extensions of the
   minors ideals of `N`.
 * `Submodule.minorsIdeal_baseChange`: the same for `N.baseChange S`.
+* `IsBaseChange.minorsIdeal_range`: the minors ideals of the base change of a linear map into a
+  projective module are the extensions of those of the map.
 * `TauCeti.fittingIdeal_baseChange`: `Fitt_k(S ⊗[R] M) = Fitt_k(M) S`.
 * `IsBaseChange.fittingIdeal_eq_map`: the same for any base change of `M`, in particular for a
   localization of `M`.
@@ -181,6 +183,19 @@ theorem minorsIdeal_span_image [Projective R F] (hj : IsBaseChange S j)
       simp [toDual_comp_apply]
     rw [Ideal.mem_comap, ← hmap]
     exact Submodule.det_mem_minorsIdeal _ fun i ↦ Submodule.subset_span ⟨v i, hv i, rfl⟩
+
+/-- Let `j : F → W` exhibit `W` as the base change of a projective `R`-module `F` to `S`, and let
+`ψ : M' → W` be an `S`-linear map compatible through `i : M → M'` and `j` with an `R`-linear map
+`φ : M → F`. If the image of `i` spans `M'` over `S`, in particular if `M'` is the base change of
+`M`, then the minors ideals of `ψ` are the extensions to `S` of those of `φ`. -/
+theorem minorsIdeal_range [Projective R F] (hj : IsBaseChange S j) {M M' : Type*}
+    [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module S M'] {i : M → M'}
+    (hi : Submodule.span S (Set.range i) = ⊤) {φ : M →ₗ[R] F} {ψ : M' →ₗ[S] W}
+    (h : ∀ m, ψ (i m) = j (φ m)) (p : ℕ) :
+    (range ψ).minorsIdeal p = ((range φ).minorsIdeal p).map (algebraMap R S) := by
+  have hψ : ψ ∘ i = j ∘ φ := funext h
+  rw [← hj.minorsIdeal_span_image, range_eq_map, ← hi, Submodule.map_span, ← Set.range_comp, hψ,
+    coe_range, ← Set.range_comp]
 
 end IsBaseChange
 

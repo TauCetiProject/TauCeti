@@ -46,7 +46,8 @@ discrete, and the short exact sequence lives in the abelian category of discrete
 * `TauCeti.DerivationExtension.functorInnerIso`: the natural isomorphism of short complexes
   induced by `innerEquiv`, the identity on both ends.
 * `TauCeti.DerivationExtension.discreteShortComplex`: the short complex in the full subcategory
-  of discrete modules, for a continuous derivation.
+  of discrete modules, for a continuous derivation, and
+  `TauCeti.DerivationExtension.discreteFunctor`: the same, as a functor of `M`.
 * `TauCeti.DerivationExtension.discreteShortComplexIsoMk`: the comparison fixing both endpoints
   associated to a middle equivalence compatible with the inclusion and projection.
 * `TauCeti.DerivationExtension.discreteCongrIso`: the isomorphism of these short complexes
@@ -556,6 +557,26 @@ category of discrete modules. -/
 theorem shortExact_discreteShortComplex : (discreteShortComplex hδ M).ShortExact :=
   ShortExact.reflects_shortExact_of_faithful (discreteModules.{v} A).ι
     (by simpa using shortExact_shortComplex δ M.obj)
+
+/-- For a continuous derivation `δ`, the self-extension `0 → M → E_δ(M) → M → 0` of discrete
+modules, as a functor of `M`. -/
+@[expose, simps]
+def discreteFunctor : (discreteModules.{v} A).FullSubcategory ⥤
+    ShortComplex (discreteModules.{v} A).FullSubcategory where
+  obj M := discreteShortComplex hδ M
+  map f :=
+    { τ₁ := f
+      τ₂ := ObjectProperty.homMk ((functor δ).map f.hom).τ₂
+      τ₃ := f
+      comm₁₂ := InducedCategory.hom_ext ((functor δ).map f.hom).comm₁₂
+      comm₂₃ := InducedCategory.hom_ext ((functor δ).map f.hom).comm₂₃ }
+
+/-- The inclusion of discrete modules sends `discreteFunctor` to `functor`. -/
+theorem discreteFunctor_comp_mapShortComplex_ι :
+    (discreteFunctor hδ : (discreteModules.{v} A).FullSubcategory ⥤ _) ⋙
+        (discreteModules.{v} A).ι.mapShortComplex =
+      (discreteModules.{v} A).ι ⋙ functor δ :=
+  (rfl)
 
 section IsoMk
 

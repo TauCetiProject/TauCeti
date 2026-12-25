@@ -493,6 +493,22 @@ theorem exists_linearEquiv_vecMul_kroneckerPi_eq [∀ s, Fintype (a s)] [∀ s, 
 
 end Intertwining
 
+-- Adapted from `New.exists_weylRep_eq_submatrix_kronecker` in `WeightCongruence.lean`
+-- of the community Riemann Hypothesis repository at `bc0e48a9c6`
+-- (Apache 2.0, Copyright 2026 Anthropic, PBC).
+/-- **A Kronecker product splits along a set of indices.** The Kronecker product of a family of
+matrices is, after regrouping the indices of `P` and of `¬P`, the Kronecker product of the two
+partial products. -/
+theorem kroneckerPi_eq_submatrix_kronecker {R : Type*} [CommMonoid R]
+    (P : S → Prop) [DecidablePred P] (A : ∀ s, Matrix (a s) (b s) R) :
+    kroneckerPi A = (kroneckerPi (fun s : {s // P s} ↦ A s) ⊗ₖ
+      kroneckerPi (fun s : {s // ¬P s} ↦ A s)).submatrix
+        (Equiv.piEquivPiSubtypeProd P a) (Equiv.piEquivPiSubtypeProd P b) := by
+  ext x y
+  simp only [kroneckerPi_apply, submatrix_apply, kroneckerMap_apply,
+    Equiv.piEquivPiSubtypeProd_apply]
+  exact (Fintype.prod_subtype_mul_prod_subtype P fun s ↦ A s (x s) (y s)).symm
+
 end Matrix
 
 namespace PiTensorProduct

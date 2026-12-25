@@ -54,6 +54,8 @@ differentials on the coefficients of old generators
   domains between them.
 * `TauCeti.HeegaardRegionSystem.DomainTransport.twistedRingHom`: the induced map of the group rings
   of the periodic domains.
+* `TauCeti.HeegaardRegionSystem.DomainTransport.twistedRingEquiv`: the identification of the group
+  rings of the periodic domains when every periodic domain of the new diagram is transported.
 * `TauCeti.HeegaardRegionSystem.DomainTransport.referenceDomains`: reference domains of the new
   diagram extending those of the old one.
 * `TauCeti.HeegaardRegionSystem.DomainTransport.twistedChainMap`: the induced map of twisted
@@ -182,6 +184,58 @@ theorem twistedRingHom_bijective (hT : Surjective T.periodicDomainsHom) :
   ⟨T.twistedRingHom_injective, mapDomain_surjective fun m =>
     let ⟨Q, hQ⟩ := hT (Multiplicative.toAdd m)
     ⟨Multiplicative.ofAdd Q, by simp [hQ]⟩⟩
+
+section Ring
+
+/-- When every periodic domain of the new diagram is the transport of one of the old diagram, the
+transport identifies the group rings of the periodic domains, sending each monomial `t^P` to
+`t^{T(P)}`. -/
+noncomputable def twistedRingEquiv (hT : Surjective T.periodicDomainsHom) :
+    MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains) ≃+*
+      MonoidAlgebra (ZMod 2) (Multiplicative H'.periodicDomains) :=
+  RingEquiv.ofBijective T.twistedRingHom (T.twistedRingHom_bijective hT)
+
+variable {T} (hT : Surjective T.periodicDomainsHom)
+
+/-- The identification of the group rings is the map induced by the transport. -/
+@[simp]
+theorem twistedRingEquiv_apply (a : MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) :
+    T.twistedRingEquiv hT a = T.twistedRingHom a :=
+  (rfl)
+
+/-- The inverse of the identification of the group rings sends the monomial `t^{T(P)}` back to
+`t^P`. -/
+@[simp]
+theorem twistedRingEquiv_symm_single (P : H.periodicDomains) (a : ZMod 2) :
+    (T.twistedRingEquiv hT).symm (single (Multiplicative.ofAdd (T.periodicDomainsHom P)) a) =
+      single (Multiplicative.ofAdd P) a := by
+  rw [RingEquiv.symm_apply_eq, twistedRingEquiv_apply, twistedRingHom_single]
+
+/-- The identification of the group rings and its inverse form a pair of inverse ring maps, so that
+the twisted complexes can be compared by semilinear equivalences along it. -/
+instance :
+    RingHomInvPair
+      (T.twistedRingEquiv hT :
+        MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains) →+*
+          MonoidAlgebra (ZMod 2) (Multiplicative H'.periodicDomains))
+      ((T.twistedRingEquiv hT).symm :
+        MonoidAlgebra (ZMod 2) (Multiplicative H'.periodicDomains) →+*
+          MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) :=
+  .of_ringEquiv _
+
+/-- The inverse of the identification of the group rings and the identification form a pair of
+inverse ring maps. -/
+instance :
+    RingHomInvPair
+      ((T.twistedRingEquiv hT).symm :
+        MonoidAlgebra (ZMod 2) (Multiplicative H'.periodicDomains) →+*
+          MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains))
+      (T.twistedRingEquiv hT :
+        MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains) →+*
+          MonoidAlgebra (ZMod 2) (Multiplicative H'.periodicDomains)) :=
+  .of_ringEquiv_symm _
+
+end Ring
 
 end Domain
 

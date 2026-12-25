@@ -28,7 +28,8 @@ perfectly with the subframe (`TauCeti.IsBesselNegativeFrame.besselFrameVolumeRat
 
 ## Main definitions and results
 
-* `TauCeti.BesselNormOnePairOccursFrom`: norm-one pairs occur for `γ` from index `j`.
+* `TauCeti.BesselNormOnePairOccursFrom`: norm-one pairs occur for `γ` from index `j`;
+  `TauCeti.besselNormOnePairOccursFrom_iff_exists` unfolds it into shared vectors.
 * `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_eq`: the shared vectors as combinations of the
   frame and of its image under `γ`.
 * `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_eq_and_apply_eq`,
@@ -90,6 +91,22 @@ theorem besselNormOnePairOccursFrom_iff {j : ℕ}
       PairOccursInColumnsAt ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id
         besselFrame)ᵀ (γ.submatrix id besselFrame)ᵀ b c 1 := .rfl
 
+/-- Unfolds `BesselNormOnePairOccursFrom` into shared vectors: there is one `c` with
+`c * star c = 1` such that, for every index `b ≥ j` of the frame, a combination `x` of the frame
+`f` equals a combination `x'` of `γ f`, where `x` and `x'` vanish above `b`, `x b = c` and
+`x' b = 1`. -/
+theorem besselNormOnePairOccursFrom_iff_exists {j : ℕ}
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R} :
+    BesselNormOnePairOccursFrom j γ ↔ ∃ c : R, c * star c = 1 ∧ ∀ b : Fin (ϱ + 1), j ≤ b →
+      ∃ x x' : Fin (ϱ + 1) → R,
+        (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame *ᵥ x =
+          γ.submatrix id besselFrame *ᵥ x' ∧ x b = c ∧
+        x' b = 1 ∧ ∀ a, ¬ a ≤ b → x a = 0 ∧ x' a = 0 := by
+  rw [besselNormOnePairOccursFrom_iff]
+  refine exists_congr fun c ↦ and_congr_right fun _ ↦ forall₂_congr fun b _ ↦ ?_
+  refine pairOccursInColumnsAt_iff_exists_sum_eq.trans ?_
+  simp only [mulVec_eq_sum, op_smul_eq_smul]
+
 /-- If norm-one pairs occur for `γ` from `j`, then for every index `b ≥ j` a combination `x` of the
 frame `f` equals a combination `x'` of `γ f`, where `x` and `x'` vanish above `b`,
 `x b * star (x b) = 1` and `x' b = 1`. -/
@@ -100,11 +117,9 @@ theorem BesselNormOnePairOccursFrom.exists_mulVec_eq {j : ℕ}
       (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame *ᵥ x =
         γ.submatrix id besselFrame *ᵥ x' ∧
       x b * star (x b) = 1 ∧ x' b = 1 ∧ ∀ a, b < a → x a = 0 ∧ x' a = 0 := by
-  obtain ⟨c, hc, hpair⟩ := besselNormOnePairOccursFrom_iff.1 hγ
-  obtain ⟨x, x', hsum, hxb, hx'b, habove⟩ :=
-    pairOccursInColumnsAt_iff_exists_sum_eq.1 (hpair b hb)
-  exact ⟨x, x', by simpa [mulVec_eq_sum] using hsum, hxb ▸ hc, hx'b,
-    fun a ha ↦ habove a (not_le.2 ha)⟩
+  obtain ⟨c, hc, h⟩ := besselNormOnePairOccursFrom_iff_exists.1 hγ
+  obtain ⟨x, x', hxx', hxb, hx'b, habove⟩ := h b hb
+  exact ⟨x, x', hxx', hxb ▸ hc, hx'b, fun a ha ↦ habove a (not_le.2 ha)⟩
 
 /-- If norm-one pairs occur for `γ` from `j`, then for every `v` a combination `x` of the frame
 `f` equals a combination `x'` of `γ f` whose coefficients agree with `v` at the indices from `j`

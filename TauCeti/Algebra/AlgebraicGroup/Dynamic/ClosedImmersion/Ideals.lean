@@ -133,7 +133,6 @@ theorem mem_leviDefiningHopfIdeal_parabolicCocharacter_iff (l : H →ₐc[R] Lau
     parabolicCocharacter_comp_mkBialgHom,
     ← CommHopfAlgCat.kerOfSurjective_quotientMapOfLe (.of R H)
       (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l), HopfIdeal.mem_kerOfSurjective,
-    CommHopfAlgCat.quotientMapOfLe, CommHopfAlgCat.hom_liftQuotient]
-  simp only [CommHopfAlgCat.hom_mkQuotient]
+    CommHopfAlgCat.quotientMapOfLe, CommHopfAlgCat.hom_ofHom]
 
 end BialgHom

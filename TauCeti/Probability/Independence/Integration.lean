@@ -31,14 +31,16 @@ singleton edges in the moment method for random matrices.
 The product of independent square-integrable variables in a normed ring whose open sets
 are measurable is square integrable (`ProbabilityTheory.IndepFun.memLp_two_mul`).
 Conversely for sums: under a finite measure, if `Y` and `Z` are independent and a.e.
-measurable and `Y + Z` is in `Lᵖ` for some `p ∈ [0, ∞]` (essentially bounded for `p = ∞`), then
-`Y` is in `Lᵖ` (`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`). More generally, a finite
-sum of independent, a.e. strongly measurable random vectors is in `Lᵖ` if and only if every summand
-is (`ProbabilityTheory.iIndepFun.memLp_sum_iff`); no symmetry, separability or completeness is
+strongly measurable and `Y + Z` is in `Lᵖ` for some `p ∈ [0, ∞]` (essentially bounded for
+`p = ∞`), then `Y` is in `Lᵖ` (`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`).
+Thus an independent sum belongs to `Lᵖ` exactly when both summands do
+(`ProbabilityTheory.IndepFun.memLp_add_iff`). More generally, a finite sum of independent, a.e.
+strongly measurable random vectors is in `Lᵖ` if and only if every summand is
+(`ProbabilityTheory.iIndepFun.memLp_sum_iff`); no symmetry, separability or completeness is
 needed, and every exponent is allowed. Independence is essential: a random vector and its negative
-always sum to zero. For independent real
-variables under any measure, if `exp (b (Y + Z)²)` is integrable then so is `exp (c Y²)` for every
-`c < b` (`ProbabilityTheory.IndepFun.integrable_exp_mul_sq_left_of_add`).
+always sum to zero. For independent real variables under any measure, if `exp (b (Y + Z)²)` is
+integrable then so is `exp (c Y²)` for every `c < b`
+(`ProbabilityTheory.IndepFun.integrable_exp_mul_sq_left_of_add`).
 A variable of mean zero is uncorrelated with every function of an independent variable
 (`ProbabilityTheory.IndepFun.integral_mul_comp_eq_zero`).
 For a finite family `W : ι → Ω → 𝕜` with `RCLike 𝕜`, integrable squared norms,
@@ -219,28 +221,48 @@ theorem memLp_two_star_mul {Ω R : Type*} [MeasurableSpace Ω] [NormedRing R]
 
 /-- If `Y` and `Z` are independent under a finite measure and `Y + Z` is in `Lᵖ`, then `Y` is in
 `Lᵖ`. -/
-theorem memLp_left_of_memLp_add {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
-    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+theorem memLp_left_of_memLp_add {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E]
+    [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure Ω} [IsFiniteMeasure μ] {Y Z : Ω → E} (h : Y ⟂ᵢ[μ] Z)
-    (hY : AEMeasurable Y μ) (hZ : AEMeasurable Z μ) {p : ℝ≥0∞}
+    (hY : AEStronglyMeasurable Y μ) (hZ : AEStronglyMeasurable Z μ) {p : ℝ≥0∞}
     (hYZ : MemLp (Y + Z) p μ) : MemLp Y p μ := by
+  -- Switch to the Borel σ-algebra so the product-law and strong-measurability lemmas
+  -- have a `BorelSpace` instance. `MemLp` on `Ω` does not depend on the σ-algebra on `E`.
+  have hid : Measurable[‹MeasurableSpace E›, borel E] id :=
+    measurable_id.mono le_rfl OpensMeasurableSpace.borel_le
+  let _ : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  have h : IndepFun Y Z μ := h.comp hid hid
   rcases eq_zero_or_neZero μ with rfl | hμ
   · exact memLp_measure_zero
   have hne : (ae (μ.map Z)).NeBot :=
-    ae_neBot.2 ((Measure.map_eq_zero_iff hZ).not.2 (NeZero.ne μ))
+    ae_neBot.2 ((Measure.map_eq_zero_iff hZ.aemeasurable).not.2 (NeZero.ne μ))
   -- By independence, the joint law of `(Z, Y)` is the product of the laws, so `(z, y) ↦ y + z`
   -- is in `Lᵖ` of that product, and for some `z` its section `y ↦ y + z` is in `Lᵖ` of the law
   -- of `Y`.
-  have hprod := (indepFun_iff_map_prod_eq_prod_map_map hZ hY).1 h.symm
+  have hadd := hY.aestronglyMeasurable_id_map.comp_snd.add
+    hZ.aestronglyMeasurable_id_map.comp_fst
+  have hprod := h.symm.map_prod_eq_prod_map_map hZ.aemeasurable hY.aemeasurable
   have hmem : MemLp (fun x : E × E ↦ x.2 + x.1) p ((μ.map Z).prod (μ.map Y)) := by
-    rw [← hprod, memLp_map_measure_iff (by fun_prop) (hZ.prodMk hY)]
-    exact hYZ
+    rw [← hprod] at hadd ⊢
+    exact (memLp_map_measure_iff hadd (hZ.aemeasurable.prodMk hY.aemeasurable)).2 hYZ
   obtain ⟨z, hz⟩ := hmem.ae_memLp_prod_right.exists
   -- Then `Y + z` is in `Lᵖ`, and so is `Y = (Y + z) - z`.
-  have hYz : MemLp (fun ω ↦ Y ω + z) p μ := (memLp_map_measure_iff (by fun_prop) hY).1 hz
-  convert hYz.sub (memLp_const z) using 1
-  ext ω
-  simp
+  have hYz : MemLp (fun ω ↦ Y ω + z) p μ :=
+    (memLp_map_measure_iff (hY.aestronglyMeasurable_id_map.add_const z) hY.aemeasurable).1 hz
+  simpa only [Pi.add_def, add_neg_cancel_right] using
+    hYz.add (memLp_const_eNorm (c := -z) eNorm_ne_top)
+
+/-- An independent sum under a finite measure belongs to `Lᵖ` exactly when both summands do.
+No symmetry or scalar multiplication is needed, for any exponent including infinity. -/
+theorem memLp_add_iff {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure Ω} [IsFiniteMeasure μ]
+    {Y Z : Ω → E} (h : Y ⟂ᵢ[μ] Z)
+    (hY : AEStronglyMeasurable Y μ) (hZ : AEStronglyMeasurable Z μ) (p : ℝ≥0∞) :
+    MemLp (Y + Z) p μ ↔ MemLp Y p μ ∧ MemLp Z p μ := by
+  refine ⟨fun hadd ↦ ⟨h.memLp_left_of_memLp_add hY hZ hadd, ?_⟩,
+    fun hmem ↦ hmem.1.add hmem.2⟩
+  exact h.symm.memLp_left_of_memLp_add hZ hY (by simpa only [add_comm] using hadd)
 
 /-- If `Y` and `Z` are independent real variables and `exp (b (Y + Z)²)` is integrable, then
 `exp (c Y²)` is integrable for every `c < b`: a square-exponential moment of a sum passes to its
@@ -574,13 +596,13 @@ theorem norm_integral_fun_prod_comp_le_of_no_singleton_fiber {Ω κ ι β 𝕜 :
 
 /-- A finite sum of members of an independent family belongs to `Lᵖ` exactly when every summand
 does. This includes all exponents below one and infinity, and requires neither symmetry nor
-separability or completeness of the normed additive commutative target, whose σ-algebra need
+separability or completeness of the seminormed additive commutative target, whose σ-algebra need
 only contain the Borel sets. This recovers the individual moment hypotheses of deterministic
 contraction estimates when only the total sum is known to have a finite moment
 (Hytönen–van Neerven–Veraar–Weis, *Analysis in Banach Spaces II*, §6.1). The two-summand case is
-`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`. -/
+`ProbabilityTheory.IndepFun.memLp_add_iff`. -/
 theorem memLp_sum_iff {Ω ι E : Type*} [MeasurableSpace Ω]
-    [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure Ω} {Z : ι → Ω → E} {p : ℝ≥0∞} (s : Finset ι) (hi : iIndepFun Z μ)
     (hZ : ∀ i ∈ s, AEStronglyMeasurable (Z i) μ) :
     MemLp (fun ω ↦ ∑ i ∈ s, Z i ω) p μ ↔ ∀ i ∈ s, MemLp (Z i) p μ := by
@@ -605,11 +627,11 @@ theorem memLp_sum_iff {Ω ι E : Type*} [MeasurableSpace Ω]
   have hW : iIndepFun W μ := (hi.precomp Subtype.val_injective).comp _ fun _ ↦ hr
   have hsumW : AEStronglyMeasurable (fun ω ↦ ∑ k, W k ω) μ :=
     Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦ (hm k).aestronglyMeasurable
-  have hnorm : (fun ω ↦ ‖∑ k, W k ω‖) =ᵐ[μ] fun ω ↦ ‖∑ i ∈ s, Z i ω‖ := by
+  have hnorm : (fun ω ↦ ‖∑ k, W k ω‖ₑ) =ᵐ[μ] fun ω ↦ ‖∑ i ∈ s, Z i ω‖ₑ := by
     filter_upwards [ae_all_iff.2 heq] with ω hω
-    simp only [← Submodule.norm_coe, Submodule.coe_sum, W, hω]
+    simp only [← ofReal_norm, ← Submodule.norm_coe, Submodule.coe_sum, W, hω]
     rw [Finset.sum_coe_sort s fun i ↦ Z i ω]
-  have hmem := hsum.congr_norm hsumW hnorm.symm
+  have hmem := hsum.congr_eNorm hsumW hnorm.symm
   -- This coordinate is independent of the sum of the remaining coordinates.
   let j : s := ⟨i, hs⟩
   have hind := (hW.indepFun_finsetSum_of_notMem₀ hm
@@ -617,10 +639,11 @@ theorem memLp_sum_iff {Ω ι E : Type*} [MeasurableSpace Ω]
   have hadd : MemLp (W j + ∑ k ∈ Finset.univ.erase j, W k) p μ := by
     rw [Finset.add_sum_erase Finset.univ W (Finset.mem_univ j), Finset.sum_fn]
     exact hmem
-  have hWj := hind.memLp_left_of_memLp_add (hm j)
-    (Finset.aemeasurable_sum _ fun k _ ↦ hm k) hadd
-  exact hWj.congr_norm (hZ i hs) ((heq j).mono fun ω hω ↦ by
-    simpa only [Submodule.norm_coe] using congrArg norm hω)
+  have hWj := hind.memLp_left_of_memLp_add (hm j).aestronglyMeasurable
+    (Finset.aemeasurable_sum _ fun k _ ↦ hm k).aestronglyMeasurable hadd
+  exact hWj.congr_eNorm (hZ i hs) ((heq j).mono fun ω hω ↦ by
+    simpa only [← ofReal_norm, Submodule.norm_coe] using
+      congrArg (fun x ↦ ENNReal.ofReal ‖x‖) hω)
 
 end ProbabilityTheory.iIndepFun
 

@@ -39,6 +39,9 @@ set with unique derivatives), Leibniz's rule
 * `ContDiffAt.iteratedDeriv_pow_sub_smul_eq_zero` and
   `TauCeti.iteratedDeriv_prod_pow_sub_smul_eq_zero`: derivatives of order `< m a` at `a` vanish
   when a `C^k` function is multiplied by `(z - a) ^ n` or `∏ b ∈ S, (z - b) ^ m b`.
+* `TauCeti.iteratedDeriv_smul_eq_zero`: multiplying a function whose derivatives of order at most
+  `k` vanish at a point by a `C^k` function, with values in the scalars or in a normed algebra,
+  preserves the vanishing of the `k`-th derivative.
 * `TauCeti.iteratedDeriv_two_fun_mul`: the second-order case of Leibniz's rule,
   `(f g)'' = f'' g + 2 f' g' + f g''` for `f`, `g` that are `C²` at `x`.
 * `TauCeti.iteratedDeriv_three_fun_mul`, `TauCeti.iteratedDeriv_four_fun_mul`: the third- and
@@ -153,6 +156,20 @@ theorem iteratedDeriv_prod_pow_sub_smul_eq_zero (S : Finset 𝕜) (m : 𝕜 → 
   have hr' : ContDiffAt 𝕜 k (fun z ↦ (∏ b ∈ S.erase a, (z - b) ^ m b) • r z) a :=
     (by fun_prop : ContDiffAt 𝕜 k (fun z : 𝕜 ↦ ∏ b ∈ S.erase a, (z - b) ^ m b) a).smul hra
   exact hr'.iteratedDeriv_pow_sub_smul_eq_zero hk
+
+/-- If the derivatives of order at most `k` of `v` vanish at `x`, then so does the derivative of
+order `k` of `z ↦ u z • v z`, for `u` and `v` which are `C^k` at `x`. The values of `u` may lie in
+any normed algebra acting on those of `v`. In particular, multiplying a function which is flat at
+`x` by a smooth function gives a function which is flat at `x`. -/
+theorem iteratedDeriv_smul_eq_zero {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] [Module A E]
+    [IsBoundedSMul A E] [IsScalarTower 𝕜 A E] {u : 𝕜 → A} {v : 𝕜 → E} {x : 𝕜} {k : ℕ}
+    (hu : ContDiffAt 𝕜 k u x) (hv : ContDiffAt 𝕜 k v x) (h : ∀ i ≤ k, iteratedDeriv i v x = 0) :
+    iteratedDeriv k (fun z ↦ u z • v z) x = 0 := by
+  have := iteratedDerivWithin_smul (Set.mem_univ x) uniqueDiffOn_univ hu.contDiffWithinAt
+    hv.contDiffWithinAt
+  simp only [iteratedDerivWithin_univ] at this
+  refine this.trans (Finset.sum_eq_zero fun i _ ↦ ?_)
+  rw [h _ (Nat.sub_le k i), smul_zero, smul_zero]
 
 /-- **The second-order product rule**: for `f`, `g` that are `C²` at `x`,
 `(f g)'' = f'' g + 2 f' g' + f g''` at `x`. -/

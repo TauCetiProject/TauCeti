@@ -90,6 +90,8 @@ coefficients `map f` acts on the constant coefficient.
   power series, has zero coefficients from `s` on.
 * `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`: viewing polynomials as power series
   commutes with finite sums, and a polynomial acts on power series by multiplication.
+* `Polynomial.coe_comp`: the image of `f.comp g` in `A⟦X⟧` is `f`, with coefficients mapped by
+  `PowerSeries.C`, evaluated at the image of `g`.
 * `Polynomial.isRegular_coe_of_ne_zero`: over a ring without zero divisors, a nonzero polynomial
   is a nonzerodivisor in the power series ring.
 -/
@@ -545,6 +547,14 @@ theorem smul_eq_coe_mul {R : Type*} [CommSemiring R] (p : R[X]) (φ : R⟦X⟧) 
     p • φ = (p : R⟦X⟧) * φ := by
   rw [Algebra.smul_def, PowerSeries.algebraMap_apply', Algebra.algebraMap_self, PowerSeries.map_id,
     id_eq]
+
+/-- The image in `A⟦X⟧` of a composite polynomial `f.comp g` is `f`, with coefficients mapped
+into `A⟦X⟧` by `PowerSeries.C`, evaluated at the image of `g`. -/
+theorem coe_comp {A : Type*} [CommSemiring A] (f g : A[X]) :
+    ((f.comp g : A[X]) : A⟦X⟧) = (f.map PowerSeries.C).eval (g : A⟦X⟧) := by
+  rw [eval_map, ← coeToPowerSeries.ringHom_apply, comp, hom_eval₂]
+  congr 1
+  ext; simp
 
 /-- Over a ring without zero divisors, a nonzero polynomial is a nonzerodivisor in the power series
 ring. -/

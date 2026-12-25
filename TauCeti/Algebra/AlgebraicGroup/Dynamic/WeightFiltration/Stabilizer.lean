@@ -34,6 +34,8 @@ component of `g · v` of weight `n + j`. The parabolic is the locus where the co
 * `BialgHom.mapsTo_baseChange_weightFiltration_of_mem_parabolic` and
   `BialgHom.mapsTo_baseChange_cocharacterWeightSpace_of_mem_levi`: preservation on every
   representation.
+* `BialgHom.map_weightFiltration_basePointsRepresentation_of_mem_parabolic`: a rational point of the
+  parabolic maps each step of the filtration onto itself.
 * `BialgHom.baseChange_cocharacterWeightProj_endOfPoint_of_mem_unipotent`: the dynamic unipotent
   subgroup acts trivially on the graded pieces of the weight filtration.
 * `BialgHom.coeff_conjugate_matrixCoefficient_eq_zero_of_mapsTo_baseChange_weightFiltration` and
@@ -125,6 +127,26 @@ theorem mapsTo_baseChange_weightFiltration_of_mem_parabolic (hg : g ∈ paraboli
     (I := Set.Ici a) fun n hn j hj h ↦ mem_parabolic_iff_forall_coeff_conjugate_eq_zero.mp hg h j ?_
   rw [Set.mem_Ici] at hn hj
   omega
+
+/-- Every rational point of the dynamic parabolic maps each step of the weight filtration onto
+itself. -/
+theorem map_weightFiltration_basePointsRepresentation_of_mem_parabolic
+    {g : WithConv (H →ₐ[R] R)} (hg : g ∈ parabolic R l) (a : ℤ) :
+    (l.weightFiltration V a).map (Comodule.basePointsRepresentation V g) =
+      l.weightFiltration V a := by
+  have hmem {g : WithConv (H →ₐ[R] R)} (hg : g ∈ parabolic R l) {v : V}
+      (hv : v ∈ l.weightFiltration V a) :
+      Comodule.basePointsRepresentation V g v ∈ l.weightFiltration V a := by
+    rw [Comodule.basePointsRepresentation_apply]
+    -- The isomorphism `R ⊗ V ≃ V` maps the scalar extension of the step into the step.
+    have hlid : (l.weightFiltration V a).baseChange R ≤
+        (l.weightFiltration V a).comap (TensorProduct.lid R V).toLinearMap := by
+      rw [Submodule.baseChange_le_iff_le_comap]
+      exact fun w hw ↦ by simpa using hw
+    exact hlid (l.mapsTo_baseChange_weightFiltration_of_mem_parabolic V hg a
+      (Submodule.tmul_mem_baseChange_of_mem 1 hv))
+  exact le_antisymm (Submodule.map_le_iff_le_comap.mpr fun v hv ↦ hmem hg hv) fun v hv ↦
+    ⟨_, hmem (inv_mem hg) hv, Representation.self_inv_apply _ g v⟩
 
 /-- Every point of the dynamic Levi preserves each weight space after extension to its value
 algebra. -/

@@ -22,11 +22,12 @@ subspace of the positive middle block.
 
 The frame is also given as the matrix `TauCeti.besselFrameMatrix`, whose columns are orthonormal
 (`TauCeti.besselFrameMatrix_conjTranspose_mul_self`). Multiplying by it on the right selects the
-frame columns (`TauCeti.mul_besselFrameMatrix`), and multiplying by its conjugate transpose on the
-left selects the frame rows (`TauCeti.besselFrameMatrix_conjTranspose_mul`). The complement matrix
-`F = TauCeti.besselComplementMatrix` has the coordinate columns `e_a` and `x_i`. For the split form
-`J` of `middleGram 1` and `E = TauCeti.besselFrameMatrix`, the columns of `J E` and of `F` are each
-orthonormal and mutually orthogonal
+frame columns (`TauCeti.mul_besselFrameMatrix`), a diagonal matrix on the left rescales the
+frame columns (`TauCeti.diagonal_mul_besselFrameMatrix`), and multiplying by its conjugate
+transpose on the left selects the frame rows (`TauCeti.besselFrameMatrix_conjTranspose_mul`).
+The complement matrix `F = TauCeti.besselComplementMatrix` has the coordinate columns `e_a` and
+`x_i`. For the split form `J` of `middleGram 1` and `E = TauCeti.besselFrameMatrix`, the columns of
+`J E` and of `F` are each orthonormal and mutually orthogonal
 (`TauCeti.conjTranspose_mul_self_splitGram_mul_besselFrameMatrix`,
 `TauCeti.besselComplementMatrix_conjTranspose_mul_self`,
 `TauCeti.conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplementMatrix`), so the tuples
@@ -122,6 +123,15 @@ theorem mul_besselFrameMatrix {R : Type*} [NonAssocSemiring R] [Fintype κ] {p :
     M * besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := R) = M.submatrix id besselFrame := by
   rw [besselFrameMatrix_eq_submatrix, Matrix.mul_submatrix_one, Equiv.refl_symm, Equiv.coe_refl,
     Function.id_comp]
+
+/-- Rescaling the coordinates by a diagonal matrix `diagonal d` rescales the coefficients of the
+frame vectors `f_b` by `d (f_b)`. -/
+theorem diagonal_mul_besselFrameMatrix {R : Type*} [NonAssocSemiring R] [Fintype κ]
+    (d : BesselIndex ϱ κ → R) :
+    diagonal d * besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := R) =
+      besselFrameMatrix * diagonal (d ∘ besselFrame) := by
+  ext i j
+  by_cases h : i = besselFrame j <;> simp [h]
 
 section ComplementMatrix
 

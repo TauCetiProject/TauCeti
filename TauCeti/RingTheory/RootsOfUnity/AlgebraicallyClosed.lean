@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+public import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
-# Primitive roots of unity in separably closed fields
+# Roots of unity in separably closed fields
 
 Mathlib's `IsSepClosed.hasEnoughRootsOfUnity` provides primitive `n`-th roots of unity in a
 separably closed field `E` in which `n` is nonzero. If `n` is nonzero in some algebra over a
@@ -19,6 +20,9 @@ contains every primitive root of unity found in an algebraic closure of `K`, and
 field of characteristic zero (take `K = ℕ`) contains every primitive root of unity found in a domain
 of characteristic zero.
 
+The power maps between the groups of roots of unity in a separably closed field are surjective, also
+when the orders are divisible by the characteristic.
+
 ## Main results
 
 * `IsPrimitiveRoot.neZero_natCast_of_algebra`: if a domain over `K` contains a primitive `n`-th
@@ -26,6 +30,8 @@ of characteristic zero.
   `IsPrimitiveRoot.neZero_natCast_of_dvd`, so is every divisor of `n`.
 * `IsPrimitiveRoot.exists_isPrimitiveRoot_of_isSepClosed`: a separably closed field into which `K`
   embeds contains a primitive `n`-th root of unity as soon as some domain over `K` does.
+* `TauCeti.rootsOfUnityPowOfDvd_surjective`: in a separably closed field, for `n ∣ m` and `m ≠ 0`,
+  the power map from the `m`-th to the `n`-th roots of unity is surjective.
 -/
 
 public section
@@ -64,3 +70,40 @@ theorem exists_isPrimitiveRoot_of_isSepClosed (K : Type*) {E M : Type*}
   exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot E n
 
 end IsPrimitiveRoot
+
+namespace TauCeti
+
+/-- **The power map between roots of unity in a separably closed field is surjective**: for
+`n ∣ m` and `m ≠ 0` every `n`-th root of unity is the `m / n`-th power of an `m`-th root of unity.
+It is not necessary that `m` is invertible in the field. -/
+theorem rootsOfUnityPowOfDvd_surjective (k : Type*) [Field k] [IsSepClosed k] {n m : ℕ} [NeZero m]
+    (h : n ∣ m) : Function.Surjective (rootsOfUnityPowOfDvd (M := k) h) := fun x => by
+  have hd : m / n ≠ 0 := (Nat.div_pos (Nat.le_of_dvd (NeZero.pos m) h)
+    (Nat.pos_of_dvd_of_pos h (NeZero.pos m))).ne'
+  have : NeZero n := ⟨fun hn => NeZero.ne m (Nat.eq_zero_of_zero_dvd (hn ▸ h))⟩
+  -- It is enough to find an `m / n`-th root of `x` in the field.
+  suffices ∃ y : k, y ^ (m / n) = (x : kˣ) by
+    obtain ⟨y, hy⟩ := this
+    have hy0 : y ≠ 0 := fun h0 => (x : kˣ).ne_zero (by rw [← hy, h0, zero_pow hd])
+    have hyx : Units.mk0 y hy0 ^ (m / n) = (x : kˣ) := Units.ext (by simpa using hy)
+    refine ⟨⟨Units.mk0 y hy0, ?_⟩, Subtype.ext ((coe_rootsOfUnityPowOfDvd_apply h _).trans hyx)⟩
+    rw [mem_rootsOfUnity, ← Nat.div_mul_cancel h, pow_mul, hyx]
+    exact (mem_rootsOfUnity _ _).1 x.property
+  obtain ⟨p, hp⟩ := CharP.exists k
+  rcases hp.char_is_prime_or_zero k p with hp' | rfl
+  -- In characteristic `p` split off the power of `p`, which acts bijectively on the finite `μₙ`.
+  · obtain ⟨a, d, hd', had⟩ := Nat.exists_eq_pow_mul_and_not_dvd hd p hp'.ne_one
+    have : Fact p.Prime := ⟨hp'⟩
+    have : NeZero (d : k) := ⟨mt (CharP.cast_eq_zero_iff k p d).1 hd'⟩
+    have hinj : Function.Injective fun z : rootsOfUnity n k => z ^ p ^ a :=
+      fun z w hzw => Subtype.ext <| Units.ext <| iterateFrobenius_inj k p a <| by
+        simpa [iterateFrobenius_def] using
+          congrArg (fun u : rootsOfUnity n k => ((u : kˣ) : k)) hzw
+    obtain ⟨w, rfl⟩ := Finite.surjective_of_injective hinj x
+    obtain ⟨y, hy⟩ := IsSepClosed.exists_pow_nat_eq ((w : kˣ) : k) d
+    exact ⟨y, by rw [had, mul_comm, pow_mul, hy]; simp⟩
+  · have : CharZero k := CharP.charP_to_charZero k
+    have : NeZero ((m / n : ℕ) : k) := ⟨Nat.cast_ne_zero.2 hd⟩
+    exact IsSepClosed.exists_pow_nat_eq _ _
+
+end TauCeti

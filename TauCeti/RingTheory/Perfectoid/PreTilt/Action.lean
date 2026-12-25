@@ -38,6 +38,8 @@ with the inverse of the Frobenius of `A♭` (`MulSemiringAction.frobeniusEquiv_s
 
 * `PreTilt.coeff_smul`: `G` acts on the coordinates of `A♭` through the reduction modulo `p` of its
   action on `A`.
+* `PreTilt.toRingHom_eq_map`, `PreTilt.toRingHom_wittVector_eq_map`: `g` acts on `A♭` by the map
+  of tilts induced by `g`, and on `W(A♭)` by the Witt vector map of that map.
 * `PreTilt.map_smul_of_map_smul`: an equivariant ring homomorphism `f` induces an equivariant map
   of tilts.
 * `PreTilt.untilt_smul`: the sharp map is equivariant, `(g • x)♯ = g • x♯`.
@@ -88,6 +90,14 @@ theorem smul_def (g : G) (x : PreTilt A p) :
 theorem toRingHom_eq_map (g : G) :
     MulSemiringAction.toRingHom G (PreTilt A p) g = map p (MulSemiringAction.toRingHom G A g) :=
   RingHom.ext fun _ ↦ (rfl)
+
+/-- The ring endomorphism of `W(A♭)` by which `g` acts is the Witt vector map of the map of tilts
+induced by `g`. -/
+theorem toRingHom_wittVector_eq_map (g : G) :
+    MulSemiringAction.toRingHom G (WittVector p (PreTilt A p)) g =
+      WittVector.map (map p (MulSemiringAction.toRingHom G A g)) := by
+  ext1 x
+  rw [MulSemiringAction.toRingHom_apply, WittVector.smul_def, toRingHom_eq_map]
 
 /-- `G` acts on the coordinates of `A♭` by the reduction modulo `p` of its action on `A`. -/
 @[simp]

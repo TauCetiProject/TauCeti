@@ -32,6 +32,8 @@ is a Pólya urn. The proportion of each colour is a martingale for the filtratio
 
 ## Main results
 
+* `TauCeti.Probability.exists_abs_urnProportion_le`: the proportions of a colour are bounded
+  uniformly in the number of draws, for any real weights.
 * `TauCeti.Probability.IsPolyaUrn.condExp_indicator_eq`: the predictive rule
   `P(X n = c | X 0, …, X (n - 1)) = urnProportion a X c n` almost surely.
 * `TauCeti.Probability.isPolyaUrn_of_condExp_indicator`: recognition of a Pólya urn from its
@@ -89,6 +91,31 @@ theorem urnProportion_le_one {a : ι → ℝ} (ha : ∀ j, 0 ≤ a j) (X : ℕ �
   refine div_le_one_of_le₀ (add_le_add (single_le_sum (fun j _ => ha j) (mem_univ c)) ?_)
     (add_nonneg (sum_nonneg fun j _ => ha j) n.cast_nonneg)
   exact_mod_cast (card_filter_le _ _).trans (card_range n).le
+
+/-- The proportions are bounded by `(|a c| + n) / |∑ j, a j + n|`, whatever the signs of the
+weights. -/
+theorem abs_urnProportion_le (a : ι → ℝ) (X : ℕ → Ω → ι) (c : ι) (n : ℕ) (ω : Ω) :
+    |urnProportion a X c n ω| ≤ (|a c| + n) / |∑ j, a j + n| := by
+  rw [urnProportion_def, abs_div]
+  refine div_le_div_of_nonneg_right ((abs_add_le _ _).trans ?_) (abs_nonneg _)
+  rw [Nat.abs_cast]
+  gcongr
+  exact (card_filter_le _ _).trans (card_range n).le
+
+open Filter Topology in
+/-- The proportions of a colour are bounded uniformly in the number of draws and the outcome,
+whatever the signs of the weights. -/
+theorem exists_abs_urnProportion_le (a : ι → ℝ) (X : ℕ → Ω → ι) (c : ι) :
+    ∃ B : ℝ, ∀ n ω, |urnProportion a X c n ω| ≤ B := by
+  -- The bound `(|a c| + n) / |∑ j, a j + n|` of `abs_urnProportion_le` tends to `1`.
+  have hlim : Tendsto (fun n : ℕ => (|a c| + n) / |∑ j, a j + n|) atTop (𝓝 1) := by
+    have h := tendsto_add_mul_div_add_mul_atTop_nhds |a c| (∑ j, a j) 1 one_ne_zero
+    simp only [one_mul, div_one] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_ge_atTop ⌈-∑ j, a j⌉₊] with n hn
+    rw [abs_of_nonneg (a := ∑ j, a j + (n : ℝ)) (by linarith [Nat.ceil_le.1 hn])]
+  obtain ⟨B, hB⟩ := hlim.bddAbove_range
+  exact ⟨B, fun n ω => (abs_urnProportion_le a X c n ω).trans (hB ⟨n, rfl⟩)⟩
 
 /-- The proportions of all colours sum to `1`, provided the total weight `∑ j, a j + n` is
 nonzero. -/
@@ -168,11 +195,8 @@ theorem integrable_urnProportion [IsFiniteMeasure μ] (a : ι → ℝ) (c : ι) 
     (hg.comp_aemeasurable (AEMeasurable.of_eval hX)).aestronglyMeasurable.congr
       (ae_of_all _ fun ω => (urnProportion_eq_of_forall_eq a c fun _ => rfl).symm)
   refine Integrable.of_bound hm ((|a c| + n) / |∑ j, a j + n|) (ae_of_all _ fun ω => ?_)
-  rw [urnProportion_def, Real.norm_eq_abs, abs_div]
-  refine div_le_div_of_nonneg_right ((abs_add_le _ _).trans ?_) (abs_nonneg _)
-  rw [Nat.abs_cast]
-  gcongr
-  exact (card_filter_le _ _).trans (card_range n).le
+  rw [Real.norm_eq_abs]
+  exact abs_urnProportion_le a X c n ω
 
 /-- **The predictive rule of a Pólya urn.** Given the first `n` draws, the next draw has colour
 `c` with conditional probability `urnProportion a X c n = (a c + #{i < n | X i = c}) /

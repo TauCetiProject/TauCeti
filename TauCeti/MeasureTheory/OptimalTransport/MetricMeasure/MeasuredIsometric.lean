@@ -25,7 +25,10 @@ not be onto, nor an isometry of the supports as in the Gromov–Prokhorov theory
 bijection. On Borel spaces it is an
 equivalence relation and carries supports (open sets of the source need only be measurable); it
 always carries probability measures and diameters; and for nonempty compact spaces it implies
-equality of Gromov–Hausdorff classes.
+equality of Gromov–Hausdorff classes. On Borel spaces, point masses are identified exactly when an
+isometric bijection of the carriers matches their atoms
+(`TauCeti.areMeasuredIsometric_dirac_dirac_iff`; again, open sets of the source need only be
+measurable).
 -/
 
 public section
@@ -65,6 +68,19 @@ theorem _root_.IsometryEquiv.areMeasuredIsometric_map [MetricSpace X] [Measurabl
     [OpensMeasurableSpace X] [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] (e : X ≃ᵢ Y)
     (μ : Measure X) : AreMeasuredIsometric μ (μ.map e) :=
   ⟨e, e.continuous.measurable.measurePreserving μ⟩
+
+/-- Two point masses are identified exactly when an isometric bijection of the whole carriers sends
+one atom to the other, when open sets of the source are measurable and the target is a Borel
+space. -/
+@[simp]
+theorem areMeasuredIsometric_dirac_dirac_iff [MetricSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {x : X} {y : Y} :
+    AreMeasuredIsometric (Measure.dirac x) (Measure.dirac y) ↔ ∃ e : X ≃ᵢ Y, e x = y := by
+  rw [areMeasuredIsometric_iff]
+  refine exists_congr fun e ↦ ?_
+  have he : Measurable e := e.continuous.measurable
+  rw [← dirac_eq_dirac_iff, ← Measure.map_dirac' he]
+  exact ⟨MeasurePreserving.map_eq, fun h ↦ ⟨he, h⟩⟩
 
 /-- For Borel spaces the relation is symmetric: the inverse isometry pushes `ν` back to `μ`. -/
 theorem AreMeasuredIsometric.symm [MetricSpace X] [MeasurableSpace X] [BorelSpace X]

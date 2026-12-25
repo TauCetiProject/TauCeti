@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import TauCeti.Topology.EMetricSpace.BoundedVariation
+import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
 # Distance controlled by cumulative variation
@@ -349,23 +350,10 @@ theorem exists_lipschitzOnWith_comp_variationOnFromTo_eqOn
     ∃ g : ℝ → X,
       LipschitzOnWith 1 g (variationOnFromTo f s a '' s) ∧
       EqOn (g ∘ variationOnFromTo f s a) f s := by
-  let : Nonempty α := ⟨a⟩
-  let v := variationOnFromTo f s a
-  let ψ := v.invFunOn s
-  have hψ : MapsTo ψ (v '' s) s := (surjOn_image v s).mapsTo_invFunOn
-  have hvψ : RightInvOn ψ v (v '' s) := (surjOn_image v s).rightInvOn_invFunOn
-  have hbound {x y : α} (hx : x ∈ s) (hy : y ∈ s) :
-      dist (f x) (f y) ≤ |v x - v y| :=
-    hf.dist_le_abs_sub_variationOnFromTo ha hx hy
-  refine ⟨f ∘ ψ, LipschitzOnWith.mk_one ?_, ?_⟩
-  · intro u hu w hw
-    simpa only [Function.comp_apply, hvψ hu, hvψ hw, Real.dist_eq] using
-      hbound (hψ hu) (hψ hw)
-  · intro x hx
-    have hvx : v x ∈ v '' s := mem_image_of_mem v hx
-    have hdist := hbound (hψ hvx) hx
-    rw [hvψ hvx, sub_self, abs_zero] at hdist
-    exact dist_le_zero.mp hdist
+  have : Nonempty X := ⟨f a⟩
+  exact TauCeti.exists_lipschitzOnWith_image_of_dist_le fun x hx y hy ↦ by
+    rw [NNReal.coe_one, one_mul, Real.dist_eq]
+    exact hf.dist_le_abs_sub_variationOnFromTo ha hx hy
 
 end LocallyBoundedVariationOn
 

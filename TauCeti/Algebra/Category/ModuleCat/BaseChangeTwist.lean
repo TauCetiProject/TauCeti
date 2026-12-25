@@ -292,6 +292,13 @@ variable {T : CommAlgCat.{u} k} {aS : H →* RingAut (S ⊗[k] Λ)} {aT : H →*
   (hg : ∀ h x, Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (aS h x) =
     aT h (Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) x))
 
+include hf in
+/-- If `f` intertwines the actions and `h` fixes `1 ⊗ l` in `R ⊗[k] Λ`, it fixes `1 ⊗ l` in
+`S ⊗[k] Λ`. -/
+lemma apply_one_tmul_of_semiconj {h : H} {l : Λ} (hl : aR h ((1 : R) ⊗ₜ[k] l) = 1 ⊗ₜ[k] l) :
+    aS h ((1 : S) ⊗ₜ[k] l) = 1 ⊗ₜ[k] l := by
+  simpa [hl] using (hf h (1 ⊗ₜ[k] l)).symm
+
 include hf hg in
 /-- If `f` and `g` intertwine the actions, so does their composite `fg`. -/
 lemma semiconj_tensorProductMap_comp {fg : R ⟶ T} (hfg : f ≫ g = fg) (h : H) :

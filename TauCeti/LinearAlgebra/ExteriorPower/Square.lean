@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.Alternating.Basic
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import Mathlib.Data.Fin.Tuple.Reflection
+import TauCeti.LinearAlgebra.Multilinear.Bilinear
 import TauCeti.LinearAlgebra.TensorSquare
 
 /-!
@@ -46,6 +47,14 @@ comparing the index set `{(i, j) | i < j}` with Mathlib's index set of two-eleme
   vectors of a family, normalized to increasing order and written as vectors of length two.
 * `exteriorPower.linearMap_ext_ιMulti_two`: linear maps out of `⋀²M` are determined on pure wedges
   `u ∧ v`.
+
+When `⋀²M` vanishes, as it does for an invertible module or a cyclic one
+(`exteriorPower.subsingleton_of_span_eq_top_of_card_lt`), every alternating bilinear map on `M` is
+zero (`LinearMap.IsAlt.apply_eq_zero_of_subsingleton_exteriorSquare`), the factors of `M ⊗ M`
+commute (`TensorProduct.tmul_comm_of_subsingleton_exteriorSquare`), the values of a linear map from
+`M` to an algebra commute (`LinearMap.commute_apply_of_subsingleton_exteriorSquare`), and an
+alternating map vanishes when two of its arguments lie in the image of a linear map from `M`
+(`AlternatingMap.map_eq_zero_of_subsingleton_exteriorSquare`).
 -/
 
 public section
@@ -229,3 +238,51 @@ theorem exteriorSquareEquiv_symm_apply (hω : ω.IsAlt) (b : Module.Basis ι R M
   simp [exteriorSquareEquiv, Module.Basis.constr_basis]
 
 end LinearMap.IsAlt
+
+section Subsingleton
+
+variable {R M N P : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommMonoid P] [Module R P]
+  [Subsingleton (⋀[R]^2 M)]
+
+/-- If `⋀²M` vanishes, so does every alternating bilinear map on `M`. -/
+theorem LinearMap.IsAlt.apply_eq_zero_of_subsingleton_exteriorSquare {ω : M →ₗ[R] M →ₗ[R] P}
+    (hω : ω.IsAlt) (x y : M) : ω x y = 0 := by
+  -- The universal property of `⋀²M` needs an additive group. `P` has negatives, given by `-1 : R`.
+  let := Module.addCommMonoidToAddCommGroup R (M := P)
+  have h := exteriorPower.alternatingMapLinearEquiv_apply_ιMulti hω.toAlternatingMap ![x, y]
+  rw [Subsingleton.elim (exteriorPower.ιMulti R 2 ![x, y]) 0, map_zero] at h
+  simpa using h.symm
+
+variable (R) in
+/-- If `⋀²M` vanishes, the two factors of `M ⊗ M` commute. For an invertible module this is
+`Module.Invertible.tmul_comm`. -/
+theorem TensorProduct.tmul_comm_of_subsingleton_exteriorSquare (x y : M) :
+    x ⊗ₜ[R] y = y ⊗ₜ x := by
+  have h := exteriorPower.antisymmetrizeTwo_ιMulti (R := R) x y
+  rw [Subsingleton.elim (exteriorPower.ιMulti R 2 ![x, y]) 0, map_zero] at h
+  exact sub_eq_zero.mp h.symm
+
+/-- If `⋀²M` vanishes, the values of a linear map from `M` to an algebra commute with each other. -/
+theorem LinearMap.commute_apply_of_subsingleton_exteriorSquare {A : Type*}
+    [NonUnitalNonAssocSemiring A] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
+    (f : M →ₗ[R] A) (x y : M) : Commute (f x) (f y) := by
+  simpa only [commute_iff_eq, TensorProduct.map_tmul, LinearMap.mul'_apply] using
+    congr(LinearMap.mul' R A (TensorProduct.map f f
+      $(TensorProduct.tmul_comm_of_subsingleton_exteriorSquare R x y)))
+
+/-- Let `φ : M → N` be a linear map from a module with `⋀²M = 0`. An alternating map on `N`
+vanishes when two of its arguments lie in the image of `φ`. -/
+theorem AlternatingMap.map_eq_zero_of_subsingleton_exteriorSquare [AddCommMonoid N] [Module R N]
+    {ι : Type*} (f : N [⋀^ι]→ₗ[R] P) (φ : M →ₗ[R] N) {v : ι → N} {i j : ι} (hij : i ≠ j) {x y : M}
+    (hi : v i = φ x) (hj : v j = φ y) : f v = 0 := by
+  classical
+  have happly (a b : M) : (f.toMultilinearMap.toLinearMap₂ v hij).compl₁₂ φ φ a b =
+      f (Function.update (Function.update v j (φ b)) i (φ a)) := by
+    rw [LinearMap.compl₁₂_apply, MultilinearMap.toLinearMap₂_apply,
+      AlternatingMap.coe_multilinearMap]
+  have hω : ((f.toMultilinearMap.toLinearMap₂ v hij).compl₁₂ φ φ).IsAlt := fun a ↦
+    (happly a a).trans (f.map_update_update v hij.symm (φ a))
+  simpa only [happly, ← hi, ← hj, Function.update_eq_self] using
+    hω.apply_eq_zero_of_subsingleton_exteriorSquare x y
+
+end Subsingleton

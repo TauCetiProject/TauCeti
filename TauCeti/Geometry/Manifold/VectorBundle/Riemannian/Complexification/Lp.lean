@@ -44,6 +44,8 @@ such as the realization of the complexification of a real elliptic operator.
 
 * `Bundle.ContMDiffRiemannianMetric.coeFn_oneTmulLp`: `(ι u)(x) = 1 ⊗ u(x)` almost everywhere.
 * `Bundle.ContMDiffRiemannianMetric.inner_oneTmulLp`: `⟪ι u, ι v⟫_ℂ = ⟪u, v⟫_ℝ`.
+* `Bundle.ContMDiffRiemannianMetric.oneTmulLp_eq_I_smul_oneTmulLp_iff`: `ι u = i ι v` only for
+  `u = v = 0`.
 * `Bundle.ContMDiffRiemannianMetric.oneTmulLp_toLp`: `ι` sends the class of a smooth section `s`
   to the class of `1 ⊗ s`.
 -/
@@ -193,6 +195,30 @@ theorem inner_oneTmulLp
   rw [hu, hv, complexificationInnerProductSpace_inner_tmul_tmul, WithFiberMetric.inner_eq]
   simp only [map_one, one_mul, WithFiberMetric.toWithFiberMetric_symm_apply,
     ContMDiffRiemannianMetric.toContinuousRiemannianMetric_inner]
+
+/-- **Real and imaginary sections meet only in `0`.** The complex sections `1 ⊗ u` and `i (1 ⊗ v)`
+of `ℂ ⊗ E`, for real `L²` sections `u` and `v`, agree only when `u` and `v` vanish: `1 ⊗ u` is
+orthogonal to `i (1 ⊗ v)` for the real part of the Hermitian inner product. -/
+theorem oneTmulLp_eq_I_smul_oneTmulLp_iff
+    {u v : LpSection ℝ F (WithFiberMetric g.toContinuousRiemannianMetric) 2 μ} :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    letI := g.continuousFiberNorm_complexification
+    g.oneTmulLp μ 2 u = Complex.I • g.oneTmulLp μ 2 v ↔ u = 0 ∧ v = 0 := by
+  let := fun x ↦ g.complexificationNormedAddCommGroup x
+  let := fun x ↦ g.complexificationInnerProductSpace x
+  let := g.continuousFiberNorm_complexification
+  refine ⟨fun h ↦ ?_, fun ⟨hu, hv⟩ ↦ by simp [hu, hv]⟩
+  -- The real part of `⟪1 ⊗ u, 1 ⊗ u⟫ = ⟪1 ⊗ u, i (1 ⊗ v)⟫ = i ⟪u, v⟫` is `‖u‖² = 0`.
+  have hre := congrArg (fun w ↦ RCLike.re ⟪g.oneTmulLp μ 2 u, w⟫_ℂ) h
+  simp only [inner_smul_right, inner_oneTmulLp, RCLike.re_to_complex, Complex.mul_re,
+    Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, one_mul,
+    sub_zero] at hre
+  have hu : u = 0 := inner_self_eq_zero.1 hre
+  subst hu
+  rw [map_zero, eq_comm, smul_eq_zero] at h
+  exact ⟨rfl,
+    (map_eq_zero_iff _ (g.oneTmulLp μ 2).injective).1 (h.resolve_left Complex.I_ne_zero)⟩
 
 /-- **Smooth sections.** On a compact manifold, the inclusion sends the class of a smooth section
 `s` of `E` to the class of the smooth section `1 ⊗ s` of the complexification. -/

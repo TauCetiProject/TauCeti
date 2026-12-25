@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
-public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 
 /-!
 # Uniform ellipticity for complex coefficient fields
@@ -28,6 +30,10 @@ and `TauCeti.PDE.IsUniformlyEllipticAE` (almost everywhere).
 * `TauCeti.PDE.IsUniformlyEllipticComplex.ae_div_mul_norm_inner_le_re`: for almost every `x`, the
   numerical range of `A(x)` lies in the sector of half-angle `arccos (λ / Λ) < π / 2`.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.ae_norm_toEuclideanCLM_le`: `‖A(x)‖ ≤ Λ` a.e.
+* `TauCeti.PDE.IsUniformlyEllipticComplex.mul_norm_sq_le_re_inner_operatorMultiplication`:
+  multiplication by `A` is coercive on `L²(μ; ℂ^ι)`, that is `λ ‖F‖² ≤ Re ⟪A F, F⟫`. Here `A` acts
+  as `MeasureTheory.Lp.operatorMultiplication`, which takes an essentially bounded field
+  (`TauCeti.PDE.IsUniformlyEllipticComplex.memLp_top_toEuclideanCLM`).
 * `TauCeti.PDE.isUniformlyEllipticComplex_conjTranspose_iff`: `A` may be replaced by `Aᴴ`.
 * `TauCeti.PDE.isUniformlyEllipticComplex_const_one_one`: the identity field is uniformly elliptic.
 -/
@@ -35,7 +41,7 @@ and `TauCeti.PDE.IsUniformlyEllipticAE` (almost everywhere).
 public section
 
 open MeasureTheory Matrix
-open scoped InnerProductSpace
+open scoped ENNReal InnerProductSpace
 
 namespace TauCeti.PDE
 
@@ -95,6 +101,25 @@ theorem ae_norm_toEuclideanCLM_le (hA : IsUniformlyEllipticComplex μ A lam Lam)
   refine ContinuousLinearMap.opNorm_le_of_norm_inner_le hA.upper_pos.le fun ξ ζ => ?_
   rw [norm_inner_symm]
   exact hx ξ ζ
+
+/-- The operators `A(x)` of a uniformly elliptic field form an essentially bounded field. -/
+theorem memLp_top_toEuclideanCLM (hA : IsUniformlyEllipticComplex μ A lam Lam) :
+    MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x)) ∞ μ :=
+  memLp_top_of_bound (aestronglyMeasurable_toEuclideanCLM_iff.2 hA.aestronglyMeasurable) Lam
+    hA.ae_norm_toEuclideanCLM_le
+
+/-- Multiplication by a uniformly elliptic field `A` is coercive on `L²(μ; ℂ^ι)`, with the lower
+ellipticity constant of `A`: `λ ‖F‖² ≤ Re ⟪A F, F⟫` for every `F`. -/
+theorem mul_norm_sq_le_re_inner_operatorMultiplication
+    (hA : IsUniformlyEllipticComplex μ A lam Lam) (F : Lp (EuclideanSpace ℂ ι) 2 μ) :
+    lam * ‖F‖ ^ 2 ≤
+      (⟪Lp.operatorMultiplication 2 (hA.memLp_top_toEuclideanCLM.toLp _) F, F⟫_ℂ).re := by
+  rw [← RCLike.re_eq_complex_re]
+  refine L2.mul_norm_sq_le_re_inner_of_ae ?_
+  filter_upwards [hA.accretive, hA.memLp_top_toEuclideanCLM.coeFn_toLp,
+    Lp.operatorMultiplication_ae (hA.memLp_top_toEuclideanCLM.toLp _) F] with x hx hT hF
+  rw [hF, hT, RCLike.re_eq_complex_re]
+  exact hx (F x)
 
 /-- Uniform ellipticity is preserved if `λ` is lowered, staying positive, and `Λ` is raised. -/
 theorem mono_constants (hA : IsUniformlyEllipticComplex μ A lam Lam) (hlam' : 0 < lam')

@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.NumberTheory.Padics.PadicNumbers
+public import TauCeti.NumberTheory.Padics.LogarithmBranch
 import Mathlib.Algebra.CharP.Algebra
+import Mathlib.Algebra.CharP.Frobenius
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.GroupWithZero.MapMul
@@ -35,7 +37,10 @@ nonzero `x` has an *admissible pair*: a natural number `N > 0` and an integer `m
 additive on nonzero products. Thus a complete field with the decomposition has exactly one *Iwasawa
 logarithm* (`TauCeti.existsUnique_isIwasawaLog`): a function `L` with `L 0 = 0`, `L p = 0`,
 `L (x y) = L x + L y` for nonzero `x` and `y`, and `L (1 + z) = log (1 + z)` for `‖z‖ < 1`
-(`TauCeti.IsIwasawaLog`). It is `TauCeti.localIwasawaLog p K`.
+(`TauCeti.IsIwasawaLog`). It is `TauCeti.localIwasawaLog p K`. The structure
+`TauCeti.IsIwasawaLog p L` extends `TauCeti.IsLogBranch p 0 L` by the field `L 0 = 0`: an Iwasawa
+logarithm is a branch of the logarithm with parameter `0` that vanishes at `0`, so the homomorphism
+lemmas of `TauCeti.IsLogBranch` apply to it.
 
 The field `ℚ_[p]` has the decomposition: every nonzero `x` is `p ^ v u` with `u` a unit of `ℤ_[p]`,
 and `u ^ (p - 1)` is a principal unit by Fermat's little theorem. The same holds for every finite
@@ -46,30 +51,30 @@ of `p` times a principal unit.
 The branch comparison `TauCeti.IsIwasawaLog.natCast_mul_eq_of_map_mul` describes the other
 extensions: a function `ℓ` that is additive on nonzero products and agrees with the series on the
 disc satisfies `N ℓ x = N log_p x + m ℓ p` for every admissible pair `(N, m)` of `x`, so it differs
-from `log_p` only through its value at `p`.
+from `log_p` only through its value at `p`. In particular two branches of the logarithm with the
+same parameter agree away from `0` on a field with the decomposition
+(`TauCeti.IsLogBranch.eqOn_of_hasIwasawaDecomposition`).
 
 ## Main definitions
 
 * `TauCeti.HasIwasawaDecomposition p K`: every nonzero element has an admissible pair.
-* `TauCeti.IsIwasawaLog p L`: `L` is an Iwasawa logarithm.
+* `TauCeti.IsIwasawaLog p L`: `L` is an Iwasawa logarithm, that is, a branch of the logarithm
+  (`TauCeti.IsLogBranch p 0 L`, which it extends) that vanishes at `0`.
 * `TauCeti.localIwasawaLog p K`: the value read off a chosen admissible pair; the Iwasawa
   logarithm of `K` when `K` is complete over `ℚ_[p]` with the decomposition.
 
 ## Main results
 
-* `TauCeti.IsIwasawaLog.map_pow`, `map_zpow`, `map_inv`, `map_div`, `map_prod`,
-  `map_neg_eq_map` and `eq_zero_of_pow_eq_one`: an Iwasawa logarithm is a homomorphism from `Kˣ`
-  to `K` that vanishes on the roots of unity and is even.
 * `TauCeti.IsIwasawaLog.natCast_mul_eq_of_map_mul`: the branch comparison.
+* `TauCeti.IsLogBranch.eqOn_of_hasIwasawaDecomposition`: two branches with the same parameter
+  agree away from `0`.
 * `TauCeti.IsIwasawaLog.eq_of_hasIwasawaDecomposition`: uniqueness.
 * `TauCeti.IsIwasawaLog.toContinuousMonoidHom`: the continuous logarithm on the group of units.
 * `TauCeti.IsIwasawaLog.map_of_continuous`: compatibility with continuous field embeddings.
 * `TauCeti.HasIwasawaDecomposition.of_denseRange`: transfer along a dense continuous embedding.
 * `TauCeti.hasIwasawaDecomposition_iff`: the defining property of the decomposition.
-* `TauCeti.norm_zpow_natCast_eq_norm_natCast_zpow_of_norm_pow_mul_zpow_sub_one_lt_one` and
-  `TauCeti.mul_natCast_eq_mul_natCast_of_norm_pow_mul_zpow_sub_one_lt_one`:
-  an admissible pair `(N, m)` of `x` has `‖x‖ ^ N = ‖p‖ ^ m`, so the ratio `m / N` depends only
-  on `x`.
+* `TauCeti.mul_natCast_eq_mul_natCast_of_norm_pow_mul_zpow_sub_one_lt_one`: the ratio `m / N` of an
+  admissible pair `(N, m)` of `x` depends only on `x`.
 * `TauCeti.localIwasawaLog_one`: `log_p 1 = 0`.
 * `TauCeti.localIwasawaLog_eq`: the value of `log_p` through any admissible pair;
   `TauCeti.localIwasawaLog_of_not_exists`: the junk value without one.
@@ -112,16 +117,11 @@ theorem hasIwasawaDecomposition_iff : HasIwasawaDecomposition p K ↔
 
 variable {K} in
 /-- `L` is an *Iwasawa logarithm*: it vanishes at `0` and at `p`, is additive on nonzero products,
-and agrees with the logarithm series `log (1 + z)` on the open unit disc. -/
-structure IsIwasawaLog (L : K → K) : Prop where
+and agrees with the logarithm series `log (1 + z)` on the open unit disc. That is, it is the branch
+of the logarithm with parameter `0` (`TauCeti.IsLogBranch p 0 L`) that vanishes at `0`. -/
+structure IsIwasawaLog (L : K → K) : Prop extends IsLogBranch p 0 L where
   /-- The junk value at zero. -/
   map_zero : L 0 = 0
-  /-- The normalization at `p`. -/
-  map_p : L p = 0
-  /-- Additivity on nonzero products. -/
-  map_mul {x y : K} : x ≠ 0 → y ≠ 0 → L (x * y) = L x + L y
-  /-- Agreement with the logarithm series on the open unit disc. -/
-  map_one_add {z : K} : ‖z‖ < 1 → L (1 + z) = log (1 + z)
 
 /-- The candidate Iwasawa logarithm of `K`: for `x` with an admissible pair, the value
 `N⁻¹ log (x ^ N p ^ (-m))` read off a chosen admissible pair `(N, m)`; the junk value `0` when `x`
@@ -205,18 +205,43 @@ private theorem natCast_mul_sub_eq_log
 
 end Multiplicative
 
+/-- In a field with the Iwasawa decomposition every nonzero `x` has an admissible pair `(N, m)` with
+`N` nonzero in the field. In characteristic `q > 0` the factor `q ^ k` of `N` can be removed,
+because `u ^ q ^ k - 1 = (u - 1) ^ q ^ k` and `p` is fixed by the Frobenius. -/
+private theorem HasIwasawaDecomposition.exists_natCast_ne_zero {p : ℕ} {K : Type*} [NormedField K]
+    (hK : HasIwasawaDecomposition p K) {x : K} (hx : x ≠ 0) :
+    ∃ N : ℕ, (N : K) ≠ 0 ∧ ∃ m : ℤ, ‖x ^ N * (p : K) ^ (-m) - 1‖ < 1 := by
+  obtain ⟨N, hN, m, h⟩ := hasIwasawaDecomposition_iff.mp hK x hx
+  obtain ⟨q, hq⟩ := CharP.exists K
+  rcases CharP.char_is_prime_or_zero K q with hq' | rfl
+  · have : Fact q.Prime := ⟨hq'⟩
+    obtain ⟨k, M, hM, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hN.ne' q hq'.ne_one
+    refine ⟨M, by rwa [Ne, CharP.cast_eq_zero_iff K q], m, ?_⟩
+    have hp : iterateFrobenius K q k (p : K) = p := map_natCast _ p
+    have hu : x ^ (q ^ k * M) * (p : K) ^ (-m) - 1 = (x ^ M * (p : K) ^ (-m) - 1) ^ q ^ k := by
+      rw [← iterateFrobenius_def, map_sub, map_mul, map_zpow₀, hp, map_one, iterateFrobenius_def,
+        ← pow_mul, mul_comm M]
+    rw [hu, norm_pow] at h
+    exact lt_of_pow_lt_pow_left₀ _ zero_le_one (by rwa [one_pow])
+  · have := CharP.charP_to_charZero K
+    exact ⟨N, Nat.cast_ne_zero.mpr hN.ne', m, h⟩
+
+/-- **Uniqueness of the branch.** On a field with the Iwasawa decomposition, two branches of the
+logarithm with the same parameter agree at every nonzero point. -/
+theorem IsLogBranch.eqOn_of_hasIwasawaDecomposition {p : ℕ} {K : Type*} [NormedField K]
+    (hK : HasIwasawaDecomposition p K) {a : K} {L L' : K → K}
+    (hL : IsLogBranch p a L) (hL' : IsLogBranch p a L') : Set.EqOn L L' {0}ᶜ := by
+  intro x hx
+  obtain ⟨N, hN, m, h⟩ := hK.exists_natCast_ne_zero hx
+  have h₁ := natCast_mul_sub_eq_log hL.map_mul hL.map_one_add hx h
+  have h₂ := natCast_mul_sub_eq_log hL'.map_mul hL'.map_one_add hx h
+  rw [hL.map_p] at h₁
+  rw [hL'.map_p] at h₂
+  exact mul_left_cancel₀ hN (by linear_combination h₁ - h₂)
+
 namespace IsIwasawaLog
 
 variable {p : ℕ} {K : Type*} [NormedField K] {L : K → K}
-
-/-- An Iwasawa logarithm vanishes at `1`. -/
-theorem map_one (hL : IsIwasawaLog p L) : L 1 = 0 := by
-  simpa [log_one] using hL.map_one_add (z := 0) (by simp)
-
-/-- An Iwasawa logarithm is the logarithm series on the principal units. -/
-theorem map_of_norm_sub_one_lt_one (hL : IsIwasawaLog p L) {x : K} (hx : ‖x - 1‖ < 1) :
-    L x = log x := by
-  simpa using hL.map_one_add hx
 
 /-- Restrict an Iwasawa logarithm to the units as a continuous homomorphism to the additive
 field. -/
@@ -248,52 +273,6 @@ theorem toContinuousMonoidHom_apply [CompleteSpace K] (hL : IsIwasawaLog p L) (u
     hL.toContinuousMonoidHom u = Multiplicative.ofAdd (L (u : K)) :=
   (rfl)
 
-/-- An Iwasawa logarithm turns powers of nonzero elements into multiples. -/
-theorem map_pow (hL : IsIwasawaLog p L) {x : K} (hx : x ≠ 0) (n : ℕ) : L (x ^ n) = n * L x := by
-  rw [map_pow_of_map_mul hL.map_mul hL.map_one hx n, nsmul_eq_mul]
-
-/-- An Iwasawa logarithm turns integer powers of nonzero elements into multiples. -/
-theorem map_zpow (hL : IsIwasawaLog p L) {x : K} (hx : x ≠ 0) (n : ℤ) : L (x ^ n) = n * L x := by
-  rw [map_zpow_of_map_mul hL.map_mul hL.map_one hx n, zsmul_eq_mul]
-
-/-- An Iwasawa logarithm turns inverses of nonzero elements into negatives. -/
-theorem map_inv (hL : IsIwasawaLog p L) {x : K} (hx : x ≠ 0) : L x⁻¹ = -L x :=
-  map_inv_of_map_mul hL.map_mul hL.map_one hx
-
-/-- An Iwasawa logarithm turns quotients of nonzero elements into differences. -/
-theorem map_div (hL : IsIwasawaLog p L) {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
-    L (x / y) = L x - L y := by
-  rw [div_eq_mul_inv, hL.map_mul hx (inv_ne_zero hy), hL.map_inv hy, sub_eq_add_neg]
-
-/-- An Iwasawa logarithm turns finite products of nonzero elements into sums. -/
-theorem map_prod (hL : IsIwasawaLog p L) {ι : Type*} (s : Finset ι) {f : ι → K}
-    (hf : ∀ i ∈ s, f i ≠ 0) : L (∏ i ∈ s, f i) = ∑ i ∈ s, L (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [hL.map_one]
-  | insert a s ha ih =>
-    have hs : ∀ i ∈ s, f i ≠ 0 := fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
-    rw [Finset.prod_insert ha, Finset.sum_insert ha,
-      hL.map_mul (hf a (Finset.mem_insert_self a s)) (Finset.prod_ne_zero_iff.mpr hs), ih hs]
-
-/-- An Iwasawa logarithm vanishes at the roots of unity of positive order. -/
-theorem eq_zero_of_pow_eq_one [CharZero K] (hL : IsIwasawaLog p L) {x : K} {n : ℕ} (hn : 0 < n)
-    (h : x ^ n = 1) : L x = 0 := by
-  have hx : x ≠ 0 := by
-    rintro rfl
-    rw [zero_pow hn.ne'] at h
-    exact zero_ne_one h
-  have h' := hL.map_pow hx n
-  rw [h, hL.map_one, eq_comm, mul_eq_zero] at h'
-  exact h'.resolve_left (Nat.cast_ne_zero.mpr hn.ne')
-
-/-- An Iwasawa logarithm is even. -/
-theorem map_neg_eq_map [CharZero K] (hL : IsIwasawaLog p L) (x : K) : L (-x) = L x := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · rw [neg_zero]
-  rw [← neg_one_mul, hL.map_mul (neg_ne_zero.mpr one_ne_zero) hx,
-    hL.eq_zero_of_pow_eq_one two_pos (by norm_num), zero_add]
-
 /-- **The branch comparison.** If `ℓ` is additive on nonzero products and agrees with the
 logarithm series on the open unit disc, then `N ℓ x = N L x + m ℓ p` for every admissible pair
 `(N, m)` of a nonzero `x`. Thus `ℓ` differs from the Iwasawa logarithm only through `ℓ p`. -/
@@ -306,17 +285,14 @@ theorem natCast_mul_eq_of_map_mul (hL : IsIwasawaLog p L) {ℓ : K → K}
   rw [hL.map_p, mul_zero, sub_zero] at hL'
   linear_combination hℓ - hL'
 
-/-- **Uniqueness of the Iwasawa logarithm.** Two Iwasawa logarithms of a field of characteristic
-zero with the Iwasawa decomposition are equal. -/
-theorem eq_of_hasIwasawaDecomposition [CharZero K] (hK : HasIwasawaDecomposition p K)
+/-- **Uniqueness of the Iwasawa logarithm.** Two Iwasawa logarithms of a field with the
+Iwasawa decomposition are equal. -/
+theorem eq_of_hasIwasawaDecomposition (hK : HasIwasawaDecomposition p K)
     (hL : IsIwasawaLog p L) {L' : K → K} (hL' : IsIwasawaLog p L') : L' = L := by
   funext x
   rcases eq_or_ne x 0 with rfl | hx
   · rw [hL.map_zero, hL'.map_zero]
-  obtain ⟨N, hN, m, h⟩ := hasIwasawaDecomposition_iff.mp hK x hx
-  have := hL.natCast_mul_eq_of_map_mul hL'.map_mul hL'.map_one_add hx h
-  rw [hL'.map_p, mul_zero, add_zero] at this
-  exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr hN.ne') this
+  exact hL'.eqOn_of_hasIwasawaDecomposition hK hL.toIsLogBranch hx
 
 /-- A continuous field homomorphism intertwines the Iwasawa logarithms if its source is complete,
 has characteristic zero and admits the Iwasawa decomposition. -/
@@ -356,18 +332,6 @@ end IsIwasawaLog
 section Construction
 
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
-
-/-- The norm relation `‖x‖ ^ N = ‖p‖ ^ m` of an admissible pair `(N, m)` of `x`, that is, one with
-`‖x ^ N p ^ (-m) - 1‖ < 1`. -/
-theorem norm_zpow_natCast_eq_norm_natCast_zpow_of_norm_pow_mul_zpow_sub_one_lt_one
-    {x : K} {N : ℕ} {m : ℤ}
-    (h : ‖x ^ N * (p : K) ^ (-m) - 1‖ < 1) : ‖x‖ ^ (N : ℤ) = ‖(p : K)‖ ^ m := by
-  have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
-  have hu : ‖x ^ N * (p : K) ^ (-m)‖ = 1 :=
-    norm_eq_one_of_norm_one_sub_lt_one (by rwa [norm_sub_rev])
-  rw [norm_mul, norm_pow, norm_zpow, zpow_neg,
-    mul_inv_eq_one₀ (zpow_ne_zero _ (norm_ne_zero_iff.mpr natCast_p_ne_zero))] at hu
-  rw [zpow_natCast, hu]
 
 /-- Two admissible pairs `(N, m)` and `(N', m')` of the same element satisfy `m N' = m' N`, so the
 ratio `m / N` depends only on the element. -/

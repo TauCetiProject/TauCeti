@@ -272,8 +272,13 @@ open Classical in
     coeff w (f * C r) = coeff w f * r := by
   simpa [C] using coeff_mul_monomial w 1 f r
 
+/-- A series supported on the empty word is constant. -/
+@[simp] theorem monomial_one_eq_C (r : R) : (monomial 1 r : WordSeries ι R) = C r := (rfl)
+
 /-- The series consisting of a single letter with coefficient one. -/
 def X (i : ι) : WordSeries ι R := monomial (FreeMonoid.of i) 1
+
+theorem X_def (i : ι) : (X i : WordSeries ι R) = monomial (FreeMonoid.of i) 1 := (rfl)
 
 open Classical in
 @[simp] theorem coeff_X (w : FreeMonoid ι) (i : ι) :

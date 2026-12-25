@@ -91,12 +91,20 @@ theorem card_sum_mul_pow_eq [Nonempty ι] [DecidableEq (MulChar F ℂ)] (a : ι 
     rw [sum_comm]
     exact sum_eq_zero fun χ hχ ↦ MulChar.sum_eq_zero_of_ne_one (mem_filter.mp hχ).2.2
   have hne : (∅ : Finset ι) ≠ univ := (univ_nonempty (α := ι)).ne_empty.symm
+  have hsum {T : Finset ι} (hT : T ≠ univ) :
+      ∑ u : ι → F with ∑ i, (a i : F) * u i = b, ∏ i ∈ T, ∑ χ ∈ S i, χ (u i) =
+        if T = ∅ then (Fintype.card F : ℂ) ^ (Fintype.card ι - 1) else 0 := by
+    obtain ⟨j, hj⟩ : ∃ j, j ∉ T := by simpa [eq_univ_iff_forall] using hT
+    refine (sum_filter_sum_mul_eq_pow_mul_prod (a := fun i ↦ (a i : F)) hj (a j).isUnit
+      (fun i y ↦ ∑ χ ∈ S i, χ y) b).trans ?_
+    split_ifs with h
+    · simp [h]
+    · obtain ⟨i, hi⟩ := ne_empty_iff_nonempty.mp h
+      rw [prod_eq_zero hi (hf i), mul_zero]
   rw [card_sum_mul_pow_eq_sum_prod_card, Nat.cast_sum]
   simp_rw [Nat.cast_prod, hcount, prod_one_add]
   rw [sum_comm, sum_eq_add_of_mem ∅ univ (empty_mem_powerset _) (mem_powerset_self _) hne
-    fun T _ hT ↦ (sum_filter_sum_mul_eq_prod_eq_ite (fun i ↦ (a i).ne_zero) hf hT.2 b).trans
-      (ite_eq_right hT.1)]
-  rw [sum_filter_sum_mul_eq_prod_eq_ite (fun i ↦ (a i).ne_zero) hf hne b, ite_eq_left rfl]
+    fun T _ hT ↦ (hsum hT.2).trans (ite_eq_right hT.1), hsum hne, ite_eq_left rfl]
   congr 1
   simp_rw [prod_univ_sum]
   rw [sum_comm]

@@ -42,6 +42,7 @@ Finally, `NormedField.iSup_eNorm_eq_top` records that the extended norms of a no
 field have supremum `⊤`, `TauCeti.norm_sub_div_le_of_dist_inv_mul_le` turns a bound on the
 ratio `w⁻¹ * F` near `c⁻¹` into a relative error bound for `F - w / c`,
 `TauCeti.norm_pow_div_le_norm_inv` bounds `‖z ^ m / a‖` by `‖a⁻¹‖` when `‖z‖ ≤ 1`,
+`TauCeti.norm_div_sub_one_le` bounds `‖D / x - 1‖` by `(‖D - 1‖ + ‖x - 1‖) / (1 - ‖x - 1‖)`,
 `TauCeti.norm_zpow_le_max_of_norm_le` bounds `‖z ^ m‖ ≤ max ‖z₀ ^ m‖ ‖z₁ ^ m‖` for
 `‖z₀‖ ≤ ‖z‖ ≤ ‖z₁‖` (`z₀ ≠ 0`) and `m : ℤ`, and
 `TauCeti.norm_inv_sub_inv_of_norm_eq_one` (with `b = 1` specialization
@@ -270,6 +271,19 @@ theorem norm_div_sub_div_le_of_one_le_norm {𝕜 : Type*} [NormedDivisionRing �
   refine (div_le_self (norm_nonneg _) ha).trans ((norm_sub_le _ _).trans ?_)
   rw [norm_mul]
   exact add_le_add le_rfl (mul_le_of_le_one_left (norm_nonneg _) hdc)
+
+/-- A quotient of two elements near `1` is near `1`: if `‖x - 1‖ < 1`, then
+`‖D / x - 1‖ ≤ (‖D - 1‖ + ‖x - 1‖) / (1 - ‖x - 1‖)`. -/
+theorem norm_div_sub_one_le {𝕜 : Type*} [NormedDivisionRing 𝕜] {x D : 𝕜} (hx : ‖x - 1‖ < 1) :
+    ‖D / x - 1‖ ≤ (‖D - 1‖ + ‖x - 1‖) / (1 - ‖x - 1‖) := by
+  have hx1 : 1 - ‖x - 1‖ ≤ ‖x‖ := by
+    have := norm_sub_norm_le (1 : 𝕜) x
+    rw [norm_one, norm_sub_rev] at this
+    linarith
+  have hx0 : 0 < ‖x‖ := by linarith
+  rw [div_sub_one (norm_pos_iff.1 hx0), norm_div]
+  refine div_le_div₀ (by positivity) ?_ (by linarith) hx1
+  linarith [norm_sub_le_norm_sub_add_norm_sub D 1 x, norm_sub_rev (1 : 𝕜) x]
 
 /-- In a normed division ring, if `z₀ ≠ 0` and `‖z₀‖ ≤ ‖z‖ ≤ ‖z₁‖`, then
 `‖z ^ m‖ ≤ max ‖z₀ ^ m‖ ‖z₁ ^ m‖` for every integer `m`. -/

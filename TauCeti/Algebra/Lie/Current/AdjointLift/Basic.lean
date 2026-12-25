@@ -118,20 +118,19 @@ local notation "e" => Derivation.tangentScalarExtensionEquiv (R := R) (A := H) (
 the Lie algebra of `G`: the Lie automorphism `Derivation.adjointLieEquiv` of `R⸨t⸩`-valued points,
 with its scalars restricted to `R`. -/
 def loopAdjoint : WithConv (H →ₐ[R] R⸨X⸩) →* (C ≃ₗ⁅R⁆ C) where
-  toFun g :=
-    { (Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g).toLinearEquiv.restrictScalars R with
-      map_lie' := (Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g).map_lie _ _ }
-  map_one' := LieEquiv.ext fun u ↦
-    congrArg (· u) (Derivation.adjointLieEquiv_one (H := H) (CommAlgCat.of R R⸨X⸩))
-  map_mul' g h := LieEquiv.ext fun u ↦
-    congrArg (· u) (Derivation.adjointLieEquiv_mul (CommAlgCat.of R R⸨X⸩) g h)
+  toFun g := (Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g).restrictScalars R
+  map_one' := by
+    rw [Derivation.adjointLieEquiv_one, LieEquiv.one_eq_refl, LieEquiv.restrictScalars_refl,
+      LieEquiv.one_eq_refl]
+  map_mul' g h := by
+    rw [Derivation.adjointLieEquiv_mul, LieEquiv.restrictScalars_trans, LieEquiv.mul_eq_trans]
 
 variable {R H}
 
 /-- The adjoint action of a loop on currents is its adjoint Lie automorphism over `R⸨t⸩`. -/
 theorem loopAdjoint_apply (g : WithConv (H →ₐ[R] R⸨X⸩)) (u : C) :
     loopAdjoint R H g u = Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g u :=
-  (rfl)
+  LieEquiv.restrictScalars_apply _ u
 
 /-- `Derivation.tangentScalarExtensionEquiv` intertwines the adjoint actions of a loop. -/
 @[simp]
@@ -145,8 +144,8 @@ theorem tangentScalarExtensionEquiv_loopAdjoint (g : WithConv (H →ₐ[R] R⸨X
 
 /-- The adjoint action of a loop is linear over the Laurent series. -/
 theorem loopAdjoint_smul (g : WithConv (H →ₐ[R] R⸨X⸩)) (f : R⸨X⸩) (u : C) :
-    loopAdjoint R H g (f • u) = f • loopAdjoint R H g u :=
-  map_smul (Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g) f u
+    loopAdjoint R H g (f • u) = f • loopAdjoint R H g u := by
+  rw [loopAdjoint_apply, loopAdjoint_apply, map_smul]
 
 /-- The identity loop acts trivially on currents. -/
 theorem loopAdjoint_one_apply (u : C) : loopAdjoint R H 1 u = u := by
@@ -171,17 +170,21 @@ theorem loopAdjoint_loopAdjoint_inv_apply (g : WithConv (H →ₐ[R] R⸨X⸩)) 
 carries the currents of order at least `N` to currents of order at least `M + N`, for every `N`. -/
 theorem exists_forall_loopAdjoint_mem_orderSubmodule (g : WithConv (H →ₐ[R] R⸨X⸩)) :
     ∃ M : ℤ, ∀ N : ℤ, ∀ u ∈ orderSubmodule R 𝔤 N,
-      loopAdjoint R H g u ∈ orderSubmodule R 𝔤 (M + N) :=
-  -- The adjoint action is by definition the underlying map of `Derivation.adjointLieEquiv`, which
-  -- is linear over the Laurent series.
-  exists_forall_map_mem_orderSubmodule
+      loopAdjoint R H g u ∈ orderSubmodule R 𝔤 (M + N) := by
+  -- The adjoint action is the underlying map of `Derivation.adjointLieEquiv`, which is linear over
+  -- the Laurent series.
+  obtain ⟨M, hM⟩ := exists_forall_map_mem_orderSubmodule
     (Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g).toLinearEquiv.toLinearMap
+  refine ⟨M, fun N u hu ↦ ?_⟩
+  rw [loopAdjoint_apply]
+  exact hM N u hu
 
 /-- The adjoint action of a loop is continuous for the order topology of the currents. -/
 theorem continuous_loopAdjoint (g : WithConv (H →ₐ[R] R⸨X⸩)) : Continuous (loopAdjoint R H g) :=
   -- As above, the adjoint action is linear over the Laurent series.
-  continuous_linearMap
-    (Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g).toLinearEquiv.toLinearMap
+  (continuous_linearMap
+    (Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g).toLinearEquiv.toLinearMap).congr
+      fun u ↦ (loopAdjoint_apply g u).symm
 
 /-- For a commutative group the adjoint action is trivial. -/
 theorem loopAdjoint_eq_one_of_isCocomm [Coalgebra.IsCocomm R H] (g : WithConv (H →ₐ[R] R⸨X⸩)) :
@@ -231,21 +234,13 @@ theorem loopLogDeriv_inv (g : WithConv (H →ₐ[R] R⸨X⸩)) :
 theorem tangentScalarExtensionEquiv_vectorFieldDerivation_one (u : C) :
     e (vectorFieldDerivation R 𝔤 1 u) =
       (relativeLaurentSeriesDerivation R R).tangentDeriv (e u) := by
+  rw [← Derivation.tangentScalarExtensionEquiv_ofDerivation]
+  congr 1
   induction u using TensorProduct.inductionOn with
   | add u v hu hv => simp only [map_add, hu, hv]
   | tmul f x =>
-    -- The constant tangent vector `1 ⊗ x` has scalar values, which `d/dt` kills.
-    have hx : (relativeLaurentSeriesDerivation R R).tangentDeriv
-        (Derivation.mapValue (A := H) (Algebra.ofId R R⸨X⸩)
-          (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R) x)) = 0 := by
-      ext a
-      apply (Bialgebra.CounitAlgebra.algEquivSelf R H R⸨X⸩).injective
-      rw [Derivation.algEquivSelf_tangentDeriv_apply, ← Derivation.mapValueLinear_toLinearMap,
-        Derivation.algEquivSelf_mapValueLinear_apply, AlgHom.toLinearMap_apply, Algebra.ofId_apply,
-        Derivation.map_algebraMap, zero_apply, map_zero]
-    rw [vectorFieldDerivation_tmul, one_mul, Derivation.tangentScalarExtensionEquiv_tmul,
-      Derivation.tangentScalarExtensionEquiv_tmul, Derivation.tangentDeriv_smul, hx, smul_zero,
-      add_zero, relativeLaurentSeriesDerivation_apply]
+    rw [vectorFieldDerivation_tmul, one_mul, Lie.Derivation.ofDerivation_apply,
+      LinearMap.rTensor_tmul, Derivation.coeFn_coe, relativeLaurentSeriesDerivation_apply]
 
 /-- **The Maurer–Cartan equation** for the adjoint action of a loop on currents:
 `d/dt (Ad g u) = Ad g (d/dt u) + ⁅dlog g, Ad g u⁆`. -/

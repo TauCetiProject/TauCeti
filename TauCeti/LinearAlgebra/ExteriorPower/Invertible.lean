@@ -32,6 +32,9 @@ of invertible modules along finite projective algebras.
 * `exteriorPower.subsingleton_of_rankAtStalk_lt`: the exterior powers of a finite projective
   module above its rank at every prime vanish; `exteriorPower.subsingleton_of_finrank_lt` is the
   case of a domain.
+* `exteriorPower.subsingleton_of_invertible_of_one_lt`: the exterior powers above the first of an
+  invertible module vanish. For the exterior square this is an instance,
+  `exteriorPower.subsingleton_two_of_invertible`.
 * `exteriorPower.invertible_of_rankAtStalk_eq`: the top exterior power of a finite projective
   module of constant rank is invertible; `exteriorPower.invertible_of_finrank_eq` is the case of a
   domain.
@@ -91,6 +94,15 @@ theorem subsingleton_of_finrank_lt [IsDomain R] [Module.Finite R M] [Module.Proj
     {n : ℕ} (hn : finrank R M < n) : Subsingleton (⋀[R]^n M) :=
   subsingleton_of_rankAtStalk_lt fun p ↦ by
     rwa [rankAtStalk_eq, p.asIdeal.finrank_fiber_eq_finrank]
+
+/-- The exterior powers of an invertible module vanish in degrees above one. -/
+theorem subsingleton_of_invertible_of_one_lt [Module.Invertible R M] {n : ℕ} (hn : 1 < n) :
+    Subsingleton (⋀[R]^n M) :=
+  subsingleton_of_rankAtStalk_lt fun p ↦ by simpa [Module.Invertible.rankAtStalk_eq_one] using hn
+
+/-- The exterior square of an invertible module vanishes. -/
+instance subsingleton_two_of_invertible [Module.Invertible R M] : Subsingleton (⋀[R]^2 M) :=
+  subsingleton_of_invertible_of_one_lt one_lt_two
 
 /-- The top exterior power `⋀[R]^d M` of a finite projective module `M` of constant rank `d` is an
 invertible module. -/

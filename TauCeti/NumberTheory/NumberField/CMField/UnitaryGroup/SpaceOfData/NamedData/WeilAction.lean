@@ -47,6 +47,8 @@ determinant.
   outside `S ∪ conj S`.
 * `TauCeti.WeilData.dataWeilRep_schrodingerOp_of_mem_integralOn`: for `g_f` integral at the places
   of `S`, `ω_V(g)(Ψ·f) = (Ψ ∘ g_f⁻¹)·ω_V(g) f`.
+* `TauCeti.WeilData.dataWeilRep_ofFinite_schrodingerOp_dataVacuum`: for an integral finite point
+  `g`, `ω_V(g)(Ψ·vac) = (Ψ ∘ g⁻¹)·vac`.
 
 ## Attribution
 
@@ -347,5 +349,25 @@ theorem dataWeilRep_schrodingerOp_of_mem_integralOn
       finiteAdelicUnitaryGroup.smul_mem_integralBox_iff_of_mem_integralOn hg]
   rw [W.dataWeilRep_schrodingerOp h₄ h₇ hc hΨ, hbox, W.dataWeilRep_projOn h₄ h₇ hg,
     schrodingerOp_projOn]
+
+/-- **Integral finite points act on named vacuum data through the function.** Let `S` be disjoint
+from its conjugate, `Ψ` Schwartz–Bruhat above `S`, and `g ∈ K₀(n)` an integral finite point. Then
+`ω_V(g)(Ψ·vac) = (Ψ ∘ g⁻¹)·vac`. -/
+theorem dataWeilRep_ofFinite_schrodingerOp_dataVacuum
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    {Ψ : (n → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove S Ψ) {g : finiteAdelicUnitaryGroup E n}
+    (hg : g ∈ integralAdelicUnitaryGroup E n) :
+    W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g)
+        (W.schrodingerOp s hc ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩ (W.dataVacuum s)) =
+      W.schrodingerOp s hc
+        ⟨fun x ↦ Ψ (g⁻¹ • x), W.mem_range_schrodingerCombination hc (hΨ.comp_smul _)⟩
+        (W.dataVacuum s) := by
+  have hgS : adelicUnitaryGroup.finitePart E s (adelicUnitaryGroup.ofFinite E s g) ∈
+      finiteAdelicUnitaryGroup.integralOn E n S := by
+    rw [adelicUnitaryGroup.finitePart_ofFinite]
+    exact finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn S hg
+  rw [W.dataWeilRep_schrodingerOp_of_mem_integralOn h₄ h₇ hc hΨ hgS,
+    W.dataWeilRep_ofFinite_dataVacuum_eq_self_of_mem_integralAdelicUnitaryGroup h₄ h₇ hg]
+  simp only [adelicUnitaryGroup.finitePart_ofFinite]
 
 end TauCeti.WeilData

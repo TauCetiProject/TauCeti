@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Over
 public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Kernel
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 
 /-!
 # The Mumford correspondence on line-bundle classes

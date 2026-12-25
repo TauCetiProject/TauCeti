@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.CircleMethod.RamanujanSum
 public import TauCeti.NumberTheory.EulerProduct.Summable
 public import Mathlib.Analysis.PSeries
 import TauCeti.Algebra.Order.BigOperators.OneSubOneDivSq
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # The singular series of the three-primes problem
@@ -339,16 +340,10 @@ theorem exists_abs_sum_singularSeriesTerm_sub_le :
   have hQn : Q < ⌊Q⌋₊ + 1 := Nat.lt_floor_add_one Q
   generalize ⌊Q⌋₊ = n at hQn ⊢
   -- The difference is the tail `∑_{q > n}`, whose terms are at most `weight q / √Q`.
-  -- The sum over `Icc 1 n` is the sum over `range (n + 1)`, the term at `0` being `0`.
-  have hrange : ∑ q ∈ Icc 1 n, singularSeriesTerm N q =
-      ∑ q ∈ range (n + 1), singularSeriesTerm N q :=
-    sum_subset (fun q hq ↦ by simp only [mem_Icc, mem_range] at hq ⊢; omega) fun q hq hq' ↦ by
-      obtain rfl : q = 0 := by simp only [mem_Icc, mem_range] at hq hq'; omega
-      exact singularSeriesTerm_zero_right N
   have htail : ∑ q ∈ Icc 1 n, singularSeriesTerm N q - singularSeries N =
       -∑' k, singularSeriesTerm N (k + (n + 1)) := by
-    rw [hrange, singularSeries_def,
-      ← (summable_singularSeriesTerm N).sum_add_tsum_nat_add (n + 1)]
+    rw [singularSeries_def, ← (summable_singularSeriesTerm N).sum_Icc_add_tsum_nat_add
+      (singularSeriesTerm_zero_right N) n]
     ring
   have hnorm : Summable fun k ↦ ‖singularSeriesTerm N (k + (n + 1))‖ :=
     (summable_nat_add_iff (n + 1)).2 (summable_norm_singularSeriesTerm N)

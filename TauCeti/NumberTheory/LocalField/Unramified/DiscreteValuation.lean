@@ -35,8 +35,9 @@ the normalized valuation has the same image as that of `E`. Completion adds no v
   `TauCeti.MaxUnramifiedCompletion.breveHenselianLocalRing`: `𝒪[E^{ur}]` and `𝒪[Breve E]` are
   discrete valuation rings, and `𝒪[Breve E]` is adically complete and Henselian.
 * `TauCeti.MaxUnramifiedCompletion.isUniformizer_algebraMap`,
-  `Irreducible.not_isSquare_algebraMap_breve`: uniformizers of `E` remain uniformizers of
-  `Breve E` and are not squares in `Breve E`.
+  `Irreducible.algebraMap_breve_ne_zero`, `Irreducible.not_isSquare_algebraMap_breve`: uniformizers
+  of `E` remain uniformizers of `Breve E`, so they are nonzero there, and are not squares in
+  `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.isClosedEmbedding_algebraMap`: `algebraMap E (Breve E)` is a
   closed embedding.
 
@@ -111,14 +112,12 @@ theorem mapValueGroupWithZero_breve_surjective :
   rw [Completion.algebraMap_def]
   exact (Completion.coe_veq_coe_iff.mpr hr).trans hy
 
-variable (E) in
 /-- The valuation ring `𝒪[Breve E]` is a discrete valuation ring. -/
-theorem breveIsDiscreteValuationRing : IsDiscreteValuationRing 𝒪[Breve E] :=
+instance breveIsDiscreteValuationRing : IsDiscreteValuationRing 𝒪[Breve E] :=
   Completion.isDiscreteValuationRing_integer (K := Unramified E)
 
-variable (E) in
 /-- The valuation ring `𝒪[Breve E]` is `𝓂[Breve E]`-adically complete. -/
-theorem breveIsAdicComplete : IsAdicComplete 𝓂[Breve E] 𝒪[Breve E] :=
+instance breveIsAdicComplete : IsAdicComplete 𝓂[Breve E] 𝒪[Breve E] :=
   Completion.isAdicComplete_maximalIdeal_integer (K := Unramified E)
 
 variable (E) in
@@ -133,6 +132,13 @@ theorem map_maximalIdeal_breve :
     𝓂[E].map (algebraMap 𝒪[E] 𝒪[Breve E]) = 𝓂[Breve E] :=
   ValuativeExtension.map_maximalIdeal_eq_of_surjective_mapValueGroupWithZero
     mapValueGroupWithZero_breve_surjective
+
+/-- The map `E → Breve E` on an element of `𝒪[E]` is the inclusion of its image in `𝒪[Breve E]`. -/
+-- Not a `simp` lemma: with the whole library imported, simplifying its left-hand side times out in
+-- the search for the semiring structure of `𝒪[Breve E]`.
+theorem algebraMap_algebraMap_integer_breve (x : 𝒪[E]) :
+    algebraMap 𝒪[Breve E] (Breve E) (algebraMap 𝒪[E] 𝒪[Breve E] x) = algebraMap E (Breve E) x :=
+  (Algebra.algebraMap_ofSubsemiring_apply _ _).trans (Valuation.HasExtension.val_algebraMap _)
 
 /-- An element of `𝒪[E]` is irreducible if and only if its image in `𝒪[Breve E]` is irreducible. -/
 @[simp]
@@ -194,6 +200,11 @@ unramified extension, expressed as irreducibility in its valuation ring. -/
 theorem Irreducible.algebraMap_integer_breve {π : 𝒪[E]} (hπ : Irreducible π) :
     Irreducible (algebraMap 𝒪[E] 𝒪[Breve E] π) :=
   hπ.algebraMap_integer_of_surjective_mapValueGroupWithZero mapValueGroupWithZero_breve_surjective
+
+/-- The image in `Breve E` of a uniformizer of `E` is nonzero. -/
+theorem Irreducible.algebraMap_breve_ne_zero {π : 𝒪[E]} (hπ : Irreducible π) :
+    algebraMap E (Breve E) (π : E) ≠ 0 := by
+  simpa using hπ.ne_zero
 
 /-- No uniformizer `π` of `𝒪[E]` is a square in `Breve E`, since `Breve E` has ramification index
 `1` over `E`. -/

@@ -396,9 +396,9 @@ theorem zeroTerm_of_isEmpty [IsEmpty n₀] (hθ₀ : θ₀ ≠ 0) :
   have hθv (v : W.spaceOfData s₀) : θ₀ v = v 0 * θ₀ (W.dataVacuum s₀) := by
     conv_lhs => rw [hv v]
     rw [map_smul, smul_eq_mul]
-  have hc : θ₀ (W.dataVacuum s₀) ≠ 0 := fun hc ↦ hθ₀ (ContinuousLinearMap.ext fun v ↦ by
-    rw [hθv, hc, mul_zero]
-    rfl)
+  have hc : θ₀ (W.dataVacuum s₀) ≠ 0 := by
+    rw [dataVacuum_eq]
+    exact apply_vacuum_ne_zero hθ₀
   have hL : D.HasZeroTermValues W μ θ θ₀
       (((θ₀ (W.dataVacuum s₀))⁻¹ • D.kMean W μ hθ).smulRight (W.dataVacuum s₀)) :=
     (hasZeroTermValues_iff _ _ _).2 fun f y ↦ by
