@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
-import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # Multiplication by an integer on an abelian scheme
@@ -51,9 +50,6 @@ Noetherian, reducedness or connectedness hypothesis on `S` is needed.
   `TauCeti.AlgebraicGeometry.AbelianScheme.flat_mulBy_left` and
   `TauCeti.AlgebraicGeometry.AbelianScheme.surjective_mulBy_left`: `[n]` is finite, flat and
   surjective for `n ≠ 0`, and for every `n` in relative dimension zero.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.flat_mulBy_left_of_isUnit` and
-  `TauCeti.AlgebraicGeometry.AbelianScheme.surjective_mulBy_left_of_isUnit`: the case of `n`
-  invertible on `S`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.epi_mulBy`: a flat surjective `[n]` is an epimorphism.
 
 ## References
@@ -226,17 +222,6 @@ theorem flat_mulBy_left (hn : ∀ s : S, n ≠ 0 ∨ A.relativeDimension s = 0) 
   (A.mulBy n).flat_left_iff_forall_pullback_fromSpecResidueField.mpr fun s ↦ by
     rw [pullback_map_mulBy]
     exact (A.isFinite_and_flat_and_surjective_baseChange_mulBy_left s (hn s)).2.1
-
-/-- **Multiplication by an integer invertible on the base is surjective.** -/
-theorem surjective_mulBy_left_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) :
-    Surjective (A.mulBy n).left :=
-  surjective_mulBy_left fun s ↦ .inl fun h ↦
-    S.intCast_residueField_ne_zero_of_isUnit hn s (by rw [h, Int.cast_zero])
-
-/-- **Multiplication by an integer invertible on the base is flat.** -/
-theorem flat_mulBy_left_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) : Flat (A.mulBy n).left :=
-  flat_mulBy_left fun s ↦ .inl fun h ↦
-    S.intCast_residueField_ne_zero_of_isUnit hn s (by rw [h, Int.cast_zero])
 
 /-- **Flat surjective multiplication by `n` is an epimorphism**, being faithfully flat. -/
 instance epi_mulBy [Flat (A.mulBy n).left] [Surjective (A.mulBy n).left] : Epi (A.mulBy n) :=
