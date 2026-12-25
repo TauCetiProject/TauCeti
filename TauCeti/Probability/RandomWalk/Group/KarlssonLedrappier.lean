@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.Integral
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.Algebra.Order.Hom.GroupNorm
+import TauCeti.MeasureTheory.Group.Convolution.Integrable
 import Mathlib.MeasureTheory.Group.IntegralConvolution
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Sequences
@@ -143,21 +144,6 @@ private lemma integral_incr_mul [Countable Γ] (hℓ : Integrable ℓ μ) (k : �
         simp_rw [incr_mul_sub hmul hinv]
         rw [incr, mconvolutionPower_succ', integral_mconv hF]
 
-/-- A symmetric subadditive function integrable under `μ` is integrable under every convolution
-power of `μ`, since `ℓ (x * y) ≤ ℓ x + ℓ y`. -/
-private lemma integrable_mconvolutionPower [Countable Γ] (hℓ : Integrable ℓ μ) (n : ℕ) :
-    Integrable ℓ (μ.mconvolutionPower n) := by
-  have h0 (a : Γ) : 0 ≤ ℓ a := (abs_nonneg _).trans
-    (abs_map_mul_sub_le_of_map_mul_le_add hmul hinv a 1)
-  induction n with
-  | zero => exact mconvolutionPower_zero μ ▸ integrable_dirac (by simp)
-  | succ n ih =>
-    rw [mconvolutionPower_succ', Measure.mconv, integrable_map_measure
-      Measurable.of_discrete.aestronglyMeasurable (by fun_prop)]
-    refine ((hℓ.comp_fst _).add (ih.comp_snd _)).mono'
-      (Measurable.of_discrete.comp measurable_mul).aestronglyMeasurable (ae_of_all _ fun p ↦ ?_)
-    simpa [abs_of_nonneg (h0 _)] using hmul p.1 p.2
-
 /-- The mean expected increment is the growth `E ℓ(X_{k+1}) - E ℓ(X_k)` of the expected length. -/
 private lemma integral_incr [Countable Γ] (hint : ∀ n, Integrable ℓ (μ.mconvolutionPower n))
     (k : ℕ) :
@@ -226,7 +212,8 @@ theorem exists_forall_integral_mul_eq_add_integral (μ : Measure Γ) [IsProbabil
     ∃ φ : Γ → ℝ, φ 1 = 0 ∧ (∀ a b, |φ (a * b) - φ b| ≤ ℓ a) ∧
       (∀ a, ∫ g, φ (a * g) ∂μ = φ a + ∫ g, φ g ∂μ) ∧
       MapClusterPt (∫ g, φ g ∂μ) atTop (fun n : ℕ ↦ (∫ g, ℓ g ∂μ.mconvolutionPower n) / n) := by
-  have hint := integrable_mconvolutionPower hmul hinv hℓ
+  have hint := integrable_mconvolutionPower_of_le_add Measurable.of_discrete
+    (fun a ↦ (abs_nonneg _).trans (abs_map_mul_sub_le_of_map_mul_le_add hmul hinv a 1)) hmul hℓ
   -- The Cesàro averages lie in the compact set of functions bounded by `ℓ`, which is sequentially
   -- compact because `Γ` is countable.
   obtain ⟨φ, -, ψ, hψ, hlim⟩ :=
