@@ -194,27 +194,29 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {c : ι → ℝ} (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
 include h hf hc
 
-omit hc in
+variable (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+include hdense
+
 /-- The boundary, written as the complement of the unbroken trajectories, is a manifold modelled on
-`ℝᵈ` as soon as the boundary is one whenever some trajectory breaks; in index difference at most
-one it is empty. -/
-private theorem nonempty_chartedSpace_compl_range {x y : criticalPoints 𝓘(ℝ, E) f} {d : ℕ}
-    (hchart : manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
-      Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin d))
-        (hX.morseBrokenTrajectorySpaceBoundary c x y))) :
+`ℝᵈ` with `d + ind y + 2 = ind x`; in index difference at most one it is empty, and every `d`
+serves. -/
+private theorem nonempty_chartedSpace_compl_range [Countable ι] {x y : criticalPoints 𝓘(ℝ, E) f}
+    {d : ℕ} (hd : manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
+      d + manifoldMorseIndex 𝓘(ℝ, E) f y + 2 = manifoldMorseIndex 𝓘(ℝ, E) f x) :
     Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin d))
       ↥(range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
         TopCat.of (hX.morseBrokenTrajectorySpace c x y)))ᶜ) := by
   rw [compl_range_subtypeVal_compl]
-  by_cases hxy : manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x
-  · exact hchart hxy
-  · have : IsEmpty (hX.morseBrokenTrajectorySpaceBoundary c x y) := by
-      rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf (by omega)]
-      infer_instance
-    exact ⟨ChartedSpace.empty _ _⟩
+  exact h.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary hf hc hdense hd
 
-variable (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-include hdense
+/-- The boundary, written as the complement of the unbroken trajectories, is collared. -/
+private theorem isCollared_compl_range [Countable ι] (x y : criticalPoints 𝓘(ℝ, E) f) :
+    IsCollared (Subtype.val : ↥(range (Subtype.val :
+      ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
+        TopCat.of (hX.morseBrokenTrajectorySpace c x y)))ᶜ →
+          TopCat.of (hX.morseBrokenTrajectorySpace c x y)) := by
+  rw [compl_range_subtypeVal_compl]
+  exact h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y
 
 /-- The faces of pairs of unbroken trajectories are dense in the boundary, written as the
 complement of the unbroken trajectories, in every index difference: this is
@@ -401,11 +403,9 @@ private theorem exists_isRepresenting_compl_range [Fintype (criticalPoints 𝓘(
     (h.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf hc hdense
       fun _ ↦ by omega).some
   let (x y : criticalPoints 𝓘(ℝ, E) f) :=
-    (h.nonempty_chartedSpace_compl_range hf fun _ ↦
-      h.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary hf hc hdense
-        (p := x) (r := y)
-        (d := manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f y - 2)
-        fun _ ↦ by omega).some
+    (h.nonempty_chartedSpace_compl_range hf hc hdense (x := x) (y := y)
+      (d := manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f y - 2)
+      fun _ ↦ by omega).some
   -- The fundamental classes relative to the boundary.
   choose μ hμ using fun x y ↦ h.exists_isFundamentalClassRel_compl_range hf hc hdense k x y
   exact ⟨μ, hμ, TwistingChainSystem.exists_isRepresenting_of_subsingleton_units
@@ -419,7 +419,7 @@ private theorem exists_isRepresenting_compl_range [Fintype (criticalPoints 𝓘(
       (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
     (fun _ _ _ ↦ finrank_euclideanSpace_fin)
     (fun x y _ ↦ by rw [finrank_euclideanSpace_fin]; omega)
-    (fun x y _ ↦ (hjB x y).symm ▸ h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)
+    (fun x y _ ↦ h.isCollared_compl_range hf hc hdense x y)
     (fun x y hyx ↦ (isFundamentalClassRel_compl_range_iff _).1 (hμ x y (Nat.cast_lt.1 hyx)))
     (fun x w z y a b d ↦ hX.morseBrokenTrajectorySpaceComp_assoc hc x w z y a b d)
     (fun x z y _ _ p ↦ (hjB x y).symm ▸
@@ -1086,7 +1086,10 @@ end BoundaryOrientation
 /-- Integral representing chain systems in index differences one and two, for any family of
 subsets `A` equal to the boundaries written as the complements of the ranges of the inclusions of
 the unbroken trajectories, the form in which
-`TauCeti.TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation` produces them. -/
+`TauCeti.TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation` produces them. The proof
+applies `exists_isRepresenting_of_boundaryOrientation_compl_range`: it chooses the orientations and
+discharges relation (5.11) on the faces by `face_eq_negOnePow_smul_boundary_aux`; the signed counts
+then come from `zeroEquiv_eq_trajectorySign_aux`. -/
 private theorem exists_isRepresenting_of_morseOrientation_compl_range
     [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     (hind : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
@@ -1117,43 +1120,22 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
           NormalizedCubicalChain.zeroEquiv _ ℤ (S.chain x y 0) w =
             hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
               (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy w) := by
-  -- The proof applies `exists_isRepresenting_of_boundaryOrientation_compl_range`: it sets up the
-  -- manifold structures and collars, chooses the orientations, and discharges relation (5.11) on
-  -- the faces by `face_eq_negOnePow_smul_boundary_aux`; the signed counts then come from
-  -- `zeroEquiv_eq_trajectorySign_aux`.
   obtain rfl := funext₂ hA
-  have hjB (x y : criticalPoints 𝓘(ℝ, E) f) := compl_range_subtypeVal_compl
-    (α := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-    (s := hX.morseBrokenTrajectorySpaceBoundary c x y)
-  have hj (x y : criticalPoints 𝓘(ℝ, E) f) : IsOpenEmbedding (Subtype.val :
-      ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ → hX.morseBrokenTrajectorySpace c x y) :=
-    IsOpen.isOpenEmbedding_subtypeVal
-      (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl
+  have hj (x y : criticalPoints 𝓘(ℝ, E) f) :=
+    (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl
+      |>.isOpenEmbedding_subtypeVal
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc
   -- The unbroken trajectories are a manifold of dimension `ind x - ind y - 1`, the boundary one of
   -- dimension `0`.
   let F (x y : criticalPoints 𝓘(ℝ, E) f) := EuclideanSpace ℝ
     (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat)
-  have hF (x y : criticalPoints 𝓘(ℝ, E) f) : finrank ℝ (F x y) =
-      ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat :=
-    finrank_euclideanSpace_fin
+  have hF (x y : criticalPoints 𝓘(ℝ, E) f) : finrank ℝ (F x y) = _ := finrank_euclideanSpace_fin
   let (x y : criticalPoints 𝓘(ℝ, E) f) : ChartedSpace (F x y)
       ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ :=
     (h.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf hc hdense
       fun _ ↦ by omega).some
-  let (x y : criticalPoints 𝓘(ℝ, E) f) : ChartedSpace (EuclideanSpace ℝ (Fin 0))
-      ↥(range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
-        hX.morseBrokenTrajectorySpace c x y))ᶜ :=
-    (h.nonempty_chartedSpace_compl_range hf fun _ ↦
-      h.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary hf hc hdense
-        fun _ ↦ by have := hind x y; omega).some
-  have hcol (x y : criticalPoints 𝓘(ℝ, E) f)
-      (_ : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x) :
-      IsCollared (Subtype.val : ↥(range (Subtype.val :
-        ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ → hX.morseBrokenTrajectorySpace c x y))ᶜ →
-          hX.morseBrokenTrajectorySpace c x y) :=
-    (hjB x y).symm ▸
-      h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y
+  let (x y : criticalPoints 𝓘(ℝ, E) f) := (h.nonempty_chartedSpace_compl_range hf hc hdense
+    (x := x) (y := y) (d := 0) fun _ ↦ by have := hind x y; omega).some
   -- In index difference two, an orientation whose boundary orientation is given by the signs of
   -- the broken trajectories.
   choose O hO using fun (x y : criticalPoints 𝓘(ℝ, E) f)
@@ -1166,12 +1148,6 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
   choose o ho₁ ho₂ using fun (x y : criticalPoints 𝓘(ℝ, E) f)
       (hyx : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x) ↦
     h.exists_heq_rigidTrajectoryOrientation_aux hf hdense 𝔬 (hind x y) hyx (hF x y) (O x y)
-  have hjr (x y : criticalPoints 𝓘(ℝ, E) f) : range (Subtype.val :
-      ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ → hX.morseBrokenTrajectorySpace c x y) =
-        (range (Subtype.val : ↥(range (Subtype.val :
-          ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
-            hX.morseBrokenTrajectorySpace c x y))ᶜ → hX.morseBrokenTrajectorySpace c x y))ᶜ := by
-    rw [Subtype.range_coe (s := (range _)ᶜ), compl_compl]
   obtain ⟨S, hS⟩ := h.exists_isRepresenting_of_boundaryOrientation_compl_range hf hc hdense
     (G := fun _ _ ↦ EuclideanSpace ℝ (Fin 0)) (fun x y _ ↦ hF x y)
     (fun x y _ ↦ by rw [finrank_euclideanSpace_fin]; have := hind x y; omega)
@@ -1191,7 +1167,8 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
   · have hS' := (TwistingChainSystem.isRepresenting_iff _ _).1 hS x y (by omega)
     rw [dite_eq_left (by omega)] at hS'
     exact zeroEquiv_eq_trajectorySign_aux h hf hdense 𝔬 hxy (by rw [hF]; omega) (hj x y)
-      (hjr x y) (hcol x y (by omega)) (by omega) (hF x y) (o x y (by omega))
+      (by rw [Subtype.range_coe (s := (range _)ᶜ), compl_compl])
+      (h.isCollared_compl_range hf hc hdense x y) (by omega) (hF x y) (o x y (by omega))
       (ho₁ x y (by omega) hxy) hS' w
 
 /-- **Representing chain systems of the Morse trajectory spaces in index difference at most two,
