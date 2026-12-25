@@ -108,6 +108,8 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
   `A`-structures over `Ell/B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelEquiv`: the naive `A`-structures on an object
   `(E/S)` of `Ell/B` are the homomorphisms `A →* E(S)` injective on every fibre.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelRestrictIso`: naive structures over `Ell/B`
+  restrict to naive structures over `Ell/B'` along a morphism `B' ⟶ B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelMap`: restriction of naive structures along
   an injective homomorphism of groups.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelAction`: the right action of `Aut A` on naive
@@ -243,6 +245,31 @@ theorem naiveLevelEquiv_map {X Y : EllObj B} (φ : X ⟶ Y) (α : (naiveLevel B 
       (EllipticCurveGeom.pointsPullback φ.isPullback φ.zero_total).comp (naiveLevelEquiv Y α).val :=
   homLevelEquiv_map φ α
 
+/-- **Naive structures do not depend on the base scheme.** The restriction to `Ell/B'` of the
+problem of naive `A`-structures over `Ell/B`, along a morphism `q : B' ⟶ B`, is the problem of
+naive `A`-structures over `Ell/B'`. -/
+noncomputable def naiveLevelRestrictIso {B' : Scheme.{u}} (q : B' ⟶ B) :
+    (naiveLevel B A).restrict q ≅ naiveLevel B' A :=
+  homLevelRestrictIso (hp := EllObj.Hom.isFiberwiseInjective_pointsPullback)
+    (hp' := EllObj.Hom.isFiberwiseInjective_pointsPullback) q fun _ _ ↦ Iff.rfl
+
+/-- The comparison `naiveLevelRestrictIso` does not change the underlying homomorphism. -/
+@[simp]
+theorem naiveLevelEquiv_naiveLevelRestrictIso_hom_app {B' : Scheme.{u}} (q : B' ⟶ B)
+    (X : EllObj B') (α : ((naiveLevel B A).restrict q).obj (op X)) :
+    (naiveLevelEquiv X ((naiveLevelRestrictIso q).hom.app (op X) α)).val =
+      (naiveLevelEquiv ((EllObj.map q).obj X) α).val :=
+  homLevelEquiv_homLevelRestrictIso_hom_app q _ X α
+
+/-- The inverse of the comparison `naiveLevelRestrictIso` does not change the underlying
+homomorphism. -/
+@[simp]
+theorem naiveLevelEquiv_naiveLevelRestrictIso_inv_app {B' : Scheme.{u}} (q : B' ⟶ B)
+    (X : EllObj B') (α : (naiveLevel B' A).obj (op X)) :
+    (naiveLevelEquiv ((EllObj.map q).obj X) ((naiveLevelRestrictIso q).inv.app (op X) α)).val =
+      (naiveLevelEquiv X α).val :=
+  homLevelEquiv_homLevelRestrictIso_inv_app q _ X α
+
 variable (B) in
 /-- **Restriction of naive structures.** An injective homomorphism `ψ : A' →* A` restricts naive
 `A`-structures to naive `A'`-structures, `φ ↦ φ ∘ ψ`. -/
@@ -259,6 +286,19 @@ theorem naiveLevelEquiv_naiveLevelMap_app {A' : Type} [Group A'] (ψ : A' →* A
         :=
   homLevelEquiv_homLevelMap_app (hp := EllObj.Hom.isFiberwiseInjective_pointsPullback)
     (hp' := EllObj.Hom.isFiberwiseInjective_pointsPullback) ψ (fun _ _ h ↦ h.comp hψ) X α
+
+/-- Restriction of naive structures along `ψ : A' →* A` commutes with the comparison
+`naiveLevelRestrictIso`. -/
+theorem naiveLevelMap_app_naiveLevelRestrictIso_inv_app {A' : Type} [Group A'] (ψ : A' →* A)
+    (hψ : Function.Injective ψ) {B' : Scheme.{u}} (q : B' ⟶ B) (X : EllObj B')
+    (α : (naiveLevel B' A).obj (op X)) :
+    (naiveLevelMap B ψ hψ).app (op ((EllObj.map q).obj X))
+        ((naiveLevelRestrictIso q).inv.app (op X) α) =
+      (naiveLevelRestrictIso q).inv.app (op X) ((naiveLevelMap B' ψ hψ).app (op X) α) := by
+  refine (naiveLevelEquiv ((EllObj.map q).obj X)).injective (Subtype.ext ?_)
+  rw [naiveLevelEquiv_naiveLevelMap_app, naiveLevelEquiv_naiveLevelRestrictIso_inv_app]
+  exact ((naiveLevelEquiv_naiveLevelRestrictIso_inv_app q X _).trans
+    (naiveLevelEquiv_naiveLevelMap_app ψ hψ X α)).symm
 
 /-- Two morphisms of moduli problems into the naive `A`-structures agree once they assign the same
 homomorphism `A →* E(S)` to every structure. -/
@@ -401,6 +441,15 @@ theorem naiveLevelEquiv_gammaNaiveToGammaOneNaive_app_apply (X : EllObj B)
     (naiveLevelEquiv X ((gammaNaiveToGammaOneNaive B N).app (op X) α)).val z =
       (naiveLevelEquiv X α).val (.ofAdd (0, z.toAdd)) :=
   DFunLike.congr_fun (naiveLevelEquiv_naiveLevelMap_app _ _ X α) z
+
+/-- The point projection `[Γ(N)] ⟶ [Γ₁(N)]` commutes with the comparison `naiveLevelRestrictIso`. -/
+theorem gammaNaiveToGammaOneNaive_app_naiveLevelRestrictIso_inv_app {B' : Scheme.{u}} (q : B' ⟶ B)
+    (X : EllObj B') (α : (gammaNaive B' N).obj (op X)) :
+    (gammaNaiveToGammaOneNaive B N).app (op ((EllObj.map q).obj X))
+        ((naiveLevelRestrictIso q).inv.app (op X) α) =
+      (naiveLevelRestrictIso q).inv.app (op X)
+        ((gammaNaiveToGammaOneNaive B' N).app (op X) α) :=
+  naiveLevelMap_app_naiveLevelRestrictIso_inv_app _ _ q X α
 
 /-! ### Naive level structures as points of `E[N]` -/
 

@@ -22,9 +22,17 @@ of `p`, so it is surjective, flat or quasi-compact when `p` is.
 * `TauCeti.AlgebraicGeometry.EllObj.map p`: the functor `Ell/B' ⥤ Ell/B`.
 * `TauCeti.AlgebraicGeometry.EllObj.pullback p X`: the base change of an object of `Ell/B`.
 * `TauCeti.AlgebraicGeometry.EllObj.pullbackHom p X`: its projection onto `X`.
+* `TauCeti.AlgebraicGeometry.EllObj.pullbackHomEquiv`: the universal property of the base change.
 * `TauCeti.AlgebraicGeometry.EllObj.homOfMap`: arrows of `Ell/B` over `B'` are arrows of `Ell/B'`.
+* `TauCeti.AlgebraicGeometry.EllObj.fullyFaithfulMap`: `EllObj.map p` is fully faithful when `p` is
+  a monomorphism.
 * `TauCeti.AlgebraicGeometry.EllObj.baseChangeFunctorCompMapIso`: `EllObj.map p` commutes with base
   change along `S`-schemes.
+
+## Main results
+
+* `TauCeti.AlgebraicGeometry.EllObj.essImage_map_iff`: an object `(E/S)` of `Ell/B` lies in the
+  essential image of `EllObj.map p` exactly when `S ⟶ B` factors through `p`.
 
 ## References
 
@@ -57,6 +65,15 @@ def map (p : B' ⟶ B) : EllObj B' ⥤ EllObj B where
       zero_total := f.zero_total }
 
 variable (p : B' ⟶ B)
+
+/-- Change of the base scheme is faithful, since it does not change the morphisms of total
+spaces. -/
+instance faithful_map : (map p).Faithful where
+  map_injective {X Y f g} h := by
+    have h' := congrArg Hom.total h
+    rw [map_map_total, map_map_total] at h'
+    -- `h'` is typed with the curves of the images under `map p`, which are those of `X` and `Y`
+    exact hom_ext h'
 
 /-- The base change of an object `(E/S)` of `Ell/B` along `p : B' ⟶ B`: the pull-back of `E` to
 `S ×_B B'`, as an object of `Ell/B'`. -/
@@ -134,6 +151,64 @@ variable {p} in
 theorem map_map_homOfMap {X Y : EllObj B'} (k : (map p).obj X ⟶ (map p).obj Y)
     (h : k.base ≫ Y.structureMap = X.structureMap) : (map p).map (homOfMap k h) = k :=
   (rfl)
+
+/-- The arrow to the base change of `Y` induced by an arrow `f` to `Y`. -/
+private noncomputable def pullbackLift {X : EllObj B'} {Y : EllObj B} (f : (map p).obj X ⟶ Y) :
+    X ⟶ Y.pullback p :=
+  homOfMap (Hom.lift (Y.pullbackHom p) f
+      (pullback.lift (W := X.base) f.base X.structureMap f.base_structureMap)
+      ((congrArg _ (pullbackHom_base p Y)).trans (pullback.lift_fst _ _ _)))
+    ((congrArg (· ≫ pullback.snd Y.structureMap p) (Hom.lift_base _ _ _ _)).trans
+      (pullback.lift_snd _ _ _))
+
+private theorem map_pullbackLift_comp {X : EllObj B'} {Y : EllObj B} (f : (map p).obj X ⟶ Y) :
+    (map p).map (pullbackLift p f) ≫ Y.pullbackHom p = f :=
+  Hom.lift_comp _ _ _ _
+
+private theorem map_comp_pullbackHom_injective (X : EllObj B') (Y : EllObj B) :
+    Function.Injective fun k : X ⟶ Y.pullback p ↦ (map p).map k ≫ Y.pullbackHom p := by
+  intro k k' h
+  have hb : k.base ≫ pullback.fst Y.structureMap p = k'.base ≫ pullback.fst Y.structureMap p := by
+    have h' := congrArg Hom.base h
+    simp only [comp_base, map_map_base, pullbackHom_base] at h'
+    exact h'
+  have hb' : k.base = k'.base :=
+    pullback.hom_ext hb (k.base_structureMap.trans k'.base_structureMap.symm)
+  exact (map p).map_injective (hom_ext_of_comp (Y.pullbackHom p) h hb')
+
+/-- **The universal property of the base change.** For an elliptic curve `X` over a `B'`-scheme and
+an object `Y` of `Ell/B`, composing with the projection `Y.pullbackHom p` identifies the arrows of
+`Ell/B'` from `X` to the base change of `Y` with the arrows of `Ell/B` from `X` to `Y`. -/
+noncomputable def pullbackHomEquiv (X : EllObj B') (Y : EllObj B) :
+    (X ⟶ Y.pullback p) ≃ ((map p).obj X ⟶ Y) where
+  toFun k := (map p).map k ≫ Y.pullbackHom p
+  invFun := pullbackLift p
+  left_inv _ := map_comp_pullbackHom_injective p X Y (map_pullbackLift_comp p _)
+  right_inv := map_pullbackLift_comp p
+
+/-- The bijection `pullbackHomEquiv` composes an arrow to the base change with the projection. -/
+@[simp]
+theorem pullbackHomEquiv_apply {X : EllObj B'} {Y : EllObj B} (k : X ⟶ Y.pullback p) :
+    pullbackHomEquiv p X Y k = (map p).map k ≫ Y.pullbackHom p :=
+  (rfl)
+
+/-- **`Ell/B'` is a full subcategory of `Ell/B` for a monomorphism `B' ⟶ B`**: every arrow of
+`Ell/B` between elliptic curves over `B'`-schemes is compatible with the structure morphisms to
+`B'`, since it is so after composing with `B' ⟶ B`. -/
+def fullyFaithfulMap [Mono p] : (map p).FullyFaithful where
+  preimage {X Y} k := homOfMap k <| (cancel_mono p).mp <|
+    (Category.assoc _ _ _).trans k.base_structureMap
+  map_preimage k := map_map_homOfMap k _
+
+/-- An elliptic curve over a `B`-scheme `S` comes from `Ell/B'` exactly when the structure
+morphism `S ⟶ B` factors through `p : B' ⟶ B`. -/
+theorem essImage_map_iff {X : EllObj B} :
+    (map p).essImage X ↔ ∃ s : X.base ⟶ B', s ≫ p = X.structureMap := by
+  constructor
+  · rintro ⟨Y, ⟨e⟩⟩
+    exact ⟨e.inv.base ≫ Y.structureMap, (Category.assoc _ _ _).trans e.inv.base_structureMap⟩
+  · rintro ⟨s, hs⟩
+    exact ⟨⟨X.base, s, X.curve⟩, ⟨eqToIso (congrArg (EllObj.mk X.base · X.curve) hs)⟩⟩
 
 /-- The arrow of `Ell/B` given by the identities of a scheme `S` and of an elliptic curve over `S`,
 between two equal structure morphisms `S ⟶ B`. -/

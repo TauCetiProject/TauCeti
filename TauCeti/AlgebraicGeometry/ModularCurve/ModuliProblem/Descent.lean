@@ -18,7 +18,8 @@ import TauCeti.CategoryTheory.EffectiveEpi.Representable
 Let `p : B' ⟶ B` be a morphism of schemes. A moduli problem `𝒫` over `Ell/B` restricts to the
 moduli problem `(E/S) ↦ 𝒫(E/S)` over `Ell/B'` (`ModuliProblem.restrict`), where `S` is regarded as
 a `B`-scheme through `p`. If `𝒫` is relatively representable, so is its restriction, by the same
-schemes (`RelRepData.restrict`).
+schemes (`RelRepData.restrict`), and if `𝒫` is represented by an object `U` of `Ell/B`, then its
+restriction is represented by the base change of `U` (`ModuliProblem.restrictRepresentableBy`).
 
 Suppose that `p` is surjective, flat and quasi-compact. This file proves converses.
 
@@ -37,6 +38,8 @@ Suppose that `p` is surjective, flat and quasi-compact. This file proves convers
 * `TauCeti.AlgebraicGeometry.ModuliProblem.restrict P p`: the restriction to `Ell/B'`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.restrict`: relative-representability data of
   the restriction.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.restrictRepresentableBy`: the restriction of a problem
+  represented by `U` is represented by the base change of `U`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.SatisfiesFpqcDescent`: the sheaf condition.
 
 ## Main results
@@ -107,6 +110,23 @@ theorem RelRepData.restrict_rep (D : P.RelRepData) (X : EllObj B') :
     (D.restrict p).rep X = D.rep ((EllObj.map p).obj X) :=
   (rfl)
 
+/-- **Representing objects commute with change of the base scheme.** If `P` is represented by the
+object `U` of `Ell/B`, then its restriction to `Ell/B'` along `p : B' ⟶ B` is represented by the
+base change of `U` along `p`. An arrow `k` to this base change corresponds to the level structure
+classified by the composite of `k` with the projection to `U`. -/
+noncomputable def restrictRepresentableBy {U : EllObj B} (R : P.RepresentableBy U) :
+    (P.restrict p).RepresentableBy (U.pullback p) where
+  homEquiv {X} := (EllObj.pullbackHomEquiv p X U).trans R.homEquiv
+  homEquiv_comp f g := by simp [R.homEquiv_comp]
+
+/-- The bijection of `restrictRepresentableBy` sends an arrow to the level structure classified by
+its composite with the projection of the base change. -/
+theorem restrictRepresentableBy_homEquiv {U : EllObj B} (R : P.RepresentableBy U) {X : EllObj B'}
+    (k : X ⟶ U.pullback p) :
+    (restrictRepresentableBy p R).homEquiv k =
+      R.homEquiv ((EllObj.map p).map k ≫ U.pullbackHom p) :=
+  congrArg R.homEquiv (EllObj.pullbackHomEquiv_apply p k)
+
 /-- A moduli problem over `Ell/B` **satisfies fpqc descent** when it satisfies the sheaf condition
 for every arrow `X ⟶ Y` of `Ell/B` whose morphism of bases is surjective, flat and quasi-compact: a
 level structure on `X` whose two pull-backs agree on every `Z ⇉ X` equalised by `X ⟶ Y` comes from
@@ -146,11 +166,9 @@ theorem SatisfiesFpqcDescent.isSheafFor_fibre (hP : P.SatisfiesFpqcDescent) {X :
   let k₂ : Over.mk (g₁ ≫ X.baseChangeFunctorHom T').base ⟶ T' :=
     Over.homMk g₂.base hX'
   have h₁ : e.hom ≫ X.baseChangeFunctor.map k₁ = g₁ :=
-    EllObj.hom_ext_of_comp (X.baseChangeFunctorHom T') (by simp [e])
-      ((congrArg (· ≫ g₁.base) (EllObj.isoBaseChange_hom_base _)).trans (Category.id_comp _))
+    EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map g₁ rfl _
   have h₂ : e.hom ≫ X.baseChangeFunctor.map k₂ = g₂ :=
-    EllObj.hom_ext_of_comp (X.baseChangeFunctorHom T') (by simp [e, hX])
-      ((congrArg (· ≫ g₂.base) (EllObj.isoBaseChange_hom_base _)).trans (Category.id_comp _))
+    EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map g₂ hX hX'
   rw [← h₁, ← h₂, op_comp, op_comp, Functor.map_comp, Functor.map_comp]
   exact congrArg (P.map e.hom.op) (hx k₁ k₂ (Over.OverMorphism.ext hb))
 

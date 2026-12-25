@@ -117,11 +117,7 @@ bases. -/
 private theorem eq_isoBaseChange_hom_comp {X : EllObj B} {g : X ⟶ U}
     (f : X ⟶ U.baseChangeFunctor.obj (D.rep U)) (hf : f ≫ U.baseChangeFunctorHom (D.rep U) = g) :
     f = (EllObj.isoBaseChange g).hom ≫ U.baseChangeFunctor.map (D.overHom f hf) :=
-  EllObj.hom_ext_of_comp (U.baseChangeFunctorHom (D.rep U)) (by simp [hf])
-    (by
-      rw [EllObj.comp_base, EllObj.isoBaseChange_hom_base, EllObj.baseChangeFunctor_map_base,
-        overHom_left]
-      exact (Category.id_comp _).symm)
+  (EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map f hf _).symm
 
 /-- Along the identification `EllObj.isoBaseChange g`, the pull-back of the universal
 `𝒫`-structure along a lift `f` of `g` is the `𝒫`-structure classified by the morphism of bases
