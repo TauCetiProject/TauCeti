@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.GroupTheory.Index
 import Mathlib.Tactic.Abel
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeSide
 import TauCeti.Combinatorics.SimpleGraph.SpanningForest
 
 /-!
@@ -19,7 +20,10 @@ A flow on a finite simple graph `G` with values in an additive abelian group `Γ
 exchanged, and sums to zero around every vertex. Fixing an orientation of `G` and keeping the
 values on the chosen direction of each edge identifies these functions with the usual flows of
 that orientation, so no orientation is needed to define them. They form a group
-`G.flowGroup Γ`.
+`G.flowGroup Γ`. Restricting to the darts of `G` identifies it with the kernel of the unit
+divergence `SimpleGraph.unitDivergence` on `1`-cochains: this is
+`SimpleGraph.flowGroupEquivKerUnitDivergence`, in
+`TauCeti.Combinatorics.SimpleGraph.Flow.UnitDivergence`.
 
 The total flow across any cut is zero, so a flow vanishes on every bridge. An edge that is not a
 bridge closes a cycle, along which any prescribed value can be sent. Hence deleting a bridge does
@@ -110,20 +114,18 @@ theorem sum_sum_compl_eq_zero_of_mem_flowGroup [DecidableEq V] (hf : f ∈ G.flo
 theorem IsBridge.eq_zero_of_mem_flowGroup (h : G.IsBridge s(u, v)) (hf : f ∈ G.flowGroup Γ) :
     f u v = 0 := by
   classical
-  -- The vertices joined to `u` without the bridge form a cut that only `uv` crosses.
-  let S : Finset V := {x | (G.deleteEdges {s(u, v)}).Reachable u x}
-  have hu : u ∈ S := by simp [S]
-  have hv : v ∈ Sᶜ := by simpa [S] using isBridge_iff.1 h
-  have hcross : ∀ x ∈ S, ∀ y ∈ Sᶜ, ¬(x = u ∧ y = v) → f x y = 0 := by
+  -- The side of `u` is a cut that only `uv` crosses.
+  have hu := self_mem_edgeSide G u v
+  have hv : v ∈ (G.edgeSide u v)ᶜ := mem_compl.2 h.notMem_edgeSide
+  have hcross : ∀ x ∈ G.edgeSide u v, ∀ y ∈ (G.edgeSide u v)ᶜ, ¬(x = u ∧ y = v) → f x y = 0 := by
     intro x hx y hy hxy
     refine hf.1 x y fun hadj ↦ ?_
-    simp only [S, mem_compl, mem_filter, mem_univ, true_and] at hx hy
     by_cases he : s(x, y) = s(u, v)
     · rcases Sym2.eq_iff.1 he with h' | ⟨rfl, rfl⟩
       · exact hxy h'
-      · exact hy .rfl
-    · exact hy (hx.trans (Adj.reachable (deleteEdges_adj.2 ⟨hadj, he⟩)))
-  have hcut := sum_sum_compl_eq_zero_of_mem_flowGroup hf S
+      · exact mem_compl.1 hy hu
+    · exact mem_compl.1 hy ((hadj.mem_edgeSide_iff he).1 hx)
+  have hcut := sum_sum_compl_eq_zero_of_mem_flowGroup hf (G.edgeSide u v)
   rwa [sum_eq_single_of_mem u hu fun x hx hxu ↦ sum_eq_zero fun y hy ↦
       hcross x hx y hy fun h ↦ hxu h.1,
     sum_eq_single_of_mem v hv fun y hy hyv ↦ hcross u hu y hy fun h ↦ hyv h.2] at hcut
@@ -158,6 +160,18 @@ private lemma sum_single [DecidableEq V] (u v : V) (c : Γ) (x : V) :
     ∑ y, single u v c x y = (if x = u then c else 0) - if x = v then c else 0 := by
   simp [single, ite_and]
 
+omit [Fintype V] in
+private lemma single_eq_zero_of_not_adj [DecidableEq V] (huv : G.Adj u v) (c : Γ) {x y : V}
+    (hxy : ¬G.Adj x y) : single u v c x y = 0 := by
+  have h₁ : ¬(x = u ∧ y = v) := by rintro ⟨rfl, rfl⟩; exact hxy huv
+  have h₂ : ¬(x = v ∧ y = u) := by rintro ⟨rfl, rfl⟩; exact hxy huv.symm
+  simp [single, h₁, h₂]
+
+omit [Fintype V] in
+private lemma single_swap [DecidableEq V] (u v : V) (c : Γ) (x y : V) :
+    single u v c y x = -single u v c x y := by
+  simp only [single, and_comm, neg_sub]
+
 /-- If `u` and `v` are connected in `G`, a value `c` can be sent from `u` to `v` in `G`. -/
 private lemma exists_sum_eq_of_reachable [DecidableEq V] (h : G.Reachable u v) (c : Γ) :
     ∃ g : V → V → Γ, (∀ x y, ¬G.Adj x y → g x y = 0) ∧ (∀ x y, g y x = -g x y) ∧
@@ -165,14 +179,11 @@ private lemma exists_sum_eq_of_reachable [DecidableEq V] (h : G.Reachable u v) (
   obtain ⟨p⟩ := h
   induction p with
   | nil => exact ⟨0, by simp, by simp, by simp⟩
-  | @cons a b d hab p ih =>
+  | @cons a b d hab _ ih =>
     obtain ⟨g, hg, hg', hg''⟩ := ih
     refine ⟨fun x y ↦ single a b c x y + g x y, fun x y hxy ↦ ?_, fun x y ↦ ?_, fun x ↦ ?_⟩
-    · have h₁ : ¬(x = a ∧ y = b) := by rintro ⟨rfl, rfl⟩; exact hxy hab
-      have h₂ : ¬(x = b ∧ y = a) := by rintro ⟨rfl, rfl⟩; exact hxy hab.symm
-      simp [single, h₁, h₂, hg x y hxy]
-    · simp only [single, hg' x y, and_comm]
-      abel
+    · simp only [single_eq_zero_of_not_adj hab c hxy, hg x y hxy, add_zero]
+    · simp only [single_swap a b c x y, hg' x y, neg_add]
     · simp only [sum_add_distrib, sum_single, hg'']
       abel
 
@@ -183,11 +194,9 @@ theorem exists_mem_flowGroup_apply_eq (huv : G.Adj u v) (h : ¬G.IsBridge s(u, v
   -- Send `c` along the edge, and back through the rest of the graph.
   obtain ⟨g, hg, hg', hg''⟩ := exists_sum_eq_of_reachable (not_not.1 (isBridge_iff.not.1 h)) c
   refine ⟨fun x y ↦ single u v c x y - g x y, ⟨fun x y hxy ↦ ?_, fun x y ↦ ?_, fun x ↦ ?_⟩, ?_⟩
-  · have h₁ : ¬(x = u ∧ y = v) := by rintro ⟨rfl, rfl⟩; exact hxy huv
-    have h₂ : ¬(x = v ∧ y = u) := by rintro ⟨rfl, rfl⟩; exact hxy huv.symm
-    simp [single, h₁, h₂, hg x y fun h' ↦ hxy (deleteEdges_le _ h')]
-  · simp only [single, hg' x y, and_comm]
-    abel
+  · simp only [single_eq_zero_of_not_adj huv c hxy, hg x y fun h' ↦ hxy (deleteEdges_le _ h'),
+      sub_zero]
+  · simp only [single_swap u v c x y, hg' x y, neg_sub_neg, neg_sub]
   · simp only [sum_sub_distrib, sum_single, hg'', sub_self]
   · have hne : ¬(u = v ∧ v = u) := fun h' ↦ huv.ne h'.1
     simp [single, hne, hg u v (by simp)]
@@ -200,9 +209,10 @@ theorem natCard_flowGroup_deleteEdges_mul {e : Sym2 V} (he : e ∈ G.edgeSet)
   | _ u v =>
     let φ : G.flowGroup Γ →+ Γ :=
       ((Pi.evalAddMonoidHom _ v).comp (Pi.evalAddMonoidHom _ u)).comp (G.flowGroup Γ).subtype
+    have hφ_apply (f : G.flowGroup Γ) : φ f = f.val u v := rfl
     have hφ : Function.Surjective φ := fun c ↦ by
       obtain ⟨f, hf, hfc⟩ := exists_mem_flowGroup_apply_eq he h c
-      exact ⟨⟨f, hf⟩, hfc⟩
+      exact ⟨⟨f, hf⟩, (hφ_apply _).trans hfc⟩
     -- The flows that vanish on the edge are the flows of the graph without it.
     rw [← AddSubgroup.card_ker_mul_card_of_surjective hφ]
     refine congrArg (· * _) (Nat.card_congr
@@ -211,8 +221,9 @@ theorem natCard_flowGroup_deleteEdges_mul {e : Sym2 V} (he : e ∈ G.edgeSet)
           mem_flowGroup_deleteEdges_iff.2 ⟨f.val.property, fun x y hxy ↦ ?_⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl })
-    · exact (mem_flowGroup_deleteEdges_iff.1 f.property).2 u v rfl
-    · have hf : f.val.val u v = 0 := f.property
+    · rw [AddMonoidHom.mem_ker, hφ_apply]
+      exact (mem_flowGroup_deleteEdges_iff.1 f.property).2 u v rfl
+    · have hf : f.val.val u v = 0 := (hφ_apply _).symm.trans (AddMonoidHom.mem_ker.1 f.property)
       rcases Sym2.eq_iff.1 (Set.mem_singleton_iff.1 hxy) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · exact hf
       · rw [f.val.property.2.1, hf, neg_zero]
@@ -236,7 +247,7 @@ private lemma natCard_flowGroup_of_isSpanningForest {F : SimpleGraph V} {n : ℕ
       (hF.reachable_iff.2 h).mono hle
     have hbridge : ¬G.IsBridge e := by
       induction e using Sym2.ind with
-      | _ u v => exact not_not.2 (hreach (Adj.reachable he))
+      | _ u v => exact isBridge_iff.not.2 (not_not.2 (hreach (Adj.reachable he)))
     have hF' : F.IsSpanningForest (G.deleteEdges {e}) :=
       ⟨hle, hF.isAcyclic, funext₂ fun _ _ ↦ propext
         ⟨.mono hle, fun h ↦ hF.reachable_iff.2 (h.mono (deleteEdges_le _))⟩⟩

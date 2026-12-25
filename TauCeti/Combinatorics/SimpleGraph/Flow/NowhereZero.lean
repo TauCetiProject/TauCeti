@@ -28,7 +28,7 @@ of nowhere-zero flows depends on `Γ` only through its order, although the group
 ## Main definitions
 
 * `SimpleGraph.IsNowhereZeroFlow G f`: `f` is a flow on `G`, nonzero on every edge.
-* `SimpleGraph.flowPolynomial G`: the flow polynomial of a graph with finitely many edges.
+* `SimpleGraph.flowPolynomial G`: the flow polynomial of a finite graph.
 
 ## Main results
 
@@ -37,7 +37,7 @@ of nowhere-zero flows depends on `Γ` only through its order, although the group
   number of nowhere-zero flows.
 * `SimpleGraph.IsNowhereZeroFlow.not_isBridge`: a graph with a nowhere-zero flow has no bridge
   among its edges, and `SimpleGraph.flowPolynomial_eq_zero_of_isBridge`: the flow polynomial of
-  a graph with a bridge is zero.
+  a finite graph with a bridge is zero.
 
 ## References
 
@@ -83,9 +83,13 @@ end Definition
 
 variable {V : Type*} (G : SimpleGraph V) [Fintype G.edgeSet]
 
-/-- The **flow polynomial** of a graph with `n` vertices and finitely many edges,
+/-- The **flow polynomial** of a finite graph with `n` vertices,
 `∑_{A ⊆ E(G)} (-1) ^ (|E(G)| - |A|) * X ^ (|A| + c(A) - n)`, where `c(A)` is the number of
-connected components of the graph on all the vertices with edge set `A`. -/
+connected components of the graph on all the vertices with edge set `A`.
+
+The vertex type is meant to be finite, although the definition only needs finitely many edges. On
+an infinite vertex type `numComponents A` and `Nat.card V` are both `0`, and the sum is the junk
+value `(X - 1) ^ |E(G)|`. -/
 noncomputable def flowPolynomial : ℤ[X] :=
   ∑ A ∈ G.edgeFinset.powerset,
     (-1) ^ (#G.edgeFinset - #A) * X ^ (#A + numComponents (A : Set (Sym2 V)) - Nat.card V)
@@ -189,7 +193,7 @@ theorem natCard_isNowhereZeroFlow_congr {Γ' : Type*} [AddCommGroup Γ'] [Finite
 
 variable {G} in
 omit [Fintype V] in
-/-- The flow polynomial of a graph with a bridge is zero. -/
+/-- The flow polynomial of a finite graph with a bridge is zero. -/
 theorem flowPolynomial_eq_zero_of_isBridge [Finite V] {e : Sym2 V} (he : e ∈ G.edgeSet)
     (h : G.IsBridge e) : G.flowPolynomial = 0 := by
   have := Fintype.ofFinite V
