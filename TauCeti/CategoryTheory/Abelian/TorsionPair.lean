@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Abelian.TorsionTheory.Basic
 
 import TauCeti.Algebra.Homology.ShortComplex.Orthogonal
+import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 import TauCeti.CategoryTheory.ObjectProperty.Reflective
 
 /-!
@@ -100,13 +101,14 @@ theorem of_le_rightOrthogonal [T.IsClosedUnderIsomorphisms] [F.IsClosedUnderIsom
 
 /-- The pair of all objects and the zero objects is a torsion pair. -/
 theorem top_isZero : TorsionPair (⊤ : ObjectProperty C) IsZero :=
-  of_le_rightOrthogonal (fun _ hX _ _ _ ↦ hX.eq_of_tgt _ _) fun X ↦
+  of_le_rightOrthogonal ObjectProperty.rightOrthogonal_top.ge fun X ↦
     ⟨X, 0, 𝟙 X, 0, comp_zero, (ShortComplex.Splitting.ofIsIsoOfIsZero _
       (inferInstanceAs (IsIso (𝟙 X))) (isZero_zero C)).shortExact, trivial, isZero_zero C⟩
 
 /-- The pair of the zero objects and all objects is a torsion pair. -/
 theorem isZero_top : TorsionPair IsZero (⊤ : ObjectProperty C) :=
-  of_le_rightOrthogonal (fun _ _ _ _ hY ↦ hY.eq_of_src _ _) fun X ↦
+  of_le_rightOrthogonal ((ObjectProperty.le_leftOrthogonal_iff_le_rightOrthogonal _ _).1
+    ObjectProperty.leftOrthogonal_top.ge) fun X ↦
     ⟨0, X, 0, 𝟙 X, zero_comp, (ShortComplex.Splitting.ofIsZeroOfIsIso _
       (isZero_zero C) (inferInstanceAs (IsIso (𝟙 X)))).shortExact, isZero_zero C, trivial⟩
 
@@ -146,7 +148,7 @@ form a short exact sequence `0 ⟶ R X ⟶ X ⟶ L X ⟶ 0`. -/
 theorem shortExact_counit_unit (h : TorsionPair T F) {R : C ⥤ T.FullSubcategory}
     {L : C ⥤ F.FullSubcategory} (adj : T.ι ⊣ R) (adj' : L ⊣ F.ι) (X : C) :
     (ShortComplex.mk (adj.counit.app X) (adj'.unit.app X)
-      (h.rightOrthogonal_eq.ge _ (L.obj X).property _ (R.obj X).property)).ShortExact := by
+      ((h.torsionFree_iff _).1 (L.obj X).property _ (R.obj X).property)).ShortExact := by
   obtain ⟨A, B, i, p, w, hS, hA, hB⟩ := h.exists_shortExact X
   have := hS.mono_f
   have := hS.epi_g
