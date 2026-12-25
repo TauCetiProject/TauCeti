@@ -224,11 +224,12 @@ noncomputable def dgMorseComplexTwistedUmkehrHomCompHomotopy (𝓕 : DGLocalSyst
     refine (whisker_eq _ ((hX₀.neg hf₀).dgMorseComplexTensorIso_hom_naturality hf₀.neg _ _ _
       (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀
       ((RankOneLocalSystem.pullbackCompTensorIso g' g hg' hg hN'').hom.app 𝓕)).symm).trans ?_
-    exact (Functor.map_comp_map_comp_of_comp_eq _
-      (RankOneLocalSystem.tensorPullbackMulIso_hom_app_comp_map_pullbackCompTensorIso g' g hg' hg
-        hN hN' hN'' 𝓕) _).trans
-      ((whisker_eq _ (Functor.map_comp_map_comp_of_comp_eq _ rfl _)).trans
-        (Functor.map_comp_map_comp_of_comp_eq _ rfl _)).symm
+    exact ((Functor.map_comp_assoc _ _ _ _).symm.trans
+      (eq_whisker (congrArg (CategoryTheory.Functor.map _)
+        (RankOneLocalSystem.tensorPullbackMulIso_hom_app_comp_map_pullbackCompTensorIso g' g hg'
+          hg hN hN' hN'' 𝓕)) _)).trans
+      ((whisker_eq _ (Functor.map_comp_assoc _ _ _ _).symm).trans
+        (Functor.map_comp_assoc _ _ _ _).symm).symm
   · rw [dgMorseComplexTwistedUmkehrHom_def, dgMorseComplexTwistedUmkehrHom_def]
     exact comp_shift_map_comp_shift_map_of_comp_eq _ _ _ _ _ _ _ _
       (hX₀.dgMorseComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ

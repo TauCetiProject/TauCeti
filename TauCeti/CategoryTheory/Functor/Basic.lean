@@ -17,8 +17,6 @@ commuting squares of functors, `CategoryTheory.Functor.map_id_comp_eq_comp_map_i
 composing with images of identities, and `CategoryTheory.Functor.map_eq_map_iff_of_iso`:
 naturally isomorphic functors identify the same pairs of parallel morphisms.
 `CategoryTheory.Functor.map_natTrans_naturality` expresses naturality on presheaf sections.
-`CategoryTheory.Functor.map_comp_map_comp_of_comp_eq` applies a functor to a commutative triangle
-followed by a further morphism.
 `CategoryTheory.Functor.FullyFaithful.nonempty_iso_obj_iff`: a fully faithful functor preserves and
 reflects whether two objects are isomorphic.
 `CategoryTheory.NatIso.naturality_conj_iff` transports a naturality square along isomorphisms.
@@ -44,14 +42,6 @@ lemma map_id_comp_eq_comp_map_id {D₁ D₂ E : Type*} [Category D₁] [Category
     (F : D₁ ⥤ E) (G : D₂ ⥤ E) {X : D₁} {Y : D₂} {f g : F.obj X ⟶ G.obj Y}
     (h : f = g) : F.map (𝟙 X) ≫ f = g ≫ G.map (𝟙 Y) := by
   simp [h]
-
-/-- The image under a functor of a commutative triangle `p ≫ q = r`, followed by a morphism `j`. As
-a term, it applies also where the middle objects agree only up to unfolding, so that rewriting with
-`CategoryTheory.Functor.map_comp_assoc` fails. -/
-theorem map_comp_map_comp_of_comp_eq {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D)
-    {X Y Z : C} {W : D} {p : X ⟶ Y} {q : Y ⟶ Z} {r : X ⟶ Z} (w : p ≫ q = r) (j : F.obj Z ⟶ W) :
-    F.map p ≫ F.map q ≫ j = F.map r ≫ j := by
-  rw [← F.map_comp_assoc, w]
 
 /-- Horizontally compose two strictly commuting squares of functors. -/
 lemma comp_square {𝒮 𝒯 𝒰 𝒳 𝒴 𝒵 : Type*}
