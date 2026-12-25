@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 
 /-!
 # The diagonal of an algebraic space
@@ -74,26 +75,16 @@ theorem locallyOfFiniteType_diag (hF : RepresentableDiagonal F) (ha : EtaleAtlas
       @LocallyOfFiniteType
   refine MorphismProperty.relative_of_descendsAlong
     (Q := @Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) hF fun T g ↦ ?_
-  set hr := ha.relativelyRepresentable
-  let x := g ≫ prod.fst
-  let y := g ≫ prod.snd
-  let p₁ := hr.snd x
-  let p₂ := hr.snd (yoneda.map p₁ ≫ y)
-  have : Etale p₁ := ha.etale_snd x
-  have : Surjective p₁ := ha.surjective_snd x
-  have : Etale p₂ := ha.etale_snd _
-  have : Surjective p₂ := ha.surjective_snd _
-  refine ⟨_, p₂ ≫ p₁, ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩, ?_⟩
-  have hu : (yoneda.map (p₂ ≫ p₁) ≫ g) ≫ prod.fst = yoneda.map (p₂ ≫ hr.fst' x) ≫ a := by
-    simpa [x, Functor.relativelyRepresentable.map_fst', p₁] using (yoneda.map p₂ ≫= hr.w x).symm
-  have hv : (yoneda.map (p₂ ≫ p₁) ≫ g) ≫ prod.snd =
-      yoneda.map (hr.fst' (yoneda.map p₁ ≫ y)) ≫ a := by
-    simpa [y, Functor.relativelyRepresentable.map_fst', p₂] using (hr.w (yoneda.map p₁ ≫ y)).symm
+  obtain ⟨T', p, u, v, ⟨_, _⟩, hu, hv⟩ :=
+    ha.presheaf_surjective_inf_etale.exists_map_comp_eq (g ≫ prod.fst) (g ≫ prod.snd)
+  refine ⟨T', p, ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩, ?_⟩
+  let hr := ha.relativelyRepresentable
   have : Etale (hr.snd a) := ha.etale_snd a
   have : LocallyOfFiniteType (prod.lift (hr.fst' a) (hr.snd a) ≫ prod.snd) := by
     simpa using (inferInstance : LocallyOfFiniteType (hr.snd a))
   have := locallyOfFiniteType_of_comp (prod.lift (hr.fst' a) (hr.snd a)) prod.snd
-  exact MorphismProperty.of_isPullback (hF.isPullback_diag_snd hr hu hv) this
+  exact MorphismProperty.of_isPullback (hF.isPullback_diag_snd hr
+    ((Category.assoc _ _ _).trans hu) ((Category.assoc _ _ _).trans hv)) this
 
 end EtaleAtlas
 
