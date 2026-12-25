@@ -98,6 +98,11 @@ theorem map_comp {Z : Type*} [TopologicalSpace Z] (h : C(Y, Z)) (g : C(X, Y))
   simp only [map, sum, SingularManifold.map, SingularManifold.sum, Sum.comp_elim]
   rfl
 
+@[simp] theorem map_empty (g : C(X, Y)) : (empty.{u} n X).map g = empty n Y := by
+  simp only [map, empty, SingularManifold.map, SingularManifold.empty]
+  congr 2
+  exact funext fun x : PEmpty ↦ x.elim
+
 end BordismCycle
 
 /-- An **unoriented bordism** between two cycles over `X`: a compact smooth Hausdorff manifold `W`
@@ -149,19 +154,102 @@ def ofHomotopy (h : s.M ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ t.M)
       exact (congrArg (fun q ↦ H (q.val.2, q.val.1)) h₁).trans
         ((H.apply_one _).trans (congrArg t.f (h.apply_symm_apply y))) }
 
+section ofHomotopy
+
+variable (h : s.M ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ t.M)
+  (H : s.toContinuousMap.Homotopy (t.toContinuousMap.comp ⟨h, h.continuous⟩))
+
+/-- The manifold underlying `ofHomotopy h H` is the cylinder `s.M × [0, 1]`. -/
+def ofHomotopyHomeomorph : (ofHomotopy h H).W ≃ₜ s.M × Icc (0 : ℝ) 1 := .refl _
+
+/-- The map of the cylinder is the homotopy. -/
+@[simp] theorem ofHomotopy_F_apply (p : (ofHomotopy h H).W) :
+    (ofHomotopy h H).F p =
+      H ((ofHomotopyHomeomorph h H p).2, (ofHomotopyHomeomorph h H p).1) := rfl
+
+/-- The first end of the cylinder is `s.M × {0}`. -/
+@[simp] theorem ofHomotopyHomeomorph_boundaryDiffeomorph_inl (x : s.M) :
+    ofHomotopyHomeomorph h H ((ofHomotopy h H).boundaryDiffeomorph (.inl x)) = (x, 0) :=
+  congrArg Subtype.val ((𝓡 n).prodIccBandBoundaryDiffeomorph_inl s.M (n := n) (k := ∞)
+    finrank_euclideanSpace_fin 0 1 x)
+
+/-- The second end of the cylinder is `s.M × {1}`, identified with `t.M` by the inverse of `h`. -/
+@[simp] theorem ofHomotopyHomeomorph_boundaryDiffeomorph_inr (y : t.M) :
+    ofHomotopyHomeomorph h H ((ofHomotopy h H).boundaryDiffeomorph (.inr y)) = (h.symm y, 1) :=
+  congrArg Subtype.val ((𝓡 n).prodIccBandBoundaryDiffeomorph_inr s.M (n := n) (k := ∞)
+    finrank_euclideanSpace_fin 0 1 (h.symm y))
+
+end ofHomotopy
+
 /-- Cycles that are diffeomorphic over `X` are bordant. -/
 def ofDiffeomorph (h : s.M ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ t.M) (hf : ∀ x, t.f (h x) = s.f x) : Bordism s t :=
   ofHomotopy h ((ContinuousMap.Homotopy.refl s.toContinuousMap).cast rfl
     (ContinuousMap.ext fun x ↦ (hf x).symm))
+
+section ofDiffeomorph
+
+variable (h : s.M ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ t.M) (hf : ∀ x, t.f (h x) = s.f x)
+
+/-- The manifold underlying `ofDiffeomorph h hf` is the cylinder `s.M × [0, 1]`. -/
+def ofDiffeomorphHomeomorph : (ofDiffeomorph h hf).W ≃ₜ s.M × Icc (0 : ℝ) 1 := .refl _
+
+@[simp] theorem ofDiffeomorph_F_apply (p : (ofDiffeomorph h hf).W) :
+    (ofDiffeomorph h hf).F p = s.f (ofDiffeomorphHomeomorph h hf p).1 := rfl
+
+@[simp] theorem ofDiffeomorphHomeomorph_boundaryDiffeomorph_inl (x : s.M) :
+    ofDiffeomorphHomeomorph h hf ((ofDiffeomorph h hf).boundaryDiffeomorph (.inl x)) = (x, 0) :=
+  ofHomotopyHomeomorph_boundaryDiffeomorph_inl h _ x
+
+@[simp] theorem ofDiffeomorphHomeomorph_boundaryDiffeomorph_inr (y : t.M) :
+    ofDiffeomorphHomeomorph h hf ((ofDiffeomorph h hf).boundaryDiffeomorph (.inr y)) =
+      (h.symm y, 1) :=
+  ofHomotopyHomeomorph_boundaryDiffeomorph_inr h _ y
+
+end ofDiffeomorph
 
 /-- **Homotopy invariance.** The images of a cycle under homotopic maps are bordant. -/
 def ofMapHomotopy {g₀ g₁ : C(X, Y)} (H : g₀.Homotopy g₁) (s : BordismCycle.{u} n X) :
     Bordism (s.map g₀) (s.map g₁) :=
   ofHomotopy (.refl _ _ _) (H.comp (.refl s.toContinuousMap))
 
+section ofMapHomotopy
+
+variable {g₀ g₁ : C(X, Y)} (H : g₀.Homotopy g₁) (s : BordismCycle.{u} n X)
+
+/-- The manifold underlying `ofMapHomotopy H s` is the cylinder `s.M × [0, 1]`. -/
+def ofMapHomotopyHomeomorph : (ofMapHomotopy H s).W ≃ₜ s.M × Icc (0 : ℝ) 1 := .refl _
+
+@[simp] theorem ofMapHomotopy_F_apply (p : (ofMapHomotopy H s).W) :
+    (ofMapHomotopy H s).F p =
+      H ((ofMapHomotopyHomeomorph H s p).2, s.f (ofMapHomotopyHomeomorph H s p).1) := rfl
+
+@[simp] theorem ofMapHomotopyHomeomorph_boundaryDiffeomorph_inl (x : s.M) :
+    ofMapHomotopyHomeomorph H s ((ofMapHomotopy H s).boundaryDiffeomorph (.inl x)) = (x, 0) :=
+  ofHomotopyHomeomorph_boundaryDiffeomorph_inl (s := s.map g₀) (t := s.map g₁) _ _ x
+
+@[simp] theorem ofMapHomotopyHomeomorph_boundaryDiffeomorph_inr (x : s.M) :
+    ofMapHomotopyHomeomorph H s ((ofMapHomotopy H s).boundaryDiffeomorph (.inr x)) = (x, 1) :=
+  ofHomotopyHomeomorph_boundaryDiffeomorph_inr (s := s.map g₀) (t := s.map g₁) _ _ x
+
+end ofMapHomotopy
+
 variable (s) in
 /-- The product bordism from a cycle to itself. -/
 def refl : Bordism s s := ofDiffeomorph (.refl _ _ _) fun _ ↦ rfl
+
+variable (s) in
+/-- The manifold underlying `refl s` is the cylinder `s.M × [0, 1]`. -/
+def reflHomeomorph : (refl s).W ≃ₜ s.M × Icc (0 : ℝ) 1 := .refl _
+
+@[simp] theorem refl_F_apply (p : (refl s).W) : (refl s).F p = s.f (reflHomeomorph s p).1 := rfl
+
+@[simp] theorem reflHomeomorph_boundaryDiffeomorph_inl (x : s.M) :
+    reflHomeomorph s ((refl s).boundaryDiffeomorph (.inl x)) = (x, 0) :=
+  ofDiffeomorphHomeomorph_boundaryDiffeomorph_inl _ _ x
+
+@[simp] theorem reflHomeomorph_boundaryDiffeomorph_inr (x : s.M) :
+    reflHomeomorph s ((refl s).boundaryDiffeomorph (.inr x)) = (x, 1) :=
+  ofDiffeomorphHomeomorph_boundaryDiffeomorph_inr _ _ x
 
 /-- A bordism read backwards. -/
 def symm (B : Bordism s t) : Bordism t s where
@@ -171,6 +259,14 @@ def symm (B : Bordism s t) : Bordism t s where
   F_inl := B.F_inr
   F_inr := B.F_inl
 
+@[simp] theorem symm_F (B : Bordism s t) : B.symm.F = B.F := rfl
+
+@[simp] theorem symm_boundaryDiffeomorph_inl (B : Bordism s t) (y : t.M) :
+    B.symm.boundaryDiffeomorph (.inl y) = B.boundaryDiffeomorph (.inr y) := rfl
+
+@[simp] theorem symm_boundaryDiffeomorph_inr (B : Bordism s t) (x : s.M) :
+    B.symm.boundaryDiffeomorph (.inr x) = B.boundaryDiffeomorph (.inl x) := rfl
+
 /-- A bordism from `s` to `t` read as a null-bordism of the disjoint union of `s` and `t`. -/
 def toEmpty (B : Bordism s t) : Bordism (s.sum t) (.empty n X) where
   W := B.W
@@ -178,6 +274,11 @@ def toEmpty (B : Bordism s t) : Bordism (s.sum t) (.empty n X) where
   boundaryDiffeomorph := (Diffeomorph.sumEmpty (𝓡 n) (s.M ⊕ t.M) ∞).trans B.boundaryDiffeomorph
   F_inl := Sum.rec B.F_inl B.F_inr
   F_inr := isEmptyElim
+
+@[simp] theorem toEmpty_F (B : Bordism s t) : B.toEmpty.F = B.F := rfl
+
+@[simp] theorem toEmpty_boundaryDiffeomorph_inl (B : Bordism s t) (x : s.M ⊕ t.M) :
+    B.toEmpty.boundaryDiffeomorph (.inl x) = B.boundaryDiffeomorph x := rfl
 
 /-- The disjoint union of two bordisms. -/
 def sum (B : Bordism s t) (B' : Bordism s' t') : Bordism (s.sum s') (t.sum t') where
@@ -193,6 +294,32 @@ def sum (B : Bordism s t) (B' : Bordism s' t') : Bordism (s.sum s') (t.sum t') w
     (fun x ↦ (congrArg (Sum.elim B.F B'.F) (coe_boundarySumDiffeomorph_inl _)).trans (B.F_inr x))
     (fun x ↦ (congrArg (Sum.elim B.F B'.F) (coe_boundarySumDiffeomorph_inr _)).trans (B'.F_inr x))
 
+@[simp] theorem sum_F_inl (B : Bordism s t) (B' : Bordism s' t') (x : B.W) :
+    (B.sum B').F (.inl x) = B.F x := rfl
+
+@[simp] theorem sum_F_inr (B : Bordism s t) (B' : Bordism s' t') (x : B'.W) :
+    (B.sum B').F (.inr x) = B'.F x := rfl
+
+@[simp] theorem sum_boundaryDiffeomorph_inl_inl (B : Bordism s t) (B' : Bordism s' t')
+    (x : s.M) : ((B.sum B').boundaryDiffeomorph (.inl (.inl x))).val =
+      .inl (B.boundaryDiffeomorph (.inl x)).val :=
+  coe_boundarySumDiffeomorph_inl _
+
+@[simp] theorem sum_boundaryDiffeomorph_inl_inr (B : Bordism s t) (B' : Bordism s' t')
+    (x : s'.M) : ((B.sum B').boundaryDiffeomorph (.inl (.inr x))).val =
+      .inr (B'.boundaryDiffeomorph (.inl x)).val :=
+  coe_boundarySumDiffeomorph_inr _
+
+@[simp] theorem sum_boundaryDiffeomorph_inr_inl (B : Bordism s t) (B' : Bordism s' t')
+    (y : t.M) : ((B.sum B').boundaryDiffeomorph (.inr (.inl y))).val =
+      .inl (B.boundaryDiffeomorph (.inr y)).val :=
+  coe_boundarySumDiffeomorph_inl _
+
+@[simp] theorem sum_boundaryDiffeomorph_inr_inr (B : Bordism s t) (B' : Bordism s' t')
+    (y : t'.M) : ((B.sum B').boundaryDiffeomorph (.inr (.inr y))).val =
+      .inr (B'.boundaryDiffeomorph (.inr y)).val :=
+  coe_boundarySumDiffeomorph_inr _
+
 /-- The image of a bordism under a continuous map. -/
 def map (g : C(X, Y)) (B : Bordism s t) : Bordism (s.map g) (t.map g) where
   W := B.W
@@ -200,6 +327,11 @@ def map (g : C(X, Y)) (B : Bordism s t) : Bordism (s.map g) (t.map g) where
   boundaryDiffeomorph := B.boundaryDiffeomorph
   F_inl x := congrArg g (B.F_inl x)
   F_inr y := congrArg g (B.F_inr y)
+
+@[simp] theorem map_F (g : C(X, Y)) (B : Bordism s t) : (B.map g).F = g.comp B.F := rfl
+
+@[simp] theorem map_boundaryDiffeomorph (g : C(X, Y)) (B : Bordism s t) :
+    (B.map g).boundaryDiffeomorph = B.boundaryDiffeomorph := rfl
 
 end Bordism
 
