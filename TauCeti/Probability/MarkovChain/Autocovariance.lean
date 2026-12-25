@@ -53,12 +53,13 @@ open scoped Matrix
 namespace ProbabilityTheory.Kernel
 
 variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [MeasurableSingletonClass S]
-  {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S} [IsProbabilityMeasure π]
+  {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S}
 
-/-- **Covariances of the stationary chain.** For the chain started from a stationary probability
-`π`, the covariance of `f (X n)` and `g (X (n + k))` is `Σ_x π {x} f₀ x (P ^ k g₀) x`, where
-`f₀ = f - E_π f` and `g₀ = g - E_π g`. -/
-theorem Invariant.covariance_markovChainLaw (hπ : κ.Invariant π) (f g : S → ℝ) (n k : ℕ) :
+/-- **Covariances of the stationary chain.** For the chain started from a finite invariant measure
+`π`, for example a stationary probability, the covariance of `f (X n)` and `g (X (n + k))` is
+`Σ_x π {x} f₀ x (P ^ k g₀) x`, where `f₀ = f - ∫ f dπ` and `g₀ = g - ∫ g dπ`. -/
+theorem Invariant.covariance_markovChainLaw [IsFiniteMeasure π] (hπ : κ.Invariant π)
+    (f g : S → ℝ) (n k : ℕ) :
     cov[fun ω : ℕ → S ↦ f (ω n), fun ω ↦ g (ω (n + k)); markovChainLaw π κ] =
       ∑ x, π.real {x} * (f x - ∫ y, f y ∂π) *
         ((κ.transitionMatrix ^ k) *ᵥ fun y ↦ g y - ∫ z, g z ∂π) x := by
@@ -69,6 +70,8 @@ theorem Invariant.covariance_markovChainLaw (hπ : κ.Invariant π) (f g : S →
   rw [covariance, hmean, hmean]
   exact hπ.integral_mul_markovChainLaw_add (fun x ↦ f x - ∫ y, f y ∂π)
     (fun x ↦ g x - ∫ y, g y ∂π) n k
+
+variable [IsProbabilityMeasure π]
 
 /-- **The asymptotic variance as a sum of autocovariances.** For a chain with stationary probability
 `π` and `t_mix(1/4) ≤ T`, `σ²(f) = Var_π f + 2 Σ_{k ≥ 1} Cov(f (X 0), f (X k))`, where the

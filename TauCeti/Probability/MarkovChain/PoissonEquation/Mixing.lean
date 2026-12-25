@@ -80,8 +80,8 @@ theorem hasSum_transitionMatrix_pow_sub_stationaryMatrix (hπ : κ.Invariant π)
     rw [h2.unique h1, sub_sub_cancel]
     simp [ha]
   have hinv : A * (W + π.stationaryMatrix) = 1 := by
-    rw [mul_add, hAW, hA,
-      one_sub_transitionMatrix_add_stationaryMatrix_mul_stationaryMatrix, sub_add_cancel]
+    rw [mul_add, hAW, hA, one_sub_transitionMatrix_add_stationaryMatrix_mul_stationaryMatrix,
+      Measure.stationaryMatrix_mul_self, sub_add_cancel]
   refine ⟨(Matrix.isUnit_iff_isUnit_det A).2 (Matrix.isUnit_det_of_right_inverse hinv), ?_⟩
   rw [fundamentalMatrix_def, ← hA, Matrix.inv_eq_right_inv hinv, add_sub_cancel_right]
   exact hsum.hasSum
