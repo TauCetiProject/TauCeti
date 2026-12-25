@@ -15,8 +15,8 @@ import TauCeti.MeasureTheory.Function.L2Space
 /-!
 # Increments of identically distributed real variables
 
-Let `W′` have the law of a real random variable `W`. Moments of the increment `W′ - W` are
-then determined by the joint behaviour of the pair only through terms that cancel by symmetry.
+Let `W′` have the law of a real random variable `W`. This file computes two expectations
+involving the increment from `W` to `W′`:
 
 * For a continuous `f` bounded by `C` and integrable `W`, the integral `∫_W^{W′} f` is
   integrable with mean `0`: it is `F(W′) - F(W)` for the antiderivative `F(w) = ∫₀ʷ f`, which
