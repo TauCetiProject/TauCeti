@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.CompositionSeries
 import Mathlib.GroupTheory.Nilpotent
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.GroupTheory.Solvable.Composition.Series
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Independence
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.PGroup
@@ -381,8 +382,8 @@ theorem glaubermanCorrespondent_comp_mulEquiv_apply [Finite S'] [Group.IsSolvabl
     (e := QuotientGroup.quotientKerEquivOfSurjective e he) (fun s g ↦ ?_) hχ _ y ?_
   · induction s using QuotientGroup.induction_on with
     | H s =>
-      rw [hf', hf', coe_quotient_smul_fixedPoints_subgroup, hf]
-      rfl
+      rw [hf', hf', coe_quotient_smul_fixedPoints_subgroup, hf,
+        TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk]
   · rw [hf', FixedPoints.coe_coe_subgroupQuotientEquiv_symm, hxy]
 
 end Transport
