@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.Map
 public import TauCeti.Geometry.Manifold.DeRham.PathIntegral
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Monodromy
 public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
+public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -60,6 +61,9 @@ is the subgroup of loops lifting to loops, so this decides which covers make a c
   of paths.
 * `TauCeti.monodromyIntegral_eq_pathClassIntegral`: on the class of a path it is the integral
   along the path of a form with local primitives.
+* `TauCeti.tendsto_pathIntegral_pathClassIntegral`: along a `C¹` curve on the real line with
+  limits at both ends, the line integrals over growing intervals tend to the integral along the path
+  class.
 * `TauCeti.periodHom φ x`: the period homomorphism of `φ` on the fundamental group at `x`.
 * `TauCeti.mem_exactForms_one_iff_periodHom_eq_zero`: a closed smooth real `1`-form on a connected
   manifold is exact exactly when its periods vanish.
@@ -259,6 +263,40 @@ theorem pathClassIntegral_mk_eq_pathIntegral_of_eq_mul_add (hφ : IsSmoothForm I
   rw [pathClassIntegral_mk_eq_pathIntegral hφ hclosed hc' hγ,
     pathIntegral_comp_mul_add (hφ.of_le (by norm_num)) hc (b - a) a 0 1]
   simp
+
+/-- **Path classes of curves on the real line with limits at both ends.** Let `c : ℝ → M` be a `C¹`
+curve and `γ` a path which passes through `c t` at the sigmoid of `t`, such as the path
+`Path.ofTendstoAtBotAtTop` from the limit of `c` at `-∞` to its limit at `+∞`. The line integrals of
+a closed `C¹` form along `c` from `a` to `b` tend to its integral along the class of `γ` as
+`a → -∞` and `b → +∞`. No bound on the velocity of `c` near its ends is needed. -/
+theorem tendsto_pathIntegral_pathClassIntegral (hφ : IsSmoothForm I 1 φ)
+    (hclosed : mextDeriv φ = 0) {c : ℝ → M} (hc : ContMDiff 𝓘(ℝ, ℝ) I 1 c) {γ : Path x y}
+    (hγ : ∀ t, γ (unitInterval.sigmoid t) = c t) {ι : Type*} {l : Filter ι} {a b : ι → ℝ}
+    (ha : Tendsto a l atBot) (hb : Tendsto b l atTop) :
+    Tendsto (fun i ↦ pathIntegral φ c (a i) (b i)) l (𝓝 (pathClassIntegral φ (.mk γ))) := by
+  obtain ⟨Γ, hΓγ, -⟩ := (PrimitiveSpace.isCoveringMap_proj (r := 1) le_rfl hφ hclosed
+    ).exists_path_lifts γ.toContinuousMap (PrimitiveSpace.graph φ 0 x) (by simp)
+  -- The line integral of `φ` along `c` from `a` to `b` is the change of value along the lift `Γ`.
+  have hval (a b : ℝ) : pathIntegral φ c a b =
+      PrimitiveSpace.value φ (Γ (unitInterval.sigmoid b)) -
+        PrimitiveSpace.value φ (Γ (unitInterval.sigmoid a)) := by
+    let δ : Path (c a) (c b) :=
+      { toFun := fun t ↦ c ((b - a) * t + a)
+        continuous_toFun := by have := hc.continuous; fun_prop
+        source' := by simp
+        target' := by simp }
+    rw [← pathClassIntegral_mk_eq_pathIntegral_of_eq_mul_add hφ hclosed hc (γ := δ) fun _ ↦ rfl,
+      pathClassIntegral_mk_eq_sub hφ hclosed
+        (Γ := fun t ↦ Γ (unitInterval.sigmoid ((b - a) * t + a)))
+        (Γ.continuous.comp (unitInterval.continuous_sigmoid.comp (by fun_prop)))
+        fun t ↦ (congrFun hΓγ _).trans (hγ _)]
+    simp
+  have hlim : Continuous fun t ↦ PrimitiveSpace.value φ (Γ t) :=
+    (PrimitiveSpace.continuous_value le_rfl hφ hclosed).comp Γ.continuous
+  rw [pathClassIntegral_mk_eq_sub hφ hclosed Γ.continuous (congrFun hΓγ)]
+  simp only [hval]
+  exact ((hlim.tendsto 1).comp (unitInterval.tendsto_sigmoid_atTop.comp hb)).sub
+    ((hlim.tendsto 0).comp (unitInterval.tendsto_sigmoid_atBot.comp ha))
 
 /-- Paths which agree pointwise have the same integral, even when their endpoints are written
 differently. -/

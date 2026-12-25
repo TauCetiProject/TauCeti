@@ -44,10 +44,14 @@ right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`
 A function is càdlàg iff it is right-continuous and has a left limit at every point
 (`TauCeti.isCadlag_iff_forall`), and this condition at a given point only depends on the values of
 the function on some lower ray `(-∞, k]`
-(`TauCeti.exists_forall_eqOn_Iic_continuousWithinAt_and_tendsto_nhdsLT`).
+(`TauCeti.exists_forall_eqOn_Iic_continuousWithinAt_and_tendsto_nhdsLT`). It can be tested after
+composing with a map of closed range that induces the topology of its domain, for instance a closed
+embedding (`Topology.IsInducing.isCadlag_comp_iff`).
 
 A càdlàg function into a preregular (R₁) space is continuous at `t` exactly when its left limit
 there is inseparable from its value (`IsCadlag.inseparable_leftLim_iff`).
+Near `t`, a càdlàg function takes its values in every common neighbourhood of its value and of its
+strict left limit at `t` (`IsCadlag.eventually_mem`).
 For a càdlàg path into a regular space, its strict left limit converges from the right to `f x`
 (`IsCadlag.tendsto_nhdsGT_leftLim`). Consequently, the first time at which a path or its left
 limit enters a closed set is attained whenever the path is right-continuous at that infimum and the
@@ -170,6 +174,20 @@ theorem isCadlag_of_forall_exists_eqOn_Iic {X Y : Type*} [LinearOrder X] [Topolo
       (hfg (mem_Iio.mp hx).le).symm)⟩
 
 end TauCeti
+
+/-- If `f` induces the topology of its domain and has closed range, for instance if `f` is a closed
+embedding, then a function is càdlàg exactly when its composition with `f` is. -/
+theorem Topology.IsInducing.isCadlag_comp_iff {X Y Z : Type*} [TopologicalSpace X]
+    [Preorder X] [TopologicalSpace Y] [TopologicalSpace Z] {f : Y → Z} (hf : IsInducing f)
+    (hr : IsClosed (range f)) {x : X → Y} : IsCadlag (f ∘ x) ↔ IsCadlag x := by
+  refine ⟨fun h ↦ ⟨fun a ↦ hf.continuousWithinAt_iff.2 (h.isRightContinuous a),
+    fun a ↦ ?_⟩, fun h ↦ h.continuous_comp hf.continuous⟩
+  obtain ⟨l, hl⟩ := h.tendsto_nhdsLT a
+  rcases (𝓝[<] a).eq_or_neBot with ha | ha
+  · exact ⟨x a, by simp [ha]⟩
+  -- The left limit of `f ∘ x` lies in the closed range of `f`.
+  obtain ⟨y, rfl⟩ := hr.mem_of_tendsto hl (.of_forall fun t ↦ mem_range_self (x t))
+  exact ⟨y, hf.tendsto_nhds_iff.2 hl⟩
 
 /-- A right-continuous function into a discrete space is constant on a right neighbourhood of
 each point. -/
@@ -395,6 +413,15 @@ theorem exists_le_or_le_leftLim_iff_le_biSup {X α : Type*}
     (∃ t ≤ T, ε ≤ g t ∨ ε ≤ g.leftLim t) ↔ ε ≤ ⨆ t ≤ T, g t := by
   simpa only [sSup_image, mem_Iic] using
     hg.exists_le_or_le_leftLim_iff_le_sSup hT (OrderTop.bddAbove _) ε
+
+/-- Near `t`, a càdlàg function takes its values in every common neighbourhood of its value and of
+its strict left limit at `t`. -/
+theorem eventually_mem {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+    [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) {t : X} {U : Set Y}
+    (hl : U ∈ 𝓝 (f.leftLim t)) (hr : U ∈ 𝓝 (f t)) : ∀ᶠ s in 𝓝 t, f s ∈ U := by
+  rw [← nhdsLT_sup_nhdsGE, eventually_sup]
+  exact ⟨hf.tendsto_nhdsLT_leftLim t hl,
+    continuousWithinAt_Ioi_iff_Ici.1 (hf.isRightContinuous t) hr⟩
 
 end IsCadlag
 
