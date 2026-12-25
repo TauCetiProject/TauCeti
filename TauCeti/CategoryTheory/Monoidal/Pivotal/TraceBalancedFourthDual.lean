@@ -10,8 +10,8 @@ public import TauCeti.CategoryTheory.Monoidal.Pivotal.NormalizedDualComparison
 /-!
 # Trace-balanced fourth-dual comparisons
 
-The natural fourth-dual construction from `CategoryTheory.Iso.fourthDualNatIsoOfDoubleDual` specializes
-to the normalized double-dual comparison. On simple objects its inverse balances the two
+The construction `CategoryTheory.Iso.fourthDualNatIsoOfDoubleDual` specializes to the normalized
+double-dual comparison. On simple objects its inverse balances the two
 double-dual traces. These equations on simple representatives determine the whole natural
 isomorphism uniquely. Forward components satisfy scalar and unitor forms of the trace equation
 for any simple-object double-dual comparison. The inverse trace equation extends to every
@@ -147,7 +147,9 @@ private theorem fourthDual_trace_of_projection {X S : C} [Simple S]
 
 /-- The natural fourth-dual comparison satisfies the trace equation on every object,
 including arbitrary finite direct sums of simple objects. -/
-@[simp] theorem doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualNatIso_inv_app
+@[simp]
+theorem
+    doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualNatIso_inv_app
     (X : C) (f : X ⟶ (Xᘁ : C)ᘁ) :
     doubleDualTrace ((fᘁᘁ ≫ (traceBalancedFourthDualNatIso k (C := C)).inv.app X)ᘁ) =
       doubleDualTrace f := by
@@ -203,7 +205,8 @@ theorem eq_traceBalancedFourthDualNatIso
       doubleDualTrace ((fᘁᘁ ≫ a.inv.app S.repr)ᘁ) = doubleDualTrace f) :
     a = traceBalancedFourthDualNatIso k := by
   apply Iso.ext
-  apply TauCeti.natTrans_ext_of_simpleClasses
+  let := CategoryTheory.Abelian.hasFiniteBiproducts (C := C)
+  apply (isSplitSimpleFamily_simpleClasses k).natTrans_ext
   intro S
   rw [← Iso.app_hom, ← Iso.app_hom]
   apply (Iso.inv_eq_inv (a.app S.repr) ((traceBalancedFourthDualNatIso k).app S.repr)).mp
@@ -318,7 +321,9 @@ theorem traceBalancedFourthDualNatIso_app_rightDual (X : C) :
 
 /-- The forward fourth-dual comparison balances the inverse trace on every object,
 including arbitrary finite sums of simple objects. -/
-@[simp] theorem doubleDualTrace_traceBalancedFourthDualNatIso_hom_app_comp_rightAdjointMate_rightAdjointMate
+@[simp]
+theorem
+    doubleDualTrace_traceBalancedFourthDualNatIso_hom_app_comp_rightAdjointMate_rightAdjointMate
     (X : C) (g : (Xᘁ : C)ᘁ ⟶ X) :
     doubleDualTrace ((traceBalancedFourthDualNatIso k (C := C)).hom.app X ≫ gᘁᘁ) =
       doubleDualTrace (gᘁ) := by
@@ -347,9 +352,11 @@ including arbitrary finite sums of simple objects. -/
   rw [h] at he
   exact he.symm
 
+variable {k}
+
 /-- Tensor compatibility at a pair of objects is equivalent to the inverse trace equation
 for every tensor morphism. The tensor factors and their tensor product need not be simple. -/
-theorem traceBalancedFourthDualNatIso_inv_app_tensorObj_iff_trace (X Y : C) :
+theorem traceBalancedFourthDualNatIso_inv_app_tensorObj_iff_trace {X Y : C} :
     (traceBalancedFourthDualNatIso k (C := C)).inv.app (X ⊗ Y) =
         δ (doubleRightDualFunctor C ⋙ doubleRightDualFunctor C) X Y ≫
           ((traceBalancedFourthDualNatIso k (C := C)).inv.app X ⊗ₘ
@@ -401,7 +408,7 @@ theorem isMonoidal_traceBalancedFourthDualNatIso_hom_iff :
   constructor
   · intro hm X Y
     have hi : NatTrans.IsMonoidal R.inv := inferInstanceAs (NatTrans.IsMonoidal R.inv)
-    apply (traceBalancedFourthDualNatIso_inv_app_tensorObj_iff_trace k X Y).mp
+    apply (traceBalancedFourthDualNatIso_inv_app_tensorObj_iff_trace (k := k) (X := X) (Y := Y)).mp
     let c : T.obj (X ⊗ Y) ⟶ X ⊗ Y := R.inv.app (X ⊗ Y)
     let r : T.obj X ⊗ T.obj Y ⟶ X ⊗ Y := R.inv.app X ⊗ₘ R.inv.app Y
     have ht := hi.tensor X Y
@@ -414,7 +421,7 @@ theorem isMonoidal_traceBalancedFourthDualNatIso_hom_iff :
     exact hc
   · intro hh
     have ht (X Y : C) :=
-      (traceBalancedFourthDualNatIso_inv_app_tensorObj_iff_trace k X Y).mpr (hh X Y)
+      (traceBalancedFourthDualNatIso_inv_app_tensorObj_iff_trace (k := k)).mpr (hh X Y)
     have hi : NatTrans.IsMonoidal R.inv :=
       { unit := by
           -- The inverse monoidal unit field has the composite functor unit map.

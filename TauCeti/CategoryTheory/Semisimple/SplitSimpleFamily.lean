@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Category.FGModuleCat.Zero
 public import TauCeti.CategoryTheory.GradedObject.FiniteSupport
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
-public import TauCeti.CategoryTheory.Pi.NatTransSplitSimple
 public import TauCeti.CategoryTheory.Semisimple.Basic
 public import TauCeti.CategoryTheory.Simple.Classes
 /-!
@@ -69,8 +68,6 @@ isomorphism.
 * `TauCeti.IsSplitSimpleFamily.of_isFiniteSemisimpleCategory`: in a finite semisimple category,
   representatives of the simple classes with one-dimensional endomorphism algebras form a split
   simple family.
-* `TauCeti.natIsoOfSimpleClasses`: isomorphisms between the values of two additive linear
-  functors extend uniquely when the chosen simple representatives form a split simple family.
 * `TauCeti.isSplitSimpleFamily_iff`: the characterization.
 
 ## References
@@ -90,97 +87,6 @@ namespace TauCeti
 universe w v u
 
 variable {k : Type w} [Field k]
-
-section NatIsoOfSimpleClasses
-
-variable {R : Type*} [CommSemiring R]
-variable {D : Type u} [Category.{v} D] [Preadditive D] [Linear R D] [HasFiniteBiproducts D]
-variable {E : Type u} [Category.{v} E] [Preadditive E] [Linear R E]
-variable {F G : D ⥤ E} [F.Additive] [F.Linear R] [G.Additive] [G.Linear R]
-variable (hS : IsSplitSimpleFamily R (fun S : SimpleClasses D ↦ S.repr))
-variable (e : ∀ S : SimpleClasses D, F.obj S.repr ≅ G.obj S.repr)
-
-private noncomputable def natIsoOfSimpleClassesPiHom :
-    Pi.eval (fun _ : Unit ↦ D) () ⋙ F ⟶ Pi.eval (fun _ : Unit ↦ D) () ⋙ G :=
-  (IsSplitSimpleFamily.natTransEquiv _ _ (fun _ : Unit ↦ hS)).symm
-    (fun s ↦ (e (s ())).hom)
-
-private theorem natIsoOfSimpleClassesPiHom_app (s : Unit → SimpleClasses D) :
-    (natIsoOfSimpleClassesPiHom hS e).app (fun t ↦ (s t).repr) = (e (s ())).hom :=
-  IsSplitSimpleFamily.natTransEquiv_symm_apply_app_self
-    (Φ := Pi.eval (fun _ : Unit ↦ D) () ⋙ F)
-    (Ψ := Pi.eval (fun _ : Unit ↦ D) () ⋙ G)
-    (fun _ : Unit ↦ hS) (fun s ↦ (e (s ())).hom) s
-
-private noncomputable def natIsoOfSimpleClassesPiInv :
-    Pi.eval (fun _ : Unit ↦ D) () ⋙ G ⟶ Pi.eval (fun _ : Unit ↦ D) () ⋙ F :=
-  natIsoOfSimpleClassesPiHom hS (fun S ↦ (e S).symm)
-
-private theorem natIsoOfSimpleClassesPiInv_app (s : Unit → SimpleClasses D) :
-    (natIsoOfSimpleClassesPiInv hS e).app (fun t ↦ (s t).repr) = (e (s ())).inv :=
-  natIsoOfSimpleClassesPiHom_app hS (fun S ↦ (e S).symm) s
-
-private theorem natIsoOfSimpleClassesPiHom_comp
-    (d : ∀ S : SimpleClasses D, G.obj S.repr ≅ F.obj S.repr)
-    (h : ∀ S, (e S).hom ≫ (d S).hom = 𝟙 _) :
-    natIsoOfSimpleClassesPiHom hS e ≫ natIsoOfSimpleClassesPiHom hS d = 𝟙 _ := by
-  apply (IsSplitSimpleFamily.natTransEquiv _ _ (fun _ : Unit ↦ hS)).injective
-  funext s
-  simp only [IsSplitSimpleFamily.natTransEquiv_apply, NatTrans.comp_app, NatTrans.id_app]
-  -- `erw` unfolds the `Unit`-indexed tuple aliases in the two components, whose displayed
-  -- objects are definitionally, but not syntactically, the representatives `(s ()).repr`.
-  erw [natIsoOfSimpleClassesPiHom_app, natIsoOfSimpleClassesPiHom_app]
-  exact h (s ())
-
-private noncomputable def natIsoOfSimpleClassesPiIso :
-    Pi.eval (fun _ : Unit ↦ D) () ⋙ F ≅ Pi.eval (fun _ : Unit ↦ D) () ⋙ G where
-  hom := natIsoOfSimpleClassesPiHom hS e
-  inv := natIsoOfSimpleClassesPiInv hS e
-  hom_inv_id := natIsoOfSimpleClassesPiHom_comp hS e (fun S ↦ (e S).symm)
-    (fun S ↦ (e S).hom_inv_id)
-  inv_hom_id := natIsoOfSimpleClassesPiHom_comp hS (fun S ↦ (e S).symm) e
-    (fun S ↦ (e S).inv_hom_id)
-
-/-- Isomorphisms prescribed on a split family of representatives of simple classes extend to a
-natural isomorphism between additive linear functors. -/
-noncomputable def natIsoOfSimpleClasses : F ≅ G :=
-  NatIso.ofComponents (fun X ↦ (natIsoOfSimpleClassesPiIso hS e).app (fun _ : Unit ↦ X))
-    (fun f ↦ (natIsoOfSimpleClassesPiIso hS e).hom.naturality (fun _ : Unit ↦ f))
-
-/-- The forward component of `natIsoOfSimpleClasses` at a chosen simple representative is the
-prescribed forward isomorphism. -/
-@[simp] theorem natIsoOfSimpleClasses_hom_app_repr (S : SimpleClasses D) :
-    (natIsoOfSimpleClasses hS e).hom.app S.repr = (e S).hom := by
-  simp only [natIsoOfSimpleClasses, NatIso.ofComponents_hom_app, Iso.app_hom,
-    natIsoOfSimpleClassesPiIso]
-  exact natIsoOfSimpleClassesPiHom_app hS e (fun _ ↦ S)
-
-/-- The inverse component of `natIsoOfSimpleClasses` at a chosen simple representative is the
-prescribed inverse isomorphism. -/
-@[simp] theorem natIsoOfSimpleClasses_inv_app_repr (S : SimpleClasses D) :
-    (natIsoOfSimpleClasses hS e).inv.app S.repr = (e S).inv := by
-  simp only [natIsoOfSimpleClasses, NatIso.ofComponents_inv_app, Iso.app_inv,
-    natIsoOfSimpleClassesPiIso]
-  exact natIsoOfSimpleClassesPiInv_app hS e (fun _ ↦ S)
-
-/-- An isomorphism agreeing with prescribed components on a split family of simple
-representatives is the extension `natIsoOfSimpleClasses`. -/
-theorem eq_natIsoOfSimpleClasses (a : F ≅ G) (ha : ∀ S, a.app S.repr = e S) :
-    a = natIsoOfSimpleClasses hS e := by
-  apply Iso.ext
-  ext X
-  obtain ⟨K, _, s, p, q, hpq⟩ := hS.exists_sum_comp_eq_id X
-  rw [← Category.id_comp (a.hom.app X), ← Category.id_comp ((natIsoOfSimpleClasses hS e).hom.app X),
-    ← F.map_id, ← hpq, F.map_sum, Preadditive.sum_comp, Preadditive.sum_comp]
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [F.map_comp, Category.assoc, a.hom.naturality]
-  have hi : a.hom.app (s i).repr = (natIsoOfSimpleClasses hS e).hom.app (s i).repr := by
-    rw [← Iso.app_hom, ha]
-    exact (natIsoOfSimpleClasses_hom_app_repr hS e (s i)).symm
-  rw [hi, Category.assoc, ← (natIsoOfSimpleClasses hS e).hom.naturality]
-
-end NatIsoOfSimpleClasses
 
 namespace IsSplitSimpleFamily
 
@@ -255,9 +161,7 @@ def simpleClassesEquiv : ι ≃ SimpleClasses C := by
   · intro X _
     obtain ⟨i, ⟨e⟩⟩ := hS.exists_nonempty_iso X
     exact ⟨i, ⟨e.symm⟩⟩
-  · rintro i j ⟨e⟩
-    by_contra hij
-    exact hS.id_ne_zero i (by rw [← e.hom_inv_id, hS.homOrthogonal.eq_zero hij e.hom, zero_comp])
+  · exact fun i j ⟨e⟩ ↦ hS.eq_of_iso e
 
 /-- The simple class indexed by `i` is the class of `S i`. -/
 @[simp]

@@ -64,15 +64,10 @@ the `n`-torsion `E[n]` has fewer than `n.natAbs ^ 2` points with values in `Spec
 has rank `n.natAbs ^ 2` over `Spec K`. -/
 theorem natCard_torsion_lt {n : ℤ} (hn : n ≠ 0) (hnK : (n : K) = 0) :
     Nat.card (𝟙_ (Over (Spec (.of K))) ⟶ (E.torsion n).X) < n.natAbs ^ 2 := by
+  classical
   obtain ⟨W, _, hW⟩ := E.exists_natCard_torsion_eq
-  -- the characteristic `p` of `K` is a prime dividing `n`
-  have hpn : (ringChar K : ℤ) ∣ n := (CharP.intCast_eq_zero_iff K (ringChar K) n).1 hnK
-  have hp : (ringChar K).Prime := by
-    refine (CharP.char_is_prime_or_zero K (ringChar K)).resolve_right fun h ↦ hn ?_
-    rwa [h, Nat.cast_zero, zero_dvd_iff] at hpn
-  have : Fact (ringChar K).Prime := ⟨hp⟩
   rw [hW]
-  exact WeierstrassCurve.natCard_torsionBy_lt (ringChar K) W hp hn hpn
+  exact W.natCard_torsionBy_lt hn hnK
 
 end Field
 

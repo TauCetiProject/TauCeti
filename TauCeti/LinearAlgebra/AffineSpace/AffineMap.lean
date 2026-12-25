@@ -7,18 +7,21 @@ module
 
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
+public import Mathlib.LinearAlgebra.Dimension.Free
+public import Mathlib.LinearAlgebra.Dual.Defs
 import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 import Mathlib.LinearAlgebra.AffineSpace.Combination
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Basis.Submodule
 
 /-!
 # Affine maps and line maps
 
-Affine-map uniqueness, computations, left inverses, and affine-subspace
-avoidance for `AffineMap.lineMap`.
+Affine-map uniqueness, computations, left inverses, affine coordinates on a translate of a
+subspace of `σ → K`, and affine-subspace avoidance for `AffineMap.lineMap`.
 
 ## Main results
 
@@ -26,6 +29,7 @@ avoidance for `AffineMap.lineMap`.
   equal.
 * `AffineMap.apply_eq_linear_add_apply_zero`: an affine map is its linear part plus its value at
   `0`.
+* `AffineMap.map_add_smul`: `f (x + t • v) = f x + t • f₀ v`, for `f₀` the linear part of `f`.
 * `AffineMap.map_sum_smul_of_sum_eq_one`: an affine map preserves weighted sums of total weight `1`.
 * `AffineMap.apply_eq_add_mul_sub`: an affine function on the line is
   `s ↦ f 0 + s * (f 1 - f 0)`.
@@ -37,6 +41,9 @@ avoidance for `AffineMap.lineMap`.
   segments, at independent parameters, in terms of the endpoints.
 * `AffineMap.exists_leftInvOn_of_injOn`: over a division ring, an affine map injective on an
   affine subspace has an affine left inverse there.
+* `Submodule.exists_affineMap_coordinates`: affine coordinates `A : Kᵉ → (σ → K)` on `u + U`,
+  with an affine left inverse `B`, in which the functionals vanishing on `U` are constant along
+  `A` and describe the coordinates of `z - A (B z)`.
 
 The affine-subspace avoidance lemmas are adapted from `Mei/Geometry/Affine/Generic.lean`
 at commit `7f1e4c7714fb020473694755ad8748c8f15d0e7f` (Apache 2.0).
@@ -61,6 +68,14 @@ theorem ext_of_ne {k V P : Type*} [DivisionRing k] [AddCommGroup V] [Module k V]
 theorem apply_eq_linear_add_apply_zero {k V W : Type*} [Ring k] [AddCommGroup V] [Module k V]
     [AddCommGroup W] [Module k W] (f : V →ᵃ[k] W) (x : V) : f x = f.linear x + f 0 := by
   simpa using congrFun f.decomp x
+
+/-- An affine map between modules sends `x + t • v` to `f x + t • f₀ v`, for `f₀` its linear
+part. -/
+theorem map_add_smul {k V W : Type*} [Ring k] [AddCommGroup V] [Module k V] [AddCommGroup W]
+    [Module k W] (f : V →ᵃ[k] W) (x : V) (t : k) (v : V) :
+    f (x + t • v) = f x + t • f.linear v := by
+  have h := f.map_vadd x (t • v)
+  rwa [vadd_eq_add, vadd_eq_add, map_smul, add_comm, add_comm (t • _)] at h
 
 /-- An affine map between modules preserves the weighted sums `∑ i ∈ s, w i • p i` of total
 weight `1`. -/
@@ -131,6 +146,38 @@ theorem exists_leftInvOn_of_injOn {k V₁ P₁ V₂ P₂ : Type*} [DivisionRing 
   simp [← linear_apply_vsub, key]
 
 end AffineMap
+
+namespace Submodule
+
+/-- **Affine coordinates on `u + U`.** For a finite-dimensional subspace `U` of `σ → K` of
+dimension `e` and a point `u`, there are affine maps `A : Kᵉ → (σ → K)`, parametrizing `u + U`,
+and `B : (σ → K) → Kᵉ` with `B ∘ A = id`, such that every `L ∈ U^⊥` is constant equal to `L(u)`
+along `A`, and each coordinate of `z - A (B z)` is `L(z) - L(u)` for some `L ∈ U^⊥`. -/
+theorem exists_affineMap_coordinates {K σ : Type*} [Field K] (U : Submodule K (σ → K))
+    [Module.Finite K U] (u : σ → K) :
+    ∃ (A : (Fin (Module.finrank K U) → K) →ᵃ[K] σ → K)
+      (B : (σ → K) →ᵃ[K] Fin (Module.finrank K U) → K), B.comp A = AffineMap.id K _ ∧
+      (∀ L ∈ U.dualAnnihilator, L.toAffineMap.comp A = AffineMap.const K _ (L u)) ∧
+      ∀ j, ∃ L ∈ U.dualAnnihilator, (AffineMap.proj j : (σ → K) →ᵃ[K] K) -
+        (AffineMap.proj j).comp (A.comp B) = L.toAffineMap - AffineMap.const K _ (L u) := by
+  -- Coordinates `g : Kᵉ ≃ U`, a left inverse `π` of `g`, `A x = g x + u` and `B z = π (z - u)`.
+  obtain ⟨g, π, hgU, hπ⟩ := U.exists_range_eq_and_comp_eq_id
+  have hπg (x : Fin (Module.finrank K U) → K) : π (g x) = x := by
+    rw [← LinearMap.comp_apply, hπ, LinearMap.id_apply]
+  refine ⟨g.toAffineMap + AffineMap.const K _ u, π.toAffineMap - AffineMap.const K _ (π u),
+    by ext x; simp [hπg], fun L hL ↦ ?_, fun j ↦ ?_⟩
+  · ext x
+    simp [(Submodule.mem_dualAnnihilator L).1 hL (g x) (hgU.le (LinearMap.mem_range_self g x))]
+  · -- `Lⱼ = prⱼ ∘ (1 - g ∘ π)` vanishes on `U`.
+    refine ⟨LinearMap.proj j ∘ₗ (LinearMap.id - g ∘ₗ π),
+      (Submodule.mem_dualAnnihilator _).2 fun v hv ↦ ?_, ?_⟩
+    · obtain ⟨x, rfl⟩ := LinearMap.mem_range.1 (hgU.ge hv)
+      simp [hπg]
+    · ext z
+      simp
+      ring
+
+end Submodule
 
 namespace AffineSubspace
 

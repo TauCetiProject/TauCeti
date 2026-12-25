@@ -5,9 +5,9 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Semisimple.DualBasis
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.SquaredNorm
-public import TauCeti.CategoryTheory.Semisimple.SplitSimpleFamily
+public import TauCeti.CategoryTheory.Semisimple.DualBasis
+import TauCeti.CategoryTheory.Linear.NatIsoSplitSimple
 
 /-!
 # Natural normalized double-dual comparison
@@ -44,7 +44,6 @@ open CategoryTheory.Limits
 namespace CategoryTheory.Iso
 
 open TauCeti
-open CategoryTheory.Limits
 
 universe v u
 
@@ -91,7 +90,8 @@ theorem hom_app_eq_sum_decomp {T : C ⥤ C} [Preadditive C] (a : T ≅ 𝟭 C)
 variable [MonoidalCategory C] [RightRigidCategory C]
 
 /-- The trace on endomorphisms induced by an explicitly supplied natural isomorphism from the
-double-right-dual functor to the identity. No pivotal or monoidal compatibility of `a` is assumed. -/
+double-right-dual functor to the identity. No pivotal or monoidal compatibility of `a`
+is assumed. -/
 noncomputable def doubleDualTraceOfNatIso
     (a : doubleRightDualFunctor C ≅ 𝟭 C) {X : C} (f : X ⟶ X) : 𝟙_ C ⟶ 𝟙_ C :=
   TauCeti.doubleDualTrace (f ≫ (a.inv.app X : X ⟶ (Xᘁ : C)ᘁ))
@@ -134,8 +134,7 @@ attribute [local instance] CategoryTheory.Abelian.hasFiniteBiproducts
 
 /-- The normalized isomorphisms on simple classes extend to the whole category. -/
 noncomputable def normalizedDoubleDualNatIso : 𝟭 C ≅ doubleRightDualFunctor C :=
-  natIsoOfSimpleClasses (F := 𝟭 C) (G := doubleRightDualFunctor C)
-    (isSplitSimpleFamily_simpleClasses k)
+  (isSplitSimpleFamily_simpleClasses k).natIsoOfIso
     (fun S ↦ normalizedDoubleDualIso k S.repr)
 
 /-- The endomorphism trace induced by the normalized double-dual comparison. It uses the
@@ -179,8 +178,8 @@ theorem normalizedDoubleDualNatIso_inv_app_eq_sum_decomp
 private theorem normalizedDoubleDualNatIso_inv_app (S : SimpleClasses C) :
     (normalizedDoubleDualNatIso k (C := C)).inv.app S.repr =
       (normalizedDoubleDualIso k S.repr).inv := by
-  exact natIsoOfSimpleClasses_inv_app_repr (F := 𝟭 C) (G := doubleRightDualFunctor C)
-    (isSplitSimpleFamily_simpleClasses k)
+  exact (isSplitSimpleFamily_simpleClasses k).natIsoOfIso_inv_app
+    (F := 𝟭 C) (G := doubleRightDualFunctor C)
     (fun T ↦ normalizedDoubleDualIso k T.repr) S
 
 /-- Closing the mate of an inverse component at any simple object gives the identity. -/
@@ -226,7 +225,7 @@ theorem eq_normalizedDoubleDualNatIso (a : 𝟭 C ≅ doubleRightDualFunctor C)
     (ha : ∀ S : SimpleClasses C, doubleDualTrace ((a.inv.app S.repr)ᘁ) = 𝟙 (𝟙_ C)) :
     a = normalizedDoubleDualNatIso k := by
   apply Iso.ext
-  apply TauCeti.natTrans_ext_of_simpleClasses
+  apply (isSplitSimpleFamily_simpleClasses k).natTrans_ext
   intro S
   rw [normalizedDoubleDualNatIso_hom_app_simple k S.repr, ← Iso.app_hom]
   exact congrArg Iso.hom (eq_normalizedDoubleDualIso k (X := S.repr)

@@ -69,11 +69,7 @@ theorem finrank_algebraicModularFormsOfLevel_le :
       Nat.card (DoubleCoset.Quotient (V.finiteRationalPoints :
         Set (finiteAdelicUnitaryGroup E ι)) (K : Set _)) * Module.finrank k W := by
   rw [finiteRationalPoints_def]
-  have hle : V.algebraicModularFormsOfLevel ρ K χ ≤
-      weightSpace ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).comp K.subtype) χ := by
-    rw [algebraicModularFormsOfLevel_def]
-    exact inf_le_right
-  exact (Submodule.finrank_mono hle).trans
+  exact (Submodule.finrank_mono (V.algebraicModularFormsOfLevel_le_weightSpace ρ χ)).trans
     (finrank_weightSpace_coind_le (V.coefficientRep ρ) V.finiteRationalEmbedding K χ)
 
 end TauCeti.FramedHermitianSpace

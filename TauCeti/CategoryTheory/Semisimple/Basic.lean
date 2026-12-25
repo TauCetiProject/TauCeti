@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.Preadditive.Schur
 public import TauCeti.CategoryTheory.Abelian.Injective.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Simple.Basic
-public import TauCeti.CategoryTheory.Simple.Classes
+import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 
 /-!
 # Finite semisimple categories
@@ -59,8 +59,6 @@ finite-dimensionality of morphism spaces are separate hypotheses when they are n
   monomorphism after precomposition with some nonzero morphism from a simple object.
 * `TauCeti.natTrans_ext_of_simple`: a natural transformation out of an additive functor is
   determined by its components at the simple objects.
-* `TauCeti.natTrans_ext_of_simpleClasses`: it is enough to compare the components at the chosen
-  representatives of simple classes.
 -/
 
 public section
@@ -278,10 +276,8 @@ theorem _root_.CategoryTheory.Functor.hom_ext_of_simple {C : Type u} [Category.{
     calc 𝟙 X = e.hom ≫ (∑ i, biproduct.π a i ≫ biproduct.ι a i) ≫ e.inv := by
           rw [biproduct.total, Category.id_comp, e.hom_inv_id]
       _ = _ := by simp only [Preadditive.sum_comp, Preadditive.comp_sum, Category.assoc]
-  rw [← Category.id_comp f, ← Category.id_comp g, ← F.map_id, hX, F.map_sum,
-    Preadditive.sum_comp, Preadditive.sum_comp]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [F.map_comp, Category.assoc, Category.assoc, h]
+  have := ha
+  exact F.hom_ext_of_sum_comp_eq_id hX.symm fun i ↦ h (a i) _
 
 /-- In a finite semisimple category, a nonzero morphism `f : X ⟶ Y` stays nonzero on some simple
 object mapping to `X`: there is a nonzero `a : S ⟶ X` with `S` simple and `a ≫ f` a split
@@ -306,17 +302,5 @@ theorem natTrans_ext_of_simple {C : Type u} [Category.{v} C] [Abelian C]
   ext X
   refine F.hom_ext_of_simple fun S _ s ↦ ?_
   rw [α.naturality, β.naturality, h]
-
-/-- In a finite semisimple category, natural transformations out of an additive functor
-are determined by their components at the chosen representatives of simple classes. -/
-theorem natTrans_ext_of_simpleClasses {C : Type u} [Category.{v} C] [Abelian C]
-    [IsFiniteSemisimpleCategory C] {D : Type u'} [Category.{v'} D] [Preadditive D]
-    {F G : C ⥤ D} [F.Additive] {α β : F ⟶ G}
-    (h : ∀ S : SimpleClasses C, α.app S.repr = β.app S.repr) : α = β := by
-  apply natTrans_ext_of_simple
-  intro X hX
-  let e := SimpleClasses.classOfReprIso X
-  apply (cancel_epi (F.map e.hom)).1
-  rw [α.naturality, h, ← β.naturality]
 
 end TauCeti

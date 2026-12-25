@@ -35,8 +35,8 @@ built from, its components at tuples of simple objects.
 * `CategoryTheory.Functor.Multilinear`: a functor out of a product category that is `R`-linear
   in each entry of a tuple of morphisms;
 * `CategoryTheory.Functor.mapMultilinearMap`: its action on morphisms, as a multilinear map;
-* `CategoryTheory.Functor.instMultilinearEval`: evaluation on a product indexed by a
-  subsingleton type is multilinear;
+* `CategoryTheory.Functor.instMultilinearEval`: the evaluation functor is multilinear when there is
+  only one index;
 * `CategoryTheory.Functor.instMultilinearComp`: multilinearity is preserved by composing with an
   `R`-linear functor.
 -/
@@ -69,17 +69,6 @@ class Multilinear (Φ : (∀ j, C j) ⥤ D) : Prop where
     (g : X j ⟶ Y j) :
     Φ.map (Function.update f j (r • g)) = r • Φ.map (Function.update f j g)
 
-/-- Evaluating a tuple over a subsingleton index type is multilinear. -/
-instance instMultilinearEval [Subsingleton J] (j : J) : (Pi.eval C j).Multilinear R where
-  map_update_add := by
-    intro _ X Y f i g h
-    obtain rfl := Subsingleton.elim i j
-    simp [Pi.eval]
-  map_update_smul := by
-    intro _ X Y f i r g
-    obtain rfl := Subsingleton.elim i j
-    simp [Pi.eval]
-
 variable (Φ : (∀ j, C j) ⥤ D) [Φ.Multilinear R]
 
 /-- The action on morphisms of an `R`-multilinear functor, as a multilinear map from tuples of
@@ -94,6 +83,17 @@ def mapMultilinearMap (X Y : ∀ j, C j) :
 theorem mapMultilinearMap_apply (X Y : ∀ j, C j) (f : ∀ j, X j ⟶ Y j) :
     Φ.mapMultilinearMap R X Y f = Φ.map f :=
   (rfl)
+
+/-- Evaluation at an entry `j` is `R`-multilinear when `j` is the only index. With
+`CategoryTheory.Functor.instMultilinearComp`, an `R`-linear functor on `C j` is a multilinear
+functor of a family of one object. -/
+instance instMultilinearEval [Subsingleton J] (j : J) : (Pi.eval C j).Multilinear R where
+  map_update_add f i g h := by
+    obtain rfl := Subsingleton.elim i j
+    simp
+  map_update_smul f i r g := by
+    obtain rfl := Subsingleton.elim i j
+    simp
 
 /-- Composing an `R`-multilinear functor with an `R`-linear functor gives an `R`-multilinear
 functor. -/
