@@ -9,29 +9,38 @@ public import Mathlib.Combinatorics.Enumerative.Pentagonal.EulerFunction
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.Analysis.Analytic.TaylorSeries
+import TauCeti.Algebra.Ring.QPochhammer.Order
 import TauCeti.Analysis.Analytic.PowerSubstitution
-import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
 import TauCeti.Data.Nat.Cast.Order.Field
 import TauCeti.RingTheory.PowerSeries.Radius
 
 /-!
-# The Taylor series of the Euler function
+# The Euler function: real values and Taylor series
 
 The pentagonal series gives the analytic expansion of the Euler function on the open unit ball,
 allowing Euler products to be compared with formal power series over other coefficient rings.
 Positive power substitution expands every exponent of this series by the same factor.
+
+For a prime power `q`, `eulerFunction q⁻¹ = ∏_{j ≥ 1} (1 - q⁻ʲ)` is the limit, as `g → ∞`, of the
+density of invertible `g × g` matrices over the field with `q` elements. The order and positivity
+results on real values estimate this limit.
 
 ## Main results
 
 * `TauCeti.eulerFunction_zero`, `TauCeti.eulerFunction_one`: the Euler function is one at zero, and
   zero at one, where its defining series diverges.
 * `TauCeti.antitoneOn_eulerFunction`: the real Euler function is antitone on `[0, 1]`.
-* `Nat.tendsto_qPochhammer_natCast_inv`, `TauCeti.monotoneOn_eulerFunction_natCast_inv`,
-  `Nat.one_sub_inv_sub_inv_sq_le_eulerFunction_natCast_inv`,
-  `TauCeti.eulerFunction_natCast_inv_pos`: for natural `q`, the real `eulerFunction q⁻¹` is the
-  limit of `(q⁻¹; q⁻¹)_g`, monotone on `q ≥ 1`, at least `1 - q⁻¹ - q⁻²`, and positive for `q ≠ 1`.
+* `TauCeti.tendsto_qPochhammer_self`: in a complete normed commutative ring with `‖1‖ = 1`,
+  `(x; x)_g` tends to `eulerFunction x` as `g → ∞` when `‖x‖ < 1`.
+* `TauCeti.one_sub_sub_sq_le_eulerFunction`: `1 - x - x² ≤ eulerFunction x` for real `0 ≤ x ≤ 1`.
+* `TauCeti.two_mul_eulerFunction_three_inv_sub_one_pos`,
+  `TauCeti.two_mul_eulerFunction_three_inv_sub_one_le_eulerFunction_two_inv`: the real number
+  `2 * eulerFunction 3⁻¹ - 1` is positive and at most `eulerFunction 2⁻¹`.
+* `TauCeti.eulerFunction_pos`: the real Euler function is positive on `(-1, 1)`.
+* `TauCeti.monotoneOn_eulerFunction_natCast_inv`, `TauCeti.eulerFunction_natCast_inv_pos`: for
+  natural `q`, the real `eulerFunction q⁻¹` is monotone on `q ≥ 1` and positive for `q ≠ 1`.
 * `TauCeti.eulerFunction_ne_zero`: the Euler function has no zero on the open unit ball.
 * `TauCeti.differentiableOn_eulerFunction`: the Euler function is differentiable there.
 * `TauCeti.analyticAt_eulerFunction_comp_pow`: every natural power substitution is analytic
@@ -88,18 +97,11 @@ theorem antitoneOn_eulerFunction : AntitoneOn (eulerFunction : ℝ → ℝ) (Set
       Finset.prod_le_prod₀ (fun i _ ↦ sub_nonneg.2 (pow_le_one₀ hy.1 hy.2)) fun i _ ↦
         sub_le_sub_left (pow_le_pow_left₀ hx.1 hxy _) _
 
-/-- For every natural number `q`, the finite products `(q⁻¹; q⁻¹)_g = ∏_{j=1}^{g} (1 - q⁻ʲ)` tend
-to `eulerFunction q⁻¹` as `g → ∞`. -/
-theorem _root_.Nat.tendsto_qPochhammer_natCast_inv (q : ℕ) :
-    Filter.Tendsto (qPochhammer (q : ℝ)⁻¹ (q : ℝ)⁻¹) .atTop (nhds (eulerFunction (q : ℝ)⁻¹)) := by
-  rcases lt_trichotomy q 1 with h | rfl | h
-  · have : q = 0 := by omega
-    simp [this, funext (qPochhammer_zero_left (0 : ℝ))]
-  · rw [Nat.cast_one, inv_one, eulerFunction_one]
-    apply (Filter.tendsto_add_atTop_iff_nat 1).mp
-    simp
-  · have hq := RCLike.norm_natCast_inv_lt_one (K := ℝ) h
-    simpa only [eulerFunction_eq_tprod hq, pow_succ'] using tendsto_qPochhammer_atTop hq (q : ℝ)⁻¹
+/-- For `‖x‖ < 1` in a complete normed commutative ring with `‖1‖ = 1`, the finite products
+`(x; x)_g = ∏_{j=1}^{g} (1 - xʲ)` tend to `eulerFunction x` as `g → ∞`. -/
+theorem tendsto_qPochhammer_self {R : Type*} [NormedCommRing R] [NormOneClass R] [CompleteSpace R]
+    {x : R} (hx : ‖x‖ < 1) : Filter.Tendsto (qPochhammer x x) .atTop (nhds (eulerFunction x)) := by
+  simpa only [← qPochhammer_self] using (hasProd_eulerFunction hx).tendsto_prod_nat
 
 /-- `eulerFunction q⁻¹` is nondecreasing in the natural number `q ≥ 1`. -/
 theorem monotoneOn_eulerFunction_natCast_inv :
@@ -109,23 +111,40 @@ theorem monotoneOn_eulerFunction_natCast_inv :
   exact antitoneOn_eulerFunction ⟨by positivity, Nat.cast_inv_le_one r⟩
     ⟨by positivity, Nat.cast_inv_le_one q⟩ (inv_anti₀ (by positivity) (Nat.cast_le.mpr hqr))
 
-/-- For every natural number `q`, `eulerFunction q⁻¹ ≥ 1 - q⁻¹ - q⁻²`, which is `1/4` at two and
-`5/9` at three. -/
-theorem _root_.Nat.one_sub_inv_sub_inv_sq_le_eulerFunction_natCast_inv (q : ℕ) :
-    1 - (q : ℝ)⁻¹ - (q : ℝ)⁻¹ ^ 2 ≤ eulerFunction (q : ℝ)⁻¹ := by
-  by_cases h : q = 1
-  · norm_num [h]
-  have hx := Nat.cast_inv_lt_one (α := ℝ) h
-  have hle := one_sub_mul_one_sub_div_le_tprod_one_sub_mul_pow hx.le (by positivity) hx
+/-- For real `0 ≤ x ≤ 1`, `1 - x - x² ≤ eulerFunction x`. -/
+theorem one_sub_sub_sq_le_eulerFunction {x : ℝ} (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) :
+    1 - x - x ^ 2 ≤ eulerFunction x := by
+  rcases hx₁.eq_or_lt with rfl | hx
+  · norm_num
+  have hle := one_sub_mul_one_sub_div_le_tprod_one_sub_mul_pow hx₁ hx₀ hx
   rw [mul_sub, mul_one, mul_div_cancel₀ _ (sub_pos.mpr hx).ne', ← sq] at hle
-  rw [eulerFunction_eq_tprod (by rwa [Real.norm_of_nonneg (by positivity)])]
+  rw [eulerFunction_eq_tprod (by rwa [Real.norm_of_nonneg hx₀])]
   simpa only [pow_succ'] using hle
 
+/-- The lower bound `2 * eulerFunction 3⁻¹ - 1 = 2 * ∏_{j ≥ 1} (1 - 3⁻ʲ) - 1` is positive. -/
+theorem two_mul_eulerFunction_three_inv_sub_one_pos : 0 < 2 * eulerFunction (3 : ℝ)⁻¹ - 1 := by
+  linarith [one_sub_sub_sq_le_eulerFunction (x := 3⁻¹) (by norm_num) (by norm_num)]
+
+/-- The real Euler function satisfies `2 * eulerFunction 3⁻¹ - 1 ≤ eulerFunction 2⁻¹`. -/
+theorem two_mul_eulerFunction_three_inv_sub_one_le_eulerFunction_two_inv :
+    2 * eulerFunction (3 : ℝ)⁻¹ - 1 ≤ eulerFunction (2 : ℝ)⁻¹ := by
+  have hanti : StrictAnti (qPochhammer (3 : ℝ)⁻¹ 3⁻¹) :=
+    strictAnti_qPochhammer (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have h₃ : eulerFunction (3 : ℝ)⁻¹ ≤ 16 / 27 :=
+    (hanti.antitone.le_of_tendsto (tendsto_qPochhammer_self (by norm_num)) 2).trans
+      (by norm_num [qPochhammer_self, Finset.prod_range_succ])
+  linarith [one_sub_sub_sq_le_eulerFunction (x := 2⁻¹) (by norm_num) (by norm_num)]
+
+/-- The real Euler function is positive at every `x` with `‖x‖ < 1`. -/
+theorem eulerFunction_pos {x : ℝ} (hx : ‖x‖ < 1) : 0 < eulerFunction x := by
+  refine lt_of_le_of_ne' ?_ (eulerFunction_ne_zero hx)
+  rw [eulerFunction_eq_tprod hx]
+  exact tprod_nonneg fun n ↦ sub_nonneg.2 <|
+    (Real.le_norm_self _).trans (norm_pow_lt_one hx n.succ_ne_zero).le
+
 /-- `eulerFunction q⁻¹` is positive for every natural number `q ≠ 1`. -/
-theorem eulerFunction_natCast_inv_pos {q : ℕ} (h : q ≠ 1) : 0 < eulerFunction (q : ℝ)⁻¹ := by
-  have hx := Nat.cast_inv_lt_one (α := ℝ) h
-  rw [eulerFunction_eq_tprod (by rwa [Real.norm_of_nonneg (by positivity)])]
-  simpa only [pow_succ'] using tprod_one_sub_mul_pow_pos hx (by positivity) hx
+theorem eulerFunction_natCast_inv_pos {q : ℕ} (h : q ≠ 1) : 0 < eulerFunction (q : ℝ)⁻¹ :=
+  eulerFunction_pos (by simpa using Nat.cast_inv_lt_one (α := ℝ) h)
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
 

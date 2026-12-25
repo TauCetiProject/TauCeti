@@ -10,6 +10,7 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.LinearAlgebra.Matrix.Unique
 import TauCeti.Algebra.CharP.Two
+import TauCeti.Algebra.Ring.Commute
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -34,23 +35,19 @@ over finite rings and vanish in positive dimension over infinite rings.
 * `two_mul_eulerFunction_three_inv_sub_one_le_oneSubSquareMass`: for every finite field `K` and
   every `g`, `oneSubSquareMass K g ≥ 2 * ∏_{j ≥ 1} (1 - 3⁻ʲ) - 1`, which is positive by
   `two_mul_eulerFunction_three_inv_sub_one_pos`. Thus `liminf_oneSubSquareMass_pos` needs
-  no convergence assumption. We leave convergence in odd characteristic and the reduction
-  from Haar measure over the ℓ-adic integers open here.
+  no convergence assumption.
 
 ## References
 
 Michael Lipnowski and Jacob Tsimerman, *How large is A_g(F_q)?*, Duke Math. J. 167 (2018),
 3403–3453, arXiv:1511.02212v1, Example 5.17, pp. 35–36 of the arXiv version: the product at two
-and the bound at odd primes. Counting the two translates directly, we extend them respectively to
-finite fields of characteristic two and to all finite fields. The comparison at two is added here.
+and the bound at odd primes. The source treats prime fields; here the product covers every finite
+field of characteristic two and the bound covers every finite field.
 -/
 
-public section
+public noncomputable section
 
-noncomputable section
-
-open Filter Matrix
-open scoped Topology
+open Filter Matrix Topology
 
 namespace TauCeti
 
@@ -75,8 +72,7 @@ variable (R : Type*) [Ring R]
 /-- In dimension zero `oneSubSquareMass R 0 = 1`. -/
 @[simp]
 theorem oneSubSquareMass_zero : oneSubSquareMass R 0 = 1 := by
-  have : Nonempty {F : Matrix (Fin 0) (Fin 0) R // IsUnit (1 - F ^ 2)} :=
-    ⟨0, by simp⟩
+  have : Nonempty {F : Matrix (Fin 0) (Fin 0) R // IsUnit (1 - F ^ 2)} := ⟨0, by simp⟩
   simp [oneSubSquareMass_def]
 
 /-- `oneSubSquareMass R g` is nonnegative. -/
@@ -95,14 +91,7 @@ theorem oneSubSquareMass_eq_inter (g : ℕ) :
     oneSubSquareMass R g =
       (({F : Matrix (Fin g) (Fin g) R | IsUnit (1 + F)} ∩
         {F | IsUnit (1 - F)}).ncard : ℝ) / (Nat.card (Matrix (Fin g) (Fin g) R) : ℝ) := by
-  have heq : {F : Matrix (Fin g) (Fin g) R | IsUnit (1 - F ^ 2)} =
-      {F | IsUnit (1 + F)} ∩ {F | IsUnit (1 - F)} := by
-    ext F
-    have hc : Commute (1 + F) (1 - F) :=
-      (Commute.one_right _).sub_right ((Commute.one_left F).add_left (Commute.refl F))
-    simpa only [Set.mem_ofPred_eq, Set.mem_inter_iff, ← (Commute.one_left F).sq_sub_sq,
-      one_pow] using hc.isUnit_mul_iff
-  rw [oneSubSquareMass_def, ← Set.ncard_ofPred, heq]
+  simp only [oneSubSquareMass_def, ← Set.ncard_ofPred, isUnit_one_sub_sq_iff, Set.ofPred_and]
 
 /-- Over every ring `R`, `oneSubSquareMass R g` is at least `2 * glDensity R g - 1`. For finite
 `R` the mass is the probability that `1 - F²` is invertible for uniform `F`. -/
@@ -156,8 +145,7 @@ variable (K : Type*) [Field K] [Finite K]
 /-- Over a finite field with `q` elements and characteristic two, the probability that `1 - F²` is
 invertible for a `g × g` matrix `F` is `∏_{j=1}^{g} (1 - q⁻ʲ)`. -/
 theorem oneSubSquareMass_eq_prod_of_two_eq_zero (h : (2 : K) = 0) (g : ℕ) :
-    oneSubSquareMass K g =
-      ∏ i ∈ Finset.range g, (1 - (Nat.card K : ℝ)⁻¹ ^ (i + 1)) := by
+    oneSubSquareMass K g = ∏ i ∈ Finset.range g, (1 - (Nat.card K : ℝ)⁻¹ ^ (i + 1)) := by
   rw [oneSubSquareMass_eq_glDensity_of_two_eq_zero K h, glDensity_eq_qPochhammer, qPochhammer_self]
 
 /-- Over a finite field of characteristic two, the probability that `1 - F²` is invertible
@@ -183,16 +171,9 @@ theorem two_mul_eulerFunction_sub_one_le_oneSubSquareMass (g : ℕ) :
   gcongr
   exact eulerFunction_le_glDensity K g
 
-/-- The lower bound `2 * eulerFunction 3⁻¹ - 1 = 2 * ∏_{j ≥ 1} (1 - 3⁻ʲ) - 1` is positive. -/
-theorem two_mul_eulerFunction_three_inv_sub_one_pos : 0 < 2 * eulerFunction (3 : ℝ)⁻¹ - 1 := by
-  have h := Nat.one_sub_inv_sub_inv_sq_le_eulerFunction_natCast_inv 3
-  rw [Nat.cast_ofNat] at h
-  linarith
-
 /-- For every finite field `K` and every `g`, a uniform `g × g` matrix `F` has `1 - F²` invertible
 with probability at least `2 * eulerFunction 3⁻¹ - 1 = 2 * ∏_{j ≥ 1} (1 - 3⁻ʲ) - 1`. Lipnowski and
-Tsimerman prove this for fields of odd prime order. The comparison over the field with two elements
-is an additional step here. -/
+Tsimerman prove this for fields of odd prime order; here `K` is any finite field. -/
 theorem two_mul_eulerFunction_three_inv_sub_one_le_oneSubSquareMass (g : ℕ) :
     2 * eulerFunction (3 : ℝ)⁻¹ - 1 ≤ oneSubSquareMass K g := by
   by_cases h : 3 ≤ Nat.card K
@@ -201,23 +182,15 @@ theorem two_mul_eulerFunction_three_inv_sub_one_le_oneSubSquareMass (g : ℕ) :
       (Set.mem_Ici.mpr Finite.one_lt_card.le) h
     simp only [Nat.cast_ofNat] at hle
     gcongr
-  -- For q = 2 use the exact probability. Two factors already give a sufficient
-  -- upper bound on the product at three.
-  have hc : Nat.card K = 2 := by
-    have := Finite.one_lt_card (α := K)
-    omega
+  -- For q = 2 use the exact probability.
+  have hc : Nat.card K = 2 := le_antisymm (by omega) (Nat.succ_le_of_lt Finite.one_lt_card)
   have h2 : (2 : K) = 0 := by
     let := Fintype.ofFinite K
     rw [← Nat.cast_ofNat, ← hc, Nat.card_eq_fintype_card, Nat.cast_card_eq_zero]
-  have h3 : eulerFunction (3 : ℝ)⁻¹ ≤ 16 / 27 := by
-    have hle := eulerFunction_le_glDensity (ZMod 3) 2
-    rw [glDensity_eq_qPochhammer, Nat.card_zmod, qPochhammer_self, Nat.cast_ofNat] at hle
-    refine hle.trans ?_
-    norm_num [Finset.prod_range_succ]
   rw [oneSubSquareMass_eq_glDensity_of_two_eq_zero K h2]
   refine le_trans ?_ (eulerFunction_le_glDensity K g)
-  rw [hc]
-  linarith [Nat.one_sub_inv_sub_inv_sq_le_eulerFunction_natCast_inv 2]
+  rw [hc, Nat.cast_ofNat]
+  exact two_mul_eulerFunction_three_inv_sub_one_le_eulerFunction_two_inv
 
 end Field
 

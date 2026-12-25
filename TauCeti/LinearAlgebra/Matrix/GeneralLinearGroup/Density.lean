@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.Algebra.Ring.QPochhammer.Order
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -37,12 +38,9 @@ Michael Lipnowski and Jacob Tsimerman, *How large is A_g(F_q)?*, Duke Math. J. 1
 product and its limit are used for prime fields.
 -/
 
-public section
+public noncomputable section
 
-noncomputable section
-
-open Filter Matrix
-open scoped Topology
+open Filter Matrix Topology
 
 namespace TauCeti
 
@@ -108,7 +106,7 @@ theorem strictAnti_glDensity : StrictAnti (glDensity K) := by
 theorem tendsto_glDensity :
     Tendsto (glDensity K) atTop (𝓝 (eulerFunction (Nat.card K : ℝ)⁻¹)) := by
   rw [funext (glDensity_eq_qPochhammer K)]
-  exact Nat.tendsto_qPochhammer_natCast_inv _
+  exact tendsto_qPochhammer_self (RCLike.norm_natCast_inv_lt_one Finite.one_lt_card)
 
 /-- Over a finite field with `q` elements, the density of invertible `g × g` matrices is at least
 `eulerFunction q⁻¹ = ∏_{j ≥ 1} (1 - q⁻ʲ)` for every `g`. -/
