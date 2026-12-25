@@ -70,6 +70,7 @@ lemma branchDifference_apply (p : R[X] × R[X]) :
 
 /-- The isomorphism of the coordinate ring of the axes in the plane with the nodal algebra matches
 the restrictions to the two axes with the restrictions to the two branches. -/
+@[simp]
 theorem branchMap_nodeEquiv (z : AxesAlgebra (Fin 2) R) :
     branchMap R (AxesAlgebra.nodeEquiv R z) =
       (AxesAlgebra.branchMap (Fin 2) R z 0, AxesAlgebra.branchMap (Fin 2) R z 1) := by
