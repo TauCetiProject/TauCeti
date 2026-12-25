@@ -47,6 +47,9 @@ makes compact subsets of it closed.
   subset stable under generalization is the intersection of the quasi-compact opens containing it.
 * `IsCompact.isClopen_preimage_ofTopology_of_isOpen`: a quasi-compact open subset is clopen
   in `WithConstructibleTopology X`.
+* `TauCeti.exists_forall_isOpen_isCompact_mem_iff_mem_ultrafilter`: for an ultrafilter `F` on a
+  spectral space there is a point which lies in a quasi-compact open subset exactly when that
+  subset belongs to `F`.
 * `TauCeti.isClosed_setOfPred_specializes_withConstructibleTopology`: on a prespectral space the
   specialization relation is closed in the square of the constructible topology.
 * `WithConstructibleTopology.instTotallySeparatedSpace`: the constructible topology of a T₀
@@ -230,6 +233,37 @@ theorem IsCompact.isClopen_preimage_ofTopology_of_isOpen {s : Set X} (hs : IsCom
     IsClopen (WithTopology.ofTopology ⁻¹' s : Set (WithConstructibleTopology X)) :=
   @IsClopen.preimage _ _ _ (constructibleTopology X) _
     (hs.isClopen_constructibleTopology_of_isOpen ho) _ (WithTopology.continuous_ofTopology _)
+
+/-- **Ultrafilters converge in the constructible topology.** For an ultrafilter `F` on a compact,
+quasi-sober, quasi-separated prespectral space (for instance a spectral space) there is a point `x`
+which lies in a quasi-compact open subset `W` exactly when `W` belongs to `F`. -/
+theorem TauCeti.exists_forall_isOpen_isCompact_mem_iff_mem_ultrafilter [CompactSpace X]
+    [QuasiSober X] [PrespectralSpace X] [QuasiSeparatedSpace X] (F : Ultrafilter X) :
+    ∃ x, ∀ W : Set X, IsOpen W → IsCompact W → (x ∈ W ↔ W ∈ F) := by
+  obtain ⟨x, -, hx⟩ := isCompact_iff_ultrafilter_le_nhds.mp
+    (isCompact_univ (X := WithConstructibleTopology X)) (F.map (WithTopology.toTopology _))
+    (by simp)
+  refine ⟨x.ofTopology, fun W hWo hWc ↦ ?_⟩
+  have hW := hWc.isClopen_preimage_ofTopology_of_isOpen hWo
+  refine ⟨fun h ↦ hx (hW.isOpen.mem_nhds h), fun h ↦ by_contra fun hxW ↦ ?_⟩
+  exact Ultrafilter.compl_notMem_iff.mpr h (hx (hW.compl.isOpen.mem_nhds hxW))
+
+/-- Let `V` be an open subset of a topological space whose subspace topology is compact,
+quasi-sober, quasi-separated and prespectral (for instance spectral). If an ultrafilter `F`
+contains `V`, there is a point `x ∈ V` which lies in a quasi-compact open subset `W ⊆ V` exactly
+when `W` belongs to `F`. -/
+theorem IsOpen.exists_mem_forall_isCompact_mem_iff_mem_ultrafilter {V : Set X} (hV : IsOpen V)
+    [CompactSpace V] [QuasiSober V] [PrespectralSpace V] [QuasiSeparatedSpace V]
+    (F : Ultrafilter X) (hF : V ∈ F) :
+    ∃ x ∈ V, ∀ W ⊆ V, IsOpen W → IsCompact W → (x ∈ W ↔ W ∈ F) := by
+  have hrange : Set.range (Subtype.val : V → X) ∈ F := by rwa [Subtype.range_coe]
+  obtain ⟨x, hx⟩ := TauCeti.exists_forall_isOpen_isCompact_mem_iff_mem_ultrafilter
+    (F.comap Subtype.val_injective hrange)
+  refine ⟨x, x.property, fun W hWV hWo hWc ↦ ?_⟩
+  refine (hx _ (hWo.preimage continuous_subtypeVal)
+    (hV.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage_iff
+      (by rwa [Subtype.range_coe]) |>.mpr hWc)).trans ?_
+  rw [Ultrafilter.mem_comap, Subtype.image_preimage_coe, Set.inter_eq_right.mpr hWV]
 
 variable (X) in
 /-- On a prespectral space the specialization relation is closed in the square of the

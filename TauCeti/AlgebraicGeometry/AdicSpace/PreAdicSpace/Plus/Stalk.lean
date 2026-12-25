@@ -143,35 +143,6 @@ section Affinoid
 
 open Huber ValuationSpectrum
 
-/-- On the pre-adic spectrum `M` of a complete Hausdorff Huber pair `(A, A⁺)`, the pullback of a
-section of `𝒪_X` along a morphism `g : M ⟶ X` landing in its domain is given by an element `a` of
-`A`, so its sub-unit locus is the rational subset `{|a| ≤ 1}`. -/
-private theorem exists_vle_germ_one_iff {A : Type u} [CommRing A] [UniformSpace A]
-    [IsUniformAddGroup A] [IsTopologicalRing A] [CompleteSpace A] [T0Space A]
-    {P : PairOfDefinition A} {Aplus : Subring A} {hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a}
-    {hP : P.ringOfDefinition ≤ Aplus} (g : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X)
-    {U : Opens X} (hg : Set.range g.base ⊆ U) (s : X.toRingPresheafedSpace.presheaf.obj (op U)) :
-    ∃ a : A, ∀ z, (X.stalkValuation (g.base z)).toValuativeRel.vle
-        (X.toRingPresheafedSpace.presheaf.germ U (g.base z) (hg ⟨z, rfl⟩) s) 1 ↔
-      (z : spa Aplus).val.toValuativeRel.vle a 1 := by
-  have hU : (⊤ : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)) ≤
-      (Opens.map g.base).obj U := fun z _ ↦ hg ⟨z, rfl⟩
-  -- the pullback of `s`, restricted to the whole space, is a global section of `Spa(A, A⁺)`
-  let t := (presentationLimitPreAdicSpace P Aplus hAplus hP).toRingPresheafedSpace.presheaf.map
-    (homOfLE hU).op ((toRingPresheafedSpaceHom g.toHom).c.app (op U) s)
-  refine ⟨(presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom.val t, fun z ↦ ?_⟩
-  -- `(𝟙 _).base z` is `z`, as a point of `Spa(A, A⁺)`
-  refine (g.vle_germ_c_app_iff U z (hg ⟨z, rfl⟩) s).symm.trans (Iff.trans ?_
-    (base_vle_one_iff_germ_presentationLimitAppTop P Aplus hAplus hP (𝟙 _) z _).symm)
-  rw [presentationLimitAppTop_id]
-  -- the global sections of the ring presheaf are those of the presheaf of topological rings
-  erw [presentationLimitPreAdicSpaceTopIso_hom_inv_id_apply]
-  -- `z` is a point of the space but `germ_res_apply` expects one of `toRingPresheafedSpace`; the
-  -- two types agree only up to unfolding, so `rw`/`simp` cannot match `germ_res_apply` and the
-  -- equation is pushed through `vle _ 1` by elaboration
-  exact (congrArg (fun f ↦ (_ : PreAdicSpace).stalkValuation z |>.toValuativeRel.vle f 1)
-    (TopCat.Presheaf.germ_res_apply _ (homOfLE hU) z (Opens.mem_top z) _)).to_iff.symm
-
 /-- **The sub-unit locus of a section is open** on a locally affinoid pre-adic space: for a section
 `s` over an open `U`, the points `y ∈ U` at which the germ of `s` has stalk valuation at most `1`
 form an open set. Near a point of `U` choose an open affinoid `Spa(A, A⁺)` inside `U`; there `s` is
@@ -190,16 +161,21 @@ theorem isOpen_setOf_vle_germ_one (hX : isLocallyAffinoid X) (U : Opens X)
       (isHomeomorph_base_of_isIso e.inv).surjective.range_comp, ofRestrict_base]
     exact Opens.set_range_inclusion' V
   have hgU : Set.range g.base ⊆ U := hgV.le.trans hVU
-  obtain ⟨a, ha⟩ := exists_vle_germ_one_iff g hgU s
+  obtain ⟨a, ha⟩ := exists_presentationLimitGlobalGerm_eq_stalkMap_germ P S.plus _ hP g hgU s
+  have ha' : ∀ z, (X.stalkValuation (g.base z)).toValuativeRel.vle
+      (X.toRingPresheafedSpace.presheaf.germ U (g.base z) (hgU ⟨z, rfl⟩) s) 1 ↔
+      (z : spa S.plus).val.toValuativeRel.vle a 1 := fun z ↦
+    stalkValuation_vle_iff_of_presentationLimitGlobalGerm_eq P S.plus _ hP g (ha z)
+      ((map_one _).trans (map_one _).symm)
   refine ⟨g.base '' {z | (z : spa S.plus).val ∈ basicOpen a 1}, ?_, ?_, ?_⟩
   · rintro _ ⟨z, hz, rfl⟩
     rw [Set.mem_ofPred_eq, basicOpen_one_right] at hz
-    exact ⟨hgU ⟨z, rfl⟩, (ha z).mpr hz⟩
+    exact ⟨hgU ⟨z, rfl⟩, (ha' z).mpr hz⟩
   · exact g.isOpenEmbedding.isOpenMap _ ((isOpen_basicOpen a 1).preimage continuous_subtypeVal)
   · obtain ⟨z, rfl⟩ := hgV.ge hxV
     refine ⟨z, ?_, rfl⟩
     rw [Set.mem_ofPred_eq, basicOpen_one_right]
-    exact (ha z).mp hxs
+    exact (ha' z).mp hxs
 
 end Affinoid
 
