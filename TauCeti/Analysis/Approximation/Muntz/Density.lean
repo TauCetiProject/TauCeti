@@ -110,7 +110,7 @@ theorem forall_exists_eLpNorm_sub_lt_iff_not_summable (hinj : Function.Injective
           eLpNorm (fun x ↦ f x - ∑ k ∈ s, c k * x ^ lam k) 2 (volume.restrict (Icc 0 1)) <
             ENNReal.ofReal ε) ↔
       ¬Summable fun k ↦ (2 * lam k + 1) / ((2 * lam k + 1) ^ 2 + 1) := by
-  have hmem {r : ℝ} (hr : -1 / 2 < r) := memLp_two_rpow_restrict_Ioo hr
+  have hmem {r : ℝ} (hr : -1 / 2 < r) := memLp_two_rpow_restrict_Ioo_zero_one hr
   rw [restrict_Ioo_eq_restrict_Icc] at hmem
   refine ⟨fun h hsum ↦ ?_, fun hsum ↦ ?_⟩
   · -- There are countably many `λₖ`, so some `q ∈ (0, 1)` is not among them.
