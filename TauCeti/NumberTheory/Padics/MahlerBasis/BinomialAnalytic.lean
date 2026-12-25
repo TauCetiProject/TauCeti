@@ -9,6 +9,7 @@ public import Mathlib.Topology.ContinuousMap.Algebra
 public import TauCeti.NumberTheory.Padics.MahlerBasis.Pi
 
 import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
 # Binomial-analytic functions on `ℤ_pᶥ`
@@ -35,13 +36,14 @@ coefficients of a pointwise product are a finite integral combination of product
 coefficients of the factors (`TauCeti.PadicInt.mvMahlerCoeff_mul_mem_closure`): the coefficient
 of `f g` at `γ` only involves the products `a_α(f) a_β(g)` with `α, β ≤ γ ≤ α + β`. For such
 indices `ρ ^ γ ≤ ρ ^ α ρ ^ β`, since every `ρᵢ ≥ 1`, so the weighted coefficient bounds are
-submultiplicative (`TauCeti.PadicInt.norm_mvMahlerCoeff_mul_mul_prod_pow_le`) and the decay
+submultiplicative (`Finset.prod_pow_le_prod_pow_mul_prod_pow`,
+`TauCeti.PadicInt.norm_mvMahlerCoeff_mul_mul_prod_pow_le`) and the decay
 condition passes to products (`TauCeti.PadicInt.tendsto_norm_mvMahlerCoeff_mul_mul_prod_pow`).
 
 ## Main definitions
 
-* `TauCeti.PadicInt.binomialAnalyticSubalgebra p Λ ρ hρ`: the `Λ`-subalgebra of `C(ℤ_pᶥ, Λ)` of the
-  functions whose Mahler coefficients satisfy `‖a_α(f)‖ ρ ^ α → 0`.
+* `TauCeti.PadicInt.binomialAnalyticSubalgebra p 𝕜 Λ ρ hρ`: the `𝕜`-subalgebra of `C(ℤ_pᶥ, Λ)` of
+  the functions whose Mahler coefficients satisfy `‖a_α(f)‖ ρ ^ α → 0`, for any `𝕜`-algebra `Λ`.
 * `TauCeti.PadicInt.integralBinomialAnalyticSubring p R ρ hρ`: the subring of `C(ℤ_pᶥ, R)` of the
   functions that moreover satisfy `‖a_α(f)‖ ρ ^ α ≤ 1` for every `α`.
 
@@ -49,8 +51,8 @@ condition passes to products (`TauCeti.PadicInt.tendsto_norm_mvMahlerCoeff_mul_m
 
 * `TauCeti.PadicInt.mvMahlerCoeff_mul_mem_closure`: the Mahler coefficient of a product at `γ` is
   an integral combination of the products `a_α(f) a_β(g)` with `α, β ≤ γ ≤ α + β`.
-* `TauCeti.PadicInt.mvMahlerCoeff_mvMahler_mul_mvMahler_of_not_le`: in particular the product of
-  the binomial functions of `α` and `β` only has Mahler coefficients at `γ ≤ α + β`.
+* `TauCeti.PadicInt.mvMahlerCoeff_mvMahler_mul_mvMahler_eq_zero_of_not_le`: in particular the
+  product of the binomial functions of `α` and `β` only has Mahler coefficients at `γ ≤ α + β`.
 * `TauCeti.PadicInt.norm_mvMahlerCoeff_mul_le`: the ultrametric bound on these combinations.
 * `TauCeti.PadicInt.norm_mvMahlerCoeff_mul_mul_prod_pow_le`,
   `TauCeti.PadicInt.tendsto_norm_mvMahlerCoeff_mul_mul_prod_pow`: the weighted coefficient bounds
@@ -61,8 +63,9 @@ condition passes to products (`TauCeti.PadicInt.tendsto_norm_mvMahlerCoeff_mul_m
   `TauCeti.PadicInt.mvMahlerTerm_mem_integralBinomialAnalyticSubring_iff`: the Mahler terms
   `x ↦ (∏ᵢ (xᵢ choose αᵢ)) • a` are binomial-analytic of every radius, and integral exactly when
   `‖a‖ ρ ^ α ≤ 1`.
-* `TauCeti.PadicInt.binomialAnalyticSubalgebra_anti`: the condition becomes stronger as the radii
-  grow.
+* `TauCeti.PadicInt.binomialAnalyticSubalgebra_anti`,
+  `TauCeti.PadicInt.integralBinomialAnalyticSubring_anti`: the conditions become stronger as the
+  radii grow.
 
 ## References
 
@@ -91,7 +94,7 @@ private theorem mvMahlerCoeff_fwdDiff_iter_of_eq_zero {E : Type*} [AddCommGroup 
     (f : (ι → ℤ_[p]) → E) {α' : ι → ℕ} {i : ι} (hi : α' i = 0) (a : ℕ) :
     mvMahlerCoeff (Δ_[Pi.single i 1]^[a] f) α' = mvMahlerCoeff f (update α' i a) := by
   rw [mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter f (update α' i a) i, update_self, update_idem,
-    ← hi, update_eq_self]
+    update_eq_self_iff.2 hi.symm]
 
 variable {R : Type*} [Ring R]
 
@@ -149,7 +152,7 @@ theorem mvMahlerCoeff_mul_mem_closure (f g : (ι → ℤ_[p]) → R) (γ : ι �
 
 /-- The product of the binomial functions of `α` and `β` has Mahler coefficients only at the
 multi-indices `γ ≤ α + β`. -/
-theorem mvMahlerCoeff_mvMahler_mul_mvMahler_of_not_le {α β γ : ι → ℕ} (h : ¬γ ≤ α + β) :
+theorem mvMahlerCoeff_mvMahler_mul_mvMahler_eq_zero_of_not_le {α β γ : ι → ℕ} (h : ¬γ ≤ α + β) :
     mvMahlerCoeff (⇑(mvMahler (p := p) α) * ⇑(mvMahler β)) γ = 0 := by
   have hterm (δ : ι → ℕ) : ⇑(mvMahlerTerm (p := p) (1 : ℤ_[p]) δ) = ⇑(mvMahler δ) := by
     ext x
@@ -171,11 +174,6 @@ end Product
 
 section Norm
 
-omit [DecidableEq ι] in
-private theorem prod_pow_nonneg {ρ : ι → ℝ} (hρ : ∀ i, 1 ≤ ρ i) (α : ι → ℕ) :
-    0 ≤ ∏ i, ρ i ^ α i :=
-  prod_nonneg fun i _ ↦ pow_nonneg (zero_le_one.trans (hρ i)) _
-
 variable {R : Type*} [SeminormedRing R] [IsUltrametricDist R]
 
 /-- The ultrametric bound on the Mahler coefficients of a product: the coefficient of `f * g` at
@@ -189,16 +187,6 @@ theorem norm_mvMahlerCoeff_mul_le {f g : (ι → ℤ_[p]) → R} {γ : ι → �
     (fun _ _ hx ↦ by rwa [norm_neg]) (mvMahlerCoeff_mul_mem_closure f g γ)
   rintro _ ⟨α, β, hα, hβ, hγ, rfl⟩
   exact h α β hα hβ hγ
-
-omit [DecidableEq ι] in
-/-- For radii at least `1`, the weight `ρ ^ γ = ∏ᵢ ρᵢ ^ γᵢ` is submultiplicative along
-`γ ≤ α + β`. -/
-theorem prod_pow_le_prod_pow_mul_prod_pow {ρ : ι → ℝ} (hρ : ∀ i, 1 ≤ ρ i) {α β γ : ι → ℕ}
-    (h : γ ≤ α + β) : ∏ i, ρ i ^ γ i ≤ (∏ i, ρ i ^ α i) * ∏ i, ρ i ^ β i := by
-  rw [← prod_mul_distrib]
-  refine Finset.prod_le_prod₀ (fun i _ ↦ pow_nonneg (zero_le_one.trans (hρ i)) _) fun i _ ↦ ?_
-  rw [← pow_add]
-  exact pow_le_pow_right₀ (hρ i) (h i)
 
 /-- **Weighted estimate for products.** For radii `ρᵢ ≥ 1`, the weighted Mahler coefficient
 `‖a_γ(f g)‖ ρ ^ γ` is bounded by any bound on the products `‖a_α(f)‖ ρ ^ α ‖a_β(g)‖ ρ ^ β` with
@@ -215,8 +203,8 @@ theorem norm_mvMahlerCoeff_mul_mul_prod_pow_le {ρ : ι → ℝ} (hρ : ∀ i, 1
   calc ‖mvMahlerCoeff f α * mvMahlerCoeff g β‖ * ∏ i, ρ i ^ γ i
       ≤ ‖mvMahlerCoeff f α‖ * ‖mvMahlerCoeff g β‖ *
           ((∏ i, ρ i ^ α i) * ∏ i, ρ i ^ β i) :=
-        mul_le_mul (norm_mul_le _ _) (prod_pow_le_prod_pow_mul_prod_pow hρ hγ) hw.le
-          (by positivity)
+        mul_le_mul (norm_mul_le _ _)
+          (prod_pow_le_prod_pow_mul_prod_pow (fun i _ ↦ hρ i) fun i _ ↦ hγ i) hw.le (by positivity)
     _ = ‖mvMahlerCoeff f α‖ * (∏ i, ρ i ^ α i) * (‖mvMahlerCoeff g β‖ * ∏ i, ρ i ^ β i) := by
         ring
     _ ≤ c := h α β hα hβ hγ
@@ -230,8 +218,10 @@ theorem tendsto_norm_mvMahlerCoeff_mul_mul_prod_pow {ρ : ι → ℝ} (hρ : ∀
     Tendsto (fun γ ↦ ‖mvMahlerCoeff (f * g) γ‖ * ∏ i, ρ i ^ γ i) cofinite (𝓝 0) := by
   set u := fun α ↦ ‖mvMahlerCoeff f α‖ * ∏ i, ρ i ^ α i
   set v := fun β ↦ ‖mvMahlerCoeff g β‖ * ∏ i, ρ i ^ β i
-  have hu (α) : 0 ≤ u α := mul_nonneg (norm_nonneg _) (prod_pow_nonneg hρ α)
-  have hv (β) : 0 ≤ v β := mul_nonneg (norm_nonneg _) (prod_pow_nonneg hρ β)
+  have hu (α) : 0 ≤ u α :=
+    mul_nonneg (norm_nonneg _) (prod_pow_nonneg (fun i _ ↦ zero_le_one.trans (hρ i)) α)
+  have hv (β) : 0 ≤ v β :=
+    mul_nonneg (norm_nonneg _) (prod_pow_nonneg (fun i _ ↦ zero_le_one.trans (hρ i)) β)
   obtain ⟨A, hA⟩ := hf.bddAbove_range_of_cofinite
   obtain ⟨B, hB⟩ := hg.bddAbove_range_of_cofinite
   -- Both weighted coefficient families are bounded by `M > 0`.
@@ -261,7 +251,8 @@ theorem tendsto_norm_mvMahlerCoeff_mul_mul_prod_pow {ρ : ι → ℝ} (hρ : ∀
   simp only [Set.mem_iUnion, Set.mem_pi, Set.mem_univ, Set.mem_Iic, forall_const, exists_prop]
   by_contra hbad
   simp only [not_exists, not_and] at hbad
-  refine hγ ((Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (prod_pow_nonneg hρ γ))).trans_lt
+  refine hγ ((Real.norm_of_nonneg (mul_nonneg (norm_nonneg _)
+    (prod_pow_nonneg (fun i _ ↦ zero_le_one.trans (hρ i)) γ))).trans_lt
     (lt_of_le_of_lt (norm_mvMahlerCoeff_mul_mul_prod_pow_le hρ fun α β _ _ hαβ ↦ ?_) hδM))
   by_cases hα : δ ≤ u α
   · have hβ : v β < δ := not_le.1 fun hβ ↦ hbad α hα β hβ hαβ
@@ -281,19 +272,22 @@ private theorem norm_mvMahlerCoeff_add_mul_prod_pow_le (hρ : ∀ i, 1 ≤ ρ i)
     (f g : (ι → ℤ_[p]) → E) (α : ι → ℕ) :
     ‖mvMahlerCoeff (f + g) α‖ * ∏ i, ρ i ^ α i ≤
       max (‖mvMahlerCoeff f α‖ * ∏ i, ρ i ^ α i) (‖mvMahlerCoeff g α‖ * ∏ i, ρ i ^ α i) := by
-  rw [← max_mul_of_nonneg _ _ (prod_pow_nonneg hρ α), mvMahlerCoeff_add]
+  rw [← max_mul_of_nonneg _ _ (prod_pow_nonneg (fun i _ ↦ zero_le_one.trans (hρ i)) α),
+    mvMahlerCoeff_add]
   exact mul_le_mul_of_nonneg_right (IsUltrametricDist.norm_add_le_max _ _)
-    (prod_pow_nonneg hρ α)
+    (prod_pow_nonneg (fun i _ ↦ zero_le_one.trans (hρ i)) α)
 
 private theorem tendsto_norm_mvMahlerCoeff_add_mul_prod_pow (hρ : ∀ i, 1 ≤ ρ i)
     {f g : (ι → ℤ_[p]) → E}
     (hf : Tendsto (fun α ↦ ‖mvMahlerCoeff f α‖ * ∏ i, ρ i ^ α i) cofinite (𝓝 0))
     (hg : Tendsto (fun α ↦ ‖mvMahlerCoeff g α‖ * ∏ i, ρ i ^ α i) cofinite (𝓝 0)) :
     Tendsto (fun α ↦ ‖mvMahlerCoeff (f + g) α‖ * ∏ i, ρ i ^ α i) cofinite (𝓝 0) :=
-  squeeze_zero (fun α ↦ mul_nonneg (norm_nonneg _) (prod_pow_nonneg hρ α))
+  squeeze_zero
+    (fun α ↦ mul_nonneg (norm_nonneg _) (prod_pow_nonneg (fun i _ ↦ zero_le_one.trans (hρ i)) α))
     (fun α ↦ (norm_mvMahlerCoeff_add_mul_prod_pow_le hρ f g α).trans
-      (max_le_add_of_nonneg (mul_nonneg (norm_nonneg _) (prod_pow_nonneg hρ α))
-        (mul_nonneg (norm_nonneg _) (prod_pow_nonneg hρ α))))
+      (max_le_add_of_nonneg
+        (mul_nonneg (norm_nonneg _) (prod_pow_nonneg (fun i _ ↦ zero_le_one.trans (hρ i)) α))
+        (mul_nonneg (norm_nonneg _) (prod_pow_nonneg (fun i _ ↦ zero_le_one.trans (hρ i)) α))))
     (by simpa using hf.add hg)
 
 omit [IsUltrametricDist E] in
@@ -311,19 +305,19 @@ end Weighted
 
 section Subalgebra
 
-variable {Λ : Type*} [NormedCommRing Λ] [IsUltrametricDist Λ]
+variable {𝕜 Λ : Type*} [CommSemiring 𝕜] [NormedRing Λ] [IsUltrametricDist Λ] [Algebra 𝕜 Λ]
 
-variable (p Λ) in
+variable (p 𝕜 Λ) in
 /-- The **binomial-analytic functions of radius `ρ`** on `ℤ_pᶥ`: the continuous functions
 `f : ℤ_pᶥ → Λ` whose Mahler coefficients satisfy `‖a_α(f)‖ ∏ᵢ ρᵢ ^ αᵢ → 0`. For radii `ρᵢ ≥ 1`
-they form a `Λ`-subalgebra of `C(ℤ_pᶥ, Λ)`. -/
+and a `𝕜`-algebra `Λ` they form a `𝕜`-subalgebra of `C(ℤ_pᶥ, Λ)`. -/
 def binomialAnalyticSubalgebra (ρ : ι → ℝ) (hρ : ∀ i, 1 ≤ ρ i) :
-    Subalgebra Λ C(ι → ℤ_[p], Λ) where
+    Subalgebra 𝕜 C(ι → ℤ_[p], Λ) where
   carrier := {f | Tendsto (fun α ↦ ‖mvMahlerCoeff f α‖ * ∏ i, ρ i ^ α i) cofinite (𝓝 0)}
   mul_mem' hf hg := tendsto_norm_mvMahlerCoeff_mul_mul_prod_pow hρ hf hg
   add_mem' hf hg := tendsto_norm_mvMahlerCoeff_add_mul_prod_pow hρ hf hg
   algebraMap_mem' c := by
-    have hc : ⇑(algebraMap Λ C(ι → ℤ_[p], Λ) c) = fun _ ↦ c := by
+    have hc : ⇑(algebraMap 𝕜 C(ι → ℤ_[p], Λ) c) = fun _ ↦ algebraMap 𝕜 Λ c := by
       ext x
       simp
     rw [Set.mem_ofPred_eq, hc]
@@ -334,21 +328,22 @@ variable {ρ σ : ι → ℝ} {hρ : ∀ i, 1 ≤ ρ i} {hσ : ∀ i, 1 ≤ σ i
 
 @[simp]
 theorem mem_binomialAnalyticSubalgebra {f : C(ι → ℤ_[p], Λ)} :
-    f ∈ binomialAnalyticSubalgebra p Λ ρ hρ ↔
+    f ∈ binomialAnalyticSubalgebra p 𝕜 Λ ρ hρ ↔
       Tendsto (fun α ↦ ‖mvMahlerCoeff f α‖ * ∏ i, ρ i ^ α i) cofinite (𝓝 0) :=
   Iff.rfl
 
 /-- The binomial-analytic condition becomes stronger as the radii grow. -/
 theorem binomialAnalyticSubalgebra_anti (h : ρ ≤ σ) :
-    binomialAnalyticSubalgebra p Λ σ hσ ≤ binomialAnalyticSubalgebra p Λ ρ hρ := fun _ hf ↦
-  squeeze_zero (fun α ↦ mul_nonneg (norm_nonneg _) (prod_pow_nonneg hρ α))
+    binomialAnalyticSubalgebra p 𝕜 Λ σ hσ ≤ binomialAnalyticSubalgebra p 𝕜 Λ ρ hρ := fun _ hf ↦
+  squeeze_zero
+    (fun α ↦ mul_nonneg (norm_nonneg _) (prod_pow_nonneg (fun i _ ↦ zero_le_one.trans (hρ i)) α))
     (fun _ ↦ mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀
       (fun i _ ↦ pow_nonneg (zero_le_one.trans (hρ i)) _)
       fun i _ ↦ pow_le_pow_left₀ (zero_le_one.trans (hρ i)) (h i) _) (norm_nonneg _)) hf
 
 /-- A single Mahler term `x ↦ (∏ᵢ (xᵢ choose αᵢ)) • a` is binomial-analytic of every radius. -/
 theorem mvMahlerTerm_mem_binomialAnalyticSubalgebra [Module ℤ_[p] Λ] [IsBoundedSMul ℤ_[p] Λ]
-    (a : Λ) (α : ι → ℕ) : mvMahlerTerm a α ∈ binomialAnalyticSubalgebra p Λ ρ hρ :=
+    (a : Λ) (α : ι → ℕ) : mvMahlerTerm a α ∈ binomialAnalyticSubalgebra p 𝕜 Λ ρ hρ :=
   tendsto_norm_mvMahlerCoeff_mul_prod_pow_of_eq_zero α fun γ hγ ↦ by
     simp [mvMahlerCoeff_mvMahlerTerm, hγ]
 
@@ -371,11 +366,12 @@ def integralBinomialAnalyticSubring (ρ : ι → ℝ) (hρ : ∀ i, 1 ≤ ρ i) 
     Tendsto (fun α ↦ ‖mvMahlerCoeff f α‖ * ∏ i, ρ i ^ α i) cofinite (𝓝 0)}
   mul_mem' hf hg :=
     ⟨fun _ ↦ norm_mvMahlerCoeff_mul_mul_prod_pow_le hρ fun α β _ _ _ ↦
-      (mul_le_mul (hf.1 α) (hg.1 β) (mul_nonneg (norm_nonneg _) (prod_pow_nonneg hρ β))
+      (mul_le_mul (hf.1 α) (hg.1 β)
+        (mul_nonneg (norm_nonneg _) (prod_pow_nonneg (fun i _ ↦ zero_le_one.trans (hρ i)) β))
         zero_le_one).trans_eq (one_mul 1),
       tendsto_norm_mvMahlerCoeff_mul_mul_prod_pow hρ hf.2 hg.2⟩
   one_mem' := by
-    have h1 : ⇑(1 : C(ι → ℤ_[p], R)) = fun _ ↦ 1 := rfl
+    have h1 : ⇑(1 : C(ι → ℤ_[p], R)) = fun _ ↦ 1 := FunLike.coe_one
     refine ⟨fun α ↦ ?_, h1 ▸ tendsto_norm_mvMahlerCoeff_mul_prod_pow_of_eq_zero 0 fun α hα ↦ by
       simp [hα]⟩
     rcases eq_or_ne α 0 with rfl | hα
@@ -389,7 +385,7 @@ def integralBinomialAnalyticSubring (ρ : ι → ℝ) (hρ : ∀ i, 1 ≤ ρ i) 
       rw [FunLike.coe_neg, ← neg_one_zsmul, mvMahlerCoeff_smul, neg_one_zsmul, norm_neg]
     simpa only [Set.mem_ofPred_eq, h] using hf
 
-variable {ρ : ι → ℝ} {hρ : ∀ i, 1 ≤ ρ i}
+variable {ρ σ : ι → ℝ} {hρ : ∀ i, 1 ≤ ρ i} {hσ : ∀ i, 1 ≤ σ i}
 
 @[simp]
 theorem mem_integralBinomialAnalyticSubring {f : C(ι → ℤ_[p], R)} :
@@ -397,6 +393,18 @@ theorem mem_integralBinomialAnalyticSubring {f : C(ι → ℤ_[p], R)} :
       (∀ α, ‖mvMahlerCoeff f α‖ * ∏ i, ρ i ^ α i ≤ 1) ∧
         Tendsto (fun α ↦ ‖mvMahlerCoeff f α‖ * ∏ i, ρ i ^ α i) cofinite (𝓝 0) :=
   Iff.rfl
+
+/-- The integral binomial-analytic condition becomes stronger as the radii grow. -/
+theorem integralBinomialAnalyticSubring_anti (h : ρ ≤ σ) :
+    integralBinomialAnalyticSubring p R σ hσ ≤ integralBinomialAnalyticSubring p R ρ hρ := by
+  intro f hf
+  have hle (α : ι → ℕ) : ‖mvMahlerCoeff f α‖ * ∏ i, ρ i ^ α i ≤
+      ‖mvMahlerCoeff f α‖ * ∏ i, σ i ^ α i :=
+    mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀
+      (fun i _ ↦ pow_nonneg (zero_le_one.trans (hρ i)) _)
+      fun i _ ↦ pow_le_pow_left₀ (zero_le_one.trans (hρ i)) (h i) _) (norm_nonneg _)
+  exact ⟨fun α ↦ (hle α).trans (hf.1 α), squeeze_zero (fun α ↦ mul_nonneg (norm_nonneg _)
+    (prod_pow_nonneg (fun i _ ↦ zero_le_one.trans (hρ i)) α)) hle hf.2⟩
 
 /-- Integral binomial-analytic functions are stable under multiplication by constants of norm at
 most `1`. -/
@@ -407,15 +415,24 @@ theorem smul_mem_integralBinomialAnalyticSubring {c : R} (hc : ‖c‖ ≤ 1)
       ‖mvMahlerCoeff f α‖ * ∏ i, ρ i ^ α i := by
     rw [FunLike.coe_smul, mvMahlerCoeff_smul, smul_eq_mul]
     exact mul_le_mul_of_nonneg_right ((norm_mul_le _ _).trans
-      (mul_le_of_le_one_left (norm_nonneg _) hc)) (prod_pow_nonneg hρ α)
+      (mul_le_of_le_one_left (norm_nonneg _) hc))
+      (prod_pow_nonneg (fun i _ ↦ zero_le_one.trans (hρ i)) α)
   exact ⟨fun α ↦ (h α).trans (hf.1 α), squeeze_zero
-    (fun α ↦ mul_nonneg (norm_nonneg _) (prod_pow_nonneg hρ α)) h hf.2⟩
+    (fun α ↦ mul_nonneg (norm_nonneg _) (prod_pow_nonneg (fun i _ ↦ zero_le_one.trans (hρ i)) α))
+    h hf.2⟩
 
 /-- Integral binomial-analytic functions take values in the closed unit ball. -/
 theorem norm_le_one_of_mem_integralBinomialAnalyticSubring {f : C(ι → ℤ_[p], R)}
     (hf : f ∈ integralBinomialAnalyticSubring p R ρ hρ) : ‖f‖ ≤ 1 :=
   norm_le_of_forall_norm_mvMahlerCoeff_le fun α ↦ (le_mul_of_one_le_right
     (norm_nonneg _) (one_le_prod₀ fun i _ ↦ one_le_pow₀ (hρ i))).trans (hf.1 α)
+
+/-- The integral binomial-analytic functions of radius `ρ` are binomial-analytic of radius `ρ`,
+as a subring of the `𝕜`-algebra of binomial-analytic functions for any commutative ring `𝕜`. -/
+theorem integralBinomialAnalyticSubring_le_binomialAnalyticSubalgebra_toSubring {𝕜 : Type*}
+    [CommRing 𝕜] [Algebra 𝕜 R] (hρ : ∀ i, 1 ≤ ρ i) :
+    integralBinomialAnalyticSubring p R ρ hρ ≤ (binomialAnalyticSubalgebra p 𝕜 R ρ hρ).toSubring :=
+  fun _ hf ↦ hf.2
 
 variable [Module ℤ_[p] R] [IsBoundedSMul ℤ_[p] R]
 
@@ -432,12 +449,5 @@ theorem mvMahlerTerm_mem_integralBinomialAnalyticSubring_iff (a : R) (α : ι �
   · simp [mvMahlerCoeff_mvMahlerTerm, hγ]
 
 end Subring
-
-/-- Over a commutative ring, the integral binomial-analytic functions of radius `ρ` are
-binomial-analytic of radius `ρ`. -/
-theorem integralBinomialAnalyticSubring_le_toSubring {Λ : Type*} [NormedCommRing Λ]
-    [NormOneClass Λ] [IsUltrametricDist Λ] {ρ : ι → ℝ} (hρ : ∀ i, 1 ≤ ρ i) :
-    integralBinomialAnalyticSubring p Λ ρ hρ ≤ (binomialAnalyticSubalgebra p Λ ρ hρ).toSubring :=
-  fun _ hf ↦ hf.2
 
 end TauCeti.PadicInt

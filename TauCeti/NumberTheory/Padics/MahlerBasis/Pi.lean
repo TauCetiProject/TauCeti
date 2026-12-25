@@ -186,12 +186,8 @@ theorem mvMahlerCoeff_const (c : E) (α : ι → ℕ) :
   · simp [hα]
   obtain ⟨i, hi⟩ : ∃ i, α i ≠ 0 := by simpa [funext_iff] using hα
   obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hi
-  have h0 (m : ℕ) : Δ_[Pi.single i (1 : ℤ_[p])]^[m] (fun _ : ι → ℤ_[p] ↦ (0 : E)) = 0 := by
-    induction m with
-    | zero => rfl
-    | succ m ih => rw [iterate_succ_apply, fwdDiff_const, ih]
   rw [mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter _ α i, hn, iterate_succ_apply, fwdDiff_const,
-    h0]
+    iterate_fixed (fwdDiff_const _ 0)]
   simp [mvMahlerCoeff_def]
 
 /-- **Gregory–Newton formula** in several variables: the value of `f` at a natural point `n` is
