@@ -58,8 +58,6 @@ the spherical Bessel functions. The operator `z⁻¹ d/dz` is written
   (DLMF 10.6.7).
 * `Complex.hasDerivAt_cpow_mul_besselJ`, `Complex.hasDerivAt_cpow_neg_mul_besselJ`: the
   derivatives of `z^ν J_ν(z)` and `z^{−ν} J_ν(z)`.
-* `ContinuousAt.besselJ`: `y ↦ J_ν(g y)` is continuous where `g` is continuous with values in the
-  slit plane.
 * `Complex.analyticAt_uncurry_besselJ`, `Complex.differentiable_besselJ_left`: `J_ν(z)` is jointly
   analytic in `(ν, z)` for `z` in the slit plane, and entire in `ν` for every `z ≠ 0`.
 * `Complex.analyticOnNhd_deriv_besselJ_left`: `∂J_ν(z)/∂ν` is holomorphic in `z` on the slit plane.
@@ -344,14 +342,7 @@ theorem iterate_inv_mul_deriv_cpow_neg_mul_besselJ (ν : ℂ) (k : ℕ) {z : ℂ
       cpow_sub (-(ν + k)) 1 (slitPlane_ne_zero hz), cpow_one, pow_succ]
     ring
 
-/-! ### Continuity and dependence on the order -/
-
-/-- If `g` is continuous at `x` and `g x` lies in the slit plane, then `y ↦ J_ν(g y)` is
-continuous at `x`. -/
-theorem _root_.ContinuousAt.besselJ {X : Type*} [TopologicalSpace X] {g : X → ℂ} {x : X}
-    (hg : ContinuousAt g x) (ν : ℂ) (hx : g x ∈ Complex.slitPlane) :
-    ContinuousAt (fun y ↦ Complex.besselJ ν (g y)) x :=
-  (Complex.analyticAt_besselJ ν hx).continuousAt.comp hg
+/-! ### Dependence on the order -/
 
 /-- `J_ν(z)` is jointly analytic in the order `ν` and the argument `z`, for `z` in the slit
 plane. -/

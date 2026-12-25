@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Bound
-import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
-import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
+import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 
 /-!
 # The Parseval relation for the Hankel transform
@@ -47,21 +46,14 @@ private theorem integrable_mul_besselJ_mul_mul_mul
     Integrable (Function.uncurry fun r k : ℝ ↦ f r * g k * besselJ ν (k * r) * k * r)
       ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) := by
   have hs : MeasurableSet (Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ)) := measurableSet_Ioi.prod measurableSet_Ioi
-  have hK : ContinuousOn (fun z : ℝ × ℝ ↦ besselJ ν (z.2 * z.1) * (√(z.2 * z.1) : ℂ))
-      (Ioi 0 ×ˢ Ioi 0) := fun z hz ↦
-    (((((continuous_ofReal.comp continuous_snd).mul
-      (continuous_ofReal.comp continuous_fst)).continuousAt).besselJ ν
-        (ofReal_mul_mem_slitPlane hz.2 (ofReal_mem_slitPlane.2 hz.1))).mul (continuous_ofReal.comp
-          (Real.continuous_sqrt.comp (continuous_snd.mul continuous_fst))).continuousAt
-      ).continuousWithinAt
   have hmem : ∀ᵐ z ∂(volume.restrict (Ioi (0 : ℝ))).prod (volume.restrict (Ioi 0)),
       z ∈ Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ) := by
     rw [Measure.prod_restrict]
     exact ae_restrict_mem hs
   have hmeas : AEStronglyMeasurable (fun z : ℝ × ℝ ↦ besselJ ν (z.2 * z.1) * (√(z.2 * z.1) : ℂ))
-      ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) := by
-    rw [Measure.prod_restrict, ← Measure.volume_eq_prod]
-    exact hK.aestronglyMeasurable hs
+      ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) :=
+    (by fun_prop : Measurable fun z : ℝ × ℝ ↦
+      besselJ ν (z.2 * z.1) * (√(z.2 * z.1) : ℂ)).aestronglyMeasurable
   refine ((hf.mul_prod hg).mul_bdd (c := A) hmeas ?_).congr ?_
   · filter_upwards [hmem] with z hz
     have h := hA (z.2 * z.1) (mul_pos hz.2 hz.1)
