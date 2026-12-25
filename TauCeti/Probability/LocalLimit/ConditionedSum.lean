@@ -12,7 +12,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Domination
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.Independence.ConditionedSum
-import TauCeti.Probability.LocalLimit.Lattice
+import TauCeti.Probability.LocalLimit.Lattice.Basic
 
 /-!
 # The Gaussian limit of the likelihood ratio of a conditioned walk

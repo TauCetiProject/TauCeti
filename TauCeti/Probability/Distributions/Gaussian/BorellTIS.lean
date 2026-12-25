@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.SubGaussian
-import TauCeti.Analysis.Matrix.Sqrt
-import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
-import TauCeti.Probability.Concentration.Poincare.Herbst
+import TauCeti.Probability.Distributions.Gaussian.SupLipschitz
 import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
@@ -32,14 +30,9 @@ has a sub-Gaussian moment generating function with variance proxy `σ²`
 the negation (`ProbabilityTheory.HasSubgaussianMGF.neg`), the same statement bounds the lower
 tail.
 
-As in Adler and Taylor, the statement reduces to the concentration of Lipschitz functions of
-a standard Gaussian vector. The law of `X` is the image of the standard Gaussian under
-`z ↦ m + √S z`, and the `i`th coordinate of `m + √S z` is `m_i + ⟪√S eᵢ, z⟫` with
-`‖√S eᵢ‖² = (√S √S)_ii = S_ii`. So `z ↦ max_i (m + √S z)_i` is `σ`-Lipschitz, and Herbst's
-argument under the Gaussian logarithmic Sobolev inequality with constant `1`
-(`MeasureTheory.Measure.LogSobolevInequality.hasSubgaussianMGF_of_lipschitzWith` and
-`TauCeti.Probability.logSobolevInequality_stdGaussian`) makes it sub-Gaussian about its mean
-with variance proxy `σ²`.
+The maximum of the coordinates is `1`-Lipschitz for the sup norm, so this is a case of the
+concentration of such functions of a Gaussian vector
+(`LipschitzWith.hasSubgaussianMGF_multivariateGaussian_sub_integral`).
 
 No positive semidefiniteness is assumed: when `S` is not positive semidefinite, Mathlib's
 `multivariateGaussian m S` is the Dirac mass at `m` and the centred maximum vanishes, so the
@@ -63,37 +56,6 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {m : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ}
 
-/-- The maximum of the coordinates of `m + √S z` is a Lipschitz function of `z`, with constant
-the square root of the largest diagonal entry of `S`. -/
-private theorem lipschitzWith_sup'_add_toEuclideanCLM_sqrt [Nonempty ι] (m : EuclideanSpace ℝ ι)
-    (S : Matrix ι ι ℝ) :
-    LipschitzWith (NNReal.sqrt (⨆ j, S j j).toNNReal) fun z ↦
-      univ.sup' univ_nonempty fun i ↦ (m + toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt S) z) i := by
-  set A := toEuclideanCLM (n := ι) (𝕜 := ℝ) (CFC.sqrt S)
-  have hA : IsSelfAdjoint A := (CFC.sqrt_nonneg S).isSelfAdjoint.map _
-  -- The `i`th coordinate of `m + A z` is `m i + ⟪A eᵢ, z⟫`.
-  have hcoord (i : ι) (z : EuclideanSpace ℝ ι) :
-      (m + A z) i = m i + inner ℝ (A (EuclideanSpace.single i 1)) z := by
-    rw [← ContinuousLinearMap.adjoint_inner_right, hA.adjoint_eq,
-      EuclideanSpace.inner_single_left]
-    simp
-  have hlip (i : ι) : LipschitzWith ‖A (EuclideanSpace.single i 1)‖₊ fun z ↦ (m + A z) i := by
-    refine LipschitzWith.of_dist_le_mul fun z w ↦ ?_
-    rw [hcoord, hcoord, Real.dist_eq, add_sub_add_left_eq_sub, ← inner_sub_right, dist_eq_norm,
-      coe_nnNorm]
-    exact abs_real_inner_le_norm _ _
-  refine (lipschitzWith_finset_sup'_apply univ_nonempty fun i _ ↦ hlip i).weaken ?_
-  refine Finset.sup_le fun i _ ↦ NNReal.le_sqrt_iff_sq_le.2 ?_
-  rw [← NNReal.coe_le_coe, NNReal.coe_pow, coe_nnNorm]
-  -- `‖√S eᵢ‖² = (√S √S)ᵢᵢ`, which is `S i i` when `0 ≤ S` and `0` otherwise, since then `√S = 0`.
-  have hnorm := norm_sq_toEuclideanCLM_sqrt_single S i
-  rw [RCLike.ofReal_real_eq_id, id_eq] at hnorm
-  rw [hnorm]
-  by_cases hS : 0 ≤ S
-  · rw [CFC.sqrt_mul_sqrt_self S hS]
-    exact (le_ciSup (Finite.bddAbove_range fun j ↦ S j j) i).trans (Real.le_coe_toNNReal _)
-  · simp [CFC.sqrt_of_not_nonneg hS]
-
 /-- **Gaussian concentration of the maximum of a Gaussian vector.** For a Gaussian vector with
 mean `m` and covariance matrix `S`, the maximum of the coordinates minus its mean has a
 sub-Gaussian moment generating function with variance proxy the largest variance
@@ -104,28 +66,11 @@ theorem hasSubgaussianMGF_sup'_sub_integral_multivariateGaussian [Nonempty ι] :
       (fun x ↦ univ.sup' univ_nonempty (fun i ↦ x i) -
         ∫ y, univ.sup' univ_nonempty (fun i ↦ y i) ∂multivariateGaussian m S)
       (⨆ i, S i i).toNNReal (multivariateGaussian m S) := by
-  set F : EuclideanSpace ℝ ι → ℝ := fun x ↦ univ.sup' univ_nonempty fun i ↦ x i
-  set φ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι :=
-    fun z ↦ m + toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt S) z
-  have hφ : Measurable φ := by fun_prop
-  have hF : Continuous F := by fun_prop
-  have hμ : multivariateGaussian m S = (stdGaussian (EuclideanSpace ℝ ι)).map φ := by
-    rw [multivariateGaussian]
-  -- Herbst's argument for the Lipschitz function `F ∘ φ` of the standard Gaussian.
-  have hG := (logSobolevInequality_stdGaussian
-    (EuclideanSpace ℝ ι)).hasSubgaussianMGF_of_lipschitzWith
-      (lipschitzWith_sup'_add_toEuclideanCLM_sqrt m S)
-  rw [Real.toNNReal_one, one_mul, NNReal.sq_sqrt] at hG
-  -- Transport the bound along `φ`.
-  have hint : ∫ y, F y ∂multivariateGaussian m S =
-      ∫ z, F (φ z) ∂stdGaussian (EuclideanSpace ℝ ι) := by
-    rw [hμ, integral_map hφ.aemeasurable hF.aestronglyMeasurable]
-  have hX : Measurable fun x ↦ F x - ∫ y, F y ∂multivariateGaussian m S :=
-    hF.measurable.sub_const _
-  have hXφ := (HasSubgaussianMGF.id_map_iff (hX.comp hφ).aemeasurable).2
-    (by simpa only [Function.comp_def, hint] using hG)
-  rw [← Measure.map_map hX hφ, ← hμ] at hXφ
-  exact (HasSubgaussianMGF.id_map_iff hX.aemeasurable).1 hXφ
+  have hmax : LipschitzWith 1 fun x : ι → ℝ ↦ univ.sup' univ_nonempty x :=
+    (lipschitzWith_finset_sup'_apply univ_nonempty fun i _ ↦ LipschitzWith.eval i).weaken
+      (Finset.sup_le fun _ _ ↦ le_rfl)
+  simpa only [one_pow, one_mul] using hmax.hasSubgaussianMGF_multivariateGaussian_sub_integral m
+    fun i ↦ (le_ciSup (Finite.bddAbove_range fun j ↦ S j j) i).trans (Real.le_coe_toNNReal _)
 
 /-- **The Borell–TIS inequality for Gaussian vectors** (Adler–Taylor, Lemma 2.1.6 and the proof
 of Theorem 2.1.1). For a Gaussian vector with mean `m` and covariance matrix `S`, the maximum of
