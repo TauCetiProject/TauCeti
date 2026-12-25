@@ -147,8 +147,9 @@ theorem lusztigF_quantumDividedPower_smul (n : ℕ) :
       quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hw hew hF (by omega)]
 
 /-- `lusztigE` kills the vectors killed by `Eᵢ`. -/
-theorem lusztigE_eq_zero_of_e_smul_eq_zero : lusztigE D q M i hM hgen u = 0 :=
-  stringLift_apply_of_e_smul_eq_zero _ hM hgen (g := 0) (fun _ => ite_eq_left rfl) he
+theorem lusztigE_eq_zero_of_e_smul_eq_zero : lusztigE D q M i hM hgen u = 0 := by
+  rw [lusztigE, stringLift_apply_of_e_smul_eq_zero _ hM hgen (g := 0)
+    (fun _ => ite_eq_left rfl) he, LinearMap.zero_apply]
 
 /-- `kashiwaraF (fᵢ^(n) u) = fᵢ^(n+1) u` if `Eᵢ u = 0`. For `u ∈ M_λ` and `n > ⟨λ, hᵢ⟩` both
 sides are `0`. -/
@@ -169,8 +170,9 @@ theorem kashiwaraF_quantumDividedPower_smul (n : ℕ) :
       smul_zero, smul_zero]
 
 /-- `kashiwaraE` kills the vectors killed by `Eᵢ`. -/
-theorem kashiwaraE_eq_zero_of_e_smul_eq_zero : kashiwaraE D q M i hM hgen u = 0 :=
-  stringLift_apply_of_e_smul_eq_zero _ hM hgen (g := 0) (fun _ => ite_eq_left rfl) he
+theorem kashiwaraE_eq_zero_of_e_smul_eq_zero : kashiwaraE D q M i hM hgen u = 0 := by
+  rw [kashiwaraE, stringLift_apply_of_e_smul_eq_zero _ hM hgen (g := 0)
+    (fun _ => ite_eq_left rfl) he, LinearMap.zero_apply]
 
 end Kernel
 
@@ -407,26 +409,30 @@ variable {N : Type*} [AddCommGroup N] [Module K N] [Module (QuantizedEnvelopingA
 
 /-- `lusztigF` commutes with `U`-linear maps. -/
 theorem map_lusztigF :
-    g (lusztigF D q M i hM hgen u) = lusztigF D q N i hN hgen (g u) :=
-  map_stringLift _ hM hgen _ hN g (g.restrictScalars K)
+    g (lusztigF D q M i hM hgen u) = lusztigF D q N i hN hgen (g u) := by
+  rw [lusztigF, lusztigF, ← LinearMap.restrictScalars_apply K g]
+  exact map_stringLift _ hM hgen _ hN g (g.restrictScalars K)
     (fun _ _ _ => by simp [-map_quantumDividedPower]) u
 
 /-- `lusztigE` commutes with `U`-linear maps. -/
 theorem map_lusztigE :
-    g (lusztigE D q M i hM hgen u) = lusztigE D q N i hN hgen (g u) :=
-  map_stringLift _ hM hgen _ hN g (g.restrictScalars K)
+    g (lusztigE D q M i hM hgen u) = lusztigE D q N i hN hgen (g u) := by
+  rw [lusztigE, lusztigE, ← LinearMap.restrictScalars_apply K g]
+  exact map_stringLift _ hM hgen _ hN g (g.restrictScalars K)
     (fun _ n _ => by split_ifs <;> simp [-map_quantumDividedPower]) u
 
 /-- `kashiwaraF` commutes with `U`-linear maps. -/
 theorem map_kashiwaraF :
-    g (kashiwaraF D q M i hM hgen u) = kashiwaraF D q N i hN hgen (g u) :=
-  map_stringLift _ hM hgen _ hN g (g.restrictScalars K)
+    g (kashiwaraF D q M i hM hgen u) = kashiwaraF D q N i hN hgen (g u) := by
+  rw [kashiwaraF, kashiwaraF, ← LinearMap.restrictScalars_apply K g]
+  exact map_stringLift _ hM hgen _ hN g (g.restrictScalars K)
     (fun _ _ _ => by simp [-map_quantumDividedPower]) u
 
 /-- `kashiwaraE` commutes with `U`-linear maps. -/
 theorem map_kashiwaraE :
-    g (kashiwaraE D q M i hM hgen u) = kashiwaraE D q N i hN hgen (g u) :=
-  map_stringLift _ hM hgen _ hN g (g.restrictScalars K)
+    g (kashiwaraE D q M i hM hgen u) = kashiwaraE D q N i hN hgen (g u) := by
+  rw [kashiwaraE, kashiwaraE, ← LinearMap.restrictScalars_apply K g]
+  exact map_stringLift _ hM hgen _ hN g (g.restrictScalars K)
     (fun _ n _ => by split_ifs <;> simp [-map_quantumDividedPower]) u
 
 end Hom

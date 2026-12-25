@@ -273,8 +273,8 @@ theorem quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero
     (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0)
     (hF : ∃ N : ℕ, f D q i ^ N • m = 0) {n : ℕ} (hn : D.pairing lam (D.coroot i) < n) (c : K) :
     quantumDividedPower c (f D q i) n • m = 0 := by
-  rw [quantumDividedPower_def, smul_assoc, pow_smul_eq_zero_of_le (by omega)
-    (f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen hm he hF), smul_zero]
+  exact quantumDividedPower_smul_eq_zero_of_le
+    (f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen hm he hF) (by omega) c
 
 /-- For generic `qᵢ`, a vector `m ∈ M_λ` with `⟨λ, hᵢ⟩ < 0` and `Eᵢm = 0`, on which `Fᵢ` is
 nilpotent, is zero. -/
