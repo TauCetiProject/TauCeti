@@ -27,6 +27,8 @@ of `s`.
   finite set `s` have `#s` elements.
 * `OrderIso.card_eq_of_finpartition`: nonempty finite sets with isomorphic partition lattices have
   the same number of elements.
+* `Finpartition.subsingleton_of_card_le_one`: a finite set with at most one element has a single
+  partition, so the empty set and a point have isomorphic partition lattices.
 
 ## References
 
@@ -38,6 +40,11 @@ public section
 open Finset
 
 variable {α β : Type*} [DecidableEq α] [DecidableEq β] {s : Finset α} {t : Finset β}
+
+/-- A finite set with at most one element has a single partition. -/
+theorem Finpartition.subsingleton_of_card_le_one (hs : #s ≤ 1) : Subsingleton (Finpartition s) :=
+  subsingleton_of_forall_eq ⊥ fun P => Finpartition.eq_bot_iff_forall_card_eq_one.2 fun _ hB =>
+    ((card_le_card (P.le hB)).trans hs).antisymm (card_pos.2 (P.nonempty_of_mem_parts hB))
 
 /-- A partition covering `P` has one part fewer than `P`: it merges two parts of `P`. -/
 private theorem CovBy.card_parts_add_one {P Q : Finpartition s} (h : P ⋖ Q) :

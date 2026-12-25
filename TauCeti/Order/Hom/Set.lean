@@ -30,6 +30,9 @@ the forward direction only.
 `OrderIso.subtypeEquiv` restricts an order isomorphism to subtypes with corresponding predicates. It
 applies to the intervals of partial orders, where `OrderIso.Iic` and its companions need lattices.
 
+For a predicate `p` that holds above an element `x` of `Subtype p`, the elements of `Subtype p`
+above `x` are all the elements above `x` in the ambient order (`OrderIso.iciSubtype`).
+
 Two subsingleton sets, both empty or both nonempty, are order isomorphic
 (`Set.Subsingleton.nonempty_orderIso`).
 
@@ -87,6 +90,27 @@ underlying element. -/
 @[simp]
 theorem subtypeEquiv_symm_apply_coe (e : α ≃o β) (h : ∀ a, p a ↔ q (e a)) (b : {b // q b}) :
     ((e.subtypeEquiv h).symm b : α) = e.symm b :=
+  (rfl)
+
+variable {γ : Type*} [Preorder γ] {p : γ → Prop}
+
+/-- If `p` holds for every element above an element `x` of `Subtype p`, then the elements of
+`Subtype p` above `x` are all the elements above `x` in the ambient order. -/
+def iciSubtype (x : Subtype p) (h : ∀ y, x.val ≤ y → p y) : Set.Ici x ≃o Set.Ici x.val where
+  toFun y := ⟨y.val.val, y.property⟩
+  invFun y := ⟨⟨y.val, h y.val y.property⟩, y.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_rel_iff' := Iff.rfl
+
+@[simp]
+theorem iciSubtype_apply_coe (x : Subtype p) (h : ∀ y, x.val ≤ y → p y) (y : Set.Ici x) :
+    (iciSubtype x h y : γ) = y.val.val :=
+  (rfl)
+
+@[simp]
+theorem iciSubtype_symm_apply_coe (x : Subtype p) (h : ∀ y, x.val ≤ y → p y)
+    (y : Set.Ici x.val) : (((iciSubtype x h).symm y : Subtype p) : γ) = y :=
   (rfl)
 
 end Subtype

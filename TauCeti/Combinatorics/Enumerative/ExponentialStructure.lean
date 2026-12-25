@@ -173,12 +173,7 @@ theorem exists_finpartition_orderIso (hQ : IsExponentialStructure Q) (hρ : IsMi
       left_inv _ := rfl
       right_inv _ := rfl
       map_rel_iff' := Iff.rfl }
-  let j : Set.Ici π ≃o Set.Ici π' :=
-    { toFun x := ⟨⟨x.val, hρπ.trans x.property⟩, x.property⟩
-      invFun x := ⟨x.val.val, x.property⟩
-      left_inv _ := rfl
-      right_inv _ := rfl
-      map_rel_iff' := Iff.rfl }
+  let j : Set.Ici π ≃o Set.Ici π' := (OrderIso.iciSubtype π' fun _ h => hρπ.trans h).symm
   exact ⟨e π', ⟨(i.trans (e.subtypeEquiv fun _ => e.le_iff_le.symm)).trans f⟩,
     ⟨(j.trans (e.subtypeEquiv fun _ => e.le_iff_le.symm)).trans g⟩⟩
 
