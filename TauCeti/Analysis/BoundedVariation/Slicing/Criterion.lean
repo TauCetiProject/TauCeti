@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.BoundedVariation.DeGiorgi
 public import TauCeti.Analysis.BoundedVariation.Slicing.Converse
 public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
-import TauCeti.Analysis.BoundedVariation.LowerDensityEstimates
+import TauCeti.Analysis.BoundedVariation.EssentialBoundary
 import TauCeti.Analysis.BoundedVariation.OneDimensional.EssentialBoundary
 import TauCeti.MeasureTheory.Covering.EssentialBoundary.LineSection
 import TauCeti.MeasureTheory.Function.Coarea.LineSection
@@ -46,9 +46,8 @@ are infinitely many). Integrating over the hyperplane, the projection bound
 `∫ P(s_y; Ω_y) dy ≤ 2ⁿ⁻¹ Hⁿ⁻¹(∂ᵉs ∩ Ω)`
 (`TauCeti.lintegral_perimeter_lineSection_le_euclideanHausdorffMeasure`), and the converse
 slicing inequality `TauCeti.perimeter_le_sum_lintegral_perimeter_lineSection`, applied along an
-orthonormal basis, sums these bounds. In dimension `n ≤ 1` the factor `n 2ⁿ⁻¹` is at most `1`;
-in dimension `n ≥ 2` the sharp bound follows from the criterion, De Giorgi's theorem
-`TauCeti.perimeter_eq_euclideanHausdorffMeasure_reducedBoundary` and the inclusion
+orthonormal basis, sums these bounds. The sharp bound follows from the criterion, De Giorgi's
+theorem `TauCeti.perimeter_eq_euclideanHausdorffMeasure_reducedBoundary` and the inclusion
 `TauCeti.reducedBoundary_subset_essentialBoundary`.
 
 ## References
@@ -141,11 +140,6 @@ null-measurable set `s` in a real inner product space of any dimension `n` has
 theorem perimeter_le_euclideanHausdorffMeasure_essentialBoundary_inter (Ω : Opens E)
     (hs : NullMeasurableSet s volume) :
     perimeter volume Ω s ≤ μHE[finrank ℝ E - 1] (essentialBoundary volume s ∩ Ω) := by
-  rcases le_or_gt (finrank ℝ E) 1 with h1 | hn
-  · refine (perimeter_le_mul_euclideanHausdorffMeasure_essentialBoundary_inter hs Ω).trans
-      (mul_le_of_le_one_left zero_le ?_)
-    obtain h | h : finrank ℝ E = 0 ∨ finrank ℝ E = 1 := by omega
-    all_goals simp [h]
   by_cases hM : μHE[finrank ℝ E - 1] (essentialBoundary volume s ∩ Ω) = ∞
   · rw [hM]
     exact le_top
@@ -157,7 +151,6 @@ theorem perimeter_le_euclideanHausdorffMeasure_essentialBoundary_inter (Ω : Ope
         hK hKΩ
   rw [perimeter_eq_euclideanHausdorffMeasure_reducedBoundary
     (locallyIntegrableOn_indicator_const (hs.mono Measure.restrict_le_self) 1) hfin]
-  exact measure_mono (subset_inter (reducedBoundary_subset_essentialBoundary_of_two_le_finrank hn)
-    reducedBoundary_subset)
+  exact measure_mono (subset_inter reducedBoundary_subset_essentialBoundary reducedBoundary_subset)
 
 end TauCeti
