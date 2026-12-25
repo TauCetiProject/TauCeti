@@ -90,6 +90,11 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
   eigenvalues of `ad (2ρ^∨)` are even integers.
 * `TauCeti.mem_eigenspace_ad_twoWeylVector_flip_of_mem_rootSpace`: a root vector of `γ` is an
   eigenvector of `ad (2ρ^∨)` with eigenvalue `2 ht(γ)`.
+* `TauCeti.eigenspace_ad_twoWeylVector_flip_zero` and
+  `TauCeti.eigenspace_ad_twoWeylVector_flip_two_mul_eq_rootSpaceSpan`: the eigenspace of
+  `ad (2ρ^∨)` at `0` is `H`, and for `k ≠ 0` the one at `2k` is the span of the root spaces of the
+  roots of height `k`; its dimension is the number of these roots
+  (`TauCeti.finrank_eigenspace_ad_twoWeylVector_flip_two_mul`).
 * `TauCeti.isSl2Triple_twoWeylVector_flip_sum`: the principal `sl₂` triple built from simple root
   vectors.
 * `TauCeti.exists_mem_negativeNilradical_isSl2Triple_twoWeylVector_flip` and
@@ -213,6 +218,49 @@ theorem eigenspace_ad_twoWeylVector_flip_eq_bot {μ : K} (hμ : ∀ n : ℤ, μ 
   rw [genWeightSpaceOf_eq_iSup_genWeightSpace, hbot] at hy'
   simpa using hy'
 
+/-- **The nonzero principal degrees are spanned by root spaces.** For `k ≠ 0`, the eigenspace of
+`ad (2ρ^∨)` at `2k` is the span of the root spaces of the roots of height `k`. -/
+theorem eigenspace_ad_twoWeylVector_flip_two_mul_eq_rootSpaceSpan {k : ℤ} (hk : k ≠ 0) :
+    (ad K L ((twoWeylVector (rootSystem H).flip b.flip : H) : L)).eigenspace ((2 * k : ℤ) : K) =
+      (rootSpaceSpan H {γ : H.root | b.height γ = k}).toSubmodule := by
+  refine le_antisymm (fun y hy ↦ ?_) fun y hy ↦ ?_
+  · have hy' : y ∈ genWeightSpaceOf L ((2 * k : ℤ) : K)
+        (twoWeylVector (rootSystem H).flip b.flip) := by
+      rw [mem_genWeightSpaceOf]
+      refine ⟨1, ?_⟩
+      rw [Module.End.mem_eigenspace_iff, ad_apply] at hy
+      simp [hy]
+    rw [genWeightSpaceOf_eq_iSup_genWeightSpace] at hy'
+    refine (iSup₂_le fun χ hχ ↦ ?_ : _ ≤ rootSpaceSpan H {γ : H.root | b.height γ = k}) hy'
+    -- a weight with the value `2k ≠ 0` at `2ρ^∨` is a root, of height `k`
+    have hχ0 : ¬ χ.IsZero := fun h0 ↦ hk <| by simpa [h0.eq, eq_comm] using hχ
+    have h := root_apply_twoWeylVector_flip_eq_two_mul_height b
+      ⟨χ, by simpa [LieSubalgebra.root] using hχ0⟩
+    refine rootSpace_le_rootSpaceSpan (α := ⟨χ, by simpa [LieSubalgebra.root] using hχ0⟩) ?_
+    rw [hχ] at h
+    simpa using h.symm
+  · rw [LieSubmodule.mem_toSubmodule, rootSpaceSpan_eq_iSup] at hy
+    refine LieSubmodule.iSup_induction _ (motive := (· ∈ _)) hy (fun γ z hz ↦ ?_) (zero_mem _)
+      fun _ _ ↦ add_mem
+    have hγ : b.height (γ : H.root) = k := γ.property
+    simpa only [hγ] using mem_eigenspace_ad_twoWeylVector_flip_of_mem_rootSpace b hz
+
+/-- **The dimension of a nonzero principal degree.** For `k ≠ 0`, the eigenspace of `ad (2ρ^∨)` at
+`2k` has dimension the number of roots of height `k`. -/
+theorem finrank_eigenspace_ad_twoWeylVector_flip_two_mul {k : ℤ} (hk : k ≠ 0) :
+    finrank K ((ad K L ((twoWeylVector (rootSystem H).flip b.flip : H) : L)).eigenspace
+      ((2 * k : ℤ) : K)) = Nat.card {γ : H.root // b.height γ = k} := by
+  rw [eigenspace_ad_twoWeylVector_flip_two_mul_eq_rootSpaceSpan b hk,
+    LieSubmodule.finrank_toSubmodule, finrank_rootSpaceSpan, ← Nat.card_coe_set_eq,
+    Set.coe_ofPred]
+
+/-- **The Cartan subalgebra is the part of principal degree zero.** -/
+theorem eigenspace_ad_twoWeylVector_flip_zero :
+    (ad K L ((twoWeylVector (rootSystem H).flip b.flip : H) : L)).eigenspace 0 =
+      H.toSubmodule := by
+  rw [Module.End.eigenspace_zero, H.ker_ad_eq_toSubmodule_of_forall_root_apply_ne_zero
+    fun α hα ↦ root_apply_twoWeylVector_flip_ne_zero b ⟨α, hα⟩]
+
 /-- **The Borel subalgebra is the part of nonnegative principal degree.** The Borel subalgebra
 `𝔟 = H + n⁺` is the sum of the eigenspaces of `ad (2ρ^∨)` at the nonnegative integers. -/
 theorem iSup_eigenspace_ad_twoWeylVector_flip_nonneg_eq_borelSubalgebra :
@@ -221,8 +269,7 @@ theorem iSup_eigenspace_ad_twoWeylVector_flip_nonneg_eq_borelSubalgebra :
         (borelSubalgebra H b).toSubmodule := by
   rw [borelSubalgebra_toSubmodule,
     ← iSup_eigenspace_ad_twoWeylVector_flip_pos_eq_positiveNilradical,
-    ← H.ker_ad_eq_toSubmodule_of_forall_root_apply_ne_zero
-      fun α hα ↦ root_apply_twoWeylVector_flip_ne_zero b ⟨α, hα⟩, ← Module.End.eigenspace_zero]
+    ← eigenspace_ad_twoWeylVector_flip_zero b]
   simp only [le_iff_eq_or_lt, iSup_or, iSup_sup_eq, iSup_iSup_eq_right, Int.cast_zero]
 
 /-! ### The principal triple -/
@@ -330,9 +377,7 @@ theorem finrank_range_ad_e_add_finrank_cartan
     have := Int.cast_injective this
     omega
   have h := t.finrank_range_ad_e_add_finrank_eigenspace_zero_add_finrank_eigenspace_one (K := K)
-  -- no root vanishes at `2ρ^∨`, so its centralizer is `H`
-  rwa [Module.End.eigenspace_zero, H.ker_ad_eq_toSubmodule_of_forall_root_apply_ne_zero
-      fun α hα ↦ TauCeti.root_apply_twoWeylVector_flip_ne_zero b ⟨α, hα⟩,
+  rwa [TauCeti.eigenspace_ad_twoWeylVector_flip_zero,
     TauCeti.eigenspace_ad_twoWeylVector_flip_eq_bot b h1, finrank_bot, add_zero,
     LieSubalgebra.finrank_toSubmodule] at h
 
