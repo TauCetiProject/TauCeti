@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.Iwahori.UOperatorBijective
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Localization
+import TauCeti.RepresentationTheory.Smooth.Jacquet.Contraction
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
@@ -76,17 +77,41 @@ section Intertwining
 variable {R K Γ₀ m V : Type*} [CommRing R] [Field K] [LinearOrderedCommGroupWithZero Γ₀]
   [Valued K Γ₀] [Fintype m] [LinearOrder m] [AddCommGroup V] [Module R V]
 
-private theorem coinvariantsMk_apply_of_eq_mul_mul {R K m V : Type*} [CommRing R] [Ring K]
-    [Fintype m] [LinearOrder m] [AddCommGroup V] [Module R V] (ρ : Representation R (GL m K) V)
-    {g u d l : GL m K} (hu : u ∈ TauCeti.upperUnitriangularGroup m K) (hfac : g = u * d * l)
-    {v : V} (hl : ρ l v = v) :
-    Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype) (ρ g v) =
-      Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype) (ρ d v) := by
-  have hact : ρ g v = ρ u (ρ d v) := by
-    rw [hfac, map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hl]
-  rw [hact]
-  exact Coinvariants.mk_self_apply (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype)
-    ⟨u, hu⟩ (ρ d v)
+/-- The projection onto the unnormalised Jacquet module as an intertwining map for the torus. -/
+private noncomputable def jacquetRepMk {R K m V : Type*} [CommRing R] [Ring K] [Fintype m]
+    [LinearOrder m] [AddCommGroup V] [Module R V] (ρ : Representation R (GL m K) V) :
+    IntertwiningMap (ρ.comp (GeneralLinearGroup.diagonal (R := K) (n := m))) ρ.jacquetRep where
+  toLinearMap := Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype)
+  isIntertwining' _ := by
+    ext
+    simp
+
+private theorem jacquetRepMk_apply {R K m V : Type*} [CommRing R] [Ring K] [Fintype m]
+    [LinearOrder m] [AddCommGroup V] [Module R V] (ρ : Representation R (GL m K) V) (v : V) :
+    jacquetRepMk ρ v = Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype) v :=
+  (rfl)
+
+private theorem ker_jacquetRepMk {R K m V : Type*} [CommRing R] [Ring K] [Fintype m]
+    [LinearOrder m] [AddCommGroup V] [Module R V] (ρ : Representation R (GL m K) V) :
+    LinearMap.ker (jacquetRepMk ρ).toLinearMap =
+      Coinvariants.ker (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype) :=
+  Submodule.ker_mkQ _
+
+/-- The factorization of `I₁` into upper unitriangular, diagonal and lower unitriangular factors. -/
+private theorem exists_iwahoriOne_factor (c : GL m K)
+    (hc : c ∈ (TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ K))) :
+    ∃ u ∈ TauCeti.upperUnitriangularGroup m K,
+      ∃ δ ∈ ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))).comap
+          (GeneralLinearGroup.diagonal (R := K) (n := m)),
+      ∃ l ∈ {l : GL m K | l ∈ (TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+          (GeneralLinearGroup.map (algebraMap _ K)) ∧
+        (l : Matrix m m K).IsLowerTriangular ∧ ∀ i, l i i = 1},
+      c = u * GeneralLinearGroup.diagonal δ * l := by
+  obtain ⟨u, δ, l, hu, _, hδ, hl, hlow, hdiag, h⟩ :=
+    TauCeti.exists_iwahoriOne_factor_upper_diag_lower hc
+  exact ⟨u, hu, δ, hδ, l, ⟨hl, hlow, hdiag⟩, h⟩
 
 /-- On pro-`p` Iwahori invariants `V^{I₁}`, the projection `pr_𝒩` to the unnormalised Jacquet module
 intertwines every dominant `U_t` operator with the torus action `ρ_𝒩(t)`. -/
@@ -104,27 +129,10 @@ theorem coinvariantsMk_uOperator_iwahoriOne (ρ : Representation R (GL m K) V) [
         (ρ.uOperator _ hI (GeneralLinearGroup.diagonal t) x) =
       ρ.jacquetRep t
         (Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype) x) := by
-  let 𝒪 := (Valued.v (R := K)).valuationSubring
-  let I₁ := (TauCeti.iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K))
-  let σ : Representation R I₁ V := ρ.comp I₁.subtype
-  let pr := Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype)
-  rw [uOperator_apply, jacquetRep_apply_mk]
-  refine σ.map_smoothAverage_of_forall_apply_eq hI pr fun c ↦ ?_
-  obtain ⟨u, hu_ut, hu_mem, hlow⟩ :=
-    𝒪.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul c.prop
-  have hl_conj : (GeneralLinearGroup.diagonal t)⁻¹ * (u⁻¹ * c.val) *
-      GeneralLinearGroup.diagonal t ∈ I₁ :=
-    TauCeti.diagGL_inv_mul_mul_mem_map_iwahoriOne_of_isLowerTriangular 𝒪 ht
-      (mul_mem (inv_mem hu_mem) c.prop) hlow
-  have hfac : c.val * GeneralLinearGroup.diagonal t =
-      u * GeneralLinearGroup.diagonal t * ((GeneralLinearGroup.diagonal t)⁻¹ * (u⁻¹ * c.val) *
-          GeneralLinearGroup.diagonal t) := by
-    group
-  have hact : σ c (ρ (GeneralLinearGroup.diagonal t) x) = ρ (c.val *
-      GeneralLinearGroup.diagonal t) x := by
-    simp [σ, map_mul]
-  rw [hact]
-  exact coinvariantsMk_apply_of_eq_mul_mul ρ hu_ut hfac (hx ⟨_, hl_conj⟩)
+  simpa only [jacquetRepMk_apply] using (jacquetRepMk ρ).map_uOperator_apply (a := t)
+    (ker_jacquetRepMk ρ).ge hI exists_iwahoriOne_factor
+    (fun m hm ↦ by rwa [inv_mul_cancel_comm]) (fun l hl ↦
+      TauCeti.diagGL_inv_mul_mul_mem_map_iwahoriOne_of_isLowerTriangular _ ht hl.1 hl.2.1) hx
 
 /-- On `V^{I₁}`, the projection `pr_𝒩` intertwines the pro-`p` Iwahori double-coset operator of
 `I₁ · GeneralLinearGroup.diagonal t · I₁` with `deg(t) • ρ_𝒩(t)`. -/
@@ -207,36 +215,15 @@ theorem eventually_smoothAverage_diagGL_pow_eq_zero_of_mem_coinvariantsKer
           (GeneralLinearGroup.map (algebraMap _ K))).subtype) hI
         (ρ (GeneralLinearGroup.diagonal (t ^ k)) y) = 0 := by
   let 𝒪 := (Valued.v (R := K)).valuationSubring
-  let I₁ := (TauCeti.iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K))
-  let σ : Representation R I₁ V := ρ.comp I₁.subtype
   have : MulArchimedean 𝒪.ValueGroupˣ :=
     (Valued.v (R := K)).mulArchimedean_valueGroup_units_valuationSubring
-  rw [Coinvariants.ker] at hy
-  refine Submodule.span_induction (p := fun y _ ↦ ∀ᶠ k : ℕ in Filter.atTop,
-      σ.smoothAverage hI (ρ (GeneralLinearGroup.diagonal (t ^ k)) y) = 0)
-    (fun z hz ↦ ?_) (by simp)
-    (fun _ _ _ _ h₁ h₂ ↦ by
-      filter_upwards [h₁, h₂] with k hk₁ hk₂; rw [map_add, map_add, hk₁, hk₂, add_zero])
-    (fun r _ _ h₁ ↦ by
-      filter_upwards [h₁] with k hk₁; rw [map_smul, map_smul, hk₁, smul_zero]) hy
-  obtain ⟨⟨u, v⟩, rfl⟩ := hz
-  have hu_ut := (Matrix.isUpperUnitriangular_iff _).mp
-    (TauCeti.UpperUnitriangularGroup.mem_iff.mp u.prop)
-  filter_upwards [𝒪.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahoriOne ht hu_ut.1
-    (fun i ↦ by rw [hu_ut.2 i, sub_self, map_zero]; exact zero_lt_one)] with k hconj_mem
-  have heq : ρ (GeneralLinearGroup.diagonal (t ^ k))
-      ((ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype) u v - v) =
-      ρ (GeneralLinearGroup.diagonal (t ^ k) * u.val * (GeneralLinearGroup.diagonal (t ^ k))⁻¹)
-        (ρ (GeneralLinearGroup.diagonal (t ^ k)) v) - ρ
-            (GeneralLinearGroup.diagonal (t ^ k)) v := by
-    simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, map_sub]
-    rw [← mul_apply_eq_comp, ← map_mul, ← mul_apply_eq_comp, ← map_mul]; simp [mul_assoc]
-  have hdrop : σ.smoothAverage hI (ρ (GeneralLinearGroup.diagonal (t ^ k) * u.val *
-      (GeneralLinearGroup.diagonal (t ^ k))⁻¹)
-      (ρ (GeneralLinearGroup.diagonal (t ^ k)) v)) = σ.smoothAverage hI
-          (ρ (GeneralLinearGroup.diagonal (t ^ k)) v) :=
-    σ.smoothAverage_apply_apply hI ⟨_, hconj_mem⟩ _
-  rw [heq, map_sub, hdrop, sub_self]
+  have h := eventually_uOperator_pow_apply_eq_zero_of_mem_coinvariantsKer (ρ := ρ) hI
+    (t := GeneralLinearGroup.diagonal t) (fun u hu ↦ by
+      have hu_ut := (Matrix.isUpperUnitriangular_iff _).mp
+        (TauCeti.UpperUnitriangularGroup.mem_iff.mp hu)
+      simpa only [map_pow] using 𝒪.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahoriOne ht hu_ut.1
+        fun i ↦ by rw [hu_ut.2 i, sub_self, map_zero]; exact zero_lt_one) hy
+  simpa only [uOperator_apply, map_pow] using h
 
 /-- **Injectivity of `pr_𝒩` on `V^{I₁}`.** For `GL_N(K)` over a valued field with a uniformizer
 and multiplicatively Archimedean value group, `pr_𝒩 : V^{I₁} → (V_𝒩)^{𝒯₁}` is injective for every
@@ -302,33 +289,10 @@ private theorem coinvariantsMk_smoothAverage_diagGL_eq {m : Type*} [Fintype m] [
                 (ρ (GeneralLinearGroup.diagonal s) v)) =
       ρ.jacquetRep s
         (Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype) v) := by
-  let 𝒪 := (Valued.v (R := K)).valuationSubring
-  let I₁ := (TauCeti.iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K))
-  let σ : Representation R I₁ V := ρ.comp I₁.subtype
-  let pr := Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype)
-  have hconst (c : I₁) : pr (σ c (ρ (GeneralLinearGroup.diagonal s) v)) = ρ.jacquetRep s (pr v) :=
-      by
-    obtain ⟨u, δ, l₀, hu_ut, _, hδ_mem, hl₀_mem, hl₀_low, hl₀_diag, hc_eq⟩ :=
-      TauCeti.exists_iwahoriOne_factor_upper_diag_lower c.prop
-    have hfac : c.val * GeneralLinearGroup.diagonal s = u * GeneralLinearGroup.diagonal (s * δ) *
-        ((GeneralLinearGroup.diagonal s)⁻¹ * l₀ * GeneralLinearGroup.diagonal s) := by
-      have hcomm : GeneralLinearGroup.diagonal δ * GeneralLinearGroup.diagonal s =
-          GeneralLinearGroup.diagonal (s * δ) := by
-        rw [← map_mul, mul_comm]
-      calc c.val * GeneralLinearGroup.diagonal s
-          = u * (GeneralLinearGroup.diagonal δ * GeneralLinearGroup.diagonal s) *
-              ((GeneralLinearGroup.diagonal s)⁻¹ * l₀ *
-                  GeneralLinearGroup.diagonal s) := by rw [hc_eq]; group
-        _ = _ := by rw [hcomm]
-    have hact : σ c (ρ (GeneralLinearGroup.diagonal s) v) = ρ (c.val *
-        GeneralLinearGroup.diagonal s) v := by
-      simp [σ, map_mul]
-    have hw_fix : ρ.jacquetRep δ (pr v) = pr v := hw ⟨δ, hδ_mem⟩
-    rw [hact, coinvariantsMk_apply_of_eq_mul_mul ρ hu_ut hfac (hfix l₀ hl₀_mem hl₀_low hl₀_diag),
-      ← jacquetRep_apply_mk, map_mul, mul_apply_eq_comp, hw_fix]
-  have havg := σ.map_smoothAverage_of_forall_apply_eq hI pr fun c ↦ by
-    rw [hconst c, ← hconst 1]; simp
-  exact havg.trans (by simpa only [map_one, one_apply_eq_self] using hconst 1)
+  simpa only [jacquetRepMk_apply, uOperator_apply] using
+    (jacquetRepMk ρ).map_uOperator_apply_of_forall_apply_eq (a := s) (ker_jacquetRepMk ρ).ge hI
+      exists_iwahoriOne_factor (fun m hm ↦ by rwa [inv_mul_cancel_comm]) hw
+      fun l hl ↦ hfix l hl.1 hl.2.1 hl.2.2
 
 /-- **Surjectivity of `pr_𝒩` onto `(V_𝒩)^{𝒯₁}`.** For `GL_N(K)` over a valued field with a
 uniformizer and multiplicatively Archimedean value group, `pr_𝒩 : V^{I₁} → (V_𝒩)^{𝒯₁}` is

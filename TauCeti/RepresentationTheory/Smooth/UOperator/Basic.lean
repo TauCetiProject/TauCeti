@@ -43,6 +43,8 @@ Iwahori factorisation of `I₁` into upper and lower triangular factors gives su
 
 * `Representation.uOperator ρ C hC t`: the operator `U_t = e_C ∘ ρ(t)` on `V`.
 * `Representation.invariantsUOperator ρ C hC t`: its restriction to `V^C`.
+* `Representation.invariantsDoubleCosetOperator ρ C t`: the double coset operator `[C t C]`
+  restricted to `V^C`.
 * `Representation.uOperatorHom ρ C hC T hT`: `t ↦ U_t` as a monoid homomorphism from a submonoid
   `T` of `G` to the endomorphisms of `V^C`, when every pair of elements of `T` splits `C`.
 
@@ -199,6 +201,21 @@ theorem invariantsUOperator_one : ρ.invariantsUOperator C hC 1 = 1 := by
   ext v
   exact ρ.uOperator_one_apply C hC v.property
 
+/-- **Powers of `U_t`.** Suppose that every `c ∈ C` factors as `c = a * b` with `t a t⁻¹ ∈ C` and
+`t⁻ᵏ b tᵏ ∈ C` for all `k`. Then the `k`-th power of `U_t` on `V^C` is the operator of `tᵏ`. -/
+theorem invariantsUOperator_pow {t : G}
+    (h : ∀ c ∈ C, ∃ a b : G, c = a * b ∧ t * a * t⁻¹ ∈ C ∧ ∀ k : ℕ, (t ^ k)⁻¹ * b * t ^ k ∈ C)
+    (k : ℕ) : ρ.invariantsUOperator C hC t ^ k = ρ.invariantsUOperator C hC (t ^ k) := by
+  induction k with
+  | zero => rw [pow_zero, pow_zero, invariantsUOperator_one]
+  | succ k ih =>
+    ext v
+    rw [pow_succ', ih, mul_apply_eq_comp, coe_invariantsUOperator_apply,
+      coe_invariantsUOperator_apply, coe_invariantsUOperator_apply, pow_succ']
+    exact ρ.uOperator_uOperator_apply C hC (fun c hc ↦
+      let ⟨a, b, hab, ha, hb⟩ := h c hc
+      ⟨a, b, hab, ha, hb k⟩) v.property
+
 /-- **The operators `U_t` as a monoid homomorphism.** For a submonoid `T` of `G` such that every
 pair `t, t' ∈ T` splits `C` (every `c ∈ C` is `a * b` with `t a t⁻¹ ∈ C` and
 `t'⁻¹ b t' ∈ C`), `t ↦ U_t` is a monoid homomorphism from `T` to the endomorphisms of `V^C`. -/
@@ -257,6 +274,32 @@ theorem doubleCosetOperator_apply_eq_relIndex_smul_uOperator {t : G}
   rw [uOperator_apply_eq_inverse_relIndex_smul_finsum ρ C hC hopen hv, smul_comm,
     Ring.inverse_natCast_smul_nsmul hu,
     doubleCosetOperator_apply_eq_finsum t (by rwa [weightSpace_one])]
+
+omit [TopologicalSpace G] [SeparatelyContinuousMul G] [IsSmooth ρ] [CompactSpace C] in
+/-- The double coset operator `[C t C]` restricted to the invariants `V^C`. -/
+noncomputable def invariantsDoubleCosetOperator (t : G) :
+    Module.End A (invariants (ρ.comp C.subtype)) :=
+  (ρ.doubleCosetOperator C t).restrict fun v hv ↦ by
+    rw [← weightSpace_one] at hv ⊢
+    exact doubleCosetOperator_apply_mem_weightSpace t hv
+
+omit [TopologicalSpace G] [SeparatelyContinuousMul G] [IsSmooth ρ] [CompactSpace C] in
+/-- The underlying value of `Representation.invariantsDoubleCosetOperator`. -/
+@[simp]
+theorem coe_invariantsDoubleCosetOperator_apply (t : G) (v : invariants (ρ.comp C.subtype)) :
+    (ρ.invariantsDoubleCosetOperator C t v : V) = ρ.doubleCosetOperator C t v :=
+  (rfl)
+
+/-- For `C ∩ t C t⁻¹` open in `C`, the double coset operator `[C t C]` on `V^C` is
+`[C : C ∩ t C t⁻¹]` times the operator `U_t`. -/
+theorem invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator {t : G}
+    (hopen : IsOpen (((ConjAct.toConjAct t • C).subgroupOf C : Subgroup C) : Set C)) :
+    ρ.invariantsDoubleCosetOperator C t =
+      ((ConjAct.toConjAct t • C).relIndex C : A) • ρ.invariantsUOperator C hC t := by
+  ext v
+  rw [coe_invariantsDoubleCosetOperator_apply,
+    doubleCosetOperator_apply_eq_relIndex_smul_uOperator ρ C hC hopen v.property]
+  simp [Nat.cast_smul_eq_nsmul]
 
 end DoubleCoset
 
