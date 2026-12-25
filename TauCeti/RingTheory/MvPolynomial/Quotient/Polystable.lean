@@ -28,7 +28,7 @@ module over its source, is the **root stage** `TauCeti.PolystableBlock.RootStage
 For nonempty `σ` the block is a free `R`-module, and it is reduced when `R` is. Both are instances
 below, deduced from the fact that `∏ X_i` is the leading monomial of the relation. The same fact
 shows that the classes of the monomials with some zero exponent are linearly independent over `R`
-(`TauCeti.PolystableBlock.linearIndependent_mk_monomial`).
+(`TauCeti.PolystableBlock.linearIndependent_mk_monomial_of_exists_eq_zero`).
 
 Every element of the block is represented by monomials whose exponents have minimum zero. Grouping
 these exponents by their class modulo `n` and modulo the diagonal `(1, …, 1)` decomposes the root
@@ -208,7 +208,7 @@ instance [Nonempty σ] [IsReduced R] : IsReduced (PolystableBlock R σ ϖ) := by
 
 /-- **The normalized monomials are linearly independent.** In the block, the classes of the
 monomials with some zero exponent are linearly independent over the coefficient ring. -/
-theorem linearIndependent_mk_monomial :
+theorem linearIndependent_mk_monomial_of_exists_eq_zero :
     LinearIndependent R fun d : {d : σ →₀ ℕ // ∃ i, d i = 0} ↦ (π ϖ) (monomial (d : σ →₀ ℕ) 1) := by
   cases isEmpty_or_nonempty σ
   · -- Without coordinates no exponent vector has a zero entry.

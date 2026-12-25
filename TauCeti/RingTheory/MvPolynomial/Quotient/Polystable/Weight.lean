@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Order.Group.DiagonalQuotient
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Polystable.Character
+import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 
 /-!
 # Weights and normalized monomials of a polystable block
@@ -30,15 +32,17 @@ weight (`TauCeti.PolystableBlock.mk_monomial`), and so:
   `V_χ = R · weightMonomial ϖ χ`;
 * the product of the normalized monomials of `χ` and `ψ` is the normalized monomial of `χ + ψ`
   times the **parameter factor** `ϖ ^ (min_i (exponent χ i + exponent ψ i))`
-  (`TauCeti.PolystableBlock.weightMonomial_mul_weightMonomial`). For a nonunit `ϖ` the
-  multiplication `V_χ ⊗ V_ψ → V_{χ + ψ}` is not onto: on the node `X₀ X₁ = ϖ` the coordinates
-  have opposite weights and their product is `ϖ` times the unit.
+  (`TauCeti.PolystableBlock.weightMonomial_mul_weightMonomial`). So the multiplication
+  `V_χ ⊗ V_ψ → V_{χ + ψ}` is onto when the parameter factor is `1`, but in general it need not
+  be onto: on the node `X₀ X₁ = ϖ` the coordinates have opposite weights and their product is `ϖ`
+  times `1 = weightMonomial ϖ 0`.
 
 In the `n`-th root stage of the block, the character decomposition
 (`TauCeti.PolystableBlock.isInternal_characterSummand`) groups the weight lines by the reduction
 of their weights modulo `n` (`TauCeti.PolystableBlock.Weight.toCharacter`). An element lies in the
 character summand of `χ` exactly when its coordinates in the weight basis vanish outside the
-weights reducing to `χ` (`TauCeti.PolystableBlock.mem_characterSummand_iff_weightBasis_repr`).
+weights reducing to `χ`
+(`TauCeti.PolystableBlock.toRootStage_mem_characterSummand_iff_weightBasis_repr`).
 In the `n`-th root stage, `B` is a module over the block with parameter `ϖ ^ n`, whose coordinates
 are `t_i = X_i ^ n`. A weight `χ` of `B` is the weight `n⁻¹ χ` of the torus of the base, so the
 weights of `B` form the lattice `n⁻¹ L`, for `L` the character lattice of the base, and the
@@ -166,7 +170,7 @@ theorem exponent_zero : (0 : Weight σ).exponent = 0 :=
 
 /-- The exponent vector `d` is the normalized exponent of its weight plus the constant vector at
 its minimum. -/
-theorem exponent_weight_add (d : σ →₀ ℕ) :
+theorem exponent_weight_add_const_inf' (d : σ →₀ ℕ) :
     (Finsupp.weight (coordinateWeight σ) d).exponent +
         Finsupp.equivFunOnFinite.symm (fun _ ↦ Finset.univ.inf' Finset.univ_nonempty d) = d := by
   ext i
@@ -187,31 +191,27 @@ theorem exponent_add_exponent (χ ψ : Weight σ) :
     χ.exponent + ψ.exponent = (χ + ψ).exponent +
       Finsupp.equivFunOnFinite.symm
         (fun _ ↦ Finset.univ.inf' Finset.univ_nonempty (χ.exponent + ψ.exponent)) := by
-  conv_lhs => rw [← exponent_weight_add (χ.exponent + ψ.exponent)]
-  rw [map_add, weight_exponent, weight_exponent]
+  ext i
+  zify
+  have hinf : ((Finset.univ.inf' Finset.univ_nonempty fun j ↦ χ.exponent j + ψ.exponent j : ℕ) :
+      ℤ) = Finset.univ.inf' Finset.univ_nonempty fun j ↦
+        DiagonalQuotient.minZeroRep χ j + DiagonalQuotient.minZeroRep ψ j := by
+    rw [Finset.apply_inf'_eq_inf'_comp _ _ fun _ _ ↦ Nat.cast_min _ _]
+    simp
+  simpa [hinf] using congrFun (DiagonalQuotient.minZeroRep_add_minZeroRep χ ψ) i
 
 /-- **Normalizing opposite weights.** The normalized exponents of `χ` and `-χ` add up to the
 constant vector at the largest normalized exponent of `χ`. -/
 theorem exponent_add_exponent_neg (χ : Weight σ) :
     χ.exponent + (-χ).exponent =
       Finsupp.equivFunOnFinite.symm fun _ ↦ Finset.univ.sup' Finset.univ_nonempty χ.exponent := by
-  set M := Finset.univ.sup' Finset.univ_nonempty χ.exponent
-  have hle (i : σ) : χ.exponent i ≤ M := Finset.le_sup' _ (Finset.mem_univ i)
-  set d : σ →₀ ℕ := Finsupp.equivFunOnFinite.symm fun i ↦ M - χ.exponent i
-  have hd : (-χ).exponent = d := by
-    refine exponent_eq_iff.2 ⟨?_, ?_⟩
-    · have hsum : d + χ.exponent = Finsupp.equivFunOnFinite.symm fun _ ↦ M := by
-        ext i
-        simp [d, Nat.sub_add_cancel (hle i)]
-      have hconst : Finsupp.weight (coordinateWeight σ)
-          (Finsupp.equivFunOnFinite.symm fun _ ↦ M) = 0 := by
-        rw [weight_coordinateWeight, QuotientAddGroup.eq_zero_iff]
-        exact ⟨M, funext fun _ ↦ by simp⟩
-      rw [eq_neg_iff_add_eq_zero, ← hconst, ← hsum, map_add, weight_exponent]
-    · obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty χ.exponent
-      exact ⟨i, by simp [d, ← hi, M]⟩
   ext i
-  simp [hd, d, Nat.add_sub_cancel' (hle i)]
+  zify
+  have hsup : ((Finset.univ.sup' Finset.univ_nonempty χ.exponent : ℕ) : ℤ) =
+      Finset.univ.sup' Finset.univ_nonempty (DiagonalQuotient.minZeroRep χ) := by
+    rw [Finset.apply_sup'_eq_sup'_comp _ _ fun _ _ ↦ Nat.cast_max _ _]
+    simp
+  simpa [hsup] using congrFun (DiagonalQuotient.minZeroRep_add_minZeroRep_neg χ) i
 
 variable (σ) in
 /-- The weights correspond to the exponent vectors with some zero entry, through their normalized
@@ -263,12 +263,13 @@ theorem mk_monomial (d : σ →₀ ℕ) (c : R) :
   set e := (Finsupp.weight (coordinateWeight σ) d).exponent
   have hd : (monomial d c : MvPolynomial σ R) = (∏ i : σ, X i) ^ k * monomial e c := by
     rw [prod_X_pow_eq_monomial_equivFunOnFinite_symm, monomial_mul_monomial, one_mul, add_comm,
-      Weight.exponent_weight_add d]
-  have he : (monomial e (c * ϖ ^ k) : MvPolynomial σ R) = C ϖ ^ k * monomial e c := by
-    rw [← C_pow, C_mul_monomial, mul_comm]
-  rw [weightMonomial_def, ← Ideal.Quotient.mkₐ_eq_mk R, ← map_smul, smul_monomial, smul_eq_mul,
-    mul_one, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq, Ideal.mem_span_singleton, hd, he,
-    ← sub_mul]
+      Weight.exponent_weight_add_const_inf' d]
+  have he : (C (c * ϖ ^ k) * monomial e 1 : MvPolynomial σ R) = C ϖ ^ k * monomial e c := by
+    rw [C_mul_monomial, mul_one, ← C_pow, C_mul_monomial, mul_comm]
+  rw [weightMonomial_def, ← Ideal.Quotient.mk_C_mul, he, hd]
+  -- Both sides differ by a multiple of `(∏ X_i) ^ k - (C ϖ) ^ k`.
+  refine Ideal.Quotient.eq.2 (Ideal.mem_span_singleton.2 ?_)
+  rw [← sub_mul]
   exact (sub_dvd_pow_sub_pow _ _ k).mul_right _
 
 /-- **Multiplication of normalized monomials.** The product of the normalized monomials of `χ`
@@ -295,21 +296,17 @@ theorem weightMonomial_mul_weightMonomial_neg (χ : Weight σ) :
 
 /-- The normalized monomials are linearly independent over the coefficient ring. -/
 theorem linearIndependent_weightMonomial : LinearIndependent R (weightMonomial (σ := σ) ϖ) := by
-  have := (linearIndependent_mk_monomial (R := R) ϖ).comp _ (Weight.exponentEquiv σ).injective
+  have := (linearIndependent_mk_monomial_of_exists_eq_zero (R := R) ϖ).comp _
+    (Weight.exponentEquiv σ).injective
   simpa only [Function.comp_def, Weight.coe_exponentEquiv_apply, ← weightMonomial_def] using this
 
 /-- The normalized monomials span the block over the coefficient ring. -/
 theorem span_weightMonomial : Submodule.span R (Set.range (weightMonomial (σ := σ) ϖ)) = ⊤ := by
-  refine eq_top_iff.2 fun x _ ↦ ?_
-  clear ‹x ∈ ⊤›
-  obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
-  induction f using MvPolynomial.induction_on' with
-  | monomial d c =>
-    rw [mk_monomial]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
-  | add f g hf hg =>
-    rw [map_add]
-    exact add_mem hf hg
+  rw [eq_top_iff, ← Ideal.span_range_mk_monomial_eq_top, Submodule.span_le]
+  rintro _ ⟨d, rfl⟩
+  dsimp only
+  rw [mk_monomial]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
 
 /-- **The weight basis.** The normalized monomials form a basis of the block over the coefficient
 ring, indexed by the weights: the block is the direct sum of the weight lines. -/
@@ -319,6 +316,21 @@ noncomputable def weightBasis : Module.Basis (Weight σ) R (PolystableBlock R σ
 @[simp]
 theorem coe_weightBasis : ⇑(weightBasis (σ := σ) ϖ) = weightMonomial ϖ :=
   Module.Basis.coe_mk _ _
+
+/-- The coordinates of a normalized monomial in the weight basis. -/
+@[simp]
+theorem weightBasis_repr_weightMonomial (χ : Weight σ) :
+    (weightBasis ϖ).repr (weightMonomial ϖ χ) = Finsupp.single χ 1 := by
+  rw [← coe_weightBasis, Module.Basis.repr_self]
+
+/-- The coordinates of the class of `c X ^ d` in the weight basis: `c ϖ ^ (min_i d i)` at the
+weight of `d`. -/
+theorem weightBasis_repr_mk_monomial (d : σ →₀ ℕ) (c : R) :
+    (weightBasis ϖ).repr ((π ϖ) (monomial d c)) =
+      Finsupp.single (Finsupp.weight (coordinateWeight σ) d)
+        (c * ϖ ^ Finset.univ.inf' Finset.univ_nonempty d) := by
+  rw [mk_monomial, map_smul, weightBasis_repr_weightMonomial, Finsupp.smul_single, smul_eq_mul,
+    mul_one]
 
 /-! ### Weight lines and character summands -/
 
@@ -330,60 +342,45 @@ theorem toRootStage_weightMonomial_mem_characterSummand (n : ℕ) (χ : Weight �
   have := toRootStage_mk_monomial_mem_characterSummand (n := n) (ϖ := ϖ) χ.exponent 1
   rwa [← Weight.toCharacter_weight_coordinateWeight, Weight.weight_exponent] at this
 
-/-- A combination of normalized monomials whose weights all reduce to `χ` lies in the character
-summand of `χ`. -/
-private theorem toRootStage_linearCombination_mem_characterSummand {n : ℕ} {χ : Character σ n}
-    {c : Weight σ →₀ R} (hc : ∀ ψ, Weight.toCharacter n ψ ≠ χ → c ψ = 0) :
-    toRootStage n ϖ (Finsupp.linearCombination R (weightMonomial ϖ) c) ∈
-      characterSummand n ϖ χ := by
-  rw [Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
-  refine Submodule.sum_mem _ fun ψ hψ ↦ ?_
-  obtain rfl : Weight.toCharacter n ψ = χ :=
-    not_not.1 fun h ↦ Finsupp.mem_support_iff.1 hψ (hc ψ h)
-  rw [toRootStage_smul]
-  exact Submodule.smul_mem _ _ (toRootStage_weightMonomial_mem_characterSummand n ψ)
-
 /-- **The character summands are sums of weight lines.** An element of the block lies in the
 character summand of `χ` in the `n`-th root stage exactly when its coordinates in the weight basis
 vanish at every weight that does not reduce to `χ`. -/
-theorem mem_characterSummand_iff_weightBasis_repr {n : ℕ} {χ : Character σ n}
+theorem toRootStage_mem_characterSummand_iff_weightBasis_repr {n : ℕ} {χ : Character σ n}
     {x : PolystableBlock R σ ϖ} :
     toRootStage n ϖ x ∈ characterSummand n ϖ χ ↔
       ∀ ψ : Weight σ, Weight.toCharacter n ψ ≠ χ → (weightBasis ϖ).repr x ψ = 0 := by
   classical
-  refine ⟨fun hx ψ hψ ↦ ?_, fun h ↦ ?_⟩
-  · -- Split `x` into its weight components reducing to `χ` and the others; the latter lie both
-    -- in the summand of `χ` and in the sum of the other summands, hence vanish.
-    set c := (weightBasis ϖ).repr x
-    set z := Finsupp.linearCombination R (weightMonomial ϖ)
-      (c.filter (Weight.toCharacter n · ≠ χ)) with hz_def
-    have hy : toRootStage n ϖ (Finsupp.linearCombination R (weightMonomial ϖ)
-        (c.filter (Weight.toCharacter n · = χ))) ∈ characterSummand n ϖ χ :=
-      toRootStage_linearCombination_mem_characterSummand fun ψ hψ ↦ Finsupp.filter_apply_neg _ _ hψ
-    have hz₁ : toRootStage n ϖ z ∈ characterSummand n ϖ χ := by
-      have hx' : x = Finsupp.linearCombination R (weightMonomial ϖ)
-          (c.filter (Weight.toCharacter n · = χ)) + z := by
-        rw [← map_add, Finsupp.filter_add_filter_not, ← coe_weightBasis,
-          (weightBasis ϖ).linearCombination_repr]
-      rw [hx', map_add] at hx
-      simpa using sub_mem hx hy
-    have hz₂ : toRootStage n ϖ z ∈ ⨆ (ψ) (_ : ψ ≠ χ), characterSummand n ϖ ψ := by
-      rw [hz_def, Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
-      refine Submodule.sum_mem _ fun ψ hψ ↦ ?_
-      have hne : Weight.toCharacter n ψ ≠ χ := by
-        by_contra hne
-        exact Finsupp.mem_support_iff.1 hψ (Finsupp.filter_apply_neg _ _ (not_not.2 hne))
+  -- The spans of the weight lines grouped by reduction modulo `n`, and the character summands
+  -- pulled back to the block, are two internal decompositions of the block.
+  let D (ψ : Character σ n) : Submodule R (PolystableBlock R σ ϖ) :=
+    Submodule.span R (weightBasis ϖ '' {φ | Weight.toCharacter n φ = ψ})
+  let : DirectSum.Decomposition D :=
+    ((weightBasis ϖ).isInternal_span_image_fiber (Weight.toCharacter n)).chooseDecomposition
+  let C (ψ : Character σ n) : AddSubmonoid (PolystableBlock R σ ϖ) :=
+    (characterSummand n ϖ ψ).toAddSubmonoid.comap (toRootStage n ϖ)
+  have hC : DirectSum.IsInternal C :=
+    DirectSum.isInternal_comap (characterSummand (σ := σ) n ϖ) C (toRootStage n ϖ)
+      (toRootStage n ϖ).injective (fun _ _ ↦ Iff.rfl)
+      fun _ _ ↦ ⟨(toRootStage n ϖ).symm _, (toRootStage n ϖ).apply_symm_apply _⟩
+  let : DirectSum.Decomposition C := hC.chooseDecomposition
+  have hDC (ψ : Character σ n) ⦃y : PolystableBlock R σ ϖ⦄ (hy : y ∈ D ψ) : y ∈ C ψ := by
+    induction hy using Submodule.span_induction with
+    | mem _ hz =>
+      obtain ⟨φ, rfl, rfl⟩ := hz
+      rw [coe_weightBasis]
+      exact toRootStage_weightMonomial_mem_characterSummand n φ
+    | zero => exact zero_mem _
+    | add _ _ _ _ hy hz => exact add_mem hy hz
+    | smul r y _ hy =>
+      change toRootStage n ϖ (r • y) ∈ characterSummand n ϖ ψ
       rw [toRootStage_smul]
-      exact Submodule.mem_iSup_of_mem _ <| Submodule.mem_iSup_of_mem hne <|
-        Submodule.smul_mem _ _ (toRootStage_weightMonomial_mem_characterSummand n ψ)
-    have hz : z = 0 := (toRootStage n ϖ).injective <| by
-      rw [map_zero]
-      exact Submodule.disjoint_def.1
-        (iSupIndep_def.1 (isInternal_characterSummand n ϖ).submodule_iSupIndep χ) _ hz₁ hz₂
-    have := congrArg (fun w ↦ (weightBasis ϖ).repr w ψ) hz
-    simpa [z, ← coe_weightBasis, Finsupp.filter_apply, hψ] using this
-  · rw [← (weightBasis ϖ).linearCombination_repr x, coe_weightBasis]
-    exact toRootStage_linearCombination_mem_characterSummand h
+      exact Submodule.smul_mem _ _ hy
+  refine (DirectSum.Decomposition.mem_iff_of_mem_shift D C (σ := id) Function.injective_id hDC
+    χ).symm.trans ?_
+  rw [Module.Basis.mem_span_image]
+  refine ⟨fun h ψ hψ ↦ ?_, fun h ψ hψ ↦ ?_⟩
+  · exact Finsupp.notMem_support_iff.1 fun hmem ↦ hψ (h hmem)
+  · exact not_not.1 fun hne ↦ Finsupp.mem_support_iff.1 hψ (h ψ hne)
 
 end PolystableBlock
 

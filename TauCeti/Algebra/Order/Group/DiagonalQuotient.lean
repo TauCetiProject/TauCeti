@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Order.Group.Defs
-public import Mathlib.Algebra.Order.Group.OrderIso
 public import Mathlib.Data.Finset.BooleanAlgebra
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.GroupTheory.QuotientGroup.Defs
+import TauCeti.Algebra.Order.Group.Finset
 
 /-!
 # Minimum-zero representatives modulo the diagonal
@@ -22,7 +22,9 @@ When `ι` is finite and nonempty, every class `χ` contains exactly one function
 and vanishes at some point, its **minimum-zero representative**
 `TauCeti.DiagonalQuotient.minZeroRep χ`. For a representative `v` of `χ` it is
 `v - (m, …, m)` with `m = min_i v i` (`TauCeti.DiagonalQuotient.minZeroRep_mk`), and it is
-characterized by `TauCeti.DiagonalQuotient.minZeroRep_eq_iff`.
+characterized by `TauCeti.DiagonalQuotient.minZeroRep_eq_iff`. The representatives of a sum and of
+opposite classes are computed by `TauCeti.DiagonalQuotient.minZeroRep_add_minZeroRep` and
+`TauCeti.DiagonalQuotient.minZeroRep_add_minZeroRep_neg`.
 
 For `G = ℤ` the diagonal quotient is the character lattice `L = ℤ^ι / ℤ·(1, …, 1)` of the torus
 `{t ∈ 𝔾_m^ι | ∏ tᵢ = 1}`, and for an additive subgroup of `ℚ` such as `ℤ[1/p]` it is the group
@@ -63,20 +65,17 @@ theorem mk_add_const (v : ι → G) (c : G) :
 
 variable [Fintype ι] [Nonempty ι] [LinearOrder G] [IsOrderedAddMonoid G]
 
-/-- Translating by a constant translates the minimum by that constant. -/
-private theorem inf'_add_const (v : ι → G) (c : G) :
-    Finset.univ.inf' Finset.univ_nonempty (v + Function.const ι c) =
-      Finset.univ.inf' Finset.univ_nonempty v + c :=
-  (map_finset_inf' (OrderIso.addRight c) Finset.univ_nonempty v).symm
-
 /-- `v - (m, …, m)` with `m` the minimum of `v`. -/
 private def subInf (v : ι → G) : ι → G :=
   v - Function.const ι (Finset.univ.inf' Finset.univ_nonempty v)
 
 private theorem subInf_add_const (v : ι → G) (c : G) :
     subInf (v + Function.const ι c) = subInf v := by
+  have h : Finset.univ.inf' Finset.univ_nonempty (v + Function.const ι c) =
+      Finset.univ.inf' Finset.univ_nonempty v + c :=
+    (Finset.inf'_add _ v c _).symm
   ext i
-  simp [subInf, inf'_add_const]
+  simp [subInf, h]
 
 /-- The **minimum-zero representative** of a class modulo the diagonal: its unique
 representative that is nonnegative and vanishes at some point
@@ -147,6 +146,20 @@ theorem minZeroRep_add_minZeroRep (χ ψ : DiagonalQuotient ι G) :
   have h := minZeroRep_mk (minZeroRep χ + minZeroRep ψ)
   rw [QuotientAddGroup.mk_add, mk_minZeroRep, mk_minZeroRep] at h
   rw [h, sub_add_cancel]
+
+/-- **Normalizing opposite classes.** The minimum-zero representatives of `χ` and `-χ` add up to
+the constant function at the maximum of the minimum-zero representative of `χ`. -/
+theorem minZeroRep_add_minZeroRep_neg (χ : DiagonalQuotient ι G) :
+    minZeroRep χ + minZeroRep (-χ) =
+      Function.const ι (Finset.univ.sup' Finset.univ_nonempty (minZeroRep χ)) := by
+  set M := Finset.univ.sup' Finset.univ_nonempty (minZeroRep χ)
+  have hneg : minZeroRep (-χ) = Function.const ι M - minZeroRep χ := by
+    refine minZeroRep_eq_iff.2 ⟨?_, fun i ↦ ?_, ?_⟩
+    · rw [sub_eq_neg_add, mk_add_const, QuotientAddGroup.mk_neg, mk_minZeroRep]
+    · exact sub_nonneg.2 (Finset.le_sup' (minZeroRep χ) (Finset.mem_univ i))
+    · obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty (minZeroRep χ)
+      exact ⟨i, by simp [M, hi]⟩
+  rw [hneg, add_sub_cancel]
 
 end DiagonalQuotient
 
