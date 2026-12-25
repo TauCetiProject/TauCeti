@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SurfaceGroup.Prym.Deck
+public import TauCeti.RepresentationTheory.AsModule.Free
 public import TauCeti.RepresentationTheory.FreeOfBasis
-public import TauCeti.RepresentationTheory.Rep.Free
 import TauCeti.GroupTheory.Perm.WreathProduct.Basic
 import TauCeti.GroupTheory.SurfaceGroup.Free
 
@@ -151,8 +151,8 @@ variable {R} (ha : ∀ i, φ (a g 2 i) = 1) (hb : ∀ i, φ (b g 2 i) = 1)
   (u : Fin g ⊕ Fin g → G → R)
 
 /-- The homomorphism to the wreath product `(G → R) ⋊ G` sending `aᵢ` and `bᵢ` to the translations
-by `u (inl i)` and `u (inr i)` and `pⱼ` to `φ pⱼ`. Its values on `ker φ` are translations, and give the compact
-character extending `u`. -/
+by `u (inl i)` and `u (inr i)` and `pⱼ` to `φ pⱼ`. Its values on `ker φ` are translations, and give
+the compact character extending `u`. -/
 private noncomputable def handleLift :
     Orientable g 2 →* PermutationWreathProduct (Multiplicative R) G G :=
   lift (fun i ↦ .inl (Multiplicative.ofAdd ∘ u (.inl i)))
