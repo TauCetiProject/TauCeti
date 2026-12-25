@@ -945,10 +945,14 @@ supported in `ball 0 R`, and `g` stays within `w` of `g x₀` on `ball x₀ R`, 
 applied to the derivatives of a mollifier, this bounds the derivatives of a mollification by the
 local oscillation of the mollified function. -/
 theorem norm_convolution_le_of_integral_eq_zero (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E}
-    {g : G → E'} {x₀ : G} {R w : ℝ} (hw : 0 ≤ w) (hif : Integrable f μ)
+    {g : G → E'} {x₀ : G} {R w : ℝ} (hif : Integrable f μ)
     (hf0 : ∫ t, f t ∂μ = 0) (hf : Function.support f ⊆ Metric.ball 0 R)
     (hmg : AEStronglyMeasurable g μ) (hg : ∀ x ∈ Metric.ball x₀ R, dist (g x) (g x₀) ≤ w) :
     ‖(f ⋆[L, μ] g) x₀‖ ≤ (‖L‖ * ∫ t, ‖f t‖ ∂μ) * w := by
+  rcases le_or_gt R 0 with hR | hR
+  · have hf' : f = 0 := by simpa [Metric.ball_eq_empty.2 hR] using hf
+    simp [hf']
+  have hw : 0 ≤ w := by simpa using hg x₀ (Metric.mem_ball_self hR)
   have h0 : ∫ t, L (f t) (g x₀) ∂μ = 0 := by
     by_cases hF : CompleteSpace F
     · simpa only [ContinuousLinearMap.flip_apply, hf0, map_zero] using

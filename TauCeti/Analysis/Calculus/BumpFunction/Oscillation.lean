@@ -96,9 +96,8 @@ private theorem exists_contDiff_norm_sub_le_and_norm_fderiv_le_of_dist_lt_one :
   set ψ : E → ℝ := φ.normed μ
   have hψd : ContDiff ℝ ∞ ψ := φ.contDiff_normed
   have hψc : HasCompactSupport ψ := φ.hasCompactSupport_normed
-  have hψs : tsupport ψ ⊆ ball 0 1 := by
-    rw [φ.tsupport_normed_eq]
-    exact closedBall_subset_ball (by norm_num)
+  have hψs : tsupport ψ ⊆ ball 0 1 :=
+    φ.tsupport_normed_eq.trans_subset (closedBall_subset_ball (by norm_num))
   have hψ1 : ContDiff ℝ ∞ (fderiv ℝ ψ) := hψd.fderiv_right le_rfl
   have hψ1c : HasCompactSupport (fderiv ℝ ψ) := hψc.fderiv (𝕜 := ℝ)
   have hψ2c : HasCompactSupport (fderiv ℝ (fderiv ℝ ψ)) := hψ1c.fderiv (𝕜 := ℝ)
@@ -128,13 +127,13 @@ private theorem exists_contDiff_norm_sub_le_and_norm_fderiv_le_of_dist_lt_one :
       (φ.support_normed_eq.trans_subset (ball_subset_ball (by norm_num))) φ.nonneg_normed
       φ.integral_normed hg.aestronglyMeasurable (hosc x)
   · rw [hD]
-    refine (norm_convolution_le_of_integral_eq_zero L₁ hw0
+    refine (norm_convolution_le_of_integral_eq_zero L₁
       ((hψd.continuous_fderiv (by simp)).integrable_of_hasCompactSupport hψ1c)
       (integral_fderiv_eq_zero_of_hasCompactSupport (hψd.of_le (by simp)) hψc)
       ((support_fderiv_subset ℝ).trans hψs) hg.aestronglyMeasurable (hosc x)).trans ?_
     nlinarith
   · rw [hD2]
-    refine (norm_convolution_le_of_integral_eq_zero L₂ hw0
+    refine (norm_convolution_le_of_integral_eq_zero L₂
       ((hψ1.continuous_fderiv (by simp)).integrable_of_hasCompactSupport hψ2c)
       (integral_fderiv_eq_zero_of_hasCompactSupport (hψ1.of_le (by simp)) hψ1c)
       ((support_fderiv_subset ℝ).trans ((tsupport_fderiv_subset ℝ).trans hψs))
