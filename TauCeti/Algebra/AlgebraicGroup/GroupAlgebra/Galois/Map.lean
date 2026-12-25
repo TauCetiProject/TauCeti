@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Splitting
+public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Twisted
 public import TauCeti.Algebra.HopfAlgebra.Basic
 
 /-!
@@ -42,20 +43,13 @@ variable {rho : Representation ℤ (L ≃ₐ[k] L) M}
 variable {tau : Representation ℤ (L ≃ₐ[k] L) N}
 variable {upsilon : Representation ℤ (L ≃ₐ[k] L) P}
 
-/-- An equivariant map of exponent groups induces a map of invariant algebras. -/
+/-- An equivariant map of exponent groups induces a map of invariant algebras. It is
+`groupAlgebraTwistedInvariantsAlgHom` for the unit cocycles. -/
 noncomputable def groupAlgebraInvariantsAlgHom (f : Representation.IntertwiningMap rho tau) :
     groupAlgebraInvariants rho →ₐ[k] groupAlgebraInvariants tau :=
-  ((((MonoidAlgebra.mapDomainBialgHom L
-    f.toLinearMap.toAddMonoidHom.toMultiplicative).toAlgHom).restrictScalars k).comp
-      (groupAlgebraInvariants rho).val).codRestrict _ fun x ↦ by
-        rw [mem_groupAlgebraInvariants_iff]
-        intro sigma
-        simpa only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, Subalgebra.val_apply,
-          BialgHom.coe_toAlgHom] using
-          (groupAlgebraAction_mapDomainBialgHom f sigma x).trans
-            (congrArg (MonoidAlgebra.mapDomainBialgHom L
-              f.toLinearMap.toAddMonoidHom.toMultiplicative)
-                ((mem_groupAlgebraInvariants_iff rho x).mp x.property sigma))
+  (Subalgebra.equivOfEq _ _ groupAlgebraTwistedInvariants_one).toAlgHom.comp <|
+    (groupAlgebraTwistedInvariantsAlgHom (c := 1) (d := 1) f fun _ _ ↦ by simp).comp
+      (Subalgebra.equivOfEq _ _ groupAlgebraTwistedInvariants_one).symm.toAlgHom
 
 /-- The descended algebra map is the restriction of the split group-algebra map. -/
 @[simp]
@@ -63,22 +57,22 @@ theorem coe_groupAlgebraInvariantsAlgHom (f : Representation.IntertwiningMap rho
     (x : groupAlgebraInvariants rho) :
     (groupAlgebraInvariantsAlgHom f x : MonoidAlgebra L (Multiplicative N)) =
       MonoidAlgebra.mapDomainBialgHom L f.toLinearMap.toAddMonoidHom.toMultiplicative
-        (x : MonoidAlgebra L (Multiplicative M)) := (rfl)
+        (x : MonoidAlgebra L (Multiplicative M)) := by
+  simp [groupAlgebraInvariantsAlgHom]
 
 /-- Descent of the identity exponent map is the identity algebra map. -/
 @[simp]
 theorem groupAlgebraInvariantsAlgHom_id :
     groupAlgebraInvariantsAlgHom (Representation.IntertwiningMap.id rho) =
       AlgHom.id k (groupAlgebraInvariants rho) := by
-  have h : (Representation.IntertwiningMap.id rho).toLinearMap.toAddMonoidHom.toMultiplicative =
-      MonoidHom.id (Multiplicative M) := by
-    ext m
-    simp
-  apply AlgHom.ext
-  intro x
-  apply Subtype.val_injective
-  simp only [AlgHom.id_apply, coe_groupAlgebraInvariantsAlgHom, h,
-    MonoidAlgebra.mapDomainBialgHom_id, BialgHom.id_apply]
+  refine AlgHom.ext fun x ↦ Subtype.ext ?_
+  let y := (Subalgebra.equivOfEq _ _ groupAlgebraTwistedInvariants_one).symm x
+  have h := DFunLike.congr_fun (groupAlgebraTwistedInvariantsAlgHom_id (rho := rho) (c := 1)
+    fun _ _ ↦ by simp) y
+  simp only [AlgHom.id_apply, coe_groupAlgebraInvariantsAlgHom]
+  have h' := congrArg Subtype.val h
+  simp only [AlgHom.id_apply, coe_groupAlgebraTwistedInvariantsAlgHom] at h'
+  exact h'
 
 /-- Descent of exponent maps respects composition. -/
 @[simp]
@@ -86,16 +80,14 @@ theorem groupAlgebraInvariantsAlgHom_comp (f : Representation.IntertwiningMap rh
     (g : Representation.IntertwiningMap tau upsilon) :
     groupAlgebraInvariantsAlgHom (g.comp f) =
       (groupAlgebraInvariantsAlgHom g).comp (groupAlgebraInvariantsAlgHom f) := by
-  have h : (g.comp f).toLinearMap.toAddMonoidHom.toMultiplicative =
-      g.toLinearMap.toAddMonoidHom.toMultiplicative.comp
-        f.toLinearMap.toAddMonoidHom.toMultiplicative := by
-    ext m
-    simp
-  apply AlgHom.ext
-  intro x
-  apply Subtype.val_injective
-  simp only [AlgHom.comp_apply, coe_groupAlgebraInvariantsAlgHom, h,
-    MonoidAlgebra.mapDomainBialgHom_comp, BialgHom.comp_apply]
+  refine AlgHom.ext fun x ↦ Subtype.ext ?_
+  let y := (Subalgebra.equivOfEq _ _ groupAlgebraTwistedInvariants_one).symm x
+  have h := DFunLike.congr_fun (groupAlgebraTwistedInvariantsAlgHom_comp (c := 1) (d := 1)
+    (e := 1) f g (fun _ _ ↦ by simp) fun _ _ ↦ by simp) y
+  simp only [AlgHom.comp_apply, coe_groupAlgebraInvariantsAlgHom]
+  have h' := congrArg Subtype.val h
+  simp only [AlgHom.comp_apply, coe_groupAlgebraTwistedInvariantsAlgHom] at h'
+  exact h'
 
 variable [FiniteDimensional k L] [IsGalois k L]
 
