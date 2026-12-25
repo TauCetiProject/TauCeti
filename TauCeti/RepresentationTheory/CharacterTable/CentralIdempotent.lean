@@ -5,17 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.SetTheory.Cardinal.Finite
+public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.CharacterTable.CentralCharacter
+public import TauCeti.RepresentationTheory.Irreducible.Absolute.Orthogonality
 
 /-!
 # The primitive central idempotents of a group algebra
 
-Attached to a representation `ρ` of a finite group `G` over a field `k`, with character `χ`, is the
-group-algebra element `∑_g χ(g⁻¹) g`, called `TauCeti.Representation.characterSum` here. Because the
-character is a class function, this element is a combination of class sums, and it is built as one
-by `TauCeti.ofConjClassesCenter`, so its centrality comes for free. An irreducible representation
-`σ` therefore sees it as the single scalar recorded by the central character of
+Attached to a representation `ρ` of a finite group `G` over a commutative ring `k`, with character
+`χ`, is the group-algebra element `∑_g χ(g⁻¹) g`, called `TauCeti.Representation.characterSum` here.
+Its definition, its action, and its extension of scalars need only a commutative ring; the
+comparison of representations through it, its products, and the primitive central idempotents assume
+`k` is a field. Because the character is a
+class function, this element is a combination of class sums, and it is built as one by
+`TauCeti.ofConjClassesCenter`, so its centrality comes for free. An irreducible representation `σ`
+therefore sees it as the single scalar recorded by the central character of
 `TauCeti/RepresentationTheory/CharacterTable/CentralCharacter.lean`.
 
 Two computations of one trace pin that scalar down. The trace of the action of `∑_g χ(g⁻¹) g` on
@@ -61,6 +67,14 @@ completeness of the irreducible characters.
   is the rescaled form for `e_ρ`.
 * `Representation.mul_characterSum_coeff`:
   `(a * characterSum ρ).coeff g = Tr(ρ(g⁻¹) ∘ ρ(a))`.
+* `Representation.IsMatrixCoefficientOrthogonal.asAlgebraHom_smul_characterSum`: if the matrix
+  coefficients of `ρ` are orthogonal with constant `c`, then `c ∑_g χ(g⁻¹) g` acts on `ρ` as `1`.
+* `Representation.mapRingHom_characterSum` and
+  `Representation.centerMapRingHom_characterSumCenter`: the character sum commutes with
+  extension of scalars.
+* `Representation.IsIrreducible.nonempty_equiv_of_asAlgebraHom_characterSum_ne_zero`: over any
+  field, an irreducible representation on which the character sum of an irreducible `ρ` is not zero
+  is equivalent to `ρ`.
 * `TauCeti.Representation.characterSum_mul_characterSum`: multiplying by `∑_g χ(g⁻¹) g` rescales the
   character sum of an irreducible representation by the scalar its central character records.
 * `TauCeti.Representation.centralCharacter_characterSumCenter_mul_character_one`: that scalar,
@@ -96,15 +110,13 @@ namespace Representation
 
 universe u v w
 
-variable {k : Type u} {G : Type v} {V : Type w} {W : Type*}
-variable [Field k] [Group G] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
-variable (ρ : Representation k G V) (σ : Representation k G W)
-
 /-! ### The character sum -/
 
 section Defs
 
-variable [Fintype G]
+variable {k : Type u} {G : Type v} {V : Type w} {W : Type*}
+variable [CommRing k] [Group G] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
+variable (ρ : Representation k G V) (σ : Representation k G W) [Fintype G]
 
 open scoped Classical in
 /-- The character sum `∑_g χ(g⁻¹) g`, read as an element of the centre of the group algebra.
@@ -180,6 +192,29 @@ theorem asAlgebraHom_characterSum :
     σ.asAlgebraHom (characterSum ρ) = ∑ g : G, ρ.character g⁻¹ • σ g := by
   simp [characterSum_eq_sum, map_sum, _root_.Representation.asAlgebraHom_single]
 
+/-- The action of the character sum of `ρ` on a representation `σ`, in terms of the diagonal matrix
+coefficients of `ρ`. -/
+theorem _root_.Representation.asAlgebraHom_characterSum_eq_sum_toMatrix {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (β : Module.Basis ι k V) : σ.asAlgebraHom (characterSum ρ) =
+      ∑ i, ∑ g : G, LinearMap.toMatrix β β (ρ g⁻¹) i i • σ g := by
+  rw [asAlgebraHom_characterSum, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun g _ ↦ ?_
+  rw [_root_.Representation.character, LinearMap.trace_eq_matrix_trace k β, Matrix.trace,
+    Finset.sum_smul]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [Matrix.diag_apply]
+
+variable {ρ} in
+/-- If the matrix coefficients of `ρ` satisfy the orthogonality relations with constant `c`, then
+`c ∑_g χ(g⁻¹) g` acts on `ρ` as the identity. -/
+theorem _root_.Representation.IsMatrixCoefficientOrthogonal.asAlgebraHom_smul_characterSum
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {β : Module.Basis ι k V} {c : k}
+    (h : ρ.IsMatrixCoefficientOrthogonal β c) : ρ.asAlgebraHom (c • characterSum ρ) = 1 := by
+  rw [map_smul, _root_.Representation.asAlgebraHom_characterSum_eq_sum_toMatrix ρ ρ β]
+  simp_rw [Finset.smul_sum, smul_smul, h.sum_smul_eq_toLin_single, ← map_sum]
+  apply (LinearMap.toMatrix β β).injective
+  rw [LinearMap.toMatrix_toLin, LinearMap.toMatrix_one]
+  exact Matrix.sum_single_one
+
 /-- **Trace formula for multiplication by a character sum.** For any `a : k[G]` and `g : G`, the
 coefficient of `g` in `a * characterSum ρ` is `Tr(ρ(g⁻¹) ∘ ρ(a))`. -/
 theorem _root_.Representation.mul_characterSum_coeff (a : k[G]) (g : G) :
@@ -190,7 +225,60 @@ theorem _root_.Representation.mul_characterSum_coeff (a : k[G]) (g : G) :
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [smul_eq_mul, characterSum_coeff, mul_inv_rev, inv_inv]
 
+/-- **Compatibility with scalar extension.** For a representation on a finite free module over a
+commutative ring `k`, and a commutative `k`-algebra `A`, the image of `∑_g χ(g⁻¹) g` in `A[G]` is
+the character sum of the base change. -/
+@[simp]
+theorem _root_.Representation.mapRingHom_characterSum [Module.Free k V] [Module.Finite k V]
+    (A : Type*) [CommRing A] [Algebra k A] :
+    MonoidAlgebra.mapRingHom G (algebraMap k A) (characterSum ρ) =
+      characterSum (ρ.baseChange A) := by
+  ext g
+  simp [_root_.Representation.character, _root_.Representation.baseChange_apply,
+    LinearMap.trace_baseChange]
+
+/-- **Compatibility with scalar extension**, for the character sum read in the centre: the image of
+`∑_g χ(g⁻¹) g` in `Z(A[G])` is the central character sum of the base change. -/
+@[simp]
+theorem _root_.Representation.centerMapRingHom_characterSumCenter [Module.Free k V]
+    [Module.Finite k V]
+    (A : Type*) [CommRing A] [Algebra k A] :
+    MonoidAlgebra.centerMapRingHom G (algebraMap k A) (characterSumCenter ρ) =
+      characterSumCenter (ρ.baseChange A) :=
+  Subtype.ext <| by
+    rw [MonoidAlgebra.coe_centerMapRingHom, characterSumCenter_coe, characterSumCenter_coe,
+      _root_.Representation.mapRingHom_characterSum]
+
 end Defs
+
+variable {k : Type u} {G : Type v} {V : Type w} {W : Type*}
+variable [Field k] [Group G] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
+variable (ρ : Representation k G V) (σ : Representation k G W)
+
+/-- **The character sum detects the isomorphism class.** Over any field, an irreducible
+representation on which `∑_g χ(g⁻¹) g` does not act as zero is equivalent to the irreducible
+representation `ρ` of character `χ`. -/
+theorem _root_.Representation.IsIrreducible.nonempty_equiv_of_asAlgebraHom_characterSum_ne_zero
+    [Fintype G] {ρ : Representation k G V} {σ : Representation k G W} (hρ : ρ.IsIrreducible)
+    (hσ : σ.IsIrreducible) (h : σ.asAlgebraHom (characterSum ρ) ≠ 0) : Nonempty (ρ.Equiv σ) := by
+  have : FiniteDimensional k V := ρ.asModuleEquiv.finiteDimensional
+  let β := Module.finBasis k V
+  obtain ⟨w, hw⟩ := DFunLike.ne_iff.1 h
+  -- the matrix coefficients of `ρ` give intertwining maps to `σ`, one of which is not zero
+  have hs : σ.asAlgebraHom (characterSum ρ) w =
+      ∑ i, ∑ g, β.repr (ρ g⁻¹ (β i)) i • σ g w := by
+    simp only [_root_.Representation.asAlgebraHom_characterSum_eq_sum_toMatrix ρ σ β,
+      LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.toMatrix_apply]
+  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hs ▸ hw)
+  let f : V →ₗ[k] W := ∑ g, (β.coord i ∘ₗ ρ g⁻¹).smulRight (σ g w)
+  have hf (v : V) : f v = ∑ g, β.repr (ρ g⁻¹ v) i • σ g w := by simp [f]
+  let F : ρ.IntertwiningMap σ := f.intertwiningMap_of_isIntertwiningMap ρ σ fun h v ↦ by
+    rw [hf, hf, map_sum]
+    refine (Fintype.sum_equiv (Equiv.mulLeft h) _ _ fun g ↦ ?_).symm
+    simp
+  refine hρ.nonempty_equiv_of_ne_zero F fun h0 ↦ hi ?_
+  rw [← hf]
+  simpa [F] using DFunLike.congr_fun h0 (β i)
 
 /-! ### Multiplying by a character sum -/
 

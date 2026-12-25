@@ -49,6 +49,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
 * `ValuationSubring.pow_mem_iff`, `ValuationSubring.pow_mem_nonunits_iff`: membership in a
   valuation subring and in its nonunits is detected by any nonzero power.
+* `ValuationSubring.one_sub_mem_nonunits_iff`: if `x (1 - x)` is a nonunit, exactly one of `x` and
+  `1 - x` is a nonunit.
 * `ValuationSubring.valuation_eq_one_iff_mem_and_inv_mem`: a nonzero element has valuation `1`
   exactly when it and its inverse lie in the valuation subring.
 * `ValuationSubring.exists_mk0_valuation_eq`: every unit of the value group is the valuation of
@@ -65,6 +67,9 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   dominating it.
 * `ValuationSubring.coe_mem_iff_of_le`: a nonzero element lies in a coarsening `S` of `A` exactly
   when it lies in `A` or is a unit of `S`.
+* `Valuation.le_one_of_isLocalization` and `ValuationSubring.algebraMap_mem_of_isLocalization`: if
+  `R` maps into `{v ≤ 1}` (resp. a valuation subring `A`) and a submonoid `M` of `R` maps into
+  `{1 ≤ v}`, then the localization `S` of `R` at `M` also maps into `{v ≤ 1}` (resp. `A`).
 * `ValuationSubring.valuation_eq_one_of_le`, `ValuationSubring.valuation_eq_one_of_mem_of_notMem`:
   units of `A` are units of every coarsening `B`, and so are the elements of `B` outside `A`.
 * `ValuationSubring.isCoatom_toSubring`: a proper valuation subring of Krull dimension at most one
@@ -134,6 +139,9 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `ValuationSubring.relIndex_leAddSubgroup_eq_card_residueField`: for a uniformizer `ϖ` of `A`,
   the relative index of `{x | A.valuation x ≤ A.valuation ϖ}` in `A` equals
   `Nat.card (IsLocalRing.ResidueField A)`.
+* `ValuationSubring.relIndex_leAddSubgroup_mul`: for `x`, `y` in `A` with `y ≠ 0`, the relative
+  index of `{z | v z ≤ v (x y)}` in `A` is the product of those of `{z | v z ≤ v x}` and
+  `{z | v z ≤ v y}`.
 * `ValuationSubring.residue_pow_eq_self_iff`: the residue of `x ∈ A` satisfies `x ^ q = x`
   exactly when `|x ^ q - x| < 1`.
 * `ValuationSubring.forall_pow_eq_self_residueField_iff`: the identity `x ^ q = x` holds on the
@@ -198,6 +206,15 @@ theorem pow_mem_iff (A : ValuationSubring K) {x : K} {n : ℕ} (hn : n ≠ 0) :
 theorem pow_mem_nonunits_iff (A : ValuationSubring K) {x : K} {n : ℕ} (hn : n ≠ 0) :
     x ^ n ∈ A.nonunits ↔ x ∈ A.nonunits := by
   rw [mem_nonunits_iff, mem_nonunits_iff, map_pow, pow_lt_one_iff hn]
+
+/-- If `x (1 - x)` is a nonunit of a valuation subring, exactly one of `x` and `1 - x` is a
+nonunit. -/
+theorem one_sub_mem_nonunits_iff (A : ValuationSubring K) {x : K}
+    (h : x * (1 - x) ∈ A.nonunits) : 1 - x ∈ A.nonunits ↔ x ∉ A.nonunits := by
+  rw [mem_nonunits_iff, map_mul] at h
+  rw [mem_nonunits_iff, mem_nonunits_iff]
+  exact ⟨fun h1 h2 ↦ (A.valuation.map_one_sub_of_lt h2).not_lt h1,
+    fun h2 ↦ (le_mul_of_one_le_left zero_le (not_lt.1 h2)).trans_lt h⟩
 
 /-- A nonzero element has valuation `1` exactly when it and its inverse both lie in the valuation
 subring. -/
@@ -826,6 +843,40 @@ theorem relIndex_leAddSubgroup_eq_card_residueField {K : Type*} [Field K] (A : V
     (QuotientAddGroup.quotientKerEquivOfSurjective (IsLocalRing.residue A).toAddMonoidHom
       IsLocalRing.residue_surjective).toEquiv
 
+/-- For `x`, `y` in `A` with `y ≠ 0`, the index of `{z | v z ≤ v (x y)}` in `A` is the product of
+the indices of `{z | v z ≤ v x}` and of `{z | v z ≤ v y}`: multiplication by `y` carries the first
+inclusion `{v z ≤ v x} ⊆ A` onto `{v z ≤ v (x y)} ⊆ {v z ≤ v y}`. -/
+theorem relIndex_leAddSubgroup_mul {K : Type*} [Field K] (A : ValuationSubring K) {x y : K}
+    (hx : A.valuation x ≤ 1) (hy : A.valuation y ≤ 1) (hy₀ : y ≠ 0) :
+    (A.valuation.leAddSubgroup (A.valuation (x * y))).relIndex A.toSubring.toAddSubgroup =
+      (A.valuation.leAddSubgroup (A.valuation x)).relIndex A.toSubring.toAddSubgroup *
+        (A.valuation.leAddSubgroup (A.valuation y)).relIndex A.toSubring.toAddSubgroup := by
+  have hv₀ : A.valuation y ≠ 0 := by simpa using hy₀
+  -- Multiplication by `y`, as an injective additive map.
+  have hf : Function.Injective (AddMonoidHom.mulLeft y) := mul_right_injective₀ hy₀
+  have hmap (γ) : (A.valuation.leAddSubgroup γ).map (AddMonoidHom.mulLeft y) =
+      A.valuation.leAddSubgroup (γ * A.valuation y) := by
+    ext z
+    simp only [AddSubgroup.mem_map, Valuation.mem_leAddSubgroup_iff, AddMonoidHom.coe_mulLeft]
+    refine ⟨?_, fun hz ↦ ⟨z / y, ?_, mul_div_cancel₀ z hy₀⟩⟩
+    · rintro ⟨w, hw, rfl⟩
+      rw [map_mul, mul_comm]
+      gcongr
+    · rwa [map_div₀, div_le_iff₀ (pos_iff_ne_zero.2 hv₀)]
+  have hO : A.toSubring.toAddSubgroup = A.valuation.leAddSubgroup 1 := by
+    ext z
+    exact (A.valuation_le_one_iff z).symm
+  have hle : A.valuation.leAddSubgroup (A.valuation (x * y)) ≤
+      A.valuation.leAddSubgroup (A.valuation y) := fun z hz ↦ by
+    rw [Valuation.mem_leAddSubgroup_iff, map_mul] at hz
+    exact hz.trans (mul_le_of_le_one_left' hx)
+  have hle' : A.valuation.leAddSubgroup (A.valuation y) ≤ A.valuation.leAddSubgroup 1 :=
+    fun z hz ↦ (Valuation.mem_leAddSubgroup_iff.1 hz).trans hy
+  rw [hO, ← AddSubgroup.relIndex_mul_relIndex _ _ _ hle hle', map_mul]
+  congr 1
+  rw [← AddSubgroup.relIndex_map_map_of_injective (A.valuation.leAddSubgroup (A.valuation x))
+    (A.valuation.leAddSubgroup 1) hf, hmap, hmap, one_mul]
+
 /-- The residue of `x ∈ A` satisfies `x ^ q = x` exactly when `|x ^ q - x| < 1`. -/
 theorem residue_pow_eq_self_iff {K : Type*} [Field K] (A : ValuationSubring K) (x : A) (q : ℕ) :
     residue A x ^ q = residue A x ↔ A.valuation ((x : K) ^ q - x) < 1 := by
@@ -882,7 +933,49 @@ theorem mulArchimedean_valueGroup_units_valuationSubring {K Γ₀ : Type*} [Fiel
   rw [Units.val_pow_eq_pow_val, ← ha, ← hb, ← map_pow]
   exact heqv.le_iff_le.mp (by simpa [← Units.val_le_val, map_pow] using hn)
 
+/-- If `S` is the localization of `R` at a submonoid `M`, a valuation `v` on a `S`-algebra `K` is
+at most `1` on the image of `R`, and at least `1` on the image of `M`, then `v` is at most `1` on
+the image of `S`.
+
+Adapted from `New.Variety.algebraMap_mem_of_isLocalization` in `grh/src/Lib/Shimura/Eigenspace.lean`
+of [grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem le_one_of_isLocalization {R S K Γ₀ : Type*} [CommSemiring R] [CommSemiring S]
+    [Ring K] [Algebra R S] [Algebra R K] [Algebra S K] [IsScalarTower R S K]
+    [LinearOrderedCommMonoidWithZero Γ₀] (M : Submonoid R) [IsLocalization M S]
+    (v : Valuation K Γ₀) (hR : ∀ r : R, v (algebraMap R K r) ≤ 1)
+    (hM : ∀ m ∈ M, 1 ≤ v (algebraMap R K m)) (x : S) :
+    v (algebraMap S K x) ≤ 1 := by
+  obtain ⟨⟨c, m⟩, hx⟩ := IsLocalization.surj M x
+  calc
+    v (algebraMap S K x) = v (algebraMap S K x) * 1 := (mul_one _).symm
+    _ ≤ v (algebraMap S K x) * v (algebraMap R K m) := mul_le_mul' le_rfl (hM m.val m.property)
+    _ = v (algebraMap R K c) := by
+      rw [← map_mul, IsScalarTower.algebraMap_apply R S K, ← map_mul, hx,
+        ← IsScalarTower.algebraMap_apply R S K]
+    _ ≤ 1 := hR c
+
 end Valuation
+
+namespace ValuationSubring
+
+/-- If `S` is the localization of `R` at a submonoid `M`, `R` maps into a valuation subring `A` of
+`K`, and every element of `M` has valuation at least `1` in `A`, then `S` maps into `A`.
+
+Adapted from `New.Variety.algebraMap_mem_of_isLocalization` in `grh/src/Lib/Shimura/Eigenspace.lean`
+of [grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem algebraMap_mem_of_isLocalization {R S K : Type*} [CommSemiring R] [CommSemiring S]
+    [Field K] [Algebra R S] [Algebra R K] [Algebra S K] [IsScalarTower R S K]
+    (M : Submonoid R) [IsLocalization M S] (A : ValuationSubring K)
+    (hR : ∀ r : R, algebraMap R K r ∈ A)
+    (hM : ∀ m ∈ M, 1 ≤ A.valuation (algebraMap R K m)) (x : S) :
+    algebraMap S K x ∈ A :=
+  (A.valuation_le_one_iff _).mp <|
+    Valuation.le_one_of_isLocalization M A.valuation
+      (fun r ↦ (A.valuation_le_one_iff _).mpr (hR r)) hM x
+
+end ValuationSubring
 
 namespace RingHom
 

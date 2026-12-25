@@ -52,6 +52,8 @@ the normalized adic place of the maximal ideal `(X - x, Y - y)`.
 * `WeierstrassCurve.Affine.setOf_exists_notMem_integers_eq_singleton_infinity`: the same fact as an
   equality of sets.
 * `TauCeti.Place.degree_infinity`: the place at infinity has degree one.
+* `WeierstrassCurve.Affine.coeff_ofPoint_pointEquivDegreeOnePlace`: the coefficient of the divisor
+  `(P)` at the place of `R`, for points `P` and `R`.
 
 ## Provenance
 
@@ -360,6 +362,16 @@ theorem coe_pointEquivDegreeOnePlace_some {x y : F} (h : W.Nonsingular x y) :
     (pointEquivDegreeOnePlace W (.some x y h)).val =
       Place.ofPrime F W.FunctionField (CoordinateRing.pointPlace h.left) :=
   coe_pointEquivDegreeOnePlace_mk W h.left
+
+/-- The coefficient of the divisor `(P)` at the place of a point `R` is `1` if `R = P` and `0`
+otherwise. -/
+theorem coeff_ofPoint_pointEquivDegreeOnePlace [DecidableEq W.Point] (P R : W.Point) :
+    (AlgebraicGeometry.WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace P).val).coeff
+      (W.pointEquivDegreeOnePlace R).val = if R = P then 1 else 0 := by
+  split_ifs with h
+  · rw [h, AlgebraicGeometry.WeilDivisor.coeff_ofPoint_self]
+  · exact AlgebraicGeometry.WeilDivisor.coeff_ofPoint_of_ne fun h' ↦
+      h (W.pointEquivDegreeOnePlace.injective (Subtype.ext h'))
 
 /-- Reading the place at infinity backwards through the dictionary recovers the point at
 infinity. -/

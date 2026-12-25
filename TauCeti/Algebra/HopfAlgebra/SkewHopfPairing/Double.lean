@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.SmashProduct
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing
+import TauCeti.Algebra.BigOperators.Finset.SumComm
 import TauCeti.Algebra.Coalgebra.Basic
 
 /-!
@@ -44,7 +45,11 @@ the smash product.
 * `SkewHopfPairing.IsCompatible`, `Double.lift` and `Double.liftEquiv`: the universal property,
   under which algebra maps out of the double are pairs of algebra maps out of `A` and `B`
   satisfying the exchange rule.
-* `SkewHopfPairing.isCompatible_iff_cross` and `Double.cross_rule`: the exchange rule is
+* `SkewHopfPairing.crossLeft` and `SkewHopfPairing.crossRight`: the two sides of the cross rule for
+  algebra maps out of `A` and `B`, as bilinear maps, with their values in any representations of
+  `Δ a` and `Δ b` (`crossLeft_apply`, `crossRight_apply`). Here `B` need only be a bialgebra.
+* `SkewHopfPairing.isCompatible_iff_crossLeft_eq_crossRight`,
+  `SkewHopfPairing.isCompatible_iff_cross` and `Double.cross_rule`: the exchange rule is
   equivalent to the cross rule, through the convolution inverse `SkewHopfPairing.convPairingInv`.
 
 ## References
@@ -61,6 +66,63 @@ open Coalgebra
 namespace TauCeti
 
 namespace SkewHopfPairing
+
+/-! ### The two sides of the cross rule -/
+
+section CrossSides
+
+open WithConv
+
+variable {R A B C : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [Semiring B]
+  [Bialgebra R B] [Semiring C] [Algebra R C]
+
+/-- `a ⊗ b ↦ f(a) g(b)`. -/
+private noncomputable def convAB (f : A →ₐ[R] C) (g : B →ₐ[R] C) :
+    WithConv (A ⊗[R] B →ₗ[R] C) :=
+  WithConv.mulTensor (toConv f.toLinearMap) (toConv g.toLinearMap)
+
+/-- `a ⊗ b ↦ g(b) f(a)`. -/
+private noncomputable def convBA (f : A →ₐ[R] C) (g : B →ₐ[R] C) :
+    WithConv (A ⊗[R] B →ₗ[R] C) :=
+  toConv ((WithConv.mulTensor (toConv g.toLinearMap) (toConv f.toLinearMap)).ofConv ∘ₗ
+    (TensorProduct.comm R A B).toLinearMap)
+
+private theorem convBA_apply_tmul (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A) (b : B) :
+    convBA f g (a ⊗ₜ[R] b) = g b * f a := by
+  simp [convBA]
+
+variable (φ : SkewHopfPairing R A B)
+
+/-- The left side `Σ φ(a₁, b₁) g(b₂) f(a₂)` of the cross rule, as a bilinear map. -/
+noncomputable def crossLeft (f : A →ₐ[R] C) (g : B →ₐ[R] C) : A →ₗ[R] B →ₗ[R] C :=
+  TensorProduct.curry (φ.convPairing C * convBA f g).ofConv
+
+/-- The right side `Σ f(a₁) g(b₁) φ(a₂, b₂)` of the cross rule, as a bilinear map. -/
+noncomputable def crossRight (f : A →ₐ[R] C) (g : B →ₐ[R] C) : A →ₗ[R] B →ₗ[R] C :=
+  TensorProduct.curry (convAB f g * φ.convPairing C).ofConv
+
+variable {φ}
+
+/-- The left side of the cross rule in any representations of `Δ a` and `Δ b`. -/
+theorem crossLeft_apply (f : A →ₐ[R] C) (g : B →ₐ[R] C) {a : A} {b : B} {ι κ : Type*}
+    (ra : Repr R a ι) (rb : Repr R b κ) :
+    φ.crossLeft f g a b = ∑ i ∈ ra.index, ∑ j ∈ rb.index,
+      φ (ra.left i) (rb.left j) • (g (rb.right j) * f (ra.right i)) := by
+  rw [crossLeft, TensorProduct.curry_apply, (ra.tmul rb).convMul_apply]
+  simp [convBA, Finset.sum_product, Algebra.smul_def]
+
+/-- The right side of the cross rule in any representations of `Δ a` and `Δ b`. -/
+theorem crossRight_apply (f : A →ₐ[R] C) (g : B →ₐ[R] C) {a : A} {b : B} {ι κ : Type*}
+    (ra : Repr R a ι) (rb : Repr R b κ) :
+    φ.crossRight f g a b = ∑ i ∈ ra.index, ∑ j ∈ rb.index,
+      φ (ra.right i) (rb.right j) • (f (ra.left i) * g (rb.left j)) := by
+  rw [crossRight, TensorProduct.curry_apply, (ra.tmul rb).convMul_apply]
+  simp only [convAB, convPairing_apply_tmul, Repr.tmul_index, Repr.tmul_left, Repr.tmul_right,
+    Finset.sum_product, WithConv.mulTensor_apply_tmul, AlgHom.toLinearMap_apply]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
+    rw [Algebra.smul_def, Algebra.commutes]
+
+end CrossSides
 
 variable {R A B : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [Semiring B]
   [HopfAlgebra R B] (φ : SkewHopfPairing R A B)
@@ -412,18 +474,6 @@ theorem IsCompatible.mul_eq_sum_right {f : A →ₐ[R] C} {g : B →ₐ[R] C}
         g ((s i).left j) := by
   rw [hc a b, compatRHS_eq r s]
 
-
-/-- `a ⊗ b ↦ f(a) g(b)`. -/
-private noncomputable def convAB (f : A →ₐ[R] C) (g : B →ₐ[R] C) :
-    WithConv (A ⊗[R] B →ₗ[R] C) :=
-  WithConv.mulTensor (toConv f.toLinearMap) (toConv g.toLinearMap)
-
-/-- `a ⊗ b ↦ g(b) f(a)`. -/
-private noncomputable def convBA (f : A →ₐ[R] C) (g : B →ₐ[R] C) :
-    WithConv (A ⊗[R] B →ₗ[R] C) :=
-  toConv ((WithConv.mulTensor (toConv g.toLinearMap) (toConv f.toLinearMap)).ofConv ∘ₗ
-    (TensorProduct.comm R A B).toLinearMap)
-
 private theorem conv_apply_tmul (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A) (b : B) :
     (φ.convPairingInv C * (convAB f g * φ.convPairing C)) (a ⊗ₜ[R] b) =
       ∑ j ∈ (ℛ R b).index, ∑ l ∈ (ℛ R ((ℛ R b).right j)).index,
@@ -434,8 +484,8 @@ private theorem conv_apply_tmul (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A) 
       ∑ k ∈ (ℛ R x).index, ∑ l ∈ (ℛ R y).index,
         f ((ℛ R x).left k) * g ((ℛ R y).left l) *
           algebraMap R C (φ ((ℛ R x).right k) ((ℛ R y).right l)) := fun x y ↦ by
-    rw [((ℛ R x).tmul (ℛ R y)).convMul_apply]
-    simp [convAB, Finset.sum_product]
+    simpa only [crossRight, TensorProduct.curry_apply, Algebra.smul_def, Algebra.commutes] using
+      crossRight_apply (φ := φ) f g (ℛ R x) (ℛ R y)
   rw [((ℛ R a).tmul (ℛ R b)).convMul_apply]
   simp only [Repr.tmul_index, Repr.tmul_left, Repr.tmul_right, Finset.sum_product, h]
   simp only [convPairingInv_apply_tmul,
@@ -444,20 +494,14 @@ private theorem conv_apply_tmul (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A) 
   simp only [Algebra.smul_def, ← mul_assoc, Algebra.commutes _ (f _)]
   -- Both sides are four-fold sums over `i` (`Δ a`), `j` (`Δ b`), `k` (`Δ aᵢ''`) and
   -- `l` (`Δ bⱼ''`). The left side sums in the order `i, j, k, l` and the right side in the order
-  -- `j, l, i, k`: swap `k, l` under `i, j`, then `i, j`, then `i, l` under `j`.
-  refine ((Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ Finset.sum_comm).trans
-    Finset.sum_comm).trans ?_
-  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_comm.trans ?_
+  -- `j, l, i, k`.
+  refine Finset.sum_comm_four.trans (Finset.sum_congr rfl fun j _ ↦ ?_)
   -- Termwise, the left side is `f(aᵢₖ') φ(aᵢ', S bⱼ') g(bⱼₗ') φ(aᵢₖ'', bⱼₗ'')`, and the right side
   -- has both scalars in one `algebraMap` before `g(bⱼₗ')`: split that scalar into its two factors
   -- and move `g(bⱼₗ')` past the second one.
   exact Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun i _ ↦
     Finset.sum_congr rfl fun k _ ↦ by
       rw [map_mul]; simp only [mul_assoc]; rw [← Algebra.commutes _ (g _)]
-
-private theorem convBA_apply_tmul (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A) (b : B) :
-    convBA f g (a ⊗ₜ[R] b) = g b * f a := by
-  simp [convBA]
 
 private theorem isCompatible_iff_conv {f : A →ₐ[R] C} {g : B →ₐ[R] C} :
     φ.IsCompatible f g ↔ convBA f g = φ.convPairingInv C * (convAB f g * φ.convPairing C) := by
@@ -466,43 +510,30 @@ private theorem isCompatible_iff_conv {f : A →ₐ[R] C} {g : B →ₐ[R] C} :
   · rw [compatRHS_eq (ℛ R b) (fun _ ↦ ℛ R _), ← convBA_apply_tmul, ← conv_apply_tmul,
       h]
 
-/-- `Σ φ(a₁, b₁) g(b₂) f(a₂)`, in any representations of `Δ a` and `Δ b`. -/
-private theorem convPairing_mul_convBA_apply (f : A →ₐ[R] C) (g : B →ₐ[R] C) {a : A} {b : B}
-    {ι κ : Type*} (ra : Repr R a ι) (rb : Repr R b κ) :
-    (φ.convPairing C * convBA f g) (a ⊗ₜ[R] b) = ∑ i ∈ ra.index, ∑ j ∈ rb.index,
-      φ (ra.left i) (rb.left j) • (g (rb.right j) * f (ra.right i)) := by
-  rw [(ra.tmul rb).convMul_apply]
-  simp [convBA, Finset.sum_product, Algebra.smul_def]
-
-/-- `Σ f(a₁) g(b₁) φ(a₂, b₂)`, in any representations of `Δ a` and `Δ b`. -/
-private theorem convAB_mul_convPairing_apply (f : A →ₐ[R] C) (g : B →ₐ[R] C) {a : A} {b : B}
-    {ι κ : Type*} (ra : Repr R a ι) (rb : Repr R b κ) :
-    (convAB f g * φ.convPairing C) (a ⊗ₜ[R] b) = ∑ i ∈ ra.index, ∑ j ∈ rb.index,
-      φ (ra.right i) (rb.right j) • (f (ra.left i) * g (rb.left j)) := by
-  rw [(ra.tmul rb).convMul_apply]
-  simp only [convAB, convPairing_apply_tmul, Repr.tmul_index, Repr.tmul_left, Repr.tmul_right,
-    Finset.sum_product, WithConv.mulTensor_apply_tmul, AlgHom.toLinearMap_apply]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
-    rw [Algebra.smul_def, Algebra.commutes]
-
-/-- A pair of algebra maps is compatible with `φ` exactly when it satisfies the cross rule
-`Σ φ(a₁, b₁) g(b₂) f(a₂) = Σ f(a₁) g(b₁) φ(a₂, b₂)` (stated in the representations
-`ℛ R a`, `ℛ R b`). The two forms are related by the convolution inverse `(a, b) ↦ φ(a, S b)`. -/
-theorem isCompatible_iff_cross {f : A →ₐ[R] C} {g : B →ₐ[R] C} :
-    φ.IsCompatible f g ↔ ∀ a b, ∑ i ∈ (ℛ R a).index, ∑ j ∈ (ℛ R b).index,
-        φ ((ℛ R a).left i) ((ℛ R b).left j) • (g ((ℛ R b).right j) * f ((ℛ R a).right i)) =
-      ∑ i ∈ (ℛ R a).index, ∑ j ∈ (ℛ R b).index,
-        φ ((ℛ R a).right i) ((ℛ R b).right j) • (f ((ℛ R a).left i) * g ((ℛ R b).left j)) := by
+/-- A pair of algebra maps is compatible with `φ` exactly when the two sides of the cross rule
+agree. The two forms are related by the convolution inverse `(a, b) ↦ φ(a, S b)`. -/
+theorem isCompatible_iff_crossLeft_eq_crossRight {f : A →ₐ[R] C} {g : B →ₐ[R] C} :
+    φ.IsCompatible f g ↔ φ.crossLeft f g = φ.crossRight f g := by
   have hconv : convBA f g = φ.convPairingInv C * (convAB f g * φ.convPairing C) ↔
       φ.convPairing C * convBA f g = convAB f g * φ.convPairing C := by
     refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
     · rw [h, ← mul_assoc, convPairing_mul_convPairingInv, one_mul]
     · rw [← one_mul (convBA f g), ← convPairingInv_mul_convPairing, mul_assoc, h]
-  rw [isCompatible_iff_conv, hconv]
-  refine ⟨fun h a b ↦ ?_, fun h ↦ WithConv.ext (TensorProduct.ext' fun a b ↦ ?_)⟩
-  · rw [← convPairing_mul_convBA_apply, ← convAB_mul_convPairing_apply, h]
-  · exact (convPairing_mul_convBA_apply _ _ (ℛ R a) (ℛ R b)).trans
-      ((h a b).trans (convAB_mul_convPairing_apply _ _ (ℛ R a) (ℛ R b)).symm)
+  rw [isCompatible_iff_conv, hconv, crossLeft, crossRight, TensorProduct.curry_injective.eq_iff]
+  exact WithConv.ofConv_injective.eq_iff.symm
+
+/-- A pair of algebra maps is compatible with `φ` exactly when it satisfies the cross rule
+`Σ φ(a₁, b₁) g(b₂) f(a₂) = Σ f(a₁) g(b₁) φ(a₂, b₂)` (stated in the representations
+`ℛ R a`, `ℛ R b`). -/
+theorem isCompatible_iff_cross {f : A →ₐ[R] C} {g : B →ₐ[R] C} :
+    φ.IsCompatible f g ↔ ∀ a b, ∑ i ∈ (ℛ R a).index, ∑ j ∈ (ℛ R b).index,
+        φ ((ℛ R a).left i) ((ℛ R b).left j) • (g ((ℛ R b).right j) * f ((ℛ R a).right i)) =
+      ∑ i ∈ (ℛ R a).index, ∑ j ∈ (ℛ R b).index,
+        φ ((ℛ R a).right i) ((ℛ R b).right j) • (f ((ℛ R a).left i) * g ((ℛ R b).left j)) := by
+  rw [isCompatible_iff_crossLeft_eq_crossRight]
+  refine ⟨fun h a b ↦ ?_, fun h ↦ LinearMap.ext₂ fun a b ↦ ?_⟩
+  · rw [← crossLeft_apply, ← crossRight_apply, h]
+  · rw [crossLeft_apply f g (ℛ R a) (ℛ R b), crossRight_apply f g (ℛ R a) (ℛ R b), h]
 
 /-- The cross rule `Σ φ(a₁, b₁) g(b₂) f(a₂) = Σ f(a₁) g(b₁) φ(a₂, b₂)` for a compatible pair, in
 any representations of `Δ a` and `Δ b`. -/
@@ -511,9 +542,7 @@ theorem IsCompatible.cross {f : A →ₐ[R] C} {g : B →ₐ[R] C} (hc : φ.IsCo
     ∑ i ∈ ra.index, ∑ j ∈ rb.index, φ (ra.left i) (rb.left j) • (g (rb.right j) * f (ra.right i)) =
       ∑ i ∈ ra.index, ∑ j ∈ rb.index,
         φ (ra.right i) (rb.right j) • (f (ra.left i) * g (rb.left j)) := by
-  rw [← convPairing_mul_convBA_apply, ← convAB_mul_convPairing_apply,
-    convPairing_mul_convBA_apply _ _ (ℛ R a) (ℛ R b),
-    convAB_mul_convPairing_apply _ _ (ℛ R a) (ℛ R b), isCompatible_iff_cross.mp hc]
+  rw [← crossLeft_apply, ← crossRight_apply, isCompatible_iff_crossLeft_eq_crossRight.mp hc]
 
 end CrossRule
 

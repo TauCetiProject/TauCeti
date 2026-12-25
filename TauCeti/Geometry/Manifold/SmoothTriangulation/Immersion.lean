@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.SmoothTriangulation.Chart
+public import TauCeti.Geometry.Manifold.SmoothTriangulation.Chart.Basic
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.StarImmersion
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.CoordChange
 
@@ -49,6 +49,9 @@ derivatives read in two charts differ by the tangent coordinate change, which is
   condition holds in every extended chart whose source contains the image of the point.
 * `TauCeti.isStarMImmersion_modelWithCornersSelf_iff`: into a normed space with its trivial model,
   star immersions into the manifold are the Euclidean star immersions.
+* `TauCeti.IsStarMImmersion.comp_of_forall_faceInclusion`: a star immersion read through an
+  injective map of realizations which sends closed simplices into closed simplices by maps
+  preserving segments and immersions is a star immersion.
 * `TauCeti.IsStarMImmersion.comp_realizationMap`: a star immersion restricts to a star immersion
   of every subcomplex.
 * `TauCeti.isStarImmersion_extChartAt_comp_iff`: a map into the source of an extended chart is a
@@ -59,6 +62,10 @@ derivatives read in two charts differ by the tangent coordinate change, which is
 * `TauCeti.IsStarImmersion.isStarMImmersion_extChartAt_symm_comp`: a Euclidean star immersion
   with image in the target of an extended chart is carried by the inverse chart to a star
   immersion into `M`.
+* `TauCeti.IsStarMImmersion.comp_edgewiseSubdivisionRealizationMap`: a star immersion read on an
+  edgewise subdivision is a star immersion of the subdivision.
+* `TauCeti.IsStarMImmersion.comp_realizationMap_of_injective`: a star immersion read through an
+  injective simplicial map is a star immersion.
 
 ## References
 
@@ -127,6 +134,12 @@ theorem isStarMImmersion_modelWithCornersSelf_iff {f : Realization K → E} :
     IsStarMImmersion 𝓘(ℝ, E) n f ↔ IsStarImmersion n f := by
   simp only [isStarMImmersion_iff, isStarImmersion_iff, extChartAt_model_space_eq_id,
     PartialEquiv.refl_coe, id_comp]
+
+/-- Every map from the realization of a complex on an empty vertex type is a star immersion: the
+complex has no simplices. -/
+theorem isStarMImmersion_of_isEmpty [IsEmpty ι] (f : Realization K → M) : IsStarMImmersion I n f :=
+  isStarMImmersion_iff.mpr ⟨fun σ => isEmptyElim (K.isRelLowerSet_faces σ.property).1.choose,
+    fun σ => isEmptyElim (K.isRelLowerSet_faces σ.property).1.choose⟩
 
 /-- The segment curve from `b` towards `x` in a closed simplex, followed by a map `g`, extended to
 `ℝ` by `IccExtend`, is continuous when `g` is, and starts at `g b`. -/
@@ -215,28 +228,67 @@ theorem eq_of_hasDerivWithinAt_extChartAt [IsManifold I 1 M] (h : IsStarMImmersi
     hb ⟨hb₀, mem_extChartAt_source _⟩ hx hy
   h.2 σ τ b x b' y _ hb hd.1 hd.2
 
+/-- **Transferring a star immersion along simplexwise maps.** Let `F : |L| → |K|` be injective,
+and send each closed simplex `ρ` of `L` into the closed simplex of a face `σ ρ` of `K`, through a
+map `s ρ` of closed simplices which carries segments to segments and immersions of the closed
+simplex on `σ ρ` to immersions of the closed simplex on `ρ`. Then every star immersion `f` of `K`,
+read on `|L|` through `F`, is a star immersion of `L`. -/
+theorem comp_of_forall_faceInclusion (h : IsStarMImmersion I n f) {α : Type*}
+    {L : AbstractSimplicialComplex α} {F : Realization L → Realization K} (hF : Injective F)
+    (σ : Face L → Face K) (s : ∀ ρ : Face L, StandardSimplex ρ.val → StandardSimplex (σ ρ).val)
+    (hfactor : ∀ ρ z, F (faceInclusion L ρ z) = faceInclusion K (σ ρ) (s ρ z))
+    (hseg : ∀ ρ b x t, s ρ (StandardSimplex.lineMap b x t) =
+      StandardSimplex.lineMap (s ρ b) (s ρ x) t)
+    (himm : ∀ ρ (g : StandardSimplex (σ ρ).val → M), IsSimplexImmersion I n g →
+      IsSimplexImmersion I n (g ∘ s ρ)) :
+    IsStarMImmersion I n (f ∘ F) := by
+  have hval (ρ : Face L) (z : StandardSimplex ρ.val) :
+      (s ρ z : ι →₀ ℝ) = F (faceInclusion L ρ z) := by
+    rw [hfactor, faceInclusion_val]
+  refine ⟨fun ρ => ?_, fun ρ τ b x b' y u hb hx hy => ?_⟩
+  · have hcomp : (f ∘ F) ∘ faceInclusion L ρ = (f ∘ faceInclusion K (σ ρ)) ∘ s ρ :=
+      funext fun z => congrArg f (hfactor ρ z)
+    rw [hcomp]
+    exact himm ρ _ (h.1 _)
+  · -- Read in `K`, both segments leave the same point, and their endpoints are identified.
+    have hseg' (ρ : Face L) (b x : StandardSimplex ρ.val) :
+        (f ∘ F) ∘ faceInclusion L ρ ∘ StandardSimplex.lineMap b x =
+          f ∘ faceInclusion K (σ ρ) ∘ StandardSimplex.lineMap (s ρ b) (s ρ x) :=
+      funext fun t => by simp only [comp_apply, hfactor, hseg]
+    have hbb : faceInclusion L ρ b = faceInclusion L τ b' :=
+      Subtype.ext (by rw [faceInclusion_val, faceInclusion_val, hb])
+    rw [hseg'] at hx hy
+    rw [comp_apply, hfactor] at hx hy
+    have hxy := h.2 _ _ _ _ _ _ u (by rw [hval, hval, hbb]) hx hy
+    rw [hval, hval] at hxy
+    rw [← faceInclusion_val, hF (Subtype.ext hxy), faceInclusion_val]
+
+/-- **Relabelling a star immersion.** A star immersion `f` of a complex `K`, read on the
+realization of a complex `L` through an injective simplicial map `φ`, is a star immersion of
+`L`. -/
+theorem comp_realizationMap_of_injective [DecidableEq ι] (h : IsStarMImmersion I n f) {α : Type*}
+    {L : AbstractSimplicialComplex α}
+    (φ : _root_.PreAbstractSimplicialComplex.SimplicialMap L.toPreAbstractSimplicialComplex
+      K.toPreAbstractSimplicialComplex)
+    (hφ : Injective φ) : IsStarMImmersion I n (f ∘ φ.realizationMap) :=
+  h.comp_of_forall_faceInclusion
+    ((_root_.PreAbstractSimplicialComplex.SimplicialMap.realizationMap_injective_iff φ).mpr hφ)
+    (fun ρ => ⟨ρ.val.image φ, φ.map_face ρ.property⟩) (fun _ z => StandardSimplex.map z φ)
+    (fun ρ z =>
+      congrFun (_root_.PreAbstractSimplicialComplex.SimplicialMap.realizationMap_comp_faceInclusion
+        φ ρ) z)
+    (fun _ b x t => StandardSimplex.map_lineMap b x φ t)
+    (fun _ _ hg => hg.comp_map (f := ⟨φ, hφ⟩))
+
 /-- **Restricting a star immersion to a subcomplex.** A star immersion of a complex `K`, read on a
 subcomplex `L` through the inclusion of realizations, is a star immersion of `L`. -/
 theorem comp_realizationMap (h : IsStarMImmersion I n f) {L : AbstractSimplicialComplex ι}
     (hLK : L ≤ K) : IsStarMImmersion I n (f ∘ realizationMap hLK) := by
-  have hR (σ : Face L) (z : StandardSimplex σ.val) :
-      realizationMap hLK (faceInclusion L σ z) = faceInclusion K ⟨σ.val, hLK σ.property⟩ z :=
-    congrFun (realizationMap_comp_faceInclusion hLK σ) z
-  have hseg (σ : Face L) (b x : StandardSimplex σ.val) (φ : M → E) :
-      φ ∘ (f ∘ realizationMap hLK) ∘ faceInclusion L σ ∘ StandardSimplex.lineMap b x =
-        φ ∘ f ∘ faceInclusion K ⟨σ.val, hLK σ.property⟩ ∘ StandardSimplex.lineMap b x :=
-    funext fun t => by simp only [comp_apply, hR]
-  refine ⟨fun σ => ?_, fun σ τ b x b' y u hb hx hy => ?_⟩
-  · have hcomp : (f ∘ realizationMap hLK) ∘ faceInclusion L σ =
-        f ∘ faceInclusion K ⟨σ.val, hLK σ.property⟩ :=
-      funext fun z => by simp only [comp_apply, hR]
-    rw [hcomp]
-    exact h.1 _
-  · have hb₀ : (f ∘ realizationMap hLK) (faceInclusion L σ b) =
-        f (faceInclusion K ⟨σ.val, hLK σ.property⟩ b) := by
-      simp only [comp_apply, hR]
-    rw [hseg, hb₀] at hx hy
-    exact h.2 ⟨σ.val, hLK σ.property⟩ ⟨τ.val, hLK τ.property⟩ b x b' y u hb hx hy
+  classical
+  rw [← _root_.PreAbstractSimplicialComplex.SimplicialMap.realizationMap_inclusion hLK]
+  refine h.comp_realizationMap_of_injective _ ?_
+  rw [_root_.PreAbstractSimplicialComplex.SimplicialMap.coe_inclusion]
+  exact injective_id
 
 /-- **A star immersion read in a chart.** A star immersion into a `Cⁿ` and `C¹` manifold whose
 image lies in the source of an extended chart is, read in that chart, a Euclidean `Cⁿ` star
@@ -300,5 +352,30 @@ theorem isStarImmersion_extChartAt_comp_iff [IsManifold I n M] [IsManifold I 1 M
   refine h.isStarMImmersion_extChartAt_symm_comp ?_
   rintro _ ⟨z, rfl⟩
   exact (extChartAt I x₀).map_source (hf (mem_range_self z))
+
+/-! ### Edgewise subdivisions and relabelling -/
+
+section Relabelling
+
+open _root_.PreAbstractSimplicialComplex
+
+/-- **Edgewise subdivisions of star immersions.** A star immersion `f` of a complex on a linearly
+ordered vertex type, read on the `k`-th edgewise subdivision through the canonical map onto `|K|`,
+is a star immersion of the subdivision. On every simplex of the subdivision the canonical map is
+an injective linear map into a closed simplex of `K`, which carries segments to segments. -/
+theorem IsStarMImmersion.comp_edgewiseSubdivisionRealizationMap [LinearOrder ι]
+    {f : Realization K → M} (h : IsStarMImmersion I n f) (k : ℕ) :
+    IsStarMImmersion I n (f ∘ edgewiseSubdivisionRealizationMap K k) :=
+  -- The canonical map sends the simplex `ρ` into the face of `K` spanned by its entries.
+  have hρσ (ρ : Face (K.edgewiseSubdivision k)) : ∀ u ∈ ρ.val, ∀ l, u.val l ∈
+      (⟨_, biUnion_image_mem_of_mem_edgewiseSubdivision ρ.property⟩ : Face K).val :=
+    fun u hu l => Finset.mem_biUnion.mpr ⟨u, hu, Finset.mem_image_of_mem _ (Finset.mem_univ l)⟩
+  h.comp_of_forall_faceInclusion edgewiseSubdivisionRealizationMap_injective _
+    (fun ρ => edgewiseSubdivisionFaceMap (hρσ ρ))
+    (fun ρ z => congrFun (edgewiseSubdivisionRealizationMap_comp_faceInclusion ρ _ (hρσ ρ)) z)
+    (fun ρ => edgewiseSubdivisionFaceMap_lineMap (hρσ ρ))
+    (fun ρ _ hg => hg.comp_edgewiseSubdivisionFaceMap ρ.property (hρσ ρ))
+
+end Relabelling
 
 end TauCeti

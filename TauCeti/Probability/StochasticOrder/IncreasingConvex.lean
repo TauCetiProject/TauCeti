@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.CDF
+public import TauCeti.Probability.Quantile
 import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Integral.StopLoss
+import TauCeti.Probability.Quantile.StopLoss
 import TauCeti.Probability.StochasticOrder.Integral
 
 /-!
@@ -30,10 +32,19 @@ from `TauCeti.integral_id_le_of_integral_max_sub_zero_le`, which orders the mean
 `ConvexOn.integral_le_integral_of_integral_max_sub_zero_le`, which approximates a convex function
 by maxima of its tangent lines (both in `TauCeti.MeasureTheory.Integral.StopLoss`).
 
+The order can equally be read off the quantile functions:
+`TauCeti.increasingConvexOrderLE_iff_quantile` characterises it by the upper quantile integrals,
+`∫ u in Ioo p 1, μ.quantile u ≤ ∫ u in Ioo p 1, ν.quantile u` for every level `p ∈ [0, 1]`. The
+upper quantile integral at `p` is the least value of `t ↦ (1 - p) t + ∫ (x - t)⁺ dμ`, attained at
+`t = μ.quantile p`, and the stop-loss transform at `t` is the greatest value of
+`p ↦ ∫ u in Ioo p 1, μ.quantile u - (1 - p) t`, attained at `p = cdf μ t` (both in
+`TauCeti.Probability.Quantile.StopLoss`), so the two families of inequalities imply each other.
+
 ## Main results
 
 * `TauCeti.IncreasingConvexOrderLE`: the increasing convex order.
 * `TauCeti.increasingConvexOrderLE_iff_stopLoss`: the stop-loss characterisation.
+* `TauCeti.increasingConvexOrderLE_iff_quantile`: the upper quantile integral characterisation.
 * `TauCeti.increasingConvexOrderLE_of_cdf_le`: the usual stochastic order implies the increasing
   convex order for laws with finite first moment.
 * Reflexivity and transitivity of the increasing convex order.
@@ -41,7 +52,7 @@ by maxima of its tangent lines (both in `TauCeti.MeasureTheory.Integral.StopLoss
 ## References
 
 * M. Shaked and J. G. Shanthikumar, *Stochastic Orders*, Springer, 2007, (4.A.1), p. 181, and
-  Theorem 4.A.2, p. 183.
+  Theorems 4.A.2 and 4.A.3, p. 183.
 -/
 
 public section
@@ -130,5 +141,50 @@ theorem increasingConvexOrderLE_of_cdf_le [IsProbabilityMeasure μ] [IsProbabili
     IncreasingConvexOrderLE μ ν :=
   ⟨hμ, hν, fun φ hmono _ hφμ hφν ↦
     Measure.cdf_le_iff_integral_le_of_monotone.1 h φ hmono hφμ hφν⟩
+
+/-- The increasing convex order between probability measures orders the upper quantile integrals:
+`∫ u in Ioo p 1, μ.quantile u ≤ ∫ u in Ioo p 1, ν.quantile u` at every level `p`. -/
+theorem IncreasingConvexOrderLE.setIntegral_quantile_le [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (h : IncreasingConvexOrderLE μ ν) (p : ℝ) :
+    ∫ u in Ioo p 1, μ.quantile u ≤ ∫ u in Ioo p 1, ν.quantile u := by
+  rcases le_or_gt p 0 with hp0 | hp0
+  · -- The quantile functions vanish at the levels `u ≤ 0`, so both sides are the means.
+    have h0 (ρ : Measure ℝ) : ∫ u in Ioo p 1, ρ.quantile u = ∫ u in Ioo 0 1, ρ.quantile u :=
+      setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioo
+        (Ioo_subset_Ioo_left hp0) fun u hu ↦
+          ρ.quantile_of_nonpos (not_lt.1 fun h ↦ hu.2 ⟨h, hu.1.2⟩)
+    simpa only [h0, Measure.setIntegral_quantile_eq_integral] using h.integral_id_le
+  rcases le_or_gt 1 p with hp1 | hp1
+  · simp [hp1]
+  -- At an interior level, compare both sides at the threshold `ν.quantile p`, where the bound for
+  -- `ν` is attained.
+  calc ∫ u in Ioo p 1, μ.quantile u
+      ≤ (1 - p) * ν.quantile p + ∫ x, max (x - ν.quantile p) 0 ∂μ :=
+        Measure.setIntegral_quantile_le_mul_add_integral_max_sub_zero h.integrable_left hp0.le
+          hp1.le _
+    _ ≤ (1 - p) * ν.quantile p + ∫ x, max (x - ν.quantile p) 0 ∂ν :=
+        (add_le_add_iff_left _).2 (h.integral_max_sub_zero_le _)
+    _ = ∫ u in Ioo p 1, ν.quantile u :=
+        (Measure.setIntegral_quantile_eq_mul_quantile_add_integral_max_sub_zero
+          h.integrable_right ⟨hp0, hp1⟩).symm
+
+/-- **Upper quantile integral characterisation of the increasing convex order.** Probability
+measures on `ℝ` are in the increasing convex order exactly when both have finite first moment and
+their upper quantile integrals are ordered, `∫ u in Ioo p 1, μ.quantile u ≤ ∫ u in Ioo p 1,
+ν.quantile u` for every level `p ∈ [0, 1]`. -/
+theorem increasingConvexOrderLE_iff_quantile [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    IncreasingConvexOrderLE μ ν ↔ Integrable id μ ∧ Integrable id ν ∧
+      ∀ p ∈ Icc (0 : ℝ) 1, ∫ u in Ioo p 1, μ.quantile u ≤ ∫ u in Ioo p 1, ν.quantile u := by
+  refine ⟨fun h ↦ ⟨h.integrable_left, h.integrable_right, fun p _ ↦ h.setIntegral_quantile_le p⟩,
+    ?_⟩
+  rintro ⟨hμ, hν, hq⟩
+  refine increasingConvexOrderLE_iff_stopLoss.2 ⟨hμ, hν, fun t ↦ ?_⟩
+  -- Compare both stop-loss transforms through the upper quantile integrals at `cdf μ t`, where the
+  -- bound for `μ` is attained.
+  have hp : cdf μ t ∈ Icc (0 : ℝ) 1 := ⟨cdf_nonneg μ t, cdf_le_one μ t⟩
+  rw [Measure.integral_max_sub_zero_eq_setIntegral_quantile_sub hμ t, sub_le_iff_le_add,
+    add_comm]
+  exact (hq _ hp).trans
+    (Measure.setIntegral_quantile_le_mul_add_integral_max_sub_zero hν hp.1 hp.2 t)
 
 end TauCeti

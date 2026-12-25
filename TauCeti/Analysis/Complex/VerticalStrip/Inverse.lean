@@ -99,26 +99,7 @@ strip. -/
 @[simp]
 theorem diskToStrip_stripToDisk (hθ : θ ∈ Ioo 0 1) (hz : z ∈ verticalClosedStrip 0 1) :
     diskToStrip θ (stripToDisk θ z) = z := by
-  let a : UpperHalfPlane := ⟨exp (π * I * θ),
-    exp_pi_mul_I_mul_ofReal_im_pos hθ⟩
-  have hden := exp_pi_mul_I_mul_sub_conj_ne_zero hθ hz
-  have hinv :
-      (exp (π * I * θ) - conj (exp (π * I * θ)) *
-        ((exp (π * I * z) - exp (π * I * θ)) /
-          (exp (π * I * z) - conj (exp (π * I * θ))))) /
-        (1 - (exp (π * I * z) - exp (π * I * θ)) /
-          (exp (π * I * z) - conj (exp (π * I * θ)))) =
-      exp (π * I * z) := by
-    have h := TauCeti.moebius_inv_moebius (a := (1 : ℂ)) (b := -(a : ℂ)) (c := 1)
-        (d := -conj (a : ℂ))
-        (by
-          convert UpperHalfPlane.coe_sub_conj_ne_zero a a using 1
-          ring)
-        (by simpa only [one_mul, sub_eq_add_neg] using hden)
-    simp only [a, one_mul, ← sub_eq_add_neg] at h
-    convert h using 1
-    congr 1 <;> ring
-  rw [diskToStrip_def, stripToDisk_def, hinv]
+  rw [diskToStrip_def, div_one_sub_stripToDisk hθ hz]
   have hlog := (TauCeti.invOn_log_sub_div_pi_exp_pi_mul_add 0).1
     (show (I * z).im ∈ Icc 0 1 by simpa only [I_mul_im] using mem_verticalClosedStrip_iff.1 hz)
   simpa only [ofReal_zero, add_zero, sub_zero, ← mul_assoc, div_mul_eq_div_div,

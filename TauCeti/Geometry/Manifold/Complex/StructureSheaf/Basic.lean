@@ -49,7 +49,8 @@ Point evaluation on sections and global sections is bundled as `sectionEvalAlgHo
 (`extend`) agrees with a section on its domain and remains analytic there (`analyticOnNhd_extend`).
 Holomorphic maps induce morphisms to the pushed-forward structure sheaf by precomposition,
 and pull back holomorphic germs (`stalkPrecomp`), functorially and preserving their values;
-`precompTop` is the precomposition on global holomorphic functions.
+`precompTop` is the precomposition on global holomorphic functions. Both ring homomorphisms are
+bundled as `ℂ`-algebra homomorphisms, `precompAlgHom` and `precompTopAlgHom`.
 The same precomposition is a morphism of presheaves of complex vector spaces
 (`holomorphicStructureSheafModules.homOfContMDiff`), an isomorphism when the map has a holomorphic
 inverse (`holomorphicStructureSheafModules.isIso_homOfContMDiff`); this is how the Čech cohomology
@@ -368,6 +369,34 @@ theorem precomp_apply (f : X → Y) (hf : ContMDiff I J ω f) (U : (Opens Y)ᵒ�
       ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (unop U))))
       (no_index (precomp I X f hf U g)) x = toFun J Y U g ⟨f x.val, x.property⟩ := (rfl)
 
+/-- Precomposition by a complex analytic map preserves constant functions. -/
+@[simp]
+theorem precomp_algebraMap (f : X → Y) (hf : ContMDiff I J ω f) (U : (Opens Y)ᵒᵖ) (c : ℂ) :
+    precomp I X f hf U (algebraMap ℂ _ c) = algebraMap ℂ _ c :=
+  ext fun x ↦ (precomp_apply I X f hf U _ x).trans
+    ((algebraMap_apply U c _).trans (algebraMap_apply _ c x).symm)
+
+/-- Precomposition by a complex analytic map on holomorphic sections, bundled as a `ℂ`-algebra
+homomorphism. -/
+def precompAlgHom (f : X → Y) (hf : ContMDiff I J ω f) (U : (Opens Y)ᵒᵖ) :
+    (holomorphicStructureSheaf J Y).obj.obj U →ₐ[ℂ]
+      (holomorphicStructureSheaf I X).obj.obj (op (α := Opens X)
+        ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (unop U))) :=
+  { precomp I X f hf U with commutes' := precomp_algebraMap I X f hf U }
+
+/-- As a function, `precompAlgHom` is `precomp`. -/
+@[simp]
+theorem precompAlgHom_apply (f : X → Y) (hf : ContMDiff I J ω f) (U : (Opens Y)ᵒᵖ)
+    (g : (holomorphicStructureSheaf J Y).obj.obj U) :
+    DFunLike.coe (F := no_index _) (α := no_index _) (β := no_index _)
+      (precompAlgHom I X f hf U) g = precomp I X f hf U g := (rfl)
+
+/-- The ring homomorphism underlying `precompAlgHom` is `precomp`. -/
+@[simp]
+theorem coe_precompAlgHom_ringHom (f : X → Y) (hf : ContMDiff I J ω f) (U : (Opens Y)ᵒᵖ) :
+    RingHomClass.toRingHom (F := no_index _) (α := no_index _) (β := no_index _)
+      (precompAlgHom I X f hf U) = precomp I X f hf U := (rfl)
+
 /-- Precomposition by a complex analytic map, on the rings of global holomorphic functions. Unlike
 `precomp I X f hf (op ⊤)`, whose codomain is the ring of sections over the preimage of `⊤`, its
 codomain is the ring of global sections, so that it maps ideals of global sections to ideals of
@@ -382,6 +411,32 @@ def precompTop (f : X → Y) (hf : ContMDiff I J ω f) :
 theorem precompTop_apply (f : X → Y) (hf : ContMDiff I J ω f)
     (g : (holomorphicStructureSheaf J Y).presheaf.obj (op ⊤)) (x : ↥(⊤ : Opens X)) :
     toFun I X (op ⊤) (precompTop I X f hf g) x = toFun J Y (op ⊤) g ⟨f x.val, trivial⟩ := (rfl)
+
+/-- Precomposition of global holomorphic functions preserves constants. -/
+@[simp]
+theorem precompTop_algebraMap (f : X → Y) (hf : ContMDiff I J ω f) (c : ℂ) :
+    precompTop I X f hf (algebraMap ℂ _ c) = algebraMap ℂ _ c :=
+  precomp_algebraMap I X f hf (op ⊤) c
+
+/-- Precomposition by a complex analytic map on global holomorphic functions, bundled as a
+`ℂ`-algebra homomorphism. -/
+def precompTopAlgHom (f : X → Y) (hf : ContMDiff I J ω f) :
+    (holomorphicStructureSheaf J Y).presheaf.obj (op ⊤) →ₐ[ℂ]
+      (holomorphicStructureSheaf I X).presheaf.obj (op ⊤) :=
+  precompAlgHom I X f hf (op ⊤)
+
+/-- As a function, `precompTopAlgHom` is `precompTop`. -/
+@[simp]
+theorem precompTopAlgHom_apply (f : X → Y) (hf : ContMDiff I J ω f)
+    (g : (holomorphicStructureSheaf J Y).presheaf.obj (op ⊤)) :
+    DFunLike.coe (F := no_index _) (α := no_index _) (β := no_index _)
+      (precompTopAlgHom I X f hf) g = precompTop I X f hf g := (rfl)
+
+/-- The ring homomorphism underlying `precompTopAlgHom` is `precompTop`. -/
+@[simp]
+theorem coe_precompTopAlgHom_ringHom (f : X → Y) (hf : ContMDiff I J ω f) :
+    RingHomClass.toRingHom (F := no_index _) (α := no_index _) (β := no_index _)
+      (precompTopAlgHom I X f hf) = precompTop I X f hf := (rfl)
 
 /-- A complex analytic map induces a morphism `𝒪_Y ⟶ f_*𝒪_X` by precomposition. -/
 def homOfContMDiff (f : X → Y) (hf : ContMDiff I J ω f) :

@@ -56,6 +56,8 @@ of classes with values in `ULift ℤ` can be computed in the cohomology ring wit
   coefficients is multiplicative and preserves the unit.
 * `TopCat.uliftIntegralCohomologyEquiv_naturality`: reading in unit coefficients commutes with the
   maps induced by continuous maps.
+* `TopCat.uliftIntegralCohomologyEquiv_mem_range_singularCohomologyMap_iff`: a class is pulled
+  back along a continuous map exactly when its reading in unit coefficients is.
 -/
 
 public section
@@ -232,5 +234,27 @@ theorem uliftIntegralCohomologyEquiv_naturality {Y : TopCat.{0}} (f : X ⟶ Y) (
         (𝟙_ (ModuleCat.{0} ℤ)) X Y f n (Y.uliftIntegralCohomologyEquiv n a) := by
   rw [uliftIntegralCohomologyEquiv_apply, uliftIntegralCohomologyEquiv_apply,
     singularCohomologyValueMap_singularCohomologyMap_apply, integralCohomologyEquiv_naturality]
+
+/-- **Pulled-back classes read in unit coefficients.** A class `a` with values in `ULift ℤ` is in
+the image of the map induced by a continuous map `f : X ⟶ Y` exactly when its reading in unit
+coefficients is in the image of the map that `f` induces there. -/
+theorem uliftIntegralCohomologyEquiv_mem_range_singularCohomologyMap_iff {Y : TopCat.{0}}
+    (f : X ⟶ Y) (n : ℕ)
+    (a : X.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) n) :
+    X.uliftIntegralCohomologyEquiv n a ∈ LinearMap.range
+        -- the pullback with unit coefficients, taken with the `ℤ`-linear structure
+        -- `ModuleCat.instLinear` of the codomain of `TopCat.uliftIntegralCohomologyEquiv`
+        (@TopCat.singularCohomologyMap _ _ _ _ (𝟙_ (ModuleCat.{0} ℤ)) ℤ _ ModuleCat.instLinear
+          (𝟙_ (ModuleCat.{0} ℤ)) X Y f n).hom ↔
+      a ∈ LinearMap.range (TopCat.singularCohomologyMap f n).hom := by
+  constructor
+  · rintro ⟨c, hc⟩
+    refine ⟨(Y.uliftIntegralCohomologyEquiv n).symm c,
+      (X.uliftIntegralCohomologyEquiv n).injective ?_⟩
+    rw [← hc, ← LinearEquiv.apply_symm_apply (Y.uliftIntegralCohomologyEquiv n) c,
+      ← uliftIntegralCohomologyEquiv_naturality, LinearEquiv.symm_apply_apply]
+  · rintro ⟨c, rfl⟩
+    exact ⟨Y.uliftIntegralCohomologyEquiv n c,
+      (uliftIntegralCohomologyEquiv_naturality X f n c).symm⟩
 
 end TopCat

@@ -142,6 +142,17 @@ theorem finrank_algebraicModularFormsOfLevel_eq_natCard_mul
     have hrank := (hi.comp (fun q : Q ↦ ⟨q, i⟩) (fun _ _ he ↦ congrArg Sigma.fst he)).aleph0_le_rank
     exact Cardinal.toNat_apply_of_aleph0_le hrank
 
+/-- At an open level with trivial class stabilizers and finitely many classes, the forms of trivial
+character with coefficients in a nonzero finite free module have positive rank. -/
+theorem finrank_algebraicModularFormsOfLevel_pos [Module.Finite k W] [Nontrivial W]
+    [Finite (DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι)) K)]
+    (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E ι)))
+    (hfree : ∀ g, mackeySubgroup g K V.finiteRationalPoints = ⊥) :
+    0 < Module.finrank k (V.algebraicModularFormsOfLevel ρ K 1) := by
+  rw [V.finrank_algebraicModularFormsOfLevel_eq_natCard_mul ρ hK hfree,
+    Module.finrank_eq_card_chooseBasisIndex]
+  exact Nat.mul_pos Nat.card_pos Fintype.card_pos
+
 /-- At a free open level `K` with trivial character, compute the natural-valued rank of the
 forms using the mass of a containing level `J` of finite relative index, not necessarily free.
 The mass is the sum of reciprocal stabilizer orders, with no class finiteness assumed. -/
