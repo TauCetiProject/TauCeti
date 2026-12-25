@@ -8,8 +8,10 @@ module
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
 public import TauCeti.Combinatorics.SimpleGraph.Enumeration
 public import TauCeti.Order.Partition.Setoid
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Decomposition
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Setoid
 import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 
@@ -162,6 +164,17 @@ theorem mem_ofPred {p : ∀ V : Type, SimpleGraph V → Prop}
     {n : ℕ} {G : SimpleGraph (Fin n)} : (ofPred p @hiso @hcomp).Mem G ↔ p _ G :=
   Iff.rfl
 
+/-- On any finite vertex type, the members of `ofPred p` are the graphs with the property `p`. -/
+@[simp]
+theorem isMember_ofPred {p : ∀ V : Type, SimpleGraph V → Prop}
+    {hiso : ∀ {V W : Type} {G : SimpleGraph V} {H : SimpleGraph W}, G ≃g H → p V G → p W H}
+    {hcomp : ∀ {n : ℕ} (G : SimpleGraph (Fin n)),
+      p _ G ↔ ∀ C : G.ConnectedComponent, p _ (G.induce C.supp)}
+    {V : Type} [Finite V] {G : SimpleGraph V} : (ofPred p @hiso @hcomp).IsMember G ↔ p V G := by
+  let e : G.comap (Finite.equivFin V).symm ≃g G := Iso.comap (Finite.equivFin V).symm G
+  rw [← isMember_iff_of_iso _ e, isMember_iff_mem, mem_ofPred]
+  exact ⟨hiso e, hiso e.symm⟩
+
 /-- The class of all labelled graphs. -/
 def all : ComponentClosedGraphClass :=
   ofPred (fun _ _ ↦ True) (fun _ h ↦ h) fun _ ↦ by simp
@@ -170,6 +183,13 @@ def all : ComponentClosedGraphClass :=
 @[simp]
 theorem mem_all {n : ℕ} (G : SimpleGraph (Fin n)) : all.Mem G := by
   simp [all]
+
+/-- A graph on any vertex type is in the class of all graphs exactly when it has finitely many
+vertices. -/
+@[simp]
+theorem isMember_all {G : SimpleGraph V} : all.IsMember G ↔ Finite V :=
+  ⟨IsMember.finite, fun _ ↦
+    ⟨_, _, ⟨(Iso.comap (Finite.equivFin V).symm G).symm⟩, mem_all _⟩⟩
 
 /-! ### Counting members -/
 
@@ -206,9 +226,10 @@ theorem natCard_isMember_blocks_eq (P : Finpartition (univ : Finset V)) :
       ∏ B ∈ P.parts, Nat.card {G : SimpleGraph (Fin #B) // G.Connected ∧ 𝒢.Mem G} := by
   let s (B : P.parts) : Set V := (B : Finset V)
   have hdisj : Pairwise fun B D ↦ Disjoint (s B) (s D) := fun B D hBD ↦
-    disjoint_coe.2 (P.disjoint B.property D.property (Subtype.coe_injective.ne hBD))
+    disjoint_coe.2
+      (P.pairwiseDisjoint_subtype_val Set.univ (Set.mem_univ B) (Set.mem_univ D) hBD)
   have hcover : ⋃ B, s B = Set.univ := Set.eq_univ_of_forall fun v ↦
-    Set.mem_iUnion.2 ⟨⟨_, P.part_mem.2 (mem_univ v)⟩, P.mem_part (mem_univ v)⟩
+    Set.mem_iUnion.2 ⟨P.partOf (mem_univ v), P.mem_partOf (mem_univ v)⟩
   -- Restrict the splitting along components to the members, then count the families.
   let e : {G : SimpleGraph V // 𝒢.IsMember G ∧ G.reachableSetoid.blocks = P} ≃
       ∀ B, {H : SimpleGraph (s B) // H.Connected ∧ 𝒢.IsMember H} :=
@@ -237,16 +258,12 @@ theorem natCard_isMember_and_blocks (q : Finpartition (univ : Finset V) → Prop
       ∑ P with q P, ∏ B ∈ P.parts,
         Nat.card {G : SimpleGraph (Fin #B) // G.Connected ∧ 𝒢.Mem G} := by
   classical
-  have hmaps : ∀ G ∈ ({G | 𝒢.IsMember G ∧ q G.reachableSetoid.blocks} : Finset (SimpleGraph V)),
-      G.reachableSetoid.blocks ∈ ({P | q P} : Finset (Finpartition (univ : Finset V))) :=
-    fun G hG ↦ by simpa using (mem_filter.1 hG).2.2
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_eq_sum_card_fiberwise hmaps]
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype,
+    card_filter_apply_eq_sum_card_filter (f := fun G ↦ G.reachableSetoid.blocks) (t := {P | q P})
+      (fun P G ↦ 𝒢.IsMember G ∧ q P) fun _ _ h ↦ by simpa using h.2]
   refine sum_congr rfl fun P hP ↦ ?_
-  rw [← natCard_isMember_blocks_eq, Nat.card_eq_fintype_card, Fintype.card_subtype, filter_filter]
-  have hq := (mem_filter.1 hP).2
-  congr 1
-  ext G
-  grind
+  rw [← natCard_isMember_blocks_eq, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp [(mem_filter.1 hP).2, and_comm]
 
 end Finite
 
