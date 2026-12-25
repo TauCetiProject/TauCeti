@@ -82,34 +82,31 @@ theorem tendstoInDistribution_sqrt_smul_averagedIterate_sub (hA : A.IsPositively
     (hZ : HasLaw Z (multivariateGaussian 0 (A⁻¹ * covMatrix (P.map (ξ 0)) * A⁻¹ᵀ)) P') :
     TendstoInDistribution (fun (t : ℕ) ω ↦ √(t : ℝ) • (averagedIterate x t ω - xstar))
       atTop Z (fun _ ↦ P) P' := by
-  -- Replace the noise by a measurable version `ξ'`, and the iterates by those `x'` it drives.
+  -- Replace the noise and the start by measurable versions, and the iterates by those `x'` they
+  -- drive.
   set ξ' : ℕ → Ω → EuclideanSpace ℝ n := fun t ↦ (hident t).aemeasurable_fst.mk (ξ t)
   have hξξ' (t : ℕ) : ξ t =ᵐ[P] ξ' t := (hident t).aemeasurable_fst.ae_eq_mk
+  have hident' (t : ℕ) : IdentDistrib (ξ' t) (ξ 0) P P :=
+    (hident t).aemeasurable_fst.identDistrib_mk.symm.trans (hident t)
   let x' : ℕ → Ω → EuclideanSpace ℝ n := fun t ↦
-    Nat.rec (x 0) (fun t y ω ↦ y ω - γ t • (R (y ω) + ξ' t ω)) t
+    Nat.rec (hx₀.mk (x 0)) (fun t y ω ↦ y ω - γ t • (R (y ω) + ξ' t ω)) t
   have hxx' : ∀ᵐ ω ∂P, ∀ t, x' t ω = x t ω := ae_all_iff.2 fun t ↦ by
     induction t with
-    | zero => exact .of_forall fun _ ↦ rfl
+    | zero => exact hx₀.ae_eq_mk.symm
     | succ t ih =>
       filter_upwards [ih, hξξ' t] with ω h₁ h₂
       simp only [x', hrec, ← h₁, h₂]
   -- The noise is a martingale difference sequence for the filtration of its strict past.
-  have hmean' (t : ℕ) : P[ξ' t] = 0 :=
-    (integral_congr_ae (hξξ' t)).symm.trans (((hident t).integral_eq).trans hmean)
+  have hmean' (t : ℕ) : P[ξ' t] = 0 := (hident' t).integral_eq.trans hmean
   obtain ⟨ℱ, hℱ, hc⟩ := (hindep.congr hξξ').exists_filtration_condExp_eq_zero
     (fun t ↦ (hident t).aemeasurable_fst.measurable_mk.stronglyMeasurable) hmean'
-  have hξ₂ (t : ℕ) : MemLp (ξ' t) 2 P := ((hident t).memLp_iff.mpr hL2).ae_eq (hξξ' t)
+  have hξ₂ (t : ℕ) : MemLp (ξ' t) 2 P := (hident' t).memLp_iff.mpr hL2
   have hbdd : ∃ C, ∀ t, ∫ ω, ‖ξ' t ω‖ ^ 2 ∂P ≤ C :=
-    ⟨∫ ω, ‖ξ 0 ω‖ ^ 2 ∂P, fun t ↦ by
-      have h : (fun ω ↦ ‖ξ t ω‖ ^ 2) =ᵐ[P] fun ω ↦ ‖ξ' t ω‖ ^ 2 :=
-        (hξξ' t).mono fun ω h ↦ by simp only [h]
-      rw [← integral_congr_ae h]
-      simpa only [Function.comp_def] using
-        ((hident t).comp (u := fun v : EuclideanSpace ℝ n ↦ ‖v‖ ^ 2) (by fun_prop)).integral_eq.le⟩
+    ⟨_, fun t ↦ (hident' t).norm.sq.integral_eq.le⟩
   have hlinear : TendstoInMeasure P (fun (t : ℕ) ω ↦ √(t : ℝ) • (averagedIterate x t ω - xstar) +
       (√(t : ℝ))⁻¹ • Matrix.toEuclideanLin A⁻¹ (∑ i ∈ range t, ξ i ω)) atTop 0 :=
     (tendstoInMeasure_sqrt_smul_averagedIterate_sub_add (x := x') (xstar := xstar) hA hγ
-      hx₀.aestronglyMeasurable (fun _ _ ↦ rfl) hℱ hξ₂ hc hbdd
+      hx₀.measurable_mk.aestronglyMeasurable (fun _ _ ↦ rfl) hℱ hξ₂ hc hbdd
       (hlin.congr_left fun t ↦ hxx'.mono fun ω h ↦ by simp only [h])).congr_left fun t ↦ by
         filter_upwards [hxx', ae_all_iff.2 hξξ'] with ω h₁ h₂
         simp only [averagedIterate_def, h₁, h₂]
@@ -117,12 +114,10 @@ theorem tendstoInDistribution_sqrt_smul_averagedIterate_sub (hA : A.IsPositively
   have hclt := (-A⁻¹).tendstoInDistribution_inv_sqrt_smul_toEuclideanLin_sum hindep hident hL2
     (by rw [hmean, map_zero])
     (by simpa only [Matrix.neg_mul, Matrix.transpose_neg, Matrix.mul_neg, neg_neg] using hZ)
-  have hx (t : ℕ) : AEMeasurable (x t) P := by
-    induction t with
-    | zero => exact hx₀
-    | succ t ih =>
-      exact (ih.sub (((hR.comp_aemeasurable ih).add (hident t).aemeasurable_fst).const_smul
-        (γ t))).congr (.of_forall fun ω ↦ (hrec t ω).symm)
+  have hx (t : ℕ) : AEMeasurable (x t) P :=
+    ⟨x' t, measurable_of_stochasticApproximation_recursion hx₀.measurable_mk hR
+      (fun t ↦ (hident t).aemeasurable_fst.measurable_mk) (fun _ _ ↦ rfl) t,
+      hxx'.mono fun ω h ↦ (h t).symm⟩
   refine tendstoInDistribution_of_tendstoInMeasure_sub _ Z hclt ?_ fun t ↦
     (((aestronglyMeasurable_averagedIterate (fun i ↦ (hx (i + 1)).aestronglyMeasurable) t).sub
       aestronglyMeasurable_const).const_smul (√(t : ℝ))).aemeasurable
