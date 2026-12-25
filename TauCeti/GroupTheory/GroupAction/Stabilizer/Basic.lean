@@ -111,6 +111,8 @@ faithfully and transitively, normality of that pullback is equivalent to freenes
   integer power of it.
 * `TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer`: two group elements carry `x₀` to the same
   point exactly when they differ on the right by an element of the stabilizer of `x₀`.
+* `TauCeti.MulAction.smul_eq_smul_iff_inv_mul_mem`: the same for a group acting through a
+  homomorphism `φ`: `φ b • x₀ = φ b' • x₀` exactly when `b⁻¹ * b'` lies in the stabilizer.
 * `TauCeti.smul_left_inj_of_smul_eq_self_imp`,
   `TauCeti.op_smul_left_inj_of_op_smul_eq_self_imp`: pointwise orbit cancellation from
   trivial stabilizer at a point, for left and right (`Gᵐᵒᵖ`) actions.
@@ -381,6 +383,17 @@ by an element of the additive stabilizer of `x₀`. -/]
 theorem smul_eq_smul_iff_inv_mul_mem_stabilizer (x₀ : α) (a b : G) :
     a • x₀ = b • x₀ ↔ a⁻¹ * b ∈ MulAction.stabilizer G x₀ := by
   rw [MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff, eq_comm]
+
+/-- For a group `B` acting on `X` through `φ : B →* H`, two points `φ b • x₀` and `φ b' • x₀` agree
+exactly when `b⁻¹ * b'` lies in the stabilizer `S` of `x₀`. -/
+theorem MulAction.smul_eq_smul_iff_inv_mul_mem {B H X : Type*} [Group B] [Monoid H]
+    [MulAction H X] {φ : B →* H} {x₀ : X} {S : Set B} (hstab : ∀ b : B, φ b • x₀ = x₀ ↔ b ∈ S)
+    {b b' : B} : φ b • x₀ = φ b' • x₀ ↔ b⁻¹ * b' ∈ S := by
+  -- `B` acts on `X` through `φ`; `MulAction.compHom_smul_def` turns `b • x₀` into `φ b • x₀`.
+  let _ : MulAction B X := MulAction.compHom X φ
+  rw [← hstab]
+  simpa only [MulAction.compHom_smul_def] using
+    (smul_eq_smul_iff_inv_mul_mem_stabilizer x₀ b b').trans MulAction.mem_stabilizer_iff
 
 /-- Pointwise cancellation: trivial stabilizer at `x` implies `g • x = h • x ↔ g = h`. -/
 @[to_additive /-- Pointwise additive cancellation: trivial stabilizer at `x` implies

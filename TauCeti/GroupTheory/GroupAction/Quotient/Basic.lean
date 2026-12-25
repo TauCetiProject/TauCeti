@@ -52,11 +52,9 @@ subgroups carries `L` into `L'`.
 * `MulAction.quotientAction_of_smul_mem` and `MonoidHom.quotientAction_range`: a monoid acting on
   `B` by endomorphisms acts on the left cosets of every subgroup it preserves, for instance of the
   range of an equivariant homomorphism. The subgroup need not be normal.
-* `QuotientGroup.smul_id_smul`: this action is compatible with left multiplication:
+* `QuotientGroup.smulDistribClass`: this action is compatible with left multiplication:
   `m • (b • x) = (m • b) • (m • x)` for `x : B ⧸ H`.
 * `QuotientGroup.mk_one_mem_fixedPoints`: the base coset `[1]` of `B ⧸ H` is fixed by `M`.
-* `MonoidHom.id_smul_mk_one_eq_self_iff_mem_range`: the stabilizer of the base coset `[1]` of
-  `B ⧸ f.range` under left multiplication is the range of `f`.
 * `TauCeti.apply_mk_eq_smul` and `TauCeti.range_eq_orbit`: a `G`-equivariant map `G ⧸ H → X`
   sends the coset of `g` to `g • f [1]`, and its range is the orbit of `f [1]`.
 * `TauCeti.smul_mk_eq_mk_mul_of_smul_mk_one`: an operator on `G ⧸ H` commuting with the left action
@@ -143,27 +141,18 @@ theorem MonoidHom.quotientAction_range {A : Type*} [Group A] [MulDistribMulActio
 
 /-- For a monoid `M` acting on `B` by endomorphisms and on the left cosets `B ⧸ H`, the action of
 `B` on `B ⧸ H` by left multiplication is compatible with the actions of `M`:
-`m • (b • x) = (m • b) • (m • x)`. Left multiplication is written as the action through
-`MonoidHom.id B`, the form for statements on an action through a homomorphism `φ : B →* N`. -/
-theorem QuotientGroup.smul_id_smul {H : Subgroup B} [MulAction.QuotientAction M H]
-    (m : M) (b : B) (x : B ⧸ H) :
-    m • (MonoidHom.id B b • x) = MonoidHom.id B (m • b) • (m • x) := by
-  obtain ⟨c, rfl⟩ := QuotientGroup.mk_surjective x
-  simp only [MonoidHom.id_apply, MulAction.Quotient.smul_mk, smul_eq_mul, smul_mul']
+`m • (b • x) = (m • b) • (m • x)`. -/
+instance QuotientGroup.smulDistribClass {H : Subgroup B} [MulAction.QuotientAction M H] :
+    SMulDistribClass M B (B ⧸ H) where
+  smul_distrib_smul m b x := by
+    obtain ⟨c, rfl⟩ := QuotientGroup.mk_surjective x
+    simp only [MulAction.Quotient.smul_mk, smul_eq_mul, smul_mul']
 
 /-- The base coset `[1]` of `B ⧸ H` is fixed by a monoid `M` that acts on `B` by endomorphisms and
 on the left cosets `B ⧸ H`. -/
 theorem QuotientGroup.mk_one_mem_fixedPoints {H : Subgroup B} [MulAction.QuotientAction M H] :
     ((1 : B) : B ⧸ H) ∈ MulAction.fixedPoints M (B ⧸ H) := fun m ↦ by
   rw [MulAction.Quotient.smul_mk, smul_one]
-
-/-- The stabilizer of the base coset `[1]` of `B ⧸ f.range` under left multiplication is the range
-of `f`. Left multiplication is written as the action through `MonoidHom.id B`, as in
-`QuotientGroup.smul_id_smul`. -/
-theorem MonoidHom.id_smul_mk_one_eq_self_iff_mem_range {A : Type*} [Group A] (f : A →* B) (b : B) :
-    MonoidHom.id B b • ((1 : B) : B ⧸ f.range) = (1 : B) ↔ b ∈ Set.range f := by
-  rw [MonoidHom.id_apply, ← MulAction.mem_stabilizer_iff, MulAction.stabilizer_quotient,
-    MonoidHom.mem_range, Set.mem_range]
 
 end QuotientAction
 

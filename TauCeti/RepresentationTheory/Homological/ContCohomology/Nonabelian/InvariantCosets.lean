@@ -155,8 +155,8 @@ instance : MulAction (FixedPoints.subgroup G B) (invariantCosets f hf) :=
       smul_mem' := fun t q hq ↦ by
         rw [invariantCosets_def, MulAction.mem_fixedPoints] at hq ⊢
         intro g
-        change g • (MonoidHom.id B t • q) = MonoidHom.id B t • q
-        rw [QuotientGroup.smul_id_smul, (FixedPoints.mem_subgroup G B _).mp t.property g, hq g] }
+        rw [Subgroup.smul_def, smul_distrib_smul,
+          (FixedPoints.mem_subgroup G B _).mp t.property g, hq g] }
 
 /-- The action of `t` in `Bᴳ` on an invariant coset is left multiplication by `t`. -/
 @[simp]
@@ -175,6 +175,14 @@ def invariantCoset (b : FixedPoints.subgroup G B) : invariantCosets f hf :=
 theorem coe_invariantCoset (b : FixedPoints.subgroup G B) :
     (invariantCoset f hf b : B ⧸ f.range) = ((b : B) : B ⧸ f.range) :=
   (rfl)
+
+/-- The coset map is equivariant for left multiplication by `Bᴳ`. -/
+@[simp]
+theorem smul_invariantCoset (t b : FixedPoints.subgroup G B) :
+    t • invariantCoset f hf b = invariantCoset f hf (t * b) :=
+  Subtype.ext <| by
+    rw [coe_smul_invariantCosets, coe_invariantCoset, coe_invariantCoset,
+      MulAction.Quotient.smul_mk, smul_eq_mul, Subgroup.coe_mul]
 
 /-- **The fibres of the coset map `Bᴳ → (B ⧸ f(A))ᴳ`** are the orbits of `Aᴳ` acting by right
 multiplication through `f`. -/
@@ -404,7 +412,8 @@ theorem map_eq_one_iff_mem_range_orbitConnecting {y : NonabelianH1 G A} :
         ⟨(smul_mem_fixedPoints_iff_inv_mul_smul_mem hstab hφ hx₀).mpr hb, b, rfl⟩⟩,
       (orbitConnecting_eq_mk h hi hφ hx₀ hstab rfl).trans hy⟩
   · rintro ⟨x, rfl⟩
-    exact ⟨_, _, rfl⟩
+    obtain ⟨-, b, hb⟩ := mem_orbitFixedPoints_iff.mp x.property
+    exact ⟨b, _, (orbitConnecting_eq_mk h hi hφ hx₀ hstab hb).symm⟩
 
 /-- The connecting class of a fixed point of the orbit is killed in `H¹(G, B)`. -/
 @[simp]
@@ -483,9 +492,10 @@ theorem connecting_invariantCoset (t : FixedPoints.subgroup G B) :
 point of the orbit of `[1]`. -/
 theorem connecting_eq_orbitConnecting (q : invariantCosets (i : A →* B) (NonabelianH1.map_smul h)) :
     haveI := MonoidHom.quotientAction_range (i : A →* B) (NonabelianH1.map_smul h)
-    connecting h hi q = orbitConnecting h hi QuotientGroup.smul_id_smul
+    connecting h hi q = orbitConnecting h hi (φ := MonoidHom.id B) smul_distrib_smul
       QuotientGroup.mk_one_mem_fixedPoints
-      (MonoidHom.id_smul_mk_one_eq_self_iff_mem_range (i : A →* B))
+      (fun _ ↦ by rw [MonoidHom.id_apply, ← mem_stabilizer_iff, stabilizer_quotient,
+        MonoidHom.mem_range, Set.mem_range, MonoidHom.coe_ofClass])
       ⟨q, (orbitFixedPoints_eq_invariantCosets (i : A →* B) (NonabelianH1.map_smul h)).ge
         q.property⟩ := by
   have := MonoidHom.quotientAction_range (i : A →* B) (NonabelianH1.map_smul h)
@@ -526,18 +536,34 @@ theorem connecting_eq_connecting_iff
     orbitConnecting_eq_orbitConnecting_iff]
   simp only [MonoidHom.id_apply]
 
+/-- The connecting map is invariant under the action of `Bᴳ`. -/
+@[simp]
+theorem connecting_smul (t : FixedPoints.subgroup G B)
+    (q : invariantCosets (i : A →* B) (NonabelianH1.map_smul h)) :
+    connecting h hi (t • q) = connecting h hi q :=
+  ((connecting_eq_connecting_iff h hi).mpr
+    ⟨t, t.property, (coe_smul_invariantCosets _ _ t q).symm⟩).symm
+
 /-- **Exactness at `H¹(G, A)`**: a class is killed in `H¹(G, B)` exactly when it is in the image of
 the connecting map. -/
 theorem map_eq_one_iff_mem_range_connecting {x : NonabelianH1 G A} :
     map (ContinuousMonoidHom.id G) i h x = 1 ↔ x ∈ Set.range (connecting h hi) := by
   have := MonoidHom.quotientAction_range (i : A →* B) (NonabelianH1.map_smul h)
   have hfix := orbitFixedPoints_eq_invariantCosets (i : A →* B) (NonabelianH1.map_smul h)
-  rw [map_eq_one_iff_mem_range_orbitConnecting h hi QuotientGroup.smul_id_smul
+  rw [map_eq_one_iff_mem_range_orbitConnecting h hi (φ := MonoidHom.id B)
+    (x₀ := ((1 : B) : B ⧸ (i : A →* B).range)) smul_distrib_smul
     QuotientGroup.mk_one_mem_fixedPoints
-    (MonoidHom.id_smul_mk_one_eq_self_iff_mem_range (i : A →* B))]
+    (fun _ ↦ by rw [MonoidHom.id_apply, ← mem_stabilizer_iff, stabilizer_quotient,
+      MonoidHom.mem_range, Set.mem_range, MonoidHom.coe_ofClass])]
   refine ⟨fun ⟨y, hy⟩ ↦ ⟨⟨y, hfix.le y.property⟩,
     (connecting_eq_orbitConnecting h hi _).trans hy⟩, fun ⟨q, hq⟩ ↦
       ⟨⟨q, hfix.ge q.property⟩, (connecting_eq_orbitConnecting h hi q).symm.trans hq⟩⟩
+
+/-- The connecting class of an invariant coset is killed in `H¹(G, B)`. -/
+@[simp]
+theorem map_connecting (q : invariantCosets (i : A →* B) (NonabelianH1.map_smul h)) :
+    map (ContinuousMonoidHom.id G) i h (connecting h hi q) = 1 :=
+  (map_eq_one_iff_mem_range_connecting h hi).mpr ⟨q, rfl⟩
 
 /-- **Serre I.5.4, Corollary 1**: the invariant cosets `(B ⧸ i(A))ᴳ` modulo `Bᴳ` are in bijection
 with the kernel of `H¹(G, A) → H¹(G, B)`. The invariant cosets are the `G`-fixed points of the
@@ -550,15 +576,16 @@ noncomputable def connectingEquiv :
   haveI := MonoidHom.quotientAction_range (i : A →* B) (NonabelianH1.map_smul h)
   letI : MulAction (FixedPoints.subgroup G B)
       (orbitFixedPoints G (MonoidHom.id B) ((1 : B) : B ⧸ (i : A →* B).range)) :=
-    orbitFixedPointsSubgroupMulAction QuotientGroup.smul_id_smul
+    orbitFixedPointsSubgroupMulAction (φ := MonoidHom.id B) smul_distrib_smul
   (Quotient.congr
       (Set.equivOfEq
         (orbitFixedPoints_eq_invariantCosets (i : A →* B) (NonabelianH1.map_smul h))).symm
       fun q q' ↦ by
         simp [orbitRel_apply, mem_orbit_iff, Subtype.ext_iff]).trans
-    (orbitConnectingEquiv h hi QuotientGroup.smul_id_smul
+    (orbitConnectingEquiv h hi (φ := MonoidHom.id B) smul_distrib_smul
       QuotientGroup.mk_one_mem_fixedPoints
-      (MonoidHom.id_smul_mk_one_eq_self_iff_mem_range (i : A →* B)))
+      (fun _ ↦ by rw [MonoidHom.id_apply, ← mem_stabilizer_iff, stabilizer_quotient,
+        MonoidHom.mem_range, Set.mem_range, MonoidHom.coe_ofClass]))
 
 /-- An invariant coset `q` goes to its connecting class. -/
 @[simp]
@@ -586,7 +613,8 @@ noncomputable def conjConnectingEquiv :
         (orbitFixedPoints G ((ConjAct.toConjAct : B ≃* ConjAct B) : B →* ConjAct B) δ) ≃
       {y : NonabelianH1 G A // map (ContinuousMonoidHom.id G) i h y = 1} :=
   orbitConnectingEquiv h hi (ConjAct.smul_toConjAct_smul (M := G)) hδ
-    (fun _ ↦ ConjAct.toConjAct_smul_eq_self_iff_mem_range hC)
+    (fun b ↦ (ConjAct.toConjAct_smul_eq_self_iff_mem_centralizer (b := b)).trans
+      (by rw [hC, SetLike.mem_coe]))
 
 /-- The class of a fixed conjugate `x` of `δ` goes to its connecting class. -/
 @[simp]
@@ -597,7 +625,8 @@ theorem coe_conjConnectingEquiv_mk
       orbitFixedPointsSubgroupMulAction (ConjAct.smul_toConjAct_smul (M := G))
     (conjConnectingEquiv h hi hC hδ (Quotient.mk _ x) : NonabelianH1 G A) =
       orbitConnecting h hi (ConjAct.smul_toConjAct_smul (M := G)) hδ
-        (fun _ ↦ ConjAct.toConjAct_smul_eq_self_iff_mem_range hC) x :=
+        (fun b ↦ (ConjAct.toConjAct_smul_eq_self_iff_mem_centralizer (b := b)).trans
+          (by rw [hC, SetLike.mem_coe])) x :=
   coe_orbitConnectingEquiv_mk h hi _ hδ _ x
 
 /-- The class of a fixed conjugate `x = b * δ * b⁻¹` of `δ` goes to the class of the connecting
@@ -611,7 +640,8 @@ theorem coe_conjConnectingEquiv_mk_eq_mk
     (conjConnectingEquiv h hi hC hδ (Quotient.mk _ x) : NonabelianH1 G A) =
       mk (Cocycle.connecting h hi b
         (inv_mul_smul_mem_of_smul_eq (φ := ((ConjAct.toConjAct : B ≃* ConjAct B) : B →* ConjAct B))
-          (fun _ ↦ ConjAct.toConjAct_smul_eq_self_iff_mem_range hC)
+          (fun b ↦ (ConjAct.toConjAct_smul_eq_self_iff_mem_centralizer (b := b)).trans
+            (by rw [hC, SetLike.mem_coe]))
           (ConjAct.smul_toConjAct_smul (M := G)) hδ
           ((ConjAct.toConjAct_smul b δ).trans hbx))) := by
   rw [coe_conjConnectingEquiv_mk]

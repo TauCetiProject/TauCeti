@@ -35,8 +35,6 @@ element `δ`, and the stabilizer is the centralizer of `δ`
 
 ## Main results
 
-* `TauCeti.MulAction.smul_eq_smul_iff_inv_mul_mem`: `φ b • x₀ = φ b' • x₀` exactly when
-  `b⁻¹ * b'` lies in the stabilizer `S` of `x₀`.
 * `TauCeti.MulAction.smul_mem_fixedPoints_iff_inv_mul_smul_mem`: `φ b • x₀` is fixed by `G`
   exactly when `b⁻¹ * g • b` lies in `S` for every `g`.
 * `TauCeti.MulAction.mem_orbitFixedPoints_toConjAct_iff`: for conjugation, the points are the
@@ -112,20 +110,9 @@ theorem coe_orbitFixedPointsMulAction_smul (t : FixedPoints.submonoid G B)
 
 end Monoid
 
-variable [Group B] {φ : B →* H} {x₀ : X} {S : Set B} (hstab : ∀ b : B, φ b • x₀ = x₀ ↔ b ∈ S)
+section Subgroup
 
-include hstab in
-/-- Two points `φ b • x₀` and `φ b' • x₀` of the orbit agree exactly when `b⁻¹ * b'` lies in the
-stabilizer `S` of `x₀`. -/
-theorem smul_eq_smul_iff_inv_mul_mem {b b' : B} :
-    φ b • x₀ = φ b' • x₀ ↔ b⁻¹ * b' ∈ S := by
-  -- `B` acts on `X` through `φ`; `MulAction.compHom_smul_def` turns `b • x₀` into `φ b • x₀`.
-  let _ : MulAction B X := MulAction.compHom X φ
-  rw [← hstab]
-  simpa only [MulAction.compHom_smul_def] using
-    (smul_eq_smul_iff_inv_mul_mem_stabilizer x₀ b b').trans mem_stabilizer_iff
-
-variable [MulDistribMulAction G B]
+variable [Group B] [MulDistribMulAction G B] {φ : B →* H} {x₀ : X}
 
 /-- For a group `B`, the action of the subgroup `Bᴳ`, through `φ`, on the `G`-fixed points of the
 orbit of `x₀`. It is `TauCeti.MulAction.orbitFixedPointsMulAction` for the subgroup
@@ -146,7 +133,12 @@ theorem coe_orbitFixedPointsSubgroupMulAction_smul (t : FixedPoints.subgroup G B
     ((t • x : orbitFixedPoints G φ x₀) : X) = φ t • (x : X) :=
   (rfl)
 
-variable (hx₀ : x₀ ∈ fixedPoints G X)
+end Subgroup
+
+variable [Group B] [SMul G B] {φ : B →* H} {x₀ : X} {S : Set B}
+  (hstab : ∀ b : B, φ b • x₀ = x₀ ↔ b ∈ S)
+  (hφ : ∀ (g : G) (b : B) (x : X), g • (φ b • x) = φ (g • b) • (g • x))
+  (hx₀ : x₀ ∈ fixedPoints G X)
 
 include hφ hx₀ hstab in
 /-- A point `φ b • x₀` of the orbit of the `G`-fixed point `x₀` is fixed by `G` exactly when

@@ -68,8 +68,7 @@ value of `ρ`.
 * `ConjAct.mk_eq_mk_iff_isConj`: conjugation orbits are the classes of `IsConj`.
 * `ConjAct.smul_toConjAct_smul`: conjugation is compatible with an action by endomorphisms.
 * `ConjAct.toConjAct_smul_eq_self_iff_mem_centralizer`: conjugation by `b` fixes `δ` iff `b` lies
-  in the centralizer of `δ`; `ConjAct.toConjAct_smul_eq_self_iff_mem_range` is the form for a map
-  whose range is this centralizer.
+  in the centralizer of `δ`.
 * `MonoidHom.map_conjNormal_val`: a homomorphism from a normal subgroup to a commutative monoid is
   unchanged by conjugation by an element of that subgroup.
 * `MonoidHom.map_conjNormal_eq_of_inv_mul_mem`: composed with conjugation by `g`, such a
@@ -139,13 +138,6 @@ theorem ConjAct.smul_toConjAct_smul {M B : Type*} [Monoid M] [Group B] [MulDistr
 theorem ConjAct.toConjAct_smul_eq_self_iff_mem_centralizer {G : Type*} [Group G] {b δ : G} :
     ConjAct.toConjAct b • δ = δ ↔ b ∈ Subgroup.centralizer {δ} :=
   (ConjAct.toConjAct_smul_eq_self_iff b δ).trans Subgroup.mem_centralizer_singleton_iff.symm
-
-/-- If the range of `f` is the centralizer of `δ`, then conjugation by `b` fixes `δ` exactly when
-`b` lies in the range of `f`. -/
-theorem ConjAct.toConjAct_smul_eq_self_iff_mem_range {ι : Sort*} {G : Type*} [Group G] {f : ι → G}
-    {b δ : G} (hf : Set.range f = Subgroup.centralizer {δ}) :
-    ConjAct.toConjAct b • δ = δ ↔ b ∈ Set.range f := by
-  rw [ConjAct.toConjAct_smul_eq_self_iff_mem_centralizer, hf, SetLike.mem_coe]
 
 namespace MonoidHom
 
