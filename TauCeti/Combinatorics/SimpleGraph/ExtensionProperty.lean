@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Colex
-public import Mathlib.Combinatorics.SimpleGraph.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Maps
 
 /-!
 # The extension property and the Rado graph
@@ -14,6 +14,10 @@ public import Mathlib.Combinatorics.SimpleGraph.Basic
 A simple graph has the *extension property* when, for any two disjoint finite sets of vertices
 `s` and `t`, some vertex outside `t` is adjacent to every vertex of `s` and to no vertex of `t`.
 Graphs with this property are the models of the theory of the random graph.
+
+A finite graph never has the extension property, but it can have its bounded form: when every
+request with `#s + #t ≤ n` has such a vertex, every graph on at most `n + 1` vertices is an
+induced subgraph, obtained by placing its vertices one at a time.
 
 The Rado graph `TauCeti.radoGraph` on `ℕ`, in which `i < j` are adjacent when bit `i` of `j` is
 set, has the extension property.
@@ -28,12 +32,16 @@ set, has the extension property.
 * `SimpleGraph.HasExtensionProperty.infinite_setOf_witness`: the witness set for each disjoint
   finite request is infinite.
 * `SimpleGraph.HasExtensionProperty.infinite`: in particular, the vertex type is infinite.
+* `SimpleGraph.nonempty_embedding_of_card_le_succ`: if every request with `#s + #t ≤ n` has a
+  witness, every graph on at most `n + 1` vertices embeds as an induced subgraph.
 * `TauCeti.hasExtensionProperty_radoGraph`: the Rado graph has the extension property.
 
 ## References
 
 * Richard Rado, *Universal graphs and universal functions*, Acta Arith. 9 (1964), 331–340.
 * Peter J. Cameron, *The random graph*, in *The Mathematics of Paul Erdős II*, Springer, 1997.
+* A. Bonato, *The search for n-e.c. graphs*, Contributions to Discrete Mathematics 4 (2009),
+  Theorem 2 (4), p. 4.
 -/
 
 public section
@@ -88,6 +96,64 @@ theorem infinite (hG : G.HasExtensionProperty) : Infinite V :=
     ((hG.infinite_setOf_witness (Finset.disjoint_empty_left (∅ : Finset V))).mono
       (Set.subset_univ _))
 end HasExtensionProperty
+
+open Finset in
+/-- **Small graphs embed in existentially closed graphs.** Suppose that for any two disjoint
+finite sets `s`, `t` of vertices of `G` with `#s + #t ≤ n` some vertex outside `t` is adjacent to
+every vertex of `s` and to no vertex of `t`. Then every graph on at most `n + 1` vertices is an
+induced subgraph of `G`. -/
+theorem nonempty_embedding_of_card_le_succ {n : ℕ}
+    (hG : ∀ s t : Finset V, Disjoint s t → #s + #t ≤ n →
+      ∃ z, z ∉ t ∧ (∀ u ∈ s, G.Adj z u) ∧ ∀ w ∈ t, ¬ G.Adj z w)
+    {W : Type*} [Finite W] (H : SimpleGraph W) (hW : Nat.card W ≤ n + 1) :
+    Nonempty (H ↪g G) := by
+  classical
+  have := Fintype.ofFinite W
+  obtain ⟨v₀, -⟩ := hG ∅ ∅ (disjoint_empty_left _) (by simp)
+  -- Place the vertices of `H` one at a time: every set `s` of at most `n + 1` vertices of `H` has
+  -- a map to `V`, injective on `s`, preserving adjacency and nonadjacency between points of `s`.
+  have key (s : Finset W) : #s ≤ n + 1 → ∃ f : W → V, Set.InjOn f s ∧
+      ∀ u ∈ s, ∀ v ∈ s, (G.Adj (f u) (f v) ↔ H.Adj u v) := by
+    induction s using Finset.induction_on with
+    | empty => exact fun _ ↦ ⟨fun _ ↦ v₀, by simp, by simp⟩
+    | insert w s hw ih =>
+      intro hs
+      rw [card_insert_of_notMem hw] at hs
+      obtain ⟨f, hf, hfadj⟩ := ih (by omega)
+      -- The new vertex `w` must go to a vertex joined to the images of the neighbours of `w` in
+      -- `s` and to none of the images of its non-neighbours.
+      obtain ⟨z, hzt, hzs, hzt'⟩ := hG ((s.filter (H.Adj w)).image f)
+        ((s.filter (¬ H.Adj w ·)).image f) (by
+          simp only [Finset.disjoint_left, mem_image, mem_filter]
+          rintro _ ⟨u, ⟨hu, huw⟩, rfl⟩ ⟨v, ⟨hv, hvw⟩, hvu⟩
+          exact hvw (hf hv hu hvu ▸ huw)) (by
+          grw [card_image_le, card_image_le, card_filter_add_card_filter_not]
+          omega)
+      have hz (u : W) (hu : u ∈ s) : (G.Adj z (f u) ↔ H.Adj w u) ∧ z ≠ f u := by
+        by_cases huw : H.Adj w u
+        · have h := hzs _ (mem_image_of_mem f (mem_filter.mpr ⟨hu, huw⟩))
+          exact ⟨iff_of_true h huw, h.ne⟩
+        · have h : f u ∈ (s.filter (¬ H.Adj w ·)).image f :=
+            mem_image_of_mem f (mem_filter.mpr ⟨hu, huw⟩)
+          exact ⟨iff_of_false (hzt' _ h) huw, fun hzu ↦ hzt (hzu ▸ h)⟩
+      have hne {u : W} (hu : u ∈ s) : u ≠ w := ne_of_mem_of_not_mem hu hw
+      refine ⟨Function.update f w z, ?_, ?_⟩
+      · rw [coe_insert, Set.injOn_insert (by simpa using hw)]
+        refine ⟨fun u hu v hv huv ↦ hf hu hv ?_, ?_⟩
+        · simpa [Function.update_of_ne (hne hu), Function.update_of_ne (hne hv)] using huv
+        · rintro ⟨u, hu, hzu⟩
+          simp only [Function.update_self, Function.update_of_ne (hne hu)] at hzu
+          exact (hz u hu).2 hzu.symm
+      · simp only [mem_insert]
+        rintro u (rfl | hu) v (rfl | hv)
+        · simp
+        · simpa [Function.update_of_ne (hne hv)] using (hz v hv).1
+        · simpa [Function.update_of_ne (hne hu), G.adj_comm, H.adj_comm] using (hz u hu).1
+        · simpa [Function.update_of_ne (hne hu), Function.update_of_ne (hne hv)] using
+            hfadj u hu v hv
+  obtain ⟨f, hf, hfadj⟩ := key univ (by rwa [card_univ, ← Nat.card_eq_fintype_card])
+  exact ⟨⟨⟨f, fun u v h ↦ hf (by simp) (by simp) h⟩,
+    fun {u v} ↦ hfadj u (mem_univ u) v (mem_univ v)⟩⟩
 
 end SimpleGraph
 
