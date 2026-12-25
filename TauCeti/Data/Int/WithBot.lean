@@ -7,17 +7,24 @@ module
 
 public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
 public import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Data.Nat.Cast.Order.Basic
+import Mathlib.Order.SuccPred.Int
+import TauCeti.Algebra.Order.SuccPred.WithBot
 
 /-!
-# Nonnegative elements of `WithBot ℤ`
+# Natural numbers in `WithBot ℤ`
 
 A nonnegative element of `WithBot ℤ` is the image of a natural number, namely of the one obtained by
 `WithBot.unbotD` and `Int.toNat`. This converts string functions with values in `ℤ ∪ {−∞}`, such as
-those of Kashiwara crystals, into string lengths.
+those of Kashiwara crystals, into string lengths. The file also has two rules for inequalities
+`a + (m + 1) ≤ b` in `ℤ ∪ {−∞}` with a natural number `m`.
 
 ## Main results
 
 * `WithBot.coe_toNat_unbotD`: the natural number of a nonnegative element maps to that element.
+* `WithBot.lt_of_add_natCast_succ_le`: if `a + (m + 1) ≤ b` and `a ≠ ⊥`, then `a < b`.
+* `WithBot.add_natCast_succ_le_add_one_iff`: for `b ≠ ⊥`, `a + (m + 1) ≤ b + 1` exactly when
+  `a < b + 1` and, if `m ≠ 0`, `a + m ≤ b`.
 -/
 
 public section
@@ -31,5 +38,22 @@ theorem coe_toNat_unbotD {a : WithBot ℤ} (ha : 0 ≤ a) :
   | bot => simp at ha
   | coe n =>
     rw [WithBot.unbotD_coe, Int.toNat_of_nonneg (by exact_mod_cast ha)]
+
+/-- If `a + (m + 1) ≤ b` and `a` is finite, then `a < b`. -/
+theorem lt_of_add_natCast_succ_le {a b : WithBot ℤ} {m : ℕ} (ha : a ≠ ⊥)
+    (h : a + ((m + 1 : ℕ) : WithBot ℤ) ≤ b) : a < b := by
+  rw [Nat.cast_succ, add_comm (m : WithBot ℤ), ← add_assoc] at h
+  exact (lt_add_one ha).trans_le ((le_add_of_nonneg_right (Nat.cast_nonneg' m)).trans h)
+
+/-- If `b` is finite, then `a + (m + 1) ≤ b + 1` exactly when `a < b + 1` and, if `m ≠ 0`,
+`a + m ≤ b`. The first condition is not redundant for `m = 0`, where the second one is empty. -/
+theorem add_natCast_succ_le_add_one_iff {a b : WithBot ℤ} {m : ℕ} (hb : b ≠ ⊥) :
+    a + ((m + 1 : ℕ) : WithBot ℤ) ≤ b + 1 ↔ a < b + 1 ∧ (m = 0 ∨ a + (m : WithBot ℤ) ≤ b) := by
+  rw [Nat.cast_succ, ← add_assoc, WithBot.add_le_add_iff_right one_ne_bot]
+  refine ⟨fun h => ⟨?_, Or.inr h⟩, ?_⟩
+  · exact ((le_add_of_nonneg_right (Nat.cast_nonneg' m)).trans h).trans_lt (lt_add_one hb)
+  · rintro ⟨h, rfl | h'⟩
+    · simpa using le_of_lt_add_one h
+    · exact h'
 
 end WithBot
