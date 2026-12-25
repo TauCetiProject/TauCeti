@@ -55,12 +55,12 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 local notation "S" => Spec (CommRingCat.of k)
 local notation "f" => X ↘ S
 
-/-- Euler degree is injective on a smooth proper geometrically connected curve of genus zero. -/
-theorem eulerDegree_injective_of_smooth_of_genus_eq_zero
+omit connected in
+/-- Euler degree is injective on a smooth proper connected curve of genus zero. -/
+theorem eulerDegree_injective_of_smooth_of_genus_eq_zero [ConnectedSpace X]
     (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0) :
     Function.Injective (eulerDegree k : LineBundleClass X → ℤ) := by
-  refine InvertibleSheaf.smoothCurveInstancesElim (k := k) (X := X) ?_
-  intro _ _ _ _ _ _ _ _ _
+  have := Scheme.IsCurveOver.of_smooth_of_connected k X
   exact eulerDegree_injective_of_genus_eq_zero (Scheme.IsCurveOver.coheight_le_one (k := k))
     ((Scheme.genus_def k X).trans hg)
 
@@ -85,6 +85,8 @@ theorem eulerDegree_fieldValuedBaseChange_injective_of_smooth_of_genus_eq_zero
     inferInstanceAs (GeometricallyConnected (Limits.pullback.fst g f))
   have : Smooth f := SmoothOfRelativeDimension.smooth 1 f
   have : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton f
+  have : ConnectedSpace Y :=
+    GeometricallyConnected.connectedSpace_of_subsingleton (Y ↘ Spec (.of K))
   exact eulerDegree_injective_of_smooth_of_genus_eq_zero
     ((finrank_cohomology_one_trivial_eq_of_isPullback_of_smooth H).trans hg)
 
