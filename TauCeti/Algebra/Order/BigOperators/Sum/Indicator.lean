@@ -26,26 +26,9 @@ Every nonnegative function with finite support is such a sum over a chain of non
 (`Function.exists_isChain_sum_indicator_eq`), and the chain and its coefficients are unique
 (`IsChain.eq_of_sum_indicator_eq`, `IsChain.eqOn_of_sum_indicator_eq`). The members of the chain are
 the nonempty sets `{x | t ≤ w x}` for `t > 0`.
-
-The total of such a sum over a finite set `s` is `∑_{F ∈ 𝓕} |s ∩ F| c_F`, for any finite family
-`𝓕` (`Finset.sum_sum_indicator_apply`).
 -/
 
 public section
-
-/-- The total of `∑_{F ∈ 𝓕} c_F 1_F` over a finite set `s` is `∑_{F ∈ 𝓕} |s ∩ F| c_F`. -/
-theorem Finset.sum_sum_indicator_apply {α R : Type*} [AddCommMonoid R] (s : Finset α)
-    (𝓕 : Finset (Set α)) (c : Set α → R) :
-    ∑ e ∈ s, (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) e = ∑ F ∈ 𝓕, ((s : Set α) ∩ F).ncard • c F := by
-  classical
-  simp only [Finset.sum_apply]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun F _ ↦ ?_
-  simp only [Set.indicator_apply]
-  rw [← Finset.sum_filter, Finset.sum_const, ← Set.ncard_coe_finset]
-  congr 2
-  ext
-  simp
 
 /-- For a finite chain `𝓕` of sets and positive coefficients `c`, the sum
 `w = ∑_{F ∈ 𝓕} c_F 1_F` satisfies `w e ≤ w f` if and only if every member of `𝓕` containing `e`

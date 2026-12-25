@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Antidiag.Pi
-public import Mathlib.Data.Set.Card
-public import Mathlib.Order.Preorder.Chain
 public import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Algebra.Order.BigOperators.Sum.Indicator
 import TauCeti.RingTheory.PowerSeries.Expand
 
@@ -94,7 +92,10 @@ theorem mk_sum_piAntidiag_eq_sum_chains [DecidableEq α] (E : Finset α)
     exact (Nat.toPNat'_coe _).trans
       (ite_eq_left ((Set.ncard_pos (E.finite_toSet.subset hFE)).2 hne))
   ext n
-  have hcoeff (𝓕) (h𝓕 : 𝓕 ∈ S) := by
+  have hcoeff (𝓕) (h𝓕 : 𝓕 ∈ S) :
+      coeff n (C (Φ 𝓕) * ∏ F ∈ 𝓕, (C (a F) * X ^ F.ncard *
+        invOfUnit (1 - C (a F) * X ^ F.ncard) 1)) =
+      ∑ l ∈ 𝓕.weightedFinsuppAntidiag m n with ∀ F ∈ 𝓕, l F ≠ 0, Φ 𝓕 * ∏ F ∈ 𝓕, a F ^ l F := by
     have := congrArg (Φ 𝓕 * ·) (coeff_prod_C_mul_X_pow_mul_invOfUnit 𝓕 a m n)
     rwa [prod_congr rfl fun F hF ↦ by rw [hm h𝓕 hF], ← coeff_C_mul, mul_sum] at this
   rw [coeff_mk, map_sum, sum_congr rfl hcoeff, sum_sigma']
