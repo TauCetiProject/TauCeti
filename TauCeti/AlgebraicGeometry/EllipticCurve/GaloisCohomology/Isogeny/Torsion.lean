@@ -126,6 +126,21 @@ theorem torsionCoeffMap_smul (σ : AbsoluteGaloisGroup K) (P : W₁.TorsionCoeff
     rw [coe_torsionCoeffMap, coe_smul_torsionCoeff, coe_smul_torsionCoeff, coe_torsionCoeffMap,
       map_smul]
 
+/-- The identity morphism acts as the identity on `E₁(Kˢ)[n]`. -/
+@[simp]
+theorem torsionCoeffMap_id : (id W₁.toAffine).torsionCoeffMap n = AddMonoidHom.id _ :=
+  AddMonoidHom.ext fun P ↦ Subtype.ext <| by
+    rw [coe_torsionCoeffMap, pointCoeffMap_id, DistribMulActionHom.id_apply, AddMonoidHom.id_apply]
+
+/-- Composition of morphisms induces composition on `n`-torsion over `Kˢ`. -/
+@[simp]
+theorem torsionCoeffMap_comp {W₃ : WeierstrassCurve K} [W₃.IsElliptic]
+    (g : Hom W₂.toAffine W₃.toAffine) (f : Hom W₁.toAffine W₂.toAffine) :
+    (g.comp f).torsionCoeffMap n = (g.torsionCoeffMap n).comp (f.torsionCoeffMap n) :=
+  AddMonoidHom.ext fun P ↦ Subtype.ext <| by
+    rw [coe_torsionCoeffMap, pointCoeffMap_comp, DistribMulActionHom.comp_apply,
+      AddMonoidHom.comp_apply, coe_torsionCoeffMap, coe_torsionCoeffMap]
+
 /-- A point of `E₁(Kˢ)[n]` lies in the kernel of the map `E₁(Kˢ)[n] → E₂(Kˢ)[n]` induced by `f`
 exactly when `f` sends it to `O`. -/
 theorem mem_ker_torsionCoeffMap {P : W₁.TorsionCoeff n} :
