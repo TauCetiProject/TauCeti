@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.Mixing
 import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Kernel.Composition.Power
 
@@ -20,8 +21,16 @@ supremum that is zero for unbounded row distances.
 state space the coefficient of a Markov kernel is one minus the least overlap
 `∑ z, min (κ x {z}) (κ y {z})` of two rows. `Kernel.dobrushinCoeff_one` gives the value `1` of the
 identity kernel on at least two states.
+Explicit values: with measurable singletons, a deterministic kernel that separates two states has
+coefficient `1` (`Kernel.dobrushinCoeff_deterministic_eq_one_of_ne`); and on a space with
+measurable singletons and at least two states, a kernel whose row at `x` is `a • δ_x + b • ρ`, for
+finite `ρ` and `b`, has coefficient `a.toReal`
+(`Kernel.dobrushinCoeff_eq_of_apply_eq_smul_dirac_add_smul`); an example is the lazy kernel
+`(1 - ε) δ_x + ε ρ`, with coefficient `1 - ε`.
 `Kernel.dobrushinCoeff_le_one_sub_sum_iInf` bounds the coefficient by
-one minus the sum of the common singleton masses on a finite state space.
+one minus the sum of the common singleton masses on a finite state space, and
+`Kernel.dobrushinCoeff_eq_one_sub_sum_iInf_of_apply_eq_smul_dirac_add_smul` shows that the lazy
+kernels attain this bound.
 `Kernel.dobrushinCoeff_eq_iSup` gives the supremum directly in terms of the one-step rows.
 `Kernel.dobrushinCoeff_comp_le` bounds the coefficient of `η ∘ₖ κ` by the product of their
 coefficients when `κ` is Markov and `η` is finite, on a finite state space with measurable
@@ -48,6 +57,7 @@ stationarity, uniformly in the initial state, when `0 < ε`.
 public section
 
 open MeasureTheory Filter Topology
+open scoped ENNReal
 
 namespace ProbabilityTheory.Kernel
 
@@ -80,6 +90,47 @@ theorem dobrushinCoeff_eq_one_sub_iInf_sum_min [Fintype α] [Nonempty α]
   -- The antitone continuous map `1 - ·` sends the infimum of `s` to the supremum of `1 - s`.
   exact (Antitone.map_ciInf_of_continuousAt (f := fun r : ℝ ↦ 1 - r) (by fun_prop)
     (fun _ _ h ↦ sub_le_sub_left h 1) (Set.finite_range s).bddBelow).symm
+
+/-- With measurable singletons, a deterministic kernel that sends two states to distinct states
+has Dobrushin coefficient one: the two rows are point masses at distinct states. -/
+theorem dobrushinCoeff_deterministic_eq_one_of_ne [MeasurableSingletonClass α] {f : α → α}
+    (hf : Measurable f) {x y : α} (hxy : f x ≠ f y) :
+    (Kernel.deterministic f hf).dobrushinCoeff = 1 := by
+  refine le_antisymm tvBetweenStarts_le_one (le_trans ?_
+    ((deterministic f hf).tvDist_pow_apply_div_two_le_tvBetweenStarts_of_isFiniteKernel x y))
+  rw [pow_one, deterministic_apply, deterministic_apply, tvDist_dirac_left,
+    Measure.dirac_real_apply, Set.indicator_of_notMem (Set.mem_singleton_iff.not.2 hxy.symm)]
+  norm_num
+
+/-- With measurable singletons and at least two states, a kernel that stays put with weight `a`
+and otherwise moves to the finite law `ρ` with finite weight `b`, that is whose row at `x` is
+`a • δ_x + b • ρ`, has Dobrushin coefficient `a.toReal`. For finite `a`, the rows at `x ≠ y` differ
+by `a • (δ_x - δ_y)`; for `a = ∞` the coefficient is `0`, because the rows are infinite measures.
+For `a = 1 - ε` and `b = ε` with `0 ≤ ε ≤ 1` and a probability measure `ρ`,
+this is the lazy kernel `(1 - ε) δ_x + ε ρ`, with coefficient `1 - ε`. -/
+theorem dobrushinCoeff_eq_of_apply_eq_smul_dirac_add_smul [MeasurableSingletonClass α]
+    [Nontrivial α] {κ : Kernel α α} {a b : ℝ≥0∞} {ρ : Measure α} [IsFiniteMeasure ρ]
+    (hb : b ≠ ∞) (hκ : ∀ x, κ x = a • Measure.dirac x + b • ρ) :
+    κ.dobrushinCoeff = a.toReal := by
+  have := ρ.smul_finite hb
+  -- Two distinct rows differ by `a • (δ_x - δ_y)`, at total variation distance `2 a`.
+  have hrow {x y : α} (hxy : x ≠ y) : tvDist (κ x) (κ y) / 2 = a.toReal := by
+    rw [hκ, hκ, tvDist_add_right, tvDist_smul, tvDist_dirac_left, Measure.dirac_real_apply,
+      Set.indicator_of_notMem (Set.mem_singleton_iff.not.2 hxy.symm)]
+    ring
+  obtain ⟨x, y, hxy⟩ := exists_pair_ne α
+  refine le_antisymm ?_ ?_
+  · rw [dobrushinCoeff_eq_iSup]
+    refine Real.iSup_le (fun z ↦ ?_) ENNReal.toReal_nonneg
+    rcases eq_or_ne z.1 z.2 with h | h
+    · simp [h]
+    · exact (hrow h).le
+  · rcases eq_or_ne a ∞ with rfl | ha
+    · exact ENNReal.toReal_top ▸ tvBetweenStarts_nonneg
+    -- Every row has total mass `a + b * ρ univ`.
+    have : IsFiniteKernel κ := ⟨⟨a + b * ρ Set.univ, by finiteness, fun x ↦ by simp [hκ x]⟩⟩
+    simpa only [hrow hxy, pow_one] using
+      κ.tvDist_pow_apply_div_two_le_tvBetweenStarts_of_isFiniteKernel (t := 1) x y
 
 /-- On a finite space with measurable singletons, if each row has mass at most one, the
 Dobrushin coefficient is at most one minus the sum of the least singleton mass in each column. -/
@@ -129,6 +180,37 @@ theorem dobrushinCoeff_le_one_sub_of_le_measureReal_singleton (κ : Kernel α α
       measureReal_nonneg (μ := κ x) (s := sᶜ), measureReal_nonneg (μ := κ y) (s := sᶜ)]
   · linarith [hmass x, hmass y, hz (Set.mem_compl h) x, hz (Set.mem_compl h) y,
       measureReal_nonneg (μ := κ x) (s := s), measureReal_nonneg (μ := κ y) (s := s)]
+
+/-- On a finite space with measurable singletons and at least two states, the column-minimum bound
+`Kernel.dobrushinCoeff_le_one_sub_sum_iInf` is attained by a kernel whose row at `x` is
+`a • δ_x + b • ρ`, for weights `a + b = 1` and a probability measure `ρ`: the least entry of column
+`z` is `b ρ{z}`, taken at any state other than `z`, so the bound is `1 - b = a`. -/
+theorem dobrushinCoeff_eq_one_sub_sum_iInf_of_apply_eq_smul_dirac_add_smul [Fintype α]
+    [MeasurableSingletonClass α] [Nontrivial α] {κ : Kernel α α} {a b : ℝ≥0∞} {ρ : Measure α}
+    [IsProbabilityMeasure ρ] (hab : a + b = 1) (hκ : ∀ x, κ x = a • Measure.dirac x + b • ρ) :
+    κ.dobrushinCoeff = 1 - ∑ z : α, ⨅ x : α, (κ x).real {z} := by
+  have ha : a ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_self_add)
+  have hb : b ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self)
+  have hcol (z : α) : ⨅ x : α, (κ x).real {z} = b.toReal * ρ.real {z} := by
+    have hval (x : α) :
+        (κ x).real {z} = a.toReal * (Measure.dirac x).real {z} + b.toReal * ρ.real {z} := by
+      have := ρ.smul_finite hb
+      have := (Measure.dirac x).smul_finite ha
+      rw [hκ, measureReal_add_apply (measure_ne_top _ _) (measure_ne_top _ _),
+        measureReal_ennreal_smul_apply, measureReal_ennreal_smul_apply]
+    obtain ⟨y, hy⟩ := exists_ne z
+    refine le_antisymm ((ciInf_le (Set.finite_range _).bddBelow y).trans_eq ?_)
+      (le_ciInf fun x ↦ ?_)
+    · rw [hval, Measure.dirac_real_apply, Set.indicator_of_notMem (Set.mem_singleton_iff.not.2 hy),
+        mul_zero, zero_add]
+    · rw [hval]
+      exact le_add_of_nonneg_left (mul_nonneg ENNReal.toReal_nonneg measureReal_nonneg)
+  have hab' : a.toReal + b.toReal = 1 := by
+    rw [← ENNReal.toReal_add ha hb, hab, ENNReal.toReal_one]
+  rw [Finset.sum_congr rfl fun z _ ↦ hcol z, ← Finset.mul_sum, sum_measureReal_singleton,
+    Finset.coe_univ, probReal_univ, mul_one,
+    dobrushinCoeff_eq_of_apply_eq_smul_dirac_add_smul hb hκ]
+  linarith
 
 /-- On a finite state space with measurable singletons, the Dobrushin coefficient of the
 product of a list of Markov kernels is at most the product of their coefficients.

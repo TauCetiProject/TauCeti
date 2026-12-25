@@ -78,6 +78,8 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
   is a Weil `q ^ r`-number of weight `n`, for `r ≠ 0` and `0 ≤ q`.
 * `TauCeti.isWeilNumber_zero_pow_iff`: `α` is a Weil `q`-number of weight `0` if and only if
   `α ^ r` is one, for `r ≠ 0`.
+* `TauCeti.isWeilNumber_pow_left_iff`: for the same `r` and `q`, the Weil `q ^ r`-numbers of weight
+  `n` are the Weil `q`-numbers of weight `r * n`.
 * `TauCeti.exists_isWeilNumber_of_mem_closure`: for `q > 1`, the Weil `q`-numbers of integer weight
   are closed under the group operations.
 * `TauCeti.IsWeilNumber.weilWeight_eq`: a Weil number of weight `n` has weight `n`;
@@ -458,6 +460,17 @@ theorem isWeilNumber_zero_pow_iff {r : ℕ} (hr : r ≠ 0) :
   · rw [isWeilNumber_zero_iff_of_one_lt hq (one_lt_pow₀ hq hr),
       isWeilNumber_pow_iff hr (zero_le_one.trans hq.le)]
   · exact iff_of_false (fun h ↦ hq h.one_lt) fun h ↦ hq h.one_lt
+
+/-- For `r ≠ 0` and `q ≥ 0`, an element is a Weil `q ^ r`-number of weight `n` if and only if it is
+a Weil `q`-number of weight `r * n`. In particular a Weil `q`-number is a Weil `q ^ r`-number of
+some integer weight only if its weight is divisible by `r`. -/
+theorem isWeilNumber_pow_left_iff {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) :
+    IsWeilNumber (q ^ r) n α ↔ IsWeilNumber q (r * n) α := by
+  have h : (q ^ r) ^ ((n : ℝ) / 2) = q ^ (((r * n : ℤ) : ℝ) / 2) := by
+    rw [← Real.rpow_natCast_mul hq]
+    push_cast
+    ring_nf
+  rw [isWeilNumber_iff, isWeilNumber_iff, one_lt_pow_iff_of_nonneg hq hr, h]
 
 /-! ### The weight of a Weil number -/
 
