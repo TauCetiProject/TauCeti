@@ -409,9 +409,20 @@ theorem isoEquivOfInjective_apply (hE : ∀ P, Injective (E.toGeneric P))
     (isoEquivOfInjective hE hE' e).val v = e.hom.right.hom v := (rfl)
 
 @[simp]
+theorem isoEquivOfInjective_apply_symm (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) (e : E ≅ E') (v : E'.right) :
+    (isoEquivOfInjective hE hE' e).val.symm v = e.inv.right.hom v := (rfl)
+
+@[simp]
 theorem isoEquivOfInjective_symm_apply_hom_right (hE : ∀ P, Injective (E.toGeneric P))
     (hE' : ∀ P, Injective (E'.toGeneric P)) (g) :
     ((isoEquivOfInjective hE hE').symm g).hom.right = ModuleCat.ofHom g.val.toLinearMap := (rfl)
+
+@[simp]
+theorem isoEquivOfInjective_symm_apply_inv_right (hE : ∀ P, Injective (E.toGeneric P))
+    (hE' : ∀ P, Injective (E'.toGeneric P)) (g) :
+    ((isoEquivOfInjective hE hE').symm g).inv.right = ModuleCat.ofHom g.val.symm.toLinearMap :=
+  (rfl)
 
 /-! ### Local bases -/
 

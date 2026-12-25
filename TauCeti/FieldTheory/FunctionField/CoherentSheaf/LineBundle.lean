@@ -185,6 +185,16 @@ theorem ofDivisorIsoEquiv_symm_apply_hom_right (hF : IsFunctionField k F) {D D' 
   rw [ofDivisorIsoEquiv, Equiv.symm_trans_apply, isoEquivOfInjective_symm_apply_hom_right]
   exact LinearEquiv.unitsEquivAut_apply z.val f
 
+/-- The inverse of the isomorphism `𝒪(D) ≅ 𝒪(D')` given by `z` is the multiplication by `z⁻¹` on the
+generic stalk. -/
+@[simp]
+theorem ofDivisorIsoEquiv_symm_apply_inv_right (hF : IsFunctionField k F) {D D' : Divisor k F}
+    (z : {z : Fˣ // Divisor.principal hF z = D - D'}) (f : F) :
+    ((ofDivisorIsoEquiv hF D D').symm z).inv.right.hom f = (z.val : F)⁻¹ * f := by
+  rw [ofDivisorIsoEquiv, Equiv.symm_trans_apply, isoEquivOfInjective_symm_apply_inv_right,
+    ← Units.val_inv_eq_inv_val]
+  exact LinearEquiv.unitsEquivAut_apply_symm z.val f
+
 /-- The function of an isomorphism `𝒪(D) ≅ 𝒪(D')` is the image of `1` on the generic stalk. -/
 @[simp]
 theorem coe_ofDivisorIsoEquiv_apply (hF : IsFunctionField k F) {D D' : Divisor k F}
@@ -231,6 +241,22 @@ theorem unitsMulEquivAutOfDivisor_apply_hom_right (hF : IsFunctionField k F)
     (c : (algebraicClosure k F)ˣ) (f : F) :
     (unitsMulEquivAutOfDivisor hF D c).asIso.hom.right.hom f = c.val * f :=
   ofDivisorIsoEquiv_symm_apply_hom_right hF (unitsEquivPrincipalEqSelfSub hF D c) f
+
+/-- The inverse of the automorphism of `𝒪(D)` given by a nonzero constant `c` is the multiplication
+by `c⁻¹` on the generic stalk. -/
+@[simp]
+theorem unitsMulEquivAutOfDivisor_apply_inv_right (hF : IsFunctionField k F)
+    (c : (algebraicClosure k F)ˣ) (f : F) :
+    (unitsMulEquivAutOfDivisor hF D c).asIso.inv.right.hom f = (c.val : F)⁻¹ * f :=
+  ofDivisorIsoEquiv_symm_apply_inv_right hF (unitsEquivPrincipalEqSelfSub hF D c) f
+
+/-- The constant of an automorphism of `𝒪(D)` is the image of `1` on the generic stalk. -/
+@[simp]
+theorem coe_unitsMulEquivAutOfDivisor_symm_apply (hF : IsFunctionField k F)
+    (e : Aut (ofDivisor D)) :
+    (((unitsMulEquivAutOfDivisor hF D).symm e).val : F) = e.asIso.hom.right.hom (1 : F) := by
+  conv_rhs => rw [← (unitsMulEquivAutOfDivisor hF D).apply_symm_apply e]
+  rw [unitsMulEquivAutOfDivisor_apply_hom_right, mul_one]
 
 end StalkFamily
 
