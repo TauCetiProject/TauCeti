@@ -83,8 +83,10 @@ theorem of_denseRange {H : Type u'} [Group H] [TopologicalSpace H]
   let _ : MulAction G X := MulAction.compHom X (φ : G →* H)
   have : ContinuousSMul G X := MulAction.continuousSMul_compHom φ.continuous
   obtain ⟨x, hx⟩ := h.exists_forall_smul_eq X
+  have hx' : ∀ g : G, φ g • x = x := fun g => by
+    simpa only [MulAction.compHom_smul_def, MonoidHom.coe_ofClass] using hx g
   exact ⟨x, fun k => hφ.induction_on (p := fun k => k • x = x) k
-    (isClosed_eq (by fun_prop) continuous_const) hx⟩
+    (isClosed_eq (by fun_prop) continuous_const) hx'⟩
 
 /-- A compact Hausdorff extremely amenable group is trivial: a nontrivial compact Hausdorff group,
 for example a nontrivial finite discrete group, acts on itself by translation without fixed
