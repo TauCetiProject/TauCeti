@@ -135,7 +135,7 @@ theorem wittTypeLeIdeal_relQuotient_sup_le_ker_iff {μ : ι → ℕ} {m : ℕ} (
         (hasRelativePosition_zero_iff (hξ := huK) (Submonoid.powers (p : 𝕎 K)) |>.mpr
           (rfl : _ = Λ.awayNatCastBaseChange (WittVector.map ψ)))
     obtain ⟨e⟩ := HasRelativePosition.nonempty_relQuotient_equiv hpos
-    rw [e.length_eq, ← Ideal.span_singleton_pow, ← (WittVector.irreducible p).maximalIdeal_eq,
+    rw [(e.trans ((WittVector.irreducible p).piQuotientSpanPowEquiv _)).length_eq,
       f.length_eq, f'.length_eq, IsDiscreteValuationRing.length_pi_quotient_pow_maximalIdeal,
       IsDiscreteValuationRing.length_pi_quotient_pow_maximalIdeal,
       IsDiscreteValuationRing.length_pi_quotient_pow_maximalIdeal] at h

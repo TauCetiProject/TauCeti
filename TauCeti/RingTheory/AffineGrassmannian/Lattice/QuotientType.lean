@@ -210,8 +210,7 @@ private noncomputable def relQuotientDiagonalMaximalIdealEquiv [DecidableEq ι] 
     (hϖ : Irreducible ϖ) (hξ : IsUnit (algebraMap R K ϖ)) (ν : ι → ℕ) :
     RelQuotient (standard R K ι) (diagonal (fun i ↦ (ν i : ℤ)) hξ) ≃ₗ[R]
       ∀ i, R ⧸ maximalIdeal R ^ ν i :=
-  (relQuotientDiagonalEquiv ν hξ).trans (LinearEquiv.piCongrRight fun i ↦
-    Submodule.quotEquivOfEq _ _ (by rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow]))
+  (relQuotientDiagonalEquiv ν hξ).trans (hϖ.piQuotientSpanPowEquiv ν)
 
 /-- **The type of a diagonal lattice.** For a uniformizer `ϖ` of `R` which is invertible in `K`, the
 quotient of `R^ι` by the lattice `diag(ϖ^ν) R^ι` is `∏ i, R ⧸ 𝔪 ^ ν i`, so this lattice has quotient
@@ -260,8 +259,7 @@ theorem isTypeLE_standard_iff_hasQuotientTypeLE {K : Type*} [Field K] [Algebra R
   let e := Submodule.comapSubtypeEquivOfLe (toSubmodule_le_toSubmodule.2 hΛ)
   let f := (Submodule.quotientEquivPiSpanOfBasis _ b (c.map e.symm) (fun i ↦ t ^ ν i) fun i ↦
     Subtype.ext <| by simpa [e, ← map_pow] using hbc i).trans
-      (LinearEquiv.piCongrRight fun i ↦ Submodule.quotEquivOfEq _ (maximalIdeal R ^ ν i)
-        (by rw [ht.maximalIdeal_eq, Ideal.span_singleton_pow]))
+      (ht.piQuotientSpanPowEquiv ν)
   rw [hasQuotientTypeLE_iff_sum_min_le hΛ f, eq_comm]
   exact majorizes_natCast_iff_forall_sum_min_le
 

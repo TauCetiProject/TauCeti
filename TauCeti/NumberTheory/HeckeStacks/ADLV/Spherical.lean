@@ -179,7 +179,7 @@ theorem wittFrobeniusTwist_twistedConj_smul (r : ℕ)
   rw [wittFrobeniusTwist_smul, inv_mul_cancel_right, mul_smul, wittFrobeniusTwist]
 
 /-- The Frobenius twist commutes with base change along `W(f)` for a ring map `f : A → A'`. -/
-theorem wittFrobeniusTwist_awayNatCastBaseChange (r : ℕ) (f : A →+* A')
+theorem awayNatCastBaseChange_wittFrobeniusTwist (r : ℕ) (f : A →+* A')
     (b : GL ι (Localization.Away (p : 𝕎 A)))
     (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
       (ι → Localization.Away (p : 𝕎 A))) :
@@ -250,7 +250,7 @@ theorem map_wittFrobeniusTwist (f : S ⟶ T)
       wittFrobeniusTwist r (wittMapGL T.obj b)
         ((perfectAlgebraWittLatticeFunctor p n k).map f Λ) := by
   rw [perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply,
-    wittFrobeniusTwist_awayNatCastBaseChange, map_wittMapGL]
+    awayNatCastBaseChange_wittFrobeniusTwist, map_wittMapGL]
 
 variable (r b) in
 /-- The endomorphism `Λ ↦ bσ(Λ)` of the Witt vector affine Grassmannian over perfect

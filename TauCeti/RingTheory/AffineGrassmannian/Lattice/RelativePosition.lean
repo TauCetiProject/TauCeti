@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.QuotientType
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors.Chain
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
@@ -167,24 +168,6 @@ theorem hasRelativePosition_scalar_smul_iff (m : ℤ) :
     exact funext fun i ↦ add_comm _ _
   simp only [hasRelativePosition_iff, key, smul_left_cancel_iff]
 
-/-- The relative position is only defined up to permutation of the exponents. -/
-@[simp]
-theorem hasRelativePosition_comp_perm_iff (σ : Equiv.Perm n) :
-    HasRelativePosition hξ (a ∘ σ) Λ Λ' ↔ HasRelativePosition hξ a Λ Λ' := by
-  suffices H : ∀ (a : n → ℤ) (σ : Equiv.Perm n), HasRelativePosition hξ a Λ Λ' →
-      HasRelativePosition hξ (a ∘ σ) Λ Λ' by
-    refine ⟨fun h ↦ ?_, H a σ⟩
-    simpa [Function.comp_assoc] using H _ σ⁻¹ h
-  rintro a σ ⟨g, rfl, rfl⟩
-  -- The permutation matrix fixes the standard lattice and permutes the exponents.
-  refine ⟨g * GeneralLinearGroup.map (algebraMap B K) (permutationGL σ),
-    mul_map_smul_standard _ _, ?_⟩
-  rw [mul_smul, smul_left_cancel_iff, ← diagGL_smul_standard, ← diagGL_smul_standard, smul_smul,
-    map_permutationGL]
-  simp only [Function.comp_apply]
-  rw [← diagGL_mul_permutationGL σ fun i ↦ hξ.unit ^ a i, ← map_permutationGL (algebraMap B K),
-    mul_map_smul_standard]
-
 /-- **The double coset form of the relative position.** The lattices `g Bⁿ` and `g' Bⁿ` are in
 relative position `a` exactly when `g⁻¹ g'` lies in `GLₙ(B) diag(ξ^a) GLₙ(B)`. -/
 theorem hasRelativePosition_smul_standard_iff {g g' : GL n K} :
@@ -207,6 +190,24 @@ theorem hasRelativePosition_smul_standard_iff {g g' : GL n K} :
       convert inv_mem hy using 1
       rw [show g' = g * (x * _ * y) from by rw [← h]; group]
       group
+
+/-- The relative position is only defined up to permutation of the exponents. -/
+@[simp]
+theorem hasRelativePosition_comp_perm_iff (σ : Equiv.Perm n) :
+    HasRelativePosition hξ (a ∘ σ) Λ Λ' ↔ HasRelativePosition hξ a Λ Λ' := by
+  -- For translates of the standard lattice, this is the invariance of the double coset.
+  have key (g g' : GL n K) :
+      HasRelativePosition hξ (a ∘ σ) (g • standard B K n) (g' • standard B K n) ↔
+        HasRelativePosition hξ a (g • standard B K n) (g' • standard B K n) := by
+    rw [hasRelativePosition_smul_standard_iff, hasRelativePosition_smul_standard_iff]
+    exact Set.ext_iff.mp
+      (doubleCoset_diagGL_comp_perm (algebraMap B K) (fun i ↦ hξ.unit ^ a i) σ) _
+  constructor <;>
+  · intro h
+    obtain ⟨g, rfl, hg⟩ := id h
+    rw [← diagGL_smul_standard, smul_smul] at hg
+    subst hg
+    simpa only [key] using h
 
 /-- **Determinants.** If `g Bⁿ` and `g' Bⁿ` are in relative position `a`, then `det g'` is
 `det g` times `ξ ^ ∑ᵢ aᵢ` times a unit of `B`. -/
@@ -462,8 +463,7 @@ position `a`, then `Λ ⧸ Λ'` is `∏ᵢ R ⧸ 𝔪 ^ aᵢ`. -/
 private theorem HasRelativePosition.nonempty_relQuotient_equiv_maximalIdeal {a : ι → ℕ}
     (h : HasRelativePosition hξ (fun i ↦ (a i : ℤ)) Λ Λ') (hϖ : Irreducible ϖ) :
     Nonempty (RelQuotient Λ Λ' ≃ₗ[R] ∀ i, R ⧸ IsLocalRing.maximalIdeal R ^ a i) :=
-  h.nonempty_relQuotient_equiv.map fun e ↦ e.trans (LinearEquiv.piCongrRight fun i ↦
-    Submodule.quotEquivOfEq _ _ (by rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow]))
+  h.nonempty_relQuotient_equiv.map fun e ↦ e.trans (hϖ.piQuotientSpanPowEquiv a)
 
 /-- **Bounded relative position and the quotient.** Over a discrete valuation ring with maximal
 ideal `𝔪`, let `Λ' ⊆ Λ` with `Λ ⧸ Λ' ≅ ∏ₗ R ⧸ 𝔪 ^ νₗ`. For natural `μ`, the lattices are in
