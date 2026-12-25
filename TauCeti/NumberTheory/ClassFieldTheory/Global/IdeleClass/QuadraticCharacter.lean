@@ -9,7 +9,6 @@ public import TauCeti.FieldTheory.Galois.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.ProductFormula
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Semilocal
 public import TauCeti.RingTheory.Norm.Character
-import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Open
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -39,8 +38,10 @@ global Artin map followed by the sign of `Gal(E/F)`
 trivial on the principal ideles, and descends to a character of the idele class group `C_F`
 (`TauCeti.ClassFieldTheory.quadraticIdeleClassCharacter`). Its kernel is the norm group
 `N_{E/F}(C_E)` (`TauCeti.ClassFieldTheory.ker_quadraticIdeleClassCharacter`), which is open, so it
-is continuous, and it is onto `{±1}`. Its restriction to the units of one completion `F_v` is the
-local norm character `η_v` (`TauCeti.ClassFieldTheory.quadraticIdeleCharacter_ofAdicCompletion`,
+is continuous, and it is onto `{±1}`, so the kernel has index two
+(`TauCeti.ClassFieldTheory.index_ker_quadraticIdeleClassCharacter`). Its restriction to the units
+of one completion `F_v` is the local norm character `η_v`
+(`TauCeti.ClassFieldTheory.quadraticIdeleCharacter_ofAdicCompletion`,
 `TauCeti.ClassFieldTheory.quadraticIdeleCharacter_ofCompletion`).
 
 ## Main definitions
@@ -56,8 +57,9 @@ local norm character `η_v` (`TauCeti.ClassFieldTheory.quadraticIdeleCharacter_o
   `∏_v η_v(a) = 1` for `a ∈ Fˣ`.
 * `TauCeti.ClassFieldTheory.ker_quadraticIdeleClassCharacter`,
   `TauCeti.ClassFieldTheory.quadraticIdeleClassCharacter_surjective`,
+  `TauCeti.ClassFieldTheory.index_ker_quadraticIdeleClassCharacter`,
   `TauCeti.ClassFieldTheory.continuous_quadraticIdeleClassCharacter`: its kernel is the
-  idele-class norm group, it is onto, and it is continuous.
+  idele-class norm group, it is onto, so its kernel has index two, and it is continuous.
 
 ## References
 
@@ -77,26 +79,6 @@ open scoped TensorProduct
 variable (F : Type) [Field F] [NumberField F] (E : Type) [Field E] [NumberField E] [Algebra F E]
   [Algebra.IsQuadraticExtension F E]
 
-omit [NumberField E] in
-/-- The Galois group of a quadratic extension of number fields has order two, so it is
-commutative. -/
-private lemma isMulCommutative_gal : IsMulCommutative Gal(E/F) :=
-  have := isCyclic_of_prime_card (p := 2) (card_algEquiv_eq_two F E)
-  inferInstance
-
-omit [NumberField E] in
-/-- The sign of `Gal(E/F)^ab` detects the identity: composing a homomorphism with values in
-`Gal(E/F)^ab` with the sign does not change its kernel. -/
-private lemma ker_lift_quadraticCharacter_comp {G : Type*} [Group G]
-    (f : G →* Group.Abelianization Gal(E/F)) :
-    ((Group.Abelianization.lift (quadraticCharacter F E)).comp f).ker = f.ker := by
-  have := isMulCommutative_gal F E
-  ext x
-  obtain ⟨σ, hσ⟩ := Group.Abelianization.surjective_of _ (f x)
-  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, MonoidHom.comp_apply, ← hσ,
-    Group.Abelianization.lift_apply_of, quadraticCharacter_eq_one_iff,
-    ← (Group.Abelianization.of_injective (G := Gal(E/F))).eq_iff, map_one]
-
 /-! ### The local characters -/
 
 /-- **The local norm character at a finite place is the local Artin symbol followed by the sign.**
@@ -105,19 +87,20 @@ Artin symbol at `v` read through the sign `Gal(E/F) ≅ {±1}`: both are homomor
 kernel is the norm group from `F_v ⊗[F] E`. -/
 theorem normCharacter_adicCompletion_eq_comp_localArtinAt (v : HeightOneSpectrum (𝓞 F)) :
     normCharacter (v.adicCompletion F) (v.adicCompletion F ⊗[F] E) =
-      (Group.Abelianization.lift (quadraticCharacter F E)).comp (localArtinAt F E v) := by
-  have := isMulCommutative_gal F E
-  exact normCharacter_eq_of_ker_eq (by rw [ker_lift_quadraticCharacter_comp, ker_localArtinAt])
+      (Group.Abelianization.lift (quadraticCharacter F E)).comp (localArtinAt F E v) :=
+  normCharacter_eq_of_ker_eq <| by
+    rw [MonoidHom.ker_comp_of_injective _ _ (lift_quadraticCharacter_injective F E),
+      ker_localArtinAt]
 
 /-- **The local norm character at an infinite place is the local Artin symbol followed by the
 sign.** At an infinite place `v` of `F`, the norm character of `F_v ⊗[F] E` is the local Artin
 symbol at `v` read through the sign `Gal(E/F) ≅ {±1}`. -/
 theorem normCharacter_completion_eq_comp_infiniteLocalArtinAt (v : InfinitePlace F) :
     normCharacter v.Completion (v.Completion ⊗[F] E) =
-      (Group.Abelianization.lift (quadraticCharacter F E)).comp (infiniteLocalArtinAt F E v) := by
-  have := isMulCommutative_gal F E
-  exact normCharacter_eq_of_ker_eq
-    (by rw [ker_lift_quadraticCharacter_comp, ker_infiniteLocalArtinAt])
+      (Group.Abelianization.lift (quadraticCharacter F E)).comp (infiniteLocalArtinAt F E v) :=
+  normCharacter_eq_of_ker_eq <| by
+    rw [MonoidHom.ker_comp_of_injective _ _ (lift_quadraticCharacter_injective F E),
+      ker_infiniteLocalArtinAt]
 
 /-- **The local norm characters of an idele are trivial at almost every finite place.** -/
 theorem hasFiniteMulSupport_normCharacter_adicCompletion (x : IdeleGroup (𝓞 F) F) :
@@ -239,14 +222,11 @@ theorem ker_quadraticIdeleClassCharacter :
     (quadraticIdeleClassCharacter F E).ker =
       (GlobalNumberFields.ideleClassNormMap F E :
         IdeleClassGroup (𝓞 E) E →* IdeleClassGroup (𝓞 F) F).range := by
-  have hker : (quadraticIdeleClassCharacter F E).ker =
-      ((Group.Abelianization.lift (quadraticCharacter F E)).comp
-        (MonoidHom.toAdditive.symm (globalArtinMap F E IsSepClosed.lift))).ker := by
-    congr 1
-    exact MonoidHom.ext (quadraticIdeleClassCharacter_eq_lift_globalArtinMap F E IsSepClosed.lift)
   ext c
-  rw [hker, ker_lift_quadraticCharacter_comp, MonoidHom.mem_ker,
-    MonoidHom.toAdditive_symm_apply_apply, toMul_eq_one, globalArtinMap_eq_zero_iff]
+  rw [MonoidHom.mem_ker,
+    quadraticIdeleClassCharacter_eq_lift_globalArtinMap F E IsSepClosed.lift,
+    (lift_quadraticCharacter_injective F E).eq_iff' (map_one _), toMul_eq_one,
+    globalArtinMap_eq_zero_iff]
 
 /-- **The quadratic idele class character is onto** `{±1}`: the global Artin map is surjective,
 and the sign of `Gal(E/F)` is a bijection. -/
@@ -259,6 +239,13 @@ theorem quadraticIdeleClassCharacter_surjective :
   rw [quadraticIdeleClassCharacter_eq_lift_globalArtinMap F E IsSepClosed.lift, ofMul_toMul, hc,
     toMul_ofMul, Group.Abelianization.lift_apply_of,
     quadraticCharacter_quadraticCharacterEquiv_symm]
+
+/-- **The kernel of the quadratic idele class character has index two** in `C_F`: the character
+is onto `{±1}`. -/
+theorem index_ker_quadraticIdeleClassCharacter :
+    (quadraticIdeleClassCharacter F E).ker.index = 2 := by
+  rw [Subgroup.index_ker, MonoidHom.range_eq_top.2 (quadraticIdeleClassCharacter_surjective F E),
+    Subgroup.card_top, Nat.card_eq_fintype_card, Fintype.card_units_int]
 
 /-- **The quadratic idele class character is continuous**: its kernel, the idele-class norm group,
 is open. -/

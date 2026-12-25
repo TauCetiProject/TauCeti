@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Instances.Int
 public import TauCeti.GroupTheory.Index.Indicator
 public import TauCeti.RingTheory.Norm.Equiv
+import TauCeti.Algebra.Ring.Int.Units.MonoidHom
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -145,13 +146,8 @@ theorem normCharacter_eq_of_ker_eq {χ : Kˣ →* ℤˣ} (h : χ.ker = normGroup
   have hidx : (normGroup K L).index ∣ 2 := by
     rw [← h, Subgroup.index_ker]
     simpa [Nat.card_eq_fintype_card] using Subgroup.card_subgroup_dvd_card χ.range
-  ext a : 1
-  by_cases ha : a ∈ normGroup K L
-  · rw [(normCharacter_eq_one_iff hidx).2 ha, eq_comm, ← MonoidHom.mem_ker, h]
-    exact ha
-  · rw [(normCharacter_eq_neg_one_iff hidx).2 ha]
-    refine ((Int.units_eq_one_or (χ a)).resolve_left fun h1 ↦ ha ?_).symm
-    rwa [← h, MonoidHom.mem_ker]
+  exact MonoidHom.intUnits_eq_of_mker_eq
+    (congrArg Subgroup.toSubmonoid ((ker_normCharacter hidx).trans h.symm))
 
 /-- **The norm character depends on `L` only up to `K`-isomorphism.** -/
 theorem _root_.AlgEquiv.normCharacter_eq {L' : Type*} [Ring L'] [Algebra K L'] (e : L ≃ₐ[K] L') :
