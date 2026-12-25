@@ -120,7 +120,7 @@ base, for every commutative ring `R` and every `π`. -/
 theorem isIso_standardSymplecticChainLagrangianProjection_finOne {a : Fin 1 → Fin (m + m)}
     (ha : a 0 = -a 0) :
     IsIso (standardSymplecticChainLagrangianProjection (R := R) π ha) := by
-  refine Over.Hom.isIso_of_bijective _ fun A _ _ ↦ ⟨fun x y hxy ↦ ?_, fun g ↦ ?_⟩
+  refine Scheme.isIso_of_forall_spec_over_bijective _ fun A _ _ ↦ ⟨fun x y hxy ↦ ?_, fun g ↦ ?_⟩
   · -- both points have the same unique summand
     have h := congrArg (fun z ↦ z.left ≫
       (schemeIsotropicLocus m (toBilin' (JAntidiag m R))).subschemeι) hxy

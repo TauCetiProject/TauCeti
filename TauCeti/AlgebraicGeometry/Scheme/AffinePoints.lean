@@ -47,8 +47,8 @@ immersion, and uniqueness of those coordinates for any monomorphic chart.
   `AlgebraicGeometry.Scheme.hom_ext_of_forall_spec_over`: every affine point of a scheme over
   `Spec R` lies over `Spec R` for some `R`-algebra structure, so morphisms out of it are
   determined by its points over `R`-algebras.
-* `CategoryTheory.Over.Hom.isIso_of_bijective`: a morphism over `Spec R` that is bijective on
-  points with values in `R`-algebras is an isomorphism.
+* `AlgebraicGeometry.Scheme.isIso_of_forall_spec_over_bijective`: a morphism over `Spec R` that is
+  bijective on points with values in every `R`-algebra is an isomorphism.
 * `AlgebraicGeometry.Scheme.isPullback_of_forall_spec`: a square is a pullback square if every
   compatible pair of affine points has a unique lift.
 
@@ -250,7 +250,7 @@ theorem hom_ext_of_forall_spec_over {f g : X ⟶ Y}
 
 /-- **Isomorphisms are detected on points over `R`-algebras.** A morphism `f : X ⟶ Y` over `Spec R`
 that is bijective on points with values in every `R`-algebra is an isomorphism. -/
-theorem _root_.CategoryTheory.Over.Hom.isIso_of_bijective
+theorem isIso_of_forall_spec_over_bijective
     {X Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y)
     (h : ∀ (A : Type u) [CommRing A] [Algebra R A],
       Function.Bijective (fun x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ X ↦

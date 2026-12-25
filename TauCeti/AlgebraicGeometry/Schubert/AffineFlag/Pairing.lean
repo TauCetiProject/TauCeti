@@ -349,7 +349,7 @@ theorem isIso_pairingSchemeι_of_forall
           (ω b).baseChange A x y = 0) :
     IsIso (pairingSchemeι R M q s t α u v ω) := by
   have : Mono (pairingSchemeι R M q s t α u v ω) := Over.mono_of_mono_left _
-  refine Over.Hom.isIso_of_bijective _ fun A _ _ ↦
+  refine Scheme.isIso_of_forall_spec_over_bijective _ fun A _ _ ↦
     ⟨fun _ _ hfg ↦ (cancel_mono _).mp hfg, fun f ↦ ?_⟩
   -- the family of `f` satisfies the pairing conditions, so it is a point of the pairing scheme
   let N := transitionSchemeHomEquiv f
