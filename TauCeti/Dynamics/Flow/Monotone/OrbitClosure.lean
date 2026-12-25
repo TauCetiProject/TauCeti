@@ -9,10 +9,10 @@ public import TauCeti.Dynamics.Flow.Monotone.Basic
 public import TauCeti.Dynamics.Flow.Nonwandering
 import TauCeti.Algebra.Order.Monoid.Submonoid
 import Mathlib.Algebra.Order.Archimedean.Submonoid
-import Mathlib.Dynamics.FixedPoints.Basic
 import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Dynamics.Flow.Basic
-import TauCeti.Dynamics.Flow.OmegaLimit
+import TauCeti.Topology.Algebra.Group.Pointwise
+import TauCeti.Topology.Order.Interval.Gap
 
 /-!
 # Ordered orbit closures of strongly monotone semiflows
@@ -35,9 +35,9 @@ symmetry `∀ v ∈ C, -v ∈ C` are used.
   to a different point of its forward orbit is related to every point of its forward orbit.
 * `Flow.IsStronglyMonotoneWrt.sub_mem_of_mem_closure_orbit_of_mem_nonwanderingSet`: the closure of
   that forward orbit is then ordered (Feng–Wang–Wu, Proposition 3.1).
-* `Flow.IsStronglyMonotoneWrt.pairwise_orbit_of_apply_eq_self`: two distinct points of a periodic
-  forward orbit are always related through `interior C`, or never related (Sánchez,
-  Proposition 2).
+* `Flow.IsStronglyMonotoneWrt.pairwise_sub_mem_interior_or_pairwise_sub_notMem_of_apply_eq_self`:
+  two distinct points of a periodic forward orbit are always related through `interior C`, or never
+  related (Sánchez, Proposition 2).
 * `Flow.IsStronglyMonotoneWrt.sub_mem_of_mem_closure_orbit_of_mem_omegaLimit`: the closure of the
   forward orbit of every ω-limit point of a pseudo-ordered point is ordered.
 * `Flow.IsStronglyMonotoneWrt.sub_mem_of_mem_closure_orbit`: if the semiflow extends to a flow on
@@ -54,7 +54,7 @@ symmetry `∀ v ∈ C, -v ∈ C` are used.
 
 public section
 
-open Filter Function Set Topology
+open Filter Set Topology
 open scoped omegaLimit
 
 namespace Flow
@@ -86,123 +86,84 @@ private theorem IsStronglyMonotoneWrt.eventually_sub_apply_mem [ContinuousSub G]
     (mem_nonwanderingSet_iff_exists_apply_mem.1 hx _ (inter_mem hN (inter_mem hU hr))) T
   refine ⟨φ t y, hty.1, ?_⟩
   have := hUV y hy.2.1 (φ r y) hy.2.2 t ht
-  rwa [← map_add, add_comm, map_add] at this
-
-/-- The real number `r` as a nonnegative time, negative numbers being sent to `0`. -/
-private def time (r : ℝ) : AddSubmonoid.nonneg ℝ :=
-  ⟨max r 0, AddSubmonoid.mem_nonneg.2 (le_max_right r 0)⟩
-
-private theorem time_coe (s : AddSubmonoid.nonneg ℝ) : time s = s :=
-  Subtype.ext (max_eq_left (AddSubmonoid.mem_nonneg.1 s.property))
-
-private theorem time_add {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) : time (r + s) = time r + time s :=
-  Subtype.ext (by simp [time, hr, hs, add_nonneg])
-
-private theorem time_nsmul (n : ℕ) {r : ℝ} (hr : 0 ≤ r) : time (n * r) = n • time r :=
-  Subtype.ext (by simp [time, hr, mul_nonneg])
-
-private theorem continuous_time : Continuous time := by
-  unfold time
-  fun_prop
+  rwa [φ.apply_comm t r] at this
 
 /-- Along an interval of times without periods of the non-wandering point `x`, either every point
 of the orbit is related to `x` or none is. -/
 private theorem IsStronglyMonotoneWrt.sub_apply_mem_of_isPreconnected [ContinuousSub G]
     (hφ : IsStronglyMonotoneWrt φ e C) (he : Continuous e) (hC : IsClosed C)
-    (hx : x ∈ φ.nonwanderingSet) {I : Set ℝ} (hI : IsPreconnected I)
-    (hIx : ∀ r ∈ I, φ (time r) x ≠ x) {T : ℝ} (hT : T ∈ I) (h : e x - e (φ (time T) x) ∈ C)
-    {r : ℝ} (hr : r ∈ closure I) : e x - e (φ (time r) x) ∈ C := by
-  have hct := continuous_time
-  have hA : IsClosed {r : ℝ | e x - e (φ (time r) x) ∈ C} := hC.preimage (by fun_prop)
-  have hint : ∀ r ∈ I, e x - e (φ (time r) x) ∈ C →
-      r ∈ interior {r : ℝ | e x - e (φ (time r) x) ∈ C} := fun r hrI hrC ↦
-    mem_interior_iff_mem_nhds.2 <| hct.continuousAt.eventually
-      (hφ.eventually_sub_apply_mem he hC hx (hIx r hrI).symm hrC)
-  refine closure_minimal ((hI.subset_left_of_subset_union isOpen_interior hA.isOpen_compl
-    (disjoint_compl_right.mono_left interior_subset) (fun r hrI ↦ ?_)
-    ⟨T, hT, hint T hT h⟩).trans interior_subset) hA hr
-  by_cases hrC : e x - e (φ (time r) x) ∈ C
-  · exact .inl (hint r hrI hrC)
+    (hx : x ∈ φ.nonwanderingSet) {I : Set ℝ} (hI : IsPreconnected I) (hI₀ : ∀ r ∈ I, 0 ≤ r)
+    (hIx : ∀ r : AddSubmonoid.nonneg ℝ, (r : ℝ) ∈ I → φ r x ≠ x) {T : AddSubmonoid.nonneg ℝ}
+    (hT : (T : ℝ) ∈ I) (h : e x - e (φ T x) ∈ C) {r : AddSubmonoid.nonneg ℝ}
+    (hr : (r : ℝ) ∈ closure I) : e x - e (φ r x) ∈ C := by
+  -- The times in `I` form a preconnected set `J` whose closure contains `r`.
+  let J : Set (AddSubmonoid.nonneg ℝ) := (↑) ⁻¹' I
+  have hJI : ((↑) : AddSubmonoid.nonneg ℝ → ℝ) '' J = I :=
+    image_preimage_eq_of_subset fun s hs ↦ ⟨⟨s, AddSubmonoid.mem_nonneg.2 (hI₀ s hs)⟩, rfl⟩
+  have hJ : IsPreconnected J := IsInducing.subtypeVal.isPreconnected_image.1 (hJI.symm ▸ hI)
+  have hrJ : r ∈ closure J := by
+    rw [IsInducing.subtypeVal.closure_eq_preimage_closure_image]
+    exact closure_mono hJI.ge hr
+  have hA : IsClosed {r | e x - e (φ r x) ∈ C} := hC.preimage (by fun_prop)
+  have hint : ∀ r ∈ J, e x - e (φ r x) ∈ C → r ∈ interior {r | e x - e (φ r x) ∈ C} :=
+    fun r hrJ hrC ↦ mem_interior_iff_mem_nhds.2
+      (hφ.eventually_sub_apply_mem he hC hx (hIx r hrJ).symm hrC)
+  refine closure_minimal ((hJ.subset_left_of_subset_union isOpen_interior hA.isOpen_compl
+    (disjoint_compl_right.mono_left interior_subset) (fun r hrJ ↦ ?_)
+    ⟨T, hT, hint T hT h⟩).trans interior_subset) hA hrJ
+  by_cases hrC : e x - e (φ r x) ∈ C
+  · exact .inl (hint r hrJ hrC)
   · exact .inr hrC
-
-/-- A point outside a closed set `P` of real numbers, lying between two points of `P`, lies in an
-open interval disjoint from `P` with both endpoints in `P`. -/
-private theorem exists_Ioo_subset_compl {P : Set ℝ} (hP : IsClosed P) {t₀ T t₁ : ℝ} (h₀ : t₀ ∈ P)
-    (h₁ : t₁ ∈ P) (hT : T ∉ P) (h₀T : t₀ ≤ T) (hT₁ : T ≤ t₁) :
-    ∃ a ∈ P, ∃ b ∈ P, t₀ ≤ a ∧ T ∈ Ioo a b ∧ ∀ r ∈ Ioo a b, r ∉ P := by
-  obtain ⟨a, ⟨ha, ha₀, haT⟩, ha'⟩ := (isCompact_Icc.inter_left hP).exists_isGreatest
-    ⟨t₀, h₀, le_rfl, h₀T⟩
-  obtain ⟨b, ⟨hb, hTb, hb₁⟩, hb'⟩ := (isCompact_Icc.inter_left hP).exists_isLeast
-    ⟨t₁, h₁, hT₁, le_rfl⟩
-  refine ⟨a, ha, b, hb, ha₀, ⟨haT.lt_of_ne fun h ↦ hT (h ▸ ha), hTb.lt_of_ne fun h ↦ hT (h ▸ hb)⟩,
-    fun r hr hrP ↦ ?_⟩
-  rcases le_total r T with hrT | hrT
-  · exact (ha' ⟨hrP, ha₀.trans hr.1.le, hrT⟩).not_gt hr.1
-  · exact (hb' ⟨hrP, hrT, hr.2.le.trans hb₁⟩).not_gt hr.2
-
-private theorem apply_time_natCast_mul {P : ℝ} (hP : 0 ≤ P) (hPx : φ (time P) x = x) (n : ℕ) :
-    φ (time (n * P)) x = x := by
-  rw [time_nsmul n hP, map_nsmul]
-  exact IsFixedPt.iterate hPx n
 
 /-- If `a < b` are periods of `x`, every point of the forward orbit of `x` is `φ r x` for some
 `r ∈ [a, b)`. -/
-private theorem exists_mem_Ico_apply_time_eq {a b : ℝ} (ha₀ : 0 ≤ a) (hab : a < b)
-    (ha : φ (time a) x = x) (hb : φ (time b) x = x) {s : ℝ} (hs : 0 ≤ s) :
-    ∃ r ∈ Ico a b, φ (time s) x = φ (time r) x := by
-  have hL : 0 < b - a := sub_pos.2 hab
-  have hLx : φ (time (b - a)) x = x := by
-    conv_lhs => rw [← ha]
-    rwa [← map_add, ← time_add hL.le ha₀, sub_add_cancel]
-  let k := ⌊s / (b - a)⌋₊
-  have hk : k * (b - a) ≤ s := (le_div_iff₀ hL).1 (Nat.floor_le (by positivity))
-  have hk' : s < (k + 1) * (b - a) := (div_lt_iff₀ hL).1 (Nat.lt_floor_add_one _)
-  refine ⟨s - k * (b - a) + a, ⟨by linarith, by linarith⟩, ?_⟩
-  rw [time_add (sub_nonneg.2 hk) ha₀, map_add, ha]
-  conv_lhs => rw [← sub_add_cancel s (k * (b - a)), time_add (sub_nonneg.2 hk) (by positivity),
-    map_add, apply_time_natCast_mul hL.le hLx]
+private theorem exists_mem_Ico_apply_eq {a b : AddSubmonoid.nonneg ℝ} (hab : a < b)
+    (ha : φ a x = x) (hb : φ b x = x) (s : AddSubmonoid.nonneg ℝ) :
+    ∃ r ∈ Ico a b, φ s x = φ r x := by
+  obtain ⟨L, rfl⟩ := exists_add_of_le hab.le
+  have hL : φ L x = x := by rwa [add_comm, map_add, ha] at hb
+  obtain ⟨r, hr, hsr⟩ := exists_mem_Ico_apply_eq_of_apply_eq_self (pos_of_lt_add_right hab) hL s
+  exact ⟨a + r, ⟨le_add_of_nonneg_right hr.1, by gcongr; exact hr.2⟩,
+    by rw [add_comm, map_add, ha, hsr]⟩
 
 /-- Under a strongly monotone semiflow, a non-wandering point related to a different point of its
-forward orbit is related to every point of its forward orbit. The set `C` need not be
-symmetric. -/
+forward orbit is related to every point of its forward orbit. The set `C` is assumed closed but
+need not be symmetric. -/
 theorem IsStronglyMonotoneWrt.sub_apply_mem_of_mem_nonwanderingSet [T1Space X] [ContinuousSub G]
     (hφ : IsStronglyMonotoneWrt φ e C) (he : Continuous e) (hC : IsClosed C)
     (hx : x ∈ φ.nonwanderingSet) {T : AddSubmonoid.nonneg ℝ} (hne : x ≠ φ T x)
     (h : e x - e (φ T x) ∈ C) (s : AddSubmonoid.nonneg ℝ) : e x - e (φ s x) ∈ C := by
-  have hT₀ : (0 : ℝ) ≤ T := AddSubmonoid.mem_nonneg.1 T.property
-  have hs₀ : (0 : ℝ) ≤ s := AddSubmonoid.mem_nonneg.1 s.property
-  rw [← time_coe T] at h hne
-  rw [← time_coe s]
-  -- The periods of `x` form a closed set of times that contains `0` but not `T`.
-  have hPer : IsClosed {r | φ (time r) x = x} :=
-    isClosed_singleton.preimage (φ.continuous continuous_time continuous_const)
-  have hper₀ : φ (time 0) x = x := by
-    rw [show time 0 = 0 from time_coe 0, map_zero_apply]
-  by_cases hP : ∃ P > 0, φ (time P) x = x
+  by_cases hP : ∃ P > 0, φ P x = x
   · -- `T` lies in an interval `(a, b)` between two consecutive periods, and the times in `[a, b)`
     -- give the whole forward orbit.
     obtain ⟨P, hP, hPx⟩ := hP
-    obtain ⟨n, hn⟩ := exists_nat_ge ((T : ℝ) / P)
-    obtain ⟨a, ha, b, hb, ha₀, hT, hI⟩ := exists_Ioo_subset_compl hPer hper₀
-      (apply_time_natCast_mul hP.le hPx n) hne.symm hT₀ ((div_le_iff₀ hP).1 hn)
-    have hab := hT.1.trans hT.2
-    obtain ⟨r, hr, hsr⟩ := exists_mem_Ico_apply_time_eq ha₀ hab ha hb hs₀
+    obtain ⟨n, hn⟩ := Archimedean.arch T hP
+    -- The periods of `x` form a closed set of real numbers.
+    have hPer : IsClosed (((↑) : AddSubmonoid.nonneg ℝ → ℝ) '' {r | φ r x = x}) :=
+      (isClosed_Ici.isClosedEmbedding_subtypeVal : IsClosedEmbedding
+        ((↑) : AddSubmonoid.nonneg ℝ → ℝ)).isClosedMap _
+        (isClosed_singleton.preimage (φ.continuous_eval_const x))
+    obtain ⟨_, ⟨a, ha, rfl⟩, _, ⟨b, hb, rfl⟩, -, -, hT, hI⟩ := hPer.exists_gap_of_mem_Icc
+      (x := (T : ℝ)) (mem_image_of_mem _ (φ.map_zero_apply x))
+      (mem_image_of_mem _ (nsmul_apply_eq_self hPx n)) ⟨AddSubmonoid.mem_nonneg.1 T.property, hn⟩
+    have haT : a < T := lt_of_le_of_ne hT.1 fun h ↦ hne (h ▸ ha.symm)
+    have hTb : T < b := lt_of_le_of_ne hT.2 fun h ↦ hne (h ▸ hb.symm)
+    obtain ⟨r, hr, hsr⟩ := exists_mem_Ico_apply_eq (haT.trans hTb) ha hb s
     rw [hsr]
-    refine hφ.sub_apply_mem_of_isPreconnected he hC hx isPreconnected_Ioo hI hT h ?_
-    rw [closure_Ioo hab.ne]
-    exact Ico_subset_Icc_self hr
+    refine hφ.sub_apply_mem_of_isPreconnected he hC hx (I := Ioo (a : ℝ) b) isPreconnected_Ioo
+      (fun r hr ↦ (AddSubmonoid.mem_nonneg.1 a.property).trans hr.1.le)
+      (fun r hr hrx ↦ (hI r (mem_image_of_mem _ hrx)).elim hr.1.not_ge hr.2.not_ge)
+      ⟨haT, hTb⟩ h ?_
+    rw [closure_Ioo (Subtype.coe_lt_coe.2 (haT.trans hTb)).ne]
+    exact ⟨hr.1, hr.2.le⟩
   · -- No positive time is a period.
     push Not at hP
-    refine hφ.sub_apply_mem_of_isPreconnected he hC hx isPreconnected_Ioi
-      (I := Ioi 0) hP (hT₀.lt_of_ne fun h₀ ↦ hne (by rw [← h₀, hper₀])) h ?_
-    rwa [closure_Ioi]
-
-/-- The closure of a set of pairwise related points consists of pairwise related points. -/
-private theorem sub_mem_of_mem_closure [ContinuousSub G] {Y : Type*} [TopologicalSpace Y]
-    {f : Y → G} (hf : Continuous f) (hC : IsClosed C) {S : Set Y}
-    (hS : ∀ y ∈ S, ∀ z ∈ S, f y - f z ∈ C) :
-    ∀ y ∈ closure S, ∀ z ∈ closure S, f y - f z ∈ C := fun _ hy _ hz ↦
-  hC.closure_subset (map_mem_closure₂ (f := fun y z ↦ f y - f z) (by fun_prop) hy hz hS)
+    refine hφ.sub_apply_mem_of_isPreconnected he hC hx (I := Ioi 0) isPreconnected_Ioi
+      (fun r hr ↦ le_of_lt hr) (fun r hr ↦ hP r hr)
+      ((AddSubmonoid.mem_nonneg.1 T.property).lt_of_ne fun h₀ ↦ hne ?_) h ?_
+    · rw [ZeroMemClass.coe_eq_zero.1 h₀.symm, map_zero_apply]
+    · rw [closure_Ioi]
+      exact AddSubmonoid.mem_nonneg.1 s.property
 
 /-- If a point `x` is related to every point of its forward orbit under a monotone semiflow, the
 closure of the forward orbit is ordered, for `C` closed and symmetric. -/
@@ -210,7 +171,7 @@ private theorem IsMonotoneWrt.sub_mem_of_mem_closure_orbit [ContinuousSub G]
     (hφ : IsMonotoneWrt φ e C) (he : Continuous e) (hC : IsClosed C) (hneg : ∀ v ∈ C, -v ∈ C)
     (h : ∀ s, e x - e (φ s x) ∈ C) :
     ∀ y ∈ closure (orbit φ x), ∀ z ∈ closure (orbit φ x), e y - e z ∈ C := by
-  refine sub_mem_of_mem_closure he hC fun y hy z hz ↦ ?_
+  refine hC.sub_mem_of_mem_closure he fun y hy z hz ↦ ?_
   obtain ⟨a, rfl⟩ := φ.mem_orbit_iff.1 hy
   obtain ⟨b, rfl⟩ := φ.mem_orbit_iff.1 hz
   wlog hab : a ≤ b generalizing a b
@@ -233,7 +194,8 @@ theorem IsStronglyMonotoneWrt.sub_mem_of_mem_closure_orbit_of_mem_nonwanderingSe
 closed set `C`. The forward orbit of a point `x` with `φ T x = x` for some `T > 0` is either
 strongly ordered, that is any two distinct points of it are related through `interior C`, or
 unordered, that is no two distinct points of it are related. -/
-theorem IsStronglyMonotoneWrt.pairwise_orbit_of_apply_eq_self [T1Space X] [ContinuousSub G]
+theorem IsStronglyMonotoneWrt.pairwise_sub_mem_interior_or_pairwise_sub_notMem_of_apply_eq_self
+    [T1Space X] [ContinuousSub G]
     (hφ : IsStronglyMonotoneWrt φ e C) (he : Continuous e) (hC : IsClosed C)
     {T : AddSubmonoid.nonneg ℝ} (hT : 0 < T) (hx : φ T x = x) :
     ((orbit φ x).Pairwise fun u v ↦ e u - e v ∈ interior C) ∨
@@ -244,7 +206,7 @@ theorem IsStronglyMonotoneWrt.pairwise_orbit_of_apply_eq_self [T1Space X] [Conti
   -- Every point of the orbit is periodic and has the same orbit as `x`.
   have hper {y : X} (hy : y ∈ orbit φ x) : φ T y = y := by
     obtain ⟨a, rfl⟩ := φ.mem_orbit_iff.1 hy
-    rw [← map_add, add_comm, map_add, hx]
+    rw [φ.apply_comm, hx]
   have horbit {y : X} (hy : y ∈ orbit φ x) : orbit φ y = orbit φ x :=
     orbit_eq_of_apply_eq_self hT hx hy
   have hs := φ.mem_orbit x s
@@ -257,25 +219,12 @@ theorem IsStronglyMonotoneWrt.pairwise_orbit_of_apply_eq_self [T1Space X] [Conti
   obtain ⟨b, rfl⟩ := φ.mem_orbit_iff.1 (horbit hu ▸ hv)
   obtain ⟨a, rfl⟩ := φ.mem_orbit_iff.1 (horbit hs ▸ hu)
   have := hφ.isMonotoneWrt.sub_mem (hall b) a
-  rwa [← map_add φ a b, add_comm a b, map_add] at this
+  rwa [φ.apply_comm a b] at this
 
 /-! ### Limit sets of pseudo-ordered points -/
 
-/-- A point fixed by the time maps of a semiflow at all small times is fixed at all times. -/
-private theorem apply_eq_self_of_forall_le {q : X} {δ : ℝ} (hδ : 0 < δ)
-    (h : ∀ r : AddSubmonoid.nonneg ℝ, (r : ℝ) ≤ δ → φ r q = q) (s : AddSubmonoid.nonneg ℝ) :
-    φ s q = q := by
-  have hs0 : (0 : ℝ) ≤ s := AddSubmonoid.mem_nonneg.1 s.property
-  obtain ⟨n, hn⟩ := exists_nat_gt ((s : ℝ) / δ)
-  have hn0 : (0 : ℝ) < n := (by positivity : 0 ≤ (s : ℝ) / δ).trans_lt hn
-  let r : AddSubmonoid.nonneg ℝ := ⟨s / n, AddSubmonoid.mem_nonneg.2 (by positivity)⟩
-  have hr : φ r q = q := h r ((div_le_iff₀ hn0).2 (by linarith [(div_lt_iff₀ hδ).1 hn]))
-  have hsr : s = n • r := Subtype.ext (by simp [r, mul_div_cancel₀ _ hn0.ne'])
-  rw [hsr, map_nsmul]
-  exact IsFixedPt.iterate hr n
-
 /-- Under a strongly monotone semiflow, every ω-limit point `q` of a pseudo-ordered point is
-related to every point of its own forward orbit. -/
+related to every point of its own forward orbit, for `C` closed and symmetric. -/
 theorem IsStronglyMonotoneWrt.sub_apply_mem_of_mem_omegaLimit [T1Space X] [ContinuousSub G]
     (hφ : IsStronglyMonotoneWrt φ e C) (he : Continuous e) (hC : IsClosed C)
     (hneg : ∀ v ∈ C, -v ∈ C) (hx : IsPseudoOrdered φ e C x) {q : X} (hq : q ∈ ω atTop φ {x})
@@ -320,7 +269,9 @@ theorem IsStronglyMonotoneWrt.sub_apply_mem_of_mem_omegaLimit [T1Space X] [Conti
         hUV _ hrU _ (mem_of_mem_nhds hV) t ht
     simpa [hq'] using hneg _ this
   by_cases hfix : ∀ r : AddSubmonoid.nonneg ℝ, (r : ℝ) ≤ δ / 2 → φ r q = q
-  · rw [apply_eq_self_of_forall_le (half_pos hδ) hfix s]
+  · have hδ' : 0 < (⟨δ / 2, AddSubmonoid.mem_nonneg.2 (half_pos hδ).le⟩ : AddSubmonoid.nonneg ℝ) :=
+      Subtype.coe_lt_coe.1 (half_pos hδ)
+    rw [apply_eq_self_of_forall_le hδ' (fun r _ hr ↦ hfix r hr) s]
     rwa [hq'] at hqL
   · push Not at hfix
     obtain ⟨r, hr, hrq⟩ := hfix
@@ -346,7 +297,7 @@ theorem IsStronglyMonotoneWrt.sub_mem_of_mem_closure_orbit [T1Space X] [Continuo
     (hψ : ∀ (t : AddSubmonoid.nonneg ℝ) (p : ω atTop φ {x}), (ψ t p : X) = φ t p)
     (p : ω atTop φ {x}) :
     ∀ y ∈ closure (orbit ψ p), ∀ z ∈ closure (orbit ψ p), e y - e z ∈ C := by
-  refine sub_mem_of_mem_closure (f := fun y : ω atTop φ {x} ↦ e y) (by fun_prop) hC
+  refine hC.sub_mem_of_mem_closure (f := fun y : ω atTop φ {x} ↦ e y) (by fun_prop)
     fun y hy z hz ↦ ?_
   obtain ⟨a, rfl⟩ := ψ.mem_orbit_iff.1 hy
   obtain ⟨b, rfl⟩ := ψ.mem_orbit_iff.1 hz

@@ -20,7 +20,8 @@ Two examples delimit the results on ordered orbit closures of strongly monotone 
   is related to its own image at time `2π`, but its forward orbit is unordered. Hence
   `Flow.IsStronglyMonotoneWrt.sub_mem_of_mem_closure_orbit_of_mem_nonwanderingSet` needs the
   hypothesis that the two related points are distinct, and the unordered alternative of
-  `Flow.IsStronglyMonotoneWrt.pairwise_orbit_of_apply_eq_self` occurs.
+  `Flow.IsStronglyMonotoneWrt.pairwise_sub_mem_interior_or_pairwise_sub_notMem_of_apply_eq_self`
+  occurs.
 * `truncatedTranslation`, the semiflow `x ↦ max (x - t) 0` on `[0, ∞)`, is strongly monotone with
   respect to the whole line. Two distinct related points of the forward orbit of `1 / 2` have
   merged one unit of time later, although the ω-limit set is a single point, on which the time maps
@@ -89,7 +90,7 @@ theorem flow_two_pi : flow (2 * Real.pi) (0, 1) = (0, 1) := by
 
 /-- The forward orbit of the periodic point `(0, 1)` is unordered: no two distinct points of it are
 related. -/
-theorem pairwise_orbit_notMem_cone :
+theorem pairwise_forwardOrbit_sub_notMem_cone :
     (flow.forwardOrbit (0, 1)).Pairwise fun p q ↦ p - q ∉ cone := by
   rw [Flow.forwardOrbit_eq_range_nonneg]
   rintro _ ⟨s, rfl⟩ _ ⟨t, rfl⟩ hst h

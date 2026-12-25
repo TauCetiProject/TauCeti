@@ -8,8 +8,6 @@ module
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Dynamics.OmegaLimit
 public import Mathlib.Algebra.Order.Archimedean.Basic
-import Mathlib.Dynamics.FixedPoints.Basic
-import Mathlib.Order.Filter.AtTopBot.Archimedean
 import TauCeti.Dynamics.Flow.Basic
 
 /-!
@@ -69,8 +67,7 @@ theorem mem_nonwanderingSet_iff :
 a point `y` with `φ t y ∈ U`. -/
 theorem mem_nonwanderingSet_iff_exists_apply_mem :
     x ∈ φ.nonwanderingSet ↔ ∀ U ∈ 𝓝 x, ∃ᶠ t in atTop, ∃ y ∈ U, φ t y ∈ U := by
-  simp only [mem_nonwanderingSet_iff, image_inter_nonempty_iff]
-  rfl
+  simp only [mem_nonwanderingSet_iff, inter_nonempty, exists_mem_image]
 
 /-- The non-wandering set is closed. -/
 theorem isClosed_nonwanderingSet (φ : Flow τ X) : IsClosed φ.nonwanderingSet := by
@@ -95,11 +92,10 @@ theorem isInvariant_nonwanderingSet [AddCommMonoid τ] [Preorder τ] (φ : Flow 
   intro U hU
   refine (hx _ ((φ.continuous_toFun s).continuousAt hU)).mono fun t ⟨y, hy, hty⟩ ↦
     ⟨φ s y, hy, ?_⟩
-  rw [← map_add, add_comm, map_add]
-  exact hty
+  rwa [φ.apply_comm]
 
 /-- Every ω-limit point of a point is non-wandering. -/
-theorem omegaLimit_subset_nonwanderingSet [AddCommMonoid τ] [PartialOrder τ]
+theorem omegaLimit_subset_nonwanderingSet [AddCommMonoid τ] [Preorder τ]
     [IsOrderedCancelAddMonoid τ] [ExistsAddOfLE τ] [IsDirectedOrder τ] (φ : Flow τ X) (x : X) :
     ω atTop φ {x} ⊆ φ.nonwanderingSet := by
   intro p hp
@@ -115,12 +111,13 @@ theorem omegaLimit_subset_nonwanderingSet [AddCommMonoid τ] [PartialOrder τ]
   rwa [← map_add, add_comm, ← add_assoc]
 
 /-- A point that returns to itself at a positive time is non-wandering. -/
-theorem mem_nonwanderingSet_of_apply_eq_self [AddCommMonoid τ] [LinearOrder τ]
-    [IsOrderedCancelAddMonoid τ] [Archimedean τ] {φ : Flow τ X} {x : X} {T : τ} (hT : 0 < T)
+theorem mem_nonwanderingSet_of_apply_eq_self [AddCommMonoid τ] [PartialOrder τ]
+    [IsOrderedAddMonoid τ] [Archimedean τ] {φ : Flow τ X} {x : X} {T : τ} (hT : 0 < T)
     (hx : φ T x = x) : x ∈ φ.nonwanderingSet := by
-  refine mem_nonwanderingSet_of_frequently_apply_eq_self
-    ((tendsto_id.atTop_nsmul_const hT).frequently (.of_forall fun n : ℕ ↦ ?_))
-  rw [map_nsmul]
-  exact Function.IsFixedPt.iterate hx n
+  have htends : Tendsto (fun n : ℕ ↦ n • T) atTop atTop := tendsto_atTop.2 fun s ↦
+    let ⟨n, hn⟩ := Archimedean.arch s hT
+    (eventually_ge_atTop n).mono fun _ h ↦ hn.trans (nsmul_le_nsmul_left hT.le h)
+  exact mem_nonwanderingSet_of_frequently_apply_eq_self
+    (htends.frequently (.of_forall fun n ↦ nsmul_apply_eq_self hx n))
 
 end Flow
