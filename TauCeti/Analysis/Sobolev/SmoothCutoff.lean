@@ -283,13 +283,8 @@ theorem exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub
   obtain ⟨g, hg, -, -, hlim, -⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le hp hf 1
     (by exact_mod_cast hm) hmem
   have hg1 (n : ℕ) : ContDiff ℝ 1 (g n) := (hg n).1.of_le (by exact_mod_cast hm)
-  refine ⟨g, hg, (hlim 0 zero_le_one).congr fun n ↦ ?_, (hlim 1 le_rfl).congr fun n ↦ ?_⟩
-  · refine eLpNorm_congr_norm_ae
-      (((hg1 n).continuous_iteratedFDeriv (by simp)).sub
-        (hf1.continuous_iteratedFDeriv (by simp))).aestronglyMeasurable
-      ((hg1 n).continuous.sub hf1.continuous).aestronglyMeasurable (.of_forall fun x ↦ ?_)
-    simp only [iteratedFDeriv_zero_eq_comp, Pi.sub_apply, Function.comp_apply, ← map_sub,
-      LinearIsometryEquiv.norm_map]
+  refine ⟨g, hg, (hlim 0 zero_le_one).congr fun n ↦ eLpNorm_iteratedFDeriv_zero_sub _ _ _ _,
+    (hlim 1 le_rfl).congr fun n ↦ ?_⟩
   · refine eLpNorm_congr_norm_ae
       (((hg1 n).continuous_iteratedFDeriv le_rfl).sub
         (hf1.continuous_iteratedFDeriv le_rfl)).aestronglyMeasurable
@@ -314,17 +309,10 @@ theorem exists_contDiff_hasCompactSupport_tendsto_eLpNorm_fderiv
     obtain ⟨g, hg, -, -, hlim, -⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le
       (μ := μ) ENNReal.one_ne_top hu 0 (by simp) fun i hi0 ↦ by
         rw [Nat.le_zero.1 hi0]
-        exact (memLp_one_iff_integrable.2 hi).congr_norm
-          (hu.continuous_iteratedFDeriv (by simp)).aestronglyMeasurable
-          (.of_forall fun x ↦ (norm_iteratedFDeriv_zero).symm)
-    refine ⟨g, 0, fun n ↦ (hg n).1, fun n ↦ (hg n).2, (hlim 0 le_rfl).congr fun n ↦ ?_,
+        exact memLp_iteratedFDeriv_zero_iff.2 (memLp_one_iff_integrable.2 hi)
+    exact ⟨g, 0, fun n ↦ (hg n).1, fun n ↦ (hg n).2,
+      (hlim 0 le_rfl).congr fun n ↦ eLpNorm_iteratedFDeriv_zero_sub _ _ _ _,
       tendsto_const_nhds, by simp [htop]⟩
-    refine eLpNorm_congr_norm_ae
-      (((hg n).1.continuous_iteratedFDeriv (by simp)).sub
-        (hu.continuous_iteratedFDeriv (by simp))).aestronglyMeasurable
-      ((hg n).1.continuous.sub hu.continuous).aestronglyMeasurable (.of_forall fun x ↦ ?_)
-    simp only [iteratedFDeriv_zero_eq_comp, Pi.sub_apply, Function.comp_apply, ← map_sub,
-      LinearIsometryEquiv.norm_map]
   obtain ⟨g, hg, hval, hlim⟩ := exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub
     (μ := μ) ENNReal.one_ne_top hu le_rfl (memLp_one_iff_integrable.2 hi)
     ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 htop.lt_top)

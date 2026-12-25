@@ -377,6 +377,13 @@ theorem eLpNorm_iteratedFDeriv_zero (f : E → F) (p : ENNReal) (μ : Measure E)
   rw [iteratedFDeriv_zero_eq_comp, Function.comp_def]
   exact LinearIsometryEquiv.eLpNorm_comp _ _ p μ
 
+/-- The difference of the zeroth derivatives of two functions has the `eLpNorm` of the difference
+of the functions. -/
+theorem eLpNorm_iteratedFDeriv_zero_sub (f g : E → F) (p : ENNReal) (μ : Measure E) :
+    eLpNorm (iteratedFDeriv 𝕜 0 f - iteratedFDeriv 𝕜 0 g) p μ = eLpNorm (f - g) p μ := by
+  rw [← eLpNorm_iteratedFDeriv_zero (𝕜 := 𝕜) (f - g)]
+  congr 1
+
 /-- The zeroth derivative of a function has its `Lᵖ` norm, since the two differ by a linear
 isometry equivalence. -/
 theorem lpNorm_iteratedFDeriv_zero (f : E → F) (p : ENNReal) (μ : Measure E) :

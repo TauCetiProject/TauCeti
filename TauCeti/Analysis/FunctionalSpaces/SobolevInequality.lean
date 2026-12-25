@@ -30,10 +30,10 @@ This file removes the compact support hypothesis: the same inequality, with the 
 holds for every integrable `C¹` function, with `‖Du‖₁` finite or infinite.
 
 The constant is positive (`TauCeti.eLpNormLESNormFDerivOneConst_pos`), as one sees by applying
-the inequality to a bump function; this is what makes the inequality meaningful when `‖Du‖₁` is
-infinite. When `‖Du‖₁` is finite, the compactly supported functions `χ(x / R) u(x)`, for a bump
-function `χ` equal to one near zero, converge to `u` in `L¹` and their derivatives converge to
-`Du` in `L¹` (`TauCeti.tendsto_eLpNorm_iteratedFDeriv_cutoff_sub`). Mathlib's inequality holds
+the inequality to a bump function, so the right-hand side is `⊤` when `‖Du‖₁` is infinite. The
+function `u` is approximated in `L¹` by compactly supported `C¹` functions `g n` with
+`‖D(g n)‖₁ ≤ ‖Du‖₁ + ε n` for a sequence `ε n → 0`, for finite or infinite `‖Du‖₁`
+(`TauCeti.exists_contDiff_hasCompactSupport_tendsto_eLpNorm_fderiv`). Mathlib's inequality holds
 for each of them, and Fatou's lemma along an almost everywhere convergent subsequence passes it
 to `u`.
 
