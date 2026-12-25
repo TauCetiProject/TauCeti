@@ -244,7 +244,7 @@ theorem hom_ext₃' {A : C} {n : I} {f g : ((X ⊗ Y) ⊗ Z).obj n ⟶ A}
 
 variable (I C) in
 /-- The component of degree `0` of the unit object is the unit object of `C`. -/
-noncomputable def unitIso :
+noncomputable def tensorUnit₀ :
     (𝟙_ (FinitelySupported I C)).obj 0 ≅ 𝟙_ C :=
   Monoidal.tensorUnit₀
 
@@ -256,7 +256,7 @@ theorem isZero_tensorUnit_obj {i : I} (hi : i ≠ 0) :
 @[reassoc (attr := simp)]
 theorem ι_leftUnitor_hom (i : I) :
     ι (𝟙_ _) X 0 i i (zero_add i) ≫ (λ_ X).hom.hom i =
-      (unitIso I C).hom ▷ X.obj i ≫ (λ_ (X.obj i)).hom :=
+      (tensorUnit₀ I C).hom ▷ X.obj i ≫ (λ_ (X.obj i)).hom :=
   Monoidal.ιTensorObj_leftUnitor_hom X.obj i
 
 /-- The inverse of the left unitor in degree `i` is the inclusion of the summand of degree
@@ -264,13 +264,13 @@ theorem ι_leftUnitor_hom (i : I) :
 @[reassoc]
 theorem leftUnitor_inv_apply (i : I) :
     (λ_ X).inv.hom i =
-      (λ_ (X.obj i)).inv ≫ (unitIso I C).inv ▷ X.obj i ≫ ι (𝟙_ _) X 0 i i (zero_add i) :=
+      (λ_ (X.obj i)).inv ≫ (tensorUnit₀ I C).inv ▷ X.obj i ≫ ι (𝟙_ _) X 0 i i (zero_add i) :=
   Monoidal.leftUnitor_inv_apply X.obj i
 
 @[reassoc (attr := simp)]
 theorem ι_rightUnitor_hom (i : I) :
     ι X (𝟙_ _) i 0 i (add_zero i) ≫ (ρ_ X).hom.hom i =
-      X.obj i ◁ (unitIso I C).hom ≫ (ρ_ (X.obj i)).hom :=
+      X.obj i ◁ (tensorUnit₀ I C).hom ≫ (ρ_ (X.obj i)).hom :=
   Monoidal.ιTensorObj_rightUnitor_hom X.obj i
 
 /-- The inverse of the right unitor in degree `i` is the inclusion of the summand of degree
@@ -278,7 +278,7 @@ theorem ι_rightUnitor_hom (i : I) :
 @[reassoc]
 theorem rightUnitor_inv_apply (i : I) :
     (ρ_ X).inv.hom i =
-      (ρ_ (X.obj i)).inv ≫ X.obj i ◁ (unitIso I C).inv ≫ ι X (𝟙_ _) i 0 i (add_zero i) :=
+      (ρ_ (X.obj i)).inv ≫ X.obj i ◁ (tensorUnit₀ I C).inv ≫ ι X (𝟙_ _) i 0 i (add_zero i) :=
   Monoidal.rightUnitor_inv_apply X.obj i
 
 end finiteSupportMonoidalCategory
