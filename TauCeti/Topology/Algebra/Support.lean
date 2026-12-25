@@ -48,6 +48,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
   `tsupport g ×ˢ tsupport f`.
 * `IsClosed.tsupport_subset_iff`: a function has topological support in a closed set `s` exactly
   when it vanishes off `s`, with multiplicative version `IsClosed.mulTSupport_subset_iff`.
+* `TauCeti.tsupport_subset_of_tendsto`: a pointwise limit of functions vanishing off a closed set
+  has topological support in that set.
 * `TauCeti.disjoint_tsupport_iff_eventuallyEq`: a set is disjoint from the topological support of
   `f` exactly when `f` vanishes near it, with multiplicative version
   `TauCeti.disjoint_mulTSupport_iff_eventuallyEq`.
@@ -83,6 +85,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `TauCeti.hasCompactSupport_pi_iff`: a function with values in a finite product is compactly
   supported exactly when every coordinate is, with multiplicative version
   `TauCeti.hasCompactMulSupport_pi_iff`.
+* `TauCeti.tsupport_pi`: the topological support of a function with values in a finite product is
+  the union of those of its coordinates, with multiplicative version `TauCeti.mulTSupport_pi`.
 * `HasCompactSupport.fintype_prod`: a product `x ↦ ∏ᵢ gᵢ (xᵢ)` of compactly supported functions
   of the coordinates is compactly supported on the product space.
 * `TauCeti.sum_eventuallyEq_of_notMem_tsupport`: near a point outside the topological supports
@@ -183,6 +187,16 @@ off `s`. -/]
 theorem IsClosed.mulTSupport_subset_iff {Y M : Type*} [TopologicalSpace Y] [One M] {f : Y → M}
     {s : Set Y} (hs : IsClosed s) : mulTSupport f ⊆ s ↔ ∀ x ∉ s, f x = 1 :=
   hs.closure_subset_iff.trans Function.mulSupport_subset_iff'
+
+open scoped Topology in
+/-- A pointwise limit of functions that vanish off a closed set `s` has topological support in `s`.
+-/
+theorem TauCeti.tsupport_subset_of_tendsto {ι X M : Type*} [TopologicalSpace X]
+    [TopologicalSpace M] [T2Space M] [Zero M] {l : Filter ι} [l.NeBot] {s : Set X}
+    (hs : IsClosed s) {f : ι → X → M} {g : X → M} (hf : ∀ i, ∀ x ∉ s, f i x = 0)
+    (hg : ∀ x, Filter.Tendsto (fun i ↦ f i x) l (𝓝 (g x))) : tsupport g ⊆ s :=
+  hs.tsupport_subset_iff.2 fun x hx ↦
+    tendsto_nhds_unique (hg x) (tendsto_const_nhds.congr fun i ↦ (hf i x hx).symm)
 
 namespace Continuous
 
@@ -381,6 +395,18 @@ theorem hasCompactMulSupport_pi_iff {X ι : Type*} [TopologicalSpace X] [Finite 
     {M : ι → Type*} [∀ i, One (M i)] {f : X → ∀ i, M i} :
     HasCompactMulSupport f ↔ ∀ i, HasCompactMulSupport (f · i) := by
   simp [hasCompactMulSupport_iff_eventuallyEq, Filter.EventuallyEq, funext_iff]
+
+/-- The topological multiplicative support of a function with values in a finite product is the
+union of those of its coordinates. -/
+@[to_additive /-- The topological support of a function with values in a finite product is the
+union of those of its coordinates. -/]
+theorem mulTSupport_pi {X ι : Type*} [TopologicalSpace X] [Finite ι] {M : ι → Type*}
+    [∀ i, One (M i)] (f : X → ∀ i, M i) : mulTSupport f = ⋃ i, mulTSupport (f · i) := by
+  simp only [mulTSupport]
+  rw [← closure_iUnion_of_finite]
+  congr 1
+  ext x
+  simp [Function.ne_iff]
 
 open scoped Topology in
 /-- Near a point outside the topological multiplicative supports of all `f j` with `j ∈ s` and

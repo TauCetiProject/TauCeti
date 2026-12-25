@@ -46,9 +46,19 @@ form
 hereditary Artin algebra), through the comparison `Ext¹_A(D A, A) ⊗_A M ≃ Ext¹_A(D A, M)` of
 `TauCeti.regularExtTensorEquivExt`, which is natural in `M`. This is the hereditary description of
 the inverse translate by tensoring with `Ext¹_A(D A, A)`, which underlies the identification of the
-preprojective algebra of a quiver with the tensor algebra of `Ext¹_{kQ}(D(kQ), kQ)`. The
-equivalence with `τ⁻ M` is still constructed for each `M` separately, and only the right action of
-`A` on `Ext¹_A(D A, A)` is used.
+preprojective algebra of a quiver with the tensor algebra of `Ext¹_{kQ}(D(kQ), kQ)`.
+
+With both actions, `Ext¹_A(D A, A)` is an `A`-bimodule: `A` acts on the left by precomposition
+through the right `A`-module structure of `D A` (`TauCeti.matlisDualRightRegularEnd`). Then
+`τ⁻ M` is isomorphic as a left `A`-module to `Ext¹_A(D A, A) ⊗_A M`, the value at `M` of the
+tensor functor `TauCeti.BalancedTensorProduct.bimodLeftFunctor`
+(`ModuleCat.nonempty_iso_arInverseTranslate_bimodLeftFunctor_obj`, and
+`ModuleCat.nonempty_iso_arInverseTranslate_bimodLeftFunctor_obj_of_hereditary` over a hereditary
+Artin algebra). The underlying identification `Ext¹_A(D A, -) ≅ Ext¹_A(D A, A) ⊗_A -` is a natural
+isomorphism of functors to left `A`-modules (`TauCeti.bimodLeftFunctorRegularExtIso`), and
+`Ext¹_A(D A, -)` is left adjoint to `Hom_A(Ext¹_A(D A, A), -)`
+(`TauCeti.extWithSourceActionFunctorAdjunction`). The isomorphism with `τ⁻ M` itself is still
+chosen for each `M` separately.
 
 ## References
 
@@ -170,5 +180,48 @@ theorem nonempty_linearEquiv_arInverseTranslate_regularExtTensor_of_hereditary
   have := hasProjectiveDimensionLE_mulOpposite_of_moduleFinite.{max a u w} R (n := 1)
     (fun _ ↦ inferInstance) (matlisDualObj R E M)
   exact nonempty_linearEquiv_arInverseTranslate_regularExtTensor R E M hE
+
+open scoped ModuleCat.LeftRegularExt in
+/-- **The inverse Auslander–Reiten translate is tensoring with the bimodule `Ext¹_A(D A, A)`.** If
+the dual `D A` of the regular module and the right dual `D M` of a finitely generated left module
+`M` have projective dimension at most one, then `τ⁻ M` is isomorphic, as a left `A`-module, to
+`Ext¹_A(D A, A) ⊗_A M`. Here `Ext¹_A(D A, A)` is an `A`-bimodule: `A` acts on the left by
+precomposition through the right `A`-module structure of `D A`
+(`TauCeti.matlisDualRightRegularEnd`), and on the right through right multiplication on the
+regular module; the tensor product is the value at `M` of the functor
+`TauCeti.BalancedTensorProduct.bimodLeftFunctor`, which is left adjoint to
+`Hom_A(Ext¹_A(D A, A), -)`. -/
+theorem nonempty_iso_arInverseTranslate_bimodLeftFunctor_obj
+    [HasProjectiveDimensionLE (matlisDualOpObj R E (ModuleCat.of Aᵐᵒᵖ (ULift.{max u w} A))) 1]
+    (M : ModuleCat.{max a u w} A) [Module.Finite A M]
+    [HasProjectiveDimensionLE (matlisDualObj R E M) 1]
+    (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1) :
+    Nonempty (arInverseTranslate.{w, a, u} R E M ≅
+      (BalancedTensorProduct.bimodLeftFunctor A A
+        (ExtWithSourceAction (matlisDualRightRegularEnd.{u, w, w, a} R E (A := A))
+          (ModuleCat.of A (ULift.{max u w} A)) 1)).obj M) := by
+  obtain ⟨Q, hQ⟩ := exists_finiteProjectivePresentation_matlisDualOpObj_injective_p.{u, w, a} R E
+    (A := A)
+  obtain ⟨e⟩ := nonempty_linearEquiv_arInverseTranslate_ext.{u, w, a} R E M hE
+  exact ⟨e.toModuleIso ≪≫
+    ((bimodLeftFunctorRegularExtIso (Q.shortExact_shortComplex hQ) _).app M).symm⟩
+
+open scoped ModuleCat.LeftRegularExt in
+/-- **The inverse Auslander–Reiten translate over a hereditary Artin algebra is tensoring with the
+bimodule `Ext¹_A(D A, A)`.** If every left `A`-module has projective dimension at most one, then for
+every finitely generated left module `M` the inverse translate `τ⁻ M` is isomorphic, as a left
+`A`-module, to `Ext¹_A(D A, A) ⊗_A M`, the value at `M` of
+`TauCeti.BalancedTensorProduct.bimodLeftFunctor` for the bimodule `Ext¹_A(D A, A)`. -/
+theorem nonempty_iso_arInverseTranslate_bimodLeftFunctor_obj_of_hereditary
+    [∀ N : ModuleCat.{max a u w} A, HasProjectiveDimensionLE N 1]
+    (M : ModuleCat.{max a u w} A) [Module.Finite A M]
+    (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1) :
+    Nonempty (arInverseTranslate.{w, a, u} R E M ≅
+      (BalancedTensorProduct.bimodLeftFunctor A A
+        (ExtWithSourceAction (matlisDualRightRegularEnd.{u, w, w, a} R E (A := A))
+          (ModuleCat.of A (ULift.{max u w} A)) 1)).obj M) := by
+  have := hasProjectiveDimensionLE_mulOpposite_of_moduleFinite.{max a u w} R (n := 1)
+    (fun _ ↦ inferInstance) (matlisDualObj R E M)
+  exact nonempty_iso_arInverseTranslate_bimodLeftFunctor_obj R E M hE
 
 end ModuleCat

@@ -49,6 +49,9 @@ On coefficients, this isomorphism sends a family `g` on `P` to `g ∘ e⁻¹` an
 family `g` on `Q` to `g ∘ e`
 (`TauCeti.TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_hom_f_apply`,
 `TauCeti.TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_inv_f_apply`).
+For the identity bijection the permutation matrix is the identity matrix: it is the Kronecker
+continuation cocycle between two twisting cocycles that are equal, possibly only propositionally
+(`TauCeti.ContinuationCocycle.ofEq`).
 
 ## Main definitions
 
@@ -60,6 +63,8 @@ family `g` on `Q` to `g ∘ e`
   cocycle on one set of generators whose matrix is a unit.
 * `TauCeti.ContinuationCocycle.ofEquiv`: the permutation-matrix continuation cocycle of a
   grading-preserving bijection of the generators matching the two twisting cocycles.
+* `TauCeti.ContinuationCocycle.ofEq`: the Kronecker continuation cocycle between equal twisting
+  cocycles.
 * `TauCeti.TwistingCocycle.twistedCochainComplexIsoOfEquiv`: the resulting isomorphism of twisted
   complexes, `α ⊗ x ↦ α ⊗ e x`.
 
@@ -378,6 +383,30 @@ theorem ofEquiv_symm_comp_ofEquiv [DecidableEq P] (e : P ≃ Q) (hind : ∀ x, i
   inverse_comp (ofEquiv h.map_one_eq_zero e hind hm) e.symm.toPEquiv.toMatrix
     (by simp [of_ofEquiv_ν, ← PEquiv.toMatrix_trans, ← Equiv.toPEquiv_trans])
     (by simp [of_ofEquiv_ν, ← PEquiv.toMatrix_trans, ← Equiv.toPEquiv_trans])
+
+/-- **The Kronecker continuation cocycle between equal twisting cocycles.** If `mP = m`, the
+identity matrix is a continuation cocycle from `mP` to `m`: the continuation cocycle of the
+identity bijection of the generators. This is useful when `m` is only propositionally equal to
+`mP`, such as the image of `mP` under a morphism of DG algebras equal to the identity. -/
+def ofEq [DecidableEq P] (hd : d 1 = 0) {m : TwistingCocycle 𝒜 d P ind} (hm : mP = m) :
+    ContinuationCocycle mP m :=
+  ofEquiv hd (Equiv.refl P) (fun _ ↦ rfl) fun _ _ ↦ by subst hm; rfl
+
+/-- The Kronecker continuation cocycle between equal twisting cocycles is the identity matrix. -/
+@[simp]
+theorem ofEq_ν [DecidableEq P] (hd : d 1 = 0) {m : TwistingCocycle 𝒜 d P ind} (hm : mP = m) :
+    (ofEq hd hm).ν = (1 : Matrix P P A) := by
+  funext x y
+  refine (ofEquiv_ν (mQ := m) (indQ := ind) hd (Equiv.refl P) (fun _ ↦ rfl)
+    (fun _ _ ↦ by subst hm; rfl) x y).trans ?_
+  rw [Equiv.refl_apply, Matrix.one_apply]
+  exact if_congr eq_comm rfl rfl
+
+/-- The Kronecker continuation cocycle of `m = m` is the Kronecker continuation cocycle of `m`. -/
+@[simp]
+theorem ofEq_rfl [DecidableEq P] (hd : d 1 = 0) (m : TwistingCocycle 𝒜 d P ind) :
+    ofEq hd (rfl : m = m) = refl hd m :=
+  ext fun x y ↦ by rw [ofEq_ν, refl_ν]
 
 end ContinuationCocycle
 

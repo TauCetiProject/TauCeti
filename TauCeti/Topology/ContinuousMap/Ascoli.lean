@@ -16,7 +16,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 public import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
 public import Mathlib.Topology.UnitInterval
-public import TauCeti.Topology.MetricSpace.Antilipschitz
+public import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import Mathlib.Topology.ContinuousMap.Ordered
@@ -67,7 +67,9 @@ and adds companion statements used for compactness and finite approximation of f
 * A sequence of maps on `ℝ × ℝ` that are uniformly Lipschitz with values in a compact set on
   exhausting bands `[-Rₙ, Rₙ] × ℝ` has a subsequence converging locally uniformly on the plane.
   In particular, so do the translates `(s, t) ↦ u(s + σₙ, t)`, `σₙ → ∞`, of a Lipschitz map on a
-  half-plane `s ≥ b` with values in a compact set.
+  half-plane `s ≥ b` with values in a compact set. The same holds pointwise on any set `T`
+  parametrized by the plane through a Lipschitz map `Q`, for maps that are uniformly Lipschitz
+  with values in a compact set on the pieces of `T` in exhausting balls about `Q 0`.
 * The `C`-Lipschitz maps `X → Y` whose value at a fixed point `x₀` lies in a closed set `K` form a
   compact subset of `C(X, Y)` when the closed `(C * dist x x₀)`-thickening of `K` is compact for
   every `x`, in particular when `Y` is proper and `K` is compact. For paths on `I`, compactness
@@ -130,6 +132,9 @@ at distance at least `1` from each other, so no subsequence converges uniformly
   continuous on that subset.
 * `TauCeti.exists_subseq_tendstoLocallyUniformly_of_lipschitzOnWith_closedBall`: Arzelà–Ascoli
   for uniformly Lipschitz maps with values in a compact set on exhausting discs of the plane.
+* `TauCeti.exists_subseq_tendsto_of_lipschitzOnWith_inter_closedBall`: Arzelà–Ascoli for maps
+  that are uniformly Lipschitz with values in a compact set on exhausting pieces of a set
+  parametrized by the plane through a Lipschitz map, with a pointwise convergent subsequence.
 * `TauCeti.exists_subseq_tendstoLocallyUniformly_comp_add`: translates `u(s + σₙ, t)`, `σₙ → ∞`,
   of a Lipschitz map on a half-plane `s ≥ b` with values in a compact set have a locally
   uniformly convergent subsequence.
@@ -627,6 +632,41 @@ theorem exists_subseq_tendstoLocallyUniformly_of_lipschitzOnWith_closedBall {M :
       (fun n ↦ hN _ (Nat.le_add_left N n)) (hR.comp (tendsto_add_atTop_nat N))
       (fun n ↦ hL (n + N)) fun n ↦ hwK (n + N)
   exact ⟨fun n ↦ φ n + N, fun m n hmn ↦ Nat.add_lt_add_right (hφ hmn) N, g, hg⟩
+
+/-- **Arzelà–Ascoli on a set parametrized by the plane.** Let `Q : ℝ × ℝ → X` be a Lipschitz map
+onto a subset `T` of a pseudometric space, and let the maps `w n` eventually be `L`-Lipschitz on
+`T ∩ closedBall (Q 0) (ρ n)`, with values there in a compact subset `K` of a pseudometric space,
+where `ρ n → ∞`. Then a subsequence of the `w n` converges pointwise on `T`. For instance, `T` may
+be the closed upper half-plane of `ℂ`, parametrized by clamping the imaginary part at zero. -/
+theorem exists_subseq_tendsto_of_lipschitzOnWith_inter_closedBall {X M : Type*}
+    [PseudoMetricSpace X] [PseudoMetricSpace M] {K : Set M} (hK : IsCompact K) {T : Set X}
+    {Q : ℝ × ℝ → X} {C : NNReal} (hQ : LipschitzWith C Q) (hQT : range Q = T) {w : ℕ → X → M}
+    {ρ : ℕ → ℝ} {L : NNReal} (hρ : Tendsto ρ atTop atTop)
+    (h : ∀ᶠ n in atTop, LipschitzOnWith L (w n) (T ∩ Metric.closedBall (Q 0) (ρ n)) ∧
+      MapsTo (w n) (T ∩ Metric.closedBall (Q 0) (ρ n)) K) :
+    ∃ (φ : ℕ → ℕ) (g : X → M), StrictMono φ ∧
+      ∀ y ∈ T, Tendsto (fun n ↦ w (φ n) y) atTop (𝓝 (g y)) := by
+  obtain ⟨N, hN⟩ := (h.and (hρ.eventually_ge_atTop 0)).exists_forall_of_atTop
+  have hN' (n : ℕ) := hN (n + N) (Nat.le_add_left N n)
+  -- `Q` maps the disc of radius `ρ n / (C + 1)` into `T ∩ closedBall (Q 0) (ρ n)`.
+  have hC : (0 : ℝ) < C + 1 := by positivity
+  have hmaps (n : ℕ) : MapsTo Q (Metric.closedBall 0 (ρ (n + N) / (C + 1)))
+      (T ∩ Metric.closedBall (Q 0) (ρ (n + N))) := fun p hp ↦ by
+    refine ⟨by rw [← hQT]; exact mem_range_self p, Metric.mem_closedBall.2 ?_⟩
+    calc dist (Q p) (Q 0) ≤ C * dist p 0 := hQ.dist_le_mul p 0
+      _ ≤ (C + 1) * (ρ (n + N) / (C + 1)) :=
+        mul_le_mul (by linarith) (Metric.mem_closedBall.1 hp) dist_nonneg hC.le
+      _ = ρ (n + N) := mul_div_cancel₀ _ hC.ne'
+  obtain ⟨φ, hφ, g', hg'⟩ := exists_subseq_tendstoLocallyUniformly_of_lipschitzOnWith_closedBall
+    (w := fun n p ↦ w (n + N) (Q p)) hK
+    (((tendsto_add_atTop_iff_nat N).2 hρ).atTop_div_const hC)
+    (fun n ↦ (hN' n).1.1.comp hQ.lipschitzOnWith (hmaps n)) fun n p hp ↦ (hN' n).1.2 (hmaps n hp)
+  -- A point of `T` is the image under `Q` of a point where the composites converge.
+  refine ⟨fun n ↦ φ n + N, fun y ↦ g' (Function.invFun Q y),
+    fun m n hmn ↦ Nat.add_lt_add_right (hφ hmn) N, fun y hy ↦ ?_⟩
+  have hQy : Q (Function.invFun Q y) = y := Function.invFun_eq (by rwa [← hQT] at hy)
+  simpa only [hQy] using
+    (tendstoLocallyUniformlyOn_univ.2 hg').tendsto_at (mem_univ (Function.invFun Q y))
 
 /-- **Arzelà–Ascoli along exhausting bands.** Let `w n` be `L`-Lipschitz on the band
 `[-R n, R n] × ℝ` of `ℝ × ℝ`, with values there in a compact subset `K` of a pseudometric space,

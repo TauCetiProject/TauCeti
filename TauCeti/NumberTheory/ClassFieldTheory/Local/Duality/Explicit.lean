@@ -92,8 +92,7 @@ variable (A : GalRep n F)
 `tateDual A`, a homomorphism `φ` going to `galRepOfModuleEquiv ∘ φ`. -/
 def internalHomEquivTateDual :
     InternalHom (AbsoluteGaloisGroup F) A.V (KummerCoeff F n) ≃+ (tateDual A).V :=
-  ((AddEquiv.mk ⟨InternalHom.toAddMonoidHom, InternalHom.of _, fun _ => rfl, fun _ => rfl⟩
-    fun _ _ => rfl).trans
+  ((InternalHom.toAddMonoidHomAddEquiv _ _ _).trans
     (AddEquiv.addMonoidHomCongrRight
       (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)))).trans
     (tateDualEquiv A).symm

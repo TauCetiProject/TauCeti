@@ -14,24 +14,22 @@ import Mathlib.RingTheory.Localization.BaseChange
 /-!
 # Flat base change for sections of the structure sheaf
 
-Let `X` be a scheme over a commutative ring `R`, let `R → R'` be a ring map, and let
-`Y = X ×_R R'` be the base change, given as a pullback square `H` over `Spec R' ⟶ Spec R`, with
-projection `g : Y ⟶ X`. The sections of the structure sheaf over opens are algebras over the base
-ring through `Scheme.baseRingToStructurePresheaf`. This file records that pulling back sections
-along `g` is compatible with these base-ring maps, and packages it as an `R`-linear map
-`Γ(X, W) → Γ(Y, W')`, where `R` acts on `Γ(Y, W')` through `R → R'`.
+Let `g : Y ⟶ X` lie over the morphism `Spec R' ⟶ Spec R` induced by a ring map `R → R'`.
+The sections of the structure sheaf over opens are algebras over the base
+ring through `Scheme.baseRingToStructurePresheaf`. Using
+`AlgebraicGeometry.Scheme.baseRingToStructurePresheaf_app_comp_appLE` (from
+`TauCeti.AlgebraicGeometry.Modules.GlobalSections`), this file packages pulling back sections
+along `g` as an `R`-linear map `Γ(X, W) → Γ(Y, W')`, where `R` acts on `Γ(Y, W')` through
+`R → R'`.
 
-When `R → R'` is flat and `W` is quasi-compact and quasi-separated, Mathlib's
+When the square is cartesian, `R → R'` is flat and `W` is quasi-compact and quasi-separated,
+Mathlib's
 `AlgebraicGeometry.isIso_pushoutSection_of_isQuasiSeparated_of_flat_right` says that
 `Γ(Y, g⁻¹ W) = R' ⊗_R Γ(X, W)`. This file restates it in terms of the base-ring maps, as a pushout
 square of commutative rings and as `IsBaseChange` for the linear map above.
 
 ## Main definitions and results
 
-* `TauCeti.AlgebraicGeometry.baseRingToStructurePresheaf_app_comp_appLE_of_isPullback`: pulling
-  back sections along `g` commutes with the base-ring maps.
-* `TauCeti.AlgebraicGeometry.appTop_baseRingToGlobalSections_of_isPullback`: the same on global
-  sections, for the base-ring maps to global functions.
 * `TauCeti.AlgebraicGeometry.isPushout_baseRingToStructurePresheaf_app_of_flat`: flat base change
   for sections of the structure sheaf, as a pushout square of commutative rings.
 * `TauCeti.AlgebraicGeometry.sectionsBaseChange`: pulling back sections along `g`, as an `R`-linear
@@ -68,41 +66,6 @@ variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
     (Spec.map (CommRingCat.ofHom (algebraMap R R'))))
 
 include H in
-/-- Pulling back sections along the base change `g` is compatible with the base-ring maps on both
-sides. -/
-lemma baseRingToStructurePresheaf_app_comp_appLE_of_isPullback {W : X.Opens} {W' : Y.Opens}
-    (hW : W' ≤ g ⁻¹ᵁ W) :
-    (X.baseRingToStructurePresheaf R).app (op W) ≫ g.appLE W W' hW =
-      CommRingCat.ofHom (algebraMap R R') ≫ (Y.baseRingToStructurePresheaf R').app (op W') := by
-  rw [Scheme.baseRingToStructurePresheaf_app_eq_appLE R X,
-    Scheme.baseRingToStructurePresheaf_app_eq_appLE R' Y, Category.assoc]
-  -- The map `appLE` on sections depends only on the morphism, whatever the inclusion proofs.
-  have hw : ∀ e₁ e₂, (g ≫ X ↘ Spec (.of R)).appLE ⊤ W' e₁ =
-      (Y ↘ Spec (.of R') ≫ Spec.map (CommRingCat.ofHom (algebraMap R R'))).appLE ⊤ W' e₂ := by
-    rw [H.w]
-    exact fun _ _ ↦ rfl
-  refine (congrArg _ ((Scheme.Hom.appLE_comp_appLE _ _ _ _ _ _ _).trans ((hw _
-    (le_top.trans_eq (Scheme.Hom.preimage_top _).symm)).trans
-    (Scheme.Hom.comp_appLE _ _ _ _ (le_top.trans_eq (Scheme.Hom.preimage_top _).symm))))).trans ?_
-  -- The open `Spec.map φ ⁻¹ᵁ ⊤` is `⊤` only up to definitional unfolding.
-  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _)
-    (Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap R R'))).symm).trans
-      (Category.assoc _ _ _))
-
-include H in
-/-- The base change `g` carries the action of the base ring `R` on global functions to the action
-of `R'`, through `algebraMap R R'`. -/
-lemma appTop_baseRingToGlobalSections_of_isPullback (r : R) :
-    g.appTop (Scheme.Modules.baseRingToGlobalSections R X r) =
-      Scheme.Modules.baseRingToGlobalSections R' Y (algebraMap R R' r) := by
-  have h := congrArg (fun φ ↦ φ.hom r)
-    (baseRingToStructurePresheaf_app_comp_appLE_of_isPullback H (W := ⊤) (W' := ⊤) le_top)
-  simp only [Scheme.baseRingToStructurePresheaf_app_top, CommRingCat.comp_apply,
-    CommRingCat.hom_ofHom] at h
-  rw [Scheme.Hom.appTop, Scheme.Hom.app_eq_appLE]
-  exact h
-
-include H in
 /-- **Flat base change for sections of the structure sheaf**, as a pushout square of commutative
 rings: for a flat ring map `R → R'` and a quasi-compact quasi-separated open `W` of `X`,
 `Γ(Y, g⁻¹ W) = R' ⊗_R Γ(X, W)`. -/
@@ -127,7 +90,12 @@ lemma isPushout_baseRingToStructurePresheaf_app_of_flat [Module.Flat R R'] {W : 
   · simp only [Scheme.baseRingToStructurePresheaf_app_eq_appLE, Iso.hom_inv_id_assoc,
       Iso.refl_hom, Category.comp_id]
 
-/-- Pulling back sections of the structure sheaf along the base change `g`, as an `R`-linear map.
+section LinearMap
+
+variable (C : CommSq g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
+    (Spec.map (CommRingCat.ofHom (algebraMap R R'))))
+
+/-- Pullback of structure sheaf sections along `g` in a commuting square, as an `R`-linear map.
 Here `R` and `R'` act on sections through `Scheme.baseRingToStructurePresheaf`, and `R` acts on
 the sections of `Y` through `R → R'`. -/
 def sectionsBaseChange {W : X.Opens} {W' : Y.Opens} (hW : W' ≤ g ⁻¹ᵁ W) :
@@ -143,7 +111,7 @@ def sectionsBaseChange {W : X.Opens} {W' : Y.Opens} (hW : W' ≤ g ⁻¹ᵁ W) :
     map_smul' r s := by
       rw [Algebra.smul_def, map_mul, RingHom.id_apply]
       exact congrArg (· * _)
-        congr($(baseRingToStructurePresheaf_app_comp_appLE_of_isPullback H hW) r) }
+        (Scheme.baseRingToStructurePresheaf_app_comp_appLE_apply C.w hW r) }
 
 /-- `sectionsBaseChange` pulls back sections along `g`. -/
 @[simp]
@@ -151,9 +119,11 @@ lemma sectionsBaseChange_apply {W : X.Opens} {W' : Y.Opens} (hW : W' ≤ g ⁻¹
     letI : Algebra R Γ(X, W) := ((X.baseRingToStructurePresheaf R).app (op W)).hom.toAlgebra
     letI : Algebra R' Γ(Y, W') := ((Y.baseRingToStructurePresheaf R').app (op W')).hom.toAlgebra
     letI : Module R Γ(Y, W') := Module.compHom _ (algebraMap R R')
-    ∀ s : Γ(X, W), sectionsBaseChange H hW s = g.appLE W W' hW s := by
+    ∀ s : Γ(X, W), sectionsBaseChange C hW s = g.appLE W W' hW s := by
   intro s
   rfl
+
+end LinearMap
 
 include H in
 /-- **Flat base change for sections of the structure sheaf**: for a flat ring map `R → R'` and a
@@ -166,14 +136,14 @@ theorem isBaseChange_sectionsBaseChange [Module.Flat R R'] {W : X.Opens}
     letI : Algebra R' Γ(Y, W') := ((Y.baseRingToStructurePresheaf R').app (op W')).hom.toAlgebra
     letI : Module R Γ(Y, W') := Module.compHom _ (algebraMap R R')
     haveI : IsScalarTower R R' Γ(Y, W') := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
-    IsBaseChange R' (sectionsBaseChange H hW'eq.le) := by
+    IsBaseChange R' (sectionsBaseChange H.toCommSq hW'eq.le) := by
   let : Algebra R Γ(X, W) := ((X.baseRingToStructurePresheaf R).app (op W)).hom.toAlgebra
   let : Algebra R' Γ(Y, W') := ((Y.baseRingToStructurePresheaf R').app (op W')).hom.toAlgebra
   let : Algebra Γ(X, W) Γ(Y, W') := (g.appLE W W' hW'eq.le).hom.toAlgebra
   let : Algebra R Γ(Y, W') := ((algebraMap R' Γ(Y, W')).comp (algebraMap R R')).toAlgebra
   have : IsScalarTower R R' Γ(Y, W') := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower R Γ(X, W) Γ(Y, W') := IsScalarTower.of_algebraMap_eq fun r ↦
-    congr($(baseRingToStructurePresheaf_app_comp_appLE_of_isPullback H hW'eq.le) r).symm
+    (Scheme.baseRingToStructurePresheaf_app_comp_appLE_apply H.w hW'eq.le r).symm
   have := (CommRingCat.isPushout_iff_isPushout (R := R) (R' := Γ(X, W)) (S := R')
     (S' := Γ(Y, W'))).mp (isPushout_baseRingToStructurePresheaf_app_of_flat H hW hW' hW'eq)
   -- The `R`-module structure of the algebra `Γ(Y, W')` is the one restricted along `R → R'`.
@@ -233,12 +203,12 @@ theorem exists_appTop_eq_mul_of_isPullback {R R' : Type u} [CommRing R] [CommRin
   have htop : (⊤ : Y.Opens) = g ⁻¹ᵁ (⊤ : X.Opens) := by simp
   have := (isLocalizedModule_iff_isBaseChange D R' _).2
     (isBaseChange_sectionsBaseChange H' isCompact_univ isQuasiSeparated_univ htop)
-  obtain ⟨⟨a, d⟩, hd⟩ := IsLocalizedModule.surj D (sectionsBaseChange H' htop.le) b
+  obtain ⟨⟨a, d⟩, hd⟩ := IsLocalizedModule.surj D (sectionsBaseChange H'.toCommSq htop.le) b
   have happ : g.appLE ⊤ ⊤ htop.le = g.appTop := g.appLE_eq_app
   refine ⟨a, d, ?_⟩
   calc
     _ = (Y.baseRingToStructurePresheaf R').app (op ⊤) (algebraMap R R' d) * b := by
-      rw [← happ, ← sectionsBaseChange_apply H' htop.le]
+      rw [← happ, ← sectionsBaseChange_apply H'.toCommSq htop.le]
       -- The restricted scalar action of `d` is multiplication by its image on `Y`.
       exact hd.symm
     _ = _ := by

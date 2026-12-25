@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
-public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Edge
+public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Edge.Basic
 
 /-!
 # The classifying space of a small category

@@ -8,11 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.OpenRestriction
 import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.Chow.DivisorClass
+import TauCeti.AlgebraicGeometry.Chow.RatEquivClosure
 import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
-import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
-import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 
@@ -41,15 +40,15 @@ the behaviour of rational equivalence under restriction to `U` and under closure
 
 ## Implementation notes
 
-Two private constructions on families of rational functions carry the proofs:
+Two constructions on families of rational functions carry the proofs:
 
 * the restriction `(W_a ∩ U, r_a|_{W_a ∩ U})` to `U` of a family `(W_a, r_a)` on `X`, obtained by
   intersecting the members with `U` and discarding those disjoint from `U`. Its cycle is the
   restriction of the cycle of the family, since orders of vanishing are local;
-* the closure in `X` of a family `(W_b, r_b)` on `U`: the scheme-theoretic images
-  `Scheme.Hom.image` of the immersions `W_b ⟶ U ⟶ X`, which contain `W_b` as a dense open
-  subscheme, with the same rational functions. They form a locally finite family because `j` is
-  quasi-compact, and the cycle of this family restricts to the cycle of the original one.
+* the closure `Chow.RatEquivFamily.closure` in `X` of a family `(W_b, r_b)` on `U`: the
+  scheme-theoretic images of the immersions `W_b ⟶ U ⟶ X`, which contain `W_b` as a dense open
+  subscheme, with the same rational functions. Its cycle restricts to the cycle of the original
+  family.
 -/
 
 public section
@@ -119,7 +118,7 @@ private lemma component_restrict_apply [IsLocallyNoetherian X] [IsLocallyNoether
     refine ((F.restrict k j).component_apply a p).trans ?_
     rw [h, component_apply]
     simp only [restrict, Units.coe_map, MonoidHom.coe_ofClass]
-    exact Scheme.ord_functionFieldMap (pullback.fst (F.i a.val) j) _ p
+    exact (pullback.fst (F.i a.val) j).ord_functionFieldMap_of_isIso_stalkMap (w := p) _
   · rw [(F.restrict k j).component_apply_eq_zero_of_notMem_range a hu, eq_comm]
     rw [Scheme.Pullback.range_snd, Set.mem_preimage] at hu
     exact F.component_apply_eq_zero_of_notMem_range a.val hu
@@ -143,74 +142,6 @@ private lemma cycle_restrict [IsLocallyNoetherian X] [IsLocallyNoetherian U] :
     exact (F.component_apply_eq_zero_of_notMem_range a (ha.notMem_of_mem_right ⟨u, rfl⟩)).symm
 
 end Restrict
-
-section Closure
-
-variable (j : U ⟶ X) [IsOpenImmersion j] (G : RatEquivFamily U n)
-
-/-- The closure in `X` of a member `W_b` of a family on `U` is supported on the closure of `W_b`. -/
-private lemma range_imageι_comp [IsLocallyNoetherian X] (b : G.ι) :
-    Set.range (G.i b ≫ j).imageι = closure (j '' Set.range (G.i b)) := by
-  rw [Scheme.Hom.range_imageι, Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp]
-
-/-- The closure in `X` of a family on an open subscheme `j : U ⟶ X`: the scheme-theoretic images
-`V_b` of the immersions `W_b ⟶ U ⟶ X`, which contain `W_b` as a dense open subscheme, with the
-rational functions of the family, transported along the isomorphism `κ(V_b) ≅ κ(W_b)`. -/
-private noncomputable def closure : RatEquivFamily X n :=
-  haveI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  { ι := G.ι
-    W b := (G.i b ≫ j).image
-    i b := (G.i b ≫ j).imageι
-    genericPoint_mem b := by
-      rw [mem_pointsOfDimension, ← Scheme.Hom.height_apply_eq_height (G.i b ≫ j).imageι,
-        ← genericPoint_eq_of_isOpenImmersion (G.i b ≫ j).toImage, ← Scheme.Hom.comp_apply,
-        Scheme.Hom.toImage_imageι, Scheme.Hom.comp_apply, height_apply_of_isOpenImmersion k j,
-        Scheme.Hom.height_apply_eq_height]
-      exact mem_pointsOfDimension.mp (G.genericPoint_mem b)
-    r b := Units.map (inv (G.i b ≫ j).toImage.functionFieldMap).hom (G.r b)
-    locallyFinite := by
-      simp_rw [range_imageι_comp]
-      refine LocallyFinite.closure fun x ↦ ?_
-      obtain ⟨A, hA, hxA, hK⟩ := j.exists_isOpen_mem_isCompact_preimage x
-      refine ⟨A, hA.mem_nhds hxA, ?_⟩
-      simpa only [Set.image_inter_nonempty_iff] using
-        G.locallyFinite.finite_nonempty_inter_compact hK }
-
-variable {G} in
-/-- On `U`, the summands of the closure of a family are the summands of the family. -/
-private lemma component_closure_apply [IsLocallyNoetherian X] [IsLocallyNoetherian U] (b : G.ι)
-    (u : U) :
-    (G.closure k j).component b (j u) = G.component b u := by
-  by_cases hu : u ∈ Set.range (G.i b)
-  · obtain ⟨v, rfl⟩ := hu
-    have hv : j (G.i b v) = (G.i b ≫ j).imageι ((G.i b ≫ j).toImage v) := by
-      rw [← Scheme.Hom.comp_apply (G.i b ≫ j).toImage, Scheme.Hom.toImage_imageι,
-        Scheme.Hom.comp_apply]
-    rw [hv]
-    refine ((G.closure k j).component_apply b _).trans ?_
-    rw [component_apply]
-    refine (Scheme.ord_functionFieldMap (G.i b ≫ j).toImage _ v).symm.trans ?_
-    simp [closure]
-  · rw [component_apply_eq_zero_of_notMem_range _ _ hu]
-    refine (G.closure k j).component_apply_eq_zero_of_notMem_range b ?_
-    -- the members of `G.closure k j` are indexed by `G.ι`, but `rw` does not see through the index
-    -- type of the structure, so we restate the goal with the closed immersion it unfolds to
-    change j u ∉ Set.range (G.i b ≫ j).imageι
-    rw [range_imageι_comp, ← Set.mem_preimage,
-      ← j.isOpenEmbedding.isInducing.closure_eq_preimage_closure_image,
-      (G.i b).isClosedEmbedding.isClosed_range.closure_eq]
-    exact hu
-
-/-- **Closure of a rational equivalence.** The cycle of the closure in `X` of a family on an open
-subscheme `j : U ⟶ X` restricts on `U` to the cycle of the family. -/
-private lemma comap_cycle_closure [IsLocallyNoetherian X] [IsLocallyNoetherian U] :
-    Function.locallyFinsupp.comap j j.continuous j.isOpenEmbedding.injective
-      (G.closure k j).cycle = G.cycle := by
-  ext u
-  rw [Function.locallyFinsupp.comap_apply, cycle_apply, cycle_apply]
-  exact finsum_congr fun b ↦ component_closure_apply k j b u
-
-end Closure
 
 end RatEquivFamily
 
@@ -239,6 +170,13 @@ noncomputable def restrict : ChowGroup X n →+ ChowGroup U n :=
 lemma restrict_cycleClass (α : cyclesOfDimension X n) :
     restrict k j (cycleClass α) = cycleClass (cyclesRestrict k j α) :=
   lift_cycleClass _ _ α
+
+/-- Restriction commutes with the identification of Chow groups in equal dimensions. -/
+@[simp]
+lemma restrict_congr {n' : ℤ} (h : n = n') (a : ChowGroup X n) :
+    restrict k j (congr h a) = congr h (restrict k j a) := by
+  subst h
+  simp
 
 variable (X) in
 /-- Restriction along the identity is the identity. -/
@@ -280,15 +218,16 @@ theorem exact_pushforward_restrict {Z : Scheme.{u}} [IsLocallyNoetherian Z] (i :
   · intro h
     obtain ⟨G, hG⟩ := mem_ratEquiv_iff.mp h
     -- the closure in `X` of the rational equivalence `G` on `U`
-    let γ : cyclesOfDimension X n :=
-      ⟨(G.closure k j).cycle, (G.closure k j).cycle_mem_cyclesOfDimension k⟩
-    have hγ : γ ∈ RatEquiv X n := mem_ratEquiv_iff.mpr ⟨G.closure k j, rfl⟩
+    let G' : RatEquivFamily X n := G.closure j (d := 0)
+      (fun u ↦ by rw [height_apply_of_isOpenImmersion k j, Nat.cast_zero, add_zero]) (by simp)
+    let γ : cyclesOfDimension X n := ⟨G'.cycle, G'.cycle_mem_cyclesOfDimension k⟩
+    have hγ : γ ∈ RatEquiv X n := mem_ratEquiv_iff.mpr ⟨G', rfl⟩
     have hres : α - γ ∈ (cyclesRestrict k j (n := n)).ker := by
       rw [AddMonoidHom.mem_ker, map_sub, sub_eq_zero]
       refine Subtype.ext (Function.locallyFinsuppWithin.ext fun u ↦ ?_)
       rw [cyclesRestrict_apply, cyclesRestrict_apply]
       calc (α : AlgebraicCycle X ℤ) (j u) = G.cycle u := by rw [hG, cyclesRestrict_apply]
-        _ = _ := by rw [← G.comap_cycle_closure k j, Function.locallyFinsupp.comap_apply]
+        _ = _ := (G.cycle_closure_apply j _ _ u).symm
     rw [← hexact] at hres
     obtain ⟨β, hβ⟩ := hres
     refine ⟨cycleClass β, ?_⟩

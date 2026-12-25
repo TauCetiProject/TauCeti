@@ -73,6 +73,9 @@ monoid.
 
 * `Finset.sum_Ioc_two_pow_mul_eq_sum_range`: the dyadic decomposition of a sum over
   `U < m ≤ 2 ^ J U`.
+* `Finset.prod_Ioo_eq_prod_Ioc_of_forall_eq_one`, `Finset.sum_Ioo_eq_sum_Ioc_of_forall_eq_zero`: for
+  `m < n`, the product (sum) over `(p, n)` is the one over `(p, m]` if the factors (terms) at
+  `m < i < n` are trivial.
 * `Nat.card_Ico_two_pow`: the dyadic block `[2^k, 2^{k+1})` has `2^k` elements.
 * `Finset.prod_Ioc_eq_prod_range`, `Finset.sum_Ioc_eq_sum_range`: a product or sum over a natural
   interval `(m, n]` as one over `range (n - m)` shifted by `m + 1`.
@@ -146,6 +149,8 @@ monoid.
 * `Finset.sum_Ioc_sub_sub_one`: the backward differences `x j - x (j - 1)` of `x : ℤ → G` over
   `a < j ≤ b` telescope to `x b - x a`, the integer-indexed counterpart of Mathlib's
   `Finset.sum_Ico_sub`.
+* `Finset.sum_Ico_zsmul_sub_add_one`: summation by parts against the identity of `ℤ`,
+  `∑_{a ≤ i < b} i • (f i - f (i + 1)) = a • f a + ∑_{a < i ≤ b} f i - b • f b`.
 * `Finset.sum_Ioc_ite_forall_Ico_eq_sub`: summing the increments `x j - x (j - 1)` over `(k, n]`
   for as long as a predicate has held since `k` telescopes to `x m - x k`, where `m` is the first
   index at which it fails, or `n`.
@@ -753,6 +758,17 @@ theorem prod_Ioc_mul_prod_Ioc {α M : Type*} [LinearOrder α] [LocallyFiniteOrde
     (∏ k ∈ Ioc a b, f k) * ∏ k ∈ Ioc b c, f k = ∏ k ∈ Ioc a c, f k := by
   rw [← prod_union (Ioc_disjoint_Ioc_of_le le_rfl), Ioc_union_Ioc_eq_Ioc hab hbc]
 
+/-- If `m < n` and `f i = 1` for `m < i < n`, the product of `f` over `(p, n)` is its product over
+`(p, m]`. -/
+@[to_additive /-- If `m < n` and `f i = 0` for `m < i < n`, the sum of `f` over `(p, n)` is its
+sum over `(p, m]`. -/]
+theorem prod_Ioo_eq_prod_Ioc_of_forall_eq_one {α M : Type*} [LinearOrder α] [LocallyFiniteOrder α]
+    [CommMonoid M] {f : α → M} {m n : α} (hmn : m < n) (hf : ∀ i, m < i → i < n → f i = 1) (p : α) :
+    ∏ i ∈ Ioo p n, f i = ∏ i ∈ Ioc p m, f i := by
+  refine (prod_subset (Ioc_subset_Ioo_right hmn) fun i hi hi' ↦ ?_).symm
+  simp only [mem_Ioo, mem_Ioc, not_and, not_le] at hi hi'
+  exact hf i (hi' hi.1) hi.2
+
 /-- **Telescoping over an integer interval.** For `a ≤ b`, the backward differences
 `x j - x (j - 1)` over `a < j ≤ b` add up to `x b - x a`. -/
 theorem sum_Ioc_sub_sub_one {G : Type*} [AddCommGroup G] (x : ℤ → G) {a b : ℤ} (h : a ≤ b) :
@@ -762,6 +778,18 @@ theorem sum_Ioc_sub_sub_one {G : Type*} [AddCommGroup G] (x : ℤ → G) {a b : 
   | succ b hab ih =>
     rw [← insert_Ioc_right_eq_Ioc_add_one hab, sum_insert (by simp), ih, add_sub_cancel_right,
       sub_add_sub_cancel]
+
+/-- **Summation by parts** against the identity function of `ℤ`: for `a ≤ b`,
+`∑_{a ≤ i < b} i • (f i - f (i + 1)) = a • f a + ∑_{a < i ≤ b} f i - b • f b`. -/
+theorem sum_Ico_zsmul_sub_add_one {G : Type*} [AddCommGroup G] (f : ℤ → G) {a b : ℤ}
+    (h : a ≤ b) :
+    ∑ i ∈ Ico a b, i • (f i - f (i + 1)) = a • f a + ∑ i ∈ Ioc a b, f i - b • f b := by
+  induction b, h using Int.leInduction with
+  | base => simp
+  | succ b hb ih =>
+    rw [← insert_Ico_right_eq_Ico_add_one hb, sum_insert (by simp), ih,
+      ← insert_Ioc_right_eq_Ioc_add_one hb, sum_insert (by simp), smul_sub, add_smul, one_smul]
+    abel
 
 /-- Summing the increments of `x` over `(k, n]` for as long as `P` has held at every index from
 `k` on telescopes to `x m - x k`, where `m` is the first index from `k` on at which `P` fails, or

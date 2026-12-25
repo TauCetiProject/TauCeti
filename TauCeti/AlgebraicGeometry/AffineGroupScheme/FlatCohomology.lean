@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.FiniteLocallyFree
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULiftFreeYoneda
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
 
 /-!
 # Flat cohomology with finite locally free commutative coefficients

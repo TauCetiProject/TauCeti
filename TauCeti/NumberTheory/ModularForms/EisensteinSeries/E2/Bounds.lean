@@ -7,6 +7,8 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
 public import Mathlib.NumberTheory.ModularForms.BoundedAtCusp
+public import Mathlib.NumberTheory.ModularForms.QExpansion
+import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.MDifferentiable
 
 /-!
 # Bounds for the weight-two Eisenstein series at cusps
@@ -16,6 +18,9 @@ term tends to zero there, so every integral weight-two slash of `E₂` tends to 
 Consequently, `E₂` is bounded in weight two at every cusp of the modular group.
 
 ## Main results
+
+* `TauCeti.EisensteinSeries.tendsto_cuspFunction_E2_nhdsNE`: the width-one cusp function
+  of `E₂` tends to `1` along the punctured cusp.
 
 * `TauCeti.EisensteinSeries.tendsto_D2_atImInfty`: the anomalous term tends to zero.
 * `TauCeti.EisensteinSeries.tendsto_E2_slash_atImInfty`: every integral weight-two slash of `E₂`
@@ -71,5 +76,14 @@ lemma isBoundedAtImInfty_E2_slash (γ : SL(2, ℤ)) : IsBoundedAtImInfty (E2 ∣
 /-- `E₂` is bounded in weight two at every cusp of the modular group. -/
 lemma isBoundedAt_E2 {c : OnePoint ℝ} (hc : IsCusp c 𝒮ℒ) : c.IsBoundedAt E2 2 :=
   (OnePoint.isBoundedAt_iff_forall_SL2Z hc).mpr fun γ _ ↦ isBoundedAtImInfty_E2_slash γ
+
+/-- The width-one cusp function of `E₂` tends to `1` along the punctured cusp. -/
+theorem tendsto_cuspFunction_E2_nhdsNE :
+    Tendsto (UpperHalfPlane.cuspFunction 1 E2) (𝓝[≠] (0 : ℂ)) (𝓝 (1 : ℂ)) := by
+  have hA := UpperHalfPlane.analyticAt_cuspFunction_zero one_pos E2_periodic
+    E2_mdifferentiable isBoundedAtImInfty_E2
+  have hE0 := (UpperHalfPlane.cuspFunction_apply_zero one_pos hA E2_periodic).trans
+    tendsto_E2_atImInfty.limUnder_eq
+  simpa only [hE0] using hA.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
 
 end TauCeti.EisensteinSeries

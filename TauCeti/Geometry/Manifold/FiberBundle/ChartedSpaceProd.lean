@@ -27,6 +27,11 @@ second charted-space structure. It is meant to be used as a local instance.
 
 * `TauCeti.chartedSpaceTotalSpaceProd`: the charts of the total space of a fibre bundle, with
   values in `HB × F`.
+
+## Main results
+
+* `TauCeti.chartedSpaceTotalSpaceProd_chartAt`: its chart at a point is Mathlib's chart there, the
+  trivialization at the base point followed by the chart of the base.
 -/
 
 public section
@@ -45,5 +50,16 @@ variable (HB F : Type*) {B : Type*} (E : B → Type*) [TopologicalSpace HB] [Top
 is meant to be used as a local instance. -/
 noncomputable abbrev chartedSpaceTotalSpaceProd : ChartedSpace (HB × F) (TotalSpace F E) :=
   chartedSpaceOfModelProd HB F (TotalSpace F E)
+
+variable {HB F E} in
+/-- The chart at `x` of the total space, with values in `HB × F`, is Mathlib's chart at `x`
+(`FiberBundle.chartedSpace_chartAt`): the trivialization at the base point followed by the chart
+of the base. -/
+theorem chartedSpaceTotalSpaceProd_chartAt (x : TotalSpace F E) :
+    letI := chartedSpaceTotalSpaceProd HB F E
+    chartAt (HB × F) x =
+      (trivializationAt F E x.proj).toOpenPartialHomeomorph.trans
+        ((chartAt HB x.proj).prod (OpenPartialHomeomorph.refl F)) :=
+  FiberBundle.chartedSpace_chartAt x
 
 end TauCeti

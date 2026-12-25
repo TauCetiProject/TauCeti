@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Data.Matrix.Block
+import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.BilinearForm.Hom
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Matrix.Module
@@ -13,6 +14,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 public import TauCeti.LinearAlgebra.PerfectPairing.Prod
+import TauCeti.LinearAlgebra.Dual.Pi
 
 /-!
 # Products of bilinear forms
@@ -39,6 +41,8 @@ flipping is componentwise. For a single form `B` on `M` it gives the orthogonal-
   product of the quadratic maps.
 * `LinearMap.BilinForm.isSymm_prod_iff`, `LinearMap.BilinForm.isAlt_prod_iff`: the product form
   is symmetric (alternating) exactly when both factors are.
+* `LinearMap.BilinForm.isSymm_prod_toBilin'`: the orthogonal sum `⟨c⟩ ⊕ ⟨d⟩` of two rank-one
+  forms is symmetric.
 * `LinearMap.BilinForm.flip_prod`: flipping the product form flips both factors.
 * `LinearMap.BilinForm.separatingLeft_prod_iff`, `LinearMap.BilinForm.separatingRight_prod_iff`:
   the product form is left (right) separating exactly when both factors are.
@@ -50,6 +54,8 @@ flipping is componentwise. For a single form `B` on `M` it gives the orthogonal-
 * `LinearMap.BilinForm.eq_prodMap_of_transpose`: the transpose of a left-separating product form
   is the product of the transposes of the factors.
 * `LinearMap.BilinForm.pi`: the orthogonal sum of a finite family of forms on a product module.
+* `LinearMap.BilinForm.instIsPerfPairPi`: a finite orthogonal sum of perfect pairings is a perfect
+  pairing.
 * `LinearMap.BilinForm.pi_apply_single_left`, `LinearMap.BilinForm.pi_apply_single_right`: a
   vector supported in one factor pairs through the form of that factor.
 * `LinearMap.BilinForm.pi_injective`, `LinearMap.BilinForm.pi_smul`,
@@ -123,6 +129,13 @@ theorem isSymm_prod_iff {B : LinearMap.BilinForm R M} {C : LinearMap.BilinForm R
   · simpa using h.eq (x, 0) (y, 0)
   · simpa using h.eq (0, x) (0, y)
   · simp [hB.eq x.1, hC.eq x.2]
+
+/-- The orthogonal sum `⟨c⟩ ⊕ ⟨d⟩` of two rank-one forms is symmetric. -/
+theorem isSymm_prod_toBilin' (c d : R) :
+    ((Matrix.toBilin' !![c]).prod (Matrix.toBilin' !![d])).IsSymm :=
+  isSymm_prod_iff.mpr
+    ⟨Matrix.isSymm_toBilin'_iff_isSymm.mpr (Matrix.isDiag_of_subsingleton _).isSymm,
+      Matrix.isSymm_toBilin'_iff_isSymm.mpr (Matrix.isDiag_of_subsingleton _).isSymm⟩
 
 /-- A product of bilinear forms is alternating exactly when both factors are. -/
 @[simp]
@@ -310,6 +323,16 @@ theorem nondegenerate_pi_iff {B : ∀ i, LinearMap.BilinForm R (Mᵢ i)} :
     (pi B).Nondegenerate ↔ ∀ i, (B i).Nondegenerate := by
   simp only [Nondegenerate, LinearMap.Nondegenerate, separatingLeft_pi_iff,
     separatingRight_pi_iff, forall_and]
+
+/-- A finite orthogonal sum of perfect pairings is a perfect pairing. -/
+instance instIsPerfPairPi (B : ∀ i, LinearMap.BilinForm R (Mᵢ i)) [∀ i, (B i).IsPerfPair] :
+    (pi B).IsPerfPair where
+  bijective_left :=
+    TauCeti.bijective_of_sum_component_dualPairings (.refl _) (.refl R _)
+      (fun i ↦ .ofBijective _ (IsPerfPair.bijective_left (B i))) _ fun x y ↦ by simp
+  bijective_right :=
+    TauCeti.bijective_of_sum_component_dualPairings (.refl _) (.refl R _)
+      (fun i ↦ .ofBijective _ (IsPerfPair.bijective_right (B i))) _ fun x y ↦ by simp
 
 end Pi
 

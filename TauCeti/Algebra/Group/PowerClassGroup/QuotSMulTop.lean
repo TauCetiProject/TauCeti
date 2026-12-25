@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Group.PowerClassGroup.Basic
+import TauCeti.Algebra.Module.Submodule.Pointwise
 
 /-!
 # Power classes as reduction modulo `n`
@@ -24,6 +25,8 @@ is the group `G ⧸ Gⁿ` of `n`th power classes, written additively.
 * `TauCeti.quotSMulTopPowerClassEquiv`: the additive equivalence between reduction modulo `n` and
   the group of `n`th power classes. It is natural in `G`
   (`TauCeti.quotSMulTopPowerClassEquiv_map`).
+* `TauCeti.quotSMulTopPowerClassEquivInt`: reduction modulo an integer in terms of power
+  classes for its absolute value.
 * `TauCeti.quotIdealPowSMulTopPowerClassEquiv`: the linear equivalence from reduction
   modulo `(n)^m` to the group of `n^m`th power classes.
 -/
@@ -79,6 +82,23 @@ theorem quotSMulTopPowerClassEquiv_mk {G : Type*} [CommGroup G] (n : ℕ) (x : A
       Additive.ofMul (powerClassHom G n x.toMul) := by
   -- Both quotient equivalences are `lift`s, which compute on classes by definition.
   rfl
+
+/-- Reduction modulo an integer of a commutative group written additively is the additive
+form of its power classes for the absolute value of the integer. -/
+noncomputable def quotSMulTopPowerClassEquivInt (a : ℤ) (G : Type*) [CommGroup G] :
+    (Additive G ⧸ (a • (⊤ : Submodule ℤ (Additive G)))) ≃+
+      Additive (G ⧸ (powMonoidHom a.natAbs : G →* G).range) :=
+  (Submodule.quotEquivOfEq _ _ (Submodule.natAbs_smul_eq_smul a ⊤).symm).toAddEquiv.trans <|
+    (TauCeti.quotSMulTopPowerClassEquiv a.natAbs).trans <|
+      (QuotientGroup.quotientMulEquivOfEq (TauCeti.powerSubgroup_eq_range_powMonoidHom G
+        a.natAbs)).toAdditive
+
+/-- Reduction by an integer multiple sends each representative to its power class. -/
+@[simp] theorem quotSMulTopPowerClassEquivInt_mk {G : Type*} [CommGroup G]
+    (a : ℤ) (x : Additive G) :
+    quotSMulTopPowerClassEquivInt a G (Submodule.Quotient.mk x) =
+      Additive.ofMul (QuotientGroup.mk x.toMul) := by
+  simp [quotSMulTopPowerClassEquivInt, quotSMulTopPowerClassEquiv_mk, powerClassHom_apply]
 
 /-- The reduction/power-class equivalence is natural: it intertwines the reduction modulo `n` of a
 homomorphism `f` with the map `powerClassMap n f` of power classes. -/

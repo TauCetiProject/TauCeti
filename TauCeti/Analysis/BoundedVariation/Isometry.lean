@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import TauCeti.Analysis.BoundedVariation.Perimeter
 public import TauCeti.Analysis.BoundedVariation.Space
 public import TauCeti.Dynamics.Ergodic.MeasurePreserving
@@ -52,6 +54,8 @@ perimeter.
   `LinearIsometryEquiv.totalVariationOn_comap`, `LinearIsometryEquiv.perimeter_preimage_le`,
   `LinearIsometryEquiv.perimeter_preimage`, `LinearIsometryEquiv.perimeter_comap` and
   `LinearIsometryEquiv.perimeter_image`: specializations to linear isometry equivalences.
+* `LinearIsometryEquiv.perimeter_eq_addHaarScalarFactor_mul_perimeter_comap`: the perimeter for an
+  additive Haar measure `c • volume` is `c` times the Lebesgue perimeter of the preimage.
 * `AffineIsometryEquiv.memBV_comp_iff`: invariance of BV membership under affine isometries.
 * `AffineIsometryEquiv.compBV`: isometric equivalence of `TauCeti.BV` spaces along a
   measure-preserving affine isometry equivalence with measurable inverse, with its inverse
@@ -254,6 +258,18 @@ theorem perimeter_image {s : Set E} (e : E ≃ₗᵢ[ℝ] E')
     (hVO : MapsTo e V Ω) (hOV : MapsTo e.symm Ω V) :
     perimeter ν Ω (e '' s) = perimeter μ V s :=
   e.toAffineIsometryEquiv.perimeter_image he hinv hVO hOV
+
+/-- **Perimeter for a Haar measure, transported to Lebesgue measure.** Let `μ = c • volume` be an
+additive Haar measure on `E'`. Pulling back along a linear isometry equivalence `e : E ≃ₗᵢ[ℝ] E'`
+gives `P_μ(s; Ω) = c P(e ⁻¹' s; e ⁻¹' Ω)`, where `P` is the perimeter for Lebesgue measure
+on `E`. -/
+theorem perimeter_eq_addHaarScalarFactor_mul_perimeter_comap [BorelSpace E] [BorelSpace E']
+    (e : E ≃ₗᵢ[ℝ] E') (μ : Measure E') [μ.IsAddHaarMeasure] (Ω : Opens E') (s : Set E') :
+    perimeter μ Ω s = μ.addHaarScalarFactor volume *
+      perimeter volume (Opens.comap (ContinuousMap.ofClass e) Ω) (e ⁻¹' s) := by
+  conv_lhs => rw [Measure.isAddLeftInvariant_eq_smul μ volume]
+  rw [e.perimeter_comap e.measurePreserving e.symm.continuous.measurable, perimeter_def,
+    totalVariationOn_smul_measure, ← perimeter_def]
 
 end LinearIsometryEquiv
 
