@@ -198,26 +198,34 @@ theorem norm_le_sum (v : b.CoordinateSum F) :
   simpa only [norm_smul, RCLike.norm_ofReal, abs_norm, mul_comm] using
     norm_sum_le Finset.univ (fun i ↦ (‖equivPi b F v i‖ : 𝕜) • b i)
 
-variable {κ : ι → Type*} [∀ i, Fintype (κ i)]
+variable {κ : ι → Type*}
 
 omit [Fact (IsOneUnconditional 𝕜 ⇑b)] in
-/-- The norm of a finite tensor-coordinate combination, for arbitrary inner vector families.
-No linear independence or unconditionality of the inner vectors is required. -/
-theorem norm_sum_smul_single (v : ∀ i, κ i → F i) (a : (Σ i, κ i) → 𝕜) :
-    ‖∑ ij, a ij • single b ij.1 (v ij.1 ij.2)‖ =
-      ‖∑ i, (‖∑ j, a ⟨i, j⟩ • v i j‖ : 𝕜) • b i‖ := by
+/-- The norm of a finite tensor-coordinate combination is the outer basis norm of the
+inner sums over its fibres. No finiteness of the inner index types, linear independence or
+unconditionality of the inner vectors is required. -/
+theorem norm_sum_smul_single (s : Finset (Σ i, κ i)) (v : ∀ i, κ i → F i)
+    (a : (Σ i, κ i) → 𝕜) :
+    ‖∑ ij ∈ s, a ij • single b ij.1 (v ij.1 ij.2)‖ =
+      ‖∑ i, (‖∑ j ∈ s.preimage (Sigma.mk i) sigma_mk_injective.injOn,
+        a ⟨i, j⟩ • v i j‖ : 𝕜) • b i‖ := by
   classical
   rw [norm_eq]
   congr 1
   apply Finset.sum_congr rfl
   intro i _
   congr 2
-  simp only [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, equivPi_single,
-    Fintype.sum_sigma]
-  rw [Fintype.sum_eq_single i]
+  simp only [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, equivPi_single]
+  rw [← Finset.sum_preimage (Sigma.mk i) s sigma_mk_injective.injOn
+    (fun ij ↦ a ij • Pi.single ij.1 (v ij.1 ij.2) i)]
   · simp
-  · intro j hji
-    simp [Pi.single_eq_of_ne (Ne.symm hji)]
+  · intro ij _ hij
+    have hne : i ≠ ij.1 := by
+      rintro rfl
+      exact hij ⟨ij.2, rfl⟩
+    simp [Pi.single_eq_of_ne hne]
+
+variable [∀ i, Fintype (κ i)]
 
 omit [Fact (IsOneUnconditional 𝕜 ⇑b)] in
 /-- The norm of a tensor expansion is the outer basis norm of the inner expansion norms. -/
@@ -225,7 +233,8 @@ theorem norm_sum_smul_basis (c : ∀ i, Basis (κ i) 𝕜 (F i)) (a : (Σ i, κ 
     ‖∑ ij, a ij • CoordinateSum.basis b c ij‖ =
       ‖∑ i, (‖∑ j, a ⟨i, j⟩ • c i j‖ : 𝕜) • b i‖ := by
   simp only [basis_apply]
-  exact norm_sum_smul_single b (fun i j ↦ c i j) a
+  simpa only [Finset.preimage_univ] using
+    norm_sum_smul_single b Finset.univ (fun i j ↦ c i j) a
 
 end Norm
 
@@ -314,22 +323,29 @@ instance [∀ i, CompleteSpace (F i)] : CompleteSpace (b.CoordinateSum F) :=
   ((equivPiL b).isUniformEmbedding.isUniformInducing.completeSpace_congr
     (equivPiL b).surjective).2 inferInstance
 
-variable {κ : ι → Type*} [∀ i, Finite (κ i)]
+variable {κ : ι → Type*}
 
-/-- Tensor coordinates of 1-unconditional bases are again 1-unconditional. Inner bases
-may differ from one outer coordinate to another. -/
-theorem isOneUnconditional_basis (c : ∀ i, Basis (κ i) 𝕜 (F i))
-    (hc : ∀ i, IsOneUnconditional 𝕜 ⇑(c i)) : IsOneUnconditional 𝕜 ⇑(CoordinateSum.basis b c) := by
-  classical
-  let (i : ι) : Fintype (κ i) := Fintype.ofFinite (κ i)
-  apply TauCeti.isOneUnconditional_iff_norm_sum_le.mpr
-  intro a d had
-  rw [norm_sum_smul_basis, norm_sum_smul_basis]
+/-- Coordinate insertions of 1-unconditional inner families are again 1-unconditional,
+without any finiteness assumption on the inner index types. -/
+theorem isOneUnconditional_single (v : ∀ i, κ i → F i)
+    (hv : ∀ i, IsOneUnconditional 𝕜 (v i)) :
+    IsOneUnconditional 𝕜 (fun ij : Σ i, κ i ↦ single b ij.1 (v ij.1 ij.2)) := by
+  rw [TauCeti.isOneUnconditional_iff]
+  intro s a d had
+  rw [norm_sum_smul_single, norm_sum_smul_single]
   apply TauCeti.isOneUnconditional_iff_norm_sum_le.mp
     (Fact.out : IsOneUnconditional 𝕜 ⇑b)
   simpa only [RCLike.norm_ofReal, abs_norm] using
-    fun i ↦ (TauCeti.isOneUnconditional_iff_norm_sum_le.mp (hc i))
-      (fun j ↦ a ⟨i, j⟩) (fun j ↦ d ⟨i, j⟩) (fun j ↦ had ⟨i, j⟩)
+    fun i ↦ (TauCeti.isOneUnconditional_iff _).mp (hv i)
+      (s.preimage (Sigma.mk i) sigma_mk_injective.injOn)
+      (fun j ↦ a ⟨i, j⟩) (fun j ↦ d ⟨i, j⟩)
+      (fun j hj ↦ had ⟨i, j⟩ (Finset.mem_preimage.mp hj))
+
+/-- Tensor coordinates of 1-unconditional bases are again 1-unconditional. Inner bases
+may be infinite and may differ from one outer coordinate to another. -/
+theorem isOneUnconditional_basis (c : ∀ i, Basis (κ i) 𝕜 (F i))
+    (hc : ∀ i, IsOneUnconditional 𝕜 ⇑(c i)) : IsOneUnconditional 𝕜 ⇑(CoordinateSum.basis b c) := by
+  simpa only [← basis_apply b c] using isOneUnconditional_single b (fun i j ↦ c i j) hc
 
 /-- Coordinate bases inherit unconditionality instances from the inner bases. -/
 instance fact_isOneUnconditional_basis (c : ∀ i, Basis (κ i) 𝕜 (F i))
