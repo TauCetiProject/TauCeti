@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 public import Mathlib.Analysis.PSeries
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -14,6 +15,7 @@ import TauCeti.Analysis.Polynomial.EvalRpow
 import TauCeti.Analysis.Polynomial.Integral
 import TauCeti.Analysis.Polynomial.OneSidedApproximation
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 import TauCeti.Analysis.SpecificLimits.Normed
 
@@ -120,16 +122,8 @@ private lemma tendsto_sum_div_of_tendsto_sum_div_log {L : ℝ}
     (h : Tendsto (fun N : ℕ ↦ (∑ j ∈ range (N + 1), μ j) / log ((N : ℝ) + 2)) atTop (𝓝 L)) :
     Tendsto (fun N : ℕ ↦ (∑ j ∈ range (N + 1), μ j) / ((N : ℝ) + 1)) atTop (𝓝 0) := by
   have hlog : Tendsto (fun N : ℕ ↦ log ((N : ℝ) + 2) / ((N : ℝ) + 1)) atTop (𝓝 0) := by
-    have h1 := (isLittleO_log_id_atTop.tendsto_div_nhds_zero.const_mul 2).comp
-      (tendsto_atTop_add_const_right _ 2 tendsto_natCast_atTop_atTop)
-    rw [mul_zero] at h1
-    refine squeeze_zero (fun N ↦ div_nonneg (log_nonneg (by linarith [N.cast_nonneg (α := ℝ)]))
-      (by positivity)) (fun N ↦ ?_) h1
-    have hlogN : 0 ≤ log ((N : ℝ) + 2) := log_nonneg (by linarith [N.cast_nonneg (α := ℝ)])
-    simp only [Function.comp_apply, id]
-    rw [div_le_iff₀ (by positivity), mul_div_assoc', div_mul_eq_mul_div,
-      le_div_iff₀ (by positivity)]
-    nlinarith [N.cast_nonneg (α := ℝ)]
+    simpa [Function.comp_def] using
+      (Real.tendsto_pow_log_add_div_add_atTop 2 1 1).comp tendsto_natCast_atTop_atTop
   have := h.mul hlog
   rw [mul_zero] at this
   refine this.congr fun N ↦ ?_
@@ -141,20 +135,13 @@ private lemma tendsto_sum_div_of_tendsto_sum_div_log {L : ℝ}
 private lemma nonneg_of_tendsto_sum_div_log (hμ : Antitone μ) {L : ℝ}
     (h : Tendsto (fun N : ℕ ↦ (∑ j ∈ range (N + 1), μ j) / log ((N : ℝ) + 2)) atTop (𝓝 L))
     (k : ℕ) : 0 ≤ μ k := by
-  have h1 : Tendsto (fun N : ℕ ↦ (∑ j ∈ range k, μ j - k * μ k) / ((N : ℝ) + 1) + μ k) atTop
-      (𝓝 (0 + μ k)) :=
-    (tendsto_const_nhds.div_atTop
-      (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)).add_const _
-  rw [zero_add] at h1
-  refine le_of_tendsto_of_tendsto (tendsto_sum_div_of_tendsto_sum_div_log h) h1 ?_
-  filter_upwards [eventually_ge_atTop k] with N hkN
-  have hkN' : k ≤ N + 1 := hkN.trans N.le_succ
-  have hI : ∑ j ∈ Ico k (N + 1), μ j ≤ ((N : ℝ) + 1 - k) * μ k := by
-    simpa [Nat.cast_sub hkN'] using
-      sum_le_card_nsmul (Ico k (N + 1)) μ (μ k) fun j hj ↦ hμ (mem_Ico.1 hj).1
-  rw [div_add' _ _ _ (by positivity), div_le_div_iff_of_pos_right (by positivity),
-    ← sum_range_add_sum_Ico _ hkN']
-  linarith
+  have hν : Tendsto (fun j ↦ max (μ j) (μ k)) atTop (𝓝 (μ k)) :=
+    tendsto_const_nhds.congr' <| (eventually_ge_atTop k).mono fun j hj ↦ (max_eq_right (hμ hj)).symm
+  refine le_of_tendsto_of_tendsto' (tendsto_sum_div_of_tendsto_sum_div_log h)
+    ((tendsto_add_atTop_iff_nat 1).2 hν.cesaro) fun N ↦ ?_
+  rw [div_eq_inv_mul, Nat.cast_add_one]
+  gcongr
+  exact le_max_left _ _
 
 /-- If the logarithmic means converge, then `μ` tends to `0`. -/
 private lemma tendsto_zero_of_tendsto_sum_div_log (hμ : Antitone μ) {L : ℝ}
