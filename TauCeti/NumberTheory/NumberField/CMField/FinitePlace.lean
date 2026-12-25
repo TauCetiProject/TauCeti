@@ -94,6 +94,8 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   of `E` above the place of `E⁺` below `w` are `w` and `conj w`.
 * `IsDedekindDomain.HeightOneSpectrum.eq_or_eq_conjPlace_of_finrank_eq_two`: when `[K : ℚ] = 2`,
   every prime of `𝓞 K` above `u ∩ ℤ` is `u` or `conj u`.
+* `IsDedekindDomain.HeightOneSpectrum.conjPlace_eq_iff_ne_of_finrank_eq_two`: when `[K : ℚ] = 2`
+  and `conj u ≠ u`, a finite place `v` above `u ∩ ℤ` has `conj v = u` exactly when `v ≠ u`.
 * `IsDedekindDomain.HeightOneSpectrum.liesOver_conjPlace_of_liesOver`: complex conjugation of
   finite places commutes with `LiesOver` in extensions `K ⊆ E` of CM fields, with `under`
   (`IsDedekindDomain.HeightOneSpectrum.under_conjPlace_eq_conjPlace_under`) and with `primesAbove`
@@ -412,6 +414,19 @@ theorem eq_or_eq_conjPlace_of_finrank_eq_two
       rw [Ideal.under_under, Ideal.under_under, ← Ideal.over_def Q (u.asIdeal.under ℤ)]
     exact Ideal.comap_injective_of_surjective _ hsurj hunder
   exact eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield u
+
+/-- **Conjugate places in an imaginary quadratic field.** If `K` is a CM field with
+`[K : ℚ] = 2` and `u` is a finite place of `K` with `conj u ≠ u`, a finite place `v` of `K` over
+`u ∩ ℤ` has `conj v = u` exactly when `v ≠ u`. -/
+theorem conjPlace_eq_iff_ne_of_finrank_eq_two
+    {K : Type*} [Field K] [NumberField K] [IsCMField K] (hK : Module.finrank ℚ K = 2)
+    {u : HeightOneSpectrum (𝓞 K)} (hu : u.conjPlace ≠ u) {v : HeightOneSpectrum (𝓞 K)}
+    [v.asIdeal.LiesOver (u.asIdeal.under ℤ)] :
+    v.conjPlace = u ↔ v ≠ u := by
+  rcases (eq_or_eq_conjPlace_of_finrank_eq_two hK u (Q := v.asIdeal)).imp
+    HeightOneSpectrum.ext HeightOneSpectrum.ext with rfl | rfl
+  · exact iff_of_false hu (not_not.mpr rfl)
+  · exact iff_of_true (conjPlace_conjPlace u) hu
 
 /-- If `conj γ / γ` is a root of unity, then `γ` has the same valuation at a finite place `w` and
 at its conjugate. -/
