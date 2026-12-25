@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Monster.ShortElements.Basic
+public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Monster.ShortElements.Operator
+public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Representation
 import TauCeti.GroupTheory.Automorphism.Outer.Basic
 import TauCeti.GroupTheory.IsPerfect
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.NormalClosure
@@ -49,6 +50,11 @@ the stabilizer in `Co₁` of the class of a minimal vector, of the order of the 
 group, by a group of order `2 ^ 23`. The group also contains the automorphisms of `Q_x` given by
 the standard automorphisms of the Parker loop.
 
+The operators `λ_r ⊗ λ_r` of the elements of `Q_x` (`TauCeti.BinaryGolay.shortOperator`), which
+are self-adjoint endomorphisms of the rational space of the Leech lattice, are permuted
+compatibly: the operator of `α r` is the conjugate of the operator of `r` by an isometry of the
+Leech lattice representing the element of `Co₁` below `α`.
+
 In Conway's construction of the Monster, the involution centralizer `2^{1+24}.Co₁` acts on its
 normal subgroup `Q_x` by conjugation, and the automorphisms it induces are those above `Co₁`; the
 stabilizer of a short element then corresponds to the centralizer of a short involution, of shape
@@ -88,6 +94,8 @@ stabilizer of a short element then corresponds to the centralizer of a short inv
   elements.
 * `TauCeti.BinaryGolay.natCard_stabilizer_conwayAut_of_mem_shortElements`: the stabilizer of a
   short element has order `2 ^ 23 * |Co₂|`.
+* `TauCeti.BinaryGolay.shortOperator_conwayAut_apply`: the operator `λ_{α r} ⊗ λ_{α r}` is the
+  image of the operator `λ_r ⊗ λ_r` under the element of `Co₁` below `α`.
 
 ## References
 
@@ -393,5 +401,30 @@ theorem natCard_stabilizer_conwayAut_of_mem_shortElements {x : DiagonalExtension
   rw [MulAction.index_stabilizer, orbit_conwayAut_of_mem_shortElements hx, ncard_shortElements,
     natCard_conwayAut] at h
   omega
+
+/-! ### The action on the operators of the short elements -/
+
+/-- The operator `λ_{α r} ⊗ λ_{α r}`, for an automorphism `α` of `Q_x` above the class in `Co₁`
+of an isometry `e` of the Leech lattice, is the conjugate `e ∘ (λ_r ⊗ λ_r) ∘ e⁻¹`. -/
+theorem coe_shortOperator_conwayAut_apply {α : conwayAut θ} {e : Co0}
+    (he : conwayAutHom θ α = e) (x : DiagonalExtension θ) :
+    (shortOperator θ ((α : MulAut (DiagonalExtension θ)) x) : Module.End ℚ (Fin 24 → ℚ)) =
+      (e : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj (shortOperator θ x) := by
+  simp only [coe_shortOperator, leechModTwoHom_conwayAut_apply, toAdd_ofAdd, he,
+    Co1.mk_smul_modTwo]
+  exact IntegralLattice.Isometry.normClassOperator_reductionHom
+    four_lt_two_mul_norm_leechLattice e _
+
+/-- **The automorphisms of `Q_x` above `Co₁` permute the operators `λ_r ⊗ λ_r`**: the operator
+of `α r` is the image of the operator of `r` under the element of `Co₁` below `α`, for the
+action of `Co₁` on the self-adjoint endomorphisms by conjugation. -/
+theorem shortOperator_conwayAut_apply (α : conwayAut θ) (x : DiagonalExtension θ) :
+    shortOperator θ ((α : MulAut (DiagonalExtension θ)) x) =
+      IntegralLattice.Isometry.selfAdjointRepresentation leechLattice (conwayAutHom θ α)
+        (shortOperator θ x) := by
+  obtain ⟨e, he⟩ := QuotientGroup.mk_surjective (conwayAutHom θ α)
+  refine Subtype.ext ?_
+  rw [coe_shortOperator_conwayAut_apply he.symm, ← he,
+    IntegralLattice.Isometry.coe_selfAdjointRepresentation_mk_apply]
 
 end TauCeti.BinaryGolay

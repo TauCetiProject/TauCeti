@@ -105,6 +105,7 @@ are opposite.
 
 * `TauCeti.Sporadic.Co0.forall_apply_comm_iff_of_mem_vectorsOfNorm_four`: the commutant of the
   stabilizer of a minimal vector.
+* `TauCeti.Sporadic.Co0.forall_apply_comm_iff`: the commutant of `Co₀` consists of the scalars.
 * `TauCeti.Sporadic.Co0.forall_apply_apply_eq_iff_of_mem_vectorsOfNorm_four`: the bilinear forms
   invariant under the stabilizer of a minimal vector.
 * `TauCeti.Sporadic.Co0.eq_bot_or_eq_span_singleton_or_eq_orthogonal_or_eq_top_of_forall_apply_mem`:
@@ -494,6 +495,38 @@ theorem forall_apply_comm_iff_of_mem_vectorsOfNorm_four {v : leechLattice}
     have hgv := g.map_app x v
     rw [hg] at hgv
     simp only [hab, map_add, map_smul, hg, hgv]
+
+/-- **The commutant of `Co₀`.** A rational endomorphism of the ambient space of the Leech lattice
+commutes with every isometry of the lattice exactly when it is a scalar. -/
+theorem forall_apply_comm_iff :
+    (∀ (g : Co0) (x : Fin 24 → ℚ), A (g x) = g (A x)) ↔ ∃ a : ℚ, ∀ x, A x = a • x := by
+  refine ⟨fun hA ↦ ?_, fun ⟨a, ha⟩ g x ↦ by rw [ha, ha, map_smul]⟩
+  obtain ⟨v, hv, -⟩ := exists_mem_vectorsOfNorm_four_coe_eq
+  obtain ⟨a, b, hab⟩ := (forall_apply_comm_iff_of_mem_vectorsOfNorm_four hv).mp fun g _ ↦ hA g
+  have hvv : leechLattice.form (v : Fin 24 → ℚ) v = 4 := by
+    rw [← IntegralLattice.norm_apply, mem_vectorsOfNorm.mp hv]
+  suffices hb : b = 0 from ⟨a, fun x ↦ by rw [hab, hb, zero_mul, zero_smul, add_zero]⟩
+  by_contra hb
+  -- Otherwise every minimal vector is `v` or `-v`, although there are `196560` of them.
+  have hsub : leechLattice.vectorsOfNorm 4 ⊆ {v, -v} := fun w hw ↦ by
+    obtain ⟨g, hg⟩ := exists_apply_eq_of_mem_vectorsOfNorm_four hv hw
+    -- Commuting with `g` at `v` gives `b B(w, v) v = 4 b w`.
+    have h := hA g v
+    simp only [hab, map_add, map_smul, hg, hvv, add_right_inj, mul_smul, smul_right_inj hb] at h
+    have hww : leechLattice.form (w : Fin 24 → ℚ) w = 4 := by
+      rw [← IntegralLattice.norm_apply, mem_vectorsOfNorm.mp hw]
+    have hc : leechLattice.form (w : Fin 24 → ℚ) v * leechLattice.form (w : Fin 24 → ℚ) v =
+        4 * 4 := by
+      have h' := congrArg (leechLattice.form (w : Fin 24 → ℚ)) h
+      rwa [map_smul, map_smul, hww, smul_eq_mul, smul_eq_mul] at h'
+    obtain hc | hc := mul_self_eq_mul_self_iff.mp hc
+    · rw [hc] at h
+      exact Or.inl (Subtype.ext (smul_right_injective _ (four_ne_zero (α := ℚ)) h.symm))
+    · rw [hc, neg_smul, ← smul_neg, ← Submodule.coe_neg] at h
+      exact Or.inr (Subtype.ext (smul_right_injective _ (four_ne_zero (α := ℚ)) h.symm))
+  have hle := (Set.ncard_le_ncard hsub).trans (Set.ncard_insert_le _ _)
+  rw [ncard_vectorsOfNorm_four_leechLattice, Set.ncard_singleton] at hle
+  omega
 
 /-! ### Invariant bilinear forms -/
 

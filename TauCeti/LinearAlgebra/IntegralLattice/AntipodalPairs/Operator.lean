@@ -25,7 +25,8 @@ most one, is self-adjoint and has square `n` times itself. Its trace is `n` when
 representative of norm `n`, and zero otherwise; so for `n ≠ 0` the operator is zero exactly on
 the classes without a representative of norm `n`. Below twice the minimum, the trace of the
 product of an endomorphism `A` with the operator of the class of a vector `v` of norm `n` is
-`B(v, A v)`.
+`B(v, A v)`, and the operator of the image of a class under an isometry `g` of the lattice is
+the conjugate by `g` of the operator of the class.
 
 For the Leech lattice and `n = 4` these are the operators `λ_r ⊗ λ_r` of Conway's construction
 of the Griess algebra, indexed by the classes of the minimal vectors in `Λ / 2Λ`.
@@ -45,6 +46,9 @@ of the Griess algebra, indexed by the classes of the minimal vectors in `Λ / 2�
   is zero exactly when the class has no representative of norm `n`.
 * `TauCeti.IntegralLattice.trace_mul_normClassOperator_mk`: the trace of the product of an
   endomorphism `A` with the operator of the class of `v` is `B(v, A v)`.
+* `TauCeti.IntegralLattice.Isometry.normClassOperator_reductionHom`: an isometry `g` of the
+  lattice carries the operator of a class to the operator of the image of the class, by
+  conjugation.
 
 ## References
 
@@ -147,5 +151,23 @@ theorem trace_mul_normClassOperator_mk (hmin : ∀ z : L, z ≠ 0 → n < 2 * L.
     ext x
     simp
   rw [normClassOperator_mk hmin hv, h, LinearMap.trace_smulRight]
+
+/-- **The isometries of a lattice permute the operators of the classes modulo `2L`.** When `n` is
+less than twice every nonzero norm of the lattice, the operator of the image of a class under an
+isometry `g` is the conjugate `g ∘ P ∘ g⁻¹` of the operator `P` of the class. -/
+theorem Isometry.normClassOperator_reductionHom (hmin : ∀ z : L, z ≠ 0 → n < 2 * L.norm z)
+    (g : Isometry L L) (c : QuotSMulTop (2 : ℤ) L) :
+    L.normClassOperator n (Isometry.reductionHom L 2 g c) =
+      (g : V ≃ₗ[ℚ] V).conj (L.normClassOperator n c) := by
+  by_cases h : c ∈ L.normClassesModTwo n
+  · obtain ⟨v, hv, rfl⟩ := L.mem_normClassesModTwo.mp h
+    rw [Isometry.reductionHom_apply_mk, normClassOperator_mk hmin hv,
+      normClassOperator_mk hmin ((g.carrierEquiv_mem_vectorsOfNorm_iff v n).mpr hv)]
+    ext x
+    have hx : L.form (g (v : V)) x = L.form (v : V) (g.symm x) := by
+      rw [← g.map_app (v : V) (g.symm x), g.apply_symm_apply]
+    simp [LinearEquiv.conj_apply_apply, hx, Isometry.coe_symm]
+  · rw [normClassOperator_of_notMem h, normClassOperator_of_notMem
+      ((Isometry.reductionHom_mem_normClassesModTwo_iff L g n c).not.mpr h), map_zero]
 
 end TauCeti.IntegralLattice
