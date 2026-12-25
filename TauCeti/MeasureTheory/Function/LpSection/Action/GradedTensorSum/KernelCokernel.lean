@@ -123,7 +123,7 @@ def lpSectionExternalProductBlockKerEquiv :
   externalProductBlockKerEquiv hA hAd hB hBd hb hc hAπ hBρ
     (Φ₀.isUnitary_lpSectionRepresentation hμ) (Φ₁.isUnitary_lpSectionRepresentation hμ)
     (Ψ₀.isUnitary_lpSectionRepresentation hν) (Ψ₁.isUnitary_lpSectionRepresentation hν) _ _
-    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply (hμ := hμ) (hν := hν) Φ₀ Ψ₀ Φ₁ Ψ₁)
+    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply hμ hν Φ₀ Ψ₀ Φ₁ Ψ₁)
     lpSectionExternalProductBlock_eq_arrowCongr hRA hRB hK
 
 /-- `HilbertBasis.lpSectionExternalProductBlockKerEquiv` sends `(x ⊗ y, [x'] ⊗ [y'])`, for
@@ -142,7 +142,7 @@ theorem coe_lpSectionExternalProductBlockKerEquiv_apply_tmul (x : A.ker) (y : B.
   refine (coe_externalProductBlockKerEquiv_apply_tmul hA hAd hB hBd hb hc hAπ hBρ
     (Φ₀.isUnitary_lpSectionRepresentation hμ) (Φ₁.isUnitary_lpSectionRepresentation hμ)
     (Ψ₀.isUnitary_lpSectionRepresentation hν) (Ψ₁.isUnitary_lpSectionRepresentation hν) _ _
-    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply (hμ := hμ) (hν := hν) Φ₀ Ψ₀ Φ₁ Ψ₁)
+    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply hμ hν Φ₀ Ψ₀ Φ₁ Ψ₁)
     lpSectionExternalProductBlock_eq_arrowCongr hRA hRB hK x y x' y').trans ?_
   simp
 
@@ -168,8 +168,8 @@ def lpSectionExternalProductBlockCokerEquiv :
   externalProductBlockCokerEquiv hA hAd hB hBd hb hc hAπ hBρ
     (Φ₀.isUnitary_lpSectionRepresentation hμ) (Φ₁.isUnitary_lpSectionRepresentation hμ)
     (Ψ₀.isUnitary_lpSectionRepresentation hν) (Ψ₁.isUnitary_lpSectionRepresentation hν) _ _
-    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply (hμ := hμ) (hν := hν) Φ₀ Ψ₀ Φ₁ Ψ₁)
-    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply (hμ := hμ) (hν := hν) Φ₁ Ψ₀ Φ₀ Ψ₁)
+    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply hμ hν Φ₀ Ψ₀ Φ₁ Ψ₁)
+    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply hμ hν Φ₁ Ψ₀ Φ₀ Ψ₁)
     lpSectionExternalProductBlock_eq_arrowCongr hRA hRB hK hRK
 
 /-- `HilbertBasis.lpSectionExternalProductBlockCokerEquiv` sends `([v] ⊗ y, x ⊗ [w])`, for
@@ -186,8 +186,8 @@ theorem lpSectionExternalProductBlockCokerEquiv_apply_tmul (v : LpSection 𝕜 F
   refine (externalProductBlockCokerEquiv_apply_tmul hA hAd hB hBd hb hc hAπ hBρ
     (Φ₀.isUnitary_lpSectionRepresentation hμ) (Φ₁.isUnitary_lpSectionRepresentation hμ)
     (Ψ₀.isUnitary_lpSectionRepresentation hν) (Ψ₁.isUnitary_lpSectionRepresentation hν) _ _
-    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply (hμ := hμ) (hν := hν) Φ₀ Ψ₀ Φ₁ Ψ₁)
-    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply (hμ := hμ) (hν := hν) Φ₁ Ψ₀ Φ₀ Ψ₁)
+    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply hμ hν Φ₀ Ψ₀ Φ₁ Ψ₁)
+    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply hμ hν Φ₁ Ψ₀ Φ₀ Ψ₁)
     lpSectionExternalProductBlock_eq_arrowCongr hRA hRB hK hRK v y x w).trans ?_
   simp
 
