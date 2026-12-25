@@ -186,7 +186,8 @@ independent standard Gaussian coordinates, with any coupling across `n`, and let
 probability measure whose resolvent transform `m_μ` solves the Pastur equation of `ν` and `t`.
 Almost surely, for every compact set `K` of the closed upper half-plane that is eventually at
 distance at least `δ > 0` from the spectra of `D n + √t gaussianEnsemble β N (G n)`, the points
-`z + t m_μ(z)`, `z ∈ K`, are eventually at distance at least `δ / 8` from the spectra of `D n`. -/
+`z + t m_μ(z)`, `z ∈ K`, are for every `c < δ` eventually at distance at least `c` from the spectra
+of `D n`. -/
 theorem ae_forall_eventually_le_norm_eigenvalues_sub_add_mul_resolventTransform
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
     (hD : ∀ n, (D n).IsHermitian)
@@ -196,17 +197,16 @@ theorem ae_forall_eventually_le_norm_eigenvalues_sub_add_mul_resolventTransform
     ∀ᵐ ω ∂P, ∀ K : Set ℂ, IsCompact K → (∀ z ∈ K, 0 ≤ z.im) → ∀ δ > 0,
       (∀ᶠ n in atTop, ∀ z ∈ K, ∀ j, δ ≤ ‖((isHermitian_add_smul_gaussianEnsemble (hD n) β √(t : ℝ)
         (G n ω)).eigenvalues j : ℂ) - z‖) →
-      ∀ᶠ n in atTop, ∀ z ∈ K, ∀ j,
-        δ / 8 ≤ ‖((hD n).eigenvalues j : ℂ) - (z + t * resolventTransform (μ : Measure ℝ) z)‖ := by
+      ∀ c < δ, ∀ᶠ n in atTop, ∀ z ∈ K, ∀ j,
+        c ≤ ‖((hD n).eigenvalues j : ℂ) - (z + t * resolventTransform (μ : Measure ℝ) z)‖ := by
   obtain ⟨S, hS, hSc, hSd⟩ := Complex.exists_countable_subset_closure_eq_setOfPred_le_im 0
   filter_upwards [ae_tendsto_spectralMeasure_add_smul_gaussianEnsemble (β := β) hG hD hν hμ,
     (ae_ball_iff hSc).2 fun z hz ↦ ae_forall_eventually_inv_norm_eigenvalues_sub_le (β := β) hG hD
       hν (hS hz) (hμ z (hS hz))]
-    with ω hω hωS K hK hKim δ hδ hsep
+    with ω hω hωS K hK hKim δ hδ hsep c hc
   have hH (n : ℕ) := isHermitian_add_smul_gaussianEnsemble (hD n) β √(t : ℝ) (G n ω)
-  refine eventually_forall_le_norm_eigenvalues_sub (S := S) hH hD hK
-    (fun z hz ↦ hSd.ge (hKim z hz)) (fun z hz ↦ ?_) hsep (fun z hz ↦ .of_forall fun n j h ↦ ?_) hωS
-    (by linarith)
+  refine eventually_forall_le_norm_eigenvalues_sub (S := S) hH hD hK (fun z hz ↦ hSd.ge (hKim z hz))
+    (fun z hz ↦ ?_) hsep (fun z hz ↦ .of_forall fun n j h ↦ ?_) hωS hc
   · exact continuousAt_add_mul_resolventTransform hH hω hδ (hsep.mono fun n hn ↦ hn z hz) t
   · -- The shifted parameter lies in the upper half-plane, so it is not a real eigenvalue.
     refine ((hS hz).trans_le (hμ z (hS hz)).im_le_im_add_mul).ne' ?_
@@ -244,8 +244,8 @@ theorem ae_forall_tendstoUniformlyOn_star_dotProduct_inv_add_smul_gaussianEnsemb
     with ω hω hωsep hωS K hK hKim δ hδ hsep
   have hH (n : ℕ) := isHermitian_add_smul_gaussianEnsemble (hD n) β √(t : ℝ) (G n ω)
   refine tendstoUniformlyOn_star_dotProduct_inv_sub_smul_one_sub_inv_sub_smul_one_mulVec (S := S) hH
-    hD hK (fun z hz ↦ hSd.ge (hKim z hz)) (fun z hz ↦ ?_) hδ (by positivity) hsep
-    (hωsep K hK hKim δ hδ hsep) hu hv hωS
+    hD hK (fun z hz ↦ hSd.ge (hKim z hz)) (fun z hz ↦ ?_) hδ (half_pos hδ) hsep
+    (hωsep K hK hKim δ hδ hsep _ (half_lt_self hδ)) hu hv hωS
   exact continuousAt_add_mul_resolventTransform hH hω hδ (hsep.mono fun n hn ↦ hn z hz) t
 
 /-- **The deterministic equivalent on the upper half-plane.** Under the assumptions of
@@ -281,10 +281,11 @@ theorem ae_tendstoLocallyUniformlyOn_star_dotProduct_inv_add_smul_gaussianEnsemb
 `TauCeti.Probability.ae_forall_tendstoUniformlyOn_star_dotProduct_inv_add_smul_gaussianEnsemble_sub`
 the following holds almost surely, for every compact set `K` of real numbers, for instance a compact
 interval, that is eventually at distance at least `δ > 0` from the spectra of
-`D n + √t gaussianEnsemble β N (G n)`. Eventually `x + t m_μ(x)` is at distance at least `δ / 8`
-from the spectrum of `D n` for every `x ∈ K`, and the sesquilinear forms at `u n`, `v n` of the
-difference of the two resolvents tend to `0` uniformly on `K`. The distance of `K` from the support
-of the limiting law `μ` need not be assumed, since it is at least `δ` by weak convergence. -/
+`D n + √t gaussianEnsemble β N (G n)`. For every `c < δ`, eventually `x + t m_μ(x)` is at distance
+at least `c` from the spectrum of `D n` for every `x ∈ K`, and the sesquilinear forms at `u n`,
+`v n` of the difference of the two resolvents tend to `0` uniformly on `K`. The distance of `K` from
+the support of the limiting law `μ` need not be assumed, since it is at least `δ` by weak
+convergence. -/
 theorem ae_forall_tendstoUniformlyOn_ofReal_star_dotProduct_inv_add_smul_gaussianEnsemble_sub
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
     (hD : ∀ n, (D n).IsHermitian)
@@ -296,7 +297,7 @@ theorem ae_forall_tendstoUniformlyOn_ofReal_star_dotProduct_inv_add_smul_gaussia
     ∀ᵐ ω ∂P, ∀ K : Set ℝ, IsCompact K → ∀ δ > 0,
       (∀ᶠ n in atTop, ∀ x ∈ K, ∀ j, δ ≤ |(isHermitian_add_smul_gaussianEnsemble (hD n) β √(t : ℝ)
         (G n ω)).eigenvalues j - x|) →
-      (∀ᶠ n in atTop, ∀ x ∈ K, ∀ j, δ / 8 ≤
+      (∀ c < δ, ∀ᶠ n in atTop, ∀ x ∈ K, ∀ j, c ≤
         ‖((hD n).eigenvalues j : ℂ) - (x + t * resolventTransform (μ : Measure ℝ) (x : ℂ))‖) ∧
       TendstoUniformlyOn (fun (n : ℕ) (x : ℝ) ↦ star (u n) ⬝ᵥ
         ((D n + √(t : ℝ) • gaussianEnsemble β (n + 1) (G n ω) - (x : ℂ) • 1)⁻¹ -
@@ -317,7 +318,8 @@ theorem ae_forall_tendstoUniformlyOn_ofReal_star_dotProduct_inv_add_smul_gaussia
     rintro _ ⟨x, hx, rfl⟩ j
     rw [← Complex.ofReal_sub, Complex.norm_real]
     exact hn x hx j
-  refine ⟨(h₁ _ hK' him δ hδ hsep').mono fun n hn x hx ↦ hn x (Set.mem_image_of_mem _ hx), ?_⟩
+  refine ⟨fun c hc ↦ (h₁ _ hK' him δ hδ hsep' c hc).mono fun n hn x hx ↦
+    hn x (Set.mem_image_of_mem _ hx), ?_⟩
   exact ((h₂ _ hK' him δ hδ hsep').comp ((↑) : ℝ → ℂ)).mono (Set.subset_preimage_image _ K)
 
 end TauCeti.Probability
