@@ -82,12 +82,9 @@ theorem mem_relNefCone_iff {α : RelRealNumericalClasses f} :
 over `S`. -/
 theorem mem_relNefCone_iff_forall_degree_nonneg {α : RelRealNumericalClasses f} :
     α ∈ relNefCone f ↔ ∀ γ : RelCurve f, 0 ≤ γ.degree α := by
-  refine mem_relNefCone_iff.trans ⟨fun h γ ↦ ?_, fun h z hz ↦ ?_⟩
-  · rw [← relCurvePairing_relCurveClass]
-    exact h _ (relCurveClass_mem_relCurveCone γ)
-  · obtain ⟨c, hc, rfl⟩ := mem_relCurveCone_iff.mp hz
-    rw [rightNumericalPairing_mk, relCyclePairing_eq_sum]
-    exact Finset.sum_nonneg fun γ _ ↦ mul_nonneg (hc γ) (h γ)
+  rw [relNefCone, relCurveCone_eq_hull, PointedCone.dual_hull]
+  simp only [PointedCone.mem_dual, Set.forall_mem_range, LinearMap.flip_apply,
+    relCurvePairing_relCurveClass]
 
 /-! ### Classes of line bundles -/
 
@@ -193,6 +190,7 @@ theorem relRealNumericalPullback_mem_relNefCone_iff [Surjective g]
 
 /-- For a surjective morphism `g` over `S`, the relative nef cone of `X` is the preimage under `g^*`
 of the relative nef cone of `X'`. -/
+@[simp]
 theorem comap_relRealNumericalPullback_relNefCone [Surjective g] :
     (relNefCone f').comap (relRealNumericalPullback f f' g hg) = relNefCone f := by
   ext α

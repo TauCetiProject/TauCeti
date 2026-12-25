@@ -375,10 +375,11 @@ theorem exists_relCurvePushforward_relCurveClass_eq_nsmul [Surjective g] (γ : R
 
 /-- **Pushforward along a surjection maps the cone of curves onto the cone of curves**:
 `g_* NE(X'/S) = NE(X/S)`. -/
+@[simp]
 theorem map_relCurvePushforward_relCurveCone [Surjective g] :
     (relCurveCone f').map (relCurvePushforward g hg) = relCurveCone f := by
   refine le_antisymm (Submodule.map_le_iff_le_comap.mpr fun z hz ↦
-    relCurvePushforward_mem_relCurveCone g hg hz) fun z hz ↦ ?_
+    relCurvePushforward_mem_relCurveCone g hg hz) ?_
   have hmem (γ : RelCurve f) :
       relCurveClass γ ∈ (relCurveCone f').map (relCurvePushforward g hg) := by
     obtain ⟨γ', n, hn, h⟩ := exists_relCurvePushforward_relCurveClass_eq_nsmul g hg γ
@@ -386,9 +387,8 @@ theorem map_relCurvePushforward_relCurveCone [Surjective g] :
       (relCurveCone f').smul_mem (inv_nonneg.mpr n.cast_nonneg)
         (relCurveClass_mem_relCurveCone γ'), ?_⟩
     rw [map_smul, h, ← Nat.cast_smul_eq_nsmul ℝ, inv_smul_smul₀ (by exact_mod_cast hn.ne')]
-  obtain ⟨c, hc, rfl⟩ := mem_relCurveCone_iff.mp hz
-  rw [relCycleClass_apply]
-  exact Submodule.sum_mem _ fun γ _ ↦ PointedCone.smul_mem _ (hc γ) (hmem γ)
+  rw [relCurveCone_eq_hull f]
+  exact Submodule.span_le.mpr (Set.range_subset_iff.mpr hmem)
 
 /-- Pushforward `g_* : N₁(X'/S) ⟶ N₁(X/S)` along a surjection is surjective. -/
 theorem relCurvePushforward_surjective [Surjective g] :
