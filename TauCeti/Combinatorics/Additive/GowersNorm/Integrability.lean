@@ -8,11 +8,9 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Combinatorics.Additive.GowersNorm.DiscreteCube
-import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
-import TauCeti.MeasureTheory.Measure.PiWithDensity
 
 /-!
 # Integrability of products over the discrete cube
@@ -116,19 +114,8 @@ theorem quasiMeasurePreserving_select (μ : ∀ i, Measure (X i)) [∀ i, SigmaF
     (ω : ι → Bool) :
     QuasiMeasurePreserving (fun x : (∀ i, X i) × (∀ i, X i) ↦ select ω x.1 x.2)
       ((Measure.pi μ).prod (Measure.pi μ)) (Measure.pi μ) := by
-  rcases eq_zero_or_neZero (Measure.pi μ) with h | h
-  · rw [h]
-    exact ⟨(measurable_select ω).aemeasurable, by simp⟩
-  have hne (i : ι) : NeZero (μ i) := ⟨fun hi ↦ NeZero.ne (Measure.pi μ) <|
-    Measure.measure_univ_eq_zero.1 <| by
-      rw [Measure.pi_univ, Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])]⟩
-  -- Replace each factor by an equivalent probability measure.
-  have h₁ : Measure.pi μ ≪ Measure.pi fun i ↦ (μ i).toFinite :=
-    .pi fun i ↦ absolutelyContinuous_toFinite (μ i)
-  have h₂ : Measure.pi (fun i ↦ (μ i).toFinite) ≪ Measure.pi μ :=
-    .pi fun i ↦ toFinite_absolutelyContinuous (μ i)
-  exact (measurePreserving_select (fun i ↦ (μ i).toFinite) ω).quasiMeasurePreserving.mono
-    (h₁.prod h₁) h₂
+  simp_rw [select_eq_piecewise]
+  exact quasiMeasurePreserving_piecewise μ {i | ω i = true}
 
 end Select
 
