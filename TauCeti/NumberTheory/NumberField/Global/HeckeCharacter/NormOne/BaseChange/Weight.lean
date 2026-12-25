@@ -8,7 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
-import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Conductor
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.InfinityType
 
 /-!
 # The base change of a character with a weight at the infinite ideles
@@ -55,22 +56,24 @@ theorem coe_ofNormOneHom_mk_ofInfiniteIdele {μ : InfinitePlace E → ℤ}
     ((ofNormOneHom (circleNormOneAutomorphicCharacter ν hprin)
         (QuotientGroup.mk (IdeleGroup.ofInfiniteIdele (𝓞 E) E x)) : ℂˣ) : ℂ) =
       ∏ w, (Φ.infiniteAdeleToComplex w x / ‖Φ.infiniteAdeleToComplex w x‖) ^ (2 * μ w) := by
-  have hdiv : (ideleDivConj (IdeleGroup.ofInfiniteIdele (𝓞 E) E x)).val =
-      IdeleGroup.ofInfiniteIdele (𝓞 E) E (x / star x) := by
-    rw [coe_ideleDivConj_apply, ← ofInfiniteIdele_star, ← map_div]
-  rw [ofNormOneHom_apply_mk, coe_circleNormOneAutomorphicCharacter_apply,
-    h _ (by rw [hdiv, IdeleGroup.toFiniteIdele_ofInfiniteIdele]),
-    coe_normOneWeightCharacter_apply]
+  rw [ofNormOneHom_apply, ofNormOne_apply_mk_of_toFiniteIdele_eq_one _
+    (coe_circleNormOneAutomorphicCharacter_apply_of_toFiniteIdele_eq_one h hprin) _
+    (IdeleGroup.toFiniteIdele_ofInfiniteIdele (𝓞 E) E x)]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
-  have hc := InfinitePlace.extensionEmbedding_ideleInfiniteCoord_ideleDivConj w
-    (IdeleGroup.ofInfiniteIdele (𝓞 E) E x)
-  rw [zpow_mul, zpow_ofNat, infiniteAdeleToComplex_apply]
-  congr 1
-  simp only [InfinitePlace.coe_ideleInfiniteCoord, IdeleGroup.coe_ofInfiniteIdele] at hc ⊢
-  rw [Φ.completionEmbedding_def]
+  simp only [InfinitePlace.coe_ideleInfiniteCoord, IdeleGroup.coe_ofInfiniteIdele,
+    infiniteAdeleToComplex_apply, Φ.completionEmbedding_def, weightToDefault_apply]
   split_ifs
-  · exact hc
-  · rw [RingHom.comp_apply, RingHom.comp_apply, hc, map_pow, map_div₀, Complex.conj_ofReal,
-      RCLike.norm_conj]
+  · rfl
+  · -- at a place outside `Φ`, conjugation inverts the unit `z / |z|`
+    set z := InfinitePlace.Completion.extensionEmbedding w ((x : InfiniteAdeleRing E) w)
+    have hxw : (x : InfiniteAdeleRing E) w ≠ 0 := fun h ↦ by
+      simpa [h] using congrArg (· w) x.mul_inv
+    have hz : z ≠ 0 := (map_ne_zero _).2 hxw
+    have hu : ‖z / (‖z‖ : ℂ)‖ = 1 := by
+      rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (norm_nonneg _),
+        div_self (norm_ne_zero_iff.2 hz)]
+    have key : starRingEnd ℂ z / (‖starRingEnd ℂ z‖ : ℂ) = (z / (‖z‖ : ℂ))⁻¹ := by
+      rw [Complex.inv_eq_conj hu, map_div₀, Complex.conj_ofReal, Complex.norm_conj]
+    rw [RingHom.comp_apply, key, inv_zpow, mul_neg, zpow_neg]
 
 end TauCeti.CMType

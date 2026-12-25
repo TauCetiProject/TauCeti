@@ -23,7 +23,7 @@ term and the standard row datum, for the line factor `λ_fin` of `ν` at `P` and
 The tame Gauss sum of `TauCeti.IsotropicSplitting.exists_lineTerm_planeDatum_eq` is computed with
 the tame reduction of `ν`
 (`CMType.HasWeightTamePart.exists_ker_piIntegersResidue_eq_span_and_inv_piCoprod_primitive`):
-the primitivity of the integral character of `ν` on `𝒪_P`
+the primitivity of the inverse of `∏_{v ∈ P} ψ_v` on the product of the residue fields
 (`MulChar.exists_isUnit_one_add_mul_and_inv_piCoprod_ne_one`), and the shift by `conj(ϖ_P)` turns
 its character value into the line factor
 (`TauCeti.GlobalNumberFields.HeckeCharacter.lineFiniteFactor_mul_star_extendByOneUnits`).
@@ -79,8 +79,11 @@ open scoped Classical in
 /-- **The coefficient of the terms along a line on the plane datum.** Let `P` contain no place
 together with its conjugate, `c` be a family `ϖ_P` of units at `P` extended by `1` off `P`, and
 `B` hold exactly when `κ⁻¹ x κ conj(c)⁻¹` is integral outside `P ∪ conj P`. At the finite adele
-`x κ conj(c)⁻¹`, the coefficient of the terms along a line on the plane datum of `ν`, with
-constant `γ`, is `d γ λ_fin(x)` for the line factor `λ_fin` of `ν` at `P`. -/
+`x κ conj(c)⁻¹`, for arbitrary constants `d` and `γ`, the coefficient of the terms along a line
+on the plane datum of `ν` is the product of `d` if `B` holds and `0` otherwise, the inverse
+integral character of `ν` at the components at `P`, and `γ` times the integral character at the
+components at `P` of `ϖ_P` times the conjugate. This product is `d γ λ_fin(x)`, for the line
+factor `λ_fin` of `ν` at `P`. -/
 theorem ite_mul_invExtend_mul_dite_eq_lineFiniteFactor
     (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) (hS : ∀ v ∈ P, v.conjPlace ∉ P)
     (ϖP : (∀ v : (P : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E)ˣ)

@@ -364,7 +364,7 @@ include hθ hΨ hemb_meas hemb hχ hu hv in
 /-- **The cone identity.** Let `Λ` read the values of the mixed model on the line `emb`:
 `slice(emb a) = Λ(Φ⁻¹(λ a))`. For `r > 0`, the integral over `G(t) × Kc × E_∞ˣ` of the theta kernel
 of `Λ(y)(χ(k) ω(u(k)) v)` times `∏_w (y_w / |y_w|)^{2 μ_w} (∏_w |y_w|²)^r` is `(∏_w λ_w²)^r` times
-the integral over `K × (Φ → ℂˣ)` of the theta integrals of the cone integrand. -/
+the integral over `Kc × (InfinitePlace E → ℂˣ)` of the theta integrals of the cone integrand. -/
 theorem integral_pairTheta_mul_eq_mul_integral_localThetaIntegral_coneIntegrand
     (Λ : (InfiniteAdeleRing E)ˣ →
       Fock.FockSpace ε' →L[ℂ] Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s)))

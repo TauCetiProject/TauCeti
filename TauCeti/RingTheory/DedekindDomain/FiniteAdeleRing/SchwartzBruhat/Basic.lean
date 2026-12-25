@@ -127,6 +127,18 @@ theorem _root_.Matrix.mulVec_mem_integralBox {m : Type*} [Finite m] [Fintype ι]
   rw [← Matrix.mulVec_smul]
   exact Matrix.mulVec_apply_mem hM hx i
 
+/-- A matrix `M` with entries in the integral finite adeles and with an integral left inverse `N`
+keeps the vectors integral at `S` in both directions: `M x` is integral at `S` exactly when `x`
+is. -/
+theorem _root_.Matrix.mulVec_mem_integralBox_iff_of_mul_eq_one {m : Type*} [Fintype ι]
+    [DecidableEq ι] [Fintype m] {M : Matrix m ι (FiniteAdeleRing R K)}
+    {N : Matrix ι m (FiniteAdeleRing R K)} (hM : ∀ i j, M i j ∈ integralAdeles R K)
+    (hN : ∀ i j, N i j ∈ integralAdeles R K) (hNM : N * M = 1) {S : Set (HeightOneSpectrum R)}
+    {x : ι → FiniteAdeleRing R K} :
+    M.mulVec x ∈ integralBox S ↔ x ∈ integralBox S :=
+  ⟨fun h ↦ by simpa [Matrix.mulVec_mulVec, hNM] using Matrix.mulVec_mem_integralBox hN h,
+    Matrix.mulVec_mem_integralBox hM⟩
+
 open Matrix in
 /-- `g ∈ GL_ι(Ô)` preserves the box `B_S` in both directions. -/
 theorem _root_.Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff [Fintype ι]
@@ -137,9 +149,8 @@ theorem _root_.Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff [Fintype
   have hM (M : Matrix ι ι (integralAdeles R K)) (i j : ι) :
       M.map (integralAdeles R K).val.toRingHom i j ∈ integralAdeles R K :=
     (M i j).property
-  refine ⟨fun h ↦ ?_, Matrix.mulVec_mem_integralBox (hM _)⟩
-  rw [← GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec (integralAdeles R K).val.toRingHom g x]
-  exact Matrix.mulVec_mem_integralBox (hM _) h
+  exact Matrix.mulVec_mem_integralBox_iff_of_mul_eq_one (hM _) (hM _)
+    (GeneralLinearGroup.coe_map_inv_mul_map (f := (integralAdeles R K).val.toRingHom) g)
 
 open Matrix in
 /-- For `g ∈ GL_ι(Ô)`, the indicator of `B_S` at `g x` is the indicator of `B_S` of `f ∘ g` at
@@ -682,24 +693,5 @@ theorem isSchwartzBruhatAbove_scaledIntegralBox [Finite ι]
   · rw [← projectPlaces_smul, hB.project_eq]
   · rw [support_comp_inv_smul, image_smul_comm _ _ _ (projectPlaces_smul S t)]
     exact hB.isCompact_image_support.smul t
-
-end IsDedekindDomain.FiniteAdeleRing
-
-namespace IsDedekindDomain.FiniteAdeleRing
-
-variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
-  [IsFractionRing R K]
-
-/-- A matrix `M` with entries in the integral finite adeles and with an integral left inverse `N`
-keeps the vectors integral at `S` in both directions: `M x` is integral at `S` exactly when `x`
-is. -/
-theorem _root_.Matrix.mulVec_mem_integralBox_iff_of_mul_eq_one {ι m : Type*} [Fintype ι]
-    [DecidableEq ι] [Fintype m] {M : Matrix m ι (FiniteAdeleRing R K)}
-    {N : Matrix ι m (FiniteAdeleRing R K)} (hM : ∀ i j, M i j ∈ integralAdeles R K)
-    (hN : ∀ i j, N i j ∈ integralAdeles R K) (hNM : N * M = 1) {S : Set (HeightOneSpectrum R)}
-    {x : ι → FiniteAdeleRing R K} :
-    M.mulVec x ∈ integralBox S ↔ x ∈ integralBox S :=
-  ⟨fun h ↦ by simpa [Matrix.mulVec_mulVec, hNM] using Matrix.mulVec_mem_integralBox hN h,
-    Matrix.mulVec_mem_integralBox hM⟩
 
 end IsDedekindDomain.FiniteAdeleRing
