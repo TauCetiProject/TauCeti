@@ -23,6 +23,8 @@ and inherits limits from it.
 
 * `CategoryTheory.IsCardinalAccessibleCategory.hasLimitsOfSize`: a `κ`-accessible category with
   all small colimits, in particular a locally `κ`-presentable category, has all small limits.
+* `CategoryTheory.IsAccessibleCategory.hasLimitsOfSize`: the same for an accessible category with
+  all small colimits, without a choice of `κ`.
 * `CategoryTheory.hasLimitsOfSize_of_isLocallyPresentable`: the same for a locally presentable
   category, as an instance.
 
@@ -50,6 +52,12 @@ theorem IsCardinalAccessibleCategory.hasLimitsOfSize (κ : Cardinal.{w}) [Fact �
   Functor.IsDense.hasLimitsOfSize
     ((equivSmallModel.{w} (isCardinalPresentable C κ).FullSubcategory).inverse ⋙
       (isCardinalPresentable C κ).ι)
+
+/-- An accessible category with all small colimits has all small limits. -/
+theorem IsAccessibleCategory.hasLimitsOfSize (C : Type u) [Category.{v} C]
+    [IsAccessibleCategory.{w} C] [HasColimitsOfSize.{w, w} C] : HasLimitsOfSize.{w, w} C := by
+  obtain ⟨κ, _, _⟩ := IsAccessibleCategory.exists_cardinal.{w} C
+  exact IsCardinalAccessibleCategory.hasLimitsOfSize κ
 
 /-- A locally presentable category has all small limits. -/
 instance hasLimitsOfSize_of_isLocallyPresentable [IsLocallyPresentable.{w} C] :
