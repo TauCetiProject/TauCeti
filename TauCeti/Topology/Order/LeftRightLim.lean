@@ -40,6 +40,9 @@ function at its jump, when the jump time is not isolated on the left.
   constant.
 * `TauCeti.leftLim_ite_le`: the left limit of a step function at its jump is the value before it.
 * `TauCeti.leftLim_congr`: the strict left limit at `t` reads the function on `(-∞, t]` only.
+* `TauCeti.leftLim_congr_of_lt`: when it is a limit, it reads the function on `(-∞, t)` only.
+* `CovBy.tendsto_coe_Iio_atTop`: if `t` covers `s`, every function tends to its value at `s` along
+  the points strictly before `t`.
 * `TauCeti.leftLim_le_of_forall_le` and `TauCeti.upperBounds_image_Iic_subset_leftLim`: upper bounds
   on `(-∞, t]` or `(-∞, T]` are preserved by `Function.leftLim` in any preorder with closed lower
   rays.
@@ -50,6 +53,14 @@ public section
 open Filter Topology Function
 
 variable {α β γ : Type*}
+
+/-- If `t` covers `s`, then `s` is the greatest point strictly before `t`, so every function tends
+to its value at `s` along the points strictly before `t`. -/
+theorem CovBy.tendsto_coe_Iio_atTop [LinearOrder α] [TopologicalSpace β] {s t : α} (h : s ⋖ t)
+    (f : α → β) : Tendsto (fun x : Set.Iio t ↦ f x) atTop (𝓝 (f s)) := by
+  have hs : IsTop (⟨s, h.lt⟩ : Set.Iio t) := fun x ↦ h.le_of_lt x.property
+  rw [atTop_eq_pure_of_isTop hs]
+  exact tendsto_pure_nhds (fun x : Set.Iio t ↦ f x) _
 
 namespace OrderIso
 
@@ -187,6 +198,20 @@ theorem leftLim_congr {X Y : Type*} [LinearOrder X] [TopologicalSpace Y] {f g : 
   have hft : f t = g t := h (mem_Iic.2 le_rfl)
   simp only [leftLim, Tendsto, limUnder]
   split_ifs <;> simp_all
+
+/-- At a point `t` which is not isolated on the left, two functions which agree strictly before `t`
+and have a limit from the left at `t` have the same strict left limit at `t`. No separation
+hypothesis is needed on the target. -/
+theorem leftLim_congr_of_lt {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+    [TopologicalSpace Y] {f g : X → Y} {t : X} [ht : (𝓝[<] t).NeBot]
+    (hf : ∃ l, Tendsto f (𝓝[<] t) (𝓝 l)) (h : EqOn f g (Iio t)) : f.leftLim t = g.leftLim t := by
+  have hmap : map f (𝓝[<] t) = map g (𝓝[<] t) :=
+    map_congr (eventuallyEq_of_mem self_mem_nhdsWithin h)
+  have hg : ∃ l, Tendsto g (𝓝[<] t) (𝓝 l) := by simpa only [Tendsto, hmap] using hf
+  -- `Function.leftLim` is defined through the order topology `Preorder.topology X`.
+  rw [‹OrderTopology X›.topology_eq_generate_intervals] at ht hf hg hmap
+  simp only [leftLim, neBot_iff.1 ht, hf, hg, not_true_eq_false, or_self, ↓reduceIte, limUnder,
+    hmap]
 
 /-- An upper bound on `g` over `(-∞, t]` is preserved by its strict left limit at `t`, in any
 preorder with closed lower rays. No càdlàg hypothesis is required. -/

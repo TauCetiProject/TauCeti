@@ -39,9 +39,11 @@ adapted process in discrete time.
 
 * `MeasureTheory.tendsto_coe_Iio_leftLimProcess`, `MeasureTheory.leftLimProcess_eq_of_tendsto`:
   `X₋ t` is the limit of `X s` along the times `s < t`.
-* `MeasureTheory.leftLimProcess_nat`: `X₋ n = X (n - 1)` on `ℕ`.
-* `MeasureTheory.leftLimProcess_mem_of_isClosed`: `X₋ t` belongs to every closed set which contains
-  the path strictly before `t`.
+* `MeasureTheory.leftLimProcess_eq_pred`: `X₋ t = X (Order.pred t)` in discrete time, and in
+  particular `X₋ n = X (n - 1)` on `ℕ` (`MeasureTheory.leftLimProcess_nat`).
+* `MeasureTheory.leftLimProcess_mem_of_isClosed`: if `t` is not the least time and the path has a
+  left limit at `t`, then `X₋ t` belongs to every closed set which contains the path strictly before
+  `t`.
 * `MeasureTheory.StronglyAdapted.isStronglyPredictable_leftLimProcess`: the left-limit process of a
   strongly adapted process whose paths have left limits is predictable.
 
@@ -103,12 +105,18 @@ theorem leftLimProcess_of_isMin (ht : IsMin t) (X : ι → Ω → E) : leftLimPr
 theorem leftLimProcess_bot [OrderBot ι] (X : ι → Ω → E) : leftLimProcess X ⊥ = X ⊥ :=
   leftLimProcess_of_isMin isMin_bot X
 
-/-- In discrete time, the left-limit process at time `n` is the process at time `n - 1`. -/
+/-- In discrete time, that is when every time but the least one has an immediate predecessor, the
+left-limit process at time `t` is the process at the predecessor of `t`. -/
+theorem leftLimProcess_eq_pred [PredOrder ι] (X : ι → Ω → E) (t : ι) :
+    leftLimProcess X t = X (Order.pred t) := by
+  by_cases ht : IsMin t
+  · rw [leftLimProcess_of_isMin ht, ht.pred_eq]
+  · exact leftLimProcess_of_covBy (Order.pred_covBy_of_not_isMin ht) X
+
+/-- On `ℕ`, the left-limit process at time `n` is the process at time `n - 1`. -/
 @[simp]
 theorem leftLimProcess_nat (X : ℕ → Ω → E) (n : ℕ) : leftLimProcess X n = X (n - 1) := by
-  cases n with
-  | zero => exact leftLimProcess_bot X
-  | succ n => exact leftLimProcess_of_covBy (Order.covBy_add_one n) X
+  rw [leftLimProcess_eq_pred, Order.pred_eq_sub_one]
 
 /-- The value of the left-limit process at time `t` depends only on the path up to time `t`. -/
 theorem leftLimProcess_congr {Y : ι → Ω → E} {ω' : Ω} (h : ∀ s ≤ t, X s ω = Y s ω') :
@@ -152,9 +160,7 @@ theorem tendsto_coe_Iio_leftLimProcess (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t
   by_cases hcov : ∃ s, s ⋖ t
   · obtain ⟨s, hs⟩ := hcov
     rw [leftLimProcess_of_covBy hs]
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop (⟨s, hs.lt⟩ : Iio t)] with u hu
-    rw [le_antisymm (hs.le_of_lt u.property) hu]
+    exact hs.tendsto_coe_Iio_atTop (X · ω)
   · rw [leftLimProcess_of_not_covBy (not_exists.1 hcov)]
     exact (tendsto_comp_coe_Iio_atTop (not_exists.1 hcov)).2 (tendsto_leftLim_of_tendsto hX)
 
@@ -188,22 +194,28 @@ theorem leftLimProcess_eq_self [T2Space E] (hX : ContinuousWithinAt (X · ω) (I
 
 /-- At a time `t` which is not the least one, two paths which agree strictly before `t` and have a
 left limit at `t` have the same left value at `t`. -/
-theorem leftLimProcess_congr_of_lt [T2Space E] {Y : ι → Ω → E} {ω' : Ω} (ht : ¬ IsMin t)
+theorem leftLimProcess_congr_of_lt {Y : ι → Ω → E} {ω' : Ω} (ht : ¬ IsMin t)
     (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) (h : ∀ s < t, X s ω = Y s ω') :
-    leftLimProcess X t ω = leftLimProcess Y t ω' :=
-  (leftLimProcess_eq_of_tendsto ht
-    ((tendsto_coe_Iio_leftLimProcess hX).congr fun s ↦ h s s.property)).symm
+    leftLimProcess X t ω = leftLimProcess Y t ω' := by
+  by_cases hcov : ∃ s, s ⋖ t
+  · obtain ⟨s, hs⟩ := hcov
+    simpa only [leftLimProcess_of_covBy hs] using h s hs.lt
+  · have : (𝓝[<] t).NeBot := neBot_iff.2 fun hbot ↦
+      (nhdsLT_eq_bot_iff.1 hbot).elim (fun hb ↦ ht hb.isMin) hcov
+    rw [leftLimProcess_of_not_covBy (not_exists.1 hcov),
+      leftLimProcess_of_not_covBy (not_exists.1 hcov), TauCeti.leftLim_congr_of_lt hX h]
 
-/-- At a time `t` which is not the least one, the left-limit process belongs to every closed set
-containing the path strictly before `t`. -/
+/-- At a time `t` which is not the least one and where the path has a left limit, the left-limit
+process belongs to every closed set containing the path strictly before `t`. -/
 theorem leftLimProcess_mem_of_isClosed {A : Set E} (hA : IsClosed A) (ht : ¬ IsMin t)
     (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) (h : ∀ s < t, X s ω ∈ A) :
     leftLimProcess X t ω ∈ A := by
   have : Nonempty (Iio t) := nonempty_subtype.2 (not_isMin_iff.1 ht)
   exact hA.mem_of_tendsto (tendsto_coe_Iio_leftLimProcess hX) (.of_forall fun s ↦ h s s.property)
 
-/-- For a path vanishing at the bottom time, the extended norm of the left-limit process at `t` is
-at most the supremum of the extended norm of the path strictly before `t`. -/
+/-- For a path vanishing at the bottom time and with a left limit at `t`, the extended norm of the
+left-limit process at `t` is at most the supremum of the extended norm of the path strictly before
+`t`. -/
 theorem eNorm_leftLimProcess_le_iSup {E : Type*} [TopologicalSpace E] [ESeminormedAddMonoid E]
     [OrderBot ι] {X : ι → Ω → E} (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) (h0 : X ⊥ ω = 0) :
     ‖leftLimProcess X t ω‖ₑ ≤ ⨆ (s) (_ : s < t), ‖X s ω‖ₑ := by
