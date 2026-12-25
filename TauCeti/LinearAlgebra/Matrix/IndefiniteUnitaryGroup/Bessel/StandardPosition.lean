@@ -41,6 +41,7 @@ the unipotent Bessel group and `h ∈ U(κ)`, `u ι(h) - 1` lowers the standard 
   position, and carrying every position of norm `-1` to it (via Witt's theorem when `star ≠ id`,
   or by direct hyperbolic frame completion whenever `2` is invertible).
 * `TauCeti.splitInclusion_mul_besselFrameMatrix`: `ι(h)` fixes the frame.
+* `TauCeti.splitInclusion_mem_frameFixingSubgroup`: `ι(U(κ))` lies in the subgroup fixing the frame.
 * `TauCeti.lowersFlag_besselFrameMatrix_of_mem_besselU`,
   `TauCeti.sub_one_mul_besselInclusionMatrix_of_mem_besselU`: for `u` in `U`, `u - 1` maps the
   frame and `X₀` into the span of the `e_a`, lowering the frame's flag.
@@ -211,6 +212,12 @@ theorem splitInclusion_mul_besselFrameMatrix (N : R) (h : unitaryGroup κ R) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * besselFrameMatrix = besselFrameMatrix := by
   ext (a | (i | ⟨⟩) | a) b <;> induction b using Fin.lastCases <;>
     simp [Matrix.mul_apply, Matrix.one_apply]
+
+/-- `ι(U(κ))` fixes the Bessel frame. -/
+theorem splitInclusion_mem_frameFixingSubgroup (N : R) (h : unitaryGroup κ R) :
+    splitInclusion ϱ N h ∈ frameFixingSubgroup ϱ (middleGram (κ := κ) N) := by
+  rw [mem_frameFixingSubgroup_iff_mul_frameColumns, ← besselFrameMatrix_eq_submatrix,
+    splitInclusion_mul_besselFrameMatrix]
 
 /- `⌜g⌝` is the matrix of an element `g` of `GL (BesselIndex ϱ κ) R`. -/
 local notation "⌜" g "⌝" =>
