@@ -176,11 +176,11 @@ private theorem sum_quantumInteger_smul (n : ℕ) (u : ℕ → ℕ → P) :
   · rw [sum_range_succ]
     simp
 
-/-- `quantumInteger_smul_quantumDividedPower_succ_smul` for an endomorphism, applied to a vector. -/
+/-- `mul_quantumDividedPower_self` for an endomorphism, applied to a vector. -/
 private theorem smul_dividedPower_succ_apply {n : ℕ} (hn : quantumFactorial Q (n + 1) ≠ 0) (z : P) :
     quantumInteger Q (n + 1) • quantumDividedPower Q F (n + 1) z =
-      F (quantumDividedPower Q F n z) :=
-  quantumInteger_smul_quantumDividedPower_succ_smul hn F z
+      F (quantumDividedPower Q F n z) := by
+  rw [← mul_apply_eq_comp, mul_quantumDividedPower_self F hn, LinearMap.smul_apply]
 
 namespace IsTensorStringRaising
 
@@ -440,7 +440,7 @@ theorem dividedPower_E_dividedPower (h : IsTensorStringRaising Q m p F)
     beta_reduce
     -- `[j + 1] E^(j+1) = E^(j) E`, and `E` maps `F^(i+j+1) w_k` to a multiple of `F^(i+j) w_k`.
     rw [← LinearMap.smul_apply, ← quantumDividedPower_mul_self E hj, mul_apply_eq_comp, ← add_assoc,
-      h.E_dividedPower_succ h' hm hkl hkm hij, map_smul,
+      h.E_dividedPower_succ h' hm hkl hkm (n := i + j) hij, map_smul,
       ih (quantumFactorial_ne_zero_of_le (by omega) hij), smul_smul, smul_smul,
       mul_comm (quantumInteger Q ((j : ℤ) + 1)), quantumBinomial_succ_right_eq,
       mul_comm]
