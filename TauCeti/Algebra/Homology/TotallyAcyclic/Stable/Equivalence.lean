@@ -156,6 +156,14 @@ theorem stableCyclesEquivalenceInverseObjIso_hom (e : (cyclesFunctor A 0).obj P 
         (stableCyclesEquivalence A).unitIso.inv.app ((quotient A).obj P) :=
   (rfl)
 
+/-- The inverse comparison applies the unit and then transports along the chosen
+identification of degree-zero cycles. -/
+theorem stableCyclesEquivalenceInverseObjIso_inv (e : (cyclesFunctor A 0).obj P ≅ X) :
+    (stableCyclesEquivalenceInverseObjIso e).inv =
+      (stableCyclesEquivalence A).unitIso.hom.app ((quotient A).obj P) ≫
+        (stableCyclesEquivalence A).inverse.map ((S).map e.hom) :=
+  (rfl)
+
 /-- In the chosen resolutions the inverse on a stable morphism is the homotopy class
 of the comparison map lifting a representative on degree-zero cycles. -/
 @[reassoc]

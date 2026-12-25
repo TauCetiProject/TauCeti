@@ -127,12 +127,11 @@ theorem stableCyclesEquivalenceInverseCompHomotopyInclusionIso_hom_app
         ((hE).completeResolution ((cyclesFunctor A 0).obj P))
         ((hE).completeResolutionIso ((cyclesFunctor A 0).obj P)).inv) ≫
           eqToHom ((hE).completeResolutionFunctor_obj _).symm) := by
-  have hu : stableCyclesEquivalenceInverseObjIso (P := P) (Iso.refl _) =
-      (stableCyclesEquivalence A).unitIso.symm.app ((quotient A).obj P) := by
-    apply Iso.ext
-    simp only [stableCyclesEquivalenceInverseObjIso_hom, Iso.refl_inv,
-      CategoryTheory.Functor.map_id, Category.id_comp, Iso.app_hom, Iso.symm_hom]
-  rw [hu, Iso.app_inv, Iso.symm_inv, stableCyclesEquivalenceInverseCompHomotopyInclusionIso,
+  -- The cycles category carries the category instance of the full subcategory.
+  erw [stableCyclesEquivalenceInverseObjIso_inv, Iso.refl_hom,
+    (GorensteinProjectiveModuleCat.exactStructure A).projectiveStableFunctor.map_id,
+    (stableCyclesEquivalence A).inverse.map_id, Category.comp_id]
+  rw [stableCyclesEquivalenceInverseCompHomotopyInclusionIso,
     Iso.inverseCompIso_hom_app, Iso.symm_hom, ← Category.assoc]
   -- Naturality here identifies the objects of composite functors with iterated applications.
   erw [(stableCyclesCompResolutionIso A).inv.naturality, Functor.comp_map, Category.assoc,
@@ -247,6 +246,18 @@ theorem mappingConeTriangle_distinguished :
   rw [← (homotopyInclusion A).map_distinguished_iff,
     homotopyInclusion_mapTriangle_obj_mappingConeTriangle]
   exact _root_.HomotopyCategory.mappingCone_triangleh_distinguished f.hom
+
+/-- A triangle is distinguished precisely when it is isomorphic to the mapping-cone
+triangle of a map of totally acyclic complexes. -/
+theorem mem_distTriang_iff (T : Triangle (HomotopyCategory.{v} A)) :
+    T ∈ distTriang (HomotopyCategory A) ↔
+      ∃ (P Q : TotallyAcyclicComplex A) (f : P ⟶ Q), Nonempty (T ≅ mappingConeTriangle f) := by
+  refine ⟨fun hT ↦ ?_, fun ⟨P, Q, f, ⟨e⟩⟩ ↦
+    isomorphic_distinguished _ (mappingConeTriangle_distinguished f) _ e⟩
+  obtain ⟨f, hf⟩ := (quotient A).map_surjective (X := T.obj₁.as) (Y := T.obj₂.as) T.mor₁
+  refine ⟨T.obj₁.as, T.obj₂.as, f, ⟨isoTriangleOfIso₁₂ T _ hT
+    (mappingConeTriangle_distinguished f) (Iso.refl _) (Iso.refl _) ?_⟩⟩
+  simp only [Iso.refl_hom, Category.comp_id, Category.id_comp, mappingConeTriangle_mor₁, hf]
 
 /-- Stable cycles send the mapping-cone triangle to a distinguished triangle for Happel's
 triangulation of the stable category of Gorenstein-projectives. -/
