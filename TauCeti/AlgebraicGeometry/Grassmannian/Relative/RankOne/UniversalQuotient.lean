@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.Sections
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.BasicOpen
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # The universal quotient under the identification of `G(1, E)` with `P(E)`
@@ -122,19 +123,6 @@ private theorem comp_algebraMap_eq_appLE_of_fromSpec (U : X.AffineZariskiSite)
   have h' := Spec.map_injective ((cancel_mono _).1 h)
   exact (congrArg CommRingCat.Hom.hom h').symm
 
-/-- Let `N = A ⊗ M` be a base change of `M` along `f : M → N`. If a linear map `φ` on `N` satisfies
-`φ (f m) = c m 0 • t` for all `m`, then `φ` is the base change of `c` times `t`. -/
-private theorem apply_equiv_eq_liftBaseChange_smul {R A M N P : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Module A N]
-    [IsScalarTower R A N] [AddCommGroup P] [Module A P] {f : M →ₗ[R] N} (hf : IsBaseChange A f)
-    (φ : N →ₗ[A] P) (t : P) (c : M →ₗ[R] Fin 1 → A) (hc : ∀ m, φ (f m) = c m 0 • t)
-    (x : A ⊗[R] M) : φ (hf.equiv x) = c.liftBaseChange A x 0 • t := by
-  induction x with
-  | add x y hx hy => simp only [map_add, hx, hy, Pi.add_apply, add_smul]
-  | tmul a m =>
-    rw [IsBaseChange.equiv_tmul, LinearMap.map_smul, hc, LinearMap.liftBaseChange_tmul,
-      Pi.smul_apply, smul_assoc]
-
 /-- **The isomorphism `P(E) ≅ G(1, E)` classifies the tautological quotient `π^* E ⟶ 𝒪(1)`.** -/
 theorem grassmannianOneIso_inv_eq_grassmannianClassifyingHom :
     (grassmannianOneIso E).inv = Hom.grassmannianClassifyingHom (k := 1)
@@ -176,10 +164,11 @@ theorem grassmannianOneIso_inv_eq_grassmannianClassifyingHom :
     toSubmodule_chartHomEquiv_apply]
   refine (Submodule.mem_map_equiv _).trans ?_
   rw [LinearEquiv.symm_symm, LinearMap.mem_ker, LinearMap.mem_ker, funext_iff, Fin.forall_fin_one]
-  refine (Eq.congr_left (apply_equiv_eq_liftBaseChange_smul _ _
-    (projectiveBundle.tautologicalSectionRes X E U.toOpens e e)
-    (κ'.toLinearMap.compLeft (Fin 1) ∘ₗ ChartAlgebra.universalLinearMap Γ(X, U.toOpens) _)
-    (fun m ↦ ?_) x)).trans
+  let c := κ'.toLinearMap.compLeft (Fin 1) ∘ₗ ChartAlgebra.universalLinearMap Γ(X, U.toOpens) _
+  refine (Eq.congr_left ((IsBaseChange.apply_equiv_eq_liftBaseChange_smul _ _
+    ((LinearMap.proj 0).restrictScalars _ ∘ₗ c)
+    (projectiveBundle.tautologicalSectionRes X E U.toOpens e e) (fun m ↦ ?_) x).trans
+    (congrArg (· • _) (LinearMap.congr_fun (LinearMap.comp_liftBaseChange _ c _) x).symm))).trans
     (projectiveBundle.smul_tautologicalSectionRes_eq_zero_iff X E U.toOpens e _)
   rw [LinearMap.coe_toLinearMapOfCompHom, Hom.appₗ_apply,
     ← projectiveBundle.tautologicalSectionRes_eq_app_pullbackSectionsLE]

@@ -81,6 +81,8 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
   characterizes base changes.
 * `IsBaseChange.bijective_iff_of_comp_eq`: a compatible `S`-linear map out of a base change is
   bijective if and only if its composite with the base-change map is also a base change.
+* `IsBaseChange.apply_equiv_eq_liftBaseChange_smul`: an `S`-linear map on a base change given by
+  `f m ↦ c m • t` is `x ↦ c.liftBaseChange S x • t` under `hf.equiv`.
 * `LinearMap.injective_iff_tensorProduct_mk_injective`: when `f.liftBaseChange S` is injective,
   `f` is injective if and only if the scalar-unit map `M → S ⊗[R] M` is injective.
 * `IsBaseChange.iff_compatibleSMul_of_bijective`: a bijective `R`-linear map to an `S`-module is a
@@ -256,6 +258,18 @@ theorem IsBaseChange.bijective_iff_of_comp_eq {N' : Type*} [AddCommMonoid N'] [M
   have hcomp : φ.restrictScalars R ∘ₗ f = g := LinearMap.ext h
   rw [IsBaseChange.iff_liftBaseChange_bijective, ← hcomp, ← LinearMap.comp_liftBaseChange,
     LinearMap.coe_comp, Function.Bijective.of_comp_iff _ hf.liftBaseChange_bijective]
+
+/-- Let `f : M →ₗ[R] N` exhibit `N` as the base change of `M` along `R → S`. If an `S`-linear map
+`φ` on `N` satisfies `φ (f m) = c m • t` for an `R`-linear map `c : M →ₗ[R] S` and a fixed `t`, then
+under `hf.equiv : S ⊗[R] M ≃ₗ[S] N` it is `x ↦ c.liftBaseChange S x • t`. -/
+theorem IsBaseChange.apply_equiv_eq_liftBaseChange_smul {P : Type*} [AddCommMonoid P] [Module S P]
+    {f : M →ₗ[R] N} (hf : IsBaseChange S f) (φ : N →ₗ[S] P) (c : M →ₗ[R] S) (t : P)
+    (h : ∀ m, φ (f m) = c m • t) (x : S ⊗[R] M) :
+    φ (hf.equiv x) = c.liftBaseChange S x • t := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy, add_smul]
+  | tmul s m =>
+    rw [IsBaseChange.equiv_tmul, map_smul, h, LinearMap.liftBaseChange_tmul, smul_assoc]
 
 /-- If `f` exhibits `N` as the base change of `M` along `R → S`, then the induced `S`-linear map
 `f.liftBaseChange S : S ⊗[R] M →ₗ[S] N` is injective, since it is the equivalence `hf.equiv`. -/
