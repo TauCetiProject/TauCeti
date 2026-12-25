@@ -17,7 +17,8 @@ The essential image of a functor commuting with shifts is stable under shifts
 triangulated subcategory structure on the essential image of a full triangle functor. It is enough
 that an adjoint of the functor commutes with shifts by an additive group. The image of
 the shift closure of a property of objects is the shift closure of the image
-(`CategoryTheory.ObjectProperty.map_shiftClosure`).
+(`CategoryTheory.ObjectProperty.map_shiftClosure`), so the image of a property stable under shifts
+is stable under shifts (`CategoryTheory.ObjectProperty.isStableUnderShift_map`).
 
 ## Main results
 
@@ -27,6 +28,8 @@ the shift closure of a property of objects is the shift closure of the image
   `CategoryTheory.Adjunction.essImage_rightAdjoint_isStableUnderShift`: the essential image of an
   adjoint of such a functor is stable under shifts.
 * `CategoryTheory.ObjectProperty.map_shiftClosure`: images commute with shift closures.
+* `CategoryTheory.ObjectProperty.isStableUnderShift_map`: the image of a property stable under
+  shifts is stable under shifts.
 -/
 
 public section
@@ -84,5 +87,12 @@ theorem map_shiftClosure : (P.shiftClosure A).map F = (P.map F).shiftClosure A :
     obtain ⟨X, hX, ⟨e⟩⟩ := (P.prop_map_iff F Z).mp hZ
     exact (prop_map_iff _ _ _).mpr ⟨X⟦a⟧, ⟨X, a, Iso.refl _, hX⟩,
       ⟨(F.commShiftIso a).app X ≪≫ (shiftFunctor D a).mapIso e ≪≫ i.symm⟩⟩
+
+/-- The image of a property stable under shifts by a functor commuting with shifts is stable under
+shifts: if `P X` and `F.obj X ≅ Y`, then `P (X⟦a⟧)` and `F.obj (X⟦a⟧) ≅ (F.obj X)⟦a⟧ ≅ Y⟦a⟧`. -/
+instance isStableUnderShift_map [P.IsStableUnderShift A] : (P.map F).IsStableUnderShift A where
+  isStableUnderShiftBy a := ⟨by
+    rintro Y ⟨X, hX, ⟨e⟩⟩
+    exact ⟨X⟦a⟧, P.le_shift a X hX, ⟨(F.commShiftIso a).app X ≪≫ (shiftFunctor D a).mapIso e⟩⟩⟩
 
 end CategoryTheory.ObjectProperty

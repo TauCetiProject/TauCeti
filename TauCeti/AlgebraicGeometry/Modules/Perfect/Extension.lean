@@ -195,13 +195,6 @@ variable [CompactSpace X] [QuasiSeparatedSpace X] [QuasiCompact W.ι]
 private abbrev restrictPerfect : ObjectProperty (DerivedCategory W.toScheme.Modules) :=
   (isPerfect X).map W.ι.derivedRestrict
 
-omit [CompactSpace X] [QuasiSeparatedSpace X] [QuasiCompact W.ι] in
-private instance : (restrictPerfect W).IsStableUnderShift ℤ := by
-  -- The image of the shift-closed `isPerfect X` is the shift closure of the image.
-  rw [restrictPerfect, ← (isPerfect X).shiftClosure_eq_self (A := ℤ),
-    ObjectProperty.map_shiftClosure]
-  infer_instance
-
 include hK hKW hKgen in
 /-- The cone of a morphism between restrictions of perfect objects is again such a restriction:
 lift the morphism to `X` and take the cone there. -/
