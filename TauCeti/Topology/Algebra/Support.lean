@@ -176,8 +176,8 @@ theorem eq_zero_of_notMem_tsupport_norm {B : Type*} [TopologicalSpace B] {E : B 
 of the set where the section does not vanish. -/
 theorem tsupport_norm_eq_closure_setOf_ne_zero {B : Type*} [TopologicalSpace B] {E : B → Type*}
     [∀ x, NormedAddGroup (E x)] (X : ∀ x, E x) :
-    tsupport (fun x ↦ ‖X x‖) = closure {x | X x ≠ 0} :=
-  congrArg closure (Set.ext fun _ ↦ norm_ne_zero_iff)
+    tsupport (fun x ↦ ‖X x‖) = closure {x | X x ≠ 0} := by
+  simp only [tsupport, Function.support, norm_ne_zero_iff]
 
 /-- The closed support of the fibre norm of `c • X`, for a section `X` of a family of seminormed
 groups with a scalar action, lies in the closed support of `c`. -/

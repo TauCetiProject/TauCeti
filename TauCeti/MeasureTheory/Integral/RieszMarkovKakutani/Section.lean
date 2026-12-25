@@ -661,7 +661,7 @@ private theorem exists_euclidean_modelFiber :
     ∃ (F' : Type) (_ : NormedAddCommGroup F') (_ : InnerProductSpace ℝ F')
       (_ : FiniteDimensional ℝ F') (_ : TopologicalSpace (TotalSpace F' E))
       (_ : FiberBundle F' E) (_ : VectorBundle ℝ F' E) (_ : IsContinuousRiemannianBundle F' E),
-      (∀ X : ∀ x, E x, X ∈ compactlySupportedSections F' E ↔ X ∈ compactlySupportedSections F E) ∧
+      compactlySupportedSections F' E = compactlySupportedSections F E ∧
       ∀ (μ : Measure B) (η : ∀ x, E x),
         AEStronglyMeasurableSection ℝ F' μ η ↔ AEStronglyMeasurableSection ℝ F μ η := by
   let F' := EuclideanSpace ℝ (Fin (Module.finrank ℝ F))
@@ -673,7 +673,7 @@ private theorem exists_euclidean_modelFiber :
   have := hi.continuous.continuousFiberNorm
   exact ⟨F', inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, ContinuousFiberNorm.isContinuousRiemannianBundle (F := F') (E := E),
-    fun _ ↦ hi.mem_compactlySupportedSections_modelFiber_iff,
+    Submodule.ext fun _ ↦ hi.mem_compactlySupportedSections_modelFiber_iff,
     fun _ _ ↦ φ.aestronglyMeasurableSection_modelFiber_iff hi⟩
 
 include H in
@@ -694,17 +694,14 @@ theorem exists_apply_eq_integral_inner_section
       ∀ W : Set B, IsOpen W → μ W =
         ⨆ (X : compactlySupportedSections F E) (_ : tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ W)
           (_ : ∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1), ENNReal.ofReal (L X) := by
-  obtain ⟨F', _, _, _, _, _, _, _, hmem, hmeas⟩ := exists_euclidean_modelFiber F E
-  let L' : compactlySupportedSections F' E →ₗ[ℝ] ℝ :=
-    L ∘ₗ Submodule.inclusion fun _ hX ↦ (hmem _).1 hX
-  obtain ⟨μ, η, hμ, hηm, hη, hrep, hsup⟩ := exists_apply_eq_integral_inner_section_aux
-    (H := H) (L := L') fun K hK ↦ (hL K hK).imp fun C hC X ↦ hC ⟨X, (hmem _).1 X.property⟩
-  refine ⟨μ, η, hμ, (hmeas μ η).1 hηm, hη,
-    fun X ↦ hrep ⟨X, (hmem _).2 X.property⟩, fun W hW ↦ (hsup W hW).trans (le_antisymm ?_ ?_)⟩
-  · exact iSup_le fun X ↦
-      le_iSup_of_le (⟨X, (hmem _).1 X.property⟩ : compactlySupportedSections F E) le_rfl
-  · exact iSup_le fun X ↦
-      le_iSup_of_le (⟨X, (hmem _).2 X.property⟩ : compactlySupportedSections F' E) le_rfl
+  obtain ⟨F', _, _, _, _, _, _, _, hS, hmeas⟩ := exists_euclidean_modelFiber F E
+  -- The two submodules of sections are equal, so the functional may be taken on the Euclidean one.
+  revert L
+  rw [← hS]
+  intro L hL
+  obtain ⟨μ, η, hμ, hηm, hη, hrep, hsup⟩ :=
+    exists_apply_eq_integral_inner_section_aux (H := H) hL
+  exact ⟨μ, η, hμ, (hmeas μ η).1 hηm, hη, hrep, hsup⟩
 
 include H in
 /-- **Uniqueness in the Riesz representation theorem for sections.** Two measures finite on
@@ -718,11 +715,12 @@ theorem measure_eq_and_ae_eq_of_apply_eq_integral_inner_section {μ₁ μ₂ : M
     (h₁ : ∀ X : compactlySupportedSections F E, L X = ∫ x, ⟪η₁ x, (X : ∀ x, E x) x⟫ ∂μ₁)
     (h₂ : ∀ X : compactlySupportedSections F E, L X = ∫ x, ⟪η₂ x, (X : ∀ x, E x) x⟫ ∂μ₂) :
     μ₁ = μ₂ ∧ ∀ᵐ x ∂μ₁, η₁ x = η₂ x := by
-  obtain ⟨F', _, _, _, _, _, _, _, hmem, hmeas⟩ := exists_euclidean_modelFiber F E
+  obtain ⟨F', _, _, _, _, _, _, _, hS, hmeas⟩ := exists_euclidean_modelFiber F E
+  revert L
+  rw [← hS]
+  intro L h₁ h₂
   exact measure_eq_and_ae_eq_of_apply_eq_integral_inner_section_aux (H := H)
-    (L := L ∘ₗ Submodule.inclusion fun _ hX ↦ (hmem _).1 hX)
-    ((hmeas μ₁ η₁).2 hη₁m) ((hmeas μ₂ η₂).2 hη₂m) hη₁ hη₂
-    (fun X ↦ h₁ ⟨X, (hmem _).1 X.property⟩) fun X ↦ h₂ ⟨X, (hmem _).1 X.property⟩
+    ((hmeas μ₁ η₁).2 hη₁m) ((hmeas μ₂ η₂).2 hη₂m) hη₁ hη₂ h₁ h₂
 
 end NormedModel
 
