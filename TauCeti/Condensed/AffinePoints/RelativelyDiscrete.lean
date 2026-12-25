@@ -216,10 +216,10 @@ of condensed sets of a continuous map `f : Y → X` is the composite of the fami
 @[simp]
 theorem familyOfHom_toCondensedSetMap_comp (f : C(Y, X))
     (F : (TopCat.of (ULift.{u + 1} X)).toCondensedSet ⟶ relativelyDiscretePoints R B A) (t : Y) :
-    familyOfHom (toCondensedSetMap f ≫ F) t = familyOfHom F (f t) := by
+    familyOfHom (f.toCondensedSetMap ≫ F) t = familyOfHom F (f t) := by
   rw [familyOfHom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-    CategoryTheory.comp_apply, toCondensedSetMap_app, sectionsEquiv_app, ContinuousMap.comp_apply,
-    ContinuousMap.const_apply]
+    CategoryTheory.comp_apply, ContinuousMap.toCondensedSetMap_app, sectionsEquiv_app,
+    ContinuousMap.comp_apply, ContinuousMap.const_apply]
 
 variable (R B A X) in
 /-- **Morphisms to the condensed points.** The morphisms from the condensed set of a Hausdorff space

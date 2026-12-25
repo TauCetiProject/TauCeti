@@ -20,8 +20,8 @@ compact Hausdorff space `S` are the continuous maps `S → X`.
 
 * `TauCeti.toCondensedSetSectionEquiv`: the continuous maps `S → X` are the sections over `S` of the
   condensed set of `X`, naturally in `S` (`TauCeti.map_toCondensedSetSectionEquiv`) and in `X`
-  (`TauCeti.toCondensedSetMap_app`).
-* `TauCeti.toCondensedSetMap`: the morphism of condensed sets of a continuous map `X → Y`.
+  (`ContinuousMap.toCondensedSetMap_app`).
+* `ContinuousMap.toCondensedSetMap`: the morphism of condensed sets of a continuous map `X → Y`.
 -/
 
 public section
@@ -32,7 +32,7 @@ open CategoryTheory Opposite
 
 namespace TauCeti
 
-variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] {S T : CompHaus.{u}}
+variable {X : Type u} [TopologicalSpace X] {S T : CompHaus.{u}}
 
 /-- The continuous maps `S → X` are the sections over `S` of the condensed set of `X`. -/
 -- By the definition of `TopCat.toCondensedSet`, the sections over `S` are the continuous maps from
@@ -61,30 +61,39 @@ theorem map_toCondensedSetSectionEquiv (π : T ⟶ S) (g : C(S, X)) :
     (TopCat.of (ULift.{u + 1} X)).toCondensedSet.obj.map π.op (toCondensedSetSectionEquiv g) =
       toCondensedSetSectionEquiv (g.comp π.hom.hom) := (rfl)
 
+end TauCeti
+
+namespace ContinuousMap
+
+open TauCeti
+
+variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] {S : CompHaus.{u}}
+
 /-- The morphism of condensed sets of a continuous map `f : X → Y`. -/
--- The source and the target are written with `ULift`, as in `toCondensedSetSectionEquiv`. They are
--- the objects `TopCat.uliftFunctor.obj` of `X` and `Y` by definition, but not syntactically.
+-- The source and the target are written with `ULift`, as in `TauCeti.toCondensedSetSectionEquiv`.
+-- They are the objects `TopCat.uliftFunctor.obj` of `X` and `Y` by definition, but not
+-- syntactically.
 noncomputable def toCondensedSetMap (f : C(X, Y)) :
     (TopCat.of (ULift.{u + 1} X)).toCondensedSet ⟶ (TopCat.of (ULift.{u + 1} Y)).toCondensedSet :=
   topCatToCondensedSet.map (TopCat.uliftFunctor.{u + 1}.map (TopCat.ofHom f))
 
-/-- The morphism `TauCeti.toCondensedSetMap f` is the image of `f` under Mathlib's functors. -/
-theorem toCondensedSetMap_eq (f : C(X, Y)) : toCondensedSetMap f =
+/-- The morphism `ContinuousMap.toCondensedSetMap f` is the image of `f` under Mathlib's functors. -/
+theorem toCondensedSetMap_def (f : C(X, Y)) : f.toCondensedSetMap =
     topCatToCondensedSet.map (TopCat.uliftFunctor.{u + 1}.map (TopCat.ofHom f)) := (rfl)
 
 /-- The morphism of condensed sets of a continuous map `f : X → Y` acts on sections by composition
 with `f`. -/
 @[simp]
 theorem toCondensedSetMap_app (f : C(X, Y)) (g : C(S, X)) :
-    (toCondensedSetMap f).hom.app (op S) (toCondensedSetSectionEquiv g) =
+    f.toCondensedSetMap.hom.app (op S) (toCondensedSetSectionEquiv g) =
       toCondensedSetSectionEquiv (f.comp g) := (rfl)
 
 @[simp]
-theorem toCondensedSetMap_id : toCondensedSetMap (.id X) = 𝟙 _ :=
+theorem toCondensedSetMap_id : (ContinuousMap.id X).toCondensedSetMap = 𝟙 _ :=
   (TopCat.uliftFunctor.{u + 1} ⋙ topCatToCondensedSet).map_id (TopCat.of X)
 
 theorem toCondensedSetMap_comp {Z : Type u} [TopologicalSpace Z] (g : C(Y, Z)) (f : C(X, Y)) :
-    toCondensedSetMap (g.comp f) = toCondensedSetMap f ≫ toCondensedSetMap g :=
+    (g.comp f).toCondensedSetMap = f.toCondensedSetMap ≫ g.toCondensedSetMap :=
   (TopCat.uliftFunctor.{u + 1} ⋙ topCatToCondensedSet).map_comp (TopCat.ofHom f) (TopCat.ofHom g)
 
-end TauCeti
+end ContinuousMap

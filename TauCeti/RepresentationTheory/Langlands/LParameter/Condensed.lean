@@ -136,6 +136,19 @@ theorem toCrossedCocycle_ofCrossedCocycle
     (hc : ∀ (S : CompHaus.{u}) (γ : C(S, Γ)), IsCondensedFamily fun s ↦ c (γ s)) :
     (ofCrossedCocycle c hc).toCrossedCocycle = c := CrossedCocycle.ext fun γ ↦ by simp
 
+/-- The unit condensed crossed cocycle, which has the value `1` on each section. -/
+noncomputable instance : One (CondensedCrossedCocycle ρ η A) :=
+  ⟨ofCrossedCocycle 1 fun _ _ ↦ by simpa using .const 1⟩
+
+@[simp]
+theorem toCrossedCocycle_one : (1 : CondensedCrossedCocycle ρ η A).toCrossedCocycle = 1 :=
+  toCrossedCocycle_ofCrossedCocycle _ _
+
+@[simp]
+theorem familyOfHom_one_hom : familyOfHom (1 : CondensedCrossedCocycle ρ η A).hom = 1 := by
+  ext γ : 1
+  rw [← toCrossedCocycle_apply, toCrossedCocycle_one, CrossedCocycle.one_apply, Pi.one_apply]
+
 /-! ### Change of coefficients -/
 
 /-- Change of coefficients of a condensed crossed cocycle along an algebra homomorphism `f`: the
@@ -170,20 +183,24 @@ theorem map_map (f : A →ₐ[R] B) (g : B →ₐ[R] C) (F : CondensedCrossedCoc
     (F.map f).map g = F.map (g.comp f) :=
   toCrossedCocycle_injective <| CrossedCocycle.ext fun γ ↦ by simp [AlgHom.comp_assoc]
 
+@[simp]
+theorem map_one (f : A →ₐ[R] B) : (1 : CondensedCrossedCocycle ρ η A).map f = 1 :=
+  toCrossedCocycle_injective <| CrossedCocycle.ext fun γ ↦ by simp
+
 /-! ### Restriction -/
 
 /-- Restriction of a condensed crossed cocycle along a continuous homomorphism `f`: the composition
 with the morphism of condensed sets given by `f`. -/
 noncomputable def comap (F : CondensedCrossedCocycle ρ η A) (f : Δ →ₜ* Γ) :
     CondensedCrossedCocycle ρ (η.comp f) A where
-  hom := toCondensedSetMap f.toContinuousMap ≫ F.hom
+  hom := f.toContinuousMap.toCondensedSetMap ≫ F.hom
   sectionFamily_mul S γ δ := by
     ext s : 2
     simpa using F.toCrossedCocycle.apply_mul (f (γ s)) (f (δ s))
 
 @[simp]
 theorem comap_hom (F : CondensedCrossedCocycle ρ η A) (f : Δ →ₜ* Γ) :
-    (F.comap f).hom = toCondensedSetMap f.toContinuousMap ≫ F.hom := (rfl)
+    (F.comap f).hom = f.toContinuousMap.toCondensedSetMap ≫ F.hom := (rfl)
 
 @[simp]
 theorem comap_id (F : CondensedCrossedCocycle ρ η A) : F.comap (.id Γ) = F :=
@@ -192,6 +209,10 @@ theorem comap_id (F : CondensedCrossedCocycle ρ η A) : F.comap (.id Γ) = F :=
 @[simp]
 theorem comap_comap (F : CondensedCrossedCocycle ρ η A) (f : Δ →ₜ* Γ) (g : Θ →ₜ* Δ) :
     (F.comap f).comap g = F.comap (f.comp g) :=
+  CondensedCrossedCocycle.ext <| familyOfHom_injective <| funext fun δ ↦ by simp
+
+@[simp]
+theorem one_comap (f : Δ →ₜ* Γ) : (1 : CondensedCrossedCocycle ρ η A).comap f = 1 :=
   CondensedCrossedCocycle.ext <| familyOfHom_injective <| funext fun δ ↦ by simp
 
 /-- Restriction commutes with change of coefficients. -/
@@ -267,6 +288,10 @@ theorem familyOfHom_condensedEquiv (φ : LParameter ρ η A) :
 @[simp]
 theorem condensedEquiv_symm_apply (F : CondensedCrossedCocycle ρ η A) (γ : Γ) :
     condensedEquiv.symm F γ = familyOfHom F.hom γ := (rfl)
+
+@[simp]
+theorem condensedEquiv_one : condensedEquiv (1 : LParameter ρ η A) = 1 :=
+  CondensedCrossedCocycle.ext <| familyOfHom_injective <| funext fun γ ↦ by simp
 
 /-- The equivalence of L-parameters with condensed crossed cocycles is natural in the algebra. -/
 @[simp]
