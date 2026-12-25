@@ -97,13 +97,21 @@ variable {a b : B} {f : a ⟶ b} {g : b ⟶ a}
 @[simp]
 theorem liftAdjunction_toPath (adj : f ⊣ g) :
     liftAdjunction (a := ⟨a⟩) (b := ⟨b⟩) f.toPath g.toPath adj = adj.toPaths := by
+  apply (evaluation B).mapAdjunction_injective
+  refine (mapAdjunction_liftAdjunction (a := ⟨a⟩) (b := ⟨b⟩) f.toPath g.toPath adj).trans ?_
   ext
-  · erw [liftAdjunction_unit, Adjunction.toPaths_unit]
-    erw [Path.evalComp_toPath, Path.evalCons_cons]
-    exact Category.comp_id _
-  · erw [liftAdjunction_counit, Adjunction.toPaths_counit]
-    erw [Path.evalComp_toPath, Path.evalCons_cons]
-    exact Category.id_comp _
+  · simp only [Pseudofunctor.mapAdjunction_unit, evaluation_mapId,
+      evaluation_mapComp, Adjunction.toPaths_unit, Iso.refl_inv]
+    rw [Path.evalComp_toPath_toPath]
+    dsimp only [evaluation, CategoryStruct.id, CategoryStruct.comp, Quiver.Hom.toPath, Path.comp,
+      Path.eval]
+    simp
+  · simp only [Pseudofunctor.mapAdjunction_counit, evaluation_mapId,
+      evaluation_mapComp, Adjunction.toPaths_counit, Iso.refl_hom]
+    rw [Path.evalComp_toPath_toPath]
+    dsimp only [evaluation, CategoryStruct.id, CategoryStruct.comp, Quiver.Hom.toPath, Path.comp,
+      Path.eval]
+    simp
 
 variable (B)
 
@@ -125,14 +133,14 @@ to singleton paths. -/
 @[simp]
 theorem singleton_mapAdjunction {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
     (singleton B).mapAdjunction adj = adj.toPaths := by
-  ext
-  · simp only [Pseudofunctor.mapAdjunction_unit, singleton_mapId_inv, singleton_map₂,
-      singleton_mapComp_hom, Adjunction.toPaths_unit]
-    -- Path vertical composition is composition in the ambient hom-category.
-    erw [Paths.comp₂_def, Paths.comp₂_def, Category.id_comp, Category.comp_id]
-  · simp only [Pseudofunctor.mapAdjunction_counit, singleton_mapComp_inv, singleton_map₂,
-      singleton_mapId_hom, Adjunction.toPaths_counit]
-    -- Path vertical composition is composition in the ambient hom-category.
-    erw [Paths.comp₂_def, Paths.comp₂_def, Category.id_comp, Category.comp_id]
+  apply (evaluation B).mapAdjunction_injective
+  have hcomp : HEq ((evaluation B).mapAdjunction ((singleton B).mapAdjunction adj))
+      ((Pseudofunctor.id B).mapAdjunction adj) := by
+    rw [← Pseudofunctor.comp_mapAdjunction]
+    exact congr_arg_heq (fun P : B ⥤ᵖ B ↦ P.mapAdjunction adj) singleton_comp_evaluation
+  rw [Pseudofunctor.id_mapAdjunction] at hcomp
+  have h₂ := mapAdjunction_liftAdjunction (a := ⟨a⟩) (b := ⟨b⟩) f.toPath g.toPath adj
+  rw [liftAdjunction_toPath] at h₂
+  exact (eq_of_heq hcomp).trans h₂.symm
 
 end TauCeti.Bicategory.Paths
