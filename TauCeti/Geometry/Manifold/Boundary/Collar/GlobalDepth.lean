@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
 public import TauCeti.Geometry.Manifold.Boundary.DefiningFunction.Basic
+public import TauCeti.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
@@ -33,6 +34,9 @@ Neat embeddings of a compact collared manifold use the global depth as their las
 * `TauCeti.SmoothCollar.depthProfile`: the smooth cut-off profile `ℝ → ℝ`, the identity on
   `(-∞, 1 / 4]` and constant `1 / 2` on `[1 / 2, ∞)`; it maps `[0, ∞)` into `[0, 1 / 2]`.
 * `TauCeti.SmoothCollar.globalDepth`: the global depth, a function on `M`.
+* `TauCeti.SmoothCollar.depthCutoff`: a cut-off `M → [0, 1]` built from the global depth. It is
+  `1` on the part of the collar of depth less than `1 / 8` and `0` outside the part of depth less
+  than `3 / 8`.
 
 ## Main results
 
@@ -40,6 +44,8 @@ Neat embeddings of a compact collared manifold use the global depth as their las
   `t ≤ 1 / 4`.
 * `TauCeti.SmoothCollar.contMDiff_globalDepth`: for `k ≤ ∞`, the global depth of a `C^k` collar
   is `C^k` when the boundary is compact and `M` is Hausdorff.
+* `TauCeti.SmoothCollar.contMDiff_depthCutoff`: for `k ≤ ∞`, the cut-off of a `C^k` collar is
+  `C^k` when the boundary is compact and `M` is Hausdorff.
 * `TauCeti.SmoothCollar.isBoundaryDefiningFunctionOn_globalDepth`: the global depth of a smooth
   collar is a global boundary defining function.
 
@@ -190,6 +196,35 @@ theorem globalDepth_le_half (x : M) : c.globalDepth x ≤ 1 / 2 := by
 theorem globalDepth_pos_iff {x : M} : 0 < c.globalDepth x ↔ x ∉ B := by
   rw [← c.globalDepth_eq_zero_iff, (c.globalDepth_nonneg x).lt_iff_ne', ne_eq]
 
+/-- The **depth cut-off** of a smooth collar `c`, a function `M → [0, 1]`. It is `1` at the points
+`c (y, t)` with `t < 1 / 8` (`TauCeti.SmoothCollar.depthCutoff_apply_eq_one`) and `0` outside the
+part of the collar of depth less than `3 / 8` (`TauCeti.SmoothCollar.depthCutoff_eq_zero`). -/
+def depthCutoff (x : M) : unitInterval :=
+  collaredSmoothTransitionUnit (1 - 2 * c.globalDepth x)
+
+theorem depthCutoff_def (x : M) :
+    c.depthCutoff x = collaredSmoothTransitionUnit (1 - 2 * c.globalDepth x) :=
+  (rfl)
+
+/-- The depth cut-off is `1` on the part of the collar of depth less than `1 / 8`. -/
+theorem depthCutoff_apply_eq_one {p : ↥B × normalIioOpens 1}
+    (hp : (p.2 : EuclideanHalfSpace 1).val 0 < 1 / 8) : c.depthCutoff (c p) = 1 := by
+  rw [depthCutoff_def, c.globalDepth_apply_of_le p (by linarith)]
+  exact collaredSmoothTransitionUnit_eq_one_of_ge (by linarith)
+
+/-- The depth cut-off vanishes outside the part of the collar of depth less than `3 / 8`. -/
+theorem depthCutoff_eq_zero {x : M}
+    (hx : x ∉ c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 < 3 / 8}) : c.depthCutoff x = 0 := by
+  rw [depthCutoff_def]
+  refine collaredSmoothTransitionUnit_eq_zero_of_le ?_
+  suffices 3 / 8 ≤ c.globalDepth x by linarith
+  by_cases h : x ∈ c.opensRange
+  · obtain ⟨p, rfl⟩ := c.mem_opensRange.1 h
+    rw [globalDepth_apply]
+    exact le_depthProfile (by norm_num) (not_lt.1 fun hp ↦ hx ⟨p, hp, rfl⟩)
+  · rw [c.globalDepth_eq_half_of_notMem h]
+    norm_num
+
 section Smooth
 
 variable [T2Space M] [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)]
@@ -242,6 +277,13 @@ theorem isBoundaryDefiningFunctionOn_globalDepth (c : SmoothCollar n ∞ M) :
       ((hγ t₀).mdifferentiableAt (by simp))
       ((c.contMDiff_globalDepth le_rfl _).mdifferentiableAt (by simp))
     rwa [hγ₀] at h
+
+/-- **The depth cut-off of a `C^k` collar is `C^k`**, for `k ≤ ∞`, when the boundary is compact
+and `M` is Hausdorff. -/
+theorem contMDiff_depthCutoff (hk : k ≤ ∞) : ContMDiff (𝓡∂ (n + 1)) (𝓡∂ 1) k c.depthCutoff :=
+  (contMDiff_collaredSmoothTransitionUnit hk).comp
+    ((contDiff_const.sub (contDiff_const.mul contDiff_id) :
+      ContDiff ℝ k fun t : ℝ ↦ 1 - 2 * t).contMDiff.comp (c.contMDiff_globalDepth hk))
 
 end Smooth
 
