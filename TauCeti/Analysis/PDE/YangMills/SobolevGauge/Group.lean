@@ -38,7 +38,9 @@ and inverses.
   `TauCeti.rightMaurerCartan_mul` and `TauCeti.rightMaurerCartan_ringInverse` for smooth maps.
 * The adjoint action `Ad(O) B = O B O⁻¹` on Sobolev maps `B` satisfies
   `∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere
-  (`ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj_of_holderTriple`).
+  (`ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj_of_holderTriple`). If `B` takes values in the Lie
+  algebra of `G` almost everywhere, so does `Ad(O) B`
+  (`ClosedSubgroup.MemWkpLoc.ae_conj_mem_matrixLieAlgebra`).
 
 The only property of the values used is that they are unitary, hence bounded, so that the
 Leibniz rule for weak derivatives applies with a bounded factor
@@ -53,6 +55,8 @@ order one. For the critical exponent and every order `k < d` see
 
 ## Main declarations
 
+* `ClosedSubgroup.MemWkpLoc.ae_conj_mem_matrixLieAlgebra`: the adjoint action preserves
+  `𝔤`-valued maps.
 * `ClosedSubgroup.MemWkp.inv`, `ClosedSubgroup.MemWkpLoc.inv`: inverses.
 * `ClosedSubgroup.MemWkp.mul`, `ClosedSubgroup.MemWkpLoc.mul`: products at order one.
 * `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_bilin_of_holderTriple`: the Leibniz rule for bilinear
@@ -76,6 +80,8 @@ public section
 
 noncomputable section
 
+attribute [local instance 100] LieRing.ofAssociativeRing
+
 open MeasureTheory Set TopologicalSpace ContinuousLinearMap
 open scoped ENNReal Matrix.Norms.Frobenius
 
@@ -86,7 +92,7 @@ variable {n 𝕜 E : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAdd
   {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)} {k : ℕ} {p : ℝ≥0∞} {Ω : Opens E}
   {O O₁ O₂ : E → Matrix n n 𝕜} {μ : Measure E}
 
-/-! ### Inverses -/
+/-! ### Values and inverses -/
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
 /-- The product of two maps with values in `G` almost everywhere has values in `G` almost
@@ -103,6 +109,16 @@ theorem MemWkpLoc.inv_ae_eq_star (h : G.MemWkpLoc k p Ω O μ) :
     (fun x => star (O x)) =ᵐ[μ.restrict Ω] O⁻¹ :=
   h.ae_mem.mono fun _ ⟨g, _, hg⟩ => by
     simp only [Pi.inv_apply, ← hg, Matrix.UnitaryGroup.coe_nonsing_inv]
+
+/-- The adjoint action of a gauge transformation preserves functions with values in the Lie algebra
+`𝔤` of `G`: if `O ∈ G^{k,p}_loc(Ω)` and `B` has values in `𝔤` almost everywhere on `Ω`, then so does
+`Ad(O) B = O B O⁻¹`. -/
+theorem MemWkpLoc.ae_conj_mem_matrixLieAlgebra (h : G.MemWkpLoc k p Ω O μ) {B : E → Matrix n n 𝕜}
+    (hB : ∀ᵐ x ∂μ.restrict Ω, B x ∈ G.matrixLieAlgebra) :
+    ∀ᵐ x ∂μ.restrict Ω, O x * B x * (O x)⁻¹ ∈ G.matrixLieAlgebra := by
+  filter_upwards [h.ae_mem, hB] with x ⟨g, hg, hgx⟩ hx
+  rw [← hgx, Matrix.UnitaryGroup.coe_nonsing_inv]
+  exact G.mul_mul_star_mem_matrixLieAlgebra hg hx
 
 section Inv
 

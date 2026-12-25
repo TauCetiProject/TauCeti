@@ -26,7 +26,8 @@ Let `G` be a closed subgroup of `U(n)` with Lie algebra `𝔤`, let `d` be the d
 * for `j < k`, the adjoint action `(O, B) ↦ Ad(O) B = O B O⁻¹` maps `G^{k,d/k} × W^{j,d/k}` to
   `W^{j,d/k}`, and it is jointly continuous. For `j = k` the same holds for bounded `B` with
   bounded convergence in `L^∞` (`TauCeti.BoundedTendstoLp`), which is weaker than convergence in
-  `L^∞`. If `B` has values in `𝔤`, so does `Ad(O) B`;
+  `L^∞`. If `B` has values in `𝔤`, so does `Ad(O) B`, for every class `G^{k,p}_loc`
+  (`ClosedSubgroup.MemWkpLoc.ae_conj_mem_matrixLieAlgebra`);
 * `∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere, for `B ∈ W^{1,d/k}_loc`, with `B`
   locally bounded if `k = 1`.
 
@@ -71,7 +72,7 @@ namespace ClosedSubgroup
 variable {n 𝕜 E E' ι : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAddCommGroup E]
   [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}
-  {j k : ℕ} {p : ℝ≥0∞} {Ω : Opens E} {μ : Measure E} [μ.IsAddHaarMeasure] {l : Filter ι}
+  {j k : ℕ} {Ω : Opens E} {μ : Measure E} [μ.IsAddHaarMeasure] {l : Filter ι}
   {O : ι → E → Matrix n n 𝕜} {O₀ : E → Matrix n n 𝕜}
 
 /-! ### Maurer–Cartan forms -/
@@ -372,15 +373,6 @@ theorem MemWkpLoc.tendstoWkpLoc_conj (hj : j ≤ k) (hk : 1 ≤ k) (hkd : k < fi
         (fun h V hV hVΩ => (hBb h V hV hVΩ).memLp_lim) hB₀ hW hWΩ)
       (tendstoWkpLoc_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hj hk hkd hO hO₀ hOt hBb hB
         hB₀ hBt)
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
-/-- The adjoint action of a gauge transformation preserves functions with values in `𝔤`. -/
-theorem MemWkpLoc.ae_conj_mem_matrixLieAlgebra (hO : G.MemWkpLoc k p Ω O₀ μ)
-    (hB : ∀ᵐ x ∂μ.restrict Ω, B₀ x ∈ G.matrixLieAlgebra) :
-    ∀ᵐ x ∂μ.restrict Ω, O₀ x * B₀ x * (O₀ x)⁻¹ ∈ G.matrixLieAlgebra := by
-  filter_upwards [hO.ae_mem, hB] with x ⟨g, hg, hgx⟩ hx
-  rw [← hgx, Matrix.UnitaryGroup.coe_nonsing_inv]
-  exact G.mul_mul_star_mem_matrixLieAlgebra hg hx
 
 /-- **The Leibniz rule for the adjoint action of the critical class.** Let `1 ≤ k < d`. Let
 `O ∈ G^{k,d/k}_loc(Ω)` and `B ∈ W^{1,d/k}_loc(Ω; M_n(𝕜))` have weak derivatives `D` and `DB`, with

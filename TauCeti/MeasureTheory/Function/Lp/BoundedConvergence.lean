@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.Holder
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
-import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
@@ -33,8 +31,6 @@ arbitrary.
 
 ## Main results
 
-* `ContinuousLinearMap.tendsto_eLpNorm_bilin_of_eLpNorm_top_le`: if the `h i` are bounded in `L^∞`
-  and tend to `0` in `L¹`, then `B(h i, g) → 0` in `L^q` for every `g ∈ L^q`, `q < ∞`.
 * `TauCeti.BoundedTendstoLp`: bounded convergence in `L^q`.
 * `TauCeti.BoundedTendstoLp.comp_tendsto`, `TauCeti.BoundedTendstoLp.mono_left`,
   `TauCeti.BoundedTendstoLp.mono_measure`: change of the index filter and of the measure.
@@ -45,47 +41,8 @@ arbitrary.
 
 public section
 
-open Filter MeasureTheory Set
+open Filter MeasureTheory
 open scoped ENNReal Topology
-
-/-- **Multiplication by a bounded family that tends to `0` in `L¹`.** Let `B` be a continuous
-bilinear map and `g ∈ L^q` with `q < ∞`. If the functions `h i` are eventually bounded in `L^∞` and
-tend to `0` in `L¹`, then `x ↦ B (h i x) (g x)` tends to `0` in `L^q`. The filter is arbitrary. -/
-theorem ContinuousLinearMap.tendsto_eLpNorm_bilin_of_eLpNorm_top_le {α ι 𝕜 E F G : Type*}
-    [MeasurableSpace α] {μ : Measure α} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
-    [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G]
-    [NormedSpace 𝕜 G] (B : E →L[𝕜] F →L[𝕜] G) {q : ℝ≥0∞} (hq : q ≠ ∞) {l : Filter ι}
-    {h : ι → α → E} {C : ℝ≥0∞} (hC : C ≠ ∞) (hhC : ∀ᶠ i in l, eLpNorm (h i) ∞ μ ≤ C)
-    (hh : Tendsto (fun i ↦ eLpNorm (h i) 1 μ) l (𝓝 0)) {g : α → F} (hg : MemLp g q μ) :
-    Tendsto (fun i ↦ eLpNorm (fun x ↦ B (h i x) (g x)) q μ) l (𝓝 0) := by
-  -- The statement is about functions `h : α → E` tending to `0` along a countably generated filter,
-  -- so that it can be tested on sequences.
-  suffices H : Tendsto (fun h : α → E ↦ eLpNorm (fun x ↦ B (h x) (g x)) q μ)
-      (comap (fun h : α → E ↦ eLpNorm h 1 μ) (𝓝 0) ⊓ 𝓟 {h | eLpNorm h ∞ μ ≤ C}) (𝓝 0) from
-    H.comp (tendsto_inf.2 ⟨tendsto_comap_iff.2 hh, tendsto_principal.2 hhC⟩)
-  refine tendsto_of_subseq_tendsto fun u hu ↦ ?_
-  obtain ⟨hu1, huC⟩ := tendsto_inf.1 hu
-  replace hu1 : Tendsto (fun n ↦ eLpNorm (u n - 0) 1 μ) atTop (𝓝 0) := by
-    simpa only [sub_zero, Function.comp_def] using tendsto_comap_iff.1 hu1
-  obtain ⟨ns, hns, hae⟩ :=
-    (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hu1).exists_seq_tendsto_ae
-  refine ⟨ns, ?_⟩
-  have hbd := hns.tendsto_atTop.eventually (tendsto_principal.1 huC)
-  have hlim := TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto (g := 0) hq
-    (f := fun n x ↦ B (u (ns n) x) (g x)) (C := ‖B‖₊ * C.toNNReal)
-    (hbd.mono fun n hn ↦ B.aestronglyMeasurable_comp₂
-      (aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top hC hn)) hg.aestronglyMeasurable)
-    hg (hbd.mono fun n hn ↦ ?_) (hae.mono fun x hx ↦ ?_)
-  · simpa only [sub_zero] using hlim
-  · have hm := aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top hC hn)
-    rw [mem_ofPred_eq, eLpNorm_exponent_top hm] at hn
-    filter_upwards [ae_le_eLpNormEssSup (f := u (ns n)) (μ := μ)] with x hx
-    rw [Pi.zero_apply, sub_zero, ENNReal.coe_mul, ENNReal.coe_toNNReal hC]
-    calc ‖B (u (ns n) x) (g x)‖ₑ ≤ ‖B (u (ns n) x)‖ₑ * ‖g x‖ₑ := (B _).le_opENorm _
-      _ ≤ ‖B‖ₑ * C * ‖g x‖ₑ := by
-        gcongr
-        exact (B.le_opENorm _).trans (by gcongr; exact hx.trans hn)
-  · simpa [Function.comp_def] using ((B.flip (g x)).continuous.tendsto _).comp hx
 
 namespace TauCeti
 
