@@ -22,7 +22,10 @@ the basis vectors of weight greater than `k`.
 This supplies adapted bases for filtrations such as the lower central series of a nilpotent Lie
 algebra. The construction splits off a complement `C` of the first positive-index term `W`
 (`Submodule.exists_isCompl`) and combines an adapted basis of `W` with a basis of `C` through
-`Submodule.prodEquivOfIsCompl`. Repeated terms and the zero space are allowed.
+`Submodule.prodEquivOfIsCompl`. Repeated terms and the zero space are allowed. Read backwards,
+this gives a finite increasing flag `0 = F 0 ≤ ⋯ ≤ F N = V` a basis with levels in which each
+`F l` is spanned by the basis vectors of level at most `l`
+(`TauCeti.exists_basis_level_of_monotone`).
 
 An exhaustive and separated decreasing filtration indexed by `ℤ`, such as the Hodge filtration of
 a filtered vector space, has a basis with integer *jumps* `h`: its `i`-th term consists exactly of
@@ -120,6 +123,34 @@ theorem exists_basis_jump_of_antitone (F : ℤ → Submodule K V) (hF : Antitone
     rw [show a + ((i - a).toNat : ℤ) = i by omega] at this
     rw [this]
     exact forall_congr' fun k ↦ imp_congr_left (by dsimp only; omega)
+
+/-- A finite increasing flag `0 = F 0 ≤ F 1 ≤ ⋯ ≤ F N = V` admits a basis indexed by
+`Fin (finrank K V)` with levels `p i` between `1` and `N`, in which every term `F l` is spanned by
+the basis vectors of level at most `l`. -/
+theorem exists_basis_level_of_monotone (F : ℕ → Submodule K V) (hF : Monotone F)
+    (hzero : F 0 = ⊥) (N : ℕ) (hN : F N = ⊤) :
+    ∃ (b : Basis (Fin (finrank K V)) K V) (p : Fin (finrank K V) → ℕ),
+      (∀ i, 0 < p i ∧ p i ≤ N) ∧ ∀ l, F l = Submodule.span K (b '' {i | p i ≤ l}) := by
+  -- Reverse the flag into a descending filtration and turn weights `w` into levels `N + 1 - w`.
+  obtain ⟨b, w, hw, hmem⟩ := exists_basis_weight_of_antitone (fun k ↦ F (N - k))
+    (fun _ _ h ↦ hF (by omega)) (by simpa using hN) N (by simpa using hzero)
+  refine ⟨b, fun i ↦ N + 1 - w i, fun i ↦ by have := hw i; dsimp only; constructor <;> omega,
+    fun l ↦ ?_⟩
+  ext x
+  rw [Basis.mem_span_image]
+  rcases le_total l N with hl | hl
+  · have hx := hmem (N - l) x
+    rw [Nat.sub_sub_self hl] at hx
+    rw [hx, Finsupp.support_subset_iff]
+    exact forall_congr' fun i ↦
+      imp_congr_left (by have := hw i; simp only [Set.mem_ofPred_eq]; omega)
+  · -- Above `N` the flag is everything, and every basis vector has level at most `N`.
+    have hFl : F l = ⊤ := top_unique (hN ▸ hF hl)
+    simp only [hFl, Submodule.mem_top, true_iff]
+    intro i _
+    have := hw i
+    simp only [Set.mem_ofPred_eq]
+    omega
 
 section Adapted
 
