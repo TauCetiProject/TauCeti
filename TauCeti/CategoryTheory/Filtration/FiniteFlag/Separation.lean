@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
+import TauCeti.CategoryTheory.Exact.YonedaExt.LongExact
 
 /-!
 # Separating two classes of factors in a finite flag
@@ -34,31 +35,23 @@ theorem hasFiniteFlag.nonempty_splitting (hX : E.hasFiniteFlag Q X)
       E.Conflation (ShortComplex.mk i p w) → Q A → Nonempty (ShortComplex.mk i p w).Splitting)
     {i : X ⟶ Y} {p : Y ⟶ Z} {w : i ≫ p = 0} (h : E.Conflation (ShortComplex.mk i p w)) :
     Nonempty (ShortComplex.mk i p w).Splitting := by
-  refine hX.induction_on (motive := fun A ↦ ∀ {B : C} {j : A ⟶ B} {q : B ⟶ Z}
-    {v : j ≫ q = 0}, E.Conflation (ShortComplex.mk j q v) →
-      Nonempty (ShortComplex.mk j q v).Splitting) ?_ ?_ h
-  · intro A hA B j q v hv
-    have pair := E.isKernelCokernelPair _ hv
-    let s := pair.desc (𝟙 B) (hA.eq_of_src _ _)
-    have hq : q ≫ s = 𝟙 B := pair.g_desc _ _
-    have : Epi q := pair.epi_g
-    refine ⟨pair.splittingOfSection s ?_⟩
-    dsimp only
-    rw [← cancel_epi q, ← assoc, hq, id_comp, comp_id]
-  · intro S hS ih h₃ B j q v hv
-    obtain ⟨D, c, a, b, hc, hb, h₁, h₂, -, eq⟩ := E.exists_conflation_comp hS hv
-    obtain ⟨s⟩ := hs h₂ h₃
-    have := E.hasPullbacks_deflations.hasPullback s.s (E.isDeflation_g h₁)
-    have sq := IsPullback.of_hasPullback c s.s
-    have hp := E.conflation_baseChange h₁ sq
-    rw [baseChange_def] at hp
-    obtain ⟨t⟩ := ih hp
-    refine ⟨(E.isKernelCokernelPair _ hv).splittingOfSection (t.s ≫ pullback.fst c s.s) ?_⟩
-    dsimp only
-    have ht := t.s_g
-    dsimp only at ht
-    rw [← eq, assoc, ← assoc (pullback.fst ..), sq.w, assoc, ← assoc, ht, id_comp]
-    exact s.s_g
+  have hv : ∀ ξ : E.Ext1 Z X, ξ = 0 := by
+    refine hX.induction_on (motive := fun A ↦ ∀ ξ : E.Ext1 Z A, ξ = 0) ?_ ?_
+    · intro A hA ξ
+      rw [← ξ.pushout_id, hA.eq_of_src (𝟙 A) 0, Ext1.pushout_zero]
+    · intro S hS ih h₃ ξ
+      have hz : ∀ ζ : E.Ext1 Z S.X₃, ζ = 0 := by
+        intro ζ
+        induction ζ using Ext1.induction with
+        | h e =>
+          obtain ⟨s⟩ := hs e.conflation h₃
+          exact (Ext1.mk_eq_zero_iff_isSplitEpi e).mpr s.isSplitEpi_g
+      obtain ⟨η, he⟩ :=
+        (Ext1.pushout_g_eq_zero_iff (.ofConflation S hS) ξ).mp (hz (ξ.pushout S.g))
+      rw [← he, ih η, Ext1.zero_pushout]
+  let e : E.Extension Z X := ⟨Y, i, p, w, h⟩
+  have : IsSplitEpi p := (Ext1.mk_eq_zero_iff_isSplitEpi e).mp (hv (Ext1.mk e))
+  exact ⟨(E.isKernelCokernelPair _ h).splittingOfSection (section_ p) (IsSplitEpi.id p)⟩
 
 /-- If every conflation with quotient in `P` and kernel in `Q` splits, an object filtered
 by `P ⊔ Q` is the middle term of a conflation with a `P`-filtered kernel and a
