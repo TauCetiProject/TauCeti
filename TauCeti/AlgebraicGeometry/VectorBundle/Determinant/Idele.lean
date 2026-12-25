@@ -12,8 +12,9 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Degree
 # Vector bundle degrees from determinant ideles
 
 A determinant idele records the orders of the local basis sections of the top exterior
-power in a rational trivialization. For two bundles the degree difference is the negative
-degree of the ratio of their determinant ideles. If that ratio has divisor `m • ofPoint P`,
+power in a rational trivialization. On a proper integral curve the degree difference of two bundles
+is the negative degree of the ratio of their determinant ideles. If that ratio has divisor
+`m • ofPoint P`,
 the difference of the bundle degrees is `-m * P.degree`.
 -/
 
@@ -32,18 +33,36 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsInte
   {r s : ℕ} (E : FixedRank X r)
 
 /-- An idele of the local generators of the determinant line, for some rational basis. -/
-@[expose] def IsDeterminantIdele (x : IdeleGroup k X.functionField) : Prop :=
+def IsDeterminantIdele (x : IdeleGroup k X.functionField) : Prop :=
   ∃ (U : X.Opens) (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅
       ((determinant X r).obj E).obj.over U) (hU : Dense (U : Set X)),
     InvertibleSheaf.IsFrameIdele ((determinant X r).obj E) e hU x
 
-/-- Every vector bundle has a determinant idele. -/
+/-- A determinant idele is a frame idele for some rational trivialization of the determinant. -/
+theorem isDeterminantIdele_iff (x : IdeleGroup k X.functionField) :
+    IsDeterminantIdele E x ↔
+      ∃ (U : X.Opens) (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅
+          ((determinant X r).obj E).obj.over U) (hU : Dense (U : Set X)),
+        InvertibleSheaf.IsFrameIdele ((determinant X r).obj E) e hU x :=
+  Iff.rfl
+
+/-- A frame idele for the determinant line gives a determinant idele of the bundle. -/
+theorem isDeterminantIdele_of_isFrameIdele {U : X.Opens}
+    {e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅
+      ((determinant X r).obj E).obj.over U} {hU : Dense (U : Set X)}
+    {x : IdeleGroup k X.functionField}
+    (hx : InvertibleSheaf.IsFrameIdele ((determinant X r).obj E) e hU x) :
+    IsDeterminantIdele E x :=
+  ⟨U, e, hU, hx⟩
+
+/-- On a separated Noetherian integral scheme with discrete valuation rings in codimension
+one, every vector bundle of fixed rank has a determinant idele. -/
 theorem exists_isDeterminantIdele [IsNoetherian X] [X.IsSeparated] :
     ∃ x : IdeleGroup k X.functionField, IsDeterminantIdele E x := by
   let L := (determinant X r).obj E
   obtain ⟨U, _, hU, ⟨e⟩⟩ := TauCeti.SheafOfModules.exists_dense_open_trivialization L.obj
   obtain ⟨x, hx⟩ := InvertibleSheaf.exists_isFrameIdele (k := k) L e hU
-  exact ⟨x, U, e, hU, hx⟩
+  exact ⟨x, isDeterminantIdele_of_isFrameIdele E hx⟩
 
 end Integral
 

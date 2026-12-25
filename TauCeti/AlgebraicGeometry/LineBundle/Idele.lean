@@ -50,14 +50,25 @@ variable (L : InvertibleSheaf X) {U : X.Opens}
 
 /-- The order of the idele at each point is the order of the local generator expressed in
 the rational trivialization. Units of the completed local ring do not affect this condition. -/
-@[expose] def IsFrameIdele (x : IdeleGroup k X.functionField) : Prop :=
+def IsFrameIdele (x : IdeleGroup k X.functionField) : Prop :=
   ∀ (V : X.Opens) [Nonempty V]
     (t : SheafOfModules.free (R := X.ringCatSheaf.over V) PUnit ≅ L.obj.over V)
     (y : CodimensionOnePoint X), (y : X) ∈ V →
     (IdeleGroup.divisor x).coeff (X.toPlace (k := k) (y : X)) =
       (X.toPlace (k := k) (y : X)).ord (trivializationGeneratorRationalUnit L.obj e hU t : _)
 
-/-- Every rational trivialization admits a frame idele. -/
+/-- The order condition for a frame idele can be tested in every local frame. -/
+theorem isFrameIdele_iff (x : IdeleGroup k X.functionField) :
+    IsFrameIdele L e hU x ↔
+      ∀ (V : X.Opens) [Nonempty V]
+        (t : SheafOfModules.free (R := X.ringCatSheaf.over V) PUnit ≅ L.obj.over V)
+        (y : CodimensionOnePoint X), (y : X) ∈ V →
+        (IdeleGroup.divisor x).coeff (X.toPlace (k := k) (y : X)) =
+          (X.toPlace (k := k) (y : X)).ord (trivializationGeneratorRationalUnit L.obj e hU t : _) :=
+  Iff.rfl
+
+/-- On a separated Noetherian integral scheme with discrete valuation rings in codimension
+one, every rational trivialization admits a frame idele. -/
 theorem exists_isFrameIdele [IsNoetherian X] [X.IsSeparated] :
     ∃ x : IdeleGroup k X.functionField, IsFrameIdele L e hU x := by
   obtain ⟨D, hD⟩ := exists_coeff_eq_neg_ord L.obj e hU
@@ -102,6 +113,15 @@ namespace IsFrameIdele
 
 variable {L e hU} {x : IdeleGroup k X.functionField}
 
+/-- The divisor coefficient of a frame idele is the order of any local generator. -/
+theorem coeff_divisor_eq_ord
+    (hx : IsFrameIdele L e hU x) {V : X.Opens} [Nonempty V]
+    (t : SheafOfModules.free (R := X.ringCatSheaf.over V) PUnit ≅ L.obj.over V)
+    {y : CodimensionOnePoint X} (hy : (y : X) ∈ V) :
+    (IdeleGroup.divisor x).coeff (X.toPlace (k := k) (y : X)) =
+      (X.toPlace (k := k) (y : X)).ord (trivializationGeneratorRationalUnit L.obj e hU t : _) :=
+  hx V t y hy
+
 /-- If points cover the places, each place is represented by a codimension-one point
 with a local generator whose order computes the coefficient of a given frame idele. -/
 theorem exists_generator_at_place_of_surjective (hx : IsFrameIdele L e hU x)
@@ -117,7 +137,8 @@ theorem exists_generator_at_place_of_surjective (hx : IsFrameIdele L e hU x)
   have : Nonempty V := ⟨⟨y, hy⟩⟩
   exact ⟨y, V, hy, t, rfl, hx V t y hy⟩
 
-/-- Once a rational trivialization is fixed, exactly the local units may vary. -/
+/-- If codimension-one points cover all places, the frame ideles for a fixed rational
+trivialization are precisely the multiples of a given one by unit ideles. -/
 theorem iff_div_mem_unitIdeles_of_surjective (hx : IsFrameIdele L e hU x)
     (hs : Function.Surjective (fun y : CodimensionOnePoint X ↦ X.toPlace (k := k) (y : X)))
     (z : IdeleGroup k X.functionField) :
