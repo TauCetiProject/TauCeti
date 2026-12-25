@@ -46,8 +46,6 @@ along `Z` is the numerical intersection number of the restrictions `i^* aᵢ` on
   support of `M` has dimension less than `|ι|`.
 * `AlgebraicGeometry.Scheme.Modules.eulerIntersectionForm`: for `M` with support of dimension at
   most `|ι|`, the number as a `ℤ`-multilinear form on the Picard group.
-* `AlgebraicGeometry.Scheme.Modules.eulerIntersectionNumber_zpow`: replacing each `aᵢ` by
-  `aᵢ^{nᵢ}` multiplies the number by `∏ᵢ nᵢ`.
 * `AlgebraicGeometry.Scheme.Modules.coe_eulerIntersectionNumber_const_eq_factorial_mul_coeff`: the
   number `(a^{|ι|} · M)` is `|ι|!` times the coefficient of `n^{|ι|}` in `χ(X, M ⊗ aⁿ)`.
 * `AlgebraicGeometry.Scheme.Modules.eulerIntersectionNumber_eq_add`: additivity in `M`.
@@ -280,15 +278,6 @@ theorem eulerIntersectionNumber_update_inv [DecidableEq ι] (a : ι → LineBund
       -eulerIntersectionNumber k M (Function.update a i b) := by
   simpa using eulerIntersectionNumber_update_zpow k hM a i b (-1)
 
-/-- Replacing each class `aᵢ` by a power `aᵢ^{nᵢ}` multiplies the numerical intersection number by
-`∏ᵢ nᵢ`. -/
-theorem eulerIntersectionNumber_zpow (a : ι → LineBundleClass X) (n : ι → ℤ) :
-    eulerIntersectionNumber k M (fun i ↦ a i ^ n i) =
-      (∏ i, n i) * eulerIntersectionNumber k M a := by
-  have h := (eulerIntersectionForm k hM).map_smul_univ n fun i ↦ .ofMul (a i)
-  simpa only [eulerIntersectionForm_apply, toMul_zsmul, toMul_ofMul, smul_eq_mul,
-    RingHom.id_apply] using h
-
 end Proper
 
 end AlgebraicGeometry.Scheme.Modules
@@ -440,14 +429,6 @@ theorem eulerIntersectionNumber_update_inv [DecidableEq ι]
       -eulerIntersectionNumber k (Function.update a i b) :=
   Scheme.Modules.eulerIntersectionNumber_update_inv k
     ((topologicalKrullDim_subspace_le X _).trans hX) a i b
-
-/-- Replacing each class `aᵢ` by a power `aᵢ^{nᵢ}` multiplies the numerical intersection number by
-`∏ᵢ nᵢ`, on a proper scheme of dimension at most `|ι|`. -/
-theorem eulerIntersectionNumber_zpow (hX : topologicalKrullDim X ≤ Fintype.card ι)
-    (a : ι → LineBundleClass X) (n : ι → ℤ) :
-    eulerIntersectionNumber k (fun i ↦ a i ^ n i) = (∏ i, n i) * eulerIntersectionNumber k a :=
-  Scheme.Modules.eulerIntersectionNumber_zpow k ((topologicalKrullDim_subspace_le X _).trans hX)
-    a n
 
 end Proper
 

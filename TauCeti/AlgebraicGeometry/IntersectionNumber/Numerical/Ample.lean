@@ -185,8 +185,9 @@ theorem IsAmple.eulerIntersectionNumber_pos {ι : Type*} [Fintype ι] {a : LineB
   obtain ⟨m, hm, L, hL, s, -, hdim⟩ := ha.exists_le_ringKrullDim_nonvanishingLocus hX.ge
   -- Since `(aᵐ)ᵈ = mᵈ (aᵈ)`, it suffices to treat the class `b = aᵐ` of `L`.
   suffices h : 0 < eulerIntersectionNumber k fun _ : ι ↦ LineBundleClass.mk L by
-    have := eulerIntersectionNumber_zpow k hX.le (fun _ ↦ a) fun _ ↦ (m : ℤ)
-    simp only [zpow_natCast, ← hL, Finset.prod_const, Finset.card_univ] at this
+    have := (eulerIntersectionForm k hX.le).map_smul_univ (fun _ ↦ (m : ℤ)) fun _ ↦ .ofMul a
+    simp only [eulerIntersectionForm_apply, toMul_zsmul, toMul_ofMul, zpow_natCast, ← hL,
+      Finset.prod_const, Finset.card_univ, smul_eq_mul, RingHom.id_apply] at this
     rw [this] at h
     exact pos_of_mul_pos_right h (by positivity)
   -- Snapper's polynomial `q(n) = χ(X, bⁿ)` has `(bᵈ) = d! qᵈ`, and `qᵈ ≥ c > 0` since
