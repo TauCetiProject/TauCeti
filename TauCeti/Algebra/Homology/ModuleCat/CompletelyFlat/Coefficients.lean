@@ -12,7 +12,6 @@ import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.ProjectionFormula
-import TauCeti.Algebra.Homology.Monoidal.Tensor.LocalizedSingle
 import TauCeti.Algebra.Module.Torsion.IdealPower
 
 /-!
@@ -51,23 +50,6 @@ open DerivedCategory TauCeti TauCeti.DerivedDeRham
 variable {I : Ideal A} [HasDerivedCategory.{w} (ModuleCat.{u} A)]
   [HasDerivedCategory.{w} (ModuleCat.{u} (A ⧸ I))]
 
-/-- The cohomology of `N ⊗ F` is concentrated in degree zero if `F` is isomorphic in the derived
-category to a flat module in degree zero. -/
-private lemma isZero_homologyCoefficients_of_iso_single {F : ModuleCat.{u} A} [Module.Flat A F]
-    [P.IsKFlat] (e : Q.obj P ≅ (DerivedCategory.singleFunctor _ 0).obj F)
-    (N : ModuleCat.{u} A) {n : ℤ} (hn : n ≠ 0) : IsZero ((P.homologyCoefficients n).obj N) := by
-  let S := HomologicalComplex.single (ModuleCat.{u} A) (.up ℤ) 0
-  let e₁ : Q.obj (P.tensorCoefficients.obj N) ≅ Q.obj (S.obj N ⊗ P) :=
-    Q.mapIso (P.tensorCoefficientsIsoSingleTensor N)
-  let e₂ : Q.obj (S.obj N ⊗ P) ≅ Q.obj (S.obj N ⊗ S.obj F) :=
-    (derivedTensorKFlatRightIso (S.obj N) P).symm ≪≫
-      ((derivedTensor _).obj (Q.obj (S.obj N))).mapIso
-        (e ≪≫ (DerivedCategory.singleFunctorIsoCompQ _ 0).app F) ≪≫
-      derivedTensorKFlatRightIso (S.obj N) (S.obj F)
-  exact ((isZero_homology_tensor_single_single_of_ne N F 0 0 n (by simpa using hn)).of_iso
-    ((DerivedCategory.homologyFunctor _ n).mapIso (e₁ ≪≫ e₂))).of_iso
-      ((homologyFunctorFactors (ModuleCat.{u} A) n).app _).symm
-
 /-- **Completely flat complexes and torsion coefficients.** Let `P` be a K-flat complex of flat
 modules which is `I`-completely flat. If `N` is killed by a power of `I`, then `N ⊗ P`, which
 computes the derived tensor product of `N` with `P`, has cohomology only in degree zero. -/
@@ -82,10 +64,22 @@ theorem isZero_homologyCoefficients_of_isCompletelyFlat [P.IsKFlat]
         K.shortExact_quotientShortComplex h₁ h₃
   let := hN.module
   have := hN.isScalarTower (S := A)
-  obtain ⟨F, _, ⟨e⟩⟩ := isCompletelyFlat_iff.1 h
+  let P' := (complexBaseChange (Ideal.Quotient.mk I)).obj P
+  let L := (single (ModuleCat.{u} (A ⧸ I)) (.up ℤ) 0).obj (.of (A ⧸ I) N)
+  -- Over `A ⧸ I`, the complex `N ⊗ P'` computes the derived tensor product of `P'` with `N`, which
+  -- is concentrated in degree zero since `P'` has Tor amplitude in `[0, 0]`.
+  let e : ((derivedTensor _).obj ((derivedReduction I).obj (Q.obj P))).obj
+      ((DerivedCategory.singleFunctor _ 0).obj (.of (A ⧸ I) N)) ≅
+        Q.obj (P'.tensorCoefficients.obj (.of (A ⧸ I) N)) :=
+    ((derivedTensor _).mapIso (derivedExtendScalarsKFlatIso.{u, w, w} _ P)).app _ ≪≫
+      ((derivedTensor _).obj (Q.obj P')).mapIso
+        ((DerivedCategory.singleFunctorIsoCompQ _ 0).app _) ≪≫
+      derivedTensorKFlatLeftIso P' L ≪≫
+      Q.mapIso (β_ P' L ≪≫ (P'.tensorCoefficientsIsoSingleTensor _).symm)
   have := isZero_homologyCoefficients_restrictScalars (algebraMap A (A ⧸ I)) (.of (A ⧸ I) N)
-    (isZero_homologyCoefficients_of_iso_single
-      ((derivedExtendScalarsKFlatIso.{u, w, w} (Ideal.Quotient.mk I) P).symm ≪≫ e) _ hn)
+    (((torAmplitude_iff.1 (hasCompleteTorAmplitude_iff.1 h.hasCompleteTorAmplitude) _ n
+      (by lia)).of_iso ((DerivedCategory.homologyFunctor _ n).mapIso e).symm).of_iso
+        ((homologyFunctorFactors _ n).app _).symm)
   exact this.of_iso ((P.homologyCoefficients n).mapIso
     (ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := A ⧸ I) N).symm)
 

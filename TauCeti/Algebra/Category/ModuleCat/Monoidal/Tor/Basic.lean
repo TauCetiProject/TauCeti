@@ -435,12 +435,7 @@ theorem isZero_Tor_restrictScalars_iff (hf : f.Flat) (M : ModuleCat.{u} B) (N : 
     ← HomologicalComplex.exactAt_iff_isZero_homology]
   -- Restricting scalars in `M ⊗[B] (B ⊗[A] Q)` gives `M ⊗[A] Q`, and restriction of scalars is
   -- exact and faithful, so it neither creates nor destroys exactness.
-  let e : ((restrictScalars.{u} f).mapHomologicalComplex _).obj
-      (Q'.complex.tensorCoefficients.obj M) ≅
-      Q.complex.tensorCoefficients.obj ((restrictScalars f).obj M) :=
-    HomologicalComplex.Hom.isoOfComponents
-      (fun k ↦ (extendScalarsCompTensorLeftIso f M).app (Q.complex.X k))
-      fun i j _ ↦ ((extendScalarsCompTensorLeftIso f M).hom.naturality (Q.complex.d i j)).symm
+  let e := Q.complex.tensorCoefficientsRestrictScalarsIso f M
   have hR : (((restrictScalars.{u} f).mapHomologicalComplex _).obj
       (Q'.complex.tensorCoefficients.obj M)).ExactAt n ↔
         (Q'.complex.tensorCoefficients.obj M).ExactAt n :=

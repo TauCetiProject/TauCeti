@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Homology.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.Tensor.Coefficients
 import Mathlib.Algebra.Homology.HomologySequence
-import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
@@ -188,15 +187,10 @@ does the cohomology of `P` with coefficients in the restriction of `N` to `A`. -
 theorem isZero_homologyCoefficients_restrictScalars {S : Type u} [CommRing S] (f : A →+* S)
     (N : ModuleCat.{u} S) {n : ℤ}
     (h : IsZero ((((complexBaseChange f).obj P).homologyCoefficients n).obj N)) :
-    IsZero ((P.homologyCoefficients n).obj ((ModuleCat.restrictScalars f).obj N)) := by
-  -- Termwise, `N ⊗[S] (S ⊗[A] X) ≅ N ⊗[A] X`.
-  let e := (Functor.mapHomologicalComplexCompIso
-      (Iso.refl ((tensoringLeft _).obj N ⋙ ModuleCat.restrictScalars f)) (.up ℤ)).app
-        ((complexBaseChange f).obj P) ≪≫
-    (Functor.mapHomologicalComplexCompIso (ModuleCat.extendScalarsCompTensorLeftIso f N)
-      (.up ℤ)).app P
-  exact (((HomologicalComplex.exactAt_iff_isZero_homology _ n).2 h).map
-    (ModuleCat.restrictScalars f)).of_iso e |>.isZero_homology
+    IsZero ((P.homologyCoefficients n).obj ((ModuleCat.restrictScalars f).obj N)) :=
+  (((HomologicalComplex.exactAt_iff_isZero_homology _ n).2 h).map
+    (ModuleCat.restrictScalars f)).of_iso (P.tensorCoefficientsRestrictScalarsIso f N)
+      |>.isZero_homology
 
 /-! ### The long exact sequence -/
 

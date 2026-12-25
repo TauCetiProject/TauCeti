@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.RingTheory.Flat.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
@@ -18,7 +19,12 @@ import Mathlib.RingTheory.Flat.CategoryTheory
 
 Let `P` be a complex of modules over a commutative ring `A`, of any shape. If the terms of `P` are
 flat, the functor `N ↦ N ⊗_A P` (`HomologicalComplex.tensorCoefficients P`) takes short exact
-sequences of modules to short exact sequences of complexes.
+sequences of modules to short exact sequences of complexes. For any `P`, the complex `N ⊗_A P` for a
+module `N` over an `A`-algebra `S` can be computed over `S`, from the extension of scalars of `P`.
+
+## Main definitions
+
+* `HomologicalComplex.tensorCoefficientsRestrictScalarsIso`: `N ⊗_S (S ⊗_A P) ≅ N ⊗_A P`.
 
 ## Main results
 
@@ -26,6 +32,8 @@ sequences of modules to short exact sequences of complexes.
 -/
 
 public section
+
+noncomputable section
 
 open CategoryTheory MonoidalCategory
 
@@ -44,5 +52,34 @@ theorem shortExact_map_tensorCoefficients (hP : ∀ i, Module.Flat A (P.X i))
   refine shortExact_of_degreewise_shortExact _ fun i ↦ ?_
   have := hP i
   exact hS.map_of_exact (tensorRight (P.X i))
+
+/-- **Change of rings.** For a homomorphism `f : A → S` of commutative rings and an `S`-module `N`,
+the complex `N ⊗_S (S ⊗_A P)`, restricted to `A`, is `N ⊗_A P`. -/
+def tensorCoefficientsRestrictScalarsIso {S : Type u} [CommRing S] (f : A →+* S)
+    (N : ModuleCat.{u} S) :
+    ((ModuleCat.restrictScalars.{u} f).mapHomologicalComplex c).obj
+        ((((ModuleCat.extendScalars.{u, u, u} f).mapHomologicalComplex c).obj
+          P).tensorCoefficients.obj N) ≅
+      P.tensorCoefficients.obj ((ModuleCat.restrictScalars f).obj N) :=
+  Hom.isoOfComponents (fun i ↦ (ModuleCat.extendScalarsCompTensorLeftIso f N).app (P.X i))
+    fun i j _ ↦ ((ModuleCat.extendScalarsCompTensorLeftIso f N).hom.naturality (P.d i j)).symm
+
+/-- In each degree, `tensorCoefficientsRestrictScalarsIso` is the isomorphism
+`ModuleCat.extendScalarsCompTensorLeftIso` of modules. -/
+@[simp]
+theorem tensorCoefficientsRestrictScalarsIso_hom_f {S : Type u} [CommRing S] (f : A →+* S)
+    (N : ModuleCat.{u} S) (i : ι) :
+    (P.tensorCoefficientsRestrictScalarsIso f N).hom.f i =
+      (ModuleCat.extendScalarsCompTensorLeftIso f N).hom.app (P.X i) :=
+  (rfl)
+
+/-- In each degree, the inverse of `tensorCoefficientsRestrictScalarsIso` is the inverse of
+`ModuleCat.extendScalarsCompTensorLeftIso`. -/
+@[simp]
+theorem tensorCoefficientsRestrictScalarsIso_inv_f {S : Type u} [CommRing S] (f : A →+* S)
+    (N : ModuleCat.{u} S) (i : ι) :
+    (P.tensorCoefficientsRestrictScalarsIso f N).inv.f i =
+      (ModuleCat.extendScalarsCompTensorLeftIso f N).inv.app (P.X i) :=
+  (rfl)
 
 end HomologicalComplex
