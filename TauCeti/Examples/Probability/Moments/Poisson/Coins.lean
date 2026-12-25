@@ -139,7 +139,7 @@ private theorem coins_real_sum_eq_binomial (n : ℕ) (p : I) (P : ℝ → Prop) 
   simpa using (hasLaw_sum_coins n p).measureReal_eq (p := fun k : ℕ ↦ P k) .of_discrete
 
 /-- All `n` coins succeed with probability `p^n`. -/
-theorem coins_real_le_sum (n : ℕ) (p : I) :
+theorem coins_real_sum_ge (n : ℕ) (p : I) :
     (coins n p).real {ω | (n : ℝ) ≤ ∑ i, (ω i : ℝ)} = p ^ n := by
   rw [coins_real_sum_eq_binomial n p (fun x ↦ (n : ℝ) ≤ x), ← binomial_real_self n p]
   refine measureReal_congr ?_
@@ -176,10 +176,10 @@ theorem coins_two_half_real_sum_le_half :
 /-- **Hoeffding's bound is attained at `q = 1`.** For `p > 0`, all `n` coins succeed with
 probability exactly `exp (-n klBin 1 p) = p^n`, the bound of
 `ProbabilityTheory.iIndepFun.measureReal_sum_ge_le_exp_klBin` at `q = 1`. -/
-theorem coins_real_le_sum_eq_exp_klBin (n : ℕ) {p : I} (hp : 0 < (p : ℝ)) :
+theorem coins_real_sum_ge_eq_exp_klBin (n : ℕ) {p : I} (hp : 0 < (p : ℝ)) :
     (coins n p).real {ω | 1 * (#(univ : Finset (Fin n)) : ℝ) ≤ ∑ i, (ω i : ℝ)} =
       exp (-(#(univ : Finset (Fin n)) * klBin 1 p)) := by
-  rw [card_univ, Fintype.card_fin, one_mul, coins_real_le_sum, klBin_one_left, mul_neg, neg_neg,
+  rw [card_univ, Fintype.card_fin, one_mul, coins_real_sum_ge, klBin_one_left, mul_neg, neg_neg,
     ← log_pow, exp_log (pow_pos hp n)]
 
 /-- The general bound applies to the coins with `p ≤ q = 1`. -/
@@ -190,9 +190,9 @@ example (n : ℕ) (p : I) :
     (fun i _ ↦ ae_coins_mem_Icc n p i) p.property.2 le_rfl (by simp [integral_coins])
 
 /-- Two fair coins both succeed with probability `1/4`. -/
-theorem coins_two_half_real_two_le_sum :
+theorem coins_two_half_real_sum_ge_two :
     (coins 2 half).real {ω | (2 : ℝ) ≤ ∑ i, (ω i : ℝ)} = 1 / 4 := by
-  have h := coins_real_le_sum 2 half
+  have h := coins_real_sum_ge 2 half
   push_cast at h
   exact h.trans (by norm_num [coe_half])
 
@@ -219,9 +219,9 @@ theorem exp_neg_klFun_two : exp (-(1 * klFun (1 + 1))) = exp 1 / 4 := by
 /-- **Two fair coins, upper tail.** With `m = 1` and `δ = 1`, both coins succeed with probability
 `1/4`, strictly below the bound `exp (-klFun 2) = e/4` of
 `TauCeti.Probability.HasPoissonUpperMGF.measureReal_ge_le_exp_neg_mul_klFun`. -/
-theorem coins_two_half_real_two_le_sum_lt :
+theorem coins_two_half_real_sum_ge_two_lt :
     (coins 2 half).real {ω | (1 + 1) * 1 ≤ ∑ i, (ω i : ℝ)} < exp (-(1 * klFun (1 + 1))) := by
-  rw [exp_neg_klFun_two, show ((1 : ℝ) + 1) * 1 = 2 by norm_num, coins_two_half_real_two_le_sum]
+  rw [exp_neg_klFun_two, show ((1 : ℝ) + 1) * 1 = 2 by norm_num, coins_two_half_real_sum_ge_two]
   linarith [exp_one_gt_d9]
 
 /-- The upper-tail bound, applied to two fair coins with `m = 1` and `δ = 1`. -/
@@ -335,7 +335,7 @@ theorem exp_neg_klBin_lt_bernoulliMeasure_half_real :
 /-! ### The Poisson law -/
 
 /-- Under the Poisson law of mean `1`, `P(S ≥ 6) = 1 - (163/60) e^(-1)`. -/
-theorem map_cast_poissonMeasure_one_real_six_le :
+theorem map_cast_poissonMeasure_one_real_ge_six :
     Po(ℝ, 1).real {x | 6 ≤ x} = 1 - 163 / 60 * exp (-1) := by
   have hset : (Nat.cast : ℕ → ℝ) ⁻¹' {x | 6 ≤ x} = {k : ℕ | 4 + 1 < k} := by
     ext k
@@ -352,9 +352,9 @@ theorem map_cast_poissonMeasure_one_real_six_le :
 strictly below the bound `2^(-6) = 1/64` of
 `TauCeti.Probability.HasPoissonUpperMGF.measureReal_ge_le_two_rpow_neg` at `R = 6 m` with
 `m = 1`, as `e^(-1) > 0.3678`. -/
-theorem map_cast_poissonMeasure_one_real_six_le_lt :
+theorem map_cast_poissonMeasure_one_real_ge_six_lt :
     Po(ℝ, 1).real {x | 6 ≤ x} < (2 : ℝ) ^ (-6 : ℝ) := by
-  rw [map_cast_poissonMeasure_one_real_six_le,
+  rw [map_cast_poissonMeasure_one_real_ge_six,
     show (2 : ℝ) ^ (-6 : ℝ) = 1 / 64 by rw [rpow_neg (by norm_num)]; norm_num]
   linarith [exp_neg_one_gt_d9]
 
@@ -380,7 +380,7 @@ theorem not_hasPoissonLowerMGF_neg_one {Ω : Type*} {mΩ : MeasurableSpace Ω} (
 
 /-- **A binomial upper tail.** Under `Bin(ℝ, n, p)`, `P(S ≥ 2 n p) ≤ exp (-n p / 3)`: the
 multiplicative bound at `δ = 1`. -/
-theorem map_cast_binomial_real_two_mul_le_le (n : ℕ) (p : I) :
+theorem map_cast_binomial_real_ge_two_mul_le (n : ℕ) (p : I) :
     Bin(ℝ, n, p).real {x | 2 * ((n : ℝ) * p) ≤ x} ≤ exp (-((n : ℝ) * p / 3)) := by
   have h := (hasPoissonUpperMGF_id_map_cast_binomial n p).measureReal_ge_le_exp_neg_sq_mul_div_three
     (δ := 1) zero_le_one le_rfl
