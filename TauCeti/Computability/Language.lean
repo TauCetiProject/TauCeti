@@ -99,6 +99,6 @@ in the range of `f`. -/
 theorem map_comap (f : α → β) (l : Language β) :
     map f (comap f l) = l ⊓ {w | ∀ a ∈ w, a ∈ Set.range f} :=
   (Set.image_preimage_eq_inter_range.trans (by rw [Set.range_list_map])).trans <|
-    Set.ext fun _ ↦ Iff.rfl
+    Language.ext fun _ ↦ Set.mem_inter_iff _ _ _
 
 end Language
