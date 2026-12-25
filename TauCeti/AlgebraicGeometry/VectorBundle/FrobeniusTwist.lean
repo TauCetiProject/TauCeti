@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.Frobenius.GroupScheme
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 
@@ -20,16 +19,13 @@ absolute Frobenius of `S × X` is a different morphism.
 
 A morphism `φ : S' ⟶ S` over `k` commutes with the Frobenius morphisms of `S'` and `S`, so the
 Frobenius twist commutes with pullback along `φ × id_X`. This comparison is compatible with
-identities and composites. A vector bundle pulled back from `X` is its own Frobenius twist.
+identities and composites. A vector bundle pulled back from `X` is its own Frobenius twist: this is
+`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackSndBaseChangeMapIso` for the Frobenius of
+`S`.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackBaseChangeMapId`,
-  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackBaseChangeMapComp`: over any base,
-  pullback along `φ × id_X` is compatible with identities and composites in `φ`.
 * `TauCeti.AlgebraicGeometry.frobeniusBaseChangeMap`: the endomorphism `Frob_S × id_X` of `S × X`.
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusPullbackIso`: a vector bundle pulled
-  back from `X` is its own Frobenius twist.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusBaseChangeIso`: the Frobenius twist
   commutes with base change, compatibly with identities (`frobeniusBaseChangeIso_id`) and
   composites (`frobeniusBaseChangeIso_comp`).
@@ -46,39 +42,6 @@ namespace TauCeti.AlgebraicGeometry
 open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
 
 noncomputable section
-
-namespace FiniteLocallyFreeSheaf
-
-variable {B X : Scheme.{u}} (f : X ⟶ B) {T T' T'' : Over B}
-
-/-- Pullback along `id_T × id_X` is isomorphic to the identity. -/
-def pullbackBaseChangeMapId (T : Over B) : pullback (baseChangeMap f (𝟙 T)) ≅ 𝟭 _ :=
-  eqToIso (congrArg (fun g ↦ pullback g) (baseChangeMap_id f T)) ≪≫ pullbackId _
-
-/-- `pullbackBaseChangeMapId` is transport along `id_T × id_X = id` followed by the identity
-comparison of pullback. -/
-theorem pullbackBaseChangeMapId_hom_app (E : FiniteLocallyFreeSheaf (Limits.pullback T.hom f)) :
-    (pullbackBaseChangeMapId f T).hom.app E =
-      eqToHom (congrArg (fun g ↦ (pullback g).obj E) (baseChangeMap_id f T)) ≫
-        (pullbackId (Limits.pullback T.hom f)).hom.app E := by
-  simp [pullbackBaseChangeMapId]
-
-/-- Pullback along `φ × id_X` and then along `ψ × id_X` is pullback along `(ψ ≫ φ) × id_X`. -/
-def pullbackBaseChangeMapComp (ψ : T'' ⟶ T') (φ : T' ⟶ T) :
-    pullback (baseChangeMap f φ) ⋙ pullback (baseChangeMap f ψ) ≅
-      pullback (baseChangeMap f (ψ ≫ φ)) :=
-  pullbackComp _ _ ≪≫ eqToIso (congrArg (fun g ↦ pullback g) (baseChangeMap_comp f ψ φ).symm)
-
-/-- `pullbackBaseChangeMapComp` is the composition comparison of pullback followed by transport
-along `(ψ × id_X) ≫ (φ × id_X) = (ψ ≫ φ) × id_X`. -/
-theorem pullbackBaseChangeMapComp_hom_app (ψ : T'' ⟶ T') (φ : T' ⟶ T)
-    (E : FiniteLocallyFreeSheaf (Limits.pullback T.hom f)) :
-    (pullbackBaseChangeMapComp f ψ φ).hom.app E =
-      (pullbackComp (baseChangeMap f ψ) (baseChangeMap f φ)).hom.app E ≫
-        eqToHom (congrArg (fun g ↦ (pullback g).obj E) (baseChangeMap_comp f ψ φ).symm) := by
-  simp [pullbackBaseChangeMapComp]
-
-end FiniteLocallyFreeSheaf
 
 variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {X : Scheme.{u}} (f : X ⟶ Spec (.of k)) {S S' S'' : Over (Spec (.of k))}
@@ -139,22 +102,6 @@ theorem frobeniusBaseChangeIso_comp (ψ : S'' ⟶ S') (φ : S' ⟶ S)
   simp only [pullbackBaseChangeMapComp_hom_app, frobeniusBaseChangeIso_def]
   exact pullbackCompIsoOfCommSq_hom_app_of_comp_eq (baseChangeMap_comp f ψ φ).symm
     (baseChangeMap_comp f ψ φ).symm _ _ _ E
-
-/-- The pullback to `S × X` of a vector bundle on `X` is canonically its own Frobenius twist, since
-`Frob_S × id_X` is a morphism over `X`. -/
-def frobeniusPullbackIso (ha : Nat.card k = p ^ a) (S : Over (Spec (.of k))) :
-    pullback (Limits.pullback.snd S.hom f) ⋙ pullback (frobeniusBaseChangeMap f ha S) ≅
-      pullback (Limits.pullback.snd S.hom f) :=
-  pullbackComp _ _ ≪≫ eqToIso (congrArg (fun g ↦ pullback g) (baseChangeMap_snd f _))
-
-/-- The isomorphism `(Frob_S × id_X)^* V_S ≅ V_S` is the composition isomorphism of pullback,
-followed by transport along `(Frob_S × id_X) ≫ pr_X = pr_X`. -/
-theorem frobeniusPullbackIso_hom_app (ha : Nat.card k = p ^ a) (S : Over (Spec (.of k)))
-    (V : FiniteLocallyFreeSheaf X) :
-    (frobeniusPullbackIso (f := f) ha S).hom.app V =
-      (pullbackComp (frobeniusBaseChangeMap f ha S) (Limits.pullback.snd S.hom f)).hom.app V ≫
-        eqToHom (congrArg (fun g ↦ (pullback g).obj V) (baseChangeMap_snd f _)) := by
-  simp [frobeniusPullbackIso]
 
 end FiniteLocallyFreeSheaf
 

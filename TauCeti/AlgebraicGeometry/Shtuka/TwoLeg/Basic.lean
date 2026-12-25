@@ -37,7 +37,7 @@ We write the product as `S × X`, following `TauCeti.AlgebraicGeometry.graphSect
 * `TauCeti.AlgebraicGeometry.TwoLegShtuka`: two-leg shtukas of rank `r` over `S` with given legs.
 * `TauCeti.AlgebraicGeometry.TwoLegShtuka.isoMk`: isomorphisms of shtukas from compatible
   isomorphisms of the three bundles.
-* `TauCeti.AlgebraicGeometry.TwoLegShtuka.forget₀`, `forget₁`, `forget₂`: the bundles of a shtuka.
+* `TauCeti.AlgebraicGeometry.TwoLegShtuka.π₀`, `π₁`, `π₂`: the bundles of a shtuka.
 * `TauCeti.AlgebraicGeometry.TwoLegShtuka.ofModification`: a vector bundle `V` on `X` and an
   elementary modification of its pullback to `S × X` along the graph of `x` give a shtuka whose two
   legs are both `x`.
@@ -72,11 +72,11 @@ number of elements `q = p ^ a` of the finite field `k`.
 The rank of `E₂` is not a field, since it follows from the Frobenius isomorphism
 (`TwoLegShtuka.rank₂`). -/
 structure TwoLegShtuka (ha : Nat.card k = p ^ a) (pole zero : S ⟶ Over.mk f) (r : ℕ) where
-  /-- The bundle `E` whose Frobenius twist is modified. -/
+  /-- The source of the modification at the pole. Its Frobenius twist is `E₂`. -/
   E₀ : FiniteLocallyFreeSheaf (pullback S.hom f)
-  /-- The common upper modification `E'` of `E₀` and of its Frobenius twist. -/
+  /-- The common target of the two modifications. -/
   E₁ : FiniteLocallyFreeSheaf (pullback S.hom f)
-  /-- The bundle `E''`, identified with the Frobenius twist of `E₀`. -/
+  /-- The source of the modification at the zero, identified with the Frobenius twist of `E₀`. -/
   E₂ : FiniteLocallyFreeSheaf (pullback S.hom f)
   rank₀ : ∀ z, E₀.rank z = r
   rank₁ : ∀ z, E₁.rank z = r
@@ -178,24 +178,24 @@ theorem hom_ext_of_hom₁ {E F : TwoLegShtuka ha pole zero r} {φ ψ : E ⟶ F}
 variable (ha pole zero r) in
 /-- The functor sending a two-leg shtuka to its bundle `E₀`. -/
 @[expose, simps]
-def forget₀ : TwoLegShtuka ha pole zero r ⥤ FiniteLocallyFreeSheaf (pullback S.hom f) where
+def π₀ : TwoLegShtuka ha pole zero r ⥤ FiniteLocallyFreeSheaf (pullback S.hom f) where
   obj E := E.E₀
   map φ := φ.hom₀
 
 variable (ha pole zero r) in
 /-- The functor sending a two-leg shtuka to its bundle `E₁`. -/
 @[expose, simps]
-def forget₁ : TwoLegShtuka ha pole zero r ⥤ FiniteLocallyFreeSheaf (pullback S.hom f) where
+def π₁ : TwoLegShtuka ha pole zero r ⥤ FiniteLocallyFreeSheaf (pullback S.hom f) where
   obj E := E.E₁
   map φ := φ.hom₁
 
-instance : (forget₁ ha pole zero r).Faithful where
+instance : (π₁ ha pole zero r).Faithful where
   map_injective h := hom_ext_of_hom₁ h
 
 variable (ha pole zero r) in
 /-- The functor sending a two-leg shtuka to its bundle `E₂`. -/
 @[expose, simps]
-def forget₂ : TwoLegShtuka ha pole zero r ⥤ FiniteLocallyFreeSheaf (pullback S.hom f) where
+def π₂ : TwoLegShtuka ha pole zero r ⥤ FiniteLocallyFreeSheaf (pullback S.hom f) where
   obj E := E.E₂
   map φ := φ.hom₂
 
@@ -224,8 +224,8 @@ def isoMk {E F : TwoLegShtuka ha pole zero r} (e₀ : E.E₀ ≅ F.E₀) (e₁ :
 `E₂` this follows from the Frobenius isomorphisms. -/
 theorem isIso_iff {E F : TwoLegShtuka ha pole zero r} (φ : E ⟶ F) :
     IsIso φ ↔ IsIso φ.hom₀ ∧ IsIso φ.hom₁ := by
-  refine ⟨fun _ ↦ ⟨inferInstanceAs (IsIso ((forget₀ ha pole zero r).map φ)),
-    inferInstanceAs (IsIso ((forget₁ ha pole zero r).map φ))⟩, fun ⟨_, _⟩ ↦ ?_⟩
+  refine ⟨fun _ ↦ ⟨inferInstanceAs (IsIso ((π₀ ha pole zero r).map φ)),
+    inferInstanceAs (IsIso ((π₁ ha pole zero r).map φ))⟩, fun ⟨_, _⟩ ↦ ?_⟩
   have : IsIso (E.frobeniusIso.hom ≫ φ.hom₂) := by
     rw [φ.frobeniusIso_comm]
     infer_instance
@@ -251,7 +251,8 @@ def ofModification (ha : Nat.card k = p ^ a) (x : S ⟶ Over.mk f) (V : FiniteLo
   rank₁ := hE₁
   poleMap := j
   zeroMap := j
-  frobeniusIso := (FiniteLocallyFreeSheaf.frobeniusPullbackIso ha S).app V
+  frobeniusIso := (FiniteLocallyFreeSheaf.pullbackSndBaseChangeMapIso f
+    (qPowerFrobeniusOver k a ha S)).app V
   isElementaryModification_poleMap := hj
   isElementaryModification_zeroMap := hj
 

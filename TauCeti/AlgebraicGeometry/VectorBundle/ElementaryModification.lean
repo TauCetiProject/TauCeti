@@ -26,8 +26,9 @@ vector bundles on `S × X`, this is a modification of length one at the moving p
 one-step Hecke modification.
 
 The line bundle `L` is not part of the data. When `γ` is a section of a separated morphism
-`π : Z ⟶ S`, the cokernel `γ_* L` is flat over `S`, so an elementary modification along `γ` stays
-one after every base change `S' ⟶ S`, flat or not (`IsElementaryModification.pullback`).
+`π : Z ⟶ S`, the cokernel `γ_* L` is flat over `S`, so an elementary modification `M ⟶ N` along `γ`
+with `N` quasi-coherent stays one after every base change `S' ⟶ S`, flat or not
+(`IsElementaryModification.pullback`).
 
 ## Main declarations
 
@@ -40,8 +41,9 @@ one after every base change `S' ⟶ S`, flat or not (`IsElementaryModification.p
 * `AlgebraicGeometry.Scheme.Modules.IsElementaryModification.pullback`: stability under base change.
 * `AlgebraicGeometry.Scheme.Modules.IsElementaryModification.pullback_baseChangeMap`: the case of
   the graph of a `T`-point `T ⟶ X` and the base change along `T' ⟶ T`.
-* `AlgebraicGeometry.Scheme.Modules.isElementaryModification_sheafι`: the ideal sheaf of a closed
-  subscheme `V` is an elementary modification of the structure sheaf along the inclusion of `V`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isElementaryModification_sheafι`: the ideal sheaf of a
+  closed subscheme `V` is an elementary modification of the structure sheaf along the inclusion
+  of `V`.
 
 ## References
 
@@ -95,36 +97,6 @@ theorem isElementaryModification_iff_of_iso {M' N' : Z.Modules} {f' : M' ⟶ N'}
     infer_instance
   · exact mono_of_mono_fac w
 
-/-- Let `γ` be a section of a separated morphism `π : Z ⟶ S` and `L` an invertible sheaf on `S`.
-Then `γ_* L` is flat over `S`: over an affine open `U` of `Z` lying over an affine open `W` of `S`,
-its sections are flat over `Γ(S, W)`. -/
-private theorem flat_pushforward_section {π : Z ⟶ S} [IsSeparated π] (hγ : γ ≫ π = 𝟙 S)
-    {L : S.Modules} (hL : SheafOfModules.isInvertible S L) (W : S.affineOpens) (U : Z.affineOpens)
-    (e : U.val ≤ π ⁻¹ᵁ W.val) :
-    letI : Module Γ(S, W.val) Γ((pushforward γ).obj L, U.val) :=
-      Module.compHom _ (π.appLE W U e).hom
-    Module.Flat Γ(S, W.val) Γ((pushforward γ).obj L, U.val) := by
-  have := γ.isClosedImmersion_of_comp_eq_id hγ
-  have hV : IsAffineOpen (γ ⁻¹ᵁ U.val) := U.property.preimage γ
-  have hVW : γ ⁻¹ᵁ U.val ≤ 𝟙 S ⁻¹ᵁ W.val :=
-    (γ.preimage_mono e).trans_eq (by rw [← Scheme.Hom.comp_preimage, hγ])
-  let : Module Γ(S, W.val) Γ((pushforward γ).obj L, U.val) := Module.compHom _ (π.appLE W U e).hom
-  let : Algebra Γ(S, W.val) Γ(S, γ ⁻¹ᵁ U.val) := ((𝟙 S : S ⟶ S).appLE W _ hVW).hom.toAlgebra
-  let : Module Γ(S, γ ⁻¹ᵁ U.val) Γ((pushforward γ).obj L, U.val) :=
-    inferInstanceAs (Module Γ(S, γ ⁻¹ᵁ U.val) Γ(L, γ ⁻¹ᵁ U.val))
-  -- `Γ(S, W)` acts on `Γ(γ_* L, U) = Γ(L, γ⁻¹ U)` by restriction of functions to `γ⁻¹ U`.
-  have : IsScalarTower Γ(S, W.val) Γ(S, γ ⁻¹ᵁ U.val) Γ((pushforward γ).obj L, U.val) := by
-    refine .of_algebraMap_smul fun r m ↦ ?_
-    have h : (𝟙 S : S ⟶ S).appLE W _ hVW = π.appLE W U e ≫ γ.app U := by
-      rw [γ.app_eq_appLE, Scheme.Hom.appLE_comp_appLE]
-      simp only [hγ]
-    rw [RingHom.algebraMap_toAlgebra, h, CommRingCat.comp_apply]
-    exact (pushforward_obj_smul γ L _ m).symm
-  have : Module.Flat Γ(S, W.val) Γ(S, γ ⁻¹ᵁ U.val) := (𝟙 S : S ⟶ S).flat_appLE W.property hV hVW
-  have : Module.Projective Γ(S, γ ⁻¹ᵁ U.val) Γ((pushforward γ).obj L, U.val) :=
-    ((L.isFiniteLocallyFree_iff_forall_isAffineOpen).mp ⟨inferInstance, inferInstance⟩ _ hV).2
-  exact Module.Flat.trans Γ(S, W.val) Γ(S, γ ⁻¹ᵁ U.val) _
-
 /-- **Base change of elementary modifications.** Let `γ` be a section of a separated morphism
 `π : Z ⟶ S`, let `Z' = Z ×[S] S'`, and let `γ'` be the section of `Z' ⟶ S'` induced by `γ`. If
 `f : M ⟶ N` is an elementary modification along `γ` with `N` quasi-coherent, then its pullback to
@@ -139,8 +111,12 @@ theorem IsElementaryModification.pullback {π : Z ⟶ S} [IsSeparated π] {π' :
   have : M.IsQuasicoherent := (isQuasicoherent Z).prop_of_iso
     ((kernelIsKernel q).conePointUniqueUpToIso hS.fIsKernel)
     (inferInstanceAs (kernel q).IsQuasicoherent)
-  have hS' :=
-    shortExact_map_pullback_of_isPullback_of_flat_X₃ H hS (flat_pushforward_section hγ hL)
+  have hL' (V : S.affineOpens) : Module.Flat Γ(S, V.val) Γ(L, V.val) :=
+    have := (L.isFiniteLocallyFree_iff_forall_isAffineOpen.mp ⟨inferInstance, inferInstance⟩ _
+      V.property).2
+    inferInstance
+  have hS' := shortExact_map_pullback_of_isPullback_of_flat_X₃ H hS
+    (flat_sections_pushforward_of_comp_eq_id hγ hL')
   -- The square formed by the two sections is cartesian, so `g'^* γ_* L ≅ γ'_* g^* L`.
   have Hγ : IsPullback g γ' γ g' := (IsPullback.of_right
     (by simpa only [hγ, hγ'] using IsPullback.id_horiz g) w H.flip).flip
@@ -181,7 +157,8 @@ theorem IsElementaryModification.pullback_baseChangeMap {B X : Scheme.{u}} {f : 
 
 /-- The ideal sheaf `I ⟶ 𝒪_X` of a closed subscheme `V(I)` is an elementary modification along the
 inclusion `V(I) ⟶ X`: its cokernel is the direct image of the structure sheaf of `V(I)`. -/
-theorem isElementaryModification_sheafι {X : Scheme.{u}} (I : X.IdealSheafData) :
+theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.isElementaryModification_sheafι
+    {X : Scheme.{u}} (I : X.IdealSheafData) :
     IsElementaryModification I.subschemeι I.sheafι :=
   isElementaryModification_iff_exists_shortExact.mpr
     ⟨_, SheafOfModules.isInvertible_unit _, _, _, I.shortExact_toPushforwardSubscheme⟩

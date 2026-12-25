@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
-import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
-
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
 
 /-!
@@ -18,6 +17,11 @@ original sheaf. Pullback along a composite is naturally isomorphic to successive
 pullback of the structure sheaf is the structure sheaf.
 Comparison around a commutative square gives the data needed for base-change naturality
 of the vector-bundle equivalence.
+
+For `X` over a base `B`, pullback along the maps `φ × id_X : T' ×_B X ⟶ T ×_B X` induced by
+morphisms `φ : T' ⟶ T` over `B` is compatible with identities (`pullbackBaseChangeMapId`), with
+composites (`pullbackBaseChangeMapComp`) and with pullback from `X`
+(`pullbackSndBaseChangeMapIso`).
 
 The construction follows the full-subcategory comparisons for invertible sheaves in
 `TauCeti/AlgebraicGeometry/LineBundle/Functoriality.lean`; finite local freeness replaces
@@ -397,6 +401,54 @@ lemma pullbackCompIsoOfCommSq_hom_app_of_comp_eq
             eqToHom (congrArg (fun k ↦ (pullback k).obj ((pullback b').obj M)) hl) := by
   subst hl hr
   simpa using pullbackCompIsoOfCommSq_vert_comp_hom_app sq sq' M
+
+section BaseChangeMap
+
+variable {B X : Scheme.{u}} (f : X ⟶ B) {T T' T'' : Over B}
+
+/-- Pullback along `id_T × id_X` is isomorphic to the identity. -/
+def pullbackBaseChangeMapId (T : Over B) : pullback (baseChangeMap f (𝟙 T)) ≅ 𝟭 _ :=
+  eqToIso (congrArg (fun g ↦ pullback g) (baseChangeMap_id f T)) ≪≫ pullbackId _
+
+/-- `pullbackBaseChangeMapId` is transport along `id_T × id_X = id` followed by the identity
+comparison of pullback. -/
+theorem pullbackBaseChangeMapId_hom_app (E : FiniteLocallyFreeSheaf (Limits.pullback T.hom f)) :
+    (pullbackBaseChangeMapId f T).hom.app E =
+      eqToHom (congrArg (fun g ↦ (pullback g).obj E) (baseChangeMap_id f T)) ≫
+        (pullbackId (Limits.pullback T.hom f)).hom.app E := by
+  simp [pullbackBaseChangeMapId]
+
+/-- Pullback along `φ × id_X` and then along `ψ × id_X` is pullback along `(ψ ≫ φ) × id_X`. -/
+def pullbackBaseChangeMapComp (ψ : T'' ⟶ T') (φ : T' ⟶ T) :
+    pullback (baseChangeMap f φ) ⋙ pullback (baseChangeMap f ψ) ≅
+      pullback (baseChangeMap f (ψ ≫ φ)) :=
+  pullbackComp _ _ ≪≫ eqToIso (congrArg (fun g ↦ pullback g) (baseChangeMap_comp f ψ φ).symm)
+
+/-- `pullbackBaseChangeMapComp` is the composition comparison of pullback followed by transport
+along `(ψ × id_X) ≫ (φ × id_X) = (ψ ≫ φ) × id_X`. -/
+theorem pullbackBaseChangeMapComp_hom_app (ψ : T'' ⟶ T') (φ : T' ⟶ T)
+    (E : FiniteLocallyFreeSheaf (Limits.pullback T.hom f)) :
+    (pullbackBaseChangeMapComp f ψ φ).hom.app E =
+      (pullbackComp (baseChangeMap f ψ) (baseChangeMap f φ)).hom.app E ≫
+        eqToHom (congrArg (fun g ↦ (pullback g).obj E) (baseChangeMap_comp f ψ φ).symm) := by
+  simp [pullbackBaseChangeMapComp]
+
+/-- A vector bundle pulled back from `X` to `T ×_B X` and then along `φ × id_X` is its pullback from
+`X` to `T' ×_B X`, since `φ × id_X` is a morphism over `X`. -/
+def pullbackSndBaseChangeMapIso (φ : T' ⟶ T) :
+    pullback (Limits.pullback.snd T.hom f) ⋙ pullback (baseChangeMap f φ) ≅
+      pullback (Limits.pullback.snd T'.hom f) :=
+  pullbackComp _ _ ≪≫ eqToIso (congrArg (fun g ↦ pullback g) (baseChangeMap_snd f φ))
+
+/-- `pullbackSndBaseChangeMapIso` is the composition comparison of pullback followed by transport
+along `(φ × id_X) ≫ pr_X = pr_X`. -/
+theorem pullbackSndBaseChangeMapIso_hom_app (φ : T' ⟶ T) (V : FiniteLocallyFreeSheaf X) :
+    (pullbackSndBaseChangeMapIso f φ).hom.app V =
+      (pullbackComp (baseChangeMap f φ) (Limits.pullback.snd T.hom f)).hom.app V ≫
+        eqToHom (congrArg (fun g ↦ (pullback g).obj V) (baseChangeMap_snd f φ)) := by
+  simp [pullbackSndBaseChangeMapIso]
+
+end BaseChangeMap
 
 end FiniteLocallyFreeSheaf
 
