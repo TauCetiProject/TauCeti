@@ -325,7 +325,7 @@ theorem HasConnectedStars.dist_le_two_mul_sum {M : SimplicialMesh d}
     Relation.ReflTransGen.mono (fun a b hab ↦ (SimpleGraph.fromRel_adj _ _ _).2
       ⟨hab.1.ne, .inl hab⟩) i j (hM x i j hi hj)
   rw [Finset.sum_filter]
-  refine hreach.dist_le_two_mul_sum (fun a ↦ by split_ifs <;> simp [hw a]) fun a b hab ↦ ?_
+  refine hreach.dist_apply_le_two_mul_sum (fun a ↦ by split_ifs <;> simp [hw a]) fun a b hab ↦ ?_
   obtain ⟨-, ⟨h, ha, hb⟩ | ⟨h, hb, ha⟩⟩ := (SimpleGraph.fromRel_adj _ _ _).1 hab
   · simpa [ha, hb] using hf a b h ha hb
   · simpa [ha, hb, dist_comm, add_comm] using hf b a h hb ha

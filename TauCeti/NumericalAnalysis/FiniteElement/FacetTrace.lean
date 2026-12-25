@@ -13,10 +13,11 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 
 A function of `W^{1,p}` of the open domain of a simplicial mesh, `1 ≤ p < ∞`, has a trace on each
 facet of each cell, taken from inside that cell. On a facet shared by two cells the two traces are
-equal almost everywhere (`TauCeti.SimplicialMesh.facetTrace_restrictL_ae_eq_of_neighborFacet`): a
-Sobolev function has no jump across the interior facets of a mesh. So the integral of a weighted
-trace over an interior facet may be computed from either side
-(`TauCeti.SimplicialMesh.setIntegral_mul_facetTrace_eq_of_neighborFacet`). This compares
+equal almost everywhere
+(`TauCeti.SimplicialMesh.facetTrace_restrictL_ae_eq_of_neighborFacet_eq_some`): a Sobolev function
+has no jump across the interior facets of a mesh. So the integral of a weighted trace over an
+interior facet may be computed from either side
+(`TauCeti.SimplicialMesh.setIntegral_mul_facetTrace_eq_of_neighborFacet_eq_some`). This compares
 quantities attached to neighbouring cells, such as the polynomials approximating a Sobolev
 function on each of them, and it is the consistency of the jump terms of nonconforming methods.
 
@@ -38,7 +39,7 @@ variable {n : ℕ} (M : SimplicialMesh (n + 1)) {p : ℝ≥0∞} [Fact (1 ≤ p)
 /-- **Sobolev functions have no jump across an interior facet.** For `1 ≤ p < ∞`, if the facet of
 the cell `i` opposite `a` is the facet of the cell `j` opposite `b`, the traces of a `W^{1,p}`
 function on the open mesh domain from the two cells agree almost everywhere on it. -/
-theorem facetTrace_restrictL_ae_eq_of_neighborFacet (hp : p ≠ ⊤) {i j : Fin M.numCells}
+theorem facetTrace_restrictL_ae_eq_of_neighborFacet_eq_some (hp : p ≠ ⊤) {i j : Fin M.numCells}
     {a b : Fin (n + 2)} (h : M.neighborFacet i a = some (j, b))
     (u : W1p volume M.domainOpens p) :
     (M.cell i).facetTrace finrank_euclideanSpace_fin hp a
@@ -64,7 +65,7 @@ theorem facetTrace_restrictL_ae_eq_of_neighborFacet (hp : p ≠ ⊤) {i j : Fin 
 
 /-- The weighted integral of the trace of a Sobolev function over an interior facet is the same
 from both cells containing the facet. -/
-theorem setIntegral_mul_facetTrace_eq_of_neighborFacet (hp : p ≠ ⊤) {i j : Fin M.numCells}
+theorem setIntegral_mul_facetTrace_eq_of_neighborFacet_eq_some (hp : p ≠ ⊤) {i j : Fin M.numCells}
     {a b : Fin (n + 2)} (h : M.neighborFacet i a = some (j, b))
     (u : W1p volume M.domainOpens p) (g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) :
     ∫ x in ((M.cell i).faceOpposite a).closedInterior, g x *
@@ -73,7 +74,7 @@ theorem setIntegral_mul_facetTrace_eq_of_neighborFacet (hp : p ≠ ⊤) {i j : F
       ∫ x in ((M.cell j).faceOpposite b).closedInterior, g x *
         (M.cell j).facetTrace finrank_euclideanSpace_fin hp b
           (W1p.restrictL (M.cellOpen_le_domainOpens j) u) x ∂μHE[n] :=
-  (integral_congr_ae (M.facetTrace_restrictL_ae_eq_of_neighborFacet hp h u).mul_left).trans
+  (integral_congr_ae (M.facetTrace_restrictL_ae_eq_of_neighborFacet_eq_some hp h u).mul_left).trans
     (congrArg (fun F ↦ ∫ x in F, g x * (M.cell j).facetTrace finrank_euclideanSpace_fin hp b
       (W1p.restrictL (M.cellOpen_le_domainOpens j) u) x ∂μHE[n])
       (M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some h).symm)

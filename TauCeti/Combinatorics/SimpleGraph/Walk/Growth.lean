@@ -20,10 +20,10 @@ it changes by at most `c` to the power of the length of the walk:
 
 If instead a function into a metric space moves by at most `w a + w b` across the edge from `a` to
 `b`, with `w ≥ 0`, then along a walk it moves by at most twice the sum of `w` over the vertices of
-the walk (`SimpleGraph.Walk.dist_le_two_mul_sum_support`). On a finite graph this bounds its
+the walk (`SimpleGraph.Walk.dist_apply_le_two_mul_sum_support`). On a finite graph this bounds its
 distance between any two vertices of a connected component by twice the sum of `w` over all
 vertices, since a path visits each vertex at most once
-(`SimpleGraph.Reachable.dist_le_two_mul_sum`).
+(`SimpleGraph.Reachable.dist_apply_le_two_mul_sum`).
 
 Combined with a bound on the length of a path, the first estimate turns a comparison between
 neighbours into a comparison between any two vertices of a connected component. For instance, it
@@ -58,7 +58,7 @@ variable {V E : Type*} {G : SimpleGraph V} [PseudoMetricSpace E] {f : V → E} {
 /-- If `dist (f a) (f b) ≤ w a + w b` for all adjacent vertices `a` and `b`, with `w ≥ 0`, then
 along every walk `p` from `u` to `v` the distance from `f u` to `f v` is at most twice the sum of
 `w` over the vertices of `p`, counted with multiplicity. -/
-theorem Walk.dist_le_two_mul_sum_support (hw : ∀ a, 0 ≤ w a)
+theorem Walk.dist_apply_le_two_mul_sum_support (hw : ∀ a, 0 ≤ w a)
     (hf : ∀ ⦃a b⦄, G.Adj a b → dist (f a) (f b) ≤ w a + w b) {u v : V} (p : G.Walk u v) :
     dist (f u) (f v) ≤ 2 * (p.support.map w).sum := by
   -- Every vertex but the first is met by two edges, so the bound improves by `w u`.
@@ -71,12 +71,12 @@ theorem Walk.dist_le_two_mul_sum_support (hw : ∀ a, 0 ≤ w a)
 
 /-- If `dist (f a) (f b) ≤ w a + w b` for all adjacent vertices `a` and `b` of a finite graph, with
 `w ≥ 0`, then `dist (f u) (f v) ≤ 2 * ∑ a, w a` whenever `v` is reachable from `u`. -/
-theorem Reachable.dist_le_two_mul_sum [Fintype V] (hw : ∀ a, 0 ≤ w a)
+theorem Reachable.dist_apply_le_two_mul_sum [Fintype V] (hw : ∀ a, 0 ≤ w a)
     (hf : ∀ ⦃a b⦄, G.Adj a b → dist (f a) (f b) ≤ w a + w b) {u v : V} (h : G.Reachable u v) :
     dist (f u) (f v) ≤ 2 * ∑ a, w a := by
   classical
   obtain ⟨p, hp⟩ := h.exists_isPath
-  refine (p.dist_le_two_mul_sum_support hw hf).trans ?_
+  refine (p.dist_apply_le_two_mul_sum_support hw hf).trans ?_
   rw [← List.sum_toFinset w hp.support_nodup]
   exact mul_le_mul_of_nonneg_left (Finset.sum_le_univ_sum_of_nonneg hw) zero_le_two
 

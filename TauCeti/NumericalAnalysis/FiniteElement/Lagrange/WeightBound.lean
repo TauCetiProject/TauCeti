@@ -385,7 +385,7 @@ theorem exists_abs_le_of_isScottZhangNodeFunctional (hp : p ≠ ⊤) (k : ℕ) (
         exact ⟨j, rfl, hLu u⟩
       obtain ⟨b, hb⟩ := M.exists_neighborFacet_eq_some_of_mem (hi.resolve_left hii) hii ha hai
       exact ⟨b, M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some hb,
-        (hLu u).trans (M.setIntegral_mul_facetTrace_eq_of_neighborFacet hp hb u g)⟩
+        (hLu u).trans (M.setIntegral_mul_facetTrace_eq_of_neighborFacet_eq_some hp hb u g)⟩
     rw [hu]
     refine (hfacet _ hshape b (hb ▸ ha) hg (hb ▸ hrep) _).trans ?_
     have hh := (M.cell i).cellDiam_nonneg

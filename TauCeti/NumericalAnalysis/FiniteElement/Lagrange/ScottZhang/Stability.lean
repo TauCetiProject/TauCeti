@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Basic
-import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.CellNorm
+import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.CellSeminorm
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.WeightBound
 import TauCeti.NumericalAnalysis.FiniteElement.ShapeRegularity
 
@@ -32,7 +32,7 @@ diameters, the ratios `h_K / h_K'` are bounded, and the bound has no ratios
 
 The proof combines two scaled estimates. A Lagrange function `v` whose values at the global nodes
 in `K` are at most `B` has `‖v‖_{Lᵖ(K)} + h_K ‖∇v‖_{Lᵖ(K)} ≤ C h_K ^ (d/p) B`
-(`TauCeti.SimplicialMesh.exists_cellNorm_lagrangeEquivW1p_le`). The value of `v` at
+(`TauCeti.SimplicialMesh.exists_cellSeminorm_lagrangeEquivW1p_le`). The value of `v` at
 a node `a` is `L_a u`, and `|L_a u| ≤ C h_K' ^ (-d/p) (‖u‖_{Lᵖ(K')} + h_K' ‖∇u‖_{Lᵖ(K')})` on a
 cell `K'` containing `a` (`TauCeti.SimplicialMesh.exists_abs_le_of_isScottZhangNodeFunctional`),
 which therefore meets `K`.
@@ -89,7 +89,7 @@ theorem exists_norm_value_add_mul_norm_gradient_le_of_isScottZhangNodeFunctional
                   ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens j) u)‖) := by
   obtain ⟨C₁, hC₁, hnode⟩ := exists_abs_le_of_isScottZhangNodeFunctional (n := n) hp k σ
   obtain ⟨C₂, hC₂, hpoly⟩ :=
-    exists_cellNorm_lagrangeEquivW1p_le (d := n + 1) (p := p) hk σ
+    exists_cellSeminorm_lagrangeEquivW1p_le (d := n + 1) (p := p) hk σ
   refine ⟨C₂ * C₁, by positivity, fun M L hL u v hv i hshape ↦ ?_⟩
   set e : ℝ := (n + 1) * (1 / p).toReal with he
   set K := M.cell i
@@ -118,7 +118,7 @@ theorem exists_norm_value_add_mul_norm_gradient_le_of_isScottZhangNodeFunctional
     ring
   have hmem := K.node_mem_closedInterior hk (Classical.arbitrary _)
   have h := hpoly M i (hshape i ⟨_, hmem, hmem⟩) v hB
-  rw [cellNorm_apply, hpe] at h
+  rw [cellSeminorm_apply, Affine.Simplex.cellSeminorm_apply, hpe] at h
   refine h.trans (le_of_eq ?_)
   rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
