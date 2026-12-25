@@ -54,6 +54,8 @@ the inner morphism over every field, is proved in `Isogeny/Hom/Ring.lean`.
 * `TauCeti.Isogeny.Hom.pointMap_ofIsogeny_eq_iff`: an isogeny sends `P` to `Q` exactly when the
   place of `P` restricts along its pullback to the place of `Q`.
 * `TauCeti.Isogeny.Hom.pointMap_ofIsogeny_eq_iff_restrict`: the criterion as equality of places.
+* `TauCeti.Isogeny.Hom.map_pointEquivDegreeOnePlace_pointMap_ofIsogeny`: for an isogeny of degree
+  one, the isomorphism of function fields carries the place of `φ P` to the place of `P`.
 * `TauCeti.Isogeny.Hom.comp_pointMap`: a composite acts by composition.
 * `TauCeti.Isogeny.Hom.pointMap_ofIsogeny_eq_toPointHom`: for a separable isogeny over a
   separably closed field the action is the class-group point map.
@@ -217,6 +219,25 @@ theorem pointMap_ofIsogeny_eq_iff_restrict {P : W₁.Point} {Q : W₂.Point} :
   have := φ.finiteDimensional_functionField fun _ ↦ rfl
   exact (pointMap_ofIsogeny_eq_iff φ).trans
     (Place.restrict_eq_iff_isEquiv_comap F W₂.FunctionField _ _).symm
+
+/-- **An isomorphism carries the place of `φ P` to the place of `P`.** If the pullback `φ^*` of
+an isogeny is bijective, which means that `φ` has degree one, then transporting the place of
+`φ P` along the isomorphism `φ^*` of function fields gives the place of `P`. -/
+theorem map_pointEquivDegreeOnePlace_pointMap_ofIsogeny (hφ : Function.Bijective φ.fieldPullback)
+    (P : W₁.Point) :
+    (W₂.pointEquivDegreeOnePlace ((ofIsogeny φ).pointMap P)).val.map
+        (AlgEquiv.ofBijective φ.fieldPullback hφ) =
+      (W₁.pointEquivDegreeOnePlace P).val := by
+  let τ := AlgEquiv.ofBijective φ.fieldPullback hφ
+  apply Place.eq_of_isEquiv
+  -- compose the equivalence `v_P ∘ φ^* ≈ v_{φ P}` with `τ⁻¹`, using `φ^* ∘ τ⁻¹ = id`
+  convert (isEquiv_comap_pointMap_ofIsogeny φ P).symm.comap
+    (τ.symm : W₁.FunctionField →+* W₂.FunctionField) using 1
+  · ext z
+    simp [τ, Place.valuation_map]
+  · ext z
+    rw [Valuation.comap_apply, Valuation.comap_apply, RingHom.coe_coe, RingHom.coe_coe,
+      ← AlgEquiv.ofBijective_apply φ.fieldPullback hφ, AlgEquiv.apply_symm_apply]
 
 /-- **For a separable isogeny over a separably closed field the action on points is the
 class-group point map**, both sending `P` to the point under it. In particular it is additive

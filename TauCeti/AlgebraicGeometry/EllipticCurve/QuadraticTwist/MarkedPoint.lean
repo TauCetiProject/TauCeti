@@ -55,10 +55,14 @@ it, torsion of the marked point is torsion of a point of `E` of abscissa `t`.
   coefficients.
 * `WeierstrassCurve.baseChange_quadraticTwistAt`: its formation commutes with base change.
 * `WeierstrassCurve.quadraticTwistAtPoint`: its marked point `(4dt, 4d²)`.
-* `WeierstrassCurve.quadraticTwistAtPointEquiv`: over a field containing a square root of
-  `Ψ₂Sq(t)`, the isomorphism of `F`-points between the twist and `E`, with
-  `quadraticTwistAtPointEquiv_some` and the nonsingularity of the image point
-  `nonsingular_baseChange_of_nonsingular_quadraticTwistAt`.
+* `WeierstrassCurve.quadraticTwistAtVariableChange`: over a field containing a square root of
+  `Ψ₂Sq(t)`, the change of variables carrying `E` to the twist
+  (`quadraticTwistAtVariableChange_smul`), with its coordinates
+  `quadraticTwistAtVariableChange_eq`.
+* `WeierstrassCurve.quadraticTwistAtPointEquiv`: the isomorphism of `F`-points between the twist
+  and `E` it induces, with `quadraticTwistAtPointEquiv_apply`, `quadraticTwistAtPointEquiv_some`,
+  the nonsingularity of the image point `nonsingular_baseChange_of_nonsingular_quadraticTwistAt`,
+  and the image of the marked point `quadraticTwistAtPointEquiv_mapAlong_quadraticTwistAtPoint`.
 * `WeierstrassCurve.quadraticTwistAtPointHom`: the injective homomorphism from the `K`-points of
   the twist to the `F`-points of `E`, with
   `quadraticTwistAtPointHom_quadraticTwistAtPoint`.
@@ -242,14 +246,14 @@ variable (E t) in
 /-- The change of variables from `E` to its twist at `t` over a square root `s` of `Ψ₂Sq(t)`: the
 inverse of `quadraticTwistOfVariableChange` with scaling `2s`, which undoes the twist by
 `(0, -s²)`. It completes the square, `y ↦ y - (a₁x + a₃) / 2`, and rescales by `(2s)⁻¹`. -/
-private noncomputable def quadraticTwistAtVariableChange (ht : E.Ψ₂Sq.eval t ≠ 0)
+noncomputable def quadraticTwistAtVariableChange (ht : E.Ψ₂Sq.eval t ≠ 0)
     (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t)) : VariableChange F :=
   ((E.baseChange F).quadraticTwistOfVariableChange 1 0
     (Units.mk0 (2 * s) (mul_ne_zero (two_ne_zero_and_ne_zero_of_sq_eq ht hs).1
       (two_ne_zero_and_ne_zero_of_sq_eq ht hs).2)) (-s))⁻¹
 
 /-- The coordinates of `quadraticTwistAtVariableChange`. -/
-private theorem quadraticTwistAtVariableChange_eq (ht : E.Ψ₂Sq.eval t ≠ 0)
+theorem quadraticTwistAtVariableChange_eq (ht : E.Ψ₂Sq.eval t ≠ 0)
     (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t)) :
     ((E.quadraticTwistAtVariableChange t ht hs).u : F) = (2 * s)⁻¹ ∧
       (E.quadraticTwistAtVariableChange t ht hs).r = 0 ∧
@@ -264,7 +268,7 @@ private theorem quadraticTwistAtVariableChange_eq (ht : E.Ψ₂Sq.eval t ≠ 0)
   ring
 
 /-- `quadraticTwistAtVariableChange` carries `E` to its twist at `t`. -/
-private theorem quadraticTwistAtVariableChange_smul (ht : E.Ψ₂Sq.eval t ≠ 0)
+theorem quadraticTwistAtVariableChange_smul (ht : E.Ψ₂Sq.eval t ≠ 0)
     (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t)) :
     E.quadraticTwistAtVariableChange t ht hs • E.baseChange F =
       (E.quadraticTwistAt t).baseChange F := by
@@ -326,6 +330,19 @@ noncomputable def quadraticTwistAtPointEquiv (ht : E.Ψ₂Sq.eval t ≠ 0)
     (Affine.Point.addEquivVariableChange (E.baseChange F)
       (E.quadraticTwistAtVariableChange t ht hs))
 
+/-- `quadraticTwistAtPointEquiv` reads a point of the twist on
+`quadraticTwistAtVariableChange • E⁄F` and applies the isomorphism of points of that change of
+variables. -/
+theorem quadraticTwistAtPointEquiv_apply (ht : E.Ψ₂Sq.eval t ≠ 0)
+    (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t))
+    (P : ((E.quadraticTwistAt t).baseChange F).toAffine.Point) :
+    E.quadraticTwistAtPointEquiv t ht hs P =
+      Affine.Point.addEquivVariableChange (E.baseChange F)
+        (E.quadraticTwistAtVariableChange t ht hs)
+        (AddEquiv.cast (M := fun V : WeierstrassCurve F ↦ V.toAffine.Point)
+          (E.quadraticTwistAtVariableChange_smul ht hs).symm P) := by
+  rw [quadraticTwistAtPointEquiv, AddEquiv.trans_apply]
+
 /-- **What the isomorphism does to a point given by coordinates**: it sends `(x, y)` to
 `(x / (2s)², y / (2s)³ - (a₁ x / (2s)² + a₃) / 2)`. -/
 @[simp]
@@ -347,7 +364,7 @@ theorem quadraticTwistAtPointEquiv_some (ht : E.Ψ₂Sq.eval t ≠ 0)
 /-- The image of the marked point over `F`, read on the base change `(E.quadraticTwistAt t)⁄F`.
 The point `mapAlong` produces lies on `(E.quadraticTwistAt t).map (algebraMap K F)`, which is
 `(E.quadraticTwistAt t)⁄F` by the definition of `WeierstrassCurve.baseChange`. -/
-private theorem quadraticTwistAtPointEquiv_mapAlong_quadraticTwistAtPoint (ht : E.Ψ₂Sq.eval t ≠ 0)
+theorem quadraticTwistAtPointEquiv_mapAlong_quadraticTwistAtPoint (ht : E.Ψ₂Sq.eval t ≠ 0)
     (hs : s ^ 2 = algebraMap K F (E.Ψ₂Sq.eval t)) :
     E.quadraticTwistAtPointEquiv t ht hs (Affine.Point.mapAlong (algebraMap K F)
         (algebraMap K F).injective (E.quadraticTwistAtPoint ht)) =
