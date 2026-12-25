@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Function.HardySpace.AtomicNorm
 import TauCeti.MeasureTheory.Function.AEEqOfSuperlevel
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.MeasureTheory.Integral.Lebesgue.Tsum
+import TauCeti.MeasureTheory.Function.Lp.DominatedSeries
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -86,7 +86,7 @@ private theorem eLpNorm_one_le_of_representation
       _ ≤ C_at * ∑' n, ‖c n‖ₑ := by gcongr; exact sum_le_tsum _
   -- The partial sums converge to `f` in `L¹`, so their images converge to `T f` in measure.
   have hL1 : Tendsto (fun N ↦ eLpNorm ((∑ n ∈ Finset.range N, u n) - f) 1 μ) atTop (𝓝 0) :=
-    tendsto_eLpNorm_one_sum_range_sub hsumu (ne_top_of_le_ne_top hfin (tsum_le_tsum hu1))
+    tendsto_eLpNorm_sum_range_sub le_rfl hsumu (ne_top_of_le_ne_top hfin (tsum_le_tsum hu1))
   have hTIM := tendstoInMeasure_of_weakType_of_tendsto_eLpNorm
     (g := fun N ↦ ∑ n ∈ Finset.range N, u n)
     hC₁ hadd hweak (fun N ↦ integrable_finsetSum' _ fun n _ ↦ hu n) hf hL1
