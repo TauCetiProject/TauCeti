@@ -28,36 +28,9 @@ for `randomDyadicOffset` is cell length `2 ^ k`, whereas `IsDyadicOffset` uses `
 
 public noncomputable section
 
-open Filter Set Topology
+open Set
 
 namespace TauCeti
-
-private theorem eq_randomDyadicOffset_of_add_one (a : ℤ → ℝ) (ω : ℤ → Fin 2)
-    (ha : ∀ k, a k ∈ Icc 0 ((2 : ℝ) ^ k))
-    (hstep : ∀ k, a (k + 1) = a k + (2 : ℝ) ^ k * (ω k : ℕ)) (k : ℤ) :
-    a k = randomDyadicOffset ω k := by
-  have hdiff (n : ℕ) :
-      a k - randomDyadicOffset ω k = a (k - n) - randomDyadicOffset ω (k - n) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      have h := hstep (k - (n + 1 : ℕ))
-      have h' := randomDyadicOffset_add_one ω (k - (n + 1 : ℕ))
-      have he : k - (n + 1 : ℕ) + 1 = k - n := by omega
-      rw [he] at h h'
-      rw [ih, h, h']
-      ring
-  have hbound (n : ℕ) : |a k - randomDyadicOffset ω k| ≤
-      (2 : ℝ) ^ k * (2⁻¹ : ℝ) ^ n := by
-    rw [hdiff n]
-    have hb := abs_sub_le_of_le_of_le (ha (k - n)).1 (ha (k - n)).2
-      (randomDyadicOffset_mem_Icc ω (k - n)).1 (randomDyadicOffset_mem_Icc ω (k - n)).2
-    simpa only [sub_zero, zpow_sub₀ (by norm_num : (2 : ℝ) ≠ 0), zpow_natCast,
-      div_eq_mul_inv, inv_pow] using hb
-  have hlim : Tendsto (fun n : ℕ ↦ (2 : ℝ) ^ k * (2⁻¹ : ℝ) ^ n) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 2⁻¹)
-      (by norm_num : (2⁻¹ : ℝ) < 1)).const_mul ((2 : ℝ) ^ k)
-  exact sub_eq_zero.mp (abs_nonpos_iff.mp (ge_of_tendsto hlim (.of_forall hbound)))
 
 /-- Every compatible family of offsets at lengths `2 ^ k` has a binary code whose offsets
 are precisely its half-open-cell representatives. This fixes the terminating binary expansion
@@ -68,12 +41,13 @@ theorem exists_randomDyadicOffset_eq_mul_fract (b : ℤ → ℝ)
       randomDyadicOffset ω k = (2 : ℝ) ^ k * Int.fract (b k / (2 : ℝ) ^ k) := by
   let a (k : ℤ) := (2 : ℝ) ^ k * Int.fract (b k / (2 : ℝ) ^ k)
   let q (k : ℤ) := ⌊b k / (2 : ℝ) ^ k⌋
-  have ha (k : ℤ) : a k ∈ Ico 0 ((2 : ℝ) ^ k) :=
-    ⟨mul_nonneg (by positivity) (Int.fract_nonneg _),
-      mul_lt_of_lt_one_right (by positivity) (Int.fract_lt_one _)⟩
+  have ha (k : ℤ) : a k ∈ Ico 0 ((2 : ℝ) ^ k) := by
+    simpa only [a, mul_comm] using
+      Int.fract_div_mul_self_mem_Ico ((2 : ℝ) ^ k) (b k) (by positivity)
   have hdecomp (k : ℤ) : b k = a k + (2 : ℝ) ^ k * q k := by
-    dsimp only [a, q]
-    rw [← mul_add, Int.fract_add_floor, mul_div_cancel₀ _ (zpow_ne_zero _ two_ne_zero)]
+    simpa only [a, q, zsmul_eq_mul, mul_comm] using
+      (Int.fract_div_mul_self_add_zsmul_eq ((2 : ℝ) ^ k) (b k)
+        (zpow_ne_zero _ two_ne_zero)).symm
   have hstep (k : ℤ) : ∃ ε : Fin 2,
       a (k + 1) = a k + (2 : ℝ) ^ k * (ε : ℕ) := by
     obtain ⟨z, hz⟩ := hb k
@@ -121,8 +95,10 @@ theorem IsDyadicOffset.exists_randomDyadicOffset {b : ℤ → ℝ} (hb : IsDyadi
     simpa only [h₁, h₃, neg_neg, mul_comm] using hz
   obtain ⟨ω, hω⟩ := exists_randomDyadicOffset_eq_mul_fract (fun k ↦ b (-k)) hb'
   refine ⟨ω, fun k ↦ ⟨⌊b k / (2 : ℝ) ^ (-k)⌋, ?_⟩⟩
-  rw [hω, neg_neg, mul_comm (⌊_⌋ : ℝ), ← mul_add, Int.fract_add_floor,
-    mul_div_cancel₀ _ (zpow_ne_zero _ two_ne_zero)]
+  rw [hω, neg_neg]
+  simpa only [zsmul_eq_mul, mul_comm] using
+    (Int.fract_div_mul_self_add_zsmul_eq ((2 : ℝ) ^ (-k)) (b k)
+      (zpow_ne_zero _ two_ne_zero)).symm
 
 /-- The cells of any nested dyadic grid are the cells of a binary-coded grid, with their
 integer indices translated independently at each generation. -/

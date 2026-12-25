@@ -34,7 +34,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Set
+open Filter MeasureTheory ProbabilityTheory Set Topology
 open scoped ENNReal
 
 namespace TauCeti
@@ -80,6 +80,35 @@ theorem randomDyadicOffset_add_one (ω : ℤ → Fin 2) (k : ℤ) :
     zpow_one]
   rw [h]
   ring
+
+/-- A family of offsets in the closed cells satisfying the binary digit recursion is uniquely
+determined by its digits: it agrees with `randomDyadicOffset` at every integer scale. -/
+theorem eq_randomDyadicOffset_of_add_one (a : ℤ → ℝ) (ω : ℤ → Fin 2)
+    (ha : ∀ k, a k ∈ Icc 0 ((2 : ℝ) ^ k))
+    (hstep : ∀ k, a (k + 1) = a k + (2 : ℝ) ^ k * (ω k : ℕ)) (k : ℤ) :
+    a k = randomDyadicOffset ω k := by
+  have hdiff (n : ℕ) :
+      a k - randomDyadicOffset ω k = a (k - n) - randomDyadicOffset ω (k - n) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      have h := hstep (k - (n + 1 : ℕ))
+      have h' := randomDyadicOffset_add_one ω (k - (n + 1 : ℕ))
+      have he : k - (n + 1 : ℕ) + 1 = k - n := by omega
+      rw [he] at h h'
+      rw [ih, h, h']
+      ring
+  have hbound (n : ℕ) : |a k - randomDyadicOffset ω k| ≤
+      (2 : ℝ) ^ k * (2⁻¹ : ℝ) ^ n := by
+    rw [hdiff n]
+    have hb := abs_sub_le_of_le_of_le (ha (k - n)).1 (ha (k - n)).2
+      (randomDyadicOffset_mem_Icc ω (k - n)).1 (randomDyadicOffset_mem_Icc ω (k - n)).2
+    simpa only [sub_zero, zpow_sub₀ (by norm_num : (2 : ℝ) ≠ 0), zpow_natCast,
+      div_eq_mul_inv, inv_pow] using hb
+  have hlim : Tendsto (fun n : ℕ ↦ (2 : ℝ) ^ k * (2⁻¹ : ℝ) ^ n) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 2⁻¹)
+      (by norm_num : (2⁻¹ : ℝ) < 1)).const_mul ((2 : ℝ) ^ k)
+  exact sub_eq_zero.mp (abs_nonpos_iff.mp (ge_of_tendsto hlim (.of_forall hbound)))
 
 /-- The grids are nested: a coarser offset differs from a finer one by a natural multiple of
 the finer cell length. -/
