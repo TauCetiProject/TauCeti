@@ -22,8 +22,8 @@ monomials, hence fewer positive roots than monomials.
 
 ## Main statements
 
-* `Matrix.det_pow_ne_zero_of_pos`: the generalized Vandermonde determinant does not vanish.
-* `Matrix.existsUnique_forall_sum_mul_pow_eq`: the weights `w` on the points are determined by the
+* `TauCeti.det_of_pow_ne_zero`: the generalized Vandermonde determinant does not vanish.
+* `TauCeti.existsUnique_forall_sum_mul_pow_eq`: the weights `w` on the points are determined by the
   moments `∑ᵢ wᵢ xᵢ ^ aⱼ`, which can be prescribed.
 
 ## References
@@ -34,9 +34,9 @@ monomials, hence fewer positive roots than monomials.
 
 public section
 
-namespace Matrix
+open Polynomial Matrix
 
-open Polynomial
+namespace TauCeti
 
 variable {ι R : Type*} [Fintype ι] [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
   {x : ι → R} {a : ι → ℕ}
@@ -74,12 +74,13 @@ theorem eq_zero_of_forall_sum_mul_pow_eq_zero (hx : ∀ i, 0 < x i) (hxi : Funct
 /-- **Generalized Vandermonde determinant.** For distinct positive points `xᵢ` and distinct
 exponents `aⱼ` in a linearly ordered commutative ring, the determinant of `(xᵢ ^ aⱼ)` is not
 zero. -/
-theorem det_pow_ne_zero_of_pos [DecidableEq ι] (hx : ∀ i, 0 < x i) (hxi : Function.Injective x)
+theorem det_of_pow_ne_zero [DecidableEq ι] (hx : ∀ i, 0 < x i) (hxi : Function.Injective x)
     (ha : Function.Injective a) : (of fun i j ↦ x i ^ a j).det ≠ 0 := by
   intro hdet
   obtain ⟨c, hc, h⟩ := exists_mulVec_eq_zero_iff.2 hdet
   refine hc (eq_zero_of_forall_sum_mul_pow_eq_zero hx hxi ha fun i ↦ ?_)
-  simpa [mulVec, dotProduct, mul_comm] using congrFun h i
+  simp_rw [mul_comm (c _)]
+  exact congrFun h i
 
 /-- **Weights with prescribed moments.** For distinct positive points `xᵢ` and as many distinct
 exponents `aⱼ` in a linearly ordered field, there are unique weights `wᵢ` with
@@ -88,9 +89,9 @@ theorem existsUnique_forall_sum_mul_pow_eq {K : Type*} [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] {x : ι → K} (hx : ∀ i, 0 < x i) (hxi : Function.Injective x)
     (ha : Function.Injective a) (b : ι → K) : ∃! w : ι → K, ∀ j, ∑ i, w i * x i ^ a j = b j := by
   classical
-  have hu := (isUnit_iff_isUnit_det _).2 (det_pow_ne_zero_of_pos hx hxi ha).isUnit
+  have hu := (isUnit_iff_isUnit_det _).2 (det_of_pow_ne_zero hx hxi ha).isUnit
   have hbij : Function.Bijective fun w ↦ w ᵥ* of fun i j ↦ x i ^ a j :=
     ⟨vecMul_injective_iff_isUnit.2 hu, vecMul_surjective_iff_isUnit.2 hu⟩
   simpa [funext_iff, vecMul, dotProduct] using hbij.existsUnique b
 
-end Matrix
+end TauCeti

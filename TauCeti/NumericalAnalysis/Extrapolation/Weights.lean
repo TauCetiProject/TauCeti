@@ -45,12 +45,14 @@ theorem existsUnique_extrapolationWeights {k p : ℕ} (hk : 1 ≤ k) (hp : 1 ≤
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
   -- The equations prescribe the moments of `w` at the points `1 / nᵢ` for the exponents
   -- `0, p, …, p + m - 1`.
-  have h := Matrix.existsUnique_forall_sum_mul_pow_eq (x := fun i ↦ ((n i : ℕ) : ℝ)⁻¹)
+  have h := existsUnique_forall_sum_mul_pow_eq (x := fun i ↦ ((n i : ℕ) : ℝ)⁻¹)
     (a := Fin.cons 0 fun q : Fin m ↦ p + q) (fun i ↦ inv_pos.2 (Nat.cast_pos.2 (n i).pos))
     (fun i j hij ↦ hn (PNat.coe_injective (Nat.cast_injective (inv_injective hij))))
-    (Fin.cons_injective_iff.2 ⟨by rintro ⟨q, hq⟩; simp at hq; omega,
+    (Fin.cons_injective_iff.2 ⟨fun ⟨q, hq⟩ ↦ (Nat.add_pos_left hp q).ne' hq,
       fun q r hqr ↦ Fin.ext (by simpa using hqr)⟩)
     (Fin.cons 1 fun _ ↦ 0)
-  simpa [Fin.forall_fin_succ, Fin.forall_iff, div_eq_mul_inv] using h
+  -- The moment of exponent `0` is `∑ᵢ wᵢ`, and that of exponent `p + q` is `∑ᵢ wᵢ / nᵢ ^ (p + q)`.
+  simpa only [Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ, pow_zero, inv_one, mul_one,
+    inv_pow, div_eq_mul_inv, Fin.forall_iff, Nat.add_sub_cancel] using h
 
 end TauCeti
