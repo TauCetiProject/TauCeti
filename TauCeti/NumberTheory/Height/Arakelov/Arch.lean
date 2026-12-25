@@ -113,6 +113,16 @@ theorem archNorm_smul (w : InfinitePlace K) (c : K) (f : κ → K) :
   simp_rw [archNorm_def, Pi.smul_apply, smul_eq_mul, map_mul, mul_pow, ← mul_sum,
     sqrt_mul (sq_nonneg _), sqrt_sq (apply_nonneg w c)]
 
+@[simp]
+theorem archNorm_neg (w : InfinitePlace K) (f : κ → K) : w.archNorm (-f) = w.archNorm f := by
+  simp [archNorm_def, ← norm_embedding_eq]
+
+/-- The triangle inequality for the Euclidean norm at `w`. -/
+theorem archNorm_add_le (w : InfinitePlace K) (f g : κ → K) :
+    w.archNorm (f + g) ≤ w.archNorm f + w.archNorm g := by
+  simpa [archNorm_eq_norm, ← WithLp.toLp_add, Pi.add_def] using
+    norm_add_le (WithLp.toLp 2 fun x ↦ w.embedding (f x)) (WithLp.toLp 2 fun x ↦ w.embedding (g x))
+
 /-- The Euclidean norm at `w` is unchanged by a bijective reindexing of the family. -/
 @[simp]
 theorem archNorm_comp_equiv {ι : Type*} [Fintype ι] (w : InfinitePlace K) (e : ι ≃ κ)
