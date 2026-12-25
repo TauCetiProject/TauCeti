@@ -41,7 +41,8 @@ computation of the homology of `ΩΣW` of Bott and Samelson
 ## Main results
 
 * `TauCeti.MoorePathPullback.isZero_singularHomologyFunctor`: the pullback of the path fibration
-  along a weak homotopy equivalence has no homology in positive degrees.
+  along a weak homotopy equivalence has no homology in positive degrees, with coefficients in any
+  module.
 * `TauCeti.MoorePathPullback.bijective_singularHomologyMap_snd_prod_mul`: the theorem above.
 
 ## References
@@ -104,16 +105,15 @@ end Transition
 variable {X Y : Type w} [TopologicalSpace X] [TopologicalSpace Y] {f : C(Y, X)}
 
 /-- The pullback of the based path fibration along a weak homotopy equivalence has no homology in
-positive degrees. -/
+positive degrees, with coefficients in any module. -/
 theorem isZero_singularHomologyFunctor (hf : f.IsWeakHomotopyEquivalence) (b : X)
-    (k : Type w) [Ring k] {n : ℕ} (hn : n ≠ 0) :
-    IsZero (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).obj
+    {R : Type*} [Ring R] (M : ModuleCat.{w} R) {n : ℕ} (hn : n ≠ 0) :
+    IsZero (((singularHomologyFunctor (ModuleCat.{w} R) n).obj M).obj
       (TopCat.of (MoorePathPullback f b))) := by
-  have := (isWeakHomotopyEquivalence_toMoorePathFrom hf b).isIso_singularHomologyMap
-    (ModuleCat.of k k) n
-  exact (isZero_singularHomologyFunctor_of_contractibleSpace (ModuleCat.of k k)
+  have := (isWeakHomotopyEquivalence_toMoorePathFrom hf b).isIso_singularHomologyMap M n
+  exact (isZero_singularHomologyFunctor_of_contractibleSpace M
     (TopCat.of (MoorePathFrom X b)) hn).of_iso (asIso (((singularHomologyFunctor _
-      n).obj (ModuleCat.of k k)).map (TopCat.ofHom (toMoorePathFrom (f := f) (b := b)))))
+      n).obj M).map (TopCat.ofHom (toMoorePathFrom (f := f) (b := b)))))
 
 /-- **The homology of a loop space from a cover by two contractible open sets.** Let `f : Y → X` be
 a weak homotopy equivalence and `Y = U ∪ V` with `U` and `V` open and contractible, let `σ` and `τ`
@@ -149,9 +149,9 @@ theorem bijective_singularHomologyMap_snd_prod_mul {b : X} (hf : f.IsWeakHomotop
     (hU.preimage (proj f b).continuous) (hV.preimage (proj f b).continuous)
     (by rw [← preimage_union, hUV, preimage_univ])
     (by rw [reducedSingularHomologyFunctor_succ]
-        exact isZero_singularHomologyFunctor hf b k n.succ_ne_zero)
+        exact isZero_singularHomologyFunctor hf b (ModuleCat.of k k) n.succ_ne_zero)
     (by rw [reducedSingularHomologyFunctor_succ]
-        exact isZero_singularHomologyFunctor hf b k (n + 1).succ_ne_zero)
+        exact isZero_singularHomologyFunctor hf b (ModuleCat.of k k) (n + 1).succ_ne_zero)
   convert (((q.bijective_singularHomologyMap k (n + 1)).prodMap (neg_involutive.bijective.comp
     (r.bijective_singularHomologyMap k (n + 1)))).comp hMV).comp
       (a.bijective_singularHomologyMap k (n + 1)) using 1
