@@ -21,10 +21,10 @@ import TauCeti.Topology.OpenPartialHomeomorph.SimplyConnected
 
 Let `B` be an open simply connected subset of a Hausdorff space `M` lying in the source of an
 open partial homeomorphism `φ : M → ℂ`, such as a chart of a surface, and let `C ⊆ B` be a Jordan
-curve, for instance the trace of a continuous injective periodic map
+curve, for instance the range of a continuous injective map from `AddCircle T` with `T ≠ 0`
 (`Homeomorph.isJordanCurve_range` with `AddCircle.homeomorphCircle`). Then `C` bounds a compact
 disk `D ⊆ B`: `D` is compact, its frontier is `C`, and `D` is homeomorphic to the closed unit
-disk (`TauCeti.exists_disk_of_simpleClosedCurve`). The disk is the preimage under `φ` of the
+disk (`TauCeti.exists_disk_of_simpleClosedCurve`). The disk is the image under `φ.symm` of the
 filled hull of the planar Jordan curve `φ '' C`.
 
 The map `φ` carries `B` onto an open simply connected planar set `Ω`, and `C` onto a Jordan curve
@@ -32,14 +32,14 @@ in `Ω`. An open simply connected planar set contains the filled hull of each of
 (`IsSimplyConnected.filledHull_subset`), so the filled hull of `φ '' C` lies in `Ω`. By
 Carathéodory's theorem for the inside of a Jordan curve
 (`TauCeti.IsJordanCurve.exists_homeomorph_closedBall_filledHull`) this filled hull is a closed
-disk with frontier `φ '' C`, and pulling it back by `φ` gives `D`. No regularity of `C` is used.
+disk with frontier `φ '' C`, and its image under `φ.symm` is `D`. No regularity of `C` is used.
 
 ## Main results
 
 * `TauCeti.exists_disk_of_simpleClosedCurve`: a Jordan curve in an open simply connected subset
   of the source of a planar chart bounds a compact disk there.
 * `TauCeti.exists_disk_of_simpleClosedCurve_of_image_eq_sphere`: a Jordan curve read in the chart
-  as a circle bounds the pullback of the corresponding closed disk.
+  as a circle bounds the image under `φ.symm` of the corresponding closed disk.
 
 ## References
 
@@ -59,8 +59,8 @@ variable {M : Type*} [TopologicalSpace M] [T2Space M]
 /-- **Disk filling in a chart.** Let `B` be an open simply connected subset of a Hausdorff space
 lying in the source of an open partial homeomorphism `φ` to `ℂ`, and let `C ⊆ B` be a Jordan
 curve. Then `C` bounds a compact disk `D ⊆ B`: `D` is homeomorphic to the closed unit disk and
-its frontier is `C`. The disk is the pullback by `φ` of the filled hull of the planar Jordan curve
-`φ '' C`. -/
+its frontier is `C`. The disk is the image under `φ.symm` of the filled hull of the planar Jordan
+curve `φ '' C`. -/
 theorem exists_disk_of_simpleClosedCurve {B : Set M} (hB : IsOpen B) [SimplyConnectedSpace B]
     (φ : OpenPartialHomeomorph M ℂ) (hBφ : B ⊆ φ.source) {C : Set M} (hC : IsJordanCurve C)
     (hCB : C ⊆ B) :
@@ -96,8 +96,8 @@ theorem exists_disk_of_simpleClosedCurve {B : Set M} (hB : IsOpen B) [SimplyConn
     exact φ.toPartialEquiv.symm_image_image_of_subset_source hCs
 
 /-- **A circle in a chart bounds the corresponding disk.** If `φ` carries a Jordan curve `C ⊆ B`
-onto the circle `sphere a r`, the disk bounded by `C` in `B` is the pullback by `φ` of the closed
-disk `closedBall a r`. -/
+onto the circle `sphere a r`, the disk bounded by `C` in `B` is the image under `φ.symm` of the
+closed disk `closedBall a r`. -/
 theorem exists_disk_of_simpleClosedCurve_of_image_eq_sphere {B : Set M} (hB : IsOpen B)
     [SimplyConnectedSpace B] (φ : OpenPartialHomeomorph M ℂ) (hBφ : B ⊆ φ.source) {C : Set M}
     (hC : IsJordanCurve C) (hCB : C ⊆ B) {a : ℂ} {r : ℝ} (hCr : φ '' C = sphere a r) :
