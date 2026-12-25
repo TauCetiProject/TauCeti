@@ -175,7 +175,8 @@ theorem map_logb_norm_roots_charpoly (h : HasRealPart ι q π s ν) {J : Type*} 
         Finset.univ.val.map fun j ↦ ι (a (wt j)) := by
     have h₁ := LinearMap.aroots_charpoly_pow (S := ℂ)
       (Comodule.basePointsRepresentation (H := H) V s) (IsAlgClosed.splits _) n
-    rw [Polynomial.aroots, LinearMap.charpoly_eq_prod_of_apply_eq_smul b fun j ↦ hs _ _ (hb j),
+    rw [Polynomial.aroots_def, Polynomial.aroots_def, RingHom.algebraMap_toAlgebra,
+      LinearMap.charpoly_eq_prod_of_apply_eq_smul b fun j ↦ hs _ _ (hb j),
       Polynomial.map_prod] at h₁
     simp only [Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C] at h₁
     rw [Polynomial.roots_prod_X_sub_C_map] at h₁
@@ -245,8 +246,10 @@ theorem forall_norm_eq_one_iff (hq₀ : 0 < q) (hq₁ : q ≠ 1) (h : HasRealPar
   let _ : Algebra k ℂ := ι.toAlgebra
   rw [← h.forall_mem_roots_charpoly_iff (V := V) fun c ↦ c = 0]
   refine forall₂_congr fun z hz ↦ ?_
-  have hz0 : z ≠ 0 := ne_of_mem_of_not_mem hz <| LinearMap.zero_notMem_aroots_charpoly
+  have h0 := LinearMap.zero_notMem_aroots_charpoly
     ((Group.isUnit s).map (Comodule.basePointsRepresentation (H := H) V)) ℂ
+  rw [Polynomial.aroots_def, RingHom.algebraMap_toAlgebra] at h0
+  have hz0 : z ≠ 0 := ne_of_mem_of_not_mem hz h0
   rw [Real.logb_eq_iff_rpow_eq hq₀ hq₁ (norm_pos_iff.mpr hz0), Real.rpow_zero, eq_comm]
 
 /-- When the weights of the representation generate the character group, as for a faithful
