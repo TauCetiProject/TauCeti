@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Algebra.Ring.SumsOfSquares
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Pi
 

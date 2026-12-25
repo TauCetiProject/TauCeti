@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Localization.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.RingTheory.Localization.Integer
-import Mathlib.Tactic.Ring
 
 /-!
 # Sums of squares in a localization
@@ -59,8 +58,11 @@ theorem exists_algebraMap_eq_sum_sq_iff {p : R} :
   · obtain ⟨d, hd, r, -, hr⟩ := exists_mul_sq_eq_sum_sq M hv
     exact ⟨d, hd, r, hr⟩
   · refine ((map_units S (⟨d, hd⟩ : M)).pow 2).mul_right_cancel ?_
-    rw [← map_pow, ← map_mul, hr, map_sum, map_pow, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun i _ ↦ by
-      rw [← mul_pow, mk'_spec_mk, map_pow]
+    calc
+      _ = algebraMap R S (p * d ^ 2) := by rw [map_mul, map_pow]
+      _ = algebraMap R S (∑ i, r i ^ 2) := congrArg (algebraMap R S) hr
+      _ = _ := by
+        rw [map_sum, Finset.sum_mul]
+        exact Finset.sum_congr rfl fun i _ ↦ by rw [← mul_pow, mk'_spec_mk, map_pow]
 
 end IsLocalization

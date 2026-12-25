@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Degree.Operations
 public import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Algebra.Ring.IsFormallyReal
+import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Polynomial.Degree.Domain
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Algebra.Polynomial.Monic
@@ -257,5 +258,46 @@ theorem _root_.Polynomial.natDegree_sq_add_sq [IsFormallyReal R] (a b : R[X]) :
   have h₄ := (hsq a).1
   have h₅ := (hsq b).1
   omega
+
+variable {ι : Type*} [Fintype ι]
+
+/-- If `∑ i, x i ^ 2 = 0` in `R` implies every `x i = 0`, then the degree of a sum of
+polynomial squares bounds twice the degree of each polynomial.
+
+Adapted from B. Braams, `lean-POLY`, `POLY/Positivity/CasselsPfister.lean`,
+<https://github.com/bjbraams/lean-POLY>. -/
+theorem two_mul_natDegree_le_natDegree_sum_sq
+    (hR : ∀ x : ι → R, ∑ i, x i ^ 2 = 0 → x = 0) {g : ι → R[X]} (i : ι) :
+    2 * (g i).natDegree ≤ (∑ j, g j ^ 2).natDegree := by
+  -- Let `d` be the largest degree; the coefficient of degree `2 d` of the sum is `∑ j, cⱼ²`, where
+  -- `cⱼ` is the coefficient of degree `d` of `gⱼ`.
+  set d := Finset.univ.sup fun j ↦ (g j).natDegree with hd
+  have hle (j : ι) : (g j).natDegree ≤ d :=
+    Finset.le_sup (f := fun j ↦ (g j).natDegree) (Finset.mem_univ j)
+  refine (Nat.mul_le_mul_left 2 (hle i)).trans (not_lt.1 fun hlt ↦ ?_)
+  have hc : ∑ j, (g j).coeff d ^ 2 = 0 := by
+    simp only [← coeff_pow_of_natDegree_le (hle _), ← finsetSum_coeff]
+    exact coeff_eq_zero_of_natDegree_lt (by omega)
+  obtain ⟨j, -, hj⟩ := Finset.exists_mem_eq_sup Finset.univ ⟨i, Finset.mem_univ i⟩
+    fun j ↦ (g j).natDegree
+  have h0 : (g j).leadingCoeff = 0 := by
+    rw [leadingCoeff, ← hj, ← hd]
+    exact congrFun (hR _ hc) j
+  rw [leadingCoeff_eq_zero.1 h0, natDegree_zero] at hj
+  omega
+
+/-- If `∑ i, x i ^ 2 = 0` in `R` implies every `x i = 0`, the same holds in `R[X]`. -/
+theorem eq_zero_of_sum_sq_eq_zero
+    (hR : ∀ x : ι → R, ∑ i, x i ^ 2 = 0 → x = 0) {g : ι → R[X]} (h : ∑ i, g i ^ 2 = 0) :
+    g = 0 := by
+  have hC (i : ι) : g i = C ((g i).coeff 0) :=
+    eq_C_of_natDegree_le_zero (by
+      have := two_mul_natDegree_le_natDegree_sum_sq hR (g := g) i
+      rw [h, natDegree_zero] at this
+      omega)
+  have h0 := hR (fun i ↦ (g i).coeff 0) <| by
+    simpa only [finsetSum_coeff, coeff_zero, sq, mul_coeff_zero] using congrArg (·.coeff 0) h
+  funext i
+  rw [hC i, congrFun h0 i, Pi.zero_apply, C_0, Pi.zero_apply]
 
 end TauCeti
