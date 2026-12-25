@@ -8,6 +8,8 @@ module
 public import TauCeti.Dynamics.Flow.OfLipschitz
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Complex.ContinuousLog.Basic
 import TauCeti.Analysis.Convex.SimplyConnected
@@ -15,6 +17,7 @@ import TauCeti.Dynamics.Flow.Basic
 import TauCeti.Dynamics.Flow.Plane.CompactInvariant
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Family
 import TauCeti.Geometry.Diffeomorphism.Rectangle.RightEdge
+import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 
 /-!
 # Diffeomorphisms of the plane supported in a rectangle are isotopic to the identity
@@ -290,7 +293,7 @@ a Banach space, which are equal to `(1, 0)` outside the rectangle `(a, b) × (c,
 a jointly `C^n` family `Ψ p` of diffeomorphisms of the plane which are the identity outside the
 rectangle, such that `Ψ p = f` for every differentiable map `f` which is the identity outside the
 rectangle and carries the horizontal unit field to `v (p, ·)`. -/
-theorem exists_diffeomorph_family_of_vectorField [CompleteSpace P] (hn : n ≠ 0) (hab : a < b)
+theorem exists_diffeomorph_family_of_vectorField [CompleteSpace P] (hn : n ≠ 0)
     (hvK : LipschitzWith K v) (hvs : ContDiff ℝ n v) (h0 : ∀ q, v q ≠ 0)
     (hoff : ∀ p, ∀ z ∉ Ioo a b ×ˢ Ioo c d, v (p, z) = (1, 0)) :
     ∃ Ψ : P → (ℝ × ℝ) ≃ₘ^n⟮𝓘(ℝ, ℝ × ℝ), 𝓘(ℝ, ℝ × ℝ)⟯ (ℝ × ℝ),
@@ -298,6 +301,10 @@ theorem exists_diffeomorph_family_of_vectorField [CompleteSpace P] (hn : n ≠ 0
       (∀ p, ∀ z ∉ Ioo a b ×ˢ Ioo c d, Ψ p z = z) ∧
       ∀ p (f : ℝ × ℝ → ℝ × ℝ), Differentiable ℝ f → (∀ z ∉ Ioo a b ×ˢ Ioo c d, f z = z) →
         (∀ z, fderiv ℝ f z (1, 0) = v (p, f z)) → ⇑(Ψ p) = f := by
+  rcases le_or_gt b a with hba | hab
+  · -- The rectangle is empty, so the identity is the only map which is the identity outside it.
+    exact ⟨fun _ ↦ Diffeomorph.refl _ _ _, by simpa using contDiff_snd, fun _ _ _ ↦ rfl,
+      fun p f _ hfR _ ↦ funext fun z ↦ (hfR z fun h ↦ by simp [Ioo_eq_empty hba.not_gt] at h).symm⟩
   have hv (p : P) : LipschitzWith K fun z ↦ v (p, z) := by
     simpa only [mul_one, Function.comp_def] using hvK.comp (LipschitzWith.prodMk_left p)
   have hφ := contDiff_flowOfLipschitz_param hvK hvs hv
@@ -319,9 +326,11 @@ theorem exists_diffeomorph_family_of_vectorField [CompleteSpace P] (hn : n ≠ 0
         (contDiff_const.prodMk contDiff_id))).differentiable hn'
     have hf : Differentiable ℝ fun y ↦ σ (p, y) :=
       (hσ.comp (contDiff_const.prodMk contDiff_id)).differentiable hn'
-    have h := (hg _).hasDerivAt.comp y (hf y).hasDerivAt
-    rw [hzero, mul_zero, hinv.comp_eq_id] at h
-    exact zero_ne_one (h.unique (hasDerivAt_id y))
+    have h := congr($(fderiv_comp_fderiv_eq_id_of_eqOn_comp_id uniqueDiffWithinAt_univ (hf y)
+      (hg _) (fun w _ ↦ hinv w) (mem_univ y)) 1)
+    rw [ContinuousLinearMap.comp_apply, fderiv_apply_one_eq_deriv, hzero, map_zero,
+      ContinuousLinearMap.id_apply] at h
+    exact zero_ne_one h
   obtain ⟨C, hC, -, hCR, -, -, hCid⟩ := exists_diffeomorph_family_comp_eq_self hn hab hσ hτ hσ'
     (fun p z hz ↦ (hΦ p z).trans (flowOfLipschitz_sub_eq_self (hv p) (hoff p) hz)) hright
   refine ⟨fun p ↦ (C p).trans (Φ p), hΦs.comp (contDiff_fst.prodMk hC), hCR, ?_⟩
@@ -346,6 +355,21 @@ end Family
 
 /-! ### The isotopy -/
 
+/-- The complement of an open rectangle in the plane is connected, as the union of four
+half-planes. -/
+private theorem isPreconnected_compl_Ioo_prod_Ioo (a b c d : ℝ) :
+    IsPreconnected (Ioo a b ×ˢ Ioo c d)ᶜ := by
+  have hu : Convex ℝ (univ : Set ℝ) := convex_univ
+  have h := (((convex_Iic a).prod hu).isPreconnected.union' ⟨(a, c), by simp⟩
+    (hu.prod (convex_Iic c)).isPreconnected).union' ⟨(b, c), by simp⟩
+    ((convex_Ici b).prod hu).isPreconnected |>.union' ⟨(b, d), by simp⟩
+    (hu.prod (convex_Ici d)).isPreconnected
+  convert h using 1
+  ext z
+  simp only [mem_compl_iff, mem_prod, mem_Ioo, mem_union, mem_Iic, mem_Ici, mem_univ, and_true,
+    true_and, not_and_or, not_lt]
+  tauto
+
 /-- A smooth field without zeros on the plane which is `(1, 0)` outside a rectangle has a smooth
 complex logarithm which vanishes outside the rectangle. -/
 private theorem exists_contDiff_exp_eq {v : ℝ × ℝ → ℝ × ℝ} (hv : ContDiff ℝ ∞ v)
@@ -362,19 +386,8 @@ private theorem exists_contDiff_exp_eq {v : ℝ × ℝ → ℝ × ℝ} (hv : Con
   have hLc : ContDiff ℝ ∞ fun z ↦ L (e.symm z) := (contDiffOn_univ.1 hL).comp e.symm.contDiff
   have hexp (z : ℝ × ℝ) : Complex.exp (L (e.symm z)) = e.symm (v z) := by
     simpa using hLv (mem_univ (e.symm z))
-  -- The complement of the rectangle is connected, as the union of four half-planes.
-  have hconn : IsPreconnected (Ioo a b ×ˢ Ioo c d)ᶜ := by
-    have hu : Convex ℝ (univ : Set ℝ) := convex_univ
-    have h := (((convex_Iic a).prod hu).isPreconnected.union' ⟨(a, c), by simp⟩
-      (hu.prod (convex_Iic c)).isPreconnected).union' ⟨(b, c), by simp⟩
-      ((convex_Ici b).prod hu).isPreconnected |>.union' ⟨(b, d), by simp⟩
-      (hu.prod (convex_Ici d)).isPreconnected
-    convert h using 1
-    ext z
-    simp only [mem_compl_iff, mem_prod, mem_Ioo, mem_union, mem_Iic, mem_Ici, mem_univ, and_true,
-      true_and, not_and_or, not_lt]
-    tauto
-  have : PreconnectedSpace ↥(Ioo a b ×ˢ Ioo c d)ᶜ := isPreconnected_iff_preconnectedSpace.1 hconn
+  have : PreconnectedSpace ↥(Ioo a b ×ˢ Ioo c d)ᶜ :=
+    isPreconnected_iff_preconnectedSpace.1 (isPreconnected_compl_Ioo_prod_Ioo a b c d)
   have hexp1 (z : ℝ × ℝ) (hz : z ∉ Ioo a b ×ˢ Ioo c d) : Complex.exp (L (e.symm z)) = 1 := by
     rw [hexp, hoff z hz, ContinuousLinearEquiv.symm_apply_eq]
     simp [e, Complex.equivRealProdCLM_apply]
@@ -424,25 +437,18 @@ direction `(1, 0)` outside the rectangle, also at the boundary points. -/
 private theorem fderiv_apply_one_zero_eq {f : ℝ × ℝ → ℝ × ℝ} (hf : Differentiable ℝ f)
     (hfR : ∀ z ∉ Ioo a b ×ˢ Ioo c d, f z = z) {z : ℝ × ℝ} (hz : z ∉ Ioo a b ×ˢ Ioo c d) :
     fderiv ℝ f z (1, 0) = (1, 0) := by
-  -- One of the two horizontal rays from `z` stays outside the rectangle.
-  obtain ⟨S, hS, hS0, hSR⟩ : ∃ S : Set ℝ, UniqueDiffWithinAt ℝ S 0 ∧ 0 ∈ S ∧
-      ∀ t ∈ S, z + t • ((1 : ℝ), (0 : ℝ)) ∉ Ioo a b ×ˢ Ioo c d := by
-    by_cases hza : z.1 ≤ a
-    · refine ⟨Iic 0, uniqueDiffWithinAt_Iic 0, self_mem_Iic, fun t ht h ↦ ?_⟩
-      have h1 : a < z.1 + t := by simpa using h.1.1
-      linarith [mem_Iic.1 ht]
-    · refine ⟨Ici 0, uniqueDiffWithinAt_Ici 0, self_mem_Ici,
-        fun t ht h ↦ hz ⟨⟨not_le.1 hza, ?_⟩, ?_⟩⟩
-      · have h1 : z.1 + t < b := by simpa using h.1.2
-        linarith [mem_Ici.1 ht]
-      · simpa using h.2
-  have hline : HasDerivAt (fun t : ℝ ↦ z + t • ((1 : ℝ), (0 : ℝ))) (1, 0) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const ((1 : ℝ), (0 : ℝ))).const_add z
-  have h : HasDerivAt (fun t : ℝ ↦ f (z + t • ((1 : ℝ), (0 : ℝ)))) (fderiv ℝ f z (1, 0)) 0 := by
-    have h := (hf (z + (0 : ℝ) • ((1 : ℝ), (0 : ℝ)))).hasFDerivAt.comp_hasDerivAt 0 hline
-    simpa only [zero_smul, add_zero, Function.comp_def] using h
-  exact hS.eq_deriv S h.hasDerivWithinAt
-    (hline.hasDerivWithinAt.congr (fun t ht ↦ hfR _ (hSR t ht)) (hfR _ (hSR 0 hS0)))
+  obtain ⟨x, y⟩ := z
+  -- One of the two horizontal rays from `(x, y)` stays outside the rectangle.
+  obtain ⟨S, hS, hxS, hSR⟩ : ∃ S : Set ℝ, UniqueDiffWithinAt ℝ S x ∧ x ∈ S ∧
+      ∀ s ∈ S, (s, y) ∉ Ioo a b ×ˢ Ioo c d := by
+    by_cases hxa : x ≤ a
+    · exact ⟨Iic x, uniqueDiffWithinAt_Iic x, self_mem_Iic, fun s hs h ↦
+        (mem_Iic.1 hs).not_gt (hxa.trans_lt h.1.1)⟩
+    · exact ⟨Ici x, uniqueDiffWithinAt_Ici x, self_mem_Ici, fun s hs h ↦
+        hz ⟨⟨not_le.1 hxa, (mem_Ici.1 hs).trans_lt h.1.2⟩, h.2⟩⟩
+  exact hS.eq_deriv S (hasDerivAt_slice_left (hf _)).hasDerivWithinAt
+    ((hasDerivAt_prodMk_left x y).hasDerivWithinAt.congr (fun s hs ↦ hfR _ (hSR s hs))
+      (hfR _ (hSR x hxS)))
 
 /-- **Diffeomorphisms supported in a rectangle are isotopic to the identity** (Smale). A smooth
 diffeomorphism `f` of the plane which is the identity outside the open rectangle `(a, b) × (c, d)`
@@ -452,25 +458,14 @@ theorem exists_diffeotopy_final_eq_of_eqOn_compl_rectangle
     (f : (ℝ × ℝ) ≃ₘ⟮𝓘(ℝ, ℝ × ℝ), 𝓘(ℝ, ℝ × ℝ)⟯ (ℝ × ℝ)) (hf : EqOn f id (Ioo a b ×ˢ Ioo c d)ᶜ) :
     ∃ Φ : Diffeotopy 𝓘(ℝ, ℝ × ℝ) ∞ (ℝ × ℝ), Φ.final = f ∧
       ∀ t, EqOn (fun z ↦ Φ (t, z)) id (Ioo a b ×ˢ Ioo c d)ᶜ := by
-  rcases le_or_gt b a with hba | hab
-  · -- The rectangle is empty.
-    rw [Ioo_eq_empty hba.not_gt, empty_prod, compl_empty] at hf ⊢
-    exact ⟨Diffeotopy.refl _ _ _, Diffeomorph.ext fun z ↦ by simpa using (hf (mem_univ z)).symm,
-      fun t z _ ↦ by simp⟩
-  have hfd : Differentiable ℝ f := f.contDiff.differentiable (by simp)
+  have hfd : Differentiable ℝ f := f.differentiable (by simp)
   have hfR : ∀ z ∉ Ioo a b ×ˢ Ioo c d, f z = z := hf
   -- The image of the horizontal unit field.
   let w (z : ℝ × ℝ) : ℝ × ℝ := fderiv ℝ f (f.symm z) (1, 0)
   have hws : ContDiff ℝ ∞ w :=
-    ((f.contDiff.fderiv_right (m := ∞) (by simp)).clm_apply contDiff_const).comp f.symm.contDiff
+    (f.contDiff_fderiv_comp_symm (m := ∞) (by simp)).clm_apply contDiff_const
   have hw0 (z : ℝ × ℝ) : fderiv ℝ f (f.symm z) (1, 0) ≠ 0 := fun h ↦ by
-    -- The derivative of `f` is injective, as `f` has a differentiable left inverse.
-    have hcomp := ((f.symm.contDiff.differentiable (by simp)) (f (f.symm z))).hasFDerivAt.comp
-      (f.symm z) (hfd (f.symm z)).hasFDerivAt
-    rw [Function.LeftInverse.comp_eq_id f.symm_apply_apply] at hcomp
-    have h1 := DFunLike.congr_fun (hcomp.unique (hasFDerivAt_id _)) ((1 : ℝ), (0 : ℝ))
-    rw [ContinuousLinearMap.comp_apply, h, map_zero] at h1
-    simpa using congrArg Prod.fst h1
+    simpa using (f.fderiv_bijective (by simp) (f.symm z)).1 (h.trans (map_zero _).symm)
   have hwR (z : ℝ × ℝ) (hz : z ∉ Ioo a b ×ˢ Ioo c d) : w z = (1, 0) := by
     have h : f.symm z = z := by rw [← hfR z hz, f.symm_apply_apply, hfR z hz]
     simp only [w, h]
@@ -478,7 +473,7 @@ theorem exists_diffeotopy_final_eq_of_eqOn_compl_rectangle
   obtain ⟨L, hL, hLR, hLw⟩ := exists_contDiff_exp_eq hws hw0 hwR
   obtain ⟨v, K, hvK, hvs, hv0, hvR, hv0', hv1⟩ := exists_vectorField_family hL hLR
   obtain ⟨Ψ, hΨ, hΨR, hΨf⟩ :=
-    exists_diffeomorph_family_of_vectorField (n := ⊤) (by simp) hab hvK hvs hv0 hvR
+    exists_diffeomorph_family_of_vectorField (n := ⊤) (by simp) hvK hvs hv0 hvR
   have h0 : ⇑(Ψ 0) = id := hΨf 0 id differentiable_id (fun _ _ ↦ rfl) fun z ↦ by simp [hv0']
   have h1 : ⇑(Ψ 1) = f := hΨf 1 f hfd hfR fun z ↦ by simp [hv1, hLw, w]
   obtain ⟨Φ, hΦ⟩ := Diffeotopy.exists_apply_eq_of_contMDiff (I' := 𝓘(ℝ, ℝ)) (n := ∞) Ψ

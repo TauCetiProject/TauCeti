@@ -87,7 +87,7 @@ include hv hvs
 
 private theorem contDiff_uncurry_flowOfLipschitz :
     ContDiff ℝ 1 (Function.uncurry (flowOfLipschitz v hv)) := by
-  simpa using contDiff_flowOfLipschitz 0 v hv (by simpa using hvs)
+  exact_mod_cast contDiff_flowOfLipschitz 1 v hv (by exact_mod_cast hvs)
 
 /-- The time-`t` map of the flow of a Lipschitz `C¹` vector field is differentiable. -/
 theorem differentiable_flowOfLipschitz_apply (t : ℝ) :
@@ -290,7 +290,9 @@ theorem contDiff_succ_timeDependentFlow (n : ℕ)
     ContDiff ℝ (n + 1) fun p : (ℝ × ℝ) × E ↦ timeDependentFlow v hv p.1.1 p.1.2 p.2 := by
   have hS : ContDiff ℝ (n + 1) (timeDependentSuspension v) := by
     rw [timeDependentSuspension_eq]; exact contDiff_const.prodMk hvs
-  have h := (contDiff_flowOfLipschitz n _ hv hS).comp
+  have hφ : ContDiff ℝ (n + 1) (Function.uncurry (flowOfLipschitz _ hv)) := by
+    exact_mod_cast contDiff_flowOfLipschitz (n + 1) _ hv (by exact_mod_cast hS)
+  have h := hφ.comp
     (by fun_prop : ContDiff ℝ (n + 1) fun p : (ℝ × ℝ) × E ↦ (p.1.2 - p.1.1, (p.1.1, p.2)))
   convert contDiff_snd.comp h using 1
   funext p

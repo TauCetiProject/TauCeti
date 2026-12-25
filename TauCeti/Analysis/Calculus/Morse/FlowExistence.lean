@@ -104,8 +104,8 @@ the two derivatives of `f` make its negative-gradient field `C¹`. -/
 theorem contDiff_negativeGradientFlow (f : E → ℝ) (hf : LipschitzWith K (∇ f))
     (hfs : ContDiff ℝ 2 f) :
     ContDiff ℝ 1 (Function.uncurry (negativeGradientFlow f hf)) := by
-  apply contDiff_flowOfLipschitz 0 (fun x ↦ -∇ f x) hf.neg
-  exact (hfs.gradient_right (m := 1) (by norm_num)).neg
+  exact_mod_cast contDiff_flowOfLipschitz 1 (fun x ↦ -∇ f x) hf.neg
+    (by exact_mod_cast (hfs.gradient_right (m := 1) (by norm_num)).neg)
 
 /-- **The time-`t` maps of the negative-gradient flow of a globally `C^(n+1)` function are `C^n`**
 in the initial condition: the negative-gradient field is globally Lipschitz and `C^n`. -/

@@ -493,7 +493,7 @@ theorem Flow.exists_mem_convexHull_eq_zero (hE : Module.finrank ℝ E = 2) (hK :
     exact TauCeti.false_of_minimal (φ := φ.reverse) (v := fun z ↦ -u z) e.continuous
       e.injective.injOn hMc (by simpa only [Flow.isInvariant_reverse_iff] using hM) hu.neg
       (fun z hz ↦ neg_ne_zero.mpr (hu0 z hz))
-      (fun x hx ↦ Flow.hasDerivAt_reverse (by simpa only [neg_zero] using hd x hx)) hp hlow
+      (fun x hx ↦ HasDerivAt.flow_reverse (by simpa only [neg_zero] using hd x hx)) hp hlow
       (by simpa using h)
   · exact TauCeti.false_of_minimal e.continuous e.injective.injOn hMc hM hu hu0 hd hp hlow h
 
@@ -516,9 +516,9 @@ theorem Flow.exists_mem_convexHull_eq_zero_of_eventually_atBot_mem
     (hφ : ∀ x ∈ K, HasDerivAt (fun t ↦ φ t x) (v x) 0) {x : E} (hx : ∀ᶠ t in atBot, φ t x ∈ K) :
     ∃ z ∈ convexHull ℝ K, v z = 0 := by
   have hrev : ∀ y ∈ K, HasDerivAt (fun t ↦ φ.reverse t y) (-v y) 0 := fun y hy ↦
-    Flow.hasDerivAt_reverse (g := id) (by rw [neg_zero]; exact hφ y hy)
+    HasDerivAt.flow_reverse (g := id) (by rw [neg_zero]; exact hφ y hy)
   obtain ⟨z, hz, hz0⟩ := Flow.exists_mem_convexHull_eq_zero_of_eventually_atTop_mem hE hK hv.neg
-    hrev (tendsto_neg_atTop_atBot.eventually hx)
+    hrev (by simpa only [Flow.reverse_apply] using tendsto_neg_atTop_atBot.eventually hx)
   exact ⟨z, hz, neg_eq_zero.mp hz0⟩
 
 /-- A nonempty compact forward invariant set of a planar flow has a zero of the vector field in its

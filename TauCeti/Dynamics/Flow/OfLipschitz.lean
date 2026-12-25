@@ -27,7 +27,8 @@ the initial condition, and the joint continuity required by `Flow` is
 
 * `TauCeti.flowOfLipschitz`: the flow of a globally Lipschitz vector field on a Banach space.
 * `TauCeti.contDiff_flowOfLipschitz` and `TauCeti.contDiff_flowOfLipschitz_apply`: a globally
-  `C^(n+1)` field has a `C^(n+1)` flow, jointly and at each fixed time.
+  `C^n` field has a `C^n` flow jointly, for every `n : ℕ∞`, and a `C^(n+1)` field has a `C^(n+1)`
+  flow at each fixed time.
 * `TauCeti.hasDerivAt_flowOfLipschitz` and `TauCeti.isIntegralCurve_flowOfLipschitz`: its
   orbits solve the differential equation.
 * `TauCeti.eq_flowOfLipschitz`: every global solution is an orbit of the flow.
@@ -94,15 +95,21 @@ theorem flowOfLipschitz_congr {K' : ℝ≥0} (hv : LipschitzWith K v) (hv' : Lip
     flowOfLipschitz v hv = flowOfLipschitz v hv' :=
   Flow.ext fun t x ↦ congrFun (ODE.globalSolution_congr v hv hv' x) t
 
-/-- **A globally Lipschitz `C^(n+1)` vector field has a `C^(n+1)` global flow**, jointly in time
-and the initial condition. -/
-theorem contDiff_flowOfLipschitz (n : ℕ) (v : E → E) (hv : LipschitzWith K v)
-    (hvs : ContDiff ℝ (n + 1) v) :
-    ContDiff ℝ (n + 1) (Function.uncurry (flowOfLipschitz v hv)) := by
-  convert (ODE.contDiff_globalSolution (n := n) v hv (by exact_mod_cast hvs)).comp
-    (contDiff_snd.prodMk contDiff_fst) using 1
-  funext p
-  rw [Function.comp_apply, Function.uncurry_apply_pair, flowOfLipschitz_apply]
+/-- **A globally Lipschitz `C^n` vector field has a `C^n` global flow**, jointly in time and the
+initial condition, for every `n : ℕ∞`. -/
+theorem contDiff_flowOfLipschitz (n : ℕ∞) (v : E → E) (hv : LipschitzWith K v)
+    (hvs : ContDiff ℝ n v) :
+    ContDiff ℝ n (Function.uncurry (flowOfLipschitz v hv)) := by
+  refine contDiff_iff_forall_nat_le.2 fun m hm ↦ ?_
+  cases m with
+  | zero => exact contDiff_zero.2 (flowOfLipschitz v hv).cont'
+  | succ m =>
+    convert (ODE.contDiff_globalSolution (n := m) v hv
+      (by exact_mod_cast hvs.of_le (by exact_mod_cast hm))).comp
+      (contDiff_snd.prodMk contDiff_fst) using 1
+    · push_cast; rfl
+    funext p
+    rw [Function.comp_apply, Function.uncurry_apply_pair, flowOfLipschitz_apply]
 
 /-- At each fixed time, the flow of a globally Lipschitz `C^(n+1)` vector field is `C^(n+1)` in
 the initial condition. -/
@@ -146,16 +153,9 @@ theorem contDiff_flowOfLipschitz_param {P : Type*} [NormedAddCommGroup P] [Norme
       (γ := fun t ↦ (q.1, flowOfLipschitz (fun x ↦ v (q.1, x)) (hvp q.1) t q.2.2))
       (fun t ↦ (hasDerivAt_const t q.1).prodMk
         (hasDerivAt_flowOfLipschitz (hvp q.1) q.2.2 t)) q.2.1).symm
-  have hsmooth : ContDiff ℝ n (Function.uncurry (flowOfLipschitz _ hw)) := by
-    refine contDiff_iff_forall_nat_le.2 fun m hm ↦ ?_
-    cases m with
-    | zero => exact contDiff_zero.2 (flowOfLipschitz _ hw).cont'
-    | succ m =>
-      exact contDiff_flowOfLipschitz m _ hw
-        ((contDiff_const.prodMk hvs).of_le (by exact_mod_cast hm))
   have h : ContDiff ℝ n fun q : P × ℝ × E ↦ (flowOfLipschitz _ hw q.2.1 (q.1, q.2.2)).2 :=
-    contDiff_snd.comp (hsmooth.comp (f := fun q : P × ℝ × E ↦ (q.2.1, (q.1, q.2.2)))
-      (by fun_prop))
+    contDiff_snd.comp ((contDiff_flowOfLipschitz n _ hw (contDiff_const.prodMk hvs)).comp
+      (f := fun q : P × ℝ × E ↦ (q.2.1, (q.1, q.2.2))) (by fun_prop))
   simpa only [hflow] using h
 
 /-- **Uniqueness on a time set.** An integral curve on a set containing the interval between zero
