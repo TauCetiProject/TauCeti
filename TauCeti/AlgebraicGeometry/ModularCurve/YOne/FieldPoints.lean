@@ -239,9 +239,10 @@ private theorem base_comp_snd_eq_of_smul_eq {W V : WeierstrassCurve F} [W.IsElli
 open EllipticCurveGeom in
 /-- **The coordinates of the point of `Y₁(N)` classifying a pointed curve.** Let `W` be an elliptic
 curve over a field `F` with a point `P`, and `f` an arrow to `EllObj.yOne (Spec F) N`, the universal
-Tate normal form over `Y₁(N)`, along which the point `(0, 0)` pulls back to `P`. Then the `F`-point of `Y₁(N)` underlying
-`f` has as coordinates the coefficients of the Tate normal form of `(W, P)`. For `N ≥ 4` and `P` of
-exact order `N` there is exactly one such arrow (`EllObj.existsUnique_hom_yOne`). -/
+Tate normal form over `Y₁(N)`, along which the point `(0, 0)` pulls back to `P`. Then the `F`-point
+of `Y₁(N)` underlying `f` has as coordinates the coefficients of the Tate normal form of `(W, P)`.
+For `N ≥ 4` and `P` of exact order `N` there is exactly one such arrow
+(`EllObj.existsUnique_hom_yOne`). -/
 theorem coe_yOnePointsEquiv_base_comp_yOneBaseIso_hom_snd {W : WeierstrassCurve F}
     [W.IsElliptic] {P : W.toAffine.Point} (f : W.toEllObj ⟶ EllObj.yOne (Spec (.of F)) N)
     (hf : pointsPullback (f ≫ EllObj.yOneι _ N).isPullback (f ≫ EllObj.yOneι _ N).zero_total

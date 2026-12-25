@@ -114,8 +114,7 @@ theorem contMDiff_map (φ : X ⟶ Y) (hφ : φ ≫ g = f) :
     ContMDiff 𝓘(K) 𝓘(K) ω (map (R := K) φ hφ) :=
   contMDiff_map_of_eq_sectionValue (fun _ he ↦ (mem_atlas_iff_of_smoothCurve.mp he).left)
     (fun _ he ↦ (mem_atlas_iff_of_smoothCurve.mp he).right)
-    (fun _ he ↦ (mem_atlas_iff_of_smoothCurve.mp he).left)
-    (fun _ he ↦ (mem_atlas_iff_of_smoothCurve.mp he).right) φ hφ
+    (fun _ he ↦ (mem_atlas_iff_of_smoothCurve.mp he).left) φ hφ
 
 /-- **Isomorphic smooth curves have diffeomorphic points.** An isomorphism of schemes over `Spec K`
 between smooth curves gives an analytic diffeomorphism of `K`-points; over `ℂ` it is a

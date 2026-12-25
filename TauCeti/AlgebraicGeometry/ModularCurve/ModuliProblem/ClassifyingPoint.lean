@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Weierstrass
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
 public import TauCeti.CategoryTheory.Yoneda
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # The points of a representable moduli problem
@@ -66,8 +67,7 @@ object that classifies `α`. -/
 noncomputable def classifyingPoint (W : WeierstrassCurve R) [W.IsElliptic]
     (α : P.obj (op W.toEllObj)) : Points (R := R) Y.structureMap :=
   ⟨(h.homEquiv.symm α).base, by
-    rw [EllObj.Hom.base_structureMap, toEllObj_structureMap, Spec.algebraMap,
-      Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]⟩
+    rw [EllObj.Hom.base_structureMap, toEllObj_structureMap, Spec.algebraMap_self]⟩
 
 variable (W : WeierstrassCurve R) [W.IsElliptic]
 
@@ -122,7 +122,7 @@ theorem exists_classifyingPoint_eq [IsLocalRing R] (x : Points (R := R) Y.struct
     .of_horiz_isIso ⟨by rw [he, Category.comp_id]⟩
   let k : W.toEllObj ⟶ Y :=
     { base := x.val
-      base_structureMap := x.property.trans (by simp [Spec.algebraMap, Algebra.algebraMap_self])
+      base_structureMap := x.property.trans (by simp)
       total := e.hom ≫ p
       isPullback := by simpa only [Category.id_comp] using he'.paste_horiz hp
       zero_total := by

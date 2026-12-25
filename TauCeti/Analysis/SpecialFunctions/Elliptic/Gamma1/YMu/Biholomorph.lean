@@ -148,7 +148,6 @@ theorem gamma1QuotientBiholomorphYMuPoints_mk (z : ℍ) :
 /-- The inverse of `TauCeti.gamma1QuotientBiholomorphYMuPoints` is the inverse of the homeomorphism
 `TauCeti.gamma1QuotientHomeomorphYMuPoints`, read on the coarse quotient of the image of `Γ₁(N)` in
 `PSL(2, ℝ)`. -/
-@[simp]
 theorem gamma1QuotientBiholomorphYMuPoints_symm_apply (x : Points (R := ℂ) Y.structureMap) :
     (gamma1QuotientBiholomorphYMuPoints hN h).symm x =
       (Gamma1 N).orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul

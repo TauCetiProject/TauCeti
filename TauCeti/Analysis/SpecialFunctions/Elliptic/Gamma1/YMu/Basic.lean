@@ -173,7 +173,6 @@ theorem yMuPointsHomeomorphYOnePoints_gamma1QuotientHomeomorphYMuPoints
   rw [gamma1QuotientHomeomorphYMuPoints, Homeomorph.trans_apply, Homeomorph.apply_symm_apply]
 
 /-- The inverse of `u_μ` is `u₁⁻¹ ∘ v_ζ`. -/
-@[simp]
 theorem gamma1QuotientHomeomorphYMuPoints_symm_apply (x : Points (R := ℂ) Y.structureMap) :
     (gamma1QuotientHomeomorphYMuPoints hN h).symm x =
       (gamma1QuotientHomeomorphYOnePoints N hN).symm (yMuPointsHomeomorphYOnePoints hN h x) := by
