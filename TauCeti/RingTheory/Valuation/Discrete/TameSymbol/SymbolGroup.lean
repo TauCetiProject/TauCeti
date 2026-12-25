@@ -142,9 +142,10 @@ theorem closure_symbol_unitGroup_eq_top {t : Fˣ} (ht : v.ord (t : F) = 1) :
   -- Expand `{t ^ a u, t ^ b w}`.
   have hfg (f g : Fˣ) : symbol f g ∈ H := by
     rw [v.eq_zpow_mul_unitPart t ht f, v.eq_zpow_mul_unitPart t ht g, symbol_zpow_mul_zpow_mul]
-    exact add_mem (huw _ _) (hut ⟨_, mul_mem (mul_mem
+    exact add_mem (hut ⟨_, mul_mem (mul_mem
       (zpow_mem v.valuationSubring.neg_one_mem_unitGroup _)
       (zpow_mem (v.unitPart t ht f).property _)) (zpow_mem (v.unitPart t ht g).property _)⟩)
+      (huw _ _)
   refine eq_top_iff.2 fun q _ ↦ ?_
   clear ‹q ∈ ⊤›
   induction q using SymbolGroup.induction_on with

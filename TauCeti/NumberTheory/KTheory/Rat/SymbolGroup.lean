@@ -10,7 +10,9 @@ public import TauCeti.NumberTheory.Padics.ValuationSubring
 public import TauCeti.RingTheory.MilnorK.Sign
 public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
 import TauCeti.Algebra.DirectSum.FiniteSupport
+import TauCeti.Algebra.Exact.Split
 import TauCeti.Algebra.Group.Prod
+import TauCeti.GroupTheory.GroupAction.Involution
 import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
 
@@ -187,7 +189,7 @@ private theorem exists_sub_symbol_mem_of_mem_succ {n : ℕ} {t : ℚˣ} (ht : (t
     obtain ⟨_, ⟨j, rfl⟩, w, hw, rfl⟩ := Subgroup.mem_sup.1 (smoothUnits_succ_le ht hb)
     refine ⟨(-1) ^ (i * j) * u ^ j * w ^ (-i), mul_mem (mul_mem
       (zpow_mem (neg_one_mem_smoothUnits n) _) (zpow_mem hu _)) (zpow_mem hw _), ?_⟩
-    rw [symbol_zpow_mul_zpow_mul, add_sub_cancel_right]
+    rw [symbol_zpow_mul_zpow_mul, add_sub_cancel_left]
     exact symbol_mem_smoothSymbols hu hw
   | zero => exact ⟨1, one_mem _, by simp⟩
   | add x y _ _ hx hy =>
@@ -431,32 +433,31 @@ theorem ratTotalTameHom_surjective : Function.Surjective ratTotalTameHom := fun 
   have := hn (Finset.mem_image_of_mem _ (DFinsupp.mem_support_iff.2 h))
   exact (Finset.mem_range.1 this).not_ge hp
 
-/-- The sign and the tame symbols together are bijective. -/
+/-- The sign and the tame symbols together are bijective: the sign splits the exact sequence
+`{±1} → SymbolGroup ℚ → ⨁ p, (ZMod p)ˣ`, whose first map sends `-1` to `{-1, -1}`. -/
 private theorem bijective_signHom_prod_ratTotalTameHom :
     Function.Bijective ((signHom ℚ).prod ratTotalTameHom) := by
-  have hs : signHom ℚ (symbol (-1) (-1)) = .ofMul (-1) := by simp
-  have ht : ratTotalTameHom (symbol (-1) (-1)) = 0 :=
-    ker_ratTotalTameHom.ge (AddSubgroup.mem_zmultiples _)
-  constructor
-  · rw [injective_iff_map_eq_zero]
-    intro x hx
-    rw [AddMonoidHom.prod_apply, Prod.mk_eq_zero] at hx
-    obtain ⟨hxs, hxt⟩ := hx
-    obtain ⟨k, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 (ker_ratTotalTameHom.le hxt)
-    have h2 : (2 : ℤ) • symbol (-1 : ℚˣ) (-1) = 0 := by
-      rw [ofNat_zsmul, two_nsmul_symbol_neg_one]
-    obtain ⟨m, rfl | rfl⟩ := Int.even_or_odd' k
-    · rw [mul_comm, mul_zsmul, h2, zsmul_zero]
-    · rw [add_zsmul, mul_comm, mul_zsmul, h2, zsmul_zero, zero_add, one_zsmul, hs] at hxs
-      exact absurd hxs (by decide)
-  · rintro ⟨ε, y⟩
-    obtain ⟨x, rfl⟩ := ratTotalTameHom_surjective y
-    rcases Int.units_eq_one_or (ε - signHom ℚ x).toMul with h | h
-    · refine ⟨x, ?_⟩
-      rw [AddMonoidHom.prod_apply, sub_eq_zero.1 (toMul_eq_one.1 h)]
-    · have h : ε - signHom ℚ x = .ofMul (-1) := by rw [← h, ofMul_toMul]
-      refine ⟨symbol (-1) (-1) + x, ?_⟩
-      rw [AddMonoidHom.prod_apply, map_add, map_add, hs, ht, ← h, sub_add_cancel, zero_add]
+  let i : Additive ℤˣ →+ SymbolGroup ℚ := MonoidHom.toAdditiveLeft
+    (intUnitsHomOfMulSelfEqOne (.ofAdd (symbol (-1) (-1))) (by
+      rw [← ofAdd_add, ← two_nsmul, two_nsmul_symbol_neg_one, ofAdd_zero]))
+  have hi : i (.ofMul (-1)) = symbol (-1) (-1) := by simp [i]
+  have hu (u : Additive ℤˣ) : u = 0 ∨ u = .ofMul (-1) :=
+    (Int.units_eq_one_or u.toMul).imp toMul_eq_one.1 fun h ↦ by rw [← h, ofMul_toMul]
+  have hex : Function.Exact i.toIntLinearMap ratTotalTameHom.toIntLinearMap := fun x ↦ by
+    simp only [AddMonoidHom.coe_toIntLinearMap]
+    rw [← AddMonoidHom.mem_ker, ker_ratTotalTameHom]
+    constructor
+    · intro hx
+      obtain ⟨k, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 hx
+      exact ⟨k • .ofMul (-1), by rw [map_zsmul, hi]⟩
+    · rintro ⟨u, rfl⟩
+      rcases hu u with rfl | rfl <;> simp [hi]
+  have h := hex.bijective_prod_of_comp_eq_id (l := (signHom ℚ).toIntLinearMap)
+    (by simpa using ratTotalTameHom_surjective)
+    (LinearMap.ext fun u ↦ by rcases hu u with rfl | rfl <;> simp [hi])
+  convert h using 1
+  ext x : 1
+  simp
 
 /-- **Tate's theorem on `K₂(ℚ)`**: the sign homomorphism and the tame symbols at all primes form an
 isomorphism of the symbol group of `ℚ` with `{±1} × ⨁ p, (ZMod p)ˣ`. -/
