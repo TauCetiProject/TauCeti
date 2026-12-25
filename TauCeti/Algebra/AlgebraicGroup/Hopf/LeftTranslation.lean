@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+public import TauCeti.Algebra.HopfAlgebra.Integral
 
 /-!
 # Left translations of an affine group
@@ -20,6 +21,9 @@ comultiplication, and it fixes a point valued in an algebra with injective struc
 when the translating point is the identity. Over a field this makes the translation by a
 rational point `g ≠ 1` free: the differences `leftTranslationAlgEquiv g a - a` generate the unit
 ideal (`TauCeti.HopfAlgebra.span_range_leftTranslationAlgEquiv_sub_eq_top`).
+
+A left invariant integral is invariant under these translations
+(`LinearMap.IsLeftInvariantIntegral.apply_leftTranslationAlgEquiv`).
 
 Right translation and conjugation by the same point are related by
 `(ρ_g f)(x (g y g⁻¹)) = f((x g) y)`
@@ -111,6 +115,16 @@ theorem leftTranslationAlgEquiv_apply (g : WithConv (H →ₐ[R] R)) (x : H) :
   induction Coalgebra.comul (R := R) x using TensorProduct.inductionOn with
   | tmul a b => simp [Algebra.smul_def]
   | add y z hy hz => simp only [map_add, hy, hz]
+
+/-- A left invariant integral is invariant under left translation by a point. -/
+@[simp]
+theorem _root_.LinearMap.IsLeftInvariantIntegral.apply_leftTranslationAlgEquiv {I : H →ₗ[R] R}
+    (hI : I.IsLeftInvariantIntegral) (g : WithConv (H →ₐ[R] R)) (x : H) :
+    I (leftTranslationAlgEquiv g x) = I x := by
+  have h := congr($((LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp hI).convMul
+    (toConv g.ofConv.toLinearMap)).ofConv x)
+  rw [ConvolutionDual.mul_apply_eq_rTensor] at h
+  simpa [leftTranslationAlgEquiv_apply] using h
 
 /-- Left translation scales a group-like element by its value at the translating point. -/
 theorem leftTranslationAlgEquiv_of_isGroupLikeElem (g : WithConv (H →ₐ[R] R))
