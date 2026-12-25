@@ -33,7 +33,7 @@ converge together with their derivatives
 smooth functions with all derivatives in `Lᵖ`, a diagonal choice of cutoffs gives smooth compactly
 supported `u k` that approach the `k`-th function in every derivative
 (`TauCeti.exists_seq_contDiff_hasCompactSupport_tendsto_eLpNorm_iteratedFDeriv_sub`). For `C¹`
-integrable functions with integrable derivative it gives compactly supported `C¹` approximants
+integrable functions it gives compactly supported `C¹` approximants
 converging in `L¹`, with `L¹` norms of the derivatives bounded by `‖Du‖₁`
 plus a sequence tending to zero
 (`TauCeti.exists_contDiff_hasCompactSupport_tendsto_eLpNorm_fderiv`). An open-set form
@@ -299,17 +299,32 @@ theorem exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub
       norm_iteratedFDeriv_one, Pi.sub_apply, fderiv_sub ((hg1 n).differentiable one_ne_zero x)
       (hf1.differentiable one_ne_zero x)]
 
-/-- A `C¹` integrable function with integrable derivative has compactly supported `C¹`
-approximations `g n` that converge to it in `L¹`, with `L¹` norms of the derivatives at most
-`‖Du‖₁ + ε n` for a sequence `ε n → 0`. -/
+/-- A `C¹` integrable function has compactly supported `C¹` approximations `g n` that converge to
+it in `L¹`, with `L¹` norms of the derivatives at most `‖Du‖₁ + ε n` for a sequence `ε n → 0`. Here
+`‖Du‖₁` may be infinite. -/
 theorem exists_contDiff_hasCompactSupport_tendsto_eLpNorm_fderiv
     [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
-    {u : E → F} (hu : ContDiff ℝ 1 u) (hi : Integrable u μ)
-    (htop : eLpNorm (fderiv ℝ u) 1 μ ≠ ⊤) :
+    {u : E → F} (hu : ContDiff ℝ 1 u) (hi : Integrable u μ) :
     ∃ (g : ℕ → E → F) (ε : ℕ → ℝ≥0∞), (∀ n, ContDiff ℝ 1 (g n)) ∧
       (∀ n, HasCompactSupport (g n)) ∧ Tendsto (fun n => eLpNorm (g n - u) 1 μ) atTop (𝓝 0) ∧
       Tendsto ε atTop (𝓝 0) ∧
       ∀ n, eLpNorm (fderiv ℝ (g n)) 1 μ ≤ eLpNorm (fderiv ℝ u) 1 μ + ε n := by
+  rcases eq_or_ne (eLpNorm (fderiv ℝ u) 1 μ) ⊤ with htop | htop
+  · -- The bound on the derivatives holds trivially.
+    obtain ⟨g, hg, -, -, hlim, -⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le
+      (μ := μ) ENNReal.one_ne_top hu 0 (by simp) fun i hi0 ↦ by
+        rw [Nat.le_zero.1 hi0]
+        exact (memLp_one_iff_integrable.2 hi).congr_norm
+          (hu.continuous_iteratedFDeriv (by simp)).aestronglyMeasurable
+          (.of_forall fun x ↦ (norm_iteratedFDeriv_zero).symm)
+    refine ⟨g, 0, fun n ↦ (hg n).1, fun n ↦ (hg n).2, (hlim 0 le_rfl).congr fun n ↦ ?_,
+      tendsto_const_nhds, by simp [htop]⟩
+    refine eLpNorm_congr_norm_ae
+      (((hg n).1.continuous_iteratedFDeriv (by simp)).sub
+        (hu.continuous_iteratedFDeriv (by simp))).aestronglyMeasurable
+      ((hg n).1.continuous.sub hu.continuous).aestronglyMeasurable (.of_forall fun x ↦ ?_)
+    simp only [iteratedFDeriv_zero_eq_comp, Pi.sub_apply, Function.comp_apply, ← map_sub,
+      LinearIsometryEquiv.norm_map]
   obtain ⟨g, hg, hval, hlim⟩ := exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub
     (μ := μ) ENNReal.one_ne_top hu le_rfl (memLp_one_iff_integrable.2 hi)
     ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 htop.lt_top)

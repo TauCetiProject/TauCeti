@@ -128,11 +128,8 @@ theorem eLpNorm_le_eLpNorm_fderiv_one_of_integrable {F : Type*} [NormedAddCommGr
     (hp : NNReal.HolderConjugate (finrank ℝ E) p) :
     eLpNorm u p μ ≤ eLpNormLESNormFDerivOneConst μ p * eLpNorm (fderiv ℝ u) 1 μ := by
   set C := eLpNormLESNormFDerivOneConst μ p
-  rcases eq_or_ne (eLpNorm (fderiv ℝ u) 1 μ) ∞ with htop | htop
-  · rw [htop, ENNReal.mul_top (by exact_mod_cast (eLpNormLESNormFDerivOneConst_pos μ hp).ne')]
-    exact le_top
   obtain ⟨g, ε, hg, hgc, hval, hε, hderiv⟩ :=
-    exists_contDiff_hasCompactSupport_tendsto_eLpNorm_fderiv hu hi htop
+    exists_contDiff_hasCompactSupport_tendsto_eLpNorm_fderiv hu hi
   have hbound : Tendsto (fun n => (C : ℝ≥0∞) * (eLpNorm (fderiv ℝ u) 1 μ + ε n)) atTop
       (𝓝 (C * eLpNorm (fderiv ℝ u) 1 μ)) := by
     simpa using ENNReal.Tendsto.const_mul (tendsto_const_nhds.add hε)
