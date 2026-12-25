@@ -20,11 +20,11 @@ rate below `c` for the flow is a rate below `T * c` for the time-`T` map.
 
 ## Main results
 
-* `Flow.strongStableSet_subset_stableSet_timeMap`, `Flow.strongStableSet_eq_stableSet_timeMap`: the
+* `Flow.strongStableSet_subset_stableSet_flow`, `Flow.strongStableSet_eq_stableSet_flow`: the
   inclusion, and the equality when the forward orbit of `x` eventually stays in a compact set.
 * `Flow.strongUnstableSet_subset_unstableSet_toHomeomorph`,
   `Flow.strongUnstableSet_eq_unstableSet_toHomeomorph`: the same for the unstable sets.
-* `Flow.strongStableSetRateLT_subset_stableSetRateLT_timeMap`: the comparison of the rates.
+* `Flow.strongStableSetRateLT_subset_stableSetRateLT_flow`: the comparison of the rates.
 -/
 
 public section
@@ -38,7 +38,7 @@ variable {X : Type*} [PseudoMetricSpace X] {T : ℝ} {x : X}
 
 /-- The strong stable set of a point for a flow lies in its stable set for each time-`T` map,
 `T > 0`. -/
-theorem strongStableSet_subset_stableSet_timeMap (g : Flow ℝ X) (hT : 0 < T) (x : X) :
+theorem strongStableSet_subset_stableSet_flow (g : Flow ℝ X) (hT : 0 < T) (x : X) :
     g.strongStableSet x ⊆ TauCeti.stableSet (g T) x := by
   intro y hy
   have hlim : Tendsto (fun n : ℕ ↦ n • T) atTop atTop := tendsto_id.atTop_nsmul_const hT
@@ -48,7 +48,7 @@ theorem strongStableSet_subset_stableSet_timeMap (g : Flow ℝ X) (hT : 0 < T) (
 /-- If the distance `dist (g t y) (g t x)` has an exponential growth rate below `c` as `t → ∞`, then
 for `T > 0` the distance of the iterates `(g T)^[n] y` and `(g T)^[n] x` has an exponential growth
 rate below `T * c` as `n → ∞`. -/
-theorem strongStableSetRateLT_subset_stableSetRateLT_timeMap (g : Flow ℝ X) (hT : 0 < T) (c : ℝ)
+theorem strongStableSetRateLT_subset_stableSetRateLT_flow (g : Flow ℝ X) (hT : 0 < T) (c : ℝ)
     (x : X) : g.strongStableSetRateLT c x ⊆ TauCeti.stableSetRateLT (g T) (T * c) x := by
   intro y hy
   obtain ⟨a, hac, C, hC, h⟩ := mem_strongStableSetRateLT_iff_exists.1 hy
@@ -62,10 +62,10 @@ theorem strongStableSetRateLT_subset_stableSetRateLT_timeMap (g : Flow ℝ X) (h
 /-- If the forward orbit of `x` under a flow eventually stays in a compact set, the strong stable
 set of `x` is its stable set for each time-`T` map, `T > 0`. On a compact space this holds for every
 `x`, with `K = univ`. -/
-theorem strongStableSet_eq_stableSet_timeMap (g : Flow ℝ X) (hT : 0 < T) {K : Set X}
+theorem strongStableSet_eq_stableSet_flow (g : Flow ℝ X) (hT : 0 < T) {K : Set X}
     (hK : IsCompact K) (hx : ∀ᶠ t in atTop, g t x ∈ K) :
     g.strongStableSet x = TauCeti.stableSet (g T) x := by
-  refine (g.strongStableSet_subset_stableSet_timeMap hT x).antisymm fun y hy ↦ ?_
+  refine (g.strongStableSet_subset_stableSet_flow hT x).antisymm fun y hy ↦ ?_
   refine mem_strongStableSet_iff.2 (Metric.tendsto_atTop.2 fun ε hε ↦ ?_)
   -- points that are `δ`-close to a point of `K` stay `ε`-close to it at all the times in `[0, T]`
   obtain ⟨V, hV, hVε⟩ :=
@@ -88,7 +88,7 @@ theorem strongUnstableSet_subset_unstableSet_toHomeomorph (g : Flow ℝ X) (hT :
     g.strongUnstableSet x ⊆ (g.toHomeomorph T).unstableSet x := by
   rw [← Homeomorph.stableSet_symm, coe_toHomeomorph_symm, ← strongStableSet_reverse,
     ← coe_reverse_apply]
-  exact g.reverse.strongStableSet_subset_stableSet_timeMap hT x
+  exact g.reverse.strongStableSet_subset_stableSet_flow hT x
 
 /-- If the backward orbit of `x` under a flow eventually stays in a compact set, the strong unstable
 set of `x` is its unstable set for the homeomorphism `g.toHomeomorph T`, for each `T > 0`. On a
@@ -97,7 +97,7 @@ theorem strongUnstableSet_eq_unstableSet_toHomeomorph (g : Flow ℝ X) (hT : 0 <
     (hK : IsCompact K) (hx : ∀ᶠ t in atTop, g (-t) x ∈ K) :
     g.strongUnstableSet x = (g.toHomeomorph T).unstableSet x := by
   rw [← Homeomorph.stableSet_symm, coe_toHomeomorph_symm, ← strongStableSet_reverse,
-    g.reverse.strongStableSet_eq_stableSet_timeMap hT hK (by simpa only [reverse_apply] using hx),
+    g.reverse.strongStableSet_eq_stableSet_flow hT hK (by simpa only [reverse_apply] using hx),
     coe_reverse_apply]
 
 end Flow
