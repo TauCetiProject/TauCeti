@@ -126,20 +126,6 @@ lemma symmetricPowerSectionsIso_hom_restrict (hU : IsAffineOpen U) {V : X.Opens}
       ((PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).unit.app
         ((PresheafOfModulesOfCommRing.symmetricPower (R := X.presheaf) n).obj M.val)) i.op x).symm)
 
-/-- On the sheafification map of the presheaf `V ↦ Sym¹ Γ(M, V)`, the isomorphism `Sym¹ M ≅ M` of
-sheaves is the isomorphism `Sym¹ Γ(M, V) ≅ Γ(M, V)` of presheaves. -/
-private lemma unit_comp_val_symmetricPowerOneIso_hom
-    (M : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf X.sheaf)) :
-    (PresheafOfModules.sheafificationAdjunction
-        (𝟙 (TauCeti.SheafOfModules.ringCatSheaf X.sheaf).obj)).unit.app
-        ((PresheafOfModulesOfCommRing.symmetricPower (R := X.presheaf) 1).obj M.val) ≫
-      ((SheafOfModules.symmetricPowerIso 1 M).inv ≫
-        (SheafOfModules.symmetricPowerOneIso X.sheaf).hom.app M).val =
-      (PresheafOfModulesOfCommRing.symmetricPowerOneIso X.presheaf).hom.app M.val := by
-  have h := (Iso.inv_comp_eq _).2 (SheafOfModules.symmetricPowerOneIso_hom_app M)
-  exact (congrArg (fun f ↦ _ ≫ SheafOfModules.Hom.val f) h).trans
-    (TauCeti.SheafOfModules.unit_comp_val_sheafification_map_comp_sheafificationIso_hom _)
-
 /-- Over an affine open `U`, the comparison `Sym¹ Γ(M, U) ≅ Γ(Sym¹ M, U)` sends the generator
 attached to a section `m` to the image of `m` under `M ≅ Sym¹ M`. -/
 theorem symmetricPowerSectionsIso_one_hom_ι (hU : IsAffineOpen U) (m : Γ(M, U)) :
@@ -155,9 +141,10 @@ theorem symmetricPowerSectionsIso_one_hom_ι (hU : IsAffineOpen U) (m : Γ(M, U)
   have hm : e.hom.app U ((M.symmetricPowerSectionsIso hU 1).hom x) = m := by
     rw [symmetricPowerSectionsIso_hom_apply]
     -- `Hom.app f U` is `f.val.app (op U)` for a morphism `f` of modules on `X`, so the left side is
-    -- the value at `x` of the composite in `unit_comp_val_symmetricPowerOneIso_hom`
+    -- the value at `x` of the composite in
+    -- `SheafOfModules.unit_comp_val_symmetricPowerOneIso_hom_app`
     refine (ConcreteCategory.congr_hom (congrArg (fun α ↦ PresheafOfModules.Hom.app α (op U))
-      (unit_comp_val_symmetricPowerOneIso_hom M)) x).trans ?_
+      (SheafOfModules.unit_comp_val_symmetricPowerOneIso_hom_app (R := X.sheaf) M)) x).trans ?_
     rw [PresheafOfModulesOfCommRing.symmetricPowerOneIso_hom_app_app]
     exact hx
   exact (e.modules_hom_inv_id_app_apply U _).symm.trans (congrArg (e.inv.app U) hm)
