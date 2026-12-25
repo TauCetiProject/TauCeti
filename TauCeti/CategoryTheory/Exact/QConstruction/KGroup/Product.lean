@@ -260,8 +260,9 @@ theorem prodEquiv_loopClass (X : C × D) :
           ((SmallExactModel.ofEssentiallySmall.{w} E).exactEquiv.equiv.functor.obj X.1),
         (SmallExactModel.ofEssentiallySmall.{w} E').exactStructure.loopClass
           ((SmallExactModel.ofEssentiallySmall.{w} E').exactEquiv.equiv.functor.obj X.2)) := by
-  rw [prodEquiv_apply, map_loopClass, map_loopClass]
-  rfl
+  -- The projections send the object `X` to `X.1` and `X.2`.
+  rw [prodEquiv_apply, map_loopClass, map_loopClass, CategoryTheory.Prod.fst_obj,
+    CategoryTheory.Prod.snd_obj]
 
 end SmallKGroup
 

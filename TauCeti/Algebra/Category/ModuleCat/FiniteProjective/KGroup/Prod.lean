@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KGroup.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Prod
 
+import TauCeti.Algebra.Category.Ring.FiniteProducts
+
 /-!
 # The K-groups of a finite product of rings
 
@@ -20,9 +22,9 @@ K_n(R × S) ≃ K_n(R) × K_n(S),        K_n(Π i, R i) ≃ Π i, K_n(R i).
 
 For two factors this follows from the equivalence of finitely generated projective `R × S`-modules
 with pairs of modules (`TauCeti.FiniteProjectiveModules.prodExactEquiv`) and the product formula for
-the K-groups of exact categories. For a finite family it follows by induction on the index type,
-starting from the vanishing of the K-groups of the zero ring; the index type may lie in a smaller
-universe than the rings.
+the K-groups of exact categories. For a finite family it follows from the case of two factors and
+the vanishing of the K-groups of the zero ring, by `TauCeti.bijective_map_evalRingHom`; the index
+type may lie in a smaller universe than the rings.
 
 ## Main definitions
 
@@ -78,12 +80,17 @@ def prodEquiv : AlgebraicKGroup (R × S) n ≃* AlgebraicKGroup R n × Algebraic
 projections. -/
 theorem prodEquiv_apply (x : AlgebraicKGroup (R × S) n) :
     prodEquiv R S n x = (map (RingHom.fst R S) n x, map (RingHom.snd R S) n x) := by
+  have h : (FiniteProjectiveModules.prodExactEquiv R S).equiv.functor =
+      FiniteProjectiveModules.prodFunctor R S := by
+    rw [FiniteProjectiveModules.prodExactEquiv_equiv, Functor.asEquivalence_functor]
   rw [prodEquiv, MulEquiv.trans_apply, SmallKGroup.prodEquiv_apply, SmallKGroup.mapEquiv_apply,
     map_def, map_def, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply, ← SmallKGroup.map_comp.{u},
     ← SmallKGroup.map_comp.{u}]
-  -- The composites of `prodFunctor R S` with the two projections are extension of scalars along
-  -- `R × S → R` and `R × S → S`, by definition.
-  rfl
+  exact Prod.ext
+    (DFunLike.congr_fun (SmallKGroup.map_eq_of_iso.{u} _ _
+      (Functor.isoWhiskerRight (eqToIso h) _ ≪≫ Functor.prod'CompFst _ _) n) x)
+    (DFunLike.congr_fun (SmallKGroup.map_eq_of_iso.{u} _ _
+      (Functor.isoWhiskerRight (eqToIso h) _ ≪≫ Functor.prod'CompSnd _ _) n) x)
 
 /-- The first projection recovers the first component of `(AlgebraicKGroup.prodEquiv R S n).symm`.
 -/
@@ -107,9 +114,8 @@ theorem prodEquiv_map_prodMap {R' S' : Type u} [Ring R'] [Ring S'] (f : R →+* 
     (x : AlgebraicKGroup (R × S) n) :
     prodEquiv R' S' n (map (f.prodMap g) n x) =
       Prod.map (map f n) (map g n) (prodEquiv R S n x) := by
-  simp only [prodEquiv_apply, Prod.map_apply, map_map]
-  -- The two projections of `f.prodMap g` are `f ∘ fst` and `g ∘ snd`, by definition.
-  rfl
+  simp only [prodEquiv_apply, Prod.map_apply, map_map, RingHom.prodMap_def,
+    RingHom.fst_comp_prod, RingHom.snd_comp_prod]
 
 end Prod
 
@@ -119,39 +125,16 @@ section Pi
 
 variable {ι : Type w}
 
-/-- For a finite family of rings, the evaluations jointly identify the K-groups of the product with
-the product of the K-groups. -/
-private theorem bijective_pi_map_evalRingHom [Finite ι] (R : ι → Type (max w u))
-    [∀ i, Ring (R i)] (n : ℕ) :
-    Function.Bijective fun (x : AlgebraicKGroup (∀ i, R i) n) i ↦ map (Pi.evalRingHom R i) n x := by
-  induction ι using Finite.induction_empty_option with
-  | of_equiv e ih =>
-    -- Reindexing the family along `e` is a ring isomorphism of the products.
-    refine ((Equiv.piCongrLeft' (fun i ↦ AlgebraicKGroup (R i) n) e.symm).comp_bijective _).1 ?_
-    refine (congrArg Function.Bijective (funext fun x ↦ funext fun a ↦ ?_)).mpr
-      ((ih fun a ↦ R (e.symm.symm a)).comp
-        (mapEquiv (RingEquiv.piCongrLeft' R e.symm) n).bijective)
-    rw [Function.comp_apply, Function.comp_apply, mapEquiv_apply, map_map]
-    -- The evaluation at `a` of the reindexed family is the evaluation at `e a`, by definition.
-    rfl
-  | h_empty =>
-    exact ⟨Function.injective_of_subsingleton _, fun y ↦ ⟨1, Subsingleton.elim _ _⟩⟩
-  | h_option ih =>
-    -- The product over `Option α` is the product of the factor at `none` and that over `α`.
-    refine ((Equiv.piOptionEquivProd (β := fun i ↦ AlgebraicKGroup (R i) n)).comp_bijective _).1 ?_
-    refine (congrArg Function.Bijective (funext fun x ↦ ?_)).mpr
-      ((Function.bijective_id.prodMap (ih fun a ↦ R (some a))).comp
-        ((prodEquiv (R none) (∀ a, R (some a)) n).bijective.comp
-          (mapEquiv (RingEquiv.piOptionEquivProd (R := R)) n).bijective))
-    rw [Function.comp_apply, Function.comp_apply, Function.comp_apply, prodEquiv_apply,
-      mapEquiv_apply, map_map, map_map, Prod.map_apply]
-    -- The evaluation at `some a` factors through the projection to the product over `α`, by
-    -- definition.
-    exact Prod.ext rfl (funext fun a ↦ (map_map (Pi.evalRingHom (fun a ↦ R (some a)) a)
-      ((RingHom.snd (R none) (∀ a, R (some a))).comp
-        (RingEquiv.piOptionEquivProd (R := R)).toRingHom) n x).symm)
-
 variable [Finite ι] (R : ι → Type (max w u)) [∀ i, Ring (R i)] (n : ℕ)
+
+/-- The maps induced by the evaluations identify the K-groups of a finite product with the product
+of the K-groups. -/
+private theorem bijective_pi_map_evalRingHom :
+    Function.Bijective fun (x : AlgebraicKGroup (∀ i, R i) n) i ↦ map (Pi.evalRingHom R i) n x := by
+  have : Unique (AlgebraicKGroup PUnit.{max w u + 1} n) := ⟨⟨1⟩, fun _ ↦ Subsingleton.elim _ _⟩
+  exact bijective_map_evalRingHom.{w, u} (K := (AlgebraicKGroup · n)) (map · n)
+    (fun A _ x ↦ by rw [map_id, MonoidHom.id_apply]) (fun g f x ↦ (map_map g f n x).symm)
+    (fun A B _ _ ↦ by simpa only [← prodEquiv_apply] using (prodEquiv A B n).bijective) R
 
 /-- **The K-groups of a finite product of rings.** The evaluations identify `K_n(Π i, R i)` with
 `Π i, K_n(R i)`. -/
@@ -177,9 +160,9 @@ theorem piEquiv_map_piMap {R' : ι → Type (max w u)} [∀ i, Ring (R' i)] (f :
     (x : AlgebraicKGroup (∀ i, R i) n) (i : ι) :
     piEquiv R' n (map (RingHom.pi fun i ↦ (f i).comp (Pi.evalRingHom R i)) n x) i =
       map (f i) n (piEquiv R n x i) := by
-  rw [piEquiv_apply, piEquiv_apply, map_map, map_map]
-  -- Both composites send `r` to `f i (r i)`.
-  rfl
+  have h : (Pi.evalRingHom R' i).comp (RingHom.pi fun i ↦ (f i).comp (Pi.evalRingHom R i)) =
+      (f i).comp (Pi.evalRingHom R i) := RingHom.ext fun r ↦ by simp
+  rw [piEquiv_apply, piEquiv_apply, map_map, map_map, h]
 
 end Pi
 
