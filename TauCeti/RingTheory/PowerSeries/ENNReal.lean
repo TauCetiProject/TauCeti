@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.PowerSeries.EvalAt
 import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.RingTheory.PowerSeries.Trunc
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
@@ -17,10 +18,11 @@ since every sum in `ℝ≥0∞` converges. This value is `PowerSeries.evalAt f t
 hypothesis, and evaluation at `t` is multiplicative on all of `ℝ≥0∞⟦X⟧`. Generating functions with
 nonnegative coefficients can thus be evaluated first and shown to be finite afterwards.
 
-The main application is to infinite products. If `F` has constant coefficient one and
-`F(X) = Z(r X) F(r X)` with `r < 1`, then `F(t) = ∏_{i ≥ 1} Z(rⁱ t)` at every `t`, and this
-value is finite as soon as `Z(r t)` is. The corresponding statement for the coefficientwise topology
-is `PowerSeries.WithPiTopology.hasProd_rescale_pow_of_nonneg`; it says nothing about values.
+The main application is to infinite products. If `F` has constant coefficient one and finite
+coefficients, and `F(X) = Z(r X) F(r X)` with `r < 1`, then `F(t) = ∏_{i ≥ 1} Z(rⁱ t)` at every `t`,
+and this value is finite as soon as `Z(r t)` is. The corresponding statement for the coefficientwise
+topology is `PowerSeries.WithPiTopology.hasProd_rescale_pow_of_nonneg`; it says nothing about
+values.
 
 ## Main results
 
@@ -44,10 +46,8 @@ variable {f g : ℝ≥0∞⟦X⟧} {r t : ℝ≥0∞}
 @[simp]
 theorem evalAt_mul_ennreal (f g : ℝ≥0∞⟦X⟧) (t : ℝ≥0∞) :
     (f * g).evalAt t = f.evalAt t * g.evalAt t := by
-  simp only [evalAt_def, smul_eq_mul, ENNReal.tsum_mul_tsum_eq_tsum_sum_antidiagonal]
-  refine tsum_congr fun n ↦ ?_
-  rw [coeff_mul, sum_mul]
-  exact sum_congr rfl fun p hp ↦ by rw [← mem_antidiagonal.mp hp, pow_add, mul_mul_mul_comm]
+  rw [evalAt_def, evalAt_def, evalAt_def, ENNReal.tsum_mul_tsum_eq_tsum_sum_antidiagonal]
+  exact tsum_congr (coeff_mul_smul_pow f g t)
 
 /-- Evaluation is monotone in the coefficients. -/
 theorem evalAt_mono (h : ∀ n, coeff n f ≤ coeff n g) (t : ℝ≥0∞) : f.evalAt t ≤ g.evalAt t := by
@@ -64,8 +64,8 @@ theorem evalAt_mono_right (f : ℝ≥0∞⟦X⟧) : Monotone (f.evalAt : ℝ≥0
 theorem constantCoeff_le_evalAt (f : ℝ≥0∞⟦X⟧) (t : ℝ≥0∞) : constantCoeff f ≤ f.evalAt t := by
   simpa [evalAt_def] using le_tsum (fun n ↦ coeff n f • t ^ n) 0
 
-/-- If the variable is multiplied by `r ≤ 1`, the part of the value coming from the nonconstant
-terms is multiplied by at most `r`. -/
+/-- For `r ≤ 1`, the value at `r * t` is at most the constant coefficient plus `r` times the value
+at `t`. -/
 theorem evalAt_mul_le_add (f : ℝ≥0∞⟦X⟧) (hr : r ≤ 1) (t : ℝ≥0∞) :
     f.evalAt (r * t) ≤ constantCoeff f + r * f.evalAt t := by
   have hterm (n : ℕ) : coeff (n + 1) f • (r * t) ^ (n + 1) ≤ r * coeff (n + 1) f • t ^ (n + 1) := by
@@ -80,11 +80,7 @@ theorem evalAt_mul_le_add (f : ℝ≥0∞⟦X⟧) (hr : r ≤ 1) (t : ℝ≥0∞
 theorem evalAt_eq_iSup_trunc (f : ℝ≥0∞⟦X⟧) (t : ℝ≥0∞) :
     f.evalAt t = ⨆ n, (trunc n f : ℝ≥0∞⟦X⟧).evalAt t := by
   rw [evalAt_def, ENNReal.tsum_eq_iSup_nat]
-  refine iSup_congr fun n ↦ ?_
-  rw [evalAt_def, tsum_eq_sum (s := range n) fun m hm ↦ ?_]
-  · exact sum_congr rfl fun m hm ↦ by
-      rw [Polynomial.coeff_coe, coeff_trunc, ite_eq_left (mem_range.mp hm)]
-  · rw [Polynomial.coeff_coe, coeff_trunc, ite_eq_right (by simpa using hm), zero_smul]
+  exact iSup_congr fun n ↦ by rw [evalAt_coe, aeval_trunc]
 
 section Product
 
@@ -114,12 +110,6 @@ private theorem evalAt_trunc_le (h : F = rescale r Z * rescale r F) (n N : ℕ) 
     gcongr
     simpa only [pow_succ', mul_assoc] using hstep (r ^ N * t)
 
-private theorem coeff_trunc_ne_top (hfin : ∀ n, coeff n F ≠ ∞) (n m : ℕ) :
-    (trunc n F).coeff m ≠ ∞ := by
-  rw [coeff_trunc]
-  split_ifs
-  exacts [hfin m, ENNReal.zero_ne_top]
-
 /-- The scaling equation bounds a finite value of `F` by the partial products: the truncations of
 `F` are at most `b * (1 + rᴺ C)`, with `C` finite. -/
 private theorem evalAt_le_of_prod_le_of_ne_top (hr : r < 1) (hF : constantCoeff F = 1)
@@ -129,9 +119,8 @@ private theorem evalAt_le_of_prod_le_of_ne_top (hr : r < 1) (hF : constantCoeff 
   refine iSup_le fun n ↦ ?_
   set C := (trunc n F : ℝ≥0∞⟦X⟧).evalAt t with hC
   have hCtop : C ≠ ∞ := by
-    rw [hC, evalAt_coe, Polynomial.aeval_eq_sum_range]
-    exact ENNReal.sum_ne_top.mpr fun m _ ↦
-      ENNReal.mul_ne_top (coeff_trunc_ne_top hfin n m) (ENNReal.pow_ne_top ht)
+    rw [hC, evalAt_coe, aeval_trunc]
+    exact ENNReal.sum_ne_top.mpr fun m _ ↦ ENNReal.mul_ne_top (hfin m) (ENNReal.pow_ne_top ht)
   have hle (N : ℕ) : C ≤ b * (1 + r ^ N * C) := by
     refine (evalAt_trunc_le h n N t).trans ?_
     gcongr
@@ -156,10 +145,10 @@ private theorem evalAt_le_of_prod_le (hr : r < 1) (hF : constantCoeff F = 1)
   rw [evalAt_eq_iSup_trunc]
   refine iSup_le fun n ↦ le_of_tendsto'
     (f := fun m : ℕ ↦ (trunc n F : ℝ≥0∞⟦X⟧).evalAt (m : ℝ≥0∞)) (x := atTop) ?_ fun m ↦ ?_
-  · simp only [evalAt_coe, Polynomial.aeval_eq_sum_range, smul_eq_mul]
+  · simp only [evalAt_coe, aeval_trunc, smul_eq_mul]
     exact tendsto_finsetSum _ fun i _ ↦ ENNReal.Tendsto.const_mul
       (((ENNReal.continuous_pow i).tendsto ∞).comp ENNReal.tendsto_nat_nhds_top)
-      (.inr (coeff_trunc_ne_top hfin n i))
+      (.inr (hfin i))
   · refine ((le_iSup _ n).trans_eq (evalAt_eq_iSup_trunc F m).symm).trans <|
       evalAt_le_of_prod_le_of_ne_top hr hF hfin h (ENNReal.natCast_ne_top m) fun N ↦
         (prod_le_prod fun i _ ↦ evalAt_mono_right Z ?_).trans (hb N)

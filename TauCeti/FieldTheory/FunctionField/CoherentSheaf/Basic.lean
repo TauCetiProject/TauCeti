@@ -366,14 +366,11 @@ theorem hom_ext_of_injective (hE' : ∀ P, Injective (E'.toGeneric P)) {f g : E 
 morphism, if the target is torsion-free. -/
 def homOfInjective (hE' : ∀ P, Injective (E'.toGeneric P)) (g : E.right →ₗ[F] E'.right)
     (h : ∀ P x, g (E.toGeneric P x) ∈ Set.range (E'.toGeneric P)) : E ⟶ E' :=
-  homMk (fun P ↦
-    { toFun x := (h P x).choose
-      map_add' x y := hE' P <| (h P (x + y)).choose_spec.trans <| by
-        rw [map_add, map_add, map_add, (h P x).choose_spec, (h P y).choose_spec]
-      map_smul' a x := hE' P <| (h P (a • x)).choose_spec.trans <| by
-        rw [(E.toGeneric P).map_smulₛₗ, (E'.toGeneric P).map_smulₛₗ, g.map_smul,
-          (h P x).choose_spec, RingHom.id_apply] }) g
-    fun P x ↦ (h P x).choose_spec.symm
+  -- `E.toGeneric P` is `E.hom P` as a semilinear map, so `φ P` is `g ∘ E.toGeneric P`.
+  let φ (P : Place k F) := ((ModuleCat.restrictScalars (algebraMap P.integers F)).map
+    (ModuleCat.ofHom g)).hom ∘ₗ (E.hom P).hom
+  homMk (fun P ↦ (φ P).codLift (E'.hom P).hom (hE' P) (h P)) g
+    fun P x ↦ (LinearMap.congr_fun ((φ P).comp_codLift _ (hE' P) (h P)) x).symm
 
 @[simp]
 theorem homOfInjective_right (hE' : ∀ P, Injective (E'.toGeneric P)) (g : E.right →ₗ[F] E'.right)
