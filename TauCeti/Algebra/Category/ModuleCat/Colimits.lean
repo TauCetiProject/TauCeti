@@ -53,6 +53,8 @@ sifted.
 
 * `TauCeti.ModuleCat.iSup_range_eq_top_of_isColimit`: the ranges of the legs of a colimit cocone
   span its point.
+* `TauCeti.ModuleCat.smul_eq_smul_of_isColimit`: two ring elements which act in the same way on
+  every module of a diagram act in the same way on its colimit.
 * `TauCeti.ModuleCat.colimit_linearMap_ext`: two linear maps out of a colimit of modules agree as
   soon as they agree on the image of every member of the diagram.
 * `TauCeti.ModuleCat.isZero_of_isColimit_of_forall_exists_apply_eq_zero`: a colimit of modules
@@ -119,6 +121,19 @@ theorem iSup_range_eq_top_of_isColimit {J : Type*} [Category* J] {F : J ⥤ Modu
     simpa [Submodule.Quotient.mk_eq_zero] using
       Submodule.mem_iSup_of_mem j (LinearMap.mem_range_self (c.ι.app j).hom x)
   rw [← Submodule.ker_mkQ T, show T.mkQ = 0 from congr_arg Hom.hom h, LinearMap.ker_zero]
+
+/-- If two ring elements act in the same way on every module of a diagram, they act in the same way
+on its colimit. -/
+theorem smul_eq_smul_of_isColimit {J : Type*} [Category* J] {F : J ⥤ ModuleCat.{v} R}
+    {c : Cocone F} (hc : IsColimit c) {a b : R} (h : ∀ j (x : F.obj j), a • x = b • x)
+    (y : c.pt) : a • y = b • y := by
+  have hy := (iSup_range_eq_top_of_isColimit hc).ge (Submodule.mem_top (x := y))
+  induction hy using Submodule.iSup_induction' with
+  | mem j y hy =>
+    obtain ⟨x, rfl⟩ := hy
+    rw [← map_smul, h, map_smul]
+  | zero => rw [smul_zero, smul_zero]
+  | add y z _ _ hy hz => rw [smul_add, smul_add, hy, hz]
 
 /-- **Linear maps out of a colimit of modules are determined on the legs.** Two linear maps out of
 the colimit of a diagram of modules are equal as soon as they agree on the image of every member of

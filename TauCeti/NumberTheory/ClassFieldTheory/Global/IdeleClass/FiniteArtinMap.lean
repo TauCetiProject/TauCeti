@@ -43,12 +43,9 @@ absolute global Artin map on `C_K` (`range_finiteIdeleArtinMap`), hence has dens
 `G_K^ab` (`denseRange_finiteIdeleArtinMap`). Moreover, since `Ô^× · K_+^×` has finite index in
 `𝔸_{K,f}^×` and `Art_K` kills `K_+^×`, `Art_K` already maps a compact subset of `𝔸_{K,f}^×` onto
 `G_K^ab` (`exists_isCompact_surjOn_finiteIdeleArtinMap`) and is in particular surjective
-(`surjective_finiteIdeleArtinMap`). So every open subgroup of `G_K^ab` is the kernel of the
-restriction to a finite abelian extension of `K`
-(`OpenSubgroup.exists_ker_decompositionRestrict_eq`). The restriction of `Art_K` to a finite
-normal extension `L/K` is onto `Gal(L/K)^ab`
-(`surjective_decompositionRestrict_comp_finiteIdeleArtinMap`) and continuous for any topology on
-`Gal(L/K)^ab` (`continuous_decompositionRestrict_comp_finiteIdeleArtinMap`).
+(`surjective_finiteIdeleArtinMap`). Its restriction to a finite normal extension `L/K` is onto
+`Gal(L/K)^ab` (`surjective_decompositionRestrict_comp_finiteIdeleArtinMap`) and continuous for any
+topology on `Gal(L/K)^ab` (`continuous_decompositionRestrict_comp_finiteIdeleArtinMap`).
 
 ## Provenance
 
@@ -250,22 +247,6 @@ map `finiteIdeleArtinMap K : 𝔸_{K,f}^× → G_K^ab` is surjective. -/
 theorem surjective_finiteIdeleArtinMap : Function.Surjective (finiteIdeleArtinMap K) := by
   obtain ⟨_, _, hS_surj⟩ := exists_isCompact_surjOn_finiteIdeleArtinMap K
   exact hS_surj.surjective
-
-/-- **Open subgroups of `G_K^ab` are kernels of restrictions.** An open subgroup of `G_K^ab` is the
-kernel of the restriction to a finite abelian extension of `K`, namely to its class field. -/
-theorem _root_.OpenSubgroup.exists_ker_decompositionRestrict_eq
-    (U : OpenSubgroup (Field.absoluteGaloisGroupAbelianization K)) :
-    ∃ (L : Type) (_ : Field L) (_ : NumberField L) (_ : Algebra K L) (_ : IsAbelianGalois K L),
-      (decompositionRestrict K K L).ker = U.toSubgroup := by
-  obtain ⟨V, hab, hV⟩ := U.exists_absoluteGlobalArtinMap_mem_iff
-  have : IsAbelianGalois K (classField K V) := isAbelianGalois_classField_iff.2 hab
-  refine ⟨classField K V, inferInstance, inferInstance, inferInstance, this,
-    Subgroup.ext fun g ↦ ?_⟩
-  obtain ⟨a, rfl⟩ := surjective_finiteIdeleArtinMap K g
-  rw [finiteIdeleArtinMap_apply, inv_mem_iff, inv_mem_iff, MonoidHom.mem_ker,
-    decompositionRestrict_absoluteGlobalArtinMap_eq_one_iff,
-    ← globalNormSubgroup_eq_range_classField]
-  exact (hV _).symm
 
 variable (K) in
 /-- **The Artin symbol of `L/K` on finite ideles is surjective.** For a finite normal extension

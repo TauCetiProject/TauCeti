@@ -113,8 +113,8 @@ private theorem exists_isGalois_forall_finrank_adicCompletion_eq (K : Type) [Fie
     refine ⟨x, ?_⟩
     rw [hμ v x (.inl (Finset.mem_coe.2 hv))]
     exact hψ v hv x hx
-  obtain ⟨L, _, _, _, _, hL⟩ :=
-    OpenSubgroup.exists_ker_decompositionRestrict_eq ⟨μ.ker, hμ_open⟩
+  obtain ⟨L, _, _, hL⟩ := OpenSubgroup.exists_ker_decompositionRestrict_eq ⟨μ.ker, hμ_open⟩
+  have : NumberField L := .of_module_finite K L
   obtain ⟨x₀, hx₀⟩ := hμS v₀ (Finset.mem_insert_self _ _)
   have hdeg : Module.finrank K L = p :=
     (μ.finrank_eq_natCard_range_of_ker_eq_decompositionRestrict hL.symm).trans
