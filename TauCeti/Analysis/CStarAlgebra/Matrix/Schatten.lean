@@ -14,6 +14,7 @@ import TauCeti.Analysis.CStarAlgebra.Matrix.LinearMap
 import TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Duality
 import TauCeti.Analysis.InnerProductSpace.FunctionalCalculusComparison
 import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Analysis.Matrix.Resolvent.HermitianDilation
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
 /-!
@@ -479,8 +480,10 @@ theorem matrixLpGauge_fromBlocks_zero_conjTranspose (p : ℝ≥0) (A : Matrix n 
         CStarMatrix.ofMatrix (Matrix.fromBlocks A 0 0 Aᴴ) := by
     apply CStarMatrix.ofMatrix.symm.injective
     simp only [CStarMatrix.ofMatrix_symm_mul, CStarMatrix.ofMatrix_symm_star,
-      Equiv.symm_apply_apply, Matrix.fromBlocks_conjTranspose, Matrix.fromBlocks_multiply,
-      Matrix.conjTranspose_conjTranspose]
+      Equiv.symm_apply_apply]
+    rw [(Matrix.isHermitian_fromBlocks_zero_conjTranspose A).eq,
+      Matrix.fromBlocks_zero_conjTranspose_mul_self, Matrix.fromBlocks_conjTranspose,
+      Matrix.fromBlocks_multiply]
     simp
   have hK : matrixLpGauge p (CStarMatrix.ofMatrix (Matrix.fromBlocks 0 Aᴴ A 0)) =
       matrixLpGauge p (CStarMatrix.ofMatrix (Matrix.fromBlocks A 0 0 Aᴴ)) := by
