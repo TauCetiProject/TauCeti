@@ -16,7 +16,10 @@ import TauCeti.Analysis.Convex.Hull
 Let `N` be a Poisson random measure on a nontrivial finite-dimensional real normed space whose
 intensity `Λ` is an additive Haar measure, for instance `γ` times Lebesgue measure with `γ > 0`.
 Almost surely, the convex hull of its atoms is the whole space. This is the hypothesis on the
-points under which their Voronoi cells are bounded and form a tessellation.
+points under which their Voronoi cells are bounded. Together with the atoms being closed and
+discrete (`TauCeti.Probability.IsPoissonRandomMeasure.ae_isClosed_positiveSingletons` and
+`TauCeti.Probability.IsPoissonRandomMeasure.ae_isDiscrete_positiveSingletons`), it makes the
+cells a tessellation (`TauCeti.isTessellation_voronoiTess`).
 
 By `TauCeti.convexHull_eq_univ_iff` it suffices that every nonzero continuous linear functional
 `f` is unbounded above on the atoms. Fix a countable dense set `D`. For `v ∈ D` and `n ∈ ℕ` the
