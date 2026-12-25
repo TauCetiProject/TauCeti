@@ -29,11 +29,16 @@ facts about real strongly convex functions transfer to `f`:
   `μ ‖x₁ - x₂‖² ≤ ⟪x₁ - x₂, y₁ - y₂⟫`;
 * a minimizer `z` of `f` gives quadratic growth, `f z + μ/2 ‖x - z‖² ≤ f x`, so minimizers are
   unique when `μ > 0`;
+* if `μ > 0`, the inverse of the subdifferential is `μ⁻¹`-Lipschitz,
+  `‖x₁ - x₂‖ ≤ ‖y₁ - y₂‖ / μ` for `y₁ ∈ ∂f(x₁)` and `y₂ ∈ ∂f(x₂)`;
 * on a Hilbert space, if `f` is lower semicontinuous and `μ > 0`, a minimizer exists: a
   minimizing sequence is Cauchy by strong convexity, and lower semicontinuity places its limit at
-  the bottom.
+  the bottom. If moreover `f` is proper, then every `y` is a subgradient of `f` at exactly one
+  point.
 
-Of these, only the strong convexity of the real representative takes `f ≠ ⊥` as a hypothesis: a
+Of these, only the strong convexity of the real representative and the existence of a point with a
+given subgradient take `f ≠ ⊥` as a hypothesis; the latter needs `f` to be proper, since a function
+that takes the value `⊥`, or is `⊤` everywhere, has no subgradients. In the other results a
 subgradient, or a minimizer at which `f ≠ ⊥`, forces `f` to avoid `⊥` everywhere, and a point where
 `f = ⊥` is a minimizer. Uniqueness of the minimizer needs `f` to be proper, since the constants `⊥`
 and `⊤` are minimized everywhere.
@@ -41,10 +46,16 @@ and `⊤` are minimized everywhere.
 ## Main results
 
 * `TauCeti.strongConvexOn_toReal`: the real representative is strongly convex on the domain.
+* `StrongConvexOn.convex_epigraph_coe_sub`: a strongly convex real function is strongly convex as
+  an extended-real function.
 * `TauCeti.strongConvex_add_inner_add_le_of_mem_subdifferential`: the supporting paraboloid.
 * `TauCeti.strongConvex_le_inner_sub_of_mem_subdifferential`: strong monotonicity.
+* `TauCeti.strongConvex_norm_sub_le_of_mem_subdifferential`: the inverse of the subdifferential
+  is `μ⁻¹`-Lipschitz.
 * `TauCeti.strongConvex_add_le_of_forall_le`: quadratic growth at a minimizer.
 * `TauCeti.strongConvex_exists_forall_le`: existence of a minimizer on a Hilbert space.
+* `TauCeti.strongConvex_existsUnique_mem_subdifferential`: every vector of a Hilbert space is a
+  subgradient at exactly one point.
 * `TauCeti.strongConvex_minimizer_spec`: existence and uniqueness of the minimizer, quadratic
   growth and strong monotonicity.
 * `TauCeti.convex_epigraph_add_half_sq_norm_sub_sub`: adding `‖· - z‖² / 2` to a function with
@@ -84,6 +95,13 @@ theorem strongConvexOn_toReal (hbot : ∀ x, f x ≠ ⊥)
   refine hc.congr fun x hx ↦ ?_
   simp only [EReal.toReal_sub hx (hbot x) (EReal.coe_ne_top _) (EReal.coe_ne_bot _),
     EReal.toReal_coe]
+
+/-- If a real function `F` is `μ`-strongly convex on the whole space, then, as an extended-real
+function, `F - μ/2 ‖·‖²` has a convex real epigraph. -/
+theorem _root_.StrongConvexOn.convex_epigraph_coe_sub {F : H → ℝ}
+    (hF : StrongConvexOn univ μ F) :
+    Convex ℝ {p : H × ℝ | (F p.1 : EReal) - ((μ / 2 * ‖p.1‖ ^ 2 : ℝ) : EReal) ≤ p.2} := by
+  simpa only [EReal.coe_sub] using (strongConvexOn_iff_convex.1 hF).convex_epigraph_coe
 
 section StrongConvex
 
@@ -136,6 +154,19 @@ theorem strongConvex_le_inner_sub_of_mem_subdifferential {x₁ x₂ y₁ y₂ : 
   rw [← neg_sub x₁ x₂, norm_neg, inner_neg_left] at h₁
   rw [inner_sub_right]
   linarith
+
+/-- **The inverse of the subdifferential is Lipschitz**: if `f - μ/2 ‖·‖²` has a convex real
+epigraph and `μ > 0`, then `‖x₁ - x₂‖ ≤ ‖y₁ - y₂‖ / μ` for `y₁ ∈ ∂f(x₁)` and `y₂ ∈ ∂f(x₂)`. -/
+theorem strongConvex_norm_sub_le_of_mem_subdifferential (hμ : 0 < μ) {x₁ x₂ y₁ y₂ : H}
+    (hy₁ : y₁ ∈ subdifferential (innerₗ H) f x₁) (hy₂ : y₂ ∈ subdifferential (innerₗ H) f x₂) :
+    ‖x₁ - x₂‖ ≤ ‖y₁ - y₂‖ / μ := by
+  rcases (norm_nonneg (x₁ - x₂)).eq_or_lt with h0 | h0
+  · rw [← h0]
+    positivity
+  have h := (strongConvex_le_inner_sub_of_mem_subdifferential hconv hy₁ hy₂).trans
+    (real_inner_le_norm _ _)
+  rw [le_div_iff₀ hμ]
+  exact le_of_mul_le_mul_left (by linarith) h0
 
 /-- **Quadratic growth at a minimizer**: if `f - μ/2 ‖·‖²` has a convex real epigraph and `z` is
 a minimizer of `f`, then `f z + μ/2 ‖x - z‖² ≤ f x` for every `x`. -/
@@ -201,6 +232,37 @@ theorem strongConvex_exists_forall_le [CompleteSpace H] (hlsc : LowerSemicontinu
     exact le_top
   rw [← EReal.coe_toReal hx (hbot x)]
   exact EReal.coe_le_coe_iff.2 (hlower x hx)
+
+/-- **The subdifferential of a strongly convex function is onto, with a single-valued inverse**: if
+`f` is a proper lower semicontinuous function on a Hilbert space and `f - μ/2 ‖·‖²` has a convex
+real epigraph for some `μ > 0`, then every `y` is a subgradient of `f` at exactly one point. -/
+theorem strongConvex_existsUnique_mem_subdifferential [CompleteSpace H] (hbot : ∀ x, f x ≠ ⊥)
+    (hdom : ∃ x, f x ≠ ⊤) (hlsc : LowerSemicontinuous f) (hμ : 0 < μ) (y : H) :
+    ∃! x, y ∈ subdifferential (innerₗ H) f x := by
+  -- The point is the minimizer of the tilted function `g = f - ⟪·, y⟫`.
+  set g : H → EReal := fun x ↦ f x + ((innerₗ H x (-y) + 0 : ℝ) : EReal) with hg
+  have hgconv : Convex ℝ {p : H × ℝ | g p.1 - ((μ / 2 * ‖p.1‖ ^ 2 : ℝ) : EReal) ≤ p.2} := by
+    simpa only [hg, sub_eq_add_neg, add_right_comm] using
+      (convex_epigraph_add_affine_iff (f := fun x ↦ f x - ((μ / 2 * ‖x‖ ^ 2 : ℝ) : EReal))
+        (innerₗ H) (-y) 0).2 hconv
+  have hglsc : LowerSemicontinuous g :=
+    hlsc.add' (continuous_coe_real_ereal.comp
+      ((continuous_innerₗ_apply_left (-y)).add continuous_const)).lowerSemicontinuous fun x ↦
+        EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
+  obtain ⟨x, hx⟩ := strongConvex_exists_forall_le hgconv hglsc hμ
+  have hgx : g x ≠ ⊤ := by
+    obtain ⟨x₀, hx₀⟩ := hdom
+    exact ne_top_of_le_ne_top (by rwa [hg, ne_eq, EReal.add_coe_eq_top_iff]) (hx x₀)
+  have hgb : g x ≠ ⊥ := EReal.add_ne_bot_iff.2 ⟨hbot x, EReal.coe_ne_bot _⟩
+  have h0 : (0 : H) ∈ subdifferential (innerₗ H) g x :=
+    (mem_subdifferential_iff _).2 ⟨hgb, hgx, fun x' ↦ by
+      rw [map_zero, EReal.coe_zero, add_zero]
+      exact hx x'⟩
+  have hy : y ∈ subdifferential (innerₗ H) f x := by
+    rwa [hg, mem_subdifferential_add_affine_iff, zero_sub, neg_neg] at h0
+  refine ⟨x, hy, fun x' hx' ↦ ?_⟩
+  have h := strongConvex_norm_sub_le_of_mem_subdifferential hconv hμ hx' hy
+  rwa [sub_self, norm_zero, zero_div, norm_le_zero_iff, sub_eq_zero] at h
 
 end StrongConvex
 

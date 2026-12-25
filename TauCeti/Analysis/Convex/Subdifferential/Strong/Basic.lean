@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
-public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
+public import Mathlib.Analysis.Convex.Strong.Basic
 import TauCeti.Analysis.Convex.Function.Uniform
-import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
 # Uniform and strong monotonicity of subgradients
@@ -16,8 +15,6 @@ import Mathlib.Analysis.InnerProductSpace.Basic
 Subgradients of a uniformly convex real function support its uniform modulus, even where the
 function is not differentiable. Consequently the subgradient relation is uniformly monotone.
 For a quadratic modulus, this gives tangent paraboloids and strong monotonicity.
-For the inner product pairing and positive modulus, its inverse is Lipschitz. Applied to
-conjugate gradients, this gives the smoothness estimate dual to strong convexity.
 
 See R. T. Rockafellar, *Convex Analysis*, §26, and L. C. Evans, *Partial Differential
 Equations*, 2nd ed., §3.3.3.
@@ -26,7 +23,6 @@ Equations*, 2nd ed., §3.3.3.
 public section
 
 open Set
-open scoped InnerProductSpace
 
 namespace TauCeti
 
@@ -83,22 +79,3 @@ theorem _root_.StrongConvexOn.le_apply_sub_of_mem_subdifferential
   ring
 
 end TauCeti
-
-open TauCeti in
-/-- For positive strong convexity modulus, the inverse subgradient relation for the inner
-product is Lipschitz with constant `1 / θ`. -/
-theorem StrongConvexOn.norm_sub_le_div_of_mem_subdifferential
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {H : E → ℝ} {θ : ℝ}
-    (hH : StrongConvexOn univ θ H) (hθ : 0 < θ) {x y p q : E}
-    (hp : p ∈ subdifferential (innerₗ E) (fun z ↦ (H z : EReal)) x)
-    (hq : q ∈ subdifferential (innerₗ E) (fun z ↦ (H z : EReal)) y) :
-    ‖x - y‖ ≤ ‖p - q‖ / θ := by
-  have h := hH.le_apply_sub_of_mem_subdifferential (innerₗ E) hp hq
-  simp only [innerₗ_apply_apply, ← inner_sub_right] at h
-  have hb := h.trans (real_inner_le_norm (x - y) (p - q))
-  rw [le_div_iff₀ hθ]
-  by_cases hxy : x = y
-  · simp [hxy, norm_nonneg]
-  · have hn : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
-    apply (mul_le_mul_iff_right₀ hn).1
-    nlinarith only [hb]
