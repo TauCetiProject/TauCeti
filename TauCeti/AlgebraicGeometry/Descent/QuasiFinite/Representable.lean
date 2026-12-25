@@ -45,6 +45,9 @@ represents `F` (`CategoryTheory.Functor.RepresentableBy.descend`).
   property of morphisms of schemes which is stable under base change, local on the target,
   satisfies fppf descent, and implies being locally of finite type, locally quasi-finite and
   separated.
+* `TauCeti.AlgebraicGeometry.presheaf_of_isSheaf_of_forall_exists_fppfCover`: the same statement
+  for a morphism of sheaves `F ⟶ G` whose target need not be a scheme, tested fppf locally on every
+  scheme over `G`.
 * `TauCeti.AlgebraicGeometry.presheaf_ι_of_isSheaf_of_fppfCover`: the case of a subsheaf of the
   functor of points of a scheme.
 
@@ -169,6 +172,38 @@ theorem presheaf_of_isSheaf_of_fppfCover {P : MorphismProperty Scheme.{u}}
   refine MorphismProperty.of_relative_map (F := yoneda) ?_
   rw [← hsnd.isoPullback_hom_snd]
   exact (P.presheaf.cancel_left_of_respectsIso _ _).2 (h i)
+
+/-- **Fppf descent of representability over a sheaf.** Let `P` be a property of morphisms of schemes
+which is stable under base change, local on the target, satisfies fppf descent, and implies being
+locally of finite type, locally quasi-finite and separated. Let `f : F ⟶ G` be a morphism of fppf
+sheaves on schemes. If for every `x : h_T ⟶ G` the base changes of `f` to the members of some fppf
+covering of `T` are representable by morphisms of schemes with `P`, then so is `f`. -/
+theorem presheaf_of_isSheaf_of_forall_exists_fppfCover {P : MorphismProperty Scheme.{u}}
+    [P.IsStableUnderBaseChange] [IsZariskiLocalAtTarget P]
+    [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)]
+    (hP : P ≤ (@LocallyOfFiniteType ⊓ @LocallyQuasiFinite ⊓ @IsSeparated :
+      MorphismProperty Scheme.{u}))
+    {F G : Scheme.{u}ᵒᵖ ⥤ Type u} (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
+    (hG : Presheaf.IsSheaf Scheme.fppfTopology G) (f : F ⟶ G)
+    (h : ∀ ⦃T : Scheme.{u}⦄ (x : yoneda.obj T ⟶ G),
+      ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage T,
+        ∀ i, P.presheaf (pullback.snd f (yoneda.map (𝒰.f i) ≫ x))) :
+    P.presheaf f := by
+  -- The base change of `f` to a scheme over `G` is a morphism from a sheaf to a scheme.
+  have key ⦃T : Scheme.{u}⦄ (x : yoneda.obj T ⟶ G) : P.presheaf (pullback.snd f x) := by
+    obtain ⟨𝒰, h𝒰⟩ := h x
+    have hT : Presheaf.IsSheaf Scheme.fppfTopology (yoneda.obj T) :=
+      (Scheme.fppfTopology.yoneda.obj T).property
+    refine presheaf_of_isSheaf_of_fppfCover hP
+      (ObjectProperty.prop_limit (Presheaf.IsSheaf Scheme.fppfTopology (A := Type u))
+        (cospan f x) (by rintro (_ | _ | _); exacts [hG, hF, hT])) _ 𝒰 fun i ↦ ?_
+    have e := (IsPullback.of_hasPullback (pullback.snd f x) (yoneda.map (𝒰.f i))).paste_horiz
+      (IsPullback.of_hasPullback f x)
+    rw [← e.isoPullback_hom_snd]
+    exact (P.presheaf.cancel_left_of_respectsIso _ _).2 (h𝒰 i)
+  exact MorphismProperty.relative.of_exists fun T x ↦ ⟨_, _, _,
+    by simpa using ((key x).rep.isPullback (𝟙 _)).paste_horiz (IsPullback.of_hasPullback f x),
+    (key x).property_snd _⟩
 
 /-- Let `P` be a property of morphisms of schemes which is stable under base change, local on the
 target, satisfies fppf descent, and implies being locally of finite type, locally quasi-finite and
