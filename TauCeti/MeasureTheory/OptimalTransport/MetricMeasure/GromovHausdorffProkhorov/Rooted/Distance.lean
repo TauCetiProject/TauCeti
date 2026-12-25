@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Distance
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # The rooted Gromov–Hausdorff–Prokhorov distance
@@ -35,9 +36,15 @@ Lévy–Prokhorov edistance of the two measures, in the disjoint union `X ⊕ Y`
   of equal mass it is at most `3 / 2` times the larger diameter
   (`TauCeti.rootedGHPEDist_le_mul_max_ediam`).
 * The radius `⨆ x, edist x₀ x` of a space about its root changes by at most the rooted distance
-  (`TauCeti.iSup_edist_le_iSup_edist_add_rootedGHPEDist`). This computes the distance from a space
-  with a unit mass at its root to a one-point space with unit mass
+  (`TauCeti.iSup_edist_le_iSup_edist_add_rootedGHPEDist`), so it is continuous for this distance
+  (`Filter.Tendsto.iSup_edist_root`). This computes the distance from a space with a unit mass at
+  its root to a one-point space with unit mass
   (`TauCeti.rootedGHPEDist_dirac_dirac_of_subsingleton`).
+* The distance from a space with a unit mass away from its root to a one-point space with unit mass
+  is bounded above by placing the point anywhere in the space
+  (`TauCeti.rootedGHPEDist_dirac_dirac_le_of_subsingleton`), and below by `d + min (d / 2) 1`, where
+  `d` is the distance from the root to the atom, when its singletons are measurable
+  (`TauCeti.edist_add_min_le_rootedGHPEDist_dirac_dirac_of_subsingleton`).
 * It depends only on the classes of the two spaces under measure-preserving isometries of the whole
   carriers that send root to root, when the open sets of the targets of these isometries are
   measurable (`TauCeti.rootedGHPEDist_congr`).
@@ -63,8 +70,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set Metric
-open scoped ENNReal
+open MeasureTheory Set Metric Filter
+open scoped ENNReal Topology
 
 universe u v w
 
@@ -228,6 +235,19 @@ theorem iSup_edist_le_iSup_edist_add_rootedGHPEDist (μ : Measure X) (ν : Measu
   gcongr
   exact (hf.le_edist_add_left x₀ x y).trans (add_le_add_left (le_iSup (edist x₀) x) _)
 
+/-- **Convergence of the radii.** If rooted measured spaces converge to a rooted measured space `Y`
+for the rooted distance, their radii about their roots converge to that of `Y`, whatever the
+measures. The radii may be infinite. -/
+theorem _root_.Filter.Tendsto.iSup_edist_root {ι : Type*} {l : Filter ι} {X : ι → Type*}
+    [∀ i, PseudoEMetricSpace (X i)] [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)}
+    {ν : Measure Y} {x : ∀ i, X i} {y : Y}
+    (h : Tendsto (fun i ↦ rootedGHPEDist (μ i) ν (x i) y) l (𝓝 0)) :
+    Tendsto (fun i ↦ ⨆ z, edist (x i) z) l (𝓝 (⨆ z, edist y z)) := by
+  refine tendsto_of_le_add_of_le_add h (.of_forall fun i ↦ ?_) (.of_forall fun i ↦
+    iSup_edist_le_iSup_edist_add_rootedGHPEDist (μ i) ν (x i) y)
+  rw [rootedGHPEDist_comm]
+  exact iSup_edist_le_iSup_edist_add_rootedGHPEDist ν (μ i) y (x i)
+
 /-- **Unit masses at the roots.** Two spaces carrying unit masses at their roots are at rooted
 distance at most the larger of their radii about the roots: glue them at the roots. -/
 theorem rootedGHPEDist_dirac_dirac_le (x₀ : X) (y₀ : Y) :
@@ -244,6 +264,46 @@ theorem rootedGHPEDist_dirac_dirac_of_subsingleton [Subsingleton X] (x₀ : X) (
   · simpa [hX] using rootedGHPEDist_dirac_dirac_le x₀ y₀
   · simpa [hX] using
       iSup_edist_le_iSup_edist_add_rootedGHPEDist (Measure.dirac x₀) (.dirac y₀) x₀ y₀
+
+/-- **Placing a point at `z`.** The rooted distance from a one-point space with a unit mass to a
+space `Y` rooted at `y₀` with a unit mass at `y` is at most the cost of placing the point at any
+`z : Y`: the distance from `z` to the root, plus the radius of `Y` about `z`, plus the smaller of
+`1` and the distance from `z` to the atom. -/
+theorem rootedGHPEDist_dirac_dirac_le_of_subsingleton [Subsingleton X]
+    (x x₀ : X) (y y₀ z : Y) :
+    rootedGHPEDist (.dirac x) (.dirac y) x₀ y₀ ≤
+      edist z y₀ + ((⨆ w, edist z w) + min (edist z y) 1) := by
+  refine (rootedGHPEDist_le_add_ghpCost (isMetricCoupling_edist_add_edist x₀ z) _ _ x₀ y₀).trans ?_
+  grw [ghpCost_dirac_dirac_le, IsMetricCoupling.hausdorffEDist_range_inl_inr]
+  have : Nonempty Y := ⟨z⟩
+  simp only [ciSup_subsingleton x₀, ciInf_subsingleton x₀, Subsingleton.elim x x₀, edist_self,
+    zero_add]
+  gcongr
+  exact max_le iInf_le_iSup le_rfl
+
+/-- **A root away from the atom.** The rooted distance from a one-point space with a unit mass to a
+space rooted at `y₀` with a unit mass at `y` is at least `d + min (d / 2) 1`, where `d` is the
+distance from `y₀` to `y`. Singletons of `Y` are assumed measurable: for the trivial σ-algebra on
+two points at distance `1`, the two unit masses agree and the rooted distance is `1`. -/
+theorem edist_add_min_le_rootedGHPEDist_dirac_dirac_of_subsingleton [Subsingleton X]
+    [MeasurableSingletonClass Y] (x x₀ : X) (y y₀ : Y) :
+    edist y₀ y + min (edist y₀ y / 2) 1 ≤ rootedGHPEDist (.dirac x) (.dirac y) x₀ y₀ := by
+  refine le_rootedGHPEDist_iff.2 fun f hf ↦ ?_
+  obtain rfl := Subsingleton.elim x x₀
+  rw [ghpCost_dirac_dirac, hf.hausdorffEDist_range_inl_inr]
+  have hsup (w : Y) : f x w ≤ max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y) := by
+    simp only [ciInf_subsingleton x]
+    exact (le_iSup (f x) w).trans (le_max_right _ _)
+  set H := max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y)
+  have hd : edist y₀ y ≤ f x y₀ + f x y := hf.edist_right_le x y₀ y
+  rcases le_total 1 (f x y) with h | h
+  · rw [min_eq_right h, ← add_assoc]
+    exact add_le_add (hd.trans (by gcongr; exact hsup y)) (min_le_right _ _)
+  · have hH : edist y₀ y / 2 ≤ H :=
+      ENNReal.div_le_of_le_mul ((hd.trans (add_le_add (hsup y₀) (hsup y))).trans_eq
+        (mul_two H).symm)
+    rw [min_eq_left h, add_comm H, ← add_assoc]
+    exact add_le_add hd ((min_le_left _ _).trans hH)
 
 end PseudoEMetric
 
