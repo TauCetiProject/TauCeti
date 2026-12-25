@@ -8,10 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.WeylPoint
 import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
 import Mathlib.RingTheory.Smooth.Pi
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Maximal
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.WeylPoint
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.Polynomial.Laurent.Regular
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -39,6 +39,8 @@ about the equations of `N(T)` and does not follow from the rational points.
 
 * `TauCeti.SpecialLinear.mem_quotientPointsSubgroup_normalizer_diagonalTorusDefiningIdeal_one_iff`:
   the points of `N(T)` with values in a `k`-algebra.
+* `TauCeti.SpecialLinear.mem_normalizer_diagonalTorusDefiningIdeal_one_iff`: a function vanishes on
+  `N(T)` exactly when it vanishes on `T` and on `T w⁻¹`.
 * `TauCeti.SpecialLinear.
     smoothCommHopfAlgProperty_quotient_normalizer_diagonalTorusDefiningIdeal_one`:
   `N(T)` is smooth.
@@ -218,6 +220,23 @@ private theorem apply_eq_zero_of_mem_normalizer {x : coordinateHopfAlgebra k 2}
   linear_combination (M 0 0 * M 1 1) * hy + (1 - M 0 0 * M 1 1) * hz +
     (-((y + z) * M 0 0 * M 1 1)) * hdet - (y + z) * M 1 1 * M 1 0 * hab
 
+/-- **The functions vanishing on the normalizer of the diagonal torus of `SL₂`.** A function on
+`SL₂` vanishes on the normalizer `N(T)` of the diagonal torus `T` exactly when it vanishes on `T`
+and on `T w⁻¹`, for the Weyl point `w`. The second condition is that it vanishes at the product of
+the universal point of `T` and `w⁻¹`. -/
+theorem mem_normalizer_diagonalTorusDefiningIdeal_one_iff {x : coordinateHopfAlgebra k 2} :
+    x ∈ (diagonalTorusDefiningIdeal 1 k).normalizer ↔
+      x ∈ diagonalTorusDefiningIdeal 1 k ∧
+        (CommHopfAlgCat.universalPoint (coordinateHopfAlgebra k 2)
+          (diagonalTorusDefiningIdeal 1 k) *
+            (AlgHom.mapValue (Algebra.ofId k _) (weylPoint k))⁻¹).ofConv x = 0 :=
+  ⟨fun hx ↦ ⟨HopfIdeal.normalizer_le _ hx,
+    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp
+      universalPoint_mul_mem_normalizer x hx⟩,
+  fun hx ↦ (CommHopfAlgCat.universalPoint_apply_eq_zero_iff _ _).mp <|
+    apply_eq_zero_of_mem_normalizer hx.1 hx.2
+      (CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup _ _)⟩
+
 /-- **The normalizer of the diagonal torus of `SL₂` is smooth**, over every field. -/
 theorem smoothCommHopfAlgProperty_quotient_normalizer_diagonalTorusDefiningIdeal_one
     (k : Type u) [Field k] :
@@ -253,11 +272,9 @@ theorem smoothCommHopfAlgProperty_quotient_normalizer_diagonalTorusDefiningIdeal
   have hyT := congrFun hy 0
   have hyTw := congrFun hy 1
   simp only [f, AlgHom.pi_apply, cons_val_zero, cons_val_one, Pi.zero_apply] at hyT hyTw
-  refine (CommHopfAlgCat.mkQuotient_eq_zero_iff H D.normalizer x).mpr <|
-    (CommHopfAlgCat.universalPoint_apply_eq_zero_iff H D.normalizer).mp <|
-      apply_eq_zero_of_mem_normalizer ?_ (hlift hTw hyTw)
-        (CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup H D.normalizer)
-  exact (CommHopfAlgCat.universalPoint_apply_eq_zero_iff H D).mp (hlift hT hyT)
+  exact (CommHopfAlgCat.mkQuotient_eq_zero_iff H D.normalizer x).mpr <|
+    mem_normalizer_diagonalTorusDefiningIdeal_one_iff.mpr
+      ⟨(CommHopfAlgCat.universalPoint_apply_eq_zero_iff H D).mp (hlift hT hyT), hlift hTw hyTw⟩
 
 /-- **The normalizer of the diagonal torus of `SL₂` is not connected**, over every field. -/
 theorem not_connectedSpace_quotient_normalizer_diagonalTorusDefiningIdeal_one

@@ -9,7 +9,10 @@ public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Trivial
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.GroupLike
+import TauCeti.Algebra.Coalgebra.Comodule.Weight.Vector
+import TauCeti.Algebra.Coalgebra.Subcomodule.Finrank
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -26,6 +29,9 @@ determinant character.
 ## Main definitions
 
 * `GroupLike.line`: the comodule `R` with coaction `r ↦ r ⊗ g`.
+* `GroupLike.lineHom`: the morphism from that line given by a vector with coaction `m ↦ m ⊗ g`.
+* `GroupLike.exists_hom_line_bijective_iff`: over a field, the lines of two group-like elements are
+  isomorphic exactly when the elements are equal.
 * `GroupLike.lineCongr`, `GroupLike.lineTensorIso`, `GroupLike.lineOneIso`: the lines of equal
   elements, of a product and of `1`.
 * `CoalgHom.corestrictLineIso`: the corestriction of a line.
@@ -55,6 +61,23 @@ theorem line_coact_apply (g : GroupLike R C) (r : R) :
     Comodule.coact (R := R) (C := C) (M := g.line) r = r ⊗ₜ[R] (g : C) :=
   Comodule.groupLike_coact_apply g r
 
+/-- The morphism from the line of `g` to a comodule `M` given by a vector `m` with coaction
+`m ⊗ g`, sending `r` to `r • m`. -/
+def lineHom {M : Type w} [AddCommMonoid M] [Module R M] [Comodule R C M] (g : GroupLike R C)
+    (m : M) (hm : Comodule.coact (R := R) (C := C) m = m ⊗ₜ[R] (g : C)) :
+    Comodule.Hom R C g.line M :=
+  letI : Comodule R C R := Comodule.groupLike g
+  let f : Comodule.Hom R C R M :=
+    { toLinearMap := LinearMap.toSpanSingleton R M m
+      map_coact := LinearMap.ext_ring (by simp [hm]) }
+  f
+
+@[simp]
+theorem lineHom_apply {M : Type w} [AddCommMonoid M] [Module R M] [Comodule R C M]
+    (g : GroupLike R C) (m : M) (hm : Comodule.coact (R := R) (C := C) m = m ⊗ₜ[R] (g : C))
+    (r : R) : g.lineHom m hm r = r • m :=
+  LinearMap.toSpanSingleton_apply R M m r
+
 /-- The matrix coefficients of the line of `g` are the multiples of `g`. -/
 @[simp]
 theorem matrixCoefficientSubmodule_line (g : GroupLike R C) :
@@ -79,6 +102,30 @@ theorem lineCongr_inv_apply {g h : GroupLike R C} (e : g = h) (r : R) :
   isoOfLinearEquiv_inv_apply (M := g.line) (N := h.line) (LinearEquiv.refl R R) _ r
 
 end Coalgebra
+
+section Field
+
+variable {k : Type u} [Field k] {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
+
+/-- The line of a group-like element is a simple comodule. -/
+instance isSimpleOrder_line (g : GroupLike k C) : IsSimpleOrder (Subcomodule k C g.line) :=
+  Subcomodule.isSimpleOrder_of_finrank_eq_one (Module.finrank_self k)
+
+/-- The lines of two group-like elements are isomorphic comodules exactly when the elements
+are equal. -/
+theorem exists_hom_line_bijective_iff {g h : GroupLike k C} :
+    (∃ f : Comodule.Hom k C g.line h.line, Function.Bijective f) ↔ g = h := by
+  constructor
+  · rintro ⟨f, hf⟩
+    let e : g.line := (1 : k)
+    have he : e ≠ 0 := one_ne_zero (α := k)
+    refine val_injective (Comodule.eq_of_coact_eq_tmul ((map_ne_zero_iff f hf.injective).mpr he) ?_
+      (h.line_coact_apply (f e)))
+    exact (f.map_coact_apply e).symm.trans (congrArg _ (g.line_coact_apply 1))
+  · rintro rfl
+    exact ⟨Comodule.Hom.id _ _ _, Function.bijective_id⟩
+
+end Field
 
 section Bialgebra
 
