@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import TauCeti.RingTheory.MonomialCurve.Basic
+import Mathlib.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.Group.Coprime
 import TauCeti.NumberTheory.NumericalSemigroup.TwoGenerator
 import TauCeti.RingTheory.MvPolynomial.ToricIdeal.Basic
@@ -110,7 +111,7 @@ theorem ker_aeval_X_pow_pair (hab : a.Coprime b) :
       exact Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton_self _)
     have hq (m : Fin 2 →₀ ℕ) : q (MvPolynomial.monomial m 1) =
         q (MvPolynomial.X 0) ^ m 0 * q (MvPolynomial.X 1) ^ m 1 := by
-      simp [MvPolynomial.monomial_eq, Finsupp.prod_fintype]
+      simp [MvPolynomial.monomial_fin_two]
     refine Ideal.Quotient.eq.mp ((hq m).trans <| Eq.trans ?_ (hq m').symm)
     exact TauCeti.pow_mul_pow_eq_of_weight_eq_of_coprime hxy hab (by simpa using h)
   · rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker]

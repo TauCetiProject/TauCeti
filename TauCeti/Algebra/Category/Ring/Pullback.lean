@@ -48,8 +48,9 @@ pullback squares to an arbitrary pullback square, such as a conductor square.
 
 * `RingHom.isPullback_pullback`: the fibre product `B ×_C A'` with its projections is a pullback
   square in `CommRingCat`.
-* `RingHom.isPullback_iff_of_surjective`: a commutative square whose leg `g : A → A'` is surjective
-  is a pullback square exactly when `f : A → B` maps `ker g` isomorphically onto `ker p`.
+* `RingHom.isPullback_iff_of_surjective`: a commutative square whose map `g : A → A'` out of the
+  corner is surjective is a pullback square exactly when `f : A → B` maps `ker g` isomorphically
+  onto `ker p`.
 * `CommRingCat.isPushout_of_isPullback_of_surjective`: a pullback square of commutative rings with a
   surjective leg is a pushout square.
 
@@ -134,7 +135,7 @@ theorem isPullback_iff_bijective_pullbackLift (h : p.comp f = q.comp g) :
   rw [(CommRingCat.pullbackConeIsLimit _ _).nonempty_isLimit_iff_isIso_lift, hlift]
   exact ConcreteCategory.isIso_iff_bijective _
 
-/-- **Milnor squares.** A commutative square of commutative rings
+/-- **Pullback criterion along a surjection.** A commutative square of commutative rings
 
 ```
   A  ──f──▶  B
@@ -146,7 +147,8 @@ theorem isPullback_iff_bijective_pullbackLift (h : p.comp f = q.comp g) :
 
 with `g` surjective is a pullback square exactly when `f` maps the ideal `ker g` of `A`
 isomorphically onto the ideal `ker p` of `B`: `ker f ⊓ ker g = ⊥`, and every element of `ker p`
-is the image of an element of `ker g`. -/
+is the image of an element of `ker g`. In a pullback square `g` is surjective whenever `p` is, but
+not conversely, so the square need not be a Milnor square. -/
 theorem isPullback_iff_of_surjective (h : p.comp f = q.comp g) (hg : Function.Surjective g) :
     IsPullback (CommRingCat.ofHom f) (CommRingCat.ofHom g) (CommRingCat.ofHom p)
         (CommRingCat.ofHom q) ↔ ker f ⊓ ker g = ⊥ ∧ (ker p : Set B) ⊆ f '' ker g :=

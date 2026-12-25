@@ -124,16 +124,7 @@ theorem mk_eq_zero_iff {p : MvPolynomial σ R} : mk σ R p = 0 ↔ p ∈ relatio
 each of its monomials involves at least two variables. -/
 theorem mem_relationIdeal_iff {p : MvPolynomial σ R} :
     p ∈ relationIdeal σ R ↔ ∀ m ∈ p.support, ∃ i j, i ≠ j ∧ m i ≠ 0 ∧ m j ≠ 0 := by
-  have hspan : {p : MvPolynomial σ R | ∃ i j, i ≠ j ∧ p = X i * X j} =
-      (fun m ↦ monomial m 1) ''
-        {m | ∃ i j, i ≠ j ∧ m = Finsupp.single i 1 + Finsupp.single j 1} := by
-    ext p
-    constructor
-    · rintro ⟨i, j, hij, rfl⟩
-      exact ⟨_, ⟨i, j, hij, rfl⟩, (X_mul_X_eq_monomial i j).symm⟩
-    · rintro ⟨_, ⟨i, j, hij, rfl⟩, rfl⟩
-      exact ⟨i, j, hij, (X_mul_X_eq_monomial i j).symm⟩
-  rw [relationIdeal_def, hspan, mem_ideal_span_monomial_image]
+  rw [relationIdeal_def, setOf_X_mul_X_eq_image_monomial, mem_ideal_span_monomial_image]
   have h {m : σ →₀ ℕ} {i j : σ} (hij : i ≠ j) :
       Finsupp.single i 1 + Finsupp.single j 1 ≤ m ↔ m i ≠ 0 ∧ m j ≠ 0 := by
     simp only [Finsupp.single_one_add_single_one_le_iff hij, Finsupp.mem_support_iff]
@@ -306,16 +297,11 @@ theorem ker_branchMap_inf_ker_originValue :
   rw [Ideal.mem_bot, mk_eq_zero_iff, mem_relationIdeal_iff]
   intro m hm
   rw [mem_support_iff] at hm
-  obtain ⟨i, hi⟩ : ∃ i, m i ≠ 0 := by
-    by_contra! h
-    obtain rfl : m = 0 := Finsupp.ext h
-    exact hm ho
+  obtain ⟨i, hi⟩ := DFunLike.ne_iff.mp fun h : m = 0 ↦ hm (h ▸ ho)
   by_contra! h
-  have hmi : m = Finsupp.single i (m i) := by
-    ext j
-    by_cases hj : i = j
-    · simp [hj]
-    · simp [hj, h i j hj hi]
+  have hmi : m = Finsupp.single i (m i) := Finsupp.support_subset_singleton.mp fun j hj ↦ by
+    by_contra hji
+    exact Finsupp.mem_support_iff.mp hj (h i j (Ne.symm (by simpa using hji)) hi)
   exact hm (hmi ▸ hb i (m i))
 
 variable (σ R) in

@@ -49,8 +49,9 @@ ideal of `A₁`. When `f` is surjective, so is `pullbackSnd f g` (Mathlib's
 
 * `RingHom.pullback_hom_ext`: homomorphisms into `R ×_T S` agreeing after both projections are
   equal.
-* `RingHom.pullbackLift_bijective_iff`: a commutative square with a surjective leg `φ₂ : D → S` is
-  a fibre product exactly when `φ₁ : D → R` maps `ker φ₂` isomorphically onto `ker f`.
+* `RingHom.pullbackLift_bijective_iff`: a commutative square whose component `φ₂ : D → S` is
+  surjective is a fibre product exactly when `φ₁ : D → R` maps `ker φ₂` isomorphically onto
+  `ker f`.
 * `RingHom.injective_pullbackFst_of_injective`: if `g` is injective then so is the first
   projection.
 * `RingHom.map_pullbackFst_ker_pullbackSnd_eq`: the first projection maps `ker (pullbackSnd)`
