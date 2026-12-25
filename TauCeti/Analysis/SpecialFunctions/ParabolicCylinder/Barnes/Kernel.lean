@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Analysis.Complex.Sector.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Residue
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
@@ -43,6 +45,12 @@ regular factor `Γ(t) 2^t z^(2t)`; where the two poles collide the kernel can ha
 * `TauCeti.exists_norm_barnes_kernel_le`: the bound with `κ = 3π/2 - 2|arg z|` on an admissible
   line, and `TauCeti.exists_norm_barnes_kernel_mul_cos_le`: the bound with `κ = π/2 - 2|arg z|`
   for the kernel times `cos (π t)`.
+* `TauCeti.exists_norm_barnes_kernel_le_of_isCompact`,
+  `TauCeti.exists_norm_barnes_kernel_mul_cos_le_of_isCompact`: the same bounds with `C ‖z‖^(2c)` in
+  place of `C`, uniformly for all `z` and for `(A, c)` in a compact set of admissible pairs.
+* `TauCeti.exists_norm_barnes_kernel_le_exp_of_isCompact`,
+  `TauCeti.exists_norm_barnes_kernel_mul_cos_le_exp_of_isCompact`: a common bound `C exp (-κ|y|)`,
+  `κ > 0`, for `(A, z)` in a compact subset of the sector.
 * `Complex.exists_norm_barnes_kernel_le_of_mem_Icc`,
   `Complex.exists_norm_barnes_kernel_mul_cos_le_of_mem_Icc`: the same tail bounds for `|y| ≥ T₀`,
   uniformly for `Re t` in a compact interval `[c₁, c₂]`.
@@ -122,6 +130,83 @@ end Complex
 
 namespace TauCeti
 
+/-- The factor `cos (π t)` lowers the decay rate of a Barnes kernel bound by `π`, since
+`‖cos (π t)‖ ≤ exp (π |y|)` at `t = x + iy`. -/
+private theorem norm_mul_cos_le {b : ℂ} {D r x y : ℝ}
+    (hb : ‖b‖ ≤ D * Real.exp (-(3 * π / 2 - r) * |y|)) :
+    ‖b * cos (π * ((x : ℂ) + y * I))‖ ≤ D * Real.exp (-(π / 2 - r) * |y|) := by
+  have hcos : ‖cos (π * ((x : ℂ) + y * I))‖ ≤ Real.exp (π * |y|) := by
+    simpa [abs_mul, abs_of_pos Real.pi_pos] using
+      Complex.norm_cos_le_exp_abs_im (π * ((x : ℂ) + y * I))
+  rw [norm_mul]
+  refine (mul_le_mul hb hcos (norm_nonneg _) ((norm_nonneg _).trans hb)).trans_eq ?_
+  rw [mul_assoc, ← Real.exp_add]
+  ring_nf
+
+/-- **The Barnes kernel of `U`, uniformly in the parameter and the line.** On a compact set `S` of
+pairs `(A, c)` for which the line `Re t = c` avoids the poles of `Γ(t)` and the poles
+`t = (A + n) / 2` of `Γ(A - 2t)`, there are `C` and `K` with
+`‖Γ(t) Γ(A - 2t) 2^t z^(2t)‖ ≤ C ‖z‖^(2c) (1 + |y|)^K exp (-(3π/2 - 2|arg z|) |y|)` at
+`t = c + iy`, for all `(A, c) ∈ S`, all `z` and all `y`. -/
+theorem exists_norm_barnes_kernel_le_of_isCompact {S : Set (ℂ × ℝ)} (hS : IsCompact S)
+    (hc : ∀ p ∈ S, ∀ n : ℕ, p.2 ≠ -n) (havoid : ∀ p ∈ S, ∀ n : ℕ, 2 * p.2 ≠ p.1.re + n) :
+    ∃ C : ℝ, 0 < C ∧ ∃ K : ℕ, ∀ p ∈ S, ∀ (z : ℂ) (y : ℝ),
+      ‖Gamma ((p.2 : ℂ) + y * I) * Gamma (p.1 - 2 * ((p.2 : ℂ) + y * I)) *
+          2 ^ ((p.2 : ℂ) + y * I) * z ^ (2 * ((p.2 : ℂ) + y * I))‖ ≤
+        C * ‖z‖ ^ (2 * p.2) * (1 + |y|) ^ K * Real.exp (-(3 * π / 2 - 2 * |arg z|) * |y|) := by
+  -- Stirling's bounds for `Γ(t)` and for `Γ(A - 2t) = Γ((A - 2c) - 2iy)`.
+  obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_Gamma_add_I_le_of_isCompact
+    (hS.image (f := fun p : ℂ × ℝ ↦ (p.2 : ℂ)) (by fun_prop))
+    (by simpa only [forall_mem_image, ofReal_re] using hc)
+  obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_Gamma_add_I_le_of_isCompact
+    (hS.image (f := fun p : ℂ × ℝ ↦ p.1 - 2 * (p.2 : ℂ)) (by fun_prop)) <| by
+      simp only [forall_mem_image]
+      intro p hp n hn
+      exact havoid p hp n (by simp at hn; linarith)
+  simp only [forall_mem_image] at h₁ h₂
+  -- One natural exponent for both factors.
+  obtain ⟨M, hM⟩ := hS.exists_bound_of_continuousOn
+    (f := fun p : ℂ × ℝ ↦ (p.2, (p.1 - 2 * (p.2 : ℂ)).re)) (by fun_prop)
+  have hexp {r x : ℝ} (hr : 0 ≤ r) (hx : |x| ≤ M) : (1 + r) ^ (x - 1 / 2) ≤ (1 + r) ^ ⌈M⌉₊ := by
+    rw [← Real.rpow_natCast]
+    exact Real.rpow_le_rpow_of_exponent_le (by linarith)
+      (by linarith [le_abs_self x, Nat.le_ceil M])
+  refine ⟨C₁ * (C₂ * 2 ^ ⌈M⌉₊) * 2 ^ M, by positivity, ⌈M⌉₊ + ⌈M⌉₊, fun p hp z y ↦ ?_⟩
+  obtain ⟨hM₁, hM₂⟩ : |p.2| ≤ M ∧ |(p.1 - 2 * (p.2 : ℂ)).re| ≤ M := by
+    simpa only [Prod.norm_def, max_le_iff, Real.norm_eq_abs] using hM p hp
+  have hΓ₁ : ‖Gamma ((p.2 : ℂ) + y * I)‖ ≤
+      C₁ * (1 + |y|) ^ ⌈M⌉₊ * Real.exp (-(π * |y|) / 2) := by
+    refine (h₁ hp y).trans ?_
+    rw [ofReal_re, show -(π / 2) * |y| = -(π * |y|) / 2 by ring]
+    gcongr
+    exact hexp (abs_nonneg y) hM₁
+  have hΓ₂ : ‖Gamma (p.1 - 2 * ((p.2 : ℂ) + y * I))‖ ≤
+      C₂ * 2 ^ ⌈M⌉₊ * (1 + |y|) ^ ⌈M⌉₊ * Real.exp (-(π * |y|)) := by
+    have hy := h₂ hp (-2 * y)
+    rw [show p.1 - 2 * (p.2 : ℂ) + ((-2 * y : ℝ) : ℂ) * I = p.1 - 2 * ((p.2 : ℂ) + y * I) by
+      push_cast; ring, abs_mul, abs_neg, abs_two,
+      show -(π / 2) * (2 * |y|) = -(π * |y|) by ring] at hy
+    refine hy.trans ?_
+    rw [mul_assoc C₂ (2 ^ _), ← mul_pow]
+    gcongr
+    exact (hexp (by positivity) hM₂).trans (by gcongr; linarith)
+  refine (norm_barnes_kernel_le_of_norm_Gamma_le p.1 z hΓ₁ hΓ₂).trans ?_
+  gcongr
+  · exact one_le_two
+  · exact (le_abs_self _).trans hM₁
+
+/-- **The Barnes kernel of `V`, uniformly in the parameter and the line.** The factor `cos (π t)`
+lowers the decay rate of `TauCeti.exists_norm_barnes_kernel_le_of_isCompact` by `π`. -/
+theorem exists_norm_barnes_kernel_mul_cos_le_of_isCompact {S : Set (ℂ × ℝ)} (hS : IsCompact S)
+    (hc : ∀ p ∈ S, ∀ n : ℕ, p.2 ≠ -n) (havoid : ∀ p ∈ S, ∀ n : ℕ, 2 * p.2 ≠ p.1.re + n) :
+    ∃ C : ℝ, 0 < C ∧ ∃ K : ℕ, ∀ p ∈ S, ∀ (z : ℂ) (y : ℝ),
+      ‖Gamma ((p.2 : ℂ) + y * I) * Gamma (p.1 - 2 * ((p.2 : ℂ) + y * I)) *
+          2 ^ ((p.2 : ℂ) + y * I) * z ^ (2 * ((p.2 : ℂ) + y * I)) *
+            cos (π * ((p.2 : ℂ) + y * I))‖ ≤
+        C * ‖z‖ ^ (2 * p.2) * (1 + |y|) ^ K * Real.exp (-(π / 2 - 2 * |arg z|) * |y|) := by
+  obtain ⟨C, hC, K, h⟩ := exists_norm_barnes_kernel_le_of_isCompact hS hc havoid
+  exact ⟨C, hC, K, fun p hp z y ↦ norm_mul_cos_le (h p hp z y)⟩
+
 /-- **The Barnes kernel of `U` on a vertical line.** On a line `Re t = c` avoiding the poles
 of `Γ(t)` and the poles `t = (A + n) / 2` of `Γ(A - 2t)`,
 `‖Γ(t) Γ(A - 2t) 2^t z^(2t)‖ ≤ C (1 + |y|)^K exp (-(3π/2 - 2|arg z|) |y|)` at `t = c + iy`. -/
@@ -131,35 +216,9 @@ theorem exists_norm_barnes_kernel_le {A z : ℂ} {c : ℝ} (hc : ∀ n : ℕ, c 
       ‖Gamma ((c : ℂ) + y * I) * Gamma (A - 2 * ((c : ℂ) + y * I)) * 2 ^ ((c : ℂ) + y * I) *
           z ^ (2 * ((c : ℂ) + y * I))‖ ≤
         C * (1 + |y|) ^ K * Real.exp (-(3 * π / 2 - 2 * |arg z|) * |y|) := by
-  -- Stirling's bounds for `Γ(t)` and for `Γ(A - 2t) = Γ((A - 2c) - 2iy)` on the two lines.
-  obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_Gamma_add_I_le (w := (c : ℂ)) (by simpa using hc)
-  have hΓ₁ (y : ℝ) : ‖Gamma ((c : ℂ) + y * I)‖ ≤
-      C₁ * (1 + |y|) ^ ⌈c - 1 / 2⌉₊ * Real.exp (-(π * |y|) / 2) := by
-    refine (h₁ y).trans ?_
-    rw [ofReal_re, show -(π / 2) * |y| = -(π * |y|) / 2 by ring]
-    gcongr
-    exact (Real.rpow_le_rpow_of_exponent_le (by linarith [abs_nonneg y])
-      (Nat.le_ceil _)).trans_eq (Real.rpow_natCast _ _)
-  obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_Gamma_sub_I_le (w := A - 2 * c) fun n hn ↦
-    havoid n (by simp at hn; linarith)
-  set p := (A - 2 * (c : ℂ)).re - 1 / 2
-  have hΓ (y : ℝ) : ‖Gamma (A - 2 * ((c : ℂ) + y * I))‖ ≤
-      C₂ * 2 ^ ⌈p⌉₊ * (1 + |y|) ^ ⌈p⌉₊ * Real.exp (-(π * |y|)) := by
-    have hy := h₂ (2 * y)
-    have harg : A - 2 * c - ((2 * y : ℝ) : ℂ) * I = A - 2 * ((c : ℂ) + y * I) := by
-      push_cast
-      ring
-    have hexp : -(π / 2) * (2 * |y|) = -(π * |y|) := by ring
-    rw [harg, abs_mul, abs_two, hexp] at hy
-    calc _ ≤ C₂ * (2 * (1 + |y|)) ^ (⌈p⌉₊ : ℝ) * Real.exp (-(π * |y|)) := by
-          refine hy.trans ?_
-          gcongr
-          exact (Real.rpow_le_rpow_of_exponent_le (by linarith [abs_nonneg y])
-            (Nat.le_ceil p)).trans (by gcongr; linarith)
-      _ = _ := by rw [Real.rpow_natCast, mul_pow]; ring
-  refine ⟨C₁ * (C₂ * 2 ^ ⌈p⌉₊) * 2 ^ c * (‖z‖ ^ (2 * c) + 1), by positivity,
-    ⌈c - 1 / 2⌉₊ + ⌈p⌉₊, fun y ↦
-      (norm_barnes_kernel_le_of_norm_Gamma_le A z (hΓ₁ y) (hΓ y)).trans ?_⟩
+  obtain ⟨C, hC, K, h⟩ := exists_norm_barnes_kernel_le_of_isCompact
+    (isCompact_singleton (x := (A, c))) (by simpa using hc) (by simpa using havoid)
+  refine ⟨C * (‖z‖ ^ (2 * c) + 1), by positivity, K, fun y ↦ (h (A, c) rfl z y).trans ?_⟩
   gcongr
   linarith
 
@@ -173,16 +232,72 @@ theorem exists_norm_barnes_kernel_mul_cos_le {A z : ℂ} {c : ℝ} (hc : ∀ n :
           z ^ (2 * ((c : ℂ) + y * I)) * cos (π * ((c : ℂ) + y * I))‖ ≤
         C * (1 + |y|) ^ K * Real.exp (-(π / 2 - 2 * |arg z|) * |y|) := by
   obtain ⟨C, hC, K, h⟩ := exists_norm_barnes_kernel_le hc havoid
-  refine ⟨C, hC, K, fun y ↦ ?_⟩
-  have hcos : ‖cos (π * ((c : ℂ) + y * I))‖ ≤ Real.exp (π * |y|) := by
-    simpa [abs_mul, abs_of_pos Real.pi_pos] using
-      Complex.norm_cos_le_exp_abs_im (π * ((c : ℂ) + y * I))
-  rw [norm_mul]
-  calc _ ≤ C * (1 + |y|) ^ K * Real.exp (-(3 * π / 2 - 2 * |arg z|) * |y|) *
-        Real.exp (π * |y|) := mul_le_mul (h y) hcos (norm_nonneg _) (by positivity)
-    _ = _ := by
-      rw [mul_assoc, ← Real.exp_add]
-      ring_nf
+  exact ⟨C, hC, K, fun y ↦ norm_mul_cos_le (h y)⟩
+
+/-- On a compact set of parameters `(A, z)` in the sector `|arg z| < α`, `z ≠ 0`, the decay rates
+`2α - 2|arg z|` have a common positive lower bound, so Barnes kernel bounds with these rates give
+one exponential bound. -/
+private theorem exists_norm_le_exp_of_isCompact {S : Set (ℂ × ℂ)} (hS : IsCompact S) {α c : ℝ}
+    (hα : α ≤ π) (harg : ∀ p ∈ S, |arg p.2| < α) (hz : ∀ p ∈ S, p.2 ≠ 0) {B : ℂ × ℂ → ℝ → ℂ}
+    {C : ℝ} {K : ℕ} (hC : 0 < C) (hB : ∀ p ∈ S, ∀ y : ℝ, ‖B p y‖ ≤
+      C * ‖p.2‖ ^ (2 * c) * (1 + |y|) ^ K * Real.exp (-(2 * α - 2 * |arg p.2|) * |y|)) :
+    ∃ C' : ℝ, 0 < C' ∧ ∃ κ : ℝ, 0 < κ ∧ ∀ p ∈ S, ∀ y : ℝ,
+      ‖B p y‖ ≤ C' * Real.exp (-κ * |y|) := by
+  have hargc : ContinuousOn (fun p : ℂ × ℂ ↦ 2 * α - 2 * |arg p.2|) S := fun p hp ↦
+    (continuousAt_const.sub (((continuousAt_arg (mem_slitPlane_of_abs_arg_lt
+      ((harg p hp).trans_le hα) (hz p hp))).comp continuousAt_snd).abs.const_mul 2)
+      ).continuousWithinAt
+  obtain ⟨δ, hδ, hδS⟩ := hS.exists_forall_le' hargc (a := 0) fun p hp ↦ by linarith [harg p hp]
+  obtain ⟨M, hM⟩ := hS.exists_bound_of_continuousOn (f := fun p : ℂ × ℂ ↦ ‖p.2‖ ^ (2 * c))
+    (continuousOn_snd.norm.rpow_const fun p hp ↦ .inl (norm_ne_zero_iff.mpr (hz p hp)))
+  refine ⟨C * (|M| + 1) * (K ! * Real.exp (δ / 2) / (δ / 2) ^ K), by positivity, δ / 2,
+    half_pos hδ, fun p hp y ↦ (hB p hp y).trans ?_⟩
+  calc _ ≤ C * (|M| + 1) * ((1 + |y|) ^ K * Real.exp (-(δ / 2 + δ / 2) * |y|)) := by
+        rw [mul_assoc (C * _)]
+        gcongr
+        · linarith [(le_abs_self _).trans ((hM p hp).trans (le_abs_self M))]
+        · linarith [hδS p hp]
+    _ ≤ C * (|M| + 1) *
+        ((K ! * Real.exp (δ / 2) / (δ / 2) ^ K) * Real.exp (-(δ / 2) * |y|)) := by
+        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+        exact one_add_pow_mul_exp_neg_add_mul_le (half_pos hδ) (by linarith [abs_nonneg y]) K
+    _ = _ := by ring
+
+/-- **The Barnes kernel of `U`, locally uniformly in the parameters.** On a compact set of
+parameters `(A, z)` with `|arg z| < 3π/4`, `z ≠ 0` and `2c ∉ Re A + ℕ`, the kernels
+`Γ(t) Γ(A - 2t) 2^t z^(2t)` on the line `t = c + iy` have a common bound `C exp (-κ|y|)`,
+`κ > 0`. -/
+theorem exists_norm_barnes_kernel_le_exp_of_isCompact {S : Set (ℂ × ℂ)} (hS : IsCompact S) {c : ℝ}
+    (hc : ∀ n : ℕ, c ≠ -n) (havoid : ∀ p ∈ S, ∀ n : ℕ, 2 * c ≠ p.1.re + n)
+    (harg : ∀ p ∈ S, |arg p.2| < 3 * π / 4) (hz : ∀ p ∈ S, p.2 ≠ 0) :
+    ∃ C : ℝ, 0 < C ∧ ∃ κ : ℝ, 0 < κ ∧ ∀ p ∈ S, ∀ y : ℝ,
+      ‖Gamma ((c : ℂ) + y * I) * Gamma (p.1 - 2 * ((c : ℂ) + y * I)) * 2 ^ ((c : ℂ) + y * I) *
+          p.2 ^ (2 * ((c : ℂ) + y * I))‖ ≤ C * Real.exp (-κ * |y|) := by
+  obtain ⟨C, hC, K, h⟩ := exists_norm_barnes_kernel_le_of_isCompact
+    (hS.image (f := fun p ↦ (p.1, c)) (by fun_prop)) (by simpa using fun _ _ _ ↦ hc)
+    (by simpa only [forall_mem_image] using havoid)
+  refine exists_norm_le_exp_of_isCompact hS (c := c) (K := K) (by linarith [Real.pi_pos]) harg hz hC
+    fun p hp y ↦ (h _ ⟨p, hp, rfl⟩ p.2 y).trans_eq ?_
+  ring_nf
+
+/-- **The Barnes kernel of `V`, locally uniformly in the parameters.** On a compact set of
+parameters `(A, z)` with `|arg z| < π/4`, `z ≠ 0` and `2c ∉ Re A + ℕ`, the kernels
+`Γ(t) Γ(A - 2t) 2^t z^(2t) cos (π t)` on the line `t = c + iy` have a common bound
+`C exp (-κ|y|)`, `κ > 0`. -/
+theorem exists_norm_barnes_kernel_mul_cos_le_exp_of_isCompact {S : Set (ℂ × ℂ)}
+    (hS : IsCompact S) {c : ℝ} (hc : ∀ n : ℕ, c ≠ -n)
+    (havoid : ∀ p ∈ S, ∀ n : ℕ, 2 * c ≠ p.1.re + n)
+    (harg : ∀ p ∈ S, |arg p.2| < π / 4) (hz : ∀ p ∈ S, p.2 ≠ 0) :
+    ∃ C : ℝ, 0 < C ∧ ∃ κ : ℝ, 0 < κ ∧ ∀ p ∈ S, ∀ y : ℝ,
+      ‖Gamma ((c : ℂ) + y * I) * Gamma (p.1 - 2 * ((c : ℂ) + y * I)) * 2 ^ ((c : ℂ) + y * I) *
+          p.2 ^ (2 * ((c : ℂ) + y * I)) * cos (π * ((c : ℂ) + y * I))‖ ≤
+        C * Real.exp (-κ * |y|) := by
+  obtain ⟨C, hC, K, h⟩ := exists_norm_barnes_kernel_mul_cos_le_of_isCompact
+    (hS.image (f := fun p ↦ (p.1, c)) (by fun_prop)) (by simpa using fun _ _ _ ↦ hc)
+    (by simpa only [forall_mem_image] using havoid)
+  refine exists_norm_le_exp_of_isCompact hS (c := c) (K := K) (by linarith [Real.pi_pos]) harg hz hC
+    fun p hp y ↦ (h _ ⟨p, hp, rfl⟩ p.2 y).trans_eq ?_
+  ring_nf
 
 end TauCeti
 
@@ -263,16 +378,7 @@ theorem exists_norm_barnes_kernel_mul_cos_le_of_mem_Icc (A z : ℂ) (c₁ c₂ :
           z ^ (2 * ((x : ℂ) + y * I)) * cos (π * ((x : ℂ) + y * I))‖ ≤
         C * (1 + |y|) ^ K * Real.exp (-(π / 2 - 2 * |arg z|) * |y|) := by
   obtain ⟨C, hC, K, T₀, h⟩ := exists_norm_barnes_kernel_le_of_mem_Icc A z c₁ c₂
-  refine ⟨C, hC, K, T₀, fun x hx y hy ↦ ?_⟩
-  have hcos : ‖cos (π * ((x : ℂ) + y * I))‖ ≤ Real.exp (π * |y|) := by
-    simpa [abs_mul, abs_of_pos Real.pi_pos] using
-      Complex.norm_cos_le_exp_abs_im (π * ((x : ℂ) + y * I))
-  rw [norm_mul]
-  calc _ ≤ C * (1 + |y|) ^ K * Real.exp (-(3 * π / 2 - 2 * |arg z|) * |y|) *
-        Real.exp (π * |y|) := mul_le_mul (h x hx y hy) hcos (norm_nonneg _) (by positivity)
-    _ = _ := by
-      rw [mul_assoc, ← Real.exp_add]
-      ring_nf
+  exact ⟨C, hC, K, T₀, fun x hx y hy ↦ TauCeti.norm_mul_cos_le (h x hx y hy)⟩
 
 /-- The Barnes kernel `y ↦ Γ(t) Γ(A - 2t) 2^t z^(2t)`, `t = c + iy`, is continuous on every line
 `Re t = c` that avoids the poles of `Γ(t)` and the poles `t = (A + n) / 2` of `Γ(A - 2t)`. -/
