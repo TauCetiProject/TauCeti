@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.BaseChange
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.BaseChange
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # Base change of the degree-zero Picard component
@@ -109,7 +107,7 @@ private theorem isMonHom_picardComponentBaseChangeIso_zero :
   let P := picardComponent (pullback.fst g f) 0
   let T := P ⊗ P
   apply ((Over.mapPullbackAdj g).homEquiv T (picardComponent f 0)).symm.injective
-  rw [Over.mapPullbackAdj_homEquiv_symm_mul]
+  rw [(Over.mapPullbackAdj g).homEquiv_symm_mul]
   have h := picardComponentBaseChangeIso_add f g 0 0 0 (zero_add 0) (fst P P) (snd P P)
   rw [← Category.assoc, lift_fst_snd, Category.id_comp] at h
   simpa only [Hom.mul_def, ← picardComponentSMul_zero, picardComponentSMul_eq_add] using h
