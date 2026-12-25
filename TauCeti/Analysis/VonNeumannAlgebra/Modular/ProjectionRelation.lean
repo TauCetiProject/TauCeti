@@ -91,7 +91,9 @@ public theorem exists_projectionSub_apply_eq_of_mem_commutant (M : VonNeumannAlg
       (imaginaryPart b).property.star_eq, sa.star_eq, sc.star_eq, add_apply, smul_apply,
       map_add, map_smulₛₗ, starRingEnd_apply, ea, ec]
 
-/-- Extend the moment identity from self-adjoint elements and evaluate it at `t* y`. -/
+/-- For self-adjoint `b ∈ M′` and `0 < z.re`, there exists a self-adjoint `x ∈ M` with
+`⟪y Ω, b (t Ω)⟫ = conj z * ⟪y Ω, t (x Ω)⟫ + z * ⟪y (x Ω), t Ω⟫` for all `y, t ∈ M`.
+The vector `Ω` need not be separating. -/
 private theorem separating_form
     {b : Op} (hb : b ∈ M.commutant) (sb : IsSelfAdjoint b)
     (z : ℂ) (hz : 0 < z.re) :
@@ -132,43 +134,33 @@ private theorem separating_form
     ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_right,
     comm.apply_apply] using e
 
-private theorem eq_star_on_orbit {L : StarSubalgebra ℂ Op}
-    {A : Op} {D : H →L⋆[ℂ] H}
-    (one : ∀ a : Op, a ∈ L → IsSelfAdjoint a → D (a Ω) = A (a Ω)) :
-    ∀ a : Op, a ∈ L → D (a Ω) = A (star a Ω) := by
-  intro a ha
-  have h (x : selfAdjoint L) : D (L.subtype x Ω) = A (L.subtype x Ω) :=
-    one _ (Subtype.property _) (x.property.map L.subtype)
-  let y : L := ⟨a, ha⟩
-  have e := congrArg L.subtype (realPart_add_I_smul_imaginaryPart y)
-  rw [map_add, map_smul] at e
-  have sum : L.subtype (realPart y) + Complex.I • L.subtype (imaginaryPart y) = a := e
-  rw [← sum]
-  simp only [star_add, star_smul, ((realPart y).property.map L.subtype).star_eq,
-    ((imaginaryPart y).property.map L.subtype).star_eq, add_apply, smul_apply, map_add,
-    map_smulₛₗ, starRingEnd_apply, h, RingHom.id_apply]
+/-- On the orbit of any vector under `M`, the projection difference sends `a Ω`
+to the image of `a* Ω` under twice the identity minus the projection sum. -/
+public theorem projectionSub_apply_of_mem {a : Op} (ha : a ∈ M) :
+    (KΩ).projectionSub (a Ω) = (2 - (KΩ).projectionSum) (star a Ω) := by
+  refine apply_eq_apply_star_of_eq_on_selfAdjoint_orbit ?_ ha
+  intro c hc sc
+  have h : (KΩ).toSubmodule.starProjection (c Ω) = c Ω :=
+    Submodule.starProjection_eq_self_iff.mpr
+      (mem_selfAdjointOrbitClosure (M := M.toStarSubalgebra) hc sc)
+  rw [projectionSub_apply, sub_apply, projectionSum_apply, h, ContinuousLinearMap.ofNat_apply,
+    two_smul, add_sub_add_left_eq_sub]
+
+/-- On the commutant orbit of any vector, the projection difference sends `b Ω`
+to the image of `b* Ω` under the projection sum. -/
+public theorem projectionSub_apply_of_mem_commutant {b : Op} (hb : b ∈ M.commutant) :
+    (KΩ).projectionSub (b Ω) = (KΩ).projectionSum (star b Ω) := by
+  refine apply_eq_apply_star_of_eq_on_selfAdjoint_orbit ?_ hb
+  intro c hc sc
+  rw [projectionSub_apply, projectionSum_apply, starProjection_mulI_apply_commutant hc sc,
+    add_zero, sub_zero]
 
 /-- On a lifted commutant vector the two projection sums appear on either side of `x`. -/
 private theorem lifted_product {x a b : Op} (hx : x ∈ M) (sx : IsSelfAdjoint x)
     (ha : a ∈ M) (hb : b ∈ M.commutant) (ea : (KΩ).projectionSub (star b Ω) = star a Ω) :
     (KΩ).projectionSub (a (x Ω)) = (2 - (KΩ).projectionSum) (x ((KΩ).projectionSum (b Ω))) := by
-  have hm : ∀ a : Op, a ∈ M →
-      (KΩ).projectionSub (a Ω) = (2 - (KΩ).projectionSum) (star a Ω) := by
-    apply eq_star_on_orbit (L := M.toStarSubalgebra)
-    intro c hc sc
-    have h : (KΩ).toSubmodule.starProjection (c Ω) = c Ω :=
-      Submodule.starProjection_eq_self_iff.mpr
-        (mem_selfAdjointOrbitClosure (M := M.toStarSubalgebra) hc sc)
-    rw [projectionSub_apply, sub_apply, projectionSum_apply, h, ContinuousLinearMap.ofNat_apply,
-      two_smul, add_sub_add_left_eq_sub]
-  have hc : ∀ c : Op, c ∈ M.commutant →
-      (KΩ).projectionSub (c Ω) = (KΩ).projectionSum (star c Ω) := by
-    apply eq_star_on_orbit (L := M.commutant.toStarSubalgebra)
-    intro c hc sc
-    rw [projectionSub_apply, projectionSum_apply, starProjection_mulI_apply_commutant hc sc,
-      add_zero, sub_zero]
-  rw [← mul_apply_eq_comp, hm _ (mul_mem ha hx), star_mul, sx.star_eq, mul_apply_eq_comp]
-  rw [← ea, hc _ (star_mem hb), star_star]
+  rw [← mul_apply_eq_comp, projectionSub_apply_of_mem (mul_mem ha hx), star_mul, sx.star_eq,
+    mul_apply_eq_comp, ← ea, projectionSub_apply_of_mem_commutant (star_mem hb), star_star]
 
 private theorem IsSeparating.projection_relation_of_isSelfAdjoint (hs : M.IsSeparating Ω)
     {b : Op} (hb : b ∈ M.commutant) (sb : IsSelfAdjoint b) (z : ℂ) (hz : 0 < z.re) :
@@ -179,7 +171,7 @@ private theorem IsSeparating.projection_relation_of_isSelfAdjoint (hs : M.IsSepa
   let R := (KΩ).projectionSum
   let D := (KΩ).projectionSub
   have hD (v w : H) : inner ℂ (D v) w = inner ℂ (D w) v := by
-    rw [← inner_conj_symm (𝕜 := ℂ) (D v) w, (KΩ).inner_projectionSub w v, inner_conj_symm]
+    rw [← inner_conj_symm (𝕜 := ℂ) (D v) w, (KΩ).inner_projectionSub_comm w v, inner_conj_symm]
   have hR := (KΩ).projectionSum_nonneg.isSelfAdjoint
   have hS : IsSelfAdjoint (2 - R) := (IsSelfAdjoint.ofNat 2).sub hR
   have dense : DenseRange (fun y : M.commutant => y.val Ω) :=
@@ -191,10 +183,10 @@ private theorem IsSeparating.projection_relation_of_isSelfAdjoint (hs : M.IsSepa
   obtain ⟨t, ht, et, et'⟩ := M.exists_projectionSub_apply_eq_of_mem_commutant Ω j.val j.property
   -- Transfer the two lifted vectors across the pairing before applying the product identity.
   have e := form y hy t ht
-  rw [← ey, ← et, hD _ (t (x Ω)), (KΩ).inner_projectionSub (y (x Ω))] at e
+  rw [← ey, ← et, hD _ (t (x Ω)), (KΩ).inner_projectionSub_comm (y (x Ω))] at e
   rw [lifted_product hx sx ht j.property et', lifted_product hx sx hy i.property ey'] at e
   rw [hS.isSymmetric.apply_clm, sx.isSymmetric.apply_clm, hR.isSymmetric.apply_clm] at e
-  rw [(KΩ).inner_projectionSub, sb.isSymmetric.apply_clm, e]
+  rw [(KΩ).inner_projectionSub_comm, sb.isSymmetric.apply_clm, e]
   rw [inner_add_right, inner_smul_right, inner_smul_right, add_comm]
 
 private theorem IsSeparating.projection_relation_of_re_pos (hs : M.IsSeparating Ω)
@@ -211,21 +203,6 @@ private theorem IsSeparating.projection_relation_of_re_pos (hs : M.IsSeparating 
   rw [add_apply, smul_apply, map_add, map_smulₛₗ, starRingEnd_apply, ex, ey]
   simp only [add_apply, smul_apply, map_add, map_smul, smul_add]
   rw [smul_comm (star Complex.I) z, smul_comm (star Complex.I) (star z), add_add_add_comm]
-
-private theorem projection_relation_eq_zero {z : ℂ} (hz : z.re ≠ 0) (v : H)
-    (h : z • (2 - (KΩ).projectionSum) v + star z • (KΩ).projectionSum v = 0) : v = 0 := by
-  have him : (inner ℂ v ((KΩ).projectionSum v)).im = 0 :=
-    (KΩ).projectionSum_nonneg.isSelfAdjoint.isSymmetric.im_inner_self_apply v
-  have hi : (inner ℂ v v).im = 0 := inner_self_im (𝕜 := ℂ) v
-  -- The real part of the coefficient is twice the real part of z times the squared norm.
-  have e := congrArg (fun w => (inner ℂ v w).re) h
-  simp only [sub_apply, ContinuousLinearMap.ofNat_apply, two_smul, inner_add_right,
-    inner_sub_right, inner_smul_right, Complex.add_re, Complex.mul_re, Complex.sub_re,
-    Complex.sub_im, Complex.add_im, Complex.star_def, Complex.conj_re, him, hi, inner_zero_right,
-    Complex.zero_re] at e
-  apply (inner_self_eq_zero (𝕜 := ℂ)).mp
-  refine Complex.ext ?_ hi
-  exact (mul_eq_zero.mp (show z.re * (inner ℂ v v).re = 0 by linarith)).resolve_left hz
 
 /-- For a separating vector and a parameter off the imaginary axis, every commutant
 element determines a unique solution in the algebra to the bounded projection relation.
@@ -254,9 +231,7 @@ public theorem IsSeparating.existsUnique_projection_relation (hs : M.IsSeparatin
     rw [sub_apply, ContinuousLinearMap.ofNat_apply, two_smul, hr, add_sub_cancel_right]
   have eq := (f Ω).symm.trans (e Ω)
   rw [hr, hS] at eq
-  apply sub_eq_zero.mp
-  apply projection_relation_eq_zero (M := M) (Ω := Ω) hz
-  simp only [map_sub, smul_sub, ← add_sub_add_comm, sub_eq_zero]
-  exact eq
+  apply L.injective_smul_two_sub_projectionSum_add_star_smul hz
+  simpa only [add_apply, smul_apply] using eq
 
 end VonNeumannAlgebra

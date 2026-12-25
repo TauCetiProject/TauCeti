@@ -113,7 +113,7 @@ theorem projectionSub_apply (x : H) :
 
 /-- Pairing with the projection difference gives a symmetric form, conjugate-linear in
 each variable. -/
-theorem inner_projectionSub (x y : H) :
+theorem inner_projectionSub_comm (x y : H) :
     inner ℂ x (K.projectionSub y) = inner ℂ y (K.projectionSub x) := by
   have re (v w : H) :
       (inner ℂ v (K.projectionSub w)).re = (inner ℂ w (K.projectionSub v)).re := by
@@ -203,6 +203,25 @@ theorem injective_two_sub_projectionSum (hs : K ⊓ K.mulI = ⊥) :
     Function.Injective ⇑(2 - K.projectionSum) := by
   rw [← projectionSum_orthogonal, injective_projectionSum_iff, mulI_orthogonal,
     orthogonal_orthogonal_eq, orthogonal_orthogonal_eq, hs]
+
+/-- For `R` the projection sum, `z (2 - R) + conj(z) R` is injective whenever
+`z` lies off the imaginary axis. -/
+theorem injective_smul_two_sub_projectionSum_add_star_smul {z : ℂ} (hz : z.re ≠ 0) :
+    Function.Injective ⇑(z • (2 - K.projectionSum) + star z • K.projectionSum) := by
+  refine (injective_iff_map_eq_zero _).mpr fun v h => ?_
+  have him : (inner ℂ v (K.projectionSum v)).im = 0 :=
+    (ContinuousLinearMap.nonneg_iff_isPositive.mp K.projectionSum_nonneg).isSymmetric
+      |>.im_inner_self_apply v
+  have hi : (inner ℂ v v).im = 0 := inner_self_im (𝕜 := ℂ) v
+  -- The real part of the coefficient is twice the real part of z times the squared norm.
+  have e := congrArg (fun w => (inner ℂ v w).re) h
+  simp only [add_apply, smul_apply, sub_apply, ContinuousLinearMap.ofNat_apply, two_smul,
+    inner_add_right, inner_sub_right, inner_smul_right, Complex.add_re, Complex.mul_re,
+    Complex.sub_re, Complex.sub_im, Complex.add_im, Complex.star_def, Complex.conj_re, him, hi,
+    inner_zero_right, Complex.zero_re] at e
+  apply (inner_self_eq_zero (𝕜 := ℂ)).mp
+  refine Complex.ext ?_ hi
+  exact (mul_eq_zero.mp (show z.re * (inner ℂ v v).re = 0 by linarith)).resolve_left hz
 
 /-- The projection sum fixes every vector common to `K` and its symplectic complement. -/
 theorem projectionSum_eq_self_of_mem_symplComp {x : H} (hx : x ∈ K) (hy : x ∈ K.symplComp) :

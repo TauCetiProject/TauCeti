@@ -58,6 +58,19 @@ theorem imaginaryPart_mem {M : VonNeumannAlgebra H} {x : H →L[ℂ] H} (hx : x 
   rw [imaginaryPart_apply_coe, ← Complex.coe_smul]
   exact SMulMemClass.smul_mem _ (SMulMemClass.smul_mem _ (sub_mem hx (star_mem hx)))
 
+/-- If a conjugate-linear map `D` and a linear map `A` agree on the self-adjoint orbit
+of `Ω` under `M`, then `D (a Ω) = A (a* Ω)` on the full orbit. -/
+theorem apply_eq_apply_star_of_eq_on_selfAdjoint_orbit
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {M : VonNeumannAlgebra H} {Ω : H} {D : H →L⋆[ℂ] E} {A : H →L[ℂ] E}
+    (h : ∀ b ∈ M, IsSelfAdjoint b → D (b Ω) = A (b Ω))
+    {a : H →L[ℂ] H} (ha : a ∈ M) : D (a Ω) = A (star a Ω) := by
+  rw [← realPart_add_I_smul_imaginaryPart a]
+  simp only [star_add, star_smul, (realPart a).property.star_eq,
+    (imaginaryPart a).property.star_eq, add_apply, smul_apply, map_add, map_smulₛₗ,
+    starRingEnd_apply, RingHom.id_apply, h _ (realPart_mem ha) (realPart a).property,
+    h _ (imaginaryPart_mem ha) (imaginaryPart a).property]
+
 /-- A concrete von Neumann algebra is closed in the operator norm topology. -/
 instance isClosed (M : VonNeumannAlgebra H) : IsClosed (M : Set (H →L[ℂ] H)) := by
   rw [← M.centralizer_centralizer]
