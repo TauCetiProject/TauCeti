@@ -47,9 +47,10 @@ universe u v
 namespace TauCeti
 
 namespace TopCat
-
-/-- Fibrewise weak equivalences induce an isomorphism for filtrations by preimages of
-arbitrary subsets of the base. Only fibres over points in those subsets need to be tested. -/
+/-- Let `f` be a map over `B` between Serre fibrations `p` and `p'`, with increasing filtrations
+`X q = p⁻¹(S q)` and `X' q = p'⁻¹(S q)`. If `f` is a weak homotopy equivalence on the fibre over
+every point of every `S q`, it induces an isomorphism of the spectral sequences of the filtered
+singular chains with coefficients in any module `N`. -/
 theorem isIso_filteredSpaceSpectralSequenceMap_preimage {E E' B : _root_.TopCat.{u}}
     {p : E ⟶ B} {p' : E' ⟶ B} (hp : serreFibrations p) (hp' : serreFibrations p')
     {f : E ⟶ E'} (hf : f ≫ p' = p) {S : ℤ → Set B}

@@ -87,14 +87,14 @@ Serre fibration over a base with no homotopy.
   over an `n`-connected or weakly equivalent inclusion of subspaces.
 * `TauCeti.TopCat.isWeakHomotopyEquivalence_pullbackFiberι`: the fibre inclusions into a base
   change of a Serre fibration to a contractible space.
+* `TauCeti.TopCat.isWeakHomotopyEquivalence_preimageMap_iff`: a map over `B` between Serre
+  fibrations is a weak homotopy equivalence on the preimages of `S` if and only if it is one
+  on every fibre over a point of `S`.
 
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Section 4.2, the long exact sequence of a fibration.
 * G. W. Whitehead, *Elements of Homotopy Theory*, GTM 61, Springer, 1978, Chapter IV.8.
-
-The restriction criterion `TauCeti.TopCat.isWeakHomotopyEquivalence_preimageMap_iff` tests a
-map over a subset of the base on the fibres over its points.
 -/
 
 public section
