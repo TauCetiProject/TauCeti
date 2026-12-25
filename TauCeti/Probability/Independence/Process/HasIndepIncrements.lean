@@ -34,7 +34,8 @@ The extension from finite vectors uses Mathlib's `IndepFun.process_indepFun`; eq
 path laws uses `HasIndepIncrements.identDistrib_finset` and
 `identDistrib_iff_forall_finset_map_restrict_eq`. When subtraction on the state space is jointly
 measurable, having independent increments is a property of the path law
-(`HasIndepIncrements.of_identDistrib`). `HasIndepIncrements.shift` preserves
+(`HasIndepIncrements.of_identDistrib`). It is unchanged when the values at each time are modified on
+a null set (`HasIndepIncrements.congr`). `HasIndepIncrements.shift` preserves
 independent increments, and so do
 monotone and antitone changes of time (`HasIndepIncrements.comp_monotone`,
 `HasIndepIncrements.comp_antitone`; the latter reverses time, as in the duality of a Lévy process
@@ -65,6 +66,13 @@ theorem HasIndepIncrements.isProbabilityMeasure {T Ω E : Type*} [Preorder T] [N
     [MeasurableSpace Ω] [MeasurableSpace E] [Sub E] {P : Measure Ω} {X : T → Ω → E}
     (hX : HasIndepIncrements X P) : IsProbabilityMeasure P :=
   (hX 0 (fun _ ↦ Classical.arbitrary T) monotone_const).isProbabilityMeasure
+
+/-- **Modifications.** A process that agrees almost surely at every time with a process with
+independent increments has independent increments. No measurability is assumed. -/
+theorem HasIndepIncrements.congr {T Ω E : Type*} [Preorder T] [MeasurableSpace Ω]
+    [MeasurableSpace E] [Sub E] {P : Measure Ω} {X Y : T → Ω → E} (hX : HasIndepIncrements X P)
+    (h : ∀ t, X t =ᵐ[P] Y t) : HasIndepIncrements Y P :=
+  fun n t ht ↦ (hX n t ht).congr fun i ↦ (h (t i.succ)).sub (h (t i.castSucc))
 
 /-- **Independent increments are a property of the path law**, when subtraction on the state space
 is jointly measurable: a process with the path law of a process with independent increments then has
