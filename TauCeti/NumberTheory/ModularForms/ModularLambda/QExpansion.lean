@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.ModularLambda.Basic
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Coordinate
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
+import TauCeti.NumberTheory.ModularForms.ModularLambda.Theta
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 import TauCeti.RingTheory.MvPowerSeries.Inverse
 
@@ -22,8 +23,8 @@ complex image of the integral formal coordinate.
 
 The function `1 - λ` has the expansion `(E(q)² E(q⁴) / E(q²)³)⁸`, from its product formula
 (`TauCeti.ModularForm.one_sub_modularLambda_eq_tprod_div_tprod`). Comparing the two expansions of
-`1 - λ` near `q = 0` gives the identity `1 - 16 x = (E(q)² E(q⁴) / E(q²)³)⁸` of integral power
-series, where `x = λ / 16` is the integral formal coordinate
+`1 - λ` gives the identity `1 - 16 x = (E(q)² E(q⁴) / E(q²)³)⁸` of integral power series, where
+`x = λ / 16` is the integral formal coordinate
 (`TauCeti.ModularForm.one_sub_sixteen_mul_modularLambdaCoordinate`). Also `λ (1 - λ) / 16` has the
 integral expansion `x (1 - 16 x)`.
 
@@ -46,7 +47,7 @@ integral expansion `x (1 - 16 x)`.
 
 public noncomputable section
 
-open Complex Topology PowerSeries
+open Complex PowerSeries
 open scoped UpperHalfPlane
 
 namespace TauCeti.ModularForm
@@ -178,23 +179,6 @@ private theorem one_sub_modularLambda_eq_oneSubLambdaEuler (τ : ℍ) :
   simp only [Periodic.exp_pi_mul_I_mul_eq_qParam_two, oneSubLambdaEuler,
     Pi.mul_apply, Pi.pow_apply, Pi.inv_apply]
 
-/-- Near the origin, the Euler product for `1 - λ` is `1 - 16 (λ / 16)`, both being cusp
-functions of `1 - λ`. -/
-private theorem oneSubLambdaEuler_eventuallyEq :
-    oneSubLambdaEuler =ᶠ[𝓝 0] (fun _ : ℂ ↦ (1 : ℂ)) - (16 : ℂ) • normalizedLambdaEuler := by
-  have hfun : (fun τ : ℍ ↦ oneSubLambdaEuler (Function.Periodic.qParam 2 τ)) =
-      fun τ : ℍ ↦ ((fun _ : ℂ ↦ (1 : ℂ)) - (16 : ℂ) • normalizedLambdaEuler)
-        (Function.Periodic.qParam 2 τ) := by
-    funext τ
-    rw [← one_sub_modularLambda_eq_oneSubLambdaEuler, Pi.sub_apply, Pi.smul_apply,
-      ← modularLambda_div_sixteen_eq_normalizedLambdaEuler, smul_eq_mul]
-    ring
-  refine (TauCeti.UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq (h := 2) (by norm_num)
-    analyticAt_oneSubLambdaEuler.continuousAt).symm.trans ?_
-  rw [hfun]
-  exact TauCeti.UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq (by norm_num)
-    analyticAt_one_sub_sixteen_smul_normalizedLambdaEuler.continuousAt
-
 /-- **The integral product formula for `1 - λ`**: the series `1 - 16 x`, where `x = λ / 16` is
 the integral formal coordinate, is `(E(q)² E(q⁴) / E(q²)³)⁸` in `ℤ⟦q⟧`. -/
 theorem one_sub_sixteen_mul_modularLambdaCoordinate :
@@ -202,8 +186,19 @@ theorem one_sub_sixteen_mul_modularLambdaCoordinate :
       ((pentagonalSeries ℤ) ^ 2 * (pentagonalSeries ℤ).expand 4 (by decide) *
         ((pentagonalSeries ℤ).expand 2 two_ne_zero).invOfUnit 1 ^ 3) ^ 8 := by
   apply PowerSeries.map_injective (Int.castRingHom ℂ) Int.cast_injective
-  have key := taylorSeries_congr oneSubLambdaEuler_eventuallyEq
-  rw [taylorSeries_one_sub_sixteen_smul_normalizedLambdaEuler] at key
+  -- `1 - λ` is both `oneSubLambdaEuler` and `1 - 16 (λ / 16)` at the parameter `q`
+  have hfun : (fun τ : ℍ ↦ oneSubLambdaEuler (Function.Periodic.qParam 2 τ)) =
+      fun τ : ℍ ↦ ((fun _ : ℂ ↦ (1 : ℂ)) - (16 : ℂ) • normalizedLambdaEuler)
+        (Function.Periodic.qParam 2 τ) := by
+    funext τ
+    rw [← one_sub_modularLambda_eq_oneSubLambdaEuler, Pi.sub_apply, Pi.smul_apply,
+      ← modularLambda_div_sixteen_eq_normalizedLambdaEuler, smul_eq_mul]
+    ring
+  have key := congrArg (UpperHalfPlane.qExpansion 2) hfun
+  rw [TauCeti.UpperHalfPlane.qExpansion_comp_qParam two_pos analyticAt_oneSubLambdaEuler,
+    TauCeti.UpperHalfPlane.qExpansion_comp_qParam two_pos
+      analyticAt_one_sub_sixteen_smul_normalizedLambdaEuler,
+    taylorSeries_one_sub_sixteen_smul_normalizedLambdaEuler] at key
   simp (disch := first | assumption | decide | prove_lambda_euler_analytic | (simp; done)) only
     [oneSubLambdaEuler, taylorSeries_mul, taylorSeries_pow, taylorSeries_inv,
       taylorSeries_eulerFunction, taylorSeries_eulerFunction_comp_pow] at key
