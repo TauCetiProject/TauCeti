@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Variational.PolynomialJet.FieldEvaluation
 public import TauCeti.Geometry.Variational.PolynomialJet.NoetherFirst
-import Mathlib.Algebra.FiniteSupport.Basic
+import Mathlib.LinearAlgebra.BilinearMap
 import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
@@ -82,12 +82,40 @@ theorem euler_of_mem_stage_one [CommRing R] (a : α) {L : PolynomialJet R ι α}
     (fun I y ↦ (-1 : R) ^ I.degree • iteratedTotalDeriv I y) (by simp)]
   simp [Finset.sum_neg_distrib, sub_eq_add_neg]
 
-/-- The boundary term `Θⁱ = ∑ₐ Qᵃ ∂L/∂uᵃᵢ` of the first variation of a first-order
-Lagrangian along a characteristic `Q`. -/
-def firstOrderBoundaryTerm [CommSemiring R] (L : PolynomialJet R ι α)
-    (Q : α → PolynomialJet R ι α) : ι →₀ PolynomialJet R ι α :=
-  Finsupp.equivFunOnFinite.symm fun i ↦
-    ∑ᶠ a, Q a * pderiv (Sum.inr (a, Finsupp.single i 1)) L
+omit [Fintype ι] in
+/-- The boundary pairing has finite support in the field index at any fixed jet index. -/
+theorem hasFiniteSupport_mul_pderiv_field [CommSemiring R] (Q : α → PolynomialJet R ι α)
+    (L : PolynomialJet R ι α) (I : ι →₀ ℕ) :
+    Function.HasFiniteSupport fun a ↦ Q a * pderiv (Sum.inr (a, I)) L :=
+  hasFiniteSupport_pderiv (e := fun a ↦ Sum.inr (a, I))
+    (by intro a b h; simpa using h) L (fun a x ↦ Q a * x) (by simp)
+
+/-- The first-order boundary term `Θⁱ = ∑ₐ Qᵃ ∂L/∂uᵃᵢ` as a bilinear map of the density
+and the characteristic. The sum has finite support even for an infinite family of fields. -/
+def firstOrderBoundaryTerm [CommSemiring R] :
+    PolynomialJet R ι α →ₗ[R] (α → PolynomialJet R ι α) →ₗ[R] ι →₀ PolynomialJet R ι α :=
+  LinearMap.mk₂ R (fun L Q ↦ Finsupp.equivFunOnFinite.symm fun i ↦
+    ∑ᶠ a, Q a * pderiv (Sum.inr (a, Finsupp.single i 1)) L)
+    (fun L K Q ↦ by
+      ext1 i
+      simp only [Finsupp.coe_equivFunOnFinite_symm, add_apply, map_add, mul_add]
+      exact finsum_add_distrib (hasFiniteSupport_mul_pderiv_field Q L _)
+        (hasFiniteSupport_mul_pderiv_field Q K _))
+    (fun c L Q ↦ by
+      ext1 i
+      simp only [Finsupp.coe_equivFunOnFinite_symm, smul_apply, Derivation.map_smul,
+        mul_smul_comm]
+      exact (smul_finsum' c (hasFiniteSupport_mul_pderiv_field Q L _)).symm)
+    (fun L Q P ↦ by
+      ext1 i
+      simp only [Finsupp.coe_equivFunOnFinite_symm, add_apply, Pi.add_apply, add_mul]
+      exact finsum_add_distrib (hasFiniteSupport_mul_pderiv_field Q L _)
+        (hasFiniteSupport_mul_pderiv_field P L _))
+    (fun c L Q ↦ by
+      ext1 i
+      simp only [Finsupp.coe_equivFunOnFinite_symm, smul_apply, Pi.smul_apply,
+        smul_mul_assoc]
+      exact (smul_finsum' c (hasFiniteSupport_mul_pderiv_field Q L _)).symm)
 
 @[simp]
 theorem firstOrderBoundaryTerm_apply [CommSemiring R] (L : PolynomialJet R ι α)
@@ -98,18 +126,6 @@ theorem firstOrderBoundaryTerm_apply [CommSemiring R] (L : PolynomialJet R ι α
 
 variable [CommRing R]
 
-/-- The field labels with nonzero Euler pairing occur in the finite set of variables of `L`. -/
-private theorem hasFiniteSupport_mul_euler (Q : α → PolynomialJet R ι α)
-    (L : PolynomialJet R ι α) :
-    Function.HasFiniteSupport fun a ↦ Q a * euler a L := by
-  have hfin := hasFiniteSupport_pderiv Sum.inr_injective L (fun _ x ↦ x) (by simp)
-  refine (hfin.image Prod.fst).subset fun a ha ↦ ?_
-  by_contra h
-  have hz (I : ι →₀ ℕ) : pderiv (Sum.inr (a, I)) L = 0 := by
-    by_contra hn
-    exact h ⟨(a, I), hn, rfl⟩
-  exact ha (by simp [euler_apply, hz])
-
 /-- **First variation with an explicit boundary term.** The evolutionary derivative
 of a first-order Lagrangian is the Euler pairing plus the divergence of `Θ`. -/
 theorem evolutionaryDeriv_of_mem_stage_one (Q : α → PolynomialJet R ι α)
@@ -118,10 +134,7 @@ theorem evolutionaryDeriv_of_mem_stage_one (Q : α → PolynomialJet R ι α)
       ∑ᶠ a, Q a * euler a L + totalDivergence R ι α (firstOrderBoundaryTerm L Q) := by
   have hfin := hasFiniteSupport_pderiv Sum.inr_injective L
     (fun aI x ↦ x * iteratedTotalDeriv aI.2 (Q aI.1)) (by simp)
-  have hQ (i : ι) : Function.HasFiniteSupport fun a ↦
-      Q a * pderiv (Sum.inr (a, Finsupp.single i 1)) L :=
-    hasFiniteSupport_pderiv (e := fun a ↦ Sum.inr (a, Finsupp.single i 1))
-      (by intro a b h; simpa using h) L (fun a x ↦ Q a * x) (by simp)
+  have hQ (i : ι) := hasFiniteSupport_mul_pderiv_field Q L (Finsupp.single i 1)
   have hD (i : ι) := (hQ i).fun_comp (map_zero (totalDeriv i))
   have hdiv : totalDivergence R ι α (firstOrderBoundaryTerm L Q) =
       ∑ᶠ a, ∑ i, totalDeriv i (Q a * pderiv (Sum.inr (a, Finsupp.single i 1)) L) := by
@@ -137,17 +150,26 @@ theorem evolutionaryDeriv_of_mem_stage_one (Q : α → PolynomialJet R ι α)
     Finset.mul_sum]
   ring
 
-/-- The `j`-th column of the canonical stress tensor of a first-order density,
-`Tⁱⱼ = ∑ₐ (∂L/∂uᵃᵢ) uᵃⱼ - δⁱⱼ L`. -/
-def canonicalStress (L : PolynomialJet R ι α) (j : ι) : ι →₀ PolynomialJet R ι α :=
-  firstOrderBoundaryTerm L (fun a ↦ X (Sum.inr (a, Finsupp.single j 1))) -
-    Finsupp.single j L
+/-- The canonical stress tensor as a linear map of the density. The `j`-th column has
+entries `Tⁱⱼ = ∑ₐ (∂L/∂uᵃᵢ) uᵃⱼ - δⁱⱼ L`. -/
+def canonicalStress : PolynomialJet R ι α →ₗ[R] ι → ι →₀ PolynomialJet R ι α :=
+  LinearMap.pi fun j ↦
+    firstOrderBoundaryTerm.flip (fun a ↦ X (Sum.inr (a, Finsupp.single j 1))) -
+      Finsupp.lsingle j
+
+/-- The canonical stress column is the boundary term for the characteristic `uᵃⱼ`
+minus the density in direction `j`. -/
+theorem canonicalStress_eq_sub (L : PolynomialJet R ι α) (j : ι) :
+    canonicalStress L j =
+      firstOrderBoundaryTerm L (fun a ↦ X (Sum.inr (a, Finsupp.single j 1))) -
+        Finsupp.single j L :=
+  (rfl)
 
 theorem canonicalStress_apply [DecidableEq ι] (L : PolynomialJet R ι α) (j i : ι) :
     canonicalStress L j i =
       (∑ᶠ a, X (Sum.inr (a, Finsupp.single j 1)) *
         pderiv (Sum.inr (a, Finsupp.single i 1)) L) - if i = j then L else 0 := by
-  rw [canonicalStress, sub_apply, firstOrderBoundaryTerm_apply, Finsupp.single_apply]
+  rw [canonicalStress_eq_sub, sub_apply, firstOrderBoundaryTerm_apply, Finsupp.single_apply]
 
 /-- **Local energy–momentum balance.** For a first-order density the divergence of
 column `j` equals `-∑ₐ uᵃⱼ Eₐ(L) - ∂L/∂xʲ`. The last partial derivative is explicit base
@@ -160,13 +182,13 @@ theorem totalDivergence_canonicalStress (j : ι) {L : PolynomialJet R ι α}
   have h := prolongation_apply (Finsupp.single j 1) (0 : α → PolynomialJet R ι α) L
   have hΘ : firstOrderBoundaryTerm L (characteristic (Finsupp.single j 1) 0) =
       -firstOrderBoundaryTerm L (fun a ↦ X (Sum.inr (a, Finsupp.single j 1))) := by
-    ext1 i
-    simp [finsum_neg_distrib]
+    rw [← map_neg]
+    exact congrArg (firstOrderBoundaryTerm L) (funext (characteristic_single_one_zero j))
   rw [prolongation_single_one_zero, evolutionaryDeriv_of_mem_stage_one _ hL, hΘ] at h
   simp only [characteristic_single_one_zero, neg_mul, finsum_neg_distrib, map_neg,
     Finsupp.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
     ite_true] at h
-  rw [canonicalStress, map_sub, totalDivergence_single, h]
+  rw [canonicalStress_eq_sub, map_sub, totalDivergence_single, h]
   abel
 
 /-- The divergence of the canonical stress along a field, in coordinates dual to a
