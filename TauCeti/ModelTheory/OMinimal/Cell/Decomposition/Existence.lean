@@ -583,7 +583,8 @@ private theorem fiber_subset_or_disjoint {C : Set (Fin n → R)} {k : ℕ}
 
 omit [Nonempty R] [NoMinOrder R] [NoMaxOrder R] in
 /-- If a stack over `C` passes through the frontiers of the fibres of a definable set `A` over the
-points of `C`, then a cell of the stack that meets `A` over each point of `C` is contained in `A`. -/
+points of `C`, then a cell of the stack that meets `A` over each point of `C` is contained in
+`A`. -/
 private theorem subset_of_forall_inter_nonempty {C : Set (Fin n → R)} {k : ℕ}
     {θ : Fin k → (Fin n → R) → R} {E : Set (Fin (n + 1) → R)}
     (hE : E ∈ stackCells C fun i => C.domRestrict (θ i)) {A : Set (Fin (n + 1) → R)}
