@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.NonlinearRemainder
+public import TauCeti.Analysis.Calculus.FDeriv.NonlinearRemainder
 public import TauCeti.Analysis.ODE.CenterEquation.LpSection
 public import TauCeti.Analysis.ODE.CenterEquation.SobolevSection
 
