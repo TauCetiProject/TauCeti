@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import TauCeti.Algebra.Homology.Ext.FiniteLerayHirsch
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.UliftCoeff
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 public import TauCeti.CategoryTheory.Subfunctor.Annihilator
 public import TauCeti.CategoryTheory.Subfunctor.Pullback
@@ -16,6 +17,7 @@ import Mathlib.Algebra.Category.Grp.EpiMono
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 import TauCeti.Algebra.Category.Grp.Preadditive
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Dense
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Excision
 
 /-!
 # Zariski excision for functor cohomology and the finite Leray–Hirsch property
@@ -44,6 +46,11 @@ We prove that for every coefficient functor `F` with Zariski descent
   same-class locus `CategoryTheory.Subfunctor.sameClassLocus u U` on the fibre pair
   `fiberPairFunctor u` are Zariski-locally everything, then the induced map
   `ℤ[E] / ℤ[u⁻¹ U] ⟶ ℤ[Y] / ℤ[U]` is an `Ext`-equivalence for `F`.
+* `CategoryTheory.isExtEquivFor_uliftCoeff_whiskerLeft_relativeFreeMap`: the same for the map
+  restricted along a functor `G : C ⥤ C'` and with coefficients raised to the universe of `C`
+  (`CategoryTheory.Functor.uliftCoeff`), when the raised coefficients have Zariski descent along
+  `G ⋙ ι`. This is the form used for functors on a large index category such as Hodge pairs, whose
+  natural coefficients and presheaves live one universe too low.
 * `CategoryTheory.Abelian.TotalExt.isFiniteLerayHirsch_relFree_iff_of_isZariskiLocallyTop`:
   excision for `IsFiniteLerayHirsch` along a Zariski-locally bijective map of pairs.
 
@@ -341,6 +348,60 @@ theorem isExtEquivFor_relFreeMap_of_isZariskiLocallyTop (ι : C ⥤ CommRingCat.
   isExtEquivFor_of_isZariskiLocallyZero ι hF (Subfunctor.relFreeMap u U)
     (isZariskiLocallyZero_kernel_relFreeMap ι u U hinj)
     (isZariskiLocallyZero_cokernel_relFreeMap ι u U hsurj)
+
+/-- **Excision with raised coefficients.** Let `G : C ⥤ C'` be a functor, `ι` a functor from `C'`
+to commutative rings, and `F` a coefficient functor on `C` whose raise to the universe of `C` has
+Zariski descent along `G ⋙ ι`. Let `p : V' ⟶ V` be a map of functors on `C'` and `U` a subfunctor
+of `V` such that `range p ⊔ U` and `sameClassLocus p U` are Zariski-locally everything. Then
+`ℤ[V'] / ℤ[p⁻¹ U] ⟶ ℤ[V] / ℤ[U]`, restricted along `G` and with raised coefficients, is an
+`Ext`-equivalence for the raised `F`. -/
+theorem isExtEquivFor_uliftCoeff_whiskerLeft_relativeFreeMap {C' : Type u'} [Category.{v'} C']
+    (G : C ⥤ C') (ι : C' ⥤ CommRingCat.{w'}) [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
+    {F : C ⥤ AddCommGrpCat.{w}}
+    (hF : HasZariskiDescent.{t} (G ⋙ ι) ((Functor.uliftCoeff.{max u v} C).obj F))
+    {V' V : C' ⥤ Type w} (p : V' ⟶ V) (U : Subfunctor V)
+    (hsurj : (Subfunctor.range p ⊔ U).IsZariskiLocallyTop ι)
+    (hinj : (Subfunctor.sameClassLocus p U).IsZariskiLocallyTop ι) :
+    IsExtEquivFor.{t} ((Functor.uliftCoeff.{max u v} C).obj F)
+      ((Functor.uliftCoeff.{max u v} C).map (Functor.whiskerLeft G
+        ((U.preimage p).relativeFreeMap U p le_rfl))) := by
+  have hw := Subfunctor.whiskerLeft_relativeFreeMap_comp_whiskerLeftCokernelFreeIso_hom G
+    (U.preimage p) U p le_rfl
+  rw [← Iso.eq_comp_inv] at hw
+  rw [hw, Functor.map_comp, Functor.map_comp, (isExtEquivFor_of_isIso
+      ((Functor.uliftCoeff.{max u v} C).map (U.whiskerLeftCokernelFreeIso G).inv)).comp_iff_left,
+    (isExtEquivFor_of_isIso ((Functor.uliftCoeff.{max u v} C).map
+      ((U.preimage p).whiskerLeftCokernelFreeIso G).hom)).comp_iff_right,
+    Subfunctor.isExtEquivFor_uliftCoeff_map_relativeFreeMap_iff]
+  -- The raised restricted pair is `(pp⁻¹ UU, UU)`, for `pp` the raised restriction of `p`.
+  let pp := Functor.whiskerRight (Functor.whiskerLeft G p) uliftFunctor.{max u v}
+  let UU := (U.whiskerLeft G).ulift.{max u v}
+  have hsurj' : (Subfunctor.range pp ⊔ UU).IsZariskiLocallyTop (G ⋙ ι) := by
+    have h := (hsurj.whiskerLeft G).ulift.{max u v}
+    rwa [Subfunctor.whiskerLeft_sup, Subfunctor.whiskerLeft_range, Subfunctor.ulift_sup,
+      Subfunctor.ulift_range] at h
+  -- A pair of raised points with the same image under `pp` is a raised pair with the same image
+  -- under `p`, and membership in both same-class loci is read off from `mem_sameClassLocus_iff`.
+  have hinj' : (Subfunctor.sameClassLocus pp UU).IsZariskiLocallyTop (G ⋙ ι) :=
+      (Subfunctor.isZariskiLocallyTop_iff _ _).2 fun A q m hm ↦ by
+    obtain ⟨a, ha, h⟩ := (Subfunctor.isZariskiLocallyTop_iff _ _).1 hinj (G.obj A)
+      ⟨(q.val.1.down, q.val.2.down), congrArg ULift.down q.property⟩ m hm
+    refine ⟨a, ha, fun B f hf ↦ ?_⟩
+    have hq := (Subfunctor.mem_sameClassLocus_iff _ _ _).1 (h (G.obj B) (G.map f) hf)
+    exact (Subfunctor.mem_sameClassLocus_iff _ _ _).2 (hq.imp ULift.ext fun h ↦
+      ⟨(Subfunctor.mem_ulift_obj_iff _ _).2 ((Subfunctor.mem_whiskerLeft_obj_iff _ _ _).2 h.1),
+        (Subfunctor.mem_ulift_obj_iff _ _).2 ((Subfunctor.mem_whiskerLeft_obj_iff _ _ _).2 h.2)⟩)
+  have key := isExtEquivFor_relFreeMap_of_isZariskiLocallyTop (G ⋙ ι) hF pp UU hsurj' hinj'
+  rw [← Subfunctor.relativeFreeMap_preimage_eq_relFreeMap] at key
+  -- `key` is stated for `pp⁻¹ UU`, which occurs in the type of the map; transport it along `e`.
+  have e : ((U.preimage p).whiskerLeft G).ulift.{max u v} = UU.preimage pp := by
+    rw [Subfunctor.whiskerLeft_preimage, Subfunctor.ulift_preimage]
+  have key' : ∀ (U₁ : Subfunctor ((G ⋙ V') ⋙ uliftFunctor.{max u v})) (_ : U₁ = UU.preimage pp)
+      (h₁ : U₁ ≤ UU.preimage pp), IsExtEquivFor.{t} ((Functor.uliftCoeff.{max u v} C).obj F)
+        (U₁.relativeFreeMap UU pp h₁) := by
+    rintro _ rfl _
+    exact key
+  exact key' _ e _
 
 /-- **Excision for the finite Leray–Hirsch property along a Zariski-local isomorphism.** Along a
 functor `g : C' ⥤ C` and a morphism `α : M ⟶ N` whose kernel and cokernel are Zariski-locally zero
