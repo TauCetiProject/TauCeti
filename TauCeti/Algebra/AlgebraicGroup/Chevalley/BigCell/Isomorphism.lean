@@ -147,7 +147,7 @@ private theorem bigCellRootCoordinate_mem_range_of_map_eq_list_prod
   simp only [Function.comp_def, Units.coeHom_apply]
 
 /-- Every root coordinate of `U⁻ × T × U` is a regular function on the integral open. -/
-theorem bigCellRootCoordinate_mem_range_bigCellParametrization (γ : Fin t.numRoots) :
+private theorem bigCellRootCoordinate_mem_range_bigCellParametrization (γ : Fin t.numRoots) :
     t.bigCellRootCoordinate γ ∈ Set.range D.bigCellParametrization := by
   -- The universe only enters the discarded clause on specializations.
   obtain ⟨lₙ, lₚ, hlₙ, hmemₙ, hlₚ, hmemₚ, hgen, -⟩ :=
@@ -165,7 +165,7 @@ theorem bigCellRootCoordinate_mem_range_bigCellParametrization (γ : Fin t.numRo
       ((hmemₙ γ).mpr hγ)
 
 /-- Every torus coordinate of `U⁻ × T × U` is the image of a unit on the integral open. -/
-theorem exists_units_map_bigCellParametrization_eq (i : Fin t.rank) :
+private theorem exists_units_map_bigCellParametrization_eq (i : Fin t.rank) :
     ∃ τ : (D.BlockBigCellCoordinateAlgebra ρ)ˣ,
       Units.map (D.bigCellParametrization :
         D.BlockBigCellCoordinateAlgebra ρ →* t.BigCellCoordinateRing) τ =
