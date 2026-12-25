@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 public import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
 public import TauCeti.Probability.Process.SimpleProcess.Basic
+public import TauCeti.Probability.Process.Variation
 import TauCeti.MeasureTheory.Integral.Lebesgue.Variation
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Stieltjes.Variation
@@ -37,7 +38,7 @@ the bounds do not follow from the triangle inequality in the defining sum: they 
 intervals between consecutive endpoints of `V`, on which `V` is constant, and then added. They are
 stated for any measure `m` dominating the increments of `X`, and, when the path of `X` is
 right-continuous and has locally bounded variation, for the Stieltjes measure of its cumulative
-variation `|X| = variationOnFromTo (X · ω) univ ⊥`.
+variation `|X|`, which is the path of the variation process `TauCeti.variationProcess X ⊥`.
 
 ## Main statements
 
@@ -277,18 +278,19 @@ Stieltjes measure of its cumulative variation: for `u ≤ v`, the norm of `X v �
 the mass of `(u, v]`. -/
 private theorem eNorm_sub_le_stieltjesMeasureOfMono (hX : LocallyBoundedVariationOn (X · ω) univ)
     (hX_rc : IsRightContinuous (X · ω)) {u v : ι} (huv : u ≤ v) :
-    ‖X v ω - X u ω‖ₑ ≤ stieltjesMeasureOfMono (variationOnFromTo (X · ω) univ ⊥) (Ioc u v) := by
+    ‖X v ω - X u ω‖ₑ ≤ stieltjesMeasureOfMono (variationProcess X ⊥ · ω) (Ioc u v) := by
+  simp only [variationProcess_apply]
   rw [← eDist_eq_eNorm_sub, edist_comm]
   exact hX.edist_le_stieltjesMeasureOfMono_variationOnFromTo hX_rc ⊥ huv
 
 /-- For a right-continuous path of locally bounded variation with cumulative variation `|X|`, the
 variation of the elementary integral on `[s, t]` is at most `‖B‖ ∫_{(s, t]} ‖V‖ d|X|`. -/
-theorem eVariationOn_integral_le_lintegral_variationOnFromTo (V : SimpleProcess E 𝓕)
+theorem eVariationOn_integral_le_lintegral_variationProcess (V : SimpleProcess E 𝓕)
     (B : E →L[ℝ] F →L[ℝ] G) (hX : LocallyBoundedVariationOn (X · ω) univ)
     (hX_rc : IsRightContinuous (X · ω)) (s t : ι) :
     eVariationOn ((V ●[B] X) · ω) (Icc s t) ≤
       ‖B‖ₑ * ∫⁻ u in Ioc s t, ‖V u ω‖ₑ
-        ∂stieltjesMeasureOfMono (variationOnFromTo (X · ω) univ ⊥) :=
+        ∂stieltjesMeasureOfMono (variationProcess X ⊥ · ω) :=
   V.eVariationOn_integral_le_lintegral B fun _ _ _ huv _ ↦
     eNorm_sub_le_stieltjesMeasureOfMono hX hX_rc huv
 
@@ -297,13 +299,14 @@ elementary integral satisfies `‖(V ●[B] X) t‖² ≤ ‖B‖² |X|_t ∫_{(
 theorem eNorm_integral_sq_le (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F →L[ℝ] G)
     (hX : LocallyBoundedVariationOn (X · ω) univ) (hX_rc : IsRightContinuous (X · ω)) (t : ι) :
     ‖(V ●[B] X) t ω‖ₑ ^ 2 ≤
-      ‖B‖ₑ ^ 2 * ENNReal.ofReal (variationOnFromTo (X · ω) univ ⊥ t) *
+      ‖B‖ₑ ^ 2 * ENNReal.ofReal (variationProcess X ⊥ t ω) *
         ∫⁻ u in Ioc ⊥ t, ‖V u ω‖ₑ ^ 2
-          ∂stieltjesMeasureOfMono (variationOnFromTo (X · ω) univ ⊥) := by
+          ∂stieltjesMeasureOfMono (variationProcess X ⊥ · ω) := by
   have h := V.eNorm_integral_apply_sub_sq_le_lintegral B (bot_le (a := t)) fun _ _ _ huv _ ↦
     eNorm_sub_le_stieltjesMeasureOfMono hX hX_rc huv
-  rwa [hX.stieltjesMeasureOfMono_variationOnFromTo_Ioc hX_rc, variationOnFromTo.self, sub_zero,
-    integral_bot, Pi.zero_apply, sub_zero] at h
+  rwa [(hX.monotone_variationProcess ⊥).stieltjesMeasureOfMono_Ioc
+      (hX.isRightContinuous_variationProcess hX_rc ⊥), variationProcess_self, Pi.zero_apply,
+    sub_zero, integral_bot, Pi.zero_apply, sub_zero] at h
 
 /-- **The pathwise control inequality.** For a right-continuous path of locally bounded variation
 with cumulative variation `|X|`, and a time `τ`, possibly infinite,
@@ -314,13 +317,13 @@ theorem iSup_eNorm_integral_sq_le (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F 
     (τ : WithTop ι) :
     ⨆ (t : ι) (_ : (t : WithTop ι) < τ), ‖(V ●[B] X) t ω‖ₑ ^ 2 ≤
       ‖B‖ₑ ^ 2 * (⨆ (t : ι) (_ : (t : WithTop ι) < τ),
-        ENNReal.ofReal (variationOnFromTo (X · ω) univ ⊥ t)) *
+        ENNReal.ofReal (variationProcess X ⊥ t ω)) *
         ∫⁻ u in {u : ι | ⊥ < u ∧ (u : WithTop ι) < τ}, ‖V u ω‖ₑ ^ 2
-          ∂stieltjesMeasureOfMono (variationOnFromTo (X · ω) univ ⊥) := by
+          ∂stieltjesMeasureOfMono (variationProcess X ⊥ · ω) := by
   refine iSup₂_le fun t ht ↦ (V.eNorm_integral_sq_le B hX hX_rc t).trans ?_
   gcongr
   · exact le_iSup₂ (f := fun (t : ι) (_ : (t : WithTop ι) < τ) ↦
-      ENNReal.ofReal (variationOnFromTo (X · ω) univ ⊥ t)) t ht
+      ENNReal.ofReal (variationProcess X ⊥ t ω)) t ht
   · exact fun u hu ↦ ⟨hu.1, (WithTop.coe_le_coe.2 hu.2).trans_lt ht⟩
 
 end Variation
