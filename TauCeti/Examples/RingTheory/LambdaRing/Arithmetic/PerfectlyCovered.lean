@@ -26,13 +26,13 @@ namespace TauCeti.PerfectlyCoveredExamples
 
 open ArithmeticLambdaStructure DualNumber
 
-example : int.IsPerfectlyCovered := isPerfect_int.isPerfectlyCovered
+example : int.IsPerfectlyCovered := isPerfectlyCovered_int
 
 example : (toric Unit).IsPerfectlyCovered := isPerfectlyCovered_toric Unit
 
 -- A toric polynomial ring over a toric polynomial ring is perfectly covered.
 example : ((toric ℕ).mvPolynomial Unit).IsPerfectlyCovered := by
-  simpa using isPerfectlyCovered_toric ℕ
+  simp
 
 -- Flat algebras over `ℤ[T]` are torsion-free over `ℤ`.
 example (R : Type) [CommRing R] [Algebra (MvPolynomial Unit ℤ) R]

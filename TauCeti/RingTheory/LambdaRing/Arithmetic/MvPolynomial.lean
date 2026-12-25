@@ -137,6 +137,12 @@ theorem mvPolynomial_adams_X (n : ℕ+) (i : σ) :
 theorem mvPolynomial_int : int.mvPolynomial σ = toric σ :=
   ext_of_adams fun p _ ↦ MvPolynomial.ringHom_ext (fun a ↦ by simp) fun i ↦ by simp
 
+/-- The coaction of the toric `Λ`-structure on `ℤ[X_i : i ∈ σ]` sends every variable to its
+Teichmüller representative. -/
+@[simp]
+theorem toric_coaction_X (i : σ) : (toric σ).coaction (X i) = teichmuller ⊤ (X i) :=
+  mvPolynomial_int (σ := σ) ▸ int.mvPolynomial_coaction_X i
+
 variable (σ) in
 /-- The inclusion `A → A[X_i : i ∈ σ]` of the constants, as a `Λ`-map. -/
 def mvPolynomialC : ArithmeticLambdaHom Λ (Λ.mvPolynomial σ) where

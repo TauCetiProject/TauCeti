@@ -171,12 +171,18 @@ theorem isPerfectlyCovered_mvPolynomial_iff (σ : Type*) :
     exact (MvPolynomial.faithfullyFlat_map σ (h n)).comp (MvPolynomial.faithfullyFlat_expand n.pos)
 
 /-- The `Λ`-ring `ℤ` is perfect. -/
+@[simp]
 theorem isPerfect_int : int.IsPerfect :=
   isPerfect_iff.2 fun n ↦ by simpa using Function.bijective_id
 
+/-- The `Λ`-ring `ℤ` is perfectly covered. -/
+@[simp]
+theorem isPerfectlyCovered_int : int.IsPerfectlyCovered :=
+  isPerfect_int.isPerfectlyCovered
+
 /-- The toric `Λ`-ring `ℤ[X_i : i ∈ σ]` is perfectly covered. -/
+@[simp]
 theorem isPerfectlyCovered_toric (σ : Type*) : (toric σ).IsPerfectlyCovered :=
-  mvPolynomial_int (σ := σ) ▸
-    (isPerfectlyCovered_mvPolynomial_iff σ).2 isPerfect_int.isPerfectlyCovered
+  mvPolynomial_int (σ := σ) ▸ (isPerfectlyCovered_mvPolynomial_iff σ).2 isPerfectlyCovered_int
 
 end TauCeti.ArithmeticLambdaStructure

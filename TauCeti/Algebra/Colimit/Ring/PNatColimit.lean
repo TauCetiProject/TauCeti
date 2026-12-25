@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.Algebra.Ring.Action.End
 public import TauCeti.RingTheory.LaurentSeries.RamificationIndex
 
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Colimit
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.RingTheory.RingHom.Pure
 
@@ -242,21 +243,6 @@ theorem ringEquiv_of (k : ℕ+) (x : R) : ringEquiv ψ k (of ψ x) = of ψ (ψ k
 theorem ringEquiv_symm_of (k : ℕ+) (x : R) : (ringEquiv ψ k).symm (of ψ x) = mk ψ k x := by
   rw [← mk_one, ringEquiv_symm_mk, one_mul]
 
-/-- The images of the stages in the colimit increase along divisibility. -/
-theorem range_mk_subset (m k : ℕ+) : Set.range (mk ψ m) ⊆ Set.range (mk ψ (m * k)) := by
-  rintro _ ⟨x, rfl⟩
-  exact ⟨ψ k x, mk_mul_apply m k x⟩
-
-/-- A finite subset of the colimit lies in the image of a single stage. -/
-theorem exists_subset_range_mk {t : Set ψ.PNatColimit} (ht : t.Finite) :
-    ∃ n, t ⊆ Set.range (mk ψ n) := by
-  have hd : Directed (· ⊆ ·) fun n ↦ Set.range (mk ψ n) := fun m n ↦
-    ⟨m * n, range_mk_subset m n, mul_comm n m ▸ range_mk_subset n m⟩
-  have hs : (ht.toFinset : Set ψ.PNatColimit) ⊆ ⋃ n, Set.range (mk ψ n) := fun z _ ↦ by
-    obtain ⟨n, x, rfl⟩ := exists_eq_mk z
-    exact Set.mem_iUnion_of_mem n (Set.mem_range_self x)
-  simpa using hd.exists_mem_subset_of_finset_subset_biUnion hs
-
 /-- `of ψ` is injective exactly when every `ψ k` is. -/
 theorem of_injective_iff : Function.Injective (of ψ) ↔ ∀ k, Function.Injective (ψ k) := by
   refine ⟨fun h k x y hxy ↦ h (of_eq_of_iff.2 ⟨k, hxy⟩), fun h x y hxy ↦ ?_⟩
@@ -289,29 +275,13 @@ theorem faithfullyFlat_of_iff : (of ψ).FaithfullyFlat ↔ ∀ k, (ψ k).Faithfu
   · -- `of ψ ∘ ψ k` is `of ψ` followed by an automorphism of the colimit; cancel `of ψ`.
     have hc : (of ψ).comp (ψ k) = (ringEquiv ψ k : _ →+* _).comp (of ψ) := by ext; simp
     exact .of_comp_of_isPure (hc ▸ h.comp (.of_bijective (ringEquiv ψ k).bijective)) h.isPure
-  · -- The colimit is the directed union of its stages, each a copy of `A` over `A` along `ψ n`.
-    have hinj (n : ℕ+) : Function.Injective (mk ψ n) := fun x y hxy ↦ by
-      obtain ⟨k, hk⟩ := mk_eq_mk_iff.1 hxy
-      exact (h k).injective hk
-    refine .of_forall_finite_exists_restrict (σA := Subring A) (σB := Subring ψ.PNatColimit)
-      fun s _ t ht ↦ ?_
-    obtain ⟨n, hn⟩ := exists_subset_range_mk ht
-    have hmem (x : A) (_ : x ∈ (⊤ : Subring A)) : of ψ x ∈ (mk ψ n).range :=
-      RingHom.mem_range.2 ⟨ψ n x, mk_apply n x⟩
-    refine ⟨⊤, (mk ψ n).range, hmem, Set.subset_univ s, by simpa using hn, ?_⟩
-    have hc : (of ψ).restrict (⊤ : Subring A) (mk ψ n).range hmem =
-        ((mk ψ n).rangeRestrict.comp (ψ n)).comp (⊤ : Subring A).subtype :=
-      RingHom.ext fun x ↦ Subtype.ext <| by
-        rw [RingHom.coe_restrict_apply, RingHom.comp_apply, RingHom.comp_apply,
-          RingHom.coe_rangeRestrict, Subring.subtype_apply, mk_apply]
-    have htop : Function.Bijective (⊤ : Subring A).subtype :=
-      ⟨Subring.subtype_injective _, RingHom.range_eq_top.1 (Subring.range_subtype _)⟩
-    have hrange : Function.Bijective (mk ψ n).rangeRestrict :=
-      ⟨fun x y hxy ↦ hinj n <| by
-        rw [← RingHom.coe_rangeRestrict, hxy, RingHom.coe_rangeRestrict],
-        RingHom.rangeRestrict_surjective _⟩
-    rw [hc]
-    exact .comp (.of_bijective htop) ((h n).comp (.of_bijective hrange))
+  · -- `of ψ` is the composite `mk ψ n ∘ ψ n`, and the `n`-th stage is faithfully flat along `ψ n`.
+    have hof : of ψ = (mk ψ 1).comp (ψ 1) := RingHom.ext fun x ↦ (mk_apply 1 x).symm
+    rw [hof, mk]
+    refine .directLimit (φ := fun i : RamificationIndex ↦ ψ i.toPNat) (fun i ↦ h i.toPNat)
+      (fun i j hij ↦ RingHom.ext fun x ↦ ?_) ⟨1⟩
+    rw [RingHom.comp_apply, transition, ← map_mul_apply, mul_comm,
+      RamificationIndex.mul_transitionDegree]
 
 end FaithfullyFlat
 
