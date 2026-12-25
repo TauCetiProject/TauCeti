@@ -52,6 +52,12 @@ every edge contains every vertex.
   in `K`.
 * `SimpleGraph.Preconnected.exists_adj_of_mem_of_notMem`: in a preconnected graph, a set
   containing one vertex and missing another has an edge leaving it.
+* `SimpleGraph.Preconnected.supp_connectedComponentMk_sup_spanningCoe`: a nonempty
+  preconnected graph forms a component of its union with a graph on a disjoint vertex set.
+* `SimpleGraph.ConnectedComponent.spanningCoe_induce_sup_compl`: splitting a graph into a
+  component and its complement.
+* `SimpleGraph.infinite_setOf_connected`: an infinite vertex type admits infinitely many
+  connected graphs.
 * `SimpleGraph.exists_supp_infinite_of_finite_edgeSet_sdiff`: removing finitely many edges from a
   graph with an infinite connected component, and adding any, leaves an infinite component.
 * `SimpleGraph.ConnectedComponent.funEquiv`: the functions on the connected components are the
@@ -70,6 +76,8 @@ every edge contains every vertex.
   of the vertices reachable from `v`.
 * `SimpleGraph.ConnectedComponent.exists_adj_toSimpleGraph`: in a nontrivial connected component,
   every vertex is adjacent to another vertex of the component.
+* `SimpleGraph.nontrivial_supp_connectedComponentMk_iff`: the component of a vertex is nontrivial
+  exactly when the vertex lies in the support of the graph.
 * `SimpleGraph.ConnectedComponent.infinite_supp_map`: an injective homomorphism maps a component
   with infinite support to a component with infinite support.
 * `SimpleGraph.ConnectedComponent.sdiff_image_val_supp_nonempty_of_ne`: given distinct components
@@ -149,6 +157,16 @@ theorem ConnectedComponent.exists_adj_toSimpleGraph {V : Type*} {G : SimpleGraph
 theorem ConnectedComponent.mem_supp_connectedComponentMk_iff {V : Type*} {G : SimpleGraph V}
     {v w : V} : w ∈ (G.connectedComponentMk v).supp ↔ G.Reachable v w := by
   rw [mem_supp_iff, ConnectedComponent.eq, reachable_comm]
+
+/-- The connected component of `v` has at least two vertices exactly when `v` has a neighbour. -/
+@[simp]
+theorem nontrivial_supp_connectedComponentMk_iff {V : Type*} {G : SimpleGraph V} {v : V} :
+    (G.connectedComponentMk v).supp.Nontrivial ↔ v ∈ G.support := by
+  refine ⟨fun h ↦ ?_, fun ⟨w, hw⟩ ↦
+    ⟨v, rfl, w, (ConnectedComponent.connectedComponentMk_eq_of_adj hw).symm, hw.ne⟩⟩
+  have : Nontrivial (G.connectedComponentMk v) := h.coe_sort
+  obtain ⟨w, hw⟩ := (G.connectedComponentMk v).exists_adj_toSimpleGraph ⟨v, rfl⟩
+  exact ⟨w, (ConnectedComponent.toSimpleGraph_adj _ rfl w.property).mp hw⟩
 
 /-! ### Supports of components under graph homomorphisms -/
 
@@ -330,6 +348,43 @@ theorem Preconnected.exists_adj_of_mem_of_notMem {V : Type*} {G : SimpleGraph V}
   obtain ⟨d, -, hd, hd'⟩ := p.exists_boundary_dart s ha hb
   exact ⟨d.fst, hd, d.snd, hd', d.adj⟩
 
+/-- In the union of a preconnected graph on `s` and a graph on a disjoint vertex set,
+the component of any vertex of `s` has vertex set `s`. -/
+theorem Preconnected.supp_connectedComponentMk_sup_spanningCoe {V : Type*} {s t : Set V}
+    {G : SimpleGraph s} (hG : G.Preconnected) (H : SimpleGraph t) (h : Disjoint s t)
+    {v : V} (hv : v ∈ s) :
+    ((G.spanningCoe ⊔ H.spanningCoe).connectedComponentMk v).supp = s := by
+  ext w
+  rw [ConnectedComponent.mem_supp_connectedComponentMk_iff]
+  constructor
+  · intro hr
+    refine hr.imp_of_adj (p := (· ∈ s)) (fun x y hxy hx ↦ ?_) hv
+    rw [sup_adj] at hxy
+    rcases hxy with hGxy | hHxy
+    · exact Subgraph.mem_of_adj_spanningCoe G hGxy.symm
+    · exact (Set.disjoint_left.mp h hx (Subgraph.mem_of_adj_spanningCoe H hHxy)).elim
+  · intro hw
+    apply Reachable.mono le_sup_left
+    simpa only [Embedding.coe_toHom, Embedding.spanningCoe, Embedding.map_apply,
+      Function.Embedding.subtype_apply] using
+      (hG ⟨v, hv⟩ ⟨w, hw⟩).map (Embedding.spanningCoe G).toHom
+
+/-- A graph is the union of the graphs induced on a component and its complement. -/
+theorem ConnectedComponent.spanningCoe_induce_sup_compl {V : Type*} {G : SimpleGraph V}
+    (C : G.ConnectedComponent) :
+    (G.induce C.supp).spanningCoe ⊔ (G.induce C.suppᶜ).spanningCoe = G := by
+  refine le_antisymm (sup_le (G.spanningCoe_induce_le _) (G.spanningCoe_induce_le _))
+    fun x y h ↦ ?_
+  rw [sup_adj]
+  by_cases hx : x ∈ C.supp
+  · -- The component graph `C.toSimpleGraph` is `G.induce C.supp` on the subtype of `C`.
+    exact Or.inl (C.adj_spanningCoe_toSimpleGraph.mpr ⟨hx, h⟩)
+  · right
+    have hy := mt (C.mem_supp_congr_adj h).mpr hx
+    rw [← induce_adj (s := C.suppᶜ) (u := ⟨x, (Set.mem_compl_iff _ _).mpr hx⟩)
+      (v := ⟨y, (Set.mem_compl_iff _ _).mpr hy⟩), induce_spanningCoe, induce_adj]
+    exact h
+
 /-- If every edge of `G` at a vertex outside `W` is an edge of `H`, then a vertex joined in `G` to
 a vertex of `W` is joined in `H` to a vertex of `W`, possibly a different one: the walk in `G` runs
 in `H` until it first enters `W`. -/
@@ -451,6 +506,16 @@ theorem infinite_connectedComponent_of_infinite_compl_support {V : Type*} (G : S
   by_contra hne
   exact absurd (mem_support_of_reachable hne (ConnectedComponent.exact hvw))
     ((Set.mem_compl_iff G.support (v : V)).mp v.property)
+
+/-- On an infinite vertex type there are infinitely many connected graphs. -/
+theorem infinite_setOf_connected {V : Type*} [Infinite V] :
+    {G : SimpleGraph V | G.Connected}.Infinite := by
+  intro h
+  -- Every disconnected graph is the complement of a connected graph.
+  apply h.infinite_compl
+  refine (h.image compl).subset fun G hG ↦ ?_
+  rw [Set.mem_compl_iff, Set.mem_ofPred_eq] at hG
+  exact ⟨Gᶜ, Set.mem_ofPred.mpr (G.connected_or_connected_compl.resolve_left hG), compl_compl G⟩
 
 section NumComponents
 

@@ -66,6 +66,9 @@ coefficients `map f` acts on the constant coefficient.
 * `PowerSeries.coeff_mul_of_constantCoeff_eq_zero_right`: if `g` has zero constant term, the
   degree-`n` coefficient of `f * g` uses only coefficients of `f` below degree `n`.
 * `PowerSeries.coeff_mul_mk_of_apply_zero`: the coefficients of `f * mk g` when `g 0 = 0`.
+* `PowerSeries.coeff_pow_nonneg`: over a preordered semiring with `0 ≤ 1`, monotone addition
+  and monotone left multiplication by nonnegative elements, nonnegativity through degree `k`
+  is preserved by natural powers.
 * `PowerSeries.mk_add`, `PowerSeries.C_mul_mk`: `PowerSeries.mk` is additive and commutes with
   multiplication by constants.
 * `PowerSeries.exists_degree_lt_coe_eq`: a power series whose coefficients vanish from `d₀` on is a
@@ -87,6 +90,8 @@ coefficients `map f` acts on the constant coefficient.
   power series, has zero coefficients from `s` on.
 * `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`: viewing polynomials as power series
   commutes with finite sums, and a polynomial acts on power series by multiplication.
+* `Polynomial.coe_comp`: the image of `f.comp g` in `A⟦X⟧` is `f`, with coefficients mapped by
+  `PowerSeries.C`, evaluated at the image of `g`.
 * `Polynomial.isRegular_coe_of_ne_zero`: over a ring without zero divisors, a nonzero polynomial
   is a nonzerodivisor in the power series ring.
 -/
@@ -412,6 +417,18 @@ theorem coeff_mul_mk_of_apply_zero {g : ℕ → R} (hg : g 0 = 0) (f : R⟦X⟧)
   simp only [Nat.succ_eq_add_one, Finset.Ico_add_one_right_eq_Icc, Prod.swap_prod_mk, coeff_mk,
     hg, mul_zero, zero_add]
 
+/-- If the coefficients of `f` through degree `k` are nonnegative, so is the coefficient of
+degree `k` in every natural power of `f`. -/
+theorem coeff_pow_nonneg [Preorder R] [AddLeftMono R] [ZeroLEOneClass R] [PosMulMono R]
+    {f : R⟦X⟧} (n k : ℕ) (h : ∀ i ≤ k, 0 ≤ coeff i f) : 0 ≤ coeff k (f ^ n) := by
+  induction n generalizing k with
+  | zero => simp [coeff_one, apply_ite, zero_le_one]
+  | succ n ih =>
+    rw [pow_succ, coeff_mul]
+    exact Finset.sum_nonneg fun ij hij ↦ mul_nonneg
+      (ih _ fun i hi ↦ h i (hi.trans (Finset.HasAntidiagonal.antidiagonal.fst_le hij)))
+      (h _ (Finset.HasAntidiagonal.antidiagonal.snd_le hij))
+
 /-- A power series whose coefficients vanish from `d₀` on is a polynomial of degree less than `d₀`
 (the zero polynomial if `d₀ = 0`). -/
 theorem exists_degree_lt_coe_eq (f : R⟦X⟧) {d₀ : ℕ} (h : ∀ d ≥ d₀, coeff d f = 0) :
@@ -530,6 +547,14 @@ theorem smul_eq_coe_mul {R : Type*} [CommSemiring R] (p : R[X]) (φ : R⟦X⟧) 
     p • φ = (p : R⟦X⟧) * φ := by
   rw [Algebra.smul_def, PowerSeries.algebraMap_apply', Algebra.algebraMap_self, PowerSeries.map_id,
     id_eq]
+
+/-- The image in `A⟦X⟧` of a composite polynomial `f.comp g` is `f`, with coefficients mapped
+into `A⟦X⟧` by `PowerSeries.C`, evaluated at the image of `g`. -/
+theorem coe_comp {A : Type*} [CommSemiring A] (f g : A[X]) :
+    ((f.comp g : A[X]) : A⟦X⟧) = (f.map PowerSeries.C).eval (g : A⟦X⟧) := by
+  rw [eval_map, ← coeToPowerSeries.ringHom_apply, comp, hom_eval₂]
+  congr 1
+  ext; simp
 
 /-- Over a ring without zero divisors, a nonzero polynomial is a nonzerodivisor in the power series
 ring. -/

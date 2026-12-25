@@ -43,14 +43,18 @@ The small-cochain theorem is derived from the small-chain theorem for twisted ch
 path-class chains of `TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.PathClass`. The
 path-class chains subordinate to a cover (`TauCeti.LocalCoefficientSystem.smallPathChainComplex`)
 are a complex of projective functors, being degreewise a retract of all path-class chains, and
-their inclusion is a quasi-isomorphism, objectwise by the small-chain theorem
-(`TauCeti.LocalCoefficientSystem.quasiIso_smallPathChainι`). So `Hom(-, L)` takes it to a
-quasi-isomorphism. Maps out of the path-class chains are the cochains of `X`, and maps out of the
-small path-class chains are the cochains subordinate to `{U, V}`: a map is determined by its
-restrictions to the chains pushed forward from `U` and from `V`, which span the small chains, and
-every pair of cochains agreeing on `U ∩ V` arises by gluing. These are identifications of complexes
-of abelian groups, and a map of complexes of modules is a quasi-isomorphism when it is one on
-the underlying abelian groups.
+their inclusion is a quasi-isomorphism when it is one objectwise
+(`TauCeti.LocalCoefficientSystem.quasiIso_smallPathChainι_iff`), which for an open cover is the
+small-chain theorem (`TauCeti.LocalCoefficientSystem.quasiIso_smallTwistedChainComplexι_bool`). So
+`Hom(-, L)` takes it to a quasi-isomorphism. Maps out of the path-class chains are the cochains of
+`X`, and maps out of the small path-class chains are the cochains subordinate to `{U, V}`: a map is
+determined by its restrictions to the chains pushed forward from `U` and from `V`, which span the
+small chains, and every pair of cochains agreeing on `U ∩ V` arises by gluing. These are
+identifications of complexes of abelian groups, and a map of complexes of modules is a
+quasi-isomorphism when it is one on the underlying abelian groups. The argument uses only that the
+inclusion of the small path-class chains is a quasi-isomorphism, so it applies to every couple of
+subsets which is excisive for twisted chains, open or not
+(`TauCeti.LocalCoefficientSystem.quasiIso_cochainComplexToSmall_of_quasiIso`).
 
 The path-class systems have free fibres over `R`, so the small-cochain theorem and the
 Mayer–Vietoris sequence are stated for local systems whose fibres lie in a universe containing
@@ -63,7 +67,9 @@ those of `R` and of `X`.
   subordinate to `{U, V}` and the short exact sequence of the cover.
 * `TauCeti.LocalCoefficientSystem.cochainComplexToSmall_f_surjective`: restriction to the cochains
   subordinate to `{U, V}` is surjective.
-* `TauCeti.LocalCoefficientSystem.quasiIso_cochainComplexToSmall`: **the small-cochain theorem**.
+* `TauCeti.LocalCoefficientSystem.quasiIso_cochainComplexToSmall`: **the small-cochain theorem**,
+  a case of `TauCeti.LocalCoefficientSystem.quasiIso_cochainComplexToSmall_of_quasiIso` for couples
+  which are excisive for twisted chains.
 * `TauCeti.LocalCoefficientSystem.directMayerVietorisToBiprod`,
   `TauCeti.LocalCoefficientSystem.directMayerVietorisFromBiprod` and
   `TauCeti.LocalCoefficientSystem.directMayerVietorisδ`: the maps of the Mayer–Vietoris sequence,
@@ -178,12 +184,14 @@ def smallPathChainι :
     { app _ := smallTwistedChainComplexι _ U
       naturality _ _ _ := smallTwistedChainComplexCoefficientMap_ι U _ }
 
-/-- **The small-chain theorem for path-class chains**: for an open cover `U`, the inclusion of the
-small path-class chains is a quasi-isomorphism of complexes of functors. -/
-theorem quasiIso_smallPathChainι (hU : ∀ i, IsOpen (U i)) (hcov : ⋃ i, U i = Set.univ) :
-    QuasiIso (smallPathChainι.{u, v, w} (R := R) U) :=
-  (Functor.quasiIso_asHomologicalComplexMap_iff _).2 fun _ ↦
-    quasiIso_smallTwistedChainComplexι _ U hU hcov
+/-- The inclusion of the small path-class chains is a quasi-isomorphism of complexes of functors
+exactly when, for every point `x`, the twisted chains subordinate to `U` with coefficients in the
+path classes ending at `x` include into all twisted chains by a quasi-isomorphism. -/
+theorem quasiIso_smallPathChainι_iff :
+    QuasiIso (smallPathChainι.{u, v, w} (R := R) U) ↔
+      ∀ x, QuasiIso (smallTwistedChainComplexι.{u, v, max u w}
+        ((pathClassSystem.{u, v, w} (R := R)).obj x) U) :=
+  Functor.quasiIso_asHomologicalComplexMap_iff _
 
 /-- The projection of the path-class chains of `X` onto the small path-class chains, keeping the
 summand of each simplex lying in a member of `U` and killing the summand of every other simplex. -/
@@ -698,18 +706,18 @@ private lemma isIso_smallPathChainHomToSmall : IsIso (smallPathChainHomToSmall L
     exact congrArg (fun x ↦ ((forgetCochains R).map (cochainComplexToSmall L U V)).f n x) e'
 
 variable {U V} in
-/-- **The small-cochain theorem with local coefficients**: for an open cover of `X` by `U` and `V`,
-restricting cochains with values in `L` to the cochains subordinate to `{U, V}` is a
-quasi-isomorphism. -/
-theorem quasiIso_cochainComplexToSmall (hU : IsOpen U) (hV : IsOpen V)
-    (hUV : U ∪ V = Set.univ) : QuasiIso (cochainComplexToSmall L U V) := by
-  have hcov : ⋃ b, pairFamily U V b = Set.univ := by
-    refine Set.eq_univ_of_forall fun x ↦ ?_
-    rcases (Set.ext_iff.1 hUV x).2 trivial with hx | hx
-    · exact Set.mem_iUnion.2 ⟨false, hx⟩
-    · exact Set.mem_iUnion.2 ⟨true, hx⟩
-  have := quasiIso_smallPathChainι.{u, v, w} (R := R) (pairFamily U V)
-    (fun b ↦ by cases b <;> assumption) hcov
+/-- **Excisive couples compute cohomology with local coefficients.** Let `U` and `V` be subsets of
+`X` such that, for every point `x`, the twisted chains supported on the singular simplices lying in
+`U` or in `V`, with coefficients in the path-class system ending at `x`, include into the twisted
+singular chains of `X` by a quasi-isomorphism. Then restricting cochains with values in `L` to the
+cochains subordinate to `{U, V}` is a quasi-isomorphism, for every local system `L`. The sets need
+not be open. -/
+theorem quasiIso_cochainComplexToSmall_of_quasiIso
+    (h : ∀ x, QuasiIso (smallTwistedChainComplexι.{u, v, max u w}
+      ((pathClassSystem.{u, v, w} (R := R)).obj x) (Bool.rec U V))) :
+    QuasiIso (cochainComplexToSmall L U V) := by
+  have : QuasiIso (smallPathChainι.{u, v, w} (R := R) (pairFamily U V)) :=
+    (quasiIso_smallPathChainι_iff _).2 h
   have := ChainComplex.quasiIso_linearYonedaFunctor_map_of_projective
     (smallPathChainι.{u, v, w} (R := R) (pairFamily U V)) ℤ L
   have := isIso_smallPathChainHomToSmall L U V
@@ -723,6 +731,15 @@ theorem quasiIso_cochainComplexToSmall (hU : IsOpen U) (hV : IsOpen V)
     infer_instance
   exact (HomologicalComplex.quasiIso_map_iff_of_preservesHomology _
     (ModuleCat.restrictScalars (algebraMap ℤ R))).1 this
+
+variable {U V} in
+/-- **The small-cochain theorem with local coefficients**: for an open cover of `X` by `U` and `V`,
+restricting cochains with values in `L` to the cochains subordinate to `{U, V}` is a
+quasi-isomorphism. -/
+theorem quasiIso_cochainComplexToSmall (hU : IsOpen U) (hV : IsOpen V)
+    (hUV : U ∪ V = Set.univ) : QuasiIso (cochainComplexToSmall L U V) :=
+  quasiIso_cochainComplexToSmall_of_quasiIso.{u, v, w} L fun _ ↦
+    quasiIso_smallTwistedChainComplexι_bool _ hU hV hUV
 
 end SmallCochainsQuasiIso
 

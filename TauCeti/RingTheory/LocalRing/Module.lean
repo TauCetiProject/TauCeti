@@ -22,9 +22,10 @@ import Mathlib.Algebra.Module.SpanRankOperations
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.LinearAlgebra.Pi.Map
+import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.RingTheory.Ideal.IsPrincipal
 import TauCeti.RingTheory.Ideal.Operations
-import TauCeti.RingTheory.LocalRing.ResidueField.Pi
 
 /-!
 # Generators of modules over a local ring
@@ -64,6 +65,8 @@ Splitting off these summands one at a time shows that `M` is free.
 * `TauCeti.IsLocalRing.exists_basis_of_linearIndependent_residue_coord`: a family of `n`
   elements of a free module of rank `n` whose coordinates have linearly independent residues is a
   basis.
+* `RingHom.span_range_eq_top_of_span_range_comp_eq_top`: for a surjective ring homomorphism `R → S`
+  that reflects units, vectors of `R ^ κ`, `κ` finite, span if their images span `S ^ κ`.
 * `TauCeti.IsLocalRing.span_eq_top_iff_span_image_residue_eq_top`: a set of vectors of `R ^ ι`,
   `ι` finite, spans exactly when its reduction spans over the residue field.
 * `TauCeti.IsLocalRing.exists_surjective_ker_le_maximalIdeal_smul`: a finite module over a local
@@ -102,6 +105,28 @@ Splitting off these summands one at a time shows that `M` is free.
 public section
 
 open scoped TensorProduct
+
+/-- Let `f : R → S` be a surjective homomorphism of commutative rings that reflects units, for
+instance a surjection between local rings. If the images of vectors `U i` of `R^κ`, for a finite
+type `κ`, span `S^κ`, then the `U i` span `R^κ`. -/
+theorem RingHom.span_range_eq_top_of_span_range_comp_eq_top {R S ι κ : Type*} [CommRing R]
+    [CommRing S] [_root_.Finite κ] (f : R →+* S) [IsLocalHom f] (hf : Function.Surjective f)
+    {U : ι → κ → R} (h : Submodule.span S (Set.range fun i ↦ f ∘ U i) = ⊤) :
+    Submodule.span R (Set.range U) = ⊤ := by
+  have : RingHomSurjective f := ⟨hf⟩
+  let F := f.toSemilinearMap.compLeftSemilinear κ
+  have hFv (v : κ → R) : F v = f ∘ v := by ext; simp [F]
+  have hF : (Submodule.span R (Set.range U)).map F = ⊤ := by
+    rw [Submodule.map_span, ← Set.range_comp, ← h]
+    simp only [Function.comp_def F, hFv]
+  -- Nakayama: every `x` agrees with a vector `v` of the span up to coordinates in the kernel of `f`
+  refine top_le_iff.1 (Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top
+    f.ker_le_jacobson_of_isLocalHom fun x _ ↦ ?_)
+  obtain ⟨v, hv, hvx⟩ := Submodule.mem_map.1 (hF ▸ Submodule.mem_top : F x ∈ _)
+  rw [← add_sub_cancel v x]
+  refine Submodule.add_mem_sup hv ((Pi.basisFun R κ).mem_smul_top_iff.2 fun j ↦ ?_)
+  rw [Pi.basisFun_repr, RingHom.mem_ker, Pi.sub_apply, map_sub, sub_eq_zero]
+  simpa only [hFv, Function.comp_apply] using (congr_fun hvx j).symm
 
 namespace TauCeti.IsLocalRing
 
@@ -168,36 +193,16 @@ theorem exists_basis_of_linearIndependent_residue_coord {ι κ : Type*} [Fintype
 /-- **Spanning in `R ^ ι` is detected on the residue field.** Over a local ring `R` with residue
 field `k` and a finite index type `ι`, a set `s` of vectors of `ι → R` spans `ι → R` if and only
 if the reductions `residue R ∘ v`, `v ∈ s`, span `ι → k` over `k`. The analogue for families of
-square matrices is `IsLocalRing.span_range_eq_top_of_span_range_map_residue_eq_top`. -/
+square matrices is `IsLocalRing.span_range_eq_top_of_span_range_map_residue_eq_top`, and
+`RingHom.span_range_eq_top_of_span_range_comp_eq_top` treats every surjection that reflects
+units. -/
 theorem span_eq_top_iff_span_image_residue_eq_top {ι : Type*} [Finite ι] {s : Set (ι → R)} :
     Submodule.span R s = ⊤ ↔ Submodule.span (_root_.IsLocalRing.ResidueField R)
       ((_root_.IsLocalRing.residue R ∘ ·) '' s) = ⊤ := by
-  classical
-  have := Fintype.ofFinite ι
-  -- Coordinatewise reduction is semilinear and onto, and carries `span R s` onto the span of the
-  -- reductions (`Submodule.map_span`).
-  let F := _root_.IsLocalRing.residuePi R ι
-  have hF : (Submodule.span R s).map F = Submodule.span (_root_.IsLocalRing.ResidueField R)
-      ((_root_.IsLocalRing.residue R ∘ ·) '' s) := by
-    rw [Submodule.map_span, _root_.IsLocalRing.coe_residuePi]
-  refine ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩
-  · rw [← hF, hs, Submodule.map_top, LinearMap.range_eq_top]
-    exact _root_.IsLocalRing.residuePi_surjective
-  -- Nakayama (`IsLocalRing.map_mkQ_eq_top`): it suffices to span modulo `𝔪 • (ι → R)`, and a
-  -- vector with the same reduction as one of `span R s` differs from it by a vector with
-  -- coordinates in `𝔪`.
-  rw [← _root_.IsLocalRing.map_mkQ_eq_top, Submodule.eq_top_iff']
-  intro z
-  obtain ⟨u, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-  obtain ⟨v, hv, huv⟩ : F u ∈ (Submodule.span R s).map F := by
-    rw [hF, hs]
-    exact Submodule.mem_top
-  refine ⟨v, hv, ?_⟩
-  rw [Submodule.mkQ_apply, Submodule.Quotient.eq, (Pi.basisFun R ι).mem_smul_top_iff]
-  intro i
-  rw [Pi.basisFun_repr, ← _root_.IsLocalRing.residue_eq_zero_iff, Pi.sub_apply, map_sub,
-    sub_eq_zero]
-  simpa only [F, _root_.IsLocalRing.residuePi_apply] using congrFun huv i
+  rw [← Subtype.range_coe (s := s), ← Set.range_comp]
+  exact ⟨Submodule.span_range_comp_eq_top (_root_.IsLocalRing.residue R),
+    (_root_.IsLocalRing.residue R).span_range_eq_top_of_span_range_comp_eq_top
+      _root_.IsLocalRing.residue_surjective⟩
 
 variable (R M) in
 /-- **Minimal generators of a finite module over a local ring.** If `M` is a finite module over a

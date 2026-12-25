@@ -24,6 +24,7 @@ a commutative group, functorial in `R`, and fits into the exact sequence
 
 ## Main results
 
+* `TauCeti.AlgebraicK2.commute_coe`: an element of `K₂(R)` commutes with every element of `St(R)`.
 * `TauCeti.AlgebraicK2.instCommGroup`: `AlgebraicK2 R` is a commutative group.
 * `TauCeti.AlgebraicK2.map_id`, `TauCeti.AlgebraicK2.map_comp`, `TauCeti.AlgebraicK2.map_map`:
   functoriality of `AlgebraicK2`.
@@ -64,13 +65,17 @@ abbrev AlgebraicK2 : Type u :=
 
 namespace AlgebraicK2
 
+variable {R} in
+/-- Elements of `K₂(R)` commute with every element of the Steinberg group `St(R)`. -/
+theorem commute_coe (x : AlgebraicK2 R) (g : SteinbergGroup R) :
+    Commute (x : SteinbergGroup R) g :=
+  (Subgroup.mem_center_iff.mp (SteinbergGroup.ker_toStableGL_le_center x.property) g).symm
+
 /-- Algebraic `K₂(R)` is a commutative group, because `ker (St(R) →* GL_∞(R))` is central in
 `St(R)`. -/
 instance instCommGroup : CommGroup (AlgebraicK2 R) :=
   { (inferInstance : Group (SteinbergGroup.toStableGL R).ker) with
-    mul_comm := fun a b ↦ Subtype.ext <|
-      (Subgroup.mem_center_iff.mp (SteinbergGroup.ker_toStableGL_le_center (R := R) b.property)
-        a.val) }
+    mul_comm := fun a b ↦ Subtype.ext (commute_coe a b).eq }
 
 section
 

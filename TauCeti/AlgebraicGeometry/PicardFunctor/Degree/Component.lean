@@ -16,7 +16,6 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
 public import TauCeti.CategoryTheory.Sites.Whiskering
 import TauCeti.AlgebraicGeometry.Pullback.FieldValued
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
-import TauCeti.CategoryTheory.Limits.Shapes.IsTerminal
 import TauCeti.CategoryTheory.Sites.Subsheaf
 import TauCeti.CategoryTheory.Subfunctor.Image
 
@@ -451,24 +450,67 @@ theorem relativePicardDegreeTranslateEquiv_symm_apply_val {T : (Over S)ᵒᵖ}
     ((relativePicardDegreeTranslateEquiv f d d' h t).symm x).val = x.val - t.val :=
   (rfl)
 
+/-- Translation by a degree-`e` section `t` over `T`, along a functor `G` to schemes over `S` with
+compatible maps `r U : G.obj U ⟶ T`. Both translation isomorphisms below are instances. -/
+private def relativePicardDegreeTranslateIsoOfMaps {D : Type*} [Category D] (G : D ⥤ Over S)
+    {T : Over S} (r : ∀ U, G.obj U ⟶ T) (hr : ∀ ⦃U V : D⦄ (φ : U ⟶ V), G.map φ ≫ r V = r U)
+    (t : (relativePicardDegreeFppfSubfunctor f e).toFunctor.obj (op T)) :
+    G.op ⋙ (relativePicardDegreeFppfSubfunctor f d).toFunctor ≅
+      G.op ⋙ (relativePicardDegreeFppfSubfunctor f d').toFunctor :=
+  NatIso.ofComponents (fun U ↦ Equiv.toIso (relativePicardDegreeTranslateEquiv f d d' h
+    ((relativePicardDegreeFppfSubfunctor f e).toFunctor.map (r U.unop).op t))) (by
+    intro U V φ
+    apply ConcreteCategory.hom_ext
+    intro x
+    apply Subtype.ext
+    simp only [types_comp_apply, Equiv.toIso_hom_hom_apply, Subfunctor.toFunctor_map,
+      TypeCat.ofHom_apply, Functor.comp_map]
+    rw [relativePicardDegreeTranslateEquiv_apply_val, relativePicardDegreeTranslateEquiv_apply_val]
+    dsimp only
+    rw [← hr φ.unop, op_comp, Functor.map_comp, ConcreteCategory.comp_apply]
+    exact (((relativePicardFppfSheaf f).obj.map (G.map φ.unop).op).hom.map_add x.val _).symm)
+
+/-- Translation by a degree-`e` section `t` over a test scheme `T` identifies the components of
+degree `d` and `d + e` over schemes over `T`. The section `t` need not come from the base `S`; over
+a finite extension of the base field where a curve has a rational point, it can be the class of a
+line bundle. -/
+def relativePicardDegreeTranslateOverMapIso {T : Over S}
+    (t : (relativePicardDegreeFppfSubfunctor f e).toFunctor.obj (op T)) :
+    (Over.map T.hom).op ⋙ (relativePicardDegreeFppfSubfunctor f d).toFunctor ≅
+      (Over.map T.hom).op ⋙ (relativePicardDegreeFppfSubfunctor f d').toFunctor :=
+  relativePicardDegreeTranslateIsoOfMaps f d d' h (Over.map T.hom) (fun U ↦ Over.homMk U.hom)
+    (fun _ _ φ ↦ Over.OverMorphism.ext (Over.w φ)) t
+
+/-- Over a scheme `U` over `T`, the forward map adds the restriction to `U` of the translating
+section over `T`. -/
+@[simp↓]
+theorem relativePicardDegreeTranslateOverMapIso_hom_app_val {T : Over S}
+    (t : (relativePicardDegreeFppfSubfunctor f e).toFunctor.obj (op T)) {U : Over T.left}
+    (x : (relativePicardDegreeFppfSubfunctor f d).toFunctor.obj (op ((Over.map T.hom).obj U))) :
+    ((relativePicardDegreeTranslateOverMapIso f d d' h t).hom.app (op U) x).val =
+      x.val + ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map
+        (Over.homMk U.hom : (Over.map T.hom).obj U ⟶ T).op t.val :=
+  (rfl)
+
+/-- Over a scheme `U` over `T`, the inverse map subtracts the restriction to `U` of the translating
+section over `T`. -/
+@[simp↓]
+theorem relativePicardDegreeTranslateOverMapIso_inv_app_val {T : Over S}
+    (t : (relativePicardDegreeFppfSubfunctor f e).toFunctor.obj (op T)) {U : Over T.left}
+    (x : (relativePicardDegreeFppfSubfunctor f d').toFunctor.obj (op ((Over.map T.hom).obj U))) :
+    ((relativePicardDegreeTranslateOverMapIso f d d' h t).inv.app (op U) x).val =
+      x.val - ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map
+        (Over.homMk U.hom : (Over.map T.hom).obj U ⟶ T).op t.val :=
+  (rfl)
+
 variable (c : (relativePicardDegreeFppfSubfunctor f e).toFunctor.obj (op (Over.mk (𝟙 S))))
 
 /-- Translation by a degree-`e` section identifies the components of degree `d` and `d + e`. -/
 def relativePicardDegreeTranslateIso :
     (relativePicardDegreeFppfSubfunctor f d).toFunctor ≅
       (relativePicardDegreeFppfSubfunctor f d').toFunctor :=
-  NatIso.ofComponents (fun T ↦ Equiv.toIso (relativePicardDegreeTranslateEquiv f d d' h
-    ((relativePicardDegreeFppfSubfunctor f e).toFunctor.map
-      (Over.mkIdTerminal.from T.unop).op c))) (by
-    intro T T' φ
-    apply ConcreteCategory.hom_ext
-    intro x
-    apply Subtype.ext
-    simp only [types_comp_apply, Equiv.toIso_hom_hom_apply,
-      relativePicardDegreeTranslateEquiv_apply_val, Subfunctor.toFunctor_map, TypeCat.ofHom_apply]
-    rw [← Over.mkIdTerminal.map_op_map_from_op_apply
-      ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat) φ.unop c.val]
-    exact (relativePicardFppfSheaf_forget_map_add f φ x.val _).symm)
+  relativePicardDegreeTranslateIsoOfMaps f d d' h (𝟭 _) Over.mkIdTerminal.from
+    (fun _ _ _ ↦ Over.mkIdTerminal.hom_ext _ _) c
 
 /-- The forward map adds the restriction of the translating class. -/
 @[simp↓]
@@ -476,10 +518,8 @@ theorem relativePicardDegreeTranslateIso_hom_app_val {T : (Over S)ᵒᵖ}
     (x : (relativePicardDegreeFppfSubfunctor f d).toFunctor.obj T) :
     ((relativePicardDegreeTranslateIso f d d' h c).hom.app T x).val =
       x.val + ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map
-        (Over.mkIdTerminal.from T.unop).op c.val := by
-  simp only [relativePicardDegreeTranslateIso, NatIso.ofComponents_hom_app,
-    Equiv.toIso_hom_hom_apply, relativePicardDegreeTranslateEquiv_apply_val,
-    Subfunctor.toFunctor_map, TypeCat.ofHom_apply]
+        (Over.mkIdTerminal.from T.unop).op c.val :=
+  (rfl)
 
 /-- The inverse map subtracts the restriction of the translating class. -/
 @[simp↓]
@@ -487,10 +527,8 @@ theorem relativePicardDegreeTranslateIso_inv_app_val {T : (Over S)ᵒᵖ}
     (x : (relativePicardDegreeFppfSubfunctor f d').toFunctor.obj T) :
     ((relativePicardDegreeTranslateIso f d d' h c).inv.app T x).val =
       x.val - ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map
-        (Over.mkIdTerminal.from T.unop).op c.val := by
-  simp only [relativePicardDegreeTranslateIso, NatIso.ofComponents_inv_app,
-    Equiv.toIso_inv_hom_apply, relativePicardDegreeTranslateEquiv_symm_apply_val,
-    Subfunctor.toFunctor_map, TypeCat.ofHom_apply]
+        (Over.mkIdTerminal.from T.unop).op c.val :=
+  (rfl)
 
 /-- Translation by a line bundle is tensor product with its pullback to the test family. -/
 theorem relativePicardDegreeTranslateIso_hom_app_val_ofLineBundleClass
@@ -989,7 +1027,7 @@ theorem relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff
   rw [relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff]
   exact forall_relativePicardFiberDegree_mk_eq_iff_eulerDegree_eq f g a
 
-open scoped FieldValuedPullback in
+open scoped PullbackFirstProjection FieldValuedPullback in
 /-- **The degree of the section attached to a line bundle.** For a quasi-compact quasi-separated
 scheme `X` over a field `k`, the section `ofLineBundleClass` of `Pic_{X/k}` attached to a
 line-bundle class `a` on `X` lies in `Picᵈ_{X/k}(k)` exactly when the Euler-characteristic degree

@@ -13,7 +13,9 @@ import TauCeti.LinearAlgebra.Span.Basic
 
 A vector common to two flags spanned by ordered families can be represented in both families.
 To test whether prescribed leading coefficients can occur, it suffices to compare the two
-leading terms against linear forms killing all the earlier vectors of both families. For
+leading terms against linear forms killing all the earlier vectors of both families; over any
+semiring, such a form compares the leading terms of a common vector
+(`TauCeti.PairOccursInColumnsAt.mul_apply_eq`). For
 consecutive steps, those linear forms kill every term in a shifted relation except the new
 leading terms. This permits lifting coefficient pairs without choosing bases for the flag
 intersections.
@@ -35,7 +37,9 @@ and `pairOccursAt_succ` in lsernau/grh-lean, `New/Spanning/Unfolding/Climbing.le
 The leading pair of a relation is adapted from `New.IsTopIndex`, `New.exists_isTopIndex` and
 `New.IsTopIndex.ne_zero_or_ne_zero` in `src/New/Spanning/Unfolding/Climbing.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, which descends from
-lsernau/grh-lean.
+lsernau/grh-lean. `TauCeti.PairOccursInColumnsAt.mul_apply_eq` is adapted from
+`New.PairOccursAt.frameImage_mul_eq` in `src/New/Spanning/Unfolding/SquareExpansion.lean` of the
+same repository at the same commit.
 -/
 
 public section
@@ -77,6 +81,18 @@ theorem PairOccursInColumnsAt.map {W : Type*} [AddCommMonoid W] [Module K W] {v 
   obtain ⟨x, y, hxy⟩ := pairOccursInColumnsAt_iff.1 h
   exact pairOccursInColumnsAt_iff.2 ⟨x, y, by
     simpa only [Function.comp_apply, map_add, map_sum, map_smul] using congrArg L hxy⟩
+
+/-- A linear form that kills the earlier vectors of both families compares the leading terms of a
+common vector: `a ℓ(v j) = b ℓ(w j)`. -/
+theorem PairOccursInColumnsAt.mul_apply_eq {v w : ι → V} {j : ι} {a b : K}
+    (h : PairOccursInColumnsAt v w j a b) (ℓ : V →ₗ[K] K) (hv : ∀ i < j, ℓ (v i) = 0)
+    (hw : ∀ i < j, ℓ (w i) = 0) :
+    a * ℓ (v j) = b * ℓ (w j) := by
+  obtain ⟨x, y, h_ℓ⟩ := pairOccursInColumnsAt_iff.1 (h.map ℓ)
+  simp only [Function.comp_apply, smul_eq_mul] at h_ℓ
+  rwa [Finset.sum_eq_zero fun i hi ↦ by rw [hv i (Finset.mem_Iio.1 hi), mul_zero],
+    Finset.sum_eq_zero fun i hi ↦ by rw [hw i (Finset.mem_Iio.1 hi), mul_zero], zero_add,
+    zero_add] at h_ℓ
 
 end Semiring
 

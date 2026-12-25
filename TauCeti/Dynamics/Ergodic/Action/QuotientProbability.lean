@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Group.Action
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.MetricSpace.Polish
 import TauCeti.MeasureTheory.Group.OrbitSection
 import TauCeti.Dynamics.Ergodic.Action.Map
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
@@ -29,7 +30,7 @@ open MeasureTheory Set
 namespace MulAction
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [LocallyCompactSpace G] [SecondCountableTopology G]
+  [PolishSpace G]
   [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
   [MulAction G X] {μ : Measure X}
 
