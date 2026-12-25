@@ -7,19 +7,16 @@ module
 
 public import Mathlib.CategoryTheory.Sites.IsSheafFor
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
-public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.ChangeOfBase
-public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Restrict
 import TauCeti.AlgebraicGeometry.Descent.Fpqc
 import TauCeti.CategoryTheory.EffectiveEpi.Representable
 
 /-!
 # Descent of moduli problems along flat covers of the base
 
-Let `p : B' ⟶ B` be a morphism of schemes. A moduli problem `𝒫` over `Ell/B` restricts to the
-moduli problem `(E/S) ↦ 𝒫(E/S)` over `Ell/B'` (`ModuliProblem.restrict`), where `S` is regarded as
-a `B`-scheme through `p`. If `𝒫` is relatively representable, so is its restriction, by the same
-schemes (`RelRepData.restrict`), and if `𝒫` is represented by an object `U` of `Ell/B`, then its
-restriction is represented by the base change of `U` (`ModuliProblem.restrictRepresentableBy`).
+Let `p : B' ⟶ B` be a morphism of schemes. A moduli problem `𝒫` over `Ell/B` restricts to a moduli
+problem over `Ell/B'` (`ModuliProblem.restrict`), and if `𝒫` is relatively representable, so is its
+restriction, by the same schemes (`RelRepData.restrict`).
 
 Suppose that `p` is surjective, flat and quasi-compact. This file proves converses.
 
@@ -35,11 +32,6 @@ Suppose that `p` is surjective, flat and quasi-compact. This file proves convers
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.ModuliProblem.restrict P p`: the restriction to `Ell/B'`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.restrict`: relative-representability data of
-  the restriction.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.restrictRepresentableBy`: the restriction of a problem
-  represented by `U` is represented by the base change of `U`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.SatisfiesFpqcDescent`: the sheaf condition.
 
 ## Main results
@@ -69,63 +61,7 @@ variable {B B' : Scheme.{u}}
 
 namespace ModuliProblem
 
-/-- The **restriction** of a moduli problem over `Ell/B` along `p : B' ⟶ B`: the level structures on
-an elliptic curve over a `B'`-scheme `S` are those over `S ⟶ B' ⟶ B`. -/
-abbrev restrict (P : ModuliProblem B) (p : B' ⟶ B) : ModuliProblem B' :=
-  (EllObj.map p).op ⋙ P
-
 variable {P : ModuliProblem B} (p : B' ⟶ B)
-
-/-- The presheaf on `Sch/S` attached to the restriction of `P` and an object `(E/S)` of `Ell/B'` is
-the one attached to `P` and `(E/S)`. -/
-noncomputable def restrictFibreIso (P : ModuliProblem B) (X : EllObj B') :
-    (P.restrict p).fibre X ≅ P.fibre ((EllObj.map p).obj X) :=
-  Functor.isoWhiskerRight (NatIso.op (X.baseChangeFunctorCompMapIso p)).symm P
-
-/-- The components of `restrictFibreIso` are the maps of `P` along the components of
-`EllObj.baseChangeFunctorCompMapIso`, which are identities on bases and on total spaces. -/
-@[simp]
-theorem restrictFibreIso_hom_app (P : ModuliProblem B) (X : EllObj B') (T : (Over X.base)ᵒᵖ) :
-    (P.restrictFibreIso p X).hom.app T =
-      P.map ((X.baseChangeFunctorCompMapIso p).inv.app T.unop).op :=
-  (rfl)
-
-/-- The components of the inverse of `restrictFibreIso` are the maps of `P` along the components of
-`EllObj.baseChangeFunctorCompMapIso`, which are identities on bases and on total spaces. -/
-@[simp]
-theorem restrictFibreIso_inv_app (P : ModuliProblem B) (X : EllObj B') (T : (Over X.base)ᵒᵖ) :
-    (P.restrictFibreIso p X).inv.app T =
-      P.map ((X.baseChangeFunctorCompMapIso p).hom.app T.unop).op :=
-  (rfl)
-
-/-- The restriction of a relatively representable problem is relatively representable, by the same
-schemes. -/
-noncomputable def RelRepData.restrict (D : P.RelRepData) : (P.restrict p).RelRepData where
-  rep X := D.rep ((EllObj.map p).obj X)
-  representableBy X := (D.representableBy _).ofIso (P.restrictFibreIso p X).symm
-
-/-- The restriction of a problem is represented by the same schemes. -/
-@[simp]
-theorem RelRepData.restrict_rep (D : P.RelRepData) (X : EllObj B') :
-    (D.restrict p).rep X = D.rep ((EllObj.map p).obj X) :=
-  (rfl)
-
-/-- **Representing objects commute with change of the base scheme.** If `P` is represented by the
-object `U` of `Ell/B`, then its restriction to `Ell/B'` along `p : B' ⟶ B` is represented by the
-base change of `U` along `p`. An arrow `k` to this base change corresponds to the level structure
-classified by the composite of `k` with the projection to `U`. -/
-noncomputable def restrictRepresentableBy {U : EllObj B} (R : P.RepresentableBy U) :
-    (P.restrict p).RepresentableBy (U.pullback p) where
-  homEquiv {X} := (EllObj.pullbackHomEquiv p X U).trans R.homEquiv
-  homEquiv_comp f g := by simp [R.homEquiv_comp]
-
-/-- The bijection of `restrictRepresentableBy` sends an arrow to the level structure classified by
-its composite with the projection of the base change. -/
-theorem restrictRepresentableBy_homEquiv {U : EllObj B} (R : P.RepresentableBy U) {X : EllObj B'}
-    (k : X ⟶ U.pullback p) :
-    (restrictRepresentableBy p R).homEquiv k =
-      R.homEquiv ((EllObj.map p).map k ≫ U.pullbackHom p) :=
-  congrArg R.homEquiv (EllObj.pullbackHomEquiv_apply p k)
 
 /-- A moduli problem over `Ell/B` **satisfies fpqc descent** when it satisfies the sheaf condition
 for every arrow `X ⟶ Y` of `Ell/B` whose morphism of bases is surjective, flat and quasi-compact: a
@@ -220,11 +156,13 @@ theorem RelRepData.hasProperty_restrict_iff [Surjective p] [Flat p] [QuasiCompac
     [W.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)] :
     D'.HasProperty W ↔ D.HasProperty W := by
   rw [D'.hasProperty_congr (D.restrict p), RelRepData.hasProperty_iff, RelRepData.hasProperty_iff]
-  refine ⟨fun h X ↦ ?_, fun h X ↦ h _⟩
+  have key (X : EllObj B') : W ((D.restrict p).rep X).hom ↔ W (D.rep ((EllObj.map p).obj X)).hom :=
+    iff_of_eq (congrArg (fun Z : Over X.base ↦ W Z.hom) (D.restrict_rep p X))
+  refine ⟨fun h X ↦ ?_, fun h X ↦ (key X).mpr (h _)⟩
   exact MorphismProperty.of_isPullback_of_descendsAlong
     (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) (D.isPullback (X.pullbackHom p)).flip
     ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩
-    (h (X.pullback p))
+    ((key _).mp (h (X.pullback p)))
 
 /-- **Descent of rigidity.** For `p : B' ⟶ B` surjective and flat, a moduli problem
 over `Ell/B` is rigid exactly when its restriction to `Ell/B'` is. -/

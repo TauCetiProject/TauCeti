@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Finite
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Rigidity
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 
 /-!
 # The naive moduli problems `[Γ₁(N)]` and `[Γ(N)]`
@@ -977,22 +978,18 @@ theorem hasProperty_etale_gammaNaiveRelRepData :
   let D := gammaNaiveRelRepData (B := B) (N := N)
   -- the open set `U` of the base where `N` is invertible
   let U : X.base.Opens := X.base.basicOpen (N : Γ(X.base, ⊤))
-  have hU (s : X.base) : s ∈ U ↔ (N : X.base.residueField s) ≠ 0 := by
-    rw [← X.base.evaluation_ne_zero_iff_mem_basicOpen s trivial, map_natCast]
   -- over `U`, `E[N]` is étale, and so is the representing scheme
   let T : Over X.base := Over.mk U.ι
   have hT : Etale (D.rep (X.baseChangeFunctor.obj T)).hom := by
     have h : Etale ((X.baseChangeFunctor.obj T).curve.torsion N).X.hom :=
       (X.baseChangeFunctor.obj T).curve.etale_torsion_hom_of_forall_intCast_ne_zero (n := N)
-        fun u ↦ by
-          exact_mod_cast (U.ι.natCast_residueField_ne_zero_iff (x := u) (N := N)).mpr
-            ((hU _).mp u.property)
+        fun u ↦ by exact_mod_cast Scheme.natCast_residueField_basicOpen_natCast_ne_zero u
     exact EllipticCurveGeom.naiveLocusOver_hom_mem _ (fun _ _ _ _ ↦ inferInstance)
       (MorphismProperty.comp_mem _ _ _ (MorphismProperty.pullback_fst _ _ h) h)
   -- the representing scheme lies over `U`, since its tautological structure forces `N ≠ 0`
   have hrange : Set.range (D.rep X).hom ⊆ Set.range U.ι := by
     rintro _ ⟨r, rfl⟩
-    rw [Scheme.Opens.range_ι, SetLike.mem_coe, hU,
+    rw [Scheme.Opens.range_ι, SetLike.mem_coe, Scheme.mem_basicOpen_natCast_iff,
       ← (D.rep X).hom.natCast_residueField_ne_zero_iff]
     have hφ := isFiberwiseInjective_naiveLocusHom (X.curve.torsionPairHom N) (𝟙 _)
     exact hφ.natCast_residueField_ne_zero r

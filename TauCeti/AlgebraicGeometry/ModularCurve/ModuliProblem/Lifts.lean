@@ -30,6 +30,8 @@ a representable one is representable, without any descent of elliptic curves. Fo
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.lifts D D' φ β`: the scheme over `S` of
   `𝒫`-structures lifting the `𝒬`-structure `β`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.liftsSection D' β`: the section of `𝒬_{E/S}`
+  which classifies `β`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.liftsEquiv`: its functor of points.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.universalLift`: the universal lift of `β`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.liftsRepresentableBy`: if `𝒬` is represented
@@ -83,8 +85,16 @@ private theorem fibre_map_fibreElem {T T' : Over X.base} (t : T ⟶ T') :
   exact h.symm
 
 /-- The section of `𝒬_{E/S}` over `S` which classifies a `𝒬`-structure `β` on `X = (E/S)`. -/
-private noncomputable def liftsSection : 𝟙_ (Over X.base) ⟶ D'.rep X :=
+noncomputable def liftsSection : 𝟙_ (Over X.base) ⟶ D'.rep X :=
   (D'.representableBy X).homEquiv.symm (fibreElem β _)
+
+/-- The section `liftsSection D' β` classifies the pull-back of `β` along the identity of the
+base. -/
+@[simp]
+theorem homEquiv_liftsSection : (D'.representableBy X).homEquiv (liftsSection D' β) =
+    Q.map (X.baseChangeFunctorHom (𝟙_ (Over X.base))).op β :=
+  -- `fibreElem` unfolds to the right-hand side
+  (D'.representableBy X).homEquiv.apply_symm_apply _
 
 /-- A point `t` of `𝒫_{E/S}` lies over the section classifying `β` exactly when `φ` sends the
 `𝒫`-structure classified by `t` to the pull-back of `β`. -/
@@ -114,7 +124,9 @@ noncomputable def lifts : Over X.base :=
 noncomputable def liftsι : D.lifts D' φ β ⟶ D.rep X :=
   pullback.fst _ _
 
-private theorem isPullback_liftsι :
+/-- **The scheme of lifts of `β` is the fibre** of the morphism `𝒫_{E/S} ⟶ 𝒬_{E/S}` induced by `φ`
+over the section `liftsSection D' β` which classifies `β`. -/
+theorem isPullback_liftsι :
     IsPullback (D.liftsι D' φ β) (toUnit _)
       ((D'.representableBy X).homEquiv.symm (φ.app _ (D.universal X))) (liftsSection D' β) := by
   have h : toUnit (D.lifts D' φ β) =
@@ -196,56 +208,19 @@ section Representable
 
 variable {U : EllObj B} (R : Q.RepresentableBy U)
 
-/-- The `𝒬`-structure underlying the pull-back along `f` of the universal lift is classified by the
-composite of `f` with the projection to `U`. -/
-private theorem app_map_universalLift {X : EllObj B}
-    (f : X ⟶ U.baseChangeFunctor.obj (D.lifts D' φ (R.homEquiv (𝟙 U)))) :
-    φ.app _ (P.map f.op (D.universalLift D' φ (R.homEquiv (𝟙 U)))) =
-      R.homEquiv (f ≫ U.baseChangeFunctorHom _) := by
-  rw [NatTrans.naturality_apply, app_universalLift, ← Functor.map_comp_apply, ← op_comp,
-    ← R.homEquiv_eq]
-
-private theorem map_universalLift_bijective (X : EllObj B) : Function.Bijective
-    fun f : X ⟶ U.baseChangeFunctor.obj (D.lifts D' φ (R.homEquiv (𝟙 U))) ↦
-      P.map f.op (D.universalLift D' φ (R.homEquiv (𝟙 U))) := by
-  -- an arrow over `g : X ⟶ U` is given by a morphism `k` of schemes over `U.base`, and the
-  -- pull-back of the universal lift along it is the lift attached to `k`
-  have key (g : X ⟶ U) (k : Over.mk g.base ⟶ D.lifts D' φ (R.homEquiv (𝟙 U))) :
-      P.map ((EllObj.isoBaseChange g).hom ≫ U.baseChangeFunctor.map k).op
-        (D.universalLift D' φ (R.homEquiv (𝟙 U))) =
-      P.map (EllObj.isoBaseChange g).hom.op (D.liftsEquiv D' φ _ _ k).val := by
-    rw [op_comp, Functor.map_comp_apply, map_universalLift]
-  refine ⟨fun f f' h ↦ ?_, fun α ↦ ?_⟩
-  · have hg : f ≫ U.baseChangeFunctorHom _ = f' ≫ U.baseChangeFunctorHom _ :=
-      R.homEquiv.injective <| (D.app_map_universalLift D' φ R f).symm.trans <|
-        (congrArg (φ.app _) h).trans (D.app_map_universalLift D' φ R f')
-    have hb {f : X ⟶ U.baseChangeFunctor.obj (D.lifts D' φ (R.homEquiv (𝟙 U)))} {g : X ⟶ U}
-        (hf : f ≫ U.baseChangeFunctorHom _ = g) : f.base ≫ (D.lifts D' φ _).hom = g.base := by
-      rw [← hf, EllObj.comp_base, EllObj.baseChangeFunctorHom_base]
-    rw [← EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map f rfl (hb rfl),
-      ← EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map f' hg.symm (hb hg.symm)] at h ⊢
-    simp only [key] at h
-    rw [(D.liftsEquiv D' φ _ _).injective (Subtype.ext
-      ((P.mapIso (EllObj.isoBaseChange _).op).toEquiv.injective h))]
-  · let g := R.homEquiv.symm (φ.app _ α)
-    have hα : φ.app _ (P.map (EllObj.isoBaseChange g).inv.op α) =
-        Q.map (U.baseChangeFunctorHom (Over.mk g.base)).op (R.homEquiv (𝟙 U)) := by
-      rw [NatTrans.naturality_apply, ← EllObj.isoBaseChange_inv_comp, ← R.homEquiv_eq,
-        R.homEquiv_comp, Equiv.apply_symm_apply]
-    refine ⟨(EllObj.isoBaseChange g).hom ≫
-      U.baseChangeFunctor.map ((D.liftsEquiv D' φ _ _).symm ⟨_, hα⟩), ?_⟩
-    simp only [key, Equiv.apply_symm_apply]
-    rw [← Functor.map_comp_apply, ← op_comp, Iso.hom_inv_id, op_id, Functor.map_id_apply]
-
 /-- **A relatively representable problem with a morphism to a representable problem is
 representable.** Let `φ : 𝒫 ⟶ 𝒬` be a morphism of relatively representable moduli problems, and let
 `𝒬` be represented by an object `U` of `Ell/B`. Then `𝒫` is represented by the base change of `U` to
 the scheme of lifts of the universal `𝒬`-structure on `U`. An arrow to this base change corresponds
 to the pull-back along it of the universal lift (`liftsRepresentableBy_homEquiv`). -/
 noncomputable def liftsRepresentableBy :
-    P.RepresentableBy (U.baseChangeFunctor.obj (D.lifts D' φ (R.homEquiv (𝟙 U)))) where
-  homEquiv := Equiv.ofBijective _ (D.map_universalLift_bijective D' φ R _)
-  homEquiv_comp f g := by simp
+    P.RepresentableBy (U.baseChangeFunctor.obj (D.lifts D' φ (R.homEquiv (𝟙 U)))) :=
+  representableByBaseChange φ R (D.universalLift D' φ _)
+    ((D.app_universalLift D' φ _).trans (R.homEquiv_eq _).symm) fun T α hα ↦ by
+      simp only [map_universalLift]
+      obtain ⟨k, hk, huniq⟩ := (D.liftsEquiv D' φ (R.homEquiv (𝟙 U)) T).bijective.existsUnique
+        ⟨α, hα.trans (R.homEquiv_eq _)⟩
+      exact ⟨k, congrArg Subtype.val hk, fun k' hk' ↦ huniq k' (Subtype.ext hk')⟩
 
 /-- The bijection of `liftsRepresentableBy` sends an arrow to the pull-back along it of the
 universal lift. -/
@@ -253,15 +228,16 @@ theorem liftsRepresentableBy_homEquiv {X : EllObj B}
     (f : X ⟶ U.baseChangeFunctor.obj (D.lifts D' φ (R.homEquiv (𝟙 U)))) :
     (D.liftsRepresentableBy D' φ R).homEquiv f =
       P.map f.op (D.universalLift D' φ (R.homEquiv (𝟙 U))) :=
-  (rfl)
+  representableByBaseChange_homEquiv _ _ _ _ _ f
 
 /-- The image under `φ` of the `𝒫`-structure classified by an arrow `f` is the `𝒬`-structure
 classified by the composite of `f` with the projection to `U`. -/
 theorem app_liftsRepresentableBy_homEquiv {X : EllObj B}
     (f : X ⟶ U.baseChangeFunctor.obj (D.lifts D' φ (R.homEquiv (𝟙 U)))) :
     φ.app _ ((D.liftsRepresentableBy D' φ R).homEquiv f) =
-      R.homEquiv (f ≫ U.baseChangeFunctorHom _) :=
-  D.app_map_universalLift D' φ R f
+      R.homEquiv (f ≫ U.baseChangeFunctorHom _) := by
+  rw [liftsRepresentableBy_homEquiv, NatTrans.naturality_apply, app_universalLift,
+    ← R.homEquiv_eq, R.homEquiv_comp]
 
 /-- **Properties of the morphism between representing objects.** Let `φ : 𝒫 ⟶ 𝒬` be a morphism of
 relatively representable problems represented by objects `V` and `U` of `Ell/B`, and let `W` and

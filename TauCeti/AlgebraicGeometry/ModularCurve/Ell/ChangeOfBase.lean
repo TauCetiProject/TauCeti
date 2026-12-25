@@ -192,6 +192,14 @@ theorem pullbackHomEquiv_apply {X : EllObj B'} {Y : EllObj B} (k : X ⟶ Y.pullb
     pullbackHomEquiv p X Y k = (map p).map k ≫ Y.pullbackHom p :=
   (rfl)
 
+/-- The arrow to the base change of `Y` corresponding to an arrow `f` to `Y` has composite `f` with
+the projection. -/
+@[reassoc (attr := simp)]
+theorem map_pullbackHomEquiv_symm_comp_pullbackHom {X : EllObj B'} {Y : EllObj B}
+    (f : (map p).obj X ⟶ Y) :
+    (map p).map ((pullbackHomEquiv p X Y).symm f) ≫ Y.pullbackHom p = f :=
+  (pullbackHomEquiv p X Y).apply_symm_apply f
+
 /-- **`Ell/B'` is a full subcategory of `Ell/B` for a monomorphism `B' ⟶ B`**: every arrow of
 `Ell/B` between elliptic curves over `B'`-schemes is compatible with the structure morphisms to
 `B'`, since it is so after composing with `B' ⟶ B`. -/
@@ -199,6 +207,10 @@ def fullyFaithfulMap [Mono p] : (map p).FullyFaithful where
   preimage {X Y} k := homOfMap k <| (cancel_mono p).mp <|
     (Category.assoc _ _ _).trans k.base_structureMap
   map_preimage k := map_map_homOfMap k _
+
+/-- Change of the base scheme along a monomorphism is full. -/
+instance full_map [Mono p] : (map p).Full :=
+  (fullyFaithfulMap p).full
 
 /-- An elliptic curve over a `B`-scheme `S` comes from `Ell/B'` exactly when the structure
 morphism `S ⟶ B` factors through `p : B' ⟶ B`. -/

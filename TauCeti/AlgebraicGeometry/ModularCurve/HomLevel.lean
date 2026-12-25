@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
-public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Descent
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Restrict
 
 /-!
 # Moduli problems of homomorphisms to the group of points

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Comparison
+public import TauCeti.CategoryTheory.Yoneda
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Lifts
 import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThree.Basic
 import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
@@ -56,6 +57,8 @@ The construction does not descend elliptic curves from a cover.
   `Y_full(N)` is affine and smooth of relative dimension one over `B`.
 * `TauCeti.AlgebraicGeometry.EllObj.yFullIsoPullback`: the formation of `Y_full(N)` commutes with
   base change in `B`.
+* `TauCeti.AlgebraicGeometry.EllObj.yFullToYOne_eq_comp_pullbackHom`: the projection
+  `Y_full(N) ⟶ Y₁(N)` comes from the one over `B[1/N]`.
 * `TauCeti.AlgebraicGeometry.EllObj.etale_yFullToYOne_base` and
   `TauCeti.AlgebraicGeometry.EllObj.isFinite_yFullToYOne_base`: the projection
   `Y_full(N) ⟶ Y₁(N)` is étale, and it is finite when `N` is invertible on `B`.
@@ -106,7 +109,6 @@ noncomputable def gammaNaiveRepresentableByOfBasicOpen
     {X : EllObj (B.basicOpen (N : Γ(B, ⊤))).toScheme}
     (R : (gammaNaive (B.basicOpen (N : Γ(B, ⊤))) N).RepresentableBy X) :
     (gammaNaive B N).RepresentableBy ((EllObj.map (B.basicOpen (N : Γ(B, ⊤))).ι).obj X) :=
-  have := (EllObj.fullyFaithfulMap (B.basicOpen (N : Γ(B, ⊤))).ι).full
   .ofFull (fun _ ⟨α⟩ ↦
       (EllObj.essImage_map_iff _).mpr (exists_comp_basicOpen_ι_eq_structureMap_of_gammaNaive α))
     (R.ofIso (naiveLevelRestrictIso _).symm)
@@ -118,9 +120,8 @@ theorem gammaNaiveRepresentableByOfBasicOpen_homEquiv_map
     (R : (gammaNaive (B.basicOpen (N : Γ(B, ⊤))) N).RepresentableBy X) (k : Y ⟶ X) :
     (gammaNaiveRepresentableByOfBasicOpen R).homEquiv
         ((EllObj.map (B.basicOpen (N : Γ(B, ⊤))).ι).map k) =
-      (naiveLevelRestrictIso _).inv.app (op Y) (R.homEquiv k) := by
-  have := (EllObj.fullyFaithfulMap (B.basicOpen (N : Γ(B, ⊤))).ι).full
-  exact Functor.RepresentableBy.ofFull_homEquiv_map _ _ k
+      (naiveLevelRestrictIso _).inv.app (op Y) (R.homEquiv k) :=
+  Functor.RepresentableBy.ofFull_homEquiv_map _ _ k
 
 end BasicOpen
 
@@ -238,10 +239,8 @@ theorem homEquiv_yFullIsoPullback_hom_comp {B' : Scheme.{u}} (p : B' ⟶ B) (h3 
     (gammaNaiveRepresentableBy B h3).homEquiv
         ((map p).map (yFullIsoPullback p h3).hom ≫ (yFull B N h3).pullbackHom p) =
       (naiveLevelRestrictIso p).inv.app _ ((gammaNaiveRepresentableBy B' h3).homEquiv (𝟙 _)) := by
-  refine (restrictRepresentableBy_homEquiv p _ _).symm.trans ?_
-  rw [← (gammaNaiveRepresentableBy B' h3).homEquiv_uniqueUpToIso_hom
-    ((restrictRepresentableBy p (gammaNaiveRepresentableBy B h3)).ofIso (naiveLevelRestrictIso p))]
-  exact (Iso.hom_inv_id_apply ((naiveLevelRestrictIso p).app _) _).symm
+  rw [homEquiv_map_comp_pullbackHom p _ (naiveLevelRestrictIso p), yFullIsoPullback,
+    Functor.RepresentableBy.homEquiv_uniqueUpToIso_hom]
 
 /-! ### The projection to `Y₁(N)` -/
 
@@ -262,44 +261,41 @@ theorem homEquiv_comp_yFullToYOne {X : EllObj B} (f : X ⟶ yFull B N (by omega)
       (gammaNaiveToGammaOneNaive B N).app (op X) ((gammaNaiveRepresentableBy B _).homEquiv f) :=
   Functor.RepresentableBy.homEquiv_comp_homOfNatTrans _ _ _ _
 
+/-- **The projection `Y_full(N) ⟶ Y₁(N)` comes from `B[1/N]`.** Up to the comparison of `Y_full(N)`
+over `B` with `Y_full(N)` over `B[1/N]`, it is the projection over `B[1/N]`, from `Y_full(N)` to the
+base change of `Y₁(N)`, followed by the projection of this base change to `Y₁(N)`. -/
+theorem yFullToYOne_eq_comp_pullbackHom :
+    yFullToYOne B h4 =
+      ((gammaNaiveRepresentableBy B _).uniqueUpToIso (gammaNaiveRepresentableByOfBasicOpen
+          (gammaNaiveRepresentableBy (B.basicOpen (N : Γ(B, ⊤))) (by omega)))).hom ≫
+        (map (B.basicOpen (N : Γ(B, ⊤))).ι).map
+          ((gammaNaiveRepresentableBy (B.basicOpen (N : Γ(B, ⊤))) _).homOfNatTrans
+            ((restrictRepresentableBy _ (gammaOneNaiveRepresentableBy h4)).ofIso
+              (naiveLevelRestrictIso _)) (gammaNaiveToGammaOneNaive _ N)) ≫
+          (yOne B N).pullbackHom (B.basicOpen (N : Γ(B, ⊤))).ι := by
+  rw [← Iso.inv_comp_eq, ← Category.id_comp (Iso.inv _)]
+  refine (gammaOneNaiveRepresentableBy h4).homEquiv.injective ?_
+  -- both sides are the image of the universal structure over `B[1/N]`
+  rw [homEquiv_comp_yFullToYOne, Functor.RepresentableBy.homEquiv_comp_uniqueUpToIso_inv,
+    homEquiv_map_comp_pullbackHom _ _ (naiveLevelRestrictIso _),
+    Functor.RepresentableBy.homEquiv_homOfNatTrans,
+    ← gammaNaiveToGammaOneNaive_app_naiveLevelRestrictIso_inv_app,
+    ← gammaNaiveRepresentableByOfBasicOpen_homEquiv_map, CategoryTheory.Functor.map_id]
+
 /-- For `N ≥ 4`, the projection `Y_full(N) ⟶ Y₁(N)` is étale, over every base `B`. -/
 theorem etale_yFullToYOne_base : Etale (yFullToYOne B h4).base := by
-  -- Over `B[1/N]`, both problems are étale over `Ell/B[1/N]`.
-  let j := (B.basicOpen (N : Γ(B, ⊤))).ι
-  let R := gammaOneNaiveRepresentableBy (B := B) h4
-  let R' := (restrictRepresentableBy j R).ofIso (naiveLevelRestrictIso j)
-  let S' := gammaNaiveRepresentableBy (N := N) (B.basicOpen (N : Γ(B, ⊤))) (by omega)
-  let f := S'.homOfNatTrans R' (gammaNaiveToGammaOneNaive _ N)
-  have hf : Etale f.base := gammaNaiveRelRepData.homOfNatTrans_base_mem gammaOneNaiveRelRepData _ _
+  have : IsOpenImmersion ((yOne B N).pullbackHom (B.basicOpen (N : Γ(B, ⊤))).ι).base := by
+    rw [pullbackHom_base]
+    exact inferInstanceAs (IsOpenImmersion (pullback.fst (yOne B N).structureMap _))
+  rw [yFullToYOne_eq_comp_pullbackHom, comp_base, comp_base, map_map_base]
+  refine MorphismProperty.comp_mem @Etale _ _ inferInstance
+    (MorphismProperty.comp_mem @Etale _ _ ?_ inferInstance)
+  -- over `B[1/N]`, both problems are étale over `Ell/B[1/N]`
+  exact gammaNaiveRelRepData.homOfNatTrans_base_mem gammaOneNaiveRelRepData _ _
     (W := @Etale) (W' := @Etale) _
     ((RelRepData.hasProperty_iff _).mp hasProperty_etale_gammaNaiveRelRepData _)
     ((RelRepData.hasProperty_iff _).mp (hasProperty_etale_gammaOneNaiveRelRepData
-      Scheme.natCast_residueField_basicOpen_natCast_ne_zero) _)
-  -- The projection over `B` is `f` followed by the open immersion `Y₁(N) ×_B B[1/N] ⟶ Y₁(N)`.
-  let S := gammaNaiveRepresentableByOfBasicOpen S'
-  let g := (EllObj.map j).map f ≫ (yOne B N).pullbackHom j
-  have hg : g = S.homOfNatTrans R (gammaNaiveToGammaOneNaive B N) := R.homEquiv.injective <| by
-    refine (restrictRepresentableBy_homEquiv j R f).symm.trans ?_
-    -- both sides are the image of the universal structure over `B[1/N]`
-    have h₁ : (naiveLevelRestrictIso j).hom.app _ ((restrictRepresentableBy j R).homEquiv f) =
-        (gammaNaiveToGammaOneNaive _ N).app _ (S'.homEquiv (𝟙 _)) :=
-      S'.homEquiv_homOfNatTrans R' _
-    have h₂ : S.homEquiv (𝟙 _) = (naiveLevelRestrictIso j).inv.app _ (S'.homEquiv (𝟙 _)) := by
-      rw [← gammaNaiveRepresentableByOfBasicOpen_homEquiv_map, CategoryTheory.Functor.map_id]
-    rw [Functor.RepresentableBy.homEquiv_homOfNatTrans, h₂,
-      gammaNaiveToGammaOneNaive_app_naiveLevelRestrictIso_inv_app, ← h₁]
-    exact (Iso.hom_inv_id_apply ((naiveLevelRestrictIso j).app _) _).symm
-  have he : yFullToYOne B h4 = ((gammaNaiveRepresentableBy B _).uniqueUpToIso S).hom ≫ g :=
-    R.homEquiv.injective <| by
-      rw [hg, Functor.RepresentableBy.homEquiv_comp_homOfNatTrans, yFullToYOne,
-        Functor.RepresentableBy.homEquiv_homOfNatTrans,
-        Functor.RepresentableBy.homEquiv_uniqueUpToIso_hom]
-  have : IsOpenImmersion ((yOne B N).pullbackHom j).base := by
-    rw [pullbackHom_base]
-    exact inferInstanceAs (IsOpenImmersion (pullback.fst (yOne B N).structureMap j))
-  rw [he, comp_base, comp_base, map_map_base]
-  exact MorphismProperty.comp_mem @Etale _ _ inferInstance
-    (MorphismProperty.comp_mem @Etale _ _ hf inferInstance)
+      (B := B.basicOpen (N : Γ(B, ⊤))) Scheme.natCast_residueField_basicOpen_natCast_ne_zero) _)
 
 /-- For `N ≥ 4` invertible on `B`, the projection `Y_full(N) ⟶ Y₁(N)` is finite. The hypothesis on
 `B` is needed: `Y_full(N)` lies over `B[1/N]`, while `Y₁(N)` also has points in characteristics
