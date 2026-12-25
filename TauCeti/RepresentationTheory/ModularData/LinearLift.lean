@@ -55,8 +55,9 @@ of `T`, divides `2⁶ · 3³ · 5² · 7 · 11 · 13 · 17 · 19 · 23`. The fac
 * `TauCeti.ModularData.NumericalInput.liftS_add_mul_twelve`,
   `TauCeti.ModularData.NumericalInput.liftT_add_mul_twelve`,
   `TauCeti.ModularData.NumericalInput.liftS_emod_twelve`,
-  `TauCeti.ModularData.NumericalInput.liftT_emod_twelve`: the lifts depend only on `α` modulo
-  `12`.
+  `TauCeti.ModularData.NumericalInput.liftT_emod_twelve`,
+  `TauCeti.ModularData.NumericalInput.CoreConditions.linearLift_emod_twelve`: the lifts depend only
+  on `α` modulo `12`.
 * `TauCeti.ModularData.NumericalInput.orderOf_diagonal_dvd_orderOf_liftT`: the order of `T`
   divides the order of every `ρ_α(t)`.
 * `TauCeti.ModularData.NumericalInput.CoreConditions.orderOf_liftT_dvd`,
@@ -281,6 +282,21 @@ theorem linearLift_S (α : ℤ) :
 theorem linearLift_T (α : ℤ) :
     (ha.linearLift hD hc α _root_.ModularGroup.T : Matrix (Fin r) (Fin r) ℂ) = a.liftT c α := by
   simp [linearLift]
+
+/-- The `α`-th linear lift is unchanged when `α` moves by a multiple of `12`. -/
+theorem linearLift_add_mul_twelve (α k : ℤ) :
+    ha.linearLift hD hc (α + 12 * k) = ha.linearLift hD hc α := by
+  simp only [linearLift, liftS_add_mul_twelve, liftT_add_mul_twelve]
+
+/-- The `α`-th linear lift is unchanged when `α` moves by `12`. -/
+theorem linearLift_add_twelve (α : ℤ) :
+    ha.linearLift hD hc (α + 12) = ha.linearLift hD hc α := by
+  simpa using ha.linearLift_add_mul_twelve hD hc α 1
+
+/-- The `α`-th linear lift depends only on the residue of `α` modulo `12`. -/
+theorem linearLift_emod_twelve (α : ℤ) :
+    ha.linearLift hD hc (α % 12) = ha.linearLift hD hc α := by
+  rw [← ha.linearLift_add_mul_twelve hD hc (α % 12) (α / 12), Int.emod_add_mul_ediv]
 
 /-- **The order bound for a lift of level `n`.** If the `α`-th linear lift of an input of rank at
 most twelve factors through `SL(2, ℤ/n)`, where `n ≠ 0` is the exact order of `ρ_α(t)`, then
