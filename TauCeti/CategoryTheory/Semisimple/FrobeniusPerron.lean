@@ -36,9 +36,10 @@ biproducts, `1` on the tensor unit, and invariant under taking duals, since the 
 real and characters of the Grothendieck ring intertwine duality with complex conjugation
 (`TauCeti.SplitK0.ringHom_apply_dual`). It is the sum of the dimensions of the simple summands of
 `X`, counted with multiplicity, so it is nonnegative and monotone along monomorphisms and
-epimorphisms. A nonzero object `X` has Frobenius–Perron dimension at least `1`, because the
-coevaluation embeds the unit into `X ⊗ Xᘁ`, whose dimension is the square of that of `X`. So the
-Frobenius–Perron dimension vanishes exactly on zero objects.
+epimorphisms. Since simple objects have positive dimension and every nonzero object has a simple
+subobject, the dimension vanishes exactly on zero objects. If the tensor product is moreover
+`k`-linear in each variable, a nonzero object `X` has dimension at least `1`, because the
+coevaluation embeds the unit into `X ⊗ Xᘁ`, whose dimension is the square of that of `X`.
 
 The **Frobenius–Perron dimension of the category**, `TauCeti.frobeniusPerronGlobalDim k C`, is the
 sum of the squared Frobenius–Perron dimensions of the simple classes. It is the Frobenius–Perron
@@ -66,8 +67,8 @@ counterpart of the global dimension of a pivotal structure, which it bounds in a
 * `TauCeti.frobeniusPerronDim_le_of_mono` and `TauCeti.frobeniusPerronDim_le_of_epi`: it is
   monotone along monomorphisms and epimorphisms.
 * `TauCeti.one_le_frobeniusPerronDim`, `TauCeti.frobeniusPerronDim_eq_zero_iff` and
-  `TauCeti.frobeniusPerronDim_pos_iff`: it is at least one on nonzero objects, and vanishes
-  exactly on zero objects.
+  `TauCeti.frobeniusPerronDim_pos_iff`: it is at least one on nonzero objects when the tensor
+  product is `k`-linear in each variable, and it vanishes exactly on zero objects.
 * `TauCeti.frobeniusPerronGlobalDim k C`: the Frobenius–Perron dimension of the category, the sum
   of the squared Frobenius–Perron dimensions of the simple classes.
 
