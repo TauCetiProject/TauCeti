@@ -65,6 +65,12 @@ theorem detKernelHopfIdeal_def :
     detKernelHopfIdeal R n q = definingHopfIdeal R n q ⊔ SpecialLinear.definingHopfIdeal R n :=
   (rfl)
 
+/-- The Hopf ideal of `O(q)` is contained in that of `ker(det) ⊆ O(q)`. -/
+theorem definingHopfIdeal_le_detKernelHopfIdeal :
+    definingHopfIdeal R n q ≤ detKernelHopfIdeal R n q := by
+  rw [detKernelHopfIdeal_def]
+  exact le_sup_left
+
 /-- The coordinate Hopf algebra of `ker(det) ⊆ O(q)`. -/
 noncomputable abbrev detKernelCoordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
   CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra R n) (detKernelHopfIdeal R n q)

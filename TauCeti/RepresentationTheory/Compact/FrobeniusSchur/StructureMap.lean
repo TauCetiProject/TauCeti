@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Compact.FrobeniusSchur.InvariantForm
 public import TauCeti.RepresentationTheory.InvariantForm.StructureMap
+import TauCeti.RepresentationTheory.Continuous.Unitary.InvariantForm
 
 /-!
 # The Frobenius-Schur indicator as a structure map, for a compact group
@@ -76,17 +77,14 @@ open TauCeti
 
 namespace ContRepresentation
 
-/-! ### The inner product as an invariant Hermitian form -/
+/-! ### The inner product as a positive definite Hermitian form
+
+The invariance of the inner product under a unitary representation is
+`ContRepresentation.IsUnitary.isInvariantSesqForm_innerₛₗ`. -/
 
 section Inner
 
-variable {G V : Type*} [Monoid G] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
-
-/-- **The inner product of a unitary representation is invariant.**  This is the whole of the
-Hermitian input the real-structure construction needs; unitarity supplies it with no averaging. -/
-private theorem isInvariantSesqForm_innerₛₗ {π : ContRepresentation ℂ G V} (hπ : IsUnitary π) :
-    Representation.IsInvariantSesqForm π.toRepresentation (innerₛₗ ℂ (E := V)) :=
-  Representation.isInvariantSesqForm_iff.mpr fun g x y => hπ.inner_map_map g x y
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
 
 /-- The inner product is nonnegative on the diagonal, in the complex order. -/
 private theorem isNonneg_innerₛₗ : (innerₛₗ ℂ (E := V)).IsNonneg where
@@ -132,7 +130,7 @@ theorem frobeniusSchurIndicator_eq_one_iff_exists_structureMap (hunitary : IsUni
         ∀ (g : G) (v : V), K (π g v) = π g (K v) := by
   have := hirr
   rw [frobeniusSchurIndicator_eq_one_iff π hπ hunitary hirr]
-  refine ((Representation.exists_isRealStructure_iff (isInvariantSesqForm_innerₛₗ hunitary)
+  refine ((Representation.exists_isRealStructure_iff hunitary.isInvariantSesqForm_innerₛₗ
     isNonneg_innerₛₗ fun _ hx => innerₛₗ_apply_self_ne_zero hx).symm).trans ?_
   exact exists_congr fun _ => ⟨fun h => ⟨h.involutive, h.isIntertwining⟩, fun h => ⟨h.1, h.2⟩⟩
 
@@ -166,7 +164,7 @@ theorem frobeniusSchurIndicator_eq_neg_one_iff_exists_isQuaternionicStructure
         Representation.IsQuaternionicStructure π.toRepresentation J := by
   have := hirr
   rw [frobeniusSchurIndicator_eq_neg_one_iff π hπ hunitary hirr]
-  exact (Representation.exists_isQuaternionicStructure_iff (isInvariantSesqForm_innerₛₗ hunitary)
+  exact (Representation.exists_isQuaternionicStructure_iff hunitary.isInvariantSesqForm_innerₛₗ
     isNonneg_innerₛₗ fun _ hx => innerₛₗ_apply_self_ne_zero hx).symm
 
 end CompactGroup

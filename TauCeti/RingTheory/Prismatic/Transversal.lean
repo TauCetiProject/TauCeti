@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Prismatic.FrobeniusIdeal
+public import TauCeti.RingTheory.Prismatic.Frobenius.Ideal
 public import TauCeti.RingTheory.Prismatic.Prism
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.Order.Lattice.Nat
 import Mathlib.RingTheory.Flat.Localization
+import TauCeti.RingTheory.Ideal.Dual
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Regular
 import TauCeti.RingTheory.Jacobson.Basic
@@ -44,6 +45,8 @@ inverse limit `A{1} = lim_r I_r / I_r ^ 2` along the maps `c_r`.
 
 * `TauCeti.Prism.IsTransversal.isLeftRegular_natCast_quotient_frobeniusIdeal`: `A / φ^s(I) A` has
   no `p`-torsion.
+* `TauCeti.Prism.IsTransversal.isLeftRegular_natCast_quotient_ideal_pow`: `A / I ^ n` has no
+  `p`-torsion.
 * `TauCeti.Prism.IsTransversal.Ir_eq_iInf`: `I_r = ⋂_{s < r} φ^s(I) A`.
 * `TauCeti.Prism.IsTransversal.Ir_inf_frobeniusIdeal`: `I_r ∩ φ^r(I) A = I_(r + 1)`.
 * `TauCeti.Prism.IsTransversal.isLeftRegular_natCast_quotient_Ir`: `A / I_r` has no `p`-torsion.
@@ -393,6 +396,14 @@ theorem isLeftRegular_natCast_quotient_frobeniusIdeal (k : ℕ) :
   rw [hspan, map_mul, map_natCast] at this
   rw [hspan]
   exact h.mem_of_natCast_mul_mem' k this
+
+/-- For a transversal prism `(B, I)`, `p` is a nonzerodivisor on `B ⧸ I ^ n` for every `n`. -/
+theorem isLeftRegular_natCast_quotient_ideal_pow (n : ℕ) :
+    IsLeftRegular (p : B ⧸ P.ideal ^ n) := by
+  have hp := P.isTransversal_iff.1 hP
+  rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.isLeftRegular_mk_iff] at hp ⊢
+  intro x hx
+  simpa using P.ideal.pow_mul_mem_pow_of_forall_mul_mem (c := 1) (by simpa using hp) n hx
 
 /-- For a transversal prism `(B, I)`, the product `I_r = I · φ(I) B ⋯ φ^(r - 1)(I) B` is the
 intersection of its factors (Bhatt and Lurie, §2.2). -/

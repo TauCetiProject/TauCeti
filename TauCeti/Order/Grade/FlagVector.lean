@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Order.Grade
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Algebra.Group.Action.Defs
+import TauCeti.Combinatorics.Enumerative.Inversion
 
 /-!
 # Flag f-vectors and flag h-vectors of graded posets
@@ -21,9 +23,22 @@ Let `P` be a poset graded by `ℕ`. For a finite set `S : Finset ℕ` of grades,
 * `TauCeti.flagF P S`: the flag f-vector of `P` at `S`.
 * `TauCeti.flagH P S`: the flag h-vector of `P` at `S`.
 
+## Main results
+
+* `TauCeti.flagF_eq_natCard_subtype`: the flag f-vector at `S` is the number of chains with grade
+  set `S` in any subposet that contains every element with grade in `S`.
+* `TauCeti.flagH_eq_of_forall_flagF_eq_sum`: if `flagF P T = ∑_{U ⊆ T} γ U` for every `T ⊆ S`,
+  then `flagH P S = γ S`. A count `flagF P T` of objects whose descent set lies in `T` thus
+  makes `flagH P S` the count of those whose descent set is exactly `S`.
+* `TauCeti.sum_powerset_flagH`: `∑_{T ⊆ S} flagH P T = flagF P S`.
+
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.13.
+* `TauCeti.sum_powerset_flagH` is adapted from the lemma of the same name in
+  `EnumerativeCombinatorics/Poset/Eulerian/ABIndex.lean` of
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0, by Colin Defant).
 -/
 
 public section
@@ -53,6 +68,22 @@ theorem flagF_eq_natCard (S : Finset ℕ) :
     flagF P S = Nat.card {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = S} := by
   rw [flagF]
 
+/-- The flag f-vector at `S` is the number of chains with grade set `S` in any subposet of `P` that
+contains every element with grade in `S`. Grades are taken in `P`. -/
+theorem flagF_eq_natCard_subtype {p : P → Prop} {S : Finset ℕ} (h : ∀ x : P, grade ℕ x ∈ S → p x) :
+    flagF P S = Nat.card {C : Finset {x // p x} //
+      IsChain (· ≤ ·) (C : Set {x // p x}) ∧
+        C.image (fun x : {x // p x} => grade ℕ (x : P)) = S} := by
+  classical
+  have hp {C : Finset P} (hC : IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = S) :
+      ∀ x ∈ C, p x := fun x hx => h x (hC.2 ▸ mem_image_of_mem _ hx)
+  rw [flagF_eq_natCard]
+  refine (Nat.card_congr (((Equiv.finsetSubtypeComm p).subtypeEquiv fun C => ?_).trans
+    (Equiv.subtypeSubtypeEquivSubtype hp))).symm
+  have hC : (Equiv.finsetSubtypeComm p C : Finset P) = C.map (Function.Embedding.subtype p) := rfl
+  rw [hC, coe_map, map_eq_image, image_image]
+  exact and_congr (IsChain.image_embedding_iff (φ := OrderEmbedding.subtype p)).symm Iff.rfl
+
 /-- The empty chain is the unique chain of `P` with empty grade set. -/
 @[simp]
 theorem flagF_empty : flagF P ∅ = 1 := by
@@ -66,6 +97,19 @@ theorem flagF_empty : flagF P ∅ = 1 := by
 @[simp]
 theorem flagH_empty : flagH P ∅ = 1 := by
   simp [flagH_def]
+
+/-- **The flag h-vector inverts the flag f-vector over subsets.** If `γ` is a function of finite
+sets of grades with `flagF P T = ∑_{U ⊆ T} γ U` for every `T ⊆ S`, then `flagH P S = γ S`. -/
+theorem flagH_eq_of_forall_flagF_eq_sum {S : Finset ℕ} (γ : Finset ℕ → ℤ)
+    (h : ∀ T ⊆ S, (flagF P T : ℤ) = ∑ U ∈ T.powerset, γ U) : flagH P S = γ S := by
+  rw [flagH_def, (sum_subset_eq_iff γ fun T => ∑ U ∈ T.powerset, γ U).1 (fun _ => rfl) S]
+  exact sum_congr rfl fun T hT => by rw [h T (mem_powerset.1 hT), smul_eq_mul]
+
+/-- The flag f-vector is recovered from the flag h-vector by summing over subsets. -/
+@[simp]
+theorem sum_powerset_flagH (S : Finset ℕ) : ∑ T ∈ S.powerset, flagH P T = flagF P S :=
+  ((sum_subset_eq_iff (flagH P) fun T => (flagF P T : ℤ)).2
+    (fun T => by simp only [flagH_def, smul_eq_mul]) S).symm
 
 end FlagVectors
 

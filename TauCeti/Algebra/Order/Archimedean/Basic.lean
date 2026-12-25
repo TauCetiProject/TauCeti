@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Archimedean.Basic
+public import Mathlib.Order.CompleteLattice.Basic
+import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 
@@ -49,6 +51,7 @@ lines, and that the inverse of a positive twist lift twists negatively.
   threshold exceeds it by at most `q`.
 * `TauCeti.exists_pos_nat_mul_inv_lt`: for `0 < c` there is `n > 0` with `L * n⁻¹ < c`.
 * `TauCeti.exists_div_pow_lt`: for `1 < r` and `0 < ε` there is `m` with `w / r ^ m < ε`.
+* `TauCeti.exists_mul_pow_lt`: for `r < 1` and `0 < ε` there is `m` with `w * r ^ m < ε`.
 * `TauCeti.eq_zero_of_forall_pow_mul_le`: for `1 < r`, a nonnegative `u` with `r ^ n * u`
   bounded above for every `n` is `0`.
 * `TauCeti.exists_div_pow_lt_and_forall_mul_pow_lt_one`: for `1 < r`, `s < r` and `0 < p`
@@ -70,6 +73,8 @@ lines, and that the inverse of a positive twist lift twists negatively.
   integers `p` and `q`, then `c * b = d * a`.
 * `TauCeti.exists_lt_zsmul`: in an Archimedean linearly ordered additive group, the integer
   multiples of a nonzero element are unbounded above.
+* `Antitone.iSup_pos_eq_iSup_one_div`: for an antitone family on an Archimedean field, the
+  supremum over the positive parameters is the supremum over the parameters `1 / (m + 1)`.
 -/
 
 public section
@@ -127,6 +132,14 @@ theorem exists_div_pow_lt [ExistsAddOfLE K] (w : K) {r ε : K} (hr : 1 < r) (hε
   refine ⟨m, ?_⟩
   rw [div_lt_iff₀ (pow_pos (zero_lt_one.trans hr) m), ← div_lt_iff₀' hε]
   exact hm
+
+/-- For `r < 1` and `ε > 0`, multiplying any `w` by some power of `r` brings it below `ε`. -/
+theorem exists_mul_pow_lt [ExistsAddOfLE K] (w : K) {r ε : K} (hr : r < 1) (hε : 0 < ε) :
+    ∃ m : ℕ, w * r ^ m < ε := by
+  rcases le_or_gt w 0 with hw | hw
+  · exact ⟨0, by simpa using hw.trans_lt hε⟩
+  · obtain ⟨m, hm⟩ := exists_pow_lt_of_lt_one (div_pos hε hw) hr
+    exact ⟨m, (lt_div_iff₀' hw).1 hm⟩
 
 /-- A nonnegative `u` whose multiples `r ^ n * u` by the powers of some `r > 1` are bounded above
 is `0`. -/
@@ -301,5 +314,14 @@ theorem exists_lt_zsmul {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedA
     exact ⟨-n, by rwa [neg_zsmul, natCast_zsmul, ← neg_nsmul]⟩
   · obtain ⟨n, hn⟩ := exists_lt_nsmul h r
     exact ⟨n, by rwa [natCast_zsmul]⟩
+
+/-- For an antitone family on an Archimedean field, the supremum over the positive parameters
+`ε > 0` is the supremum over the parameters `1 / (m + 1)`. -/
+theorem _root_.Antitone.iSup_pos_eq_iSup_one_div {α : Type*} [CompleteLattice α] {f : K → α}
+    (hf : Antitone f) : ⨆ (ε : K) (_ : 0 < ε), f ε = ⨆ m : ℕ, f (1 / (m + 1)) := by
+  refine le_antisymm (iSup₂_le fun ε hε ↦ ?_)
+    (iSup_le fun m ↦ le_iSup₂_of_le (1 / (m + 1)) Nat.one_div_pos_of_nat le_rfl)
+  obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
+  exact le_iSup_of_le m (hf hm.le)
 
 end TauCeti

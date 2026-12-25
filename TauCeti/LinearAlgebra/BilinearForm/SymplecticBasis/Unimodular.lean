@@ -87,7 +87,7 @@ theorem IsAlt.exists_basis_toMatrix_eq_J_of_isPerfPair (hB : B.IsAlt) [hp : B.Is
     hB.exists_basis_toMatrix_eq_fromBlocks_of_nondegenerate hp.nondegenerate
   -- The Gram determinant `(d₁ ⋯ d_g)²` of a perfect pairing is a unit, so every `dᵢ` is one.
   have hdet := b.isUnit_det_of_isPerfPair b B hp
-  rw [← toMatrix_eq_toMatrix₂, hb, det_fromBlocks_zero₁₁_zero₂₂, det_neg, det_diagonal] at hdet
+  rw [← toMatrix_eq_toMatrix₂, hb, det_fromBlocks_zero₁₁, det_neg, det_diagonal] at hdet
   have hu : ∀ i, IsUnit (d i) := fun i =>
     isUnit_of_dvd_unit (dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem d (Finset.mem_univ i)) _)
       (isUnit_of_mul_isUnit_left hdet)

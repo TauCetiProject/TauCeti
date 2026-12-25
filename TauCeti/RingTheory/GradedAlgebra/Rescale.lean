@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
+public import TauCeti.LinearAlgebra.End.DiagonalAction
 
 /-!
 # Degreewise character rescaling of graded algebras
@@ -32,6 +33,8 @@ an additive character `TauCeti.GradedAlgebra.rescaleChar s : AddChar (ι →₀ 
 
 * `TauCeti.GradedAlgebra.rescale_of_mem` and `TauCeti.GradedAlgebra.rescale_coe`: on `a ∈ 𝒜 i`,
   `rescale 𝒜 φ a = φ i • a`.
+* `TauCeti.GradedAlgebra.rescale_toLinearMap`: the underlying linear map is the diagonal action
+  of the character on the decomposition.
 * `TauCeti.GradedAlgebra.decompose_rescale`: rescaling multiplies the degree-`i` homogeneous
   component of any element by `φ i`.
 * `TauCeti.GradedAlgebra.rescale_mul_apply`: rescalings compose multiplicatively.
@@ -109,6 +112,15 @@ theorem rescale_of_mem (φ : AddChar ι R) {i : ι} {a : A} (ha : a ∈ 𝒜 i) 
 theorem rescale_coe (φ : AddChar ι R) {i : ι} (a : 𝒜 i) :
     rescale 𝒜 φ a = φ i • (a : A) :=
   rescale_of_mem 𝒜 φ a.property
+
+/-- The linear map underlying character rescaling is the diagonal action on the grading. -/
+theorem rescale_toLinearMap (φ : AddChar ι R) :
+    (rescale 𝒜 φ).toAlgHom.toLinearMap =
+      (DirectSum.Decomposition.isInternal 𝒜).diagonalAlgHom φ := by
+  refine DirectSum.decompose_lhom_ext 𝒜 fun i ↦ LinearMap.ext fun a ↦ ?_
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, AlgHom.toLinearMap_apply,
+    GradedAlgHom.coe_toAlgHom, rescale_coe, DirectSum.IsInternal.diagonalAlgHom_apply_of_mem _ _
+      a.property]
 
 /-- Rescaling by `φ` multiplies the degree-`i` homogeneous component of any element by `φ i`. -/
 @[simp]

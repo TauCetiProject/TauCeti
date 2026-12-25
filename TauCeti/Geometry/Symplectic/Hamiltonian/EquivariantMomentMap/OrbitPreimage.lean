@@ -121,6 +121,15 @@ theorem mem_orbitPreimageSubMulAction_of_mem_levelSubMulAction (h : σ.IsEquivar
   h.mem_orbitPreimageSubMulAction.2
     ⟨1, by rw [map_one, one_apply_eq_self, h.mem_levelSubMulAction.1 hx]⟩
 
+/-- A point whose value is `ι_O(o)` for a point `o` of the coadjoint orbit `O = G ⧸ G_c`, read
+through the orbit map `ι_O`, lies in the preimage `μ⁻¹(O)`. -/
+theorem mem_orbitPreimageSubMulAction_of_apply_eq_orbitMap (h : σ.IsEquivariantMomentMap μ)
+    {x : M} {o : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c}
+    (hx : μ x = (Lie.coadjointRepresentation ℝ I G).orbitMap c o) :
+    x ∈ h.orbitPreimageSubMulAction c := by
+  rw [← SetLike.mem_coe, coe_orbitPreimageSubMulAction]
+  exact ⟨o, hx.symm⟩
+
 /-- At a value `c` fixed by the coadjoint action, the coadjoint orbit of `c` is `{c}`, so a point
 lies in its preimage exactly when it lies on the level `μ = c`. -/
 theorem mem_orbitPreimageSubMulAction_iff_of_forall_eq (h : σ.IsEquivariantMomentMap μ)

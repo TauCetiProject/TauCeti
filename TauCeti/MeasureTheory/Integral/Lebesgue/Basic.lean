@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -20,9 +20,12 @@ extending Mathlib's `MeasureTheory.setLIntegral_mono_ae'` and `MeasureTheory.set
 from `MeasurableSet` to `NullMeasurableSet` (parallel to `MeasureTheory.setLIntegral_congr_fun_ae₀`
 and `MeasureTheory.setLIntegral_congr_fun₀`). It also records the matching upper bound: if
 `μ t ≤ m` and `f x · m ≤ w` on `t`, then `∫_t f dμ ≤ w`, with no measurability assumptions.
+A decreasing density ratio gives a decreasing ratio of lower integrals on initial intervals.
 
 ## Main statements
 
+* `TauCeti.antitoneOn_setLIntegral_Ioo_div`: monotonicity of the ratio of initial-interval
+  lower integrals under a decreasing density ratio.
 * `TauCeti.setLIntegral_mono_ae'₀`: monotonicity of the set Lebesgue integral over a
   null-measurable set from an almost-everywhere bound on the set.
 * `TauCeti.setLIntegral_mono'₀`: monotonicity of the set Lebesgue integral over a null-measurable
@@ -35,6 +38,8 @@ and `MeasureTheory.setLIntegral_congr_fun₀`). It also records the matching upp
   every `x ∈ t`, then `∫⁻ x in t, f x ∂μ ≤ w`.
 * `TauCeti.eq_of_forall_mul_eq_mul_of_lintegral_eq`: two proportional `ℝ≥0`-valued functions
   with the same nonzero finite Lebesgue integral are equal.
+* `MeasureTheory.lintegral_le_lintegral_of_forall_measure_le`: if `μ s ≤ ν s` for every set `s` of
+  a sub-σ-algebra `m`, then `∫⁻ x, f x ∂μ ≤ ∫⁻ x, f x ∂ν` for every `m`-measurable `f : α → ℝ≥0∞`.
 * `MeasureTheory.exists_measurable_le_lintegral_rpow_eq`: every `f : α → ℝ≥0∞` has a measurable
   minorant `g ≤ f` with `∫⁻ g ^ p = ∫⁻ f ^ p`, for `p ≥ 0`.
 * `TauCeti.lintegral_div_const_rpow`: dividing by a constant `t ≠ 0` scales the integral of a
@@ -127,6 +132,17 @@ theorem eq_of_forall_mul_eq_mul_of_lintegral_eq {f g : α → ℝ≥0} {y : α}
     rw [one_mul, ← hint, ← hmass]
   funext x
   rw [hc x, ENNReal.coe_eq_one.mp hc1, one_mul]
+
+/-- If `μ s ≤ ν s` for every set `s` of a sub-σ-algebra `m`, then the integral against `μ` of an
+`m`-measurable function with values in `[0, ∞]` is at most its integral against `ν`. -/
+theorem _root_.MeasureTheory.lintegral_le_lintegral_of_forall_measure_le {α : Type*}
+    {m m0 : MeasurableSpace α} (hm : m ≤ m0) {μ ν : Measure α}
+    (hμν : ∀ s, MeasurableSet[m] s → μ s ≤ ν s) {f : α → ℝ≥0∞} (hf : Measurable[m] f) :
+    ∫⁻ x, f x ∂μ ≤ ∫⁻ x, f x ∂ν := by
+  rw [← lintegral_trim hm hf, ← lintegral_trim hm hf]
+  refine lintegral_mono' (Measure.le_iff.2 fun s hs ↦ ?_) le_rfl
+  rw [trim_measurableSet_eq hm hs, trim_measurableSet_eq hm hs]
+  exact hμν s hs
 
 /-- Dividing by a constant: `∫⁻ (h / t) ^ p ∂μ = (t ^ p)⁻¹ ∫⁻ h ^ p ∂μ` for `t ≠ 0` and `p ≥ 0`. -/
 theorem lintegral_div_const_rpow (h : α → ℝ≥0∞) {t : ℝ≥0∞} (ht : t ≠ 0) {p : ℝ} (hp : 0 ≤ p) :
@@ -266,5 +282,41 @@ theorem setLIntegral_eq_iff_of_measure_eq {I s : Set α} (hI : NullMeasurableSet
         ((ae_restrict_iff'₀ (hI.diff hs)).2 (hlt.mono fun _ h hx ↦ h hx.1))
     exact hlt_int.not_ge (hlower.trans_eq hseq.symm)
   exact ae_eq_set.mpr ⟨hdiff.symm.trans hIs_zero, hIs_zero⟩
+
+/-- A decreasing density ratio gives a decreasing ratio of initial-interval integrals. -/
+theorem antitoneOn_setLIntegral_Ioo_div {μ : Measure ℝ} {f g : ℝ → ℝ≥0∞} {a R : ℝ}
+    (hg : Measurable g) (hg0 : ∀ x ∈ Ioo a R, g x ≠ 0) (hg_top : ∀ x ∈ Ioo a R, g x ≠ ⊤)
+    (hm : AntitoneOn (fun x ↦ f x / g x) (Ioo a R))
+    (hG0 : ∀ r ∈ Ioc a R, (∫⁻ x in Ioo a r, g x ∂μ) ≠ 0)
+    (hG_top : ∀ r ∈ Ioc a R, (∫⁻ x in Ioo a r, g x ∂μ) ≠ ⊤) :
+    AntitoneOn (fun r ↦ (∫⁻ x in Ioo a r, f x ∂μ) / (∫⁻ x in Ioo a r, g x ∂μ)) (Ioc a R) := by
+  intro s hs t ht hst
+  rcases hst.eq_or_lt with rfl | hst
+  · exact le_rfl
+  let c := f s / g s
+  let q := (∫⁻ x in Ioo a s, f x ∂μ) / (∫⁻ x in Ioo a s, g x ∂μ)
+  have hsR : s ∈ Ioo a R := ⟨hs.1, hst.trans_le ht.2⟩
+  have hq : c ≤ q := by
+    apply (ENNReal.le_div_iff_mul_le (.inl (hG0 s hs)) (.inl (hG_top s hs))).2
+    rw [← lintegral_const_mul c hg]
+    apply setLIntegral_mono' measurableSet_Ioo
+    intro x hx
+    exact (ENNReal.le_div_iff_mul_le (.inl (hg0 x ⟨hx.1, hx.2.trans hsR.2⟩))
+      (.inl (hg_top x ⟨hx.1, hx.2.trans hsR.2⟩))).1 (hm ⟨hx.1, hx.2.trans hsR.2⟩ hsR hx.2.le)
+  have htail : (∫⁻ x in Ico s t, f x ∂μ) ≤ q * ∫⁻ x in Ico s t, g x ∂μ := by
+    rw [← lintegral_const_mul q hg]
+    apply setLIntegral_mono' measurableSet_Ico
+    intro x hx
+    exact (ENNReal.div_le_iff (hg0 x ⟨hs.1.trans_le hx.1, hx.2.trans_le ht.2⟩)
+      (hg_top x ⟨hs.1.trans_le hx.1, hx.2.trans_le ht.2⟩)).1
+      ((hm hsR ⟨hs.1.trans_le hx.1, hx.2.trans_le ht.2⟩ hx.1).trans hq)
+  have hsplit : Ioo a s ∪ Ico s t = Ioo a t := Ioo_union_Ico_eq_Ioo hs.1 hst.le
+  have hdisj : Disjoint (Ioo a s) (Ico s t) := Set.disjoint_left.2
+    fun _ hx hy ↦ (not_le_of_gt hx.2) hy.1
+  apply (ENNReal.div_le_iff (hG0 t ht) (hG_top t ht)).2
+  rw [← hsplit, lintegral_union measurableSet_Ico hdisj,
+    lintegral_union measurableSet_Ico hdisj, mul_add]
+  exact add_le_add ((ENNReal.div_mul_cancel (hG0 s hs) (hG_top s hs) :
+    q * (∫⁻ x in Ioo a s, g x ∂μ) = ∫⁻ x in Ioo a s, f x ∂μ).symm.le) htail
 
 end TauCeti

@@ -61,8 +61,6 @@ Both `σ` and `τ` map eigenvectors of eigenvalue `ν` to eigenvectors of eigenv
 
 public section
 
-open scoped ComplexOrder
-
 namespace TauCeti
 
 variable {L : Type*} [LieRing L] [LieAlgebra ℂ L] {σ τ : L →ₛₗ[starRingEnd ℂ] L}
@@ -199,7 +197,6 @@ variable (L₀ : Type*) [LieRing L₀] [LieAlgebra ℝ L₀]
 has a Cartan involution. -/
 theorem exists_isCartanInvolution [LieAlgebra.IsKilling ℝ L₀] :
     ∃ θ : L₀ ≃ₗ⁅ℝ⁆ L₀, θ.IsCartanInvolution := by
-  have := finite_of_isKilling (R := ℝ) (L := L₀)
   have : LieAlgebra.IsKilling ℂ (ℂ ⊗[ℝ] L₀) := (isKilling_baseChange_iff ℝ ℂ L₀).mpr ‹_›
   obtain ⟨θ, hθ⟩ := (isLieConjugation_tmulConj L₀).exists_isCartanInvolution
   exact ⟨_, hθ.conj (complexificationRealFormEquiv L₀).symm⟩

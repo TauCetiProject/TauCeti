@@ -42,6 +42,15 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
+/-- The maps induced by a morphism commute with inclusions of closed subschemes. -/
+@[reassoc]
+theorem inclusion_subschemeMap {X Y : Scheme.{u}} {I₁ I₂ : X.IdealSheafData}
+    {J₁ J₂ : Y.IdealSheafData} (hI : I₁ ≤ I₂) (hJ : J₁ ≤ J₂) (f : X ⟶ Y)
+    (h₁ : J₁ ≤ I₁.map f) (h₂ : J₂ ≤ I₂.map f) :
+    inclusion hI ≫ subschemeMap I₁ J₁ f h₁ = subschemeMap I₂ J₂ f h₂ ≫ inclusion hJ := by
+  rw [← cancel_mono J₁.subschemeι]
+  simp
+
 /-- A morphism lifts uniquely through a closed subscheme exactly when its kernel
 contains the defining ideal sheaf. -/
 theorem existsUnique_lift_iff_le_ker {A B : Scheme.{u}} (D : B.IdealSheafData) (f : A ⟶ B) :
@@ -53,6 +62,22 @@ theorem existsUnique_lift_iff_le_ker {A B : Scheme.{u}} (D : B.IdealSheafData) (
     refine ⟨IsClosedImmersion.lift D.subschemeι f (by rwa [ker_subschemeι]),
       IsClosedImmersion.lift_fac _ _ _, fun t ht ↦ ?_⟩
     rw [← cancel_mono D.subschemeι, ht, IsClosedImmersion.lift_fac]
+
+/-- Closed subschemes covering the support of a larger closed subscheme also cover it
+via the induced inclusions. -/
+theorem exists_mem_range_inclusion_of_support_cover {X : Scheme} {ι : Type*}
+    {D : X.IdealSheafData} {J : ι → X.IdealSheafData} (h : ∀ i, D ≤ J i)
+    (hs : ∀ x ∈ D.support, ∃ i, x ∈ (J i).support) (x : D.subscheme) :
+    ∃ i, x ∈ Set.range (inclusion (h i)) := by
+  have hx : D.subschemeι x ∈ (D.support : Set X) := by
+    rw [← range_subschemeι]
+    exact Set.mem_range_self x
+  obtain ⟨i, hi⟩ := hs _ hx
+  rw [← SetLike.mem_coe, ← range_subschemeι] at hi
+  obtain ⟨y, hy⟩ := hi
+  refine ⟨i, y, D.subschemeι.isEmbedding.injective ?_⟩
+  rw [← Scheme.Hom.comp_apply, inclusion_subschemeι]
+  exact hy
 
 /-- The range of the inclusion of the closed subscheme cut out by `I` followed by `f`
 is the image of the support of `I` under `f`. -/

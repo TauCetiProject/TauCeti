@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.KrullTopology
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteArtinMap
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.Symmetrize
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 import TauCeti.FieldTheory.Galois.Abelian.Equiv
 import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
@@ -39,6 +40,8 @@ Art_K(σ(a)) = (Art_K(a))^ρ   for every finite idele a ∈ 𝔸_{K,f}^×.
 In particular, for a CM field `E` and any ring automorphism `c` of `AlgebraicClosure E` extending
 `complexConj E`, `Art_E(star a) = (Art_E(a))^c` (`finiteIdeleArtinMap_star`), so if `g ∈ G_E`
 represents `Art_E(a)`, then `g^c` represents `Art_E(star a)` (`finiteIdeleArtinMap_star_of_mk_eq`).
+Hence the symmetrisation `μ^{sym}` of a character `μ` of `G_E^ab` takes the value
+`μ(Art_E(a)) μ(Art_E(star a))` at such a `g` (`symmetrize_comp_apply_of_mk_eq`).
 
 ## Proof
 
@@ -61,6 +64,8 @@ the kernel of their quotient closes the layer.
 * `TauCeti.ClassFieldTheory.finiteIdeleArtinMap_star` and
   `TauCeti.ClassFieldTheory.finiteIdeleArtinMap_star_of_mk_eq`: specialization to complex
   conjugation on a CM field.
+* `TauCeti.ClassFieldTheory.symmetrize_comp_apply_of_mk_eq`: the symmetrisation of a character of
+  `G_E^ab` on a representative of an Artin symbol.
 
 ## Provenance
 
@@ -69,6 +74,8 @@ The CM specialization `finiteIdeleArtinMap_star` and `finiteIdeleArtinMap_star_o
 (<https://github.com/lsernau/grh-lean>, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). The general-`σ` equivariance theorem
 (`finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv`) goes further than that source.
+`symmetrize_comp_apply_of_mk_eq` adapts `New.QZChar.abelianLift_symmetrize` in
+`grh/src/Lib/ClassField/Grunwald.lean` of the same repository and commit.
 
 ## References
 
@@ -275,6 +282,28 @@ theorem finiteIdeleArtinMap_star_of_mk_eq
       finiteIdeleArtinMap E (star a) := by
   rw [FiniteAdeleRing.star_unit_eq_map]
   exact finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv_of_mk_eq (complexConj E).toRingEquiv c hc hg
+
+/-- **The symmetrisation on Artin symbols.** Let `μ` be a character of the abelianised absolute
+Galois group of a CM field `E`. If `g ∈ G_E` represents the Artin symbol `Art_E(a)` of a finite
+idele `a`, the symmetrisation of `μ` (as a character of `G_E`) takes the value
+`μ(Art_E(a)) μ(Art_E(star a))` at `g`. -/
+theorem symmetrize_comp_apply_of_mk_eq {C : Type*} [CommMonoid C]
+    {c : AlgebraicClosure E ≃+* AlgebraicClosure E}
+    (hc : ∀ x : E, c (algebraMap E (AlgebraicClosure E) x) =
+      algebraMap E (AlgebraicClosure E) (complexConj E x))
+    (μ : Field.absoluteGaloisGroupAbelianization E →* C)
+    {a : (𝔸ᶠ[E])ˣ} {g : Field.absoluteGaloisGroup E}
+    (hg : (g : Field.absoluteGaloisGroupAbelianization E) = finiteIdeleArtinMap E a) :
+    TauCeti.NumberField.symmetrize hc
+        (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _)) g =
+      μ (finiteIdeleArtinMap E a) * μ (finiteIdeleArtinMap E (star a)) := by
+  -- The two factors are `μ` at the classes of `g` and of `g^c`, which represent `Art_E(a)` and
+  -- `Art_E(star a)`. The term below uses that `(μ.comp (QuotientGroup.mk' _)) g` is `μ ↑g` by
+  -- definition (`MonoidHom.comp_apply`, `QuotientGroup.mk'_apply`); these lemmas cannot be used
+  -- with `rw` or `simp`, because `Field.absoluteGaloisGroup E` and `Gal(AlgebraicClosure E/E)` in
+  -- the statement agree only up to unfolding `Field.absoluteGaloisGroup`.
+  exact (TauCeti.NumberField.symmetrize_apply hc _ g).trans
+    (congrArg₂ (· * ·) (congrArg μ hg) (congrArg μ (finiteIdeleArtinMap_star_of_mk_eq hc hg)))
 
 end CMField
 

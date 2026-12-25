@@ -40,6 +40,7 @@ plumbing trees of Seifert-fibred examples); edge multiplicities are not modelled
 * `TauCeti.PlumbingGraph.intersectionMatrix`: the framing-diagonal adjacency matrix.
 * `TauCeti.PlumbingGraph.intersectionForm`: the associated symmetric `ℤ`-bilinear form.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite`: negative-definiteness of the intersection matrix.
+* `TauCeti.twoVertexPlumbing n`: two spheres of self-intersections `n₀` and `n₁` meeting once.
 
 ## Main results
 
@@ -317,20 +318,42 @@ end Form
 
 end PlumbingGraph
 
-/-- The two-vertex plumbing with a single edge and both framings `-2`: the `A₂` plumbing, whose
-intersection form is the negative of the `A₂` Cartan matrix. A self-validating example for the
-entry formulas. -/
-def a2Plumbing : PlumbingGraph (Fin 2) where
+/-- The **two-vertex plumbing** with framings `n₀` and `n₁`: two spheres of self-intersections `n₀`
+and `n₁` meeting once. Its boundary three-manifold is the surgery on the Hopf link with these
+framings. For `n₀ = n₁ = -2` it is the `A₂` plumbing `TauCeti.a2Plumbing`, which is defined as
+this special case. -/
+def twoVertexPlumbing (n : Fin 2 → ℤ) : PlumbingGraph (Fin 2) where
   toSimpleGraph := ⊤
   decidableAdj := inferInstance
-  weight := fun _ => -2
+  weight := n
+
+@[simp]
+theorem twoVertexPlumbing_weight (n : Fin 2 → ℤ) : (twoVertexPlumbing n).weight = n :=
+  (rfl)
+
+@[simp]
+theorem twoVertexPlumbing_toSimpleGraph (n : Fin 2 → ℤ) :
+    (twoVertexPlumbing n).toSimpleGraph = ⊤ :=
+  (rfl)
+
+/-- The intersection matrix of the two-vertex plumbing. -/
+@[simp]
+theorem twoVertexPlumbing_intersectionMatrix (n : Fin 2 → ℤ) :
+    (twoVertexPlumbing n).intersectionMatrix = !![n 0, 1; 1, n 1] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [PlumbingGraph.intersectionMatrix_apply]
+
+/-- The two-vertex plumbing with a single edge and both framings `-2`: the `A₂` plumbing, whose
+intersection form is the negative of the `A₂` Cartan matrix. It is the special case
+`n₀ = n₁ = -2` of `TauCeti.twoVertexPlumbing`. A self-validating example for the entry
+formulas. -/
+def a2Plumbing : PlumbingGraph (Fin 2) :=
+  twoVertexPlumbing fun _ => -2
 
 /-- The intersection matrix of the `A₂` plumbing is the standard `[-2, 1; 1, -2]` matrix. -/
 @[simp]
 theorem a2Plumbing_intersectionMatrix :
-    a2Plumbing.intersectionMatrix = !![(-2 : ℤ), 1; 1, -2] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [a2Plumbing, PlumbingGraph.intersectionMatrix_apply, SimpleGraph.top_adj]
+    a2Plumbing.intersectionMatrix = !![(-2 : ℤ), 1; 1, -2] :=
+  twoVertexPlumbing_intersectionMatrix _
 
 end TauCeti

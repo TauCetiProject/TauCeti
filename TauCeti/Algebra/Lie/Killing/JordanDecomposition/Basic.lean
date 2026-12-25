@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Derivation.Killing
 public import TauCeti.Algebra.Lie.Derivation.JordanChevalley
+import TauCeti.Algebra.Lie.AdjointAction.Basic
 
 /-!
 # Abstract Jordan decomposition in Killing Lie algebras
@@ -97,9 +98,8 @@ theorem isNilpotent_ad_isSemisimple_ad_unique [LieModule.IsFaithful K L L] [Perf
     (hn₂ : IsNilpotent (ad K L n₂)) (hs₂ : IsSemisimple (ad K L s₂))
     (hc₁ : ⁅n₁, s₁⁆ = 0) (hc₂ : ⁅n₂, s₂⁆ = 0) (h : n₁ + s₁ = n₂ + s₂) :
     n₁ = n₂ ∧ s₁ = s₂ := by
-  have hcomm {n s : L} (h : ⁅n, s⁆ = 0) : Commute (ad K L n) (ad K L s) :=
-    LinearMap.ext fun z ↦ by simp [leibniz_lie n s z, h]
-  obtain ⟨hn, hs⟩ := isNilpotent_isSemisimple_unique hn₁ hs₁ hn₂ hs₂ (hcomm hc₁) (hcomm hc₂)
+  obtain ⟨hn, hs⟩ := isNilpotent_isSemisimple_unique hn₁ hs₁ hn₂ hs₂
+    (LieAlgebra.commute_ad_of_lie_eq_zero hc₁) (LieAlgebra.commute_ad_of_lie_eq_zero hc₂)
     (by rw [← map_add, ← map_add, h])
   exact ⟨(LieModule.toEnd_eq_iff K L L).mp hn, (LieModule.toEnd_eq_iff K L L).mp hs⟩
 

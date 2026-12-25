@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearHom.Functor
-public import TauCeti.Algebra.Homology.Ext.Efface
-public import TauCeti.Algebra.Homology.Ext.Basic
+import TauCeti.Algebra.Homology.Ext.Realization
 
 /-!
 # The cohomology class of an extension of comodules
@@ -135,16 +135,8 @@ theorem subsingleton_ext_one_of_isZero_cohomology (V W : ComoduleCat.{u, v, max 
     (h : IsZero (cohomology.{u, v, max v w} R H ((ComoduleCat.linearHomFunctor W).obj V) 1)) :
     Subsingleton (Ext.{x} W V 1) := by
   refine subsingleton_of_forall_eq 0 fun α ↦ ?_
-  obtain ⟨Z, f, hf, hα⟩ := Ext.exists_mono_comp_mk₀_eq_zero α
-  have hT := TauCeti.cokernelSequence_shortExact f
-  obtain ⟨a, ha⟩ := Ext.covariant_sequence_exact₁ W hT α hα rfl
-  let c := Ext.addEquiv₀ a
-  have hc : (Ext.mk₀ c).comp hT.extClass (zero_add 1) = α := by
-    simpa [c] using ha
-  rw [← hc]
-  obtain ⟨b, hb⟩ :=
-    ShortComplex.ShortExact.exists_comp_eq_of_isZero_cohomology.{u, v, w}
-      hT W h c
-  exact (hT.mk₀_comp_extClass_eq_zero_iff c).mpr ⟨b, hb⟩
+  obtain ⟨E, i, p, hip, hT, rfl⟩ := α.exists_extClass_eq
+  exact hT.extClass_eq_zero_iff_exists_section.2
+    (ShortComplex.ShortExact.exists_comp_eq_of_isZero_cohomology.{u, v, w} hT W h (𝟙 W))
 
 end TauCeti.Comodule.Cohomology
