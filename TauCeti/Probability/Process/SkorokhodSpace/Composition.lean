@@ -406,12 +406,11 @@ theorem _root_.Filter.Tendsto.map_cadlagComp {P : ι → ProbabilityMeasure (Cad
   have hI : range ((↑) : I → ι) ∈ l := by
     rw [Subtype.range_coe]
     exact hP
-  have hid : TendstoInDistribution (fun _ p ↦ p) (comap ((↑) : I → ι) l) (fun p ↦ p)
-      (fun i ↦ (P i : Measure (Cadlag E × Cadlag ℝ≥0))) (Q : Measure (Cadlag E × Cadlag ℝ≥0)) :=
-    ⟨fun _ ↦ aemeasurable_id', aemeasurable_id',
-      by simpa [Function.comp_def] using hPQ.comp tendsto_comap⟩
+  have hid := tendstoInDistribution_id_iff.2 (hPQ.comp (tendsto_comap (f := ((↑) : I → ι))))
   refine (tendsto_comap'_iff hI).1 ?_
-  simpa [Function.comp_def] using (hid.cadlagComp (fun i ↦ i.property) hQ).tendsto
+  simpa only [Function.comp_def, Measure.toProbabilityMeasure_map,
+    ProbabilityMeasure.toProbabilityMeasure_coe] using
+    (hid.cadlagComp (fun i ↦ i.property) hQ).tendsto
 
 end Law
 

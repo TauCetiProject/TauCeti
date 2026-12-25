@@ -289,9 +289,8 @@ theorem tendsto_of_forall_apply_eq {X : Type*} [PseudoEMetricSpace X] {y : ι �
     (hw₀ : ∀ t, w₀ t = f (y₀ t)) : Tendsto w l (𝓝 w₀) := by
   obtain ⟨r, hr, hx⟩ := tendsto_iff_exists_orderIso.1 hy
   refine tendsto_iff_exists_orderIso.2 ⟨r, hr, fun T ↦ ?_⟩
-  have hK : IsCompact (closure (y₀ '' Iic T)) := by
-    let := TopologicalSpace.pseudoMetrizableSpacePseudoMetric X
-    exact (y₀.finite_setOf_jumpSize_gt T one_pos).2
+  have hK : IsCompact (closure (y₀ '' Iic T)) :=
+    y₀.isCadlag.isCompact_closure_image (Icc_bot (a := T) ▸ isCompact_Icc)
   have h := hK.tendstoUniformlyOn_comp_of_forall_tendsto (hF T)
     (tendstoUniformlyOn_iff_tendsto_iSup_edist.2 (hx T))
     ((mapsTo_image _ _).mono_right subset_closure)

@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.Portmanteau
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.Topology.ContinuousMap.Bounded.LipschitzApprox
 
 /-!
@@ -50,6 +51,8 @@ continuous function of the random variables.
 * `MeasureTheory.tendstoInDistribution_iff_forall_seq_tendsto` — along a countably generated filter,
   convergence in distribution is equivalent to convergence in distribution along every sequence
   tending to the filter.
+* `MeasureTheory.tendstoInDistribution_id_iff` — weak convergence of probability measures is
+  convergence in distribution of the identity maps.
 * `MeasureTheory.TendstoInDistribution.comp_of_ae_continuousAt` — the mapping theorem: along a
   countably generated filter, `g ∘ Xᵢ → g ∘ Z` in distribution when `g` is almost everywhere
   measurable for the laws of the `Xᵢ` and continuous at almost every point for the law of `Z`.
@@ -239,6 +242,20 @@ theorem tendstoInDistribution_iff_forall_seq_tendsto {l : Filter ι} [l.IsCounta
       aemeasurable_limit := hZ
       tendsto := tendsto_iff_seq_tendsto.2 fun u hu ↦ (h u hu).tendsto }
 
+/-- Probability measures `P i` converge weakly to `Q` if and only if the identity maps, as random
+variables with laws `P i`, converge in distribution to the identity map with law `Q`. This applies
+statements about random variables to laws. -/
+theorem tendstoInDistribution_id_iff {l : Filter ι} {P : ι → ProbabilityMeasure E}
+    {Q : ProbabilityMeasure E} :
+    TendstoInDistribution (fun _ ↦ id) l id (fun i ↦ (P i : Measure E)) (Q : Measure E) ↔
+      Tendsto P l (𝓝 Q) := by
+  have hid (R : ProbabilityMeasure E) : ((R : Measure E).map id).toProbabilityMeasure = R :=
+    ProbabilityMeasure.toMeasure_injective <| by
+      rw [Measure.coe_toProbabilityMeasure, Measure.map_id]
+  refine ⟨fun h ↦ ?_, fun h ↦ ⟨fun _ ↦ aemeasurable_id, aemeasurable_id, ?_⟩⟩
+  · simpa only [hid] using h.tendsto
+  · simpa only [hid] using h
+
 /-- **The mapping theorem on a set carrying the laws.** Along a countably generated filter, let
 `X i` converge in distribution to `Z`, with each `X i` eventually almost surely in a set `D`. If `g`
 is almost surely continuous within `D` at `Z`, then `g ∘ X i` converges in distribution to `g ∘ Z`,
@@ -257,14 +274,12 @@ theorem TendstoInDistribution.comp_of_ae_continuousWithinAt [HasOuterApproxClose
   simp only [Measure.coe_toProbabilityMeasure,
     Measure.map_apply_of_aemeasurable (hmeas _) hC.measurableSet,
     Measure.map_apply_of_aemeasurable hmeasZ hC.measurableSet]
-  have hcl := ProbabilityMeasure.limsup_measure_closed_le_of_tendsto h.tendsto
-    (isClosed_closure (s := g ⁻¹' C ∩ D))
+  have hcl := h.tendsto.limsup_measure_le_measure_closure (g ⁻¹' C ∩ D)
   simp only [Measure.coe_toProbabilityMeasure,
-    Measure.map_apply_of_aemeasurable (h.forall_aemeasurable _) isClosed_closure.measurableSet,
     Measure.map_apply_of_aemeasurable h.aemeasurable_limit isClosed_closure.measurableSet] at hcl
-  refine ((limsup_le_limsup (hD.mono fun i hi ↦ measure_mono_ae ?_)).trans hcl).trans
-    (measure_mono_ae ?_)
-  · exact hi.mono fun ω hωD hωC ↦ subset_closure ⟨hωC, hωD⟩
+  refine ((limsup_le_limsup (hD.mono fun i hi ↦ (measure_mono_ae ?_).trans
+    (Measure.le_map_apply (h.forall_aemeasurable i) _))).trans hcl).trans (measure_mono_ae ?_)
+  · exact hi.mono fun ω hωD hωC ↦ ⟨hωC, hωD⟩
   · exact hcont.mono fun ω hω hωC ↦ hC.closure_subset <|
       (hω.mono Set.inter_subset_right).mem_closure hωC fun _ hy ↦ hy.1
 

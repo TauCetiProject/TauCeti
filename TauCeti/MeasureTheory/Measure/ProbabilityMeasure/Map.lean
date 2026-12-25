@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import Mathlib.MeasureTheory.Measure.DiracProba
-import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Continuous pushforwards of probability measures
@@ -39,8 +39,10 @@ parameter as a Dirac factor.
 countably generated filter, weak convergence `P i → Q` is preserved by a map `h` that is almost
 everywhere measurable for every `P i` and continuous at `Q`-almost every point, with no
 measurability hypothesis at the limit (Billingsley, *Convergence of Probability Measures*, 2nd
-ed., Theorem 2.7, for measurable maps between metric spaces). It is the case of identity maps in
-`MeasureTheory.TendstoInDistribution.comp_of_ae_continuousAt`. The limit law may charge
+ed., Theorem 2.7, for measurable maps between metric spaces). Its measure-level core,
+`Filter.Tendsto.limsup_measure_le_measure_closure`, bounds the limsup of the masses of any set,
+measurable or not, by the limit mass of its closure. It is applied to `h ⁻¹' F` for closed `F`,
+whose closure lies in `h ⁻¹' F` up to the discontinuity set of `h`. The limit law may charge
 discontinuities only on a null set: the point masses at `1 / (n + 1)` converge to the point mass at
 `0`, while their images under the indicator of `(0, ∞)` stay at the point mass at `1`.
 
@@ -169,6 +171,15 @@ variable {ι S S' : Type*} [TopologicalSpace S] [MeasurableSpace S] [OpensMeasur
   [HasOuterApproxClosed S] [TopologicalSpace S'] {L : Filter ι} {P : ι → ProbabilityMeasure S}
   {Q : ProbabilityMeasure S} {h : S → S'}
 
+/-- **Portmanteau bound for arbitrary sets.** If `P i → Q` weakly, then for every set `s` the
+limsup of the masses of `s` is at most the mass of `closure s` under `Q`. The set `s` need not be
+measurable. The mapping theorems apply this to the part of the preimage of a closed set lying in a
+set that carries the laws. -/
+theorem _root_.Filter.Tendsto.limsup_measure_le_measure_closure (hPQ : Tendsto P L (𝓝 Q))
+    (s : Set S) : L.limsup (fun i ↦ (P i : Measure S) s) ≤ (Q : Measure S) (closure s) :=
+  (limsup_le_limsup (.of_forall fun _ ↦ measure_mono subset_closure)).trans
+    (limsup_measure_closed_le_of_tendsto hPQ isClosed_closure)
+
 /-- **The mapping theorem.** Along a countably generated filter, if `P i → Q` weakly and `h` is
 almost everywhere measurable for every `P i` and continuous at `Q`-almost every point, then the
 image laws `(P i).map h` converge weakly to `Q.map h`. -/
@@ -177,10 +188,13 @@ theorem tendsto_map_of_ae_continuousAt [L.IsCountablyGenerated] [MeasurableSpace
     (hPQ : Tendsto P L (𝓝 Q)) (hmeas : ∀ i, AEMeasurable h (P i))
     (hcont : ∀ᵐ x ∂(Q : Measure S), ContinuousAt h x) :
     Tendsto (fun i ↦ (P i).map h) L (𝓝 (Q.map h)) := by
-  have hid : TendstoInDistribution (fun _ ↦ id) L id (fun i ↦ (P i : Measure S)) (Q : Measure S) :=
-    ⟨fun _ ↦ aemeasurable_id, aemeasurable_id, by simpa using hPQ⟩
-  simpa using (hid.comp_of_ae_continuousAt (g := h) (by simpa using hmeas)
-    (by simpa using hcont)).tendsto
+  refine tendsto_of_forall_isClosed_limsup_le' fun F hF ↦ ?_
+  have hmap (i : ι) : ((P i).map h : Measure S') F = (P i : Measure S) (h ⁻¹' F) :=
+    (P i).map_apply' (hmeas i) hF.measurableSet
+  rw [funext hmap, Q.map_apply' (TauCeti.aemeasurable_of_ae_continuousAt hcont) hF.measurableSet]
+  exact (hPQ.limsup_measure_le_measure_closure _).trans <|
+    measure_mono_ae <| hcont.mono fun _ hx hxF ↦
+      hF.closure_subset (hx.continuousWithinAt.mem_closure hxF (Set.mapsTo_preimage h F))
 
 end MeasureTheory.ProbabilityMeasure
 
