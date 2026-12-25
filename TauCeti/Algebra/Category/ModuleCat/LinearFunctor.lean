@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.CategoryTheory.Linear.BalancedEvaluation
+import TauCeti.LinearAlgebra.Pi.Retract
 
 /-!
 # Linear functors on finitely generated projective modules
@@ -66,14 +68,14 @@ applied to `k → V`, `1 ↦ v` (`CategoryTheory.Functor.tensorMap_tmul`). -/
 def tensorMap (V : ModuleCat.{w} k) : F.obj (ModuleCat.of k k) ⊗[k] V →ₗ[k] F.obj V :=
   TensorProduct.lift <| LinearMap.flip <|
     (ModuleCat.homLinearEquiv (S := k)).toLinearMap ∘ₗ F.mapLinearMap k ∘ₗ
-      (ModuleCat.homLinearEquiv (S := k)).symm.toLinearMap ∘ₗ
-        (LinearMap.ringLmapEquivSelf k k V).symm.toLinearMap
+      (ModuleCat.homSelfLinearEquiv k V).symm.toLinearMap
 
 /-- The tensor map sends `c ⊗ v` to the image of `c` under `F` applied to `k → V`, `1 ↦ v`. -/
 @[simp]
 theorem tensorMap_tmul (V : ModuleCat.{w} k) (c : F.obj (ModuleCat.of k k)) (v : V) :
     F.tensorMap V (c ⊗ₜ v) = F.map (ModuleCat.ofHom (LinearMap.toSpanSingleton k V v)) c :=
-  (rfl)
+  congrArg (fun h : ModuleCat.of k k ⟶ V ↦ F.map h c)
+    (ModuleCat.homSelfLinearEquiv_symm_apply (S := k) v)
 
 /-- The tensor map `F(k) ⊗[k] V → F(V)` is natural in the module `V`. -/
 theorem tensorMap_naturality {V W : ModuleCat.{w} k} (g : V ⟶ W)
@@ -82,8 +84,7 @@ theorem tensorMap_naturality {V W : ModuleCat.{w} k} (g : V ⟶ W)
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [_root_.map_add, hx, hy]
   | tmul c v =>
-    rw [LinearMap.lTensor_tmul, tensorMap_tmul, tensorMap_tmul, ← LinearMap.comp_toSpanSingleton,
-      ModuleCat.ofHom_comp, F.map_comp, ConcreteCategory.comp_apply, ModuleCat.ofHom_hom]
+    simp [← ModuleCat.ofHom_toSpanSingleton_comp]
 
 variable {F G} in
 /-- The tensor map `F(k) ⊗[k] V → F(V)` is natural in the linear functor `F`. -/
@@ -105,22 +106,25 @@ theorem tensorMap_bijective (V : ModuleCat.{w} k) [Module.Finite k V] [Module.Pr
   obtain ⟨n, f, g, -, -, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective k V
   have hsum : ∑ i : Fin n, ModuleCat.ofHom (LinearMap.proj i ∘ₗ g) ≫
       ModuleCat.ofHom (f ∘ₗ LinearMap.single k (fun _ ↦ k) i) = 𝟙 V := by
-    ext v
-    simpa [← _root_.map_sum, Finset.univ_sum_single] using LinearMap.congr_fun hfg v
+    apply ModuleCat.hom_ext
+    simpa [LinearMap.comp_assoc] using LinearMap.sum_comp_eq_id_of_comp_eq_id hfg
   -- `h ⊗ c ↦ c ⊗ h 1` is onto; followed by the tensor map it is the balanced evaluation at `k`.
   let ψ : BalancedTensorProduct k (End (ModuleCat.of k k)) (ModuleCat.of k k ⟶ V)
       (F.obj (ModuleCat.of k k)) →ₗ[k] F.obj (ModuleCat.of k k) ⊗[k] V :=
     BalancedTensorProduct.lift
-      ((TensorProduct.mk k _ V).flip ∘ₗ (LinearMap.ringLmapEquivSelf k k V).toLinearMap ∘ₗ
-        (ModuleCat.homLinearEquiv (S := k)).toLinearMap) fun a h c ↦ by
+      ((TensorProduct.mk k _ V).flip ∘ₗ (ModuleCat.homSelfLinearEquiv k V).toLinearMap)
+        fun a h c ↦ by
       -- An endomorphism of `k` is a scalar.
       obtain ⟨r, ha⟩ : ∃ r : k, a.asHom = r • 𝟙 _ := ⟨a.asHom.hom 1, by ext; simp⟩
-      simp [End.smul_left, ha, ModuleCat.homLinearEquiv]
+      simp [End.smul_left, ha]
   have hψt (h : ModuleCat.of k k ⟶ V) (c : F.obj (ModuleCat.of k k)) :
-      ψ (.tmul k _ h c) = c ⊗ₜ h.hom 1 := BalancedTensorProduct.lift_tmul _ _ h c
+      ψ (.tmul k _ h c) = c ⊗ₜ h.hom 1 := by
+    rw [show ψ (.tmul k _ h c) = c ⊗ₜ ModuleCat.homSelfLinearEquiv k V h from
+      BalancedTensorProduct.lift_tmul _ _ h c, ModuleCat.homSelfLinearEquiv_apply]
   have hψ : F.tensorMap V ∘ₗ ψ = F.balancedEvaluation (ModuleCat.of k k) V :=
     BalancedTensorProduct.hom_ext fun h c ↦ by
-      have hh : ModuleCat.ofHom (LinearMap.toSpanSingleton k V (h.hom 1)) = h := by ext; simp
+      have hh : ModuleCat.ofHom (LinearMap.toSpanSingleton k V (h.hom 1)) = h := by
+        simpa using (ModuleCat.homSelfLinearEquiv k V).symm_apply_apply h
       simp [hψt, hh]
   have hs : Function.Surjective ψ := fun x ↦ by
     induction x using TensorProduct.inductionOn with

@@ -33,7 +33,8 @@ Both hypotheses on `V` are needed. For `X` an infinite discrete space and `V` a 
 infinite dimension, the image of `H⁰(X; k) ⊗ V` in `H⁰(X; V)` consists of the functions `X → V` with
 values in a finite-dimensional subspace, not of all functions. For `k = ℤ`, `X = ℝP²` and
 `V = ℤ/2`, `H¹(X; ℤ) ⊗ ℤ/2 = 0` but `H¹(X; ℤ/2) = ℤ/2`. The map is also bijective for injective
-torsion-free `V` over a principal ideal domain when the homology is finitely generated, see
+torsion-free `V` over a principal ideal domain `k` when `R` is projective over `k` and the homology
+is finitely generated, see
 `TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Divisible`.
 
 ## Main definitions
