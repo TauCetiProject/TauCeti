@@ -7,12 +7,9 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMap
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Geometry.Manifold.Algebra.Structures
-import Mathlib.Geometry.Manifold.PartitionOfUnity
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Truncation
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.ContMDiffMap.Radius
 import TauCeti.Geometry.Manifold.Diffeomorph.Family
@@ -32,16 +29,11 @@ function `w` on `B`; write `q (x, t) = w (y (x, t))`. The equation to solve for 
 `r (x, t) = g h (q (x, t))`. If `r` increases in `t` at a rate of at least `m x`, and `h` and its
 derivative are small compared to `m x` at the values of `q (x, ·)`, the difference of the two sides
 increases in `t`, so the solution `t = T (x, g)` is unique, and it is smooth by the inverse function
-theorem. The function `h` can be found because `w` is proper: only the points of a compact set
-restrict the value of `h` at a given point of the line.
+theorem. The function `h` can be found because `w` is proper
+(`TauCeti.exists_contDiff_forall_le_of_isCompact`).
 
 ## Main results
 
-* `TauCeti.exists_contDiff_clamp`: a smooth function on the line which is the identity on `[-a, a]`,
-  bounded by `2 a` and has derivative in `[0, 1]`.
-* `TauCeti.exists_contDiff_forall_le_of_isCompact`: a positive smooth function on the line which is
-  small, together with its derivative, compared to a positive function on `B`, along a function on
-  `B` with compact sublevel sets.
 * `TauCeti.exists_contMDiff_depth_solution`: the smooth solution `T` of `r (x, t) = g h (q (x, t))`.
 * `TauCeti.exists_contMDiff_depth_normalization`: after rescaling the depth by a positive smooth
   function of `x`, a function with positive derivative in the depth at `0` has derivative bounded
@@ -57,106 +49,6 @@ open Function Set Topology Filter
 open scoped Manifold ContDiff
 
 namespace TauCeti
-
-/-! ### Two smooth functions on the line -/
-
-private theorem contDiff_intervalIntegral {f : ℝ → ℝ} (hf : ContDiff ℝ ∞ f) :
-    ContDiff ℝ ∞ fun t ↦ ∫ s in (0 : ℝ)..t, f s :=
-  (intervalIntegral.contDiff_parametric_primitive_of_contDiff (H := ℝ) (n := ⊤)
-    (f := fun _ s ↦ f s) (hf.comp contDiff_snd) 0).comp
-      ((contDiff_const (c := (0 : ℝ))).prodMk contDiff_id)
-
-/-- For `0 < a` there is a smooth function on the line which is the identity on `[-a, a]`, is
-bounded by `2 a`, and has derivative between `0` and `1`. -/
-theorem exists_contDiff_clamp {a : ℝ} (ha : 0 < a) :
-    ∃ ξ : ℝ → ℝ, ContDiff ℝ ∞ ξ ∧ (∀ t, |t| ≤ a → ξ t = t) ∧ (∀ t, |ξ t| ≤ 2 * a) ∧
-      ∀ t, deriv ξ t ∈ Icc (0 : ℝ) 1 := by
-  let f : ContDiffBump (0 : ℝ) := ⟨a, 2 * a, ha, by linarith⟩
-  have hint (s t : ℝ) : IntervalIntegrable f MeasureTheory.volume s t :=
-    f.continuous.intervalIntegrable s t
-  have hzero {s t : ℝ} (h : ∀ x ∈ uIcc s t, 2 * a ≤ |x|) : ∫ x in s..t, f x = 0 := by
-    rw [intervalIntegral.integral_congr (g := fun _ ↦ 0) fun x hx ↦
-      f.zero_of_le_dist (by simpa [Real.dist_eq] using h x hx), intervalIntegral.integral_zero]
-  have hle (t : ℝ) : |∫ s in (0 : ℝ)..t, f s| ≤ |t| := by
-    simpa using intervalIntegral.norm_integral_le_of_norm_le_const (C := 1) (a := 0) (b := t)
-      fun s _ ↦ (Real.norm_of_nonneg (f.nonneg (x := s))).trans_le f.le_one
-  refine ⟨fun t ↦ ∫ s in (0 : ℝ)..t, f s, contDiff_intervalIntegral f.contDiff, fun t ht ↦ ?_,
-    fun t ↦ ?_, fun t ↦ ?_⟩
-  · have h : ∫ s in (0 : ℝ)..t, f s = ∫ _ in (0 : ℝ)..t, (1 : ℝ) :=
-      intervalIntegral.integral_congr fun s hs ↦ f.one_of_mem_closedBall <| by
-        have := abs_sub_left_of_mem_uIcc hs
-        rw [mem_closedBall_zero_iff, Real.norm_eq_abs]
-        simpa using this.trans (by simpa using ht)
-    simpa using h
-  · rcases le_or_gt |t| (2 * a) with ht | ht
-    · exact (hle t).trans ht
-    -- Beyond `± 2 a` the function is constant.
-    obtain ⟨b, hb, hbt⟩ : ∃ b, |b| = 2 * a ∧ ∀ x ∈ uIcc b t, 2 * a ≤ |x| := by
-      rcases lt_abs.1 ht with h | h
-      · refine ⟨2 * a, abs_of_pos (by linarith), fun x hx ↦ ?_⟩
-        rw [uIcc_of_le h.le] at hx
-        exact hx.1.trans (le_abs_self x)
-      · refine ⟨-(2 * a), by rw [abs_neg, abs_of_pos (by linarith)], fun x hx ↦ ?_⟩
-        rw [uIcc_of_ge (by linarith)] at hx
-        exact (le_neg_of_le_neg hx.2).trans (neg_le_abs x)
-    dsimp only
-    rw [← intervalIntegral.integral_add_adjacent_intervals (hint 0 b) (hint b t), hzero hbt,
-      add_zero, ← hb]
-    exact hle b
-  · rw [f.continuous.deriv_integral]
-    exact ⟨f.nonneg, f.le_one⟩
-
-/-- Let `w` be a function with compact sublevel sets and `m` a positive continuous function on a
-space `B`. There is a positive smooth function `h` on the line with `h u ≤ m x` and
-`|h' u| ≤ m x` whenever `w x ≤ u + 1`. -/
-theorem exists_contDiff_forall_le_of_isCompact {B : Type*} [TopologicalSpace B] {w m : B → ℝ}
-    (hw : ∀ c, IsCompact {x | w x ≤ c}) (hm : Continuous m) (hm0 : ∀ x, 0 < m x) :
-    ∃ h : ℝ → ℝ, ContDiff ℝ ∞ h ∧ (∀ u, 0 < h u) ∧
-      ∀ x u, w x ≤ u + 1 → h u ≤ m x ∧ |deriv h u| ≤ m x := by
-  have hbound (c : ℝ) : ∃ δ, 0 < δ ∧ ∀ x, w x ≤ c → δ ≤ m x := by
-    rcases {x | w x ≤ c}.eq_empty_or_nonempty with he | hne
-    · exact ⟨1, one_pos, fun x hx ↦ (eq_empty_iff_forall_notMem.1 he x hx).elim⟩
-    · obtain ⟨x₀, -, hx₀⟩ := (hw c).exists_isMinOn hne hm.continuousOn
-      exact ⟨m x₀, hm0 x₀, fun x hx ↦ hx₀ hx⟩
-  -- A smooth function below `m` on the sublevel sets, and its averages over unit intervals.
-  obtain ⟨g, hg⟩ := exists_contMDiffMap_forall_mem_convex_of_local_const 𝓘(ℝ) (M := ℝ)
-    (n := (⊤ : ℕ∞)) (t := fun u ↦ {c : ℝ | 0 < c ∧ ∀ x, w x ≤ u + 2 → c ≤ m x})
-    (fun u ↦ OrdConnected.convex ⟨fun a ha b hb c hc ↦
-      ⟨ha.1.trans_le hc.1, fun x hx ↦ hc.2.trans (hb.2 x hx)⟩⟩)
-    (fun u ↦ by
-      obtain ⟨δ, hδ, h⟩ := hbound (u + 3)
-      refine ⟨δ, ?_⟩
-      filter_upwards [eventually_lt_nhds (lt_add_one u)] with v hv
-      exact ⟨hδ, fun x hx ↦ h x (by linarith)⟩)
-  have hgs : ContDiff ℝ ∞ g := contMDiff_iff_contDiff.1 g.contMDiff
-  have hint (s t : ℝ) : IntervalIntegrable g MeasureTheory.volume s t :=
-    hgs.continuous.intervalIntegrable s t
-  let G (t : ℝ) : ℝ := ∫ s in (0 : ℝ)..t, g s
-  have hG : ContDiff ℝ ∞ G := contDiff_intervalIntegral hgs
-  have hGd (t : ℝ) : HasDerivAt G (g t) t :=
-    intervalIntegral.integral_hasDerivAt_right (hint 0 t)
-      hgs.continuous.stronglyMeasurable.stronglyMeasurableAtFilter hgs.continuous.continuousAt
-  have hGsub (u : ℝ) : G (u + 1) - G u = ∫ s in u..u + 1, g s :=
-    intervalIntegral.integral_interval_sub_left (hint _ _) (hint _ _)
-  refine ⟨fun u ↦ G (u + 1) - G u, (hG.comp (contDiff_id.add contDiff_const)).sub hG,
-    fun u ↦ ?_, fun x u hxu ↦ ⟨?_, ?_⟩⟩
-  · dsimp only
-    rw [hGsub]
-    exact intervalIntegral.intervalIntegral_pos_of_pos (hint _ _) (fun s ↦ (hg s).1) (lt_add_one u)
-  · dsimp only
-    rw [hGsub]
-    calc ∫ s in u..u + 1, g s ≤ ∫ _ in u..u + 1, m x :=
-          intervalIntegral.integral_mono_on (lt_add_one u).le (hint _ _)
-            intervalIntegrable_const fun s hs ↦ (hg s).2 x (by linarith [hs.1])
-      _ = m x := by simp
-  · have hd : HasDerivAt (fun u ↦ G (u + 1) - G u) (g (u + 1) - g u) u :=
-      ((hGd (u + 1)).comp_add_const u 1).sub (hGd u)
-    have h₀ := hg u
-    have h₁ := hg (u + 1)
-    have h₀' := h₀.2 x (by linarith)
-    have h₁' := h₁.2 x (by linarith)
-    rw [hd.deriv, abs_le]
-    exact ⟨by linarith [h₁.1], by linarith [h₀.1]⟩
 
 /-! ### Solving for the depth -/
 
