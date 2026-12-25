@@ -72,6 +72,8 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
   `R⸨X⸩` are determined by their values on power series.
 * `TauCeti.LaurentSeries.unitX` and `TauCeti.LaurentSeries.val_unitX_zpow`: the variable `X` is a
   unit of `R⸨X⸩`, whose integer powers are the monomials `Xⁿ`.
+* `TauCeti.LaurentSeries.val_unitX_mem_range_ofPowerSeries`: the variable `X` of `R⸨X⸩` is the
+  image of a power series.
 * `TauCeti.LaurentSeries.isUnit_powerSeriesPart_iff` and
   `TauCeti.LaurentSeries.exists_eq_unitX_zpow_mul`: the power series part of `f` is a unit exactly
   when the coefficient of the order of `f` is, and over an integral domain every unit of `R⸨X⸩`
@@ -260,6 +262,11 @@ theorem val_unitX_zpow (n : ℤ) :
   rcases n.eq_nat_or_neg with ⟨m, rfl | rfl⟩
   · simp [unitX, HahnSeries.single_pow]
   · simp [unitX, HahnSeries.single_pow, ← inv_pow]
+
+/-- The variable `X` of `R⸨X⸩` is the image of a power series. -/
+theorem val_unitX_mem_range_ofPowerSeries {R : Type*} [Ring R] :
+    ((unitX : R⸨X⸩ˣ) : R⸨X⸩) ∈ (HahnSeries.ofPowerSeries ℤ R).range :=
+  ⟨PowerSeries.X, by rw [HahnSeries.ofPowerSeries_X, val_unitX]⟩
 
 /-- Over a nontrivial semiring, a power `Xⁿ` of the unit `X` is the image of a unit power series
 only for `n = 0`, and then the unit power series is `1`: `Xⁿ` has its only nonzero coefficient in
