@@ -17,6 +17,7 @@ import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.Morrey.Sphere
 import TauCeti.Geometry.Lie.Subgroup.Unitary.NearestPoint.Homotopy
 import TauCeti.MeasureTheory.Constructions.HaarToSphere.Shell
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # The homotopy class of a critical gauge transformation on an annulus
@@ -145,12 +146,6 @@ theorem HasSphereClass.inv (h : G.HasSphereClass a b O c μ) :
 private theorem hasSphereClass_of_le (hba : b ≤ a) : G.HasSphereClass a b O c μ := by
   rw [HasSphereClass, Ioo_eq_empty hba.not_gt, Measure.restrict_empty, ae_zero]
   trivial
-
-/-- If `E` is trivial, its unit sphere is empty and every class is a class of `O`. -/
-private theorem hasSphereClass_of_subsingleton [Subsingleton E] : G.HasSphereClass a b O c μ := by
-  have := sphere_isEmpty_of_subsingleton (x := (0 : E)) (ε := 1)
-  obtain ⟨g, hg⟩ := HomotopyClassGroup.mk_surjective c
-  exact ae_of_all _ fun r ↦ ⟨g, hg, ae_of_all _ isEmptyElim⟩
 
 omit [MeasurableSpace E] [NormedSpace ℝ E] in
 /-- If `E` is trivial, there is only one class. -/
@@ -457,18 +452,16 @@ private theorem eLpNorm_sub_le_add {α W : Type*} [MeasurableSpace α] [NormedAd
     (eLpNorm_add_le' p)
 
 /-- On a finite measure space, convergence to zero in `L^q` implies convergence to zero in `L^p`
-for `0 < p ≤ q`. -/
+for `p ≤ q`. -/
 private theorem tendsto_eLpNorm_zero_of_exponent_le {α W : Type*} [MeasurableSpace α]
-    [NormedAddCommGroup W] {ν : Measure α} [IsFiniteMeasure ν] {p q : ℝ≥0} (hp : 0 < p)
-    (hpq : p ≤ q) {f : ℕ → α → W} (hf : Tendsto (fun j ↦ eLpNorm (f j) q ν) atTop (𝓝 0)) :
+    [NormedAddCommGroup W] {ν : Measure α} [IsFiniteMeasure ν] {p q : ℝ≥0} (hpq : p ≤ q)
+    {f : ℕ → α → W} (hf : Tendsto (fun j ↦ eLpNorm (f j) q ν) atTop (𝓝 0)) :
     Tendsto (fun j ↦ eLpNorm (f j) p ν) atTop (𝓝 0) := by
-  have hexp : 0 ≤ 1 / (p : ℝ≥0∞).toReal - 1 / (q : ℝ≥0∞).toReal :=
-    sub_nonneg.2 (one_div_le_one_div_of_le (by exact_mod_cast hp) (by exact_mod_cast hpq))
-  have h := ENNReal.Tendsto.mul_const hf
-    (Or.inr (ENNReal.rpow_ne_top_of_nonneg hexp (measure_ne_top ν univ)))
-  rw [zero_mul] at h
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le) fun j ↦
-    eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos (by exact_mod_cast hpq) (by exact_mod_cast hp)
+  obtain ⟨c, hc⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (μ := ν) (E := W) (ENNReal.coe_le_coe.2 hpq)
+  have h := ENNReal.Tendsto.const_mul hf (.inr (ENNReal.coe_ne_top (r := c)))
+  rw [mul_zero] at h
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
+    fun j ↦ hc (f j)
 
 /-- The shell `{a < ‖x‖ < b}` as an open set. -/
 private def shell (E : Type*) [NormedAddCommGroup E] (a b : ℝ) : Opens E :=
@@ -486,7 +479,7 @@ private theorem isCompact_closure_shell : IsCompact (closure (shell E a b : Set 
 
 /-- On a compactly contained annulus, a critical gauge transformation has a class, shared by `C¹`
 maps with values in `G` that are arbitrarily close to it in `W^{1,p}`, where `d - 1 < p ≤ d`. -/
-private theorem MemWkpLoc.exists_hasSphereClass_and_approx [Nontrivial E] {p : ℝ≥0}
+private theorem MemWkpLoc.exists_hasSphereClass_and_approx {p : ℝ≥0}
     (hp : (finrank ℝ E : ℝ≥0) < p + 1) (hpd : p ≤ finrank ℝ E)
     (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ) (ha : 0 ≤ a)
     (hΩ : (fun x : E ↦ ‖x‖) ⁻¹' Icc a b ⊆ Ω) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O D) :
@@ -502,12 +495,9 @@ private theorem MemWkpLoc.exists_hasSphereClass_and_approx [Nontrivial E] {p : �
   have hV1 : ∀ j, ContDiffOn ℝ 1 (V j) (shell E a b) := fun j ↦ (hV j).of_le (by simp)
   have : IsFiniteMeasure (μ.restrict (shell E a b)) := isFiniteMeasure_restrict.2
     (measure_ne_top_of_subset subset_closure isCompact_closure_shell.measure_ne_top)
-  have hp0 : 0 < p := by
-    have h1 : (1 : ℝ≥0) ≤ finrank ℝ E := by exact_mod_cast finrank_pos (R := ℝ) (M := E)
-    exact pos_of_lt_add_left (h1.trans_lt hp)
   rw [← ENNReal.coe_natCast] at hVO hVD
-  replace hVO := tendsto_eLpNorm_zero_of_exponent_le hp0 hpd hVO
-  replace hVD := tendsto_eLpNorm_zero_of_exponent_le hp0 hpd hVD
+  replace hVO := tendsto_eLpNorm_zero_of_exponent_le hpd hVO
+  replace hVD := tendsto_eLpNorm_zero_of_exponent_le hpd hVD
   obtain ⟨c, hOc, hVc⟩ :=
     exists_hasSphereClass_of_tendsto_eLpNorm hp ha Subset.rfl hV1 hDV hVG hVO hVD
   refine ⟨c, hOc, fun ε hε ↦ ?_⟩
@@ -522,8 +512,6 @@ representative with values in `G`, and all of these have the class `G.sphereClas
 theorem MemWkpLoc.hasSphereClass_sphereClass (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ) (ha : 0 ≤ a)
     (hΩ : (fun x : E ↦ ‖x‖) ⁻¹' Ioo a b ⊆ Ω) :
     G.HasSphereClass a b O (G.sphereClass a b O μ) μ := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · exact hasSphereClass_of_subsingleton
   rcases le_or_gt b a with hba | hab
   · exact hasSphereClass_of_le hba
   obtain ⟨D, hD, -⟩ := (h.memW1pLoc le_rfl).exists_hasWeakFDerivOn
@@ -548,7 +536,7 @@ theorem MemWkpLoc.sphereClass_mul (h₁ : G.MemWkpLoc 1 (finrank ℝ E) Ω O₁ 
 
 /-- `ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq` for `a < a'` and `b' < b`, with the
 `W^{1,p}` norm for any `d - 1 < p ≤ d`. -/
-private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt [Nontrivial E] {p : ℝ≥0}
+private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt {p : ℝ≥0}
     (hp : (finrank ℝ E : ℝ≥0) < p + 1) (hpd : p ≤ finrank ℝ E)
     (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ) (ha : 0 ≤ a) (haa' : a < a') (hab' : a' < b')
     (hbb' : b' < b) (hΩ : (fun x : E ↦ ‖x‖) ⁻¹' Ioo a b ⊆ Ω) (D : E → _) :
@@ -597,8 +585,6 @@ theorem MemWkpLoc.exists_pos_forall_sphereClass_eq
       eLpNorm (O' - O) (finrank ℝ E) (μ.restrict ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a' b')) < ε →
       eLpNorm (D' - D) (finrank ℝ E) (μ.restrict ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a' b')) < ε →
         G.sphereClass a b O' μ = G.sphereClass a b O μ := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · exact ⟨1, one_pos, fun _ _ _ _ ↦ subsingleton_homotopyClassGroup.elim _ _⟩
   obtain ⟨a'', haa'', hab''⟩ := exists_between hab'
   obtain ⟨b'', hab''', hbb''⟩ := exists_between hab''
   have hsub := Measure.restrict_mono_set μ

@@ -13,7 +13,9 @@ public import Mathlib.Topology.ContinuousMap.Basic
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.Topology.ContinuousMap.Compact
+import TauCeti.AlgebraicTopology.Sphere.Zero
 import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.InnerProductSpace.Normalize
 import TauCeti.Analysis.Normed.Module.Normalize.Measurable
 import TauCeti.Analysis.Sobolev.Morrey.Basic
@@ -68,37 +70,13 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem norm_add_smul_mem_Ioo {e : E} (he : ‖e‖ = 1) (y : (ℝ ∙ e)ᗮ) (hy : ‖y‖ < 1)
     {t : ℝ} (ht : t ∈ Ioo (1 : ℝ) 2) : ‖(y : E) + t • e‖ ∈ Ioo (1 : ℝ) 3 := by
   have hinner : ⟪(y : E) + t • e, e⟫_ℝ = t := by
-    rw [inner_add_left, Submodule.mem_orthogonal_singleton_iff_inner_left.1 y.property,
-      real_inner_smul_left, real_inner_self_eq_norm_sq, he]
-    ring
+    rw [real_inner_comm, inner_add_smul e he]
   refine ⟨ht.1.trans_le ?_, ?_⟩
   · simpa [hinner, he] using real_inner_le_norm ((y : E) + t • e) e
   · have hte : ‖t • e‖ = t := by
       rw [norm_smul, he, mul_one, Real.norm_of_nonneg (by linarith [ht.1])]
     have hy' : ‖(y : E)‖ < 1 := hy
     linarith [norm_add_le (y : E) (t • e), ht.2]
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The orthogonal splitting `(y, t) ↦ y + t • e` of `E` along a unit vector `e`. -/
-private theorem exists_equiv_orthogonal_prod_real {e : E} (he : ‖e‖ = 1) :
-    ∃ T : ((ℝ ∙ e)ᗮ × ℝ) ≃L[ℝ] E, ∀ z, T z = (z.1 : E) + z.2 • e := by
-  have hfin : finrank ℝ (ℝ ∙ e)ᗮ + 1 = finrank ℝ E := by
-    rw [← (ℝ ∙ e).finrank_add_finrank_orthogonal,
-      finrank_span_singleton (norm_ne_zero_iff.1 (by simp [he])), add_comm]
-  let T₀ : ((ℝ ∙ e)ᗮ × ℝ) →ₗ[ℝ] E :=
-    (ℝ ∙ e)ᗮ.subtype.coprod (LinearMap.toSpanSingleton ℝ E e)
-  have hT₀ : ∀ z, T₀ z = (z.1 : E) + z.2 • e := fun z ↦ by simp [T₀]
-  have hTinj : Function.Injective T₀ := by
-    refine (injective_iff_map_eq_zero T₀).2 fun z hz ↦ ?_
-    rw [hT₀] at hz
-    have h2 : z.2 = 0 := by
-      have := congrArg (fun x ↦ ⟪x, e⟫_ℝ) hz
-      simpa [inner_add_left, Submodule.mem_orthogonal_singleton_iff_inner_left.1 z.1.property,
-        real_inner_smul_left, real_inner_self_eq_norm_sq, he] using this
-    refine Prod.ext (Subtype.ext ?_) h2
-    simpa [h2] using hz
-  exact ⟨(LinearEquiv.ofInjectiveOfFinrankEq T₀ hTinj (by
-    rw [finrank_prod, finrank_self, hfin])).toContinuousLinearEquiv, hT₀⟩
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [NormedSpace ℝ F] in
 /-- The density `‖u‖ ^ p + c ‖w‖ ^ p` of functions `u`, `w` continuous on a measurable set,
@@ -154,9 +132,8 @@ private theorem enorm_rpow_le_lintegral_slice {e : E} (he : ‖e‖ = 1) {ν : M
       (fun x ↦ ‖g x‖ₑ ^ (p : ℝ) + ‖fderiv ℝ g x‖ₑ ^ (p : ℝ)) ((y : E) + t • e) ∂ν := by
   let u : (ℝ ∙ e)ᗮ → F := fun y ↦ g ((y : E) + t • e)
   have hne : ∀ y : (ℝ ∙ e)ᗮ, (y : E) + t • e ∈ ({0}ᶜ : Set E) := fun y h0 ↦ by
-    have h := congrArg (fun x ↦ ⟪x, e⟫_ℝ) (mem_singleton_iff.1 h0)
-    simp only [inner_add_left, Submodule.mem_orthogonal_singleton_iff_inner_left.1 y.property,
-      real_inner_smul_left, real_inner_self_eq_norm_sq, he, inner_zero_left] at h
+    have h := inner_add_smul e he y t
+    rw [mem_singleton_iff.1 h0, inner_zero_right] at h
     linarith [ht.1]
   have hu : ContDiff ℝ 1 u := by
     rw [← contDiffOn_univ]
@@ -193,7 +170,7 @@ private theorem exists_enorm_rpow_le_setLIntegral_shell [CompleteSpace F] (hp1 :
       Nat.cast_one] at hp
     exact lt_of_add_lt_add_right hp
   -- The coordinates `(y, t) ↦ y + t • e` carry a product measure to a multiple of `μ`.
-  obtain ⟨T, hT⟩ := exists_equiv_orthogonal_prod_real he
+  let T := orthogonalLineEquiv e he
   let ν : Measure (ℝ ∙ e)ᗮ := Measure.addHaar
   have : ((ν.prod volume).map T).IsAddHaarMeasure := T.isAddHaarMeasure_map _
   set c := Measure.addHaarScalarFactor ((ν.prod volume).map T) μ
@@ -212,7 +189,8 @@ private theorem exists_enorm_rpow_le_setLIntegral_shell [CompleteSpace F] (hp1 :
       ENNReal.one_ne_top
   have hslice : ∀ t ∈ Ioo (1 : ℝ) 2, ‖g e‖ₑ ^ (p : ℝ) ≤
       C * ∫⁻ y, A.indicator Φ (T (y, t)) ∂ν := fun t ht ↦ by
-    simpa only [hT, hge t (zero_lt_one.trans ht.1)] using enorm_rpow_le_lintegral_slice he hC hg ht
+    simpa only [T, orthogonalLineEquiv_apply, hge t (zero_lt_one.trans ht.1)] using
+      enorm_rpow_le_lintegral_slice he hC hg ht
   calc ‖g e‖ₑ ^ (p : ℝ) = ∫⁻ _t in Ioo (1 : ℝ) 2, ‖g e‖ₑ ^ (p : ℝ) := by
         rw [setLIntegral_const, Real.volume_Ioo]
         norm_num
@@ -353,22 +331,6 @@ private theorem exists_enorm_rpow_le_lintegral_toSphere_of_one_le [Nontrivial E]
           ENNReal.coe_toNNReal hk']
         simp only [mul_assoc]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The unit sphere of a line is discrete. -/
-private theorem discreteTopology_sphere_of_finrank_eq_one (hd : finrank ℝ E = 1) :
-    DiscreteTopology (sphere (0 : E) 1) := by
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨e, he⟩ := (NormedSpace.sphere_nonempty (x := (0 : E))).2 zero_le_one
-  have he1 : ‖e‖ = 1 := mem_sphere_zero_iff_norm.1 he
-  have hfin : (sphere (0 : E) 1).Finite := (toFinite {e, -e}).subset fun x hx ↦ by
-    obtain ⟨c, rfl⟩ :=
-      (finrank_eq_one_iff_of_ne_zero' e (ne_zero_of_norm_ne_zero (by simp [he1]))).1 hd x
-    rw [mem_sphere_zero_iff_norm, norm_smul, he1, mul_one, Real.norm_eq_abs,
-      abs_eq zero_le_one] at hx
-    rcases hx with rfl | rfl <;> simp
-  have := hfin.to_subtype
-  infer_instance
-
 /-- **Morrey's inequality on the unit sphere.** In dimension `d`, for `p > d - 1` there is a
 constant `C` such that every `f` of class `C¹` near the unit sphere `S` satisfies
 `‖f x‖ ^ p ≤ C ∫_S (‖f‖ ^ p + ‖Df‖ ^ p)` at every `x ∈ S`. -/
@@ -382,8 +344,8 @@ theorem exists_enorm_rpow_le_lintegral_toSphere (hp : (finrank ℝ E : ℝ≥0) 
     exact ⟨0, fun _ _ ↦ isEmptyElim⟩
   rcases (Nat.one_le_iff_ne_zero.2 (finrank_pos (R := ℝ) (M := E)).ne').eq_or_lt with hd | hd
   · -- In dimension one the points of the sphere have positive measure.
-    have := discreteTopology_sphere_of_finrank_eq_one hd.symm
-    have : Finite (sphere (0 : E) 1) := finite_of_compact_of_discrete
+    have := discreteTopology_sphere_of_finrank_eq_one hd.symm (0 : E) 1
+    have := finite_sphere_of_finrank_eq_one hd.symm (0 : E) 1
     have hm : ∀ x : sphere (0 : E) 1, μ.toSphere {x} ≠ 0 := fun x ↦
       ((isOpen_discrete {x}).measure_pos _ (singleton_nonempty x)).ne'
     obtain ⟨C, hC⟩ := (finite_range fun x : sphere (0 : E) 1 ↦

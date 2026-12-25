@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 import TauCeti.Analysis.Sobolev.Local.W1p
 import TauCeti.Analysis.Sobolev.W1p.SobolevEmbedding
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # The Sobolev embedding for the local class `W^{1,p}_loc` in every dimension
@@ -176,24 +177,14 @@ theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm [FiniteDimensional ℝ F] {p q
   rcases le_total p q with hpq | hqp
   · exact exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_le hp hpq hgap hVc hVΩ
   -- For `q ≤ p` this is Hölder's inequality, as `V` has finite measure.
-  have hexp : 0 ≤ 1 / (q : ℝ≥0∞).toReal - 1 / (p : ℝ≥0∞).toReal ∨ q = 0 := by
-    rcases eq_or_ne q 0 with hq | hq
-    · exact Or.inr hq
-    · exact Or.inl (sub_nonneg.2 (one_div_le_one_div_of_le
-        (by exact_mod_cast pos_iff_ne_zero.2 hq) (by exact_mod_cast hqp)))
-  have hV : μ V ≠ ∞ := measure_ne_top_of_subset subset_closure hVc.measure_ne_top
-  have hVΩ' := Measure.restrict_mono_set μ (subset_closure.trans hVΩ)
-  rcases hexp with hexp | rfl
-  · have hK := ENNReal.rpow_ne_top_of_nonneg hexp hV
-    refine ⟨(μ V ^ (1 / (q : ℝ≥0∞).toReal - 1 / (p : ℝ≥0∞).toReal)).toNNReal, fun {u D} h => ?_⟩
-    rw [ENNReal.coe_toNNReal hK, mul_comm]
-    refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ (ENNReal.coe_le_coe.2 hqp)
-      (h.locallyIntegrableOn.aestronglyMeasurable.mono_measure hVΩ')).trans ?_
-    rw [Measure.restrict_apply_univ]
-    gcongr
-    exact (eLpNorm_mono_measure u hVΩ').trans le_self_add
-  · refine ⟨0, fun {u D} h => ?_⟩
-    simp [h.locallyIntegrableOn.aestronglyMeasurable.mono_measure hVΩ']
+  have : IsFiniteMeasure (μ.restrict V) :=
+    isFiniteMeasure_restrict.2 (measure_ne_top_of_subset subset_closure hVc.measure_ne_top)
+  obtain ⟨c, hc⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (μ := μ.restrict V) (E := F)
+    (ENNReal.coe_le_coe.2 hqp)
+  refine ⟨c, fun {u D} _ => (hc u).trans ?_⟩
+  gcongr
+  exact (eLpNorm_mono_measure u
+    (Measure.restrict_mono_set μ (subset_closure.trans hVΩ))).trans le_self_add
 
 /-- **The critical local Sobolev inequality.** In dimension `d ≥ 2`, let `V` have compact closure
 inside the open set `Ω`. There is a constant `C` such that
