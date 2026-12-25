@@ -32,6 +32,8 @@ is compact.
 * `Valued.isOpen_range_generalLinearGroup_map_valuationSubring`: `GL_n(𝒪)` is open in `GL_n(K)`.
 * `Valued.isCompact_range_generalLinearGroup_map_valuationSubring`: `GL_n(𝒪)` is compact when `𝒪`
   is.
+* `Valued.isCompact_of_isOpen_of_le_range_generalLinearGroup_map_valuationSubring`: an open
+  subgroup of `GL_n(K)` contained in `GL_n(𝒪)` is compact when `𝒪` is.
 * `TauCeti.mem_map_ker_residue_iff_valued`: membership in `ker (GL_m(𝒪) → GL_m(k))` inside
   `GL_m(K)` via `Valued.v`.
 * `IsOpen.generalLinearGroup_map_ker_quotientMk`: the principal congruence subgroup
@@ -81,6 +83,16 @@ theorem isCompact_range_generalLinearGroup_map_valuationSubring
     Subring.instIsTopologicalRing (Valued.v (R := K)).valuationSubring.toSubring
   have : CompactSpace (Matrix ι ι (Valued.v (R := K)).valuationSubring) := Pi.compactSpace
   isCompact_range (isOpenEmbedding_generalLinearGroup_map_valuationSubring ι).continuous
+
+variable {ι} in
+/-- An open subgroup of `GL_n(K)` contained in `GL_n(𝒪)` is compact when `𝒪` is compact. -/
+theorem isCompact_of_isOpen_of_le_range_generalLinearGroup_map_valuationSubring
+    [CompactSpace (Valued.v (R := K)).valuationSubring] {U : Subgroup (GL ι K)}
+    (hU : IsOpen (U : Set (GL ι K)))
+    (hle : U ≤ (GeneralLinearGroup.map (Valued.v (R := K)).valuationSubring.subtype).range) :
+    IsCompact (U : Set (GL ι K)) :=
+  (isCompact_range_generalLinearGroup_map_valuationSubring ι).of_isClosed_subset
+    (Subgroup.isClosed_of_isOpen _ hU) hle
 
 end Valued
 
@@ -146,8 +158,8 @@ theorem isCompact_map_comap_residue [CompactSpace (Valued.v (R := K)).valuationS
   have hmap : algebraMap (Valued.v (R := K)).valuationSubring K =
       (Valued.v (R := K)).valuationSubring.subtype :=
     RingHom.ext fun x ↦ ValuationSubring.algebraMap_apply _ x
-  refine (Valued.isCompact_range_generalLinearGroup_map_valuationSubring m).of_isClosed_subset
-    (Subgroup.isClosed_of_isOpen _ (isOpen_map_comap_residue H)) ?_
+  refine Valued.isCompact_of_isOpen_of_le_range_generalLinearGroup_map_valuationSubring
+    (isOpen_map_comap_residue H) ?_
   rintro _ ⟨g, -, rfl⟩
   exact ⟨g, congrArg (fun f ↦ GeneralLinearGroup.map f g) hmap.symm⟩
 

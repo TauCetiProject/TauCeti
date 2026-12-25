@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
 # The local levels `K₀(𝔭_vᵉ)` and `K₁(𝔭_vᵉ)` of `GL₂(K_v)`
@@ -36,6 +37,8 @@ the images of `TauCeti.GL2K0` and `TauCeti.GL2K1` over `𝒪_v`; at depth `0` bo
   their value at depth `0`.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_localLevel0`, `isOpen_localLevel1`: the local levels
   are open in `GL₂(K_v)`.
+* `IsDedekindDomain.FiniteAdeleRing.isCompact_localLevel0`, `isCompact_localLevel1`: they are
+  compact when the residue field at `v` is finite.
 
 ## References
 
@@ -191,5 +194,22 @@ variable (K) in
 theorem isOpen_localLevel0 (v : HeightOneSpectrum R) (e : ℕ) :
     IsOpen (localLevel0 K v e : Set (GL (Fin 2) (v.adicCompletion K))) :=
   Subgroup.isOpen_mono (localLevel1_le_localLevel0 K v e) (isOpen_localLevel1 K v e)
+
+variable (K) in
+/-- When the residue field at `v` is finite, `K₀(𝔭_vᵉ)` is compact. -/
+theorem isCompact_localLevel0 (v : HeightOneSpectrum R) [Finite (R ⧸ v.asIdeal)] (e : ℕ) :
+    IsCompact (localLevel0 K v e : Set (GL (Fin 2) (v.adicCompletion K))) :=
+  -- `v.adicCompletionIntegers K` is defined as `(Valued.v).valuationSubring`, so the containment
+  -- in `GL₂(𝒪_v)` has the form the general lemma asks for by unfolding.
+  Valued.isCompact_of_isOpen_of_le_range_generalLinearGroup_map_valuationSubring
+    (isOpen_localLevel0 K v e) fun _ hg ↦ (mem_localLevel0_iff.1 hg).1
+
+variable (K) in
+/-- When the residue field at `v` is finite, `K₁(𝔭_vᵉ)` is compact, as it is closed in the compact
+`K₀(𝔭_vᵉ)`. -/
+theorem isCompact_localLevel1 (v : HeightOneSpectrum R) [Finite (R ⧸ v.asIdeal)] (e : ℕ) :
+    IsCompact (localLevel1 K v e : Set (GL (Fin 2) (v.adicCompletion K))) :=
+  (isCompact_localLevel0 K v e).of_isClosed_subset
+    (Subgroup.isClosed_of_isOpen _ (isOpen_localLevel1 K v e)) (localLevel1_le_localLevel0 K v e)
 
 end IsDedekindDomain.FiniteAdeleRing

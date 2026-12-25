@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Local.Factor
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.LocalFactor
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Multiplicity
 
 /-!
 # Checks for the local factors of the adelic congruence levels

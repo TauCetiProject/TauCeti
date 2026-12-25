@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Local.Principal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Multiplicity
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.LocalFactor
 
 /-!
@@ -37,10 +38,6 @@ Levels with a separate choice of `K₀` or `K₁` at each place are
 
 ## Main results
 
-* `IsDedekindDomain.FiniteAdeleRing.map_integralGL_eq_iInf`: a subgroup of `GL_n(Ô)` cut out by
-  conditions at the finite places is a product of local subgroups.
-* `IsDedekindDomain.FiniteAdeleRing.comap_ofAdicCompletionGL_iInf`: the local factors of a product
-  `∏_v U_v` are the `U_v`.
 * `IsDedekindDomain.FiniteAdeleRing.comap_ofAdicCompletionGL_level0`, `..._level1`,
   `..._principalLevel`: the local factors, described by `N𝒪_v`.
 * `IsDedekindDomain.FiniteAdeleRing.comap_ofAdicCompletionGL_level0_eq_localLevel0`,
@@ -65,51 +62,6 @@ namespace IsDedekindDomain.FiniteAdeleRing
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-! ### Products of local subgroups -/
-
-/-- **The local factors of a product are its factors**: for subgroups `U_v ≤ GL_n(K_v)`, a matrix
-at a single place `v`, extended by the identity, lies in `∏_w U_w` exactly when it lies
-in `U_v`. -/
-theorem comap_ofAdicCompletionGL_iInf (U : ∀ v : HeightOneSpectrum R,
-    Subgroup (GL ι (v.adicCompletion K))) (v : HeightOneSpectrum R) :
-    (⨅ w, (U w).comap (GeneralLinearGroup.map (proj K w : 𝔸ᶠ[R, K] →+* w.adicCompletion K))).comap
-      (ofAdicCompletionGL K v) = U v := by
-  ext g
-  simp only [Subgroup.mem_comap, Subgroup.mem_iInf]
-  refine ⟨fun h ↦ by simpa using h v, fun h w ↦ ?_⟩
-  obtain rfl | hw := eq_or_ne w v
-  · simpa using h
-  · rw [map_proj_ofAdicCompletionGL_of_ne hw]
-    exact one_mem _
-
-/-- **Subgroups of `GL_n(Ô)` given by local conditions are products.** If membership in
-`H ≤ GL_n(Ô)` means that the component at every finite place `v` lies in `H_v ≤ GL_n(𝒪_v)`, then
-the image of `H` in `GL_n(𝔸_f)` is the product `∏_v H_v` of the images of the `H_v`. -/
-theorem map_integralGL_eq_iInf {H : Subgroup (GL ι (integralAdeles R K))}
-    {H' : ∀ v : HeightOneSpectrum R, Subgroup (GL ι (v.adicCompletionIntegers K))}
-    (hH : ∀ h, h ∈ H ↔ ∀ v, GeneralLinearGroup.map (integralProj K v) h ∈ H' v) :
-    H.map (integralGL K ι) =
-      ⨅ v, ((H' v).map (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype)).comap
-        (GeneralLinearGroup.map (proj K v : 𝔸ᶠ[R, K] →+* v.adicCompletion K)) := by
-  ext g
-  simp only [Subgroup.mem_iInf, Subgroup.mem_comap]
-  -- both sides are contained in `GL_n(Ô)`, where membership is the hypothesis `hH`
-  have key (h : GL ι (integralAdeles R K)) : integralGL K ι h ∈ H.map (integralGL K ι) ↔
-      ∀ v, GeneralLinearGroup.map (proj K v : 𝔸ᶠ[R, K] →+* v.adicCompletion K)
-        (integralGL K ι h) ∈
-          (H' v).map (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype) := by
-    rw [Subgroup.mem_map_iff_mem (integralGL_injective K ι), hH]
-    refine forall_congr' fun v ↦ ?_
-    rw [← map_subtype_map_integralProj,
-      Subgroup.mem_map_iff_mem (GeneralLinearGroup.map_injective Subtype.val_injective)]
-  constructor
-  · rintro ⟨h, hh, rfl⟩
-    exact (key h).1 ⟨h, hh, rfl⟩
-  · intro h
-    obtain ⟨h', rfl⟩ := mem_range_integralGL_iff_forall_place.2 fun v ↦
-      Subgroup.map_le_range _ _ (h v)
-    exact (key h').2 h
 
 /-! ### The levels as products of subgroups described by `N𝒪_v` -/
 

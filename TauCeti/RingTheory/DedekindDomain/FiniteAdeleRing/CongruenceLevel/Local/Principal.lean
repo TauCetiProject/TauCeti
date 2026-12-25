@@ -11,7 +11,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
-# The local principal levels of `GL_n(K_v)`, and compactness of the local levels
+# The local principal levels of `GL_n(K_v)`
 
 Let `R` be a Dedekind domain with fraction field `K`, and for a finite place `v` write
 `𝒪_v ⊆ K_v` for the completions and `𝔭_v` for the maximal ideal of `𝒪_v`. For a finite index type
@@ -22,8 +22,8 @@ Let `R` be a Dedekind domain with fraction field `K`, and for a finite place `v`
 the image of the kernel of reduction `GL_n(𝒪_v) → GL_n(𝒪_v ⧸ 𝔭_vᵉ)`. It accompanies the local
 levels `K₀(𝔭_vᵉ)` and `K₁(𝔭_vᵉ)` of `GL₂(K_v)`
 (`IsDedekindDomain.FiniteAdeleRing.localLevel0`, `localLevel1`): for `n = 2` one has
-`K(𝔭_vᵉ) ⊆ K₁(𝔭_vᵉ) ⊆ K₀(𝔭_vᵉ)`. All three are open, and compact when the residue field at `v` is
-finite.
+`K(𝔭_vᵉ) ⊆ K₁(𝔭_vᵉ) ⊆ K₀(𝔭_vᵉ)`. Like these, it is open, and compact when the residue field at `v`
+is finite.
 
 The subgroup `IsDedekindDomain.FiniteAdeleRing.localCongruenceLevel K ι k v`, cut out by the
 component at `v` of a finite adele `k`, is `K(𝔭_vᵉ)` when that component has valuation `exp e`
@@ -40,8 +40,8 @@ component at `v` of a finite adele `k`, is `K(𝔭_vᵉ)` when that component ha
   through the `v`-adic valuation.
 * `IsDedekindDomain.FiniteAdeleRing.localPrincipalLevel_antitone`, `localPrincipalLevel_zero`,
   `localPrincipalLevel_le_localLevel1`: comparison of the levels.
-* `IsDedekindDomain.FiniteAdeleRing.isOpen_localPrincipalLevel`, `isCompact_localPrincipalLevel`,
-  `isCompact_localLevel0`, `isCompact_localLevel1`: the topology of the local levels.
+* `IsDedekindDomain.FiniteAdeleRing.isOpen_localPrincipalLevel`, `isCompact_localPrincipalLevel`:
+  the local principal levels are open, and compact when the residue field is finite.
 
 ## References
 
@@ -160,44 +160,13 @@ theorem isOpen_localPrincipalLevel (v : HeightOneSpectrum R) (e : ℕ) :
     IsOpen (localPrincipalLevel K ι v e : Set (GL ι (v.adicCompletion K))) :=
   (v.isOpen_maximalIdeal_pow_adicCompletionIntegers e).generalLinearGroup_map_ker_quotientMk
 
-/-! ### Compactness -/
-
-section Compact
-
-variable (v : HeightOneSpectrum R) [Finite (R ⧸ v.asIdeal)]
-
-/-- An open subgroup of `GL_n(K_v)` contained in `GL_n(𝒪_v)` is compact when the residue field at
-`v` is finite. -/
-theorem isCompact_of_isOpen_of_le_range_map {U : Subgroup (GL ι (v.adicCompletion K))}
-    (hU : IsOpen (U : Set (GL ι (v.adicCompletion K))))
-    (hle : U ≤ (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype).range) :
-    IsCompact (U : Set (GL ι (v.adicCompletion K))) :=
-  have : CompactSpace (Valued.v (R := v.adicCompletion K)).valuationSubring :=
-    v.compactSpace_adicCompletionIntegers
-  (Valued.isCompact_range_generalLinearGroup_map_valuationSubring ι).of_isClosed_subset
-    (Subgroup.isClosed_of_isOpen _ hU) hle
-
-variable (K)
-
-variable (ι) in
+variable (K ι) in
 /-- When the residue field at `v` is finite, `K(𝔭_vᵉ)` is compact. -/
-theorem isCompact_localPrincipalLevel (e : ℕ) :
+theorem isCompact_localPrincipalLevel (v : HeightOneSpectrum R) [Finite (R ⧸ v.asIdeal)] (e : ℕ) :
     IsCompact (localPrincipalLevel K ι v e : Set (GL ι (v.adicCompletion K))) :=
-  isCompact_of_isOpen_of_le_range_map v (isOpen_localPrincipalLevel K ι v e)
-    (localPrincipalLevel_le_range_map K ι v e)
-
-/-- When the residue field at `v` is finite, `K₀(𝔭_vᵉ)` is compact. -/
-theorem isCompact_localLevel0 (e : ℕ) :
-    IsCompact (localLevel0 K v e : Set (GL (Fin 2) (v.adicCompletion K))) :=
-  isCompact_of_isOpen_of_le_range_map v (isOpen_localLevel0 K v e)
-    fun _ hg ↦ (mem_localLevel0_iff.1 hg).1
-
-/-- When the residue field at `v` is finite, `K₁(𝔭_vᵉ)` is compact. -/
-theorem isCompact_localLevel1 (e : ℕ) :
-    IsCompact (localLevel1 K v e : Set (GL (Fin 2) (v.adicCompletion K))) :=
-  isCompact_of_isOpen_of_le_range_map v (isOpen_localLevel1 K v e)
-    fun _ hg ↦ (mem_localLevel1_iff.1 hg).1
-
-end Compact
+  -- `v.adicCompletionIntegers K` is defined as `(Valued.v).valuationSubring`, so the containment
+  -- in `GL_n(𝒪_v)` has the form the general lemma asks for by unfolding.
+  Valued.isCompact_of_isOpen_of_le_range_generalLinearGroup_map_valuationSubring
+    (isOpen_localPrincipalLevel K ι v e) (localPrincipalLevel_le_range_map K ι v e)
 
 end IsDedekindDomain.FiniteAdeleRing
