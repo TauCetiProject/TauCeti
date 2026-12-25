@@ -196,6 +196,18 @@ section LiesOver
 
 variable [v.LiesOver (span {(p : ℤ)})]
 
+/-- The ramification index over `ℤ` of an ideal `v` over a natural number `p` that is not zero in
+`S` is the number of occurrences of `v` in the factorization of `(p)`. -/
+private theorem ramificationIdx_eq_count_normalizedFactors_span_natCast [DecidableEq (Ideal S)]
+    (hp : (p : S) ≠ 0) :
+    v.ramificationIdx ℤ = (normalizedFactors (span {(p : S)})).count v := by
+  classical
+  have h := Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count
+    (span {(p : ℤ)}) v (by simpa [map_span_natCast] using hp)
+  rw [map_span_natCast] at h
+  -- `convert` identifies the given `DecidableEq (Ideal S)` instance with the classical one.
+  convert h
+
 /-- For an ideal `v` over a natural number `p` that is not zero in `S`, Tate's invariant is
 `e(v) f(v) ord_v(π) / ord_v(p ^ a)`, with the ramification index `e(v)` and the residue degree
 `f(v)` over `ℤ`. -/
@@ -212,16 +224,23 @@ theorem tateInvariant_eq_mul_div [DecidableEq (Ideal S)] (hp : (p : S) ≠ 0) (a
   have he : v.ramificationIdx ℤ ≠ 0 :=
     (ramificationIdx_pos_of_isDedekindDomain (p := span {(p : ℤ)}) v
       (by simpa [map_span_natCast] using hp)).ne'
-  have hcount : v.ramificationIdx ℤ = (normalizedFactors (span {(p : S)})).count v := by
-    have h := Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count
-      (span {(p : ℤ)}) v (by simpa [map_span_natCast] using hp)
-    rw [map_span_natCast] at h
-    convert h
   have he' : (v.ramificationIdx ℤ : ℚ) ≠ 0 := Nat.cast_ne_zero.2 he
   rw [tateInvariant_def, ← span_singleton_pow, normalizedFactors_pow, Multiset.count_nsmul,
-    ← hcount]
+    ← ramificationIdx_eq_count_normalizedFactors_span_natCast (v := v) hp]
   push_cast
   field_simp
+
+/-- For `a ≠ 0` and a natural number `p` that is not zero in `S`, Tate's invariant of `p ^ a` at an
+ideal `v` over `p` is the product `e(v) f(v)` of the ramification index and the residue degree over
+`ℤ`. -/
+theorem tateInvariant_natCast_pow (hp : (p : S) ≠ 0) (ha : a ≠ 0) :
+    tateInvariant a ((p : S) ^ a) v = (v.ramificationIdx ℤ * v.inertiaDeg ℤ : ℕ) := by
+  classical
+  have hpow : tateInvariant a ((p : S) ^ a) v = tateInvariant 1 (p : S) v := by
+    simpa only [one_mul] using tateInvariant_mul_pow ha 1 (p : S) v
+  rw [hpow, tateInvariant_def, ramificationIdx_eq_count_normalizedFactors_span_natCast (v := v) hp]
+  push_cast
+  ring
 
 /-- Let `a ≠ 0` and let `p` be a natural number that is not zero in `S`. If `π * σ π = p ^ a` for an
 automorphism `σ` of `S`, then Tate's invariants of `π` at an ideal `v` over `p` and at `σ v` add up
@@ -237,14 +256,7 @@ theorem tateInvariant_add_tateInvariant_map (hp : (p : S) ≠ 0) (ha : a ≠ 0) 
     rw [← map_mul, h, map_pow, map_natCast, ← h, mul_comm]
   have hmap : tateInvariant a π (v.map σ) = tateInvariant a (σ π) v := by
     simpa only [hσσ] using tateInvariant_map_ringEquiv σ a (σ π) v
-  have hpow : tateInvariant a ((p : S) ^ a) v = tateInvariant 1 (p : S) v := by
-    simpa only [one_mul] using tateInvariant_mul_pow ha 1 (p : S) v
-  have hcount := Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count
-    (span {(p : ℤ)}) v (by simpa [map_span_natCast] using hp)
-  rw [map_span_natCast] at hcount
-  rw [hmap, ← tateInvariant_mul hπ hσπ, h, hpow, tateInvariant_def, hcount]
-  push_cast
-  ring
+  rw [hmap, ← tateInvariant_mul hπ hσπ, h, tateInvariant_natCast_pow hp ha]
 
 /-- Let `a ≠ 0` and let `p` be a natural number that is not zero in `S`. If `π * σ π = p ^ a` and
 the automorphism `σ` fixes an ideal `v` over `p`, then Tate's invariant at `v` is half the product
