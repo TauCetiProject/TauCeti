@@ -256,6 +256,42 @@ def Classes.map {ν : Δ →* MulAut J} (f : Δ →ₜ* Γ) (u : H →ₜ* J)
   letI := MulDistribMulAction.compHom J ν
   NonabelianH1.map f u hu
 
+namespace Classes
+
+variable {ρ : Δ →* MulAut J}
+
+/-- On representatives the induced map is pullback followed by change of coefficients. -/
+@[simp] theorem map_mk (f : Δ →ₜ* Γ) (u : H →ₜ* J)
+    (hu : ∀ g x, u (μ (f g) x) = ρ g (u x)) :
+    letI := MulDistribMulAction.compHom H μ
+    letI := MulDistribMulAction.compHom J ρ
+    ∀ c : NonabelianH1.Cocycle Γ H,
+      map (μ := μ) (ν := ρ) f u hu (NonabelianH1.mk c) =
+        NonabelianH1.mk (c.map f u hu) := by
+  let := MulDistribMulAction.compHom H μ
+  let := MulDistribMulAction.compHom J ρ
+  exact NonabelianH1.map_mk f u hu
+
+@[simp] theorem map_id :
+    map (μ := μ) (ν := μ) (ContinuousMonoidHom.id Γ) (ContinuousMonoidHom.id H)
+      (fun _ _ ↦ rfl) = (id : Classes μ → Classes μ) := by
+  let := MulDistribMulAction.compHom H μ
+  exact NonabelianH1.map_id
+
+theorem map_map {K : Type*} [Group K] [TopologicalSpace K] {ω : Q →* MulAut K}
+    (f : Δ →ₜ* Γ) (u : H →ₜ* J) (hu : ∀ g x, u (μ (f g) x) = ρ g (u x))
+    (k : Q →ₜ* Δ) (v : J →ₜ* K) (hv : ∀ q y, v (ρ (k q) y) = ω q (v y))
+    (c : Classes μ) :
+    map (μ := ρ) (ν := ω) k v hv (map (μ := μ) (ν := ρ) f u hu c) =
+      map (μ := μ) (ν := ω) (f.comp k) (v.comp u)
+        (fun q x ↦ (congrArg v (hu (k q) x)).trans (hv q (u x))) c := by
+  let := MulDistribMulAction.compHom H μ
+  let := MulDistribMulAction.compHom J ρ
+  let := MulDistribMulAction.compHom K ω
+  exact NonabelianH1.map_map f u hu k v hv c
+
+end Classes
+
 end ContinuousSection
 
 open ContinuousSection (Classes)
@@ -318,8 +354,8 @@ theorem classOf_map_restrict (f : Δ →ₜ* Γ) (u : H →ₜ* J)
   let := MulDistribMulAction.compHom H (β.comp (η : Γ →* Q))
   let := MulDistribMulAction.compHom J (β'.comp ((η.comp f) : Δ →* Q))
   rw [classOf_def s, classOf_def]
-  unfold Classes.map
-  refine Eq.trans ?_ (NonabelianH1.map_mk f u (fun g ↦ hu (η (f g))) _).symm
+  refine Eq.trans ?_ (Classes.map_mk (μ := β.comp (η : Γ →* Q))
+    (ρ := β'.comp ((η.comp f) : Δ →* Q)) f u (fun g ↦ hu (η (f g))) _).symm
   apply congrArg NonabelianH1.mk
   apply NonabelianH1.Cocycle.ext
   intro g
@@ -340,6 +376,8 @@ theorem classOf_map_restrict (f : Δ →ₜ* Γ) (u : H →ₜ* J)
     (s : ContinuousLift β η) :
     classOf (map u hu s) = Classes.map (ν := β'.comp (η : Γ →* Q)) (ContinuousMonoidHom.id Γ)
       u (fun g ↦ hu (η g)) (classOf s) :=
+  -- Restriction along the identity leaves the homomorphism and its projection
+  -- unchanged by definition. In particular η.comp (id Γ) reduces to η.
   classOf_map_restrict (ContinuousMonoidHom.id Γ) u hu s
 
 variable {A : Type*} [CommGroup A] [TopologicalSpace A]
@@ -357,8 +395,10 @@ theorem conjugate_eq_self_of_trivial_action [IsTopologicalGroup A] (x : A)
 This applies in particular to parameters for split tori. -/
 theorem classOf_injective_of_trivial_action :
     Function.Injective (classOf (β := (1 : Q →* MulAut A)) (η := η)) := by
-  let := MulDistribMulAction.compHom A (1 : Γ →* MulAut A)
-  have h : ∀ (g : Γ) (a : A), g • a = a := fun _ _ ↦ rfl
+  let := MulDistribMulAction.compHom A ((1 : Q →* MulAut A).comp (η : Γ →* Q))
+  have h (g : Γ) (a : A) : g • a = a := by
+    change ((1 : Q →* MulAut A).comp (η : Γ →* Q)) g a = a
+    rw [MonoidHom.comp_apply, one_apply, MulAut.one_apply]
   intro s t he
   rw [classOf_def, classOf_def] at he
   have eq := congrArg
@@ -412,22 +452,18 @@ open ContinuousLift (classOf)
     ((project μ f).apply_symm_apply (ContinuousLift.restrict f s))).trans
       (ContinuousLift.classOf_restrict f s)
 
+/-- The target action only needs to be defined on the new source. -/
+theorem classOf_map_restrict {ρ : Δ →* MulAut J} (f : Δ →ₜ* Γ) (u : H →ₜ* J)
+    (hu : ∀ g x, u (μ (f g) x) = ρ g (u x)) (s : ContinuousSection μ) :
+    classOf (ContinuousLift.map (β' := ρ) u hu (restrict f s)) =
+      Classes.map (μ := μ) (ν := ρ) f u hu (classOf s) := by
+  rw [ContinuousLift.classOf_map, classOf_restrict]
+  -- The projection of a section is the identity. Composing f and u with the
+  -- two identity homomorphisms leaves their functions unchanged.
+  exact Classes.map_map (μ := μ) (ρ := μ.comp (f : Δ →* Γ)) (ω := ρ) f
+    (ContinuousMonoidHom.id H) (fun _ _ ↦ rfl) (ContinuousMonoidHom.id Δ) u hu (classOf s)
+
 open GroupExtension.ContinuousConjClasses (mk mk_eq_mk_iff)
-
-omit [TopologicalSpace H] [TopologicalSpace Γ] in
-private theorem conjAct_inr (μ : Γ →* MulAut H) (g : Γ) (x : H) :
-    μ g x = (toGroupExtension μ).conjAct (inr_splitting μ g) x := by
-  apply (toGroupExtension μ).inl_injective
-  rw [GroupExtension.inl_conjAct_comm, inr_splitting_apply]
-  simpa only [map_inv, toGroupExtension_inl] using inl_aut (φ := μ) g x
-
-omit [TopologicalSpace H] [TopologicalSpace Γ] in
-private theorem sectionDiff_inr_apply (t : (toGroupExtension μ).Splitting) (g : Γ) :
-    GroupExtension.sectionDiff t.toSection (inr_splitting μ).toSection g = (t g).left := by
-  have h := GroupExtension.inl_sectionDiff t.toSection (inr_splitting μ).toSection g
-  rw [toGroupExtension_inl] at h
-  simpa only [left_inl, mul_left, GroupExtension.Splitting.toSection_apply, inr_splitting_apply,
-    ← map_inv, left_inr, map_one, mul_one] using congrArg SemidirectProduct.left h
 
 private theorem continuous_iff_sectionDiff_inr (t : (toGroupExtension μ).Splitting) :
     Continuous t ↔ Continuous (GroupExtension.sectionDiff t.toSection
@@ -441,20 +477,24 @@ classes of sections via the difference with the canonical splitting. -/
 def classesEquiv (μ : Γ →* MulAut H) :
     (toGroupExtension μ).ContinuousConjClasses ≃ Classes μ :=
   letI := MulDistribMulAction.compHom H μ
-  (inr_splitting μ).continuousNonabelianH1EquivOf (conjAct_inr μ) continuous_iff_sectionDiff_inr
+  -- The action is evaluation of μ, and the canonical splitting evaluates to inr.
+  (inr_splitting μ).continuousNonabelianH1EquivOf (fun g x ↦ (conjAct_inr μ g x).symm)
+    continuous_iff_sectionDiff_inr
 
 @[simp] theorem classesEquiv_mk (t : (toGroupExtension μ).Splitting) (ht : Continuous t) :
     classesEquiv μ (mk t ht) = classOf ((splittingEquiv μ).symm ⟨t, ht⟩) := by
   let := MulDistribMulAction.compHom H μ
+  have ha (g : Γ) (x : H) : g • x = (toGroupExtension μ).conjAct (inr_splitting μ g) x :=
+    (conjAct_inr μ g x).symm
   rw [ContinuousLift.classOf_def]
-  refine ((inr_splitting μ).continuousNonabelianH1EquivOf_mk (conjAct_inr μ)
+  refine ((inr_splitting μ).continuousNonabelianH1EquivOf_mk ha
     continuous_iff_sectionDiff_inr t ht).trans ?_
   apply congrArg NonabelianH1.mk
   apply NonabelianH1.Cocycle.ext
   intro g
-  refine Eq.trans ?_ (DFunLike.congr_fun (splittingEquiv_symm_cocycle
+  refine Eq.trans ?_ (DFunLike.congr_fun (cocycle_splittingEquiv_symm
     (μ := μ) ⟨t, ht⟩) g).symm
-  exact ((inr_splitting μ).toCocycleOf_apply (conjAct_inr μ) t
+  exact ((inr_splitting μ).toCocycleOf_apply ha t
     ((continuous_iff_sectionDiff_inr t).mp ht) g).trans
       ((sectionDiff_inr_apply t g).trans (t.toCrossedCocycle_apply g).symm)
 
@@ -475,6 +515,7 @@ theorem isConj_splittingEquiv_iff (s t : ContinuousSection μ) :
   rw [← mk_eq_mk_iff (ht := (splittingEquiv μ s).property)
       (hu := (splittingEquiv μ t).property), ← (classesEquiv μ).injective.eq_iff,
     classesEquiv_mk_splittingEquiv, classesEquiv_mk_splittingEquiv]
+  -- The action μ.comp (id Γ) in the class of a lift reduces to μ for a section.
   exact Iff.rfl
 
 end ContinuousSection

@@ -20,16 +20,20 @@ splittings form the pointed set `H¹(G, N)`, with the class of `s` as base point
 
 The classification is proved once, for the splittings whose difference with `s` is continuous
 (`GroupExtension.Splitting.nonabelianH1EquivOf`), with values in `TauCeti.NonabelianH1`. It
-specializes to two settings:
+includes all splittings for a discrete quotient `G` and arbitrary topology on `N`
+(`GroupExtension.Splitting.nonabelianH1Equiv`).
 
-* for a discrete quotient `G` and an arbitrary topology on `N`, where every splitting is
-  counted (`GroupExtension.Splitting.nonabelianH1Equiv`);
-* for an extension of topological groups in which `S.inl` is inducing, where the continuous
-  splittings up to kernel conjugacy (`GroupExtension.ContinuousConjClasses`) are classified by
-  continuous `H¹(G, N)`, relative to a continuous reference splitting
-  (`GroupExtension.Splitting.continuousNonabelianH1Equiv`).
+For continuous splittings, `GroupExtension.Splitting.continuousNonabelianH1EquivOf`
+classifies `GroupExtension.ContinuousConjClasses` when a splitting is continuous exactly
+when its difference with `s` is continuous. This holds for a semidirect product with
+the product topology and its canonical splitting, even for a discontinuous action.
+Indeed, the difference is the first coordinate
+(`SemidirectProduct.sectionDiff_inr_apply`), and the second is the identity.
 
-The second form is the one that applies to profinite extensions, such as the extension
+For an extension of topological groups with `S.inl` inducing and `s` continuous, the
+criterion holds by continuity of multiplication and inversion
+(`GroupExtension.Splitting.continuousNonabelianH1Equiv`). This applies to profinite
+extensions such as the extension
 `1 → π₁(X_{k^s}) → π₁(X) → Gal(k^s/k) → 1` of étale fundamental groups of a geometrically
 connected variety `X` over a field `k`: its continuous sections up to conjugation by the geometric
 fundamental group are classified by continuous Galois cohomology with coefficients in
@@ -50,7 +54,9 @@ nonsplit extension does not provide an action of the quotient on its kernel.
 * `GroupExtension.Splitting.ofCocycle`: the splitting `g ↦ S.inl (f g) * s g` of a cocycle `f`.
 * `GroupExtension.ContinuousConjClasses`: the kernel-conjugacy classes of continuous splittings.
 * `GroupExtension.Splitting.nonabelianH1EquivOf`: the classification by `H¹(G, N)`, specialized
-  in `GroupExtension.Splitting.nonabelianH1Equiv` and
+  to a discrete quotient in `GroupExtension.Splitting.nonabelianH1Equiv`.
+* `GroupExtension.Splitting.continuousNonabelianH1EquivOf` classifies continuous splittings
+  when continuity is detected on differences. The case of an inducing kernel inclusion is
   `GroupExtension.Splitting.continuousNonabelianH1Equiv`.
 
 ## Main results
@@ -74,6 +80,20 @@ nonsplit extension does not provide an action of the quotient on its kernel.
 -/
 
 public section
+
+namespace SemidirectProduct
+
+variable {Γ H : Type*} [Group Γ] [Group H] {μ : Γ →* MulAut H}
+
+/-- The difference with the canonical splitting reads off the first coordinate. -/
+@[simp] theorem sectionDiff_inr_apply (t : (toGroupExtension μ).Splitting) (g : Γ) :
+    TauCeti.GroupExtension.sectionDiff t.toSection (inr_splitting μ).toSection g = (t g).left := by
+  have h := TauCeti.GroupExtension.inl_sectionDiff t.toSection (inr_splitting μ).toSection g
+  rw [toGroupExtension_inl] at h
+  simpa only [left_inl, mul_left, GroupExtension.Splitting.toSection_apply, inr_splitting_apply,
+    ← map_inv, left_inr, map_one, mul_one] using congrArg SemidirectProduct.left h
+
+end SemidirectProduct
 
 namespace GroupExtension.Splitting
 

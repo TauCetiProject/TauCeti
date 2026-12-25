@@ -486,6 +486,13 @@ theorem inr_splitting_apply (g : G) : inr_splitting φ g = inr g :=
 theorem toMonoidHom_inr_splitting : (inr_splitting φ).toMonoidHom = inr :=
   (rfl)
 
+/-- The action defining a semidirect product is conjugation by its second factor. -/
+@[simp] theorem conjAct_inr (g : G) (x : N) :
+    (toGroupExtension φ).conjAct (inr g) x = φ g x := by
+  apply (toGroupExtension φ).inl_injective
+  rw [GroupExtension.inl_conjAct_comm]
+  simpa only [map_inv, toGroupExtension_inl] using (inl_aut (φ := φ) g x).symm
+
 end SemidirectProduct
 
 namespace MonoidHom
