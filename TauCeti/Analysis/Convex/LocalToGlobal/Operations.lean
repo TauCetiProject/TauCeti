@@ -11,6 +11,9 @@ public import TauCeti.Topology.Maps.Proper.Basic
 public import Mathlib.Topology.Algebra.Group.Pointwise
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
+import TauCeti.Topology.Connected.Basic
+import TauCeti.Topology.Continuum
+
 /-!
 # Operations on convexity charts
 
@@ -32,6 +35,12 @@ moment map of the whole group.
 * **Injective linear maps.** Composing with an injective continuous linear map out of a
   finite-dimensional space preserves convexity charts
   (`TauCeti.IsConvexChart.continuousLinearMap_comp`).
+* **Composition.** If `U` is a convexity chart of `f` and `f '' U` is one of `h`, then `U` is a
+  convexity chart of `h ∘ f` (`TauCeti.IsConvexChart.comp`).
+* **Sections.** If an open set `D` is covered by the images of a connected family of continuous
+  sections of `f` over a convex set `Q`, and `f` maps `D` into `Q`, then `D` is a convexity chart of
+  `f` (`TauCeti.IsConvexChart.of_sections`). This gives charts of quotient maps by connected groups
+  that have a cross-section with convex image.
 * **Preconnectedness.** A convexity chart is preconnected
   (`TauCeti.IsConvexChart.isPreconnected`), being the preimage of its convex image, and so are its
   points over any convex set (`TauCeti.IsConvexChart.isPreconnected_inter_preimage_of_convex`).
@@ -56,6 +65,10 @@ moment map of the whole group.
   The component is a connected space, its convexity charts are those of `φ⁻¹(W)` meeting it, and
   `φ` is proper from it into `W` (`IsProperMap.codRestrict_connectedComponentIn`), so the
   local-to-global principle applies.
+* **Fibres by closure.** If a proper map with convex image has preconnected fibres over a convex set
+  whose preimage is dense, then all its fibres are preconnected
+  (`IsProperMap.isPreconnected_preimage_singleton_of_dense`): a fibre is a decreasing intersection
+  of compact preconnected sets.
 
 ## References
 
@@ -146,6 +159,62 @@ theorem continuousLinearMap_comp [FiniteDimensional ℝ E] {F : Type*} [NormedAd
       simp [hL.eq_iff]
     · convert isPreconnected_empty
       exact eq_empty_of_forall_notMem fun x ⟨_, hx⟩ ↦ hv ⟨f x, hx⟩
+
+/-- **Composing convexity charts.** If `U` is a convexity chart of `f` and its image `f '' U` is a
+convexity chart of `h`, then `U` is a convexity chart of `h ∘ f`: the fibres of `h ∘ f` in `U` are
+the preimages of those of `h` in `f '' U`. -/
+theorem comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {h : E → F}
+    (hU : IsConvexChart f U) (hh : IsConvexChart h (f '' U)) : IsConvexChart (h ∘ f) U where
+  isOpen := hU.isOpen
+  convex_image := by
+    rw [image_comp]
+    exact hh.convex_image
+  image_mem_nhdsWithin W hW hWo x hx := by
+    -- `f '' W` is a neighbourhood of `f w` within the open set `f '' U` for each `w ∈ W`.
+    have hfW : IsOpen (f '' W) := isOpen_iff_mem_nhds.2 <| by
+      rintro _ ⟨w, hw, rfl⟩
+      have := hU.image_mem_nhdsWithin W hW hWo w hw
+      rwa [hh.isOpen.nhdsWithin_eq (mem_image_of_mem f (hW hw))] at this
+    rw [image_comp, image_comp]
+    exact hh.image_mem_nhdsWithin _ (image_mono hW) hfW _ (mem_image_of_mem f hx)
+  isPreconnected_inter_preimage_singleton v := by
+    have := hU.isPreconnected_inter_preimage (hh.isPreconnected_inter_preimage_singleton v)
+      inter_subset_left
+    rwa [preimage_inter, ← inter_assoc, inter_eq_left.2 (subset_preimage_image f U),
+      ← preimage_comp] at this
+
+/-- **Convexity charts from a connected family of sections.** Let `D` be open in `X` and `Q` a
+convex set, and let `s k : E → X`, for `k` in a connected space `K`, be sections of `f` over
+`Q` with values in `D`, continuous in `k` and continuous on `Q`. If `f` maps `D` into `Q` and the
+sections cover `D`, then `D` is a convexity chart of `f`. An example is a quotient map of `D` by a
+connected group `K` with a cross-section over `Q`, together with its translates. -/
+theorem of_sections {K : Type*} [TopologicalSpace K] [ConnectedSpace K] {D : Set X}
+    (hD : IsOpen D) {Q : Set E} (hQ : Convex ℝ Q) {s : K → E → X}
+    (hsk : ∀ q ∈ Q, Continuous fun k ↦ s k q) (hs : ∀ k, ContinuousOn (s k) Q)
+    (hsD : ∀ k, MapsTo (s k) Q D) (hfs : ∀ k, LeftInvOn f (s k) Q) (hfD : MapsTo f D Q)
+    (hcover : ∀ x ∈ D, ∃ k, s k (f x) = x) : IsConvexChart f D := by
+  obtain ⟨k₀⟩ := (inferInstance : Nonempty K)
+  have himage : f '' D = Q :=
+    subset_antisymm hfD.image_subset fun q hq ↦ ⟨s k₀ q, hsD k₀ hq, hfs k₀ hq⟩
+  refine ⟨hD, himage ▸ hQ, fun W hW hWo x hx ↦ ?_, fun q ↦ ?_⟩
+  · -- The section through `x` maps the points of `Q` near `f x` into `W`.
+    obtain ⟨k, hk⟩ := hcover x (hW hx)
+    have hnhds : s k ⁻¹' W ∈ 𝓝[Q] (f x) :=
+      hs k (f x) (hfD (hW hx)) (hk.symm ▸ hWo.mem_nhds hx)
+    rw [himage]
+    filter_upwards [hnhds, self_mem_nhdsWithin] with q hqW hq
+    exact ⟨s k q, hqW, hfs k hq⟩
+  · by_cases hq : q ∈ Q
+    · -- The fibre over `q` consists of the values at `q` of the sections.
+      convert isPreconnected_range (hsk q hq)
+      ext x
+      refine ⟨fun ⟨hx, hxq⟩ ↦ ?_, ?_⟩
+      · obtain ⟨k, hk⟩ := hcover x hx
+        exact ⟨k, mem_singleton_iff.1 hxq ▸ hk⟩
+      · rintro ⟨k, rfl⟩
+        exact ⟨hsD k hq, hfs k hq⟩
+    · convert isPreconnected_empty
+      exact eq_empty_of_forall_notMem fun x ⟨hx, hxq⟩ ↦ hq (mem_singleton_iff.1 hxq ▸ hfD hx)
 
 /-- **A convexity chart is preconnected**: it is the preimage of its image, which is convex. -/
 theorem isPreconnected (hU : IsConvexChart f U) : IsPreconnected U := by
@@ -338,5 +407,48 @@ theorem isPreconnected_connectedComponentIn_inter_preimage_singleton_of_isConvex
     (hloc : ∀ x ∈ φ ⁻¹' W, ∃ U ⊆ φ ⁻¹' W, x ∈ U ∧ IsConvexChart φ U) (x₀ : X) (v : E) :
     IsPreconnected (connectedComponentIn (φ ⁻¹' W) x₀ ∩ φ ⁻¹' {v}) :=
   (convex_image_and_isPreconnected_connectedComponentIn hφ hW hWc hloc x₀).2 v
+
+/-- **Preconnected fibres by closure.** Let `φ` be a proper map from a Hausdorff space to a
+finite-dimensional real normed space, with convex image. If `φ` has preconnected fibres over the
+points of a convex set `W` whose preimage is dense, then all fibres of `φ` are preconnected. The
+fibre over `v` is the intersection over `r > 0` of the closures of the preimages of
+`W ∩ ball v r`, and these closures are compact and preconnected. -/
+theorem isPreconnected_preimage_singleton_of_dense (hφ : IsProperMap φ)
+    (hrange : Convex ℝ (range φ)) (hW : Convex ℝ W) (hd : Dense (φ ⁻¹' W))
+    (hfib : ∀ w ∈ W, IsPreconnected (φ ⁻¹' {w})) (v : E) : IsPreconnected (φ ⁻¹' {v}) := by
+  have : ProperSpace E := FiniteDimensional.proper ℝ E
+  let A (r : Ioi (0 : ℝ)) : Set X := φ ⁻¹' (W ∩ Metric.ball v r)
+  have hAr (r : Ioi (0 : ℝ)) : closure (A r) ⊆ φ ⁻¹' Metric.closedBall v r :=
+    closure_minimal (preimage_mono (inter_subset_right.trans Metric.ball_subset_closedBall))
+      (Metric.isClosed_closedBall.preimage hφ.continuous)
+  -- `φ` is closed with connected fibres over the convex set `range φ ∩ W ∩ ball v r`.
+  have hA (r : Ioi (0 : ℝ)) : IsPreconnected (A r) := by
+    have hrA : A r = φ ⁻¹' (range φ ∩ (W ∩ Metric.ball v r)) := by simp [A, preimage_inter]
+    rcases (range φ ∩ (W ∩ Metric.ball v r)).eq_empty_or_nonempty with h0 | hne
+    · rw [hrA, h0]
+      exact isPreconnected_empty
+    · rw [hrA]
+      exact (hφ.isClosedMap.isConnected_preimage (s := range φ ∩ (W ∩ Metric.ball v r))
+        hφ.continuous (fun w hw ↦ hfib w hw.2.1)
+        ((hrange.inter (hW.inter (convex_ball v r))).isConnected hne)
+        inter_subset_left).isPreconnected
+  have hinter : φ ⁻¹' {v} = ⋂ r, closure (A r) := by
+    refine subset_antisymm (fun x hx ↦ mem_iInter.2 fun r ↦ ?_) fun x hx ↦ ?_
+    · have hxr : x ∈ φ ⁻¹' Metric.ball v r := by
+        rw [mem_preimage, mem_singleton_iff.1 hx]
+        exact Metric.mem_ball_self r.property
+      have := hd.open_subset_closure_inter (Metric.isOpen_ball.preimage hφ.continuous) hxr
+      rwa [inter_comm] at this
+    · refine mem_singleton_iff.2 (dist_le_zero.1 (le_of_forall_pos_le_add fun r hr ↦ ?_))
+      simpa using hAr ⟨r, hr⟩ (mem_iInter.1 hx ⟨r, hr⟩)
+  rw [hinter]
+  refine isPreconnected_iInter_of_directed
+    (fun r s ↦ ⟨⟨min r s, lt_min r.property s.property⟩, ?_, ?_⟩)
+    (fun r ↦ (hφ.isCompact_preimage (isCompact_closedBall v r)).of_isClosed_subset
+      isClosed_closure (hAr r)) fun r ↦ (hA r).closure
+  · exact closure_mono (preimage_mono (inter_subset_inter_right _
+      (Metric.ball_subset_ball (min_le_left _ _))))
+  · exact closure_mono (preimage_mono (inter_subset_inter_right _
+      (Metric.ball_subset_ball (min_le_right _ _))))
 
 end IsProperMap
