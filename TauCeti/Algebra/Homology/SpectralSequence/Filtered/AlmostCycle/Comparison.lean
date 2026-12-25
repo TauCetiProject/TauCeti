@@ -557,6 +557,25 @@ theorem spectralSequencePageXIso_hom_pageD {s' : ℤ} (hs : s + r = s') (t t' : 
   rw [reassoc_of% (key _ ((n + 1 : ℕ) : ℤ) (by ext <;> dsimp <;> omega) (Nat.cast_succ n)),
     toSpectralSequencePageX_comp_spectralSequencePageXIso_hom, δ_comp_cokernelHomologyToPage]
 
+/-- The differential `d_r : E_r^{s,t} → E_r^{s+r,t-r+1}` on elements: it is the differential
+`CochainComplex.SubmoduleFiltration.pageD` of the page of almost cycles in total degree
+`n = s + t`. -/
+theorem spectralSequencePageXIso_hom_d_apply {s t s' t' : ℤ} {n : ℕ}
+    (hs : s + r = s') (hn : s + t = n) (hn' : s' + t' = (n + 1 : ℕ))
+    (x : (𝓕.spectralSequence.page r).X (s, t)) :
+    (𝓕.spectralSequencePageXIso hr s' (n + 1) t' hn').hom.hom
+        (((𝓕.spectralSequence.page r).d (s, t) (s', t')).hom x) =
+      𝓕.pageD r s s' hs n ((𝓕.spectralSequencePageXIso hr s n t hn).hom.hom x) :=
+  (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
+    (𝓕.spectralSequencePageXIso_hom_pageD hr s n hs t t' hn hn'))
+      x).symm
+
+/-- The identification of an entry of the spectral sequence with a page of almost cycles is
+injective. -/
+theorem spectralSequencePageXIso_hom_injective {s t : ℤ} {n : ℕ} (hn : s + t = n) :
+    Function.Injective (𝓕.spectralSequencePageXIso hr s n t hn).hom.hom :=
+  (ModuleCat.mono_iff_injective _).1 inferInstance
+
 end SpectralSequence
 
 end SubmoduleFiltration

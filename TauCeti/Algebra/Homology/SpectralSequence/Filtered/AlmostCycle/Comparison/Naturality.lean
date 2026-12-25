@@ -25,15 +25,10 @@ sequences with the pages of almost cycles carry one to the other
 
 ## Main definitions
 
-* `CochainComplex.SubmoduleFiltration.liftSubcomplex`: a map `K ⟶ L` with values in `G^s L`, as a
-  map to that subcomplex.
-* `CochainComplex.SubmoduleFiltration.mapSubcomplex`: the map `F^s K ⟶ G^s L` of subcomplexes.
 * `CochainComplex.SubmoduleFiltration.spectralSequenceMap`: the morphism of spectral sequences.
 
 ## Main results
 
-* `CochainComplex.SubmoduleFiltration.homologyMap_mapQuotient_toQuotientHomology`: the map
-  `Hⁿ(F^a/F^b) → Hⁿ(G^a/G^b)` sends the class of an almost cycle to the class of its image.
 * `CochainComplex.SubmoduleFiltration.factors_extendSubobject_of_forall_mem`: a map with values in
   `G^s L` factors through the subobject of stage `s`; so maps from filtrations given by subobjects
   can be compared with a filtration by submodules.
@@ -65,80 +60,6 @@ namespace SubmoduleFiltration
 variable {K L : CochainComplex (ModuleCat.{v} R) ℕ} {𝓕 : SubmoduleFiltration K}
   {𝓖 : SubmoduleFiltration L} (f : K ⟶ L)
   (hf : ∀ (s : ℤ) (n : ℕ) {x : K.X n}, x ∈ 𝓕.F s n → (f.f n).hom x ∈ 𝓖.F s n)
-
-/-! ### Subcomplexes and quotients -/
-
-/-- A chain map `f : K ⟶ L` with values in `G^s L`, as a map to the subcomplex `G^s L`. -/
-def liftSubcomplex (s : ℤ) (h : ∀ (n : ℕ) (x : K.X n), (f.f n).hom x ∈ 𝓖.F s n) :
-    K ⟶ 𝓖.subcomplex s where
-  f n := ModuleCat.ofHom ((f.f n).hom.codRestrict (𝓖.F s n) (h n))
-  comm' := by
-    rintro n _ rfl
-    rw [subcomplex_d]
-    refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ Subtype.ext ?_)
-    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-      coe_restrictD_apply, LinearMap.codRestrict_apply]
-    exact Hom.comm_apply f n (n + 1) x
-
-/-- The map to the subcomplex `G^s L` has the values of the given chain map. -/
-@[simp]
-theorem liftSubcomplex_f_apply (s : ℤ) (h : ∀ (n : ℕ) (x : K.X n), (f.f n).hom x ∈ 𝓖.F s n)
-    (n : ℕ) (x : K.X n) :
-    ((liftSubcomplex f s h).f n).hom x = (⟨(f.f n).hom x, h n x⟩ : 𝓖.F s n) :=
-  (rfl)
-
-/-- A chain map with values in `G^s L` factors through the inclusion of `G^s L`. -/
-@[reassoc (attr := simp)]
-theorem liftSubcomplex_comp_subcomplexι (s : ℤ)
-    (h : ∀ (n : ℕ) (x : K.X n), (f.f n).hom x ∈ 𝓖.F s n) :
-    liftSubcomplex f s h ≫ 𝓖.subcomplexι s = f := by
-  ext n x
-  rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply, liftSubcomplex_f_apply,
-    subcomplexι_f_apply]
-
-/-- The map of subcomplexes `F^s K ⟶ G^s L` induced by a chain map `f : K ⟶ L` sending `F^s K` into
-`G^s L` for every `s`. -/
-def mapSubcomplex (s : ℤ) : 𝓕.subcomplex s ⟶ 𝓖.subcomplex s :=
-  liftSubcomplex (𝓕.subcomplexι s ≫ f) s fun n x ↦ by
-    rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply, subcomplexι_f_apply]
-    exact hf s n x.property
-
-/-- The map of subcomplexes induced by a filtered map `f` applies `f`. -/
-@[simp]
-theorem mapSubcomplex_f_apply (s : ℤ) (n : ℕ) (x : 𝓕.F s n) :
-    ((mapSubcomplex f hf s).f n).hom x = (⟨(f.f n).hom x, hf s n x.property⟩ : 𝓖.F s n) := by
-  refine (liftSubcomplex_f_apply ..).trans (Subtype.ext ?_)
-  exact congrArg (f.f n).hom (𝓕.subcomplexι_f_apply s n x)
-
-/-- The map of subcomplexes induced by a filtered map `f` is the restriction of `f`. -/
-@[reassoc (attr := simp)]
-theorem mapSubcomplex_comp_subcomplexι (s : ℤ) :
-    mapSubcomplex f hf s ≫ 𝓖.subcomplexι s = 𝓕.subcomplexι s ≫ f :=
-  liftSubcomplex_comp_subcomplexι _ s _
-
-/-- The map of quotient complexes induced by a filtered map is induced by the map of
-subcomplexes. -/
-@[reassoc (attr := simp)]
-theorem subcomplexπ_comp_mapQuotient (s s' : ℤ) :
-    𝓕.subcomplexπ s s' ≫ mapQuotient f hf s s' = mapSubcomplex f hf s ≫ 𝓖.subcomplexπ s s' := by
-  ext n x
-  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, ModuleCat.hom_comp, ModuleCat.hom_comp,
-    LinearMap.comp_apply, LinearMap.comp_apply, mapSubcomplex_f_apply, subcomplexπ_f_apply,
-    subcomplexπ_f_apply, mapQuotient_f_mk]
-
-/-- The map `Hⁿ(F^a K / F^b K) → Hⁿ(G^a L / G^b L)` induced by a filtered map `f` sends the class of
-an almost cycle `x` to the class of `f x`. -/
-theorem homologyMap_mapQuotient_toQuotientHomology {r s : ℤ} (a b : ℤ) (ha : a ≤ s)
-    (hb : b ≤ s + r) (n : ℕ) (x : 𝓕.almostCycles r s n) :
-    homologyMap (mapQuotient f hf a b) n (𝓕.toQuotientHomology a b ha hb n x) =
-      𝓖.toQuotientHomology a b ha hb n (almostCyclesMap f hf r s n x) := by
-  rw [toQuotientHomology_eq_quotientHomologyClass, toQuotientHomology_eq_quotientHomologyClass]
-  rw [quotientHomologyClass_apply, quotientHomologyClass_apply]
-  refine (homologyMap_homologyπ_moduleCatCyclesMk _ _ _ _ _).trans ?_
-  -- Both sides are the class of the cycle represented by `f x`.
-  congr 2
-  rw [toQuotientX_apply, toQuotientX_apply, mapQuotient_f_mk]
-  exact congrArg _ (Subtype.ext (coe_almostCyclesMap_apply f hf r s n _).symm)
 
 /-- The projections `CochainComplex.SubmoduleFiltration.quotientHomologyToPage` of `Hⁿ(F^s/F^{s+r})`
 onto page `r` are natural in the filtered complex. -/
@@ -224,10 +145,8 @@ theorem cokernel_map_comp_cokernelExtendIso_hom_mapQuotient {p q : ℤ} (hpq : p
         𝓕.monotone_extendSubobject_comp_neg (p := q)
         (extendMap (𝓕.subcomplexι (-q)) _) (𝓕.extendSubobject_eq_mk (-q))).hom ≫
         extendMap (mapSubcomplex f hf (-q)) ComplexShape.embeddingUpNat := by
-    refine (cancel_mono (extendMap (𝓖.subcomplexι (-q)) ComplexShape.embeddingUpNat)).1 ?_
-    rw [Category.assoc, Category.assoc, filtrationFunctorObjIsoOfEqMk_hom_comp, ← extendMap_comp,
-      mapSubcomplex_comp_subcomplexι, extendMap_comp, filtrationFunctorObjIsoOfEqMk_hom_comp_assoc]
-    exact (filtrationFunctorMap_app_comp _ _ _).trans (Category.assoc _ _ _).symm
+    apply filtrationFunctorMap_app_comp_objIsoOfEqMk_hom
+    rw [← extendMap_comp, mapSubcomplex_comp_subcomplexι, extendMap_comp]
   refine (cancel_epi (cokernel.π _)).1 ?_
   rw [cokernel.π_desc_assoc, Category.assoc, π_cokernelExtendIso_hom, reassoc_of% hstage,
     ← extendMap_comp, ← subcomplexπ_comp_mapQuotient, extendMap_comp,
@@ -284,6 +203,21 @@ theorem spectralSequencePageXIso_hom_naturality (t : ℤ) (hn : s + t = n) :
     (𝓖.toSpectralSequencePageX_comp_spectralSequencePageXIso_hom hr s n t hn)).trans
       ((homologyMap_comp_cokernelHomologyToPage f hf hr s n).trans
         (𝓕.toSpectralSequencePageX_comp_spectralSequencePageXIso_hom_assoc hr s n t hn _).symm)
+
+/-- On elements, the morphism of spectral sequences induced by a filtered map `f` is, under the
+identifications of the objects with the pages of almost cycles, the map of pages
+`CochainComplex.SubmoduleFiltration.pageMap`, which applies `f` to a representative. -/
+theorem spectralSequencePageXIso_hom_spectralSequenceMap_apply
+    {K L : CochainComplex (ModuleCat.{v} R) ℕ} {𝓕 : SubmoduleFiltration K}
+    {𝓖 : SubmoduleFiltration L} (f : K ⟶ L)
+    (hf : ∀ (s : ℤ) (n : ℕ) {x : K.X n}, x ∈ 𝓕.F s n → (f.f n).hom x ∈ 𝓖.F s n)
+    {r : ℤ} (hr : 1 ≤ r) {s t : ℤ} {n : ℕ} (hn : s + t = n)
+    (x : (𝓕.spectralSequence.page r).X (s, t)) :
+    (𝓖.spectralSequencePageXIso hr s n t hn).hom.hom
+        ((((spectralSequenceMap f hf).hom r hr).f (s, t)).hom x) =
+      pageMap f hf r s n ((𝓕.spectralSequencePageXIso hr s n t hn).hom.hom x) :=
+  LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
+    (spectralSequencePageXIso_hom_naturality f hf hr s n t hn)) x
 
 end SubmoduleFiltration
 

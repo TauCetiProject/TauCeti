@@ -31,7 +31,7 @@ one which is part of the structure of a spectral sequence.
 
 ## Main results
 
-* `CochainComplex.SubmoduleFiltration.spectralSequencePageXIso_spectralSequenceProduct`: on the
+* `CochainComplex.SubmoduleFiltration.spectralSequencePageXIso_hom_spectralSequenceProduct`: on the
   pages of almost cycles it is `CochainComplex.SubmoduleFiltration.pageProduct`.
 * `CochainComplex.SubmoduleFiltration.spectralSequence_d_spectralSequenceProduct`: the Leibniz rule
   `d_r (x y) = d_r(x) y + (-1)^(s+t) x d_r(y)` for `x ∈ E_r^{s,t}`.
@@ -61,30 +61,6 @@ namespace CochainComplex
 variable {R : Type u} [CommRing R]
 
 namespace SubmoduleFiltration
-
-section Differential
-
-variable {K : CochainComplex (ModuleCat.{v} R) ℕ} (𝓕 : SubmoduleFiltration K) {r : ℤ} (hr : 1 ≤ r)
-
-/-- The differential `d_r : E_r^{s,t} → E_r^{s+r,t-r+1}` on elements: it is the differential
-`CochainComplex.SubmoduleFiltration.pageD` of the page of almost cycles in total degree
-`n = s + t`. -/
-theorem spectralSequencePageXIso_d_apply {s t : ℤ} {n : ℕ} (hn : s + t = n)
-    (x : (𝓕.spectralSequence.page r).X (s, t)) :
-    (𝓕.spectralSequencePageXIso hr (s + r) (n + 1) (t - r + 1) (by push_cast; omega)).hom.hom
-        (((𝓕.spectralSequence.page r).d (s, t) (s + r, t - r + 1)).hom x) =
-      𝓕.pageD r s (s + r) rfl n ((𝓕.spectralSequencePageXIso hr s n t hn).hom.hom x) :=
-  (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
-    (𝓕.spectralSequencePageXIso_hom_pageD hr s n rfl t (t - r + 1) hn (by push_cast; omega)))
-      x).symm
-
-/-- The identification of an entry of the spectral sequence with a page of almost cycles is
-injective. -/
-theorem spectralSequencePageXIso_injective {s t : ℤ} {n : ℕ} (hn : s + t = n) :
-    Function.Injective (𝓕.spectralSequencePageXIso hr s n t hn).hom.hom :=
-  (ModuleCat.mono_iff_injective _).1 inferInstance
-
-end Differential
 
 section SpectralSequence
 
@@ -117,7 +93,8 @@ def spectralSequenceProduct {s t s' t' s'' t'' : ℤ} (hs : s + s' = s'') (ht : 
 /-- Under the identifications of the objects of the spectral sequences with the pages of almost
 cycles, `CochainComplex.SubmoduleFiltration.spectralSequenceProduct` is
 `CochainComplex.SubmoduleFiltration.pageProduct`. -/
-theorem spectralSequencePageXIso_spectralSequenceProduct {s t s' t' s'' t'' : ℤ}
+@[simp]
+theorem spectralSequencePageXIso_hom_spectralSequenceProduct {s t s' t' s'' t'' : ℤ}
     (hs : s + s' = s'') (ht : t + t' = t'') {p q n : ℕ} (hp : s + t = p) (hq : s' + t' = q)
     (h : p + q = n) (x : (𝓕₁.spectralSequence.page r).X (s, t))
     (y : (𝓕₂.spectralSequence.page r).X (s', t')) :
@@ -134,43 +111,34 @@ theorem spectralSequencePageXIso_spectralSequenceProduct {s t s' t' s'' t'' : �
 `x ∈ E_r^{s,t}`. -/
 theorem spectralSequence_d_spectralSequenceProduct {s t s' t' s'' t'' : ℤ} (hs : s + s' = s'')
     (ht : t + t' = t'') {p q : ℕ} (hp : s + t = p) (hq : s' + t' = q)
+    {s₁ t₁ s₁' t₁' s₁'' t₁'' : ℤ}
+    (hs₁ : s + r = s₁) (ht₁ : t - r + 1 = t₁)
+    (hs₁' : s' + r = s₁') (ht₁' : t' - r + 1 = t₁')
+    (hs₁'' : s'' + r = s₁'') (ht₁'' : t'' - r + 1 = t₁'')
     (x : (𝓕₁.spectralSequence.page r).X (s, t))
     (y : (𝓕₂.spectralSequence.page r).X (s', t')) :
-    ((𝓕₀.spectralSequence.page r).d (s'', t'') (s'' + r, t'' - r + 1)).hom
+    ((𝓕₀.spectralSequence.page r).d (s'', t'') (s₁'', t₁'')).hom
         (spectralSequenceProduct μ hμ hμF hr hs ht hp hq x y) =
       spectralSequenceProduct μ hμ hμF hr (p := p + 1) (by omega) (by omega)
           (by push_cast; omega) hq
-          (((𝓕₁.spectralSequence.page r).d (s, t) (s + r, t - r + 1)).hom x) y +
+          (((𝓕₁.spectralSequence.page r).d (s, t) (s₁, t₁)).hom x) y +
         (-1 : ℤ) ^ p • spectralSequenceProduct μ hμ hμF hr (q := q + 1) (by omega) (by omega) hp
           (by push_cast; omega) x
-          (((𝓕₂.spectralSequence.page r).d (s', t') (s' + r, t' - r + 1)).hom y) := by
+          (((𝓕₂.spectralSequence.page r).d (s', t') (s₁', t₁')).hom y) := by
   -- Both sides agree in the almost-cycle page of total degree `p + q + 1`.
-  refine 𝓕₀.spectralSequencePageXIso_injective hr (n := p + q + 1) (by push_cast; omega) ?_
-  rw [map_add, map_zsmul, 𝓕₀.spectralSequencePageXIso_d_apply hr (n := p + q) (by push_cast; omega),
-    spectralSequencePageXIso_spectralSequenceProduct μ hμ hμF hr hs ht hp hq rfl,
-    pageD_pageProduct μ hμ hμF rfl rfl hs rfl,
-    spectralSequencePageXIso_spectralSequenceProduct (h := by omega),
-    spectralSequencePageXIso_spectralSequenceProduct (h := by omega),
-    spectralSequencePageXIso_d_apply, spectralSequencePageXIso_d_apply]
+  refine 𝓕₀.spectralSequencePageXIso_hom_injective hr (n := p + q + 1) (by push_cast; omega) ?_
+  rw [map_add, map_zsmul, 𝓕₀.spectralSequencePageXIso_hom_d_apply hr (n := p + q) hs₁''
+      (by push_cast; omega) (by push_cast; omega),
+    spectralSequencePageXIso_hom_spectralSequenceProduct μ hμ hμF hr hs ht hp hq rfl,
+    pageD_pageProduct μ hμ hμF hs₁ hs₁' hs hs₁'',
+    spectralSequencePageXIso_hom_spectralSequenceProduct (h := by omega),
+    spectralSequencePageXIso_hom_spectralSequenceProduct (h := by omega),
+    spectralSequencePageXIso_hom_d_apply _ _ hs₁ hp (by push_cast; omega),
+    spectralSequencePageXIso_hom_d_apply _ _ hs₁' hq (by push_cast; omega)]
 
 end SpectralSequence
 
 section Naturality
-
-/-- On elements, the morphism of spectral sequences induced by a filtered map `f` is, under the
-identifications of the objects with the pages of almost cycles, the map of pages
-`CochainComplex.SubmoduleFiltration.pageMap`, which applies `f` to a representative. -/
-theorem spectralSequencePageXIso_spectralSequenceMap_apply
-    {K L : CochainComplex (ModuleCat.{v} R) ℕ} {𝓕 : SubmoduleFiltration K}
-    {𝓖 : SubmoduleFiltration L} (f : K ⟶ L)
-    (hf : ∀ (s : ℤ) (n : ℕ) {x : K.X n}, x ∈ 𝓕.F s n → (f.f n).hom x ∈ 𝓖.F s n)
-    {r : ℤ} (hr : 1 ≤ r) {s t : ℤ} {n : ℕ} (hn : s + t = n)
-    (x : (𝓕.spectralSequence.page r).X (s, t)) :
-    (𝓖.spectralSequencePageXIso hr s n t hn).hom.hom
-        ((((spectralSequenceMap f hf).hom r hr).f (s, t)).hom x) =
-      pageMap f hf r s n ((𝓕.spectralSequencePageXIso hr s n t hn).hom.hom x) :=
-  LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
-    (spectralSequencePageXIso_hom_naturality f hf hr s n t hn)) x
 
 variable {K₁ K₂ K₀ L₁ L₂ L₀ : CochainComplex (ModuleCat.{v} R) ℕ}
   {𝓕₁ : SubmoduleFiltration K₁} {𝓕₂ : SubmoduleFiltration K₂} {𝓕₀ : SubmoduleFiltration K₀}
@@ -215,12 +183,12 @@ theorem spectralSequenceMap_spectralSequenceProduct {s t s' t' s'' t'' : ℤ} (h
         ((((spectralSequenceMap f₁ hf₁).hom r hr).f (s, t)).hom x)
         ((((spectralSequenceMap f₂ hf₂).hom r hr).f (s', t')).hom y) := by
   -- Both sides agree in the almost-cycle page of total degree `p + q`.
-  refine 𝓖₀.spectralSequencePageXIso_injective hr (n := p + q) (by push_cast; omega) ?_
-  rw [spectralSequencePageXIso_spectralSequenceMap_apply,
-    spectralSequencePageXIso_spectralSequenceProduct (h := rfl),
-    spectralSequencePageXIso_spectralSequenceProduct (h := rfl),
-    spectralSequencePageXIso_spectralSequenceMap_apply,
-    spectralSequencePageXIso_spectralSequenceMap_apply]
+  refine 𝓖₀.spectralSequencePageXIso_hom_injective hr (n := p + q) (by push_cast; omega) ?_
+  rw [spectralSequencePageXIso_hom_spectralSequenceMap_apply,
+    spectralSequencePageXIso_hom_spectralSequenceProduct (h := rfl),
+    spectralSequencePageXIso_hom_spectralSequenceProduct (h := rfl),
+    spectralSequencePageXIso_hom_spectralSequenceMap_apply,
+    spectralSequencePageXIso_hom_spectralSequenceMap_apply]
   exact pageMap_pageProduct _ _ _ _ _ _ _ _ _ _ _ _ hfμ r s s' s'' hs p q (p + q) rfl _ _
 
 end Naturality
