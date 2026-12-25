@@ -19,9 +19,10 @@ a corner of weight zero for each pair of successive north steps
 (`sum_wordParking_eq_attackCharacteristic`). It follows that the parking
 polynomial is symmetric (`parkingPolynomial_isSymmetric`), homogeneous
 (`parkingPolynomial_isHomogeneous`) and stable in the alphabet
-(`aeval_snoc_zero_parkingPolynomial`). The file also proves the size-one
-formula identifying the parking polynomial with the sum of the alphabet
-variables.
+(`aeval_snoc_zero_parkingPolynomial`), and that labels increasing in the columns
+give the same polynomials (`sum_increasing_eq_attackCharacteristic`). The file
+also proves the size-one formula identifying the parking polynomial with the sum
+of the alphabet variables.
 
 ## References
 
@@ -321,6 +322,21 @@ theorem attackCharacteristic_attackSet_isSymmetric {R : Type*} [CommRing R]
   attackCharacteristic_isSymmetric (isAttackSet_attackSet a)
     (fun _ _ h ↦ congrArg Prod.snd (toLex.injective h))
     (fun _ ↦ isAttackSet_insert_attackSet a) (disjoint_columnSet_attackSet a) wt r
+
+/-- Reversing the alphabet turns labels decreasing in the columns of a path into labels increasing
+in the columns, and the attacks along which labels decrease into those along which they increase.
+Since the characteristic function of the path is symmetric, both conventions give the same
+polynomial. -/
+theorem sum_increasing_eq_attackCharacteristic {R : Type*} [CommRing R] (r : R) :
+    (∑ w : Fin n → Fin m with ∀ c ∈ columnSet a, w c.1 < w c.2,
+      MvPolynomial.C (r ^ ((attackSet a).filter fun e ↦ w e.1 < w e.2).card) *
+        ∏ i, MvPolynomial.X (w i)) =
+        attackCharacteristic m (attackSet a) (columnSet a) 0 r := by
+  rw [← attackCharacteristic_attackSet_isSymmetric (m := m) a 0 r Fin.revPerm,
+    attackCharacteristic_zero, map_sum]
+  refine Finset.sum_equiv ((Equiv.refl _).arrowCongr Fin.revPerm) (fun w ↦ ?_) fun w _ ↦ ?_
+  · simp
+  · simp [attackInv_def]
 
 end AttackSet
 
