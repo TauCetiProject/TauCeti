@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Order.Group.Lattice
 public import Mathlib.Algebra.Order.Module.Defs
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Algebra.Order.Group.Unbundled.Abs
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
@@ -35,16 +34,13 @@ closed upper rays, multiplication by a nonnegative scalar is monotone. -/
 theorem PosSMulMono.of_closedIciTopology {E : Type*} [AddCommGroup E] [Lattice E]
     [IsOrderedAddMonoid E] [Module ℝ E] [TopologicalSpace E] [ContinuousSMul ℝ E]
     [ClosedIciTopology E] : PosSMulMono ℝ E := by
-  -- In a lattice-ordered group, `0 ≤ y + y` implies `0 ≤ y`, because then `|y| = y`.
-  have half {y : E} (hy : 0 ≤ y + y) : 0 ≤ y :=
-    (abs_nonneg y).trans_eq (sup_eq_left.2 (neg_le_iff_add_nonneg.2 hy))
   refine .of_smul_nonneg fun a ha x hx ↦ ?_
   have hdyadic (k n : ℕ) : 0 ≤ ((n : ℝ) / 2 ^ k) • x := by
     induction k with
     | zero => simpa [Nat.cast_smul_eq_nsmul] using nsmul_nonneg hx n
     | succ k ih =>
-      refine half (ih.trans_eq ?_)
-      rw [← add_smul]
+      refine nsmul_two_semiclosed (ih.trans_eq ?_)
+      rw [two_nsmul, ← add_smul]
       congr 1
       field_simp
       ring

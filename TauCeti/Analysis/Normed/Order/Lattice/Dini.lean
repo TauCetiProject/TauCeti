@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Normed.Order.Lattice
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 import Mathlib.Analysis.LocallyConvex.WeakSpace
-import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Analysis.LocallyConvex.Mazur
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 import TauCeti.Analysis.Normed.Order.Lattice.Basic
-import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 import TauCeti.Topology.Algebra.Order.Module
 
 /-!
@@ -54,25 +54,21 @@ theorem Antitone.tendsto_of_tendsto_toWeakSpace {u : ι → E} {x : E} (hu : Ant
   · exact hbot ▸ tendsto_bot
   obtain ⟨_, _⟩ := atTop_neBot_iff.1 hne
   have : PosSMulMono ℝ E := .of_closedIciTopology
-  -- By Mazur's theorem, `x` lies in every closed convex set that contains the net eventually.
-  have hmem {s : Set E} (hs : Convex ℝ s) (hus : ∀ᶠ i in atTop, u i ∈ s) : x ∈ closure s := by
-    have hx := mem_closure_of_tendsto h (hus.mono fun i hi ↦ mem_image_of_mem (toWeakSpace ℝ E) hi)
-    rwa [← hs.toWeakSpace_closure ℝ, (toWeakSpace ℝ E).injective.mem_set_image] at hx
-  have hxu (i : ι) : x ≤ u i :=
-    isClosed_Iic.closure_subset <|
-      hmem (convex_Iic (u i)) ((eventually_ge_atTop i).mono fun _ hj ↦ hu hj)
+  have hxu (i : ι) : x ≤ u i := by
+    have hx := ((convex_Iic (u i)).isClosed_toWeakSpace_image ℝ isClosed_Iic).mem_of_tendsto h
+      ((eventually_ge_atTop i).mono fun j hj ↦ mem_image_of_mem (toWeakSpace ℝ E) (hu hj))
+    exact (toWeakSpace ℝ E).injective.mem_set_image.mp hx
   refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  have hx : x ∈ closure (convexHull ℝ (range u)) :=
-    hmem (convex_convexHull ℝ _) (.of_forall fun i ↦ subset_convexHull ℝ _ (mem_range_self i))
+  have hx := TauCeti.mem_closure_convexHull_range_of_tendsto_weak h
   obtain ⟨y, hy, hxy⟩ := Metric.mem_closure_iff.1 hx ε hε
   -- A convex combination of terms of the net lies above some term.
   obtain ⟨i, hi⟩ : ∃ i, u i ≤ y := by
-    have hconv : Convex ℝ {z | ∃ i, u i ≤ z} := by
-      rintro a ⟨i, hi⟩ b ⟨j, hj⟩ s t hs ht hst
-      obtain ⟨k, hik, hjk⟩ := exists_ge_ge i j
-      exact ⟨k, convex_Ici (u k) ((hu hik).trans hi) ((hu hjk).trans hj) hs ht hst⟩
-    have hsub : range u ⊆ {z | ∃ i, u i ≤ z} := range_subset_iff.2 fun i ↦ ⟨i, le_rfl⟩
-    exact convexHull_min hsub hconv hy
+    have hm : Monotone (fun i ↦ Ici (u i)) := fun _ _ hij ↦ Ici_subset_Ici.2 (hu hij)
+    have hconv : Convex ℝ (⋃ i, Ici (u i)) :=
+      hm.directed_le.convex_iUnion fun i ↦ convex_Ici (u i)
+    have hsub : range u ⊆ ⋃ i, Ici (u i) :=
+      range_subset_iff.2 fun i ↦ mem_iUnion.2 ⟨i, le_rfl⟩
+    exact mem_iUnion.1 (convexHull_min hsub hconv hy)
   rw [dist_comm, dist_eq_norm] at hxy
   filter_upwards [eventually_ge_atTop i] with j hj
   rw [dist_eq_norm]
