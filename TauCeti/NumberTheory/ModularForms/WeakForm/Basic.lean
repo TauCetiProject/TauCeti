@@ -550,5 +550,3 @@ theorem isWeakForm_iff_exists_modularForm_coe_eq_mul_discriminant_pow [Γ.Finite
   ring
 
 end TauCeti
-
-

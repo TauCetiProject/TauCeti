@@ -223,5 +223,3 @@ theorem exists_modularWronskian_isBigO_exp {s : ℕ} {f : Fin s → ℍ → ℂ}
   exact exists_det_serreIter_isBigO_exp hf hgrowth (fun j : Fin s ↦ (j : ℕ))
 
 end TauCeti
-
-
