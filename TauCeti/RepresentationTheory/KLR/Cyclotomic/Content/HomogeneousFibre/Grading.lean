@@ -56,10 +56,8 @@ def contentHomogeneousCoefficientsGrading : InternalGrading H M ℤ where
   piece d :=
     { (F d).toAddSubmonoid with
       smul_mem' := fun c x hx => by
-        have hc : algebraMap H 𝔅 c ∈ FilteredCoefficients.integerGradedPiece A 0 := by
-          rw [HomogeneousCoefficients.algebraMap_eq_embed,
-            FilteredCoefficients.integerGradedPiece, ← Int.ofNat_zero, Graded.extendByZero_natCast]
-          exact FilteredCoefficients.embed_mem_gradedPiece_zero A c
+        have hc : algebraMap H 𝔅 c ∈ FilteredCoefficients.integerGradedPiece A 0 :=
+          SetLike.algebraMap_mem_graded (FilteredCoefficients.integerGradedPiece A) c
         have h := SetLike.GradedSMul.smul_mem (A := FilteredCoefficients.integerGradedPiece A)
           (B := F) hc hx
         rwa [vadd_eq_add, zero_add, IsScalarTower.algebraMap_smul 𝔅 c x] at h }
