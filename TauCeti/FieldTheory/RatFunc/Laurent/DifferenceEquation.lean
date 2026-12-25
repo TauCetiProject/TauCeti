@@ -27,7 +27,7 @@ variable {K : Type*} [Field K]
 
 /-- Rational gauge equivalence of first-order deformations preserves the constant
 Laurent coefficient of the infinitesimal part. -/
-theorem coeff_zero_eq_of_dualNumberMap_rescale_mul_eq_mul (q : Kˣ) (a b : RatFunc K)
+theorem coeff_zero_eq_of_dualNumberMap_rescale_mul_eq_mul {q : Kˣ} (a b : RatFunc K)
     (g : (RatFunc K)[ε]) (hu : IsUnit g)
     (h : (rescale q).toAlgHom.dualNumberMap g * dualNumberUnit a = dualNumberUnit b * g) :
     (algebraMap (RatFunc K) K⸨X⸩ a).coeff 0 = (algebraMap (RatFunc K) K⸨X⸩ b).coeff 0 := by
@@ -35,7 +35,8 @@ theorem coeff_zero_eq_of_dualNumberMap_rescale_mul_eq_mul (q : Kˣ) (a b : RatFu
     ((HahnSeries.coeff.addMonoidHom 0).comp
       (algebraMap (RatFunc K) K⸨X⸩).toAddMonoidHom) ?_ g hu h
   intro f
-  change (algebraMap (RatFunc K) K⸨X⸩ (rescale q f - f)).coeff 0 = 0
+  simp only [AddMonoidHom.comp_apply, HahnSeries.coeff.addMonoidHom_apply,
+    RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, AlgEquiv.toAlgHom_apply]
   rw [map_sub, ← TauCeti.LaurentSeries.rescale_algebraMap_ratFunc,
     TauCeti.LaurentSeries.coeff_zero_rescale_sub_self]
 
@@ -52,7 +53,7 @@ theorem exists_dualNumberMap_rescale_mul_eq_mul_iff (q : Kˣ) (a b : K) :
         dualNumberUnit (algebraMap K (RatFunc K) b) * g) ↔ a = b := by
   constructor
   · rintro ⟨g, hu, h⟩
-    have he := _root_.RatFunc.coeff_zero_eq_of_dualNumberMap_rescale_mul_eq_mul q _ _ g hu h
+    have he := _root_.RatFunc.coeff_zero_eq_of_dualNumberMap_rescale_mul_eq_mul _ _ g hu h
     simpa [RatFunc.algebraMap_eq_C, TauCeti.RatFunc.coe_C, C_apply] using he
   · rintro rfl
     exact ⟨1, isUnit_one, by simp⟩

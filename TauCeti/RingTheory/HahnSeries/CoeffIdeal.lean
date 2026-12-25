@@ -28,7 +28,7 @@ variable {Γ R : Type*} [PartialOrder Γ] [AddCommMonoid Γ] [IsOrderedCancelAdd
 noncomputable def coeffIdeal (I : Ideal R) : Ideal R⟦Γ⟧ :=
   RingHom.ker (HahnSeries.mapRingHom (Γ := Γ) (Ideal.Quotient.mk I))
 
-@[simp] theorem mem_coeffIdeal_iff {f : R⟦Γ⟧} :
+theorem mem_coeffIdeal_iff {f : R⟦Γ⟧} :
     f ∈ coeffIdeal I ↔ ∀ k, f.coeff k ∈ I := by
   rw [coeffIdeal, RingHom.mem_ker]
   constructor
@@ -37,6 +37,23 @@ noncomputable def coeffIdeal (I : Ideal R) : Ideal R⟦Γ⟧ :=
   · intro h
     ext k
     simp [Ideal.Quotient.eq_zero_iff_mem, h]
+
+theorem coeffIdeal_mono (h : I ≤ J) : coeffIdeal (Γ := Γ) I ≤ coeffIdeal J :=
+  fun _ hf ↦ mem_coeffIdeal_iff.mpr fun k ↦ h (mem_coeffIdeal_iff.mp hf k)
+
+@[simp] theorem single_mem_coeffIdeal_iff {x : R} {i : Γ} :
+    single i x ∈ coeffIdeal I ↔ x ∈ I := by
+  constructor
+  · intro h
+    simpa using mem_coeffIdeal_iff.mp h i
+  intro h
+  refine mem_coeffIdeal_iff.mpr fun k ↦ ?_
+  by_cases hk : k = i
+  · simpa [hk] using h
+  simp [hk]
+
+@[simp] theorem coeffIdeal_top : coeffIdeal (Γ := Γ) (⊤ : Ideal R) = ⊤ :=
+  top_unique fun _ _ ↦ mem_coeffIdeal_iff.mpr fun _ ↦ Submodule.mem_top
 
 @[simp] theorem coeffIdeal_bot : coeffIdeal (Γ := Γ) (⊥ : Ideal R) = ⊥ := by
   refine eq_bot_iff.mpr fun f hf ↦ ?_
@@ -56,7 +73,7 @@ theorem coeffIdeal_pow_le (I : Ideal R) (d : ℕ) :
   induction d with
   | zero =>
     rw [pow_zero, pow_zero, Ideal.one_eq_top, Ideal.one_eq_top]
-    exact fun _ _ ↦ mem_coeffIdeal_iff.mpr fun _ ↦ Submodule.mem_top
+    exact coeffIdeal_top.ge
   | succ d ih =>
     rw [pow_succ, pow_succ]
     exact (Ideal.mul_mono ih le_rfl).trans (coeffIdeal_mul_le _ _)

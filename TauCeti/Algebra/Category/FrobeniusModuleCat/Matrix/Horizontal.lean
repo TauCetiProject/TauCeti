@@ -74,7 +74,7 @@ end
 variable [Fintype n] [DecidableEq n] {A B G : Matrix n n R}
 
 /-- For invertible systems, an invertible horizontal matrix from `A` to `B`
-is exactly a horizontal isomorphism for the dilation automorphism. -/
+belongs to the horizontal isomorphisms for the endomorphism `σ`, and conversely. -/
 theorem isHorizontal_iff_mem_horizontalIsos (σ : F) (ha : IsUnit A)
     (hb : IsUnit B) (g : (Matrix n n R)ˣ) :
     IsHorizontal σ A B g.val ↔

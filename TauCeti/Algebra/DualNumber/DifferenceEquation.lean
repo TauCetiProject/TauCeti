@@ -51,7 +51,8 @@ theorem exists_dualNumberMap_mul_eq_mul_iff (σ : S →ₐ[R] S) (a b : S) :
     let x := (dualNumberUnitsMulEquiv S u).2.toAdd
     -- The second projection turns multiplication of units into addition, and the
     -- induced endomorphism acts on this coordinate by the underlying map of σ.
-    have hx : σ x + a = b + x := congrArg (fun z ↦ z.2.toAdd) he
+    have hx : σ x + a = b + x := by
+      simpa [x] using congrArg (fun z ↦ z.2.toAdd) he
     exact ⟨x, by linear_combination hx⟩
   · rintro ⟨x, hx⟩
     refine ⟨_, (dualNumberUnit x).isUnit, ?_⟩
