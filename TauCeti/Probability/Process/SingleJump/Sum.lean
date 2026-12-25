@@ -7,16 +7,19 @@ module
 
 public import TauCeti.Probability.Process.SingleJump.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
+import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # Sums of processes with a single jump
 
 For random times `T k : Ω → WithTop ι` and random variables `ξ k : Ω → E`, the process
-`MeasureTheory.sumSingleJump T ξ` is `∑ₖ ξₖ 1_{[[Tₖ, ∞[[}`: it jumps by `ξ k` at each of the times
-`T k`. The large jumps of a càdlàg adapted process form a process of this kind, with `T k` the
-successive times of its large jumps. Subtracting them is the first step in the decomposition of a
-local martingale into a locally square-integrable one and one of finite variation.
+`MeasureTheory.sumSingleJump T ξ` is `∑ₖ ξₖ 1_{[[Tₖ, ∞[[}`: it increases by `ξ k` at each of the
+times `T k`. This is a jump of the path, except at the least time `⊥`, if there is one: the sum of
+the `ξ k` over the `k` with `T k = ⊥` is the initial value of the process. The large jumps of a
+càdlàg adapted process form a process of this kind, with `T k` the successive times of its large
+jumps. Subtracting them is the first step in the decomposition of a local martingale into a locally
+square-integrable one and one of finite variation.
 
 The times are assumed *locally finite* on the path under consideration: only finitely many of the
 `T k ω` are at most `t`, for every time `t`. The value at `t` is then the finite sum of the `ξ k ω`
@@ -25,13 +28,15 @@ over the `k` with `T k ω ≤ t` (`MeasureTheory.sumSingleJump_eq_sum`), and
 * the paths are càdlàg (`MeasureTheory.isCadlag_sumSingleJump`) and have locally bounded variation
   (`MeasureTheory.locallyBoundedVariationOn_sumSingleJump`), with total variation at most
   `∑ₖ ‖ξₖ‖` (`MeasureTheory.eVariationOn_sumSingleJump_le_tsum`);
-* the left value at `t` is the sum of the `ξ k` over the `k` with `T k < t`. It is the limit from
-  the left at `t` (`MeasureTheory.tendsto_sumSingleJump_nhdsLT`), and also the value at the
+* the left value at `t ≠ ⊥` is the sum of the `ξ k` over the `k` with `T k < t`. It is the limit
+  from the left at `t` (`MeasureTheory.tendsto_sumSingleJump_nhdsLT`), and also the value at the
   predecessor of `t` if there is one (`MeasureTheory.sumSingleJump_of_covBy`);
-* the value at `t` is this left value plus the sum of the `ξ k` over the `k` with `T k = t`
-  (`MeasureTheory.sumSingleJump_eq_add`), which is the jump at `t`;
-* stopping keeps the jumps which occur before the stopping time
-  (`MeasureTheory.stoppedProcess_sumSingleJump`, `MeasureTheory.stopIndicator_sumSingleJump`).
+* the value at `t` is the sum of the `ξ k` over the `k` with `T k < t` plus the sum of the `ξ k`
+  over the `k` with `T k = t` (`MeasureTheory.sumSingleJump_eq_add`). For `t ≠ ⊥` the second sum is
+  the jump at `t`;
+* stopping at a random time `τ` keeps the jumps which occur at or before `τ`
+  (`MeasureTheory.stoppedProcess_sumSingleJump`). If the process is also killed where `τ = ⊥`, they
+  are kept only on `{⊥ < τ}` (`MeasureTheory.stopIndicator_sumSingleJump`).
 
 A countable sum of adapted single-jump processes is adapted
 (`MeasureTheory.stronglyAdapted_sumSingleJump`). This applies to stopping times `T k` and random
@@ -102,6 +107,18 @@ theorem sumSingleJump_eq_sum [Preorder ι] (hT : {k | T k ω ≤ t}.Finite) :
   rw [sumSingleJump_eq_sum_singleJump hT le_rfl]
   exact Finset.sum_congr rfl fun k hk ↦ singleJump_of_le (hT.mem_toFinset.1 hk)
 
+/-- The sum of single jumps depends on each `ξ k` only through its values on `{T k < ∞}`. -/
+theorem sumSingleJump_congr [LE ι] {ξ η : κ → Ω → E} (h : ∀ k ω, T k ω ≠ ⊤ → ξ k ω = η k ω) :
+    sumSingleJump T ξ = sumSingleJump T η := by
+  ext t ω
+  simp only [sumSingleJump_apply, singleJump_congr (h _)]
+
+/-- Restricting each jump `ξ k` to `{T k < ∞}` does not change the sum of single jumps. -/
+@[simp]
+theorem sumSingleJump_indicator_lt_top [Preorder ι] (T : κ → Ω → WithTop ι) (ξ : κ → Ω → E) :
+    sumSingleJump T (fun k ↦ {ω | T k ω < ⊤}.indicator (ξ k)) = sumSingleJump T ξ :=
+  sumSingleJump_congr fun k _ hω ↦ indicator_of_mem (WithTop.lt_top_iff_ne_top.2 hω) (ξ k)
+
 /-- Before all the times `T k`, the sum of single jumps vanishes. -/
 theorem sumSingleJump_of_forall_lt [Preorder ι] (h : ∀ k, t < T k ω) :
     sumSingleJump T ξ t ω = 0 := by
@@ -162,8 +179,9 @@ section LeftValue
 
 /-! ### Left values and jumps
 
-The left value at `t` is `∑' k, {ω | T k ω < t}.indicator (ξ k) ω`, the sum of the jumps which occur
-strictly before `t`. -/
+The left value at `t ≠ ⊥` is `∑' k, {ω | T k ω < t}.indicator (ξ k) ω`, the sum of the jumps which
+occur strictly before `t`, and the jump at `t` is `∑' k, {ω | T k ω = t}.indicator (ξ k) ω`. At
+`t = ⊥` the first sum is `0`, and the second one is the initial value of the process, not a jump. -/
 
 variable [AddCommMonoid E] [TopologicalSpace E]
 
@@ -205,7 +223,8 @@ theorem sumSingleJump_eq_add [PartialOrder ι] (hT : {k | T k ω ≤ t}.Finite) 
   · simp [h]
 
 /-- If `T k` is the only one of the times equal to `t`, the value at `t` of the sum of single jumps
-is the sum of the jumps which occur strictly before `t` plus `ξ k`: the jump at `t` is `ξ k`. -/
+is the sum of the jumps which occur strictly before `t` plus `ξ k`: for `t ≠ ⊥`, the jump at `t` is
+`ξ k`. -/
 theorem sumSingleJump_eq_add_of_eq [PartialOrder ι] (hT : {k | T k ω ≤ t}.Finite) {k : κ}
     (hk : T k ω = t) (h : ∀ l, T l ω = t → l = k) :
     sumSingleJump T ξ t ω = ∑' l, {ω | T l ω < t}.indicator (ξ l) ω + ξ k ω := by
@@ -248,16 +267,11 @@ of the jumps which occur up to time `t`. -/
 theorem eVariationOn_sumSingleJump_le_sum (hT : {k | T k ω ≤ t}.Finite) {A : Set ι}
     (hA : A ⊆ Iic t) :
     eVariationOn (sumSingleJump T ξ · ω) A ≤ ∑ k ∈ hT.toFinset, ‖ξ k ω‖ₑ := by
-  classical
-  have hsum (F : Finset κ) :
-      eVariationOn (∑ k ∈ F, (singleJump (T k) (ξ k) · ω)) A ≤ ∑ k ∈ F, ‖ξ k ω‖ₑ := by
-    induction F using Finset.induction_on with
-    | empty => simp [eVariationOn.constant_on]
-    | insert k F hk ih =>
-      rw [Finset.sum_insert hk, Finset.sum_insert hk]
-      exact eVariationOn.add_le.trans (add_le_add (eVariationOn_singleJump_le _ _ _ _) ih)
-  refine (eVariationOn.eq_of_eqOn fun s hs ↦ ?_).trans_le (hsum hT.toFinset)
-  simpa using sumSingleJump_eq_sum_singleJump hT (hA hs)
+  have heq : EqOn (sumSingleJump T ξ · ω)
+      (∑ k ∈ hT.toFinset, (singleJump (T k) (ξ k) · ω)) A := fun s hs ↦ by
+    simpa using sumSingleJump_eq_sum_singleJump hT (hA hs)
+  exact (eVariationOn.eq_of_eqOn heq).trans_le <| (eVariationOn.finsetSum_le _ _).trans <|
+    Finset.sum_le_sum fun k _ ↦ eVariationOn_singleJump_le _ _ _ _
 
 /-- For locally finite times, the total variation of a path of a sum of single jumps is at most the
 sum of the norms of the jumps. -/
@@ -312,8 +326,7 @@ theorem stronglyAdapted_sumSingleJump {mΩ : MeasurableSpace Ω} [Preorder ι] [
     (hT : ∀ ω (t : ι), {k | T k ω ≤ t}.Finite)
     (h : ∀ k, StronglyAdapted 𝓕 (singleJump (T k) (ξ k))) :
     StronglyAdapted 𝓕 (sumSingleJump T ξ) := fun t ↦
-  stronglyMeasurable_of_tendsto atTop
-    (fun F : Finset κ ↦ Finset.stronglyMeasurable_fun_sum F fun k _ ↦ h k t)
-    (tendsto_pi_nhds.2 fun ω ↦ hasSum_singleJump (hT ω t))
+  letI : MeasurableSpace Ω := 𝓕 t
+  StronglyMeasurable.hasSum (fun k ↦ h k t) fun ω ↦ hasSum_singleJump (hT ω t)
 
 end MeasureTheory

@@ -14,10 +14,11 @@ import TauCeti.Probability.Process.StoppedValue
 # Summing a process over a thin set
 
 Let `J ⊆ ι × Ω` be a set of which every section `{s | (s, ω) ∈ J}` has finitely many points up to
-any time, and let `Y` be a process. The process `t ↦ ∑_{s ≤ t, (s, ω) ∈ J} Y_s(ω)` jumps by
-`Y_s(ω)` at each point `(s, ω)` of `J` and does not jump elsewhere. For `Y` the process of the jumps
-of a càdlàg process `X` and `J` the set where these jumps are larger than a constant, it is the sum
-of the large jumps of `X`.
+any time, and let `Y` be a process. The process `t ↦ ∑_{s ≤ t, (s, ω) ∈ J} Y_s(ω)` jumps by `Y_s(ω)`
+at each point `(s, ω)` of `J` with `s ≠ ⊥` and does not jump elsewhere. A point `(⊥, ω)` of `J`
+contributes the initial value `Y_⊥(ω)`, which is not a jump. For `Y` the process of the jumps of a
+càdlàg process `X` and `J` the set where these jumps are larger than a constant, it is the sum of
+the large jumps of `X`, and it vanishes at `⊥` since the jump of `X` there is `0`.
 
 This process is the sum of single jumps `sumSingleJump (nthDebut J) ξ` at the successive debuts of
 `J`, where the size `ξ n = stoppedValue Y (nthDebut J n)` of the jump at the `n`-th debut is the
@@ -25,9 +26,9 @@ value of `Y` there. This file computes
 
 * its value at `t`, the sum of `Y` over the points of `J` up to time `t`
   (`MeasureTheory.sumSingleJump_nthDebut_stoppedValue`);
-* its left value at `t`, the sum of `Y` over the points of `J` strictly before `t`
+* its left value at `t ≠ ⊥`, the sum of `Y` over the points of `J` strictly before `t`
   (`MeasureTheory.tsum_indicator_nthDebut_lt_stoppedValue`);
-* its jump at `t`, which is `Y_t(ω)` if `(t, ω) ∈ J` and `0` otherwise
+* its jump at `t ≠ ⊥`, which is `Y_t(ω)` if `(t, ω) ∈ J` and `0` otherwise
   (`MeasureTheory.tsum_indicator_nthDebut_eq_stoppedValue`).
 
 The successive debuts of `J` are locally finite
@@ -58,31 +59,21 @@ open Set
 
 variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι] {J : Set (ι × Ω)} {ω : Ω}
 
-namespace TauCeti
-
-/-- If the section of `J` over `ω` has finitely many points up to any time, then only finitely many
-successive debuts of `J` occur up to any time. -/
-theorem finite_setOf_nthDebut_le_of_forall_finite_inter_Iic
-    (hJ : ∀ b, ({s | (s, ω) ∈ J} ∩ Iic b).Finite) (t : ι) : {n | nthDebut J n ω ≤ t}.Finite :=
-  finite_setOf_nthDebut_le (IsPWO.of_finite_inter_Iic fun b _ ↦ hJ b).isWF (hJ t)
-
-end TauCeti
-
 namespace MeasureTheory
 
 open TauCeti
 
 variable [AddCommMonoid E] [TopologicalSpace E]
 
-/-- For a set of times `A` containing finitely many points of the section of `J` over `ω`, the sum
-over the successive debuts of `J` which are in `A` is the sum over the points of the section which
-are in `A`. -/
+/-- If the section of `J` over `ω` has finitely many points before each of its points and `A` is a
+set of times containing finitely many of them, the sum over the successive debuts of `J` which are
+in `A` is the sum over the points of the section which are in `A`. -/
 private theorem tsum_indicator_nthDebut_mem_stoppedValue
-    (hJ : ∀ b, ({s | (s, ω) ∈ J} ∩ Iic b).Finite) (Y : ι → Ω → E) {A : Set ι}
+    (hJ : ∀ b, (b, ω) ∈ J → ({s | (s, ω) ∈ J} ∩ Iic b).Finite) (Y : ι → Ω → E) {A : Set ι}
     (hA : ({s | (s, ω) ∈ J} ∩ A).Finite) :
     ∑' n, {ω | nthDebut J n ω ∈ (↑) '' A}.indicator (stoppedValue Y (nthDebut J n)) ω =
       ∑ s ∈ hA.toFinset, Y s ω := by
-  have hwf : {s | (s, ω) ∈ J}.IsWF := (IsPWO.of_finite_inter_Iic fun b _ ↦ hJ b).isWF
+  have hwf : {s | (s, ω) ∈ J}.IsWF := (IsPWO.of_finite_inter_Iic hJ).isWF
   have hinj : InjOn (fun n ↦ nthDebut J n ω) {n | nthDebut J n ω ∈ (↑) '' A} :=
     (injOn_nthDebut hwf).mono fun n ⟨s, _, hs⟩ ↦ hs.symm.trans_ne WithTop.coe_ne_top
   have hT : {n | nthDebut J n ω ∈ (↑) '' A}.Finite := by
@@ -95,7 +86,7 @@ private theorem tsum_indicator_nthDebut_mem_stoppedValue
   rw [tsum_eq_sum hzero]
   symm
   -- Each point of the section in `A` is a successive debut, for exactly one index.
-  choose! n hn using fun s (hs : (s, ω) ∈ J) ↦ (exists_nthDebut_eq_iff fun b _ ↦ hJ b).2 hs
+  choose! n hn using fun s (hs : (s, ω) ∈ J) ↦ (exists_nthDebut_eq_iff hJ).2 hs
   refine Finset.sum_bij (fun s _ ↦ n s) (fun s hs ↦ ?_) (fun s hs s' hs' h ↦ ?_) (fun k hk ↦ ?_)
     fun s hs ↦ ?_
   · obtain ⟨hsJ, hsA⟩ := hA.mem_toFinset.1 hs
@@ -116,23 +107,26 @@ theorem sumSingleJump_nthDebut_stoppedValue (hJ : ∀ b, ({s | (s, ω) ∈ J} �
     (Y : ι → Ω → E) (t : ι) :
     sumSingleJump (nthDebut J) (fun n ↦ stoppedValue Y (nthDebut J n)) t ω =
       ∑ s ∈ (hJ t).toFinset, Y s ω := by
-  rw [← tsum_indicator_nthDebut_mem_stoppedValue hJ Y (hJ t), sumSingleJump_apply]
+  rw [← tsum_indicator_nthDebut_mem_stoppedValue (fun b _ ↦ hJ b) Y (hJ t), sumSingleJump_apply]
   refine tsum_congr fun n ↦ ?_
   simp only [singleJump_eq_indicator, WithTop.image_coe_Iic, mem_Iic]
 
 /-- The sum of the jumps of `sumSingleJump (nthDebut J) fun n ↦ stoppedValue Y (nthDebut J n)`
-strictly before `t`, which is the left value of this process at `t`, is the sum of `Y` over the
-points of `J` strictly before `t`. -/
+strictly before `t`, which for `t ≠ ⊥` is the left value of this process at `t`, is the sum of `Y`
+over the points of `J` strictly before `t`. -/
 theorem tsum_indicator_nthDebut_lt_stoppedValue (hJ : ∀ b, ({s | (s, ω) ∈ J} ∩ Iic b).Finite)
     (Y : ι → Ω → E) (t : ι) :
     ∑' n, {ω | nthDebut J n ω < t}.indicator (stoppedValue Y (nthDebut J n)) ω =
       ∑ s ∈ ((hJ t).subset (inter_subset_inter_right _ Iio_subset_Iic_self)).toFinset, Y s ω := by
-  rw [← tsum_indicator_nthDebut_mem_stoppedValue hJ Y]
+  rw [← tsum_indicator_nthDebut_mem_stoppedValue fun b _ ↦ hJ b]
   simp only [WithTop.image_coe_Iio, mem_Iio]
 
 /-- The sum of the jumps of `sumSingleJump (nthDebut J) fun n ↦ stoppedValue Y (nthDebut J n)` at
-time `t` is the value of `Y` if `(t, ω)` is in `J`, and `0` otherwise. -/
-theorem tsum_indicator_nthDebut_eq_stoppedValue (hJ : ∀ b, ({s | (s, ω) ∈ J} ∩ Iic b).Finite)
+time `t` is the value of `Y` if `(t, ω)` is in `J`, and `0` otherwise. The points of the section of
+`J` over `ω` may accumulate at a time outside the section: only finitely many of them have to be
+before each of them. -/
+theorem tsum_indicator_nthDebut_eq_stoppedValue
+    (hJ : ∀ b, (b, ω) ∈ J → ({s | (s, ω) ∈ J} ∩ Iic b).Finite)
     (Y : ι → Ω → E) (t : ι) [Decidable ((t, ω) ∈ J)] :
     ∑' n, {ω | nthDebut J n ω = t}.indicator (stoppedValue Y (nthDebut J n)) ω =
       if (t, ω) ∈ J then Y t ω else 0 := by
