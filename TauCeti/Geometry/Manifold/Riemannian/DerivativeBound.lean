@@ -15,6 +15,10 @@ import TauCeti.Topology.Compactness.Compact
 For a `C¹` map between manifolds with continuous Riemannian metrics, the operator norm of its
 derivative is bounded over any compact subset of the source. This supplies the derivative bounds
 for hyperbolic sets under conjugacy.
+
+Over a compact set where the identifications `T_xM = E` of the tangent spaces with the model space
+are continuous, a continuous Riemannian metric is uniformly equivalent to the norm of `E`
+(`IsCompact.exists_norm_tangentSpace_le`).
 -/
 
 public section
@@ -79,3 +83,54 @@ theorem IsCompact.exists_pos_bound_norm_mfderiv {f : M → N} {K : Set M}
       h.filter_mono nhdsWithin_le_nhds)
   exact ⟨max C 1, zero_lt_one.trans_le (le_max_right _ _),
     fun x hx ↦ (hC x hx).trans (le_max_left _ _)⟩
+
+/-- **A continuous metric is uniformly equivalent to the norm of the model space** over a compact
+set `K` where the identifications `T_xM = E` are continuous, that is, where `(x, v) ↦ v ∈ T_xM` is
+continuous on `K × E`. The norm `‖(show TangentSpace I x from v)‖` is that of the metric at `x`,
+and `‖v‖` that of `E`. -/
+theorem IsCompact.exists_norm_tangentSpace_le [FiniteDimensional ℝ E] {K : Set M}
+    (hK : IsCompact K)
+    (hcont : ContinuousOn (fun q : M × E ↦ (⟨q.1, q.2⟩ : TangentBundle I M)) (K ×ˢ univ)) :
+    ∃ C > 0, ∀ x ∈ K, ∀ v : E,
+      ‖(show TangentSpace I x from v)‖ ≤ C * ‖v‖ ∧ ‖v‖ ≤ C * ‖(show TangentSpace I x from v)‖ := by
+  -- The norm of the metric, as a function on `M × E`.
+  let φ : M × E → ℝ := fun q ↦ ‖(show TangentSpace I q.1 from q.2)‖
+  have hφ : ContinuousOn φ (K ×ˢ univ) := by
+    have h := (hcont.inner_bundle (F := E) (E := (TangentSpace I : M → Type _)) hcont).sqrt
+    refine h.congr fun q _ ↦ ?_
+    exact ((congrArg Real.sqrt (real_inner_self_eq_norm_sq (F := TangentSpace I q.1) q.2)).trans
+      (Real.sqrt_sq (norm_nonneg _))).symm
+  have hS : IsCompact (K ×ˢ Metric.sphere (0 : E) 1) := hK.prod (isCompact_sphere _ _)
+  have hφS : ContinuousOn φ (K ×ˢ Metric.sphere (0 : E) 1) :=
+    hφ.mono (prod_mono_right (subset_univ _))
+  have hpos : ∀ q ∈ K ×ˢ Metric.sphere (0 : E) 1, φ q ≠ 0 := by
+    rintro ⟨x, v⟩ ⟨-, hv⟩ h
+    have hv0 : v = 0 := (norm_eq_zero (E := TangentSpace I x)).1 h
+    simp [hv0] at hv
+  obtain ⟨C₁, hC₁⟩ := hS.bddAbove_image hφS
+  obtain ⟨C₂, hC₂⟩ := hS.bddAbove_image (hφS.inv₀ hpos)
+  refine ⟨max 1 (max C₁ C₂), lt_max_of_lt_left one_pos, fun x hx v ↦ ?_⟩
+  rcases eq_or_ne v 0 with rfl | hv
+  · have h0 : ‖(show TangentSpace I x from (0 : E))‖ = 0 := norm_zero (E := TangentSpace I x)
+    rw [h0, norm_zero, mul_zero]
+    exact ⟨le_rfl, le_rfl⟩
+  have hv' : 0 < ‖v‖ := norm_pos_iff.2 hv
+  have hmem : ((x, ‖v‖⁻¹ • v) : M × E) ∈ K ×ˢ Metric.sphere (0 : E) 1 :=
+    ⟨hx, by simp [norm_smul, hv'.ne']⟩
+  have hscale : φ (x, ‖v‖⁻¹ • v) = ‖v‖⁻¹ * ‖(show TangentSpace I x from v)‖ := by
+    have h : ‖(show TangentSpace I x from ‖v‖⁻¹ • v)‖ =
+        ‖‖v‖⁻¹‖ * ‖(show TangentSpace I x from v)‖ :=
+      norm_smul (β := TangentSpace I x) ‖v‖⁻¹ v
+    rwa [norm_inv, norm_norm] at h
+  have hu := hC₁ (mem_image_of_mem φ hmem)
+  have hl := hC₂ (mem_image_of_mem (fun q ↦ (φ q)⁻¹) hmem)
+  -- `v ≠ 0` read as a tangent vector at `x`, the type on which the metric norm lives.
+  have hvx : (show TangentSpace I x from v) ≠ 0 := hv
+  have hw : 0 < ‖(show TangentSpace I x from v)‖ := norm_pos_iff.2 hvx
+  rw [hscale] at hu
+  simp only [hscale, mul_inv, inv_inv] at hl
+  constructor
+  · rw [inv_mul_le_iff₀ hv', mul_comm] at hu
+    exact hu.trans (by gcongr; exact (le_max_left _ _).trans (le_max_right _ _))
+  · rw [mul_inv_le_iff₀ hw] at hl
+    exact hl.trans (by gcongr; exact (le_max_right _ _).trans (le_max_right _ _))

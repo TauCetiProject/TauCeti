@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.ODE.ExistUnique
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # Bounded velocity fields on closed time slabs
@@ -17,6 +19,10 @@ slab through every state at every time of the slab, including both endpoints. Th
 a locally Lipschitz field on a proper space is the form used to propagate quantities transported
 by a flow, such as the entropy of a classical solution of the full compressible Euler system,
 which is constant along material curves running back to the initial slice.
+
+`DifferentiableOn.eq_of_material_curve` gives constancy of any transported function along
+a material curve on a connected time set. `LocallyLipschitzOn.exists_material_curve_of_mem_slab`
+combines this with existence through any prescribed point of the slab.
 
 ## References
 
@@ -82,3 +88,35 @@ theorem exists_eq_forall_mem_Icc_hasDerivWithinAt_of_bounded {E : Type*}
     rwa [mul_one] at h
 
 end LocallyLipschitzOn
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {v : ℝ × E → E} {f : ℝ × E → F} {D : Set (ℝ × E)}
+
+/-- A differentiable function transported by a velocity field is constant along each material
+curve in its domain over a connected set of times. -/
+theorem DifferentiableOn.eq_of_material_curve (hf : DifferentiableOn ℝ f D)
+    (htrans : ∀ q ∈ D, fderivWithin ℝ f D q (1, v q) = 0)
+    {I : Set ℝ} (hI : IsPreconnected I) {x : ℝ → E} (hxD : ∀ t ∈ I, (t, x t) ∈ D)
+    (hx : ∀ t ∈ I, HasDerivWithinAt x (v (t, x t)) I t)
+    {a b : ℝ} (ha : a ∈ I) (hb : b ∈ I) : f (a, x a) = f (b, x b) := by
+  refine hI.eq_of_hasDerivWithinAt_zero (f := fun t ↦ f (t, x t)) ?_ ha hb
+  intro t ht
+  rw [← htrans _ (hxD t ht)]
+  exact (hf _ (hxD t ht)).hasFDerivWithinAt.comp_hasDerivWithinAt t
+    ((hasDerivWithinAt_id t I).prodMk (hx t ht)) hxD
+
+/-- Through any point of a closed slab with bounded locally Lipschitz velocity there is a
+material curve on the entire slab preserving the value of a transported function. -/
+theorem LocallyLipschitzOn.exists_material_curve_of_mem_slab [ProperSpace E] {a b t₀ : ℝ}
+    (hv : LocallyLipschitzOn (Icc a b ×ˢ (univ : Set E)) v)
+    (hf : DifferentiableOn ℝ f D) (htrans : ∀ q ∈ D, fderivWithin ℝ f D q (1, v q) = 0)
+    (hsub : Icc a b ×ˢ univ ⊆ D) (ht₀ : t₀ ∈ Icc a b) (M : ℝ≥0)
+    (hM : ∀ t ∈ Icc a b, ∀ x, ‖v (t, x)‖ ≤ M) (y : E) :
+    ∃ x : ℝ → E, x t₀ = y ∧
+      (∀ t ∈ Icc a b, HasDerivWithinAt x (v (t, x t)) (Icc a b) t) ∧
+      ∀ t ∈ Icc a b, f (t, x t) = f (t₀, y) := by
+  obtain ⟨x, hy, hx⟩ := hv.exists_eq_forall_mem_Icc_hasDerivWithinAt_of_bounded ht₀ M hM y
+  refine ⟨x, hy, hx, fun t ht ↦ ?_⟩
+  rw [← hy]
+  exact hf.eq_of_material_curve htrans isPreconnected_Icc
+    (fun u hu ↦ hsub ⟨hu, mem_univ _⟩) hx ht ht₀

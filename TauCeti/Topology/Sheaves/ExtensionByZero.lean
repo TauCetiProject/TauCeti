@@ -8,8 +8,8 @@ module
 public import Mathlib.CategoryTheory.Limits.Preorder
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 public import TauCeti.CategoryTheory.Comma.Over.KanExtension
+public import TauCeti.CategoryTheory.Sites.CoverLifting
 public import TauCeti.CategoryTheory.Sites.ExtensionByZero.Basic
-public import TauCeti.CategoryTheory.Sites.ExtensionByZero.Restrict
 public import TauCeti.Topology.Sheaves.Over
 public import TauCeti.Topology.Sheaves.Skyscraper
 

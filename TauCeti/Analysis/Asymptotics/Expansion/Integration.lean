@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 import TauCeti.Analysis.Asymptotics.Expansion.Poincare
 import Mathlib.MeasureTheory.Integral.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 
 /-!
 # Termwise integration of Poincaré expansions
@@ -41,10 +42,9 @@ private theorem integral_Ioi_sub_sum_inv_pow_smul [CompleteSpace E] {f : ℝ →
     rw [sum_range_succ', sum_range_succ']
     simp [h0, h1]
   have hint : IntegrableOn (fun t : ℝ ↦ ∑ m ∈ range N, (t ^ (m + 2))⁻¹ • a (m + 2)) (Ioi x) :=
-    integrable_finsetSum _ fun m _ ↦
-      (TauCeti.integrableOn_Ioi_inv_pow_succ (Nat.succ_pos m) hx).smul_const _
+    TauCeti.integrableOn_Ioi_sum_inv_pow_add_two_smul_iff.2 (Or.inl hx)
   simp only [hsum]
-  rw [integral_sub hf hint, TauCeti.integral_Ioi_sum_inv_pow_add_two_smul _ _ hx,
+  rw [integral_sub hf hint, TauCeti.integral_Ioi_sum_inv_pow_add_two_smul _ _ hx.le,
     sum_range_succ' _ N]
   simp [smul_smul, mul_comm]
 
@@ -66,7 +66,7 @@ theorem HasAsymptoticExpansion.integral_Ioi [CompleteSpace E] {f : ℝ → E} {a
   have hfi := hasAntitoneBasis_atTop.tendsto_smallSets.eventually
     (hf2.integrableAtFilter ⟨Ioi c, Ioi_mem_atTop c, hfm⟩
     ⟨Ioi 1, Ioi_mem_atTop 1,
-      TauCeti.integrableOn_Ioi_inv_pow_succ (by decide : 1 ≤ 1) zero_lt_one⟩).eventually
+      TauCeti.integrableOn_Ioi_inv_pow_iff.2 ⟨by decide, zero_lt_one⟩⟩).eventually
   refine .of_isLittleO fun N ↦ ?_
   -- the remainder after `N + 2` terms is `O(t ^ (-(N + 2)))`; integrate it over the tail
   have hpow : (fun t : ℝ ↦ (t ^ (N + 2))⁻¹) =ᶠ[atTop] fun t : ℝ ↦ t ^ (-((N + 2 : ℕ) : ℝ)) :=

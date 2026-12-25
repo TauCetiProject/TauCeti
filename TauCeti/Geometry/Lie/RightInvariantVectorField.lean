@@ -21,6 +21,8 @@ compare the two fields in the infinitesimal adjoint calculation.
 ## Main definitions
 
 * `mulRightInvariantVectorField`: the right-invariant field generated at the identity.
+* `mulRightInvariantVectorFieldEquiv`: right translation as a continuous linear equivalence
+  `v ↦ v^R g` from the Lie algebra to the tangent space at `g`.
 
 ## Main results
 
@@ -235,6 +237,40 @@ theorem bijective_mulRightInvariantVectorField (g : G) :
     Function.Bijective fun v : GroupLieAlgebra I G ↦ mulRightInvariantVectorField v g :=
   ⟨Function.LeftInverse.injective (mfderiv_mul_right_inv_mulRightInvariantVectorField · g),
     Function.RightInverse.surjective (mulRightInvariantVectorField_mfderiv_mul_right_inv g)⟩
+
+variable (I) in
+/-- Right translation identifies the Lie algebra with each tangent space: the continuous linear
+equivalence `v ↦ v^R g` from `T₁G` to `T_gG`, the derivative at the identity of right translation
+by `g`, whose inverse is the derivative at `g` of right translation by `g⁻¹`. -/
+noncomputable def mulRightInvariantVectorFieldEquiv (g : G) :
+    GroupLieAlgebra I G ≃L[𝕜] TangentSpace I g :=
+  .ofContinuousLinearMap (mfderiv I I (· * g) 1) (mfderiv I I (· * g⁻¹) g)
+    -- The derivatives are typed in the tangent spaces at `1 * g` and `g * g⁻¹`, which are the ones
+    -- at `g` and `1` by definition of `TangentSpace`, so the composites are applied by unfolding.
+    (ContinuousLinearMap.ext fun w ↦ (mulRightInvariantVectorField_apply _ g).symm.trans
+      (mulRightInvariantVectorField_mfderiv_mul_right_inv g w))
+    (ContinuousLinearMap.ext fun v ↦
+      (congrArg (mfderiv I I (· * g⁻¹) g) (mulRightInvariantVectorField_apply v g)).symm.trans
+        (mfderiv_mul_right_inv_mulRightInvariantVectorField v g))
+
+/-- The equivalence `mulRightInvariantVectorFieldEquiv I g` evaluates the right-invariant field
+at `g`. -/
+@[simp]
+theorem mulRightInvariantVectorFieldEquiv_apply (g : G) (v : GroupLieAlgebra I G) :
+    mulRightInvariantVectorFieldEquiv I g v = mulRightInvariantVectorField v g :=
+  (mulRightInvariantVectorField_apply v g).symm
+
+/-- The inverse of `mulRightInvariantVectorFieldEquiv I g` translates back to the identity. -/
+@[simp]
+theorem mulRightInvariantVectorFieldEquiv_symm_apply (g : G) (w : TangentSpace I g) :
+    (mulRightInvariantVectorFieldEquiv I g).symm w = mfderiv I I (· * g⁻¹) g w :=
+  (rfl)
+
+/-- At the identity, `mulRightInvariantVectorFieldEquiv` is the identity of the Lie algebra. -/
+@[simp]
+theorem mulRightInvariantVectorFieldEquiv_one :
+    mulRightInvariantVectorFieldEquiv I (1 : G) = .refl 𝕜 (GroupLieAlgebra I G) :=
+  ContinuousLinearEquiv.ext <| funext fun v ↦ by simp
 
 end Pullback
 

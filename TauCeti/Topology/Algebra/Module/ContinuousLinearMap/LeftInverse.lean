@@ -35,9 +35,10 @@ equation `L f + S = 0` holds exactly when `f = -(P ∘ L)⁻¹ P S` and `Π S` v
 (`ContinuousLinearMap.apply_add_eq_zero_iff`). The Banach-space and parameter-family theory of
 this construction is in `TauCeti.Analysis.Normed.Operator.Splitting.RangeComplement`.
 
-A continuous linear injection of a space into a finite-dimensional space of strictly larger
-dimension over a complete field has a continuous left inverse and a nonzero continuous covector
-annihilating its range (`ContinuousLinearMap.exists_leftInverse_ne_zero_comp_eq_zero`).
+A continuous linear injection of a topological vector space into a Hausdorff topological vector
+space of strictly larger `finrank` over a complete nontrivially normed field has a continuous left
+inverse and a nonzero continuous covector annihilating its range
+(`ContinuousLinearMap.exists_leftInverse_ne_zero_comp_eq_zero`).
 
 The chosen continuous linear left inverse `P` of `L` satisfies `P ∘ L = id`
 (`ContinuousLinearMap.HasLeftInverse.leftInverse_comp`), so every continuous linear map `ℓ` out of
@@ -112,17 +113,19 @@ section FiniteDimensional
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-  [ContinuousSMul 𝕜 E] [T2Space E] [FiniteDimensional 𝕜 E]
+  [ContinuousSMul 𝕜 E] [T2Space E]
   [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
   [ContinuousSMul 𝕜 F]
 
-/-- A continuous linear injection of a space `F` into a finite-dimensional space `E` of strictly
-larger dimension has a continuous left inverse and a nonzero continuous covector annihilating
-its range. -/
+/-- A continuous linear injection of a topological vector space `F` into a Hausdorff topological
+vector space `E` of strictly larger `finrank` over a complete nontrivially normed field `𝕜` has a
+continuous left inverse and a nonzero continuous covector annihilating its range. The space `E` is
+finite-dimensional, since its `finrank` is positive. -/
 theorem exists_leftInverse_ne_zero_comp_eq_zero (A : F →L[𝕜] E)
     (hA : Function.Injective A) (h : Module.finrank 𝕜 F < Module.finrank 𝕜 E) :
     ∃ (P : E →L[𝕜] F) (a : E →L[𝕜] 𝕜),
       Function.LeftInverse P A ∧ a ≠ 0 ∧ a ∘L A = 0 := by
+  have : FiniteDimensional 𝕜 E := Module.finite_of_finrank_pos (Nat.zero_lt_of_lt h)
   obtain ⟨P, hP⟩ := ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional hA
   have hlt := Submodule.lt_top_of_finrank_lt_finrank
     (s := LinearMap.range A.toLinearMap) (by rwa [LinearMap.finrank_range_of_inj hA])

@@ -50,6 +50,8 @@ the orbit under `Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : 
   explicit witness list `ws : List G`.
 * `MulAction.orbit_eq_of_eq_top`: a subgroup equal to `⊤` has the same orbits as the ambient
   group.
+* `MulAction.exists_mem_smul_eq_iff_orbit_eq`: an element of a subgroup `H` carries `a` to `b`
+  iff `a` and `b` have the same `H`-orbit.
 * `MulAction.orbit_submonoid_mono`, `MulAction.orbit_subgroup_mono`: orbits grow with the
   acting submonoid or subgroup.
 * `MulAction.orbit_subgroupOf`: the orbit under `H.subgroupOf K` is the orbit under `H ⊓ K`.
@@ -59,6 +61,7 @@ the orbit under `Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : 
   simultaneous conjugation of the acting element and translation of the basepoint.
 * `MulAction.orbit_iterateMulAct`: the orbit under `IterateMulAct f` is the forward orbit of `f`.
 * `MulAction.mem_orbit_zpowers_iff`: membership in the orbit under `Subgroup.zpowers g`.
+* `MulAction.instFiniteOrbit`: every orbit of a finite acting type is finite.
 -/
 
 public section
@@ -121,6 +124,15 @@ theorem orbit_eq_of_eq_top {G α : Type*} [Group G] [MulAction G α] {H : Subgro
     (hH : H = ⊤) (a : α) : orbit H a = orbit G a :=
   Set.Subset.antisymm (orbit_subgroup_subset H a) fun _ ⟨g, hg⟩ ↦
     ⟨⟨g, hH ▸ Subgroup.mem_top g⟩, hg⟩
+
+/-- Some element of a subgroup `H` carries `a` to `b` if and only if `a` and `b` have the same
+`H`-orbit. -/
+@[to_additive /-- Some element of an additive subgroup `H` carries `a` to `b` if and only if `a`
+and `b` have the same `H`-orbit. -/]
+theorem exists_mem_smul_eq_iff_orbit_eq {G α : Type*} [Group G] [MulAction G α] {H : Subgroup G}
+    {a b : α} : (∃ g ∈ H, g • a = b) ↔ orbit H a = orbit H b := by
+  rw [orbit_eq_iff, mem_orbit_symm, mem_orbit_iff, Subtype.exists]
+  simp only [exists_prop, Subgroup.mk_smul]
 
 /-- The orbit of a point under a submonoid lies in its orbit under any larger submonoid. -/
 @[to_additive /-- The orbit of a point under an additive submonoid lies in its orbit under any
@@ -186,5 +198,13 @@ points `n • g +ᵥ x`, `n : ℤ`. -/]
 theorem mem_orbit_zpowers_iff {G α : Type*} [Group G] [MulAction G α] {g : G} {x y : α} :
     y ∈ orbit (Subgroup.zpowers g) x ↔ ∃ n : ℤ, g ^ n • x = y := by
   simp only [mem_orbit_iff, Subgroup.exists_zpowers, Subgroup.smul_def]
+
+/-- Every orbit of a finite acting type is finite. Low priority so `Subtype.finite` is tried first
+when the ambient type `α` is already finite. -/
+@[to_additive /-- Every additive orbit of a finite acting type is finite. Low priority so
+`Subtype.finite` is tried first when the ambient type `α` is already finite. -/]
+instance (priority := low) instFiniteOrbit {M α : Type*} [SMul M α] [Finite M] (a : α) :
+    Finite (orbit M a) :=
+  (Set.finite_range fun m : M ↦ m • a).to_subtype
 
 end MulAction

@@ -35,6 +35,8 @@ finite comodules of `H` and a monoidal isomorphism between the fibre functor and
 
 * `TauCeti.Tannaka.fiberFunctorTensorAutEquiv`: the isomorphism of groups for one value algebra.
 * `TauCeti.Tannaka.fiberFunctorTensorAutFunctorIso`: the isomorphism of group functors.
+* `TauCeti.Tannaka.extendScalarsAlgebraMapIso_conj_fiberFunctorTensorAutEquiv_symm_apply`: the
+  components of the automorphism of the fibre functor attached to a point of a Hopf algebra.
 * `TauCeti.Tannaka.pointsFunctorIsoFiberFunctorTensorAutFunctor`: the functor of points of a
   commutative Hopf algebra over a field is the tensor-automorphism functor of its fibre functor.
 
@@ -192,6 +194,31 @@ theorem fiberFunctorTensorAutFunctorIso_inv_app (A : CommAlgCat.{u} R) :
   (rfl)
 
 end Bialgebra
+
+section HopfAlgebra
+
+variable (R : Type u) [CommRing R]
+variable (H : Type v) [Semiring H] [HopfAlgebra R H]
+variable (A : Type u) [CommRing A] [Algebra R A]
+
+/-- The component at a finite comodule `M` of the monoidal automorphism of the fibre functor
+attached to a point `g`, read on `A ⊗ M` through `ModuleCat.extendScalarsAlgebraMapIso`, is the
+action `Comodule.endOfPoint` of `g`. -/
+theorem extendScalarsAlgebraMapIso_conj_fiberFunctorTensorAutEquiv_symm_apply
+    (g : WithConv (H →ₐ[R] A)) (M : FGComoduleCat.{u, v, u} R H) (z : A ⊗[R] M) :
+    (ModuleCat.extendScalarsAlgebraMapIso ((FGComoduleCat.moduleFiberFunctor R H).obj M)).hom.hom
+        ((((fiberFunctorTensorAutEquiv R H A).symm
+            (fgPointTensorIso R H A g)).asIso.hom.hom.app M).hom
+          ((ModuleCat.extendScalarsAlgebraMapIso
+            ((FGComoduleCat.moduleFiberFunctor R H).obj M)).inv.hom z)) =
+      Comodule.endOfPoint M g.ofConv z := by
+  have h := scalarExtensionComponent_fiberFunctorTensorAutEquiv R H A
+    ((fiberFunctorTensorAutEquiv R H A).symm (fgPointTensorIso R H A g)) M
+  rw [MulEquiv.apply_symm_apply, scalarExtensionComponent_fgPointTensorIso,
+    Comodule.pointsAction_toLinearMap, FGComoduleCat.scalarExtensionForgetEquiv_def] at h
+  exact (LinearMap.congr_fun h z).symm
+
+end HopfAlgebra
 
 section Reconstruction
 
