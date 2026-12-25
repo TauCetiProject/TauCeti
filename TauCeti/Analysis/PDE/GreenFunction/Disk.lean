@@ -340,8 +340,10 @@ theorem contDiffOn_planarGreenCorrectorDisk (c : ℂ) (R : ℝ) {k : WithTop ℕ
   have hn := congrArg norm (sub_eq_zero.1 h)
   rw [norm_one, norm_mul, Complex.norm_conj, norm_smul, norm_smul, norm_inv, Real.norm_eq_abs] at hn
   have hR : |R| ≠ 0 := fun h0 ↦ by simp [h0] at hn
-  field_simp at hn
-  rw [← hn, sq_abs]
+  have h2 : ‖p.1 - c‖ * ‖p.2 - c‖ = |R| ^ 2 := by
+    field_simp at hn
+    linarith
+  rw [h2, sq_abs]
 
 /-- The corrector of the Green kernel of a disk is jointly measurable. -/
 @[fun_prop]
