@@ -87,6 +87,9 @@ lemma heartFunctorCompιIso_inv_app [T.TExact t₁ t₂] (X : t₁.heart.FullSub
     (T.heartFunctorCompιIso t₁ t₂).inv.app X = t₂.toHomologyZero (T.obj X.obj) := by
   have := T.isLE_obj t₁ t₂ X.obj 0
   have := T.isGE_obj t₁ t₂ X.obj 0
+  -- By definition, the component of `heartFunctorCompιIso` (a whiskering of
+  -- `heartιCompHomologyZeroIso`) at `X` is the `hom` of the component of
+  -- `heartιCompHomologyZeroIso` at the lifted object `⟨T.obj X.obj, _⟩` of the heart of `t₂`.
   exact t₂.heartιCompHomologyZeroIso_inv_app_hom
     ⟨T.obj X.obj, (t₂.mem_heart_iff _).2 ⟨inferInstance, inferInstance⟩⟩
 
@@ -136,6 +139,8 @@ instance preservesFiniteColimits_heartFunctor [CategoryTheory.IsTriangulated C] 
   let := t₁.hasHeartFullSubcategory
   obtain ⟨δ, hδ⟩ := t₁.exists_distTriang_of_shortExact hS
   have hT := T.map_distinguished _ hδ
+  -- `t₁.ιHeart` is `t₁.heart.ι` by definition for `hasHeartFullSubcategory`, so applying `H⁰` to
+  -- the short complex of the image triangle gives `S.map (T.heartFunctor t₁ t₂)` by definition.
   exact ⟨t₂.homologyZero.map_distinguished_exact _ hT,
     t₂.epi_homologyZero_map_mor₂_of_isLE _ hT (T.isLE_obj t₁ t₂ S.X₁.obj 0)⟩
 
@@ -190,6 +195,8 @@ instance preservesFiniteLimits_heartFunctor [CategoryTheory.IsTriangulated C]
   let := t₁.hasHeartFullSubcategory
   obtain ⟨δ, hδ⟩ := t₁.exists_distTriang_of_shortExact hS
   have hT := T.map_distinguished _ hδ
+  -- `t₁.ιHeart` is `t₁.heart.ι` by definition for `hasHeartFullSubcategory`, so applying `H⁰` to
+  -- the short complex of the image triangle gives `S.map (T.heartFunctor t₁ t₂)` by definition.
   exact ⟨t₂.homologyZero.map_distinguished_exact _ hT,
     t₂.mono_homologyZero_map_mor₁_of_isGE _ hT (T.isGE_obj t₁ t₂ S.X₃.obj 0)⟩
 
