@@ -32,6 +32,8 @@ the morphism of `Δ` is `r ↦ f (j + r)` (`TauCeti.ParacyclicCategory.simplexPa
   `(k, φ) ↦ τ_m ^ k ≫ φ`.
 * `TauCeti.CyclicCategory.existsUnique_factorization`: every morphism of `Λ` is uniquely a cyclic
   automorphism followed by a morphism of `Δ`.
+* `TauCeti.CyclicCategory.hom_induction`: a property of morphisms of `Λ` holds for all of them if
+  it holds on `Δ` and is stable under precomposition with the cyclic operators.
 
 ## References
 
@@ -333,6 +335,21 @@ lemma homEquiv_toCyclic_map (f : ParacyclicCategory.mk m ⟶ ParacyclicCategory.
 lemma existsUnique_factorization (f : mk m ⟶ mk n) :
     ∃! p : ZMod (m + 1) × (⦋m⦌ ⟶ ⦋n⦌), τZModPow m p.1 ≫ ofSimplex p.2 = f :=
   (homEquiv m n).symm.bijective.existsUnique f
+
+/-- **Induction on the morphisms of `Λ`.** A property of morphisms `[m] ⟶ [n]` of `Λ` holds for
+all of them if it holds for the morphisms of `Δ` and is stable under precomposition with the cyclic
+operator `τ_m`. -/
+@[elab_as_elim]
+lemma hom_induction {motive : (mk m ⟶ mk n) → Prop}
+    (ofSimplex : ∀ φ : ⦋m⦌ ⟶ ⦋n⦌, motive (ofSimplex φ))
+    (τ_comp : ∀ f : mk m ⟶ mk n, motive f → motive (τ m ≫ f)) (f : mk m ⟶ mk n) : motive f := by
+  obtain ⟨⟨k, φ⟩, rfl⟩ := (homEquiv m n).symm.surjective f
+  rw [homEquiv_symm_apply, ← ZMod.natCast_zmod_val k, τZModPow_natCast]
+  induction k.val with
+  | zero => simpa only [pow_zero, End.one_asHom, Category.id_comp] using ofSimplex φ
+  | succ l ih =>
+    rw [pow_succ, End.mul_asHom, Category.assoc]
+    exact τ_comp _ ih
 
 end CyclicCategory
 
