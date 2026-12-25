@@ -13,10 +13,11 @@ public import TauCeti.Analysis.RCLike.Basic
 /-!
 # Exponential growth of Serre iterates
 
-Uniform exponential bounds at imaginary infinity are preserved by normalized and Serre
- derivatives and by changing-weight Serre iteration.
+For holomorphic upper-half-plane functions, uniform exponential bounds at imaginary infinity
+are preserved by normalized and Serre derivatives and by changing-weight Serre iteration.
 
-This work was aided by Muse Spark and Codex.
+The estimates retain every real rate, including decay, and supply growth bounds for the
+modular Wronskian at the cusp.
 -/
 
 public noncomputable section

@@ -30,68 +30,40 @@ open scoped BigOperators Manifold MatrixGroups ModularForm Topology
 
 namespace TauCeti.GlobalWronskianValence
 
-/-- The determinant of the actual Serre jets has finite exponential growth.  Its rate is
-constructed from the supplied component rates; no growth condition on the determinant is an
-extra hypothesis.
-The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
-fundamental strip. -/
-theorem exists_isBigO_modularWronskian_exp {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ)
-    (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
-    (C : Fin r → ℝ)
+/-- The actual Serre-jet determinant preserves the sum of the original component rates,
+including exponential decay. No determinant-growth premise is needed. -/
+theorem isBigO_modularWronskian_exp {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ)
+    (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i)) (C : Fin r → ℝ)
     (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
       fun z => Real.exp (C i * z.im)) :
-    ∃ D : ℝ, 0 ≤ D ∧ modularWronskian k F =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (D * z.im) := by
+    modularWronskian k F =O[UpperHalfPlane.atImInfty]
+      fun z => Real.exp ((∑ i, C i) * z.im) := by
   classical
-  let Cplus : Fin r → ℝ := fun i => max (C i) 0
-  have hCplus (i : Fin r) : 0 ≤ Cplus i := by
-    exact le_max_right _ _
-  have hgrowthplus (i : Fin r) : F i =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (Cplus i * z.im) :=
-    TauCeti.UpperHalfPlane.isBigO_exp_mul_im_of_le (le_max_left _ _) (hgrowth i)
-  let rate : Equiv.Perm (Fin r) → ℝ := fun σ =>
-    ∑ i : Fin r, Cplus (σ i)
-  let D : ℝ := ∑ σ : Equiv.Perm (Fin r), rate σ
-  have hrate (σ : Equiv.Perm (Fin r)) : 0 ≤ rate σ := by
-    exact Finset.sum_nonneg fun i _ => hCplus (σ i)
-  have hD : 0 ≤ D := Finset.sum_nonneg fun σ _ => hrate σ
-  refine ⟨D, hD, ?_⟩
   let T : Equiv.Perm (Fin r) → ℍ → ℂ := fun σ z =>
     ((Equiv.Perm.sign σ : ℤ) : ℂ) * ∏ i, serreIter k i.val (F (σ i)) z
   have hterm (σ : Equiv.Perm (Fin r)) :
-      T σ =O[UpperHalfPlane.atImInfty] fun z => Real.exp (D * z.im) := by
+      T σ =O[UpperHalfPlane.atImInfty] fun z => Real.exp ((∑ i, C i) * z.im) := by
     have hp : (fun z => ∏ i : Fin r, serreIter k i.val (F (σ i)) z) =O[
-        UpperHalfPlane.atImInfty] fun z => Real.exp (rate σ * z.im) := by
-      simpa only [rate, ← Real.exp_sum, ← Finset.sum_mul, Finset.prod_apply] using
+        UpperHalfPlane.atImInfty] fun z => Real.exp ((∑ i, C (σ i)) * z.im) := by
+      simpa only [← Real.exp_sum, ← Finset.sum_mul, Finset.prod_apply] using
         Asymptotics.IsBigO.finsetProd
           (fun (i : Fin r) (_ : i ∈ Finset.univ) =>
-            serreIter_isBigO_exp k i.val (hF (σ i))
-              (hgrowthplus (σ i)))
-    have hσ : T σ =O[UpperHalfPlane.atImInfty]
-        fun z => Real.exp (rate σ * z.im) := by
-      simpa [T] using hp.const_mul_left (((Equiv.Perm.sign σ : ℤ) : ℂ))
-    have hle : rate σ ≤ D := by
-      exact Finset.single_le_sum (fun τ _ => hrate τ) (Finset.mem_univ σ)
-    exact TauCeti.UpperHalfPlane.isBigO_exp_mul_im_of_le hle hσ
+            serreIter_isBigO_exp k i.val (hF (σ i)) (hgrowth (σ i)))
+    rw [Equiv.sum_comp σ C] at hp
+    simpa [T] using hp.const_mul_left (((Equiv.Perm.sign σ : ℤ) : ℂ))
   have hsum := Asymptotics.IsBigO.fun_sum (s := Finset.univ) (fun σ _ => hterm σ)
   apply hsum.congr_left
   intro z
   simp [modularWronskian_apply, T, Matrix.det_apply']
 
-/-- The character-killing twelfth power retains finite exponential growth, still derived solely
-from the original component bounds.
-The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
-fundamental strip. -/
-theorem exists_isBigO_modularWronskian_pow_twelve_exp {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ)
-    (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
-    (C : Fin r → ℝ)
+/-- The character-killing twelfth power preserves twelve times the sum of the component rates. -/
+theorem isBigO_modularWronskian_pow_twelve_exp {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ)
+    (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i)) (C : Fin r → ℝ)
     (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
       fun z => Real.exp (C i * z.im)) :
-    ∃ D : ℝ, 0 ≤ D ∧ (fun z => modularWronskian k F z ^ 12) =O[UpperHalfPlane.atImInfty]
-      fun z => Real.exp (D * z.im) := by
-  obtain ⟨D, hD, hW⟩ := exists_isBigO_modularWronskian_exp k F hF C hgrowth
-  refine ⟨12 * D, mul_nonneg (by norm_num) hD, ?_⟩
-  have hpow := hW.pow 12
+    (fun z => modularWronskian k F z ^ 12) =O[UpperHalfPlane.atImInfty]
+      fun z => Real.exp ((12 * ∑ i, C i) * z.im) := by
+  have hpow := (isBigO_modularWronskian_exp k F hF C hgrowth).pow 12
   simpa only [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_assoc] using hpow
 
 /-- The twelfth power of the actual Wronskian is a scalar weak form.  Its slash invariance comes
@@ -109,14 +81,14 @@ theorem isWeakForm_modularWronskian_pow_twelve {r : ℕ} (k : ℤ)
     (C : Fin r → ℝ)
     (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
       fun z => Real.exp (C i * z.im)) :
-    IsWeakForm (⊤ : Subgroup SL(2, ℤ)) (12 * totalWeight r k)
+    IsWeakForm (⊤ : Subgroup SL(2, ℤ)) (12 * modularWronskianWeight r k)
       (fun z => modularWronskian k F z ^ 12) := by
-  obtain ⟨D, _, hW⟩ := exists_isBigO_modularWronskian_pow_twelve_exp k F hF C hgrowth
+  have hW := isBigO_modularWronskian_pow_twelve_exp k F hF C hgrowth
   rw [← Pi.pow_def]
   refine
     { mdifferentiable := (mdifferentiable_modularWronskian hF k).pow 12
       slash_eq := fun γ _ => ?_
-      exists_isBigO_exp := fun γ => ⟨D, ?_⟩ }
+      exists_isBigO_exp := fun γ => ⟨12 * ∑ i, C i, ?_⟩ }
   · exact wronskian_pow_twelve_slash k ρ F hF hρ γ
   · rw [wronskian_pow_twelve_slash k ρ F hF hρ γ]
     rw [← Pi.pow_def] at hW
@@ -156,7 +128,7 @@ theorem meromorphicAt_wronskian_cusp_twelve {r : ℕ} (k : ℤ)
     (hgrowth : ∀ i, F i =O[UpperHalfPlane.atImInfty]
       fun z => Real.exp (C i * z.im)) :
     MeromorphicAt (cuspFunction 12 (modularWronskian k F)) 0 := by
-  obtain ⟨D, _, hW⟩ := exists_isBigO_modularWronskian_exp k F hF C hgrowth
+  have hW := isBigO_modularWronskian_exp k F hF C hgrowth
   exact UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp (by norm_num)
     (periodic_modularWronskian_comp_ofComplex k ρ F hF hρ)
     (.of_forall fun z => mdifferentiable_modularWronskian hF k z) hW
@@ -169,7 +141,7 @@ def wronskianCuspOrder {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ) : ℤ :=
   (meromorphicOrderAt (cuspFunction 1 fun z => modularWronskian k F z ^ 12) 0).untop₀
 
 /-- The supported cross-module expansion of the actual Wronskian cusp order. -/
-theorem wronskianCuspOrder_eq {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ) :
+theorem wronskianCuspOrder_def {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ) :
     wronskianCuspOrder k F =
       (meromorphicOrderAt (cuspFunction 1 fun z => modularWronskian k F z ^ 12) 0).untop₀ := by
   unfold wronskianCuspOrder
@@ -245,7 +217,7 @@ def wronskianCuspMass {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ) : ℚ :=
   (wronskianCuspOrder k F : ℚ) / 12
 
 /-- The supported cross-module expansion of the normalized actual Wronskian cusp mass. -/
-theorem wronskianCuspMass_eq {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ) :
+theorem wronskianCuspMass_def {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ) :
     wronskianCuspMass k F = (wronskianCuspOrder k F : ℚ) / 12 := by
   unfold wronskianCuspMass
   rfl
@@ -309,7 +281,7 @@ theorem wronskian_pow_twelve_ne_zero {r : ℕ} (k : ℤ) (F : Fin r → ℍ → 
 that premise is used by the existence theorem to supply sufficiently large clearing exponents. -/
 structure WronskianClearingData {r : ℕ} (k : ℤ) (F : Fin r → ℍ → ℂ) (m : ℕ) where
   /-- The native modular form representing `W¹²Δᵐ`. -/
-  form : ModularForm 𝒮ℒ (12 * totalWeight r k + 12 * m)
+  form : ModularForm 𝒮ℒ (12 * modularWronskianWeight r k + 12 * m)
   /-- Its equality with the actual determinant construction. -/
   coe_form : ⇑form = (fun z => modularWronskian k F z ^ 12) * ModularForm.discriminant ^ m
 
@@ -348,7 +320,7 @@ theorem WronskianClearingData.form_ne_zero {r : ℕ} {k : ℤ} {F : Fin r → �
 theorem WronskianClearingData.meromorphicAt_cuspFunction {r : ℕ} {k : ℤ}
     {F : Fin r → ℍ → ℂ} {m : ℕ} (d : WronskianClearingData k F m) :
     MeromorphicAt (cuspFunction 1 fun z => modularWronskian k F z ^ 12) 0 := by
-  have hw : IsWeakForm (⊤ : Subgroup SL(2, ℤ)) (12 * totalWeight r k)
+  have hw : IsWeakForm (⊤ : Subgroup SL(2, ℤ)) (12 * modularWronskianWeight r k)
       (fun z => modularWronskian k F z ^ 12) := by
     apply isWeakForm_iff_exists_modularForm_coe_eq_mul_discriminant_pow.mpr
     rw [Subgroup.map_top]
@@ -445,22 +417,23 @@ theorem WronskianClearingData.qExpansionOrderAtCusp_sub_exponent_eq {r : ℕ} {k
 /-- Under the explicit totalized-order convention, the empty determinant has zero cusp mass. -/
 @[simp] theorem rankZero_cuspMass (k : ℤ) (F : Fin 0 → ℍ → ℂ) :
     wronskianCuspMass k F = 0 := by
-  rw [wronskianCuspMass_eq]
-  rw [wronskianCuspOrder_eq]
+  rw [wronskianCuspMass_def]
+  rw [wronskianCuspOrder_def]
   rw [modularWronskian_fin_zero]
   simp [meromorphicOrderAt_const]
 
-/-- An analytic rank-one family with cusp order zero has zero normalized cusp mass. -/
-theorem rankOne_cuspMass_eq_zero (k : ℤ) (f : ℍ → ℂ)
-    (hf : AnalyticAt ℂ (cuspFunction 1 f) 0) (horder : qExpansionOrderAtCusp 1 f = 0) :
-    wronskianCuspMass k (fun _ : Fin 1 => f) = 0 := by
+/-- An analytic rank-one family has normalized cusp mass equal to its original cusp order. -/
+theorem rankOne_cuspMass (k : ℤ) (f : ℍ → ℂ)
+    (hf : AnalyticAt ℂ (cuspFunction 1 f) 0) :
+    wronskianCuspMass k (fun _ : Fin 1 => f) = (qExpansionOrderAtCusp 1 f : ℚ) := by
   have hpow : AnalyticAt ℂ (cuspFunction 1 (f ^ 12)) 0 := by
     rw [UpperHalfPlane.cuspFunction_pow hf.continuousAt]
     exact hf.pow 12
-  rw [wronskianCuspMass_eq, wronskianCuspOrder_eq, modularWronskian_fin_one]
+  rw [wronskianCuspMass_def, wronskianCuspOrder_def, modularWronskian_fin_one]
   rw [← Pi.pow_def f 12]
   rw [← qExpansionOrderAtCusp_eq_meromorphicOrderAt_untop₀ hpow,
-    qExpansionOrderAtCusp_pow 12 hf, horder]
-  norm_num
+    qExpansionOrderAtCusp_pow 12 hf]
+  push_cast
+  ring
 
 end TauCeti.GlobalWronskianValence

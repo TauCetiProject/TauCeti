@@ -15,10 +15,7 @@ cusp-germ definitions.  In rank one the determinant is the original function, so
 level-one valence formula gives interior masses `1/3` for `E₄` and `1/2` for `E₆`.  The weak form
 `Δ⁻¹` checks negative weight and a genuine cusp pole.
 
-The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
-fundamental strip. For covariant linearly independent families this restricts the result to families
-with semisimple translation and unit-circle eigenvalues; arbitrary logarithmic and nonunitary
-translation families are not claimed. -/
+These rank-one endpoints require no separate component-growth hypothesis. -/
 
 public noncomputable section
 
@@ -28,8 +25,8 @@ open scoped BigOperators Manifold MatrixGroups Modular ModularForm Topology
 namespace TauCeti.GlobalWronskianValence
 
 example (k : ℤ) (F : Fin 0 → ℍ → ℂ) :
-    modularWronskian k F = 1 ∧ totalWeight 0 k = 0 := by
-  exact ⟨modularWronskian_fin_zero k F, by simp [totalWeight_def]⟩
+    modularWronskian k F = 1 ∧ modularWronskianWeight 0 k = 0 := by
+  exact ⟨modularWronskian_fin_zero k F, by simp [modularWronskianWeight_def]⟩
 
 example :
     modularWronskian 4 (fun _ : Fin 1 => (ModularForm.E₄ : ℍ → ℂ)) = ModularForm.E₄ := by
@@ -40,8 +37,8 @@ example :
   simp
 
 /-- Every even Eisenstein series of weight at least three supplies a covariance witness
-and weighted interior mass `k/12` for its rank-one Wronskian family. -/
-theorem rankOne_E_weightedInteriorMass {k : ℕ} (hk : 3 ≤ k) (hkEven : Even k) :
+and interior mass `k/12` for its rank-one Wronskian family. -/
+theorem rankOne_E_wronskianInteriorMass {k : ℕ} (hk : 3 ≤ k) (hkEven : Even k) :
     ∃ hρ : ∀ γ i, ((fun _ : Fin 1 => (ModularForm.E hk : ℍ → ℂ)) i) ∣[(k : ℤ)] γ =
         fun τ => ∑ j, ((1 : SL(2, ℤ) →* GL (Fin 1) ℂ) γ :
           Matrix (Fin 1) (Fin 1) ℂ) i j * ModularForm.E hk τ,
@@ -49,31 +46,32 @@ theorem rankOne_E_weightedInteriorMass {k : ℕ} (hk : 3 ≤ k) (hkEven : Even k
         (fun _ => (ModularForm.E hk).holo') hρ = (k : ℚ) / 12 := by
   have hfne : (ModularForm.E hk : ℍ → ℂ) ≠ 0 := by
     simpa only [ne_eq, FunLike.coe_zero_iff] using EisensteinSeries.E_ne_zero hk hkEven
-  exact (ModularForm.E hk).rankOne_wronskianInteriorMass hfne
-    (ModularForm.qExpansionOrderAtCusp_E hk hkEven)
+  simpa only [ModularForm.qExpansionOrderAtCusp_E hk hkEven, Int.cast_zero, sub_zero,
+    Int.cast_natCast] using
+    (ModularForm.E hk).rankOne_wronskianInteriorMass hfne
 
-/-- The rank-one `E₄` family has covariance and weighted interior mass `1/3`. -/
-theorem rankOne_E₄_weightedInteriorMass :
+/-- The rank-one `E₄` family has covariance and interior mass `1/3`. -/
+theorem rankOne_E₄_wronskianInteriorMass :
     ∃ hρ : ∀ γ i, ((fun _ : Fin 1 => (ModularForm.E₄ : ℍ → ℂ)) i) ∣[(4 : ℤ)] γ =
         fun τ => ∑ j, ((1 : SL(2, ℤ) →* GL (Fin 1) ℂ) γ :
           Matrix (Fin 1) (Fin 1) ℂ) i j * ModularForm.E₄ τ,
       wronskianInteriorMass 4 1 (fun _ : Fin 1 => (ModularForm.E₄ : ℍ → ℂ))
         (fun _ => ModularForm.E₄.holo') hρ = 1 / 3 := by
   obtain ⟨hρ, hmass⟩ :=
-    rankOne_E_weightedInteriorMass (k := 4) (by norm_num) (by norm_num)
+    rankOne_E_wronskianInteriorMass (k := 4) (by norm_num) (by norm_num)
   refine ⟨hρ, ?_⟩
   norm_num only [Nat.cast_ofNat] at hmass ⊢
   exact hmass
 
-/-- The rank-one `E₆` family has covariance and weighted interior mass `1/2`. -/
-theorem rankOne_E₆_weightedInteriorMass :
+/-- The rank-one `E₆` family has covariance and interior mass `1/2`. -/
+theorem rankOne_E₆_wronskianInteriorMass :
     ∃ hρ : ∀ γ i, ((fun _ : Fin 1 => (ModularForm.E₆ : ℍ → ℂ)) i) ∣[(6 : ℤ)] γ =
         fun τ => ∑ j, ((1 : SL(2, ℤ) →* GL (Fin 1) ℂ) γ :
           Matrix (Fin 1) (Fin 1) ℂ) i j * ModularForm.E₆ τ,
       wronskianInteriorMass 6 1 (fun _ : Fin 1 => (ModularForm.E₆ : ℍ → ℂ))
         (fun _ => ModularForm.E₆.holo') hρ = 1 / 2 := by
   obtain ⟨hρ, hmass⟩ :=
-    rankOne_E_weightedInteriorMass (k := 6) (by norm_num) (by norm_num)
+    rankOne_E_wronskianInteriorMass (k := 6) (by norm_num) (by norm_num)
   refine ⟨hρ, ?_⟩
   norm_num only [Nat.cast_ofNat] at hmass ⊢
   exact hmass
@@ -82,8 +80,8 @@ theorem rankOne_E₆_weightedInteriorMass :
 theorem rankOne_invDiscriminant_cuspMass :
     wronskianCuspMass (-12)
       (fun _ : Fin 1 => (ModularForm.discriminant⁻¹ : ℍ → ℂ)) = -1 := by
-  rw [wronskianCuspMass_eq]
-  rw [wronskianCuspOrder_eq]
+  rw [wronskianCuspMass_def]
+  rw [wronskianCuspOrder_def]
   rw [modularWronskian_fin_one]
   simp only [Pi.inv_apply]
   have heq : (fun z => (ModularForm.discriminant z)⁻¹ ^ (12 : ℕ)) =

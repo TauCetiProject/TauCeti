@@ -10,11 +10,14 @@ public import TauCeti.NumberTheory.Modular.Representation.Determinant
 public import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
 /-!
-# The determinant character of an actual modular representation
+# Character killing and periodicity of the modular Wronskian
 
-The determinant multiplier is obtained from the supplied representation itself.  The native
-abelianization of `SL₂(ℤ)` then kills it after the twelfth power; no finite-image or separately
-supplied character-order hypothesis is used.
+For a holomorphic family transforming through a representation of `SL₂(ℤ)`, the twelfth
+power of the actual modular Wronskian is slash-invariant of weight
+`12 * modularWronskianWeight r k`, and the Wronskian itself has period twelve.
+These identities feed the weak-form and cusp-order constructions. The determinant-character
+bound comes from `TauCeti.NumberTheory.Modular.Representation.Determinant`, using the
+native abelianization of `SL₂(ℤ)` without a finite-image or separate character-order hypothesis.
 -/
 
 public noncomputable section
@@ -31,9 +34,10 @@ theorem wronskian_pow_twelve_slash {r : ℕ} (k : ℤ)
     (hρ : ∀ γ i, (F i) ∣[k] γ =
       fun τ => ∑ j, (ρ γ : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)
     (γ : SL(2, ℤ)) :
-    (modularWronskian k F ^ 12) ∣[12 * totalWeight r k] γ = modularWronskian k F ^ 12 := by
+    (modularWronskian k F ^ 12) ∣[12 * modularWronskianWeight r k] γ =
+      modularWronskian k F ^ 12 := by
   -- The power-slash API uses a natural exponent and its integral weight multiplier.
-  change (modularWronskian k F ^ (12 : ℕ)) ∣[((12 : ℕ) : ℤ) * totalWeight r k] γ = _
+  change (modularWronskian k F ^ (12 : ℕ)) ∣[((12 : ℕ) : ℤ) * modularWronskianWeight r k] γ = _
   rw [ModularForm.pow_slash_SL2]
   rw [modularWronskian_slash_sum_mul hF (hρ γ)]
   funext τ
