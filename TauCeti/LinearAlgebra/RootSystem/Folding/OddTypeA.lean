@@ -9,9 +9,8 @@ public import TauCeti.LinearAlgebra.RootSystem.DynkinType
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Orthogonal
 import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.SimplyLaced
+import TauCeti.LinearAlgebra.RootSystem.FiniteType.NumberOfRoots
 import TauCeti.LinearAlgebra.RootSystem.Folding.Reversal
-import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.NonSimplyLaced
 
 /-!
 # Folding the odd type-A chain by reversal
@@ -32,8 +31,8 @@ pair `{n - 1, n + 1}` to the middle node: `⟨α_{n-1} + α_{n+1}, αₙ^∨⟩ 
 off-diagonal entries `-2` and `-1`, and in general the fold has `2 (n + 1)²` distinct orbit sums.
 
 The Cartan and counting theorems apply to any realization, in particular the general fold
-`RootPairing.orbitSumRealization` over a linearly ordered field. The count uses the pinned type-B
-datum via `RootPairing.Base.indexEquivOfCartanMatrixEq`.
+`RootPairing.orbitSumRealization` over a linearly ordered field. The count is that of any
+pairing of type `Bₙ₊₁`, `RootPairing.natCard_eq_of_hasCartanType_B`.
 
 ## Main results
 
@@ -188,22 +187,16 @@ include he hrev in
 For `n = 0` this is the trivial fold of `A₁`, whose matrix is that of `B₁` by
 `CartanMatrix.B_one`. -/
 theorem hasCartanType_B_of_oddTypeA :
-    HasCartanType F.pairing F.base (.B (n + 1)) := by
-  let f := F.oddTypeASupportEquiv hrev
-  refine (hasCartanType_iff _ _).mpr ⟨f.symm, fun i j ↦ ?_⟩
-  have h := F.cartanMatrix_oddTypeASupportEquiv hrev he (f.symm i) (f.symm j)
-  rw [f.apply_symm_apply, f.apply_symm_apply] at h
-  rw [DynkinType.cartanMatrix_B]
-  exact h
+    HasCartanType F.pairing F.base (.B (n + 1)) :=
+  hasCartanType_of_cartanMatrix_eq (F.oddTypeASupportEquiv hrev) fun i j ↦ by
+    rw [DynkinType.cartanMatrix_B]
+    exact F.cartanMatrix_oddTypeASupportEquiv hrev he i j
 
 include F he hrev in
 /-- There are `2 (n + 1)²` distinct orbit sums; for `A₃` these are the eight roots of `B₂`. -/
 theorem natCard_foldedIndices_of_oddTypeA :
-    Nat.card (P.foldedIndices σ) = 2 * (n + 1) ^ 2 := by
-  obtain ⟨f, hf⟩ := (F.hasCartanType_B_of_oddTypeA hrev he).exists_supportEquiv_cartanMatrix_eq
-    (DynkinType.hasCartanType_typeBSimplyConnectedRootDatum (n + 1))
-  rw [Nat.card_congr (F.base.indexEquivOfCartanMatrixEq
-    (DynkinType.typeBSimplyConnectedBase (n + 1)) f hf), Nat.card_fin]
+    Nat.card (P.foldedIndices σ) = 2 * (n + 1) ^ 2 :=
+  F.pairing.natCard_eq_of_hasCartanType_B F.base (F.hasCartanType_B_of_oddTypeA hrev he)
 
 end OrbitSumRealization
 
