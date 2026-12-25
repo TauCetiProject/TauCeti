@@ -13,7 +13,6 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Adjoint
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
-import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.OfGL.Semisimple
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -50,8 +49,8 @@ Over a field in which `2 ≠ 0`, `ad⁰ ρ` is moreover irreducible when the ima
 and `Uᵀ`, since a nonzero space of trace-zero matrices stable under conjugation by both is
 everything (`TauCeti.eq_ker_traceLinearMap_of_conj_mem`).
 Irreducibility descends from `g ↦ Q f(ρ g) Q⁻¹` to `ρ` along a field embedding `f`
-(`TauCeti.isIrreducible_adZeroRepresentation_of_conj_map`), so `ad⁰ ρ` is irreducible whenever a conjugate of the image of `ρ` over an extension contains `SL(2, 𝔽_p)`, for
-`p` odd.
+(`TauCeti.isIrreducible_adZeroRepresentation_of_conj_map`), so `ad⁰ ρ` is irreducible whenever a
+conjugate of the image of `ρ` over an extension contains `SL(2, 𝔽_p)`, for `p` odd.
 
 ## Main results
 

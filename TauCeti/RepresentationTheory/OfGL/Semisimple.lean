@@ -17,7 +17,6 @@ import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Duality
 import TauCeti.RepresentationTheory.Intertwining.Unipotent
 import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
 import TauCeti.RepresentationTheory.Unipotent.Semisimple
 
@@ -169,38 +168,16 @@ theorem isIrreducible_adZeroRepresentation_of_conj_map {k K : Type*} [Field k] [
   -- `ad⁰ ρ` is nonzero: `n` has two elements, since `ad⁰` over `K` is nonzero.
   have : Nontrivial (LinearMap.ker (traceLinearMap n k k)) :=
     nontrivial_ker_traceLinearMap_iff.2 (nontrivial_ker_traceLinearMap_iff.1 h.nontrivial)
-  refine ⟨fun W ↦ or_iff_not_imp_left.2 fun hW ↦ Subrepresentation.toSubmodule_injective ?_⟩
-  obtain ⟨X, hX, hX0⟩ := W.toSubmodule.ne_bot_iff.1 fun h ↦
-    hW (Subrepresentation.toSubmodule_injective (h.trans Subrepresentation.toSubmodule_bot.symm))
-  rw [Subrepresentation.toSubmodule_top]
-  by_contra hW1
-  -- Otherwise `W` lies in the kernel of a nonzero functional `Y ↦ tr(A Y)`.
-  obtain ⟨l, hl0, hl⟩ := W.toSubmodule.exists_le_ker_of_lt_top (lt_top_iff_ne_top.2 hW1)
-  obtain ⟨l', hl'⟩ := l.exists_extend
-  obtain ⟨A, hA', -⟩ := LinearMap.existsUnique_trace_mul_eq l'
-  have hA (Y : LinearMap.ker (traceLinearMap n k k)) : l Y = trace (A * Y.val) := by
-    rw [← hA', ← hl', LinearMap.comp_apply, Submodule.subtype_apply]
-  -- The orbit of `ψ X`, for `ψ Y = Q f(Y) Q⁻¹`, spans `ad⁰` of `g ↦ Q f(ρ g) Q⁻¹` and is killed by
-  -- `Z ↦ tr(Q f(A) Q⁻¹ Z)`, so `tr(A Y) = 0` for every `Y`.
-  let ψ := adZeroConjMap f Q
-  have hψ (Y) : trace (GeneralLinearGroup.innerAut Q (A.map f) * (ψ Y).val) = f (l Y) := by
-    rw [hA, coe_adZeroConjMap_apply, ← map_mul, ← Matrix.map_mul,
-      GeneralLinearGroup.trace_innerAut_map]
-  have hspan : Submodule.span K (Set.range fun g ↦ adZeroRepresentation
-      ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)) g (ψ X)) ≤
-      LinearMap.ker (traceLinearMap n K K ∘ₗ
-        LinearMap.mulLeft K (GeneralLinearGroup.innerAut Q (A.map f)) ∘ₗ Submodule.subtype _) := by
-    rw [Submodule.span_le]
-    rintro _ ⟨g, rfl⟩
-    simp only [ψ, adZeroRepresentation_conj_map_adZeroConjMap, SetLike.mem_coe, LinearMap.mem_ker,
-      LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.mulLeft_apply, traceLinearMap_apply]
-    rw [hψ, LinearMap.mem_ker.1 (hl (W.apply_mem_toSubmodule g hX)), map_zero]
-  rw [IsIrreducible.span_range_apply_eq_top
-    ((map_ne_zero_iff _ (adZeroConjMap_injective f.injective Q)).2 hX0)] at hspan
-  refine hl0 (LinearMap.ext fun Y ↦ f.injective ?_)
-  rw [← hψ, LinearMap.zero_apply, map_zero]
-  simpa only [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.subtype_apply,
-    LinearMap.mulLeft_apply, traceLinearMap_apply] using hspan (Submodule.mem_top (x := ψ Y))
+  refine IsIrreducible.of_semilinearMap h (adZeroConjMap f Q)
+    (fun g X ↦ (adZeroRepresentation_conj_map_adZeroConjMap ρ f Q g X).symm) fun l ↦ ?_
+  -- A functional on trace-zero matrices is `X ↦ tr(A X)`; it extends to `Z ↦ tr(Q f(A) Q⁻¹ Z)`.
+  obtain ⟨l', rfl⟩ := l.exists_extend
+  obtain ⟨A, hA, -⟩ := LinearMap.existsUnique_trace_mul_eq l'
+  refine ⟨traceLinearMap n K K ∘ₗ LinearMap.mulLeft K (GeneralLinearGroup.innerAut Q (A.map f)) ∘ₗ
+    Submodule.subtype _, fun X ↦ ?_⟩
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.mulLeft_apply,
+    traceLinearMap_apply, coe_adZeroConjMap_apply]
+  rw [← map_mul, ← Matrix.map_mul, GeneralLinearGroup.trace_innerAut_map, hA]
 
 end Irreducible
 
