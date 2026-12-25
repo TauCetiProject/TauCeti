@@ -7,6 +7,8 @@ module
 
 public import TauCeti.FieldTheory.GaloisGroups.Degree
 
+import TauCeti.FieldTheory.GaloisGroups.Orbits
+
 /-!
 # Polynomials with full symmetric Galois group
 
@@ -17,8 +19,10 @@ The predicate is also available as `f.HasFullSymmetricGaloisGroup` by dot notati
 
 The property can be checked in any field where `f` splits, or by checking that the Galois
 group has order `f.natDegree!`. A numbering of the roots gives an explicit group isomorphism
-with the permutations of `Fin f.natDegree`. These interfaces connect reduction criteria
-for Galois groups with realizations of symmetric groups over the rational numbers.
+with the permutations of `Fin f.natDegree`. A polynomial of positive degree with full symmetric
+Galois group is irreducible, since the symmetric group acts transitively on its roots. These
+interfaces connect reduction criteria for Galois groups with realizations of symmetric groups
+over the rational numbers.
 -/
 
 public section
@@ -89,6 +93,18 @@ theorem HasFullSymmetricGaloisGroup.nonempty_mulEquiv (hf : HasFullSymmetricGalo
   obtain ⟨e⟩ := nonempty_rootSet_equiv_fin hf.separable (SplittingField.splits f)
   exact ⟨(MulEquiv.ofBijective (Gal.galActionHom f f.SplittingField)
     ⟨Gal.galActionHom_injective f _, hf.surjective_galActionHom⟩).trans (Equiv.permCongrHom e)⟩
+
+/-- A polynomial of positive degree with full symmetric Galois group is irreducible: the symmetric
+group acts transitively on the roots. -/
+theorem HasFullSymmetricGaloisGroup.irreducible (hf : HasFullSymmetricGaloisGroup f)
+    (hdeg : 0 < f.natDegree) : Irreducible f := by
+  classical
+  refine (TauCeti.isPretransitive_iff_irreducible f.SplittingField hf.separable hdeg).mp
+    ⟨fun x y ↦ ?_⟩
+  obtain ⟨g, hg⟩ := hf.surjective_galActionHom (Equiv.swap x y)
+  -- `Gal.galActionHom` is the permutation representation of the action on the roots, so
+  -- `g • x` is `Gal.galActionHom f _ g x` by definition.
+  exact ⟨g, (DFunLike.congr_fun hg x).trans (Equiv.swap_apply_left x y)⟩
 
 /-- A power of a nonunit polynomial with exponent at least two cannot have full symmetric
 Galois group. -/
