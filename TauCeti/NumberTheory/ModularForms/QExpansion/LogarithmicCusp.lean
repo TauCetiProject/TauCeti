@@ -199,9 +199,7 @@ theorem exists_isBigO_exp_logarithmicCuspGauge_of_isBigO_periodStripRepresentati
   obtain ⟨C, hC⟩ := (Set.finite_range exponent).bddAbove
   have hFC (a : ι) : (fun z ↦ F (periodStripRepresentative w z) a) =O[atImInfty]
       fun z ↦ Real.exp (C * z.im) :=
-    (hexponent a).trans <| IsBigO.of_bound 1 <| Filter.Eventually.of_forall fun z ↦ by
-      simp only [one_mul, Real.norm_eq_abs, Real.abs_exp]
-      exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (hC ⟨a, rfl⟩) z.im_pos.le)
+    TauCeti.UpperHalfPlane.isBigO_exp_mul_im_of_le (hC ⟨a, rfl⟩) (hexponent a)
   let c : ℍ → ℂ := fun z ↦
     -(2 * Real.pi * Complex.I * (periodStripRepresentative w z : ℂ) / w)
   have hc : c =O[atImInfty] fun z ↦ z.im := isBigO_logarithmicCuspGauge_scalar w hw
