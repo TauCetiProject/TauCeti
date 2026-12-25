@@ -157,26 +157,8 @@ theorem eq_quotientMeasure_of_integral_eq [ProperSMul H X] [IsFiniteMeasureOnCom
   have := isFiniteMeasureOnCompacts_orbitUnfold (ν := ν) ρ
   suffices h : ν.orbitUnfold ρ = μ by rw [← h, quotientMeasure_orbitUnfold]
   refine ext_of_integral_eq_on_compactlySupported_nnreal fun f ↦ ?_
-  have hf : Measurable fun x ↦ (f x : ℝ≥0∞) := (map_continuous f).measurable.coe_nnreal_ennreal
-  have h_int : Integrable (fun x ↦ (f x : ℝ)) (ν.orbitUnfold ρ) :=
-    (NNReal.continuous_coe.comp (map_continuous f)).integrable_of_hasCompactSupport
-      (f.hasCompactSupport.comp_left NNReal.coe_zero)
-  have h_fin : ∫⁻ q, ∫⁻ h, (f (h • q.out) : ℝ≥0∞) ∂ν ∂ρ ≠ ∞ := by
-    rw [← lintegral_orbitUnfold ρ hf]
-    simpa only [NNReal.eNorm_eq] using (hasFiniteIntegral_iff_eNorm.1 h_int.2).ne
-  rw [← hρ (fun x ↦ (f x : ℝ)) (NNReal.continuous_coe.comp (map_continuous f))
-    (f.hasCompactSupport.comp_left NNReal.coe_zero)]
-  -- Both sides are the real value of the same iterated lower integral.
-  have h_orbit : ∀ᵐ q ∂ρ, ∫⁻ h, (f (h • q.out) : ℝ≥0∞) ∂ν < ∞ :=
-    ae_lt_top hf.lintegral_smul_out h_fin
-  calc ∫ x, (f x : ℝ) ∂ν.orbitUnfold ρ = (∫⁻ x, (f x : ℝ≥0∞) ∂ν.orbitUnfold ρ).toReal :=
-        integral_toReal hf.aemeasurable (.of_forall fun _ ↦ ENNReal.coe_lt_top)
-    _ = (∫⁻ q, ∫⁻ h, (f (h • q.out) : ℝ≥0∞) ∂ν ∂ρ).toReal := by rw [lintegral_orbitUnfold ρ hf]
-    _ = ∫ q, (∫⁻ h, (f (h • q.out) : ℝ≥0∞) ∂ν).toReal ∂ρ :=
-        (integral_toReal hf.lintegral_smul_out.aemeasurable h_orbit).symm
-    _ = ∫ q, ∫ h, (f (h • q.out) : ℝ) ∂ν ∂ρ := by
-        refine integral_congr_ae (.of_forall fun q ↦ ?_)
-        exact (integral_toReal (hf.comp (measurable_smul_const q.out)).aemeasurable
-          (.of_forall fun _ ↦ ENNReal.coe_lt_top)).symm
+  have hf : Continuous fun x ↦ (f x : ℝ) := NNReal.continuous_coe.comp (map_continuous f)
+  have hfc : HasCompactSupport fun x ↦ (f x : ℝ) := f.hasCompactSupport.comp_left NNReal.coe_zero
+  rw [integral_orbitUnfold (hf.integrable_of_hasCompactSupport hfc), hρ _ hf hfc]
 
 end MeasureTheory.Measure

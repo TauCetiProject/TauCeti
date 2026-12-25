@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.MeasureTheory.Group.Action
+public import TauCeti.MeasureTheory.Group.ModularCharacter.RightInvariant
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
-import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Group.OrbitCutoff.Scaling
+import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
 # Quotient measures on orbit spaces
@@ -26,11 +28,12 @@ sets up the correspondence between measures on `H \ X` and measures on `X`.
 
 If the action has an orbit cutoff, then `ν.quotientMeasure (ν.orbitUnfold ρ) = ρ`
 (`MeasureTheory.Measure.quotientMeasure_orbitUnfold`). So at most one measure on `H \ X` unfolds
-to a given `μ`, and it is `ν.quotientMeasure μ` if it exists. It exists when
+to a given `μ`, and it is `ν.quotientMeasure μ` if it exists. It exists exactly when
 `(x, h) ↦ h • x` carries `ν.cutoffMeasure μ × ν` to `μ`
-(`MeasureTheory.Measure.orbitUnfold_quotientMeasure`). That hypothesis holds if `ν` is inversion
-invariant and `μ` is `H`-invariant (`MeasureTheory.measurePreserving_cutoffMeasure`), and if `H`
-scales `μ` by the modular character
+(`MeasureTheory.Measure.orbitUnfold_quotientMeasure_eq_iff`,
+`MeasureTheory.Measure.measurePreserving_smul_orbitUnfold`). That hypothesis holds if `ν` is
+inversion invariant and `μ` is `H`-invariant (`MeasureTheory.measurePreserving_cutoffMeasure`), and
+if `H` scales `μ` by the modular character
 (`MeasureTheory.IsOrbitCutoff.measurePreserving_smul_of_map_smul_eq`). Under it, this file gives
 the integration formula for measurable functions with values in `[0, ∞]` and for integrable
 functions.
@@ -46,6 +49,8 @@ of `ν` it does not depend on the representative (`MeasureTheory.lintegral_smul_
 
 ## Main results
 
+* `MeasureTheory.Measure.lintegral_orbitUnfold`, `MeasureTheory.Measure.integral_orbitUnfold`:
+  integrals for the unfolded measure as iterated integrals.
 * `MeasureTheory.Measure.lintegral_quotientMeasure_lintegral`,
   `MeasureTheory.Measure.integral_quotientMeasure_integral`: the integration formula.
 * `MeasureTheory.Measure.lintegral_quotientMeasure`,
@@ -55,9 +60,13 @@ of `ν` it does not depend on the representative (`MeasureTheory.lintegral_smul_
 * `MeasureTheory.Measure.quotientMeasure_smul_left`,
   `MeasureTheory.Measure.quotientMeasure_smul_right`: scaling in `ν` and in `μ`.
 * `MeasureTheory.Measure.measurePreserving_orbitRelQuotientMap_quotientMeasure`,
-  `MeasureTheory.Measure.smulInvariantMeasure_quotientMeasure`: an equivariant map of `X`, or an
-  action on `X` commuting with that of `H`, that preserves `μ` induces a map of `H \ X`, or an
-  action on it, that preserves the quotient measure.
+  `MeasureTheory.Measure.smulInvariantMeasure_quotientMeasure`: an equivariant map `X → Y`, or an
+  action on `X` commuting with that of `H`, that preserves the measures induces a map of orbit
+  spaces, or an action on `H \ X`, that preserves the quotient measures.
+* `MeasureTheory.Measure.smulInvariantMeasure_orbitUnfold`: conversely, a measure on `H \ X`
+  invariant under an action that commutes with that of `H` unfolds to an invariant measure on `X`.
+* `MeasureTheory.Measure.map_smul_orbitUnfold`: `H` scales an unfolded measure by its modular
+  character.
 
 ## References
 
@@ -202,6 +211,10 @@ theorem quotientMeasure_apply (μ : Measure X) {U : Set (orbitRel.Quotient H X)}
     ν.quotientMeasure μ U = ν.cutoffMeasure μ (Quotient.mk (orbitRel H X) ⁻¹' U) := by
   rw [quotientMeasure_def, map_apply measurable_quotient_mk'' hU]
 
+instance sFinite_quotientMeasure (μ : Measure X) [SFinite μ] : SFinite (ν.quotientMeasure μ) := by
+  rw [quotientMeasure_def, cutoffMeasure_def]
+  infer_instance
+
 variable {ν} {μ : Measure X} {ρ : Measure (orbitRel.Quotient H X)}
 
 theorem lintegral_quotientMeasure {F : orbitRel.Quotient H X → ℝ≥0∞} (hF : Measurable F) :
@@ -300,15 +313,38 @@ theorem orbitUnfold_injective :
 
 end Cutoff
 
+/-- The image of `ν.cutoffMeasure μ × ν` under `(x, h) ↦ h • x` is the unfolding of the quotient
+measure of `μ`. -/
+theorem map_smul_cutoffMeasure_prod (μ : Measure X) :
+    ((ν.cutoffMeasure μ).prod ν).map (fun p : X × H ↦ p.2 • p.1) =
+      ν.orbitUnfold (ν.quotientMeasure μ) := by
+  refine ext_of_lintegral _ fun f hf ↦ ?_
+  rw [lintegral_orbitUnfold _ hf, lintegral_quotientMeasure hf.lintegral_smul_out,
+    lintegral_map hf (by fun_prop), lintegral_prod _ (by fun_prop)]
+  simp only [lintegral_smul_out]
+
+/-- The quotient measure of `μ` unfolds to `μ` exactly when `(x, h) ↦ h • x` carries
+`ν.cutoffMeasure μ × ν` to `μ`. -/
+theorem orbitUnfold_quotientMeasure_eq_iff :
+    ν.orbitUnfold (ν.quotientMeasure μ) = μ ↔
+      MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ := by
+  rw [← map_smul_cutoffMeasure_prod]
+  exact ⟨fun h ↦ ⟨by fun_prop, h⟩, fun h ↦ h.map_eq⟩
+
 /-- If `(x, h) ↦ h • x` carries `ν.cutoffMeasure μ × ν` to `μ`, then the quotient measure of `μ`
 unfolds to `μ`. -/
 theorem orbitUnfold_quotientMeasure
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ) :
-    ν.orbitUnfold (ν.quotientMeasure μ) = μ := by
-  refine ext_of_lintegral _ fun f hf ↦ ?_
-  rw [lintegral_orbitUnfold _ hf, lintegral_quotientMeasure hf.lintegral_smul_out,
-    ← hμ.lintegral_comp hf, lintegral_prod _ (by fun_prop)]
-  simp only [lintegral_smul_out]
+    ν.orbitUnfold (ν.quotientMeasure μ) = μ :=
+  orbitUnfold_quotientMeasure_eq_iff.2 hμ
+
+/-- An unfolded measure `m = ν.orbitUnfold ρ` satisfies the hypothesis of the integration formula:
+`(x, h) ↦ h • x` carries `ν.cutoffMeasure m × ν` to `m`. -/
+theorem measurePreserving_smul_orbitUnfold [HasOrbitCutoff ν X]
+    (ρ : Measure (orbitRel.Quotient H X)) :
+    MeasurePreserving (fun p : X × H ↦ p.2 • p.1)
+      ((ν.cutoffMeasure (ν.orbitUnfold ρ)).prod ν) (ν.orbitUnfold ρ) :=
+  orbitUnfold_quotientMeasure_eq_iff.1 (by rw [quotientMeasure_orbitUnfold])
 
 /-- **The integration formula for nonnegative functions**:
 `∫_{H \ X} ∫_H f (h • x) dν(h) = ∫_X f dμ` for measurable `f` with values in `[0, ∞]`. -/
@@ -335,12 +371,8 @@ theorem quotientMeasure_smul_left [HasOrbitCutoff ν X]
     {c : ℝ≥0∞} (hc : c ≠ 0) (hc' : c ≠ ∞) :
     (c • ν).quotientMeasure μ = c⁻¹ • ν.quotientMeasure μ := by
   have : HasOrbitCutoff (c • ν) X := by
-    refine ⟨fun x ↦ c⁻¹ * ν.orbitCutoff x, ?_, fun x ↦ ?_⟩
-    · exact (isOrbitCutoff_orbitCutoff ν).measurable.const_mul _
-    · have h_meas := (isOrbitCutoff_orbitCutoff (X := X) ν).measurable
-      rw [lintegral_smul_measure, lintegral_const_mul _ (by fun_prop),
-        (isOrbitCutoff_orbitCutoff ν).lintegral_smul, mul_one, smul_eq_mul,
-        ENNReal.mul_inv_cancel hc hc']
+    obtain ⟨c, rfl⟩ := ENNReal.isUnit_iff.2 ⟨hc, hc'⟩
+    exact ((isOrbitCutoff_orbitCutoff ν).inv_smul c).hasOrbitCutoff
   have h_unfold : (c • ν).orbitUnfold (c⁻¹ • ν.quotientMeasure μ) = μ := by
     rw [orbitUnfold_smul_left, orbitUnfold_smul_right, orbitUnfold_quotientMeasure hμ, smul_smul,
       ENNReal.mul_inv_cancel hc hc', one_smul]
@@ -348,34 +380,66 @@ theorem quotientMeasure_smul_left [HasOrbitCutoff ν X]
 
 /-! ### Integrable functions -/
 
+/-- A property that holds almost everywhere for the unfolding of `ρ` holds almost everywhere on
+`ρ`-almost every orbit. -/
+theorem ae_ae_smul_out_of_ae_orbitUnfold {p : X → Prop} (hp : ∀ᵐ x ∂ν.orbitUnfold ρ, p x) :
+    ∀ᵐ q ∂ρ, ∀ᵐ h ∂ν, p (h • q.out) := by
+  rw [orbitUnfold_def] at hp
+  exact (ae_ae_of_ae_bind measurable_map_smul_out.aemeasurable hp).mono fun q hq ↦
+    ae_of_ae_map (measurable_smul_const q.out).aemeasurable hq
+
 /-- A property that holds almost everywhere on `X` holds almost everywhere on almost every
 orbit. -/
 theorem ae_ae_smul_out_of_ae
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ)
     {p : X → Prop} (hp : ∀ᵐ x ∂μ, p x) :
     ∀ᵐ q ∂ν.quotientMeasure μ, ∀ᵐ h ∂ν, p (h • q.out) := by
-  rw [← orbitUnfold_quotientMeasure hμ, orbitUnfold_def] at hp
-  exact (ae_ae_of_ae_bind measurable_map_smul_out.aemeasurable hp).mono fun q hq ↦
-    ae_of_ae_map (measurable_smul_const q.out).aemeasurable hq
+  rw [← orbitUnfold_quotientMeasure hμ] at hp
+  exact ae_ae_smul_out_of_ae_orbitUnfold hp
 
 variable {E : Type*} [NormedAddCommGroup E] {f : X → E}
+
+/-- A function integrable for the unfolding of `ρ` is integrable along `ρ`-almost every orbit. -/
+theorem ae_integrable_smul_out_of_orbitUnfold (hf : Integrable f (ν.orbitUnfold ρ)) :
+    ∀ᵐ q ∂ρ, Integrable (fun h ↦ f (h • q.out)) ν := by
+  rw [orbitUnfold_def] at hf
+  exact ((integrable_bind_iff measurable_map_smul_out.aemeasurable hf.aestronglyMeasurable).1
+    hf).1.mono fun q hq ↦ hq.comp_measurable (measurable_smul_const q.out)
 
 /-- A function integrable on `X` is integrable along almost every orbit. -/
 theorem ae_integrable_smul_out
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ)
     (hf : Integrable f μ) :
     ∀ᵐ q ∂ν.quotientMeasure μ, Integrable (fun h ↦ f (h • q.out)) ν := by
-  obtain ⟨g, hg, hfg⟩ := hf.aestronglyMeasurable
-  have h_eNorm : Measurable fun x ↦ ‖g x‖ₑ := hg.eNorm
-  have h_fin : ∫⁻ q, ∫⁻ h, ‖g (h • q.out)‖ₑ ∂ν ∂ν.quotientMeasure μ ≠ ∞ := by
-    rw [lintegral_quotientMeasure_lintegral hμ h_eNorm]
-    exact ((integrable_congr hfg).1 hf).2.ne
-  filter_upwards [ae_lt_top h_eNorm.lintegral_smul_out h_fin, ae_ae_smul_out_of_ae hμ hfg]
-    with q hq hq'
-  exact (integrable_congr hq').2
-    ⟨(hg.comp_measurable (measurable_smul_const q.out)).aestronglyMeasurable, hq⟩
+  rw [← orbitUnfold_quotientMeasure hμ] at hf
+  exact ae_integrable_smul_out_of_orbitUnfold hf
 
 variable [NormedSpace ℝ E]
+
+private theorem ae_integral_map_smul_out (hf : Integrable f (ν.orbitUnfold ρ)) :
+    ∀ᵐ q ∂ρ, ∫ x, f x ∂ν.map (· • q.out) = ∫ h, f (h • q.out) ∂ν := by
+  rw [orbitUnfold_def] at hf
+  exact (ae_aestronglyMeasurable_bind measurable_map_smul_out.aemeasurable
+    hf.aestronglyMeasurable).mono fun q hq ↦
+      integral_map (measurable_smul_const q.out).aemeasurable hq
+
+/-- For a function integrable for the unfolding of `ρ`, the integral along the orbits is integrable
+for `ρ`. -/
+theorem integrable_integral_smul_out_of_orbitUnfold (hf : Integrable f (ν.orbitUnfold ρ)) :
+    Integrable (fun q ↦ ∫ h, f (h • q.out) ∂ν) ρ := by
+  refine (integrable_congr (ae_integral_map_smul_out hf)).1 ?_
+  rw [orbitUnfold_def] at hf
+  exact integrable_integral_bind measurable_map_smul_out.aemeasurable hf
+
+/-- **Unfolding for integrable functions**:
+`∫_X f d(ν.orbitUnfold ρ) = ∫_{H \ X} ∫_H f (h • x) dν(h) dρ`. The inner integral exists on almost
+every orbit (`MeasureTheory.Measure.ae_integrable_smul_out_of_orbitUnfold`) and is integrable on the
+orbit space (`MeasureTheory.Measure.integrable_integral_smul_out_of_orbitUnfold`). -/
+theorem integral_orbitUnfold (hf : Integrable f (ν.orbitUnfold ρ)) :
+    ∫ x, f x ∂ν.orbitUnfold ρ = ∫ q, ∫ h, f (h • q.out) ∂ν ∂ρ := by
+  rw [← integral_congr_ae (ae_integral_map_smul_out hf)]
+  rw [orbitUnfold_def] at hf ⊢
+  exact integral_bind measurable_map_smul_out.aemeasurable hf
 
 /-- The integral of an integrable function along the orbits is integrable for the quotient
 measure. -/
@@ -383,55 +447,47 @@ theorem integrable_integral_smul_out
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ)
     (hf : Integrable f μ) :
     Integrable (fun q ↦ ∫ h, f (h • q.out) ∂ν) (ν.quotientMeasure μ) := by
-  obtain ⟨g, hg, hfg⟩ := hf.aestronglyMeasurable
-  have h_congr : (fun q : orbitRel.Quotient H X ↦ ∫ h, f (h • q.out) ∂ν)
-      =ᵐ[ν.quotientMeasure μ] fun q ↦ ∫ h, g (h • q.out) ∂ν :=
-    (ae_ae_smul_out_of_ae hμ hfg).mono fun q hq ↦ integral_congr_ae hq
-  have h_eNorm : Measurable fun x ↦ ‖g x‖ₑ := hg.eNorm
-  have h_fin : ∫⁻ x, ‖g x‖ₑ ∂μ < ∞ :=
-    hasFiniteIntegral_iff_eNorm.1 ((integrable_congr hfg).1 hf).2
-  refine (integrable_congr h_congr).2
-    ⟨hg.integral_smul_out.aestronglyMeasurable, hasFiniteIntegral_iff_eNorm.2 ?_⟩
-  calc ∫⁻ q, ‖∫ h, g (h • q.out) ∂ν‖ₑ ∂ν.quotientMeasure μ
-      ≤ ∫⁻ q, ∫⁻ h, ‖g (h • q.out)‖ₑ ∂ν ∂ν.quotientMeasure μ :=
-        lintegral_mono fun q ↦ eNorm_integral_le_lintegral_eNorm _
-    _ = ∫⁻ x, ‖g x‖ₑ ∂μ :=
-        lintegral_quotientMeasure_lintegral hμ (f := fun x ↦ ‖g x‖ₑ) h_eNorm
-    _ < ∞ := h_fin
+  rw [← orbitUnfold_quotientMeasure hμ] at hf
+  exact integrable_integral_smul_out_of_orbitUnfold hf
 
 /-- **The integration formula for integrable functions**:
 `∫_{H \ X} ∫_H f (h • x) dν(h) = ∫_X f dμ` for `f` integrable with values in a real normed space.
 The inner integral exists on almost every orbit
 (`MeasureTheory.Measure.ae_integrable_smul_out`) and is integrable on the orbit space
 (`MeasureTheory.Measure.integrable_integral_smul_out`). -/
-theorem integral_quotientMeasure_integral [SFinite μ]
+theorem integral_quotientMeasure_integral
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ)
     (hf : Integrable f μ) :
     ∫ q, ∫ h, f (h • q.out) ∂ν ∂ν.quotientMeasure μ = ∫ x, f x ∂μ := by
-  rw [integral_quotientMeasure (integrable_integral_smul_out hμ hf).aestronglyMeasurable]
-  simp only [integral_smul_out]
-  exact hμ.integral_integral_comp hf
+  have h_unfold := orbitUnfold_quotientMeasure hμ
+  rw [← integral_orbitUnfold (by rwa [h_unfold]), h_unfold]
 
 /-! ### Maps of orbit spaces -/
 
-omit [MeasurableMul H] [ν.IsMulRightInvariant] in
-/-- An `H`-equivariant map `φ : X → X` that preserves `μ` induces a map of the orbit space that
-preserves the quotient measure. -/
-theorem measurePreserving_orbitRelQuotientMap_quotientMeasure [HasOrbitCutoff ν X]
+omit [MeasurableMul H] [ν.IsMulRightInvariant] [MeasurableSMul₂ H X] in
+/-- Let `σ : H → H'` preserve the measures on the acting groups. A `σ`-equivariant map `φ : X → Y`
+that preserves the measures on `X` and `Y` induces a map `H \ X → H' \ Y` that preserves the
+quotient measures. -/
+theorem measurePreserving_orbitRelQuotientMap_quotientMeasure {H' Y : Type*} [Group H']
+    [MulAction H' Y] [MeasurableSpace H'] [MeasurableSpace Y] [MeasurableSMul₂ H' Y]
+    {ν' : Measure H'} [HasOrbitCutoff ν' Y] {μ' : Measure Y} {σ : H → H'}
+    (hσ : MeasurePreserving σ ν ν')
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ)
-    (φ : X →[H] X) (hφ : MeasurePreserving φ μ μ) :
-    MeasurePreserving φ.orbitRelQuotientMap (ν.quotientMeasure μ) (ν.quotientMeasure μ) := by
+    (φ : X →ₑ[σ] Y) (hφ : MeasurePreserving φ μ μ') :
+    MeasurePreserving φ.orbitRelQuotientMap (ν.quotientMeasure μ) (ν'.quotientMeasure μ') := by
   have hπ : Measurable (Quotient.mk (orbitRel H X)) := measurable_quotient_mk''
+  have hπ' : Measurable (Quotient.mk (orbitRel H' Y)) := measurable_quotient_mk''
   have h_meas : Measurable φ.orbitRelQuotientMap :=
-    measurable_from_quotient.2 (φ.orbitRelQuotientMap_comp_mk ▸ hπ.comp hφ.measurable)
+    measurable_from_quotient.2 (φ.orbitRelQuotientMap_comp_mk ▸ hπ'.comp hφ.measurable)
   refine ⟨h_meas, ?_⟩
-  -- `(x, h) ↦ h • φ x` also carries `ν.cutoffMeasure μ × ν` to `μ`.
-  have h_unfold : MeasurePreserving (fun p : X × H ↦ p.2 • φ p.1)
-      ((ν.cutoffMeasure μ).prod ν) μ := by
-    simpa only [Function.comp_def, map_smul] using hφ.comp hμ
-  have h_dist := identDistrib_cutoffMeasure_of_measurePreserving (.id ν) h_unfold hπ hφ.measurable
-    fun h x ↦ Quotient.sound (mem_orbit x h)
-  rw [quotientMeasure_def, Measure.map_map h_meas hπ, φ.orbitRelQuotientMap_comp_mk]
+  -- `(x, h) ↦ σ h • φ x` carries `ν.cutoffMeasure μ × ν` to `μ'`.
+  have h_unfold : MeasurePreserving (fun p : X × H ↦ σ p.2 • φ p.1)
+      ((ν.cutoffMeasure μ).prod ν) μ' := by
+    simpa only [Function.comp_def, map_smulₛₗ] using hφ.comp hμ
+  have h_dist := identDistrib_cutoffMeasure_of_measurePreserving hσ h_unfold hπ' hφ.measurable
+    fun h y ↦ Quotient.sound (mem_orbit y h)
+  rw [quotientMeasure_def, quotientMeasure_def, Measure.map_map h_meas hπ,
+    φ.orbitRelQuotientMap_comp_mk]
   exact h_dist.map_eq.symm
 
 omit [MeasurableMul H] [ν.IsMulRightInvariant] in
@@ -447,10 +503,50 @@ theorem smulInvariantMeasure_quotientMeasure [HasOrbitCutoff ν X]
     funext q
     induction q using Quotient.inductionOn with
     | h x => exact MulActionHom.orbitRelQuotientMap_mk _ x
-  have h := measurePreserving_orbitRelQuotientMap_quotientMeasure hμ
+  have h := measurePreserving_orbitRelQuotientMap_quotientMeasure (.id ν) hμ
     (SMulCommClass.toMulActionHom H X l) (measurePreserving_smul l μ)
   rw [h_map] at h
   exact h.measure_preimage hs.nullMeasurableSet
+
+/-- If an action on `X` commutes with the action of `H`, then a measure on the orbit space that is
+invariant under the induced action unfolds to an invariant measure on `X`. -/
+theorem smulInvariantMeasure_orbitUnfold (L : Type*) [Monoid L] [MulAction L X]
+    [SMulCommClass L H X] [MeasurableConstSMul L X]
+    [SMulInvariantMeasure L (orbitRel.Quotient H X) ρ] :
+    SMulInvariantMeasure L X (ν.orbitUnfold ρ) := by
+  refine .of_measurePreserving fun l ↦ ⟨measurable_const_smul l, ext_of_lintegral _ fun f hf ↦ ?_⟩
+  have hfl : Measurable fun x ↦ f (l • x) := hf.comp (measurable_const_smul l)
+  rw [lintegral_map hf (measurable_const_smul l), lintegral_orbitUnfold ρ hfl,
+    lintegral_orbitUnfold ρ hf,
+    ← (measurePreserving_smul l ρ).lintegral_comp (hf.lintegral_smul_out (H := H) (ν := ν))]
+  refine lintegral_congr fun q ↦ ?_
+  induction q using Quotient.inductionOn with
+  | h x =>
+    rw [orbitRel.Quotient.smul_mk, lintegral_smul_out (fun x ↦ f (l • x)), lintegral_smul_out]
+    simp only [smul_comm l]
+
+omit [MeasurableMul H] [SFinite ν] in
+/-- **`H` scales an unfolded measure by its modular character**: for a right invariant `ν`, the
+image of `ν.orbitUnfold ρ` under `x ↦ a • x` is its multiple by `Δ(a⁻¹)`. So an unfolded measure
+satisfies the hypothesis of
+`MeasureTheory.IsOrbitCutoff.measurePreserving_smul_of_map_smul_eq`. -/
+theorem map_smul_orbitUnfold [TopologicalSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H]
+    [SecondCountableTopology H] [T2Space H] [BorelSpace H] [IsFiniteMeasureOnCompacts ν]
+    (ρ : Measure (orbitRel.Quotient H X)) (a : H) :
+    (ν.orbitUnfold ρ).map (a • ·) = modularCharacter a⁻¹ • ν.orbitUnfold ρ := by
+  refine ext_of_lintegral _ fun f hf ↦ ?_
+  have hfa : Measurable fun x ↦ f (a • x) := hf.comp (measurable_const_smul a)
+  have h_ν (x : X) :
+      ∫⁻ b, f (a • b • x) ∂ν = modularCharacter a⁻¹ * ∫⁻ b, f (b • x) ∂ν := by
+    have h_map := lintegral_map (μ := ν) (f := fun b ↦ f (b • x)) (g := (a * ·))
+      (hf.comp (measurable_smul_const x)) (measurable_const_mul a)
+    rw [map_left_mul_eq_modularCharacter_inv_smul, ← coe_nnreal_smul, lintegral_smul_measure,
+      smul_eq_mul] at h_map
+    simpa only [mul_smul] using h_map.symm
+  rw [lintegral_map hf (measurable_const_smul a), lintegral_orbitUnfold ρ hfa, ← coe_nnreal_smul,
+    lintegral_smul_measure, lintegral_orbitUnfold ρ hf, smul_eq_mul,
+    ← lintegral_const_mul _ hf.lintegral_smul_out]
+  simp only [h_ν]
 
 end Measure
 

@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
+import TauCeti.GroupTheory.Coset.SubgroupOf
+import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Measure.Count.MeasurePreserving
 
 /-!
 # Measurability, measures and subgroups
@@ -22,6 +25,9 @@ both directions (`Subgroup.measurable_subgroupOfEquivOfLe`,
 `Subgroup.measurable_subgroupOfEquivOfLe_symm`). It carries a measure on `H` to the measure
 `Subgroup.measureSubgroupOf` on `H` as a subgroup of `K`, and right invariance, finiteness on
 compact sets and positivity on nonempty open sets pass to that measure.
+
+`Subgroup.measurable_quotientMk_out_mul` gives the measurability of `H b ↦ H (b * g)`, from the
+right cosets of `H` in `K` to those in `G`.
 -/
 
 public section
@@ -60,6 +66,16 @@ theorem measurable_subgroupOfEquivOfLe_symm {H K : Subgroup G} (h : H ≤ K) :
     Measurable (subgroupOfEquivOfLe h).symm :=
   (measurable_subtypeVal.subtype_mk (h := fun a : H ↦ h a.property)).subtype_mk
 
+/-- For `g : G`, the map from the right cosets of `H.subgroupOf K` in `K` to the right cosets of `H`
+in `G` that sends the coset of `b` to the coset of `b * g` (`Subgroup.quotientMk_out_mul`) is
+measurable. -/
+theorem measurable_quotientMk_out_mul {H K : Subgroup G} [MeasurableMul G] (g : G) :
+    Measurable fun p : MulAction.orbitRel.Quotient (H.subgroupOf K) K ↦
+      Quotient.mk (MulAction.orbitRel H G) (p.out * g) := by
+  refine measurable_from_quotient.2 ?_
+  simp only [Function.comp_def, Quotient.mk''_eq_mk, quotientMk_out_mul]
+  exact measurable_quotient_mk''.comp (measurable_subtypeVal.mul_const g)
+
 section Transport
 
 variable {H K : Subgroup G}
@@ -83,6 +99,48 @@ theorem measurePreserving_subgroupOfEquivOfLe_symm (h : H ≤ K) (ν : Measure H
     MeasurePreserving (subgroupOfEquivOfLe h).symm ν (measureSubgroupOf h ν) :=
   ⟨measurable_subgroupOfEquivOfLe_symm h, (measureSubgroupOf_def h ν).symm⟩
 
+/-- For `H ≤ K`, the isomorphism from `H` as a subgroup of `K` to `H` carries
+`Subgroup.measureSubgroupOf h ν` to `ν`. -/
+@[to_additive /-- For `H ≤ K`, the isomorphism from `H` as an additive subgroup of `K` to `H`
+carries `AddSubgroup.measureAddSubgroupOf h ν` to `ν`. -/]
+theorem measurePreserving_subgroupOfEquivOfLe (h : H ≤ K) (ν : Measure H) :
+    MeasurePreserving (subgroupOfEquivOfLe h) (measureSubgroupOf h ν) ν := by
+  refine ⟨measurable_subgroupOfEquivOfLe h, ?_⟩
+  rw [measureSubgroupOf_def, Measure.map_map (measurable_subgroupOfEquivOfLe h)
+    (measurable_subgroupOfEquivOfLe_symm h)]
+  simp [Function.comp_def]
+
+@[to_additive (attr := simp)]
+theorem measureSubgroupOf_zero (h : H ≤ K) : measureSubgroupOf h (0 : Measure H) = 0 := by
+  rw [measureSubgroupOf_def, Measure.map_zero]
+
+@[to_additive (attr := simp)]
+theorem measureSubgroupOf_add (h : H ≤ K) (ν ν' : Measure H) :
+    measureSubgroupOf h (ν + ν') = measureSubgroupOf h ν + measureSubgroupOf h ν' := by
+  simp only [measureSubgroupOf_def, Measure.map_add _ _ (measurable_subgroupOfEquivOfLe_symm h)]
+
+@[to_additive (attr := simp) measureAddSubgroupOf_smul]
+theorem measureSubgroupOf_smul (h : H ≤ K) (c : ENNReal) (ν : Measure H) :
+    measureSubgroupOf h (c • ν) = c • measureSubgroupOf h ν := by
+  simp only [measureSubgroupOf_def,
+    Measure.map_smul _ (measurable_subgroupOfEquivOfLe_symm h).aemeasurable]
+
+/-- Counting measure on `H` gives counting measure on `H` as a subgroup of `K`. -/
+@[to_additive (attr := simp) /-- Counting measure on `H` gives counting measure on `H` as an
+additive subgroup of `K`. -/]
+theorem measureSubgroupOf_count (h : H ≤ K) :
+    measureSubgroupOf h (count : Measure H) = count := by
+  rw [measureSubgroupOf_def]
+  exact (measurePreserving_count (measurable_subgroupOfEquivOfLe_symm h)
+    (subgroupOfEquivOfLe h).symm.bijective).map_eq
+
+@[to_additive]
+instance isMulRightInvariant_measureSubgroupOf [MeasurableMul G] (h : H ≤ K) (ν : Measure H)
+    [ν.IsMulRightInvariant] : (measureSubgroupOf h ν).IsMulRightInvariant := by
+  rw [measureSubgroupOf_def]
+  exact isMulRightInvariant_map (subgroupOfEquivOfLe h).symm.toMulHom
+    (measurable_subgroupOfEquivOfLe_symm h) (subgroupOfEquivOfLe h).symm.surjective
+
 variable [TopologicalSpace G]
 
 /-- `Subgroup.measureSubgroupOf` as the image under a homeomorphism. The homeomorphism and
@@ -94,13 +152,6 @@ theorem measureSubgroupOf_eq_map_homeomorph (h : H ≤ K) (ν : Measure H) :
   (rfl)
 
 variable [BorelSpace G]
-
-@[to_additive]
-instance isMulRightInvariant_measureSubgroupOf [IsTopologicalGroup G] (h : H ≤ K) (ν : Measure H)
-    [ν.IsMulRightInvariant] : (measureSubgroupOf h ν).IsMulRightInvariant := by
-  rw [measureSubgroupOf_def]
-  exact isMulRightInvariant_map (subgroupOfEquivOfLe h).symm.toMulHom
-    (measurable_subgroupOfEquivOfLe_symm h) (subgroupOfEquivOfLe h).symm.surjective
 
 @[to_additive]
 instance isFiniteMeasureOnCompacts_measureSubgroupOf (h : H ≤ K) (ν : Measure H)

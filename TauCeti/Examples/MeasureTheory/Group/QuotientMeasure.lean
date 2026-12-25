@@ -55,6 +55,14 @@ abbrev int : Subgroup (Multiplicative ℝ) := AddSubgroup.toSubgroup (AddSubgrou
 /-- Lebesgue measure on the real line, written multiplicatively. -/
 noncomputable abbrev lebesgue : Measure (Multiplicative ℝ) := (volume : Measure ℝ)
 
+/-- The Lebesgue measure of a set of real numbers, written multiplicatively, is its volume. -/
+theorem lebesgue_preimage_toAdd (s : Set ℝ) : lebesgue (Multiplicative.toAdd ⁻¹' s) = volume s :=
+  -- `Multiplicative ℝ` is `ℝ` with the same σ-algebra, `toAdd` is the identity, and `lebesgue` is
+  -- `volume`, all by definition.
+  (rfl)
+
+-- The elements of `AddSubgroup.toSubgroup A` are those of `A` by definition, and the topology of
+-- `Multiplicative ℝ` is that of `ℝ`, so the two subspace topologies are the same.
 instance discreteTopology_int : DiscreteTopology int :=
   inferInstanceAs (DiscreteTopology (AddSubgroup.zmultiples (1 : ℝ)))
 
@@ -84,8 +92,9 @@ theorem quotientMeasure_int_apply {U : Set (orbitRel.Quotient int (Multiplicativ
 
 /-- With counting measure on `ℤ`, the total mass of `ℤ \ ℝ` is `1`. -/
 theorem quotientMeasure_int_univ : (count : Measure int).quotientMeasure lebesgue univ = 1 := by
-  rw [quotientMeasure_int_apply .univ, preimage_univ, univ_inter]
-  exact Real.volume_Ioc.trans (by simp)
+  rw [quotientMeasure_int_apply .univ, preimage_univ, univ_inter, lebesgue_preimage_toAdd,
+    Real.volume_Ioc]
+  simp
 
 /-- With twice counting measure on `ℤ`, the total mass of `ℤ \ ℝ` is `1/2`. -/
 theorem quotientMeasure_two_smul_int_univ :

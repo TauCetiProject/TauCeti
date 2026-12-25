@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
+import TauCeti.MeasureTheory.Group.Lattice
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
@@ -85,8 +86,8 @@ theorem integral_quotientMeasure_count_tsum [SMulInvariantMeasure Γ G μ] [SFin
   have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
   have hμ := measurePreserving_cutoffMeasure (ν := (count : Measure Γ)) (μ := μ)
   rw [← Measure.integral_quotientMeasure_integral hμ hf]
-  exact integral_congr_ae ((Measure.ae_integrable_smul_out hμ hf).mono fun q hq ↦
-    (integral_count_eq_tsum hq).symm)
+  refine integral_congr_ae ((Measure.ae_integrable_smul_out hμ hf).mono fun q hq ↦ ?_)
+  simpa only [Subgroup.smul_def, smul_eq_mul] using (integral_count_eq_tsum hq).symm
 
 variable [μ.IsHaarMeasure] [μ.IsMulRightInvariant]
 
@@ -98,26 +99,25 @@ theorem quotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientL
     QuotientMeasureEqMeasurePreimage (G := Γ.op) μ
       (((count : Measure Γ).quotientMeasure μ).map
         (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel Γ)) := by
-  refine ⟨fun t ht ↦ ?_⟩
+  have : Countable Γ := Γ.countable_of_discreteTopology
   have : μ.IsInvInvariant := isInvInvariant_of_isMulRightInvariant μ
-  have h_inv := measurePreserving_inv μ
-  -- The inverse of a fundamental domain for right multiplication is one for left multiplication.
-  have ht_inv : IsFundamentalDomain Γ (Inv.inv ⁻¹' t) μ := by
-    refine ht.preimage_of_equiv h_inv.quasiMeasurePreserving
-      (Γ.equivOp.symm.trans (Equiv.inv Γ)).bijective fun γ g ↦ ?_
-    obtain ⟨γ, rfl⟩ := Γ.equivOp.surjective γ
-    simp [Subgroup.smul_def]
-  have h_restrict := h_inv.restrict_preimage_emb (MeasurableEquiv.inv G).measurableEmbedding t
+  -- The inverse of a fundamental domain for left multiplication is one for right multiplication.
+  obtain ⟨s, hs⟩ := (Γ.hasFundamentalDomain_mul_left μ).ExistsIsFundamentalDomain
+  refine hs.preimage_inv_op.quotientMeasureEqMeasurePreimage ?_
+  have h_restrict := (measurePreserving_inv μ).restrict_preimage_emb
+    (MeasurableEquiv.inv G).measurableEmbedding s
   have h_mk : Measurable (Quotient.mk (orbitRel Γ G)) := measurable_quotient_mk''
   have h_mk_op : Measurable (Quotient.mk (orbitRel Γ.op G)) := measurable_quotient_mk''
   have h_homeo : Measurable (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel Γ) :=
     measurable_from_quotient.2 <| by
       convert h_mk_op.comp measurable_inv using 1
       exact funext (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel_mk Γ)
-  rw [ht_inv.projection_respects_measure ((count : Measure Γ).quotientMeasure μ),
-    Measure.map_map h_homeo h_mk, ← h_restrict.map_eq, Measure.map_map h_mk_op measurable_inv]
-  exact congrArg (Measure.map · _)
-    (funext (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel_mk Γ))
+  rw [hs.projection_respects_measure ((count : Measure Γ).quotientMeasure μ),
+    Measure.map_map h_homeo h_mk, ← h_restrict.map_eq,
+    Measure.map_map (h_homeo.comp h_mk) measurable_inv]
+  exact congrArg (Measure.map · _) (funext fun g ↦
+    (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel_mk Γ g⁻¹).trans
+      (congrArg _ (inv_inv g)))
 
 /-- **Inversion carries the unfolding over `Γ \ G` to that over `G ⧸ Γ`**: the integral over
 `G ⧸ Γ`, for the image of the quotient measure on `Γ \ G`, of Mathlib's
@@ -131,6 +131,8 @@ theorem integral_automorphize_map_quotientRightRelHomeomorphQuotientLeftRel
   have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace G
   have : SecondCountableTopology (G ⧸ Γ) :=
     Topology.IsOpenQuotientMap.secondCountableTopology QuotientGroup.isOpenQuotientMap_mk
+  -- `QuotientGroup.rightRel Γ` is `orbitRel Γ G` by definition. The domain of the homeomorphism is
+  -- stated with `rightRel`, and the instance for the orbit space with `orbitRel`.
   have : BorelSpace (Quotient (QuotientGroup.rightRel Γ)) :=
     inferInstanceAs (BorelSpace (orbitRel.Quotient Γ G))
   have : μ.IsInvInvariant := isInvInvariant_of_isMulRightInvariant μ
