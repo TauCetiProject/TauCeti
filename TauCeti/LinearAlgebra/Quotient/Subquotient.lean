@@ -49,6 +49,8 @@ which elaborating the quotient directly fails instance search, such as the cyclo
 * `Submodule.annihilator_subquotient`: the annihilator of `p / q` is the colon ideal of `q` and `p`,
   for any ring of scalars acting compatibly.
 * `Submodule.infSubquotientEquivOfLeSup`: if `q ≤ p ≤ q ⊔ t`, then `(p ⊓ t) / (q ⊓ t) ≃ p / q`.
+* `Submodule.quotientSubquotientEquiv`: a subquotient of `q ⧸ r`, for `r` a submodule of `q`, is the
+  subquotient of `M` cut out by the preimages in `q`.
 -/
 
 public section
@@ -311,5 +313,37 @@ theorem infSubquotientEquivOfLeSup_symm_apply_mk {p q t : Submodule R M} (hqp : 
     (infSubquotientEquivOfLeSup hqp hp).symm (Quotient.mk (inclusion inf_le_left x)) =
       Quotient.mk x :=
   (LinearEquiv.symm_apply_eq _).mpr (infSubquotientEquivOfLeSup_apply_mk hqp hp x).symm
+
+section Quotient
+
+variable {q : Submodule R M} {r : Submodule R q} (A B : Submodule R (q ⧸ r))
+
+/-- **Subquotients of `q ⧸ r` are subquotients of `M`.** For submodules `A` and `B` of `q ⧸ r`, the
+subquotient of `M` cut out by the preimages of `A` and `B` in `q` is the subquotient cut out by `A`
+and `B` themselves; for `A ≤ B` this is `B ⧸ A`. -/
+noncomputable def quotientSubquotientEquiv :
+    ((B.comap r.mkQ).map q.subtype).Subquotient ((A.comap r.mkQ).map q.subtype) ≃ₗ[R]
+      B.Subquotient A :=
+  (q.subtype.mapSubquotientEquivOfInjective q.injective_subtype _ _).trans
+    (r.mkQ.comapSubquotientEquivOfSurjective r.mkQ_surjective _ _)
+
+/-- `Submodule.quotientSubquotientEquiv` sends the class of a vector of `q` to the class of its
+class in `q ⧸ r`. -/
+@[simp]
+theorem quotientSubquotientEquiv_mk (w : B.comap r.mkQ) :
+    quotientSubquotientEquiv A B (Quotient.mk ⟨w, mem_map_of_mem w.property⟩) =
+      Quotient.mk ⟨Quotient.mk w, w.property⟩ :=
+  (congrArg _ (LinearMap.mapSubquotientEquivOfInjective_apply _ _ _ _ w)).trans
+    (LinearMap.comapSubquotientEquivOfSurjective_apply _ _ _ _ w)
+
+/-- The inverse of `Submodule.quotientSubquotientEquiv` sends the class of the class in `q ⧸ r` of a
+vector of `q` to the class of this vector. -/
+@[simp]
+theorem quotientSubquotientEquiv_symm_mk (w : B.comap r.mkQ) :
+    (quotientSubquotientEquiv A B).symm (Quotient.mk ⟨Quotient.mk w, w.property⟩) =
+      Quotient.mk ⟨w, mem_map_of_mem w.property⟩ := by
+  rw [← quotientSubquotientEquiv_mk, LinearEquiv.symm_apply_apply]
+
+end Quotient
 
 end Submodule
