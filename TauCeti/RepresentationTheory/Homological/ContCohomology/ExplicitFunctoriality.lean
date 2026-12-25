@@ -36,6 +36,8 @@ coefficient map, vanishes exactly when restriction to `S` does
 (`explicitMap1_eq_zero_iff_explicitRes1_eq_zero`).
 For trivial actions, `H1EquivOfSmulEqSelf_explicitMap1` describes the pullback on characters: the
 character `χ : G → M` goes to `f ∘ χ ∘ φ : H → N`.
+On `H²`, restriction to `S` followed by pullback along the inclusion `T ≤ S` is restriction to `T`
+(`explicitMap2_subgroupInclusion_explicitRes2`).
 The constructions
 `explicitCoeff1Equiv` and
 `explicitCoeff2Equiv` upgrade a continuous equivariant additive equivalence of coefficient modules
@@ -801,6 +803,29 @@ theorem explicitRes2_comp (S : Subgroup G) (T : Subgroup S)
     (AddMonoidHom.id M) continuous_id (ContinuousMonoidHom.id_subgroupSubtype_smul M S) T M
     (ContinuousMonoidHom.subgroupSubtype T) (AddMonoidHom.id M) continuous_id
     (ContinuousMonoidHom.id_subgroupSubtype_smul M T)).symm
+
+variable {G M} in
+/-- Restriction to `S` followed by pullback along the inclusion of `T ≤ S` is restriction to `T`. -/
+theorem explicitMap2_subgroupInclusion_explicitRes2 [ContinuousMul G]
+    {S T : Subgroup G} [ContinuousMul S] [ContinuousMul T] (h : T ≤ S) (c : H2 G M) :
+    explicitMap2 S M T M (ContinuousMonoidHom.subgroupInclusion h) (AddMonoidHom.id M)
+      continuous_id (fun _ _ ↦ rfl) (explicitRes2 G M S c) = explicitRes2 G M T c := by
+  rw [explicitRes2_eq_explicitMap2, explicitRes2_eq_explicitMap2, ← AddMonoidHom.comp_apply]
+  refine (DFunLike.congr_fun (explicitMap2_comp ..).symm _).trans ?_
+  exact DFunLike.congr_fun (explicitMap2_congr_of_eq _ _ _ _ _ _ _ _
+    (ContinuousMonoidHom.ext fun _ ↦ rfl) rfl) c
+
+variable {G M} in
+/-- Restriction to `S` followed by pullback along a section `j : G → S` of the inclusion is the
+identity. Such a `j` exists exactly when `S` is the whole group. -/
+theorem explicitMap2_explicitRes2_of_coe_apply_eq [ContinuousMul G] (S : Subgroup G)
+    [ContinuousMul S] (j : G →ₜ* S) (hj : ∀ g, (j g : G) = g) (c : H2 G M) :
+    explicitMap2 S M G M j (AddMonoidHom.id M) continuous_id
+      (fun g m ↦ by simp [Subgroup.smul_def, hj g]) (explicitRes2 G M S c) = c := by
+  rw [explicitRes2_eq_explicitMap2, ← AddMonoidHom.comp_apply]
+  refine (DFunLike.congr_fun (explicitMap2_comp ..).symm _).trans ?_
+  exact DFunLike.congr_fun ((explicitMap2_congr_of_eq _ _ _ _ _ _ _ _
+    (ContinuousMonoidHom.ext hj) rfl).trans (explicitMap2_id _ _)) c
 
 end NamedMaps
 
