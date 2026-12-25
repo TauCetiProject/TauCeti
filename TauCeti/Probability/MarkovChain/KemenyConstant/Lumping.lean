@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.MarkovChain.KemenyConstant.Basic
 public import TauCeti.Probability.MarkovChain.Lumpability
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.Probability.Kernel.Matrix.Spectral
@@ -160,9 +159,10 @@ theorem IsLumping.trace_fundamentalMatrix_add_le_of_isUnit (h : κ.IsLumping f �
     (hu : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) :
     (κ'.fundamentalMatrix π').trace + ((Fintype.card S : ℝ) - Fintype.card T) / 2 ≤
       (κ.fundamentalMatrix π).trace := by
-  have hre := congrArg Complex.reAddGroupHom
+  have hre := congrArg Complex.re
     (h.trace_fundamentalMatrix_sub_eq_sum_roots_of_isUnit (π' := π') hsurj hu)
-  rw [map_multiset_sum, Multiset.map_map, ← Complex.ofReal_sub] at hre
+  rw [← Complex.ofReal_sub, Complex.ofReal_re, ← Complex.coe_reAddGroupHom, map_multiset_sum,
+    Multiset.map_map, Complex.coe_reAddGroupHom, Function.comp_def] at hre
   have hbound := Complex.card_div_two_le_sum_re_inv_one_sub
     (h.erase_one_aroots_charpoly_eq_add hsurj hu).2 fun z hz ↦
       norm_le_one_of_mem_aroots_charpoly_transitionMatrix (Multiset.mem_of_le tsub_le_self hz)

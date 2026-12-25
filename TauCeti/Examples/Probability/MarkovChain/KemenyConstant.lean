@@ -82,7 +82,7 @@ theorem isLumping_cycleStep_four (p : unitInterval) :
 
 /-- The transition matrix of the walk on `ℤ/4` that steps `+1` with probability `2 / 3` and `-1`
 with probability `1 / 3`. -/
-theorem transitionMatrix_cycleStep_four :
+theorem transitionMatrix_cycleStep_four_two_thirds :
     (cycleStep 4 ⟨2 / 3, by norm_num, by norm_num⟩).transitionMatrix =
       Matrix.of fun x y ↦ if y = x + 1 then 2 / 3 else if y = x - 1 then 1 / 3 else 0 := by
   ext x y
@@ -99,7 +99,7 @@ theorem transitionMatrix_cycleStep_four :
 /-- With the uniform law, which is stationary (`TauCeti.Probability.cycleStep_invariant_uniformOn`),
 the walk on `ℤ/4` that steps `+1` with probability `2 / 3` and `-1` with probability `1 / 3` has
 Kemeny constant `23 / 10`. -/
-theorem trace_fundamentalMatrix_cycleStep_four :
+theorem trace_fundamentalMatrix_cycleStep_four_two_thirds :
     ((cycleStep 4 ⟨2 / 3, by norm_num, by norm_num⟩).fundamentalMatrix
       (uniformOn Set.univ)).trace = 23 / 10 := by
   have hstat : (uniformOn (Set.univ : Set (ZMod 4))).stationaryMatrix =
@@ -112,8 +112,9 @@ theorem trace_fundamentalMatrix_cycleStep_four :
         Matrix.of fun x y ↦ if y = x then 33 / 40 else if y = x + 1 then 11 / 40 else
           if y = x + 2 then -3 / 40 else -1 / 40 := by
     refine Matrix.inv_eq_right_inv ?_
-    rw [transitionMatrix_cycleStep_four, hstat]
+    rw [transitionMatrix_cycleStep_four_two_thirds, hstat]
     ext x y
+    -- `ZMod 4` reduces to `Fin 4`, so the sum lemma for `Fin` applies definitionally.
     have hsum (f : ZMod 4 → ℝ) : ∑ z, f z = f 0 + f 1 + f 2 + f 3 := Fin.sum_univ_four f
     have hcases (z : ZMod 4) : z = 0 ∨ z = 1 ∨ z = 2 ∨ z = 3 := by decide +revert
     simp only [Matrix.mul_apply, hsum, Matrix.add_apply, Matrix.sub_apply, Matrix.one_apply,
@@ -128,7 +129,7 @@ theorem trace_fundamentalMatrix_cycleStep_four :
 example : ((cycleStep 4 ⟨2 / 3, by norm_num, by norm_num⟩).fundamentalMatrix
       (uniformOn Set.univ)).trace -
     ((cycleKernel 2).fundamentalMatrix (uniformOn Set.univ)).trace = 9 / 5 := by
-  rw [trace_fundamentalMatrix_cycleStep_four, trace_fundamentalMatrix_cycleKernel]
+  rw [trace_fundamentalMatrix_cycleStep_four_two_thirds, trace_fundamentalMatrix_cycleKernel]
   norm_num
 
 end TauCeti.Examples.KemenyConstant
