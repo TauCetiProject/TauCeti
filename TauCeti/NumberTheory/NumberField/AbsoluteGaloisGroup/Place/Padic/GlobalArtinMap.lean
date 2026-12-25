@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteLocal
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 
 /-!
 # The local Artin map at a place, read in `G_K^ab`
@@ -36,6 +40,11 @@ that image is `ψ g ψ⁻¹`.
   `Art_v(x)` is the class of `ψ g ψ⁻¹` for every representative `g ∈ D_A` of `Art_A(x)`.
 * `TauCeti.PadicAlgCl.lift_finiteIdeleArtinMap_unitsOfAdicCompletion`: a continuous character
   `χ` of `G_K` takes at `Art_v(x)` the value of `χ|_{D_A}` at `Art_A(x)`.
+* `TauCeti.PadicAlgCl.lift_finiteIdeleArtinMap_eq_of_geometricArtinMap_eq`: for a continuous
+  character `χ` of `Gal(Ω/K)`, this value is `χ` at the image in `D_A` of any representative of the
+  local Artin symbol of `x`.
+* `TauCeti.PadicAlgCl.lift_finiteIdeleArtinMap_unitsOfAdicCompletion_eq_one_of_liesOver`: it is
+  trivial if `χ` is trivial on `D_A`, or on the inertia group of `A` with `x` a unit.
 
 ## Provenance
 
@@ -50,6 +59,7 @@ is new.
 public section
 
 open IsDedekindDomain NumberField PadicAlgCl TauCeti.ClassFieldTheory
+open scoped Pointwise
 
 namespace TauCeti.PadicAlgCl
 
@@ -112,5 +122,55 @@ theorem lift_finiteIdeleArtinMap_unitsOfAdicCompletion
   refine (TopologicalAbelianization.lift_mk χ _).trans ?_
   rw [TopologicalAbelianization.lift_mk]
   exact congrArg χ (AlgEquiv.autCongrContinuousMulEquiv_apply ψ (g : Ω ≃ₐ[K] Ω)).symm
+
+/-- The global Artin symbol of an idele concentrated at the place of `e`, read by a character
+`χ` of `Gal(Ω/K)`, is `χ` at the image in `D_A` of any representative of the local symbol. -/
+theorem lift_finiteIdeleArtinMap_eq_of_geometricArtinMap_eq {G : Type*} [CommGroup G]
+    [TopologicalSpace G] [T1Space G] (χ : (Ω ≃ₐ[K] Ω) →ₜ* G) (ψ : Ω ≃ₐ[K] AlgebraicClosure K)
+    (z : (Kᵥ)ˣ) {τ : Field.absoluteGaloisGroup Kᵥ}
+    (hτ : (τ : Field.absoluteGaloisGroupAbelianization Kᵥ) =
+      ClassFieldTheory.geometricArtinMap Kᵥ z) :
+    TopologicalAbelianization.lift
+        (χ.comp ψ.symm.autCongrContinuousMulEquiv.toContinuousMonoidHom :
+          Field.absoluteGaloisGroup K →ₜ* G)
+        (ClassFieldTheory.finiteIdeleArtinMap K
+          (FiniteAdeleRing.unitsOfAdicCompletion K _ z)) =
+      χ (absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) := by
+  rw [lift_finiteIdeleArtinMap_unitsOfAdicCompletion K e _ ψ z, geometricArtinMapAt_eq_mk K e hτ,
+    TopologicalAbelianization.lift_mk]
+  -- conjugation by `ψ` followed by conjugation by `ψ⁻¹` is the identity
+  have h := ψ.autCongrContinuousMulEquiv.symm_apply_apply
+    (absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω)
+  rw [AlgEquiv.autCongrContinuousMulEquiv_symm] at h
+  exact congrArg χ h
+
+omit e in
+/-- **A local factor that vanishes.** At a place `B` of `Ω` over `v`, if `χ` is trivial on the
+decomposition group of `B`, or on its inertia group and `z` is a unit, then the global Artin
+symbol of the idele concentrated at `v` with component `z` is killed by `χ`. -/
+theorem lift_finiteIdeleArtinMap_unitsOfAdicCompletion_eq_one_of_liesOver
+    {G : Type*} [CommGroup G] [TopologicalSpace G] [T1Space G] (χ : (Ω ≃ₐ[K] Ω) →ₜ* G)
+    (ψ : Ω ≃ₐ[K] AlgebraicClosure K) {v : HeightOneSpectrum (𝓞 K)} (z : (v.adicCompletion K)ˣ)
+    {B : ValuationSubring Ω} (hB : B.LiesOver v)
+    (h : (∀ g ∈ B.decompositionGroup (Ω ≃ₐ[K] Ω), χ g = 1) ∨
+      ((∀ g ∈ B.inertiaGroup (Ω ≃ₐ[K] Ω), χ g = 1) ∧ Valued.v (z : v.adicCompletion K) = 1)) :
+    TopologicalAbelianization.lift
+        (χ.comp ψ.symm.autCongrContinuousMulEquiv.toContinuousMonoidHom :
+          Field.absoluteGaloisGroup K →ₜ* G)
+        (finiteIdeleArtinMap K (FiniteAdeleRing.unitsOfAdicCompletion K v z)) = 1 := by
+  obtain ⟨p, _, e, -, rfl, rfl⟩ := hB.exists_padicEmbedding
+  obtain ⟨τ, hτ⟩ := QuotientGroup.mk_surjective (geometricArtinMap _ z)
+  rw [lift_finiteIdeleArtinMap_eq_of_geometricArtinMap_eq K e χ ψ z hτ]
+  set g := absoluteGaloisGroupEquivDecompositionSubgroup K e τ
+  rcases h with h | ⟨h, hz⟩
+  · exact h _ ((ValuationSubring.mem_decompositionGroup_iff _ _).mpr
+      (MulAction.mem_stabilizer_iff.mp g.prop))
+  · have hz' : ValuativeRel.valuation _ (z : HeightOneSpectrum.adicCompletion K
+        ((e.comp (algebraMap K Ω)).padicPrime p)) = 1 := by
+      rwa [(ValuativeRel.isEquiv (ValuativeRel.valuation _) Valued.v).eq_one_iff_eq_one]
+    refine h _ ?_
+    rw [ValuationSubring.inertiaGroup_algEquiv_eq_map_inertiaSubgroup]
+    exact ⟨g, absoluteGaloisGroupEquivDecompositionSubgroup_mem_inertiaSubgroup K e
+      (mem_inertiaSubgroup_of_mk_eq_geometricArtinMap _ z hz' τ hτ), rfl⟩
 
 end TauCeti.PadicAlgCl
