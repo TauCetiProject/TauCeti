@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.MeasureTheory.Integral.Indicator
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.Topology.Instances.RealVectorSpace
+import TauCeti.MeasureTheory.Function.MeasurableLogarithm
 
 /-!
 # Regularly varying functions
@@ -59,8 +59,8 @@ Lebesgue measure tending to `0` as `y → ∞`. For `u ∈ [a, b]` and `y` large
 have total measure less than `1`, so some `w ∈ [0, 1]` is good for both, and
 `f (y + u) - f y` is the difference of two small increments. The multiplicative statements follow
 by applying the additive ones to `y ↦ log (U (exp y))`. Measurability enters the power theorem
-through the continuity of measurable additive maps `ℝ → ℝ`
-(`MeasureTheory.Measure.AddMonoidHom.continuous_of_measurable`).
+through the description of the measurable multiplicative functions on `(0, ∞)` as powers
+(`TauCeti.exists_eq_rpow_of_map_mul_Ioi`).
 
 ## References
 
@@ -236,22 +236,6 @@ private theorem limit_mul_of_tendsto_div {U h : ℝ → ℝ} (hpos : ∀ᶠ t in
   filter_upwards [eventually_comp_mul hpos hx] with t ht
   rw [div_mul_div_cancel₀ ht.ne', mul_assoc]
 
-/-- If `U` is eventually positive, the limit `h` of the ratios `U (t x) / U t` is positive on
-`(0, ∞)`. -/
-private theorem limit_pos_of_tendsto_div {U h : ℝ → ℝ} (hpos : ∀ᶠ t in atTop, 0 < U t)
-    (hlim : ∀ x > 0, Tendsto (fun t ↦ U (t * x) / U t) atTop (𝓝 (h x))) {x : ℝ}
-    (hx : 0 < x) : 0 < h x := by
-  have hnonneg : ∀ y > 0, 0 ≤ h y := fun y hy ↦ ge_of_tendsto (hlim y hy) <| by
-    filter_upwards [hpos, eventually_comp_mul hpos hy] with t ht hty using
-      div_nonneg hty.le ht.le
-  have h1 : h 1 = 1 := tendsto_nhds_unique (hlim 1 one_pos) <| tendsto_const_nhds.congr' <| by
-    filter_upwards [hpos] with t ht
-    rw [mul_one, div_self ht.ne']
-  refine (hnonneg x hx).lt_of_ne fun h0 ↦ ?_
-  have := limit_mul_of_tendsto_div hpos hlim hx (inv_pos.2 hx)
-  rw [mul_inv_cancel₀ hx.ne', h1, ← h0, zero_mul] at this
-  exact one_ne_zero this
-
 /-- **The limit of the ratios is a power.** If `U` is measurable and eventually positive and
 `U (t x) / U t → h x` as `t → ∞` for every `x > 0`, then `h x = x ^ ρ` on `(0, ∞)` for some
 `ρ`. -/
@@ -259,26 +243,16 @@ theorem exists_rpow_of_tendsto_div {U h : ℝ → ℝ} (hU : Measurable U)
     (hpos : ∀ᶠ t in atTop, 0 < U t)
     (hlim : ∀ x > 0, Tendsto (fun t ↦ U (t * x) / U t) atTop (𝓝 (h x))) :
     ∃ ρ : ℝ, ∀ x > 0, h x = x ^ ρ := by
-  have hhpos : ∀ x > 0, 0 < h x := fun x hx ↦ limit_pos_of_tendsto_div hpos hlim hx
-  -- `φ s = log (h (exp s))` is an additive map `ℝ → ℝ`.
-  let φ : ℝ →+ ℝ := AddMonoidHom.mk' (fun s ↦ Real.log (h (Real.exp s))) fun s s' ↦ by
-    rw [Real.exp_add, limit_mul_of_tendsto_div hpos hlim (Real.exp_pos s) (Real.exp_pos s'),
-      Real.log_mul (hhpos _ (Real.exp_pos s)).ne' (hhpos _ (Real.exp_pos s')).ne']
-  -- It is measurable, as the pointwise limit of `s ↦ log (U (n exp s) / U n)`.
-  have hφ : Measurable φ := by
-    refine measurable_of_tendsto_metrizable (f := fun (n : ℕ) s ↦
-      Real.log (U (n * Real.exp s) / U n)) (fun n ↦ ?_) (tendsto_pi_nhds.2 fun s ↦ ?_)
-    · exact Real.measurable_log.comp
-        ((hU.comp (measurable_const_mul _ |>.comp Real.measurable_exp)).div_const _)
-    · exact ((hlim _ (Real.exp_pos s)).comp tendsto_natCast_atTop_atTop).log
-        (hhpos _ (Real.exp_pos s)).ne'
-  -- Being measurable, it is continuous, hence linear.
-  have hlin : ∀ s, φ s = s * φ 1 := fun s ↦ by
-    simpa using map_real_smul φ (Measure.AddMonoidHom.continuous_of_measurable φ hφ) s 1
-  refine ⟨φ 1, fun x hx ↦ ?_⟩
-  have hφx : Real.log (h x) = Real.log x * φ 1 := by
-    simpa [φ, Real.exp_log hx] using hlin (Real.log x)
-  rw [Real.rpow_def_of_pos hx, ← hφx, Real.exp_log (hhpos x hx)]
+  refine exists_eq_rpow_of_map_mul_Ioi ?_
+    (fun x hx y hy ↦ limit_mul_of_tendsto_div hpos hlim hx hy) (ne_of_eq_of_ne ?_ one_ne_zero)
+  · -- `h` is measurable on `(0, ∞)`, as the pointwise limit of `x ↦ U (n x) / U n`.
+    refine measurable_of_tendsto_metrizable (f := fun (n : ℕ) (x : Ioi (0 : ℝ)) ↦
+      U (n * x) / U n) (fun n ↦ ?_) (tendsto_pi_nhds.2 fun x ↦ ?_)
+    · exact (hU.comp (measurable_subtypeVal.const_mul _)).div_const _
+    · exact (hlim x x.property).comp tendsto_natCast_atTop_atTop
+  · refine tendsto_nhds_unique (hlim 1 one_pos) (tendsto_const_nhds.congr' ?_)
+    filter_upwards [hpos] with t ht
+    rw [mul_one, div_self ht.ne']
 
 /-! ### The uniform convergence theorem -/
 
