@@ -124,8 +124,8 @@ variable {M : ModuleCat.{max u v} R}
 
 /-- `desc φ` is `φ` on pure tensors. -/
 @[simp]
-lemma desc_tprod (a : Fin (n + 1) → A) : (desc φ).hom (tprod R a) = φ a :=
-  lift.tprod _
+lemma desc_tprod (a : Fin (n + 1) → A) : (desc φ).hom (tprod R a) = φ a := by
+  rw [desc, ModuleCat.hom_ofHom, lift.tprod]
 
 /-- `desc` is additive in the cochain. -/
 lemma desc_add (φ ψ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M) :
@@ -260,8 +260,7 @@ variable {R A}
 lemma barContraction_hom_tprod (n : ℕ) (a : Fin (n + 1) → A) :
     ModuleCat.Hom.hom (A := (precyclicBar R A).obj n) (B := (precyclicBar R A).obj (n + 1))
       ((barContraction R A).hom n (n + 1)) (tprod R a) = tprod R (Fin.cons (1 : A) a) := by
-  rw [barContraction, Homotopy.mkChainComplex_hom_succ]
-  exact (desc_tprod _ a).trans (barContraction_apply ..)
+  rw [barContraction, Homotopy.mkChainComplex_hom_succ, desc_tprod, barContraction_apply]
 
 variable {B : Type v} [Ring B] [Algebra R B]
 

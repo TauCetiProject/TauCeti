@@ -66,7 +66,8 @@ lemma map_range_hochschildComplex_d_one_zero :
       (TensorPower.oneEquiv R A).toLinearMap = commutatorSubmodule R A := by
   rw [PrecyclicObject.hochschildComplex_d]
   refine le_antisymm ?_ (commutatorSubmodule_le_iff.2 fun x y ↦
-    ⟨_, ⟨tprod R ![x, y], rfl⟩, by simpa using oneEquiv_hochschildBoundary_tprod ![x, y]⟩)
+    ⟨_, LinearMap.mem_range_self _ (tprod R ![x, y]), by
+      simpa using oneEquiv_hochschildBoundary_tprod ![x, y]⟩)
   rw [Submodule.map_le_iff_le_comap, LinearMap.range_le_iff_comap, eq_top_iff,
     ← span_tprod_eq_top (R := R) (s := fun _ : Fin 2 ↦ A), Submodule.span_le]
   rintro _ ⟨a, rfl⟩

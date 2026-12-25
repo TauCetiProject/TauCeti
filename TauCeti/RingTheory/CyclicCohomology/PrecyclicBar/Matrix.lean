@@ -99,14 +99,16 @@ noncomputable def precyclicBarMatrixTrace :
     rw [precyclicBar.δ_comp_desc, precyclicBar.desc_comp, ← matrixCochainExtension_hochschildCoface,
       ← matrixCochainExtension_compMultilinearMap]
     congr 2
-    exact MultilinearMap.ext fun a ↦
-      (hochschildCoface_apply ..).trans (precyclicBar.δ_tprod i a).symm
+    ext a
+    rw [hochschildCoface_apply, LinearMap.compMultilinearMap_apply, precyclicBar.δ_tprod]
   comm_t n := by
     rw [precyclicBar.t_comp_desc, precyclicBar.desc_comp,
       ← matrixCochainExtension_domDomCongr_finRotate_symm,
       ← matrixCochainExtension_compMultilinearMap]
     congr 2
-    exact MultilinearMap.ext fun a ↦ (precyclicBar.t_tprod a).symm
+    ext a
+    rw [MultilinearMap.domDomCongr_apply, LinearMap.compMultilinearMap_apply,
+      precyclicBar.t_tprod, Function.comp_def]
 
 namespace precyclicBarMatrixTrace
 
@@ -117,8 +119,8 @@ variable {R A ι} {n : ℕ}
 @[simp]
 lemma app_tprod (a : Fin (n + 1) → Matrix ι ι A) :
     ((precyclicBarMatrixTrace R A ι).app n).hom (tprod R a) =
-      ∑ p : Fin (n + 1) → ι, tprod R fun j ↦ a j (p j) (p (finRotate (n + 1) j)) :=
-  (precyclicBar.desc_tprod _ a).trans (matrixCochainExtension_apply ..)
+      ∑ p : Fin (n + 1) → ι, tprod R fun j ↦ a j (p j) (p (finRotate (n + 1) j)) := by
+  rw [precyclicBarMatrixTrace, precyclicBar.desc_tprod, matrixCochainExtension_apply]
 
 /-- Precomposition with the generalized trace is the matrix extension
 `TauCeti.matrixCochainExtension` of multilinear cochains. -/
@@ -197,7 +199,8 @@ private lemma desc_matrixHochschildHomotopy_comp_hochschildBoundary (n : ℕ) :
         ((precyclicBar R (Matrix ι ι A)).obj n) n (tprod R))) := by
   rw [precyclicBar.desc_comp, ← matrixHochschildHomotopy_compMultilinearMap]
   congr 2
-  exact MultilinearMap.ext precyclicBar.hochschildBoundary_tprod
+  ext a
+  rw [LinearMap.compMultilinearMap_apply, precyclicBar.hochschildBoundary_tprod]
 
 private lemma hochschildBoundary_comp_desc_matrixHochschildHomotopy_add (n : ℕ) :
     (precyclicBar R (Matrix ι ι A)).hochschildBoundary n ≫

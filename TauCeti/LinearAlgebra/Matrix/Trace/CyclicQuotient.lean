@@ -99,8 +99,8 @@ theorem commutatorSubmodule_matrix_le_comap_traceLinearMap [Semiring k] [NonUnit
   commutatorSubmodule_le_iff.2 fun x y ↦ by
     have h : (x * y - y * x).trace = ∑ i, ∑ j, (x i j * y j i - y j i * x i j) := by
       rw [trace_sub]
-      simp only [trace, diag_apply, Finset.sum_sub_distrib]
-      exact congrArg _ Finset.sum_comm
+      simp only [trace, diag_apply, Matrix.mul_apply, Finset.sum_sub_distrib]
+      rw [Finset.sum_comm (f := fun i j ↦ y i j * x j i)]
     rw [Submodule.mem_comap, traceLinearMap_apply, h]
     exact sum_mem fun i _ ↦ sum_mem fun j _ ↦ mul_sub_mul_mem_commutatorSubmodule k A _ _
 
@@ -115,7 +115,7 @@ def cyclicQuotientMatrixTrace [Ring k] [NonUnitalNonAssocRing A] [Module k A] :
 theorem cyclicQuotientMatrixTrace_mk [Ring k] [NonUnitalNonAssocRing A] [Module k A]
     (a : Matrix n n A) :
     cyclicQuotientMatrixTrace k A n (Submodule.Quotient.mk a) = Submodule.Quotient.mk a.trace := by
-  rfl
+  rw [cyclicQuotientMatrixTrace, Submodule.mapQ_apply, traceLinearMap_apply]
 
 section Unital
 
@@ -167,7 +167,7 @@ noncomputable def cyclicQuotientMatrixEquiv [Ring k] [Module k A] [Nonempty n] :
 theorem cyclicQuotientMatrixEquiv_apply [Ring k] [Module k A] [Nonempty n]
     (c : cyclicQuotient k (Matrix n n A)) :
     cyclicQuotientMatrixEquiv k A n c = cyclicQuotientMatrixTrace k A n c := by
-  rfl
+  rw [cyclicQuotientMatrixEquiv, LinearEquiv.ofBijective_apply]
 
 /-- The inverse of `cyclicQuotientMatrixEquiv` sends the class of `x` to the class of the matrix
 with `x` as only entry, at any diagonal position. -/

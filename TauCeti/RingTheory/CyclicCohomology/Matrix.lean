@@ -142,8 +142,8 @@ theorem matrixCochainExtension_domDomCongr_finRotate_symm (ι : Type*) [Fintype 
       (matrixCochainExtension ι n φ).domDomCongr (finRotate (n + 1)).symm := by
   ext a
   rw [matrixCochainExtension_apply_eq_sum_pathEntries]
-  simp only [MultilinearMap.domDomCongr_apply]
-  exact (matrixCochainExtension_rotate ι n φ a).symm
+  simpa only [MultilinearMap.domDomCongr_apply, Function.comp_def] using
+    (matrixCochainExtension_rotate ι n φ a).symm
 
 /-- Any signed cyclicity relation of a cochain is inherited by its matrix extension.
 Over a ring, degree-`n` cyclic cochains have `c = (-1 : R) ^ n`. -/
