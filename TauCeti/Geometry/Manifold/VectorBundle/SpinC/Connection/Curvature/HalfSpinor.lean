@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Curvature.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.HalfSpinor
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Parallel
 
 /-!
@@ -121,8 +122,6 @@ theorem curvatureTensor_halfSpinorBundle_eq_smul_of_cov_eq_zero (hA' : IsConnect
             (isMetricCompatible_leviCivitaConnection IB)) A')).curvatureTensor x a b l =
           ((F ![a, b] : ℂ) * Complex.I) • l)
     (v : TangentSpace IB x) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
-    haveI := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-      (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε)
     haveI := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
       (F := o.HalfSpinModel hQ b ρ hρ ε) (s.isConnectionForm_connectionForm hs _ A'
         ((leviCivitaConnection IB B).isConnectionForm_orthonormalFrameConnectionForm
@@ -131,8 +130,6 @@ theorem curvatureTensor_halfSpinorBundle_eq_smul_of_cov_eq_zero (hA' : IsConnect
       ((leviCivitaConnection IB B).orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4))
         (isMetricCompatible_leviCivitaConnection IB)) A')).curvatureTensor x (T x) v ψ =
       (F ![T x, v] / 2) • (Complex.I • ψ) := by
-  have := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-    (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε)
   have := IsContMDiffRiemannianBundle.of_le (IB := IB) (F := EB)
     (E := fun x : B ↦ TangentSpace IB x) (show (2 : ℕ∞ω) ≤ ∞ from ENat.LEInfty.out)
   have hflat := (isMetricCompatible_leviCivitaConnection IB
