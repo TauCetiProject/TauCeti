@@ -120,21 +120,6 @@ private theorem toCompletionLoc_mul_rationalEval_X (i : Fin n) :
   rw [rationalEval_X, toCompletionLoc_apply, toCompletionLoc_apply, ← Completion.coe_mul,
     algebraMap_mul_divBy]
 
-omit [IsUniformAddGroup A] [IsTateRing A] [CompleteSpace A] [T2Space A] in
-private theorem algebraMap_completion_eq_toCompletionLoc (a : A) :
-    letI := locUniformSpace P T t S hden
-    letI := isUniformAddGroup_locUniformSpace P T t S hden
-    letI := isTopologicalRing_locUniformSpace P T t S hden
-    letI := isHuberRing_completion_locTopology P T t S hden
-    letI := uniformContinuousConstSMul_of_continuousConstSMul A S
-    algebraMap A (Completion S) a = toCompletionLoc P T t S hden a := by
-  let _ := locUniformSpace P T t S hden
-  have _ := isUniformAddGroup_locUniformSpace P T t S hden
-  have _ := isTopologicalRing_locUniformSpace P T t S hden
-  have _ := isHuberRing_completion_locTopology P T t S hden
-  have _ := uniformContinuousConstSMul_of_continuousConstSMul A S
-  rw [toCompletionLoc_apply, Completion.algebraMap_def]
-
 omit [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] in
 private theorem rationalIdeal_le_ker :
     letI := locUniformSpace P T t S hden
@@ -284,26 +269,15 @@ private theorem isQuotientMapping_rationalEval :
   have _ := isUniformAddGroup_locUniformSpace P T t S hden
   have _ := isTopologicalRing_locUniformSpace P T t S hden
   have _ := isHuberRing_completion_locTopology P T t S hden
-  refine isQuotientMapping_of_adjoin_le_integralClosure P U hP T t S hden _
-    (isOpenQuotientMap_rationalEval_and_ker P U hP T t S hden s hs hT hϖ hc).1 ?_
-  rw [Algebra.adjoin_eq_ring_closure, Subring.closure_le]
-  -- it suffices that each generator lies in the image of the plus ring
-  have h : ∀ x ∈ (tateSeriesPair n A U).plus.map (rationalEval P U hP T t S hden s hs).toRingHom,
-      IsIntegral ((tateSeriesPair n A U).plus.map
-        (rationalEval P U hP T t S hden s hs).toRingHom) x :=
-    fun x hx ↦ isIntegral_algebraMap (x := (⟨x, hx⟩ : (tateSeriesPair n A U).plus.map
-      (rationalEval P U hP T t S hden s hs).toRingHom))
-  rintro _ (⟨r, rfl⟩ | ⟨⟨a, ha⟩, rfl⟩)
-  · rw [SetLike.mem_coe, Subring.mem_comap]
-    refine h _ (Subring.mem_map.mpr ⟨algebraMap A (tateSeries n A) r, ?_, ?_⟩)
-    · rw [Pair.weighted_plus_one_weight]
-      exact algebraMap_mem_tateSeriesPlus_iff.mpr r.property
-    · rw [rationalEval_algebraMap, IsScalarTower.algebraMap_apply U.plus A S,
-        Algebra.algebraMap_ofSubsemiring_apply, toCompletionLoc_apply, Completion.coe_coeRingHom]
+  refine isQuotientMapping_of_presentation P U hP T t S hden (Pair.Hom.id U)
+    (Pair.Hom.isQuotientMapping_id U) (rationalEval P U hP T t S hden s hs)
+    (isOpenQuotientMap_rationalEval_and_ker P U hP T t S hden s hs hT hϖ hc).1
+    (U.weightedHom isWeightFamily_one_weight) (fun a ↦ ?_) fun ⟨a, ha⟩ ↦ ?_
+  · rw [Pair.Hom.toRingHom_weightedHom, Pair.Hom.toRingHom_id, RingHom.id_apply,
+      ← algebraMap_weightedRestrictedSubring]
+    exact rationalEval_algebraMap P U hP T t S hden s hs a
   · obtain ⟨i, rfl⟩ := hT a ha
-    rw [SetLike.mem_coe, Subring.mem_comap]
-    refine h _ (Subring.mem_map.mpr ⟨tateSeries.X n A i, ?_,
-      rationalEval_X P U hP T t S hden s hs i⟩)
+    refine Subring.mem_map.mpr ⟨tateSeries.X n A i, ?_, rationalEval_X P U hP T t S hden s hs i⟩
     rw [Pair.weighted_plus_one_weight]
     exact tateSeries.X_mem_tateSeriesPlus U.plus i
 
@@ -326,20 +300,13 @@ private theorem exists_unit_rationalEval_jacobian :
   have _ := isTopologicalRing_locUniformSpace P T t S hden
   have _ := isHuberRing_completion_locTopology P T t S hden
   have _ := uniformContinuousConstSMul_of_continuousConstSMul A S
-  have htφ : toCompletionLoc P T t S hden t * ((divBy (1 : A) t : S) : Completion S) = 1 := by
-    rw [toCompletionLoc_apply, ← Completion.coe_mul, algebraMap_mul_divBy, map_one,
-      Completion.coe_one]
-  have htu : IsUnit (toCompletionLoc P T t S hden t) := IsUnit.of_mul_eq_one _ htφ
+  have htu := isUnit_toCompletionLoc_of_dvd P T t S hden dvd_rfl
   refine ⟨htu.unit ^ n, ?_, ?_⟩
   · rw [tateSeries.jacobian_algebraMap_mul_X_sub_algebraMap, map_pow, rationalEval_algebraMap,
       Units.val_pow_eq_pow_val, IsUnit.unit_spec]
-  · have h : algebraMap A (Completion S) (ϖ ^ (c * n)) * ↑(htu.unit ^ n)⁻¹
-        = (rationalEval P U hP T t S hden s hs).toRingHom (tateSeries.X n A i₀) ^ n := by
-      rw [← inv_pow, pow_mul, map_pow, ← hc, algebraMap_completion_eq_toCompletionLoc P T t S hden,
-        ← toCompletionLoc_mul_rationalEval_X P U hP T t S hden s hs i₀, mul_pow,
-        Units.val_pow_eq_pow_val, mul_comm (toCompletionLoc P T t S hden t ^ n), mul_assoc,
-        ← mul_pow, IsUnit.mul_val_inv, one_pow, mul_one]
-    rw [h, rationalEval_X, rationalLocalizationPair_plus]
+  · rw [← inv_pow, pow_mul, map_pow, ← hc, algebraMap_completion_eq_toCompletionLoc P T t S hden,
+      Units.val_pow_eq_pow_val, ← mul_pow,
+      toCompletionLoc_mul_unit_inv_eq_divBy P T t S hden (s i₀) htu, rationalLocalizationPair_plus]
     exact pow_mem (divBy_mem_completedPlusSubring P U.plus T t S hden (hs i₀)) n
 
 /-- **The standard étale presentation of a rational localisation** `A⟨s/t⟩`: the equations are
