@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import TauCeti.Condensed.Free
 public import TauCeti.Condensed.TopologicalModule
 
+import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Condensed.CechNerve
 import TauCeti.Topology.Category.CompHaus.CechNerve
 
@@ -19,8 +20,9 @@ import TauCeti.Topology.Category.CompHaus.CechNerve
 Let `E` be a topological module over a ring `R`, with associated condensed module
 `condensedModOfTop R E`, and let `S` be a compact Hausdorff space. The condensed cohomology of `S`
 with coefficients in `E` is `Extⁿ(R[S], E)` in condensed `R`-modules. In degree `0` it is the group
-of continuous maps `S → E` (`TauCeti.extCondensedModOfTopZeroEquiv`). If `E` is a real Banach space,
-it vanishes in positive degrees (`TauCeti.subsingleton_ext_condensedModOfTop_succ`).
+of continuous maps `S → E` (`TauCeti.extCondensedModOfTopZeroEquiv`), naturally in `S`
+(`TauCeti.extCondensedModOfTopZeroEquiv_mk₀_comp`). If `E` is a real Banach space, it
+vanishes in positive degrees (`TauCeti.subsingleton_ext_condensedModOfTop_succ`).
 
 The scalars `R` need not be real numbers. For `R = ULift ℤ` and `E = ULift ℝ` this is the
 computation of the cohomology of `S` with real coefficients in condensed abelian groups:
@@ -61,12 +63,7 @@ private theorem coboundary_sectionsEquiv {T S : CompHaus.{u}} (p : T ⟶ S) (n :
         (condensedModOfTop R E).obj.map ((Arrow.mk p).cechNerve.δ i).op x)).comp
           ⟨_, (CompHaus.cechNerveHomeomorph p (n + 1)).symm.continuous⟩ := by
   ext y
-  obtain ⟨z, rfl⟩ := (CompHaus.cechNerveHomeomorph p (n + 1)).surjective y
-  have h (i : Fin (n + 2)) : (CompHaus.cechNerveHomeomorph p n).symm
-      (IteratedFiberProduct.face i (CompHaus.cechNerveHomeomorph p (n + 1) z)) =
-        (Arrow.mk p).cechNerve.δ i z :=
-    (Homeomorph.symm_apply_eq _).2 (CompHaus.cechNerveHomeomorph_δ p i z).symm
-  simp [h, -Arrow.cechNerve_obj]
+  simp [CompHaus.cechNerveHomeomorph_symm_face, -Arrow.cechNerve_obj]
 
 variable (R E) in
 /-- The condensed cohomology of `S` in degree `0` with coefficients in a topological module `E` is
@@ -84,9 +81,30 @@ theorem extCondensedModOfTopZeroEquiv_mk₀ [HasExt.{w} (CondensedMod.{u} R)] {S
     (f : (free R).obj S.toCondensed ⟶ condensedModOfTop R E) :
     extCondensedModOfTopZeroEquiv R E S (Ext.mk₀ f) =
       condensedModOfTopSectionsEquiv R E S (S.freeModuleHomEquiv f) := by
-  simp only [extCondensedModOfTopZeroEquiv, AddEquiv.trans_apply]
-  rw [← Ext.addEquiv₀_symm_apply, AddEquiv.apply_symm_apply]
-  rfl
+  simp only [extCondensedModOfTopZeroEquiv, AddEquiv.trans_apply, Ext.addEquiv₀_mk₀,
+    LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply]
+
+/-- The class corresponding to a continuous map `g : S → E` is the morphism `R[S] ⟶ E` given by the
+section `g` over `S`. -/
+theorem extCondensedModOfTopZeroEquiv_symm_apply [HasExt.{w} (CondensedMod.{u} R)]
+    {S : CompHaus.{u}} (g : C(S, E)) :
+    (extCondensedModOfTopZeroEquiv R E S).symm g =
+      Ext.mk₀ (S.freeModuleHomEquiv.symm ((condensedModOfTopSectionsEquiv R E S).symm g)) := by
+  rw [AddEquiv.symm_apply_eq, extCondensedModOfTopZeroEquiv_mk₀, AddEquiv.apply_symm_apply,
+    LinearEquiv.apply_symm_apply]
+
+/-- The identification of the condensed cohomology in degree `0` with continuous maps is natural
+in the space: pullback along `f : S ⟶ T` is composition with `f`. -/
+theorem extCondensedModOfTopZeroEquiv_mk₀_comp [HasExt.{w} (CondensedMod.{u} R)]
+    {S T : CompHaus.{u}} (f : S ⟶ T)
+    (x : Ext.{w} ((free R).obj T.toCondensed) (condensedModOfTop R E) 0) :
+    extCondensedModOfTopZeroEquiv R E S
+        ((Ext.mk₀ ((free R).map (compHausToCondensed.map f))).comp x (zero_add 0)) =
+      (extCondensedModOfTopZeroEquiv R E T x).comp f.hom.hom := by
+  obtain ⟨g, rfl⟩ := (Ext.mk₀_bijective _ _).surjective x
+  rw [Ext.mk₀_comp_mk₀, extCondensedModOfTopZeroEquiv_mk₀, extCondensedModOfTopZeroEquiv_mk₀,
+    CompHaus.freeModuleHomEquiv_comp]
+  exact ContinuousMap.ext fun y ↦ condensedModOfTopSectionsEquiv_map_apply f _ y
 
 end Topological
 

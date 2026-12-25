@@ -49,4 +49,5 @@ instance Stonean.projective_toCondensed (S : Stonean.{u}) : Projective S.toConde
 projective. -/
 instance Stonean.projective_free_toCondensed (R : Type (u + 1)) [Ring R] (S : Stonean.{u}) :
     Projective ((Condensed.free R).obj S.toCondensed) :=
+  -- `Condensed.free R` is by definition `Sheaf.composeAndSheafify _ (ModuleCat.free R)`.
   Sheaf.projective_composeAndSheafify_obj (ModuleCat.adj R) S.toCondensed

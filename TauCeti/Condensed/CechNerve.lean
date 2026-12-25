@@ -90,86 +90,16 @@ theorem freeModuleHomEquiv_freeCechComplex_d_comp (n : ℕ) (f : (freeCechComple
   rw [Preadditive.zsmul_comp, map_zsmul]
   exact congrArg _ (freeModuleHomEquiv_comp ((Arrow.mk p).cechNerve.δ i) f)
 
-/-- The projection to `S` of the Čech nerve of `p : T ⟶ S` in degree `0`. -/
-private noncomputable abbrev cechBase : (Arrow.mk p).cechNerve _⦋0⦌ ⟶ S :=
-  WidePullback.base fun _ : Fin 1 ↦ (Arrow.mk p).hom
-
-/-- **Descent for sections along a surjection**: a section of `M` over the Čech nerve of `p` in
-degree `0` whose restrictions along the two face maps agree comes from a unique section over `S`. -/
-theorem existsUnique_map_cechNerve_base_eq [Epi p]
-    {x : M.obj.obj (op ((Arrow.mk p).cechNerve _⦋0⦌))}
-    (hx : M.obj.map ((Arrow.mk p).cechNerve.δ 0).op x =
-      M.obj.map ((Arrow.mk p).cechNerve.δ 1).op x) :
-    ∃! s : M.obj.obj (op S),
-      M.obj.map (WidePullback.base fun _ : Fin 1 ↦ (Arrow.mk p).hom).op s = x := by
-  have : Epi (Arrow.mk p).hom := ‹Epi p›
-  -- The underlying condensed set of `M` has the same sections as `M`.
-  refine Presieve.isSheafFor_singleton.1
-    (((isSheaf_iff_isSheaf_of_type _ _).1 ((Condensed.forget R).obj M).property).isSheafFor _
-      (generate_singleton_mem_coherentTopology (cechBase p))) x fun a b h ↦ ?_
-  obtain ⟨l, rfl, rfl⟩ := (Arrow.mk p).exists_comp_cechNerve_δ_eq a b h
-  -- `h` relates sections of the underlying condensed set; state the goal for sections of `M`.
-  change M.obj.map (l ≫ _).op x = M.obj.map (l ≫ _).op x
-  rw [op_comp, op_comp, M.obj.map_comp, M.obj.map_comp, ConcreteCategory.comp_apply, hx,
-    ConcreteCategory.comp_apply]
-
-variable (R) in
-/-- The composite `R[T ×_S T] ⟶ R[T] ⟶ R[S]` vanishes. -/
-private theorem d_comp_free_map_cechBase :
-    (freeCechComplex R p).d 1 0 ≫ (free R).map (compHausToCondensed.map (cechBase p)) = 0 := by
-  apply ((Arrow.mk p).cechNerve _⦋1⦌).freeModuleHomEquiv.injective
-  rw [freeModuleHomEquiv_freeCechComplex_d_comp, map_zero, Fin.sum_univ_two]
-  set x := freeModuleHomEquiv _ ((free R).map (compHausToCondensed.map (cechBase p)))
-  have hx : x = ((free R).obj S.toCondensed).obj.map (cechBase p).op
-      (S.freeModuleHomEquiv (𝟙 _)) := by
-    rw [← freeModuleHomEquiv_comp, Category.comp_id]
-  simp only [hx, ← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp,
-    Arrow.cechNerve_δ_comp_base]
-  simp
-
-/-- The map from the cokernel of `R[T ×_S T] ⟶ R[T]` to `R[S]`. -/
-private noncomputable def freeCechComplexOpcyclesHom :
-    (freeCechComplex R p).opcycles 0 ⟶ (free R).obj S.toCondensed :=
-  (freeCechComplex R p).descOpcycles _ 1 (by simp) (d_comp_free_map_cechBase R p)
-
-private theorem freeModuleHomEquiv_pOpcycles_comp (g : (free R).obj S.toCondensed ⟶ M) :
-    freeModuleHomEquiv _
-        ((freeCechComplex R p).pOpcycles 0 ≫ freeCechComplexOpcyclesHom p ≫ g) =
-      M.obj.map (cechBase p).op (S.freeModuleHomEquiv g) := by
-  rw [freeCechComplexOpcyclesHom, HomologicalComplex.p_descOpcycles_assoc, freeModuleHomEquiv_comp]
-
-/-- For a surjection `p : T ⟶ S` of compact Hausdorff spaces, the cokernel of
-`R[T ×_S T] ⟶ R[T]` is `R[S]`. -/
-private theorem isIso_freeCechComplexOpcyclesHom [Epi p] :
-    IsIso (freeCechComplexOpcyclesHom (R := R) p) := by
-  have h {N : CondensedMod.{u} R} (f : (freeCechComplex R p).opcycles 0 ⟶ N) :
-      ∃! s : N.obj.obj (op S), N.obj.map (cechBase p).op s =
-        freeModuleHomEquiv _ ((freeCechComplex R p).pOpcycles 0 ≫ f) := by
-    apply existsUnique_map_cechNerve_base_eq
-    have := freeModuleHomEquiv_freeCechComplex_d_comp p 0 ((freeCechComplex R p).pOpcycles 0 ≫ f)
-    rw [HomologicalComplex.d_pOpcycles_assoc, zero_comp, map_zero, Fin.sum_univ_two] at this
-    simpa [← sub_eq_add_neg, sub_eq_zero] using this.symm
-  refine isIso_of_coyoneda_map_bijective _ fun N ↦ ⟨fun g g' hg ↦ ?_, fun f ↦ ?_⟩
-  · apply S.freeModuleHomEquiv.injective
-    refine (h (freeCechComplexOpcyclesHom p ≫ g)).unique
-      (freeModuleHomEquiv_pOpcycles_comp p g).symm ?_
-    rw [← freeModuleHomEquiv_pOpcycles_comp]
-    exact congrArg (fun φ ↦ freeModuleHomEquiv _ ((freeCechComplex R p).pOpcycles 0 ≫ φ)) hg.symm
-  · obtain ⟨s, hs, -⟩ := h f
-    refine ⟨S.freeModuleHomEquiv.symm s, ?_⟩
-    rw [← cancel_epi ((freeCechComplex R p).pOpcycles 0)]
-    apply (freeModuleHomEquiv _).injective
-    rw [← hs]
-    exact (freeModuleHomEquiv_pOpcycles_comp p _).trans (by simp)
-
 variable (R) in
 /-- For a surjection `p : T ⟶ S` of compact Hausdorff spaces, the cokernel of
 `R[T ×_S T] ⟶ R[T]` is `R[S]`. Together with `CompHaus.exactAt_freeCechComplex` this says that
 `freeCechComplex R p` is a left resolution of `R[S]`. -/
 noncomputable def freeCechComplexOpcyclesIso [Epi p] :
     (freeCechComplex R p).opcycles 0 ≅ (free R).obj S.toCondensed :=
-  have := isIso_freeCechComplexOpcyclesHom (R := R) p
-  asIso (freeCechComplexOpcyclesHom p)
+  have : (ModuleCat.free R).IsLeftAdjoint := (ModuleCat.adj R).isLeftAdjoint
+  -- As above, `R[S]` is the sheafification of the presheaf of free modules on maps to `S`.
+  (Arrow.mk p).cechNervePresheafToSheafOpcyclesIso (ModuleCat.free R)
+    (generate_singleton_mem_coherentTopology p)
 
 /-- The projection `R[T] ⟶ R[S]` through the cokernel of `R[T ×_S T] ⟶ R[T]` is the free map on
 the projection of the Čech nerve to `S`. -/
@@ -178,7 +108,9 @@ theorem pOpcycles_freeCechComplexOpcyclesIso_hom [Epi p] :
     (freeCechComplex R p).pOpcycles 0 ≫ (freeCechComplexOpcyclesIso R p).hom =
       (free R).map (compHausToCondensed.map
         (WidePullback.base fun _ : Fin 1 ↦ (Arrow.mk p).hom)) :=
-  (freeCechComplex R p).p_descOpcycles _ 1 (by simp) (d_comp_free_map_cechBase R p)
+  have : (ModuleCat.free R).IsLeftAdjoint := (ModuleCat.adj R).isLeftAdjoint
+  (Arrow.mk p).pOpcycles_cechNervePresheafToSheafOpcyclesIso_hom (ModuleCat.free R)
+    (generate_singleton_mem_coherentTopology p)
 
 end CompHaus
 
@@ -213,7 +145,9 @@ theorem subsingleton_ext_free_of_cech (P : ObjectProperty CompHaus.{u})
         rw [CompHaus.freeModuleHomEquiv_freeCechComplex_d_comp, AddEquiv.apply_symm_apply, hy]
       · rw [zero_add]
         rcases i with - | i
-        · -- The term in degree `0` is `R[T]`, which is projective.
+        · -- The term in degree `0` is `R[T]`, which is projective. By definition, `K.X 0` is the
+          -- free module on the Čech nerve in degree `0`, and `T.toCondensed` is
+          -- `T.compHaus.toCondensed`.
           have : Projective (K.X 0) :=
             Projective.of_iso ((compHausToCondensed ⋙ free R).mapIso
               (Arrow.mk p).cechNerveZeroIso.symm) (T.projective_free_toCondensed R)

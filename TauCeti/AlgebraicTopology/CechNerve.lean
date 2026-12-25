@@ -37,9 +37,9 @@ chosen separately over each morphism. For the map from the disjoint union of a f
 and `T` a topological simplex, it shows that the rows of the Čech--singular double complex resolve
 the singular chains subordinate to the family.
 
-In degree `0` the Čech nerve of `f` is `f.left` (`CategoryTheory.Arrow.cechNerveZeroIso`), and two
-morphisms into it with the same composite to `f.right` are the two faces of one morphism into the
-Čech nerve in degree `1` (`CategoryTheory.Arrow.exists_comp_cechNerve_δ_eq`).
+In degree `0` the Čech nerve of `f` is `f.left` (`CategoryTheory.Arrow.cechNerveZeroIso`), and the
+two faces from degree `1` to degree `0` are the self-pullback of its projection to `f.right`
+(`CategoryTheory.Arrow.isPullback_cechNerve_δ`).
 
 ## Main definitions
 
@@ -192,22 +192,28 @@ instance epi_cechNerve_base [Epi f.hom] (n : ℕ) :
   epi_of_epi_fac (WidePullback.lift_base (fun _ : Fin (n + 1) ↦ f.hom) f.hom
     (fun _ ↦ 𝟙 f.left) (by simp))
 
-/-- Two morphisms into the Čech nerve in degree `0` with the same composite to `f.right` are the
-two faces of a morphism into the Čech nerve in degree `1`. -/
-theorem exists_comp_cechNerve_δ_eq {T : C} (a b : T ⟶ f.cechNerve _⦋0⦌)
-    (h : a ≫ WidePullback.base (fun _ : Fin 1 ↦ f.hom) =
-      b ≫ WidePullback.base (fun _ : Fin 1 ↦ f.hom)) :
-    ∃ l : T ⟶ f.cechNerve _⦋1⦌, l ≫ f.cechNerve.δ 0 = a ∧ l ≫ f.cechNerve.δ 1 = b := by
-  let c : Fin 2 → (T ⟶ f.left) := ![b ≫ WidePullback.π (fun _ : Fin 1 ↦ f.hom) 0,
-    a ≫ WidePullback.π (fun _ : Fin 1 ↦ f.hom) 0]
-  refine ⟨WidePullback.lift (a ≫ WidePullback.base (fun _ : Fin 1 ↦ f.hom)) c
-    (Fin.forall_fin_two.2 (by simp [c, h])), ?_, ?_⟩
+/-- The Čech nerve in degree `1` is the self-pullback of the Čech nerve in degree `0` over
+`f.right`, with the two face maps as projections. -/
+theorem isPullback_cechNerve_δ :
+    IsPullback (f.cechNerve.δ (n := 0) 0) (f.cechNerve.δ (n := 0) 1)
+      (WidePullback.base fun _ : Fin 1 ↦ f.hom) (WidePullback.base fun _ : Fin 1 ↦ f.hom) := by
+  refine ⟨⟨by rw [cechNerve_δ_comp_base, cechNerve_δ_comp_base]⟩,
+    ⟨PullbackCone.IsLimit.mk _
+      (fun s ↦ WidePullback.lift (s.fst ≫ WidePullback.base fun _ : Fin 1 ↦ f.hom)
+        ![s.snd ≫ WidePullback.π (fun _ : Fin 1 ↦ f.hom) 0,
+          s.fst ≫ WidePullback.π (fun _ : Fin 1 ↦ f.hom) 0]
+        (Fin.forall_fin_two.2 (by simp [s.condition])))
+      (fun s ↦ ?_) (fun s ↦ ?_) fun s m h₀ h₁ ↦ ?_⟩⟩
   · refine WidePullback.hom_ext _ _ _ (Fin.forall_fin_one.2 ?_) ?_
-    · simp [SimplicialObject.δ, SimplexCategory.δ, c]
-    · simp [SimplicialObject.δ]
+    · simp [cechNerve_δ_comp_π]
+    · simp [cechNerve_δ_comp_base]
   · refine WidePullback.hom_ext _ _ _ (Fin.forall_fin_one.2 ?_) ?_
-    · simp [SimplicialObject.δ, SimplexCategory.δ, c]
-    · simp [SimplicialObject.δ, h]
+    · simp [cechNerve_δ_comp_π]
+    · simp [cechNerve_δ_comp_base, s.condition]
+  · refine WidePullback.hom_ext _ _ _ (Fin.forall_fin_two.2 ⟨?_, ?_⟩) ?_
+    · simp [← h₁, cechNerve_δ_comp_π]
+    · simp [← h₀, cechNerve_δ_comp_π]
+    · simp [← h₀, cechNerve_δ_comp_base]
 
 /-- The morphisms from `T` into the Čech nerve of `f`, augmented over the morphisms
 `T ⟶ f.right` which lift along `f.hom`. The augmentation composes with the projection

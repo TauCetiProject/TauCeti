@@ -17,7 +17,9 @@ import TauCeti.AlgebraicTopology.CechNerve
 The Čech nerve of a morphism `p : T ⟶ S` of compact Hausdorff spaces is given by wide pullbacks in
 the category `CompHaus`. In degree `n` it is homeomorphic to the subspace
 `TauCeti.IteratedFiberProduct p (n + 1)` of tuples in `Tⁿ⁺¹` whose entries have the same image in
-`S` (`CompHaus.cechNerveHomeomorph`), and the face maps correspond to omitting an entry
+`S` (`CompHaus.cechNerveHomeomorph`). The projections to `T` and `S` correspond to the entries of a
+tuple and their common image (`CompHaus.cechNerveHomeomorph_val_apply`,
+`CompHaus.baseProj_cechNerveHomeomorph`), and the face maps correspond to omitting an entry
 (`CompHaus.cechNerveHomeomorph_δ`).
 -/
 
@@ -85,6 +87,19 @@ theorem cechNerveHomeomorph_val_apply {n : ℕ} (x : (Arrow.mk p).cechNerve _⦋
     (cechNerveHomeomorph p n x).val i = WidePullback.π (fun _ : Fin (n + 1) ↦ p) i x :=
   (rfl)
 
+/-- The projections of the point of the Čech nerve given by a tuple `y` are the entries of `y`. -/
+theorem π_cechNerveHomeomorph_symm {n : ℕ} (y : IteratedFiberProduct p (n + 1))
+    (i : Fin (n + 1)) :
+    WidePullback.π (fun _ : Fin (n + 1) ↦ p) i ((cechNerveHomeomorph p n).symm y) = y.val i :=
+  iteratedFiberProductLift_π p y i
+
+/-- `cechNerveHomeomorph` is compatible with the projections to `S`. -/
+theorem baseProj_cechNerveHomeomorph {n : ℕ} (x : (Arrow.mk p).cechNerve _⦋n⦌) :
+    IteratedFiberProduct.baseProj (cechNerveHomeomorph p n x) =
+      WidePullback.base (fun _ : Fin (n + 1) ↦ p) x := by
+  rw [IteratedFiberProduct.baseProj_eq_apply _ 0, cechNerveHomeomorph_val_apply]
+  exact ConcreteCategory.congr_hom (WidePullback.π_arrow (fun _ : Fin (n + 1) ↦ p) 0) x
+
 /-- The `i`-th face of the Čech nerve omits the `i`-th coordinate. -/
 theorem cechNerveHomeomorph_δ {n : ℕ} (i : Fin (n + 2)) (x : (Arrow.mk p).cechNerve _⦋n + 1⦌) :
     cechNerveHomeomorph p n ((Arrow.mk p).cechNerve.δ i x) =
@@ -93,5 +108,12 @@ theorem cechNerveHomeomorph_δ {n : ℕ} (i : Fin (n + 2)) (x : (Arrow.mk p).cec
     rw [IteratedFiberProduct.coe_face, Function.comp_apply, cechNerveHomeomorph_val_apply,
       cechNerveHomeomorph_val_apply]
     exact ConcreteCategory.congr_hom ((Arrow.mk p).cechNerve_δ_comp_π i j) x
+
+/-- Omitting the `i`-th entry of a tuple is the `i`-th face of the Čech nerve. -/
+theorem cechNerveHomeomorph_symm_face {n : ℕ} (i : Fin (n + 2))
+    (y : IteratedFiberProduct p (n + 2)) :
+    (cechNerveHomeomorph p n).symm (IteratedFiberProduct.face i y) =
+      (Arrow.mk p).cechNerve.δ i ((cechNerveHomeomorph p (n + 1)).symm y) := by
+  rw [Homeomorph.symm_apply_eq, cechNerveHomeomorph_δ, Homeomorph.apply_symm_apply]
 
 end CompHaus

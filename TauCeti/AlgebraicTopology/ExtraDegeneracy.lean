@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.AlgebraicTopology.ExtraDegeneracy
 
+import Mathlib.Algebra.Homology.QuasiIso
 import Mathlib.Algebra.Homology.SingleHomology
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Naturality of extra degeneracies on constant simplicial objects
@@ -129,9 +129,10 @@ lemma homotopy_succ {C : Type u} [Category.{v} C] [Preadditive C]
   simp [Fin.sum_univ_succ (n := m + 2), Preadditive.sum_comp, Preadditive.comp_sum,
     ed.s_comp_δ₀, ed.s_comp_δ, pow_succ]
 
-/-- If an augmented simplicial object in an abelian category has an extra degeneracy, then its
-alternating face map complex is exact in positive degrees. -/
-theorem exactAt_succ {C : Type u} [Category.{v} C] [Abelian C]
+/-- If an augmented simplicial object in a preadditive category with homology has an extra
+degeneracy, then its alternating face map complex is exact in positive degrees. -/
+theorem exactAt_succ {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
+    [CategoryWithHomology C]
     {X : SimplicialObject.Augmented C} (ed : ExtraDegeneracy X) (n : ℕ) :
     ((AlgebraicTopology.alternatingFaceMapComplex C).obj X.left).ExactAt (n + 1) := by
   have : QuasiIsoAt ed.homotopyEquiv.hom (n + 1) := inferInstance

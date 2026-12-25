@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Condensed.Module
-public import Mathlib.Condensed.TopComparison
-public import Mathlib.Topology.Algebra.Module.Basic
-public import Mathlib.Topology.ContinuousMap.Algebra
+public import TauCeti.Condensed.TopComparison
 
 /-!
 # The condensed module of a topological module
@@ -16,9 +14,9 @@ public import Mathlib.Topology.ContinuousMap.Algebra
 A topological module `E` over a ring `R` defines a condensed `R`-module `condensedModOfTop R E`
 whose sections on a compact Hausdorff space `S` are the continuous maps `S → E`, with pointwise
 operations, and whose restriction maps are precomposition. Its underlying condensed set is Mathlib's
-`TopCat.toCondensedSet`, which supplies the sheaf condition. This is how topological groups such as
-the real line enter condensed mathematics. The analogue for light condensed modules is
-`TauCeti.lightCondModOfTop`.
+`TopCat.toCondensedSet` (`TauCeti.forgetCondensedModOfTopIso`). This is how topological groups such
+as the real line enter condensed mathematics. The analogue for light condensed modules is
+`TauCeti.lightCondModOfTop`; both are cases of `TauCeti.moduleSheafCompHausLike`.
 
 ## References
 
@@ -36,27 +34,15 @@ namespace TauCeti
 variable (R : Type (u + 1)) [Ring R] (E : Type (u + 1)) [AddCommGroup E] [Module R E]
   [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousConstSMul R E]
 
-/-- The presheaf of continuous maps into a topological module, with pointwise operations. -/
-private def compHausContinuousMapPresheaf : CompHaus.{u}ᵒᵖ ⥤ ModuleCat.{u + 1} R where
-  obj S := ModuleCat.of R C(S.unop, E)
-  map f := ModuleCat.ofHom
-    { toFun := fun φ ↦ φ.comp f.unop.hom.hom
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-
 /-- The condensed module of a topological module `E`: its sections on a compact Hausdorff space
 `S` are the continuous maps `S → E`. -/
-noncomputable def condensedModOfTop : CondensedMod.{u} R where
-  obj := compHausContinuousMapPresheaf R E
-  property := by
-    apply Presheaf.isSheaf_coherent_of_hasPullbacks_of_comp (s := forget (ModuleCat R))
-    -- After forgetting the module structure this is the condensed set of `E`.
-    exact (TopCat.of E).toCondensedSet.property
+noncomputable def condensedModOfTop : CondensedMod.{u} R :=
+  moduleSheafCompHausLike.{u, u + 1} _ R E fun _ _ _ ↦ ((CompHaus.effectiveEpi_tfae _).out 1 3).mp
 
 /-- Sections of `condensedModOfTop R E`, presented as continuous maps. -/
 noncomputable def condensedModOfTopSectionsEquiv (S : CompHaus.{u}) :
     (condensedModOfTop R E).obj.obj (op S) ≃ₗ[R] C(S, E) :=
-  LinearEquiv.refl R _
+  moduleSheafCompHausLikeSectionsEquiv.{u, u + 1} _ R E _ S
 
 variable {R E}
 
@@ -66,6 +52,23 @@ theorem condensedModOfTopSectionsEquiv_map_apply {S T : CompHaus.{u}} (f : S ⟶
     (φ : (condensedModOfTop R E).obj.obj (op T)) (x : S) :
     condensedModOfTopSectionsEquiv R E S ((condensedModOfTop R E).obj.map f.op φ) x =
       condensedModOfTopSectionsEquiv R E T φ (f x) :=
-  (rfl)
+  moduleSheafCompHausLikeSectionsEquiv_map_apply.{u, u + 1} _ R E _ f φ x
+
+variable (R E) in
+/-- The underlying condensed set of `condensedModOfTop R E` is the condensed set of the space
+`E`. -/
+noncomputable def forgetCondensedModOfTopIso :
+    (Condensed.forget R).obj (condensedModOfTop R E) ≅ (TopCat.of E).toCondensedSet :=
+  (fullyFaithfulSheafToPresheaf _ _).preimageIso
+    (moduleSheafCompHausLikeForgetIso.{u, u + 1} _ R E _)
+
+/-- On sections, `forgetCondensedModOfTopIso` is the identification of sections with continuous
+maps. -/
+@[simp]
+theorem forgetCondensedModOfTopIso_hom_app_apply (S : CompHaus.{u})
+    (φ : (condensedModOfTop R E).obj.obj (op S)) :
+    (forgetCondensedModOfTopIso R E).hom.hom.app (op S) φ =
+      condensedModOfTopSectionsEquiv R E S φ :=
+  moduleSheafCompHausLikeForgetIso_hom_app_apply.{u, u + 1} _ R E _ S φ
 
 end TauCeti

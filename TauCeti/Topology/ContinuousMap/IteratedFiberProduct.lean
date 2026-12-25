@@ -14,6 +14,7 @@ import Mathlib.Analysis.Convex.PartitionOfUnity
 import TauCeti.Algebra.BigOperators.AlternatingSum
 import TauCeti.Analysis.Convex.ApproximateExtension
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Topology.ContinuousMap.Bounded.Normed
 
 /-!
 # Continuous cochains on the Čech nerve of a map of compact spaces
@@ -26,8 +27,9 @@ For a map `p : T → S` of topological spaces, the continuous maps on the iterat
 Let `T` and `S` be compact Hausdorff spaces and let `E` be a real Banach space. Then this complex is
 exact in positive degrees, with an almost optimal bound: every cocycle `f` is the coboundary of a
 cochain of norm at most `(1 + ε) * ‖f‖`, for every `ε > 0`
-(`TauCeti.IteratedFiberProduct.exists_coboundary_eq_norm_le`). If `p` is surjective, the cocycles in
-degree `0` are the continuous maps on `S`, with the same norm
+(`TauCeti.IteratedFiberProduct.exists_coboundary_eq_norm_le`). Continuous maps on `S` pull back to
+cocycles in degree `0` (`TauCeti.IteratedFiberProduct.coboundary_comp_baseProj`), and if `p` is
+surjective, every cocycle in degree `0` arises in this way, with the same norm
 (`TauCeti.IteratedFiberProduct.exists_comp_baseProj_eq`).
 
 Over the fibre through a point `t`, inserting `t` as a new coordinate is a contracting homotopy
@@ -84,6 +86,13 @@ theorem coboundary_coboundary {m : ℕ} (f : C(IteratedFiberProduct p (m + 1), E
   exact sum_neg_one_pow_smul_sum_neg_one_pow_smul_eq_zero
     (fun i j ↦ f (face j (face i y))) fun i j hij ↦ by rw [face_face_succ hij]
 
+/-- A continuous map pulled back from the base is a cocycle in degree zero. -/
+@[simp]
+theorem coboundary_comp_baseProj [TopologicalSpace S] (p : C(T, S)) (g : C(S, E)) :
+    coboundary p E 0 (g.comp ⟨baseProj, continuous_baseProj p.continuous 0⟩) = 0 := by
+  ext y
+  simp [Fin.sum_univ_two]
+
 /-- **The contracting homotopy on a fibre.** If `f` is a cocycle and `t` lies over the base point
 of `y`, then `f y` is the value at `y` of the coboundary of `z ↦ f (t, z)`, a function which is
 defined on the fibre of `t` only. -/
@@ -103,10 +112,6 @@ section Norm
 
 variable [CompactSpace T] [T2Space T] [TopologicalSpace S] [T2Space S]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- The iterated fibre products of a map of compact Hausdorff spaces are compact. -/
-instance instCompactSpace (p : C(T, S)) (k : ℕ) : CompactSpace (IteratedFiberProduct p k) :=
-  (isClosedEmbedding_coe_iteratedFiberProduct p.continuous k).compactSpace
 
 /-- Over a single fibre, a cocycle is approximated by the coboundaries of cochains of no larger
 norm. -/
@@ -202,12 +207,12 @@ theorem exists_comp_baseProj_eq [CompactSpace S] {p : C(T, S)} (hp : Surjective 
     exact (sub_eq_zero.1 (by simpa [← sub_eq_add_neg] using this)).symm
   have hq : IsQuotientMap b := .of_surjective_continuous hb b.continuous
   have hg : (hq.lift f hfb).comp b = f := hq.lift_comp f hfb
-  refine ⟨hq.lift f hfb, hg, le_antisymm ?_ ?_⟩
-  · refine (ContinuousMap.norm_le _ (norm_nonneg f)).2 fun s ↦ ?_
-    obtain ⟨y, rfl⟩ := hb s
-    exact congr($hg y) ▸ f.norm_coe_le_norm y
-  · refine (ContinuousMap.norm_le _ (norm_nonneg _)).2 fun y ↦ ?_
-    exact congr($hg y) ▸ (hq.lift f hfb).norm_coe_le_norm (b y)
+  refine ⟨hq.lift f hfb, hg, ?_⟩
+  have h : (BoundedContinuousFunction.mkOfCompact (hq.lift f hfb)).compContinuous b =
+      .mkOfCompact f := BoundedContinuousFunction.ext fun y ↦ congr($hg y)
+  rw [← BoundedContinuousFunction.norm_mkOfCompact,
+    ← BoundedContinuousFunction.norm_compContinuous_eq_of_surjective _ b hb, h,
+    BoundedContinuousFunction.norm_mkOfCompact]
 
 end Norm
 
