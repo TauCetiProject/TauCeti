@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.AlgebraicGeometry.Gluing.Product
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Scheme
+public import TauCeti.AlgebraicGeometry.GroupAction.Scaling
 public import TauCeti.CategoryTheory.Monoidal.Mod.Colimits
-public import TauCeti.Examples.AlgebraicGeometry.GroupAction.Orbit.Scaling
 import TauCeti.AlgebraicGeometry.Gluing.Double
 import TauCeti.AlgebraicGeometry.Pullback.Over
 
@@ -29,7 +29,7 @@ illustrates that the theorem on the local closedness of the orbits of rational p
 public section
 
 open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj AlgebraicGeometry
-open Polynomial LaurentPolynomial TauCeti.Examples.Scaling
+open Polynomial LaurentPolynomial
 
 universe u
 
@@ -45,13 +45,13 @@ local notation "𝐒[" A "]" => Scheme.asOver (Spec (CommRingCat.of A)) (Spec (C
 /-- The inclusion of the multiplicative group in the affine line, on which the coordinate `X` takes
 the value `T`. -/
 abbrev inclusion : 𝐒[k[T;T⁻¹]] ⟶ 𝐒[k[X]] :=
-  toLine (MultiplicativeGroup.groupLikeT k).isGroupLikeElem_val
+  (MultiplicativeGroup.groupLikeT k).isGroupLikeElem_val.toAffineLine
 
 /-- The inclusion of the multiplicative group in the affine line is the spectrum of the localization
 map `k[X] → k[T, T⁻¹]`. -/
 theorem inclusion_left :
     (inclusion k).left = Spec.map (CommRingCat.ofHom (algebraMap k[X] k[T;T⁻¹])) := by
-  rw [toLine_left]
+  rw [IsGroupLikeElem.toAffineLine_left]
   exact congrArg (fun φ ↦ Spec.map (CommRingCat.ofHom φ))
     (Polynomial.ringHom_ext (fun r ↦ by simp) (by simp))
 
@@ -126,7 +126,7 @@ theorem not_isSeparated_doubledLine : ¬ IsSeparated (doubledLine k).hom := by
 /-- The action of the multiplicative group on the affine line by scaling. -/
 @[instance_reducible]
 def lineAction : ModObj 𝐒[k[T;T⁻¹]] 𝐒[k[X]] :=
-  scaling (MultiplicativeGroup.groupLikeT k).isGroupLikeElem_val
+  (MultiplicativeGroup.groupLikeT k).isGroupLikeElem_val.scaling
 
 attribute [local instance] ModObj.regular lineAction
 
@@ -134,11 +134,11 @@ attribute [local instance] ModObj.regular lineAction
 by `g`, viewed as a point of the line. -/
 theorem lineAction_smul {T : Over (Spec (.of k))} (g : T ⟶ 𝐒[k[T;T⁻¹]]) (t : T ⟶ 𝐒[k[X]]) :
     g • t = (g ≫ inclusion k) * t :=
-  scaling_smul _ g t
+  IsGroupLikeElem.scaling_smul _ g t
 
 /-- The inclusion of the multiplicative group in the affine line is equivariant. -/
 instance isModHom_inclusion : IsModHom 𝐒[k[T;T⁻¹]] (inclusion k) := by
-  rw [inclusion, ← orbitMap_scaling_one]
+  rw [inclusion, ← IsGroupLikeElem.orbitMap_scaling_one]
   exact isModHom_orbitMap _ rfl 1
 
 /-- The action of the multiplicative group on the line with a doubled origin which scales each copy
@@ -176,7 +176,7 @@ theorem one_eq_inr : one k = (1 : 𝟙_ _ ⟶ 𝐒[k[X]]) ≫ inr k := by
 
 /-- The orbit morphism of the point `1` is the inclusion of the multiplicative group. -/
 theorem orbitMap_one : orbitMap 𝐒[k[T;T⁻¹]] (one k) = inclusion k ≫ inl k := by
-  rw [one_def, ← orbitMap_comp, orbitMap_scaling_one]
+  rw [one_def, ← orbitMap_comp, IsGroupLikeElem.orbitMap_scaling_one]
 
 /-- The orbit morphism of the point `1` is an open immersion. -/
 instance isOpenImmersion_orbitMap_one :

@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Basic
-public import TauCeti.Algebra.Bialgebra.Polynomial
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
-public import TauCeti.AlgebraicGeometry.Over
-public import TauCeti.CategoryTheory.Monoidal.Cartesian.ComapRegular
+public import TauCeti.AlgebraicGeometry.GroupAction.Scaling
 import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
@@ -24,22 +21,19 @@ import TauCeti.RingTheory.PrincipalIdealDomain.Basic
 /-!
 # Orbits of `1` on the affine line under scaling
 
-The affine line `𝔸¹ = Spec R[X]` is a monoid scheme under multiplication, since `X` is group-like in
-the bialgebra `R[X]`. A group-like element `a` of a commutative bialgebra `H` gives a homomorphism
-`χ` from `Spec H` to this monoid, on which the coordinate `X` takes the value `a`, and `Spec H` acts
-on the line by `g • t = χ(g) t`. The orbit morphism of the point `1` is `χ` itself.
-
-For the group scheme `μₙ` of `n`-th roots of unity acting by multiplication, the orbit of `1` is the
-closed subset `Xⁿ = 1`. Its points need not be rational over the base: over `ℝ` the orbit of `1`
-under `μ₃` has the two closed points `(X - 1)` and `(X² + X + 1)`, although `μ₃` has only one real
-point. The preimage of this orbit in the complex line consists of the three cube roots of unity, the
-translates of `1` by the complex points of `μ₃`.
+The group scheme `μₙ` of `n`-th roots of unity acts on the affine line by multiplication. This is
+the scaling action (`IsGroupLikeElem.scaling`) attached to the standard generator of the coordinate
+ring of `μₙ`. The orbit of `1` is the closed subset `Xⁿ = 1`. Its points need not be rational over
+the base: over `ℝ` the orbit of `1` under `μ₃` has the two closed points `(X - 1)` and
+`(X² + X + 1)`, although `μ₃` has only one real point. The preimage of this orbit in the complex
+line consists of the three cube roots of unity, the translates of `1` by the complex points of
+`μ₃`.
 -/
 
 public section
 
 open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonObj AlgebraicGeometry Polynomial
-open Opposite TensorProduct TauCeti.RootsOfUnityGroup
+open TauCeti.RootsOfUnityGroup
 
 universe u
 
@@ -51,53 +45,6 @@ noncomputable section
 local notation "𝐒[" R ", " A "]" =>
   Scheme.asOver (Spec (CommRingCat.of A)) (Spec (CommRingCat.of R))
 
-section GroupLike
-
-variable {R : Type u} [CommRing R] {H : Type u} [CommRing H] [Bialgebra R H] {a : H}
-
-/-- The homomorphism from the monoid scheme `Spec H` to the affine line with its multiplication on
-which the coordinate `X` takes the value `a`, for a group-like element `a` of `H`. -/
-def toLine (ha : IsGroupLikeElem R a) : 𝐒[R, H] ⟶ 𝐒[R, R[X]] :=
-  ((bialgSpec (.of R)).map (CommBialgCat.ofHom (aevalBialgHom ha)).op).hom
-
-instance isMonHom_toLine (ha : IsGroupLikeElem R a) : IsMonHom (toLine ha) :=
-  ((bialgSpec (.of R)).map (CommBialgCat.ofHom (aevalBialgHom ha)).op).isMonHom_hom
-
-/-- The morphism of schemes underlying `toLine` is the spectrum of `X ↦ a`. -/
-theorem toLine_left (ha : IsGroupLikeElem R a) :
-    (toLine ha).left = Spec.map (CommRingCat.ofHom (aeval (R := R) a).toRingHom) := by
-  rw [← toAlgHom_aevalBialgHom ha]
-  -- By definition `bialgSpec` sends a homomorphism of bialgebras to a morphism whose underlying
-  -- morphism of schemes is `Spec.map` of the underlying ring homomorphism.
-  rfl
-
-/-- The action of `Spec H` on the affine line by `g • t = χ(g) t`, where `χ = toLine ha` is the
-homomorphism attached to a group-like element of `H`. -/
-@[instance_reducible]
-def scaling (ha : IsGroupLikeElem R a) : ModObj 𝐒[R, H] 𝐒[R, R[X]] :=
-  (Mod.comapRegular (toLine ha)).mod
-
-/-- A point `g` of `Spec H` acts on the points of the affine line as multiplication by its image
-under `toLine`. -/
-theorem scaling_smul (ha : IsGroupLikeElem R a) {T : Over (Spec (.of R))} (g : T ⟶ 𝐒[R, H])
-    (t : T ⟶ 𝐒[R, R[X]]) : letI := scaling ha; g • t = (g ≫ toLine ha) * t :=
-  smul_comapRegular (toLine ha) g t
-
-/-- For the scaling action, the orbit morphism of the point `1` of the line is `toLine`. -/
-theorem orbitMap_scaling_one (ha : IsGroupLikeElem R a) :
-    letI := scaling ha
-    orbitMap 𝐒[R, H] (1 : 𝟙_ _ ⟶ 𝐒[R, R[X]]) = toLine ha :=
-  orbitMap_one_comapRegular (toLine ha)
-
-/-- The unit of the multiplication of the affine line is the point `X = 1`. -/
-theorem one_left :
-    (1 : 𝟙_ (Over (Spec (.of R))) ⟶ 𝐒[R, R[X]]).left =
-      Spec.map (CommRingCat.ofHom (aeval (R := R) (1 : R)).toRingHom) := by
-  rw [← counitAlgHom_eq_aeval_one, ← MonObj.one_eq_one]
-  exact one_spec_asOver_spec_left (R := .of R) (A := .of R[X])
-
-end GroupLike
-
 /-! ### The group schemes `μₙ` acting by multiplication -/
 
 /-- The group scheme `μₙ` of `n`-th roots of unity over `Spec R`. -/
@@ -106,8 +53,7 @@ local notation "μ[" n ", " R "]" => 𝐒[R, MonoidAlgebra R (Multiplicative (ZM
 /-- The action of `μₙ` on the affine line by multiplication. -/
 @[instance_reducible]
 def rootsOfUnityAction (R : Type u) [CommRing R] (n : ℕ) : ModObj μ[n, R] 𝐒[R, R[X]] :=
-  scaling (a := MonoidAlgebra.single (generator n) (1 : R))
-    (MonoidAlgebra.isGroupLikeElem_single_one (A := R) (generator n))
+  (MonoidAlgebra.isGroupLikeElem_single_one (A := R) (generator n)).scaling
 
 attribute [local instance] rootsOfUnityAction
 
@@ -115,8 +61,9 @@ attribute [local instance] rootsOfUnityAction
 point of the line by means of the standard generator of the coordinate ring of `μₙ`. -/
 theorem rootsOfUnityAction_smul {R : Type u} [CommRing R] {n : ℕ} {T : Over (Spec (.of R))}
     (ζ : T ⟶ μ[n, R]) (t : T ⟶ 𝐒[R, R[X]]) :
-    ζ • t = (ζ ≫ toLine (MonoidAlgebra.isGroupLikeElem_single_one (A := R) (generator n))) * t :=
-  scaling_smul _ ζ t
+    ζ • t =
+      (ζ ≫ (MonoidAlgebra.isGroupLikeElem_single_one (A := R) (generator n)).toAffineLine) * t :=
+  IsGroupLikeElem.scaling_smul _ ζ t
 
 section RootsOfUnity
 
@@ -136,7 +83,8 @@ theorem orbit_one_eq_zeroLocus :
     ext f
     rw [Ideal.mem_span_singleton, ← AdjoinRoot.mk_eq_zero]
     exact map_eq_zero_iff e e.injective
-  rw [SchemeAction.orbit_def, rootsOfUnityAction, orbitMap_scaling_one, toLine_left, h]
+  rw [SchemeAction.orbit_def, rootsOfUnityAction, IsGroupLikeElem.orbitMap_scaling_one,
+    IsGroupLikeElem.toAffineLine_left, h]
   -- The map of spaces underlying `Spec.map φ` is `PrimeSpectrum.comap φ`.
   refine (range_comap_of_surjective _ _ (e.surjective.comp AdjoinRoot.mk_surjective)).trans ?_
   exact (congrArg (fun I : Ideal R[X] ↦ PrimeSpectrum.zeroLocus (I : Set R[X])) hker).trans
