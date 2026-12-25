@@ -279,7 +279,8 @@ theorem turingReducible_pathSet_iff_computableIn (f : ℕ → Bool) (P : Set ℕ
 
 /-- A binary sequence is determined by its coded set. -/
 theorem pathSet_injective : Function.Injective pathSet := fun _ _ h =>
-  funext fun n => Bool.eq_iff_iff.2 (Set.ext_iff.1 h n)
+  funext fun n => Bool.eq_iff_iff.2 (mem_pathSet_iff.symm.trans ((Set.ext_iff.1 h n).trans
+    mem_pathSet_iff))
 
 @[simp]
 theorem pathSet_inj {f g : ℕ → Bool} : pathSet f = pathSet g ↔ f = g :=
@@ -344,29 +345,19 @@ theorem encodeNatPath_injective : Function.Injective encodeNatPath := fun _ _ h 
 theorem encodeNatPath_inj {f g : ℕ → ℕ} : encodeNatPath f = encodeNatPath g ↔ f = g :=
   encodeNatPath_injective.eq_iff
 
+/-- The graph coding `encodeNatPath f` is the preimage of the graph of `f` under `Nat.unpair`. -/
+theorem encodeNatPath_eq_preimage_unpair_graph (f : ℕ → ℕ) :
+    encodeNatPath f = Nat.unpair ⁻¹' f.graph := by
+  ext p
+  exact mem_encodeNatPath_iff.trans (Set.mem_preimage.trans Function.mem_graph).symm
+
 /-- A sequence `f : ℕ → ℕ` is computable in `P` iff its graph `encodeNatPath f` is Turing
 reducible to `P`. -/
 theorem turingReducible_encodeNatPath_iff_computableIn (f : ℕ → ℕ) (P : Set ℕ) :
     TuringReducible (encodeNatPath f).oracle P.oracle ↔ ComputableIn {P.oracle} f := by
-  rw [← TauCeti.ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible,
-    TauCeti.ArithmeticalHierarchy.isSigma_zero_iff]
-  constructor
-  · rintro ⟨c, hc, hceq⟩
-    have hex : ∀ n, ∃ m, c (Nat.pair n m) = true := fun n => ⟨f n, (hceq _).2 (by simp)⟩
-    have hc₂ : ComputableIn₂ {P.oracle} fun n m => c (Nat.pair n m) :=
-      hc.comp Primrec₂.natPair.computableIn
-    refine (ComputableIn.find (P := fun n m => c (Nat.pair n m) = true)
-      (by simpa using hc₂) hex).of_eq fun n => ?_
-    refine congrArg Part.some ?_
-    rw [Nat.find_eq_iff]
-    refine ⟨(hceq _).2 (by simp), fun m hm hcm => ?_⟩
-    exact hm.ne (pair_mem_encodeNatPath_iff.1 ((hceq _).1 hcm)).symm
-  · intro hf
-    refine ⟨fun p => f p.unpair.1 == p.unpair.2,
-      Primrec.beq.computableIn.comp
-        ((hf.comp (Primrec.fst.comp Primrec.unpair).computableIn).pair
-          (Primrec.snd.comp Primrec.unpair).computableIn), fun p => ?_⟩
-    simp [mem_encodeNatPath_iff]
+  rw [encodeNatPath_eq_preimage_unpair_graph]
+  exact ⟨(f.turingEquivalent_oracle_preimage_unpair_graph).1.trans,
+    (f.turingEquivalent_oracle_preimage_unpair_graph).2.trans⟩
 
 end Trees
 
@@ -548,8 +539,7 @@ theorem isPi_one_isExtendable {X : Set ℕ} {T : Set (List Bool)}
     (hTc : TuringReducible (encodeTree T).oracle X.oracle) :
     TauCeti.ArithmeticalHierarchy.IsPi X 1 (IsExtendable T) := by
   have hmem : TauCeti.ArithmeticalHierarchy.IsSigma X 0 (· ∈ T) :=
-    ((TauCeti.ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible.mpr hTc).preimage
-      Primrec.encode.computableIn).of_eq fun _ => encode_mem_encodeTree_iff
+    turingReducible_encodeTree_iff.1 hTc
   have hidx : Primrec fun q : (List Bool × ℕ) × ℕ =>
       q.1.1 ++ (List.allBoolLists q.1.2).getD q.2 [] :=
     Primrec.list_append.comp (Primrec.fst.comp Primrec.fst)

@@ -222,8 +222,7 @@ theorem isTree_witnessCodeTree : IsTree (witnessCodeTree b) := by
   rw [← List.getD_append σ [a] 0 i hi]
   exact (h i hlt).imp_right fun ⟨h0, hs⟩ => ⟨h0, fun s hs' => hs s (by simp; omega)⟩
 
-/-- Each node of the witness-code tree has at most the two children obtained by appending the
-witness code or `0`. -/
+/-- The witness-code tree is finitely branching. -/
 theorem isFinitelyBranching_witnessCodeTree : IsFinitelyBranching (witnessCodeTree b) := by
   refine isFinitelyBranching_iff.2 fun σ _ =>
     ((Set.finite_singleton 0).insert (witnessCode b σ.length)).subset fun a ha => ?_
