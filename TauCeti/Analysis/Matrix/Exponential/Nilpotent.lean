@@ -22,7 +22,8 @@ noncomputable section
 
 namespace Matrix
 
-variable {K ι : Type*} [Field K] [CharZero K] [TopologicalSpace K] [IsTopologicalRing K] [Fintype ι] [DecidableEq ι]
+variable {K ι : Type*} [Field K] [CharZero K] [TopologicalSpace K] [IsTopologicalRing K]
+  [Fintype ι] [DecidableEq ι]
 
 /-- If `N ^ ell = 0`, the truncated exponential series of `N` is the matrix exponential. -/
 theorem expSeries_eq_exp (N : Matrix ι ι K) (ell : ℕ) (z : K) (hN : N ^ ell = 0) :

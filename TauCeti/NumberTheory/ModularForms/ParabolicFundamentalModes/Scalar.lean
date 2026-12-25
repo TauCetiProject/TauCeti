@@ -166,8 +166,8 @@ theorem KAtTop_zero_eq_smul_one {ell : ℕ} (hell : 0 < ell) (k : ℝ) (β : ℂ
   ring
 
 /-- The finite nilpotent primitive at zero semisimple exponent: the coefficient of `N ^ m` is
-`(4π) ^ m / m!` times `resonantPowerPrimitive ((m : ℝ) - k) y`, which is `(4π) ^ m / m!` times `log y` at
-resonance `m - k + 1 = 0`. -/
+`(4π) ^ m / m!` times `resonantPowerPrimitive ((m : ℝ) - k) y`, which is
+`(4π) ^ m / m!` times `log y` at resonance `m - k + 1 = 0`. -/
 def nilpotentJAtOneFormula (k : ℝ) (N : Block ι) (ell : ℕ) (y : ℝ) : Block ι :=
   ∑ m ∈ Finset.range ell,
     ((((resonantPowerPrimitive ((m : ℝ) - k) y : ℝ) : ℂ) *
