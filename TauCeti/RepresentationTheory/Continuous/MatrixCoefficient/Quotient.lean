@@ -105,13 +105,6 @@ theorem isTempered_charTwist_iff {δ : G →* 𝕜ˣ} (hδ : ∀ g, ‖(δ g : �
 variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace 𝕜 W]
   {σ : ContRepresentation 𝕜 G W} {ψ : σ.HasUnitaryCentralCharacter Z}
 
-private theorem isKFinite_map_iff (T : ContIntertwiningMap π σ) (hT : Function.Injective T)
-    (v : V) : σ.IsKFinite K (T v) ↔ π.IsKFinite K v := by
-  -- Restricting to K and forgetting the topology leave the underlying function unchanged.
-  have hfT : ⇑(T.restrict K.subtype).toIntertwiningMap = T := rfl
-  rw [← hfT] at hT ⊢
-  exact ⟨Representation.IsGFinite.of_injective _ hT, Representation.IsGFinite.map _⟩
-
 /-- An isometric equivalence preserves integrability of the `K`-finite coefficients
 on the quotient for all exponents, including the endpoints. -/
 theorem Equiv.hasLpKFiniteMatrixCoefficientsMod_iff_of_norm_map (e : π.Equiv σ)

@@ -26,6 +26,9 @@ complement in `U` of any other `T ∈ powersetCard a U`.
 
 `Finset.powerset_map` describes the subsets of the image of `s` under an embedding as the images of
 the subsets of `s`.
+
+`Finset.powersetCard_filter` describes the subsets of a fixed size of a filtered set: they are
+the subsets of that size of the whole set all of whose elements pass the filter.
 -/
 
 public section
@@ -110,5 +113,15 @@ theorem inter_sdiff_nonempty_of_mem_powersetCard {U S T : Finset α} {a : ℕ}
     (S ∩ (U \ T)).Nonempty := by
   rw [mem_powersetCard] at hS hT
   exact inter_sdiff_nonempty_of_card_le hS.1 (hT.2.trans hS.2.symm).le hST
+
+omit [DecidableEq α] in
+/-- The `n`-element subsets of `{a ∈ s | p a}` are the `n`-element subsets of `s` all of whose
+elements satisfy `p`. -/
+theorem powersetCard_filter (p : α → Prop) [DecidablePred p] (s : Finset α) (n : ℕ) :
+    (s.filter p).powersetCard n = {T ∈ s.powersetCard n | ∀ a ∈ T, p a} := by
+  ext T
+  simp only [mem_powersetCard, mem_filter, subset_iff]
+  exact ⟨fun h => ⟨⟨fun a ha => (h.1 ha).1, h.2⟩, fun a ha => (h.1 ha).2⟩,
+    fun h => ⟨fun a ha => ⟨h.1.1 ha, h.2 a ha⟩, h.1.2⟩⟩
 
 end Finset

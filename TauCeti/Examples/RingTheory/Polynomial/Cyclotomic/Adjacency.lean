@@ -20,6 +20,10 @@ not connected, although a chain through `2` joins them in the set of all orders.
 twelve are connected over `ℤ` but not over `ℤ[1/3]`, where `3` is a unit. Over `ℚ` only equal
 orders are adjacent, since `ℚ` is not separated at any prime; equal orders are adjacent all the
 same.
+
+Adjacency depends on the module and not on the ring acting on it. For the zero module all orders are
+adjacent, for instance `1` and `6`. For the `ℤ`-module `ℤ/2` the orders `1` and `2` are adjacent,
+but `1` and `3` are not, although they are for `ℤ`.
 -/
 
 public section
@@ -89,6 +93,24 @@ example : ¬CycloAdjacent ℚ 1 2 := by
   rw [cycloAdjacent_iff_eq]
   decide
 
+/-! ### Adjacency over other modules -/
+
+/-- Over the zero module the orders `1` and `6` are adjacent. -/
+example : CycloAdjacent PUnit 1 6 := cycloAdjacent_of_subsingleton 1 6
+
+/-- The orders `1` and `2` are adjacent over `ℤ/2`, which is killed by `2`. -/
+example : CycloAdjacent (ZMod 2) 1 2 :=
+  (cycloAdjacent_iff_of_charP (R := ZMod 2) Nat.prime_two (by decide)).2 ⟨1, one_pos, .inr rfl⟩
+
+/-- The orders `1` and `3` are adjacent over `ℤ` but not over the `ℤ`-module `ℤ/2`, on which `3`
+acts invertibly. -/
+example : CycloAdjacent ℤ 1 3 ∧ ¬CycloAdjacent (ZMod 2) 1 3 := by
+  refine ⟨cycloAdjacent_int_iff.2 (.inr ⟨3, Nat.prime_three, 1, one_pos, .inr rfl⟩), fun h ↦ ?_⟩
+  obtain ⟨a, ha, h | h⟩ := (cycloAdjacent_iff_of_charP (R := ZMod 2) Nat.prime_two (by decide)).1 h
+  · have := Nat.one_le_two_pow (n := a)
+    lia
+  · exact absurd (h ▸ (dvd_pow_self 2 ha.ne').mul_left 1 : 2 ∣ 3) (by decide)
+
 /-! ### Connected sets of orders -/
 
 example : ¬IsCycloAdjConnected ℤ ∅ := Relation.not_isChainConnectedOn_empty
@@ -117,7 +139,7 @@ example : IsCycloAdjConnected ℤ ((12 : ℕ).divisors : Set ℕ) :=
 
 /-- The divisors of twelve are not connected over `ℤ[1/3]`, where `3` is a unit. -/
 example : ¬IsCycloAdjConnected (Localization.Away (3 : ℤ)) ((12 : ℕ).divisors : Set ℕ) := by
-  rw [isCycloAdjConnected_divisors_iff (by decide)]
+  rw [isCycloAdjConnected_divisors_iff (R := Localization.Away (3 : ℤ)) (by decide)]
   intro h
   have : Nontrivial (Localization.Away (3 : ℤ)) :=
     (IsLocalization.injective (M := Submonoid.powers (3 : ℤ)) (Localization.Away (3 : ℤ))

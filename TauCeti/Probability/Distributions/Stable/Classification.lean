@@ -41,6 +41,8 @@ the two tails give `β` and `s`, and the drift gives `m`.
 * `TauCeti.isStableLaw_iff_levyTriplet`: a law that is not a point mass is stable exactly when its
   Lévy measure is zero, or it has no Gaussian part and its Lévy measure has a power-law density.
 * `TauCeti.IsStableLaw.exists_index`: a stable law has an index `0 < α ≤ 2`.
+* `TauCeti.IsStableLaw.integrable_charFun`: the characteristic function of a stable law is
+  integrable.
 * `TauCeti.IsStableLawWithIndex.exists_eq_gaussianReal`: a stable law of index `2` is normal.
 * `TauCeti.Probability.iidSumLaw_stableMeasure`: the law of a sum of independent draws from
   `stableMeasure α β s m`.
@@ -314,6 +316,11 @@ theorem IsStableLaw.exists_index (h : IsStableLaw μ) :
     ∃ α ∈ Ioc (0 : ℝ) 2, IsStableLawWithIndex α μ := by
   obtain ⟨α, hα, β, hβ, s, hs, m, rfl⟩ := h.exists_eq_stableMeasure
   exact ⟨α, hα, isStableLawWithIndex_stableMeasure hα hβ hs m⟩
+
+/-- The characteristic function of a stable law is integrable. -/
+theorem IsStableLaw.integrable_charFun (h : IsStableLaw μ) : Integrable (charFun μ) := by
+  obtain ⟨α, -, β, -, s, hs, m, rfl⟩ := h.exists_eq_stableMeasure
+  exact integrable_charFun_stableMeasure α β hs m
 
 /-- A law on `ℝ` is stable with index `α` exactly when `0 < α ≤ 2` and it is a law
 `stableMeasure α β s m` with `|β| ≤ 1` and `s > 0`. -/
