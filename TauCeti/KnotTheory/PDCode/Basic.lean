@@ -783,7 +783,8 @@ def underOut (D : OrientedPDCode n) (i : Fin n) : Fin (4 * n) :=
   else D.crossing i (D.overSlot i + 3)
 
 /-- The defining equation of the over-strand slot. -/
-theorem overSlot_def (D : OrientedPDCode n) (i : Fin n) : D.overSlot i = if D.overPair i then 1 else 0 := (rfl)
+theorem overSlot_def (D : OrientedPDCode n) (i : Fin n) :
+    D.overSlot i = if D.overPair i then 1 else 0 := (rfl)
 
 /-- The defining equation of the incoming under-strand half-edge. -/
 theorem underIn_def (D : OrientedPDCode n) (i : Fin n) :

@@ -253,13 +253,13 @@ open PDCode
 variable (D : OrientedPDCode n) (h : Fin (4 * n)) (b : Bool)
 
 /-- The old crossings of the code with a kink keep their half-edges. -/
-@[simp] theorem crossing_reidemeisterOne_castSucc (i : Fin n) (s : Fin 4) :
+theorem crossing_reidemeisterOne_castSucc (i : Fin n) (s : Fin 4) :
     (D.reidemeisterOne h b).crossing i.castSucc s =
       halfEdgeSuccEquiv n (.inl (D.crossing i s)) := by
   simp
 
 /-- The slots of the kink are the four new half-edges. -/
-@[simp] theorem crossing_reidemeisterOne_last (s : Fin 4) :
+theorem crossing_reidemeisterOne_last (s : Fin 4) :
     (D.reidemeisterOne h b).crossing (Fin.last n) s = halfEdgeSuccEquiv n (.inr s) := by
   simp
 

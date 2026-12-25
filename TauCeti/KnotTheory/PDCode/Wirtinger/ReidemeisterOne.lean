@@ -32,8 +32,8 @@ over-strand choices and both orientations of the cut arc.
 * `TauCeti.OrientedPDCode.meridian_reidemeisterOne_inr`: every slot of the kink has the meridian
   of the cut arc.
 * `TauCeti.OrientedPDCode.wirtingerGroupReidemeisterOneEquiv_apply_meridian` and
-  `TauCeti.OrientedPDCode.wirtingerGroupReidemeisterOneEquiv_symm_apply_meridian_inr`: the isomorphism on
-  generators.
+  `TauCeti.OrientedPDCode.wirtingerGroupReidemeisterOneEquiv_symm_apply_meridian_inr`: the
+  isomorphism on generators.
 
 ## References
 
@@ -92,7 +92,11 @@ variable {n : ℕ} (D : OrientedPDCode n) (h : Fin (4 * n)) (b : Bool)
         have hz := e2.symm.trans hu
         rw [eq_mul_inv_iff_mul_eq, (Commute.self_zpow (m 1) k).eq] at hz
         exact (mul_left_cancel hz).symm
-    fin_cases s <;> first | rfl | exact h0.symm | exact e2.trans h0.symm | exact hover'.trans h0.symm
+    fin_cases s <;> first
+      | rfl
+      | exact h0.symm
+      | exact e2.trans h0.symm
+      | exact hover'.trans h0.symm
 
 /-- The meridian of the far end of the cut arc is the meridian of the cut arc in the code with a
 kink: both are joined to slots of the kink. -/
@@ -155,8 +159,8 @@ private noncomputable def wirtingerGroupReidemeisterOneInvHom :
         by_cases hx' : y = D.edgePair.val h
         · subst hx'
           simp [D.meridian_edgePair]
-        rw [toPDCode_reidemeisterOne, reidemeisterOne_edgePair_inl_of_ne _ _ _ hx hx', reidemeisterOneInvValue_inl,
-          reidemeisterOneInvValue_inl, D.meridian_edgePair]
+        rw [toPDCode_reidemeisterOne, reidemeisterOne_edgePair_inl_of_ne _ _ _ hx hx',
+          reidemeisterOneInvValue_inl, reidemeisterOneInvValue_inl, D.meridian_edgePair]
       · fin_cases s <;> simp [D.meridian_edgePair])
     (fun i ↦ by
       induction i using Fin.lastCases with
@@ -171,7 +175,8 @@ private noncomputable def wirtingerGroupReidemeisterOneInvHom :
       | last =>
         simp only [underOut_def, underIn_def, crossing_reidemeisterOne_last]
         split_ifs <;>
-          simp only [reidemeisterOneInvValue_inr, zpow_neg, (Commute.zpow_self (D.meridian h) _).mul_inv_cancel]
+          simp only [reidemeisterOneInvValue_inr, zpow_neg,
+            (Commute.zpow_self (D.meridian h) _).mul_inv_cancel]
       | cast i =>
         rw [underOut_reidemeisterOne_castSucc, underIn_reidemeisterOne_castSucc,
           overSlot_reidemeisterOne_castSucc, crossing_reidemeisterOne_castSucc,
@@ -184,7 +189,8 @@ of every old half-edge to the meridian of its inclusion, and its inverse sends t
 the kink to the meridian of the cut arc. -/
 noncomputable def wirtingerGroupReidemeisterOneEquiv :
     D.WirtingerGroup ≃* (D.reidemeisterOne h b).WirtingerGroup :=
-  MonoidHom.toMulEquiv (wirtingerGroupReidemeisterOneHom D h b) (wirtingerGroupReidemeisterOneInvHom D h b)
+  MonoidHom.toMulEquiv (wirtingerGroupReidemeisterOneHom D h b)
+    (wirtingerGroupReidemeisterOneInvHom D h b)
     (WirtingerGroup.hom_ext D
       (fun x ↦ by simp [wirtingerGroupReidemeisterOneHom, wirtingerGroupReidemeisterOneInvHom])
       (fun j ↦ by simp [wirtingerGroupReidemeisterOneHom, wirtingerGroupReidemeisterOneInvHom]))
@@ -208,7 +214,7 @@ noncomputable def wirtingerGroupReidemeisterOneEquiv :
   simp [wirtingerGroupReidemeisterOneEquiv, wirtingerGroupReidemeisterOneInvHom]
 
 /-- The inverse isomorphism sends every slot of the kink to the meridian of the cut arc. -/
-@[simp] theorem wirtingerGroupReidemeisterOneEquiv_symm_apply_meridian_inr (s : Fin 4) :
+theorem wirtingerGroupReidemeisterOneEquiv_symm_apply_meridian_inr (s : Fin 4) :
     (D.wirtingerGroupReidemeisterOneEquiv h b).symm
         ((D.reidemeisterOne h b).meridian (halfEdgeSuccEquiv n (.inr s))) = D.meridian h := by
   simp [wirtingerGroupReidemeisterOneEquiv, wirtingerGroupReidemeisterOneInvHom]

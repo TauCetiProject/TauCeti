@@ -375,7 +375,7 @@ together with the slots `1` of crossing `i + 1` and `3` of crossing `i + 2` that
   fin_cases i <;> fin_cases s <;> simp [trefoilArc, rightHandedTrefoilArcPair_pairs]
 
 /-- The trefoil crossing slots are the canonical half-edge labels. -/
-@[simp] theorem crossing_rightHandedTrefoilPDCode (i : Fin 3) (s : Fin 4) :
+theorem crossing_rightHandedTrefoilPDCode (i : Fin 3) (s : Fin 4) :
     rightHandedTrefoilPDCode.crossing i s = PDCode.crossingSlotEquiv 3 (i, s) := by
   simp
 
