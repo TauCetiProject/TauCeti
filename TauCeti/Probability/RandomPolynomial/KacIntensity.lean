@@ -7,10 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Probability.RandomPolynomial.ZeroGram
+import TauCeti.Algebra.Ring.GeomSum
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.MeasureTheory.Function.JacobianOneDim
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Kac's zero intensity
@@ -29,15 +31,18 @@ since `ρₙ ≤ n / π`.
 
 ## Main results
 
-* `TauCeti.zeroGram_one_pow_pos`: for `n ≥ 1` the Gram expression of the monomials
-  `1, t, …, tⁿ` is positive at every `t`.
+* `Matrix.PosDef.zeroGram_pow_pos`: for `n ≥ 1` and a positive definite covariance, the Gram
+  expression of the monomials `1, t, …, tⁿ` is positive at every `t`.
 * `TauCeti.zeroIntensity_one_pow`: away from `t = ±1` the Edelman–Kostlan zero intensity of the
   monomials is `ρₙ(t)`.
 * `TauCeti.kacIntensity_le`: `ρₙ ≤ n / π` everywhere.
 * `TauCeti.kacIntensity_neg` and `TauCeti.kacIntensity_inv`: `ρₙ(−t) = ρₙ(t)` and, for `t ≠ 0`,
   `ρₙ(t⁻¹) = t² ρₙ(t)`.
-* `TauCeti.lintegral_kacIntensity`: `∫ ρₙ = 4 ∫₀¹ ρₙ`, and each of `(−∞, −1)`, `(−1, 0)`,
-  `(0, 1)` and `(1, ∞)` carries `∫₀¹ ρₙ`.
+* `TauCeti.setLIntegral_kacIntensity_neg`: `∫_{−s} ρₙ = ∫_s ρₙ` for every set `s`.
+* `TauCeti.lintegral_kacIntensity_Iio_neg_one`, `TauCeti.lintegral_kacIntensity_Ioo_neg_one_zero`,
+  `TauCeti.lintegral_kacIntensity_Ioo_zero_one` and `TauCeti.lintegral_kacIntensity_Ioi_one`:
+  each of `(−∞, −1)`, `(−1, 0)`, `(0, 1)` and `(1, ∞)` carries `∫₀¹ ρₙ`.
+* `TauCeti.lintegral_kacIntensity`: `∫ ρₙ = 4 ∫₀¹ ρₙ`.
 
 ## References
 
@@ -49,7 +54,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Matrix
+open MeasureTheory Matrix Pointwise
 
 namespace TauCeti
 
@@ -60,6 +65,11 @@ value is `0`. -/
 def kacIntensity (n : ℕ) (t : ℝ) : ℝ :=
   Real.sqrt (1 / (1 - t ^ 2) ^ 2 - ((n : ℝ) + 1) ^ 2 * t ^ (2 * n) / (1 - t ^ (2 * n + 2)) ^ 2) /
     Real.pi
+
+/-- Kac's intensity in terms of its defining formula. -/
+theorem kacIntensity_def (n : ℕ) (t : ℝ) :
+    kacIntensity n t = Real.sqrt (1 / (1 - t ^ 2) ^ 2 -
+      ((n : ℝ) + 1) ^ 2 * t ^ (2 * n) / (1 - t ^ (2 * n + 2)) ^ 2) / Real.pi := (rfl)
 
 /-- Kac's intensity is nonnegative. -/
 theorem kacIntensity_nonneg (n : ℕ) (t : ℝ) : 0 ≤ kacIntensity n t :=
@@ -79,23 +89,25 @@ private theorem sum_pow_mul_pow (n : ℕ) (t : ℝ) :
 private theorem sum_pow_mul_deriv_pow (n : ℕ) (t : ℝ) :
     (1 - t ^ 2) ^ 2 * ∑ i ∈ range (n + 1), t ^ i * (i * t ^ (i - 1)) =
       t * (1 - (n + 1) * t ^ (2 * n) + n * t ^ (2 * n + 2)) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [sum_range_succ, mul_add, ih, Nat.add_sub_cancel]
-    push_cast
+  have h := one_sub_sq_mul_sum_range_mul_pow_sub_one (t ^ 2) n
+  rw [← pow_mul, ← pow_mul, mul_add 2 n 1, mul_one] at h
+  rw [← h, mul_sum, mul_sum, mul_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rcases i with _ | i
+  · simp
+  · rw [Nat.add_sub_cancel, ← pow_mul]
     ring
 
 private theorem sum_deriv_pow_sq (n : ℕ) (t : ℝ) :
     (1 - t ^ 2) ^ 3 * ∑ i ∈ range (n + 1), (i * t ^ (i - 1)) * (i * t ^ (i - 1)) =
       1 + t ^ 2 - (n + 1) ^ 2 * t ^ (2 * n) + (2 * n ^ 2 + 2 * n - 1) * t ^ (2 * n + 2) -
         n ^ 2 * t ^ (2 * n + 4) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [sum_range_succ, mul_add, ih, Nat.add_sub_cancel]
-    push_cast
-    ring
+  have h := one_sub_pow_three_mul_sum_range_sq_mul_pow_sub_one (t ^ 2) n
+  rw [← pow_mul, ← pow_mul, ← pow_mul, mul_add 2 n 1, mul_add 2 n 2, mul_one] at h
+  rw [← h, mul_sum, mul_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [← pow_mul]
+  ring
 
 private theorem sum_deriv_pow_sq_le (n : ℕ) (t : ℝ) :
     ∑ i ∈ range (n + 1), (i * t ^ (i - 1)) * (i * t ^ (i - 1)) ≤
@@ -137,14 +149,14 @@ private theorem sum_pow_mul_pow_pos (n : ℕ) (t : ℝ) : 0 < ∑ i ∈ range (n
   simpa using add_pos_of_nonneg_of_pos (sum_nonneg fun i _ ↦ mul_self_nonneg (t ^ (i + 1)))
     one_pos
 
-/-- For `n ≥ 1` the Gram expression of the monomials `1, t, …, tⁿ` for the identity covariance
-is positive at every `t`, so the value and the derivative of `∑ i, a i * t ^ i` are jointly
-nondegenerate for independent standard normal coefficients. -/
-theorem zeroGram_one_pow_pos {n : ℕ} (hn : 1 ≤ n) (t : ℝ) :
-    0 < (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ).zeroGram (fun i t ↦ t ^ (i : ℕ)) t := by
-  rw [← PosSemidef.one.posDef_transpose_mul_mul_valueDerivMatrix_iff, Matrix.mul_one,
+/-- For `n ≥ 1` and a positive definite covariance `S`, the Gram expression of the monomials
+`1, t, …, tⁿ` is positive at every `t`, so the value and the derivative of `∑ i, a i * t ^ i` are
+jointly nondegenerate for centred Gaussian coefficients with covariance `S`. -/
+theorem _root_.Matrix.PosDef.zeroGram_pow_pos {n : ℕ} {S : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (hS : S.PosDef) (hn : 1 ≤ n) (t : ℝ) : 0 < S.zeroGram (fun i t ↦ t ^ (i : ℕ)) t := by
+  rw [← hS.posSemidef.posDef_transpose_mul_mul_valueDerivMatrix_iff,
     ← conjTranspose_eq_transpose_of_trivial]
-  refine PosDef.conjTranspose_mul_self _ fun x y h ↦ ?_
+  refine hS.conjTranspose_mul_mul_same fun x y h ↦ ?_
   have h0 : x 0 = y 0 := by simpa [mulVec, dotProduct, Fin.sum_univ_two] using congrFun h 0
   have h1 : t * x 0 + x 1 = t * y 0 + y 1 := by
     simpa [mulVec, dotProduct, Fin.sum_univ_two] using congrFun h ⟨1, by omega⟩
@@ -154,7 +166,7 @@ theorem zeroGram_one_pow_pos {n : ℕ} (hn : 1 ≤ n) (t : ℝ) :
 
 /-- **Kac's intensity is the Edelman–Kostlan intensity of the monomials.** Away from `t = ±1`,
 the zero intensity of `t ↦ ∑ i, a i * t ^ i` for the identity covariance is Kac's intensity
-`ρₙ(t)`; equivalently `zeroGram / q(v, v)² = 1/(1 − t²)² − (n + 1)² t^{2n}/(1 − t^{2n+2})²`. -/
+`ρₙ(t)`. -/
 theorem zeroIntensity_one_pow {n : ℕ} {t : ℝ} (ht : t ^ 2 ≠ 1) :
     (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ).zeroIntensity (fun i t ↦ t ^ (i : ℕ)) t =
       kacIntensity n t := by
@@ -278,21 +290,29 @@ theorem lintegral_kacIntensity_Ioo_zero_one (n : ℕ) :
     ofReal_integral_eq_lintegral_ofReal (intervalIntegrable_kacIntensity n 0 1).1
       (ae_of_all _ (kacIntensity_nonneg n)), setLIntegral_congr Ioo_ae_eq_Ioc]
 
-/-- The interval `(−1, 0)` carries the mean `∫₀¹ ρₙ`, by the substitution `t ↦ −t`. -/
+/-- The integral of Kac's intensity over the reflection `−s` of a set `s` equals its integral
+over `s`. -/
+theorem setLIntegral_kacIntensity_neg (n : ℕ) (s : Set ℝ) :
+    ∫⁻ t in -s, ENNReal.ofReal (kacIntensity n t) =
+      ∫⁻ t in s, ENNReal.ofReal (kacIntensity n t) := by
+  -- Lebesgue measure is invariant under `t ↦ −t`, and `ρₙ` is even.
+  have h := (Measure.measurePreserving_neg (volume : Measure ℝ)).setLIntegral_comp_preimage_emb
+    measurableEmbedding_neg (fun t ↦ ENNReal.ofReal (kacIntensity n t)) s
+  simp only [kacIntensity_neg] at h
+  exact h
+
+/-- The interval `(−1, 0)` carries the mean `∫₀¹ ρₙ`. -/
 theorem lintegral_kacIntensity_Ioo_neg_one_zero (n : ℕ) :
     ∫⁻ t in Ioo (-1) 0, ENNReal.ofReal (kacIntensity n t) =
       ENNReal.ofReal (∫ t in (0 : ℝ)..1, kacIntensity n t) := by
-  have h := lintegral_image_eq_lintegral_abs_deriv_mul (s := Ioo (0 : ℝ) 1) (f := Neg.neg)
-    (f' := fun _ ↦ -1) measurableSet_Ioo (fun x _ ↦ (hasDerivAt_neg x).hasDerivWithinAt)
-    neg_injective.injOn (fun t ↦ ENNReal.ofReal (kacIntensity n t))
-  rw [image_neg_Ioo, neg_zero] at h
-  simp only [abs_neg, abs_one, ENNReal.ofReal_one, one_mul, kacIntensity_neg] at h
-  rw [h, lintegral_kacIntensity_Ioo_zero_one]
+  rw [show Ioo (-1 : ℝ) 0 = -Ioo 0 1 by rw [neg_Ioo, neg_zero], setLIntegral_kacIntensity_neg,
+    lintegral_kacIntensity_Ioo_zero_one]
 
-/-- The interval `(1, ∞)` carries the mean `∫₀¹ ρₙ`, by the substitution `t ↦ t⁻¹`. -/
+/-- The interval `(1, ∞)` carries the mean `∫₀¹ ρₙ`. -/
 theorem lintegral_kacIntensity_Ioi_one (n : ℕ) :
     ∫⁻ t in Ioi 1, ENNReal.ofReal (kacIntensity n t) =
       ENNReal.ofReal (∫ t in (0 : ℝ)..1, kacIntensity n t) := by
+  -- The substitution `t ↦ t⁻¹` maps `(0, 1)` onto `(1, ∞)`.
   have h := lintegral_image_eq_lintegral_abs_deriv_mul (s := Ioo (0 : ℝ) 1) (f := Inv.inv)
     (f' := fun x ↦ -(x ^ 2)⁻¹) measurableSet_Ioo
     (fun x hx ↦ (hasDerivAt_inv hx.1.ne').hasDerivWithinAt)
@@ -308,18 +328,14 @@ theorem lintegral_kacIntensity_Ioi_one (n : ℕ) :
 theorem lintegral_kacIntensity_Iio_neg_one (n : ℕ) :
     ∫⁻ t in Iio (-1), ENNReal.ofReal (kacIntensity n t) =
       ENNReal.ofReal (∫ t in (0 : ℝ)..1, kacIntensity n t) := by
-  have h := lintegral_image_eq_lintegral_abs_deriv_mul (s := Ioi (1 : ℝ)) (f := Neg.neg)
-    (f' := fun _ ↦ -1) measurableSet_Ioi (fun x _ ↦ (hasDerivAt_neg x).hasDerivWithinAt)
-    neg_injective.injOn (fun t ↦ ENNReal.ofReal (kacIntensity n t))
-  rw [image_neg_Ioi] at h
-  simp only [abs_neg, abs_one, ENNReal.ofReal_one, one_mul, kacIntensity_neg] at h
-  rw [h, lintegral_kacIntensity_Ioi_one]
+  rw [← neg_Ioi, setLIntegral_kacIntensity_neg, lintegral_kacIntensity_Ioi_one]
 
-/-- **The integral of Kac's intensity over the line** is `4 ∫₀¹ ρₙ`: the four intervals cut out
-by `−1`, `0` and `1` carry equal integrals, and the three points are null. -/
+/-- **The integral of Kac's intensity over the line** is `4 ∫₀¹ ρₙ`. -/
 theorem lintegral_kacIntensity (n : ℕ) :
     ∫⁻ t, ENNReal.ofReal (kacIntensity n t) =
       ENNReal.ofReal (4 * ∫ t in (0 : ℝ)..1, kacIntensity n t) := by
+  -- The four intervals cut out by `−1`, `0` and `1` carry equal integrals, and the three points
+  -- are null.
   have hs : (Iio (-1) ∪ Ioo (-1) 0 ∪ Ioo 0 1 ∪ Ioi 1 : Set ℝ) =ᵐ[volume] univ := by
     refine ae_eq_univ.2 (measure_mono_null (fun x hx ↦ ?_)
       ((toFinite ({-1, 0, 1} : Set ℝ)).measure_zero volume))
