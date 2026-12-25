@@ -82,7 +82,8 @@ theorem range_eq (h : M.IsGlobalization ι π f) :
     exact Representation.IsGFinite.map f (M.isGFinite v)
   · exact h.exists_eq_of_isKFinite w
 
-/-- Recover the action of `K` on the module from the `K`-finite vectors in the globalization. -/
+/-- The `K`-equivariant linear isomorphism induced by `f` from `M` onto the
+subrepresentation of `K`-finite vectors of `π`. -/
 noncomputable def equiv (h : M.IsGlobalization ι π f) :
     M.ρ.Equiv (π.restrict K.subtype).toRepresentation.gFiniteSubrepresentation.toRepresentation :=
   f.equivOfRange h.injective (by
@@ -107,7 +108,8 @@ variable [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [BoundarylessM
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-/-- The derived action on smooth vectors agrees with the action through `ι`. -/
+/-- At `f v`, the derived action of `X` is the image under `f` of the action on `v`
+through `ι` of the value of `X` at the identity. -/
 theorem lieDerivative_eq (h : M.IsGlobalization ι π f) (X : LeftInvariantDerivation I G) (v : V) :
     ContRepresentation.lieDerivative π X (f v) =
       f ⁅ι (leftInvariantDerivationEquivGroupLieAlgebra

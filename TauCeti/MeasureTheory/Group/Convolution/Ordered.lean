@@ -38,6 +38,8 @@ in ascending and in descending order of the indices.
   indices, for any `σ`.
 * `TauCeti.descConv_succ'`: a descending convolution gains its next term `σ (a + i)` on the left,
   if `σ (a + i)` is s-finite.
+* `TauCeti.lintegral_descConv_succ`: the integral of `f` against `descConv σ a (i + 1)` as an
+  iterated integral with `σ a` outside.
 * `TauCeti.descConv_ne_zero`: a descending convolution of nonzero s-finite measures is nonzero.
 * `TauCeti.ae_mem_descConv`: concentration on a measurable submonoid.
 * `TauCeti.ae_mem_descConv_of_antitone`: if each factor `σ l` is carried by `C l`, for sets
@@ -54,6 +56,8 @@ These statements follow the Lean project grh-lean
 `New.Floors.ae_descConv_mem`). There the measures live on a unitary group and the sets `C l` are
 its floor groups; here `M` is any measurable monoid and `C` any sequence of sets that
 decreases from the index `a` on and whose term `C a` is a measurable submonoid.
+`TauCeti.lintegral_descConv_succ` is the integral step of the stopping-time cut in
+`TauCeti.MeasureTheory.Group.Convolution.StoppingCut`.
 -/
 
 public section
@@ -175,6 +179,16 @@ s-finite. -/
 theorem descConv_succ' (σ : ℕ → Measure M) (a i : ℕ) [SFinite (σ (a + i))] :
     descConv σ a (i + 1) = σ (a + i) ∗ₘ descConv σ a i := by
   rw [descConv_add, descConv_one]
+
+open scoped ENNReal in
+/-- The integral of `f` against `descConv σ a (i + 1)` is the iterated integral of `f (τ * x)` with
+`x` integrated against the first step `σ a` outside, if `σ a` is s-finite. -/
+theorem lintegral_descConv_succ {σ : ℕ → Measure M} {f : M → ℝ≥0∞} (a i : ℕ) [SFinite (σ a)]
+    (hf : AEMeasurable f (descConv σ a (i + 1))) :
+    ∫⁻ x : M, f x ∂descConv σ a (i + 1) =
+      ∫⁻ x : M, ∫⁻ τ : M, f (τ * x) ∂descConv σ (a + 1) i ∂σ a := by
+  rw [descConv_succ] at hf ⊢
+  exact Measure.lintegral_mconv_symm hf
 
 /-- If each factor `σ l` with `a ≤ l < a + i` is nonzero and s-finite, then `descConv σ a i` is
 nonzero. -/
