@@ -37,6 +37,10 @@ isomorphism `K_G(pt) ≃+* R(G)` natural in `G`; this is proved in
   `TauCeti.EquivariantFiniteRankAtlas.resMap`, the restriction of an equivariant bundle map.
 * `TauCeti.EquivariantFiniteRankAtlas.resFunctor`: the additive restriction functor, with its
   monoidal structure `TauCeti.EquivariantFiniteRankAtlas.instMonoidalResFunctor`.
+* `TauCeti.EquivariantFiniteRankAtlas.resFunctorIdIso` and
+  `TauCeti.EquivariantFiniteRankAtlas.resFunctorCompIso`: restriction along the identity is
+  naturally isomorphic to the identity functor, and restriction along a composite to the composite
+  of the restriction functors.
 
 ## Main results
 
@@ -177,6 +181,19 @@ noncomputable def resMap (f : A ⟶ D) : A.res hφ ⟶ D.res hφ where
 @[simp]
 theorem resMap_hom (f : A ⟶ D) : (resMap hφ f).hom = f.hom := (rfl)
 
+/-- Restriction preserves identities. -/
+@[simp]
+theorem resMap_id : resMap hφ (𝟙 A) = 𝟙 (A.res hφ) := hom_ext (rfl)
+
+/-- Restriction preserves composition. -/
+@[simp]
+theorem resMap_comp (f : A ⟶ D) (g : D ⟶ C) :
+    resMap hφ (f ≫ g) = resMap hφ f ≫ resMap hφ g := hom_ext (rfl)
+
+/-- Restriction is additive on equivariant bundle maps. -/
+@[simp]
+theorem resMap_add (f g : A ⟶ D) : resMap hφ (f + g) = resMap hφ f + resMap hφ g := hom_ext (rfl)
+
 variable (𝕜 φ) in
 /-- **Restriction of `G`-vector bundles** and their equivariant bundle maps along a continuous
 homomorphism `φ : H →ₜ* G` compatible with the actions on the base. -/
@@ -187,6 +204,8 @@ noncomputable def resFunctor :
     EquivariantFiniteRankAtlas 𝕜 G X ⥤ EquivariantFiniteRankAtlas 𝕜 H X where
   obj A := A.res hφ
   map f := resMap hφ f
+  map_id _ := resMap_id hφ
+  map_comp f g := resMap_comp hφ f g
 
 @[simp]
 theorem resFunctor_obj (A : EquivariantFiniteRankAtlas 𝕜 G X) :
@@ -203,7 +222,7 @@ theorem resFunctor_map_hom (f : A ⟶ D) : ((resFunctor 𝕜 φ hφ).map f).hom 
 
 /-- Restriction of `G`-vector bundles is additive. -/
 instance : (resFunctor 𝕜 φ hφ).Additive where
-  map_add := rfl
+  map_add := resMap_add hφ _ _
 
 /-- Restriction does not change the underlying bundles and bundle maps. -/
 theorem resFunctor_comp_forget : resFunctor 𝕜 φ hφ ⋙ forget 𝕜 H X = forget 𝕜 G X := (rfl)
@@ -334,6 +353,26 @@ theorem resIdIso_inv_hom (h : ∀ (g : G) (x : X), ContinuousMonoidHom.id G g �
     (resIdIso A h).inv.hom = 𝟙 _ :=
   isoMk_inv_hom _ _
 
+variable (𝕜) in
+/-- Restriction of `G`-vector bundles along the identity is naturally isomorphic to the identity
+functor. -/
+noncomputable def resFunctorIdIso
+    (h : ∀ (g : G) (x : X), ContinuousMonoidHom.id G g • x = g • x) :
+    resFunctor 𝕜 (ContinuousMonoidHom.id G) h ≅ 𝟭 (EquivariantFiniteRankAtlas 𝕜 G X) :=
+  NatIso.ofComponents (fun A ↦ resIdIso A h) fun f ↦ hom_ext <| by
+    rw [comp_hom, comp_hom, resIdIso_hom_hom, resIdIso_hom_hom]
+    exact (Category.comp_id _).trans (Category.id_comp _).symm
+
+@[simp]
+theorem resFunctorIdIso_hom_app
+    (h : ∀ (g : G) (x : X), ContinuousMonoidHom.id G g • x = g • x) :
+    (resFunctorIdIso 𝕜 h).hom.app A = (resIdIso A h).hom := (rfl)
+
+@[simp]
+theorem resFunctorIdIso_inv_app
+    (h : ∀ (g : G) (x : X), ContinuousMonoidHom.id G g • x = g • x) :
+    (resFunctorIdIso 𝕜 h).inv.app A = (resIdIso A h).inv := (rfl)
+
 variable {K : Type w''} [Monoid K] [TopologicalSpace K] [MulAction K X] {ψ : K →ₜ* H}
   (hψ : ∀ (k : K) (x : X), ψ k • x = k • x)
   (hφψ : ∀ (k : K) (x : X), φ.comp ψ k • x = k • x)
@@ -350,6 +389,23 @@ theorem resCompIso_hom_hom : (resCompIso hφ A hψ hφψ).hom.hom = 𝟙 _ := is
 
 @[simp]
 theorem resCompIso_inv_hom : (resCompIso hφ A hψ hφψ).inv.hom = 𝟙 _ := isoMk_inv_hom _ _
+
+variable (𝕜) in
+/-- Restriction of `G`-vector bundles along a composite is naturally isomorphic to the composite of
+the restriction functors. -/
+noncomputable def resFunctorCompIso :
+    resFunctor 𝕜 φ hφ ⋙ resFunctor 𝕜 ψ hψ ≅ resFunctor 𝕜 (φ.comp ψ) hφψ :=
+  NatIso.ofComponents (fun A ↦ resCompIso hφ A hψ hφψ) fun f ↦ hom_ext <| by
+    rw [comp_hom, comp_hom, resCompIso_hom_hom, resCompIso_hom_hom]
+    exact (Category.comp_id _).trans (Category.id_comp _).symm
+
+@[simp]
+theorem resFunctorCompIso_hom_app :
+    (resFunctorCompIso 𝕜 hφ hψ hφψ).hom.app A = (resCompIso hφ A hψ hφψ).hom := (rfl)
+
+@[simp]
+theorem resFunctorCompIso_inv_app :
+    (resFunctorCompIso 𝕜 hφ hψ hφψ).inv.app A = (resCompIso hφ A hψ hφψ).inv := (rfl)
 
 variable [ContinuousSMul G X] [ContinuousSMul H X] [ContinuousSMul K X]
 

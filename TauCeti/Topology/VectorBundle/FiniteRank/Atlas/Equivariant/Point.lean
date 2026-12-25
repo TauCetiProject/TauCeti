@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Equivariant.Restriction
 public import TauCeti.RepresentationTheory.RepresentationRing.Continuous.Restriction
 public import TauCeti.Topology.Algebra.MulAction.Discrete
-import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Continuous.Basic
 
