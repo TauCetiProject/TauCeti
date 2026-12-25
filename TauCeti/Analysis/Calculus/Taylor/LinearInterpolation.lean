@@ -158,7 +158,8 @@ private theorem hasDerivWithinAt_sub_and_lipschitzOnWith (hsub : Icc c d ⊆ Icc
       (hg.hasDerivWithinAt_iteratedDerivWithin (k := 1) (by norm_num) hI (hsub hr)).mono hsub
   exact ⟨fun r hr ↦ (h₁ hf hr).sub (h₁ hg hr),
     (convex_Icc c d).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
-      (fun r hr ↦ (h₂ hf hr).fun_sub (h₂ hg hr)) hC⟩
+      (fun r hr ↦ (h₂ hf hr).fun_sub (h₂ hg hr))
+      fun r hr ↦ by rw [← NNReal.coe_le_coe, coe_nnNorm]; exact hC r hr⟩
 
 /-- Let `f` and `g` be `C²` on `[a, b]`, equal at the ends `c < d` of a subinterval `[c, d]`, with
 second derivatives within `[a, b]` differing by at most `C` on `[c, d]`. Then their first

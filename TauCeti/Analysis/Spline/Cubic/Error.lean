@@ -76,7 +76,8 @@ private theorem abs_moment_defect_le (hf : ContDiffOn ℝ 4 f (Icc a b))
     hu (by rwa [add_sub_cancel]) hd hf
   rw [add_sub_cancel] at hT hξ
   have h₄ := hM ξ ((convex_Icc a b).ordConnected.uIcc_subset hu hv (uIoo_subset_uIcc_self hξ))
-  have h₂ := hf.norm_iteratedDerivWithin_sub_sub_smul_le (k := 2) (by norm_num) hM hu hv
+  have h₂ := hf.norm_iteratedDerivWithin_sub_sub_smul_le (k := 2) (by norm_num)
+    (fun r hr ↦ (Real.norm_eq_abs _).trans_le (hM r hr)) hu hv
   simp only [smul_eq_mul, Real.norm_eq_abs, Nat.reduceAdd] at h₂
   have key : (v - u) / 3 * iteratedDerivWithin 2 f (Icc a b) u +
       (v - u) / 6 * iteratedDerivWithin 2 f (Icc a b) v -
@@ -312,7 +313,8 @@ private theorem abs_iteratedDerivWithin_sub_le_of_piece (hx : StrictMono x)
   have ha := left_mem_Icc.2 hlt.le
   have hb := right_mem_Icc.2 hlt.le
   have hR {z : ℝ} (hz : z ∈ Icc (x j.castSucc) (x j.succ)) :=
-    hf.norm_iteratedDerivWithin_sub_sub_smul_le (k := 2) (by norm_num) hM (hsub hy) (hsub hz)
+    hf.norm_iteratedDerivWithin_sub_sub_smul_le (k := 2) (by norm_num)
+      (fun r hr ↦ (Real.norm_eq_abs _).trans_le (hM r hr)) (hsub hy) (hsub hz)
   simp only [smul_eq_mul, Real.norm_eq_abs, Nat.reduceAdd] at hR
   have hBa := hB j.castSucc
   have hBb := hB j.succ
@@ -431,9 +433,10 @@ theorem completeSpline_error_le_two (hn : 0 < n) {L h K : ℝ}
     have hδ := sub_pos.2 hlt
     have hδ2 : (x j.succ - x j.castSucc) ^ 2 ≤ h ^ 2 := pow_le_pow_left₀ hδ.le hδh 2
     have h₂ (z : ℝ) (hz : z ∈ Icc (x j.castSucc) (x j.succ)) :
-        |iteratedDerivWithin 2 f (Icc (x 0) (x (Fin.last n))) z -
-          iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last n))) z| ≤ L * h ^ 2 :=
-      (hpiece j hz).1.trans (by nlinarith [mul_le_mul_of_nonneg_left hδ2 hL0])
+        ‖iteratedDerivWithin 2 f (Icc (x 0) (x (Fin.last n))) z -
+          iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last n))) z‖ ≤ L * h ^ 2 :=
+      (Real.norm_eq_abs _).trans_le <|
+        (hpiece j hz).1.trans (by nlinarith [mul_le_mul_of_nonneg_left hδ2 hL0])
     have hf₂ := hf.of_le (m := 2) (by norm_num)
     have hsub := hx.monotone.Icc_castSucc_succ_subset j
     have h₁ := hf₂.norm_derivWithin_sub_le_of_norm_iteratedDerivWithin_two_sub_le hs.contDiffOn hlt
@@ -451,7 +454,7 @@ theorem completeSpline_error_le_two (hn : 0 < n) {L h K : ℝ}
       refine h₁.trans ((by gcongr : _ ≤ L * h ^ 2 * h / 2).trans ?_)
       norm_num
       nlinarith [mul_nonneg hLh hh0]
-    · exact (h₂ y hj).trans (by norm_num; nlinarith)
+    · exact (Real.norm_eq_abs _).symm.trans_le ((h₂ y hj).trans (by norm_num; nlinarith))
   · have hlt := hx i.castSucc_lt_succ
     have hδh := hh i
     have hδ := sub_pos.2 hlt

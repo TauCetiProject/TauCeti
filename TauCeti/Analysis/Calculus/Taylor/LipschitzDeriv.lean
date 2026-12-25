@@ -111,7 +111,8 @@ theorem _root_.ContDiffOn.norm_iteratedDerivWithin_sub_sub_smul_le {f : ℝ → 
   have hd {j : ℕ} (hj : j < k + 2) (r : ℝ) (hr : r ∈ Icc a b) :=
     hf.hasDerivWithinAt_iteratedDerivWithin ((Nat.cast_lt.2 hj).trans_le hk) hI hr
   exact norm_sub_sub_smul_le_of_lipschitzOnWith (hd (by omega))
-    ((convex_Icc a b).lipschitzOnWith_of_nnNorm_hasDerivWithin_le (hd (by omega)) hC) hs hu
+    ((convex_Icc a b).lipschitzOnWith_of_nnNorm_hasDerivWithin_le (hd (by omega))
+      fun r hr ↦ by rw [← NNReal.coe_le_coe, coe_nnNorm]; exact hC r hr) hs hu
 
 /-- **The backward Taylor residual.** If `w` has derivative `w' r` within `[a, b]` at every
 `r ∈ [a, b]` and `w'` is `M`-Lipschitz on `[a, b]`, then for `t` and `t + h` in `[a, b]`,
