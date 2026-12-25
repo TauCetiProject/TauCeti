@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Nonconsecutive
 public import TauCeti.Combinatorics.Enumerative.Rook.Basic
+import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
@@ -113,8 +114,9 @@ of two points. -/
 theorem rookNumber_menageBoard (hn : n ≠ 1) (k : ℕ) :
     (menageBoard n).rookNumber k = #(circularNonconsecutive (2 * n) k) := by
   have hne (i : Fin (2 * n)) : i ≠ finRotate (2 * n) i := by
-    rw [ne_eq, Fin.ext_iff, Fin.coe_finRotate_eq_ite]
-    split_ifs <;> omega
+    have h2 : 2 ≤ 2 * n := by have := i.pos; omega
+    rw [ne_comm, ← Equiv.Perm.mem_supportFinset_iff, supportFinset_finRotate_of_le h2]
+    exact mem_univ i
   rw [rookNumber_eq_card_filter, menageBoard_eq_map hn, powersetCard_map, filter_map, card_map]
   congr 1
   ext T
