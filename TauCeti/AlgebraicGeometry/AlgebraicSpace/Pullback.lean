@@ -95,7 +95,7 @@ theorem RepresentableDiagonal.pullback (hF : RepresentableDiagonal F)
     hasOfPostcompProperty_iff_le_diagonal.2 le_rfl
   have hfst : (yoneda.relativelyRepresentable (C := Scheme.{u})).diagonal (pullback.fst f g) :=
     MorphismProperty.pullback_fst f g
-      ((representableDiagonal_iff_diag.1 hG).pullback_diagonal g)
+      (hG.pullback_diagonal g)
   exact representableDiagonal_iff.2 fun _ x ↦
     HasOfPostcompProperty.of_postcomp x (pullback.fst f g) hfst
       (hF.relativelyRepresentable (x ≫ pullback.fst f g))
