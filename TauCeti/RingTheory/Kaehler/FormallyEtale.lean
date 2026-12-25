@@ -8,13 +8,14 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.RingTheory.Kaehler.JacobiZariski
-public import Mathlib.RingTheory.Kaehler.Polynomial
+public import TauCeti.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.RingHom.Etale
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.RingTheory.Etale.Locus
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.RingTheory.Kaehler.BaseChange
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -30,13 +31,13 @@ fields `k → K → F` with `F/K` separable algebraic, so that `Algebra.Formally
 supplies the hypothesis: the differentials of `F` over `k` are then computed by those of `K`
 over `k`.
 
-Conversely, if `T` is formally smooth over `R` and `T ⊗[S] Ω[S⁄R] → Ω[T⁄R]` is bijective, then `T`
+Conversely, if `H¹(L_{T/R}) = 0` and `T ⊗[S] Ω[S⁄R] → Ω[T⁄R]` is bijective, then `T`
 is formally étale over `S`. By the Jacobi–Zariski sequence
 
 `H¹(L_{T/R}) → H¹(L_{T/S}) → T ⊗[S] Ω[S⁄R] → Ω[T⁄R] → Ω[T⁄S] → 0`,
 
 `Ω[T⁄S]` vanishes when the middle map is surjective, and `H¹(L_{T/S})` vanishes when it is
-injective, since `H¹(L_{T/R}) = 0` by formal smoothness. The typical use is with `S` a polynomial
+injective, since `H¹(L_{T/R}) = 0` by hypothesis. The typical use is with `S` a polynomial
 ring over `R`: if the differentials `d aᵢ` of elements `aᵢ` of a formally smooth `R`-algebra `T`
 form a basis of `Ω[T⁄R]`, then `T` is formally étale over `R[Xᵢ]` via `Xᵢ ↦ aᵢ`, and étale when `T`
 is smooth over `R` (`TauCeti.etale_aeval_of_basis`). Base changing along `R[Xᵢ] → R`, `Xᵢ ↦ 0`,
@@ -49,8 +50,8 @@ the common zero locus `T ⧸ (aᵢ)` of such elements is then étale over `R`
   computed by `TauCeti.kaehlerBasisOfFormallyEtale_repr_map` and determinants by
   `TauCeti.kaehlerBasisOfFormallyEtale_det_map`;
 * `TauCeti.formallyEtale_of_bijective_mapBaseChange` and
-  `TauCeti.formallyEtale_iff_bijective_mapBaseChange`: formal étaleness of `T` over `S` when `T`
-  is formally smooth over `R`;
+  `TauCeti.formallyEtale_iff_bijective_mapBaseChange`: formal étaleness of `T` over `S` when
+  `H¹(L_{T/R}) = 0`;
 * `TauCeti.bijective_mapBaseChange_of_basis`: `T ⊗[S] Ω[S⁄R] → Ω[T⁄R]` is bijective when it
   carries a basis to a basis;
 * `Module.Basis.finitePresentation_mvPolynomial`: a finitely presented `R`-algebra over
@@ -132,23 +133,16 @@ end Basis
 
 variable {R S T}
 
-/-- If `T` is formally smooth over `R` and `T ⊗[S] Ω[S⁄R] → Ω[T⁄R]` is bijective, then `T` is
+/-- If `H¹(L_{T/R}) = 0` and `T ⊗[S] Ω[S⁄R] → Ω[T⁄R]` is bijective, then `T` is
 formally étale over `S`. -/
-theorem formallyEtale_of_bijective_mapBaseChange [Algebra.FormallySmooth R T]
+theorem formallyEtale_of_bijective_mapBaseChange [Subsingleton (Algebra.H1Cotangent R T)]
     (h : Function.Bijective (mapBaseChange R S T)) : Algebra.FormallyEtale S T := by
-  refine ⟨subsingleton_of_forall_eq 0 fun x ↦ ?_, subsingleton_of_forall_eq 0 fun x ↦ ?_⟩
-  · -- `Ω[T⁄R] → Ω[T⁄S]` is onto, and its kernel is the image of `T ⊗[S] Ω[S⁄R]`, which is all.
-    obtain ⟨y, rfl⟩ := map_surjective R S T x
-    exact (exact_mapBaseChange_map R S T y).mpr (h.2 y)
-  · -- `δ` vanishes since `mapBaseChange` is injective, so `x` comes from `H¹(L_{T/R}) = 0`.
-    have hδ : Algebra.H1Cotangent.δ R S T x = 0 := (map_eq_zero_iff _ h.1).mp <|
-      (Algebra.H1Cotangent.exact_δ_mapBaseChange R S T _).mpr ⟨x, rfl⟩
-    obtain ⟨y, rfl⟩ := (Algebra.H1Cotangent.exact_map_δ R S T x).mp hδ
-    rw [Subsingleton.elim y 0, map_zero]
+  exact ⟨(subsingleton_kaehlerDifferential_iff_range_mapBaseChange_eq_top R S T).mpr
+    (LinearMap.range_eq_top.mpr h.2), subsingleton_h1Cotangent_of_injective_mapBaseChange h.1⟩
 
-/-- For `T` formally smooth over `R`, `T` is formally étale over `S` exactly when
+/-- If `H¹(L_{T/R}) = 0`, `T` is formally étale over `S` exactly when
 `T ⊗[S] Ω[S⁄R] → Ω[T⁄R]` is bijective. -/
-theorem formallyEtale_iff_bijective_mapBaseChange [Algebra.FormallySmooth R T] :
+theorem formallyEtale_iff_bijective_mapBaseChange [Subsingleton (Algebra.H1Cotangent R T)] :
     Algebra.FormallyEtale S T ↔ Function.Bijective (mapBaseChange R S T) :=
   ⟨fun _ ↦ (tensorKaehlerEquivOfFormallyEtale R S T).bijective,
     formallyEtale_of_bijective_mapBaseChange⟩
@@ -198,20 +192,17 @@ theorem etale_aeval_of_basis [Algebra.Smooth R T] {ι : Type*} (a : ι → T)
   have := b.finitePresentation_mvPolynomial
   exact RingHom.etale_algebraMap.mpr ⟨inferInstance, inferInstance⟩
 
-/-- A formally smooth algebra is formally étale over `R[X]` via `X ↦ x` when `dx` is a
-basis of its Kähler differentials. -/
-theorem formallyEtale_polynomial_aeval_of_basis [Algebra.FormallySmooth R T]
+/-- If `H¹(L_{T/R}) = 0` and `dx` is a basis of `Ω[T⁄R]`, then `T` is formally étale over
+`R[X]` via `X ↦ x`. -/
+theorem formallyEtale_polynomial_aeval_of_basis [Subsingleton (Algebra.H1Cotangent R T)]
     (x : T) (b : Basis Unit T Ω[T⁄R]) (hb : ∀ i, b i = D R T x) :
     (Polynomial.aeval (R := R) x).toRingHom.FormallyEtale := by
   let f := Polynomial.aeval (R := R) x
   let : Algebra (Polynomial R) T := f.toAlgebra
-  have : IsScalarTower R (Polynomial R) T := .of_algebraMap_eq fun r ↦ (f.commutes r).symm
-  let b₀ := (Basis.singleton Unit (Polynomial R)).map (polynomialEquiv R).symm
+  have := IsScalarTower.of_algHom f
   apply formallyEtale_of_bijective_mapBaseChange (R := R)
-  refine bijective_mapBaseChange_of_basis b₀ b (fun i ↦ ?_)
-  have h₀ : b₀ i = D R (Polynomial R) Polynomial.X :=
-    (polynomialEquiv R).injective (by simp [b₀])
-  rw [h₀, map_D, hb]
+  refine bijective_mapBaseChange_of_basis (polynomialBasis R) b (fun i ↦ ?_)
+  rw [polynomialBasis_apply, map_D, hb]
   exact congrArg (D R T) (Polynomial.aeval_X x)
 
 end TauCeti

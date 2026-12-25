@@ -45,6 +45,7 @@ and the column of `u ^ i` is `M` shifted by `2 i`), so the product total complex
 * `TauCeti.MixedComplex.negativeCyclic_d_π_zero`,
   `TauCeti.MixedComplex.negativeCyclic_d_π_succ`: the coefficients of the differential.
 * `TauCeti.MixedComplex.negativeCyclicMap_f_π`: the coefficients of an induced map.
+* `TauCeti.MixedComplex.isZero_negativeCyclic_X`: `CC⁻(M)_n` vanishes when its coefficients do.
 * `TauCeti.MixedComplex.negativeCyclic_ext`, `TauCeti.MixedComplex.exists_negativeCyclicπ_eq`: in
   a concrete category whose forgetful functor preserves products indexed by `ℕ`, an element of
   `CC⁻(M)_n` is determined by its coefficients, and every family of coefficients occurs.
@@ -133,6 +134,11 @@ lemma negativeCyclic_hom_ext {n : ℤ} {Z : C} {f g : Z ⟶ M.negativeCyclic.X n
     (h : ∀ i, f ≫ M.negativeCyclicπ n i = g ≫ M.negativeCyclicπ n i) : f = g :=
   Pi.hom_ext _ _ h
 
+/-- `CC⁻(M)_n = ∏_{i ≥ 0} M_{n + 2 i}` vanishes when each of its coefficients does. -/
+lemma isZero_negativeCyclic_X {n : ℤ} (h : ∀ i : ℕ, IsZero (M.complex.X (n + 2 * i))) :
+    IsZero (M.negativeCyclic.X n) :=
+  (IsZero.iff_id_eq_zero _).2 (M.negativeCyclic_hom_ext fun i ↦ (h i).eq_of_tgt _ _)
+
 /-- The `u ^ 0`-coefficient of the differential of `CC⁻(M)` is `b x_0`. -/
 @[simp, reassoc, elementwise (attr := simp)]
 lemma negativeCyclic_d_π_zero (n m : ℤ) :
@@ -145,6 +151,14 @@ lemma negativeCyclic_d_π_succ (n m : ℤ) (i : ℕ) :
     M.negativeCyclic.d n m ≫ M.negativeCyclicπ m (i + 1) =
       M.negativeCyclicπ n (i + 1) ≫ M.complex.d _ _ + M.negativeCyclicπ n i ≫ M.B _ _ :=
   Pi.lift_comp_π _ _
+
+/-- Transporting along an equality of degrees commutes with taking coefficients. -/
+@[reassoc (attr := simp)]
+lemma XIsoOfEq_hom_negativeCyclicπ {n n' : ℤ} (h : n = n') (i : ℕ) :
+    (M.negativeCyclic.XIsoOfEq h).hom ≫ M.negativeCyclicπ n' i =
+      M.negativeCyclicπ n i ≫ (M.complex.XIsoOfEq (by omega)).hom := by
+  subst h
+  simp
 
 section Elements
 

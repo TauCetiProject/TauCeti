@@ -56,8 +56,10 @@ theorem Matrix.GeneralLinearGroup.map_nilpotentExpUnit
     (f : R →+* S) {X : Matrix ι ι R} (hX : IsNilpotent X) :
     Matrix.GeneralLinearGroup.map f (TauCeti.nilpotentExpUnit hX) =
       TauCeti.nilpotentExpUnit (hX.map f.mapMatrix) := by
-  simpa only [toAdd_ofAdd, map_one, TauCeti.expSMulHom_ofAdd_one] using
-    Matrix.GeneralLinearGroup.map_expSMulHom f hX (Multiplicative.ofAdd 1)
+  -- The general linear group is the group of matrix units. Fix both matrix rings
+  -- before applying naturality so the index type is determined.
+  unfold Matrix.GeneralLinearGroup.map
+  exact RingHom.map_nilpotentExpUnit (f.mapMatrix : Matrix ι ι R →+* Matrix ι ι S) hX
 
 /-- Evaluating the polynomial exponential curve gives its value over any coefficient algebra. -/
 theorem Matrix.GeneralLinearGroup.map_aeval_expSMulHom
@@ -110,15 +112,24 @@ theorem nilpotentOneParameterCoordinateMap_apply_X (hX : IsNilpotent X) (i j : F
     (coe_expSMulHom R[X] (hX.map Polynomial.C.mapMatrix)
       (Multiplicative.ofAdd Polynomial.X))
 
+/-- Evaluating the polynomial curve at an element `t` of a `ℚ`-algebra `A` over `R` gives the point
+`exp (t X)` of `GLₙ(A)`. -/
+theorem toConv_aeval_comp_nilpotentOneParameterCoordinateMap {A : Type v} [CommRing A]
+    [Algebra R A] [Algebra ℚ A] (hX : IsNilpotent X) (t : A) :
+    toConv ((Polynomial.aeval t).comp (nilpotentOneParameterCoordinateMap n hX)) =
+      generalLinearToPoint n
+        (expSMulHom A (hX.map (algebraMap R A).mapMatrix) (Multiplicative.ofAdd t)) := by
+  rw [nilpotentOneParameterCoordinateMap, toConv_comp_generalLinearToPoint_ofConv,
+    Matrix.GeneralLinearGroup.map_aeval_expSMulHom hX t]
+
 /-- Evaluating the polynomial curve at `t` gives the corresponding one-parameter-group value. -/
 @[simp]
 theorem aeval_comp_nilpotentOneParameterCoordinateMap (hX : IsNilpotent X) (t : R) :
     (Polynomial.aeval t).comp (nilpotentOneParameterCoordinateMap n hX) =
       (generalLinearToPoint n (expSMulHom R hX (Multiplicative.ofAdd t))).ofConv := by
   apply WithConv.toConv_injective
-  rw [nilpotentOneParameterCoordinateMap, toConv_comp_generalLinearToPoint_ofConv,
-    Matrix.GeneralLinearGroup.map_aeval_expSMulHom hX t, toConv_ofConv]
-  simp only [Algebra.algebraMap_self, RingHom.mapMatrix_id, RingHom.id_apply]
+  rw [toConv_aeval_comp_nilpotentOneParameterCoordinateMap, toConv_ofConv]
+  simp only [Algebra.algebraMap_self, RingHom.mapMatrix_id]
 
 /-- The polynomial curve `t ↦ exp(tX)` passes through the identity at `t = 0`. -/
 theorem aeval_zero_comp_nilpotentOneParameterCoordinateMap (hX : IsNilpotent X) :

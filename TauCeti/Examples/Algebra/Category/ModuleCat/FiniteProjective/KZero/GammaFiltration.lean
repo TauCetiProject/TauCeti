@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.GammaFiltration
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.GammaFiltration.Picard
 
 /-!
 # Checks for the rank augmentation of projective `K₀`
 
 These checks run the rank λ-section and the γ-filtration of projective `K₀`
-(`TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.GammaFiltration`) on small rings.
+(`TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.GammaFiltration.Basic` and
+`TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.GammaFiltration.Picard`) on small rings.
 
 * Over a field every positive step of the γ-filtration vanishes, as it does over every semilocal
   ring.
@@ -23,6 +24,9 @@ These checks run the rank λ-section and the γ-filtration of projective `K₀`
 * On `Spec (k × k)`, for a field or more generally a domain `k`, the clopen set of the idempotent
   `(1, 0)` contains the prime `0 × k` but not the prime `k × 0`. So the class `x` above has rank
   `2` at one point and `1` at the other, and `λ² x = [P_U]` is not zero.
+* For a line bundle `L`, the class `[L] - 1` lies in `F²` only if `L` is trivial, and `gr¹ ≃ Pic R`
+  sends it to `L`. The class `[R]` itself does not lie in `F²` unless `R = 0`: its determinant is
+  trivial but its rank is `1`, so the condition on the rank cannot be dropped.
 -/
 
 public noncomputable section
@@ -69,6 +73,25 @@ example (R : Type u) [CommRing R] (U : Clopens (PrimeSpectrum R)) {k : ℕ} (hk 
     (exteriorLambda R).adams k (rankSection R (1 + LocallyConstant.charFn ℤ U.isClopen)) =
       rankSection R (1 + LocallyConstant.charFn ℤ U.isClopen) :=
   adams_rankSection R hk _
+
+/-- The class of `[L] - 1` in `gr¹` corresponds to `L`. -/
+example (R : Type u) [CommRing R] (L : CommRing.Pic R) :
+    gammaFiltrationOneQuotientTwoEquivPic R (Submodule.Quotient.mk
+      ⟨SplitK0.of.{u} (of R L) - 1, of_invertible_sub_one_mem_gammaFiltration_one L⟩) =
+        .ofMul L := by
+  simp
+
+/-- For a nontrivial line bundle `L`, the class `[L] - 1` is not in `F²`. -/
+example (R : Type u) [CommRing R] {L : CommRing.Pic R} (hL : L ≠ 1) :
+    SplitK0.of.{u} (of R L) - 1 ∉ (exteriorLambda R).gammaFiltration (reducedK0 R) 2 := by
+  rwa [of_invertible_sub_one_mem_gammaFiltration_two_iff, CommRing.Pic.mk_eq_self]
+
+/-- Over a nonzero ring, `1 = [R]` has trivial determinant but is not in `F²`. -/
+example (R : Type u) [CommRing R] [Nontrivial R] :
+    det R 1 = 0 ∧ 1 ∉ (exteriorLambda R).gammaFiltration (reducedK0 R) 2 := by
+  refine ⟨det_one, fun h ↦ ?_⟩
+  obtain ⟨p⟩ : Nonempty (PrimeSpectrum R) := inferInstance
+  simpa using LocallyConstant.congr_fun (mem_gammaFiltration_two_iff.1 h).1 p
 
 variable (k : Type u) [CommRing k]
 

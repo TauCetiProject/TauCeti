@@ -46,6 +46,9 @@ is `TauCeti.t2Space_moduleTopology_of_projective`.
   `(A, A⁺)` are exactly the `A`-algebra maps `B → D`.
 * `TauCeti.Huber.Pair.finiteAlgebra.isFiniteEtale_algebraHom`: for finite étale `B`, the structure
   morphism `(A, A⁺) → (B, B⁺)` is finite étale.
+* `TauCeti.Huber.Pair.Hom.isFiniteEtale_iff_exists_eq_finiteAlgebra`: a morphism of Huber pairs is
+  finite étale exactly when it is the structure morphism of the Huber pair of a finite étale
+  algebra.
 * `TauCeti.Huber.Pair.Hom.IsFiniteEtale.exists_hom`: every ring map out of the target of a finite
   étale morphism of Huber pairs that is compatible with morphisms of Huber pairs out of the source
   is itself a morphism of Huber pairs.
@@ -212,6 +215,27 @@ theorem finiteAlgebra.isFiniteEtale_algebraHom (S : Pair A) (B : Type*) [CommRin
     rw [finiteAlgebra.algebraHom_toRingHom, _root_.toAlgebra_algebraMap]
     infer_instance
   plus_eq := (rfl)
+
+/-- **Finite étale morphisms of Huber pairs are the structure morphisms of finite étale algebras**:
+if `φ : (A, A⁺) → (B, B⁺)` is the structure map of an `A`-algebra `B`, then `φ` is finite étale if
+and only if `B` is a finite étale `A`-algebra with its natural topology and `(B, B⁺)` is its Huber
+pair `S.finiteAlgebra B`. -/
+theorem Hom.isFiniteEtale_iff_exists_eq_finiteAlgebra [Algebra A B] {φ : Hom S T}
+    (h : φ.toRingHom = algebraMap A B) :
+    φ.IsFiniteEtale ↔ ∃ (_ : Module.Finite A B) (_ : Algebra.Etale A B) (_ : IsModuleTopology A B),
+      T = S.finiteAlgebra B := by
+  constructor
+  · intro hφ
+    have hfin : Module.Finite A B := RingHom.finite_algebraMap.mp (h ▸ hφ.finite)
+    have htop : IsModuleTopology A B := by
+      have := hφ.isModuleTopology
+      rwa [h, _root_.toAlgebra_algebraMap] at this
+    exact ⟨hfin, RingHom.etale_algebraMap.mp (h ▸ hφ.etale), htop,
+      Pair.ext (by rw [finiteAlgebra_plus, hφ.plus_eq, h])⟩
+  · rintro ⟨_, _, _, rfl⟩
+    obtain rfl : φ = finiteAlgebra.algebraHom S B :=
+      Hom.ext (h.trans (finiteAlgebra.algebraHom_toRingHom S B).symm)
+    exact finiteAlgebra.isFiniteEtale_algebraHom S B
 
 /-- **Universal property of a finite étale morphism of Huber pairs.** If `φ : (A, A⁺) → (B, B⁺)` is
 finite étale and `χ : (A, A⁺) → (D, D⁺)` is a morphism of Huber pairs, every ring map `ψ : B → D`

@@ -9,9 +9,11 @@ public import Mathlib.RingTheory.Etale.Field
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Basic
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Algebra.Subalgebra.Pi
 import TauCeti.RingTheory.Etale.Reduced
 import TauCeti.RingTheory.Etale.Trace
 import TauCeti.RingTheory.FiniteType.PointSeparation
+import TauCeti.RingTheory.IntegralClosure.Pi
 
 /-!
 # The tensor factor selected by a CM type
@@ -22,6 +24,9 @@ evaluation at the embeddings in `Φ` (`TauCeti.CMType.typeFactor`). The two eval
 projections give the product decomposition `TauCeti.CMType.typeFactorProdEquiv`.
 `TauCeti.CMType.trace_typeFactor` computes the trace on the selected factor as a coordinate sum.
 `TauCeti.CMType.trace_typeFactor_tmul` gives the type trace formula on pure tensors.
+
+For a finite CM type whose selected images lie in `k`, the selected factor is the full product
+of copies of `k`, and its integral closure over `𝓞 k` is the product of rings of integers.
 
 The construction uses `TauCeti.ratTensorProductAlgHomEquiv` to extend the embeddings,
 `TauCeti.CMType.typeTrace_mem_reflexField` to descend the partial trace,
@@ -71,6 +76,63 @@ theorem typeEvaluation_one_tmul (Φ : CMType E) (k : IntermediateField ℚ ℂ) 
 onto it is `(Φ.typeEvaluation k).rangeRestrict`. -/
 noncomputable abbrev typeFactor (Φ : CMType E) (k : IntermediateField ℚ ℂ) : Subalgebra k (Φ → ℂ) :=
   (Φ.typeEvaluation k).range
+
+section Split
+
+open scoped _root_.NumberField
+
+variable {Φ : CMType E} {k : IntermediateField ℚ ℂ}
+
+/-- For a finite CM type over a field containing the selected images, the selected factor
+consists of all tuples with entries in that field. -/
+theorem mem_typeFactor_iff_of_forall_mem [Finite Φ]
+    (hk : ∀ φ : Φ, ∀ a : E, φ.val a ∈ k) {x : Φ → ℂ} :
+    x ∈ Φ.typeFactor k ↔ ∀ φ, x φ ∈ k := by
+  constructor
+  · rw [AlgHom.mem_range]
+    rintro ⟨t, rfl⟩ φ
+    induction t using TensorProduct.inductionOn with
+    | add _ _ h₁ h₂ => simpa only [map_add, Pi.add_apply] using k.add_mem h₁ h₂
+    | tmul r a => rw [typeEvaluation_tmul]; exact k.mul_mem r.property (hk φ a)
+  · intro hx
+    let ι : (Φ → k) →ₐ[k] (Φ → ℂ) :=
+      (Algebra.ofId k ℂ).compLeft Φ
+    have htop : (Φ.typeFactor k).comap ι = ⊤ := by
+      apply Subalgebra.eq_top_of_separatesPoints
+      intro φ ψ h
+      obtain ⟨a, ha⟩ := DFunLike.exists_ne (Subtype.coe_ne_coe.mpr h)
+      refine ⟨fun χ => ⟨χ.val a, hk χ a⟩, ?_, fun e => ha (congrArg Subtype.val e)⟩
+      rw [SetLike.mem_coe, Subalgebra.mem_comap, AlgHom.mem_range]
+      refine ⟨1 ⊗ₜ a, (Φ.typeEvaluation_one_tmul k a).trans ?_⟩
+      exact funext (Φ.evaluation_apply a)
+    have hy : (fun φ => (⟨x φ, hx φ⟩ : k)) ∈ (Φ.typeFactor k).comap ι := by
+      rw [htop]
+      exact Algebra.mem_top
+    -- The comap sends the tuple of subtypes back to its underlying complex tuple.
+    exact (Subalgebra.mem_comap _ _ _).mp hy
+
+/-- For a finite CM type over a field containing the selected images, the integral closure
+of the selected factor over the scalar ring of integers is the product of rings of integers. -/
+theorem mem_integralClosure_typeFactor_iff_of_forall_mem [Finite Φ]
+    (hk : ∀ φ : Φ, ∀ a : E, φ.val a ∈ k) {x : Φ.typeFactor k} :
+    x ∈ integralClosure (𝓞 k) (Φ.typeFactor k) ↔
+      ∀ φ, ∃ r : 𝓞 k, algebraMap (𝓞 k) ℂ r = x.val φ := by
+  rw [mem_integralClosure_iff, ← isIntegral_algHom_iff
+    ((Φ.typeFactor k).val.restrictScalars (𝓞 k)) Subtype.val_injective,
+    AlgHom.restrictScalars_apply, Subalgebra.val_apply]
+  -- The product algebra instance on functions reduces to the dependent Pi instance.
+  refine (isIntegral_pi_iff (B := fun _ : Φ => ℂ) (R := 𝓞 k) (x := x.val)).trans ?_
+  constructor
+  · intro h φ
+    have hm := (mem_typeFactor_iff_of_forall_mem hk).mp x.property φ
+    exact (IsIntegralClosure.mem_range_algebraMap (𝓞 k) (B := k)
+      (isIntegral_trans (R := ℤ) _ (h φ))).mp ⟨⟨_, hm⟩, rfl⟩
+  · intro h φ
+    obtain ⟨r, hr⟩ := h φ
+    simpa only [hr] using
+      (isIntegral_algebraMap (R := 𝓞 k) (A := ℂ) (x := r))
+
+end Split
 
 section FiniteEmbeddings
 

@@ -187,7 +187,7 @@ theorem twist_lof_ofCube {n : ℕ} (σ : SingularCube (MooreLoopSpace B b) n) :
 instance : Inv (RankOneLocalSystem B b R) where
   inv L :=
     { ρ := L.ρ⁻¹
-      eq_of_joined := fun _ _ h ↦ by rw [MonoidHom.inv_apply, MonoidHom.inv_apply,
+      eq_of_joined := fun _ _ h ↦ by rw [inv_apply, inv_apply,
         L.eq_of_joined h] }
 
 @[simp]
@@ -210,28 +210,28 @@ instance : Mul (RankOneLocalSystem B b R) where
   mul L L' :=
     { ρ := L.ρ * L'.ρ
       eq_of_joined := fun _ _ h ↦ by
-        rw [MonoidHom.mul_apply, MonoidHom.mul_apply, L.eq_of_joined h, L'.eq_of_joined h] }
+        rw [mul_apply, mul_apply, L.eq_of_joined h, L'.eq_of_joined h] }
 
 /-- The quotient of rank-one local systems, `L ⊗ L'⁻¹`. -/
 instance : Div (RankOneLocalSystem B b R) where
   div L L' :=
     { ρ := L.ρ / L'.ρ
       eq_of_joined := fun _ _ h ↦ by
-        rw [MonoidHom.div_apply, MonoidHom.div_apply, L.eq_of_joined h, L'.eq_of_joined h] }
+        rw [div_apply, div_apply, L.eq_of_joined h, L'.eq_of_joined h] }
 
 /-- The tensor powers of a rank-one local system. -/
 instance : Pow (RankOneLocalSystem B b R) ℕ where
   pow L n :=
     { ρ := L.ρ ^ n
       eq_of_joined := fun _ _ h ↦ by
-        rw [MonoidHom.pow_apply, MonoidHom.pow_apply, L.eq_of_joined h] }
+        rw [pow_apply, pow_apply, L.eq_of_joined h] }
 
 /-- The integer tensor powers of a rank-one local system. -/
 instance : Pow (RankOneLocalSystem B b R) ℤ where
   pow L n :=
     { ρ := L.ρ ^ n
       eq_of_joined := fun _ _ h ↦ by
-        rw [MonoidHom.zpow_apply, MonoidHom.zpow_apply, L.eq_of_joined h] }
+        rw [pow_apply, pow_apply, L.eq_of_joined h] }
 
 @[simp]
 theorem mul_ρ (L L' : RankOneLocalSystem B b R) : (L * L').ρ = L.ρ * L'.ρ :=
@@ -443,20 +443,20 @@ theorem monodromy_fromPath_mk_toPath (γ : MooreLoopSpace B b) :
 theorem monodromy_mul (L L' : RankOneLocalSystem B b R) :
     (L * L').monodromy = L.monodromy * L'.monodromy :=
   MooreLoopSpace.fundamentalGroup_hom_ext fun γ ↦ by
-    simp only [monodromy_fundamentalGroupHom, MonoidHom.mul_apply, mul_ρ, mul_inv]
+    simp only [monodromy_fundamentalGroupHom, mul_apply, mul_ρ, mul_inv]
 
 /-- The trivial local system has trivial monodromy. -/
 @[simp]
 theorem monodromy_one : (1 : RankOneLocalSystem B b R).monodromy = 1 :=
   MooreLoopSpace.fundamentalGroup_hom_ext fun γ ↦ by
-    simp only [monodromy_fundamentalGroupHom, one_ρ, MonoidHom.one_apply, inv_one]
+    simp only [monodromy_fundamentalGroupHom, one_ρ, one_apply, inv_one]
 
 /-- The rank-one local system with a given monodromy `χ`: the Moore loop `γ` acts by the value of
 `χ` on the inverse of its class. -/
 def ofMonodromy (χ : FundamentalGroup B b →* Rˣ) : RankOneLocalSystem B b R where
   ρ := (χ.comp (MooreLoopSpace.fundamentalGroupHom b))⁻¹
   eq_of_joined _ _ h := by
-    rw [MonoidHom.inv_apply, MonoidHom.inv_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
+    rw [inv_apply, inv_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
       MooreLoopSpace.fundamentalGroupHom_eq_iff_joined.2 h]
 
 @[simp]
@@ -519,7 +519,7 @@ theorem ofMonodromy_unitsMap_comp_eq_one_iff (χ : FundamentalGroup B b →* ℤ
       χ = 1 ∨ (2 : R) = 0 := by
   rw [← monodromy_injective.eq_iff, monodromy_ofMonodromy, monodromy_one, MonoidHom.ext_iff,
     MonoidHom.ext_iff]
-  simp only [MonoidHom.comp_apply, MonoidHom.one_apply, Int.unitsMap_castRingHom_eq_one_iff,
+  simp only [MonoidHom.comp_apply, one_apply, Int.unitsMap_castRingHom_eq_one_iff,
     forall_or_right]
 
 /-- The rank-one local system whose monodromy is a `ℤˣ`-valued character, read in `Rˣ`, is its own
@@ -528,7 +528,7 @@ theorem inv_ofMonodromy_unitsMap_comp (χ : FundamentalGroup B b →* ℤˣ) :
     (ofMonodromy ((Units.map (Int.castRingHom R).toMonoidHom).comp χ))⁻¹ =
       ofMonodromy ((Units.map (Int.castRingHom R).toMonoidHom).comp χ) :=
   monodromy_injective <| MonoidHom.ext fun γ ↦ by
-    rw [monodromy_inv, MonoidHom.inv_apply, monodromy_ofMonodromy, MonoidHom.comp_apply, ← map_inv,
+    rw [monodromy_inv, inv_apply, monodromy_ofMonodromy, MonoidHom.comp_apply, ← map_inv,
       Int.units_inv_eq_self]
 
 /-! ### Pullback along based maps -/

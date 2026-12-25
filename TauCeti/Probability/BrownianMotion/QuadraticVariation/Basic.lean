@@ -140,6 +140,24 @@ theorem tendstoInMeasure_quadraticSum (hB : IsPreBrownianReal B P)
   · simpa only [Real.norm_eq_abs, sq_abs] using
       hB.tendsto_integral_sq_quadraticSum_sub ht ha hb hmesh hδ
 
+/-- The form of `tendstoInMeasure_quadraticSum` for grids indexed by natural numbers:
+along grids from `a` to `b` that are nondecreasing up to their last index and whose mesh tends
+to zero, the Brownian quadratic sums `Σ (B_{tᵢ₊₁} - B_{tᵢ})²` over `Finset.range` converge in
+probability to the elapsed time `b - a`. -/
+theorem tendstoInMeasure_sum_range_sub_sq (hB : IsPreBrownianReal B P)
+    {ι : Type*} {l : Filter ι} {N : ι → ℕ} {grid : ι → ℕ → ℝ≥0} {a b : ℝ≥0} {δ : ι → ℝ}
+    (hgrid : ∀ k, MonotoneOn (grid k) (Set.Iic (N k)))
+    (ha : ∀ k, grid k 0 = a) (hb : ∀ k, grid k (N k) = b)
+    (hmesh : ∀ k, ∀ i < N k, (grid k (i + 1) : ℝ) - grid k i ≤ δ k)
+    (hδ : Filter.Tendsto δ l (𝓝 0)) :
+    TendstoInMeasure P (fun k ω ↦ ∑ i ∈ Finset.range (N k),
+      (B (grid k (i + 1)) ω - B (grid k i) ω) ^ 2) l (fun _ ↦ (b : ℝ) - a) := by
+  simpa only [quadraticSum_def, Fin.val_succ, Fin.val_castSucc, Finset.sum_range] using
+    hB.tendstoInMeasure_quadraticSum (grid := fun k (i : Fin (N k + 1)) ↦ grid k i)
+      (a := a) (b := b)
+      (fun k i j hij ↦ hgrid k (by simpa using i.isLt) (by simpa using j.isLt) hij)
+      (by simp [ha]) (by simp [hb]) (fun k i ↦ by simpa using hmesh k i i.isLt) hδ
+
 end ProbabilityTheory.IsPreBrownianReal
 
 namespace ProbabilityTheory.IsBrownianReal

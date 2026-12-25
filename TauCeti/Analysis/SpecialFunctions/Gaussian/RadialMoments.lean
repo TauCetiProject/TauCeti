@@ -78,6 +78,14 @@ theorem integrable_norm_pow_two_mul_mul_exp_neg_mul_norm_sq {b : ℝ} (hb : 0 < 
     simp only [smul_eq_mul, pow_add]
     ring
 
+/-- For `b > 0`, the function `x ↦ K * exp (-b ‖x‖²) * (a + M ‖x‖²)` is integrable. -/
+theorem integrable_mul_exp_neg_mul_sq_norm_mul_add {b : ℝ} (hb : 0 < b) (K a M : ℝ) :
+    Integrable fun x : E ↦ K * Real.exp (-b * ‖x‖ ^ 2) * (a + M * ‖x‖ ^ 2) := by
+  have h := integrable_norm_pow_two_mul_mul_exp_neg_mul_norm_sq (E := E) hb
+  refine ((h 0).const_mul (K * a)).add ((h 1).const_mul (K * M)) |>.congr (.of_forall fun x ↦ ?_)
+  simp only [mul_zero, pow_zero, mul_one, Pi.add_apply]
+  ring
+
 /-- The radial integral `∫_0^∞ r^{n - 1} r^{2j} exp (-b r²) dr` of the `2j`-th moment, as a
 multiple of the one for `j = 0`, in dimension `n ≥ 1`. -/
 private theorem integral_Ioi_pow_mul_pow_two_mul_mul_exp_neg_mul_sq {n : ℕ} (hn : 1 ≤ n)

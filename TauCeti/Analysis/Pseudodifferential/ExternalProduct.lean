@@ -126,13 +126,18 @@ In finite dimensions, positivity relative to the invertible `A` implies invertib
 * `TauCeti.ConicCutoff`: smooth cutoffs `ℝ → [0, 1]` vanishing on `t ≤ 1/4` and equal to `1` on
   `t ≥ 1/2`; `TauCeti.ConicCutoff.ofSmoothTransition` shows they exist.
 * `TauCeti.ConicCutoff.apply_div_add_eq_one_or`: one of `χ(a / (a + b))` and `χ(b / (a + b))` is
-  `1`.
+  `1`; for the small-cone cutoffs, `χ(a / (ε² (a + b))) + χ(b / (ε² (a + b))) ≥ 1` when
+  `0 < |ε| ≤ 1` (`TauCeti.ConicCutoff.one_le_apply_div_add_apply_div`).
 * `TauCeti.ConicCutoff.add_le_two_mul` and `TauCeti.ConicCutoff.sq_mul_add_sq_mul_le`: the
   scalar `χ(a / (a + b))² a + χ(b / (a + b))² b` lies between `(a + b) / 2` and `a + b`.
+* `TauCeti.ConicCutoff.apply_div_mul_sq_eq_one`: for `0 < |ε| ≤ 1`, the small-cone cutoff
+  `χ(r / (d ε²))` is `1` where `r / d ≥ 1 / 2`.
 * `TauCeti.ConicCutoff.le_abs_mul_sqrt_of_apply_ne_one` and
   `TauCeti.ConicCutoff.norm_apply_sub_one_smul_le`: where a small-cone cutoff `χ(u² / (d ε²))` is
   not `1`, `u ≤ |ε| √d`, so cutting off changes `A` with `‖A‖ ≤ C u ^ m` by at most
   `C (|ε| √d) ^ m`.
+* `TauCeti.ConicCutoff.apply_div_eq_one_of_rpow_le`: if `b ^ k ≤ D a ^ k` and `ε` is small in
+  terms of `D`, then `χ(a² / (ε² (a² + b²))) = 1`.
 * `TauCeti.HomogeneousSymbol.conicCutoffFst`, `TauCeti.HomogeneousSymbol.conicCutoffSnd`: a
   homogeneous symbol on one factor, cut off near the axis where it may be singular, as a homogeneous
   symbol on the product.
@@ -251,6 +256,18 @@ theorem nonneg (t : ℝ) : 0 ≤ χ t :=
 theorem le_one (t : ℝ) : χ t ≤ 1 :=
   χ.le_one' t
 
+/-- **Small-cone cutoffs are `1` where the ratio is large.** For `0 < |ε| ≤ 1`, a ratio
+`r / d ≥ 1 / 2` stays at least `1 / 2` after division by `ε²`, so the small-cone cutoff
+`χ(r / (d ε²))` is `1` wherever `χ(r / d)` is forced to be. -/
+theorem apply_div_mul_sq_eq_one {r d ε : ℝ} (hε : ε ≠ 0) (hε1 : |ε| ≤ 1) (h : 1 / 2 ≤ r / d) :
+    χ (r / (d * ε ^ 2)) = 1 := by
+  have hε2 : ε ^ 2 ≤ 1 := by
+    rw [← sq_abs]
+    exact pow_le_one₀ (abs_nonneg _) hε1
+  rw [← div_div]
+  exact χ.apply_eq_one_of_one_div_two_le
+    (h.trans (le_div_self (by linarith) (by positivity) hε2))
+
 /-- **Off a small cone the numerator is small.** Where the small-cone cutoff `χ(u² / (d ε²))` is
 not `1`, the ratio `u² / (d ε²)` is below `1 / 2`, so `u ≤ |ε| √d`. The hypothesis `d = 0 → u = 0`
 covers the degenerate ratio `u² / 0 = 0`. -/
@@ -289,6 +306,29 @@ theorem norm_apply_sub_one_smul_le {G : Type*} [SeminormedAddCommGroup G] [Norme
         gcongr
         exact χ.le_abs_mul_sqrt_of_apply_ne_one hε hu hd hud h1
 
+/-- **A conic cutoff is `1` on a cone given by a power bound.** If `b ^ k ≤ D a ^ k` for some
+`k > 0`, with `a > 0`, and `|ε| (1 + D ^ (1 / k)) ≤ 1`, then `a² / (ε² (a² + b²))` is at least
+`1 / 2`, so `χ` is `1` there. -/
+theorem apply_div_eq_one_of_rpow_le {k D a b ε : ℝ} (hk : 0 < k) (hD : 0 ≤ D) (ha : 0 < a)
+    (hb : 0 ≤ b) (hab : b ^ k ≤ D * a ^ k) (hε : ε ≠ 0) (hεD : |ε| ≤ (1 + D ^ k⁻¹)⁻¹) :
+    χ (a ^ 2 / (ε ^ 2 * (a ^ 2 + b ^ 2))) = 1 := by
+  set L := D ^ k⁻¹
+  have hL : 0 ≤ L := Real.rpow_nonneg hD _
+  -- `b ≤ L a`, taking `k`-th roots.
+  have hbL : b ≤ L * a := by
+    have h : (L * a) ^ k = D * a ^ k := by
+      rw [Real.mul_rpow hL ha.le, Real.rpow_inv_rpow hD hk.ne']
+    exact (Real.rpow_le_rpow_iff hb (by positivity) hk).1 (h ▸ hab)
+  -- `ε² (1 + L)² ≤ 1`.
+  have hε1 : |ε| * (1 + L) ≤ 1 := (le_div_iff₀ (by positivity)).1 (by rwa [one_div])
+  have hε2 : ε ^ 2 * (1 + L) ^ 2 ≤ 1 := by
+    rw [← sq_abs ε, ← mul_pow]
+    exact pow_le_one₀ (by positivity) hε1
+  apply χ.apply_eq_one_of_one_div_two_le
+  rw [le_div_iff₀ (by positivity)]
+  have hb2 : b ^ 2 ≤ (L * a) ^ 2 := pow_le_pow_left₀ hb hbL 2
+  nlinarith [sq_nonneg ε, sq_nonneg a, mul_nonneg hL (sq_nonneg a)]
+
 /-- `t ↦ smoothTransition (4 t - 1)` is a conic cutoff. -/
 def ofSmoothTransition : ConicCutoff where
   toFun t := Real.smoothTransition (4 * t - 1)
@@ -315,6 +355,22 @@ theorem apply_div_add_eq_one_or {a b : ℝ} (hab : a + b ≠ 0) :
   rcases le_total (1 / 2) (a / (a + b)) with h' | h'
   · exact .inl (χ.apply_eq_one_of_one_div_two_le h')
   · exact .inr (χ.apply_eq_one_of_one_div_two_le (by linarith))
+
+/-- **Two small-cone cutoffs add up to at least `1`.** For `a + b ≠ 0` and `0 < |ε| ≤ 1`,
+`χ(a / (ε² (a + b))) + χ(b / (ε² (a + b))) ≥ 1`. This is the small-cone form of
+`apply_div_add_eq_one_or`. -/
+theorem one_le_apply_div_add_apply_div {a b ε : ℝ} (hab : a + b ≠ 0) (hε : ε ≠ 0)
+    (hε1 : |ε| ≤ 1) :
+    1 ≤ χ (a / (ε ^ 2 * (a + b))) + χ (b / (ε ^ 2 * (a + b))) := by
+  have h : a / (ε ^ 2 * (a + b)) + b / (ε ^ 2 * (a + b)) = 1 / ε ^ 2 := by
+    rw [← add_div, div_mul_cancel_right₀ hab, one_div]
+  have h1 : 1 ≤ 1 / ε ^ 2 :=
+    one_le_one_div (by positivity) (by rw [← sq_abs]; exact pow_le_one₀ (abs_nonneg ε) hε1)
+  rcases le_total (1 / 2) (a / (ε ^ 2 * (a + b))) with h' | h'
+  · rw [χ.apply_eq_one_of_one_div_two_le h']
+    linarith [χ.nonneg (b / (ε ^ 2 * (a + b)))]
+  · rw [χ.apply_eq_one_of_one_div_two_le (t := b / _) (by linarith)]
+    linarith [χ.nonneg (a / (ε ^ 2 * (a + b)))]
 
 /-- Since `a / (a + b) + b / (a + b) = 1`, one of the two cutoffs is `1`, so the weighted sum
 `χ(a / (a + b))² a + χ(b / (a + b))² b` is at least `(a + b) / 2`. -/
@@ -461,17 +517,6 @@ variable {X Y E F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAdd
 private theorem smallConeCutoff_eq_one_of_le (χ : ConicCutoff) {r d ε : ℝ}
     (hpos : 0 < d * ε ^ 2) (h : ε ^ 2 * d / 2 ≤ r) : χ (r / (d * ε ^ 2)) = 1 :=
   χ.apply_eq_one_of_one_div_two_le (by rw [le_div_iff₀ hpos]; linarith)
-
-/-- For `0 < |ε| ≤ 1`, a ratio `r / d ≥ 1 / 2` stays at least `1 / 2` after division by `ε²`, so
-the small-cone cutoff `χ(r / (d ε²))` is `1` wherever `χ(r / d)` is forced to be. -/
-private theorem smallConeCutoff_eq_one (χ : ConicCutoff) {r d ε : ℝ} (hε : ε ≠ 0)
-    (hε1 : |ε| ≤ 1) (h : 1 / 2 ≤ r / d) : χ (r / (d * ε ^ 2)) = 1 := by
-  have hε2 : ε ^ 2 ≤ 1 := by
-    rw [← sq_abs]
-    exact pow_le_one₀ (abs_nonneg _) hε1
-  rw [← div_div]
-  exact χ.apply_eq_one_of_one_div_two_le
-    (h.trans (le_div_self (by linarith) (by positivity) hε2))
 
 /-- A homogeneous symbol `a` on the first factor, as a homogeneous symbol on the product cut off
 near the axis `ξ = 0` in a cone of angular size `ε`: its coefficient at `((x, y), (ξ, η))` is
@@ -1076,7 +1121,7 @@ theorem IsElliptic.re_inner_externalProductBlock_smallConeExternalProduct_pos (h
       (a.smallConeExternalProduct χ ε b).coefficient ((x, y), (ξ, η)) w⟫_ℂ := by
   rw [coefficient_smallConeExternalProduct]
   exact re_inner_externalProductBlock_smul_pos ha hb hξη (χ.nonneg _) (χ.nonneg _)
-    (smallConeCutoff_eq_one χ hε hε1) (smallConeCutoff_eq_one χ hε hε1) hw
+    (χ.apply_div_mul_sq_eq_one hε hε1) (χ.apply_div_mul_sq_eq_one hε hε1) hw
 
 /-- **The coefficient homotopy from the uncut to the cut-off external product is positive relative
 to its start**, the uncut block `A`, at every time `t ≤ 1` and every nonzero covector, for
@@ -1125,8 +1170,8 @@ theorem IsElliptic.smallConeExternalProduct (ha : a.IsElliptic) (hb : b.IsEllipt
     (a.smallConeExternalProduct χ ε b).IsElliptic := by
   refine isElliptic_iff.2 fun ⟨x, y⟩ ⟨ξ, η⟩ hξη ↦ ?_
   rw [coefficient_smallConeExternalProduct]
-  exact isInvertible_externalProductBlock_smul ha hb hξη (smallConeCutoff_eq_one χ hε hε1)
-    (smallConeCutoff_eq_one χ hε hε1)
+  exact isInvertible_externalProductBlock_smul ha hb hξη (χ.apply_div_mul_sq_eq_one hε hε1)
+    (χ.apply_div_mul_sq_eq_one hε hε1)
 
 /-- **The cut-off external product of elliptic symbols is elliptic**, for finite-dimensional
 fibres and with no normalization of the factors. This is the case `ε = 1` of
@@ -1217,10 +1262,10 @@ theorem exists_norm_coefficient_smallConeExternalProduct_sub_le [ProperSpace E] 
   have hρ : 0 ≤ ‖ξ‖ ^ 2 + ‖η‖ ^ 2 := by positivity
   have h₁ := χ.norm_apply_sub_one_smul_le hε hm (norm_nonneg ξ) hρ
     (fun h ↦ pow_eq_zero_iff two_ne_zero |>.1
-      ((add_eq_zero_iff_of_nonneg (by positivity) (by positivity)).1 h).1) hCa0 (hCa x hx ξ)
+      ((add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)).1 h).1) hCa0 (hCa x hx ξ)
   have h₂ := χ.norm_apply_sub_one_smul_le hε hm (norm_nonneg η) hρ
     (fun h ↦ pow_eq_zero_iff two_ne_zero |>.1
-      ((add_eq_zero_iff_of_nonneg (by positivity) (by positivity)).1 h).2) hCb0 (hCb y hy η)
+      ((add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)).1 h).2) hCb0 (hCb y hy η)
   rw [Real.mul_rpow (abs_nonneg _) (Real.sqrt_nonneg _), ← Real.rpow_div_two_eq_sqrt _ hρ,
     ← mul_assoc] at h₁ h₂
   rw [coefficient_smallConeExternalProduct, hsplit]
@@ -1323,9 +1368,9 @@ theorem IsElliptic.re_inner_externalProductBlock_smallConeExternalProductHomotop
   exact re_inner_externalProductBlock_smul_pos ha hb hξη
     ((convex_Ici (0 : ℝ)).lineMap_mem (χ.nonneg _) (χ.nonneg _) ht)
     ((convex_Ici (0 : ℝ)).lineMap_mem (χ.nonneg _) (χ.nonneg _) ht)
-    (fun h ↦ by rw [smallConeCutoff_eq_one χ hε hε1 h, χ.apply_eq_one_of_one_div_two_le h,
+    (fun h ↦ by rw [χ.apply_div_mul_sq_eq_one hε hε1 h, χ.apply_eq_one_of_one_div_two_le h,
       AffineMap.lineMap_same_apply])
-    (fun h ↦ by rw [smallConeCutoff_eq_one χ hε hε1 h, χ.apply_eq_one_of_one_div_two_le h,
+    (fun h ↦ by rw [χ.apply_div_mul_sq_eq_one hε hε1 h, χ.apply_eq_one_of_one_div_two_le h,
       AffineMap.lineMap_same_apply]) hw
 
 end Positivity
@@ -1346,9 +1391,9 @@ theorem IsElliptic.isInvertible_smallConeExternalProductHomotopy (ha : a.IsEllip
     (a.smallConeExternalProductHomotopy χ ε b t ((x, y), (ξ, η))).IsInvertible := by
   rw [smallConeExternalProductHomotopy_apply]
   exact isInvertible_externalProductBlock_smul ha hb hξη
-    (fun h ↦ by rw [smallConeCutoff_eq_one χ hε hε1 h, χ.apply_eq_one_of_one_div_two_le h,
+    (fun h ↦ by rw [χ.apply_div_mul_sq_eq_one hε hε1 h, χ.apply_eq_one_of_one_div_two_le h,
       AffineMap.lineMap_same_apply])
-    (fun h ↦ by rw [smallConeCutoff_eq_one χ hε hε1 h, χ.apply_eq_one_of_one_div_two_le h,
+    (fun h ↦ by rw [χ.apply_div_mul_sq_eq_one hε hε1 h, χ.apply_eq_one_of_one_div_two_le h,
       AffineMap.lineMap_same_apply])
 
 end SmallCone

@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.PowerSeries.Evaluation
 public import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.RingTheory.AdicCompletion.Topology
-import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
@@ -56,6 +55,8 @@ topology; `PowerSeries.continuous_eval₂_of_continuous` specializes the multiva
   evaluating a power series at `X` through `PowerSeries.C`.
 * `PowerSeries.algHom_coe_eq_aeval`: any algebra map out of `A⟦X⟧`, continuous or not, restricts
   on polynomials to the polynomial evaluation at the image of `X`.
+* `PowerSeries.mk_coe_eq_aeval`: in particular the quotient map by an ideal sends a polynomial to
+  its value at the class of `X`.
 * `PowerSeries.constantCoeff_polynomial_aeval`: the constant coefficient of a polynomial evaluated
   at a power series `f` is the polynomial evaluated at the constant coefficient of `f`.
 * `PowerSeries.aeval_taylor_comp_X_pow_mul`: evaluating the shifted Taylor polynomial
@@ -83,8 +84,10 @@ topology; `PowerSeries.continuous_eval₂_of_continuous` specializes the multiva
   image of `X` when that image lies in an ideal for which the target is Hausdorff.
 * `PowerSeries.adicEval₂Hom`: evaluation along `φ : R →+* S` at a point `a` of an ideal `I` for
   which `S` is complete, with no topology in its statement; `PowerSeries.eq_adicEval₂Hom` says it
-  is the only ring homomorphism with `C r ↦ φ r` and `X ↦ a`, and
-  `PowerSeries.comp_adicEval₂Hom` that it commutes with ring homomorphisms.
+  is the only ring homomorphism with `C r ↦ φ r` and `X ↦ a`,
+  `PowerSeries.comp_adicEval₂Hom` that it commutes with ring homomorphisms, and
+  `PowerSeries.adicEval₂Hom_sub_sum_mem` that modulo `I ^ n` it is the value of the truncation
+  below degree `n`.
 
 ## References
 
@@ -145,6 +148,12 @@ theorem algHom_coe_eq_aeval (φ : A⟦X⟧ →ₐ[A] B) (f : Polynomial A) :
   have : φ.comp (Polynomial.coeToPowerSeries.algHom A) = Polynomial.aeval (φ X) :=
     Polynomial.algHom_ext (by simp)
   exact DFunLike.congr_fun this f
+
+/-- The quotient map of `A⟦X⟧` by an ideal `J` sends a polynomial `f` to its value at the class
+of `X`. -/
+theorem mk_coe_eq_aeval {A : Type*} [CommRing A] (J : Ideal A⟦X⟧) (f : Polynomial A) :
+    Ideal.Quotient.mk J (f : A⟦X⟧) = Polynomial.aeval (Ideal.Quotient.mk J X) f := by
+  simpa only [Ideal.Quotient.mkₐ_eq_mk] using algHom_coe_eq_aeval (Ideal.Quotient.mkₐ A J) f
 
 /-- Evaluating a polynomial at a power series `f` and taking the constant coefficient is
 evaluating it at the constant coefficient of `f`. -/
@@ -336,15 +345,10 @@ theorem ringHom_coe_eq_eval₂ (ψ : R⟦X⟧ →+* S) (f : Polynomial R) :
   rw [← Polynomial.eval₂_C_X_eq_coe, Polynomial.hom_eval₂]
 
 /-- **Ring homomorphisms out of `R⟦X⟧` are determined by the constants and `X`** when `X` goes to
-an ideal `I` for which the target is Hausdorff. No continuity is assumed: writing a series as a
-polynomial plus `X ^ n` times a series shows that the two values agree modulo `I ^ n`. -/
+an ideal `I` for which the target is Hausdorff. No continuity is assumed. -/
 theorem ringHom_ext_of_mem {I : Ideal S} [IsHausdorff I S] {ψ χ : R⟦X⟧ →+* S}
-    (hC : ψ.comp C = χ.comp C) (hX : ψ X = χ X) (hI : ψ X ∈ I) : ψ = χ := by
-  refine RingHom.ext fun f ↦ (IsHausdorff.eq_iff_smodEq (I := I)).mpr fun n ↦ ?_
-  rw [eq_X_pow_mul_shift_add_trunc n f]
-  simp only [map_add, map_mul, map_pow, ringHom_coe_eq_eval₂, hC, hX, SModEq.sub_mem,
-    smul_eq_mul, Ideal.mul_top, add_sub_add_right_eq_sub, ← mul_sub]
-  exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow (hX ▸ hI) n)
+    (hC : ψ.comp C = χ.comp C) (hX : ψ X = χ X) (hI : ψ X ∈ I) : ψ = χ :=
+  MvPowerSeries.ringHom_ext_of_mem (σ := Unit) hC (fun _ ↦ hX) fun _ ↦ hI
 
 /-- **Evaluation of power series in an adically complete ring.** For `S` complete for the
 `I`-adic filtration, `φ : R →+* S` and `a ∈ I`, the ring homomorphism `R⟦X⟧ →+* S` sending
@@ -396,6 +400,16 @@ theorem comp_adicEval₂Hom (ψ : S →+* T) (J : Ideal T) [IsAdicComplete J T] 
     ψ.comp (adicEval₂Hom φ I ha) = adicEval₂Hom (ψ.comp φ) J hψa :=
   eq_adicEval₂Hom _ J hψa (by rw [RingHom.comp_assoc, adicEval₂Hom_comp_C])
     (by rw [RingHom.comp_apply, adicEval₂Hom_X])
+
+/-- **Truncation of evaluation.** Modulo `I ^ n`, the value at `a ∈ I` of a power series is the
+value of its truncation below degree `n`. -/
+theorem adicEval₂Hom_sub_sum_mem (f : R⟦X⟧) (n : ℕ) :
+    adicEval₂Hom φ I ha f - ∑ i ∈ Finset.range n, φ (coeff i f) * a ^ i ∈ I ^ n := by
+  have h := congrArg (adicEval₂Hom φ I ha) (eq_X_pow_mul_shift_add_trunc n f)
+  rw [map_add, map_mul, map_pow, adicEval₂Hom_X, adicEval₂Hom_coe,
+    eval₂_trunc_eq_sum_range] at h
+  rw [h, add_sub_cancel_right]
+  exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow ha n)
 
 end AdicComplete
 

@@ -14,6 +14,8 @@ import TauCeti.RingTheory.LocalProperties.Fiber.Surjectivity
 If the next term is finite projective and the current term is finite, surjectivity of the
 homology comparison at a residue field is an open condition. Around a prime where it holds,
 the canonical comparison is bijective after every base change through a principal open.
+At such a prime, homology is free exactly when the comparison one degree lower is surjective, as
+both amount to freeness of the cokernel of the incoming differential.
 This applies to the bounded finite projective complexes used for cohomology and base change.
 
 ## References
@@ -27,7 +29,7 @@ open CategoryTheory
 
 namespace HomologicalComplex
 
-universe u
+universe u v
 
 variable {R : Type u} [CommRing R] {ι : Type*} {c : ComplexShape ι}
   (K : HomologicalComplex (ModuleCat.{u} R) c)
@@ -50,5 +52,27 @@ theorem exists_notMem_bijective_homologyBaseChange (p : PrimeSpectrum R)
   obtain ⟨a, ha, h⟩ := LinearMap.exists_notMem_bijective_homologyBaseChange
     K.hom_d_comp_hom_d p ((K.homologyBaseChange_surjective_iff hi hk _).1 hp)
   exact ⟨a, ha, fun S _ _ hs ↦ (K.homologyBaseChange_bijective_iff hi hk S).2 (h S hs)⟩
+
+omit [Module.Projective R (K.X k)] in
+/-- Surjectivity of the homology comparison over a nonzero algebra `S` over the residue field of a
+prime is equivalent to freeness, at that prime, of the cokernel of the outgoing differential. -/
+theorem homologyBaseChange_surjective_iff_mem_freeLocus [Module.Flat R (K.X k)]
+    (p : PrimeSpectrum R) (S : Type v) [CommRing S] [Nontrivial S] [Algebra R S]
+    [Algebra p.asIdeal.ResidueField S] [IsScalarTower R p.asIdeal.ResidueField S] :
+    Function.Surjective (K.homologyBaseChange hi hk S) ↔
+      p ∈ Module.freeLocus R (K.X k ⧸ LinearMap.range (K.d j k).hom) :=
+  (K.homologyBaseChange_surjective_iff hi hk S).trans
+    (LinearMap.homologyBaseChange_surjective_iff_mem_freeLocus K.hom_d_comp_hom_d p S)
+
+include hi hk in
+omit [Module.Finite R (K.X k)] [Module.Projective R (K.X k)] in
+/-- At a prime where the cokernel of the outgoing differential is free, the homology of a complex
+is free exactly when the cokernel of the incoming differential is. -/
+theorem mem_freeLocus_homology_iff [Module.Flat R (K.X k)] {p : PrimeSpectrum R}
+    (hp : p ∈ Module.freeLocus R (K.X k ⧸ LinearMap.range (K.d j k).hom)) :
+    p ∈ Module.freeLocus R (K.homology j) ↔
+      p ∈ Module.freeLocus R (K.X j ⧸ LinearMap.range (K.d i j).hom) := by
+  rw [Module.freeLocus_congr (K.homologyLinearEquiv hi hk)]
+  exact LinearMap.mem_freeLocus_homology_iff K.hom_d_comp_hom_d hp
 
 end HomologicalComplex

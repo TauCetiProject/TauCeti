@@ -171,7 +171,7 @@ end AddMonoidHom
 /-- The inverse of a locally constant homomorphism to a commutative group is locally constant. -/
 theorem IsLocallyConstant.monoidHom_inv {G M : Type*} [Monoid G] [TopologicalSpace G]
     [CommGroup M] {μ : G →* M} (hμ : IsLocallyConstant μ) : IsLocallyConstant ⇑(μ⁻¹) := by
-  rw [show ⇑μ⁻¹ = (⇑μ)⁻¹ from funext μ.inv_apply]
+  rw [show ⇑μ⁻¹ = (⇑μ)⁻¹ from funext (inv_apply μ)]
   exact hμ.inv
 
 namespace IsLocallyConstant

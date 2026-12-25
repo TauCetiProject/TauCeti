@@ -127,18 +127,42 @@ theorem mdifferentiableAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M :=
   have h := (g.contMDiff.mdifferentiable hk).mdifferentiableAt.clm_bundle_apply₂ hY hZ
   simpa [mdifferentiableAt_section_iff] using h
 
+/-- Pairing two `C^n` vector fields with a metric of class `C^k`, `n ≤ k`, gives a `C^n`
+function. -/
+theorem contMDiffAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {n : ℕ∞ω}
+    (hn : n ≤ k) {Y Z : Π x : M, TangentSpace I x} {x : M}
+    (hY : CMDiffAt n (T% Y) x) (hZ : CMDiffAt n (T% Z) x) :
+    CMDiffAt n (fun y ↦ g y (Y y) (Z y)) x := by
+  have h := ContMDiffAt.clm_bundle_apply₂ (F₃ := ℝ) (E₃ := Bundle.Trivial M ℝ) (b := id)
+    (g.contMDiff.contMDiffAt.of_le hn) hY hZ
+  simpa [contMDiffAt_section_iff] using h
+
+/-- Pairing two sections of the tangent bundle along a map `F`, continuous at a point within a set,
+with a nondegenerate metric of any class `C^k`, continuous metrics included, gives a function
+continuous there. -/
+theorem continuousWithinAt_apply_along (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    {X : Type*} [TopologicalSpace X] {F : X → M} {Y Z : (y : X) → TangentSpace I (F y)}
+    {s : Set X} {y : X}
+    (hY : ContinuousWithinAt (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (Y y)) s y)
+    (hZ : ContinuousWithinAt (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (Z y)) s y) :
+    ContinuousWithinAt (fun y ↦ g (F y) (Y y) (Z y)) s y := by
+  have hF : ContinuousWithinAt F s y :=
+    (FiberBundle.continuous_proj E (TangentSpace I)).continuousAt.comp_continuousWithinAt hY
+  have h := (Trivial.homeomorphProd M ℝ).continuous.continuousAt.comp_continuousWithinAt <|
+    ContinuousWithinAt.clm_bundle_apply₂ (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ)
+      (g.contMDiff.continuous.continuousAt.comp_continuousWithinAt hF) hY hZ
+  simpa only [Function.comp_def, Trivial.homeomorphProd_apply] using
+    continuous_snd.continuousAt.comp_continuousWithinAt h
+
 /-- Pairing two vector fields continuous at a point with a nondegenerate metric of any class
 `C^k`, continuous metrics included, gives a function continuous at that point. -/
 protected theorem continuousAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
     {Y Z : Π x : M, TangentSpace I x} {x : M}
     (hY : ContinuousAt (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Y x)) x)
     (hZ : ContinuousAt (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Z x)) x) :
-    ContinuousAt (fun x ↦ g x (Y x) (Z x)) x := by
-  have h := (Trivial.homeomorphProd M ℝ).continuous.continuousAt.comp <|
-    ContinuousAt.clm_bundle_apply₂ (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ)
-      g.contMDiff.continuous.continuousAt hY hZ
-  simpa only [Function.comp_def, Trivial.homeomorphProd_apply] using
-    continuous_snd.continuousAt.comp h
+    ContinuousAt (fun x ↦ g x (Y x) (Z x)) x :=
+  continuousWithinAt_univ _ _ |>.mp <| g.continuousWithinAt_apply_along (F := id)
+    (continuousWithinAt_univ _ _ |>.mpr hY) (continuousWithinAt_univ _ _ |>.mpr hZ)
 
 /-- Pairing two continuous vector fields with a nondegenerate metric of any class `C^k`,
 continuous metrics included, gives a continuous function. -/
@@ -330,6 +354,16 @@ theorem nondegenerate_inCoordinates
     (g.inCoordinates a x).toBilinForm.Nondegenerate :=
   nondegenerate_tangentBilinFormInCoordinates a hx (g.nondegenerate x)
 
+/-- The metric, as a section of the bundle of bilinear forms read in the preferred trivialization of
+that bundle at `a`, is `inCoordinates`. -/
+theorem snd_trivializationAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    (a y : M) :
+    (trivializationAt (E →L[ℝ] E →L[ℝ] ℝ)
+      (fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) a ⟨y, g y⟩).2 =
+      g.inCoordinates a y := by
+  rw [hom_trivializationAt_apply, inCoordinates_eq_tangentBilinFormInCoordinates,
+    tangentBilinFormInCoordinates_def]
+
 /-- The metric read in the trivialization at `a` is of class `C^k` at every point of its base
 set, for `k ≤ ∞`: the tangent-bundle trivializations of a smooth manifold are only smoothly
 compatible. -/
@@ -342,6 +376,13 @@ theorem contMDiffAt_inCoordinates [ENat.LEInfty k]
       (IB := I) (n := k) (s := fun y ↦ g y) (by simpa using hx)).1 (g.contMDiff x)
   simp only [hom_trivializationAt_apply] at hsec
   exact hsec
+
+/-- Lowering the regularity of a metric does not change it as read in the trivialization at `a`. -/
+@[simp]
+theorem inCoordinates_ofLE (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {l : ℕ∞ω}
+    (hlk : l ≤ k) (a : M) : (g.ofLE hlk).inCoordinates a = g.inCoordinates a := by
+  funext y
+  simp only [inCoordinates_eq_tangentBilinFormInCoordinates, ofLE_apply]
 
 /-! ### The metric read in a chart -/
 
@@ -423,7 +464,7 @@ theorem chartMetric_extChartAt_self (x₀ : M) :
 theorem chartMetric_ofLE {l : ℕ∞ω} (hlk : l ≤ k) (x₀ : M) :
     (g.ofLE hlk).chartMetric x₀ = g.chartMetric x₀ := by
   funext z
-  simp only [chartMetric_def, inCoordinates_eq_tangentBilinFormInCoordinates, ofLE_apply]
+  simp only [chartMetric_def, inCoordinates_ofLE]
 
 /-- At the centre of its chart, the Gram matrix of the chart metric in a basis `b` of the model
 space is the Gram matrix of the metric. -/

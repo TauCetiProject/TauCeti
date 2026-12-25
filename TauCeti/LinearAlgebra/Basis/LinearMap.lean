@@ -7,12 +7,27 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Module.Torsion.Field
+import TauCeti.Algebra.Module.LinearMap.Iterate
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
-# Semilinear iterates on the elementary basis of linear maps
+# Semilinear maps on spaces of linear maps
 
-When the same iterate acts diagonally on two bases, compatibility with evaluation determines
-its action on the elementary maps between them.
+Let `Φ` and `Ψ` be `σ`-semilinear endomorphisms of `V` and `W`. A `σ`-semilinear endomorphism `H`
+of `V →ₗ W` is compatible with evaluation if `H f (Φ x) = Ψ (f x)` for all `f` and `x`; for
+invertible `Φ` this is conjugation, `H f = Ψ ∘ f ∘ Φ⁻¹`, and the linear maps fixed by `H` are those
+that intertwine `Φ` and `Ψ`. Such an `H` exists as soon as `Φ` maps some basis to a basis, which is
+the case if a positive iterate of `Φ` acts on a basis by nonzero scalars. When the same iterate of
+`Φ` and of `Ψ` acts diagonally on two bases, compatibility with evaluation determines its action on
+the elementary maps between them.
+
+## Main results
+
+* `LinearMap.exists_forall_apply_apply_eq`: if `Φ` maps a basis to a basis, there is a
+  `σ`-semilinear `H` with `H f (Φ x) = Ψ (f x)`.
+* `LinearMap.exists_basis_apply_eq_of_iterate_eq_smul`: if a positive iterate of `Φ` acts on a
+  basis by nonzero scalars, then `Φ` maps this basis to a basis.
+* `LinearMap.iterate_basis_linearMap`: the action of the iterates of `H` on elementary maps.
 -/
 
 public section
@@ -20,6 +35,61 @@ public section
 open Function Module
 
 namespace LinearMap
+
+section CommSemiring
+
+variable {R V W ι : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V] [AddCommMonoid W]
+  [Module R W] {σ : R →+* R}
+
+/-- If a `σ`-semilinear map `Φ : V → V` maps a basis to a basis, then for every `σ`-semilinear map
+`Ψ : W → W` there is a `σ`-semilinear map `H` on the linear maps `V → W` that is compatible with
+evaluation: `H f (Φ x) = Ψ (f x)`. For invertible `Φ` it is `f ↦ Ψ ∘ f ∘ Φ⁻¹`. -/
+theorem exists_forall_apply_apply_eq (Φ : V →ₛₗ[σ] V) (Ψ : W →ₛₗ[σ] W) (e e' : Basis ι R V)
+    (he : ∀ i, Φ (e i) = e' i) :
+    ∃ H : (V →ₗ[R] W) →ₛₗ[σ] (V →ₗ[R] W), ∀ f x, H f (Φ x) = Ψ (f x) := by
+  let H : (V →ₗ[R] W) →ₛₗ[σ] (V →ₗ[R] W) :=
+    { toFun f := e'.constr R fun i ↦ Ψ (f (e i))
+      map_add' f g := e'.ext fun i ↦ by simp
+      map_smul' c f := e'.ext fun i ↦ by simp }
+  refine ⟨H, fun f x ↦ ?_⟩
+  have h : (H f).comp Φ = Ψ.comp f := e.ext fun i ↦ by
+    simp [he, H, Basis.constr_basis]
+  exact LinearMap.congr_fun h x
+
+end CommSemiring
+
+section DivisionRing
+
+variable {L V ι : Type*} [DivisionRing L] [AddCommGroup V] [Module L V] {σ : L →+* L}
+
+/-- If a positive iterate of a `σ`-semilinear map `Φ` acts on a basis `e` by nonzero scalars, then
+the vectors `Φ (e i)` form a basis. -/
+theorem exists_basis_apply_eq_of_iterate_eq_smul {Φ : V →ₛₗ[σ] V} (e : Basis ι L V) {n : ℕ}
+    (hn : n ≠ 0) {c : ι → L} (hc : ∀ i, c i ≠ 0) (he : ∀ i, Φ^[n] (e i) = c i • e i) :
+    ∃ e' : Basis ι L V, ∀ i, e' i = Φ (e i) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  have hli : LinearIndependent L (Φ ∘ e) := by
+    refine linearIndependent_iff'.2 fun s a ha i hi ↦ ?_
+    -- applying `Φ ^ m` to a linear relation between the `Φ (e i)` gives one between the `e i`
+    have hm (j : ι) : Φ^[m] ((Φ ∘ e) j) = c j • e j := by
+      rw [Function.comp_apply, ← iterate_succ_apply, he]
+    have h := congrArg Φ^[m] ha
+    simp only [TauCeti.iterate_map_sum, TauCeti.iterate_map_smulₛₗ, hm, smul_smul,
+      iterate_map_zero] at h
+    have h' := linearIndependent_iff'.1 e.linearIndependent s _ h i hi
+    exact σ.injective.iterate m (by simpa [hc i, iterate_map_zero] using h')
+  have hspan : ⊤ ≤ Submodule.span L (Set.range (Φ ∘ e)) := by
+    have hΦ : (⊤ : Submodule L V) ≤ (Submodule.span L (Set.range (Φ ∘ e))).comap Φ := by
+      rw [← e.span_eq, Submodule.span_le]
+      rintro _ ⟨i, rfl⟩
+      exact Submodule.subset_span ⟨i, rfl⟩
+    rw [← e.span_eq, Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    rw [SetLike.mem_coe, ← Submodule.smul_mem_iff _ (hc i), ← he, iterate_succ_apply']
+    exact hΦ trivial
+  exact ⟨.mk hli hspan, fun i ↦ by simp⟩
+
+end DivisionRing
 
 variable {L V W : Type*} [Field L] [AddCommGroup V] [Module L V]
   [AddCommGroup W] [Module L W] {σ : L →+* L}

@@ -1,0 +1,179 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.MvPolynomial.Eval
+public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
+
+import TauCeti.MeasureTheory.Integral.OddSymmetric
+
+/-!
+# Correlation functions of finite-volume lattice fields
+
+The correlation functions of a lattice scalar field on a finite set `V` are the expectations
+`⟨φ_A⟩ = ∫ ∏_x φ_x ^ A(x) dμ_{V,J,ρ}` of monomials in the spins under the finite-volume Gibbs
+measure `gibbsMeasure J ρ`, for multi-indices `A : V → ℕ`. This file shows that for an admissible
+single-site measure all of them exist, together with all exponential moments, and records how they
+transform under the symmetries of the coupling and under the spin flip.
+
+## Main declarations
+
+* `TauCeti.LatticeFieldTheory.IsAdmissible.integrable_gibbsMeasure_of_ae_norm_le`: for admissible
+  `ρ`, every a.e.-strongly measurable function dominated a.e. by `C exp (c ∑_x φ_x²)` is integrable
+  under every Gibbs measure. In particular
+  `exp (∑_x h_x φ_x + c ∑_x φ_x²)` (`IsAdmissible.integrable_exp_quadratic_gibbsMeasure`), every
+  monomial (`IsAdmissible.integrable_prod_pow_gibbsMeasure`) and every polynomial
+  (`IsAdmissible.integrable_mvPolynomial_eval_gibbsMeasure`) in the spins are integrable, and
+  every spin has moments of all orders (`IsAdmissible.memLp_eval_gibbsMeasure`).
+* `TauCeti.LatticeFieldTheory.measurePreserving_comp_perm_gibbsMeasure`: a permutation `g` of the
+  sites with `J_{gx,gy} = J_{xy}` for `x ≠ y` preserves the Gibbs measure under `φ ↦ φ ∘ g`;
+  `integral_comp_perm_gibbsMeasure` is the resulting invariance of expectations.
+* `TauCeti.LatticeFieldTheory.integral_prod_pow_gibbsMeasure_eq_zero`: for an even single-site
+  measure `⟨φ_A⟩ = 0` whenever `|A| = ∑_x A(x)` is odd; in particular every spin has mean zero
+  (`integral_eval_gibbsMeasure`). The Gibbs measure is then invariant under
+  the spin flip (`isNegInvariant_gibbsMeasure`), so `MeasureTheory.integral_eq_zero_of_odd` gives
+  the same for every odd observable.
+
+## References
+
+* M. Aizenman, H. Duminil-Copin, *Marginal triviality of the scaling limits of critical 4D Ising
+  and φ⁴₄ models*, Ann. of Math. 194 (2021), (1.11)–(1.12) and (1.17).
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory ProbabilityTheory Finset
+open scoped ENNReal
+
+namespace TauCeti.LatticeFieldTheory
+
+variable {V : Type*} [Fintype V] [DecidableEq V] {ρ : Measure ℝ}
+  {E : Type*} [NormedAddCommGroup E]
+
+/-! ### Integrability -/
+
+namespace IsAdmissible
+
+/-- For an admissible single-site measure, `exp (c ∑_x φ_x²)` is integrable under every Gibbs
+measure, for every real `c`. -/
+theorem integrable_exp_mul_sum_sq_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) (c : ℝ) :
+    Integrable (fun φ : V → ℝ ↦ Real.exp (c * ∑ x, φ x ^ 2)) (gibbsMeasure J ρ) := by
+  set K := ∑ x, ∑ y ∈ univ.erase x, |J s(x, y)|
+  have hK (x : V) : ∑ y ∈ univ.erase x, |J s(x, y)| ≤ K :=
+    single_le_sum (f := fun x ↦ ∑ y ∈ univ.erase x, |J s(x, y)|)
+      (fun x _ ↦ sum_nonneg fun _ _ ↦ abs_nonneg _) (mem_univ x)
+  rw [gibbsMeasure_def,
+    integrable_tilted_iff (partitionFunction_ne_top_iff.mp (hρ.partitionFunction_ne_top J))]
+  refine (hρ.integrable_exp_mul_sum_sq (K / 2 + c)).mono' (by fun_prop) (ae_of_all _ fun φ ↦ ?_)
+  rw [smul_eq_mul, ← Real.exp_add, Real.norm_eq_abs, Real.abs_exp, add_mul]
+  gcongr
+  exact neg_hamiltonian_le hK φ
+
+/-- For an admissible single-site measure, every a.e.-strongly measurable function of the
+configuration dominated a.e. by `C * exp (c * ∑ x, φ x ^ 2)` is integrable under every Gibbs
+measure. -/
+theorem integrable_gibbsMeasure_of_ae_norm_le (hρ : IsAdmissible ρ) {J : Sym2 V → ℝ}
+    {F : (V → ℝ) → E} (hF : AEStronglyMeasurable F (gibbsMeasure J ρ)) (C c : ℝ)
+    (hFC : ∀ᵐ φ ∂gibbsMeasure J ρ, ‖F φ‖ ≤ C * Real.exp (c * ∑ x, φ x ^ 2)) :
+    Integrable F (gibbsMeasure J ρ) :=
+  ((hρ.integrable_exp_mul_sum_sq_gibbsMeasure J c).const_mul C).mono' hF hFC
+
+/-- For an admissible single-site measure, every Gibbs measure integrates
+`exp (∑_x h_x φ_x + c ∑_x φ_x²)`, for every field `h` and every real `c`. -/
+theorem integrable_exp_quadratic_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) (h : V → ℝ)
+    (c : ℝ) :
+    Integrable (fun φ : V → ℝ ↦ Real.exp (∑ x, h x * φ x + c * ∑ x, φ x ^ 2))
+      (gibbsMeasure J ρ) := by
+  refine hρ.integrable_gibbsMeasure_of_ae_norm_le (by fun_prop) (Real.exp (∑ x, h x ^ 2 / 4))
+    (c + 1) (ae_of_all _ fun φ ↦ ?_)
+  have hle : ∑ x, h x * φ x ≤ ∑ x, (h x ^ 2 / 4 + φ x ^ 2) :=
+    sum_le_sum fun x _ ↦ by nlinarith [sq_nonneg (φ x - h x / 2)]
+  rw [sum_add_distrib] at hle
+  rw [Real.norm_eq_abs, Real.abs_exp, ← Real.exp_add, Real.exp_le_exp]
+  linarith
+
+/-- For an admissible single-site measure, every Gibbs measure integrates the exponential
+`exp (∑_x h_x φ_x)` of a linear form in the spins. -/
+theorem integrable_exp_sum_mul_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) (h : V → ℝ) :
+    Integrable (fun φ : V → ℝ ↦ Real.exp (∑ x, h x * φ x)) (gibbsMeasure J ρ) := by
+  simpa using hρ.integrable_exp_quadratic_gibbsMeasure J h 0
+
+/-- For an admissible single-site measure, every spin has moments of all orders under every Gibbs
+measure. -/
+theorem memLp_eval_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) (x : V) {p : ℝ≥0∞}
+    (hp : p ≠ ∞) : MemLp (fun φ : V → ℝ ↦ φ x) p (gibbsMeasure J ρ) := by
+  lift p to NNReal using hp
+  refine memLp_of_mem_interior_integrableExpSet ?_ p
+  have : integrableExpSet (fun φ : V → ℝ ↦ φ x) (gibbsMeasure J ρ) = Set.univ :=
+    Set.eq_univ_of_forall fun t ↦ by
+      simpa [integrableExpSet, Pi.single_apply] using
+        hρ.integrable_exp_sum_mul_gibbsMeasure J (Pi.single x t)
+  simp [this]
+
+/-- For an admissible single-site measure, every monomial `φ_A = ∏_x φ_x ^ A(x)` in the spins is
+integrable under every Gibbs measure: the correlation functions exist. -/
+theorem integrable_prod_pow_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) (A : V → ℕ) :
+    Integrable (fun φ : V → ℝ ↦ ∏ x, φ x ^ A x) (gibbsMeasure J ρ) := by
+  -- `|t| ^ n ≤ n! exp |t| ≤ n! exp (1 + t²)` at every site.
+  refine hρ.integrable_gibbsMeasure_of_ae_norm_le
+    (by fun_prop : Continuous fun φ : V → ℝ ↦ ∏ x, φ x ^ A x).aestronglyMeasurable
+    (∏ x, (A x).factorial * Real.exp 1) 1 (ae_of_all _ fun φ ↦ ?_)
+  rw [norm_prod, one_mul, Real.exp_sum, ← prod_mul_distrib]
+  refine prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun x _ ↦ ?_
+  have h := Real.pow_div_factorial_le_exp _ (abs_nonneg (φ x)) (A x)
+  rw [div_le_iff₀ (by positivity)] at h
+  rw [norm_pow, Real.norm_eq_abs, mul_assoc, ← Real.exp_add]
+  refine h.trans ?_
+  rw [mul_comm]
+  gcongr
+  nlinarith [sq_nonneg (|φ x| - 1), sq_abs (φ x)]
+
+/-- For an admissible single-site measure, every polynomial in the spins is integrable under every
+Gibbs measure. -/
+theorem integrable_mvPolynomial_eval_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ)
+    (p : MvPolynomial V ℝ) :
+    Integrable (fun φ : V → ℝ ↦ MvPolynomial.eval φ p) (gibbsMeasure J ρ) := by
+  simp_rw [MvPolynomial.eval_eq']
+  exact integrable_finsetSum _ fun A _ ↦ (hρ.integrable_prod_pow_gibbsMeasure J A).const_mul _
+
+end IsAdmissible
+
+/-! ### Symmetries -/
+
+/-- **Symmetries of the coupling.** A permutation `g` of the sites that preserves the coupling
+between distinct sites, `J_{gx,gy} = J_{xy}`, preserves the Gibbs measure under `φ ↦ φ ∘ g`. -/
+theorem measurePreserving_comp_perm_gibbsMeasure {J : Sym2 V → ℝ} (g : Equiv.Perm V)
+    (hJ : ∀ x y, x ≠ y → J s(g x, g y) = J s(x, y)) :
+    MeasurePreserving (fun φ : V → ℝ ↦ φ ∘ g) (gibbsMeasure J ρ) (gibbsMeasure J ρ) :=
+  ⟨by fun_prop, (gibbsMeasure_map_comp_equiv g J).trans (gibbsMeasure_congr hJ)⟩
+
+/-- Expectations under the Gibbs measure are invariant under a permutation of the sites that
+preserves the coupling between distinct sites. No regularity of the observable is needed. -/
+theorem integral_comp_perm_gibbsMeasure [NormedSpace ℝ E] {J : Sym2 V → ℝ} (g : Equiv.Perm V)
+    (hJ : ∀ x y, x ≠ y → J s(g x, g y) = J s(x, y)) (F : (V → ℝ) → E) :
+    ∫ φ, F (φ ∘ g) ∂gibbsMeasure J ρ = ∫ φ, F φ ∂gibbsMeasure J ρ :=
+  (measurePreserving_comp_perm_gibbsMeasure g hJ).integral_comp
+    (Homeomorph.piCongrLeft (Y := fun _ ↦ ℝ) g).symm.measurableEmbedding F
+
+/-- **Odd correlations vanish.** For an even single-site measure, `⟨∏_x φ_x ^ A(x)⟩ = 0` when the
+total degree `∑_x A(x)` is odd. -/
+theorem integral_prod_pow_gibbsMeasure_eq_zero [SigmaFinite ρ] [ρ.IsNegInvariant]
+    (J : Sym2 V → ℝ) {A : V → ℕ} (hA : Odd (∑ x, A x)) :
+    ∫ φ, ∏ x, φ x ^ A x ∂gibbsMeasure J ρ = 0 := by
+  refine integral_eq_zero_of_odd (ae_of_all _ fun φ ↦ ?_)
+  simp_rw [Pi.neg_apply, neg_pow (φ _), prod_mul_distrib, prod_pow_eq_pow_sum, hA.neg_one_pow,
+    neg_one_mul]
+
+/-- For an even single-site measure, every spin has mean zero under every Gibbs measure. -/
+@[simp]
+theorem integral_eval_gibbsMeasure [SigmaFinite ρ] [ρ.IsNegInvariant] (J : Sym2 V → ℝ) (x : V) :
+    ∫ φ, φ x ∂gibbsMeasure J ρ = 0 := by
+  simpa [Pi.single_apply, pow_ite] using
+    integral_prod_pow_gibbsMeasure_eq_zero J (ρ := ρ) (A := Pi.single x 1) (by simp)
+
+end TauCeti.LatticeFieldTheory
