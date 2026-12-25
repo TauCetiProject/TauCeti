@@ -19,7 +19,7 @@ representations. The residue identity is `TauCeti.UpperHalfPlane.residue_cuspFun
 * Terry Gannon, *The theory of vector-valued modular forms for the modular group*,
   arXiv:1310.4458v1, Section 3.5.
 -/
-open scoped Complex.UnitDisc ComplexConjugate Manifold Matrix MatrixGroups Pointwise Real Topology
+open scoped ComplexConjugate Manifold Matrix MatrixGroups Pointwise Real Topology
   UpperHalfPlane
 open Complex Filter Matrix MulAction NormedSpace Set Topology UpperHalfPlane
 public noncomputable section
