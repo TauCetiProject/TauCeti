@@ -89,16 +89,17 @@ open scoped MatrixGroups
 
 namespace TauCeti.GaloisRep
 
-section Detection
+section Places
 
-variable {F : Type*} [Field F] [NumberField F] {k : Type*} [Field k]
-  {ρbar : Field.absoluteGaloisGroup F →* GL (Fin 2) k} {p N : ℕ} [NeZero p]
+variable {F : Type*} [Field F] [NumberField F] {n R : Type*} [Fintype n] [DecidableEq n]
+  [CommRing R] {ρbar : Field.absoluteGaloisGroup F →* GL n R} {p N : ℕ} [NeZero p]
 
-/-- **Frobenius places near `σ`.** Let `U` be an open subgroup of `G_F` on which `ρbar` and the
-cyclotomic character mod `p ^ N` are trivial, and let `σ ∈ G_F` have trivial cyclotomic
-character. Then there is a Chebotarev set each place `v ∤ p` of which has norm `≡ 1 (mod p ^ N)`,
-is unramified in `ρbar`, has the characteristic polynomial of `ρbar σ` at all its Frobenius lifts,
-and has a Frobenius lift in `σ U` at some maximal ideal above it. -/
+/-- **Frobenius places near `σ`.** Let `ρbar` be a homomorphism from `G_F` to `GL_n(R)`, let `U` be
+an open subgroup of `G_F` on which `ρbar` and the cyclotomic character mod `p ^ N` are trivial, and
+let `σ ∈ G_F` have trivial cyclotomic character. Then there is a Chebotarev set each place `v ∤ p`
+of which has norm `≡ 1 (mod p ^ N)`, is unramified in `ρbar`, has the characteristic polynomial of
+`ρbar σ` at all its Frobenius lifts, and has a Frobenius lift in `σ U` at some maximal ideal above
+it. -/
 theorem exists_frobeniusPrimeSet_forall_of_le_ker {U : Subgroup (Field.absoluteGaloisGroup F)}
     (hU : IsOpen (U : Set (Field.absoluteGaloisGroup F))) (hUρ : U ≤ ρbar.ker)
     (hUχ : U ≤ (localModularCyclotomicCharacter F (p ^ N)).ker)
@@ -108,8 +109,8 @@ theorem exists_frobeniusPrimeSet_forall_of_le_ker {U : Subgroup (Field.absoluteG
         Nat.card (𝓞 F ⧸ v.asIdeal) ≡ 1 [MOD p ^ N] ∧
         (∀ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal →
           Q.under (𝓞 F) = v.asIdeal → inertiaGroup F Q ≤ ρbar.ker) ∧
-        (∀ τ ∈ frobeniusSet {v}, (ρbar τ : Matrix (Fin 2) (Fin 2) k).charpoly =
-          (ρbar σ : Matrix (Fin 2) (Fin 2) k).charpoly) ∧
+        (∀ τ ∈ frobeniusSet {v},
+          (ρbar τ : Matrix n n R).charpoly = (ρbar σ : Matrix n n R).charpoly) ∧
         ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal ∧
           Q.under (𝓞 F) = v.asIdeal ∧ ∃ τ, IsArithFrobAtIntegralPrime τ Q ∧ σ⁻¹ * τ ∈ U := by
   obtain ⟨L, C, hLC⟩ :=
@@ -146,9 +147,9 @@ variable {M : Type*} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
 /-- **Frobenius places at which a class does not vanish.** Let `M` be a discrete `G_F`-module on
 which the open subgroup `ker ρbar` acts trivially, and let `x ∈ H¹(G_F, M)` be detected by `σ`:
 the cyclotomic character mod `p ^ N` is trivial at `σ` and `H1.evalCoinvariants σ x ≠ 0`. Then
-the places `v ∤ p` of some Chebotarev set satisfy the conclusion of
-`exists_frobeniusPrimeSet_forall_of_le_ker` and `x` restricts to a nonzero class on every
-decomposition group above `v`. -/
+there is a Chebotarev set each place `v ∤ p` of which has norm `≡ 1 (mod p ^ N)`, is unramified in
+`ρbar`, has the characteristic polynomial of `ρbar σ` at all its Frobenius lifts, and is such that
+`x` restricts to a nonzero class on every decomposition group above `v`. -/
 theorem exists_frobeniusPrimeSet_forall_explicitRes1_ne_zero
     (hρ : IsOpen (ρbar.ker : Set (Field.absoluteGaloisGroup F)))
     (hM : ∀ g ∈ ρbar.ker, ∀ m : M, g • m = m) {x : H1 (Field.absoluteGaloisGroup F) M}
@@ -159,8 +160,8 @@ theorem exists_frobeniusPrimeSet_forall_explicitRes1_ne_zero
         Nat.card (𝓞 F ⧸ v.asIdeal) ≡ 1 [MOD p ^ N] ∧
         (∀ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal →
           Q.under (𝓞 F) = v.asIdeal → inertiaGroup F Q ≤ ρbar.ker) ∧
-        (∀ τ ∈ frobeniusSet {v}, (ρbar τ : Matrix (Fin 2) (Fin 2) k).charpoly =
-          (ρbar σ : Matrix (Fin 2) (Fin 2) k).charpoly) ∧
+        (∀ τ ∈ frobeniusSet {v},
+          (ρbar τ : Matrix n n R).charpoly = (ρbar σ : Matrix n n R).charpoly) ∧
         ∀ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal →
           Q.under (𝓞 F) = v.asIdeal →
             explicitRes1 (Field.absoluteGaloisGroup F) M (decompositionGroup F Q) x ≠ 0 := by
@@ -188,6 +189,16 @@ theorem exists_frobeniusPrimeSet_forall_explicitRes1_ne_zero
   rw [← mul_inv_cancel_left σ τ] at hτ0
   exact (H1.evalCoinvariants_mk_mul_eq_zero_iff z σ (hM _ hστ.1.1)
     ((groupCohomology.mem_zeroLocus hz.2).1 hστ.2)).1 hτ0
+
+end Places
+
+section Detection
+
+variable {F : Type*} [Field F] [NumberField F] {k : Type*} [Field k]
+  {ρbar : Field.absoluteGaloisGroup F →* GL (Fin 2) k} {p N : ℕ} [NeZero p] {M : Type*}
+  [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+  [DistribMulAction (Field.absoluteGaloisGroup F) M]
+  [ContinuousSMul (Field.absoluteGaloisGroup F) M]
 
 /-- **Existence of Taylor–Wiles data detecting a space of classes.** Let `ρbar` have open kernel,
 `M` a discrete `G_F`-module over `k` on which `ker ρbar` acts trivially, and `V` a
@@ -307,7 +318,7 @@ theorem TaylorWilesDatum.exists_of_range_eq_range_mapGL {p : ℕ} [Fact p.Prime]
         Q.IsMaximal ∧ Q.under (𝓞 F) = v.asIdeal ∧
           explicitRes1 (Field.absoluteGaloisGroup F) M (decompositionGroup F Q) x = 0) → x = 0 := by
   -- Detect over the fibre of an element `g` with eigenvalues `2` and `1 / 2`.
-  obtain ⟨h2, g, hg⟩ := exists_charpoly_apply_eq_of_range_eq_range_mapGL hp f P hρ
+  obtain ⟨h2, g, hg⟩ := exists_charpoly_apply_eq_of_range_mapGL_le hp f P hρ.ge
   refine TaylorWilesDatum.exists_of_evalCoinvariants_ne_zero hρo
     (fun _ hg ↦ smul_eq_self_of_mem_ker_of_adZeroRepresentation ψ.injective hψ hg) V
     (fun x hx hx0 ↦ ?_) ?_ hS B hq

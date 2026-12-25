@@ -51,11 +51,7 @@ and `Uᵀ`, since a nonzero space of trace-zero matrices stable under conjugatio
 everything (`TauCeti.eq_ker_traceLinearMap_of_conj_mem`).
 Irreducibility descends from `g ↦ Q f(ρ g) Q⁻¹` to `ρ` along a field embedding `f`, so `ad⁰ ρ` is
 irreducible whenever a conjugate of the image of `ρ` over an extension contains `SL(2, 𝔽_p)`, for
-`p` odd. Finally, for every `g`, the endomorphism `Ad(ρ g) - 1` of `ad⁰` is never surjective in rank
-two over a field. Its kernel, the trace-zero matrices commuting with `ρ g`, is nonzero: it contains
-`2 ρ(g) - tr ρ(g)`, which is nonzero unless `2 = 0` or `ρ g` is scalar, and it contains `1` in the
-first of these cases and `e` in the second. An endomorphism of a finite-dimensional space that is
-not injective is not surjective.
+`p` odd.
 
 ## Main results
 
@@ -73,8 +69,6 @@ not injective is not surjective.
   invariants if, after such a change of coefficients to an `R`-algebra, a conjugate of the image
   of `ρ` contains that of `SL(2, R)`. For instance, the image of `ρ` may be conjugate to
   `SL(2, 𝔽_p)` over an algebraic closure, for `p` odd.
-* `TauCeti.range_adZeroRepresentation_sub_one_ne_top`: over a field, `Ad(ρ g) - 1` is not
-  surjective on the trace-zero `2 × 2` matrices.
 * `TauCeti.isIrreducible_adZeroRepresentation`: if `U` and `Uᵀ` lie in the image of `ρ` and
   `2 ≠ 0` in the field `k`, then `ad⁰ ρ` is irreducible.
 * `TauCeti.isIrreducible_adZeroRepresentation_of_conj_map`: irreducibility of `ad⁰` descends along
@@ -228,33 +222,6 @@ theorem subsingleton_H0_adZeroRepresentation_toGL (h2 : (2 : A) ∈ A⁰) :
 section Field
 
 variable {k G : Type*} [Field k] [Monoid G]
-
-/-- **`Ad(g) - 1` is never surjective on `ad⁰` in rank two.** For every `ρ : G →* GL(2, k)` over a
-field and every `g`, the endomorphism `Ad(ρ g) - 1` of the trace-zero `2 × 2` matrices is not
-surjective. -/
-theorem range_adZeroRepresentation_sub_one_ne_top (ρ : G →* GL (Fin 2) k) (g : G) :
-    LinearMap.range (adZeroRepresentation ρ g - 1) ≠ ⊤ := by
-  intro h
-  -- A surjective endomorphism is injective, so `g` fixes no nonzero trace-zero matrix.
-  have hinj := LinearMap.injective_iff_surjective.2 (LinearMap.range_eq_top.1 h)
-  have hfix (X : Matrix (Fin 2) (Fin 2) k) (hX : trace X = 0)
-      (hc : Commute (ρ g : Matrix (Fin 2) (Fin 2) k) X) : X = 0 := by
-    have h0 : (⟨X, by simpa using hX⟩ : LinearMap.ker (traceLinearMap (Fin 2) k k)) = 0 := by
-      refine hinj ?_
-      rw [map_zero, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero]
-      exact (adZeroRepresentation_apply_eq_self_iff ρ g _).2 hc
-    exact congrArg Subtype.val h0
-  -- `2 ρ(g) - tr ρ(g)` commutes with `ρ g` and has trace zero.
-  have h2 := hfix ((2 : k) • (ρ g : Matrix (Fin 2) (Fin 2) k) - scalar (Fin 2) (trace (ρ g).val))
-    (by simp [trace_fin_two]; ring)
-    (((Commute.refl _).smul_right _).sub_right (scalar_commute _ (Commute.all _) _).symm)
-  by_cases h20 : (2 : k) = 0
-  · exact one_ne_zero (hfix 1 (by simp [trace_one, h20]) (Commute.one_right _))
-  · have hs : (ρ g : Matrix (Fin 2) (Fin 2) k) = scalar (Fin 2) (trace (ρ g).val / 2) := by
-      rw [← smul_right_inj h20, sub_eq_zero.1 h2]
-      ext i j; fin_cases i <;> fin_cases j <;> simp [h20, mul_div_cancel₀]
-    have := congrFun₂ (hfix !![0, 1; 0, 0] (by simp) (hs ▸ scalar_commute _ (Commute.all _) _)) 0 1
-    simp at this
 
 /-- **`ad⁰` is irreducible when the image contains `U` and `Uᵀ`.** If the image of
 `ρ : G →* GL(2, k)` contains `[[1, 1], [0, 1]]` and its transpose `[[1, 0], [1, 1]]` and `2 ≠ 0`

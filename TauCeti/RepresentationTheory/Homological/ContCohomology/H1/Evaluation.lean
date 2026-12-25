@@ -21,8 +21,8 @@ isomorphisms for different classes of coefficients.
 
 The evaluation `H1.evalCoinvariants g x` of a class at `g` in `M ⧸ (g - 1)M` vanishes when `x`
 restricts to zero on a subgroup containing `g`
-(`Subgroup.evalCoinvariants_eq_zero_of_explicitRes1_eq_zero`), and does not change when `g` is
-multiplied by an element acting trivially at which a representing cocycle vanishes
+(`Subgroup.evalCoinvariants_eq_zero_of_explicitRes1_eq_zero`). Whether it vanishes does not change
+when `g` is multiplied by an element acting trivially at which a representing cocycle vanishes
 (`TauCeti.ContCohomology.H1.evalCoinvariants_mk_mul_eq_zero_iff`). On an irreducible module over a
 field, a class nonzero on a normal subgroup `N` acting trivially is detected by evaluation at some
 element of every coset `N g` for which `g - 1` is not surjective
@@ -168,14 +168,14 @@ theorem H1.evalCoinvariants_inv_eq_zero_iff (g : G) (x : H1 G M) :
     rw [H1.evalCoinvariants_mk_eq_zero_iff, H1.evalCoinvariants_mk_eq_zero_iff]
     exact ⟨fun h ↦ by simpa using hdir g⁻¹ z h, hdir g z⟩
 
-/-- **Evaluation is unchanged by a trivially acting element killed by the cocycle.** If `u` acts
-trivially on `M` and the cocycle `z` vanishes at `u`, then the class of `z` evaluates to zero at
-`g * u` exactly when it does at `g`. -/
+/-- **Vanishing of the evaluation is unchanged by a trivially acting element killed by the
+cocycle.** If `u` acts trivially on `M` and the cocycle `z` vanishes at `u`, then the class of `z`
+evaluates to zero at `g * u` exactly when it does at `g`. -/
 theorem H1.evalCoinvariants_mk_mul_eq_zero_iff (z : Z1 G M) (g : G) {u : G}
     (hu : ∀ m : M, u • m = m) (hzu : (z : G → M) u = 0) :
     H1.evalCoinvariants (g * u) (z : H1 G M) = 0 ↔ H1.evalCoinvariants g (z : H1 G M) = 0 := by
   rw [H1.evalCoinvariants_mk_eq_zero_iff, H1.evalCoinvariants_mk_eq_zero_iff,
-    (mem_Z1_iff.1 z.property).2, hzu, smul_zero, zero_add]
+    apply_mul_eq_of_mem_Z1 z.property g hzu]
   simp only [mul_smul, hu]
 
 /-- **A class restricting to zero on `U` evaluates to zero at every element of `U`.** If
@@ -228,9 +228,8 @@ theorem H1.exists_evalCoinvariants_mul_ne_zero {k : Type*} [Field k] [Module k M
   have hval (n : G) (hn : n ∈ N) : (z : G → M) n ∈ W := by
     have h1 := hmem 1 N.one_mem
     rw [one_mul] at h1
-    have hmul : (z : G → M) (n * g) = (z : G → M) g + (z : G → M) n := by
-      rw [(mem_Z1_iff.1 z.property).2, hN ⟨n, hn⟩]
-    simpa [hmul] using W.sub_mem (hmem n hn) h1
+    simpa [map_mul_of_smul_eq_self_of_mem_Z1 z.property (hN ⟨n, hn⟩) g] using
+      W.sub_mem (hmem n hn) h1
   -- The values on `N` form a nonzero `G`-stable set, since `z (a n a⁻¹) = a • z n`.
   obtain ⟨n, hn⟩ : ∃ n : N, (z : G → M) n ≠ 0 := by
     by_contra! h0
@@ -240,9 +239,8 @@ theorem H1.exists_evalCoinvariants_mul_ne_zero {k : Type*} [Field k] [Module k M
     (ρ := Representation.ofDistribMulAction k G M) hn, Submodule.span_le]
   rintro _ ⟨a, rfl⟩
   have hc : (z : G → M) (a * n * a⁻¹) = a • (z : G → M) n := by
-    have hz := (mem_Z1_iff.1 z.property).2
-    rw [hz, hz, mul_smul, hN n, map_inv_of_mem_Z1 z.property]
-    abel
+    have h := groupCohomology.smul_apply_inv_mul_mul_of_isCocycle₁ (mem_Z1_iff.1 z.property).2 a⁻¹ n
+    rwa [inv_inv, hN n, sub_self, zero_add, inv_smul_eq_iff] at h
   have := hval _ (‹N.Normal›.conj_mem _ n.property a)
   rwa [hc] at this
 

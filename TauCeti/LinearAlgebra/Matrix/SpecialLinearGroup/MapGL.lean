@@ -33,7 +33,7 @@ conjugate to `SL(2, 𝔽_p)` over an algebraic closure of `k`.
 * `TauCeti.exists_mem_ker_apply_eq_of_range_eq_range_mapGL`: if the two images are equal, `f` is
   injective and `SL(n, R)` is perfect, the kernel of every homomorphism from `G` to a commutative
   monoid meets every fibre of `ρ`.
-* `TauCeti.exists_charpoly_apply_eq_of_range_eq_range_mapGL`: if the image of `ρ` is conjugate to
+* `TauCeti.exists_charpoly_apply_eq_of_range_mapGL_le`: if the image of `ρ` contains a conjugate of
   `SL(2, 𝔽_p)` with `p ≥ 5`, some `ρ g` has the two distinct eigenvalues `2` and `1 / 2` in `k`.
 -/
 
@@ -100,15 +100,15 @@ theorem exists_mem_ker_apply_eq_of_range_eq_range_mapGL {n R S k G C : Type*} [F
   exact ⟨σ, hσ, GeneralLinearGroup.map_injective hf ((MulAut.conj Q).injective hσg)⟩
 
 open Polynomial in
-/-- **An image conjugate to `SL(2, 𝔽_p)` contains an element with eigenvalues `2` and `1 / 2`.** If
-`p ≥ 5`, `f : k →+* K` is a homomorphism of fields into an `𝔽_p`-algebra and the image of `ρ`, after
-`f` and conjugation by `Q`, is that of `SL(2, 𝔽_p)`, then some `ρ g` has characteristic polynomial
-`(X - 2) (X - 2⁻¹)`, and `2⁻¹ ≠ 2` in `k`. -/
-theorem exists_charpoly_apply_eq_of_range_eq_range_mapGL {k K G : Type*} [Field k] [Field K]
-    [Group G] {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K] (hp : 5 ≤ p) {ρ : G →* GL (Fin 2) k}
+/-- **An image containing a conjugate of `SL(2, 𝔽_p)` has an element with eigenvalues `2` and
+`1 / 2`.** If `p ≥ 5`, `f : k →+* K` is a homomorphism of fields into an `𝔽_p`-algebra and the image
+of `ρ`, after `f` and conjugation by `Q`, contains that of `SL(2, 𝔽_p)`, then some `ρ g` has
+characteristic polynomial `(X - 2) (X - 2⁻¹)`, and `2⁻¹ ≠ 2` in `k`. -/
+theorem exists_charpoly_apply_eq_of_range_mapGL_le {k K G : Type*} [Field k] [Field K] [Group G]
+    {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K] (hp : 5 ≤ p) {ρ : G →* GL (Fin 2) k}
     (f : k →+* K) (Q : GL (Fin 2) K)
-    (hρ : ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range =
-      (mapGL K : SpecialLinearGroup (Fin 2) (ZMod p) →* GL (Fin 2) K).range) :
+    (hρ : (mapGL K : SpecialLinearGroup (Fin 2) (ZMod p) →* GL (Fin 2) K).range ≤
+      ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range) :
     (2⁻¹ : k) ≠ 2 ∧
       ∃ g, (ρ g : Matrix (Fin 2) (Fin 2) k).charpoly = (X - C 2) * (X - C 2⁻¹) := by
   have : CharP K p := charP_of_injective_algebraMap (algebraMap (ZMod p) K).injective p
@@ -123,7 +123,7 @@ theorem exists_charpoly_apply_eq_of_range_eq_range_mapGL {k K G : Type*} [Field 
     rw [h'] at h4
     exact CharP.cast_ne_zero_of_ne_of_prime K Nat.prime_three (by omega : p ≠ 3)
       (by push_cast; linear_combination h4)
-  obtain ⟨g, hg⟩ := exists_innerAut_map_eq_of_range_mapGL_le hρ.ge
+  obtain ⟨g, hg⟩ := exists_innerAut_map_eq_of_range_mapGL_le hρ
     ⟨!![2, 0; 0, 2⁻¹], by simp [Matrix.det_fin_two, h2]⟩
   refine ⟨g, Polynomial.map_injective f f.injective ?_⟩
   have hdiag : (Q : Matrix (Fin 2) (Fin 2) K) * (ρ g : Matrix (Fin 2) (Fin 2) k).map f *

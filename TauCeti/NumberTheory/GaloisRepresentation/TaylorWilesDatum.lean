@@ -59,8 +59,9 @@ that is, at every element of `TauCeti.GaloisRep.frobeniusSet {v}`. The character
 of `ρbar σ` is the same for all of them, since `ρbar` is unramified at `v`
 (`TauCeti.GaloisRep.charpoly_apply_eq_of_mem_frobeniusSet`, in
 `TauCeti.NumberTheory.GaloisRepresentation.GlobalRamification`): two lifts at the same prime
-differ by inertia, and lifts at different primes above `v` are conjugate. A datum with a prescribed
-finite set of places therefore exists as soon as each place satisfies the conditions
+differ by inertia, and a lift at one prime above `v` is conjugate to some lift at any other, so the
+images under `ρbar` of any two lifts are conjugate. A datum with a prescribed finite set of places
+therefore exists as soon as each place satisfies the conditions
 (`TauCeti.GaloisRep.TaylorWilesDatum.exists_places_eq`).
 
 ## Main definitions

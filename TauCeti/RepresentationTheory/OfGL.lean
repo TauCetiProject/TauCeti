@@ -12,6 +12,7 @@ public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -51,6 +52,8 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
   matrices, the subspace underlying `LieAlgebra.SpecialLinear.sl n A`, as a subrepresentation of
   the adjoint representation, and the representation `ad⁰ ρ` of `G` on them, with the inclusion
   `TauCeti.adZeroSubtype ρ : ad⁰ ρ → ad ρ` as an intertwining map.
+* `TauCeti.range_adZeroRepresentation_sub_one_ne_top`: over a field and in rank at least two, the
+  endomorphism `Ad(ρ g) - 1` of the trace-zero matrices is never surjective.
 * `TauCeti.adZeroConjMap f Q`: for a ring homomorphism `f : A →+* B` and `Q ∈ GL_n(B)`, the
   `f`-semilinear map `X ↦ Q f(X) Q⁻¹` on trace-zero matrices. It intertwines `ad⁰ ρ` with `ad⁰` of
   `g ↦ Q f(ρ g) Q⁻¹` (`TauCeti.adZeroRepresentation_conj_map_adZeroConjMap`) and is injective when
@@ -283,6 +286,36 @@ theorem smul_eq_self_of_mem_ker_of_adZeroRepresentation {H M : Type*} [Group H] 
   refine hinj ?_
   rw [hψ, adZeroRepresentation_eq_one_of_mem_center ρ
     (by rw [MonoidHom.mem_ker.1 hh]; exact one_mem _), one_apply_eq_self]
+
+/-- **`Ad(g) - 1` is never surjective on `ad⁰` in rank at least two.** For every `ρ : G →* GL n k`
+over a field `k`, with `n` nontrivial, and every `g`, the endomorphism `Ad(ρ g) - 1` of the
+trace-zero `n × n` matrices is not surjective. For `d` the cardinality of `n`, its kernel contains
+`d ρ(g) - tr ρ(g)`, and contains `1` if `d = 0` in `k` and every trace-zero matrix if `ρ g` is
+scalar, so it is nonzero. -/
+theorem range_adZeroRepresentation_sub_one_ne_top {k : Type*} [Field k] [Nontrivial n]
+    (ρ : G →* GL n k) (g : G) : LinearMap.range (adZeroRepresentation ρ g - 1) ≠ ⊤ := by
+  intro h
+  -- A surjective endomorphism is injective, so `g` fixes no nonzero trace-zero matrix.
+  have hinj := LinearMap.injective_iff_surjective.2 (LinearMap.range_eq_top.1 h)
+  have hfix (X : Matrix n n k) (hX : trace X = 0) (hc : Commute (ρ g : Matrix n n k) X) :
+      X = 0 := by
+    have h0 : (⟨X, by simpa using hX⟩ : LinearMap.ker (traceLinearMap n k k)) = 0 := by
+      refine hinj ?_
+      rw [map_zero, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero]
+      exact (adZeroRepresentation_apply_eq_self_iff ρ g _).2 hc
+    exact congrArg Subtype.val h0
+  -- `d ρ(g) - tr ρ(g)` commutes with `ρ g` and has trace zero.
+  have hd := hfix ((Fintype.card n : k) • (ρ g : Matrix n n k) - scalar n (trace (ρ g).val))
+    (by simp) (((Commute.refl _).smul_right _).sub_right (scalar_commute _ (Commute.all _) _).symm)
+  by_cases h0 : (Fintype.card n : k) = 0
+  · exact one_ne_zero (hfix 1 (by rw [trace_one, h0]) (Commute.one_right _))
+  · have hs : (ρ g : Matrix n n k) = scalar n (trace (ρ g).val / Fintype.card n) := by
+      rw [← smul_right_inj h0, sub_eq_zero.1 hd, scalar_apply, scalar_apply, ← diagonal_smul]
+      simp [Pi.smul_def, mul_div_cancel₀, h0]
+    obtain ⟨i, j, hij⟩ := exists_pair_ne n
+    have := congrFun₂ (hfix (single i j 1) (by simp [hij])
+      (hs ▸ scalar_commute _ (Commute.all _) _)) i j
+    simp at this
 
 section ConjMap
 
