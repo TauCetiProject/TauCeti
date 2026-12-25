@@ -422,6 +422,14 @@ lemma degreeTorus_single (i : ι) (n : ℕ) :
     D.degreeTorus (Finsupp.single i n) = n • D.simpleTorus i :=
   Finsupp.linearCombination_single _ _ _
 
+/-- The pairing with `κ(ν) = ∑ᵢ νᵢ dᵢ hᵢ` as a sum over the simple coroots. -/
+theorem pairing_degreeTorus (μ : X) (ν : ι →₀ ℕ) :
+    D.pairing μ (D.degreeTorus ν) =
+      Finsupp.linearCombination ℕ (fun i => D.pairing μ (D.simpleTorus i)) ν := by
+  rw [degreeTorus_def]
+  exact Finsupp.apply_linearCombination ℕ (D.pairing μ).toAddMonoidHom.toNatLinearMap
+    D.simpleTorus ν
+
 /-- The toral direction `dᵢ hᵢ` has infinite order: `n ↦ n • dᵢ hᵢ` is injective, since
 `⟨αᵢ, n dᵢ hᵢ⟩ = 2 dᵢ n`. -/
 lemma zsmul_simpleTorus_injective (i : ι) :

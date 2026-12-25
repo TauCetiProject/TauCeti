@@ -337,10 +337,11 @@ theorem eq_of_span_singleton_eq_top [Nontrivial M] (hq : IsGenericQuantumParamet
     refine (Submodule.ne_bot_iff _).mpr ⟨x, hx, ?_⟩
     rintro rfl
     exact bot_ne_top ((Submodule.span_zero_singleton _).symm.trans h)
-  have key {a b : X} {γ : ι →₀ ℕ} (h : a + Finsupp.linearCombination ℕ D.root γ = b) :
+  have key {a b : X} {γ : ι →₀ ℕ} (h : a + D.degreeWeight γ = b) :
       b - a ∈ Submodule.span ℕ (Set.range D.root) := by
-    rw [← h, add_sub_cancel_left, ← Finsupp.range_linearCombination]
-    exact LinearMap.mem_range_self _ γ
+    rw [← h, add_sub_cancel_left, ← Submodule.mem_toAddSubmonoid,
+      Submodule.span_nat_eq_addSubmonoidClosure]
+    exact D.degreeWeight_mem_closure γ
   obtain ⟨γ, hγ⟩ := exists_add_eq_of_weightSpace_ne_bot hq hv he hspan (hne hw hspan')
   obtain ⟨δ, hδ⟩ := exists_add_eq_of_weightSpace_ne_bot hq hw he' hspan' (hne hv hspan)
   exact (D.linearIndependent_root.restrict_scalars' ℕ).eq_of_sub_mem_natSpan_of_sub_mem

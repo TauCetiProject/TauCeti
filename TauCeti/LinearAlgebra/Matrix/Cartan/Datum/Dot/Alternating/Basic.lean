@@ -147,8 +147,8 @@ private theorem finite_support_mul {c f : X → S} {lam : X}
     (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + D.degreeWeight γ = lam) (ν : X) :
     Function.HasFiniteSupport fun κ => c κ * f (κ - ν) := by
   have hmem (γ : ι →₀ ℕ) : D.degreeWeight γ ∈ Submodule.span ℕ (Set.range D.root) := by
-    rw [D.degreeWeight_def, ← Finsupp.range_linearCombination]
-    exact LinearMap.mem_range_self _ γ
+    rw [← Submodule.mem_toAddSubmonoid, Submodule.span_nat_eq_addSubmonoidClosure]
+    exact D.degreeWeight_mem_closure γ
   have hv : LinearIndependent ℕ D.root := D.linearIndependent_root.restrict_scalars' ℕ
   refine ((hv.finite_pairs_sub_mem_natSpan lam 0 ν).image Prod.fst).subset fun κ hκ => ?_
   obtain ⟨γ, hγ⟩ := hc κ (left_ne_zero_of_mul hκ)
