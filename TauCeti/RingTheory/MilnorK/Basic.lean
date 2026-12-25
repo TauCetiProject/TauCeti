@@ -70,6 +70,8 @@ Permutation-sign rules and general repeated-entry torsion live in
   are additive in every entry.
 * `TauCeti.MilnorK.ringHom_ext`: ring homomorphisms out of `MilnorK R` agreeing on degree-one
   classes are equal.
+* `TauCeti.MilnorK.map_injective_of_comp_eq_id`: a ring homomorphism with a left inverse is
+  injective on Milnor K-rings.
 * `TauCeti.MilnorK.lift_mem_of_mem_degree`: `lift` sends `degree R n` into the `n`-th piece of a
   graded target when the additive map lands in its degree-one piece.
 * `TauCeti.MilnorK.degree_eq_span`, `TauCeti.MilnorK.mem_degree_iff`,
@@ -428,6 +430,12 @@ theorem map_comp (g : S →+* T) (f : R →+* S) : map (g.comp f) = (map g).comp
 theorem map_map (g : S →+* T) (f : R →+* S) (x : MilnorK R) :
     map g (map f x) = map (g.comp f) x := by
   rw [map_comp, RingHom.comp_apply]
+
+/-- If a ring homomorphism `f` has a left inverse `g`, then `f` is injective on `K_*ᴹ`. -/
+theorem map_injective_of_comp_eq_id {f : R →+* S} {g : S →+* R} (h : g.comp f = RingHom.id R) :
+    Function.Injective (map f) :=
+  Function.LeftInverse.injective (g := map g) fun x ↦ by
+    rw [map_map, h, map_id, RingHom.id_apply]
 
 end Map
 
