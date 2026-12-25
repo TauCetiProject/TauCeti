@@ -21,10 +21,11 @@ with Lipschitz constant at most the largest of the ratios `|∂_v w / ∂_v t|` 
 `(s, ψ(s))` of the graph and the same ratios at the points `(s, -ψ(s))` of the reversed graph; the
 latter are, up to sign, the ratios `∂_w v / ∂_w s` of `B⁻¹` at the points of the graph, since
 `B⁻¹ = ι ∘ B ∘ ι` up to a period for the time reversal `ι(s, v) = (s, -v)`
-(`TauCeti.StrictConvexBilliardTable.verticalImageSlope_nextCollision_symm`). More precisely, `ψ`
-is `K`-Lipschitz as soon as all these ratios `∂_v w / ∂_v t`, without absolute values, are at least
-`-K` (`TauCeti.StrictConvexBilliardTable.IsInvariantGraph.lipschitzWith_of_forall_le`). Such a
-bound always exists (`TauCeti.StrictConvexBilliardTable.IsInvariantGraph.exists_lipschitzWith`).
+(`TauCeti.StrictConvexBilliardTable.verticalImageSlope_nextCollisionPartialDiffeomorph_symm`). More
+precisely, `ψ` is `K`-Lipschitz as soon as all these ratios `∂_v w / ∂_v t`, without absolute
+values, are at least `-K`
+(`TauCeti.StrictConvexBilliardTable.IsInvariantGraph.lipschitzWith_of_forall_le`). Such a bound
+always exists (`TauCeti.StrictConvexBilliardTable.IsInvariantGraph.exists_lipschitzWith`).
 
 The ratio `∂_v w / ∂_v t` at `(s, v)` is the slope `TauCeti.verticalImageSlope` of the image under
 `B` of the vertical through `(s, v)`. The inverse `B⁻¹` is a monotone twist map
@@ -69,8 +70,8 @@ theorem verticalImageSlope_nextCollision {s v : ℝ} (hs : ContDiffAt ℝ 2 χ s
 /-- **Time reversal of the slopes.** For a `C²` table, the slope of the image under `B⁻¹` of the
 vertical through `(s, v)` is the opposite of the slope of the image under `B` of the vertical
 through the reversed state `(s, -v)`. -/
-theorem verticalImageSlope_nextCollision_symm (hn : 1 ≤ n) (hχ : ContDiff ℝ (n + 1) χ) (s : ℝ)
-    {v : ℝ} (hv : v ∈ Ioo (-1) 1) :
+theorem verticalImageSlope_nextCollisionPartialDiffeomorph_symm (hn : 1 ≤ n)
+    (hχ : ContDiff ℝ (n + 1) χ) (s : ℝ) {v : ℝ} (hv : v ∈ Ioo (-1) 1) :
     verticalImageSlope (χ.nextCollisionPartialDiffeomorph hχ).toOpenPartialHomeomorph.symm (s, v) =
       -verticalImageSlope χ.nextCollision (s, -v) := by
   have hχ₂ : ContDiff ℝ 2 χ := hχ.of_le (by simpa [one_add_one_eq_two] using add_le_add_left hn 1)
@@ -116,7 +117,7 @@ theorem lipschitzWith_of_forall_le (hχ : ContDiff ℝ 2 χ) {K : ℝ≥0}
   have hχ₁ : ContDiff ℝ (1 + 1) χ := by simpa [one_add_one_eq_two] using hχ
   refine (h.isOpenStripInvariantGraph_symm le_rfl hχ₁).lipschitzWith_of_forall_le
     (χ.isMonotoneTwistMap_nextCollisionPartialDiffeomorph_symm le_rfl hχ₁) (fun s ↦ ?_) fun s ↦ ?_
-  · rw [verticalImageSlope_nextCollision_symm le_rfl hχ₁ s (h.mem_Ioo s)]
+  · rw [verticalImageSlope_nextCollisionPartialDiffeomorph_symm le_rfl hχ₁ s (h.mem_Ioo s)]
     exact neg_le.1 (hK' s)
   · simpa using hK s
 
