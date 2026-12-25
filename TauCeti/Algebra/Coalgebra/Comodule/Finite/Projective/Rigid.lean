@@ -104,9 +104,18 @@ theorem coevaluation_projectiveDual_hom (M : (isProjective.{u, v, u} R H).FullSu
 end HopfAlgebra
 
 /-- Finite projective comodules over a commutative Hopf algebra form a rigid monoidal category. The
-chosen right duals are the antipode-twisted linear duals. -/
+chosen right duals are the antipode-twisted linear duals, and the chosen left duals are the same
+objects. -/
 noncomputable instance instRigidCategoryProjective (H : Type v) [CommSemiring H]
     [HopfAlgebra R H] : RigidCategory (isProjective.{u, v, u} R H).FullSubcategory :=
   BraidedCategory.rigidCategoryOfRightRigidCategory
+
+/-- Over a commutative Hopf algebra, the chosen left dual of a finite projective comodule is the
+antipode-twisted linear dual, which is also its chosen right dual. -/
+@[simp]
+theorem leftDual_eq_projectiveDual {H : Type v} [CommSemiring H] [HopfAlgebra R H]
+    (M : (isProjective.{u, v, u} R H).FullSubcategory) :
+    (ᘁM : (isProjective.{u, v, u} R H).FullSubcategory) = projectiveDual M :=
+  (rfl)
 
 end TauCeti.FGComoduleCat
