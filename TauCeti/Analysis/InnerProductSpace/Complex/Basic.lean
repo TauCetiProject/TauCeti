@@ -49,6 +49,8 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
   (for `[RCLike 𝕜]`) and a real inner product share the same seminormed group structure.
 * `TauCeti.im_inner_eq_real_inner_I_smul`: `Im ⟪x, y⟫_ℂ = ⟪i x, y⟫_ℝ` on such a space for `𝕜 = ℂ`.
 * `TauCeti.inner_smul_smul`: `⟪ζ • x, ζ • y⟫_𝕜 = ‖ζ‖ ^ 2 * ⟪x, y⟫_𝕜` for `ζ : 𝕜`.
+* `TauCeti.inner_lsmul_lsmul`: scalar multiplication, as a bilinear map, multiplies inner products:
+  `⟪r • y, r' • y'⟫_𝕜 = ⟪r, r'⟫_𝕜 * ⟪y, y'⟫_𝕜`.
 * `TauCeti.inner_smul_smul_of_norm_eq_one`: `⟪ζ • x, ζ • y⟫_𝕜 = ⟪x, y⟫_𝕜` when `‖ζ‖ = 1`.
 * `LinearMap.inner_inv_sqrt_smul_apply_eq_div`: scaling a linear map by `(√c)⁻¹` divides the
   pairings of its images by `c` when `0 ≤ c`.
@@ -107,6 +109,15 @@ theorem inner_smul_smul {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E
     [InnerProductSpace 𝕜 E] (ζ : 𝕜) (x y : E) :
     ⟪ζ • x, ζ • y⟫_𝕜 = (‖ζ‖ : 𝕜) ^ 2 * ⟪x, y⟫_𝕜 := by
   rw [inner_smul_left, inner_smul_right, ← mul_assoc, RCLike.conj_mul]
+
+/-- Scalar multiplication, as a bilinear map, multiplies inner products. -/
+theorem inner_lsmul_lsmul {𝕜 F : Type*} [RCLike 𝕜] [SeminormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] (r r' : 𝕜) (y y' : F) :
+    ⟪ContinuousLinearMap.lsmul 𝕜 𝕜 r y, ContinuousLinearMap.lsmul 𝕜 𝕜 r' y'⟫_𝕜 =
+      ⟪r, r'⟫_𝕜 * ⟪y, y'⟫_𝕜 := by
+  simp only [ContinuousLinearMap.lsmul_apply, inner_smul_left, inner_smul_right,
+    RCLike.inner_apply]
+  ring
 
 /-- Multiplying both vectors by a scalar `ζ : 𝕜` of norm one, such as a unit complex number,
 does not change their `𝕜`-inner product. -/
