@@ -54,8 +54,8 @@ effective Cartier divisor.
 
 The contraction of an extended ideal from a localization away from `r` is described by
 `IsLocalization.Away.algebraMap_mem_map_algebraMap_iff`: it consists of the elements which some
-power of `r` multiplies into the ideal, that is, the saturation of the ideal by `r`. For a prime `r`
-not dividing `g`, the saturation of `(r ^ a * g)` is `(g)`
+power of `r` multiplies into the ideal, that is, the saturation of the ideal by `r`. For a regular
+prime element `r` not dividing `g`, the saturation of `(r ^ a * g)` is `(g)`
 (`IsLocalization.Away.comap_span_singleton_pow_mul`).
 
 An element which is a nonzerodivisor modulo an ideal stays a nonzerodivisor modulo the extension of

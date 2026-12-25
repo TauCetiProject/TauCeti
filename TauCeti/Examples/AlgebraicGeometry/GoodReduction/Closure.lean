@@ -16,8 +16,8 @@ import TauCeti.RingTheory.Localization.Ideal
 /-!
 # Closures of generic subschemes: degenerate cases, and saturation
 
-* The closure of the whole generic fibre is the total space, and the closure of the empty subscheme
-  is empty.
+* For `p : X ⟶ S` flat, the closure of the whole generic fibre is the total space. The closure of
+  the empty subscheme is empty.
 * Let `R` be a domain and `π` a prime element, for instance the local ring of an abelian scheme at
   a point of the fibre over `s`, with `π` a uniformiser of the base at `s`. Let `f = π ^ a * g` with
   `π ∤ g`. The closure in `Spec R` of the hypersurface `V(f)` of `Spec R[1/π]` is `V(g)`
