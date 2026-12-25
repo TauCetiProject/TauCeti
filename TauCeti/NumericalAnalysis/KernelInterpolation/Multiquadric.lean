@@ -75,7 +75,7 @@ theorem isCondPosDef_multiquadric (c : ℝ) {β : ℝ} (hβ : 0 < β) (hβn : �
         (hcm.isCompletelyMonotone_comp_add_const (sq_pos_of_ne_zero hc)).isCompletelyMonotoneOnIoi
   refine isCondPosDef_of_iteratedDeriv_eq (φ := fun t ↦ (-1) ^ m * (c ^ 2 + t) ^ β)
     (ψ := fun t ↦ (descPochhammer ℝ m).eval β * (c ^ 2 + t) ^ (-(m - β)))
-    ?_ ?_ (hCM.smul hD.le) (fun t _ ↦ ?_) ?_
+    ?_ ?_ (hCM.smul hD.le) (fun t _ ↦ ?_) ⟨1, 2, one_pos, two_pos, ?_⟩
   · exact (Continuous.rpow_const (by fun_prop) fun _ ↦ .inr hβ.le).const_mul _ |>.continuousOn
   · exact fun t ht ↦ (contDiffAt_const.mul ((contDiffAt_const.add contDiffAt_id).rpow_const_of_ne
       (hpos ht).ne')).contDiffWithinAt
@@ -112,7 +112,7 @@ theorem isCondPosDef_thinPlate {k : ℕ} (hk : 1 ≤ k) :
     (φ := fun t ↦ (-1) ^ (k + 1) / 2 * (t ^ k * Real.log t))
     (ψ := fun t ↦ k.factorial / 2 * t ^ (-(1 : ℝ)))
     ?_ ?_ ((isCompletelyMonotoneOnIoi_rpow_neg zero_le_one).smul (by positivity))
-    (fun t _ ↦ ?_) ?_
+    (fun t _ ↦ ?_) ⟨1, 2, one_pos, two_pos, ?_⟩
   · convert key using 3 with x y
     rw [Real.log_pow, ← pow_mul]
     push_cast
