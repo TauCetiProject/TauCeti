@@ -76,6 +76,8 @@ are summable over `ℂ`.
   multiplicity.
 * `TauCeti.LFunctions.summable_zetaZeroMult_smul_of_one_add_abs_im_sq_mul_norm_le`: hence so is
   every family `F` with `(1 + |Im s|)² ‖F s‖` bounded at the zeros.
+* `TauCeti.LFunctions.summable_zetaZeroMult_div_im_sq`: the inverse squares of the ordinates
+  are summable over the zeros, counted with multiplicity.
 * `TauCeti.LFunctions.riemannHypothesis_iff_forall_re_eq_of_zetaZeroMult_ne_zero`: the Riemann
   hypothesis in terms of the zero multiset.
 * `TauCeti.LFunctions.one_sub_conj_eq_of_riemannHypothesis`: under the Riemann hypothesis every
@@ -405,6 +407,24 @@ noncomputable def zetaZerosWithinHeight (T : ℝ) : Finset ℂ :=
   exact ⟨fun ⟨⟨_, h⟩, hz⟩ ↦ ⟨hz, h⟩,
     fun ⟨hz, h⟩ ↦ ⟨⟨⟨(re_mem_Ioo_of_zetaZeroMult_ne_zero hz).1.le,
       (re_mem_Ioo_of_zetaZeroMult_ne_zero hz).2.le⟩, h⟩, hz⟩⟩
+
+/-- The inverse squares of the ordinates are summable over all nontrivial zeta zeros,
+counted with multiplicity. -/
+theorem summable_zetaZeroMult_div_im_sq :
+    Summable fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) / ρ.im ^ 2 := by
+  have hs := riemannZeta_zeros_summable_ordinate
+  simp only [← zetaZeroMult_def] at hs
+  refine (hs.mul_left 2).of_norm_bounded_eventually ?_
+  -- Outside a finite window, the regularized weight loses at most a factor of two.
+  filter_upwards [(zetaZerosWithinHeight 1).finite_toSet.eventually_cofinite_notMem] with ρ hρ
+  rw [Real.norm_of_nonneg (by positivity)]
+  by_cases hm : zetaZeroMult ρ = 0
+  · simp [hm]
+  have h : 1 < |ρ.im| := lt_of_not_ge fun h ↦ hρ (mem_zetaZerosWithinHeight.mpr ⟨hm, h⟩)
+  have hsquare : 1 < ρ.im ^ 2 := (one_lt_sq_iff_one_lt_abs _).mpr h
+  rw [mul_div_assoc', div_le_div_iff₀ (by linarith) (by positivity), mul_assoc,
+    mul_left_comm]
+  exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
 
 /-- A multiplicity-weighted sum over the closed zero window is the finite-support sum over the
 corresponding rectangle in the critical strip. -/

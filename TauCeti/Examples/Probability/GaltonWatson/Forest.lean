@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Distributions.Bernoulli
+public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.Forest
 import TauCeti.MeasureTheory.Group.Convolution.Nat
 import TauCeti.Probability.ProductMeasure
@@ -62,9 +62,7 @@ theorem firstPassageWord_one_const_one : firstPassageWord 1 (fun _ ↦ 1) = none
 
 /-! ### Binary offspring -/
 
-/-- The critical binary offspring law `½ δ₀ + ½ δ₂`, a Bernoulli law on `{0, 2}`. -/
-noncomputable abbrev binary : Measure ℕ :=
-  ProbabilityTheory.bernoulliMeasure 0 2 unitInterval.half
+open GaltonWatsonConditionedTree (binary)
 
 /-- For `½ δ₀ + ½ δ₂`, the walk with steps `x i - 1` starts with the steps `+1, -1, -1`, and so
 first equals `-1` at time `3`, with probability `⅛`. -/
