@@ -94,6 +94,7 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
 * `PadicInt.norm_algebraMap_le_one`: a `p`-adic integer has norm at most `1` in every normed
   field extension of `ℚ_p`.
 * `PadicInt.valuation_eq_zero_of_isUnit`: a unit of `ℤ_[p]` has valuation `0`.
+* `PadicInt.coe_units_zpow`: the inclusion `ℤ_p → ℚ_p` commutes with integer powers of units.
 * `PadicInt.not_isUnit_iff_dvd`: the nonunits of `ℤ_[p]` are the multiples of `p`; in
   particular an integer is a unit of `ℤ_[p]` exactly when `p` does not divide it
   (`PadicInt.isUnit_intCast_iff`, and `PadicInt.isUnit_natCast_iff` for natural numbers), `2` is
@@ -546,6 +547,15 @@ theorem valuation_eq_zero_of_isUnit {x : ℤ_[p]} (hx : IsUnit x) : x.valuation 
   have h := isUnit_iff.1 hx
   rwa [norm_eq_zpow_neg_valuation hx.ne_zero, zpow_eq_one_iff_right₀ (Nat.cast_nonneg p)
     (by exact_mod_cast (Fact.out : p.Prime).ne_one), neg_eq_zero, Nat.cast_eq_zero] at h
+
+/-- The inclusion `ℤ_p → ℚ_p` commutes with integer powers of units: the integer power `u ^ i` of a
+unit `u` of `ℤ_p` is, in `ℚ_p`, the power `u ^ i` taken in the field `ℚ_p`. -/
+@[norm_cast]
+theorem coe_units_zpow (u : ℤ_[p]ˣ) (i : ℤ) :
+    (((u ^ i : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) = ((u : ℤ_[p]) : ℚ_[p]) ^ i := by
+  have h := Units.coe_map (Coe.ringHom (p := p)).toMonoidHom (u ^ i)
+  rw [map_zpow, Units.val_zpow_eq_zpow_val, Units.coe_map] at h
+  simpa using h.symm
 
 /-- The unit of `ℤ_p` built from a `p`-adic number of norm one maps back to that number under
 `ℤ_p → ℚ_p`. -/

@@ -68,6 +68,8 @@ those components.
 * `Representation.eq_zero_of_mem_charEigenspace_of_apply_eq_self`,
   `Representation.charEigenspace_eq_bot`: if `g` fixes a vector of `V^χ`, or acts trivially, and
   `χ(g) - 1` acts injectively on `V`, then that vector, or `V^χ`, is `0`.
+* `Representation.lift_apply_of_mem_charEigenspace`: an element `x` of the monoid algebra acts
+  on `V^χ` as the scalar `χ(x)`.
 * `Representation.apply_mem_charEigenspace_of_forall_commute`: the eigensubmodule of the
   restriction along `ι : Δ →* G` is stable under the elements commuting with the image of `ι`.
 * `Representation.exists_mem_charEigenspace_of_apply_mem_span`: over a field, a nonzero vector
@@ -168,6 +170,18 @@ theorem apply_mem_charEigenspace_of_forall_commute {Δ : Type*} [Monoid Δ] {ι 
   have hc : ρ (ι d) (ρ g v) = ρ g (ρ (ι d) v) := by
     rw [← mul_apply_eq_comp, ← map_mul, ← (hg d).eq, map_mul, mul_apply_eq_comp]
   rw [hc, hv d, map_smul]
+
+/-- **The monoid algebra acts on `V^χ` through `χ`.** An element `x = ∑_g x_g [g]` of the monoid
+algebra, with coefficients in any commutative semiring `R` over which `V` is a module compatibly
+with `k`, acts on a vector `v` of `V^χ` by the scalar `χ(x) = ∑_g x_g χ(g)`. -/
+theorem lift_apply_of_mem_charEigenspace {R : Type*} [CommSemiring R] [Algebra R k] [Module R V]
+    [IsScalarTower R k V] {v : V} (hv : v ∈ ρ.charEigenspace χ) (x : MonoidAlgebra R G) :
+    MonoidAlgebra.lift R (Module.End k V) G ρ x v =
+      MonoidAlgebra.lift R k G ((Units.coeHom k).comp χ) x • v := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy, add_smul]
+  | single g r => simp [(ρ.mem_charEigenspace_iff χ).1 hv g, smul_assoc]
 
 namespace IntertwiningMap
 
