@@ -103,8 +103,10 @@ example : edgeWithIsolated.matchingNum + edgeWithIsolated.edgeCoverNum ≠ 3 := 
 /-- `K_(1,3)`: `ν = τ = 1` and `α = ρ = 3`. -/
 example : (starGraph (0 : Fin 4)).matchingNum = 1 ∧ (starGraph (0 : Fin 4)).vertexCoverNum = 1 ∧
     (starGraph (0 : Fin 4)).indepNum = 3 ∧ (starGraph (0 : Fin 4)).edgeCoverNum = 3 := by
-  simp
-  norm_cast
+  refine ⟨matchingNum_starGraph _, vertexCoverNum_starGraph _, ?_, ?_⟩
+  · rw [indepNum_starGraph, Nat.card_eq_fintype_card, Fintype.card_fin]
+  · rw [edgeCoverNum_starGraph, ENat.card_eq_coe_fintype_card, Fintype.card_fin]
+    norm_cast
 
 /-- The `6`-cycle: `α = ρ = 3`. -/
 example : (cycleGraph 6).indepNum = 3 ∧ (cycleGraph 6).edgeCoverNum = 3 :=
@@ -113,8 +115,12 @@ example : (cycleGraph 6).indepNum = 3 ∧ (cycleGraph 6).edgeCoverNum = 3 :=
 /-- `K_(2,3)`: `α = ρ = 3`. -/
 example : (completeBipartiteGraph (Fin 2) (Fin 3)).indepNum = 3 ∧
     (completeBipartiteGraph (Fin 2) (Fin 3)).edgeCoverNum = 3 := by
-  simp
-  norm_cast
+  refine ⟨?_, ?_⟩
+  · rw [indepNum_completeBipartiteGraph, Fintype.card_fin, Fintype.card_fin,
+      max_eq_right (by decide)]
+  · rw [edgeCoverNum_completeBipartiteGraph, ENat.card_eq_coe_fintype_card,
+      ENat.card_eq_coe_fintype_card, Fintype.card_fin, Fintype.card_fin]
+    norm_cast
 
 /-- The triangle: `ν = α = 1` and `τ = ρ = 2`. -/
 example : (cycleGraph 3).matchingNum = 1 ∧ (cycleGraph 3).indepNum = 1 ∧
