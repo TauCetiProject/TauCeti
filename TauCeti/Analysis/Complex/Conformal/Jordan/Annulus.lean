@@ -18,6 +18,7 @@ import TauCeti.Topology.Frontier
 import TauCeti.Topology.Homeomorph.SetCongr
 import TauCeti.Topology.MetricSpace.ProperSpace
 import TauCeti.Topology.Path.Basic
+import TauCeti.Topology.UnitInterval.HalfOpen
 
 /-!
 # The planar annulus theorem
@@ -797,19 +798,6 @@ theorem IsJordanCurve.exists_homeomorph_sphere_prod_unitInterval {C₁ C₂ : Se
 
 /-! ### The half-open annulus -/
 
-/-- The half-open annulus `S¹ × [0, 1)` is the subset `S¹ × (0, 1]` of `S¹ × [0, 1]`, by reversing
-the second coordinate. -/
-private def halfOpenHomeomorph :
-    sphere (0 : ℂ) 1 × Ico (0 : ℝ) 1 ≃ₜ {p : sphere (0 : ℂ) 1 × I | p.2 ≠ 0} where
-  toFun q := ⟨(q.1, σ ⟨q.2, Ico_subset_Icc_self q.2.property⟩), fun h ↦
-    q.2.property.2.ne (congrArg Subtype.val (unitInterval.symm_eq_zero.1 h))⟩
-  invFun p := (p.val.1, ⟨σ p.val.2, (σ p.val.2).property.1,
-    sub_lt_self _ (unitInterval.pos_iff_ne_zero.2 p.property)⟩)
-  left_inv q := by ext <;> simp
-  right_inv p := by ext <;> simp
-  continuous_toFun := by fun_prop
-  continuous_invFun := by fun_prop
-
 /-- **The half-open annulus theorem.** If `C₁` and `C₂` are Jordan curves in `ℂ` with
 `C₂ ⊆ filledHull C₁ \ C₁`, then the region between them, with `C₂` and without `C₁`, is homeomorphic
 to the half-open annulus `sphere (0 : ℂ) 1 × [0, 1)`, with the boundary circle carried onto `C₂`. -/
@@ -824,26 +812,31 @@ theorem IsJordanCurve.exists_homeomorph_sphere_prod_Ico {C₁ C₂ : Set ℂ}
     obtain ⟨q, hq, h⟩ := hΦ₀.superset h
     exact Φ.injective (Subtype.ext h) ▸ hq.2
   -- Remove the end `C₁` from the closed annulus.
-  have hemb : IsEmbedding fun q ↦ (Φ (halfOpenHomeomorph q) : ℂ) :=
-    IsEmbedding.subtypeVal.comp
-      (Φ.isEmbedding.comp (IsEmbedding.subtypeVal.comp halfOpenHomeomorph.isEmbedding))
-  have hrange : range (fun q ↦ (Φ (halfOpenHomeomorph q) : ℂ)) =
+  let ι : sphere (0 : ℂ) 1 × Ico (0 : ℝ) 1 → sphere (0 : ℂ) 1 × I :=
+    Prod.map id fun t ↦ (unitInterval.icoHomeomorphNeZero t : I)
+  have hι : IsEmbedding ι :=
+    .prodMap .id (IsEmbedding.subtypeVal.comp unitInterval.icoHomeomorphNeZero.isEmbedding)
+  have hemb : IsEmbedding fun q ↦ (Φ (ι q) : ℂ) :=
+    IsEmbedding.subtypeVal.comp (Φ.isEmbedding.comp hι)
+  have hrange : range (fun q ↦ (Φ (ι q) : ℂ)) =
       (filledHull C₁ \ C₁) \ (filledHull C₂ \ C₂) := by
     rw [sdiff_sdiff_comm]
     refine Subset.antisymm ?_ fun w ⟨hw, hw₁⟩ ↦ ?_
     · rintro _ ⟨q, rfl⟩
-      exact ⟨(Φ _).property, fun h ↦ (halfOpenHomeomorph q).property ((hzero _).1 h)⟩
+      exact ⟨(Φ _).property, fun h ↦
+        (unitInterval.icoHomeomorphNeZero q.2).property ((hzero _).1 h)⟩
     · obtain ⟨p, hp⟩ := Φ.surjective ⟨w, hw⟩
       obtain rfl : (Φ p : ℂ) = w := congrArg Subtype.val hp
-      obtain ⟨q, hq⟩ := halfOpenHomeomorph.surjective ⟨p, fun h ↦ hw₁ ((hzero p).2 h)⟩
-      exact ⟨q, by simp only [hq]⟩
+      obtain ⟨t, ht⟩ := unitInterval.icoHomeomorphNeZero.surjective
+        ⟨p.2, fun h ↦ hw₁ ((hzero p).2 h)⟩
+      exact ⟨(p.1, t), by simp [ι, ht]⟩
   refine ⟨hemb.toHomeomorph.trans (Homeomorph.setCongr hrange), Eq.trans ?_ hΦ₁⟩
   ext w
   constructor
   · rintro ⟨q, hq, rfl⟩
-    exact ⟨halfOpenHomeomorph q, ⟨mem_univ _, unitInterval.symm_eq_one.2 (Subtype.ext hq)⟩, rfl⟩
+    exact ⟨ι q, ⟨mem_univ _, Subtype.ext (by simpa [ι] using hq)⟩, rfl⟩
   · rintro ⟨⟨u, t⟩, ⟨-, rfl⟩, rfl⟩
     refine ⟨(u, ⟨0, le_rfl, one_pos⟩), rfl, ?_⟩
-    exact congrArg (fun p ↦ (Φ p : ℂ)) (Prod.ext rfl unitInterval.symm_zero)
+    exact congrArg (fun p ↦ (Φ p : ℂ)) (Prod.ext rfl (Subtype.ext (by simp [ι])))
 
 end TauCeti
