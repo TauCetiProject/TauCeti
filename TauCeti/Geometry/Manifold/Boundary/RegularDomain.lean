@@ -30,7 +30,8 @@ This applies in particular to the bundle of bilinear forms on the ambient tangen
 ## References
 
 * R. T. Seeley, *Extension of C∞ functions defined in a half space* (1964).
-* J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Proposition 5.47.
+* J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Proposition 5.47
+  (regular sublevel sets are regular domains).
 -/
 
 public section

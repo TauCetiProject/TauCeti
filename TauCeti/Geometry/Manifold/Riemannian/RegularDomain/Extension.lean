@@ -93,7 +93,7 @@ theorem exists_bilinearSection_extension_of_forall_mem_atlas_halfSpaceChart
       h hD (le_self_add.trans hk)
       (k := k) (F := E →L[ℝ] E →L[ℝ] ℝ)
       (V := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) s
-      (fun x ↦ (b.contMDiff x).bilinearForm_comp_inverse_mfderiv
+      (fun x ↦ (b.contMDiff x).bilinearForm_pullback_inverse_mfderiv
         (hj x) (hi x))
   refine ⟨B, fun x v w ↦ ?_⟩
   rw [hB x]

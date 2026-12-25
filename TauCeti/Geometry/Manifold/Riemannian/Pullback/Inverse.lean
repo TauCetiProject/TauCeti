@@ -25,7 +25,7 @@ open scoped ContDiff Manifold
 
 /-- Transport of a `C^k` field of bilinear forms by an invertible differential of a `C^(k+1)`
 map gives a `C^k` field along that map at the point in question. -/
-theorem ContMDiffAt.bilinearForm_comp_inverse_mfderiv
+theorem ContMDiffAt.bilinearForm_pullback_inverse_mfderiv
     {E H M F H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
     [ChartedSpace H M] [IsManifold I 1 M]
@@ -46,7 +46,7 @@ theorem ContMDiffAt.bilinearForm_comp_inverse_mfderiv
       (inTangentCoordinates J I f id (fun y ↦ (mfderiv I J f y).inverse) x) x := by
     have hd := hf.mfderiv_const (m := k) le_rfl
     simp +unfoldPartialApp only [inTangentCoordinates] at hd ⊢
-    exact ContMDiffWithinAt.clm_inverse_of_inCoordinates
+    exact ContMDiffWithinAt.inCoordinates_clm_inverse
       (b₁ := id) (b₂ := f) (ϕ := mfderiv I J f) hd hi
   refine contMDiffAt_totalSpace_iff.mpr ⟨hf.of_le le_self_add, ?_⟩
   exact contMDiffAt_trivializationAt_bilinearForm_pullback (f := id) (b := b)

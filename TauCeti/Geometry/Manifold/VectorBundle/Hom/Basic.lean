@@ -623,7 +623,7 @@ section Inverse
 
 /-- For linear maps between fibres over two possibly different base maps, taking inverses
 preserves `C^n` regularity in bundle coordinates at a point of invertibility. -/
-theorem ContMDiffWithinAt.clm_inverse_of_inCoordinates
+theorem ContMDiffWithinAt.inCoordinates_clm_inverse
     {𝕜 B₁ B₂ F₁ F₂ M EM HM : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] [TopologicalSpace HM]
     {IM : ModelWithCorners 𝕜 EM HM} [TopologicalSpace M] [ChartedSpace HM M]
@@ -678,7 +678,7 @@ theorem ContMDiffWithinAt.clm_bundle_inverse
       (fun m ↦ TotalSpace.mk' (F₂ →L[𝕜] F₁) (E := fun (x : B) ↦ (E₂ x →L[𝕜] E₁ x)) (b m)
         (ϕ m).inverse) x := by
   simp only [contMDiffWithinAt_hom_bundle] at hϕ ⊢
-  exact ⟨hϕ.1, ContMDiffWithinAt.clm_inverse_of_inCoordinates
+  exact ⟨hϕ.1, ContMDiffWithinAt.inCoordinates_clm_inverse
     (b₁ := b) (b₂ := b) (ϕ := ϕ) hϕ.2 hx⟩
 
 /-- Consider linear maps `ϕ m : E₁ (b m) → E₂ (b m)` depending `C^n` on `m`, over a base map
