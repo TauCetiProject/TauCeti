@@ -45,7 +45,7 @@ unconditional expansions throughout the closure of finite synthesis. The index s
 arbitrary, the coefficient space `E` carries no topology, and `F` need not be complete. -/
 theorem mem_closure_range_lsum_iff (T : ι → E →ₗ[𝕜] F)
     (hcoord : ∀ i, IsComplete (Set.range (T i)))
-    {K : ℝ} (hK : 0 ≤ K)
+    {K : ℝ}
     (htrunc : ∀ (s : Finset ι) (b : ι →₀ E),
       ‖∑ i ∈ s, T i (b i)‖ ≤ K * ‖Finsupp.lsum 𝕜 T b‖)
     {y : F} : y ∈ closure (Set.range (Finsupp.lsum 𝕜 T)) ↔
@@ -67,11 +67,12 @@ theorem mem_closure_range_lsum_iff (T : ι → E →ₗ[𝕜] F)
     exact hL b
   choose c hcT hc using hex
   let P (s : Finset ι) : R.rangeClosure →L[𝕜] F := ∑ i ∈ s, c i
-  have hP (s : Finset ι) : ‖P s‖ ≤ K := by
-    refine ContinuousLinearMap.opNorm_le_bound _ hK fun z ↦ ?_
+  have hP (s : Finset ι) : ‖P s‖ ≤ |K| := by
+    refine ContinuousLinearMap.opNorm_le_bound _ (abs_nonneg K) fun z ↦ ?_
     refine R.denseRange_toRangeClosure.induction_on z
       (isClosed_le (by fun_prop) (by fun_prop)) fun b ↦ ?_
-    simpa only [P, sum_apply, hc, R.norm_toRangeClosure] using htrunc s b
+    simpa only [P, sum_apply, hc, R.norm_toRangeClosure] using
+      (htrunc s b).trans (mul_le_mul_of_nonneg_right (le_abs_self K) (norm_nonneg _))
   have hlim (b : ι →₀ E) :
       Tendsto (fun s ↦ P s (R.toRangeClosure b)) atTop (𝓝 (R b)) := by
     apply tendsto_const_nhds.congr'

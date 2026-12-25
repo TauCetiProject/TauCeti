@@ -94,7 +94,7 @@ theorem mem_closure_range_compLp_toSpanSingleton_iff
     rw [hT, Lp.norm_toSpanSingleton_compLp, NNReal.coe_inv, coe_nnNorm,
       inv_mul_cancel_left₀ (norm_ne_zero_iff.2 hai)]
   simpa only [ContinuousLinearMap.coe_coe, hT] using
-    (LinearMap.mem_closure_range_lsum_iff (fun i ↦ (T i).toLinearMap) hcoord zero_le_one
+    (LinearMap.mem_closure_range_lsum_iff (fun i ↦ (T i).toLinearMap) hcoord (K := 1)
       (by simpa only [one_mul, ContinuousLinearMap.coe_coe] using htrunc) (y := F)).1 hF
 
 end ProbabilityTheory.iIndepFun

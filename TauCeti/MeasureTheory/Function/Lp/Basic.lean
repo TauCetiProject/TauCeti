@@ -501,14 +501,17 @@ theorem Lp.mem_closure_range_compLp_toSpanSingleton_of_hasSum {ι : Type*} {p : 
     [Fact (1 ≤ p)] {a : ι → Lp 𝕜 p μ} {x : ι → E} {F : Lp E p μ}
     (h : HasSum (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)) F) :
     F ∈ closure (Set.range (fun b : ι →₀ E ↦
-      b.sum fun i x ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (a i))) :=
-  Finsupp.mem_closure_range_lsum_of_hasSum (R := 𝕜) (fun i ↦
-    { toFun x := (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (a i)
-      map_add' x y := by
-        rw [ContinuousLinearMap.toSpanSingleton_add, ContinuousLinearMap.add_compLp]
-      map_smul' c x := by
-        rw [ContinuousLinearMap.toSpanSingleton_smul, ContinuousLinearMap.smul_compLp,
-          RingHom.id_apply] }) h
+      b.sum fun i x ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (a i))) := by
+  let T (i : ι) : E →L[𝕜] Lp E p μ :=
+    ((ContinuousLinearMap.lsmul 𝕜 𝕜).flip.compLpL₂ p μ).flip (a i)
+  have hT (i : ι) (v : E) :
+      T i v = (ContinuousLinearMap.toSpanSingleton 𝕜 v).compLp (a i) := by
+    dsimp only [T]
+    rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.compLpL₂_apply_apply,
+      ContinuousLinearMap.lsmul_flip_apply]
+  simpa only [Finsupp.coe_lsum, ContinuousLinearMap.coe_coe, Finsupp.sum, hT] using
+    Finsupp.mem_closure_range_lsum_of_hasSum (fun i ↦ (T i).toLinearMap)
+      (by simpa only [ContinuousLinearMap.coe_coe, hT] using h)
 
 end MeasureTheory
 
