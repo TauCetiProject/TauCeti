@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Infinitesimal
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Congruence
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.WeightedDiagram
-public import TauCeti.RingTheory.LaurentSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Exponential.Basic
@@ -28,8 +27,8 @@ Let `H` be the coordinate ring of an affine group `G` over `k`, with Lie algebra
 a commutative `k`-algebra. A connection with a pole of order `s` on the punctured disc over `R` is
 `d/dt + t ^ (-s) A` with `A` in `𝔤 ⊗ R⟦t⟧`. Its gauge transform by a point `g` of `G(R⟦t⟧)` is
 `d/dt + t ^ (-s) A'`, where `t ^ s d/dt + A'` is the gauge transform of `t ^ s d/dt + A`
-(`Derivation.relativeLaurentSeriesDerivation_pointGauge_single_smul_mapValue`). So the gauge action
-of positive loops can be studied on power series, for the derivation `D = t ^ s d/dt`.
+(`TauCeti.HopfAlgebra.relativeLaurentSeriesDerivation_pointGauge_single_smul_mapValue`). So the
+gauge action of positive loops can be studied on power series, for the derivation `D = t ^ s d/dt`.
 
 Let `f = A(0)` be the leading coefficient. If `s ≥ 1`, then `exp (t ^ n x)`, with `n ≥ 1` and `x`
 constant, fixes the coefficients of `A` below `t ^ n`. It adds `⁅x, f⁆` to the coefficient of
@@ -54,7 +53,8 @@ If `G` is of finite type over an algebraically closed field of characteristic ze
 nondegenerate Killing form, then all regular nilpotent elements of `𝔤` are conjugate under `G`.
 Hence every connection with a pole of order `s ≥ 1` and a regular nilpotent leading coefficient can
 be gauged by a positive loop into `f + 𝔟 ⊗ R⟦t⟧`, where `f` belongs to a principal triple and `𝔟` is
-the Borel subalgebra (`TauCeti.exists_pointGauge_sub_mem_borelSubalgebra_of_isCentralizerRegular`).
+the Borel subalgebra
+(`IsSl2Triple.exists_pointGauge_sub_mem_borelSubalgebra_of_isCentralizerRegular`).
 
 The statements about `sl₂` triples hold for all derivations `D` of `R⟦t⟧` over `k` with `D t` in
 `(t)`, for instance for the sum of `t ^ s d/dt` with `s ≥ 1` and a derivation of the coefficients.
@@ -68,10 +68,8 @@ The statements about `sl₂` triples hold for all derivations `D` of `R⟦t⟧` 
 * `IsSl2Triple.exists_mem_congruenceSubgroup_pointGauge_sub_mem_ker_ad_e`: reduction to the slice
   `f + ker (ad e)` of an `sl₂` triple.
 * `IsSl2Triple.exists_pointGauge_sub_mem_ker_ad_e_of_isCentralizerRegular` and
-  `TauCeti.exists_pointGauge_sub_mem_borelSubalgebra_of_isCentralizerRegular`: the case of an
+  `IsSl2Triple.exists_pointGauge_sub_mem_borelSubalgebra_of_isCentralizerRegular`: the case of an
   arbitrary regular nilpotent leading coefficient.
-* `Derivation.relativeLaurentSeriesDerivation_pointGauge_single_smul_mapValue`: the passage from
-  connections with a pole to power series.
 
 ## References
 
@@ -86,11 +84,6 @@ public section
 
 open WithConv PowerSeries TensorProduct LieAlgebra TauCeti TauCeti.HopfAlgebra TauCeti.Bialgebra
 
-open scoped LaurentSeries
-
--- The coefficientwise `k`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
-attribute [local instance 1100] HahnSeries.instAlgebra
-
 namespace Derivation
 
 section General
@@ -101,15 +94,9 @@ variable {k H R : Type*} [CommRing k] [CommRing H] [HopfAlgebra k H] [CommRing R
 local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k H)
 local notation "𝔏" => Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)
 
-/-- A derivation `D` of `R⟦X⟧` with `D X` in `(X)` maps every ideal `(X ^ n)` into itself. -/
-private theorem apply_mem_span_X_pow (hX : X ∣ D X) (n : ℕ) :
-    ∀ b ∈ Ideal.span {(X : R⟦X⟧) ^ n}, D b ∈ Ideal.span {(X : R⟦X⟧) ^ n} := by
-  simp only [Ideal.mem_span_singleton]
-  exact fun b ↦ D.X_pow_dvd_apply hX
-
 /-- One step of the successive approximation: if `A` agrees with `A₀` modulo `X`, and the image of
-`A - A₀` under `φ` is divisible by `X ^ n`, then the gauge transformation by some `exp (X ^ n • x)`
-makes it divisible by `X ^ (n + 1)`. -/
+`A - A₀` under `φ` is `X ^ n` times a value of `φ`, then after the gauge transformation by some
+point congruent to `1` modulo `X ^ n` it is `X ^ (n + 1)` times a value of `φ`. -/
 private theorem exists_pointGauge_sub_eq_pow_succ_smul [Algebra ℚ R] {Q : Type*} [AddCommGroup Q]
     [Module R⟦X⟧ Q] (φ : 𝔏 →ₗ[R⟦X⟧] Q) {u : R⟦X⟧} (hX : D X = X * u) {A₀ : 𝔏} {n : ℕ} (hn : n ≠ 0)
     (hφ : ∀ y : 𝔏, ∃ x y' : 𝔏,
@@ -128,7 +115,8 @@ private theorem exists_pointGauge_sub_eq_pow_succ_smul [Algebra ℚ R] {Q : Type
   obtain ⟨z, hz⟩ := (mem_congruenceTangent_span_singleton_iff X_pow_mul_injective).1
     (D.pointGauge_sub_sub_mem_congruenceTangent (J := Ideal.span {(X : R⟦X⟧) ^ (n + 1)})
       (by rwa [Ideal.span_singleton_mul_span_singleton, ← pow_add, ← two_mul])
-      (apply_mem_span_X_pow ⟨u, hX⟩ n) (apply_mem_span_X_pow ⟨u, hX⟩ (n + 1)) g.property hd
+      (fun _ ↦ D.apply_mem_span_X_pow ⟨u, hX⟩) (fun _ ↦ D.apply_mem_span_X_pow ⟨u, hX⟩)
+      g.property hd
       (fun h ↦ hle (Ideal.mem_span_singleton.2
         (X_pow_dvd_congruenceLoopExpEquiv_apply_sub hn _ h))) A)
   obtain ⟨w, hw⟩ := (mem_congruenceTangent_span_singleton_iff X_mul_injective).1 hA
@@ -144,15 +132,12 @@ private theorem exists_pointGauge_sub_eq_pow_succ_smul [Algebra ℚ R] {Q : Type
       rw [D.leibniz_pow, hX, nsmul_eq_mul, smul_eq_mul, ← mul_assoc (X ^ (n - 1)), ← pow_succ,
         Nat.sub_one_add_one hn, mul_left_comm]
     rw [tangentDeriv_smul, hDX, mul_smul, smul_add]
-  have e : D.pointGauge (g : WithConv (H →ₐ[k] R⟦X⟧)) A - A₀ = (A - A₀) + (X : R⟦X⟧) ^ n •
-      (⁅x, A₀⁆ - D.tangentDeriv x - (n * u) • x + (X : R⟦X⟧) • (z + ⁅x, w⁆)) := by
-    rw [hlie, hderiv, pow_succ, mul_smul, eq_sub_iff_add_eq] at hz
-    rw [← sub_add_sub_cancel _ A, ← hz]
-    simp only [smul_add, smul_sub]
-    abel
+  rw [hlie, hderiv] at hz
+  replace hz := congrArg φ hz
+  replace hx := congrArg ((X : R⟦X⟧) ^ n • ·) hx
   refine ⟨y' + (z + ⁅x, w⁆), ?_⟩
-  rw [e, map_add, hy, φ.map_smul, ← smul_add, ← map_add, ← add_assoc, ← add_sub_assoc,
-    ← add_sub_assoc, map_add, hx, φ.map_smul, ← smul_add, ← map_add, smul_smul, ← pow_succ]
+  simp only [map_add, map_sub, φ.map_smul, smul_add, smul_sub, smul_smul, pow_succ] at hx hy hz ⊢
+  linear_combination (norm := abel) hy + hx - hz
 
 /-- The gauge action is continuous: if the points `p n` converge to `g`, and the images under `φ` of
 the gauge transforms of `A` by `p n` converge to `φ A₀`, then the gauge transform of `A` by `g` has
@@ -167,7 +152,7 @@ private theorem map_pointGauge_eq_of_forall_mul_inv_mem {Q : Type*} [AddCommGrou
   refine sub_eq_zero.1 (IsHausdorff.haus ‹_› _ fun n ↦ ?_)
   obtain ⟨y, hy⟩ := hp n
   obtain ⟨z, hz⟩ := (mem_congruenceTangent_span_singleton_iff X_pow_mul_injective).1
-    (D.pointGauge_sub_mem_congruenceTangent (apply_mem_span_X_pow hX n) (hg n)
+    (D.pointGauge_sub_mem_congruenceTangent (fun _ ↦ D.apply_mem_span_X_pow hX) (hg n)
       (D.pointGauge (p n) A))
   rw [← D.pointGauge_mul, inv_mul_cancel_right] at hz
   rw [SModEq.zero, Ideal.span_singleton_pow, ← map_sub,
@@ -179,7 +164,8 @@ private theorem map_pointGauge_eq_of_forall_mul_inv_mem {Q : Type*} [AddCommGrou
 /-- **Successive approximation by gauge transformations.** Let `D` be a derivation of `R⟦X⟧` with
 `D X = X * u`. Let `φ` be an `R⟦X⟧`-linear map from the tangent vectors to an `X`-adically separated
 module. Suppose that for every `n ≥ 1` and every tangent vector `y` there is an `x` such that
-`φ (y + ⁅x, A₀⁆ - x′ - n u x)` is divisible by `X`, where `x′` is the derivative of `x` along `D`.
+`φ (y + ⁅x, A₀⁆ - x′ - n u x)` is `X` times the image under `φ` of some tangent vector, where `x′`
+is the derivative of `x` along `D`.
 If `A` agrees with `A₀` modulo `X`, then some `g` in the congruence subgroup `K_1` carries `D + A`
 to a connection whose form has the same image under `φ` as `A₀`. -/
 theorem exists_mem_congruenceSubgroup_map_pointGauge_eq [Algebra ℚ R] {Q : Type*}
@@ -189,7 +175,8 @@ theorem exists_mem_congruenceSubgroup_map_pointGauge_eq [Algebra ℚ R] {Q : Typ
       φ (y + ⁅x, A₀⁆ - D.tangentDeriv x - (n * u) • x) = (X : R⟦X⟧) • φ y') {A : 𝔏}
     (hA : A - A₀ ∈ congruenceTangent k H (Ideal.span {(X : R⟦X⟧)})) :
     ∃ g ∈ congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧)}), φ (D.pointGauge g A) = φ A₀ := by
-  have hD1 := pow_one (X : R⟦X⟧) ▸ apply_mem_span_X_pow ⟨u, hX⟩ 1
+  have hD1 (b : R⟦X⟧) (hb : b ∈ Ideal.span {(X : R⟦X⟧)}) : D b ∈ Ideal.span {(X : R⟦X⟧)} := by
+    simpa using D.apply_mem_span_X_pow ⟨u, hX⟩ (n := 1) (by simpa using hb)
   let P (n : ℕ) (p : WithConv (H →ₐ[k] R⟦X⟧)) : Prop :=
     p ∈ congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧)}) ∧
       ∃ y, φ (D.pointGauge p A - A₀) = (X : R⟦X⟧) ^ (n + 1) • φ y
@@ -304,9 +291,7 @@ end General
 
 section Field
 
-universe u
-
-variable {k H : Type u} {R : Type*} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
+variable {k H R : Type*} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
   [CommRing R] [Algebra k R] {D : Derivation k R⟦X⟧ R⟦X⟧}
 
 local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k H)
@@ -329,14 +314,26 @@ theorem _root_.IsSl2Triple.exists_mem_congruenceSubgroup_pointGauge_sub_mem_ker_
   obtain ⟨x, hx⟩ := t.exists_add_lie_sub_sub_mem_ker_ad_e D (n * u) y
   exact ⟨x, 0, by rwa [smul_zero, sub_zero]⟩
 
+end Field
+
+section IsAlgClosed
+
+universe u
+
+-- The conjugacy of regular nilpotent elements is stated for `k` and `H` in the same universe.
+variable {k H : Type u} {R : Type*} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
+  [CommRing R] [Algebra k R] {D : Derivation k R⟦X⟧ R⟦X⟧}
+
+local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k H)
+local notation "𝔏" => Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)
+
 variable [IsAlgClosed k] [Algebra.FiniteType k H]
   [IsKilling k (Module.Dual k (Bialgebra.CotangentSpace k H))]
 
 /-- **Regular nilpotent leading coefficients.** Let the Lie algebra of `G` have nondegenerate
 Killing form over an algebraically closed field of characteristic zero, and let `(h, e, f)` be an
 `sl₂` triple with `f` regular. If the leading coefficient `x` of `A` is regular nilpotent, then some
-positive loop `g` carries `D + A` into `D + f + ker (ad e) ⊗ R⟦X⟧`. The loop is the product of a
-point of `K_1` and a constant loop that conjugates `x` to `f`. -/
+positive loop `g` carries `D + A` into `D + f + ker (ad e) ⊗ R⟦X⟧`. -/
 theorem _root_.IsSl2Triple.exists_pointGauge_sub_mem_ker_ad_e_of_isCentralizerRegular
     {h e f : 𝔤} (t : IsSl2Triple h e f) (hf : IsCentralizerRegular k f)
     (hX : X ∣ D X) {x : 𝔤} (hx : IsNilpotent (ad k 𝔤 x))
@@ -371,8 +368,8 @@ have nondegenerate Killing form over an algebraically closed field of characteri
 `(2ρ^∨, e, f)` be a principal `sl₂` triple for a Cartan subalgebra `𝔥` and a base `b`. If the
 leading coefficient `x` of `A` is regular nilpotent, then some positive loop `g` carries `D + A`
 into `D + f + 𝔟 ⊗ R⟦X⟧`, where `𝔟` is the Borel subalgebra of `b`. -/
-theorem _root_.TauCeti.exists_pointGauge_sub_mem_borelSubalgebra_of_isCentralizerRegular
-    {𝔥 : LieSubalgebra k 𝔤} [𝔥.IsCartanSubalgebra] (b : (IsKilling.rootSystem 𝔥).Base) {e f : 𝔤}
+theorem _root_.IsSl2Triple.exists_pointGauge_sub_mem_borelSubalgebra_of_isCentralizerRegular
+    {𝔥 : LieSubalgebra k 𝔤} [𝔥.IsCartanSubalgebra] {b : (IsKilling.rootSystem 𝔥).Base} {e f : 𝔤}
     (t : IsSl2Triple ((twoWeylVector (IsKilling.rootSystem 𝔥).flip b.flip : 𝔥) : 𝔤) e f)
     (hX : X ∣ D X) {x : 𝔤} (hx : IsNilpotent (ad k 𝔤 x))
     (hxr : IsCentralizerRegular k x) {A : 𝔏}
@@ -385,36 +382,6 @@ theorem _root_.TauCeti.exists_pointGauge_sub_mem_borelSubalgebra_of_isCentralize
   refine ⟨g, Submodule.baseChange_mono _ (t.ker_ad_e_le_layer_zero.trans ?_) hg⟩
   exact (ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra b).le
 
-end Field
-
-section Punctured
-
-variable {k H R : Type*} [CommRing k] [CommRing H] [HopfAlgebra k H] [CommRing R] [Algebra k R]
-
-/-- **Connections with a pole.** Let `g` be a positive loop, and let `A` be a tangent vector with
-power series coefficients. On the punctured disc, the gauge transform by `g` of
-`d/dX + X ^ (-s) A` is `d/dX + X ^ (-s) A'`, where `A'` is the gauge transform of `A` by `g` for the
-derivation `X ^ s d/dX` of `R⟦X⟧`. -/
-theorem relativeLaurentSeriesDerivation_pointGauge_single_smul_mapValue (s : ℕ)
-    (g : WithConv (H →ₐ[k] R⟦X⟧)) (A : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
-    (relativeLaurentSeriesDerivation k R).pointGauge
-        (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g)
-        (HahnSeries.single (-s : ℤ) (1 : R) • mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A) =
-      HahnSeries.single (-s : ℤ) (1 : R) • mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
-        (((X : R⟦X⟧) ^ s • d⁄dX.restrictScalars k :
-          Derivation k R⟦X⟧ R⟦X⟧).pointGauge g A) := by
-  let ι : R⟦X⟧ →ₐ[k] R⸨X⸩ := HahnSeries.ofPowerSeriesAlg ℤ k
-  let D := relativeLaurentSeriesDerivation k R
-  have hu : HahnSeries.single (-s : ℤ) (1 : R) * ι ((X : R⟦X⟧) ^ s) = 1 := by
-    simp [ι, HahnSeries.ofPowerSeries_X_pow]
-  have hD : D = HahnSeries.single (-s : ℤ) (1 : R) • (ι ((X : R⟦X⟧) ^ s) • D) := by
-    rw [smul_smul, hu, one_smul]
-  rw [mapValue_pointGauge _ ι (ι ((X : R⟦X⟧) ^ s) • D) (fun b ↦ ?_), ← pointGauge_smul_smul, ← hD]
-  rw [_root_.smul_apply, _root_.smul_apply, smul_eq_mul, smul_eq_mul, map_mul,
-    relativeLaurentSeriesDerivation_ofPowerSeriesAlg]
-  -- Both sides are `ι (X ^ s) * ι (d/dX b)`; restriction of scalars does not change `d⁄dX`.
-  rfl
-
-end Punctured
+end IsAlgClosed
 
 end Derivation
