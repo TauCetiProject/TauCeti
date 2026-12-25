@@ -163,12 +163,11 @@ private theorem infinitePi_forestWalk_forestLadderTime_and_eq [IsProbabilityMeas
   exact (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) 0).measure_preimage
     (measurableSet_singleton (i + j + 1)).nullMeasurableSet
 
-/-- The probabilities of a first passage at `-i` at the times `n` add up to `1` if the walk almost
-surely reaches `-i`. -/
-private theorem tsum_infinitePi_firstPassage [IsProbabilityMeasure ν] {i : ℕ}
-    (h : ∀ᵐ x ∂infinitePi (fun _ : ℕ ↦ ν), ∃ n, forestWalk x n = -i) :
+/-- The probabilities of a first passage at `-i` at the times `n` add up to the probability that
+the walk reaches `-i`. -/
+private theorem tsum_infinitePi_firstPassage (i : ℕ) :
     ∑' n, infinitePi (fun _ : ℕ ↦ ν) {x | (∀ m < n, -(i : ℤ) < forestWalk x m) ∧
-      forestWalk x n = -i} = 1 := by
+      forestWalk x n = -i} = infinitePi (fun _ : ℕ ↦ ν) {x | ∃ n, forestWalk x n = -i} := by
   simp only [← hittingAfter_forestWalk_eq_natCast_iff_forestWalk]
   have hm (n : ℕ) : MeasurableSet {x : ℕ → ℕ |
       Function.hittingAfter (forestWalk x) {-(i : ℤ)} 0 = n} := by
@@ -178,19 +177,21 @@ private theorem tsum_infinitePi_firstPassage [IsProbabilityMeasure ν] {i : ℕ}
       Function.hittingAfter (forestWalk x) {-(i : ℤ)} 0 = n}) := fun m n hmn ↦
     Set.disjoint_left.2 fun _ hx hx' ↦ hmn (WithTop.coe_injective (hx.symm.trans hx'))
   rw [← measure_iUnion hdisj hm]
-  refine (ae_iff_prob_eq_one (measurableSet_setOfPred.1 (.iUnion hm))).1 ?_
-  filter_upwards [h] with x ⟨n, hn⟩
+  congr 1
+  ext x
+  simp only [Set.mem_iUnion, Set.mem_ofPred_eq]
+  refine ⟨fun ⟨n, hn⟩ ↦ ⟨n, (hittingAfter_forestWalk_eq_natCast_iff_forestWalk.1 hn).2⟩,
+    fun ⟨n, hn⟩ ↦ ?_⟩
   have htop : Function.hittingAfter (forestWalk x) {-(i : ℤ)} 0 ≠ ⊤ := fun h ↦
     Function.hittingAfter_eq_top_iff.1 h n n.zero_le hn
-  exact Set.mem_iUnion.2 ((WithTop.ne_top_iff_exists.1 htop).imp fun _ ↦ Eq.symm)
+  exact (WithTop.ne_top_iff_exists.1 htop).imp fun _ ↦ Eq.symm
 
-/-- **The law of the first weak record.** For an offspring law `ν` of mean at most `1`, the walk
-with steps `x i - 1` has a first weak record, and has it at height `j`, with probability
-`ν {k | j < k}`. -/
-theorem infinitePi_forestWalk_forestLadderTime_eq [IsProbabilityMeasure ν]
-    (hmean : ν.offspringMean ≤ 1) (j : ℕ) :
+/-- The probability that the first weak record is at height `j`, split according to the level `-i`
+of the walk just before the record. -/
+private theorem infinitePi_forestWalk_forestLadderTime_eq_tsum [IsProbabilityMeasure ν] (j : ℕ) :
     infinitePi (fun _ : ℕ ↦ ν) {x | forestLadderTime x ≠ 0 ∧
-      forestWalk x (forestLadderTime x) = j} = ν (Set.Ioi j) := by
+      forestWalk x (forestLadderTime x) = j} =
+      ∑' i : ℕ, infinitePi (fun _ : ℕ ↦ ν) {x | ∃ n, forestWalk x n = -i} * ν {i + j + 1} := by
   -- Split according to the last time `n` before the record and the level `-i` of the walk there.
   let E (p : ℕ × ℕ) : Set (ℕ → ℕ) := {x | forestLadderTime x = p.2 + 1 ∧
     forestWalk x (p.2 + 1) = j ∧ forestWalk x p.2 = -(p.1 : ℤ)}
@@ -213,26 +214,46 @@ theorem infinitePi_forestWalk_forestLadderTime_eq [IsProbabilityMeasure ν]
     have h1 := hp.2.2.symm.trans (h2 ▸ hq.2.2)
     exact Prod.ext (by lia) h2
   have hEm (p : ℕ × ℕ) : MeasurableSet (E p) := measurableSet_setOfPred.2 (by fun_prop)
-  -- The walk reaches `-i`, unless `ν = δ₁`; then `ν {i + j + 1} = 0` if `0 < i`.
-  have hpass (i : ℕ) : ∑' n, infinitePi (fun _ : ℕ ↦ ν) (E (i, n)) = ν {i + j + 1} := by
-    simp only [E, infinitePi_forestWalk_forestLadderTime_and_eq, ENNReal.tsum_mul_right]
-    by_cases hi : i = 0 ∨ ν {1} ≠ 1
-    · rw [tsum_infinitePi_firstPassage, one_mul]
-      rcases hi with rfl | hν
-      · exact ae_of_all _ fun x ↦ ⟨0, by simp⟩
-      · exact ae_exists_forestWalk_eq_neg hmean hν i
-    · push Not at hi
-      have h0 : ν {i + j + 1} = 0 := measure_mono_null (by simp [hi.1])
-        ((prob_compl_eq_zero_iff (measurableSet_singleton 1)).2 hi.2)
-      rw [h0, mul_zero]
+  rw [hE, measure_iUnion hdisj hEm,
+    tsum_prod (f := fun i n ↦ infinitePi (fun _ : ℕ ↦ ν) (E (i, n)))]
+  simp only [E, infinitePi_forestWalk_forestLadderTime_and_eq, ENNReal.tsum_mul_right,
+    tsum_infinitePi_firstPassage]
+
+private theorem measure_Ioi_eq_tsum (j : ℕ) : ν (Set.Ioi j) = ∑' i : ℕ, ν {i + j + 1} := by
   have hIoi : Set.Ioi j = ⋃ i : ℕ, {i + j + 1} := by
     ext k
     simp only [Set.mem_Ioi, Set.mem_iUnion, Set.mem_singleton_iff]
     exact ⟨fun h ↦ ⟨k - j - 1, by lia⟩, fun ⟨i, hi⟩ ↦ by lia⟩
-  rw [hE, measure_iUnion hdisj hEm, hIoi,
-    tsum_prod (f := fun i n ↦ infinitePi (fun _ : ℕ ↦ ν) (E (i, n))),
-    measure_iUnion (fun a b hab ↦ by simpa using hab) fun i ↦ measurableSet_singleton _]
-  exact tsum_congr hpass
+  rw [hIoi, measure_iUnion (fun a b hab ↦ by simpa using hab) fun i ↦ measurableSet_singleton _]
+
+/-- For every offspring mean, the first weak record exists and is at height `j` with probability at
+most `ν {k | j < k}`. -/
+private theorem infinitePi_forestWalk_forestLadderTime_le [IsProbabilityMeasure ν] (j : ℕ) :
+    infinitePi (fun _ : ℕ ↦ ν) {x | forestLadderTime x ≠ 0 ∧
+      forestWalk x (forestLadderTime x) = j} ≤ ν (Set.Ioi j) := by
+  rw [infinitePi_forestWalk_forestLadderTime_eq_tsum, measure_Ioi_eq_tsum]
+  exact tsum_le_tsum fun i ↦ mul_le_of_le_one_left' prob_le_one
+
+/-- **The law of the first weak record.** For an offspring law `ν` of mean at most `1`, the walk
+with steps `x i - 1` has a first weak record, and has it at height `j`, with probability
+`ν {k | j < k}`. -/
+theorem infinitePi_forestWalk_forestLadderTime_eq [IsProbabilityMeasure ν]
+    (hmean : ν.offspringMean ≤ 1) (j : ℕ) :
+    infinitePi (fun _ : ℕ ↦ ν) {x | forestLadderTime x ≠ 0 ∧
+      forestWalk x (forestLadderTime x) = j} = ν (Set.Ioi j) := by
+  rw [infinitePi_forestWalk_forestLadderTime_eq_tsum, measure_Ioi_eq_tsum]
+  refine tsum_congr fun i ↦ ?_
+  -- The walk reaches `-i`, unless `ν = δ₁`; then `ν {i + j + 1} = 0` if `0 < i`.
+  by_cases hi : i = 0 ∨ ν {1} ≠ 1
+  · have hae : ∀ᵐ x ∂infinitePi (fun _ : ℕ ↦ ν), ∃ n, forestWalk x n = -i := by
+      rcases hi with rfl | hν
+      · exact ae_of_all _ fun x ↦ ⟨0, by simp⟩
+      · exact ae_exists_forestWalk_eq_neg hmean hν i
+    rw [(ae_iff_prob_eq_one (by fun_prop)).1 hae, one_mul]
+  · push Not at hi
+    have h0 : ν {i + j + 1} = 0 := measure_mono_null (by simp [hi.1])
+      ((prob_compl_eq_zero_iff (measurableSet_singleton 1)).2 hi.2)
+    rw [h0, mul_zero]
 
 /-- For an offspring law of mean at most `1`, the walk has a weak record at some positive time with
 probability the offspring mean. In particular it almost surely has one if the law is critical. -/
@@ -249,24 +270,26 @@ theorem infinitePi_forestLadderTime_ne_zero [IsProbabilityMeasure ν] (hmean : �
   simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff]
   exact and_congr_right' (by lia)
 
-/-- The mean height of the first weak record, counted as `0` if there is none, is
-`E[k (k - 1) / 2]`, for an offspring law of mean at most `1`. -/
-theorem lintegral_toNat_forestWalk_forestLadderTime [IsProbabilityMeasure ν]
-    (hmean : ν.offspringMean ≤ 1) :
-    ∫⁻ x, (forestWalk x (forestLadderTime x)).toNat ∂infinitePi (fun _ : ℕ ↦ ν) =
-      ∫⁻ k, (k.choose 2 : ℝ≥0∞) ∂ν := by
+private theorem lintegral_choose_two_eq_tsum :
+    ∫⁻ k, (k.choose 2 : ℝ≥0∞) ∂ν = ∑' j : ℕ, (j : ℝ≥0∞) * ν (Set.Ioi j) := by
   have hchoose (k : ℕ) : (k.choose 2 : ℝ≥0∞) = ∑ j ∈ range k, (j : ℝ≥0∞) := by
     rw [← Nat.cast_sum, sum_range_id, Nat.choose_two_right]
   have h := measurable_id.aemeasurable.lintegral_sum_range_eq_tsum (μ := ν) fun j ↦ (j : ℝ≥0∞)
   simp only [id_eq] at h
   simp only [hchoose]
-  rw [h, ← lintegral_map (f := fun j : ℕ ↦ (j : ℝ≥0∞)) (by fun_prop)
+  exact h
+
+private theorem lintegral_toNat_forestWalk_forestLadderTime_eq_tsum :
+    ∫⁻ x, (forestWalk x (forestLadderTime x)).toNat ∂infinitePi (fun _ : ℕ ↦ ν) =
+      ∑' j : ℕ, (j : ℝ≥0∞) * infinitePi (fun _ : ℕ ↦ ν) {x | forestLadderTime x ≠ 0 ∧
+        forestWalk x (forestLadderTime x) = j} := by
+  rw [← lintegral_map (f := fun j : ℕ ↦ (j : ℝ≥0∞)) (by fun_prop)
     measurable_toNat_forestWalk_forestLadderTime, lintegral_countable']
   refine tsum_congr fun j ↦ ?_
   rw [Measure.map_apply measurable_toNat_forestWalk_forestLadderTime (measurableSet_singleton j)]
   rcases j.eq_zero_or_pos with rfl | hj
   · simp
-  refine congrArg _ ((congrArg _ ?_).trans (infinitePi_forestWalk_forestLadderTime_eq hmean j))
+  refine congrArg _ (congrArg _ ?_)
   ext x
   have := forestWalk_forestLadderTime_nonneg x
   simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff]
@@ -274,19 +297,30 @@ theorem lintegral_toNat_forestWalk_forestLadderTime [IsProbabilityMeasure ν]
   rw [h0, forestWalk_zero] at hx
   lia
 
+/-- The mean height of the first weak record, counted as `0` if there is none, is
+`E[k (k - 1) / 2]`, for an offspring law of mean at most `1`. -/
+theorem lintegral_toNat_forestWalk_forestLadderTime [IsProbabilityMeasure ν]
+    (hmean : ν.offspringMean ≤ 1) :
+    ∫⁻ x, (forestWalk x (forestLadderTime x)).toNat ∂infinitePi (fun _ : ℕ ↦ ν) =
+      ∫⁻ k, (k.choose 2 : ℝ≥0∞) ∂ν := by
+  rw [lintegral_toNat_forestWalk_forestLadderTime_eq_tsum, lintegral_choose_two_eq_tsum]
+  simp only [infinitePi_forestWalk_forestLadderTime_eq hmean]
+
+private theorem ofReal_forestWalk_forestLadderTime (x : ℕ → ℕ) :
+    ENNReal.ofReal (forestWalk x (forestLadderTime x)) =
+      ((forestWalk x (forestLadderTime x)).toNat : ℝ≥0∞) := by
+  obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (forestWalk_forestLadderTime_nonneg x)
+  simp [hn]
+
 /-- The extended mean ladder height of a critical walk is half the extended offspring variance. -/
 private theorem two_mul_lintegral_ofReal_forestWalk [IsProbabilityMeasure ν]
     (hcrit : ν.offspringMean = 1) :
     2 * ∫⁻ x, ENNReal.ofReal (forestWalk x (forestLadderTime x)) ∂infinitePi (fun _ : ℕ ↦ ν) =
       eVar[fun k : ℕ ↦ (k : ℝ); ν] := by
-  have hcast (x : ℕ → ℕ) : ENNReal.ofReal (forestWalk x (forestLadderTime x)) =
-      ((forestWalk x (forestLadderTime x)).toNat : ℝ≥0∞) := by
-    obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (forestWalk_forestLadderTime_nonneg x)
-    simp [hn]
   have hdesc (k : ℕ) : (k.descFactorial 2 : ℝ≥0∞) = 2 * k.choose 2 := by
     rw [Nat.descFactorial_eq_factorial_mul_choose]
     simp
-  simp only [hcast]
+  simp only [ofReal_forestWalk_forestLadderTime]
   rw [lintegral_toNat_forestWalk_forestLadderTime hcrit.le,
     TauCeti.Probability.evariance_eq_lintegral_descFactorial_two_of_offspringMean_eq_one hcrit]
   simp only [hdesc]
@@ -308,9 +342,9 @@ theorem integral_forestWalk_forestLadderTime [IsProbabilityMeasure ν]
     ← two_mul_lintegral_ofReal_forestWalk hcrit, ENNReal.toReal_mul]
   simp
 
-/-- The ladder height of a critical walk of finite offspring variance is integrable. -/
-theorem integrable_forestWalk_forestLadderTime (hcrit : ν.offspringMean = 1)
-    (hL2 : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
+/-- The height of the first weak record, counted as `0` if there is none, is integrable if the
+offspring law has a finite second moment. -/
+theorem integrable_forestWalk_forestLadderTime (hL2 : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
     Integrable (fun x ↦ (forestWalk x (forestLadderTime x) : ℝ)) (infinitePi fun _ : ℕ ↦ ν) := by
   by_cases hν : IsProbabilityMeasure ν
   swap
@@ -319,9 +353,14 @@ theorem integrable_forestWalk_forestLadderTime (hcrit : ν.offspringMean = 1)
   refine ⟨measurable_intCast_forestWalk_forestLadderTime.aestronglyMeasurable, ?_⟩
   rw [hasFiniteIntegral_iff_ofReal
     (ae_of_all _ fun x ↦ Int.cast_nonneg (forestWalk_forestLadderTime_nonneg x))]
-  refine lt_of_le_of_lt ?_ hL2.evariance_lt_top
-  rw [← two_mul_lintegral_ofReal_forestWalk hcrit]
-  exact le_mul_of_one_le_left' one_le_two
+  simp only [ofReal_forestWalk_forestLadderTime]
+  rw [lintegral_toNat_forestWalk_forestLadderTime_eq_tsum]
+  refine (tsum_le_tsum fun j ↦
+    mul_le_mul_right (infinitePi_forestWalk_forestLadderTime_le j) _).trans_lt ?_
+  rw [← lintegral_choose_two_eq_tsum]
+  refine (lintegral_mono fun k ↦ ?_).trans_lt hL2.integrable_sq.lintegral_lt_top
+  rw [← ENNReal.ofReal_natCast]
+  exact ENNReal.ofReal_le_ofReal (mod_cast Nat.choose_le_pow k 2)
 
 /-! ### Regeneration at the first weak record -/
 
@@ -482,7 +521,7 @@ theorem ae_tendsto_partialSups_div_weakRecordCount (hcrit : ν.offspringMean = 1
       (μ := fun _ : ℕ ↦ ν) fun h ↦ hν (h 0)]
   have hiid := (isIndependentIdenticallyDistributed_forestWalk_forestLadderTime hcrit.ge).comp
     (measurable_of_countable fun z : ℤ ↦ (z : ℝ))
-  have hlln := strong_law_ae_real _ (integrable_forestWalk_forestLadderTime hcrit hL2)
+  have hlln := strong_law_ae_real _ (integrable_forestWalk_forestLadderTime hL2)
     (fun i j hij ↦ hiid.indepFun hij) fun i ↦ hiid.identDistrib i 0
   filter_upwards [hlln, ae_forall_forestLadderTime_iterate_ne_zero hcrit.ge] with x hx hrec
   have hmean := integral_forestWalk_forestLadderTime hcrit
