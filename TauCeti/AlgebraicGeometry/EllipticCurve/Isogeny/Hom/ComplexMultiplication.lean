@@ -74,8 +74,9 @@ ordinary curve has geometric complex multiplication through its Frobenius endomo
   multiplication over every field.
 * `WeierstrassCurve.pullbackDifferential_gaussianIntCMAction_invariantDifferential`: the Gaussian
   integer `a + bi` pulls the invariant differential `ω` back to `(a + bi) ω`.
-* `WeierstrassCurve.differentialScalar_gaussianIntCMAction_sqrtd`: the Gaussian integer `i` acts on
-  the invariant differential with scalar `i`.
+* `WeierstrassCurve.differentialScalar_gaussianIntCMAction`: the Gaussian integer `a + bi` acts on
+  the invariant differential with scalar `a + bi`, and its special case
+  `WeierstrassCurve.differentialScalar_gaussianIntCMAction_sqrtd` for the Gaussian integer `i`.
 * `WeierstrassCurve.not_isAddCyclic_hom_of_a₆_eq_zero`: over a field containing a square root of
   `-1`, the endomorphisms of `y² = x³ + a₄x` do not form a cyclic group, since `ℤ√d` is never
   additively cyclic (`Zsqrtd.not_isAddCyclic`).
@@ -376,14 +377,19 @@ theorem pullbackDifferential_gaussianIntCMAction_invariantDifferential (ha₆ : 
     pullbackDifferential_sqrtNegOneHom_invariantDifferential]
   simp [add_smul, mul_smul, Int.cast_smul_eq_zsmul]
 
+/-- **The Gaussian integer `a + bi` acts on the invariant differential with scalar `a + bi`**:
+the endomorphism `z` of `y² = x³ + a₄x` has differential scalar `z.re + z.im * i`. -/
+theorem differentialScalar_gaussianIntCMAction (ha₆ : W.a₆ = 0) {i : K} (hi : i ^ 2 = -1)
+    (z : GaussianInt) :
+    (W.gaussianIntCMAction ha₆ i hi z).differentialScalar = (z.re : K) + z.im * i :=
+  (Hom.differentialScalar_eq_of_pullbackDifferential_eq_smul
+    (W.pullbackDifferential_gaussianIntCMAction_invariantDifferential ha₆ hi z)).symm
+
 /-- **The Gaussian integer `i` acts on the invariant differential by `i`**: the endomorphism
 `(x, y) ↦ (-x, iy)` of `y² = x³ + a₄x` has differential scalar `i`. -/
 theorem differentialScalar_gaussianIntCMAction_sqrtd (ha₆ : W.a₆ = 0) {i : K} (hi : i ^ 2 = -1) :
     (W.gaussianIntCMAction ha₆ i hi Zsqrtd.sqrtd).differentialScalar = i := by
-  have h : (W.gaussianIntCMAction ha₆ i hi Zsqrtd.sqrtd).pullbackDifferential
-      (Affine.invariantDifferential W) = i • Affine.invariantDifferential W := by
-    simpa using W.pullbackDifferential_gaussianIntCMAction_invariantDifferential ha₆ hi Zsqrtd.sqrtd
-  exact (Hom.differentialScalar_eq_of_pullbackDifferential_eq_smul h).symm
+  simpa using W.differentialScalar_gaussianIntCMAction ha₆ hi Zsqrtd.sqrtd
 
 /-- **The curve `y² = x³ + a₄x` has geometric complex multiplication**, over every field `K`
 (Silverman III.10.1): the action of the Gaussian integers is defined over a separable closure of
