@@ -54,7 +54,6 @@ exactly when its valuation is strictly less than `1`; consequently a pair of ele
 * `Valuation.integers_self_iff`: a ring is the ring of integers of a valuation on it iff the
   valuation is at most `1` everywhere.
 * `Valuation.units_smul_integer`: a unit of valuation one maps the ring of integers onto itself.
-* `Valuation.integer.natCast_ne_zero`: a natural number nonzero in `R` is nonzero in `v.integer`.
 * `Valuation.map_eq_one_of_dvd`: for `v` at most `1` everywhere, a divisor of an element of
   valuation `1` has valuation `1`.
 * `Valuation.map_apply_le_of_mem_span_comap_integer`: a valuation bound on the values of a
@@ -167,10 +166,6 @@ theorem units_smul_integer {u : Rˣ} (hu : v u = 1) : u • (v.integer : Set R) 
   ext y
   rw [Set.mem_smul_set_iff_inv_smul_mem]
   simp [Units.smul_def, Valuation.mem_integer_iff, hu]
-
-/-- A natural number that is nonzero in `R` is nonzero in the integers of `v`. -/
-theorem integer.natCast_ne_zero {n : ℕ} (hn : (n : R) ≠ 0) : (n : v.integer) ≠ 0 :=
-  fun h ↦ hn (by simpa using congrArg (fun x : v.integer ↦ (x : R)) h)
 
 /-- **Divisors of a valuation unit.** Let `v` be at most `1` everywhere on `R`. If `a` divides `y`
 and `v y = 1`, then `v a = 1`. -/

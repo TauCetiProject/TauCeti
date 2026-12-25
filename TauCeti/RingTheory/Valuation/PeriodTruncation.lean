@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Valuation.Integers
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.Valuation.Basic
-import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # Fontaine's filtered truncation of a valuation ring
@@ -169,7 +168,7 @@ theorem periodIdeal_ne_bot [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p
     exact pow_lt_pow_right_of_lt_one₀ (valuation_natCast_pos hp0) hp1
       ((Nat.lt_succ_self r).trans_le (Nat.le_mul_of_pos_right _ (by have := hp.out.two_le; omega)))
   rw [Ne, Submodule.eq_bot_iff]
-  exact fun h => pow_ne_zero (r + 1) (integer.natCast_ne_zero hp0) (h _ hmem)
+  exact fun h => pow_ne_zero (r + 1) (by simpa [← ZeroMemClass.coe_eq_zero] using hp0) (h _ hmem)
 
 /-- The truncated ring has characteristic `p`. -/
 theorem charP_periodTruncation [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
@@ -292,7 +291,7 @@ theorem frobLift_spec [Fact p.Prime] {i : ℕ} {x : v.integer}
 theorem frobLift_eq [Fact p.Prime] (hp0 : (p : E) ≠ 0) {i : ℕ} {x y : v.integer}
     (hx : x ∈ v.periodFiltrationIdeal p i) (hy : (-(p : v.integer)) ^ i * y = x ^ p) :
     frobLift p i x = y :=
-  mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (integer.natCast_ne_zero hp0)))
+  mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (by simpa [← ZeroMemClass.coe_eq_zero] using hp0)))
     ((frobLift_spec hx).trans hy.symm)
 
 /-- The divided Frobenius is additive modulo `p`: the cross terms of `(x + y) ^ p` are divisible
@@ -311,7 +310,8 @@ private lemma frobLift_add_sub_mem [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v
     rw [mul_sub, mul_sub, frobLift_spec (add_mem hx hy), frobLift_spec hx, frobLift_spec hy,
       add_pow_prime_eq' (Fact.out : p.Prime), hs]
     ring
-  rw [mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (integer.natCast_ne_zero hp0))) key]
+  rw [mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2
+    (by simpa [← ZeroMemClass.coe_eq_zero] using hp0))) key]
   exact Ideal.mul_mem_right _ _ (natCast_mem_periodIdeal hp0 hp1 hr)
 
 /-- Changing the representative by an element of the period ideal changes `x ^ p / (-p) ^ i` by
