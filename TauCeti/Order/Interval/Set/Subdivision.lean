@@ -27,6 +27,8 @@ even when the sequence `τ` is not monotone.
 
 * `TauCeti.exists_lt_mem_Ioc_of_mem_Ioc`: a point between the first and last entries of a
   finite sequence lies in a successive half-open cell.
+* `MonotoneOn.notMem_Ioc_of_mem_Ioc_of_ne`, `MonotoneOn.injOn_prodMk_succ`: distinct cells of a
+  monotone sequence are disjoint, and a nonempty cell determines its index;
 * `TauCeti.exists_Icc_subset_Icc_castSucc_succ`: an interval meeting no point of the family in
   its interior lies in a single cell;
 * `TauCeti.ne_zero_of_map_zero_of_map_last`: a family from `a` to `b ≠ a` has at least one cell;
@@ -66,6 +68,17 @@ theorem _root_.MonotoneOn.notMem_Ioc_of_mem_Ioc_of_ne {α : Type*} [Preorder α]
   rcases lt_or_gt_of_ne hij with hij | hij
   · exact (hit.2.trans (hτ (hij.trans hj) hj.le hij)).not_gt ht.1
   · exact (ht.2.trans (hτ (hij.trans hi) hi.le hij)).not_gt hit.1
+
+/-- For a sequence monotone up to `n`, a nonempty cell `(τ k, τ (k + 1)]` with `k < n` determines
+its index `k`. -/
+theorem _root_.MonotoneOn.injOn_prodMk_succ {α : Type*} [Preorder α] {τ : ℕ → α} {n : ℕ}
+    (hτ : MonotoneOn τ (Iic n)) :
+    InjOn (fun k ↦ (τ k, τ (k + 1))) {k | k < n ∧ τ k < τ (k + 1)} := by
+  rintro i ⟨hi, hi'⟩ j ⟨hj, -⟩ hij
+  obtain ⟨h₁, h₂⟩ := Prod.mk.inj hij
+  by_contra hne
+  -- the right endpoint of the common cell would lie in two distinct cells
+  exact hτ.notMem_Ioc_of_mem_Ioc_of_ne hj hi (Ne.symm hne) ⟨hi', le_rfl⟩ ⟨h₁ ▸ hi', h₂.le⟩
 
 /-- If `s 0 ≤ c < d ≤ s (Fin.last N)` and no point of the family `s` lies strictly between `c` and
 `d`, then `[c, d]` lies in a single cell `[s i.castSucc, s i.succ]`. -/

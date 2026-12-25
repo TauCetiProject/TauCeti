@@ -44,12 +44,14 @@ property.
 
 ## Provenance
 
-The two theorems and the derivation of the second from the first follow brownian-motion
-(https://github.com/RemyDegenne/brownian-motion, commit
+The theorems `IsQuasimartingale.exists_supermartingale_add` and
+`IsQuasimartingale.exists_supermartingale_sub`, and the derivation of the second from the first,
+follow brownian-motion (https://github.com/RemyDegenne/brownian-motion, commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne), file
 `BrownianMotion/HilbertSemimartingale/Quasimartingale.lean` by Rémy Degenne. The construction of the
 dominating supermartingale is different: the source takes the Radon–Nikodym derivative of the
-variation of a content on predictable rectangles.
+variation of a content on predictable rectangles. The characterization
+`StronglyAdapted.isQuasimartingale_iff_exists_supermartingale_sub` was written for this library.
 -/
 
 public section

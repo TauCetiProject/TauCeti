@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Process.SimpleProcess.ElementaryPredictableSet
 import TauCeti.Order.Interval.Finite
+import TauCeti.Order.Interval.Set.Subdivision
+import TauCeti.Order.Monotone.Basic
 import TauCeti.Probability.Process.SimpleProcess.NormalForm
 
 /-!
@@ -51,17 +53,6 @@ section Defs
 variable {ι Ω : Type*} [Preorder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ}
   {τ : ℕ → ι} {n : ℕ} {A : ℕ → Set Ω}
 
-omit [OrderBot ι] in
-/-- On a nondecreasing grid, a nonempty interval between consecutive points determines its index. -/
-private theorem eq_of_grid_pair_eq (hτ : MonotoneOn τ (Set.Iic n)) {j k : ℕ} (hj : j < n)
-    (hk : k < n) (hj' : τ j < τ (j + 1)) (hk' : τ k < τ (k + 1))
-    (h : (τ j, τ (j + 1)) = (τ k, τ (k + 1))) : j = k := by
-  obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
-  rcases lt_trichotomy j k with hjk | rfl | hjk
-  · exact absurd (hj'.trans_le (hτ hj hk.le hjk)) (h₁ ▸ lt_irrefl _)
-  · rfl
-  · exact absurd (hk'.trans_le (hτ hk hj.le hjk)) (h₁ ▸ lt_irrefl _)
-
 open scoped Classical in
 /-- The elementary predictable set `⋃_{k < n} (τ k, τ (k + 1)] × A k`, for a grid `τ` nondecreasing
 on `0, …, n` and events `A k` known at time `τ k`. Its index consists of the nonempty intervals of
@@ -89,11 +80,9 @@ def ofGridSeq (τ : ℕ → ι) (n : ℕ) (A : ℕ → Set Ω) (hτ : MonotoneOn
     obtain ⟨k, hk, rfl⟩ := mem_image.1 (mem_coe.1 hq)
     have hj := mem_range.1 (mem_filter.1 hj).1
     have hk := mem_range.1 (mem_filter.1 hk).1
-    refine Set.disjoint_prod.2 (.inl ?_)
-    rcases lt_trichotomy j k with hjk | rfl | hjk
-    · exact Set.Ioc_disjoint_Ioc_of_le (hτ hj hk.le hjk)
-    · exact absurd rfl hpq
-    · exact (Set.Ioc_disjoint_Ioc_of_le (hτ hk hj.le hjk)).symm
+    have hkj : k ≠ j := fun h ↦ hpq (by rw [h])
+    exact Set.disjoint_prod.2 (.inl (Set.disjoint_left.2 fun _ ↦
+      hτ.notMem_Ioc_of_mem_Ioc_of_ne hk hj hkj))
 
 variable (hτ : MonotoneOn τ (Set.Iic n)) (hA : ∀ k < n, MeasurableSet[𝓕 (τ k)] (A k))
 
@@ -110,7 +99,7 @@ theorem set_ofGridSeq {k : ℕ} (hk : k < n) (hk' : τ k < τ (k + 1)) :
   refine Set.Subset.antisymm (Set.iUnion₂_subset ?_)
     (Set.subset_biUnion_of_mem (u := A) ⟨hk, hk', rfl⟩)
   rintro j ⟨hj, hj', h⟩
-  rw [eq_of_grid_pair_eq hτ hj hk hj' hk' h]
+  rw [hτ.injOn_prodMk_succ ⟨hj, hj'⟩ ⟨hk, hk'⟩ h]
 
 /-- A sum over the index of `ofGridSeq τ n A`, of a function vanishing on empty intervals, is a sum
 over the grid. -/
@@ -127,9 +116,7 @@ theorem sum_I_ofGridSeq {M : Type*} [AddCommMonoid M] (g : ι × ι → M)
     split_ifs with h
     · rfl
     · exact (hg k (mem_range.1 hk) h).symm
-  · intro j hj k hk h
-    simp only [coe_filter, mem_range, Set.mem_ofPred_eq] at hj hk
-    exact eq_of_grid_pair_eq hτ hj.1 hk.1 hj.2 hk.2 h
+  · simpa using hτ.injOn_prodMk_succ
 
 /-- The set described by `ofGridSeq τ n A` is `⋃_{k < n} (τ k, τ (k + 1)] × A k`. -/
 @[simp]
@@ -200,9 +187,8 @@ theorem exists_monotone_integral_indicator_apply_eq_sum (S : ElementaryPredictab
     by_cases hω : (τ (k + 1), ω) ∈ (S : Set (ι × Ω)) <;> simp [hω]
   have hmin (k : ℕ) (hk : k ≤ n) : min k n = k := min_eq_left hk
   refine ⟨n, fun k ↦ τ (min k n), fun k ↦ if k < n then {ω | (τ (k + 1), ω) ∈ (S : Set (ι × Ω))}
-    else ∅, fun j k hjk ↦ hτ.monotoneOn (Set.mem_Iic.2 (min_le_right _ _))
-      (Set.mem_Iic.2 (min_le_right _ _))
-      (min_le_min_right n hjk), by simp [hτ0], by simp [hτn], fun k ↦ ?_, fun e B X ω ↦ ?_⟩
+    else ∅, hτ.monotoneOn.comp_inf_right, by simp [hτ0], by simp [hτn], fun k ↦ ?_,
+    fun e B X ω ↦ ?_⟩
   · change MeasurableSet[𝓕 (τ (min k n))] (if k < n then _ else _)
     split_ifs with hk
     · rw [hmin k hk.le]

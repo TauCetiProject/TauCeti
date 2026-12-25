@@ -328,14 +328,16 @@ theorem integral_integral_indicator {P : Measure Ω} (S : ElementaryPredictableS
 
 /-- The expectation at time `t` of the elementary integral of the indicator of `(s, t] × A` times
 `e`, for `A` known at time `s`, is the integral over `A` of the increment of `X` over `(s, t]`,
-paired with `e`. -/
+paired with `e`. Unlike `integral_integral_indicator`, this holds for every process `X`: there is
+only one rectangle, so no sum has to be exchanged with the integral. -/
 theorem integral_integral_indicator_IocProd {P : Measure Ω} {s t : ι} {A : Set Ω}
-    (hA : MeasurableSet[𝓕 s] A) (hst : s ≤ t) (e : E) {X : ι → Ω → F}
-    (hX : ∀ u ≤ t, Integrable (X u) P) :
+    (hA : MeasurableSet[𝓕 s] A) (hst : s ≤ t) (e : E) (X : ι → Ω → F) :
     ∫ ω, ((IocProd s t hA).indicator e ●[B] X) t ω ∂P = ∫ ω in A, B e (X t ω - X s ω) ∂P := by
   classical
-  rw [integral_integral_indicator _ _ hX, I_IocProd, ite_eq_left hst, Finset.sum_singleton]
-  simp only [set_IocProd, hst, true_and, ite_true, min_self, min_eq_left]
+  rw [← integral_indicator (𝓕.le _ _ hA)]
+  refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
+  simp only [integral_indicator_apply, I_IocProd, Finset.sum_singleton, set_IocProd,
+    hst, true_and, ite_true, min_self, min_eq_left]
 
 end ElementaryPredictableSet
 

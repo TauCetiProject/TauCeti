@@ -17,6 +17,11 @@ small error (`MeasureTheory.exists_measurableSet_integral_mul_le_setIntegral_add
 are measurable for every σ-algebra for which `w` is, and nothing is assumed on the measure. On a
 sub-σ-algebra `m` for which conditional expectations exist, the set `{0 < E[Z | m]}` would do, with
 no error.
+
+Applied to each term of a finite sum, this extends a bound on the sums `∑ k ∈ s, ∫ ω in A k, Z k ω`,
+over all events `A k` measurable for a σ-algebra `m k`, to the sums `∑ k ∈ s, ∫ ω, w k ω * Z k ω`
+over all `m k`-measurable weights `w k` with values in `[0, 1]`
+(`MeasureTheory.sum_integral_mul_le_of_forall_sum_setIntegral_le`).
 -/
 
 public section
@@ -68,5 +73,33 @@ theorem exists_measurableSet_integral_mul_le_setIntegral_add (hm : m ≤ mΩ) (h
       rw [sum_add_distrib, sum_const, sum_const, card_range, nsmul_eq_mul, nsmul_eq_mul]
       linarith)
   exact ⟨A j, hA j, by rwa [integral_indicator (hm _ (hA j))] at hj⟩
+
+/-- If the sums over `k ∈ s` of the integrals of `Z k` over `m k`-measurable sets are at most `C`,
+then so are the sums of the integrals of `w k * Z k`, for `m k`-measurable weights `w k` with values
+in `[0, 1]`. -/
+theorem sum_integral_mul_le_of_forall_sum_setIntegral_le {κ : Type*} {s : Finset κ}
+    {m : κ → MeasurableSpace Ω} {Z w : κ → Ω → ℝ} {C : ℝ} (hm : ∀ k ∈ s, m k ≤ mΩ)
+    (hZ : ∀ k ∈ s, Integrable (Z k) μ)
+    (h : ∀ A : κ → Set Ω, (∀ k, MeasurableSet[m k] (A k)) →
+      ∑ k ∈ s, ∫ ω in A k, Z k ω ∂μ ≤ C)
+    (hw : ∀ k ∈ s, Measurable[m k] (w k)) (h0 : ∀ k ∈ s, 0 ≤ w k) (h1 : ∀ k ∈ s, w k ≤ 1) :
+    ∑ k ∈ s, ∫ ω, w k ω * Z k ω ∂μ ≤ C := by
+  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+  have hε' : 0 < ε / (#s + 1) := by positivity
+  have hA (k : κ) : ∃ A, MeasurableSet[m k] A ∧
+      (k ∈ s → ∫ ω, w k ω * Z k ω ∂μ ≤ ∫ ω in A, Z k ω ∂μ + ε / (#s + 1)) := by
+    by_cases hk : k ∈ s
+    · obtain ⟨A, hA, hle⟩ := exists_measurableSet_integral_mul_le_setIntegral_add (hm k hk)
+        (hw k hk) (h0 k hk) (h1 k hk) (hZ k hk) hε'
+      exact ⟨A, hA, fun _ ↦ hle⟩
+    · exact ⟨∅, @MeasurableSet.empty _ (m k), fun h ↦ absurd h hk⟩
+  choose A hA hle using hA
+  calc ∑ k ∈ s, ∫ ω, w k ω * Z k ω ∂μ
+      ≤ ∑ k ∈ s, (∫ ω in A k, Z k ω ∂μ + ε / (#s + 1)) := sum_le_sum hle
+    _ ≤ C + ε := by
+        rw [sum_add_distrib, sum_const, nsmul_eq_mul]
+        refine add_le_add (h A hA) ?_
+        rw [mul_div_assoc', div_le_iff₀ (by positivity)]
+        nlinarith
 
 end MeasureTheory
