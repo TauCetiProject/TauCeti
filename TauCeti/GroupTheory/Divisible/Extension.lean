@@ -27,7 +27,9 @@ The domain of an injective map need not be a group: a homomorphism from a commut
 divisible commutative group extends along every injective homomorphism into a cancellative
 commutative monoid (`AddMonoidHom.exists_comp_eq_of_injective_of_isDivisibleBy` and
 `MonoidHom.exists_comp_eq_of_injective_of_isRootableBy`). Both monoids are replaced by their
-Grothendieck groups, between which the induced map is again injective.
+Grothendieck groups, between which the induced map is again injective. Applied to the power maps of
+the Grothendieck group, this shows that homomorphisms from a torsion-free commutative monoid into a
+divisible commutative group have roots of all orders (`MonoidHom.exists_pow_eq_of_isRootableBy`).
 
 In particular the values of a homomorphism into a divisible group can be prescribed on any family
 of `ℤ`-linearly independent elements of an abelian group
@@ -119,6 +121,30 @@ theorem exists_comp_eq_of_injective_of_isRootableBy {M N A : Type*} [CommMonoid 
     (f := f.toAdditive) hf χ.toAdditive
   exact ⟨MonoidHom.toAdditive.symm F, MonoidHom.ext fun x ↦
     congrArg Additive.toMul (DFunLike.congr_fun hF (Additive.ofMul x))⟩
+
+open Algebra GrothendieckGroup in
+/-- A homomorphism from a torsion-free commutative monoid into a divisible commutative group has an
+`n`-th root for every `n ≠ 0`. -/
+theorem exists_pow_eq_of_isRootableBy {M A : Type*} [CommMonoid M] [IsMulTorsionFree M]
+    [CommGroup A] [IsRootableBy A ℕ] (χ : M →* A) {n : ℕ} (hn : n ≠ 0) :
+    ∃ ψ : M →* A, ψ ^ n = χ := by
+  -- The Grothendieck group of `M` is again torsion-free.
+  have hinj : Function.Injective (powMonoidHom (α := GrothendieckGroup M) n) := by
+    refine (injective_iff_map_eq_one _).mpr fun x hx ↦ ?_
+    obtain ⟨a, b, hab⟩ := exists_mul_of_eq_of x
+    have h : of (a ^ n) = of (b ^ n) := by
+      rw [map_pow, map_pow, ← hab, mul_pow, show x ^ n = 1 from hx, one_mul]
+    obtain ⟨⟨c, _⟩, hc⟩ := (Localization.monoidOf (⊤ : Submonoid M)).eq_iff_exists.mp h
+    have hc : (c * c ^ (n - 1)) * a ^ n = (c * c ^ (n - 1)) * b ^ n := by
+      rw [mul_right_comm, hc, mul_right_comm]
+    rw [← pow_succ', Nat.sub_add_cancel (Nat.pos_of_ne_zero hn), ← mul_pow, ← mul_pow] at hc
+    have hcab := congrArg (of (M := M))
+      (IsMulTorsionFree.eq_of_pow_eq_pow_of_commute hn (.all _ _) hc)
+    rw [map_mul, map_mul, ← hab, mul_right_inj, mul_eq_right] at hcab
+    exact hcab
+  obtain ⟨ψ, hψ⟩ := exists_comp_eq_of_injective_of_isRootableBy hinj (lift χ)
+  refine ⟨ψ.comp of, MonoidHom.ext fun x ↦ ?_⟩
+  exact (map_pow ψ (of x) n).symm.trans ((DFunLike.congr_fun hψ (of x)).trans (lift_of χ x))
 
 end MonoidHom
 

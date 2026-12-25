@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
@@ -236,6 +237,28 @@ theorem normalizerCharacterHom_eq_one_iff (g : normalizerPoints π hπ) :
     apply normalizerCharacterHom_unique
     simpa only [MulAut.one_def, MonoidAlgebra.domCongr_refl,
       AlgEquiv.refl_toAlgHom, AlgHom.id_comp] using hg
+
+/-- **Conjugation of points of the diagonalizable subgroup.** Inverse conjugation by a normalizing
+point `g` carries the point of the character `χ` to that of `χ ∘ w`, where `w` is the automorphism
+of the character group induced by `g`. -/
+theorem inv_mul_mapDomain_mul (g : normalizerPoints π hπ)
+    (t : WithConv (MonoidAlgebra R X →ₐ[R] R)) :
+    (g : WithConv (H →ₐ[R] R))⁻¹ * BialgHom.mapDomain π t * g =
+      BialgHom.mapDomain π (toConv (DiagonalizableGroup.point
+        ((DiagonalizableGroup.charOfPoint t.ofConv).comp
+          (normalizerCharacterHom π hπ g).toMonoidHom))) := by
+  have ht : t.ofConv.comp (MonoidAlgebra.domCongr R R (normalizerCharacterHom π hπ g)).toAlgHom =
+      DiagonalizableGroup.point ((DiagonalizableGroup.charOfPoint t.ofConv).comp
+        (normalizerCharacterHom π hπ g).toMonoidHom) := by
+    apply MonoidAlgebra.algHom_ext
+    · intro x
+      simp
+    · ext
+  have h := HopfAlgebra.comp_pointConjugationAlgHom_self (g : WithConv (H →ₐ[R] R))⁻¹
+    (BialgHom.mapDomain π t)
+  rw [inv_inv] at h
+  rw [← h, BialgHom.mapDomain_apply, BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv,
+    AlgHom.comp_assoc, normalizerCharacterHom_comp, ← AlgHom.comp_assoc, ht]
 
 /-- Points of the diagonalizable subgroup act trivially on its character group. -/
 @[simp]

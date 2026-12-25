@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.RingTheory.Polynomial.Tower
 public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
@@ -37,6 +38,8 @@ those of `F`.
 * `LinearMap.aroots_charpoly_aeval`: the characteristic roots of `p(f)` in `S` are the `p(α)`.
 * `LinearMap.aroots_charpoly_pow`: the characteristic roots of `f ^ r` in `S` are the `α ^ r`;
   `Matrix.aroots_charpoly_pow` is the same statement for a square matrix.
+* `LinearMap.ne_zero_of_mem_aroots_charpoly`: the characteristic roots of an invertible endomorphism
+  are nonzero.
 * `LinearMap.aeval_pow_finrank_eq_zero_of_splits`: if the characteristic polynomial splits over
   the base domain and `p` vanishes on each eigenvalue, then `p(f)` raised to the rank is zero.
 
@@ -96,6 +99,15 @@ counted with algebraic multiplicity. -/
 theorem aroots_charpoly_pow (f : Module.End R M) (hf : (f.charpoly.map (algebraMap R S)).Splits)
     (r : ℕ) : (f ^ r).charpoly.aroots S = (f.charpoly.aroots S).map (· ^ r) := by
   simpa using aroots_charpoly_aeval f hf (X ^ r)
+
+/-- The characteristic roots of an invertible endomorphism are nonzero. -/
+theorem ne_zero_of_mem_aroots_charpoly {f : Module.End R M} (hf : IsUnit f) {z : S}
+    (hz : z ∈ f.charpoly.aroots S) : z ≠ 0 := by
+  rintro rfl
+  have hu := (hf.map LinearMap.det).map (algebraMap R S)
+  rw [det_eq_sign_charpoly_coeff, map_mul, ← eval₂_at_zero, ← eval_map,
+    isRoot_of_mem_roots hz, mul_zero] at hu
+  exact not_isUnit_zero hu
 
 /-- An annihilating polynomial vanishes at every characteristic root, even if the characteristic
 polynomial has other factors that do not split over the root domain. -/
