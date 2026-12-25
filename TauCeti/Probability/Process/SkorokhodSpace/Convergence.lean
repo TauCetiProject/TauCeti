@@ -42,6 +42,9 @@ original path, using the same small-oscillation partition and interpolation mach
   for the reverse implication.
 * `TauCeti.Cadlag.exists_orderIso_tendstoLocallyUniformly_of_tendsto`: time changes aligning
   a J1-convergent family locally uniformly, with inverses tending uniformly to the identity.
+* `TauCeti.Cadlag.tendsto_iff_exists_orderIso_tendstoLocallyUniformly`: the characterization of J1
+  convergence by time changes tending pointwise to the identity and aligning the paths locally
+  uniformly.
 * `TauCeti.Cadlag.continuous_timeChange`: a fixed time change acts continuously.
 * `TauCeti.Cadlag.exists_orderIso_apply_eq_of_continuousAt`: time changes realizing J1
   convergence can be chosen to fix a continuity time of the limit.
@@ -264,6 +267,25 @@ theorem exists_orderIso_tendstoLocallyUniformly_of_tendsto (h : Tendsto x l (�
     filter_upwards [(hx (t + 1)).eventually_lt_const hε] with i hi s hs
     rw [edist_comm]
     exact (le_iSup₂_of_le s hs le_rfl).trans_lt hi
+
+/-- **J1 convergence through locally uniform convergence.** A family converges in the J1 topology
+exactly when some time changes tending pointwise to the identity align the paths locally
+uniformly. -/
+theorem tendsto_iff_exists_orderIso_tendstoLocallyUniformly :
+    Tendsto x l (𝓝 y) ↔ ∃ r : ι → ℝ≥0 ≃o ℝ≥0, (∀ t, Tendsto (fun i ↦ r i t) l (𝓝 t)) ∧
+      TendstoLocallyUniformly (fun i t ↦ x i (r i t)) y l := by
+  constructor
+  · intro h
+    obtain ⟨r, hr, hx⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto h
+    refine ⟨r, fun t ↦ EMetric.tendsto_nhds.2 fun ε hε ↦ ?_, hx⟩
+    filter_upwards [EMetric.tendstoUniformly_iff.1 hr ε hε] with i hi
+    simpa using hi (r i t)
+  · rintro ⟨r, hr, hx⟩
+    refine tendsto_of_tendsto_orderIso hr fun T ↦ ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
+    have hT : IsCompact (Iic T) := Icc_bot (a := T) ▸ isCompact_Icc
+    filter_upwards [EMetric.tendstoUniformlyOn_iff.1
+      (tendstoLocallyUniformly_iff_forall_isCompact.1 hx _ hT) ε hε] with i hi
+    exact iSup₂_le fun t ht ↦ (edist_comm _ _).trans_le (hi t ht).le
 
 /-- If `x i ∘ m i → y` uniformly on bounded horizons, `y` is continuous at `s`, and `φ i` moves
 only times within `2 D i` of `s`, keeping them there, with `D i → 0`, then also
