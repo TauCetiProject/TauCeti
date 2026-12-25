@@ -10,6 +10,7 @@ public import Mathlib.Probability.UniformOn
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Probability.Cdf
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # Uniform measures on finite types
@@ -162,10 +163,7 @@ theorem Finite.cond_uniformOn {s : Set α} (hs : s.Finite) (t : Set α) :
   have hae : t =ᵐ[uniformOn s] (s ∩ t : Set α) := by
     filter_upwards [ae_cond_mem (μ := Measure.count) hs.measurableSet] with x hx
     simp [hx]
-  have hcond : (uniformOn s)[|t] = (uniformOn s)[|s ∩ t] := by
-    rw [ProbabilityTheory.cond, ProbabilityTheory.cond, measure_congr hae,
-      Measure.restrict_congr_set hae]
-  rw [hcond, uniformOn, cond_cond_eq_cond_inter' hs.measurableSet hst
+  rw [cond_congr_ae hae, uniformOn, cond_cond_eq_cond_inter' hs.measurableSet hst
     (Measure.count_apply_lt_top.2 hs).ne, Set.inter_eq_right.2 Set.inter_subset_left, uniformOn]
 
 end Set

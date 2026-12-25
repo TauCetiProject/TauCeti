@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 public import Mathlib.MeasureTheory.Group.Arithmetic
+import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
@@ -90,11 +91,7 @@ theorem partialSum_succ (X : ℕ → Ω → β) (n : ℕ) (ω : Ω) :
 the sum of its entries with index less than `k`. -/
 theorem partialSum_eq_sum_fin (X : ℕ → Ω → β) {n k : ℕ} (hk : k ≤ n) (ω : Ω) :
     partialSum X k ω = ∑ j : Fin n with j.val < k, X j ω := by
-  rw [partialSum_apply, sum_filter, Fin.sum_univ_eq_sum_range (fun i ↦ if i < k then X i ω else 0),
-    ← sum_filter]
-  refine sum_congr ?_ fun _ _ ↦ rfl
-  ext i
-  simpa using fun hi : i < k ↦ hi.trans_le hk
+  rw [partialSum_apply, sum_filter_val_lt_eq_sum_range k (X · ω), min_eq_left hk]
 
 /-- The partial sum up to time `a + j` is the partial sum up to time `a` plus the partial sum up
 to time `j` of the sequence shifted by `a`. -/
