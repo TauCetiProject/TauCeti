@@ -46,7 +46,7 @@ theorem exists_additiveCharacterMap_directLimitι_eq
     (x : additiveCharacterGroup (_root_.CommHopfAlgCat.of k (DirectLimit A f))) :
     ∃ i, ∃ y : additiveCharacterGroup (_root_.CommHopfAlgCat.of k (A i)),
       additiveCharacterMap (directLimitι f i) y = x := by
-  obtain ⟨i, y, hy⟩ := DirectLimit.exists_mapGroupLike_map_of_eq (f := f) x.toMul
+  obtain ⟨i, y, hy⟩ := DirectLimit.exists_mapGroupLike_tensorProductMap_of_eq (f := f) x.toMul
   refine ⟨i, .ofMul y, Additive.toMul.injective ?_⟩
   rw [toMul_additiveCharacterMap_eq_mapGroupLike, hom_directLimitι, toMul_ofMul, hy]
 
@@ -59,7 +59,8 @@ theorem exists_additiveCharacterMap_eq_of_directLimitι_eq {i : ι}
       additiveCharacterMap (_root_.CommHopfAlgCat.ofHom (f i j hij)) y := by
   have h' := congr(($h).toMul)
   simp only [toMul_additiveCharacterMap_eq_mapGroupLike, hom_directLimitι] at h'
-  obtain ⟨j, hij, hj⟩ := DirectLimit.exists_mapGroupLike_map_eq_of_mapGroupLike_map_of_eq h'
+  obtain ⟨j, hij, hj⟩ :=
+    DirectLimit.exists_mapGroupLike_tensorProductMap_eq_of_mapGroupLike_tensorProductMap_of_eq h'
   refine ⟨j, hij, Additive.toMul.injective ?_⟩
   simpa only [toMul_additiveCharacterMap_eq_mapGroupLike,
     _root_.CommHopfAlgCat.hom_ofHom] using hj

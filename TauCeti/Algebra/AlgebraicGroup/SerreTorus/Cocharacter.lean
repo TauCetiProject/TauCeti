@@ -161,6 +161,7 @@ private theorem cocharacter_comp_additiveCharacterMap (ι₀ : L →ₐ[ℚ] Alg
 
 /-- The norm map `S^{L'} → S^L` along `i : L → L'` sends the universal cocharacter at `ι` to the one
 at `ι ∘ i`. -/
+@[simp]
 theorem cocharacter_comp_additiveCharacterMap_normMap {L' : Type} [Field L'] [NumberField L']
     [IsCMField L'] (i : L →ₐ[ℚ] L') (ι : L' →ₐ[ℚ] AlgebraicClosure ℚ) :
     cocharacter L' ι ∘ₗ additiveCharacterMap (normMap L L' i).hom.hom =
@@ -238,6 +239,7 @@ theorem characterDualRepresentation_cocharacterWeight (σ : Field.absoluteGalois
     cocharacter_add_cocharacter_conjEmbedding]
 
 /-- The norm maps preserve the weights. -/
+@[simp]
 theorem cocharacterWeight_comp_additiveCharacterMap_normMap {L' : Type} [Field L'] [NumberField L']
     [IsCMField L'] (i : L →ₐ[ℚ] L') :
     cocharacterWeight L' ∘ₗ additiveCharacterMap (normMap L L' i).hom.hom =

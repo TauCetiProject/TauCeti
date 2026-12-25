@@ -64,6 +64,14 @@ instance (L : GaloisCMSubfield Ω) : NumberField L.val where
 abbrev embedding (L : GaloisCMSubfield Ω) : L.val →ₐ[ℚ] Ω :=
   L.val.toIntermediateField.val
 
+/-- For `L ≤ L'`, the inclusion of `L'` in `Ω` restricts to that of `L`. -/
+@[simp]
+theorem embedding_comp_inclusion {L L' : GaloisCMSubfield Ω} (h : L ≤ L') :
+    L'.embedding.comp (IntermediateField.inclusion h) = L.embedding :=
+  AlgHom.ext fun x ↦ by
+    rw [AlgHom.comp_apply, IntermediateField.coe_val, IntermediateField.coe_val,
+      IntermediateField.coe_inclusion]
+
 variable [Normal ℚ Ω]
 
 /-- Any two finite Galois CM subfields are contained in a third one, their compositum. -/

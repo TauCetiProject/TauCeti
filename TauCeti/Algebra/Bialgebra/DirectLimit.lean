@@ -67,8 +67,9 @@ The Hopf algebra structure of a directed colimit of Hopf algebras is in
 
 ## Main results
 
-* `DirectLimit.exists_map_eq_of_map_of_eq`: two elements of the tensor square of a stage with the
-  same image in the tensor square of the colimit agree in the tensor square of a later stage.
+* `DirectLimit.exists_tensorProductMap_eq_of_tensorProductMap_of_eq`: two elements of the tensor
+  square of a stage with the same image in the tensor square of the colimit agree in the tensor
+  square of a later stage.
 * `DirectLimit.Bialgebra.exists_of_comp_eq`: a bialgebra morphism from a finitely presented
   bialgebra into the colimit factors through a stage.
 * `DirectLimit.Bialgebra.exists_comp_eq_comp`: two bialgebra morphisms from a bialgebra of finite
@@ -183,7 +184,7 @@ instance directedSystem_toLinearMap :
 variable {f} in
 /-- Two elements of `Aᵢ ⊗ Aᵢ` with the same image in the tensor square of the colimit have the same
 image in the tensor square of a later stage. -/
-theorem exists_map_eq_of_map_of_eq {i : ι} {x y : A i ⊗[R] A i}
+theorem exists_tensorProductMap_eq_of_tensorProductMap_of_eq {i : ι} {x y : A i ⊗[R] A i}
     (h : TensorProduct.map (Module.of R ι A f i) (Module.of R ι A f i) x =
       TensorProduct.map (Module.of R ι A f i) (Module.of R ι A f i) y) :
     ∃ j, ∃ hij : i ≤ j,
@@ -466,6 +467,19 @@ theorem baseChangeEquiv_mk (i : ι) (x : K ⊗[R] A i) :
       _root_.Bialgebra.TensorProduct.map (BialgHom.id K K) (Bialgebra.of A f i) x :=
   (rfl)
 
+/-- The inverse of `baseChangeEquiv` on the image of the scalar extension of a stage. -/
+@[simp]
+theorem baseChangeEquiv_symm_tensorProductMap (i : ι) (x : K ⊗[R] A i) :
+    (baseChangeEquiv f K).symm
+      (_root_.Bialgebra.TensorProduct.map (BialgHom.id K K) (Bialgebra.of A f i) x) = ⟦⟨i, x⟩⟧ := by
+  rw [← baseChangeEquiv_mk, BialgEquiv.symm_apply_apply]
+
+/-- The inverse of `baseChangeEquiv` on a pure tensor. -/
+@[simp]
+theorem baseChangeEquiv_symm_tmul_mk (i : ι) (a : K) (b : A i) :
+    (baseChangeEquiv f K).symm (a ⊗ₜ ⟦⟨i, b⟩⟧) = ⟦⟨i, a ⊗ₜ b⟩⟧ := by
+  simpa using baseChangeEquiv_symm_tensorProductMap f K i (a ⊗ₜ b)
+
 end BaseChange
 
 end Bialgebra
@@ -502,7 +516,8 @@ theorem Bialgebra.exists_of_comp_eq (φ : B →ₐc[R] DirectLimit A f) :
           (TensorProduct.map ψ.toLinearMap ψ.toLinearMap (comul x)) := by
     rw [← comul_mk, hψ', TensorProduct.map_map, hof, CoalgHomClass.map_comp_comul_apply]
   obtain ⟨n, π, hπ, -⟩ := Algebra.FinitePresentation.out (R := R) (A := B)
-  choose j hij hj using fun k : Fin n ↦ exists_map_eq_of_map_of_eq (hcomul (π (.X k)))
+  choose j hij hj using fun k : Fin n ↦
+    exists_tensorProductMap_eq_of_tensorProductMap_of_eq (hcomul (π (.X k)))
   obtain ⟨l₀, hl₀⟩ := Finite.exists_le j
   obtain ⟨l, hil, hl₀l⟩ := exists_ge_ge i l₀
   have hl : (Algebra.of A f l).comp ((f i l hil : A i →ₐ[R] A l).comp ψ) = φ :=

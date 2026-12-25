@@ -24,9 +24,9 @@ since scalar extension commutes with directed colimits. When `K` is an algebraic
 
 * `DirectLimit.exists_mapGroupLike_of_eq` and
   `DirectLimit.exists_mapGroupLike_eq_of_mapGroupLike_of_eq`: group-like elements of the colimit.
-* `DirectLimit.exists_mapGroupLike_map_of_eq` and
-  `DirectLimit.exists_mapGroupLike_map_eq_of_mapGroupLike_map_of_eq`: group-like elements of a
-  scalar extension of the colimit.
+* `DirectLimit.exists_mapGroupLike_tensorProductMap_of_eq` and
+  `DirectLimit.exists_mapGroupLike_tensorProductMap_eq_of_mapGroupLike_tensorProductMap_of_eq`:
+  group-like elements of a scalar extension of the colimit.
 -/
 
 public section
@@ -50,7 +50,8 @@ theorem exists_mapGroupLike_of_eq (g : GroupLike R (DirectLimit A f)) :
   have hcomul := hg.comul_eq_tmul_self
   rw [comul_mk] at hcomul
   obtain ⟨j, hij, hj⟩ :=
-    exists_map_eq_of_map_of_eq (f := f) (x := comul x) (y := x ⊗ₜ x) (by simpa using hcomul)
+    exists_tensorProductMap_eq_of_tensorProductMap_of_eq (f := f) (x := comul x) (y := x ⊗ₜ x)
+      (by simpa using hcomul)
   rw [CoalgHomClass.map_comp_comul_apply, TensorProduct.map_tmul, LinearMap.coe_ofClass] at hj
   have hcounit : counit (R := R) (f i j hij x) = 1 := by
     rw [CoalgHomClass.counit_comp_apply, ← counit_mk f, hg.counit_eq_one]
@@ -71,7 +72,7 @@ variable {K : Type*} [CommSemiring K] [Algebra R K]
 
 /-- Every group-like element of a scalar extension of a directed colimit of bialgebras comes from a
 group-like element of the scalar extension of some stage. -/
-theorem exists_mapGroupLike_map_of_eq (g : GroupLike K (K ⊗[R] DirectLimit A f)) :
+theorem exists_mapGroupLike_tensorProductMap_of_eq (g : GroupLike K (K ⊗[R] DirectLimit A f)) :
     ∃ i, ∃ x : GroupLike K (K ⊗[R] A i),
       (_root_.Bialgebra.TensorProduct.map (BialgHom.id K K)
         (Bialgebra.of A f i)).mapGroupLike x = g := by
@@ -82,7 +83,7 @@ theorem exists_mapGroupLike_map_of_eq (g : GroupLike K (K ⊗[R] DirectLimit A f
 
 /-- Two group-like elements of the scalar extension of a stage with the same image in the scalar
 extension of the colimit have the same image in the scalar extension of a later stage. -/
-theorem exists_mapGroupLike_map_eq_of_mapGroupLike_map_of_eq {i : ι}
+theorem exists_mapGroupLike_tensorProductMap_eq_of_mapGroupLike_tensorProductMap_of_eq {i : ι}
     {x y : GroupLike K (K ⊗[R] A i)}
     (h : (_root_.Bialgebra.TensorProduct.map (BialgHom.id K K)
         (Bialgebra.of A f i)).mapGroupLike x =
