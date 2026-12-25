@@ -70,8 +70,7 @@ theorem notMem_solvableByRad_of_prime_degree (hirr : Irreducible p) (hdeg : p.na
     (hroots₁ : Fintype.card (p.rootSet ℝ) + 1 ≤ Fintype.card (p.rootSet ℂ))
     (hroots₂ : Fintype.card (p.rootSet ℂ) ≤ Fintype.card (p.rootSet ℝ) + 3)
     {E : Type*} [Field E] [Algebra ℚ E] {x : E} (hx : aeval x p = 0) :
-    x ∉ solvableByRad ℚ E := fun hxR ↦
-  hirr.not_isSolvable_gal_of_prime_degree hdeg h5 hroots₁ hroots₂ <|
-    isSolvable_gal_of_irreducible hxR hirr hx
+    x ∉ solvableByRad ℚ E :=
+  (hirr.hasFullSymmetricGaloisGroup_of_prime_degree hdeg hroots₁ hroots₂).notMem_solvableByRad h5 hx
 
 end Irreducible
