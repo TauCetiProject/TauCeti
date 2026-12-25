@@ -327,10 +327,11 @@ theorem HasIndepIncrements.indepFun_future_past (hX : HasIndepIncrements X P)
         simp [hi]
     exact hX.indepFun_future_past_insert hm h0 s J hJ a haJ ih
 
+omit [MeasurableSub₂ E] in
 /-- Two processes starting at zero with equal increment laws have the same law at one time. -/
 private theorem identDistrib_singleton {Ω' : Type*} [MeasurableSpace Ω']
-    {Q : Measure Ω'} {Y : T → Ω' → E} (a : T) (hmX : ∀ t, Measurable (X t))
-    (hmY : ∀ t, Measurable (Y t)) (h0X : ∀ᵐ ω ∂P, X ⊥ ω = 0) (h0Y : ∀ᵐ ω ∂Q, Y ⊥ ω = 0)
+    {Q : Measure Ω'} {Y : T → Ω' → E} (a : T) (h0X : ∀ᵐ ω ∂P, X ⊥ ω = 0)
+    (h0Y : ∀ᵐ ω ∂Q, Y ⊥ ω = 0)
     (hlaw : ∀ s t, s ≤ t → IdentDistrib (fun ω ↦ X t ω - X s ω)
       (fun ω ↦ Y t ω - Y s ω) P Q) :
     IdentDistrib (fun ω (i : ↥(insert a (∅ : Finset T))) ↦ X i ω)
@@ -339,8 +340,7 @@ private theorem identDistrib_singleton {Ω' : Type*} [MeasurableSpace Ω']
     filter_upwards [h0X] with ω hω using by simp [hω]
   have hy : (fun ω ↦ Y a ω - Y ⊥ ω) =ᵐ[Q] Y a := by
     filter_upwards [h0Y] with ω hω using by simp [hω]
-  have hsingle : IdentDistrib (X a) (Y a) P Q :=
-    (hlaw ⊥ a bot_le).congr hx hy
+  have hsingle : IdentDistrib (X a) (Y a) P Q := (hlaw ⊥ a bot_le).congr hx hy
   have hrec (z : T → E) : (fun (i : ↥(insert a (∅ : Finset T))) ↦ z i) =
       fun _ ↦ z a := by
     funext i
@@ -379,7 +379,7 @@ theorem HasIndepIncrements.identDistrib_finset {Ω' : Type*} [MeasurableSpace Ω
     simp [hx, hy]
   | insert a I haI ih =>
     obtain rfl | hI := I.eq_empty_or_nonempty
-    · exact identDistrib_singleton a hmX hmY h0X h0Y hlaw
+    · exact identDistrib_singleton a h0X h0Y hlaw
     let u := I.max' hI
     have huI : u ∈ I := I.max'_mem hI
     have hua : u ≤ a := (haI u huI).le

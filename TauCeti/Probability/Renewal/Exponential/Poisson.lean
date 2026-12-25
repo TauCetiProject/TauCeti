@@ -9,6 +9,7 @@ public import TauCeti.Probability.Renewal.ArrivalMeasure
 public import TauCeti.Probability.PointProcess.Poisson.Construction
 public import TauCeti.MeasureTheory.Measure.NNReal
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Renewal.Exponential.Process
 import TauCeti.Probability.PointProcess.Poisson.Temporal
 

@@ -9,6 +9,7 @@ public import TauCeti.Probability.RandomSums.Symmetry
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Data.Fintype.Sort
 import TauCeti.MeasureTheory.Function.LpSeminorm.TailComparison
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.IdentDistrib.Embedding
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.IndependentSeries.SymmetricMaximal
