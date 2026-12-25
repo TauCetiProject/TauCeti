@@ -118,11 +118,14 @@ theorem inclusion_representationOnLevel (J : OpenSubgroup D)
     (f : level I G J.toSubgroup) :
     Subalgebra.inclusion (level_le J) (representationOnLevel I G J u f) =
       representation ℂ _ (adelicSmoothFunctions I G D) u (Subalgebra.inclusion (level_le J) f) := by
-  let p := (level I G J.toSubgroup).toSubmodule
-  let q := (adelicSmoothFunctions I G D).toSubmodule
-  exact AlgHom.coe_restrictEnd_apply (representation ℂ _ (adelicSmoothFunctions I G D))
-    (p.comap q.subtype) (fun a g hg ↦ representation_mem_level (f := g) hg a) u
-    ⟨Subalgebra.inclusion (level_le J) f, f.property⟩
+  apply Subtype.ext
+  simp only [Subalgebra.coe_inclusion, representationOnLevel, AlgHom.comp_apply,
+    AlgEquiv.coe_toAlgHom, LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, Submodule.comapSubtypeEquivOfLe_apply_coe]
+  -- Membership in the comap is membership of the underlying function at level J.
+  erw [AlgHom.coe_restrictEnd_apply, Submodule.comapSubtypeEquivOfLe_symm_apply]
+  -- The two subtype inclusions have the same underlying function.
+  rfl
 
 /-- The enveloping action on a fixed level agrees with the ambient action on functions. -/
 @[simp]
@@ -176,7 +179,7 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 
 /-- Differentiate the archimedean component along
 `x exp(s X)`, keeping the finite component `t` fixed. -/
-theorem hasDerivAt_mul_mulInvariantExp_smul_zero (X : GroupLieAlgebra I G)
+theorem hasDerivAt_apply_mul_mulInvariantExp_smul_zero (X : GroupLieAlgebra I G)
     (f : adelicSmoothFunctions I G D) (x : G) (t : D) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
     HasDerivAt (fun s : ℝ ↦ f.val (x * mulInvariantExp (I := I) (G := G) (s • X), t))

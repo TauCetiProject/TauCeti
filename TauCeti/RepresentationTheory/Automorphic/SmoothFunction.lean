@@ -450,8 +450,11 @@ theorem rightTranslate_mem_leftInvariant {Γ : Subgroup (G × D)}
     rightTranslate I G D y f ∈ leftInvariant I Γ := by
   rw [leftInvariant, Submodule.mem_comap] at hf ⊢
   simp only [AlgHom.toLinearMap_apply, Subalgebra.coe_val] at hf ⊢
-  rw [funext (rightTranslate_apply y f)]
-  exact (Representation.coind Γ.subtype (Representation.trivial ℂ Γ ℂ) y ⟨_, hf⟩).property
+  let v : Representation.coindV Γ.subtype (Representation.trivial ℂ Γ ℂ) := ⟨f.val, hf⟩
+  have h := (Representation.coind Γ.subtype (Representation.trivial ℂ Γ ℂ) y v).property
+  convert h using 1
+  funext p
+  rw [rightTranslate_apply, Representation.coe_coind_apply, Prod.mul_def]
 
 variable (I) in
 /-- The action by right translation on the left-invariant submodule. -/
