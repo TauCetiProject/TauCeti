@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Analysis.Convex.Extreme
 import Mathlib.Analysis.Convex.Join
+import Mathlib.Analysis.Convex.Strict.Extreme
 public import TauCeti.Analysis.Convex.Intrinsic
 import TauCeti.Geometry.Convex.Cone.FiniteDuality
 import TauCeti.LinearAlgebra.AffineSpace.Independent
@@ -60,6 +61,9 @@ Over a linearly ordered field, a point `x` outside the convex hull of `T` is an 
 the convex hull of `insert x T` (`TauCeti.mem_extremePoints_convexHull_insert`), and the convex hull
 of a finite set is the convex hull of its extreme points
 (`Set.Finite.convexHull_extremePoints_convexHull`).
+
+A `0`-`1` point of a set of real functions contained in the unit cube is an extreme point of that
+set (`TauCeti.indicator_one_mem_extremePoints`). No finiteness of the index type is needed.
 -/
 
 public section
@@ -512,3 +516,16 @@ theorem IsExtreme.subset_intrinsicFrontier (hF : IsExtreme 𝕜 P F) (hne : F �
     fun hi => hne (hF.eq_of_mem_intrinsicInterior hx hi)⟩
 
 end IntrinsicInterior
+
+section UnitCube
+
+/-- A `0`-`1` point of a set contained in the unit cube is an extreme point of that set. -/
+theorem TauCeti.indicator_one_mem_extremePoints {ι : Type*} {S : Set (ι → ℝ)} (hS : S ⊆ Icc 0 1)
+    {s : Set ι} (hs : s.indicator 1 ∈ S) : s.indicator 1 ∈ extremePoints ℝ S := by
+  classical
+  refine inter_extremePoints_subset_extremePoints_of_subset hS ⟨hs, ?_⟩
+  rw [← pi_univ_Icc, extremePoints_pi]
+  intro i _
+  by_cases hi : i ∈ s <;> simp [hi]
+
+end UnitCube

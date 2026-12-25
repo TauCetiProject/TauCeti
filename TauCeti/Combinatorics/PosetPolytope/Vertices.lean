@@ -9,9 +9,9 @@ public import TauCeti.Combinatorics.PosetPolytope.Transfer
 public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Order.UpperLower.CompleteLattice
 public import Mathlib.Topology.Instances.Real.Lemmas
+import TauCeti.Analysis.Convex.Extreme
 import TauCeti.Analysis.Convex.MinkowskiCaratheodory
 import TauCeti.Order.UpperLower
-import Mathlib.Analysis.Convex.Strict.Extreme
 import Mathlib.Topology.Order.Monotone
 
 /-!
@@ -25,11 +25,12 @@ Let `P` be a poset. The order polytope `TauCeti.orderPolytope P` and the chain p
 * the vertices of the chain polytope of a finite poset are the indicator functions of the
   antichains of `P`.
 
-So both polytopes are the convex hulls of their `0`-`1` points. Stanley's transfer map sends the
-indicator function of an upper set to the indicator function of its set of minimal elements. As an
-upper set of a finite poset is determined by its minimal elements, which form an arbitrary
-antichain (`TauCeti.upperSetEquivAntichains`), transfer matches the vertices of the two polytopes.
-In particular they have equally many vertices, although their face lattices differ in general.
+So, for finite `P`, both polytopes are the convex hulls of their `0`-`1` points. Stanley's transfer
+map sends the indicator function of an upper set to the indicator function of its set of minimal
+elements. As an upper set of a finite poset is determined by its minimal elements, which form an
+arbitrary antichain (`TauCeti.upperSetEquivAntichains`), transfer matches the vertices of the two
+polytopes. In particular they have equally many vertices, although their face lattices differ in
+general.
 
 Both computations of the vertices use one decomposition. A function `f` with values in `[0, 1]` is
 the midpoint of `min (2 f) 1` and `max (2 f - 1) 0`, which are again monotone if `f` is, and which
@@ -41,8 +42,8 @@ because both `t ↦ min (2 t) 1` and `t ↦ max (2 t - 1) 0` are increasing and 
 * `TauCeti.convex_orderPolytope`, `TauCeti.isCompact_orderPolytope`,
   `TauCeti.convex_chainPolytope`, `TauCeti.isCompact_chainPolytope`.
 * `TauCeti.extremePoints_orderPolytope`, `TauCeti.extremePoints_chainPolytope`: the vertices.
-* `TauCeti.convexHull_indicator_upperSet`, `TauCeti.convexHull_indicator_antichain`: the polytopes
-  are the convex hulls of these indicator functions.
+* `TauCeti.convexHull_indicator_upperSet`, `TauCeti.convexHull_indicator_antichain`: for
+  finite `P`, the polytopes are the convex hulls of these indicator functions.
 * `TauCeti.transfer_indicator_one`: transfer of the indicator function of an upper set.
 * `TauCeti.image_transfer_extremePoints_orderPolytope`: transfer maps the vertices of the order
   polytope onto those of the chain polytope.
@@ -89,14 +90,11 @@ theorem chainPolytope_subset_Icc [LE P] : chainPolytope P ⊆ Icc 0 1 :=
 
 /-- The order polytope is compact, also when the poset is infinite. -/
 theorem isCompact_orderPolytope [Preorder P] : IsCompact (orderPolytope P) := by
-  refine isCompact_Icc.of_isClosed_subset ?_ orderPolytope_subset_Icc
-  rw [show orderPolytope P = {f | (∀ x, 0 ≤ f x ∧ f x ≤ 1) ∧ Monotone f} from
-    Set.ext fun _ ↦ mem_orderPolytope]
-  simp only [Monotone, ofPred_and, ofPred_forall]
-  refine (isClosed_iInter fun x ↦ ?_).inter (isClosed_iInter fun x ↦ isClosed_iInter fun y ↦
-    isClosed_iInter fun _ ↦ isClosed_le (continuous_apply x) (continuous_apply y))
-  exact (isClosed_le continuous_const (continuous_apply x)).inter
-    (isClosed_le (continuous_apply x) continuous_const)
+  have h : orderPolytope P = Icc 0 1 ∩ {f | Monotone f} := by
+    ext f
+    simp [mem_orderPolytope, Pi.le_def, forall_and]
+  rw [h]
+  exact isCompact_Icc.inter_right isClosed_monotone
 
 /-- The chain polytope is compact, also when the poset is infinite. -/
 theorem isCompact_chainPolytope [LE P] : IsCompact (chainPolytope P) := by
@@ -139,22 +137,10 @@ theorem indicator_one_mem_chainPolytope_iff [LE P] {s : Set P} :
   · have := h.2 {x, y} (by simpa using IsChain.pair hle)
     norm_num [Finset.sum_pair hxy, hx, hy] at this
   · by_cases hx : x ∈ s <;> simp [hx]
-  · have hcard : (t.filter (· ∈ s)).card ≤ 1 := by
-      refine Finset.card_le_one.2 fun x hx y hy ↦ ?_
-      rw [Finset.mem_filter] at hx hy
-      by_contra hxy
-      rcases ht hx.1 hy.1 hxy with hle | hle
-      exacts [h hx.2 hy.2 hxy hle, h hy.2 hx.2 (Ne.symm hxy) hle]
+  · have hcard : (t.filter (· ∈ s)).card ≤ 1 :=
+      Finset.card_le_one.2 fun x hx y hy ↦ inter_subsingleton_of_isChain_of_isAntichain ht h
+        (by simpa using hx) (by simpa using hy)
     simpa [indicator_apply, Finset.sum_ite] using hcard
-
-/-- A `0`-`1` point of a set contained in the unit cube is an extreme point. -/
-private theorem indicator_one_mem_extremePoints {S : Set (P → ℝ)} (hS : S ⊆ Icc 0 1) {s : Set P}
-    (hs : s.indicator 1 ∈ S) : s.indicator 1 ∈ extremePoints ℝ S := by
-  classical
-  refine inter_extremePoints_subset_extremePoints_of_subset hS ⟨hs, ?_⟩
-  rw [← pi_univ_Icc, extremePoints_pi]
-  intro x _
-  by_cases hx : x ∈ s <;> simp [hx]
 
 /-! ### Doubling -/
 
