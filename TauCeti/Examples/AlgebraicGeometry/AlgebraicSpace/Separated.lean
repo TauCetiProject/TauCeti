@@ -62,7 +62,7 @@ variable (k : Type u) [Field k]
 /-! ### The affine line with a doubled origin -/
 
 /-- The structure morphism of the affine line with a doubled origin over `k`. -/
-noncomputable abbrev doubledOrigin :
+noncomputable abbrev doubledOriginLineToSpec :
     pushout (gmToAffineLine k) (gmToAffineLine k) ⟶ Spec (.of k) :=
   pushout.codiagonal (gmToAffineLine k) ≫ affineLineToSpec k
 
@@ -74,9 +74,9 @@ theorem not_isClosedImmersion_gmToAffineLine : ¬ IsClosedImmersion (gmToAffineL
 
 -- The affine line with a doubled origin is quasi-separated and locally separated over `k`, and not
 -- separated.
-example : QuasiSeparatedSpace (yoneda.map (doubledOrigin k)) ∧
-    LocallySeparatedSpace (yoneda.map (doubledOrigin k)) ∧
-      ¬ IsSeparatedSpace (yoneda.map (doubledOrigin k)) := by
+example : QuasiSeparatedSpace (yoneda.map (doubledOriginLineToSpec k)) ∧
+    LocallySeparatedSpace (yoneda.map (doubledOriginLineToSpec k)) ∧
+      ¬ IsSeparatedSpace (yoneda.map (doubledOriginLineToSpec k)) := by
   refine ⟨QuasiSeparatedSpace.yoneda_map_iff.2 ?_, .yoneda_map _, fun h ↦ ?_⟩
   · have := LocallyOfFiniteType.isLocallyNoetherian (pushout.codiagonal (gmToAffineLine k))
     infer_instance
@@ -96,14 +96,14 @@ noncomputable abbrev foldedLine : SchemePresheaf.{u} :=
 noncomputable abbrev neg : Spec (.of k[X]) ⟶ Spec (.of k[X]) :=
   Spec.map (CommRingCat.ofHom (aeval (-X : k[X])).toRingHom)
 
-theorem gmToAffineLine_neg : gmToAffineLine k ≫ neg k = gmNeg k ≫ gmToAffineLine k := by
+theorem gmToAffineLine_comp_neg : gmToAffineLine k ≫ neg k = gmNeg k ≫ gmToAffineLine k := by
   rw [← Spec.map_comp, ← Spec.map_comp]
   congr 1
   ext <;> simp
 
 open TauCeti.AlgebraicGeometry.FlatBaseChangeExamples (origin)
 
-theorem origin_neg : origin k ≫ neg k = origin k := by
+theorem origin_comp_neg : origin k ≫ neg k = origin k := by
   rw [← Spec.map_comp]
   congr 1
   ext <;> simp
@@ -129,14 +129,15 @@ theorem neg_comp_preimage {S : Scheme.{u}} [S.IsSeparated] (f : foldedLine k ⟶
     ⟨(gmToAffineLine k).isOpenEmbedding.isOpen_range.dense (Set.range_nonempty _)⟩
   refine ext_of_isDominant_of_isSeparated (terminal.from S) (terminal.hom_ext _ _)
     (gmToAffineLine k) ?_
-  simpa [reassoc_of% gmToAffineLine_neg] using (coprod.inr ≫= coprodDesc_comp_preimage f).symm
+  simpa [reassoc_of% gmToAffineLine_comp_neg] using (coprod.inr ≫= coprodDesc_comp_preimage f).symm
 
-/-- **The folded line is not locally separated**, over any separated scheme `S`. If it were, then
-`𝔸¹ ⨿ 𝔾_m ⟶ 𝔸¹ ×_S 𝔸¹` would be an embedding, so its image, the union of the lines `y = x` and
-`y = -x`, would contain the line `y = x` as an open subset. But every neighbourhood of the origin
-meets the other line. -/
+/-- **The folded line is not locally separated**: for `k` of characteristic different from `2`, no
+morphism from the folded line over `k` to a separated scheme is locally separated. -/
 theorem not_locallySeparatedSpace_foldedLine (h2 : (2 : k) ≠ 0) {S : Scheme.{u}} [S.IsSeparated]
     (f : foldedLine k ⟶ yoneda.obj S) : ¬ LocallySeparatedSpace f := by
+  -- If it were, then `𝔸¹ ⨿ 𝔾_m ⟶ 𝔸¹ ×_S 𝔸¹` would be an embedding, so its image, the union of the
+  -- lines `y = x` and `y = -x`, would contain the line `y = x` as an open subset. But every
+  -- neighbourhood of the origin meets the other line.
   intro hf
   let q := yoneda.preimage (quotientSpace.π _ _ ≫ f)
   have hq : yoneda.map q = quotientSpace.π _ _ ≫ f := yoneda.map_preimage _
@@ -154,14 +155,14 @@ theorem not_locallySeparatedSpace_foldedLine (h2 : (2 : k) ≠ 0) {S : Scheme.{u
     (TauCeti.CategoryTheory.quotientSheaf.isKernelPair_yonedaπ
       (EtaleEquivRel.coprodDesc_gmToAffineLine h2.isUnit).isEquivalenceRelation)
     (by simpa only [hq] using (IsPullback.of_hasPullback q q).map yoneda)
-    (by ext <;> simp [d, g]) (by ext <;> simp [d, g, gmToAffineLine_neg])
+    (by ext <;> simp [d, g]) (by ext <;> simp [d, g, gmToAffineLine_comp_neg])
   obtain ⟨V, hV, hVd⟩ := d.isEmbedding.isInducing.isOpen_iff.1
     i₁.isOpenEmbedding.isOpen_range
   -- The two lines meet in the origin.
   let o : Spec (.of k) := IsLocalRing.closedPoint k
   have h₀ : g (origin k o) = d (i₁ (origin k o)) := by
     have : origin k ≫ g = origin k ≫ i₁ ≫ d := by
-      ext <;> simp [g, d, i₁, origin_neg]
+      ext <;> simp [g, d, i₁, origin_comp_neg]
     simpa only [Scheme.Hom.comp_apply] using congr($this o)
   have ho : origin k o ∈ g ⁻¹' V := by
     rw [Set.mem_preimage, h₀, ← Set.mem_preimage, hVd]

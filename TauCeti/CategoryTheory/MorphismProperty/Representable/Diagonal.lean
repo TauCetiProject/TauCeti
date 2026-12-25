@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Diagonal
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.CategoryTheory.MorphismProperty.Representable.Basic
 
 /-!
@@ -21,18 +22,23 @@ separated, quasi-separated and locally separated morphisms of algebraic spaces. 
 tests for this property that do not mention the diagonal of `f`.
 
 * It may be tested after base change to the objects of `C`
-  (`CategoryTheory.MorphismProperty.relative_diagonal_iff_forall_pullback_snd`), and after a
-  further base change along morphisms along which `P` descends
-  (`CategoryTheory.MorphismProperty.relative_diagonal_of_descendsAlong`). For `f` relatively
-  representable, it says that the base changes `f'` of `f` to objects of `C` satisfy `P.diagonal`
+  (`CategoryTheory.MorphismProperty.relative_diagonal_iff_forall_pullback_snd`) and, if the
+  diagonal of `f` is relatively representable, after a further base change along morphisms along
+  which `P` descends (`CategoryTheory.MorphismProperty.relative_diagonal_of_descendsAlong`). For
+  `f` relatively representable, it says that the base changes `f'` of `f` to objects of `C` satisfy
+  `P.diagonal`
   (`CategoryTheory.MorphismProperty.relative_diagonal_iff_relative`).
 * It implies that `U ×_X V ⟶ U ×_Y V` satisfies `P` for all charts `F.obj U ⟶ X` and `F.obj V ⟶ X`
   (`CategoryTheory.MorphismProperty.property_of_relative_diagonal`).
-* For a chart `a : F.obj U ⟶ X` satisfying `Q.relative F`, where `P` descends along `Q`, it says
-  that `U ×_X U ⟶ U ×_Y U` satisfies `P`
+* If the diagonal of `f` is relatively representable and `a : F.obj U ⟶ X` is a chart satisfying
+  `Q.relative F`, where `P` descends along `Q`, it says that `U ×_X U ⟶ U ×_Y U` satisfies `P`
   (`CategoryTheory.MorphismProperty.relative_diagonal_iff_of_isPullback`).
 
-Both rest on two cartesian squares over the diagonal of `f`: the base change of `f` along `g`
+The property is stable under composition, and monomorphisms have it
+(`CategoryTheory.MorphismProperty.relative_diagonal_isMultiplicative` and
+`CategoryTheory.MorphismProperty.relative_diagonal_of_mono`).
+
+The tests rest on two cartesian squares over the diagonal of `f`: the base change of `f` along `g`
 induces the base change of diagonals (`CategoryTheory.IsPullback.diagonal`), and for `a : U ⟶ X` and
 `b : V ⟶ X` the morphism `U ×_X V ⟶ U ×_Y V` is a base change of the diagonal of `f`
 (`CategoryTheory.IsPullback.diagonal_lift`).
@@ -46,31 +52,24 @@ open Limits
 
 namespace MorphismProperty
 
-/-- Let `P` be stable under base change. If the diagonal of `f ≫ g` satisfies `P`, then so does the
-diagonal of `f`: it is the base change along the monomorphism `X ×_Y X ⟶ X ×_Z X`. -/
-instance diagonal_hasOfPostcompProperty {C : Type*} [Category* C] [HasPullbacks C]
-    (P : MorphismProperty C) [P.IsStableUnderBaseChange] : P.diagonal.HasOfPostcompProperty ⊤ where
-  of_postcomp {X _ _} f g _ h :=
-    P.of_isPullback (IsPullback.of_horiz_isIso_mono (fst := 𝟙 X) (g := pullback.mapDesc f f g)
-      ⟨by ext <;> simp⟩) h
-
 variable {C : Type*} [Category* C] {D : Type*} [Category* D] {F : C ⥤ D}
   [F.Full] [F.Faithful] {P Q : MorphismProperty C} {X Y : D} {f : X ⟶ Y}
+  [HasPullbacks D]
 
-/-- Let `P` be stable under base change. If the base change of `f` along `l : F.obj b ⟶ Y` is
-`F.map k` with `P k`, then the base change of `f` along any morphism `l' : F.obj b' ⟶ Y` that
-factors through `l` satisfies `P`. -/
-theorem of_isPullback_map [P.IsStableUnderBaseChange] {b b' c c' : C} {l : F.obj b ⟶ Y} {k : c ⟶ b}
-    {x : F.obj c ⟶ X} (sq : IsPullback x (F.map k) f l) {l' : F.obj b' ⟶ Y} {k' : c' ⟶ b'}
-    {y : F.obj c' ⟶ X} (sq' : IsPullback y (F.map k') f l') {s : b' ⟶ b} (hs : F.map s ≫ l = l')
-    (hk : P k) : P k' := by
-  subst hs
-  obtain ⟨m, hm⟩ := F.map_surjective (sq.lift y (F.map (k' ≫ s)) (by simp [sq'.w]))
-  have h : IsPullback (F.map m) (F.map k') (F.map k) (F.map s) :=
-    .of_right (by simpa [hm] using sq') (by simp [hm]) sq
-  exact P.of_isPullback (h.of_map_of_faithful F) hk
+/-- For `P` stable under base change and composition and containing the identities, so are the
+morphisms satisfying `(P.relative F).diagonal`. -/
+theorem relative_diagonal_isMultiplicative [P.IsStableUnderBaseChange] [P.IsMultiplicative] :
+    (P.relative F).diagonal.IsMultiplicative :=
+  have := relative_isStableUnderBaseChange (F := F) P
+  have : (P.relative F).IsMultiplicative := relative_isMultiplicative P
+  inferInstance
 
-variable [HasPullbacks D]
+/-- The diagonal of a monomorphism is an isomorphism, so monomorphisms satisfy
+`(P.relative F).diagonal` for `P` stable under base change and containing the identities. -/
+theorem relative_diagonal_of_mono [P.IsStableUnderBaseChange] [P.IsMultiplicative]
+    (f : X ⟶ Y) [Mono f] : (P.relative F).diagonal f :=
+  have : (P.relative F).IsMultiplicative := relative_isMultiplicative P
+  of_isIso (P.relative F) (pullback.diagonal f)
 
 omit [F.Full] [F.Faithful] in
 /-- Let `f' : E ⟶ F.obj a` be the base change of `f : X ⟶ Y` along the morphism `F.obj a ⟶ Y`
@@ -161,25 +160,16 @@ theorem relative_diagonal_iff_of_isPullback [P.IsStableUnderBaseChange] [P.Desce
     relative_of_descendsAlong (Q := Q) hf fun T g ↦ ?_⟩
   have sq := h.diagonal_lift h' (k := F.map k) (by simp [← hp]) (by simp [← hq])
   -- After base change to `a` in both components, `g` factors through `S`.
-  let p₁ := ha.rep.snd (g ≫ pullback.fst f f)
-  let p₂ := ha.rep.snd (F.map p₁ ≫ g ≫ pullback.snd f f)
-  have h₁ : (F.map p₂ ≫ ha.rep.fst (g ≫ pullback.fst f f)) ≫ a =
-      (F.map (p₂ ≫ p₁) ≫ g) ≫ pullback.fst f f := by
-    simp [ha.rep.w, p₁]
-  have h₂ : ha.rep.fst (F.map p₁ ≫ g ≫ pullback.snd f f) ≫ a =
-      (F.map (p₂ ≫ p₁) ≫ g) ≫ pullback.snd f f := by
-    simp [ha.rep.w, p₂]
-  obtain ⟨s, hs⟩ := F.map_surjective (h'.lift
-    (F.map p₂ ≫ ha.rep.fst (g ≫ pullback.fst f f)) (ha.rep.fst (F.map p₁ ≫ g ≫ pullback.snd f f))
-    (by rw [← Category.assoc _ a, h₁, ← Category.assoc _ a, h₂, Category.assoc, Category.assoc,
-      pullback.condition, Category.assoc, Category.assoc]))
-  have hg : F.map (p₂ ≫ p₁) ≫ g =
+  obtain ⟨T', t, u, v, ht, hu, hv⟩ :=
+    ha.exists_map_comp_eq (g ≫ pullback.fst f f) (g ≫ pullback.snd f f)
+  obtain ⟨s, hs⟩ := F.map_surjective (h'.lift (F.map u) (F.map v) (by
+    rw [← reassoc_of% hu, ← reassoc_of% hv, pullback.condition]))
+  have hg : F.map t ≫ g =
       F.map s ≫ pullback.lift (F.map p' ≫ a) (F.map q' ≫ a) (by simpa using h'.w) := by
     ext
-    · rw [Category.assoc (F.map s), pullback.lift_fst, hs, h'.lift_fst_assoc, h₁]
-    · rw [Category.assoc (F.map s), pullback.lift_snd, hs, h'.lift_snd_assoc, h₂]
-  refine ⟨_, p₂ ≫ p₁, comp_mem _ _ _ (ha.property_snd _) (ha.property_snd _), ?_⟩
-  exact of_isPullback_map sq (hf.isPullback _) hg.symm hk
+    · rw [Category.assoc (F.map s), pullback.lift_fst, hs, h'.lift_fst_assoc, Category.assoc, hu]
+    · rw [Category.assoc (F.map s), pullback.lift_snd, hs, h'.lift_snd_assoc, Category.assoc, hv]
+  exact ⟨T', t, ht, of_isPullback_map sq (hf.isPullback _) hg.symm hk⟩
 
 /-- For `F` preserving pullbacks and `P` stable under base change, `F.map f` satisfies
 `(P.relative F).diagonal` exactly when `f` satisfies `P.diagonal`. -/

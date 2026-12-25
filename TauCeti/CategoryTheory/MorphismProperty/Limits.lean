@@ -11,6 +11,7 @@ import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Whiskering
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Base changes of base changes
@@ -77,6 +78,7 @@ functors preserving the relevant pushouts or pullbacks.
   assuming the source, target, and intermediate binary products exist.
 * `CategoryTheory.MorphismProperty.comp_diagonal`: if `P` is moreover stable under composition,
   `P f` and `P Δ_{f ≫ g}` imply `P (f ≫ Δ_g)`.
+* `CategoryTheory.MorphismProperty.diagonal_hasOfPostcompProperty`: `P Δ_{f ≫ g}` implies `P Δ_f`.
 -/
 
 public section
@@ -378,5 +380,13 @@ theorem comp_diagonal [P.IsStableUnderComposition] [HasPullbacks C] {Z : C} (f :
     P (f ≫ pullback.diagonal g) := by
   rw [pullback.comp_diagonal]
   exact P.comp_mem _ _ h (P.pullbackMap hf hf rfl rfl)
+
+/-- Let `P` be stable under base change. If the diagonal of `f ≫ g` satisfies `P`, then so does the
+diagonal of `f`: it is the base change along the monomorphism `X ×_Y X ⟶ X ×_Z X`. -/
+instance diagonal_hasOfPostcompProperty [HasPullbacks C] (P : MorphismProperty C)
+    [P.IsStableUnderBaseChange] : P.diagonal.HasOfPostcompProperty ⊤ where
+  of_postcomp {X _ _} f g _ h :=
+    P.of_isPullback (IsPullback.of_horiz_isIso_mono (fst := 𝟙 X) (g := pullback.mapDesc f f g)
+      ⟨by ext <;> simp⟩) h
 
 end CategoryTheory.MorphismProperty

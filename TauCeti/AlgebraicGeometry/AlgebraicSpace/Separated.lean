@@ -8,12 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Pullback
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.RingTheory.TensorProduct.Maps
-import TauCeti.AlgebraicGeometry.Descent.Fppf
-import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
-import TauCeti.AlgebraicGeometry.Descent.QuasiCompact
+import TauCeti.AlgebraicGeometry.Descent.Etale
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FiberProduct
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Diagonal
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.CategoryTheory.MorphismProperty.Representable.Diagonal
 
 /-!
@@ -29,16 +28,16 @@ All three are stable under base change and composition, hold for monomorphisms, 
 they hold for `f ≫ g`. On morphisms of schemes, and on morphisms representable by schemes, they are
 the notions for schemes; in particular a morphism representable by schemes is locally separated.
 
-Being separated and being quasi-separated can be read on charts of `F`, without the diagonal.
+These properties can be read on charts of `F`, without the diagonal.
 
-* Let `f : F ⟶ h_S` be a morphism to an affine scheme. It is separated exactly when, for all
-  morphisms `h_U ⟶ F` and `h_V ⟶ F` from affine schemes, `U ×_F V` is affine and
-  `Γ(U) ⊗ Γ(V) ⟶ Γ(U ×_F V)` is surjective, and quasi-separated exactly when these `U ×_F V` are
-  quasi-compact (Stacks, Lemmas 66.3.4 (0AHS) and 66.3.3 (0AHR)).
-* For an étale atlas `h_U ⟶ F`, the morphism `f` is separated, or quasi-separated, exactly when
-  `U ×_F U ⟶ U ×_G U` is a closed immersion, or quasi-compact.
+* A morphism `f : F ⟶ h_S` to a separated scheme is separated exactly when, for all morphisms
+  `h_U ⟶ F` and `h_V ⟶ F` from affine schemes, `U ×_F V` is affine and `Γ(U) ⊗ Γ(V) ⟶ Γ(U ×_F V)`
+  is surjective. A morphism `f : F ⟶ h_S` to a quasi-separated scheme is quasi-separated exactly
+  when these `U ×_F V` are quasi-compact (Stacks, Lemmas 66.3.4 (0AHS) and 66.3.3 (0AHR)).
+* For an étale atlas `h_U ⟶ F`, the morphism `f` is separated, quasi-separated or locally separated
+  exactly when `U ×_F U ⟶ U ×_G U` is a closed immersion, quasi-compact or an immersion.
 
-Both properties can also be tested after base change to an étale atlas of `G`.
+All three properties can also be tested after base change to an étale atlas of `G`.
 
 As for `Spaces.EtaleLocal`, the predicates are defined for all morphisms of presheaves on schemes,
 and the results ask only for the parts of being an algebraic space that they use. The general
@@ -57,8 +56,8 @@ statements, for the diagonal being representable by morphisms with a property `P
 * `TauCeti.AlgebraicGeometry.Spaces.IsSeparatedSpace.iff_affine_charts` and
   `TauCeti.AlgebraicGeometry.Spaces.QuasiSeparatedSpace.iff_affine_charts`: the criteria on affine
   charts.
-* The theorems `iff_of_etaleAtlas` and `iff_pullback_snd_of_etaleAtlas` in the namespaces of the
-  first two: the criteria on an étale atlas of the source and of the target.
+* The theorems `iff_of_etaleAtlas` and `iff_pullback_snd_of_etaleAtlas` in the three namespaces: the
+  criteria on an étale atlas of the source and of the target.
 * `TauCeti.AlgebraicGeometry.Spaces.IsSeparatedSpace.isClosedImmersion_of_isPullback`,
   `TauCeti.AlgebraicGeometry.Spaces.QuasiSeparatedSpace.quasiCompact_of_isPullback` and
   `TauCeti.AlgebraicGeometry.Spaces.LocallySeparatedSpace.isImmersion_of_isPullback`: the
@@ -92,38 +91,16 @@ section Diagonal
 
 variable {P : MorphismProperty Scheme.{u}}
 
-/-- If `F` has representable diagonal, then so has every morphism `f : F ⟶ G`: the relative diagonal
-`F ⟶ F ×_G F` is representable by schemes. -/
-theorem RepresentableDiagonal.pullback_diagonal (hF : RepresentableDiagonal F) (f : F ⟶ G) :
-    yoneda.relativelyRepresentable (pullback.diagonal f) :=
-  (representableDiagonal_iff_diag.1 hF).pullback_diagonal f
-
 /-- For `G` terminal, the diagonal of `f : F ⟶ G` is representable by morphisms with `P` exactly
 when the diagonal `F ⟶ F ⨯ F` is. -/
 theorem presheaf_diagonal_iff_diag (hG : IsTerminal G) {f : F ⟶ G} :
     P.presheaf.diagonal f ↔ P.presheaf (diag F) := by
-  let e : pullback f f ≅ F ⨯ F :=
-    { hom := prod.lift (pullback.fst f f) (pullback.snd f f)
-      inv := pullback.lift prod.fst prod.snd (hG.hom_ext _ _) }
-  have := e.isIso_hom
-  rw [diagonal_iff, ← P.presheaf.cancel_right_of_respectsIso (pullback.diagonal f) e.hom]
-  congr!
-  ext <;> simp [e]
-
-/-- For `P` stable under base change and composition and containing the identities, so are the
-morphisms whose diagonal is representable by morphisms with `P`. -/
-private theorem presheaf_diagonal_isMultiplicative [P.IsStableUnderBaseChange]
-    [P.IsMultiplicative] : P.presheaf.diagonal.IsMultiplicative :=
-  have := relative_isStableUnderBaseChange (F := yoneda) P
-  have : P.presheaf.IsMultiplicative := relative_isMultiplicative P
-  inferInstance
-
-/-- The diagonal of a monomorphism is an isomorphism, so it is representable by morphisms with `P`
-for `P` stable under base change and containing the identities. -/
-private theorem presheaf_diagonal_of_mono [P.IsStableUnderBaseChange] [P.IsMultiplicative]
-    (f : F ⟶ G) [Mono f] : P.presheaf.diagonal f :=
-  have : P.presheaf.IsMultiplicative := relative_isMultiplicative P
-  of_isIso P.presheaf (pullback.diagonal f)
+  obtain rfl := hG.hom_ext f (hG.from F)
+  have h : IsPullback (prod.fst : F ⨯ F ⟶ F) prod.snd (hG.from F) (hG.from F) :=
+    .of_isLimit_binaryFan_of_isTerminal (prodIsProd F F) hG
+  have he : pullback.diagonal (hG.from F) ≫ h.isoPullback.inv = diag F := by
+    apply prod.hom_ext <;> simp
+  rw [diagonal_iff, ← he, P.presheaf.cancel_right_of_respectsIso]
 
 /-- For a morphism `f : F ⟶ h_S` to a scheme and morphisms `a : h_U ⟶ F` and `b : h_V ⟶ F` from
 schemes, the canonical morphism `k : U ×_F V ⟶ U ×_S V` is a base change of the diagonal of `f`. -/
@@ -189,12 +166,6 @@ private theorem exists_of_presheaf_diagonal (hF : RepresentableDiagonal F) {S : 
   obtain ⟨k, hp, hq, _, _, _, _, sq⟩ := exists_isPullback_diagonal_charts hF f a b
   exact ⟨k, hp, hq, relative.property hf _ _ _ sq⟩
 
-/-- An étale atlas is representable by étale surjections. -/
-theorem EtaleAtlas.presheaf_surjective_inf_etale {U : Scheme.{u}} {a : yoneda.obj U ⟶ F}
-    (ha : EtaleAtlas a) : MorphismProperty.presheaf (@Surjective ⊓ @Etale) a :=
-  ⟨ha.relativelyRepresentable, fun _ _ g fst snd sq ↦
-    ⟨ha.surjective.property g fst snd sq, ha.etale.property g fst snd sq⟩⟩
-
 /-- Let `P` be stable under base change and descend along étale surjections, let `F` have
 representable diagonal, and let `a : h_U ⟶ F` be an étale atlas. If `R` and `S` are the fibre
 products `U ×_F U` and `U ×_G U`, then the diagonal of `f : F ⟶ G` is representable by morphisms
@@ -205,9 +176,6 @@ theorem EtaleAtlas.presheaf_diagonal_iff [P.IsStableUnderBaseChange]
     {k : R ⟶ S} (h : IsPullback (yoneda.map p) (yoneda.map q) a a)
     (h' : IsPullback (yoneda.map p') (yoneda.map q') (a ≫ f) (a ≫ f)) (hp : k ≫ p' = p)
     (hq : k ≫ q' = q) : P.presheaf.diagonal f ↔ P k :=
-  have : (@Surjective ⊓ @Etale : MorphismProperty Scheme.{u}).IsStableUnderComposition :=
-    ⟨fun _ _ ⟨(_ : Surjective _), (_ : Etale _)⟩ ⟨(_ : Surjective _), (_ : Etale _)⟩ ↦
-      ⟨inferInstanceAs (Surjective _), inferInstanceAs (Etale _)⟩⟩
   relative_diagonal_iff_of_isPullback (hF.pullback_diagonal f) ha.presheaf_surjective_inf_etale h h'
     hp hq
 
@@ -242,16 +210,6 @@ is an immersion (Stacks, Definition 67.4.2 (03HL)). -/
 def LocallySeparatedSpace : MorphismProperty SchemePresheaf.{u} :=
   (MorphismProperty.presheaf @IsImmersion.{u}).diagonal
 
-private theorem descendsAlong_surjective_inf_etale_isClosedImmersion :
-    DescendsAlong @IsClosedImmersion.{u} (@Surjective ⊓ @Etale) :=
-  have := IsClosedImmersion.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation.{u}
-  descendsAlong_surjective_inf_etale _
-
-private theorem descendsAlong_surjective_inf_etale_quasiCompact :
-    DescendsAlong @QuasiCompact.{u} (@Surjective ⊓ @Etale) :=
-  have := descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation @QuasiCompact.{u}
-  descendsAlong_surjective_inf_etale _
-
 namespace IsSeparatedSpace
 
 /-- A morphism is separated exactly when its diagonal is representable by closed immersions. -/
@@ -275,7 +233,7 @@ instance isStableUnderBaseChange : IsSeparatedSpace.{u}.IsStableUnderBaseChange 
 contain the identities. -/
 @[stacks 03KQ]
 instance isMultiplicative : IsSeparatedSpace.{u}.IsMultiplicative :=
-  presheaf_diagonal_isMultiplicative (P := @IsClosedImmersion)
+  relative_diagonal_isMultiplicative (P := @IsClosedImmersion)
 
 /-- Being separated is invariant under isomorphism. -/
 instance respectsIso : IsSeparatedSpace.{u}.RespectsIso :=
@@ -300,7 +258,7 @@ theorem of_comp {f : F ⟶ G} {g : G ⟶ H} (h : IsSeparatedSpace (f ≫ g)) : I
 
 /-- Monomorphisms are separated. -/
 theorem of_mono (f : F ⟶ G) [Mono f] : IsSeparatedSpace f :=
-  presheaf_diagonal_of_mono (P := @IsClosedImmersion) f
+  relative_diagonal_of_mono (P := @IsClosedImmersion) f
 
 /-- Being separated may be tested on the base changes to schemes (Stacks, Lemma 67.4.12
 (03KM)). -/
@@ -344,7 +302,7 @@ theorem iff_of_etaleAtlas (hF : RepresentableDiagonal F) {f : F ⟶ G} {U R S : 
     (h : IsPullback (yoneda.map p) (yoneda.map q) a a)
     (h' : IsPullback (yoneda.map p') (yoneda.map q') (a ≫ f) (a ≫ f)) (hp : k ≫ p' = p)
     (hq : k ≫ q' = q) : IsSeparatedSpace f ↔ IsClosedImmersion k :=
-  have := descendsAlong_surjective_inf_etale_isClosedImmersion
+  have := IsClosedImmersion.descendsAlong_surjective_inf_etale.{u}
   ha.presheaf_diagonal_iff (P := @IsClosedImmersion) hF h h' hp hq
 
 /-- **The criterion on an étale atlas of the target** (Stacks, Lemma 67.4.12 (03KM)). Let `F` have
@@ -354,17 +312,12 @@ Then `f : F ⟶ G` is separated exactly when its base change along `b` is. -/
 theorem iff_pullback_snd_of_etaleAtlas (hF : RepresentableDiagonal F) {f : F ⟶ G}
     {V : Scheme.{u}} {b : yoneda.obj V ⟶ G} (hb : EtaleAtlas b) :
     IsSeparatedSpace f ↔ IsSeparatedSpace (pullback.snd f b) :=
-  have := descendsAlong_surjective_inf_etale_isClosedImmersion
+  have := IsClosedImmersion.descendsAlong_surjective_inf_etale.{u}
   hb.presheaf_diagonal_iff_pullback_snd (P := @IsClosedImmersion) hF
 
-/-- **Separatedness on affine charts** (Stacks, Lemma 66.3.4 (0AHS), which is the case
-`S = Spec ℤ`). Let `F` have representable diagonal, for instance an algebraic space, and let `S` be
-an affine scheme. A morphism `F ⟶ h_S` is separated exactly when, for all morphisms `a : h_U ⟶ F`
-and `b : h_V ⟶ F` from affine schemes, the scheme `U ×_F V` is affine and
-`Γ(U) ⊗[ℤ] Γ(V) ⟶ Γ(U ×_F V)` is surjective. The condition does not involve `S`. -/
-@[stacks 0AHS]
-theorem iff_affine_charts (hF : RepresentableDiagonal F) {S : Scheme.{u}} [IsAffine S]
-    {f : F ⟶ yoneda.obj S} :
+/-- The case of an affine base of `iff_affine_charts`. -/
+private theorem iff_affine_charts_of_isAffine (hF : RepresentableDiagonal F) {S : Scheme.{u}}
+    [IsAffine S] {f : F ⟶ yoneda.obj S} :
     IsSeparatedSpace f ↔
       ∀ ⦃U V : Scheme.{u}⦄ [IsAffine U] [IsAffine V] (a : yoneda.obj U ⟶ F) (b : yoneda.obj V ⟶ F),
         IsAffine ((hF.relativelyRepresentable a).pullback b) ∧
@@ -376,6 +329,24 @@ theorem iff_affine_charts (hF : RepresentableDiagonal F) {S : Scheme.{u}} [IsAff
       (.of_hasPullback _ _) hp hq).2 (h a b)⟩
   obtain ⟨k, hp, hq, hk⟩ := exists_of_presheaf_diagonal hF h a b
   exact (isClosedImmersion_iff_isAffine_and_surjective_productMap (.of_hasPullback _ _) hp hq).1 hk
+
+/-- **Separatedness on affine charts** (Stacks, Lemma 66.3.4 (0AHS), which is the case
+`S = Spec ℤ`). Let `F` have representable diagonal, for instance an algebraic space, and let `S` be
+a separated scheme. A morphism `F ⟶ h_S` is separated exactly when, for all morphisms `a : h_U ⟶ F`
+and `b : h_V ⟶ F` from affine schemes, the scheme `U ×_F V` is affine and
+`Γ(U) ⊗[ℤ] Γ(V) ⟶ Γ(U ×_F V)` is surjective. The condition does not involve `S`. -/
+@[stacks 0AHS]
+theorem iff_affine_charts (hF : RepresentableDiagonal F) {S : Scheme.{u}} [S.IsSeparated]
+    {f : F ⟶ yoneda.obj S} :
+    IsSeparatedSpace f ↔
+      ∀ ⦃U V : Scheme.{u}⦄ [IsAffine U] [IsAffine V] (a : yoneda.obj U ⟶ F) (b : yoneda.obj V ⟶ F),
+        IsAffine ((hF.relativelyRepresentable a).pullback b) ∧
+          Function.Surjective (Algebra.TensorProduct.productMap
+            ((hF.relativelyRepresentable a).fst' b).appTop.hom.toIntAlgHom
+            ((hF.relativelyRepresentable a).snd b).appTop.hom.toIntAlgHom) := by
+  -- Compose with `S ⟶ Spec Γ(S, ⊤)`, which is separated.
+  rw [← iff_affine_charts_of_isAffine hF (f := f ≫ yoneda.map S.toSpecΓ)]
+  exact ⟨fun h ↦ h.comp (yoneda_map_iff.2 inferInstance), of_comp⟩
 
 end IsSeparatedSpace
 
@@ -403,7 +374,7 @@ instance isStableUnderBaseChange : QuasiSeparatedSpace.{u}.IsStableUnderBaseChan
 contain the identities. -/
 @[stacks 03KQ]
 instance isMultiplicative : QuasiSeparatedSpace.{u}.IsMultiplicative :=
-  presheaf_diagonal_isMultiplicative (P := @QuasiCompact)
+  relative_diagonal_isMultiplicative (P := @QuasiCompact)
 
 /-- Being quasi-separated is invariant under isomorphism. -/
 instance respectsIso : QuasiSeparatedSpace.{u}.RespectsIso :=
@@ -428,7 +399,7 @@ theorem of_comp {f : F ⟶ G} {g : G ⟶ H} (h : QuasiSeparatedSpace (f ≫ g)) 
 
 /-- Monomorphisms are quasi-separated. -/
 theorem of_mono (f : F ⟶ G) [Mono f] : QuasiSeparatedSpace f :=
-  presheaf_diagonal_of_mono (P := @QuasiCompact) f
+  relative_diagonal_of_mono (P := @QuasiCompact) f
 
 /-- Being quasi-separated may be tested on the base changes to schemes (Stacks, Lemma 67.4.12
 (03KM)). -/
@@ -472,7 +443,7 @@ theorem iff_of_etaleAtlas (hF : RepresentableDiagonal F) {f : F ⟶ G} {U R S : 
     (h : IsPullback (yoneda.map p) (yoneda.map q) a a)
     (h' : IsPullback (yoneda.map p') (yoneda.map q') (a ≫ f) (a ≫ f)) (hp : k ≫ p' = p)
     (hq : k ≫ q' = q) : QuasiSeparatedSpace f ↔ QuasiCompact k :=
-  have := descendsAlong_surjective_inf_etale_quasiCompact
+  have := QuasiCompact.descendsAlong_surjective_inf_etale.{u}
   ha.presheaf_diagonal_iff (P := @QuasiCompact) hF h h' hp hq
 
 /-- **The criterion on an étale atlas of the target** (Stacks, Lemma 67.4.12 (03KM)). Let `F` have
@@ -482,17 +453,12 @@ Then `f : F ⟶ G` is quasi-separated exactly when its base change along `b` is.
 theorem iff_pullback_snd_of_etaleAtlas (hF : RepresentableDiagonal F) {f : F ⟶ G}
     {V : Scheme.{u}} {b : yoneda.obj V ⟶ G} (hb : EtaleAtlas b) :
     QuasiSeparatedSpace f ↔ QuasiSeparatedSpace (pullback.snd f b) :=
-  have := descendsAlong_surjective_inf_etale_quasiCompact
+  have := QuasiCompact.descendsAlong_surjective_inf_etale.{u}
   hb.presheaf_diagonal_iff_pullback_snd (P := @QuasiCompact) hF
 
-/-- **Quasi-separatedness on affine charts** (Stacks, Lemma 66.3.3 (0AHR), which is the case
-`S = Spec ℤ`). Let `F` have representable diagonal, for instance an algebraic space, and let `S` be
-an affine scheme. A morphism `F ⟶ h_S` is quasi-separated exactly when, for all morphisms
-`a : h_U ⟶ F` and `b : h_V ⟶ F` from affine schemes, the scheme `U ×_F V` is quasi-compact. The
-condition does not involve `S`. -/
-@[stacks 0AHR]
-theorem iff_affine_charts (hF : RepresentableDiagonal F) {S : Scheme.{u}} [IsAffine S]
-    {f : F ⟶ yoneda.obj S} :
+/-- The case of an affine base of `iff_affine_charts`. -/
+private theorem iff_affine_charts_of_isAffine (hF : RepresentableDiagonal F) {S : Scheme.{u}}
+    [IsAffine S] {f : F ⟶ yoneda.obj S} :
     QuasiSeparatedSpace f ↔
       ∀ ⦃U V : Scheme.{u}⦄ [IsAffine U] [IsAffine V] (a : yoneda.obj U ⟶ F) (b : yoneda.obj V ⟶ F),
         CompactSpace ((hF.relativelyRepresentable a).pullback b) := by
@@ -500,6 +466,21 @@ theorem iff_affine_charts (hF : RepresentableDiagonal F) {S : Scheme.{u}} [IsAff
     fun U V _ _ a b k _ _ ↦ (quasiCompact_iff_compactSpace k).2 (h a b)⟩
   obtain ⟨k, -, -, hk⟩ := exists_of_presheaf_diagonal hF h a b
   exact (quasiCompact_iff_compactSpace k).1 hk
+
+/-- **Quasi-separatedness on affine charts** (Stacks, Lemma 66.3.3 (0AHR), which is the case
+`S = Spec ℤ`). Let `F` have representable diagonal, for instance an algebraic space, and let `S` be
+a quasi-separated scheme. A morphism `F ⟶ h_S` is quasi-separated exactly when, for all morphisms
+`a : h_U ⟶ F` and `b : h_V ⟶ F` from affine schemes, the scheme `U ×_F V` is quasi-compact. The
+condition does not involve `S`. -/
+@[stacks 0AHR]
+theorem iff_affine_charts (hF : RepresentableDiagonal F) {S : Scheme.{u}}
+    [_root_.QuasiSeparatedSpace S] {f : F ⟶ yoneda.obj S} :
+    QuasiSeparatedSpace f ↔
+      ∀ ⦃U V : Scheme.{u}⦄ [IsAffine U] [IsAffine V] (a : yoneda.obj U ⟶ F) (b : yoneda.obj V ⟶ F),
+        CompactSpace ((hF.relativelyRepresentable a).pullback b) := by
+  -- Compose with `S ⟶ Spec Γ(S, ⊤)`, which is quasi-separated.
+  rw [← iff_affine_charts_of_isAffine hF (f := f ≫ yoneda.map S.toSpecΓ)]
+  exact ⟨fun h ↦ h.comp (yoneda_map_iff.2 inferInstance), of_comp⟩
 
 end QuasiSeparatedSpace
 
@@ -526,7 +507,7 @@ instance isStableUnderBaseChange : LocallySeparatedSpace.{u}.IsStableUnderBaseCh
 contain the identities. -/
 @[stacks 03KQ]
 instance isMultiplicative : LocallySeparatedSpace.{u}.IsMultiplicative :=
-  presheaf_diagonal_isMultiplicative (P := @IsImmersion)
+  relative_diagonal_isMultiplicative (P := @IsImmersion)
 
 /-- Being locally separated is invariant under isomorphism. -/
 instance respectsIso : LocallySeparatedSpace.{u}.RespectsIso :=
@@ -552,7 +533,7 @@ theorem of_comp {f : F ⟶ G} {g : G ⟶ H} (h : LocallySeparatedSpace (f ≫ g)
 
 /-- Monomorphisms are locally separated. -/
 theorem of_mono (f : F ⟶ G) [Mono f] : LocallySeparatedSpace f :=
-  presheaf_diagonal_of_mono (P := @IsImmersion) f
+  relative_diagonal_of_mono (P := @IsImmersion) f
 
 /-- Being locally separated may be tested on the base changes to schemes (Stacks, Lemma 67.4.12
 (03KM)). -/
@@ -571,6 +552,29 @@ theorem isImmersion_of_isPullback {f : F ⟶ G} (hf : LocallySeparatedSpace f)
     (h' : IsPullback (yoneda.map p') (yoneda.map q') (a ≫ f) (b ≫ f)) (hp : k ≫ p' = p)
     (hq : k ≫ q' = q) : IsImmersion k :=
   property_of_relative_diagonal (P := @IsImmersion) hf h h' hp hq
+
+/-- **The criterion on an étale atlas of the source.** Let `F` have representable diagonal, for
+instance an algebraic space, let `a : h_U ⟶ F` be an étale atlas, and let `R` and `S` be the fibre
+products `U ×_F U` and `U ×_G U`. Then `f : F ⟶ G` is locally separated exactly when `k : R ⟶ S` is
+an immersion. For `F` the quotient of `U` by an étale equivalence relation `R`, this is a condition
+on the relation. -/
+theorem iff_of_etaleAtlas (hF : RepresentableDiagonal F) {f : F ⟶ G} {U R S : Scheme.{u}}
+    {a : yoneda.obj U ⟶ F} (ha : EtaleAtlas a) {p q : R ⟶ U} {p' q' : S ⟶ U} {k : R ⟶ S}
+    (h : IsPullback (yoneda.map p) (yoneda.map q) a a)
+    (h' : IsPullback (yoneda.map p') (yoneda.map q') (a ≫ f) (a ≫ f)) (hp : k ≫ p' = p)
+    (hq : k ≫ q' = q) : LocallySeparatedSpace f ↔ IsImmersion k :=
+  have := IsImmersion.descendsAlong_surjective_inf_etale.{u}
+  ha.presheaf_diagonal_iff (P := @IsImmersion) hF h h' hp hq
+
+/-- **The criterion on an étale atlas of the target** (Stacks, Lemma 67.4.12 (03KM)). Let `F` have
+representable diagonal, for instance an algebraic space, and let `b : h_V ⟶ G` be an étale atlas.
+Then `f : F ⟶ G` is locally separated exactly when its base change along `b` is. -/
+@[stacks 03KM "(1) and (5)"]
+theorem iff_pullback_snd_of_etaleAtlas (hF : RepresentableDiagonal F) {f : F ⟶ G}
+    {V : Scheme.{u}} {b : yoneda.obj V ⟶ G} (hb : EtaleAtlas b) :
+    LocallySeparatedSpace f ↔ LocallySeparatedSpace (pullback.snd f b) :=
+  have := IsImmersion.descendsAlong_surjective_inf_etale.{u}
+  hb.presheaf_diagonal_iff_pullback_snd (P := @IsImmersion) hF
 
 /-- Morphisms representable by schemes are locally separated: the diagonal of a morphism of schemes
 is an immersion. -/
@@ -609,33 +613,15 @@ instance isSeparatedSpace_isStableUnderBaseChange :
     (IsSeparatedSpace.inverseImage toPresheaf.{u}).IsStableUnderBaseChange where
   of_isPullback sq hf := of_isPullback (P := IsSeparatedSpace) (sq.map toPresheaf) hf
 
-/-- Separated morphisms of algebraic spaces are stable under composition and contain the
-identities. -/
-instance isSeparatedSpace_isMultiplicative :
-    (IsSeparatedSpace.inverseImage toPresheaf.{u}).IsMultiplicative :=
-  inferInstance
-
 /-- Quasi-separated morphisms of algebraic spaces are stable under base change. -/
 instance quasiSeparatedSpace_isStableUnderBaseChange :
     (QuasiSeparatedSpace.inverseImage toPresheaf.{u}).IsStableUnderBaseChange where
   of_isPullback sq hf := of_isPullback (P := QuasiSeparatedSpace) (sq.map toPresheaf) hf
 
-/-- Quasi-separated morphisms of algebraic spaces are stable under composition and contain the
-identities. -/
-instance quasiSeparatedSpace_isMultiplicative :
-    (QuasiSeparatedSpace.inverseImage toPresheaf.{u}).IsMultiplicative :=
-  inferInstance
-
 /-- Locally separated morphisms of algebraic spaces are stable under base change. -/
 instance locallySeparatedSpace_isStableUnderBaseChange :
     (LocallySeparatedSpace.inverseImage toPresheaf.{u}).IsStableUnderBaseChange where
   of_isPullback sq hf := of_isPullback (P := LocallySeparatedSpace) (sq.map toPresheaf) hf
-
-/-- Locally separated morphisms of algebraic spaces are stable under composition and contain the
-identities. -/
-instance locallySeparatedSpace_isMultiplicative :
-    (LocallySeparatedSpace.inverseImage toPresheaf.{u}).IsMultiplicative :=
-  inferInstance
 
 end AlgSpace
 
