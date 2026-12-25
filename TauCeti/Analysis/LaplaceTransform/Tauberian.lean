@@ -12,7 +12,9 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.LaplaceTransform.ExponentialDensity
 import TauCeti.Analysis.LaplaceTransform.Real
 import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecificLimits.Cesaro.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Exp.Damped
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -140,8 +142,7 @@ theorem tendsto_integral_smul_comp_mul_of_tendsto_smul_integral_exp_neg_mul_smul
     rintro k ⟨β, hβ, hk⟩
     have hval : L1.integralCLM k = β⁻¹ := by
       rw [← L1.integral_eq, L1.integral_eq_integral, integral_congr_ae hk,
-        integral_exp_mul_Ioi (neg_lt_zero.2 hβ)]
-      simp
+        integral_Ioi_exp_neg_mul hβ.le]
     rw [ContinuousLinearMap.smulRight_apply, hval]
     refine (tendsto_integral_exp_neg_mul_smul_comp_mul hA hβ).congr' ?_
     filter_upwards [eventually_ge_atTop 1] with α hα
@@ -166,7 +167,7 @@ private theorem tendsto_average_of_ae_norm_le
     (hM : ∀ᵐ t ∂volume.restrict (Ioi 0), ‖f t‖ ≤ M)
     (hA : Tendsto (fun x : ℝ ↦ x • ∫ t in Ioi 0, Real.exp (-(x * t)) • f t) (𝓝[>] 0) (𝓝 A)) :
     Tendsto (fun T : ℝ ↦ T⁻¹ • ∫ t in (0 : ℝ)..T, f t) atTop (𝓝 A) := by
-  have hone : ∫ u in Ioi (0 : ℝ), (Ioc 0 1).indicator (1 : ℝ → ℝ) u = 1 := by
+  have hone : ∫ u in Ioi (0 : ℝ), (Ioc 0 1).indicator (fun _ ↦ (1 : ℝ)) u = 1 := by
     rw [setIntegral_indicator measurableSet_Ioc, inter_eq_right.2 Ioc_subset_Ioi_self]
     simp
   have hker := tendsto_integral_smul_comp_mul_of_tendsto_smul_integral_exp_neg_mul_smul hf hM hA
@@ -174,13 +175,9 @@ private theorem tendsto_average_of_ae_norm_le
   rw [hone, one_smul] at hker
   refine hker.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with T hT
-  have hind (u : ℝ) : (Ioc 0 1).indicator (1 : ℝ → ℝ) u • f (T * u) =
-      (Ioc 0 1).indicator (fun u ↦ f (T * u)) u := by
-    by_cases hu : u ∈ Ioc (0 : ℝ) 1 <;> simp [hu]
-  simp_rw [hind]
-  rw [setIntegral_indicator measurableSet_Ioc, inter_eq_right.2 Ioc_subset_Ioi_self,
-    ← intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_comp_mul_left _ hT.ne',
-    mul_zero, mul_one]
+  rw [integral_indicator_one_smul measurableSet_Ioc, Measure.restrict_restrict measurableSet_Ioc,
+    inter_eq_left.2 Ioc_subset_Ioi_self, ← intervalIntegral.integral_of_le zero_le_one,
+    intervalIntegral.integral_comp_mul_left _ hT.ne', mul_zero, mul_one]
 
 /-- **From Abel to Cesàro means.** Let `f` be locally integrable on `[0, ∞)` and bounded almost
 everywhere on `[τ, ∞)`. If `x ∫₀^∞ e^{-xt} f(t) dt → A` as `x → 0+`, then `T⁻¹ ∫₀^T f → A` as
@@ -210,10 +207,7 @@ theorem tendsto_average_of_tendsto_smul_integral_exp_neg_mul_smul
     refine h.congr' ?_
     filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
     have hi := integrableOn_exp_neg_mul_smul_of_ae_norm_le hf hM hx
-    have hind (t : ℝ) : Real.exp (-(x * t)) • (Ioi a).indicator f t =
-        (Ioi a).indicator (fun t ↦ Real.exp (-(x * t)) • f t) t := by
-      by_cases ht : t ∈ Ioi a <;> simp [ht]
-    simp_rw [hind]
+    simp_rw [← indicator_smul_apply _ fun t ↦ Real.exp (-(x * t))]
     rw [setIntegral_indicator measurableSet_Ioi, inter_eq_right.2 haI, ← smul_sub,
       ← intervalIntegral.integral_interval_add_Ioi hi (hi.mono_set haI), add_sub_cancel_left]
   have hsum := (tendsto_average_of_ae_norm_le ((hf.aestronglyMeasurable.mono_set
@@ -224,12 +218,8 @@ theorem tendsto_average_of_tendsto_smul_integral_exp_neg_mul_smul
   filter_upwards [eventually_ge_atTop a] with T haT
   have hfT : IntervalIntegrable f volume a T :=
     hf.intervalIntegrable (by rw [uIcc_of_le haT]; exact fun _ h ↦ ha.trans h.1)
-  have hset : Ioc 0 T ∩ Ioi a = Ioc a T := by
-    ext t
-    simp only [mem_inter_iff, mem_Ioc, mem_Ioi]
-    exact ⟨fun h ↦ ⟨h.2, h.1.2⟩, fun h ↦ ⟨⟨ha.trans_lt h.1, h.2⟩, h.1⟩⟩
-  rw [intervalIntegral.integral_of_le (ha.trans haT), setIntegral_indicator measurableSet_Ioi, hset,
-    ← intervalIntegral.integral_of_le haT, ← smul_add, add_comm,
+  rw [intervalIntegral.integral_of_le (ha.trans haT), setIntegral_indicator measurableSet_Ioi,
+    Ioc_inter_Ioi, max_eq_right ha, ← intervalIntegral.integral_of_le haT, ← smul_add, add_comm,
     intervalIntegral.integral_add_adjacent_intervals hfa hfT]
 
 /-! ### The Hardy–Littlewood theorem -/
@@ -295,8 +285,7 @@ private theorem norm_intervalIntegral_sub_integral_exp_le (hf : LocallyIntegrabl
   · simp only [Pi.add_apply]
     rw [integral_add h2 h3, setIntegral_indicator measurableSet_Ioc,
       inter_eq_right.2 Ioc_subset_Ioi_self, integral_const_mul,
-      integral_exp_mul_Ioi (neg_lt_zero.2 (inv_pos.2 hT))]
-    simp only [mul_zero, Real.exp_zero]
+      integral_Ioi_exp_neg_mul (inv_pos.2 hT).le]
     field_simp
 
 /-- If `t ‖f(t)‖ ≤ M` for almost every `t > a`, where `a > 0`, then `∫₀^T f` is slowly

@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Convolution
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -181,8 +182,7 @@ theorem integral_exp_neg_mul_smul_eq_smul_integral_primitive {f : ℝ → E} {x 
     simpa only [neg_mul] using exp_neg_integrableOn_Ioi 0 hx
   have hconv := integral_posConvolution hf hg (ContinuousLinearMap.lsmul ℝ ℝ).flip
   have hval : ∫ t in Ioi 0, Real.exp (-(x * t)) = x⁻¹ := by
-    simpa only [neg_mul, neg_div_neg_eq, mul_zero, Real.exp_zero, one_div] using
-      integral_exp_mul_Ioi (neg_lt_zero.2 hx) 0
+    simpa only [neg_mul] using integral_Ioi_exp_neg_mul hx.le
   have hint (t : ℝ) : ∫ u in (0 : ℝ)..t, (ContinuousLinearMap.lsmul ℝ ℝ).flip
       (Real.exp (-(x * u)) • f u) (Real.exp (-(x * (t - u)))) =
       Real.exp (-(x * t)) • ∫ u in (0 : ℝ)..t, f u := by
