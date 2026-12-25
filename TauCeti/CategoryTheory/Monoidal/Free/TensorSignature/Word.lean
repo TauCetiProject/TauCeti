@@ -336,10 +336,6 @@ theorem toWordFunctor_μ (σ : Substitution S T) (l m : S.WordModel) :
     change 𝟙 _ ≫ T.toWordModel.map (𝟙 _) = _
     simp only [Functor.map_id, Category.id_comp]
     rfl
-  have hδ (A B : S.FreeMonoidal) : δ F A B = 𝟙 _ := by
-    have h := Functor.Monoidal.μ_δ F A B
-    rw [hμ] at h
-    exact (Category.id_comp _).symm.trans h
   have hη : η F = 𝟙 _ := by
     -- Compute the oplax unit constraint on the same composite.
     change η (σ.toFunctor ⋙ T.toWordModel) = _
@@ -349,7 +345,7 @@ theorem toWordFunctor_μ (σ : Substitution S T) (l m : S.WordModel) :
     simp only [Functor.map_id, Category.comp_id]
     rfl
   obtain ⟨_, h⟩ := F.map_listTensorAppendIso_inv_eqToHom
-    (fun A B ↦ ⟨rfl, hμ A B⟩) (fun A B ↦ ⟨rfl, hδ A B⟩) ⟨rfl, hη⟩ l m
+    (fun A B ↦ ⟨rfl, hμ A B⟩) ⟨rfl, hη⟩ l m
   -- Expand the tensorator at the original association used in toWordFunctor.
   change μ ((ListTensorCategory.eval FreeMonoidal.of ⋙ σ.toFunctor) ⋙ T.toWordModel) l m = _
   rw [comp_μ, comp_μ, ListTensorCategory.eval_μ, σ.toFunctor_μ, T.toWordModel_μ]
@@ -405,23 +401,17 @@ theorem toWordFunctorCompEvalIso_hom_app (σ : Substitution S T) (l : S.WordMode
     Iso.symm_inv, wordModelEquiv_counitIso_hom_app]
   exact Category.id_comp _
 
-variable {U : TensorSignature}
+@[simp]
+theorem toWordFunctorCompEvalIso_inv_app (σ : Substitution S T) (l : S.WordModel) :
+    σ.toWordFunctorCompEvalIso.inv.app l =
+      (T.normalizeWordIso (σ.toFunctor.obj (listTensor FreeMonoidal.of l))).hom := by
+  unfold toWordFunctorCompEvalIso
+  rw [Iso.compInverseIso_inv_app]
+  simp only [Iso.refl_inv, NatTrans.id_app, Equivalence.symm_unitIso,
+    Iso.symm_hom, wordModelEquiv_counitIso_inv_app]
+  exact Category.comp_id _
 
-open Functor.LaxMonoidal in
-private theorem toFunctor_comp_isMonoidal (σ : Substitution S T) (τ : Substitution T U) :
-    NatTrans.IsMonoidal (eqToIso (toFunctor_comp σ τ)).hom where
-  unit := by
-    simp only [eqToIso.hom, eqToHom_app, toFunctor_ε, comp_ε]
-    -- Both substitution functors send the unit to the unit by definition.
-    change 𝟙 (𝟙_ U.FreeMonoidal) ≫ eqToHom _ =
-      𝟙 (𝟙_ U.FreeMonoidal) ≫ τ.toFunctor.map (𝟙 (𝟙_ T.FreeMonoidal))
-    rw [τ.toFunctor.map_id]
-    rfl
-  tensor A B := by
-    simp only [eqToIso.hom, eqToHom_app, toFunctor_μ, comp_μ, eqToHom_tensorHom_eqToHom]
-    -- The identities from the composite tensorator have the same endpoints.
-    change 𝟙 _ ≫ eqToHom _ = eqToHom _ ≫ (𝟙 _ ≫ τ.toFunctor.map (𝟙 _))
-    simp
+variable {U : TensorSignature}
 
 /-- The word functor of a composite substitution agrees with successive word substitutions. -/
 noncomputable def toWordFunctorCompIso (σ : Substitution S T) (τ : Substitution T U) :
@@ -437,7 +427,6 @@ noncomputable def toWordFunctorCompIso (σ : Substitution S T) (τ : Substitutio
 
 instance (σ : Substitution S T) (τ : Substitution T U) :
     NatTrans.IsMonoidal (C := no_index S.WordModel) (σ.toWordFunctorCompIso τ).hom := by
-  have := toFunctor_comp_isMonoidal σ τ
   have : NatTrans.IsMonoidal σ.toWordFunctorCompEvalIso.symm.hom :=
     inferInstanceAs (NatTrans.IsMonoidal σ.toWordFunctorCompEvalIso.inv)
   have h₁ : NatTrans.IsMonoidal

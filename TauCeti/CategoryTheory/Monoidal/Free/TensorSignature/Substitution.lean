@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Free.TensorSignature.Basic
+import TauCeti.CategoryTheory.Monoidal.EqToHom
 
 /-!
 # Substitution of tensor expressions for coupons
@@ -449,6 +450,23 @@ theorem toFunctor_comp (σ : Substitution S T) (τ : Substitution T U) :
   exact homMk_heq (congrArg FreeMonoidal.as (projectObj_projectObj τ.obj σ.obj X)).symm
     (congrArg FreeMonoidal.as (projectObj_projectObj τ.obj σ.obj Y)).symm
     (Hom.subst_subst_heq σ τ f).symm
+
+open Functor.LaxMonoidal in
+/-- The comparison from composite substitution to successive substitutions is monoidal. -/
+instance toFunctor_comp_isMonoidal (σ : Substitution S T) (τ : Substitution T U) :
+    NatTrans.IsMonoidal (eqToIso (toFunctor_comp σ τ)).hom where
+  unit := by
+    simp only [eqToIso.hom, eqToHom_app, toFunctor_ε, comp_ε]
+    -- Both substitution functors send the unit to the unit by definition.
+    change 𝟙 (𝟙_ U.FreeMonoidal) ≫ eqToHom _ =
+      𝟙 (𝟙_ U.FreeMonoidal) ≫ τ.toFunctor.map (𝟙 (𝟙_ T.FreeMonoidal))
+    rw [τ.toFunctor.map_id]
+    rfl
+  tensor A B := by
+    simp only [eqToIso.hom, eqToHom_app, toFunctor_μ, comp_μ, eqToHom_tensorHom_eqToHom]
+    -- The identities from the composite tensorator have the same endpoints.
+    change 𝟙 _ ≫ eqToHom _ = eqToHom _ ≫ (𝟙 _ ≫ τ.toFunctor.map (𝟙 _))
+    simp
 
 /-- Equal composite substitutions induce equal composites of functors. -/
 theorem toFunctor_comp_eq_of_comm {W : TensorSignature.{u''', v'''}} (σ : Substitution S T)

@@ -117,6 +117,14 @@ def retractionEquivalence : InducedCategory C F ≌ C :=
       simp))
 
 @[simp]
+theorem retractionEquivalence_functor :
+    (retractionEquivalence F r e).functor = inducedFunctor F := (rfl)
+
+@[simp]
+theorem retractionEquivalence_inverse :
+    (retractionEquivalence F r e).inverse = TauCeti.InducedCategory.retraction F r e := (rfl)
+
+@[simp]
 theorem retractionEquivalence_counitIso_hom_app (x : C) :
     (retractionEquivalence F r e).counitIso.hom.app x = (e x).inv := (rfl)
 

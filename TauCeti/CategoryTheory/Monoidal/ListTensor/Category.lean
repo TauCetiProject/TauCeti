@@ -163,9 +163,14 @@ sends the inverse concatenation comparison to an equality transport. -/
 theorem map_listTensorAppendIso_inv_eqToHom {C D : Type*} [Category* C] [Category* D]
     [MonoidalCategory C] [MonoidalCategory D] {ι κ : Type*} {X : ι → C} {Y : κ → D}
     (F : C ⥤ ListTensorCategory Y) [F.Monoidal]
-    (hμ : ∀ A B, ∃ h, μ F A B = eqToHom h) (hδ : ∀ A B, ∃ h, δ F A B = eqToHom h)
+    (hμ : ∀ A B, ∃ h, μ F A B = eqToHom h)
     (hη : ∃ h, η F = eqToHom h) (l m : List ι) :
     ∃ h, F.map (listTensorAppendIso X l m).inv = eqToHom h := by
+  have hδ (A B : C) : ∃ h, δ F A B = eqToHom h := by
+    obtain ⟨h, e⟩ := hμ A B
+    have k := Functor.Monoidal.μ_δ F A B
+    rw [e, eqToHom_comp_iff] at k
+    exact ⟨h.symm, by simpa only [Category.comp_id] using k⟩
   induction l with
   | nil =>
     obtain ⟨p, hδ⟩ := hδ (𝟙_ C) (listTensor X ([] ++ m))
