@@ -92,10 +92,16 @@ the charted space, holomorphic over `ℂ`, and morphisms of schemes are analytic
   families as inverses, is analytic.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.mdifferentiableAt`: for such charts, an analytic
   family of points is differentiable as a map into the charted space.
-* `TauCeti.SchemePointTopology.contMDiffAt_iff_isAnalyticFamilyAt_of_eq_sectionValue`: for such
-  charts, analytic families of points are the analytic maps into the charted space.
-* `TauCeti.SchemePointTopology.contMDiff_map_of_eq_sectionValue`: for such charts, morphisms of
-  schemes are analytic on points.
+* `TauCeti.SchemePointTopology.contMDiffAt_iff_isAnalyticFamilyAt_of_analyticAt_comp`,
+  `TauCeti.SchemePointTopology.contMDiff_map_of_analyticAt_comp`: for an atlas modelled on a normed
+  space, whose charts are analytic along analytic families, with analytic families as inverses,
+  analytic families of points are the analytic maps into the charted space, and morphisms of schemes
+  are analytic on points.
+* `TauCeti.SchemePointTopology.contMDiffAt_iff_isAnalyticFamilyAt_of_eq_sectionValue`: for
+  charts given by regular functions, analytic families of points are the analytic maps into the
+  charted space.
+* `TauCeti.SchemePointTopology.contMDiff_map_of_eq_sectionValue`: for charts given by regular
+  functions, morphisms of schemes are analytic on points.
 -/
 
 public section
@@ -159,6 +165,77 @@ theorem isManifold_of_analyticAt_comp {E : Type*} [NormedAddCommGroup E] [Normed
   exact AnalyticOnNhd.contDiffOn (fun w hw ↦ hs e' he' e.symm w (han e he w hw.left) hw.right)
     (e.symm.trans e').open_source.uniqueDiffOn
 
+section NormedSpace
+
+variable {E E' P : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E']
+  [NormedSpace 𝕜 E'] [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+  [ChartedSpace E (Points (R := 𝕜) f)]
+
+-- Along an analytic family of points, the preferred chart at its value is analytic.
+private theorem IsAnalyticFamilyAt.analyticAt_extChartAt_comp
+    (hs : ∀ e ∈ atlas E (Points (R := 𝕜) f), ∀ (φ : P → Points (R := 𝕜) f) (w : P),
+      IsAnalyticFamilyAt φ w → φ w ∈ e.source → AnalyticAt 𝕜 (fun z ↦ e (φ z)) w)
+    {φ : P → Points (R := 𝕜) f} {w : P} (hφ : IsAnalyticFamilyAt φ w) :
+    AnalyticAt 𝕜 (extChartAt 𝓘(𝕜, E) (φ w) ∘ φ) w := by
+  rw [extChartAt_coe, modelWithCornersSelf_coe, Function.id_comp, Function.comp_def]
+  exact hs _ (chart_mem_atlas E (φ w)) φ w hφ (mem_chart_source E (φ w))
+
+/-- **Analytic families of points are analytic maps** into the `𝕜`-points of `X`, for an atlas
+modelled on a complete normed space whose charts are analytic along every analytic family of points
+that passes through their sources. -/
+theorem IsAnalyticFamilyAt.contMDiffAt [CompleteSpace E]
+    (hs : ∀ e ∈ atlas E (Points (R := 𝕜) f), ∀ (φ : P → Points (R := 𝕜) f) (w : P),
+      IsAnalyticFamilyAt φ w → φ w ∈ e.source → AnalyticAt 𝕜 (fun z ↦ e (φ z)) w)
+    {φ : P → Points (R := 𝕜) f} {w : P} (hφ : IsAnalyticFamilyAt φ w) :
+    ContMDiffAt 𝓘(𝕜, P) 𝓘(𝕜, E) ω φ w := by
+  rw [contMDiffAt_iff_target, contMDiffAt_iff_contDiffAt]
+  exact ⟨hφ.continuousAt, (hφ.analyticAt_extChartAt_comp hs).contDiffAt⟩
+
+/-- **Analytic families of points are the analytic maps** into the `𝕜`-points of `X`, for an atlas
+modelled on a complete normed space whose charts are analytic along every analytic family of points
+that passes through their sources, and whose inverses are analytic families of points. -/
+theorem contMDiffAt_iff_isAnalyticFamilyAt_of_analyticAt_comp [CompleteSpace E]
+    (hs : ∀ e ∈ atlas E (Points (R := 𝕜) f), ∀ (φ : P → Points (R := 𝕜) f) (w : P),
+      IsAnalyticFamilyAt φ w → φ w ∈ e.source → AnalyticAt 𝕜 (fun z ↦ e (φ z)) w)
+    (han : ∀ e ∈ atlas E (Points (R := 𝕜) f), ∀ w ∈ e.target, IsAnalyticFamilyAt e.symm w)
+    {φ : P → Points (R := 𝕜) f} {w : P} :
+    ContMDiffAt 𝓘(𝕜, P) 𝓘(𝕜, E) ω φ w ↔ IsAnalyticFamilyAt φ w := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.contMDiffAt hs⟩
+  rw [contMDiffAt_iff_target, contMDiffAt_iff_contDiffAt, extChartAt_coe, modelWithCornersSelf_coe,
+    Function.id_comp] at h
+  obtain ⟨hφ, h⟩ := h
+  have hw := mem_chart_source E (φ w)
+  -- near `w` the family is the inverse of the chart along an analytic function
+  refine ((han _ (chart_mem_atlas E (φ w)) _ ((chartAt E (φ w)).map_source hw)).comp_analyticAt
+    (g := chartAt E (φ w) ∘ φ) h.analyticAt).congr ?_
+  filter_upwards [hφ ((chartAt E (φ w)).open_source.mem_nhds hw)] with z hz
+  exact (chartAt E (φ w)).left_inv hz
+
+/-- **Morphisms are analytic on points**, for atlases on the `𝕜`-points of `X` and `Y` modelled on
+normed spaces, the second complete, whose charts are analytic along every analytic family of points
+that passes through their sources, when the inverses of the charts on the points of `X` are analytic
+families of points. -/
+theorem contMDiff_map_of_analyticAt_comp [CompleteSpace E'] {Y : Scheme.{u}} {g : Y ⟶ Spec (.of k)}
+    [ChartedSpace E' (Points (R := 𝕜) g)]
+    (hs : ∀ e ∈ atlas E (Points (R := 𝕜) f), ∀ (φ : E → Points (R := 𝕜) f) (w : E),
+      IsAnalyticFamilyAt φ w → φ w ∈ e.source → AnalyticAt 𝕜 (fun z ↦ e (φ z)) w)
+    (han : ∀ e ∈ atlas E (Points (R := 𝕜) f), ∀ w ∈ e.target, IsAnalyticFamilyAt e.symm w)
+    (hs' : ∀ e ∈ atlas E' (Points (R := 𝕜) g), ∀ (φ : E → Points (R := 𝕜) g) (w : E),
+      IsAnalyticFamilyAt φ w → φ w ∈ e.source → AnalyticAt 𝕜 (fun z ↦ e (φ z)) w)
+    (φ : X ⟶ Y) (hφ : φ ≫ g = f) :
+    ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, E') ω (map (R := 𝕜) φ hφ) := fun x ↦ by
+  have : IsManifold 𝓘(𝕜, E) ω (Points (R := 𝕜) f) := isManifold_of_analyticAt_comp hs han
+  have hx := mem_chart_source E x
+  have hc := han _ (chart_mem_atlas E x) _ ((chartAt E x).map_source hx)
+  -- near `x` the map is the image of the analytic inverse of a chart, after that chart
+  have h := ((hc.map φ hφ).contMDiffAt hs').comp x
+    (contMDiffAt_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x) hx)
+  refine h.congr_of_eventuallyEq ?_
+  filter_upwards [(chartAt E x).open_source.mem_nhds hx] with z hz
+  simp only [Function.comp_apply, (chartAt E x).left_inv hz]
+
+end NormedSpace
+
 section Pi
 
 variable {ι : Type*} [Fintype ι] [ChartedSpace (ι → 𝕜) (Points (R := 𝕜) f)]
@@ -184,6 +261,18 @@ end Pi
 
 variable [ChartedSpace 𝕜 (Points (R := 𝕜) f)]
 
+-- Along an analytic family of points, a chart given by a regular function is analytic.
+private theorem analyticAt_comp_of_eq_sectionValue
+    (hs : ∀ e ∈ atlas 𝕜 (Points (R := 𝕜) f), ∃ (U : X.Opens) (s : Γ(X, U)),
+      ∀ z ∈ e.source, z.val (closedPoint 𝕜) ∈ U ∧ e z = z.val.sectionValue s)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] :
+    ∀ e ∈ atlas 𝕜 (Points (R := 𝕜) f), ∀ (φ : E → Points (R := 𝕜) f) (w : E),
+      IsAnalyticFamilyAt φ w → φ w ∈ e.source → AnalyticAt 𝕜 (fun z ↦ e (φ z)) w := by
+  intro e he φ w hφ hw
+  obtain ⟨U, s, hes⟩ := hs e he
+  exact hφ.analyticAt_comp_of_eqOn_sectionValue e.open_source hw (hes _ hw).left
+    fun p hp ↦ (hes p hp).right
+
 /-- **Charts by regular functions with analytic inverses form an analytic atlas.** Suppose every
 chart `e` of an atlas on the `𝕜`-points of `X` is, on its source, the value `z ↦ s(z)` of a regular
 function `s` on an open `U` containing the underlying points of the source, and its inverse is an
@@ -194,23 +283,8 @@ theorem isManifold_of_eq_sectionValue_of_isAnalyticFamilyAt
     (hs : ∀ e ∈ atlas 𝕜 (Points (R := 𝕜) f), ∃ (U : X.Opens) (s : Γ(X, U)),
       ∀ z ∈ e.source, z.val (closedPoint 𝕜) ∈ U ∧ e z = z.val.sectionValue s)
     (han : ∀ e ∈ atlas 𝕜 (Points (R := 𝕜) f), ∀ w ∈ e.target, IsAnalyticFamilyAt e.symm w) :
-    IsManifold 𝓘(𝕜) ω (Points (R := 𝕜) f) := by
-  refine isManifold_of_analyticAt_comp (fun e he φ w hφ hw ↦ ?_) han
-  obtain ⟨U, s, hes⟩ := hs e he
-  exact hφ.analyticAt_comp_of_eqOn_sectionValue e.open_source hw (hes _ hw).left
-    fun p hp ↦ (hes p hp).right
-
--- Along an analytic family of points, a chart given by a regular function is analytic.
-private theorem IsAnalyticFamilyAt.analyticAt_extChartAt_comp
-    (hs : ∀ e ∈ atlas 𝕜 (Points (R := 𝕜) f), ∃ (U : X.Opens) (s : Γ(X, U)),
-      ∀ z ∈ e.source, z.val (closedPoint 𝕜) ∈ U ∧ e z = z.val.sectionValue s)
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {φ : E → Points (R := 𝕜) f} {w : E}
-    (hφ : IsAnalyticFamilyAt φ w) : AnalyticAt 𝕜 (extChartAt 𝓘(𝕜) (φ w) ∘ φ) w := by
-  rw [extChartAt_coe, modelWithCornersSelf_coe, Function.id_comp]
-  obtain ⟨U, s, hes⟩ := hs _ (chart_mem_atlas 𝕜 (φ w))
-  exact hφ.analyticAt_comp_of_eqOn_sectionValue (chartAt 𝕜 (φ w)).open_source
-    (mem_chart_source 𝕜 (φ w)) (hes _ (mem_chart_source 𝕜 (φ w))).left
-    fun p hp ↦ (hes p hp).right
+    IsManifold 𝓘(𝕜) ω (Points (R := 𝕜) f) :=
+  isManifold_of_analyticAt_comp (analyticAt_comp_of_eq_sectionValue hs) han
 
 /-- **Analytic families of points are differentiable maps.** For an atlas on the `𝕜`-points of `X`
 whose charts are, on their sources, values of regular functions on opens containing the underlying
@@ -222,20 +296,10 @@ theorem IsAnalyticFamilyAt.mdifferentiableAt
     {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {φ : E → Points (R := 𝕜) f} {w : E}
     (hφ : IsAnalyticFamilyAt φ w) : MDifferentiableAt 𝓘(𝕜, E) 𝓘(𝕜) φ w := by
   rw [mdifferentiableAt_iff_target, mdifferentiableAt_iff_differentiableAt]
-  exact ⟨hφ.continuousAt, (hφ.analyticAt_extChartAt_comp hs).differentiableAt⟩
+  exact ⟨hφ.continuousAt,
+    (hφ.analyticAt_extChartAt_comp (analyticAt_comp_of_eq_sectionValue hs)).differentiableAt⟩
 
 variable [CompleteSpace 𝕜]
-
-/-- **Analytic families of points are analytic maps** into the `𝕜`-points of `X`, for an atlas whose
-charts are, on their sources, values of regular functions on opens containing the underlying points
-of the sources. -/
-theorem IsAnalyticFamilyAt.contMDiffAt
-    (hs : ∀ e ∈ atlas 𝕜 (Points (R := 𝕜) f), ∃ (U : X.Opens) (s : Γ(X, U)),
-      ∀ z ∈ e.source, z.val (closedPoint 𝕜) ∈ U ∧ e z = z.val.sectionValue s)
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {φ : E → Points (R := 𝕜) f} {w : E}
-    (hφ : IsAnalyticFamilyAt φ w) : ContMDiffAt 𝓘(𝕜, E) 𝓘(𝕜) ω φ w := by
-  rw [contMDiffAt_iff_target, contMDiffAt_iff_contDiffAt]
-  exact ⟨hφ.continuousAt, (hφ.analyticAt_extChartAt_comp hs).contDiffAt⟩
 
 /-- **Analytic families of points are the analytic maps** into the `𝕜`-points of `X`, for an atlas
 whose charts are values of regular functions and whose inverses are analytic families of points. -/
@@ -244,17 +308,8 @@ theorem contMDiffAt_iff_isAnalyticFamilyAt_of_eq_sectionValue
       ∀ z ∈ e.source, z.val (closedPoint 𝕜) ∈ U ∧ e z = z.val.sectionValue s)
     (han : ∀ e ∈ atlas 𝕜 (Points (R := 𝕜) f), ∀ w ∈ e.target, IsAnalyticFamilyAt e.symm w)
     {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {φ : E → Points (R := 𝕜) f} {w : E} :
-    ContMDiffAt 𝓘(𝕜, E) 𝓘(𝕜) ω φ w ↔ IsAnalyticFamilyAt φ w := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.contMDiffAt hs⟩
-  rw [contMDiffAt_iff_target, contMDiffAt_iff_contDiffAt, extChartAt_coe, modelWithCornersSelf_coe,
-    Function.id_comp] at h
-  obtain ⟨hφ, h⟩ := h
-  have hw := mem_chart_source 𝕜 (φ w)
-  -- near `w` the family is the inverse of the chart along an analytic function
-  refine ((han _ (chart_mem_atlas 𝕜 (φ w)) _ ((chartAt 𝕜 (φ w)).map_source hw)).comp_analyticAt
-    (g := chartAt 𝕜 (φ w) ∘ φ) h.analyticAt).congr ?_
-  filter_upwards [hφ ((chartAt 𝕜 (φ w)).open_source.mem_nhds hw)] with z hz
-  exact (chartAt 𝕜 (φ w)).left_inv hz
+    ContMDiffAt 𝓘(𝕜, E) 𝓘(𝕜) ω φ w ↔ IsAnalyticFamilyAt φ w :=
+  contMDiffAt_iff_isAnalyticFamilyAt_of_analyticAt_comp (analyticAt_comp_of_eq_sectionValue hs) han
 
 /-- **Morphisms are analytic on points**, for atlases on the `𝕜`-points of `X` and `Y` whose charts
 are values of regular functions, when the inverses of the charts on the points of `X` are analytic
@@ -267,17 +322,9 @@ theorem contMDiff_map_of_eq_sectionValue {Y : Scheme.{u}} {g : Y ⟶ Spec (.of k
     (hs' : ∀ e ∈ atlas 𝕜 (Points (R := 𝕜) g), ∃ (U : Y.Opens) (s : Γ(Y, U)),
       ∀ z ∈ e.source, z.val (closedPoint 𝕜) ∈ U ∧ e z = z.val.sectionValue s)
     (φ : X ⟶ Y) (hφ : φ ≫ g = f) :
-    ContMDiff 𝓘(𝕜) 𝓘(𝕜) ω (map (R := 𝕜) φ hφ) := fun x ↦ by
-  have : IsManifold 𝓘(𝕜) ω (Points (R := 𝕜) f) :=
-    isManifold_of_eq_sectionValue_of_isAnalyticFamilyAt hs han
-  have hx := mem_chart_source 𝕜 x
-  have hc := han _ (chart_mem_atlas 𝕜 x) _ ((chartAt 𝕜 x).map_source hx)
-  -- near `x` the map is the image of the analytic inverse of a chart, after that chart
-  have h := ((hc.map φ hφ).contMDiffAt hs').comp x
-    (contMDiffAt_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x) hx)
-  refine h.congr_of_eventuallyEq ?_
-  filter_upwards [(chartAt 𝕜 x).open_source.mem_nhds hx] with z hz
-  simp only [Function.comp_apply, (chartAt 𝕜 x).left_inv hz]
+    ContMDiff 𝓘(𝕜) 𝓘(𝕜) ω (map (R := 𝕜) φ hφ) :=
+  contMDiff_map_of_analyticAt_comp (analyticAt_comp_of_eq_sectionValue hs) han
+    (analyticAt_comp_of_eq_sectionValue hs') φ hφ
 
 end Manifold
 

@@ -114,21 +114,22 @@ theorem exists_classifyingPoint_eq [IsLocalRing R] (x : Points (R := R) Y.struct
       h.classifyingPoint W α = x := by
   -- the fibre of `Y` at `x` has a Weierstrass equation `W`, which maps to `Y` over `x`
   obtain ⟨W, hW, e, he, h0⟩ := (Y.curve.baseChange x.val).exists_iso_toEllipticCurveGeom
-  let p := (Y.curve.baseChangeIso x.val).hom ≫ pullback.fst _ _
-  have hp : IsPullback p (Y.curve.baseChange x.val).structureMap Y.curve.structureMap x.val :=
-    Y.curve.isPullback_baseChange x.val
   have he' : IsPullback e.hom W.toEllipticCurveGeom.structureMap
       (Y.curve.baseChange x.val).structureMap (𝟙 _) :=
     .of_horiz_isIso ⟨by rw [he, Category.comp_id]⟩
-  let k : W.toEllObj ⟶ Y :=
-    { base := x.val
-      base_structureMap := x.property.trans (by simp)
-      total := e.hom ≫ p
-      isPullback := by simpa only [Category.id_comp] using he'.paste_horiz hp
-      zero_total := by
-        rw [reassoc_of% h0]
-        simp [p] }
-  exact ⟨W, hW, h.homEquiv k, Subtype.ext (by rw [classifyingPoint_val, Equiv.symm_apply_apply])⟩
+  let j : W.toEllObj ⟶ Y.baseChangeFunctor.obj (Over.mk x.val) :=
+    { base := 𝟙 _
+      base_structureMap := (Category.id_comp _).trans (x.property.trans (by simp))
+      total := e.hom
+      isPullback := he'
+      zero_total := h0.trans (Category.id_comp _).symm }
+  let k : W.toEllObj ⟶ Y := j ≫ Y.baseChangeFunctorHom (Over.mk x.val)
+  have hk : k.base = x.val := by
+    rw [EllObj.comp_base, EllObj.baseChangeFunctorHom_base]
+    -- the base of the fibre is `Spec R` only by the definition of `baseChangeFunctor`
+    exact Category.id_comp _
+  exact ⟨W, hW, h.homEquiv k, Subtype.ext (by
+    rw [classifyingPoint_val, Equiv.symm_apply_apply, hk])⟩
 
 /-- **Classifying points are natural in the moduli problem.** For a morphism `φ : P ⟶ Q` of
 representable moduli problems, the induced morphism of representing objects sends the classifying
