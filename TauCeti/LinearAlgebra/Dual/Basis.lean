@@ -18,6 +18,7 @@ import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Duals of modules with a basis
@@ -208,8 +209,7 @@ theorem dualBasisInt_apply {ι : Type*} [Finite ι] [DecidableEq ι]
 
 theorem dualBasisInt_reindex_coord {ι κ : Type*} [Finite κ] [DecidableEq κ]
     (b : Module.Basis ι ℤ N) (e : ι ≃ κ) (k : κ) :
-    dualBasisInt (b.reindex e) k = (b.coord (e.symm k)).toAddMonoidHom := by classical
-  ext m; simp only [dualBasisInt_apply, LinearMap.toAddMonoidHom_coe]
-  rw [Module.Basis.coord_apply, Module.Basis.coord_apply, Module.Basis.repr_reindex_apply]
+    dualBasisInt (b.reindex e) k = (b.coord (e.symm k)).toAddMonoidHom := by
+  rw [dualBasisInt_apply, coord_reindex]
 
 end Module.Basis

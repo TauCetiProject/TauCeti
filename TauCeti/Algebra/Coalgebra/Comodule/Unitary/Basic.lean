@@ -158,10 +158,8 @@ theorem Module.Basis.coefficientMatrix_mem_unitaryCoefficientSet {A M ι : Type*
   let e := Fintype.equivFin ι
   let b' := b.reindex e
   have hmat : coefficientMatrix (C := A) b' =
-      Matrix.reindexStarAlgEquiv ℂ A e (coefficientMatrix (C := A) b) := Matrix.ext fun p q ↦ by
-    have hcoord : b'.coord p = b.coord (e.symm p) :=
-      LinearMap.ext fun m ↦ by simp [b', Basis.coord_apply]
-    simp [b', coefficientMatrix_apply, hcoord]
+      Matrix.reindexStarAlgEquiv ℂ A e (coefficientMatrix (C := A) b) := by
+    rw [b.coefficientMatrix_reindex, Matrix.coe_reindexStarAlgEquiv, Matrix.reindex_apply]
   have hb' : coefficientMatrix (C := A) b' ∈
       unitary (Matrix (Fin (Fintype.card ι)) (Fin (Fintype.card ι)) A) := by
     rw [hmat]
