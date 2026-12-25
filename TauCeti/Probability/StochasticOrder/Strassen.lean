@@ -7,14 +7,11 @@ module
 
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
-import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
+import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.MeasureTheory.Measure.FiniteMeasure
 import Mathlib.Probability.Kernel.Composition.MapComap
 import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 import Mathlib.Topology.ContinuousMap.Algebra
@@ -31,7 +28,7 @@ import TauCeti.Probability.Kernel.Composition.IntegralCompProd
 /-!
 # Strassen's dilation theorem
 
-Let `E` be a finite-dimensional real normed space and let `K ⊆ E` be compact. Suppose `σ` and `τ`
+Let `E` be a real separable Banach space and let `K ⊆ E` be compact. Suppose `σ` and `τ`
 are Borel probability measures carried by `K` that are ordered in the convex order:
 `∫ x, ψ x ∂σ ≤ ∫ x, ψ x ∂τ` for every continuous convex function `ψ : E → ℝ`. Then there is a
 Markov kernel `D : Kernel E E` concentrated on `K` (a *dilation*) such that `τ = D ∘ₘ σ` and
@@ -55,7 +52,7 @@ every point to a measure carried by `K` itself.
 ## Main results
 
 * `TauCeti.exists_dilation_of_convexOrder`: Strassen's dilation theorem for probability measures
-  carried by a compact subset of a finite-dimensional real normed space.
+  carried by a compact subset of a real separable Banach space.
 
 ## References
 
@@ -69,7 +66,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Filter Set
-open scoped Topology BoundedContinuousFunction
+open scoped Topology BoundedContinuousFunction Pointwise
 
 namespace TauCeti
 
@@ -167,20 +164,15 @@ private lemma strassenSublinear_smul_le [CompactSpace K] [MeasurableSpace E]
     [OpensMeasurableSpace E] (σK : Measure K) [IsFiniteMeasure σK] {c : ℝ} (hc : 0 < c)
     (F : C(K × K, ℝ)) :
     strassenSublinear σK (c • F) ≤ c * strassenSublinear σK F := by
-  have hdiv : c⁻¹ * strassenSublinear σK (c • F) ≤ strassenSublinear σK F := by
-    refine le_csInf (strassenUpperBounds_nonempty σK F) ?_
-    rintro r ⟨g, m, hm, hle, rfl⟩
-    have hsmul : strassenSublinear σK (c • F) ≤ c * ∫ x, g x ∂σK := by
-      have := strassenSublinear_le_integral (σK := σK) (F := c • F) (g := c • g) (m := c • m)
-        (Submodule.smul_mem _ c hm) fun x y ↦ by
-          simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
-          nlinarith [hle x y]
-      simpa only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, integral_const_mul] using this
-    exact (mul_le_mul_of_nonneg_left hsmul (inv_nonneg.2 hc.le)).trans_eq
-      (inv_mul_cancel_left₀ hc.ne' _)
-  calc strassenSublinear σK (c • F)
-      = c * (c⁻¹ * strassenSublinear σK (c • F)) := (mul_inv_cancel_left₀ hc.ne' _).symm
-    _ ≤ c * strassenSublinear σK F := mul_le_mul_of_nonneg_left hdiv hc.le
+  unfold strassenSublinear
+  rw [← smul_eq_mul, ← Real.sInf_smul_of_nonneg hc.le]
+  refine csInf_le_csInf (strassenUpperBounds_bddBelow σK (c • F))
+    (strassenUpperBounds_nonempty σK F).smul_set (Set.smul_set_subset_iff.2 ?_)
+  rintro r ⟨g, m, hm, hle, rfl⟩
+  refine ⟨c • g, c • m, Submodule.smul_mem _ c hm, fun x y ↦ ?_, ?_⟩
+  · simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+    nlinarith [hle x y]
+  · simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, integral_const_mul]
 
 private lemma strassenSublinear_smul [CompactSpace K] [MeasurableSpace E]
     [OpensMeasurableSpace E] (σK : Measure K) [IsFiniteMeasure σK] (c : ℝ) (hc : 0 < c)
@@ -194,24 +186,19 @@ private lemma strassenSublinear_smul [CompactSpace K] [MeasurableSpace E]
 private lemma strassenSublinear_add_le [CompactSpace K] [MeasurableSpace E]
     [OpensMeasurableSpace E] (σK : Measure K) [IsFiniteMeasure σK] (F₁ F₂ : C(K × K, ℝ)) :
     strassenSublinear σK (F₁ + F₂) ≤ strassenSublinear σK F₁ + strassenSublinear σK F₂ := by
-  have h₁ : ∀ r₁ ∈ strassenUpperBounds σK F₁,
-      strassenSublinear σK (F₁ + F₂) - r₁ ≤ strassenSublinear σK F₂ := by
-    rintro r₁ ⟨g₁, m₁, hm₁, hle₁, rfl⟩
-    refine le_csInf (strassenUpperBounds_nonempty σK F₂) ?_
-    rintro r₂ ⟨g₂, m₂, hm₂, hle₂, rfl⟩
-    have hsum : strassenSublinear σK (F₁ + F₂) ≤ ∫ x, g₁ x ∂σK + ∫ x, g₂ x ∂σK := by
-      have := strassenSublinear_le_integral (σK := σK) (F := F₁ + F₂) (g := g₁ + g₂)
-        (m := m₁ + m₂) (Submodule.add_mem _ hm₁ hm₂) fun x y ↦ by
-          simp only [FunLike.coe_add, Pi.add_apply]
-          linarith [hle₁ x y, hle₂ x y]
-      simpa only [FunLike.coe_add, Pi.add_apply,
-        integral_add g₁.continuous.integrable_of_compactSpace
-          g₂.continuous.integrable_of_compactSpace] using this
-    linarith
-  have h₂ : strassenSublinear σK (F₁ + F₂) - strassenSublinear σK F₂ ≤
-      strassenSublinear σK F₁ :=
-    le_csInf (strassenUpperBounds_nonempty σK F₁) fun r₁ hr₁ ↦ by linarith [h₁ r₁ hr₁]
-  linarith
+  unfold strassenSublinear
+  rw [← csInf_add (strassenUpperBounds_nonempty σK F₁) (strassenUpperBounds_bddBelow σK F₁)
+    (strassenUpperBounds_nonempty σK F₂) (strassenUpperBounds_bddBelow σK F₂)]
+  refine csInf_le_csInf (strassenUpperBounds_bddBelow σK (F₁ + F₂))
+    ((strassenUpperBounds_nonempty σK F₁).add (strassenUpperBounds_nonempty σK F₂))
+    (Set.add_subset_iff.2 ?_)
+  rintro r₁ ⟨g₁, m₁, hm₁, hle₁, rfl⟩ r₂ ⟨g₂, m₂, hm₂, hle₂, rfl⟩
+  refine ⟨g₁ + g₂, m₁ + m₂, Submodule.add_mem _ hm₁ hm₂, fun x y ↦ ?_, ?_⟩
+  · simp only [FunLike.coe_add, Pi.add_apply]
+    linarith [hle₁ x y, hle₂ x y]
+  · simp only [FunLike.coe_add, Pi.add_apply,
+      integral_add g₁.continuous.integrable_of_compactSpace
+        g₂.continuous.integrable_of_compactSpace]
 
 /-- For `h, g ∈ C(K, ℝ)` and a jointly continuous family `a : K → E →ᵃ[ℝ] ℝ` with `a x x = 0`
 and `h y ≤ g x + a x y`, compactness of `K` produces a continuous convex `φ : E → ℝ` with
@@ -391,10 +378,10 @@ private lemma ae_integral_eq_of_forall_integral_martingaleTerm_eq_zero
   filter_upwards [hdiff] with x hx
   simpa only [Pi.zero_apply, sub_eq_zero] using hx
 
-/-- On a compact subset `K` of a finite-dimensional real normed space, probability measures `σK`
+/-- On a compact subset `K` of a real separable Banach space, probability measures `σK`
 and `τK` satisfying the convex order are linked by a Markov kernel `DK : Kernel K K` with
 `τK = DK ∘ₘ σK` and barycentre `∫ y, (y : E) ∂DK x = (x : E)` for `σK`-a.e. `x`. -/
-private lemma exists_dilation_of_convexOrder_compact [FiniteDimensional ℝ E]
+private lemma exists_dilation_of_convexOrder_compact [CompleteSpace E] [SecondCountableTopology E]
     [MeasurableSpace E] [BorelSpace E] (hK : IsCompact K)
     {σK τK : Measure K} [IsProbabilityMeasure σK] [IsProbabilityMeasure τK]
     (horder : ∀ ψ : E → ℝ, ConvexOn ℝ univ ψ → Continuous ψ →
@@ -469,12 +456,12 @@ private lemma exists_dilation_of_subtype_dilation [MeasurableSpace E] [OpensMeas
 end StrassenHelpers
 
 /-- **Strassen's dilation theorem** (Strassen, Theorem 8; Shaked–Shanthikumar, Theorem 7.A.1).
-Let `K` be a compact subset of a finite-dimensional real normed space `E`, and let `σ` and `τ` be
+Let `K` be a compact subset of a real separable Banach space `E`, and let `σ` and `τ` be
 Borel probability measures carried by `K` such that `∫ x, ψ x ∂σ ≤ ∫ x, ψ x ∂τ` for every
 continuous convex function `ψ : E → ℝ`. Then there exists a Markov kernel `D : Kernel E E` whose
 laws are carried by `K`, such that `τ = D ∘ₘ σ` and `∫ x, x ∂D s = s` for `σ`-almost every `s`. -/
 theorem exists_dilation_of_convexOrder {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
     {K : Set E} (hK : IsCompact K) (σ τ : Measure E)
     [IsProbabilityMeasure σ] [IsProbabilityMeasure τ] (hσ : σ Kᶜ = 0) (hτ : τ Kᶜ = 0)
     (horder : ∀ ψ : E → ℝ, ConvexOn ℝ univ ψ → Continuous ψ → ∫ x, ψ x ∂σ ≤ ∫ x, ψ x ∂τ) :
