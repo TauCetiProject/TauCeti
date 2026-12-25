@@ -18,7 +18,7 @@ import TauCeti.Topology.Algebra.Valued.Integer
 # The valuation topology on `C♭` and the Galois action
 
 We give `C♭`, the fraction field of the tilt of `𝓞_ℂ_[p]`, the topology of the valuation of its
-valuation ring, and show that `σ ↦ σ • y` is continuous on `Gal(PadicAlgCl p / ℚ_p)` for each
+valuation ring, and show that `σ ↦ σ • y` is continuous on `Gal(PadicAlgCl p / K)` for each
 `y ∈ C♭`. On Witt vectors this gives: for `σ` near `1`,
 `(σ a - a) d ∈ W(𝔪♭) + p^m W(C♭)`, `𝔪♭` the maximal ideal of the integers of `C♭`, the image
 of the tilt.
@@ -29,8 +29,8 @@ of the tilt.
 
 ## Main results
 
-* `TauCeti.PadicComplexInt.continuous_smul_const_cFlat`: `σ ↦ σ • y` is continuous on the Galois
-  group of `ℚ_p` for the valuation topology on `C♭`.
+* `TauCeti.PadicComplexInt.continuous_smul_const_cFlat`: `σ ↦ σ • y` is continuous on
+  `Gal(PadicAlgCl p / K)` for the valuation topology on `C♭`.
 * `TauCeti.PadicComplexInt.eventually_smul_sub_mul_mem_idealModPow`: for `σ` near `1`,
   `(σ a - a) d ∈ W(𝔪♭) + p^m W(C♭)`.
 
@@ -51,7 +51,8 @@ open Filter Topology
 
 namespace TauCeti.PadicComplexInt
 
-variable {p : ℕ} [Fact p.Prime]
+variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
+  [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
 
 /-- The topology on `C♭` of the valuation of its valuation ring, the tilt of `𝓞_ℂ_[p]`. -/
 scoped instance valuedCFlat :
@@ -66,7 +67,7 @@ theorem valuedCFlat_v_eq :
 
 /-- For the valuation topology on `C♭`, the orbit map of an element of the tilt is continuous. -/
 private theorem continuous_algebraMap_smul (x : PreTilt 𝓞_ℂ_[p] p) :
-    Continuous fun g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p ↦
+    Continuous fun g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p ↦
       algebraMap (PreTilt 𝓞_ℂ_[p] p) (CFlat p) (g • x) := by
   have hv := ValuationRing.integers (PreTilt 𝓞_ℂ_[p] p) (CFlat p)
   refine continuous_iff_continuousAt.mpr fun g s hs ↦ ?_
@@ -100,12 +101,12 @@ private theorem continuous_algebraMap_smul (x : PreTilt 𝓞_ℂ_[p] p) :
 
 /-- For the valuation topology on `C♭`, the orbit map `g ↦ g • y` of each `y` is continuous. -/
 theorem continuous_smul_const_cFlat (y : CFlat p) :
-    Continuous fun g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p ↦ g • y := by
+    Continuous fun g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p ↦ g • y := by
   obtain ⟨c, e, he, rfl⟩ := IsFractionRing.div_surjective (A := PreTilt 𝓞_ℂ_[p] p) y
   have hcont (z : PreTilt 𝓞_ℂ_[p] p) :
-      Continuous fun g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p ↦
+      Continuous fun g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p ↦
         g • algebraMap (PreTilt 𝓞_ℂ_[p] p) (CFlat p) z := by
-    simpa only [algebraMap.coe_smul'] using continuous_algebraMap_smul z
+    simpa only [algebraMap.coe_smul'] using continuous_algebraMap_smul (K := K) z
   simp only [smul_div₀']
   refine (hcont c).div (hcont e) fun g ↦ ?_
   rw [smul_ne_zero_iff_ne]
@@ -114,7 +115,7 @@ theorem continuous_smul_const_cFlat (y : CFlat p) :
 /-- Continuity of the Galois action on `W(C♭)`: for `σ` near `1`,
 `(σ a - a) d ∈ W(𝔪♭) + p^m W(C♭)`. -/
 theorem eventually_smul_sub_mul_mem_idealModPow (a d : WittVector p (CFlat p)) (m : ℕ) :
-    ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p),
+    ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[K] PadicAlgCl p),
       (σ • a - a) * d ∈ TauCeti.WittVector.idealModPow p
         (IsLocalRing.maximalIdeal
           (ValuationRing.valuation (PreTilt 𝓞_ℂ_[p] p) (CFlat p)).integer) m := by

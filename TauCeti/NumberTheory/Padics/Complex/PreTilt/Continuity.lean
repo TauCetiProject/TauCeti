@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.Padics.Complex.PreTilt.Basic
 # Continuity of the Galois action on the tilt of `𝓞_ℂ_[p]`
 
 An element `x` of the tilt of `𝓞_ℂ_[p]` is a compatible sequence of elements of `𝓞_ℂ_[p] / p`.
-For `σ` near `g` in `Gal(PadicAlgCl p / ℚ_p)`, the `n`-th coordinates of `σ • x` and `g • x`
+For `σ` near `g` in `Gal(PadicAlgCl p / K)`, the `n`-th coordinates of `σ • x` and `g • x`
 agree, since `σ` and `g` agree modulo `p` on a lift of the `n`-th coordinate of `x`.
 
 ## Main results
@@ -33,12 +33,13 @@ open Filter Topology
 
 namespace TauCeti.PadicComplexInt
 
-variable {p : ℕ} [Fact p.Prime]
+variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
+  [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
 
 /-- For `h` near `g`, the elements `h • x` and `g • x` of the tilt of `𝓞_ℂ_[p]` have the same
 `n`-th coordinate. -/
 theorem eventually_coeff_smul_eq (x : PreTilt 𝓞_ℂ_[p] p)
-    (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (n : ℕ) :
+    (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (n : ℕ) :
     ∀ᶠ h in 𝓝 g, PreTilt.coeff n (h • x) = PreTilt.coeff n (g • x) := by
   obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (PreTilt.coeff n x)
   have hp : (p : 𝓞_ℂ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero

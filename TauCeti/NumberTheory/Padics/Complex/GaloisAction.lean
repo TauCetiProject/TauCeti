@@ -319,9 +319,9 @@ open scoped Topology in
 /-- For `c ≠ 0`, each element `a` of `𝓞_ℂ_[p]` is fixed modulo `c` by all `σ` near `1`: by the
 continuity of the Galois action on `ℂ_p`, `‖σ a - a‖ < ‖c‖` for `σ` near `1`. -/
 theorem eventually_smul_sub_mem_span (a : 𝓞_ℂ_[p]) {c : 𝓞_ℂ_[p]} (hc : c ≠ 0) :
-    ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p), σ • a - a ∈ Ideal.span {c} := by
+    ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[K] PadicAlgCl p), σ • a - a ∈ Ideal.span {c} := by
   have hc0 : (c : ℂ_[p]) ≠ 0 := fun h ↦ hc (Subtype.ext h)
-  have hcont : Continuous fun σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p ↦ σ • (a : ℂ_[p]) :=
+  have hcont : Continuous fun σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p ↦ σ • (a : ℂ_[p]) :=
     continuous_smul.comp (continuous_id.prodMk continuous_const)
   have hlim := hcont.tendsto' 1 (a : ℂ_[p]) (by simp)
   filter_upwards [hlim.eventually (Metric.ball_mem_nhds _ (norm_pos_iff.mpr hc0))] with σ hσ
