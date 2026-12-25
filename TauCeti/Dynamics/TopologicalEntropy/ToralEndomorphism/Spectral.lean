@@ -88,12 +88,11 @@ theorem expGrowthSup_volume_bowenBall_mulVec (A : Matrix ι ι ℤ) {r : ℝ} (h
   rw [Measure.expGrowthSup_measure_linearBowenBall volume _ hr, Matrix.charpoly_mulVecLin,
     Int.coe_castRingHom, Matrix.aroots_charpoly_map_intCast]
 
-/-- For all small radii, the volumes of the Bowen balls of the toral endomorphism of `A` about any
-point have lower and upper exponential growth rate `-∑ log ‖λ‖`, over the complex characteristic
-roots `λ` of `A` with `1 < ‖λ‖`, counted with multiplicity. -/
-theorem exists_forall_expGrowth_volume_bowenBall_toralEndomorphism (A : Matrix ι ι ℤ)
-    (x : UnitAddTorus ι) :
-    ∃ r₀ > 0, ∀ r > 0, r ≤ r₀ →
+/-- For all radii up to one that depends only on `A`, the volumes of the Bowen balls of the toral
+endomorphism of `A` about any point have lower and upper exponential growth rate `-∑ log ‖λ‖`, over
+the complex characteristic roots `λ` of `A` with `1 < ‖λ‖`, counted with multiplicity. -/
+theorem exists_forall_expGrowth_volume_bowenBall_toralEndomorphism (A : Matrix ι ι ℤ) :
+    ∃ r₀ > 0, ∀ x : UnitAddTorus ι, ∀ r > 0, r ≤ r₀ →
       expGrowthInf (fun n ↦ volume {y | ∀ k < n, dist ((toralEndomorphism A)^[k] x)
         ((toralEndomorphism A)^[k] y) < r}) =
           ((-(((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum : ℝ) :
@@ -103,7 +102,7 @@ theorem exists_forall_expGrowth_volume_bowenBall_toralEndomorphism (A : Matrix �
           ((-(((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum : ℝ) :
             EReal) := by
   obtain ⟨r₀, hr₀, h⟩ := exists_forall_volume_bowenBall_toralEndomorphism_eq_mulVec A
-  refine ⟨r₀, hr₀, fun r hr hrr₀ ↦ ?_⟩
+  refine ⟨r₀, hr₀, fun x r hr hrr₀ ↦ ?_⟩
   have heq : (fun n ↦ volume {y | ∀ k < n, dist ((toralEndomorphism A)^[k] x)
       ((toralEndomorphism A)^[k] y) < r}) =ᶠ[atTop] fun n ↦ volume ((dynEntourage
         (fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)
@@ -121,14 +120,14 @@ of `A` with `1 < ‖λ‖`, counted with multiplicity. -/
 theorem coverEntropy_toralEndomorphism (A : Matrix ι ι ℤ) :
     coverEntropy (toralEndomorphism A) univ =
       (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum := by
-  obtain ⟨r₀, hr₀, h⟩ := exists_forall_expGrowth_volume_bowenBall_toralEndomorphism A 0
+  obtain ⟨r₀, hr₀, h⟩ := exists_forall_expGrowth_volume_bowenBall_toralEndomorphism A
   refine (Measure.coverEntropy_eq_iSup_expGrowthSup_inv_measure_dynEntourage_ball
     (volume : Measure (UnitAddTorus ι)) (toralEndomorphism A).toAddMonoidHom
     (toralEndomorphism A).continuous).trans
     (Antitone.biSup_gt_eq_of_eqOn_Ioc (fun r r' hr ↦ expGrowthSup_monotone fun n ↦
       ENNReal.inv_le_inv.2 (measure_mono (SetRel.ball_mono (dynEntourage_monotone _ n
         fun _ hp ↦ lt_of_lt_of_le hp hr) 0))) hr₀ fun r hr ↦ ?_)
-  have hrate := (h r hr.1 hr.2).1
+  have hrate := (h 0 r hr.1 hr.2).1
   simp only [← ball_dynEntourage_eq_setOf_forall_dist_lt] at hrate
   exact (expGrowthSup_inv (u := fun n ↦ volume
     ((dynEntourage (toralEndomorphism A) {p | dist p.1 p.2 < r} n).ball 0))).trans

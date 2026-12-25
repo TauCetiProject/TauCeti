@@ -10,8 +10,7 @@ public import TauCeti.Dynamics.Ergodic.MeasureEntropy.LocalEntropy
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 public import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.Analysis.Polynomial.MahlerMeasure
-import TauCeti.Dynamics.Ergodic.MeasureEntropy.BrinKatok
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.AdditiveEndomorphism
 import TauCeti.Dynamics.TopologicalEntropy.ToralEndomorphism.Spectral
 import TauCeti.InformationTheory.ConditionalLabelEntropy.ExtendedLog
 import TauCeti.Order.CompleteLattice.Basic
@@ -26,12 +25,11 @@ endomorphism of `A` has entropy `s` for the Haar measure `volume` of the torus
 (`TauCeti.coverEntropy_toralEndomorphism`), so `volume` is a measure of maximal entropy
 (`TauCeti.isMeasureOfMaximalEntropy_volume_toralEndomorphism`).
 
-All Bowen balls of the same radius and horizon are translates of the one at `0`. For small radii
-its volume is that of the Bowen ball at `0` of the real matrix action, which decays at the
-exponential rate `s`. So both local entropies of `volume` are equal to `s` at every point of the
-torus, for every integer matrix (`TauCeti.lowerLocalEntropy_toralEndomorphism`,
-`TauCeti.upperLocalEntropy_toralEndomorphism`). The Brin–Katok formula then gives the measure
-entropy.
+The last statement holds for every continuous additive endomorphism of a compact group that
+preserves a Haar probability measure (`AddMonoidHom.isMeasureOfMaximalEntropy`), and with the
+formula for the topological entropy it gives the measure entropy. For every integer matrix, both
+local entropies of `volume` are equal to `s` at every point of the torus
+(`TauCeti.lowerLocalEntropy_toralEndomorphism`, `TauCeti.upperLocalEntropy_toralEndomorphism`).
 
 ## Main results
 
@@ -45,7 +43,6 @@ entropy.
   (1971), 401–414.
 * P. Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics 79, Springer,
   1982, §8.4.
-* M. Brin and A. Katok, *On local entropy*, Lecture Notes in Math. 1007 (1983), pp. 30–38.
 -/
 
 public section
@@ -62,13 +59,13 @@ complex characteristic roots `λ` of `A` with `1 < ‖λ‖`, counted with multi
 theorem lowerLocalEntropy_toralEndomorphism (A : Matrix ι ι ℤ) (x : UnitAddTorus ι) :
     lowerLocalEntropy volume (toralEndomorphism A) x = ENNReal.ofReal
       (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum := by
-  obtain ⟨r₀, hr₀, h⟩ := exists_forall_expGrowth_volume_bowenBall_toralEndomorphism A x
+  obtain ⟨r₀, hr₀, h⟩ := exists_forall_expGrowth_volume_bowenBall_toralEndomorphism A
   rw [lowerLocalEntropy_def]
   refine Antitone.biSup_gt_eq_of_eqOn_Ioc (fun _ _ hr ↦
     liminf_le_liminf (.of_forall fun n ↦ atomInformation_bowenBall_div_anti hr n)) hr₀
     fun r hr ↦ ?_
   beta_reduce
-  rw [liminf_atomInformation_div_eq, (h r hr.1 hr.2).2, ← EReal.coe_neg, neg_neg,
+  rw [liminf_atomInformation_div_eq, (h x r hr.1 hr.2).2, ← EReal.coe_neg, neg_neg,
     EReal.real_coe_toENNReal]
 
 /-- **Upper local entropy of toral endomorphisms.** At every point of the torus, the upper local
@@ -77,14 +74,19 @@ complex characteristic roots `λ` of `A` with `1 < ‖λ‖`, counted with multi
 theorem upperLocalEntropy_toralEndomorphism (A : Matrix ι ι ℤ) (x : UnitAddTorus ι) :
     upperLocalEntropy volume (toralEndomorphism A) x = ENNReal.ofReal
       (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum := by
-  obtain ⟨r₀, hr₀, h⟩ := exists_forall_expGrowth_volume_bowenBall_toralEndomorphism A x
-  rw [upperLocalEntropy_def]
-  refine Antitone.biSup_gt_eq_of_eqOn_Ioc (fun _ _ hr ↦
-    limsup_le_limsup (.of_forall fun n ↦ atomInformation_bowenBall_div_anti hr n)) hr₀
-    fun r hr ↦ ?_
-  beta_reduce
-  rw [limsup_atomInformation_div_eq, (h r hr.1 hr.2).1, ← EReal.coe_neg, neg_neg,
+  have h : (upperLocalEntropy volume (toralEndomorphism A) x : EReal) =
+      coverEntropy (toralEndomorphism A) univ :=
+    (toralEndomorphism A).toAddMonoidHom.upperLocalEntropy_eq_coverEntropy
+      (toralEndomorphism A).continuous x
+  rw [← EReal.toENNReal_coe (x := upperLocalEntropy _ _ _), h, coverEntropy_toralEndomorphism,
     EReal.real_coe_toENNReal]
+
+/-- **Haar measure has maximal entropy.** For an integer matrix `A` with `det A ≠ 0`, `volume` is a
+measure of maximal entropy for the toral endomorphism of `A`. -/
+theorem isMeasureOfMaximalEntropy_volume_toralEndomorphism {A : Matrix ι ι ℤ} (hA : A.det ≠ 0) :
+    IsMeasureOfMaximalEntropy (toralEndomorphism A) ⟨volume, inferInstance⟩ :=
+  (toralEndomorphism A).toAddMonoidHom.isMeasureOfMaximalEntropy (toralEndomorphism A).continuous
+    (measurePreserving_toralEndomorphism hA)
 
 /-- **Measure entropy of toral endomorphisms.** For an integer matrix `A` with `det A ≠ 0`, the
 entropy of the toral endomorphism of `A` for `volume` is `∑ log ‖λ‖`, over the complex
@@ -92,16 +94,8 @@ characteristic roots `λ` of `A` with `1 < ‖λ‖`, counted with multiplicity.
 theorem measureEntropy_toralEndomorphism {A : Matrix ι ι ℤ} (hA : A.det ≠ 0) :
     measureEntropy volume (toralEndomorphism A) = ENNReal.ofReal
       (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum := by
-  rw [← (measurePreserving_toralEndomorphism hA).lintegral_lowerLocalEntropy]
-  simp only [lowerLocalEntropy_toralEndomorphism, lintegral_const, measure_univ, mul_one]
-
-/-- **Haar measure has maximal entropy.** For an integer matrix `A` with `det A ≠ 0`, `volume` is a
-measure of maximal entropy for the toral endomorphism of `A`. -/
-theorem isMeasureOfMaximalEntropy_volume_toralEndomorphism {A : Matrix ι ι ℤ} (hA : A.det ≠ 0) :
-    IsMeasureOfMaximalEntropy (toralEndomorphism A) ⟨volume, inferInstance⟩ := by
-  refine .of_mem_invariantProbabilities
-    (mem_invariantProbabilities.2 (measurePreserving_toralEndomorphism hA)) ?_
-  rw [ProbabilityMeasure.coe_mk, measureEntropy_toralEndomorphism hA, EReal.coe_ennreal_ofReal,
-    max_eq_left (sum_log_norm_aroots_nonneg A.charpoly), coverEntropy_toralEndomorphism]
+  have h := (isMeasureOfMaximalEntropy_volume_toralEndomorphism hA).measureEntropy_eq
+  rw [ProbabilityMeasure.coe_mk, coverEntropy_toralEndomorphism] at h
+  rw [← EReal.toENNReal_coe (x := measureEntropy _ _), h, EReal.real_coe_toENNReal]
 
 end TauCeti
