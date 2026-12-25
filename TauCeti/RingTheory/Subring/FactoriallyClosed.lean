@@ -28,6 +28,8 @@ them is a consequence of this property alone, and this file develops it for an a
 ## Main results
 
 * `Subring.IsFactoriallyClosed.mem_of_isUnit`: a factorially closed subring contains every unit.
+* `Subring.IsFactoriallyClosed.map_mem`, `Subring.IsFactoriallyClosed.le_of_isField`: a factorially
+  closed subring contains the image of every field, in particular every subring that is a field.
 * `Subring.IsFactoriallyClosed.coe_dvd_coe_iff`: divisibility between elements of `B` is the same
   in `B` and in `A`; in particular `pA ∩ B = pB` (`comap_span_singleton`).
 * `Subring.IsFactoriallyClosed.irreducible_coe_iff`: an element of `B` is irreducible in `B` if and
@@ -93,6 +95,18 @@ theorem mem_of_isUnit {u : A} (hu : IsUnit u) : u ∈ B := by
   rcases subsingleton_or_nontrivial A with _ | _
   · simp [Subsingleton.elim u 0]
   · exact hB.mem_of_dvd hu.dvd B.one_mem one_ne_zero
+
+/-- A factorially closed subring contains the image of every ring homomorphism from a division
+ring. -/
+theorem map_mem {K : Type*} [DivisionRing K] (f : K →+* A) (c : K) : f c ∈ B := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  · exact hB.mem_of_isUnit (hc.isUnit.map f)
+
+/-- A factorially closed subring contains every subring that is a field. -/
+theorem le_of_isField {K : Subring A} (hK : IsField K) : K ≤ B := fun c hc ↦
+  let := hK.toField
+  hB.map_mem K.subtype ⟨c, hc⟩
 
 /-- Divisibility between elements of a factorially closed subring is the same there as in the
 ambient ring. -/
