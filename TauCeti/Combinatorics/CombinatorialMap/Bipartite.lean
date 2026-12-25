@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Dynamics.BirkhoffSum.Basic
-public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
-public import TauCeti.Combinatorics.CombinatorialMap.Graph
+public import TauCeti.Combinatorics.CombinatorialMap.Mirror
 import Mathlib.Algebra.Field.ZMod
 import TauCeti.Data.ZMod.Two
 import TauCeti.Dynamics.PeriodicPts.Basic
@@ -50,6 +49,9 @@ and the sum along the boundary of a face is the degree of the face modulo `2`.
   `TauCeti.CombinatorialMap.IsQuadrangulation.edgeCount_eq`,
   `TauCeti.CombinatorialMap.IsPlanar.vertexCount_eq_of_isQuadrangulation`: a planar quadrangulation
   with `n` faces is bipartite and has `2 n` edges and `n + 2` vertices.
+* `TauCeti.CombinatorialMap.isBipartite_mirror_iff`,
+  `TauCeti.CombinatorialMap.isQuadrangulation_mirror_iff`: the mirror image of a map is bipartite,
+  or a quadrangulation, if and only if the map is.
 
 ## References
 
@@ -171,6 +173,15 @@ theorem IsPlanar.isBipartite_iff [Finite D] (hM : M.IsPlanar) :
   refine M.isBipartite_iff_exists_vertex_coloring.2 ⟨boolEquivZModTwo.symm ∘ c, fun d hd ↦ ?_⟩
   exact one_ne_zero ((hc d).trans (sub_eq_zero.mpr (boolEquivZModTwo.symm.injective hd).symm))
 
+variable (M) in
+/-- **The mirror image of a map is bipartite iff the map is.** -/
+@[simp]
+theorem isBipartite_mirror_iff : M.mirror.IsBipartite ↔ M.IsBipartite := by
+  simp only [isBipartite_iff_exists_dart_coloring, mirror_σ, mirror_α]
+  refine exists_congr fun c ↦ and_congr_left' ?_
+  -- A colouring is constant along `σ⁻¹` iff it is constant along `σ`.
+  exact M.σ.symm.forall_congr fun d ↦ by simp [eq_comm]
+
 /-! ### Quadrangulations -/
 
 variable (M) in
@@ -184,6 +195,13 @@ theorem isQuadrangulation_iff : M.IsQuadrangulation ↔ ∀ d, M.faceDegree d = 
 /-- The faces of a quadrangulation have degree `4`. -/
 theorem IsQuadrangulation.faceDegree_eq (hM : M.IsQuadrangulation) (d : D) :
     M.faceDegree d = 4 := hM d
+
+variable (M) in
+/-- The mirror image of a map is a quadrangulation iff the map is. -/
+@[simp]
+theorem isQuadrangulation_mirror_iff : M.mirror.IsQuadrangulation ↔ M.IsQuadrangulation := by
+  simp only [isQuadrangulation_iff, faceDegree_mirror]
+  exact M.α.forall_congr_right (q := fun d ↦ M.faceDegree d = 4)
 
 /-- A quadrangulation has twice as many edges as faces. If there are infinitely many darts, then
 both counts are `0`. -/
