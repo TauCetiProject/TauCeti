@@ -89,33 +89,6 @@ theorem WeakModule.virasoro_of_self_product {A : FormalVertexAxioms R V}
   · simp only [hmn, ite_false, smul_zero, add_zero]
     module
 
-/-- The prescribed self products give the Virasoro relation on the algebra itself. -/
-theorem virasoro_of_self_product (A : FormalVertexAxioms R V) (w : V) (c : R)
-    (h0 : ((A.field w)[[0]]) w = A.translation w)
-    (h1 : ((A.field w)[[1]]) w = (2 : R) • w)
-    (h2 : ((A.field w)[[2]]) w = 0)
-    (h3 : ((A.field w)[[3]]) w = (algebraMap ℚ R (1 / 2) * c) • A.vacuum)
-    (hhigh : ∀ j : ℕ, 4 ≤ j → ((A.field w)[[j]]) w = 0) (m n : ℤ) :
-    ⁅(A.field w)[[m + 1]], (A.field w)[[n + 1]]⁆ =
-      ((m : R) - n) • (A.field w)[[m + n + 1]] +
-        (if m + n = 0 then
-          (algebraMap ℚ R (1 / 12) * ((m : R) ^ 3 - m) * c) •
-            (1 : Module.End R V) else 0) := by
-  let : Module ℚ V := Module.compHom _ (algebraMap ℚ R)
-  have : HasUniqueDiv V := HasUniqueDiv.of_module_rat _
-  have hself (j : ℕ) : ((A.field w)[[j]]) w = if j = 0 then A.translation w else
-      if j = 1 then (2 : R) • w else
-        if j = 3 then (algebraMap ℚ R (1 / 2) * c) • A.vacuum else 0 := by
-    split_ifs with hj0 hj1 hj3
-    · simpa [hj0] using h0
-    · simpa [hj1] using h1
-    · simpa [hj3] using h3
-    · by_cases hj2 : j = 2
-      · simpa [hj2] using h2
-      · exact hhigh j (by omega)
-  simpa only [adjointWeakModule_field] using
-    A.adjointWeakModule.virasoro_of_self_product w c hself m n
-
 end TauCeti.FormalVertexAxioms
 
 open scoped VertexOperator
