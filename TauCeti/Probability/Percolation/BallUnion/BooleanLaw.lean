@@ -9,6 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Probability.Percolation.BallUnion.Cluster
 public import TauCeti.Probability.PointProcess.Poisson.Superposition.Law
+public import TauCeti.Probability.StochasticOrder.UpperSets
+import TauCeti.Probability.PointProcess.Poisson.Acceptance
 
 /-!
 # The Poisson Boolean model with random radii
@@ -25,10 +27,11 @@ measure.
 This file proves the two structural properties of the model used throughout subcritical
 continuum percolation. The model at intensity `γ₁ + γ₂` is the superposition of independent
 models at intensities `γ₁` and `γ₂`, and the model is invariant under moving the centres by a
-measure-preserving map, in particular by a translation. The superposition couples two
-intensities monotonically, so an event that persists when balls are added, such as percolation
-or an annulus crossing, has a probability that is monotone in the intensity. Hence percolation
-has probability zero below the critical intensity, and the set of positive intensities at which
+measure-preserving map, in particular by a translation. The models at two intensities can be
+coupled so that the configuration of the smaller intensity lies below that of the larger one. So an
+event that persists when balls are added, such as percolation or an annulus crossing, has a
+probability that is monotone in the intensity. Hence percolation has probability zero below the
+critical intensity and positive probability above it, and the set of positive intensities at which
 annulus crossings become unlikely at large scales is an interval, which has left end `0` unless it
 is empty.
 
@@ -49,8 +52,10 @@ is empty.
   under measure-preserving maps of the centres, and under translations.
 * `TauCeti.stochasticLE_booleanLaw_of_le`: the law increases stochastically with the intensity, so
   the probability of an upper set of configurations is monotone in the intensity.
-* `TauCeti.booleanLaw_setOf_percolates_eq_zero_of_lt`: no percolation below the critical
-  intensity.
+* `TauCeti.booleanLaw_setOf_percolates_eq_zero_of_lt_booleanCriticalIntensity`: no percolation below
+  the critical intensity.
+* `TauCeti.booleanLaw_setOf_percolates_ne_zero_of_booleanCriticalIntensity_lt`: percolation with
+  positive probability above the critical intensity.
 * `TauCeti.mem_annulusSubcriticalSet_of_le`, `TauCeti.ordConnected_annulusSubcriticalSet`:
   `Λ̂(ν)` is an interval, which has left end `0` unless it is empty.
 
@@ -181,7 +186,8 @@ theorem booleanCriticalIntensity_le {a : ℝ≥0∞}
   iSup₂_le h
 
 /-- **No percolation below the critical intensity.** -/
-theorem booleanLaw_setOf_percolates_eq_zero_of_lt (h : (γ : ℝ≥0∞) < booleanCriticalIntensity d ν) :
+theorem booleanLaw_setOf_percolates_eq_zero_of_lt_booleanCriticalIntensity
+    (h : (γ : ℝ≥0∞) < booleanCriticalIntensity d ν) :
     booleanLaw d γ ν {μ | μ.Percolates} = 0 := by
   obtain ⟨γ', h'⟩ := lt_iSup_iff.1 h
   obtain ⟨hγ', hlt⟩ := lt_iSup_iff.1 h'
@@ -189,7 +195,8 @@ theorem booleanLaw_setOf_percolates_eq_zero_of_lt (h : (γ : ℝ≥0∞) < boole
     ((monotone_booleanLaw_setOf_percolates d ν (ENNReal.coe_le_coe.1 hlt.le)).trans_eq hγ')
 
 /-- Above the critical intensity percolation has positive probability. -/
-theorem booleanLaw_setOf_percolates_ne_zero_of_lt (h : booleanCriticalIntensity d ν < γ) :
+theorem booleanLaw_setOf_percolates_ne_zero_of_booleanCriticalIntensity_lt
+    (h : booleanCriticalIntensity d ν < γ) :
     booleanLaw d γ ν {μ | μ.Percolates} ≠ 0 :=
   fun h0 ↦ (le_booleanCriticalIntensity h0).not_gt h
 
