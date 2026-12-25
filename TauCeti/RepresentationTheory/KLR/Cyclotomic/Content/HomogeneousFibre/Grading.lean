@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.CoefficientGrading
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.HomogeneousFibre.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.HomogeneousFibre.Grading
+import TauCeti.Algebra.Module.GradedModule.ChangeScalars
 import TauCeti.LinearAlgebra.Graded.Splitting
 
 /-!
@@ -52,27 +53,28 @@ local notation "G" => contentGradedPiece (Parameters.universalHomogeneous A) Λ 
 local notation "L" => (HomogeneousCoefficients.positiveIdeal A • (⊤ : Submodule 𝔅 M))
 
 /-- The total grading of the filtered block, viewed over the degree-zero coefficient ring. -/
-def contentHomogeneousCoefficientsGrading : InternalGrading H M ℤ where
-  piece d :=
-    { (F d).toAddSubmonoid with
-      smul_mem' := fun c x hx => by
-        have hc : algebraMap H 𝔅 c ∈ FilteredCoefficients.integerGradedPiece A 0 :=
-          SetLike.algebraMap_mem_graded (FilteredCoefficients.integerGradedPiece A) c
-        have h := SetLike.GradedSMul.smul_mem (A := FilteredCoefficients.integerGradedPiece A)
-          (B := F) hc hx
-        rwa [vadd_eq_add, zero_add, IsScalarTower.algebraMap_smul 𝔅 c x] at h }
-  isInternal := by
-    let : Fact ((Parameters.universalFiltered A).IsHomogeneousOver
-        (FilteredCoefficients.integerGradedPiece A)) :=
-      ⟨Parameters.isHomogeneousOver_universalFiltered A⟩
-    exact isInternal_contentTotalGradedPiece _ _ _ ν
+def contentHomogeneousCoefficientsGrading : InternalGrading H M ℤ := by
+  let : Fact ((Parameters.universalFiltered A).IsHomogeneousOver
+      (FilteredCoefficients.integerGradedPiece A)) :=
+    ⟨Parameters.isHomogeneousOver_universalFiltered A⟩
+  let integerGrading : InternalGrading ℤ M ℤ :=
+    { piece d := (F d).toIntSubmodule
+      isInternal := isInternal_contentTotalGradedPiece _ _ _ ν }
+  refine integerGrading.ofSMulMem fun d c x hx => ?_
+  have hx' : x ∈ (F d).toIntSubmodule := hx
+  rw [← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule] at hx'
+  have hc := SetLike.algebraMap_mem_graded (FilteredCoefficients.integerGradedPiece A) c
+  have h := SetLike.GradedSMul.smul_mem (A := FilteredCoefficients.integerGradedPiece A)
+    (B := F) hc hx'
+  rwa [vadd_eq_add, zero_add, IsScalarTower.algebraMap_smul 𝔅 c x] at h
 
 /-- Over homogeneous coefficients the graded pieces have the same elements as the total
 graded pieces over filtered coefficients. -/
 @[simp]
 theorem mem_contentHomogeneousCoefficientsGrading_piece (d : ℤ) (x : M) :
-    x ∈ (contentHomogeneousCoefficientsGrading A n Λ ν).piece d ↔ x ∈ F d :=
-  Iff.rfl
+    x ∈ (contentHomogeneousCoefficientsGrading A n Λ ν).piece d ↔ x ∈ F d := by
+  unfold contentHomogeneousCoefficientsGrading
+  exact InternalGrading.mem_ofSMulMem_piece _ _
 
 /-- Homogeneous coefficient reduction on a fixed-content block, as a linear map over the
 homogeneous coefficient ring. -/
