@@ -60,6 +60,8 @@ the double right dual functor is a monoidal autoequivalence.
   operation takes left adjoint mates;
 * `TauCeti.rightDualFunctorIsEquivalence`: right duality is an equivalence; together with its
   `Functor.Monoidal` instance, it is a monoidal equivalence;
+* `TauCeti.epi_rightAdjointMate`: in a left rigid category, the right adjoint mate of a
+  monomorphism is an epimorphism;
 * `TauCeti.doubleRightDualFunctor` and the instance `TauCeti.doubleRightDualFunctorMonoidal`: the
   strong monoidal double right dual functor, with structure morphisms given by
   `TauCeti.doubleRightDualFunctor_ε`, `TauCeti.doubleRightDualFunctor_η`,
@@ -338,6 +340,18 @@ instance rightDualFunctorIsEquivalence : (rightDualFunctor C).IsEquivalence wher
               (LeftRigidCategory.leftDual (X.unmop.unop)).exact).symm.op⟩⟩ }
 
 end Rigid
+
+variable {C} in
+/-- In a left rigid category, the right adjoint mate of a monomorphism between objects with right
+duals is an epimorphism. -/
+theorem epi_rightAdjointMate [LeftRigidCategory C] {X Y : C} [HasRightDual X] [HasRightDual Y]
+    (f : X ⟶ Y) [Mono f] : Epi (fᘁ) := by
+  refine ⟨fun {Z} a b h => ?_⟩
+  -- Morphisms out of `Xᘁ` are the right mates of their left mates, which are morphisms into `X`.
+  obtain ⟨a, rfl⟩ : ∃ a' : (ᘁZ : C) ⟶ X, a'ᘁ = a := ⟨ᘁa, rightAdjointMate_leftAdjointMate a⟩
+  obtain ⟨b, rfl⟩ : ∃ b' : (ᘁZ : C) ⟶ X, b'ᘁ = b := ⟨ᘁb, rightAdjointMate_leftAdjointMate b⟩
+  rw [← comp_rightAdjointMate, ← comp_rightAdjointMate] at h
+  rw [(cancel_mono f).mp (rightAdjointMate_injective h)]
 
 end TauCeti
 

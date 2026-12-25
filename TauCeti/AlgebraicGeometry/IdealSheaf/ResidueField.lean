@@ -77,6 +77,23 @@ theorem stalkIdeal_ker_fromSpecResidueField (p : X) :
 
 namespace IdealSheafData
 
+/-- An ideal sheaf is the unit ideal if its pullback to every residue field is the unit ideal. -/
+theorem eq_top_of_forall_comap_fromSpecResidueField_eq_top (I : X.IdealSheafData)
+    (h : ∀ x : X, I.comap (X.fromSpecResidueField x) = ⊤) : I = ⊤ := by
+  rw [← I.support_eq_bot_iff]
+  apply Closeds.ext
+  apply Set.eq_empty_iff_forall_notMem.mpr
+  intro x hx
+  have hopen := (I.comap_eq_top_iff (X.fromSpecResidueField x)).mp (h x)
+  let p : Spec (X.residueField x) := default
+  have hp : p ∈ X.fromSpecResidueField x ⁻¹ᵁ I.support.compl := by
+    rw [hopen]
+    exact Opens.mem_top p
+  -- Membership in this inverse image excludes the residue-field point from the support.
+  change X.fromSpecResidueField x p ∉ I.support at hp
+  rw [Scheme.fromSpecResidueField_apply] at hp
+  exact hp hx
+
 /-- An ideal sheaf cosupported at a single point contains a power of the maximal ideal at that
 point whenever its local ring is Noetherian. The unit ideal is included. -/
 theorem exists_maximalIdeal_pow_le_stalkIdeal_of_support_subset_singleton

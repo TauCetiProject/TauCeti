@@ -38,6 +38,7 @@ sets.
 
 * `TauCeti.capacity_ne_zero_iff`: `capacity s A ≠ 0` exactly when some probability measure
   carried by `A` has finite `s`-energy.
+* `TauCeti.energy_dirac` evaluates the energy of a unit mass at a measurable singleton.
 * `TauCeti.energy_map`: the energy of a pushforward measure, as an integral against the measure.
 * `TauCeti.capacity_mono`: capacity is monotone in the set.
 * `TauCeti.capacity_zero_left`: a nonempty set has `0`-capacity `1`, when singletons are
@@ -83,6 +84,13 @@ theorem energy_def (s : ℝ) (μ : Measure X) :
 @[simp]
 theorem energy_zero_measure (s : ℝ) : energy s (0 : Measure X) = 0 := by
   simp [energy]
+
+/-- The `s`-energy of a unit mass at a measurable singleton is the diagonal value of the
+Riesz kernel. -/
+@[simp]
+theorem energy_dirac (s : ℝ) {x : X} (hx : MeasurableSet {x}) :
+    energy s (Measure.dirac x) = (0 : ℝ≥0∞) ^ (-s) := by
+  simp only [energy_def, lintegral_dirac₀ _ (aemeasurable_dirac' hx), edist_self]
 
 /-- Scaling a measure by a finite constant `c` scales its `s`-energy by `c ^ 2`. -/
 theorem energy_smul_measure (s : ℝ) (μ : Measure X) {c : ℝ≥0∞} (hc : c ≠ ∞) :
