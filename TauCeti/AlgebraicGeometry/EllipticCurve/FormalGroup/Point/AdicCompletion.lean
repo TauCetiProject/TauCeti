@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Reduction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Point.Hom
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+public import TauCeti.Topology.Algebra.ValuationSubring
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 
 /-!

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.IsConnected
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
+public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Pullbacks
 
@@ -29,6 +30,8 @@ and `B` in `CommAlgCat k` is `A ⊗[k] B`, not `A ⊗[ℤ] B`.
   rings under `k`.
 * `TauCeti.CommAlgCat.preservesColimitsOfShape_forget₂_of_isConnected`: the forgetful functor to
   commutative rings preserves connected colimits.
+* `TauCeti.CommAlgCat.preservesColimitsOfShape_restrictScalars_of_isConnected`: restriction of
+  scalars preserves connected colimits.
 * `TauCeti.CommAlgCat.isPushout_of_isPullback`: a pullback square in the affine site
   `(CommAlgCat k)ᵒᵖ` is a pushout square of the underlying ring maps.
 -/
@@ -61,6 +64,27 @@ instance preservesColimitsOfShape_forget₂_of_isConnected {J : Type*} [Category
     [IsConnected J] :
     PreservesColimitsOfShape J (forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u}) :=
   preservesColimitsOfShape_of_natIso (underForgetIsoForget₂ k)
+
+/-- The forgetful functor from commutative `k`-algebras to commutative rings reflects connected
+colimits. -/
+instance reflectsColimitsOfShape_forget₂_of_isConnected {J : Type*} [Category* J]
+    [IsConnected J] :
+    ReflectsColimitsOfShape J (forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u}) :=
+  reflectsColimitsOfShape_of_natIso (underForgetIsoForget₂ k)
+
+variable {k} in
+/-- Restriction of scalars along a ring homomorphism preserves connected colimits of commutative
+algebras, in particular pushouts. -/
+instance preservesColimitsOfShape_restrictScalars_of_isConnected {K : Type u} [CommRing K]
+    (f : k →+* K) {J : Type*} [Category* J] [IsConnected J] :
+    PreservesColimitsOfShape J (_root_.CommAlgCat.restrictScalars.{u} f) :=
+  -- Restriction of scalars does not change the underlying rings.
+  have : PreservesColimitsOfShape J (_root_.CommAlgCat.restrictScalars.{u} f ⋙
+      forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u}) := by
+    rw [_root_.CommAlgCat.restrictScalars_comp_forget₂]
+    infer_instance
+  preservesColimitsOfShape_of_reflects_of_preserves _
+    (forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u})
 
 variable {k} in
 /-- **Pullbacks in the affine site are pushouts of rings.** A pullback square in

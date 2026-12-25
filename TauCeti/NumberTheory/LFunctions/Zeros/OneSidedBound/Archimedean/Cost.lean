@@ -167,10 +167,10 @@ theorem sum_liftRowCost_sub_card_aPlaces_mul_log_N_le :
           gain p * log p) + (f : ℝ) * (a : ℝ) * log (D.b : ℝ) ^ 3 / 2 +
         32 * (f : ℝ) * (a : ℝ) * log (D.b : ℝ) := by
   intro s m k a f c κ main gain
-  let expected := (a : ℝ) * (log a - (𝔼 τ, log (κ τ)) + (logDerivMean P.d 1 1).re)
   have hrem : P.totalRemainder s D.bPlaces a a x D.x₁ =
-      ∑ τ ∈ D.aPlaces, (P.placePrimeSum s a κ a τ - expected) := by
-    simpa only [Parameters.primeSum_def] using D.totalRemainder_eq_sum_sub_mainPrimeSum
+      ∑ τ ∈ D.aPlaces, (P.placePrimeSum s a κ a τ - D.mainPrimeSum) := by
+    simpa only [Parameters.primeSum_def] using
+      D.totalRemainder_eq_sum_sub_mainPrimeSum
   have hgain := two_mul_sum_smallNonsplit_chainPrimeGain_mul_log P.d
     (A := a) (m := m) (k := k) (S := D.aPlaces) (next := fun n τ ↦ P.placeOfInt s (-(n : ℤ)) * τ)
     (Nat.cast_pos.mpr D.x₁_pos) (Nat.cast_nonneg a)
@@ -188,7 +188,7 @@ theorem sum_liftRowCost_sub_card_aPlaces_mul_log_N_le :
     ((by norm_num : (2 : ℝ) ≤ 64).trans D.sixty_four_le_log_b) D.log_longOrder_le
     D.log_auxiliaryLevel_mul_rootDiscr_div_le D.logLevelMin_le_log_N hG
   dsimp only at hcost
-  rw [← D.log_auxiliaryLevel_div_jetScale_eq, ← hrem] at hcost
+  rw [← D.log_auxiliaryLevel_div_jetScale_eq, ← D.mainPrimeSum_def, ← hrem] at hcost
   have hcard : (D.aPlaces.card : ℝ) ≤ f := by
     exact_mod_cast (card_le_univ D.aPlaces)
   have hnonneg : 0 ≤ 32 * (a : ℝ) * log (D.b : ℝ) := by positivity
