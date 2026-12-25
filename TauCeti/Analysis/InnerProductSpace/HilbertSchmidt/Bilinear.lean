@@ -66,6 +66,14 @@ theorem bilinearHilbertSchmidtEnergy_eq_sum {ι₁ ι₂ : Type*} [Fintype ι₁
   simp only [Fintype.sum_prod_type, OrthonormalBasis.tensorProduct_apply,
     TensorProduct.lift.tmul, toLinearMap₁₂_apply_apply_apply]
 
+/-- The energy is a continuous function of the bilinear map. -/
+@[continuity, fun_prop]
+theorem continuous_bilinearHilbertSchmidtEnergy :
+    Continuous (bilinearHilbertSchmidtEnergy : (E →L[𝕜] E₂ →L[𝕜] F) → ℝ) := by
+  simp_rw [funext (bilinearHilbertSchmidtEnergy_eq_sum (stdOrthonormalBasis 𝕜 E)
+    (stdOrthonormalBasis 𝕜 E₂) (F := F))]
+  fun_prop
+
 /-- Swapping the two input slots preserves the energy. -/
 @[simp]
 theorem bilinearHilbertSchmidtEnergy_flip (T : E →L[𝕜] E₂ →L[𝕜] F) :
@@ -125,18 +133,10 @@ theorem bilinearHilbertSchmidtEnergy_eq_zero_iff (T : E →L[𝕜] E₂ →L[�
     bilinearHilbertSchmidtEnergy T = 0 ↔ T = 0 := by
   constructor
   · intro h
-    let b := stdOrthonormalBasis 𝕜 E
-    let b₂ := stdOrthonormalBasis 𝕜 E₂
-    rw [bilinearHilbertSchmidtEnergy_eq_sum b b₂] at h
-    have hi : ∀ i, (∑ j, ‖T (b i) (b₂ j)‖ ^ 2) = 0 := by
-      exact fun i ↦ (Finset.sum_eq_zero_iff_of_nonneg
-        (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)).1 h i (Finset.mem_univ i)
-    apply (ContinuousLinearMap.toLinearMap₁₂_inj T 0).1
-    apply LinearMap.ext_basis b.toBasis b₂.toBasis
-    intro i j
-    have hij := (Finset.sum_sq_eq_zero_iff _ _).mp (hi i) j (Finset.mem_univ j)
-    simpa only [OrthonormalBasis.coe_toBasis, toLinearMap₁₂_apply_apply_apply,
-      zero_apply, norm_eq_zero] using hij
+    rw [bilinearHilbertSchmidtEnergy_def, sq_eq_zero_iff,
+      TauCeti.UnitarilyInvariantSeminorm.frobenius_apply_eq_zero_iff] at h
+    ext x y
+    simpa using congr($h (x ⊗ₜ[𝕜] y))
   · rintro rfl
     exact bilinearHilbertSchmidtEnergy_zero
 

@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableCore
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Stable.Core
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Stable.Ideal
+import TauCeti.RingTheory.TensorProduct.Basic
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.BaseChange.Coinvariants
 import TauCeti.RingTheory.Spectrum.Prime.Basic
 
@@ -68,11 +69,15 @@ theorem isQuotientMap_comap_coinvariants (hH : Coalgebra.IsLinearlyReductive.{u,
     ⟨fun hs ↦ hs.preimage (continuous_comap _), fun hs ↦ ?_⟩⟩
   have h : (coactAlgHom k H A : A →+* A ⊗[k] H).comp (algebraMap (coinvariants k H A) A) =
       (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[k] H).comp
-        (algebraMap (coinvariants k H A) A) :=
-    RingHom.ext fun a ↦ by
-      rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, Subalgebra.algebraMap_apply,
-        coactAlgHom_apply, Algebra.TensorProduct.includeLeftRingHom_apply]
-      exact mem_coinvariants.1 a.property
+        (algebraMap (coinvariants k H A) A) := by
+    have e := congrArg
+      (fun φ : coinvariants k H A →ₐ[k] A ⊗[k] H ↦ (φ : coinvariants k H A →+* A ⊗[k] H))
+      ((range_le_coinvariants_iff (H := H) (coinvariants k H A).val).mp (Subalgebra.range_val _).le)
+    have hv : ((coinvariants k H A).val : coinvariants k H A →+* A) =
+        algebraMap (coinvariants k H A) A :=
+      RingHom.ext fun a ↦ by
+        rw [RingHom.coe_coe, Subalgebra.coe_val, Subalgebra.algebraMap_apply]
+    simpa only [AlgHom.comp_toRingHom, Algebra.TensorProduct.toRingHom_includeLeft, hv] using e
   -- The preimage of `s` is closed and stable, so it is the zero locus of a stable ideal.
   have hZ := zeroLocus_stableCore_vanishingIdeal (R := k) (H := H) hs (by
     rw [← Set.preimage_comp, ← Set.preimage_comp, ← comap_comp, ← comap_comp, h])
