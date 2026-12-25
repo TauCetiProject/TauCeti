@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.Algebra.Lie.Current.Completion
 import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.Current.Perfect
-import TauCeti.Algebra.Lie.OfAssociative
+import TauCeti.Algebra.Lie.Derivation.Basic
 import TauCeti.LinearAlgebra.End.Exp
 import TauCeti.RingTheory.Derivation.LocallyNilpotent
 
@@ -118,7 +118,8 @@ theorem exists_forall_ad_pow_mem_orderLeftIdeal {x : C} (hx : IsNilpotent (ad R 
         {y | ∀ k : ℕ, ((ad R UK (envelopingι c a x)) ^ k) y ∈ orderLeftIdeal Φ hΦ hΦs a N}
       add_mem' := fun hy hz k ↦ by rw [map_add]; exact add_mem (hy k) (hz k)
       zero_mem' := fun k ↦ by rw [map_zero]; exact zero_mem _
-      smul_mem' := fun b y hy k ↦ Module.End.pow_apply_mul_mem_of_leibniz (ad_apply_mul _) hy b k }
+      smul_mem' := fun b y hy k ↦ Module.End.pow_apply_mul_mem_of_leibniz
+        (mem_derivationLieAlgebra.1 (ad_mem_derivationLieAlgebra R _)) hy b k }
   refine ⟨max N 1 - n * p, fun y hy ↦ (orderLeftIdeal_le_iff (I := J)).2 (fun u hu k ↦ ?_) hy⟩
   have key (k : ℕ) (hk : k ≤ n) : max N 1 ≤ max N 1 - n * p + k * p := by
     nlinarith [(Nat.cast_le (α := ℤ)).2 hk]
@@ -154,7 +155,8 @@ private theorem exists_forall_apply_sub_self_mem {x : C} (hx : IsNilpotent (ad R
   have hnil := isNilpotent_ad_ofProd hΦ hΦs hx
   -- The commutator with `x` is locally nilpotent, as this holds on the generators.
   have hDnil (y : UK) : ∃ n, (ad R UK (envelopingι c a x) ^ n) y = 0 := by
-    refine Module.End.exists_pow_apply_eq_zero_of_mem_adjoin_of_leibniz (ad_apply_mul _)
+    refine Module.End.exists_pow_apply_eq_zero_of_mem_adjoin_of_leibniz
+      (mem_derivationLieAlgebra.1 (ad_mem_derivationLieAlgebra R _))
       (by simp [LieRing.of_associative_ring_bracket]) ?_
       (adjoin_range_envelopingι c a ▸ Algebra.mem_top)
     rintro _ ⟨u, rfl⟩
@@ -163,7 +165,8 @@ private theorem exists_forall_apply_sub_self_mem {x : C} (hx : IsNilpotent (ad R
     rw [envelopingι_apply c a u, pow_apply_eq_iterate, ← (hsemi.iterate_right n) _,
       ← pow_apply_eq_iterate, hn, LinearMap.zero_apply, map_zero]
   -- So `φ` is the exponential of the commutator with `x`, as this holds on the generators.
-  have hexp := Module.End.algHom_apply_eq_locallyNilpotentExp (ad_apply_mul _) hDnil
+  have hexp := Module.End.algHom_apply_eq_locallyNilpotentExp
+    (mem_derivationLieAlgebra.1 (ad_mem_derivationLieAlgebra R _)) hDnil
     (adjoin_range_envelopingι c a) φ (by
       rintro _ ⟨u, rfl⟩
       rw [envelopingι_apply c a u, hφ, ← Module.End.locallyNilpotentExp_eq_exp _ hnil]

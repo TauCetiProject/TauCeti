@@ -65,17 +65,9 @@ the target module. Both classes are computed in the category of discrete modules
 theorem extClass_naturality (hδ : Continuous (δ : Module.End R A))
     {M N : (discreteModules.{max u w} A).FullSubcategory} (f : M ⟶ N) :
     (extClass hδ M).comp (Ext.mk₀ f) (add_zero 1) =
-      (Ext.mk₀ f).comp (extClass hδ N) (zero_add 1) := by
-  let φ : discreteShortComplex hδ M ⟶ discreteShortComplex hδ N :=
-    { τ₁ := f
-      τ₂ := ObjectProperty.homMk (ModuleCat.ofHom (map f.hom.hom))
-      τ₃ := f
-      comm₁₂ := InducedCategory.hom_ext
-        (ModuleCat.hom_ext (map_comp_inlHom (δ := δ) f.hom.hom).symm)
-      comm₂₃ := InducedCategory.hom_ext
-        (ModuleCat.hom_ext (sndHom_comp_map (δ := δ) f.hom.hom)) }
-  exact (shortExact_discreteShortComplex hδ M).extClass_naturality
-    (shortExact_discreteShortComplex hδ N) φ
+      (Ext.mk₀ f).comp (extClass hδ N) (zero_add 1) :=
+  (shortExact_discreteShortComplex hδ M).extClass_naturality
+    (shortExact_discreteShortComplex hδ N) ((discreteFunctor hδ).map f)
 
 /-- Changing the derivation by the inner derivation of an actual element of the algebra
 preserves its native discrete-module extension class. -/

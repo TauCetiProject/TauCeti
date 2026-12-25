@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.LinearAlgebra.End.Exp
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
 # Local nilpotence of a derivation on generators
@@ -120,12 +121,8 @@ theorem exists_pow_apply_eq_zero_of_mem_adjoin_of_leibniz {f : Module.End R A}
 theorem pow_apply_mul_mem_of_leibniz {f : Module.End R A}
     (hf : ∀ x y : A, f (x * y) = f x * y + x * f y) {I : Submodule A A} {y : A}
     (hy : ∀ n, (f ^ n) y ∈ I) (x : A) (n : ℕ) : (f ^ n) (x * y) ∈ I := by
-  induction n generalizing x y with
-  | zero => simpa using I.smul_mem x (hy 0)
-  | succ n ih =>
-    rw [pow_succ, _root_.mul_apply_eq_comp, hf, map_add]
-    exact I.add_mem (ih hy _) (ih (fun m ↦ by
-      simpa only [pow_succ, _root_.mul_apply_eq_comp] using hy (m + 1)) x)
+  rw [pow_apply_mul_of_leibniz hf]
+  exact sum_mem fun ij _ ↦ nsmul_mem (I.smul_mem _ (hy ij.2)) _
 
 end Semiring
 

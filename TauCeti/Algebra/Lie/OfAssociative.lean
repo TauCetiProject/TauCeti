@@ -177,20 +177,14 @@ theorem ad_comp_ad (x y : A) :
     LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply]
   noncomm_ring
 
-/-- **The adjoint operators of an associative algebra are derivations of the product**:
-`⁅x, y z⁆ = ⁅x, y⁆ z + y ⁅x, z⁆`. -/
-theorem ad_apply_mul (x y z : A) :
-    ad R A x (y * z) = ad R A x y * z + y * ad R A x z := by
-  simp only [ad_apply, Ring.lie_def]
-  noncomm_ring
-
-/-- The eigenvalues of an adjoint operator of an associative algebra add on products: if `x` and
-`y` are eigenvectors of `ad a` of eigenvalues `μ` and `ν`, then `x * y` is one of eigenvalue
-`μ + ν`. -/
+/-- **The adjoint operators of an associative algebra are derivations of the product**, so their
+eigenvalues add on products: if `x` and `y` are eigenvectors of `ad a` of eigenvalues `μ` and `ν`,
+then `x * y` is one of eigenvalue `μ + ν`. -/
 theorem mul_mem_eigenspace_ad_add {a x y : A} {μ ν : R} (hx : x ∈ (ad R A a).eigenspace μ)
     (hy : y ∈ (ad R A a).eigenspace ν) : x * y ∈ (ad R A a).eigenspace (μ + ν) := by
-  rw [Module.End.mem_eigenspace_iff] at hx hy ⊢
-  rw [ad_apply_mul, hx, hy, smul_mul_assoc, mul_smul_comm, add_smul]
+  rw [Module.End.mem_eigenspace_iff, ad_apply, Ring.lie_def] at hx hy ⊢
+  calc a * (x * y) - x * y * a = (a * x - x * a) * y + x * (a * y - y * a) := by noncomm_ring
+    _ = (μ + ν) • (x * y) := by rw [hx, hy, smul_mul_assoc, mul_smul_comm, add_smul]
 
 /-- The eigenspaces of an adjoint operator of an associative algebra multiply like the pieces of a
 grading: `E_μ * E_ν ≤ E_(μ + ν)`. -/

@@ -19,6 +19,7 @@ import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.CategoryTheory.Filtered.Final
 import Mathlib.RepresentationTheory.Rep.Iso
 import TauCeti.Algebra.Module.LinearMap.UnitSMul
+import TauCeti.LinearAlgebra.Quotient.Prod
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
@@ -129,6 +130,8 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
 * `Representation.Equiv.invariantsLinearEquiv`: equivalent representations have isomorphic
   invariants, and `Representation.Equiv.apply_mem_invariants_iff`: an equivalence detects
   invariance of a vector.
+* `Representation.Equiv.quotientInvariantsLinearEquiv`: equivalent representations have isomorphic
+  quotients by their invariants.
 * `Representation.Equiv.quotientToInvariants`: for a normal subgroup `S`, an equivalence of
   representations of `G` is an equivalence of the representations of `G ⧸ S` on the
   `S`-invariants.
@@ -145,6 +148,12 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
   under `U'.subgroupOf U` are the `U'`-invariants of `ρ`.
 * `Representation.invariants_prod`, `Representation.invariants_directSum`: the invariants of a
   direct sum are the product of the invariants.
+* `Representation.finrank_quotient_invariants_prod`: the codimension of the invariants is additive
+  on direct sums.
+* `Representation.invariants_eq_top_iff`: the invariants are everything exactly when the action is
+  trivial.
+* `Representation.finrank_quotient_invariants_eq_zero_iff`: over a field, if the invariants have
+  finite codimension, that codimension is zero exactly when the action is trivial.
 * `Representation.prod_comp`, `Representation.directSum_comp`: restricting a direct sum along a
   homomorphism gives the direct sum of the restrictions.
 * `Representation.subrepresentation_comp`: restricting a subrepresentation along a group
@@ -157,6 +166,10 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
   `Representation.subrepresentationInvariantsEquiv`; after restricting along `φ : H →* G`
   (`Representation.map_subtype_invariants_toRepresentation_comp`), they are
   `(ρ.comp φ).invariants ⊓ S.toSubmodule`.
+* `Subrepresentation.infInvariantsEquiv`: the `H`-invariant vectors of a subrepresentation, as a
+  subspace of the whole space and as the invariants of the representation on it. Operators that act
+  by an element of the monoid algebra correspond
+  (`Subrepresentation.forall_infInvariantsEquiv_conj_apply_iff`).
 * `Representation.invariantsSubrepresentation`: the invariants `V^G` as a subrepresentation, on
   which `G` acts trivially (`instIsTrivialToRepresentationInvariantsSubrepresentation`); it is
   `⊤` exactly when the action is trivial (`invariantsSubrepresentation_eq_top_iff`).
@@ -352,6 +365,31 @@ theorem invariants_prod {k G V W : Type*} [CommRing k] [Group G] [AddCommGroup V
   ext x
   simp [mem_invariants, Prod.ext_iff, forall_and]
 
+/-- **The codimension of the invariants is additive on direct sums**, over a field, when both
+codimensions are finite. -/
+theorem finrank_quotient_invariants_prod {k G V W : Type*} [Field k] [Group G] [AddCommGroup V]
+    [Module k V] [AddCommGroup W] [Module k W] (ρ : Representation k G V)
+    (σ : Representation k G W) [FiniteDimensional k (V ⧸ ρ.invariants)]
+    [FiniteDimensional k (W ⧸ σ.invariants)] :
+    Module.finrank k ((V × W) ⧸ invariants (ρ.prod σ)) =
+      Module.finrank k (V ⧸ ρ.invariants) + Module.finrank k (W ⧸ σ.invariants) := by
+  rw [invariants_prod, Submodule.finrank_quotient_prod]
+
+/-- **The invariants are everything exactly when the action is trivial.** This is the converse of
+`Representation.invariants_eq_top`. -/
+theorem invariants_eq_top_iff {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
+    (ρ : Representation k G V) : invariants ρ = ⊤ ↔ ρ.IsTrivial :=
+  ⟨fun h ↦ ⟨fun g ↦ LinearMap.ext fun v ↦ (mem_invariants ρ v).1 (h ▸ Submodule.mem_top) g⟩,
+    fun _ ↦ invariants_eq_top ρ⟩
+
+/-- Over a field, if the invariants have finite codimension, that codimension is zero exactly when
+the action is trivial. -/
+theorem finrank_quotient_invariants_eq_zero_iff {k G V : Type*} [Field k] [Group G]
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V)
+    [FiniteDimensional k (V ⧸ ρ.invariants)] :
+    Module.finrank k (V ⧸ ρ.invariants) = 0 ↔ ρ.IsTrivial := by
+  rw [Module.finrank_zero_iff, Submodule.Quotient.subsingleton_iff, invariants_eq_top_iff]
+
 /-- The invariants of a direct sum of a finite family correspond, under the identification of the
 direct sum with the product, to the product of the invariants. -/
 theorem invariants_directSum {k G ι : Type*} [CommRing k] [Group G] [Fintype ι] {V : ι → Type*}
@@ -471,6 +509,53 @@ theorem map_subtype_invariants_toRepresentation_comp {H : Type*} [Group H]
       invariants (ρ.comp φ) ⊓ S.toSubmodule := by
   rw [← Subrepresentation.toRepresentation_res]
   exact map_subtype_invariants_toRepresentation (S.res φ)
+
+variable {ρ} in
+/-- The vectors of a subrepresentation `S` that are invariant in `V` under the restriction of `ρ`
+along `φ : H →* G`, as the invariants of the representation on `S`. This is the inverse of
+`Representation.subrepresentationInvariantsEquiv` for `ρ.comp φ`, with the representation on `S`
+written as `S.toRepresentation.comp φ`. -/
+noncomputable def _root_.Subrepresentation.infInvariantsEquiv {H : Type*} [Group H]
+    (S : Subrepresentation ρ) (φ : H →* G) :
+    ↥(S.toSubmodule ⊓ invariants (ρ.comp φ)) ≃ₗ[k] invariants (S.toRepresentation.comp φ) :=
+  have h : Representation.subrepresentation (ρ.comp φ) S.toSubmodule
+      (fun h _ hv ↦ S.apply_mem_toSubmodule (φ h) hv) = S.toRepresentation.comp φ :=
+    (S.res φ).toRepresentation_eq_subrepresentation.symm.trans (S.toRepresentation_res φ)
+  (LinearEquiv.ofEq _ _ (inf_comm _ _)).trans <|
+    (subrepresentationInvariantsEquiv (ρ.comp φ) (W := S.toSubmodule) _).symm.trans <|
+      LinearEquiv.ofEq _ _ (congrArg invariants h)
+
+variable {ρ} in
+/-- `Subrepresentation.infInvariantsEquiv` does not change the underlying vector. -/
+@[simp]
+theorem _root_.Subrepresentation.coe_coe_infInvariantsEquiv_apply {H : Type*} [Group H]
+    (S : Subrepresentation ρ) (φ : H →* G) (x : ↥(S.toSubmodule ⊓ invariants (ρ.comp φ))) :
+    ((S.infInvariantsEquiv φ x).val : V) = x.val := by
+  simp [Subrepresentation.infInvariantsEquiv]
+
+variable {ρ} in
+/-- The inverse of `Subrepresentation.infInvariantsEquiv` does not change the underlying vector. -/
+@[simp]
+theorem _root_.Subrepresentation.coe_infInvariantsEquiv_symm_apply {H : Type*} [Group H]
+    (S : Subrepresentation ρ) (φ : H →* G) (x : invariants (S.toRepresentation.comp φ)) :
+    ((S.infInvariantsEquiv φ).symm x).val = (x.val : V) := by
+  rw [← S.coe_coe_infInvariantsEquiv_apply φ, LinearEquiv.apply_symm_apply]
+
+variable {ρ} in
+/-- Let `a` be an element of the monoid algebra of `G`. An operator `T` on the vectors of `S`
+invariant under `H` acts by `a` in `V` exactly when the operator that corresponds to it under
+`Subrepresentation.infInvariantsEquiv`, on the `H`-invariants of the representation on `S`, acts by
+`a` in `S`. -/
+theorem _root_.Subrepresentation.forall_infInvariantsEquiv_conj_apply_iff {H : Type*} [Group H]
+    (S : Subrepresentation ρ) (φ : H →* G) {a : MonoidAlgebra k G}
+    {T : Module.End k ↥(S.toSubmodule ⊓ invariants (ρ.comp φ))} :
+    (∀ y, ((S.infInvariantsEquiv φ).conj T y).val = S.toRepresentation.asAlgebraHom a y.val) ↔
+      ∀ x, (T x).val = ρ.asAlgebraHom a x.val := by
+  rw [(S.infInvariantsEquiv φ).surjective.forall]
+  refine forall_congr' fun x ↦ ?_
+  rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, Subtype.ext_iff,
+    S.coe_coe_infInvariantsEquiv_apply, Subrepresentation.coe_toRepresentation_asAlgebraHom_apply,
+    S.coe_coe_infInvariantsEquiv_apply]
 
 /-- The invariants `V^G` as a subrepresentation. -/
 noncomputable def invariantsSubrepresentation : Subrepresentation ρ where
@@ -805,6 +890,19 @@ theorem apply_mem_invariants_iff (φ : ρ.Equiv σ) {x : V} :
   ⟨fun hx g ↦ φ.toLinearEquiv.injective <|
       (IntertwiningMap.isIntertwining ρ σ φ.toIntertwiningMap g x).trans (hx g),
     fun hx ↦ (φ.invariantsLinearEquiv ⟨x, hx⟩).property⟩
+
+/-- **Equivalent representations have isomorphic quotients by their invariants.** For the
+invariants of a subgroup `H`, apply this to the restriction `φ.res H.subtype`. -/
+noncomputable def quotientInvariantsLinearEquiv (φ : ρ.Equiv σ) :
+    (V ⧸ ρ.invariants) ≃ₗ[k] W ⧸ σ.invariants :=
+  Submodule.Quotient.equiv _ _ φ.toLinearEquiv <| by
+    ext w
+    rw [Submodule.mem_map_equiv, coe_symm, ← φ.apply_mem_invariants_iff, apply_symm_apply]
+
+@[simp]
+theorem quotientInvariantsLinearEquiv_mk (φ : ρ.Equiv σ) (x : V) :
+    φ.quotientInvariantsLinearEquiv (Submodule.Quotient.mk x) = Submodule.Quotient.mk (φ x) :=
+  (rfl)
 
 end Representation.Equiv
 
