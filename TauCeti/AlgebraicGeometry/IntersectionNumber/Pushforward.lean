@@ -333,7 +333,6 @@ theorem exists_relCurvePushforward_relCurveClass_eq_nsmul [Surjective g] (γ : R
   have hsq := (g.isPullback_fiberCompMap f γ.point).flip
   have : IsProper g := .of_comp g f
   have : IsProper (g.fiberCompMap f γ.point) := MorphismProperty.of_isPullback hsq ‹_›
-  have : Surjective (g.fiberCompMap f γ.point) := MorphismProperty.of_isPullback hsq ‹_›
   have : IsProper (γ.ideal.subschemeι ≫
       f.fiber γ.point ↘ Spec (.of (S.residueField γ.point))) :=
     -- The structure morphism of the curve is this composite, by `RelCurve.over_eq`.

@@ -161,8 +161,7 @@ theorem mem_relNefCone_iff_forall_mem_closure [TopologicalSpace (RelRealCurveCla
     α ∈ relNefCone f ↔ ∀ z ∈ closure (relCurveCone f : Set (RelRealCurveClasses f)),
       0 ≤ relCurvePairing f α z :=
   mem_relNefCone_iff.trans
-    ⟨fun h _ hz ↦ closure_minimal (t := {z | 0 ≤ relCurvePairing f α z}) (fun z hz ↦ h z hz)
-        (isClosed_le continuous_const hα) hz,
+    ⟨fun h _ hz ↦ le_on_closure h continuousOn_const hα.continuousOn hz,
       fun h z hz ↦ h z (subset_closure hz)⟩
 
 end Topology
