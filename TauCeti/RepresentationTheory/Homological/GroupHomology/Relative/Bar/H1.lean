@@ -190,6 +190,11 @@ instance : Subsingleton (RelativeBarH1 (⊤ : Subgroup G) M) := by
     hom_ext fun g ↦ by simp [mk_eq_zero_of_mem (Subgroup.mem_top g)]
   exact ⟨fun x y ↦ (LinearMap.congr_fun h x).trans (LinearMap.congr_fun h y).symm⟩
 
+/-- For finite `G` and `M` the relative homology `H₁(G, H; M)` is finite. -/
+instance [Finite G] [Finite M.V] : Finite (RelativeBarH1 H M) :=
+  have : Finite (G →₀ M.V) := .of_injective _ DFunLike.coe_injective
+  .of_surjective _ (relativeBarRelations H M).mkQ_surjective
+
 /-! ### Functoriality -/
 
 section Functoriality
