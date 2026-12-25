@@ -8,7 +8,10 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 
 /-!
-# Evaluating `Hom(M, P) ⊗ Q` at a point
+# Linear maps out of tensor products, and evaluating `Hom(M, P) ⊗ Q` at a point
+
+The linear map `TensorProduct.lift f` induced by a bilinear map `f` commutes with scalar
+multiplication in `f` (`TensorProduct.lift_smul`).
 
 The canonical map `TensorProduct.rTensorHomToHomRTensor : Hom(M, P) ⊗ Q → Hom(M, P ⊗ Q)` sends
 `f ⊗ q` to `m ↦ f m ⊗ q`, for semilinear maps `f`. Evaluating its value at `m` is the same as
@@ -29,6 +32,14 @@ public section
 open TensorProduct
 
 namespace TensorProduct
+
+/-- The linear map out of a tensor product induced by a scalar multiple `s • f` of a bilinear map
+`f` is the scalar multiple by `s` of the one induced by `f`. -/
+theorem lift_smul {R R₂ S M N P : Type*} [CommSemiring R] [CommSemiring R₂] {σ : R →+* R₂}
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R₂ P]
+    [Monoid S] [DistribMulAction S P] [SMulCommClass R₂ S P] (s : S) (f : M →ₛₗ[σ] N →ₛₗ[σ] P) :
+    lift (s • f) = s • lift f :=
+  TensorProduct.ext' fun m n ↦ by simp
 
 variable {R R' S M M' P P' Q : Type*} [CommSemiring R] [CommSemiring R'] [CommSemiring S]
   {σ : R →+* S} {σ' : R' →+* S} [AddCommMonoid M] [Module R M] [AddCommMonoid M']

@@ -29,8 +29,8 @@ summed over `m`. This file evaluates the two sums over `m` which arise.
 For the second identity, write `F(u, v) = (u - v) / (φ(u) - φ(v))`. The expansion of
 `F / (u - v) = 1 / (φ(u) - φ(v))` as a geometric series in `φ(v) / φ(u)` expresses the sum by the
 second derivative of `F` on the diagonal `u = v`, and
-`PowerSeries.six_mul_diagonal_derivative_derivative` identifies this derivative with a multiple of
-the Schwarzian.
+`PowerSeries.six_mul_restrictDiagonal_derivative_derivative` identifies this derivative with a
+multiple of the Schwarzian.
 
 ## Main results
 
@@ -155,7 +155,7 @@ triples of exponents. -/
 private theorem two_mul_sum_antidiagonal_eq (F : R⟦X⟧⟦X⟧) (q : ℕ) :
     2 * ∑ p ∈ antidiagonal q, ∑ r ∈ antidiagonal p.2,
         ((p.1 : R) + 1) * coeff (p.1 + r.1 + 2) (coeff r.2 F) =
-      coeff q (diagonal (∂ (∂ F))) := by
+      coeff q (restrictDiagonal (∂ (∂ F))) := by
   -- Collect the terms according to `p.1 + r.1`.
   have hassoc : ∑ p ∈ antidiagonal q, ∑ r ∈ antidiagonal p.2,
         ((p.1 : R) + 1) * coeff (p.1 + r.1 + 2) (coeff r.2 F) =
@@ -183,7 +183,7 @@ private theorem two_mul_sum_antidiagonal_eq (F : R⟦X⟧⟦X⟧) (q : ℕ) :
       rw [Finset.sum_range_succ, mul_add, ih]
       push_cast
       ring
-  rw [hassoc, coeff_diagonal, Finset.mul_sum]
+  rw [hassoc, coeff_restrictDiagonal, Finset.mul_sum]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [← Finset.sum_mul, ← mul_assoc, htri]
   simp only [Derivation.coeff_mapCoeffsPowerSeries, coeff_derivative]
@@ -197,7 +197,7 @@ private theorem two_mul_sum_coeff_derivative_mul_pow {F : R⟦X⟧⟦X⟧}
     2 * ∑ k ∈ Finset.range M, coeff q
         (d⁄dX (mk fun i ↦ (substAlgEquiv φ (single (-k - 1 : ℤ) 1)).coeff i) *
           φ.toPowerSeries ^ k) =
-      coeff q (diagonal (∂ (∂ F))) := by
+      coeff q (restrictDiagonal (∂ (∂ F))) := by
   have hrange (i j : ℕ) (hj : j < M) :
       ∑ k ∈ Finset.range M, (substAlgEquiv φ (single (-k - 1 : ℤ) 1)).coeff i *
           coeff j (φ.toPowerSeries ^ k) =
@@ -251,8 +251,9 @@ private theorem sum_residuePairing_eq (M : ℕ) :
       congr 1 <;> simp
     rw [_root_.LaurentSeries.residuePairing_eq_neg_swap,
       _root_.LaurentSeries.residuePairing_apply, h, map_mul, map_pow, substAlgEquiv_single_one,
-      ← PowerSeries.coe_derivative, PowerSeries.coe_mul, PowerSeries.coe_pow, mul_assoc,
-      mul_comm (_ ^ k)]
+      ← PowerSeries.coe_derivative, PowerSeries.coe_mul, PowerSeries.coe_pow]
+    congr 2
+    ring
   rw [map_sum, Finset.mul_sum, HahnSeries.coeff_sum, ← Finset.sum_neg_distrib]
   refine Finset.sum_nbij' (fun m ↦ (-m - 1).toNat) (fun k ↦ -k - 1) ?_ ?_ ?_ ?_ ?_
   · simp only [Finset.mem_Ico, Finset.mem_range]; omega
@@ -273,7 +274,7 @@ private theorem two_mul_sum_residuePairing {F : R⟦X⟧⟦X⟧}
         (substAlgEquiv φ (single m 1) - truncLT 0 (substAlgEquiv φ (single m 1)))
         (substAlgEquiv φ (single (n - m) 1)) =
       -(substAlgEquiv φ (single (n + 1) 1) *
-        ((diagonal (∂ (∂ F)) : R⟦X⟧) : R⸨X⸩)).coeff (-1) := by
+        ((restrictDiagonal (∂ (∂ F)) : R⟦X⟧) : R⸨X⸩)).coeff (-1) := by
   have hmem (k : ℤ) : substAlgEquiv φ (single k 1) ∈ lattice R R k :=
     (substAlgEquiv_mem_lattice_iff φ).2 (single_mem_lattice le_rfl 1)
   rcases le_or_gt 0 (n + 1) with hn | hn
@@ -286,7 +287,7 @@ private theorem two_mul_sum_residuePairing {F : R⟦X⟧⟦X⟧}
   let r (k : ℕ) : R⟦X⟧ := mk fun i ↦ (substAlgEquiv φ (single (-k - 1 : ℤ) 1)).coeff i
   -- Only the coefficients below `M` of the second factor contribute to the residue.
   have hdiff : (((2 * ∑ k ∈ Finset.range M, d⁄dX (r k) * φ.toPowerSeries ^ k -
-      diagonal (∂ (∂ F)) : R⟦X⟧)) : R⸨X⸩) ∈ lattice R R M := by
+      restrictDiagonal (∂ (∂ F)) : R⟦X⟧)) : R⸨X⸩) ∈ lattice R R M := by
     refine mem_lattice_iff.2 fun q hq ↦ ?_
     rcases lt_or_ge q 0 with h0 | h0
     · rw [PowerSeries.coeff_coe, ite_eq_left h0]
@@ -309,14 +310,14 @@ theorem six_mul_sum_residuePairing_substAlgEquiv_single [Invertible (2 : R)] (n 
         (substAlgEquiv φ (single (n - m) 1)) =
       (substFormEquiv (-1) φ (single (n + 1) 1) * φ.schwarzian).coeff (-1) := by
   obtain ⟨F, hF⟩ := (isUnit_dividedDifference φ.isUnit_coeff_one).exists_left_inv
-  have he : (↑φ.derivativeUnit⁻¹ : R⸨X⸩) = (diagonal F : R⟦X⟧) := by
+  have he : (↑φ.derivativeUnit⁻¹ : R⸨X⸩) = (restrictDiagonal F : R⟦X⟧) := by
     refine Units.inv_eq_of_mul_eq_one_left ?_
     rw [FormalCoordinate.val_derivativeUnit,
       ← PowerSeries.coe_derivative, ← PowerSeries.coe_mul]
-    simpa using congrArg (ofPowerSeries ℤ R) (congrArg diagonal hF)
-  have hS : 6 * ((diagonal (∂ (∂ F)) : R⟦X⟧) : R⸨X⸩) =
+    simpa using congrArg (ofPowerSeries ℤ R) (congrArg restrictDiagonal hF)
+  have hS : 6 * ((restrictDiagonal (∂ (∂ F)) : R⟦X⟧) : R⸨X⸩) =
       -2 * ((↑φ.derivativeUnit⁻¹ : R⸨X⸩) * φ.schwarzian) := by
-    have h := congrArg (ofPowerSeries ℤ R) (six_mul_diagonal_derivative_derivative hF)
+    have h := congrArg (ofPowerSeries ℤ R) (six_mul_restrictDiagonal_derivative_derivative hF)
     simp only [map_mul, map_sub, map_pow, map_ofNat, PowerSeries.coe_derivative, ← he] at h
     have h2 : HahnSeries.C (3 * ⅟(2 : R)) * 2 = (3 : R⸨X⸩) := by
       rw [← map_ofNat (HahnSeries.C (Γ := ℤ) (R := R)) 2, ← map_mul,
@@ -327,7 +328,7 @@ theorem six_mul_sum_residuePairing_substAlgEquiv_single [Invertible (2 : R)] (n 
       _root_.LaurentSeries.derivative R (_root_.LaurentSeries.derivative R
         (φ.toPowerSeries : R⸨X⸩)) ^ 2 * h2
   have h : HahnSeries.C (6 : R) * (substAlgEquiv φ (single (n + 1) 1) *
-        ((diagonal (∂ (∂ F)) : R⟦X⟧) : R⸨X⸩)) =
+        ((restrictDiagonal (∂ (∂ F)) : R⟦X⟧) : R⸨X⸩)) =
       -(HahnSeries.C (2 : R) * (substFormEquiv (-1) φ (single (n + 1) 1) * φ.schwarzian)) := by
     rw [substFormEquiv_apply, zpow_neg_one, map_ofNat, map_ofNat]
     linear_combination substAlgEquiv φ (single (n + 1) 1) * hS

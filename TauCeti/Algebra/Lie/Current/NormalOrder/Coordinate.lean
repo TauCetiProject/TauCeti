@@ -44,8 +44,8 @@ if `2` is invertible (`TauCeti.LaurentSeries.six_mul_sum_residuePairing_substAlg
   change on the normally ordered product.
 * `TauCeti.CurrentAlgebra.hasSum_coordinateCompletedEnvelopingAut_lift_normalOrderedMode`: the
   action on the modes, in every characteristic, with the constant as a finite sum of residues.
-* `CurrentAlgebra.hasSum_coordinateCompletedEnvelopingAut_lift_normalOrderedMode_schwarzian`:
-  the same with the constant in terms of the Schwarzian, when `2` and `3` are invertible.
+* The same with the constant in terms of the Schwarzian, when `2` and `3` are invertible:
+  `TauCeti.CurrentAlgebra.hasSum_coordinateCompletedEnvelopingAut_lift_normalOrderedMode_schwarzian`
 
 ## References
 
@@ -109,10 +109,13 @@ theorem coordinateEnvelopingAut_normalOrderedProduct (φ : FormalCoordinate K) {
     (hT : LieModule.toModuleHom K L L T = 0) (f g : K⸨X⸩) :
     coordinateEnvelopingAut Φ hΦ hΦs a φ.substAlgEquiv (normalOrderedProduct Φ hΦ hΦs a T f g) =
       normalOrderedProduct Φ hΦ hΦs a T (substAlgEquiv φ f) (substAlgEquiv φ g) +
-        algebraMap K UK (a * ((ρ (substAlgEquiv φ f - truncLT 0 (substAlgEquiv φ f))
-          (substAlgEquiv φ g) - ρ (f - truncLT 0 f) g) * TensorProduct.lift Φ T)) := by
+        algebraMap K UK (a * TensorProduct.lift Φ T *
+          (ρ (substAlgEquiv φ f - truncLT 0 (substAlgEquiv φ f)) (substAlgEquiv φ g) -
+            ρ (f - truncLT 0 f) g)) := by
   rw [coordinateEnvelopingAut_normalOrderedProduct_aux, hT, TensorProduct.tmul_zero, map_zero,
     add_zero]
+  congr 2
+  ring
 
 /-- The changes of the residues `Res ((tᵐ)₊ d(tⁿ⁻ᵐ))`, summed over `n + 1 - N ≤ m < N`. Only the
 terms with `n < m < 0` contribute, so that the sum does not depend on `N`. -/
@@ -296,8 +299,8 @@ theorem hasSum_coordinateCompletedEnvelopingAut_lift_normalOrderedMode (φ : For
       (show n + 1 - (N : ℤ) ≤ p + 1 - N by have := (Finset.mem_Ico.1 hp).1; omega), ← map_sum,
     halg, ← map_sub, map_sum]
   simp only [coordinateEnvelopingAut_normalOrderedProduct φ hT]
-  rw [Finset.sum_add_distrib, ← map_sum, ← Finset.mul_sum, ← Finset.sum_mul,
-    sum_residuePairing_sub, mul_comm (∑ _ ∈ _, _), ← mul_assoc, add_sub_cancel_right]
+  rw [Finset.sum_add_distrib, ← map_sum, ← Finset.mul_sum, sum_residuePairing_sub,
+    add_sub_cancel_right]
   refine (ModuleTower.quotientsπ_eq_quotientsπ_iff ..).2 ?_
   have h := Submodule.sub_mem _
     (sum_normalOrderedProduct_substAlgEquiv_sub_mem (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a)
@@ -319,12 +322,11 @@ theorem hasSum_coordinateCompletedEnvelopingAut_lift_normalOrderedMode_schwarzia
           (TensorProduct.lift (normalOrderedMode Φ hΦ hΦs a n) T) -
         algebraMap K (CompletedEnveloping Φ hΦ hΦs a) (a * TensorProduct.lift Φ T / 6 *
           (substFormEquiv (-1) φ (single (n + 1) 1) * φ.schwarzian).coeff (-1))) := by
-  have h6 : (6 : K) ≠ 0 := by
-    rw [show (6 : K) = 2 * 3 by norm_num]
-    exact mul_ne_zero (Invertible.ne_zero 2) h3
+  have h2 : (2 : K) ≠ 0 := Invertible.ne_zero 2
   convert hasSum_coordinateCompletedEnvelopingAut_lift_normalOrderedMode φ hT n using 3
-  rw [← LaurentSeries.six_mul_sum_residuePairing_substAlgEquiv_single, ← mul_assoc,
-    div_mul_cancel₀ _ h6]
+  rw [← LaurentSeries.six_mul_sum_residuePairing_substAlgEquiv_single,
+    show (6 : K) = 2 * 3 by norm_num]
+  field_simp
 
 end Aut
 

@@ -42,10 +42,9 @@ instance (`TauCeti.killingForm_isPerfPair`), and proves that the canonical perfe
   diagonal adjoint action of `L`.
 * `TauCeti.toModuleHom_casimir_killingForm_eq_zero`: the bracket of `(killingForm K L).casimir` is
   zero.
-* `TauCeti.lift_casimir_killingForm_eq_sum`, `TauCeti.lift_smul_casimir_killingForm`,
-  `TauCeti.lift_killingForm_casimir_eq_finrank`: the contraction of `(killingForm K L).casimir` with
-  a bilinear form in a basis, with a scalar multiple of a form, and with the Killing form, where it
-  is `dim L`.
+* `TauCeti.lift_casimir_killingForm_eq_sum`, `TauCeti.lift_killingForm_casimir_eq_finrank`: the
+  contraction of `(killingForm K L).casimir` with a bilinear form in a basis, and with the Killing
+  form, where it is `dim L`.
 
 ## References
 
@@ -124,15 +123,6 @@ theorem lift_casimir_killingForm_eq_sum {ι : Type*} [DecidableEq ι] [Fintype �
     (b : Module.Basis ι K L) (B : LinearMap.BilinForm K L) :
     TensorProduct.lift B (killingForm K L).casimir = ∑ i, B (b i) (killingDualBasis b i) := by
   simp only [casimir_killingForm_eq_sum b, map_sum, TensorProduct.lift.tmul]
-
-variable {K L} in
-/-- The contraction of the Killing Casimir tensor with a bilinear form `B` is linear in `B`: a
-scalar multiple `r • B` contributes the factor `r`. -/
-theorem lift_smul_casimir_killingForm (r : K) (B : LinearMap.BilinForm K L) :
-    TensorProduct.lift (r • B) (killingForm K L).casimir =
-      r * TensorProduct.lift B (killingForm K L).casimir := by
-  simp only [lift_casimir_killingForm_eq_sum (Module.finBasis K L), LinearMap.smul_apply,
-    smul_eq_mul, Finset.mul_sum]
 
 /-- **The Killing Casimir tensor `(killingForm K L).casimir` is invariant under the diagonal
 adjoint action.** -/

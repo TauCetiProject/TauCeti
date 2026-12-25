@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Current.NormalOrder.Coordinate
 public import TauCeti.Algebra.Lie.Current.Sugawara.Basic
 
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.RingTheory.LaurentSeries.Multiplication
 
 /-!
@@ -119,18 +120,24 @@ theorem hasSum_coordinateCompletedEnvelopingAut_sugawaraVirasoro (h3 : (3 : K) �
         algebraMap K (CompletedEnveloping Φ hΦ hΦs a) (sugawaraCentralCharge K L a c / 12 *
           (substFormEquiv (-1) φ (single (n + 1) 1) * φ.schwarzian).coeff (-1))) := by
   have hdim : TensorProduct.lift Φ (killingForm K L).casimir = c * Module.finrank K L := by
-    rw [h, lift_smul_casimir_killingForm, lift_killingForm_casimir_eq_finrank]
-  convert (hasSum_coordinateCompletedEnvelopingAut_sugawaraMode h3 φ n).const_smul
-    (1 - 2 * a * c)⁻¹ using 1
+    rw [h, TensorProduct.lift_smul, LinearMap.smul_apply, lift_killingForm_casimir_eq_finrank,
+      smul_eq_mul]
+  have hmode := hasSum_coordinateCompletedEnvelopingAut_sugawaraMode (Φ := Φ) (hΦ := hΦ)
+    (hΦs := hΦs) (a := a) h3 φ n
+  rw [hdim] at hmode
+  convert hmode.const_smul (1 - 2 * a * c)⁻¹ using 1
   · simp only [sugawaraVirasoro_def, smul_comm (1 - 2 * a * c)⁻¹]
-  · have h6 : 2 * (12 : K)⁻¹ = 6⁻¹ := by
-      rw [show (12 : K) = 2 * 6 by norm_num, mul_inv, mul_inv_cancel_left₀ (Invertible.ne_zero 2)]
-    rw [smul_sub, sugawaraVirasoro_def, map_smul, sub_eq_add_neg (_ • _),
-      Algebra.smul_def _ (algebraMap _ _ _), ← map_mul, ← map_neg (algebraMap _ _), hdim,
-      sugawaraCentralCharge_def]
-    congr 2
-    linear_combination (-(a * c * (1 - 2 * a * c)⁻¹ * Module.finrank K L) *
-      (substFormEquiv (-1) φ (single (n + 1) 1) * φ.schwarzian).coeff (-1)) * h6
+  · set r := (substFormEquiv (-1) φ (single (n + 1) 1) * φ.schwarzian).coeff (-1)
+    have h2 : (2 : K) ≠ 0 := Invertible.ne_zero 2
+    have h6 : 2 * (12 : K)⁻¹ = 6⁻¹ := by
+      rw [show (12 : K) = 2 * 6 by norm_num]
+      field_simp
+    have hr : sugawaraCentralCharge K L a c / 12 * r =
+        -((1 - 2 * a * c)⁻¹ * (a * (c * Module.finrank K L) / 6 * r)) := by
+      rw [sugawaraCentralCharge_def]
+      linear_combination (-(a * c * (1 - 2 * a * c)⁻¹ * Module.finrank K L) * r) * h6
+    simp only [sugawaraVirasoro_def, hr, map_smul, map_neg, ← sub_eq_add_neg, smul_sub,
+      map_mul, ← Algebra.smul_def]
 
 end Modes
 
@@ -150,10 +157,12 @@ theorem hasSum_coordinateCompletedEnvelopingAut_sugawaraMode_of_critical [Invert
         algebraMap K (CompletedEnveloping Φ hΦ hΦs a) (Module.finrank K L / 12 *
           (substFormEquiv (-1) φ (single (n + 1) 1) * φ.schwarzian).coeff (-1))) := by
   have hdim : 2 * (a * TensorProduct.lift Φ (killingForm K L).casimir) = Module.finrank K L := by
-    rw [← mul_assoc, ← lift_smul_casimir_killingForm, h, lift_killingForm_casimir_eq_finrank]
+    rw [← mul_assoc, ← smul_eq_mul, ← LinearMap.smul_apply, ← TensorProduct.lift_smul, h,
+      lift_killingForm_casimir_eq_finrank]
+  have h2 : (2 : K) ≠ 0 := Invertible.ne_zero 2
   convert hasSum_coordinateCompletedEnvelopingAut_sugawaraMode h3 φ n using 4
-  rw [← hdim, show (12 : K) = 2 * 6 by norm_num,
-    mul_div_mul_left _ _ (Invertible.ne_zero (2 : K))]
+  rw [← hdim, show (12 : K) = 2 * 6 by norm_num]
+  field_simp
 
 variable [TopologicalSpace K] [DiscreteTopology K]
   (χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] K) (hχ : Continuous χ)
@@ -220,6 +229,8 @@ private theorem hasSum_comp_centerCongr_symm_sugawaraMode [Invertible (2 : K)]
             ⟨_, sugawaraMode_mem_center h p⟩)
       (χ ⟨_, sugawaraMode_mem_center h n⟩ - Module.finrank K L / 12 *
         (substFormEquiv (-1) φ (single (n + 1) 1) * φ.schwarzian).coeff (-1)) := by
+  have hmode := hasSum_coordinateCompletedEnvelopingAut_sugawaraMode_of_critical (hΦ := hΦ)
+    (hΦs := hΦs) h h3 φ n
   set v : K⸨X⸩ := substFormEquiv (-1) φ (single (n + 1) 1)
   set β := coordinateCompletedEnvelopingAut Φ hΦ hΦs a φ.substAlgEquiv
   set χ' := χ.comp (Subalgebra.centerCongr β.symm).toAlgHom
@@ -228,12 +239,17 @@ private theorem hasSum_comp_centerCongr_symm_sugawaraMode [Invertible (2 : K)]
   -- The coordinate change of `Sₙ`, as an identity in the center.
   have hcenter : HasSum (fun p : ℤ ↦ v.coeff (p + 1) • z p) (Subalgebra.centerCongr β (z n) -
       algebraMap K _ (Module.finrank K L / 12 * (v * φ.schwarzian).coeff (-1))) := by
-    let Z := Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)
-    refine (Topology.IsInducing.subtypeVal.hasSum_iff (g := Z.val) _ _).1 ?_
-    convert hasSum_coordinateCompletedEnvelopingAut_sugawaraMode_of_critical h h3 φ n using 1
-    · exact funext fun p ↦ (Z.val_apply _).trans (Z.coe_smul (v.coeff (p + 1)) (z p))
-    · exact (Z.val_apply _).trans <| (Z.coe_sub _ _).trans <| congrArg₂ (· - ·)
-        (Subalgebra.centerCongr_apply_coe β (z n)) (Z.coe_algebraMap _)
+    -- Stated for `β`, since `simp` does not match the ring instances of the general lemma with
+    -- those of `CompletedEnveloping`.
+    have hβ (x : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)) :
+        (Subalgebra.centerCongr β x : CompletedEnveloping Φ hΦ hΦs a) = β x :=
+      Subalgebra.centerCongr_apply_coe β x
+    refine (Topology.IsInducing.subtypeVal.hasSum_iff
+      (g := (Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)).val) _ _).1 ?_
+    convert hmode using 1
+    · funext p
+      simp [z]
+    · simp [z, hβ]
   have hz : χ' (Subalgebra.centerCongr β (z n)) = χ (z n) := by
     simp only [χ', AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← Subalgebra.symm_centerCongr,
       AlgEquiv.symm_apply_apply]
@@ -275,7 +291,7 @@ theorem sugawaraOperCoordinate_comp_centerCongr_symm [Invertible (2 : K)]
       ring
     rw [h1, ← LaurentSeries.coeff_neg_one_substFormEquiv_mul_substFormEquiv
         (show (-1 : ℤ) + 2 = 1 by norm_num) φ, ← hr,
-      mul_add, HahnSeries.coeff_add, mul_left_comm, HahnSeries.C_mul_eq_smul,
+      HahnSeries.C_mul_eq_smul, mul_add, mul_smul_comm, HahnSeries.coeff_add,
       HahnSeries.coeff_smul, smul_eq_mul]
   -- The first residue is given by the values of `χ ∘ φ⁻¹` on the Segal--Sugawara modes.
   have hval : (v * q').coeff (-1) = 6 / Module.finrank K L *
@@ -289,11 +305,9 @@ theorem sugawaraOperCoordinate_comp_centerCongr_symm [Invertible (2 : K)]
     simp only [Function.comp_apply, Equiv.coe_addRight, hq, coeff_sugawaraOperCoordinate, hp]
     ring
   have hconst : 6 / (Module.finrank K L : K) * (Module.finrank K L / 12) = ⅟(2 : K) := by
-    have h6 : (6 : K) ≠ 0 := by
-      rw [show (6 : K) = 2 * 3 by norm_num]
-      exact mul_ne_zero (Invertible.ne_zero 2) h3
-    rw [div_mul_div_comm, mul_comm (6 : K), mul_div_mul_left _ _ hL, invOf_eq_inv,
-      show (12 : K) = 6 * 2 by norm_num, div_mul_cancel_left₀ h6]
+    have h2 : (2 : K) ≠ 0 := Invertible.ne_zero 2
+    rw [invOf_eq_inv, show (12 : K) = 2 * 3 * 2 by norm_num, show (6 : K) = 2 * 3 by norm_num]
+    field_simp
   rw [hrj, hval, coeff_sugawaraOperCoordinate]
   linear_combination -(v * φ.schwarzian).coeff (-1) * hconst
 

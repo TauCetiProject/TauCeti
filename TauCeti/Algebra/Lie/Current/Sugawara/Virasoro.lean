@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Current.Sugawara.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Lie.Current.Sugawara.Degree
+import TauCeti.LinearAlgebra.TensorProduct.Map
 
 /-!
 # The Segal--Sugawara Virasoro relations
@@ -204,8 +205,8 @@ theorem sugawaraMode_mul_sugawaraMode_sub_mul_of_eq_smul_killingForm {c : K}
     rw [← map_sum, ← map_sum, ← TensorProduct.tmul_sum, sum_lie_killingDualBasis_eq_zero,
       TensorProduct.tmul_zero, map_zero, map_zero]
   have htr : ∑ i, Φ (b i) (killingDualBasis b i) = c * (Module.finrank K L : K) := by
-    rw [← lift_casimir_killingForm_eq_sum b, h, lift_smul_casimir_killingForm,
-      lift_killingForm_casimir_eq_finrank]
+    rw [← lift_casimir_killingForm_eq_sum b, h, TensorProduct.lift_smul, LinearMap.smul_apply,
+      lift_killingForm_casimir_eq_finrank, smul_eq_mul]
   have hcent : ∑ i, algebraMap K (CompletedEnveloping Φ hΦ hΦs a)
       (if m + n = 0 then
         ((m ^ 3 - m) / 6 : ℤ) * (1 - 2 * a * c) * a * Φ (b i) (killingDualBasis b i) else 0) =
