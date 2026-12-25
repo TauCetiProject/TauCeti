@@ -169,15 +169,13 @@ theorem exists_torusCoeff_lineFrameOperator_eq
           (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction g x (1 : ℂ) / g x) ∧
       ∀ x, torusConjCoeff (TauCeti.lineFrameOperator e' he' D) x =
         torusConjCoeff (TauCeti.lineFrameOperator e he D) x * conj (g x) / g x := by
-  -- The coordinate function `g` of `e'` in the frame `e`, with `e' = g e`.
-  set g : ℂ ⧸ Λ → ℂ := fun y ↦ VectorBundle.lineCoord (Module.finrank_self ℂ) (he y) (e' y)
-  have hg : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g :=
-    VectorBundle.contMDiff_lineCoord_apply (Module.finrank_self ℂ) hes he he's
-  have hg₀ (x : ℂ ⧸ Λ) : g x ≠ 0 := by simpa [g] using he' x
-  have hge (x : ℂ ⧸ Λ) : e' x = g x • e x := (VectorBundle.lineCoord_smul_self _ _ _).symm
+  obtain ⟨g, hge⟩ :=
+    VectorBundle.exists_contMDiffMap_forall_eq_smul (Module.finrank_self ℂ) hes he he's
+  have hg₀ (x : ℂ ⧸ Λ) : g x ≠ 0 := fun h ↦ he' x (by rw [hge, h, zero_smul])
   have hesd := hes.mdifferentiable (by simp)
-  have hgd := hg.mdifferentiable (by simp)
-  exact ⟨g, hg, hg₀, hge, hD.torusLinearCoeff_lineFrameOperator_of_eq_smul hesd hgd hg₀ hge,
+  have hgd := g.contMDiff.mdifferentiable (by simp)
+  exact ⟨g, g.contMDiff, hg₀, hge,
+    hD.torusLinearCoeff_lineFrameOperator_of_eq_smul hesd hgd hg₀ hge,
     hD.torusConjCoeff_lineFrameOperator_of_eq_smul hesd hgd hg₀ hge⟩
 
 /-- **The twisted signs do not depend on the frame.** For a smooth real Cauchy–Riemann operator
