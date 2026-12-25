@@ -92,3 +92,15 @@ theorem _root_.Ideal.ker_liftₐ_pow_eq_bot {O B : Type*} [CommSemiring O] [Alge
 end CommRing
 
 end TauCeti
+
+/-- The kernel of the map induced modulo a power of its kernel has that power zero. -/
+theorem Ideal.Quotient.ker_liftₐ_pow_eq_bot {S C D : Type*} [CommRing S] [CommRing C] [CommRing D]
+    [Algebra S C] [Algebra S D] (ε : C →ₐ[S] D) (n : ℕ)
+    (h : RingHom.ker ε.toRingHom ^ (n + 1) ≤ RingHom.ker ε.toRingHom) :
+    RingHom.ker (Ideal.Quotient.liftₐ _ ε h).toRingHom ^ (n + 1) = ⊥ := by
+  have he : (Ideal.Quotient.liftₐ _ ε h).toRingHom =
+      Ideal.Quotient.lift _ ε.toRingHom h := by
+    ext x
+    exact Ideal.Quotient.liftₐ_apply _ ε h x
+  rw [he, Ideal.ker_quotient_lift, ← Ideal.map_pow]
+  exact Ideal.map_mk_eq_bot_of_le le_rfl
