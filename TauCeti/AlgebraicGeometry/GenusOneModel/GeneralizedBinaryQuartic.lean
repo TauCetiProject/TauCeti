@@ -48,7 +48,7 @@ on the model `y² = g(x, z)` of a binary quartic `g`.
 ## Main results
 
 * `TauCeti.HyperellipticCurve.Model.two_mul_c₆`: `2 c₆ = J(P² + 4Q)`.
-* `TauCeti.HyperellipticCurve.Model.c₄_cube_sub_c₆_sq`: `c₄³ - c₆² = 1728 Δ`, in every
+* `TauCeti.HyperellipticCurve.Model.c_relation`: `c₄³ - c₆² = 1728 Δ`, in every
   characteristic.
 * `TauCeti.HyperellipticCurve.CoordChange.c₄_smul`,
   `TauCeti.HyperellipticCurve.CoordChange.c₆_smul`,
@@ -167,6 +167,31 @@ noncomputable def quarticForm (W : Model R 1) : BinaryQuartic R :=
     4 * W.f.coeff 2 + W.h.coeff 1 ^ 2 + 2 * W.h.coeff 2 * W.h.coeff 0,
     4 * W.f.coeff 1 + 2 * W.h.coeff 1 * W.h.coeff 0, 4 * W.f.coeff 0 + W.h.coeff 0 ^ 2]
 
+@[simp]
+theorem quarticForm_zero (W : Model R 1) :
+    W.quarticForm 0 = 4 * W.f.coeff 4 + W.h.coeff 2 ^ 2 :=
+  (rfl)
+
+@[simp]
+theorem quarticForm_one (W : Model R 1) :
+    W.quarticForm 1 = 4 * W.f.coeff 3 + 2 * W.h.coeff 2 * W.h.coeff 1 :=
+  (rfl)
+
+@[simp]
+theorem quarticForm_two (W : Model R 1) :
+    W.quarticForm 2 = 4 * W.f.coeff 2 + W.h.coeff 1 ^ 2 + 2 * W.h.coeff 2 * W.h.coeff 0 :=
+  (rfl)
+
+@[simp]
+theorem quarticForm_three (W : Model R 1) :
+    W.quarticForm 3 = 4 * W.f.coeff 1 + 2 * W.h.coeff 1 * W.h.coeff 0 :=
+  (rfl)
+
+@[simp]
+theorem quarticForm_four (W : Model R 1) :
+    W.quarticForm 4 = 4 * W.f.coeff 0 + W.h.coeff 0 ^ 2 :=
+  (rfl)
+
 /-- The binary quartic `P² + 4Q` dehomogenizes to the Weierstrass form `4f + h²`. -/
 @[simp]
 theorem dehomogenize_quarticForm (W : Model R 1) :
@@ -210,6 +235,15 @@ noncomputable def c₆ (W : Model R 1) : R :=
     54 * (2 * W.f.coeff 3 + W.h.coeff 2 * W.h.coeff 1) ^ 2 * W.quarticForm 4 -
     W.quarticForm 2 ^ 3
 
+theorem c₆_def (W : Model R 1) : W.c₆ =
+    36 * W.quarticForm 0 * W.quarticForm 2 * W.quarticForm 4 +
+      18 * (2 * W.f.coeff 3 + W.h.coeff 2 * W.h.coeff 1) * W.quarticForm 2 *
+        (2 * W.f.coeff 1 + W.h.coeff 1 * W.h.coeff 0) -
+      54 * W.quarticForm 0 * (2 * W.f.coeff 1 + W.h.coeff 1 * W.h.coeff 0) ^ 2 -
+      54 * (2 * W.f.coeff 3 + W.h.coeff 2 * W.h.coeff 1) ^ 2 * W.quarticForm 4 -
+      W.quarticForm 2 ^ 3 :=
+  (rfl)
+
 /-- `c₆` is half of `J(P² + 4Q)`. -/
 theorem two_mul_c₆ (W : Model R 1) : 2 * W.c₆ = W.quarticForm.invJ := by
   simp only [c₆, BinaryQuartic.invJ_def, quarticForm, Matrix.cons_val]
@@ -225,20 +259,20 @@ theorem map_c₆ (W : Model R 1) (φ : R →+* S) : (W.map φ).c₆ = φ W.c₆ 
 
 /-! ### The relation `c₄³ - c₆² = 1728 Δ` -/
 
-private theorem c₄_cube_sub_c₆_sq_of_charZero [IsDomain R] [CharZero R] (W : Model R 1) :
-    W.c₄ ^ 3 - W.c₆ ^ 2 = 1728 * W.Δ := by
+private theorem c_relation_of_charZero [IsDomain R] [CharZero R] (W : Model R 1) :
+    1728 * W.Δ = W.c₄ ^ 3 - W.c₆ ^ 2 := by
   have hΔ := W.two_pow_mul_Δ
   rw [← dehomogenize_quarticForm, ← BinaryQuartic.disc_eq_formDiscr_dehomogenize] at hΔ
   refine mul_left_cancel₀ (by norm_num : (4 : R) ≠ 0) ?_
   have h := W.quarticForm.disc_relation
   rw [← c₄_def, ← two_mul_c₆, ← hΔ] at h
-  linear_combination -h
+  linear_combination h
 
 /-- **The syzygy of the invariants of a genus-one model of degree two**: `c₄³ - c₆² = 1728 Δ`,
 where `Δ = 2⁻⁸ disc(P² + 4Q)` is the hyperelliptic discriminant, in every characteristic. -/
-theorem c₄_cube_sub_c₆_sq (W : Model R 1) : W.c₄ ^ 3 - W.c₆ ^ 2 = 1728 * W.Δ := by
+theorem c_relation (W : Model R 1) : 1728 * W.Δ = W.c₄ ^ 3 - W.c₆ ^ 2 := by
   have h := congrArg (MvPolynomial.aeval (R := ℤ) W.coeffs)
-    (c₄_cube_sub_c₆_sq_of_charZero (universal 1))
+    (c_relation_of_charZero (universal 1))
   have hφ := map_universal W
   simp only [map_sub, map_pow, map_mul, map_ofNat] at h
   rw [← AlgHom.coe_toRingHom, ← map_c₄, ← map_c₆, ← map_Δ, hφ] at h
@@ -269,43 +303,14 @@ private theorem c₆_transform_of_charZero [IsDomain R] [CharZero R] (M : Matrix
     Matrix.det_transpose, ← two_mul_c₆]
   ring
 
-/-- The ring of universal coefficients for `transform`: polynomials in the entries of `M`, in `u`
-and in the coefficients of `t`, over the coefficient ring of the universal model. -/
-private abbrev UnivRing : Type :=
-  MvPolynomial ((Fin 2 × Fin 2) ⊕ Option (Fin 3)) (MvPolynomial (Fin 5 ⊕ Fin 3) ℤ)
-
 /-- `c₆` has weight `6`: `c₆(W.transform M u t ht) = (u det M)⁶ c₆(W)` for an arbitrary matrix
 `M`, scalar `u` and shear `t`, in every characteristic. -/
 theorem c₆_transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X]) (ht : t.natDegree ≤ 2)
     (W : Model R 1) : (W.transform M u t ht).c₆ = (u * M.det) ^ 6 * W.c₆ := by
-  let M₀ : Matrix (Fin 2) (Fin 2) UnivRing := Matrix.of fun i j ↦ MvPolynomial.X (.inl (i, j))
-  let u₀ : UnivRing := MvPolynomial.X (.inr none)
-  let ψ : MvPolynomial (Fin 3) ℤ →+* UnivRing :=
-    (MvPolynomial.aeval fun j : Fin 3 ↦ (MvPolynomial.X (.inr (some j)) : UnivRing)).toRingHom
-  let t₀ : UnivRing[X] := (universalPoly 2).map ψ
-  have ht₀ : t₀.natDegree ≤ 2 := natDegree_map_le.trans (natDegree_universalPoly _).le
-  let W₀ : Model UnivRing 1 := (universal 1).map MvPolynomial.C
-  -- The specialisation at the coefficients of `W`, the entries of `M`, `u` and the coefficients
-  -- of `t`.
-  let φ : UnivRing →+* R :=
-    MvPolynomial.eval₂Hom (MvPolynomial.aeval (R := ℤ) W.coeffs : _ →+* R)
-      (Sum.elim (fun ij ↦ M ij.1 ij.2) fun o ↦ o.elim u fun j ↦ t.coeff j)
-  have hW : W₀.map φ = W := by
-    rw [map_map, MvPolynomial.eval₂Hom_comp_C, map_universal]
-  have hM : M₀.map φ = M := by
-    ext i j
-    simp [M₀, φ]
-  have hu : φ u₀ = u := by simp [u₀, φ]
-  have ht' : t₀.map φ = t := by
-    have hψ : φ.comp ψ = (MvPolynomial.aeval fun j : Fin 3 ↦ t.coeff j).toRingHom :=
-      MvPolynomial.ringHom_ext (fun _ ↦ by simp [ψ, φ]) fun _ ↦ by simp [ψ, φ]
-    rw [Polynomial.map_map, hψ, map_universalPoly_of_natDegree_le ht]
+  obtain ⟨φ, M₀, u₀, t₀, ht₀, W₀, hW, hM, hu, -, hT⟩ := exists_map_transform M u t ht W
   have h₀ := congrArg φ (c₆_transform_of_charZero M₀ u₀ t₀ ht₀ W₀)
-  rw [← map_c₆, map_transform] at h₀
-  simp only [map_mul, map_pow, ← map_c₆, hW, hu, RingHom.map_det, RingHom.mapMatrix_apply,
-    hM] at h₀
-  convert h₀ using 2
-  simp only [ht']
+  rwa [← map_c₆, hT, map_mul, map_pow, map_mul, ← map_c₆, hW, hu, RingHom.map_det,
+    RingHom.mapMatrix_apply, hM] at h₀
 
 end Model
 
@@ -431,7 +436,7 @@ noncomputable def ofGL : GL (Fin 2) R →* CoordChange R 1 where
   map_mul' γ δ := by ext : 1 <;> simp [zero_homogSubst]
 
 @[simp]
-theorem coe_ofGL_M (γ : GL (Fin 2) R) :
+theorem ofGL_M (γ : GL (Fin 2) R) :
     ((ofGL γ).M : Matrix (Fin 2) (Fin 2) R) = (γ : Matrix (Fin 2) (Fin 2) R)ᵀ :=
   (rfl)
 

@@ -392,10 +392,45 @@ private theorem Δ_transform_of_charZero [IsDomain R] [CharZero R] (M : Matrix (
   ring
 
 /-- The ring of universal coefficients for `transform`: polynomials in the entries of `M`, in `u`
-and in the coefficients of `t`, over the coefficient ring of the universal model. -/
-private abbrev UnivRing (g : ℕ) : Type :=
+and in the coefficients of `t`, over the coefficient ring of the universal model. It is a domain
+of characteristic zero (`Model.exists_map_transform`). -/
+abbrev UnivRing (g : ℕ) : Type :=
   MvPolynomial ((Fin 2 × Fin 2) ⊕ Option (Fin (g + 2)))
     (MvPolynomial (Fin (2 * g + 3) ⊕ Fin (g + 2)) ℤ)
+
+/-- **Every `transform` is specialised from one over `UnivRing g`.** For an arbitrary model `W`,
+matrix `M`, scalar `u` and shear `t` over `R` there are data `W₀`, `M₀`, `u₀`, `t₀` over the
+characteristic-zero domain `UnivRing g` and a ring homomorphism `φ : UnivRing g →+* R` mapping them
+to `W`, `M`, `u`, `t`, and hence `W₀.transform M₀ u₀ t₀ ht₀` to `W.transform M u t ht`. An identity
+for `transform` proved over domains of characteristic zero and compatible with ring homomorphisms
+therefore holds over every commutative ring. -/
+theorem exists_map_transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
+    (ht : t.natDegree ≤ g + 1) (W : Model R g) :
+    ∃ (φ : UnivRing g →+* R) (M₀ : Matrix (Fin 2) (Fin 2) (UnivRing g)) (u₀ : UnivRing g)
+      (t₀ : (UnivRing g)[X]) (ht₀ : t₀.natDegree ≤ g + 1) (W₀ : Model (UnivRing g) g),
+      W₀.map φ = W ∧ M₀.map φ = M ∧ φ u₀ = u ∧ t₀.map φ = t ∧
+        (W₀.transform M₀ u₀ t₀ ht₀).map φ = W.transform M u t ht := by
+  let ψ : MvPolynomial (Fin (g + 1 + 1)) ℤ →+* UnivRing g :=
+    (MvPolynomial.aeval fun j : Fin (g + 2) ↦
+      (MvPolynomial.X (.inr (some j)) : UnivRing g)).toRingHom
+  -- The specialisation at the coefficients of `W`, the entries of `M`, `u` and the coefficients
+  -- of `t`.
+  let φ : UnivRing g →+* R :=
+    MvPolynomial.eval₂Hom (MvPolynomial.aeval (R := ℤ) W.coeffs : _ →+* R)
+      (Sum.elim (fun ij ↦ M ij.1 ij.2) fun o ↦ o.elim u fun j ↦ t.coeff j)
+  have hW : ((universal g).map MvPolynomial.C).map φ = W := by
+    rw [map_map, MvPolynomial.eval₂Hom_comp_C, map_universal]
+  have hM : (Matrix.of fun i j ↦ MvPolynomial.X (.inl (i, j))).map φ = M := by
+    ext i j
+    simp [φ]
+  have hu : φ (MvPolynomial.X (.inr none)) = u := by simp [φ]
+  have ht' : ((universalPoly (g + 1)).map ψ).map φ = t := by
+    have hψ : φ.comp ψ = (MvPolynomial.aeval fun j : Fin (g + 2) ↦ t.coeff j).toRingHom :=
+      MvPolynomial.ringHom_ext (fun _ ↦ by simp [ψ, φ]) fun _ ↦ by simp [ψ, φ]
+    rw [Polynomial.map_map, hψ, map_universalPoly_of_natDegree_le ht]
+  refine ⟨φ, _, _, _, natDegree_map_le.trans (natDegree_universalPoly _).le, _, hW, hM, hu, ht', ?_⟩
+  rw [map_transform]
+  congr
 
 /-- **The transformation law of the discriminant for `transform`.** For an arbitrary matrix `M`,
 scalar `u` and shear `t`, `Δ(W.transform M u t ht) = u^{4(2g+1)} det(M)^{(2g+1)(2g+2)} Δ(W)`, in
@@ -404,36 +439,10 @@ theorem Δ_transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
     (ht : t.natDegree ≤ g + 1) (W : Model R g) :
     (W.transform M u t ht).Δ =
       u ^ (4 * (2 * g + 1)) * M.det ^ ((2 * g + 1) * (2 * g + 2)) * W.Δ := by
-  let M₀ : Matrix (Fin 2) (Fin 2) (UnivRing g) := Matrix.of fun i j ↦ MvPolynomial.X (.inl (i, j))
-  let u₀ : UnivRing g := MvPolynomial.X (.inr none)
-  let ψ : MvPolynomial (Fin (g + 1 + 1)) ℤ →+* UnivRing g :=
-    (MvPolynomial.aeval fun j : Fin (g + 2) ↦
-      (MvPolynomial.X (.inr (some j)) : UnivRing g)).toRingHom
-  let t₀ : (UnivRing g)[X] := (universalPoly (g + 1)).map ψ
-  have ht₀ : t₀.natDegree ≤ g + 1 := natDegree_map_le.trans (natDegree_universalPoly _).le
-  let W₀ : Model (UnivRing g) g := (universal g).map MvPolynomial.C
-  -- The specialisation at the coefficients of `W`, the entries of `M`, `u` and the coefficients
-  -- of `t`.
-  let φ : UnivRing g →+* R :=
-    MvPolynomial.eval₂Hom (MvPolynomial.aeval (R := ℤ) W.coeffs : _ →+* R)
-      (Sum.elim (fun ij ↦ M ij.1 ij.2) fun o ↦ o.elim u fun j ↦ t.coeff j)
-  have hW : W₀.map φ = W := by
-    rw [map_map, MvPolynomial.eval₂Hom_comp_C, map_universal]
-  have hM : M₀.map φ = M := by
-    ext i j
-    simp [M₀, φ]
-  have hu : φ u₀ = u := by simp [u₀, φ]
-  have ht' : t₀.map φ = t := by
-    have hψ : φ.comp ψ = (MvPolynomial.aeval fun j : Fin (g + 2) ↦ t.coeff j).toRingHom :=
-      MvPolynomial.ringHom_ext (fun _ ↦ by simp [ψ, φ]) fun _ ↦ by simp [ψ, φ]
-    rw [Polynomial.map_map, hψ, map_universalPoly_of_natDegree_le ht]
+  obtain ⟨φ, M₀, u₀, t₀, ht₀, W₀, hW, hM, hu, -, hT⟩ := exists_map_transform M u t ht W
   have h₀ := congrArg φ (Δ_transform_of_charZero M₀ u₀ t₀ ht₀ W₀)
-  rw [← map_Δ, map_transform] at h₀
-  simp only [map_mul, map_pow, ← map_Δ, hW, hu, RingHom.map_det, RingHom.mapMatrix_apply,
-    hM] at h₀
-  convert h₀ using 2
-  simp only [ht']
-
+  rwa [← map_Δ, hT, map_mul, map_mul, map_pow, map_pow, ← map_Δ, hW, hu, RingHom.map_det,
+    RingHom.mapMatrix_apply, hM] at h₀
 
 end Model
 
