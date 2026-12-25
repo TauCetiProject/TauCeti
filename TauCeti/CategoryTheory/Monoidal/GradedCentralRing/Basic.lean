@@ -112,8 +112,8 @@ lemma homMul_eq_discreteμ_coyoneda {m n k : M} (h : m + n = k) (f : 𝟙_ C ⟶
   -- Mathlib has no lemma for them.
   exact (Category.assoc _ _ _).symm
 
-/-- The product of homogeneous elements is associative, for arbitrary names `mn`, `np` and `k` of the
-intermediate and total degrees. -/
+/-- The product of homogeneous elements is associative, for arbitrary names `mn`, `np` and `k` of
+the intermediate and total degrees. -/
 lemma homMul_assoc {m n p mn np k : M} (hmn : m + n = mn) (hnp : n + p = np) (h : mn + p = k)
     (h' : m + np = k) (a : 𝟙_ C ⟶ φ.obj ⟨m⟩) (b : 𝟙_ C ⟶ φ.obj ⟨n⟩) (c : 𝟙_ C ⟶ φ.obj ⟨p⟩) :
     homMul φ h (homMul φ hmn a b) c = homMul φ h' a (homMul φ hnp b c) := by

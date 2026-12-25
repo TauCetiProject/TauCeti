@@ -33,9 +33,9 @@ the unit is simple with finite-dimensional endomorphisms.
 
 The action from the right is the monoid homomorphism `TauCeti.scalarRightHom Y` from the
 endomorphisms of the unit to those of `Y`. It is natural in `Y`
-(`TauCeti.scalarRightHom_naturality`). On a tensor product it is the action on the right factor
-(`TauCeti.whiskerLeft_scalarRightHom`), and in a braided category also the action on the left
-factor (`TauCeti.scalarRightHom_whiskerRight`).
+(`CategoryTheory.End.scalarRightHom_naturality`). On a tensor product it is the action on the
+right factor (`CategoryTheory.End.whiskerLeft_scalarRightHom`), and in a braided category also the
+action on the left factor (`CategoryTheory.End.scalarRightHom_whiskerRight`).
 
 `TauCeti.CirclesCommuteAt d X` records agreement of the two actions of a particular scalar `d`
 on a particular object `X`. These objects form a replete monoidal full subcategory: agreement
@@ -129,6 +129,14 @@ theorem scalarRightHom_tensorUnit : scalarRightHom (𝟙_ C) = MonoidHom.id (End
   ext r
   simp [scalarRightHom_apply_asHom, ← unitors_equal, ← unitors_inv_equal]
 
+end TauCeti
+
+namespace CategoryTheory.End
+
+open TauCeti
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+
 /-- The action of the scalars is natural. -/
 @[reassoc]
 theorem scalarRightHom_naturality (r : End (𝟙_ C)) {X Y : C} (f : X ⟶ Y) :
@@ -149,6 +157,12 @@ theorem scalarRightHom_whiskerRight [BraidedCategory C] (r : End (𝟙_ C)) (X Y
     (scalarRightHom X r).asHom ▷ Y = (scalarRightHom (X ⊗ Y) r).asHom := by
   rw [← cancel_mono (β_ X Y).hom, BraidedCategory.braiding_naturality_left,
     whiskerLeft_scalarRightHom, scalarRightHom_naturality]
+
+end CategoryTheory.End
+
+namespace TauCeti
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
 /-- If every scalar is a multiple of the identity, that is if the structure map
 `R → End (𝟙_ C)` of an `R`-linear monoidal category is surjective, a scalar acts on every object

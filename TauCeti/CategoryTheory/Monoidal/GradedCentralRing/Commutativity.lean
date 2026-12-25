@@ -119,16 +119,16 @@ theorem braidingSign_add_left (m m' n : M) :
     rw [Iso.eq_inv_comp, ← φ.discreteμ_associativity rfl (add_comm n m') h',
       ← braiding_comp_discreteμ_comp_braidingSign φ rfl (add_comm n m),
       ← φ.discreteμ_associativity_assoc (add_comm n m) rfl h']
-    simp only [comp_whiskerRight, Category.assoc, scalarRightHom_whiskerRight,
-      scalarRightHom_naturality _ (φ.discreteμ _)]
+    simp only [comp_whiskerRight, Category.assoc, End.scalarRightHom_whiskerRight,
+      End.scalarRightHom_naturality _ (φ.discreteμ _)]
   rw [eq_braidingSign_iff φ rfl (add_comm n (m + m')), ← cancel_epi (φ.discreteμ rfl ▷ φ.obj ⟨n⟩),
     φ.discreteμ_associativity rfl rfl rfl h,
     ← braiding_comp_discreteμ_comp_braidingSign φ (m := m') rfl (add_comm n m')]
   simp only [MonoidalCategory.whiskerLeft_comp, Category.assoc,
-    whiskerLeft_scalarRightHom, scalarRightHom_naturality _ (φ.discreteμ _),
+    End.whiskerLeft_scalarRightHom, End.scalarRightHom_naturality _ (φ.discreteμ _),
     reassoc_of% key, Units.val_mul, map_mul, End.mul_asHom,
     BraidedCategory.braiding_naturality_left_assoc, BraidedCategory.braiding_tensor_left_hom]
-  rw [scalarRightHom_naturality]
+  rw [End.scalarRightHom_naturality]
 
 /-- The sign is multiplicative in the second degree. -/
 theorem braidingSign_add_right (m n n' : M) :
@@ -146,12 +146,12 @@ theorem braidingSign_add_right (m n n' : M) :
       ← braiding_comp_discreteμ_comp_braidingSign φ (n := n') rfl (add_comm n' m),
       φ.discreteμ_associativity_assoc rfl (add_comm n' m) _ h', Iso.inv_hom_id_assoc]
     simp only [MonoidalCategory.whiskerLeft_comp, Category.assoc,
-      whiskerLeft_scalarRightHom, scalarRightHom_naturality _ (φ.discreteμ _)]
+      End.whiskerLeft_scalarRightHom, End.scalarRightHom_naturality _ (φ.discreteμ _)]
   rw [eq_braidingSign_iff φ rfl (add_comm (n + n') m), ← cancel_epi (φ.obj ⟨m⟩ ◁ φ.discreteμ rfl),
     ← cancel_epi (α_ _ _ _).hom, ← φ.discreteμ_associativity rfl rfl h rfl,
     ← braiding_comp_discreteμ_comp_braidingSign φ (n := n) rfl (add_comm n m)]
-  simp only [comp_whiskerRight, Category.assoc, scalarRightHom_whiskerRight,
-    scalarRightHom_naturality _ (φ.discreteμ _), reassoc_of% key, Units.val_mul,
+  simp only [comp_whiskerRight, Category.assoc, End.scalarRightHom_whiskerRight,
+    End.scalarRightHom_naturality _ (φ.discreteμ _), reassoc_of% key, Units.val_mul,
     map_mul, End.mul_asHom, BraidedCategory.braiding_naturality_right_assoc,
     BraidedCategory.braiding_tensor_right_hom, Iso.hom_inv_id_assoc]
 
@@ -183,7 +183,7 @@ theorem coe_inv_braidingSign_self (m : M) :
   conv_rhs => rw [← braiding_comp_discreteμ_comp_braidingSign φ (m := m) rfl rfl,
     braiding_eq_selfBraidingScalar,
     ← scalarRightHom_apply_asHom _ (.of (selfBraidingScalar (φ.obj ⟨m⟩))),
-    scalarRightHom_naturality_assoc]
+    End.scalarRightHom_naturality_assoc]
   rw [map_mul, End.mul_asHom]
 
 end Sign
@@ -202,7 +202,7 @@ theorem braidingSign_mul_swap (m n : M) : braidingSign φ m n * braidingSign φ 
     ← braiding_comp_discreteμ_comp_braidingSign φ rfl (add_comm n m)]
   simp only [Units.val_mul, map_mul, End.mul_asHom, SymmetricCategory.symmetry_assoc,
     Category.assoc]
-  rw [scalarRightHom_naturality]
+  rw [End.scalarRightHom_naturality]
 
 /-- In a symmetric monoidal category, exchanging the two degrees inverts the sign, as a formula for
 the exchanged sign. -/
@@ -262,7 +262,7 @@ theorem homMul_eq_braidingSign_comp {m n k : M} (h : m + n = k) (h' : n + m = k)
     (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) (g : 𝟙_ C ⟶ φ.obj ⟨n⟩) :
     homMul φ h f g = (braidingSign φ m n : End (𝟙_ C)).asHom ≫ homMul φ h' g f := by
   have hβ : (β_ (𝟙_ C) (𝟙_ C)).hom = 𝟙 _ := by simp [← unitors_equal]
-  have hr := scalarRightHom_naturality (braidingSign φ m n : End (𝟙_ C)) (homMul φ h' g f)
+  have hr := End.scalarRightHom_naturality (braidingSign φ m n : End (𝟙_ C)) (homMul φ h' g f)
   rw [scalarRightHom_tensorUnit, MonoidHom.id_apply] at hr
   rw [hr, homMul_def, homMul_def, ← braiding_comp_discreteμ_comp_braidingSign φ h h',
     BraidedCategory.braiding_naturality_assoc, hβ]
