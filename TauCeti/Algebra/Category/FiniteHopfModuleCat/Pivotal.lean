@@ -323,6 +323,33 @@ theorem leftDualIsoRightDual_pivotalCategory (hg₁ : IsGroupLikeElem k (g : H))
   exact congrArg (trivialEquiv k H).symm (by
     rw [dualEquiv_unitLeftDualIsoDual_hom_apply, smul_smul, Units.inv_mul, one_smul])
 
+/-- The canonical pivotal comparison precomposes a functional with the action of the inverse
+pivot. -/
+-- Match evaluation before rewriting the isomorphism underneath the dependent coercions.
+@[simp↓]
+theorem dualEquiv_leftDualIsoRightDual_pivotalCategory_hom_apply
+    (hg₁ : IsGroupLikeElem k (g : H)) (M : FiniteHopfModuleCat k H)
+    (ψ : leftDual (HopfAlgebra.antipode_bijective_of_antipode_antipode hg) M) (m : M) :
+    letI := rigidCategory (HopfAlgebra.antipode_bijective_of_antipode_antipode hg)
+    letI := pivotalCategory hg hg₁
+    dualEquiv k H M ((leftDualIsoRightDual M).hom.hom.hom ψ) m =
+      leftDualEquiv k H M (HopfAlgebra.antipode_bijective_of_antipode_antipode hg) ψ
+        ((↑g⁻¹ : H) • m) := by
+  rw [leftDualIsoRightDual_pivotalCategory, dualEquiv_unitLeftDualIsoDual_hom_apply]
+
+/-- The inverse canonical pivotal comparison precomposes a functional with the action of the
+pivot. -/
+@[simp↓]
+theorem leftDualEquiv_leftDualIsoRightDual_pivotalCategory_inv_apply
+    (hg₁ : IsGroupLikeElem k (g : H)) (M : FiniteHopfModuleCat k H)
+    (φ : dual M) (m : M) :
+    letI := rigidCategory (HopfAlgebra.antipode_bijective_of_antipode_antipode hg)
+    letI := pivotalCategory hg hg₁
+    leftDualEquiv k H M (HopfAlgebra.antipode_bijective_of_antipode_antipode hg)
+        ((leftDualIsoRightDual M).inv.hom.hom φ) m =
+      dualEquiv k H M φ ((g : H) • m) := by
+  rw [leftDualIsoRightDual_pivotalCategory, leftDualEquiv_unitLeftDualIsoDual_inv_apply]
+
 end LeftDual
 
 end TauCeti.FiniteHopfModuleCat
