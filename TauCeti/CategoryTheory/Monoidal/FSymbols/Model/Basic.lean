@@ -432,6 +432,10 @@ def changeFunctor : Model P ⥤ Model Q where
   obj X := ⟨X.basis⟩
   map f := f
 
+/-- For a single system of pre-F-symbols, the functor keeping the graded bases and the matrices is
+the identity functor. -/
+theorem changeFunctor_self : changeFunctor P P = 𝟭 (Model P) := rfl
+
 /-- The models of two systems of pre-F-symbols with the same fusion rules are equivalent as
 categories, by the identity on graded bases and matrices. -/
 @[expose, simps]
