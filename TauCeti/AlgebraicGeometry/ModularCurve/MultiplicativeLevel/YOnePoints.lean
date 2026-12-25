@@ -33,8 +33,8 @@ the coefficients of the Tate normal form of `(W, α(ζ))`.
   description of `v_ζ`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isPullback_multiplicativeLevelToYOne`: `Y_μ(N)` is the
   base change of `Y₁(N)` to `B`, through `v_ζ`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.coe_yOnePointsEquiv_classifyingPoint_comp`: the Tate
-  coordinates of `v_ζ(W, α)`.
+* `ModuliProblem.coe_yOnePointsEquiv_classifyingPoint_val_comp_multiplicativeLevelToYOne`: the
+  Tate coordinates of `v_ζ(W, α)`.
 
 ## References
 
@@ -70,6 +70,7 @@ noncomputable def multiplicativeLevelToYOne (hζ : IsPrimitiveSection ζ) (h4 : 
 structure on `X`. The composite of `v_ζ` with the morphism of bases of `k` comes from the arrow from
 `X` to `Y₁(N)` over `B` that classifies the same level structure through `(E, α) ↦ (E, α(ζ))`
 (`multiplicativeLevelRepresentableBy`). -/
+@[reassoc]
 theorem base_comp_multiplicativeLevelToYOne (hζ : IsPrimitiveSection ζ) (h4 : 4 ≤ N)
     (h : (multiplicativeLevel B N).RepresentableBy Y) {X : EllObj B} (k : X ⟶ Y) :
     k.base ≫ multiplicativeLevelToYOne hζ h4 h =
@@ -94,8 +95,7 @@ theorem isPullback_multiplicativeLevelToYOne (hζ : IsPrimitiveSection ζ) (h4 :
   refine hP.of_iso (asIso e.hom.base ≪≫ EllObj.yOneBaseIso B N).symm (Iso.refl _) (Iso.refl _)
     (Iso.refl _) ?_ ?_ (hT.hom_ext _ _) (hT.hom_ext _ _)
   · simp [multiplicativeLevelToYOne, e]
-  · rw [Iso.refl_hom, Category.comp_id, Iso.symm_hom, Iso.eq_inv_comp, Iso.trans_hom, asIso_hom,
-      Category.assoc, EllObj.yOneBaseIso_hom_fst, EllObj.Hom.base_structureMap]
+  · simp [Iso.eq_inv_comp, -EllObj.yOne_structureMap]
 
 /-- `Y_μ(N)` over a ring `R` with a primitive section of `μ_N` is the base change of `Y₁(N)` along
 `ℤ ⟶ R`, through `v_ζ`. Here `Y₁(N)` is a scheme over `ℤ` through `Spec ℤ[A, B][Δ⁻¹]`. -/
@@ -111,8 +111,9 @@ theorem isPullback_multiplicativeLevelToYOne_algebraMap {R : Type} [CommRing R]
 /-- **The Tate coordinates of `v_ζ(W, α)`.** The morphism `v_ζ` sends the point classifying a
 Weierstrass equation `W` with a multiplicative level structure `α` to the point of `Y₁(N)` whose
 coordinates are the coefficients of the Tate normal form of `(W, α(ζ))`. -/
-theorem coe_yOnePointsEquiv_classifyingPoint_comp {F : Type u} [Field F] [DecidableEq F]
-    {Y : EllObj (Spec (.of F))} {ζ : F} (hζ : IsPrimitiveRoot ζ N) (h4 : 4 ≤ N)
+theorem coe_yOnePointsEquiv_classifyingPoint_val_comp_multiplicativeLevelToYOne
+    {F : Type u} [Field F] [DecidableEq F] {Y : EllObj (Spec (.of F))} {ζ : F}
+    (hζ : IsPrimitiveRoot ζ N) (h4 : 4 ≤ N)
     (h : (multiplicativeLevel (Spec (.of F)) N).RepresentableBy Y) (W : WeierstrassCurve F)
     [W.IsElliptic] (α : (multiplicativeLevel (Spec (.of F)) N).obj (op W.toEllObj)) :
     (UniversalTate.yOnePointsEquiv F N

@@ -244,7 +244,9 @@ theorem coe_multiplicativeLevelEquivExactOrder_multiplicativeLevelDiamondHom_app
     (W.multiplicativeLevelEquivExactOrder hζ
       ((multiplicativeLevelDiamondHom a).app (op W.toEllObj) α)).val =
         (a : ZMod N).val • (W.multiplicativeLevelEquivExactOrder hζ α).val := by
-  have := (multiplicativeLevelEquiv W.toEllObj α).property.1
+  -- the immersion is a group homomorphism, so it commutes with powers (`MonObj.pow_comp`)
+  have : IsMonHom (multiplicativeLevelEquiv W.toEllObj α).val :=
+    (multiplicativeLevelEquiv W.toEllObj α).property.left
   apply Multiplicative.ofAdd.injective
   apply W.toEllipticCurveGeomPointsMulEquiv.symm.injective
   rw [ofAdd_nsmul, map_pow,

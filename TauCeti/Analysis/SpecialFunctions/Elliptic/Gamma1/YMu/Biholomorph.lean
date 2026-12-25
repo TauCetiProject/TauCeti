@@ -76,7 +76,8 @@ theorem isAnalyticFamilyAt_gamma1QuotientHomeomorphYMuPoints (z : ℍ) :
   rw [← isAnalyticFamilyAt_pointsBaseChangeEquiv_iff hP]
   convert isAnalyticFamilyAt_gamma1QuotientEquivYOnePoints N hN z using 2 with w
   exact Subtype.ext (by
-    rw [pointsBaseChangeEquiv_apply_val, gamma1QuotientHomeomorphYMuPoints_val_comp])
+    rw [pointsBaseChangeEquiv_apply_val,
+      gamma1QuotientHomeomorphYMuPoints_val_comp_multiplicativeLevelToYOne])
 
 variable [SmoothOfRelativeDimension 1 Y.structureMap]
 

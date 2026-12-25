@@ -181,8 +181,9 @@ theorem gamma1QuotientHomeomorphYMuPoints_symm_apply (x : Points (R := ℂ) Y.st
     Homeomorph.apply_symm_apply, Homeomorph.symm_apply_apply]
 
 /-- The compatibility `v_ζ ∘ u_μ = u₁` in terms of the underlying morphisms of schemes. -/
-@[simp]
-theorem gamma1QuotientHomeomorphYMuPoints_val_comp (q : orbitRel.Quotient (Gamma1 N) ℍ) :
+@[reassoc (attr := simp)]
+theorem gamma1QuotientHomeomorphYMuPoints_val_comp_multiplicativeLevelToYOne
+    (q : orbitRel.Quotient (Gamma1 N) ℍ) :
     (gamma1QuotientHomeomorphYMuPoints hN h q).val ≫
         multiplicativeLevelToYOne
           (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection hN h =
@@ -207,17 +208,27 @@ theorem classifyingPoint_eq_gamma1QuotientHomeomorphYMuPoints_mk_iff {W : Weiers
         (Complex.isPrimitiveRoot_exp N (NeZero.ne N)) α).property⟩⟩
   let X' : PointedWeierstrassCurve.exactOrder ℂ N :=
     ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩
-  have hX : X.val.tateNormalFormCoeffs = X'.val.tateNormalFormCoeffs ↔
+  have hq : (⟦X⟧ : orbitRel.Quotient (VariableChange ℂ) _) = ⟦X'⟧ ↔
       ∃ C : VariableChange ℂ, C • X.val = X'.val := by
-    rw [← PointedWeierstrassCurve.coe_exactOrderQuotientEquivTateNormalForm_mk hN,
-      ← PointedWeierstrassCurve.coe_exactOrderQuotientEquivTateNormalForm_mk hN, Subtype.coe_inj,
-      EmbeddingLike.apply_eq_iff_eq, eq_comm, Quotient.eq, orbitRel_apply, mem_orbit_iff]
+    rw [eq_comm, Quotient.eq, orbitRel_apply, mem_orbit_iff]
     simp only [Subtype.ext_iff, SubMulAction.val_smul]
-  rw [← hX, ← coe_yOnePointsEquiv_classifyingPoint_comp _ hN h, gamma1QuotientHomeomorphYMuPoints,
-    Homeomorph.trans_apply, Homeomorph.eq_symm_apply, Subtype.ext_iff,
-    yMuPointsHomeomorphYOnePoints_apply_val, gamma1QuotientHomeomorphYOnePoints_apply_val,
-    ← (UniversalTate.yOnePointsEquiv ℂ N).apply_eq_iff_eq,
-    yOnePointsEquiv_gamma1QuotientEquivYOnePoints_mk, Subtype.ext_iff]
+  -- these classes are determined by the Tate coordinates of the images of the points in `Y₁(N)`
+  have hx : (UniversalTate.yOnePointsEquiv ℂ N
+      (yMuPointsHomeomorphYOnePoints hN h (h.classifyingPoint W α)).val : ℂ × ℂ) =
+        PointedWeierstrassCurve.exactOrderQuotientEquivTateNormalForm ℂ hN ⟦X⟧ := by
+    rw [yMuPointsHomeomorphYOnePoints_apply_val,
+      PointedWeierstrassCurve.coe_exactOrderQuotientEquivTateNormalForm_mk,
+      coe_yOnePointsEquiv_classifyingPoint_val_comp_multiplicativeLevelToYOne]
+  have hz : (UniversalTate.yOnePointsEquiv ℂ N
+      (gamma1QuotientHomeomorphYOnePoints N hN ⟦z⟧).val : ℂ × ℂ) =
+        PointedWeierstrassCurve.exactOrderQuotientEquivTateNormalForm ℂ hN ⟦X'⟧ := by
+    rw [gamma1QuotientHomeomorphYOnePoints_apply_val,
+      yOnePointsEquiv_gamma1QuotientEquivYOnePoints_mk,
+      PointedWeierstrassCurve.coe_exactOrderQuotientEquivTateNormalForm_mk]
+  rw [← hq, ← (yMuPointsHomeomorphYOnePoints hN h).injective.eq_iff,
+    yMuPointsHomeomorphYOnePoints_gamma1QuotientHomeomorphYMuPoints, Subtype.ext_iff,
+    ← (UniversalTate.yOnePointsEquiv ℂ N).injective.eq_iff, Subtype.ext_iff, hx, hz,
+    ← Subtype.ext_iff, Equiv.apply_eq_iff_eq]
 
 /-- **`u_μ(z)` classifies `(E_z, α_z)`.** -/
 theorem gamma1QuotientHomeomorphYMuPoints_mk (z : ℍ) :
