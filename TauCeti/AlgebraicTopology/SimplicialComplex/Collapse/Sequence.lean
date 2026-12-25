@@ -27,8 +27,11 @@ The construction composes the elementary deformations from
 `ElementaryCollapsesTo.exists_strong_deformation_retraction`, keeping the terminal
 polyhedron fixed at every time, including along the empty collapse sequence.
 
-Reference: C. P. Rourke and B. J. Sanderson, *Introduction to Piecewise-Linear Topology*
-(1972), Chapter 3 (simplicial collapse and its geometric deformation).
+References:
+* C. P. Rourke and B. J. Sanderson, *Introduction to Piecewise-Linear Topology* (1972),
+  Chapter 3 (simplicial collapse and its geometric deformation).
+* D. Kozlov, *Combinatorial Algebraic Topology*, Springer (2008), §6.4,
+  Definitions 6.12–6.13 and Proposition 6.14, pp. 93–94.
 -/
 
 public noncomputable section
