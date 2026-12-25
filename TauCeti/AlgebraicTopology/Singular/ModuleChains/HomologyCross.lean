@@ -215,8 +215,10 @@ theorem singularHomologyCrossBilinear_singularHomology₀Section_left {A B : Typ
       r • ContinuousMap.singularHomologyMap k q ⟨fun y ↦ (x, y), by fun_prop⟩ b := by
   have h := singularHomologyMap_prodSwap_singularHomologyCrossBilinear k q 0 q (add_zero q) b
     (singularHomology₀Section (ModuleCat.of k k) (X := of A) x r)
+  have hx : (ContinuousMap.prodSwap : C(B × A, A × B)).comp ⟨fun y ↦ (y, x), by fun_prop⟩ =
+      ⟨fun y ↦ (x, y), by fun_prop⟩ := ContinuousMap.ext fun _ ↦ rfl
   rw [mul_zero, pow_zero, one_smul, singularHomologyCrossBilinear_singularHomology₀Section,
-    map_smul, ← ContinuousMap.singularHomologyMap_comp] at h
+    map_smul, ← ContinuousMap.singularHomologyMap_comp, hx] at h
   exact h.symm
 
 /-- **The second projection kills cross products with positive-degree classes.** For
