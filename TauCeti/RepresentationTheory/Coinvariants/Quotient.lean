@@ -18,7 +18,9 @@ representation, which can be larger than the relations within `U`.
 
 More generally, for a surjective intertwining map `f : V → W` the kernel of the composite
 `V → W → W_G` is the kernel of `f` plus the augmentation submodule of `V`
-(`Representation.IntertwiningMap.ker_coinvariantsMk_comp_of_surjective`).
+(`Representation.IntertwiningMap.ker_coinvariantsMk_comp_of_surjective`). In particular a bijective
+intertwining map induces a bijection on coinvariants
+(`Representation.IntertwiningMap.coinvariantsMap_bijective`).
 -/
 
 public section
@@ -40,6 +42,16 @@ theorem ker_coinvariantsMk_comp_of_surjective (f : IntertwiningMap ρ σ)
   rw [sup_comm, ← Submodule.comap_map_eq, f.map_coinvariantsKer_of_surjective hf]
   ext x
   rw [LinearMap.mem_ker, LinearMap.comp_apply, Coinvariants.mk_eq_zero, Submodule.mem_comap]
+
+/-- A bijective intertwining map induces a bijection on coinvariants. -/
+theorem coinvariantsMap_bijective (f : IntertwiningMap ρ σ) (hf : Function.Bijective f) :
+    Function.Bijective (Coinvariants.map ρ σ f) := by
+  have hker : LinearMap.ker f.toLinearMap = ⊥ := LinearMap.ker_eq_bot.2 hf.1
+  refine ⟨LinearMap.ker_eq_bot.1 ?_, fun y ↦ ?_⟩
+  · rw [f.ker_coinvariantsMap_of_surjective hf.2, hker, Submodule.map_bot]
+  · induction y using Coinvariants.induction_on with | _ y => ?_
+    obtain ⟨x, rfl⟩ := hf.2 y
+    exact ⟨Coinvariants.mk ρ x, Coinvariants.map_mk f x⟩
 
 end Representation.IntertwiningMap
 
