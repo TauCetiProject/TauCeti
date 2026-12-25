@@ -9,6 +9,8 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.ImportanceSampling.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Basic
+import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.InformationTheory.KullbackLeibler.Pinsker
 import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.ProductMeasure
@@ -40,7 +42,10 @@ entropy of `r` from the posterior is finite (`TauCeti.klDiv_inv_smul_ne_top`) an
   `elbo p r + KL(r ‖ (p Z)⁻¹ • p) = log p(Z)`.
 
 So the evidence lower bound lies below the log-evidence, with equality exactly when `r` is the
-posterior. The proposal `r` may vanish where `p` does not.
+posterior. The proposal `r` may vanish where `p` does not. By Pinsker's inequality the gap
+`log p(Z) - elbo p r` then controls how far expectations under `r` are from posterior
+expectations: for `f` bounded in norm by `C`, they differ by at most
+`C * √(2 * (log p(Z) - elbo p r))`.
 
 ## Main definitions
 
@@ -53,9 +58,20 @@ posterior. The proposal `r` may vanish where `p` does not.
 
 * `MeasureTheory.Measure.iwElbo_one`: for a probability measure `q`, `L_1` is the evidence lower
   bound of the proposal.
+* `MeasureTheory.Measure.iwElbo_eq_integral_pi`,
+  `MeasureTheory.Measure.iwElbo_add_one_eq_integral_prod`: for a probability measure `q`, `L_k`
+  is an integral against the finite product `qᵏ`, and `L_(n+1)` one against `q ⊗ qⁿ`, which
+  separates one sample from the `n` others; the integrands are integrable when `log (dp/dq)` is
+  (`MeasureTheory.Integrable.log_inv_mul_sum_isWeight`,
+  `MeasureTheory.Integrable.log_inv_mul_add_sum_isWeight`).
 * `MeasureTheory.Measure.elbo_add_toReal_klDiv_eq_log`: the evidence lower bound identity.
 * `MeasureTheory.Measure.elbo_le_log`: the evidence lower bound lies below the log-evidence.
 * `MeasureTheory.Measure.elbo_eq_log_iff`: equality holds exactly at the posterior.
+* `MeasureTheory.Measure.elbo_inv_smul_self`: at the posterior the evidence lower bound is the
+  log-evidence.
+* `MeasureTheory.Measure.norm_integral_sub_integral_inv_smul_le_mul_sqrt_log_sub_elbo`: the gap
+  `log p(Z) - elbo p r` bounds the error of expectations under `r` as approximations of posterior
+  expectations.
 
 ## Implementation notes
 
@@ -152,6 +168,41 @@ theorem iwElbo_one (p q : Measure Z) [IsProbabilityMeasure q] : iwElbo p q 1 = e
     (f := fun z ↦ Real.log (isWeight p q z)) (measurable_isWeight p q).log.aestronglyMeasurable
   simpa [iwElbo_def, elbo_def, isEstimator_one] using h
 
+section FiniteSample
+
+/-! ### The importance-weighted bounds as integrals over finitely many samples
+
+The bound `L_k` reads only the first `k` coordinates of the infinite product, which have the law
+`qᵏ = Measure.pi fun _ : Fin k ↦ q`. So `L_k` is an integral against `qᵏ`, and `L_(n+1)` an
+integral against `q ⊗ qⁿ` that separates one sample from the `n` others, the form in which the
+augmented proposal of importance-weighted variational inference is compared with `L_(n+1)`. -/
+
+/-- **The importance-weighted bound over `k` samples.** For a probability measure `q`, the bound
+`L_k` is the integral of the logarithm of the average of the weights `w = dp/dq` of `k` points
+against the finite product `qᵏ`. -/
+theorem iwElbo_eq_integral_pi (p q : Measure Z) [IsProbabilityMeasure q] (k : ℕ) :
+    iwElbo p q k =
+      ∫ y, Real.log ((k : ℝ)⁻¹ * ∑ i, isWeight p q (y i)) ∂Measure.pi fun _ : Fin k ↦ q := by
+  -- The first `k` coordinates of the infinite product have law `qᵏ`.
+  have hmp := Measure.infinitePi_eq_pi (μ := fun _ : Fin k ↦ q) ▸
+    measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ q) Fin.val_injective
+  rw [iwElbo_def, ← hmp.hasLaw.integral_comp (Measurable.aestronglyMeasurable (by fun_prop))]
+  refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
+  simp only [isEstimator_one, Function.comp_apply,
+    Fin.sum_univ_eq_sum_range (fun i ↦ isWeight p q (ω i))]
+
+/-- **The importance-weighted bound with one sample split off.** For a probability measure `q`,
+the bound `L_(n+1)` is the integral of `log ((n + 1)⁻¹ (w(z) + ∑_i w(z' i)))` against the product
+`q ⊗ qⁿ` of the law of one sample `z` and of `n` others `z'`. -/
+theorem iwElbo_add_one_eq_integral_prod (p q : Measure Z) [IsProbabilityMeasure q] (n : ℕ) :
+    iwElbo p q (n + 1) =
+      ∫ x, Real.log (((n : ℝ) + 1)⁻¹ * (isWeight p q x.1 + ∑ i, isWeight p q (x.2 i)))
+        ∂q.prod (Measure.pi fun _ : Fin n ↦ q) := by
+  rw [iwElbo_eq_integral_pi, integral_pi_succ]
+  simp [Fin.sum_univ_succ, MeasurableEquiv.piFinSuccAbove_symm_apply]
+
+end FiniteSample
+
 section Identity
 
 variable {p r : Measure Z} [IsFiniteMeasure p]
@@ -188,6 +239,41 @@ theorem elbo_eq_log_iff [IsProbabilityMeasure r] (hrp : r ≪ p)
     elbo p r = Real.log (p.real Set.univ) ↔ r = (p Set.univ)⁻¹ • p := by
   rw [← elbo_add_toReal_klDiv_eq_log hrp hlog, left_eq_add, ENNReal.toReal_eq_zero_iff,
     or_iff_left (klDiv_inv_smul_ne_top hrp (log_isWeight_eq_llr p r ▸ hlog)), klDiv_eq_zero_iff]
+
+/-- At the posterior `(p Z)⁻¹ • p` of a finite measure `p`, the evidence lower bound is the
+log-evidence `log p(Z)`, since the log-likelihood ratio of `p` against the posterior is almost
+everywhere the constant `log p(Z)`. For `p = 0` both sides are the junk value `0`. -/
+@[simp]
+theorem elbo_inv_smul_self (p : Measure Z) [IsFiniteMeasure p] :
+    elbo p ((p Set.univ)⁻¹ • p) = Real.log (p.real Set.univ) := by
+  rcases eq_zero_or_neZero p with rfl | _
+  · simp
+  have hconst : llr p ((p Set.univ)⁻¹ • p) =ᵐ[(p Set.univ)⁻¹ • p]
+      fun _ ↦ Real.log (p.real Set.univ) := by
+    refine smul_absolutelyContinuous.ae_le ?_
+    filter_upwards [llr_inv_smul_ae_eq (AbsolutelyContinuous.refl p), llr_self p] with z hz hz'
+    rw [hz, hz', Pi.zero_apply, sub_zero]
+  simp [elbo_eq_integral_llr, integral_congr_ae hconst]
+
+/-- **The gap of the evidence lower bound controls posterior expectations.** For a finite measure
+`p`, a probability measure `r ≪ p` with `log (dp/dr)` integrable under `r`, and a function bounded
+in norm by `C` almost everywhere for `p`, the integrals of the function against `r` and against
+the posterior `(p Z)⁻¹ • p` differ by at most `C * √(2 * (log p(Z) - elbo p r))`. So a
+proposal whose evidence lower bound is close to the log-evidence has expectations close to the
+posterior ones, uniformly over bounded functions. -/
+theorem norm_integral_sub_integral_inv_smul_le_mul_sqrt_log_sub_elbo [IsProbabilityMeasure r]
+    (hrp : r ≪ p) (hlog : Integrable (fun z ↦ Real.log (isWeight p r z)) r) {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : Z → E} {C : ℝ} (hf : AEStronglyMeasurable f p)
+    (hC : ∀ᵐ z ∂p, ‖f z‖ ≤ C) :
+    ‖∫ z, f z ∂r - ∫ z, f z ∂((p Set.univ)⁻¹ • p)‖ ≤
+      C * √(2 * (Real.log (p.real Set.univ) - elbo p r)) := by
+  have : NeZero p := ⟨measure_univ_pos.1 (hrp.pos_mono (measure_univ_pos.2 (NeZero.ne r)))⟩
+  have hKL : klDiv r ((p Set.univ)⁻¹ • p) ≤
+      ENNReal.ofReal (Real.log (p.real Set.univ) - elbo p r) := by
+    rw [← elbo_add_toReal_klDiv_eq_log hrp hlog, add_sub_cancel_left,
+      ENNReal.ofReal_toReal (klDiv_inv_smul_ne_top hrp (log_isWeight_eq_llr p r ▸ hlog))]
+  exact norm_integral_sub_integral_le_mul_sqrt_of_klDiv_le (hf.smul_measure _)
+    (ae_smul_measure hC _) hKL
 
 end Identity
 

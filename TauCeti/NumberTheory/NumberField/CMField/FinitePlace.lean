@@ -8,11 +8,14 @@ module
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import Mathlib.RingTheory.Ideal.Over
+public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Basic
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import Mathlib.RingTheory.DedekindDomain.Factorization
+import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.CMField.Inertia
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
@@ -35,7 +38,11 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   a root of unity, `γ` has the same valuation at `w` and at `conj w`.
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace_eq_smul`: `conj w` is `complexConj E • w`; so a
   set of places disjoint from its conjugate set contains no conjugate of its places
-  (`IsDedekindDomain.HeightOneSpectrum.conjPlace_notMem_of_disjoint`).
+  (`IsDedekindDomain.HeightOneSpectrum.conjPlace_notMem_of_disjoint`);
+  `IsDedekindDomain.HeightOneSpectrum.conjPlace_eq_restrictScalars_smul` is the same with the
+  scalars of `complexConj E` restricted to `ℚ`, and
+  `IsDedekindDomain.HeightOneSpectrum.conjPlace_eq_complexConjugationAt_smul` is the same, for `E`
+  Galois over `ℚ`, with the conjugation `complexConjugationAt ℚ v hv` at any infinite place `v`.
 * `IsDedekindDomain.HeightOneSpectrum.valuation_complexConj`: `|conj x|_w = |x|_{conj w}`, and
   `IsDedekindDomain.HeightOneSpectrum.valuation_complexConj_of_conjPlace_eq`: conjugation preserves
   the valuation of a place fixed by conjugation.
@@ -64,6 +71,8 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   `S ∪ conj S` of a set of places with its conjugates
   (`IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_union_image`) are stable under
   `conjPlace`.
+* `IsDedekindDomain.HeightOneSpectrum.iUnion_pair_conjPlace`: `S ∪ conjPlace ⁻¹' S` is the union
+  of the pairs `{v, conj v}` for `v ∈ S`.
 * `Set.Finite.union_preimage_conjPlace`: if `S` is finite, then `S ∪ conjPlace ⁻¹' S` is finite.
 * `IsDedekindDomain.HeightOneSpectrum.asIdeal_conjPlace`: the prime ideal of `conj w` is
   `complexConj E • w.asIdeal`.
@@ -209,6 +218,13 @@ theorem preimage_conjPlace_union_image (S : Set (HeightOneSpectrum (𝓞 E))) :
   rw [Set.preimage_union, hinv.injective.preimage_image, hinv.image_eq_preimage_symm,
     Set.union_comm]
 
+/-- The places of `S` together with their conjugates, as a union of pairs `{v, conj v}`. -/
+theorem iUnion_pair_conjPlace (S : Set (HeightOneSpectrum (𝓞 E))) :
+    (⋃ v : S, ({v.val, v.val.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))) =
+      S ∪ conjPlace ⁻¹' S := by
+  rw [Set.iUnion_insert_eq_range_union_iUnion, Set.iUnion_singleton_eq_range, Subtype.range_val,
+    ← Set.image_eq_range, (Function.Involutive.image_eq_preimage_symm conjPlace_conjPlace)]
+
 /-- The finite places containing a natural number `n`, such as the places above a rational prime,
 are stable under `conjPlace`. -/
 theorem preimage_conjPlace_setOf_natCast_mem (n : ℕ) :
@@ -233,6 +249,20 @@ theorem asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
 /-- The conjugate of a finite place is its image under the action of `complexConj E`. -/
 theorem conjPlace_eq_smul (w : HeightOneSpectrum (𝓞 E)) : w.conjPlace = complexConj E • w :=
   HeightOneSpectrum.ext (by rw [asIdeal_conjPlace, asIdeal_smul])
+
+/-- `conj w` is `complexConj E`, with its scalars restricted to `ℚ`, acting on `w`. -/
+theorem conjPlace_eq_restrictScalars_smul (w : HeightOneSpectrum (𝓞 E)) :
+    w.conjPlace = (complexConj E).restrictScalars ℚ • w :=
+  HeightOneSpectrum.ext (by
+    rw [asIdeal_conjPlace, asIdeal_smul, AlgEquiv.restrictScalars_smul_ideal])
+
+/-- If `E` is Galois over `ℚ`, then `conj w` is the image of `w` under the complex conjugation
+attached to any infinite place `v` of `E`. -/
+theorem conjPlace_eq_complexConjugationAt_smul [IsGalois ℚ E] (w : HeightOneSpectrum (𝓞 E))
+    (v : InfinitePlace E) (hv : v.IsRamified ℚ) :
+    w.conjPlace = TauCeti.NumberField.complexConjugationAt ℚ v hv • w := by
+  rw [TauCeti.NumberField.complexConjugationAt_eq_restrictScalars_complexConj,
+    conjPlace_eq_restrictScalars_smul]
 
 /-- If a set `Q` of finite places is disjoint from its image under `complexConj E`, the conjugate
 of a place of `Q` is not in `Q`. -/
@@ -393,6 +423,27 @@ theorem valuation_conjPlace_eq_of_isOfFinOrder {γ : E}
     div_eq_one_iff_eq ((Valuation.ne_zero_iff _).mpr hγ)] at h'
   rw [← h']
   simpa [w.conjPlace_conjPlace] using (w.conjPlace.valuation_conjPlace γ).symm
+
+/-- Complex conjugation of finite places commutes with every automorphism `σ` of `E`:
+`conj (σ • w) = σ • conj w`, since `σ` commutes with complex conjugation. -/
+@[simp]
+theorem conjPlace_smul {R : Type*} [CommSemiring R] [Algebra R E] (σ : E ≃ₐ[R] E)
+    (w : HeightOneSpectrum (𝓞 E)) : (σ • w).conjPlace = σ • w.conjPlace := by
+  refine HeightOneSpectrum.ext ?_
+  rw [asIdeal_conjPlace, asIdeal_smul, asIdeal_smul, asIdeal_conjPlace, Ideal.pointwise_smul_def,
+    Ideal.pointwise_smul_def, Ideal.pointwise_smul_def, Ideal.pointwise_smul_def, Ideal.map_map,
+    Ideal.map_map]
+  congr 1
+  refine RingHom.ext fun y ↦ RingOfIntegers.ext ?_
+  simp only [RingHom.comp_apply, MulSemiringAction.toRingHom_apply,
+    RingOfIntegers.coe_eq_algebraMap, NumberField.algebraMap_smul_eq_apply]
+  exact (map_complexConj (σ : E →+* E) _).symm
+
+/-- If `w` is split, so is `σ • w`, for every automorphism `σ` of `E`. -/
+theorem conjPlace_smul_ne {R : Type*} [CommSemiring R] [Algebra R E] (σ : E ≃ₐ[R] E)
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) : (σ • w).conjPlace ≠ σ • w := by
+  rw [conjPlace_smul]
+  exact fun h ↦ hw (smul_left_cancel σ h)
 
 section Extension
 

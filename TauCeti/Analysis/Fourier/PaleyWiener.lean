@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.LaplaceTransform.Truncated
+import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryGrowth
 
 /-!
 # Paley–Wiener functions
@@ -29,6 +30,9 @@ extension of `φ` by zero, and in the complex plane it is entire of exponential 
   `TauCeti.norm_paleyWienerFunction_le_sqrt`: `|F(z)| ≤ √(2t) ‖φ‖₂ e^{t |Im z|}`.
 * `TauCeti.paleyWienerFunction_ofReal_eq_fourier`: on `ℝ`, `F(x) = 𝓕(φ 1_{(-t, t]})(-x / 2π)`
   for Mathlib's Fourier transform `𝓕 g(w) = ∫ e^{-2πivw} g(v) dv`.
+* `TauCeti.fourierInv_eq_paleyWienerFunction`: conversely, the inverse Fourier transform of a
+  spectrum `G` vanishing almost everywhere where `t < 2π |ξ|` is, on `ℝ`, the Paley–Wiener
+  function of the density `s ↦ (2π)⁻¹ G(s / 2π)`.
 * `TauCeti.integral_paleyWienerFunction_mul_conj`: Parseval's identity
   `∫_ℝ F(x) conj(G(x)) dx = 2π ∫_{-t}^{t} φ(s) conj(ψ(s)) ds` for the Paley–Wiener functions `F`,
   `G` of `φ`, `ψ`; in particular `TauCeti.integral_norm_paleyWienerFunction_sq`:
@@ -131,16 +135,6 @@ theorem paleyWienerFunction_congr_ae_restrict {φ ψ : ℝ → ℂ} (ht : 0 ≤ 
 
 /-! ### Growth -/
 
-/-- `|e^{isz}| ≤ e^{t |Im z|}` for `|s| ≤ t`. -/
-theorem norm_cexp_I_mul_le {s : ℝ} (hs : |s| ≤ t) (z : ℂ) :
-    ‖cexp (I * s * z)‖ ≤ Real.exp (t * |z.im|) := by
-  rw [norm_exp, Real.exp_le_exp]
-  have : (I * s * z).re = -(s * z.im) := by simp [mul_comm]
-  rw [this]
-  calc -(s * z.im) ≤ |s * z.im| := neg_le_abs _
-    _ = |s| * |z.im| := abs_mul _ _
-    _ ≤ t * |z.im| := mul_le_mul_of_nonneg_right hs (abs_nonneg _)
-
 /-- **Exponential type.** `|F(z)| ≤ (∫_{-t}^{t} |φ|) e^{t |Im z|}`. -/
 theorem norm_paleyWienerFunction_le (ht : 0 ≤ t) (φ : ℝ → ℂ) (z : ℂ) :
     ‖paleyWienerFunction t φ z‖ ≤ (∫ s in -t..t, ‖φ s‖) * Real.exp (t * |z.im|) := by
@@ -197,6 +191,46 @@ theorem paleyWienerFunction_ofReal_eq_fourier (ht : 0 ≤ t) (φ : ℝ → ℂ) 
     push_cast
     field_simp
   · simp [indicator_of_notMem hv]
+
+/-- On the real line, the inverse Fourier transform `𝓕⁻ G(x) = ∫ e^{2πiξx} G(ξ) dξ` of a spectrum
+vanishing almost everywhere where `t < 2π |ξ|` is the Paley–Wiener function of the rescaled
+spectrum `s ↦ (2π)⁻¹ G(s / 2π)`. No integrability of `G` is assumed: the two sides are integrals
+of the same function after the substitution `s = 2πξ`, so they are integrable or not together. -/
+theorem fourierInv_eq_paleyWienerFunction {G : ℝ → ℂ}
+    (hG : ∀ᵐ ξ ∂volume, t < 2 * π * |ξ| → G ξ = 0) (x : ℝ) :
+    𝓕⁻ G x = paleyWienerFunction t (fun s ↦ ((2 * π)⁻¹ : ℝ) • G ((2 * π)⁻¹ * s)) x := by
+  have hc : (2 * π : ℝ) ≠ 0 := Real.two_pi_pos.ne'
+  let h : ℝ → ℂ := fun ξ ↦ G ξ * cexp (I * ↑(2 * π * ξ) * x)
+  have hpw : paleyWienerFunction t (fun s ↦ ((2 * π)⁻¹ : ℝ) • G ((2 * π)⁻¹ * s)) x =
+      ∫ ξ in (2 * π)⁻¹ * -t..(2 * π)⁻¹ * t, h ξ := by
+    rw [paleyWienerFunction_def, ← intervalIntegral.smul_integral_comp_mul_left,
+      ← intervalIntegral.integral_smul]
+    congr 1 with s
+    simp only [h, mul_inv_cancel_left₀ hc, smul_mul_assoc]
+  have hinv : 𝓕⁻ G x = ∫ ξ, h ξ := by
+    rw [Real.fourierInv_eq']
+    congr 1 with ξ
+    simp only [h, Real.inner_apply, smul_eq_mul, mul_comm (G ξ)]
+    congr 2
+    push_cast
+    ring
+  rw [hpw, hinv]
+  rcases lt_or_ge t 0 with ht | ht
+  · -- For `t < 0` the spectrum vanishes almost everywhere, and so do both integrands.
+    have h0 : ∀ᵐ ξ ∂volume, h ξ = 0 := by
+      filter_upwards [hG] with ξ hξ
+      simp [h, hξ (ht.trans_le (by positivity))]
+    rw [integral_eq_zero_of_ae h0, intervalIntegral.integral_zero_ae
+      (h0.mono fun ξ hξ _ ↦ hξ)]
+  · rw [intervalIntegral.integral_of_le (mul_le_mul_of_nonneg_left (neg_le_self ht)
+      (by positivity))]
+    refine (setIntegral_eq_integral_of_ae_compl_eq_zero ?_).symm
+    filter_upwards [hG, Measure.ae_ne volume ((2 * π)⁻¹ * -t)] with ξ hξ hne hmem
+    have hlt : t < 2 * π * |ξ| := by
+      rw [← inv_mul_lt_iff₀ Real.two_pi_pos, lt_abs]
+      by_contra! hle
+      exact hmem ⟨lt_of_le_of_ne (by linarith) (Ne.symm hne), hle.1⟩
+    simp [h, hξ hlt]
 
 /-- **Parseval's identity for Paley–Wiener functions.** For densities `φ, ψ ∈ L²(-t, t)`,
 `∫_ℝ F(x) conj(G(x)) dx = 2π ∫_{-t}^{t} φ(s) conj(ψ(s)) ds`, where `F` and `G` are the

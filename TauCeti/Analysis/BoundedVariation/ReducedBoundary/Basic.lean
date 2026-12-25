@@ -70,7 +70,12 @@ proves their basic properties.
   `ν_s` tend to the unit vector `ν_s x`, and for unit vectors `‖a - ν‖² = 2 (1 - ⟪a, ν⟫)`.
 * The reduced boundary and the outer normal only depend on `s` almost everywhere on `Ω`
   (`TauCeti.reducedBoundary_congr_ae`, `TauCeti.outerNormal_congr_ae`); in particular
-  `∂*(s ∩ Ω) = ∂*s` (`TauCeti.reducedBoundary_inter_opens`). When `μ` is an additive
+  `∂*(s ∩ Ω) = ∂*s` (`TauCeti.reducedBoundary_inter_opens`). For `s` of locally finite
+  perimeter in `Ω` and an open `Ω' ⊆ Ω`, the reduced boundary in `Ω'` is the trace on `Ω'` of the
+  reduced boundary in `Ω`, with the same outer normal (`TauCeti.reducedBoundary_eq_inter_of_le`,
+  `TauCeti.outerNormal_eq_of_le`). Hence two such sets that agree almost everywhere on `Ω'` have
+  the same reduced boundary and outer normal on `Ω'` (`TauCeti.reducedBoundary_inter_congr_ae`,
+  `TauCeti.outerNormal_congr_ae_of_le`); this lets one cut a set by balls. When `μ` is an additive
   Haar measure, the complement has the same reduced boundary with the opposite normal
   (`TauCeti.reducedBoundary_compl`, `TauCeti.outerNormal_compl`), and the whole space has empty
   reduced boundary (`TauCeti.reducedBoundary_univ`). The empty set has empty reduced boundary
@@ -513,6 +518,75 @@ theorem outerNormal_congr_ae (h : s =ᵐ[μ.restrict Ω] t) :
     outerNormal μ Ω s = outerNormal μ Ω t := by
   ext x
   simp only [outerNormal, setAverage_polarDensity_congr_ae h]
+
+/-- On an open `Ω' ⊆ Ω` and for `s` of locally finite perimeter in `Ω`, the averages defining the
+reduced boundary and the outer normal at `x ∈ Ω'` are eventually the same in `Ω'` and in `Ω`. -/
+private theorem eventuallyEq_setAverage_polarDensity_of_le {Ω' : Opens E}
+    (hloc : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω μ)
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (s.indicator 1) ≠ ∞)
+    (h : Ω' ≤ Ω) (hx : x ∈ Ω') :
+    (fun r => ⨍ y in ((↑) : Ω' → E) ⁻¹' closedBall x r,
+      polarDensity μ Ω' (s.indicator 1) y ∂variationMeasure μ Ω' (s.indicator 1)) =ᶠ[𝓝[>] 0]
+    fun r => ⨍ y in ((↑) : Ω → E) ⁻¹' closedBall x r,
+      polarDensity μ Ω (s.indicator 1) y ∂variationMeasure μ Ω (s.indicator 1) := by
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 Ω'.isOpen x hx
+  filter_upwards [Ioo_mem_nhdsGT hε] with r hr
+  exact setAverage_polarDensity_of_le hloc hfin h ((closedBall_subset_ball hr.2).trans hball)
+
+/-- **Locality of the reduced boundary in the domain.** If `s` has locally finite perimeter in
+`Ω`, its reduced boundary in an open `Ω' ⊆ Ω` is its reduced boundary in `Ω` intersected with
+`Ω'`. -/
+theorem reducedBoundary_eq_inter_of_le {Ω' : Opens E}
+    (hloc : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω μ)
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (s.indicator 1) ≠ ∞)
+    (h : Ω' ≤ Ω) :
+    reducedBoundary μ Ω' s = reducedBoundary μ Ω s ∩ Ω' := by
+  ext x
+  refine ⟨fun ⟨hx, ν, hν, hlim⟩ => ⟨⟨h hx, ν, hν, ?_⟩, hx⟩,
+    fun ⟨⟨_, ν, hν, hlim⟩, hx⟩ => ⟨hx, ν, hν, ?_⟩⟩
+  · exact (tendsto_congr' (eventuallyEq_setAverage_polarDensity_of_le hloc hfin h hx)).1 hlim
+  · exact (tendsto_congr' (eventuallyEq_setAverage_polarDensity_of_le hloc hfin h hx)).2 hlim
+
+/-- **Locality of the outer normal in the domain.** If `s` has locally finite perimeter in `Ω`,
+its outer normals in `Ω` and in an open `Ω' ⊆ Ω` agree at every point of `Ω'`. -/
+theorem outerNormal_eq_of_le {Ω' : Opens E}
+    (hloc : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω μ)
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (s.indicator 1) ≠ ∞)
+    (h : Ω' ≤ Ω) (hx : x ∈ Ω') :
+    outerNormal μ Ω' s x = outerNormal μ Ω s x := by
+  rw [outerNormal, outerNormal, limUnder, limUnder,
+    Filter.map_congr (eventuallyEq_setAverage_polarDensity_of_le hloc hfin h hx)]
+
+/-- If `s` and `t` have locally finite perimeter in `Ω` and agree almost everywhere on an open
+`Ω' ⊆ Ω`, their reduced boundaries in `Ω` agree on `Ω'`. -/
+theorem reducedBoundary_inter_congr_ae {Ω' : Opens E}
+    (hsloc : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω μ)
+    (hsfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (s.indicator 1) ≠ ∞)
+    (htloc : LocallyIntegrableOn (t.indicator (1 : E → ℝ)) Ω μ)
+    (htfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (t.indicator 1) ≠ ∞)
+    (h : Ω' ≤ Ω) (hst : s =ᵐ[μ.restrict Ω'] t) :
+    reducedBoundary μ Ω s ∩ Ω' = reducedBoundary μ Ω t ∩ Ω' := by
+  rw [← reducedBoundary_eq_inter_of_le hsloc hsfin h,
+    ← reducedBoundary_eq_inter_of_le htloc htfin h, reducedBoundary_congr_ae hst]
+
+/-- If `s` and `t` have locally finite perimeter in `Ω` and agree almost everywhere on an open
+`Ω' ⊆ Ω`, their outer normals in `Ω` agree at every point of `Ω'`. -/
+theorem outerNormal_congr_ae_of_le {Ω' : Opens E}
+    (hsloc : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω μ)
+    (hsfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (s.indicator 1) ≠ ∞)
+    (htloc : LocallyIntegrableOn (t.indicator (1 : E → ℝ)) Ω μ)
+    (htfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (t.indicator 1) ≠ ∞)
+    (h : Ω' ≤ Ω) (hst : s =ᵐ[μ.restrict Ω'] t) (hx : x ∈ Ω') :
+    outerNormal μ Ω s x = outerNormal μ Ω t x := by
+  rw [← outerNormal_eq_of_le hsloc hsfin h hx, ← outerNormal_eq_of_le htloc htfin h hx,
+    outerNormal_congr_ae hst]
 
 /-- Against an additive Haar measure, the averages defining the reduced boundary of `sᶜ` are
 opposite to those of `s`. -/

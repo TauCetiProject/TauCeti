@@ -95,6 +95,8 @@ for a `C¹` function, and needs no integrability of the function itself.
   `x`.
 * `MeasureTheory.eLpNorm_comp_add_right`, `MeasureTheory.eLpNorm_comp_sub_right`: translation
   invariance of the `Lᵖ` seminorm.
+* `MeasureTheory.eLpNorm_comp_add_right_restrict_preimage`: translation invariance of the `Lᵖ`
+  seminorm on a set.
 * `MeasureTheory.Measure.eLpNorm_translateLp`: translation of an `Lᵖ` class preserves its
   `Lᵠ` seminorm for every exponent `q`.
 * `MeasureTheory.eLpNorm_comp_add_sub_le_two_mul`: a translation increment is at most twice the
@@ -554,6 +556,18 @@ theorem eLpNorm_comp_add_right {E ε : Type*} [AddGroup E] [MeasurableSpace E] [
     eLpNorm (fun x ↦ f (x + h)) p mu = eLpNorm f p mu := by
   have hmap := (measurableEmbedding_addRight h).eLpNorm_map_measure (g := f) (p := p) (μ := mu)
   rw [(measurePreserving_add_right mu h).map_eq] at hmap
+  exact hmap.symm
+
+/-- For a right-invariant measure, translation preserves the `Lᵖ` seminorm on a set: the seminorm
+of `f (· + h)` on the preimage of `t` is that of `f` on `t`. -/
+theorem eLpNorm_comp_add_right_restrict_preimage {E ε : Type*} [AddGroup E] [MeasurableSpace E]
+    [MeasurableAdd E] {mu : Measure E} [mu.IsAddRightInvariant] [TopologicalSpace ε]
+    [ContinuousENorm ε] {p : ℝ≥0∞} (f : E → ε) (h : E) (t : Set E) :
+    eLpNorm (fun x ↦ f (x + h)) p (mu.restrict ((· + h) ⁻¹' t)) = eLpNorm f p (mu.restrict t) := by
+  have hmap := (measurableEmbedding_addRight h).eLpNorm_map_measure (g := f) (p := p)
+    (μ := mu.restrict ((· + h) ⁻¹' t))
+  rw [((measurePreserving_add_right mu h).restrict_preimage_emb
+    (measurableEmbedding_addRight h) t).map_eq] at hmap
   exact hmap.symm
 
 /-- The `Lᵖ` seminorm is invariant under translation for a right-invariant measure:

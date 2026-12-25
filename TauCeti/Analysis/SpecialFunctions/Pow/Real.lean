@@ -518,6 +518,17 @@ theorem rpow_mul_mul_rpow_neg_mul_le_one {b : ℝ} (hb : 1 ≤ b) {s : ℝ} (hs 
   refine rpow_le_one_of_one_le_of_nonpos hb ?_
   nlinarith
 
+/-- Real powers of an absolute value are multiplicative: `|x * y| ^ z = |x| ^ z * |y| ^ z`. -/
+theorem abs_mul_rpow (x y z : ℝ) : |x * y| ^ z = |x| ^ z * |y| ^ z := by
+  rw [abs_mul, mul_rpow (abs_nonneg x) (abs_nonneg y)]
+
+/-- Scaling by `c ^ (1 / α)` multiplies `|t| ^ α` by `c`: for `c > 0` and `α ≠ 0`,
+`c * |t / c ^ (1 / α)| ^ α = |t| ^ α`. -/
+theorem mul_abs_div_rpow_inv_rpow {c α : ℝ} (hc : 0 < c) (hα : α ≠ 0) (t : ℝ) :
+    c * |t / c ^ α⁻¹| ^ α = |t| ^ α := by
+  rw [abs_div, abs_of_pos (rpow_pos_of_pos hc _), div_rpow (abs_nonneg t) (by positivity),
+    rpow_inv_rpow hc.le hα, mul_div_cancel₀ _ hc.ne']
+
 /-- For `0 < b`, the dyadic weights `b ^ (-s x)` and `b ^ (s x)` cancel. -/
 theorem rpow_neg_mul_mul_rpow_mul {b : ℝ} (hb : 0 < b) (s x : ℝ) :
     b ^ (-s * x) * b ^ (s * x) = 1 := by

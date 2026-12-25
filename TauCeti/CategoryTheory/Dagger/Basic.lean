@@ -172,6 +172,19 @@ def daggerAddEquiv (X Y : C) : (X ⟶ Y) ≃+ (Y ⟶ X) where
     dagger (∑ i ∈ s, f i) = ∑ i ∈ s, dagger (f i) :=
   map_sum (daggerAddEquiv X Y) f s
 
+/-- For arrows pairwise orthogonal on a finite set, composing their sum with its dagger cancels
+all cross terms. -/
+theorem sum_comp_dagger_sum_of_pairwise {ι : Type*} {s : Finset ι} {g : ι → (X ⟶ Y)}
+    (h : (s : Set ι).Pairwise fun i j ↦ g i ≫ dagger (g j) = 0) :
+    (∑ i ∈ s, g i) ≫ dagger (∑ i ∈ s, g i) = ∑ i ∈ s, g i ≫ dagger (g i) := by
+  classical
+  rw [dagger_sum, Preadditive.sum_comp]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [Preadditive.comp_sum, Finset.sum_eq_single i]
+  · intro j hj hij
+    exact h hi hj (Ne.symm hij)
+  · simp [hi]
+
 end Preadditive
 
 /-- Conjugate-scalar compatibility for a dagger on a native linear category.
