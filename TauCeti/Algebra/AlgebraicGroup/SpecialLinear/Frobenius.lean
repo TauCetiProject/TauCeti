@@ -18,8 +18,9 @@ import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
 Let `R` be a commutative ring of prime characteristic `p`. The Frobenius endomorphism of the group
 scheme `SLₙ` over `R` raises every matrix entry to its `p`-th power. On the coordinate Hopf algebra
 it is the `R`-linear bialgebra endomorphism with `x_{ij} ↦ x_{ij}ᵖ`. It is the base change of the
-`p`-power map on the coordinate Hopf algebra over `ZMod p`, and it is not the `p`-power map of
-`O(SLₙ)` over `R`, since that map is not `R`-linear.
+`p`-power map on the coordinate Hopf algebra over `ZMod p`. For `R = ZMod p` it is the `p`-power map
+of `O(SLₙ)`. In general it is not, since the `p`-power map of `O(SLₙ)` is `R`-linear only if
+`r ^ p = r` for all `r` in `R`.
 
 ## Main definitions
 

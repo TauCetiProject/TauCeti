@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
 import TauCeti.Algebra.Coalgebra.Comodule.Fixed.BaseChange
+import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Flat
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Intertwiner
 

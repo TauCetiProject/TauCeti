@@ -20,7 +20,7 @@ normalizer of the diagonal torus. The equations `(x₀₀ x₀₁)^{2^a} = 0` an
 describe its preimage `H_a` under the `a`-th power of the Frobenius endomorphism.
 
 The irreducible representations of `H_a` have the highest weights `0, 1, 2, …`, each once, as for
-`SL₂`. So they do not distinguish `H_a` from `SL₂`. The invariants of the tensor powers of `V` do:
+`SL₂`. So the highest weights do not distinguish `H_a` from `SL₂`. The invariants of the tensor powers of `V` do:
 for `n = 6 * 2 ^ a - 2`, the group scheme `H_a` is the stabilizer of a vector of `V^{⊗ n}`, and so
 it has more invariants in `V^{⊗ n}` than `SL₂`. For `a = 0` the vector is
 `e₀ ⊗ e₀ ⊗ e₁ ⊗ e₁ + e₁ ⊗ e₁ ⊗ e₀ ⊗ e₀`. The vector for `a + 1` comes from the vector for `a` by
@@ -45,9 +45,9 @@ torus.
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, proof of
   Theorem VI.11.1 and Lemma VI.11.2, where representations of highest weight identify `SL₂`.
 * S. Doty and A. Henke, *Decomposition of tensor products of modular irreducibles for SL₂*, §1 and
-  §5, for the indecomposable tilting modules of `SL₂`. The highest weight `n = 6 * 2 ^ a - 2` is the
-  one for which the tilting module has the extra invariants. The proof here gives the invariant
-  vector directly.
+  §5, for the indecomposable tilting modules of `SL₂`. The one of highest weight `n = 6 * 2 ^ a - 2`
+  has invariants under `H_a` but none under `SL₂`. The proof here gives the invariant vector
+  directly.
 -/
 
 public section
