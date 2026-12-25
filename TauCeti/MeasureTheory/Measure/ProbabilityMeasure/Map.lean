@@ -52,6 +52,9 @@ weak convergence (`MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_map_sqrt
 
 `MeasureTheory.Measure.toProbabilityMeasure_map_map`: the image under `g` of the law of an almost
 everywhere measurable `f`, as a probability measure, is the law of `g ∘ f`.
+
+`MeasureTheory.ProbabilityMeasure.map_id`: the image of a probability measure under the identity is
+itself.
 -/
 
 public section
@@ -70,6 +73,12 @@ theorem toProbabilityMeasure_map_map {Ω X Y : Type*} [MeasurableSpace Ω] [Meas
 end MeasureTheory.Measure
 
 namespace MeasureTheory.ProbabilityMeasure
+
+/-- The image of a probability measure under the identity is itself. This is `Measure.map_id` for
+bundled probability measures. -/
+@[simp]
+theorem map_id {Ω : Type*} [MeasurableSpace Ω] (μ : ProbabilityMeasure Ω) : μ.map id = μ :=
+  toMeasure_injective <| by rw [toMeasure_map, Measure.map_id]
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
   [TopologicalSpace X] [OpensMeasurableSpace X]
@@ -127,8 +136,7 @@ theorem tendsto_map_mul_iff {ι : Type*} (ν : ι → ProbabilityMeasure ℝ) {l
   have hcont := continuous_map_of_continuous_uncurry
     (f := fun c x : ℝ ↦ c * x) (by fun_prop)
   have hid : μ.map (fun x ↦ x) = μ := by
-    apply toMeasure_injective
-    simp [toMeasure_map]
+    simpa only [Function.id_def] using μ.map_id
   constructor
   · intro h
     have hi : Tendsto (fun i ↦ (c i)⁻¹) l (𝓝 1) := by
