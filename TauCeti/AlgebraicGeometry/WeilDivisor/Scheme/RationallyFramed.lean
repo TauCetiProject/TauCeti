@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.FunctionField
 public import TauCeti.FieldTheory.FunctionField.Idele.Basic
 
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.ValuativeCriterion
 
@@ -164,36 +164,13 @@ namespace RationallyFramedLineBundle
 
 variable {X : Scheme.{u}} [IsIntegral X]
 
-private lemma genericStalkToFunctionField_frame_injective (L : RationallyFramedLineBundle X) :
-    Function.Injective L.frame.genericStalkToFunctionField := by
-  intro s t h
-  obtain ⟨U, hU, s, rfl⟩ := L.obj.presheaf.exists_germ_eq s
-  obtain ⟨V, hV, t, rfl⟩ := L.obj.presheaf.exists_germ_eq t
-  have hUV : genericPoint X ∈ U ⊓ V := ⟨hU, hV⟩
-  have : Nonempty (U ⊓ V : X.Opens) := ⟨⟨_, hUV⟩⟩
-  rw [← L.obj.presheaf.germ_res_apply (homOfLE inf_le_left) _ hUV s,
-    ← L.obj.presheaf.germ_res_apply (homOfLE inf_le_right) _ hUV t] at h ⊢
-  rw [Scheme.Modules.Hom.genericStalkToFunctionField_germ,
-    Scheme.Modules.Hom.genericStalkToFunctionField_germ] at h
-  have hmono : Mono L.frame := L.of.obj.property
-  have : Mono L.frame.val := @Functor.map_mono _ _ _ _ (SheafOfModules.forget _) _ _ _ L.frame hmono
-  have hst := PresheafOfModules.injective_of_mono L.frame.val (op (U ⊓ V))
-    ((Scheme.rationalFunctionsEquiv (U ⊓ V)).injective h)
-  exact congrArg (L.obj.presheaf.germ (U ⊓ V) (genericPoint X) hUV) hst
-
 /-- The generic-stalk trivialization determined by a rational frame. -/
 def genericFrame (L : RationallyFramedLineBundle X) :
-    L.obj.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] X.functionField := by
-  let f := L.frame.genericStalkToFunctionField
-  have hf := genericStalkToFunctionField_frame_injective L
-  have e := (Scheme.Modules.nonempty_linearEquiv_stalk_of_isInvertible L.obj
-    (genericPoint X)).some
-  have hne : f ≠ 0 := by
-    intro h
-    have : e 1 = e 0 := hf (by simp [f, h])
-    exact one_ne_zero (e.injective this)
-  exact LinearEquiv.ofBijective f ⟨hf,
-    surjective_of_ne_zero_of_finrank_eq_one (Module.finrank_self _) hne⟩
+    L.obj.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] X.functionField :=
+  let e := (Scheme.Modules.nonempty_linearEquiv_stalk_of_isInvertible L.obj (genericPoint X)).some
+  haveI := Module.Finite.equiv e
+  L.frame.genericStalkToFunctionField.linearEquivOfInjective
+    (Scheme.Modules.Hom.genericStalkToFunctionField_injective_of_mono L.frame) e.finrank_eq.symm
 
 /-- The generic frame is the generic-stalk map of the frame. -/
 @[simp]
@@ -232,7 +209,7 @@ The body is exposed to identify its underlying module with the supplied module. 
 def ofGenericFrame (M : X.Modules) [SheafOfModules.isInvertible X M]
     (τ : M.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] X.functionField) :
     RationallyFramedLineBundle X :=
-  ⟨⟨MonoOver.mk (Scheme.Modules.rationalFunctionsHomOfGenericFrame M τ), ‹_›⟩⟩
+  ⟨⟨MonoOver.mk (Scheme.Modules.rationalFunctionsHomOfGenericStalkMap M τ.toLinearMap), ‹_›⟩⟩
 
 @[simp]
 lemma ofGenericFrame_obj (M : X.Modules) [SheafOfModules.isInvertible X M]
@@ -243,7 +220,8 @@ lemma ofGenericFrame_obj (M : X.Modules) [SheafOfModules.isInvertible X M]
 @[simp]
 lemma ofGenericFrame_frame (M : X.Modules) [SheafOfModules.isInvertible X M]
     (τ : M.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] X.functionField) :
-    (ofGenericFrame M τ).frame = Scheme.Modules.rationalFunctionsHomOfGenericFrame M τ :=
+    (ofGenericFrame M τ).frame =
+      Scheme.Modules.rationalFunctionsHomOfGenericStalkMap M τ.toLinearMap :=
   (rfl)
 
 /-- Passing from a generic-stalk trivialization to a mono frame and back recovers it. -/
@@ -253,7 +231,16 @@ theorem genericFrame_ofGenericFrame (M : X.Modules) [SheafOfModules.isInvertible
     (ofGenericFrame M τ).genericFrame = τ :=
   LinearEquiv.toLinearMap_injective
     ((toLinearMap_genericFrame _).trans
-      (Scheme.Modules.genericStalkToFunctionField_rationalFunctionsHomOfGenericFrame M τ))
+      (Scheme.Modules.genericStalkToFunctionField_rationalFunctionsHomOfGenericStalkMap M _))
+
+/-- The frame induced by the generic frame of a rationally framed line bundle is its frame. The
+general form, for any morphism to `𝒦_X`, is the simp lemma
+`Scheme.Modules.rationalFunctionsHomOfGenericStalkMap_genericStalkToFunctionField`. -/
+theorem rationalFunctionsHomOfGenericStalkMap_genericFrame (L : RationallyFramedLineBundle X) :
+    Scheme.Modules.rationalFunctionsHomOfGenericStalkMap L.obj L.genericFrame.toLinearMap =
+      L.frame := by
+  rw [toLinearMap_genericFrame,
+    Scheme.Modules.rationalFunctionsHomOfGenericStalkMap_genericStalkToFunctionField]
 
 /-- Passing from a mono frame to its generic-stalk trivialization and back recovers the framed
 bundle. -/
@@ -264,14 +251,12 @@ theorem ofGenericFrame_genericFrame (L : RationallyFramedLineBundle X) :
   apply ObjectProperty.FullSubcategory.ext
   apply ObjectProperty.FullSubcategory.ext
   refine CostructuredArrow.obj_ext
-    (Over.mk (Scheme.Modules.rationalFunctionsHomOfGenericFrame L.obj L.genericFrame))
-    L.of.obj.obj rfl ?_
+    (Over.mk (Scheme.Modules.rationalFunctionsHomOfGenericStalkMap L.obj
+      L.genericFrame.toLinearMap)) L.of.obj.obj rfl ?_
   -- The exposed constructor has the same module, so the remaining equation is of frames.
-  change 𝟙 L.obj ≫ L.frame = Scheme.Modules.rationalFunctionsHomOfGenericFrame L.obj L.genericFrame
-  rw [Category.id_comp]
-  apply Scheme.Modules.Hom.genericStalkToFunctionField_injective
-  rw [Scheme.Modules.genericStalkToFunctionField_rationalFunctionsHomOfGenericFrame,
-    toLinearMap_genericFrame]
+  change 𝟙 L.obj ≫ L.frame =
+    Scheme.Modules.rationalFunctionsHomOfGenericStalkMap L.obj L.genericFrame.toLinearMap
+  rw [Category.id_comp, rationalFunctionsHomOfGenericStalkMap_genericFrame]
 
 end RationallyFramedLineBundle
 
@@ -436,6 +421,7 @@ def ofIdele (a : IdeleGroup k X.functionField) : RationallyFramedLineBundle X :=
 
 /-- The rationally framed line bundle of an idele is the framed sheaf of minus its divisor:
 `ofIdele` has divisor `-E(a)`, transported to `X`. -/
+@[simp]
 theorem equivFunctionFieldDivisor_divisor_ofIdele [X.IsSeparated]
     (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
     (a : IdeleGroup k X.functionField) :
@@ -470,6 +456,7 @@ theorem nonempty_iso_ofIdele_iff (a b : IdeleGroup k X.functionField) :
 codimension-one local rings are discrete valuation rings and whose `H¹(X, 𝒪_X)` is
 finite-dimensional, the rationally framed line bundle of an idele `a` has Euler-characteristic
 degree `-Σ_P ord_P(a_P) [κ(P) : k]`, minus the degree of the divisor of `a`. -/
+@[simp]
 theorem eulerDegree_toInvertibleSheaf_ofIdele
     [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1)]
     (a : IdeleGroup k X.functionField) :

@@ -25,8 +25,10 @@ line bundle is read off.
 * `Scheme.Modules.rationalFunction_smul` and `Scheme.Modules.rationalFunction_map` describe its
   compatibility with scalar multiplication and restriction.
 * `Scheme.Modules.rationalTrivializationHom` is the resulting morphism to the rational-function
-  sheaf, and `Scheme.Modules.rationalFunctionsEquiv_rationalTrivializationHom_app` computes it on
-  every nonempty open subset.
+  sheaf, induced (`Scheme.Modules.rationalFunctionsHomOfGenericStalkMap`) by the generic-stalk map
+  of `Scheme.Modules.rationalFunction`, and
+  `Scheme.Modules.rationalFunctionsEquiv_rationalTrivializationHom_app` computes it on every
+  nonempty open subset.
 * `Scheme.Modules.rationalFunction_injective` and `Scheme.Modules.mono_rationalTrivializationHom`
   show that, for a line bundle on an integral scheme, this morphism is injective on sections and
   hence a monomorphism.
@@ -113,51 +115,55 @@ theorem rationalFunction_map (M : X.Modules) {U V T : X.Opens}
   rw [rationalFunction_apply, rationalFunction_apply, hM, hj, trivializationCoordinate_map]
   exact X.presheaf.germ_res_apply j (genericPoint X) (Scheme.genericPoint_mem _) _
 
-private def rationalApp (M : X.Modules) {U : X.Opens}
+private def rationalStalkSection (M : X.Modules) {U : X.Opens}
     (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U)
-    (hU : Dense (U : Set X)) (V : X.Opens) [Nonempty V] :
-    M.val.obj (op V) ⟶ (Scheme.rationalFunctions X).val.obj (op V) :=
-  ModuleCat.ofHom
-    { toFun := fun s ↦ (Scheme.rationalFunctionsEquiv V).symm (rationalFunction M e hU V s)
-      map_add' := fun s t ↦ by
-        calc
-          _ = (Scheme.rationalFunctionsEquiv V).symm
-              (rationalFunction M e hU V s + rationalFunction M e hU V t) :=
-            congrArg _ (map_add (rationalFunction M e hU V) s t)
-          _ = _ := map_add _ _ _
-      map_smul' := fun r s ↦ by
-        have hs := rationalFunction_smul M e hU V (id r : Γ(X, V)) (id s : Γ(M, V))
-        calc
-          _ = (Scheme.rationalFunctionsEquiv V).symm
-              (X.germToFunctionField V (id r : Γ(X, V)) * rationalFunction M e hU V s) :=
-            congrArg _ hs
-          _ = (Scheme.rationalFunctionsEquiv V).symm
-              ((id r : Γ(X, V)) • rationalFunction M e hU V s) := by
-            rw [Algebra.smul_def, RingHom.algebraMap_toAlgebra]
-          _ = _ := _root_.map_smul _ _ _ }
+    (hU : Dense (U : Set X)) (V : X.Opens) (hV : genericPoint X ∈ V) :
+    Γ(M, V) →+ X.functionField :=
+  have : Nonempty V := ⟨⟨_, hV⟩⟩
+  rationalFunction M e hU V
 
-private lemma rationalApp_naturality (M : X.Modules) {U V T : X.Opens}
+private lemma rationalStalkSection_res (M : X.Modules) {U : X.Opens}
     (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U)
-    (hU : Dense (U : Set X)) (i : V ⟶ T) [Nonempty V] [Nonempty T]
+    (hU : Dense (U : Set X)) {V T : X.Opens} (i : V ⟶ T) (hV : genericPoint X ∈ V)
     (s : Γ(M, T)) :
-    rationalApp M e hU V (M.presheaf.map i.op s) =
-      (Scheme.rationalFunctions X).presheaf.map i.op (rationalApp M e hU T s) := by
-  apply (Scheme.rationalFunctionsEquiv V).injective
-  calc
-    _ = rationalFunction M e hU V (M.presheaf.map i.op s) :=
-      (Scheme.rationalFunctionsEquiv V).apply_symm_apply _
-    _ = rationalFunction M e hU T s := rationalFunction_map M e hU i s
-    _ = Scheme.rationalFunctionsEquiv T (rationalApp M e hU T s) :=
-      ((Scheme.rationalFunctionsEquiv T).apply_symm_apply _).symm
-    _ = _ := (Scheme.rationalFunctionsEquiv_map i (rationalApp M e hU T s)).symm
+    rationalStalkSection M e hU V hV (M.presheaf.map i.op s) =
+      rationalStalkSection M e hU T (i.le hV) s := by
+  have : Nonempty V := ⟨⟨_, hV⟩⟩
+  have : Nonempty T := ⟨⟨_, i.le hV⟩⟩
+  exact rationalFunction_map M e hU i s
+
+private lemma rationalStalkSection_smul (M : X.Modules) {U : X.Opens}
+    (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U)
+    (hU : Dense (U : Set X)) (V : X.Opens) (hV : genericPoint X ∈ V) (r : Γ(X, V))
+    (s : Γ(M, V)) :
+    rationalStalkSection M e hU V hV (r • s) =
+      X.presheaf.germ V (genericPoint X) hV r • rationalStalkSection M e hU V hV s := by
+  have : Nonempty V := ⟨⟨_, hV⟩⟩
+  exact rationalFunction_smul M e hU V r s
+
+/-- The generic-stalk map of a rational trivialization: the germ of a section goes to its
+rational function. -/
+private def rationalStalkMap (M : X.Modules) {U : X.Opens}
+    (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U)
+    (hU : Dense (U : Set X)) :
+    M.presheaf.stalk (genericPoint X) →ₗ[X.functionField] X.functionField :=
+  M.val.stalkLiftCommRing (S := X.presheaf) (genericPoint X) (rationalStalkSection M e hU)
+    (rationalStalkSection_res M e hU) (rationalStalkSection_smul M e hU)
+
+private lemma rationalStalkMap_germ (M : X.Modules) {U : X.Opens}
+    (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U)
+    (hU : Dense (U : Set X)) (V : X.Opens) [Nonempty V] (s : Γ(M, V)) :
+    rationalStalkMap M e hU (M.presheaf.germ V (genericPoint X) (Scheme.genericPoint_mem V) s) =
+      rationalFunction M e hU V s :=
+  M.val.stalkLiftCommRing_germ (S := X.presheaf) (genericPoint X) (rationalStalkSection M e hU)
+    (rationalStalkSection_res M e hU) (rationalStalkSection_smul M e hU) V _ s
 
 /-- The morphism from a sheaf of modules to the rational-function sheaf determined by a free
 rank-one trivialization on a dense open subset. -/
 def rationalTrivializationHom (M : X.Modules) {U : X.Opens}
     (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U)
     (hU : Dense (U : Set X)) : M ⟶ Scheme.rationalFunctions X :=
-  Scheme.rationalFunctionsHom M (rationalApp M e hU)
-    (fun i s ↦ rationalApp_naturality M e hU i s)
+  rationalFunctionsHomOfGenericStalkMap M (rationalStalkMap M e hU)
 
 /-- On a nonempty open subset, `rationalTrivializationHom` is the rational function obtained by
 restricting to the chosen dense open and reading the section in the chosen basis. -/
@@ -169,8 +175,8 @@ theorem rationalFunctionsEquiv_rationalTrivializationHom_app (M : X.Modules)
     Scheme.rationalFunctionsEquiv V
         (Scheme.Modules.Hom.app (rationalTrivializationHom M e hU) V s) =
       rationalFunction M e hU V s := by
-  rw [rationalTrivializationHom, Scheme.rationalFunctionsHom_app]
-  exact (Scheme.rationalFunctionsEquiv V).apply_symm_apply _
+  rw [rationalTrivializationHom, rationalFunctionsEquiv_rationalFunctionsHomOfGenericStalkMap_app,
+    rationalStalkMap_germ]
 
 /-- On an integral scheme, the rational function of a local section of a line bundle determines
 the section: a line bundle embeds into the rational functions through any rational
@@ -197,17 +203,24 @@ theorem rationalFunction_eq_zero_iff [IsIntegral X] (M : X.Modules)
     rationalFunction M e hU V s = 0 ↔ s = 0 :=
   (injective_iff_map_eq_zero' _).mp (rationalFunction_injective M e hU V) s
 
+private lemma rationalStalkMap_injective [IsIntegral X] (M : X.Modules)
+    [SheafOfModules.isInvertible X M] {U : X.Opens}
+    (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U)
+    (hU : Dense (U : Set X)) : Function.Injective (rationalStalkMap M e hU) := by
+  refine (injective_iff_map_eq_zero _).mpr fun m hm ↦ ?_
+  obtain ⟨V, hV, s, rfl⟩ := M.presheaf.exists_germ_eq m
+  have : Nonempty V := ⟨⟨_, hV⟩⟩
+  rw [rationalStalkMap_germ, rationalFunction_eq_zero_iff] at hm
+  rw [hm, map_zero]
+
 /-- On an integral scheme, the morphism from a line bundle to the rational functions determined
 by a rational trivialization is injective on sections over every open subset. -/
 theorem rationalTrivializationHom_app_injective [IsIntegral X] (M : X.Modules)
     [SheafOfModules.isInvertible X M] {U : X.Opens}
     (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U)
     (hU : Dense (U : Set X)) (V : X.Opens) :
-    Function.Injective (Scheme.Modules.Hom.app (rationalTrivializationHom M e hU) V) := by
-  apply Scheme.rationalFunctionsHom_app_injective
-  intro V _ s t h
-  apply rationalFunction_injective M e hU V
-  exact (Scheme.rationalFunctionsEquiv V).symm.injective h
+    Function.Injective (Scheme.Modules.Hom.app (rationalTrivializationHom M e hU) V) :=
+  rationalFunctionsHomOfGenericStalkMap_app_injective M (rationalStalkMap_injective M e hU) V
 
 /-- On an integral scheme, a line bundle is a subsheaf of the sheaf of rational functions: the
 morphism determined by any rational trivialization is a monomorphism. -/
@@ -215,9 +228,7 @@ instance mono_rationalTrivializationHom [IsIntegral X] (M : X.Modules)
     [SheafOfModules.isInvertible X M] {U : X.Opens}
     (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U)
     (hU : Dense (U : Set X)) : Mono (rationalTrivializationHom M e hU) :=
-  (SheafOfModules.forget _).mono_of_mono_map
-    (PresheafOfModules.mono_of_injective fun V ↦
-      rationalTrivializationHom_app_injective M e hU V.unop)
+  mono_rationalFunctionsHomOfGenericStalkMap M (rationalStalkMap_injective M e hU)
 
 /-- On an open subset `W` of a rank-one trivializing open subset `V`, the image of the
 rational-trivialization morphism consists exactly of the regular-function multiples of the image

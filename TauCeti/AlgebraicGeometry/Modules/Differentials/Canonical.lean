@@ -79,22 +79,23 @@ private lemma differentialCoordinateEquiv_symm_apply (f : X.functionField) :
   simp [kaehlerBasisOfSeparating_apply]
 
 private def differentialCoordinateHom : X.relativeDifferentials k ⟶ Scheme.rationalFunctions X :=
-  Scheme.Modules.rationalFunctionsHomOfGenericFrame (X.relativeDifferentials k)
-    ((relativeDifferentialsGenericStalkEquiv k).trans (differentialCoordinateEquiv ht))
+  Scheme.Modules.rationalFunctionsHomOfGenericStalkMap (X.relativeDifferentials k)
+    ((relativeDifferentialsGenericStalkEquiv k).trans (differentialCoordinateEquiv ht)).toLinearMap
 
 private lemma differentialCoordinateHom_app (U : X.Opens) [Nonempty U]
     (s : Γ(X.relativeDifferentials k, U)) :
     Scheme.rationalFunctionsEquiv U ((differentialCoordinateHom ht).app U s) =
       differentialCoordinateEquiv ht (rationalDifferential k U s) := by
   rw [differentialCoordinateHom,
-    Scheme.Modules.rationalFunctionsEquiv_rationalFunctionsHomOfGenericFrame_app,
-    rationalDifferential_apply, LinearEquiv.trans_apply]
+    Scheme.Modules.rationalFunctionsEquiv_rationalFunctionsHomOfGenericStalkMap_app,
+    LinearEquiv.coe_toLinearMap, rationalDifferential_apply, LinearEquiv.trans_apply]
 
 private lemma differentialCoordinateHom_app_injective (U : X.Opens)
     [SheafOfModules.isInvertible X (X.relativeDifferentials k)] :
     Function.Injective ((differentialCoordinateHom ht).app U) := by
   rw [differentialCoordinateHom]
-  exact Scheme.Modules.rationalFunctionsHomOfGenericFrame_app_injective _ _ U
+  exact Scheme.Modules.rationalFunctionsHomOfGenericStalkMap_app_injective _
+    (LinearEquiv.injective _) U
 
 section Comparison
 
