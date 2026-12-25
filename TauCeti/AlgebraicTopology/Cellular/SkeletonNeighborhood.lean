@@ -133,7 +133,10 @@ def skeletonOpenNeighborhoodHomotopyEquiv (n : ℕ) :
     (Homeomorph.Set.preimageVal
       (skeletonOpenNeighborhood_subset_skeletonLT_succ C n)).symm.toHomotopyEquiv
 
-/-- The forward map of `TauCeti.skeletonOpenNeighborhoodHomotopyEquiv` is the inclusion. -/
+/-- The forward map of `TauCeti.skeletonOpenNeighborhoodHomotopyEquiv` is the inclusion. Not
+`@[simp]`: its left side is not in simp normal form, since `simp` rewrites the coercion of
+`skeletonObj` to a type inside it (`SetLike.coe_sort_coe`), as in
+`TauCeti.coe_skeletonObjIsoOfRangeEq_hom_apply`. -/
 lemma skeletonOpenNeighborhoodHomotopyEquiv_apply_coe (n : ℕ) (x : skeletonObj C n) :
     ((skeletonOpenNeighborhoodHomotopyEquiv C n x).val : X) = x.val := by
   simp only [skeletonOpenNeighborhoodHomotopyEquiv, ContinuousMap.HomotopyEquiv.trans_apply,
@@ -147,7 +150,8 @@ lemma skeletonOpenNeighborhoodHomotopyEquiv_apply_coe (n : ℕ) (x : skeletonObj
   exact (congrArg Subtype.val h).trans (skeletonPairToOpenNeighborhood_snd_apply C n x)
 
 /-- The inverse map of `TauCeti.skeletonOpenNeighborhoodHomotopyEquiv` is the radial deformation
-endpoint `TauCeti.skeletonNeighborhoodEndpoint`. -/
+endpoint `TauCeti.skeletonNeighborhoodEndpoint`. Not `@[simp]`, for the same reason as
+`TauCeti.skeletonOpenNeighborhoodHomotopyEquiv_apply_coe`. -/
 lemma skeletonOpenNeighborhoodHomotopyEquiv_symm_apply_coe (n : ℕ)
     (y : (Subtype.val ⁻¹' skeletonOpenNeighborhood C n : Set (skeletonObj C (n + 1)))) :
     ((skeletonOpenNeighborhoodHomotopyEquiv C n).symm y : X) =

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.CWComplex.Classical.Subcomplex
 public import Mathlib.Topology.Homotopy.Contractible
@@ -18,9 +19,11 @@ import Mathlib.Topology.Category.TopCat.Limits.Products
 import TauCeti.AlgebraicTopology.Cellular.SkeletonNeighborhood
 import TauCeti.AlgebraicTopology.Sphere.Equator
 import TauCeti.AlgebraicTopology.Sphere.Puncture
+import TauCeti.Analysis.Normed.Group.BallSphere
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Annulus
 import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
+import TauCeti.CategoryTheory.NatTrans
 import TauCeti.Topology.Category.TopPair.Excisive
 import TauCeti.Topology.Constructions.SumProd
 import TauCeti.Topology.CWComplex.Classical.OpenCells
@@ -43,7 +46,9 @@ space whenever it is an isomorphism on two subsets whose interiors cover the spa
 intersection (`TopPair.HomologyPretheory.Hom.isIso_hom_app_of_interior_union_interior_eq_univ`).
 If in addition `f` is an isomorphism on a point in every degree, then `f` is an isomorphism on:
 
-* every finite-dimensional Euclidean or normed sphere
+* every universe-lifted unit Euclidean sphere
+  (`TopPair.HomologyPretheory.Hom.isIso_hom_app_euclideanSphere`) and the unit sphere
+  `sphere (0 : E) 1` of every finite-dimensional real normed space `E`
   (`TopPair.HomologyPretheory.Hom.isIso_hom_app_sphere`), by induction on dimension using the
   open cover by the complements of two antipodal poles;
 * every skeleton of a Hausdorff relative CW complex on whose base `f` is an isomorphism
@@ -185,13 +190,6 @@ section Axioms
 variable {C : Type*} [Category* C] [HasZeroMorphisms C]
   {ι : Type*} {c : ComplexShape ι} {H K : HomologyPretheory.{u} C c}
 
-omit [HasZeroMorphisms C] in
-private lemma isIso_app_iff_of_isIso_map {D : Type*} [Category* D] {F G : D ⥤ C}
-    (α : F ⟶ G) {X Y : D} (g : X ⟶ Y) [IsIso (F.map g)] [IsIso (G.map g)] :
-    IsIso (α.app X) ↔ IsIso (α.app Y) :=
-  (MorphismProperty.isomorphisms C).arrow_mk_iso_iff
-    (Arrow.isoMk (asIso (F.map g)) (asIso (G.map g)) (α.naturality g))
-
 /-- A morphism of homotopy-invariant homology pretheories is an isomorphism on the source of a
 homotopy equivalence exactly when it is an isomorphism on the target. -/
 lemma Hom.isIso_hom_app_iff_of_homotopyEquiv [H.IsHomotopyInvariant] [K.IsHomotopyInvariant]
@@ -199,7 +197,7 @@ lemma Hom.isIso_hom_app_iff_of_homotopyEquiv [H.IsHomotopyInvariant] [K.IsHomoto
     IsIso ((f.hom i).app X) ↔ IsIso ((f.hom i).app Y) :=
   have := H.isIso_H_map_of_homotopyEquiv e i
   have := K.isIso_H_map_of_homotopyEquiv e i
-  isIso_app_iff_of_isIso_map (f.hom i) (TopCat.ofHom e.toFun)
+  NatTrans.isIso_app_iff_of_isIso_map (f.hom i) (TopCat.ofHom e.toFun)
 
 /-- A morphism of homotopy-invariant homology pretheories that is an isomorphism on a point is an
 isomorphism on every contractible space. -/
@@ -218,7 +216,7 @@ lemma Hom.isIso_homₚ_app_iff_of_isExcisive [H.HasExcisionIso] [K.HasExcisionIs
     IsIso ((f.homₚ i).app V) ↔ IsIso ((f.homₚ i).app X) :=
   have := H.isIso_of_isExcisive g i
   have := K.isIso_of_isExcisive g i
-  isIso_app_iff_of_isIso_map (f.homₚ i) g
+  NatTrans.isIso_app_iff_of_isIso_map (f.homₚ i) g
 
 /-- A morphism of additive homology pretheories that is an isomorphism on every summand of a
 small coproduct of spaces is an isomorphism on the coproduct. -/
@@ -282,73 +280,72 @@ variable {C : Type*} [Category* C] [Abelian C]
   {H K : HomologyPretheory.{u} C c}
   [H.IsExtraordinaryEilenbergSteenrod] [K.IsExtraordinaryEilenbergSteenrod]
 
-private theorem isIso_hom_app_euclideanSphere (hprev : ∀ i, ∃ j, c.Rel j i) (f : H ⟶ K)
+private lemma isIso_hom_app_of_homotopyEquiv_sphere (f : H ⟶ K)
+    {X : TopCat.{u}} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {n : ℕ}
+    (hdim : Module.finrank ℝ E = Module.finrank ℝ (EuclideanSpace ℝ (Fin n)))
+    (e : ContinuousMap.HomotopyEquiv X (sphere (0 : E) 1)) (i : ι)
+    (hs : IsIso ((f.hom i).app
+      (TopCat.of (ULift.{u} (sphere (0 : EuclideanSpace ℝ (Fin n)) 1))))) :
+    IsIso ((f.hom i).app X) :=
+  (f.isIso_hom_app_iff_of_homotopyEquiv
+    (e.trans ((TauCeti.sphereHomeomorphOfFinrankEq hdim).trans
+      (Homeomorph.ulift : ULift.{u} _ ≃ₜ _).symm).toHomotopyEquiv) i).2 hs
+
+/-- If every degree has a predecessor in `c`, a morphism of extraordinary homology pretheories
+that is an isomorphism on a point in every degree is an isomorphism on every universe-lifted
+unit Euclidean sphere `ULift.{u} (sphere (0 : EuclideanSpace ℝ (Fin n)) 1)`. -/
+theorem Hom.isIso_hom_app_euclideanSphere (hprev : ∀ i, ∃ j, c.Rel j i) (f : H ⟶ K)
     (hpt : ∀ i, IsIso ((f.hom i).app (TopCat.of PUnit.{u + 1}))) :
     ∀ (n : ℕ) (i : ι),
       IsIso ((f.hom i).app (TopCat.of (ULift.{u} (sphere (0 : EuclideanSpace ℝ (Fin n)) 1))))
-  | 0, i =>
-    have : IsEmpty (ULift.{u} (sphere (0 : EuclideanSpace ℝ (Fin 0)) 1)) :=
-      ⟨fun ⟨⟨x, hx⟩⟩ ↦ by
-        rw [mem_sphere_zero_iff_norm, Subsingleton.elim x 0, norm_zero] at hx; norm_num at hx⟩
-    f.isIso_hom_app_of_isEmpty _ i
+  | 0, i => f.isIso_hom_app_of_isEmpty _ i
   | n + 1, i => by
     let S := sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1
     let X : TopCat.{u} := TopCat.of (ULift.{u} S)
     let p : S := ⟨EuclideanSpace.single 0 1, by
       rw [mem_sphere_zero_iff_norm, PiLp.norm_single, norm_one]⟩
-    let U : Set X := {x | x.down ∈ ({p}ᶜ : Set S)}
-    let V : Set X := {x | x.down ∈ ({-p}ᶜ : Set S)}
+    let U : Set X := ULift.down ⁻¹' ({p}ᶜ : Set S)
+    let V : Set X := ULift.down ⁻¹' ({-p}ᶜ : Set S)
     have hU : IsOpen U := isOpen_compl_singleton.preimage continuous_uliftDown
     have hV : IsOpen V := isOpen_compl_singleton.preimage continuous_uliftDown
     have hUV : U ∪ V = Set.univ := by
-      ext x
-      simp only [Set.mem_union, Set.mem_univ, iff_true, U, V, Set.mem_ofPred_eq,
-        Set.mem_compl_iff, Set.mem_singleton_iff]
-      by_cases hx : x.down = p
-      · exact Or.inr (hx ▸ ne_neg_of_mem_unit_sphere ℝ p)
-      · exact Or.inl hx
+      have := HasUniqueDiv.of_isTorsionFree ℝ (EuclideanSpace ℝ (Fin (n + 1)))
+      rw [← Set.preimage_union,
+        TauCeti.compl_singleton_union_compl_singleton_neg one_ne_zero p, Set.preimage_univ]
     have hfPole (q : S) (k : ι) :
-        IsIso ((f.hom k).app (TopCat.of ({x : ULift.{u} S | x.down ∈ ({q}ᶜ : Set S)} : Set X))) :=
+        IsIso ((f.hom k).app (TopCat.of (ULift.down ⁻¹' ({q}ᶜ : Set S) : Set X))) :=
       have := TauCeti.contractibleSpace_sphere_compl_singleton q
       have := (Homeomorph.ulift.subtype
-        (p := fun x : ULift.{u} S ↦ x.down ∈ ({q}ᶜ : Set S))
+        (p := (· ∈ (ULift.down ⁻¹' ({q}ᶜ : Set S) : Set X)))
         (q := (· ∈ ({q}ᶜ : Set S))) fun _ ↦ Iff.rfl).contractibleSpace
       Hom.isIso_hom_app_of_contractibleSpace f k (hpt k)
     have hfUV (k : ι) : IsIso ((f.hom k).app (TopCat.of (U ∩ V : Set X))) := by
+      have : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) = n + 1) :=
+        ⟨finrank_euclideanSpace_fin⟩
       have hdim : Module.finrank ℝ (ℝ ∙ (p : EuclideanSpace ℝ (Fin (n + 1))))ᗮ =
-          Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) := by
-        have hadd := Submodule.finrank_add_finrank_orthogonal
-          (ℝ ∙ (p : EuclideanSpace ℝ (Fin (n + 1))))
-        have hspan := finrank_span_singleton (K := ℝ) (ne_zero_of_mem_unit_sphere p)
-        simp only [finrank_euclideanSpace_fin] at hadd ⊢; omega
+          Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) :=
+        (Submodule.finrank_orthogonal_span_singleton
+          (ne_zero_of_mem_unit_sphere p)).trans finrank_euclideanSpace_fin.symm
       let e := (Homeomorph.ulift.subtype
         (p := fun x : ULift.{u} S ↦ x.down ∈ ({p}ᶜ ∩ {-p}ᶜ : Set S))
-        (q := (· ∈ ({p}ᶜ ∩ {-p}ᶜ : Set S))) fun _ ↦ Iff.rfl).toHomotopyEquiv.trans <|
-        (TauCeti.equatorHomotopyEquiv p).trans <|
-          ((TauCeti.sphereHomeomorphOfFinrankEq hdim).trans
-            (Homeomorph.ulift : ULift.{u} _ ≃ₜ _).symm).toHomotopyEquiv
-      exact (f.isIso_hom_app_iff_of_homotopyEquiv e k).2
-        (isIso_hom_app_euclideanSphere hprev f hpt n k)
+        (q := (· ∈ ({p}ᶜ ∩ {-p}ᶜ : Set S))) fun _ ↦ Iff.rfl).toHomotopyEquiv.trans
+        (TauCeti.equatorHomotopyEquiv p)
+      exact isIso_hom_app_of_homotopyEquiv_sphere f hdim e k
+        (f.isIso_hom_app_euclideanSphere hprev hpt n k)
     exact f.isIso_hom_app_of_interior_union_interior_eq_univ hprev
       (by rw [hU.interior_eq, hV.interior_eq]; exact hUV) (hfPole p) (hfPole (-p)) hfUV i
 
 /-- If every degree has a predecessor in `c`, a morphism of extraordinary homology pretheories that
-is an isomorphism on a point in every degree is an isomorphism on every finite-dimensional real
-normed sphere. -/
+is an isomorphism on a point in every degree is an isomorphism on the unit sphere `sphere (0 : E) 1`
+of every finite-dimensional real normed space `E`. -/
 theorem Hom.isIso_hom_app_sphere (hprev : ∀ i, ∃ j, c.Rel j i) (f : H ⟶ K)
     (hpt : ∀ i, IsIso ((f.hom i).app (TopCat.of PUnit.{u + 1})))
     {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] (i : ι) :
-    IsIso ((f.hom i).app (TopCat.of (sphere (0 : E) 1))) := by
-  have hdim : Module.finrank ℝ E =
-      Module.finrank ℝ (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) := by
-    simp
-  let e : ContinuousMap.HomotopyEquiv
-      (TopCat.of (sphere (0 : E) 1))
-      (TopCat.of (ULift.{u} (sphere (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) 1))) :=
-    ((TauCeti.sphereHomeomorphOfFinrankEq hdim).trans
-      (Homeomorph.ulift : ULift.{u} _ ≃ₜ _).symm).toHomotopyEquiv
-  exact (f.isIso_hom_app_iff_of_homotopyEquiv e i).2
-    (isIso_hom_app_euclideanSphere hprev f hpt (Module.finrank ℝ E) i)
+    IsIso ((f.hom i).app (TopCat.of (sphere (0 : E) 1))) :=
+  isIso_hom_app_of_homotopyEquiv_sphere f (by simp)
+    (ContinuousMap.HomotopyEquiv.refl (sphere (0 : E) 1)) i
+    (f.isIso_hom_app_euclideanSphere hprev hpt (Module.finrank ℝ E) i)
 
 end Spheres
 
@@ -364,18 +361,11 @@ variable {C : Type*} [Category* C] [Abelian C]
 private theorem isIso_hom_app_uliftOpenAnnulus (hprev : ∀ i, ∃ j, c.Rel j i) (f : H ⟶ K)
     (hpt : ∀ i, IsIso ((f.hom i).app (TopCat.of PUnit.{u + 1}))) (n : ℕ) (i : ι) :
     IsIso ((f.hom i).app (TopCat.of
-      (ULift.{u} {y : Fin n → ℝ | ‖y‖ ∈ Set.Ioo (2⁻¹ : ℝ) 1}))) := by
-  have hdim : Module.finrank ℝ (Fin n → ℝ) =
-      Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) := by simp
-  let eA : ContinuousMap.HomotopyEquiv
-      (TopCat.of (ULift.{u} {y : Fin n → ℝ | ‖y‖ ∈ Set.Ioo (2⁻¹ : ℝ) 1}))
-      (TopCat.of (ULift.{u} (sphere (0 : EuclideanSpace ℝ (Fin n)) 1))) :=
-    (Homeomorph.ulift : ULift.{u} _ ≃ₜ _).toHomotopyEquiv.trans <|
-      (TauCeti.openAnnulusHomotopyEquiv (Fin n → ℝ) (by norm_num) (by norm_num)).trans <|
-        ((TauCeti.sphereHomeomorphOfFinrankEq hdim).trans
-          (Homeomorph.ulift : ULift.{u} _ ≃ₜ _).symm).toHomotopyEquiv
-  exact (f.isIso_hom_app_iff_of_homotopyEquiv eA i).2
-    (isIso_hom_app_euclideanSphere hprev f hpt n i)
+      (ULift.{u} {y : Fin n → ℝ | ‖y‖ ∈ Set.Ioo (2⁻¹ : ℝ) 1}))) :=
+  let eA := (Homeomorph.ulift : ULift.{u} _ ≃ₜ _).toHomotopyEquiv.trans
+    (TauCeti.openAnnulusHomotopyEquiv (Fin n → ℝ) (by norm_num) (by norm_num))
+  isIso_hom_app_of_homotopyEquiv_sphere f (by simp) eA i
+    (f.isIso_hom_app_euclideanSphere hprev hpt n i)
 
 /-- If every degree has a predecessor in `c`, a morphism of extraordinary homology pretheories that
 is an isomorphism on a point and on the base `D` of a Hausdorff relative CW complex `S` in every

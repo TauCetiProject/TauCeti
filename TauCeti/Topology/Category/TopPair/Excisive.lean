@@ -12,7 +12,7 @@ public import TauCeti.Topology.Category.TopPair
 
 A morphism `g : (V, C) ⟶ (X, B)` in `TopPair` is excisive (`TopPair.IsExcisive`) when it is an
 embedding, `g(C) = g(V) ∩ B`, and `closure (g(V)ᶜ) ⊆ interior B`. This file supplies the
-embedding criterion (`TopPair.isExcisive_of_isEmbedding`) and its instance for preimage
+embedding criterion (`TopPair.isExcisive_of_isEmbedding`) and its special case for preimage
 restrictions (`TopPair.isExcisive_restrictPreimagePairMap`): for `π : X → Y`, `Z : Set X`, and
 `S : Set Y` such that the interiors of `π ⁻¹' S` and `Z` cover `X`, the inclusion
 `TopCat.restrictPreimagePairMap π Z S : (π ⁻¹' S, π ⁻¹' S ∩ Z) ⟶ (X, Z)` is excisive.

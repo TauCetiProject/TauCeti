@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.NatIso
 
+import Mathlib.CategoryTheory.MorphismProperty.Basic
+
 /-!
 # Extending natural transformations along object presentations
 
@@ -15,6 +17,9 @@ natural transformations specified on the family extend to a single transformatio
 if their components are natural for morphisms between objects from different stages.
 When each such morphism lifts to a common stage, ordinary naturality there verifies
 this condition. In particular, this extends compatible component maps in stage recovery.
+
+It also provides `CategoryTheory.NatTrans.isIso_app_iff_of_isIso_map`, transferring isomorphism
+of natural transformation components along a morphism inverted by both functors.
 -/
 
 public noncomputable section
@@ -105,3 +110,16 @@ def extendOfObjectPresentations {P Q : C ⥤ A} (u : ∀ i, D i ⥤ C)
   exact Category.comp_id _
 
 end TauCeti
+
+namespace CategoryTheory.NatTrans
+
+/-- If `F` and `G` both send `g : X ⟶ Y` to an isomorphism, then a natural transformation
+`α : F ⟶ G` has an isomorphism component at `X` if and only if it has an isomorphism component
+at `Y`. -/
+lemma isIso_app_iff_of_isIso_map {C D : Type*} [Category* C] [Category* D]
+    {F G : C ⥤ D} (α : F ⟶ G) {X Y : C} (g : X ⟶ Y) [IsIso (F.map g)] [IsIso (G.map g)] :
+    IsIso (α.app X) ↔ IsIso (α.app Y) :=
+  (MorphismProperty.isomorphisms D).arrow_mk_iso_iff
+    (Arrow.isoMk (asIso (F.map g)) (asIso (G.map g)) (α.naturality g))
+
+end CategoryTheory.NatTrans
