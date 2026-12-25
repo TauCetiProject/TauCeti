@@ -165,13 +165,13 @@ part of dimension `2g`, in every degree of the bundle: when `H¹_A(B; ad P)` is 
 `dim H¹_A(B; ad P) = 2g + dim H¹_A(𝔰𝔲(n), P)`. The second summand consists of the classes which fix
 the determinant connection to first order. -/
 theorem finrank_adCohomologyOne_unitaryGroup_eq_two_mul_genus_add
-    (o : Manifold.Orientation 𝓘(ℝ, EB) B (Fin 2)) (hn : finrank ℝ EB = 2)
+    (o : Manifold.Orientation 𝓘(ℝ, EB) B (Fin 2))
     (hA : IsConnectionForm A) [FiniteDimensional ℝ (adCohomologyOne hβ hA)] :
     haveI := FiniteCWType.of_isManifold B 𝓘(ℝ, EB)
     finrank ℝ (adCohomologyOne hβ hA) =
       2 * RiemannSurface.genus B + finrank ℝ (adDerivedCohomologyOne hβ hA) := by
   rw [finrank_adCohomologyOne_unitaryGroup hβ hA,
-    o.finrank_deRhamCohomology_one_eq_two_mul_genus hn]
+    o.finrank_deRhamCohomology_one_eq_two_mul_genus (o.card_eq.symm.trans (Fintype.card_fin 2))]
 
 end Surface
 

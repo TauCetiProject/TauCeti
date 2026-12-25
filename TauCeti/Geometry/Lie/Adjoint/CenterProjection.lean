@@ -175,6 +175,12 @@ def centerSubmodule : Submodule ℝ E :=
   (center ℝ (GroupLieAlgebra I G)).toSubmodule
 
 omit [CompactSpace G] in
+variable (I G) in
+theorem centerSubmodule_def :
+    centerSubmodule I G = (center ℝ (GroupLieAlgebra I G)).toSubmodule :=
+  (rfl)
+
+omit [CompactSpace G] in
 @[simp]
 theorem mem_centerSubmodule {X : E} :
     X ∈ centerSubmodule I G ↔ (X : GroupLieAlgebra I G) ∈ center ℝ (GroupLieAlgebra I G) :=

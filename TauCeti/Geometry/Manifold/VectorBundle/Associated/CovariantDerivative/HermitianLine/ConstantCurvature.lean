@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.HermitianLine.Unitary
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 
 /-!
 # The value of a constant central curvature is fixed by the degree
@@ -14,7 +13,8 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 Let `P → B` be a smooth principal `G`-bundle, let `φ` be a real two-form on the base, such as a
 volume form of a surface, and let `ξ` be a vector of the Lie algebra. A connection form `A` on `P`
 has the constant curvature `ξ` with respect to `φ` when `F_A = π^* φ ⊗ ξ`; the connections with
-`ξ = 0` are the flat ones. This file computes which `ξ` are compatible with the topology of `P`.
+`ξ = 0` are the flat ones. This file gives the constraint that the topology of `P` puts on `ξ`:
+it assumes such a connection and deduces the weights of `ξ`, without constructing one.
 
 * For every continuous character `χ : G → U(1)`, with real weight `χ_* ξ = Im (ι_* (dχ ξ))`, and
   every smooth map `g` from a closed oriented surface `N`, rank-one Chern–Weil gives
@@ -25,8 +25,8 @@ has the constant curvature `ξ` with respect to `φ` when `F_A = π^* φ ⊗ ξ`
   `ξ = i t · 1`. Then `n t ∫_N g^* φ = -2π d`, where `d = ⟨e(det P), g_*[N]⟩` is the degree of the
   determinant line
   (`card_mul_mul_integralTopForm_eq_neg_two_pi_mul_eulerClass_unitary`, in the same namespace). So
-  over a closed oriented surface `B` with volume form `φ` there is one compatible constant central
-  curvature level, `t = -2π d / (n ∫_B φ)`
+  over a closed oriented surface `B` with volume form `φ` the only possible constant central
+  curvature level is `t = -2π d / (n ∫_B φ)`
   (`eq_neg_two_pi_mul_eulerClass_div_of_gaugeCurvature_eq_unitary`, in the same namespace), and it
   is nonzero for a bundle of nonzero degree.
 
@@ -100,11 +100,9 @@ theorem groupLieAlgebraWeight_mul_integralTopForm_eq_neg_two_pi_mul_eulerClass_c
       (χ.groupLieAlgebraWeight IG ξ)) φ = χ.groupLieAlgebraWeight IG ξ • φ := by
     rw [show ContinuousLinearMap.toSpanSingleton ℝ (χ.groupLieAlgebraWeight IG ξ) =
         χ.groupLieAlgebraWeight IG ξ • ContinuousLinearMap.id ℝ ℝ from
-      ContinuousLinearMap.ext fun t ↦ by simp [mul_comm], SmoothForm.mapCoeff_smul_left,
-      SmoothForm.mapCoeff_id, LinearMap.smul_apply, LinearMap.id_apply]
-  rw [hφ, ← SmoothForm.coe_mpullback g g.contMDiff φ, ← SmoothForm.coe_mpullback g g.contMDiff,
-    map_smul, ← SmoothForm.integralTopFormₗ_apply, ← SmoothForm.integralTopFormₗ_apply, map_smul,
-    smul_eq_mul]
+      ContinuousLinearMap.ext fun t ↦ by simp [mul_comm]]
+    exact (SmoothForm.smul_eq_mapCoeff _ φ).symm
+  rw [hφ, SmoothForm.smul_toRoughForm, mpullback_smul, integralTopForm_smul]
 
 end Character
 
@@ -169,9 +167,9 @@ theorem card_mul_mul_integralTopForm_eq_neg_two_pi_mul_eulerClass_unitary :
   exact groupLieAlgebraWeight_mul_integralTopForm_eq_neg_two_pi_mul_eulerClass_characterLine hβ hA
     hF hX oN o hJo g
 
-/-- **The compatible constant central curvature level.** If the connection form `A` on a principal
-`U(n)`-bundle, `n ≠ 0`, has curvature `F_A = π^* φ ⊗ (i t · 1)`, and `φ` has nonzero integral over
-a closed oriented surface `g : N → B`, then `t = -2π d / (n ∫_N g^* φ)`, where
+/-- **The only possible constant central curvature level.** If the connection form `A` on a
+principal `U(n)`-bundle, `n ≠ 0`, has curvature `F_A = π^* φ ⊗ (i t · 1)`, and `φ` has nonzero
+integral over a closed oriented surface `g : N → B`, then `t = -2π d / (n ∫_N g^* φ)`, where
 `d = ⟨e(det P), g_*[N]⟩` is the degree of the determinant line. In particular `t ≠ 0` when
 `d ≠ 0`. -/
 theorem eq_neg_two_pi_mul_eulerClass_div_of_gaugeCurvature_eq_unitary [Nonempty n]

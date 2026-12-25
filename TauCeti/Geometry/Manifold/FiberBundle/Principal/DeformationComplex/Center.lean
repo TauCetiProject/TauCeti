@@ -17,7 +17,12 @@ possibly disconnected, with Lie algebra `𝔨 = 𝔷 ⊕ 𝔨_ss`, where `𝔷` 
 `𝔨_ss = [𝔨, 𝔨]` the derived algebra, and let `A` be a connection form on `P`, flat or not. The
 projection `p_𝔷` onto the centre commutes with the covariant derivatives of `ad P`, and on forms
 with central values these are the exterior derivative, for every connection. This file splits the
-central part off the cohomology of the deformation complex of `A`.
+central part off the cohomology of the deformation sequence
+`Ω⁰(B; ad P) → Ω¹(B; ad P) → Ω²(B; ad P)` of `A`, whose maps are the covariant derivatives `d_A`.
+This sequence is a complex exactly when the connection induced on `ad P` is flat, for instance when
+`F_A` is central, since `d_A ∘ d_A` is the bracket with `F_A`. For every `A`, `H¹_A` is defined as
+the kernel of `d_A` on one-forms modulo the image of `d_A` on sections, and `H²_A` as the cokernel
+of `d_A : Ω¹(B; ad P) → Ω²(B; ad P)`.
 
 * **The first cohomology splits.** The central part `[b] ↦ [p_𝔷 b]` is a surjective linear map
   `H¹_A(B; ad P) → H¹(B; 𝔷_P)` onto the cohomology of the flat bundle `𝔷_P = P ×_Ad 𝔷`
@@ -30,8 +35,10 @@ central part off the cohomology of the deformation complex of `A`.
   (`TauCeti.PrincipalBundle.adCohomologyOneEquivProd`). A one-form with values in the derived
   algebra which is the covariant derivative of a section is the covariant derivative of a section
   with values in the derived algebra
-  (`TauCeti.PrincipalBundle.exists_adCovariantDeriv_eq_of_adCenterProjection_eq_zero`), so
-  `H¹_A(𝔨_ss, P)` is also the cohomology of the subcomplex of forms with values in `𝔨_ss`.
+  (`TauCeti.PrincipalBundle.exists_adCovariantDeriv_eq_of_adCenterProjection_eq_zero`). So, for
+  every `A`, `H¹_A(𝔨_ss, P)` is the space of the `d_A`-closed one-forms with values in `𝔨_ss`
+  modulo the covariant derivatives `d_A ζ` of the sections `ζ` with values in `𝔨_ss`; when the
+  sequence is a complex, this is the cohomology of its subcomplex of forms with values in `𝔨_ss`.
 * **The central part of the second cohomology.** The central part of `d_A b` is always exact, so
   the inclusion of the closed central two-forms induces an injection
   `H²(B; 𝔷_P) → H²_A(B; ad P)` (`TauCeti.PrincipalBundle.adCohomologyTwo.ofCenter`).
@@ -160,6 +167,7 @@ classes of the one-forms `b` with `d_A b = 0` and with values in the derived alg
 def adDerivedCohomologyOne : Submodule ℝ (adCohomologyOne hβ hA) :=
   LinearMap.ker (adCohomologyOne.centerClass hβ hA)
 
+@[simp]
 theorem mem_adDerivedCohomologyOne_iff_centerClass_eq_zero {c : adCohomologyOne hβ hA} :
     c ∈ adDerivedCohomologyOne hβ hA ↔ adCohomologyOne.centerClass hβ hA c = 0 :=
   LinearMap.mem_ker

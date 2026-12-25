@@ -20,6 +20,9 @@ derived algebra `𝔰𝔲(n)` of the trace-free ones. This file computes the pro
 `TauCeti.Geometry.Lie.Adjoint.CenterProjection` for `U(n)`, under the identification
 `TauCeti.unitaryLieAlgebraEquiv` of the Lie algebra with the skew-Hermitian matrices.
 
+* The centre consists of the imaginary scalar matrices
+  (`TauCeti.mem_center_groupLieAlgebra_unitaryGroup_iff`), and the derived algebra of the trace-free
+  ones (`TauCeti.mem_derivedSeries_one_groupLieAlgebra_unitaryGroup_iff`).
 * The central part of `X` is `(tr X / n) · 1`
   (`TauCeti.coe_unitaryLieAlgebraEquiv_centerProjection`).
 * The central part of `X` vanishes exactly when the weight `Im (tr X)` of the determinant character
@@ -49,15 +52,14 @@ namespace TauCeti
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The matrix of a central element of the Lie algebra of `U(n)` is a scalar matrix. -/
-private theorem exists_coe_unitaryLieAlgebraEquiv_eq_smul_one
-    {ξ : GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (unitary (Matrix n n ℂ))}
-    (hξ : ξ ∈ LieAlgebra.center ℝ
-      (GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (unitary (Matrix n n ℂ)))) :
-    ∃ c : ℂ, (unitaryLieAlgebraEquiv n ξ : Matrix n n ℂ) = c • 1 := by
-  obtain ⟨t, ht⟩ :=
-    mem_center_unitaryLieAlgebra_iff.1 ((unitaryLieAlgebraEquiv n).apply_mem_center_iff.2 hξ)
-  exact ⟨_, ht⟩
+/-- **The centre of the Lie algebra of `U(n)`** consists of the elements whose matrix is an
+imaginary scalar matrix. -/
+theorem mem_center_groupLieAlgebra_unitaryGroup_iff
+    {ξ : GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (unitary (Matrix n n ℂ))} :
+    ξ ∈ LieAlgebra.center ℝ
+        (GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (unitary (Matrix n n ℂ))) ↔
+      ∃ t : ℝ, (unitaryLieAlgebraEquiv n ξ : Matrix n n ℂ) = (t * Complex.I) • 1 :=
+  (unitaryLieAlgebraEquiv n).apply_mem_center_iff.symm.trans mem_center_unitaryLieAlgebra_iff
 
 /-- **The derived algebra of the Lie algebra of `U(n)`** consists of the elements with trace-free
 matrix. -/
@@ -77,7 +79,7 @@ theorem coe_unitaryLieAlgebraEquiv_centerProjection
         (Lie.centerProjection (Unitary.model (Matrix n n ℂ)) (unitary (Matrix n n ℂ)) ξ) :
       Matrix n n ℂ) =
       (trace (unitaryLieAlgebraEquiv n ξ : Matrix n n ℂ) / Fintype.card n) • 1 := by
-  obtain ⟨c, hc⟩ := exists_coe_unitaryLieAlgebraEquiv_eq_smul_one
+  obtain ⟨c, hc⟩ := mem_center_groupLieAlgebra_unitaryGroup_iff.1
     (Lie.centerProjection_apply_mem_center ξ)
   -- `ξ - p_𝔷 ξ` is trace-free, so `ξ` has the trace `n c` of its central part.
   have h : trace (unitaryLieAlgebraEquiv n (ξ - Lie.centerProjection

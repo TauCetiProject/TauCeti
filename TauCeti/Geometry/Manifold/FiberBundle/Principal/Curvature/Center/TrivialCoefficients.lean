@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Components
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Cohomology
+import TauCeti.LinearAlgebra.Dimension.Pi
 
 /-!
 # The cohomology `H^k(B; 𝔷_P)` when the adjoint action fixes the centre
@@ -212,9 +213,8 @@ theorem mem_adCenterExactForms_of_adCenterDescend_mem_range
 
 /-! ### The cohomology -/
 
-variable {ι : Type*} [Finite ι] (z : Basis ι ℝ (Lie.centerSubmodule IG G))
+variable {ι : Type*} (z : Basis ι ℝ (Lie.centerSubmodule IG G))
 
-omit [Finite ι] in
 variable [Fintype ι] in
 /-- The descended pairings of a tensorial form with the coordinates of the central part are the
 components of its form on the base with values in the centre. -/
@@ -225,7 +225,6 @@ theorem descendedPairing_centerCoord (i : ι) (η : adTensorialForms G P IB IG k
   rw [SmoothForm.componentsEquiv_apply, SmoothForm.mpullback_mapCoeff,
     mpullback_proj_adCenterDescend, SmoothForm.mapCoeff_mapCoeff, Lie.centerCoord_def]
 
-omit [Finite ι] in
 variable [Fintype ι] in
 /-- The real classes of the coordinates of a closed central form are the classes of the components
 of its form on the base. -/
@@ -244,6 +243,7 @@ private theorem pi_descendedPairing_mk (η : adCenterClosedForms G P IB IG k) :
 private theorem pi_descendedPairing_injective :
     Injective (LinearMap.pi fun i ↦ adCenterCohomology.descendedPairing (P := P) (IB := IB) (k := k)
       (Lie.centerCoord_adjointContinuousLinearMap hZ z i)) := by
+  have := Module.Finite.finite_basis z
   cases nonempty_fintype ι
   refine (injective_iff_map_eq_zero _).2 fun c hc ↦ ?_
   obtain ⟨η, rfl⟩ := adCenterCohomology.mk_surjective k c
@@ -264,6 +264,7 @@ central part of a class in `H^k(B; 𝔷_P)`. -/
 private theorem pi_descendedPairing_surjective :
     Surjective (LinearMap.pi fun i ↦ adCenterCohomology.descendedPairing (P := P) (IB := IB)
       (k := k) (Lie.centerCoord_adjointContinuousLinearMap hZ z i)) := fun c ↦ by
+  have := Module.Finite.finite_basis z
   cases nonempty_fintype ι
   obtain ⟨a, rfl⟩ := deRhamCohomology.mkComponents_surjective z k c
   refine ⟨adCenterCohomology.mk G P IB IG k
@@ -323,9 +324,8 @@ centre `𝔷`. -/
 theorem finrank_adCenterCohomology :
     finrank ℝ (adCenterCohomology G P IB IG k) =
       finrank ℝ (Lie.centerSubmodule IG G) * finrank ℝ (deRhamCohomology IB B k) := by
-  rw [(adCenterCohomologyEquivPi P IB hZ k (Module.finBasis ℝ _)).finrank_eq, Module.finrank,
-    rank_fun_eq_lift_mul, map_mul, Cardinal.toNat_natCast, Cardinal.toNat_lift, Fintype.card_fin,
-    ← Module.finrank]
+  rw [(adCenterCohomologyEquivPi P IB hZ k (Module.finBasis ℝ _)).finrank_eq,
+    Module.finrank_fun_eq_nat_card_mul, Nat.card_fin]
 
 include hZ in
 variable (P IB k) in
