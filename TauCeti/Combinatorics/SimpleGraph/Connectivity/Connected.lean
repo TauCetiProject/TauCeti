@@ -57,8 +57,6 @@ every edge contains every vertex.
   containing one vertex and missing another has an edge leaving it.
 * `SimpleGraph.Preconnected.supp_connectedComponentMk_sup_spanningCoe`: a nonempty
   preconnected graph forms a component of its union with a graph on a disjoint vertex set.
-* `SimpleGraph.ConnectedComponent.spanningCoe_induce_sup_compl`: splitting a graph into a
-  component and its complement.
 * `SimpleGraph.infinite_setOf_connected`: an infinite vertex type admits infinitely many
   connected graphs.
 * `SimpleGraph.exists_supp_infinite_of_finite_edgeSet_sdiff`: removing finitely many edges from a
@@ -420,22 +418,6 @@ theorem Preconnected.supp_connectedComponentMk_sup_spanningCoe {V : Type*} {s t 
     simpa only [Embedding.coe_toHom, Embedding.spanningCoe, Embedding.map_apply,
       Function.Embedding.subtype_apply] using
       (hG ⟨v, hv⟩ ⟨w, hw⟩).map (Embedding.spanningCoe G).toHom
-
-/-- A graph is the union of the graphs induced on a component and its complement. -/
-theorem ConnectedComponent.spanningCoe_induce_sup_compl {V : Type*} {G : SimpleGraph V}
-    (C : G.ConnectedComponent) :
-    (G.induce C.supp).spanningCoe ⊔ (G.induce C.suppᶜ).spanningCoe = G := by
-  refine le_antisymm (sup_le (G.spanningCoe_induce_le _) (G.spanningCoe_induce_le _))
-    fun x y h ↦ ?_
-  rw [sup_adj]
-  by_cases hx : x ∈ C.supp
-  · -- The component graph `C.toSimpleGraph` is `G.induce C.supp` on the subtype of `C`.
-    exact Or.inl (C.adj_spanningCoe_toSimpleGraph.mpr ⟨hx, h⟩)
-  · right
-    have hy := mt (C.mem_supp_congr_adj h).mpr hx
-    rw [← induce_adj (s := C.suppᶜ) (u := ⟨x, (Set.mem_compl_iff _ _).mpr hx⟩)
-      (v := ⟨y, (Set.mem_compl_iff _ _).mpr hy⟩), induce_spanningCoe, induce_adj]
-    exact h
 
 /-- If every edge of `G` at a vertex outside `W` is an edge of `H`, then a vertex joined in `G` to
 a vertex of `W` is joined in `H` to a vertex of `W`, possibly a different one: the walk in `G` runs
