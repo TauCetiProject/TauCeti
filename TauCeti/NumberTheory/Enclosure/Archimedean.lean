@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Complex.Basic
+public import Mathlib.Data.Rat.Floor
 public import TauCeti.Algebra.Order.Interval.Basic
 import Mathlib.Analysis.Real.Sqrt
 import TauCeti.Algebra.Order.Archimedean.Basic
@@ -35,6 +36,7 @@ An enclosure of width zero, on the other hand, determines the enclosed number
 * `TauCeti.RealEnclosure t`: a rational interval containing the real number `t`.
 * `TauCeti.symmInterval a s hs`: the rational interval `[a - s, a + s]`.
 * `TauCeti.RealEnclosure.HasPrecision E n`: the interval of `E` has width at most `2⁻ⁿ`.
+* `TauCeti.RealEnclosure.scaledRound E C`: an integer close to `C * t`, computed from the endpoints.
 * `TauCeti.RealEnclosure.bisect`, `TauCeti.RealEnclosure.refine`: the half of the interval that
   contains the enclosed number, and the enclosure obtained by bisecting `n` times.
 * `TauCeti.ComplexEnclosure z`: real enclosures of the real and imaginary parts of `z`.
@@ -56,6 +58,8 @@ An enclosure of width zero, on the other hand, determines the enclosed number
   of a rational `q`, and the enlargement of an enclosure to a larger interval.
 * `TauCeti.RealEnclosure.ofAbsSubLe`: the enclosure `[q - e, q + e]` given by a rational centre `q`
   and a rational error bound `e` with `|t - q| ≤ e`; it has width `2e`.
+* `TauCeti.RealEnclosure.abs_scaledRound_sub_mul_le_one`: the integer `E.scaledRound C` is within
+  `1` of `C * t` when `|C|` times the width is at most `1`.
 * `TauCeti.ComplexEnclosure.max_abs_sub_le_width`: every point `w` of the box satisfies
   `max (|Re z - Re w|, |Im z - Im w|) ≤ width`; at absolute precision `n` the bound is `2⁻ⁿ`
   (`TauCeti.ComplexEnclosure.HasPrecision.max_abs_sub_le`).
@@ -270,6 +274,46 @@ theorem HasPrecision.abs_sub_ratCast_le {E : RealEnclosure t} {n : ℕ} (h : E.H
 theorem hasPrecision_ofRat (q : ℚ) (n : ℕ) : (ofRat q).HasPrecision n := by
   rw [hasPrecision_iff, ofRat_interval, NonemptyInterval.length_pure]
   positivity
+
+/-- The midpoint of the interval approximates the enclosed number up to half the width. -/
+theorem abs_sub_midpoint_le (E : RealEnclosure t) :
+    |t - ((E.interval.fst + E.interval.snd) / 2 : ℚ)| ≤ (E.interval.length / 2 : ℚ) := by
+  have h₁ := E.fst_le
+  have h₂ := E.le_snd
+  rw [NonemptyInterval.length, abs_sub_le_iff]
+  push_cast
+  constructor <;> linarith
+
+/-- The integer nearest to `C` times the midpoint of the interval of `E`: an integer approximation
+to `C * t` computed from the rational endpoints. -/
+def scaledRound (E : RealEnclosure t) (C : ℚ) : ℤ :=
+  round (C * ((E.interval.fst + E.interval.snd) / 2))
+
+theorem scaledRound_def (E : RealEnclosure t) (C : ℚ) :
+    E.scaledRound C = round (C * ((E.interval.fst + E.interval.snd) / 2)) :=
+  (rfl)
+
+/-- The rounded value `E.scaledRound C` is within `1 / 2 + |C| * width / 2` of `C * t`. -/
+theorem abs_scaledRound_sub_mul_le (E : RealEnclosure t) (C : ℚ) :
+    |(E.scaledRound C : ℝ) - C * t| ≤ (1 / 2 + |C| * E.interval.length / 2 : ℚ) := by
+  set m : ℚ := (E.interval.fst + E.interval.snd) / 2 with hm
+  have h₁ : |((round (C * m) : ℤ) : ℝ) - (C * m : ℚ)| ≤ 1 / 2 := by
+    rw [abs_sub_comm]
+    simpa using (Rat.cast_le (K := ℝ)).mpr (abs_sub_round (C * m))
+  have h₂ : |((C * m : ℚ) : ℝ) - C * t| ≤ |(C : ℝ)| * (E.interval.length / 2 : ℚ) := by
+    rw [Rat.cast_mul, ← mul_sub, abs_mul, abs_sub_comm]
+    exact mul_le_mul_of_nonneg_left E.abs_sub_midpoint_le (abs_nonneg _)
+  rw [scaledRound_def, ← hm]
+  refine (abs_sub_le _ ((C * m : ℚ) : ℝ) _).trans ((add_le_add h₁ h₂).trans_eq ?_)
+  push_cast
+  ring
+
+/-- If `C` times the width of the interval is at most `1`, then the integer `E.scaledRound C` is
+within `1` of `C * t`. -/
+theorem abs_scaledRound_sub_mul_le_one (E : RealEnclosure t) {C : ℚ}
+    (hC : |C| * E.interval.length ≤ 1) : |(E.scaledRound C : ℝ) - C * t| ≤ 1 :=
+  (E.abs_scaledRound_sub_mul_le C).trans <| by
+    exact_mod_cast (by linarith : 1 / 2 + |C| * E.interval.length / 2 ≤ 1)
 
 /-- The half of the interval `[l, u]` of `E` that contains `t`: the lower half
 `[l, (l + u) / 2]` when `t ≤ (l + u) / 2`, and the upper half `[(l + u) / 2, u]` otherwise. -/
