@@ -36,20 +36,21 @@ variable {R : ℝ}
 /-- On the circular table the image of the vertical through `(s, v)` has slope
 `-√(1 - v²) / (2 R)` at `B(s, v)`. -/
 theorem verticalImageSlope_circle (hR : 0 < R) (s : ℝ) {v : ℝ} (hv : v ∈ Ioo (-1) 1) :
-    (circle hR).verticalImageSlope s v = -√(1 - v ^ 2) / (2 * R) := by
+    verticalImageSlope (circle hR).nextCollision (s, v) = -√(1 - v ^ 2) / (2 * R) := by
   have hnhds := Ioo_mem_nhds hv.1 hv.2
   have hT : (circle hR).nextParam s =ᶠ[𝓝 v] fun u ↦ s + 2 * R * arccos u :=
     eventuallyEq_of_mem hnhds fun u hu ↦ nextParam_circle hu s
   have hW : (circle hR).nextTangential s =ᶠ[𝓝 v] id :=
     eventuallyEq_of_mem hnhds fun u hu ↦ nextTangential_circle hu s
   have hsq : 0 < √(1 - v ^ 2) := sqrt_pos.2 (by nlinarith [hv.1, hv.2])
-  rw [verticalImageSlope_def, hT.deriv_eq, hW.deriv_eq, deriv_id, deriv_const_add,
+  rw [verticalImageSlope_nextCollision contDiff_circle.contDiffAt contDiff_circle.contDiffAt hv,
+    hT.deriv_eq, hW.deriv_eq, deriv_id, deriv_const_add,
     deriv_const_mul _ (differentiableAt_arccos.2 ⟨hv.1.ne', hv.2.ne⟩), deriv_arccos]
   field_simp
 
 /-- The slopes of the images of the verticals of the circular table are at least `-1 / (2 R)`. -/
 theorem neg_le_verticalImageSlope_circle (hR : 0 < R) (s : ℝ) {v : ℝ} (hv : v ∈ Ioo (-1) 1) :
-    -(1 / (2 * R)) ≤ (circle hR).verticalImageSlope s v := by
+    -(1 / (2 * R)) ≤ verticalImageSlope (circle hR).nextCollision (s, v) := by
   rw [verticalImageSlope_circle hR s hv, neg_div, neg_le_neg_iff]
   gcongr
   exact sqrt_le_one.2 (by nlinarith)
