@@ -1,0 +1,218 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.FieldTheory.Galois.Abelian
+public import Mathlib.FieldTheory.IsSepClosed
+public import Mathlib.FieldTheory.PolynomialGaloisGroup
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
+public import Mathlib.Basic.Real.Basic
+import Mathlib.FieldTheory.AbelRuffini
+import Mathlib.FieldTheory.Isaacs
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.FieldTheory.Galois.Abelian.Basic
+import TauCeti.FieldTheory.GaloisGroups.BaseChange
+import TauCeti.GroupTheory.Solvable.Basic
+
+/-!
+# Solvably closed fields
+
+A field `F` is *solvably closed* if every separable polynomial over `F` whose Galois group is
+solvable splits over `F`. Separably closed fields, in particular algebraically closed ones, are
+solvably closed. The typical example that is not algebraically closed is the maximal solvable
+extension `ℚ^sol` of `ℚ` in an algebraic closure. Solvably closed Galois extensions of number
+fields are the setting of Neukirch's characterisation of decomposition groups inside a Galois
+group.
+
+This file shows that being solvably closed is a condition on the Galois extensions of `F` alone:
+the following are equivalent, with no assumption on the characteristic:
+
+* `F` is solvably closed;
+* `F` has no Galois extension of prime degree;
+* `F` has no nontrivial abelian extension, finite or infinite.
+
+More generally, a solvably closed field `F` has no nontrivial Galois extension with solvable Galois
+group, and a solvably closed field `Ω` receives, over `F`, every Galois extension with solvable
+group of any subfield `F ⊆ Ω`. A solvably closed field contains a primitive `n`-th root of unity,
+and every element of it has an `n`-th root, for every `n` that is invertible in it; in particular it
+has no ring homomorphism to `ℝ`.
+
+## Main definitions
+
+* `IsSolvablyClosed F`: every separable polynomial over `F` with solvable Galois group splits.
+
+## Main results
+
+* `IsSolvablyClosed.nonempty_algHom`: a Galois extension `E / F` with solvable group embeds over
+  `F` in any solvably closed field containing `F`.
+* `IsSolvablyClosed.eq_bot_of_isSolvable`: a solvably closed field has no nontrivial Galois
+  extension with solvable group.
+* `isSolvablyClosed_iff_forall_not_prime_finrank`: a field is solvably closed if and only if it
+  has no Galois extension of prime degree.
+* `isSolvablyClosed_iff_forall_finrank_eq_one`: a field is solvably closed if and only if it has
+  no nontrivial abelian extension.
+* `IsSolvablyClosed.exists_pow_nat_eq`, `IsSolvablyClosed.hasEnoughRootsOfUnity`: `n`-th roots and
+  primitive `n`-th roots of unity, for `n` invertible.
+* `IsSolvablyClosed.isEmpty_ringHom_real`: a solvably closed field has no real embedding.
+
+## References
+
+* J. Neukirch, *Kennzeichnung der endlich-algebraischen Zahlkörper durch die Galoisgruppe der
+  maximal auflösbaren Erweiterungen*, J. reine angew. Math. 238 (1969), 135–147.
+-/
+
+public section
+
+open Polynomial Module IntermediateField
+
+universe u
+
+/-- A field `k` is **solvably closed** if every separable polynomial over `k` whose Galois group
+is solvable splits over `k`. -/
+class IsSolvablyClosed (k : Type*) [Field k] : Prop where
+  splits_of_separable_of_isSolvable :
+    ∀ p : k[X], p.Separable → Group.IsSolvable p.Gal → p.Splits
+
+/-- A separably closed field, in particular an algebraically closed field, is solvably closed. -/
+instance (priority := 100) IsSolvablyClosed.of_isSepClosed (k : Type*) [Field k] [IsSepClosed k] :
+    IsSolvablyClosed k :=
+  ⟨fun p hp _ ↦ IsSepClosed.splits_of_separable p hp⟩
+
+namespace IsSolvablyClosed
+
+variable {k : Type*} [Field k]
+
+/-- A separable polynomial over `k` with solvable Galois group splits in every solvably closed
+field `K` that `k` maps to. -/
+theorem splits_codomain {K : Type*} [Field K] [IsSolvablyClosed K] {f : k →+* K} (p : k[X])
+    (hp : p.Separable) [Group.IsSolvable p.Gal] : (p.map f).Splits :=
+  letI := f.toAlgebra
+  splits_of_separable_of_isSolvable _ hp.map (Polynomial.Gal.isSolvable_map p K)
+
+/-- A separable polynomial of positive degree with solvable Galois group has a root in a solvably
+closed field. -/
+theorem exists_root [IsSolvablyClosed k] (p : k[X]) (hp : p.degree ≠ 0) (hsep : p.Separable)
+    [Group.IsSolvable p.Gal] : ∃ x, p.IsRoot x :=
+  (splits_of_separable_of_isSolvable p hsep inferInstance).exists_eval_eq_zero hp
+
+variable (F E Ω : Type*) [Field F] [Field E] [Field Ω] [Algebra F E] [Algebra F Ω]
+
+/-- A Galois extension `E / F` with solvable Galois group, finite or not, embeds over `F` in every
+solvably closed field `Ω` containing `F`. -/
+theorem nonempty_algHom [IsGalois F E] [Group.IsSolvable Gal(E/F)] [IsSolvablyClosed Ω] :
+    Nonempty (E →ₐ[F] Ω) := by
+  refine Field.nonempty_algHom_of_exists_root fun x ↦ ?_
+  -- The minimal polynomial of `x` splits in `E`, so its Galois group is a quotient of `Gal(E/F)`.
+  have hx := Algebra.IsSeparable.isSeparable F x
+  have : Fact (((minpoly F x).map (algebraMap F E)).Splits) := ⟨Normal.splits' x⟩
+  have : Group.IsSolvable (minpoly F x).Gal :=
+    Group.isSolvable_of_surjective (Polynomial.Gal.restrict_surjective (minpoly F x) E)
+  obtain ⟨y, hy⟩ := (splits_codomain (f := algebraMap F Ω) _ hx).exists_eval_eq_zero
+    (by rw [degree_map]; exact (minpoly.degree_pos hx.isIntegral).ne')
+  exact ⟨y, by rwa [eval_map_algebraMap] at hy⟩
+
+/-- A solvably closed field has no nontrivial Galois extension with solvable Galois group. -/
+theorem eq_bot_of_isSolvable [IsSolvablyClosed F] [IsGalois F E] [Group.IsSolvable Gal(E/F)] :
+    (⊥ : IntermediateField F E) = ⊤ := by
+  obtain ⟨φ⟩ := nonempty_algHom F E F
+  refine top_unique fun x _ ↦ ?_
+  -- The composite `E → F → E` is an `F`-endomorphism of an algebraic extension, hence surjective.
+  obtain ⟨y, rfl⟩ := Algebra.IsAlgebraic.algHom_bijective ((Algebra.ofId F E).comp φ) |>.2 x
+  exact IntermediateField.algebraMap_mem _ _
+
+/-- A solvably closed field has no Galois extension of prime degree. -/
+theorem not_prime_finrank [IsSolvablyClosed F] [IsGalois F E] : ¬ (finrank F E).Prime := by
+  intro hp
+  have := IsAbelianGalois.of_prime_finrank hp
+  exact Nat.not_prime_one (bot_eq_top_iff_finrank_eq_one.mp (eq_bot_of_isSolvable F E) ▸ hp)
+
+end IsSolvablyClosed
+
+/-- A field with no Galois extension of prime degree is solvably closed. The extensions range over
+the universe of `F`, which contains the splitting fields of the polynomials over `F`. -/
+theorem IsSolvablyClosed.of_forall_not_prime_finrank (F : Type u) [Field F]
+    (h : ∀ (E : Type u) [Field E] [Algebra F E] [IsGalois F E], ¬ (finrank F E).Prime) :
+    IsSolvablyClosed F := by
+  refine ⟨fun p hp hsol ↦ ?_⟩
+  set L := p.SplittingField
+  have : IsGalois F L := IsGalois.of_separable_splitting_field hp
+  by_contra hns
+  -- `Gal(L/F)` is a nontrivial solvable group, so it has a normal subgroup `N` of prime index,
+  -- whose fixed field is a Galois extension of `F` of prime degree.
+  have hL : finrank F L ≠ 1 := by
+    rwa [Ne, ← Subalgebra.bot_eq_top_iff_finrank_eq_one, eq_comm,
+      ← IsSplittingField.splits_iff L p]
+  have : Group.IsSolvable Gal(L/F) := hsol
+  have : Nontrivial Gal(L/F) := by
+    rw [← Finite.one_lt_card_iff_nontrivial, IsGalois.card_aut_eq_finrank]
+    have := finrank_pos (R := F) (M := L)
+    omega
+  obtain ⟨N, hN, hprime⟩ := Group.IsSolvable.exists_normal_index_prime Gal(L/F)
+  refine h (fixedField N) ?_
+  rwa [finrank_eq_fixingSubgroup_index, fixingSubgroup_fixedField]
+
+/-- A field is solvably closed if and only if it has no Galois extension of prime degree. -/
+theorem isSolvablyClosed_iff_forall_not_prime_finrank (F : Type u) [Field F] :
+    IsSolvablyClosed F ↔
+      ∀ (E : Type u) [Field E] [Algebra F E] [IsGalois F E], ¬ (finrank F E).Prime :=
+  ⟨fun _ E _ _ _ ↦ IsSolvablyClosed.not_prime_finrank F E,
+    IsSolvablyClosed.of_forall_not_prime_finrank F⟩
+
+/-- A field is solvably closed if and only if it has no nontrivial abelian extension. -/
+theorem isSolvablyClosed_iff_forall_finrank_eq_one (F : Type u) [Field F] :
+    IsSolvablyClosed F ↔
+      ∀ (E : Type u) [Field E] [Algebra F E] [IsAbelianGalois F E], finrank F E = 1 := by
+  refine ⟨fun _ E _ _ _ ↦
+    bot_eq_top_iff_finrank_eq_one.mp (IsSolvablyClosed.eq_bot_of_isSolvable F E),
+    fun h ↦ IsSolvablyClosed.of_forall_not_prime_finrank F fun E _ _ _ hp ↦ ?_⟩
+  have := IsAbelianGalois.of_prime_finrank hp
+  exact Nat.not_prime_one (h E ▸ hp)
+
+namespace IsSolvablyClosed
+
+variable {k : Type*} [Field k] [IsSolvablyClosed k]
+
+/-- In a solvably closed field, every element has an `n`-th root for every `n` invertible in the
+field. -/
+theorem exists_pow_nat_eq (x : k) (n : ℕ) [hn : NeZero (n : k)] : ∃ z, z ^ n = x := by
+  have hn' : n ≠ 0 := fun h ↦ hn.out (by rw [h, Nat.cast_zero])
+  rcases eq_or_ne x 0 with rfl | hx
+  · exact ⟨0, zero_pow hn'⟩
+  have : Group.IsSolvable (X ^ n - C x).Gal := gal_X_pow_sub_C_isSolvable n x
+  obtain ⟨z, hz⟩ := exists_root (X ^ n - C x)
+    (by rw [degree_X_pow_sub_C (Nat.pos_of_ne_zero hn') x]; exact_mod_cast hn')
+    (separable_X_pow_sub_C x hn.out hx)
+  exact ⟨z, sub_eq_zero.mp (by simpa using hz)⟩
+
+/-- A solvably closed field `k` satisfies `HasEnoughRootsOfUnity k n`, in particular contains a
+primitive `n`-th root of unity (`HasEnoughRootsOfUnity.exists_primitiveRoot`), for every `n`
+invertible in `k`. -/
+instance hasEnoughRootsOfUnity (n : ℕ) [NeZero (n : k)] : HasEnoughRootsOfUnity k n where
+  prim := by
+    have : NeZero n := .of_neZero_natCast k
+    -- The cyclotomic polynomial divides `X ^ n - 1`, whose Galois group is abelian.
+    have : Group.IsSolvable (cyclotomic n k).Gal :=
+      have := gal_X_pow_sub_one_isSolvable (F := k) n
+      Group.isSolvable_of_surjective <| Polynomial.Gal.restrictDvd_surjective
+        (cyclotomic.dvd_X_pow_sub_one n k) (X_pow_sub_C_ne_zero (NeZero.pos n) 1)
+    obtain ⟨ζ, hζ⟩ := exists_root _ (degree_cyclotomic_pos n k (NeZero.pos n)).ne'
+      (separable_cyclotomic n k)
+    exact ⟨ζ, isRoot_cyclotomic_iff.mp hζ⟩
+  cyc :=
+    have : NeZero n := .of_neZero_natCast k
+    rootsOfUnity.isCyclic k n
+
+/-- A solvably closed field has no real embedding: it contains a square root of `-1`. For a field
+algebraic over `ℚ` this says that it is totally imaginary. -/
+instance isEmpty_ringHom_real : IsEmpty (k →+* ℝ) where
+  false φ := by
+    have : CharZero k := φ.charZero
+    obtain ⟨i, hi⟩ := exists_pow_nat_eq (-1 : k) 2
+    have h := congrArg φ hi
+    rw [map_pow, map_neg, map_one] at h
+    linarith [sq_nonneg (φ i)]
+
+end IsSolvablyClosed
