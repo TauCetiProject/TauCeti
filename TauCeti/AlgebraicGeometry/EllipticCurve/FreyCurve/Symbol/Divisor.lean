@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.FreyCurve.Basic
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 -- Proof-only: the divisors of lines.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Line
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Line
 
 /-!
 # Three functions on the curve `y² = x (x + 1) (x + u²)`
@@ -83,24 +84,15 @@ abbrev curve : Affine F := (freyCurve (-1) (u ^ 2)).toAffine
 /-- The equation `y² = x (x + 1) (x + u²)`. -/
 theorem equation_curve_iff (a b : F) :
     (curve u).Equation a b ↔ b ^ 2 = a * (a + 1) * (a + u ^ 2) := by
-  rw [Affine.equation_iff]
-  simp only [freyCurve_a₁, freyCurve_a₂, freyCurve_a₃, freyCurve_a₄, freyCurve_a₆]
-  constructor <;> intro h <;> linear_combination h
+  rw [equation_freyCurve_iff, sub_neg_eq_add]
 
 /-- The equation in the function field. -/
 theorem genericY_sq_curve : (curve u).genericY ^ 2 =
     (curve u).genericX * ((curve u).genericX + 1) *
       ((curve u).genericX + algebraMap F _ u ^ 2) := by
-  have h := (equation_baseChange_iff _ _ _).1
-    (equation_genericX_genericY (curve u))
-  simp only [freyCurve_a₁, freyCurve_a₂, freyCurve_a₃, freyCurve_a₄, freyCurve_a₆, map_zero,
-    map_neg, map_one, map_sub, map_mul, map_pow] at h
-  linear_combination h
-
-/-- The function `x + c` is not zero. -/
-private theorem X_add_ne_zero (c : F) :
-    (curve u).genericX + algebraMap F _ c ≠ 0 := fun h ↦
-  genericX_ne_algebraMap (curve u) (-c) (by rw [map_neg]; exact eq_neg_of_add_eq_zero_left h)
+  have h := equation_genericX_genericY (curve u)
+  simpa only [WeierstrassCurve.baseChange, map_freyCurve, equation_freyCurve_iff, map_neg, map_one,
+    sub_neg_eq_add, map_pow] using h
 
 /-- `(u (x + 1) + y) (u (x + 1) - y) = (x + 1) (u² - x²)`. -/
 private theorem line_mul_line :
@@ -117,12 +109,12 @@ private theorem line_mul_line_ne_zero :
     (algebraMap F _ u * ((curve u).genericX + 1) + genericY _) *
       (algebraMap F _ u * ((curve u).genericX + 1) - genericY _) ≠ 0 := by
   rw [line_mul_line]
-  exact neg_ne_zero.2 (mul_ne_zero (mul_ne_zero (by simpa using X_add_ne_zero u 1)
-    (X_add_ne_zero u u)) (X_add_ne_zero u (-u)))
+  have h (c : F) := genericX_add_algebraMap_ne_zero (curve u) c
+  exact neg_ne_zero.2 (mul_ne_zero (mul_ne_zero (by simpa using h 1) (h u)) (h (-u)))
 
 /-- The function `v = (x + u²) / y`. -/
 noncomputable def freyV : (curve u).FunctionFieldˣ :=
-  .mk0 _ (X_add_ne_zero u (u ^ 2)) / .mk0 _ (genericY_ne_zero _)
+  .mk0 _ (genericX_add_algebraMap_ne_zero (curve u) (u ^ 2)) / .mk0 _ (genericY_ne_zero _)
 
 /-- The function `w = (u (x + 1) - y) / (u (x + 1) + y)`. -/
 noncomputable def freyW : (curve u).FunctionFieldˣ :=
@@ -131,7 +123,8 @@ noncomputable def freyW : (curve u).FunctionFieldˣ :=
 
 /-- The function `h = (u (x + 1) + y) / (x + u)`. -/
 noncomputable def freyH : (curve u).FunctionFieldˣ :=
-  .mk0 _ (left_ne_zero_of_mul (line_mul_line_ne_zero u)) / .mk0 _ (X_add_ne_zero u u)
+  .mk0 _ (left_ne_zero_of_mul (line_mul_line_ne_zero u)) /
+    .mk0 _ (genericX_add_algebraMap_ne_zero _ u)
 
 /-- The value of the unit `v` in the function field. -/
 theorem coe_freyV : (freyV u : (curve u).FunctionField) =
@@ -154,7 +147,7 @@ theorem coe_freyW_eq_div : (freyW u : (curve u).FunctionField) =
     (algebraMap F _ u - genericX _ * (freyV u : (curve u).FunctionField)) /
       (algebraMap F _ u + genericX _ * (freyV u : (curve u).FunctionField)) := by
   have hy := genericY_ne_zero (curve u)
-  have hx : (curve u).genericX + 1 ≠ 0 := by simpa using X_add_ne_zero u 1
+  have hx : (curve u).genericX + 1 ≠ 0 := by simpa using genericX_add_algebraMap_ne_zero (curve u) 1
   have hxv : (curve u).genericX * (freyV u : (curve u).FunctionField) =
       genericY _ / (genericX _ + 1) := by
     rw [coe_freyV, map_pow]
@@ -162,17 +155,13 @@ theorem coe_freyW_eq_div : (freyW u : (curve u).FunctionField) =
     linear_combination -genericY_sq_curve u
   rw [hxv, coe_freyW, sub_div' hx, add_div' _ _ _ hx, div_div_div_cancel_right₀ hx]
 
-/-- The function `x + c` has a double pole at the origin. -/
-private theorem infinityPlace_X_add (c : F) :
-    (curve u).infinityPlace ((curve u).genericX + algebraMap F _ c) = WithZero.exp 2 := by
-  rw [← infinityPlace_genericX_sub_algebraMap (curve u) (-c), map_neg, sub_neg_eq_add]
-
 /-- The function `v` has a simple zero at the origin. -/
 @[simp]
 theorem ord_infinity_freyV :
     (Place.infinity (curve u)).ord (freyV u : (curve u).FunctionField) = 1 := by
   rw [Place.ord_eq_iff_valuation_eq_exp_neg _ (freyV u).ne_zero, Place.valuation_infinity,
-    coe_freyV, map_div₀, infinityPlace_X_add, infinityPlace_genericY, ← WithZero.exp_sub]
+    coe_freyV, map_div₀, infinityPlace_genericX_add_algebraMap, infinityPlace_genericY,
+    ← WithZero.exp_sub]
   norm_num
 
 /-- `w = -1` at the origin. -/
@@ -180,8 +169,8 @@ theorem valuation_infinity_freyW_add_one_lt_one :
     (Place.infinity (curve u)).valuation ((freyW u : (curve u).FunctionField) + 1) < 1 := by
   have hx (c : F) : (curve u).infinityPlace (algebraMap F _ c * (genericX _ + 1)) <
       (curve u).infinityPlace (genericY _) := by
-    rw [map_mul, ← map_one (algebraMap F (curve u).FunctionField), infinityPlace_X_add,
-      infinityPlace_genericY]
+    rw [map_mul, ← map_one (algebraMap F (curve u).FunctionField),
+      infinityPlace_genericX_add_algebraMap, infinityPlace_genericY]
     exact (mul_le_of_le_one_left' (Valuation.IsTrivialOn.valuation_algebraMap_le_one _ c)).trans_lt
       (by decide)
   -- `w + 1 = 2 u (x + 1) / (u (x + 1) + y)`, and the pole of `y` dominates
@@ -260,14 +249,9 @@ theorem neg_pointNegU_eq_some :
   rw [pointNegU, Point.neg_some, Point.some.injEq]
   simp [negY]
 
-/-- The parameter of an elliptic member of the family is not `0`, `1` or `-1`, and the
-characteristic is not `2`. -/
-theorem parameter_ne : (2 : F) ≠ 0 ∧ u ≠ 0 ∧ u ≠ 1 ∧ u ≠ -1 :=
-  (isElliptic_curve_iff u).1 ‹_›
-
 /-- The divisor of the vertical line `x + c` through `(a, b)`, for `c = -a`. -/
 private theorem principal_X_add (c : F) {a b : F} (hab : (curve u).Nonsingular a b) (hc : c = -a) :
-    Divisor.principal (isFunctionField _) (.mk0 _ (X_add_ne_zero u c)) =
+    Divisor.principal (isFunctionField _) (.mk0 _ (genericX_add_algebraMap_ne_zero (curve u) c)) =
       WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (.some a b hab)).val +
         WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (-.some a b hab)).val -
         (2 : ℤ) • WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace 0).val := by
@@ -282,10 +266,12 @@ private theorem principal_Y :
         WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (pointNegSq u)).val -
         (3 : ℤ) • WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace 0).val := by
   classical
+  have hu := (isElliptic_curve_iff u).1 ‹_›
   have hx : (0 : F) ≠ -1 := by simp
   have hadd : -(pointZero u + pointNegOne u) = pointNegSq u := by
-    rw [pointZero, pointNegOne, pointNegSq, Point.add_of_X_ne hx, Point.neg_some, Point.some.injEq]
-    constructor <;> simp [addX, addY, negAddY, negY]
+    rw [pointZero, pointNegOne, pointNegSq]
+    exact neg_eq_of_add_eq_zero_right (Point.some_add_some_add_some_eq_zero (μ := 0) (ν := 0)
+      _ _ _ hx (by grind) (by grind) (by ring) (by ring) (by ring))
   rw [← hadd, pointZero, pointNegOne, Point.zero_def, coe_pointEquivDegreeOnePlace_zero]
   exact principal_eq_of_eq_genericY_sub_line _ _ _ (fun h ↦ hx h.1) (by simp)
 
@@ -299,7 +285,7 @@ private theorem principal_line {m : F} (hm : m ^ 2 = u ^ 2) {z : (curve u).Funct
         WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (.some _ _ h₂)).val -
         (3 : ℤ) • WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace 0).val := by
   classical
-  have hu := parameter_ne u
+  have hu := (isElliptic_curve_iff u).1 ‹_›
   have hx : -1 ≠ m := by grind
   have hx' : -1 - m ≠ 0 := sub_ne_zero.2 hx
   have hs : (curve u).slope (-1) m 0 (-(m ^ 2 + m)) = -m := by
@@ -307,12 +293,9 @@ private theorem principal_line {m : F} (hm : m ^ 2 = u ^ 2) {z : (curve u).Funct
     field_simp
     ring
   have hadd : -(pointNegOne u + .some _ _ h₁) = .some _ _ h₂ := by
-    rw [pointNegOne, Point.add_of_X_ne hx, Point.neg_some, Point.some.injEq, hs]
-    constructor
-    · simp only [addX, freyCurve_a₁, freyCurve_a₂]
-      linear_combination hm
-    · simp only [addX, addY, negAddY, negY, freyCurve_a₁, freyCurve_a₂, freyCurve_a₃]
-      linear_combination -m * hm
+    rw [pointNegOne]
+    exact neg_eq_of_add_eq_zero_right (Point.some_add_some_add_some_eq_zero (μ := -m) (ν := -m)
+      _ _ _ hx (by grind) (by grind) (by ring) (by ring) (by ring))
   rw [← hadd, pointNegOne, Point.zero_def, coe_pointEquivDegreeOnePlace_zero]
   refine principal_eq_of_eq_genericY_sub_line _ _ _ (fun h ↦ hx h.1) ?_
   rw [hz, hs]
@@ -392,7 +375,7 @@ theorem valuation_freyW_sub_lt_one {a b : F} (hab : (curve u).Nonsingular a b)
 theorem valuation_freyW_sub_one_lt_one {a : F} (ha₀ : (curve u).Nonsingular a 0) (ha : a ≠ -1) :
     ((curve u).pointEquivDegreeOnePlace (.some a 0 ha₀)).val.valuation
       ((freyW u : (curve u).FunctionField) - 1) < 1 := by
-  have hu := parameter_ne u
+  have hu := (isElliptic_curve_iff u).1 ‹_›
   have hb : u * (a + 1) + 0 ≠ 0 := by grind
   have h := valuation_freyW_sub_lt_one u ha₀ hb
   rwa [sub_zero, add_zero, div_self (by simpa using hb), map_one] at h
@@ -410,7 +393,7 @@ theorem valuation_freyH_sub_lt_one {a b : F} (hab : (curve u).Nonsingular a b) (
 theorem valuation_pointNegOne_freyW_add_one_lt_one :
     ((curve u).pointEquivDegreeOnePlace (pointNegOne u)).val.valuation
       ((freyW u : (curve u).FunctionField) + 1) < 1 := by
-  have hu := parameter_ne u
+  have hu := (isElliptic_curve_iff u).1 ‹_›
   -- multiplying `w = (u - x v) / (u + x v)` through by `y` gives a quotient with value `-1`
   have hw : (freyW u : (curve u).FunctionField) =
       (algebraMap F _ u * genericY _ - genericX _ * (genericX _ + algebraMap F _ (u ^ 2))) /

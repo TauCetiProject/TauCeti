@@ -23,8 +23,8 @@ constants, but `w = h = 1` at `(0, 0)` gives `λ(α) = 0` there, while `w = 1` a
 
 ## Main results
 
-* `TauCeti.FreySymbol.milnorSpecialization_pointZero`,
-  `TauCeti.FreySymbol.milnorSpecialization_pointNegSq`: the two specializations.
+* `TauCeti.FreySymbol.milnorSpecialization_pointZero_toK2_candidate`,
+  `TauCeti.FreySymbol.milnorSpecialization_pointNegSq_toK2_candidate`: the two specializations.
 * `TauCeti.FreySymbol.toK2_candidate_notMem_range`: the class of the candidate is not a constant
   when `{-1, 1 + u} ≠ 0`.
 * `TauCeti.FreySymbol.toK2_candidate_four_notMem_range`: the case `u = 4` over `ℚ`.
@@ -84,25 +84,25 @@ private theorem milnorSpecialization_toK2_candidate {a : F} (hab : (curve u).Non
 
 /-- **The candidate specializes to zero at `(0, 0)`**, where `w` and `h` both take the value `1`. -/
 @[simp]
-theorem milnorSpecialization_pointZero {t : (curve u).FunctionFieldˣ}
+theorem milnorSpecialization_pointZero_toK2_candidate {t : (curve u).FunctionFieldˣ}
     (ht : ((curve u).pointEquivDegreeOnePlace (pointZero u)).val.ord
       (t : (curve u).FunctionField) = 1) :
     ((curve u).pointEquivDegreeOnePlace (pointZero u)).val.milnorSpecialization ht
         (SymbolCandidate.toK2 (candidate u)) = 0 := by
-  obtain ⟨-, h0, -⟩ := parameter_ne u
+  obtain ⟨-, h0, -⟩ := (isElliptic_curve_iff u).1 ‹_›
   rw [milnorSpecialization_toK2_candidate u (nonsingular_of_sq_eq u (a := 0) (by ring))
     (c := 1) (by simp [h0]) (by rw [pointZero_eq_some]) ht]
   simp
 
 /-- **The candidate specializes to `{-1, 1 + u}` at `(-u², 0)`**, where `w` takes the value `1`
 and `h` the value `1 + u`. -/
-theorem milnorSpecialization_pointNegSq {t : (curve u).FunctionFieldˣ}
+theorem milnorSpecialization_pointNegSq_toK2_candidate {t : (curve u).FunctionFieldˣ}
     (ht : ((curve u).pointEquivDegreeOnePlace (pointNegSq u)).val.ord
       (t : (curve u).FunctionField) = 1) {c : Fˣ} (hc : (c : F) = 1 + u) :
     ((curve u).pointEquivDegreeOnePlace (pointNegSq u)).val.milnorSpecialization ht
         (SymbolCandidate.toK2 (candidate u)) =
       MilnorK.map (algebraMap F _) (ofUnit (-1) * ofUnit c) := by
-  have hu := parameter_ne u
+  have hu := (isElliptic_curve_iff u).1 ‹_›
   have hu' : -u ^ 2 + u ≠ 0 := by grind
   exact milnorSpecialization_toK2_candidate u (nonsingular_of_sq_eq u (a := -u ^ 2) (by ring))
     (by rw [hc, eq_div_iff hu']; ring) (by rw [pointNegSq_eq_some]) ht
@@ -131,10 +131,10 @@ theorem toK2_candidate_notMem_range {c : Fˣ} (hc : (c : F) = 1 + u)
     ((curve u).pointEquivDegreeOnePlace (pointZero u)).val.exists_ne_zero_ord_eq 1
   obtain ⟨t₁, ht₁0, ht₁⟩ :=
     ((curve u).pointEquivDegreeOnePlace (pointNegSq u)).val.exists_ne_zero_ord_eq 1
-  have h₀ := milnorSpecialization_pointZero u (t := .mk0 t₀ ht₀0) ht₀
+  have h₀ := milnorSpecialization_pointZero_toK2_candidate u (t := .mk0 t₀ ht₀0) ht₀
   rw [← hx, Place.milnorSpecialization_map_algebraMap _ ht₀,
     ← map_zero (MilnorK.map (algebraMap F _))] at h₀
-  have h₁ := milnorSpecialization_pointNegSq u (t := .mk0 t₁ ht₁0) ht₁ hc
+  have h₁ := milnorSpecialization_pointNegSq_toK2_candidate u (t := .mk0 t₁ ht₁0) ht₁ hc
   rw [← hx, Place.milnorSpecialization_map_algebraMap _ ht₁,
     Place.milnorK_map_algebraMap_injective _
       ((curve u).pointEquivDegreeOnePlace _).prop h₀] at h₁

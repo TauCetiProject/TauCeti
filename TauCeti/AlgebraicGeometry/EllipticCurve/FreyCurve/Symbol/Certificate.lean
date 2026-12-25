@@ -78,7 +78,7 @@ variable [(curve u).IsElliptic]
 are distinct. -/
 private theorem nodup_eightPoints : [0, pointZero u, pointNegOne u, pointNegSq u, pointU u,
     -pointU u, pointNegU u, -pointNegU u].Nodup := by
-  have hu := parameter_ne u
+  have hu := (isElliptic_curve_iff u).1 ‹_›
   rw [neg_pointU_eq_some, neg_pointNegU_eq_some]
   simp only [pointZero_eq_some, pointNegOne_eq_some, pointNegSq_eq_some, pointU_eq_some,
     pointNegU_eq_some, List.nodup_cons, List.mem_cons, Point.some.injEq, List.not_mem_nil,
@@ -133,7 +133,7 @@ private theorem tameValue_of_freyV_eq {P : (curve u).Point} {a b : F}
         ((curve u).pointEquivDegreeOnePlace P).val.ord (freyW u : (curve u).FunctionField) := by
   subst hP
   rcases eq_or_ne b 0 with rfl | hb
-  · have hu := parameter_ne u
+  · have hu := (isElliptic_curve_iff u).1 ‹_›
     have ha : a ≠ -1 := by grind
     rw [tameValue_of_freyW_eq_one u hab ha, Place.ord_eq_zero_of_valuation_sub_algebraMap_lt_one _ 1
       (by simpa using valuation_freyW_sub_one_lt_one u hab ha), zpow_zero]
@@ -151,7 +151,7 @@ theorem tameValue_pointZero :
 @[simp]
 theorem tameValue_pointNegSq :
     ((curve u).pointEquivDegreeOnePlace (pointNegSq u)).val.tameValue (freyV u) (freyW u) = 1 := by
-  have hu := parameter_ne u
+  have hu := (isElliptic_curve_iff u).1 ‹_›
   rw [pointNegSq_eq_some]
   exact tameValue_of_freyW_eq_one u _ (by grind)
 
