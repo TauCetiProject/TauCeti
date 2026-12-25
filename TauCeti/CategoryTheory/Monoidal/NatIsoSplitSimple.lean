@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
-public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
+public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.Basic
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!

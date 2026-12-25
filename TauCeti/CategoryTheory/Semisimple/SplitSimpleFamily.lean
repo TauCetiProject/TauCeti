@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
 public import TauCeti.Algebra.Category.FGModuleCat.Zero
 public import TauCeti.CategoryTheory.GradedObject.FiniteSupport
 public import TauCeti.CategoryTheory.Linear.Endomorphism
-public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
+public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.Basic
 public import TauCeti.CategoryTheory.Semisimple.Basic
 public import TauCeti.CategoryTheory.Simple.Classes
 /-!

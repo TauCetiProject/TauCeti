@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.Matrix.Basis
-public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
+public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
 
 /-!
