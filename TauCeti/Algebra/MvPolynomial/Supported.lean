@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.MvPolynomial.Supported
+public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.MvPolynomial.PDeriv
@@ -33,8 +34,11 @@ of such products (`MvPolynomial.toSubmodule_range_rename_mul_range_rename`).
 The algebra endomorphism `MvPolynomial.restrictVars R s` keeps the variables of `s` and sends the
 other variables to zero. It keeps exactly the monomials all of whose variables lie in `s`
 (`MvPolynomial.coeff_restrictVars`), and it is a retraction onto `MvPolynomial.supported R s`
-(`MvPolynomial.restrictVars_eq_self_iff`). Setting a variable `X j` to zero kills `p` exactly
-when `X j` divides `p` (`MvPolynomial.restrictVars_compl_singleton_eq_zero_iff`).
+(`MvPolynomial.restrictVars_eq_self_iff`). It creates no new monomials
+(`MvPolynomial.support_restrictVars_subset`), so it preserves every space
+`MvPolynomial.restrictSupport R T` of polynomials whose exponent vectors lie in a set `T`
+(`MvPolynomial.restrictVars_mem_restrictSupport`). Setting a variable `X j` to zero kills `p`
+exactly when `X j` divides `p` (`MvPolynomial.restrictVars_compl_singleton_eq_zero_iff`).
 Polynomials given on the variables of each set of a
 family `A b`, which agree on the variables of every intersection `A b ∩ A b'`, are the restrictions
 of one polynomial when there are finitely many variables
@@ -159,6 +163,21 @@ theorem coeff_restrictVars (d : σ →₀ ℕ) [Decidable (↑d.support ⊆ s)] 
   rw [Finset.sum_eq_single d (fun e _ hed ↦ by simp [Ne.symm hed]) (fun hd ↦ by
     simp [notMem_support_iff.1 hd])]
   split_ifs <;> simp_all
+
+/-- Every monomial of `restrictVars R s p` is a monomial of `p`. -/
+theorem support_restrictVars_subset (s : Set σ) (p : MvPolynomial σ R) :
+    (restrictVars R s p).support ⊆ p.support := by
+  classical
+  intro d hd
+  rw [mem_support_iff, coeff_restrictVars] at hd
+  exact mem_support_iff.2 fun h ↦ hd (by rw [h, ite_self])
+
+/-- If the exponent vector of every monomial of `p` lies in `T`, then the same holds for
+`restrictVars R s p`. -/
+theorem restrictVars_mem_restrictSupport {T : Set (σ →₀ ℕ)} {p : MvPolynomial σ R}
+    (hp : p ∈ restrictSupport R T) (s : Set σ) : restrictVars R s p ∈ restrictSupport R T :=
+  (mem_restrictSupport_iff R).2 <|
+    (Finset.coe_subset.2 (support_restrictVars_subset s p)).trans ((mem_restrictSupport_iff R).1 hp)
 
 /-- A monomial all of whose variables lie in `s` is kept. -/
 theorem restrictVars_monomial_of_subset {d : σ →₀ ℕ} (hd : ↑d.support ⊆ s) (r : R) :
