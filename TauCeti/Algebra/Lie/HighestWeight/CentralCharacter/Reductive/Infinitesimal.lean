@@ -20,7 +20,16 @@ For L-algebraicity the lattice test uses `(ζ, μ)` itself. For C-algebraicity i
 * `TauCeti.HasInfinitesimalWeight.smul` gives Weyl invariance.
 * `TauCeti.HasInfinitesimalWeight.iff_exists_smul_eq` describes all infinitesimal weights of
   a nonzero module over an algebraically closed field once one weight is known.
-* `TauCeti.exists_hasInfinitesimalWeight_iff` gives existence from an infinitesimal character.
+* `TauCeti.exists_hasInfinitesimalWeight_iff` says that over an algebraically closed field a
+  module has an infinitesimal weight if and only if it has an infinitesimal character.
+
+## References
+
+* K. Buzzard and T. Gee, [The conjectural connections between automorphic representations and
+  Galois representations](https://arxiv.org/abs/1009.0785), §2.3, Definitions 2.3.1 and 2.3.3,
+  for the L-algebraic and C-algebraic normalizations.
+* A. W. Knapp, *Lie Groups Beyond an Introduction*, 2nd ed., Chapter V, §5, for the
+  Harish-Chandra parametrization of infinitesimal characters.
 -/
 
 public section

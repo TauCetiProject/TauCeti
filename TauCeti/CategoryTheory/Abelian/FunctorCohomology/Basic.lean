@@ -320,8 +320,7 @@ lemma Functor.CorepresentableBy.freeHomAddEquiv_symm_apply_app_of {Y : C ⥤ Typ
 to `N(f)(s)`. -/
 lemma uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk (N : C ⥤ AddCommGrpCat.{max w v}) {c : C}
     (s : N.obj c) {d : C} (f : (uliftCoyoneda.{w}.obj (Opposite.op c)).obj d) :
-    (((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
-        (Functor.CorepresentableBy.coyoneda (Opposite.op c))).freeHomAddEquiv N).symm s).app d
+    (((Functor.CorepresentableBy.uliftCoyoneda.{w} (Opposite.op c)).freeHomAddEquiv N).symm s).app d
         (AddCommGrpCat.freeMk f) = N.map f.down s := by
   rw [AddCommGrpCat.freeMk_eq_of, Functor.CorepresentableBy.freeHomAddEquiv_symm_apply_app_of]
   simp

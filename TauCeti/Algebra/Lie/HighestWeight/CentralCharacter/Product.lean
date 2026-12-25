@@ -90,6 +90,7 @@ theorem productCentralCharacter_productCenterEquiv_symm_tmul (ζ : Module.Dual K
 
 variable {Z} in
 /-- The dot action on the semisimple weight preserves the product central character. -/
+@[simp]
 theorem productCentralCharacter_dotAction (ζ : Module.Dual K Z)
     (w : (IsKilling.rootSystem H).weylGroup) (lam : Module.Dual K H) :
     productCentralCharacter b ζ (dotAction (IsKilling.rootSystem H) b w lam) =

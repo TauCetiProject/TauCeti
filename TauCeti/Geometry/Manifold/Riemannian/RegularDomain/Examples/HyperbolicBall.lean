@@ -122,8 +122,8 @@ theorem coshDistBase_eq_of_mem_boundary_hyperbolicBall
         {x : UpperHalfSpace E | coshDistBase x ≤ Real.cosh R}) :
     coshDistBase ((q : {x : UpperHalfSpace E | coshDistBase x ≤ Real.cosh R}) :
       UpperHalfSpace E) = Real.cosh R :=
-  (Set.ext_iff.1 (boundary_scalarRegularSublevel (isRegularValue_coshDistBase_cosh hR.ne')
-    (finrank_model E) le_rfl (contMDiff_coshDistBase.of_le le_top)) q).1 q.property
+  apply_eq_of_mem_boundary_scalarRegularSublevel (isRegularValue_coshDistBase_cosh hR.ne')
+    (finrank_model E) le_rfl (contMDiff_coshDistBase.of_le le_top) q
 
 /-- **The second fundamental form of a hyperbolic ball, pointwise.** For `R > 0`, the boundary
 sphere of the ball `{u ≤ cosh R}` of the upper half-space has

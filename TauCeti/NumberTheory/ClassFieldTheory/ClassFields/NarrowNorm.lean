@@ -22,6 +22,8 @@ Madapusi Pera, *Faltings heights of abelian varieties with complex multiplicatio
 * `AlgHom.fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm` identifies this fixed field
   for every extension. If there are no proper intermediate fields, ramification at a
   finite prime forces surjectivity.
+* `AlgHom.range_narrowClassGroup_relNorm_eq_bot_iff` shows that the norm image on narrow
+  classes is trivial exactly when the extension contains the narrow Hilbert class field.
 * `AlgHom.range_relNormToNarrow_eq_ker_quadraticCharacter` gives the character kernel for a totally
   complex quadratic extension unramified at finite primes. The index is two by
   `ClassGroup.range_relNormToNarrow` and `index_range_narrowClassGroup_relNorm_of_unramified`.
@@ -49,9 +51,7 @@ theorem range_rayClassArtinMap_comp_narrowEquivNarrowClassGroup_symm_comp_relNor
     ((rayClassArtinMap _ h).comp (narrowEquivNarrowClassGroup.symm.toMonoidHom.comp
       (NarrowClassGroup.relNorm K (L := L)))).range =
         (restrictRestrictAlgEquivMapHom K H L M).range := by
-  have : IsMulCommutative Gal(M/L) :=
-    ⟨⟨fun σ τ ↦ (algEquiv_commute_of_isAbelianGalois _ _).of_map hinj⟩⟩
-  have : IsAbelianGalois L M := ⟨⟩
+  have : IsAbelianGalois L M := hinj.isAbelianGalois_of_restrictRestrictAlgEquivMapHom
   have hs : ∀ w : HeightOneSpectrum (𝓞 L),
       w.under (𝓞 K) ∈ (narrowModulus K).support → w ∈ (narrowModulus L).support := by simp
   have hM : IsAdmissibleModulus L M (narrowModulus L) :=
@@ -148,6 +148,19 @@ theorem _root_.AlgHom.range_narrowClassGroup_relNorm_eq_ker [Normal K L]
     ← AlgHom.ker_restrictNormalHom] at he
   rw [← MonoidHom.comap_ker, ← he, Subgroup.comap_map_eq_self_of_injective
     (narrowHilbertClassArtinEquiv K).injective]
+
+/-- Every narrow ideal class of `L` has trivial norm in the narrow class group of `K` exactly
+when `L` contains the narrow Hilbert class field of `K`. -/
+theorem _root_.AlgHom.range_narrowClassGroup_relNorm_eq_bot_iff
+    (ι : L →ₐ[K] SeparableClosure K) :
+    (NarrowClassGroup.relNorm K (L := L)).range = ⊥ ↔
+      narrowHilbertClassField K ≤ ι.fieldRange := by
+  have h := ι.fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm
+  rw [MonoidHom.range_comp] at h
+  rw [← Subgroup.map_eq_bot_iff_of_injective (f := (narrowHilbertClassArtinEquiv K).toMonoidHom) _
+    (narrowHilbertClassArtinEquiv K).injective]
+  rw [← comap_val_eq_top, ← h, IsGalois.fixedField_eq_iff_fixingSubgroup_eq, fixingSubgroup_top,
+    eq_comm]
 
 /-- If there are no proper intermediate fields and a finite prime ramifies, the norm
 on narrow classes is surjective. -/
