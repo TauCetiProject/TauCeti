@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.LabelEntropy.MutualInformation
 public import TauCeti.Examples.InformationTheory.CondExpPartitionEntropy
 public import TauCeti.Examples.InformationTheory.LabelEntropy
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Worked examples: mutual information of finite labels
@@ -53,14 +54,12 @@ example : finiteMutualInformation (fairBit.prod fairBit) Prod.fst Prod.snd = 0 :
 /-- The coordinates of the asymmetric joint law have mutual information
 `(3/2) log 2 - (3/4) log 3`. -/
 example : finiteMutualInformation skewLaw Prod.fst Prod.snd = 3 / 2 * log 2 - 3 / 4 * log 3 := by
-  have h4 : log 4 = 2 * log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow, Nat.cast_ofNat]
   have h34 : log (3 / 4) = log 3 - 2 * log 2 := by
-    rw [log_div (by norm_num) (by norm_num), h4]
+    rw [log_div (by norm_num) (by norm_num), log_four_eq]
   rw [finiteMutualInformation_def, skewLaw_labelEntropy_pair]
   simp only [labelEntropy_def, Fintype.sum_bool, skewLaw_real]
   norm_num [Set.mem_preimage, negMulLog]
-  simp only [one_div, log_inv, h4, h34]
+  simp only [one_div, log_inv, log_four_eq, h34]
   ring
 
 end TauCeti.LabelEntropyExamples
