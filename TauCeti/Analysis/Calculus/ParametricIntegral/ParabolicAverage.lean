@@ -21,6 +21,8 @@ and decreases faster than any power of `x` at `+∞`.
 ## Main results
 
 * `TauCeti.HalfExpDecay`: continuity and the bounds `|h u| ≤ K exp (-u / 2)` on half-lines.
+* `TauCeti.HalfExpDecay.add`, `TauCeti.HalfExpDecay.const_mul`, `TauCeti.HalfExpDecay.neg`,
+  `TauCeti.HalfExpDecay.sub`: these functions form a linear space.
 * `TauCeti.halfExpDecay_of_abs_le_mul_exp_neg`: a continuous function that is `O(exp (-u))` on
   half-lines has half-exponential decay, and so has its product with `u`.
 * `TauCeti.HalfExpDecay.integrable`: `t ↦ h (c * (x + t ^ 2))` is integrable.
@@ -54,6 +56,24 @@ theorem HalfExpDecay.add {g h : ℝ → ℝ} (hg : HalfExpDecay g) (hh : HalfExp
   refine ⟨K + L, by positivity, fun u hu ↦ ?_⟩
   rw [add_mul]
   exact (abs_add_le _ _).trans (add_le_add (hgK u hu) (hhL u hu))
+
+/-- Half-exponential decay is preserved by multiplication by a constant. -/
+theorem HalfExpDecay.const_mul {h : ℝ → ℝ} (hh : HalfExpDecay h) (a : ℝ) :
+    HalfExpDecay fun u ↦ a * h u := by
+  refine ⟨hh.continuous.const_mul a, fun b ↦ ?_⟩
+  obtain ⟨K, hK, hhK⟩ := hh.bound b
+  refine ⟨|a| * K, by positivity, fun u hu ↦ ?_⟩
+  rw [abs_mul, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (hhK u hu) (abs_nonneg a)
+
+/-- Half-exponential decay is preserved by negation. -/
+theorem HalfExpDecay.neg {h : ℝ → ℝ} (hh : HalfExpDecay h) : HalfExpDecay fun u ↦ -h u := by
+  simpa only [neg_one_mul] using hh.const_mul (-1)
+
+/-- Half-exponential decay is preserved by subtraction. -/
+theorem HalfExpDecay.sub {g h : ℝ → ℝ} (hg : HalfExpDecay g) (hh : HalfExpDecay h) :
+    HalfExpDecay fun u ↦ g u - h u := by
+  simpa only [sub_eq_add_neg] using hg.add hh.neg
 
 /-- A function with half-exponential decay tends to `0` at `+∞`. -/
 theorem HalfExpDecay.tendsto {h : ℝ → ℝ} (hh : HalfExpDecay h) :

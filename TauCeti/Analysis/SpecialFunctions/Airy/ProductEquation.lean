@@ -55,9 +55,11 @@ solutions of the product equation.
 * `TauCeti.linearIndependent_airyAi_sq_airyAi_mul_airyBi_airyBi_sq`,
   `TauCeti.exists_eq_airy_product_combination_of_productEquation`: `Ai²`, `Ai Bi` and `Bi²`
   form a basis of the entire solutions of the product equation.
+* `TauCeti.productEquation_firstIntegral_eq`: for a solution on `ℝ` or `ℂ`, the first integral
+  `2 w w'' - w' ^ 2 - 4 x w ^ 2` is constant.
 * `TauCeti.productEquation_firstIntegral_eq_zero`,
   `TauCeti.eq_zero_of_productEquation_of_tendsto`: for a real solution on `ℝ`, the first integral
-  `2 w w'' - w' ^ 2 - 4 x w ^ 2` vanishes if `x w`, `w'`, `w''` tend to zero at `+∞`; if also
+  vanishes if `x w`, `w'`, `w''` tend to zero at `+∞`; if also
   `w 0 = 0`, then `w = 0`.
 
 ## References
@@ -220,6 +222,24 @@ theorem exists_eq_airy_product_combination_of_productEquation {w : ℂ → ℂ}
   exists_eq_product_combination_of_productEquation differentiable_airyAi differentiable_airyBi
     airyAi_ode airyBi_ode (by rw [wronskian_airyAi_airyBi]; simp [Real.pi_ne_zero]) hw hwe
 
+/-! ### The first integral -/
+
+/-- **The first integral of the product equation.** For a solution `w` of `w''' = 4 x w' + 2 w`
+(DLMF 9.11.1) on `ℝ` or `ℂ`, with derivatives `w₁ = w'` and `w₂ = w''`, the quadratic expression
+`2 w w'' - w' ^ 2 - 4 x w ^ 2` takes equal values at any two points. -/
+theorem productEquation_firstIntegral_eq {𝕜 : Type*} [RCLike 𝕜] {w w₁ w₂ : 𝕜 → 𝕜}
+    (h₀ : ∀ x, HasDerivAt w (w₁ x) x) (h₁ : ∀ x, HasDerivAt w₁ (w₂ x) x)
+    (h₂ : ∀ x, HasDerivAt w₂ (4 * x * w₁ x + 2 * w x) x) (x y : 𝕜) :
+    2 * w x * w₂ x - w₁ x ^ 2 - 4 * (x * w x) * w x =
+      2 * w y * w₂ y - w₁ y ^ 2 - 4 * (y * w y) * w y := by
+  have hd (z : 𝕜) : HasDerivAt
+      (fun x ↦ 2 * w x * w₂ x - w₁ x ^ 2 - 4 * (x * w x) * w x) 0 z := by
+    refine ((((h₀ z).const_mul 2).fun_mul (h₂ z)).fun_sub ((h₁ z).fun_pow 2)).fun_sub
+      ((((hasDerivAt_id z).fun_mul (h₀ z)).const_mul 4).fun_mul (h₀ z)) |>.congr_deriv ?_
+    simp only [id]
+    ring
+  exact is_const_of_deriv_eq_zero (fun z ↦ (hd z).differentiableAt) (fun z ↦ (hd z).deriv) x y
+
 /-! ### Real solutions that decrease at infinity -/
 
 section Decay
@@ -227,10 +247,10 @@ section Decay
 open Filter Set
 open scoped Matrix Topology
 
-/-- **The first integral of the product equation.** For a real solution `w` of
-`w''' = 4 x w' + 2 w` (DLMF 9.11.1) on `ℝ`, with derivatives `w₁ = w'` and `w₂ = w''`, the quadratic
-first integral `2 w w'' - w' ^ 2 - 4 x w ^ 2` is constant. It is zero if `x w`, `w'` and `w''`
-tend to zero at `+∞` (then so does `w`). -/
+/-- For a real solution `w` of `w''' = 4 x w' + 2 w` (DLMF 9.11.1) on `ℝ`, with derivatives
+`w₁ = w'` and `w₂ = w''`, the first integral `2 w w'' - w' ^ 2 - 4 x w ^ 2`, which is constant by
+`TauCeti.productEquation_firstIntegral_eq`, is zero if `x w`, `w'` and `w''` tend to zero at `+∞`
+(then so does `w`). -/
 theorem productEquation_firstIntegral_eq_zero {w w₁ w₂ : ℝ → ℝ} (h₀ : ∀ x, HasDerivAt w (w₁ x) x)
     (h₁ : ∀ x, HasDerivAt w₁ (w₂ x) x) (h₂ : ∀ x, HasDerivAt w₂ (4 * x * w₁ x + 2 * w x) x)
     (lx : Tendsto (fun x ↦ x * w x) atTop (𝓝 0))
@@ -241,16 +261,10 @@ theorem productEquation_firstIntegral_eq_zero {w w₁ w₂ : ℝ → ℝ} (h₀ 
     have h := lx.mul tendsto_inv_atTop_zero
     rw [mul_zero] at h
     exact h.congr' ((eventually_ne_atTop 0).mono fun x hx ↦ by field_simp)
-  have hd (y : ℝ) : HasDerivAt
-      (fun x ↦ 2 * w x * w₂ x - w₁ x ^ 2 - 4 * (x * w x) * w x) 0 y := by
-    refine ((((h₀ y).const_mul 2).fun_mul (h₂ y)).fun_sub ((h₁ y).fun_pow 2)).fun_sub
-      ((((hasDerivAt_id y).fun_mul (h₀ y)).const_mul 4).fun_mul (h₀ y)) |>.congr_deriv ?_
-    simp only [id]
-    ring
   have hlim : Tendsto (fun x ↦ 2 * w x * w₂ x - w₁ x ^ 2 - 4 * (x * w x) * w x) atTop (𝓝 0) := by
     simpa using (((l₀.const_mul 2).mul l₂).sub (l₁.pow 2)).sub ((lx.const_mul 4).mul l₀)
-  have hconst := is_const_of_deriv_eq_zero (fun y ↦ (hd y).differentiableAt) fun y ↦ (hd y).deriv
-  exact tendsto_nhds_unique (tendsto_const_nhds.congr fun y ↦ hconst x y) hlim
+  exact tendsto_nhds_unique
+    (tendsto_const_nhds.congr (productEquation_firstIntegral_eq h₀ h₁ h₂ x)) hlim
 
 /-- **Uniqueness for decaying real solutions of the product equation.** A real solution `w` of
 `w''' = 4 x w' + 2 w` (DLMF 9.11.1) on `ℝ`, with derivatives `w₁ = w'` and `w₂ = w''`, such that
