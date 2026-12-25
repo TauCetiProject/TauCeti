@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Digon.Basic
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair
 
 /-!
-# Homotopic continuations induce the same map on mod-two Morse homology
+# The digon identity for homotopic continuations
 
 Let `V λ` be a family of continuation fields on `M × ℝ` at rate `C > 0` from a Morse–Smale
 pseudo-gradient `X₀` adapted to a Morse function `f₀` to a Morse–Smale pseudo-gradient `X₁`
@@ -22,9 +22,9 @@ digon identity `∂₁ ∘ K + K ∘ ∂₀ = F⁰ + F¹` for the mod-two digon 
 `K = TauCeti.morseDegreeOneMap f₀ hf₁ (morseDigonSlice V)` and the continuation maps `F⁰` and `F¹`
 along `V 0` and `V 1`
 (`TauCeti.IsTransverseContinuationFamily.morseBoundary_comp_morseDegreeOneMap_morseDigonSlice_add`).
-So `TauCeti.morseDigonHomotopy` is a chain homotopy between the two continuation morphisms, and
-they induce the same map on mod-two Morse homology
-(`TauCeti.IsTransverseContinuationFamily.homologyMap_morseContinuationHom_eq`).
+So `TauCeti.morseDigonHomotopy` is a chain homotopy between the two continuation morphisms. That
+any two transverse continuation fields, with no family joining them, induce the same map on mod-two
+Morse homology is `TauCeti.IsTransverseContinuation.homologyMap_morseContinuationHom_eq`.
 
 The proof puts together two results. For all sufficiently negative `a` and sufficiently positive
 `b`, with `Φ λ = φ^λ_{a, b}` the transition maps of the slab, of inverses `Ψ λ = φ^λ_{b, a}`:
@@ -53,8 +53,6 @@ In the namespace `TauCeti.IsTransverseContinuationFamily`:
 
 * `morseBoundary_comp_morseDegreeOneMap_morseDigonSlice_add`: the digon identity for a transverse
   smooth family of continuation fields with transverse edges.
-* `homologyMap_morseContinuationHom_eq`: the continuations along its two edges induce the same map
-  on mod-two Morse homology.
 
 ## References
 
@@ -62,7 +60,8 @@ In the namespace `TauCeti.IsTransverseContinuationFamily`:
   pseudoholomorphic curves)*, 2002, §4.2, Lemma 4.2 (homotopic continuations give chain homotopic
   continuation maps, by counting the ends of the one-dimensional moduli spaces of the family).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
-  Chapter 6 (invariance of Morse homology by continuation).
+  Chapter 3, §3.4 (the homology of the Morse complex depends neither on the function nor on the
+  pseudo-gradient).
 -/
 
 public section
@@ -137,25 +136,6 @@ theorem morseBoundary_comp_morseDegreeOneMap_morseDigonSlice_add :
     funext₂ fun _ _ ↦ morseDigonTransitionSlice_eq_parametrizedPairSlice
   rw [hslice]
   exact htrb.even_ncard_ends_parametrizedPairSlice h₀ h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ hedge p q hind
-
-/-- **Homotopic continuations induce the same map on mod-two Morse homology.** For a transverse
-family of continuation fields at rate `C > 0`, jointly smooth in the parameter and the point,
-between Morse–Smale pseudo-gradients adapted to Morse functions on a compact boundaryless
-manifold, whose edge continuations along `V 0` and `V 1` are transverse, the continuation morphisms
-along `V 0` and `V 1` induce the same map on mod-two Morse homology in every degree: the digon
-homotopy is a chain homotopy between them. -/
-theorem homologyMap_morseContinuationHom_eq (n : ℕ) :
-    HomologicalComplex.homologyMap (morseContinuationHom h₀ hf₀ h₁ hf₁
-        (hT₀.morseBoundary_comp_morseContinuationMap
-          (hV.isContinuationField (left_mem_Icc.2 zero_le_one)) hC (hVs.apply_param 0) h₀ h₁
-          hf₀ hf₁)) n =
-      HomologicalComplex.homologyMap (morseContinuationHom h₀ hf₀ h₁ hf₁
-        (hT₁.morseBoundary_comp_morseContinuationMap
-          (hV.isContinuationField (right_mem_Icc.2 zero_le_one)) hC (hVs.apply_param 1) h₀ h₁
-          hf₀ hf₁)) n :=
-  (morseDigonHomotopy h₀ hf₀ h₁ hf₁ _
-    (htr.morseBoundary_comp_morseDegreeOneMap_morseDigonSlice_add hV hC hVs hT₀ hT₁ h₀ h₁ hf₀
-      hf₁)).homologyMap_eq n
 
 end IsTransverseContinuationFamily
 
