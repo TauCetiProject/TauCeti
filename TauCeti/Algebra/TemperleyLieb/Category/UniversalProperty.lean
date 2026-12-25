@@ -378,6 +378,9 @@ private theorem isImage_e_last (n : ℕ) : IsImage (TLDiagCat.e (n + 2) (Fin.las
 private theorem isImage (n : ℕ) (f : TLDiagCat.of n ⟶ TLDiagCat.of n) : IsImage f := by
   have h₀ (f : TLDiagCat.of 0 ⟶ TLDiagCat.of 0) : IsImage f := by
     obtain ⟨h, hh⟩ := toTLDiagCat_map_surjective_tensorUnit f
+    -- `leftPow 0` is the unit, which `toTLDiagCat` sends to `of 0` by definition, so both
+    -- `eqToHom`s are identities. `rw` and `simp` do not see this, so the unit laws are applied as
+    -- terms.
     exact ⟨h, hh.trans ((Category.id_comp _).trans (Category.comp_id _)).symm⟩
   induction n using Nat.strong_induction_on with
   | _ n ih =>

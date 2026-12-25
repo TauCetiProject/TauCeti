@@ -181,8 +181,13 @@ theorem exists_iso_forall_isCupCapWord :
   obtain ⟨g, rfl⟩ := quotientFunctor.map_surjective (X := X.as) (Y := Y.as) f
   obtain ⟨h, rfl⟩ := (TensorSignature.Presented.quotientFunctor _).map_surjective
     (X := X.as.as) (Y := Y.as.as) g
+  -- The naturality square of `i` at `h`, with `FreeSelfDualityCat.lift` computed on the class of
+  -- `h`. By definition, `FreeMonoidal.lift` sends a tensor word to its `wordObj`, so the objects
+  -- of this square are those in the composite of isomorphisms defining `e`.
+  have hnat := i.hom.naturality ((TensorSignature.Presented.quotientFunctor _).map h)
+  rw [TensorSignature.Presented.lift_map] at hnat
   exact (congrArg (IsCupCapWord generator)
-      (Iso.conj_rightUnitor_symm_of_comp_eq _ _ _ _ (i.hom.naturality _))).mpr
+      (Iso.conj_rightUnitor_symm_of_comp_eq _ _ _ _ hnat)).mpr
     (isCupCapWord_lift_map generator h 0)
 
 /-- Every object of the monoidal category presented by a self-dual object with central circle is
