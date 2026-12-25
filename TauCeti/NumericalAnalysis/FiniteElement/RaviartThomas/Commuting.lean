@@ -36,8 +36,6 @@ projections and the discrete inf-sup condition of mixed methods are built on.
 
 * `Affine.Simplex.setIntegral_polyDivergence_raviartThomasInterpolant_mul`: the moments of
   `div Π u` against polynomials of degree at most `k` are those of `div u`.
-* `Affine.Simplex.polyDivergence_raviartThomasInterpolant_eq_of_ae_eq`: if `div u` is a
-  polynomial of degree at most `k` on the cell, the interpolant reproduces it exactly.
 * `TauCeti.SimplicialMesh.memLp_trace_fderiv`: the divergence of a field that is `C¹` on the
   mesh domain lies in every `Lᵖ` of the domain.
 * `TauCeti.SimplicialMesh.starProjection_eq_polyDivergence_raviartThomasInterpolant`: on a mesh,
@@ -104,56 +102,6 @@ theorem setIntegral_polyDivergence_raviartThomasInterpolant_mul
     · exact K.integral_raviartThomasInterpolant_mul volume hK k u (fun l ↦ pderiv l q)
         fun l ↦ (totalDegree_pderiv_le l q).trans_lt (by omega)
 
-/-- **Exact divergence of the interpolant on a cell.** If `div u` agrees almost everywhere on the
-closed simplex with a polynomial `q` of degree at most `k`, the divergence of the canonical
-Raviart–Thomas interpolant of `u` of degree `k` is `q`, as a formal polynomial. -/
-theorem polyDivergence_raviartThomasInterpolant_eq_of_ae_eq
-    {u : C(EuclideanSpace ℝ ι, EuclideanSpace ℝ ι)}
-    (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) {q : MvPolynomial ι ℝ}
-    (hq : q.totalDegree ≤ k)
-    (he : (fun x ↦ LinearMap.trace ℝ (EuclideanSpace ℝ ι)
-        (fderiv ℝ u x : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι)) =ᵐ[volume.restrict
-      K.closedInterior] polynomialEvalₗ ι q) :
-    polyDivergence (K.raviartThomasInterpolant volume hK k u).val = q := by
-  set p := polyDivergence (K.raviartThomasInterpolant volume hK k u).val
-  set r := p - q
-  have hp : p.totalDegree ≤ k := (mem_restrictTotalDegree _ _ _).mp <|
-    map_polyDivergence_raviartThomas_le k
-      ⟨_, (K.raviartThomasInterpolant volume hK k u).property, rfl⟩
-  have hr : r.totalDegree ≤ k := (mem_restrictTotalDegree _ _ _).mp <|
-    Submodule.sub_mem _ ((mem_restrictTotalDegree _ _ _).mpr hp)
-      ((mem_restrictTotalDegree _ _ _).mpr hq)
-  have hint (f : MvPolynomial ι ℝ) :
-      IntegrableOn (fun x ↦ polynomialEvalₗ ι f x * polynomialEvalₗ ι r x) K.closedInterior :=
-    (((f * r).contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn.integrableOn_compact
-      K.isCompact_closedInterior).congr_fun (fun x _ ↦ by simp)
-        K.isCompact_closedInterior.measurableSet
-  -- `r` is orthogonal to itself in `L²(K)`, by the commuting property and `he`.
-  have h0 : ∫ x in K.closedInterior, polynomialEvalₗ ι r x * polynomialEvalₗ ι r x = 0 := by
-    have hpr := K.setIntegral_polyDivergence_raviartThomasInterpolant_mul hK k hu hr
-    have hqr : ∫ x in K.closedInterior, polynomialEvalₗ ι q x * polynomialEvalₗ ι r x =
-        ∫ x in K.closedInterior, LinearMap.trace ℝ (EuclideanSpace ℝ ι)
-          (fderiv ℝ u x : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι) *
-          polynomialEvalₗ ι r x :=
-      integral_congr_ae (he.symm.mul Filter.EventuallyEq.rfl)
-    have hsplit : (fun x ↦ polynomialEvalₗ ι r x * polynomialEvalₗ ι r x) =
-        fun x ↦ polynomialEvalₗ ι p x * polynomialEvalₗ ι r x -
-          polynomialEvalₗ ι q x * polynomialEvalₗ ι r x :=
-      funext fun x ↦ by rw [← sub_mul, ← Pi.sub_apply, ← map_sub]
-    rw [hsplit, integral_sub (hint p) (hint q), hpr, hqr, sub_self]
-  have hae : polynomialEvalₗ ι r =ᵐ[volume.restrict K.closedInterior] 0 := by
-    have h := (setIntegral_eq_zero_iff_of_nonneg_ae
-      (ae_of_all _ fun x ↦ mul_self_nonneg (polynomialEvalₗ ι r x)) (hint r)).mp h0
-    filter_upwards [h] with x hx
-    exact mul_self_eq_zero.mp hx
-  have hr0 : polynomialEvalₗ ι r = 0 :=
-    eq_of_mem_polynomialsDegLE_of_ae_eq_isOpen (mu := volume)
-      ((polynomialEvalₗ_mem_polynomialsDegLE_iff _ _ _).2 le_rfl)
-      (Submodule.zero_mem (polynomialsDegLE ι 0))
-      K.cellOpen.isOpen (K.cellOpen_nonempty hK)
-      (hae.filter_mono (ae_mono (Measure.restrict_mono K.cellOpen_subset_closedInterior le_rfl)))
-  exact sub_eq_zero.mp (polynomialEvalₗ_injective ι (hr0.trans (map_zero _).symm))
-
 end Affine.Simplex
 
 namespace TauCeti.SimplicialMesh
@@ -194,11 +142,8 @@ theorem polyDivergence_raviartThomasInterpolant_eq_of_ae_eq
     {q : Fin M.numCells → MvPolynomial (Fin d) ℝ} (hq : q ∈ M.brokenPoly k)
     (he : ∀ i, (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ u x : E →ₗ[ℝ] E)) =ᵐ[volume.restrict
       (M.cell i).closedInterior] polynomialEvalₗ (Fin d) (q i)) :
-    (fun i ↦ polyDivergence (M.raviartThomasInterpolant k u i).val) = q := by
-  funext i
-  rw [raviartThomasInterpolant_apply]
-  exact (M.cell i).polyDivergence_raviartThomasInterpolant_eq_of_ae_eq
-    (M.affineSpan_cell_eq_top i) k (fun x hx ↦ hu x (M.closedInterior_subset_domain i hx))
-    (M.mem_brokenPoly.mp hq i) (he i)
+    (fun i ↦ polyDivergence (M.raviartThomasInterpolant k u i).val) = q :=
+  M.eq_of_starProjection_brokenPolyLp_eq_of_ae_eq (M.memLp_trace_fderiv 2 hu)
+    (M.starProjection_eq_polyDivergence_raviartThomasInterpolant k hu) hq he
 
 end TauCeti.SimplicialMesh
