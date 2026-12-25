@@ -45,13 +45,7 @@ private theorem gridPolynomial_fiber_eq (K : ℤ) (N : ℕ) (φ : s → Fin N)
     (∑ i : s with φ i = j, gridPiece b i f x) =
       ∑ i ∈ s with i.1 = K + j, gridPiece b i f x := by
   have hφ' (i : s) : φ i = j ↔ i.val.1 = K + j := by
-    have := hφ i
-    constructor
-    · rintro rfl
-      omega
-    · intro h
-      apply Fin.ext
-      omega
+    rw [← hφ i, add_right_inj, Nat.cast_inj, Fin.val_inj]
   simp only [sum_filter, hφ']
   exact Finset.sum_coe_sort s (fun i ↦ if i.1 = K + j then gridPiece b i f x else 0)
 
@@ -91,21 +85,12 @@ theorem RandomBound.le_sum_gridPiece {upper : Bool} {C : ℝ≥0}
       C * (if upper then eLpNorm (fun x ↦ ∑ i ∈ s, gridPiece b i f x) p volume
         else rademacherELpNorm (fun i : s ↦ gridPiece b i f) p volume) := by
   classical
-  rcases s.eq_empty_or_nonempty with rfl | hs
-  · simp
-  let K := s.inf' hs Prod.fst
-  let L := s.sup' hs Prod.fst + 1
-  let N := (L - K).toNat
-  have hwin (i : s) : K ≤ i.val.1 ∧ i.val.1 < L := by
-    have hlo := Finset.inf'_le Prod.fst i.property
-    have hhi := Finset.le_sup' Prod.fst i.property
-    constructor <;> dsimp only [K, L] <;> omega
-  let φ : s → Fin N := fun i ↦ ⟨(i.val.1 - K).toNat, by
-    have := hwin i
-    dsimp only [N]
-    omega⟩
+  obtain ⟨K, hK⟩ := Finite.exists_ge (fun i : s ↦ i.val.1)
+  obtain ⟨M, hM⟩ := Finite.exists_le (fun i : s ↦ (i.val.1 - K).toNat)
+  let N := M + 1
+  let φ : s → Fin N := fun i ↦ ⟨(i.val.1 - K).toNat, Nat.lt_succ_of_le (hM i)⟩
   have hφ (i : s) : K + (φ i : ℤ) = i.val.1 := by
-    have := hwin i
+    have := hK i
     dsimp only [φ]
     omega
   have hplain : (fun x ↦ ∑ j : Fin N,

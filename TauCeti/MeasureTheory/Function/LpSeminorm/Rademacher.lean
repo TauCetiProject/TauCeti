@@ -408,7 +408,7 @@ theorem eLpNorm_sum_units_smul_comp_eq {κ : Type*} [Finite κ]
   let := Fintype.ofFinite κ
   let S := Function.support y
   let e : S ↪ ι := Function.Embedding.subtype _
-  let f : S ↪ κ := ⟨fun i ↦ φ i, fun i j h ↦ Subtype.ext (hφ i.property j.property h)⟩
+  let f : S ↪ κ := ⟨S.domRestrict φ, hφ.injective⟩
   have hs (a : ι → ℤˣ) : ∑ i : S, a i • y i = ∑ i, a i • y i := by
     exact Finset.sum_subtype_eq_sum_of_mem Finset.univ (fun _ _ ↦ Finset.mem_univ _)
       (fun i ↦ a i • y i) (fun i _ hi ↦ by simp [Function.notMem_support.mp hi])
