@@ -15,8 +15,9 @@ public import Mathlib.Topology.Homotopy.Contractible
 
 A finite simplicial collapse gives a strong deformation retraction of the original
 polyhedron onto the terminal polyhedron. The corresponding inclusion is a homotopy
-equivalence, and a collapsible polyhedron is contractible. Polyhedra are the support-defined subspaces of any containing weak realization;
-vertices removed by a collapse are absent from the target. Neither finiteness of the ambient
+equivalence, and a collapsible polyhedron is contractible. Polyhedra are the support-defined
+subspaces of any containing weak realization; vertices removed by a collapse are absent from the
+target. Neither finiteness of the ambient
 complex nor local finiteness is required.
 
 More generally, a complex onto which a collapsible complex collapses has contractible
@@ -116,7 +117,8 @@ theorem CollapsesTo.exists_strong_deformation_retraction (h : CollapsesTo K L)
 
 /-- **A collapse is a homotopy equivalence.** If `K` collapses to `L`, the inclusion of the
 polyhedron of `L` into the polyhedron of `K`, both inside the realization of `A ≥ K`, is a homotopy
-equivalence; its homotopy inverse is the retraction of a strong deformation retraction. -/
+equivalence. Its inverse is a retraction whose composite with the inclusion is homotopic to the
+identity relative to the terminal polyhedron. -/
 def CollapsesTo.homotopyEquiv (h : CollapsesTo K L) (hK : K ≤ A.toPreAbstractSimplicialComplex) :
     ContinuousMap.HomotopyEquiv {x : Realization A | x.val.support ∈ L}
       {x : Realization A | x.val.support ∈ K} :=
@@ -143,8 +145,10 @@ theorem CollapsesTo.homotopyEquiv_symm_inclusion (h : CollapsesTo K L)
     (y : {x : Realization A | x.val.support ∈ L}) :
     (h.homotopyEquiv hK).symm
       (ContinuousMap.inclusion (t := {x : Realization A | x.val.support ∈ K})
-        (fun _ hx => h.le hx) y) = y :=
-  (h.exists_strong_deformation_retraction hK).choose_spec.1 y
+        (fun _ hx => h.le hx) y) = y := by
+  simpa only [CollapsesTo.homotopyEquiv,
+    ContinuousMap.HomotopyEquiv.ofDeformationRetraction_symm_apply] using
+    (h.exists_strong_deformation_retraction hK).choose_spec.1 y
 
 /-- The homotopy from the identity to the inclusion composed with the homotopy inverse
 fixes the terminal polyhedron throughout. -/
@@ -153,8 +157,10 @@ theorem CollapsesTo.homotopyEquiv_homotopicRel (h : CollapsesTo K L)
     let X : Set (Realization A) := {x | x.val.support ∈ K}
     let Y : Set (Realization A) := {x | x.val.support ∈ L}
     let i : C(Y, X) := ContinuousMap.inclusion (fun _ hx => h.le hx)
-    (ContinuousMap.id X).HomotopicRel (i.comp (h.homotopyEquiv hK).invFun) (range i) :=
-  (h.exists_strong_deformation_retraction hK).choose_spec.2
+    (ContinuousMap.id X).HomotopicRel (i.comp (h.homotopyEquiv hK).invFun) (range i) := by
+  simpa only [CollapsesTo.homotopyEquiv,
+    ContinuousMap.HomotopyEquiv.ofDeformationRetraction_invFun] using
+    (h.exists_strong_deformation_retraction hK).choose_spec.2
 
 /-- A collapsible polyhedron is contractible, with the subspace topology from any
 containing weak realization. -/
