@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Colon
+import Mathlib.RingTheory.Nilpotent.Lemmas
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 
 /-!
@@ -31,6 +32,9 @@ which elaborating the quotient directly fails instance search, such as the cyclo
 * `Submodule.Subquotient.instAddCommGroup`: the quotient group structure, stated for the
   subquotient itself.
 * `Submodule.Subquotient.map` is induced by a linear map preserving both submodules.
+* `Submodule.Subquotient.congr` is the equivalence induced by a linear equivalence carrying one pair
+  of submodules onto the other.
+* `Submodule.Subquotient.equivOfEqBotOfEqTop`: the subquotient `⊤ / ⊥` of `M` is `M`.
 
 ## Main results
 
@@ -38,12 +42,15 @@ which elaborating the quotient directly fails instance search, such as the cyclo
   element lies in `q`.
 * `Submodule.Subquotient.mk_eq_mk_iff`: two elements of `p` have the same class exactly when their
   difference lies in `q`.
+* `Submodule.Subquotient.subsingleton_iff`: the subquotient `p / q` is zero exactly when `p ≤ q`.
 * `Submodule.Subquotient.exact_map_id_map_id`: for `r ≤ q ≤ p`, the sequence
   `q / r → p / r → p / q` is exact; `Submodule.Subquotient.map_injective_iff` and
   `Submodule.Subquotient.map_surjective_iff` complete it to a short exact sequence.
 * `Submodule.annihilator_subquotient`: the annihilator of `p / q` is the colon ideal of `q` and `p`,
   for any ring of scalars acting compatibly.
 * `Submodule.infSubquotientEquivOfLeSup`: if `q ≤ p ≤ q ⊔ t`, then `(p ⊓ t) / (q ⊓ t) ≃ p / q`.
+* `Submodule.quotientSubquotientEquiv`: a subquotient of `q ⧸ r`, for `r` a submodule of `q`, is the
+  subquotient of `M` cut out by the preimages in `q`.
 -/
 
 public section
@@ -77,6 +84,25 @@ theorem mk_eq_zero_iff (x : p) : (Quotient.mk x : p.Subquotient q) = 0 ↔ (x : 
 theorem mk_eq_mk_iff (x y : p) :
     (Quotient.mk x : p.Subquotient q) = Quotient.mk y ↔ (x : M) - y ∈ q := by
   rw [Quotient.eq, mem_comap, subtype_apply, Submodule.coe_sub]
+
+/-- The subquotient `p / q` is zero exactly when `p` is contained in `q`. -/
+protected theorem subsingleton_iff : Subsingleton (p.Subquotient q) ↔ p ≤ q :=
+  Quotient.subsingleton_iff.trans comap_subtype_eq_top
+
+/-- If `q = 0` and `p` is everything, the subquotient `p / q` is the whole module. -/
+noncomputable def equivOfEqBotOfEqTop (hq : q = ⊥) (hp : p = ⊤) : p.Subquotient q ≃ₗ[R] M :=
+  (subquotientEquivOfEqTop q hp).trans (quotEquivOfEqBot q hq)
+
+@[simp]
+theorem equivOfEqBotOfEqTop_mk (hq : q = ⊥) (hp : p = ⊤) (x : p) :
+    equivOfEqBotOfEqTop hq hp (Quotient.mk x) = x := by
+  rw [equivOfEqBotOfEqTop, LinearEquiv.trans_apply, subquotientEquivOfEqTop_mk,
+    quotEquivOfEqBot_apply_mk]
+
+@[simp]
+theorem equivOfEqBotOfEqTop_symm_apply (hq : q = ⊥) (hp : p = ⊤) (x : M) :
+    (equivOfEqBotOfEqTop hq hp).symm x = Quotient.mk ⟨x, hp ▸ mem_top⟩ :=
+  (LinearEquiv.symm_apply_eq _).2 (equivOfEqBotOfEqTop_mk hq hp ⟨x, _⟩).symm
 
 variable {N : Type*} [AddCommGroup N] [Module R N] {p' q' : Submodule R N}
   (f : M →ₗ[R] N) (hp : p ≤ p'.comap f) (hq : q ≤ q'.comap f)
@@ -120,6 +146,79 @@ theorem map_add (g : M →ₗ[R] N) (hp' : p ≤ p'.comap g) (hq' : q ≤ q'.com
       map f hp hq + map g hp' hq' := by
   ext x
   simp [map_mk, ← Quotient.mk_add]
+
+/-- A nilpotent endomorphism preserving both submodules is nilpotent on their subquotient. -/
+theorem isNilpotent_map {u : Module.End R M} (h : IsNilpotent u) (hp : p ≤ p.comap u)
+    (hq : q ≤ q.comap u) : IsNilpotent (map u hp hq) :=
+  Module.End.IsNilpotent.mapQ _ (Module.End.isNilpotent.restrict hp h)
+
+/-- A linear equivalence carrying `p` onto `p'` and `q` onto `q'` induces a linear equivalence
+`p / q ≃ p' / q'`. -/
+noncomputable def congr (e : M ≃ₗ[R] N) (hp : p.map (e : M →ₗ[R] N) = p')
+    (hq : q.map (e : M →ₗ[R] N) = q') : p.Subquotient q ≃ₗ[R] p'.Subquotient q' :=
+  (LinearMap.mapSubquotientEquivOfInjective (e : M →ₗ[R] N) e.injective q p).symm.trans
+    (subquotientEquivOfEq _ _ _ _ hq hp)
+
+/-- The equivalence of subquotients induced by `e` sends the class of `x` to the class of `e x`. -/
+@[simp]
+theorem congr_mk (e : M ≃ₗ[R] N) (hp : p.map (e : M →ₗ[R] N) = p')
+    (hq : q.map (e : M →ₗ[R] N) = q') (x : p) :
+    congr e hp hq (Quotient.mk x) = Quotient.mk ⟨e x, hp ▸ mem_map_of_mem x.property⟩ := by
+  rw [congr, LinearEquiv.trans_apply, LinearMap.mapSubquotientEquivOfInjective_symm_apply,
+    subquotientEquivOfEq_mk]
+  exact congrArg _ (Subtype.ext (coe_equivMapOfInjective_apply _ e.injective _ x))
+
+/-- As a linear map, the equivalence of subquotients induced by `e` is the induced map
+`Submodule.Subquotient.map e`. -/
+@[simp]
+theorem coe_congr (e : M ≃ₗ[R] N) (hp : p.map (e : M →ₗ[R] N) = p')
+    (hq : q.map (e : M →ₗ[R] N) = q') :
+    (congr e hp hq : p.Subquotient q →ₗ[R] p'.Subquotient q') =
+      map (e : M →ₗ[R] N) (map_le_iff_le_comap.1 hp.le) (map_le_iff_le_comap.1 hq.le) :=
+  linearMap_qext _ <| LinearMap.ext fun x ↦ by simp
+
+/-- The identity induces the identity equivalence on a subquotient. -/
+@[simp]
+theorem congr_refl (hp : p.map (LinearEquiv.refl R M : M →ₗ[R] M) = p := Submodule.map_id _)
+    (hq : q.map (LinearEquiv.refl R M : M →ₗ[R] M) = q := Submodule.map_id _) :
+    congr (.refl R M) hp hq = .refl R (p.Subquotient q) :=
+  LinearEquiv.toLinearMap_injective <| by simp
+
+/-- The inverse of the equivalence of subquotients induced by `e` is induced by `e.symm`. -/
+@[simp]
+theorem congr_symm (e : M ≃ₗ[R] N) (hp : p.map (e : M →ₗ[R] N) = p')
+    (hq : q.map (e : M →ₗ[R] N) = q') :
+    (congr e hp hq).symm =
+      congr e.symm ((map_symm_eq_iff e).2 hp) ((map_symm_eq_iff e).2 hq) := by
+  refine LinearEquiv.ext fun z ↦ (LinearEquiv.symm_apply_eq _).2 ?_
+  induction z using Submodule.Quotient.induction_on with | _ x
+  simp
+
+/-- The equivalence of subquotients induced by a composite is the composite of the induced
+equivalences. -/
+theorem congr_trans {P : Type*} [AddCommGroup P] [Module R P] {p'' q'' : Submodule R P}
+    (e : M ≃ₗ[R] N) (hp : p.map (e : M →ₗ[R] N) = p') (hq : q.map (e : M →ₗ[R] N) = q')
+    (e' : N ≃ₗ[R] P) (hp' : p'.map (e' : N →ₗ[R] P) = p'') (hq' : q'.map (e' : N →ₗ[R] P) = q'') :
+    congr (e.trans e') (by rw [LinearEquiv.coe_trans, Submodule.map_comp, hp, hp'])
+        (by rw [LinearEquiv.coe_trans, Submodule.map_comp, hq, hq']) =
+      (congr e hp hq).trans (congr e' hp' hq') := by
+  ext z
+  induction z using Submodule.Quotient.induction_on with | _ x
+  simp
+
+/-- The equivalence of subquotients induced by `e` conjugates the map induced by an endomorphism
+`u` into the map induced by the conjugate of `u` by `e`. -/
+theorem congr_conj_map {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {p q : Submodule R M} {p' q' : Submodule R N} (e : M ≃ₗ[R] N)
+    (hp : p.map (e : M →ₗ[R] N) = p') (hq : q.map (e : M →ₗ[R] N) = q') {u : M →ₗ[R] M}
+    (hup : p ≤ p.comap u) (huq : q ≤ q.comap u) (hup' : p' ≤ p'.comap (e.conj u))
+    (huq' : q' ≤ q'.comap (e.conj u)) :
+    (congr e hp hq).conj (map u hup huq) = map (e.conj u) hup' huq' := by
+  refine LinearMap.ext fun z ↦ ?_
+  obtain ⟨z, rfl⟩ := (congr e hp hq).surjective z
+  rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
+  induction z using Submodule.Quotient.induction_on with | _ x
+  simp [LinearEquiv.conj_apply_apply]
 
 /-- The induced map is injective exactly when each element of `p` mapped into `q'`
 already lies in `q`. -/
@@ -214,5 +313,37 @@ theorem infSubquotientEquivOfLeSup_symm_apply_mk {p q t : Submodule R M} (hqp : 
     (infSubquotientEquivOfLeSup hqp hp).symm (Quotient.mk (inclusion inf_le_left x)) =
       Quotient.mk x :=
   (LinearEquiv.symm_apply_eq _).mpr (infSubquotientEquivOfLeSup_apply_mk hqp hp x).symm
+
+section Quotient
+
+variable {q : Submodule R M} {r : Submodule R q} (A B : Submodule R (q ⧸ r))
+
+/-- **Subquotients of `q ⧸ r` are subquotients of `M`.** For submodules `A` and `B` of `q ⧸ r`, the
+subquotient of `M` cut out by the preimages of `A` and `B` in `q` is the subquotient cut out by `A`
+and `B` themselves; for `A ≤ B` this is `B ⧸ A`. -/
+noncomputable def quotientSubquotientEquiv :
+    ((B.comap r.mkQ).map q.subtype).Subquotient ((A.comap r.mkQ).map q.subtype) ≃ₗ[R]
+      B.Subquotient A :=
+  (q.subtype.mapSubquotientEquivOfInjective q.injective_subtype _ _).trans
+    (r.mkQ.comapSubquotientEquivOfSurjective r.mkQ_surjective _ _)
+
+/-- `Submodule.quotientSubquotientEquiv` sends the class of a vector of `q` to the class of its
+class in `q ⧸ r`. -/
+@[simp]
+theorem quotientSubquotientEquiv_mk (w : B.comap r.mkQ) :
+    quotientSubquotientEquiv A B (Quotient.mk ⟨w, mem_map_of_mem w.property⟩) =
+      Quotient.mk ⟨Quotient.mk w, w.property⟩ :=
+  (congrArg _ (LinearMap.mapSubquotientEquivOfInjective_apply _ _ _ _ w)).trans
+    (LinearMap.comapSubquotientEquivOfSurjective_apply _ _ _ _ w)
+
+/-- The inverse of `Submodule.quotientSubquotientEquiv` sends the class of the class in `q ⧸ r` of a
+vector of `q` to the class of this vector. -/
+@[simp]
+theorem quotientSubquotientEquiv_symm_mk (w : B.comap r.mkQ) :
+    (quotientSubquotientEquiv A B).symm (Quotient.mk ⟨Quotient.mk w, w.property⟩) =
+      Quotient.mk ⟨w, mem_map_of_mem w.property⟩ := by
+  rw [← quotientSubquotientEquiv_mk, LinearEquiv.symm_apply_apply]
+
+end Quotient
 
 end Submodule

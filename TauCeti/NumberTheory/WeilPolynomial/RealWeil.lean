@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
+import Mathlib.Analysis.Polynomial.Order
 
 /-!
 # The real Weil polynomial criterion
@@ -27,6 +28,8 @@ root of `h_P`, and for a root `u` of `h_P`, the roots of `z ^ 2 - u z + q` are r
   `[-2 √q, 2 √q]`, then every complex root of `P` has absolute value `√q`.
 * `TauCeti.isWeilPolynomial_weilLift`: for a monic `h ∈ ℤ[X]` whose complex roots are real numbers
   in `[-2 √q, 2 √q]`, the Weil lift `TauCeti.weilLift q h.natDegree h` is a Weil `q`-polynomial.
+* `TauCeti.IsWeilPolynomial.eval_one_nonneg`: `0 ≤ P(1)` for a Weil `q`-polynomial `P` which
+  is `q`-symmetric of genus `g`.
 
 ## References
 
@@ -106,5 +109,34 @@ theorem isWeilPolynomial_weilLift {h : ℤ[X]} (hh : h.Monic)
     ⟨hh.ne_zero, (mul_eq_zero.1 hz).resolve_left (pow_ne_zero _ hz0)⟩
   exact norm_eq_sqrt_of_im_add_div_eq_zero (Nat.cast_nonneg q) hz0 (by simpa using him)
     (by simpa using hre)
+
+/-- A monic `q`-symmetric Weil `q`-polynomial `P` satisfies `0 ≤ P(1)`. -/
+theorem IsWeilPolynomial.eval_one_nonneg {q g : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial q P)
+    (hs : IsWeilSymmetric q g P) : 0 ≤ P.eval 1 := by
+  rcases q.eq_zero_or_pos with rfl | hq
+  · -- for `q = 0` the polynomial is a power of `X`
+    obtain ⟨n, rfl⟩ := isWeilPolynomial_zero_iff_exists_eq_X_pow.mp hP
+    simp
+  -- `P(1) = h(1 + q)` for the real Weil polynomial `h`, whose roots are at most `2 √q`
+  have hm : (realWeilPolynomial q g P).Monic :=
+    monic_realWeilPolynomial (hs.natDegree_eq ▸ hP.monic.coeff_natDegree)
+  have h1 : P.eval 1 = (realWeilPolynomial q g P).eval (1 + q : ℤ) := by
+    simpa using hs.aeval_eq_pow_mul_aeval_add (A := ℤ) hq (one_mul _)
+  have h2 : 0 ≤ ((realWeilPolynomial q g P).map (Int.castRingHom ℝ)).eval ((1 + q : ℤ) : ℝ) := by
+    refine zero_le_eval_of_roots_le_of_leadingCoeff_nonneg (fun y hy ↦ ?_)
+      (by simp [(hm.map _).leadingCoeff])
+    have hy' : (y : ℂ) ∈ (realWeilPolynomial q g P).aroots ℂ := by
+      rw [← aroots_map ℂ ℝ, algebraMap_int_eq, ← Complex.coe_algebraMap]
+      exact mem_roots'.2 ⟨((hm.map _).map _).ne_zero, hy.map (algebraMap ℝ ℂ)⟩
+    have hbound := ((isWeilPolynomial_iff_realWeilPolynomial hq hs hP.monic).1 hP _ hy').2
+    rw [Complex.ofReal_re] at hbound
+    have hsqrt : 2 * √(q : ℝ) ≤ 1 + q := by
+      simpa [Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) q)] using
+        two_mul_le_add_sq (1 : ℝ) (√(q : ℝ))
+    push_cast
+    exact (le_abs_self y).trans (hbound.trans hsqrt)
+  rw [eval_intCast_map, eq_intCast, Int.cast_id] at h2
+  rw [h1]
+  exact_mod_cast h2
 
 end TauCeti

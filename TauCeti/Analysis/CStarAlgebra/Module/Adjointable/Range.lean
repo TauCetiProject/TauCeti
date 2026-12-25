@@ -34,6 +34,8 @@ injective, but its range is not dense.
 
 * `TauCeti.AdjointableMap.kerSubmodule`, `TauCeti.AdjointableMap.rangeSubmodule`: the kernel and
   the range of an adjointable operator as C⋆-submodules.
+* `TauCeti.AdjointableMap.codRestrict`, `TauCeti.AdjointableMap.rangeRestrict`: restrict the
+  codomain to a C⋆-submodule containing the image or to the range itself.
 * `TauCeti.AdjointableMap.kerSubmodule_eq_orthogonal_rangeSubmodule_adjoint`,
   `kerSubmodule_adjoint_eq_orthogonal_rangeSubmodule`: kernels are orthogonal complements of the
   ranges of the adjoints.
@@ -67,7 +69,10 @@ namespace TauCeti
 
 namespace AdjointableMap
 
-variable {A E F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+section Algebraic
+
+variable {A E F : Type*} [NonUnitalRing A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
+  [PartialOrder A] [Norm A]
   [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
 
@@ -107,6 +112,61 @@ theorem mem_rangeSubmodule {T : AdjointableMap A E F} {y : F} :
 theorem coe_rangeSubmodule (T : AdjointableMap A E F) :
     (T.rangeSubmodule : Set F) = Set.range T :=
   Set.ext fun _ ↦ mem_rangeSubmodule
+
+/-- Restrict the codomain to any C⋆-submodule containing the image. Its inclusion need
+not be adjointable. -/
+noncomputable def codRestrict (T : AdjointableMap A E F) (P : CStarSubmodule A F)
+    (h : ∀ x, T x ∈ P) : AdjointableMap A E P where
+  toContinuousLinearMap := T.toContinuousLinearMap.codRestrict P.toSubmodule h
+  adjoint' := T.adjoint.toContinuousLinearMap.comp P.subtypeL
+  inner_map_eq' x y := by
+    rw [CStarSubmodule.inner_coe, ContinuousLinearMap.comp_apply, CStarSubmodule.subtypeL_apply,
+      toContinuousLinearMap_apply, adjoint_inner_right]
+    -- Coercing the codomain restriction forgets the membership proof.
+    rfl
+
+/-- Forgetting adjointability commutes with codomain restriction. -/
+@[simp]
+theorem toContinuousLinearMap_codRestrict (T : AdjointableMap A E F) (P : CStarSubmodule A F)
+    (h : ∀ x, T x ∈ P) :
+    (T.codRestrict P h).toContinuousLinearMap =
+      T.toContinuousLinearMap.codRestrict P.toSubmodule h := (rfl)
+
+@[simp]
+theorem coe_codRestrict_apply (T : AdjointableMap A E F) (P : CStarSubmodule A F)
+    (h : ∀ x, T x ∈ P) (x : E) : (T.codRestrict P h x : F) = T x := (rfl)
+
+@[simp]
+theorem adjoint_codRestrict_apply (T : AdjointableMap A E F) (P : CStarSubmodule A F)
+    (h : ∀ x, T x ∈ P) (y : P) : (T.codRestrict P h).adjoint y = T.adjoint y := by
+  rw [codRestrict, adjoint_mk_apply, ContinuousLinearMap.comp_apply,
+    CStarSubmodule.subtypeL_apply, toContinuousLinearMap_apply]
+
+/-- Restrict the codomain to the range, which need not be closed. -/
+noncomputable def rangeRestrict (T : AdjointableMap A E F) :
+    AdjointableMap A E T.rangeSubmodule :=
+  T.codRestrict T.rangeSubmodule fun x ↦ mem_rangeSubmodule.mpr (Set.mem_range_self x)
+
+@[simp]
+theorem coe_rangeRestrict_apply (T : AdjointableMap A E F) (x : E) :
+    (T.rangeRestrict x : F) = T x := T.coe_codRestrict_apply _ _ x
+
+@[simp]
+theorem adjoint_rangeRestrict_apply (T : AdjointableMap A E F) (y : T.rangeSubmodule) :
+    T.rangeRestrict.adjoint y = T.adjoint y :=
+  T.adjoint_codRestrict_apply _ _ y
+
+theorem surjective_rangeRestrict (T : AdjointableMap A E F) :
+    Function.Surjective T.rangeRestrict := by
+  rw [rangeRestrict, ← coe_toContinuousLinearMap, toContinuousLinearMap_codRestrict,
+    ContinuousLinearMap.coe_codRestrict, Set.surjective_codRestrict, coe_toContinuousLinearMap,
+    CStarSubmodule.coe_toSubmodule, coe_rangeSubmodule]
+
+end Algebraic
+
+variable {A E F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
 
 /-- The kernel of `T` is the orthogonal complement of the range of `T*`. -/
 theorem kerSubmodule_eq_orthogonal_rangeSubmodule_adjoint (T : AdjointableMap A E F) :
