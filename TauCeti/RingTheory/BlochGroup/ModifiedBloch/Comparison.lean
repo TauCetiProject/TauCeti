@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -49,6 +50,8 @@ surjective, and `𝔽₃`, where its kernel is infinite cyclic.
   `B(F) ∩ H` over every field.
 * `TauCeti.modifiedBlochGroup.two_nsmul_eq_zero_of_ofBlochGroup_eq_zero`: for `|F| ≥ 4` the kernel
   of `κ` is killed by two.
+* `TauCeti.modifiedBlochGroup.baseChange_ofBlochGroup_bijective`: for `|F| ≥ 4`, `κ` becomes an
+  isomorphism over a ring in which two is invertible.
 * `TauCeti.modifiedBlochGroup.ofBlochGroup_blochC`: `κ(c) = [0]` if `|F| ≥ 3`.
 * `TauCeti.modifiedBlochGroup.map_ofBlochGroup`: `κ` is natural in the field.
 
@@ -240,6 +243,19 @@ theorem ofBlochGroup_surjective (hF : 3 ≤ ENat.card F) :
   rw [coe_equivKerBoundary_ofBlochGroup, ← hz, map_add,
     extendedPreBloch.ofPreBloch_eq_zero_iff.2 hh, add_zero]
 
+/-- Let `F` have at least four elements. The comparison `B(F) → B_new(F)` is an isomorphism after a
+change of coefficients to a ring in which two is invertible, for instance `ℤ[1/2]`, `ℚ`, or `ℤ/n`
+for odd `n`. -/
+theorem baseChange_ofBlochGroup_bijective (R : Type*) [Ring R] (hF : 4 ≤ ENat.card F)
+    (h2 : IsUnit (2 : R)) :
+    Function.Bijective ((ofBlochGroup F).toIntLinearMap.baseChange R) :=
+  LinearMap.baseChange_bijective_of_forall_smul_mem_range (r := 2)
+    (fun β hβ => by exact_mod_cast two_nsmul_eq_zero_of_ofBlochGroup_eq_zero hF hβ)
+    (fun w => by
+      obtain ⟨β, rfl⟩ := ofBlochGroup_surjective (le_trans (by norm_num) hF) w
+      exact ⟨(2 : ℤ) • β, map_zsmul _ _ _⟩)
+    R (by simpa using h2)
+
 /-- If `F` has at least three elements, the modified Bloch group is the quotient of the Bloch group
 by the sums of inversion symbols it contains: `B(F) / (B(F) ∩ H) ≃ B_new(F)`. -/
 noncomputable def quotientBlochGroupEquiv (hF : 3 ≤ ENat.card F) :
@@ -252,6 +268,14 @@ theorem quotientBlochGroupEquiv_mk (hF : 3 ≤ ENat.card F) (β : blochGroup F) 
       (β : blochGroup F ⧸ (preBlochInvSubgroup F).addSubgroupOf (blochGroup F)) =
       ofBlochGroup F β :=
   QuotientAddGroup.liftEquiv_coe _ _ _ β
+
+/-- If `F` has at least three elements, `|B_new(F)| * |B(F) ∩ H| = |B(F)|`. -/
+theorem card_mul_card_addSubgroupOf (hF : 3 ≤ ENat.card F) :
+    Nat.card (modifiedBlochGroup F) *
+      Nat.card ((preBlochInvSubgroup F).addSubgroupOf (blochGroup F)) =
+        Nat.card (blochGroup F) := by
+  rw [← Nat.card_congr (quotientBlochGroupEquiv hF).toEquiv,
+    ← AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup]
 
 variable (F) in
 /-- The homomorphism `B(F) + H → B_new(F)` induced by `[x] ↦ [x]`. It extends

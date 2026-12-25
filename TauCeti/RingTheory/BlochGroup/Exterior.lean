@@ -47,6 +47,7 @@ when every unit is a square, for instance over `ℂ`.
 * `TauCeti.mem_exteriorBlochGroup`: $z \in \tilde{B}(A)$ exactly when the exterior projection of
   `∂z` vanishes.
 * `TauCeti.blochGroup_le_exteriorBlochGroup`: $B(A) \le \tilde{B}(A)$.
+* `TauCeti.two_nsmul_mem_blochGroup_of_mem_exteriorBlochGroup`: $2\tilde{B}(A) \le B(A)$.
 * `TauCeti.map_mem_exteriorBlochGroup`: a ring homomorphism maps $\tilde{B}(A)$ into
   $\tilde{B}(B)$.
 * `TauCeti.exteriorBlochGroup.diagModTwo_diagClass`: the boundary of `ξ` is the diagonal class of
@@ -113,6 +114,13 @@ theorem map_mem_exteriorBlochGroup (f : A →+* B) {z : preBloch A}
     (hz : z ∈ exteriorBlochGroup A) : preBloch.map f z ∈ exteriorBlochGroup B := by
   rw [mem_exteriorBlochGroup] at hz ⊢
   rw [preBloch.boundary_map, toExterior_map, hz, map_zero]
+
+/-- Twice an element of the exterior Bloch group lies in the Bloch group: its boundary is a diagonal
+class `a ∧ a`, which is killed by two. -/
+theorem two_nsmul_mem_blochGroup_of_mem_exteriorBlochGroup {z : preBloch A}
+    (hz : z ∈ exteriorBlochGroup A) : 2 • z ∈ blochGroup A := by
+  obtain ⟨a, ha⟩ := (toExterior_eq_zero_iff _).1 (mem_exteriorBlochGroup.1 hz)
+  rw [mem_blochGroup, map_nsmul, ← ha, diag_apply, two_nsmul_mk_self]
 
 namespace exteriorBlochGroup
 

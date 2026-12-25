@@ -8,8 +8,7 @@ module
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.RingTheory.ZMod.UnitsCyclic
-import TauCeti.RingTheory.BlochGroup.Exterior
-import TauCeti.RingTheory.BlochGroup.InversionSymbol
+public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.Exterior
 
 /-!
 # Checks for the exterior Bloch group
@@ -17,7 +16,8 @@ import TauCeti.RingTheory.BlochGroup.InversionSymbol
 Over `𝔽₅` the Bloch group is strictly smaller than the exterior Bloch group: the symbol `[3]` lies
 in $\tilde{B}(\mathbb{F}_5) = P(\mathbb{F}_5)$ but not in `B(𝔽₅)`. Over an algebraically closed
 field the two groups agree. Over `ℚ` the inversion symbol `[2] + [1/2]` does not lie in the
-exterior Bloch group.
+exterior Bloch group. So the extended five-term element `ξ(2, 1) = [2] + [1/2] - [1]` is not a cycle
+of the boundary defining the projective exterior Bloch group.
 -/
 
 namespace TauCeti.ExteriorBlochGroupChecks
@@ -48,7 +48,8 @@ example {K : Type*} [Field K] [IsAlgClosed K] : exteriorBlochGroup K = blochGrou
 boundary is `2 ∧ (-2)` (`TauCeti.preBloch.boundary_preBlochInvSymbol`), and the alternating form
 `(a, b) ↦ s(a) v₂(b) + v₂(a) s(b)` with values in `ZMod 2`, where `s` is the sign and `v₂` the
 `2`-adic valuation, takes the value `1` on it. -/
-example : preBlochInvSymbol (2 : ℚ) ∉ exteriorBlochGroup ℚ := by
+public theorem preBlochInvSymbol_two_notMem_exteriorBlochGroup_rat :
+    preBlochInvSymbol (2 : ℚ) ∉ exteriorBlochGroup ℚ := by
   let s : Additive ℚˣ →+ ZMod 2 :=
     AddMonoidHom.mk' (fun a ↦ if (a.toMul : ℚ) < 0 then 1 else 0) fun a b ↦ by
       rcases a.toMul.ne_zero.lt_or_gt with ha | ha <;>
@@ -77,5 +78,17 @@ example : preBlochInvSymbol (2 : ℚ) ∉ exteriorBlochGroup ℚ := by
   -- side of `h2` is `0 * 1 + 1 * 1 = 1`.
   have hv : padicValRat 2 2 = 1 := by simpa using padicValRat.self (p := 2) one_lt_two
   norm_num [s, v, hu, hv] at h2
+
+/-- Over `ℚ` the extended five-term element of the admissible pair `(2, 1)` is not a cycle of the
+boundary into the exterior square. So the relations of the extended pre-Bloch group are not
+contained in the kernel of that boundary, and the projective exterior Bloch group is the quotient of
+the kernel by its intersection with them. -/
+example : ¬projFiveTermRelations ℚ ≤ (projExteriorBoundary ℚ).ker := fun h ↦ by
+  have h21 := h (projFiveTerm_mem_projFiveTermRelations (X := ((2 : ℚ) : OnePoint ℚ))
+    (Y := ((1 : ℚ) : OnePoint ℚ)) (isProjFiveTermAdmissible_iff.2 fun h ↦
+      absurd (OnePoint.coe_injective h) (by norm_num)))
+  rw [AddMonoidHom.mem_ker, projExteriorBoundary_projFiveTerm_one,
+    ← mem_exteriorBlochGroup] at h21
+  exact preBlochInvSymbol_two_notMem_exteriorBlochGroup_rat h21
 
 end TauCeti.ExteriorBlochGroupChecks
