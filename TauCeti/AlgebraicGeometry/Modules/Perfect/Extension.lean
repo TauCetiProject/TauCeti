@@ -20,7 +20,7 @@ import TauCeti.CategoryTheory.ObjectProperty.Retract
 import TauCeti.CategoryTheory.Shift.Adjunction
 import TauCeti.CategoryTheory.Triangulated.Biproduct
 import TauCeti.CategoryTheory.Triangulated.Compact.Localization
-import TauCeti.CategoryTheory.Triangulated.Retract
+import TauCeti.CategoryTheory.Triangulated.FullSubcategory
 import TauCeti.CategoryTheory.Triangulated.VerdierLocalization
 
 /-!
@@ -117,13 +117,9 @@ private theorem localizingClosure_singleton_of_isZero {N : (DQCoh X).FullSubcate
     ObjectProperty.localizingClosure_le (by rwa [ObjectProperty.singleton_le_iff])
   have hLW : vanishingOn W L := (vanishingOn W).ext_of_isTriangulatedClosed₃ _ hT (hle _ hS) hN
   rw [ObjectProperty.rightOrthogonal_localizingClosure,
-    ObjectProperty.rightOrthogonal_shiftClosure_singleton_iff] at hL
-  have hL0 : IsZero L := IsZero.of_full_of_faithful_of_isZero (DQCoh X).ι L
-    (hKgen L.obj L.property hLW fun n f ↦ by
-      let e := ((DQCoh X).ι.commShiftIso n).app (⟨K, DQCoh.of_isPerfect hK⟩ :
-        (DQCoh X).FullSubcategory)
-      rw [← cancel_epi e.hom, comp_zero]
-      simpa using congrArg (·.hom) (hL n (ObjectProperty.homMk (e.hom ≫ f))))
+    ObjectProperty.FullSubcategory.rightOrthogonal_shiftClosure_singleton_iff] at hL
+  have hL0 : IsZero L :=
+    IsZero.of_full_of_faithful_of_isZero (DQCoh X).ι L (hKgen L.obj L.property hLW hL)
   have : IsIso a := (Triangle.isZero₃_iff_isIso₁ _ hT).1 hL0
   exact P.localizingClosure.prop_of_iso (asIso a) hS
 
@@ -175,8 +171,8 @@ theorem exists_isPerfect_derivedRestrict_map_eq_comp [QuasiCompact W.ι]
   obtain ⟨γ, hγ⟩ := Triangle.coyoneda_exact₂ _ hT _ hzero
   refine ⟨E₁, β, γ, (isPerfect X).ext_of_isTriangulatedClosed₁ _ hT₁ hE (hQ _ hD).1, hβ, ?_⟩
   apply (adj.homEquiv _ _).injective
-  rw [adj.homEquiv_naturality_left, hγ, adj.homEquiv_unit, adj.unit_naturality]
-  rfl
+  rw [adj.homEquiv_naturality_left, hγ, Triangle.mk_mor₁, adj.homEquiv_unit,
+    adj.unit_naturality]
 
 end Lift
 
@@ -196,7 +192,7 @@ variable [CompactSpace X] [QuasiSeparatedSpace X] [QuasiCompact W.ι]
 /-- The objects of `D(𝒪_W)` that are direct summands of restrictions of perfect objects of
 `D(𝒪_X)`. -/
 private abbrev summandOfRestrict : ObjectProperty (DerivedCategory W.toScheme.Modules) :=
-  fun F ↦ ∃ P, isPerfect X P ∧ Nonempty (Retract F (W.ι.derivedRestrict.obj P))
+  ((isPerfect X).strictMap W.ι.derivedRestrict).retractClosure
 
 include hK hKW hKgen in
 /-- The cone of a morphism between direct summands of restrictions of perfect objects is again
@@ -204,8 +200,8 @@ such a summand: lift the morphism to `X` and take the cone there. -/
 private theorem summandOfRestrict_obj₃ {T : Triangle (DerivedCategory W.toScheme.Modules)}
     (hT : T ∈ distTriang _) (h₁ : summandOfRestrict W T.obj₁)
     (h₂ : summandOfRestrict W T.obj₂) : summandOfRestrict W T.obj₃ := by
-  obtain ⟨P₁, hP₁, ⟨r₁⟩⟩ := h₁
-  obtain ⟨P₂, hP₂, ⟨r₂⟩⟩ := h₂
+  obtain ⟨_, ⟨P₁, hP₁⟩, ⟨r₁⟩⟩ := h₁
+  obtain ⟨_, ⟨P₂, hP₂⟩, ⟨r₂⟩⟩ := h₂
   let F := W.ι.derivedRestrict
   obtain ⟨E₁, β, γ, hE₁, hβ, hγ⟩ := exists_isPerfect_derivedRestrict_map_eq_comp W hK hKW hKgen
     hP₁ (DQCoh.of_isPerfect hP₂) (r₁.r ≫ T.mor₁ ≫ r₂.i)
@@ -217,27 +213,23 @@ private theorem summandOfRestrict_obj₃ {T : Triangle (DerivedCategory W.toSche
       retract := by ext <;> simp }
   obtain ⟨r₃⟩ := nonempty_retract_obj₃_of_retractArrow hT
     (F.map_distinguished _ hT₃) r
-  exact ⟨P₃, (isPerfect X).ext_of_isTriangulatedClosed₃ _ hT₃ hE₁ hP₂, ⟨r₃⟩⟩
+  exact ⟨_, ⟨P₃, (isPerfect X).ext_of_isTriangulatedClosed₃ _ hT₃ hE₁ hP₂⟩, ⟨r₃⟩⟩
 
 omit [CompactSpace X] [QuasiSeparatedSpace X] [QuasiCompact W.ι] in
 private theorem summandOfRestrict_shift {F : DerivedCategory W.toScheme.Modules}
     (hF : summandOfRestrict W F) (n : ℤ) : summandOfRestrict W (F⟦n⟧) := by
-  obtain ⟨P, hP, ⟨r⟩⟩ := hF
-  exact ⟨P⟦n⟧, (isPerfect X).le_shift n P hP, ⟨(r.map (shiftFunctor _ n)).trans
+  obtain ⟨_, ⟨P, hP⟩, ⟨r⟩⟩ := hF
+  exact ⟨_, ⟨P⟦n⟧, (isPerfect X).le_shift n P hP⟩, ⟨(r.map (shiftFunctor _ n)).trans
     (Retract.ofIso ((W.ι.derivedRestrict.commShiftIso n).app P).symm)⟩⟩
 
 include hK hKW hKgen in
 private theorem summandOfRestrict_isTriangulated : (summandOfRestrict W).IsTriangulated where
-  exists_zero := ⟨_, W.ι.derivedRestrict.map_isZero (isZero_zero _), 0, (isPerfect X).prop_zero,
-    ⟨Retract.refl _⟩⟩
+  exists_zero := ⟨_, W.ι.derivedRestrict.map_isZero (isZero_zero _),
+    ObjectProperty.le_retractClosure _ _ ⟨0, (isPerfect X).prop_zero⟩⟩
   isStableUnderShiftBy n := ⟨fun _ hF ↦ summandOfRestrict_shift W hF n⟩
   ext₂' _ hT h₁ h₃ := ObjectProperty.le_isoClosure _ _
     (summandOfRestrict_obj₃ W hK hKW hKgen (inv_rot_of_distTriang _ hT)
       (summandOfRestrict_shift W h₃ (-1)) h₁)
-
-omit [CompactSpace X] [QuasiSeparatedSpace X] [QuasiCompact W.ι] in
-private instance : (summandOfRestrict W).IsStableUnderRetracts where
-  of_retract r := fun ⟨P, hP, ⟨r'⟩⟩ ↦ ⟨P, hP, ⟨r.trans r'⟩⟩
 
 include hG hGgen hK hKW hKgen in
 /-- **Perfect objects on a quasi-compact open are direct summands of restrictions.** Let `X` be
@@ -261,18 +253,16 @@ theorem exists_isPerfect_nonempty_retract_derivedRestrict
   -- `G|_W` generates `D_QCoh(𝒪_W)`, so its compact objects are the thick closure of `G|_W`.
   have hgen : (P.shiftClosure ℤ).rightOrthogonal = IsZero := by
     ext N
-    rw [ObjectProperty.rightOrthogonal_shiftClosure_singleton_iff]
-    refine ⟨fun h ↦ IsZero.of_full_of_faithful_of_isZero (DQCoh W).ι N
-      (W.ι.isZero_of_forall_shift_derivedRestrict_hom_eq_zero hGgen N.property fun n f ↦ ?_),
-      fun h n f ↦ h.eq_of_tgt _ _⟩
-    let e := ((DQCoh W).ι.commShiftIso n).app G'
-    rw [← cancel_epi e.hom, comp_zero]
-    simpa using congrArg (·.hom) (h n (ObjectProperty.homMk (e.hom ≫ f)))
+    rw [ObjectProperty.FullSubcategory.rightOrthogonal_shiftClosure_singleton_iff]
+    exact ⟨fun h ↦ IsZero.of_full_of_faithful_of_isZero (DQCoh W).ι N
+      (W.ι.isZero_of_forall_shift_derivedRestrict_hom_eq_zero hGgen N.property h),
+      fun h n f ↦ ((DQCoh W).ι.map_isZero h).eq_of_tgt _ _⟩
   have hle : P.triangEnvelope ≤ (summandOfRestrict W).inverseImage (DQCoh W).ι := by
     rw [ObjectProperty.triangEnvelope_le_iff, ObjectProperty.singleton_le_iff]
-    exact ⟨G, hG, ⟨Retract.refl _⟩⟩
-  exact hle _ ((ObjectProperty.isCompactForCoproducts_iff_triangEnvelope hP hgen
-    ⟨F, DQCoh.of_isPerfect hF⟩).1 (isCompactForCoproducts_of_isPerfect hF))
+    exact ObjectProperty.le_retractClosure _ _ ⟨G, hG⟩
+  obtain ⟨_, ⟨Q, hQ⟩, ⟨r⟩⟩ := hle _ ((ObjectProperty.isCompactForCoproducts_iff_triangEnvelope hP
+    hgen ⟨F, DQCoh.of_isPerfect hF⟩).1 (isCompactForCoproducts_of_isPerfect hF))
+  exact ⟨Q, hQ, ⟨r⟩⟩
 
 include hG hGgen hK hKW hKgen in
 /-- **Extension of perfect objects from a quasi-compact open** (Stacks, Lemma 36.13.8, Tag 08EI,
@@ -305,29 +295,6 @@ section Affine
 
 variable {A : CommRingCat.{u}} [HasDerivedCategory.{u} (Spec A).Modules] (W : (Spec A).Opens)
 
-/-- On `Spec A`, a Koszul complex cutting out the complement of a quasi-compact open `W` is a
-perfect object vanishing on `W` that detects zero among the objects of `D_QCoh` vanishing on `W`. -/
-private lemma exists_koszul (hW : IsCompact (W : Set (Spec A)))
-    [HasDerivedCategory.{w} W.toScheme.Modules] :
-    ∃ K, isPerfect (Spec A) K ∧ IsZero (W.ι.derivedRestrict.obj K) ∧
-      ∀ N, DQCoh (Spec A) N → IsZero (W.ι.derivedRestrict.obj N) →
-        (∀ (n : ℤ) (a : K⟦n⟧ ⟶ N), a = 0) → IsZero N := by
-  -- `W` is the union of the basic opens of a finite family `f`.
-  obtain ⟨r, f, rfl⟩ : ∃ (r : ℕ) (f : Fin r → A),
-      ⨆ i, (Spec A).basicOpen ((Scheme.ΓSpecIso A).inv (f i)) = W := by
-    obtain ⟨s, hs⟩ := (isAffineOpen_top (Spec A)).exists_finset_sup_basicOpen_eq hW le_top
-    let b (i : {f : Γ(Spec A, ⊤) // (Spec A).basicOpen f ≤ W}) := (Spec A).basicOpen i.val
-    refine ⟨s.card, fun i ↦ (Scheme.ΓSpecIso A).hom (s.equivFin.symm i).val.val, le_antisymm
-      (iSup_le fun i ↦ ?_) (hs.ge.trans (Finset.sup_le fun i hi ↦ ?_))⟩
-    · have := Finset.le_sup (f := b) (s.equivFin.symm i).property
-      rw [hs] at this
-      simpa [b] using this
-    · simpa [b] using le_iSup (fun k ↦ b (s.equivFin.symm k).val) (s.equivFin ⟨i, hi⟩)
-  let := HasDerivedCategory.standard (ModuleCat.{u} A)
-  exact ⟨_, isPerfect_mapDerivedCategory_tilde_obj (koszulDerived.isPerfect f),
-    isZero_derivedRestrict_tilde_koszulDerived f,
-    fun _ hN hNW h ↦ isZero_of_forall_shift_hom_eq_zero_tilde_koszulDerived f hN hNW h⟩
-
 /-- **Lifting morphisms from a quasi-compact open of an affine scheme** (Stacks, Lemma 36.13.7,
 Tag 08EH). For a quasi-compact open `W` of `Spec A`, a perfect `E`, some `E' ∈ D_QCoh(𝒪_{Spec A})`
 and `α : E|_W ⟶ E'|_W`, there are a perfect `E₁` and morphisms `β : E₁ ⟶ E`, `γ : E₁ ⟶ E'` such
@@ -340,7 +307,7 @@ theorem exists_isPerfect_derivedRestrict_map_eq_comp_of_isCompact
       isPerfect (Spec A) E₁ ∧ IsIso (W.ι.derivedRestrict.map β) ∧
         W.ι.derivedRestrict.map γ = W.ι.derivedRestrict.map β ≫ α := by
   have : CompactSpace W := isCompact_iff_compactSpace.mp hW
-  obtain ⟨K, hK, hKW, hKgen⟩ := exists_koszul W hW
+  obtain ⟨K, hK, hKW, hKgen⟩ := exists_isPerfect_isZero_derivedRestrict_of_isCompact W hW
   exact exists_isPerfect_derivedRestrict_map_eq_comp W hK hKW hKgen hE hE' α
 
 /-- **Extension of perfect objects from a quasi-compact open of an affine scheme** (Stacks,
@@ -351,7 +318,7 @@ theorem exists_isPerfect_nonempty_derivedRestrict_iso_biprod_shift_of_isCompact
     {F : DerivedCategory W.toScheme.Modules} (hF : isPerfect W F) :
     ∃ P, isPerfect (Spec A) P ∧ Nonempty (W.ι.derivedRestrict.obj P ≅ F ⊞ F⟦(1 : ℤ)⟧) := by
   have : CompactSpace W := isCompact_iff_compactSpace.mp hW
-  obtain ⟨K, hK, hKW, hKgen⟩ := exists_koszul W hW
+  obtain ⟨K, hK, hKW, hKgen⟩ := exists_isPerfect_isZero_derivedRestrict_of_isCompact W hW
   exact exists_isPerfect_nonempty_derivedRestrict_iso_biprod_shift W
     (isPerfect_singleFunctor_obj (isFiniteLocallyFree _).prop_unit 0)
     (fun N hN h ↦ (isZero_iff_forall_shift_hom_eq_zero_singleFunctor_unit N hN).2 h)

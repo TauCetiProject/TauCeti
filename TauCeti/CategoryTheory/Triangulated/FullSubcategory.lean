@@ -19,11 +19,16 @@ distinguished triangle of the subcategory, and compare its image with the given 
 identities of the first two vertices. In particular its third vertex is isomorphic to an object of
 the subcategory, even though the given connecting morphism only exists in `C`.
 
-If a class of objects is closed under cones, so is its retract closure: the cone of a morphism
-between retracts is a retract of the cone of a morphism between the ambient objects.
+The cone of a retract of a morphism is a retract of its cone: the morphisms of triangles extending
+the retraction compose to an endomorphism that is the identity on two vertices, hence invertible.
+Consequently, if a class of objects is closed under cones, so is its retract closure: a morphism
+between retracts is a retract of a morphism between the ambient objects.
 
 ## Main results
 
+* `CategoryTheory.Pretriangulated.nonempty_retract_obj₃_of_retractArrow`: if the first morphism of
+  a distinguished triangle is a retract of the first morphism of another, then the third object of
+  the first triangle is a retract of the third object of the other.
 * `CategoryTheory.ObjectProperty.exists_distTriang_mapTriangle_iso`: an ambient distinguished
   triangle with its first two vertices in `P` is isomorphic to the image of a distinguished
   triangle of `P.FullSubcategory`.
@@ -43,6 +48,32 @@ public section
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Pretriangulated
 
 universe v u
+
+namespace CategoryTheory.Pretriangulated
+
+variable {C : Type u} [Category.{v} C] [HasZeroObject C] [HasShift C ℤ] [Preadditive C]
+  [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
+
+/-- **Cones of retracts of morphisms.** In distinguished triangles `T` and `T'`, if the first
+morphism of `T` is a retract of the first morphism of `T'` in the arrow category, then the third
+object of `T` is a retract of the third object of `T'`. -/
+theorem nonempty_retract_obj₃_of_retractArrow {T T' : Triangle C} (hT : T ∈ distTriang C)
+    (hT' : T' ∈ distTriang C) (h : RetractArrow T.mor₁ T'.mor₁) :
+    Nonempty (Retract T.obj₃ T'.obj₃) := by
+  obtain ⟨a, ha₂, ha₃⟩ :=
+    complete_distinguished_triangle_morphism T T' hT hT' h.i.left h.i.right h.i_w.symm
+  obtain ⟨b, hb₂, hb₃⟩ :=
+    complete_distinguished_triangle_morphism T' T hT' hT h.r.left h.r.right h.r_w.symm
+  let φ : T ⟶ T := Triangle.homMk _ _ (𝟙 _) (𝟙 _) (a ≫ b) (by simp)
+    (by rw [reassoc_of% ha₂, hb₂, ← Category.assoc, h.retract_right, Category.id_comp])
+    (by rw [Category.assoc, ← hb₃, ← reassoc_of% ha₃, ← Functor.map_comp, h.retract_left])
+  have : IsIso φ.hom₃ := isIso₃_of_isIso₁₂ φ hT hT (inferInstanceAs (IsIso (𝟙 _)))
+    (inferInstanceAs (IsIso (𝟙 _)))
+  refine ⟨{ i := a, r := b ≫ inv φ.hom₃, retract := ?_ }⟩
+  rw [← Category.assoc]
+  exact IsIso.hom_inv_id φ.hom₃
+
+end CategoryTheory.Pretriangulated
 
 namespace CategoryTheory.ObjectProperty
 
@@ -93,16 +124,11 @@ instance isTriangulatedClosed₃_retractClosure [P.IsTriangulatedClosed₃] :
     P.retractClosure.IsTriangulatedClosed₃ := by
   refine .mk' fun T hT ⟨X', hX', ⟨r₁⟩⟩ ⟨Y', hY', ⟨r₂⟩⟩ ↦ ?_
   obtain ⟨Z', g, h, hT'⟩ := distinguished_cocone_triangle (r₁.r ≫ T.mor₁ ≫ r₂.i)
-  -- The cone `Z` maps to the cone `Z'` of `X' ⟶ X ⟶ Y ⟶ Y'` and back.
-  obtain ⟨α, hα₁, hα₂⟩ :=
-    complete_distinguished_triangle_morphism T _ hT hT' r₁.i r₂.i (by simp)
-  obtain ⟨β, hβ₁, hβ₂⟩ :=
-    complete_distinguished_triangle_morphism _ T hT' hT r₁.r r₂.r (by simp)
-  dsimp at hα₁ hα₂ hβ₁ hβ₂
-  have : IsIso (α ≫ β) := isIso₃_of_isIso₁₂
-    (Triangle.homMk T T (𝟙 _) (𝟙 _) (α ≫ β) (by simp) (by simp [reassoc_of% hα₁, hβ₁])
-      (by simp [← hβ₂, ← reassoc_of% hα₂, ← Functor.map_comp])) hT hT (IsIso.id _) (IsIso.id _)
-  let s : Retract T.obj₃ Z' := ⟨α, β ≫ inv (α ≫ β), by rw [← Category.assoc, IsIso.hom_inv_id]⟩
+  -- `T.mor₁` is a retract of `X' ⟶ X ⟶ Y ⟶ Y'`, so the cone `Z` is a retract of its cone `Z'`.
+  obtain ⟨s⟩ := nonempty_retract_obj₃_of_retractArrow hT hT'
+    { i := Arrow.homMk r₁.i r₂.i (by simp)
+      r := Arrow.homMk r₁.r r₂.r (by simp)
+      retract := by ext <;> simp }
   obtain ⟨Z'', hZ'', ⟨e⟩⟩ := P.ext_of_isTriangulatedClosed₃' _ hT' hX' hY'
   exact ⟨Z'', hZ'', ⟨s.trans (Retract.ofIso e)⟩⟩
 
