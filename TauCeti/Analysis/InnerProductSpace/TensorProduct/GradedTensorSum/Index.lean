@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.HermitianDilation
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
+import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Kernel
 import TauCeti.LinearAlgebra.LinearPMap.Basic
-import TauCeti.LinearAlgebra.Eigenspace.Trace
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
@@ -19,8 +19,7 @@ Let `S = b.diagonalPMap λ` and `T = c.diagonalPMap μ` be self-adjoint operator
 `E` and `F`, diagonal in Hilbert bases `b` and `c` with real eigenvalues, and let `Γ` and `Γ'` be
 gradings of `E` and `F` (involutions) anticommuting with `S` and `T`, in the sense that `Γ` only
 connects `b i` to basis vectors `b k` with `λ k = -λ i`, and similarly for `Γ'`. The results on
-kernels for general `S` and `T` assume neither that `Γ` and `Γ'` are self-adjoint nor that `E` and
-`F` are complete.
+kernels for general `S` and `T` do not assume that `Γ` and `Γ'` are self-adjoint.
 The graded tensor sum `D = S ⊗ 1 + Γ ⊗ T` (`HilbertBasis.gradedTensorSum`) is then odd for the
 total grading `Γ ⊗ Γ'` of `E ⊗̂ F`: if `D u = w` then `D ((Γ ⊗ Γ') u) = -(Γ ⊗ Γ') w`
 (`HilbertBasis.mapLCompletion_mem_graph_gradedTensorSum`). So `D` exchanges the even and odd
@@ -35,13 +34,10 @@ multiplicative:
 `dim (ker D)₊ - dim (ker D)₋ = (dim (ker S)₊ - dim (ker S)₋) * (dim (ker T)₊ - dim (ker T)₋)`
 
 when `ker S` and `ker T` are finite-dimensional
-(`HilbertBasis.finrank_ker_gradedTensorSum_inf_eigenspace_sub`). The graded dimension of a
-finite-dimensional space invariant under an involution is the trace of the involution on it
-(`Module.End.trace_restrict_eq_finrank_inf_eigenspace_one_sub_finrank_inf_eigenspace_neg_one`),
-the supertrace of the identity. The kernel of `D` is the span of the `b i ⊗ c j` with `λ i = 0`
-and `μ j = 0` (`HilbertBasis.ker_gradedTensorSum_eq_ker_diagonalPMap`), so the trace of
-`Γ ⊗ Γ'` on it is `∑ ⟪b i, Γ (b i)⟫ ⟪c j, Γ' (c j)⟫`, the product of the traces of `Γ` on `ker S`
-and of `Γ'` on `ker T` (`HilbertBasis.trace_restrict_ker_diagonalPMap`).
+(`HilbertBasis.finrank_ker_gradedTensorSum_inf_eigenspace_sub`). This follows from the
+descriptions of `(ker D)₊` and `(ker D)₋` by the even and odd parts of `ker S` and `ker T`
+(`HilbertBasis.gradedTensorSumKerEvenEquiv`, `HilbertBasis.gradedTensorSumKerOddEquiv`), and it
+holds for every bounded operator `Γ'` on `F`.
 
 For the Hermitian dilations `S = [[0, A†], [A, 0]]` and `T = [[0, B†], [B, 0]]` of closed densely
 defined operators `A : V₀ → V₁` and `B : W₀ → W₁`, graded by `Γ = 1 ⊕ -1`, the even and odd parts
@@ -152,16 +148,15 @@ theorem mapLCompletion_mem_ker_gradedTensorSum
 /-! ### The graded dimension of the kernel -/
 
 /-- **The graded dimension of the kernel of the graded tensor sum is multiplicative.** Let
-`Γ` and `Γ'` be involutions of `E` and `F`, each only connecting basis vectors
-with opposite eigenvalues, and let `ker S` and `ker T` be finite-dimensional. Then the kernel of
-`D = S ⊗ 1 + Γ ⊗ T` splits into the `±1`-eigenspaces of `Γ ⊗ Γ'`, and
+`Γ` be an involution of `E` only connecting basis vectors with opposite eigenvalues, let `Γ'` be a
+bounded operator on `F`, and let `ker S` and `ker T` be finite-dimensional. Then the kernel of
+`D = S ⊗ 1 + Γ ⊗ T` satisfies
 
 `dim (ker D)₊ - dim (ker D)₋ = (dim (ker S)₊ - dim (ker S)₋) * (dim (ker T)₊ - dim (ker T)₋)`,
 
-where `(·)₊` and `(·)₋` are the `±1`-eigenspaces of the respective gradings. -/
+where `(·)₊` and `(·)₋` are the `±1`-eigenspaces of the operators `Γ ⊗ Γ'`, `Γ` and `Γ'`. -/
 theorem finrank_ker_gradedTensorSum_inf_eigenspace_sub (hΓ2 : Γ * Γ = 1)
-    (hΓb : ∀ i k, ⟪b k, Γ (b i)⟫_𝕜 ≠ 0 → lam k = -lam i) (hΓ'2 : Γ' * Γ' = 1)
-    (hΓ'c : ∀ j l, ⟪c l, Γ' (c j)⟫_𝕜 ≠ 0 → mu l = -mu j)
+    (hΓb : ∀ i k, ⟪b k, Γ (b i)⟫_𝕜 ≠ 0 → lam k = -lam i)
     [FiniteDimensional 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker]
     [FiniteDimensional 𝕜 (c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker] :
     (finrank 𝕜 ↥((b.gradedTensorSum c lam mu Γ).ker ⊓
@@ -176,44 +171,11 @@ theorem finrank_ker_gradedTensorSum_inf_eigenspace_sub (hΓ2 : Γ * Γ = 1)
           End.eigenspace (Γ' : End 𝕜 F) 1) : ℤ) -
           finrank 𝕜 ↥((c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker ⊓
             End.eigenspace (Γ' : End 𝕜 F) (-1))) := by
-  set d := b.tensorProduct c
-  set G := mapLCompletion Γ Γ'
-  -- The finite sets of indices of the zero eigenvalues of `S`, `T` and `D² = S² ⊗ 1 + 1 ⊗ T²`.
-  set s := (b.finite_setOf_eq_zero_of_finiteDimensional_ker fun i ↦ (lam i : 𝕜)).toFinset
-  set t := (c.finite_setOf_eq_zero_of_finiteDimensional_ker fun j ↦ (mu j : 𝕜)).toFinset
-  have hs (i : ι) : i ∈ s ↔ (lam i : 𝕜) = 0 := by simp [s]
-  have ht (j : κ) : j ∈ t ↔ (mu j : 𝕜) = 0 := by simp [t]
-  have hst (p : ι × κ) :
-      p ∈ s ×ˢ t ↔ ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜) = 0 := by
-    rw [Finset.mem_product, hs, ht]
-    norm_cast
-    simp [add_eq_zero_iff_of_nonneg_left (sq_nonneg (lam p.1)) (sq_nonneg (mu p.2))]
-  have hker := ker_gradedTensorSum_eq_ker_diagonalPMap hΓ2 hΓb (c := c) (mu := mu)
-  have hD (u) (hu : u ∈ (d.diagonalPMap fun p ↦
-      ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜)).ker) :
-      G u ∈ (d.diagonalPMap fun p ↦ ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜)).ker := by
-    rw [← hker] at hu ⊢
-    exact mapLCompletion_mem_ker_gradedTensorSum hΓb hΓ'c hu
-  have := d.finiteDimensional_ker_diagonalPMap_of_finite _
-    ((s ×ˢ t).finite_toSet.subset fun p hp ↦ (hst p).2 hp)
-  have hGG : G * G = 1 := mapLCompletion_mul_self_eq_one hΓ2 hΓ'2
-  -- Both sides are traces of the gradings on the kernels.
-  apply Int.cast_injective (α := 𝕜)
+  rw [← (gradedTensorSumKerEvenEquiv hΓ2 hΓb).finrank_eq,
+    ← (gradedTensorSumKerOddEquiv hΓ2 hΓb).finrank_eq]
+  simp only [finrank_prod, finrank_tensorProduct]
   push_cast
-  rw [hker,
-    ← End.trace_restrict_eq_finrank_inf_eigenspace_one_sub_finrank_inf_eigenspace_neg_one
-      two_ne_zero (ContinuousLinearMap.involutive_of_mul_self_eq_one hGG) hD,
-    ← End.trace_restrict_eq_finrank_inf_eigenspace_one_sub_finrank_inf_eigenspace_neg_one
-      two_ne_zero (ContinuousLinearMap.involutive_of_mul_self_eq_one hΓ2) fun _ ↦
-        apply_mem_ker_diagonalPMap_of_eq_neg Γ fun i k h ↦ by rw [hΓb k i h, RCLike.ofReal_neg],
-    ← End.trace_restrict_eq_finrank_inf_eigenspace_one_sub_finrank_inf_eigenspace_neg_one
-      two_ne_zero (ContinuousLinearMap.involutive_of_mul_self_eq_one hΓ'2) fun _ ↦
-        apply_mem_ker_diagonalPMap_of_eq_neg Γ' fun j l h ↦ by rw [hΓ'c l j h, RCLike.ofReal_neg],
-    trace_restrict_ker_diagonalPMap hst, trace_restrict_ker_diagonalPMap hs,
-    trace_restrict_ker_diagonalPMap ht, Finset.sum_mul_sum, Finset.sum_product]
-  -- The diagonal coefficients of `Γ ⊗ Γ'` are the products of those of `Γ` and `Γ'`.
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
-    inner_tensorProduct_mapLCompletion_tensorProduct b c b c Γ Γ' (i, j) (i, j)
+  ring
 
 /-! ### Hermitian dilations -/
 
@@ -304,10 +266,8 @@ theorem finrank_ker_gradedTensorSum_inf_eigenspace_sub_of_hermitianDilation
   have : FiniteDimensional 𝕜 (c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker := hSB ▸ inferInstance
   rw [finrank_ker_gradedTensorSum_inf_eigenspace_sub
     ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
-    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hBd hc), ← hSA,
-    ← hSB, finrank_ker_hermitianDilation_inf_eigenspace_one,
+    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb), ← hSA, ← hSB,
+    finrank_ker_hermitianDilation_inf_eigenspace_one,
     finrank_ker_hermitianDilation_inf_eigenspace_neg_one,
     finrank_ker_hermitianDilation_inf_eigenspace_one,
     finrank_ker_hermitianDilation_inf_eigenspace_neg_one]

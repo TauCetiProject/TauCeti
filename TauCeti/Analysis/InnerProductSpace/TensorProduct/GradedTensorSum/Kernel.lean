@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Index
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.HermitianDilation
+public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Basic
+import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
-import TauCeti.LinearAlgebra.Eigenspace.Trace
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
@@ -16,17 +17,18 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 Let `S = b.diagonalPMap λ` and `T = c.diagonalPMap μ` be self-adjoint operators on Hilbert spaces
 `E` and `F`, diagonal in Hilbert bases `b` and `c` with real eigenvalues and finite-dimensional
-kernels, and let `Γ` and `Γ'` be gradings of `E` and `F` anticommuting with `S` and `T`. A grading
-is an involution here; it need not be self-adjoint, and `E` and `F` need not be complete. The
+kernels, let `Γ` be a grading of `E`, an involution anticommuting with `S`, and let `Γ'` be a
+bounded operator on `F`, for instance a grading anticommuting with `T`. The grading `Γ` need not be
+self-adjoint. The
 kernel of the graded tensor sum `D = S ⊗ 1 + Γ ⊗ T` (`HilbertBasis.gradedTensorSum`) is
-`ker S ⊗ ker T`, and its parts that are even and odd for the total grading `Γ ⊗ Γ'` are
+`ker S ⊗ ker T`, and its parts that are even and odd for `Γ ⊗ Γ'` are
 
 `(ker D)₊ ≅ ((ker S)₊ ⊗ (ker T)₊) × ((ker S)₋ ⊗ (ker T)₋)`,
 `(ker D)₋ ≅ ((ker S)₋ ⊗ (ker T)₊) × ((ker S)₊ ⊗ (ker T)₋)`
 
 (`HilbertBasis.gradedTensorSumKerEvenEquiv`, `HilbertBasis.gradedTensorSumKerOddEquiv`), through
 the inclusions `x ⊗ y ↦ x ⊗ₜ y` of pure tensors of kernel vectors. Here `(·)₊` and `(·)₋` are the
-`±1`-eigenspaces of the respective gradings.
+`±1`-eigenspaces of the respective operators.
 
 For the Hermitian dilations `S = D_A = [[0, A†], [A, 0]]` and `T = D_B` of closed densely defined
 operators `A : V₀ → V₁` and `B : W₀ → W₁`, graded by `Γ = 1 ⊕ -1`, the even and odd parts of
@@ -50,11 +52,12 @@ whose difference of dimensions is `index A · index B`
 built from inclusions of kernels only, so any operators commuting with `A`, `A†`, `B` and `B†`,
 such as group actions, act compatibly on both sides.
 
-The proof compares dimensions. The four inclusions land in `ker D` (`ker D` is `ker S ⊗ ker T`),
-the even pair in `(ker D)₊` and the odd pair in `(ker D)₋`. Each pair is injective, since `Γ ⊗ 1`
-acts by `1` on the first summand and by `-1` on the second. Since `ker S`, `ker T` and `ker D` split
-into their even and odd parts, the dimensions of the four sources add up to
-`dim ker S · dim ker T = dim ker D = dim (ker D)₊ + dim (ker D)₋`, so both injections are onto.
+The four inclusions land in `ker D` (`ker D` is `ker S ⊗ ker T`), the even pair in `(ker D)₊` and
+the odd pair in `(ker D)₋`. Each pair is injective, since `Γ ⊗ 1` acts by `1` on one summand and by
+`-1` on the other. It is onto: a vector of `ker D` is a tensor `s` in `ker S ⊗ ker T`, because the
+dimensions agree, and `s` is the sum of its projections `s₊` and `s₋` to `(ker S)₊ ⊗ ker T` and
+`(ker S)₋ ⊗ ker T`. If `(Γ ⊗ Γ') s = ε s` then `(1 ⊗ Γ') s₊ = ε s₊` and `(1 ⊗ Γ') s₋ = -ε s₋`, so
+both lie in the tensors of the corresponding eigenspaces of `Γ'`.
 
 ## Main results
 
@@ -176,6 +179,55 @@ private theorem kerOddIncl_injective :
   rw [← LinearMap.ker_eq_bot, kerOddIncl, LinearMap.ker_codRestrict, LinearMap.ker_eq_bot]
   exact coprodMapIncl_injective Γ (by norm_num : (-1 : 𝕜) ≠ 1) inf_le_right inf_le_right
 
+/-- A tensor in `p ⊗ q` on which `1 ⊗ g` acts by `β` is a tensor of `p` and of the vectors of `q` on
+which `g` acts by `β`. -/
+private theorem exists_mapIncl_inf_eigenspace_eq {p : Submodule 𝕜 E} {q : Submodule 𝕜 F}
+    {g : End 𝕜 F} {β : 𝕜} {s : p ⊗[𝕜] q}
+    (hs : TensorProduct.map LinearMap.id g (mapIncl p q s) = β • mapIncl p q s) :
+    ∃ t : p ⊗[𝕜] ↥(q ⊓ End.eigenspace g β), mapIncl _ _ t = mapIncl p q s := by
+  have hex : Function.Exact (Submodule.inclusion (inf_le_left : q ⊓ End.eigenspace g β ≤ q))
+      ((g - β • 1) ∘ₗ q.subtype) := fun y ↦ by
+    simp [sub_eq_zero, Subtype.ext_iff]
+  have h : p.subtype.rTensor F ∘ₗ ((g - β • 1) ∘ₗ q.subtype).lTensor p =
+      TensorProduct.map LinearMap.id g ∘ₗ mapIncl p q - β • mapIncl p q := by
+    ext x y
+    simp [tmul_sub]
+  obtain ⟨t, rfl⟩ := (Module.Flat.lTensor_exact p hex s).1 <|
+    Module.Flat.rTensor_preserves_injective_linearMap _ p.subtype_injective <|
+      (LinearMap.congr_fun h s).trans (by simp [hs])
+  exact ⟨t, by rw [mapIncl, mapIncl, LinearMap.lTensor, ← LinearMap.comp_apply, ← map_comp]; rfl⟩
+
+/-- For an involution `f` preserving `p`, let `s` be a tensor in `p ⊗ q` on which `f ⊗ g` acts by
+`ε`, and let `α = ±1`. The projection of `s` to the `α`-eigenspace of `f` in the first factor is a
+tensor of `α`-eigenvectors of `f` and `α * ε`-eigenvectors of `g`. -/
+private theorem exists_mapIncl_inf_eigenspace_eq_projection {p : Submodule 𝕜 E}
+    {q : Submodule 𝕜 F} {f : End 𝕜 E} {g : End 𝕜 F} {α β ε : 𝕜} (hf : f * f = 1)
+    (hp : ∀ x ∈ p, f x ∈ p) (hα : α * α = 1) (hβ : α * ε = β) {s : p ⊗[𝕜] q}
+    (hs : TensorProduct.map f g (mapIncl p q s) = ε • mapIncl p q s) :
+    ∃ t : ↥(p ⊓ End.eigenspace f α) ⊗[𝕜] ↥(q ⊓ End.eigenspace g β), mapIncl _ _ t =
+      TensorProduct.map ((2 : 𝕜)⁻¹ • (1 + α • f)) LinearMap.id (mapIncl p q s) := by
+  let P : End 𝕜 E := (2 : 𝕜)⁻¹ • (1 + α • f)
+  have hα' : α * (α * 2⁻¹) = 2⁻¹ := by rw [← mul_assoc, hα, one_mul]
+  have hfP : P * f = α • P := by
+    simp [P, add_mul, hf, smul_smul, mul_comm _ α, hα', add_comm]
+  have hf2 (x) : f (f x) = x := LinearMap.congr_fun hf x
+  let P' : p →ₗ[𝕜] ↥(p ⊓ End.eigenspace f α) := (P ∘ₗ p.subtype).codRestrict _ fun x ↦
+    ⟨p.smul_mem _ (p.add_mem x.property (p.smul_mem _ (hp x x.property))), by
+      simp [P, hf2, smul_smul, mul_comm _ α, hα', add_comm]⟩
+  have hP' : mapIncl _ q (P'.rTensor q s) =
+      TensorProduct.map P LinearMap.id (mapIncl p q s) := by
+    rw [mapIncl, mapIncl, LinearMap.rTensor, ← LinearMap.comp_apply, ← map_comp,
+      ← LinearMap.comp_apply, ← map_comp]
+    rfl
+  rw [← hP']
+  refine exists_mapIncl_inf_eigenspace_eq ?_
+  have h1 : TensorProduct.map LinearMap.id g ∘ₗ TensorProduct.map P LinearMap.id =
+      α • (TensorProduct.map P LinearMap.id ∘ₗ TensorProduct.map f g) := by
+    rw [← map_comp, ← map_comp, ← map_smul_left, show P ∘ₗ f = α • P from hfP, smul_smul, hα]
+    simp
+  rw [hP']
+  simpa [hs, smul_smul, hβ] using LinearMap.congr_fun h1 (mapIncl p q s)
+
 variable (hΓ2 : Γ * Γ = 1)
   (hΓb : ∀ i k, ⟪b k, Γ (b i)⟫_𝕜 ≠ 0 → lam k = -lam i)
 
@@ -194,59 +246,57 @@ theorem finiteDimensional_ker_gradedTensorSum
   have h := sq_add_sq_eq_zero.1 (by exact_mod_cast hp : lam p.1 ^ 2 + mu p.2 ^ 2 = 0)
   simp [h.1, h.2]
 
-variable (hΓ'2 : Γ' * Γ' = 1) (hΓ'c : ∀ j l, ⟪c l, Γ' (c j)⟫_𝕜 ≠ 0 → mu l = -mu j)
-  [FiniteDimensional 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker]
+variable [FiniteDimensional 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker]
   [FiniteDimensional 𝕜 (c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker]
 
-include hΓ'2 hΓ'c
-
-/-- The inclusions of `((ker S)₊ ⊗ (ker T)₊) × ((ker S)₋ ⊗ (ker T)₋)` and of
-`((ker S)₋ ⊗ (ker T)₊) × ((ker S)₊ ⊗ (ker T)₋)` into the even and odd parts of `ker D` have sources
-of the same dimensions as their targets. -/
-private theorem finrank_prod_tensorProduct_eq_finrank_ker_gradedTensorSum_inf_eigenspace :
-    finrank 𝕜 ((↥((b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker ⊓ End.eigenspace (Γ : End 𝕜 E) 1) ⊗[𝕜]
-        ↥((c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker ⊓ End.eigenspace (Γ' : End 𝕜 F) 1)) ×
-      (↥((b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker ⊓ End.eigenspace (Γ : End 𝕜 E) (-1)) ⊗[𝕜]
-        ↥((c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker ⊓ End.eigenspace (Γ' : End 𝕜 F) (-1)))) =
-        finrank 𝕜 ↥((b.gradedTensorSum c lam mu Γ).ker ⊓
-          End.eigenspace (mapLCompletion Γ Γ' : End 𝕜 (Completion (E ⊗[𝕜] F))) 1) ∧
-      finrank 𝕜 ((↥((b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker ⊓
-          End.eigenspace (Γ : End 𝕜 E) (-1)) ⊗[𝕜]
-          ↥((c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker ⊓ End.eigenspace (Γ' : End 𝕜 F) 1)) ×
-        (↥((b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker ⊓ End.eigenspace (Γ : End 𝕜 E) 1) ⊗[𝕜]
-          ↥((c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker ⊓ End.eigenspace (Γ' : End 𝕜 F) (-1)))) =
-        finrank 𝕜 ↥((b.gradedTensorSum c lam mu Γ).ker ⊓
-          End.eigenspace (mapLCompletion Γ Γ' : End 𝕜 (Completion (E ⊗[𝕜] F))) (-1)) := by
+/-- Every vector of the kernel of the graded tensor sum is a tensor in `ker S ⊗ ker T`. -/
+private theorem exists_coe_mapIncl_eq_of_mem_ker_gradedTensorSum
+    {u : Completion (E ⊗[𝕜] F)} (hu : u ∈ (b.gradedTensorSum c lam mu Γ).ker) :
+    ∃ s : (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker ⊗[𝕜] (c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker,
+      (mapIncl _ _ s : Completion (E ⊗[𝕜] F)) = u := by
   have := finiteDimensional_ker_gradedTensorSum hΓ2 hΓb (c := c) (mu := mu)
-  -- The even pair and the odd pair inject into the even and odd parts of `ker D`.
-  have hle₁ := LinearMap.finrank_le_finrank_of_injective
-    (kerEvenIncl_injective (b := b) (c := c) (lam := lam) (mu := mu) (Γ := Γ) (Γ' := Γ'))
-  have hle₂ := LinearMap.finrank_le_finrank_of_injective
-    (kerOddIncl_injective (b := b) (c := c) (lam := lam) (mu := mu) (Γ := Γ) (Γ' := Γ'))
-  -- The dimensions of the four sources add up to that of `ker D`, which splits into its parts.
-  have hK := End.finrank_inf_eigenspace_one_add_finrank_inf_eigenspace_neg_one two_ne_zero
-    (ContinuousLinearMap.involutive_of_mul_self_eq_one hΓ2) fun _ ↦
-      apply_mem_ker_diagonalPMap_of_eq_neg (c := fun i ↦ (lam i : 𝕜)) Γ fun i k h ↦ by
-        rw [hΓb k i h, RCLike.ofReal_neg]
-  have hL := End.finrank_inf_eigenspace_one_add_finrank_inf_eigenspace_neg_one two_ne_zero
-    (ContinuousLinearMap.involutive_of_mul_self_eq_one hΓ'2) fun _ ↦
-      apply_mem_ker_diagonalPMap_of_eq_neg (c := fun j ↦ (mu j : 𝕜)) Γ' fun j l h ↦ by
-        rw [hΓ'c l j h, RCLike.ofReal_neg]
-  have hG : mapLCompletion Γ Γ' * mapLCompletion Γ Γ' = 1 := by
-    rw [← mapLCompletion_mul, hΓ2, hΓ'2]
-    exact mapLCompletion_id
-  have hN := End.finrank_inf_eigenspace_one_add_finrank_inf_eigenspace_neg_one two_ne_zero
-    (ContinuousLinearMap.involutive_of_mul_self_eq_one hG)
-    fun _ ↦ mapLCompletion_mem_ker_gradedTensorSum hΓb hΓ'c
-  have hND := finrank_ker_gradedTensorSum hΓ2 hΓb (c := c) (mu := mu)
-  simp only [finrank_prod, finrank_tensorProduct] at hle₁ hle₂ ⊢
-  rw [← hK, ← hL, add_mul, mul_add, mul_add] at hND
-  rw [hND] at hN
-  omega
+  let j := (Completion.toComplₗᵢ.comp (mapInclIsometry (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker
+    (c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker)).toLinearMap.codRestrict
+      (b.gradedTensorSum c lam mu Γ).ker (coe_mapIncl_mem_ker_gradedTensorSum le_rfl le_rfl)
+  have hj : Function.Injective j := fun s t h ↦
+    (Completion.toComplₗᵢ.comp (mapInclIsometry _ _)).injective (congrArg Subtype.val h)
+  obtain ⟨s, hs⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (by rw [finrank_tensorProduct, finrank_ker_gradedTensorSum hΓ2 hΓb])).1 hj ⟨u, hu⟩
+  exact ⟨s, congrArg Subtype.val hs⟩
 
-/-- **The even part of the kernel of the graded tensor sum.** For gradings `Γ` and `Γ'`
-anticommuting with `S` and `T`, whose kernels are finite-dimensional, the vectors of
-`ker (S ⊗ 1 + Γ ⊗ T)` fixed by the total grading `Γ ⊗ Γ'` are
+/-- A vector of the kernel of the graded tensor sum on which `Γ ⊗ Γ'` acts by `ε` is a sum of
+tensors of kernel vectors whose parities `±1` and `±ε` multiply to `ε`. -/
+private theorem exists_coprodMapIncl_eq {α₁ α₂ β₁ β₂ ε : 𝕜} (hα₁ : α₁ * α₁ = 1)
+    (hα : α₂ = -α₁) (hβ₁ : α₁ * ε = β₁) (hβ₂ : α₂ * ε = β₂) {u : Completion (E ⊗[𝕜] F)}
+    (hu : u ∈ (b.gradedTensorSum c lam mu Γ).ker ⊓
+      End.eigenspace (mapLCompletion Γ Γ' : End 𝕜 (Completion (E ⊗[𝕜] F))) ε) :
+    ∃ st, coprodMapIncl
+      ((b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker ⊓ End.eigenspace (Γ : End 𝕜 E) α₁)
+      ((b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker ⊓ End.eigenspace (Γ : End 𝕜 E) α₂)
+      ((c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker ⊓ End.eigenspace (Γ' : End 𝕜 F) β₁)
+      ((c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker ⊓ End.eigenspace (Γ' : End 𝕜 F) β₂) st = u := by
+  subst hα
+  obtain ⟨s, rfl⟩ := exists_coe_mapIncl_eq_of_mem_ker_gradedTensorSum hΓ2 hΓb hu.1
+  have hs : TensorProduct.map (Γ : End 𝕜 E) (Γ' : End 𝕜 F) (mapIncl _ _ s) = ε • mapIncl _ _ s :=
+    Completion.coe_injective _ <| by
+      simpa [mapLCompletion_coe] using End.mem_eigenspace_iff.1 hu.2
+  have hf : (Γ : End 𝕜 E) * (Γ : End 𝕜 E) = 1 := congrArg ContinuousLinearMap.toLinearMap hΓ2
+  have hp : ∀ x ∈ (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker,
+      (Γ : End 𝕜 E) x ∈ (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker := fun _ ↦
+    apply_mem_ker_diagonalPMap_of_eq_neg (c := fun i ↦ (lam i : 𝕜)) Γ fun i k h ↦ by
+      rw [hΓb k i h, RCLike.ofReal_neg]
+  obtain ⟨t₁, ht₁⟩ := exists_mapIncl_inf_eigenspace_eq_projection hf hp hα₁ hβ₁ hs
+  obtain ⟨t₂, ht₂⟩ :=
+    exists_mapIncl_inf_eigenspace_eq_projection hf hp (by simpa using hα₁) hβ₂ hs
+  refine ⟨(t₁, t₂), ?_⟩
+  rw [coprodMapIncl_apply, ← Completion.coe_add, ht₁, ht₂, ← LinearMap.add_apply, ← map_add_left,
+    ← smul_add, _root_.neg_smul, add_add_add_comm, add_neg_cancel, add_zero, ← two_smul 𝕜,
+    inv_smul_smul₀ two_ne_zero, End.one_eq_id, TensorProduct.map_id,
+    LinearMap.id_apply]
+
+/-- **The even part of the kernel of the graded tensor sum.** Let `Γ` be a grading anticommuting
+with `S` and `Γ'` a bounded operator, and let `S` and `T` have finite-dimensional kernels. The
+vectors of `ker (S ⊗ 1 + Γ ⊗ T)` fixed by `Γ ⊗ Γ'` are
 `((ker S)₊ ⊗ (ker T)₊) × ((ker S)₋ ⊗ (ker T)₋)`, the sums of tensors of kernel vectors of equal
 parity (`HilbertBasis.coe_gradedTensorSumKerEvenEquiv_apply`). -/
 def gradedTensorSumKerEvenEquiv :
@@ -256,11 +306,9 @@ def gradedTensorSumKerEvenEquiv :
         ↥((c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker ⊓ End.eigenspace (Γ' : End 𝕜 F) (-1)))) ≃ₗ[𝕜]
       ↥((b.gradedTensorSum c lam mu Γ).ker ⊓
         End.eigenspace (mapLCompletion Γ Γ' : End 𝕜 (Completion (E ⊗[𝕜] F))) 1) :=
-  have := finiteDimensional_ker_gradedTensorSum hΓ2 hΓb (c := c) (mu := mu)
-  LinearEquiv.ofBijective kerEvenIncl ⟨kerEvenIncl_injective,
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (finrank_prod_tensorProduct_eq_finrank_ker_gradedTensorSum_inf_eigenspace hΓ2 hΓb hΓ'2
-        hΓ'c).1).1 kerEvenIncl_injective⟩
+  LinearEquiv.ofBijective kerEvenIncl ⟨kerEvenIncl_injective, fun u ↦
+    (exists_coprodMapIncl_eq hΓ2 hΓb (mul_one 1) rfl (mul_one 1) (mul_one (-1)) u.property).imp
+      fun _ ↦ Subtype.ext⟩
 
 /-- `HilbertBasis.gradedTensorSumKerEvenEquiv` sends a pair of tensors of kernel vectors to the sum
 of their inclusions. -/
@@ -270,13 +318,13 @@ theorem coe_gradedTensorSumKerEvenEquiv_apply
         ↥((c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker ⊓ End.eigenspace (Γ' : End 𝕜 F) 1)) ×
       (↥((b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker ⊓ End.eigenspace (Γ : End 𝕜 E) (-1)) ⊗[𝕜]
         ↥((c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker ⊓ End.eigenspace (Γ' : End 𝕜 F) (-1)))) :
-    (gradedTensorSumKerEvenEquiv hΓ2 hΓb hΓ'2 hΓ'c st : Completion (E ⊗[𝕜] F)) =
+    (gradedTensorSumKerEvenEquiv hΓ2 hΓb st : Completion (E ⊗[𝕜] F)) =
       (mapIncl _ _ st.1 : Completion (E ⊗[𝕜] F)) + (mapIncl _ _ st.2 : Completion (E ⊗[𝕜] F)) :=
   coprodMapIncl_apply st
 
-/-- **The odd part of the kernel of the graded tensor sum.** For gradings `Γ` and `Γ'`
-anticommuting with `S` and `T`, whose kernels are finite-dimensional, the vectors of
-`ker (S ⊗ 1 + Γ ⊗ T)` negated by the total grading `Γ ⊗ Γ'` are
+/-- **The odd part of the kernel of the graded tensor sum.** Let `Γ` be a grading anticommuting
+with `S` and `Γ'` a bounded operator, and let `S` and `T` have finite-dimensional kernels. The
+vectors of `ker (S ⊗ 1 + Γ ⊗ T)` negated by `Γ ⊗ Γ'` are
 `((ker S)₋ ⊗ (ker T)₊) × ((ker S)₊ ⊗ (ker T)₋)`, the sums of tensors of kernel vectors of
 opposite parity (`HilbertBasis.coe_gradedTensorSumKerOddEquiv_apply`). -/
 def gradedTensorSumKerOddEquiv :
@@ -286,11 +334,9 @@ def gradedTensorSumKerOddEquiv :
         ↥((c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker ⊓ End.eigenspace (Γ' : End 𝕜 F) (-1)))) ≃ₗ[𝕜]
       ↥((b.gradedTensorSum c lam mu Γ).ker ⊓
         End.eigenspace (mapLCompletion Γ Γ' : End 𝕜 (Completion (E ⊗[𝕜] F))) (-1)) :=
-  have := finiteDimensional_ker_gradedTensorSum hΓ2 hΓb (c := c) (mu := mu)
-  LinearEquiv.ofBijective kerOddIncl ⟨kerOddIncl_injective,
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (finrank_prod_tensorProduct_eq_finrank_ker_gradedTensorSum_inf_eigenspace hΓ2 hΓb hΓ'2
-        hΓ'c).2).1 kerOddIncl_injective⟩
+  LinearEquiv.ofBijective kerOddIncl ⟨kerOddIncl_injective, fun u ↦
+    (exists_coprodMapIncl_eq hΓ2 hΓb (by simp) (neg_neg 1).symm (by simp) (one_mul (-1))
+      u.property).imp fun _ ↦ Subtype.ext⟩
 
 /-- `HilbertBasis.gradedTensorSumKerOddEquiv` sends a pair of tensors of kernel vectors to the sum
 of their inclusions. -/
@@ -300,7 +346,7 @@ theorem coe_gradedTensorSumKerOddEquiv_apply
         ↥((c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker ⊓ End.eigenspace (Γ' : End 𝕜 F) 1)) ×
       (↥((b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker ⊓ End.eigenspace (Γ : End 𝕜 E) 1) ⊗[𝕜]
         ↥((c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker ⊓ End.eigenspace (Γ' : End 𝕜 F) (-1)))) :
-    (gradedTensorSumKerOddEquiv hΓ2 hΓb hΓ'2 hΓ'c st : Completion (E ⊗[𝕜] F)) =
+    (gradedTensorSumKerOddEquiv hΓ2 hΓb st : Completion (E ⊗[𝕜] F)) =
       (mapIncl _ _ st.1 : Completion (E ⊗[𝕜] F)) + (mapIncl _ _ st.2 : Completion (E ⊗[𝕜] F)) :=
   coprodMapIncl_apply st
 
@@ -387,9 +433,7 @@ def gradedTensorSumKerEvenEquivOfHermitianDilation :
     (TensorProduct.congr (kerAdjointEquivDiagonalPMapOdd hA hAd hb)
       (kerAdjointEquivDiagonalPMapOdd hB hBd hc))).trans
   (gradedTensorSumKerEvenEquiv ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
-    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hBd hc))
+    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb))
 
 /-- `HilbertBasis.gradedTensorSumKerEvenEquivOfHermitianDilation` sends `(x ⊗ y, x' ⊗ y')` to
 `(x, 0) ⊗ (y, 0) + (0, x') ⊗ (0, y')`. -/
@@ -456,9 +500,7 @@ def gradedTensorSumKerOddEquivOfHermitianDilation :
     (TensorProduct.congr (kerEquivDiagonalPMapEven hA hAd hb)
       (kerAdjointEquivDiagonalPMapOdd hB hBd hc))).trans
   (gradedTensorSumKerOddEquiv ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
-    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hBd hc))
+    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb))
 
 /-- `HilbertBasis.gradedTensorSumKerOddEquivOfHermitianDilation` sends `(x' ⊗ y, x ⊗ y')` to
 `(0, x') ⊗ (y, 0) + (x, 0) ⊗ (0, y')`. -/

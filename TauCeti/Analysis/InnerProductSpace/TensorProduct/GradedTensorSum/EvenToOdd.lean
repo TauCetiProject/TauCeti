@@ -151,6 +151,6 @@ theorem index_evenToOddPart_gradedTensorSum :
           finrank 𝕜 ↥((c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker ⊓
             End.eigenspace (Γ' : End 𝕜 F) (-1))) := by
   rw [index_evenToOddPart_gradedTensorSum_eq_finrank_sub hΓ hΓ2 hΓb hΓ'2 hΓ'c hR]
-  exact finrank_ker_gradedTensorSum_inf_eigenspace_sub hΓ2 hΓb hΓ'2 hΓ'c
+  exact finrank_ker_gradedTensorSum_inf_eigenspace_sub hΓ2 hΓb
 
 end HilbertBasis

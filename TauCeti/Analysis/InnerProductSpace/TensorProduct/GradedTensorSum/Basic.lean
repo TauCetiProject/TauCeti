@@ -51,8 +51,7 @@ with `1 ⊗ T` and anticommutes with `S ⊗ 1`, by `HilbertBasis.map_mem_graph_d
   is the closed span of the `b i ⊗ c j` with `λ i = 0` and `μ j = 0`
   (`HilbertBasis.ker_gradedTensorSum`), and `dim ker D = dim ker S · dim ker T`
   (`HilbertBasis.finrank_ker_gradedTensorSum`). This needs `Γ² = 1` and the anticommutation, but
-  neither that `Γ` is self-adjoint nor that `E` is complete, since it follows from the formula for
-  `D²`.
+  not that `Γ` is self-adjoint, since it follows from the formula for `D²`.
 * **Closed range.** If `S` and `T` have closed range, so has `D`
   (`HilbertBasis.isClosed_range_gradedTensorSum`): the nonzero `λ i` and `μ j` are bounded away from
   zero, so the norm identity is a Poincaré inequality for `D`.
@@ -519,18 +518,13 @@ theorem mem_ker_gradedTensorSum_iff {u : Completion (E ⊗[𝕜] F)} :
     have h1 := (mul_eq_zero.1 ((hg p).symm.trans (inner_zero_right _))).resolve_right hp
     exact sq_add_sq_eq_zero.1 (by exact_mod_cast h1)
   · intro h
-    have h0 (f : ι × κ → 𝕜) (hf : ∀ q, ⟪b.tensorProduct c q, u⟫_𝕜 ≠ 0 → f q = 0) :
-        (u, (0 : Completion (E ⊗[𝕜] F))) ∈ ((b.tensorProduct c).diagonalPMap f).graph := by
-      rw [mem_graph_diagonalPMap_iff]
-      intro q
-      by_cases hq : ⟪b.tensorProduct c q, u⟫_𝕜 = 0
-      · simp [hq]
-      · simp [hf q hq]
-    have hu := mem_graph_gradedTensorSum (Γ := Γ) b c lam mu
-      (h0 (fun p ↦ (lam p.1 : 𝕜)) fun q hq ↦ by simp [(h q hq).1])
-      (h0 (fun p ↦ (mu p.2 : 𝕜)) fun q hq ↦ by simp [(h q hq).2])
+    have hu := mem_graph_gradedTensorSum (Γ := Γ) (u := u) b c lam mu
+      ((mem_ker_iff_mem_graph _).1 <| ((b.tensorProduct c).mem_ker_diagonalPMap_iff _).2
+        fun q hq ↦ by_contra fun hi ↦ hq (by simp [(h q hi).1]))
+      ((mem_ker_iff_mem_graph _).1 <| ((b.tensorProduct c).mem_ker_diagonalPMap_iff _).2
+        fun q hq ↦ by_contra fun hi ↦ hq (by simp [(h q hi).2]))
     rw [_root_.map_zero, add_zero] at hu
-    exact mem_ker_iff.2 ⟨⟨u, mem_domain_of_mem_graph hu⟩, rfl, ((image_iff _).2 hu).symm⟩
+    exact (mem_ker_iff_mem_graph _).2 hu
 
 omit [CompleteSpace E] hΓ in
 /-- The kernel of `D = S ⊗ 1 + Γ ⊗ T` is that of the tensor sum `S² ⊗ 1 + 1 ⊗ T²`, the diagonal
