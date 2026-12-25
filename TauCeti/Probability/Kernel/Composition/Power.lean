@@ -238,17 +238,8 @@ the paths that sit at the intermediate state `y` at time `m`. -/
 theorem pow_apply_singleton_mul_le_pow_add_apply (κ : Kernel α α) (m n : ℕ) (x y : α)
     {s : Set α} :
     (κ ^ m) x {y} * (κ ^ n) y s ≤ (κ ^ (m + n)) x s := by
-  have hts : (κ ^ (m + n)) x (toMeasurable ((κ ^ (m + n)) x) s) = (κ ^ (m + n)) x s :=
-    measure_toMeasurable s
-  have ht := measurableSet_toMeasurable ((κ ^ (m + n)) x) s
-  calc (κ ^ m) x {y} * (κ ^ n) y s
-      ≤ (κ ^ m) x {y} * (κ ^ n) y (toMeasurable ((κ ^ (m + n)) x) s) :=
-        mul_le_mul_right (measure_mono (subset_toMeasurable _ s)) _
-    _ ≤ (κ ^ (m + n)) x (toMeasurable ((κ ^ (m + n)) x) s) := by
-        rw [pow_add_apply_eq_lintegral _ _ _ _ ht, mul_comm,
-          ← lintegral_singleton' ((κ ^ n).measurable_coe ht)]
-        exact setLIntegral_le_lintegral _ _
-    _ = (κ ^ (m + n)) x s := hts
+  rw [add_comm, pow_add, comp_apply]
+  exact Measure.singleton_mul_apply_le_bind_apply _ (κ ^ n).measurable.aemeasurable y
 
 /-- Positive multi-step masses compose: if `x` reaches `y` with positive probability in `m` steps
 and `y` reaches `s` with positive probability in `n` steps, then `x` reaches `s` with positive
