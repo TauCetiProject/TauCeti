@@ -104,8 +104,9 @@ theorem disjointWeight_eq_det [Fintype ι] [DecidableEq ι] (a b : ι → RightD
 /-- **Stanley's determinant for monotone endpoints.** If the sources `a i` and the sinks `b i`
 both move weakly right and weakly up as `i` grows, the vertex-disjoint families of paths from `a i`
 to `b i` have total weight `det (h((b j).x - (a i).x; (a i).y, (b j).y))`, for the weight `x_j` on
-a right step at height `j`. Stanley names monotone endpoints, with strict inequalities, as an
-example of the hypothesis of his Theorem 2.7.1; here the monotonicity is weak. -/
+a right step at height `j`. Stanley names the case of x-coordinates strictly and heights weakly
+increasing as an example of the hypothesis of his Theorem 2.7.1; here all four are weakly
+increasing. -/
 theorem disjointWeight_eq_det_of_monotone [Fintype ι] [LinearOrder ι] {a b : ι → RightDownGrid}
     (hax : Monotone fun i ↦ (a i).x) (hay : Monotone fun i ↦ (a i).y)
     (hbx : Monotone fun i ↦ (b i).x) (hby : Monotone fun i ↦ (b i).y) :
