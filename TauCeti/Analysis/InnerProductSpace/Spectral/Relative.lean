@@ -12,8 +12,10 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+import Mathlib.LinearAlgebra.Transvection.Basic
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.Analysis.Normed.Operator.Bilinear
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # Spectral subspaces of a symmetric bilinear form relative to an inner product
@@ -417,21 +419,17 @@ private theorem exists_ne_negDef_finrank_eq_of_isSymm (hq : q.IsSymm) {N : Submo
   set t := (1 + c * -q n n)⁻¹
   have ht : 0 < t := inv_pos.mpr (by linarith)
   have ht' : t * (1 + c * -q n n) = 1 := inv_mul_cancel₀ (by linarith)
-  let T : V →ₗ[ℝ] V := LinearMap.id + t • (q n).smulRight p
-  have hT (x : V) : T x = x + (t * q n x) • p := by simp [T, mul_smul]
-  have hTinj : Function.Injective T := by
-    refine (injective_iff_map_eq_zero T).mpr fun x hx ↦ ?_
-    have hx' : x = -((t * q n x) • p) := eq_neg_of_add_eq_zero_left (by rw [← hT, hx])
-    have : q n x = 0 := by
-      rw [hx', map_neg, map_smul, hxp n hn]
-      simp
-    simpa [this] using hx'
-  refine ⟨N.map T, fun h ↦ hp ?_, ?_, (Submodule.equivMapOfInjective T hTinj N).finrank_eq.symm⟩
+  -- The shear is the transvection of the functional `t q (n, ·)`, which vanishes at `p`.
+  have h0 : (t • q n) p = 0 := by simp [hxp n hn]
+  let T : V ≃ₗ[ℝ] V := LinearEquiv.transvection h0
+  have hT (x : V) : T x = x + (t * q n x) • p := LinearEquiv.transvection.apply h0 x
+  refine ⟨N.map T.toLinearMap, fun h ↦ hp ?_, ?_, T.finrank_map_eq N⟩
   · -- `T n - n` is a nonzero multiple of `p`, so `T n` is not in `N`.
     have hTn : T n ∈ N := h ▸ Submodule.mem_map_of_mem hn
     have hmem : (t * q n n) • p ∈ N := by simpa [hT] using N.sub_mem hTn hn
     exact (N.smul_mem_iff (mul_ne_zero ht.ne' hnn.ne)).mp hmem
   · rintro _ ⟨x, hx, rfl⟩ hTx
+    rw [LinearEquiv.coe_toLinearMap] at hTx ⊢
     have hx0 : x ≠ 0 := by
       rintro rfl
       simp at hTx
@@ -466,33 +464,20 @@ theorem exists_ne_negDef_finrank_eq {N : Submodule ℝ V} (hN : ∀ v ∈ N, v �
   -- The symmetrization `s` of `q` is negative definite on `N` as well, hence nondegenerate there.
   set s : LinearMap.BilinForm ℝ V := q + q.flip
   have hs (x y : V) : s x y = q x y + q y x := rfl
+  have hsymm : s.IsSymm := ⟨fun x y ↦ by simp [hs, add_comm]⟩
   have hsN : ∀ v ∈ N, v ≠ 0 → s v v < 0 := fun v hv hv0 ↦ by linarith [hs v v, hN v hv hv0]
   have hinj : Function.Injective (s.restrict N) :=
     (injective_iff_map_eq_zero _).2 fun x hx ↦ by
       by_contra hx0
       exact (hsN x x.property (by simpa using hx0)).ne (LinearMap.congr_fun hx x)
-  obtain ⟨m, hm⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (Subspace.dual_finrank_eq (K := ℝ) (V := N)).symm).1 hinj ((s p).domRestrict N)
-  -- So `p` can be corrected by an element of `N` to be `s`-orthogonal to `N`.
-  obtain ⟨W, hW, hWneg, hWr⟩ := exists_ne_negDef_finrank_eq_of_isSymm (q := s) (p := p - m)
-    ⟨fun x y ↦ by simp [hs, add_comm]⟩ hsN hn hn0
-    (fun h ↦ hp (by simpa using N.add_mem h m.property))
-    fun x hx ↦ by
-      have h : s m x = s p x := LinearMap.congr_fun hm ⟨x, hx⟩
-      simp only [hs, map_sub, LinearMap.sub_apply] at h ⊢
-      linarith
+  have hsurj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (Subspace.dual_finrank_eq (K := ℝ) (V := N)).symm).1 hinj
+  -- So `N` has an `s`-orthogonal complement, and the component of `p` in it is not in `N`.
+  obtain ⟨m, p, hm, hp', rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.mp
+    (s.isCompl_orthogonal_of_restrict_bijective N (hsymm.restrict N) ⟨hinj, hsurj⟩).codisjoint p
+  obtain ⟨W, hW, hWneg, hWr⟩ := exists_ne_negDef_finrank_eq_of_isSymm hsymm hsN hn hn0
+    (fun h ↦ hp (N.add_mem hm h)) hp'
   exact ⟨W, hW, fun v hv hv0 ↦ by linarith [hs v v, hWneg v hv hv0], hWr⟩
-
-/-- If the negative spectral subspace of `q` relative to `g` is neither `0` nor everything, there is
-another subspace of dimension the negative index of inertia on which `q` is negative definite. -/
-private theorem exists_ne_relativeSpectralSubspace_Iio (hg : g.IsSymm)
-    (hpos : ∀ v, v ≠ 0 → 0 < g v v) (hq : q.IsSymm) (hN : g.relativeSpectralSubspace q (Iio 0) ≠ ⊥)
-    (hN' : g.relativeSpectralSubspace q (Iio 0) ≠ ⊤) :
-    ∃ W : Submodule ℝ V, W ≠ g.relativeSpectralSubspace q (Iio 0) ∧
-      (∀ v ∈ W, v ≠ 0 → q v v < 0) ∧ finrank ℝ W = sigNeg q.toQuadraticMap := by
-  obtain ⟨W, hW, hWneg, hWr⟩ := exists_ne_negDef_finrank_eq
-    (fun v hv hv0 ↦ apply_self_neg_of_mem_relativeSpectralSubspace_Iio hg hpos hq hv hv0) hN hN'
-  exact ⟨W, hW, hWneg, hWr.trans (finrank_relativeSpectralSubspace_Iio hg hpos hq)⟩
 
 /-- **The negative spectral subspace depends on the positive definite form.** For a symmetric
 bilinear form `q` on a finite-dimensional real space and a positive definite symmetric `g`, some
@@ -513,10 +498,12 @@ theorem exists_relativeSpectralSubspace_Iio_ne_iff (hg : g.IsSymm)
     · rw [Submodule.finrank_eq_zero.mp (hN'.trans h), Submodule.finrank_eq_zero.mp (hN.trans h)]
     · rw [Submodule.eq_top_of_finrank_eq (hN'.trans h), Submodule.eq_top_of_finrank_eq (hN.trans h)]
   · rintro ⟨h₀, h₁⟩
-    obtain ⟨W, hW, hWneg, hWr⟩ := exists_ne_relativeSpectralSubspace_Iio hg hpos hq
+    obtain ⟨W, hW, hWneg, hWr⟩ := exists_ne_negDef_finrank_eq
+      (fun v hv hv0 ↦ apply_self_neg_of_mem_relativeSpectralSubspace_Iio hg hpos hq hv hv0)
       (fun h ↦ h₀ (by rw [← hN, h, finrank_bot]))
       (fun h ↦ h₁ (by rw [← hN, h, finrank_top]))
-    obtain ⟨g', hg', hpos', rfl⟩ := (exists_relativeSpectralSubspace_Iio_eq_iff hq).mpr ⟨hWneg, hWr⟩
+    obtain ⟨g', hg', hpos', rfl⟩ :=
+      (exists_relativeSpectralSubspace_Iio_eq_iff hq).mpr ⟨hWneg, hWr.trans hN⟩
     exact ⟨g', hg', hpos', hW⟩
 
 /-- **The positive spectral subspace depends on the positive definite form.** For a symmetric
