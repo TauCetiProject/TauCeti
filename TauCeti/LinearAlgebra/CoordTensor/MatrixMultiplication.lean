@@ -215,7 +215,7 @@ theorem antisymmRel_restrictLE_npowRec_mmRect (s : ℕ) :
     exact .refl _ 1
   | succ s ih =>
     simp only [pow_succ, npowRec.eq_2]
-    exact (antisymmRel_restrictLE_mul ih (.refl _ _)).trans
+    exact (antisymmRel_restrictLE_mul_congr ih (.refl _ _)).trans
       (antisymmRel_restrictLE_mmRect_mul F _ _ _ _ _ _)
 
 /-- The tensor rank of rectangular matrix multiplication is at most the number of

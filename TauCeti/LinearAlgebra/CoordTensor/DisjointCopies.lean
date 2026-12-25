@@ -61,7 +61,8 @@ theorem antisymmRel_restrictLE_unaryCast_add (m n : ℕ) :
     exact ((antisymmRel_restrictLE_add_comm _ _).trans (antisymmRel_restrictLE_zero_add _)).symm
   | succ n ih =>
     rw [← Nat.add_assoc, Nat.unaryCast.eq_2, Nat.unaryCast.eq_2]
-    exact (antisymmRel_restrictLE_add ih (.refl _ 1)).trans (antisymmRel_restrictLE_add_assoc _ _ _)
+    exact (antisymmRel_restrictLE_add_congr ih (.refl _ 1)).trans
+      (antisymmRel_restrictLE_add_assoc _ _ _)
 
 /-- The Kronecker product of the unit tensors `⟨m⟩` and `⟨n⟩` is equivalent to `⟨m n⟩`. -/
 theorem antisymmRel_restrictLE_unaryCast_mul (m n : ℕ) :
@@ -74,7 +75,7 @@ theorem antisymmRel_restrictLE_unaryCast_mul (m n : ℕ) :
   | succ m ih =>
     rw [Nat.succ_mul, Nat.unaryCast.eq_2]
     exact (antisymmRel_restrictLE_unaryCast_add _ _).trans <|
-      (antisymmRel_restrictLE_add ih (antisymmRel_restrictLE_one_mul _).symm).trans
+      (antisymmRel_restrictLE_add_congr ih (antisymmRel_restrictLE_one_mul _).symm).trans
         (antisymmRel_restrictLE_add_mul _ _ _).symm
 
 /-- The direct sum of `f` copies of `t` is equivalent to the Kronecker product of the unit tensor
@@ -88,7 +89,7 @@ theorem antisymmRel_restrictLE_sum_replicate (f : ℕ) (t : CoordTensor F ι) :
   | succ f ih =>
     rw [List.replicate_succ, List.sum_cons, Nat.unaryCast.eq_2]
     exact (antisymmRel_restrictLE_add_comm _ _).trans <|
-      (antisymmRel_restrictLE_add ih (antisymmRel_restrictLE_one_mul t).symm).trans
+      (antisymmRel_restrictLE_add_congr ih (antisymmRel_restrictLE_one_mul t).symm).trans
         (antisymmRel_restrictLE_add_mul _ _ _).symm
 
 /-- With at least one party, the unit tensors `⟨m⟩` grow with `m`. Over a nontrivial commutative
