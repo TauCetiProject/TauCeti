@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Nakayama
+import Mathlib.RingTheory.PrincipalIdealDomain
 import TauCeti.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.Noetherian.Nilradical
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
