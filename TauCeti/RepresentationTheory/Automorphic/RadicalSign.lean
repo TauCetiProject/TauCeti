@@ -14,11 +14,18 @@ import TauCeti.Data.ZMod.IntUnitsPower
 /-!
 # The central sign test for a real Weil parameter
 
-For each real cocharacter of the connected centre, take its value `t`
-at `-1` in the maximal compact group and the corresponding invariant
-character `χ` of the dual group. Compare the action of `t` with the
-value of the radical character. This checks the component of the
-central character invisible to the infinitesimal character.
+The test takes a monoid element `t` and an invariant character `χ` as independent
+inputs. It says that `π t` acts by the scalar `radicalCharacter r χ hχ (-1)`.
+In the application, a real cocharacter `a` of the connected centre supplies
+`t = a(-1)` in the maximal compact subgroup and the corresponding dual character
+`χ`. The test then checks the part of the central character invisible to the
+infinitesimal character.
+
+## References
+
+J. Adams and D. A. Vogan, Jr., *Contragredient representations and characterizing the
+local Langlands correspondence*, [arXiv:1201.0496](https://arxiv.org/abs/1201.0496),
+Proposition 4.6 and Definition 6.6.
 -/
 
 public section
@@ -32,11 +39,13 @@ variable {N Γ K k V W : Type*} [Group N] [Group Γ] [Monoid K] [CommSemiring k]
   (π : Representation k K V) (t : K) (r : WeilGroupReal →* N ⋊[φ] Γ)
   (χ : N →* kˣ) (hχ : ∀ c x, χ (φ c x) = χ x)
 
-/-- Agreement of the action of a central sign with the corresponding
-radical character of the parameter. -/
-@[expose] def HasRadicalSign : Prop :=
+/-- For independent inputs `t` and `χ`, the action of `t` is scalar multiplication by
+`radicalCharacter r χ hχ (-1)`. To test a central sign, the caller takes `t = a(-1)`
+and `χ` dual to the same real central cocharacter `a`. -/
+def HasRadicalSign : Prop :=
   ∀ v, π t v = (radicalCharacter r χ hχ (-1) : k) • v
 
+/-- The sign test says that `t` acts by `χ` of the normal component of `r j`. -/
 theorem hasRadicalSign_iff :
     π.HasRadicalSign t r χ hχ ↔ ∀ v, π t v = (χ (r j).left : k) • v := by
   simp only [HasRadicalSign, radicalCharacter_neg_one]
@@ -52,11 +61,13 @@ theorem hasRadicalSign_congr (e : π.Equiv σ) (h : IsConj (r j) (s j)) :
   rw [norm_j] at hs
   rw [hs, e.toLinearEquiv.surjective.forall]
   refine forall_congr' fun v ↦ ?_
-  have he : e.toLinearEquiv (π t v) = σ t (e.toLinearEquiv v) :=
-    LinearMap.congr_fun (e.isIntertwining' t) v
+  have he : e.toLinearEquiv (π t v) = σ t (e.toLinearEquiv v) := by
+    simpa only [Equiv.toLinearEquiv_apply] using
+      IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap t v
   rw [← he, ← map_smul, e.toLinearEquiv.injective.eq_iff]
 
 /-- For a line the sign comparison is an equality of values of characters. -/
+@[simp]
 theorem hasRadicalSign_ofLinearCharacter_iff (ψ : K →* kˣ) :
     (ofLinearCharacter ψ).HasRadicalSign t r χ hχ ↔ ψ t = χ (r j).left := by
   rw [hasRadicalSign_iff]

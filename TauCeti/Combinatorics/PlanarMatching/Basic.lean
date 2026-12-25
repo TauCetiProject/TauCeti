@@ -399,6 +399,12 @@ def nested (n : ℕ) : PlanarMatching (n + n) :=
 @[simp]
 theorem nested_val (n : ℕ) : (nested n).val.val = Fin.revPerm := (rfl)
 
+/-- The nested matching is symmetric under reflection. -/
+@[simp]
+theorem reflect_nested (n : ℕ) : reflect (n + n) (nested n) = nested n := by
+  ext a
+  simp
+
 /-- **The half-turn fixes the fully nested matching**: rotating the `n + n` points of the fully
 nested matching by `n` steps, half-way round the circle, gives it back. -/
 theorem rotate_pow_nested (n : ℕ) : (rotate (n + n) ^ n) (nested n) = nested n := by

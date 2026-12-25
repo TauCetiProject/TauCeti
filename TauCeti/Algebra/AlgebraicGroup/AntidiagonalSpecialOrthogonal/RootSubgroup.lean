@@ -44,6 +44,10 @@ subgroup follows `TauCeti.Algebra.AlgebraicGroup.Symplectic.IsotropicFlag.RootSu
 * `TauCeti.AntidiagonalSpecialOrthogonal.RootSubgroupIndex`: an index pair `(i, j)` as above.
 * `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix`: the matrix `x_ij(a)`, with
   `rootMatrix_mul_formMatrix_mul_transpose` and `det_rootMatrix`.
+* `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_rootMatrix_of_j_eq_i`,
+  `TauCeti.AntidiagonalSpecialOrthogonal.commute_rootMatrix_rootMatrix` and
+  `TauCeti.AntidiagonalSpecialOrthogonal.commute_rootMatrix_rootMatrix_of_j_eq_rev_i`: the
+  commutator relations.
 * `TauCeti.AntidiagonalSpecialOrthogonal.rootSubgroupCoordinateMap` and
   `TauCeti.AntidiagonalSpecialOrthogonal.rootSubgroup`: the coordinate morphism and the
   group-scheme morphism `𝔾ₐ → SO_l^J`, a closed immersion, with
@@ -196,12 +200,81 @@ theorem rootMatrix_apply_i_j (a : A) : rootMatrix r a r.i r.j = a := by
     r.j_ne_rev_i (by rw [← h.1, Fin.rev_rev])
   simp [rootMatrix, rootNilpotent, Matrix.one_apply_ne r.ne, h]
 
+/-- The entry of `x_ij(a)` at `(j', i')` is `-a`. -/
+@[simp]
+theorem rootMatrix_apply_rev_rev (a : A) :
+    rootMatrix r a (Fin.rev r.j) (Fin.rev r.i) = -a := by
+  have h : ¬(r.i = Fin.rev r.j ∧ r.j = Fin.rev r.i) := fun h => r.j_ne_rev_i h.2
+  have h' : Fin.rev r.j ≠ Fin.rev r.i := fun h => r.ne (Fin.rev_injective h).symm
+  simp [rootMatrix, rootNilpotent, Matrix.one_apply_ne h', h]
+
 /-- Mapping a root matrix entrywise along a ring homomorphism gives the root matrix of the image
 parameter. -/
 theorem map_rootMatrix {B : Type v} [CommRing B] (f : A →+* B) (a : A) :
     (rootMatrix r a).map f = rootMatrix r (f a) := by
   ext p q
   simp [rootMatrix, rootNilpotent, Matrix.one_apply, Matrix.single_apply, apply_ite f]
+
+/-- The root matrix acts by `x ↦ x + a x_j e_i - a x_{i'} e_{j'}`. -/
+theorem rootMatrix_mulVec (a : A) (x : Fin l → A) :
+    rootMatrix r a *ᵥ x = x + Pi.single r.i (a * x r.j) + Pi.single r.j.rev (-(a * x r.i.rev)) := by
+  ext p
+  simp only [rootMatrix_def, rootNilpotent_def, add_mulVec, one_mulVec, smul_mulVec, sub_mulVec,
+    single_mulVec_eq, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul]
+  split_ifs <;> ring
+
+/-! ### The commutator relations -/
+
+/-- **The commutator of two root matrices whose roots add to a root**:
+`x_ij(a) x_jk(b) = x_ik(ab) x_jk(b) x_ij(a)`. -/
+theorem rootMatrix_mul_rootMatrix_of_j_eq_i (r s t : RootSubgroupIndex l) (hrs : r.j = s.i)
+    (hi : t.i = r.i) (hj : t.j = s.j) (a b : A) :
+    rootMatrix r a * rootMatrix s b =
+      rootMatrix t (a * b) * (rootMatrix s b * rootMatrix r a) := by
+  have h1 := r.ne
+  have h2 : r.j ≠ s.j := hrs ▸ s.ne
+  have h3 : r.i ≠ s.j := hi ▸ hj ▸ t.ne
+  have h4 := r.j_ne_rev_i
+  have h5 : s.j ≠ r.j.rev := hrs ▸ s.j_ne_rev_i
+  refine mulVec_injective (funext fun x ↦ ?_)
+  rw [← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
+  ext p
+  simp only [rootMatrix_mulVec, hi, hj, ← hrs, Pi.add_apply, Pi.single_apply, Fin.rev_rev,
+    Fin.rev_eq_iff, h1, h2.symm, h3, h3.symm, h4, Fin.rev_ne_iff.mp h4.symm, h5,
+    Fin.rev_ne_iff.mp h5.symm, r.i_ne_rev, s.j_ne_rev, ite_true, ite_false]
+  split_ifs <;> ring
+
+/-- **Two root matrices commute** when the products of their nilpotent parts vanish: `x_ij(a)` and
+`x_pq(b)` commute if `j ≠ p`, `q ≠ i`, `j ≠ q'` and `p ≠ i'`. The row indices `i`, `p` may agree,
+and so may the column indices `j`, `q`. -/
+theorem commute_rootMatrix_rootMatrix (r s : RootSubgroupIndex l) (h1 : r.j ≠ s.i)
+    (h2 : s.j ≠ r.i) (h3 : r.j ≠ s.j.rev) (h4 : s.i ≠ r.i.rev) (a b : A) :
+    Commute (rootMatrix r a) (rootMatrix s b) := by
+  refine mulVec_injective (funext fun x ↦ ?_)
+  rw [← mulVec_mulVec, ← mulVec_mulVec]
+  ext p
+  simp only [rootMatrix_mulVec, Pi.add_apply, Pi.single_apply, Fin.rev_rev,
+    Fin.rev_eq_iff, h1, h1.symm, h2, h2.symm, h3, Fin.rev_ne_iff.mp h3.symm, h4,
+    Fin.rev_ne_iff.mp h4.symm, ite_false]
+  split_ifs <;> ring
+
+/-- The root matrices `x_ij(a)` and `x_{k i'}(b)` commute for every `k`. For `k = j` the sum of
+their roots is twice the weight of `i`, which is not a root. -/
+theorem commute_rootMatrix_rootMatrix_of_j_eq_rev_i (r s : RootSubgroupIndex l)
+    (hj : s.j = r.i.rev) (a b : A) : Commute (rootMatrix r a) (rootMatrix s b) := by
+  have h1 := r.ne
+  have h2 := r.j_ne_rev_i
+  by_cases hi : s.i = r.j
+  swap
+  · exact commute_rootMatrix_rootMatrix r s (Ne.symm hi) (hj ▸ r.i_ne_rev.symm)
+      (by rw [hj, Fin.rev_rev]; exact h1.symm) (hj ▸ s.ne) a b
+  refine mulVec_injective (funext fun x ↦ ?_)
+  rw [← mulVec_mulVec, ← mulVec_mulVec]
+  ext p
+  simp only [rootMatrix_mulVec, hi, hj, Pi.add_apply, Pi.single_apply, Fin.rev_rev,
+    Fin.rev_eq_iff, h1, h1.symm, h2, Fin.rev_ne_iff.mp h2.symm, r.i_ne_rev, ite_true,
+    ite_false]
+  split_ifs <;> ring
 
 end Matrices
 
