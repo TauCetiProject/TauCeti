@@ -20,10 +20,14 @@ where `x'` is `x` with its coefficients pushed forward to `S`. Mathlib's
 order, for a *commutative* monoid and coefficient semiring; the version here requires neither
 `G` nor `S` to be commutative, so it applies to the group algebra of a nonabelian finite group.
 
-The application is semisimplicity. When `k` is a field in which the order of a finite group `G`
-is nonzero, Maschke's theorem makes `k[G]` semisimple, hence so is the base change `R[G] ⊗[R] k`
-of the group algebra over any commutative ring `R` mapping to `k`. The rationalisation
-`ℤ_p[G] ⊗[ℤ_p] ℚ_p` of an integral group ring is the case this is used for.
+The additive version `R[G] ⊗[R] S ≃ₐ[R] S[G]`, for an additive monoid `G`, covers Laurent
+polynomials: at `G = ℤ` it is `R[T;T⁻¹] ⊗[R] S ≃ₐ[R] S[T;T⁻¹]`, again for noncommutative `S`.
+
+One application of the multiplicative version is semisimplicity. When `k` is a field in which
+the order of a finite group `G` is nonzero, Maschke's theorem makes `k[G]` semisimple, hence so
+is the base change `R[G] ⊗[R] k` of the group algebra over any commutative ring `R` mapping to
+`k`. The rationalisation `ℤ_p[G] ⊗[ℤ_p] ℚ_p` of an integral group ring is the case this is used
+for.
 
 ## Main definitions
 
@@ -32,6 +36,8 @@ of the group algebra over any commutative ring `R` mapping to `k`. The rationali
   with the tensor factors in the other order.
 * `MonoidAlgebra.tensorCommAlgEquivL`: the `S`-algebra upgrade of `tensorCommAlgEquiv` for a
   commutative semiring `S`, the isomorphism `S ⊗[R] R[G] ≃ₐ[S] S[G]`.
+* `AddMonoidAlgebra.tensorAlgEquiv`: the `R`-algebra isomorphism `R[G] ⊗[R] S ≃ₐ[R] S[G]` for
+  an additive monoid `G`.
 
 ## Main results
 

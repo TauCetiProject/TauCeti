@@ -28,6 +28,8 @@ family of submodules of `B` becomes constant once the parameter `X` is inverted.
 
 ## Main results
 
+* `TauCeti.coeff_tensorAlgEquiv_laurent`: the base change `R[T;T⁻¹] ⊗[R] B ≃ₐ[R] B[T;T⁻¹]` has
+  coefficients given by `TauCeti.laurentTensorCoeff`.
 * `TauCeti.toLaurentTensor_monomial`: the map sends `b Xⁿ` to `Tⁿ ⊗ b`.
 * `TauCeti.toLaurentTensor_map_algebraMap_mul`: polynomials with scalar coefficients act
   through `Polynomial.toLaurent`.

@@ -21,15 +21,15 @@ import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Projective
 /-!
 # The Rees algebra and associated graded of a cyclotomic quiver Hecke algebra
 
-The cyclotomic algebra for the Rees parameters is the Rees algebra of the cyclotomic
-degree filtration. A coloured generator of degree `d` maps to the original generator
-multiplied by `T^d`. Inverting the parameter gives the constant Laurent family by
+For filtered parameters, the cyclotomic algebra for the Rees parameters is the Rees algebra
+of the cyclotomic degree filtration. A coloured generator of degree `d` maps to the original
+generator multiplied by `T^d`. Inverting the parameter gives the constant Laurent family by
 cyclotomic scalar extension and Rouquier's rescaling. One-strand projectivity makes
 the parameter regular before localization.
 
-Specializing the parameter to zero identifies the algebra for the homogeneous
-parameters with the associated graded. The identification is the principal-symbol
-map, so it preserves the usual grading for homogeneous parameters.
+Still for filtered parameters, specializing the deformation parameter to zero identifies
+the algebra for the homogeneous parameters with the associated graded. The identification is
+the principal-symbol map, so it preserves the usual grading for homogeneous parameters.
 
 ## References
 
@@ -52,8 +52,9 @@ open Parameters QuiverHeckeAlgebra
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {n : ℕ} {Λ : I → ℕ}
 
-/-- Over the Laurent ring, the cyclotomic algebra for the Rees parameters is the constant
-family for the original parameters, with generators rescaled by their degrees. -/
+/-- For filtered parameters, the cyclotomic algebra for the Rees parameters becomes, over the
+Laurent ring, the constant family for the original parameters, with generators rescaled by
+their degrees. -/
 def reesLaurentEquiv (hP : P.IsFiltered) :
     k[T;T⁻¹] ⊗[k[X]] CyclotomicQuiverHeckeAlgebra P.rees n Λ ≃ₐ[k[T;T⁻¹]]
       k[T;T⁻¹] ⊗[k] CyclotomicQuiverHeckeAlgebra P n Λ :=
@@ -84,7 +85,8 @@ theorem reesLaurentEquiv_symm_tmul_coloredGenerator (hP : P.IsFiltered) (f : k[T
   rw [AlgEquiv.symm_apply_eq, reesLaurentEquiv_tmul_coloredGenerator, mul_assoc, ← T_add,
     neg_add_cancel, T_zero, mul_one]
 
-/-- The deformation map into Laurent polynomials over the original cyclotomic quotient. -/
+/-- For filtered parameters, the deformation map from the cyclotomic algebra for the Rees
+parameters into Laurent polynomials over the original cyclotomic quotient. -/
 def reesLaurentHom (hP : P.IsFiltered) :
     CyclotomicQuiverHeckeAlgebra P.rees n Λ →+* (CyclotomicQuiverHeckeAlgebra P n Λ)[T;T⁻¹] :=
   (AddMonoidAlgebra.tensorAlgEquiv k _ ℤ).toRingHom.comp <|
@@ -151,7 +153,8 @@ private theorem reesLaurentHom_algebraMap_mem (hP : P.IsFiltered) (p : k[X]) :
     exact Submodule.smul_mem _ _ (degreeFiltration_mono P n Λ (by positivity)
       (SetLike.one_mem_graded _))
 
-/-- The deformation map lands in the Rees algebra of the cyclotomic degree filtration. -/
+/-- For filtered parameters, the deformation map lands in the Rees algebra of the cyclotomic
+degree filtration. -/
 theorem reesLaurentHom_mem (hP : P.IsFiltered) (x : CyclotomicQuiverHeckeAlgebra P.rees n Λ) :
     reesLaurentHom hP x ∈ laurentCoeffSubalgebra (degreeFiltration P n Λ) := by
   obtain ⟨y, rfl⟩ := mkAlgHom_surjective x
@@ -171,8 +174,8 @@ theorem reesLaurentHom_mem (hP : P.IsFiltered) (x : CyclotomicQuiverHeckeAlgebra
 
 variable (n Λ)
 
-/-- The comparison of the polynomial deformation with the Rees algebra of the cyclotomic
-degree filtration. -/
+/-- For filtered parameters, the comparison of the polynomial deformation with the Rees algebra
+of the cyclotomic degree filtration. -/
 def toReesAlgebra (hP : P.IsFiltered) :
     CyclotomicQuiverHeckeAlgebra P.rees n Λ →+*
       laurentCoeffSubalgebra (degreeFiltration P n Λ) :=
@@ -258,8 +261,8 @@ private theorem degreeFiltration_le_reesImageFiltration (hP : P.IsFiltered) (d :
     simpa only [coloredGenerator_crossing, generatorDegree_crossing] using
       mkAlgHom_coloredGenerator_mem_reesImageFiltration (Λ := Λ) hP (.crossing r, i)
 
-/-- Every element of the Rees algebra of the cyclotomic degree filtration comes from the
-cyclotomic algebra for the Rees parameters. -/
+/-- For filtered parameters, every element of the Rees algebra of the cyclotomic degree
+filtration comes from the cyclotomic algebra for the Rees parameters. -/
 theorem toReesAlgebra_surjective (hP : P.IsFiltered) :
     Function.Surjective (toReesAlgebra n Λ hP) := by
   intro x
@@ -310,8 +313,8 @@ theorem reesLaurentHom_injective (hP : P.IsFiltered) :
 
 variable (n Λ)
 
-/-- The cyclotomic algebra for the Rees parameters is the Rees algebra of the cyclotomic
-degree filtration. -/
+/-- For filtered parameters, the cyclotomic algebra for the Rees parameters is isomorphic to the
+Rees algebra of the cyclotomic degree filtration. -/
 def reesAlgebraRingEquiv (hP : P.IsFiltered) :
     CyclotomicQuiverHeckeAlgebra P.rees n Λ ≃+*
       laurentCoeffSubalgebra (degreeFiltration P n Λ) :=
@@ -401,8 +404,8 @@ private theorem comparison_on_coefficients (hP : P.IsFiltered) (f : k[X]) :
       map_zero, toReesAlgebra_algebraMap_X]
     exact (Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton _))).symm
 
-/-- Specializing the deformation at zero and taking principal symbols agrees with
-reducing its Rees image modulo the central Rees parameter. -/
+/-- For filtered parameters, specializing the deformation at zero and taking principal symbols
+agrees with reducing its Rees image modulo the central Rees parameter. -/
 theorem toDegreeAssociatedGraded_map_eval_zero (hP : P.IsFiltered)
     (x : CyclotomicQuiverHeckeAlgebra P.rees n Λ) :
     toDegreeAssociatedGraded n Λ hP (map (Polynomial.evalRingHom 0) hP.rees_map_eval_zero x) =
@@ -477,7 +480,8 @@ theorem toDegreeAssociatedGraded_degreeAssociatedGradedEquiv_symm (hP : P.IsFilt
     toDegreeAssociatedGraded n Λ hP ((degreeAssociatedGradedEquiv n Λ hP).symm x) = x := by
   rw [← degreeAssociatedGradedEquiv_apply, AlgEquiv.apply_symm_apply]
 
-/-- The principal-symbol map preserves and reflects the homogeneous pieces. -/
+/-- For filtered parameters, the principal-symbol map preserves and reflects the homogeneous
+pieces. -/
 @[simp]
 theorem toDegreeAssociatedGraded_mem_gradedPiece_iff (hP : P.IsFiltered) (d : ℤ)
     (x : CyclotomicQuiverHeckeAlgebra P.homogeneousPart n Λ) :
