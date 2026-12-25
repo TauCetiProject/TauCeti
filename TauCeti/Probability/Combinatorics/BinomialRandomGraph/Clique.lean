@@ -34,20 +34,6 @@ namespace SimpleGraph
 
 variable {V : Type*} [Countable V] (p : I)
 
-/-- A set `s` of vertices is a clique of `G(V, p)` with probability `p ^ C(#s, 2)`. -/
-@[simp]
-theorem binomialRandom_real_setOf_isClique (s : Finset V) :
-    G(V, p).real {G | G.IsClique (s : Set V)} = (p : ℝ) ^ (#s).choose 2 := by
-  classical
-  have h := binomialRandom_real_setOf_subset_and_disjoint_edgeSet p
-    (coe_filter_sym2_not_isDiag_subset_compl_diagSet s) (B := ∅) (by simp)
-    (Finset.disjoint_empty_right _)
-  rw [card_empty, pow_zero, mul_one, card_sym2_filter_not_isDiag] at h
-  rw [← h]
-  congr 1
-  ext G
-  simp [isClique_iff_filter_sym2_subset_edgeSet (s := s)]
-
 /-- Two sets `s` and `t` of vertices are both cliques of `G(V, p)` with probability
 `p ^ (C(#s, 2) + C(#t, 2) - C(#(s ∩ t), 2))`: the pairs shared by `s` and `t` are the pairs of
 `s ∩ t`. -/
@@ -68,5 +54,12 @@ theorem binomialRandom_real_setOf_isClique_and_isClique [DecidableEq V] (s t : F
   rw [hset, binomialRandom_real_setOf_subset_and_disjoint_edgeSet p hsub (by simp)
     (Finset.disjoint_empty_right _), card_empty, pow_zero, mul_one, card_union]
   simp only [E, ← filter_sym2_not_isDiag_inter, card_sym2_filter_not_isDiag]
+
+/-- A set `s` of vertices is a clique of `G(V, p)` with probability `p ^ C(#s, 2)`. -/
+@[simp]
+theorem binomialRandom_real_setOf_isClique (s : Finset V) :
+    G(V, p).real {G | G.IsClique (s : Set V)} = (p : ℝ) ^ (#s).choose 2 := by
+  classical
+  simpa using binomialRandom_real_setOf_isClique_and_isClique p s s
 
 end SimpleGraph
