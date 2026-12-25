@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.LinearAlgebra.Matrix.Block.FractionalLinear
+import TauCeti.Data.Matrix.Block
 
 /-!
 # Row-graph charts and the right fractional action of block matrices
@@ -179,6 +180,24 @@ theorem rowGraphNum_fromBlocks (A B C D Z : Matrix n n R) :
     rowGraphNum (fromBlocks A B C D) Z = B + Z * D := by
   simp [rowGraphNum_def]
 
+/-- The factor of automorphy of a product is linear in the factor and the numerator of the left
+factor: `J_{γ γ'}(Z) = (A + Z C) A' + (B + Z D) C'`. -/
+theorem rowGraphFactor_mul (γ γ' : Matrix (n ⊕ n) (n ⊕ n) R) (Z : Matrix n n R) :
+    rowGraphFactor (γ * γ') Z =
+      rowGraphFactor γ Z * γ'.toBlocks₁₁ + rowGraphNum γ Z * γ'.toBlocks₂₁ := by
+  simp only [rowGraphFactor_def, rowGraphNum_def, toBlocks₁₁_mul, toBlocks₂₁_mul, Matrix.add_mul,
+    Matrix.mul_add, Matrix.mul_assoc]
+  abel
+
+/-- The numerator of a product is linear in the factor and the numerator of the left factor:
+`B_{γ γ'} + Z D_{γ γ'} = (A + Z C) B' + (B + Z D) D'`. -/
+theorem rowGraphNum_mul (γ γ' : Matrix (n ⊕ n) (n ⊕ n) R) (Z : Matrix n n R) :
+    rowGraphNum (γ * γ') Z =
+      rowGraphFactor γ Z * γ'.toBlocks₁₂ + rowGraphNum γ Z * γ'.toBlocks₂₂ := by
+  simp only [rowGraphFactor_def, rowGraphNum_def, toBlocks₁₂_mul, toBlocks₂₂_mul, Matrix.add_mul,
+    Matrix.mul_add, Matrix.mul_assoc]
+  abel
+
 /-- An upper block triangular matrix `(A B; 0 D)`, such as an element of a Siegel parabolic
 subgroup, has constant factor of automorphy `A`. -/
 theorem rowGraphFactor_of_toBlocks₂₁_eq_zero {γ : Matrix (n ⊕ n) (n ⊕ n) R}
@@ -322,6 +341,12 @@ theorem rowGraphAction_one (Z : Matrix n n R) : rowGraphAction 1 Z = Z := by
 
 variable {γ γ' : Matrix (n ⊕ n) (n ⊕ n) R} {Z : Matrix n n R}
 
+/-- When the factor of automorphy `J_γ(Z)` is singular, the action `Z · γ` is `0`, by the
+convention for Mathlib's matrix inverse. -/
+theorem rowGraphAction_of_not_isUnit (h : ¬IsUnit (rowGraphFactor γ Z).det) :
+    rowGraphAction γ Z = 0 := by
+  rw [rowGraphAction_def, nonsing_inv_apply_not_isUnit _ h, Matrix.zero_mul]
+
 /-- The numerator is the factor of automorphy times the action, whenever the factor is
 invertible. -/
 theorem rowGraphFactor_mul_rowGraphAction (h : IsUnit (rowGraphFactor γ Z).det) :
@@ -444,7 +469,7 @@ theorem IsSymm.rowGraphAction (hZ : Z.IsSymm) {c : R} (hγ : γ * J n R * γᵀ 
     (rowGraphAction γ Z).IsSymm := by
   by_cases h : IsUnit (rowGraphFactor γ Z).det
   swap
-  · rw [rowGraphAction_def, nonsing_inv_apply_not_isUnit _ h, Matrix.zero_mul]
+  · rw [rowGraphAction_of_not_isUnit h]
     exact isSymm_zero
   set F := rowGraphFactor γ Z
   set Z' := Matrix.rowGraphAction γ Z
