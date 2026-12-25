@@ -455,6 +455,20 @@ theorem orbitSum_mem_foldedIndices : P.orbitSum σ i ∈ P.foldedIndices σ :=
 theorem foldedIndices_one : P.foldedIndices 1 = Set.range P.root := by
   rw [foldedIndices, funext (orbitSum_one P)]
 
+/-- For the identity automorphism, the folded roots are the roots. -/
+noncomputable def foldedIndicesOneEquiv : ι ≃ P.foldedIndices 1 :=
+  (_root_.Equiv.ofInjective P.root P.root.injective).trans
+    (Set.equivOfEq P.foldedIndices_one.symm)
+
+@[simp]
+theorem coe_foldedIndicesOneEquiv_apply (i : ι) :
+    (P.foldedIndicesOneEquiv i : M) = P.root i := by rfl
+
+@[simp]
+theorem root_foldedIndicesOneEquiv_symm_apply (u : P.foldedIndices 1) :
+    P.root (P.foldedIndicesOneEquiv.symm u) = u := by
+  rw [← coe_foldedIndicesOneEquiv_apply, _root_.Equiv.apply_symm_apply]
+
 variable {P σ}
 
 @[simp]
