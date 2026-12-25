@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Comap.Classified
 
+import TauCeti.AlgebraicGeometry.Scheme.SectionsTower
+
 /-!
 # The relative Grassmannian of a quotient of a pulled back sheaf
 
@@ -89,9 +91,7 @@ theorem pullbackGrassmannianHom_comp :
   let := (f.appLE W.val V.val hVW).hom.toAlgebra
   let := (h.appLE V.val V'.val hV'V).hom.toAlgebra
   let := ((h ≫ f).appLE W.val V'.val hV'W).hom.toAlgebra
-  have : IsScalarTower Γ(S, W.val) Γ(X, V.val) Γ(T, V'.val) := .of_algebraMap_eq fun r ↦ by
-    rw [RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra,
-      ← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE]
+  have := h.isScalarTower_appLE f hVW hV'V
   let := Module.compHom Γ(M₁, V.val) (f.appLE W.val V.val hVW).hom
   have := IsScalarTower.of_compHom Γ(S, W.val) Γ(X, V.val) Γ(M₁, V.val)
   let := Module.compHom Γ(M₂, V'.val) (h.appLE V.val V'.val hV'V).hom
@@ -100,9 +100,7 @@ theorem pullbackGrassmannianHom_comp :
   have := IsScalarTower.of_compHom Γ(S, W.val) Γ(T, V'.val) Γ(M₂, V'.val)
   let := Module.compHom Γ(M₃, V'.val) ((h ≫ f).appLE W.val V'.val hV'W).hom
   have := IsScalarTower.of_compHom Γ(S, W.val) Γ(T, V'.val) Γ(M₃, V'.val)
-  have : IsScalarTower Γ(S, W.val) Γ(X, V.val) Γ(M₂, V'.val) := .of_algebraMap_smul fun r x ↦ by
-    rw [← algebraMap_smul Γ(T, V'.val) (algebraMap Γ(S, W.val) Γ(X, V.val) r) x,
-      ← algebraMap_smul Γ(T, V'.val) r x, ← IsScalarTower.algebraMap_apply]
+  have : IsScalarTower Γ(S, W.val) Γ(X, V.val) Γ(M₂, V'.val) := .to₁₂₄ _ _ Γ(T, V'.val) _
   have h₁ := f.isBaseChange_pullbackSectionsLE_appLE E W.property V.property hVW
   have h₂ := h.isBaseChange_pullbackSectionsLE_appLE M₁ V.property V'.property hV'V
   have h₃ := (h ≫ f).isBaseChange_pullbackSectionsLE_appLE E W.property V'.property hV'W

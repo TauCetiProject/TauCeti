@@ -447,7 +447,7 @@ theorem grassmannian_hom_ext_of_affineTriples {T X Y : Scheme.{u}} (h : T ⟶ Y)
         F.grassmannianι d V' ≫ a = F.grassmannianι d V' ≫ b) : a = b :=
   (Modules.grassmannianGluingData F d).hom_ext_of_isOpenCover
     (.mk <| (iSup_range' (fun U ↦ U) _).symm.trans
-      (h.isBasis_range_affineOpens_le_preimage_le_preimage f).isOpenCover)
+      (h.isBasis_range_affineOpens_le_preimage_le_preimage f).isOpenCover.iSup_eq_top)
     fun p ↦ hab _ _ _ p.property.1 p.property.2
 
 end AlgebraicGeometry.Scheme.Hom

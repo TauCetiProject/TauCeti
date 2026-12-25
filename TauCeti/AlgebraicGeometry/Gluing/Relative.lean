@@ -79,7 +79,7 @@ theorem hom_ext_of_affinePairs {X Y : Scheme.{u}} (d : Y.directedAffineCover.Rel
       colimit.ι d.functor V ≫ a = colimit.ι d.functor V ≫ b) : a = b :=
   d.hom_ext_of_isOpenCover
     (.mk <| (iSup_range' (fun U ↦ U) _).symm.trans
-      f.isBasis_range_affineOpens_le_preimage.isOpenCover)
+      f.isBasis_range_affineOpens_le_preimage.isOpenCover.iSup_eq_top)
     fun p ↦ h _ _ p.property
 
 end AlgebraicGeometry.Scheme.Cover.RelativeGluingData
