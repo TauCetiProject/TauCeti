@@ -37,12 +37,13 @@ truncated Witt vectors of the overlaps `Bᵢ ⊗[A] Bⱼ`, so the gluing isomorp
 * `TauCeti.perfectTruncatedWittVector`: the functor `Wₙ` from perfect rings in which `p = 0` to the
   affine test category. It preserves pushouts, and its opposite preserves pullbacks and fpqc covers
   (`TauCeti.coverPreserving_perfectTruncatedWittVector`).
-* `TauCeti.isEquivalence_toDescentData_truncatedWittVector`: effective descent for a stack `F` on
-  the affine test category along the families `Wₙ(A) → Wₙ(Bᵢ)`.
-* `TauCeti.isEquivalence_toDescentData_truncatedWittModule`,
-  `TauCeti.isEquivalence_toDescentData_truncatedWittBundle`,
-  `TauCeti.isEquivalence_toDescentData_truncatedWittBundleOfRank`: the cases of modules, of finitely
-  generated projective modules, and of those of constant rank `r`.
+* `TauCeti.isEquivalence_toDescentData_perfectTruncatedWittVector`: effective descent for a stack
+  `F` on the affine test category along the families `Wₙ(A) → Wₙ(Bᵢ)`.
+* `TauCeti.CommAlgCat.moduleFamily_isEquivalence_toDescentData_perfectTruncatedWittVector`,
+  `TauCeti.CommAlgCat.finiteProjective_isEquivalence_toDescentData_perfectTruncatedWittVector` and
+  `TauCeti.CommAlgCat.finiteProjectiveOfRank_isEquivalence_toDescentData_perfectTruncatedWittVector`
+  are the cases of modules, of finitely generated projective modules, and of those of constant
+  rank `r`.
 
 ## References
 
@@ -116,7 +117,7 @@ include hf
 affine test category, and let `fᵢ : A ⟶ Bᵢ` be finitely many maps of perfect rings in which `p = 0`,
 with `A → ∏ Bᵢ` faithfully flat. The objects of `F` over `Wₙ(A)` are equivalent to descent data for
 `F` along the maps `Wₙ(A) → Wₙ(Bᵢ)`. -/
-theorem isEquivalence_toDescentData_truncatedWittVector
+theorem isEquivalence_toDescentData_perfectTruncatedWittVector
     (F : LocallyDiscrete ((CommAlgCat.{u} (ULift.{u} ℤ))ᵒᵖ)ᵒᵖ ⥤ᵖ Cat)
     [F.IsStack (CommAlgCat.fpqcTopology (ULift.{u} ℤ))] :
     (F.toDescentData fun i ↦ ((perfectTruncatedWittVector p n).map (f i)).op).IsEquivalence := by
@@ -129,27 +130,28 @@ theorem isEquivalence_toDescentData_truncatedWittVector
 /-- **Effective descent of modules over truncated Witt vectors.** Let `fᵢ : A ⟶ Bᵢ` be finitely
 many maps of perfect rings in which `p = 0`, with `A → ∏ Bᵢ` faithfully flat. Then `Wₙ(A)`-modules
 are equivalent to descent data of `Wₙ(Bᵢ)`-modules. -/
-theorem isEquivalence_toDescentData_truncatedWittModule :
+theorem CommAlgCat.moduleFamily_isEquivalence_toDescentData_perfectTruncatedWittVector :
     ((CommAlgCat.moduleFamily (ULift.{u} ℤ)).toDescentData fun i ↦
       ((perfectTruncatedWittVector p n).map (f i)).op).IsEquivalence :=
-  isEquivalence_toDescentData_truncatedWittVector p n f hf _
+  isEquivalence_toDescentData_perfectTruncatedWittVector p n f hf _
 
 /-- **Effective descent of truncated Witt vector bundles.** Let `fᵢ : A ⟶ Bᵢ` be finitely many maps
 of perfect rings in which `p = 0`, with `A → ∏ Bᵢ` faithfully flat. Then finitely generated
 projective `Wₙ(A)`-modules are equivalent to descent data of finitely generated projective
 `Wₙ(Bᵢ)`-modules. -/
-theorem isEquivalence_toDescentData_truncatedWittBundle :
+theorem CommAlgCat.finiteProjective_isEquivalence_toDescentData_perfectTruncatedWittVector :
     ((CommAlgCat.finiteProjective (ULift.{u} ℤ)).fullsubcategory.toDescentData fun i ↦
       ((perfectTruncatedWittVector p n).map (f i)).op).IsEquivalence :=
-  isEquivalence_toDescentData_truncatedWittVector p n f hf _
+  isEquivalence_toDescentData_perfectTruncatedWittVector p n f hf _
 
 /-- **Effective descent of truncated Witt vector bundles of constant rank.** The equivalence
-`TauCeti.isEquivalence_toDescentData_truncatedWittBundle` restricts to bundles of constant
-rank `r`. -/
-theorem isEquivalence_toDescentData_truncatedWittBundleOfRank (r : ℕ) :
+`TauCeti.CommAlgCat.finiteProjective_isEquivalence_toDescentData_perfectTruncatedWittVector`
+restricts to bundles of constant rank `r`. -/
+theorem CommAlgCat.finiteProjectiveOfRank_isEquivalence_toDescentData_perfectTruncatedWittVector
+    (r : ℕ) :
     ((CommAlgCat.finiteProjectiveOfRank (ULift.{u} ℤ) r).fullsubcategory.toDescentData fun i ↦
       ((perfectTruncatedWittVector p n).map (f i)).op).IsEquivalence :=
-  isEquivalence_toDescentData_truncatedWittVector p n f hf _
+  isEquivalence_toDescentData_perfectTruncatedWittVector p n f hf _
 
 end Descent
 
