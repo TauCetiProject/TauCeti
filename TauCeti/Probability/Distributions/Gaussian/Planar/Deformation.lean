@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Quantile
+import TauCeti.Probability.Cdf.Density
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 
@@ -39,62 +40,74 @@ namespace TauCeti.Probability.GaussianPlanar
 /-- The quantity `(1 + γ(Aₓ))/2` for the deformation that fills vertical lines over `(-x,x)`
 in a measurable even hypograph of half-width `w`. The interpretation applies for `0 ≤ x ≤ w`.
 The defining integral is oriented when `w < x`. -/
-def halfMass (w : ℝ) (f : ℝ → ℝ) (x : ℝ) : ℝ :=
+def stripLevel (w : ℝ) (f : ℝ → ℝ) (x : ℝ) : ℝ :=
   cdf (gaussianReal 0 1) x +
     ∫ t in x..w, cdf (gaussianReal 0 1) (f t) * gaussianPDFReal 0 1 t
 
-/-- The integral formula for the deformed half-mass. -/
-theorem halfMass_def (w : ℝ) (f : ℝ → ℝ) :
-    halfMass w f = fun x ↦ cdf (gaussianReal 0 1) x +
+/-- The integral formula for the strip CDF level. -/
+theorem stripLevel_def (w : ℝ) (f : ℝ → ℝ) :
+    stripLevel w f = fun x ↦ cdf (gaussianReal 0 1) x +
       ∫ t in x..w, cdf (gaussianReal 0 1) (f t) * gaussianPDFReal 0 1 t := (rfl)
 
 /-- For `0 ≤ x ≤ w` and a measurable even profile, the half-width of the centered strip
-with the mass encoded by `halfMass`. -/
+with the mass encoded by `stripLevel`. -/
 def stripRadius (w : ℝ) (f : ℝ → ℝ) (x : ℝ) : ℝ :=
-  (gaussianReal 0 1).quantile (halfMass w f x)
+  (gaussianReal 0 1).quantile (stripLevel w f x)
 
-/-- The strip radius is the Gaussian quantile of the deformed half-mass. -/
+/-- The strip radius is the Gaussian quantile of the strip CDF level. -/
 theorem stripRadius_def (w : ℝ) (f : ℝ → ℝ) :
-    stripRadius w f = fun x ↦ (gaussianReal 0 1).quantile (halfMass w f x) := (rfl)
+    stripRadius w f = fun x ↦ (gaussianReal 0 1).quantile (stripLevel w f x) := (rfl)
 
-/-- Filling all vertical lines gives the half-mass of the full strip. -/
-@[simp] theorem halfMass_self (w : ℝ) (f : ℝ → ℝ) :
-    halfMass w f w = cdf (gaussianReal 0 1) w := by
-  simp [halfMass_def]
+/-- Filling all vertical lines gives the CDF level of the full strip. -/
+@[simp] theorem stripLevel_self (w : ℝ) (f : ℝ → ℝ) :
+    stripLevel w f w = cdf (gaussianReal 0 1) w := by
+  simp [stripLevel_def]
 
-/-- The deformed half-mass lies between the half-masses of the inner and outer strips. -/
-theorem halfMass_mem_Icc {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) (hx : x ≤ w) :
-    halfMass w f x ∈ Icc (cdf (gaussianReal 0 1) x) (cdf (gaussianReal 0 1) w) := by
-  have hi := ((integrable_gaussianPDFReal 0 1).bdd_mul
+private theorem integrable_cdf_comp_mul_gaussianPDFReal {f : ℝ → ℝ} (hf : Measurable f) :
+    Integrable fun t ↦ cdf (gaussianReal 0 1) (f t) * gaussianPDFReal 0 1 t := by
+  exact (integrable_gaussianPDFReal 0 1).bdd_mul
     (((monotone_cdf (gaussianReal 0 1)).measurable.comp hf).aestronglyMeasurable)
     (.of_forall fun t ↦ by
-      rw [Real.norm_eq_abs, Function.comp_apply, abs_of_nonneg (cdf_nonneg _ _)]
-      exact cdf_le_one _ _)).intervalIntegrable (a := x) (b := w)
-  have hφ := (integrable_gaussianPDFReal 0 1).intervalIntegrable (a := x) (b := w)
-  have hnonneg : 0 ≤ ∫ t in x..w, cdf (gaussianReal 0 1) (f t) * gaussianPDFReal 0 1 t :=
-    intervalIntegral.integral_nonneg hx fun t _ ↦
-      mul_nonneg (cdf_nonneg _ _) (gaussianPDFReal_nonneg _ _ _)
-  have hle := intervalIntegral.integral_mono_on hx hi hφ
-    (fun t _ ↦ mul_le_of_le_one_left (gaussianPDFReal_nonneg _ _ _) (cdf_le_one _ _))
-  have heq : (∫ t in x..w, gaussianPDFReal 0 1 t) =
-      cdf (gaussianReal 0 1) w - cdf (gaussianReal 0 1) x := by
-    exact intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun t _ ↦ hasDerivAt_cdf_gaussianReal 0 one_ne_zero t) hφ
-  simp only [Function.comp_apply] at hle
-  rw [halfMass_def]
-  constructor <;> linarith
+      rw [Real.norm_eq_abs, abs_of_nonneg (cdf_nonneg _ _)]
+      exact cdf_le_one _ _)
 
-/-- A profile nonincreasing on `[x,w)` bounds the deformed half-mass by the mixture of the inner
-and outer strip half-masses, with mixing weight `Φ(f(x))`. No condition is imposed on `f w`. -/
-theorem halfMass_le_of_antitoneOn {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) (hx : x ≤ w)
+/-- The strip CDF level lies between the CDF values at the two endpoints, in either order. -/
+theorem stripLevel_mem_uIcc {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) :
+    stripLevel w f x ∈ uIcc (cdf (gaussianReal 0 1) x) (cdf (gaussianReal 0 1) w) := by
+  have ordered {w x : ℝ} (hx : x ≤ w) :
+      stripLevel w f x ∈ Icc (cdf (gaussianReal 0 1) x) (cdf (gaussianReal 0 1) w) := by
+    have hi := (integrable_cdf_comp_mul_gaussianPDFReal hf).intervalIntegrable (a := x) (b := w)
+    have hφ := (integrable_gaussianPDFReal 0 1).intervalIntegrable (a := x) (b := w)
+    have hnonneg : 0 ≤ ∫ t in x..w, cdf (gaussianReal 0 1) (f t) * gaussianPDFReal 0 1 t :=
+      intervalIntegral.integral_nonneg hx fun t _ ↦
+        mul_nonneg (cdf_nonneg _ _) (gaussianPDFReal_nonneg _ _ _)
+    have hle := intervalIntegral.integral_mono_on hx hi hφ
+      (fun t _ ↦ mul_le_of_le_one_left (gaussianPDFReal_nonneg _ _ _) (cdf_le_one _ _))
+    have heq := (cdf_sub_cdf_eq_integral_of_eq_withDensity (μ := gaussianReal 0 1)
+      (by rw [gaussianReal_of_var_ne_zero 0 one_ne_zero, gaussianPDF_def])
+      (measurable_gaussianPDFReal 0 1).aemeasurable
+      (ae_of_all _ (gaussianPDFReal_nonneg 0 1)) x w).symm
+    rw [stripLevel_def]
+    constructor <;> linarith
+  rcases le_total x w with hx | hx
+  · exact Icc_subset_uIcc (ordered hx)
+  · have hb := ordered hx
+    simp only [stripLevel_def] at hb ⊢
+    rw [intervalIntegral.integral_symm x w] at hb
+    apply mem_uIcc_of_ge <;> linarith [hb.1, hb.2]
+
+/-- When `x ≤ w`, the strip CDF level lies between the inner and outer strip CDF levels. -/
+theorem stripLevel_mem_Icc {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) (hx : x ≤ w) :
+    stripLevel w f x ∈ Icc (cdf (gaussianReal 0 1) x) (cdf (gaussianReal 0 1) w) := by
+  simpa only [uIcc_of_le ((monotone_cdf _) hx)] using stripLevel_mem_uIcc (w := w) (x := x) hf
+
+/-- A profile nonincreasing on `[x,w)` bounds the strip CDF level by the mixture of the inner
+and outer strip CDF levels, with mixing weight `Φ(f(x))`. No condition is imposed on `f w`. -/
+theorem stripLevel_le_of_antitoneOn {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) (hx : x ≤ w)
     (hanti : AntitoneOn f (Ico x w)) :
-    halfMass w f x ≤ cdf (gaussianReal 0 1) (f x) * cdf (gaussianReal 0 1) w +
+    stripLevel w f x ≤ cdf (gaussianReal 0 1) (f x) * cdf (gaussianReal 0 1) w +
       (1 - cdf (gaussianReal 0 1) (f x)) * cdf (gaussianReal 0 1) x := by
-  have hi := ((integrable_gaussianPDFReal 0 1).bdd_mul
-    (((monotone_cdf (gaussianReal 0 1)).measurable.comp hf).aestronglyMeasurable)
-    (.of_forall fun t ↦ by
-      rw [Real.norm_eq_abs, Function.comp_apply, abs_of_nonneg (cdf_nonneg _ _)]
-      exact cdf_le_one _ _)).intervalIntegrable (a := x) (b := w)
+  have hi := (integrable_cdf_comp_mul_gaussianPDFReal hf).intervalIntegrable (a := x) (b := w)
   have hφ := (integrable_gaussianPDFReal 0 1).intervalIntegrable (a := x) (b := w)
   have hle := intervalIntegral.integral_mono_on_of_le_Ioo hx hi
     (hφ.const_mul (cdf (gaussianReal 0 1) (f x))) fun t ht ↦
@@ -102,100 +115,99 @@ theorem halfMass_le_of_antitoneOn {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable
         (hanti ⟨le_rfl, ht.1.trans ht.2⟩ ⟨ht.1.le, ht.2⟩ ht.1.le))
         (gaussianPDFReal_nonneg _ _ _)
   rw [intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun t _ ↦ hasDerivAt_cdf_gaussianReal 0 one_ne_zero t) hφ] at hle
-  simp only [Function.comp_apply] at hle
-  rw [halfMass_def]
+    ← cdf_sub_cdf_eq_integral_of_eq_withDensity (μ := gaussianReal 0 1)
+      (by rw [gaussianReal_of_var_ne_zero 0 one_ne_zero, gaussianPDF_def])
+      (measurable_gaussianPDFReal 0 1).aemeasurable
+      (ae_of_all _ (gaussianPDFReal_nonneg 0 1)) x w] at hle
+  rw [stripLevel_def]
   linarith
 
-/-- For `x ≤ w`, the deformed half-mass is strictly between zero and one. -/
-theorem halfMass_mem_Ioo {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) (hx : x ≤ w) :
-    halfMass w f x ∈ Ioo 0 1 :=
-  ⟨(cdf_gaussianReal_pos 0 one_ne_zero x).trans_le (halfMass_mem_Icc hf hx).1,
-    (halfMass_mem_Icc hf hx).2.trans_lt (cdf_gaussianReal_lt_one 0 one_ne_zero w)⟩
+/-- The strip CDF level is strictly between zero and one for every real input. -/
+theorem stripLevel_mem_Ioo {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) :
+    stripLevel w f x ∈ Ioo 0 1 := by
+  rcases mem_uIcc.mp (stripLevel_mem_uIcc (w := w) (x := x) hf) with h | h
+  · exact ⟨(cdf_gaussianReal_pos 0 one_ne_zero x).trans_le h.1,
+      h.2.trans_lt (cdf_gaussianReal_lt_one 0 one_ne_zero w)⟩
+  · exact ⟨(cdf_gaussianReal_pos 0 one_ne_zero w).trans_le h.1,
+      h.2.trans_lt (cdf_gaussianReal_lt_one 0 one_ne_zero x)⟩
 
-/-- The centered strip of radius `stripRadius` has exactly the deformed mass. -/
-@[simp] theorem cdf_stripRadius {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) (hx : x ≤ w) :
-    cdf (gaussianReal 0 1) (stripRadius w f x) = halfMass w f x := by
+/-- The Gaussian CDF at the equal-mass strip radius is the strip CDF level. -/
+@[simp] theorem cdf_stripRadius {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) :
+    cdf (gaussianReal 0 1) (stripRadius w f x) = stripLevel w f x := by
   rw [stripRadius_def]
-  exact cdf_quantile_gaussianReal 0 one_ne_zero (halfMass_mem_Ioo hf hx)
+  exact cdf_quantile_gaussianReal 0 one_ne_zero (stripLevel_mem_Ioo hf)
+
+/-- The strip radius lies between the two endpoints, in either order. -/
+theorem stripRadius_mem_uIcc {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) :
+    stripRadius w f x ∈ uIcc x w := by
+  have hmono := strictMono_cdf_gaussianReal 0 one_ne_zero
+  have hb := stripLevel_mem_uIcc (w := w) (x := x) hf
+  rw [← cdf_stripRadius hf] at hb
+  rcases mem_uIcc.mp hb with h | h
+  · exact mem_uIcc_of_le (hmono.le_iff_le.mp h.1) (hmono.le_iff_le.mp h.2)
+  · exact mem_uIcc_of_ge (hmono.le_iff_le.mp h.1) (hmono.le_iff_le.mp h.2)
 
 /-- The radius of the equal-mass strip lies between the inner and outer radii. -/
 theorem stripRadius_mem_Icc {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) (hx : x ≤ w) :
     stripRadius w f x ∈ Icc x w := by
-  have hmono := strictMono_cdf_gaussianReal 0 one_ne_zero
-  have hb := halfMass_mem_Icc hf hx
-  rw [← cdf_stripRadius hf hx] at hb
-  exact ⟨hmono.le_iff_le.mp hb.1, hmono.le_iff_le.mp hb.2⟩
+  simpa only [uIcc_of_le hx] using stripRadius_mem_uIcc (w := w) (x := x) hf
 
 /-- The radius of the final strip is its original half-width. -/
 @[simp] theorem stripRadius_self (w : ℝ) (f : ℝ → ℝ) : stripRadius w f w = w := by
-  simp only [stripRadius_def, halfMass_self]
+  simp only [stripRadius_def, stripLevel_self]
   exact quantile_cdf_gaussianReal 0 one_ne_zero w
 
-/-- The deformed half-mass varies continuously even for a merely measurable profile. -/
-theorem continuous_halfMass (w : ℝ) {f : ℝ → ℝ} (hf : Measurable f) :
-    Continuous (halfMass w f) := by
-  have hi := (integrable_gaussianPDFReal 0 1).bdd_mul
-    (((monotone_cdf (gaussianReal 0 1)).measurable.comp hf).aestronglyMeasurable)
-    (.of_forall fun t ↦ by
-      rw [Real.norm_eq_abs, Function.comp_apply, abs_of_nonneg (cdf_nonneg _ _)]
-      exact cdf_le_one _ _)
+/-- The strip CDF level varies continuously even for a merely measurable profile. -/
+theorem continuous_stripLevel (w : ℝ) {f : ℝ → ℝ} (hf : Measurable f) :
+    Continuous (stripLevel w f) := by
+  have hi := integrable_cdf_comp_mul_gaussianPDFReal hf
   have hc : Continuous fun t : ℝ ↦ cdf (gaussianReal 0 1) t :=
-    continuous_iff_continuousAt.mpr fun t ↦
-      (hasDerivAt_cdf_gaussianReal 0 one_ne_zero t).continuousAt
-  rw [halfMass_def]
+    (lipschitzWith_cdf_gaussianReal 0 one_ne_zero).continuous
+  rw [stripLevel_def]
   convert hc.sub (hi.continuous_primitive w) using 1
   funext x
-  simp only [Pi.sub_apply, Function.comp_apply]
+  simp only [Pi.sub_apply]
   rw [intervalIntegral.integral_symm w]
   ring
 
-/-- The equal-mass radius is continuous at every `x ≤ w`, including the outer endpoint. -/
-theorem continuousAt_stripRadius {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) (hx : x ≤ w) :
-    ContinuousAt (stripRadius w f) x := by
+/-- The strip radius varies continuously even for a merely measurable profile. -/
+theorem continuous_stripRadius (w : ℝ) {f : ℝ → ℝ} (hf : Measurable f) :
+    Continuous (stripRadius w f) := by
+  refine continuous_iff_continuousAt.mpr fun x ↦ ?_
   simp only [stripRadius_def]
-  exact (hasDerivAt_quantile_gaussianReal 0 1 (halfMass_mem_Ioo hf hx)).continuousAt.comp
-    (continuous_halfMass w hf).continuousAt
+  exact (hasDerivAt_quantile_gaussianReal 0 1 (stripLevel_mem_Ioo hf)).continuousAt.comp
+    (continuous_stripLevel w hf).continuousAt
 
-/-- The rate of increase of the deformed half-mass is the Gaussian density of the new vertical
+/-- The rate of increase of the strip CDF level is the Gaussian density of the new vertical
 line times the missing mass above the profile. No regularity is needed at `w`. -/
-theorem hasDerivAt_halfMass {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f)
+theorem hasDerivAt_stripLevel {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f)
     (hfx : ContinuousAt f x) :
-    HasDerivAt (halfMass w f)
+    HasDerivAt (stripLevel w f)
       ((1 - cdf (gaussianReal 0 1) (f x)) * gaussianPDFReal 0 1 x) x := by
   have hc : ContinuousAt (fun t ↦ cdf (gaussianReal 0 1) (f t) * gaussianPDFReal 0 1 t) x := by
     exact ((hasDerivAt_cdf_gaussianReal 0 one_ne_zero (f x)).continuousAt.comp hfx).mul
       (hasDerivAt_gaussianPDFReal 0 1 x).continuousAt
-  have hi := (integrable_gaussianPDFReal 0 1).bdd_mul
-    (((monotone_cdf (gaussianReal 0 1)).measurable.comp hf).aestronglyMeasurable)
-    (.of_forall fun t ↦ by
-      rw [Real.norm_eq_abs, Function.comp_apply, abs_of_nonneg (cdf_nonneg _ _)]
-      exact cdf_le_one _ _)
+  have hi := integrable_cdf_comp_mul_gaussianPDFReal hf
   have hm : StronglyMeasurableAtFilter
       (fun t ↦ cdf (gaussianReal 0 1) (f t) * gaussianPDFReal 0 1 t) (𝓝 x) volume :=
-    (((monotone_cdf (gaussianReal 0 1)).measurable.comp hf).mul
-      (measurable_gaussianPDFReal 0 1)).aestronglyMeasurable.stronglyMeasurableAtFilter
+    hi.aestronglyMeasurable.stronglyMeasurableAtFilter
   have hd := intervalIntegral.integral_hasDerivAt_left
     (hi.intervalIntegrable (a := x) (b := w)) hm hc
-  simp only [halfMass_def]
+  simp only [stripLevel_def]
   have h := (hasDerivAt_cdf_gaussianReal 0 one_ne_zero x).add hd
   convert h using 1
-  · funext t
-    simp only [Pi.add_apply, Function.comp_apply]
-  · simp only [Function.comp_apply]
-    ring
+  ring
 
 /-- Derivative of the half-width of the strip with the deformed Gaussian mass. -/
 theorem hasDerivAt_stripRadius {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f)
-    (hfx : ContinuousAt f x) (hx : x ≤ w) :
+    (hfx : ContinuousAt f x) :
     HasDerivAt (stripRadius w f)
       (((1 - cdf (gaussianReal 0 1) (f x)) * gaussianPDFReal 0 1 x) /
         gaussianPDFReal 0 1 (stripRadius w f x)) x := by
   simp only [stripRadius_def]
   simpa only [Function.comp_def, div_eq_mul_inv, mul_comm] using
-    (hasDerivAt_quantile_gaussianReal 0 1 (halfMass_mem_Ioo hf hx)).comp x
-      (hasDerivAt_halfMass hf hfx)
+    (hasDerivAt_quantile_gaussianReal 0 1 (stripLevel_mem_Ioo hf)).comp x
+      (hasDerivAt_stripLevel hf hfx)
 
 /-- The Gaussian boundary integral above the two unfilled intervals, divided by two.
 It is the integral of the graph's Gaussian arc-length density on `(x,w)`. -/
@@ -212,9 +224,10 @@ theorem boundaryIntegral_def (w : ℝ) (f : ℝ → ℝ) :
 @[simp] theorem boundaryIntegral_self (w : ℝ) (f : ℝ → ℝ) : boundaryIntegral w f w = 0 := by
   simp [boundaryIntegral_def]
 
-/-- The boundary comparison along the deformation, normalized by `2π`.
-The first term is the remaining graph contribution, the second is the moving vertical
-boundary contribution, and the last is the radius-weighted perimeter of the equal-mass strip. -/
+/-- Half of the weighted Gaussian perimeter comparison: `w` times the half-perimeter of the
+remaining graph, plus `x` times the half-perimeter of the vertical boundary at `±x`, minus
+`a` times the half-perimeter `φ(a)` of the equal-mass strip, where `a = stripRadius w f x`.
+The geometric interpretation applies for `0 ≤ x ≤ w` and an even profile. -/
 def perimeterGap (w : ℝ) (f : ℝ → ℝ) (x : ℝ) : ℝ :=
   w * boundaryIntegral w f x +
     x * (1 - cdf (gaussianReal 0 1) (f x)) * gaussianPDFReal 0 1 x -
@@ -249,7 +262,7 @@ theorem hasDerivAt_boundaryIntegral {w x : ℝ} {f : ℝ → ℝ} (hf : Measurab
 Writing `a = stripRadius w f x`, `y = f x` and `k = -deriv f x`, division by `φ(x)` gives
 `(a²-x²)(1-Φ(y)) + k x φ(y) - w √(1+k²) φ(y)`. -/
 theorem hasDerivAt_perimeterGap {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f)
-    (hfx : DifferentiableAt ℝ f x) (hdfx : ContinuousAt (deriv f) x) (hx : x ≤ w)
+    (hfx : DifferentiableAt ℝ f x) (hdfx : ContinuousAt (deriv f) x)
     (hi : IntervalIntegrable (fun t ↦ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) *
       Real.sqrt (1 + (deriv f t) ^ 2)) volume x w) :
     HasDerivAt (perimeterGap w f)
@@ -257,7 +270,7 @@ theorem hasDerivAt_perimeterGap {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f
         (((stripRadius w f x) ^ 2 - x ^ 2) * (1 - cdf (gaussianReal 0 1) (f x)) -
           x * deriv f x * gaussianPDFReal 0 1 (f x) -
           w * Real.sqrt (1 + (deriv f x) ^ 2) * gaussianPDFReal 0 1 (f x))) x := by
-  have ha := hasDerivAt_stripRadius hf hfx.continuousAt hx
+  have ha := hasDerivAt_stripRadius (w := w) hf hfx.continuousAt
   have hφa := (gaussianPDFReal_pos 0 1 (stripRadius w f x) one_ne_zero).ne'
   have hd := (hasDerivAt_boundaryIntegral hf hfx.continuousAt hdfx hi).const_mul w
   have ht := (((hasDerivAt_id x).mul
@@ -286,7 +299,7 @@ theorem tendsto_boundaryIntegral_nhdsLT {w b : ℝ} {f : ℝ → ℝ} (hb : b < 
   simpa only [boundaryIntegral_def, intervalIntegral.integral_same] using
     hc.mono_left (nhdsWithin_mono _ Iio_subset_Iic_self)
 
-/-- If the profile tends to minus infinity at its outer endpoint, the normalized boundary
+/-- If the profile tends to minus infinity at its outer endpoint, the weighted boundary
 comparison tends to zero there. This includes profiles with an improper boundary integral. -/
 theorem tendsto_perimeterGap_nhdsLT {w b : ℝ} {f : ℝ → ℝ} (hf : Measurable f) (hb : b < w)
     (hlim : Tendsto f (𝓝[<] w) atBot)
@@ -296,7 +309,7 @@ theorem tendsto_perimeterGap_nhdsLT {w b : ℝ} {f : ℝ → ℝ} (hf : Measurab
   have hx : Tendsto (fun x : ℝ ↦ x) (𝓝[<] w) (𝓝 w) := nhdsWithin_le_nhds
   have hφ := (hasDerivAt_gaussianPDFReal 0 1 w).continuousAt.tendsto.mono_left
     (nhdsWithin_le_nhds : 𝓝[<] w ≤ 𝓝 w)
-  have ha := (continuousAt_stripRadius hf le_rfl).tendsto.mono_left
+  have ha := (continuous_stripRadius w hf).continuousAt.tendsto.mono_left
     (nhdsWithin_le_nhds : 𝓝[<] w ≤ 𝓝 w)
   rw [stripRadius_self] at ha
   have hφa := (hasDerivAt_gaussianPDFReal 0 1 w).continuousAt.tendsto.comp ha
