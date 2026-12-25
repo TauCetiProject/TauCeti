@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.MeanCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
@@ -41,6 +42,8 @@ change them.
 * `TauCeti.immersionSecondFundamentalFormAt_comp_subtypeVal`,
   `TauCeti.immersionMeanCurvatureVector_comp_subtypeVal`: restriction to an open subset preserves
   `B` and `H`.
+* `TauCeti.immersionSecondFundamentalFormAt_comp_ofWithMetric`: the second fundamental form of `f`
+  on the copy of `M` carrying a metric is that of `f`.
 
 ## References
 
@@ -132,6 +135,37 @@ theorem immersionSecondFundamentalFormAt_comp_subtypeVal (U : TopologicalSpace.O
     contMDiff_subtypeVal.contMDiffAt (Filter.Eventually.of_forall fun y ↦
       ⟨tangentSpaceOpenEquiv (I := I) y, (mfderiv_subtype_val y).symm⟩) v w
   simpa only [mfderiv_subtype_val_apply] using h
+
+/-! ### The second fundamental form on the copy carrying a metric -/
+
+section WithMetric
+
+open WithMetric
+open scoped ContDiff
+
+variable {k : ℕ∞ω} {g : ContMDiffRiemannianMetric I k E (fun y : M ↦ TangentSpace I y)}
+
+/-- The second fundamental form of `f` on the copy of `M` carrying a metric `g` is that of `f`, for
+the same tangent vectors. -/
+theorem immersionSecondFundamentalFormAt_comp_ofWithMetric (f : M → N) (x : M)
+    (v w : TangentSpace I (toWithMetric g x)) :
+    immersionSecondFundamentalFormAt cov (f ∘ ofWithMetric) (toWithMetric g x) v w =
+      immersionSecondFundamentalFormAt cov f x (mfderiv I I ofWithMetric (toWithMetric g x) v)
+        (mfderiv I I ofWithMetric (toWithMetric g x) w) := by
+  by_cases hf : ContMDiffAt I J 2 f x
+  · exact immersionSecondFundamentalFormAt_comp (ψ := ofWithMetric) hf
+      contMDiff_ofWithMetric.contMDiffAt
+      (.of_forall fun y ↦ by
+        rw [mfderiv_ofWithMetric]; exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩) v w
+  · -- The composite is not `C²` either, since `f = (f ∘ ofWithMetric) ∘ toWithMetric`.
+    have hf' : ¬ ContMDiffAt I J 2 (f ∘ ofWithMetric) (toWithMetric g x) := fun h ↦
+      hf (h.comp x contMDiff_toWithMetric.contMDiffAt)
+    rw [immersionSecondFundamentalFormAt_of_not_contMDiffAt hf',
+      immersionSecondFundamentalFormAt_of_not_contMDiffAt hf]
+    -- Both sides are the zero vector of the tangent space of `N` at `f x`.
+    rfl
+
+end WithMetric
 
 /-! ### Precomposition with a local diffeomorphism or local isometry of the source -/
 

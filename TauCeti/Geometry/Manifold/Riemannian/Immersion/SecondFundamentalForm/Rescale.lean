@@ -20,9 +20,10 @@ an orthonormal basis of `T_x M` for `u g` is `(√(u x))⁻¹` times one for `g`
 `|B|²_{u g} = u⁻² |B|²_g`
 (`TauCeti.immersionSecondFundamentalFormNormSq_rescale`).
 
-For `f` with values in a Euclidean space and `c ≠ 0`, `|B^{c • f}|² = c² |B^f|²` for the same metric
-on `M` (`TauCeti.immersionSecondFundamentalFormNormSq_const_smul`). The metric that `c • f` induces
-from a metric `g` induced by `f` is `c² g`, and for these two metrics `|B^{c • f}|² = c⁻² |B^f|²`
+For `f` with values in a Euclidean space, `|B^{c • f}|² = c² |B^f|²` for the same metric on `M`
+(`TauCeti.immersionSecondFundamentalFormNormSq_const_smul`). For `c ≠ 0`, the metric that `c • f`
+induces from a metric `g` induced by `f` is `c² g`, and for these two metrics
+`|B^{c • f}|² = c⁻² |B^f|²`
 (`TauCeti.immersionSecondFundamentalFormNormSq_const_smul_rescale`).
 
 The metrics are compared on the copies `TauCeti.WithMetric` of `M`.
@@ -82,10 +83,10 @@ section Homothety
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
-/-- **The squared norm of the second fundamental form under a homothety of the target**: for
-`c ≠ 0`, `|B^{c • f}|² = c² |B^f|²` for the same metric on `M`. -/
+/-- **The squared norm of the second fundamental form under a homothety of the target**:
+`|B^{c • f}|² = c² |B^f|²` for the same metric on `M`. -/
 theorem immersionSecondFundamentalFormNormSq_const_smul
-    [RiemannianBundle (fun y : M ↦ TangentSpace I y)] {f : M → F} {x : M} {c : ℝ} (hc : c ≠ 0) :
+    [RiemannianBundle (fun y : M ↦ TangentSpace I y)] (f : M → F) (x : M) (c : ℝ) :
     immersionSecondFundamentalFormNormSq (I := I) (leviCivitaConnection 𝓘(ℝ, F) F)
         (fun y ↦ c • f y) x =
       c ^ 2 * immersionSecondFundamentalFormNormSq (I := I) (leviCivitaConnection 𝓘(ℝ, F) F)
@@ -97,7 +98,7 @@ theorem immersionSecondFundamentalFormNormSq_const_smul
   refine Eq.trans (congrArg _ ?_) (ContinuousLinearMap.bilinearHilbertSchmidtEnergy_smul c
     (immersionSecondFundamentalFormAt (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x))
   ext v w
-  exact immersionSecondFundamentalFormAt_const_smul hc v w
+  exact immersionSecondFundamentalFormAt_const_smul f x c v w
 
 /-- **The squared norm of the second fundamental form under a homothety.** For `c ≠ 0`, on the copy
 of `M` carrying `c² g`, the metric induced by `c • f` when `f` induces `g`, the map `c • f` has
@@ -111,7 +112,7 @@ theorem immersionSecondFundamentalFormNormSq_const_smul_rescale {k : ℕ∞ω}
       (c ^ 2)⁻¹ * immersionSecondFundamentalFormNormSq (I := I) (leviCivitaConnection 𝓘(ℝ, F) F)
         (f ∘ ofWithMetric) (toWithMetric g x) := by
   have h := immersionSecondFundamentalFormNormSq_const_smul (I := I)
-    (f := f ∘ (ofWithMetric : WithMetric g → M)) (x := toWithMetric g x) hc
+    (f ∘ (ofWithMetric : WithMetric g → M)) (toWithMetric g x) c
   rw [immersionSecondFundamentalFormNormSq_rescale]
   refine (congrArg _ h).trans ?_
   rw [← mul_assoc]

@@ -81,13 +81,6 @@ private theorem dilationFactor_pos (ht : t ≠ 0) : 0 < dilationFactor E t := by
   unfold dilationFactor
   positivity
 
-private theorem ofReal_dilationFactor_mul (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (t : ℝ) (a : ℝ) :
-    ENNReal.ofReal (dilationFactor E t) * ENNReal.ofReal a =
-      ENNReal.ofReal ((t ^ 2) ^ ((finrank ℝ E : ℝ) / 2)) * ENNReal.ofReal ((t ^ 2)⁻¹ * a) := by
-  rw [dilationFactor, ENNReal.ofReal_mul (by positivity), mul_assoc,
-    ← ENNReal.ofReal_mul (by positivity)]
-
 omit [LindelofSpace M] [FiniteDimensional ℝ F] in
 /-- The squared gradient of a test along the dilate `t • f`, for the metric `t² g`. -/
 private theorem norm_sq_mgradient_dilation (ht : t ≠ 0) (ζ : F → ℝ) (x : M) :
@@ -120,6 +113,20 @@ private theorem integral_norm_sq_mgradient_dilation (ht : t ≠ 0) (ζ : F → �
   · beta_reduce
     rw [toWithMetric_ofWithMetric, smul_eq_mul, dilationFactor, mul_assoc]
 
+/-- **Change of variables for the energies.** If the density `A` for the metric `t² g` is `t⁻²`
+times the density `B` for `g`, its integral is `dilationFactor E t` times that of `B`. -/
+private theorem lintegral_riemannianVolume_dilation (ht : t ≠ 0)
+    {A : WithMetric (g[g, ht]) → ℝ≥0∞} {B : WithMetric g → ℝ≥0∞}
+    (h : ∀ x, A (toWithMetric _ x) = ENNReal.ofReal (t ^ 2)⁻¹ * B (toWithMetric g x)) :
+    ∫⁻ p, A p ∂riemannianVolume I _ =
+      ENNReal.ofReal (dilationFactor E t) * ∫⁻ p, B p ∂riemannianVolume I _ := by
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine Eq.trans (lintegral_congr fun p ↦ ?_) ((lintegral_riemannianVolume_rescale (g := g)
+    (hf := contMDiff_const) (hf_pos := fun _ ↦ sq_pos_of_ne_zero ht) fun x ↦
+      ENNReal.ofReal (t ^ 2)⁻¹ * B (toWithMetric g x)).trans (lintegral_congr fun p ↦ ?_))
+  · simpa only [toWithMetric_ofWithMetric] using h p.ofWithMetric
+  · rw [dilationFactor, ENNReal.ofReal_mul (by positivity), mul_assoc, toWithMetric_ofWithMetric]
+
 /-- The curvature energy of a test along a dilate. -/
 private theorem ambientTestSecondFundamentalEnergy_dilation (ht : t ≠ 0) (ζ : F → ℝ) :
     ambientTestSecondFundamentalEnergy (I := I) ∇₀
@@ -128,18 +135,11 @@ private theorem ambientTestSecondFundamentalEnergy_dilation (ht : t ≠ 0) (ζ :
         ambientTestSecondFundamentalEnergy (I := I) ∇₀
           (fun p : WithMetric g ↦ f p.ofWithMetric) (riemannianVolume I _)
           (fun X ↦ ζ (t • X)) := by
-  have h := lintegral_riemannianVolume_rescale (g := g) (hf := contMDiff_const)
-    (hf_pos := fun _ ↦ sq_pos_of_ne_zero ht) fun x ↦ ENNReal.ofReal
-      ((t ^ 2)⁻¹ * (immersionSecondFundamentalFormNormSq (I := I) ∇₀
-        (fun p : WithMetric g ↦ f p.ofWithMetric) (toWithMetric g x) * ζ (t • f x) ^ 2))
-  rw [ambientTestSecondFundamentalEnergy_def, ambientTestSecondFundamentalEnergy_def,
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  refine Eq.trans (lintegral_congr fun p ↦ ?_) (h.trans (lintegral_congr fun p ↦ ?_))
-  · have hB := immersionSecondFundamentalFormNormSq_const_smul_rescale (I := I) (g := g) ht f
-      p.ofWithMetric
-    rw [toWithMetric_ofWithMetric] at hB
-    exact congrArg ENNReal.ofReal ((congrArg (· * _) hB).trans (mul_assoc _ _ _))
-  · rw [ofReal_dilationFactor_mul, toWithMetric_ofWithMetric]
+  rw [ambientTestSecondFundamentalEnergy_def, ambientTestSecondFundamentalEnergy_def]
+  refine lintegral_riemannianVolume_dilation ht fun x ↦ ?_
+  rw [← ENNReal.ofReal_mul (by positivity)]
+  exact congrArg ENNReal.ofReal ((congrArg (· * _)
+    (immersionSecondFundamentalFormNormSq_const_smul_rescale ht f x)).trans (mul_assoc _ _ _))
 
 omit [FiniteDimensional ℝ F] in
 /-- The weighted energy of a test along a dilate, for a weight homogeneous of degree one along
@@ -158,18 +158,9 @@ private theorem ambientTestWeightedEnergy_dilation (ht : t ≠ 0) {w : C(F, ℝ�
       ENNReal.ofReal (t ^ 2)⁻¹ * ((w (f x) : ℝ≥0∞)⁻¹) ^ 2 := by
     rw [hw, ENNReal.coe_mul, ENNReal.mul_inv (Or.inl (by simpa using ht))
       (Or.inl ENNReal.coe_ne_top), mul_pow, hsq]
-  have h := lintegral_riemannianVolume_rescale (g := g) (hf := contMDiff_const)
-    (hf_pos := fun _ ↦ sq_pos_of_ne_zero ht) fun x ↦ ENNReal.ofReal (t ^ 2)⁻¹ * (ENNReal.ofReal
-      (‖mgradient I ((fun X ↦ ζ (t • X)) ∘ fun p : WithMetric g ↦ f p.ofWithMetric)
-        (toWithMetric g x)‖ ^ 2) +
-        ((w (f x) : ℝ≥0∞)⁻¹) ^ 2 * ENNReal.ofReal (ζ (t • f x) ^ 2))
-  rw [ambientTestWeightedEnergy_def, ambientTestWeightedEnergy_def,
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  refine Eq.trans (lintegral_congr fun p ↦ ?_) (h.trans (lintegral_congr fun p ↦ ?_))
-  · have hG := norm_sq_mgradient_dilation (I := I) (g := g) (f := f) ht ζ p.ofWithMetric
-    rw [toWithMetric_ofWithMetric] at hG
-    rw [hG, hinv, mul_add, ENNReal.ofReal_mul (by positivity), mul_assoc]
-  · rw [dilationFactor, ENNReal.ofReal_mul (by positivity), mul_assoc, toWithMetric_ofWithMetric]
+  rw [ambientTestWeightedEnergy_def, ambientTestWeightedEnergy_def]
+  refine lintegral_riemannianVolume_dilation ht fun x ↦ ?_
+  rw [norm_sq_mgradient_dilation ht, hinv, mul_add, ENNReal.ofReal_mul (by positivity), mul_assoc]
 
 end TauCeti
 

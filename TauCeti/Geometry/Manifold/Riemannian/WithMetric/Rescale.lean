@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
-import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
 
 /-!
@@ -33,17 +32,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   {g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)}
 
-/-- If the inner product of `M` is `g`, the differential of `ofWithMetric` is a linear isometric
-equivalence from the tangent spaces of the copy of `M` carrying `g` to those of `M`. -/
-theorem exists_linearIsometryEquiv_eq_mfderiv_ofWithMetric
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    (hg : ∀ x (v w : TangentSpace I x), inner ℝ v w = g.inner x v w) (x : M) :
-    ∃ e : TangentSpace I (toWithMetric g x) ≃ₗᵢ[ℝ] TangentSpace I x,
-      ∀ v, e v = mfderiv I I ofWithMetric (toWithMetric g x) v := by
-  have h := (riemannianIsometryOfInner g hg).isLocalRiemannianIsometry
-  rw [coe_riemannianIsometryOfInner] at h
-  exact h.exists_linearIsometryEquiv_eq_mfderiv (toWithMetric g x)
-
 /-- Dividing an orthonormal basis of the tangent space at `x` for `g` by `√(f x)` gives an
 orthonormal basis for the rescaled metric `f g`, on the copies of `M` carrying `g` and `f g`. -/
 theorem exists_orthonormalBasis_rescale {f : M → ℝ} {hf : ContMDiff I 𝓘(ℝ) n f}
@@ -58,12 +46,13 @@ theorem exists_orthonormalBasis_rescale {f : M → ℝ} {hf : ContMDiff I 𝓘(�
       ⟨g.toRiemannianMetric⟩; OrthonormalBasis ι ℝ (TangentSpace I x)),
       ∀ i, b₀ i = mfderiv I I ofWithMetric (toWithMetric g x) (b i) := by
     let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-    obtain ⟨e, he⟩ := exists_linearIsometryEquiv_eq_mfderiv_ofWithMetric g.inner_riemannianBundle x
+    obtain ⟨e, he⟩ := exists_linearIsometryEquiv_eq_mfderiv_ofWithMetric _
+      g.inner_riemannianBundle x
     exact ⟨b.map e, fun i ↦ by rw [OrthonormalBasis.map_apply, he]⟩
   obtain ⟨b₁, hb₁⟩ := g.exists_orthonormalBasis_rescale hf hf_pos b₀
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
     ⟨(g.rescale f hf hf_pos).toRiemannianMetric⟩
-  obtain ⟨e, he⟩ := exists_linearIsometryEquiv_eq_mfderiv_ofWithMetric
+  obtain ⟨e, he⟩ := exists_linearIsometryEquiv_eq_mfderiv_ofWithMetric _
     (g.rescale f hf hf_pos).inner_riemannianBundle x
   refine ⟨b₁.map e.symm, fun i ↦ ?_⟩
   rw [← he, OrthonormalBasis.map_apply, LinearIsometryEquiv.apply_symm_apply, hb₁, hb₀]
