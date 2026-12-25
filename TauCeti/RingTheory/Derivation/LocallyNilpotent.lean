@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Adjoin.Basic
 public import Mathlib.RingTheory.Derivation.Basic
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Local nilpotence of a derivation on generators
@@ -122,10 +123,6 @@ is: its powers are the iterates of the derivation. -/
 theorem exists_pow_toLinearMap_apply_eq_zero_iff {a : A} :
     (∃ n, ((D : Module.End R A) ^ n) a = 0) ↔ ∃ n, D^[n] a = 0 := by
   simp [_root_.pow_apply_eq_iterate]
-
-private theorem leibniz_toLinearMap (x y : A) :
-    (D : Module.End R A) (x * y) = (D : Module.End R A) x * y + x * (D : Module.End R A) y := by
-  simp [D.leibniz, add_comm, mul_comm]
 
 /-- A product of two elements killed by iterates of a derivation is killed by an iterate of the
 derivation. -/

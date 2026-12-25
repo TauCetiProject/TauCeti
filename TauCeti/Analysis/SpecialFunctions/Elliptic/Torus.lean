@@ -11,7 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Function
 public import TauCeti.Geometry.Manifold.Instances.Quotient
 public import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
 import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
-import TauCeti.Geometry.Manifold.Algebra.SMul
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Topology.IsLocalHomeomorph.PuncturedNhds
 

@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Basic
+public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.SpectralPart
 public import TauCeti.Analysis.Contour.Cycle.Circle
 public import TauCeti.Analysis.Normed.Operator.IdempotentRange
-import TauCeti.Analysis.Normed.Algebra.Spectrum
 
 /-!
 # Continuity of Riesz idempotents
@@ -18,10 +17,11 @@ spectrum `σ(a)`. Then the part of `σ(a)` inside the circle is a clopen part of
 `TauCeti.spectrumBallClopens a μ r`, and its Riesz idempotent is the contour integral
 `(2πi)⁻¹ ∮_{|z - μ| = r} (z1 - a)⁻¹ dz` (`TauCeti.rieszIdempotent_spectrumBallClopens`).
 
-The circle also misses the spectra of all elements near `a`, and on it their resolvents converge
-uniformly to that of `a` (`IsCompact.tendstoUniformlyOn_resolvent`). Integrating, the Riesz
-idempotent of the part of the spectrum inside a fixed circle depends continuously on the element
-(`TauCeti.continuousAt_rieszIdempotent_spectrumBallClopens`). For operators on a complex Banach
+This is the case `U = ball μ r` of `TauCeti.spectrumClopensOf a U`, the part of the spectrum in a
+set `U` whose frontier misses it, so the Riesz idempotent of the part of the spectrum inside a
+fixed circle depends continuously on the element
+(`TauCeti.continuousAt_rieszIdempotent_spectrumBallClopens`, from
+`TauCeti.continuousAt_rieszIdempotent_spectrumClopensOf`). For operators on a complex Banach
 space, nearby idempotents have isomorphic ranges, so the spectral subspace of the part of the
 spectrum inside the circle keeps its isomorphism type, and in particular its dimension, under small
 perturbations in operator norm.
@@ -34,6 +34,11 @@ this corollary is proved in `TauCeti.Analysis.Normed.Operator.Compact.SpectralPr
 ## Main results
 
 * `TauCeti.spectrumBallClopens`: the part of the spectrum inside a circle missing it.
+* `TauCeti.image_coe_spectrumBallClopens`: as a subset of `ℂ`, this part is the set of spectral
+  values in the open disc.
+* `TauCeti.disjoint_sphere_spectrum_of_inter_closedBall_eq_singleton` and
+  `TauCeti.mem_spectrumBallClopens_iff_eq_of_inter_closedBall_eq_singleton`: if `μ` is the only
+  spectral value in the closed disc, the circle misses the spectrum and the part inside it is `{μ}`.
 * `TauCeti.rieszIdempotent_spectrumBallClopens`: its Riesz idempotent is a circle integral of the
   resolvent.
 * `TauCeti.continuousAt_rieszIdempotent_spectrumBallClopens`: continuity of the Riesz idempotent
@@ -62,27 +67,58 @@ section Clopens
 
 variable {A : Type*} [Ring A] [Algebra ℂ A]
 
-open Classical in
 /-- The part of the spectrum of `a` inside the circle `sphere μ r`, as a clopen subset of the
 spectrum. It is the set of spectral values `x` with `dist x μ < r` whenever the circle misses the
 spectrum (`TauCeti.mem_spectrumBallClopens`), and `⊥` otherwise. -/
 def spectrumBallClopens (a : A) (μ : ℂ) (r : ℝ) : Clopens (spectrum ℂ a) :=
-  if h : Disjoint (sphere μ r) (spectrum ℂ a) then
-    ⟨Subtype.val ⁻¹' ball μ r, isClopen_preimage_val isOpen_ball
-      (h.mono_left frontier_ball_subset_sphere)⟩
-  else ⊥
+  spectrumClopensOf a (ball μ r)
+
+theorem spectrumBallClopens_def (a : A) (μ : ℂ) (r : ℝ) :
+    spectrumBallClopens a μ r = spectrumClopensOf a (ball μ r) := (rfl)
 
 @[simp]
 theorem mem_spectrumBallClopens {a : A} {μ : ℂ} {r : ℝ}
     (h : Disjoint (sphere μ r) (spectrum ℂ a)) {x : spectrum ℂ a} :
     x ∈ spectrumBallClopens a μ r ↔ dist (x : ℂ) μ < r := by
-  rw [spectrumBallClopens, dite_eq_left h, ← SetLike.mem_coe, Clopens.coe_mk, mem_preimage,
-    mem_ball]
+  rw [spectrumBallClopens_def, mem_spectrumClopensOf
+    (h.mono_left frontier_ball_subset_sphere), mem_ball]
 
 @[simp]
 theorem spectrumBallClopens_eq_bot_of_not_disjoint {a : A} {μ : ℂ} {r : ℝ}
     (h : ¬Disjoint (sphere μ r) (spectrum ℂ a)) : spectrumBallClopens a μ r = ⊥ := by
-  rw [spectrumBallClopens, dite_eq_right h]
+  rw [spectrumBallClopens_def]
+  rcases eq_or_ne r 0 with rfl | hr
+  · rw [ball_zero, spectrumClopensOf_empty]
+  · exact spectrumClopensOf_eq_bot_of_not_disjoint (by rwa [frontier_ball μ hr])
+
+/-- When the circle `sphere μ r` misses the spectrum of `a`, the part of the spectrum inside it,
+viewed in `ℂ`, is the set of spectral values in the open disc `ball μ r`. -/
+theorem image_coe_spectrumBallClopens {a : A} {μ : ℂ} {r : ℝ}
+    (h : Disjoint (sphere μ r) (spectrum ℂ a)) :
+    ((↑) '' (spectrumBallClopens a μ r : Set (spectrum ℂ a)) : Set ℂ) =
+      spectrum ℂ a ∩ ball μ r := by
+  rw [spectrumBallClopens_def, image_coe_spectrumClopensOf
+    (h.mono_left frontier_ball_subset_sphere)]
+
+/-- If `μ` is the only spectral value of `a` in the closed disc `closedBall μ r` with `0 < r`, the
+circle `sphere μ r` misses the spectrum. -/
+theorem disjoint_sphere_spectrum_of_inter_closedBall_eq_singleton {a : A} {μ : ℂ} {r : ℝ}
+    (hr : 0 < r) (hiso : spectrum ℂ a ∩ closedBall μ r = {μ}) :
+    Disjoint (sphere μ r) (spectrum ℂ a) := Set.disjoint_left.2 fun z hz hσ ↦ by
+  have hz' : z ∈ spectrum ℂ a ∩ closedBall μ r := ⟨hσ, sphere_subset_closedBall hz⟩
+  rw [hiso, mem_singleton_iff] at hz'
+  rw [hz', mem_sphere, dist_self] at hz
+  exact hr.ne hz
+
+/-- If `μ` is the only spectral value of `a` in the closed disc `closedBall μ r` with `0 < r`, the
+part of the spectrum inside the circle `sphere μ r` is `{μ}`. -/
+theorem mem_spectrumBallClopens_iff_eq_of_inter_closedBall_eq_singleton {a : A} {μ : ℂ} {r : ℝ}
+    (hr : 0 < r) (hiso : spectrum ℂ a ∩ closedBall μ r = {μ}) {x : spectrum ℂ a} :
+    x ∈ spectrumBallClopens a μ r ↔ (x : ℂ) = μ := by
+  rw [mem_spectrumBallClopens (disjoint_sphere_spectrum_of_inter_closedBall_eq_singleton hr hiso)]
+  refine ⟨fun hx ↦ ?_, fun hx ↦ by rwa [hx, dist_self]⟩
+  have hx' : (x : ℂ) ∈ spectrum ℂ a ∩ closedBall μ r := ⟨x.property, mem_closedBall.2 hx.le⟩
+  rwa [hiso, mem_singleton_iff] at hx'
 
 end Clopens
 
@@ -249,35 +285,8 @@ element, at `a`. -/
 theorem continuousAt_rieszIdempotent_spectrumBallClopens {a : A} {μ : ℂ} {r : ℝ}
     (h : Disjoint (sphere μ r) (spectrum ℂ a)) :
     ContinuousAt (fun b ↦ rieszIdempotent b (spectrumBallClopens b μ r)) a := by
-  rcases lt_or_ge r 0 with hr | hr
-  · -- For a negative radius the disc is empty, and so is the part of every spectrum inside it.
-    have hbot : ∀ b : A, spectrumBallClopens b μ r = ⊥ := fun b ↦ by
-      have hd : Disjoint (sphere μ r) (spectrum ℂ b) := by
-        rw [sphere_eq_empty_of_neg hr]
-        exact Set.empty_disjoint _
-      refine Clopens.ext ?_
-      rw [Clopens.coe_bot]
-      refine Set.eq_empty_of_forall_notMem fun x hx ↦ ?_
-      have := (mem_spectrumBallClopens hd).1 hx
-      linarith [dist_nonneg (x := (x : ℂ)) (y := μ)]
-    simp_rw [hbot, rieszIdempotent_bot]
-    exact continuousAt_const
-  have hsub : sphere μ r ⊆ resolventSet ℂ a := fun z hz ↦
-    spectrum.notMem_iff.1 (h.notMem_of_mem_left hz)
-  have hev : ∀ᶠ b in 𝓝 a, Disjoint (sphere μ r) (spectrum ℂ b) :=
-    spectrum.eventually_disjoint_of_isClosed isClosed_sphere h
-  have hint : Tendsto (fun b ↦ (2 * π * I)⁻¹ • ∮ z in C(μ, r), resolvent b z) (𝓝 a)
-      (𝓝 ((2 * π * I)⁻¹ • ∮ z in C(μ, r), resolvent a z)) := by
-    refine Tendsto.const_smul ?_ _
-    refine (IsCompact.tendstoUniformlyOn_resolvent (isCompact_sphere μ r) hsub
-      ).tendsto_circleIntegral_of_continuousOn hr ?_
-    filter_upwards [hev] with b hb
-    exact (spectrum.differentiableOn_resolvent b).continuousOn.mono fun z hz ↦
-      spectrum.notMem_iff.1 (hb.notMem_of_mem_left hz)
-  rw [ContinuousAt, rieszIdempotent_spectrumBallClopens hr h]
-  refine hint.congr' ?_
-  filter_upwards [hev] with b hb
-  exact (rieszIdempotent_spectrumBallClopens hr hb).symm
+  simpa only [spectrumBallClopens_def] using continuousAt_rieszIdempotent_spectrumClopensOf
+    (h.mono_left frontier_ball_subset_sphere)
 
 end Algebra
 

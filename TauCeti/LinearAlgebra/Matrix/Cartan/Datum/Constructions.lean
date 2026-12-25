@@ -22,6 +22,9 @@ lattice, paired with `Y` by evaluation:
 * `TauCeti.CartanDatum.rankOne α h`: the rank-one datum with a single root `α ∈ Hom(Y, ℤ)` and
   coroot `h ∈ Y` with `α h = 2`, on an arbitrary reflexive lattice `Y`. It records the simply
   connected and adjoint forms of `A₁`, and `GL₂` with its central direction.
+* `TauCeti.CartanDatum.typeB₂`: the simply connected datum of type `B₂`, with symmetrizer `(1, 2)`.
+* `TauCeti.CartanDatum.typeAffineA₁`: a datum of affine type `A₁⁽¹⁾`, on a coweight lattice of rank
+  `3`.
 
 The last section checks the conventions on small examples: the full lattice keeps central and
 isogeny directions, the coreflection is `y ↦ y − ⟨α, y⟩ h` and not `y ↦ y + ⟨α, y⟩ h`, the
@@ -149,6 +152,83 @@ lemma coreflection_rankOne_apply (i : Unit) (y : Y) :
 
 end RankOne
 
+/-! ### Two data of rank two -/
+
+section RankTwo
+
+/-- The simply connected Cartan datum of type `B₂`, with Cartan matrix `[[2, -2], [-1, 2]]` and
+symmetrizer `(1, 2)`: the first root is short. -/
+def typeB₂ : CartanDatum (Fin 2) (Dual ℤ (Fin 2 → ℤ)) (Fin 2 → ℤ) :=
+  simplyConnected !![2, -2; -1, 2] ![1, 2] (by simp [Fin.forall_fin_two])
+    (by simp [Fin.forall_fin_two]) (by simp [Fin.forall_fin_two]) (by simp [Fin.forall_fin_two])
+    (by simp [Matrix.det_fin_two_of])
+
+@[simp]
+lemma typeB₂_pairing_apply (x : Dual ℤ (Fin 2 → ℤ)) (y : Fin 2 → ℤ) :
+    typeB₂.pairing x y = x y := (rfl)
+
+@[simp]
+lemma typeB₂_coroot (i : Fin 2) : typeB₂.coroot i = Pi.single i 1 := (rfl)
+
+@[simp]
+lemma typeB₂_root_apply (j : Fin 2) (y : Fin 2 → ℤ) :
+    typeB₂.root j y = ∑ i, !![2, -2; -1, 2] i j * y i :=
+  simplyConnected_root_apply ..
+
+@[simp]
+lemma typeB₂_symmetrizer : typeB₂.symmetrizer = ![1, 2] := (rfl)
+
+@[simp]
+lemma cartan_typeB₂ : typeB₂.cartan = !![2, -2; -1, 2] :=
+  cartan_simplyConnected ..
+
+/-- A Cartan datum of affine type `A₁⁽¹⁾`, on `Y = ℤ³` with coroots `e₀`, `e₁` and roots
+`α₀ = 2e₀* − 2e₁* + e₂*`, `α₁ = −2e₀* + 2e₁*`. The Cartan matrix `[[2, -2], [-2, 2]]` is singular,
+so linear independence of the roots needs a coweight lattice of rank at least `3`. -/
+def typeAffineA₁ : CartanDatum (Fin 2) (Dual ℤ (Fin 3 → ℤ)) (Fin 3 → ℤ) where
+  pairing := .id
+  root := ![2 • LinearMap.proj 0 - 2 • LinearMap.proj 1 + LinearMap.proj 2,
+    2 • LinearMap.proj 1 - 2 • LinearMap.proj 0]
+  coroot i := Pi.single i.castSucc 1
+  linearIndependent_root := by
+    refine Fintype.linearIndependent_iff.mpr fun g hg ↦ ?_
+    have h₂ := LinearMap.congr_fun hg (Pi.single 2 1)
+    have h₀ := LinearMap.congr_fun hg (Pi.single 0 1)
+    simp [Fin.sum_univ_two] at h₀ h₂
+    intro i
+    fin_cases i <;> simp <;> omega
+  linearIndependent_coroot :=
+    (Pi.linearIndependent_single_one (Fin 3) ℤ).comp _ (Fin.castSucc_injective 2)
+  pairing_root_coroot_self i := by fin_cases i <;> simp
+  pairing_root_coroot_nonpos {i j} hij := by
+    fin_cases i <;> fin_cases j <;> simp_all
+  symmetrizer _ := 1
+  symmetrizer_pos _ := one_pos
+  symmetrizer_mul_pairing i j := by fin_cases i <;> fin_cases j <;> simp
+
+@[simp]
+lemma typeAffineA₁_pairing_apply (x : Dual ℤ (Fin 3 → ℤ)) (y : Fin 3 → ℤ) :
+    typeAffineA₁.pairing x y = x y := (rfl)
+
+@[simp]
+lemma typeAffineA₁_root :
+    typeAffineA₁.root = ![2 • LinearMap.proj 0 - 2 • LinearMap.proj 1 + LinearMap.proj 2,
+      2 • LinearMap.proj 1 - 2 • LinearMap.proj 0] := (rfl)
+
+@[simp]
+lemma typeAffineA₁_coroot (i : Fin 2) : typeAffineA₁.coroot i = Pi.single i.castSucc 1 := (rfl)
+
+@[simp]
+lemma typeAffineA₁_symmetrizer (i : Fin 2) : typeAffineA₁.symmetrizer i = 1 := (rfl)
+
+@[simp]
+lemma cartan_typeAffineA₁ : typeAffineA₁.cartan = !![2, -2; -2, 2] := by
+  ext i j
+  rw [cartan_apply]
+  fin_cases i <;> fin_cases j <;> simp
+
+end RankTwo
+
 /-! ### Checks -/
 
 section Checks
@@ -198,10 +278,8 @@ example :
 direction is `2h₂`, and its braid length is `4`; the symmetrizer `(1, 1)` fails the symmetrizing
 identity at `(1, 2)`. -/
 example :
-    let D := simplyConnected !![2, -2; -1, 2] ![1, 2] (by simp [Fin.forall_fin_two])
-      (by simp [Fin.forall_fin_two]) (by simp [Fin.forall_fin_two]) (by simp [Fin.forall_fin_two])
-      (by simp [Matrix.det_fin_two_of])
-    D.simpleTorus 1 = 2 • D.coroot 1 ∧ coxeterMatrixOfGeneralizedCartanMatrix D.cartan 0 1 = 4 ∧
+    typeB₂.simpleTorus 1 = 2 • typeB₂.coroot 1 ∧
+      coxeterMatrixOfGeneralizedCartanMatrix typeB₂.cartan 0 1 = 4 ∧
       ¬ ∀ i j, ((![1, 1] : Fin 2 → ℕ) i : ℤ) * !![2, -2; -1, 2] i j =
         (![1, 1] : Fin 2 → ℕ) j * !![2, -2; -1, 2] j i := by
   refine ⟨by simp [simpleTorus_def], by simp, fun h ↦ by simpa using h 0 1⟩

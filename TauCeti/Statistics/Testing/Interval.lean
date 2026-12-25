@@ -183,16 +183,6 @@ private lemma intervalTest_eq_of_weight {w : ℝ → ℝ} {c₁ c₂ : ℝ} (hw1
   rw [intervalTest_of_notMem_Ioo h h₁ h₂,
     hw0 t fun ht ↦ h ⟨lt_of_le_of_ne ht.1 (Ne.symm h₁), lt_of_le_of_ne ht.2 h₂⟩]
 
-/-- The likelihood ratio `exp ((η₂ - η₁) T)` of two natural parameters is integrable under
-`P_{η₁}`. -/
-private lemma integrable_exp_sub_mul_exponentialFamilyMeasure {η₁ η₂ : ℝ}
-    (hη₁ : η₁ ∈ naturalParameterSpace ν T) (hη₂ : η₂ ∈ naturalParameterSpace ν T) :
-    Integrable (fun x ↦ exp ((η₂ - η₁) * T x)) (exponentialFamilyMeasure ν T η₁) := by
-  rw [integrable_exponentialFamilyMeasure_iff hη₁]
-  refine (integrable_exp_mul_of_mem_naturalParameterSpace hη₂).congr (ae_of_all _ fun x ↦ ?_)
-  simp only [smul_eq_mul, ← exp_add, Real.inner_apply]
-  ring_nf
-
 /-- **Interval tests of prescribed size at two parameters.** For a measurable real statistic `T`
 that is not `ν`-almost everywhere constant, natural parameters `η₁ < η₂` and `0 < α < 1`, some
 interval test `intervalTest (T x) c₁ c₂ γ₁ γ₂` with `c₁ ≤ c₂` and randomizations in `[0, 1]` has
@@ -217,7 +207,9 @@ theorem exists_intervalTest_integral_eq (ν : Measure X) (T : X → ℝ) (hT : M
     exact hnc c ((absolutelyContinuous_tilted (mem_naturalParameterSpace.1 hη₁)).ae_le h)
   have hh : StrictMono fun t : ℝ ↦ exp ((η₂ - η₁) * t) := fun s t hst ↦
     exp_lt_exp.2 (mul_lt_mul_of_pos_left hst (sub_pos.2 hη))
-  have hiP := integrable_exp_sub_mul_exponentialFamilyMeasure hη₁ hη₂
+  have hiP : Integrable (fun x ↦ exp ((η₂ - η₁) * T x)) (exponentialFamilyMeasure ν T η₁) := by
+    simpa only [Real.inner_apply, mul_comm] using
+      integrable_exp_inner_sub_exponentialFamilyMeasure hη₁ hη₂
   have hi : Integrable (fun t ↦ exp ((η₂ - η₁) * t)) μ :=
     (integrable_map_measure (by fun_prop) hT.aemeasurable).2 hiP
   -- A window of levels with the right average, and its interval weight.
@@ -297,7 +289,8 @@ theorem isUniformlyMostPowerfulTest_intervalTest (ν : Measure X) (T : X → ℝ
           {η | η₁.val < η.val ∧ η.val < η₂.val} α (fun x ↦ intervalTest (T x) c₁ c₂ γ₁ γ₂) := by
   intro P h₁ h₂
   have hφ : IsStatisticalTest fun x ↦ intervalTest (T x) c₁ c₂ γ₁ γ₂ :=
-    isStatisticalTest_intervalTest hT c₁ c₂ hγ₁ hγ₂
+    isStatisticalTest_intervalTest hT measurable_const measurable_const measurable_const
+      measurable_const (fun _ ↦ hγ₁) (fun _ ↦ hγ₂)
   rcases eq_zero_or_neZero ν with rfl | hν
   · -- For the zero reference measure every power vanishes.
     have hP (η : U) : P η = 0 := exponentialFamilyMeasure_zero_measure T η.val

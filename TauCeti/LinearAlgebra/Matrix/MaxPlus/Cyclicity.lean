@@ -253,15 +253,10 @@ cyclicity (van der Woude and Olsder, Lemma 4.2 and Proposition 7.1). -/
 theorem period_mpPattern_dvd_criticalCyclicity (hA : A.mpPattern.IsIrreducible) (i : n) :
     A.mpPattern.period i ∣ A.criticalCyclicity := by
   have : Nonempty n := ⟨i⟩
-  obtain ⟨μ, hμ, k, c, -, -, hc⟩ :=
-    A.exists_isGreatest_cycleMeans (cycleMeans_nonempty_of_isIrreducible hA)
-  rw [period_eq_period_of_isIrreducible hA i (c 0)]
-  apply period_mpPattern_dvd_criticalCyclicity_of_isCriticalNode
-  rw [← isCriticalNode_map_add_iff (-μ), isCriticalNode_iff_exists_isCriticalCycle]
-  refine ⟨k, c, ?_, 0, rfl⟩
-  rw [isCriticalCycle_iff_cycleWeight_eq_zero (isGreatest_cycleMeans_map_add_neg hμ)]
-  simp only [cycleWeight_map_add, hc, ← WithBot.coe_nsmul, ← WithBot.coe_add, ← smul_add,
-    add_neg_cancel, smul_zero, WithBot.coe_zero]
+  obtain ⟨s, hs⟩ :=
+    exists_isCriticalNode_iff_cycleMeans_nonempty.mpr (cycleMeans_nonempty_of_isIrreducible hA)
+  rw [period_eq_period_of_isIrreducible hA i s]
+  exact period_mpPattern_dvd_criticalCyclicity_of_isCriticalNode hs
 
 /-- When the maximum cycle mean is zero, a length-`k` walk of critical arcs exists from
 `i` to `j` exactly when the maximum weight of a length-`k` walk from `i` to `j` and some return

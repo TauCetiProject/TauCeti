@@ -47,6 +47,17 @@ instance opensCongr_isDenseSubsite :
       exact ⟨h.symm.opensCongr V, h.symm.opensCongr.equivalence.functor.map f,
         ⟨V, f, 𝟙 _, hf, (Category.id_comp _).symm⟩, hv⟩
 
+/-- Inverse image along a continuous map whose underlying function is a homeomorphism
+is cocontinuous for the topology of open covers. -/
+theorem _root_.IsHomeomorph.opensMap_isCocontinuous {X Y : TopCat.{u}} {f : X ⟶ Y}
+    (hf : IsHomeomorph f) :
+    (Opens.map f).IsCocontinuous (Opens.grothendieckTopology Y)
+      (Opens.grothendieckTopology X) := by
+  let e := hf.homeomorph f
+  -- The inverse of `opensCongr` is definitionally `Opens.map` of the underlying map.
+  exact inferInstanceAs (e.opensCongr.equivalence.inverse.IsCocontinuous
+    (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X))
+
 variable (A : Type a) [Category.{b} A]
 
 private def sectionsHomeomorphIso :

@@ -60,6 +60,7 @@ measures given only through a domination bound, such as the variation of a sum o
   with respect to a finite measure inherits each regularity property.
 * `MeasureTheory.Measure.OuterRegular.finsetSum`, `MeasureTheory.Measure.WeaklyRegular.finsetSum`:
   a finite sum of outer (weakly) regular measures is outer (weakly) regular.
+* `MeasureTheory.Measure.Regular.add`: the sum of two regular measures is regular.
 * `MeasureTheory.Measure.OuterRegular.le_of_isOpen`: domination by an outer regular measure
   can be checked on open sets.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.comap'`: compact inner regularity on sets of
@@ -161,6 +162,13 @@ instance OuterRegular.add [OuterRegular μ] [OuterRegular ν] : OuterRegular (μ
 instance WeaklyRegular.add [WeaklyRegular μ] [WeaklyRegular ν] : WeaklyRegular (μ + ν) where
   innerRegular := WeaklyRegular.innerRegular.add (fun _ _ ↦ IsClosed.union)
     WeaklyRegular.innerRegular
+
+/-- The sum of two regular measures is regular. -/
+instance Regular.add [Regular μ] [Regular ν] : Regular (μ + ν) where
+  lt_top_of_isCompact _ hK := by
+    rw [add_apply]
+    exact ENNReal.add_lt_top.2 ⟨hK.measure_lt_top, hK.measure_lt_top⟩
+  innerRegular := Regular.innerRegular.add (fun _ _ ↦ IsCompact.union) Regular.innerRegular
 
 /-- A finite sum of outer regular measures is outer regular. -/
 instance OuterRegular.finsetSum {ι : Type*} {μ : ι → Measure α} [∀ i, OuterRegular (μ i)]

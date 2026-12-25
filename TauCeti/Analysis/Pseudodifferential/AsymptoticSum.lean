@@ -192,7 +192,7 @@ theorem exists_norm_mixedDeriv_cutoff_smul_le_of_forall
   · -- Below radius `t` the dilated cutoff vanishes to infinite order.
     refine (norm_mixedDeriv_comp_snd_smul_le hχ (a τ).contDiff_coefficient α β x ξ).trans
       (le_of_eq_of_le (Finset.sum_eq_zero fun i _ => ?_) (by positivity))
-    rw [χ.iteratedFDeriv_comp_inv_smul_eq_zero i ht0 hξ, norm_zero, mul_zero, zero_mul]
+    rw [χ.iteratedFDeriv_comp_inv_smul_eq_zero i hξ, norm_zero, mul_zero, zero_mul]
   -- `‖D^i χ(· / t) ξ‖ ≤ B i ⟨ξ⟩ ^ (-i)` is `‖D^i χ(· / t) ξ‖ ⟨ξ⟩ ^ i ≤ B i`
   have hB' (i : ℕ) : ‖iteratedFDeriv ℝ i (fun η => χ (t⁻¹ • η)) ξ‖ *
       (1 + ‖ξ‖ ^ 2) ^ ((i : ℝ) / 2) ≤ B i := by
