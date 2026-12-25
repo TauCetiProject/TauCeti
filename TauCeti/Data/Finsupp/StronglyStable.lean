@@ -88,15 +88,10 @@ theorem IsLexSegment.isStronglyStable {d : ℕ} (hA : IsLexSegment e d A) :
     IsStronglyStable e A := by
   refine ⟨fun u hu ↦ (mem_boxMonomials.1 (hA.subset_boxMonomials hu)).2,
     fun w i j hij hw hi ↦ ?_⟩
-  have hbox := mem_boxMonomials.1 (hA.subset_boxMonomials hw)
-  refine hA.mem_of_toLex_le hw (mem_boxMonomials.2 ⟨?_, fun k ↦ ?_⟩) ?_
-  · simpa using hbox.1
-  · rcases eq_or_ne k i with rfl | hk
-    · simpa using hi
-    · refine lt_of_le_of_lt ?_ (hbox.2 k)
-      simp [single_eq_of_ne hk]
-  · rw [toLex_add, toLex_add]
-    exact add_le_add_right (Lex.single_le_iff.2 hij.le) _
+  refine hA.mem_of_toLex_le hw
+    (add_single_mem_boxMonomials (hA.subset_boxMonomials hw) hi) ?_
+  rw [toLex_add, toLex_add]
+  exact add_le_add_right (Lex.single_le_iff.2 hij.le) _
 
 namespace IsStronglyStable
 
