@@ -65,6 +65,13 @@ theorem term_map (j : ℕ) : (a.map Φ).term j = (a.term j).map Φ :=
 theorem principal_map : (a.map Φ).principal = a.principal.map Φ :=
   HomogeneousSymbol.ext_of_ne_zero fun x ξ _ => by simp
 
+/-- The remainders of the image of a classical symbol under a continuous real-linear map `Φ` of the
+coefficient spaces are the images of its remainders. -/
+@[simp]
+theorem remainder_map (χ : FrequencyCutoff (CoordinateSpace n)) (N : ℕ) :
+    (a.map Φ).remainder χ N = (a.remainder χ N).map Φ :=
+  Symbol.ext <| funext fun p => by simp [coefficient_remainder, map_sum]
+
 /-- Spatial derivatives commute with the image under a continuous linear map. -/
 @[simp]
 theorem spatialDeriv_map (j : Fin n) : spatialDeriv j (a.map Φ) = (spatialDeriv j a).map Φ := by

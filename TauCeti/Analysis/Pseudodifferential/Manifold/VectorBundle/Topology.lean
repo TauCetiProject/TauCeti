@@ -696,16 +696,36 @@ theorem formalAdjointCLE_apply_eq_iff
   ⟨fun h ↦ h ▸ isFormalAdjoint_formalAdjointCLE hμ hE hF P,
     eq_of_isFormalAdjoint hμ (isFormalAdjoint_formalAdjointCLE hμ hE hF P)⟩
 
-/-- Taking formal adjoints twice gives back the operator: the inverse of the formal adjoint map from
-`E` to `F` is the formal adjoint map from `F` to `E`. -/
+/-- As a real-linear map, `formalAdjointCLE hμ hE hF P` is the formal adjoint
+`LinearMap.formalAdjoint` of `P`. -/
+theorem restrictScalars_coe_formalAdjointCLE
+    (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+      m) :
+    (formalAdjointCLE hμ hE hF P).val.restrictScalars ℝ =
+      (P.val.restrictScalars ℝ).formalAdjoint μ := by
+  have : IsContinuousRiemannianBundle V E :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
+      (n := ∞)
+  have : μ.IsOpenPosMeasure := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional
+    𝓘(ℝ, CoordinateSpace n)
+  exact (isFormalAdjoint_formalAdjointCLE hμ hE hF P).formalAdjoint_eq.symm
+
+/-- Taking formal adjoints twice gives back the operator. -/
+@[simp]
+theorem formalAdjointCLE_formalAdjointCLE
+    (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+      m) :
+    formalAdjointCLE hμ hF hE (formalAdjointCLE hμ hE hF P) = P :=
+  (formalAdjointCLE_apply_eq_iff hμ hF hE).2 (isFormalAdjoint_formalAdjointCLE hμ hE hF P).symm
+
+/-- The inverse of the formal adjoint map from `E` to `F` is the formal adjoint map from `F` to
+`E`. -/
 @[simp]
 theorem formalAdjointCLE_symm :
     (formalAdjointCLE (V := V) (W := W) (m := m) hμ hE hF).symm = formalAdjointCLE hμ hF hE :=
-  ContinuousLinearEquiv.ext <| funext fun Q ↦ by
-    have h := isFormalAdjoint_formalAdjointCLE hμ hE hF
-      ((formalAdjointCLE (V := V) (W := W) (m := m) hμ hE hF).symm Q)
-    rw [ContinuousLinearEquiv.apply_symm_apply] at h
-    exact ((formalAdjointCLE_apply_eq_iff hμ hF hE).2 h.symm).symm
+  ContinuousLinearEquiv.ext <| funext fun Q ↦
+    (ContinuousLinearEquiv.symm_apply_eq _).2 (formalAdjointCLE_formalAdjointCLE hμ hF hE Q).symm
 
 end Equiv
 

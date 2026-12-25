@@ -32,7 +32,8 @@ The composition of symbols, whose quantization is the composition of the operato
 asymptotic sum of compositions of derivatives, so these results show that it is continuous in the
 topology of the classical symbols too (`Continuous.classicalSymbol_sharp` in
 `TauCeti.Analysis.Pseudodifferential.Composition.Continuity`). So is the adjoint symbol, an
-asymptotic sum of adjoints of derivatives (`Continuous.classicalSymbol_adjoint` in
+asymptotic sum of adjoints of derivatives, for families of symbols that vanish at all positions
+outside one compact set (`Continuous.classicalSymbol_adjoint` in
 `TauCeti.Analysis.Pseudodifferential.Adjoint.Continuity`).
 
 ## The argument
@@ -183,13 +184,6 @@ section Map
 
 variable {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [NormedAddCommGroup W']
   [NormedSpace ℂ W'] (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W'))
-
-/-- The remainders of the image of a classical symbol under a continuous real-linear map `Φ` of the
-coefficient spaces are the images of its remainders. -/
-@[simp]
-theorem remainder_map (χ : FrequencyCutoff (CoordinateSpace n)) (a : ClassicalSymbol n V W m)
-    (N : ℕ) : (a.map Φ).remainder χ N = (a.remainder χ N).map Φ :=
-  Symbol.ext <| funext fun p ↦ by simp [coefficient_remainder, map_sum]
 
 /-- **Images under coefficient maps are continuous.** The image `a ↦ a.map Φ` of classical symbols
 under a continuous real-linear map `Φ` of the coefficient spaces is continuous, with the homogeneous
