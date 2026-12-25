@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Sphere
-import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.CauchyRiemann
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Index
 
 /-!
@@ -47,8 +47,7 @@ example (G : Type) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional
   have hZ : totalCriticalPointOrder 𝓘(ℝ, ℂ)
       (ContMDiffMap.id : C^∞⟮𝓘(ℝ, ℂ), OnePoint ℂ; 𝓘(ℝ, ℂ), OnePoint ℂ⟯) = 0 :=
     (totalCriticalPointOrder_eq_zero_iff (ContMDiffMap.contMDiff _) hid hne).2 fun x ↦ by
-      rw [show ⇑(ContMDiffMap.id : C^∞⟮𝓘(ℝ, ℂ), OnePoint ℂ; 𝓘(ℝ, ℂ), OnePoint ℂ⟯) = id from rfl,
-        mfderiv_id]
+      rw [ContMDiffMap.coe_id, mfderiv_id]
       exact Function.injective_id
   refine (index_sobolevL_linearizedCauchyRiemannOperator_of_finrank_eq_two hid hne G
     Complex.finrank_real_complex A hp hp_top).trans ?_

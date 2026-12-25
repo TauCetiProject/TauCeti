@@ -88,16 +88,17 @@ variable [IsManifold 𝓘(ℂ) ∞ S]
   (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
   [Fact (finrank ℝ E = 2 * finrank ℂ G')]
 
-/-- **The Chern number of the pulled-back tangent bundle.** For a smooth map `u : S → N` from a
-closed Riemann surface into an almost complex manifold, the first Chern number of `u^*(TN, J)` is
+/-- **The Chern number of the pulled-back tangent bundle.** For a continuous map `u : S → N` from
+a closed Riemann surface into an almost complex manifold, the first Chern number of `u^*(TN, J)` is
 the value of `c₁(TN, J)` on `u_*[S]`, for any complex model fibres of the two bundles. -/
 theorem evalFundamentalClass_firstChernClass_pullbackComplexStructure
-    (u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯) (J : SmoothAlmostComplexStructure I N) :
+    {K : Type*} [FunLike K S N] [ContinuousMapClass K S N] (u : K)
+    (J : SmoothAlmostComplexStructure I N) :
     (complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
         (firstChernClass G (J.pullbackComplexStructure u).Fiber) =
       (complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨u, u.contMDiff.continuous⟩
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨u, map_continuous u⟩
         (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber) := by
   rw [pullbackComplexStructure_def,
     Bundle.ContinuousComplexStructure.firstChernClass_pullback_fiber G G',
