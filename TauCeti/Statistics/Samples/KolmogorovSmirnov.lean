@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.Samples.EmpiricalCdf
-import TauCeti.Topology.Order.LeftRight
+public import TauCeti.Probability.Cdf.KolmogorovDist
 
 /-!
 # The one-sample Kolmogorov–Smirnov statistic
@@ -27,19 +27,23 @@ fails; the statistic of an empty sample is `1`.
 
 ## Main definitions
 
-* `TauCeti.ksStatistic P x`: the one-sample Kolmogorov–Smirnov statistic.
+* `MeasureTheory.Measure.ksStatistic P x` is the one-sample Kolmogorov–Smirnov statistic.
 
 ## Main results
 
-* `TauCeti.abs_empiricalCdf_sub_cdf_le_ksStatistic`, `TauCeti.ksStatistic_le_iff`: the statistic
-  bounds `|F_x(t) - F(t)|` at every real `t`, and is the least such bound.
-* `TauCeti.ksStatistic_eq_iSup_real`: the rational supremum is the real supremum.
-* `TauCeti.ksStatistic_eq_iSup_cdf`: for a nonempty sample, the statistic is the supremum
-  distance between the distribution functions of the empirical distribution and of `P`.
-* `TauCeti.ksStatistic_nonneg`, `TauCeti.ksStatistic_le_one`, `TauCeti.ksStatistic_of_isEmpty`:
-  the statistic lies in `[0, 1]` and is `1` for an empty sample.
-* `TauCeti.measurable_ksStatistic`, `TauCeti.measurable_ksStatistic_comp`: the statistic is a
-  measurable function of the sample, hence of `ω` for measurable observations `X i`.
+In the namespace `MeasureTheory.Measure`:
+
+* `abs_empiricalCdf_sub_cdf_le_ksStatistic` and `ksStatistic_le_iff` show that the statistic
+  is the least bound for `|F_x(t) - F(t)|` over all real `t` (`ksStatistic_eq_iSup_real`).
+* `ksStatistic_eq_kolmogorovDist` identifies it for nonempty samples with the Kolmogorov
+  distance between the empirical distribution and `P` (`ksStatistic_eq_iSup_cdf`).
+* `ksStatistic_nonneg`, `ksStatistic_le_one` and `ksStatistic_of_isEmpty` give the bounds
+  and the empty-sample value.
+* `measurable_ksStatistic` and `measurable_ksStatistic_comp` give measurability in the sample
+  and for measurable observations.
+
+This development adapts `TauCeti.ksTwoSample` and its supporting lemmas in
+`TauCeti/Statistics/Nonparametric/GoodnessOfFit.lean`.
 
 ## References
 
@@ -50,29 +54,25 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory ProbabilityTheory Set Topology
+open Filter MeasureTheory ProbabilityTheory Set
 open TauCeti.Probability (empiricalFiniteMeasure)
 
-namespace TauCeti
+namespace MeasureTheory.Measure
+
+open TauCeti
 
 variable {κ : Type*} [Fintype κ]
 
 /-- The **one-sample Kolmogorov–Smirnov statistic** `sup_t |F_x(t) - F(t)|` of a sample `x`, with
 empirical distribution function `F_x`, against the distribution function `F = cdf P`, as a
 supremum over the rationals. It is the supremum over the reals, see
-`TauCeti.ksStatistic_eq_iSup_real`. -/
+`MeasureTheory.Measure.ksStatistic_eq_iSup_real`. -/
 def ksStatistic (P : Measure ℝ) (x : κ → ℝ) : ℝ :=
   ⨆ t : ℚ, |empiricalCdf x t - cdf P t|
 
 /-- The defining formula of the one-sample Kolmogorov–Smirnov statistic. -/
 theorem ksStatistic_def (P : Measure ℝ) (x : κ → ℝ) :
     ksStatistic P x = ⨆ t : ℚ, |empiricalCdf x t - cdf P t| := (rfl)
-
-/-- The empirical distribution function and a distribution function differ by at most `1`. -/
-theorem abs_empiricalCdf_sub_cdf_le_one (P : Measure ℝ) (x : κ → ℝ) (t : ℝ) :
-    |empiricalCdf x t - cdf P t| ≤ 1 :=
-  abs_sub_le_of_nonneg_of_le (empiricalCdf_nonneg x t) (empiricalCdf_le_one x t)
-    (cdf_nonneg P t) (cdf_le_one P t)
 
 /-- The differences defining the Kolmogorov–Smirnov statistic are bounded above. -/
 private theorem bddAbove_range_abs_empiricalCdf_sub_cdf (P : Measure ℝ) (x : κ → ℝ) :
@@ -87,17 +87,33 @@ theorem ksStatistic_nonneg (P : Measure ℝ) (x : κ → ℝ) : 0 ≤ ksStatisti
 theorem ksStatistic_le_one (P : Measure ℝ) (x : κ → ℝ) : ksStatistic P x ≤ 1 :=
   ciSup_le fun t ↦ abs_empiricalCdf_sub_cdf_le_one P x t
 
+/-- The Kolmogorov–Smirnov statistic of an empty sample is `1`: its empirical distribution
+function is `0`, while `cdf P` tends to `1`. -/
+@[simp]
+theorem ksStatistic_of_isEmpty [IsEmpty κ] (P : Measure ℝ) (x : κ → ℝ) : ksStatistic P x = 1 := by
+  refine le_antisymm (ksStatistic_le_one P x) (le_of_tendsto' ((tendsto_cdf_atTop P).comp
+    tendsto_natCast_atTop_atTop) fun n ↦ ?_)
+  rw [Function.comp_apply]
+  have h : |empiricalCdf x (↑(n : ℚ)) - cdf P (↑(n : ℚ))| ≤ ksStatistic P x :=
+    le_ciSup (bddAbove_range_abs_empiricalCdf_sub_cdf P x) (n : ℚ)
+  simpa only [Rat.cast_natCast, empiricalCdf_of_isEmpty, zero_sub, abs_neg,
+    abs_of_nonneg (cdf_nonneg P _)] using h
+
+/-- For a nonempty sample, the statistic is the Kolmogorov distance from the empirical law
+to `P`. -/
+theorem ksStatistic_eq_kolmogorovDist [Nonempty κ] (P : Measure ℝ) (x : κ → ℝ) :
+    ksStatistic P x = kolmogorovDist (empiricalFiniteMeasure x : Measure ℝ) P := by
+  simp only [ksStatistic_def, kolmogorovDist_eq_iSup_rat, cdf_empiricalFiniteMeasure]
+
 /-- The Kolmogorov–Smirnov statistic bounds `|F_x(t) - F(t)|` at every real point, not only at
 the rational ones: both distribution functions are right continuous. -/
 theorem abs_empiricalCdf_sub_cdf_le_ksStatistic (P : Measure ℝ) (x : κ → ℝ) (t : ℝ) :
     |empiricalCdf x t - cdf P t| ≤ ksStatistic P x := by
-  have hcont : ContinuousWithinAt (fun s ↦ |empiricalCdf x s - cdf P s|) (Ioi t) t :=
-    (((continuousWithinAt_Ici_empiricalCdf x t).sub
-      ((cdf P).right_continuous t)).abs).mono Ioi_subset_Ici_self
-  by_contra hlt
-  obtain ⟨_, ⟨q, rfl⟩, -, hq⟩ := Rat.denseRange_cast.exists_mem_Ioo_apply_mem (lt_add_one t)
-    hcont (Ioi_mem_nhds (not_le.1 hlt))
-  exact (le_ciSup (bddAbove_range_abs_empiricalCdf_sub_cdf P x) q).not_gt hq
+  rcases isEmpty_or_nonempty κ with h | h
+  · rw [ksStatistic_of_isEmpty]
+    exact abs_empiricalCdf_sub_cdf_le_one P x t
+  rw [ksStatistic_eq_kolmogorovDist, ← cdf_empiricalFiniteMeasure]
+  exact abs_cdf_sub_cdf_le_kolmogorovDist _ _ _
 
 /-- The Kolmogorov–Smirnov statistic is at most `a` exactly when `|F_x(t) - F(t)| ≤ a` at every
 real point `t`. -/
@@ -118,22 +134,17 @@ theorem ksStatistic_eq_iSup_real (P : Measure ℝ) (x : κ → ℝ) :
 the distance between the distribution functions of the empirical distribution and of `P`. -/
 theorem ksStatistic_eq_iSup_cdf [Nonempty κ] (P : Measure ℝ) (x : κ → ℝ) :
     ksStatistic P x = ⨆ t : ℝ, |cdf (empiricalFiniteMeasure x : Measure ℝ) t - cdf P t| := by
-  simp only [cdf_empiricalFiniteMeasure, ksStatistic_eq_iSup_real]
-
-/-- The Kolmogorov–Smirnov statistic of an empty sample is `1`: its empirical distribution
-function is `0`, while `cdf P` tends to `1`. -/
-@[simp]
-theorem ksStatistic_of_isEmpty [IsEmpty κ] (P : Measure ℝ) (x : κ → ℝ) : ksStatistic P x = 1 := by
-  refine le_antisymm (ksStatistic_le_one P x) (le_of_tendsto' ((tendsto_cdf_atTop P).comp
-    tendsto_natCast_atTop_atTop) fun n ↦ ?_)
-  rw [Function.comp_apply]
-  have h := abs_empiricalCdf_sub_cdf_le_ksStatistic P x n
-  rwa [empiricalCdf_of_isEmpty, zero_sub, abs_neg, abs_of_nonneg (cdf_nonneg P n)] at h
+  rw [ksStatistic_eq_kolmogorovDist, kolmogorovDist_def]
 
 /-- The Kolmogorov–Smirnov statistic is a measurable function of the sample. -/
-theorem measurable_ksStatistic (P : Measure ℝ) : Measurable (ksStatistic P : (κ → ℝ) → ℝ) :=
-  Measurable.iSup fun t : ℚ ↦ continuous_abs.measurable.comp
-    ((measurable_empiricalCdf (t : ℝ)).sub measurable_const)
+theorem measurable_ksStatistic (P : Measure ℝ) : Measurable (ksStatistic P : (κ → ℝ) → ℝ) := by
+  rcases isEmpty_or_nonempty κ with h | h
+  · rw [funext (ksStatistic_of_isEmpty (κ := κ) P)]
+    exact measurable_const
+  rw [funext (ksStatistic_eq_kolmogorovDist (κ := κ) P)]
+  refine measurable_kolmogorovDist (fun q ↦ ?_) (fun _ ↦ measurable_const)
+  simp only [cdf_empiricalFiniteMeasure]
+  exact measurable_empiricalCdf _
 
 /-- The Kolmogorov–Smirnov statistic of measurable observations `X i` is a measurable function of
 `ω`. -/
@@ -142,4 +153,4 @@ theorem measurable_ksStatistic_comp (P : Measure ℝ) {Ω : Type*} [MeasurableSp
     Measurable fun ω ↦ ksStatistic P fun i ↦ X i ω :=
   (measurable_ksStatistic P).comp (measurable_pi_iff.2 hX)
 
-end TauCeti
+end MeasureTheory.Measure
