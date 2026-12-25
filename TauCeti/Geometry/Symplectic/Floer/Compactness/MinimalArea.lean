@@ -143,10 +143,10 @@ private theorem IsNondegenerate.exists_strictMono_tendsto_of_floerEnergyDensity_
     hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn_parametric
       (J := fun p (_ : ℝ × ℝ) ↦ (J p).almostComplexStructureAt) (Ks := fun _ _ _ ↦ 0)
       (Kt := fun _ _ _ ↦ 0) (W := U ×ˢ univ) (hU.prod isOpen_univ) hΩ isCompact_univ
-      (fun α _ ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_fst
+      (fun α _ ↦ Floer.contDiffOn_almostComplexInChartAt_comp (f := Prod.fst)
         (((hJ α).congr fun q _ ↦
           Floer.almostComplexInChartAt_almostComplexStructureAt J α q).of_le one_le_two)
-        fun _ hq ↦ ⟨hq.1.1, hq.2⟩)
+        contDiff_fst fun _ hq ↦ ⟨hq.1.1, hq.2⟩)
       (fun α _ ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α)
       (fun α _ ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α) hec.continuousOn
       he_inj.injOn hpφ (fun _ _ ↦ ⟨hp₀U, mem_univ _⟩) (fun n _ _ ↦ hJt _ (hpC _))

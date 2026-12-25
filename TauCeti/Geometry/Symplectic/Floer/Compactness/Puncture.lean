@@ -654,9 +654,9 @@ theorem IsNondegenerate.exists_pos_forall_mem_sq_mul_floerEnergyDensity_lt_of_se
     (J := fun p (_ : ℝ × ℝ) ↦ (J p).almostComplexStructureAt) (Ks := fun _ _ _ ↦ 0)
     (Kt := fun _ _ _ ↦ 0) (W := U ×ˢ univ) (C := C) (D := closedBall 0 1) (B := 0) he he_inj
     (hU.prod isOpen_univ) hC (isCompact_closedBall _ _) (prod_mono hCU (subset_univ _))
-    (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_fst
+    (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_comp (f := Prod.fst)
       ((hJ α).congr fun q _ ↦ Floer.almostComplexInChartAt_almostComplexStructureAt J α q)
-      fun _ hq ↦ ⟨hq.1.1, hq.2⟩)
+      contDiff_fst fun _ hq ↦ ⟨hq.1.1, hq.2⟩)
     (fun α ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α)
     (fun α ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α)
     (fun p hp _ _ ↦ hJt p hp) hc (fun p hp _ _ ↦ hJc p hp)

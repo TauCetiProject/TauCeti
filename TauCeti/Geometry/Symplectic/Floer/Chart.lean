@@ -66,9 +66,7 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   `TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry`), and a single
   datum, as a constant family, is as regular as the datum
   (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_uncurry_const`,
-  `TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const`). A family of
-  structures over the parameters alone, as a family constant in the domain point, is as regular as
-  it is over the parameters (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_uncurry_fst`). The end
+  `TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const`). The end
   structures `J(a, t)` of a family over the strip, read along the line, are as regular as on the
   strip (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_snd`). A smooth
   structure, as a constant family, is `Cⁿ` in every chart
@@ -309,18 +307,6 @@ theorem contDiffOn_almostComplexInChartAt_uncurry_const {R : Type*} [NormedAddCo
     ContDiffOn ℝ n (almostComplexInChartAt I α (Function.uncurry fun (_ : R) ↦ J)) T :=
   (hJ.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd).contDiffOn hT).congr
     fun _ _ ↦ almostComplexInChartAt_uncurry _ _ _ _
-
-/-- The family read in the chart of the family `(p, q) ↦ J p`, constant in a further variable `q`
-such as the domain point, is as regular as the family `J` read in the chart, after forgetting `q`.
-This is the mirror image of `TauCeti.Floer.contDiffOn_almostComplexInChartAt_uncurry_const`, which
-forgets the first variable. -/
-theorem contDiffOn_almostComplexInChartAt_uncurry_fst {Q : Type*} [NormedAddCommGroup P]
-    [NormedSpace ℝ P] [NormedAddCommGroup Q] [NormedSpace ℝ Q] {n : WithTop ℕ∞}
-    {S : Set (P × E)} {T : Set ((P × Q) × E)}
-    (hJ : ContDiffOn ℝ n (almostComplexInChartAt I α J) S)
-    (hT : MapsTo (fun q : (P × Q) × E ↦ (q.1.1, q.2)) T S) :
-    ContDiffOn ℝ n (almostComplexInChartAt I α (Function.uncurry fun p (_ : Q) ↦ J p)) T :=
-  contDiffOn_almostComplexInChartAt_comp (f := Prod.fst) hJ contDiff_fst hT
 
 /-- **The structures of rescaled maps form one family.** For a family `J_p(z)` of structures over
 parameters `p` and domain points `z`, the structures `J_p(z + ε v)` of the rescaled maps, as one
