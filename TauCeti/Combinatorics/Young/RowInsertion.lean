@@ -100,6 +100,25 @@ theorem bumpFirst_snd (row : List α) : (bumpFirst p x row).2 = row.find? (p ·)
   | nil => simp
   | cons y row ih => by_cases h : p y <;> simp [h, ih]
 
+variable {x} in
+/-- The letter returned was an entry of the original row. -/
+theorem mem_of_bumpFirst_snd_eq_some {y : α} {row : List α}
+    (h : (bumpFirst p x row).2 = some y) : y ∈ row :=
+  List.mem_of_find?_eq_some ((bumpFirst_snd p x row).symm.trans h)
+
+variable {x} in
+/-- The letter returned satisfies `p`. -/
+theorem of_bumpFirst_snd_eq_some {y : α} {row : List α}
+    (h : (bumpFirst p x row).2 = some y) : p y := by
+  simpa using List.find?_some ((bumpFirst_snd p x row).symm.trans h)
+
+variable (p) in
+/-- Nothing is returned precisely when no entry satisfies `p`. -/
+@[simp]
+theorem bumpFirst_snd_eq_none_iff (row : List α) :
+    (bumpFirst p x row).2 = none ↔ ∀ z ∈ row, ¬ p z := by
+  simp [bumpFirst_snd]
+
 /-- If no entry satisfies `p`, the letter is appended. -/
 theorem bumpFirst_of_forall_not (row : List α) (h : ∀ z ∈ row, ¬ p z) :
     bumpFirst p x row = (row ++ [x], none) := by
@@ -148,23 +167,39 @@ theorem bumpFirst_perm (row : List α) :
     · simp [h]
     · simpa [h] using (ih.cons y).trans (List.Perm.swap x y row)
 
+variable (p) in
+/-- The changed row is not empty. -/
+@[simp]
+theorem bumpFirst_fst_ne_nil (row : List α) : (bumpFirst p x row).1 ≠ [] := by
+  cases row with
+  | nil => simp
+  | cons y row => by_cases h : p y <;> simp [h]
+
+variable (p) in
+/-- A replacement preserves row length; appending increases it by one. -/
+theorem length_bumpFirst (row : List α) :
+    (bumpFirst p x row).1.length + (bumpFirst p x row).2.toList.length = row.length + 1 := by
+  simpa using (bumpFirst_perm p x row).length_eq
+
 /-- Replacing the first entry satisfying `p` preserves a row in which every entry is `r`-related to
-all later ones, when `r z x` for every `z` not satisfying `p`, and `x` is `r`-related to whatever
-follows an entry satisfying `p`. -/
+all later ones, when `r z x` for every entry `z` not satisfying `p`, and `x` is `r`-related to every
+entry to which an entry satisfying `p` is. -/
 theorem pairwise_bumpFirst {r : α → α → Prop} {row : List α} (hrow : row.Pairwise r)
-    (hneg : ∀ z, ¬ p z → r z x) (hpos : ∀ y z, p y → r y z → r x z) :
+    (hneg : ∀ z ∈ row, ¬ p z → r z x) (hpos : ∀ y ∈ row, ∀ z ∈ row, p y → r y z → r x z) :
     (bumpFirst p x row).1.Pairwise r := by
   induction row with
   | nil => simp
   | cons y row ih =>
     obtain ⟨hy, hrow⟩ := List.pairwise_cons.mp hrow
     by_cases h : p y
-    · simpa [h] using ⟨fun z hz => hpos y z h (hy z hz), hrow⟩
+    · simpa [h] using ⟨fun z hz =>
+        hpos y List.mem_cons_self z (List.mem_cons_of_mem _ hz) h (hy z hz), hrow⟩
     · rw [bumpFirst_cons_of_neg x row h, List.pairwise_cons]
-      refine ⟨fun z hz => ?_, ih hrow⟩
+      refine ⟨fun z hz => ?_, ih hrow (fun z hz => hneg z (List.mem_cons_of_mem _ hz))
+        fun a ha z hz => hpos a (List.mem_cons_of_mem _ ha) z (List.mem_cons_of_mem _ hz)⟩
       rcases List.mem_cons.mp ((bumpFirst_perm p x row).subset (List.mem_append_left _ hz)) with
         rfl | hz
-      · exact hneg y h
+      · exact hneg y List.mem_cons_self h
       · exact hy z hz
 
 end BumpFirst
@@ -219,7 +254,7 @@ theorem rowBump_append_of_snd_eq_some {x y : α} {row : List α} (h : (rowBump x
 @[simp]
 theorem rowBump_snd_eq_none_iff (x : α) (row : List α) :
     (rowBump x row).2 = none ↔ ∀ z ∈ row, z ≤ x := by
-  simp [rowBump_def, bumpFirst_snd]
+  simp [rowBump_def]
 
 /-- If nothing is bumped, the output row is the original row with the inserted letter appended. -/
 theorem rowBump_of_forall_le (x : α) (row : List α) (h : ∀ z ∈ row, z ≤ x) :
@@ -236,17 +271,13 @@ theorem rowBump_eq_some_iff (x y : α) (row result : List α) :
 
 /-- The bumped letter was an entry of the original row. -/
 theorem mem_of_rowBump_snd_eq_some {x y : α} {row : List α}
-    (h : (rowBump x row).2 = some y) : y ∈ row := by
-  obtain ⟨before, after, rfl, _, _, _⟩ :=
-    (rowBump_eq_some_iff x y row (rowBump x row).1).mp (Prod.ext rfl h)
-  simp
+    (h : (rowBump x row).2 = some y) : y ∈ row :=
+  mem_of_bumpFirst_snd_eq_some h
 
 /-- A bumped letter is strictly greater than the inserted letter. -/
 theorem lt_of_rowBump_snd_eq_some {x y : α} {row : List α}
-    (h : (rowBump x row).2 = some y) : x < y := by
-  obtain ⟨_, _, _, _, _, hxy⟩ :=
-    (rowBump_eq_some_iff x y row (rowBump x row).1).mp (Prod.ext rfl h)
-  exact hxy
+    (h : (rowBump x row).2 = some y) : x < y :=
+  of_bumpFirst_snd_eq_some h
 
 /-- **Bumping commutes with relabelling** by a map `f` such that, for every entry `z` of the row,
 the inserted letter satisfies `x < z` exactly when `f x < f z`. -/
@@ -294,14 +325,14 @@ theorem rowBump_perm (x : α) (row : List α) :
 
 /-- A bump preserves row length; appending increases it by one. -/
 theorem length_rowBump (x : α) (row : List α) :
-    (rowBump x row).1.length + (rowBump x row).2.toList.length = row.length + 1 := by
-  simpa using (rowBump_perm x row).length_eq
+    (rowBump x row).1.length + (rowBump x row).2.toList.length = row.length + 1 :=
+  length_bumpFirst (x < ·) x row
 
 /-- Inserting into a weakly increasing row preserves weak increase. -/
 theorem sortedLE_rowBump (x : α) {row : List α} (hrow : row.SortedLE) :
     (rowBump x row).1.SortedLE :=
-  (pairwise_bumpFirst x hrow.pairwise (fun _ => le_of_not_gt)
-    fun _ _ h => h.le.trans).sortedLE
+  (pairwise_bumpFirst x hrow.pairwise (fun _ _ => le_of_not_gt)
+    fun _ _ _ _ h => h.le.trans).sortedLE
 
 /-- Inserting a new letter into a row without repetitions introduces no repetition. -/
 theorem nodup_rowBump (x : α) {row : List α} (hrow : row.Nodup) (hx : x ∉ row) :
