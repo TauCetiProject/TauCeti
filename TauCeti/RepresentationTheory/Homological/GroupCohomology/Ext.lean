@@ -51,7 +51,8 @@ evaluation at `η` is an isomorphism `Extⁿ(F(k), V) ≅ Hⁿ(H, T(V))`.
 * `CategoryTheory.Functor.extToGroupCohomology_mk₀_comp`,
   `CategoryTheory.Functor.extToGroupCohomology_comp_mk₀`: naturality in the two variables of `Ext`.
 * `CategoryTheory.Functor.groupCohomologyMap_extToGroupCohomology`: compatibility with change of
-  groups.
+  groups, and `CategoryTheory.Functor.groupCohomologyMap_id_extToGroupCohomology` with natural
+  transformations of `T`.
 * `CategoryTheory.Functor.corestriction_extToGroupCohomology`: compatibility with corestriction.
 * `CategoryTheory.Functor.extToGroupCohomology_bijective`: bijectivity for an adjunction.
 
@@ -89,6 +90,8 @@ theorem MonoidHom.groupCohomologyIsoExt_hom_map (f : G →* H) {A : Rep.{u} k H}
   let ε := ((n : ℤ) * (n + 1) / 2).negOnePow
   apply (ModuleCat.mono_iff_injective (P.extIsoHomologyLinearYonedaObj (R := k) B n).hom).1
     inferInstance
+  -- By definition, `groupCohomologyIso` is `groupCohomologyIsoExt` followed by
+  -- `extIsoHomologyLinearYonedaObj`, so its naturality is a statement about the left side.
   refine congr($(f.groupCohomologyIso_hom_naturality φ P Q α hα n) x).trans ?_
   -- Write the class of `x` as `extMk` of a cocycle `z` of `Hom(Q, A)`.
   let y : Abelian.Ext (Rep.trivial k H k) A n := (groupCohomologyIsoExt A n).hom x
@@ -115,19 +118,6 @@ theorem MonoidHom.groupCohomologyIsoExt_hom_map (f : G →* H) {A : Rep.{u} k H}
   exact (congrArg (HomologicalComplex.homologyMap ψ n) hx).trans
     ((map_zsmul (HomologicalComplex.homologyMap ψ n).hom (ε : ℤ) _).trans
       (congrArg (ε • ·) congr($(HomologicalComplex.homologyπ_naturality ψ n) z)))
-
-open scoped Classical in
-/-- The composite of the adjunct `k ⟶ Coind_S^H Res_S A` of an `S`-invariant vector `η` with the
-trace is determined by its value at `1`, the relative norm of `η`. -/
-private theorem resCoindToHom_comp_counit_eq_of_hom_one (S : Subgroup H) [S.FiniteIndex]
-    [Fintype (H ⧸ S)] {A : Rep.{u} k H} (η : Rep.trivial k S k ⟶ res S.subtype A)
-    (ν : Rep.trivial k H k ⟶ A) (hν : ν.hom 1 = Representation.relNorm A.ρ S (η.hom 1)) :
-    resCoindToHom S.subtype (Rep.trivial k H k) (res S.subtype A) η ≫
-      (coindResAdjunction.{u, u, u} k S).counit.app A = ν := by
-  refine (Rep.trivialHomEquivInvariants A).injective (Subtype.ext ?_)
-  rw [coe_trivialHomEquivInvariants_apply, coe_trivialHomEquivInvariants_apply, hν]
-  -- The adjunct of `η` sends `1` to the constant function with value `η 1`.
-  exact Subgroup.coindResAdjunction_counit_app_hom_apply_of_forall_eq.{u, u, u} S fun _ ↦ rfl
 
 namespace CategoryTheory.Functor
 
@@ -193,6 +183,16 @@ theorem groupCohomologyMap_extToGroupCohomology (f : G →* H) {T' : C ⥤ Rep.{
     Ext.comp_assoc_of_third_deg_zero, Ext.mapExactFunctor_comp_mk₀_natTransApp]
   exact (Ext.mk₀_comp_mk₀_assoc _ _ _).symm
 
+/-- Evaluation at an invariant vector commutes with a natural transformation `τ : T ⟶ T'` of exact
+functors to the representations of `H`. This is `groupCohomologyMap_extToGroupCohomology` for the
+identity of `H`, along which restriction is by definition the identity functor. -/
+theorem groupCohomologyMap_id_extToGroupCohomology {T' : C ⥤ Rep.{u} k H}
+    [T'.Additive] [T'.Linear k] [PreservesFiniteLimits T'] [PreservesFiniteColimits T']
+    (τ : T ⟶ T') (η : Rep.trivial k H k ⟶ T.obj X) (e : Abelian.Ext.{w} X V n) :
+    groupCohomology.map (MonoidHom.id H) (τ.app V) n (T.extToGroupCohomology η V n e) =
+      T'.extToGroupCohomology (η ≫ τ.app X) V n e :=
+  T.groupCohomologyMap_extToGroupCohomology (MonoidHom.id H) (T' := T') τ η e
+
 /-- Evaluation at `η` is natural in the second variable of `Ext`. -/
 theorem extToGroupCohomology_comp_mk₀ {V' : C} (η : Rep.trivial k H k ⟶ T.obj X)
     (e : Abelian.Ext.{w} X V n) (g : V ⟶ V') :
@@ -215,7 +215,14 @@ theorem corestriction_extToGroupCohomology (S : Subgroup H) [S.FiniteIndex] [Fin
         ((T ⋙ resFunctor S.subtype).extToGroupCohomology η V n e) =
       T.extToGroupCohomology ν V n e := by
   classical
-  rw [← resCoindToHom_comp_counit_eq_of_hom_one S η ν hν]
+  -- `ν` is the adjunct `k ⟶ Coind_S^H Res_S T(X)` of `η` followed by the trace: both send `1` to
+  -- the relative norm of `η 1`.
+  obtain rfl : resCoindToHom S.subtype (Rep.trivial k H k) (res S.subtype (T.obj X)) η ≫
+      (coindResAdjunction.{u, u, u} k S).counit.app (T.obj X) = ν := by
+    refine (Rep.trivialHomEquivInvariants _).injective (Subtype.ext ?_)
+    rw [coe_trivialHomEquivInvariants_apply, coe_trivialHomEquivInvariants_apply, hν]
+    exact S.resCoindToHom_comp_coindResAdjunction_counit_app_hom_apply.{u, u, u}
+      (A := T.obj X) (B := Rep.trivial k H k) η (b := (1 : k)) fun _ ↦ rfl
   have : (coindFunctor.{u} k S.subtype).Linear k :=
     (resCoindAdjunction.{u} k S.subtype).right_adjoint_linear k
   let Φ := T ⋙ resFunctor.{u} (k := k) S.subtype ⋙ coindFunctor.{u} k S.subtype
@@ -236,18 +243,20 @@ theorem corestriction_extToGroupCohomology (S : Subgroup H) [S.FiniteIndex] [Fin
             (res S.subtype (T.obj X)) η))
   rw [← hS]
   exact congr($(TauCeti.groupCohomology.coindIso_hom_comp_corestriction S (T.obj V) n) _).trans
-    (Φ.groupCohomologyMap_extToGroupCohomology (MonoidHom.id H) (T' := T)
+    (Φ.groupCohomologyMap_id_extToGroupCohomology (T' := T)
       (Functor.whiskerLeft T (coindResAdjunction.{u, u, u} k S).counit) η' e)
 
 /-- **`Ext` out of the left adjoint of the trivial representation is group cohomology.** Let `F` be
 an exact left adjoint of `T` and `i : F(k) ≅ X`. If `η : k ⟶ T(X)` is the adjunct of `i`, then
-evaluation at `η` is an isomorphism `Extⁿ(X, V) ≅ Hⁿ(H, T(V))`. -/
-theorem extToGroupCohomology_bijective {F : Rep.{u} k H ⥤ C} [F.Additive]
-    [PreservesFiniteLimits F] [PreservesFiniteColimits F] (adj : F ⊣ T)
-    (i : F.obj (Rep.trivial k H k) ≅ X) {η : Rep.trivial k H k ⟶ T.obj X}
+evaluation at `η` is an isomorphism `Extⁿ(X, V) ≅ Hⁿ(H, T(V))`. Only left exactness of `F` is a
+hypothesis, since a left adjoint is right exact. -/
+theorem extToGroupCohomology_bijective {F : Rep.{u} k H ⥤ C} [PreservesFiniteLimits F]
+    (adj : F ⊣ T) (i : F.obj (Rep.trivial k H k) ≅ X) {η : Rep.trivial k H k ⟶ T.obj X}
     (hη : adj.homEquiv _ _ i.hom = η) (V : C) (n : ℕ) :
     Function.Bijective (T.extToGroupCohomology η V n) := by
   subst hη
+  have := adj.left_adjoint_additive
+  have : PreservesColimitsOfSize.{0, 0} F := adj.leftAdjoint_preservesColimits
   have h : ⇑(T.extToGroupCohomology (adj.homEquiv _ _ i.hom) V n) =
       (groupCohomologyIsoExt (T.obj V) n).symm.toLinearEquiv ∘ adj.extEquiv ∘
         TauCeti.extAddEquivOfIso i.symm (Iso.refl V) n := by

@@ -35,6 +35,9 @@ form is behind the normalization of the transfer in group homology.
   coset of `g` (`Subgroup.ρ_inv_coind_val_eq_of_rightRel`).
 * `Subgroup.coindResAdjunction_counit_app_hom_apply_of_forall_eq`: the trace of a constant function
   is the relative norm of its value.
+* `Subgroup.resCoindToHom_comp_coindResAdjunction_counit_app_hom_apply`: the adjunct
+  `B ⟶ Coind_S^G(Res_S A)` of an `S`-map `f : B ⟶ A`, followed by the trace, sends a `G`-invariant
+  vector `b` to the relative norm of `f b`.
 * `Subgroup.resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app`: the composite of
   the unit and the trace is `[G : S] • 𝟙 A`.
 * `Subgroup.resIndAdjunction_unit_app_comp_indResAdjunction_counit_app`: the same identity
@@ -101,9 +104,8 @@ theorem coindResAdjunction_counit_app_hom_apply (A : Rep.{max w u v} k G)
 
 open Classical in
 /-- **The trace of a constant function.** If `F` in `Coind_S^G(Res_S A)` is the constant function
-with value `a`, then `a` is fixed by `S` and the trace of `F` is the relative norm
-`∑_{g ∈ G ⧸ S} g • a`. The constant functions are the `G`-invariant elements of the coinduced
-representation. -/
+with value `a`, then the trace of `F` is the relative norm `∑_{g ∈ G ⧸ S} g • a`. Such an `a` is
+automatically fixed by `S`, so the sum does not depend on the representatives. -/
 theorem coindResAdjunction_counit_app_hom_apply_of_forall_eq [Fintype (G ⧸ S)]
     {A : Rep.{max w u v} k G} {F : coind S.subtype (res S.subtype A)} {a : A}
     (hF : ∀ g, F.val g = a) :
@@ -117,6 +119,21 @@ theorem coindResAdjunction_counit_app_hom_apply_of_forall_eq [Fintype (G ⧸ S)]
       (Finset.sum_congr (by ext; simp) fun q _ ↦ congrArg (A.ρ q.out⁻¹) (hF _))
   · convert (QuotientGroup.quotientRightRelEquivQuotientLeftRel S).bijective with q
     exact (QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply q).symm
+
+open Classical in
+/-- **Adjunct followed by trace on an invariant vector.** Let `f : Res_S B ⟶ Res_S A` be a map of
+`S`-representations and `b` a `G`-invariant vector of `B`. The adjunct `B ⟶ Coind_S^G(Res_S A)` of
+`f`, followed by the trace, sends `b` to the relative norm `∑_{g ∈ G ⧸ S} g • f b`. -/
+theorem resCoindToHom_comp_coindResAdjunction_counit_app_hom_apply [Fintype (G ⧸ S)]
+    {A B : Rep.{max w u v} k G} (f : res S.subtype B ⟶ res S.subtype A) {b : B}
+    (hb : ∀ g, B.ρ g b = b) :
+    (resCoindToHom.{u, v, v, max u w} S.subtype B (res S.subtype A) f ≫
+      (coindResAdjunction.{w, u, v} k S).counit.app A).hom b =
+        Representation.relNorm A.ρ S (f.hom b) := by
+  rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply]
+  -- The adjunct of `f` sends `b` to the function `g ↦ f (g • b)`, which is constant.
+  exact coindResAdjunction_counit_app_hom_apply_of_forall_eq S fun g ↦
+    (resCoindToHom_hom_apply_coe.{u, v, v, max u w} _ _ _ f b g).trans (congrArg f.hom (hb g))
 
 end Subgroup
 

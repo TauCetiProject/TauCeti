@@ -7,12 +7,12 @@ module
 
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Transfer
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Ext
-import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Restriction and corestriction for `Ext` groups out of `A[G ⧸ U]`
 
-Let `U' ≤ U` be open subgroups of a nonarchimedean topological group `G`. The projection
+Let `U' ≤ U` be open subgroups of a topological group `G`. The projection
 `A[G ⧸ U'] ⟶ A[G ⧸ U]`, `g U' ↦ g U`, and, for finite index, the transfer `A[G ⧸ U] ⟶ A[G ⧸ U']`,
 `g U ↦ ∑_{u ∈ U ⧸ U'} g u U'`, act on the groups `Extⁿ(A[G ⧸ U], V)` and `Extⁿ(A[G ⧸ U'], V)` in the
 opposite directions. In degree zero they are the inclusion `V^U ⊆ V^{U'}` and the trace
@@ -57,7 +57,7 @@ variable {Q' : Type u} [Group Q'] [TopologicalSpace Q']
   {φ' : (U' : Subgroup G) →ₜ* Q'} (hφ' : IsOpenQuotientMap φ')
   (hU : (U' : Subgroup G) ≤ U) (f : Q' →* Q) (hf : ∀ x, f (φ' x) = φ (Subgroup.inclusion hU x))
 
-variable [NonarchimedeanGroup G] [DiscreteTopology Q] [DiscreteTopology Q']
+variable [SeparatelyContinuousMul G] [DiscreteTopology Q] [DiscreteTopology Q']
   [CompactSpace (φ : (U : Subgroup G) →* Q).ker] [CompactSpace (φ' : (U' : Subgroup G) →* Q').ker]
   [HasExt.{w} (SmoothRep.{u} A G)]
 
@@ -79,6 +79,8 @@ theorem extCosetEquiv_cosetProjection_comp
     Functor.groupCohomologyMap_extToGroupCohomology]
   refine congrArg (fun η ↦ Functor.extToGroupCohomology _ η V n e)
     (trivial_hom_levelInvariantsFunctor_ext ?_)
+  -- The value at `1` of a composite of morphisms is the composite of the values. Restriction along
+  -- `f` does not change the underlying map of `cosetInvariant`.
   exact (coe_cosetInvariant_comp_map_hom_one A φ' hφ' _).trans
     ((cosetProjection_single hU 1 1).trans
       ((coe_levelInvariantsInclusion_app_hom_apply hφ hφ' hU f hf _ _).trans
@@ -91,19 +93,6 @@ section Transfer
 variable {S : Subgroup Q} {φ' : (U' : Subgroup G) →ₜ* S} (hφ' : IsOpenQuotientMap φ')
   (hU : (U' : Subgroup G) ≤ U) (hS : ∀ x, (φ' x : Q) = φ (Subgroup.inclusion hU x))
   (hU' : ∀ x : (U : Subgroup G), φ x ∈ S → (x : G) ∈ U')
-
-/-- The relative norm of a vector of `V^{ker φ}` for `S ≤ Q` is the sum of its translates by lifts
-of representatives of `Q ⧸ S`. -/
-private theorem coe_relNorm_levelInvariants [Fintype (Q ⧸ S)] {V : SmoothRep.{u} A G}
-    {u : Q ⧸ S → (U : Subgroup G)} (hu : ∀ q, φ (u q) = q.out)
-    (v : (levelInvariantsFunctor A φ hφ).obj V) :
-    (Subtype.val (relNorm ((levelInvariantsFunctor A φ hφ).obj V).ρ S v) : V.obj) =
-      ∑ q : Q ⧸ S, V.obj.ρ (u q : G) (Subtype.val v) := by
-  rw [relNorm_apply]
-  refine (map_sum (invariants ((V.obj.ρ.comp (U : Subgroup G).subtype).comp
-    (φ : (U : Subgroup G) →* Q).ker.subtype)).subtype _ _).trans (Finset.sum_congr rfl fun q _ ↦ ?_)
-  rw [← hu]
-  exact coe_levelInvariantsFunctor_obj_ρ_apply A φ hφ V (u q) v
 
 include hS hU' in
 /-- The transfer of the coset `U` is the sum of the translates of the coset `U'` by lifts of
@@ -121,11 +110,21 @@ private theorem cosetTransfer_single_one_eq_sum [Fintype (Q ⧸ S)]
           MonoidAlgebra.single ((1 : G) : G ⧸ (U' : Subgroup G)) (1 : A) :=
     mem_stabilizer.1 (le_stabilizer_ofMulAction_single_one A (U' : Subgroup G)
       (Subgroup.mem_subgroupOf.1 x.property))
+  -- `U'` is the preimage of `S` in `U`, so `U ⧸ U' ≃ Q ⧸ S`, and `u` is the inverse bijection.
+  have hbij : Function.Bijective fun q ↦
+      (u q : (U : Subgroup G) ⧸ (U' : Subgroup G).subgroupOf U) := by
+    have hcomap : (U' : Subgroup G).subgroupOf U = S.comap (φ : (U : Subgroup G) →* Q) :=
+      Subgroup.ext fun x ↦ ⟨fun h ↦ (hS ⟨x, h⟩).subst (φ' ⟨x, h⟩).property, hU' x⟩
+    rw [hcomap]
+    let e := QuotientGroup.congrComapOfSurjectiveMk (φ : (U : Subgroup G) →* Q) S
+      fun q ↦ ⟨u q, by simp [hu]⟩
+    have he (q : Q ⧸ S) : e (u q) = q :=
+      (QuotientGroup.congrComapOfSurjectiveMk_mk _ S _ (u q)).trans (by simp [hu])
+    convert e.symm.bijective with q
+    exact (e.symm_apply_eq.2 (he q).symm).symm
   have h := relNorm_apply_eq_sum_of_bijective (H := (U' : Subgroup G).subgroupOf U)
     (ρ := (ofMulAction A G (G ⧸ (U' : Subgroup G))).comp (U : Subgroup G).subtype) u
-    (Subgroup.mk_lift_bijective (φ : (U : Subgroup G) →* Q) (fun x ↦
-      ⟨hU' x, fun h ↦ hS ⟨x, h⟩ ▸ (φ' ⟨x, h⟩).property⟩) fun q ↦ by simp [hu])
-    (x := MonoidAlgebra.single ((1 : G) : G ⧸ (U' : Subgroup G)) (1 : A)) hc
+    hbij (x := MonoidAlgebra.single ((1 : G) : G ⧸ (U' : Subgroup G)) (1 : A)) hc
   simp only [MonoidHom.comp_apply, Subgroup.subtype_apply] at h
   rw [← h]
   simp [relNorm_apply, ofMulAction_single, Subgroup.smul_def]
@@ -137,20 +136,22 @@ private theorem cosetInvariant_comp_map_cosetTransfer_hom_one [SeparatelyContinu
         (Rep.ofHom (cosetTransfer A (U' : Subgroup G) (U := (U : Subgroup G)))))).hom 1 =
       relNorm ((levelInvariantsFunctor A φ hφ).obj
           (of (ofMulAction A G (G ⧸ (U' : Subgroup G))))).ρ S
-        (((Rep.resFunctor (MonoidHom.id S)).map (cosetInvariant A φ' hφ') ≫
+        ((cosetInvariant A φ' hφ' ≫
           (levelInvariantsIso hφ hφ' hU hS hU').hom.app _).hom 1) := by
   choose u hu using fun q : Q ⧸ S ↦ hφ.surjective q.out
-  have hv : (Subtype.val (((Rep.resFunctor (MonoidHom.id S)).map (cosetInvariant A φ' hφ') ≫
+  have hv : (Subtype.val ((cosetInvariant A φ' hφ' ≫
       (levelInvariantsIso hφ hφ' hU hS hU').hom.app _).hom 1) : MonoidAlgebra A _) =
-      MonoidAlgebra.single ((1 : G) : G ⧸ (U' : Subgroup G)) (1 : A) :=
-    (coe_levelInvariantsIso_hom_app_hom_apply hφ hφ' hU hS hU' _ _).trans
+      MonoidAlgebra.single ((1 : G) : G ⧸ (U' : Subgroup G)) (1 : A) := by
+    rw [Rep.hom_comp, IntertwiningMap.comp_apply]
+    exact (coe_levelInvariantsIso_hom_app_hom_apply hφ hφ' hU hS hU' _ _).trans
       (coe_cosetInvariant_hom_one A φ' hφ')
   refine levelInvariantsFunctor_obj_ext ((coe_cosetInvariant_comp_map_hom_one A φ hφ _).trans
     ((cosetTransfer_single_one_eq_sum hU hS hU' hu).trans (Eq.symm ?_)))
-  refine (coe_relNorm_levelInvariants hφ hu _).trans (Finset.sum_congr rfl fun q _ ↦ ?_)
+  refine (coe_relNorm_levelInvariantsFunctor_obj A φ hφ hu _).trans
+    (Finset.sum_congr rfl fun q _ ↦ ?_)
   exact congrArg (ofMulAction A G (G ⧸ (U' : Subgroup G)) (u q)) hv
 
-variable [NonarchimedeanGroup G] [DiscreteTopology Q]
+variable [SeparatelyContinuousMul G] [DiscreteTopology Q]
   [CompactSpace (φ : (U : Subgroup G) →* Q).ker] [CompactSpace (φ' : (U' : Subgroup G) →* S).ker]
   [HasExt.{w} (SmoothRep.{u} A G)]
 
@@ -174,7 +175,7 @@ theorem extCosetEquiv_cosetTransfer_comp [S.FiniteIndex]
   have := Fintype.ofFinite (Q ⧸ S)
   rw [extCosetEquiv_apply, extCosetEquiv_apply, Functor.extToGroupCohomology_mk₀_comp]
   refine Eq.symm ((congrArg (groupCohomology.corestriction S _ n)
-    ((levelInvariantsFunctor A φ' hφ').groupCohomologyMap_extToGroupCohomology (MonoidHom.id S)
+    ((levelInvariantsFunctor A φ' hφ').groupCohomologyMap_id_extToGroupCohomology
       (T' := levelInvariantsFunctor A φ hφ ⋙ Rep.resFunctor S.subtype)
       (levelInvariantsIso hφ hφ' hU hS hU').hom (cosetInvariant A φ' hφ') e)).trans ?_)
   exact Functor.corestriction_extToGroupCohomology _ S _ _

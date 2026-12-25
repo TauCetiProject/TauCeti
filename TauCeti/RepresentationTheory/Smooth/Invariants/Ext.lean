@@ -12,12 +12,11 @@ public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Finiteness
 import TauCeti.RepresentationTheory.Smooth.Induction.Exact
-import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 
 /-!
 # `Ext` groups out of `A[G ⧸ U]` and group cohomology
 
-Let `G` be a nonarchimedean topological group, `A` a commutative ring and `U` an open subgroup of
+Let `G` be a topological group, `A` a commutative ring and `U` an open subgroup of
 `G`. For a smooth representation `V` of `G`, a morphism `A[G ⧸ U] ⟶ V` is a `U`-invariant vector of
 `V`. This file computes the higher `Ext` groups, in the category of smooth representations, when `U`
 has a discrete quotient by a small subgroup.
@@ -97,8 +96,9 @@ at the coset `U`. -/
 theorem coe_cosetInvariant_comp_map_hom_one [SeparatelyContinuousMul G] {V : SmoothRep.{u} A G}
     (g : of (ofMulAction A G (G ⧸ (U : Subgroup G))) ⟶ V) :
     (Subtype.val ((cosetInvariant A φ hφ ≫ (levelInvariantsFunctor A φ hφ).map g).hom 1) : V.obj) =
-      g.hom.hom (MonoidAlgebra.single ((1 : G) : G ⧸ (U : Subgroup G)) (1 : A)) :=
-  congrArg g.hom.hom (coe_cosetInvariant_hom_one A φ hφ)
+      g.hom.hom (MonoidAlgebra.single ((1 : G) : G ⧸ (U : Subgroup G)) (1 : A)) := by
+  rw [Rep.hom_comp, IntertwiningMap.comp_apply, coe_levelInvariantsFunctor_map_hom_apply,
+    coe_cosetInvariant_hom_one]
 
 section Equiv
 
@@ -113,7 +113,7 @@ theorem levelInvariantsAdjunction_homEquiv_trivialIso_hom [SeparatelyContinuousM
     ((coe_levelInvariantsAdjunction_homEquiv_trivialIso_hom_hom_one hφ).trans
       (coe_cosetInvariant_hom_one A φ hφ).symm)
 
-variable [NonarchimedeanGroup G] [DiscreteTopology Q]
+variable [SeparatelyContinuousMul G] [DiscreteTopology Q]
   [CompactSpace (φ : (U : Subgroup G) →* Q).ker] [HasExt.{w} (SmoothRep.{u} A G)]
 
 /-- Evaluation of `Ext` classes at the identity coset is bijective. -/
@@ -123,12 +123,8 @@ private theorem extToGroupCohomology_cosetInvariant_bijective
     Function.Bijective
       ((levelInvariantsFunctor A φ hφ).extToGroupCohomology (cosetInvariant A φ hφ) V n) := by
   have := preservesFiniteColimits_levelInvariantsFunctor hφ hN
-  obtain ⟨K, -⟩ := φ.exists_compactOpenSubgroup_eq_map_ker
-  have := K.isCompact.locallyCompactSpace_of_mem_nhds_of_group K.toOpenSubgroup.mem_nhds_one
-  let L := cIndFunctor.{u, u, u} A (U : Subgroup G)
-  have := L.preservesFiniteLimits_of_preservesHomology
-  have := L.preservesFiniteColimits_of_preservesHomology
-  have : (ι.{u} A Q).inv.Additive := (ι.{u} A Q).inv.additive_of_preserves_binary_products
+  have := preservesHomology_cIndFunctor_of_isOpen.{u, u, u} (A := A) U.isOpen
+  have := (cIndFunctor.{u, u, u} A (U : Subgroup G)).preservesFiniteLimits_of_preservesHomology
   exact Functor.extToGroupCohomology_bijective _ (levelInvariantsAdjunction hφ)
     levelInvariantsAdjunctionTrivialIso (levelInvariantsAdjunction_homEquiv_trivialIso_hom hφ) V n
 
@@ -171,7 +167,8 @@ section Quotient
 
 variable {A}
 
-variable [NonarchimedeanGroup G] [HasExt.{w} (SmoothRep.{u} A G)] [CompactSpace (U : Subgroup G)]
+variable [SeparatelyContinuousMul G] [HasExt.{w} (SmoothRep.{u} A G)]
+  [CompactSpace (U : Subgroup G)]
   (N : OpenNormalSubgroup (U : Subgroup G)) (hN : HasUnitProOrder A N.toSubgroup)
 
 /-- **`Ext` groups out of `A[G ⧸ U]` for a compact open subgroup `U`.** If `N` is an open normal
@@ -211,11 +208,10 @@ end Quotient
 /-- **`Ext` groups out of `A[G ⧸ U]` into an admissible representation are finitely generated**, for
 a compact open subgroup `U`, a noetherian ring `A` and a group `G` whose compact open subgroups of
 invertible pro-order in `A` form a neighbourhood basis of `1`. -/
-theorem moduleFinite_ext_coset [IsNoetherianRing A] [IsTopologicalGroup G]
+theorem moduleFinite_ext_coset [IsNoetherianRing A] [SeparatelyContinuousMul G]
     [HasExt.{w} (SmoothRep.{u} A G)] (hG : HasCofinalUnitProOrder A G)
     (hU : IsCompact (U : Set G)) (V : SmoothRep.{u} A G) [IsAdmissible V.obj.ρ] (n : ℕ) :
     Module.Finite A (Ext.{w} (of (ofMulAction A G (G ⧸ (U : Subgroup G)))) V n) := by
-  have := hG.nonarchimedeanGroup
   have : CompactSpace (U : Subgroup G) := isCompact_iff_compactSpace.1 hU
   obtain ⟨N, hN⟩ := hG.exists_openNormalSubgroup hU
   have := QuotientTopGroup.compactSpace_ker_mk N.toOpenSubgroup.isClosed

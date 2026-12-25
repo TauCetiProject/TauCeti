@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.CategoryTheory.Adjunction.Restrict
 import TauCeti.CategoryTheory.Linear.LinearFunctor
 import TauCeti.RepresentationTheory.Smooth.Invariants.Exact
+import TauCeti.Topology.Algebra.Group.OpenQuotient
 
 /-!
 # Inflation of smooth representations and invariants under the kernel
@@ -168,9 +169,10 @@ variable {A φ}
 pro-order in `A`: the functor `V ↦ V^{ker φ}` preserves finite colimits. It preserves finite limits
 without a condition on the kernel. -/
 theorem preservesFiniteColimits_kerInvariantsFunctor [SeparatelyContinuousMul G]
-    [SeparatelyContinuousMul Q] [CompactSpace (φ : G →* Q).ker]
+    [CompactSpace (φ : G →* Q).ker]
     (hU : HasUnitProOrder A (φ : G →* Q).ker) :
     PreservesFiniteColimits (kerInvariantsFunctor.{w} A φ hφ) := by
+  have : SeparatelyContinuousMul Q := hφ.isQuotientMap.separatelyContinuousMul
   have : (kerInvariantsFunctor.{w} A φ hφ).PreservesEpimorphisms :=
     ⟨fun f _ ↦ (epi_iff_surjective _).2
       (invariantsFunctor_map_surjective (φ : G →* Q).ker hU f ((epi_iff_surjective f).1 ‹_›))⟩

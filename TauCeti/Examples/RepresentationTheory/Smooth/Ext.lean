@@ -11,7 +11,7 @@ import TauCeti.NumberTheory.LocalField.UnitFiltration.UnitProOrder
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 
 /-!
-# Nonzero `Ext` groups in every degree
+# `Ext` groups of a compactly induced representation of `Eˣ` in every degree
 
 Let `E` be a nonarchimedean local field with residue field of order `q`, and let `A` be a
 commutative ring in which `q - 1 = 0`, for instance `𝔽_ℓ` for a prime number `ℓ` that divides
@@ -19,11 +19,11 @@ commutative ring in which `q - 1 = 0`, for instance `𝔽_ℓ` for a prime numbe
 
 `Extⁿ(A[Eˣ ⧸ 𝒪[E]ˣ], A) ≅ A` for every `n`
 
-(`TauCeti.SmoothRep.nonempty_ext_coset_unitFiltration_zero_equiv`). So `A[Eˣ ⧸ 𝒪[E]ˣ]`, the compact
-induction of the trivial representation of the maximal compact subgroup, has nonzero `Ext` groups in
-arbitrarily high degrees. The group `𝒪[E]ˣ` does not have invertible pro-order in `A`; its principal
-units do, and the `Ext` groups are the cohomology groups of the quotient `𝓀[E]ˣ`, a cyclic group of
-order `q - 1`, with trivial coefficients.
+(`TauCeti.SmoothRep.nonempty_ext_coset_unitFiltration_zero_equiv`). So if `A` is nonzero, then
+`A[Eˣ ⧸ 𝒪[E]ˣ]`, the compact induction of the trivial representation of the maximal compact
+subgroup, has nonzero `Ext` groups in every degree, and `𝒪[E]ˣ` does not have invertible pro-order
+in `A`. The principal units do have invertible pro-order, and the `Ext` groups are the cohomology
+groups of the quotient `𝓀[E]ˣ`, a cyclic group of order `q - 1`, with trivial coefficients.
 -/
 
 public section
@@ -48,7 +48,6 @@ theorem nonempty_ext_coset_unitFiltration_zero_equiv {A E : Type u} [CommRing A]
   have hq' : (Nat.card 𝓀[E] : A) = 1 := by
     rw [Nat.cast_sub Finite.card_pos, Nat.cast_one, sub_eq_zero] at hq
     exact hq
-  have := (hasCofinalUnitProOrder_units (A := A) E (hq' ▸ isUnit_one)).nonarchimedeanGroup
   let N : OpenNormalSubgroup (unitFiltration E 0) :=
     { toSubgroup := (unitFiltration E 1).subgroupOf (unitFiltration E 0)
       isOpen' := (isOpen_unitFiltration 1).preimage continuous_subtypeVal
