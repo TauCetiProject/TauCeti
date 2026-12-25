@@ -9,7 +9,12 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.MeasureTheory.Integral.TruncatedMoment
 public import TauCeti.MeasureTheory.Measure.Dirac
 import Mathlib.Analysis.Normed.Group.Tannery
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.Asymptotics.Integration
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Truncated second moments of slow variation
@@ -20,20 +25,32 @@ of attraction of the Gaussian law exactly when `L₀` is slowly varying, that is
 with index `0`; this includes laws with infinite variance, such as the symmetric Pareto law with
 `P(|ξ| > x) = x⁻²`, for which `L₀ x = 2 log x` for `x ≥ 1`.
 
-This file proves the two facts about such laws that the analysis of the Gaussian domain of
-attraction uses (Kallenberg, Lemma 6.19).
+This file proves the facts about such laws that the analysis of the Gaussian domain of attraction
+uses. The first and the third are Kallenberg's Lemma 6.19.
 
 * When `L₀` is slowly varying, the tails are negligible against it: for every `p < 2`,
   `x^{2-p} ∫_{|y| > x} |y|^p dμ / L₀ x → 0`. At `p = 0` this says
   `x² P(|ξ| > x) = o(L₀ x)`, and at `p = 1` it controls the truncated mean. This holds for every
-  measure on `ℝ`, with no finiteness assumption.
+  measure on `ℝ`, with no finiteness assumption. In particular a measure with slowly varying
+  `L₀` that is finite on compact sets has absolute moments of every order `0 ≤ p < 2`.
+* When `L₀` is slowly varying, the truncated moments of order `p > 2` are negligible as well:
+  `x^{2-p} ∫_{[-x, x]} |y|^p dμ / L₀ x → 0`.
 * Slow variation of `L₀` does not depend on the centring: every translate of a nondegenerate law
   with slowly varying truncated second moment has slowly varying truncated second moment.
+* Tails of order `x⁻²` give logarithmic growth: if `μ` is finite and `x² μ {|y| > x} → c`, then
+  `L₀ x / log x → 2 c`. For `c > 0`, `L₀` is therefore slowly varying.
 
 ## Main results
 
 * `TauCeti.tendsto_tail_div_truncSecondMoment`: if `L₀` is slowly varying, then
   `x^{2-p} ∫_{|y| > x} |y|^p dμ / L₀ x → 0` for every `p < 2`.
+* `TauCeti.integrable_abs_rpow_of_isRegularlyVarying_truncSecondMoment`: if `L₀` is slowly varying
+  and `μ` is finite on compact sets, then `μ` has absolute moments of every order `0 ≤ p < 2`;
+  `TauCeti.integrable_id_of_isRegularlyVarying_truncSecondMoment` is the finiteness of the mean.
+* `TauCeti.tendsto_rpow_mul_setIntegral_Icc_div_truncSecondMoment`: if `L₀` is slowly varying, then
+  `x^{2-p} ∫_{[-x, x]} |y|^p dμ / L₀ x → 0` for every `p > 2`.
+* `Filter.Tendsto.truncSecondMoment_div_log`: if `μ` is finite and `x² μ {|y| > x} → c`, then
+  `L₀ x / log x → 2 c`.
 * `TauCeti.isRegularlyVarying_truncSecondMoment_map_sub`: if `μ` is a nondegenerate law with
   slowly varying `L₀`, the truncated second moment of the image of `μ` under `y ↦ y - c` is
   slowly varying for every `c`.
@@ -48,6 +65,13 @@ variation gives `L₀ (2 y) ≤ r L₀ y` for large `y`, hence `L₀ (2ᵏ x) �
 
 Each term tends to `0` by slow variation and is at most `2^{k(p-2)} rᵏ⁺¹`, which is summable, so
 the series tends to `0` by dominated convergence for series (Tannery's theorem).
+
+For the truncated moments of order `p > 2`, split `[-x, x]` at `|y| = δ x`: the inner part of the
+ratio is at most `δ^{p-2}` and the outer part at most `1 - L₀ (δ x) / L₀ x`, which tends to `0`.
+
+For tails of order `x⁻²`, the layer-cake formula
+`TauCeti.truncSecondMoment_add_sq_mul_measureReal` writes `L₀ x`, up to a bounded term, as an
+integral over `[0, x]` whose integrand is `2 c / t + o(1 / t)`.
 
 For a translate, if the second moment is finite then both truncated second moments converge to
 positive limits, positive by nondegeneracy. Otherwise `L₀ → ∞`; the truncated second moment of
@@ -66,7 +90,7 @@ public section
 
 noncomputable section
 
-open Filter Set MeasureTheory Topology
+open Filter Set MeasureTheory Topology Asymptotics
 
 open scoped ENNReal
 
@@ -219,6 +243,138 @@ theorem tendsto_tail_div_truncSecondMoment
   filter_upwards [hL.eventually_le_pow_mul one_le_two
       (by rw [Real.rpow_zero]; exact one_lt_two), eventually_gt_atTop 0] with x hx hx0
   exact ENNReal.div_le_div_right (ofReal_rpow_mul_lintegral_tail_le hp.le hx0 hx.1) _
+
+/-- **Moments under slow variation.** A measure, finite on compact sets, whose truncated second
+moment is slowly varying has finite absolute moments of every order `0 ≤ p < 2`. -/
+theorem integrable_abs_rpow_of_isRegularlyVarying_truncSecondMoment [IsFiniteMeasureOnCompacts μ]
+    (hL : IsRegularlyVarying 0 (truncSecondMoment μ)) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < 2) :
+    Integrable (fun y ↦ |y| ^ p) μ := by
+  have hlim := (tendsto_tail_div_truncSecondMoment hL hp).eventually_lt_const zero_lt_one
+  obtain ⟨x, hx, hx0⟩ := (hlim.and (eventually_gt_atTop 0)).exists
+  have hc : {y : ℝ | x < |y|}ᶜ = Icc (-x) x := by ext; simp [abs_le]
+  have hcont : Continuous fun y : ℝ ↦ |y| ^ p := continuous_abs.rpow_const fun _ ↦ .inr hp0
+  rw [← integrableOn_univ, ← union_compl_self {y : ℝ | x < |y|}, hc]
+  refine .union ⟨hcont.aestronglyMeasurable, ?_⟩ hcont.integrableOn_Icc
+  rw [hasFiniteIntegral_iff_ofReal (.of_forall fun y ↦ by positivity), lt_top_iff_ne_top]
+  intro htop
+  simp [htop, ENNReal.mul_top, Real.rpow_pos_of_pos hx0, ENNReal.top_div] at hx
+
+/-- **The mean under slow variation.** A measure, finite on compact sets, whose truncated second
+moment is slowly varying has a finite first moment. -/
+theorem integrable_id_of_isRegularlyVarying_truncSecondMoment [IsFiniteMeasureOnCompacts μ]
+    (hL : IsRegularlyVarying 0 (truncSecondMoment μ)) : Integrable (fun x ↦ x) μ := by
+  refine (integrable_norm_iff (by fun_prop)).1 ?_
+  simpa using integrable_abs_rpow_of_isRegularlyVarying_truncSecondMoment hL zero_le_one one_lt_two
+
+/-! ### Truncated moments of order above two -/
+
+/-- Splitting `[-x, x]` at `|y| = x δ` bounds the truncated moment of order `p ≥ 2` by
+`x^{p-2} (δ^{p-2} L₀ x + (L₀ x - L₀ (x δ)))`. -/
+private theorem setIntegral_Icc_rpow_abs_le {p x δ : ℝ} (hp : 2 ≤ p) (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1)
+    (hsq : IntegrableOn (fun y ↦ y ^ 2) (Icc (-x) x) μ) :
+    ∫ y in Icc (-x) x, |y| ^ p ∂μ ≤ x ^ (p - 2) * (δ ^ (p - 2) * truncSecondMoment μ x +
+      (truncSecondMoment μ x - truncSecondMoment μ (x * δ))) := by
+  rcases lt_or_ge x 0 with hx | hx
+  · have h0 : truncSecondMoment μ (x * δ) = 0 := by
+      rcases (mul_nonpos_of_nonpos_of_nonneg hx.le hδ).lt_or_eq with h | h
+      · exact truncSecondMoment_of_neg μ h
+      · simp [h, truncSecondMoment_def]
+    simp [h0, truncSecondMoment_of_neg μ hx, Icc_eq_empty (by linarith : ¬ -x ≤ x)]
+  have hxδ : x * δ ≤ x := mul_le_of_le_one_right hx hδ1
+  have hsub : Icc (-(x * δ)) (x * δ) ⊆ Icc (-x) x := Icc_subset_Icc (neg_le_neg hxδ) hxδ
+  have hint : IntegrableOn (fun y ↦ |y| ^ p) (Icc (-x) x) μ :=
+    (hsq.const_mul (x ^ (p - 2))).mono' (by fun_prop : Measurable _).aestronglyMeasurable
+      ((ae_restrict_mem measurableSet_Icc).mono fun y hy ↦ by
+        rw [Real.norm_of_nonneg (by positivity), ← sq_abs y, ← Real.rpow_two]
+        exact Real.rpow_le_rpow_sub_mul_rpow_of_le (abs_nonneg y) (abs_le.2 hy) hp
+          (by linarith))
+  -- On a part `s ⊆ t` of the window where `|y| ≤ b`, `∫_s |y|^p dμ ≤ b^{p-2} ∫_t y² dμ`.
+  have hpart {s t : Set ℝ} {b : ℝ} (hb : 0 ≤ b) (hs : MeasurableSet s) (hst : s ⊆ t)
+      (ht : t ⊆ Icc (-x) x) (hsb : ∀ y ∈ s, |y| ≤ b) :
+      ∫ y in s, |y| ^ p ∂μ ≤ b ^ (p - 2) * ∫ y in t, y ^ 2 ∂μ := by
+    have h := TauCeti.MeasureTheory.setIntegral_rpow_le_rpow_mul_setIntegral_rpow (ν := μ)
+      (w := fun y ↦ |y|) hb hst hp (by linarith) (.of_forall fun y ↦ abs_nonneg y)
+      (by simpa only [Real.rpow_two, sq_abs] using hsq.mono_set ht)
+      ((ae_restrict_mem hs).mono hsb)
+    simpa only [Real.rpow_two, sq_abs] using h
+  have hcore := hpart (by positivity) measurableSet_Icc hsub subset_rfl fun y ↦ abs_le.2
+  have hshell := hpart hx (measurableSet_Icc.diff measurableSet_Icc) subset_rfl
+    (sdiff_subset (t := Icc (-(x * δ)) (x * δ))) fun y hy ↦ abs_le.2 hy.1
+  rw [setIntegral_sdiff measurableSet_Icc hsq hsub] at hshell
+  rw [← truncSecondMoment_def] at hcore
+  rw [← truncSecondMoment_def, ← truncSecondMoment_def] at hshell
+  rw [← integral_inter_add_sdiff measurableSet_Icc hint, inter_eq_right.2 hsub, mul_add,
+    ← mul_assoc, ← Real.mul_rpow hx hδ]
+  exact add_le_add hcore hshell
+
+/-- **Truncated moments of order above two.** If the truncated second moment `L₀` of `μ` is slowly
+varying, then `x^{2-p} ∫_{[-x, x]} |y|^p dμ = o(L₀ x)` for every `p > 2`. -/
+theorem tendsto_rpow_mul_setIntegral_Icc_div_truncSecondMoment
+    (hL : IsRegularlyVarying 0 (truncSecondMoment μ)) {p : ℝ} (hp : 2 < p) :
+    Tendsto (fun x ↦ x ^ (2 - p) * (∫ y in Icc (-x) x, |y| ^ p ∂μ) / truncSecondMoment μ x)
+      atTop (𝓝 0) := by
+  have hbound {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) : ∀ᶠ x in atTop,
+      x ^ (2 - p) * (∫ y in Icc (-x) x, |y| ^ p ∂μ) / truncSecondMoment μ x ≤
+        δ ^ (p - 2) + (1 - truncSecondMoment μ (x * δ) / truncSecondMoment μ x) := by
+    filter_upwards [hL.eventually_pos, eventually_gt_atTop 0] with x hLx hx
+    have hxx : x ^ (2 - p) * x ^ (p - 2) = 1 := by
+      rw [← Real.rpow_add hx]; norm_num
+    have hle := mul_le_mul_of_nonneg_left (setIntegral_Icc_rpow_abs_le hp.le hδ.le hδ1
+      (integrableOn_sq_Icc_of_truncSecondMoment_pos hLx)) (Real.rpow_nonneg hx.le (2 - p))
+    rw [← mul_assoc, hxx, one_mul] at hle
+    rw [div_le_iff₀ hLx, add_mul, sub_mul, div_mul_cancel₀ _ hLx.ne', one_mul]
+    exact hle
+  rw [tendsto_order]
+  refine ⟨fun a ha ↦ (eventually_ge_atTop 0).mono fun x hx ↦ ha.trans_le ?_, fun ε hε ↦ ?_⟩
+  · exact div_nonneg (mul_nonneg (Real.rpow_nonneg hx _)
+      (integral_nonneg fun y ↦ by positivity)) (truncSecondMoment_nonneg μ x)
+  · have hδ := tendsto_rpow_nhdsGT_zero (sub_pos.2 hp)
+    obtain ⟨δ, hδε, hδ0, hδ1⟩ := ((hδ.eventually_lt_const hε).and
+      (Ioc_mem_nhdsGT zero_lt_one)).exists
+    have hlim := ((hL.tendsto_div δ hδ0).const_sub 1).const_add (δ ^ (p - 2))
+    rw [Real.rpow_zero, sub_self, add_zero] at hlim
+    filter_upwards [hbound hδ0 hδ1, hlim.eventually_lt_const hδε] with x hx hx'
+    exact hx.trans_lt hx'
+
+/-! ### Tails of order `x⁻²` -/
+
+/-- **Tails of order `x⁻²`.** If `x² μ {|y| > x} → c` for a finite measure `μ`, then
+`L₀ x / log x → 2 c`. For `c > 0` the second moment is therefore infinite and `L₀` is slowly
+varying. -/
+theorem _root_.Filter.Tendsto.truncSecondMoment_div_log [IsFiniteMeasure μ] {c : ℝ}
+    (h : Tendsto (fun x ↦ x ^ 2 * μ.real {y | x < |y|}) atTop (𝓝 c)) :
+    Tendsto (fun x ↦ truncSecondMoment μ x / Real.log x) atTop (𝓝 (2 * c)) := by
+  have hlog := Real.tendsto_log_atTop
+  have hanti : Antitone fun t : ℝ ↦ μ.real {y : ℝ | t < |y|} := fun s t hst ↦
+    measureReal_mono fun y (hy : t < |y|) ↦ hst.trans_lt hy
+  have hint (a b : ℝ) : IntervalIntegrable (fun t ↦ 2 * t * μ.real {y | t < |y|}) volume a b :=
+    hanti.intervalIntegrable.continuousOn_mul (by fun_prop)
+  -- The integrand of the layer-cake formula is `2 c / t` up to `o(1 / t)`.
+  have ho : (fun t ↦ 2 * t * μ.real {y | t < |y|} - 2 * c * t⁻¹) =o[atTop] fun t : ℝ ↦ t⁻¹ := by
+    rw [isLittleO_iff_tendsto' ((eventually_gt_atTop 0).mono fun t ht h0 ↦
+      absurd h0 (inv_ne_zero ht.ne'))]
+    have := (h.const_mul 2).sub_const (2 * c)
+    rw [sub_self] at this
+    refine this.congr' ((eventually_gt_atTop 0).mono fun t ht ↦ ?_)
+    field_simp
+  have hI := (ho.intervalIntegral_inv (a := 1)).tendsto_div_nhds_zero
+  have hc := (tendsto_const_nhds (x := ∫ t in 0..1, 2 * t * μ.real {y | t < |y|})).sub h
+  have hlim := (hI.add_const (2 * c)).add (hc.div_atTop hlog)
+  rw [zero_add, add_zero] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_gt_atTop 1] with x hx
+  have hx0 : 0 < x := one_pos.trans hx
+  have hlogx : Real.log x ≠ 0 := (Real.log_pos hx).ne'
+  have hsub : ∫ t in 1..x, (2 * t * μ.real {y | t < |y|} - 2 * c * t⁻¹) =
+      (∫ t in 1..x, 2 * t * μ.real {y | t < |y|}) - 2 * c * Real.log x := by
+    rw [intervalIntegral.integral_sub (hint 1 x), intervalIntegral.integral_const_mul,
+      integral_inv_of_pos one_pos hx0, div_one]
+    exact (intervalIntegrable_inv_iff.2 (.inr (by simp [hx.le]))).const_mul _
+  have hcake := truncSecondMoment_add_sq_mul_measureReal μ x
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hint 0 1) (hint 1 x)] at hcake
+  rw [hsub]
+  field_simp
+  linarith
 
 /-! ### Translates -/
 
