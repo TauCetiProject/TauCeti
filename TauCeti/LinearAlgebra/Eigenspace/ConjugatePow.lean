@@ -166,11 +166,12 @@ theorem map_range_one_sub_eq_self_of_mul_eq_pow_mul [OrzechProperty R] [Module.F
 
 /-- **The partial norm of `T` is bijective.** Let `M` be a finite module over a ring with the Orzech
 property, let `F * T = T ^ q * F` with `F` surjective, and let `q` be a unit of the ring. Then
-`1 + T + ⋯ + T ^ (q - 1)` is bijective: it maps the image of `1 - T` onto that of `1 - T ^ q`, which
-is the same, and it is multiplication by `q` on the coinvariants of `T`. -/
+`1 + T + ⋯ + T ^ (q - 1)` is bijective. -/
 theorem bijective_sum_pow_of_mul_eq_pow_mul [OrzechProperty R] [Module.Finite R M]
     (hFT : F * T = T ^ q * F) (hF : Surjective F) (hq : IsUnit (q : R)) :
     Bijective (∑ i ∈ Finset.range q, T ^ i : End R M) := by
+  -- The sum maps the image of `1 - T` onto that of `1 - T ^ q`, which is the same, and it is
+  -- multiplication by `q` on the coinvariants of `T`. So it is surjective.
   have hsurj : Surjective (∑ i ∈ Finset.range q, T ^ i : End R M) := by
     rw [← LinearMap.range_eq_top, eq_top_iff]
     have hle : LinearMap.range (1 - T) ≤ LinearMap.range (∑ i ∈ Finset.range q, T ^ i) := by
@@ -184,7 +185,7 @@ theorem bijective_sum_pow_of_mul_eq_pow_mul [OrzechProperty R] [Module.Finite R 
         mk_range_one_sub_sum_pow_apply, Nat.cast_smul_eq_nsmul, Submodule.Quotient.mk_smul,
         sub_self]
     simpa using sub_mem (LinearMap.mem_range_self _ x) (hle h)
-  exact ⟨OrzechProperty.injective_of_surjective_endomorphism _ hsurj, hsurj⟩
+  exact OrzechProperty.bijective_of_surjective_endomorphism _ hsurj
 
 end Coinvariants
 

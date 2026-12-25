@@ -14,9 +14,9 @@ import TauCeti.Algebra.Homology.Embedding.CochainComplex
 
 Let `K` and `L` be cochain complexes of modules over a commutative ring `R`, indexed by `ℕ` and zero
 in the degrees above `N`. Suppose that `Lⁱ` is identified with the dual of `Kʲ` for `i + j = N`, and
-that the differential of `L` is the transpose of the differential of `K` up to the sign
-`(-1)^(N + j)`. Then the extension of `L` by zero to a complex indexed by `ℤ`, shifted by `N`, is
-the dual complex `CochainComplex.linearDual` of the extension of `K`
+that, for `i + j + 1 = N`, the differential `Lⁱ ⟶ Lⁱ⁺¹` is the transpose of the differential
+`Kʲ ⟶ Kʲ⁺¹` up to the sign `(-1)^(N + j)`. Then the extension of `L` by zero to a complex indexed by
+`ℤ`, shifted by `N`, is the dual complex `CochainComplex.linearDual` of the extension of `K`
 (`CochainComplex.extendShiftIsoLinearDual`). This is the shape of a duality statement
 `K∨ ≅ L[N]`, for instance for the complexes that compute the cohomology of a group with Poincaré
 duality in dimension `N`. The identification is natural
@@ -74,9 +74,10 @@ variable (comm : ∀ i j (h : i + (j + 1) = N) (x : L.X i) (y : K.X j),
     (s + j).negOnePow • α i (j + 1) h x ((K.d j (j + 1)).hom y))
 
 /-- **Shifted duality.** Let `K` and `L` be complexes of modules that are zero above degree `N`,
-with identifications of `Lⁱ` with the dual of `Kʲ` for `i + j = N`, under which the differentials
-are transposes of each other up to the sign `(-1)^(N + j)`. Then `L[N]` is the dual complex of
-`K`. The shift is by an integer `s` equal to `N`, so that it can be a numeral. -/
+with identifications of `Lⁱ` with the dual of `Kʲ` for `i + j = N`. Suppose that, for
+`i + j + 1 = N`, the differential `Lⁱ ⟶ Lⁱ⁺¹` is the transpose of the differential `Kʲ ⟶ Kʲ⁺¹` up to
+the sign `(-1)^(N + j)`. Then `L[N]` is the dual complex of `K`. The shift is by an integer `s` equal
+to `N`, so that it can be a numeral. -/
 def extendShiftIsoLinearDual :
     (L.extend embeddingUpNat)⟦s⟧ ≅ linearDual R (K.extend embeddingUpNat) :=
   HomologicalComplex.Hom.isoOfComponents (extendShiftXIsoLinearDual hs hK hL α) (by

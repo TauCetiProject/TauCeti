@@ -208,8 +208,9 @@ theorem dualityEquiv_two_zero_apply (n : Dual k A) (m : A) :
   (rfl)
 
 include hτ in
-/-- Under `dualityEquiv`, the differential of the tame complex of `A^∨(χ)` is the transpose of the
-differential of the tame complex of `A`, up to the sign `(-1) ^ (2 + j)` of shifted duality. -/
+/-- For `i + j + 1 = 2`, the differential from degree `i` to degree `i + 1` of the tame complex of
+`A^∨(χ)` is, under `dualityEquiv`, the transpose of the differential from degree `j` to degree
+`j + 1` of the tame complex of `A`, up to the sign `(-1) ^ (2 + j)` of shifted duality. -/
 theorem dualityEquiv_comm : ∀ (i j : ℕ) (hij : i + (j + 1) = 2)
     (x : (tameComplex h (Rep.twistedDual χ A)).X i) (y : (tameComplex h A).X j),
       dualityEquiv h hF A (i + 1) j ((Nat.add_right_comm i 1 j).trans hij)

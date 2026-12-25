@@ -183,11 +183,11 @@ theorem _root_.Rep.linearYonedaObjToInhomogeneousCochains_naturality {B : Rep.{u
   (congrArg (_ ≫ ·) (inhomogeneousCochainsIso_inv_naturality φ).symm).trans
     (Category.assoc _ _ _).symm
 
-/-- The comparison `Hom(P, A) ⟶ Fun(G^•, A)` is a quasi-isomorphism: the comparison map from the
-bar resolution to `P` is a homotopy equivalence. -/
+/-- The comparison `Hom(P, A) ⟶ Fun(G^•, A)` is a quasi-isomorphism. -/
 instance _root_.Rep.quasiIso_linearYonedaObjToInhomogeneousCochains
     (P : ProjectiveResolution (Rep.trivial k G k)) :
     QuasiIso (Rep.linearYonedaObjToInhomogeneousCochains A P) := by
+  -- The comparison map from the bar resolution to `P` is a homotopy equivalence.
   have h := homotopyEquivalences_le_quasiIso _ _ _
     (TauCeti.ChainComplex.homotopyEquivalences_linearYonedaFunctor_map k A
       ⟨ProjectiveResolution.homotopyEquiv (Rep.barResolution k G) P, rfl⟩)

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.LinearYoneda
+public import TauCeti.Algebra.Homology.ModuleCat.LengthTwo
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Resolution
 import Mathlib.RingTheory.Finiteness.Prod
@@ -52,16 +53,12 @@ section Complex
 
 variable {k : Type u} {Γ : Type v} [Ring k] [Monoid Γ] {q : ℕ} {F τ : Γ}
 
-/-- The terms `A`, `A × A`, `A`, `0`, `0`, … of the tame complex. -/
-abbrev tameComplexX (A : Rep.{w} k Γ) : ℕ → ModuleCat.{w} k
-  | 0 => ModuleCat.of k A
-  | 1 => ModuleCat.of k (A × A)
-  | 2 => ModuleCat.of k A
-  | _ + 3 => ModuleCat.of k PUnit
-
 variable (q F τ) in
-/-- The differentials `d₀`, `d₁`, `0`, `0`, … of the tame complex. -/
-def tameComplexD (A : Rep.{w} k Γ) : ∀ n : ℕ, tameComplexX A n ⟶ tameComplexX A (n + 1)
+/-- The differentials `d₀`, `d₁`, `0`, `0`, … of the tame complex, between its terms `A`, `A × A`,
+`A`, `0`, `0`, …. -/
+def tameComplexD (A : Rep.{w} k Γ) : ∀ n : ℕ,
+    ModuleCatLengthTwo.term (A := k) A (A × A) A n ⟶
+      ModuleCatLengthTwo.term (A := k) A (A × A) A (n + 1)
   | 0 => ModuleCat.ofHom (d₀ (A.ρ F) (A.ρ τ))
   | 1 => ModuleCat.ofHom (d₁ q (A.ρ F) (A.ρ τ))
   | _ + 2 => 0
@@ -93,13 +90,14 @@ elements `F` and `τ` with `F * τ = τ ^ q * F`. -/
 -- the statements about its elements require.
 @[expose]
 def tameComplex (h : F * τ = τ ^ q * F) (A : Rep.{w} k Γ) : CochainComplex (ModuleCat.{w} k) ℕ :=
-  CochainComplex.of (tameComplexX A) (tameComplexD q F τ A) (tameComplexD_comp h A)
+  CochainComplex.of (ModuleCatLengthTwo.term (A := k) A (A × A) A) (tameComplexD q F τ A)
+    (tameComplexD_comp h A)
 
 variable (h : F * τ = τ ^ q * F) (A : Rep.{w} k Γ)
 
 /-- The differentials of the tame complex are `d₀`, `d₁`, `0`, `0`, …. -/
 theorem tameComplex_d (n : ℕ) : (tameComplex h A).d n (n + 1) = tameComplexD q F τ A n :=
-  CochainComplex.of_d (tameComplexX A) (tameComplexD q F τ A) n
+  CochainComplex.of_d _ (tameComplexD q F τ A) n
 
 /-- The differential of the tame complex in degree zero is `m ↦ (τ m - m, F m - m)`. -/
 @[simp]
@@ -136,7 +134,8 @@ instance [Module.Projective k A] (n : ℕ) : Module.Projective k ((tameComplex h
 variable {A} {B : Rep.{w} k Γ} (φ : A ⟶ B)
 
 /-- The components `φ`, `φ × φ`, `φ`, `0`, `0`, … of the map of tame complexes induced by `φ`. -/
-private def tameComplexMapF : ∀ n : ℕ, tameComplexX A n ⟶ tameComplexX B n
+private def tameComplexMapF : ∀ n : ℕ,
+    ModuleCatLengthTwo.term (A := k) A (A × A) A n ⟶ ModuleCatLengthTwo.term (A := k) B (B × B) B n
   | 0 => ModuleCat.ofHom φ.hom.toLinearMap
   | 1 => ModuleCat.ofHom (φ.hom.toLinearMap.prodMap φ.hom.toLinearMap)
   | 2 => ModuleCat.ofHom φ.hom.toLinearMap
@@ -212,7 +211,8 @@ variable {k Γ : Type u} [CommRing k] [Group Γ] {q : ℕ}
 /-- The components of `linearYonedaObjIsoTameComplex`: evaluation at the basis vectors of the terms
 `k[Γ]`, `k[Γ]²` and `k[Γ]` of the resolution. -/
 private def linearYonedaObjXIso : ∀ n : ℕ,
-    ((projectiveResolution k e).complex.linearYonedaObj k A).X n ≅ tameComplexX A n
+    ((projectiveResolution k e).complex.linearYonedaObj k A).X n ≅
+      ModuleCatLengthTwo.term (A := k) A (A × A) A n
   | 0 => (Rep.leftRegularHomEquiv A).toModuleIso
   | 1 => ((Rep.freeLiftLEquiv k Γ Bool A).trans
       { Equiv.boolArrowEquivProd A with

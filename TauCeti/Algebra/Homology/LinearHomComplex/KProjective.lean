@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.Algebra.Homology.DerivedCategory.KProjective
 public import TauCeti.Algebra.Homology.LinearHomComplex.Cohomology
+import TauCeti.Algebra.Homology.DerivedCategory.KInjective
 
 /-!
 # The linear Hom complex out of a K-projective complex
@@ -38,10 +38,8 @@ theorem quasiIso_linearHomComplexPostcomp (K : CochainComplex C ℤ) [K.IsKProje
   let := HasDerivedCategory.standard C
   rw [quasiIso_iff]
   intro n
-  have hs : IsIso (Qh.map ((HomotopyCategory.quotient C _).map (s⟦n⟧'))) := by
-    rw [isIso_Qh_map_iff, HomotopyCategory.quotient_map_mem_quasiIso_iff,
-      HomologicalComplex.mem_quasiIso_iff]
-    infer_instance
+  have hs : IsIso (Qh.map ((HomotopyCategory.quotient C _).map (s⟦n⟧'))) :=
+    (isIso_Qh_map_quotient_map_iff_quasiIso _).2 inferInstance
   set σ := (HomotopyCategory.quotient C _).map (s⟦n⟧')
   -- Postcomposition with `σ` is bijective on morphisms from `K` in the homotopy category, as it
   -- becomes postcomposition with an isomorphism in the derived category.

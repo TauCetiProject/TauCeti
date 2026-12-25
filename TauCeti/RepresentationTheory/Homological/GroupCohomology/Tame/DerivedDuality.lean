@@ -25,9 +25,10 @@ projective over `k`,
 Here `A^∨(1)` is the contragredient representation twisted by the character `χ` with `χ F = q` and
 `χ τ = 1`, which exists exactly when `q` is a unit
 (`TauCeti.GraphOfGroups.exists_baumslagSolitarRelator_character_iff`).
-This is the tame part of local Tate duality: if `q` is the order of the residue field of a local
-field, then `Γ` is a dense subgroup of the tame quotient of the Weil group, `F` is a lift of the
-arithmetic Frobenius, and `χ` is the cyclotomic character.
+This is the analogue of local Tate duality for the discrete group `Γ`. If `q` is the order of the
+residue field of a local field, then `Γ` is a dense subgroup of the tame quotient of the Weil group,
+`F` is a lift of the arithmetic Frobenius, and `χ` is the cyclotomic character. The comparison of
+`RΓ(Γ, A)` with the continuous cohomology of the Weil group is not proved here.
 
 Both statements are proved with the tame complex `A → A × A → A`, a bounded complex of finite
 projective modules that computes `RΓ(Γ, A)` (`tameComplexIsoDerivedCochains`). Its dual is computed
@@ -66,7 +67,7 @@ variable {k : Type u} {Γ : Type v} [Ring k] [Monoid Γ] {q : ℕ} {F τ : Γ}
   (h : F * τ = τ ^ q * F) (A : Rep.{w} k Γ)
 
 /-- The tame complex of a representation on a projective module, extended by zero to a complex
-indexed by `ℤ`, is K-projective: it is a bounded complex of projective modules. -/
+indexed by `ℤ`, is K-projective. -/
 instance isKProjective_extend_tameComplex [Module.Projective k A] :
     CochainComplex.IsKProjective ((tameComplex h A).extend embeddingUpNat) :=
   CochainComplex.isKProjective_extend_embeddingUpNat fun _ ↦ isZero_tameComplex_X h A

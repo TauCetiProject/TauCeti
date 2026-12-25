@@ -641,8 +641,7 @@ theorem derivedHomHomologyLinearEquiv_Q_obj_apply (K L : CochainComplex C ℤ) [
       (α ≫ derivedHomHomologyLinearEquiv R _ _ n z) ≫ β⟦n⟧' :=
     (derivedHomHomologyLinearEquiv_naturality_right R _ β n _).trans
       (congrArg (· ≫ _) (derivedHomHomologyLinearEquiv_naturality_left R α _ n z))
-  have hd : H.map (inv d) ≫ H.map d = 𝟙 _ := by
-    rw [← Functor.map_comp, IsIso.inv_hom_id, CategoryTheory.Functor.map_id]
+  have hd : H.map (inv d) ≫ H.map d = 𝟙 _ := IsIso.inv_hom_id_map d H
   have hw : (H.map c).hom z' = (H.map d).hom w :=
     (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom hd) _).symm
   have hiso : (H.map (derivedHomQObjIsoOfIsKProjective R K L).hom).hom z = (H.map m).hom w := by
