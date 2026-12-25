@@ -441,29 +441,6 @@ private theorem exists_analyticAt_cuspFunction_serreIterCoeff (k : ℤ) (j t : �
         TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀, Pi.add_apply] at h₃ h₄ ⊢
       rw [h₃, h₄]
 
-open scoped Derivative in
-private theorem cuspFunction_normalizedIterate_eq_euler {f : ℍ → ℂ}
-    (hf : MDiff f) (t : ℕ) (q : ℂ) (hs : q ∈ Complex.slitPlane) (hq : ‖q‖ < 1) :
-    _root_.UpperHalfPlane.cuspFunction 1 (D^[t] f) q =
-      eulerDeriv^[t] (_root_.UpperHalfPlane.cuspFunction 1 f) q := by
-  induction t generalizing q with
-  | zero => rfl
-  | succ t ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-    have hD : ∀ i, MDiff (D^[i] f) := fun i =>
-      Function.Iterate.rec (fun g : ℍ → ℂ => MDiff g) hf
-        (fun _ => Derivative.normalizedDerivOfComplex_mdifferentiable) i
-    have heq : _root_.UpperHalfPlane.cuspFunction 1 (D^[t] f) =ᶠ[𝓝 q]
-        eulerDeriv^[t] (_root_.UpperHalfPlane.cuspFunction 1 f) := by
-      filter_upwards [Complex.isOpen_slitPlane.mem_nhds hs,
-        Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hq)] with z hz hz'
-      exact ih z hz (mem_ball_zero_iff.mp hz')
-    have hp := TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction (h := 1) one_pos.le
-      (fun _ => hD t _) hs hq
-    simp only [Complex.ofReal_one, one_mul] at hp
-    rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (Complex.slitPlane_ne_zero hs), ← hp]
-    simp only [eulerDeriv_apply, heq.deriv_eq]
-
 private theorem sum_mul_serreIterCoeff_last (k : ℤ) (n : ℕ)
     (b : Fin (n + 1) → ℂ) (τ : ℍ) :
     ∑ j : Fin (n + 1), b j * serreIterCoeff k j.val n τ = b (Fin.last n) := by
@@ -515,8 +492,10 @@ theorem HasCuspCoefficientGerms.exists_monicSerreOperator_eulerExpansion
   · intro f hf
     let v (t : ℕ) := eulerDeriv^[t] (_root_.UpperHalfPlane.cuspFunction 1 f) q
     have hD (t : ℕ) : D^[t] f τ = v t := by
-      simpa only [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀, v, τ] using
-        cuspFunction_normalizedIterate_eq_euler hf t q hs hq
+      simpa only [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀, Complex.ofReal_one,
+        one_pow, one_mul, v, τ] using
+        (TauCeti.UpperHalfPlane.iterate_eulerDeriv_cuspFunction
+        (h := 1) one_pos.le hf t hs hq).symm
     have htop : serreIter k (n + 1) f τ =
         v (n + 1) + ∑ t ∈ Finset.range (n + 1), c (n + 1) t q * v t := by
       rw [serreIter_eq_sum hf, Finset.sum_apply, Finset.sum_range_succ]
