@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Pi
 public import TauCeti.Algebra.Order.BigOperators.Majorization.AddSingle
+import Mathlib.Algebra.GroupWithZero.Action.Pi
 import Mathlib.GroupTheory.Perm.Sign
 import Mathlib.Tactic.Abel
 
@@ -78,6 +80,13 @@ def robinHood (x : ι → M) (i j : ι) (δ : M) : ι → M :=
 theorem robinHood_def (x : ι → M) (i j : ι) (δ : M) :
     robinHood x i j δ = x - Pi.single i δ + Pi.single j δ :=
   (rfl)
+
+/-- A Robin Hood transfer moves along the line through `x` in the direction
+`Pi.single j 1 - Pi.single i 1`. -/
+theorem robinHood_eq_add_smul {R : Type*} [Ring R] (x : ι → R) (i j : ι) (δ : R) :
+    robinHood x i j δ = x + δ • (Pi.single j 1 - Pi.single i 1) := by
+  simp only [robinHood_def, smul_sub, ← Pi.single_smul', smul_eq_mul, mul_one]
+  abel
 
 @[simp]
 theorem robinHood_self (x : ι → M) (i : ι) (δ : M) : robinHood x i i δ = x := by

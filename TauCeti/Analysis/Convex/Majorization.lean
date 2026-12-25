@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
 
 import Mathlib.Algebra.Order.Pi
 import Mathlib.GroupTheory.Perm.Sign
-import TauCeti.Data.Set.Pi
 
 /-!
 # Weak majorization and transfer descent
@@ -225,22 +224,6 @@ theorem _root_.Convex.robinHood_mem {K : Set (ι → ℝ)} (hK : Convex ℝ K) {
     ring
   · rw [robinHood_apply_of_ne x hki hkj, Equiv.swap_apply_of_ne_of_ne hki hkj]
     ring
-
-/-- A Robin Hood transfer moves along the line through `x` in the direction
-`Pi.single j 1 - Pi.single i 1`. -/
-theorem robinHood_eq_add_smul (x : ι → ℝ) (i j : ι) (δ : ℝ) :
-    robinHood x i j δ = x + δ • (Pi.single j 1 - Pi.single i 1) := by
-  simp only [robinHood_def, smul_sub, ← Pi.single_smul', smul_eq_mul, mul_one]
-  abel
-
-/-- For an order-connected `I ⊆ ℝ`, a Robin Hood transfer from a coordinate to one with no larger
-value keeps a tuple with coordinates in `I` inside `Iⁿ`: the two new values lie between the two
-old ones. -/
-theorem robinHood_mem_pi {I : Set ℝ} (hI : I.OrdConnected) {x : ι → ℝ}
-    (hx : x ∈ Set.univ.pi fun _ ↦ I) {i j : ι} {δ : ℝ} (h₀ : 0 ≤ δ) (h₁ : δ ≤ x i - x j) :
-    robinHood x i j δ ∈ Set.univ.pi fun _ ↦ I := by
-  exact (convex_pi fun _ _ ↦ hI.convex).robinHood_mem hx
-    (Set.comp_mem_univ_pi_const hx _) h₀ h₁
 
 end RobinHood
 

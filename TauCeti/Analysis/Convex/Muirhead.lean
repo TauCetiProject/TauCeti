@@ -10,11 +10,10 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Matrix.Permanent
 public import TauCeti.Algebra.Order.BigOperators.Majorization
 
-import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Analysis.Convex.Function.Basic
-import TauCeti.Analysis.Convex.HardyLittlewoodPolya
+import TauCeti.Analysis.Convex.SchurConvex
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
@@ -30,10 +29,7 @@ because `x` is positive.
 
 * For positive `x`, each term is `exp (∑ i, α i * log (x (σ i)))`, the exponential of a linear
   form in `α`, so `α ↦ muirheadSum α x` is convex (`TauCeti.convexOn_muirheadSum`). It is also
-  invariant under permutations of `α`. By Rado's theorem
-  (`TauCeti.mem_convexHull_range_comp_perm_iff_majorizes`) a vector `α ≺ β` lies in the convex
-  hull of the rearrangements of `β`, and a convex function is bounded on that hull by its values
-  at the rearrangements, which all equal `muirheadSum β x`.
+  invariant under permutations of `α`. It is therefore Schur-convex by `ConvexOn.schurConvexOn`.
 * Conversely, the constant vectors `x = (t, ..., t)` give `t ^ ∑ α ≤ t ^ ∑ β` for every `t > 0`,
   so the totals agree. For a set `S` of `k` indices on which `α` has its largest sum of `k`
   coordinates, the vector `x` equal to `t ≥ 1` on `S` and to `1` elsewhere gives
@@ -123,10 +119,9 @@ theorem convexOn_muirheadSum {x : ι → ℝ} (hx : ∀ i, 0 < x i) :
 /-- **Muirhead's inequality.** If `α ≺ β`, then `muirheadSum α x ≤ muirheadSum β x` for every
 vector `x` with positive coordinates. -/
 theorem Majorizes.muirheadSum_le {α β : ι → ℝ} (h : Majorizes α β) {x : ι → ℝ}
-    (hx : ∀ i, 0 < x i) : muirheadSum α x ≤ muirheadSum β x := by
-  obtain ⟨_, ⟨τ, rfl⟩, hle⟩ := (convexOn_muirheadSum hx).exists_ge_of_mem_convexHull
-    (Set.subset_univ _) ((mem_convexHull_range_comp_perm_iff_majorizes α β).2 h)
-  simpa using hle
+    (hx : ∀ i, 0 < x i) : muirheadSum α x ≤ muirheadSum β x :=
+  ((convexOn_muirheadSum hx).schurConvexOn (fun _ _ _ ↦ Set.mem_univ _)
+    fun α _ τ ↦ muirheadSum_comp_perm_left α x τ).apply_le (Set.mem_univ _) (Set.mem_univ _) h
 
 /-- If the Muirhead sums of `α` and `β` compare at every positive vector, then the totals of
 `α` and `β` agree. -/
