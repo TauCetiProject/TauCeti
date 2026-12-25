@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Monster.Griess.Even
 public import TauCeti.InformationTheory.Coding.Binary.CodeLoop.DiagonalExtension.Representation
+public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Commutant
@@ -457,21 +458,18 @@ variable (θ) in
 /-- **The invariant form of the Griess algebra**: the orthogonal sum of the form of the even part
 `300_x ⊕ 98280_x` and of the form of `98304_x`. -/
 def griessForm : LinearMap.BilinForm ℚ (Griess θ) :=
-  (griessEvenForm θ).compl₁₂ (LinearMap.fst ℚ _ _) (LinearMap.fst ℚ _ _) +
-    griessOddForm.compl₁₂ (LinearMap.snd ℚ _ _) (LinearMap.snd ℚ _ _)
+  (griessEvenForm θ).prod griessOddForm
 
 /-- The invariant form of the Griess algebra: the form of `(a, F)` and `(b, G)` is
 `(a, b) + (F, G)`. -/
 theorem griessForm_apply (x y : Griess θ) :
-    griessForm θ x y = griessEvenForm θ x.1 y.1 + griessOddForm x.2 y.2 := by
-  simp [griessForm]
+    griessForm θ x y = griessEvenForm θ x.1 y.1 + griessOddForm x.2 y.2 :=
+  LinearMap.BilinForm.prod_apply _ _ _ _
 
 variable (θ) in
 /-- The invariant form of the Griess algebra is symmetric. -/
 theorem isSymm_griessForm : (griessForm θ).IsSymm :=
-  ⟨fun x y ↦ by
-    rw [griessForm_apply, griessForm_apply, (isSymm_griessEvenForm θ).eq,
-      isSymm_griessOddForm.eq]⟩
+  LinearMap.BilinForm.isSymm_prod_iff.mpr ⟨isSymm_griessEvenForm θ, isSymm_griessOddForm⟩
 
 /-- **The form of the Griess algebra is invariant**: `(x * y, z) = (x, y * z)`, so that the
 multiplication by a vector is a self-adjoint operator. -/
