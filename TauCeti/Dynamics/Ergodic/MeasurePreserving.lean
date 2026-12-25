@@ -32,8 +32,11 @@ import Mathlib.Order.SuccPred.IntervalSucc
   trimmed to a target sub-σ-algebra and its pullback on the source.
 * `MeasureTheory.MeasurePreserving.sigmaFinite_of_le_comap` — a σ-finite source measure on a
   σ-algebra pulled back from the target makes the target of a measure-preserving map σ-finite.
-* `MeasureTheory.MeasurePreserving.sigmaFinite_trim_comap_iff` — the target measure is σ-finite on
-  a sub-σ-algebra if and only if the source measure is σ-finite on its pullback.
+* `MeasureTheory.MeasurePreserving.sigmaFinite_trim_comap_iff_sigmaFinite_trim` — the target
+  measure is σ-finite on a sub-σ-algebra if and only if the source measure is σ-finite on its
+  pullback.
+* `MeasureTheory.MeasurePreserving.ae_comp_iff` — a null-measurable property holds almost
+  everywhere on the target if and only if its pullback holds almost everywhere on the source.
 * `MeasureTheory.MeasurePreserving.preimage_ae_eq_preimage_iff` — a measure-preserving map
   identifies almost-everywhere equality of null-measurable sets with that of their preimages.
 * `MeasureTheory.MeasurePreserving.comp_ae_eq_comp_iff` — a measure-preserving measurable
@@ -116,13 +119,21 @@ theorem sigmaFinite_of_le_comap [SigmaFinite μ] (hf : MeasurePreserving f μ ν
 
 /-- **σ-finiteness on a sub-σ-algebra transfers along a measure-preserving map.** The source
 measure is σ-finite on the pullback of `m` if and only if the target measure is σ-finite on `m`. -/
-theorem sigmaFinite_trim_comap_iff (hg : MeasurePreserving g μ ν) (hm : m ≤ mβ) :
+theorem sigmaFinite_trim_comap_iff_sigmaFinite_trim (hg : MeasurePreserving g μ ν) (hm : m ≤ mβ) :
     SigmaFinite (μ.trim ((MeasurableSpace.comap_mono hm).trans hg.measurable.comap_le)) ↔
       SigmaFinite (ν.trim hm) := by
   have htrim := hg.trim_comap hm
   let : MeasurableSpace α := m.comap g
   let : MeasurableSpace β := m
   exact ⟨fun _ ↦ htrim.sigmaFinite_of_le_comap le_rfl, fun _ ↦ htrim.sigmaFinite⟩
+
+/-- A null-measurable property holds almost everywhere on the target of a measure-preserving map if
+and only if its pullback holds almost everywhere on the source. -/
+theorem ae_comp_iff (hf : MeasurePreserving f μ ν) {p : β → Prop}
+    (hp : NullMeasurableSet {y | p y} ν) : (∀ᵐ x ∂μ, p (f x)) ↔ ∀ᵐ y ∂ν, p y := by
+  have h := hf.measure_preimage hp.compl
+  rw [Set.compl_ofPred, Set.preimage_ofPred_eq] at h
+  rw [ae_iff, ae_iff, h]
 
 /-- A measure-preserving map identifies almost-everywhere equality of null-measurable sets with that
 of their preimages. -/

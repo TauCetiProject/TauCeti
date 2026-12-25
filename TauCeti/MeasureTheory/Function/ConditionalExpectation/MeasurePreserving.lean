@@ -24,8 +24,9 @@ The results hold for Banach-valued observables, including finite vectors and mat
 arbitrary measures. Nonintegrable observables, and conditioning σ-algebras on which the measure is
 not σ-finite, are covered using Mathlib's convention that the conditional expectation is then zero:
 σ-finiteness on the conditioning σ-algebra holds for one of the two measures if and only if it holds
-for the other (`MeasureTheory.MeasurePreserving.sigmaFinite_trim_comap_iff`). So a formula for a
-conditional expectation holds on the target if and only if its pullback holds on the source
+for the other (`MeasureTheory.MeasurePreserving.sigmaFinite_trim_comap_iff_sigmaFinite_trim`). So a
+formula for a conditional expectation holds on the target if and only if its pullback holds on the
+source
 (`MeasureTheory.MeasurePreserving.condExp_comap_ae_eq_comp_iff`).
 
 The same holds for relative conditional expectations, which need neither integrability nor
@@ -100,9 +101,9 @@ theorem condExp_comap (hg : MeasurePreserving g μ ν) (hm : m ≤ mβ) {f : β 
   by_cases hν : SigmaFinite (ν.trim hm)
   swap
   · rw [condExp_of_not_sigmaFinite hm hν,
-      condExp_of_not_sigmaFinite hmg (mt (hg.sigmaFinite_trim_comap_iff hm).1 hν)]
+      condExp_of_not_sigmaFinite hmg (mt (hg.sigmaFinite_trim_comap_iff_sigmaFinite_trim hm).1 hν)]
     exact Filter.EventuallyEq.rfl
-  have : SigmaFinite (μ.trim hmg) := (hg.sigmaFinite_trim_comap_iff hm).2 hν
+  have : SigmaFinite (μ.trim hmg) := (hg.sigmaFinite_trim_comap_iff_sigmaFinite_trim hm).2 hν
   by_cases hfi : Integrable f ν
   · have hcomp : Integrable (f ∘ g) μ := hg.integrable_comp_of_integrable hfi
     have hce : Integrable ((ν[f | m]) ∘ g) μ :=
@@ -125,14 +126,10 @@ theorem condExp_comap_ae_eq_comp_iff (hg : MeasurePreserving g μ ν) (hm : m �
     (hf : AEStronglyMeasurable f ν) (hh : AEStronglyMeasurable h ν) :
     μ[f ∘ g | m.comap g] =ᵐ[μ] h ∘ g ↔ ν[f | m] =ᵐ[ν] h := by
   have hpull := hg.condExp_comap hm hf
-  refine ⟨fun H ↦ ?_, fun H ↦ hpull.trans (hg.quasiMeasurePreserving.ae_eq_comp H)⟩
   have hnull := (integrable_condExp (μ := ν) (m := m) (f := f)).aestronglyMeasurable
     |>.nullMeasurableSet_eq_fun hh
-  have hpre : g ⁻¹' {x | (ν[f | m]) x = h x} =ᵐ[μ] g ⁻¹' Set.univ := by
-    filter_upwards [hpull.symm.trans H] with x hx
-    simpa using hx
-  filter_upwards [(hg.preimage_ae_eq_preimage_iff hnull .univ).1 hpre] with x hx
-  simpa using hx.2 (Set.mem_univ x)
+  exact ⟨fun H ↦ (hg.ae_comp_iff hnull).1 (hpull.symm.trans H), fun H ↦
+    hpull.trans (hg.quasiMeasurePreserving.ae_eq_comp H)⟩
 
 end MeasureTheory.MeasurePreserving
 

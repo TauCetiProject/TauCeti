@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.GromovWasserstein.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.GraphPlan.Basic
+import TauCeti.Dynamics.Ergodic.MeasurePreserving
 
 /-!
 # Weak isomorphism of measured kernels
@@ -157,12 +158,8 @@ private theorem areWeaklyIsomorphicKernels_of_common_parametrization_of_nullMeas
       (fun q ↦ ωY (g q.1, g q.2))) : AreWeaklyIsomorphicKernels μ ωX ν ωY := by
   have hfg : MeasurePreserving (fun w ↦ (f w, g w)) γ (γ.map fun w ↦ (f w, g w)) :=
     ⟨hf.measurable.prodMk hg.measurable, rfl⟩
-  refine areWeaklyIsomorphicKernels_of_isCoupling
-    (isCoupling_map_prodMk_of_measurePreserving hf hg) ?_
-  have hpre := (hfg.prod hfg).measure_preimage hmeas.compl
-  simp only [Set.compl_ofPred] at hpre
-  rw [Filter.EventuallyEq, ae_iff, ← hpre]
-  exact ae_iff.mp heq
+  exact areWeaklyIsomorphicKernels_of_isCoupling
+    (isCoupling_map_prodMk_of_measurePreserving hf hg) (((hfg.prod hfg).ae_comp_iff hmeas).1 heq)
 
 /-- Exact couplings that admit a gluing give a common sigma-finite parametrization of the
 outer kernels. No structure or measurability is required of any kernel or its target. -/
