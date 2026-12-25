@@ -20,6 +20,13 @@ are closed under colimits of every shape. Combined with the closure of kernels a
 colimits of morphisms (`CategoryTheory.ObjectProperty.prop_kernel_colimMap`), this says that a
 colimit of isomorphisms is an isomorphism when colimits are exact.
 
+A property closed under colimits, or limits, of one connected shape is closed under isomorphisms,
+since an object is the colimit and the limit of the constant diagram with that value. This applies
+to coproducts and products indexed by a type with one element.
+
+The intersection of two properties closed under colimits, or limits, of a shape is again closed
+under them.
+
 Closure under finite and filtered colimits suffices for closure under all colimits
 of the given size, by expressing coproducts as filtered colimits of finite sums.
 
@@ -46,6 +53,36 @@ instance {C : Type*} [Category* C] [HasZeroMorphisms C] {J : Type*} [Category* J
 universe w
 
 variable {C : Type*} [Category* C]
+
+/-- A property closed under colimits of a connected shape is closed under isomorphisms. -/
+lemma isClosedUnderIsomorphisms_of_isClosedUnderColimitsOfShape (P : ObjectProperty C) (J : Type*)
+    [Category* J] [IsConnected J] [P.IsClosedUnderColimitsOfShape J] :
+    P.IsClosedUnderIsomorphisms where
+  of_iso {X _} e hX :=
+    P.prop_of_isColimit ((isColimitConstCocone J X).extendIso e.hom) fun _ ↦ hX
+
+/-- A property closed under limits of a connected shape is closed under isomorphisms. -/
+lemma isClosedUnderIsomorphisms_of_isClosedUnderLimitsOfShape (P : ObjectProperty C) (J : Type*)
+    [Category* J] [IsConnected J] [P.IsClosedUnderLimitsOfShape J] :
+    P.IsClosedUnderIsomorphisms where
+  of_iso {X _} e hX :=
+    P.prop_of_isLimit ((isLimitConstCone J X).extendIso e.inv) fun _ ↦ hX
+
+/-- The intersection of two properties closed under colimits of a shape is closed under them. -/
+instance isClosedUnderColimitsOfShape_inf (P Q : ObjectProperty C) (J : Type*) [Category* J]
+    [P.IsClosedUnderColimitsOfShape J] [Q.IsClosedUnderColimitsOfShape J] :
+    (P ⊓ Q).IsClosedUnderColimitsOfShape J where
+  colimitsOfShape_le := fun _ ⟨h⟩ ↦
+    ⟨P.prop_of_isColimit h.isColimit fun j ↦ (h.prop_diag_obj j).1,
+      Q.prop_of_isColimit h.isColimit fun j ↦ (h.prop_diag_obj j).2⟩
+
+/-- The intersection of two properties closed under limits of a shape is closed under them. -/
+instance isClosedUnderLimitsOfShape_inf (P Q : ObjectProperty C) (J : Type*) [Category* J]
+    [P.IsClosedUnderLimitsOfShape J] [Q.IsClosedUnderLimitsOfShape J] :
+    (P ⊓ Q).IsClosedUnderLimitsOfShape J where
+  limitsOfShape_le := fun _ ⟨h⟩ ↦
+    ⟨P.prop_of_isLimit h.isLimit fun j ↦ (h.prop_diag_obj j).1,
+      Q.prop_of_isLimit h.isLimit fun j ↦ (h.prop_diag_obj j).2⟩
 
 /-- A full subcategory whose inclusion preserves finite colimits and whose objects are closed
 under filtered colimits is closed under all small colimits, provided these exist in the ambient

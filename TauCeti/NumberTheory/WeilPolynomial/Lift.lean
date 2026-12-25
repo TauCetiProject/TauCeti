@@ -81,17 +81,6 @@ theorem weilLift_eq_aeval_homogenize (q : R) (g : ℕ) (h : R[X]) :
 theorem weilLift_zero (q : R) (g : ℕ) : weilLift q g 0 = 0 := by
   simp [weilLift_eq_aeval_homogenize]
 
-/-- For `q = 0` and `deg h ≤ g`, the Weil lift is `X ^ g * h`. -/
-theorem weilLift_zero_left {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) :
-    weilLift 0 g h = X ^ g * h := by
-  rw [weilLift_def]
-  conv_rhs => rw [h.as_sum_range_C_mul_X_pow' (Nat.lt_succ_of_le hg), mul_sum]
-  refine sum_congr rfl fun i hi ↦ ?_
-  have hi : i ≤ g := Nat.lt_succ_iff.1 (mem_range.1 hi)
-  rw [map_zero, add_zero, ← pow_mul, mul_assoc, ← pow_add, show 2 * i + (g - i) = g + i by omega,
-    pow_add]
-  ring
-
 /-- The Weil lift is additive. -/
 @[simp]
 theorem weilLift_add (q : R) (g : ℕ) (h₁ h₂ : R[X]) :
@@ -160,6 +149,11 @@ theorem eval_weilLift {q : R} {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) {x y
     (hxy : x * y = q) : (weilLift q g h).eval x = x ^ g * h.eval (x + y) := by
   rw [← coe_aeval_eq_eval x, ← coe_aeval_eq_eval (x + y)]
   exact aeval_weilLift hg (by rw [hxy, Algebra.algebraMap_self, RingHom.id_apply])
+
+/-- For `q = 0` and `deg h ≤ g`, the Weil lift is `X ^ g * h`. -/
+theorem weilLift_zero_left {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) :
+    weilLift 0 g h = X ^ g * h := by
+  simpa using aeval_weilLift (q := (0 : R)) hg (x := (X : R[X])) (y := 0) (by simp)
 
 /-- **The constant term of the Weil lift** is `q ^ g` times the coefficient of `X ^ g` in `h`. -/
 @[simp]

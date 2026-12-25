@@ -66,6 +66,9 @@ exactness of closed `1`-forms on simply connected manifolds and the period homom
 * `TauCeti.PrimitiveSpace.value_sub_value_eq_of_isPreconnected`: over a preconnected set of
   parameters mapped into the domain of a primitive, the value of such a map changes as the
   primitive does.
+* `TauCeti.PrimitiveSpace.continuous_graph_of_isPrimitiveOn_mpullback`: a local diffeomorphism
+  `p : X → M` on which the pulled-back form has a global primitive `h` maps continuously to the
+  space of local primitives by `x ↦ (p x, h x)`.
 
 ## References
 
@@ -415,6 +418,23 @@ theorem continuousAt_of_eventually_value_eq [IsManifold I 1 M] {X : Type*} [Topo
   refine hc.congr ?_
   filter_upwards [hval] with s hs
   exact ext rfl hs.symm
+
+/-- **A global primitive upstairs maps into the space of local primitives.** If `p : X → M` is a
+`C^n` local diffeomorphism (`n ≠ 0`) and `h` is a primitive of the pullback `p^* φ` on all of `X`,
+then `x ↦ (p x, h x)` is a continuous map into `PrimitiveSpace φ`: near each point it runs along
+the graph of the primitive of `φ` obtained from `h` through a local inverse of `p`. -/
+theorem continuous_graph_of_isPrimitiveOn_mpullback [IsManifold I 1 M] {E' H' X : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    [TopologicalSpace X] [ChartedSpace H' X] {n : WithTop ℕ∞} {p : X → M} {h : X → F}
+    (hp : IsLocalDiffeomorph I' I n p) (hn : n ≠ 0)
+    (hh : IsPrimitiveOn (mpullback I' I p φ) h univ) :
+    Continuous fun x ↦ graph φ (fun _ ↦ h x) (p x) := by
+  refine continuous_iff_continuousAt.2 fun x ↦ ?_
+  have hx := hp x
+  refine continuousAt_of_eventually_value_eq (by simpa using hx.contMDiffAt.continuousAt)
+    (hx.isPrimitiveOn_comp_localInverse hn hh) (by simp [hx.localInverse_mem_source]) ?_
+  filter_upwards [hx.localInverse.open_target.mem_nhds hx.localInverse_mem_target] with y hy
+  simp [hx.localInverse_left_inv hy]
 
 variable (φ) in
 /-- Translation of the value by `c`, as a map of `PrimitiveSpace φ` over `M`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 
 /-!
@@ -97,14 +98,10 @@ theorem exists_hom_of_dense_iUnion_range_of_isSeparated {ι : Type*} (U : ι →
       IsOpenImmersion.lift (U b).ι (x j) (by simpa using hxU b j) ≫ ψ b) :
     ∃ φ : X ⟶ Y, (∀ a, (U a).ι ≫ φ = ψ a) ∧ φ ≫ s = t := by
   let 𝒰 := X.openCoverOfIsOpenCover U hU
-  have compat (a b : ι) :
-      pullback.fst (U a).ι (U b).ι ≫ ψ a = pullback.snd (U a).ι (U b).ι ≫ ψ b := by
-    have hp := isPullback_opens_inf (U a) (U b)
-    rw [← cancel_epi hp.isoPullback.hom, hp.isoPullback_hom_fst_assoc,
-      hp.isoPullback_hom_snd_assoc]
-    refine homOfLE_comp_eq_of_dense_iUnion_range_of_isSeparated s x ?_ (fun z _ ↦ hd z)
+  have compat := Scheme.openCoverOfIsOpenCover_fst_comp_eq_snd_comp (.mk hU) ψ fun a b ↦
+    homOfLE_comp_eq_of_dense_iUnion_range_of_isSeparated s x
+      (by rw [hψ a, hψ b, Scheme.homOfLE_ι_assoc, Scheme.homOfLE_ι_assoc]) (fun z _ ↦ hd z)
       (hxU a) (hxU b) (hψx a b)
-    rw [hψ a, hψ b, Scheme.homOfLE_ι_assoc, Scheme.homOfLE_ι_assoc]
   refine ⟨𝒰.glueMorphisms ψ compat, 𝒰.ι_glueMorphisms ψ compat, 𝒰.hom_ext _ _ fun a ↦ ?_⟩
   rw [← Category.assoc, 𝒰.ι_glueMorphisms ψ compat a]
   exact hψ a

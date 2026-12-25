@@ -133,41 +133,15 @@ stacks in setoids it induces has the representable property `Q.presheaf`. -/
 theorem representableProperty_presheaf_ofSheafMap_iff [Q.IsStableUnderBaseChange]
     {F G : Sheaf Scheme.fppfTopology.{u} (Type u)} (g : F ⟶ G) :
     RepresentableProperty Q.presheaf (ofSheafMap g) ↔ Q.presheaf g.hom := by
-  have lift_isEquivalence {T : Scheme.{u}} {P : Sheaf Scheme.fppfTopology.{u} (Type u)}
-      {p : P ⟶ Scheme.fppfTopology.yoneda.obj T} {q : P ⟶ F}
-      {s : Scheme.fppfTopology.yoneda.obj T ⟶ G} (h : IsPullback p q s g)
-      (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
-      ((twoFiberProduct.lift.{u + 1, u} _ _ _ _
-        (ofSheafMapCompIsoOfEq h.w)).app S).toFunctor.IsEquivalence :=
-    (isPullback_iff_isEquivalence_lift_ofSheafMap_app (ofSheafMapCompIsoOfEq h.w)).1 h S.as.unop
-  constructor
-  · intro h
-    refine MorphismProperty.relative.of_exists fun T s ↦ ?_
-    let s' : Scheme.fppfTopology.yoneda.obj T ⟶ G := ⟨s⟩
-    -- The pullback sheaf `h_T ×_G F` presents the 2-fibre product.
-    have hp := IsPullback.of_hasPullback s' g
-    have hQ : Q.presheaf (pullback.fst s' g).hom :=
-      ((representableProperty_iff _ _).1 h).2 (ofSheafMap s') (twoFiberProduct.lift.{u + 1, u}
-        _ _ _ _ (ofSheafMapCompIsoOfEq hp.w)) _ (lift_isEquivalence hp)
-          (Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
-            (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _))
-    have h₁ := hQ.rep.isPullback (𝟙 (yoneda.obj T))
-    have h₂ : IsPullback (pullback.snd s' g).hom (pullback.fst s' g).hom g.hom s :=
-      (hp.map (sheafToPresheaf Scheme.fppfTopology (Type u))).flip
-    refine ⟨_, hQ.rep.fst (𝟙 (yoneda.obj T)) ≫ (pullback.snd s' g).hom,
-      hQ.rep.snd (𝟙 (yoneda.obj T)), ?_, hQ.property_snd _⟩
-    simpa using h₁.paste_horiz h₂
-  · intro h
-    refine (representableProperty_presheaf_iff _).2 fun T y ↦ ?_
-    obtain ⟨s, rfl⟩ := exists_ofSheafMap_eq y
-    have hp : IsPullback (Scheme.fppfTopology.yoneda.map (h.rep.snd s.hom))
-        (⟨h.rep.fst s.hom⟩ : Scheme.fppfTopology.yoneda.obj (h.rep.pullback s.hom) ⟶ F) s g :=
-      IsPullback.of_map (sheafToPresheaf Scheme.fppfTopology (Type u))
-        (Sheaf.hom_ext (h.rep.isPullback s.hom).w.symm) (h.rep.isPullback s.hom).flip
-    exact ⟨_, h.rep.snd s.hom, twoFiberProduct.lift.{u + 1, u} _ _ _ _
-      (ofSheafMapCompIsoOfEq hp.w), lift_isEquivalence hp,
-      Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
-        (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _), h.property_snd _⟩
+  rw [representableProperty_ofSheafMap_iff]
+  refine ⟨fun h ↦ MorphismProperty.relative.of_exists fun T t ↦ ?_, fun h T t ↦ ⟨?_, ?_⟩⟩
+  · have hQ := (h t).2
+    exact ⟨_, hQ.rep.fst (𝟙 (yoneda.obj T)) ≫ pullback.fst g.hom t, hQ.rep.snd (𝟙 (yoneda.obj T)),
+      by simpa using (hQ.rep.isPullback (𝟙 (yoneda.obj T))).paste_horiz (.of_hasPullback g.hom t),
+      hQ.property_snd _⟩
+  · exact (Spaces.IsAlgebraicSpace.yoneda_obj _).of_iso (h.rep.isPullback t).isoPullback
+  · exact (MorphismProperty.relative_isStableUnderBaseChange _).of_isPullback
+      (IsPullback.of_hasPullback g.hom t) h
 
 /-- Let `Q` be a property of morphisms of schemes stable under base change. A morphism of schemes
 satisfies `Q` exactly when the morphism of represented stacks it induces has the representable

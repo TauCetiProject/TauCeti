@@ -470,22 +470,12 @@ theorem exists_isReducedActionPath_norm_curveVelocity_eq
       ∀ s : ℝ, ‖curveVelocity I α s‖ = (edist p q).toReal / b := by
   obtain ⟨α, hα0, hαb, hα, hn⟩ :=
     exists_contMDiff_norm_curveVelocity_eq_edist_toReal_div (I := I) (a := 0) hb hpq
-  have ht : ContMDiff 𝓘(ℝ) 𝓘(ℝ) 0 (fun s : ℝ ↦ T - s ^ 2) :=
-    contMDiff_const.sub (contMDiff_id.pow 2)
-  have htime := Real.mapsTo_sub_sq_Icc (T := T) hb.le
-  have hkin := continuousOn_regularizedReducedEnergy hg (htime.mono_right hslab)
-    (fun s _ ↦ (hα.of_le one_le_two).contMDiffAt (x := s))
-  have hpot : ContinuousOn (fun s ↦ (g (T - s ^ 2)).scalarCurvature (α s)) (Icc 0 b) :=
-    (continuousOn_scalarCurvature_Icc g (hg.mono hslab)).comp
-      (ht.continuous.continuousOn.prodMk hα.continuous.continuousOn)
-      (fun _ hs ↦ ⟨htime hs, mem_univ _⟩)
   refine ⟨α, ⟨hb.le, hα0, hαb, hα.continuous.continuousOn,
     (hα.of_le (by norm_num)).contMDiffOn, ?_⟩, by simpa only [sub_zero] using hn⟩
-  apply ContinuousOn.intervalIntegrable
-  rw [uIcc_of_le hb.le]
-  rw [funext (regularizedReducedActionDensity_eq_regularizedReducedEnergy_div_two_add g T α)]
-  exact (hkin.div_const 2).add
-    (((continuous_const.mul (continuous_id.pow 2)).continuousOn).mul hpot)
+  exact (continuousOn_regularizedReducedActionDensity
+    (hg.mono hslab).isContinuousMetricFamilyOn (Real.mapsTo_sub_sq_Icc (T := T) hb.le)
+    (fun s _ ↦ (hα.of_le one_le_two).contMDiffAt (x := s))
+    (continuousOn_scalarCurvature_Icc g (hg.mono hslab))).intervalIntegrable_of_Icc hb.le
 
 /-- For endpoints at finite reference distance `d`, scalar curvature at most `K` and kinetic
 metric at most `A` times the reference metric on the backward slab give the upper bound
