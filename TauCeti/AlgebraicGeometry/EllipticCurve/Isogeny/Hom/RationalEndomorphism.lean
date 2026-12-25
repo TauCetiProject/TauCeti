@@ -127,13 +127,8 @@ theorem differentialScalar_eq_intEndRingEquiv_symm (E : WeierstrassCurve ℚ) [E
     f.differentialScalar = (((E.intEndRingEquiv).symm f : ℤ) : ℚ) := by
   have h : (((E.intEndRingEquiv).symm f : ℤ) : Hom E.toAffine E.toAffine) = f := by
     simpa using (E.intEndRingEquiv).apply_symm_apply f
-  have h' := congrArg (fun g : Hom E.toAffine E.toAffine ↦ g.differentialScalar) h
-  have hcast : TauCeti.Isogeny.Hom.differentialScalar
-        ((E.intEndRingEquiv.symm f : ℤ) : Hom E.toAffine E.toAffine) =
-      ((E.intEndRingEquiv.symm f : ℤ) : ℚ) := by
-    rw [← endDifferentialRingHom_apply]
-    exact map_intCast (endDifferentialRingHom E) ((E.intEndRingEquiv.symm f : ℤ))
-  exact h'.symm.trans hcast
+  exact (WeierstrassCurve.Affine.differentialScalar_eq_intCast_iff E.toAffine f
+    ((E.intEndRingEquiv).symm f : ℤ)).mpr h.symm
 
 end WeierstrassCurve
 
@@ -150,10 +145,8 @@ variable (W : WeierstrassCurve.Affine ℚ) [W.IsElliptic]
 example : (0 : Hom W W).differentialScalar = 0 := by simp
 
 example : (1 : Hom W W).differentialScalar = 1 := by
-  rw [Hom.one_def]
-  symm
-  refine Hom.differentialScalar_eq_of_pullbackDifferential_eq_smul (c := 1) ?_
-  rw [Hom.pullbackDifferential_id, LinearMap.id_apply, one_smul]
+  rw [← WeierstrassCurve.endDifferentialRingHom_apply]
+  simp
 
 example : ((-2 : ℤ) : Hom W W).differentialScalar = -2 := by
   rw [W.differentialScalar_intCast]

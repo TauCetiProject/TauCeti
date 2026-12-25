@@ -248,15 +248,6 @@ theorem endDifferentialRingHom_comp (f g : Hom W.toAffine W.toAffine) :
       endDifferentialRingHom W f * endDifferentialRingHom W g := by
   rw [← Hom.mul_def, map_mul]
 
-/-- Pullback of the invariant differential along an endomorphism is multiplication by its
-scalar under `endDifferentialRingHom`. -/
-theorem pullbackDifferential_invariantDifferential_eq_endDifferentialRingHom_smul
-    (f : Hom W.toAffine W.toAffine) :
-    f.pullbackDifferential (invariantDifferential W.toAffine) =
-      endDifferentialRingHom W f • invariantDifferential W.toAffine := by
-  rw [endDifferentialRingHom_apply]
-  exact Hom.pullbackDifferential_eq_smul_differentialScalar f
-
 /-- In characteristic zero an endomorphism is determined by its differential scalar. -/
 theorem endDifferentialRingHom_injective [CharZero F] :
     Function.Injective (endDifferentialRingHom W) :=
