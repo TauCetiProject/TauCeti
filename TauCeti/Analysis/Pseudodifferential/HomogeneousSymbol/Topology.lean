@@ -666,12 +666,12 @@ theorem continuous_frequencyDeriv (w : CoordinateSpace n) :
   exact continuous_finsetSum _ fun j _ ↦ (continuous_const_smul _).comp' (h j)
 
 /-- **Images under coefficient maps are continuous.** The image `a ↦ a.map Φ` of homogeneous symbols
-under a continuous real-linear map `Φ` of the coefficient spaces is continuous: at frequencies of
-norm at least `2` it is the image under `Φ` of the cut-off term. -/
+under a continuous real-linear map `Φ` of the coefficient spaces is continuous. -/
 @[fun_prop]
 theorem continuous_map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
     [NormedAddCommGroup W'] [NormedSpace ℂ W'] (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) :
     Continuous fun a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m ↦ a.map Φ :=
+  -- At frequencies of norm at least `2`, `a.map Φ` is the image under `Φ` of the cut-off term.
   continuous_of_coefficient_eq
     ((Symbol.continuous_map Φ).comp (continuous_cutoffSymbol V W m default))
     fun a _ _ hξ ↦ by simp [coefficient_cutoffSymbol_of_two_le_norm _ _ hξ.le]

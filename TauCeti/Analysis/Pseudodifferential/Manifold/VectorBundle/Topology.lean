@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothin
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Section.ParsevalFrame
 
 /-!
 # Continuous quantization between vector bundles by properly supported operators
@@ -579,8 +580,8 @@ theorem continuous_of_isFormalAdjoint (hμ : HasSmoothPositiveDensity (Coordinat
       ((continuous_comp_comp_toSpanSingleton_of_apply_eq (s i) (complexInnerSection_apply σ) hσ
         fun x hx ↦ LinearMap.ext fun w ↦ by
           simp [Module.Dual.extendRCLike_apply, σ.eq_zero_of_notMem_tsupport hx]).comp hP)
-      fun y u w _ _ ↦ integral_inner_complexInnerSection_comp_comp_toSpanSingleton_eq hE hF (hPQ y)
-        (hs i) hσ u w
+      fun y u w _ _ ↦
+        (hPQ y).integral_inner_complexInnerSection_comp_comp_toSpanSingleton_eq hE hF (hs i) hσ u w
   refine ⟨_, continuous_finsetSum Finset.univ fun i _ ↦
     (classicalPseudodifferentialOperators.continuous_mulLeft_comp (a i)).comp (hQ i),
     fun y f hf x hx ↦ ?_⟩
@@ -600,33 +601,6 @@ theorem continuous_iff_of_isFormalAdjoint (hμ : HasSmoothPositiveDensity (Coord
 end Family
 
 section Equiv
-
-omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] in
-/-- Formal adjoints of classical pseudodifferential operators of order `m` between bundles add. -/
-private theorem isFormalAdjoint_add [OpensMeasurableSpace M]
-    {P P' : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
-      (F := F) m}
-    {Q Q' : sectionClassicalPseudodifferentialOperators (n := n) (V := W) (E := F) (W := V)
-      (F := E) m}
-    (h : (P.val.restrictScalars ℝ).IsFormalAdjoint (Q.val.restrictScalars ℝ) μ)
-    (h' : (P'.val.restrictScalars ℝ).IsFormalAdjoint (Q'.val.restrictScalars ℝ) μ) :
-    ((P + P').val.restrictScalars ℝ).IsFormalAdjoint ((Q + Q').val.restrictScalars ℝ) μ := by
-  have : IsContinuousRiemannianBundle V E :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-      (n := ∞)
-  have : IsContinuousRiemannianBundle W F :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-      (n := ∞)
-  refine isFormalAdjoint_of_forall_isCompact_integral_inner_eq
-    (mem_sectionClassicalPseudodifferentialOperators_iff.1 (P + P').property).1
-    (mem_sectionClassicalPseudodifferentialOperators_iff.1 (Q + Q').property).1 fun u v hu hv ↦ ?_
-  simp only [Submodule.coe_add, LinearMap.add_apply, ContMDiffSection.coe_add, Pi.add_apply,
-    inner_add_left, inner_add_right]
-  rw [integral_add (ContMDiffSection.integrable_inner (.inr hv))
-      (ContMDiffSection.integrable_inner (.inr hv)),
-    integral_add (ContMDiffSection.integrable_inner (.inl hu))
-      (ContMDiffSection.integrable_inner (.inl hu))]
-  exact congrArg₂ (· + ·) (h.integral_inner_eq (.inl hu)) (h'.integral_inner_eq (.inl hu))
 
 variable [BorelSpace M] [SigmaCompactSpace M] [NeZero n]
 
@@ -679,9 +653,20 @@ def formalAdjointCLE :
           m where
   toFun P := (exists_isFormalAdjoint hμ hE hF P).choose
   invFun Q := (exists_isFormalAdjoint hμ hF hE Q).choose
-  map_add' P P' := eq_of_isFormalAdjoint hμ (exists_isFormalAdjoint hμ hE hF (P + P')).choose_spec
-    (isFormalAdjoint_add (exists_isFormalAdjoint hμ hE hF P).choose_spec
-      (exists_isFormalAdjoint hμ hE hF P').choose_spec)
+  map_add' P P' := by
+    have : IsContinuousRiemannianBundle V E :=
+      IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
+        (n := ∞)
+    have : IsContinuousRiemannianBundle W F :=
+      IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
+        (n := ∞)
+    exact eq_of_isFormalAdjoint hμ (exists_isFormalAdjoint hμ hE hF (P + P')).choose_spec
+      ((exists_isFormalAdjoint hμ hE hF P).choose_spec.add_of_isSectionProperlySupported
+        (exists_isFormalAdjoint hμ hE hF P').choose_spec
+        (mem_sectionClassicalPseudodifferentialOperators_iff.1 P.property).1
+        (mem_sectionClassicalPseudodifferentialOperators_iff.1 P'.property).1
+        (mem_sectionClassicalPseudodifferentialOperators_iff.1 (Subtype.property _)).1
+        (mem_sectionClassicalPseudodifferentialOperators_iff.1 (Subtype.property _)).1)
   map_smul' c P := eq_of_isFormalAdjoint hμ (exists_isFormalAdjoint hμ hE hF (c • P)).choose_spec
     ((exists_isFormalAdjoint hμ hE hF P).choose_spec.complex_smul hF c)
   left_inv P := eq_of_isFormalAdjoint hμ (exists_isFormalAdjoint hμ hF hE _).choose_spec

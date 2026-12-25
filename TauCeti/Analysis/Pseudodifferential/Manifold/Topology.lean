@@ -351,9 +351,7 @@ theorem continuous_chartHomogeneousSymbol_classicalPrincipalSymbol
 /-- **Formal adjoints depend continuously on the operator.** Let `μ` be a measure on `M` with a
 smooth positive density, and let `Q y` be a formal adjoint of `P y` for `μ`, for two families of
 classical pseudodifferential operators of order `m`. If `y ↦ P y` is continuous, then so is
-`y ↦ Q y`: the symbol of every chart compression of `Q y`, with its homogeneous terms and its
-remainders after any number of terms, is the weighted adjoint of the symbol of a chart compression
-of `P y`, by cutoffs and with a weight that do not depend on `y`. -/
+`y ↦ Q y`. The manifold need not be compact. -/
 theorem continuous_of_forall_integral_inner_eq [MeasurableSpace M] {μ : Measure M}
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     {P Q : X → classicalPseudodifferentialOperators (n := n) (M := M) m} (hP : Continuous P)
