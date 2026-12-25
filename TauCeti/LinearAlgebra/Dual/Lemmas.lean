@@ -84,6 +84,8 @@ space contains such a family, which gives coordinates on the space.
 * `Module.Finite.of_finite_end`: a vector space is finite-dimensional once its endomorphism
   algebra is, and `Module.Finite.of_surjective_end`: in particular once a finite-dimensional space
   maps linearly onto its endomorphism algebra.
+* `Module.Dual.finite_of_iInf_ker_eq_bot`: over a ring with the strong rank condition, finitely
+  many functionals on `R^κ` with no common zero but `0` force `κ` to be finite.
 * `LinearMap.finrank_range_flip`: a pairing `B : V₁ →ₗ[K] V₂ →ₗ[K] K` with `V₂` reflexive and
   its transpose `B.flip` have the same rank.
 * `LinearIndependent.exists_dual_forall_apply_eq_ite`: a linearly independent family of vectors
@@ -585,6 +587,14 @@ theorem of_surjective_end {K E S F : Type*} [Field K] [AddCommMonoid E] [Module 
   .of_finite_end K S
 
 end Module.Finite
+
+/-- Over a ring with the strong rank condition, finitely many functionals on `R^κ` with no common
+zero but `0` force `κ` to be finite: they embed `R^κ` into `R^ι`. -/
+theorem Module.Dual.finite_of_iInf_ker_eq_bot {R ι κ : Type*} [Ring R] [StrongRankCondition R]
+    [Finite ι] (L : ι → Dual R (κ → R)) (h : ⨅ i, LinearMap.ker (L i) = ⊥) : Finite κ := by
+  classical
+  exact ((Pi.linearIndependent_single_one κ R).map' (LinearMap.pi L)
+    (by rw [LinearMap.ker_pi, h])).finite
 
 namespace LinearMap
 

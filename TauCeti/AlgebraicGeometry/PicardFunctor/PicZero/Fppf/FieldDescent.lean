@@ -56,11 +56,9 @@ theorem isSheaf_relativePicardDegreeZeroFppfSheaf_fpqc_of_field :
   have ht : t ≫ pullback.fst g f = 𝟙 _ :=
     (Category.assoc _ _ _).trans ((congrArg (s ≫ ·) (pullbackSymmetry_hom_comp_fst f g)).trans hs)
   have hΓ (T : Over (Spec (.of K))) :
-      Function.Surjective (pullback.fst T.hom (pullback.fst g f)).appTop := by
-    have : IsIso (pullback.fst T.hom (pullback.fst g f)).appTop :=
-      (pullback.fst g f).isIso_app_pullback_fst_of_geometricallyReduced_of_geometricallyConnected
-        T.hom ⊤
-    exact (ConcreteCategory.bijective_of_isIso _).2
+      Function.Surjective (pullback.fst T.hom (pullback.fst g f)).appTop :=
+    Scheme.Hom.appTop_pullback_fst_surjective_of_geometricallyReduced_of_geometricallyConnected
+      (pullback.fst g f) T.hom
   let Fsh : Sheaf (Scheme.fppfTopology.over (Spec (.of k))) (Type (u + 1)) :=
     (sheafCompose _ (forget AddCommGrpCat.{u + 1})).obj (relativePicardDegreeZeroFppfSheaf f)
   have h := (Presheaf.isSheaf_iff_isSheaf_forget _ _ (forget AddCommGrpCat)).mp

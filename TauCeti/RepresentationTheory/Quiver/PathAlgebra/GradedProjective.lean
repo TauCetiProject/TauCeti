@@ -28,6 +28,7 @@ Cartan and Ext-Euler matrices for an acyclic quiver.
 
 * `TauCeti.PathAlgebra.gradedVertexProjective`: the graded principal left ideal `kQ e_i`.
 * `TauCeti.PathAlgebra.gradedVertexProjectiveSubtype`: its inclusion into the path algebra.
+* `TauCeti.PathAlgebra.gradedVertexProjectiveGenerator`: its generator `e_i`, in degree zero.
 * `TauCeti.PathAlgebra.gradedVertexProjectiveClass`: its class in `K₀^gr(proj kQ)`.
 
 ## Main results
@@ -134,6 +135,48 @@ theorem mem_gradedVertexProjective_piece_iff (i : Q) (d : ℤ)
   let _ := integerGradedAlgebra k Q
   exact GradedModuleCat.mem_ofIdeal_piece_iff (isHomogeneous_span_vertexIdempotent k Q i)
 
+/-- The generator of `kQ e_i` as a `kQ`-module: the vertex idempotent `e_i` itself. -/
+def gradedVertexProjectiveGenerator (i : Q) : gradedVertexProjective k Q i :=
+  (gradedVertexProjectiveEquiv k Q i).symm (spanSingletonGenerator (vertexIdempotent k i))
+
+/-- In the path algebra the generator of `kQ e_i` is the vertex idempotent `e_i`. -/
+@[simp]
+theorem gradedVertexProjectiveSubtype_gradedVertexProjectiveGenerator (i : Q) :
+    gradedVertexProjectiveSubtype k Q i (gradedVertexProjectiveGenerator k Q i) =
+      vertexIdempotent k i := by
+  rw [gradedVertexProjectiveGenerator, ← coe_gradedVertexProjectiveEquiv_apply,
+    LinearEquiv.apply_symm_apply, coe_spanSingletonGenerator]
+
+variable {k Q} in
+/-- Every element of `kQ e_i` is the generator scaled by itself. -/
+@[simp]
+theorem gradedVertexProjectiveSubtype_smul_gradedVertexProjectiveGenerator {i : Q}
+    (x : gradedVertexProjective k Q i) :
+    gradedVertexProjectiveSubtype k Q i x • gradedVertexProjectiveGenerator k Q i = x := by
+  rw [gradedVertexProjectiveGenerator, ← map_smul, ← coe_gradedVertexProjectiveEquiv_apply,
+    smul_spanSingletonGenerator (vertexIdempotent_mul_self i), LinearEquiv.symm_apply_apply]
+
+/-- The vertex idempotent `e_i` fixes the generator of `kQ e_i`. -/
+@[simp]
+theorem vertexIdempotent_smul_gradedVertexProjectiveGenerator (i : Q) :
+    (vertexIdempotent k i : pathAlgebra k Q) • gradedVertexProjectiveGenerator k Q i =
+      gradedVertexProjectiveGenerator k Q i := by
+  simpa using gradedVertexProjectiveSubtype_smul_gradedVertexProjectiveGenerator
+    (gradedVertexProjectiveGenerator k Q i)
+
+/-- The generator of `kQ e_i` generates it as a `kQ`-module. -/
+theorem span_gradedVertexProjectiveGenerator (i : Q) :
+    Submodule.span (pathAlgebra k Q) {gradedVertexProjectiveGenerator k Q i} = ⊤ :=
+  eq_top_iff.2 fun x _ => Submodule.mem_span_singleton.2
+    ⟨_, gradedVertexProjectiveSubtype_smul_gradedVertexProjectiveGenerator x⟩
+
+/-- The generator of `kQ e_i` has degree zero. -/
+theorem gradedVertexProjectiveGenerator_mem_piece_zero (i : Q) :
+    gradedVertexProjectiveGenerator k Q i ∈ (gradedVertexProjective k Q i).grading.piece 0 := by
+  rw [mem_gradedVertexProjective_piece_iff,
+    gradedVertexProjectiveSubtype_gradedVertexProjectiveGenerator]
+  exact vertexIdempotent_mem_integerGrade_zero k Q i
+
 /-- A graded vertex projective is a finite graded module with projective underlying module. -/
 theorem gradedFiniteProjectiveModules_gradedVertexProjective (i : Q) :
     gradedFiniteProjectiveModules (integerGrade k Q) (gradedVertexProjective k Q i) := by
@@ -176,19 +219,9 @@ theorem gradedVertexProjectiveClass_eq (i : Q) :
 theorem isGeneratedInDegree_zero_gradedVertexProjective (i : Q) :
     (gradedVertexProjective k Q i).grading.IsGeneratedInDegree (pathAlgebra k Q) 0 := by
   let _ := integerGradedAlgebra k Q
-  rw [InternalGrading.isGeneratedInDegree_iff]
-  intro x
-  let e' : gradedVertexProjective k Q i :=
-    (gradedVertexProjectiveEquiv k Q i).symm (spanSingletonGenerator (vertexIdempotent k i))
-  have he' : e' ∈ (gradedVertexProjective k Q i).grading.piece 0 := by
-    rw [mem_gradedVertexProjective_piece_iff, ← coe_gradedVertexProjectiveEquiv_apply]
-    simpa only [e', LinearEquiv.apply_symm_apply, coe_spanSingletonGenerator] using
-      vertexIdempotent_mem_integerGrade_zero k Q i
-  have hx : (gradedVertexProjectiveEquiv k Q i x : pathAlgebra k Q) • e' = x := by
-    simpa only [e', ← map_smul, smul_spanSingletonGenerator (vertexIdempotent_mul_self i)] using
-      (gradedVertexProjectiveEquiv k Q i).symm_apply_apply x
-  rw [← hx]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span he')
+  rw [gradedVertexProjective_def]
+  exact GradedModuleCat.isGeneratedInDegree_ofIdeal_span_singleton
+    (vertexIdempotent_mem_integerGrade_zero k Q i)
 
 end CommRing
 
