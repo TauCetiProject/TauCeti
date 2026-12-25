@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-import Mathlib.Data.Fin.VecNotation
+public import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.LineGraph.Basic
@@ -29,6 +29,9 @@ whose line graphs are both `K₃`.
   pairwise distinct other endpoints distinct from `v`.
 * `SimpleGraph.Iso.eq_spoke_or_chord_of_triangle_image`: when `φ` maps a 3-star at `v` onto a
   triangle, every edge of `G` is a spoke at `v` or a chord between the outer endpoints.
+* `SimpleGraph.Iso.exists_endpoints_of_triangle_image`: when `φ` maps a 3-star at `v` onto a
+  triangle, the outer endpoints together with `v` enumerate the vertex set of `G` via
+  `![v, A₀, A₁, A₂]` and every edge is a spoke at `v` or a chord between them.
 * `SimpleGraph.Iso.ofStarPreserving`: the graph isomorphism `G ≃g H` induced by a star-preserving
   line-graph isomorphism whose inverse is also star-preserving.
 * `SimpleGraph.Iso.incidenceSetEdges_ofStarPreserving` and
@@ -767,6 +770,46 @@ theorem Iso.eq_spoke_or_chord_of_triangle_image (φ : G.lineGraph ≃g H.lineGra
     · exact hmeet hfs he₁ he₂ he hfe
   exact hG.forall_of_closed hstar hclosed f
 
+/-- If `G` is preconnected, `e₀, e₁, e₂` are all edges at `v`, and `φ` maps them onto the sides
+`s(a, b)`, `s(a, c)`, `s(b, c)` of a triangle of `H`, then the outer endpoints `A₀, A₁, A₂` of
+`e₀, e₁, e₂` are pairwise distinct and distinct from `v`, every edge of `G` is a spoke at `v` or
+a chord between `A₀, A₁, A₂`, every vertex of `G` is `v`, `A₀`, `A₁` or `A₂`, and
+`![v, A₀, A₁, A₂]` is a bijection `Fin 4 → V`. -/
+theorem Iso.exists_endpoints_of_triangle_image (φ : G.lineGraph ≃g H.lineGraph)
+    (hG : G.Preconnected) {v : V} {e₀ e₁ e₂ : G.edgeSet}
+    (he₀ : e₀ ∈ G.incidenceSetEdges v) (he₁ : e₁ ∈ G.incidenceSetEdges v)
+    (he₂ : e₂ ∈ G.incidenceSetEdges v)
+    (hcover : ∀ e ∈ G.incidenceSetEdges v, e = e₀ ∨ e = e₁ ∨ e = e₂)
+    {a b c : W} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (hφ₀ : ((φ e₀ : H.edgeSet) : Sym2 W) = s(a, b))
+    (hφ₁ : ((φ e₁ : H.edgeSet) : Sym2 W) = s(a, c))
+    (hφ₂ : ((φ e₂ : H.edgeSet) : Sym2 W) = s(b, c)) :
+    ∃ A₀ A₁ A₂ : V,
+      (e₀ : Sym2 V) = s(v, A₀) ∧ (e₁ : Sym2 V) = s(v, A₁) ∧ (e₂ : Sym2 V) = s(v, A₂) ∧
+      v ≠ A₀ ∧ v ≠ A₁ ∧ v ≠ A₂ ∧ A₀ ≠ A₁ ∧ A₀ ≠ A₂ ∧ A₁ ≠ A₂ ∧
+      (∀ e : G.edgeSet, e = e₀ ∨ e = e₁ ∨ e = e₂ ∨ (e : Sym2 V) = s(A₀, A₁) ∨
+        (e : Sym2 V) = s(A₀, A₂) ∨ (e : Sym2 V) = s(A₁, A₂)) ∧
+      (∀ x : V, x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂) ∧
+      Function.Bijective ![v, A₀, A₁, A₂] := by
+  obtain ⟨d₀₁, d₀₂, d₁₂⟩ := φ.ne_of_triangle_image hab hac hbc hφ₀ hφ₁ hφ₂
+  obtain ⟨A₀, A₁, A₂, hA₀eq, hA₁eq, hA₂eq, hA₀, hA₁, hA₂, hvA₀, hvA₁, hvA₂,
+    hA₀₁, hA₀₂, hA₁₂⟩ := exists_endpoints_of_three_star he₀ he₁ he₂ d₀₁ d₀₂ d₁₂
+  have hlocal := φ.eq_spoke_or_chord_of_triangle_image hG he₀ he₁ he₂ hcover
+    hab hac hbc hφ₀ hφ₁ hφ₂
+  simp only [← hA₀eq, ← hA₁eq, ← hA₂eq] at hlocal
+  have hverts : ∀ x : V, x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂ :=
+    hG.mem_of_forall_edge_endpoints_mem ⟨e₀, e₀.property⟩
+      (S := {x | x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂}) fun e x hx => by
+        rcases hlocal e with rfl | rfl | rfl | h | h | h
+        · rw [hA₀, Sym2.mem_iff] at hx; grind
+        · rw [hA₁, Sym2.mem_iff] at hx; grind
+        · rw [hA₂, Sym2.mem_iff] at hx; grind
+        · rw [h, Sym2.mem_iff] at hx; grind
+        · rw [h, Sym2.mem_iff] at hx; grind
+        · rw [h, Sym2.mem_iff] at hx; grind
+  exact ⟨A₀, A₁, A₂, hA₀, hA₁, hA₂, hvA₀, hvA₁, hvA₂, hA₀₁, hA₀₂, hA₁₂, hlocal, hverts,
+    bijective_vecCons_four hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hverts⟩
+
 /-- If a line-graph isomorphism maps the three edges of `incidenceSetEdges G v` onto the sides of
 a triangle `a b c` of `H`, and `G` has an edge outside `incidenceSetEdges G v`, then `G` and
 `H` are isomorphic. -/
@@ -781,23 +824,8 @@ private theorem nonempty_iso_of_three_star_and_chord (hG : G.Connected) (hH : H.
     (hφ₂ : ((φ e₂ : H.edgeSet) : Sym2 W) = s(b, c))
     (hd : ∃ d : G.edgeSet, d ≠ e₀ ∧ d ≠ e₁ ∧ d ≠ e₂) : Nonempty (G ≃g H) := by
   obtain ⟨d, hd₀, hd₁, hd₂⟩ := hd
-  obtain ⟨d₀₁, d₀₂, d₁₂⟩ := φ.ne_of_triangle_image hab hac hbc hφ₀ hφ₁ hφ₂
-  obtain ⟨A₀, A₁, A₂, hA₀eq, hA₁eq, hA₂eq, hA₀, hA₁, hA₂, hvA₀, hvA₁, hvA₂,
-    hA₀₁, hA₀₂, hA₁₂⟩ := exists_endpoints_of_three_star he₀ he₁ he₂ d₀₁ d₀₂ d₁₂
-  have hlocal := φ.eq_spoke_or_chord_of_triangle_image hG.preconnected he₀ he₁ he₂ hcover
-    hab hac hbc hφ₀ hφ₁ hφ₂
-  simp only [← hA₀eq, ← hA₁eq, ← hA₂eq] at hlocal
-  have hverts : ∀ x : V, x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂ :=
-    hG.preconnected.mem_of_forall_edge_endpoints_mem ⟨e₀, e₀.property⟩
-      (S := {x | x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂}) fun e x hx => by
-        rcases hlocal e with rfl | rfl | rfl | h | h | h
-        · rw [hA₀, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inl)
-        · rw [hA₁, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inl)
-        · rw [hA₂, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inr)
-        · rw [h, Sym2.mem_iff] at hx; exact hx.elim (Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr ∘ Or.inl)
-        · rw [h, Sym2.mem_iff] at hx; exact hx.elim (Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr ∘ Or.inr)
-        · rw [h, Sym2.mem_iff] at hx
-          exact hx.elim (Or.inr ∘ Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr ∘ Or.inr)
+  obtain ⟨A₀, A₁, A₂, hA₀, hA₁, hA₂, hvA₀, hvA₁, hvA₂, hA₀₁, hA₀₂, hA₁₂, hlocal, hverts, -⟩ :=
+    φ.exists_endpoints_of_triangle_image hG.preconnected he₀ he₁ he₂ hcover hab hac hbc hφ₀ hφ₁ hφ₂
   have hdcl : (d : Sym2 V) = s(A₀, A₁) ∨ (d : Sym2 V) = s(A₀, A₂) ∨ (d : Sym2 V) = s(A₁, A₂) := by
     rcases hlocal d with h | h | h | h | h | h
     · exact absurd h hd₀
