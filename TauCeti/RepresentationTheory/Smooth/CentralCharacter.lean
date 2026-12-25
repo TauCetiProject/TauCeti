@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.RepresentationTheory.CentralCharacter
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Smooth.Schur
 
 /-!
@@ -30,6 +31,8 @@ admissibility is assumed.
   of a smooth representation with scalar endomorphisms is smooth.
 * `Representation.IsIrreducible.existsUnique_centralCharacter_of_isSmooth`: the centre acts on an
   irreducible smooth representation through a unique character, and this character is smooth.
+* `Representation.IsIrreducible.existsUnique_character_of_forall_mem_center_of_isSmooth`: the same
+  along a continuous homomorphism into the centre, such as the scalar matrices in `GL n F`.
 * `Representation.IsIrreducible.finrank_eq_one_of_isMulCommutative_of_isSmooth`: the irreducible
   smooth representations of a commutative group are lines.
 
@@ -80,6 +83,22 @@ theorem IsIrreducible.existsUnique_centralCharacter_of_isSmooth
     ⟨isSmoothCharacter_centralCharacterOfBijectiveAlgebraMap h,
       apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h⟩,
     fun ω hω ↦ (eq_centralCharacterOfBijectiveAlgebraMap_iff h).2 hω.2⟩
+
+/-- **The central character along a homomorphism into the centre.** Under the hypotheses of
+`Representation.IsIrreducible.existsUnique_centralCharacter_of_isSmooth`, let `f : Z → G` be a
+continuous homomorphism with central values, such as the inclusion of a central subgroup or the
+scalar matrices in `GL n F`. Then `Z` acts through a unique character, and this character is
+smooth. -/
+theorem IsIrreducible.existsUnique_character_of_forall_mem_center_of_isSmooth
+    (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U)) {Z : Type*} [Group Z]
+    [TopologicalSpace Z] (f : Z →ₜ* G) (hf : ∀ z, f z ∈ Subgroup.center G) :
+    ∃! ω : Z →* kˣ, IsSmoothCharacter ω ∧ ∀ (z : Z) (v : V), ρ (f z) v = ω z • v := by
+  obtain ⟨ω, ⟨hω, hact⟩, -⟩ := existsUnique_centralCharacter_of_isSmooth (ρ := ρ) hG
+  refine ⟨ω.comp ((f : Z →* G).codRestrict _ hf), ⟨hω.comp (f.continuous.subtype_mk _),
+    fun z ↦ hact ⟨f z, hf z⟩⟩, fun ω' h ↦ MonoidHom.ext fun z ↦ Units.ext ?_⟩
+  have := (inferInstance : ρ.IsIrreducible).nontrivial
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  exact smul_left_injective k hv ((h.2 z v).symm.trans (hact ⟨f z, hf z⟩ v))
 
 /-- **The irreducible smooth representations of a commutative group are lines**, if every open
 subgroup has countable index and the coefficients are an uncountable algebraically closed
