@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.Algebra.Homology.DerivedCategory.CoefficientBiduality.Basic
-public import TauCeti.Algebra.Homology.DerivedCategory.HomologyQh
+public import TauCeti.Algebra.Homology.DerivedCategory.Homology.Qh
 public import TauCeti.Algebra.Homology.LinearHomComplex.Biduality
 public import TauCeti.Algebra.Module.Injective.Bidual
 
