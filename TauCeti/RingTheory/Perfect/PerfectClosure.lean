@@ -55,6 +55,8 @@ the perfection of a regular ring of characteristic `p` is flat over it, by Kunz'
   kernel of a map to a perfect field of characteristic `p`.
 * `PrimeSpectrum.exists_ringHom_perfectField_comap_bot_eq`: every point of the spectrum of such a
   ring comes from a perfect field of characteristic `p`.
+* `PrimeSpectrum.funext_of_forall_perfectField`: so functions on this spectrum are equal if they
+  agree at the points defined by maps to perfect fields.
 * `TauCeti.eq_zero_of_forall_map_perfectField_eq_zero`: an element of a reduced ring of
   characteristic `p` is zero if it vanishes in every perfect field.
 
@@ -268,6 +270,17 @@ theorem _root_.PrimeSpectrum.exists_ringHom_perfectField_comap_bot_eq {A : Type 
       PrimeSpectrum.comap φ ⊥ = x :=
   let ⟨K, i₁, i₂, i₃, φ, hφ⟩ := x.asIdeal.exists_ringHom_perfectField_ker_eq hp
   ⟨K, i₁, i₂, i₃, φ, PrimeSpectrum.ext hφ⟩
+
+/-- **Perfect fields detect equality of functions on the spectrum.** Two functions on the spectrum
+of a ring `A` with `p = 0` are equal as soon as they agree at the points defined by maps from `A` to
+perfect fields of characteristic `p`. The perfect fields may be taken in the universe of `A`. -/
+theorem _root_.PrimeSpectrum.funext_of_forall_perfectField {A : Type u} [CommRing A] {p : ℕ}
+    [Fact p.Prime] (hp : (p : A) = 0) {X : Sort*} {f g : PrimeSpectrum A → X}
+    (h : ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
+      f (PrimeSpectrum.comap φ ⊥) = g (PrimeSpectrum.comap φ ⊥)) : f = g := by
+  ext x
+  obtain ⟨K, _, _, _, φ, rfl⟩ := x.exists_ringHom_perfectField_comap_bot_eq hp
+  exact h φ
 
 /-- **Perfect fields detect elements of a reduced ring.** In a reduced ring `A` with `p = 0`, an
 element which vanishes under every ring map from `A` to a perfect field of characteristic `p` is

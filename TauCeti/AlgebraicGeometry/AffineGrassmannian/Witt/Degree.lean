@@ -238,23 +238,15 @@ theorem wittDegree_comap_bot (Λ : (wittLatticeFunctor p n).obj A) {K : Type v} 
   rw [← hψ, wittDegree, (exists_locallyConstant_degree Λ).choose_spec ψ,
     degree_awayNatCastBaseChange_eq_of_ker_eq ψ φ (congrArg PrimeSpectrum.asIdeal hψ)]
 
-/-- Locally constant functions on the spectrum of a ring with `p = 0` are equal as soon as they
-agree at the points defined by maps to perfect fields of characteristic `p`. -/
-private theorem locallyConstant_ext {X : Type*} {d d' : LocallyConstant (PrimeSpectrum A.obj) X}
-    (h : ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A.obj →+* K),
-      d (PrimeSpectrum.comap φ ⊥) = d' (PrimeSpectrum.comap φ ⊥)) : d = d' := by
-  ext x
-  obtain ⟨K, _, _, _, φ, rfl⟩ := x.exists_ringHom_perfectField_comap_bot_eq
-    (isReducedFpAlgebra_iff.mp A.property).2
-  exact h φ
-
 /-- The degree of `Λ` is the only locally constant function whose value at each map to a perfect
 field is the degree of the base change of `Λ`. -/
 theorem wittDegree_eq_iff {Λ : (wittLatticeFunctor p n).obj A}
     {d : LocallyConstant (PrimeSpectrum A.obj) ℤ} :
     wittDegree Λ = d ↔ ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A.obj →+* K),
       (Λ.awayNatCastBaseChange (WittVector.map φ)).degree = d (PrimeSpectrum.comap φ ⊥) := by
-  refine ⟨?_, fun h ↦ locallyConstant_ext fun K _ _ _ φ ↦ ?_⟩
+  refine ⟨?_, fun h ↦ LocallyConstant.coe_injective <|
+    PrimeSpectrum.funext_of_forall_perfectField (isReducedFpAlgebra_iff.mp A.property).2
+      fun K _ _ _ φ ↦ ?_⟩
   · rintro rfl K _ _ _ φ
     exact (wittDegree_comap_bot Λ φ).symm
   · rw [wittDegree_comap_bot, h φ]
@@ -359,6 +351,8 @@ noncomputable def wittDegreeSubfunctor (d : ℤ) : Subfunctor (wittLatticeFuncto
 
 variable {d : ℤ}
 
+/-- A lattice lies in the degree `d` part exactly when its degree is constant with value `d`. -/
+@[simp]
 theorem mem_wittDegreeSubfunctor {Λ : (wittLatticeFunctor p n).obj A} :
     Λ ∈ (wittDegreeSubfunctor p n d).obj A ↔ wittDegree Λ = LocallyConstant.const _ d :=
   Iff.rfl
@@ -477,7 +471,9 @@ theorem wittOrd_surjective : Function.Surjective (wittOrd (p := p) (A := A)) := 
     (s := hd.range_finite.toFinset) (by simp)).teichmuller p).map
       (algebraMap (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)))
   have hu := he.isUnit_sum_smul (c := fun a ↦ (hA.unit ^ a.val).val) fun a _ ↦ Units.isUnit _
-  refine ⟨hu.unit, Multiplicative.toAdd.injective (locallyConstant_ext fun K _ _ _ φ ↦ ?_)⟩
+  refine ⟨hu.unit, Multiplicative.toAdd.injective <| LocallyConstant.coe_injective <|
+    PrimeSpectrum.funext_of_forall_perfectField (isReducedFpAlgebra_iff.mp A.property).2
+      fun K _ _ _ φ ↦ ?_⟩
   have hK := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)
   -- At the point of `φ` only the summand of the value `a = d (ker φ)` survives.
   have hpow (a : ℤ) : Localization.awayNatCastMap p (WittVector.map φ)
