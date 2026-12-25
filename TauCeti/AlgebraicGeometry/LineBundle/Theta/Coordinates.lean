@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates
 public import TauCeti.Analysis.Complex.AppellHumbert.Proportional
 public import TauCeti.Analysis.Complex.AppellHumbert.Pullback
+import Mathlib.Analysis.Calculus.FDeriv.Mul
 
 /-!
 # Theta coordinates along a family of complex points
@@ -71,10 +72,13 @@ with a lift to the sections.
   morphism of schemes, and with a reindexing of the sections, in particular with the choice of a
   subfamily.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.tensorObj`,
+  `TauCeti.AlgebraicGeometry.HasThetaCoordinates.tensorPowProdSection`,
   `TauCeti.AlgebraicGeometry.HasThetaCoordinates.tensorPow`: the products `θ_i * θ'_j` of theta
   coordinates of types `D` and `D'` for sections of `M` and of `N` are theta coordinates of type
-  `D + D'` for the products of the sections, which are sections of `M ⊗ N`; the powers `θ_i ^ n`
-  are theta coordinates of type `n • D` for the tensor powers of the sections.
+  `D + D'` for the products of the sections, which are sections of `M ⊗ N`; the products
+  `∏ k, θ_(i k)` over `i : Fin m → ι` are theta coordinates of type `m • D` for the products of the
+  sections `s (i k)`, which are sections of `Mᵐ`; in particular the powers `θ_i ^ n` are theta
+  coordinates of type `n • D` for the tensor powers of the sections.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.hasThetaCoordinates_comp_iff`, with
   `TauCeti.AlgebraicGeometry.HasThetaCoordinates.comp_isSectionLift`: for a lift `Φ` of a morphism
   `g : X' ⟶ X`, theta coordinates along a family of points of `X'` for the sections `Φ (s i)` are
@@ -186,15 +190,32 @@ theorem tensorObj {κ : Type*} {N : X.Modules} {t : κ → Γ(N, ⊤)} {θ' : V 
     simpa only [map_mul] using
       (h.isHomogeneousCoordinates z).tensorObj (h'.isHomogeneousCoordinates z)
 
+/-- **Theta coordinates of products of sections.** If `θ` is a system of theta coordinates of type
+`D` for sections `s i` of `M`, then for each `i : Fin m → ι` the products `∏ k, θ_(i k)` are theta
+coordinates of type `m • D` for the products `s (i 0) ⊗ ⋯ ⊗ s (i (m - 1))`, which are sections of
+the tensor power `TauCeti.tensorPow M m`. -/
+theorem tensorPowProdSection (h : HasThetaCoordinates M s φ D θ) (m : ℕ) :
+    HasThetaCoordinates (TauCeti.tensorPow M m)
+      (fun i : Fin m → ι ↦ Scheme.Modules.tensorPowProdSection (s ∘ i)) φ (m • D)
+      fun z i ↦ ∏ k, θ z (i k) where
+  mem_thetaSpace i := (m • D).mem_thetaSpace_iff.2
+    ⟨fun z ↦ (HasFDerivAt.finsetProd fun k _ ↦
+      (h.differentiable (i k) z).hasFDerivAt).differentiableAt, fun l z ↦ by
+      simp only [h.apply_add, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
+        Fintype.card_fin, AppellHumbertData.factor_nsmul]⟩
+  isHomogeneousCoordinates z := by
+    simpa only [map_prod] using (h.isHomogeneousCoordinates z).tensorPowProdSection m
+
 /-- **Theta coordinates of a tensor power.** If `θ` is a system of theta coordinates of type `D`
 for sections `s i` of `M`, then the powers `θ_i ^ n` are theta coordinates of type `n • D` for the
 tensor powers `(s i)ⁿ`, which are sections of the tensor power `TauCeti.tensorPow M n`. -/
 theorem tensorPow (h : HasThetaCoordinates M s φ D θ) (n : ℕ) :
     HasThetaCoordinates (TauCeti.tensorPow M n) (fun i ↦ Scheme.Modules.tensorPowSection (s i) n) φ
-      (n • D) fun z i ↦ θ z i ^ n where
-  mem_thetaSpace i := D.pow_mem_thetaSpace_nsmul (h.mem_thetaSpace i) n
-  isHomogeneousCoordinates z := by
-    simpa only [map_pow] using (h.isHomogeneousCoordinates z).tensorPow n
+      (n • D) fun z i ↦ θ z i ^ n := by
+  -- the constant families `fun _ ↦ i` in `tensorPowProdSection`
+  simpa only [Function.comp_def, Scheme.Modules.tensorPowProdSection_const, Finset.prod_const,
+    Finset.card_univ, Fintype.card_fin] using
+    (h.tensorPowProdSection n).comp_sections fun i (_ : Fin n) ↦ i
 
 /-- For a lift `Φ` of a morphism `g : X' ⟶ X`, theta coordinates along a family `φ'` of points of
 `X'` for the sections `Φ (s i)` are theta coordinates along the image family of points of `X` for
