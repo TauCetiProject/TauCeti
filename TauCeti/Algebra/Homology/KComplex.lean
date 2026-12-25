@@ -13,8 +13,9 @@ public import Mathlib.LinearAlgebra.Span.Basic
 public import TauCeti.Algebra.BigOperators.AlternatingSum
 public import TauCeti.Algebra.BigOperators.Fin
 public import TauCeti.Algebra.Group.Conj
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Finsupp
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basis
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Category.ModuleCat.OfHom
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -345,18 +346,21 @@ theorem dTensor_comp_lTensor {N : Type*} [AddCommGroup N] [Module k N] [Module R
     dTensor k N s q ∘ₗ lTensor k _ f = lTensor k _ f ∘ₗ dTensor k L s q :=
   hom_ext fun _ _ ↦ by simp
 
-/-- Evaluating the balanced tensor product on the free right modules `k[c^q] ⊗ R`
-(`TauCeti.BalancedTensorProduct.finsuppScalarLeft`) carries the differential `d ⊗ 1` of
-`K(R) ⊗_R L` to the differential of `K(L)`. -/
-theorem finsuppScalarLeft_comp_dTensor [IsScalarTower k R L] (s : c.carrier → R) (q : ℕ) :
-    (finsuppScalarLeft k R (Fin q → c.carrier) L).toLinearMap ∘ₗ dTensor k L s q =
-      d k L s q ∘ₗ (finsuppScalarLeft k R (Fin (q + 1) → c.carrier) L).toLinearMap := by
-  -- On `g ⊗ m` the evaluation applies the `R`-linear map `(· • m)` to the coefficients of `g`,
+/-- The coordinates of the balanced tensor product on the standard bases of the free right modules
+`k[c^q] ⊗ R` (`Module.Basis.balancedTensorProductEquiv` at `TauCeti.finsuppBasisSingleOneOp`) carry
+the differential `d ⊗ 1` of `K(R) ⊗_R L` to the differential of `K(L)`. -/
+theorem balancedTensorProductEquiv_comp_dTensor [IsScalarTower k R L] (s : c.carrier → R)
+    (q : ℕ) :
+    ((finsuppBasisSingleOneOp (Fin q → c.carrier) R).balancedTensorProductEquiv (k := k)
+        (N := L)).toLinearMap ∘ₗ dTensor k L s q =
+      d k L s q ∘ₗ ((finsuppBasisSingleOneOp (Fin (q + 1) → c.carrier) R).balancedTensorProductEquiv
+        (k := k) (N := L)).toLinearMap := by
+  -- On `g ⊗ m` the coordinates apply the `R`-linear map `(· • m)` to the coefficients of `g`,
   -- and such maps commute with the differential.
   have he {n : ℕ} (g : (Fin n → c.carrier) →₀ R) (m : L) :
-      finsuppScalarLeft k R (Fin n → c.carrier) L (tmul k R g m) =
+      (finsuppBasisSingleOneOp (Fin n → c.carrier) R).balancedTensorProductEquiv (tmul k R g m) =
         Finsupp.mapRange.linearMap ((LinearMap.toSpanSingleton R L m).restrictScalars k) g :=
-    Finsupp.ext fun w ↦ by rw [finsuppScalarLeft_tmul_apply]; simp
+    Finsupp.ext fun w ↦ by simp
   refine hom_ext fun g m ↦ ?_
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, dTensor_tmul, he]
   exact (LinearMap.congr_fun (d_comp_mapRange s (LinearMap.toSpanSingleton R L m) q) g).symm
@@ -547,35 +551,37 @@ theorem kComplexTensor_d (q : ℕ) :
 variable {s hs L} [IsScalarTower k R L]
 
 variable (k s hs L) in
-/-- **The tensor comparison** `K(R) ⊗_R L ≅ K(L)`: evaluating the balanced tensor product on the
-free right modules `k[c^q] ⊗ R` (`TauCeti.BalancedTensorProduct.finsuppScalarLeft`) is an
+/-- **The tensor comparison** `K(R) ⊗_R L ≅ K(L)`: taking coordinates of the balanced tensor
+product on the standard bases of the free right modules `k[c^q] ⊗ R`
+(`Module.Basis.balancedTensorProductEquiv` at `TauCeti.finsuppBasisSingleOneOp`) is an
 isomorphism of complexes, sending `(w; a) ⊗ m` to `(w; a m)`. It is natural in `L`
 (`TauCeti.kComplexTensorMap_comp_kComplexTensorIso_hom`); in particular, for a central element `x`
 of `R`, such as a central stabilization sum, naturality for the `R`-linear map
 `Module.End.smulLeft x` says that it intertwines the actions of `x` through `L`. -/
 noncomputable def kComplexTensorIso : kComplexTensor k s hs L ≅ kComplex k s hs L :=
   HomologicalComplex.Hom.isoOfComponents
-    (fun q ↦ (finsuppScalarLeft k R (Fin q → c.carrier) L).toModuleIso) <| by
+    (fun q ↦ ((finsuppBasisSingleOneOp (Fin q → c.carrier) R).balancedTensorProductEquiv (k := k)
+      (N := L)).toModuleIso) <| by
       rintro _ q rfl
       rw [kComplex_d, kComplexTensor_d, LinearEquiv.toModuleIso_hom, LinearEquiv.toModuleIso_hom]
-      -- The terms of both complexes are `ModuleCat.of` modules by definition (`kComplex_X`,
-      -- `kComplexTensor_X`), which `exact` unfolds and `rw` does not.
-      exact (ModuleCat.ofHom_comp _ _).symm.trans <| (congrArg ModuleCat.ofHom
-        (finsuppScalarLeft_comp_dTensor s q).symm).trans (ModuleCat.ofHom_comp _ _)
+      exact ModuleCat.ofHom_comp_ofHom_eq_of_comp_eq
+        (balancedTensorProductEquiv_comp_dTensor s q).symm
 
-/-- The components of the tensor comparison are the evaluations
-`TauCeti.BalancedTensorProduct.finsuppScalarLeft`. -/
+/-- The components of the tensor comparison are the coordinates on the standard bases
+`TauCeti.finsuppBasisSingleOneOp`. -/
 @[simp]
 theorem kComplexTensorIso_hom_f (q : ℕ) :
     (kComplexTensorIso k s hs L).hom.f q =
-      ModuleCat.ofHom (finsuppScalarLeft k R (Fin q → c.carrier) L).toLinearMap :=
+      ModuleCat.ofHom ((finsuppBasisSingleOneOp (Fin q → c.carrier) R).balancedTensorProductEquiv
+        (k := k) (N := L)).toLinearMap :=
   (rfl)
 
-/-- The components of the inverse of the tensor comparison are the inverse evaluations. -/
+/-- The components of the inverse of the tensor comparison are the inverse coordinate maps. -/
 @[simp]
 theorem kComplexTensorIso_inv_f (q : ℕ) :
     (kComplexTensorIso k s hs L).inv.f q =
-      ModuleCat.ofHom (finsuppScalarLeft k R (Fin q → c.carrier) L).symm.toLinearMap :=
+      ModuleCat.ofHom ((finsuppBasisSingleOneOp (Fin q → c.carrier) R).balancedTensorProductEquiv
+        (k := k) (N := L)).symm.toLinearMap :=
   (rfl)
 
 variable {N P : Type v} [AddCommGroup N] [Module k N] [Module R N] [IsScalarTower k R N]
@@ -587,10 +593,7 @@ noncomputable def kComplexTensorMap (f : L →ₗ[R] N) :
     kComplexTensor k s hs L ⟶ kComplexTensor k s hs N :=
   ChainComplex.ofHom (fun q ↦ ModuleCat.ofHom (lTensor k _ f)) fun q ↦ by
     rw [kComplexTensor_d, kComplexTensor_d]
-    -- The terms of the complex are `ModuleCat.of` modules by definition (`kComplexTensor_X`),
-    -- which `exact` unfolds and `rw` does not.
-    exact (ModuleCat.ofHom_comp _ _).symm.trans <|
-      (congrArg ModuleCat.ofHom (dTensor_comp_lTensor s f q)).trans (ModuleCat.ofHom_comp _ _)
+    exact ModuleCat.ofHom_comp_ofHom_eq_of_comp_eq (dTensor_comp_lTensor s f q)
 
 @[simp]
 theorem kComplexTensorMap_f (f : L →ₗ[R] N) (q : ℕ) :
@@ -602,17 +605,14 @@ theorem kComplexTensorMap_id :
     kComplexTensorMap (k := k) (s := s) (hs := hs) (LinearMap.id : L →ₗ[R] L) =
       𝟙 (kComplexTensor k s hs L) := by
   ext q : 1
-  rw [kComplexTensorMap_f, lTensor_id, HomologicalComplex.id_f]
-  exact ModuleCat.ofHom_id
+  simp [lTensor_id, ModuleCat.ofHom_id]
 
 @[reassoc, simp]
 theorem kComplexTensorMap_comp (f : L →ₗ[R] N) (g : N →ₗ[R] P) :
     kComplexTensorMap (k := k) (s := s) (hs := hs) (g ∘ₗ f) =
       kComplexTensorMap (k := k) (s := s) (hs := hs) f ≫ kComplexTensorMap g := by
   ext q : 1
-  rw [kComplexTensorMap_f, lTensor_comp, HomologicalComplex.comp_f, kComplexTensorMap_f,
-    kComplexTensorMap_f]
-  exact ModuleCat.ofHom_comp _ _
+  simp [lTensor_comp, ModuleCat.ofHom_comp]
 
 /-- **Naturality of the tensor comparison**: under `K(R) ⊗_R L ≅ K(L)`, the identity of `K(R)`
 tensored with an `R`-linear map `f` is the chain map `K(f)` applying `f` to the coefficients. -/
@@ -621,10 +621,8 @@ theorem kComplexTensorMap_comp_kComplexTensorIso_hom (f : L →ₗ[R] N) :
     kComplexTensorMap f ≫ (kComplexTensorIso k s hs N).hom =
       (kComplexTensorIso k s hs L).hom ≫ kComplexMap f := by
   ext q : 1
-  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, kComplexTensorMap_f,
-    kComplexTensorIso_hom_f, kComplexTensorIso_hom_f, kComplexMap_f]
-  exact (ModuleCat.ofHom_comp _ _).symm.trans <| (congrArg ModuleCat.ofHom
-    (LinearMap.ext fun z ↦ finsuppScalarLeft_lTensor k R _ L f z)).trans (ModuleCat.ofHom_comp _ _)
+  exact ModuleCat.ofHom_comp_ofHom_eq_of_comp_eq
+    (Module.Basis.balancedTensorProductEquiv_comp_lTensor _ f)
 
 end Tensor
 
