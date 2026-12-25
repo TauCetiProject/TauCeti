@@ -157,8 +157,7 @@ variable (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
 /-- **The global localization triangle of cohomology with supports.** For a scheme `X` over `R`, a
 closed subset `Z` with complement `U` and every object `K` of `D(𝒪_X)`, the natural map
 `RΓ_Z(X, K) ⟶ RΓ(X, K)` and the restriction `RΓ(X, K) ⟶ RΓ(U, K|_U)` extend to a distinguished
-triangle `RΓ_Z(X, K) ⟶ RΓ(X, K) ⟶ RΓ(U, K|_U) ⟶ RΓ_Z(X, K)[1]` in `D(R)`. It is the image under
-`RΓ(X, -)` of the triangle `RH_Z(K) ⟶ K ⟶ Rj_* (K|_U) ⟶ RH_Z(K)[1]`. -/
+triangle `RΓ_Z(X, K) ⟶ RΓ(X, K) ⟶ RΓ(U, K|_U) ⟶ RΓ_Z(X, K)[1]` in `D(R)`. -/
 theorem exists_distinguished_triangle_derivedSectionsWithSupportι (K : DerivedCategory X.Modules) :
     ∃ δ : (derivedGlobalSections R Z.compl).obj
         ((Scheme.Opens.ι Z.compl).derivedRestrict.obj K) ⟶

@@ -8,20 +8,22 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Comp.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Derived.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Derived.OpenImmersion
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 
 /-!
 # Derived global sections along an open immersion
 
-Let `j : U ⟶ X` be an open immersion of schemes over a commutative ring `R`. Global sections of a
-pushforward are global sections on the source
-(`Scheme.Modules.pushforwardCompGlobalSectionsBaseIso`), and `j_*` sends K-injective complexes to
-K-injective complexes, being right adjoint to the exact restriction functor. Hence derived global
-sections on `X` of the total direct image are derived global sections on `U`:
+Let `f : X ⟶ Y` be a flat morphism of schemes over a commutative ring `R`, for instance an open
+immersion. Global sections of a pushforward are global sections on the source
+(`Scheme.Modules.pushforwardCompGlobalSectionsBaseIso`), and `f_*` sends K-injective complexes to
+K-injective complexes, being right adjoint to the exact pullback functor. Hence derived global
+sections on `Y` of the total direct image are derived global sections on `X`:
 
-`RΓ(X, Rj_* L) ≅ RΓ(U, L)` for `L ∈ D(𝒪_U)`
+`RΓ(Y, Rf_* L) ≅ RΓ(X, L)` for `L ∈ D(𝒪_X)`
 
-(`Scheme.Hom.totalDirectImageCompDerivedGlobalSectionsIso`). Composing with the unit
-`K ⟶ Rj_* (K|_U)` of the derived adjunction `j^* ⊣ Rj_*` gives the restriction map
+(`Scheme.Hom.totalDirectImageCompDerivedGlobalSectionsIso`). For an open immersion `j : U ⟶ X`,
+composing with the unit `K ⟶ Rj_* (K|_U)` of the derived adjunction `j^* ⊣ Rj_*` gives the
+restriction map
 
 `RΓ(X, K) ⟶ RΓ(U, K|_U)` for `K ∈ D(𝒪_X)`
 
@@ -40,30 +42,39 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 open Scheme.Modules
 
+section Flat
+
+variable (R : Type u) [CommRing R] {X Y : Scheme.{u}} [X.Over (Spec (.of R))]
+  [Y.Over (Spec (.of R))] (f : X ⟶ Y) [Flat f] [f.IsOver (Spec (.of R))]
+  [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Y.Modules]
+  [HasDerivedCategory.{w''} (ModuleCat.{u} R)]
+
+/-- **Derived global sections of a total direct image along a flat morphism**: for a flat
+morphism `f : X ⟶ Y` over `R`, for instance an open immersion, `RΓ(Y, Rf_* L) ≅ RΓ(X, L)`
+naturally in `L ∈ D(𝒪_X)`. It is the inverse of the comparison
+`R(Γ(Y, -) ∘ f_*) ≅ RΓ(Y, -) ∘ Rf_*`, which holds because `f_*` is right adjoint to the exact
+pullback functor, followed by the identification `Γ(Y, f_* -) ≅ Γ(X, -)` of global sections. -/
+def totalDirectImageCompDerivedGlobalSectionsIso :
+    f.totalDirectImage ⋙ derivedGlobalSections R Y ≅ derivedGlobalSections R X :=
+  ((pushforward f).rightDerivedFunctorCompIsoOfAdjunction (globalSectionsBaseFunctor R Y)
+      (pullbackPushforwardAdjunction f)).symm ≪≫
+    NatIso.rightDerivedFunctor (pushforwardCompGlobalSectionsBaseIso f)
+
+/-- The identification `RΓ(Y, Rf_* L) ≅ RΓ(X, L)` is the inverse of the composite comparison for
+`Γ(Y, -) ∘ f_*`, followed by the identification of global sections of a pushforward. -/
+lemma totalDirectImageCompDerivedGlobalSectionsIso_hom :
+    (f.totalDirectImageCompDerivedGlobalSectionsIso R).hom =
+      ((pushforward f).rightDerivedFunctorCompIsoOfAdjunction (globalSectionsBaseFunctor R Y)
+          (pullbackPushforwardAdjunction f)).inv ≫
+        (NatIso.rightDerivedFunctor (pushforwardCompGlobalSectionsBaseIso f)).hom :=
+  (rfl)
+
+end Flat
+
 variable (R : Type u) [CommRing R] {U X : Scheme.{u}} [X.Over (Spec (.of R))]
   [U.Over (Spec (.of R))] (j : U ⟶ X) [IsOpenImmersion j] [j.IsOver (Spec (.of R))]
   [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} U.Modules]
   [HasDerivedCategory.{w''} (ModuleCat.{u} R)]
-
-/-- **Derived global sections of a total direct image along an open immersion**: for an open
-immersion `j : U ⟶ X` over `R`, `RΓ(X, Rj_* L) ≅ RΓ(U, L)` naturally in `L ∈ D(𝒪_U)`. It is the
-inverse of the comparison `R(Γ(X, -) ∘ j_*) ≅ RΓ(X, -) ∘ Rj_*`, which holds because `j_*` is right
-adjoint to the exact restriction functor, followed by the identification
-`Γ(X, j_* -) ≅ Γ(U, -)` of global sections. -/
-def totalDirectImageCompDerivedGlobalSectionsIso :
-    j.totalDirectImage ⋙ derivedGlobalSections R X ≅ derivedGlobalSections R U :=
-  ((pushforward j).rightDerivedFunctorCompIsoOfAdjunction (globalSectionsBaseFunctor R X)
-      (restrictAdjunction j)).symm ≪≫
-    NatIso.rightDerivedFunctor (pushforwardCompGlobalSectionsBaseIso j)
-
-/-- The identification `RΓ(X, Rj_* L) ≅ RΓ(U, L)` is the inverse of the composite comparison for
-`Γ(X, -) ∘ j_*`, followed by the identification of global sections of a pushforward. -/
-lemma totalDirectImageCompDerivedGlobalSectionsIso_hom :
-    (j.totalDirectImageCompDerivedGlobalSectionsIso R).hom =
-      ((pushforward j).rightDerivedFunctorCompIsoOfAdjunction (globalSectionsBaseFunctor R X)
-          (restrictAdjunction j)).inv ≫
-        (NatIso.rightDerivedFunctor (pushforwardCompGlobalSectionsBaseIso j)).hom :=
-  (rfl)
 
 /-- **Restriction of derived global sections to an open**: the natural map
 `RΓ(X, K) ⟶ RΓ(U, K|_U)` for an open immersion `j : U ⟶ X` over `R`, given by `RΓ(X, -)` applied to

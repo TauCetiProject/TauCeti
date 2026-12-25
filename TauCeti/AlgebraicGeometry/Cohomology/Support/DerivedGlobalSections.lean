@@ -73,6 +73,33 @@ def derivedSectionsWithSupportHomologyAddEquiv (M : X.Modules) (n : ℕ) :
       M).toLinearEquiv.toAddEquiv.trans
     (M.cohomologyWithSupportRightDerivedAddEquiv R Z n).symm
 
+/-- `derivedSectionsWithSupportHomologyAddEquiv` sends a class of `Hⁿ(RΓ_Z(X, M[0]))` to the
+preimage under `cohomologyWithSupportRightDerivedAddEquiv` of its image in `RⁿΓ_Z(X, -)(M)`. -/
+lemma derivedSectionsWithSupportHomologyAddEquiv_apply (M : X.Modules) (n : ℕ)
+    (x : (homologyFunctor (ModuleCat.{u} R) n).obj
+      ((derivedSectionsWithSupport R Z).obj ((singleFunctor X.Modules 0).obj M))) :
+    derivedSectionsWithSupportHomologyAddEquiv R Z M n x =
+      (M.cohomologyWithSupportRightDerivedAddEquiv R Z n).symm
+        ((((sectionsWithSupportBaseFunctor R Z).rightDerivedFunctorHomologyIso n).hom.app M).hom
+          x) :=
+  (rfl)
+
+/-- **Naturality of `derivedSectionsWithSupportHomologyAddEquiv`**: for `φ : M ⟶ N`, the
+identification carries the map `Hⁿ(RΓ_Z(X, M[0])) ⟶ Hⁿ(RΓ_Z(X, N[0]))` induced by `φ` to the map
+`H^n_Z(X, M) → H^n_Z(X, N)` induced by `φ`. -/
+theorem derivedSectionsWithSupportHomologyAddEquiv_naturality {M N : X.Modules} (φ : M ⟶ N)
+    (n : ℕ) (x : (homologyFunctor (ModuleCat.{u} R) n).obj
+      ((derivedSectionsWithSupport R Z).obj ((singleFunctor X.Modules 0).obj M))) :
+    derivedSectionsWithSupportHomologyAddEquiv R Z N n
+        (((homologyFunctor (ModuleCat.{u} R) n).map
+          ((derivedSectionsWithSupport R Z).map ((singleFunctor X.Modules 0).map φ))).hom x) =
+      cohomologyWithSupportMap Z ⊤ φ n (derivedSectionsWithSupportHomologyAddEquiv R Z M n x) := by
+  rw [derivedSectionsWithSupportHomologyAddEquiv_apply,
+    derivedSectionsWithSupportHomologyAddEquiv_apply, AddEquiv.symm_apply_eq,
+    cohomologyWithSupportRightDerivedAddEquiv_cohomologyWithSupportMap, AddEquiv.apply_symm_apply]
+  exact ConcreteCategory.congr_hom
+    (((sectionsWithSupportBaseFunctor R Z).rightDerivedFunctorHomologyIso n).hom.naturality φ) x
+
 /-- **`RΓ_Z(X, -)` is derived global sections of `RH_Z`**: `RΓ_Z(X, K) ≅ RΓ(X, RH_Z(K))`
 naturally in `K ∈ D(𝒪_X)`. It is the comparison for the composite `Γ_Z(X, -) = Γ(X, -) ∘ H_Z`,
 an isomorphism because `H_Z` is right adjoint to the exact functor `M ↦ M_Z`. -/

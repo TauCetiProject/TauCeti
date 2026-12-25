@@ -564,6 +564,18 @@ lemma pushforwardCompGlobalSectionsBaseIso_hom_app_apply {Y : Scheme.{u}}
       (((pushforwardCompGlobalSectionsBaseIso f).hom.app M).hom s) = s :=
   (rfl)
 
+variable {R X} in
+-- Normalize the section types before registering the simp rule, so that its left-hand side is in
+-- simp normal form.
+/-- The inverse identification `Γ_R(X, M) ≅ Γ_R(Y, f_* M)` is the identity on sections. -/
+@[simp]
+lemma pushforwardCompGlobalSectionsBaseIso_inv_app_apply {Y : Scheme.{u}}
+    [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))] (M : X.Modules)
+    (s : (globalSectionsBaseFunctor R X).obj M) :
+    dsimp% only [Functor.comp_obj, evaluation_obj_obj]
+      (((pushforwardCompGlobalSectionsBaseIso f).inv.app M).hom s) = s :=
+  (rfl)
+
 end GlobalSectionsBase
 
 section AffineExt
