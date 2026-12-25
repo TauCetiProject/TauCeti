@@ -8,11 +8,12 @@ module
 public import TauCeti.Analysis.Semigroups.Basic
 public import Mathlib.Analysis.Convex.Hull
 
-/-! # Closed invariant sets and determination by dense orbits
+/-! # Continuity of orbits, closed invariant sets and determination by dense orbits
 
-This file develops the continuity consequences of the semigroup action: agreement on dense
-initial vectors determines a semigroup, common fixed sets are closed, and invariant sets
-have invariant closed convex hulls. The hull result needs invariance only at the time applied.
+This file develops the continuity consequences of the semigroup action: on a Banach space orbits
+are continuous in the nonnegative time, agreement on dense initial vectors determines a semigroup,
+common fixed sets are closed, and invariant sets have invariant closed convex hulls. The hull
+result needs invariance only at the time applied.
 -/
 
 public section
@@ -25,6 +26,13 @@ open scoped NNReal Topology
 namespace TauCeti.Semigroups.StronglyContinuousSemigroup
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+
+/-- On a Banach space the orbit `t ↦ S t x` is continuous in the nonnegative time `t`. The form for
+real times is `StronglyContinuousSemigroup.continuous_realOperator_apply`. -/
+theorem continuous_orbit [CompleteSpace X] (S : StronglyContinuousSemigroup X) (x : X) :
+    Continuous fun t : ℝ≥0 ↦ S t x := by
+  simpa only [Function.comp_def, S.realOperator_coe] using
+    (S.continuous_realOperator_apply x).comp NNReal.continuous_coe
 
 /-- Two semigroups agreeing on a dense set of initial vectors are equal. -/
 theorem eq_of_orbits_eq_on_dense (S T :
