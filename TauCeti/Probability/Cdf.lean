@@ -16,6 +16,7 @@ public import Mathlib.Topology.Order.LeftRightLim
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 
 /-!
 # Cumulative distribution functions
@@ -516,8 +517,7 @@ theorem measureReal_singleton_eq_cdf_sub_leftLim (ν : Measure ℝ) [IsProbabili
 if and only if `ν` assigns mass zero to `{x}`. -/
 theorem continuousAt_cdf_iff (ν : Measure ℝ) [IsProbabilityMeasure ν] (x : ℝ) :
     ContinuousAt (cdf ν) x ↔ ν {x} = 0 := by
-  rw [(cdf ν).mono.continuousAt_iff_leftLim_eq_rightLim, ((cdf ν).right_continuous x).rightLim_eq,
-    ← measureReal_eq_zero_iff, measureReal_singleton_eq_cdf_sub_leftLim, sub_eq_zero, eq_comm]
+  rw [(cdf ν).continuousAt_iff_measure_singleton_eq_zero, measure_cdf]
 
 /-- **CDF continuity from null singletons.** The cumulative distribution function of a
 probability measure on `ℝ` is continuous when every singleton has measure zero. -/

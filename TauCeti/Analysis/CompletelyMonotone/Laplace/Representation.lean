@@ -125,6 +125,14 @@ lemma laplaceTransform_nonneg (μ : Measure ℝ≥0) (t : ℝ) :
   rw [laplaceTransform_eq_mgf]
   exact mgf_nonneg
 
+/-- The Laplace transform does not increase to the right of a parameter at which the exponential
+kernel is integrable. -/
+lemma laplaceTransform_anti {μ : Measure ℝ≥0} {s t : ℝ}
+    (hs : Integrable (fun p : ℝ≥0 => Real.exp (-(s * (p : ℝ)))) μ) (hst : s ≤ t) :
+    laplaceTransform μ t ≤ laplaceTransform μ s :=
+  integral_mono_of_nonneg (.of_forall fun _ => (Real.exp_pos _).le) hs
+    (.of_forall fun p => by simpa only [neg_mul] using p.exp_neg_mul_antitone hst)
+
 /-- Additivity of the Laplace transform in the measure, wherever the kernel is integrable
 against both summands. -/
 lemma laplaceTransform_add_measure (μ ν : Measure ℝ≥0) {t : ℝ}
