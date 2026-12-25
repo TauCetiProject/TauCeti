@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Mathlib.RingTheory.LocalRing.Basic
 
+import TauCeti.RingTheory.Regular.Flat
+
 /-!
 # Descent of divisibility and principal ideals along faithfully flat maps
 
@@ -75,10 +77,10 @@ theorem exists_isSMulRegular_and_eq_span_singleton_iff [IsLocalRing B] [Faithful
   have hab : IsSMulRegular B (algebraMap A B a) := by
     rw [← hu, mul_comm]
     exact hb.mul (hu'.isSMulRegular B)
-  refine ⟨a, fun x y hxy ↦ FaithfulSMul.algebraMap_injective A B (hab ?_), ?_⟩
-  · simpa using congrArg (algebraMap A B) hxy
-  · rw [← Ideal.comap_map_eq_self_of_faithfullyFlat (B := B) J,
-      ← Ideal.comap_map_eq_self_of_faithfullyFlat (B := B) (Ideal.span {a}), hJ, Ideal.map_span,
-      Set.image_singleton, ← hu, mul_comm, Ideal.span_singleton_mul_right_unit hu']
+  refine ⟨a, ((IsBaseChange.linearMap A B).isSMulRegular_algebraMap_iff_of_faithfullyFlat a).mp hab,
+    ?_⟩
+  rw [← Ideal.comap_map_eq_self_of_faithfullyFlat (B := B) J,
+    ← Ideal.comap_map_eq_self_of_faithfullyFlat (B := B) (Ideal.span {a}), hJ, Ideal.map_span,
+    Set.image_singleton, ← hu, mul_comm, Ideal.span_singleton_mul_right_unit hu']
 
 end Module.FaithfullyFlat
