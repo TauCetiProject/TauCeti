@@ -195,18 +195,15 @@ theorem exists_forall_weylGauge_le
     (hφ : φ ∈ (X).algebraicModularForms ρ) :
     ∃ C, ∀ g, weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) g (φ.val g).coords ≤ C := by
   -- An integral open level `L` that fixes `φ`.
-  obtain ⟨U, hU⟩ := ((X).mem_algebraicModularForms_iff ρ).1 hφ
-  let L := U.toSubgroup ⊓ integralAdelicUnitaryGroup E (Fin n)
-  have hL : IsUnitaryLevel L :=
-    ⟨inf_le_right, U.isOpen.inter (isOpen_integralAdelicUnitaryGroup E _)⟩
+  obtain ⟨L, hL, hφL⟩ := ((X).mem_algebraicModularForms_iff_exists_isUnitaryLevel ρ).1 hφ
   have := (hL.hasFiniteType_finiteRationalPoints X).finite_doubleCoset
   obtain ⟨C, hC⟩ := (Set.finite_range fun q : DoubleCoset.Quotient
     ((X).finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n))) L ↦
       weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) q.out (φ.val q.out).coords).bddAbove
   refine ⟨C, fun g ↦ ?_⟩
-  have hLU (l : L) : (l : finiteAdelicUnitaryGroup E (Fin n)) ∈ U := l.property.1
   rw [← (X).finiteRationalEmbedding_classRationalPart_mul_rep_mul L (c := Quotient.out)
-      (fun q ↦ q.out_eq') g, hU _ (hLU _),
+      (fun q ↦ q.out_eq') g, (((X).mem_algebraicModularFormsOfLevel_iff ρ).1 hφL).2,
+    one_apply, one_smul,
     weylGauge_padicComponents_mul p σ _ (integralAdelicUnitaryGroup_le_integralOn _
       (hL.le_integralAdelicUnitaryGroup (Subtype.property _))),
     weylGauge_apply_finiteRationalEmbedding_mul]
