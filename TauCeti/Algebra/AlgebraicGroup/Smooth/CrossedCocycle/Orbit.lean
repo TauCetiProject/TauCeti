@@ -71,8 +71,7 @@ section CommRing
 
 variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {Γ : Type*} [Group Γ]
   {ρ : Γ →* Aut H} {A : CommAlgCat.{v} k}
-  (e : (crossedCocycleFunctor (pointsFunctor (R := k) (H := H)) (fun S ↦ pointsAction ρ S)
-    fun _ _ f γ x ↦ mapValue_pointsAction ρ f.hom γ x).CorepresentableBy A)
+  (e : (cocycleFunctor ρ).CorepresentableBy A)
   [Algebra.Smooth k H] (hΓ : IsUnit (Nat.card Γ : k)) (c : CrossedCocycle (pointsAction ρ k))
 
 include hΓ
@@ -117,8 +116,7 @@ section ClosedPoints
 
 variable {k : Type u} [Field k] [IsAlgClosed k] {H : _root_.CommHopfAlgCat.{u} k} {Γ : Type*}
   [Monoid Γ] {ρ : Γ →* Aut H} {A : CommAlgCat.{u} k}
-  (e : (crossedCocycleFunctor (pointsFunctor (R := k) (H := H)) (fun S ↦ pointsAction ρ S)
-    fun _ _ f γ x ↦ mapValue_pointsAction ρ f.hom γ x).CorepresentableBy A)
+  (e : (cocycleFunctor ρ).CorepresentableBy A)
 
 omit [IsAlgClosed k] in
 /-- The orbit map of `c` sends the point `g` of `G(k)` to the point of `g • c`. -/
@@ -174,8 +172,7 @@ section IsAlgClosed
 
 variable {k : Type u} [Field k] [IsAlgClosed k] {H : _root_.CommHopfAlgCat.{u} k} {Γ : Type*}
   [Group Γ] {ρ : Γ →* Aut H} {A : CommAlgCat.{u} k}
-  (e : (crossedCocycleFunctor (pointsFunctor (R := k) (H := H)) (fun S ↦ pointsAction ρ S)
-    fun _ _ f γ x ↦ mapValue_pointsAction ρ f.hom γ x).CorepresentableBy A)
+  (e : (cocycleFunctor ρ).CorepresentableBy A)
   [Algebra.Smooth k H] (hΓ : (Nat.card Γ : k) ≠ 0)
 
 include hΓ

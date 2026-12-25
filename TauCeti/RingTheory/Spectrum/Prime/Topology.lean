@@ -299,7 +299,7 @@ theorem basicOpen_eq_top_iff (f : R) : basicOpen f = ⊤ ↔ IsUnit f := by
 
 /-- The map on prime spectra of a ring homomorphism `f` has its image in the basic open set `D(a)`
 if and only if `f a` is a unit. -/
-theorem range_comap_subset_basicOpen_iff {S : Type*} [CommRing S] (f : R →+* S) (a : R) :
+theorem range_comap_subset_basicOpen_iff {S : Type*} [CommSemiring S] (f : R →+* S) (a : R) :
     Set.range (comap f) ⊆ basicOpen a ↔ IsUnit (f a) := by
   rw [← basicOpen_eq_top_iff, ← comap_basicOpen, ← top_le_iff, Set.range_subset_iff]
   exact ⟨fun h x _ ↦ h x, fun h x ↦ h trivial⟩
