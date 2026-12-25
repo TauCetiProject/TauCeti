@@ -142,8 +142,8 @@ theorem coeff_sub_mul_of_mem_ker_standardDifference {f : PuncturedDiscRing R}
     (f : ℤ → R) (i - k * d) = (f : ℤ → R) i ^ p ^ (n * h * k) := by
   rw [apply_sub_mul_eq_pow_of_pow_eq (mem_ker_standardDifference.1 hf), ← pow_mul]
 
-/-- Over a perfect ring, in a solution of `φ ^ h f = t ^ d f`, going forward by `k * d` degrees takes
-the `p ^ (n * h * k)`-th root of the coefficient. -/
+/-- Over a perfect ring, in a solution of `φ ^ h f = t ^ d f`, going forward by `k * d` degrees
+takes the `p ^ (n * h * k)`-th root of the coefficient. -/
 theorem coeff_add_mul_of_mem_ker_standardDifference [PerfectRing R p] {f : PuncturedDiscRing R}
     (hf : f ∈ LinearMap.ker (standardDifference R p n h d)) (i : ℤ) (k : ℕ) :
     (f : ℤ → R) (i + k * d) = (iterateFrobeniusEquiv R p (n * h * k)).symm ((f : ℤ → R) i) := by

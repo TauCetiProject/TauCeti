@@ -285,11 +285,18 @@ theorem map_id : map (r := r) (RingHom.id R) (fun _ ha ↦ ha) =
     RingHom.id (OpenAnnulusRing R r) :=
   RingHom.ext fun f ↦ ext fun n ↦ by simp
 
+/-- Two successive changes of coefficients are the change of coefficients along the composite. -/
+@[simp]
+theorem map_map {τ : S →+* T} {h' : ∀ a ∈ annularCoeff S s, ⇑τ ∘ a ∈ annularCoeff T t}
+    (f : OpenAnnulusRing R r) :
+    map τ h' (map σ h f) = map (τ.comp σ) (fun a ha ↦ h' _ (h a ha)) f :=
+  ext fun n ↦ by simp
+
 theorem map_comp_map {τ : S →+* T}
     {h' : ∀ a ∈ annularCoeff S s, ⇑τ ∘ a ∈ annularCoeff T t} :
     (map τ h').comp (map σ h) =
       map (τ.comp σ) (fun a ha ↦ h' _ (h a ha)) :=
-  RingHom.ext fun f ↦ ext fun n ↦ by simp
+  RingHom.ext map_map
 
 end Map
 

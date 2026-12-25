@@ -94,9 +94,16 @@ variable (R)
 theorem coeffFrobenius_zero : coeffFrobenius R p 0 = RingHom.id _ :=
   RingHom.ext fun f ↦ ext fun i ↦ by simp
 
+variable {R} in
+/-- Composing the coefficient Frobenii for `p ^ n` and `p ^ m` gives that for `p ^ (m + n)`. -/
+@[simp]
+theorem coeffFrobenius_coeffFrobenius (f : PuncturedDiscRing R) :
+    coeffFrobenius R p m (coeffFrobenius R p n f) = coeffFrobenius R p (m + n) f :=
+  ext fun i ↦ by simp [pow_add, pow_mul, pow_right_comm _ (p ^ m)]
+
 theorem coeffFrobenius_add :
     coeffFrobenius R p (m + n) = (coeffFrobenius R p m).comp (coeffFrobenius R p n) :=
-  RingHom.ext fun f ↦ ext fun i ↦ by simp [pow_add, pow_mul, pow_right_comm _ (p ^ m)]
+  RingHom.ext fun f ↦ (coeffFrobenius_coeffFrobenius p m n f).symm
 
 /-- The coefficient Frobenius is continuous for the Fréchet topology. -/
 theorem continuous_coeffFrobenius : Continuous (coeffFrobenius R p n) := by
@@ -235,7 +242,7 @@ theorem coeffFrobeniusEnd_pow_apply (k : ℕ) (f : PuncturedDiscRing R) :
   | zero => simp
   | succ k ih =>
     rw [pow_succ', mul_apply_eq_comp, ih, FrobeniusModuleCat.unitFrobenius_apply, mul_add_one,
-      add_comm, coeffFrobenius_add, RingHom.comp_apply]
+      add_comm, coeffFrobenius_coeffFrobenius]
 
 variable (R) in
 /-- For a perfect `R` with a power-multiplicative norm, the coefficient Frobenius is a linear
