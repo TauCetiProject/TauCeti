@@ -77,6 +77,52 @@ theorem homologyReductionTower_transition (i : ι) (n : ℕ) :
   rw [ModuleTower.transition_def]
   exact congrArg ModuleCat.Hom.hom (Functor.ofOpSequence_map_homOfLE_succ _ n)
 
+namespace Hom
+
+open Opposite
+
+variable {K} {L P : HomologicalComplex (ModuleCat.{v} R) c} (f : K ⟶ L)
+
+/-- A chain map acts on the tower of homology groups of the reductions. -/
+def homologyReductionTowerMap (r : R) (i : ι) :
+    K.homologyReductionTower r i ⟶ L.homologyReductionTower r i :=
+  NatTrans.ofOpSequence
+    (fun n ↦ homologyMap (cokernel.map (r ^ n • 𝟙 K) (r ^ n • 𝟙 L) f f (by simp)) i)
+    fun n ↦ by
+      simp only [homologyReductionTower, Functor.ofOpSequence_map_homOfLE_succ]
+      refine (homologyMap_comp _ _ i).symm.trans (Eq.trans ?_ (homologyMap_comp _ _ i))
+      congr 1
+      apply (cancel_epi (cokernel.π (r ^ (n + 1) • 𝟙 K))).mp
+      simp
+
+/-- On each component the map is induced by the map of cokernels. -/
+@[simp]
+theorem homologyReductionTowerMap_app (r : R) (i : ι) (n : ℕ) :
+    (f.homologyReductionTowerMap r i).app (op n) =
+      homologyMap (cokernel.map (r ^ n • 𝟙 K) (r ^ n • 𝟙 L) f f (by simp)) i :=
+  (rfl)
+
+@[simp]
+theorem homologyReductionTowerMap_id (r : R) (i : ι) :
+    homologyReductionTowerMap (𝟙 K) r i = 𝟙 (K.homologyReductionTower r i) := by
+  ext ⟨n⟩ : 2
+  rw [homologyReductionTowerMap_app, NatTrans.id_app, cokernel.map_id]
+  exact homologyMap_id _ i
+
+@[simp]
+theorem homologyReductionTowerMap_comp (g : L ⟶ P) (r : R) (i : ι) :
+    (f ≫ g).homologyReductionTowerMap r i =
+      f.homologyReductionTowerMap r i ≫ g.homologyReductionTowerMap r i := by
+  ext ⟨n⟩ : 2
+  rw [NatTrans.comp_app, homologyReductionTowerMap_app, homologyReductionTowerMap_app,
+    homologyReductionTowerMap_app]
+  refine Eq.trans ?_ (homologyMap_comp _ _ i)
+  congr 1
+  apply (cancel_epi (cokernel.π (r ^ n • 𝟙 K))).mp
+  simp
+
+end Hom
+
 /-- The comparison from integral homology to the limit of the homology of reductions. -/
 def homologyToLimReduction (i : ι) : K.homology i →ₗ[R] (K.homologyReductionTower r i).lim :=
   (K.homologyReductionTower r i).limLift (fun n ↦ (homologyMap (cokernel.π (r ^ n • 𝟙 K)) i).hom)

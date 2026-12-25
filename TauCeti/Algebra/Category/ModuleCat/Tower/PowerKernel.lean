@@ -85,6 +85,52 @@ theorem powerKernelTower_transitionOfLE_apply (f : Module.End R M) {n m : ℕ}
   rw [TauCeti.ModuleTower.transitionOfLE_def]
   rfl
 
+section Functor
+
+variable {N P : Type v} [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
+  (f : Module.End R M) (g : Module.End R N) (u : M →ₗ[R] N)
+
+/-- A linear map intertwining two endomorphisms restricts to a map of their
+power-kernel towers. -/
+def powerKernelTowerMap (hu : u ∘ₗ f = g ∘ₗ u) : f.powerKernelTower ⟶ g.powerKernelTower :=
+  NatTrans.ofOpSequence (fun n ↦ ModuleCat.ofHom <|
+    u.restrict (p := LinearMap.ker (f ^ n)) (q := LinearMap.ker (g ^ n)) fun x hx ↦ by
+      rw [LinearMap.mem_ker, ← LinearMap.comp_apply, commute_pow_left_of_commute hu.symm,
+        LinearMap.comp_apply, LinearMap.mem_ker.mp hx, map_zero]) fun n ↦ by
+    ext x
+    rw [ModuleCat.hom_comp, ModuleCat.hom_comp, ← TauCeti.ModuleTower.transition_def,
+      ← TauCeti.ModuleTower.transition_def]
+    simp only [ModuleCat.hom_ofHom, LinearMap.comp_apply, LinearMap.restrict_apply]
+    rw [powerKernelTower_transition_apply, powerKernelTower_transition_apply]
+    exact LinearMap.congr_fun hu x
+
+-- Index the simp lemma by the map, since the domain can appear either as a tower
+-- term or as the kernel itself.
+/-- On each kernel the induced map acts by the original linear map. -/
+@[simp]
+theorem powerKernelTowerMap_app_apply (hu : u ∘ₗ f = g ∘ₗ u) (n : ℕ)
+    (x : f.powerKernelTower.obj (op n)) :
+    (DFunLike.coe (F := no_index _) (α := no_index _)
+      ((f.powerKernelTowerMap g u hu).app (op n)).hom x : N) = u x :=
+  (rfl)
+
+@[simp]
+theorem powerKernelTowerMap_id :
+    f.powerKernelTowerMap f LinearMap.id (by simp) = 𝟙 f.powerKernelTower := by
+  ext ⟨n⟩ x
+  simp only [NatTrans.id_app, ModuleCat.hom_id, powerKernelTowerMap_app_apply, LinearMap.id_apply]
+
+theorem powerKernelTowerMap_comp (hu : u ∘ₗ f = g ∘ₗ u) (k : Module.End R P) (w : N →ₗ[R] P)
+    (hw : w ∘ₗ g = k ∘ₗ w) :
+    f.powerKernelTowerMap k (w ∘ₗ u) (by rw [LinearMap.comp_assoc, hu,
+      ← LinearMap.comp_assoc, hw, LinearMap.comp_assoc]) =
+      f.powerKernelTowerMap g u hu ≫ g.powerKernelTowerMap k w hw := by
+  ext ⟨n⟩ x
+  simp only [NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply,
+    powerKernelTowerMap_app_apply]
+
+end Functor
+
 /-- The power-kernel tower is pro-zero if and only if the increasing chain of kernels
 stabilizes: one kernel contains the kernels of all powers. -/
 theorem isProZero_powerKernelTower_iff (f : Module.End R M) :
