@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Ideal.IntegralClosure
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Ideal.IntegralClosure.MinimalPrimes
 import TauCeti.RingTheory.Valuation.Ideal.Map
+import TauCeti.RingTheory.Valuation.SpanPow
 
 /-!
 # The valuative criterion for integral closure of ideals
@@ -53,7 +54,7 @@ general case follows by testing membership modulo the minimal primes.
   minimal primes of `R`.
 * `Ideal.mem_integralClosure_iff_forall_valuationRing`: the criterion through all ring
   homomorphisms to valuation rings.
-* `Ideal.colon_integralClosure_mul`: the cancellation law `(J * I)‾ : I = J‾` for a finitely
+* `Ideal.integralClosure_mul_colon`: the cancellation law `(J * I)‾ : I = J‾` for a finitely
   generated ideal `I` contained in no minimal prime.
 
 ## References
@@ -77,20 +78,6 @@ open Ideal
 
 variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation R Γ₀)
 
-/-- If a valuation is less than `γ` on an ideal `I`, then it is less than `γ ^ n` on `I ^ n`, for
-`n ≠ 0`. -/
-private theorem lt_pow_of_mem_ideal_pow {γ : Γ₀} (hI : ∀ a ∈ I, v a < γ) {n : ℕ} (hn : n ≠ 0)
-    {y : R} (hy : y ∈ I ^ n) : v y < γ ^ n := by
-  induction n, Nat.one_le_iff_ne_zero.mpr hn using Nat.le_induction generalizing y with
-  | base => simpa using hI y (by simpa using hy)
-  | succ n hn ih =>
-    rw [pow_succ] at hy
-    induction hy using Submodule.mul_induction_on' with
-    | mem_mul_mem a ha b hb =>
-      rw [map_mul, pow_succ]
-      exact mul_lt_mul'' (ih (by omega) ha) (hI b hb) zero_le zero_le
-    | add a _ b _ ha hb => exact v.map_add_lt ha hb
-
 /-- If `x` is integral over an ideal `I`, then every valuation `v` of the ring has `v x ≤ v a` for
 some `a ∈ I` (Huneke–Swanson, Proposition 6.8.10). -/
 theorem exists_le_of_mem_integralClosure (hx : x ∈ I.integralClosure) :
@@ -105,20 +92,9 @@ theorem exists_le_of_mem_integralClosure (hx : x ∈ I.integralClosure) :
   have hi := Finset.mem_range.mp hi
   rw [map_mul, map_pow, ← Nat.sub_add_cancel hi.le, pow_add]
   simpa using mul_lt_mul_of_pos_right
-    (v.lt_pow_of_mem_ideal_pow h (Nat.sub_ne_zero_of_lt hi) (hpI i)) (pow_pos hx0 i)
+    (v.map_lt_pow_of_mem_pow h (Nat.sub_ne_zero_of_lt hi) (hpI i)) (pow_pos hx0 i)
 
 end Valuation
-
-/-- For a valuation subring `V` containing the image of `R`, an element of `R` lies in `I V` if and
-only if its value is at most that of some element of `I`. -/
-theorem ValuationSubring.codRestrict_mem_map_iff_exists_valuation_le {K : Type*} [Field K]
-    [Algebra R K] (V : ValuationSubring K) (hV : ∀ r, algebraMap R K r ∈ V) :
-    (algebraMap R K).codRestrict V hV x ∈ I.map ((algebraMap R K).codRestrict V hV) ↔
-      ∃ a ∈ I, V.valuation (algebraMap R K x) ≤ V.valuation (algebraMap R K a) := by
-  rw [Ideal.mem_map_iff_exists_dvd]
-  refine exists_congr fun a ↦ and_congr_right fun _ ↦ ?_
-  rw [V.valuation_le_iff]
-  exact exists_congr fun c ↦ by simp [Subtype.ext_iff, mul_comm, eq_comm]
 
 namespace Ideal
 
@@ -204,7 +180,7 @@ theorem mem_integralClosure_iff_forall_valuationSubring [FaithfulSMul R K] :
   · obtain ⟨p, hp, hpx⟩ := (mem_map_iff_of_surjective _ f.rangeRestrict_surjective).mp
       ((eq_top_iff_one J).mp hJ)
     exact mem_integralClosure_of_aeval_inv_eq_one hx0 p.property (by simpa [N] using hp)
-      congr(($hpx : K))
+      (by simpa [f] using congr(($hpx : K)))
   -- Otherwise `J` consists of nonunits of some `V ⊇ S`. But `a / x ∈ J` for `a ∈ I`.
   obtain ⟨V, hSV, hJV⟩ := image_subset_nonunits_valuationSubring J hJ
   obtain ⟨a, ha, hxa⟩ := h V fun r ↦ hSV ⟨algebraMap R _ r, by simp [f]⟩
@@ -265,7 +241,7 @@ theorem mem_integralClosure_iff_forall_valuationRing {R : Type u} [CommRing R] {
 /-- **Cancellation.** If `I` is a finitely generated ideal contained in no minimal prime of `R`, for
 instance a nonzero finitely generated ideal of a domain, then `(J * I)‾ : I = J‾` for every ideal
 `J` (Huneke–Swanson, Corollary 6.8.7, for domains). -/
-theorem colon_integralClosure_mul (J : Ideal R) (hI : I.FG)
+theorem integralClosure_mul_colon (J : Ideal R) (hI : I.FG)
     (hmin : ∀ P ∈ minimalPrimes R, ¬ I ≤ P) :
     (J * I).integralClosure.colon (I : Set R) = J.integralClosure := by
   refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦ Submodule.mem_colon.mpr fun a ha ↦
@@ -279,7 +255,8 @@ theorem colon_integralClosure_mul (J : Ideal R) (hI : I.FG)
     map_le_iff_le_comap.mpr fun b hb ↦ mem_comap.mpr (mem_span_singleton.mpr (hdvd b hb))
   have ha0 : φ a ≠ 0 := fun h0 ↦ hmin P hP fun b hb ↦ by
     have hb0 : φ b = 0 := by simpa [h0] using hdvd b hb
-    exact algebraMap_residueField_eq_zero.mp congr(($hb0 : P.ResidueField))
+    exact algebraMap_residueField_eq_zero.mp
+      (by simpa [φ] using congr(($hb0 : P.ResidueField)))
   have hmem : φ x * φ a ∈ J.map φ * span {φ a} := by
     have := mem_map_of_mem φ (Submodule.mem_colon.mp hx a ha)
     rw [map_integralClosure_of_valuationRing, Ideal.map_mul, smul_eq_mul, map_mul] at this
