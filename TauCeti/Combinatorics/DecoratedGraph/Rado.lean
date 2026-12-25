@@ -25,9 +25,10 @@ conditions includes the reciprocity law.
 
 These are the decorated analogues of the extension property of the random graph. For countable
 vertex sets, weakly Rado graphs are exactly the graphs that are Rado up to scaling; this file
-proves that graphs Rado up to scaling are weakly Rado. The extension classes of the two-step
-nilpotent pro-`ℓ` groups of Koymans and Pagano give decorated graphs; being weakly Rado is an
-additional condition on the decorated graph associated with such a group.
+proves that graphs Rado up to scaling are weakly Rado, and
+`TauCeti.Combinatorics.DecoratedGraph.WeaklyRado` proves the converse. The extension classes of
+the two-step nilpotent pro-`ℓ` groups of Koymans and Pagano give decorated graphs; being weakly
+Rado is an additional condition on the decorated graph associated with such a group.
 
 ## Main definitions
 
@@ -183,6 +184,28 @@ def Request.scaleInc {Φ : DecoratedGraph ℓ L V level} {S : Finset V} (r : Req
     rw [ZMod.cast_mul_eq_cast_right_of_two_dvd_of_isUnit h
       (ZMod.isUnit_cast_of_dvd (pow_dvd_pow ℓ (min_le_left _ _)) _)]
     exact r.reciprocity h2 s
+
+/-- Rescaling the incoming labels of a request over `S` only involves the units at `S`. -/
+theorem Request.scaleInc_congr {Φ : DecoratedGraph ℓ L V level} {S : Finset V}
+    (r : Request Φ S) {γ δ : (v : V) → (ZMod (ℓ ^ level v))ˣ}
+    (h : ∀ s ∈ S, γ s = δ s) : r.scaleInc γ = r.scaleInc δ := by
+  simp only [scaleInc, Request.mk.injEq, heq_eq_eq, true_and]
+  funext s
+  rw [h s s.property]
+
+@[simp]
+theorem Request.scaleInc_one {Φ : DecoratedGraph ℓ L V level} {S : Finset V}
+    (r : Request Φ S) : r.scaleInc 1 = r := by
+  cases r
+  simp [scaleInc, ZMod.cast_one (pow_dvd_pow ℓ (min_le_left _ _))]
+
+@[simp]
+theorem Request.scaleInc_scaleInc {Φ : DecoratedGraph ℓ L V level} {S : Finset V}
+    (r : Request Φ S) (γ δ : (v : V) → (ZMod (ℓ ^ level v))ˣ) :
+    (r.scaleInc δ).scaleInc γ = r.scaleInc (γ * δ) := by
+  refine (Request.mk.injEq ..).mpr ⟨rfl, .rfl, .rfl, .rfl, .rfl, heq_of_eq (funext fun s ↦ ?_)⟩
+  refine (mul_assoc _ _ _).symm.trans (congrArg (· * r.inc s) ?_)
+  exact (ZMod.cast_mul (pow_dvd_pow ℓ (min_le_left _ _)) _ _).symm
 
 /-- A request `r` for `Φ` as a request for a graph `Ψ` on the same vertices and levels with the
 same labels out of `v_ℓ(2)`, the only labels of the graph that a request refers to. For instance
