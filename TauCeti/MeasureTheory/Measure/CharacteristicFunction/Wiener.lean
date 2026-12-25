@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 import TauCeti.MeasureTheory.Measure.Prod
@@ -37,8 +38,9 @@ Two ingredients are of independent use.
   indicator of `{a}`. Hence a bound `‖charFun ρ t‖ ≤ b` for all large `t` bounds every atom by `b`
   (`TauCeti.measureReal_singleton_le_of_eventually_norm_charFun_le`).
 * The squared modulus `charFun σ t * conj (charFun σ t)` is the characteristic function of the
-  law of `ξ - η` under `σ ⊗ σ` (`TauCeti.charFun_map_sub_prod`), whose mass at `0` is the
-  mass `∑' ξ, σ({ξ})²` of the diagonal.
+  law of `ξ - η` under `σ ⊗ σ` (`TauCeti.charFun_map_sub_prod`,
+  `MeasureTheory.Measure.charFun_map_sub_prod_self`), whose mass at `0` is the mass
+  `∑' ξ, σ({ξ})²` of the diagonal.
 
 ## References
 
@@ -140,7 +142,8 @@ theorem measureReal_singleton_le_of_eventually_norm_charFun_le (ρ : Measure ℝ
   rwa [norm_real, Real.norm_of_nonneg measureReal_nonneg] at hle
 
 /-- The characteristic function of the law of `x - y` under `μ ⊗ ν` is
-`charFun μ t * conj (charFun ν t)`. For `ν = μ` it is the squared modulus of `charFun μ t`. -/
+`charFun μ t * conj (charFun ν t)`. For `ν = μ` see
+`MeasureTheory.Measure.charFun_map_sub_prod_self`. -/
 theorem charFun_map_sub_prod {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
     [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableSub₂ E]
     (μ ν : Measure E) [SFinite μ] [SFinite ν] (t : E) :
@@ -151,6 +154,17 @@ theorem charFun_map_sub_prod {E : Type*} [SeminormedAddCommGroup E] [InnerProduc
   congr 1 with p
   push_cast
   ring_nf
+
+/-- The characteristic function of the law of `x - y` under `μ ⊗ μ` is the squared modulus of the
+characteristic function of `μ`. -/
+theorem _root_.MeasureTheory.Measure.charFun_map_sub_prod_self {E : Type*}
+    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [MeasurableSub₂ E] (μ : Measure E) (t : E) :
+    charFun ((μ.prod μ).map fun p ↦ p.1 - p.2) t = (‖charFun μ t‖ : ℂ) ^ 2 := by
+  by_cases hμ : SFinite μ
+  · rw [charFun_map_sub_prod, mul_conj']
+  · simp [Measure.prod_eq_zero_of_not_sfinite hμ,
+      charFun_of_not_isFiniteMeasure fun _ : IsFiniteMeasure μ ↦ hμ inferInstance]
 
 /-- **Bilinear Wiener lemma** on the line: for finite measures `μ` and `ν` on `ℝ`, the time
 averages `T⁻¹ ∫₀ᵀ charFun μ t * conj (charFun ν t) dt` converge, as `T → ∞`, to the common-atom

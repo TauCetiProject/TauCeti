@@ -51,8 +51,8 @@ the lifts.
 * `TauCeti.ModularForm.coe_unop_modularFunctionFieldGLAction_siegelMeromorphicFunction`: the
   action of `γ ∈ GL(2, ℤ/Nℤ)` on a Siegel modular unit with exponents divisible by
   `12 N / gcd(6, N)`.
-* `unop_modularFunctionFieldGLAction_siegelMeromorphicFunction_apply_ofQuotient`, in
-  `TauCeti.ModularForm`: the values of its image on the open modular curve.
+* `ModularForm.unop_modularFunctionFieldGLAction_siegelMeromorphicFunction_apply_ofQuotient`:
+  the values of its image on the open modular curve.
 
 ## References
 
