@@ -23,14 +23,14 @@ For a field extension `K / k`, the base change `abelJacobiBaseChange f K hx₀` 
 from the base-changed curve `X_K` to the base change `(Jac X)_K` of the Jacobian. On points it is
 the Abel–Jacobi morphism of `X`: a `T`-point of `X_K`, for `T` over `K`, is sent to the point of
 `(Jac X)_K` corresponding to the Abel–Jacobi image of the same point regarded over `k`
-(`mapPullbackAdj_homEquiv_symm_comp_abelJacobiBaseChange`). Through the base-change isomorphism
+(`baseChangePointMulEquiv_comp_abelJacobiBaseChange`). Through the base-change isomorphism
 `jacobianBaseChangeIso f K : Jac (X_K) ≅ (Jac X)_K` it is the Abel–Jacobi morphism of `X_K`
 pointed at the base change of `x₀` (`abelJacobi_comp_jacobianBaseChangeIso_hom`). Hence
 
 * `isAlbanese_abelJacobiBaseChange`: `(Jac X)_K`, with `abelJacobiBaseChange f K hx₀`, has the
   Albanese property for `X_K` pointed at the base change of `x₀`;
-* `eq_jacobianBaseChangeIso_iff`: `jacobianBaseChangeIso f K` is the unique isomorphism of
-  abelian varieties `Jac (X_K) ≅ (Jac X)_K` carrying the Abel–Jacobi morphism of `X_K` to the
+* `eq_jacobianBaseChangeIso_hom_iff`: `jacobianBaseChangeIso f K` is the unique homomorphism of
+  abelian varieties `Jac (X_K) ⟶ (Jac X)_K` carrying the Abel–Jacobi morphism of `X_K` to the
   base change of the Abel–Jacobi morphism of `X`.
 
 ## References
@@ -80,27 +80,25 @@ section BaseChange
 /-- **The base change of the Abel–Jacobi morphism.** For a field extension `K / k`, the morphism
 from the base-changed curve `X_K` to the base change `(Jac X)_K` of the Jacobian obtained by
 pulling back the Abel–Jacobi morphism `X ⟶ Jac X` of the curve pointed at `x₀` along
-`Spec K ⟶ Spec k`. -/
+`Spec K ⟶ Spec k`: the point of `(Jac X)_K` over `X_K` corresponding, under
+`AbelianVariety.baseChangePointMulEquiv`, to the Abel–Jacobi image of the projection
+`X_K ⟶ X`. -/
 def abelJacobiBaseChange :
     Over.mk (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f) ⟶
       ((jacobian f).baseChange K).toOver :=
-  (Over.mapPullbackAdj _).homEquiv _ _
-      (baseChangePointToBase f _ (𝟙 _) ≫ abelJacobi f hx₀ (jacobianRepresentableBy f)) ≫
-    eqToHom ((jacobian f).baseChange_toOver K).symm
+  (AbelianVariety.baseChangePointMulEquiv (jacobian f) K _).symm
+    (baseChangePointToBase f _ (𝟙 _) ≫ abelJacobi f hx₀ (jacobianRepresentableBy f))
 
 /-- **The base change of the Abel–Jacobi morphism on points.** A `T`-point of the base-changed
 curve `X_K`, for `T` over `K`, is sent by `abelJacobiBaseChange f K hx₀` to the point of
-`(Jac X)_K` corresponding, under the pullback adjunction, to the image under the Abel–Jacobi
-morphism of `X` of the same point regarded over `k`. -/
-theorem mapPullbackAdj_homEquiv_symm_comp_abelJacobiBaseChange {T : Over (Spec (.of K))}
+`(Jac X)_K` corresponding, under `AbelianVariety.baseChangePointMulEquiv`, to the image under the
+Abel–Jacobi morphism of `X` of the same point regarded over `k`. -/
+theorem baseChangePointMulEquiv_comp_abelJacobiBaseChange {T : Over (Spec (.of K))}
     (x : T ⟶ Over.mk (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)) :
-    ((Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap k K)))).homEquiv T
-        (jacobian f).toOver).symm
-        (x ≫ abelJacobiBaseChange f K hx₀ ≫ eqToHom ((jacobian f).baseChange_toOver K)) =
+    AbelianVariety.baseChangePointMulEquiv (jacobian f) K T (x ≫ abelJacobiBaseChange f K hx₀) =
       baseChangePointToBase f _ x ≫ abelJacobi f hx₀ (jacobianRepresentableBy f) := by
-  rw [abelJacobiBaseChange, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id,
-    Adjunction.homEquiv_naturality_left_symm, Equiv.symm_apply_apply, ← Category.assoc,
-    comp_baseChangePointToBase, Category.comp_id]
+  rw [AbelianVariety.baseChangePointMulEquiv_naturality_left, abelJacobiBaseChange,
+    MulEquiv.apply_symm_apply, ← Category.assoc, comp_baseChangePointToBase, Category.comp_id]
 
 /-- **The base change of the Abel–Jacobi morphism is the Abel–Jacobi morphism of the base
 change.** Under the base-change isomorphism `jacobianBaseChangeIso f K : Jac (X_K) ≅ (Jac X)_K`,
@@ -113,13 +111,12 @@ theorem abelJacobi_comp_jacobianBaseChangeIso_hom :
       AbelianVariety.Hom.toOverHom (jacobianBaseChangeIso f K).hom =
     abelJacobiBaseChange f K hx₀ := by
   let φ := Spec.map (CommRingCat.ofHom (algebraMap k K))
-  -- Compare the adjoint points over `k` through the representation of `Pic⁰_{X/k}`.
-  rw [← cancel_mono (eqToHom ((jacobian f).baseChange_toOver K))]
-  apply ((Over.mapPullbackAdj φ).homEquiv _ (jacobian f).toOver).symm.injective
+  -- Compare the corresponding points over `k` through the representation of `Pic⁰_{X/k}`.
+  apply (AbelianVariety.baseChangePointMulEquiv (jacobian f) K _).injective
   apply (jacobianRepresentableBy f).homEquiv.injective
-  have h := mapPullbackAdj_homEquiv_symm_comp_abelJacobiBaseChange f K hx₀ (𝟙 _)
+  have h := baseChangePointMulEquiv_comp_abelJacobiBaseChange f K hx₀ (𝟙 _)
   rw [Category.id_comp] at h
-  rw [Category.assoc, jacobianRepresentableBy_homEquiv_baseChange, h]
+  rw [jacobianRepresentableBy_homEquiv_baseChange, h]
   -- Both sides are Abel–Jacobi classes, related by the base change of `Pic⁰`.
   exact (congrArg _ (homEquiv_abelJacobi _ _ _)).trans
     ((relativePicardDegreeZeroFppfSheafBaseChangeIso_hom_app_abelJacobiMapToPicZeroFppf f φ hx₀
@@ -138,30 +135,30 @@ theorem isAlbanese_abelJacobiBaseChange :
   exact (isAlbanese_abelJacobi_jacobian _ _).of_iso _
 
 /-- The base change of the Abel–Jacobi morphism sends the base change of `x₀` to the unit of
-`(Jac X)_K`. -/
+`(Jac X)_K`, as a `T`-point for every `T` over `K`. -/
 @[simp]
-theorem basePoint_comp_abelJacobiBaseChange :
+theorem basePoint_comp_abelJacobiBaseChange (T : Over (Spec (.of K))) :
     basePoint (baseChangeSection_fst f x₀ hx₀
-        (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k K))))) (𝟙_ (Over (Spec (.of K)))) ≫
-      abelJacobiBaseChange f K hx₀ = η[((jacobian f).baseChange K).toOver] :=
-  (isAlbanese_abelJacobiBaseChange f K hx₀).comp_eq_one
+        (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k K))))) T ≫
+      abelJacobiBaseChange f K hx₀ = (1 : T ⟶ _) := by
+  rw [← comp_basePoint _ (CartesianMonoidalCategory.toUnit T), Category.assoc,
+    (isAlbanese_abelJacobiBaseChange f K hx₀).comp_eq_one, Hom.one_def]
 
 /-- **The base-change isomorphism of the Jacobian is characterized by the Abel–Jacobi morphism.**
-An isomorphism of abelian varieties `Jac (X_K) ≅ (Jac X)_K` is `jacobianBaseChangeIso f K` exactly
-when it carries the Abel–Jacobi morphism of `X_K`, pointed at the base change of `x₀`, to the base
-change of the Abel–Jacobi morphism of `X`. -/
-theorem eq_jacobianBaseChangeIso_iff
-    (e : jacobian (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f) ≅
+A homomorphism of abelian varieties `Jac (X_K) ⟶ (Jac X)_K` is `jacobianBaseChangeIso f K`
+exactly when it carries the Abel–Jacobi morphism of `X_K`, pointed at the base change of `x₀`, to
+the base change of the Abel–Jacobi morphism of `X`. -/
+theorem eq_jacobianBaseChangeIso_hom_iff
+    (φ : jacobian (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f) ⟶
       (jacobian f).baseChange K) :
-    e = jacobianBaseChangeIso f K ↔
+    φ = (jacobianBaseChangeIso f K).hom ↔
       abelJacobi (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)
           (baseChangeSection_fst f x₀ hx₀ (Over.mk _))
-          (jacobianRepresentableBy (pullback.fst _ f)) ≫ AbelianVariety.Hom.toOverHom e.hom =
-        abelJacobiBaseChange f K hx₀ := by
-  refine ⟨fun he ↦ he ▸ abelJacobi_comp_jacobianBaseChangeIso_hom f K hx₀, fun he ↦ ?_⟩
-  ext1
-  exact (isAlbanese_abelJacobi_jacobian _ _).hom_ext
-    (he.trans (abelJacobi_comp_jacobianBaseChangeIso_hom f K hx₀).symm)
+          (jacobianRepresentableBy (pullback.fst _ f)) ≫ AbelianVariety.Hom.toOverHom φ =
+        abelJacobiBaseChange f K hx₀ :=
+  ⟨fun he ↦ he ▸ abelJacobi_comp_jacobianBaseChangeIso_hom f K hx₀, fun he ↦
+    (isAlbanese_abelJacobi_jacobian _ _).hom_ext
+      (he.trans (abelJacobi_comp_jacobianBaseChangeIso_hom f K hx₀).symm)⟩
 
 end BaseChange
 

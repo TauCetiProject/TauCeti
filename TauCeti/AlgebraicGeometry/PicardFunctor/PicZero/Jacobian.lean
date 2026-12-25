@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Iso
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Representability
@@ -276,19 +277,18 @@ theorem isoToOver_jacobianBaseChangeIso :
 
 /-- **`jacobianBaseChangeIso` on points.** A point `ψ` of the Jacobian of the base-changed curve
 `X_K`, carried to the base change of the Jacobian of `X` by `jacobianBaseChangeIso f K`,
-corresponds under the pullback adjunction to the point of the Jacobian of `X` representing the
-base change (`relativePicardDegreeZeroFppfSheafBaseChangeIso`) of the degree-zero class that `ψ`
-represents. -/
+corresponds under `AbelianVariety.baseChangePointMulEquiv` to the point of the Jacobian of `X`
+representing the base change (`relativePicardDegreeZeroFppfSheafBaseChangeIso`) of the
+degree-zero class that `ψ` represents. -/
 theorem jacobianRepresentableBy_homEquiv_baseChange {T : Over (Spec (.of K))}
     (ψ : T ⟶ (jacobian (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)).toOver) :
     (jacobianRepresentableBy f).homEquiv
-        (((Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap k K)))).homEquiv T
-          (jacobian f).toOver).symm
-          (ψ ≫ AbelianVariety.Hom.toOverHom (jacobianBaseChangeIso f K).hom ≫
-            eqToHom ((jacobian f).baseChange_toOver K))) =
+        (AbelianVariety.baseChangePointMulEquiv (jacobian f) K T
+          (ψ ≫ AbelianVariety.Hom.toOverHom (jacobianBaseChangeIso f K).hom)) =
       (relativePicardDegreeZeroFppfSheafBaseChangeIso f _).hom.hom.app (Opposite.op T)
         ((jacobianRepresentableBy _).homEquiv ψ) := by
-  rw [← AbelianVariety.isoToOver_hom, isoToOver_jacobianBaseChangeIso]
+  rw [AbelianVariety.baseChangePointMulEquiv_apply, Category.assoc,
+    ← AbelianVariety.isoToOver_hom, isoToOver_jacobianBaseChangeIso]
   simp only [Iso.trans_hom, eqToIso.hom, Functor.mapIso_hom, eqToHom_map, Category.assoc,
     eqToHom_trans]
   -- The remaining `eqToHom`s are transports along `jacobian_toOver`, which holds by `rfl`, so the
