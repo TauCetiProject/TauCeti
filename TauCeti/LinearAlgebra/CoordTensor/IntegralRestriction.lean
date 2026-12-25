@@ -92,11 +92,9 @@ theorem isIntegralRestriction_of_coeff_eq [Nontrivial R] (v : AbsoluteValue R �
     (f : ∀ p, Fin (U.dim p) → Fin (T.dim p)) (h : ∀ x, U.coeff x = T.coeff fun p => f p (x p)) :
     IsIntegralRestriction v U T := by
   refine ⟨fun p => (1 : Matrix (Fin (T.dim p)) (Fin (T.dim p)) R).submatrix (f p) id,
-    fun p i j => ?_, funext fun x => ?_⟩
-  · simp only [submatrix_apply, Matrix.one_apply]
-    split_ifs <;> simp
-  · rw [kroneckerPi_submatrix, kroneckerPi_one]
-    simp [h, mulVec, dotProduct, Matrix.one_apply]
+    fun p i j => ?_, (funext h).trans (kroneckerPi_one_submatrix_mulVec f T.coeff).symm⟩
+  simp only [submatrix_apply, Matrix.one_apply]
+  split_ifs <;> simp
 
 /-- Every tensor is an integral restriction of itself. -/
 theorem IsIntegralRestriction.refl [Nontrivial R] (v : AbsoluteValue R ℝ) (T : CoordTensor R ι) :

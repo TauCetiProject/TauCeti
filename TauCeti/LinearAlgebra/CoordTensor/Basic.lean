@@ -305,12 +305,9 @@ instance : IsPreorder (CoordTensor F ι) restrictLE where
 /-- Reading the coordinates of `t` through maps `f p` of the indices of each party gives a
 restriction of `t`. -/
 theorem restrictLE_of_coeff_eq {s t : CoordTensor F ι} (f : ∀ p, Fin (s.dim p) → Fin (t.dim p))
-    (h : ∀ x, s.coeff x = t.coeff fun p => f p (x p)) : s.restrictLE t := by
-  refine ⟨fun p => (1 : Matrix (Fin (t.dim p)) (Fin (t.dim p)) F).submatrix (f p) id,
-    funext fun x => ?_⟩
-  simp only [h, mulVec, dotProduct, kroneckerPi_apply, submatrix_apply, Matrix.one_apply, id_eq,
-    Fintype.prod_boole, ← funext_iff, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
-    Finset.mem_univ, ↓reduceIte]
+    (h : ∀ x, s.coeff x = t.coeff fun p => f p (x p)) : s.restrictLE t :=
+  ⟨fun p => (1 : Matrix (Fin (t.dim p)) (Fin (t.dim p)) F).submatrix (f p) id,
+    (funext h).trans (kroneckerPi_one_submatrix_mulVec f t.coeff).symm⟩
 
 /-- Relabelling the indices of each party by bijections gives an equivalent tensor: if the
 coordinates of `s` are those of `t` read through bijections `e p` of the indices, then `s` and `t`
