@@ -15,6 +15,12 @@ Let `Spec H` act on `Spec A`, and let `π i : Spec H → Spec (K i)` be homomorp
 family of affine groups. A tuple of equivariant `A`-points of the groups `Spec (K i)` is an
 equivariant point of their product, for the homomorphism with the components `π i`.
 
+For example, let every `Spec (K i)` be a semidirect product `Spec H ⋊ Q` and every `π i` the
+inclusion of `Spec H`. Then the points `π (c δ) * s (η δ)` of
+`TauCeti.crossedCocycleFunctor.mapDomain_mul_extendPoint_mem_equivariantPoints` give, for each
+tuple in `Δ^I`, an equivariant point of `(Spec H ⋊ Q)^I`, which acts on the bundles of its
+representations.
+
 ## Main results
 
 * `TauCeti.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_symm_mem_equivariantPoints`: a tuple
@@ -58,12 +64,9 @@ theorem iteratedTensorProductPointsMulEquiv_symm_mem_equivariantPoints
       (toConv ((includeRight : H →ₐ[k] A ⊗[k] H).comp
         ((iteratedTensorProductDesc k K π).hom : iteratedTensorProduct k K →ₐ[k] H))) i =
       toConv ((includeRight : H →ₐ[k] A ⊗[k] H).comp ((π i).hom : K i →ₐ[k] H)) := by
-    rw [iteratedTensorProductPointsMulEquiv_apply,
-      ← TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map]
-    rw [BialgHom.mapDomain_apply]
-    refine congrArg toConv (AlgHom.ext fun y ↦ ?_)
-    exact congrArg (includeRight : H →ₐ[k] A ⊗[k] H) (DFunLike.congr_fun
-      (congrArg (fun f ↦ f.hom) (includeFactor_iteratedTensorProductDesc k K π i)) y)
+    simpa only [BialgHom.mapDomain_apply, ofConv_toConv] using
+      iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductDesc k
+        (CommAlgCat.of k (A ⊗[k] H)) K π (toConv includeRight) i
   rw [map_mul, map_mul, Pi.mul_apply, Pi.mul_apply, iteratedTensorProductPointsMulEquiv_mapValue,
     iteratedTensorProductPointsMulEquiv_mapValue, hπ, MulEquiv.apply_symm_apply]
   exact mem_equivariantPoints.1 (hx i)
