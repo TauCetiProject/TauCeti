@@ -203,9 +203,10 @@ theorem Request.scaleInc_one {Φ : DecoratedGraph ℓ L V level} {S : Finset V}
 theorem Request.scaleInc_scaleInc {Φ : DecoratedGraph ℓ L V level} {S : Finset V}
     (r : Request Φ S) (γ δ : (v : V) → (ZMod (ℓ ^ level v))ˣ) :
     (r.scaleInc δ).scaleInc γ = r.scaleInc (γ * δ) := by
-  refine (Request.mk.injEq ..).mpr ⟨rfl, .rfl, .rfl, .rfl, .rfl, heq_of_eq (funext fun s ↦ ?_)⟩
-  refine (mul_assoc _ _ _).symm.trans (congrArg (· * r.inc s) ?_)
-  exact (ZMod.cast_mul (pow_dvd_pow ℓ (min_le_left _ _)) _ _).symm
+  dsimp only [scaleInc]
+  simp only [Request.mk.injEq, heq_eq_eq, true_and]
+  funext s
+  rw [Pi.mul_apply, Units.val_mul, ZMod.cast_mul (pow_dvd_pow ℓ (min_le_left _ _)), mul_assoc]
 
 /-- A request `r` for `Φ` as a request for a graph `Ψ` on the same vertices and levels with the
 same labels out of `v_ℓ(2)`, the only labels of the graph that a request refers to. For instance
@@ -225,6 +226,20 @@ def Request.ofLabelTwoEq {Φ Ψ : DecoratedGraph ℓ L V level} {S : Finset V} (
   reciprocity h2 s := by
     rw [h]
     exact r.reciprocity h2 s
+
+@[simp]
+theorem Request.ofLabelTwoEq_rfl {Φ : DecoratedGraph ℓ L V level} {S : Finset V}
+    (r : Request Φ S) : r.ofLabelTwoEq rfl = r :=
+  rfl
+
+/-- Transporting a request from `Φ` to `Ψ` and then to `Θ` is transporting it from `Φ` to `Θ`. With
+`TauCeti.DecoratedGraph.Request.ofLabelTwoEq_rfl`, transporting to `Ψ` and back to `Φ` returns the
+request. -/
+@[simp]
+theorem Request.ofLabelTwoEq_ofLabelTwoEq {Φ Ψ Θ : DecoratedGraph ℓ L V level} {S : Finset V}
+    (r : Request Φ S) (h : Ψ.labelTwo = Φ.labelTwo) (h' : Θ.labelTwo = Ψ.labelTwo) :
+    (r.ofLabelTwoEq h).ofLabelTwoEq h' = r.ofLabelTwoEq (h'.trans h) :=
+  rfl
 
 /-- **Realizing a request in a scaled graph.** A vertex `v` of the requested level realizes, in
 `Φ.scale γ` and up to `γ'`, the request `r` with its incoming labels rescaled by `γ` exactly when it

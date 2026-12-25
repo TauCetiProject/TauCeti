@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.DecoratedGraph.Rado
-import Mathlib.Basic.Finite.Sigma
 import Mathlib.Data.ZMod.Units
 import TauCeti.Data.ZMod.Cast
 
@@ -270,8 +269,7 @@ theorem IsWeaklyRado.isRadoUpToScaling [Countable V] (hΦ : Φ.IsWeaklyRado) :
     ⟨fun h2 ↦ (((isWeaklyRado_def Φ).1 hΦ).1 h2).scale h2 γ, fun S r ↦ ?_⟩⟩
   obtain ⟨k, hk⟩ := hc ⟨S, r.ofLabelTwoEq (Φ.scale_labelTwo γ).symm⟩
   have := hr k (x k) γ (hγx (k + 1))
-  rw [hk] at this
-  exact this
+  rwa [hk, Request.ofLabelTwoEq_ofLabelTwoEq, Request.ofLabelTwoEq_rfl] at this
 
 /-- **Rado up to scaling is the same as weakly Rado** on a countable vertex set (Koymans–Pagano,
 Propositions 2.5 and 3.7). -/
