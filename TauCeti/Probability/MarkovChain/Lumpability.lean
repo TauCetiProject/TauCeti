@@ -31,6 +31,8 @@ that, for every initial probability measure `ν`, the image path `n ↦ f (X n)`
 
 * `ProbabilityTheory.Kernel.isLumping_def` and `ProbabilityTheory.Kernel.isStronglyLumpable_def`:
   characterizations of `IsLumping` and `IsStronglyLumpable` by their defining conditions.
+* `ProbabilityTheory.Kernel.IsLumping.isMarkovKernel`: a lumping of a Markov kernel along a
+  surjective map is a Markov kernel.
 * `ProbabilityTheory.Kernel.IsLumping.map_markovChainLaw`: on a countable target space with
   measurable singletons, a Markov lumping along a measurable map `f` intertwines the path laws for
   every initial measure.
@@ -96,6 +98,16 @@ theorem IsLumping.map_apply [Countable T] [MeasurableSingletonClass T]
     (κ x).map f = κ' (f x) :=
   Measure.ext_iff_singleton.2 fun t ↦ by
     rw [Measure.map_apply hf (measurableSet_singleton t), h x t]
+
+/-- A lumping of a Markov kernel along a surjective measurable map is a Markov kernel. -/
+theorem IsLumping.isMarkovKernel [Countable T] [MeasurableSingletonClass T]
+    {κ : Kernel S S} [IsMarkovKernel κ] {f : S → T} {κ' : Kernel T T}
+    (h : κ.IsLumping f κ') (hf : Measurable f) (hs : Function.Surjective f) :
+    IsMarkovKernel κ' := by
+  refine ⟨fun t ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := hs t
+  rw [← h.map_apply hf x]
+  exact (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance
 
 /-- **The lumped path law.** On a countable target space with measurable singletons, if `κ'` is a
 Markov lumping of `κ` along a measurable map `f`, then for every initial measure `ν` on `S`, the

@@ -59,11 +59,12 @@ when `|l j| < 1`.
 Without reversibility, every complex eigenvalue of the transition matrix of a Markov kernel has
 modulus at most `1` (`Kernel.norm_le_one_of_mem_spectrum`,
 `Kernel.norm_le_one_of_mem_aroots_charpoly_transitionMatrix`), by the Perron–Frobenius comparison
-with the positive eigenvector `1`. All of them lie on the unit circle exactly when the chain moves
-deterministically along a permutation of the states
-(`Kernel.forall_mem_aroots_charpoly_transitionMatrix_norm_eq_one_iff`): the product of their
-moduli is `|det P|`, and a row-stochastic matrix has a determinant of absolute value `1` exactly
-when it is a permutation matrix (`Matrix.abs_det_eq_one_iff_of_mem_rowStochastic`).
+with the positive eigenvector `1`. The number `1` is always one of them
+(`Kernel.isRoot_one_charpoly_transitionMatrix`). All of them lie on the unit circle exactly when the
+chain moves deterministically along a permutation of the states
+(`Kernel.forall_mem_aroots_charpoly_transitionMatrix_norm_eq_one_iff`): the product of their moduli
+is `|det P|`, and a row-stochastic matrix has a determinant of absolute value `1` exactly when it is
+a permutation matrix (`Matrix.abs_det_eq_one_iff_of_mem_rowStochastic`).
 
 Also without reversibility, for a Markov kernel and any probability measure `π`, invariant or
 not, the characteristic polynomials of `P` and of `P - Π`, where `Π` is the stationary matrix of
@@ -326,6 +327,13 @@ theorem norm_le_one_of_mem_aroots_charpoly_transitionMatrix [DecidableEq S] {κ 
     ((Matrix.mem_spectrum_iff_isRoot_charpoly (A := κ.transitionMatrix.map (algebraMap ℝ ℂ))).2 ?_)
   rw [Matrix.charpoly_map]
   exact Polynomial.isRoot_of_mem_roots hz
+
+/-- The number `1` is a characteristic root of the transition matrix of a Markov kernel, with the
+constants as eigenvectors. -/
+theorem isRoot_one_charpoly_transitionMatrix [DecidableEq S] [Nonempty S] (κ : Kernel S S)
+    [IsMarkovKernel κ] : κ.transitionMatrix.charpoly.IsRoot 1 := by
+  rw [← Matrix.mem_spectrum_iff_isRoot_charpoly, Matrix.mem_spectrum_iff_exists_mulVec_eq_smul]
+  exact ⟨fun _ ↦ 1, fun h ↦ one_ne_zero (congrFun h (Classical.arbitrary S)), by simp⟩
 
 /-- **Markov kernels with all eigenvalues on the unit circle.** Every complex characteristic root
 of the transition matrix of a Markov kernel has modulus `1` exactly when the chain moves
