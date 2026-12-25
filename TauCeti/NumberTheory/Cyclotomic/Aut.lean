@@ -407,11 +407,8 @@ theorem _root_.IsCyclotomicExtension.nontrivial_aut_iff_not_exists_isPrimitiveRo
   have : IsGalois F E := IsCyclotomicExtension.isGalois {n} F E
   rcases eq_or_ne n 0 with rfl | hn
   · -- a `0`-th cyclotomic extension is trivial, and `0` is a primitive `0`-th root of unity
-    refine iff_of_false (not_nontrivial_iff_subsingleton.2 ⟨fun f g ↦ AlgEquiv.ext fun x ↦ ?_⟩)
-      (not_not_intro ⟨0, .zero⟩)
-    obtain ⟨y, rfl⟩ : x ∈ (⊥ : Subalgebra F E) := by
-      simpa using IsCyclotomicExtension.adjoin_roots (S := {0}) (A := F) x
-    exact (f.commutes y).trans (g.commutes y).symm
+    exact iff_of_false (fun _ ↦ (IsCyclotomicExtension.neZero_of_nontrivial_aut (n := 0) F E).out
+      rfl) (not_not_intro ⟨0, .zero⟩)
   have : NeZero n := ⟨hn⟩
   have hζ := IsCyclotomicExtension.zeta_spec n F E
   refine ⟨fun h ⟨x, hx⟩ ↦ not_subsingleton Gal(E/F) ?_,

@@ -727,8 +727,8 @@ theorem coe_baseChange (f : IntertwiningMap ρ σ) (A : Type*) [Semiring A] [Alg
 /-- The base change of a surjective intertwining map is surjective. -/
 theorem baseChange_surjective {f : IntertwiningMap ρ σ} (hf : Function.Surjective f) (A : Type*)
     [Semiring A] [Algebra R A] : Function.Surjective (f.baseChange A) := by
-  simpa only [coe_baseChange, LinearMap.baseChange_eq_lTensor] using
-    LinearMap.lTensor_surjective A hf
+  rw [coe_baseChange]
+  exact LinearMap.baseChange_surjective A hf
 
 /-- **Base change is right exact on intertwining maps**: if `V → W → U → 0` is exact, then so is
 its base change at `A ⊗ W`. -/

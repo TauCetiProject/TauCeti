@@ -7,12 +7,12 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Units.CharacterMultiplicity.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import Mathlib.RingTheory.WittVector.Teichmuller
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.NumberTheory.NumberField.Units.Torsion.Representation
 import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
 import TauCeti.RingTheory.WittVector.PadicInt
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # The multiplicity of a character in the units of a number field modulo `p`
@@ -81,10 +81,7 @@ private theorem finrank_charEigenspace_units_eq_add_torsion (hp : p.Prime)
   have hψ1 : ψ ≠ 1 := fun h ↦ hχ <|
     (MonoidHom.comp_eq_one_iff (g := Units.map (algebraMap k E : k →* E))
       (Units.map_injective (algebraMap k E).injective)).1 <| by rw [← hψ, h, MonoidHom.comp_one]
-  have hunit : IsUnit (Nat.card (L ≃ₐ[K] L) : WittVector p E) := by
-    refine WittVector.isUnit_of_coeff_zero_ne_zero _ fun h ↦ hG ?_
-    rwa [← CharP.cast_eq_zero_iff E p, ← map_natCast (WittVector.constantCoeff (p := p) (R := E)),
-      WittVector.constantCoeff_apply]
+  have hunit : IsUnit (Nat.card (L ≃ₐ[K] L) : WittVector p E) := WittVector.isUnit_natCast_iff.2 hG
   -- the infinite places give the same multiplicity for `ψ` as for `χ`: compare both over `E`
   have hplaces : finrank (WittVector p E)
         ((ofMulAction (WittVector p E) (L ≃ₐ[K] L) (InfinitePlace L)).charEigenspace ψ) =

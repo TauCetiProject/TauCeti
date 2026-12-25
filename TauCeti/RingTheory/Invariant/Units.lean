@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.Invariant.Defs
+import TauCeti.Algebra.Group.Action.MulDistribMulAction
 import TauCeti.Algebra.Group.Units.Basic
 
 /-!
@@ -53,10 +54,8 @@ variable {A B G : Type*} [CommRing A] [CommRing B] [Algebra A B] [FaithfulSMul A
 theorem exists_unitsMap_eq {u : Bˣ} (hu : ∀ g : G, g • (u : B) = u) :
     ∃ v : Aˣ, Units.map (algebraMap A B : A →* B) v = u := by
   obtain ⟨a, ha⟩ := Algebra.IsInvariant.isInvariant (A := A) (u : B) hu
-  obtain ⟨b, hb⟩ := Algebra.IsInvariant.isInvariant (A := A) (G := G) ((u⁻¹ : Bˣ) : B) fun g ↦ by
-    refine u.isUnit.mul_left_cancel ?_
-    nth_rw 1 [← hu g]
-    rw [← smul_mul', Units.mul_inv, smul_one]
+  obtain ⟨b, hb⟩ := Algebra.IsInvariant.isInvariant (A := A) (G := G) ((u⁻¹ : Bˣ) : B) fun g ↦
+    smul_val_inv_eq_of_smul_eq (hu g)
   exact exists_units_map_eq_of_mem_range (FaithfulSMul.algebraMap_injective A B) ⟨a, ha⟩ ⟨b, hb⟩
 
 attribute [local instance] Units.mulDistribMulActionRight

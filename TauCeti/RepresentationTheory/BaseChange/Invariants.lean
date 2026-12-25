@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.BaseChange
-import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.RingTheory.Flat.Localization
 
@@ -135,7 +134,7 @@ invariants of `ρ` and of `A ⊗[R] ρ` have the same rank. Flatness of `A` is n
 ranks can be computed over the fraction field of `A`, which is flat over that of `R`. -/
 theorem finrank_invariants_baseChange [IsDomain A] (ρ : Representation R G V) :
     Module.finrank A (ρ.baseChange A).invariants = Module.finrank R ρ.invariants := by
-  have : IsDomain R := (FaithfulSMul.algebraMap_injective R A).isDomain (algebraMap R A)
+  have : IsDomain R := .of_faithfulSMul R A
   let K := FractionRing R
   let E := FractionRing A
   let _ : Algebra K E := FractionRing.liftAlgebra R E

@@ -60,7 +60,7 @@ theorem not_stabilizer_le_ker_of_injective [IsGalois F L] {N : Type*} [Monoid N]
     {χ : Gal(L/F) →* N} (hχ : Function.Injective χ) {w : InfinitePlace L} (hwL : w.IsComplex)
     (hw : (w.comap (algebraMap F L)).IsReal) : ¬ stabilizer Gal(L/F) w ≤ χ.ker := by
   rw [(MonoidHom.ker_eq_bot_iff χ).2 hχ, le_bot_iff, ← isUnramified_iff_stabilizer_eq_bot,
-    isUnramified_iff, not_or, not_isReal_iff_isComplex, not_isComplex_iff_isReal]
+    not_isUnramified_iff]
   exact ⟨hwL, hw⟩
 
 end NumberField.InfinitePlace

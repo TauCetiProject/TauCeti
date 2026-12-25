@@ -231,7 +231,7 @@ theorem finrank_charEigenspace_baseChange_eq_add_torsion [IsPrincipalIdealRing R
       finrank O ((ρ.baseChange O).charEigenspace χ) +
         finrank k ((ρ.torsionSubrepresentation.toRepresentation.baseChange k).charEigenspace
           ((Units.map (algebraMap O k : O →* k)).comp χ)) := by
-  have : IsDomain R := (FaithfulSMul.algebraMap_injective R O).isDomain (algebraMap R O)
+  have : IsDomain R := .of_faithfulSMul R O
   have : Module.IsTorsionFree R (V ⧸ ρ.torsionSubrepresentation.toSubmodule) := by
     rw [toSubmodule_torsionSubrepresentation]
     infer_instance

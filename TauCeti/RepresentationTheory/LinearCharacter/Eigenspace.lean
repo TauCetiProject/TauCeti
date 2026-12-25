@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Character.Twist
+import TauCeti.LinearAlgebra.Exact
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.LinearCharacter.Extension
 
@@ -427,11 +428,9 @@ theorem finrank_charEigenspace_eq_add {K V W U : Type*} [Field K] [AddCommGroup 
     {f' : IntertwiningMap σ τ} (hf : Function.Injective f) (hf' : Function.Surjective f')
     (h : Function.Exact f f') :
     finrank K (σ.charEigenspace χ) =
-      finrank K (ρ.charEigenspace χ) + finrank K (τ.charEigenspace χ) := by
-  rw [← LinearMap.finrank_range_add_finrank_ker (f'.charEigenspaceMap χ), add_comm,
-    LinearMap.exact_iff.1 (exact_charEigenspaceMap χ hG h),
-    LinearMap.finrank_range_of_inj (charEigenspaceMap_injective χ hf),
-    LinearMap.range_eq_top.2 (charEigenspaceMap_surjective χ hG hf'), finrank_top]
+      finrank K (ρ.charEigenspace χ) + finrank K (τ.charEigenspace χ) :=
+  (exact_charEigenspaceMap χ hG h).finrank_eq_add (charEigenspaceMap_injective χ hf)
+    (charEigenspaceMap_surjective χ hG hf')
 
 end IntertwiningMap
 
