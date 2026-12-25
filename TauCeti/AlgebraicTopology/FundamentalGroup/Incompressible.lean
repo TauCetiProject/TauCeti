@@ -10,7 +10,6 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Topology.Maps.Basic
 public import Mathlib.Topology.ContinuousMap.Basic
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.Basic
-public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 
 /-!
