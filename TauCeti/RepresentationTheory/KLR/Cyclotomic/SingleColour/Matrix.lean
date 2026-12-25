@@ -65,13 +65,35 @@ theorem contentNilHeckeEquiv_apply
   simp [contentNilHeckeEquiv, cornerNilHeckeEquiv_apply,
     IsIdempotentElem.val_cornerAlgEquiv_apply]
 
+/-- The constant-colour nilHecke comparisons commute with the cyclotomic quotient. -/
+-- The generator lemmas below give the simp normal forms.
+theorem val_contentNilHeckeEquiv_symm_mkAlgHom (x : NilHeckeAlgebra k n) :
+    ((contentNilHeckeEquiv P n Λ c).symm
+      (CyclotomicNilHeckeAlgebra.mkAlgHom x)).val =
+        mkAlgHom ((QuiverHeckeAlgebra.cornerNilHeckeEquiv P n c).symm x).val := by
+  let z := (QuiverHeckeAlgebra.cornerNilHeckeEquiv P n c).symm x
+  let he := QuiverHeckeAlgebra.isIdempotentElem_e P n (fun _ => c)
+  have hx : mkAlgHom z.val ∈ Subsemigroup.corner
+      (mkAlgHom (Λ := Λ) (contentIdempotent (Finsupp.single c n))) := by
+    rw [contentIdempotent_single, Subsemigroup.mem_corner_iff (isIdempotentElem_mkAlgHom_e P n Λ _)]
+    exact ⟨by rw [← map_mul, he.mul_corner_val z], by rw [← map_mul, he.corner_val_mul z]⟩
+  let y : (isIdempotentElem_mkAlgHom_contentIdempotent (Finsupp.single c n)).Corner :=
+    ⟨_, hx⟩
+  have hy : contentNilHeckeEquiv P n Λ c y = CyclotomicNilHeckeAlgebra.mkAlgHom x := by
+    rw [contentNilHeckeEquiv_apply]
+    simp only [y, z, toNilHecke_mkAlgHom, ← QuiverHeckeAlgebra.cornerNilHeckeEquiv_apply,
+      AlgEquiv.apply_symm_apply]
+  have heq := (contentNilHeckeEquiv P n Λ c).symm_apply_eq.mpr hy.symm
+  exact congrArg (fun q => q.val) heq
+
 /-- The inverse content comparison sends a nilHecke dot to the corresponding block dot. -/
 @[simp]
 theorem val_contentNilHeckeEquiv_symm_mkAlgHom_x (r : Fin n) :
     ((contentNilHeckeEquiv P n Λ c).symm
         (CyclotomicNilHeckeAlgebra.mkAlgHom (NilHeckeAlgebra.x r))).val =
       mkAlgHom (e (fun _ => c) * y r) := by
-  simp [contentNilHeckeEquiv, IsIdempotentElem.val_cornerAlgEquiv_symm_apply]
+  rw [val_contentNilHeckeEquiv_symm_mkAlgHom,
+    QuiverHeckeAlgebra.val_cornerNilHeckeEquiv_symm_x]
 
 /-- The inverse content comparison sends a divided difference to the negative block crossing. -/
 @[simp]
@@ -79,7 +101,8 @@ theorem val_contentNilHeckeEquiv_symm_mkAlgHom_d (r : Fin (n - 1)) :
     ((contentNilHeckeEquiv P n Λ c).symm
         (CyclotomicNilHeckeAlgebra.mkAlgHom (NilHeckeAlgebra.d r))).val =
       -mkAlgHom (e (fun _ => c) * psi r) := by
-  simp [contentNilHeckeEquiv, IsIdempotentElem.val_cornerAlgEquiv_symm_apply]
+  rw [val_contentNilHeckeEquiv_symm_mkAlgHom,
+    QuiverHeckeAlgebra.val_cornerNilHeckeEquiv_symm_d, map_neg]
 
 /-- The Grassmannian matrix model of `R^Λ(nα_c)`, with rows and columns indexed by
 Artin exponents. -/
