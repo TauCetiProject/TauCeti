@@ -159,7 +159,4 @@ theorem tendsto_mulIndicator_apply_of_eventually_mem_iff {ι X M : Type*} [One M
     [TopologicalSpace M] {l : Filter ι} {S : ι → Set X} {S₀ : Set X} {g : X → M} {p : X}
     (h : ∀ᶠ u in l, (p ∈ S u ↔ p ∈ S₀)) :
     Tendsto (fun u ↦ (S u).mulIndicator g p) l (𝓝 (S₀.mulIndicator g p)) :=
-  tendsto_const_nhds.congr' (h.mono fun u hu ↦ by
-    by_cases hp : p ∈ S₀
-    · simp only [Set.mulIndicator_of_mem hp, Set.mulIndicator_of_mem (hu.2 hp)]
-    · simp only [Set.mulIndicator_of_notMem hp, Set.mulIndicator_of_notMem (mt hu.1 hp)])
+  tendsto_const_nhds.congr' (h.mono fun _ hu ↦ Set.mulIndicator_eq_mulIndicator hu.symm rfl)

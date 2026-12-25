@@ -46,7 +46,8 @@ of measures.
   specialization.
 * `MeasureTheory.StronglyMeasurable.integral_measure` — integrating a fixed strongly measurable
   function is strongly measurable in the measure, with the probability-measure specialization
-  `MeasureTheory.StronglyMeasurable.integral_probabilityMeasure`.
+  `MeasureTheory.StronglyMeasurable.integral_probabilityMeasure` and the set-integral version
+  `MeasureTheory.StronglyMeasurable.setIntegral_measure`.
 * `MeasureTheory.measurableSet_isLocallyFiniteMeasure` and
   `MeasureTheory.measurableSet_isFiniteMeasureOnCompacts` — local finiteness is a measurable
   condition on measures on a weakly locally compact, σ-compact space.
@@ -185,6 +186,14 @@ theorem MeasureTheory.StronglyMeasurable.integral_measure {α E : Type*}
     (hf : StronglyMeasurable f) :
     StronglyMeasurable fun μ : Measure α ↦ ∫ x, f x ∂μ :=
   hf.integral_kernel (κ := (⟨id, measurable_id⟩ : ProbabilityTheory.Kernel (Measure α) α))
+
+/-- Integrating a fixed strongly measurable function over a fixed measurable set is strongly
+measurable in the measure, for the evaluation sigma-algebra on measures. -/
+theorem MeasureTheory.StronglyMeasurable.setIntegral_measure {α E : Type*}
+    [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E}
+    (hf : StronglyMeasurable f) {S : Set α} (hS : MeasurableSet S) :
+    StronglyMeasurable fun μ : Measure α ↦ ∫ x in S, f x ∂μ :=
+  hf.integral_measure.comp_measurable (Measure.measurable_restrict hS)
 
 /-- Integrating a fixed strongly measurable function is strongly measurable in the probability
 measure. -/

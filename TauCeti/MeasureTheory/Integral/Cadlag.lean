@@ -8,23 +8,19 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import Mathlib.Topology.Order.Cadlag
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Topology.Algebra.Indicator
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Integrals over growing time windows are càdlàg
 
-If sets `S u` eventually lie in a measurable set on which `g` is integrable, and every point
-eventually lies in `S u` exactly when it lies in `S₀`, then the integrals of `g` over `S u` tend to
-the integral over `S₀` (`MeasureTheory.tendsto_setIntegral_of_eventually_mem_iff`), by dominated
-convergence.
-
 For a measure `μ` on `ℝ≥0 × E`, a measurable set `B ⊆ E` and a function `g` integrable on every
-window `(0, t] × B`, this makes the function `t ↦ ∫_{(0,t] × B} g dμ` càdlàg
-(`MeasureTheory.isCadlag_setIntegral_Ioc_prod`), with left limit `∫_{(0,t) × B} g dμ` at `t`
-(`MeasureTheory.tendsto_setIntegral_Ioc_prod_nhdsLT`). Its increment over `(s, t]` is the integral
-over `(s, t] × B` (`MeasureTheory.setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod`). Applied to a
-random measure, this makes the paths of a sum of marks of its points over `(0, t]` càdlàg.
+window `(0, t] × B`, dominated convergence over pointwise converging sets
+(`MeasureTheory.tendsto_setIntegral_of_eventually_mem_iff`) makes the function
+`t ↦ ∫_{(0,t] × B} g dμ` càdlàg (`MeasureTheory.isCadlag_setIntegral_Ioc_prod`), with left limit
+`∫_{(0,t) × B} g dμ` at `t` (`MeasureTheory.tendsto_setIntegral_Ioc_prod_nhdsLT`). Its increment
+over `(s, t]` is the integral over `(s, t] × B`
+(`MeasureTheory.setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod`). Applied to a random measure, this
+makes the paths of a sum of marks of its points over `(0, t]` càdlàg.
 -/
 
 public section
@@ -35,24 +31,7 @@ open scoped NNReal Topology
 namespace MeasureTheory
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- **Set integrals over pointwise converging sets.** If the sets `S u` eventually lie in a
-measurable set `T` on which `g` is integrable, and every point eventually lies in `S u` exactly
-when it lies in `S₀`, then the integrals of `g` over `S u` tend to the integral over `S₀`. -/
-theorem tendsto_setIntegral_of_eventually_mem_iff {ι α : Type*} [MeasurableSpace α]
-    {μ : Measure α} {l : Filter ι} [l.IsCountablyGenerated] {S : ι → Set α} {S₀ T : Set α}
-    {g : α → F} (hS : ∀ u, MeasurableSet (S u)) (hS₀ : MeasurableSet S₀) (hT : MeasurableSet T)
-    (hg : IntegrableOn g T μ) (hST : ∀ᶠ u in l, S u ⊆ T)
-    (h : ∀ p, ∀ᶠ u in l, (p ∈ S u ↔ p ∈ S₀)) :
-    Tendsto (fun u ↦ ∫ p in S u, g p ∂μ) l (𝓝 (∫ p in S₀, g p ∂μ)) := by
-  simp_rw [← integral_indicator (hS _), ← integral_indicator hS₀]
-  exact tendsto_integral_filter_of_dominated_convergence (fun p ↦ ‖T.indicator g p‖)
-    (hST.mono fun u hu ↦ ((hg.mono_set hu).integrable_indicator (hS u)).aestronglyMeasurable)
-    (hST.mono fun u hu ↦ .of_forall fun p ↦ norm_indicator_le_of_subset hu g p)
-    (hg.integrable_indicator hT).norm
-    (.of_forall fun p ↦ tendsto_indicator_apply_of_eventually_mem_iff (h p))
-
-variable {E : Type*} [MeasurableSpace E] {μ : Measure (ℝ≥0 × E)} {g : ℝ≥0 × E → F} {B : Set E}
+  {E : Type*} [MeasurableSpace E] {μ : Measure (ℝ≥0 × E)} {g : ℝ≥0 × E → F} {B : Set E}
 
 /-- The integral of `g` over the window `(0, u] × B` tends to the integral over `(0, t) × B` as
 `u` increases to `t`. -/
@@ -60,8 +39,8 @@ theorem tendsto_setIntegral_Ioc_prod_nhdsLT (hB : MeasurableSet B) {t : ℝ≥0}
     (hg : IntegrableOn g (Ioc 0 t ×ˢ B) μ) :
     Tendsto (fun u ↦ ∫ p in Ioc 0 u ×ˢ B, g p ∂μ) (𝓝[<] t)
       (𝓝 (∫ p in Ioo 0 t ×ˢ B, g p ∂μ)) := by
-  refine tendsto_setIntegral_of_eventually_mem_iff (fun _ ↦ measurableSet_Ioc.prod hB)
-    (measurableSet_Ioo.prod hB) (measurableSet_Ioc.prod hB) hg ?_ fun p ↦ ?_
+  refine tendsto_setIntegral_of_eventually_mem_iff (.of_forall fun _ ↦ measurableSet_Ioc.prod hB)
+    (measurableSet_Ioo.prod hB) (measurableSet_Ioc.prod hB) hg ?_ (.of_forall fun p ↦ ?_)
   · filter_upwards [self_mem_nhdsWithin] with u (hu : u < t)
     exact prod_mono (Ioc_subset_Ioc_right hu.le) subset_rfl
   · rcases lt_or_ge p.1 t with h | h
@@ -80,8 +59,9 @@ theorem isCadlag_setIntegral_Ioc_prod (hB : MeasurableSet B)
     (hg : ∀ t, IntegrableOn g (Ioc 0 t ×ˢ B) μ) :
     IsCadlag fun t ↦ ∫ p in Ioc 0 t ×ˢ B, g p ∂μ := by
   refine ⟨fun t ↦ ?_, fun t ↦ ⟨_, tendsto_setIntegral_Ioc_prod_nhdsLT hB (hg t)⟩⟩
-  refine tendsto_setIntegral_of_eventually_mem_iff (fun _ ↦ measurableSet_Ioc.prod hB)
-    (measurableSet_Ioc.prod hB) (measurableSet_Ioc.prod hB) (hg (t + 1)) ?_ fun p ↦ ?_
+  refine tendsto_setIntegral_of_eventually_mem_iff (.of_forall fun _ ↦ measurableSet_Ioc.prod hB)
+    (measurableSet_Ioc.prod hB) (measurableSet_Ioc.prod hB) (hg (t + 1)) ?_
+    (.of_forall fun p ↦ ?_)
   · filter_upwards [Ioo_mem_nhdsGT (lt_add_one t)] with u hu
     exact prod_mono (Ioc_subset_Ioc_right hu.2.le) subset_rfl
   · rcases le_or_gt p.1 t with h | h

@@ -100,17 +100,11 @@ theorem largeJumpSum_zero : largeJumpSum N 0 = 0 := by
 private theorem measurableSet_one_lt_abs : MeasurableSet {r : ℝ | 1 < |r|} :=
   measurableSet_lt measurable_const continuous_abs.measurable
 
-/-- The integral of the mark over a fixed measurable set, against a measurable random measure on
-`ℝ≥0 × ℝ`, is measurable. -/
-theorem measurable_setIntegral_snd (hN : Measurable N) {S : Set (ℝ≥0 × ℝ)} (hS : MeasurableSet S) :
-    Measurable fun ω ↦ ∫ p in S, p.2 ∂N ω :=
-  measurable_snd.stronglyMeasurable.integral_measure.measurable.comp
-    ((Measure.measurable_restrict hS).comp hN)
-
 /-- Each value of the large-jump sum of a measurable random measure is measurable. -/
 theorem measurable_largeJumpSum (hN : Measurable N) (t : ℝ≥0) :
     Measurable (largeJumpSum N t) :=
-  measurable_setIntegral_snd hN (measurableSet_Ioc.prod measurableSet_one_lt_abs)
+  (measurable_snd.stronglyMeasurable.setIntegral_measure
+    (measurableSet_Ioc.prod measurableSet_one_lt_abs)).measurable.comp hN
 
 variable [SFinite ν]
 
@@ -159,9 +153,10 @@ theorem IsPoissonRandomMeasure.identDistrib_setIntegral_Ioc_prod_add_sub
   have hid := (hNs.identDistrib hN).comp
     (measurable_snd.stronglyMeasurable.integral_measure.measurable.comp
       (Measure.measurable_restrict hS))
-  refine (IdentDistrib.of_ae_eq ((measurable_setIntegral_snd hN.measurable
-    (measurableSet_Ioc.prod hB)).sub (measurable_setIntegral_snd hN.measurable
-      (measurableSet_Ioc.prod hB))).aemeasurable ?_).trans hid
+  have hm (u : ℝ≥0) : Measurable fun ω ↦ ∫ p in Ioc 0 u ×ˢ B, p.2 ∂N ω :=
+    (measurable_snd.stronglyMeasurable.setIntegral_measure
+      (measurableSet_Ioc.prod hB)).measurable.comp hN.measurable
+  refine (IdentDistrib.of_ae_eq ((hm _).sub (hm _)).aemeasurable ?_).trans hid
   filter_upwards [hN.ae_forall_integrableOn_snd_Ioc_prod hB hν] with ω hω
   have hpre : Prod.map (· - s) id ⁻¹' (Ioc 0 t ×ˢ B) ∩ Ici s ×ˢ univ = Ioc s (s + t) ×ˢ B := by
     ext ⟨u, r⟩
@@ -207,7 +202,8 @@ measure `N` on `ℝ≥0 × ℝ` of intensity `ds ⊗ ν`, with `ν` s-finite, an
 theorem IsPoissonRandomMeasure.isLevyProcess_setIntegral_Ioc_prod
     (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) (hB : MeasurableSet B) (hν : ν B < ∞) :
     IsLevyProcess (fun t ω ↦ ∫ p in Ioc 0 t ×ˢ B, p.2 ∂N ω) P where
-  measurable t := measurable_setIntegral_snd hN.measurable (measurableSet_Ioc.prod hB)
+  measurable t := (measurable_snd.stronglyMeasurable.setIntegral_measure
+    (measurableSet_Ioc.prod hB)).measurable.comp hN.measurable
   ae_eval_zero := .of_forall fun ω ↦ by simp
   hasIndepIncrements := hN.hasIndepIncrements_setIntegral_Ioc_prod hB hν
   identDistrib_eval_add_sub := hN.identDistrib_setIntegral_Ioc_prod_add_sub hB hν

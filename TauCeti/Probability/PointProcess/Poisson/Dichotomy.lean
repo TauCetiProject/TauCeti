@@ -32,6 +32,8 @@ decreases to `0`, dominated convergence identifies the probability that `∫ ‖
   `g : X → ℝ≥0∞` with `∫ min (g, 1) dΛ = ∞`, almost surely `∫ g dN = ∞`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integrable_dichotomy`: the integrability
   dichotomy for an almost everywhere strongly measurable `f`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_integrableOn`: almost surely, a function is
+  integrable against a Poisson random measure on every measurable set of finite intensity.
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_forall_integrableOn_snd_Ioc_prod`: for a Poisson
   random measure of intensity `ds ⊗ ν` on `ℝ≥0 × ℝ`, the marks in a set `B` with `ν B < ∞` are
   almost surely integrable on every bounded time window `(0, t] × B`.
@@ -181,6 +183,20 @@ theorem IsPoissonRandomMeasure.integrable_dichotomy (h : IsPoissonRandomMeasure 
     rw [hω, htop]
     exact lt_irrefl _
 
+/-- Almost surely, a function is integrable against a Poisson random measure on a measurable set
+of finite intensity. -/
+theorem IsPoissonRandomMeasure.ae_integrableOn (h : IsPoissonRandomMeasure P N Λ) {f : X → E}
+    (hf : AEStronglyMeasurable f Λ) {S : Set X} (hS : MeasurableSet S) (hΛ : Λ S < ∞) :
+    ∀ᵐ ω ∂P, IntegrableOn f S (N ω) := by
+  -- The truncated integrand `min (‖f‖ 1_S, 1)` is at most `1_S`.
+  have hfin : ∫⁻ x, min ‖S.indicator f x‖ₑ 1 ∂Λ < ∞ :=
+    calc _ ≤ ∫⁻ x, S.indicator 1 x ∂Λ :=
+          lintegral_mono fun x ↦ by by_cases hx : x ∈ S <;> simp [hx]
+      _ = Λ S := lintegral_indicator_one hS
+      _ < ∞ := hΛ
+  filter_upwards [(h.integrable_dichotomy (hf.indicator hS)).1 hfin] with ω hω
+  exact (integrable_indicator_iff hS).1 hω
+
 /-- Almost surely, the marks of a Poisson random measure of intensity `ds ⊗ ν` are integrable on
 every window `(0, t] × B`, for a measurable set `B` with `ν B < ∞`. -/
 theorem IsPoissonRandomMeasure.ae_forall_integrableOn_snd_Ioc_prod {N : Ω → Measure (ℝ≥0 × ℝ)}
@@ -188,21 +204,10 @@ theorem IsPoissonRandomMeasure.ae_forall_integrableOn_snd_Ioc_prod {N : Ω → M
     (hB : MeasurableSet B) (hν : ν B < ∞) :
     ∀ᵐ ω ∂P, ∀ t : ℝ≥0, IntegrableOn (fun p : ℝ≥0 × ℝ ↦ p.2) (Set.Ioc 0 t ×ˢ B) (N ω) := by
   have hT (T : ℕ) : ∀ᵐ ω ∂P,
-      IntegrableOn (fun p : ℝ≥0 × ℝ ↦ p.2) (Set.Ioc 0 (T : ℝ≥0) ×ˢ B) (N ω) := by
-    have hs : MeasurableSet (Set.Ioc 0 (T : ℝ≥0) ×ˢ B) := measurableSet_Ioc.prod hB
-    -- The truncated integrand `min (|r| 1_{(0,T] × B}, 1)` is at most `1_{(0,T] × B}`.
-    have hfin : ∫⁻ p, min ‖(Set.Ioc 0 (T : ℝ≥0) ×ˢ B).indicator (fun p : ℝ≥0 × ℝ ↦ p.2) p‖ₑ 1
-        ∂(nnvolume.prod ν) < ∞ := by
-      calc _ ≤ ∫⁻ p, (Set.Ioc 0 (T : ℝ≥0) ×ˢ B).indicator 1 p ∂(nnvolume.prod ν) :=
-            lintegral_mono fun p ↦ by
-              by_cases hp : p ∈ Set.Ioc 0 (T : ℝ≥0) ×ˢ B <;> simp [hp]
-        _ = (T : ℝ≥0∞) * ν B := by
-            rw [lintegral_indicator_one hs, Measure.nnvolume_prod_Ioc, tsub_zero,
-              ENNReal.coe_natCast]
-        _ < ∞ := ENNReal.mul_lt_top (ENNReal.natCast_lt_top T) hν
-    filter_upwards [(hN.integrable_dichotomy
-      (measurable_snd.indicator hs).aestronglyMeasurable).1 hfin] with ω hω
-    exact (integrable_indicator_iff hs).1 hω
+      IntegrableOn (fun p : ℝ≥0 × ℝ ↦ p.2) (Set.Ioc 0 (T : ℝ≥0) ×ˢ B) (N ω) :=
+    hN.ae_integrableOn measurable_snd.aestronglyMeasurable (measurableSet_Ioc.prod hB) (by
+      rw [Measure.nnvolume_prod_Ioc, tsub_zero, ENNReal.coe_natCast]
+      exact ENNReal.mul_lt_top (ENNReal.natCast_lt_top T) hν)
   filter_upwards [ae_all_iff.2 hT] with ω hω t
   obtain ⟨T, hT⟩ := exists_nat_ge t
   exact (hω T).mono_set (Set.prod_mono (Set.Ioc_subset_Ioc_right hT) subset_rfl)
