@@ -25,6 +25,11 @@ The pullback `f^♯ω` is the rough form `TauCeti.RoughForm.pullbackAlong f Df �
 model space of `N` is not assumed complete: for nonempty `M`, this follows from the existence of a
 weak differential.
 
+Independence of the weak differential and the comparison with `TauCeti.mpullback` hold for manifolds
+with boundary. The other results assume that the models of `M` and `N` are boundaryless, and the
+composition laws also assume this for the third manifold `P`, except that precomposition with a
+submersion `P → M` puts no such condition on the model of `M`.
+
 ## Main results
 
 * `TauCeti.HasWeakMFDerivMap.pullbackAlong_ae_eq`: `f^♯ω` does not depend, almost everywhere, on
