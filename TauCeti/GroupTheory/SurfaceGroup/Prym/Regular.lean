@@ -7,8 +7,10 @@ module
 
 public import TauCeti.GroupTheory.SurfaceGroup.Prym.Deck
 public import TauCeti.RepresentationTheory.FreeOfBasis
+public import TauCeti.RepresentationTheory.Rep.Free
 import Mathlib.GroupTheory.SemidirectProduct
 import TauCeti.Algebra.Group.Action.End
+import TauCeti.GroupTheory.SurfaceGroup.Free
 
 /-!
 # The regular Prym module of a two-point cover with trivial handle monodromy
@@ -36,12 +38,12 @@ characters dual to the lifts of `aᵢ` and `bᵢ` to the sheet `1` form a basis 
 `R[G]`-module of the deck representation
 (`TauCeti.SurfaceGroup.Orientable.compactPrymAsModuleBasis`).
 
-For `g = 1` and `G = μ_m`, this is the algebraic content of the integral regular-module marking of
-the cyclic covers `Y ^ m = f` of an elliptic curve branched over `±S`, whose first cohomology is
-free of rank two over the group ring `R[μ_m]`. The proof never divides by the order of `G`, so the
-statement holds at primes dividing `m`. The identification of the fundamental group of the
-punctured curve with `S⁺(1, 2)`, and of the cover's monodromy with such a `φ`, is not part of this
-file.
+For `g = 1` and `G = μ_m`, such a `φ` is the group-theoretic model of a cyclic cover of an elliptic
+curve totally ramified over two points, and `compactPrymCohomology φ R` models its first
+cohomology, which is therefore modelled by a free `R[μ_m]`-module of rank two. The proof never
+divides by the order of `G`, so the statement holds at primes dividing `m`. The identification of
+the fundamental group of the punctured curve with `S⁺(1, 2)`, and of the monodromy of such a cover
+with a `φ` as above, is not part of this file.
 
 ## The proof
 
@@ -177,8 +179,7 @@ private theorem handleLift_conj_left (y : Orientable g 2) {k : Orientable g 2} (
   simp only [map_mul, map_inv (handleLift φ ha hb u), SemidirectProduct.mul_left,
     SemidirectProduct.mul_right, SemidirectProduct.inv_left, SemidirectProduct.inv_right, hk,
     mul_one, handleLift_right, mulAutArrow_apply_apply_eq_apply_inv_smul, smul_eq_mul,
-    Pi.mul_apply, Pi.inv_apply, inv_inv]
-  rw [mul_comm, mul_inv_cancel_left]
+    Pi.mul_apply, Pi.inv_apply, inv_inv, inv_mul_cancel_comm]
 
 /-- The character of `ker φ` extending `u`: the value at the sheet `1` of the translation part. -/
 private noncomputable def handleCharacter : φ.kerCharacters R :=
@@ -407,20 +408,21 @@ theorem coeff_freeEquivCompactPrymDeckRepresentation_symm_apply (f : compactPrym
   (Representation.coeff_freeEquivOfBasis_symm_apply _ _ (Equiv.refl _) _ f j h).trans
     (compactPrymCohomologyBasis_repr_apply φ R hφ ha hb f j h)
 
-/-- **The integral regular module.** If `φ` is surjective and kills the handle generators and `G` is
-finite, the `R[G]`-module of the compact Prym deck representation is free on the handle
-generators. -/
+/-- **The compact Prym deck representation is free over `R[G]`.** If `φ` is surjective and kills
+the handle generators and `G` is finite, this is the `R[G]`-basis indexed by the handle generators
+whose vector at `j` is the character dual to the lift of `hⱼ` to the sheet `1`
+(`asModuleEquiv_compactPrymAsModuleBasis`). -/
 noncomputable def compactPrymAsModuleBasis :
     Module.Basis (Fin g ⊕ Fin g) (MonoidAlgebra R G)
       (compactPrymDeckRepresentation φ R hφ).asModule :=
-  Representation.asModuleBasisOfFreeEquiv (freeEquivCompactPrymDeckRepresentation φ R hφ ha hb)
+  (freeEquivCompactPrymDeckRepresentation φ R hφ ha hb).asModuleBasis
 
 /-- The basis vector of `compactPrymAsModuleBasis` at `j` is the basis vector of
 `compactPrymCohomologyBasis` dual to the lift of `hⱼ` to the sheet `1`. -/
 theorem asModuleEquiv_compactPrymAsModuleBasis (j : Fin g ⊕ Fin g) :
     (compactPrymDeckRepresentation φ R hφ).asModuleEquiv (compactPrymAsModuleBasis φ R hφ ha hb j) =
       compactPrymCohomologyBasis φ R hφ ha hb ⟨j, 1⟩ := by
-  rw [compactPrymAsModuleBasis, Representation.asModuleEquiv_asModuleBasisOfFreeEquiv,
+  rw [compactPrymAsModuleBasis, Representation.Equiv.asModuleEquiv_asModuleBasis,
     freeEquivCompactPrymDeckRepresentation_single, one_smul]
 
 /-- The coordinates of a vector in `compactPrymAsModuleBasis` are the components of the
@@ -430,7 +432,7 @@ theorem compactPrymAsModuleBasis_repr_apply (x : (compactPrymDeckRepresentation 
     (compactPrymAsModuleBasis φ R hφ ha hb).repr x =
       (freeEquivCompactPrymDeckRepresentation φ R hφ ha hb).symm
         ((compactPrymDeckRepresentation φ R hφ).asModuleEquiv x) :=
-  Representation.asModuleBasisOfFreeEquiv_repr_apply _ x
+  Representation.Equiv.asModuleBasis_repr_apply _ x
 
 include ha hb in
 /-- If `φ` is surjective and kills the handle generators and `G` is finite, the `R[G]`-module of the

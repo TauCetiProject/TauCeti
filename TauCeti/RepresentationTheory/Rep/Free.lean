@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import Mathlib.CategoryTheory.Retract
 public import Mathlib.RepresentationTheory.Rep.Iso
+public import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.OfMulAction
 
 /-!
@@ -18,14 +19,17 @@ The canonical morphism `Rep.freeLift id : free k G A ⟶ A`, sending the generat
 representation `A`, a retraction of the free representation on the underlying type of `A` onto `A`
 (`Rep.retractFree`), whose retraction is `freeLift id` (`Rep.retractFree_r`).
 
-An isomorphism `e : V ≅ free k G α` makes the `k[G]`-module of `V`, its image under
-`Rep.toModuleMonoidAlgebra`, free, with basis `Rep.asModuleBasisOfIsoFree e` indexed by `α`: the
-basis vector at `a` corresponds to the generator `single a (single 1 1)`, and the coordinates of a
-vector are its image under `e` in `α →₀ k[G]`. The `k[G]`-linear map attached to a morphism of
-representations then sends a basis vector to the vector whose coordinates are read off in the free
-representations (`Rep.asModuleBasisOfIsoFree_repr_toModuleMonoidAlgebra_map`). This is how a complex
-of free representations, such as the cellular chains of a regular cover, becomes a based complex
-over the group algebra.
+An equivalence `e` of the free representation on `ι` with a representation `ρ` gives a `k[G]`-basis
+`Representation.Equiv.asModuleBasis e` of the module of `ρ`, indexed by `ι`.
+
+In the category `Rep k G`, an isomorphism `e : V ≅ free k G α` makes the `k[G]`-module of `V`, its
+image under `Rep.toModuleMonoidAlgebra`, free, with basis `Rep.asModuleBasisOfIsoFree e` indexed by
+`α`: the basis vector at `a` corresponds to the generator `single a (single 1 1)`, and the
+coordinates of a vector are its image under `e` in `α →₀ k[G]`. The `k[G]`-linear map attached to a
+morphism of representations then sends a basis vector to the vector whose coordinates are read off
+in the free representations (`Rep.asModuleBasisOfIsoFree_repr_toModuleMonoidAlgebra_map`). This is
+how a complex of free representations, such as the cellular chains of a regular cover, becomes a
+based complex over the group algebra.
 
 The free representation on every type is projective (`Rep.projective_free`). The coordinates of a
 morphism from the left regular representation to a free representation are right multiplications
@@ -35,6 +39,55 @@ morphism from the left regular representation to a free representation are right
 public section
 
 universe u v w
+
+namespace Representation
+
+variable {k G V ι : Type*} [CommSemiring k] [Monoid G] [AddCommMonoid V] [Module k V]
+  {ρ : Representation k G V}
+
+/-- The vector of `Representation.freeAsModuleBasis` at `i` is the generator
+`single i (single 1 1)` of the free representation. -/
+theorem asModuleEquiv_freeAsModuleBasis (i : ι) :
+    (free k G ι).asModuleEquiv (freeAsModuleBasis k G ι i) =
+      Finsupp.single i (MonoidAlgebra.single 1 1) :=
+  -- `freeAsModuleBasis` is the standard basis of `ι →₀ k[G]`, read through `asModuleEquiv`, which
+  -- is the identity on the vectors; the unit of `k[G]` is `single 1 1` by definition.
+  (rfl)
+
+/-- The coordinates of a vector in `Representation.freeAsModuleBasis` are its components in
+`ι →₀ k[G]`. -/
+@[simp]
+theorem freeAsModuleBasis_repr_apply (x : (free k G ι).asModule) :
+    (freeAsModuleBasis k G ι).repr x = (free k G ι).asModuleEquiv x :=
+  -- The coordinate map is the inverse of `finsuppLEquivFreeAsModule`, which is defined as the
+  -- inverse of `asModuleEquiv`.
+  (rfl)
+
+/-- **The module of a representation equivalent to a free one is free.** An equivalence `e` of the
+free representation on `ι` with `ρ` gives a `k[G]`-basis of `ρ.asModule` indexed by `ι`, whose
+vector at `i` is the image under `e` of the generator `single i (single 1 1)`. -/
+noncomputable def Equiv.asModuleBasis (e : (free k G ι).Equiv ρ) :
+    Module.Basis ι (MonoidAlgebra k G) ρ.asModule :=
+  (freeAsModuleBasis k G ι).map (TauCeti.Representation.asModuleLinearEquivOfEquiv e)
+
+/-- The vector of `Representation.Equiv.asModuleBasis e` at `i` is the image under `e` of the
+generator `single i (single 1 1)`. -/
+theorem Equiv.asModuleEquiv_asModuleBasis (e : (free k G ι).Equiv ρ) (i : ι) :
+    ρ.asModuleEquiv (e.asModuleBasis i) = e (Finsupp.single i (MonoidAlgebra.single 1 1)) := by
+  rw [asModuleBasis, Module.Basis.map_apply,
+    TauCeti.Representation.asModuleLinearEquivOfEquiv_apply, LinearEquiv.apply_symm_apply,
+    asModuleEquiv_freeAsModuleBasis]
+
+/-- The coordinates of a vector in `Representation.Equiv.asModuleBasis e` are the components of its
+image under `e.symm`. -/
+@[simp]
+theorem Equiv.asModuleBasis_repr_apply (e : (free k G ι).Equiv ρ) (x : ρ.asModule) :
+    e.asModuleBasis.repr x = e.symm (ρ.asModuleEquiv x) := by
+  rw [asModuleBasis, Module.Basis.map_repr, LinearEquiv.trans_apply,
+    TauCeti.Representation.asModuleLinearEquivOfEquiv_symm_apply, freeAsModuleBasis_repr_apply,
+    LinearEquiv.apply_symm_apply]
+
+end Representation
 
 namespace Rep
 
@@ -95,22 +148,23 @@ indexed by `α` of the `k[G]`-module of `V` (whose underlying module is `V.ρ.as
 vector at `a` corresponds under `e` to the generator `single a (single 1 1)`. -/
 noncomputable def asModuleBasisOfIsoFree (e : V ≅ free k G α) :
     Module.Basis α (MonoidAlgebra k G) (toModuleMonoidAlgebra.obj V) :=
-  (Representation.freeAsModuleBasis k G α).map
-    (toModuleMonoidAlgebra.mapIso e).toLinearEquiv.symm
+  (Representation.equivOfIso e).symm.asModuleBasis
 
 /-- The basis vector of `Rep.asModuleBasisOfIsoFree e` at `a` is the vector of `V` that `e` sends
 to the generator `single a (single 1 1)`. -/
 @[simp]
 theorem asModuleEquiv_asModuleBasisOfIsoFree (e : V ≅ free k G α) (a : α) :
     V.ρ.asModuleEquiv (asModuleBasisOfIsoFree e a) = e.inv.hom (single a (.single 1 1)) :=
-  (rfl)
+  -- `(equivOfIso e).symm` is `e.inv.hom` on vectors, by definition.
+  (Representation.equivOfIso e).symm.asModuleEquiv_asModuleBasis a
 
 /-- The coordinates of a vector in the basis `Rep.asModuleBasisOfIsoFree e` are its image under `e`
 in `α →₀ k[G]`. -/
 @[simp]
 theorem asModuleBasisOfIsoFree_repr (e : V ≅ free k G α) (x : toModuleMonoidAlgebra.obj V) :
     (asModuleBasisOfIsoFree e).repr x = e.hom.hom (V.ρ.asModuleEquiv x) :=
-  (rfl)
+  -- `equivOfIso e` is `e.hom.hom` on vectors, by definition.
+  (Representation.equivOfIso e).symm.asModuleBasis_repr_apply x
 
 /-- **The coordinates of the image of a basis vector.** For isomorphisms of `V` and `W` with free
 representations, the `k[G]`-linear map attached to a morphism `f : V ⟶ W` sends the basis vector
@@ -122,8 +176,10 @@ theorem asModuleBasisOfIsoFree_repr_toModuleMonoidAlgebra_map (eV : V ≅ free k
     (eW : W ≅ free k G β) (f : V ⟶ W) (a : α) :
     (asModuleBasisOfIsoFree eW).repr
         ((toModuleMonoidAlgebra.map f).hom (asModuleBasisOfIsoFree eV a)) =
-      eW.hom.hom (f.hom (eV.inv.hom (single a (.single 1 1)))) :=
-  (rfl)
+      eW.hom.hom (f.hom (eV.inv.hom (single a (.single 1 1)))) := by
+  rw [asModuleBasisOfIsoFree_repr, ← asModuleEquiv_asModuleBasisOfIsoFree]
+  -- `toModuleMonoidAlgebra.map f` is `f` on vectors, by definition.
+  rfl
 
 end Basis
 
