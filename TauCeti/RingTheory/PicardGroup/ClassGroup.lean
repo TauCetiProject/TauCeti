@@ -7,8 +7,8 @@ module
 
 public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.RingTheory.DedekindDomain.Steinitz.Class
+public import TauCeti.RingTheory.FractionalIdeal.Projective
 import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
-import TauCeti.RingTheory.FractionalIdeal.Projective
 
 /-!
 # Ideal classes and Steinitz classes as Picard classes
@@ -61,13 +61,6 @@ theorem Module.Invertible.exists_linearEquiv_nonZeroDivisors {A : Type u} [CommR
   refine (Submodule.eq_bot_iff J).mpr fun j hj ↦ eq_of_smul_eq_smul (α := M) fun m ↦ ?_
   refine e.injective (Subtype.ext ?_)
   simpa [hJ] using Ideal.mul_mem_mul hj (e m).property
-
-/-- A nonzero ideal of a Dedekind domain is an invertible module. -/
-instance Module.Invertible.nonZeroDivisors_ideal {A : Type*} [CommRing A] [IsDedekindDomain A]
-    (I : (Ideal A)⁰) : Module.Invertible A (I : Ideal A) := by
-  have := FractionalIdeal.invertible_units (FractionalIdeal.mk0 (FractionRing A) I)
-  rw [FractionalIdeal.coe_mk0] at this
-  exact .congr (FractionalIdeal.coeIdealEquiv (S := A⁰) (P := FractionRing A) (I : Ideal A))
 
 /-- `ClassGroup.equivPic` sends the class of a nonzero ideal `I` of a Dedekind domain to the Picard
 class of `I`. -/

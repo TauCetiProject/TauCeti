@@ -80,10 +80,8 @@ theorem nonempty_linearEquiv_iff_finrank_eq_and_mk_projectiveDeterminant_eq :
     have : Subsingleton N := finrank_zero_iff.mp (hr.symm.trans h)
     exact ⟨LinearEquiv.ofSubsingleton M N⟩
   · -- in rank `r + 1` the determinant line is `⋀ʳ⁺¹`
-    have hM (p) : rankAtStalk (R := A) M p = r + 1 := by
-      rw [rankAtStalk_eq_finrank_of_isDomain, h]
-    have hN (p) : rankAtStalk (R := A) N p = r + 1 := by
-      rw [rankAtStalk_eq_finrank_of_isDomain, ← hr, h]
+    have hM (p) : rankAtStalk (R := A) M p = r + 1 := by simp [h]
+    have hN (p) : rankAtStalk (R := A) N p = r + 1 := by simp [← hr, h]
     rw [nonempty_linearEquiv_iff_nonempty_linearEquiv_exteriorPower M N h (hr.symm.trans h),
       ← projectiveDeterminant_constantRank hM, ← projectiveDeterminant_constantRank hN]
     exact Pic.mk_eq_mk_iff.mp hd
@@ -103,7 +101,7 @@ theorem nonempty_linearEquiv_of_prod_linearEquiv_prod (e : (M × P) ≃ₗ[A] N 
     have h := congrFun (rankAtStalk_eq_of_equiv e) ⊥
     rw [rankAtStalk_prod, rankAtStalk_prod, Pi.add_apply, Pi.add_apply,
       Nat.add_right_cancel_iff] at h
-    simpa only [rankAtStalk_eq_finrank_of_isDomain] using h
+    simpa using h
   · simpa using Pic.mk_projectiveDeterminant_congr e
 
 /-- A finite projective module over a Dedekind domain is free exactly when its determinant is

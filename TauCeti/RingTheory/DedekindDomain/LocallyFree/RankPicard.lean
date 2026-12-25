@@ -158,8 +158,7 @@ theorem rank_eq_rankSteinitz_fst (x : SplitK0.{u} (finiteProjectiveModules A).Fu
     rank A x = ((rankSteinitz A x).1 : LocallyConstant (PrimeSpectrum A) ℤ) := by
   have h : (rank A).toAddMonoidHom =
       (Int.castAddHom _).comp ((AddMonoidHom.fst _ _).comp (rankSteinitz A)) :=
-    SplitK0.hom_ext fun P ↦ LocallyConstant.ext fun p ↦ by
-      simp [Module.rankAtStalk_eq_finrank_of_isDomain]
+    SplitK0.hom_ext fun P ↦ LocallyConstant.ext fun p ↦ by simp
   exact DFunLike.congr_fun h x
 
 /-- The Steinitz class of a class in projective `K₀` of a Dedekind domain corresponds to its
@@ -296,10 +295,8 @@ theorem rankPicRingEquiv_of_fin (n : ℕ) :
 theorem rankPicRingEquiv_of_pic (L : Pic A) :
     rankPicRingEquiv A (SplitK0.of.{u} (of A L)) =
       TrivSqZeroExt.inl 1 + TrivSqZeroExt.inr (Additive.ofMul L) := by
-  obtain ⟨I, ⟨e⟩⟩ := Module.Invertible.exists_linearEquiv_nonZeroDivisors (A := A) L
-  have hL : Module.finrank A L = 1 :=
-    e.finrank_eq.trans
-      (Ideal.finrank_eq_one_of_ne_bot (mem_nonZeroDivisors_iff_ne_zero.mp I.property))
+  have hL : Module.finrank A L = 1 := by
+    simpa using Module.Invertible.rankAtStalk_eq_one (R := A) (M := L) ⊥
   ext
   · simp [hL]
   · simp

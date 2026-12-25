@@ -124,8 +124,7 @@ theorem relNorm_mk (L : Type*) [AddCommGroup L] [Module R L] [Module S L] [IsSca
     relNorm R (Pic.mk S L) =
       Pic.mk R (projectiveDeterminant R L) * (Pic.mk R (projectiveDeterminant R S))⁻¹ := by
   have hL : finrank S L = 1 := by
-    have h := Module.Invertible.rankAtStalk_eq_one (R := S) (M := L) ⊥
-    rwa [rankAtStalk_eq_finrank_of_isDomain] at h
+    simpa using Module.Invertible.rankAtStalk_eq_one (R := S) (M := L) ⊥
   rw [mk_projectiveDeterminant_restrictScalars R (S := S) L, hL, pow_one, mul_inv_cancel_right,
     mk_projectiveDeterminant_of_invertible]
 
