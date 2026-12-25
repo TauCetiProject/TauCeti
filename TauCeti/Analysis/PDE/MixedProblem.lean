@@ -531,17 +531,6 @@ theorem isCoercive_energyFormH1LVanishingOn_of_poincare {P : ℝ}
     h.div_mul_norm_sq_le_energyFormH1_self_of_zero_drift ha hcoeff hc hb hc_nonneg
       (hP _ w.property)
 
-omit [mu.IsAddHaarMeasure] in
-/-- With no drift, the essential boundedness of the energy integrand follows from inverse
-coercivity of `a` and essential boundedness of `c`. -/
-private theorem memLp_energyIntegrand_of_ae_eq_zero
-    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega)) (hc : MemLp c ⊤ (mu.restrict Omega))
-    (hb : b =ᵐ[mu.restrict Omega] 0) :
-    MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) :=
-  h.memLp_energyIntegrand ha (aestronglyMeasurable_const.congr hb.symm) hc.aestronglyMeasurable
-    (beta := 0) (hb.mono fun x hx => by simp [hx]) (ae_le_lpNorm_exponent_top hc)
-
 end IsUniformlyEllipticAE
 
 namespace UniformlyEllipticOn
