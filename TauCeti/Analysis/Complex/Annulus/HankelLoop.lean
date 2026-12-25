@@ -26,8 +26,12 @@ upper side, so the two rays combine into one, and the loop integral is
 
 with the principal power in both terms. This is `TauCeti.Complex.hankelLoopIntegral s F r`.
 
-The loop integral does not depend on the radius, collapses onto the cut when `Re s > -1`, and is a
-circle integral when `s` is an integer. Integration by parts along the loop has no boundary terms.
+Suppose that `t ^ s F(-t)` is integrable along the cut. If `F` is holomorphic between two circles
+around the origin and continuous up to them, the loop integrals at the two radii agree. If `F` is
+continuous on the closed disc `|z| ≤ r` and holomorphic for `0 < |z| < r`, and `Re s > -1`, the loop
+collapses onto the cut. When `s` is an integer the loop integral is a circle integral, for every
+`F`. Integration by parts along the loop has no boundary terms when `F` has a derivative `F'` on the
+loop, continuous on the circle, and `t ^ s F(-t)` and `t ^ s F'(-t)` are integrable along the cut.
 For an integrand with an elementary logarithmic derivative it gives a recurrence in `s`, which
 continues identities from `Re s > -1`, where the collapsed form converges, to every `s`.
 
@@ -39,6 +43,8 @@ continues identities from `Re s > -1`, where the collapsed form converges, to ev
 
 * `TauCeti.Complex.hankelLoopIntegral_eq_add_intervalIntegral`: the loop integral with the circle
   parametrized by the angle `θ ∈ [-π, π]`.
+* `TauCeti.Complex.hankelLoopIntegral_congr`: the loop integral depends only on the values of `F` on
+  the loop.
 * `TauCeti.Complex.hankelLoopIntegral_add`, `TauCeti.Complex.hankelLoopIntegral_const_smul` and
   `TauCeti.Complex.hankelLoopIntegral_add_one`: linearity in `F`, and the shift of the power by a
   factor `z`.
@@ -113,18 +119,20 @@ theorem hankelLoopIntegral_eq_add_intervalIntegral {r : ℝ} (hr : 0 < r) (s : �
   congr 1
   ring
 
-/-- Along the circle `|z| = r`, in the coordinate `z = e ^ (log r + i y)`, the integrand of the loop
-integral is continuous. -/
-private theorem continuous_exp_smul {r : ℝ} (hr : 0 < r) (s : ℂ) {F : ℂ → E}
-    (hF : ContinuousOn F (sphere 0 r)) :
-    Continuous fun y : ℝ ↦
-      exp ((1 + s) * (Real.log r + y * I)) • F (exp (Real.log r + y * I)) := by
-  refine Continuous.smul (by fun_prop) (hF.comp_continuous (by fun_prop) fun y ↦ ?_)
-  simp [norm_exp, Real.exp_log hr]
+/-- The loop integral depends only on the values of the integrand on the circle `|z| = r` and on the
+ray `(-∞, -r)`. -/
+theorem hankelLoopIntegral_congr {r : ℝ} (hr : 0 ≤ r) (s : ℂ) {F G : ℂ → E}
+    (hcirc : EqOn F G (sphere 0 r)) (hray : ∀ t : ℝ, r < t → F (-t) = G (-t)) :
+    hankelLoopIntegral s F r = hankelLoopIntegral s G r := by
+  rw [hankelLoopIntegral, hankelLoopIntegral,
+    setIntegral_congr_fun measurableSet_Ioi fun (t : ℝ) ht ↦
+      congrArg ((t : ℂ) ^ s • ·) (hray t ht),
+    circleIntegral.integral_congr hr fun z hz ↦ congrArg (z ^ s • ·) (hcirc hz)]
 
 /-! ### Linearity in the integrand -/
 
-/-- The loop integral is additive in the integrand. -/
+/-- The loop integral is additive in the integrand, for integrands continuous on `|z| = r` and
+integrable along the cut, that is, with `t ^ s F(-t)` and `t ^ s G(-t)` integrable on `(r, ∞)`. -/
 theorem hankelLoopIntegral_add {r : ℝ} (hr : 0 < r) {s : ℂ} {F G : ℂ → E}
     (hF : ContinuousOn F (sphere 0 r)) (hG : ContinuousOn G (sphere 0 r))
     (hFi : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ s • F (-t)) (Ioi r))
@@ -134,8 +142,8 @@ theorem hankelLoopIntegral_add {r : ℝ} (hr : 0 < r) {s : ℂ} {F G : ℂ → E
   simp only [hankelLoopIntegral, circleIntegral_cpow_smul_eq_smul_intervalIntegral_exp hr]
   simp only [smul_add]
   rw [integral_add hFi hGi, intervalIntegral.integral_add
-    ((continuous_exp_smul hr s hF).intervalIntegrable _ _)
-    ((continuous_exp_smul hr s hG).intervalIntegrable _ _)]
+    ((continuous_exp_mul_smul_comp_exp hr (1 + s) hF).intervalIntegrable _ _)
+    ((continuous_exp_mul_smul_comp_exp hr (1 + s) hG).intervalIntegrable _ _)]
   module
 
 /-- Constants factor out of the loop integral. -/
@@ -165,7 +173,7 @@ theorem hankelLoopIntegral_add_one {r : ℝ} (hr : 0 < r) (s : ℂ) (F : ℂ →
 
 /-- **The loop integral does not depend on the radius**: for `0 < r ≤ R` the loops at radii `r` and
 `R` give the same integral when `F` is continuous on the closed annulus `r ≤ |z| ≤ R` and
-holomorphic on its interior. -/
+holomorphic on its interior, and `t ^ s F(-t)` is integrable on `(r, ∞)`. -/
 theorem hankelLoopIntegral_eq_of_le {r R : ℝ} (hr : 0 < r) (hrR : r ≤ R) {s : ℂ} {F : ℂ → E}
     (hFc : ContinuousOn F (closedBall 0 R \ ball 0 r))
     (hFd : DifferentiableOn ℂ F (ball 0 R \ closedBall 0 r))
@@ -177,8 +185,8 @@ theorem hankelLoopIntegral_eq_of_le {r R : ℝ} (hr : 0 < r) (hrR : r ≤ R) {s 
   linear_combination (norm := module) -hcut
 
 /-- **The loop integral collapsed onto the cut**: for `Re s > -1` and `F` continuous on
-`|z| ≤ r` and holomorphic for `0 < |z| < r`, the loop integral is
-`-2 i sin (π s) ∫_0^∞ t ^ s F(-t) dt`. -/
+`|z| ≤ r` and holomorphic for `0 < |z| < r`, with `t ^ s F(-t)` integrable on `(0, ∞)`, the loop
+integral is `-2 i sin (π s) ∫_0^∞ t ^ s F(-t) dt`. -/
 theorem hankelLoopIntegral_eq_smul_integral_Ioi {r : ℝ} (hr : 0 ≤ r) {s : ℂ} (hs : -1 < s.re)
     {F : ℂ → E} (hFc : ContinuousOn F (closedBall 0 r))
     (hFd : DifferentiableOn ℂ F (ball 0 r \ {0}))
@@ -196,7 +204,8 @@ theorem hankelLoopIntegral_intCast (n : ℤ) (F : ℂ → E) (r : ℝ) :
     hankelLoopIntegral n F r = ∮ z in C(0, r), z ^ n • F z := by
   simp [hankelLoopIntegral, mul_comm (π : ℂ), sin_int_mul_pi]
 
-/-- For the power `z⁻¹` the loop integral is `2 π i F(0)`, by Cauchy's formula. -/
+/-- For the power `z⁻¹` and `F` holomorphic on `|z| < r` and continuous on `|z| ≤ r`, the loop
+integral is `2 π i F(0)`, by Cauchy's formula. -/
 theorem hankelLoopIntegral_neg_one [CompleteSpace E] {r : ℝ} (hr : 0 < r) {F : ℂ → E}
     (hF : DiffContOnCl ℂ F (ball 0 r)) :
     hankelLoopIntegral (-1) F r = (2 * π * I) • F 0 := by
@@ -207,72 +216,29 @@ theorem hankelLoopIntegral_neg_one [CompleteSpace E] {r : ℝ} (hr : 0 < r) {F :
 
 /-! ### Integration by parts -/
 
-/-- The increment of `z ^ s F(z)` along the circle from the lower to the upper side of the cut, as
-the sum of the circle integrals of `z ^ s F'(z)` and `s z ^ (s - 1) F(z)`. -/
-private theorem circleIntegral_cpow_smul_deriv_add [CompleteSpace E] {r : ℝ} (hr : 0 < r) (s : ℂ)
-    {F F' : ℂ → E} (hF : ∀ z ∈ sphere (0 : ℂ) r, HasDerivAt F (F' z) z)
-    (hF' : ContinuousOn F' (sphere 0 r)) :
-    (∮ z in C(0, r), z ^ s • F' z) + s • (∮ z in C(0, r), z ^ (s - 1) • F z) =
-      (2 * I * sin (π * s)) • ((r : ℂ) ^ s • F (-r)) := by
-  obtain ⟨hexp, hpow⟩ := exp_log_eq_and_cpow_eq_exp hr s
-  have hFc : ContinuousOn F (sphere 0 r) := fun z hz ↦ (hF z hz).continuousAt.continuousWithinAt
-  have hd (y : ℝ) : HasDerivAt
-      (fun y : ℝ ↦ exp (s * (Real.log r + y * I)) • F (exp (Real.log r + y * I)))
-      (I • (exp ((1 + s) * (Real.log r + y * I)) • F' (exp (Real.log r + y * I))) +
-        (s * I) • (exp ((1 + (s - 1)) * (Real.log r + y * I)) • F (exp (Real.log r + y * I))))
-      y := by
-    have hw : HasDerivAt (fun y : ℝ ↦ (Real.log r : ℂ) + y * I) I y := by
-      simpa using ((hasDerivAt_id y).ofReal_comp.mul_const I).const_add (Real.log r : ℂ)
-    have hmem : exp (Real.log r + y * I) ∈ sphere (0 : ℂ) r := by
-      simp [norm_exp, Real.exp_log hr]
-    refine ((hw.const_mul s).cexp.smul ((hF _ hmem).scomp y hw.cexp)).congr_deriv ?_
-    rw [show (1 + s) * (Real.log r + y * I) = s * (Real.log r + y * I) + (Real.log r + y * I) by
-      ring, exp_add (s * _), add_sub_cancel]
-    simp only [Function.comp_apply]
-    module
-  have hi₁ := ((continuous_exp_smul hr s hF').fun_const_smul I).intervalIntegrable
-    (μ := volume) (-π) π
-  have hi₂ := ((continuous_exp_smul hr (s - 1) hFc).fun_const_smul (s * I)).intervalIntegrable
-    (μ := volume) (-π) π
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun y _ ↦ hd y)
-    (hi₁.add hi₂)
-  rw [intervalIntegral.integral_add hi₁ hi₂,
-    intervalIntegral.integral_smul, intervalIntegral.integral_smul, mul_smul,
-    ← circleIntegral_cpow_smul_eq_smul_intervalIntegral_exp hr,
-    ← circleIntegral_cpow_smul_eq_smul_intervalIntegral_exp hr] at hftc
-  have hend {c : ℝ} (hc : exp (c * I) = -1) :
-      exp (s * (Real.log r + c * I)) • F (exp (Real.log r + c * I)) =
-        exp (c * s * I) • ((r : ℂ) ^ s • F (-r)) := by
-    rw [exp_add, hexp, hc, mul_neg_one, smul_smul, hpow, ← exp_add]
-    ring_nf
-  rw [hend (by simp), hend (c := -π) (by simp)] at hftc
-  rw [hftc, ← sub_smul]
-  congr 1
-  rw [ofReal_neg, neg_mul, neg_mul]
-  linear_combination neg_two_mul_I_mul_sin s
-
-/-- **Integration by parts along the loop**: if `F` is holomorphic off the origin and
-`z ^ s F(z)`, `z ^ s F'(z)` are integrable along the cut, then the loop integral of `z ^ s F'(z)` is
-`-s` times that of `z ^ (s - 1) F(z)`. -/
-theorem hankelLoopIntegral_deriv [CompleteSpace E] {r : ℝ} (hr : 0 < r) {s : ℂ} {F : ℂ → E}
-    (hF : DifferentiableOn ℂ F {0}ᶜ)
+/-- **Integration by parts along the loop**: if `F` has derivative `F'` at the points of the circle
+`|z| = r` and of the ray `(-∞, -r)`, `F'` is continuous on the circle, and `t ^ s F(-t)` and
+`t ^ s F'(-t)` are integrable on `(r, ∞)`, then the loop integral of `z ^ s F'(z)` is `-s` times
+that of `z ^ (s - 1) F(z)`. -/
+theorem hankelLoopIntegral_deriv [CompleteSpace E] {r : ℝ} (hr : 0 < r) {s : ℂ} {F F' : ℂ → E}
+    (hF : ∀ z ∈ sphere (0 : ℂ) r, HasDerivAt F (F' z) z) (hF' : ContinuousOn F' (sphere 0 r))
+    (hFray : ∀ t : ℝ, r < t → HasDerivAt F (F' (-t)) (-t))
     (hFi : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ s • F (-t)) (Ioi r))
-    (hFi' : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ s • deriv F (-t)) (Ioi r)) :
-    hankelLoopIntegral s (deriv F) r = -s • hankelLoopIntegral (s - 1) F r := by
-  have hd {z : ℂ} (hz : z ≠ 0) : HasDerivAt F (deriv F z) z :=
-    (hF.differentiableAt (isOpen_compl_singleton.mem_nhds hz)).hasDerivAt
-  have hcirc := circleIntegral_cpow_smul_deriv_add hr s
-    (fun z hz ↦ hd (ne_of_mem_sphere hz hr.ne'))
-    ((hF.deriv isOpen_compl_singleton).continuousOn.mono fun z hz ↦ ne_of_mem_sphere hz hr.ne')
+    (hFi' : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ s • F' (-t)) (Ioi r)) :
+    hankelLoopIntegral s F' r = -s • hankelLoopIntegral (s - 1) F r := by
+  have hcirc := circleIntegral_cpow_smul_deriv_add hr s hF hF'
   have hFi₁ := integrableOn_Ioi_cpow_smul_of_re_le hr (w := s - 1) (by simp) hFi
   have hray (t : ℝ) (ht : t ∈ Ici r) : HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ s • F (-t))
-      (s • ((t : ℂ) ^ (s - 1) • F (-t)) - (t : ℂ) ^ s • deriv F (-t)) t := by
-    have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 (hr.trans_le ht).ne'
+      (s • ((t : ℂ) ^ (s - 1) • F (-t)) - (t : ℂ) ^ s • F' (-t)) t := by
+    have hd : HasDerivAt F (F' (-t)) (-t) := by
+      rcases (mem_Ici.1 ht).eq_or_lt with rfl | ht
+      · exact hF _ (by simp [hr.le])
+      · exact hFray t ht
     have hp : HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ s) (s * (t : ℂ) ^ (s - 1)) t := by
       simpa using ((hasDerivAt_id (t : ℂ)).cpow_const (c := s)
         (ofReal_mem_slitPlane.2 (hr.trans_le ht))).comp_ofReal
     have hn : HasDerivAt (fun t : ℝ ↦ -(t : ℂ)) (-1) t := (hasDerivAt_id t).ofReal_comp.neg
-    refine (hp.smul ((hd (neg_ne_zero.2 ht0)).scomp t hn)).congr_deriv ?_
+    refine (hp.smul (hd.scomp t hn)).congr_deriv ?_
     simp only [Function.comp_apply]
     module
   have hi := (hFi₁.fun_smul s).sub hFi'

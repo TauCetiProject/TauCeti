@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Complex.Annulus.HankelLoop
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
-import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Hermite
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LaplaceForm
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Recurrences
 
@@ -87,8 +86,6 @@ private theorem hankelLoopIntegral_cexp_recurrence (s z : ℂ) {r : ℝ} (hr : 0
       z * hankelLoopIntegral s (fun w ↦ cexp (z * w - w ^ 2 / 2)) r +
         s * hankelLoopIntegral (s - 1) (fun w ↦ cexp (z * w - w ^ 2 / 2)) r := by
   set F : ℂ → ℂ := fun w ↦ cexp (z * w - w ^ 2 / 2) with hF
-  have hd : deriv F = fun w ↦ z • F w + (-1 : ℂ) • w • F w :=
-    funext fun w ↦ (hasDerivAt_cexp_mul_sub_sq_div_two z w).deriv
   have hi (s : ℂ) := integrableOn_cpow_smul_cexp_neg s z hr
   have hi₁ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ s • z • F (-t)) (Ioi r) :=
     ((hi s).fun_smul z).congr (.of_forall fun t ↦ smul_comm _ _ _)
@@ -96,10 +93,12 @@ private theorem hankelLoopIntegral_cexp_recurrence (s z : ℂ) {r : ℝ} (hr : 0
     (hi (s + 1)).congr_fun (fun t (ht : r < t) ↦ by
       simp only [cpow_add _ _ (ofReal_ne_zero.2 (hr.trans ht).ne'), cpow_one, hF, smul_eq_mul]
       ring) measurableSet_Ioi
-  have hparts := hankelLoopIntegral_deriv hr (s := s) (F := F) (by fun_prop) (hi s) (by
-    simp only [hd, smul_add]
-    exact hi₁.add hi₂)
-  rw [hd, hankelLoopIntegral_add hr (by fun_prop) (by fun_prop) hi₁ hi₂,
+  have hparts := hankelLoopIntegral_deriv hr (s := s) (F := F)
+    (fun w _ ↦ hasDerivAt_cexp_mul_sub_sq_div_two z w) (by fun_prop)
+    (fun t _ ↦ hasDerivAt_cexp_mul_sub_sq_div_two z (-t)) (hi s) (by
+      simp only [smul_add]
+      exact hi₁.add hi₂)
+  rw [hankelLoopIntegral_add hr (by fun_prop) (by fun_prop) hi₁ hi₂,
     hankelLoopIntegral_const_smul, hankelLoopIntegral_const_smul,
     ← hankelLoopIntegral_add_one hr] at hparts
   simp only [smul_eq_mul] at hparts
@@ -131,15 +130,14 @@ private theorem hankelLoopIntegral_cexp_of_neg_one_lt_re {s : ℂ} (hs : -1 < s.
     refine integral_congr_ae (.of_forall fun t ↦ ?_)
     simp only [add_sub_cancel_right, smul_eq_mul]
     ring_nf
-  have hexp : cexp (z ^ 2 / 4) * cexp (-z ^ 2 / 4) = 1 := by
-    rw [← Complex.exp_add, neg_div, add_neg_cancel, Complex.exp_zero]
   have hΓ := mul_inv_cancel₀ (Gamma_ne_zero_of_re_pos hs₁)
   rw [hint, smul_eq_mul, show 1 / 2 + (s + 1 / 2) = s + 1 by ring,
     div_eq_mul_inv (cexp _)]
   set J := ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (s + 1 / 2 - 1 / 2) * cexp (-(t : ℂ) ^ 2 / 2 - z * t)
   linear_combination -(cexp (z ^ 2 / 4) * cexp (-z ^ 2 / 4) * (Gamma (s + 1))⁻¹ * J) *
     two_pi_I_mul_inv_Gamma_neg hs +
-    2 * I * sin (π * s) * J * (cexp (z ^ 2 / 4) * cexp (-z ^ 2 / 4) * hΓ + hexp)
+    2 * I * sin (π * s) * J *
+      (cexp (z ^ 2 / 4) * cexp (-z ^ 2 / 4) * hΓ + exp_sq_div_four_mul_exp_neg_sq_div_four z)
 
 /-- **The loop integral of Weber's function**, for every power: for all complex `s` and `z` and
 every radius `r > 0`,
@@ -158,11 +156,9 @@ theorem hankelLoopIntegral_cexp_mul_sub_sq_div_two (s z : ℂ) {r : ℝ} (hr : 0
       obtain rfl : s = -1 := eq_neg_of_add_eq_zero_left h0
       rw [hankelLoopIntegral_neg_one hr (Differentiable.diffContOnCl (by fun_prop)),
         show (-1 : ℂ) + 1 / 2 = -1 / 2 by norm_num, parabolicCylinderU_neg_one_half]
-      have hexp : cexp (z ^ 2 / 4) * cexp (-z ^ 2 / 4) = 1 := by
-        rw [← Complex.exp_add, neg_div, add_neg_cancel, Complex.exp_zero]
       simp only [neg_neg, Gamma_one, inv_one, smul_eq_mul, mul_zero, ne_eq, OfNat.ofNat_ne_zero,
         not_false_eq_true, zero_pow, zero_div, sub_zero, Complex.exp_zero, mul_one]
-      linear_combination -(2 * π * I) * hexp
+      linear_combination -(2 * π * I) * exp_sq_div_four_mul_exp_neg_sq_div_four z
     · have h₁ := ih (s + 1) (by simp; linarith)
       have h₂ := ih (s + 1 + 1) (by simp; linarith)
       have hrec := hankelLoopIntegral_cexp_recurrence (s + 1) z hr
@@ -198,10 +194,9 @@ theorem parabolicCylinderU_eq_loop_integral {a : ℂ} (ha : ∀ n : ℕ, a ≠ n
   simp only [smul_eq_mul, neg_sq, mul_neg, ← neg_mul z] at h
   rw [h]
   have hΓ : Gamma (1 / 2 - a) ≠ 0 := Gamma_ne_zero fun n hn ↦ ha n (by linear_combination -hn)
-  have hexp : cexp (-z ^ 2 / 4) * cexp (z ^ 2 / 4) = 1 := by
-    rw [← Complex.exp_add, neg_div, neg_add_cancel, Complex.exp_zero]
   rw [div_mul_eq_mul_div, eq_div_iff two_pi_I_ne_zero]
   linear_combination -(2 * π * I * parabolicCylinderU a z) *
-    (Gamma (1 / 2 - a) * (Gamma (1 / 2 - a))⁻¹ * hexp + mul_inv_cancel₀ hΓ)
+    (Gamma (1 / 2 - a) * (Gamma (1 / 2 - a))⁻¹ * exp_sq_div_four_mul_exp_neg_sq_div_four z +
+      mul_inv_cancel₀ hΓ)
 
 end TauCeti
