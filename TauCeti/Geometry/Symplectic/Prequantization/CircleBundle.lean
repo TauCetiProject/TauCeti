@@ -215,8 +215,7 @@ theorem curvaturePairing_exactPrequantumConnectionForm [I.Boundaryless]
     gaugeCurvature_exactPrequantumConnectionForm hβ hθ, SmoothForm.mpullback_mapCoeff,
     SmoothForm.mapCoeff_mapCoeff]
   have hL' : L.comp ι₁ = ContinuousLinearMap.id ℝ ℝ := ContinuousLinearMap.ext_ring <|
-    (congrArg L (circleGroupLieAlgebraEquiv.symm_apply_eq.2
-      circleGroupLieAlgebraEquiv_circleGroupLieAlgebraGenerator.symm)).trans hL
+    (congrArg L circleGroupLieAlgebraEquiv_symm_one).trans hL
   rw [hL', SmoothForm.mapCoeff_id, LinearMap.id_apply]
 
 /-! ### Horizontal lifts and holonomy -/
