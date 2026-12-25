@@ -463,8 +463,9 @@ theorem dgMorseStrictSublevelPoincareLefschetzIso_hom_naturality {𝓕 𝓖 : DG
         (hX.dgMorseStrictSublevelPoincareLefschetzIso hf hdense hθ hc S b 𝓖).hom =
       (hX.dgMorseStrictSublevelPoincareLefschetzIso hf hdense hθ hc S b 𝓕).hom ≫
         ((hX.dgMorseStrictSuperlevelCochainComplexFunctor hf hdense hθ hc S b).map
-          φ)⟦(Module.finrank ℝ E : ℤ)⟧' :=
-  hX.dgMorseRestrictPoincareLefschetzIso_hom_naturality hf hdense hθ hc S _ _ _ _ _ φ
+          φ)⟦(Module.finrank ℝ E : ℤ)⟧' := by
+  rw [dgMorseStrictSuperlevelCochainComplexFunctor_map]
+  exact hX.dgMorseRestrictPoincareLefschetzIso_hom_naturality hf hdense hθ hc S _ _ _ _ _ φ
 
 /-- **Poincaré–Lefschetz duality below `b`.** The superlevel DG Morse complex of `-f` at `-b`, of
 the backward reading `negMorseTwistingChainSystem S`, on the critical points with `f ≤ b`, is
@@ -554,8 +555,9 @@ theorem dgMorseSuperlevelPoincareLefschetzIso_hom_naturality {𝓕 𝓖 : DGLoca
         (hX.dgMorseSuperlevelPoincareLefschetzIso hf hdense hθ hc S b 𝓖).hom =
       (hX.dgMorseSuperlevelPoincareLefschetzIso hf hdense hθ hc S b 𝓕).hom ≫
         ((hX.dgMorseSublevelCochainComplexFunctor hf hdense hθ hc S b).map
-          φ)⟦(Module.finrank ℝ E : ℤ)⟧' :=
-  hX.dgMorseRestrictPoincareLefschetzIso_hom_naturality hf hdense hθ hc S _ _ _ _ _ φ
+          φ)⟦(Module.finrank ℝ E : ℤ)⟧' := by
+  rw [dgMorseSublevelCochainComplexFunctor_map]
+  exact hX.dgMorseRestrictPoincareLefschetzIso_hom_naturality hf hdense hθ hc S _ _ _ _ _ φ
 
 section ShortComplex
 

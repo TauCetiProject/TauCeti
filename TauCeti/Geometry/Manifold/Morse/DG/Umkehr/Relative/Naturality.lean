@@ -181,6 +181,12 @@ theorem dgMorseStrictSublevelComplexUmkehrHom_naturality {𝓕 𝓖 : DGLocalSys
             Module.finrank ℝ E⟧' := by
   rw [dgMorseStrictSublevelComplexUmkehrHom_eq_shiftedConjugate,
     dgMorseStrictSublevelComplexUmkehrHom_eq_shiftedConjugate]
+  -- The three squares agree on their common objects only up to unfolding: `ψ` acts between
+  -- `twistedCochainComplex`es, while the Umkehr maps start and end at
+  -- `dgMorseStrictSublevelComplex`es; the square of the cochain pullbacks is between objects of
+  -- `dgMorseStrictSuperlevelCochainComplexFunctor`, while the dualities end at shifts of
+  -- `dgMorseStrictSuperlevelCochainComplex`. `rw` does not unfold these to match the
+  -- composites, so the squares are passed as terms to `exact`.
   exact Iso.comp_shiftedConjugate_eq_shiftedConjugate_comp_shift_map _ _ _ _
     (hX₁.dgMorseStrictSublevelPoincareLefschetzIso_hom_naturality hf₁ hdense₁ hθ hc₁ S₁ b ψ).symm
     (hX₀.dgMorseStrictSublevelPoincareLefschetzIso_hom_naturality hf₀ hdense₀ hθ₀ hc₀ S₀ a
@@ -240,11 +246,9 @@ theorem shiftMap_dgMorseStrictSublevelComplexUmkehrHom_naturality {𝓕 𝓖 : D
             ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule
             ((DGLocalSystem.pullback R g hg).obj 𝓖).isDGRightModule
             ((DGLocalSystem.pullback R g hg).map ψ)) k' :=
-  (Functor.shiftMap_comp' _ _ _ _ _ _).symm.trans
-    ((congrArg (fun u ↦ (HomologicalComplex.homologyFunctor (ModuleCat R) (ComplexShape.up ℤ)
-      0).shiftMap u k k' hk) (hX₀.dgMorseStrictSublevelComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀
-        hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ ψ)).trans
-      (Functor.shiftMap_comp _ _ _ _ _ _))
+  CochainComplex.homologyMap_comp_homologyFunctor_shiftMap_of_comm
+    (hX₀.dgMorseStrictSublevelComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+      hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ ψ) k k' hk
 
 /-- **The relative Umkehr map of the sublevels is natural in the coefficients**: for a morphism
 `ψ : 𝓕 ⟶ 𝓖` of DG local systems on `(Y, y₀)`, it commutes with the morphism that `ψ` induces on the
@@ -298,6 +302,12 @@ theorem dgMorseSuperlevelComplexUmkehrHom_naturality {𝓕 𝓖 : DGLocalSystem 
             Module.finrank ℝ E⟧' := by
   rw [dgMorseSuperlevelComplexUmkehrHom_eq_shiftedConjugate,
     dgMorseSuperlevelComplexUmkehrHom_eq_shiftedConjugate]
+  -- The three squares agree on their common objects only up to unfolding: `ψ` acts between
+  -- `twistedCochainComplex`es, while the Umkehr maps start and end at
+  -- `dgMorseSuperlevelComplex`es; the square of the cochain pullbacks is between objects of
+  -- `dgMorseSublevelCochainComplexFunctor`, while the dualities end at shifts of
+  -- `dgMorseSublevelCochainComplex`. `rw` does not unfold these to match the
+  -- composites, so the squares are passed as terms to `exact`.
   exact Iso.comp_shiftedConjugate_eq_shiftedConjugate_comp_shift_map _ _ _ _
     (hX₁.dgMorseSuperlevelPoincareLefschetzIso_hom_naturality hf₁ hdense₁ hθ hc₁ S₁ b ψ).symm
     (hX₀.dgMorseSuperlevelPoincareLefschetzIso_hom_naturality hf₀ hdense₀ hθ₀ hc₀ S₀ a
@@ -357,11 +367,9 @@ theorem shiftMap_dgMorseSuperlevelComplexUmkehrHom_naturality {𝓕 𝓖 : DGLoc
             ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule
             ((DGLocalSystem.pullback R g hg).obj 𝓖).isDGRightModule
             ((DGLocalSystem.pullback R g hg).map ψ)) k' :=
-  (Functor.shiftMap_comp' _ _ _ _ _ _).symm.trans
-    ((congrArg (fun u ↦ (HomologicalComplex.homologyFunctor (ModuleCat R) (ComplexShape.up ℤ)
-      0).shiftMap u k k' hk) (hX₀.dgMorseSuperlevelComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀
-        hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ ψ)).trans
-      (Functor.shiftMap_comp _ _ _ _ _ _))
+  CochainComplex.homologyMap_comp_homologyFunctor_shiftMap_of_comm
+    (hX₀.dgMorseSuperlevelComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+      hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ ψ) k k' hk
 
 /-! ### Independence of the continuation chain system -/
 
