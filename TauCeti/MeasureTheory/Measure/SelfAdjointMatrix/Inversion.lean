@@ -35,7 +35,8 @@ inversion at `X` is minus the congruence by `X⁻¹`, so its Jacobian follows fr
 ## Main definitions
 
 * `TauCeti.SelfAdjointMatrix.theta`, `TauCeti.SelfAdjointMatrix.dimDivRank`: the constants `θ`
-  and `h`.
+  and `h`, with their values over `ℝ` and `ℂ` (`TauCeti.SelfAdjointMatrix.dimDivRank_real`,
+  `TauCeti.SelfAdjointMatrix.two_mul_dimDivRank_complex` and their siblings).
 * `TauCeti.SelfAdjointMatrix.posCone`: the cone of positive definite matrices.
 * `TauCeti.SelfAdjointMatrix.hdet`: the determinant of a self-adjoint matrix, as a real number.
 * `TauCeti.SelfAdjointMatrix.hermInv`: matrix inversion as a self-map of the self-adjoint
@@ -49,11 +50,6 @@ inversion at `X` is minus the congruence by `X⁻¹`, so its Jacobian follows fr
 * `TauCeti.SelfAdjointMatrix.hasFDerivAt_hermInv`: the derivative of inversion.
 * `TauCeti.SelfAdjointMatrix.lintegral_posCone_comp_hermInv`: the change of variables for
   inversion on the cone.
-
-## Provenance
-
-The treatment of inversion was written first for real symmetric matrices, in
-`TauCeti.MeasureTheory.Measure.SymmetricMatrix.Inv`, which is now the case `𝕜 = ℝ` of this file.
 
 ## References
 
@@ -100,6 +96,40 @@ def dimDivRank : ℝ := 1 + theta 𝕜 * (m - 1)
 /-- The exponent `h` in terms of `θ`. -/
 theorem dimDivRank_def : dimDivRank 𝕜 m = 1 + theta 𝕜 * (m - 1) :=
   (rfl)
+
+/-- Over the real numbers `h = (m + 1) / 2`. -/
+@[simp]
+theorem dimDivRank_real : dimDivRank ℝ m = (m + 1) / 2 := by
+  rw [dimDivRank_def, theta_real]
+  ring
+
+/-- Over the complex numbers `h = m`. -/
+@[simp]
+theorem dimDivRank_complex : dimDivRank ℂ m = m := by
+  rw [dimDivRank_def, theta_complex]
+  ring
+
+variable {𝕜} in
+/-- Over a field of real dimension one `2 h = m + 1`. -/
+theorem two_mul_dimDivRank_of_finrank_eq_one (h : finrank ℝ 𝕜 = 1) :
+    2 * dimDivRank 𝕜 m = m + 1 := by
+  rw [dimDivRank_def, theta_def, h, Nat.cast_one]
+  ring
+
+variable {𝕜} in
+/-- Over a field of real dimension two `2 h = 2 m`. -/
+theorem two_mul_dimDivRank_of_finrank_eq_two (h : finrank ℝ 𝕜 = 2) :
+    2 * dimDivRank 𝕜 m = 2 * m := by
+  rw [dimDivRank_def, theta_def, h, Nat.cast_ofNat]
+  ring
+
+/-- Over the real numbers `2 h = m + 1`. -/
+theorem two_mul_dimDivRank_real : 2 * dimDivRank ℝ m = m + 1 :=
+  two_mul_dimDivRank_of_finrank_eq_one m (finrank_self ℝ)
+
+/-- Over the complex numbers `2 h = 2 m`. -/
+theorem two_mul_dimDivRank_complex : 2 * dimDivRank ℂ m = 2 * m :=
+  two_mul_dimDivRank_of_finrank_eq_two m Complex.finrank_real_complex
 
 /-- The cone of positive definite matrices, in the real space of self-adjoint matrices. -/
 def posCone : Set (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :=
@@ -157,6 +187,7 @@ theorem hdet_pos {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
   exact (mem_posCone.1 hX).det_pos
 
 /-- The congruence by `C` multiplies the determinant by `|det C| ^ 2`. -/
+@[simp]
 theorem hdet_selfAdjointConjugate (C : Matrix (Fin m) (Fin m) 𝕜)
     (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
     hdet (selfAdjointConjugate ℝ C X) = ‖C.det‖ ^ 2 * hdet X := by
@@ -218,25 +249,19 @@ theorem abs_det_selfAdjointConjugate (C : Matrix (Fin m) (Fin m) 𝕜) :
   rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with h | h
   · have hfin : finrank ℝ 𝕜 = 1 := by
       rw [(RCLike.realLinearIsometryEquiv h).toLinearEquiv.finrank_eq, finrank_self]
-    have hexp : 2 * dimDivRank 𝕜 m = ((m + 1 : ℕ) : ℝ) := by
-      rw [dimDivRank_def, theta_def, hfin]
-      push_cast
-      ring
-    rw [det_selfAdjointConjugate_of_I_eq_zero h, hexp, Real.rpow_natCast]
+    rw [det_selfAdjointConjugate_of_I_eq_zero h, two_mul_dimDivRank_of_finrank_eq_one m hfin]
+    norm_cast
   · have hfin : finrank ℝ 𝕜 = 2 := by
       rw [(RCLike.complexLinearIsometryEquiv h).toLinearEquiv.finrank_eq,
         Complex.finrank_real_complex]
-    have hexp : 2 * dimDivRank 𝕜 m = ((2 * m : ℕ) : ℝ) := by
-      rw [dimDivRank_def, theta_def, hfin]
-      push_cast
-      ring
     have hI : (RCLike.I : 𝕜) ≠ 0 := by
       intro h0
       simp [h0] at h
     have key := det_selfAdjointConjugate (F := ℝ) (t := Units.mk0 (RCLike.I : 𝕜) hI)
       (fun c hc ↦ ⟨RCLike.re c, RCLike.conj_eq_iff_re.1 hc⟩) RCLike.conj_I C
-    rw [key, abs_pow, RCLike.abs_algebraNorm_eq_norm_pow, hfin, Fintype.card_fin, ← pow_mul, hexp,
-      Real.rpow_natCast]
+    rw [key, abs_pow, RCLike.abs_algebraNorm_eq_norm_pow, hfin, Fintype.card_fin, ← pow_mul,
+      two_mul_dimDivRank_of_finrank_eq_two m hfin]
+    norm_cast
 
 /-- **Change of variables for congruence.** For an invertible `C` and an additive Haar measure on
 the self-adjoint matrices, the substitution `X ↦ C * X * Cᴴ` has Jacobian `|det C| ^ (2 h)`. -/
@@ -274,12 +299,14 @@ theorem coe_hermInv (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)
   (rfl)
 
 /-- Inversion is an involution at an invertible matrix. -/
+@[simp]
 theorem hermInv_hermInv {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
     (hX : (X : Matrix (Fin m) (Fin m) 𝕜).det ≠ 0) : hermInv (hermInv X) = X :=
   Subtype.ext <| by
     rw [coe_hermInv, coe_hermInv, nonsing_inv_nonsing_inv _ hX.isUnit]
 
 /-- Inversion inverts the determinant. -/
+@[simp]
 theorem hdet_hermInv (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
     hdet (hermInv X) = (hdet X)⁻¹ := by
   apply RCLike.ofReal_injective (K := 𝕜)
@@ -328,11 +355,20 @@ theorem hasFDerivAt_hermInv {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin 
   have hcomp := π.hasFDerivAt.comp X (hambient.comp X ι.hasFDerivAt)
   refine (hcomp.congr_fderiv (ContinuousLinearMap.ext fun H ↦ ?_)).congr_of_eventuallyEq
     (.of_forall fun Y ↦ ?_)
+  -- Both goals are closed up to definitional unfolding of the composite. A rewrite with
+  -- `ContinuousLinearMap.comp_apply` is not possible: `ι` and `π` are continuous linear maps for
+  -- the standard matrix instances (`instTopologicalSpaceMatrix`, `Matrix.addCommMonoid`,
+  -- `Matrix.module`), while `ContinuousLinearMap.mulLeftRight` and `hasFDerivAt_ringInverse`
+  -- use the Frobenius ones (`Matrix.frobeniusNormedSpace` and the instances it induces). The two
+  -- instance paths agree definitionally but not syntactically, so the composite is not
+  -- type-correct at the reducibility a rewrite uses; `exact` and `rfl` unfold it instead.
   · have h := hπ (-selfAdjointConjugate ℝ (X : Matrix (Fin m) (Fin m) 𝕜)⁻¹ H)
     rw [NegMemClass.coe_neg, coe_selfAdjointConjugate_apply, conjTranspose_nonsing_inv,
       selfAdjoint.conjTranspose_coe] at h
+    -- `h` is the goal, with the composite `π ∘L (-mulLeftRight ∘L ι)` evaluated at `H`.
     exact h
   · rw [← hπ (hermInv Y), coe_hermInv, nonsing_inv_eq_ringInverse]
+    -- The two sides differ only in the instance path through which `Y` is read as a matrix.
     rfl
 
 /-- The absolute Jacobian of inversion at an invertible self-adjoint `X` is `|det X| ^ (-(2 h))`. -/

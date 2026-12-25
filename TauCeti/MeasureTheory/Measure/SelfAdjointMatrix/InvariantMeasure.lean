@@ -34,6 +34,8 @@ form. Over `ℝ` and `ℂ` it is the product measure in coordinates that Tau Cet
 
 ## Main results
 
+* `TauCeti.SelfAdjointMatrix.coneDim_real`, `TauCeti.SelfAdjointMatrix.coneDim_complex`: the
+  dimension over each field.
 * `TauCeti.SelfAdjointMatrix.coordVolume_real`, `TauCeti.SelfAdjointMatrix.coordVolume_complex`:
   comparison with the measures defined by coordinates over each field.
 * `TauCeti.SelfAdjointMatrix.lintegral_invMeasure`: lower integrals for the invariant measure.
@@ -65,6 +67,18 @@ def coneDim : ℝ := m + theta 𝕜 * m * (m - 1)
 /-- The defining formula of `coneDim`. -/
 theorem coneDim_def : coneDim 𝕜 m = m + theta 𝕜 * m * (m - 1) :=
   (rfl)
+
+/-- Over the real numbers the dimension is `m (m + 1) / 2`. -/
+@[simp]
+theorem coneDim_real : coneDim ℝ m = m * (m + 1) / 2 := by
+  rw [coneDim_def, theta_real]
+  ring
+
+/-- Over the complex numbers the dimension is `m ^ 2`. -/
+@[simp]
+theorem coneDim_complex : coneDim ℂ m = m ^ 2 := by
+  rw [coneDim_def, theta_complex]
+  ring
 
 /-- The dimension is `m` times the exponent `h`. -/
 theorem coneDim_eq_mul_dimDivRank : coneDim 𝕜 m = m * dimDivRank 𝕜 m := by
@@ -101,9 +115,8 @@ theorem coordVolume_def :
 diagonal. -/
 theorem coordVolume_real : coordVolume ℝ m = symmetricLebesgue m := by
   have h : (2 : ℝ) ^ (-(coneDim ℝ m - m) / 2) * 2 ^ ((m : ℝ) * (m - 1) / 4) = 1 := by
-    rw [← Real.rpow_add two_pos, coneDim_def, theta_real]
-    ring_nf
-    exact Real.rpow_zero 2
+    rw [← Real.rpow_add two_pos, show -(coneDim ℝ m - m) / 2 + (m : ℝ) * (m - 1) / 4 = 0 by
+      rw [coneDim_real]; ring, Real.rpow_zero]
   rw [coordVolume_def, volume_symmetricMatrix_eq_smul_symmetricLebesgue, smul_smul,
     ← ENNReal.ofReal_mul (by positivity), h, ENNReal.ofReal_one, one_smul]
 
@@ -111,9 +124,8 @@ theorem coordVolume_real : coordVolume ℝ m = symmetricLebesgue m := by
 imaginary parts of the entries above the diagonal. -/
 theorem coordVolume_complex : coordVolume ℂ m = hermitianLebesgue m := by
   have h : (2 : ℝ) ^ (-(coneDim ℂ m - m) / 2) * 2 ^ ((m : ℝ) * (m - 1) / 2) = 1 := by
-    rw [← Real.rpow_add two_pos, coneDim_def, theta_complex]
-    ring_nf
-    exact Real.rpow_zero 2
+    rw [← Real.rpow_add two_pos, show -(coneDim ℂ m - m) / 2 + (m : ℝ) * (m - 1) / 2 = 0 by
+      rw [coneDim_complex]; ring, Real.rpow_zero]
   rw [coordVolume_def, volume_hermitianMatrix_eq_smul_hermitianLebesgue, smul_smul,
     ← ENNReal.ofReal_mul (by positivity), h, ENNReal.ofReal_one, one_smul]
 
@@ -184,7 +196,7 @@ theorem measurePreserving_hermInv_invMeasure :
     (key.trans (setLIntegral_congr_fun measurableSet_posCone fun X hX ↦ ?_))
   · simp only [hdet_hermInv, Real.inv_rpow (hdet_pos hX).le, Real.rpow_neg (hdet_pos hX).le]
   · have h := hdet_pos hX
-    rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add h]
-    ring_nf
+    rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add h,
+      show -(2 * dimDivRank 𝕜 m) + dimDivRank 𝕜 m = -dimDivRank 𝕜 m by ring]
 
 end TauCeti.SelfAdjointMatrix
