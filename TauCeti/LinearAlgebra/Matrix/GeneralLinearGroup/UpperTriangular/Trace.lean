@@ -11,7 +11,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalize
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 -- Non-public: the fibres of the diagonal projection have the size of its kernel.
 import TauCeti.GroupTheory.Coset.Fiber
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Card
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Index
+-- Non-public: a double coset is stable under left multiplication by the left subgroup.
+import TauCeti.GroupTheory.DoubleCoset.Basic
 -- Non-public: a permutation matrix is upper triangular only for the identity.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 -- Non-public: `Matrix.trace_transvection_mul`.
@@ -150,26 +152,15 @@ theorem natCard_mul_natCard_doubleCoset_trace_eq {w : Equiv.Perm m} (hw : w ≠ 
         (upperTriangularGroup m K) (upperTriangularGroup m K) ∧ (g : Matrix m m K).trace = c} =
       Nat.card (DoubleCoset.doubleCoset (permutationGL (k := K) w)
         (upperTriangularGroup m K) (upperTriangularGroup m K)) := by
-  refine natCard_mul_natCard_trace_eq_of_forall_mul_mem (fun u hu g hg ↦ ?_)
+  refine natCard_mul_natCard_trace_eq_of_forall_mul_mem
+    (fun u hu g hg ↦ (DoubleCoset.mul_mem_doubleCoset_iff
+      (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu)).mpr hg)
     (Set.disjoint_left.mpr fun g hg hgB ↦ ?_) c
-  · obtain ⟨a, ha, b, hb, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hg
-    exact DoubleCoset.mem_doubleCoset.mpr ⟨u * a, mul_mem
-      (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu) ha, b, hb, by
-        simp only [mul_assoc]⟩
-  · obtain ⟨a, ha, b, hb, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hg
-    exact hw (UpperTriangularGroup.permutationGL_mem_upperTriangularGroup_iff.mp
-      ((Subgroup.mul_mem_cancel_left _ ha).mp ((Subgroup.mul_mem_cancel_right _ hb).mp hgB)))
+  obtain ⟨a, ha, b, hb, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hg
+  exact hw (permutationGL_mem_upperTriangularGroup_iff.mp
+    ((Subgroup.mul_mem_cancel_left _ ha).mp ((Subgroup.mul_mem_cancel_right _ hb).mp hgB)))
 
 end Equidistribution
-
-/-- The kernel of the diagonal projection is the upper-unitriangular group, of order
-`|R| ^ (n.choose 2)`. -/
-private theorem natCard_ker_diag (m : Type*) [Fintype m] [LinearOrder m] (R : Type*)
-    [CommRing R] : Nat.card (UpperTriangularGroup.diag (m := m) (R := R)).ker =
-      Nat.card R ^ (Fintype.card m).choose 2 := by
-  rw [UpperTriangularGroup.ker_diag, ← natCard_upperUnitriangularGroup]
-  exact Nat.card_congr (Subgroup.subgroupOfEquivOfLe
-    UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup).toEquiv
 
 /-- The upper-triangular invertible matrices of trace `c` over a commutative ring `R` are counted
 by their diagonals, the tuples of units with sum `c`, and by their
@@ -180,7 +171,7 @@ theorem natCard_upperTriangularGroup_trace_eq {m : Type*} [Fintype m] [LinearOrd
       Nat.card R ^ (Fintype.card m).choose 2 * Nat.card {x : m → Rˣ // ∑ i, (x i : R) = c} := by
   have h := UpperTriangularGroup.diag.natCard_preimage_of_surjective
     (UpperTriangularGroup.diag_surjective (m := m) (R := R)) {x | ∑ i, (x i : R) = c}
-  rw [natCard_ker_diag, mul_comm] at h
+  rw [UpperTriangularGroup.natCard_ker_diag, mul_comm] at h
   exact (Nat.card_congr (Equiv.subtypeEquivRight fun g ↦ by simp [trace])).trans h
 
 end TauCeti
