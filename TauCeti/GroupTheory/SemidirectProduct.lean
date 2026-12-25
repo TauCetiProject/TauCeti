@@ -899,7 +899,7 @@ theorem conj_inl_left {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} (
 theorem conj_inl_left_of_one {N Q : Type*} [Group N] [Group Q] (g : N)
     (y : N ⋊[(1 : Q →* MulAut N)] Q) :
     (MulAut.conj (inl g) y).left = g * y.left * g⁻¹ := by
-  simp [conj_inl_left]
+  simp
 
 /-- The first coordinate of `x ^ n` is the twisted norm `a * φ g a * ⋯ * (φ g)^(n - 1) a` for
 `x = (a, g)`. -/
