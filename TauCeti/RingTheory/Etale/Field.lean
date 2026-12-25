@@ -10,7 +10,7 @@ import TauCeti.FieldTheory.Separable.Pi
 import TauCeti.RingTheory.Kaehler.Separable
 
 /-!
-# Étale algebras over a field are the separable algebras
+# Étale algebras of essentially finite type over a field are the separable ones
 
 Mathlib's `Algebra.FormallyEtale.of_formallyUnramified_of_field` shows that a formally unramified
 algebra of essentially finite type over a field is formally étale. Combined with
