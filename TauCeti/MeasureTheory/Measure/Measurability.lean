@@ -49,6 +49,9 @@ of measures.
   specialization.
 * `MeasureTheory.StronglyMeasurable.integral_probabilityMeasure` — integrating a fixed strongly
   measurable function is strongly measurable in the probability measure.
+* `MeasureTheory.StronglyMeasurable.setIntegral_measure` — integrating a fixed strongly
+  measurable function over a fixed measurable set is strongly measurable along a measurable family
+  of measures.
 * `MeasureTheory.measurableSet_isLocallyFiniteMeasure` and
   `MeasureTheory.measurableSet_isFiniteMeasureOnCompacts` — local finiteness is a measurable
   condition on measures on a weakly locally compact, σ-compact space.
@@ -188,6 +191,16 @@ theorem MeasureTheory.StronglyMeasurable.integral_probabilityMeasure {α E : Typ
     StronglyMeasurable fun P : ProbabilityMeasure α ↦ ∫ x, f x ∂(P : Measure α) := by
   simpa only [TauCeti.Probability.samplingKernel_apply] using
     hf.integral_kernel (κ := TauCeti.Probability.samplingKernel α)
+
+/-- Integrating a fixed strongly measurable function over a fixed measurable set is strongly
+measurable along a measurable family of measures, such as a random measure. -/
+@[fun_prop]
+theorem MeasureTheory.StronglyMeasurable.setIntegral_measure {Ω α E : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E}
+    (hf : StronglyMeasurable f) {N : Ω → Measure α} (hN : Measurable N) {A : Set α}
+    (hA : MeasurableSet A) :
+    StronglyMeasurable fun ω ↦ ∫ x in A, f x ∂N ω :=
+  hf.integral_kernel (κ := ⟨fun ω ↦ (N ω).restrict A, (Measure.measurable_restrict hA).comp hN⟩)
 
 open Set
 
