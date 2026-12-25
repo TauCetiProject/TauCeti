@@ -283,7 +283,7 @@ private theorem abs_pow_four_mul_norm_fourierCoeffOn_le {w : ℝ} (hw : 0 < w)
     |(n : ℝ)| ^ 4 * ‖AddCircle.fourierCoeffOn hw p n‖ =
         w ^ 4 / (2 * Real.pi) ^ 4 *
           ((2 * Real.pi) ^ 4 * |(n : ℝ)| ^ 4 / w ^ 4 *
-            ‖AddCircle.fourierCoeffOn hw p n‖) := by field_simp
+            ‖AddCircle.fourierCoeffOn hw p n‖) := by field_simp [hw.ne', Real.pi_ne_zero]
     _ ≤ w ^ 4 / (2 * Real.pi) ^ 4 * S := by gcongr
     _ = (w / (2 * Real.pi)) ^ 4 * S := by rw [div_pow]
 

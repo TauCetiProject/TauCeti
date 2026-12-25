@@ -386,7 +386,7 @@ theorem modeKernel_modeMatrix_eq (w : ℝ) (A : Matrix ι ι ℂ) (n : ℤ) (x :
         modeKernel (modeMatrix w A 0) x := by
   rw [modeKernel_eq_gaugeKernel_neg, gaugeKernel_modeMatrix_eq,
     ← modeKernel_eq_gaugeKernel_neg]
-  congr 1
+  congr 2
   rw [Complex.ofReal_neg]
   ring
 
