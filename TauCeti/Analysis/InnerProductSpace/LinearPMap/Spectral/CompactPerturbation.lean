@@ -50,7 +50,7 @@ preserved: the discrete eigenvalues can move.
 ## References
 
 * G. Teschl, *Mathematical Methods in Quantum Mechanics*, Graduate Studies in Mathematics 99,
-  AMS 2009, §6.4, Theorem 6.19, and §6.5, Lemma 6.23.
+  AMS 2009, §6.4, Theorem 6.19 and Lemma 6.23.
 * T. Kato, *Perturbation Theory for Linear Operators*, 2nd ed., Springer (1976), Theorem IV.5.35.
 -/
 
