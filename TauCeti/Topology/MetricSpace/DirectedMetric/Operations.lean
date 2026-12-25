@@ -27,34 +27,6 @@ namespace TauCeti
 
 variable {X : Type*} {e f : X → X → EReal} {ι : Sort*}
 
-/-- A directed metric of positive sign may take value `⊤` but excludes `⊥`.
-Neither symmetry nor nonnegativity is required. -/
-structure IsPositiveDirectedMetric (e : X → X → EReal) : Prop where
-  /-- Standing still costs zero. -/
-  self (x : X) : e x x = 0
-  /-- Negative infinity is excluded. -/
-  ne_bot (x y : X) : e x y ≠ ⊥
-  /-- The direct cost is at most the cost of passing through an intermediate point. -/
-  triangle (x y z : X) : e x z ≤ e x y + e y z
-
-/-- Negating a positive directed metric gives a negative directed metric and conversely.
-The bounds on the values rule out a sum of opposite infinities. -/
-theorem isNegativeDirectedMetric_neg_iff :
-    IsNegativeDirectedMetric (fun x y ↦ -e x y) ↔ IsPositiveDirectedMetric e := by
-  constructor
-  · intro h
-    have hn (x y) : e x y ≠ ⊥ := mt EReal.neg_eq_top_iff.mpr (h.ne_top x y)
-    refine ⟨fun x ↦ ?_, hn, fun x y z ↦ ?_⟩
-    · simpa using h.self x
-    · rw [← EReal.neg_le_neg_iff, EReal.neg_add (.inl (hn x y)) (.inr (hn y z))]
-      exact h.triangle x y z
-  · intro h
-    refine ⟨fun x ↦ by simp [h.self], fun x y ↦ mt EReal.neg_eq_top_iff.mp (h.ne_bot x y),
-      fun x y z ↦ ?_⟩
-    have ht := EReal.neg_le_neg_iff.mpr (h.triangle x y z)
-    rw [EReal.neg_add (.inl (h.ne_bot x y)) (.inr (h.ne_bot y z))] at ht
-    exact ht
-
 /-- Negative directed metrics are closed under pointwise addition. -/
 theorem IsNegativeDirectedMetric.add (he : IsNegativeDirectedMetric e)
     (hf : IsNegativeDirectedMetric f) : IsNegativeDirectedMetric (e + f) where
@@ -65,7 +37,7 @@ theorem IsNegativeDirectedMetric.add (he : IsNegativeDirectedMetric e)
     exact add_le_add (he.triangle x y z) (hf.triangle x y z)
 
 /-- Multiplication by a nonnegative real preserves negative directed metrics. -/
-theorem IsNegativeDirectedMetric.mul (he : IsNegativeDirectedMetric e) {c : ℝ} (hc : 0 ≤ c) :
+theorem IsNegativeDirectedMetric.const_mul (he : IsNegativeDirectedMetric e) {c : ℝ} (hc : 0 ≤ c) :
     IsNegativeDirectedMetric (fun x y ↦ (c : EReal) * e x y) where
   self x := by simp [he.self]
   ne_top x y := (EReal.mul_ne_top _ _).mpr
@@ -89,17 +61,18 @@ theorem IsNegativeDirectedMetric.iInf [Nonempty ι] {d : ι → X → X → ERea
 /-- Positive directed metrics are closed under pointwise addition. -/
 theorem IsPositiveDirectedMetric.add (he : IsPositiveDirectedMetric e)
     (hf : IsPositiveDirectedMetric f) : IsPositiveDirectedMetric (e + f) := by
-  rw [← isNegativeDirectedMetric_neg_iff]
-  convert (isNegativeDirectedMetric_neg_iff.mpr he).add (isNegativeDirectedMetric_neg_iff.mpr hf)
-  rename_i x y
-  exact EReal.neg_add (.inl (he.ne_bot x y)) (.inr (hf.ne_bot x y))
+  have h : (fun x y ↦ -(e + f) x y) = (fun x y ↦ -e x y) + (fun x y ↦ -f x y) := by
+    funext x y
+    simp only [Pi.add_apply, EReal.neg_add (.inl (he.ne_bot x y)) (.inr (hf.ne_bot x y)),
+      sub_eq_add_neg]
+  rw [← isNegativeDirectedMetric_neg_iff, h]
+  exact (isNegativeDirectedMetric_neg_iff.mpr he).add (isNegativeDirectedMetric_neg_iff.mpr hf)
 
 /-- Multiplication by a nonnegative real preserves positive directed metrics. -/
-theorem IsPositiveDirectedMetric.mul (he : IsPositiveDirectedMetric e) {c : ℝ} (hc : 0 ≤ c) :
+theorem IsPositiveDirectedMetric.const_mul (he : IsPositiveDirectedMetric e) {c : ℝ} (hc : 0 ≤ c) :
     IsPositiveDirectedMetric (fun x y ↦ (c : EReal) * e x y) := by
   rw [← isNegativeDirectedMetric_neg_iff]
-  convert (isNegativeDirectedMetric_neg_iff.mpr he).mul hc
-  exact (mul_neg _ _).symm
+  simpa only [mul_neg] using (isNegativeDirectedMetric_neg_iff.mpr he).const_mul hc
 
 /-- A nonempty pointwise supremum of positive directed metrics is a positive directed metric. -/
 theorem IsPositiveDirectedMetric.iSup [Nonempty ι] {d : ι → X → X → EReal}
@@ -120,11 +93,16 @@ theorem isPositiveDirectedMetric_dist [PseudoMetricSpace X] :
   ne_bot _ _ := EReal.coe_ne_bot _
   triangle x y z := by exact_mod_cast dist_triangle x y z
 
+/-- Potential differences telescope along any two-step path, even when costs are negative. -/
+theorem directedMetric_sub_triangle_eq (u : X → ℝ) (x y z : X) :
+    ((u z - u x : ℝ) : EReal) = ↑(u y - u x) + ↑(u z - u y) := by
+  rw [← EReal.coe_add, add_comm, sub_add_sub_cancel]
+
 /-- Potential differences give a positive directed metric with equality in every triangle. -/
 theorem isPositiveDirectedMetric_sub (u : X → ℝ) :
     IsPositiveDirectedMetric (fun x y ↦ ↑(u y - u x)) where
   self x := by simp
   ne_bot _ _ := EReal.coe_ne_bot _
-  triangle x y z := by rw [← EReal.coe_add, add_comm, sub_add_sub_cancel]
+  triangle x y z := (directedMetric_sub_triangle_eq u x y z).le
 
 end TauCeti
