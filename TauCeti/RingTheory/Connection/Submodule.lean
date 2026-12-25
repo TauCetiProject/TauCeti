@@ -7,8 +7,6 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.Connection.Basic
-import Mathlib.LinearAlgebra.Projection
-
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 /-!
@@ -23,7 +21,8 @@ horizontal submodule as soon as `(range f) ⊗ Ω → N ⊗ Ω` is injective
 (`TauCeti.ModuleConnection.IsHorizontal.apply_mem_range_rTensor_ker`), and if `(ker f) ⊗ Ω → M ⊗ Ω`
 is also injective, `ker f` carries the unique induced connection
 `TauCeti.ModuleConnection.IsHorizontal.kerConnection`. Both injectivity hypotheses hold whenever `Ω`
-is flat or the relevant submodule is a direct summand.
+is flat or the relevant submodule is a direct summand
+(`LinearMap.rTensor_injective_of_isComplemented`).
 
 ## Main definitions
 
@@ -111,16 +110,9 @@ end Restrict
 
 section Ker
 
-variable {R A Ω M N L : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup Ω]
+variable {R A Ω M N L : Type*} [CommSemiring R] [CommRing A] [Algebra R A] [AddCommGroup Ω]
   [Module A Ω] [Module R Ω] [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
-  [AddCommGroup L] [Module A L] {d : Derivation R A Ω} {c : ModuleConnection d M}
-
-/-- If `P` is a direct summand of `M`, then `P ⊗ Ω → M ⊗ Ω` is injective for any `Ω`. -/
-theorem rTensor_subtype_injective_of_isCompl {P Q : Submodule A M} (hPQ : IsCompl P Q) :
-    Function.Injective (P.subtype.rTensor Ω) := by
-  have hcomp : (P.projectionOnto Q hPQ).rTensor Ω ∘ₗ P.subtype.rTensor Ω = LinearMap.id := by
-    rw [← LinearMap.rTensor_comp, P.projectionOnto_comp_subtype hPQ, LinearMap.rTensor_id]
-  exact Function.HasLeftInverse.injective ⟨_, LinearMap.congr_fun hcomp⟩
+  [AddCommMonoid L] [Module A L] {d : Derivation R A Ω} {c : ModuleConnection d M}
 
 /-- The kernel of a horizontal map is a horizontal submodule whenever `(range f) ⊗ Ω → N ⊗ Ω` is
 injective. -/
