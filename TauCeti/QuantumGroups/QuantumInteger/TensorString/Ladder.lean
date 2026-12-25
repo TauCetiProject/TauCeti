@@ -54,11 +54,11 @@ There are two applications, for a generic parameter `q`. Lusztig's generators ac
 
 ## Main results
 
-* `TauCeti.IsTensorStringF.quantumDividedPower_apply`,
-  `TauCeti.IsTensorStringF.isTensorStringAction`: the action of the divided powers of `F`.
+* `TauCeti.IsTensorStringF.quantumDividedPower_apply`: the action of the divided powers of `F`.
 * `TauCeti.exists_isTensorLadder`: every family that is independent for `a ≤ l` and `b ≤ m` and zero
   otherwise is a tensor ladder for some `F` and `E`.
 * `TauCeti.IsTensorLadder.flip`: the symmetry.
+* `LinearIndepOn.flipLadder`: the flipped family of an independent family is independent.
 * `LinearMap.flipLadder_map`: a linear map sends the flipped family to the flip of the image family.
 * `TauCeti.IsTensorStringF.E_quantumDividedPower_succ`,
   `TauCeti.IsTensorStringF.quantumDividedPower_extremalVector_eq_zero`: the strings through the
@@ -120,6 +120,21 @@ theorem _root_.LinearMap.flipLadder_map {R P P' : Type*} [Semiring R] [AddCommMo
   · rw [flipLadder_of_le hab.1 hab.2, flipLadder_of_le hab.1 hab.2]
   · rw [flipLadder_eq_zero (by omega), flipLadder_eq_zero (by omega), map_zero]
 
+/-- If the `p a b` with `a ≤ l` and `b ≤ m` are independent, then so are the vectors of the flipped
+family with `a ≤ m` and `b ≤ l`. -/
+theorem _root_.LinearIndepOn.flipLadder {K P : Type*} [Semiring K] [AddCommMonoid P] [Module K P]
+    {p : ℕ → ℕ → P} (hli : LinearIndepOn K (fun r : ℕ × ℕ => p r.1 r.2) (Set.Iic l ×ˢ Set.Iic m)) :
+    LinearIndepOn K (fun r : ℕ × ℕ => TauCeti.flipLadder l m p r.1 r.2)
+      (Set.Iic m ×ˢ Set.Iic l) := by
+  have h : LinearIndepOn K (fun r : ℕ × ℕ => p (l - r.2) (m - r.1)) (Set.Iic m ×ˢ Set.Iic l) := by
+    refine (hli.mono ?_).comp_of_image (f := fun r : ℕ × ℕ => (l - r.2, m - r.1)) ?_
+    · rintro _ ⟨r, -, rfl⟩
+      simp
+    · intro r hr r' hr' hrr
+      simp only [Set.mem_prod, Set.mem_Iic, Prod.mk.injEq] at hr hr' hrr
+      exact Prod.ext (by omega) (by omega)
+  exact h.congr fun r hr => (flipLadder_of_le hr.1 hr.2).symm
+
 end FlipLadder
 
 /-! ### The action of the generators -/
@@ -147,21 +162,6 @@ structure IsTensorLadder (Q : K) (l m : ℕ) (p : ℕ → ℕ → P) (F E : Modu
   isTensorStringE : IsTensorStringE Q l m p E
   eq_zero : ∀ a b, l < a ∨ m < b → p a b = 0
   linearIndepOn : LinearIndepOn K (fun r : ℕ × ℕ => p r.1 r.2) (Set.Iic l ×ˢ Set.Iic m)
-
-/-- The formula for operators `Φ n` that act like the divided powers `F^(n)` of the generator `F`,
-for a generic parameter `Q`, on a tensor product of two strings, the second of length `m`. -/
-def IsTensorStringAction (Q : K) (m : ℕ) (p : ℕ → ℕ → P) (Φ : ℕ → P →ₗ[K] P) : Prop :=
-  ∀ n a b, Φ n (p a b) = ∑ s ∈ range (n + 1),
-    (Q ^ ((s : ℤ) * (n - s : ℕ) - s * (m - 2 * b)) *
-      (quantumBinomial Q (a + s) s * quantumBinomial Q (b + (n - s)) (n - s))) •
-        p (a + s) (b + (n - s))
-
-theorem isTensorStringAction_iff {Q : K} {p : ℕ → ℕ → P} {Φ : ℕ → P →ₗ[K] P} :
-    IsTensorStringAction Q m p Φ ↔ ∀ n a b, Φ n (p a b) = ∑ s ∈ range (n + 1),
-      (Q ^ ((s : ℤ) * (n - s : ℕ) - s * (m - 2 * b)) *
-        (quantumBinomial Q (a + s) s * quantumBinomial Q (b + (n - s)) (n - s))) •
-          p (a + s) (b + (n - s)) := by
-  rw [IsTensorStringAction]
 
 /-- The splitting `[n + 1] = Q^r [s] + Q^(-s) [r]` for `s + r = n + 1`, applied to a sum over the
 pairs `(s, r)`. -/
@@ -245,14 +245,6 @@ theorem quantumDividedPower_apply (h : IsTensorStringF Q m p F) {n : ℕ}
       linear_combination (-(quantumInteger Q ((r : ℤ) + 1) *
         quantumBinomial Q (a + s) s * quantumBinomial Q (b + (r + 1)) (r + 1))) * hz -
         (Q ^ ((s : ℤ) * r - s * (m - 2 * b)) * quantumBinomial Q (a + s) s) * e
-
-/-- For generic `Q`, the action of all divided powers of an operator that acts like `F` on a tensor
-product of two strings. -/
-theorem isTensorStringAction (h : IsTensorStringF Q m p F)
-    (hQ : IsGenericQuantumParameter Q) :
-    IsTensorStringAction Q m p (quantumDividedPower Q F) :=
-  isTensorStringAction_iff.2 fun n a b =>
-    h.quantumDividedPower_apply (quantumFactorial_ne_zero hQ n) a b
 
 /-! ### The strings through the extremal vectors -/
 
@@ -580,19 +572,6 @@ private theorem exists_sum_of_mem (hp : ∀ a b, l < a ∨ m < b → p a b = 0) 
   obtain ⟨d, hd⟩ := (Submodule.mem_span_image_finset_iff_exists_fun' K).1 hz'
   exact ⟨d, hd.symm⟩
 
-/-- The flipped family of an independent family is independent. -/
-private theorem linearIndepOn_flipLadder
-    (hli : LinearIndepOn K (fun r : ℕ × ℕ => p r.1 r.2) (Set.Iic l ×ˢ Set.Iic m)) :
-    LinearIndepOn K (fun r : ℕ × ℕ => flipLadder l m p r.1 r.2) (Set.Iic m ×ˢ Set.Iic l) := by
-  have h : LinearIndepOn K (fun r : ℕ × ℕ => p (l - r.2) (m - r.1)) (Set.Iic m ×ˢ Set.Iic l) := by
-    refine (hli.mono ?_).comp_of_image (f := fun r : ℕ × ℕ => (l - r.2, m - r.1)) ?_
-    · rintro _ ⟨r, -, rfl⟩
-      simp
-    · intro r hr r' hr' hrr
-      simp only [Set.mem_prod, Set.mem_Iic, Prod.mk.injEq] at hr hr' hrr
-      exact Prod.ext (by omega) (by omega)
-  exact h.congr fun r hr => (flipLadder_of_le hr.1 hr.2).symm
-
 namespace IsTensorLadder
 
 /-- **The symmetry of tensor ladders**: read from the last vector, a tensor ladder for `F`, `E` is
@@ -601,7 +580,7 @@ theorem flip (h : IsTensorLadder Q l m p F E) : IsTensorLadder Q m l (flipLadder
   isTensorStringF := h.isTensorStringE.isTensorStringF_flipLadder
   isTensorStringE := h.isTensorStringF.isTensorStringE_flipLadder h.eq_zero
   eq_zero _ _ hab := flipLadder_eq_zero hab
-  linearIndepOn := linearIndepOn_flipLadder h.linearIndepOn
+  linearIndepOn := h.linearIndepOn.flipLadder
 
 /-- The vectors of a tensor ladder on a part of an antidiagonal inside the rectangle `a ≤ l`,
 `b ≤ m` are independent. -/
@@ -673,7 +652,8 @@ private theorem exists_isTensorStringF (Q : K)
     (hp : ∀ a b, l < a ∨ m < b → p a b = 0)
     (hli : LinearIndepOn K (fun r : ℕ × ℕ => p r.1 r.2) (Set.Iic l ×ˢ Set.Iic m)) :
     ∃ F : Module.End K P, IsTensorStringF Q m p F := by
-  obtain ⟨g, hg⟩ := LinearMap.exists_leftInverse_of_injective _ (linearIndependent_iff_ker.1 hli)
+  obtain ⟨g, hg⟩ := LinearMap.exists_leftInverse_of_injective _ (linearIndependent_iff_ker.1
+    hli.linearIndependent)
   let u (r : (Set.Iic l ×ˢ Set.Iic m : Set (ℕ × ℕ))) : P :=
     (Q ^ (-((m : ℤ) - 2 * r.val.2)) * quantumInteger Q ((r.val.1 : ℤ) + 1)) •
       p (r.val.1 + 1) r.val.2 + quantumInteger Q ((r.val.2 : ℤ) + 1) • p r.val.1 (r.val.2 + 1)
@@ -693,7 +673,7 @@ theorem exists_isTensorLadder (Q : K) (hp : ∀ a b, l < a ∨ m < b → p a b =
     ∃ F E : Module.End K P, IsTensorLadder Q l m p F E := by
   obtain ⟨F, hF⟩ := exists_isTensorStringF Q hp hli
   have hflip : LinearIndepOn K (fun r : ℕ × ℕ => flipLadder l m p r.1 r.2)
-      (Set.Iic m ×ˢ Set.Iic l) := linearIndepOn_flipLadder hli
+      (Set.Iic m ×ˢ Set.Iic l) := hli.flipLadder
   obtain ⟨E, hE⟩ := exists_isTensorStringF Q (fun _ _ => flipLadder_eq_zero) hflip
   have hE' := hE.isTensorStringE_flipLadder fun _ _ => flipLadder_eq_zero
   rw [flipLadder_flipLadder hp] at hE'
@@ -720,7 +700,7 @@ private theorem exists_isTensorLadder_map_eq (h : IsTensorStringF Q m p F)
     (by
       have h1 := Finsupp.linearIndependent_single_one K s
       simp only [← he] at h1
-      exact h1)
+      exact linearIndependent_set_coe_iff.1 h1)
   let φ : (s →₀ K) →ₗ[K] P := Finsupp.linearCombination K fun r => p r.val.1 r.val.2
   have hφ (a b : ℕ) : φ (e a b) = p a b := by
     by_cases hab : l < a ∨ m < b

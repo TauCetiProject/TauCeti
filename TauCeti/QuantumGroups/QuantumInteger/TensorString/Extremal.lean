@@ -97,10 +97,8 @@ theorem tensorHighestCoeff_succ {Q : K} {l m k b : ℕ} (hm : quantumFactorial Q
   have e1 : quantumBinomial Q (c + (b + 1)) (b + 1) * _ = _ :=
     quantumBinomial_succ_succ_mul Q (c + b) b
   have e2 := quantumBinomial_succ_right_eq Q (b + 1 + d) b
-  have hn (j : ℕ) (hj : j ≤ b + 1 + d) : quantumBinomial Q (b + 1 + d) j ≠ 0 := by
-    rw [quantumBinomial_eq_div hm hj]
-    exact div_ne_zero hm (mul_ne_zero (quantumFactorial_ne_zero_of_le hj hm)
-      (quantumFactorial_ne_zero_of_le (Nat.sub_le _ _) hm))
+  have hn (j : ℕ) (hj : j ≤ b + 1 + d) : quantumBinomial Q (b + 1 + d) j ≠ 0 :=
+    quantumBinomial_ne_zero_of_quantumFactorial_ne_zero hm hj
   have key : quantumBinomial Q (c + (b + 1)) (b + 1) / quantumBinomial Q (b + 1 + d) (b + 1) *
       quantumInteger Q (((b + 1 + d : ℕ) : ℤ) - b) =
         quantumBinomial Q (c + b) b / quantumBinomial Q (b + 1 + d) b *

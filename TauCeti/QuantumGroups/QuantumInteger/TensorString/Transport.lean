@@ -44,6 +44,6 @@ theorem IsTensorLadder.map (h : IsTensorLadder Q l m p F E) (f : P →ₗ[K] P')
       map_add]
     congr 1 <;> split_ifs <;> simp
   eq_zero a b hab := by simp [h.eq_zero a b hab]
-  linearIndepOn := h.linearIndepOn.map' f (LinearMap.ker_eq_bot.2 hf)
+  linearIndepOn := h.linearIndepOn.map_injOn f hf.injOn
 
 end TauCeti
