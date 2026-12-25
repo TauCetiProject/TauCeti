@@ -24,7 +24,9 @@ with right-continuous paths which have left values `M' s ω`. Bessel's inequalit
 `(r, t]` (`MeasureTheory.Martingale.ae_forall_tsum_eNorm_sub_sq_lt_top`). For a martingale bounded
 in `L²` the same holds for the sum over all times after `r`
 (`MeasureTheory.Martingale.lintegral_tsum_Ioi_eNorm_sub_sq_le` and
-`MeasureTheory.Martingale.ae_tsum_Ioi_eNorm_sub_sq_lt_top`).
+`MeasureTheory.Martingale.ae_tsum_Ioi_eNorm_sub_sq_lt_top`). If all the paths are càdlàg, the sum of
+the squared jumps on `(r, t]` is an integrable random variable
+(`MeasureTheory.Martingale.integrable_toReal_tsum_eNorm_sub_sq`), known at time `t`.
 
 The left value of a path at `s` is its limit along `atTop` on `Iio s`: the left limit when `s` is
 not isolated on the left, and the value at the predecessor of `s` when there is one. With this
@@ -127,6 +129,24 @@ theorem ae_forall_tsum_eNorm_sub_sq_lt_top (hM : Martingale M ℱ P)
   obtain ⟨d, hdD, hd⟩ := hcof t
   exact (tsum_mono_subtype (fun s ↦ ‖M s ω - M' s ω‖ₑ ^ 2) (Ioc_subset_Ioc_right hd)).trans_lt
     (hω ⟨d, hdD⟩)
+
+/-- **The sum of the squared jumps of a martingale is integrable.** Let `M` be a martingale with
+values in a Hilbert space, whose paths are càdlàg with left values `M' s ω` at the times `s` after
+`r`, and such that `M t - M r` is square integrable. Then the sum of the squared jumps of `M` in
+`(r, t]` is integrable. It is known at time `t`, see
+`MeasureTheory.StronglyAdapted.adapted_tsum_eNorm_sub_sq`. -/
+theorem integrable_toReal_tsum_eNorm_sub_sq {ι : Type*} [ConditionallyCompleteLinearOrderBot ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] {ℱ : Filtration ι mΩ}
+    {M M' : ι → Ω → H} {r t : ι} (hM : Martingale M ℱ P) (hM₂ : MemLp (M t - M r) 2 P)
+    (hc : ∀ ω, IsCadlag (M · ω))
+    (hM' : ∀ ω, ∀ s ∈ Ioi r, Tendsto (fun x : Iio s ↦ M x ω) atTop (𝓝 (M' s ω))) :
+    Integrable (fun ω ↦ (∑' s : Ioc r t, ‖M s ω - M' s ω‖ₑ ^ 2).toReal) P := by
+  refine integrable_toReal_of_lintegral_ne_top
+    ((hM.stronglyAdapted.adapted_tsum_eNorm_sub_sq hc hM' t).mono (ℱ.le t) le_rfl).aemeasurable ?_
+  refine ((hM.lintegral_tsum_eNorm_sub_sq_le 𝕜
+    (.of_forall fun ω ↦ (hc ω).isRightContinuous.isRightContinuousOn)
+    (.of_forall fun ω s hs ↦ hM' ω s hs.1)).trans_lt ?_).ne
+  exact hM₂.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hM₂
 
 /-- **Bessel's inequality for the jumps of a martingale**, over all times after `r`: the expected
 sum of the squared jumps of `M` after `r` is at most the supremum of the second moments of the
