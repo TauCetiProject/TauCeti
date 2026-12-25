@@ -139,6 +139,8 @@ leg, then the singular cochain complex of `X`, with the restrictions to the stag
 the tower of singular cochain complexes of the stages. -/
 def isLimitSingularCochainComplexCone : IsLimit (singularCochainComplexCone R k M c) :=
   -- Singular chains commute with the colimit, and `Hom(-, M)` sends colimits to limits.
+  -- Unfolding singularCochainComplexTower and singularCochainComplexCone gives the image of
+  -- F and c under toSSet, chains with coefficients R, opposite and linear Yoneda at M.
   have : HasColimitsOfSize.{w, w} C := has_colimits_of_hasCoequalizers_and_coproducts
   have : HasColimitsOfSize.{0, 0} C := hasColimitsOfSizeShrink.{0, 0, w, w} C
   isLimitOfPreserves (ChainComplex.linearYonedaFunctor k M)

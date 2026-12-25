@@ -122,6 +122,8 @@ theorem isMittagLeffler_filteredSpaceCohomologyTower
   have := ((TopPair.ofInclusion (hX (by lia : (j : ℤ) ≤ (j + 1 : ℕ)))
     ).singularCohomology_exact_subspace R k M n (n + 1)).epi_f (hz.eq_of_tgt _ _)
   rw [singularCochainComplexTower_homology_transition]
+  -- Unfolding TopPair.ofInclusion and subsetDiagram identifies both maps with the
+  -- cohomology restriction along the inclusion X j ⟶ X (j + 1).
   exact (ModuleCat.epi_iff_surjective _).1 this
 
 /-- **The inverse-limit obstruction of a filtered space vanishes**: `lim¹ⱼ Hⁿ(X j) = 0` when the
