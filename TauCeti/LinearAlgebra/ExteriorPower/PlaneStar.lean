@@ -74,33 +74,17 @@ private def planeTopEquiv (hM : finrank R M = 2) (vol : ⋀[R]^2 M ≃ₗ[R] R) 
     ⋀[R]^(finrank R M) M ≃ₗ[R] R :=
   (LinearEquiv.ofEq _ _ (congrArg (fun d ↦ ⋀[R]^d M) hM)).trans vol
 
-/-- `planeTopEquiv hM vol` is `vol`, read on `⋀[R]^(finrank R M) M = ⋀[R]^2 M`. -/
-private theorem planeTopEquiv_apply (hM : finrank R M = 2) (vol : ⋀[R]^2 M ≃ₗ[R] R)
-    (x : ⋀[R]^(finrank R M) M) :
-    planeTopEquiv hM vol x = vol ⟨x, hM ▸ x.property⟩ := by
-  rw [planeTopEquiv, LinearEquiv.trans_apply]
-  exact congrArg vol (Subtype.ext (LinearEquiv.coe_ofEq_apply _ x))
-
-/-- In degree one, the induced form `sesqExteriorPower` is `H` itself. -/
-private theorem sesqExteriorPower_one_oneEquiv_symm (H : M →ₛₗ[σ] M →ₗ[R] R) (u y : M) :
-    H.sesqExteriorPower 1 ((oneEquiv R M).symm u) ((oneEquiv R M).symm y) = H u y := by
-  simp [oneEquiv_symm_apply, sesqExteriorPower_ιMulti_ιMulti]
-
 /-- In degrees `(1, 1)`, the wedge pairing for `planeTopEquiv hM vol` is `vol` of the wedge of
 the two vectors. -/
 private theorem wedgePairing_planeTopEquiv (hM : finrank R M = 2) (vol : ⋀[R]^2 M ≃ₗ[R] R)
     (hkl : 1 + 1 = finrank R M) (x y : M) :
     wedgePairing (planeTopEquiv hM vol) hkl ((oneEquiv R M).symm x) ((oneEquiv R M).symm y) =
       vol (ιMulti R 2 ![x, y]) := by
-  have hmem : (ιMulti R 2 ![x, y] : ExteriorAlgebra R M) ∈ ⋀[R]^(finrank R M) M :=
-    by rw [hM]; exact (ιMulti R 2 ![x, y]).property
-  -- The main goal closes once `planeTopEquiv` is unfolded; the side goal is the wedge product.
-  rw [wedgePairing_apply_eq_of_coe_mul_eq _ hkl _ _ ⟨_, hmem⟩, planeTopEquiv_apply]
-  rw [oneEquiv_symm_apply, oneEquiv_symm_apply, ιMulti_apply_coe, ιMulti_apply_coe,
-    ExteriorAlgebra.ιMulti_mul_ιMulti, ιMulti_apply_coe]
-  congr 1
-  ext i
-  fin_cases i <;> rfl
+  rw [planeTopEquiv, wedgePairing_eq_compr₂_of_finrank_eq 2 hM rfl vol, compr₂_apply,
+    oneEquiv_symm_apply, oneEquiv_symm_apply, wedge_ιMulti, LinearEquiv.coe_toLinearMap]
+  have h : Fin.append (fun _ : Fin 1 ↦ x) (fun _ : Fin 1 ↦ y) = ![x, y] :=
+    (FinVec.etaExpand_eq _).symm
+  rw [h]
 
 variable [Module.Finite R M] [Module.Free R M]
 
@@ -121,7 +105,8 @@ theorem apply_ιMulti_planeStar (H : M →ₛₗ[σ] M →ₗ[R] R) (vol : ⋀[R
     vol (ιMulti R 2 ![H.planeStar vol hM u, y]) = H u y := by
   rw [← wedgePairing_planeTopEquiv hM vol (by omega), planeStar, comp_apply, comp_apply,
     LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-    wedgePairing_exteriorStar_apply, sesqExteriorPower_one_oneEquiv_symm]
+    wedgePairing_exteriorStar_apply, sesqExteriorPower_degree_one_apply,
+    LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
 
 /-- **Uniqueness of the plane operator**: a `σ`-semilinear map `L` is the plane operator of `H`
 if and only if `vol (L u ∧ y) = H u y` for all `u, y`. -/
@@ -137,7 +122,8 @@ theorem eq_planeStar_iff {H : M →ₛₗ[σ] M →ₗ[R] R} {vol : ⋀[R]^2 M �
     obtain ⟨v, rfl⟩ := (oneEquiv R M).symm.surjective y
     rw [comp_apply, comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, wedgePairing_planeTopEquiv, h,
-      sesqExteriorPower_one_oneEquiv_symm]
+      sesqExteriorPower_degree_one_apply, LinearEquiv.apply_symm_apply,
+      LinearEquiv.apply_symm_apply]
   ext u
   rw [planeStar, ← isExteriorStar_iff_eq.1 hL]
   simp
@@ -148,10 +134,7 @@ theorem eq_planeStar_iff {H : M →ₛₗ[σ] M →ₗ[R] R} {vol : ⋀[R]^2 M �
 theorem smul_planeStar (H : M →ₛₗ[σ] M →ₗ[R] R) (vol : ⋀[R]^2 M ≃ₗ[R] R) (hM : finrank R M = 2)
     (b : Basis (Fin 2) R M) (u : M) :
     vol (ιMulti R 2 b) • H.planeStar vol hM u = H u (b 1) • b 0 - H u (b 0) • b 1 := by
-  have hb : ιMulti R 2 b = ιMulti R 2 ![b 0, b 1] := by
-    congr 1
-    ext i
-    fin_cases i <;> rfl
+  have hb : ιMulti R 2 b = ιMulti R 2 ![b 0, b 1] := congrArg _ (FinVec.etaExpand_eq (⇑b)).symm
   have h := AlternatingMap.smul_add_smul_eq_smul_of_finrank_eq_two
     (vol.toLinearMap.compAlternatingMap (ιMulti R 2)) hM (b 0) (b 1) (H.planeStar vol hM u)
   rw [compAlternatingMap_apply, compAlternatingMap_apply, compAlternatingMap_apply,
