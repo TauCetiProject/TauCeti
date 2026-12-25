@@ -549,6 +549,31 @@ theorem universalCoverContinuousLinearEquiv_symm :
   exact ContinuousLinearEquiv.ext <| funext fun x ↦ universalCover_ext 0 fun n _ ↦ by
     simp [coe_universalCoverContinuousLinearEquiv_symm]
 
+-- The simp lemma `universalCoverContinuousLinearEquiv_symm` rewrites the inverse equivalence, so
+-- `simp` needs the next two lemmas in place of `ContinuousLinearEquiv.symm_apply_apply` and
+-- `ContinuousLinearEquiv.apply_symm_apply`.
+/-- The equivalence induced by the inverse intertwining isomorphism is a left inverse. -/
+@[simp]
+theorem universalCoverContinuousLinearEquiv_symm_apply_apply (x : ρ.universalCover a S) :
+    universalCoverContinuousLinearEquiv a S e.symm (ρ.comp_act_symm e he)
+      (universalCoverContinuousLinearEquiv a S e he x) = x := by
+  let _ := ρ.isComm
+  let _ := τ.isComm
+  let _ := ρ.topNilpotentPointModule S
+  let _ := τ.topNilpotentPointModule S
+  rw [← universalCoverContinuousLinearEquiv_symm a e he, ContinuousLinearEquiv.symm_apply_apply]
+
+/-- The equivalence induced by the inverse intertwining isomorphism is a right inverse. -/
+@[simp]
+theorem universalCoverContinuousLinearEquiv_apply_symm_apply (x : τ.universalCover a S) :
+    universalCoverContinuousLinearEquiv a S e he
+      (universalCoverContinuousLinearEquiv a S e.symm (ρ.comp_act_symm e he) x) = x := by
+  let _ := ρ.isComm
+  let _ := τ.isComm
+  let _ := ρ.topNilpotentPointModule S
+  let _ := τ.topNilpotentPointModule S
+  rw [← universalCoverContinuousLinearEquiv_symm a e he, ContinuousLinearEquiv.apply_symm_apply]
+
 /-- The equivalence of universal covers preserves composition of intertwining isomorphisms. -/
 @[simp]
 theorem universalCoverContinuousLinearEquiv_trans {H : FormalGroup R} {υ : FormalModule A H}

@@ -209,4 +209,14 @@ theorem mapUniversalCover_universalCoverReductionEquiv_symm (hφ : IsOpenMap φ)
   rw [← ρ.universalCoverReductionEquiv_apply φ ha hker hφ hφs,
     ContinuousLinearEquiv.apply_symm_apply]
 
+@[simp]
+theorem universalCoverReductionEquiv_symm_mapUniversalCover (hφ : IsOpenMap φ)
+    (hφs : Function.Surjective φ) (x : ρ.universalCover a S) :
+    (ρ.universalCoverReductionEquiv φ ha hker hφ hφs).symm (ρ.mapUniversalCover a φ x) = x := by
+  let _ := ρ.isComm
+  let _ := ρ.topNilpotentPointModule S
+  let _ := ρ.topNilpotentPointModule T
+  rw [← ρ.universalCoverReductionEquiv_apply φ ha hker hφ hφs,
+    ContinuousLinearEquiv.symm_apply_apply]
+
 end TauCeti.FormalModule
