@@ -26,22 +26,20 @@ multiples of modular forms of level one, they are weak forms of weight `4` and `
 public section
 
 open ModularForm TauCeti
-open Matrix.SpecialLinearGroup (mapGL)
-open scoped MatrixGroups
 
 namespace UpperHalfPlane
 
 /-- The invariant `g₂` of `ℤ z + ℤ` is a weak form of weight `4` for `SL(2, ℤ)`: it is
 `(4 π⁴ / 3) E₄`. -/
 theorem isWeakForm_g₂_periodPair : IsWeakForm ⊤ 4 fun z : ℍ ↦ z.periodPair.g₂ := by
-  convert E₄.isWeakForm_levelOne.smul (4 * (Real.pi : ℂ) ^ 4 / 3) using 1
+  convert E₄.isWeakForm_top.smul (4 * (Real.pi : ℂ) ^ 4 / 3) using 1
   ext z
   simp [g₂_periodPair]
 
 /-- The invariant `g₃` of `ℤ z + ℤ` is a weak form of weight `6` for `SL(2, ℤ)`: it is
 `(8 π⁶ / 27) E₆`. -/
 theorem isWeakForm_g₃_periodPair : IsWeakForm ⊤ 6 fun z : ℍ ↦ z.periodPair.g₃ := by
-  convert E₆.isWeakForm_levelOne.smul (8 * (Real.pi : ℂ) ^ 6 / 27) using 1
+  convert E₆.isWeakForm_top.smul (8 * (Real.pi : ℂ) ^ 6 / 27) using 1
   ext z
   simp [g₃_periodPair]
 

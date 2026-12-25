@@ -25,6 +25,10 @@ For categories in arbitrary universes we also identify the isomorphism classes o
 disjoint union `C ⊕ D` with the disjoint union of the classes
 (`CategoryTheory.Sum.isomorphismClassesEquiv`), and those of equivalent categories
 (`CategoryTheory.Equivalence.isomorphismClassesEquiv`).
+
+The chosen representatives of the classes, and their images under an equivalence, meet every class
+exactly once (`TauCeti.isIsomorphicSetoid_mk_out_bijective`,
+`CategoryTheory.Equivalence.mk_functor_obj_out_bijective`).
 -/
 
 public section
@@ -92,6 +96,15 @@ universe v₁ v₂ u₁ u₂
 open CategoryTheory
 
 variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
+
+variable (C) in
+/-- The chosen representatives of the isomorphism classes meet every isomorphism class exactly
+once. -/
+theorem TauCeti.isIsomorphicSetoid_mk_out_bijective :
+    Function.Bijective fun c : Quotient (isIsomorphicSetoid C) ↦
+      (⟦c.out⟧ : Quotient (isIsomorphicSetoid C)) := by
+  simp only [Quotient.out_eq]
+  exact Function.bijective_id
 
 namespace CategoryTheory.Prod
 
@@ -185,5 +198,13 @@ theorem isomorphismClassesEquiv_mk (e : C ≌ D) (x : C) :
 @[simp]
 theorem isomorphismClassesEquiv_symm_mk (e : C ≌ D) (y : D) :
     e.isomorphismClassesEquiv.symm ⟦y⟧ = ⟦e.inverse.obj y⟧ := (rfl)
+
+/-- The images under an equivalence of the chosen representatives of the isomorphism classes meet
+every isomorphism class of the target exactly once. -/
+theorem mk_functor_obj_out_bijective (e : C ≌ D) :
+    Function.Bijective fun c : Quotient (isIsomorphicSetoid C) ↦
+      (⟦e.functor.obj c.out⟧ : Quotient (isIsomorphicSetoid D)) := by
+  simpa only [← isomorphismClassesEquiv_mk, Quotient.out_eq] using
+    e.isomorphismClassesEquiv.bijective
 
 end CategoryTheory.Equivalence

@@ -41,6 +41,7 @@ under arbitrary base change and composition in the sense of Mathlib's `Precovera
 * `TauCeti.CommAlgCat.generate_singleton_op_mem_fpqcTopology`: a faithfully flat map covers;
   conversely `TauCeti.CommAlgCat.comap_surjective_of_generate_singleton_mem_fpqcTopology`: a
   single map that covers is surjective on prime spectra.
+* `TauCeti.CommAlgCat.bot_mem_fpqcTopology_iff`: the empty family covers exactly the zero algebra.
 
 The algebraic fppf topology is in `TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fppf`, and the
 check that `ℤ → ℚ` is flat but not an fpqc cover in
@@ -223,5 +224,19 @@ theorem comap_surjective_of_generate_singleton_mem_fpqcTopology {A B : CommAlgCa
     rw [← Quiver.Hom.unop_op (f i), hfac, unop_comp, _root_.CommAlgCat.Hom.toRingHom_comp,
       Quiver.Hom.unop_op]
   exact ⟨q.comap h.unop.hom.toRingHom, by rw [hf, PrimeSpectrum.comap_comp_apply]⟩
+
+/-- The empty sieve covers `A` for the fpqc topology iff `A` is the zero algebra. -/
+theorem bot_mem_fpqcTopology_iff {A : CommAlgCat.{u} R} :
+    (⊥ : Sieve (op A)) ∈ fpqcTopology R (op A) ↔ Subsingleton A := by
+  rw [mem_fpqcTopology_iff, ← PrimeSpectrum.isEmpty_iff_subsingleton]
+  refine ⟨fun ⟨n, B, f, hff, hS⟩ ↦ ⟨fun p ↦ ?_⟩, fun _ ↦ ⟨0, nofun, nofun, ?_, nofun⟩⟩
+  · obtain ⟨i, -⟩ := ((TauCeti.faithfullyFlat_pi_iff _).mp hff).2 p
+    exact (Sieve.bot_apply _).mp (hS i)
+  · exact (TauCeti.faithfullyFlat_pi_iff _).mpr ⟨nofun, isEmptyElim⟩
+
+/-- The empty family covers the zero algebra for the fpqc topology. -/
+theorem bot_mem_fpqcTopology {A : CommAlgCat.{u} R} [Subsingleton A] :
+    (⊥ : Sieve (op A)) ∈ fpqcTopology R (op A) :=
+  bot_mem_fpqcTopology_iff.mpr ‹_›
 
 end TauCeti.CommAlgCat

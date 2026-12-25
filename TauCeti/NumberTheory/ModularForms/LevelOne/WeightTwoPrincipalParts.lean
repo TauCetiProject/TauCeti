@@ -53,15 +53,15 @@ theorem weightTwoSeed_apply (τ : ℍ) :
 /-- The canonical seed is an actual weak modular form of weight two. -/
 theorem isWeakForm_weightTwoSeed : IsWeakForm ⊤ 2 weightTwoSeed := by
   have h4 : IsWeakForm ⊤ 4 ⇑(_root_.ModularForm.E₄) :=
-    _root_.ModularForm.isWeakForm_levelOne _
+    _root_.ModularForm.isWeakForm_top _
   have h6 : IsWeakForm ⊤ 6 ⇑(_root_.ModularForm.E₆) :=
-    _root_.ModularForm.isWeakForm_levelOne _
+    _root_.ModularForm.isWeakForm_top _
   simpa [weightTwoSeed] using ((h4.pow 2).mul h6).mul isWeakForm_inv_discriminant
 
 /-- The modular invariant, regarded as a function, is an actual weak modular form of weight zero. -/
 theorem isWeakForm_j : IsWeakForm ⊤ 0 j := by
   have h4 : IsWeakForm ⊤ 4 ⇑(_root_.ModularForm.E₄) :=
-    _root_.ModularForm.isWeakForm_levelOne _
+    _root_.ModularForm.isWeakForm_top _
   have h := (h4.pow 3).mul isWeakForm_inv_discriminant
   have hj : j = ⇑(_root_.ModularForm.E₄) ^ 3 *
       _root_.ModularForm.discriminant⁻¹ := by

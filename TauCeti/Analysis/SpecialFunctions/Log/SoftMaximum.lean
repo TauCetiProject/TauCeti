@@ -11,6 +11,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Convex.Combination
+import Mathlib.Analysis.Convex.Jensen
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -23,6 +25,8 @@ covariance Hessian (`TauCeti.iteratedFDeriv_two_softMaximum_apply`). Its coordin
 give a nonnegative contraction under the entry condition in
 `TauCeti.sum_sum_mul_iteratedFDeriv_two_softMaximum_single_nonneg`. The finite
 log-sum-exp shift identities bound its error as an approximation to the coordinate maximum.
+At positive scale it lies above its tangent hyperplanes
+(`TauCeti.sum_softWeight_mul_sub_le_softMaximum_sub`).
 The normalized exponential weights `TauCeti.softWeight` are the softmax of the scaled coordinates
 (`TauCeti.softWeight_eq_softmax`).
 
@@ -284,6 +288,40 @@ lemma softMaximum_le_sup'_add_log_card_div [Nonempty ι] {β : ℝ} (hβ₀ : β
         exact add_le_add_right (Real.log_le_log (zero_lt_one.trans_le hlo)
           (by simpa only [Finset.card_univ] using hhi)) _
       _ = _ := hscale.symm
+
+/-- **Tangent-plane bound for the soft maximum.** At positive scale the soft maximum lies above
+its tangent hyperplanes: the increment from `x` to `y` is at least the soft-weighted average of
+the coordinate increments `y i - x i`. This is the first-order convexity inequality for
+log-sum-exp, whose gradient at `x` is the vector of weights `softWeight β x`
+(`TauCeti.hasFDerivAt_softMaximum`). -/
+lemma sum_softWeight_mul_sub_le_softMaximum_sub {β : ℝ} (hβ : 0 < β) (x y : EuclideanSpace ℝ ι) :
+    ∑ i, softWeight β x i * (y i - x i) ≤ softMaximum β y - softMaximum β x := by
+  rcases isEmpty_or_nonempty ι with h | h
+  · simp
+  have hZ := expPartition_pos β x
+  set S := ∑ i, softWeight β x i * Real.exp (β * (y i - x i)) with hS
+  -- The partition at `y` is the partition at `x` times the weighted mean `S` of the
+  -- exponentials of the scaled increments.
+  have hy : expPartition β y = expPartition β x * S := by
+    simp only [hS, Finset.mul_sum, softWeight_def, expPartition_def]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← expPartition_def, div_mul_eq_mul_div, mul_div_cancel₀ _ hZ.ne', ← Real.exp_add]
+    ring_nf
+  have hSpos : 0 < S := by
+    have := expPartition_pos β y
+    rw [hy] at this
+    exact pos_of_mul_pos_right this hZ.le
+  -- Jensen's inequality for `exp` with the weights `softWeight β x`.
+  have hJ := convexOn_exp.map_sum_le (t := Finset.univ) (w := softWeight β x)
+    (p := fun i ↦ β * (y i - x i)) (fun i _ ↦ softWeight_nonneg β x i) (sum_softWeight β x)
+    (fun i _ ↦ Set.mem_univ _)
+  simp only [smul_eq_mul] at hJ
+  have hlog : β * ∑ i, softWeight β x i * (y i - x i) ≤ Real.log S := by
+    rw [Real.le_log_iff_exp_le hSpos, Finset.mul_sum]
+    simpa only [mul_left_comm β] using hJ
+  rw [softMaximum_def, softMaximum_def, hy, Real.log_mul hZ.ne' hSpos.ne', ← sub_div,
+    le_div_iff₀ hβ]
+  linarith only [hlog]
 
 /-- The operator norm of the soft-maximum Hessian is bounded by `2 * β` for `0 ≤ β`. -/
 lemma norm_iteratedFDeriv_two_softMaximum_le {β : ℝ} (hβ : 0 ≤ β)
