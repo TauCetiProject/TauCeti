@@ -26,9 +26,8 @@ exponents are nonnegative and not both zero, so this class is ample, and a prope
 which some class pulls back to an ample class is finite. Multiplication by `n` is an
 endomorphism, so finiteness makes it an isogeny.
 
-When `n` is nonzero in `K` this also follows from the tangent space
-(`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_mulBy_of_ne_zero`). The point here is the
-characteristic `p` of `K`, where multiplication by `p` acts as zero on the tangent space.
+The tangent space alone does not suffice: in characteristic `p` of `K`, multiplication by `p`
+acts as zero on the tangent space.
 
 Consequently, the scheme-theoretic `n`-torsion `A[n]`, the kernel of `[n]`, is finite over `K` for
 every nonzero `n`, and multiplication by a nonzero integer is the zero homomorphism exactly on
@@ -42,8 +41,8 @@ and `TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Divisibility`.
   integer is an isogeny on every abelian variety.
 * `TauCeti.AlgebraicGeometry.AbelianVariety.isFinite_torsion_hom`: for `n ≠ 0`, `A[n]` is finite
   over `K`.
-* `TauCeti.AlgebraicGeometry.AbelianVariety.mulBy_ne_one`: in positive dimension it is not the
-  zero homomorphism.
+* `TauCeti.AlgebraicGeometry.AbelianVariety.mulBy_ne_one`: in positive dimension,
+  multiplication by a nonzero integer is not the zero homomorphism.
 * `TauCeti.AlgebraicGeometry.AbelianVariety.mulBy_eq_one_iff_dim_eq_zero`: for `n ≠ 0`,
   multiplication by `n` is zero exactly on abelian varieties of dimension zero.
 
@@ -83,11 +82,12 @@ theorem isIsogeny_mulBy (A : AbelianVariety K) {n : ℤ} (hn : n ≠ 0) :
 section. -/
 theorem isFinite_torsion_hom (A : AbelianVariety K) {n : ℤ} (hn : n ≠ 0) :
     IsFinite (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom := by
-  have := (isIsogeny_mulBy A hn).isFinite
+  have : IsFinite ((CommGrp.forget₂Grp _).map
+      (n : CategoryTheory.End (CommGrp.mk A.toOver)).asHom).hom.hom.left := by
+    rw [forget₂Grp_map_intCast, Grp.ofHom_hom_hom]
+    exact (isIsogeny_mulBy A hn).isFinite
   rw [GroupScheme.torsion_eq_kernel]
-  refine MorphismProperty.of_isPullback (GroupScheme.isPullback_kernel_left _) ?_
-  rw [forget₂Grp_map_intCast, Grp.ofHom_hom_hom]
-  exact ‹IsFinite (Hom.toSchemeHom (mulBy A n))›
+  infer_instance
 
 /-- On an abelian variety of nonzero dimension, multiplication by a nonzero integer is not the
 zero homomorphism, written `1`: it is an isogeny, which the zero homomorphism is not in positive

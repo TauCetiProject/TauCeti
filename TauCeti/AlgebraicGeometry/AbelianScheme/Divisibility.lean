@@ -13,9 +13,8 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 # Torsion detects divisibility of homomorphisms of abelian schemes
 
 Let `A` and `B` be abelian schemes over an arbitrary base scheme `S`, and let `n` be an integer
-such that multiplication by `n` on `A` is flat and surjective. This holds when `n` is invertible
-on `S`, and more generally when at every point `s` of `S` either `n` is nonzero in the residue
-field `κ(s)` or the fibre of `A` over `s` has dimension zero
+such that multiplication by `n` on `A` is flat and surjective. This holds when `n ≠ 0`, in every
+residue characteristic, and for every `n` when the fibres of `A` have dimension zero
 (`TauCeti.AlgebraicGeometry.AbelianScheme.flat_mulBy_left` and
 `TauCeti.AlgebraicGeometry.AbelianScheme.surjective_mulBy_left`).
 
@@ -35,9 +34,6 @@ a homomorphism factors exactly when it kills its kernel
 (`TauCeti.AlgebraicGeometry.AbelianScheme.existsUnique_comp_eq_iff_kernel_ι_comp_eq_zero`).
 Over a field these are `TauCeti.AlgebraicGeometry.AbelianVariety.existsUnique_comp_mulBy_eq_iff`
 and `TauCeti.AlgebraicGeometry.AbelianVariety.Hom.hasUniqueRoots`.
-
-Integers divisible by a residue characteristic are not covered on positive-dimensional fibres,
-where surjectivity of multiplication by `n` goes through the theorem of the cube.
 
 ## Main results
 
