@@ -52,6 +52,7 @@ trivial torsor `G ⟶ Spec R`.
   Galois map is injective, the coinvariants are exactly the image of `B`.
 * `TauCeti.ComoduleAlgebra.existsUnique_comp_eq`: under the same hypotheses, every invariant
   algebra map into `A` factors uniquely through `B`.
+* `TauCeti.ComoduleAlgebra.map_galoisMap`: the Galois map is natural in the comodule algebra.
 * `TauCeti.ComoduleAlgebra.surjective_galoisMap_of_surjective_galoisMap`: if the Galois map over
   `B` is surjective, so is the Galois map over the base ring.
 * `TauCeti.ComoduleAlgebra.galoisMap_self_bijective`: the regular comodule algebra of a
@@ -134,6 +135,20 @@ theorem galoisMap_comp_includeRight (hB : ∀ b : B, algebraMap B A b ∈ coinva
       coactAlgHom R H A :=
   AlgHom.ext fun a ↦ by simp [← Algebra.TensorProduct.one_def]
 
+/-- **Naturality of the Galois map.** An algebra map `φ : A → A'` over `B` that intertwines the
+coactions carries the Galois map of `A` to that of `A'`. -/
+theorem map_galoisMap {A' : Type*} [CommSemiring A'] [Algebra R A'] [ComoduleAlgebra R H A']
+    [Algebra B A'] [IsScalarTower R B A']
+    (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A)
+    (hB' : ∀ b : B, algebraMap B A' b ∈ coinvariants R H A') (φ : A →ₐ[B] A')
+    (hφ : ∀ a, Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map (φ.restrictScalars R) (AlgHom.id R H)
+        (Comodule.coact (R := R) (C := H) a)) (t : A ⊗[B] A) :
+    Algebra.TensorProduct.map (φ.restrictScalars R) (AlgHom.id R H) (galoisMap B hB t) =
+      galoisMap B hB' (Algebra.TensorProduct.map φ φ t) := by
+  induction t with
+  | add s t hs ht => simp only [map_add, hs, ht]
+  | tmul a a' => simp [hφ]
 /-- If the Galois map over an algebra `B` acting by coinvariants is surjective, so is the Galois map
 `A ⊗[R] A → A ⊗[R] H` over the base ring, which factors through it via `A ⊗[R] A → A ⊗[B] A`:
 the action of `Spec H` on the total space of a torsor is free. -/
