@@ -85,13 +85,15 @@ theorem normalizedHeight_finsuppProd_le (hs : ∀ k, (s k).degree = d) (x : σ �
 theorem normalizedHeight_finsuppProd_eq (hs : ∀ k, (s k).degree = d)
     (hpow : ∀ i, ∃ k, s k = Finsupp.single i d) (x : σ → Ω) :
     normalizedHeight K (fun k ↦ (s k).prod fun i n ↦ x i ^ n) = d * normalizedHeight K x := by
-  refine le_antisymm (normalizedHeight_finsuppProd_le hs x) ?_
-  choose g hg using hpow
-  have hx : x ^ d = (fun k ↦ (s k).prod fun i n ↦ x i ^ n) ∘ g := by
-    funext i
-    simp [hg, Finsupp.prod_single_index]
-  rw [← normalizedHeight_pow, hx]
-  exact normalizedHeight_comp_le K g _
+  obtain ⟨F, _, y, rfl⟩ := IntermediateField.exists_finiteDimensional_val_comp_eq (F := K) x
+    fun _ ↦ Algebra.IsIntegral.isIntegral _
+  have hy : (fun k ↦ (s k).prod fun i n ↦ (F.val ∘ y) i ^ n) =
+      F.val ∘ fun k ↦ (s k).prod fun i n ↦ y i ^ n := by
+    funext k
+    simp only [Function.comp_apply, map_finsuppProd, map_pow]
+  have h := letI := extendAbsValues K F; logHeight_finsuppProd_eq hs hpow y
+  rw [hy, normalizedHeight_algHom_comp K F F.val, normalizedHeight_algHom_comp K F F.val, h,
+    mul_left_comm]
 
 end Monomials
 

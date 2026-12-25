@@ -9,9 +9,10 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.NumberTheory.Height.Class
 public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.NormalizedHeight
 public import TauCeti.NumberTheory.Height.Matrix
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.FieldTheory.IntermediateField.Algebraic
+import TauCeti.LinearAlgebra.Matrix.BaseChange
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.NumberTheory.Height.GeneralizedGlobalField.BaseChange
 import TauCeti.NumberTheory.Height.NumberField
 
@@ -147,8 +148,9 @@ variable {K : Type*} [Field K] [GeneralizedGlobalField K] {Ω : Type*} [Field Ω
 
 /-- **Injective linear maps over `K` move `h_K` boundedly.** A matrix `A` over `K` that is injective
 on tuples over `Ω` changes the normalized height of projective points over `Ω` by a bounded amount.
-Injectivity on tuples over `Ω` is equivalent to injectivity on tuples over `K`; it is assumed over
-`Ω` because the map of projective spaces needs it there. -/
+Injectivity on tuples over `Ω` is equivalent to injectivity on tuples over `K`
+(`Matrix.injective_mulVecLin_map_algebraMap_iff`); it is assumed over `Ω` because the map of
+projective spaces needs it there. -/
 theorem exists_abs_normalizedHeight_map_sub_le {A : Matrix ι' ι K}
     (hA : Function.Injective (A.map (algebraMap K Ω)).mulVecLin) :
     ∃ C, ∀ x : Projectivization Ω (ι → Ω),
@@ -156,17 +158,10 @@ theorem exists_abs_normalizedHeight_map_sub_le {A : Matrix ι' ι K}
   classical
   have := Fintype.ofFinite ι'
   -- `A` is injective over `K`, so it has a left inverse `B` over `K`.
-  have hmap (w : ι → K) : (A.map (algebraMap K Ω)).mulVecLin (algebraMap K Ω ∘ w) =
-      algebraMap K Ω ∘ A.mulVecLin w :=
-    funext fun i ↦ ((algebraMap K Ω).map_mulVec A w i).symm
-  have hK : Function.Injective A.mulVecLin := fun u v huv ↦ by
-    have h : algebraMap K Ω ∘ u = algebraMap K Ω ∘ v := hA (by rw [hmap, hmap, huv])
-    exact (algebraMap K Ω).injective.comp_left h
-  obtain ⟨g, hg⟩ := A.mulVecLin.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hK)
-  have hBA : LinearMap.toMatrix' g * A = 1 := by
-    rw [← LinearMap.toMatrix'_id, ← hg, LinearMap.toMatrix'_comp, Matrix.toMatrix'_mulVecLin]
+  obtain ⟨B, hBA⟩ := Matrix.exists_mul_eq_one_of_linearIndependent_col
+    (Matrix.mulVec_injective_iff.mp (Matrix.injective_mulVecLin_map_algebraMap_iff.mp hA))
   refine ⟨max (totalWeight K * Real.log (Nat.card ι) + A.logHeight)
-    (totalWeight K * Real.log (Nat.card ι') + (LinearMap.toMatrix' g).logHeight), fun x ↦ ?_⟩
+    (totalWeight K * Real.log (Nat.card ι') + B.logHeight), fun x ↦ ?_⟩
   rw [← x.mk_rep, map_mk, normalizedHeight_mk, normalizedHeight_mk, mulVecLin_apply]
   exact Matrix.abs_normalizedHeight_mulVec_sub_le hBA x.rep
 
