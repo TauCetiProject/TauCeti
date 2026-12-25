@@ -5,18 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Minimal.Basic
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Transfer
 public import TauCeti.Algebra.Homology.Contraction.Linear.Homology.Basic
 
 /-!
-# Minimal A-infinity bimodules and the minimal model of a bimodule
-
-An `(A, B)` `A∞` bimodule is **minimal** when its unary operation `m₁ = b_{0,0}` vanishes
-(`TauCeti.AInfinityBimodule.IsMinimal`).  Its cohomology `ker m₁ ⧸ im m₁` is then the bimodule
-itself (`LinearMap.homologyEquivOfEqZero`), and the map induced on cohomology by a morphism between
-minimal bimodules is its linear part.  So a morphism between minimal bimodules is a
-quasi-isomorphism exactly when its linear part is bijective.  This holds over any commutative
-ring.
+# The minimal model of an A-infinity bimodule
 
 Let `M` be an `(A, B)` `A∞` bimodule such that the image and the cohomology of `m₁` are projective,
 for instance any bimodule over a field.  Then `(M, m₁)` contracts onto its cohomology
@@ -25,7 +19,8 @@ projection have degree zero and whose homotopy has degree `-1`
 (`TauCeti.InternalGrading.homologyContraction`).  Homological transfer of bimodules
 (`TauCeti.AInfinityBimodule.transfer`) along this contraction puts an `(A, B)` `A∞` bimodule
 structure on `H`, over the same algebras `A` and `B`: the **minimal model**
-`TauCeti.AInfinityBimodule.minimalModel`.  Its unary operation vanishes, and it comes with two
+`TauCeti.AInfinityBimodule.minimalModel`.  Its unary operation vanishes, so it is minimal
+(`TauCeti.AInfinityBimodule.IsMinimal`), and it comes with two
 quasi-isomorphisms of bimodules, `TauCeti.AInfinityBimodule.minimalModelInclusion` from the
 minimal model to `M` and `TauCeti.AInfinityBimodule.minimalModelProjection` from `M` to the minimal
 model, the second a left inverse of the first.  The inclusion chooses a cycle representing each
@@ -42,7 +37,6 @@ minimal bimodule.
 
 ## Main definitions
 
-* `TauCeti.AInfinityBimodule.IsMinimal`: an `A∞` bimodule with zero unary operation.
 * `TauCeti.AInfinityBimodule.minimalModel`: the transferred bimodule structure on the cohomology of
   the unary operation.
 * `TauCeti.AInfinityBimodule.minimalModelInclusion`: the quasi-isomorphism from the minimal model
@@ -52,10 +46,6 @@ minimal bimodule.
 
 ## Main results
 
-* `TauCeti.AInfinityBimoduleHom.homologyEquivOfEqZero_cohomologyMap`: between minimal bimodules,
-  the map induced on cohomology is the linear part.
-* `TauCeti.AInfinityBimoduleHom.isQuasiIso_iff_bijective_linearPart`: between minimal bimodules, a
-  morphism is a quasi-isomorphism exactly when its linear part is bijective.
 * `TauCeti.AInfinityBimodule.isMinimal_minimalModel`: the minimal model is minimal.
 * `TauCeti.AInfinityBimodule.isQuasiIso_minimalModelInclusion` and
   `TauCeti.AInfinityBimodule.isQuasiIso_minimalModelProjection`: both morphisms are
@@ -65,8 +55,8 @@ minimal bimodule.
 * `TauCeti.AInfinityBimodule.cohomologyMap_minimalModelInclusion` and
   `TauCeti.AInfinityBimodule.cohomologyMap_minimalModelProjection`: both morphisms induce the
   identity on cohomology.
-* `TauCeti.AInfinityBimodule.bijective_linearPart_minimalModelProjection_comp` and
-  `TauCeti.AInfinityBimodule.bijective_linearPart_comp_minimalModelInclusion`: a
+* `TauCeti.AInfinityBimodule.linearPart_minimalModelProjection_comp_bijective` and
+  `TauCeti.AInfinityBimodule.linearPart_comp_minimalModelInclusion_bijective`: a
   quasi-isomorphism to or from a minimal bimodule, composed with the projection onto or the
   inclusion of the minimal model, has bijective linear part.
 
@@ -90,63 +80,6 @@ variable {R : Type uR} {A : Type uA} {B : Type uB} {M : Type uM} {N : Type uN}
   [CommRing R] [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {AA : AInfinityAlgebra R A} {BB : AInfinityAlgebra R B}
-
-/-! ### Minimal bimodules -/
-
-namespace AInfinityBimodule
-
-/-- An `A∞` bimodule is **minimal** when its unary operation `m₁` vanishes. -/
-def IsMinimal (MM : AInfinityBimodule AA BB M) : Prop :=
-  MM.differential = 0
-
-/-- An `A∞` bimodule is minimal exactly when its unary operation vanishes. -/
-theorem isMinimal_def (MM : AInfinityBimodule AA BB M) : MM.IsMinimal ↔ MM.differential = 0 :=
-  Iff.rfl
-
-/-- An `A∞` bimodule is minimal exactly when every element is a cycle. -/
-theorem isMinimal_iff_ker_eq_top (MM : AInfinityBimodule AA BB M) :
-    MM.IsMinimal ↔ LinearMap.ker MM.differential = ⊤ := by
-  rw [isMinimal_def, LinearMap.ker_eq_top]
-
-/-- An `A∞` bimodule is minimal exactly when zero is its only boundary. -/
-theorem isMinimal_iff_range_eq_bot (MM : AInfinityBimodule AA BB M) :
-    MM.IsMinimal ↔ LinearMap.range MM.differential = ⊥ := by
-  rw [isMinimal_def, LinearMap.range_eq_bot]
-
-end AInfinityBimodule
-
-namespace AInfinityBimoduleHom
-
-variable {MM : AInfinityBimodule AA BB M} {NN : AInfinityBimodule AA BB N}
-
-/-- Between minimal bimodules, the map induced on cohomology is the linear part, transported along
-the identifications of the cohomology of a minimal bimodule with the bimodule itself. -/
-theorem homologyEquivOfEqZero_cohomologyMap (hM : MM.IsMinimal) (hN : NN.IsMinimal)
-    (f : AInfinityBimoduleHom MM NN) (c : MM.Cohomology) :
-    NN.differential.homologyEquivOfEqZero NN.differential_comp_self_eq_zero
-        ((NN.isMinimal_def).1 hN) (f.cohomologyMap c) =
-      f.linearPart (MM.differential.homologyEquivOfEqZero MM.differential_comp_self_eq_zero
-        ((MM.isMinimal_def).1 hM) c) :=
-  Submodule.Quotient.induction_on _ c fun z ↦ by
-    rw [cohomologyMap_mk, LinearMap.homologyEquivOfEqZero_mk, LinearMap.homologyEquivOfEqZero_mk]
-
-/-- Between minimal bimodules, a morphism is a quasi-isomorphism exactly when its linear part is
-bijective. -/
-theorem isQuasiIso_iff_bijective_linearPart (hM : MM.IsMinimal) (hN : NN.IsMinimal)
-    (f : AInfinityBimoduleHom MM NN) : f.IsQuasiIso ↔ Function.Bijective f.linearPart := by
-  set eM := MM.differential.homologyEquivOfEqZero MM.differential_comp_self_eq_zero
-    ((MM.isMinimal_def).1 hM)
-  set eN := NN.differential.homologyEquivOfEqZero NN.differential_comp_self_eq_zero
-    ((NN.isMinimal_def).1 hN)
-  have h : ⇑f.cohomologyMap = eN.symm ∘ f.linearPart ∘ eM := funext fun c ↦ by
-    rw [Function.comp_apply, Function.comp_apply, ← homologyEquivOfEqZero_cohomologyMap hM hN,
-      LinearEquiv.symm_apply_apply]
-  rw [isQuasiIso_def, h, ← LinearEquiv.coe_toEquiv, ← LinearEquiv.coe_toEquiv eM,
-    Equiv.comp_bijective, Equiv.bijective_comp]
-
-end AInfinityBimoduleHom
-
-/-! ### The minimal model -/
 
 namespace AInfinityBimodule
 
@@ -285,18 +218,18 @@ variable {NN : AInfinityBimodule AA BB N}
 
 /-- A quasi-isomorphism `f` from a minimal bimodule to `M`, followed by the projection onto the
 minimal model of `M`, has bijective linear part. -/
-theorem bijective_linearPart_minimalModelProjection_comp (hN : NN.IsMinimal)
+theorem linearPart_minimalModelProjection_comp_bijective (hN : NN.IsMinimal)
     {f : AInfinityBimoduleHom NN MM} (hf : f.IsQuasiIso) :
     Function.Bijective (MM.minimalModelProjection.comp f).linearPart :=
-  (AInfinityBimoduleHom.isQuasiIso_iff_bijective_linearPart hN MM.isMinimal_minimalModel _).1
+  (AInfinityBimoduleHom.isQuasiIso_iff_linearPart_bijective hN MM.isMinimal_minimalModel _).1
     (MM.isQuasiIso_minimalModelProjection.comp hf)
 
 /-- The inclusion of the minimal model of `M`, followed by a quasi-isomorphism `g` from `M` to a
 minimal bimodule, has bijective linear part. -/
-theorem bijective_linearPart_comp_minimalModelInclusion (hN : NN.IsMinimal)
+theorem linearPart_comp_minimalModelInclusion_bijective (hN : NN.IsMinimal)
     {g : AInfinityBimoduleHom MM NN} (hg : g.IsQuasiIso) :
     Function.Bijective (g.comp MM.minimalModelInclusion).linearPart :=
-  (AInfinityBimoduleHom.isQuasiIso_iff_bijective_linearPart MM.isMinimal_minimalModel hN _).1
+  (AInfinityBimoduleHom.isQuasiIso_iff_linearPart_bijective MM.isMinimal_minimalModel hN _).1
     (hg.comp MM.isQuasiIso_minimalModelInclusion)
 
 end MinimalModel
