@@ -45,15 +45,13 @@ theorem integral_mul_gibbsMeasure_fin_two_nonneg (hJ : 0 ≤ J s(0, 1)) :
 /-- Under the Gibbs measure of two Ising spins, the expectation of `(σ₀ σ₁)²` is `1`. -/
 theorem integral_mul_mul_mul_gibbsMeasure_fin_two (J : Sym2 (Fin 2) → ℝ) :
     ∫ σ, σ 0 * σ 1 * (σ 0 * σ 1) ∂gibbsMeasure J rademacherMeasure = 1 := by
-  rw [integral_gibbsMeasure_rademacherMeasure]
-  have hpos : 0 < ∑ s : Fin 2 → ℤˣ, Real.exp (-hamiltonian J fun x ↦ ((s x : ℤ) : ℝ)) :=
-    Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty
   have hsq (s : Fin 2 → ℤˣ) : ((s 0 : ℤ) : ℝ) * ((s 1 : ℤ) : ℝ) * (((s 0 : ℤ) : ℝ) *
       ((s 1 : ℤ) : ℝ)) = 1 := by
     rcases Int.units_eq_one_or (s 0) with h₀ | h₀ <;>
       rcases Int.units_eq_one_or (s 1) with h₁ | h₁ <;> simp [h₀, h₁]
-  simp only [hsq, smul_eq_mul, mul_one]
-  exact inv_mul_cancel₀ hpos.ne'
+  rw [integral_congr_ae ((ae_gibbsMeasure_rademacherMeasure_mem_range J).mono fun σ ⟨s, hs⟩ ↦
+    (hs ▸ hsq s : σ 0 * σ 1 * (σ 0 * σ 1) = 1)), integral_const]
+  simp
 
 /-- Griffiths' second inequality on two Ising spins with coupling `J ≥ 0`: the truncated
 correlation `⟨(σ₀ σ₁)²⟩ - ⟨σ₀ σ₁⟩²`, which is `1 - tanh² J` (`integral_mul_gibbsMeasure_fin_two`

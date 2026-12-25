@@ -46,7 +46,8 @@ theorem moment_id_eq_zero_of_odd (μ : Measure ℝ) [μ.IsNegInvariant] {n : ℕ
 are integrals of nonnegative functions and the odd ones vanish. -/
 theorem moment_id_nonneg (μ : Measure ℝ) [μ.IsNegInvariant] (n : ℕ) : 0 ≤ moment id n μ := by
   rcases n.even_or_odd with hn | hn
-  · exact integral_nonneg fun x ↦ by simpa using hn.pow_nonneg x
+  · rw [moment_def]
+    exact integral_nonneg fun x ↦ by simpa using hn.pow_nonneg x
   · exact (moment_id_eq_zero_of_odd μ hn).ge
 
 end ProbabilityTheory
