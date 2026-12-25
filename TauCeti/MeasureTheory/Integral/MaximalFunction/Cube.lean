@@ -37,6 +37,15 @@ comparison `M_u f ≤ 2ᵈ M f` between the two cube maximal functions, exactly 
 These comparisons let bounds proved for the ball maximal functions, such as the weak type `(1, 1)`
 and strong type `(p, p)` inequalities, be used for cubes, at the cost of a dimensional factor.
 
+There is also an exact comparison, for every measure `μ`. In the coordinates
+`e = b.toBasis.equivFunL : E ≃L[ℝ] (ι → ℝ)` of `b`, the cubes are the balls for the sup norm on
+`ι → ℝ` (`OrthonormalBasis.cube_eq_preimage_ball`). So the two cube maximal functions of `f` at `x`
+are the corresponding maximal functions over balls of `f ∘ e.symm` at `e x`, for the push-forward
+measure `μ.map e` on `ι → ℝ` (`TauCeti.cubeMaximalFunction_eq_maximalFunction_map`,
+`TauCeti.uncenteredCubeMaximalFunction_eq_uncenteredMaximalFunction_map`). A bound proved for the
+maximal function over balls in every finite-dimensional normed space, such as a Vitali covering
+bound, therefore holds for cubes with the same constant.
+
 ## Main declarations
 
 * `TauCeti.cubeMaximalFunction`, `TauCeti.uncenteredCubeMaximalFunction`: the two maximal
@@ -47,6 +56,9 @@ and strong type `(p, p)` inequalities, be used for cubes, at the cost of a dimen
 * `TauCeti.uncenteredCubeMaximalFunction_le_mul_uncenteredMaximalFunction`,
   `TauCeti.uncenteredMaximalFunction_le_mul_uncenteredCubeMaximalFunction`: the uncentred
   comparisons.
+* `TauCeti.cubeMaximalFunction_eq_maximalFunction_map`,
+  `TauCeti.uncenteredCubeMaximalFunction_eq_uncenteredMaximalFunction_map`: the cube maximal
+  functions are maximal functions for the sup norm in the coordinates of `b`.
 * `TauCeti.uncenteredCubeMaximalFunction_le_two_pow_mul_cubeMaximalFunction`: `M_u f ≤ 2ᵈ M f`
   for cubes.
 
@@ -157,6 +169,40 @@ theorem cubeMaximalFunction_le_uncenteredCubeMaximalFunction (μ : Measure E)
     setLAverage_le_uncenteredCubeMaximalFunction μ b f (b.center_mem_cube hr)
 
 end Defs
+
+section Coordinates
+
+variable [BorelSpace E]
+
+/-- **The centred cube maximal function is a centred maximal function for the sup norm in
+coordinates.** For every measure `μ`, `cubeMaximalFunction μ b f x` is the centred maximal function
+of `f ∘ e.symm` with respect to `μ.map e` at `e x`, where `e = b.toBasis.equivFunL` is the
+coordinate map `E ≃L[ℝ] (ι → ℝ)` of `b` and `ι → ℝ` carries the sup norm. -/
+theorem cubeMaximalFunction_eq_maximalFunction_map (μ : Measure E) (b : OrthonormalBasis ι ℝ E)
+    (f : E → F) (x : E) :
+    cubeMaximalFunction μ b f x =
+      maximalFunction (μ.map b.toBasis.equivFunL) (f ∘ b.toBasis.equivFunL.symm)
+        (b.toBasis.equivFunL x) := by
+  simp_rw [cubeMaximalFunction_def, maximalFunction_def, setLAverage_cube_eq_setLAverage_ball_map,
+    Function.comp_apply]
+
+/-- **The uncentred cube maximal function is an uncentred maximal function for the sup norm in
+coordinates.** For every measure `μ`, `uncenteredCubeMaximalFunction μ b f x` is the uncentred
+maximal function of `f ∘ e.symm` with respect to `μ.map e` at `e x`, where
+`e = b.toBasis.equivFunL` is the coordinate map `E ≃L[ℝ] (ι → ℝ)` of `b` and `ι → ℝ` carries the
+sup norm. Estimates for the uncentred maximal function on a finite-dimensional normed space thus
+hold for the cube maximal function with the same constants. -/
+theorem uncenteredCubeMaximalFunction_eq_uncenteredMaximalFunction_map (μ : Measure E)
+    (b : OrthonormalBasis ι ℝ E) (f : E → F) (x : E) :
+    uncenteredCubeMaximalFunction μ b f x =
+      uncenteredMaximalFunction (μ.map b.toBasis.equivFunL) (f ∘ b.toBasis.equivFunL.symm)
+        (b.toBasis.equivFunL x) := by
+  rw [uncenteredCubeMaximalFunction_def, uncenteredMaximalFunction_def,
+    ← b.toBasis.equivFunL.surjective.iSup_comp]
+  simp_rw [setLAverage_cube_eq_setLAverage_ball_map, b.cube_eq_preimage_ball, mem_preimage,
+    Function.comp_apply]
+
+end Coordinates
 
 section Haar
 
