@@ -70,54 +70,50 @@ private lemma pr_eq_of_le {x y : S} {n m : ℕ} (h : n ≤ m) (hxy : pr m x = pr
     _ = _ := congrArg (S.fintypeDiagram.map (homOfLE h).op) hxy
     _ = pr n y := fintypeDiagram_map_pr (homOfLE h).op y
 
-variable (S) in
-open Classical in
-/-- Nested finite sets of points of `S`, the `n`th mapping bijectively onto `S_n`. -/
-private noncomputable def liftSet : ℕ → Finset S
-  | 0 => (Set.finite_range (Function.surjInv (pr_surjective (S := S) 0))).toFinset
-  | n + 1 => liftSet n ∪ (Set.finite_range fun t : {t // t ∉ (liftSet n).image (pr (n + 1))} ↦
-      Function.surjInv (pr_surjective (S := S) (n + 1)) t.val).toFinset
+/-- The finite quotients of `S` jointly separate its points. -/
+private lemma eq_of_forall_pr_eq {x y : S} (h : ∀ n, pr n x = pr n y) : x = y :=
+  Concrete.isLimit_ext _ S.asLimit x y fun n ↦ h n.unop
 
-private lemma liftSet_subset_succ (n : ℕ) : liftSet S n ⊆ liftSet S (n + 1) := by
-  classical
-  exact Finset.subset_union_left
+/-- A set of points mapping bijectively onto `S_n` extends to one mapping bijectively onto
+`S_{n+1}`. -/
+private lemma exists_bijOn_pr_succ {n : ℕ} {s : Set S} (hs : Set.BijOn (pr n) s Set.univ) :
+    ∃ s', s ⊆ s' ∧ Set.BijOn (pr (n + 1)) s' Set.univ :=
+  have hinj : Set.InjOn (pr (n + 1)) s := fun _ hx _ hy h ↦
+    hs.injOn hx hy (pr_eq_of_le n.le_succ h)
+  hinj.bijOn_image.exists_extend (Set.subset_univ _) (pr_surjective (n + 1)).range_eq.ge
+
+variable (S) in
+/-- Nested sets of points of `S`, the `n`th mapping bijectively onto `S_n`. -/
+private noncomputable def bijOnSet : (n : ℕ) → {s : Set S // Set.BijOn (pr n) s Set.univ}
+  | 0 =>
+    have h := (Set.surjOn_univ.mpr (pr_surjective (S := S) 0)).exists_bijOn_subset
+    ⟨h.choose, h.choose_spec.2⟩
+  | n + 1 =>
+    have h := exists_bijOn_pr_succ (bijOnSet n).property
+    ⟨h.choose, h.choose_spec.2⟩
+
+variable (S) in
+/-- Nested finite sets of points of `S`, the `n`th mapping bijectively onto `S_n`. -/
+private noncomputable def liftSet (n : ℕ) : Finset S :=
+  ((bijOnSet S n).property.finite_iff_finite.mpr Set.finite_univ).toFinset
+
+private lemma bijOn_pr_liftSet (n : ℕ) : Set.BijOn (pr n) (liftSet S n : Set S) Set.univ := by
+  simpa only [liftSet, Set.Finite.coe_toFinset] using (bijOnSet S n).property
+
+private lemma liftSet_subset_succ (n : ℕ) : liftSet S n ⊆ liftSet S (n + 1) :=
+  -- `bijOnSet S (n + 1)` is by definition the extension chosen from `exists_bijOn_pr_succ`.
+  Set.Finite.toFinset_subset_toFinset.mpr
+    (exists_bijOn_pr_succ (bijOnSet S n).property).choose_spec.1
 
 private lemma liftSet_mono : Monotone (liftSet S) :=
   monotone_nat_of_le_succ liftSet_subset_succ
 
 private lemma exists_mem_liftSet_pr_eq (n : ℕ) (t : S.fintypeDiagram.obj (op n)) :
-    ∃ x ∈ liftSet S n, pr n x = t := by
-  cases n with
-  | zero => exact ⟨_, by simp [liftSet], Function.surjInv_eq (pr_surjective 0) t⟩
-  | succ n =>
-    classical
-    by_cases ht : t ∈ (liftSet S n).image (pr (n + 1))
-    · obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp ht
-      exact ⟨x, liftSet_subset_succ n hx, rfl⟩
-    · refine ⟨Function.surjInv (pr_surjective (n + 1)) t, ?_,
-        Function.surjInv_eq (pr_surjective (n + 1)) t⟩
-      simp only [liftSet, Finset.mem_union, Set.Finite.mem_toFinset]
-      exact Or.inr ⟨⟨t, ht⟩, rfl⟩
+    ∃ x ∈ liftSet S n, pr n x = t :=
+  (bijOn_pr_liftSet n).surjOn (Set.mem_univ t)
 
-private lemma injOn_pr_liftSet (n : ℕ) : Set.InjOn (pr n) (liftSet S n : Set S) := by
-  induction n with
-  | zero =>
-    simp only [liftSet, Set.Finite.coe_toFinset]
-    rintro _ ⟨t, rfl⟩ _ ⟨t', rfl⟩ h
-    rw [Function.surjInv_eq (pr_surjective 0), Function.surjInv_eq (pr_surjective 0)] at h
-    rw [h]
-  | succ n ih =>
-    classical
-    simp only [liftSet, Finset.coe_union, Set.Finite.coe_toFinset]
-    rintro x (hx | ⟨⟨t, ht⟩, rfl⟩) y (hy | ⟨⟨t', ht'⟩, rfl⟩) h
-    · exact ih hx hy (pr_eq_of_le n.le_succ h)
-    · rw [Function.surjInv_eq (pr_surjective (n + 1))] at h
-      exact absurd (Finset.mem_image.mpr ⟨x, hx, h⟩) ht'
-    · rw [Function.surjInv_eq (pr_surjective (n + 1))] at h
-      exact absurd (Finset.mem_image.mpr ⟨y, hy, h.symm⟩) ht
-    · simp only [Function.surjInv_eq (pr_surjective (n + 1))] at h
-      subst h
-      rfl
+private lemma injOn_pr_liftSet (n : ℕ) : Set.InjOn (pr n) (liftSet S n : Set S) :=
+  (bijOn_pr_liftSet n).injOn
 
 /-- The first index at which a point enters the nested lift sets. -/
 private noncomputable def liftLevel (x : S) : ℕ := sInf {n | x ∈ liftSet S n}
@@ -326,9 +322,7 @@ private lemma infinite_pts [Infinite S] : Infinite (Pts S) := by
   intro x _
   obtain ⟨q, hq, hqx⟩ := exists_mem_liftSet_pr_eq N (pr N x)
   suffices x = q from this ▸ hq
-  -- The projections to the finite quotients jointly separate the points of `S`.
-  refine Concrete.isLimit_ext _ S.asLimit x q fun ⟨n⟩ ↦ ?_
-  change pr n x = pr n q
+  refine eq_of_forall_pr_eq fun n ↦ ?_
   rcases le_total n N with h | h
   · exact pr_eq_of_le h hqx.symm
   · obtain ⟨q', hq', hq'x⟩ := exists_mem_liftSet_pr_eq n (pr n x)

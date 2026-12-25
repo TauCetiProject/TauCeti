@@ -53,17 +53,10 @@ lemma lightLocallyConstantSectionsEquiv_map_app_apply {N : ModuleCat.{u} R} (f :
 
 end ModuleCat
 
-/-- The locally constant realization of modules is additive: on sections it is postcomposition
-of locally constant functions. -/
+/-- The locally constant realization of modules is additive, being isomorphic to the constant
+sheaf functor. -/
 instance LightCondMod.LocallyConstant.additive_functor (R : Type u) [Ring R] :
-    (LightCondMod.LocallyConstant.functor R).Additive := by
-  have : (LightCondMod.LocallyConstant.functor R ⋙
-      sheafToPresheaf (coherentTopology LightProfinite.{u}) (ModuleCat R)).Additive :=
-    ⟨fun {_ N _ _} ↦ by
-      -- On sections, coefficient maps act pointwise
-      -- (`ModuleCat.lightLocallyConstantSectionsEquiv_map_app_apply`).
-      ext ⟨S⟩ s : 4
-      apply (N.lightLocallyConstantSectionsEquiv S).injective
-      ext x
-      simp⟩
-  exact Functor.additive_of_comp_faithful _ (sheafToPresheaf _ _)
+    (LightCondMod.LocallyConstant.functor R).Additive :=
+  have : (LightCondensed.discrete (ModuleCat.{u} R)).Additive :=
+    inferInstanceAs (constantSheaf (coherentTopology LightProfinite.{u}) (ModuleCat.{u} R)).Additive
+  Functor.additive_of_iso (LightCondMod.LocallyConstant.functorIsoDiscrete R).symm
