@@ -107,7 +107,7 @@ theorem lowerFace_singleton (ν : K → ℤ) (y : K → ℝ) : lowerFace ν {y} 
   simp [lowerFace_eq_toExposed]
 
 @[simp]
-theorem lowerFace_zero (ν : K → ℤ) : lowerFace ν (0 : Set (K → ℝ)) = 0 := by
+theorem lowerFace_zero_right (ν : K → ℤ) : lowerFace ν (0 : Set (K → ℝ)) = 0 := by
   rw [← Set.singleton_zero, lowerFace_singleton]
 
 /-- The lower face of a Minkowski sum is the sum of the lower faces. -/
@@ -123,6 +123,7 @@ theorem lowerFace_finsetSum {ι : Type*} (ν : K → ℤ) (s : Finset ι) (S : �
   simp only [lowerFace_eq_toExposed, ContinuousLinearMap.toExposed_finsetSum]
 
 /-- The lower face of the convex hull of a set is the convex hull of its lower face. -/
+@[simp]
 theorem lowerFace_convexHull (ν : K → ℤ) (S : Set (K → ℝ)) :
     lowerFace ν (convexHull ℝ S) = convexHull ℝ (lowerFace ν S) := by
   simp only [lowerFace_eq_toExposed, ContinuousLinearMap.toExposed_convexHull]

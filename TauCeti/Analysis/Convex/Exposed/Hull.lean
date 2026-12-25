@@ -67,6 +67,7 @@ variable [IsOrderedAddMonoid 𝕜]
 
 /-- **Exposed sets of a Minkowski sum.** A point of `A + B` maximizes `l` exactly when it is the sum
 of a maximizer of `l` on `A` and a maximizer of `l` on `B`. -/
+@[simp]
 theorem toExposed_add (A B : Set E) : l.toExposed (A + B) = l.toExposed A + l.toExposed B := by
   ext x
   constructor
@@ -84,6 +85,7 @@ theorem toExposed_add (A B : Set E) : l.toExposed (A + B) = l.toExposed A + l.to
 
 /-- **Exposed sets of a finite Minkowski sum.** The exposed set of `∑ i ∈ s, A i` is the sum of
 the exposed sets of the `A i`; for `s = ∅` both sides are `{0}`. -/
+@[simp]
 theorem toExposed_finsetSum {ι : Type*} (s : Finset ι) (A : ι → Set E) :
     l.toExposed (∑ i ∈ s, A i) = ∑ i ∈ s, l.toExposed (A i) := by
   classical
@@ -100,6 +102,7 @@ variable {𝕜 E : Type*} [TopologicalSpace 𝕜] [Ring 𝕜] [LinearOrder 𝕜]
 
 /-- **Exposed sets of a convex hull.** The maximizers of `l` on the convex hull of `A` are the
 convex combinations of the maximizers of `l` on `A`. -/
+@[simp]
 theorem toExposed_convexHull (A : Set E) :
     l.toExposed (convexHull 𝕜 A) = convexHull 𝕜 (l.toExposed A) := by
   apply Subset.antisymm
