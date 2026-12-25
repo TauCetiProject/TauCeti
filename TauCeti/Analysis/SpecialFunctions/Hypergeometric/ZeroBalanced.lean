@@ -9,14 +9,19 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import Mathlib.Analysis.Calculus.DSlope
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.SpecialValues
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
 /-!
 # The zero-balanced logarithmic hypergeometric series
@@ -31,7 +36,7 @@ with `ψ` the digamma function, whenever `2a` is not a nonpositive integer. This
 right-hand side with the principal logarithm, as `TauCeti.zeroBalancedSeries a x`, with `k`-th term
 `TauCeti.zeroBalancedTerm a x k`, and develops its analytic properties for every complex `a`.
 Outside the unit disc the sum is a junk value. The identity with the native Gauss series itself is
-not proved in this file.
+proved in `TauCeti.Analysis.SpecialFunctions.Hypergeometric.ZeroBalanced.Connection`.
 
 Inside the unit disc the series converges, and it splits as
 `Γ(2a) / Γ(a)² (-log x · ₂F₁(a, a; 1; x) + ∑ₖ (a)ₖ² / (k!)² · 2 (ψ(k + 1) - ψ(k + a)) xᵏ)`.
@@ -41,7 +46,9 @@ closed negative real axis, where the principal logarithm is analytic. Its `k = 0
 `-log x - 2γ - 2ψ(a)`, by `ψ(1) = -γ`, and after removing the logarithmic singularity
 `-Γ(2a) / Γ(a)² · log x`, the series tends to `Γ(2a) / Γ(a)² (-2γ - 2ψ(a))` at `x = 0`. These
 are the analytic facts against which the native series `₂F₁(a, a; 2a; 1 - x)` is matched near
-`x = 0`, and from which the cusp asymptotics of ratios of zero-balanced series are read off.
+`x = 0`, and from which the cusp asymptotics of ratios of zero-balanced series are read off. For
+fixed `x` in the unit disc the series is also analytic in `a` wherever `2a` is not a nonpositive
+integer, which extends that matching from real parameters to complex ones.
 
 For those asymptotics the terms of index `k ≥ 1` are bounded uniformly in a real parameter
 `a ∈ [0, 1]`. There `|(a)ₖ / k!| ≤ 1` and `0 ≤ ψ(k + 1) - ψ(k + a) ≤ 1`, so their sum is at most
@@ -66,6 +73,8 @@ separates two zero-balanced series whose parameters are close.
 * `TauCeti.analyticOnNhd_zeroBalancedSeries`: analyticity on `slitPlane ∩ ball 0 1`.
 * `TauCeti.tendsto_zeroBalancedSeries_add_log`: the limit at `x = 0` after removing the
   logarithmic singularity.
+* `TauCeti.analyticOnNhd_zeroBalancedSeries_left`: analyticity in `a` away from the `a` with
+  `2a ∈ -ℕ`, for fixed `x` in the unit disc.
 * `TauCeti.norm_tsum_zeroBalancedTerm_succ_le`: for `a ∈ [0, 1]`, the sum over `k ≥ 1` is at most
   `‖x‖ / (1 - ‖x‖) · (‖log x‖ + 2)`.
 * `TauCeti.norm_tsum_zeroBalancedTerm_succ_sub_le`: for `a, b ∈ [0, 1]`, the sums over `k ≥ 1`
@@ -142,28 +151,32 @@ private theorem zeroBalancedTerm_eq (a x : ℂ) (k : ℕ) :
   rw [zeroBalancedTerm_def, eval_ascPochhammer_sq_div_eq, digammaCoeff]
   ring
 
+/-- Where `k + a` lies in the half-plane `1 ≤ re`, the digamma factor `2 (ψ(k + 1) - ψ(k + a))` is
+at most linear in `k` and `‖a‖`. -/
+private theorem norm_two_mul_digamma_sub_le_of_one_le_re {a : ℂ} {k : ℕ}
+    (h : 1 ≤ ((k : ℂ) + a).re) :
+    ‖2 * (digamma (k + 1) - digamma (k + a))‖ ≤
+      4 * k + (2 * ‖a‖ + 2 + 4 * (5 + Real.pi / 2)) := by
+  -- Far to the right, `ψ(s)` is at most logarithmic, hence linear, in `‖s‖`.
+  have hdig {s : ℂ} (hs : 1 ≤ s.re) : ‖digamma s‖ ≤ ‖s‖ + (5 + Real.pi / 2) :=
+    (norm_digamma_le_log_norm_add_const (zero_le_one.trans hs) (hs.trans (re_le_norm s))).trans
+      (by linarith [Real.log_le_self (norm_nonneg s)])
+  have h1 : 1 ≤ ((k : ℂ) + 1).re := by simp
+  have hn1 : ‖(k : ℂ) + 1‖ = k + 1 := by norm_cast
+  have hna : ‖(k : ℂ) + a‖ ≤ k + ‖a‖ := (norm_add_le _ _).trans (by simp)
+  rw [norm_mul, Complex.norm_two]
+  have := norm_sub_le (digamma (k + 1)) (digamma (k + a))
+  linarith [hdig h1, hdig h]
+
 /-- The digamma factor `2 (ψ(k + 1) - ψ(k + a))` grows at most linearly in `k`. -/
 private theorem norm_two_mul_digamma_sub_le (a : ℂ) :
     ∃ C : ℝ, ∀ᶠ k : ℕ in atTop, ‖2 * (digamma (k + 1) - digamma (k + a))‖ ≤ 4 * k + C := by
-  -- Far to the right, `ψ(k + b)` is at most logarithmic in `‖k + b‖`, hence linear in `k`.
-  -- Only the existence of the additive constant `c` in that logarithmic bound matters.
-  obtain ⟨c, hc⟩ : ∃ c : ℝ, ∀ s : ℂ, 0 ≤ s.re → 1 ≤ ‖s‖ → ‖digamma s‖ ≤ Real.log ‖s‖ + c :=
-    ⟨_, fun _ hs hn ↦ norm_digamma_le_log_norm_add_const hs hn⟩
-  have hlin (b : ℂ) : ∀ᶠ k : ℕ in atTop, ‖digamma (k + b)‖ ≤ k + ‖b‖ + c := by
-    filter_upwards [eventually_ge_atTop ⌈‖b‖ + 1⌉₊] with k hk
-    have hk' : ‖b‖ + 1 ≤ k := Nat.ceil_le.mp hk
-    have hre : 1 ≤ ((k : ℂ) + b).re := by
-      rw [add_re, natCast_re]
-      linarith [neg_abs_le b.re, abs_re_le_norm b]
-    have hlog : Real.log ‖(k : ℂ) + b‖ ≤ k + ‖b‖ :=
-      (Real.log_le_self (norm_nonneg _)).trans ((norm_add_le _ _).trans (by simp))
-    linarith [hc _ (zero_le_one.trans hre) (hre.trans (re_le_norm _))]
-  refine ⟨2 * (1 + ‖a‖ + 2 * c), ?_⟩
-  filter_upwards [hlin 1, hlin a] with k h1 ha
-  rw [norm_mul, Complex.norm_two]
-  have := norm_sub_le (digamma (k + 1)) (digamma (k + a))
-  rw [norm_one] at h1
-  linarith
+  refine ⟨2 * ‖a‖ + 2 + 4 * (5 + Real.pi / 2), ?_⟩
+  filter_upwards [eventually_ge_atTop ⌈‖a‖ + 1⌉₊] with k hk
+  refine norm_two_mul_digamma_sub_le_of_one_le_re ?_
+  have hk' : ‖a‖ + 1 ≤ k := Nat.ceil_le.mp hk
+  rw [add_re, natCast_re]
+  linarith [neg_abs_le a.re, abs_re_le_norm a]
 
 /-- The power-series part has radius of convergence at least `1`. -/
 private theorem one_le_radius_digammaCoeff (a : ℂ) :
@@ -308,6 +321,123 @@ theorem tendsto_zeroBalancedSeries_add_log (a : ℂ) :
   rw [sub_zero, smul_eq_mul, ordinaryHypergeometric_zero] at hFx
   rw [eqOn_zeroBalancedSeries a hx]
   linear_combination (Gamma (2 * a) / Gamma a ^ 2 * Complex.log x) * hFx
+
+/-! ### Analyticity in the parameter -/
+
+/-- On the unit ball around any `a₀`, the terms of large index of the power-series part of the
+zero-balanced series are dominated by a summable sequence, uniformly in `a`; there `k + a` lies in
+the half-plane `1 ≤ re`, away from the poles of digamma. -/
+private theorem exists_summable_bound_digammaTerm (a₀ : ℂ) {x : ℂ} (hx : ‖x‖ < 1) :
+    ∃ k₀ : ℕ, ∃ g : ℕ → ℝ, Summable g ∧ ∀ a ∈ ball a₀ 1, ∀ k : ℕ, k₀ ≤ k →
+      1 ≤ ((k : ℂ) + a).re ∧ ‖(Polynomial.eval a (ascPochhammer ℂ k)) ^ 2 / ((k ! : ℂ) ^ 2) *
+        (2 * (digamma (k + 1) - digamma (k + a))) * x ^ k‖ ≤ g k := by
+  obtain ⟨R, hR⟩ : ∃ R : ℝ, R = ‖a₀‖ + 1 := ⟨_, rfl⟩
+  obtain ⟨k₀, hk₀⟩ : ∃ k₀ : ℕ, R + 1 ≤ k₀ := ⟨⌈R + 1⌉₊, Nat.le_ceil _⟩
+  have hball {a : ℂ} (ha : a ∈ ball a₀ 1) : ‖a‖ ≤ R := by
+    rw [mem_ball, dist_eq_norm] at ha
+    rw [hR]; linarith [norm_sub_norm_le a a₀]
+  have hre {a : ℂ} (ha : a ∈ ball a₀ 1) {k : ℕ} (hk : k₀ ≤ k) : 1 ≤ ((k : ℂ) + a).re := by
+    have hk' : (k₀ : ℝ) ≤ k := by exact_mod_cast hk
+    rw [add_re, natCast_re]
+    linarith [neg_abs_le a.re, abs_re_le_norm a, hball ha]
+  set L : ℝ := 2 * R + 2 + 4 * (5 + Real.pi / 2) with hL
+  have hfac {a : ℂ} (ha : a ∈ ball a₀ 1) {k : ℕ} (hk : k₀ ≤ k) :
+      ‖2 * (digamma (k + 1) - digamma (k + a))‖ ≤ 4 * k + L :=
+    (norm_two_mul_digamma_sub_le_of_one_le_re (hre ha hk)).trans (by rw [hL]; linarith [hball ha])
+  -- The Gauss coefficients at `R` dominate those at every `a` in the ball.
+  set c : ℕ → ℝ := fun k ↦ (Polynomial.eval R (ascPochhammer ℝ k)) ^ 2 / ((k ! : ℝ) ^ 2) with hc
+  obtain ⟨s, hxs, hs1⟩ := exists_between hx
+  have hs0 : 0 < s := (norm_nonneg x).trans_lt hxs
+  have hcs : Summable fun k ↦ c k * s ^ k := by
+    have h := summable_norm_ordinaryHypergeometricCoefficient_smul_pow (𝔸 := ℝ) R R 1
+      (x := s) (by rwa [Real.norm_of_nonneg hs0.le])
+    refine h.congr fun k ↦ ?_
+    have hp := (ascPochhammer_pos k R (by rw [hR]; positivity)).le
+    rw [norm_smul, norm_pow, Real.norm_of_nonneg hs0.le, ordinaryHypergeometricCoefficient_eq_div,
+      ascPochhammer_eval_one, Real.norm_of_nonneg (div_nonneg (mul_nonneg hp hp) (by positivity))]
+    simp only [hc]
+    ring
+  set r : ℝ := ‖x‖ / s
+  have hr0 : 0 ≤ r := by positivity
+  have hr1 : r < 1 := (div_lt_one hs0).mpr hxs
+  obtain ⟨B, hB⟩ : ∃ B, ∀ k : ℕ, (4 * k + L) * r ^ k ≤ B := by
+    have h : Tendsto (fun k : ℕ ↦ (4 * k + L) * r ^ k) atTop (𝓝 0) := by
+      have h := ((tendsto_self_mul_const_pow_of_lt_one hr0 hr1).const_mul 4).add
+        ((tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1).const_mul L)
+      simpa only [mul_zero, add_zero, add_mul, mul_assoc] using h
+    obtain ⟨B, hB⟩ := h.bddAbove_range
+    exact ⟨B, fun k ↦ hB ⟨k, rfl⟩⟩
+  refine ⟨k₀, fun k ↦ B * (c k * s ^ k), hcs.mul_left B, fun a ha k hk ↦ ⟨hre ha hk, ?_⟩⟩
+  have hxk : ‖x‖ ^ k = r ^ k * s ^ k := by rw [← mul_pow, div_mul_cancel₀ _ hs0.ne']
+  have hcoef : ‖(Polynomial.eval a (ascPochhammer ℂ k)) ^ 2 / ((k ! : ℂ) ^ 2)‖ ≤ c k := by
+    rw [norm_div, norm_pow, norm_pow, Complex.norm_natCast]
+    simp only [hc]
+    gcongr
+    exact norm_ascPochhammer_eval_le_of_norm_le k (hball ha)
+  calc _ ≤ c k * (4 * k + L) * ‖x‖ ^ k := by
+        rw [norm_mul, norm_mul, norm_pow]
+        gcongr
+        exact hfac ha hk
+    _ = c k * s ^ k * ((4 * k + L) * r ^ k) := by rw [hxk]; ring
+    _ ≤ c k * s ^ k * B := by gcongr; exact hB k
+    _ = B * (c k * s ^ k) := by ring
+
+/-- Away from the poles of `Γ(a)`, the power-series part of the zero-balanced series is analytic in
+the parameter `a`, at each point of the unit disc. -/
+private theorem analyticAt_tsum_digammaTerm {a₀ : ℂ} (ha₀ : ∀ m : ℕ, a₀ ≠ -m) {x : ℂ}
+    (hx : ‖x‖ < 1) :
+    AnalyticAt ℂ (fun a ↦ ∑' k : ℕ, (Polynomial.eval a (ascPochhammer ℂ k)) ^ 2 / ((k ! : ℂ) ^ 2) *
+      (2 * (digamma (k + 1) - digamma (k + a))) * x ^ k) a₀ := by
+  set f : ℕ → ℂ → ℂ := fun k a ↦ (Polynomial.eval a (ascPochhammer ℂ k)) ^ 2 / ((k ! : ℂ) ^ 2) *
+      (2 * (digamma (k + 1) - digamma (k + a))) * x ^ k with hf
+  obtain ⟨k₀, g, hg, hbound⟩ := exists_summable_bound_digammaTerm a₀ hx
+  have hgk := (summable_nat_add_iff k₀).2 hg
+  -- The tail is differentiable on the ball, and the head is a finite sum of analytic terms.
+  have htail : DifferentiableOn ℂ (fun a ↦ ∑' j : ℕ, f (j + k₀) a) (ball a₀ 1) := by
+    refine differentiableOn_tsum_of_summable_norm hgk (fun j a ha ↦ ?_) isOpen_ball
+      fun j a ha ↦ (hbound a ha _ (Nat.le_add_left _ _)).2
+    have hψ : DifferentiableAt ℂ (fun a : ℂ ↦ digamma (((j + k₀ : ℕ) : ℂ) + a)) a :=
+      ((analyticAt_digamma (ne_neg_natCast_of_re_pos
+        (zero_lt_one.trans_le (hbound a ha _ (Nat.le_add_left _ _)).1))).differentiableAt).comp a
+        (differentiableAt_const _ |>.add differentiableAt_id)
+    simp only [hf]
+    exact (((Polynomial.differentiable _ a).pow 2).div_const _ |>.mul
+      ((differentiableAt_const _).sub hψ |>.const_mul 2) |>.mul_const _).differentiableWithinAt
+  have hhead : AnalyticAt ℂ (fun a ↦ ∑ k ∈ Finset.range k₀, f k a) a₀ := by
+    have h := Finset.analyticAt_sum (𝕜 := ℂ) (c := a₀) (Finset.range k₀) (f := f) fun k _ ↦ by
+      have hψ : AnalyticAt ℂ (fun a : ℂ ↦ digamma ((k : ℂ) + a)) a₀ :=
+        (analyticAt_digamma fun m h ↦ ha₀ (m + k) (by push_cast; linear_combination h)).comp
+          (analyticAt_const.add analyticAt_id)
+      simp only [hf]
+      exact ((((Polynomial.differentiable _).analyticAt a₀).pow 2).div_const |>.mul
+        (analyticAt_const.mul (analyticAt_const.sub hψ))).mul analyticAt_const
+    exact h.congr (Eventually.of_forall fun a ↦ by simp only [Finset.sum_apply])
+  have hsum : (fun a ↦ ∑ k ∈ Finset.range k₀, f k a + ∑' j : ℕ, f (j + k₀) a) =ᶠ[𝓝 a₀]
+      fun a ↦ ∑' k : ℕ, f k a := by
+    filter_upwards [ball_mem_nhds a₀ one_pos] with a ha
+    exact (Summable.of_norm_bounded hgk
+      fun j ↦ (hbound a ha _ (Nat.le_add_left _ _)).2).sum_add_tsum_nat_add'
+  exact (hhead.fun_add (htail.analyticAt (ball_mem_nhds a₀ one_pos))).congr hsum
+
+/-- At each point of the unit disc, the zero-balanced series is analytic in the parameter `a` on
+the set where `2a` is not a nonpositive integer. -/
+theorem analyticOnNhd_zeroBalancedSeries_left {x : ℂ} (hx : ‖x‖ < 1) :
+    AnalyticOnNhd ℂ (fun a ↦ zeroBalancedSeries a x) {a | ∀ n : ℕ, 2 * a ≠ -n} := by
+  intro a₀ ha₀
+  have ha₀' : ∀ m : ℕ, a₀ ≠ -m := fun m h ↦ ha₀ (2 * m) (by rw [h]; push_cast; ring)
+  have hF : AnalyticAt ℂ (fun a ↦ ordinaryHypergeometric a a 1 x) a₀ := by
+    have h1 : ∀ k : ℕ, (1 : ℂ) ≠ -k := fun k h ↦ by
+      have := congrArg re h; simp at this; linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
+    have h := (analyticAt_uncurry_regularizedGaussHGFun (p := (a₀, a₀, 1, x)) hx).comp
+      (f := fun a : ℂ ↦ (a, a, (1 : ℂ), x)) (by fun_prop)
+    refine h.congr (Eventually.of_forall fun a ↦ ?_)
+    simp [← ordinaryHypergeometric_div_Gamma_eq h1]
+  have hK : AnalyticAt ℂ (fun a : ℂ ↦ Gamma (2 * a) / Gamma a ^ 2) a₀ :=
+    ((analyticAt_Gamma ha₀).comp (analyticAt_const.mul analyticAt_id)).div
+      ((analyticAt_Gamma ha₀').pow 2) (pow_ne_zero _ (Gamma_ne_zero ha₀'))
+  refine (hK.fun_mul (((analyticAt_const (v := -Complex.log x)).fun_mul hF).fun_add
+    (analyticAt_tsum_digammaTerm ha₀' hx))).congr (Eventually.of_forall fun a ↦ ?_)
+  exact (zeroBalancedSeries_eq_neg_log_mul_add_tsum a hx).symm
 
 /-! ### Uniform bounds on the terms of index `k ≥ 1` -/
 
