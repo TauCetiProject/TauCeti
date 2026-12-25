@@ -162,7 +162,7 @@ theorem integrableOn_mvfderiv_inv_comp_flow (hΛ : IsFlowHyperbolicSet I g Λ)
 omit [BoundarylessManifold I M] in
 /-- The integrals `h(x) ∫₀^∞ d(1/h ∘ g^t)(v) dt` are bounded by a multiple of `|v|`, uniformly over
 the stable vectors of the hyperbolic set. -/
-theorem exists_abs_mul_integral_mvfderiv_inv_comp_flow_le (hΛ : IsFlowHyperbolicSet I g Λ)
+private theorem exists_abs_mul_integral_mvfderiv_inv_comp_flow_le (hΛ : IsFlowHyperbolicSet I g Λ)
     (hh : ContMDiff I 𝓘(ℝ) 1 h) (h0 : ∀ x, h x ≠ 0) :
     ∃ B, 0 ≤ B ∧ ∀ (x : M), ∀ v ∈ S.stable x,
       |h x * ∫ t in Ioi (0 : ℝ), mvfderiv I (fun y ↦ (h (g t y))⁻¹) x v| ≤ B * ‖v‖ := by
