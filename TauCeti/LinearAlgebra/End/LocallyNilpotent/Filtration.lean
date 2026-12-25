@@ -23,8 +23,10 @@ More sharply, repeated steps `F j = F (j + 1)` do not increase the nilpotence ex
 start index `d ≤ N`, `F d ≤ wordKer f #{j ∈ Finset.Ico d N | F j ≠ F (j + 1)}`
 (`Module.End.le_wordKer_of_filtration_card_ne`). When `F 0 = ⊤`, this yields `wordKer f h = ⊤`
 where `h = #{k ∈ Finset.range N | F k ≠ F (k + 1)}`, the algebraic engine behind the
-Deligne–Katz nilpotence bound for the Gauss–Manin connection (Katz, Corollary 7.5), where `h(m)`
-is the number of nonzero Hodge cohomology pieces.
+Deligne–Katz nilpotence bound for the Gauss–Manin connection (Katz, Corollary 7.5), applied to
+the conjugate filtration on `ℋ^m_dR(X/S)` and the `p`-curvature operators `ψ_p(D)` (whose graded
+pieces are `R^a π^{(p)}_* Ω^{m - a}` by Cartier, so nonzero pieces correspond to strict jumps
+`F k ≠ F (k + 1)`).
 
 ## Main results
 
@@ -89,7 +91,7 @@ theorem le_wordKer_of_filtration {f : ι → Module.End R M} {F : ℕ → Submod
   rw [Nat.card_Ico]
   omega
 
-/-- **Deligne–Katz jump-count bound.** If `F 0 = ⊤`, `F N = ⊥`, and every `f i` shifts `F k` into
+/-- **Jump-count nilpotence bound.** If `F 0 = ⊤`, `F N = ⊥`, and every `f i` shifts `F k` into
 `F (k + 1)`, then `wordKer f h = ⊤` where `h = #{k ∈ Finset.range N | F k ≠ F (k + 1)}`. -/
 theorem wordKer_eq_top_of_filtration_card_ne {f : ι → Module.End R M} {F : ℕ → Submodule R M}
     {N : ℕ} [DecidablePred fun k ↦ F k ≠ F (k + 1)]
