@@ -144,14 +144,6 @@ end Recurrence
 
 variable {A : Matrix ι ι 𝕜}
 
-/-- A vector orthogonal to `K` and to `p` is orthogonal to `K ⊔ span {p}`. -/
-private theorem star_dotProduct_eq_zero_of_mem_sup_span {K : Submodule 𝕜 (ι → 𝕜)}
-    {p w v : ι → 𝕜} (hK : ∀ u ∈ K, star u ⬝ᵥ w = 0) (hp : star p ⬝ᵥ w = 0)
-    (hv : v ∈ K ⊔ 𝕜 ∙ p) : star v ⬝ᵥ w = 0 := by
-  rw [← span_eq K, ← span_union] at hv
-  exact star_dotProduct_eq_zero_of_mem_span
-    (Set.forall_mem_union.2 ⟨hK, Set.forall_mem_singleton.2 hp⟩) hv
-
 /-- If `p* r = r* r`, the step size `γ` at `(x, r, p)` satisfies `γ (p* A p) = r* r`, also when
 `p = 0`. -/
 private theorem hsStepSize_mul_eq (hA : A.PosDef) {s : (ι → 𝕜) × (ι → 𝕜) × (ι → 𝕜)}
@@ -203,7 +195,8 @@ private theorem star_dotProduct_residual_hsStep_eq_zero (hA : A.PosDef) (hs : Is
     {v : ι → 𝕜} (hv : v ∈ krylov A (b - A *ᵥ x₀) (k + 1)) :
     star v ⬝ᵥ (hsStep A s).2.1 = 0 := by
   rw [hs.krylov_succ_eq] at hv
-  refine star_dotProduct_eq_zero_of_mem_sup_span (fun u hu ↦ ?_) ?_ hv
+  refine star_dotProduct_eq_zero_of_mem_sup_span (fun u hu ↦ ?_)
+    (Set.forall_mem_singleton.2 ?_) hv
   · rw [residual_hsStep, dotProduct_sub, dotProduct_smul, hs.star_dotProduct_mulVec_eq_zero u hu,
       hs.residual_eq, hs.isCGIterate.star_dotProduct_residual_eq_zero hA hu, smul_zero, sub_zero]
   · rw [residual_hsStep, dotProduct_sub, dotProduct_smul, smul_eq_mul,
@@ -281,7 +274,7 @@ private theorem succ (hA : A.PosDef) (hs : IsHSState A b x₀ k s) :
     exact hs.star_dotProduct_residual_hsStep_eq_zero hA hv
   · rw [hs.krylov_succ_eq] at hv
     refine star_dotProduct_eq_zero_of_mem_sup_span (fun u hu ↦ ?_)
-      (hs.star_direction_dotProduct_mulVec_direction_hsStep hA) hv
+      (Set.forall_mem_singleton.2 (hs.star_direction_dotProduct_mulVec_direction_hsStep hA)) hv
     -- `u* A r' = (A u)* r' = 0`, as `A u` lies in `K_(k+1)`
     have h : star u ⬝ᵥ (A *ᵥ (hsStep A s).2.1) = 0 := by
       have h := hs.star_dotProduct_residual_hsStep_eq_zero hA (mulVec_mem_krylov_succ hu)

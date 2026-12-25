@@ -119,7 +119,8 @@ end IsCGIterate
 
 /-- For positive definite `A`, the `k`-th step size of the Hestenes–Stiefel recurrence is a positive
 real number if and only if `k` is less than the number of atoms of the scalar spectral measure of
-`A` at the initial residual `b − A x₀`. From there on it is zero. -/
+`A` at the initial residual `b − A x₀`. Together with `Matrix.PosSemidef.hsStepSize_nonneg`, it is
+zero from there on. -/
 theorem hsStepSize_hsIterate_pos_iff_lt_ncard_support {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι]
     [RCLike 𝕜] {A : Matrix ι ι 𝕜} (hA : A.PosDef) {b x₀ : ι → 𝕜} {k : ℕ} :
     0 < hsStepSize A (hsIterate A b x₀ k) ↔

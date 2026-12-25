@@ -96,7 +96,8 @@ theorem energyNorm_sq_sub_sq_zero :
   rw [h]
   norm_num [dotProduct, Fin.sum_univ_two]
 
-/-- The second step lowers the squared energy norm of the error by `γ₁ r₁* r₁ = 1/6`, to zero. -/
+/-- The squared energy norm of the error of the first iterate is `1/6`. This equals the drop
+`γ₁ r₁* r₁` of the second step, which reaches the solution. -/
 theorem energyNorm_sq_one :
     energyNorm (diagonal ![(1 : ℝ), 2]) (![2 / 3, 2 / 3] - ![1, 1 / 2]) ^ 2 = 1 / 6 := by
   have h := energyNorm_fst_hsIterate_sq_sub_sq ConjugateGradient.posDef_diagonal ![1, 1] 0 1
