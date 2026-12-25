@@ -36,7 +36,9 @@ A continuous linear map applied after a Hölder function is Hölder, the constan
 the operator norm (`ContinuousLinearMap.holderWith_comp`). Evaluating a Hölder family of
 continuous linear maps at a fixed vector `v` multiplies the Hölder constant by `‖v‖`
 (`HolderOnWith.clm_apply_const`), so a vector of norm at most one keeps it
-(`HolderOnWith.clm_apply_of_norm_le_one`). Flipping the arguments of a Hölder family of
+(`HolderOnWith.clm_apply_of_norm_le_one`). Conversely, a family of continuous linear maps whose
+values at each vector `v` satisfy a Hölder bound proportional to `‖v‖` is Hölder in the operator
+norm (`HolderOnWith.of_dist_clm_apply_le`). Flipping the arguments of a Hölder family of
 bilinear maps keeps the Hölder constant (`HolderOnWith.clm_flip`).
 
 Composing a family of bilinear maps with two families of linear maps, `(f x).bilinearComp (g x)
@@ -385,6 +387,19 @@ theorem clm_apply_const [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {C α : 
     {f : X → F →L[𝕜] G} {s : Set X} (hf : HolderOnWith C α f s) (v : F) :
     HolderOnWith (C * ‖v‖₊) α (fun x ↦ f x v) s :=
   ((ContinuousLinearMap.lipschitzWith_apply v).comp_holderOnWith hf).mono_const (mul_comm _ _).le
+
+/-- A family of continuous linear maps with `dist (f x v) (f y v) ≤ C ‖v‖ dist x y ^ α` for all
+`x, y ∈ s` and all vectors `v` is Hölder on `s` in the operator norm, with constant `C`. This is
+the converse of `HolderOnWith.clm_apply_const`. -/
+theorem of_dist_clm_apply_le {Z : Type*} [PseudoMetricSpace Z] [SeminormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {C α : ℝ≥0} {f : Z → F →L[𝕜] G} {s : Set Z}
+    (h : ∀ x ∈ s, ∀ y ∈ s, ∀ v, dist (f x v) (f y v) ≤ C * ‖v‖ * dist x y ^ (α : ℝ)) :
+    HolderOnWith C α f s :=
+  HolderOnWith.of_dist_le fun x hx y hy ↦ by
+    rw [dist_eq_norm]
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+    rw [sub_apply, ← dist_eq_norm, mul_right_comm]
+    exact h x hx y hy v
 
 /-- Evaluating a family of continuous linear maps, Hölder on `s`, at a vector of norm at most `1`
 keeps the Hölder constant. -/
