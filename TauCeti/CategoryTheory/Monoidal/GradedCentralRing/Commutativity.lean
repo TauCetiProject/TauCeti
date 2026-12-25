@@ -257,7 +257,8 @@ variable [BraidedCategory C] (φ : Discrete M ⥤ C) [φ.Monoidal]
   [∀ m : M, IsInvertible (φ.obj ⟨m⟩)]
 
 omit [Preadditive C] in
-/-- Exchanging the factors of a product of homogeneous elements multiplies it by the sign. -/
+/-- For `f` of degree `m` and `g` of degree `n`, the product `f * g` is `braidingSign φ m n` times
+`g * f`. -/
 theorem homMul_eq_braidingSign_comp {m n k : M} (h : m + n = k) (h' : n + m = k)
     (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) (g : 𝟙_ C ⟶ φ.obj ⟨n⟩) :
     homMul φ h f g = (braidingSign φ m n : End (𝟙_ C)).asHom ≫ homMul φ h' g f := by
@@ -268,7 +269,8 @@ theorem homMul_eq_braidingSign_comp {m n k : M} (h : m + n = k) (h' : n + m = k)
     BraidedCategory.braiding_naturality_assoc, hβ]
   simp
 
-/-- Homogeneous elements commute up to the sign function. -/
+/-- Homogeneous elements commute up to the sign function: for `f` of degree `m` and `g` of degree
+`n`, the product `f * g` is `braidingSign φ m n` times `g * f`. -/
 theorem of_mul_of_eq_sign_mul [DecidableEq M] {m n : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩)
     (g : 𝟙_ C ⟶ φ.obj ⟨n⟩) :
     of φ m f * of φ n g = scalarRingHom φ (braidingSign φ m n) * (of φ n g * of φ m f) := by
