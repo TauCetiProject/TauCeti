@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Eisenstein.RamificationPolygon.Rams
 public import TauCeti.NumberTheory.LocalField.Herbrand.Embeddings
 public import TauCeti.NumberTheory.LocalField.Herbrand.Subextension
-import TauCeti.Data.Multiset.CountLE
+import TauCeti.Data.Multiset.Count.LE
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.NumberTheory.LocalField.Eisenstein.TotallyRamified
 import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing

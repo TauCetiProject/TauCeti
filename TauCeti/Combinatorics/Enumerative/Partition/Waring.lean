@@ -11,7 +11,8 @@ import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.Enumerative.Partition.Basic
-import TauCeti.Data.Multiset.CountFactorial
+import TauCeti.Algebra.Order.BigOperators.Sum.NatSub
+import TauCeti.Data.Multiset.Count.Factorial
 
 /-!
 # Waring coefficients of partitions
@@ -26,6 +27,8 @@ The formula is a statement about sequences: if `Q₁, Q₂, …` satisfy the rec
 partitions `μ` of `k`, with `a_μ` the product of the `aᵢ` over the parts of `μ`. Equivalently, if
 `n bₙ = ∑_{0 ≤ i < n} bᵢ P_{n - i}` with `b₀ = 1`, which says that `P(t) = ∑_{n ≥ 1} Pₙ tⁿ` is
 `t B′(t)/B(t)` for `B(t) = ∑ₙ bₙ tⁿ`, then `Pₖ = ∑_μ (-1)^(ℓ(μ) + 1) waringCoeff μ · b_μ`.
+Macdonald's generating series of the power sums is `P_M(t) = ∑_{n ≥ 1} pₙ tⁿ⁻¹`, so that the
+series `P(t)` here is `t P_M(t)` and its equation reads `P_M(t) = B′(t)/B(t)`.
 
 ## Main definitions
 
@@ -35,17 +38,21 @@ partitions `μ` of `k`, with `a_μ` the product of the `aᵢ` over the parts of 
 
 * `Nat.Partition.prod_factorial_count_dvd`: `∏ᵢ mᵢ!` divides `k (ℓ - 1)!`.
 * `Nat.Partition.waringCoeff_mul_prod_factorial_count`: `waringCoeff μ * ∏ᵢ mᵢ! = k (ℓ - 1)!`.
-* `Nat.Partition.waringCoeff_indiscrete`: the partition with one part `k` has coefficient `k`.
-* `Nat.Partition.eq_sum_waringCoeff_smul_prod_map`: the solution of the recursion
+* `Nat.Partition.waringCoeff_zero`, `Nat.Partition.waringCoeff_one`: every partition of `0` has
+  coefficient `0`, and every partition of `1` has coefficient `1`.
+* `TauCeti.Nat.Partition.waringCoeff_indiscrete`: the partition with one part `k` has
+  coefficient `k`.
+* `TauCeti.eq_sum_waringCoeff_smul_prod_map`: the solution of the recursion
   `Qₙ = n aₙ + ∑_{1 ≤ i < n} aᵢ Q_{n - i}` in a commutative semiring.
-* `Nat.Partition.eq_sum_neg_one_pow_mul_waringCoeff_smul_prod_map`: the solution of
+* `TauCeti.eq_sum_neg_one_pow_mul_waringCoeff_smul_prod_map`: the solution of
   `n bₙ = ∑_{0 ≤ i < n} bᵢ P_{n - i}` with `b₀ = 1` in a commutative ring.
 
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
-  Section 2, (2.10) and (2.10′), p. 23: `P(t) = H′(t)/H(t)` and `P(-t) = E′(t)/E(t)`, from which
-  Waring's formula follows by expanding the logarithms.
+  Section 2, (2.10) and (2.10′), p. 23: `P_M(t) = H′(t)/H(t)` and `P_M(-t) = E′(t)/E(t)` for
+  Macdonald's `P_M(t) = ∑_{n ≥ 1} pₙ tⁿ⁻¹`, from which Waring's formula follows by expanding the
+  logarithms.
 * B. Braams, `lean-POLY`, <https://github.com/bjbraams/lean-POLY>, file
   `POLY/Symmetric/PowerSum.lean`: the integrality and the recursion of the Waring coefficients,
   stated there for exponent vectors.
@@ -81,13 +88,15 @@ theorem waringCoeff_mul_prod_factorial_count (μ : k.Partition) :
     waringCoeff μ * ∏ i ∈ μ.parts.toFinset, (μ.parts.count i)! = k * (μ.parts.card - 1)! :=
   Nat.div_mul_cancel μ.prod_factorial_count_dvd
 
-/-- The partition of `k` with the single part `k` has Waring coefficient `k`; for `k = 0` it is the
-empty partition, with coefficient `0`. -/
+/-- Every partition of `0` has Waring coefficient `0`. -/
 @[simp]
-theorem waringCoeff_indiscrete (k : ℕ) : waringCoeff (indiscrete k) = k := by
-  rcases eq_or_ne k 0 with rfl | hk
-  · simp [waringCoeff_def]
-  · simp [waringCoeff_def, indiscrete_parts hk]
+theorem waringCoeff_zero (μ : Nat.Partition 0) : μ.waringCoeff = 0 := by
+  simp [waringCoeff_def]
+
+/-- Every partition of `1` has Waring coefficient `1`. -/
+@[simp]
+theorem waringCoeff_one (μ : Nat.Partition 1) : μ.waringCoeff = 1 := by
+  simp [waringCoeff_def]
 
 /-- The recursion of the Waring coefficients: removing one part `i` from `μ`,
 `waringCoeff μ = ∑ᵢ waringCoeff (μ - i)`, the sum over the distinct parts, except that the
@@ -100,47 +109,61 @@ private theorem waringCoeff_eq_sum_erase (μ : k.Partition) :
   · -- At most one part: `μ` is the partition with the single part `k`.
     obtain rfl := (card_parts_le_one_iff μ).1 h1
     rcases eq_or_ne k 0 with rfl | hk
-    · simp [waringCoeff_def]
-    · simp [indiscrete_parts hk]
-  -- At least two parts: every part `i` is smaller than `k`, and `μ - i` is a partition of `k - i`
-  -- with `ℓ - 1` parts.
-  set s := μ.parts
-  have hks : s.sum = k := μ.parts_sum
-  have hsum (i : ℕ) (hi : i ∈ s) : (s.erase i).sum = k - i := by
-    have := Multiset.sum_erase hi
-    rw [hks] at this
-    omega
-  have hcard (i : ℕ) (hi : i ∈ s) : (s.erase i).card - 1 = s.card - 2 := by
+    · simp
+    · simp [waringCoeff_def, indiscrete_parts hk]
+  -- At least two parts. Removing a part `i` gives the partition
+  -- `partitionWithPartEquiv … ⟨μ, hi⟩` of `k - i` with parts `μ.parts.erase i`, `ℓ - 1` of them,
+  -- so `i < k`.
+  have hcard (i : ℕ) (hi : i ∈ μ.parts) : (μ.parts.erase i).card - 1 = μ.parts.card - 2 := by
     rw [Multiset.card_erase_of_mem hi, Nat.pred_eq_sub_one]
     omega
-  have hne (i : ℕ) (hi : i ∈ s) : i ≠ k := by
-    rintro rfl
-    obtain ⟨j, hj⟩ := Multiset.card_pos_iff_exists_mem.1 (by
-      rw [Multiset.card_erase_of_mem hi, Nat.pred_eq_sub_one]; omega : 0 < (s.erase i).card)
-    have := hsum i hi
-    have := Multiset.le_sum_of_mem hj
-    have := μ.parts_pos (Multiset.mem_of_mem_erase hj)
+  have hne (i : ℕ) (hi : i ∈ μ.parts) : i ≠ k := by
+    have h := (partitionWithPartEquiv (μ.parts_pos hi) (μ.le_of_mem_parts hi) ⟨μ, hi⟩).card_parts_le
+    rw [partitionWithPartEquiv_apply_parts, Multiset.card_erase_of_mem hi,
+      Nat.pred_eq_sub_one] at h
     omega
-  have hterm (i : ℕ) (hi : i ∈ s) :
-      ((k - i) * ((s.erase i).card - 1)! / ∏ j ∈ (s.erase i).toFinset, ((s.erase i).count j)!) *
-        ∏ j ∈ s.toFinset, (s.count j)! = s.count i * ((k - i) * (s.card - 2)!) := by
-    have hdvd := (s.erase i).prod_factorial_count_dvd_sum_mul_factorial
-    rw [hsum i hi, hcard i hi] at hdvd
-    rw [Multiset.prod_factorial_count_eq_count_mul_erase hi, hcard i hi, mul_left_comm,
-      Nat.div_mul_cancel hdvd]
-  refine Nat.eq_of_mul_eq_mul_right
-    (Finset.prod_pos fun j _ ↦ factorial_pos (s.count j) : 0 < ∏ j ∈ s.toFinset, (s.count j)!) ?_
+  have hterm (i : ℕ) (hi : i ∈ μ.parts) :
+      ((k - i) * ((μ.parts.erase i).card - 1)! /
+          ∏ j ∈ (μ.parts.erase i).toFinset, ((μ.parts.erase i).count j)!) *
+        ∏ j ∈ μ.parts.toFinset, (μ.parts.count j)! =
+          μ.parts.count i * ((k - i) * (μ.parts.card - 2)!) := by
+    have h := (partitionWithPartEquiv (μ.parts_pos hi) (μ.le_of_mem_parts hi)
+      ⟨μ, hi⟩).waringCoeff_mul_prod_factorial_count
+    rw [waringCoeff_def, partitionWithPartEquiv_apply_parts] at h
+    rw [μ.parts.prod_factorial_count_eq_count_mul_erase hi, mul_left_comm, h, hcard i hi]
+  refine Nat.eq_of_mul_eq_mul_right (prod_factorial_pos μ.parts.toFinset μ.parts.count) ?_
   rw [waringCoeff_mul_prod_factorial_count, Finset.sum_mul]
   rw [Finset.sum_congr rfl fun i hi ↦ by
     rw [ite_eq_right (hne i (Multiset.mem_toFinset.1 hi)), hterm i (Multiset.mem_toFinset.1 hi)]]
-  have hfac : (s.card - 1)! = (s.card - 1) * (s.card - 2)! := by
-    rw [← Nat.mul_factorial_pred (by omega : s.card - 1 ≠ 0), Nat.sub_sub]
+  have hfac : (μ.parts.card - 1)! = (μ.parts.card - 1) * (μ.parts.card - 2)! := by
+    rw [← Nat.mul_factorial_pred (by omega : μ.parts.card - 1 ≠ 0), Nat.sub_sub]
   symm
-  calc ∑ i ∈ s.toFinset, s.count i * ((k - i) * (s.card - 2)!)
-      = (s.map (s.sum - ·)).sum * (s.card - 2)! := by
-        rw [Finset.sum_multiset_map_count, Finset.sum_mul, hks]
+  calc ∑ i ∈ μ.parts.toFinset, μ.parts.count i * ((k - i) * (μ.parts.card - 2)!)
+      = (μ.parts.map (μ.parts.sum - ·)).sum * (μ.parts.card - 2)! := by
+        rw [Finset.sum_multiset_map_count, Finset.sum_mul, μ.parts_sum]
         exact Finset.sum_congr rfl fun i _ ↦ by rw [smul_eq_mul, mul_assoc]
-    _ = k * (s.card - 1)! := by rw [Multiset.sum_map_sum_sub, hks, hfac]; ring
+    _ = k * (μ.parts.card - 1)! := by rw [Multiset.sum_map_sum_sub, μ.parts_sum, hfac]; ring
+
+end Nat.Partition
+
+namespace TauCeti
+
+namespace Nat.Partition
+
+/-- The partition of `k` with the single part `k` has Waring coefficient `k`; for `k = 0` it is the
+empty partition, with coefficient `0`. -/
+@[simp]
+theorem waringCoeff_indiscrete (k : ℕ) : (_root_.Nat.Partition.indiscrete k).waringCoeff = k := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp
+  · simp [_root_.Nat.Partition.waringCoeff_def, _root_.Nat.Partition.indiscrete_parts hk]
+
+end Nat.Partition
+
+open _root_.Nat.Partition
+open scoped _root_.Nat
+
+variable {k : ℕ}
 
 /-- **The solution of Waring's recursion**: in a commutative semiring, if
 `Qₙ = n aₙ + ∑_{1 ≤ i < n} aᵢ Q_{n - i}` for every `n ≥ 1`, then for `k ≥ 1`,
@@ -206,12 +229,15 @@ theorem eq_sum_neg_one_pow_mul_waringCoeff_smul_prod_map {A : Type*} [CommRing A
     simp only [zsmul_eq_mul, nsmul_eq_mul, Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one,
       Int.cast_natCast]
     ring
-  have hPn := hP n
-  rw [sum_filter, Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ if i < n then b i * P j else 0),
-    sum_range_succ, ite_eq_right (lt_irrefl n), add_zero, range_eq_Ico, sum_eq_sum_Ico_succ_bot hn,
-    zero_add, ite_eq_left hn, hb, one_mul, Nat.sub_zero,
-    sum_congr rfl fun i hi ↦ ite_eq_left (mem_Ico.1 hi).2] at hPn
+  -- The recursion for `b` and `P` as a sum over `range n`, with the constant term split off.
+  have hPn : n • b n = ∑ i ∈ range n, b i * P (n - i) := by
+    rw [hP n, sum_filter, Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun i j ↦ if i < n then b i * P j else 0), sum_range_succ, ite_eq_right (lt_irrefl n),
+      add_zero]
+    exact sum_congr rfl fun i hi ↦ ite_eq_left (mem_range.1 hi)
+  rw [sum_range_eq_add_Ico _ hn] at hPn
+  simp only [hb, one_mul, Nat.sub_zero] at hPn
   simp only [neg_mul_neg, smul_neg]
   linear_combination hPn
 
-end Nat.Partition
+end TauCeti

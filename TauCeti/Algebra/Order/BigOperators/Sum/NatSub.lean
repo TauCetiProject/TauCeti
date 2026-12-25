@@ -17,12 +17,15 @@ import Mathlib.Data.Fintype.BigOperators
 If `c ≤ d` pointwise and `c ≠ d` (that is, `c < d` in the pointwise order) for functions from a
 finite type to the natural numbers, then the differences `d i - c i`, computed in a linearly
 ordered additive group with one, sum to at least `1`. Subtracting a nonzero `c ≤ d` from `d`
-decreases the sum of the values.
+decreases the sum of the values. For a multiset of natural numbers, the complements
+`s.sum - x` of its elements sum to `(card s - 1) s.sum`.
 
 ## Main results
 
 * `TauCeti.one_le_sum_sub_of_lt`: `1 ≤ ∑ i, ((d i : R) - c i)` for `c < d`.
 * `TauCeti.sum_tsub_lt_sum`: `∑ i, (d - c) i < ∑ i, d i` for `c ≤ d` with `c ≠ 0`.
+* `Multiset.sum_map_sum_sub`: `∑_{x ∈ s} (s.sum - x) = (card s - 1) s.sum` for a multiset `s` of
+  natural numbers.
 -/
 
 public section
@@ -57,3 +60,13 @@ theorem sum_tsub_lt_sum {β : Type*} [Fintype β] {c d : β → ℕ} (h : c ≤ 
     ⟨i, mem_univ _, Nat.sub_lt_self (Nat.pos_of_ne_zero hi) (h i)⟩
 
 end TauCeti
+
+namespace Multiset
+
+/-- `∑_{x ∈ s} (s.sum - x) = (card s - 1) s.sum` for a multiset `s` of natural numbers. -/
+theorem sum_map_sum_sub (s : Multiset ℕ) :
+    (s.map (s.sum - ·)).sum = (s.card - 1) * s.sum := by
+  rw [sum_map_tsub s (f := fun _ ↦ s.sum) (g := fun x ↦ x) fun _ hx ↦ le_sum_of_mem hx]
+  simp [map_const', Nat.sub_one_mul]
+
+end Multiset

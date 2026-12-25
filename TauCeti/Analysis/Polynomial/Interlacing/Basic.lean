@@ -14,7 +14,7 @@ import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Algebra.Polynomial.Splits
-import TauCeti.Data.Multiset.CountLE
+import TauCeti.Data.Multiset.Count.LE
 import TauCeti.Topology.Algebra.Polynomial.Root.Isolated
 
 /-!

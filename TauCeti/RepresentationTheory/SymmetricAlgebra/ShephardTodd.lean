@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.SymmetricAlgebra.Flat
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.RegularLocalRing
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.LinearAlgebra.SymmetricAlgebra.KrullDimension
-import TauCeti.Data.Multiset.CountLE
+import TauCeti.Data.Multiset.Count.LE
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Regular
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Degrees
 import TauCeti.RepresentationTheory.SymmetricAlgebra.FiniteType
