@@ -104,7 +104,7 @@ theorem exists_smul_eq_forall_exists_smul_smul_add_eq (hg : g ∈ b.basedAut)
     ⟨s + (u • g • e - g • e), add_mem hs (hdisp _)⟩
   refine ⟨e + t, ?_⟩
   have ht' : (t : M) - u • g • (t : M) = s + (u • g • e - g • e) := (hT t).symm.trans congr($ht)
-  rw [smul_add, smul_add, ← sub_eq_zero, ← sub_eq_zero.mpr ht'.symm]
-  abel
+  rw [smul_add, smul_add]
+  linear_combination (norm := abel) -ht'
 
 end RootPairing.Base

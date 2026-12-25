@@ -262,6 +262,7 @@ theorem hodgeDiamond_mem_invariants (x : N) :
 /-- The rational Hodge invariant is fixed by the automorphism of `ℚ ⊗ N` attached to an element of
 `Γ`. This is `RootPairing.Base.hodgeDiamond_mem_invariants` for the action of the automorphism group
 of the extended dual root pairing. -/
+@[simp]
 theorem baseChangeHom_autFlip_smul_hodgeDiamond_eq_self [Module.Free ℤ M] [Module.Finite ℤ M]
     (γ : Γ) (x : N) :
     Equiv.baseChangeHom P.flip ℚ (Equiv.autFlip P (μ γ)) • b.hodgeDiamond μ x =

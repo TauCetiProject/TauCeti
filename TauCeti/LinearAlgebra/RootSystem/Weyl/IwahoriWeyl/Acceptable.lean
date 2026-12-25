@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.DualAction.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.Dominance.Majorant
 import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Cone
+import TauCeti.RepresentationTheory.BaseChange.Coinvariants
 
 /-!
 # The unique maximum of the acceptable Newton points
@@ -182,12 +183,8 @@ private theorem one_tmul_sub_mem_displacementSubgroup {x y : N}
   rw [← tmul_sub, ← hqz, tmul_add]
   refine add_mem (mem_displacementSubgroup_of_mem_rootSpan
     (mem_rootSpan_baseChange_iff.mpr ⟨q, hq, rfl⟩)) (mem_displacementSubgroup_of_mem_ker hφ ?_)
-  refine (Submodule.span_le (p := ((Coinvariants.ker
-    ((P.dualGaloisRepresentation μ).baseChange ℚ)).restrictScalars ℤ).comap
-      (TensorProduct.mk ℤ ℚ N 1))).mpr ?_ hz
-  rintro _ ⟨⟨γ, v⟩, rfl⟩
-  rw [SetLike.mem_coe, Submodule.mem_comap, Submodule.restrictScalars_mem, mk_apply]
-  exact Coinvariants.mem_ker_of_eq γ (1 ⊗ₜ v) _ (by simp [tmul_sub])
+  rw [coinvariantsKer_baseChange]
+  exact Submodule.tmul_mem_baseChange_of_mem 1 hz
 
 end Coinvariants
 

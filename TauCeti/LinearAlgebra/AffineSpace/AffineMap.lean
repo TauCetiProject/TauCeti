@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.Dual.Defs
+import Mathlib.Dynamics.BirkhoffSum.Average
 import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 import Mathlib.LinearAlgebra.AffineSpace.Combination
 import Mathlib.LinearAlgebra.Basis.VectorSpace
@@ -99,11 +100,12 @@ displacement: `f y = y + n⁻¹ • (f^[n] x - x)`, if `n` is invertible in the 
 theorem exists_apply_eq_add_inv_smul_iterate_sub {k V : Type*} [DivisionRing k] [AddCommGroup V]
     [Module k V] (f : V →ᵃ[k] V) {n : ℕ} (hn : (n : k) ≠ 0) (x : V) :
     ∃ y, f y = y + (n : k)⁻¹ • (f^[n] x - x) := by
-  refine ⟨∑ i ∈ Finset.range n, (n : k)⁻¹ • f^[i] x, ?_⟩
-  rw [f.map_sum_smul_of_sum_eq_one _ _ (by simp [hn]), ← sub_eq_iff_eq_add',
-    ← Finset.sum_sub_distrib]
-  simp_rw [← smul_sub, ← Function.iterate_succ_apply' f]
-  rw [← Finset.smul_sum, Finset.sum_range_sub (f^[·] x), Function.iterate_zero_apply]
+  have h : f (birkhoffAverage k f _root_.id n x) = birkhoffAverage k f _root_.id n (f x) := by
+    simp only [birkhoffAverage, birkhoffSum, Finset.smul_sum, id_eq]
+    rw [f.map_sum_smul_of_sum_eq_one _ _ (by simp [hn])]
+    simp_rw [← Function.iterate_succ_apply' f, Function.iterate_succ_apply]
+  refine ⟨birkhoffAverage k f _root_.id n x, ?_⟩
+  rw [h, ← sub_eq_iff_eq_add', birkhoffAverage_apply_sub_birkhoffAverage, id_eq, id_eq]
 
 /-- **An affine map with a periodic point has a fixed point**, if the period is invertible in the
 base field. -/
