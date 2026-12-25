@@ -81,29 +81,25 @@ variable (K) in
 matrix `diag(π, 1)` placed at `v`, with `1` at every other place, as a group homomorphism in `π`.
 For `π` a uniformizer, its double coset under a level whose local factor at `v` is `GL₂(𝒪_v)`
 indexes the Hecke operator `T_v`. -/
-def heckeElement (v : HeightOneSpectrum R) : (v.adicCompletion K)ˣ →* GL (Fin 2) 𝔸ᶠ[R, K] where
-  toFun π := ofAdicCompletionGL K v (GeneralLinearGroup.diagonal ![π, 1])
-  map_one' := by
-    rw [show ![(1 : (v.adicCompletion K)ˣ), 1] = 1 from
-      funext (Fin.forall_fin_two.2 ⟨rfl, rfl⟩), map_one, map_one]
-  map_mul' π π' := by
-    rw [← map_mul, ← map_mul]
-    congr 2
-    funext i
-    fin_cases i <;> simp
+def heckeElement (v : HeightOneSpectrum R) : (v.adicCompletion K)ˣ →* GL (Fin 2) 𝔸ᶠ[R, K] :=
+  (ofAdicCompletionGL K v).comp
+    (GeneralLinearGroup.diagonal.comp (MonoidHom.mulSingle (fun _ ↦ (v.adicCompletion K)ˣ) 0))
 
 variable (K) in
 /-- `h_v` is `diag(π, 1)` placed at `v`. -/
 theorem heckeElement_def (v : HeightOneSpectrum R) (π : (v.adicCompletion K)ˣ) :
-    heckeElement K v π = ofAdicCompletionGL K v (GeneralLinearGroup.diagonal ![π, 1]) :=
-  (rfl)
+    heckeElement K v π = ofAdicCompletionGL K v (GeneralLinearGroup.diagonal ![π, 1]) := by
+  simp only [heckeElement, MonoidHom.comp_apply, MonoidHom.mulSingle_apply]
+  congr 2
+  ext j
+  fin_cases j <;> simp
 
 /-- The component of `h_v` at `v` is `diag(π, 1)`. -/
 @[simp]
 theorem map_proj_heckeElement_self (v : HeightOneSpectrum R) (π : (v.adicCompletion K)ˣ) :
     GeneralLinearGroup.map (proj K v : 𝔸ᶠ[R, K] →+* v.adicCompletion K) (heckeElement K v π) =
-      GeneralLinearGroup.diagonal ![π, 1] :=
-  map_proj_ofAdicCompletionGL_self v _
+      GeneralLinearGroup.diagonal ![π, 1] := by
+  rw [heckeElement_def, map_proj_ofAdicCompletionGL_self]
 
 /-- The component of `h_v` at a place `u ≠ v` is `1`. -/
 @[simp]
@@ -192,6 +188,7 @@ theorem isCosetSystem_heckeElement (hv : n v = 0) (hϖ : Irreducible ϖ)
           GeneralLinearGroup.diagonal ![1, π]) := by
   have : (Ideal.span {ϖ}).IsMaximal := (IsDiscreteValuationRing.irreducible_iff_uniformizer ϖ).1 hϖ
     ▸ maximalIdeal.isMaximal _
+  rw [heckeElement_def]
   exact isCosetSystem_ofAdicCompletionGL
     (fun _ ↦ ofAdicCompletionGL_mem_mixedLevel_iff_of_eq_zero hv)
     (fun _ hk ↦ ofAdicCompletionGL_map_proj_mem_mixedLevel hk v) (isCosetSystem_diagGL hπ hα)
