@@ -80,16 +80,11 @@ the product law of independent steps `g₀, g₁, …` of law `μ`, the position
 `n` almost surely has positive mass under its law `μ^{*n}`. -/
 theorem ae_mconvolutionPower_prod_ne_zero (n : ℕ) :
     ∀ᵐ ω ∂(infinitePi fun _ : ℕ => μ),
-      μ.mconvolutionPower n {(List.ofFn fun i : Fin n => ω i).prod} ≠ 0 := by
-  -- The points of `μ^{*n}`-mass zero form a countable union of null singletons.
-  have hnull : μ.mconvolutionPower n {x | μ.mconvolutionPower n {x} = 0} = 0 := by
-    rw [← Set.biUnion_of_singleton {x | μ.mconvolutionPower n {x} = 0},
-      measure_biUnion_null_iff (Set.to_countable _)]
-    exact fun _ hx => hx
-  have hlaw := (hasLaw_prod_ofFn_infinitePi_mconvolutionPower μ n).measure_eq
-    (p := fun x => μ.mconvolutionPower n {x} = 0) (Set.to_countable _).measurableSet
-  rw [ae_iff]
-  simpa only [ne_eq, not_not, hlaw] using hnull
+      μ.mconvolutionPower n {(List.ofFn fun i : Fin n => ω i).prod} ≠ 0 :=
+  -- Almost every point of a countable space has positive mass.
+  ((hasLaw_prod_ofFn_infinitePi_mconvolutionPower μ n).ae_iff
+    (p := fun x => μ.mconvolutionPower n {x} ≠ 0) (measurable_of_countable _)).2
+      (ae_iff_of_countable.2 fun _ => id)
 
 /-- **The information of the walk's position has expectation `H(μ^{*n})`.** On a countable
 discrete monoid, under the product law of independent steps `g₀, g₁, …` of law `μ`, the
@@ -105,16 +100,6 @@ theorem lintegral_atomInformation_mconvolutionPower_prod (n : ℕ) :
   simpa only [Set.preimage_id_eq, id_eq] using
     lintegral_atomInformation_eq_countablePartitionEntropy (μ := μ.mconvolutionPower n)
       measurable_id
-
-omit [MeasurableSpace M] [MeasurableSingletonClass M] [Countable M] in
-/-- The position of the walk at time `m + n` is its position at time `m` times the product of
-the next `n` steps, which is the position at time `n` of the shifted step sequence. -/
-private theorem prod_ofFn_add (ω : ℕ → M) (m n : ℕ) :
-    (List.ofFn fun i : Fin (m + n) => ω i).prod =
-      (List.ofFn fun i : Fin m => ω i).prod *
-        (List.ofFn fun i : Fin n => (shift M)^[m] ω i).prod := by
-  simp only [List.ofFn_add, List.prod_append, shift_iterate_apply, Fin.val_castLE,
-    Fin.val_natAdd, add_comm _ m]
 
 omit [IsProbabilityMeasure μ] in
 /-- The information of the walk's position at time `n` is a measurable function of the steps. -/
@@ -137,7 +122,7 @@ theorem isSubadditiveProcess_neg_log_mconvolutionPower_prod :
   filter_upwards [ae_mconvolutionPower_prod_ne_zero μ m,
     (hmp.iterate m).quasiMeasurePreserving.ae (ae_mconvolutionPower_prod_ne_zero μ n)]
     with ω hm hn
-  rw [prod_ofFn_add]
+  rw [prod_ofFn_add_eq_mul_prod_shift_iterate]
   set x := (List.ofFn fun i : Fin m => ω i).prod
   set y := (List.ofFn fun i : Fin n => (shift M)^[m] ω i).prod
   -- Supermultiplicativity of the masses, `pₘ(x) pₙ(y) ≤ p_{m+n}(xy)`, with both factors positive.
@@ -171,10 +156,9 @@ theorem integrable_neg_log_mconvolutionPower_prod_iff (n : ℕ) :
         -Real.log ((μ.mconvolutionPower n).real {(List.ofFn fun i : Fin n => ω i).prod}))
         (infinitePi fun _ : ℕ => μ) ↔
       countablePartitionEntropy (μ.mconvolutionPower n) id ≠ ∞ := by
-  rw [Integrable, hasFiniteIntegral_iff_ofReal
-      (.of_forall fun _ => neg_nonneg.2 (Real.log_nonpos measureReal_nonneg measureReal_le_one)),
-    lintegral_ofReal_neg_log_mconvolutionPower_prod, lt_top_iff_ne_top]
-  exact and_iff_right (measurable_neg_log_mconvolutionPower_prod μ n).aestronglyMeasurable
+  rw [← lintegral_ofReal_neg_log_mconvolutionPower_prod, lintegral_ofReal_ne_top_iff_integrable
+    (measurable_neg_log_mconvolutionPower_prod μ n).aestronglyMeasurable
+    (.of_forall fun _ => neg_nonneg.2 (Real.log_nonpos measureReal_nonneg measureReal_le_one))]
 
 /-- If `μ` has finite entropy, the information of the walk's position at time `n` is integrable. -/
 theorem integrable_neg_log_mconvolutionPower_prod (hH : countablePartitionEntropy μ id ≠ ∞)
