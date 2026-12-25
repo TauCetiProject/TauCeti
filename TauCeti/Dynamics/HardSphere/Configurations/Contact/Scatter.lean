@@ -246,6 +246,36 @@ theorem contactScatter_of_contactPairs_eq_empty {ε : ℝ}
   rw [contactVelocity_def, matchingVelocityScatter_apply_of_fixed _ _ _
     (contactPartner_of_contactPairs_eq_empty h i)]
 
+/-- If the normals of all contacts are zero, the contact scattering is the identity. -/
+private theorem contactScatter_eq_self {ε : ℝ} {Z : Fin N → X × EuclideanSpace ℝ (Fin d)}
+    (h : ∀ i j, s(i, j) ∈ contactPairs ε Z → contactNormal d ε (Z i).1 (Z j).1 = 0) :
+    contactScatter d ε Z = Z := by
+  by_cases hM : IsContactMatching ε Z
+  · rw [contactScatter_of_isContactMatching hM]
+    funext i
+    by_cases hi : ∃ j, s(i, j) ∈ contactPairs ε Z
+    · simp [contactVelocity_def, matchingVelocityScatter_apply, partnerNormal_def,
+        h _ _ (mk_contactPartner_mem_contactPairs hi)]
+    · simp [contactVelocity_def,
+        matchingVelocityScatter_apply_of_fixed _ _ _ (contactPartner_of_not_exists hi)]
+  · exact contactScatter_of_not_isContactMatching hM
+
+/-- For a diameter `ε ≤ 0` the contact scattering is the identity: there is no contact, or the
+contact normals are zero. -/
+theorem contactScatter_of_nonpos {ε : ℝ} (hε : ε ≤ 0) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
+    contactScatter d ε Z = Z := by
+  refine contactScatter_eq_self fun i j h ↦ ?_
+  have hε0 : ε = 0 := le_antisymm hε ((mk_mem_contactPairs.1 h).2 ▸ dist_nonneg)
+  rw [contactNormal_def, hε0, inv_zero, zero_smul]
+
+/-- For a diameter that is not below the injectivity radius the contact scattering is the identity,
+since the short lift that defines the contact normals is then zero. -/
+theorem contactScatter_of_radius_le {ε : ℝ} (hρ : radius d X ≤ ENNReal.ofReal ε)
+    (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) : contactScatter d ε Z = Z := by
+  refine contactScatter_eq_self fun i j h ↦ ?_
+  rw [contactNormal_def, shortLift_eq_zero_of_radius_le, smul_zero]
+  rwa [← ofReal_norm, ← dist_eq_norm, (mk_mem_contactPairs.1 h).2]
+
 /-- **Without contacts the reversal reverses every velocity**: `ℛ(X, V) = (X, −V)`. -/
 theorem reversal_of_contactPairs_eq_empty {ε : ℝ} {Z : Fin N → X × EuclideanSpace ℝ (Fin d)}
     (h : contactPairs ε Z = ∅) (i : Fin N) :
