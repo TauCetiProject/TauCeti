@@ -25,6 +25,9 @@ eventually positive; if moreover `ε i → 0`, it forces `u i → 0` at an expon
 The file starts with the extended logarithm of an extended norm `‖x‖ₑ`: off zero it is the real
 logarithm `Real.log ‖x‖`, which turns logarithms of distances in `EReal` into real ones.
 
+For finite samples, bounds on the prefactor in a type class probability give two-sided
+bounds on its extended logarithm.
+
 ## Main results
 
 * `TauCeti.ENNReal.log_enorm_of_ne_zero`: off zero, the extended logarithm of the extended norm
@@ -51,6 +54,8 @@ logarithm `Real.log ‖x‖`, which turns logarithms of distances in `EReal` int
   below `c` gives the eventual bounds `u i ≤ exp (c / ε i)`.
 * `TauCeti.ENNReal.tendsto_zero_of_limsup_coe_mul_log_lt_zero`: at multipliers tending to `0`, a
   negative limsup of scaled logarithms forces the sequence to tend to `0`.
+* `TauCeti.ENNReal.log_bounds_of_eq_mul_exp`: if `p = F * exp (-(N * D)) ≤ 1`, `N ≥ 0` and
+  `exp (-L) ≤ F ≤ 1`, then `log p` lies between `-N * max D 0 - L` and `-N * max D 0`.
 -/
 
 public section

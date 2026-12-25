@@ -10,22 +10,33 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
 /-!
-# Factorial bounds for products of powers
+# Factorial bounds and an exponential factorization for products of powers
 
 A product of nonnegative powers is bounded by a product of factorials times the exponential
 of the sum of the bases. In the square-root estimate, a small increase in the scale of the
 bases converts the Euclidean radius bound into a growth bound with rate `L`.
 
+For a sample of size `N` with letter counts `c`, the probability of its type class under a
+law `m` involves the product `∏ a, m a ^ c a`. When each observed letter has positive mass,
+factoring out the product at the empirical frequencies isolates the exponential decay due to
+the relative entropy of the empirical law with respect to `m`.
+
 ## Main results
 
 * `Finset.prod_pow_le_prod_factorial_mul_exp_sum_div`: `∏ xᵢ ^ nᵢ ≤ (∏ nᵢ! tⁿⁱ) exp (∑ xᵢ / t)`.
 * `Finset.sqrt_prod_pow_le_exp_of_sum_le`: the square-root form with growth rate `L`.
+* `Finset.prod_pow_eq_mul_exp`: for `N ≠ 0` and `m a > 0` wherever `c a ≠ 0`, the product
+  `∏ a, m a ^ c a` equals `∏ a, (c a / N) ^ c a` times `exp (-N D)`, where
+  `D = ∑ a, (c a / N) * log ((c a / N) / m a)`.
 
 ## Provenance
 
-* This is the scalar estimate in `sqrt_prod_pow_le_exp` in
+The two bounds `Finset.prod_pow_le_prod_factorial_mul_exp_sum_div` and
+`Finset.sqrt_prod_pow_le_exp_of_sum_le` come from the following sources.
+
+* The scalar estimate in `sqrt_prod_pow_le_exp` in
   [`JetConjugatesAndBounds.lean` of lsernau/grh-lean][short-proof].
-* Ports the approach of @sqrt-of-2,
+* The approach of @sqrt-of-2,
   [Tau Ceti PR #49967](https://github.com/TauCetiProject/TauCeti/pull/49967).
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Kernels/JetConjugatesAndBounds.lean
