@@ -35,6 +35,7 @@ The identity for `Δ ⊗ id` lives in `(H ⊗[k] H) ⊗[k] H` and uses these leg
 * `TauCeti.RMatrix k H`: the R-matrices of the bialgebra `H`.
 * `TauCeti.RMatrix.map`: the image `(f ⊗ f) R` of an R-matrix under a surjective bialgebra
   morphism `f`, in particular under a bialgebra equivalence.
+* `TauCeti.RMatrix.monodromy`: the unit `R₂₁ R` of `H ⊗[k] H`.
 * `TauCeti.RMatrix.ofIsCocomm`: the R-matrix `1` of a cocommutative bialgebra.
 
 ## Main statements
@@ -46,6 +47,7 @@ The identity for `Δ ⊗ id` lives in `(H ⊗[k] H) ⊗[k] H` and uses these leg
 * `TauCeti.RMatrix.comul_left_inv`: `(Δ ⊗ id) R⁻¹ = R₂₃⁻¹ R₁₃⁻¹`.
 * `TauCeti.RMatrix.comul_right_inv`: `(id ⊗ Δ) R⁻¹ = R₁₂⁻¹ R₁₃⁻¹`.
 * `TauCeti.RMatrix.yang_baxter`: the Yang-Baxter equation `R₁₂ R₁₃ R₂₃ = R₂₃ R₁₃ R₁₂`.
+* `TauCeti.RMatrix.monodromy_mul_comul`: `R₂₁ R` commutes with every `Δ(h)`.
 
 ## References
 
@@ -206,6 +208,30 @@ theorem yang_baxter (r : RMatrix k H) :
   exact congrArg₂ (· * ·) (congrArg₂ (· * ·) (AlgHom.congr_fun map_comm_comp_map_includeLeft _)
     (AlgHom.congr_fun map_comm_comp_map_includeRight _)) rfl
 
+/-- The monodromy `R₂₁ R` of an R-matrix, where `R₂₁` is `R` with its two legs exchanged. It is `1`
+exactly when `R` is triangular, and its action on a tensor product of modules is the double
+braiding. -/
+def monodromy (r : RMatrix k H) : (H ⊗[k] H)ˣ :=
+  Units.map (Algebra.TensorProduct.comm k H H : H ⊗[k] H →* H ⊗[k] H) r.R * r.R
+
+/-- The monodromy is the product `R₂₁ R` in `H ⊗[k] H`. -/
+theorem coe_monodromy (r : RMatrix k H) :
+    (r.monodromy : H ⊗[k] H) = Algebra.TensorProduct.comm k H H r.R * r.R :=
+  (rfl)
+
+/-- The inverse of the monodromy is `R⁻¹ R₂₁⁻¹`. -/
+theorem coe_monodromy_inv (r : RMatrix k H) :
+    (↑r.monodromy⁻¹ : H ⊗[k] H) = ↑r.R⁻¹ * Algebra.TensorProduct.comm k H H ↑r.R⁻¹ :=
+  (rfl)
+
+/-- The monodromy `R₂₁ R` commutes with the image of the comultiplication. -/
+theorem monodromy_mul_comul (r : RMatrix k H) (h : H) :
+    (r.monodromy : H ⊗[k] H) * Bialgebra.comulAlgHom k H h =
+      Bialgebra.comulAlgHom k H h * r.monodromy := by
+  have hc := congrArg (Algebra.TensorProduct.comm k H H).symm (r.comm_comul_mul h)
+  rw [map_mul, map_mul, AlgEquiv.symm_apply_apply, Algebra.TensorProduct.comm_symm] at hc
+  rw [coe_monodromy, mul_assoc, ← r.comm_comul_mul, ← mul_assoc, ← hc, mul_assoc]
+
 variable (k H) in
 /-- For a cocommutative bialgebra, `1` is an R-matrix. -/
 def ofIsCocomm [Coalgebra.IsCocomm k H] : RMatrix k H where
@@ -220,6 +246,11 @@ def ofIsCocomm [Coalgebra.IsCocomm k H] : RMatrix k H where
 @[simp]
 theorem ofIsCocomm_R [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).R = 1 :=
   (rfl)
+
+/-- The R-matrix `1` of a cocommutative bialgebra has monodromy `1`. -/
+@[simp]
+theorem monodromy_ofIsCocomm [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).monodromy = 1 := by
+  simp [monodromy]
 
 section Map
 
@@ -270,6 +301,13 @@ theorem coe_map_R_inv (hf : Function.Surjective f) :
     (↑(r.map f hf).R⁻¹ : H' ⊗[k] H') =
       Algebra.TensorProduct.map (f : H →ₐ[k] H') (f : H →ₐ[k] H') ↑r.R⁻¹ :=
   (rfl)
+
+/-- A surjective bialgebra morphism `f` sends the monodromy of `R` to that of `(f ⊗ f) R`. -/
+@[simp]
+theorem coe_map_monodromy (hf : Function.Surjective f) :
+    ((r.map f hf).monodromy : H' ⊗[k] H') =
+      Algebra.TensorProduct.map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.monodromy := by
+  rw [coe_monodromy, coe_monodromy, coe_map_R, map_mul, comm_comp_map_apply]
 
 end Map
 
