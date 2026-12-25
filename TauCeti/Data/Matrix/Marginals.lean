@@ -24,7 +24,8 @@ These sums bound the entries of a nonnegative matrix and determine its cost when
 entry's unit cost splits into a row price and a column price.
 
 Transposing a matrix exchanges its marginals (`Matrix.hasMarginals_transpose`), and relabelling the
-rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`). The matrix of a bijection
+rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`). The marginals of a sum of
+matrices are the sums of their marginals (`Matrix.HasMarginals.add`). The matrix of a bijection
 has unit marginals (`Equiv.hasMarginals_toMatrix_toPEquiv`). The marginals of a finitely supported
 function on a product, read as a matrix, are its push-forwards along the two projections
 (`Matrix.hasMarginals_of_iff_mapDomain`).
@@ -86,6 +87,22 @@ theorem hasMarginals_submatrix_equiv [AddCommMonoid R] {ι' κ' : Type*} [Fintyp
   simp only [hasMarginals_def, submatrix_apply, Function.comp_apply]
   exact and_congr (e.forall_congr fun i => by rw [Equiv.sum_comp f (P (e i))])
     (f.forall_congr fun j => by rw [Equiv.sum_comp e (P · (f j))])
+
+/-- The row and column sums of a sum of two matrices are the sums of their row and column sums. -/
+theorem HasMarginals.add [AddCommMonoid R] {P Q : Matrix ι κ R} {a a' : ι → R} {b b' : κ → R}
+    (hP : HasMarginals P a b) (hQ : HasMarginals Q a' b') :
+    HasMarginals (P + Q) (a + a') (b + b') :=
+  ⟨fun i => by simp [Finset.sum_add_distrib, hP.1 i, hQ.1 i],
+    fun j => by simp [Finset.sum_add_distrib, hP.2 j, hQ.2 j]⟩
+
+/-- If `P` has row sums `a` and column sums `b`, then `P + Q` has row sums `a + a'` and column sums
+`b + b'` exactly when `Q` has row sums `a'` and column sums `b'`. -/
+theorem HasMarginals.add_iff_right [AddCommMonoid R] [IsLeftCancelAdd R] {P Q : Matrix ι κ R}
+    {a a' : ι → R} {b b' : κ → R} (hP : HasMarginals P a b) :
+    HasMarginals (P + Q) (a + a') (b + b') ↔ HasMarginals Q a' b' := by
+  refine ⟨fun h => ⟨fun i => ?_, fun j => ?_⟩, hP.add⟩
+  · simpa [Finset.sum_add_distrib, hP.1 i] using h.1 i
+  · simpa [Finset.sum_add_distrib, hP.2 j] using h.2 j
 
 /-- A function on `ι × κ`, as a matrix, has row sums `a` and column sums `b` exactly when these are
 its push-forwards along the two projections. -/
