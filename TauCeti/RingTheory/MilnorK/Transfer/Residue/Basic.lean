@@ -12,6 +12,7 @@ import TauCeti.RingTheory.MilnorK.Ramification
 import TauCeti.RingTheory.Valuation.Discrete.Extension
 import TauCeti.RingTheory.Valuation.Discrete.Norm
 import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Norm
+import TauCeti.RingTheory.Valuation.Ramification.FundamentalEquality
 
 /-!
 # Residues of transfers of symbols with one entry outside the base field
@@ -38,10 +39,14 @@ and the projection formula for the tame symbol, `Valuation.tameSymbol_normUnits`
 
 If symbols of this shape generate `K_{n+1}ᴹ(E)`, the square commutes on the whole group. This is the
 case for quadratic extensions, and for extensions of degree `p` when every irreducible polynomial
-over `F` has degree a power of `p`.
+over `F` has degree a power of `p`. The case of a normal extension of prime degree of an arbitrary
+complete field is `Valuation.degreeMilnorResidue_towerTransfer_of_finrank_prime`, in
+`TauCeti.RingTheory.MilnorK.Transfer.Residue.PrimeDegree`.
 
 ## Main results
 
+* `Valuation.degreeMilnorResidue_towerTransfer_degreeMap_algebraMap`: the square on `res z` for
+  `z ∈ K_{n+1}ᴹ(F)`.
 * `Valuation.degreeMilnorResidue_towerTransfer_of_eq_map_mul_ofUnit`: the square on
   `res z · {y}` for `z ∈ K_nᴹ(F)` and `y ∈ Eˣ`.
 * `Valuation.degreeMilnorResidue_towerTransfer_of_mem_span`: the square on the span of the symbols
@@ -77,6 +82,20 @@ variable {F E : Type u} [Field F] [Field E] [Algebra F E] (v : Valuation F ℤ�
   {l : List E} (h : IntermediateField.adjoin F {b | b ∈ l} = ⊤)
   {l' : List (ResidueField w.valuationSubring)}
   (h' : IntermediateField.adjoin (ResidueField v.valuationSubring) {b | b ∈ l'} = ⊤)
+
+/-- **The residue square on restricted classes.** For `z ∈ K_{n+1}ᴹ(F)`, the class `x = res z`
+satisfies `∂_v(N_{E/F} x) = N_{l/k}(∂_w x)`: both sides are `[E : F] ∂_v z`, since
+`e f = [E : F]`. -/
+theorem degreeMilnorResidue_towerTransfer_degreeMap_algebraMap {n : ℕ} (z : degree F (n + 1)) :
+    v.degreeMilnorResidue t ht n (towerTransfer h (n + 1) (degreeMap (algebraMap F E) (n + 1) z)) =
+      towerTransfer h' n
+        (w.degreeMilnorResidue s hs n (degreeMap (algebraMap F E) (n + 1) z)) := by
+  have hv := v.surjective_iff_exists_ord_eq_one.2 ⟨t, ht⟩
+  have hw := w.surjective_iff_exists_ord_eq_one.2 ⟨s, hs⟩
+  rw [towerTransfer_degreeMap_algebraMap, map_nsmul,
+    v.degreeMilnorResidue_degreeMap_algebraMap w t ht s hs (ord_algebraMap_of_surjective v w hv hw),
+    map_zsmul, towerTransfer_degreeMap_algebraMap, natCast_zsmul, smul_smul,
+    HasExtension.ramificationIdx_mul_finrank_residueField_eq_finrank v w]
 
 /-- **The residue square on a restricted class times a class of degree one.** For `z ∈ K_nᴹ(F)` and
 `y ∈ Eˣ`, the class `x = res z · {y}` satisfies `∂_v(N_{E/F} x) = N_{l/k}(∂_w x)`. -/
