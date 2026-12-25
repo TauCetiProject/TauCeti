@@ -116,6 +116,13 @@ theorem exists_isMarkovKernel_eq_lazyKernel {κ : Kernel α α} [IsMarkovKernel 
     rw [lazyKernel_apply, hη, add_comm, Measure.sub_add_cancel_of_le (hle x), smul_smul,
       ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_smul]
 
+/-- The lower integral against a row of the lazy kernel is the average of the value at the starting
+point and the lower integral against the row of `κ`. -/
+theorem lintegral_lazyKernel (κ : Kernel α α) {h : α → ℝ≥0∞} (hh : Measurable h) (x : α) :
+    ∫⁻ y, h y ∂lazyKernel κ x = 2⁻¹ * (h x + ∫⁻ y, h y ∂κ x) := by
+  rw [lazyKernel_apply, lintegral_smul_measure, lintegral_add_measure, lintegral_dirac' _ hh,
+    smul_eq_mul]
+
 /-- A finite measure is invariant for the lazy version of `κ` exactly when it is invariant
 for `κ`. -/
 @[simp]
