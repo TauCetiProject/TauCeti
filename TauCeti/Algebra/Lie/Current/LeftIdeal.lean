@@ -489,15 +489,6 @@ private theorem isCompl_negativeLieSubalgebra :
     · simpa using hp
     · simpa [ofProd_mem_orderExtensionLieSubalgebra] using hq
 
-/-- The left ideal induced from the character `orderCharacter` at order zero is
-`inducedLeftIdeal`. -/
-private theorem span_orderCharacter :
-    Submodule.span UE (Set.range fun x : orderExtensionLieSubalgebra Φ hΦ hΦs 0 ↦
-      UniversalEnvelopingAlgebra.ι R (x : E) -
-        algebraMap R UE (orderCharacter Φ hΦ hΦs a 0 x)) =
-        inducedLeftIdeal Φ hΦ hΦs a 0 := by
-  simp only [orderCharacter_apply, centralCoordinateForm_apply, inducedLeftIdeal]
-
 /-- **The negative currents span modulo `I₀`.** Over any commutative ring, every element of
 `U(ĝ) / (ι K - a)` is congruent modulo `I₀` to the image of an element of the enveloping algebra
 of the negative currents `t⁻¹ L[t⁻¹]`. -/
@@ -507,10 +498,8 @@ theorem exists_sub_negativeEnvelopingHom_mem_orderLeftIdeal
   obtain ⟨w, rfl⟩ := CentralQuotient.mk_surjective _ a u
   obtain ⟨y, hy⟩ := exists_sub_map_mem_span_range_ι_sub_algebraMap (orderCharacter Φ hΦ hΦs a 0)
     (isCompl_negativeLieSubalgebra Φ hΦ hΦs).sup_eq_top w
-  rw [span_orderCharacter] at hy
   refine ⟨y, ?_⟩
-  simpa [negativeEnvelopingHom_apply] using
-    mk_mem_orderLeftIdeal_of_mem_inducedLeftIdeal Φ hΦ hΦs a hy
+  simpa [negativeEnvelopingHom_apply] using (mk_mem_orderLeftIdeal_iff Φ hΦ hΦs a).2 hy
 
 end Induced
 
@@ -638,10 +627,9 @@ theorem negativeEnvelopingHom_mem_orderLeftIdeal_iff
     {y : UniversalEnvelopingAlgebra K (negativeLieSubalgebra Φ hΦ hΦs)} :
     negativeEnvelopingHom Φ hΦ hΦs a y ∈ orderLeftIdeal Φ hΦ hΦs a 0 ↔ y = 0 := by
   refine ⟨fun hy ↦ ?_, fun hy ↦ by simp [hy]⟩
-  have h := mem_inducedLeftIdeal_of_mk_mem Φ hΦ hΦs a (n := 0)
-    (w := map K (negativeLieSubalgebra Φ hΦ hΦs).incl y)
+  have h := (mk_mem_orderLeftIdeal_iff Φ hΦ hΦs a (n := 0)
+    (w := map K (negativeLieSubalgebra Φ hΦ hΦs).incl y)).1
     (by simpa [negativeEnvelopingHom_apply] using hy)
-  rw [← span_orderCharacter] at h
   exact (map_mem_span_range_ι_sub_algebraMap_iff_of_isCompl (orderCharacter Φ hΦ hΦs a 0)
     (isCompl_negativeLieSubalgebra Φ hΦ hΦs)).1 h
 
