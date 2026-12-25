@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
-import TauCeti.Topology.Algebra.LinearTopology
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
 # The universal cover of a formal module is insensitive to reduction

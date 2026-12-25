@@ -13,8 +13,8 @@ import TauCeti.RingTheory.Jacobson.Basic
 # Topologically nilpotent elements
 
 This file extends Mathlib's API for `IsTopologicallyNilpotent`: closure under negation and positive
-powers, absorption of a fixed element into a neighbourhood of `0`, products, and the relation to
-the Jacobson radical.
+powers, absorption of a fixed element into a neighbourhood of `0`, products, the relation to the
+Jacobson radical, and lifting along open ring homomorphisms.
 
 Mathlib closes `IsTopologicallyNilpotent` under the operations that a topology on the ring makes
 available — `zero`, `add`, `mul_left`, `mul_right`, `map` — but not under negation. This file adds
@@ -45,6 +45,8 @@ parity `n` has.
 * `IsTopologicallyNilpotent.isUnit_add_left_iff` : when the topological nilradical lies in the
   Jacobson radical, adding a topologically nilpotent element does not change whether an element is
   a unit.
+* `IsLinearTopology.isTopologicallyNilpotent_of_map` : topological nilpotence lifts along an open
+  ring homomorphism whose kernel has powers tending to zero.
 * `IsTopologicallyNilpotent.prod_one_sub_sub_one` : for scalars `μ` from a multiset and a
   topologically nilpotent `a`, `∏_μ (1 - μ a) - 1` is topologically nilpotent.
 
@@ -196,6 +198,31 @@ theorem IsTopologicallyNilpotent.isUnit_add_left_iff [IsLinearTopology R R]
     hR (IsTopologicallyNilpotent.mem_topologicalNilradical_iff.mpr ht)
 
 end Jacobson
+
+section Map
+
+/-- Let `f` be an open homomorphism out of a linearly topologised commutative ring, and suppose
+that every neighbourhood of zero contains a power of the kernel of `f`. Then an element is
+topologically nilpotent as soon as its image is. -/
+theorem IsLinearTopology.isTopologicallyNilpotent_of_map {R S : Type*} [CommRing R]
+    [TopologicalSpace R] [IsLinearTopology R R] [Ring S] [TopologicalSpace S] {f : R →+* S}
+    (hf : IsOpenMap f)
+    (hker : ∀ U ∈ 𝓝 (0 : R), ∃ n : ℕ, ((RingHom.ker f ^ n : Ideal R) : Set R) ⊆ U) {a : R}
+    (ha : IsTopologicallyNilpotent (f a)) : IsTopologicallyNilpotent a := by
+  refine IsLinearTopology.hasBasis_ideal.tendsto_right_iff.mpr fun J hJ ↦ ?_
+  obtain ⟨k, hk⟩ := hker J hJ
+  -- Some power of `a` lies in `J + ker f`, whose `(1 + k)`-th power lies in `J + (ker f) ^ k = J`.
+  obtain ⟨N, y, hyJ, hy⟩ := ha.exists_pow_mem_of_mem_nhds
+    (map_zero f ▸ hf.image_mem_nhds hJ)
+  have hN : a ^ N ∈ J ⊔ RingHom.ker f := by
+    rw [← sub_add_cancel (a ^ N) y, add_comm]
+    exact Submodule.add_mem_sup hyJ (by simp [RingHom.mem_ker, hy])
+  have hJk : (J ⊔ RingHom.ker f) ^ (1 + k) ≤ J :=
+    Ideal.sup_pow_add_le_pow_sup_pow.trans (sup_le (pow_one J).le hk)
+  filter_upwards [Filter.eventually_ge_atTop (N * (1 + k))] with n hn
+  exact Ideal.mem_of_dvd J (pow_dvd_pow a hn) (pow_mul a N (1 + k) ▸ hJk (Ideal.pow_mem_pow hN _))
+
+end Map
 
 section MultisetProd
 
