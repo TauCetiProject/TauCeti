@@ -82,7 +82,7 @@ determinant of an `A`-valued matrix coordinatewise.
   coefficients reduced modulo `J`.
 * `Module.Basis.exists_coe_eq_of_ker_le`: prescribed lifts along a semilinear map with
   kernel contained in `J M` form a basis if the rank agrees and `J` lies in the Jacobson radical.
-* `Module.Basis.liftOfLeJacobson`: conversely, for `J` in the Jacobson radical and `M` finite free,
+* `Module.Basis.liftOfLeJacobson`: for `J` in the Jacobson radical and `M` finite free,
   lifts to `M` of a basis of `M ⧸ J M` over `R ⧸ J` form a basis of `M`.
 * `LinearMap.toMatrix_quotient`: the coefficient matrix of a reduction of `φ` is the entrywise
   reduction of the coefficient matrix of `φ`.
@@ -380,8 +380,9 @@ open scoped Pointwise
 variable {N : Type*} [CommRing A] [AddCommGroup N] [Module A N]
   {σ : R →+* A} [RingHomSurjective σ] (f : M →ₛₗ[σ] N) (b : Basis ι A N)
 
-/-- Prescribed lifts of a basis along a semilinear map with small kernel form a basis
-when the cardinality agrees with the rank of the source. -/
+/-- Let `M` be a finite module and `f` semilinear over a surjective ring map, with kernel
+contained in `I M` for `I` in the Jacobson radical. Prescribed lifts of a basis of the target
+form a basis of `M` when their cardinality equals the rank of `M`. -/
 theorem exists_coe_eq_of_ker_le [Fintype ι] [Module.Finite R M]
     {I : Ideal R} (hI : I ≤ Ring.jacobson R) (hk : f.ker ≤ I • (⊤ : Submodule R M))
     (hr : Fintype.card ι = finrank R M) (v : ι → M) (hv : ∀ i, f (v i) = b i) :

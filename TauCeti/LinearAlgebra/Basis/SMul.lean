@@ -18,6 +18,8 @@ by diagonal matrices.
 
 ## Main results
 
+* `Module.Basis.smulOfIsRightRegular` gives a basis of the span of a family rescaled by
+  right-regular weights over a possibly noncommutative semiring.
 * `Module.Basis.span_image_unitsSMul`: the vectors of `v.unitsSMul u` indexed by a set `S` span
   the same submodule as the vectors of `v` indexed by `S`.
 * `LinearMap.toMatrix_unitsSMul_unitsSMul`: rescaling the bases of the source and the target by
@@ -30,6 +32,37 @@ public section
 namespace Module.Basis
 
 variable {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+
+section Regular
+
+variable (b : Basis ι R M) (w : ι → R) (hw : ∀ i, IsRightRegular (w i))
+  {L : Submodule R M} (hL : Submodule.span R (Set.range fun i ↦ w i • b i) = L)
+
+/-- Rescaling by right-regular weights gives a basis of the submodule they span. -/
+noncomputable def smulOfIsRightRegular : Basis ι R L :=
+  (Basis.span (b.linearIndependent.smul_of_isRightRegular hw)).map (LinearEquiv.ofEq _ _ hL)
+
+@[simp]
+theorem coe_smulOfIsRightRegular_apply (i : ι) :
+    (b.smulOfIsRightRegular w hw hL i : M) = w i • b i := by
+  rw [smulOfIsRightRegular, Basis.map_apply, LinearEquiv.coe_ofEq_apply, Basis.span_apply]
+  rfl
+
+/-- Inclusion multiplies each coordinate on the right by its weight. -/
+theorem repr_coe_eq_smulOfIsRightRegular_repr_mul (x : L) (i : ι) :
+    b.repr (x : M) i = (b.smulOfIsRightRegular w hw hL).repr x i * w i := by
+  classical
+  have he : (b.coord i).comp L.subtype =
+      (LinearMap.mulRight R (w i)).comp ((b.smulOfIsRightRegular w hw hL).coord i) := by
+    apply (b.smulOfIsRightRegular w hw hL).ext
+    intro j
+    simp only [LinearMap.comp_apply, Submodule.subtype_apply, coe_smulOfIsRightRegular_apply,
+      map_smul, Basis.coord_apply, Basis.repr_self, Finsupp.single_apply, smul_eq_mul,
+      LinearMap.mulRight_apply]
+    split_ifs with h <;> simp [h]
+  exact DFunLike.congr_fun he x
+
+end Regular
 
 open Submodule in
 /-- Rescaling the vectors of a basis by units does not change the span of the vectors indexed by

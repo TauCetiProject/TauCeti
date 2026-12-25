@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.RingTheory.Nakayama
 public import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.RingTheory.FiniteType
-import Mathlib.Data.Fintype.Sum
+import TauCeti.LinearAlgebra.Basis.SMul
 
 /-!
 # Bases for elementary modifications
@@ -70,33 +70,18 @@ noncomputable def modification (hz : IsRightRegular z) :
     split
     · exact isRegular_one.right
     · exact hz
-  (Basis.span (b.linearIndependent.smul_of_isRightRegular hw)).map
-    (LinearEquiv.ofEq _ _ (b.span_range_ite_smul s z))
+  b.smulOfIsRightRegular w hw (b.span_range_ite_smul s z)
 
 @[simp]
 theorem coe_modification_apply (hz : IsRightRegular z) (i : ι) :
     (b.modification s z hz i : M) = (if i ∈ s then 1 else z) • b i := by
-  rw [modification, Basis.map_apply, LinearEquiv.coe_ofEq_apply, Basis.span_apply]
-  rfl
+  rw [modification, coe_smulOfIsRightRegular_apply]
 
 /-- Coordinates of the inclusion are diagonal in the original and modified bases. -/
 theorem repr_coe_eq_mul_modification_repr (hz : IsRightRegular z)
     (x : (span R (b '' s) ⊔ z • (⊤ : Submodule R M) : Submodule R M)) (i : ι) :
     b.repr (x : M) i = (if i ∈ s then 1 else z) * (b.modification s z hz).repr x i := by
-  classical
-  let L := (span R (b '' s) ⊔ z • (⊤ : Submodule R M) : Submodule R M)
-  have he : (b.coord i).comp L.subtype =
-      (if i ∈ s then 1 else z) • (b.modification s z hz).coord i := by
-    apply (b.modification s z hz).ext
-    intro j
-    rw [LinearMap.comp_apply, LinearMap.smul_apply, Submodule.subtype_apply,
-      coe_modification_apply, map_smul, Basis.coord_apply, Basis.coord_apply,
-      Basis.repr_self, Basis.repr_self, Finsupp.single_apply]
-    by_cases h : i = j
-    · subst j
-      rfl
-    · simp [h]
-  exact DFunLike.congr_fun he x
+  rw [modification, mul_comm, repr_coe_eq_smulOfIsRightRegular_repr_mul b _ _ _]
 
 end Scaling
 
@@ -130,7 +115,8 @@ theorem exists_basis_comap_span_image [Fintype ι] [Module.Finite R M]
 
 variable {κ : Type*} {P : Submodule A N}
 
-/-- Suppose `f` is surjective with kernel `z • ⊤`, where `z` is regular and lies in the
+/-- Let `M` be a finite `R`-module and `f : M → N` a surjection semilinear over a surjective
+ring map `R → A`. Suppose its kernel is `z • ⊤`, where `z` is regular and lies in the
 Jacobson radical, and the ranks of `M` and `N` agree. Given bases `u` of `P` and `v` of `N ⧸ P`,
 there are a basis `e` of `M` lifting them and a basis `d` of the inverse image of `P` in which
 the inclusion is diagonal, with entries `1` on indices of `u` and `z` on indices of `v`. -/
