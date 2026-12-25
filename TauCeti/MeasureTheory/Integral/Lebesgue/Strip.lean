@@ -181,9 +181,8 @@ theorem monotone_Icc_add_prod {β : Type*} (b : ℝ) (T : Set β) :
 /-- The rectangles `[b, b + n] × T` exhaust the half-strip `[b, ∞) × T`. -/
 theorem iUnion_Icc_add_prod {β : Type*} (b : ℝ) (T : Set β) :
     ⋃ n : ℕ, Icc b (b + n) ×ˢ T = Ici b ×ˢ T := by
-  refine (iUnion_subset fun n ↦ Set.prod_mono Icc_subset_Ici_self le_rfl).antisymm fun z hz ↦ ?_
-  obtain ⟨n, hn⟩ := exists_nat_ge (z.1 - b)
-  exact mem_iUnion.2 ⟨n, ⟨hz.1, by linarith⟩, hz.2⟩
+  rw [← iUnion_prod_const, iUnion_Icc_eq_Ici_self_iff.2 fun x _ ↦ ?_]
+  exact (exists_nat_ge (x - b)).imp fun _ ↦ sub_le_iff_le_add'.1
 
 /-- **Integrals over a half-strip by exhaustion, with a correction term.** If the integral of `f`
 over each rectangle `[b, b + n] × T` is `ENNReal.ofReal (F(b + n) - F(b) - G(n))`, where `F` tends
@@ -239,9 +238,8 @@ theorem monotone_Icc_sub_prod {β : Type*} (b : ℝ) (T : Set β) :
 /-- The rectangles `[b - n, b] × T` exhaust the half-strip `(-∞, b] × T`. -/
 theorem iUnion_Icc_sub_prod {β : Type*} (b : ℝ) (T : Set β) :
     ⋃ n : ℕ, Icc (b - n) b ×ˢ T = Iic b ×ˢ T := by
-  refine (iUnion_subset fun n ↦ Set.prod_mono Icc_subset_Iic_self le_rfl).antisymm fun z hz ↦ ?_
-  obtain ⟨n, hn⟩ := exists_nat_ge (b - z.1)
-  exact mem_iUnion.2 ⟨n, ⟨by linarith, hz.1⟩, hz.2⟩
+  rw [← iUnion_prod_const, iUnion_Icc_eq_Iic_self_iff.2 fun x _ ↦ ?_]
+  exact (exists_nat_ge (b - x)).imp fun _ ↦ sub_le_comm.1
 
 /-- **Integrals over a negative half-strip by exhaustion, with a correction term.** If the integral
 of `f` over each rectangle `[b - n, b] × T` is `ENNReal.ofReal (F(b) - F(b - n) - G(n))`, where `F`

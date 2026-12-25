@@ -13,6 +13,7 @@ import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Domain
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Graph
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.ExactLagrangian
 import TauCeti.Geometry.Symplectic.Liouville.FloerNoEscape
+import TauCeti.Geometry.Symplectic.Liouville.RadialHamiltonian
 import TauCeti.Geometry.Symplectic.Manifold.FloerMaximumPrinciple
 import TauCeti.Topology.FiberBundle.Separation
 
@@ -132,9 +133,10 @@ theorem norm_snd_le_of_tendsto_halfCylinder_end
     rw [hK _ y (hlt hy), hr, max_eq_right (hR.trans (hlt hy).le)]
   · -- The radial coordinate agrees with `‖p‖` near `y`.
     have hev : liouvilleRadialCoordinate (vectorBundleEulerField I) (codiscBundle I M) =ᶠ[𝓝 y]
-        fun z ↦ ‖z.snd‖ := Filter.mem_of_superset
-      ((isOpen_lt continuous_const continuous_norm_snd).mem_nhds (hlt hy)) fun q hq ↦ by
-        exact (hr q).trans (max_eq_right (hR.trans (le_of_lt hq)))
+        fun q ↦ ‖q.snd‖ :=
+      (hW.eventuallyEq_comp_liouvilleRadialCoordinate_of_lt
+        (F := fun q : CotangentBundle I M ↦ ‖q.snd‖) (φ := id) hZ
+        (fun q hq ↦ ((hr q).trans (max_eq_right (hR.trans (hlt hq).le))).symm) hy).symm
     rw [hev.mvfderiv_eq, hcontact _ y (by simpa using hw) (hlt hy)]
     simp
   · simpa using hper (Complex.equivRealProdCLM w)

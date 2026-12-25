@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Pullback
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # The maximum principle for solutions of Floer equations
@@ -146,20 +147,14 @@ theorem mfderiv_comp_equivRealProdCLM_I_eq {u : ℝ × ℝ → M} {w : ℂ}
       J (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w) stdComplexLineImag - X) = 0) :
     mfderiv 𝓘(ℝ, ℂ) I (u ∘ Complex.equivRealProdCLM) w (Complex.I : ℂ) =
       J (mfderiv 𝓘(ℝ, ℂ) I (u ∘ Complex.equivRealProdCLM) w (1 : ℂ)) + X := by
-  -- The derivative of the composite applies the derivative of `u` to the image of the vector. If
-  -- `u` is not differentiable, neither is the composite, and both derivatives vanish.
+  -- The derivative of the composite applies the derivative of `u` to the image of the vector, also
+  -- where `u` is not differentiable, since `equivRealProdCLM` is a diffeomorphism.
   have hd (v : ℂ) : mfderiv 𝓘(ℝ, ℂ) I (u ∘ Complex.equivRealProdCLM) w v =
       mfderiv 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w) (Complex.equivRealProdCLM v) := by
-    by_cases hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w)
-    · exact congrArg (fun L ↦ L v) (hu.hasMFDerivAt.comp w
-        (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ).hasMFDerivAt).mfderiv
-    · have hu' : ¬MDifferentiableAt 𝓘(ℝ, ℂ) I (u ∘ Complex.equivRealProdCLM) w := fun h ↦ by
-        refine hu ?_
-        rw [← Complex.equivRealProdCLM.symm_apply_apply w] at h
-        simpa [Function.comp_def] using h.comp (Complex.equivRealProdCLM w)
-          (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ).mdifferentiableAt
-      rw [mfderiv_zero_of_not_mdifferentiableAt hu, mfderiv_zero_of_not_mdifferentiableAt hu']
-      rfl
+    have h := (Complex.equivRealProdCLM.toDiffeomorph.isLocalDiffeomorph w).mfderiv_comp
+      (by simp) u (I' := I)
+    rw [ContinuousLinearEquiv.coe_toDiffeomorph, ContinuousLinearEquiv.mfderiv_eq] at h
+    exact congrArg (fun L ↦ L v) h
   rw [hd, hd, equivRealProdCLM_one, equivRealProdCLM_I]
   set A := mfderiv 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w) stdComplexLineReal
   -- Apply `J` to the equation and use `J² = -1`.
