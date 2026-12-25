@@ -26,6 +26,8 @@ equations with first-order terms.
   scalar `a`.
 * `TauCeti.two_mul_re_inner_le_of_norm_le_mul_add_norm`: if `‖b‖ ≤ β (1 + ‖x‖)`, then
   `2 re ⟪x, b⟫ ≤ 3 β (1 + ‖x‖²)`, the cross-term bound for a vector field with linear growth.
+* `TauCeti.abs_two_mul_inner_sub_two_mul_inner_le`: a bound for the absolute difference of
+  two real inner products in terms of the squared norms of two vectors.
 -/
 
 public section
@@ -66,5 +68,20 @@ theorem two_mul_re_inner_le_of_norm_le_mul_add_norm {x b : F} {β : ℝ}
   have hβ : 0 ≤ β := nonneg_of_mul_nonneg_left ((norm_nonneg b).trans hb) (by positivity)
   have h := (re_inner_le_norm (𝕜 := 𝕜) x b).trans (mul_le_mul_of_nonneg_left hb (norm_nonneg x))
   nlinarith [mul_le_mul_of_nonneg_left (two_mul_le_add_sq ‖x‖ 1) hβ, mul_nonneg hβ (sq_nonneg ‖x‖)]
+
+/-- If `|⟪z, y⟫| ≤ C ‖x‖ ‖y‖` with `C ≥ -1`, then the absolute difference of
+`2 ⟪y, x⟫` and `2 ⟪z, y⟫` is at most `(1 + C) (‖x‖² + ‖y‖²)`. -/
+theorem abs_two_mul_inner_sub_two_mul_inner_le {G : Type*} [SeminormedAddCommGroup G]
+    [InnerProductSpace ℝ G] {x y z : G} {C : ℝ} (hC : -1 ≤ C)
+    (h : |inner ℝ z y| ≤ C * ‖x‖ * ‖y‖) :
+    |2 * inner ℝ y x - 2 * inner ℝ z y| ≤ (1 + C) * (‖x‖ ^ 2 + ‖y‖ ^ 2) := by
+  calc
+    _ ≤ 2 * (‖y‖ * ‖x‖) + 2 * (C * ‖x‖ * ‖y‖) := by
+      refine (abs_sub _ _).trans ?_
+      rw [abs_mul, abs_mul, abs_two]
+      gcongr
+      exact abs_real_inner_le_norm _ _
+    _ = (1 + C) * (2 * ‖x‖ * ‖y‖) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left (two_mul_le_add_sq _ _) (by linarith only [hC])
 
 end TauCeti
