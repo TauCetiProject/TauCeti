@@ -53,7 +53,8 @@ Kolmogorov extension.
 * `TauCeti.Probability.integrable_sub_mul_apply_of_memLp`: under a Gaussian law, a shifted
   coordinate `x i - θ i`, for any `θ`, times a coordinate of an `L²` vector field is integrable.
 * `TauCeti.Probability.ae_eval_ne_multivariateGaussian`: a coordinate of a multivariate Gaussian
-  vector with nonzero variance almost surely avoids any given value.
+  vector with nonzero variance almost surely avoids any given value, and
+  `TauCeti.Probability.ae_inner_ne_multivariateGaussian` does the same for a linear functional.
 * `TauCeti.Probability.eq_multivariateGaussian_covMatrix` writes every Gaussian measure on a
   Euclidean space as the multivariate Gaussian with its mean and covariance matrix.
 * `TauCeti.Probability.integral_of_hasLaw_multivariateGaussian` gives the Bochner mean of a
@@ -97,7 +98,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
-open scoped MatrixOrder Matrix.Norms.L2Operator RealInnerProductSpace
+open scoped Matrix MatrixOrder Matrix.Norms.L2Operator RealInnerProductSpace
 
 namespace TauCeti.Probability
 
@@ -271,15 +272,25 @@ theorem integral_eval_multivariateGaussian [Fintype ι] [DecidableEq ι] (m : Eu
   simpa using (EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_comm
     (IsGaussian.integrable_id (μ := multivariateGaussian m S))
 
+/-- A linear functional `⟪t, x⟫` of a multivariate Gaussian vector with nonzero variance
+`t ⬝ᵥ S *ᵥ t` almost surely avoids any given value. -/
+theorem ae_inner_ne_multivariateGaussian [Fintype ι] [DecidableEq ι]
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (m : EuclideanSpace ℝ ι) {t : EuclideanSpace ℝ ι}
+    (ht : t ⬝ᵥ S *ᵥ t ≠ 0) (c : ℝ) : ∀ᵐ x ∂multivariateGaussian m S, ⟪t, x⟫ ≠ c := by
+  have h0 : 0 ≤ t ⬝ᵥ S *ᵥ t := by simpa only [star_trivial] using hS.dotProduct_mulVec_nonneg t
+  have := nullSingletonClass_gaussianReal (μ := ⟪t, m⟫) (v := (t ⬝ᵥ S *ᵥ t).toNNReal)
+    (by simpa using h0.lt_of_ne' ht)
+  exact (measurePreserving_inner_multivariateGaussian hS t).quasiMeasurePreserving.ae
+    (Measure.ae_ne _ c)
+
 /-- A coordinate of a multivariate Gaussian vector with nonzero variance almost surely avoids
 any given value. -/
 theorem ae_eval_ne_multivariateGaussian [Fintype ι] [DecidableEq ι]
     {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (m : EuclideanSpace ℝ ι) {i : ι} (hi : S i i ≠ 0)
     (c : ℝ) : ∀ᵐ x ∂multivariateGaussian m S, x i ≠ c := by
-  have := nullSingletonClass_gaussianReal (μ := m i) (v := (S i i).toNNReal)
-    (by simpa using hS.diag_nonneg.lt_of_ne' hi)
-  exact (measurePreserving_eval_multivariateGaussian hS).quasiMeasurePreserving.ae
-    (Measure.ae_ne _ c)
+  simpa [EuclideanSpace.inner_single_left] using
+    ae_inner_ne_multivariateGaussian hS m (t := EuclideanSpace.single i 1)
+    (by simpa using hi) c
 
 /-- Each coordinate of a finite Gaussian family has the prescribed mean, without any
 hypothesis on the covariance parameter. -/
