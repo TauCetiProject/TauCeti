@@ -312,7 +312,7 @@ namespace IsInvariantFamily
 They expand distances by at most `(μ - (1 + γ) δ)⁻¹`. -/
 private theorem exists_preimage (hφ : IsInvariantFamily f γ r φ)
     (hf : ∀ n, IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (hγ : γ ≤ 1)
-    (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam)) (hexp : 0 < μ - (1 + γ) * δ) :
+    (hexp : 0 < μ - (1 + γ) * δ) :
     ∃ g : ℤ → U → U, ∀ n, MapsTo (g n) (ball 0 r) (ball 0 r) ∧
       (∀ ξ ∈ ball (0 : U) r, f n (g n ξ, φ n (g n ξ)) = (ξ, φ (n + 1) ξ)) ∧
       (∀ ξ ∈ ball (0 : U) r, ∀ η ∈ ball (0 : U) r,
@@ -328,7 +328,7 @@ private theorem exists_preimage (hφ : IsInvariantFamily f γ r φ)
   have hlip (n : ℤ) : ∀ ξ ∈ ball (0 : U) r, ∀ η ∈ ball (0 : U) r,
       (μ - (1 + γ) * δ) * ‖g n η - g n ξ‖ ≤ ‖η - ξ‖ := by
     intro ξ hξ η hη
-    have h := (hf n).mul_norm_sub_le_norm_fst_sub hγ hsmall (hφ.isGraphMap n) (hg n η hη).1
+    have h := (hf n).mul_norm_sub_le_norm_fst_sub hγ (hφ.isGraphMap n) (hg n η hη).1
       (hg n ξ hξ).1
     rwa [(hg n η hη).2, (hg n ξ hξ).2] at h
   refine ⟨g, fun n ↦ ⟨fun ξ hξ ↦ (hg n ξ hξ).1, fun ξ hξ ↦ (hg n ξ hξ).2, hlip n, fun ξ hξ ↦ ?_⟩⟩
@@ -402,7 +402,7 @@ private theorem exists_hasFDerivAt [CompleteSpace U] [CompleteSpace S]
         (isOpen_ball.mem_nhds (hmem n hx)))
       (continuousAt_id.prodMk
         ((hφ.isGraphMap n).lipschitzOnWith.continuousOn.continuousAt (isOpen_ball.mem_nhds hx)))
-  obtain ⟨g, hg⟩ := hφ.exists_preimage hf hγ hsmall hexp
+  obtain ⟨g, hg⟩ := hφ.exists_preimage hf hγ hexp
   obtain ⟨σ, hσγ, hσ⟩ := exists_slopeField hT hlam hsmall hgap fun n ↦ (hg n).1
   exact ⟨σ, fun n ↦ ⟨fun ξ hξ ↦
     hφ.hasFDerivAt_of_slopeField hT hfT hA hγ hlam hsmall hgap hg hσγ hσ hξ, fun ξ hξ ↦
@@ -423,7 +423,7 @@ theorem contDiffOn [CompleteSpace U] [CompleteSpace S]
   · rw [ball_eq_empty.2 hr]
     exact contDiffOn_empty
   have hA (n : ℤ) : Surjective (A n) :=
-    hφ.surjective (hf n) hγ hsmall (by linarith [(hf 0).rate_nonneg]) hr
+    hφ.surjective (hf n) hγ (by linarith [(hf 0).rate_nonneg]) hr
   obtain ⟨σ, hσ⟩ := hφ.exists_hasFDerivAt hf hA hγ hsmall hgap hfd
   exact fun ξ hξ ↦ (contDiffAt_one_iff.2 ⟨σ n, ball 0 r, isOpen_ball.mem_nhds hξ, (hσ n).2,
     (hσ n).1⟩).contDiffWithinAt
@@ -431,16 +431,17 @@ theorem contDiffOn [CompleteSpace U] [CompleteSpace S]
 /-- **Invariance of the tangent planes.** If `f n` sends the point of the graph of `φ n` over `x` to
 the point of the graph of `φ (n + 1)` over `ξ`, its derivative sends the tangent plane of the first
 graph to the tangent plane of the second one, provided that `φ n`, `φ (n + 1)` and `f n` are
-differentiable at the points concerned. -/
+differentiable at the points concerned, that `U` is complete, and that `γ ≤ 1` and
+`(1 + γ) δ < μ - (1 + γ) δ`. -/
 theorem fderiv_eq_slopeTransform [CompleteSpace U] (hφ : IsInvariantFamily f γ r φ) {n : ℤ}
     (hf : IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (hγ : γ ≤ 1)
-    (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam)) (hgap : (1 + γ) * δ < μ - (1 + γ) * δ) {x ξ : U}
-    (hx : x ∈ ball 0 r) (hξ : ξ ∈ ball 0 r) (hxξ : f n (x, φ n x) = (ξ, φ (n + 1) ξ))
+    (hgap : (1 + γ) * δ < μ - (1 + γ) * δ) {x ξ : U} (hx : x ∈ ball 0 r)
+    (hξ : ξ ∈ ball 0 r) (hxξ : f n (x, φ n x) = (ξ, φ (n + 1) ξ))
     (hfd : DifferentiableAt ℝ (f n) (x, φ n x)) (hφx : DifferentiableAt ℝ (φ n) x)
     (hφξ : DifferentiableAt ℝ (φ (n + 1)) ξ) :
     fderiv ℝ (φ (n + 1)) ξ = slopeTransform (fderiv ℝ (f n) (x, φ n x)) (fderiv ℝ (φ n) x) := by
   have hexp : 0 < μ - (1 + γ) * δ := lt_of_le_of_lt (by positivity) hgap
-  have hA := hφ.surjective hf hγ hsmall hgap (pos_of_mem_ball hx)
+  have hA := hφ.surjective hf hγ hgap (pos_of_mem_ball hx)
   have hmem := (hφ.isGraphMap n).mk_mem_ball hγ hx
   rw [eq_slopeTransform_iff ((IsPerturbedSplit.isInvertible_fst_comp_iff
     (hf.of_hasFDerivAt hmem hfd.hasFDerivAt) hexp ((hφ.isGraphMap n).norm_fderiv_le hx)).2 hA)]
@@ -453,11 +454,12 @@ theorem fderiv_eq_slopeTransform [CompleteSpace U] (hφ : IsInvariantFamily f γ
     have hcont : ContinuousAt (fun y ↦ (f n (y, φ n y)).1) x := hp.continuousAt.fst
     filter_upwards [isOpen_ball.mem_nhds hx, hcont.eventually_mem
       (isOpen_ball.mem_nhds (by rwa [hfst] : (f n (x, φ n x)).1 ∈ ball (0 : U) r))] with y hy hy'
-    rw [← hφ.eqOn_graphTransform n hf hγ hsmall hexp hy',
-      hf.graphTransform_eq_of_fst_eq hγ hsmall (hφ.isGraphMap n) hexp hy hy' rfl]
+    rw [← hφ.eqOn_graphTransform n hf hγ hexp hy',
+      hf.graphTransform_eq_of_fst_eq hγ (hφ.isGraphMap n) hexp hy hy' rfl]
   have h₁ := hp.snd.unique ((HasFDerivAt.comp x (by rw [hfst]; exact hφξ.hasFDerivAt)
     hp.fst).congr_of_eventuallyEq heq)
-  exact fun u ↦ (congrArg (fun L : U →L[ℝ] S ↦ L u) h₁).symm
+  intro u
+  simpa using (DFunLike.congr_fun h₁ u).symm
 
 /-- **The slopes of the invariant graphs are less than `γ`.** If the smallness condition
 `δ (1 + γ) ^ 2 < γ (μ - λ)` is strict, the derivatives of the maps of an invariant family of slope
@@ -476,7 +478,7 @@ theorem norm_fderiv_lt [CompleteSpace U] [CompleteSpace S]
   have hmem := (hφ.isGraphMap m).mk_mem_ball hγ hx
   have hfx : DifferentiableAt ℝ (f m) (x, φ m x) :=
     ((hfd m).differentiableOn one_ne_zero).differentiableAt (isOpen_ball.mem_nhds hmem)
-  rw [hφ.fderiv_eq_slopeTransform (hf m) hγ hsmall.le (by linarith [(hf 0).rate_nonneg]) hx hξ hxξ
+  rw [hφ.fderiv_eq_slopeTransform (hf m) hγ (by linarith [(hf 0).rate_nonneg]) hx hξ hxξ
     hfx (hd m hx) (hd _ hξ)]
   exact IsPerturbedSplit.norm_slopeTransform_lt ((hf m).of_hasFDerivAt hmem hfx.hasFDerivAt)
     hexp hsmall ((hφ.isGraphMap m).norm_fderiv_le hx)
@@ -503,7 +505,7 @@ theorem fderiv_zero_eq_zero [CompleteSpace U] [CompleteSpace S]
     (σ := fun n ↦ fderiv ℝ (φ n) 0) (τ := fun _ ↦ 0)
     (fun n ↦ (hφ.isGraphMap n).norm_fderiv_le h0) (fun _ ↦ by simp) (fun n ↦ ?_)
     fun n ↦ slopeTransform_prodMap_zero _ _) n
-  have h := hφ.fderiv_eq_slopeTransform (hf n) hγ hsmall (by linarith [(hf 0).rate_nonneg]) h0 h0
+  have h := hφ.fderiv_eq_slopeTransform (hf n) hγ (by linarith [(hf 0).rate_nonneg]) h0 h0
     (by rw [hφ0, hφ0, (hf n).map_zero]) (by rw [hφ0]; exact hfx n) (hd n) (hd (n + 1))
   rw [hφ0, hf0] at h
   exact h.symm

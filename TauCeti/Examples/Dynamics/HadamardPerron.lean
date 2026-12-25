@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.HadamardPerron.OrthogonalSum
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Tactic.Positivity
+import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalSum
 
 /-!
 # Examples for the Hadamard–Perron theorem
@@ -23,8 +24,9 @@ import Mathlib.Tactic.Positivity
 * **Linear maps.** Let `V` be the orthogonal sum of `E` and `F`. For the linear maps
   `x + y ↦ A n x + B n y` with the rates `μ` and `λ`, the family of the Hadamard–Perron theorem
   consists of the zero maps, whose graphs are the balls of `E`
-  (`TauCeti.Examples.isHadamardPerronFamily_linear`). If `A n` is `μ` times the identity, the maps
-  expand distances on these graphs by exactly `μ` (`TauCeti.Examples.norm_linear_smul_sub`).
+  (`TauCeti.Examples.isHadamardPerronFamily_splitLinear`). If `A n` is `μ` times the identity, the
+  maps multiply distances on these graphs by exactly `|μ|`
+  (`TauCeti.Examples.norm_splitLinear_smul_id_sub`).
 * **The condition through zero is needed.** If the unstable subspace is zero, then for the identity
   map every point of the ball is a graph with the image, expansion and backward orbit properties of
   the theorem (`TauCeti.Examples.graph_bot_properties`), so without the condition `φ n 0 = 0` the
@@ -113,17 +115,15 @@ theorem isC1PerturbedSplit_splitLinear (hEF : Eᗮ = F) {A : E →L[ℝ] E} {B :
   opNorm_le := hB
   contDiffOn := (splitLinear A B).contDiff.contDiffOn
   norm_fst_fderiv_sub_le z _ := by
-    have h (y : F) : E.orthogonalProjectionOnto (y : V) = 0 :=
-      Submodule.orthogonalProjectionOnto_eq_zero_iff.2 (hEF ▸ y.property)
+    have h := Submodule.orthogonalProjectionOnto_coe_eq_zero_of_orthogonal_eq hEF
     exact ContinuousLinearMap.opNorm_le_bound _ le_rfl fun w ↦ by simp [h]
   norm_snd_fderiv_sub_le z _ := by
-    have h (x : E) : F.orthogonalProjectionOnto (x : V) = 0 :=
-      Submodule.orthogonalProjectionOnto_eq_zero_iff.2 (hEF ▸ E.le_orthogonal_orthogonal x.property)
+    have h := Submodule.orthogonalProjectionOnto_coe_eq_zero_of_orthogonal_eq' hEF
     exact ContinuousLinearMap.opNorm_le_bound _ le_rfl fun w ↦ by simp [h]
 
 /-- For split linear maps the family of the Hadamard–Perron theorem consists of the zero maps: the
 unstable graphs are the balls of `E`. -/
-theorem isHadamardPerronFamily_linear [CompleteSpace E] [CompleteSpace F] (hEF : Eᗮ = F)
+theorem isHadamardPerronFamily_splitLinear [CompleteSpace E] [CompleteSpace F] (hEF : Eᗮ = F)
     {A : ℤ → E →L[ℝ] E} {B : ℤ → F →L[ℝ] F} {μ lam : ℝ} {γ : ℝ≥0}
     (hA : ∀ n x, μ * ‖x‖ ≤ ‖A n x‖) (hA' : ∀ n, Function.Surjective (A n)) (hB : ∀ n, ‖B n‖ ≤ lam)
     (h : RateConditions μ lam γ 0) (r : ℝ) :
@@ -134,8 +134,7 @@ theorem isHadamardPerronFamily_linear [CompleteSpace E] [CompleteSpace F] (hEF :
   have hgap : lam < μ := by simpa using h.weighted_gap
   have hE (x : E) : E.orthogonalProjectionOnto (x : V) = x :=
     Submodule.orthogonalProjectionOnto_mem_subspace_eq_self x
-  have hF (x : E) : F.orthogonalProjectionOnto (x : V) = 0 :=
-    Submodule.orthogonalProjectionOnto_eq_zero_iff.2 (hEF ▸ E.le_orthogonal_orthogonal x.property)
+  have hF := Submodule.orthogonalProjectionOnto_coe_eq_zero_of_orthogonal_eq' hEF
   have key := isHadamardPerronFamily_of_isGraphMap (φ := fun _ ↦ 0) (r := r) hEF
     (fun n ↦ isC1PerturbedSplit_splitLinear hEF (hA n) (hB n) r) h
     (by simpa using mul_pos hγ (sub_pos.2 hgap)) (fun _ ↦ isGraphMap_zero γ r) fun n ↦ ?_
@@ -155,22 +154,21 @@ theorem isHadamardPerronFamily_linear [CompleteSpace E] [CompleteSpace F] (hEF :
 
 /-- If the unstable part of a split linear map is `μ` times the identity, the map multiplies the
 distances of points of `E` by exactly `|μ|`. -/
-theorem norm_linear_smul_sub (hEF : Eᗮ = F) (B : F →L[ℝ] F) (μ : ℝ) (x y : E) :
+theorem norm_splitLinear_smul_id_sub (hEF : Eᗮ = F) (B : F →L[ℝ] F) (μ : ℝ) (x y : E) :
     ‖splitLinear (μ • ContinuousLinearMap.id ℝ E) B x -
       splitLinear (μ • ContinuousLinearMap.id ℝ E) B y‖ = |μ| * ‖(x : V) - y‖ := by
   have hE (x : E) : E.orthogonalProjectionOnto (x : V) = x :=
     Submodule.orthogonalProjectionOnto_mem_subspace_eq_self x
-  have hF (x : E) : F.orthogonalProjectionOnto (x : V) = 0 :=
-    Submodule.orthogonalProjectionOnto_eq_zero_iff.2 (hEF ▸ E.le_orthogonal_orthogonal x.property)
+  have hF := Submodule.orthogonalProjectionOnto_coe_eq_zero_of_orthogonal_eq' hEF
   simp [hE, hF, ← smul_sub, norm_smul]
 
 end OrthogonalSum
 
 /-- Let the unstable subspace be zero, so that the graph of a map is a single point `p`, and take
-the identity map, with `λ = 1` and `μ = 2`. For every `p` in the ball, the constant family with
-value `p` has the properties of the Hadamard–Perron theorem other than `φ n 0 = 0`: its graphs are
-invariant, the expansion property is empty, and there is no nonzero point whose constant backward
-orbit decays. -/
+the identity map. For every `p` in the ball, the constant family with value `p` has the image,
+expansion and backward orbit properties of the Hadamard–Perron theorem, for any rates `λ' ≥ 1` and
+`μ'`: its graphs are invariant, the expansion property is empty, and no point has a constant
+backward orbit which decays as required. -/
 theorem graph_bot_properties {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
     {r lam' μ' : ℝ} (hlam' : 1 ≤ lam') (p : (⊤ : Submodule ℝ V)) (hp : ‖p‖ < r) :
     let W : Set V := hadamardPerronGraph (E := ⊥) r fun _ ↦ p

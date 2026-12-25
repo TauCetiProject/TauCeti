@@ -8,9 +8,6 @@ module
 public import TauCeti.Dynamics.HadamardPerron.Cone
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
-import Mathlib.Analysis.Calculus.Deriv.Add
-import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 
 /-!
@@ -42,11 +39,12 @@ Let `γ` be a bound for the norms of the slopes, with `μ - (1 + γ) δ > 0`, an
   the transformed slopes have norm less than `γ`
   (`TauCeti.HadamardPerron.IsPerturbedSplit.norm_slopeTransform_lt`).
 * `TauCeti.HadamardPerron.IsPerturbedSplit.norm_slopeTransform_sub_le`: the slope transform
-  multiplies distances by at most `(λ + δ (1 + γ)) / (μ - (1 + γ) δ)`, the factor of the graph
-  transform.
+  multiplies distances between the slopes of norm at most `γ` by at most
+  `(λ + δ (1 + γ)) / (μ - (1 + γ) δ)`, the factor of the graph transform, if
+  `δ (1 + γ) ^ 2 ≤ γ (μ - λ)`.
 * `TauCeti.HadamardPerron.eq_of_forall_slopeTransform_eq`: a sequence of slopes of norm at most `γ`
   which is carried into itself by a sequence of such linear maps is unique, if this factor is less
-  than one.
+  than one and `δ (1 + γ) ^ 2 ≤ γ (μ - λ)`.
 
 ## References
 
@@ -82,6 +80,14 @@ section Invertible
 
 variable {T : U × S →L[ℝ] U × S} {σ : U →L[ℝ] S}
 
+/-- If the image of the plane of `σ` projects isomorphically to `U`, every vector of `U` is the
+first component of the image of some `(u, σ u)`. -/
+private theorem exists_fst_apply_eq
+    (h : (fst ℝ U S ∘L T ∘L (ContinuousLinearMap.id ℝ U).prod σ).IsInvertible) (v : U) :
+    ∃ u, (T (u, σ u)).1 = v := by
+  obtain ⟨u, hu⟩ := h.surjective v
+  exact ⟨u, by simpa using hu⟩
+
 /-- The slope transform sends the first component of the image of `(u, σ u)` to the second one. -/
 theorem slopeTransform_apply_fst
     (h : (fst ℝ U S ∘L T ∘L (ContinuousLinearMap.id ℝ U).prod σ).IsInvertible) (u : U) :
@@ -97,10 +103,8 @@ theorem eq_slopeTransform_iff
     (h : (fst ℝ U S ∘L T ∘L (ContinuousLinearMap.id ℝ U).prod σ).IsInvertible) {τ : U →L[ℝ] S} :
     τ = slopeTransform T σ ↔ ∀ u, τ (T (u, σ u)).1 = (T (u, σ u)).2 := by
   refine ⟨fun hτ u ↦ hτ ▸ slopeTransform_apply_fst h u, fun hτ ↦ ContinuousLinearMap.ext fun v ↦ ?_⟩
-  obtain ⟨e, he⟩ := h
-  obtain ⟨u, rfl⟩ := e.surjective v
-  have hu : e u = (T (u, σ u)).1 := congrArg (fun L : U →L[ℝ] U ↦ L u) he
-  rw [hu, hτ, slopeTransform_apply_fst ⟨e, he⟩]
+  obtain ⟨u, rfl⟩ := exists_fst_apply_eq h v
+  rw [hτ, slopeTransform_apply_fst h]
 
 /-- The slope transform is continuous in the linear map and in the slope. -/
 theorem continuousAt_slopeTransform [CompleteSpace U]
@@ -133,51 +137,8 @@ theorem slopeTransform_prodMap_zero (A : U →L[ℝ] U) (B : S →L[ℝ] S) :
 
 namespace IsPerturbedSplit
 
-variable {A : U →L[ℝ] U} {B : S →L[ℝ] S} {μ lam : ℝ} {γ δ : ℝ≥0} {r : ℝ}
-
-/-- If the increments of `p ∘ f - C` are bounded by `δ (‖Δx‖ + ‖Δy‖)` near `z`, so are the values
-of its derivative. -/
-private theorem norm_apply_sub_le_of_hasFDerivAt {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℝ G] {f : U × S → U × S} {T : U × S →L[ℝ] U × S} {z : U × S}
-    (hz : z ∈ ball 0 r) (hT : HasFDerivAt f T z) (p C : U × S →L[ℝ] G)
-    (hp : ∀ z ∈ ball (0 : U × S) r, ∀ z' ∈ ball (0 : U × S) r,
-      ‖(p (f z) - C z) - (p (f z') - C z')‖ ≤ δ * (‖z.1 - z'.1‖ + ‖z.2 - z'.2‖)) (w : U × S) :
-    ‖p (T w) - C w‖ ≤ δ * (‖w.1‖ + ‖w.2‖) := by
-  have hz₀ : z + (0 : ℝ) • w = z := by simp
-  have hline : HasDerivAt (fun t : ℝ ↦ z + t • w) w 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const w).const_add z
-  have hf : HasDerivAt (fun t : ℝ ↦ f (z + t • w)) (T w) 0 :=
-    HasFDerivAt.comp_hasDerivAt 0 (by rwa [hz₀]) hline
-  have hg : HasDerivAt (fun t : ℝ ↦ p (f (z + t • w)) - C (z + t • w)) (p (T w) - C w) 0 :=
-    (p.hasFDerivAt.comp_hasDerivAt 0 hf).sub (C.hasFDerivAt.comp_hasDerivAt 0 hline)
-  refine hg.le_of_lip' (by positivity) ?_
-  filter_upwards [hline.continuousAt.eventually_mem
-    (isOpen_ball.mem_nhds (by rwa [hz₀] : z + (0 : ℝ) • w ∈ ball (0 : U × S) r))] with t ht
-  refine (hp _ ht _ (by rwa [hz₀])).trans_eq ?_
-  simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, zero_smul, add_zero,
-    add_sub_cancel_left, norm_smul, sub_zero]
-  ring
-
-/-- The derivative of a perturbed split map at a point of its box is a perturbed split map with
-the same constants, on the box of any radius. -/
-theorem of_hasFDerivAt {f : U × S → U × S} (hf : IsPerturbedSplit A B μ lam δ r f) {z : U × S}
-    (hz : z ∈ ball 0 r) {T : U × S →L[ℝ] U × S} (hT : HasFDerivAt f T z) (ρ : ℝ) :
-    IsPerturbedSplit A B μ lam δ ρ T where
-  map_zero := T.map_zero
-  le_norm_apply := hf.le_norm_apply
-  opNorm_le := hf.opNorm_le
-  norm_fst_sub_le w _ w' _ := by
-    have := norm_apply_sub_le_of_hasFDerivAt hz hT (fst ℝ U S) (A ∘L fst ℝ U S)
-      hf.norm_fst_sub_le (w - w')
-    rw [sub_sub_sub_comm]
-    simpa using this
-  norm_snd_sub_le w _ w' _ := by
-    have := norm_apply_sub_le_of_hasFDerivAt hz hT (snd ℝ U S) (B ∘L snd ℝ U S)
-      hf.norm_snd_sub_le (w - w')
-    rw [sub_sub_sub_comm]
-    simpa using this
-
-variable {T : U × S →L[ℝ] U × S} {σ τ : U →L[ℝ] S}
+variable {A : U →L[ℝ] U} {B : S →L[ℝ] S} {μ lam : ℝ} {γ δ : ℝ≥0}
+  {T : U × S →L[ℝ] U × S} {σ τ : U →L[ℝ] S}
   (hT : ∀ ρ, IsPerturbedSplit A B μ lam δ ρ T)
 
 include hT
@@ -277,10 +238,8 @@ private theorem norm_slopeTransform_le_div (hσ : ‖σ‖ ≤ γ) :
     exact div_nonneg (by positivity) hexp.le
   have hinv := (isInvertible_fst_comp_iff hT hexp hσ).2 hA
   refine opNorm_le_bound _ (div_nonneg (by positivity) hexp.le) fun v ↦ ?_
-  obtain ⟨e, he⟩ := id hinv
-  obtain ⟨u, rfl⟩ := e.surjective v
-  have hu : e u = (T (u, σ u)).1 := congrArg (fun L : U →L[ℝ] U ↦ L u) he
-  rw [hu, slopeTransform_apply_fst hinv, div_mul_eq_mul_div, le_div_iff₀ hexp]
+  obtain ⟨u, rfl⟩ := exists_fst_apply_eq hinv v
+  rw [slopeTransform_apply_fst hinv, div_mul_eq_mul_div, le_div_iff₀ hexp]
   calc ‖(T (u, σ u)).2‖ * (μ - (1 + γ) * δ)
       ≤ (lam * γ + δ * (1 + γ)) * ‖u‖ * (μ - (1 + γ) * δ) :=
         mul_le_mul_of_nonneg_right (norm_snd_apply_le hT hσ u) hexp.le
@@ -300,8 +259,10 @@ theorem norm_slopeTransform_lt (hsmall : δ * (1 + γ) ^ 2 < γ * (μ - lam)) (h
     ‖slopeTransform T σ‖ < γ :=
   (norm_slopeTransform_le_div hT hexp hσ).trans_lt ((div_lt_iff₀ hexp).2 (by linarith))
 
-/-- **Lipschitz estimate for the slope transform**, with the factor of the graph transform. The
-slope transform is a contraction when `λ + δ (1 + γ) < μ - (1 + γ) δ`. -/
+/-- **Lipschitz estimate for the slope transform**, with the factor of the graph transform. If
+`δ (1 + γ) ^ 2 ≤ γ (μ - λ)` and `μ - (1 + γ) δ > 0`, the slope transform multiplies distances
+between slopes of norm at most `γ` by at most `(λ + δ (1 + γ)) / (μ - (1 + γ) δ)`. It is a
+contraction there when `λ + δ (1 + γ) < μ - (1 + γ) δ`. -/
 theorem norm_slopeTransform_sub_le (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam)) (hσ : ‖σ‖ ≤ γ)
     (hτ : ‖τ‖ ≤ γ) : ‖slopeTransform T σ - slopeTransform T τ‖ ≤
       (lam + δ * (1 + γ)) / (μ - (1 + γ) * δ) * ‖σ - τ‖ := by
@@ -313,9 +274,7 @@ theorem norm_slopeTransform_sub_le (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - la
     exact mul_nonneg (div_nonneg hθ hexp.le) (norm_nonneg _)
   have hinv := (isInvertible_fst_comp_iff hT hexp hσ).2 hA
   refine opNorm_le_bound _ (mul_nonneg (div_nonneg hθ hexp.le) (norm_nonneg _)) fun v ↦ ?_
-  obtain ⟨e, he⟩ := id hinv
-  obtain ⟨u, rfl⟩ := e.surjective v
-  have hu : e u = (T (u, σ u)).1 := congrArg (fun L : U →L[ℝ] U ↦ L u) he
+  obtain ⟨u, rfl⟩ := exists_fst_apply_eq hinv v
   -- the point of the image plane of `σ` differs from one of the image plane of `τ` by a vertical
   -- vector
   have hsplit : T (u, σ u) = T (u, τ u) + T (0, (σ - τ) u) := by
@@ -326,7 +285,7 @@ theorem norm_slopeTransform_sub_le (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - la
       (T (0, (σ - τ) u)).2 - slopeTransform T τ (T (0, (σ - τ) u)).1 := by
     rw [sub_apply, slopeTransform_apply_fst hinv, hsplit, Prod.fst_add, Prod.snd_add, map_add, hτu]
     abel
-  rw [hu, hdiff, mul_assoc, div_mul_eq_mul_div, le_div_iff₀ hexp]
+  rw [hdiff, mul_assoc, div_mul_eq_mul_div, le_div_iff₀ hexp]
   calc _ ≤ (lam + δ * (1 + γ)) * (‖σ - τ‖ * ‖u‖) * (μ - (1 + γ) * δ) :=
         mul_le_mul_of_nonneg_right ((norm_snd_sub_apply_fst_le hT
           (norm_slopeTransform_le hT hexp hsmall hτ) _).trans
@@ -340,8 +299,9 @@ end Transform
 end IsPerturbedSplit
 
 /-- **Uniqueness of invariant slopes.** Let `T n`, for `n : ℤ`, be perturbed split linear maps with
-uniform constants. If `λ + δ (1 + γ) < μ - (1 + γ) δ`, there is at most one sequence of slopes `σ n`
-of norm at most `γ` such that `σ (n + 1)` is the transform of `σ n` under `T n` for every `n`. -/
+uniform constants. If `δ (1 + γ) ^ 2 ≤ γ (μ - λ)` and `λ + δ (1 + γ) < μ - (1 + γ) δ`, there is at
+most one sequence of slopes `σ n` of norm at most `γ` such that `σ (n + 1)` is the transform of
+`σ n` under `T n` for every `n`. -/
 theorem eq_of_forall_slopeTransform_eq [CompleteSpace U] {A : ℤ → U →L[ℝ] U} {B : ℤ → S →L[ℝ] S}
     {μ lam : ℝ} {γ δ : ℝ≥0} {T : ℤ → U × S →L[ℝ] U × S}
     (hT : ∀ n ρ, IsPerturbedSplit (A n) (B n) μ lam δ ρ (T n))

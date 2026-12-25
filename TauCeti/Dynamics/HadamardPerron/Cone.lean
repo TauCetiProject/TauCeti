@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Basic.NNReal.Defs
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
@@ -32,6 +35,8 @@ most `δ (‖Δx‖ + ‖Δy‖)`. The linear map `A` is not assumed surjective.
 * `TauCeti.hadamardPerron_stable_increment_le`: the estimate on the complementary cone.
 * `TauCeti.HadamardPerron.isPerturbedSplit_of_fderivWithin`: derivative bounds on the box give a
   perturbed split map.
+* `TauCeti.HadamardPerron.IsPerturbedSplit.of_hasFDerivAt`: the derivative of a perturbed split map
+  at a point of its box is a perturbed split map.
 * `TauCeti.HadamardPerron.IsPerturbedSplit.cone_step`: a perturbed split map sends the unstable cone
   of differences into itself and multiplies the norm of the unstable component by at least
   `μ - (1 + γ) δ`, which is an expansion when this factor exceeds one.
@@ -210,6 +215,48 @@ variable {A : U →L[ℝ] U} {B : S →L[ℝ] S} {μ lam : ℝ} {γ δ : ℝ≥0
 
 theorem rate_nonneg (hf : IsPerturbedSplit A B μ lam δ r f) : 0 ≤ lam :=
   (norm_nonneg B).trans hf.opNorm_le
+
+/-- If the increments of `p ∘ f - C` are bounded by `δ (‖Δx‖ + ‖Δy‖)` near `z`, so are the values
+of its derivative. -/
+private theorem norm_apply_sub_le_of_hasFDerivAt {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {T : U × S →L[ℝ] U × S} {z : U × S}
+    (hz : z ∈ ball 0 r) (hT : HasFDerivAt f T z) (p C : U × S →L[ℝ] G)
+    (hp : ∀ z ∈ ball (0 : U × S) r, ∀ z' ∈ ball (0 : U × S) r,
+      ‖(p (f z) - C z) - (p (f z') - C z')‖ ≤ δ * (‖z.1 - z'.1‖ + ‖z.2 - z'.2‖)) (w : U × S) :
+    ‖p (T w) - C w‖ ≤ δ * (‖w.1‖ + ‖w.2‖) := by
+  have hz₀ : z + (0 : ℝ) • w = z := by simp
+  have hline : HasDerivAt (fun t : ℝ ↦ z + t • w) w 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const w).const_add z
+  have hf : HasDerivAt (fun t : ℝ ↦ f (z + t • w)) (T w) 0 :=
+    HasFDerivAt.comp_hasDerivAt 0 (by rwa [hz₀]) hline
+  have hg : HasDerivAt (fun t : ℝ ↦ p (f (z + t • w)) - C (z + t • w)) (p (T w) - C w) 0 :=
+    (p.hasFDerivAt.comp_hasDerivAt 0 hf).sub (C.hasFDerivAt.comp_hasDerivAt 0 hline)
+  refine hg.le_of_lip' (by positivity) ?_
+  filter_upwards [hline.continuousAt.eventually_mem
+    (isOpen_ball.mem_nhds (by rwa [hz₀] : z + (0 : ℝ) • w ∈ ball (0 : U × S) r))] with t ht
+  refine (hp _ ht _ (by rwa [hz₀])).trans_eq ?_
+  simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, zero_smul, add_zero,
+    add_sub_cancel_left, norm_smul, sub_zero]
+  ring
+
+/-- The derivative of a perturbed split map at a point of its box is a perturbed split map with
+the same constants, on the box of any radius. -/
+theorem of_hasFDerivAt (hf : IsPerturbedSplit A B μ lam δ r f) {z : U × S}
+    (hz : z ∈ ball 0 r) {T : U × S →L[ℝ] U × S} (hT : HasFDerivAt f T z) (ρ : ℝ) :
+    IsPerturbedSplit A B μ lam δ ρ T where
+  map_zero := T.map_zero
+  le_norm_apply := hf.le_norm_apply
+  opNorm_le := hf.opNorm_le
+  norm_fst_sub_le w _ w' _ := by
+    have := norm_apply_sub_le_of_hasFDerivAt hz hT (.fst ℝ U S) (A ∘L .fst ℝ U S)
+      hf.norm_fst_sub_le (w - w')
+    rw [sub_sub_sub_comm]
+    simpa using this
+  norm_snd_sub_le w _ w' _ := by
+    have := norm_apply_sub_le_of_hasFDerivAt hz hT (.snd ℝ U S) (B ∘L .snd ℝ U S)
+      hf.norm_snd_sub_le (w - w')
+    rw [sub_sub_sub_comm]
+    simpa using this
 
 /-- **Invariance of the unstable cones.** Assume the smallness condition
 `δ (1 + γ) ^ 2 ≤ γ (μ - λ)`, which is `RateConditions.cone_gap`. If the difference `(Δx, Δy)` of two

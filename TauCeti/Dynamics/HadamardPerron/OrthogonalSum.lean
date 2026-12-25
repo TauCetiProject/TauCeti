@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.HadamardPerron.ContDiff
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalSum
 
 /-!
 # The Hadamard–Perron theorem in an orthogonal sum
@@ -26,8 +27,8 @@ If `max 1 λ < μ`, then for small slopes `γ` and small `δ` there is exactly o
 `f n (W n)` meets the box in `W (n + 1)`, `f n` expands distances on `W n` by more than
 `μ' = (μ - (1 + γ) δ) / (1 + γ)`, and `W n` contains the points whose backward orbits stay in the
 box and decay faster than `ν⁻¹ ^ L` for some `ν` with `λ' = λ + (1 + γ⁻¹) δ < ν < μ'`. This is
-`TauCeti.HadamardPerron.exists_isHadamardPerronFamily`; the thresholds for `γ` and `δ` depend only
-on `μ` and `λ`.
+`TauCeti.HadamardPerron.exists_isHadamardPerronFamily`. The threshold for `γ` depends only on `μ`
+and `λ`, and that for `δ` only on `μ`, `λ` and `γ`: neither depends on `r` or on the maps.
 
 The rate `λ` may be one or larger, so the theorem gives strong unstable manifolds in dominated
 splittings.
@@ -49,10 +50,15 @@ of the product; the factor `1 + γ` in `μ'` compares the two norms on the unsta
 
 ## Main results
 
+* `TauCeti.HadamardPerron.mem_hadamardPerronGraph_iff_projection`: the graph in terms of the
+  components of its points in `E` and `F`.
 * `TauCeti.HadamardPerron.IsC1PerturbedSplit.cone_step`: the unstable cones are invariant, and the
   maps expand the unstable components of their vectors.
 * `TauCeti.HadamardPerron.isHadamardPerronFamily_of_isGraphMap`: an invariant family of Lipschitz
   graphs has all the properties in the conclusion of the theorem.
+* `TauCeti.HadamardPerron.IsHadamardPerronFamily.eqOn`: uniqueness of the family.
+* `TauCeti.HadamardPerron.IsHadamardPerronFamily.fderiv_zero_eq_zero`: if the derivative of every
+  `f n` at zero is the split linear map, then the graphs are tangent to `E` at zero.
 * `TauCeti.HadamardPerron.exists_isHadamardPerronFamily_of_surjective`: the theorem for complete
   subspaces and surjective linear parts `A n`.
 * `TauCeti.HadamardPerron.exists_isHadamardPerronFamily`: the theorem in finite dimension, where the
@@ -141,6 +147,7 @@ section Projection
 
 variable [E.HasOrthogonalProjection] [F.HasOrthogonalProjection]
 
+@[simp]
 theorem mem_hadamardPerronBox {z : V} : z ∈ hadamardPerronBox E F r ↔
     ‖E.orthogonalProjectionOnto z‖ < r ∧ ‖F.orthogonalProjectionOnto z‖ < r :=
   Iff.rfl
@@ -167,6 +174,7 @@ theorem convex_hadamardPerronBox : Convex ℝ (hadamardPerronBox E F r) := by
 
 end Projection
 
+@[simp]
 theorem mem_hadamardPerronGraph {φ : E → F} {z : V} :
     z ∈ hadamardPerronGraph r φ ↔ ∃ x : E, ‖x‖ < r ∧ (x + φ x : V) = z := by
   simp [hadamardPerronGraph]
@@ -174,6 +182,30 @@ theorem mem_hadamardPerronGraph {φ : E → F} {z : V} :
 theorem hadamardPerronGraph_congr {φ ψ : E → F} (h : EqOn φ ψ (ball 0 r)) :
     hadamardPerronGraph r φ = hadamardPerronGraph r ψ :=
   image_congr fun x hx ↦ by rw [h hx]
+
+/-- In the orthogonal sum of `E` and `F`, a point lies on the graph of `φ` over the ball exactly
+when its component in `E` lies in the ball and is sent by `φ` to its component in `F`. -/
+theorem mem_hadamardPerronGraph_iff_projection [E.HasOrthogonalProjection]
+    [F.HasOrthogonalProjection] (hEF : Eᗮ = F) {φ : E → F} {z : V} :
+    z ∈ hadamardPerronGraph r φ ↔ ‖E.orthogonalProjectionOnto z‖ < r ∧
+      F.orthogonalProjectionOnto z = φ (E.orthogonalProjectionOnto z) := by
+  rw [mem_hadamardPerronGraph]
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    rw [Submodule.orthogonalProjectionOnto_coe_add_of_orthogonal_eq hEF,
+      Submodule.orthogonalProjectionOnto_coe_add_of_orthogonal_eq' hEF]
+    exact ⟨hx, rfl⟩
+  · rintro ⟨hz, hφ⟩
+    exact ⟨_, hz, by rw [← hφ, Submodule.orthogonalProjectionOnto_add_of_orthogonal_eq hEF]⟩
+
+/-- In the orthogonal sum of `E` and `F`, the graph over the ball of radius `r` of a map with values
+in the ball of radius `r` lies in the box. -/
+theorem hadamardPerronGraph_subset_hadamardPerronBox [E.HasOrthogonalProjection]
+    [F.HasOrthogonalProjection] (hEF : Eᗮ = F) {φ : E → F} (hφ : MapsTo φ (ball 0 r) (ball 0 r)) :
+    hadamardPerronGraph r φ ⊆ hadamardPerronBox E F r := by
+  intro z hz
+  obtain ⟨hz₁, hz₂⟩ := (mem_hadamardPerronGraph_iff_projection hEF).1 hz
+  exact ⟨hz₁, hz₂ ▸ mem_ball_zero_iff.1 (hφ (mem_ball_zero_iff.2 hz₁))⟩
 
 end BoxGraph
 
@@ -183,26 +215,9 @@ section Transport
 
 variable {E F : Submodule ℝ V} [E.HasOrthogonalProjection] [F.HasOrthogonalProjection]
 
-private theorem projection_add_left (hEF : Eᗮ = F) (x : E) (y : F) :
-    E.orthogonalProjectionOnto (x + y : V) = x := by
-  rw [map_add, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self,
-    Submodule.orthogonalProjectionOnto_eq_zero_iff.2 (hEF ▸ y.property), add_zero]
-
-omit [E.HasOrthogonalProjection] in
-private theorem projection_add_right (hEF : Eᗮ = F) (x : E) (y : F) :
-    F.orthogonalProjectionOnto (x + y : V) = y := by
-  rw [map_add, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self,
-    Submodule.orthogonalProjectionOnto_eq_zero_iff.2
-      (hEF ▸ E.le_orthogonal_orthogonal x.property), zero_add]
-
-private theorem projection_add_projection (hEF : Eᗮ = F) (z : V) :
-    (E.orthogonalProjectionOnto z + F.orthogonalProjectionOnto z : V) = z := by
-  subst hEF
-  exact E.starProjection_add_starProjection_orthogonal z
-
 /-- The addition map `E × F → V`, for the orthogonal sum `V` of `E` and `F`. -/
 private noncomputable def sumEquiv (hEF : Eᗮ = F) : (E × F) ≃L[ℝ] V :=
-  E.prodEquivOfIsTopCompl F (hEF ▸ E.isTopCompl_orthogonal)
+  E.prodEquivOfIsTopCompl F (Submodule.isTopCompl_of_orthogonal_eq hEF)
 
 variable (hEF : Eᗮ = F)
 
@@ -211,8 +226,8 @@ private theorem sumEquiv_apply (p : E × F) : sumEquiv hEF p = (p.1 + p.2 : V) :
   simp [sumEquiv]
 
 private theorem sumEquiv_symm_apply (z : V) : (sumEquiv hEF).symm z =
-    (E.orthogonalProjectionOnto z, F.orthogonalProjectionOnto z) := by
-  rw [ContinuousLinearEquiv.symm_apply_eq, sumEquiv_apply, projection_add_projection hEF]
+    (E.orthogonalProjectionOnto z, F.orthogonalProjectionOnto z) :=
+  Submodule.prodEquivOfIsTopCompl_symm_apply_of_orthogonal_eq hEF _ z
 
 private theorem symm_mem_ball {r : ℝ} {z : V} :
     (sumEquiv hEF).symm z ∈ ball 0 r ↔ z ∈ hadamardPerronBox E F r := by
@@ -230,11 +245,6 @@ private theorem image_sumEquiv_graphOn (r : ℝ) (φ : E → F) :
 
 include hEF
 
-private theorem norm_le_add (z : V) :
-    ‖z‖ ≤ ‖E.orthogonalProjectionOnto z‖ + ‖F.orthogonalProjectionOnto z‖ := by
-  conv_lhs => rw [← projection_add_projection hEF z]
-  exact norm_add_le _ _
-
 /-- On the unstable cone of slope `γ > 0`, the norm of a nonzero vector is less than `1 + γ` times
 the norm of its component in `E`. -/
 private theorem norm_lt_of_cone {γ : ℝ} (hγ : 0 < γ) {z : V} (hz : z ≠ 0)
@@ -242,7 +252,7 @@ private theorem norm_lt_of_cone {γ : ℝ} (hγ : 0 < γ) {z : V} (hz : z ≠ 0)
     ‖z‖ < (1 + γ) * ‖E.orthogonalProjectionOnto z‖ := by
   have hpos : 0 < ‖E.orthogonalProjectionOnto z‖ := by
     refine (norm_nonneg _).lt_of_ne' fun h ↦ hz (norm_le_zero_iff.1 ?_)
-    have := norm_le_add hEF z
+    have := Submodule.norm_le_add_of_orthogonal_eq hEF z
     rw [h, mul_zero] at hcone
     linarith
   have hsq : ‖z‖ ^ 2 = ‖E.orthogonalProjectionOnto z‖ ^ 2 + ‖F.orthogonalProjectionOnto z‖ ^ 2 := by
@@ -275,7 +285,8 @@ private theorem norm_component_sub_le {G : Type*} [NormedAddCommGroup G] [Normed
     (fun w hw ↦ ((p.hasFDerivAt.comp w (hf.differentiableAt hw).hasFDerivAt).sub
       C.hasFDerivAt).hasFDerivWithinAt) hp hz' hz
   rw [← map_sub, ← map_sub]
-  exact h.trans (mul_le_mul_of_nonneg_left (norm_le_add hEF _) δ.coe_nonneg)
+  exact h.trans
+    (mul_le_mul_of_nonneg_left (Submodule.norm_le_add_of_orthogonal_eq hEF _) δ.coe_nonneg)
 
 /-- In the coordinates of `E × F`, the map `f` is a perturbed split map. -/
 private theorem isPerturbedSplit (hf : IsC1PerturbedSplit E F A B μ lam δ r f) :
@@ -283,9 +294,9 @@ private theorem isPerturbedSplit (hf : IsC1PerturbedSplit E F A B μ lam δ r f)
   have hmem {p : E × F} (hp : p ∈ ball 0 r) : sumEquiv hEF p ∈ hadamardPerronBox E F r :=
     image_sumEquiv_ball hEF r ▸ mem_image_of_mem _ hp
   have h₁ (p : E × F) : E.orthogonalProjectionOnto (sumEquiv hEF p) = p.1 := by
-    rw [sumEquiv_apply, projection_add_left hEF]
+    rw [sumEquiv_apply, Submodule.orthogonalProjectionOnto_coe_add_of_orthogonal_eq hEF]
   have h₂ (p : E × F) : F.orthogonalProjectionOnto (sumEquiv hEF p) = p.2 := by
-    rw [sumEquiv_apply, projection_add_right hEF]
+    rw [sumEquiv_apply, Submodule.orthogonalProjectionOnto_coe_add_of_orthogonal_eq' hEF]
   refine ⟨by simp [hf.map_zero], hf.le_norm_apply, hf.opNorm_le, fun p hp q hq ↦ ?_,
     fun p hp q hq ↦ ?_⟩
   · simpa only [ContinuousLinearMap.comp_apply, h₁, h₂, sumEquiv_symm_apply] using
@@ -382,7 +393,9 @@ theorem isHadamardPerronFamily_of_isGraphMap [CompleteSpace E] [CompleteSpace F]
     have hcone : ‖F.orthogonalProjectionOnto (sumEquiv hEF (x, φ n x) - sumEquiv hEF (x', φ n x'))‖
         ≤ γ * ‖E.orthogonalProjectionOnto
           (sumEquiv hEF (x, φ n x) - sumEquiv hEF (x', φ n x'))‖ := by
-      simp only [sumEquiv_apply, map_sub, projection_add_left hEF, projection_add_right hEF]
+      simp only [sumEquiv_apply, map_sub,
+        Submodule.orthogonalProjectionOnto_coe_add_of_orthogonal_eq hEF,
+        Submodule.orthogonalProjectionOnto_coe_add_of_orthogonal_eq' hEF]
       exact (hφ.isGraphMap n).norm_sub_le hx hx'
     have hlt := norm_lt_of_cone hEF hγ₀ (sub_ne_zero.2 hyz) hcone
     refine lt_of_lt_of_le ?_ (((hf n).cone_step hEF h.cone_gap hx₁ hx₁' hcone).2.trans
@@ -403,10 +416,14 @@ theorem isHadamardPerronFamily_of_isGraphMap [CompleteSpace E] [CompleteSpace F]
     rw [← image_sumEquiv_graphOn hEF]
     exact ⟨_, key, by rw [ContinuousLinearEquiv.apply_symm_apply, hz₀]⟩
 
-/-- **Uniqueness in the Hadamard–Perron theorem.** Two families of graphs with the properties of the
-theorem, for the same slope `γ`, agree on the ball. Neither the rates `λ'` and `μ'` of the two
-families nor the expansion and the decay of backward orbits matter: only the regularity of the maps,
-the bound on their derivatives and the image condition are used. -/
+/-- **Uniqueness in the Hadamard–Perron theorem.** Let `V` be the orthogonal sum of `E` and `F`, and
+let `f n` be `C¹` perturbations of split linear maps with uniform constants
+(`IsC1PerturbedSplit`), where `γ ≤ 1`, `δ (1 + γ) ^ 2 ≤ γ (μ - λ)` and
+`λ + δ (1 + γ) < μ - (1 + γ) δ`, as under `RateConditions μ λ γ δ`. Two families of graphs with the
+properties of the theorem for the maps `f n`, for the same slope `γ`, agree on the ball. Their rates
+`λ'` and `μ'` may differ: of the properties in `IsHadamardPerronFamily`, only the condition
+`φ n 0 = 0`, the regularity of the maps, the bound on their derivatives and the image condition are
+used. -/
 theorem IsHadamardPerronFamily.eqOn {ψ : ℤ → E → F} {lam₁ μ₁ lam₂ μ₂ : ℝ}
     (hφ : IsHadamardPerronFamily E F r γ lam₁ μ₁ f φ)
     (hψ : IsHadamardPerronFamily E F r γ lam₂ μ₂ f ψ)
@@ -415,6 +432,32 @@ theorem IsHadamardPerronFamily.eqOn {ψ : ℤ → E → F} {lam₁ μ₁ lam₂ 
     (n : ℤ) : EqOn (φ n) (ψ n) (ball 0 r) :=
   (hφ.isInvariantFamily hEF).eqOn (hψ.isInvariantFamily hEF) (fun n ↦ (hf n).isPerturbedSplit hEF)
     hγ hsmall hgap n
+
+/-- **Tangency at zero.** Let `V` be the orthogonal sum of `E` and `F`, let `r > 0`, and let `f n`
+be `C¹` perturbations of split linear maps with uniform constants, with the inequalities between the
+rates of `IsHadamardPerronFamily.eqOn`. If the derivative of every `f n` at zero is the split linear
+map `x + y ↦ A n x + B n y`, then the derivatives at zero of the maps of a family as in the
+Hadamard–Perron theorem vanish: the graphs are tangent to `E`. -/
+theorem IsHadamardPerronFamily.fderiv_zero_eq_zero [CompleteSpace E] [CompleteSpace F]
+    {lam' μ' : ℝ} (hφ : IsHadamardPerronFamily E F r γ lam' μ' f φ)
+    (hf : ∀ n, IsC1PerturbedSplit E F (A n) (B n) μ lam δ r (f n)) (hγ : γ ≤ 1)
+    (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam)) (hgap : lam + δ * (1 + γ) < μ - (1 + γ) * δ)
+    (hr : 0 < r) (hf0 : ∀ n (x : E) (y : F), fderiv ℝ (f n) 0 (x + y : V) = A n x + B n y)
+    (n : ℤ) : fderiv ℝ (φ n) 0 = 0 := by
+  refine (hφ.isInvariantFamily hEF).fderiv_zero_eq_zero (fun n ↦ (hf n).isPerturbedSplit hEF) hγ
+    hsmall hgap (fun n ↦ (hf n).contDiffOn_symm_comp hEF) hr (fun n ↦ ?_) n
+  have hd : HasFDerivAt (f n) (fderiv ℝ (f n) 0) (sumEquiv hEF 0) := by
+    rw [_root_.map_zero]
+    exact ((hf n).differentiableAt (zero_mem_hadamardPerronBox hr)).hasFDerivAt
+  have hd' : HasFDerivAt (fun p ↦ (sumEquiv hEF).symm (f n (sumEquiv hEF p)))
+      (((sumEquiv hEF).symm : V →L[ℝ] E × F) ∘L fderiv ℝ (f n) 0 ∘L
+        (sumEquiv hEF : E × F →L[ℝ] V)) 0 :=
+    (sumEquiv hEF).symm.hasFDerivAt.comp 0 (hd.comp 0 (sumEquiv hEF).hasFDerivAt)
+  rw [hd'.fderiv]
+  refine ContinuousLinearMap.ext fun p ↦ ?_
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
+  rw [ContinuousLinearEquiv.symm_apply_eq, sumEquiv_apply, sumEquiv_apply, hf0]
+  simp
 
 end Transport
 
@@ -484,7 +527,8 @@ theorem exists_isHadamardPerronFamily [FiniteDimensional ℝ V] {E F : Submodule
   refine LinearMap.surjective_of_injective (f := (A n).toLinearMap)
     ((injective_iff_map_eq_zero _).2 fun x hx ↦ ?_)
   have hx' := (hf n).le_norm_apply x
-  rw [show A n x = 0 from hx, norm_zero] at hx'
+  have hx₀ : A n x = 0 := by simpa using hx
+  rw [hx₀, norm_zero] at hx'
   exact norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right hx'
     ((zero_lt_one.trans_le (le_max_left ..)).trans hμ))
 

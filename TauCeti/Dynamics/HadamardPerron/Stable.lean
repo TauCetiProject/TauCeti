@@ -19,7 +19,7 @@ The inverses, taken in the reverse order, satisfy the hypotheses of the Hadamard
 the roles of `E` and `F` exchanged and with the rates `λ⁻¹ > max 1 μ⁻¹`. The resulting graphs over
 the balls of `F`, indexed again by the original times, are the *stable family*: the inverse of `Φ n`
 sends the graph of time `n + 1`, inside the box, onto the graph of time `n`, and expands distances
-on it. Equivalently, `Φ n` maps the graph of time `n` into the graph of time `n + 1` and contracts
+on it. Consequently, `Φ n` maps the graph of time `n` into the graph of time `n + 1` and contracts
 distances on it.
 
 The box conditions are on the inverses only. A sequence of non-invertible maps can have an unstable
@@ -36,6 +36,9 @@ family but has no inverse sequence, so it gets no stable family from this theore
 * `TauCeti.HadamardPerron.IsHadamardPerronStableFamily.mapsTo_graph` and
   `TauCeti.HadamardPerron.IsHadamardPerronStableFamily.mul_norm_apply_sub_lt`: the maps `Φ n` map
   the stable graphs into each other and contract distances on them.
+* `TauCeti.HadamardPerron.IsHadamardPerronStableFamily.eqOn`: uniqueness of the stable family.
+* `TauCeti.HadamardPerron.IsHadamardPerronStableFamily.fderiv_zero_eq_zero`: if the derivatives of
+  the inverses at zero are split linear maps, then the stable graphs are tangent to `F` at zero.
 * `TauCeti.HadamardPerron.exists_isHadamardPerronStableFamily`: existence and uniqueness of the
   stable family.
 
@@ -139,6 +142,38 @@ theorem mul_norm_apply_sub_lt (h : IsHadamardPerronStableFamily E F r γ lam' μ
     (hyz : y ≠ z) : μ' * ‖Φ n y - Φ n z‖ < ‖y - z‖ := by
   simpa only [Equiv.symm_apply_apply] using h.mul_norm_sub_lt n _ (h.mapsTo_graph n hy) _
     (h.mapsTo_graph n hz) ((Φ n).injective.ne hyz)
+
+variable {A : ℤ → E →L[ℝ] E} {B : ℤ → F →L[ℝ] F} {μ lam : ℝ} {γ δ : ℝ≥0}
+
+/-- **Uniqueness of the stable family.** Let `V` be the orthogonal sum of `E` and `F`, and let the
+inverses of the maps `Φ n` be `C¹` perturbations of the split linear maps `y + x ↦ B n y + A n x`
+with `‖B n y‖ ≥ μ ‖y‖` and `‖A n‖ ≤ λ`, where `γ ≤ 1`, `δ (1 + γ) ^ 2 ≤ γ (μ - λ)` and
+`λ + δ (1 + γ) < μ - (1 + γ) δ`. Two stable families for the same slope `γ` agree on the ball. Their
+rates `λ'` and `μ'` may differ. -/
+theorem eqOn {χ : ℤ → F → E} {lam₁ μ₁ lam₂ μ₂ : ℝ}
+    (hψ : IsHadamardPerronStableFamily E F r γ lam₁ μ₁ Φ ψ)
+    (hχ : IsHadamardPerronStableFamily E F r γ lam₂ μ₂ Φ χ) (hEF : Eᗮ = F)
+    (hΦ : ∀ n, IsC1PerturbedSplit F E (B n) (A n) μ lam δ r (Φ n).symm) (hγ : γ ≤ 1)
+    (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam)) (hgap : lam + δ * (1 + γ) < μ - (1 + γ) * δ)
+    (n : ℤ) : EqOn (ψ n) (χ n) (ball 0 r) := by
+  simpa only [neg_neg] using (isHadamardPerronStableFamily_iff.1 hψ).eqOn
+    (hEF ▸ E.orthogonal_orthogonal) (isHadamardPerronStableFamily_iff.1 hχ)
+    (fun n ↦ hΦ (-n - 1)) hγ hsmall hgap (-n)
+
+/-- **Tangency of the stable graphs at zero.** Let the inverses of the maps `Φ n` be
+perturbations of split linear maps as in `IsHadamardPerronStableFamily.eqOn`, and let `r > 0`. If
+the derivative of every inverse at zero is the split linear map, then the derivatives at zero of the
+maps of a stable family vanish: the graphs are tangent to `F`. -/
+theorem fderiv_zero_eq_zero [CompleteSpace E] [CompleteSpace F]
+    (hψ : IsHadamardPerronStableFamily E F r γ lam' μ' Φ ψ) (hEF : Eᗮ = F)
+    (hΦ : ∀ n, IsC1PerturbedSplit F E (B n) (A n) μ lam δ r (Φ n).symm) (hγ : γ ≤ 1)
+    (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam)) (hgap : lam + δ * (1 + γ) < μ - (1 + γ) * δ)
+    (hr : 0 < r)
+    (hΦ0 : ∀ n (y : F) (x : E), fderiv ℝ (Φ n).symm 0 (y + x : V) = B n y + A n x)
+    (n : ℤ) : fderiv ℝ (ψ n) 0 = 0 := by
+  simpa only [neg_neg] using (isHadamardPerronStableFamily_iff.1 hψ).fderiv_zero_eq_zero
+    (hEF ▸ E.orthogonal_orthogonal) (fun n ↦ hΦ (-n - 1)) hγ hsmall hgap hr
+    (fun n ↦ hΦ0 (-n - 1)) (-n)
 
 end IsHadamardPerronStableFamily
 

@@ -28,7 +28,7 @@ inequalities between the rates that they need, which `RateConditions` implies.
 The rate `λ` may be larger than one: only the gap between `μ` and `max 1 λ` is used. The factors `U`
 and `S` are arbitrary normed spaces; completeness is not used for uniqueness and for the
 characterisation by backward orbits. Surjectivity of the maps `A n` is assumed for the existence of
-the family only, and follows from it when `U` is complete.
+the family only, and follows from it when `U` is complete and `r > 0`.
 
 ## Main results
 
@@ -36,8 +36,8 @@ the family only, and follows from it when `U` is complete.
   of the graph transform acting on sequences of graph maps, which under
   `RateConditions` contracts the distance `sup ‖φ n x - ψ n x‖ / ‖x‖`.
 * `TauCeti.HadamardPerron.IsInvariantFamily.eqOn`: uniqueness.
-* `TauCeti.HadamardPerron.IsInvariantFamily.surjective`: conversely, if there is an invariant family
-  on a box of positive radius, then the maps `A n` are surjective.
+* `TauCeti.HadamardPerron.IsInvariantFamily.surjective`: conversely, if `U` is complete and there
+  is an invariant family on a box of positive radius, then the maps `A n` are surjective.
 * `TauCeti.HadamardPerron.IsInvariantFamily.mem_graphOn_of_backward`: a point with a backward orbit
   in the box whose norms are bounded by a multiple of `ν⁻¹ ^ L`, for a rate `ν > λ + δ (1 + γ)`,
   lies on the graph.
@@ -195,12 +195,12 @@ namespace IsInvariantFamily
 /-- Each map of an invariant family is the graph transform of the preceding one. -/
 theorem eqOn_graphTransform (hφ : IsInvariantFamily f γ r φ) (n : ℤ)
     (hf : IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (hγ : γ ≤ 1)
-    (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam)) (hexp : 0 < μ - (1 + γ) * δ) :
+    (hexp : 0 < μ - (1 + γ) * δ) :
     EqOn (graphTransform (f n) r (φ n)) (φ (n + 1)) (ball 0 r) := by
   intro ξ hξ
   obtain ⟨x, hx, hfx⟩ := hφ.exists_apply_eq n hξ
   simpa only [hfx] using
-    hf.graphTransform_eq_of_fst_eq hγ hsmall (hφ.isGraphMap n) hexp hx hξ (by rw [hfx])
+    hf.graphTransform_eq_of_fst_eq hγ (hφ.isGraphMap n) hexp hx hξ (by rw [hfx])
 
 /-- **Uniqueness of the invariant graphs.** Consider a sequence of perturbed split maps with uniform
 constants, and a slope `γ ≤ 1` with `δ (1 + γ) ^ 2 ≤ γ (μ - λ)` and
@@ -232,14 +232,12 @@ theorem eqOn (hφ : IsInvariantFamily f γ r φ) (hψ : IsInvariantFamily f γ r
   simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg hθ hexp.le)
     ((div_lt_one hexp).2 hgap)).mul_const (2 * (γ : ℝ))).mul_const ‖x‖
 
-/-- **Surjectivity of the unstable parts is necessary.** Let `U` be complete and `r > 0`. If
-`(1 + γ) δ < μ - (1 + γ) δ`, as under `RateConditions`, the unstable linear parts of maps which have
-an invariant family of graphs are surjective: by Riesz's lemma the ball contains points far from the
-range of `A n`, and they are not the unstable components of points of the image of the graph. -/
+/-- **Surjectivity of the unstable parts is necessary.** Let `U` be complete and `r > 0`. If `γ ≤ 1`
+and `(1 + γ) δ < μ - (1 + γ) δ`, as under `RateConditions`, the unstable linear parts of maps which
+have an invariant family of graphs are surjective. -/
 theorem surjective [CompleteSpace U] (hφ : IsInvariantFamily f γ r φ) {n : ℤ}
     (hf : IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (hγ : γ ≤ 1)
-    (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam)) (hgap : (1 + γ) * δ < μ - (1 + γ) * δ)
-    (hr : 0 < r) : Surjective (A n) := by
+    (hgap : (1 + γ) * δ < μ - (1 + γ) * δ) (hr : 0 < r) : Surjective (A n) := by
   have hd : 0 ≤ (1 + (γ : ℝ)) * δ := by positivity
   have hexp := hd.trans_lt hgap
   have hμ : 0 < μ := by linarith
@@ -249,6 +247,8 @@ theorem surjective [CompleteSpace U] (hφ : IsInvariantFamily f γ r φ) {n : �
       exact hf.le_norm_apply x
     rw [LinearMap.coe_range]
     exact hanti.isClosed_range (A n).uniformContinuous
+  -- by Riesz's lemma the ball contains points far from the range of `A n`, and they are not the
+  -- unstable components of points of the image of the graph
   by_contra hA
   obtain ⟨ρ, hρ, hρ₁⟩ := exists_between ((div_lt_one hexp).2 hgap)
   obtain ⟨x₀, hx₀, hdist⟩ := riesz_lemma hclosed (by simpa [Surjective] using hA) hρ₁
@@ -260,7 +260,7 @@ theorem surjective [CompleteSpace U] (hφ : IsInvariantFamily f γ r φ) {n : �
   obtain ⟨x, hx, hfx⟩ := hφ.exists_apply_eq n (mem_ball_zero_iff.2 (hξ.trans_lt hcr))
   have h0 : (0 : U) ∈ ball 0 r := mem_ball_self hr
   have hx' : (μ - (1 + γ) * δ) * ‖x‖ ≤ c * ‖x₀‖ := by
-    have := hf.mul_norm_sub_le_norm_fst_sub hγ hsmall (hφ.isGraphMap n) hx h0
+    have := hf.mul_norm_sub_le_norm_fst_sub hγ (hφ.isGraphMap n) hx h0
     rwa [hfx, (hφ.isGraphMap n).map_zero, Prod.mk_zero_zero, hf.map_zero, Prod.fst_zero, sub_zero,
       sub_zero, hξ] at this
   have hA' : ‖c • x₀ - A n x‖ ≤ (1 + γ) * δ * ‖x‖ := by
@@ -288,7 +288,7 @@ theorem surjective [CompleteSpace U] (hφ : IsInvariantFamily f γ r φ) {n : �
 `RateConditions`. -/
 theorem exists_backward (hφ : IsInvariantFamily f γ r φ)
     (hf : ∀ n, IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (hγ : γ ≤ 1)
-    (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam)) (hexp : 0 < μ - (1 + γ) * δ) {n : ℤ} {w : U × S}
+    (hexp : 0 < μ - (1 + γ) * δ) {n : ℤ} {w : U × S}
     (hw : w ∈ (ball 0 r).graphOn (φ n)) :
     ∃ z : ℕ → U × S, z 0 = w ∧ (∀ L : ℕ, z L ∈ (ball 0 r).graphOn (φ (n - L))) ∧
       (∀ L : ℕ, f (n - (L + 1 : ℕ)) (z (L + 1)) = z L) ∧
@@ -304,7 +304,7 @@ theorem exists_backward (hφ : IsInvariantFamily f γ r φ)
     have h0 : (0 : U × S) ∈ (ball (0 : U) r).graphOn (φ (n - (L + 1 : ℕ))) :=
       mem_graphOn.2 ⟨mem_ball_self (pos_of_mem_ball (mem_graphOn.1 hq).1),
         (hφ.isGraphMap _).map_zero⟩
-    have hle := (hf (n - (L + 1 : ℕ))).mul_norm_sub_le hγ hsmall (hφ.isGraphMap _) hq h0
+    have hle := (hf (n - (L + 1 : ℕ))).mul_norm_sub_le hγ (hφ.isGraphMap _) hq h0
     rw [(hf _).map_zero, sub_zero, sub_zero, hqp] at hle
     exact (le_inv_mul_iff₀ hexp).2 hle
   choose g hg hgn using hstep
@@ -377,7 +377,7 @@ theorem mem_graphOn_iff (hφ : IsInvariantFamily f γ r φ)
       ∀ L : ℕ, ‖z L‖ ≤ (μ - (1 + γ) * δ)⁻¹ ^ L * ‖w‖ := by
   constructor
   · intro hw
-    obtain ⟨z, hz0, hz, hfz, hzn⟩ := hφ.exists_backward hf hγ hsmall
+    obtain ⟨z, hz0, hz, hfz, hzn⟩ := hφ.exists_backward hf hγ
       ((add_nonneg (hf 0).rate_nonneg (by positivity)).trans_lt hgap) hw
     refine ⟨z, hz0, fun L ↦ ?_, hfz, hzn⟩
     obtain ⟨x, hx, hxz⟩ := hz L
