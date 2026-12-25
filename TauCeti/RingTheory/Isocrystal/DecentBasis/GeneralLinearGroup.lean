@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
-import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
@@ -84,10 +83,8 @@ private theorem exists_equiv_forall_mk_eq_iff
       RingHom.ext fun x ↦ RingEquiv.ofBijective_apply σ _ x⟩
   have := RingHomInvPair.of_ringEquiv τ
   have := RingHomInvPair.of_ringEquiv_symm τ
-  have hper (m : ℕ) (hm : m ≠ 0) : ∃ c, minimalPeriod (τ : L →+* L) c = m := by
-    obtain ⟨x, hx⟩ := IsLocalRing.exists_minimalPeriod_eq hf hφ hm
-    have hsemi : Semiconj (algebraMap O L) φ (τ : L →+* L) := fun x ↦ (hσ x).symm
-    exact ⟨_, (hsemi.minimalPeriod_eq_of_injective (IsFractionRing.injective O L) x).trans hx⟩
+  have hper (m : ℕ) (hm : m ≠ 0) : ∃ c, minimalPeriod (τ : L →+* L) c = m :=
+    IsLocalRing.exists_minimalPeriod_eq_of_injective (IsFractionRing.injective O L) hσ hf hφ hm
   have hex (b : GL (Fin n) L) : ∃! ν : Fin n → ℚ, IsNewtonVector ν ∧
       ((b : Matrix (Fin n) (Fin n) L).mulVecSemilinear (τ : L →+* L)).HasNewtonSlopes
         (algebraMap O L π) ν := by
