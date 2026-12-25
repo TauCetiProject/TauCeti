@@ -57,9 +57,7 @@ theorem sum_Iic_eq_iff [LocallyFiniteOrderBot α] (f g : α → 𝕜) :
 `f x = ∑_{y ≥ x} μ(x, y) g y` for all `x`. -/
 theorem sum_Ici_eq_iff [LocallyFiniteOrderTop α] (f g : α → 𝕜) :
     (∀ x, g x = ∑ y ∈ Ici x, f y) ↔ ∀ x, f x = ∑ y ∈ Ici x, mu 𝕜 x y * g y := by
-  have hdual (a b : α) : mu 𝕜 (OrderDual.toDual a) (OrderDual.toDual b) = mu 𝕜 b a := by
-    rw [← map_mu (Int.castAddHom 𝕜) (by simp), mu_toDual, map_mu _ (by simp)]
-  simpa [OrderDual.forall, Iic_toDual, hdual] using
+  simpa [OrderDual.forall, Iic_toDual] using
     sum_Iic_eq_iff (f ∘ OrderDual.ofDual) (g ∘ OrderDual.ofDual)
 
 end IncidenceAlgebra

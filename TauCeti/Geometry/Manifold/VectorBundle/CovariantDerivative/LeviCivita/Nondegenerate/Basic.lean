@@ -20,6 +20,8 @@ covariant derivative `∇` on `TM` to be compatible with `g`,
 `X (g (Y, Z)) = g (∇_X Y, Z) + g (Y, ∇_X Z)`,
 
 and to be a Levi-Civita connection of `g`, that is, torsion free and compatible with `g`.
+The canonical connection of a bundled Riemannian metric is Levi-Civita for its associated
+nondegenerate metric (`isLeviCivitaConnection_toNondegenerateMetric_leviCivitaConnection`).
 
 The Koszul formula
 
@@ -419,29 +421,26 @@ end LeviCivita
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
 
-namespace Bundle.ContMDiffRiemannianMetric
-
 open TauCeti.Manifold
+
+namespace Bundle.ContMDiffRiemannianMetric
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-/-- The Levi-Civita connection of a `C¹` or more regular bundled Riemannian metric also serves
-as the Levi-Civita connection of its associated nondegenerate metric. -/
-theorem isLeviCivitaConnection_toNondegenerateMetric {n : ℕ∞ω}
-    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (hg : 1 ≤ n) :
-    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-    let : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-      IsContMDiffRiemannianBundle.of_le hg
-    g.toNondegenerateMetric.IsLeviCivitaConnection
-      (CovariantDerivative.leviCivitaConnection I M) := by
+
+/-- The bundled connection is Levi-Civita for the associated nondegenerate metric. -/
+theorem isLeviCivitaConnection_toNondegenerateMetric_leviCivitaConnection
+    [IsManifold I ∞ M] {n : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _))
+    (hn : 1 ≤ n) : g.toNondegenerateMetric.IsLeviCivitaConnection (g.leviCivitaConnection hn) := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   let : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-    IsContMDiffRiemannianBundle.of_le hg
+    IsContMDiffRiemannianBundle.of_le hn
   exact (ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner
     fun x v w ↦ (g.toNondegenerateMetric_apply x v w).trans
       (g.inner_riemannianBundle x v w).symm).2
-    (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I)
+    (g.isLeviCivitaConnection_leviCivitaConnection hn)
 
 end Bundle.ContMDiffRiemannianMetric
