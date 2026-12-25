@@ -9,6 +9,7 @@ public import TauCeti.KnotTheory.Grid.Commutation.Overlap.Orientation
 public import TauCeti.KnotTheory.Grid.Commutation.Overlap.Residual.SameSide
 public import TauCeti.KnotTheory.Grid.Commutation.Overlap.Residual.TerminalMixed
 public import TauCeti.KnotTheory.Grid.Commutation.Overlap.Sum
+import TauCeti.Algebra.CharP.Two
 
 /-!
 # Assembly of terminal pentagon--rectangle overlap terms
@@ -77,8 +78,6 @@ theorem sum_pentagonRectangleWeight_overlap_eq_sum_partners (hzx : z ≠ x) :
       ac_rfl
     _ = _ := by rw [← hself, add_zero]
 
-variable [IsCancelAdd R]
-
 open scoped Classical in
 /-- The commutation map is a chain map exactly when the remaining initial-side-pentagon overlap
 terms agree after the terminal-side partner sums have been cancelled. The turn-cut terms cross
@@ -98,6 +97,7 @@ theorem commutationMap_comp_unblockedDifferential_eq_iff_initialPentagon_overlap
               G.initialPentagonRectangleWeight C R D) +
             ∑ D ∈ G.pentagonRectangleTurnCuts C x z,
               G.pentagonRectangleWeight C R D := by
+  have : IsCancelAdd R := isCancelAdd_of_charTwo R
   rw [G.commutationMap_comp_unblockedDifferential_eq_iff_oriented_overlap C R]
   refine forall_congr' fun x ↦ forall_congr' fun z ↦ imp_congr_right fun hzx ↦ ?_
   have hcancel : ∀ p u b v d : MvPolynomial (Fin n) R,
