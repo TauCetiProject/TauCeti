@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.NumberTheory.NumberField.Norm
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.Norm.Quadratic
 
 /-!
@@ -42,5 +43,32 @@ theorem intCast_norm_eq_mul_complexConj {K : Type*} [Field K] [NumberField K]
   rw [map_mul, map_intCast, ← coe_eq_algebraMap, ← coe_eq_algebraMap,
     coe_ringOfIntegersComplexConj]
   simpa only [σ, AlgEquiv.restrictScalars_apply] using hnorm
+
+/-- Let `x` be an integer of an imaginary quadratic field `K`, `P` a prime of the integers of an
+extension `L` of `K` that contains `x`, and `l` a prime number in `P`. Then `l` divides the norm
+`x conj(x)`, so `x ^ n conj(x) ^ n` kills everything that `l ^ n` kills.
+
+Adapted from `New.Variety.pow_smul_conj_pow_smul_eq_zero` in
+`src/Lib/Shimura/CongruenceRelation/HeckeNeighbours.lean` of the Riemann Hypothesis project of the
+Lean community (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit
+`bc0e48a9c6`), which descends from grh-lean (https://github.com/lsernau/grh-lean). -/
+theorem pow_smul_complexConj_pow_smul_eq_zero {K L : Type*} [Field K] [NumberField K] [IsCMField K]
+    [Algebra.IsQuadraticExtension ℚ K] [Field L] [Algebra K L] {P : Ideal (𝓞 L)} [P.IsPrime]
+    {M : Type*} [AddCommGroup M] [Module (𝓞 L) M] {x : 𝓞 K} (hx : algebraMap (𝓞 K) (𝓞 L) x ∈ P)
+    {l : ℕ} (hl : l.Prime) (hlP : (l : 𝓞 L) ∈ P) {n : ℕ} {s : M} (hs : l ^ n • s = 0) :
+    algebraMap (𝓞 K) (𝓞 L) x ^ n •
+      algebraMap (𝓞 K) (𝓞 L) (ringOfIntegersComplexConj K x) ^ n • s = 0 := by
+  have hnorm : ((Algebra.norm ℤ x : ℤ) : 𝓞 L) = algebraMap (𝓞 K) (𝓞 L) x *
+      algebraMap (𝓞 K) (𝓞 L) (ringOfIntegersComplexConj K x) := by
+    rw [← map_mul, ← intCast_norm_eq_mul_complexConj, map_intCast]
+  -- the norm lies in `P ∩ ℤ = l ℤ`
+  have : P.LiesOver (Ideal.span {(l : ℤ)}) :=
+    (Ideal.liesOver_span_iff Ideal.IsPrime.ne_top' (Nat.prime_iff_prime_int.1 hl)).2
+      (by simpa using hlP)
+  obtain ⟨m, hm⟩ : (l : ℤ) ∣ Algebra.norm ℤ x :=
+    (Ideal.algebraMap_mem_iff_dvd_of_liesOver P _).1
+      (by rw [eq_intCast, hnorm]; exact P.mul_mem_right _ hx)
+  rw [← mul_smul, ← mul_pow, ← hnorm, hm, Int.cast_mul, mul_pow, mul_comm, mul_smul,
+    Int.cast_natCast, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul, hs, smul_zero]
 
 end NumberField.RingOfIntegers
