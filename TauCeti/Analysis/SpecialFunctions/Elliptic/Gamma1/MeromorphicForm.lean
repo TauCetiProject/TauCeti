@@ -148,7 +148,7 @@ theorem isWeakForm_finitePart_complexYOneMeromorphicFormsEquiv_iff (hN : 4 ≤ N
   have : Nonempty (⊤ : (complexYOne N).Opens) := ⟨⟨genericPoint _, trivial⟩⟩
   intro φ
   rw [isWeakForm_finitePart_iff_of_mem_meromorphicForms (Subtype.property _),
-    exists_germToFunctionField_eq_iff_forall_ne_infty hN]
+    exists_germToFunctionField_complexYOne_eq_iff_forall_ne_infty hN]
   simp [complexYOneMeromorphicFormsEquiv_apply_eq_infty_iff]
 
 end TauCeti

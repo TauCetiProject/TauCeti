@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Descend
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Extension
+import TauCeti.Analysis.Complex.Fuchsian.Compactification.FunctionField
+import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 
 /-!
 # Modular functions from invariant functions on the upper half-plane
@@ -25,7 +27,8 @@ bounded factor, for `w` the width of the cusp.
 
 This file packages the extension (`Subgroup.meromorphicFunctionOfInvariant`), so that a modular
 function for `H` can be produced from its formula on the upper half-plane, its transformation law
-under `H` and its growth at `i∞`.
+under `H` and its growth at `i∞`. Conversely, a meromorphic function on `X_H` pulls back to an
+`H`-invariant function on `ℍ`, of exponential growth at every cusp if `H` has finite index.
 
 ## Main declarations
 
@@ -35,6 +38,10 @@ under `H` and its growth at `i∞`.
   holomorphic `H`-invariant function of exponential growth at every cusp.
 * `Subgroup.meromorphicFunctionOfInvariant_ofQuotient_mk`: its value at the orbit of `τ` is
   `f τ`.
+* `TauCeti.finitePart_ofQuotient_mk_smul`: the finite part of a meromorphic function on `X_H`, read
+  on `ℍ`, is `H`-invariant.
+* `TauCeti.exists_isBigO_exp_finitePart_ofQuotient_mk_smul`: for `H` of finite index, it grows at
+  most exponentially at every cusp.
 -/
 
 public noncomputable section
@@ -66,10 +73,7 @@ theorem _root_.Subgroup.meromorphicAt_descend (hf : ∀ τ, RiemannSurface.Merom
   -- at the cusp of `γ • ∞`, read `f` in a cusp datum with scaling `γ⁻¹`, as `τ ↦ f (γ • τ)`
   obtain ⟨⟨c₀, hc₀⟩, rfl⟩ := Subgroup.cuspOrbitMk_surjective C
   rw [Subgroup.mem_cuspPoints] at hc₀
-  obtain ⟨γ, rfl⟩ : ∃ γ : SL(2, ℤ), sl2zToPSL2R γ • (OnePoint.infty : OnePoint ℝ) = c₀ := by
-    obtain ⟨⟨_, p, rfl⟩, rfl⟩ := MulAction.mem_orbit_iff.1 <|
-      ModularGroup.cuspPoint_mem_orbit_infty (hc₀.mono H.map_sl2zToPSL2R_le_range_psl2zToPSL2R)
-    induction p using QuotientGroup.induction_on with | H γ => exact ⟨γ, by simp⟩
+  obtain ⟨γ, rfl⟩ := Subgroup.exists_sl2zToPSL2R_smul_infty_eq_of_isCuspPoint hc₀
   obtain ⟨D, hD, hσ⟩ := hc₀.exists_cuspDatum (σ := (sl2zToPSL2R γ)⁻¹) (inv_smul_smul _ _)
   obtain ⟨c, hc⟩ := hgrowth γ
   obtain ⟨k, hk⟩ := UpperHalfPlane.exists_isBigO_exp_div D.width_pos hc
@@ -114,5 +118,30 @@ theorem _root_.Subgroup.finitePart_meromorphicFunctionOfInvariant_ofQuotient_mk 
       (ofQuotient (Quotient.mk _ τ)) = f τ :=
   MeromorphicFunction.finitePart_of_eq_coe
     (H.meromorphicFunctionOfInvariant_ofQuotient_mk hf hinv hgrowth τ)
+
+/-! ### Meromorphic functions on `X_H` read on `ℍ` -/
+
+variable {H}
+
+/-- The finite part of a meromorphic function `Ψ` on `X_H`, read on `ℍ`, is invariant under `H`. -/
+theorem finitePart_ofQuotient_mk_smul
+    (Ψ : MeromorphicFunction (H.map sl2zToPSL2R).CompactifiedQuotient) {γ : SL(2, ℤ)} (hγ : γ ∈ H)
+    (τ : ℍ) : Ψ.finitePart (ofQuotient (Quotient.mk _ (γ • τ))) =
+      Ψ.finitePart (ofQuotient (Quotient.mk _ τ)) := by
+  rw [← UpperHalfPlane.sl2zToPSL2R_smul]
+  exact apply_smul_of_forall_eq (F := Ψ.finitePart) (fun _ ↦ rfl)
+    ⟨_, Subgroup.mem_map_of_mem _ hγ⟩ τ
+
+/-- For a meromorphic function `Ψ` on `X_H` and `γ ∈ SL(2, ℤ)`, the finite part of `Ψ` at the orbit
+of `γ • τ` grows at most exponentially in `Im τ` as `τ → i∞`, if `H` has finite index. -/
+theorem exists_isBigO_exp_finitePart_ofQuotient_mk_smul [H.FiniteIndex]
+    (Ψ : MeromorphicFunction (H.map sl2zToPSL2R).CompactifiedQuotient) (γ : SL(2, ℤ)) :
+    ∃ C : ℝ, (fun τ : ℍ ↦ Ψ.finitePart (ofQuotient (Quotient.mk _ (γ • τ)))) =O[atImInfty]
+      fun τ ↦ Real.exp (C * τ.im) := by
+  obtain ⟨D, -, hσ⟩ := (H.isCuspPoint_map_sl2zToPSL2R_smul_infty γ).exists_cuspDatum
+    (σ := (sl2zToPSL2R γ)⁻¹) (inv_smul_smul _ _)
+  simpa only [hσ, inv_inv, UpperHalfPlane.sl2zToPSL2R_smul] using
+    UpperHalfPlane.exists_isBigO_exp_of_meromorphicAt_cuspFunction D.width_pos
+      (periodic_finitePart D Ψ) (meromorphicAt_cuspFunction_finitePart D Ψ)
 
 end TauCeti

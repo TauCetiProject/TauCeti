@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField
+public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import TauCeti.NumberTheory.ModularForms.LevelOne.FunctionField.UpperHalfPlane
 
@@ -192,7 +192,7 @@ theorem finitePart_smul_of_mem_meromorphicForms (hF : F ∈ meromorphicForms Γ 
   finitePart_slash_eq_iff_apply.1 (hF.1 γ hγ) z
 
 /-- A meromorphic modular form for `Γ` is one for every subgroup of `Γ`. -/
-theorem meromorphicForms_mono (h : Γ' ≤ Γ) : meromorphicForms Γ k ≤ meromorphicForms Γ' k :=
+theorem meromorphicForms_anti (h : Γ' ≤ Γ) : meromorphicForms Γ k ≤ meromorphicForms Γ' k :=
   fun _ hF ↦ ⟨fun γ hγ ↦ hF.1 γ (h hγ), hF.2⟩
 
 /-- A meromorphic modular form has no poles at `g • z` for `z` sufficiently high in the upper
@@ -236,6 +236,22 @@ theorem IsWeakForm.toMeromorphicFunction_apply (hu : IsWeakForm Γ k u) (z : ℍ
 theorem IsWeakForm.finitePart_toMeromorphicFunction (hu : IsWeakForm Γ k u) :
     hu.toMeromorphicFunction.finitePart = u :=
   funext fun z ↦ finitePart_of_eq_coe (hu.toMeromorphicFunction_apply z)
+
+/-- A weak form, regarded as a meromorphic function, has order `0` at `z` exactly when it does not
+vanish at `z`. -/
+@[simp]
+theorem IsWeakForm.order_toMeromorphicFunction_eq_zero_iff (hu : IsWeakForm Γ k u) {z : ℍ} :
+    order z hu.toMeromorphicFunction = 0 ↔ u z ≠ 0 := by
+  simp [order_eq_zero_iff]
+
+/-- The meromorphic functions attached to `u⁻¹` and `u` are inverse to each other, for a weak form
+`u` without zeros on `ℍ`. -/
+theorem IsWeakForm.toMeromorphicFunction_inv_mul [Γ.FiniteIndex] (hu : IsWeakForm Γ k u)
+    (hu₀ : ∀ z, u z ≠ 0) : (hu.inv hu₀).toMeromorphicFunction * hu.toMeromorphicFunction = 1 :=
+  MeromorphicFunction.ext fun z ↦ by
+    rw [mul_apply_of_eq_coe ((hu.inv hu₀).toMeromorphicFunction_apply z)
+      (hu.toMeromorphicFunction_apply z), Pi.inv_apply, inv_mul_cancel₀ (hu₀ z),
+      MeromorphicFunction.coe_one]
 
 /-- A weak form is a meromorphic modular form of the same weight. -/
 theorem IsWeakForm.toMeromorphicFunction_mem (hu : IsWeakForm Γ k u) :

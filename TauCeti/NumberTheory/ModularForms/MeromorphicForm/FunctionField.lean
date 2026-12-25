@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Compactified
 public import TauCeti.NumberTheory.ModularForms.MeromorphicForm.Basic
-import TauCeti.NumberTheory.ModularForms.WeakForm.FunctionField
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
 
 /-!
 # Meromorphic modular forms and the function field of `X_H`
@@ -70,18 +70,6 @@ theorem mem_meromorphicForms_zero_iff :
     (continuousAt_descend hinv' (F.continuousAt_finitePart hτ)), descend_ofQuotient_mk hinv',
     coe_finitePart hτ]
 
-private theorem toMeromorphicFunction_mul_inv (hu : IsWeakForm H k u) (hu₀ : ∀ z, u z ≠ 0) :
-    (hu.inv hu₀).toMeromorphicFunction * hu.toMeromorphicFunction = 1 :=
-  MeromorphicFunction.ext fun z ↦ by
-    rw [mul_apply_of_eq_coe ((hu.inv hu₀).toMeromorphicFunction_apply z)
-      (hu.toMeromorphicFunction_apply z), Pi.inv_apply, inv_mul_cancel₀ (hu₀ z),
-      MeromorphicFunction.coe_one]
-
-omit [H.FiniteIndex] in
-private theorem order_toMeromorphicFunction (hu : IsWeakForm H k u) (hu₀ : ∀ z, u z ≠ 0) (z : ℍ) :
-    order z hu.toMeromorphicFunction = 0 :=
-  order_eq_zero_iff.2 (by simpa using hu₀ z)
-
 /-- For a weak form `u` of weight `k` on `H` without zeros on `ℍ`, multiplication by `u` is an
 isomorphism from the meromorphic functions on `X_H` to the meromorphic modular forms of weight `k`
 for `H`. -/
@@ -92,7 +80,7 @@ def IsWeakForm.meromorphicFormsEquiv (hu : IsWeakForm H k u) (hu₀ : ∀ z, u z
       fun Ψ ↦ by simpa using
         mul_mem_meromorphicForms (comap_mem_meromorphicForms_zero Ψ) hu.toMeromorphicFunction_mem)
     ⟨fun Ψ Ψ' h ↦ (PullH).injective <| mul_right_cancel₀
-        (right_ne_zero_of_mul_eq_one (toMeromorphicFunction_mul_inv hu hu₀))
+        (right_ne_zero_of_mul_eq_one (hu.toMeromorphicFunction_inv_mul hu₀))
         (congrArg Subtype.val h),
       fun ⟨F, hF⟩ ↦ by
         have hF' := mul_mem_meromorphicForms hF (hu.inv hu₀).toMeromorphicFunction_mem
@@ -100,7 +88,7 @@ def IsWeakForm.meromorphicFormsEquiv (hu : IsWeakForm H k u) (hu₀ : ∀ z, u z
           Subgroup.mem_upperHalfPlaneModularFunctionField_iff] at hF'
         obtain ⟨Ψ, hΨ⟩ := hF'
         refine ⟨Ψ, Subtype.ext ?_⟩
-        simp [hΨ, mul_assoc, toMeromorphicFunction_mul_inv hu hu₀]⟩
+        simp [hΨ, mul_assoc, hu.toMeromorphicFunction_inv_mul hu₀]⟩
 
 variable (hu : IsWeakForm H k u) (hu₀ : ∀ z, u z ≠ 0)
 
@@ -116,7 +104,8 @@ theorem IsWeakForm.order_meromorphicFormsEquiv (Ψ : MeromorphicFunction X_H) (z
     order z (hu.meromorphicFormsEquiv hu₀ Ψ : MeromorphicFunction ℍ) =
       Nat.card (MulAction.stabilizer (H.map sl2zToPSL2R) z) *
         order (ofQuotient (Quotient.mk _ z)) Ψ := by
-  rw [coe_meromorphicFormsEquiv, AddValuation.map_mul, order_toMeromorphicFunction hu hu₀, add_zero,
+  rw [coe_meromorphicFormsEquiv, AddValuation.map_mul,
+    hu.order_toMeromorphicFunction_eq_zero_iff.2 (hu₀ z), add_zero,
     Subgroup.order_compactifiedQuotientUpperHalfPlaneComap]
 
 /-- The form attached to `Ψ` has a pole at `z` exactly when `Ψ` has one at the orbit of `z`. -/
@@ -125,7 +114,7 @@ theorem IsWeakForm.meromorphicFormsEquiv_apply_eq_infty_iff {Ψ : MeromorphicFun
     (hu.meromorphicFormsEquiv hu₀ Ψ : MeromorphicFunction ℍ) z = ∞ ↔
       Ψ (ofQuotient (Quotient.mk _ z)) = ∞ := by
   rw [← order_neg_iff, coe_meromorphicFormsEquiv, AddValuation.map_mul,
-    order_toMeromorphicFunction hu hu₀, add_zero, order_neg_iff,
+    hu.order_toMeromorphicFunction_eq_zero_iff.2 (hu₀ z), add_zero, order_neg_iff,
     Subgroup.compactifiedQuotientUpperHalfPlaneComap_apply]
 
 /-- The finite part at `z` of the form attached to `Ψ` is the finite part of `Ψ` at the orbit of `z`

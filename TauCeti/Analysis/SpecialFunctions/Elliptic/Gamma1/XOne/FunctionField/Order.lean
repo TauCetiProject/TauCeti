@@ -8,10 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Place
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Place
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.XOne.FunctionField.Scheme
-import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 import Mathlib.AlgebraicGeometry.OrderOfVanishing.DVR
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
-import TauCeti.AlgebraicGeometry.RationalPoint.ClosedPoint
 import TauCeti.AlgebraicGeometry.Scheme.Regular
 
 /-!
@@ -31,12 +28,11 @@ ring is maximal among the proper subrings of its fraction field, so the two valu
 
 ## Main results
 
-* `TauCeti.exists_complexYOnePoint_apply_eq`: the closed points of `Y₁(N)_ℂ` are the `u₁(z)`.
 * `TauCeti.map_place_complexYOneFunctionFieldEquiv`: the places of `Y₁(N)_ℂ` at `u₁(z)` and of
   `X₁(N)` at the image of `z` correspond.
 * `TauCeti.order_complexYOneFunctionFieldEquiv`: **the algebraic and analytic orders are equal**.
-* `TauCeti.exists_germToFunctionField_eq_iff_forall_ne_infty`: a rational function is regular on an
-  open subset `U` exactly when it has no poles at the points of `U`.
+* `TauCeti.exists_germToFunctionField_complexYOne_eq_iff_forall_ne_infty`: a rational function
+  is regular on an open subset `U` exactly when it has no poles at the points of `U`.
 
 ## References
 
@@ -53,31 +49,6 @@ open scoped MatrixGroups
 namespace TauCeti
 
 variable {N : ℕ}
-
-/-! ### The closed points of `Y₁(N)_ℂ` -/
-
-/-- The point `u₁(z)` of `Y₁(N)_ℂ` is closed. -/
-theorem isClosed_singleton_complexYOnePoint (hN : 4 ≤ N) (z : ℍ) :
-    IsClosed {complexYOnePoint hN z (closedPoint ℂ)} := by
-  refine Scheme.Hom.isClosed_singleton_apply_closedPoint (L := ℂ) (complexYOne N ↘ Spec (.of ℂ)) ?_
-  simp [Spec.algebraMap]
-
-/-- Every closed point of `Y₁(N)_ℂ` is `u₁(z)` for some `z ∈ ℍ`. -/
-theorem exists_complexYOnePoint_apply_eq (hN : 4 ≤ N) {x : complexYOne N} (hx : IsClosed {x}) :
-    ∃ z, complexYOnePoint hN z (closedPoint ℂ) = x := by
-  let f : complexYOne N ⟶ Spec (.of ℂ) := complexYOne N ↘ Spec (.of ℂ)
-  obtain ⟨z, hz⟩ := exists_complexYOnePoint_eq hN (pointOfClosedPoint_comp f x hx)
-  exact ⟨z, hz ▸ pointOfClosedPoint_apply f x hx _⟩
-
-/-- The local ring of `Y₁(N)_ℂ` at `u₁(z)` is a discrete valuation ring. -/
-theorem isDiscreteValuationRing_stalk_complexYOnePoint (hN : 4 ≤ N) (z : ℍ) :
-    haveI := isIntegral_complexYOne hN
-    IsDiscreteValuationRing
-      ((complexYOne N).presheaf.stalk (complexYOnePoint hN z (closedPoint ℂ))) := by
-  have := isIntegral_complexYOne hN
-  have := smoothOfRelativeDimension_one_complexYOne_over (N := N) (by omega)
-  exact AlgebraicGeometry.isDiscreteValuationRing_stalk_of_isClosed_of_smoothOfRelativeDimension
-    (complexYOne N ↘ Spec (.of ℂ)) (isClosed_singleton_complexYOnePoint hN z)
 
 /-! ### Comparison of places and orders -/
 
@@ -139,8 +110,8 @@ theorem exists_algebraMap_stalk_complexYOnePoint_eq_iff (hN : 4 ≤ N) (z : ℍ)
 /-- A rational function on `Y₁(N)_ℂ` is regular on a nonempty open subset `U` exactly when the
 corresponding meromorphic function on `X₁(N)` has no pole at the image of any `z ∈ ℍ` with
 `u₁(z) ∈ U`. -/
-theorem exists_germToFunctionField_eq_iff_forall_ne_infty (hN : 4 ≤ N) (U : (complexYOne N).Opens)
-    [Nonempty U] :
+theorem exists_germToFunctionField_complexYOne_eq_iff_forall_ne_infty (hN : 4 ≤ N)
+    (U : (complexYOne N).Opens) [Nonempty U] :
     haveI := isIntegral_complexYOne hN
     ∀ {f : (complexYOne N).functionField},
       (∃ t : Γ(complexYOne N, U), (complexYOne N).germToFunctionField U t = f) ↔

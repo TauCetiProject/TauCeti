@@ -29,7 +29,8 @@ Conversely, if `H` has finite index, the pullback to `ℍ` of a meromorphic func
 without poles on the image of `ℍ` is a weak form of weight `0` on `H`
 (`TauCeti.isWeakForm_finitePart_ofQuotient_mk`). At the cusp of `γ • ∞`, read in a cusp datum with
 scaling `γ⁻¹`, the function `τ ↦ Ψ (γ τ)` is periodic and its cusp function is meromorphic at
-`q = 0`, so it grows at most exponentially as `Im τ → ∞`. Extending this weak form to `X_H` gives
+`q = 0`, so it grows at most exponentially as `Im τ → ∞`
+(`TauCeti.exists_isBigO_exp_finitePart_ofQuotient_mk_smul`). Extending this weak form to `X_H` gives
 back `Ψ` (`TauCeti.meromorphicFunction_isWeakForm_finitePart_ofQuotient_mk`).
 
 ## Main declarations
@@ -42,8 +43,6 @@ back `Ψ` (`TauCeti.meromorphicFunction_isWeakForm_finitePart_ofQuotient_mk`).
   the image of `ℍ`.
 * `TauCeti.IsWeakForm.exists_isPrimitive_aevalAeval_eq_zero`: a weight-zero weak form satisfies a
   polynomial relation with every nonconstant one on the same group.
-* `TauCeti.exists_isBigO_exp_finitePart_ofQuotient_mk_smul`: a meromorphic function on `X_H` grows
-  at most exponentially at every cusp.
 * `TauCeti.isWeakForm_finitePart_ofQuotient_mk`: a function on `X_H` without poles on the image
   of `ℍ` pulls back to a weight-zero weak form on `H`.
 * `TauCeti.meromorphicFunction_isWeakForm_finitePart_ofQuotient_mk`: extending that weak form to
@@ -122,28 +121,6 @@ theorem IsWeakForm.exists_isPrimitive_aevalAeval_eq_zero {F G : ℍ → ℂ} (hF
   refine ⟨P, hP, fun τ ↦ OnePoint.coe_injective ?_⟩
   rw [← aevalAeval_apply_of_eq_coe (hG.meromorphicFunction_ofQuotient_mk τ)
     (hF.meromorphicFunction_ofQuotient_mk τ), hPF, MeromorphicFunction.coe_zero]
-
-/-- For a meromorphic function `Ψ` on `X_H` and `γ ∈ SL(2, ℤ)`, the finite part of `Ψ` at the orbit
-of `γ • τ` grows at most exponentially in `Im τ` as `τ → i∞`. -/
-theorem exists_isBigO_exp_finitePart_ofQuotient_mk_smul
-    (Ψ : MeromorphicFunction (H.map sl2zToPSL2R).CompactifiedQuotient) (γ : SL(2, ℤ)) :
-    ∃ C : ℝ, (fun τ : ℍ ↦ Ψ.finitePart (ofQuotient (Quotient.mk _ (γ • τ)))) =O[atImInfty]
-      fun τ ↦ Real.exp (C * τ.im) := by
-  obtain ⟨D, -, hσ⟩ := (H.isCuspPoint_map_sl2zToPSL2R_smul_infty γ).exists_cuspDatum
-    (σ := (sl2zToPSL2R γ)⁻¹) (inv_smul_smul _ _)
-  simpa only [hσ, inv_inv, UpperHalfPlane.sl2zToPSL2R_smul] using
-    UpperHalfPlane.exists_isBigO_exp_of_meromorphicAt_cuspFunction D.width_pos
-      (periodic_finitePart D Ψ) (meromorphicAt_cuspFunction_finitePart D Ψ)
-
-omit [H.FiniteIndex] in
-/-- The finite part of a meromorphic function `Ψ` on `X_H`, read on `ℍ`, is invariant under `H`. -/
-theorem finitePart_ofQuotient_mk_smul
-    (Ψ : MeromorphicFunction (H.map sl2zToPSL2R).CompactifiedQuotient) {γ : SL(2, ℤ)} (hγ : γ ∈ H)
-    (τ : ℍ) : Ψ.finitePart (ofQuotient (Quotient.mk _ (γ • τ))) =
-      Ψ.finitePart (ofQuotient (Quotient.mk _ τ)) := by
-  rw [← UpperHalfPlane.sl2zToPSL2R_smul]
-  exact apply_smul_of_forall_eq (F := Ψ.finitePart) (fun _ ↦ rfl)
-    ⟨_, Subgroup.mem_map_of_mem _ hγ⟩ τ
 
 /-- **Functions on `X_H` without poles on `ℍ` are weak forms.** The pullback to `ℍ` of a
 meromorphic function on `X_H` without poles on the image of `ℍ` is a weak form of weight `0` on
