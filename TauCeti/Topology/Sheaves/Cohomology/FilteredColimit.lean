@@ -27,6 +27,8 @@ The space `X` itself need be neither quasi-compact nor quasi-separated.
 * `TauCeti.Topology.isFiniteCechBasis_finiteCompactCoverings`: the conditions hold.
 * `TauCeti.Topology.preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation`:
   `Hⁿ(U, -)` preserves small filtered colimits for `U` open, quasi-compact and quasi-separated.
+* `TauCeti.Topology.preservesColimitsOfShape_sheafSections`: the case `n = 0`, for the sections
+  over `U` themselves.
 * `TauCeti.Topology.preservesColimitsOfShape_functorH`: the same for `Hⁿ(X, -)` when `X` is
   quasi-compact and quasi-separated.
 
@@ -111,6 +113,21 @@ theorem preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation [Pres
         (evaluation _ _).obj (op U)) :=
   (isFiniteCechBasis_finiteCompactCoverings
     (X := X)).preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation ⟨hU, hU'⟩ n I
+
+/-- On a space with a basis of quasi-compact open sets, the sections of abelian sheaves over a
+quasi-compact and quasi-separated open set commute with filtered colimits. -/
+theorem preservesColimitsOfShape_sheafSections [PrespectralSpace X] {U : Opens X}
+    (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X)) (I : Type w)
+    [Category.{w'} I] [EssentiallySmall.{u} I] [IsFiltered I] :
+    PreservesColimitsOfShape I
+      ((sheafSections (Opens.grothendieckTopology X) AddCommGrpCat.{u}).obj (op U)) := by
+  have := preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation hU hU' 0 I
+  refine preservesColimitsOfShape_of_natIso (F := Sheaf.cohomologyPresheafFunctor.{u}
+    (Opens.grothendieckTopology X) 0 ⋙ (evaluation _ _).obj (op U)) (NatIso.ofComponents
+    (fun F ↦ (TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv F U).toAddCommGrpIso)
+    fun {F G} f ↦ ?_)
+  ext x
+  exact TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv_naturality_right f U x
 
 /-- On a quasi-compact and quasi-separated space with a basis of quasi-compact open sets, sheaf
 cohomology commutes with filtered colimits of abelian sheaves. -/
