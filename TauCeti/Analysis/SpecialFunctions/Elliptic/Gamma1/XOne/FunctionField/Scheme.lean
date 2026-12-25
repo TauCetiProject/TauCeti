@@ -12,6 +12,8 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.BaseChange
 import TauCeti.AlgebraicGeometry.Limits.Affine.Product
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
+import TauCeti.NumberTheory.ModularForms.LevelOne.FunctionField
 import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
@@ -36,12 +38,18 @@ points over `ℂ` are dense, and all of them are of the form `u₁(z)`. So the r
 Its field of fractions is everything, as `a` and `b` generate the field of meromorphic functions
 (`TauCeti.adjoin_tateMeromorphicFunction_eq_top`).
 
+The regular functions on `Y₁(N)_ℂ` are all the meromorphic functions on `X₁(N)` without poles on the
+image of `ℍ` (`TauCeti.complexYOneEquivHolomorphic`): such a function is integral over `ℂ[j]`, and
+the ring of regular functions is integrally closed, as `Y₁(N)_ℂ` is smooth.
+
 No algebraic compactification of `Y₁(N)_ℂ` is constructed.
 
 ## Main definitions
 
 * `TauCeti.complexYOneToHolomorphic`: the regular functions on `Y₁(N)_ℂ` as meromorphic functions on
   `X₁(N)` without poles on the image of `ℍ`.
+* `TauCeti.complexYOneEquivHolomorphic`: the isomorphism from the regular functions on `Y₁(N)_ℂ` to
+  the meromorphic functions on `X₁(N)` without poles on the image of `ℍ`.
 * `TauCeti.complexYOneFunctionFieldEquiv`: the isomorphism over `ℂ` from the function field of
   `Y₁(N)_ℂ` to the field of meromorphic functions on `X₁(N)`.
 
@@ -179,10 +187,8 @@ theorem complexYOneToHolomorphic_baseRingToGlobalSections (hN : 4 ≤ N) (c : �
     complexYOneToHolomorphic hN (Scheme.Modules.baseRingToGlobalSections ℂ (complexYOne N) c) =
       algebraMap ℂ _ c := by
   refine Subtype.ext (complexYOneToHolomorphic_eq_of_forall hN fun z ↦ ?_)
-  rw [Scheme.Modules.baseRingToGlobalSections_apply]
-  refine .trans ?_ (congrArg _ (Scheme.Hom.sectionValue_comp _ _ _))
-  rw [complexYOne_over, complexYOnePoint_fst]
-  simp [Scheme.Hom.sectionValue_top]
+  rw [Scheme.Hom.sectionValue_baseRingToGlobalSections (complexYOnePoint_fst hN z)]
+  simp
 
 /-- The pullback to `Y₁(N)_ℂ` of `r ∈ ℤ[A, B][Δ⁻¹]` is sent to `r(a, b)`, for the Tate
 coordinates `a` and `b`. -/
@@ -241,6 +247,77 @@ private theorem isScalarTower_complexYOneToMeromorphic (hN : 4 ≤ N) :
   letI := (Scheme.Modules.baseRingToGlobalSections ℂ (complexYOne N)).toAlgebra
   .of_algebraMap_eq fun c ↦
     (congrArg Subtype.val (complexYOneToHolomorphic_baseRingToGlobalSections hN c)).symm
+
+/-- **Functions without poles on `Y₁(N)` are algebraic.** For `N ≥ 4`, every meromorphic function on
+`X₁(N)` without poles on the image of `ℍ` is a regular function on the scheme `Y₁(N)_ℂ`. -/
+theorem complexYOneToHolomorphic_surjective (hN : 4 ≤ N) :
+    Function.Surjective (complexYOneToHolomorphic hN) := by
+  intro f
+  have : NeZero N := ⟨by omega⟩
+  let := (complexYOneToMeromorphic hN).toAlgebra
+  let := (Scheme.Modules.baseRingToGlobalSections ℂ (complexYOne N)).toAlgebra
+  have := isFractionRing_complexYOneToMeromorphic hN
+  have := isScalarTower_complexYOneToMeromorphic hN
+  -- `Y₁(N)_ℂ` is smooth, hence normal
+  have := isIntegral_complexYOne hN
+  have := AlgebraicGeometry.IsRegular.of_smooth (complexYOne N ↘ Spec (.of ℂ))
+  have : IsIntegrallyClosed Γ(complexYOne N, ⊤) :=
+    AlgebraicGeometry.IsNormalScheme.isIntegrallyClosed_of_isAffineOpen
+      (isAffineOpen_top (complexYOne N))
+  let ι := IsScalarTower.toAlgHom ℂ Γ(complexYOne N, ⊤)
+    (MeromorphicFunction ((Gamma1 N).map sl2zToPSL2R).CompactifiedQuotient)
+  let e := AlgEquiv.ofInjective ι (IsFractionRing.injective _ _)
+  -- `f` is integral over `ℂ[j]`, and `j` and the constants are regular on `Y₁(N)_ℂ`
+  have hf := ((Gamma1 N).isIntegral_adjoin_jMeromorphicFunction_iff f.val).2
+    (mem_holomorphicSubalgebra_range_ofQuotient_iff.1 f.property)
+  have hj : Algebra.adjoin ℂ {(Subgroup.compactifiedQuotientComap
+      (Gamma1 N).map_sl2zToPSL2R_le_range_psl2zToPSL2R ModularGroup.jMeromorphicFunction)} ≤
+        ι.range := by
+    refine Algebra.adjoin_singleton_le ?_
+    rw [← coe_tateCoordinateHom_j hN]
+    exact ⟨_, congrArg Subtype.val (complexYOneToHolomorphic_snd_yOneι hN (.up _))⟩
+  have hf' : IsIntegral Γ(complexYOne N, ⊤) f.val :=
+    hf.map_of_comp_eq (e.symm.toRingHom.comp (Subalgebra.inclusion hj).toRingHom) (.id _) <|
+      RingHom.ext fun x ↦ congrArg Subtype.val (e.apply_symm_apply (Subalgebra.inclusion hj x))
+  obtain ⟨t, ht⟩ := IsIntegrallyClosed.isIntegral_iff.1 hf'
+  exact ⟨t, Subtype.ext ht⟩
+
+/-- **The regular functions on `Y₁(N)_ℂ` are the functions on `X₁(N)` without poles on the image of
+`ℍ`**, for `N ≥ 4`. A regular function `t` corresponds to the function with value `t(u₁(z))` at the
+image of `z ∈ ℍ`. -/
+noncomputable def complexYOneEquivHolomorphic (hN : 4 ≤ N) :
+    Γ(complexYOne N, ⊤) ≃+*
+      holomorphicSubalgebra (Set.range (ofQuotient (Γ := (Gamma1 N).map sl2zToPSL2R))) :=
+  .ofBijective (complexYOneToHolomorphic hN)
+    ⟨complexYOneToHolomorphic_injective hN, complexYOneToHolomorphic_surjective hN⟩
+
+@[simp]
+theorem complexYOneEquivHolomorphic_apply (hN : 4 ≤ N) (t : Γ(complexYOne N, ⊤)) :
+    complexYOneEquivHolomorphic hN t = complexYOneToHolomorphic hN t :=
+  (rfl)
+
+@[simp]
+theorem complexYOneToHolomorphic_complexYOneEquivHolomorphic_symm (hN : 4 ≤ N)
+    (f : holomorphicSubalgebra (Set.range (ofQuotient (Γ := (Gamma1 N).map sl2zToPSL2R)))) :
+    complexYOneToHolomorphic hN ((complexYOneEquivHolomorphic hN).symm f) = f :=
+  (complexYOneEquivHolomorphic hN).apply_symm_apply f
+
+@[simp]
+theorem complexYOneEquivHolomorphic_symm_complexYOneToHolomorphic (hN : 4 ≤ N)
+    (t : Γ(complexYOne N, ⊤)) :
+    (complexYOneEquivHolomorphic hN).symm (complexYOneToHolomorphic hN t) = t :=
+  (complexYOneEquivHolomorphic hN).symm_apply_apply t
+
+/-- The regular function on `Y₁(N)_ℂ` attached to a function `f` on `X₁(N)` without poles on the
+image of `ℍ` takes at `u₁(z)` the value of `f` at the image of `z`. -/
+@[simp]
+theorem sectionValue_complexYOneEquivHolomorphic_symm (hN : 4 ≤ N)
+    (f : holomorphicSubalgebra (Set.range (ofQuotient (Γ := (Gamma1 N).map sl2zToPSL2R))))
+    (z : ℍ) :
+    (complexYOnePoint hN z).sectionValue ((complexYOneEquivHolomorphic hN).symm f) =
+      f.val.finitePart (ofQuotient (Quotient.mk _ z)) := by
+  rw [← finitePart_complexYOneToHolomorphic_ofQuotient_mk,
+    complexYOneToHolomorphic_complexYOneEquivHolomorphic_symm]
 
 /-- **The function field of `Y₁(N)_ℂ` is the field of meromorphic functions on `X₁(N)`.** For
 `N ≥ 4`, the isomorphism over `ℂ` from the field of rational functions on the scheme `Y₁(N)_ℂ` to
